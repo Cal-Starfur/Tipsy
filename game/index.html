@@ -129264,16 +129264,19 @@ class WorldScene extends Phaser.Scene {
       const at = this.hillTerraceAt(cx, cy);
       /* (round the north-east corner the hills dry as the east band does: the planting thins with it, eastDens) */
       const dry = this.route && this.route.grid ? eastGeo(this.route.grid) : null, thin = dry && cx > dry.X1 ? eastDens(dry, cx, cy)/0.9 : 1;
-      if(!at || roll >= P.dens[at.k + 1]*thin || at.back < 70 || at.front < 80) continue;
+      const lk = WORLDGEN_COAST ? palmaShore(cx, cy) : 0;          // (LAKE PALMA's shore: green and thick round the water, palmaShore)
+      if(!at) continue;
+      const dn = Math.max(P.dens[at.k + 1]*thin, 0.85*lk);
+      if(roll >= dn || at.back < 70 || at.front < 80) continue;
       if(this.hillPlantBlocked(cx, cy, 120)) continue;
-      const cl = this.hillClump(cx, cy, at, seed, 2 + Math.floor(nRoll*(1 + 5*P.dens[at.k + 1])));
+      const cl = this.hillClump(cx, cy, at, seed, 2 + Math.floor(nRoll*(1 + 5*dn)), lk > 0.3);
       if(cl) cell.push(cl);
     }
     C.cells.set(key, cell);
     return cell;
   }
   /* a clump round (cx, cy) on one shelf: its lead plant in the middle, the rest round it on the same shelf, clear of each other */
-  hillClump(cx, cy, at, seed, n){
+  hillClump(cx, cy, at, seed, n, lush){
     const P = this.hillCache().P, rr = mulberry32(seed), ps = [];
     const pick = (tab, r) => { let tot = 0; for(const e of tab) tot += e[1]; let a = r*tot; for(const e of tab){ a -= e[1]; if(a < 0) return e[0]; } return tab[0][0]; };
     for(let t = 0; t < n*3 && ps.length < n; t++){
@@ -129282,7 +129285,8 @@ class WorldScene extends Phaser.Scene {
       const here = first ? at : this.hillTerraceAt(x, y);
       if(!here || here.k !== at.k || here.back < 45 || here.front < 60) continue;
       if(!first && this.hillPlantBlocked(x, y, 60)) continue;
-      let kind = pick(first ? P.lead[at.k + 1] : P.mix[at.k + 1], kr);
+      let kind = pick(first ? P.lead[lush ? 0 : at.k + 1] : P.mix[lush ? 0 : at.k + 1], kr);   // (lush: by the lake, the lowest shelf's green mix)
+      if(lush && kind === "palm") kind = "tree";
       { const G = this.route && this.route.grid ? eastGeo(this.route.grid) : null;   // (dried round the north-east corner: the east band's mix)
         const zn = G && x > G.X1 ? eastZone(G, x, y) : "lawn";
         if((zn === "gold" || zn === "rock") && (kind === "palm" || ((kind === "tree" || kind === "cypress") && sr > (zn === "gold" ? 0.35 : 0.08)))) kind = "rock"; }
@@ -162618,6 +162622,11 @@ const NC_PALMA = { x: 24.85, y: -4.3, rx: 1.35, ry: 0.5, name: 'Lake Palma', dam
    NC_PALMA.damH on a stony embankment; a concrete dam -- a crest, a sloped downstream face -- with a spillway down its middle.
    yD its upstream line, t its thickness (crest + slope), hw its half length, sw the spillway's half width. Shared by the cached
    paint (northHillPolys) and the live water (fallsFlow). */
+/* how much a point is LAKE PALMA's shore (0..1): 1 just outside its embankment, fading out to nothing a lake's width away */
+function palmaShore(x, y){
+  const L = NC_PALMA, B = BLOCK, e = Math.hypot((x - L.x*B)/(L.rx*B), (y - L.y*B)/(L.ry*B));
+  return e < 1.15 ? 0 : Math.max(0, 1 - (e - 1.3)/1.4);
+}
 function palmaDamGeo(){
   const B = BLOCK, L = NC_PALMA, rvW = ROAD_HALF + CURB_W, x = RIVER_NODES[0][0]*B, hw = rvW + RIVER.coping + 420;
   /* it closes the lake's south shore: its upstream line just south of the southmost water within its length, the reservoir
@@ -164682,13 +164691,19 @@ function northHillPolys(o){
     const Z = zTop, L = NC_PALMA, cx = L.x*B, cy = L.y*B;
     if(WORLDGEN_COAST && o.xe > cx - 8*B && o.xw < cx + 8*B){
       for(const [out, col] of [[40, 0x9c9479], [0, 0x7fb6cf]]) for(const q of ncCreekQuads(yP, out)) P(q.map(p => [p.x, p.y, Z]), col);
+      /* THE SHORE'S GRASS (Sir, 2026-11-28: "there should be some grass and stuff around the lake to help it blend"): the shelf's
+         rock greened round the lake, lush at the embankment's foot and fading out into the dry over a lake's width (its trees,
+         shrubs and grass grow thick there too: palmaShore in hillCell) */
+      for(const [ro, col, a] of Array.from({ length: 10 }, (_, i) => [1800 - i*160, [0x8a9e54, 0x7f9d50, 0x749c4e, 0x6a9b4d, 0x5f9a4c][Math.min(4, i >> 1)], 0.2 + 0.03*i])){
+        const ring = ncPalmaRing(yP, ro);
+        for(let k = 0; k < ring.length; k++){ const a0 = ring[k], b0 = ring[(k + 1) % ring.length]; out.push({ p: [[cx, cy, Z], [a0.x, a0.y, Z], [b0.x, b0.y, Z]], c: col, a }); } }
       /* the reservoir stands NC_PALMA.damH over the shelf on a stony embankment: its faces the eye sees, then the shore and the water on top */
       const ZL = Z + L.damH, bank = ncPalmaRing(yP, 150);
       for(let k = 0; k < bank.length; k++){ const a = bank[k], b = bank[(k + 1) % bank.length], nx = b.y - a.y, ny = a.x - b.x;
         if(nx + ny <= 0) continue;
         const lam = (0.29*-nx + 0.96*ny)/(Math.hypot(nx, ny) || 1);
-        P([[a.x, a.y, Z], [b.x, b.y, Z], [b.x, b.y, ZL], [a.x, a.y, ZL]], lam > 0.3 ? 0x958d78 : 0x7e7765); }
-      for(const [out, col] of [[150, 0xa39b85], [0, 0x7fb6cf], [-0.2*B, 0x6aa6c4]]){
+        P([[a.x, a.y, Z], [b.x, b.y, Z], [b.x, b.y, ZL], [a.x, a.y, ZL]], lam > 0.3 ? 0x6d8a45 : 0x5b7639); }   // (a grassed bank, not bare stone)
+      for(const [out, col] of [[150, 0x6f9248], [60, 0xa39b85], [0, 0x7fb6cf], [-0.2*B, 0x6aa6c4]]){   // (grass on the bank's top, a stony waterline)
         const ring = ncPalmaRing(yP, out);
         for(let k = 0; k < ring.length; k++){ const a = ring[k], b = ring[(k + 1) % ring.length]; P([[cx, cy, ZL], [a.x, a.y, ZL], [b.x, b.y, ZL]], col); } }
     }
