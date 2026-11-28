@@ -63852,6 +63852,50 @@ function houseCanopy(fn){
        155..185, either side of its doorway b 300..400 -- runs); its big door at the front, rolled up on its tracks; the van nose in; along the west
        wall a workbench under a pegboard, a bike; gas cans and tyres either side of the van ---- */
     houseWingItems(items, WG);
+    /* THE ROBOTS THEY STRIP FOR PARTS (Sir, 2026-11-28: "these tweekers are grabbing up all the robots and harvesting them for parts to sell so there
+       should be more bots in various phases of deconstruction"): the street's delivery robots (drawProp 'robot', Tipsey's body: BODY 52 x 40, its
+       hull 14..54 on WHEEL's six), along a, each its own piece at its own place, back to front in each (the far wheels, the hull, what is on it,
+       the near wheels -- W37). Phases: 'whole' (taken, waiting its turn, a rope round it), 'lid' (its lid off on the floor beside it, its insides
+       showing: the battery, the boards, the wires), 'blocks' (up on two blocks, its wheels off and stacked by it), 'shell' (gutted: on the floor,
+       its side panels off, nothing in it); and the parts they sell, sorted in crates */
+    const botCol = { top: '#f1f1ec', side: '#dcdcd6', end: '#c6c6c0', stripe: '#2e6fd1', tyre: '#1c1d20', hub: '#8a8e94', dark: '#26282c' };
+    const wheels = (a, b, side) => { for(const x of WHEEL.xs) soapDisc(a + x, b + side*BODY.hy + side*2, 2, WHEEL.r, 'b', 0, botCol.tyre); };
+    const hull = (a, b, z0, open) => {
+      const { hx, hy } = BODY, z1 = z0 + (BODY.z1 - BODY.z0);
+      box(a - hx, a + hx, b - hy, b + hy, z0, z1, open ? botCol.dark : botCol.top, botCol.side, botCol.end);
+      F(a - hx, a + hx, z0 + 16, z0 + 22, botCol.stripe, null, 0, b + hy + 0.2);                                                    // (its stripe)
+      if(open){   // (looking in: its rim, the battery pack, a board, the loose wires)
+        T(a - hx + 2, a + hx - 2, b - hy + 2, b + hy - 2, z1 - 6, '#3a3d42');
+        box(a - 16, a + 2, b - 12, b + 4, z1 - 6, z1 - 1, '#2f6f3a', '#285f32', '#1f4a27');
+        box(a + 6, a + 20, b - 8, b + 10, z1 - 6, z1 - 2, '#3a5a8a', '#2f4a72', '#243a5a');
+        for(const [c, d] of [['#d04030', 3], ['#e0c030', -5], ['#3060d0', 9]]) tube(a - 4, b + d, z1 - 2, a + 10 + d, b + hy + 6, z1 - 10 - d, 0.8, c); } };
+    const partsCrate = (a, b, what) => { box(a - 18, a + 18, b - 14, b + 14, 0, 22, '#2f5f8f', '#2f5f8f', '#244a70'); T(a - 15, a + 15, b - 11, b + 11, 21, '#16283c');
+      if(what === 'wheels') for(const [da, db] of [[-7, -3], [-2, 6], [7, 4]]) cyl(a + da, b + db, 18, 23, 7, botCol.tyre);
+      else for(const [da, db, col] of [[-9, -5, '#3a5a8a'], [3, -5, '#c8a464'], [-6, 4, '#2f6f3a'], [6, 4, '#3a5a8a']]) box(   /* (back to front: W37) */a + da - 5, a + da + 5, b + db - 3, b + db + 3, 18, 25, col, shade(col, .85), shade(col, .7)); };
+    const strippedBot = (a, b, phase) => {
+      if(phase === 'whole'){ wheels(a, b, -1); hull(a, b, BODY.z0, false);
+        for(const z of [24, 40]) F(a - BODY.hx - 0.5, a + BODY.hx + 0.5, z, z + 1.6, '#c8b070', null, 0, b + BODY.hy + 0.4);             // (the rope round it)
+        wheels(a, b, 1); return; }
+      if(phase === 'lid'){ wheels(a, b, -1); hull(a, b, BODY.z0, true); wheels(a, b, 1); return; }
+      if(phase === 'blocks'){ for(const da of [-14, 14]) box(a + da - 6, a + da + 6, b - 14, b + 14, 0, BODY.z0, '#9a968c', '#8a867c', '#76726a');   // (on two blocks)
+        hull(a, b, BODY.z0, true); return; }
+      /* (gutted: on the floor, its side panels off -- the dark of its insides where they were) */
+      box(a - BODY.hx, a + BODY.hx, b - BODY.hy, b + BODY.hy, 0, 40, botCol.dark, botCol.side, botCol.end);
+      F(a - BODY.hx + 6, a + BODY.hx - 6, 6, 34, '#1a1c20', null, 0, b + BODY.hy + 0.2); S(a + BODY.hx + 0.2, b - BODY.hy + 6, b + BODY.hy - 6, 6, 34, '#1a1c20');
+    };
+    const botAt = (a, b, phase) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 26, b + 26, phase === 'shell' ? 40 : 56, 'robot')], draw: () => strippedBot(a, b, phase) });
+    const crateAt = (a, b, what) => items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 14, b + 14, 25, 'crate')], draw: () => partsCrate(a, b, what) });
+    const lidAt = (a, b) => items.push({ a, b, z: 0, draw: () => { box(a - 24, a + 24, b - 18, b + 18, 0, 3, botCol.top, botCol.side, botCol.end); F(a - 24, a + 24, 0.5, 2.5, botCol.stripe, null, 0, b + 18.2); } });
+    const stackAt = (a, b) => items.push({ a, b, z: 0, solids: [solid(a - 9, a + 9, b - 9, b + 9, 30, 'wheels')], draw: () => { for(let k = 0; k < 5; k++){ cyl(a, b, k*5, k*5 + 5, 8, botCol.tyre); plateCircle(a, b, k*5 + 5.1, 3, botCol.hub, null, 0); } } });
+    /* in the garage: two waiting, one with its lid off, one up on blocks, a shell, the crates of what came off them */
+    botAt(300, 560, 'whole'); botAt(330, 640, 'whole');
+    botAt(110, 600, 'lid'); lidAt(110, 660);
+    botAt(320, 780, 'blocks'); stackAt(372, 780);
+    botAt(320, 1160, 'shell'); crateAt(80, 1180, 'wheels'); crateAt(80, 1230, 'boards');
+    /* in the house: one on the floor by the bench with its lid off, a shell, one up on blocks, crates */
+    botAt(700, 400, 'lid'); lidAt(760, 400);
+    botAt(980, 300, 'blocks'); stackAt(1032, 300);
+    botAt(780, 1170, 'shell'); crateAt(980, 1040, 'boards'); crateAt(1020, 1080, 'wheels');
     /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
     items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
@@ -106639,7 +106683,8 @@ MISSIONS['minding-the-shop'] = { name: 'Minding the Shop', giver: 'Gideon, Brew 
 const TWK = { stage: 'idle', next: 0, plan: null, door: null, lurk: null, hide: null, house: null, gang: [], t0: 0, slide: 0, slideTo: 0, route: null,
               tip: null, gid: null, lead: null, prev: '', said: 0, booted: false };
 const TWK_CFG = { see: 650, coolMs: 15000, againMs: 180000, runV: 0.17, jogV: 0.13, carryV: 0.1, lose: 1800, chaseMs: 26000, grabR: 52, flank: 44, liftZ: 26,
-                  driveSpeed: 1300, driveMinMs: 3000, driveMaxMs: 10000, hideD: 6500, count: 3, slideMs: 420 };
+                  driveSpeed: 1300, driveMinMs: 3000, driveMaxMs: 10000, hideD: 6500, count: 3, slideMs: 420,
+                  rescueMs: 240000 };   // (THE CLOCK: Gideon's time from the SOS to the hideout before they have Tipsey in pieces -- Sir, 2026-11-28)
 const TWK_PREV_KEY = 'tipsy.twkPrev';
 const TWK_SEEDS = [0x7e3e1, 0x7e3e2, 0x7e3e5];
 const TWK_SAY = {
@@ -106652,7 +106697,7 @@ const TWK_SAY = {
 function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
-function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'face', 'out', 'thanks'].includes(TWK.stage); }
+function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'face', 'out', 'thanks', 'late'].includes(TWK.stage); }
 function twkHeld(){ return ['grab', 'load', 'away', 'held'].includes(TWK.stage); }
 /* the van's slide-door side, its seen flank (the one drawVan opens: nearB), and the door's foot on the ground */
 function twkDoorOf(P, fd){
@@ -106930,6 +106975,7 @@ function twkTick(scene, ow){
     case 'rescue': {
       for(const m of R.gang) twkPostTick(scene, m, now, dt);
       if(fleetCur() !== 'humanoid'){ twkAbort(scene); return; }
+      if(R.deadline && now > R.deadline){ twkTooLate(scene); return; }               // (THE CLOCK run out)
       const Hs = R.house, d = Math.hypot(ow.px - Hs.walk.x, ow.py - Hs.walk.y);
       if(d < 700 && !R.seenG){ R.seenG = true; if(R.gang[0]) twkSay(scene, R.gang[0], TWK_SAY.gideon, 2000); }
       const B = twkHouseBay();
@@ -106952,6 +106998,7 @@ function twkTick(scene, ow){
       if(p && !p.moving) meetTick(scene, ow, M); else ow.vel = 0;
       return; }
     case 'thanks': if(R.tipM) meetTick(scene, ow, R.tipM); return;
+    case 'late': ow.vel = 0; for(const m of R.gang) twkPostTick(scene, m, now, dt); return;
   }
 }
 /* two of them take him either side, across the way to the door; the third runs on to the door and holds it */
@@ -107093,11 +107140,31 @@ function twkSosGo(){
   hospSayCard(null); cineBars(false);
   TWK.stage = 'rescue'; TWK.seenG = false; TWK.cutCard = false; TWK.ping = 0;
   twkNav(scene);
+  /* (the clock starts: THE CLOCK -- the longer of rescueMs and half again the nav's own reckoning of the way, so a far hideout is never unfair) */
+  const eta = typeof gpsNav !== "undefined" && gpsNav && gpsNav.etaMs > 0 ? gpsNav.etaMs : 0;
+  TWK.deadline = scene.time.now + Math.max(TWK_CFG.rescueMs, eta*1.5);
+}
+/* THE CLOCK (Sir, 2026-11-28: "tipsy is held and waiting destruction so there is a time limit"): from the SOS, Gideon has TWK_CFG.rescueMs to
+   reach the gang at the hideout's gate; it shows where the nav's ETA would (the gps strip), and stops once he is face to face with them */
+function twkClockText(scene){
+  const R = TWK; if(R.stage !== 'rescue' || !R.deadline) return null;
+  return "Tipsey " + tpClockText(Math.max(0, R.deadline - scene.time.now));
+}
+/* too late: they have him in pieces -- Gideon buys the parts back and puts him together again; Tipsey the player again where Gideon stands,
+   the run over, nothing kept (the mission not done: it can come again) */
+function twkTooLate(scene){
+  const R = TWK, ow = scene.ow; R.stage = 'late'; R.deadline = 0; ow.vel = 0; twkNavClear(scene); cineBars(true);
+  if(typeof sfxThump === "function") sfxThump(0.4);
+  hospSayCard({ who: "Gideon", say: "Too late. They've stripped him.", btn: "Buy the parts back. Rebuild him.", ok: () => {
+      const sc = scn(); if(!sc || TWK.stage !== 'late') return; hospSayCard(null); cineBars(false);
+      TWK.gang.forEach(m => { m.post = null; }); twkRelease(sc, { x: sc.ow.px, y: sc.ow.py, th: sc.ow.yaw });
+      collectCard([], "Tweaker Trouble: too late. Gideon rebuilt Tipsey from the parts."); },
+    at: () => ({ x: scene.botX, y: scene.botY, h: 150 }) });
 }
 /* on the mat at the gate: the lead one walks up to him, face to face */
 function twkFace(scene, ow, now){
   const R = TWK, lead = R.gang.slice().sort((a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py))[0];
-  R.stage = 'face'; ow.vel = 0; cineBars(true); twkNavClear(scene);
+  R.stage = 'face'; R.deadline = 0; ow.vel = 0; cineBars(true); twkNavClear(scene);   // (in time: THE CLOCK stops)
   if(!lead){ twkScatter(); return; }
   R.lead = lead; lead.post = null;
   const from = { x: lead.x, y: lead.y }, pref = (from.x - ow.px) - (from.y - ow.py) >= 0 ? 1 : -1;
@@ -107323,7 +107390,7 @@ function twkSolidAt(x, y, r){
   return null;
 }
 MISSIONS['tweaker-snatch'] = { name: 'Tweaker Trouble', giver: "Tipsey's SOS", window: 'any', needs: 'minding-the-shop', places: ['Brew & Bolt'],
-  steps: ["The Tweakers grab Tipsey off the street", "The garage: Gideon goes", "The SOS in Brew & Bolt's back room", "Gideon finds the hideout", "Tipsey free"],
+  steps: ["The Tweakers grab Tipsey off the street", "The garage: Gideon goes", "The SOS in Brew & Bolt's back room", "Gideon finds the hideout before the clock runs out", "Tipsey free"],
   /* THE TWEAKER SKINS, Tipsey's and Gideon's (Sir, 2026-11-28: "we dont have it designed yet but thats fine"): owed by this record -- once
      drawn, add them to SKINS / GD_PRESETS, move these ids to reward.skins, and grant them on load to whoever has the record */
   reward: { skinsLater: ['tweaker', 'gideon-tweaker'] },
@@ -155678,6 +155745,7 @@ class WorldScene extends Phaser.Scene {
     const _navIn = !!(gpsNav && gpsNav.path && gpsInsideDoor(this));
     if(_navIn){ turnText = gpsNav.room && gpsNav.room._in ? (gpsNav.room.sayNow || gpsNav.room.say || "Straight ahead") : "Head outside"; navAlert = false; }   // (a leg to a spot in this very room: what it is, not the way out)
     document.body.classList.toggle("tpNavIn", _navIn);
+    { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = tc; }   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
     if(!_freeRoam && gpsTx) gpsTx.textContent = `${timerText} · ${distText} · ${turnText}${_stops}`;
     /* THE CHEVRON. Only on a nav leg (gpsAimErr returns null without
        one), and re-aimed every frame -- it is the one instrument here
