@@ -120906,7 +120906,7 @@ class WorldScene extends Phaser.Scene {
       this._sierraPart = 'bodies';
       try { this.drawSierraVista(g, onScreen, r.pal.road, r.pal); } finally { this._sierraPart = null; }
     }
-    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.riverFlow(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
+    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.riverFlow(this.g, t); this.fallsFlow(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
 
     /* moved up from below: block-wrap houses/stores need the same
        front/back split props already use, so botDepth/layerFor (and
@@ -128745,6 +128745,38 @@ class WorldScene extends Phaser.Scene {
      downstream on the current (lanes across the water, each its own speed), white water churning at the foot of the falls where
      it drops in off the hills' bench, and foam where it runs out into the sea. Only on open water the eye sees (the decks and the
      street-height banks over it are left alone, B7); only the reaches on screen. */
+/* THE FALLS, MOVING (Sir, 2026-11-28: "lets do them all"): over the cached cascade, live -- white streaks sliding down each
+     drop's face, a curl of foam at its lip, and at its foot a churn of foam and a puff of mist; the town drop into the channel
+     and the dam's spillway the same. Positions off the hills' own lines (mirEdge, mirLip, the shelves' heights), never time. */
+  fallsFlow(g, t){
+    const grid = this.route && this.route.grid; if(!grid || !grid.river || typeof mirT !== 'function') return;
+    const K = this.K, now = t*0.001, x0 = RIVER_NODES[0][0]*BLOCK, rvW = ROAD_HALF + CURB_W, span = (this.vpW() + this.vpH())/K*0.7 + 1500;
+    if(Math.abs(x0 - this.camX) > span + 3000) return;
+    const T = mirT(), hg = T.G.hgt, D = RIVER.depth, DG = palmaDamGeo();
+    const drops = [];
+    for(let k = 0; k < T.n; k++) drops.push({ yA: mirLip(k, x0), zA: hg[k + 1], yB: mirEdge(k, x0), zB: hg[k], w: rvW, k });
+    drops.push({ yA: riverToeY(x0), zA: 0, yB: riverToeY(x0) + 12, zB: -D, w: rvW, k: -1 });                           // into the town's channel
+    drops.push({ yA: DG.yD + DG.crest, zA: hg[T.n] + NC_PALMA.damH, yB: DG.yD + DG.t, zB: hg[T.n], w: DG.sw, k: 9 });    // the spillway
+    for(const d of drops){
+      if(Math.abs(d.yA - this.camY) > span + 1500) continue;
+      const pt = (u, s) => this.W(x0 + s*d.w, d.yA + (d.yB - d.yA)*u, d.zA + (d.zB - d.zA)*u);
+      /* the streaks down the face */
+      g.lineStyle(Math.max(1, 1.8*K*3.3), 0xffffff, 0.6);
+      for(let i = 0; i < 9; i++){ const s = -0.85 + i*0.2125;
+        for(let j = 0; j < 3; j++){ const u0 = (now*(0.75 + 0.15*((i*7 + j*3) % 5)/4) + i*0.37 + j/3 + d.k*0.21) % 1, u1 = Math.min(1, u0 + 0.16 + 0.06*((i + j) % 3));
+          const a = pt(u0, s + 0.03*Math.sin(now*3 + i)), b = pt(u1, s); g.lineBetween(a.x, a.y, b.x, b.y); } }
+      /* the curl of foam at its lip */
+      { const L0 = [], L1 = [];
+        for(let i = 0; i <= 8; i++){ const s = -1 + i/4, h = 0.05 + 0.03*Math.sin(now*4 + i*1.7); L0.push(pt(0, s)); L1.push(pt(h, s)); }
+        g.fillStyle(0xffffff, 0.55); g.beginPath(); g.moveTo(L0[0].x, L0[0].y); for(const p of L0) g.lineTo(p.x, p.y); for(const p of L1) g.lineTo(p.x, p.y); g.closePath(); g.fillPath(); }
+      /* the churn at its foot, and the mist rising off it */
+      const F = this.W(x0, d.yB, d.zB), sc = K*3.3;
+      for(let i = 0; i < 10; i++){ const ph = now*1.6 + i*0.83 + d.k, s = (i/9 - 0.5)*1.7, q = this.W(x0 + s*d.w + 18*Math.sin(ph*1.9), d.yB + 40 + 70*((ph*0.31 + i*0.17) % 1), d.zB);
+        const r = (6 + 4*Math.sin(ph*2.3 + i))*sc; g.fillStyle(0xffffff, 0.35 + 0.2*Math.sin(ph*2 + i)); g.fillEllipse(q.x, q.y, r*2, r); }
+      for(let i = 0; i < 3; i++){ const ph = (now*0.35 + i/3) % 1, q = this.W(x0 + (i - 1)*d.w*0.5, d.yB + 30, d.zB + 20 + 90*ph);
+        g.fillStyle(0xffffff, 0.16*(1 - ph)); g.fillEllipse(q.x, q.y, (40 + 60*ph)*sc*2, (20 + 30*ph)*sc*2); }
+    }
+  }
   riverFlow(g, t){
     const grid = this.route && this.route.grid; if(!grid || !grid.river) return;
     const RR = riverRuns(grid), K = this.K, vw = this.vpW(), vh = this.vpH(), span = (vw + vh)/K*0.6 + BLOCK, now = t*0.001, D = RIVER.depth;
@@ -128753,7 +128785,7 @@ class WorldScene extends Phaser.Scene {
       const ex = r.x + (r.f === 0 ? r.len : 0), ey = r.y + (r.f === 1 ? r.len : 0);
       if(Math.max(r.x, ex) < this.camX - span || Math.min(r.x, ex) > this.camX + span || Math.max(r.y, ey) < this.camY - span || Math.min(r.y, ey) > this.camY + span) continue;
       const at = (a, p) => r.f === 0 ? { x: r.x + a, y: r.y + p } : { x: r.x + p, y: r.y + a };
-      if(r.north){ /* the falls' foot: churning white water */
+      if(r.north && false){ /* (the falls' foot: now fallsFlow's) */
         for(let k = 0; k < 12; k++){ const ph = now*1.7 + k*0.9, a = 40 + 90*((ph*0.37 + k*0.23) % 1), p = (k/11 - 0.5)*RR.WH*1.6 + 22*Math.sin(ph*2.3);
           const c = at(a, p), P = this.W(c.x, c.y, -D), rr = (7 + 5*Math.sin(ph*1.9 + k))*K*3.3;
           g.fillStyle(0xffffff, 0.35 + 0.2*Math.sin(ph*2.1 + k)); g.fillEllipse(P.x, P.y, rr*2, rr); }
@@ -160878,8 +160910,29 @@ function ncInRing(P, x, y){ let c = false; for(let i = 0, j = P.length - 1; i < 
    painted in northHillPolys on the top shelf, just after that shelf (and before the shelves below it, which are nearer), the
    creek winding down to it over the plateau behind (the peaks keep out of its line). Out of his reach (the hills are nobody's
    ground). In blocks from the city's corner node: its middle, its half axes, the creek's points. */
-const NC_PALMA = { x: 24.85, y: -4.3, rx: 1.35, ry: 0.5, name: 'Lake Palma',
+const NC_PALMA = { x: 24.85, y: -4.3, rx: 1.35, ry: 0.5, name: 'Lake Palma', damH: 110,
   creek: [[26.4, -10.4], [25.6, -8.6], [26.5, -7.0], [25.7, -5.8], [25.4, -4.75]], creekW: 0.05 };
+/* THE DAM (Sir, 2026-11-28: the falls' pass): across the river just south of Lake Palma's shore, the lake raised behind it by
+   NC_PALMA.damH on a stony embankment; a concrete dam -- a crest, a sloped downstream face -- with a spillway down its middle.
+   yD its upstream line, t its thickness (crest + slope), hw its half length, sw the spillway's half width. Shared by the cached
+   paint (northHillPolys) and the live water (fallsFlow). */
+function palmaDamGeo(){
+  const B = BLOCK, L = NC_PALMA, rvW = ROAD_HALF + CURB_W, x = RIVER_NODES[0][0]*B, hw = rvW + RIVER.coping + 420;
+  /* it closes the lake's south shore: its upstream line just south of the southmost water within its length, the reservoir
+     (pool) filling from the shore's northmost point there down to it */
+  let yS = -Infinity, yN = Infinity;
+  for(const p of ncPalmaRing(0, 0, 160)) if(Math.abs(p.x - x) < hw && p.y > L.y*B){ yS = Math.max(yS, p.y); yN = Math.min(yN, p.y); }
+  if(!isFinite(yS)){ yS = (L.y + L.ry)*B; yN = yS - 400; }
+  return { x, yD: yS + 60, pool: yN - 200, t: 300, crest: 60, hw, sw: rvW*0.75, H: L.damH + 40 };
+}
+/* the boulders along the hill river (cached): [x, y, w, d, h] -- at each fall's lip either side, and along each shelf's banks;
+   seeded off their place, never time */
+function hillRiverRocks(yLip, yFar, side){
+  const out = [], rvW = ROAD_HALF + CURB_W, x0 = RIVER_NODES[0][0]*BLOCK, rr = mulberry32(((Math.round(yLip)*7919) ^ (side*104729) ^ 0x60c5) >>> 0);
+  for(let k = 0; k < 2; k++) out.push([x0 + side*(rvW + 40 + 60*k + rr()*30), yLip - 40 - rr()*90, 50 + rr()*50, 40 + rr()*40, 45 + rr()*50]);
+  for(let y = yLip - 300 - rr()*200; y > yFar + 200; y -= 380 + rr()*420) out.push([x0 + side*(rvW + 50 + rr()*90), y, 40 + rr()*60, 30 + rr()*40, 30 + rr()*45]);
+  return out;
+}
 function ncPalmaRing(yP, out, n = 40){
   const B = BLOCK, L = NC_PALMA, cx = L.x*B, cy = L.y*B, pts = [];
   for(let k = 0; k < n; k++){ const a = k/n*Math.PI*2, w = 1 + 0.16*ncWave(k/n*3 + 0.3, 881);
@@ -162927,9 +162980,15 @@ function northHillPolys(o){
     const Z = zTop, L = NC_PALMA, cx = L.x*B, cy = L.y*B;
     if(WORLDGEN_COAST && o.xe > cx - 8*B && o.xw < cx + 8*B){
       for(const [out, col] of [[40, 0x9c9479], [0, 0x7fb6cf]]) for(const q of ncCreekQuads(yP, out)) P(q.map(p => [p.x, p.y, Z]), col);
-      for(const [out, col] of [[110, 0x9c9479], [0, 0x7fb6cf], [-0.2*B, 0x6aa6c4]]){
+      /* the reservoir stands NC_PALMA.damH over the shelf on a stony embankment: its faces the eye sees, then the shore and the water on top */
+      const ZL = Z + L.damH, bank = ncPalmaRing(yP, 150);
+      for(let k = 0; k < bank.length; k++){ const a = bank[k], b = bank[(k + 1) % bank.length], nx = b.y - a.y, ny = a.x - b.x;
+        if(nx + ny <= 0) continue;
+        const lam = (0.29*-nx + 0.96*ny)/(Math.hypot(nx, ny) || 1);
+        P([[a.x, a.y, Z], [b.x, b.y, Z], [b.x, b.y, ZL], [a.x, a.y, ZL]], lam > 0.3 ? 0x958d78 : 0x7e7765); }
+      for(const [out, col] of [[150, 0xa39b85], [0, 0x7fb6cf], [-0.2*B, 0x6aa6c4]]){
         const ring = ncPalmaRing(yP, out);
-        for(let k = 0; k < ring.length; k++){ const a = ring[k], b = ring[(k + 1) % ring.length]; P([[cx, cy, Z], [a.x, a.y, Z], [b.x, b.y, Z]], col); } }
+        for(let k = 0; k < ring.length; k++){ const a = ring[k], b = ring[(k + 1) % ring.length]; P([[cx, cy, ZL], [a.x, a.y, ZL], [b.x, b.y, ZL]], col); } }
     }
   };
 
@@ -162972,17 +163031,36 @@ function northHillPolys(o){
   const rvX = RIVER_NODES[0][0]*B, rvW = ROAD_HALF + CURB_W, rvC = RIVER.coping;
   const riverK = k => {
     if(!WORLDGEN_COAST || o.xe < rvX - 2*B || o.xw > rvX + 2*B) return;
-    const z1 = hgt[k + 1], yLip = lipY(k, rvX), yFar = k < n - 1 ? edgeY(k + 1, rvX) : (NC_PALMA.y + NC_PALMA.ry*0.6)*B;
+    const DG = palmaDamGeo();
+    const z1 = hgt[k + 1], yLip = lipY(k, rvX), yFar = k < n - 1 ? edgeY(k + 1, rvX) : DG.yD + DG.t;
     for(const [h, col] of [[rvW + rvC, 0x9c9479], [rvW, 0x6aa6c4]])
       P([[rvX - h, yFar, z1], [rvX + h, yFar, z1], [rvX + h, yLip, z1], [rvX - h, yLip, z1]], col);          // the run along the shelf
     const yFoot = edgeY(k, rvX), z0 = hgt[k];
     P([[rvX - rvW, yLip, z1], [rvX + rvW, yLip, z1], [rvX + rvW, yFoot, z0], [rvX - rvW, yFoot, z0]], 0xa9d3e4);   // the fall down the riser
-    P([[rvX - rvW*0.5, yLip, z1], [rvX + rvW*0.3, yLip, z1], [rvX + rvW*0.1, yFoot, z0], [rvX - rvW*0.7, yFoot, z0]], 0xe8f4f8);   // its white water
-    if(k === n - 1){                                                    // the dam across it, below the lake: its top and south face
-      const yD = (NC_PALMA.y + NC_PALMA.ry*0.75)*B, hD = 140, t = 110, hw = rvW + rvC + 160;
-      P([[rvX - hw, yD + t, z1], [rvX + hw, yD + t, z1], [rvX + hw, yD + t, z1 + hD], [rvX - hw, yD + t, z1 + hD]], 0xb7b2a6);
-      P([[rvX - hw, yD, z1 + hD], [rvX + hw, yD, z1 + hD], [rvX + hw, yD + t, z1 + hD], [rvX - hw, yD + t, z1 + hD]], 0xd6d1c4);
-      P([[rvX + hw, yD, z1], [rvX + hw, yD + t, z1], [rvX + hw, yD + t, z1 + hD], [rvX + hw, yD, z1 + hD]], 0x9e998d);
+    /* its white water, ragged: a sheet in strips of their own widths (the live streaks run down over it: fallsFlow) */
+    { const rr = mulberry32(((k*7919) ^ 0xfa11) >>> 0);
+      for(let i = 0; i < 7; i++){ const s0 = -0.8 + i*0.23 + rr()*0.05, s1 = s0 + 0.1 + rr()*0.1, d0 = rr()*0.25, d1 = 0.75 + rr()*0.25;
+        P([[rvX + s0*rvW, yLip + (yFoot - yLip)*d0, z1 + (z0 - z1)*d0], [rvX + s1*rvW, yLip + (yFoot - yLip)*d0, z1 + (z0 - z1)*d0],
+           [rvX + s1*rvW, yLip + (yFoot - yLip)*d1, z1 + (z0 - z1)*d1], [rvX + s0*rvW, yLip + (yFoot - yLip)*d1, z1 + (z0 - z1)*d1]], i % 2 ? 0xe8f4f8 : 0xd2eaf2); } }
+    /* the boulders: at the lip either side and along the banks (a top, a south face, an east face) */
+    for(const side of [-1, 1]) for(const [bx, by, bw, bd, bh] of hillRiverRocks(yLip, yFar, side)){
+      const xa = bx - bw/2, xb = bx + bw/2, ya = by - bd/2, yb = by + bd/2;
+      P([[xa, yb, z1], [xb, yb, z1], [xb - bw*0.12, yb - bd*0.15, z1 + bh], [xa + bw*0.15, yb - bd*0.15, z1 + bh]], 0x8a857a);
+      P([[xb, ya, z1], [xb, yb, z1], [xb - bw*0.12, yb - bd*0.15, z1 + bh], [xb - bw*0.12, ya + bd*0.15, z1 + bh]], 0x726e65);
+      P([[xa + bw*0.15, ya + bd*0.15, z1 + bh], [xb - bw*0.12, ya + bd*0.15, z1 + bh], [xb - bw*0.12, yb - bd*0.15, z1 + bh], [xa + bw*0.15, yb - bd*0.15, z1 + bh]], 0xa6a196);
+    }
+    if(k === n - 1){  /* THE DAM (palmaDamGeo): its east end, the crest either side of the spillway, the sloped face, the spillway's sheet */
+      const D2 = DG, yC = D2.yD + D2.crest, yT = D2.yD + D2.t, zC = z1 + D2.H, zS = z1 + NC_PALMA.damH, hw = D2.hw, sw = D2.sw;
+      P([[rvX + hw, D2.pool, z1], [rvX + hw, D2.yD, z1], [rvX + hw, D2.yD, zS], [rvX + hw, D2.pool, zS]], 0x7e7765);         // the pool's embankment, its east end
+      P([[rvX - hw, D2.pool, zS], [rvX + hw, D2.pool, zS], [rvX + hw, D2.yD, zS], [rvX - hw, D2.yD, zS]], 0x7fb6cf);          // the pool behind the dam, at the lake's level
+      P([[rvX + hw, D2.yD, z1], [rvX + hw, yT, z1], [rvX + hw, yC, zC], [rvX + hw, D2.yD, zC]], 0x9e998d);
+      for(const [a, b] of [[-hw, -sw], [sw, hw]]){
+        P([[rvX + a, yC, zC], [rvX + b, yC, zC], [rvX + b, yT, z1], [rvX + a, yT, z1]], 0xbdb8ab);                        // the sloped face
+        P([[rvX + a, D2.yD, zC], [rvX + b, D2.yD, zC], [rvX + b, yC, zC], [rvX + a, yC, zC]], 0xd8d3c6); }                 // the crest
+      P([[rvX - sw, D2.yD, zS], [rvX + sw, D2.yD, zS], [rvX + sw, yC, zS], [rvX - sw, yC, zS]], 0x7fb6cf);              // the spillway's lip, at the lake's level
+      P([[rvX - sw, yC, zS], [rvX + sw, yC, zS], [rvX + sw, yT, z1], [rvX - sw, yT, z1]], 0xa9d3e4);                      // its sheet down the face
+      P([[rvX - sw, D2.yD, zS], [rvX - sw, yC, zS], [rvX - sw, yC, zC], [rvX - sw, D2.yD, zC]], 0x9e998d);               // the notch's west wall (faces east)
+      P([[rvX - sw, yC, zS], [rvX - sw, yT, z1], [rvX - sw, yT, z1], [rvX - sw, yC, zC]], 0x9e998d);
     }
   };
   for(let k = n - 1; k >= 0; k--){
