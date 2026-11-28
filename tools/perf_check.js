@@ -116,6 +116,14 @@ function serve(){
        it, or every spot measures the garage's own room instead of the city */
     await p.evaluate(() => { if(typeof window.garageClose === 'function') window.garageClose(); });
     await p.waitForTimeout(3000);
+    /* THE INTRO (2026-11-28): the boot now plays its video and loader and only then opens the garage, after the shut above, so
+       wait for the garage to be up and shut it again -- without this every spot measured the garage (a flat ~475k a frame at any
+       view); never measure while it is open */
+    for(let k = 0; k < 40; k++){
+      const open = await p.evaluate(() => document.body.classList.contains('tpGarage'));
+      if(open){ await p.evaluate(() => window.garageClose()); await p.waitForTimeout(1500); break; }
+      await p.waitForTimeout(500);
+    }
   };
   await boot();
   const build = await p.evaluate(() => typeof TIPSY_BUILD !== 'undefined' ? TIPSY_BUILD : '?');
@@ -127,6 +135,7 @@ function serve(){
     for(const z of (WHY ? [+WHY.split('@')[1]] : VIEWS)){
       const r = await p.evaluate(async ([x, y, z, WHY]) => {
         const s = game.scene.getScene('world'), sleep = ms => new Promise(r => setTimeout(r, ms));
+        if(document.body.classList.contains('tpGarage') && window.garageClose){ window.garageClose(); await sleep(1500); }   // (never measure the garage)
         if(x !== null) owStandUpAt(s, x, y, Math.PI);
         zoomSet(z);
         /* settled: neither cache has painted anything, and no building has

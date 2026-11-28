@@ -122571,12 +122571,14 @@ class WorldScene extends Phaser.Scene {
        (off, a zoom still easing, tiles still being painted). Sierra
        Vista's walls, houses and gate are bodies, not ground: with the
        cache in use they are still built every frame, without its paving. */
-    if(!this.groundCacheFrame()){
+    const _gcOn = this.groundCacheFrame();
+    if(!_gcOn){
       this.drawGroundPass(g);
     } else if(WORLDGEN_COAST){
       this._sierraPart = 'bodies';
       try { this.drawSierraVista(g, onScreen, r.pal.road, r.pal); } finally { this._sierraPart = null; }
     }
+    if(WORLDGEN_COAST) this.waterGlints(this.g, t);   // MOVING WATER: the live glints over the cached ground's water
 
     /* moved up from below: block-wrap houses/stores need the same
        front/back split props already use, so botDepth/layerFor (and
@@ -130350,6 +130352,41 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  /* MOVING WATER (Sir, 2026-11-28): the water was still paint. Glints twinkle on open water -- the sea, the lagoon, the east
+     range's lakes, the harbor's basin -- and drift down the river with its flow: short bright strokes across the screen, each on
+     its own slot of a world lattice (its phase and its place seeded from the slot, so the pattern holds still while he moves), the
+     slots coarser as the view widens (a bounded count a frame). Live, over the cached ground, before anything stands on it. Off the
+     decks, piers, docks and islands (the surface tests say so), and on the river only where the eye sees the sunk water: not within
+     the channel's depth short of a bank or deck at street height east or south of it (B7), which covers it. */
+  waterGlints(g, t){
+    const grid = this.route && this.route.grid; if(!grid) return;
+    const K = this.K, vw = this.vpW(), vh = this.vpH(), span = (vw + vh)/K*0.55;
+    const step = Math.max(190, span/14), D = RIVER.depth, ds = this.route.dateStr, bk = [[], [], []];   // (three brightness buckets: one line style each)
+    const i0 = Math.floor((this.camX - span)/step), i1 = Math.ceil((this.camX + span)/step);
+    const j0 = Math.floor((this.camY - span)/step), j1 = Math.ceil((this.camY + span)/step);
+    const now = t*0.001, L = Math.min(46, step*0.22), RR = grid.river ? riverRuns(grid) : null;
+    for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
+      const h = paveRoll(i, j, 91), h2 = paveRoll(i, j, 93);
+      let x = (i + 0.15 + 0.7*h)*step, y = (j + 0.15 + 0.7*h2)*step, z = 0, river = false;
+      if(RR && riverWaterAt(grid, x, y)){
+        /* drifting down the reach it is on (+along: the river runs north to south, west to east) */
+        const list = RR.idx.get(Math.floor(x/BLOCK) + ',' + Math.floor(y/BLOCK)) || [];
+        const rn = list.find(q => Math.abs(q.f === 0 ? y - q.y : x - q.x) <= RR.WH);
+        if(rn){ const dd = ((now*38 + h*900) % 300) - 150; if(rn.f === 0) x += dd; else y += dd; }
+        if(!riverWaterAt(grid, x, y) || !riverWaterAt(grid, x + D, y + D)) continue;      // (covered by a bank or a deck at street height)
+        z = -D; river = true;
+      } else if(!(oceanWaterAt(grid, x, y) || harborWaterAt(x, y, ds))) continue;
+      const ph = now*(0.55 + 0.5*h2) + h*6.283, a = Math.pow(Math.max(0, Math.sin(ph)), 6);
+      if(a < 0.08) continue;
+      const P = this.W(x - L, y + L, z), Q = this.W(x + L, y - L, z);
+      if(P.x < -20 || P.x > vw + 20 || P.y < -20 || P.y > vh + 20) continue;
+      bk[a > 0.6 ? 2 : a > 0.3 ? 1 : 0].push(P.x, P.y, Q.x, Q.y);
+    }
+    const w = Math.max(1, 1.6*K*3.3);
+    for(let b = 0; b < 3; b++){ const S = bk[b]; if(!S.length) continue;
+      g.lineStyle(w, 0xf4fbff, [0.14, 0.3, 0.5][b]);
+      for(let k = 0; k < S.length; k += 4) g.lineBetween(S[k], S[k + 1], S[k + 2], S[k + 3]); }
+  }
   fillBlockGround(g, blk){
     if(blk.type === "park"){
       const LAWN = parkMowTone(this.route && this.route.grid, blk);   // (mown: PARK_MOW)
