@@ -32,6 +32,7 @@
 ## Approved values
 - **House doors:** open in 280 ms, shut in 480 ms (`HOUSE_DOOR_OPEN`).
 - **Lift doors:** open in 480 ms, close in 520 ms (`OW_LIFT`).
+- **A roll-up from inside** is a half door too (D13): `rollDoorHalf(items, a0, a1, b, h, col, solidsFor)`, shut in a near wall's opening and cut to its height, slats on the face the eye sees, no tracks or drum over the cut (the Tweakers' garage, 2026-11-28).
 - **Shop sliding doors:** open in 380 ms, shut in 650 ms.
 - **Marina General's main doors:** widened to fit Tipsey plus a person.
 - **Exemplars:** house doors opening for their residents; the pickup shops' glass doors opening for workers; the strand's lit doorways.
