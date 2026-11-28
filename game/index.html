@@ -162616,8 +162616,8 @@ function ncInRing(P, x, y){ let c = false; for(let i = 0, j = P.length - 1; i < 
    painted in northHillPolys on the top shelf, just after that shelf (and before the shelves below it, which are nearer), the
    creek winding down to it over the plateau behind (the peaks keep out of its line). Out of his reach (the hills are nobody's
    ground). In blocks from the city's corner node: its middle, its half axes, the creek's points. */
-const NC_PALMA = { x: 24.85, y: -4.3, rx: 1.35, ry: 0.5, name: 'Lake Palma', damH: 110,
-  creek: [[26.4, -10.4], [25.6, -8.6], [26.5, -7.0], [25.7, -5.8], [25.4, -4.75]], creekW: 0.05 };
+const NC_PALMA = { x: 24.0, y: -4.3, rx: 1.35, ry: 0.5, name: 'Lake Palma', damH: 110,   // (centred on the river's line, so it leaves the lake at its south end: the dam)
+  creek: [[25.6, -10.4], [24.8, -8.6], [25.6, -7.0], [24.9, -5.8], [24.6, -4.75]], creekW: 0.05 };
 /* THE DAM (Sir, 2026-11-28: the falls' pass): across the river just south of Lake Palma's shore, the lake raised behind it by
    NC_PALMA.damH on a stony embankment; a concrete dam -- a crest, a sloped downstream face -- with a spillway down its middle.
    yD its upstream line, t its thickness (crest + slope), hw its half length, sw the spillway's half width. Shared by the cached
@@ -162629,12 +162629,15 @@ function palmaShore(x, y){
 }
 function palmaDamGeo(){
   const B = BLOCK, L = NC_PALMA, rvW = ROAD_HALF + CURB_W, x = RIVER_NODES[0][0]*B, hw = rvW + RIVER.coping + 420;
-  /* it closes the lake's south shore: its upstream line just south of the southmost water within its length, the reservoir
-     (pool) filling from the shore's northmost point there down to it */
-  let yS = -Infinity, yN = Infinity;
-  for(const p of ncPalmaRing(0, 0, 160)) if(Math.abs(p.x - x) < hw && p.y > L.y*B){ yS = Math.max(yS, p.y); yN = Math.min(yN, p.y); }
-  if(!isFinite(yS)){ yS = (L.y + L.ry)*B; yN = yS - 400; }
-  return { x, yD: yS + 60, pool: yN - 200, t: 300, crest: 60, hw, sw: rvW*0.75, H: L.damH + 40 };
+  /* (Sir, 2026-11-28: "the shape of the dam needs to meet the lake better") it closes the lake's narrow south end: its line where
+     the shore's chord is three quarters of its length, so its ends run into the bank on both sides and the water meets its face */
+  const ring = ncPalmaRing(0, 0, 160), chord = y => { let lo = Infinity, hi = -Infinity;
+    for(let i = 0; i < ring.length; i++){ const a = ring[i], b = ring[(i + 1) % ring.length];
+      if((a.y - y)*(b.y - y) > 0 || a.y === b.y) continue; const xx = a.x + (b.x - a.x)*(y - a.y)/(b.y - a.y); lo = Math.min(lo, xx); hi = Math.max(hi, xx); }
+    return [lo, hi]; };
+  let yD = L.y*B;
+  for(let y = L.y*B; y < (L.y + L.ry*1.5)*B; y += 20){ const [lo, hi] = chord(y); if(!(hi > lo) || hi - lo < 1.5*hw) break; yD = y; }
+  return { x, yD, pool: yD, t: 300, crest: 60, hw, sw: rvW*0.75, H: L.damH + 40 };
 }
 /* the boulders along the hill river (cached): [x, y, w, d, h] -- at each fall's lip either side, and along each shelf's banks;
    seeded off their place, never time */
@@ -164768,8 +164771,6 @@ function northHillPolys(o){
     }
     if(k === n - 1){  /* THE DAM (palmaDamGeo): its east end, the crest either side of the spillway, the sloped face, the spillway's sheet */
       const D2 = DG, yC = D2.yD + D2.crest, yT = D2.yD + D2.t, zC = z1 + D2.H, zS = z1 + NC_PALMA.damH, hw = D2.hw, sw = D2.sw;
-      P([[rvX + hw, D2.pool, z1], [rvX + hw, D2.yD, z1], [rvX + hw, D2.yD, zS], [rvX + hw, D2.pool, zS]], 0x7e7765);         // the pool's embankment, its east end
-      P([[rvX - hw, D2.pool, zS], [rvX + hw, D2.pool, zS], [rvX + hw, D2.yD, zS], [rvX - hw, D2.yD, zS]], 0x7fb6cf);          // the pool behind the dam, at the lake's level
       P([[rvX + hw, D2.yD, z1], [rvX + hw, yT, z1], [rvX + hw, yC, zC], [rvX + hw, D2.yD, zC]], 0x9e998d);
       for(const [a, b] of [[-hw, -sw], [sw, hw]]){
         P([[rvX + a, yC, zC], [rvX + b, yC, zC], [rvX + b, yT, z1], [rvX + a, yT, z1]], 0xbdb8ab);                        // the sloped face
