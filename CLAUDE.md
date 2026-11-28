@@ -135,6 +135,10 @@
   are sidewalk, railed at the water and furnished (lamps, benches, bins); layers: water, shadows and walls, deck edge faces, banks, decks (every bank within the channel's depth east or south
   of the water laid over it); shadows fall away from the light (+y, a touch of -x); a deck edge is used up only by the reach that
   walls it; nothing is planted in the channel. Screenshot each kind of crossing with Tipsey on the deck.
+- The bend (Sir, 2026-11-28): the city is the straight grid underneath and bent only where it is drawn -- `docs/kits/bend.md` (BD1-BD8).
+  Every point through `W` (no hand projection; maps through `bendXY`); the bend fixed to the world, the camera on his bent place; every
+  cull padded by the bend's reach; big pieces laid in small ones; cached pieces painted about their bent anchor; street props moved
+  whole, never sheared; a multi-block landmark laid out from its real blocks. Check with no flag and with `?bend=0`.
 - Changes that depend on saved state: say so, and give a console line to seed it
   (the artifact boots with empty localStorage).
 - No secondary grass: a house, shop or landmark never paints its own lawn over the
