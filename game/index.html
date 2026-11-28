@@ -122597,7 +122597,7 @@ class WorldScene extends Phaser.Scene {
       this._sierraPart = 'bodies';
       try { this.drawSierraVista(g, onScreen, r.pal.road, r.pal); } finally { this._sierraPart = null; }
     }
-    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
+    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.riverFlow(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
 
     /* moved up from below: block-wrap houses/stores need the same
        front/back split props already use, so botDepth/layerFor (and
@@ -130411,16 +130411,63 @@ class WorldScene extends Phaser.Scene {
         draw(a, b, -sa, -sa + 16, -sb, -sb + 16, 0xffffff, 0.85);                            // its foam edge
         draw(a, b, -sa + 16, -sa + 46, -sb + 16, -sb + 46, 0xeef8fb, 0.35);
       }
-      /* the waves: two crests a cycle, out at sea, rolling in */
+      /* the whitewash: just after the break, a patchy band of foam spread over the shallows, thinning as it fades */
+      { const ra = (ca - B.breakAt + 1) % 1, rb = (cb - B.breakAt + 1) % 1, F = B.runUp + B.back;
+        if(ra < F && rb < F){ const ka = 1 - ra/F, kb = 1 - rb/F, pa = shorePatch(a.s, now), pb = shorePatch(b.s, now);
+          draw(a, b, 0, 40 + 260*ka*pa, 0, 40 + 260*kb*pb, 0xffffff, 0.32*Math.min(ka, kb)*(0.5 + 0.5*(pa + pb)/2));
+          draw(a, b, 0, 20 + 120*ka*pa, 0, 20 + 120*kb*pb, 0xffffff, 0.3*Math.min(ka, kb)); } }
+      /* the lace: thin lines of foam left on the water off the beach, wandering */
+      for(const [o, al] of [[70, 0.32], [150, 0.2]]){
+        const la = o + 26*Math.sin(a.s/95 + now*0.9 + o), lb = o + 26*Math.sin(b.s/95 + now*0.9 + o), q = shorePatch(a.s + o*7, now*0.5);
+        if(q > 0.35) draw(a, b, la, la + 5, lb, lb + 5, 0xffffff, al*q); }
+      /* the waves: two crests a cycle, out at sea, rolling in -- the foam broken into patches along the crest */
       for(const off of [0, 0.5]){
         const pa = (ca + off) % 1, pb = (cb + off) % 1;
         if(pa > B.breakAt || pb > B.breakAt) continue;
         const da = B.far*Math.pow(1 - pa/B.breakAt, 1.25) + 20, db = B.far*Math.pow(1 - pb/B.breakAt, 1.25) + 20;
         const fa = pa/B.breakAt, fb = pb/B.breakAt, wA = 8 + 46*fa*fa, wB = 8 + 46*fb*fb, al = 0.25 + 0.6*Math.min(fa, fb)*Math.min(fa, fb);
         draw(a, b, da + wA + 60, da + wA, db + wB + 60, db + wB, 0x5f9fbf, 0.18*Math.min(fa, fb));   // the swell's shadow behind the crest
-        draw(a, b, da, da + wA, db, db + wB, 0xffffff, al);                                  // the crest's foam
+        const pc = shorePatch(a.s + off*5000, now*0.6), pcb = shorePatch(b.s + off*5000, now*0.6);
+        if(pc > 0.2 || pcb > 0.2) draw(a, b, da, da + wA*(0.45 + 0.55*pc), db, db + wB*(0.45 + 0.55*pcb), 0xffffff, al*(0.35 + 0.65*Math.min(pc, pcb)));   // the crest's foam, in patches
       }
     }
+  }
+/* THE RIVER'S FLOW (Sir, 2026-11-28: "improve ... the rivers water"): live over the cached channel -- faint streaks drifting
+     downstream on the current (lanes across the water, each its own speed), white water churning at the foot of the falls where
+     it drops in off the hills' bench, and foam where it runs out into the sea. Only on open water the eye sees (the decks and the
+     street-height banks over it are left alone, B7); only the reaches on screen. */
+  riverFlow(g, t){
+    const grid = this.route && this.route.grid; if(!grid || !grid.river) return;
+    const RR = riverRuns(grid), K = this.K, vw = this.vpW(), vh = this.vpH(), span = (vw + vh)/K*0.6 + BLOCK, now = t*0.001, D = RIVER.depth;
+    const S = [];
+    for(const r of RR.runs){
+      const ex = r.x + (r.f === 0 ? r.len : 0), ey = r.y + (r.f === 1 ? r.len : 0);
+      if(Math.max(r.x, ex) < this.camX - span || Math.min(r.x, ex) > this.camX + span || Math.max(r.y, ey) < this.camY - span || Math.min(r.y, ey) > this.camY + span) continue;
+      const at = (a, p) => r.f === 0 ? { x: r.x + a, y: r.y + p } : { x: r.x + p, y: r.y + a };
+      if(r.north){ /* the falls' foot: churning white water */
+        for(let k = 0; k < 12; k++){ const ph = now*1.7 + k*0.9, a = 40 + 90*((ph*0.37 + k*0.23) % 1), p = (k/11 - 0.5)*RR.WH*1.6 + 22*Math.sin(ph*2.3);
+          const c = at(a, p), P = this.W(c.x, c.y, -D), rr = (7 + 5*Math.sin(ph*1.9 + k))*K*3.3;
+          g.fillStyle(0xffffff, 0.35 + 0.2*Math.sin(ph*2.1 + k)); g.fillEllipse(P.x, P.y, rr*2, rr); }
+        continue; }
+      if(r.sand){ /* the mouth: foam where the river meets the sea */
+        for(let k = 0; k < 4; k++){ const ph = (now*0.25 + k/4) % 1, a = r.len - 260 + 360*ph, al = 0.5*(1 - ph);
+          const P0 = at(a, -RR.WH*0.9), P1 = at(a + 40*Math.sin(now + k), RR.WH*0.9), z = -D*(1 - Math.min(1, a/r.len));
+          const A = this.W(P0.x, P0.y, z), Bq = this.W(P1.x, P1.y, z); g.lineStyle(Math.max(1, 2.2*K*3.3), 0xffffff, al); g.lineBetween(A.x, A.y, Bq.x, Bq.y); }
+        continue; }
+      /* the current: streaks drifting down the reach */
+      const lanes = [-0.62, -0.18, 0.3, 0.68], step = 260;
+      for(let li = 0; li < lanes.length; li++){
+        const sp = 70 + 22*li, off = (now*sp + li*97) % step, p = lanes[li]*RR.WH;
+        for(let a = r.w0 - step + off; a < r.w1; a += step){
+          const L = 90 + 70*paveRoll(Math.round(a/step), li, 57), a0 = Math.max(r.w0, a), a1 = Math.min(r.w1, a + L);
+          if(a1 - a0 < 30) continue;
+          const c0 = at(a0, p), c1 = at(a1, p);
+          if(!riverWaterAt(grid, c0.x, c0.y) || !riverWaterAt(grid, c1.x, c1.y) || !riverWaterAt(grid, c0.x + D, c0.y + D) || !riverWaterAt(grid, c1.x + D, c1.y + D)) continue;
+          const A = this.W(c0.x, c0.y, -D), Bq = this.W(c1.x, c1.y, -D);
+          if(Math.max(A.x, Bq.x) < -20 || Math.min(A.x, Bq.x) > vw + 20 || Math.max(A.y, Bq.y) < -20 || Math.min(A.y, Bq.y) > vh + 20) continue;
+          S.push(A.x, A.y, Bq.x, Bq.y); } }
+    }
+    if(S.length){ g.lineStyle(Math.max(1, 1.3*K*3.3), 0xcdeaf3, 0.22); for(let k = 0; k < S.length; k += 4) g.lineBetween(S[k], S[k + 1], S[k + 2], S[k + 3]); }
   }
   waterGlints(g, t){
     const grid = this.route && this.route.grid; if(!grid) return;
@@ -162239,7 +162286,9 @@ function riverPieces(grid){
     const n = r.sand ? 10 : 1, wl0 = r.na === true || r.na === 'board' ? r.w0 : r.lo, wl1 = r.nb ? r.w1 : r.hi;
     /* 0: the water, a darker channel down its middle */
     for(let k = 0; k < n; k++){ const a0 = r.w0 + (r.w1 - r.w0)*k/n, a1 = r.w0 + (r.w1 - r.w0)*(k + 1)/n;
-      add(0, quad(r, a0, a1, -WH, WH, zW(r, a0), zW(r, a1)), 0x5f9fbf, 1, true); }
+      add(0, quad(r, a0, a1, -WH, WH, zW(r, a0), zW(r, a1)), 0x5f9fbf, 1, true);
+      for(const sd of [-1, 1]){ add(0, quad(r, a0, a1, sd*WH, sd*(WH - 90), zW(r, a0), zW(r, a1)), 0x4f8eae, 0.55);      // (deeper by the walls,
+        add(0, quad(r, a0, a1, sd*(WH - 90), sd*(WH - 170), zW(r, a0), zW(r, a1)), 0x4f8eae, 0.25); } }                 //  shading off to the middle)
     /* 1: the shadow each deck throws down the reach past it; the wall the eye sees (west / north), down to the water; the falls */
     /* THE SHADOWS FALL AS THE CITY'S LIGHT DOES (Sir, 2026-11-25: "shadows need some work"; B11): the light comes from +y and a
        touch of -x (the side every storefront is lit from), so a deck over a north-south reach throws its shadow NORTH onto the
@@ -162542,6 +162591,8 @@ function ncPalmaClash(yP, x0, x1, y0, y1){
   return false;
 }
 
+/* how much foam a stretch of shore has at this moment: a slow two-scale noise along the shore, drifting (0..1) */
+function shorePatch(s, now){ const v = 0.6*Math.sin(s/310 + now*0.7) + 0.4*Math.sin(s/127 - now*1.1 + 1.3); return Math.max(0, Math.min(1, 0.55 + 0.6*v)); }
 /* THE SHORE BREAK's numbers (world units; T in seconds): a cycle's length, how far out a wave forms, where in the cycle it breaks,
    how far its swash runs up the sand, and the share of the cycle the run-up, the draw-back and the drying take */
 const SHORE_BREAK = { T: 9, far: 900, breakAt: 0.62, swash: 230, runUp: 0.12, back: 0.2, dry: 0.25 };
