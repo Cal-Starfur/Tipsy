@@ -53389,7 +53389,7 @@ function walkinRoom(items, R){
   /* a window in the run: [p0, p1] along it, its sill at z sill (the exterior's): wall to the sill, its cill, the glass
      on the wall's middle line up to the cut, posts at its ends and the cut's frame along its head */
   const winIn = (w, run, s0, s1, q0, q1) => {
-    const [w0, w1, sill] = w, mid = (q0 + q1)/2, glassC = R.glass || 'rgba(150,190,206,.55)', fr = R.frame || cside, frD = shade(fr, 0.85);
+    const [w0, w1, sill] = w, mid = (q0 + q1)/2, glassC = w[3] || R.glass || 'rgba(150,190,206,.55)',   /* (w[3]: this window's own -- a boarded one's plywood beside glass) */ fr = R.frame || cside, frD = shade(fr, 0.85);
     const e0 = s0 > run.lo ? 0.6 : 0, e1 = s1 < run.hi ? 0.6 : 0;
     if(run.alongA){
       runBox(s0, s1, q0, q1, 0, sill, top, front, side, run);
@@ -63851,7 +63851,13 @@ function houseCanopy(fn){
     /* ---- THE GARAGE BAY: its walls (low, cut to the dado as near walls are: its back, b 220..250 over a 0..185 -- runs -- and its east side, a
        155..185, either side of its doorway b 300..400 -- runs); its big door at the front, rolled up on its tracks; the van nose in; along the west
        wall a workbench under a pegboard, a bike; gas cans and tyres either side of the van ---- */
-    houseWingItems(items, WG);                                                            // (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit)
+    houseWingItems(items, WG);
+    /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
+       hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
+    items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
+      box(DA0, DA0 + 4, D - 90, D, 0, LH, '#8a6a4a', '#7a5a3c', '#6e5034');
+      for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]) S(DA0 + 4.2, b0, b1, 10, LH - 10, '#86664a', '#5e4430', 1);
+      S(DA0 + 4.4, D - 86, D - 84, 30, 34, '#c8b070'); } });                                                            // (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit)
     items.push({ a: GA1/2, b: 960, z: 0, solids: [solid(GA1/2 - 45, GA1/2 + 45, 847, 1073, 140, 'van')], draw: () => {}, fx: { car: { kind: 'tweakervan', prop: true, a: GA1/2, b: 960, fdir: -1, seed: 0x7e3e } } });
     runPiece(items, 6, 30, 432, 522, 76, (s0, s1) => [solid(6, 30, s0, s1, 76, 'workbench')], () => {
       for(const b of [436, 518]) box(8, 12, b - 2, b + 2, 0, 71, '#4a4e54', '#3a3e44', '#2e3236');
@@ -63865,7 +63871,12 @@ function houseCanopy(fn){
     /* ---- THE WALLS (the kit's): north and west full height, grey and stained, tagged, the plaster holed, a window boarded; the bay's stretch of the
        west wall block, a pegboard of tools over the bench; the south and east cut low in the exterior's own grey ---- */
     const WR = { W, D, H, LH, door, low: ['#d3cbb6', wall, wallD], cap: ['#c2b9a3', '#b0a790', '#9a9180'], ftop: '#bdb4a0', frame: '#6a6458',
-      ...houseWingWR(WG, [DA0, DA1]) };                                                    // (the front: the house's door, and the garage's big door -- no wall across it)
+      ...houseWingWR(WG, [DA0, DA1]),
+      /* (H4: the front wall's windows where they are outside -- the glass wall, lab a 250..388 on the house's front (room a 1285..1460), boarded:
+         plywood, not glass, up to the cut) */
+      winS: [[1285, 1452, 12, '#b8935c']],
+      /* (and the east side's two windows, houseSideWins' on the house's east face: glass, a light tint, the room behind) */
+      winE: [[1029, 1107, 39, 'rgba(150,190,206,.42)'], [1218, 1296, 39, 'rgba(150,190,206,.42)']] };                                                    // (the front: the house's door, and the garage's big door -- no wall across it)
     const tag = (pts, col, w) => poly(pts, null, col, w);
     WR.paintN = () => {
       F(-30, W + 30, 0, H, wall, null, 0, 0); F(-30, W + 30, 0, 10, '#9a9180', null, 0, 0.3);
