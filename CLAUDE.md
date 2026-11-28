@@ -106,6 +106,10 @@
 - Every shop walk-in is built by `docs/kits/walkin-shop-recipe.md` (walk-in kit W33): read it before starting one, copy Tidewater Tea House,
   and run its checks -- in particular, while he is inside no one from outside (passers-by, another walk-in's staff walking to work) may be
   drawn over the room, and nothing in it paints over its own people.
+- Every house walk-in is built by `docs/kits/walkin-house-recipe.md` (H1-H12; Sir, 2026-11-28): bigger than a shop's, to its block's edge
+  and never onto the pavement; its garage a building of its own beside the house with the yard open between (the garage wing kit:
+  `houseWingFloor`, `houseWingItems`, `houseWingWR`, `houseWingDim`), a hall of half walls between their side doors, the big door a half door
+  from inside (`rollDoorHalf`), nothing tall on the near side. The Tweakers' house is the exemplar; the shop recipe's rules hold where it is silent.
 - People: build a new person off the people we have and vary them through the roll (people kit P19, P20: a `streetLook` kind or
   a `rosterBody` in a uniform, clothes from the hull's wardrobe, a new option on its own roll so no look already in the game changes).
   Inside a body, back to front and parts meeting, as W37 is for furniture (P21, P22: the far arm before the torso, the shoulder along
