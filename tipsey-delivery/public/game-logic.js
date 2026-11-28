@@ -30951,6 +30951,11 @@ function ctgGatehouseDepth(){
    the door's lane (a 333..425) clear from the door to the back wall. (The garage's front stands 78 further out than the house's; the room's front
    is the house's own line -- W31: a room never runs toward the street -- so the bay's door is on the room's front wall) */
 const twLab = (x, y) => [460 - (24285.5 - x)/1.3, (y - 24288)/1.3];
+/* THE GARAGE WING'S PLAN (the house walk-in kit, docs/kits/walkin-house-recipe.md): the garage a 0..400 x b 340..1360, its walls 30, the side
+   doors b 670..790, the house from a 500 */
+const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500 };
+/* (the room's dim to the walls that stand: the north wall from the house's west wall, the west from the garage's back, the garage's back full height) */
+function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]] }; }
 const TW_IN = { name: 'Tweakers House Interior', x0: 1040000, y0: 400000, WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
 const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_IN.x0, y0: TW_IN.y0,
   lab: [twLab(TW_IN.X[0], 0)[0], twLab(TW_IN.X[1], 0)[0], twLab(0, TW_IN.Y[0])[1], twLab(0, TW_IN.Y[1])[1]],
@@ -30958,7 +30963,7 @@ const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_
   door: { a: 150, b: -130, half: 46 }, H: TW_IN.H, LH: TW_IN.LH, out: 60, glass: -14, late: () => true,   // (glass < 0: in the doorway first, W32; late: a home, never shut)
   openings: [{ lab: [[150 - 35.4, -130], [150 + 35.4, -130]], z: [0, 94] }] });
 /* (it hides the house and its garage; the buildings behind and beside it ghost; it displaces what it covers, W31) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Tweakers House', 'Tweakers Garage'], displace: true, n0: 500, w0: 310, tall: [[-30, 430, 310, 340]],
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Tweakers House', 'Tweakers Garage'], displace: true, ...houseWingDim(TW_WING),
   ghosts: ['Solstice Eco House', 'Starlite Googie', 'Glass Pavilion', 'Street Garage'] });
 /* (ONE KNOCK-DOWN AND HE IS OUT, W34: the resident sees him to the door and will not have him back) */
 Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['tweaker'], banSay: { who: 'Tweaker', say: "Whoa, whoa! Get out of my house, toaster." } });
@@ -50224,6 +50229,45 @@ function rollDoorHalf(items, a0, a1, b, h, col, solidsFor){
     F(a0, a1, 0, 4, dd, null, 0, B1 + 0.3);                                                       // (its bottom rail)
   }, { pad: 2 });
 }
+/* THE HOUSE WALK-IN'S GARAGE WING (docs/kits/walkin-house-recipe.md, H5-H9; the Tweakers' house, Sir 2026-11-28): a house's room with its garage
+   beside it as a building of its own -- the garage on the room's west (a 0..GA1, b GB0..D, walls GW, its big door on the front), the house from
+   HA0 (its west wall HA0..HA0 + GW), the yard between them and behind the garage open to the sky, a hall of half walls across the yard from the
+   garage's side door to the house's (b GDR). G: { GA1, GB0, GW, GDR, HA0, W, D, H, LH, low(a0, a1, b0, b1), solid, door (the big door's colour),
+   wallN (the house's far wall colour), block (the garage's block colour), yard, grass: [[a0, a1, b0, b1]...], hall (its floor) }.
+   houseWingFloor: the ground (laid with the room's floor, before the pieces); houseWingItems: the walls, the hall, the half door, the yard's
+   edges and the backing behind the far walls; houseWingWR: what walkinRoom is told (the gaps in the front, where the far walls start). The
+   room's pocket takes houseWingDim (its dim to the walls that stand) */
+function houseWingFloor(G){
+  const { GA1, GB0, GW, GDR, HA0, D } = G;
+  T(0, GA1, GB0, D, 0.5, G.concrete || '#9a968c');
+  T(0, HA0, 0, GB0 - GW, 0.5, G.yard || '#8b7b55'); T(GA1 + GW, HA0, GB0 - GW, D, 0.5, G.yard || '#8b7b55');
+  for(const [a0, a1, b0, b1] of G.grass || []) T(a0, a1, b0, b1, 0.6, '#7d8a52');
+  T(GA1 - 2, HA0 + GW + 2, GDR[0], GDR[1], 0.7, G.hall || '#7f786a'); T(GA1 - 2, HA0 + GW + 2, GDR[0], GDR[0] + 1, 0.8, shade(G.hall || '#7f786a', 0.87));   // (the hall's floor, through both doorways)
+}
+function houseWingItems(items, G){
+  const { GA1, GB0, GW, GDR, HA0, W, D, H, LH, low, solid } = G, block = G.block || '#c4bfb2';
+  /* the garage's back wall, its own building's: full height, a far wall (its block face, its end over its east wall) */
+  items.push({ a: 0, b: GB0 - GW, z: 0, solids: [solid(0, GA1 + GW, GB0 - GW, GB0, H, 'wall')], draw: () => {
+    box(0, GA1 + GW, GB0 - GW, GB0, 0, H, '#bdb4a0', block, '#aaa497'); for(let z = 18; z < H; z += 18) F(0, GA1, z, z + 0.8, '#a8a398', null, 0, GB0 + 0.2);
+    F(0, GA1, 0, 10, '#8f8676', null, 0, GB0 + 0.3); } });
+  /* its east wall, low, either side of its side door; the house's own west wall the same, opposite (keyed at their starts: the house's far wall) */
+  runPiece(items, GA1, GA1 + GW, GB0, GDR[0], LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GB0, GDR[0]), { alongB: true, pad: 2 });
+  runPiece(items, GA1, GA1 + GW, GDR[1], D, LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GDR[1], D), { alongB: true, pad: 2 });
+  runPiece(items, HA0, HA0 + GW, 0, GDR[0], LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, 0, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
+  runPiece(items, HA0, HA0 + GW, GDR[1], D, LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
+  /* the hall across the yard, door to door: its two half walls (keyed at their starts: behind the house's west wall they meet) */
+  for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
+    runPiece(items, GA1 + GW, HA0, b0, b1, LH, (s0, s1) => [solid(s0, s1, b0, b1, LH, 'wall')], () => low(GA1 + GW, HA0, b0, b1), { keyStart: true, pad: 2 });
+  /* the yard's edges, open: no wall, nothing out past them (its back, its west, its front between the garage and the house) */
+  items.push({ a: 0, b: -15, z: 0, solids: [solid(-30, HA0, -30, 0, 60, 'edge'), solid(-30, 0, 0, GB0 - GW, 60, 'edge'), solid(GA1 + GW, HA0, D, D + 30, 60, 'edge')], draw: () => {} });
+  /* the big door, from inside the half door (doors D13: rollDoorHalf) */
+  rollDoorHalf(items, 0, GA1, D, LH, G.door || '#a89270', (s0, s1) => [solid(s0, s1, D, D + 30, LH, 'garage door')]);
+  /* a plain backing behind the two far walls, each just before its wall's first piece: the room stands over the street, not the dark, so a
+     hairline where two cached wall pieces meet shows the wall's own colour, not the pavement behind */
+  items.push({ a: -31, b: GB0 - GW - 1, z: 0, draw: () => { S(0, GB0 - GW, D, 0, H, block); } });
+  items.push({ a: HA0 - 1, b: -31, z: 0, draw: () => { F(HA0, W, 0, H, G.wallN, null, 0, 0); } });
+}
+function houseWingWR(G, doorGap){ return { gapsS: [doorGap, [0, G.GA1], [G.GA1 + G.GW, G.HA0]], n0: G.HA0, w0: G.GB0 - G.GW }; }
 function runPiece(items, a0, a1, b0, b1, zTop, solidsFor, draw, o){
   /* (o.alongB: a fixture running north-south -- a car on its lift, a counter down a side wall: the runs go along b, each keyed at its own
      stretch's east side, the clip the same hull turned) */
@@ -61999,7 +62043,7 @@ function houseCanopy(fn){
     const wood = '#8a6a42', woodL = '#a6845a', woodD = '#6a5032', crate = '#2f5f8f', crateD = '#244a70';
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
-    const GA1 = 400, GB0 = 340, GW = 30, GDR = [670, 790], HA0 = 500;                     // (the garage: a 0..400, b 340..1360, its walls 30, its side door b 670..790 (Sir, 2026-11-28: "wident the entry from the garage to the house by doube"); the house's west wall at a 500..530 -- the yard and the breezeway between)
+    const { GA1, GB0, GW, GDR, HA0 } = TW_WING;                     // (the garage: a 0..400, b 340..1360, its walls 30, its side door b 670..790 (Sir, 2026-11-28: "wident the entry from the garage to the house by doube"); the house's west wall at a 500..530 -- the yard and the breezeway between)
     const bikeFlat = (a, b, z, col) => { for(const da of [-20, 20]){ plateCircle(a + da, b, z + 1, 14, null, '#2a2b2e', 2.2); plateCircle(a + da, b, z + 1.2, 2, '#9aa0a6', null, 0); }
       tube(a - 20, b, z + 2, a, b - 14, z + 2, 1.6, col); tube(a, b - 14, z + 2, a + 20, b, z + 2, 1.6, col); tube(a - 20, b, z + 2, a + 2, b, z + 2, 1.6, col); tube(a + 2, b, z + 2, a, b - 14, z + 2, 1.6, col); };
     const wheelB = (a, b, z, r) => { for(let i = 0; i < 14; i++){ const t = i/14*Math.PI*2, t2 = (i + 1)/14*Math.PI*2; tube(a, b + r*Math.cos(t), z + r*Math.sin(t), a, b + r*Math.cos(t2), z + r*Math.sin(t2), 1.4, '#2a2b2e'); } };
@@ -62013,12 +62057,11 @@ function houseCanopy(fn){
       for(let b = b0 + 6; b < b1; b += 12) T(a0, a1, b, b + 0.8, 0.3, '#7a5e3e'); }
     for(const [a, b, r, col] of [[1314, 1225, 22, '#5e574a'], [1184, 1265, 14, '#4f4a40'], [1394, 1145, 10, '#3a352e'], [1264, 1295, 18, '#6a6152'], [562, 1055, 12, '#5e574a'], [560, 110, 16, '#5e574a'], [1194, 200, 12, '#4f4a40'], [740, 800, 26, '#5e574a'], [990, 600, 18, '#4f4a40'], [650, 960, 20, '#6a6152']])
       plateCircle(a, b, 0.4, r, col, null, 0);
-    T(0, GA1, GB0, D, 0.5, '#9a968c'); for(const b of [560, 800, 1040]) T(0, GA1, b, b + 0.8, 0.7, '#7e7a70'); plateCircle(GA1/2, 960, 0.8, 34, '#5f5c57', null, 0); plateCircle(GA1/2 + 90, 640, 0.8, 22, '#6a675f', null, 0);
+    const low = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 8, '#d3cbb6', wall, wallD); box(a0, a1, b0, b1, LH - 8, LH, '#c2b9a3', '#b0a790', '#9a9180'); };
+    const WG = Object.assign({ W, D, H, LH, low, solid, wallN: wall, door: '#a89270', grass: [[GA1 + GW + 6, HA0 - 6, 900, 980], [GA1 + GW + 6, HA0 - 6, 1100, 1180], [20, 160, 30, 120], [220, 380, 60, 140], [300, 480, 180, 260], [GA1 + GW + 6, HA0 - 6, 420, 520]] }, TW_WING);
+    houseWingFloor(WG);                                                                   // (the garage's concrete, the yard, the hall: the house walk-in kit)
+    for(const b of [560, 800, 1040]) T(0, GA1, b, b + 0.8, 0.7, '#7e7a70'); plateCircle(GA1/2, 960, 0.8, 34, '#5f5c57', null, 0); plateCircle(GA1/2 + 90, 640, 0.8, 22, '#6a675f', null, 0);
     for(const a of [GA1/2 - 32, GA1/2 + 32]) T(a - 6, a + 6, 1100, D, 0.9, 'rgba(40,38,34,.25)');
-    /* (between the garage and the house, outside: the side yard's dirt and dead grass, the breezeway's path across it) */
-    T(0, HA0, 0, GB0 - GW, 0.5, '#8b7b55'); T(GA1 + GW, HA0, GB0 - GW, D, 0.5, '#8b7b55');
-    for(const [a0, a1, b0, b1] of [[GA1 + GW + 6, HA0 - 6, 900, 980], [GA1 + GW + 6, HA0 - 6, 1100, 1180], [20, 160, 30, 120], [220, 380, 60, 140], [300, 480, 180, 260], [GA1 + GW + 6, HA0 - 6, 420, 520]]) T(a0, a1, b0, b1, 0.6, '#7d8a52');
-    T(GA1 - 2, HA0 + GW + 2, GDR[0], GDR[1], 0.7, '#7f786a'); T(GA1 - 2, HA0 + GW + 2, GDR[0], GDR[0] + 1, 0.8, '#6f695e');   // (the hall's floor, through both doorways)
     T(DA0, DA1, D, D + AP, 0.3, '#9a9282'); T(DA0, DA1, D - 3, D + 3, 0.7, '#6f6a5e');
 
     const fixStart = items.length;                                                        // (the house's fixtures, drawn at their old places: moved below)
@@ -62106,27 +62149,7 @@ function houseCanopy(fn){
     /* ---- THE GARAGE BAY: its walls (low, cut to the dado as near walls are: its back, b 220..250 over a 0..185 -- runs -- and its east side, a
        155..185, either side of its doorway b 300..400 -- runs); its big door at the front, rolled up on its tracks; the van nose in; along the west
        wall a workbench under a pegboard, a bike; gas cans and tyres either side of the van ---- */
-    const low = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 8, '#d3cbb6', wall, wallD); box(a0, a1, b0, b1, LH - 8, LH, '#c2b9a3', '#b0a790', '#9a9180'); };
-    /* (the garage's back wall, its own building's: full height, a far wall -- its block face, its end over its east wall) */
-    items.push({ a: 0, b: GB0 - GW, z: 0, solids: [solid(0, GA1 + GW, GB0 - GW, GB0, H, 'wall')], draw: () => {
-      box(0, GA1 + GW, GB0 - GW, GB0, 0, H, '#bdb4a0', '#c4bfb2', '#aaa497'); for(let z = 18; z < H; z += 18) F(0, GA1, z, z + 0.8, '#a8a398', null, 0, GB0 + 0.2);
-      F(0, GA1, 0, 10, '#8f8676', null, 0, GB0 + 0.3); } });
-    runPiece(items, GA1, GA1 + GW, GB0, GDR[0], LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GB0, GDR[0]), { alongB: true, pad: 2 });
-    runPiece(items, GA1, GA1 + GW, GDR[1], D, LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GDR[1], D), { alongB: true, pad: 2 });
-    /* THE HOUSE'S OWN WEST WALL (a 250..280, low as the garage's), its side door b 330..390 opposite the garage's */
-    runPiece(items, HA0, HA0 + GW, 0, GDR[0], LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, 0, GDR[0]), { alongB: true, keyStart: true, pad: 2 });   // (keyed at their starts: the house's far wall, behind the bench against it)
-    runPiece(items, HA0, HA0 + GW, GDR[1], D, LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
-    /* THE HALL across the yard between them, door to door (Sir, 2026-11-28: "conned the walls with a hall way half wall"): its two walls, low as the
-       near walls are, from the garage's side wall to the house's either side of the doorways (b GDR[0] - 30..GDR[0], GDR[1]..GDR[1] + 30); runs */
-    for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
-      runPiece(items, GA1 + GW, HA0, b0, b1, LH, (s0, s1) => [solid(s0, s1, b0, b1, LH, 'wall')], () => low(GA1 + GW, HA0, b0, b1), { keyStart: true, pad: 2 });   // (keyed at their starts: behind the house's west wall they meet)
-    /* (the yard's edges: no wall, nothing out past them) */
-    items.push({ a: 0, b: -15, z: 0, solids: [solid(-30, HA0, -30, 0, 60, 'edge'), solid(-30, 0, 0, GB0 - GW, 60, 'edge'), solid(GA1 + GW, HA0, D, D + 30, 60, 'edge')], draw: () => {} });   // (and its front, open between the garage and the house: Sir, 2026-11-28, "lets put the gap back in here")
-    /* THE GARAGE'S BIG DOOR, FROM INSIDE A HALF DOOR (doors kit D13; Sir, 2026-11-28: "do we need a door kit for the garage door to give us a half
-       door?"): the roll-up shut in its opening, in the front wall's line, cut to the near walls' height as they are -- its slats on the face the
-       eye sees, its bottom rail, the cut along its top; runs (W37: a long piece is never one keyed at its middle). Its tracks and the drum over
-       the opening are above the cut, not drawn (rollDoorHalf) */
-    rollDoorHalf(items, 0, GA1, D, LH, '#a89270', (s0, s1) => [solid(s0, s1, D, D + 30, LH, 'garage door')]);
+    houseWingItems(items, WG);                                                            // (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit)
     items.push({ a: GA1/2, b: 960, z: 0, solids: [solid(GA1/2 - 45, GA1/2 + 45, 847, 1073, 140, 'van')], draw: () => {}, fx: { car: { kind: 'tweakervan', prop: true, a: GA1/2, b: 960, fdir: -1, seed: 0x7e3e } } });
     runPiece(items, 6, 30, 432, 522, 76, (s0, s1) => [solid(6, 30, s0, s1, 76, 'workbench')], () => {
       for(const b of [436, 518]) box(8, 12, b - 2, b + 2, 0, 71, '#4a4e54', '#3a3e44', '#2e3236');
@@ -62140,7 +62163,7 @@ function houseCanopy(fn){
     /* ---- THE WALLS (the kit's): north and west full height, grey and stained, tagged, the plaster holed, a window boarded; the bay's stretch of the
        west wall block, a pegboard of tools over the bench; the south and east cut low in the exterior's own grey ---- */
     const WR = { W, D, H, LH, door, low: ['#d3cbb6', wall, wallD], cap: ['#c2b9a3', '#b0a790', '#9a9180'], ftop: '#bdb4a0', frame: '#6a6458',
-      gapsS: [[DA0, DA1], [0, GA1], [GA1 + GW, HA0]], n0: HA0, w0: GB0 - GW };                                                    // (the front: the house's door, and the garage's big door -- no wall across it)
+      ...houseWingWR(WG, [DA0, DA1]) };                                                    // (the front: the house's door, and the garage's big door -- no wall across it)
     const tag = (pts, col, w) => poly(pts, null, col, w);
     WR.paintN = () => {
       F(-30, W + 30, 0, H, wall, null, 0, 0); F(-30, W + 30, 0, 10, '#9a9180', null, 0, 0.3);
@@ -62159,10 +62182,6 @@ function houseCanopy(fn){
       S(0.6, 432, 522, 92, 160, '#b8935c', '#8e6c3e', 1); for(let b = 440; b < 518; b += 10) for(let z = 100; z < 156; z += 10) S(0.7, b, b + 1.2, z, z + 1.2, '#6a5032');   // (the pegboard)
       for(const [b, z, w, h, col] of [[442, 120, 6, 30, '#5a5e64'], [458, 112, 18, 6, '#c8352e'], [486, 118, 4, 34, '#8a8e94'], [500, 126, 16, 4, '#3a3e44']]) S(0.8, b, b + w, z, z + h, col);
     };
-    /* (a plain backing behind the two far walls, before anything: the room stands over the street (displaced), not the dark, so a hairline
-       where two cached wall pieces meet shows the wall's own colour, not the pavement and lawn behind) */
-    items.push({ a: -31, b: GB0 - GW - 1, z: 0, draw: () => { S(0, GB0 - GW, D, 0, H, '#c4bfb2'); } });   // (each just before its wall's first piece)
-    items.push({ a: HA0 - 1, b: -31, z: 0, draw: () => { F(HA0, W, 0, H, wall, null, 0, 0); } });
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Tweakers House Interior');
     depthSort(items);

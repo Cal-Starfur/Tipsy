@@ -1,0 +1,85 @@
+# Recipe: a house walk-in, bigger inside, its garage a building of its own (walk-in kit W31-W37, H1-H12)
+
+The pattern every house walk-in follows (Sir, 2026-11-28: "lets build a kit for houses with our bigger size that includes all of the rules
+and adds our garage door kit to it"). A house is not a shop: it has a garage, a yard, and room to sprawl -- so the room is **bigger** than a
+shop's and grows **to its block's edge**. Everything the shop recipe (`docs/kits/walkin-shop-recipe.md`) says still holds unless a rule
+here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`, `TW_PLAN`, the LIB entry 'Tweakers House Interior').
+
+## H1. The exterior never changes
+- The house's street face, roof, colours and lot stay as the house kit draws them (shop recipe 1). Its own entry (a clone of its house
+  kit entry, `see: true`, its doorway a `HOLE` with `vol.opens`) so the room hides this one house and no other of its kind.
+- Its garage is its own entry too (`hides` lists both), so the room can hide it.
+
+## H2. Bigger inside: to the block's edge
+- A house's room runs **back into the block and sideways along it**, never toward the street (W31) -- as far as the block's edge: the
+  street furniture's line on the pavement (planters, robots, lamps -- measure it: they stand about 25 in from the kerb) plus a wall's
+  width. **Never onto the pavement**: a room there draws the street's props inside it. The Tweakers' house, on a corner, is 1460 x 1360.
+- Past the screen is fine: at view 2 the camera fits it (`roomFitK`; `roomCover` stops at 1200 deep) and follows him.
+- `displace: true`; `ghosts` lists every house and garage it covers.
+- Resizing an existing room: move what is in it with the frame -- the `moved(it, oa, ob)` pattern (AOFF/BOFF on its draw, its `a`, `b`,
+  `solids` and a run's `fpLab` shifted), so the numbers stay as drawn. Keep each group against its own wall (the west group with the west
+  wall, the rest with the door's lane, the front room with the front).
+
+## H3. The front door is the door kit's (D0, D12, D13)
+- Shop recipe 2: `shopDoor` / `houseDoorway`, each leaf its own piece, from inside a **half door** cut to the front wall's height.
+- `door.glass` about -14 (W32): taken in once he is in the doorway.
+
+## H4. The front wall inside matches the outside (W4)
+- The low front wall in the house's own colours; its windows cut in at their real sill (`winS`), boarded where the outside is boarded.
+
+## H5. The garage is a building of its own (the garage wing)
+Sir, 2026-11-28: "the garage should be separate with a breeze way connecting them"; "you still have the garage nested in the layout of the
+house"; "can we make both of them bigger with out haveing the house wrapp behind the garage?"
+- The garage on the room's west, the house east of it, **side by side** -- the house never wraps behind the garage.
+- The garage is longer than it is wide, its **big door at the front** (on the street side).
+- Between them and behind the garage: **the yard, open to the sky** -- dirt and dead grass (`grass` patches), no roof, no wall across it;
+  its front open between the garage and the house too ("lets put the gap back in here"), with an invisible edge so he cannot walk out.
+- The room's **tall far walls stand only over each building**: the north wall from the house's west wall (`n0`), the west wall from the
+  garage's back (`w0`); the garage has its own full-height back wall. The room's dim follows them (`houseWingDim` on the pocket:
+  `n0`, `w0`, `tall`).
+- Built with the kit, never by hand: a spec `{ GA1, GB0, GW, GDR, HA0 }` (garage a 0..GA1 x b GB0..D, walls GW, side doors b GDR, the house
+  from HA0), then in the room's draw:
+  - `houseWingFloor(G)` with the room's floor (the garage's concrete, the yard, the hall's floor),
+  - `houseWingItems(items, G)` with its pieces (the walls, the hall, the big door, the yard's edges, the backing),
+  - `...houseWingWR(G, [DA0, DA1])` into walkinRoom's spec (the front's gaps, `n0`, `w0`);
+  - and on the pocket `...houseWingDim(spec)`.
+
+## H6. The hall
+- The garage's side door and the house's face each other, **120 across** ("wident the entry ... by doube"), and a **hall of half walls**
+  joins them across the yard ("connect the walls with a hall way half wall"), its floor through both doorways. Half walls, like every
+  near wall: no posts, no roof over it.
+
+## H7. The garage door kit: a roll-up from inside is a half door
+- The big door is `rollDoorHalf(items, a0, a1, b, h, col, solidsFor)` (doors kit D13): shut in the front's opening, cut to the near walls'
+  height, its slats on the face the eye sees, a bottom rail -- runs, never one piece.
+- **Nothing tall at the near side**: no tracks up the front corners, no drum over the opening, no breezeway legs or beams above the cut
+  ("we dont need to see the tops of the garage door or breezeway legs"). Whatever stands at or near the room's near edges is cut to the
+  dado (`LH`) as the near walls are.
+- The garage's car is the game's own (`fx.car` with `prop: true` for a van), nose in, clear of the door and the workbench.
+
+## H8. The backing behind the far walls
+- A displacing room stands over the street, not the dark: where two cached wall pieces meet, a hairline showed the pavement through.
+  The kit lays a plain backing behind each far wall, keyed just before its first piece (`houseWingItems` does it). The room walls also
+  overlap a hair back into the piece before (walkinRoom).
+
+## H9. Nothing from outside over the room (the kit does it -- check it)
+- Passers-by and other rooms' people behind it are not drawn (`behindRoomSet`); street props behind its tall walls are hidden by them,
+  never x-rayed over them (drawProp's x-ray skips `behindRoomSet`).
+
+## H10. Furnishing a house
+- Shop recipe 6 (zones, real volume, `runPiece` for anything long, W37 inside each piece), sized to a home: a kitchen run and appliances on
+  the back wall, a living room by the front (a sofa facing a TV), beds, the garage's workbench under a pegboard, its bikes, cans, tyres.
+- A big room is never bare: fill its middle with more of what the people living there leave about (copies of its own pieces, `moved`).
+- The door's lane kept clear from the door to the back wall (`walkinLife` keep).
+
+## H11. Its people
+- Shop recipe 7 and 7b: the residents are its own people (`walkinStaff`, a `lookFn` off `streetLook`), posts at their stations; one
+  knock-down and he is out (`ban`, `banBy`, `banSay` on the pocket, one short line).
+
+## H12. The checks, every time
+- `node tools/review/w37.js '<room>'` exits 0; then the gates: `w37.js --every --gate`, `props_depth.js`, `stale_seg.js --rooms` (0 sites).
+- Headless, inside at view 2 (a whole-room shot at a zoom that fits it): the garage beside the house with the yard open between and behind,
+  the hall, the half door, nothing tall on the near side, no seam up a wall (zoom a crop), no teal ghost, no street prop inside.
+- The shop recipe's checks (8): drive in at views 2 and 1 (in the doorway the frame before the switch), a 40-frame run inside, the street at
+  view 3, `walkinCoverage` / `walkinNightCheck`, the door frame-stepped, a knock-down inside.
+- Its neighbours displaced: nothing of a house it covers shows inside its outline.
