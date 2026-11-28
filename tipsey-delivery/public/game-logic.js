@@ -50213,6 +50213,17 @@ function ptShopFront(items, W, D, LH, R){
    sorted before the barista behind its east end and after the roaster in front of its west end). As the kit's walls are: the piece is
    drawn whole once per run of RUN along a, each copy clipped to its own run's box (its hull on screen) and keyed at that run's own middle on
    its front (b1) -- so whoever stands behind or in front of any part of it sorts against that part. solidsFor(s0, s1): the run's solids */
+/* A ROLL-UP DOOR FROM INSIDE, THE HALF DOOR (doors kit D13, the roll-up's: the Tweakers' garage, 2026-11-28): shut in a south (near) wall's
+   opening a0..a1, its face at b (the wall's inner line) + 10..16, cut to the near walls' height h: its slats on the face the eye sees (south),
+   a bottom rail, its cut top in the door's own colour, a shade darker; runs of ~50 along it (runPiece). solidsFor(s0, s1): each run's solids */
+function rollDoorHalf(items, a0, a1, b, h, col, solidsFor){
+  const B0 = b + 10, B1 = b + 16, dk = shade(col, 0.8), dd = shade(col, 0.64);
+  runPiece(items, a0, a1, B0, B1, h, solidsFor, () => {
+    box(a0, a1, B0, B1, 0, h, shade(col, 1.08), col, dk);
+    for(let z = 6; z < h - 2; z += 9) F(a0 + 1, a1 - 1, z, z + 1.2, dk, null, 0, B1 + 0.2);    // (its slats' joints)
+    F(a0, a1, 0, 4, dd, null, 0, B1 + 0.3);                                                       // (its bottom rail)
+  }, { pad: 2 });
+}
 function runPiece(items, a0, a1, b0, b1, zTop, solidsFor, draw, o){
   /* (o.alongB: a fixture running north-south -- a car on its lift, a counter down a side wall: the runs go along b, each keyed at its own
      stretch's east side, the clip the same hull turned) */
@@ -61988,7 +61999,7 @@ function houseCanopy(fn){
     const wood = '#8a6a42', woodL = '#a6845a', woodD = '#6a5032', crate = '#2f5f8f', crateD = '#244a70';
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
-    const GA1 = 400, GB0 = 340, GW = 30, GDR = [700, 760], HA0 = 500;                     // (the garage: a 0..400, b 340..1360, its walls 30, its side door b 700..760; the house's west wall at a 500..530 -- the yard and the breezeway between)
+    const GA1 = 400, GB0 = 340, GW = 30, GDR = [670, 790], HA0 = 500;                     // (the garage: a 0..400, b 340..1360, its walls 30, its side door b 670..790 (Sir, 2026-11-28: "wident the entry from the garage to the house by doube"); the house's west wall at a 500..530 -- the yard and the breezeway between)
     const bikeFlat = (a, b, z, col) => { for(const da of [-20, 20]){ plateCircle(a + da, b, z + 1, 14, null, '#2a2b2e', 2.2); plateCircle(a + da, b, z + 1.2, 2, '#9aa0a6', null, 0); }
       tube(a - 20, b, z + 2, a, b - 14, z + 2, 1.6, col); tube(a, b - 14, z + 2, a + 20, b, z + 2, 1.6, col); tube(a - 20, b, z + 2, a + 2, b, z + 2, 1.6, col); tube(a + 2, b, z + 2, a, b - 14, z + 2, 1.6, col); };
     const wheelB = (a, b, z, r) => { for(let i = 0; i < 14; i++){ const t = i/14*Math.PI*2, t2 = (i + 1)/14*Math.PI*2; tube(a, b + r*Math.cos(t), z + r*Math.sin(t), a, b + r*Math.cos(t2), z + r*Math.sin(t2), 1.4, '#2a2b2e'); } };
@@ -62007,7 +62018,7 @@ function houseCanopy(fn){
     /* (between the garage and the house, outside: the side yard's dirt and dead grass, the breezeway's path across it) */
     T(0, HA0, 0, GB0 - GW, 0.5, '#8b7b55'); T(GA1 + GW, HA0, GB0 - GW, D, 0.5, '#8b7b55');
     for(const [a0, a1, b0, b1] of [[GA1 + GW + 6, HA0 - 6, 900, 980], [GA1 + GW + 6, HA0 - 6, 1100, 1180], [20, 160, 30, 120], [220, 380, 60, 140], [300, 480, 180, 260], [GA1 + GW + 6, HA0 - 6, 420, 520]]) T(a0, a1, b0, b1, 0.6, '#7d8a52');
-    T(GA1 + GW, HA0, GDR[0] - 4, GDR[1] + 4, 0.7, '#a8a398'); T(GA1 + GW, HA0, GDR[0] - 4, GDR[0] - 3, 0.8, '#7e7a70');
+    T(GA1 - 2, HA0 + GW + 2, GDR[0], GDR[1], 0.7, '#7f786a'); T(GA1 - 2, HA0 + GW + 2, GDR[0], GDR[0] + 1, 0.8, '#6f695e');   // (the hall's floor, through both doorways)
     T(DA0, DA1, D, D + AP, 0.3, '#9a9282'); T(DA0, DA1, D - 3, D + 3, 0.7, '#6f6a5e');
 
     const fixStart = items.length;                                                        // (the house's fixtures, drawn at their old places: moved below)
@@ -62105,20 +62116,17 @@ function houseCanopy(fn){
     /* THE HOUSE'S OWN WEST WALL (a 250..280, low as the garage's), its side door b 330..390 opposite the garage's */
     runPiece(items, HA0, HA0 + GW, 0, GDR[0], LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, 0, GDR[0]), { alongB: true, keyStart: true, pad: 2 });   // (keyed at their starts: the house's far wall, behind the bench against it)
     runPiece(items, HA0, HA0 + GW, GDR[1], D, LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
-    /* THE BREEZEWAY across the yard between them, door to door: four posts, a flat roof over (the posts first, under its edge, then the roof) */
-    for(const [a, b] of [[GA1 + GW + 4, GDR[0] + 3], [HA0 - 4, GDR[0] + 3], [GA1 + GW + 4, GDR[1] - 3], [HA0 - 4, GDR[1] - 3]])
-      items.push({ a, b, z: 0, solids: [solid(a - 3, a + 3, b - 3, b + 3, 190, 'post')], draw: () => box(a - 3, a + 3, b - 3, b + 3, 0, 190, '#8a8478', '#7a7468', '#6a6458') });   // (each post its own piece, at its own place)
-    items.push({ a: HA0 + 6, b: GDR[1] + 6, z: 190, draw: () => {                                                         // (its frame over them, open to the sky: its two beams, the rafters across on them, keyed at its near corner)
-      for(const b of [GDR[0] + 3, GDR[1] - 3]) box(GA1 + GW - 8, HA0 + 8, b - 3, b + 3, 190, 196, '#8a8478', '#7a7468', '#6a6458');
-      for(let b = GDR[0] - 2; b <= GDR[1] + 2; b += 10) box(GA1 + GW - 2, HA0 + 2, b - 1.5, b + 1.5, 196, 200, '#9a9488', '#857f72', '#6f695c'); } });
+    /* THE HALL across the yard between them, door to door (Sir, 2026-11-28: "conned the walls with a hall way half wall"): its two walls, low as the
+       near walls are, from the garage's side wall to the house's either side of the doorways (b GDR[0] - 30..GDR[0], GDR[1]..GDR[1] + 30); runs */
+    for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
+      runPiece(items, GA1 + GW, HA0, b0, b1, LH, (s0, s1) => [solid(s0, s1, b0, b1, LH, 'wall')], () => low(GA1 + GW, HA0, b0, b1), { keyStart: true, pad: 2 });   // (keyed at their starts: behind the house's west wall they meet)
     /* (the yard's edges: no wall, nothing out past them) */
     items.push({ a: 0, b: -15, z: 0, solids: [solid(-30, HA0, -30, 0, 60, 'edge'), solid(-30, 0, 0, GB0 - GW, 60, 'edge')], draw: () => {} });
-    /* (the garage's front is its big door, open: no wall across it, and no way out through it -- the van stands in it) */
-    items.push({ a: GA1/2, b: D + 15, z: 0, solids: [solid(0, GA1, D, D + 30, 60, 'garage door')], draw: () => {} });
-    /* (the big door, rolled up: its two tracks up the front corners, the drum of the rolled door across over the opening) */
-    items.push({ a: 4, b: D - 4, z: 0, draw: () => { box(0, 6, D - 10, D - 4, 0, 168, '#6a6e74', '#5a5e64', '#4a4e54'); } });
-    items.push({ a: GA1 - 2, b: D - 4, z: 0, draw: () => { box(GA1 - 6, GA1, D - 10, D - 4, 0, 168, '#6a6e74', '#5a5e64', '#4a4e54');
-      box(0, GA1, D - 24, D - 4, 160, 176, '#b0a790', '#9a9180', '#857d6c'); for(let a = 6; a < GA1; a += 12) F(a, a + 1, 162, 174, '#857d6c', null, 0, D - 3.8); } });
+    /* THE GARAGE'S BIG DOOR, FROM INSIDE A HALF DOOR (doors kit D13; Sir, 2026-11-28: "do we need a door kit for the garage door to give us a half
+       door?"): the roll-up shut in its opening, in the front wall's line, cut to the near walls' height as they are -- its slats on the face the
+       eye sees, its bottom rail, the cut along its top; runs (W37: a long piece is never one keyed at its middle). Its tracks and the drum over
+       the opening are above the cut, not drawn (rollDoorHalf) */
+    rollDoorHalf(items, 0, GA1, D, LH, '#a89270', (s0, s1) => [solid(s0, s1, D, D + 30, LH, 'garage door')]);
     items.push({ a: GA1/2, b: 960, z: 0, solids: [solid(GA1/2 - 45, GA1/2 + 45, 847, 1073, 140, 'van')], draw: () => {}, fx: { car: { kind: 'tweakervan', prop: true, a: GA1/2, b: 960, fdir: -1, seed: 0x7e3e } } });
     runPiece(items, 6, 30, 432, 522, 76, (s0, s1) => [solid(6, 30, s0, s1, 76, 'workbench')], () => {
       for(const b of [436, 518]) box(8, 12, b - 2, b + 2, 0, 71, '#4a4e54', '#3a3e44', '#2e3236');
