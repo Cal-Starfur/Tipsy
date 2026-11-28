@@ -130529,7 +130529,7 @@ class WorldScene extends Phaser.Scene {
     const drops = [];
     for(let k = 0; k < T.n; k++) drops.push({ yA: mirLip(k, x0), zA: hg[k + 1], yB: mirEdge(k, x0), zB: hg[k], w: rvW, k });
     drops.push({ yA: riverToeY(x0), zA: 0, yB: riverToeY(x0) + 12, zB: -D, w: rvW, k: -1 });                           // into the town's channel
-    drops.push({ yA: DG.yD + DG.crest, zA: hg[T.n] + NC_PALMA.damH, yB: DG.yD + DG.t, zB: hg[T.n], w: DG.sw, k: 9 });    // the spillway
+    drops.push({ yA: DG.yD + DG.crest, zA: hg[T.n] + DG.lip, yB: DG.yD + DG.t, zB: hg[T.n], w: DG.sw, k: 9 });    // the spillway
     for(const d of drops){
       if(Math.abs(d.yA - this.camY) > span + 1500) continue;
       const pt = (u, s) => this.W(x0 + s*d.w, d.yA + (d.yB - d.yA)*u, d.zA + (d.zB - d.zA)*u);
@@ -162705,7 +162705,7 @@ function palmaDamGeo(){
     return [lo, hi]; };
   let yD = L.y*B;
   for(let y = L.y*B; y < (L.y + L.ry*1.5)*B; y += 20){ const [lo, hi] = chord(y); if(!(hi > lo) || hi - lo < 1.5*hw) break; yD = y; }
-  return { x, yD, pool: yD, t: 300, crest: 60, hw, sw: rvW*0.75, H: L.damH + 40 };
+  return { x, yD, pool: yD, t: 300, crest: 60, hw, sw: rvW*0.75, H: L.damH, lip: L.damH - 18 };   // (its crest the lake bank's own top, so the bank's line runs on across it; the spillway's lip a little under)
 }
 /* the boulders along the hill river (cached): [x, y, w, d, h] -- at each fall's lip either side, and along each shelf's banks;
    seeded off their place, never time */
@@ -164838,7 +164838,7 @@ function northHillPolys(o){
       P([[xa + bw*0.15, ya + bd*0.15, z1 + bh], [xb - bw*0.12, ya + bd*0.15, z1 + bh], [xb - bw*0.12, yb - bd*0.15, z1 + bh], [xa + bw*0.15, yb - bd*0.15, z1 + bh]], 0xa6a196);
     }
     if(k === n - 1){  /* THE DAM (palmaDamGeo): its east end, the crest either side of the spillway, the sloped face, the spillway's sheet */
-      const D2 = DG, yC = D2.yD + D2.crest, yT = D2.yD + D2.t, zC = z1 + D2.H, zS = z1 + NC_PALMA.damH, hw = D2.hw, sw = D2.sw;
+      const D2 = DG, yC = D2.yD + D2.crest, yT = D2.yD + D2.t, zC = z1 + D2.H, zS = z1 + D2.lip, hw = D2.hw, sw = D2.sw;
       P([[rvX + hw, D2.yD, z1], [rvX + hw, yT, z1], [rvX + hw, yC, zC], [rvX + hw, D2.yD, zC]], 0x9e998d);
       for(const [a, b] of [[-hw, -sw], [sw, hw]]){
         P([[rvX + a, yC, zC], [rvX + b, yC, zC], [rvX + b, yT, z1], [rvX + a, yT, z1]], 0xbdb8ab);                        // the sloped face
