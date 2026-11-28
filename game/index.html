@@ -122578,7 +122578,7 @@ class WorldScene extends Phaser.Scene {
       this._sierraPart = 'bodies';
       try { this.drawSierraVista(g, onScreen, r.pal.road, r.pal); } finally { this._sierraPart = null; }
     }
-    if(WORLDGEN_COAST) this.waterGlints(this.g, t);   // MOVING WATER: the live glints over the cached ground's water
+    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
 
     /* moved up from below: block-wrap houses/stores need the same
        front/back split props already use, so botDepth/layerFor (and
@@ -130358,6 +130358,51 @@ class WorldScene extends Phaser.Scene {
      slots coarser as the view widens (a bounded count a frame). Live, over the cached ground, before anything stands on it. Off the
      decks, piers, docks and islands (the surface tests say so), and on the river only where the eye sees the sunk water: not within
      the channel's depth short of a bank or deck at street height east or south of it (B7), which covers it. */
+/* THE SHORE BREAK (Sir, 2026-11-28: "lets give the beach a shore break, can we get the water line to push in and out and have
+     waves breaking?"). Along Sunset Shore's and Driftwood Beach's waterline (shoreLineOf: the natural waterline, its outward
+     normals, its length along it), live over the cached ground, before anything stands on the sand:
+       THE WAVES    two sets a cycle, each a foam crest that forms out at sea, rolls in toward the beach, thickens and brightens as
+                    it steepens, and breaks at the waterline, coming in a little oblique (its phase drifts along the shore);
+       THE SWASH    the sheet of water each broken wave throws up the sand, its leading edge a line of foam, running up and drawing
+                    back, the sand it leaves darker until it dries.
+     Off the pier, the harbor and the river's mouth. Only the stretch of shore on screen, in lengths that grow as the view widens.
+     Nothing about where he may go changes: the waterline he meets is the still one. */
+  shoreBreak(g, t){
+    const grid = this.route && this.route.grid; if(!grid) return;
+    const SL = shoreLineOf(grid); if(!SL) return;
+    const K = this.K, vw = this.vpW(), vh = this.vpH(), span = (vw + vh)/K*0.6 + 600, B = SHORE_BREAK;
+    const now = t*0.001, stepN = Math.max(1, Math.round((span/8)/SL.step/6));
+    const pts = SL.pts, n = pts.length;
+    const cyc = (p) => { const u = now/B.T + p.ph; return u - Math.floor(u); };          // 0..1 through the wave's cycle at this point
+    const P = (p, d, z) => this.W(p.x + p.nx*d, p.y + p.ny*d, z || 0);
+    const draw = (A, Bp, dA0, dA1, dB0, dB1, col, al) => this.quadOn(g, [P(A, dA0), P(Bp, dB0), P(Bp, dB1), P(A, dA1)], col, al);
+    for(let k = 0; k + stepN < n; k += stepN){
+      const a = pts[k], b = pts[k + stepN];
+      if(a.skip || b.skip) continue;
+      if(Math.abs(a.x - this.camX) > span || Math.abs(a.y - this.camY) > span) continue;
+      const ca = cyc(a), cb = cyc(b);
+      /* the swash: how far up the sand (negative: inland) the sheet has run at this moment of the cycle, and the wet sand behind */
+      const sw = c => { const r = (c - B.breakAt + 1) % 1; return r < B.runUp ? B.swash*Math.sin(r/B.runUp*Math.PI/2) : r < B.runUp + B.back ? B.swash*Math.cos((r - B.runUp)/B.back*Math.PI/2) : 0; };
+      const wet = c => { const r = (c - B.breakAt + 1) % 1; return r < B.runUp ? B.swash*Math.sin(r/B.runUp*Math.PI/2) : B.swash; };
+      const wetA = c => { const r = (c - B.breakAt + 1) % 1, e = B.runUp + B.back; return r < e ? 1 : r < e + B.dry ? 1 - (r - e)/B.dry : 0; };   // (the wet sand dries away, never ends square)
+      const sa = sw(ca)*a.amp, sb = sw(cb)*b.amp, wa = wet(ca)*a.amp, wb = wet(cb)*b.amp;
+      { const al = 0.22*(wetA(ca) + wetA(cb))/2; if(al > 0.01 && (wa > 4 || wb > 4)) draw(a, b, -wa, 4, -wb, 4, 0xbca877, al); }   // the wet sand it leaves
+      if(sa > 2 || sb > 2){
+        draw(a, b, -sa, 30, -sb, 30, 0xa6d6e4, 0.78);                                       // the sheet of water
+        draw(a, b, -sa, -sa + 16, -sb, -sb + 16, 0xffffff, 0.85);                            // its foam edge
+        draw(a, b, -sa + 16, -sa + 46, -sb + 16, -sb + 46, 0xeef8fb, 0.35);
+      }
+      /* the waves: two crests a cycle, out at sea, rolling in */
+      for(const off of [0, 0.5]){
+        const pa = (ca + off) % 1, pb = (cb + off) % 1;
+        if(pa > B.breakAt || pb > B.breakAt) continue;
+        const da = B.far*Math.pow(1 - pa/B.breakAt, 1.25) + 20, db = B.far*Math.pow(1 - pb/B.breakAt, 1.25) + 20;
+        const fa = pa/B.breakAt, fb = pb/B.breakAt, wA = 8 + 46*fa*fa, wB = 8 + 46*fb*fb, al = 0.25 + 0.6*Math.min(fa, fb)*Math.min(fa, fb);
+        draw(a, b, da + wA + 60, da + wA, db + wB + 60, db + wB, 0x5f9fbf, 0.18*Math.min(fa, fb));   // the swell's shadow behind the crest
+        draw(a, b, da, da + wA, db, db + wB, 0xffffff, al);                                  // the crest's foam
+      }
+    }
+  }
   waterGlints(g, t){
     const grid = this.route && this.route.grid; if(!grid) return;
     const K = this.K, vw = this.vpW(), vh = this.vpH(), span = (vw + vh)/K*0.55;
@@ -162476,6 +162521,31 @@ function ncPalmaClash(yP, x0, x1, y0, y1){
   if(x1 > cx - L.rx*B*1.2 - m && x0 < cx + L.rx*B*1.2 + m && y1 > cy - L.ry*B*1.2 - m && y0 < cy + L.ry*B*1.2 + m) return true;
   for(const p of ncCreekLine(yP)) if(p.x > x0 - m && p.x < x1 + m && p.y > y0 - m && p.y < y1 + m) return true;
   return false;
+}
+
+/* THE SHORE BREAK's numbers (world units; T in seconds): a cycle's length, how far out a wave forms, where in the cycle it breaks,
+   how far its swash runs up the sand, and the share of the cycle the run-up, the draw-back and the drying take */
+const SHORE_BREAK = { T: 9, far: 900, breakAt: 0.62, swash: 230, runUp: 0.12, back: 0.2, dry: 0.25 };
+/* the waterline as a line of points (built once per grid): along the south beach from its east end, round the point, and up
+   Sunset Shore -- each with its outward normal (to the sea), its phase (waves come in a little oblique, the set's timing drifting
+   along the shore) and skip where the break must not draw: the pier, the harbor, the river's mouth */
+function shoreLineOf(grid){
+  if(!WORLDGEN_COAST || !grid) return null;
+  if(grid._shoreLine) return grid._shoreLine;
+  const ring = coastBeachPoly(grid, 0).slice(3), step = 60, pts = [];
+  for(let k = 0; k < ring.length - 1; k++){ const a = ring[k], b = ring[k + 1], L = Math.hypot(b.x - a.x, b.y - a.y), m = Math.max(1, Math.ceil(L/step));
+    for(let i = 0; i < m; i++) pts.push({ x: a.x + (b.x - a.x)*i/m, y: a.y + (b.y - a.y)*i/m }); }
+  const hg = typeof harborGeo === "function" ? harborGeo() : null, mouthX = grid.river ? RIVER_NODES[RIVER_NODES.length - 1][0]*BLOCK : null;
+  let s = 0;
+  for(let i = 0; i < pts.length; i++){
+    const p = pts[i], a = pts[Math.max(0, i - 2)], b = pts[Math.min(pts.length - 1, i + 2)], tl = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const tx = (b.x - a.x)/tl, ty = (b.y - a.y)/tl; p.nx = ty; p.ny = -tx;                  // (out to the sea)
+    if(i) s += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+    p.s = s; p.ph = -s/26000 + 0.035*Math.sin(s/1300); p.amp = 0.72 + 0.28*(0.5 + 0.5*Math.sin(s/430 + 1.7*Math.sin(s/1900)));   // (nearly parallel sets, a scalloped run-up)
+    p.skip = (hg && p.y < hg.zone.y1 + 400) || (mouthX != null && Math.abs(p.x - mouthX) < ROAD_HALF + SIDEWALK_W + 260 && p.ny > 0.5);
+    if(!p.skip) for(let d = -400; d <= 1200 && !p.skip; d += 100) if(beachOnPier(grid, p.x + p.nx*d, p.y + p.ny*d)) p.skip = true;
+  }
+  return (grid._shoreLine = { pts, step });
 }
 
 /* THE ISLANDS (the natural survey's keys offshore): a sandy rim round a grassy crown, out in the bay where nothing he can reach
