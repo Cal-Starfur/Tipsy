@@ -160612,7 +160612,7 @@ function riverPieces(grid){
       add(1, [P(r, a0, -WH, zW(r, a0) + 26), P(r, a1, -WH, zW(r, a1) + 26), P(r, a1, -WH, zW(r, a1)), P(r, a0, -WH, zW(r, a0))], 0x6f7a74); }
     if(r.north) add(1, [P(r, 0, -WH, 0), P(r, 0, WH, 0), P(r, 0, WH, -D), P(r, 0, -WH, -D)], 0xe8f4f8);
     /* 2: the banks at street height -- the quays' paving (tiled over in the finish: riverFinish) and the coping; the sand's east bank */
-    if(r.north) add(3, quad(r, r.qa, r.qb, SW, SW + D + 60, 0, 0), 'pave');   // (on the hills' bench the quay runs on east over the sunk water's reach: B7)
+    if(r.north || r.nb === 'board') add(3, quad(r, r.qa, r.qb, SW, SW + D + 60, 0, 0), 'pave');   // (on the hills' bench and through the rim to the beach the quay runs on east over the sunk water's reach: B7)   // (on the hills' bench the quay runs on east over the sunk water's reach: B7)
     if(!r.sand) for(const sd of [-1, 1]){ add(3, quad(r, r.qa, r.qb, sd*WH, sd*SW, 0, 0), 'pave'); add(3, quad(r, wl0 === r.w0 ? r.lo : wl0, r.hi, sd*WH, sd*(WH + C), 0, 0), 0xc9c2b4); }
     /* (the sunk water shows through to street height RIVER.depth east and south of it: the boardwalk running on east of the mouth is
        a bank too, laid again over it with its seams -- B7) */
@@ -160678,7 +160678,7 @@ function riverTiles(grid){
   const ends = [];
   for(const r of RR.runs){
     if(r.sand) continue;
-    for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : SW;
+    for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : (r.north || r.nb === 'board') ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
       const a0 = r.qa, a1 = r.qb, p0 = r.f === 0 ? { x: r.x + a0, y: r.y + pA } : { x: r.x + pA, y: r.y + a0 }, p1 = r.f === 0 ? { x: r.x + a1, y: r.y + pB } : { x: r.x + pB, y: r.y + a1 };
       tileRect(Math.min(p0.x, p1.x), Math.min(p0.y, p1.y), Math.max(p0.x, p1.x), Math.max(p0.y, p1.y), false); }
     for(const d of r.decks) if(d.kind === 'street'){
@@ -160706,7 +160706,9 @@ function riverFurn(grid){
     if(hi - lo < 60) continue;
     for(const sd of [-1, 1]){
       const p0 = sd*(WH + C*0.5);
+      const open = (r.decks || []).filter(d => d.kind === 'foot').map(d => [d.a0 - 20, d.a1 + 20]);   // (a footbridge lands here: no railing across its ends -- B16)
       for(let a = lo; a < hi - 1; a += Lp){ const a1 = Math.min(hi, a + Lp);
+        if(open.some(([o0, o1]) => a < o1 && a1 > o0)) continue;
         rails.push(r.f === 0 ? { x0: r.x + a, x1: r.x + a1, y: r.y + p0, f: 0, a0: a } : { y0: r.y + a, y1: r.y + a1, x: r.x + p0, f: 1, a0: a }); }
       if(r.north || r.nb === 'board') continue;                  // (the furniture on the town's reaches only)
       const toW = r.f === 1 ? (sd > 0 ? 2 : 0) : (sd > 0 ? 3 : 1), pB = sd*(SW - 110), pL = sd*(SW - 60);
