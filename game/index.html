@@ -63823,7 +63823,7 @@ function houseCanopy(fn){
     for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
       runPiece(items, GA1 + GW, HA0, b0, b1, LH, (s0, s1) => [solid(s0, s1, b0, b1, LH, 'wall')], () => low(GA1 + GW, HA0, b0, b1), { keyStart: true, pad: 2 });   // (keyed at their starts: behind the house's west wall they meet)
     /* (the yard's edges: no wall, nothing out past them) */
-    items.push({ a: 0, b: -15, z: 0, solids: [solid(-30, HA0, -30, 0, 60, 'edge'), solid(-30, 0, 0, GB0 - GW, 60, 'edge')], draw: () => {} });
+    items.push({ a: 0, b: -15, z: 0, solids: [solid(-30, HA0, -30, 0, 60, 'edge'), solid(-30, 0, 0, GB0 - GW, 60, 'edge'), solid(GA1 + GW, HA0, D, D + 30, 60, 'edge')], draw: () => {} });   // (and its front, open between the garage and the house: Sir, 2026-11-28, "lets put the gap back in here")
     /* THE GARAGE'S BIG DOOR, FROM INSIDE A HALF DOOR (doors kit D13; Sir, 2026-11-28: "do we need a door kit for the garage door to give us a half
        door?"): the roll-up shut in its opening, in the front wall's line, cut to the near walls' height as they are -- its slats on the face the
        eye sees, its bottom rail, the cut along its top; runs (W37: a long piece is never one keyed at its middle). Its tracks and the drum over
@@ -63842,7 +63842,7 @@ function houseCanopy(fn){
     /* ---- THE WALLS (the kit's): north and west full height, grey and stained, tagged, the plaster holed, a window boarded; the bay's stretch of the
        west wall block, a pegboard of tools over the bench; the south and east cut low in the exterior's own grey ---- */
     const WR = { W, D, H, LH, door, low: ['#d3cbb6', wall, wallD], cap: ['#c2b9a3', '#b0a790', '#9a9180'], ftop: '#bdb4a0', frame: '#6a6458',
-      gapsS: [[DA0, DA1], [0, GA1]], n0: HA0, w0: GB0 - GW };                                                    // (the front: the house's door, and the garage's big door -- no wall across it)
+      gapsS: [[DA0, DA1], [0, GA1], [GA1 + GW, HA0]], n0: HA0, w0: GB0 - GW };                                                    // (the front: the house's door, and the garage's big door -- no wall across it)
     const tag = (pts, col, w) => poly(pts, null, col, w);
     WR.paintN = () => {
       F(-30, W + 30, 0, H, wall, null, 0, 0); F(-30, W + 30, 0, 10, '#9a9180', null, 0, 0.3);
