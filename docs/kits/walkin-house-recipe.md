@@ -46,6 +46,11 @@ house"; "can we make both of them bigger with out haveing the house wrapp behind
   - `...houseWingWR(G, [DA0, DA1])` into walkinRoom's spec (the front's gaps, `n0`, `w0`);
   - and on the pocket `...houseWingDim(spec)`.
 
+- **Its front lines up with the room** (Sir, 2026-11-29: "can we get the walk way and the drive way to line up with our upsized house and
+  garage"): while he is in it, the driveway from the room's big door (its full width) and the front path from its door run out to the pavement
+  (spec `front`: the lot past the room's front). They are the street's pieces, not the room's (a room's image stops at its walls): queued in
+  the world through the room's view, cached, keyed at their far corners (the Tweakers': `twkFrontQueue`). Outside, the house's own front stands.
+
 ## H6. The hall
 - The garage's side door and the house's face each other, **120 across** ("wident the entry ... by doube"), and a **hall of half walls**
   joins them across the yard ("connect the walls with a hall way half wall"), its floor through both doorways. Half walls, like every
