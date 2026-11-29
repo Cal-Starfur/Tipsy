@@ -5442,10 +5442,7 @@ const FURNISH_CLEAR = 340;
 const FURNISH_SPACING = 250;
 const FURNISH_GAP     = 0.34;
 /* THE HILLS DRAWN, SHADED (hillShadeGround): alpha per unit of drawn grade (k), capped; the light's side lit at litK of it */
-const HILL_SHADE = { div: 8, k: 10, max: 0.5, min: 0.015, dark: 0x1c2430, lit: 0xfff4dc, litK: 0.6,
-  /* THE MAP'S CONTOURS ON THE GROUND (Sir, 2026-11-29: "im not seeing any of the shading like we have on the topo map"): a line every
-     TOPO.step of the town's height (topoZ, as the map draws it), every `major`th one heavier; px wide, the map's ink */
-  cdiv: 12, major: 5, line: 0x26332a, alpha: 0.5, lw: [2, 3.6] };
+const HILL_SHADE = { div: 8, k: 10, max: 0.5, min: 0.015, dark: 0x1c2430, lit: 0xfff4dc, litK: 0.6 };
 /* the ground cache's dials (see GROUND CACHE in WorldScene) */
 /* S 1024, not 512: the pass's culling is coarse, so a 512 tile cost 90% of a
    whole-screen pass (4.2 ms vs 4.6, headless) for a fifth of its area --
@@ -121156,32 +121153,6 @@ class WorldScene extends Phaser.Scene {
       if(!onScreen(pts)) continue;
       g.fillStyle(k > 0 ? HS.lit : HS.dark, a*(k > 0 ? HS.litK : 1)); g.fillPoints(pts, true, true);
     }
-    /* the contours: marching squares over topoZ in cells a twelfth of a block, where the hills are drawn (the rise is not eased out) */
-    const c = BLOCK/HS.cdiv, st = TOPO.step, segs = [[], []];
-    const cx0 = Math.floor(x0/c)*c, cy0 = Math.floor(y0/c)*c, nx = Math.ceil((x1 - cx0)/c) + 1, ny = Math.ceil((y1 - cy0)/c) + 1;
-    if(!(nx > 1 && ny > 1)) return;   // (off the city's edge: nothing under the view)
-    const Z = new Float32Array(nx*ny);
-    for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){ const x = cx0 + i*c, y = cy0 + j*c; Z[j*nx + i] = hillLiftAt(x, y) > 0.5 ? topoZ(x, y) : NaN; }
-    for(let j = 0; j + 1 < ny; j++) for(let i = 0; i + 1 < nx; i++){
-      const x = cx0 + i*c, y = cy0 + j*c;
-      if(Math.abs(x + c/2 - this.camX) + Math.abs(y + c/2 - this.camY) > R*1.2) continue;
-      const a = Z[j*nx + i], b = Z[j*nx + i + 1], d = Z[(j + 1)*nx + i], e = Z[(j + 1)*nx + i + 1];
-      if(!(a === a && b === b && d === d && e === e)) continue;
-      const lo = Math.min(a, b, d, e), hi = Math.max(a, b, d, e);
-      for(let lv = Math.ceil(lo/st)*st; lv < hi; lv += st){
-        if(lv <= 0) continue;
-        const P = [];   // (where the level crosses each edge: top, right, bottom, left)
-        const cr = (z0, z1, x0e, y0e, x1e, y1e) => { if((z0 < lv) !== (z1 < lv)){ const f = (lv - z0)/(z1 - z0); P.push(x0e + (x1e - x0e)*f, y0e + (y1e - y0e)*f); } };
-        cr(a, b, x, y, x + c, y); cr(b, e, x + c, y, x + c, y + c); cr(e, d, x + c, y + c, x, y + c); cr(d, a, x, y + c, x, y);
-        const S = segs[Math.round(lv/st) % HS.major === 0 ? 1 : 0];
-        for(let q = 0; q + 3 < P.length; q += 4) S.push(P[q], P[q + 1], P[q + 2], P[q + 3]);
-      }
-    }
-    for(let m = 0; m < 2; m++){ const S = segs[m]; if(!S.length) continue;
-      g.lineStyle(HS.lw[m], HS.line, HS.alpha);
-      for(let q = 0; q < S.length; q += 4){ const p0 = this.W(S[q], S[q + 1], 0), p1 = this.W(S[q + 2], S[q + 3], 0);
-        if(Math.max(p0.x, p1.x) < -8 || Math.min(p0.x, p1.x) > this.vpW() + 8 || Math.max(p0.y, p1.y) < -8 || Math.min(p0.y, p1.y) > this.vpH() + 8) continue;
-        g.lineBetween(p0.x, p0.y, p1.x, p1.y); } }
   }
   drawWorld(t){
     /* IN THE MALL, the frame from the street's side (MALL_VIEW, above) */
