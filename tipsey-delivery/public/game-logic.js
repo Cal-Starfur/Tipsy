@@ -129229,13 +129229,19 @@ class WorldScene extends Phaser.Scene {
     for(const p of pts){
       const u = bwCyc(p, now), r = (u - B.hit + 1) % 1; if(r > 0.4) continue;
       const h = bwHard(p, now)*(front ? 1 : 0.9), k = r/0.4, up = Math.sin(Math.PI*Math.min(1, k*1.25))*B.spray*h;
-      const R0 = paveRoll(Math.round(p.s), 5, 91);
-      for(let j = 0; j < 4; j++){ const rj = paveRoll(Math.round(p.s) + j, 7, 93), out = 20 + 120*k*(0.4 + rj), z = up*(0.35 + 0.65*(j/3))*(1 - 0.3*rj);
-        const q = this.W(p.x + p.nx*out + (rj - 0.5)*60*p.ny, p.y + p.ny*out + (rj - 0.5)*60*p.nx, z), rad = (18 + 26*h*(1 - j/4))*(0.6 + 0.6*k)*sc*0.35;
-        g.fillStyle(j % 2 ? 0xf2f9fc : 0xffffff, (0.75 - 0.55*k)*(0.7 + 0.3*R0)); g.fillEllipse(q.x, q.y, rad*2.2, rad*1.6); }
-      for(let j = 0; j < 3; j++){ const rj = paveRoll(Math.round(p.s) + j, 11, 95), d = 40 + 260*k*(0.5 + rj), z = up*(1.1 + 0.4*rj)*(1 - k*k);
-        const q = this.W(p.x + p.nx*d + (rj - 0.5)*90*p.ny, p.y + p.ny*d + (rj - 0.5)*90*p.nx, Math.max(0, z));
-        g.fillStyle(0xffffff, 0.8*(1 - k)); g.fillCircle(q.x, q.y, Math.max(1, (2.6 - 1.6*k)*sc)); }
+      /* (Sir, 2026-11-29: "lets just let the bubbles be more active ... they need to crash into the jetty and dissipate") each blob
+         its own short life inside the strike: in off the water onto the rocks, thrown up their face, swelling and thinning out to
+         nothing; boiling as it goes */
+      for(let j = 0; j < 6; j++){ const rj = paveRoll(Math.round(p.s) + j, 7, 93), kj = (k - rj*0.3)/0.7; if(kj <= 0 || kj >= 1) continue;
+        const out = 110*(1 - kj)*(1 - kj) - 70*kj, lat = (rj - 0.5)*80 + 14*Math.sin(now*7 + j*1.9 + p.s*0.01);
+        const z = up*Math.sin(Math.PI*Math.min(1, kj*1.15))*(0.45 + 0.55*paveRoll(Math.round(p.s) + j, 9, 97));
+        const q = this.W(p.x + p.nx*out + lat*p.ny, p.y + p.ny*out + lat*p.nx, z), boil = 1 + 0.18*Math.sin(now*11 + j*2.3);
+        const rad = (22 + 32*h)*(0.5 + 1.2*kj)*sc*0.35*boil, al = 0.85*Math.pow(1 - kj, 1.4);
+        g.fillStyle(j % 2 ? 0xf2f9fc : 0xffffff, al); g.fillEllipse(q.x, q.y, rad*2.2*boil, rad*1.6/boil); }
+      for(let j = 0; j < 4; j++){ const rj = paveRoll(Math.round(p.s) + j, 11, 95), kj = (k - rj*0.25)/0.6; if(kj <= 0 || kj >= 1) continue;
+        const d = 40 - 150*kj*(0.6 + 0.4*rj), z = up*(1.2 + 0.5*rj)*4*kj*(1 - kj);   // (drops flung up and over onto the rocks)
+        const q = this.W(p.x + p.nx*d + (rj - 0.5)*100*p.ny, p.y + p.ny*d + (rj - 0.5)*100*p.nx, Math.max(0, z));
+        g.fillStyle(0xffffff, 0.85*(1 - kj)); g.fillCircle(q.x, q.y, Math.max(1, (2.6 - 1.6*kj)*sc)); }
     }
   }
   shoreBreak(g, t){
