@@ -130908,16 +130908,8 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1];
         if(Math.abs(a.x - this.camX) > span || Math.abs(a.y - this.camY) > span) continue;
         const ua = bwCyc(a, now), ub = bwCyc(b, now), ha = bwHard(a, now)*f.k, hb = bwHard(b, now)*f.k;
-        /* the swell, rolling in as the beach's does (shoreBreak's waves: Sir, 2026-11-29 "make it look more like the beach waves
-           approach"): its shadow behind, its crest thickening and brightening as it steepens, the foam broken into patches */
-        if(ua < B.hit && ub < B.hit){ const fa = ua/B.hit, fb = ub/B.hit, da = B.far*Math.pow(1 - fa, 1.25) + 20, db = B.far*Math.pow(1 - fb, 1.25) + 20;
-          const wA = 8 + 46*fa*fa, wB = 8 + 46*fb*fb, al = (0.25 + 0.6*Math.min(fa, fb)*Math.min(fa, fb))*Math.max(0, Math.min(1, (Math.min(fa, fb) - 0.8)/0.1));
-          /* (Sir, 2026-11-29: "lets get rid of this long piece"): the break runs along the face, so a crest far out lay across the sea
-             as a long slanting streak -- only its last stretch in to the rocks is drawn, faded in */
-          if(al > 0.01){
-          quad(a, b, da + wA + 60, da + wA, db + wB + 60, db + wB, 0x5f9fbf, 0.18*Math.min(fa, fb)*al);
-          const pc = shorePatch(a.s, now*0.6), pcb = shorePatch(b.s, now*0.6);
-          if(pc > 0.2 || pcb > 0.2) quad(a, b, da, da + wA*(0.45 + 0.55*pc), db, db + wB*(0.45 + 0.55*pcb), 0xffffff, al*(0.35 + 0.65*Math.min(pc, pcb))); } }
+        /* (no crest drawn rolling in: Sir, 2026-11-29, "lets get rid of this long piece ... this piece too" -- the break runs along
+           the face, so any crest on the water lay across it as a slanting streak; the wave shows as it strikes) */
         /* the white water off the foot after it strikes, spreading out and thinning */
         { const ra = (ua - B.hit + 1) % 1, rb = (ub - B.hit + 1) % 1;
           if(ra < 0.5 && rb < 0.5){ const ka = 1 - ra/0.5, kb = 1 - rb/0.5;
