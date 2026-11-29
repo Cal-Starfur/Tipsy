@@ -30953,7 +30953,7 @@ function ctgGatehouseDepth(){
 const twLab = (x, y) => [460 - (24285.5 - x)/1.3, (y - 24288)/1.3];
 /* THE GARAGE WING'S PLAN (the house walk-in kit, docs/kits/walkin-house-recipe.md): the garage a 0..400 x b 340..1360, its walls 30, the side
    doors b 670..790, the house from a 500 */
-const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340 };   // (westTall: the house's west wall full height to the garage's back line)
+const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340, front: 199 };   // (front: the lot on past the room's front to the pavement, the house's lab b -130 to 0)   // (westTall: the house's west wall full height to the garage's back line)
 /* (the room's dim to the walls that stand: the north wall from the house's west wall, the west from the garage's back, the garage's back full height) */
 function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]].concat(G.westTall ? [[G.HA0, G.HA0 + G.GW, -30, G.westTall]] : []) }; }
 const TW_IN = { name: 'Tweakers House Interior', x0: 1040000, y0: 400000, WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
@@ -50245,6 +50245,7 @@ function rollDoorHalf(items, a0, a1, b, h, col, solidsFor){
    room's pocket takes houseWingDim (its dim to the walls that stand) */
 function houseWingFloor(G){
   const { GA1, GB0, GW, GDR, HA0, D } = G;
+
   T(0, GA1, GB0, D, 0.5, G.concrete || '#9a968c');
   T(0, HA0, 0, GB0 - GW, 0.5, G.yard || '#8b7b55'); T(GA1 + GW, HA0, GB0 - GW, D, 0.5, G.yard || '#8b7b55');
   for(const [a0, a1, b0, b1] of G.grass || []) T(a0, a1, b0, b1, 0.6, '#7d8a52');
@@ -105533,11 +105534,28 @@ function twkRelease(scene, T){
 }
 /* lost another way (another vehicle picked, Gideon gone): Tipsey back by the house, nothing kept */
 function twkAbort(scene){ TWK.gang.forEach(m => { m.post = null; }); twkRelease(scene, null); }
+/* THE HOUSE'S FRONT AS THE ROOM HAS IT (Sir, 2026-11-29: "can we get the walk way and the drive way to line up with our upsized house and garage"):
+   while he is in the Tweakers' room, its driveway from the garage's big door, its full width, and its front path from the door, out to the
+   pavement over the lot's ground -- the street's own pieces (a room's image stops at its walls), in the room's frame through its view, cached,
+   each keyed at its far corner (over the lot, under the yard's junk on it). Outside the room the house's own front is the street's, as ever */
+function twkFrontQueue(scene, queuePerson){
+  const pk = scene._inside; if(!pk || pk.name !== TW_IN.name || !pk.view) return;
+  const v = pk.view(); if(!v) return;
+  const G = TW_WING, D = TW_IN.Y[1] - TW_IN.Y[0], X = pk.x0 + v.dx, Y = pk.y0 + v.dy, F1 = D + G.front, dr = (TW_PLAN.door && TW_PLAN.door.at) || 1151, DA0 = dr - 46, DA1 = dr + 46;
+  const quad = (g, a0, a1, b0, b1, col) => scene.quadOn(g, [scene.W(X + a0, Y + b0, 0.4), scene.W(X + a1, Y + b0, 0.4), scene.W(X + a1, Y + b1, 0.4), scene.W(X + a0, Y + b1, 0.4)], col);
+  queuePerson(X, Y + D + 1, g => scene.bcDraw(g, "twkfront|drive|" + Math.round(X) + "," + Math.round(Y), X, Y + D, gg => {
+    quad(gg, 0, G.GA1, D, F1, 0xb3ad9f); for(let b = D + 50; b < F1; b += 50) quad(gg, 0, G.GA1, b, b + 0.8, 0x958f82);
+    quad(gg, G.GA1/2 - 0.5, G.GA1/2 + 0.5, D, F1, 0x958f82); quad(gg, G.GA1/2 - 66, G.GA1/2 - 14, D + 70, D + 110, 0x6b675e); }));
+  queuePerson(X + DA0 + 4, Y + D + 1, g => scene.bcDraw(g, "twkfront|path|" + Math.round(X) + "," + Math.round(Y), X + DA0, Y + D, gg => {
+    quad(gg, DA0 + 4, DA1 - 4, D, F1, 0xb9b2a2); for(let b = D + 26; b < F1; b += 26) quad(gg, DA0 + 4, DA1 - 4, b, b + 1, 0x7d8a52);
+    quad(gg, DA0 + 30, DA0 + 31, D, F1, 0x9a9384); quad(gg, DA0 + 58, DA0 + 59, D + 40, F1 - 30, 0x8a8374); }));
+}
 /* DRAWN: the lurking vans (parked, door shut: cached), the one out (moving or its door open: live), the gang, Tipsey out of the house,
    Gideon walking home; the SOS rings */
 function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   const R = TWK, now = scene.time.now;
   twkJunkQueue(scene, queuePerson);                                             // (their yard: THE TWEAKERS' YARD)
+  twkFrontQueue(scene, queuePerson);                                            // (and its front as the room has it, while he is in it)
   const parked = (x, y, fd) => queuePerson(x, y, g => scene.bcDraw(g, "twkvan|" + Math.round(x) + "," + Math.round(y) + "|" + fd, x, y, gg => scene.drawProp(gg, "tweakervan", x, y, 0, fd, 0, 0, 0x7e3e)));
   for(const L of twkLurks(scene)){
     if(L === R.lurk) continue;
