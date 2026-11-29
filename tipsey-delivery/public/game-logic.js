@@ -161010,6 +161010,19 @@ function palmaShore(x, y){
   const L = NC_PALMA, B = BLOCK, e = Math.hypot((x - L.x*B)/(L.rx*B), (y - L.y*B)/(L.ry*B));
   return e < 1.15 ? 0 : Math.max(0, 1 - (e - 1.3)/1.4);
 }
+/* clip a polygon [[x, y]...] to a (near-)convex one, Sutherland-Hodgman, either winding */
+function clipPolyXY(sub, clip){
+  let area = 0; for(let i = 0; i < clip.length; i++){ const a = clip[i], b = clip[(i + 1) % clip.length]; area += a[0]*b[1] - b[0]*a[1]; }
+  const sg = area > 0 ? 1 : -1, inside = (p, a, b) => sg*((b[0] - a[0])*(p[1] - a[1]) - (b[1] - a[1])*(p[0] - a[0])) >= 0;
+  let out = sub;
+  for(let i = 0; i < clip.length && out.length; i++){
+    const a = clip[i], b = clip[(i + 1) % clip.length], inp = out; out = [];
+    for(let j = 0; j < inp.length; j++){ const P = inp[j], Q = inp[(j + 1) % inp.length], pi = inside(P, a, b), qi = inside(Q, a, b);
+      if(pi) out.push(P);
+      if(pi !== qi){ const dx = Q[0] - P[0], dy = Q[1] - P[1], ex = b[0] - a[0], ey = b[1] - a[1], den = dx*ey - dy*ex;
+        if(Math.abs(den) > 1e-9){ const t = ((a[0] - P[0])*ey - (a[1] - P[1])*ex)/den; out.push([P[0] + dx*t, P[1] + dy*t]); } } } }
+  return out;
+}
 function palmaDamGeo(){
   const B = BLOCK, L = NC_PALMA, rvW = ROAD_HALF + CURB_W, x = RIVER_NODES[0][0]*B, hw = rvW + RIVER.coping + 420;
   /* (Sir, 2026-11-28: "the shape of the dam needs to meet the lake better") it closes the lake's narrow south end: its line where
@@ -163154,10 +163167,14 @@ function northHillPolys(o){
     }
     if(k === n - 1){  /* THE DAM (palmaDamGeo): its east end, the crest either side of the spillway, the sloped face, the spillway's sheet */
       const D2 = DG, yC = D2.yD + D2.crest, yT = D2.yD + D2.t, zC = z1 + D2.H, zS = z1 + D2.lip, hw = D2.hw, sw = D2.sw;
-      P([[rvX + hw, D2.yD, z1], [rvX + hw, yT, z1], [rvX + hw, yC, zC], [rvX + hw, D2.yD, zC]], 0x9e998d);
+      /* (Sir, 2026-11-29: "this side of the dam is drawing over the lake's wall") its ends are buried in the bank: the dam is
+         clipped to the bank's outline (its outer face, ncPalmaRing at 150), so it runs exactly across the gap and paints nothing
+         over the bank's own faces; no end face (inside the bank) */
+      const clipR = ncPalmaRing(yP, 150, 80).map(q => [q.x, q.y]), zAt = y => y <= yC ? zC : zC + (z1 - zC)*(y - yC)/(yT - yC);
+      const PC = (pts, col) => { const c = clipPolyXY(pts, clipR); if(c && c.length >= 3) P(c.map(([x, y]) => [x, y, zAt(y)]), col); };
       for(const [a, b] of [[-hw, -sw], [sw, hw]]){
-        P([[rvX + a, yC, zC], [rvX + b, yC, zC], [rvX + b, yT, z1], [rvX + a, yT, z1]], 0xbdb8ab);                        // the sloped face
-        P([[rvX + a, D2.yD, zC], [rvX + b, D2.yD, zC], [rvX + b, yC, zC], [rvX + a, yC, zC]], 0xd8d3c6); }                 // the crest
+        PC([[rvX + a, yC], [rvX + b, yC], [rvX + b, yT], [rvX + a, yT]], 0xbdb8ab);                                       // the sloped face
+        PC([[rvX + a, D2.yD], [rvX + b, D2.yD], [rvX + b, yC], [rvX + a, yC]], 0xd8d3c6); }                                // the crest
       P([[rvX - sw, D2.yD, zS], [rvX + sw, D2.yD, zS], [rvX + sw, yC, zS], [rvX - sw, yC, zS]], 0x7fb6cf);              // the spillway's lip, at the lake's level
       P([[rvX - sw, yC, zS], [rvX + sw, yC, zS], [rvX + sw, yT, z1], [rvX - sw, yT, z1]], 0xa9d3e4);                      // its sheet down the face
       P([[rvX - sw, D2.yD, zS], [rvX - sw, yC, zS], [rvX - sw, yC, zC], [rvX - sw, D2.yD, zC]], 0x9e998d);               // the notch's west wall (faces east)
