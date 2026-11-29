@@ -161029,8 +161029,9 @@ function palmaDamGeo(){
    seeded off their place, never time */
 function hillRiverRocks(yLip, yFar, side){
   const out = [], rvW = ROAD_HALF + CURB_W, x0 = RIVER_NODES[0][0]*BLOCK, rr = mulberry32(((Math.round(yLip)*7919) ^ (side*104729) ^ 0x60c5) >>> 0);
-  for(let k = 0; k < 2; k++) out.push([x0 + side*(rvW + 40 + 60*k + rr()*30), yLip - 40 - rr()*90, 50 + rr()*50, 40 + rr()*40, 45 + rr()*50]);
-  for(let y = yLip - 300 - rr()*200; y > yFar + 200; y -= 380 + rr()*420) out.push([x0 + side*(rvW + 50 + rr()*90), y, 40 + rr()*60, 30 + rr()*40, 30 + rr()*45]);
+  const bw = side < 0 ? 300 : 0;   // (west of the river its bank slopes away: the rocks stand back past it)
+  for(let k = 0; k < 2; k++) out.push([x0 + side*(rvW + bw + 40 + 60*k + rr()*30), yLip - 40 - rr()*90, 50 + rr()*50, 40 + rr()*40, 45 + rr()*50]);
+  for(let y = yLip - 300 - rr()*200; y > yFar + 200; y -= 380 + rr()*420) out.push([x0 + side*(rvW + bw + 50 + rr()*90), y, 40 + rr()*60, 30 + rr()*40, 30 + rr()*45]);
   return out;
 }
 function ncPalmaRing(yP, out, n = 40){
@@ -163155,9 +163156,22 @@ function northHillPolys(o){
     /* the fall down riser j: the cut's west wall, then the water only as wide as it shows on the run (the river's own width, so the
        chute runs on from the run above to the run below: Sir, 2026-11-29 "smooth these shapes to match the river"). Drawn after
        the shelf below it (it lies in the channel's opening, so nothing of it lands on the bank) */
+    /* THE WEST BANK, NATURAL (Sir, 2026-11-29: "this bank needs to seem more natural"): not a cut stone wall but the hill's own
+       ground sloping down to the water -- its lip the shelf's colour going over, then earth and rock in strips of their own
+       tones, a wet dark foot; its top edge wanders (its width along the river from a slow wave), so it reads as worn, not built.
+       From y0 to y1 its top runs zt0 -> zt1 (a riser's slope) and its foot, at the water, zb0 -> zb1. */
+    const bankW = y => 230 + 70*Math.sin(y*0.0031 + 1.3) + 35*Math.sin(y*0.0093 + 0.4);
+    const westBank = (y0, y1, zt0, zt1, zb0, zb1, col) => {
+      const m = Math.max(1, Math.ceil((y1 - y0)/110)), lip = hillShade(col, 0.82), bands = [[0, 0.16, lip], [0.16, 0.5, 0], [0.5, 0.84, 1], [0.84, 1, 0x5d655c]];
+      for(let i = 0; i < m; i++){ const ya = y0 + (y1 - y0)*i/m, yb = y0 + (y1 - y0)*(i + 1)/m, u0 = i/m, u1 = (i + 1)/m, wa = bankW(ya), wb = bankW(yb);
+        const za = zt0 + (zt1 - zt0)*u0, zb = zt0 + (zt1 - zt0)*u1, fa = zb0 + (zb1 - zb0)*u0, fb = zb0 + (zb1 - zb0)*u1, h = paveRoll(Math.round(ya/110), 7, 61);
+        const at = (t, y, w, zT, zF) => [xa - w*(1 - t), y, zT + (zF - zT)*t];
+        for(const [t0, t1, c] of bands){ const cc = c === 0 ? (h < 0.5 ? 0x8b7d62 : 0x857a66) : c === 1 ? (h < 0.35 ? 0x7d7465 : h < 0.7 ? 0x76705f : 0x837865) : c;
+          P([at(t0, ya, wa, za, fa), at(t0, yb, wb, zb, fb), at(t1, yb, wb, zb, fb), at(t1, ya, wa, za, fa)], cc); } }
+    };
     const fall = j => {
       const zt = hgt[j + 1], zb = hgt[j], yL = lipY(j, rvX), yF = edgeY(j, rvX), wt = zt - HD, wb = zb - HD, xr = xb - HD;
-      P([[xa, yL, zt], [xa, yF, zb], [xa, yF, wb], [xa, yL, wt]], 0x958f83);                                            // the cut's west wall
+      westBank(yL, yF, zt, zb, wt, wb, H.steps[j][2]);                                                                    // the west bank down the riser
       P([[xa, yL, wt], [xr, yL, wt], [xr, yF, wb], [xa, yF, wb]], 0xa9d3e4);                                            // the fall
       /* its white water, ragged: a sheet in strips of their own widths (the live streaks run down over it: fallsFlow) */
       const rr = mulberry32(((j*7919) ^ 0xfa11) >>> 0), X = s => xa + (xr - xa)*(s + 1)/2;
@@ -163168,8 +163182,7 @@ function northHillPolys(o){
     P([[rvX - rvW - rvC, yFar, z1], [rvX + rvW + rvC, yFar, z1], [rvX + rvW + rvC, yLip, z1], [rvX - rvW - rvC, yLip, z1]], 0x9c9479);   // the coping either side
     P([[xa, yFar, z1], [xb, yFar, z1], [xb, yLip, z1], [xa, yLip, z1]], H.steps[k][2]);                             // (the shelf's own ground under the fall above / the dam: what shows past it is the east bank)
     if(k < n - 1) fall(k + 1);                                                                                         // the fall above, coming down into it
-    P([[xa, yFar, z1], [xa, yLip, z1], [xa, yLip, zw], [xa, yFar, zw]], 0x9d968a);                                    // the west wall
-    P([[xa, yFar, zw + 26], [xa, yLip, zw + 26], [xa, yLip, zw], [xa, yFar, zw]], 0x6f7a74);                          // (its wet foot)
+    westBank(yFar, yLip, z1, z1, zw, zw, H.steps[k][2]);                                                               // the west bank
     P([[xa, yFar, zw], [xb - HD, yFar, zw], [xb - HD, yLip, zw], [xa, yLip, zw]], 0x6aa6c4);                         // the water (what shows of it)
     if(k === 0) fall(0);                                                                                               // (the last, into the town's channel)
     /* the boulders: at the lip either side and along the banks (a top, a south face, an east face) */
@@ -163190,6 +163203,7 @@ function northHillPolys(o){
       /* the apron: the face on down to the water either side of the spillway, as much as shows past the east bank */
       { const yA = x => sY(150 + T, x);
         P([[xa, yA(xa), z1], [xL, yA(xL), z1], [xL, yA(xL), zw], [xa, yA(xa), zw]], 0xb3aea1);
+        { const xw = xa - bankW(yFar); P([[xw, yA(xw), z1], [xa, yA(xa), z1], [xa, yA(xa), zw]], 0xb3aea1); }   // (on down to the west bank's slope)
         P([[xR, yA(xR), z1], [xb, yA(xb), z1], [xR, yA(xR), z1 - (xb - xR)]], 0xb3aea1); }
       /* the spillway: its lip at the lake's level through the crest, its walls, its sheet down to the water */
       const yI = sY(0, rvX), yL = DG.yLip, yF = DG.yFoot, yAt = z => yL + (yF - yL)*(zS - z)/(zS - zw);
