@@ -129367,7 +129367,10 @@ class WorldScene extends Phaser.Scene {
     for(const blk of blocks){
       if(blk.type !== "park" || blk.i === undefined) continue;
       const c = PP.get(blk.i + "," + blk.j); if(!c) continue;
-      if(!this.ptsOnScreen([this.W(blk.x0 - 100, blk.y0 - 100, 0), this.W(blk.x1 + 100, blk.y0 - 100, 0), this.W(blk.x1 + 100, blk.y1 + 100, 0), this.W(blk.x0 - 100, blk.y1 + 100, 0)])) continue;
+      /* (out to its +x/+y neighbour: a cell draws the walk on across a swallowed street, so a tile showing only that street and the
+         neighbour needs it too -- the walk stopped dead at a ground-cache tile's edge, Sir 2026-11-29) */
+      const rx = blk.x1 + 100 + (BLOCK - (blk.x1 - blk.x0)), ry = blk.y1 + 100 + (BLOCK - (blk.y1 - blk.y0));
+      if(!this.ptsOnScreen([this.W(blk.x0 - 100, blk.y0 - 100, 0), this.W(rx, blk.y0 - 100, 0), this.W(rx, ry, 0), this.W(blk.x0 - 100, ry, 0)])) continue;
       const m = c.mat;
       PH = m.joint ? null : PATH_HAND.gravel;
       for(const sh of c.shapes){
