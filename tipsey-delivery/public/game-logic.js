@@ -62158,6 +62158,21 @@ function houseCanopy(fn){
        155..185, either side of its doorway b 300..400 -- runs); its big door at the front, rolled up on its tracks; the van nose in; along the west
        wall a workbench under a pegboard, a bike; gas cans and tyres either side of the van ---- */
     houseWingItems(items, WG);
+    /* THE YARD'S JUNK, INSIDE THE ROOM'S OUTLINE (Sir, 2026-11-29: "all the trash props in the front of the new house and the garage's yard and
+       all around this house"): behind the garage and down the side yard by the hall -- tyres, bags, bins, a mattress, a sofa, as the front's;
+       each its own piece, back to front in it (W37) */
+    { const yTyres = (a, b) => { for(let k = 0; k < 3; k++) cyl(a + k*1.5, b - k, k*8, k*8 + 8, 14, '#26272a'); plateCircle(a + 3, b - 2, 24.1, 6, '#0e0f11', null, 0); };
+      const yBags = (a, b) => { for(const [da, db, r] of [[-10, -8, 11], [10, -6, 10], [0, 8, 12]]){ ball(a + da, b + db, r*0.9, r, '#1d1f23'); ball(a + da, b + db, r*1.9, 3, '#2a2d33'); } };
+      const yBin = (a, b) => { cyl(a, b, 0, 34, 13, '#2f4a3a'); plateCircle(a, b, 34.1, 13, '#3a5a46', '#24382c', 1); };
+      const yMat = (a, b) => { box(a - 30, a + 30, b - 46, b + 46, 0, 9, '#d6cdb8', '#c4baa2', '#ada38a'); T(a - 16, a + 6, b - 20, b + 2, 9.1, '#b3a173'); T(a + 6, a + 22, b + 14, b + 32, 9.1, '#9a8a5e'); };
+      const ySofa = (a, b) => { box(a - 46, a + 46, b - 19, b + 19, 0, 30, '#9c7c48', '#8a6a3a', '#76592f'); box(a - 46, a + 46, b - 19, b - 8, 30, 62, '#9c7c48', '#8a6a3a', '#76592f');
+        box(a - 46, a - 37, b - 8, b + 19, 30, 46, '#9c7c48', '#8a6a3a', '#76592f'); box(a - 37, a - 1, b - 8, b + 19, 30, 37, '#a88a54', '#9c7c48', '#86683f'); box(a + 37, a + 46, b - 8, b + 19, 30, 46, '#9c7c48', '#8a6a3a', '#76592f'); };
+      const R = { tyres: [yTyres, 16, 16, 24], bags: [yBags, 24, 22, 22], bin: [yBin, 14, 14, 34], mat: [yMat, 32, 48, 9], sofa: [ySofa, 48, 20, 62] };
+      for(const [k, a, b] of [['tyres', 50, 60], ['tyres', 90, 100], ['bags', 240, 110], ['sofa', 380, 100], ['bin', 470, 36], ['bin', 470, 70], ['mat', 170, 220],
+                              ['bags', 330, 250], ['tyres', 450, 260], ['bags', 465, 460], ['tyres', 465, 1010], ['bin', 466, 1200], ['bags', 462, 1280]]){
+        const [fn, ra, rb, h] = R[k];
+        /* (behind the garage, its tall back wall stands in front of them: keyed before it, their own order kept -- dk) */
+        items.push({ a, b, z: 0, dk: b < GB0 - GW ? (a + b)*0.3 : undefined, solids: [solid(a - ra, a + ra, b - rb, b + rb, h, 'junk')], draw: () => fn(a, b) }); } }
     /* THE ROBOTS THEY STRIP FOR PARTS (Sir, 2026-11-28: "these tweekers are grabbing up all the robots and harvesting them for parts to sell so there
        should be more bots in various phases of deconstruction"; "lets use the draw of tipsey for the deconstruted rotbots not a generic version"):
        the street's delivery robots in TIPSEY'S OWN BODY and the street robots' paint (fx.strip: drawNpcRobotBody with its strip), along a, each its
@@ -105690,8 +105705,24 @@ function twkJunkDraw(scene, g, J, x, y){
     line([-22, -14, 50], [-26, -15, 54], S, 1.3); line([-22, 14, 50], [-26, 15, 54], S, 1.3);
     return; }
 }
+/* WHILE HE IS IN THE ROOM, THE YARD IS THE ROOM'S (Sir, 2026-11-29: "i want all the trash props in the front of the new house and the garage's
+   yard and all around this house"): the same junk laid along the room's own front -- its house and its garage, b past its front wall, in the
+   room's frame through its view -- clear of the driveway (a 0..400) and the front path (the door's lane). [kind, a, b] */
+const TWK_JUNK_ROOM = [
+  ['bags', 440, 1395], ['tyres', 520, 1440], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
+  ['tyres', 1050, 1420], ['can', 1010, 1530], ['bags', 1250, 1400], ['bin', 1300, 1392], ['bin', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
+  ['paper', 1385, 1525], ['tyres', 425, 1490], ['trash', 30, 1545], ['can', 380, 1540] ];
+function twkJunkRoomAt(scene){
+  const pk = scene._inside; if(!pk || pk.name !== TW_IN.name || !pk.view) return null;
+  const v = pk.view(); return v ? { X: pk.x0 + v.dx, Y: pk.y0 + v.dy } : null;
+}
 function twkJunkQueue(scene, queuePerson){
   if(!twkYardReady(scene)) return;
+  { const RV = twkJunkRoomAt(scene);
+    if(RV){ for(const [k, a, b] of TWK_JUNK_ROOM){ const x = RV.X + a, y = RV.Y + b, J = { k, al: a, lat: -b };
+        if(!scene.visProp("people", x, y)) continue;
+        queuePerson(x, y, g => scene.bcDraw(g, "twkjunkR|" + k + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => twkJunkDraw(scene, gg, J, x, y))); }
+      return; } }
   const Hs = TWK.hide.house;
   if(Math.abs(scene.camX - Hs.gate.x) + Math.abs(scene.camY - Hs.gate.y) > (scene.vpW() + scene.vpH())/scene.K + 1500) return;
   /* (in the house's room, the back yard's junk -- behind the room's far wall -- is not drawn: nothing from outside over the room, W31) */
@@ -105705,6 +105736,8 @@ function twkJunkQueue(scene, queuePerson){
 }
 function twkJunkSolid(x, y, r){
   const Hd = TWK.hide; if(!Hd) return false;
+  { const sc = typeof scn === 'function' ? scn() : null, RV = sc && twkJunkRoomAt(sc);   // (in the room: where the room's front has them)
+    if(RV){ for(const [k, a, b] of TWK_JUNK_ROOM){ const R = TWK_JUNK_R[k]; if(R && Math.hypot(x - RV.X - a, y - RV.Y - b) < R + r) return true; } return false; } }
   if(Math.abs(x - Hd.house.gate.x) + Math.abs(y - Hd.house.gate.y) > 1200) return false;
   for(const J of TWK_JUNK){ const R = TWK_JUNK_R[J.k]; if(!R) continue; const q = twkYardAt(J.al, J.lat); if(q && Math.hypot(x - q.x, y - q.y) < R + r) return true; }
   return false;
