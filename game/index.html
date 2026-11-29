@@ -63752,11 +63752,6 @@ function houseCanopy(fn){
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
     const { GA1, GB0, GW, GDR, HA0 } = TW_WING;                     // (the garage: a 0..400, b 340..1360, its walls 30, its side door b 670..790 (Sir, 2026-11-28: "wident the entry from the garage to the house by doube"); the house's west wall at a 500..530 -- the yard and the breezeway between)
-    const bikeFlat = (a, b, z, col) => { for(const da of [-20, 20]){ plateCircle(a + da, b, z + 1, 14, null, '#2a2b2e', 2.2); plateCircle(a + da, b, z + 1.2, 2, '#9aa0a6', null, 0); }
-      tube(a - 20, b, z + 2, a, b - 14, z + 2, 1.6, col); tube(a, b - 14, z + 2, a + 20, b, z + 2, 1.6, col); tube(a - 20, b, z + 2, a + 2, b, z + 2, 1.6, col); tube(a + 2, b, z + 2, a, b - 14, z + 2, 1.6, col); };
-    const wheelB = (a, b, z, r) => { for(let i = 0; i < 14; i++){ const t = i/14*Math.PI*2, t2 = (i + 1)/14*Math.PI*2; tube(a, b + r*Math.cos(t), z + r*Math.sin(t), a, b + r*Math.cos(t2), z + r*Math.sin(t2), 1.4, '#2a2b2e'); } };
-    const bikeW = (a, b, col) => { wheelB(a, b - 20, 15, 14); tube(a, b - 20, 15, a, b, 34, 1.4, col); tube(a, b, 34, a, b + 20, 15, 1.4, col); tube(a, b - 20, 15, a, b + 2, 15, 1.4, col);
-      tube(a, b + 2, 15, a, b, 34, 1.4, col); tube(a, b + 20, 15, a, b + 18, 40, 1.4, col); tube(a, b + 13, 41, a, b + 23, 41, 1.6, '#2a2b2e'); wheelB(a, b + 20, 15, 14); };
 
     /* ---- THE FLOOR: the carpet, worn through to the boards in patches, burnt, stained; the garage bay's concrete, its oil stain and tyre marks; a
        threshold at the door ---- */
@@ -63802,7 +63797,9 @@ function houseCanopy(fn){
     items.push({ a: 594, b: 25, z: 0, draw: () => { box(578, 606, 12, 36, KZ, KZ + 3, '#d9b77a', '#c8a464', '#b0904e'); for(const [a, b, col] of [[609, 18, '#2f6f3a'], [611, 32, '#6a4a2a']]){ cyl(a, b, KZ, KZ + 16, 3, col); cyl(a, b, KZ + 16, KZ + 22, 1.2, col); } } });
     /* ---- THE BACK: a crate table and chairs (a 70..134, b 120..164), a heap of stolen bikes (a 446..538, b 150..220), a cart of junk (a 580..624,
        b 108..142), the second mattress (a 502..628, b 230..318) and its clothes (a 452..492, b 252..282) ---- */
-    items.push({ a: 492, b: 186, z: 0, solids: [solid(446, 538, 152, 222, 18, 'bikes')], draw: () => { bikeFlat(474, 176, 0, '#c83a2a'); bikeFlat(504, 200, 5, '#2a6ad0'); bikeFlat(488, 190, 10, '#e0c030'); } });
+    /* (the stolen bikes: THE GAME'S OWN BIKE, the street riders' cruiser (fx.bike), three stood in a row on their kickstands, nose to tail of the room --
+       Sir, 2026-11-29: "we should use the real bike art from the game for there captured bikes too") */
+    for(const [a, pt] of [[462, 0], [490, 3], [518, 5]]) items.push({ a, b: 187, z: 0, solids: [solid(a - 6, a + 6, 152, 222, 40, 'bikes')], draw: () => {}, fx: { bike: { a, b: 187, th: 0, paint: pt } } });
     runPiece(items, 502, 628, 230, 318, 21, (s0, s1) => [solid(s0, s1, 230, 318, 10, 'mattress')], () => {
       box(502, 628, 230, 318, 0, 10, '#cfc6ae', '#bdb39a', '#a39a82');
       for(const [a0, a1, b0, b1, col] of [[530, 570, 258, 288, '#b3a173'], [580, 612, 284, 310, '#9a8a5e']]) T(a0, a1, b0, b1, 10.2, col);
@@ -63846,6 +63843,7 @@ function houseCanopy(fn){
     const moved = (it, oa, ob) => Object.assign({}, it, { a: it.a + oa, b: it.b + ob, z: it.z || 0,
         fpLab: it.fpLab && Object.assign({}, it.fpLab, { a0: it.fpLab.a0 + oa, a1: it.fpLab.a1 + oa, b0: it.fpLab.b0 + ob, b1: it.fpLab.b1 + ob }),   // (a run's own stretch, moved with it)
         solids: it.solids && it.solids.map(q => Object.assign({}, q, { poly: q.poly.map(([a, b]) => [a + oa, b + ob]) })),
+        fx: it.fx && it.fx.bike ? { bike: Object.assign({}, it.fx.bike, { a: it.fx.bike.a + oa, b: it.fx.bike.b + ob }) } : it.fx,   // (a piece of the game's own art, moved with it)
         draw: () => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { it.draw(); } finally { AOFF = a0; BOFF = b0; } } });
     const orig = items.slice(fixStart), nm = it => it.solids && it.solids[0] && it.solids[0].name;
     for(let i = fixStart; i < items.length; i++){ const it = items[i]; items[i] = moved(it, it.a < 333 ? 250 : 772, it.b > 340 ? 660 : 0); }
@@ -63918,7 +63916,7 @@ function houseCanopy(fn){
       box(6, 30, 432, 522, 71, 76, '#a6845a', '#8a6a42', '#6a5032');
     }, { alongB: true, keyStart: true, pad: 3 });
     items.push({ a: 20, b: 476, z: 76, draw: () => { box(10, 24, 446, 466, 76, 90, '#c8352e', '#a82a24', '#8a221d'); box(12, 22, 480, 494, 76, 86, '#3a5a8a', '#2f4a72', '#243a5a'); cyl(18, 510, 76, 86, 4, '#d9c08a'); } });
-    for(const [b, col] of [[640, '#2a8a5a'], [700, '#c8352e']]) items.push({ a: 12, b, z: 0, solids: [solid(4, 22, b - 26, b + 26, 44, 'bike')], draw: () => { bikeW(12, b, col); } });
+    for(const [b, pt] of [[620, 1], [700, 4]]) items.push({ a: 16, b, z: 0, solids: [solid(8, 24, b - 34, b + 34, 44, 'bike')], draw: () => {}, fx: { bike: { a: 16, b, th: 0, paint: pt } } });   // (the game's own bike, fx.bike)
     items.push({ a: 385, b: 1270, z: 0, solids: [solid(371, 397, 1258, 1282, 30, 'cans')], draw: () => { for(const b of [1260, 1272]) { box(373, 395, b, b + 10, 0, 26, '#d0402f', '#b8352a', '#9a2c22'); } box(377, 381, 1264, 1268, 26, 30, '#2a2b2e', '#2a2b2e', '#1f2024'); } });
     for(const [a, b] of [[380, 420], [340, 420], [380, 460]]) items.push({ a, b, z: 0, solids: [solid(a - 14, a + 14, b - 14, b + 14, 24, 'tyres')], draw: () => { for(let k = 0; k < 3; k++) cyl(a, b, k*8, k*8 + 8, 13, '#26272a'); plateCircle(a, b, 24.1, 6, '#0e0f11', null, 0); } });
     /* ---- THE WALLS (the kit's): north and west full height, grey and stained, tagged, the plaster holed, a window boarded; the bay's stretch of the
@@ -118309,6 +118307,10 @@ class WorldScene extends Phaser.Scene {
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|pod|" + n, cx, cy, gg => this.drawRoomBot(gg, c, cx, cy, z0 || 0, 0, name, G, K)) }); }
       /* (it.fx.strip: A ROBOT BEING PARTED OUT in a room -- TIPSEY'S OWN BODY in the street robots' paint (drawNpcRobotBody), { a, b, z, lid,
          strip: { wheels, lid, flag, guts } }: the Tweakers' house and garage; cached as a still piece) */
+      /* (it.fx.bike: THE GAME'S OWN BIKE in a room -- the street riders' cruiser alone on its kickstand (drawBikeRider, noRider), { a, b, z, th,
+         paint (BIKE_BRANDS' index) }: the Tweakers' stolen bikes; cached as a still piece) */
+      else if(it.fx && it.fx.bike){ const c = it.fx.bike, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0), br = BIKE_BRANDS[(c.paint || 0) % BIKE_BRANDS.length];
+        vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|bike|" + n, cx, cy, gg => this.drawBikeRider(gg, cx, cy, cz, c.th || 0, null, null, null, null, null, null, br, 0, 0, 0, true)) }); }
       else if(it.fx && it.fx.strip){ const c = it.fx.strip, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|strip|" + n, cx, cy, gg => this.drawNpcRobotBody(gg, 0, { x: cx, y: cy, z: cz, fwd: { x: 1, y: 0 }, side: { x: 0, y: sb },
           ku: { a: 0, b: 0 }, tipT: 0, lidAng: c.lid || 0, wheelPhase: 0, moving: false, knocked: false, strip: c.strip || null })) }); }
