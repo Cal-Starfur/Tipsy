@@ -3603,7 +3603,7 @@ const HUMANOID_BUILD = Object.assign({}, PEOPLE_BUILD[0], { n: "robot", hairStyl
    lands (0..1); loop: it repeats. fightPose(id, u) is the pose u through it; the people drawer and the humanoid (drawBot's data.pose) take it */
 /* (on the back: the fallen's own pose, FALL_POSE.back -- the far leg straight, the near one bent, both swung a little out: the legs crossed at the knee
    in the first try and the far knee's bend drew over the near leg, Sir 2026-11-29: "when gideon falls his leg is having a draw issue") */
-const FIGHT_DOWN = { lift: [0.05, 0.1], bend: [0.25, 0.35], armOut: [2.85, 0.55], legs: [[0, 0.05], [0.18, 0.22]], legOut: [0.3, 0.2], pitch: -1.55, pitchLift: 10 };   /* (the near knee near straight: bent on his side, the humanoid's dark knee joint showed through as a wedge) */
+const FIGHT_DOWN = { lift: [0.05, -0.15], bend: [0.25, 0.15], armOut: [2.85, 0.95], legs: [[0, 0.05], [0.18, 0.22]], legOut: [0.3, 0.2], pitch: -1.55, pitchLift: 10 };   /* (the near knee near straight: bent on his side, the humanoid's dark knee joint showed through as a wedge) */
 const FIGHT_GUARD = { lift: [0.62, 0.7], bend: [1.75, 1.85], legs: [[0.18, 0.28], [-0.16, 0.22]], drop: 3, twist: 0.18, waist: 0.06 };
 const FIGHT_MOVES = {
   guard:    { ms: 900, loop: true, keys: [[0, FIGHT_GUARD], [0.5, Object.assign({}, FIGHT_GUARD, { drop: 5, lift: [0.66, 0.74] })], [1, FIGHT_GUARD]] },
