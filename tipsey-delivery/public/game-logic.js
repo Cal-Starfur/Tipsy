@@ -541,10 +541,12 @@ function topoSlope(x, y, yaw){
 /* UP HILL, DOWN HILL in free roam (Sir, 2026-11-29): the town's grade pulls him down it (g, as the soapbox ramp's, per unit of
    grade), holds his top speed down on a climb (up: lost per unit of grade, 5% ~ a fifth) and lets him run over it going down
    (down, bled off as drag over the crest). Out of it indoors, on the soapbox/skate ramps and Sierra Vista's (their own grades). */
-const TOPO_FEEL = { g: 0.0018, up: 4, down: 3, lo: 0.78, hi: 1.15 };
+const TOPO_FEEL = { g: 0.0018, up: 2.4, down: 1.6, lo: 0.7, hi: 1.18 };
 function owTownGrade(scene, ow){
   if(!ow || scene._inside || flyAirborne(ow) || (typeof MALL_LVL !== "undefined" && MALL_LVL !== 0)) return 0;
   if(sierraSlope(ow.px, ow.py, ow.yaw) || coveSlope(ow.px, ow.py, ow.yaw)) return 0;
+  if(BEND.on && BEND.lift){ const c = Math.cos(ow.yaw), s2 = Math.sin(ow.yaw);   // (the hills as drawn: the grade he is seen on)
+    return (hillLiftAt(ow.px + c*48, ow.py + s2*48) - hillLiftAt(ow.px - c*48, ow.py - s2*48))/96; }
   return topoSlope(ow.px, ow.py, ow.yaw);
 }
 
@@ -5383,6 +5385,8 @@ const FURNISH_CLEAR = 340;
    pieces, which is where any frame-rate cost will show up first. */
 const FURNISH_SPACING = 250;
 const FURNISH_GAP     = 0.34;
+/* THE HILLS DRAWN, SHADED (hillShadeGround): alpha per unit of drawn grade (k), capped; the light's side lit at litK of it */
+const HILL_SHADE = { div: 8, k: 2.2, max: 0.32, min: 0.012, dark: 0x1c2430, lit: 0xfff4dc, litK: 0.55 };
 /* the ground cache's dials (see GROUND CACHE in WorldScene) */
 /* S 1024, not 512: the pass's culling is coarse, so a 512 tile cost 90% of a
    whole-screen pass (4.2 ms vs 4.6, headless) for a fifth of its area --
@@ -10007,7 +10011,7 @@ function owStep(scene, dt){
       else ow.vel = Math.max(_vCap, Math.min(ow.vel, _v0) - 2*D.drag*dt);   // (over a crest, or into a climb: eased down to the grade's top speed, not snapped)
     }
   }
-  if(_tgr && !derbyGrade(ow.px, ow.py, ow.yaw) && !skGrade(ow.px, ow.py, ow.yaw)) ow.vel -= _tgr*TF.g*dt;   // (the town's grade pulls him down it)
+  if(_tgr && mag > 0 && !derbyGrade(ow.px, ow.py, ow.yaw) && !skGrade(ow.px, ow.py, ow.yaw)) ow.vel -= _tgr*TF.g*dt;   // (the town's grade pulls him down it while he drives; let go and he holds, as a robot brakes)
   /* THE SOAPBOX RAMP (DERBY): its grade pulls him down it, up to half as
      fast again as he can drive, and holds him back on the climb */
   { const gr = derbyGrade(ow.px, ow.py, ow.yaw) + skGrade(ow.px, ow.py, ow.yaw);   // (and DRIFTWOOD SKATE PARK's bowl and ramps: SK_PLAN)
@@ -121035,6 +121039,28 @@ class WorldScene extends Phaser.Scene {
     for(const lot of visLots) this.fillExteriorLot(g, lot);
     this.beachVergeGround(g);               // THE BEACHFRONT VERGE: the dune, the promenade and the cross walks (beachVergeGround)
     eastGroundLate(this, g, onScreen);      // THE EAST EDGE's trailhead: its walk in over the rim's lawn, its pad (eastGroundLate)
+    this.hillShadeGround(g, onScreen);      // THE HILLS DRAWN: the slopes shaded away from the light, lit toward it (HILL_SHADE)
+  }
+  /* THE HILLS DRAWN, SHADED (BEND.lift): a rise alone barely reads from above, so the ground and the streets on it are shaded as
+     the map's relief is -- darker on a slope turned from the north-west light, lighter on one turned to it -- in cells an eighth
+     of a block, laid over the whole ground pass (in the ground cache: painted once per tile). Buildings and props stand clear of it. */
+  hillShadeGround(g, onScreen){
+    if(!BEND.on || !BEND.lift) return;
+    const HS = HILL_SHADE, h = BLOCK/HS.div, R = (this.vpW()/this.K)*0.9 + BEND.amp*BLOCK*1.5 + 600;
+    const x0 = Math.max(0, Math.floor((this.camX - R)/h)*h), x1 = Math.min(BEND.cols*BLOCK, this.camX + R);
+    const y0 = Math.max(0, Math.floor((this.camY - R)/h)*h), y1 = Math.min(BEND.rows*BLOCK, this.camY + R);
+    const L = 1/Math.SQRT2;
+    for(let y = y0; y < y1; y += h) for(let x = x0; x < x1; x += h){
+      if(Math.abs(x + h/2 - this.camX) + Math.abs(y + h/2 - this.camY) > R*1.2) continue;
+      const zc = hillLiftAt(x + h, y + h), za = hillLiftAt(x, y), zb = hillLiftAt(x + h, y), zd = hillLiftAt(x, y + h);
+      const gx = ((zb - za) + (zc - zd))/(2*h), gy = ((zd - za) + (zc - zb))/(2*h);
+      const k = (gx*L + gy*L)*HS.k;                     // (+: rising away from the light's side, facing it)
+      const a = Math.min(HS.max, Math.abs(k));
+      if(a < HS.min) continue;
+      const pts = [this.W(x, y, 0), this.W(x + h, y, 0), this.W(x + h, y + h, 0), this.W(x, y + h, 0)];
+      if(!onScreen(pts)) continue;
+      g.fillStyle(k > 0 ? HS.lit : HS.dark, a*(k > 0 ? HS.litK : 1)); g.fillPoints(pts, true, true);
+    }
   }
   drawWorld(t){
     /* IN THE MALL, the frame from the street's side (MALL_VIEW, above) */
@@ -146219,9 +146245,10 @@ class WorldScene extends Phaser.Scene {
     {
       /* SIERRA VISTA ramps are a real grade (about 18%), not the 5%
          virtual one MAX_GRADE caps, so on a ramp the nose follows it */
+      const _mg = this.ow && this.ow.on && BEND.on && BEND.lift ? 0.16 : MAX_GRADE;   // (THE HILLS DRAWN: his nose on the grade he is seen on)
       const _sv = (this.ow && this.ow.on) ? sierraSlope(this.botX, this.botY, this.ow.yaw) + coveSlope(this.botX, this.botY, this.ow.yaw) : 0;
       this.pitch = _sv !== 0 ? Math.atan(Phaser.Math.Clamp(_sv, -0.2, 0.2))
-                             : Math.atan(Phaser.Math.Clamp(this.groundSlope(this.botS) + (this.crossSlope || 0), -MAX_GRADE, MAX_GRADE));
+                             : Math.atan(Phaser.Math.Clamp(this.groundSlope(this.botS) + (this.crossSlope || 0), -_mg, _mg));
       if(this.ow && this.ow.on && this.ow.dropPitch) this.pitch += this.ow.dropPitch;   // the kerb drop's nod
       if(this.ow && this.ow.on && this.ow.rampPitch) this.pitch += this.ow.rampPitch;   // down or up a crossing's slope
     }
@@ -160442,12 +160469,12 @@ function tpMiniDraw(scene){
      tighter loses the block either side of you at a junction. */
   const scale = Math.min(W, H)/span;
   let cx = scene.botX, cy = scene.botY;
-  if(BEND.on){ const q = bendXY(cx, cy); cx = q.x; cy = q.y; }   // (THE BEND: on him where he is drawn)
+  if(BEND.on){ const q = bendXYMap(cx, cy); cx = q.x; cy = q.y; }   // (THE BEND: on him where he is drawn)
   /* THE PROJECTION, direction-for-direction the same one gpsScreenAng
      and W() use. Nothing else in this function knows the camera exists;
      everything below just calls T. */
   const T = p => {
-    let px = p.x, py = p.y; if(BEND.on){ const q = bendXY(px, py); px = q.x; py = q.y; }   // (THE BEND: the minimap bends as the world does)
+    let px = p.x, py = p.y; if(BEND.on){ const q = bendXYMap(px, py); px = q.x; py = q.y; }   // (THE BEND: the minimap bends as the world does)
     const dx = px - cx, dy = py - cy;
     return { x: W/2 + (dx - dy)*scale, y: H/2 + (dx + dy)*0.5*scale };
   };
@@ -161247,7 +161274,14 @@ const BEND = { on: new URLSearchParams(location.search).get("bend") !== "0",   /
   /* STAGE 3: the whole city. Full bend everywhere inside it, eased to nothing over `edge` blocks at its perimeter (the coast,
      the harbor, Sierra Vista, the hills and Mirador Heights meet it there and keep their places); THE FLATS (district 0,0) takes
      only `flats` of it, eased up to full over `flatsEase` blocks past its border streets (Sir: built, keep it close to as it is) */
-  cols: 35, rows: 26, edge: 1.6, flats: 0.3, flatsBox: [0, 9, 0, 9], flatsEase: 1.5 };
+  cols: 35, rows: 26, edge: 1.6, flats: 0.3, flatsBox: [0, 9, 0, 9], flatsEase: 1.5,
+  /* THE HILLS DRAWN (Sir, 2026-11-29: "make the streets actually draw up and down the hills"): the town's lie of the land
+     (topoZ) laid into the same table. A point raised z is drawn where the ground point (x - z, y - z) is (W: screen y is
+     (x + y)/2 - z, screen x x - y), so the rise is a bend too, and everything the bend already carries -- the ground cache's
+     chunks, the caches painted about their anchors, props moved whole, the camera on his drawn place, the culls -- carries the
+     hills with it. Eased to nothing over `liftEdge` blocks at the city's perimeter, where the coast, the harbour and the hills
+     meet it at their own heights (BD7). The maps take the bend without it (bendXYMap). ?hills=0 is its kill-switch. */
+  lift: new URLSearchParams(location.search).get("hills") !== "0", liftK: +(new URLSearchParams(location.search).get("hillk") || 2.5), liftEdge: 3 };
 function bendMask(u, v){
   const e = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a)/(b - a))); return t*t*(3 - 2*t); };
   const P = e(0, BEND.edge, u)*e(BEND.cols, BEND.cols - BEND.edge, u)*e(0, BEND.edge, v)*e(BEND.rows, BEND.rows - BEND.edge, v);
@@ -161269,7 +161303,12 @@ function bendTable(){
       g = Math.max(g, Math.abs(b[0] - a[0])/h, Math.abs(b[1] - a[1])/h, Math.abs(c[0] - a[0])/h, Math.abs(c[1] - a[1])/h); }
     BEND._k = g > BEND.slope ? BEND.slope/g : 1; BEND._slope = g*BEND._k; }
   for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){ const x = i/st*BLOCK, y = j/st*BLOCK, q = bendXYExact(x, y); dx[j*nx + i] = q.x - x; dy[j*nx + i] = q.y - y; }
-  return (_bendTab = { st, nx, ny, dx, dy });
+  const lz = new Float32Array(nx*ny);   // (THE HILLS DRAWN: each point's rise, -z on both axes; BEND.lift)
+  if(BEND.lift){ const e = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a)/(b - a))); return t*t*(3 - 2*t); }, E = BEND.liftEdge;
+    for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){ const u = i/st, v = j/st;
+      const m = e(0, E, u)*e(BEND.cols, BEND.cols - E, u)*e(0, E, v)*e(BEND.rows, BEND.rows - E, v);
+      lz[j*nx + i] = m > 0 ? -BEND.liftK*m*topoZ(u*BLOCK, v*BLOCK) : 0; } }
+  return (_bendTab = { st, nx, ny, dx, dy, lz });
 }
 function bendXY(x, y){
   _bendOut.x = x; _bendOut.y = y;
@@ -161277,9 +161316,26 @@ function bendXY(x, y){
   if(fu <= 0 || fv <= 0 || fu >= T.nx - 1 || fv >= T.ny - 1) return _bendOut;     // (outside the city: the field is nothing there)
   const i = fu | 0, j = fv | 0, a = fu - i, b = fv - j, o = j*T.nx + i, n = T.nx;
   const w00 = (1 - a)*(1 - b), w10 = a*(1 - b), w01 = (1 - a)*b, w11 = a*b;
-  _bendOut.x = x + T.dx[o]*w00 + T.dx[o + 1]*w10 + T.dx[o + n]*w01 + T.dx[o + n + 1]*w11;
-  _bendOut.y = y + T.dy[o]*w00 + T.dy[o + 1]*w10 + T.dy[o + n]*w01 + T.dy[o + n + 1]*w11;
+  const L = T.lz[o]*w00 + T.lz[o + 1]*w10 + T.lz[o + n]*w01 + T.lz[o + n + 1]*w11;   // (THE HILLS DRAWN: the rise, BEND.lift)
+  _bendOut.x = x + T.dx[o]*w00 + T.dx[o + 1]*w10 + T.dx[o + n]*w01 + T.dx[o + n + 1]*w11 + L;
+  _bendOut.y = y + T.dy[o]*w00 + T.dy[o + 1]*w10 + T.dy[o + n]*w01 + T.dy[o + n + 1]*w11 + L;
   return _bendOut;
+}
+/* the hills' drawn height at (x, y) (BEND.lift: the table's rise, liftK and the perimeter's ease in), 0 with the bend or the hills off */
+function hillLiftAt(x, y){
+  if(!BEND.on || !BEND.lift) return 0;
+  const T = bendTable(), fu = x/BLOCK*T.st, fv = y/BLOCK*T.st;
+  if(fu <= 0 || fv <= 0 || fu >= T.nx - 1 || fv >= T.ny - 1) return 0;
+  const i = fu | 0, j = fv | 0, a = fu - i, b = fv - j, o = j*T.nx + i, n = T.nx;
+  return -(T.lz[o]*(1 - a)*(1 - b) + T.lz[o + 1]*a*(1 - b) + T.lz[o + n]*(1 - a)*b + T.lz[o + n + 1]*a*b);
+}
+/* the bend as a map lays it: flat, without the hills' rise (a map is seen from straight above) */
+function bendXYMap(x, y){
+  const q = bendXY(x, y), T = _bendTab, fu = x/BLOCK*T.st, fv = y/BLOCK*T.st;
+  if(fu <= 0 || fv <= 0 || fu >= T.nx - 1 || fv >= T.ny - 1) return q;
+  const i = fu | 0, j = fv | 0, a = fu - i, b = fv - j, o = j*T.nx + i, n = T.nx;
+  const L = T.lz[o]*(1 - a)*(1 - b) + T.lz[o + 1]*a*(1 - b) + T.lz[o + n]*(1 - a)*b + T.lz[o + n + 1]*a*b;
+  q.x -= L; q.y -= L; return q;
 }
 /* THE FIELD, LAYERED (Sir, 2026-11-28: "it all follows the same wave and it seems too simple ... mix in some distortions"):
    not one wave over the whole city but value noise at three scales -- a broad swell (~7 blocks), bends (~3), a wobble (~1.4,
@@ -168096,7 +168152,7 @@ function drawRouteMap(route){
      otherwise draw them is skipped below. */
   const usingAtlas = !!(tpMapView && tpMapView.atlas);
   const bgRoute = usingAtlas ? tpAtlas() : route;
-  const toScreen = p => { let x = p.x, y = p.y; if(BEND.on){ const q = bendXY(x, y); x = q.x; y = q.y; }   // (THE BEND: the map bends as the world does)
+  const toScreen = p => { let x = p.x, y = p.y; if(BEND.on){ const q = bendXYMap(x, y); x = q.x; y = q.y; }   // (THE BEND: the map bends as the world does)
     return { x: W/2 + (x-cx0)*scale, y: H/2 + (y-cy0)*scale, _wx: p.x, _wy: p.y }; };
   const viewMinX = cx0 - spanX/2, viewMaxX = cx0 + spanX/2;
   const viewMinY = cy0 - spanY/2, viewMaxY = cy0 + spanY/2;
