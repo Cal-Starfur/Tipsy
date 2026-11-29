@@ -29438,10 +29438,19 @@ function landmarkLabWorld(name){
   const lotW = ent.ww || 230;
   return (a, b) => { const al = (mir ? lotW - a : a)*SC; return { x: ux + e.dv.x*al + e.rv.x*b*SC, y: uy + e.dv.y*al + e.rv.y*b*SC }; };
 }
+/* NO TWO ROOMS ON ONE SQUARE (Sir, 2026-11-29: Pelican Pets' room and the Tweakers' house were both given 1040000, 400000): every room is drawn
+   on the map over its own building, but its floor, walls and people stand in its own square off the map -- two rooms on one square share
+   walls and people. Once every pocket is pushed, any two whose squares overlap are a page error (the headless boot of every change sees it),
+   named, with the boot left running. A new room's square: past the highest x0 in use, 20000 on. */
+function pocketOverlaps(){ const P = POCKETS.filter(p => isFinite(p.x0) && isFinite(p.y0) && isFinite(p.w) && isFinite(p.d)), o = [];
+  for(let i = 0; i < P.length; i++) for(let j = i + 1; j < P.length; j++){ const a = P[i], b = P[j];
+    if(a.x0 < b.x0 + b.w && b.x0 < a.x0 + a.w && a.y0 < b.y0 + b.d && b.y0 < a.y0 + a.d) o.push(a.name + ' / ' + b.name + ' (' + a.x0 + ', ' + a.y0 + ')'); }
+  return o; }
+setTimeout(() => { const o = pocketOverlaps(); if(o.length) setTimeout(() => { throw new Error('POCKETS overlap: ' + o.join('; ')); }, 0); }, 0);
 /* walkinDefine(spec): one walk-in room, its pocket pushed.
      spec.name     the interior's LIB entry (place:'pocket', zs:1, ww W, dd D: a east, b south, world units)
      spec.from     the landmark (it is hidden while he is in: its shell pieces fade)
-     spec.x0, y0   a free square off the map
+     spec.x0, y0   a free square off the map, its own (no other room's square overlapping it: pocketOverlaps)
      spec.lab      the building's inside in the landmark's own frame, [a0, a1, b0, b1]: the room's W x D is its size in
                    the world, and the room's (0, 0) is its north-west corner there
      spec.door     { a, b } the door's middle in the landmark's frame, half its half-width; side, its outward normal and
@@ -31183,7 +31192,8 @@ function twkDeadLook(id){ const k = id || ''; if(TWK_DEAD_LOOK.has(k)) return TW
 const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340, front: 199 };   // (front: the lot on past the room's front to the pavement, the house's lab b -130 to 0)   // (westTall: the house's west wall full height to the garage's back line)
 /* (the room's dim to the walls that stand: the north wall from the house's west wall, the west from the garage's back, the garage's back full height) */
 function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]].concat(G.westTall ? [[G.HA0, G.HA0 + G.GW, -30, G.westTall]] : []) }; }
-const TW_IN = { name: 'Tweakers House Interior', x0: 1040000, y0: 400000, WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
+const TW_IN = { name: 'Tweakers House Interior', x0: 1120000, y0: 400000,   // (its own square: it shared 1040000 with Pelican Pets' room)
+  WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
 const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_IN.x0, y0: TW_IN.y0,
   lab: [twLab(TW_IN.X[0], 0)[0], twLab(TW_IN.X[1], 0)[0], twLab(0, TW_IN.Y[0])[1], twLab(0, TW_IN.Y[1])[1]],
   body: [[50, 410, -480, -130], [-165, -9.6, -300, -70]],                     // (the house, and its garage)
