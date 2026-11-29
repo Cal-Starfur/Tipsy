@@ -106782,7 +106782,7 @@ const TWK_SAY = {
 function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
-function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'face', 'out', 'thanks', 'late'].includes(TWK.stage); }
+function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
 function twkHeld(){ return ['grab', 'load', 'away', 'held'].includes(TWK.stage); }
 /* the van's slide-door side, its seen flank (the one drawVan opens: nearB), and the door's foot on the ground */
 function twkDoorOf(P, fd){
@@ -107083,7 +107083,10 @@ function twkTick(scene, ow){
       if(p && !p.moving) meetTick(scene, ow, M); else ow.vel = 0;
       return; }
     case 'thanks': if(R.tipM) meetTick(scene, ow, R.tipM); return;
-    case 'late': ow.vel = 0; for(const m of R.gang) twkPostTick(scene, m, now, dt); return;
+    case 'late': { for(const m of R.gang) twkPostTick(scene, m, now, dt);   // (the clock out: the cut at the first safe moment)
+      if(twkLateSafe(scene)) twkScrapStart(scene);
+      return; }
+    case 'scrap': twkScrapTick(scene, ow, now); return;
   }
 }
 /* two of them take him either side, across the way to the door; the third runs on to the door and holds it */
@@ -107233,18 +107236,76 @@ function twkSosGo(){
    reach the gang at the hideout's gate; it shows where the nav's ETA would (the gps strip), and stops once he is face to face with them */
 function twkClockText(scene){
   const R = TWK; if(R.stage !== 'rescue' || !R.deadline) return null;
+  if(!(typeof gpsNav !== "undefined" && gpsNav)) return null;
   return "Tipsey " + tpClockText(Math.max(0, R.deadline - scene.time.now));
 }
-/* too late: they have him in pieces -- Gideon buys the parts back and puts him together again; Tipsey the player again where Gideon stands,
-   the run over, nothing kept (the mission not done: it can come again) */
-function twkTooLate(scene){
-  const R = TWK, ow = scene.ow; R.stage = 'late'; R.deadline = 0; ow.vel = 0; twkNavClear(scene); cineBars(true);
-  if(typeof sfxThump === "function") sfxThump(0.4);
-  hospSayCard({ who: "Gideon", say: "Too late. They've stripped him.", btn: "Buy the parts back. Rebuild him.", ok: () => {
-      const sc = scn(); if(!sc || TWK.stage !== 'late') return; hospSayCard(null); cineBars(false);
-      TWK.gang.forEach(m => { m.post = null; }); twkRelease(sc, { x: sc.ow.px, y: sc.ow.py, th: sc.ow.yaw });
-      collectCard([], "Tweaker Trouble: too late. Gideon rebuilt Tipsey from the parts."); },
-    at: () => ({ x: scene.botX, y: scene.botY, h: 150 }) });
+/* TOO LATE (Sir, 2026-11-29: "if he goes and does a different mission and doesn't go to rescue tipsy something needs to happen ... if gideon doesnt
+   make it tipesy gets disassembled in a cut scene by the tweekers"): the clock out, wherever Gideon is -- and at the first safe moment (out on the
+   street, no other story's scene or card up: twkLateSafe) the screen dissolves to the hideout's drive: the big door rolls up, two of them carry
+   Tipsey out of the van and set him down, and off come his flag, his lid, his wheels, and his eyes go X. A card; then back to Gideon, Tipsey
+   rebuilt from the parts bought back, handed back to the player where Gideon stands -- the mission not done, it can come again */
+const TWK_SCRAP = { fadeMs: 600, upMs: 1200, carryMs: 1600, flagAt: 3300, lidAt: 3900, wheelsAt: 4500, eyesAt: 5100, cardAt: 5900 };
+function twkTooLate(scene){ const R = TWK; R.stage = 'late'; R.deadline = 0; twkNavClear(scene); }
+function twkOtherBusy(){
+  try { return Object.entries(MISSIONS).some(([id, m]) => id !== 'tweaker-snatch' && m && typeof m.busy === 'function' && m.busy()); } catch(e){ return false; }
+}
+function twkLateSafe(scene){
+  return scene.state === "play" && scene.mode === "freeroam" && !scene._inside && !scene._garage && !twkOtherBusy() && !(document.getElementById('cineBars') && document.getElementById('cineBars').classList.contains('on'))
+    && !(scene.ow && (scene.ow.lift || scene.ow.deck));
+}
+function twkScrapStart(scene){
+  const R = TWK, Hs = R.house, Gd = Hs && Hs.garage; if(!Gd){ twkScrapEnd(); return; }
+  const n = Hs.n, spot = { x: Gd.mouth.x + n.x*130, y: Gd.mouth.y + n.y*130 }, from = { x: Gd.mouth.x - n.x*70, y: Gd.mouth.y - n.y*70 };
+  R.stage = 'scrap'; R.scrap = { ph: 'in', spot, from, a: Math.atan2(n.y, n.x), z0: zoomDepth, t0: scene.time.now, said: 0 };
+  scene.ow.vel = 0; cineBars(true);
+  sceneDissolve(scene, TWK_SCRAP.fadeMs, () => { const C = R.scrap; if(!C) return;
+    C.ph = 'cut'; C.c0 = scene.time.now; zoomDepth = 1; zoomApply();
+    scene.camX = spot.x; scene.camY = spot.y; scene.camZ = 0; scene._camNext = null;
+    R.gdTo = 1;
+    /* (two of the gang to carry him, the rest to stand and watch) */
+    R.gang.forEach(m => { m.post = null; m.run = null; m.on = true; m.mv = false; });
+    if(typeof sfxThump === "function") sfxThump(0.2); });
+}
+/* where Tipsey is in the cut, and how far gone: null before he is out */
+function twkScrapTip(now){
+  const R = TWK, C = R.scrap, T = TWK_SCRAP; if(!C || C.ph !== 'cut') return null;
+  const u = now - C.c0; if(u < T.upMs) return null;
+  const k = Math.min(1, (u - T.upMs)/T.carryMs), e = k*k*(3 - 2*k);
+  const x = C.from.x + (C.spot.x - C.from.x)*e, y = C.from.y + (C.spot.y - C.from.y)*e, z = k < 1 ? TWK_CFG.liftZ : 0;
+  return { x, y, z, a: C.a, carried: k < 1,   /* (facing the street, his face to the eye: his eyes seen going X) */
+    strip: { flag: u < T.flagAt, lid: u < T.lidAt ? undefined : false, wheels: u < T.wheelsAt ? undefined : false, xEyes: u >= T.eyesAt, guts: u >= T.lidAt } };
+}
+function twkScrapTick(scene, ow, now){
+  const R = TWK, C = R.scrap, T = TWK_SCRAP; if(!C) return;
+  ow.vel = 0;
+  if(C.ph !== 'cut') return;
+  const u = now - C.c0, tip = twkScrapTip(now), Hs = R.house;
+  /* the carriers each side of him, the others behind, watching; then crouched at him taking him apart */
+  R.gang.forEach((m, i) => {
+    if(tip && i < 2){ const sd = i ? -1 : 1, px = -Math.sin(C.a)*sd*TWK_CFG.flank, py = Math.cos(C.a)*sd*TWK_CFG.flank;
+      m.x = tip.x + px; m.y = tip.y + py; m.th = Math.atan2(tip.y - m.y, tip.x - m.x); m.mv = tip.carried; m.reach = [30, tip.carried ? 70 + tip.z : 30]; }
+    else if(i >= 2){ const sp = { x: C.spot.x + Math.cos(C.a)*70 + Math.cos(C.a + Math.PI/2)*40, y: C.spot.y + Math.sin(C.a)*70 + Math.sin(C.a + Math.PI/2)*40 };
+      m.x = sp.x; m.y = sp.y; m.th = Math.atan2(C.spot.y - sp.y, C.spot.x - sp.x); m.mv = false; m.reach = null; }
+    else { m.x = C.from.x + Math.cos(C.a + Math.PI/2)*(i ? -40 : 40); m.y = C.from.y + Math.sin(C.a + Math.PI/2)*(i ? -40 : 40); m.mv = false; } });
+  for(const [at, k] of [[T.flagAt, 1], [T.lidAt, 2], [T.wheelsAt, 3], [T.eyesAt, 4]]) if(u >= at && C.said < k){ C.said = k; if(typeof sfxThump === "function") sfxThump(0.35); }
+  if(u >= T.cardAt && !C.card){ C.card = true;
+    hospSayCard({ who: "Gideon", say: "Too late. They've stripped him.", btn: "Buy the parts back. Rebuild him.", ok: twkScrapEnd,
+      at: () => { const q = twkScrapTip(scene.time.now); return q ? { x: q.x, y: q.y, h: 90 } : null; } }); }
+}
+/* the camera on the drive while the cut is on */
+function twkCamLook(scene){ const C = TWK.scrap; return C && C.ph === 'cut' ? { x: C.spot.x, y: C.spot.y, z: 0, k: 1 } : null; }
+function twkScrapEnd(){
+  const scene = scn(), R = TWK; if(!scene) return;
+  hospSayCard(null);
+  const C = R.scrap, fin = () => { const Hs = R.house, now = scene.time.now;
+      if(C){ zoomDepth = C.z0; zoomApply(); } R.scrap = null; cineBars(false);
+      const ow = scene.ow; scene.camX = scene.botX + Math.cos(ow.yaw)*95; scene.camY = scene.botY + Math.sin(ow.yaw)*95; scene.camZ = scene.botZ; scene._camNext = null;
+      /* (the gang back indoors, off the drive; the door down after them) */
+      R.gang.forEach((m, i) => { m.reach = null; m.post = null; if(Hs) m.run = { pts: [{ x: m.x, y: m.y }, Hs.inside], t0: now + 200*i, v: 0.12, th0: m.th }; });
+      R.gdTo = 0;
+      twkRelease(scene, { x: ow.px, y: ow.py, th: ow.yaw });
+      collectCard([], "Tweaker Trouble: too late. Gideon bought the parts back and rebuilt Tipsey."); };
+  if(C && C.ph === 'cut') sceneDissolve(scene, TWK_SCRAP.fadeMs, fin); else fin();
 }
 /* on the mat at the gate: the lead one walks up to him, face to face */
 function twkFace(scene, ow, now){
@@ -107337,7 +107398,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   const v = R.plan ? twkVanAt(now) : null;
   { const Gd = R.house && R.house.garage, gu = R.gdoor || 0;
     if(Gd && (gu > 0.001 || (v && v.clip)) && scene.visProp("car", Gd.mouth.x, Gd.mouth.y)){
-      const tr = v && v.clip ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: v.wheel/0.28 }) } : null;
+      const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28 }) } : null;   // (parked in it too: seen when the door rolls up -- the scrapping cut)
       queuePerson(Gd.front.x + 1, Gd.front.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.front.x, Gd.front.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
     const x = v.x, y = v.y, fd = v.fdir, sl = R.slide;
@@ -107353,6 +107414,14 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   }
   { const T = twkTipAt(now);
     if(T && scene.visProp("chargestation", T.x, T.y)) queuePerson(T.x, T.y, (g, tt) => scene.drawTipseyParked(layerFor(T.x, T.y), T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null)); }
+  /* TOO LATE: Tipsey on the drive being taken apart (twkScrapTip), his own body and paint; what came off him on the ground beside him */
+  { const S = twkScrapTip(now), C = R.scrap;
+    if(S){ const ca = Math.cos(C.a), sa = Math.sin(C.a), off = (f, s2) => ({ x: S.x + ca*f - sa*s2, y: S.y + sa*f + ca*s2 });
+      if(S.strip.lid === false){ const L0 = off(0, 58); queuePerson(L0.x, L0.y, () => { const lg = layerFor(L0.x, L0.y), P = (f, s2, z) => { const q = off(f, 58 + s2); return scene.W(q.x, q.y, z); };
+        scene.quadOn(lg, [P(-24, -18, 3), P(24, -18, 3), P(24, 18, 3), P(-24, 18, 3)], 0xeceef1); scene.quadOn(lg, [P(-24, 18, 0), P(24, 18, 0), P(24, 18, 3), P(-24, 18, 3)], 0xc9ced4); }); }
+      if(S.strip.wheels === false) for(const [f, s2] of [[-30, -52], [-12, -60], [6, -54], [-22, -70], [0, -72], [18, -66]]){ const q = off(f, s2);
+        queuePerson(q.x, q.y, () => { const lg = layerFor(q.x, q.y), c = scene.W(q.x, q.y, 0), K = scene.K; lg.fillStyle(0x1c1d20, 1); lg.fillEllipse(c.x, c.y - 2*K, 18*K, 9*K); lg.fillStyle(0x8a8e94, 1); lg.fillEllipse(c.x, c.y - 3*K, 6*K, 3*K); }); }
+      queuePerson(S.x, S.y, () => scene.drawTipseyParked(layerFor(S.x, S.y), S.x, S.y, S.a, S.z, null, null, S.strip)); } }
   if(R.gid){ const h = walkPathAt(R.gid, now);
     if(h && scene.visProp("people", h.x, h.y)){ const x = h.x, y = h.y, H = R.gid;
       H.gd = (H.gd || 0) + Math.hypot(x - (H.lx == null ? x : H.lx), y - (H.ly == null ? y : H.ly)); H.lx = x; H.ly = y;
@@ -144095,16 +144164,17 @@ class WorldScene extends Phaser.Scene {
   }
   /* TIPSEY PARKED (THE LIGHTHOUSE RUN's loan): his own body and paint, still, on the visitor bay -- drawn once into the
      building cache (lhQueue keys it by the spot), as drawNpcRobotBody puts a pose on the scene and takes it back */
-  drawTipseyParked(g, x, y, a, zB = 0, mv = null, tilt = null){      // (mv: { t, dir } -- rolling: wheels turning by t, the flag streaming; dir -1 backing)
+  drawTipseyParked(g, x, y, a, zB = 0, mv = null, tilt = null, strip = null){      // (mv: { t, dir } -- rolling: wheels turning by t, the flag streaming; dir -1 backing. strip: drawNpcRobotBody's -- the Tweakers taking him apart)
     const S = this, keep = {};
     for(const k of ['g', 'botX', 'botY', 'botZ', 'drawAngle', 'roll', 'pitch', 'pitchPivot', 'yaw', 'tipT', 'tipDir', 'tipU', 'tipStartRoll',
                     'lidAng', 'lidHingeFlip', 'state', 'speed', 'wheelPhase', 'flagLean', 'tilt', 'stuckAmt', 'slide', 'hjFace', 'rightT',
-                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked']) keep[k] = S[k];
+                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip']) keep[k] = S[k];
     S.g = g; S.botX = x; S.botY = y; S.botZ = zB; S.drawAngle = a; S.yaw = 0; S.tipT = 0; S.tipDir = 1; S.tipU = null; S.tipStartRoll = 0;
     S.roll = tilt ? tilt.roll : 0; S.pitch = tilt ? tilt.pitch : 0; S.pitchPivot = 0; S.lidAng = 0; S.lidHingeFlip = false; S.state = "play"; S.speed = 0; S.wheelPhase = 0; S.flagLean = 0;
     S.tilt = 0; S.stuckAmt = 0; S.slide = false; S.hjFace = false; S.rightT = 0; S._landMs = 1e9; S._land = null; S._xraySkip = true;
     S._gearWP = undefined; S._flagWind = mv ? 1 : 0; S._flagT = mv ? mv.t : 0; S._lidClacked = true;
     if(mv){ S.speed = 0.1; S.wheelPhase = mv.t*0.03*(mv.dir || 1); S.flagLean = -0.2; }
+    S._strip = strip; if(strip && strip.lid === false) S.lidAng = LOAD_ART.lidOpenAngle;   // (its lid off: his hollow open to the sky)
     try { S.drawBotBody(mv ? mv.t : 0, 16, true); }
     finally { for(const k of Object.keys(keep)) S[k] = keep[k]; }
   }
@@ -147610,7 +147680,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on && flyAirborne(this.ow)){ const gz = flyTerrainZ(this, this.botX, this.botY); camTargetZ = gz + (this.botZ - gz)*0.6; }
     /* A STORY'S LOOK (THE GETAWAY: the charter taking off): the target eased part way toward it -- the follow's own ease,
        no cut (R12) -- while he stays where it is watched from */
-    { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
+    { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null) || (typeof twkCamLook === 'function' ? twkCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
 
     /* doorSwing used to be checked here too, but it never added
        anything on the opening side (the door's target already flips
@@ -155886,7 +155956,7 @@ class WorldScene extends Phaser.Scene {
     const _navIn = !!(gpsNav && gpsNav.path && gpsInsideDoor(this));
     if(_navIn){ turnText = gpsNav.room && gpsNav.room._in ? (gpsNav.room.sayNow || gpsNav.room.say || "Straight ahead") : "Head outside"; navAlert = false; }   // (a leg to a spot in this very room: what it is, not the way out)
     document.body.classList.toggle("tpNavIn", _navIn);
-    { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = tc; }   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
+    { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = gpsNav && gpsNav.id && gpsNav.id !== 'twk' ? tc + " · " + timerText : tc; }   // (on another errand: his clock still shown, before its own)   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
     if(!_freeRoam && gpsTx) gpsTx.textContent = `${timerText} · ${distText} · ${turnText}${_stops}`;
     /* THE CHEVRON. Only on a nav leg (gpsAimErr returns null without
        one), and re-aimed every frame -- it is the one instrument here
