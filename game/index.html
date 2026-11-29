@@ -3599,6 +3599,9 @@ const HUMANOID_BUILD = Object.assign({}, PEOPLE_BUILD[0], { n: "robot", hairStyl
    [far, near] the arms from the shoulder and at the elbow, legs [far, near] each [hip swing, knee bend], waist the bend forward, twist the
    shoulders against the hips, drop the crouch, pitch / pitchLift the fall forward or back, headTilt. ms: how long; hit: where in it the blow
    lands (0..1); loop: it repeats. fightPose(id, u) is the pose u through it; the people drawer and the humanoid (drawBot's data.pose) take it */
+/* (on the back: the fallen's own pose, FALL_POSE.back -- the far leg straight, the near one bent, both swung a little out: the legs crossed at the knee
+   in the first try and the far knee's bend drew over the near leg, Sir 2026-11-29: "when gideon falls his leg is having a draw issue") */
+const FIGHT_DOWN = { lift: [0.05, 0.1], bend: [0.25, 0.35], armOut: [2.85, 0.55], legs: [[0, 0.05], [0.18, 0.22]], legOut: [0.3, 0.2], pitch: -1.55, pitchLift: 10 };   /* (the near knee near straight: bent on his side, the humanoid's dark knee joint showed through as a wedge) */
 const FIGHT_GUARD = { lift: [0.62, 0.7], bend: [1.75, 1.85], legs: [[0.18, 0.28], [-0.16, 0.22]], drop: 3, twist: 0.18, waist: 0.06 };
 const FIGHT_MOVES = {
   guard:    { ms: 900, loop: true, keys: [[0, FIGHT_GUARD], [0.5, Object.assign({}, FIGHT_GUARD, { drop: 5, lift: [0.66, 0.74] })], [1, FIGHT_GUARD]] },
@@ -3614,11 +3617,11 @@ const FIGHT_MOVES = {
               [0.55, { lift: [0.3, 0.4], bend: [0.8, 0.7], legs: [[-0.1, 0.3], [-0.3, 0.3]], drop: 5, twist: -0.25, waist: -0.25, headTilt: -0.3 }],
               [1, FIGHT_GUARD]] },
   knockdown:{ ms: 700, keys: [[0, { lift: [0.3, 0.3], bend: [0.4, 0.4], legs: [[0, 0.1], [-0.2, 0.2]], waist: -0.3, twist: -0.2 }],
-              [0.45, { lift: [1.2, 1.3], bend: [0.3, 0.3], legs: [[0.6, 0.5], [0.9, 0.3]], pitch: -0.9, pitchLift: 6, waist: -0.2 }],
-              [1, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }]] },
-  down:     { ms: 1000, loop: true, keys: [[0, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }],
-              [0.5, { lift: [1.55, 1.75], bend: [0.3, 0.2], legs: [[0.35, 0.7], [0.7, 0.25]], pitch: -1.5, pitchLift: 10 }], [1, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }]] },
-  getup:    { ms: 900, keys: [[0, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }],
+              [0.45, { lift: [0.6, 0.7], bend: [0.3, 0.3], armOut: [1.4, 0.3], legs: [[0.2, 0.1], [0.45, 0.6]], legOut: [0.15, 0.1], pitch: -0.9, pitchLift: 6, waist: -0.2 }],
+              [1, FIGHT_DOWN]] },
+  down:     { ms: 1000, loop: true, keys: [[0, FIGHT_DOWN],
+              [0.5, Object.assign({}, FIGHT_DOWN, { lift: [0.12, 0.18], bend: [0.3, 0.45] })], [1, FIGHT_DOWN]] },
+  getup:    { ms: 900, keys: [[0, FIGHT_DOWN],
               [0.4, { lift: [0.4, 0.3], bend: [0.6, 0.6], legs: [[1.4, 2.2], [1.2, 2.0]], pitch: -0.4, pitchLift: 4, drop: 22, waist: 0.6 }],
               [0.75, { lift: [0.3, 0.3], bend: [0.6, 0.6], legs: [[0.5, 0.9], [0.4, 0.8]], drop: 10, waist: 0.4 }], [1, FIGHT_GUARD]] },
   tackle:   { ms: 620, hit: 0.55, keys: [[0, FIGHT_GUARD], [0.3, { lift: [0.6, 0.6], bend: [1.2, 1.2], legs: [[0.5, 0.8], [-0.3, 0.4]], drop: 12, waist: 0.5, twist: 0 }],
