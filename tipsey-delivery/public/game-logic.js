@@ -6522,6 +6522,7 @@ const OW_D = {
    the whole "cut through the park" ask. */
 function owBuildWorld(route){
   const g2 = route.grid;
+  hillCrinkleBuild(g2);   // (THE PARKS' KNOLLS: before anything is drawn or cached, so every cache paints them)
   const SW_OUT = ROAD_HALF + SIDEWALK_W;
 
   /* WATERFRONT. The boardwalk and pier are drawn OUTSIDE the 36x27
@@ -121203,15 +121204,18 @@ class WorldScene extends Phaser.Scene {
     const SH = new Float32Array(nx*ny);
     for(let j = 1; j < ny - 1; j++) for(let i = 1; i < nx - 1; i++){ const o = j*nx + i;
       SH[o] = Math.max(-1, Math.min(1, ((Z[o - 1] - Z[o + 1]) + (Z[o - nx] - Z[o + nx]))*MAP_TOPO.K*80/r*HS.gain)); }
+    const BM = this.route && this.route.grid && this.route.grid.blockByIJ;
     const ink = v => v > 0 ? HS.lit : HS.dark, al = v => Math.abs(v)*(v > 0 ? HS.litA : HS.darkA);
     for(let j = 1; j < ny - 2; j++) for(let i = 1; i < nx - 2; i++){
       const o = j*nx + i, s00 = SH[o], s10 = SH[o + 1], s01 = SH[o + nx], s11 = SH[o + nx + 1];
       if(Math.max(al(s00), al(s10), al(s01), al(s11)) < HS.min) continue;
       const cx0 = x0 + (i - 1)*r, cy0 = y0 + (j - 1)*r;
       let ax = cx0, ay = cy0, bx = cx0 + r, by = cy0 + r;
-      /* inside the block only: clipped to its ground between the sidewalks */
-      const bi = Math.floor((ax + bx)/2/B), bj = Math.floor((ay + by)/2/B);
-      ax = Math.max(ax, bi*B + E); bx = Math.min(bx, (bi + 1)*B - E); ay = Math.max(ay, bj*B + E); by = Math.min(by, (bj + 1)*B - E);
+      /* inside the block, nearest the cell's middle (streets run on the lattice lines); a side whose street a park swallowed (a park both
+         sides of it, PARK_PATH's merge) runs on across it, so a lawn over two blocks is one */
+      const bi = Math.round((ax + bx)/2/B - 0.5), bj = Math.round((ay + by)/2/B - 0.5), pk = (i2, j2) => { const q = BM && BM.get(i2 + "," + j2); return !!q && q.type === "park"; }, me = pk(bi, bj);
+      if(!(me && pk(bi - 1, bj))) ax = Math.max(ax, bi*B + E); if(!(me && pk(bi + 1, bj))) bx = Math.min(bx, (bi + 1)*B - E);
+      if(!(me && pk(bi, bj - 1))) ay = Math.max(ay, bj*B + E); if(!(me && pk(bi, bj + 1))) by = Math.min(by, (bj + 1)*B - E);
       if(bx - ax < 1 || by - ay < 1) continue;
       const P00 = this.W(ax, ay, 0), P10 = this.W(bx, ay, 0), P11 = this.W(bx, by, 0), P01 = this.W(ax, by, 0);
       if(!onScreen([P00, P10, P11, P01])) continue;
@@ -161560,10 +161564,42 @@ function bendXY(x, y){
   if(fu <= 0 || fv <= 0 || fu >= T.nx - 1 || fv >= T.ny - 1) return _bendOut;     // (outside the city: the field is nothing there)
   const i = fu | 0, j = fv | 0, a = fu - i, b = fv - j, o = j*T.nx + i, n = T.nx;
   const w00 = (1 - a)*(1 - b), w10 = a*(1 - b), w01 = (1 - a)*b, w11 = a*b;
-  const L = T.lz[o]*w00 + T.lz[o + 1]*w10 + T.lz[o + n]*w01 + T.lz[o + n + 1]*w11;   // (THE HILLS DRAWN: the rise, BEND.lift)
+  const L = T.lz[o]*w00 + T.lz[o + 1]*w10 + T.lz[o + n]*w01 + T.lz[o + n + 1]*w11 - (_hcTab ? hillCrinkleAt(x, y) : 0);   // (THE HILLS DRAWN: the rise, BEND.lift; and a bare park's knolls, HILL_CRINKLE)
   _bendOut.x = x + T.dx[o]*w00 + T.dx[o + 1]*w10 + T.dx[o + n]*w01 + T.dx[o + n + 1]*w11 + L;
   _bendOut.y = y + T.dy[o]*w00 + T.dy[o + 1]*w10 + T.dy[o + n]*w01 + T.dy[o + n + 1]*w11 + L;
   return _bendOut;
+}
+/* THE PARKS' KNOLLS, RAISED (Sir, 2026-11-29: "doesnt that relief texture carry any slope to it yet?" -- "yes"): the map's crinkle
+   (mapTopoOverlay's, the relief texture on the ground) made real ground on the bare parks -- lawns with no landmark on them
+   (parkPathCellOk) -- so a park bumps and he rocks and slows over its knolls. Centred about nothing (a bump, not a raised lawn),
+   eased to nothing over `ease` inside the park's edge (the sidewalks and streets stay smooth), liftK as the hills. Not on lots:
+   its waves are smaller than a building, whose walls would wave. Built once per grid, a lattice of `res` per park. */
+const HILL_CRINKLE = { res: 160, ease: 260, mean: 0.3, k: 2.2 };
+let _hcTab = null;
+function hillCrinkleBuild(grid){
+  if(_hcTab && _hcTab.grid === grid) return;
+  const T = _hcTab = { grid, by: new Map() };
+  if(!BEND.on || !BEND.lift || !grid || !grid.blocks) return;
+  const C = HILL_CRINKLE, B = BLOCK, r = C.res, sm = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a)/(b - a))); return t*t*(3 - 2*t); };
+  for(const b of grid.blocks){
+    if(!parkPathCellOk(grid, b)) continue;
+    const n = Math.ceil((b.x1 - b.x0)/r) + 1, m = Math.ceil((b.y1 - b.y0)/r) + 1, a = new Float32Array(n*m);
+    for(let j = 0; j < m; j++) for(let i = 0; i < n; i++){
+      const x = Math.min(b.x1, b.x0 + i*r), y = Math.min(b.y1, b.y0 + j*r), u = x/B, v = y/B;
+      const k = 1 - Math.abs(topoN(u/0.55 + 0.3*v, v/0.55 - 0.2*u, 313)), k2 = topoN(u/0.23 - 0.4*v, v/0.23 + 0.3*u, 317);
+      const e = sm(0, C.ease, Math.min(x - b.x0, b.x1 - x, y - b.y0, b.y1 - y));
+      a[j*n + i] = C.k*BEND.liftK*e*MAP_TOPO.crinkle*(0.25 + topoHill(u, v))*(k*k*0.8 + 0.35*k2 - C.mean);
+    }
+    T.by.set(b.i*4096 + b.j, { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, n, m, a });
+  }
+}
+/* the knolls' height at (x, y): 0 off a bare park */
+function hillCrinkleAt(x, y){
+  const T = _hcTab; if(!T || !T.by.size) return 0;
+  const P = T.by.get(Math.floor(x/BLOCK)*4096 + Math.floor(y/BLOCK));
+  if(!P || x <= P.x0 || x >= P.x1 || y <= P.y0 || y >= P.y1) return 0;
+  const r = HILL_CRINKLE.res, fu = (x - P.x0)/r, fv = (y - P.y0)/r, i = Math.min(P.n - 2, fu | 0), j = Math.min(P.m - 2, fv | 0), a = fu - i, b = fv - j, o = j*P.n + i, A = P.a;
+  return (A[o]*(1 - a) + A[o + 1]*a)*(1 - b) + (A[o + P.n]*(1 - a) + A[o + P.n + 1]*a)*b;
 }
 /* the hills' drawn height at (x, y) (BEND.lift: the table's rise, liftK and the perimeter's ease in), 0 with the bend or the hills off */
 function hillLiftAt(x, y){
@@ -161571,7 +161607,7 @@ function hillLiftAt(x, y){
   const T = bendTable(), fu = x/BLOCK*T.st, fv = y/BLOCK*T.st;
   if(fu <= 0 || fv <= 0 || fu >= T.nx - 1 || fv >= T.ny - 1) return 0;
   const i = fu | 0, j = fv | 0, a = fu - i, b = fv - j, o = j*T.nx + i, n = T.nx;
-  return -(T.lz[o]*(1 - a)*(1 - b) + T.lz[o + 1]*a*(1 - b) + T.lz[o + n]*(1 - a)*b + T.lz[o + n + 1]*a*b);
+  return -(T.lz[o]*(1 - a)*(1 - b) + T.lz[o + 1]*a*(1 - b) + T.lz[o + n]*(1 - a)*b + T.lz[o + n + 1]*a*b) + hillCrinkleAt(x, y);
 }
 /* THE BEND'S TURN at (x, y): the rotation part of the field's local map (flat, no rise), as {c, s} -- what a street prop moved whole
    turns by, so a car faces along its bent road (Sir, 2026-11-29: "vehicles arent lining up correctly with the road") */
@@ -161589,7 +161625,7 @@ function bendXYMap(x, y){
   const q = bendXY(x, y), T = _bendTab, fu = x/BLOCK*T.st, fv = y/BLOCK*T.st;
   if(fu <= 0 || fv <= 0 || fu >= T.nx - 1 || fv >= T.ny - 1) return q;
   const i = fu | 0, j = fv | 0, a = fu - i, b = fv - j, o = j*T.nx + i, n = T.nx;
-  const L = T.lz[o]*(1 - a)*(1 - b) + T.lz[o + 1]*a*(1 - b) + T.lz[o + n]*(1 - a)*b + T.lz[o + n + 1]*a*b;
+  const L = T.lz[o]*(1 - a)*(1 - b) + T.lz[o + 1]*a*(1 - b) + T.lz[o + n]*(1 - a)*b + T.lz[o + n + 1]*a*b - (_hcTab ? hillCrinkleAt(x, y) : 0);
   q.x -= L; q.y -= L; return q;
 }
 /* THE FIELD, LAYERED (Sir, 2026-11-28: "it all follows the same wave and it seems too simple ... mix in some distortions"):
