@@ -159906,6 +159906,19 @@ function mapImageAt(ctx, proj, img, x0, y0, x1, y1){
   ctx.transform((b.x - a.x)/img.width, (b.y - a.y)/img.width, (c.x - a.x)/img.height, (c.y - a.y)/img.height, a.x, a.y);
   ctx.drawImage(img, 0, 0); ctx.restore();
 }
+/* the town's relief laid on the map's blocks (before its streets): the shade soft-light, then the contours */
+function mapTopoLay(ctx, proj, TO, view){
+  ctx.save(); ctx.globalCompositeOperation = "soft-light"; mapImageAt(ctx, proj, TO.img, TO.x0, TO.y0, TO.x1, TO.y1); ctx.restore();
+  mapTopoLines(ctx, proj, TO, view);
+}
+/* a park's fill: the ground's own colour by height, shaded (TO.col), through the map's projection */
+function mapTopoPattern(ctx, proj, TO){
+  if(!TO || typeof DOMMatrix === "undefined") return null;
+  const pat = ctx.createPattern(TO.col, "no-repeat"); if(!pat || !pat.setTransform) return null;
+  const a = proj({ x: TO.x0, y: TO.y0 }), b = proj({ x: TO.x1, y: TO.y0 }), c = proj({ x: TO.x0, y: TO.y1 }), w = TO.col.width, h = TO.col.height;
+  pat.setTransform(new DOMMatrix([(b.x - a.x)/w, (b.y - a.y)/w, (c.x - a.x)/h, (c.y - a.y)/h, a.x, a.y]));
+  return pat;
+}
 /* the town's contours over a view, through the map's projection (bent with the town) */
 function mapTopoLines(ctx, proj, TO, view){
   const k0 = Math.floor(view.x0/TO.TS), k1 = Math.floor(view.x1/TO.TS), j0 = Math.floor(view.y0/TO.TS), j1 = Math.floor(view.y1/TO.TS);
@@ -159919,7 +159932,7 @@ function mapTopoLines(ctx, proj, TO, view){
 /* THE TOWN'S RELIEF ON THE MAP (topoZ): the hills' style carried over the streets -- shade on the slopes away from the north-west
    light, light on the ones toward it, a contour every TOPO.step -- a see-through layer laid over the blocks and streets, under the
    labels and pins. Its slopes are gentle beside the hills', so its shade is drawn stronger (K) to read. Laid once, a few rows a frame. */
-const MAP_TOPO = { res: 80, K: 0.05, shade: 0.6, line: "rgba(40,56,40,0.34)", lw: [0.7, 1.4] };
+const MAP_TOPO = { res: 80, K: 0.05, shade: 0.75, crinkle: 34, tint: 2.2, line: "rgba(40,56,40,0.30)", lw: [0.7, 1.4] };
 let _mapTopo = null;
 function mapTopoOverlay(grid){
   const key = grid.cols + "x" + grid.rows;
@@ -159930,16 +159943,22 @@ function mapTopoOverlay(grid){
   const T = _mapTopo = { key, done: false, out: null };
   let row = 0;
   const paint = () => {
-    const cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
-    const cx = cv.getContext("2d"), im = cx.createImageData(W - 2, H - 2), d = im.data, st = TOPO.step;
+    /* two images: the ground's colour by height with its shade baked in (the mountains' palette and light: parks are filled with
+       it), and the shade alone, grey about the middle, laid soft-light over the blocks so a lot darkens on the shaded side of a
+       knoll as the hills do -- never a film over the town */
+    const mk = () => { const c = document.createElement("canvas"); c.width = W - 2; c.height = H - 2; const x = c.getContext("2d"); return { c, x, im: x.createImageData(W - 2, H - 2) }; };
+    const CO = mk(), SH = mk(), dc = CO.im.data, ds = SH.im.data, st = TOPO.step, L = MAP_RELIEF.land;
+    const col = h => { for(let k = 1; k < L.length; k++) if(h <= L[k][0]){ const [a, ca] = L[k - 1], [b, cb] = L[k], t = (h - a)/(b - a); return [ca[0] + (cb[0] - ca[0])*t, ca[1] + (cb[1] - ca[1])*t, ca[2] + (cb[2] - ca[2])*t]; } return L[L.length - 1][1]; };
     for(let j = 1; j < H - 1; j++) for(let i = 1; i < W - 1; i++){
       const o = j*W + i, h = z[o], p = ((j - 1)*(W - 2) + i - 1)*4;
       const g = (z[o - 1] - z[o + 1]) + (z[o - W] - z[o + W]);          // (+: the slope faces the north-west light)
-      let sh = Math.max(-1, Math.min(1, g*M.K*80/r));
-      if(sh > 0){ d[p] = d[p + 1] = d[p + 2] = 255; d[p + 3] = 255*M.shade*sh*0.6; }
-      else { d[p] = 20; d[p + 1] = 30; d[p + 2] = 40; d[p + 3] = 255*M.shade*(-sh); }
+      const sh = Math.max(-1, Math.min(1, g*M.K*80/r));
+      const c = col(h*M.tint/MAP_RELIEF.top), f = 1 + sh*0.36;   // (no contours baked in: the lines are drawn over it, smooth)
+      dc[p] = c[0]*f; dc[p + 1] = c[1]*f; dc[p + 2] = c[2]*f; dc[p + 3] = 255;
+      ds[p] = ds[p + 1] = ds[p + 2] = Math.max(0, Math.min(255, 128 + 127*sh*M.shade)); ds[p + 3] = 255;
     }
-    cx.putImageData(im, 0, 0);
+    CO.x.putImageData(CO.im, 0, 0); SH.x.putImageData(SH.im, 0, 0);
+    const cv = SH.c;
     /* the contours as lines (marching squares over every second sample), kept in tiles of TS so a view draws only its own;
        every fifth an index line, heavier */
     const TS = 2*B, tiles = new Map(), S2 = 2, cw = Math.floor((W - 1)/S2), chh = Math.floor((H - 1)/S2);
@@ -159958,14 +159977,17 @@ function mapTopoOverlay(grid){
       }
     }
     for(const [k, v] of tiles) tiles.set(k, [new Float32Array(v[0]), new Float32Array(v[1])]);
-    return { img: cv, x0: x0 + r, y0: y0 + r, x1: x0 + (W - 1)*r, y1: y0 + (H - 1)*r, tiles, TS };
+    return { img: cv, col: CO.c, x0: x0 + r, y0: y0 + r, x1: x0 + (W - 1)*r, y1: y0 + (H - 1)*r, tiles, TS };
   };
   const step = () => {
     if(_mapTopo !== T) return;
     const t0 = performance.now();
     while(row < H){
       const y = y0 + (row + 0.5)*r;
-      for(let i = 0; i < W; i++) z[row*W + i] = topoZ(x0 + (i + 0.5)*r, y);
+      for(let i = 0; i < W; i++){ const x = x0 + (i + 0.5)*r, u = x/B, v = y/B;
+        /* (the map's ground only, never the grade: the mountains' crinkle, small, as hilly as the hood, a trace in The Flats) */
+        const k = 1 - Math.abs(topoN(u/0.55 + 0.3*v, v/0.55 - 0.2*u, 313)), k2 = topoN(u/0.23 - 0.4*v, v/0.23 + 0.3*u, 317);
+        z[row*W + i] = topoZ(x, y) + M.crinkle*(0.25 + topoHill(u, v))*(k*k*0.8 + 0.35*k2); }
       row++;
       if(performance.now() - t0 > 6){ setTimeout(step, 0); return; }
     }
@@ -160264,7 +160286,8 @@ function tpMiniDraw(scene){
     const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((p, k) => { const q = T(p); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.fill(); };
     mapCoastBands(grid, scene.route.dateStr, band, ring, poly, (img, x0, y0, x1, y1) => mapImageAt(ctx, T, img, x0, y0, x1, y1));
   }
-  const BLOCKCOL = { housing: "#e3d4b8", park: "#8fbf7a", commercial: "#c4c8cc" };
+  const TOP = WORLDGEN_COAST ? mapTopoOverlay(grid) : null, parkFill = mapTopoPattern(ctx, T, TOP) || "#8fbf7a";   // (parks: the ground's own relief)
+  const BLOCKCOL = { housing: "#e3d4b8", park: parkFill, commercial: "#c4c8cc" };
   /* the visible region is a rotated square now, so the world-space box
      the cull walks has to be the diamond's bounding box: span either
      side rather than span/2. Cheap -- it is a Map lookup per cell. */
@@ -160282,7 +160305,7 @@ function tpMiniDraw(scene){
        rule fillBlockGround and the big map both follow. Classic grids
        ran no swallow pass, so there is no gap to fill. */
     if(!grid.classic){
-      ctx.fillStyle = "#8fbf7a";
+      ctx.fillStyle = parkFill;
       for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
         const b = byIJ.get(i + "," + j);
         if(!b || b.type !== "park") continue;
@@ -160313,6 +160336,8 @@ function tpMiniDraw(scene){
      true quads (2026-09-25, Sir: "the scale is off a bit for the Sierra
      Vista compared to the blocks of town"). Measured: a quad and a stroke
      of the same road now land the same pixel width. */
+  /* THE TOWN'S RELIEF on its blocks, under the streets (mapTopoOverlay, topoZ) */
+  if(TOP) mapTopoLay(ctx, T, TOP, { x0: cx - span*1.5, x1: cx + span*1.5, y0: cy - span*1.5, y1: cy + span*1.5 });
   ctx.lineWidth = Math.max(1.5, 2*ROAD_HALF*scale/1.118);
   ctx.lineCap = "butt";
   const near = p => Math.abs(p.x - cx) < span*1.5 && Math.abs(p.y - cy) < span*1.5;
@@ -160322,10 +160347,7 @@ function tpMiniDraw(scene){
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
   }
   ctx.lineCap = "round";
-  /* THE TOWN'S RELIEF over the blocks and streets (mapTopoOverlay, topoZ) */
-  if(WORLDGEN_COAST){ const TO = mapTopoOverlay(grid);
-    const vw = { x0: cx - span*1.5, x1: cx + span*1.5, y0: cy - span*1.5, y1: cy + span*1.5 };
-    if(TO){ mapImageAt(ctx, T, TO.img, TO.x0, TO.y0, TO.x1, TO.y1); mapTopoLines(ctx, T, TO, vw); } }   // (the shade soft, laid whole: a bend's few hundred units do not show in it; the lines bend with the streets)
+
 
   /* SIERRA VISTA (2026-09-25, Sir, driving past its gate: "why dont we
      see Sierra Vista on our little map? lets get it on there"). The
@@ -167958,7 +167980,8 @@ function drawRouteMap(route){
     };
   });
   const allBlocks = bgRoute.grid.blocks.concat(extRects, rimRects);
-  const blockColor = { housing: "#e3d4b8", park: "#8fbf7a", commercial: "#c4c8cc" };
+  const TOP = WORLDGEN_COAST ? mapTopoOverlay(bgRoute.grid) : null, parkFill = mapTopoPattern(ctx, toScreen, TOP) || "#8fbf7a";   // (parks: the ground's own relief)
+  const blockColor = { housing: "#e3d4b8", park: parkFill, commercial: "#c4c8cc" };
   const byIJ = bgRoute.grid.blockByIJ;
   for(const blk of allBlocks){
     if(!inView(blk.cx, blk.cy)) continue;
@@ -167984,8 +168007,8 @@ function drawRouteMap(route){
       const ndOK = nd && nd.type === "park";
       /* a strip between two built cells of one landmark is built too */
       const built = mapBlockType(blk) === "commercial";
-      ctx.fillStyle = "#8fbf7a";
-      const tone = n => ctx.fillStyle = (built && n && mapBlockType(n) === "commercial") ? blockColor.commercial : "#8fbf7a";
+      ctx.fillStyle = parkFill;
+      const tone = n => ctx.fillStyle = (built && n && mapBlockType(n) === "commercial") ? blockColor.commercial : parkFill;
       tone(nx);
       if(nxOK){
         const a = toScreen({x:blk.x1, y:blk.y0}), b = toScreen({x:nx.x0, y:blk.y1});
@@ -168039,6 +168062,8 @@ function drawRouteMap(route){
       ctx.restore();
     }
   }
+  /* THE TOWN'S RELIEF on its blocks, under the streets (mapTopoOverlay, topoZ): the streets stay clean over it */
+  if(TOP) mapTopoLay(ctx, toScreen, TOP, { x0: viewMinX - BLOCK*2, x1: viewMaxX + BLOCK*2, y0: viewMinY - BLOCK*2, y1: viewMaxY + BLOCK*2 });
   /* REAL STREETS AT THEIR REAL WIDTH (Sir, 2026-08-26: "its a little
      funny how thin the road is on the map").
 
@@ -168080,10 +168105,6 @@ function drawRouteMap(route){
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
   }
   ctx.lineCap = "round";
-  /* THE TOWN'S RELIEF over the blocks and streets (mapTopoOverlay, topoZ) */
-  if(WORLDGEN_COAST){ const TO = mapTopoOverlay(bgRoute.grid);
-    const vw = { x0: viewMinX - BLOCK*2, x1: viewMaxX + BLOCK*2, y0: viewMinY - BLOCK*2, y1: viewMaxY + BLOCK*2 };
-    if(TO){ mapImageAt(ctx, toScreen, TO.img, TO.x0, TO.y0, TO.x1, TO.y1); mapTopoLines(ctx, toScreen, TO, vw); } }   // (the shade soft, laid whole: a bend's few hundred units do not show in it; the lines bend with the streets)
   /* SIERRA VISTA'S GATE ROUND, after the streets: it sits across the end of
      one, whose stroke would otherwise pave over its island */
   if(WORLDGEN_COAST){
