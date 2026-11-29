@@ -503,6 +503,36 @@ function hoodAt(i, j){
   return HOODS[dr*DISTRICT_COLS + dc];
 }
 function hoodAtWorld(x, y){ return hoodAt(Math.round(x/BLOCK), Math.round(y/BLOCK)); }
+/* THE TOWN'S LIE OF THE LAND (Sir, 2026-11-29: "That same topography style needs to be on the entire map not just the hills and
+   we'll use it to make our up hill down hill make sense"). One height over the whole straight grid, in world units: low at the
+   sea, climbing inland toward the hills to the north and east, the Palma River's valley cut through it, and knolls and hollows as
+   hilly as each hood's own `hill` knob (blended between the hoods' middles, so no step at a district line). The Flats stays flat
+   (hill 0, and the climb eased off round it). The map draws it (mapTopoOverlay: shade and contours over the streets) and the
+   route's grade reads it (generateRoute's elevAtWorld), so a climb on the map is a climb under his wheels. Fixed: never time. */
+const TOPO = { inland: 260, edge: 140, valley: 160, valleyW: 1.6, knoll: 150, step: 60 };
+function topoN(x, y, sd){ const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy);
+  const h = (i, j) => { let q = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(sd, 982451653); q = Math.imul(q ^ (q >>> 13), 1274126177); q ^= q >>> 16; return (q >>> 0)/4294967296; };
+  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1); return (a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v)*2 - 1; }
+function topoHill(u, v){   // (the hoods' hill knobs, bilinear between their middles)
+  const fc = Math.max(0, Math.min(DISTRICT_COLS - 1, u/DISTRICT_W - 0.5)), fr = Math.max(0, Math.min(DISTRICT_ROWS - 1, v/DISTRICT_H - 0.5));
+  const c0 = Math.floor(fc), r0 = Math.floor(fr), c1 = Math.min(DISTRICT_COLS - 1, c0 + 1), r1 = Math.min(DISTRICT_ROWS - 1, r0 + 1), tc = fc - c0, tr = fr - r0;
+  const H = (c, r) => HOODS[r*DISTRICT_COLS + c].hill;
+  return (H(c0, r0)*(1 - tc) + H(c1, r0)*tc)*(1 - tr) + (H(c0, r1)*(1 - tc) + H(c1, r1)*tc)*tr;
+}
+function topoZ(x, y){
+  const T = TOPO, u = x/BLOCK, v = y/BLOCK, NX = DISTRICT_COLS*DISTRICT_W - 1, NY = DISTRICT_ROWS*DISTRICT_H - 1;
+  const sm = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a)/(b - a))); return t*t*(3 - 2*t); };
+  const dF = Math.hypot(Math.max(0, u - 8.5), Math.max(0, v - 8.5)), flat = sm(0, 5, dF);   // (The Flats: blocks 0-8 each way)
+  if(flat <= 0) return 0;
+  let z = T.inland*sm(0, 18, Math.min(u + 0.6, NY + 0.6 - v)) + T.edge*(sm(3, 0, v) + sm(3, 0, NX - u));
+  if(typeof RIVER_NODES !== "undefined"){ let d = 1e9;   // (the river's valley: distance to its course, in blocks)
+    for(let k = 1; k < RIVER_NODES.length; k++){ const [ax, ay] = RIVER_NODES[k - 1], [bx, by] = RIVER_NODES[k], dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy || 1;
+      const t = Math.max(0, Math.min(1, ((u - ax)*dx + (v - ay)*dy)/L)); d = Math.min(d, Math.hypot(u - ax - dx*t, v - ay - dy*t)); }
+    z -= T.valley*Math.exp(-(d/T.valleyW)*(d/T.valleyW)); }
+  { const a = u*0.799 - v*0.602, b = u*0.602 + v*0.799, c = u*0.276 + v*0.961, e = -u*0.961 + v*0.276;   // (each octave turned off the grid: no streak along a street)
+    z += T.knoll*topoHill(u, v)*(0.75*topoN(a/1.7, b/1.7, 301) + 0.25*topoN(c/0.8, e/0.8, 307)); }
+  return Math.max(0, z)*flat;
+}
 
 /* ==================== THE HOOD LOCK ====================
    Sir, 2026-09-16: the game starts locked to The Flats. Each hood is a
@@ -31007,6 +31037,9 @@ function ctgGatehouseDepth(){
    the door's lane (a 333..425) clear from the door to the back wall. (The garage's front stands 78 further out than the house's; the room's front
    is the house's own line -- W31: a room never runs toward the street -- so the bay's door is on the room's front wall) */
 const twLab = (x, y) => [460 - (24285.5 - x)/1.3, (y - 24288)/1.3];
+/* THE TWEAKERS' DEAD HUMANOID: Gideon's own body in the stock white, its eyes X'd out (eyeShape 'x'), looked up once */
+let TWK_DEAD_LOOK = null;
+function twkDeadLook(){ if(TWK_DEAD_LOOK) return TWK_DEAD_LOOK; const sv = GD_LIVE; GD_LIVE = { eyeShape: 'x' }; try { TWK_DEAD_LOOK = gideonParts(); } finally { GD_LIVE = sv; } return TWK_DEAD_LOOK; }
 /* THE GARAGE WING'S PLAN (the house walk-in kit, docs/kits/walkin-house-recipe.md): the garage a 0..400 x b 340..1360, its walls 30, the side
    doors b 670..790, the house from a 500 */
 const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340, front: 199 };   // (front: the lot on past the room's front to the pavement, the house's lab b -130 to 0)   // (westTall: the house's west wall full height to the garage's back line)
@@ -47621,6 +47654,7 @@ function _generateRouteBody(dateStr, opts){
     mulberry32(((i*73856093) ^ (j*19349663) ^ (seed ^ 0x9e37)) >>> 0)() - 0.5;
   const smoothT = v => v*v*(3 - 2*v);
   const elevAtWorld = (x, y) => {
+    return topoZ(x, y);   // (THE TOWN'S LIE OF THE LAND: the grade the map draws; the noise below kept for reference)
     if(HILL_AMP === 0) return 0;
     const oct = (wl, w) => {
       const u = x/(BLOCK*wl), v = y/(BLOCK*wl);
@@ -62235,14 +62269,14 @@ function houseCanopy(fn){
        hollow: the battery, a board), 'blocks' (up on two blocks, its wheels off and stacked by it, its lid off), 'shell' (gutted: on the floor, no
        wheels, no lid, nothing in it); and the parts they sell, sorted in crates */
     const botCol = { top: '#f1f1ec', side: '#dcdcd6', end: '#c6c6c0', stripe: '#2e6fd1', tyre: '#1c1d20', hub: '#8a8e94' };
-    const STRIP = { whole: null, lid: { lid: false, flag: false, guts: true, xEyes: true }, blocks: { lid: false, flag: false, wheels: false, guts: true, xEyes: true }, shell: { lid: false, flag: false, wheels: false, xEyes: true } };   // (the broken-down ones' eyes X'd out: Sir, 2026-11-28)
+    const STRIP = { whole: { xEyes: true }, lid: { lid: false, flag: false, guts: true, xEyes: true }, blocks: { lid: false, flag: false, wheels: false, guts: true, xEyes: true }, shell: { lid: false, flag: false, wheels: false, xEyes: true } };   // (the broken-down ones' eyes X'd out: Sir, 2026-11-28)
     const partsCrate = (a, b, what) => { box(a - 18, a + 18, b - 14, b + 14, 0, 22, '#2f5f8f', '#2f5f8f', '#244a70'); T(a - 15, a + 15, b - 11, b + 11, 21, '#16283c');
       if(what === 'wheels') for(const [da, db] of [[-7, -3], [-2, 6], [7, 4]]) cyl(a + da, b + db, 18, 23, 7, botCol.tyre);
       else for(const [da, db, col] of [[-9, -5, '#3a5a8a'], [3, -5, '#c8a464'], [-6, 4, '#2f6f3a'], [6, 4, '#3a5a8a']]) box(a + da - 5, a + da + 5, b + db - 3, b + db + 3, 18, 25, col, shade(col, .85), shade(col, .7)); };   /* (back to front: W37) */
     /* (its blocks in its own piece, the robot over them -- the fx after its piece; on blocks it stands 10 up, a shell 6 down: its tray on the floor) */
     const botAt = (a, b, phase) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 26, b + 26, phase === 'shell' ? 40 : 56, 'robot')],
       draw: () => { if(phase === 'blocks') for(const da of [-14, 14]) box(a + da - 6, a + da + 6, b - 14, b + 14, 0, 16, '#9a968c', '#8a867c', '#76726a'); },
-      fx: { strip: { a, b, z: phase === 'blocks' ? 10 : phase === 'shell' ? -6 : 0, lid: phase === 'whole' ? 0 : LOAD_ART.lidOpenAngle, strip: STRIP[phase] } } });
+      fx: { strip: { a, b, z: phase === 'blocks' ? 10 : phase === 'shell' ? -6 : 0, lid: phase === 'whole' || phase === 'tipped' ? 0 : LOAD_ART.lidOpenAngle, strip: STRIP[phase] || STRIP.whole, tip: phase === 'tipped' } } });
     const crateAt = (a, b, what) => items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 14, b + 14, 25, 'crate')], draw: () => partsCrate(a, b, what) });
     const lidAt = (a, b) => items.push({ a, b, z: 0, draw: () => { box(a - 24, a + 24, b - 18, b + 18, 0, 3, botCol.top, botCol.side, botCol.end); F(a - 24, a + 24, 0.5, 2.5, botCol.stripe, null, 0, b + 18.2); } });
     const stackAt = (a, b) => items.push({ a, b, z: 0, solids: [solid(a - 9, a + 9, b - 9, b + 9, 30, 'wheels')], draw: () => { for(let k = 0; k < 5; k++){ cyl(a, b, k*5, k*5 + 5, 8, botCol.tyre); plateCircle(a, b, k*5 + 5.1, 3, botCol.hub, null, 0); } } });
@@ -62270,7 +62304,14 @@ function houseCanopy(fn){
       pileAt('batt', 640, 200); pileAt('lidar', 900, 230); pileAt('cam', 1050, 420); pileAt('motor', 1400, 420);
       pileAt('batt', 1300, 760); pileAt('cpu', 940, 900); pileAt('coil', 620, 1250); pileAt('board', 1000, 1230); }
     /* in the garage: two waiting, one with its lid off, one up on blocks, a shell, the crates of what came off them */
-    botAt(300, 560, 'whole'); botAt(330, 640, 'whole');
+    /* (and the game's other robots, dead, some over on their sides: fx.wreck -- Sir, 2026-11-29: "there should be humanoid and other types too like
+       currier and patrol and dog and they should not all be upright") */
+    /* (one lying over on its side reaches its height out across b, the way it fell: +roll toward -b -- its solid too) */
+    const wreckAt = (kind, a, b, o) => { const tall = { humanoid: 150, patrolbot: o.build === 'pdog' ? 60 : 140, courierbot: 110 }[kind] || 60, ra = 32;
+      const b0 = o.roll > 0 ? b - tall : b - 26, b1 = o.roll < 0 ? b + tall : b + 26;
+      items.push({ a, b, z: 0, solids: [solid(a - ra, a + ra, b0, b1, o.roll ? 36 : 60, 'robot')], draw: () => {}, fx: { wreck: Object.assign({ a, b, kind }, o) } }); };
+    botAt(300, 560, 'whole'); botAt(330, 640, 'tipped');
+    wreckAt('courierbot', 210, 560, { fdir: 1 }); wreckAt('patrolbot', 150, 1300, { fdir: 0, roll: Math.PI/2 });
     botAt(110, 600, 'lid'); lidAt(110, 660);
     botAt(320, 780, 'blocks'); stackAt(372, 780);
     botAt(320, 1160, 'shell'); crateAt(80, 1180, 'wheels'); crateAt(80, 1230, 'boards');
@@ -62278,6 +62319,8 @@ function houseCanopy(fn){
     botAt(700, 400, 'lid'); lidAt(760, 400);
     botAt(980, 300, 'blocks'); stackAt(1032, 300);
     botAt(780, 1170, 'shell');
+    wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2 }); wreckAt('patrolbot', 1390, 610, { fdir: 3, build: 'pdog', bSkin: 'pdog:k9' });
+    wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2 }); wreckAt('humanoid', 870, 470, { fdir: 1 }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:dalmatian' });
     /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
     items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
@@ -116802,9 +116845,17 @@ class WorldScene extends Phaser.Scene {
          paint (BIKE_BRANDS' index) }: the Tweakers' stolen bikes; cached as a still piece) */
       else if(it.fx && it.fx.bike){ const c = it.fx.bike, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0), br = BIKE_BRANDS[(c.paint || 0) % BIKE_BRANDS.length];
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|bike|" + n, cx, cy, gg => this.drawBikeRider(gg, cx, cy, cz, c.th || 0, null, null, null, null, null, null, br, 0, 0, 0, true)) }); }
+      /* (it.fx.wreck: ONE OF THE GAME'S OTHER ROBOTS, DEAD, in a room -- the courier, the patrol robot, its dog build, the humanoid -- { a, b, z, kind,
+         fdir, roll, build, bSkin }: as it lies, rolled over on its side or stood, its eyes X'd out (this._xEyes: tipseyFace; the humanoid's
+         eyeShape 'x'); the Tweakers' haul; cached as a still piece) */
+      else if(it.fx && it.fx.wreck){ const c = it.fx.wreck, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
+        vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|wreck|" + n, cx, cy, gg => { const xe = this._xEyes, rp = this._roomPerson; this._xEyes = true; this._roomPerson = true;
+          try { if(c.kind === 'humanoid') this.drawBot(gg, 'humanoid', cx, cy, cz, 0, c.fdir || 0, 0, 0, { look: twkDeadLook(), roll: c.roll || 0, walk: 0 });
+                else this.drawRoomBot(gg, { kind: 'bot', botKind: c.kind, bSkin: c.bSkin || null, build: c.build || null, fdir: c.fdir || 0, data: { roll: c.roll || 0, pitch: c.pitch || 0, pitchSg: c.pitchSg || 0 } }, cx, cy, cz, 0, name, G, K); }
+          finally { this._xEyes = xe; this._roomPerson = rp; } }) }); }
       else if(it.fx && it.fx.strip){ const c = it.fx.strip, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|strip|" + n, cx, cy, gg => this.drawNpcRobotBody(gg, 0, { x: cx, y: cy, z: cz, fwd: { x: 1, y: 0 }, side: { x: 0, y: sb },
-          ku: { a: 0, b: 0 }, tipT: 0, lidAng: c.lid || 0, wheelPhase: 0, moving: false, knocked: false, strip: c.strip || null })) }); }
+          ku: c.tip ? { a: 0, b: 1 } : { a: 0, b: 0 }, tipT: c.tip ? 1 : 0, lidAng: c.lid || 0, wheelPhase: 0, moving: false, knocked: !!c.tip, strip: c.strip || null })) }); }   // (c.tip: over on its side)
       else if(it.fx && it.fx.car){ const c = it.fx.car, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|car|" + n, cx, cy, gg => { const sv = this._paintIdx; this._paintIdx = null;
           try { if(c.prop) this.drawProp(gg, c.kind, cx, cy, 0, c.fdir || 0, cz, 0, c.seed != null ? c.seed : null, c.data || null);   // (c.prop: a van or truck -- the vehicle art's own drawer: the Tweakers' van in their garage)
@@ -129068,6 +129119,35 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i < 3; i++){ const ph = (now*0.35 + i/3) % 1; if(hid(x0 + (i - 1)*rvW*0.5 + 60, d.yB + 30, d.zB + 20 + 90*ph)) continue; const q = this.W(x0 + (i - 1)*rvW*0.5, d.yB + 30, d.zB + 20 + 90*ph);
         g.fillStyle(0xffffff, 0.16*(1 - ph)); g.fillEllipse(q.x, q.y, (40 + 60*ph)*sc*2, (20 + 30*ph)*sc*2); }
     }
+    /* THE HILL RIVER, ALIVE (Sir, 2026-11-29: "is the water moving ... we want it to look alive"): on each shelf's run, live over the
+       cached water -- the current's streaks sliding down it (lanes, each its own pace), rings spreading off the pool under the fall
+       above, the water lapping at both banks' feet, and glints winking on it. Positions off the runs' own lines, never time; only
+       the runs on screen. */
+    const sc = K*3.3, PI2 = Math.PI*2;
+    for(let k = 0; k < T.n; k++){
+      const z = hg[k + 1] - D, y0 = k < T.n - 1 ? mirEdge(k + 1, x0) : DG.yFoot, y1 = mirLip(k, x0) - 30, L = y1 - y0;
+      if(L < 200 || y1 < this.camY - span - 1500 || y0 > this.camY + span + 1500) continue;
+      const at = (x, y) => this.W(x, y, z);
+      /* the current */
+      g.lineStyle(Math.max(1, 1.4*sc), 0xd6eef6, 0.3);
+      for(let li = 0; li < 6; li++){ const p = x0 + (-0.78 + li*0.31)*rvW, sp = 90 + 25*((li*5 + k) % 4), step = 300, off = (now*sp + li*131 + k*57) % step;
+        for(let y = y0 + 160 - step + off; y < y1; y += step){ const a = Math.max(y0 + 160, y), b = Math.min(y1, y + 90 + 50*paveRoll(Math.round(y/step), li, 41 + k));
+          if(b - a < 25) continue; const A = at(p + 10*Math.sin(now*0.9 + li + y*0.004), a), B = at(p, b); g.lineBetween(A.x, A.y, B.x, B.y); } }
+      /* the rings off the pool under the fall above (the dam's spillway on the top shelf) */
+      for(let i = 0; i < 4; i++){ const ph = (now*0.32 + i/4 + k*0.13) % 1, off = (i - 1.5)*rvW*0.3, cx = x0 + off, cy = y0 + 110 + 240*ph;
+        const R = Math.min(rvW - Math.abs(off) - 24, 30 + 110*ph), rx = R*1.414*K;   // (a ring on the water, never over the bank: a world circle seen from the camera)
+        const c = at(cx, cy); g.lineStyle(Math.max(1, 1.5*sc), 0xffffff, 0.34*(1 - ph)); g.strokeEllipse(c.x, c.y, rx*2, rx); }
+      /* the lap at each bank's foot: a broken line of foam breathing in and out */
+      for(const sd of [-1, 1]){ const xe = x0 + sd*(rvW - 14);
+        for(let y = y0 + 60; y < y1; y += 140){ const ph = now*1.3 + y*0.011 + sd, w = 0.5 + 0.5*Math.sin(ph); if(w < 0.25) continue;
+          const A = at(xe - sd*12*w, y), B = at(xe - sd*12*w, Math.min(y1, y + 70 + 30*w));
+          g.lineStyle(Math.max(1, (1.2 + 1.4*w)*sc), 0xffffff, 0.22 + 0.3*w); g.lineBetween(A.x, A.y, B.x, B.y); } }
+      /* glints */
+      g.lineStyle(Math.max(1, 1.6*sc), 0xffffff, 0.75);
+      for(let i = 0; i < 10; i++){ const h1 = paveRoll(i, k, 77), h2 = paveRoll(i, k, 79), a = Math.pow(Math.max(0, Math.sin(now*(0.7 + 0.6*h2) + h1*PI2)), 8);
+        if(a < 0.15) continue; const x = x0 + (h1*1.7 - 0.85)*rvW, y = y0 + 200 + (L - 260)*h2, l = 18 + 14*a, A = at(x - l, y + l), B = at(x + l, y - l);
+        g.lineStyle(Math.max(1, 1.6*sc), 0xffffff, 0.8*a); g.lineBetween(A.x, A.y, B.x, B.y); }
+    }
   }
   riverFlow(g, t){
     const grid = this.route && this.route.grid; if(!grid || !grid.river) return;
@@ -131980,6 +132060,7 @@ class WorldScene extends Phaser.Scene {
       const eyeAr = r*0.97, ES2 = RB.eyeShape;
       for(const sd of [-1, 1]){
         const an = sd*0.5; if(!hSeen(an)) continue;
+        if(ES2 === 'x'){ for(const d of [-1, 1]) patch(hP, [[an - 0.2, ez - d*2.4], [an - 0.13, ez - d*2.4], [an + 0.2, ez + d*2.4], [an + 0.13, ez + d*2.4]], 0xff7a1a, 0.5); continue; }   // (switched off: X'd out -- the Tweakers' wrecks)
         if(ES2 === 'heart' || ES2 === 'star' || ES2 === 'angry' || ES2 === 'happy'){
           let pts2 = null;
           if(ES2 === 'heart') pts2 = heart(0.66, 0, 0).map(([u, v]) => [an + u/eyeAr, ez + v]);
@@ -137285,6 +137366,7 @@ class WorldScene extends Phaser.Scene {
       if(!V.sees(0, sg, 0)) return;
       const Bf = o.flank + sg*0.4, F = (y, z) => V.P(a + y, Bf, z);
       V.Q([F(-13*s, zc - 5*s), F(13*s, zc - 5*s), F(13*s, zc + 5*s), F(-13*s, zc + 5*s)], SKIN.visor);
+      if(this._xEyes){ for(const ey of [-7, 7]) for(const d of [-1, 1]) V.line([a + ey*s - 3*s, Bf, zc - d*3*s], [a + ey*s + 3*s, Bf, zc + d*3*s], 0xff7a1a, 1.8); return; }   // (a robot switched off: X'd out -- the Tweakers')
       for(const ey of [-7, 7]) V.Q([...Array(12)].map((_, i) => { const ph = i/12*Math.PI*2; return F(ey*s + Math.cos(ph)*3.5*s, zc + Math.sin(ph)*3.5*s); }), SKIN.eye);
       return; }
     if(!V.sees(dir, 0, 0)) return;
@@ -137295,7 +137377,8 @@ class WorldScene extends Phaser.Scene {
       V.Q(rect(-13*s, 13*s, zc - 5*s, zc + 5*s), SKIN.visor);
       for(const [y0, z0, y1, z1] of [[-13, -5, 13, -5], [-13, 5, 13, 5]]) for(let i = 0; i < 8; i++){ const u0 = i/8, u1 = (i + 1)/8; V.line(W3((y0 + (y1 - y0)*u0)*s, zc + z0*s), W3((y0 + (y1 - y0)*u1)*s, zc + z1*s), SKIN.outline, 1.1); }
       for(const y0 of [-13, 13]) V.line(W3(y0*s, zc - 5*s), W3(y0*s, zc + 5*s), SKIN.outline, 1.1);
-      for(const ey of [-7, 7]) V.Q([...Array(12)].map((_, i) => { const ph = i/12*Math.PI*2; return Fw(ey*s + Math.cos(ph)*3.5*s, zc + Math.sin(ph)*3.5*s); }), SKIN.eye);
+      if(this._xEyes) for(const ey of [-7, 7]) for(const d of [-1, 1]) V.line(W3(ey*s - 3*s, zc - d*3*s), W3(ey*s + 3*s, zc + d*3*s), 0xff7a1a, 1.8);
+      else for(const ey of [-7, 7]) V.Q([...Array(12)].map((_, i) => { const ph = i/12*Math.PI*2; return Fw(ey*s + Math.cos(ph)*3.5*s, zc + Math.sin(ph)*3.5*s); }), SKIN.eye);
       if(o.mouthZ != null) V.Q(rect(-16*s, 16*s, o.mouthZ - 2*s, o.mouthZ + 2*s), MOUTH_BAR);
       return; }
     const A = a + dir*0.4, F = (y, z) => V.P(A, b + y, z);
@@ -137303,7 +137386,8 @@ class WorldScene extends Phaser.Scene {
     V.Q(vis, SKIN.visor);
     for(let k = 0; k < 4; k++){ const p0 = [A, b + [-13, 13, 13, -13][k]*s, zc + [-5, -5, 5, 5][k]*s], p1 = [A, b + [13, 13, -13, -13][k]*s, zc + [-5, 5, 5, -5][k]*s];
       V.line(p0, p1, SKIN.outline, 1.1); }
-    for(const ey of [-7, 7]) V.Q([...Array(12)].map((_, i) => { const ph = i/12*Math.PI*2; return F(ey*s + Math.cos(ph)*3.5*s, zc + Math.sin(ph)*3.5*s); }), SKIN.eye);
+    if(this._xEyes) for(const ey of [-7, 7]) for(const d of [-1, 1]) V.line([A, b + ey*s - 3*s, zc - d*3*s], [A, b + ey*s + 3*s, zc + d*3*s], 0xff7a1a, 1.8);
+    else for(const ey of [-7, 7]) V.Q([...Array(12)].map((_, i) => { const ph = i/12*Math.PI*2; return F(ey*s + Math.cos(ph)*3.5*s, zc + Math.sin(ph)*3.5*s); }), SKIN.eye);
     if(o.mouthZ != null) V.Q([F(-16*s, o.mouthZ - 2*s), F(16*s, o.mouthZ - 2*s), F(16*s, o.mouthZ + 2*s), F(-16*s, o.mouthZ + 2*s)], MOUTH_BAR);
   }
   /* A SOLID OF REVOLUTION in a vehicle's frame (V, vehKit's): about the
@@ -159813,13 +159897,82 @@ function mapImageAt(ctx, proj, img, x0, y0, x1, y1){
   ctx.transform((b.x - a.x)/img.width, (b.y - a.y)/img.width, (c.x - a.x)/img.height, (c.y - a.y)/img.height, a.x, a.y);
   ctx.drawImage(img, 0, 0); ctx.restore();
 }
+/* the town's contours over a view, through the map's projection (bent with the town) */
+function mapTopoLines(ctx, proj, TO, view){
+  const k0 = Math.floor(view.x0/TO.TS), k1 = Math.floor(view.x1/TO.TS), j0 = Math.floor(view.y0/TO.TS), j1 = Math.floor(view.y1/TO.TS);
+  ctx.save(); ctx.strokeStyle = MAP_TOPO.line; ctx.lineCap = "round";
+  for(let m = 0; m < 2; m++){ ctx.lineWidth = MAP_TOPO.lw[m]; ctx.beginPath();
+    for(let j = j0; j <= j1; j++) for(let k = k0; k <= k1; k++){ const t = TO.tiles.get(k + ":" + j); if(!t) continue; const a = t[m];
+      for(let q = 0; q < a.length; q += 4){ const p0 = proj({ x: a[q], y: a[q + 1] }), p1 = proj({ x: a[q + 2], y: a[q + 3] }); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); } }
+    ctx.stroke(); }
+  ctx.restore();
+}
+/* THE TOWN'S RELIEF ON THE MAP (topoZ): the hills' style carried over the streets -- shade on the slopes away from the north-west
+   light, light on the ones toward it, a contour every TOPO.step -- a see-through layer laid over the blocks and streets, under the
+   labels and pins. Its slopes are gentle beside the hills', so its shade is drawn stronger (K) to read. Laid once, a few rows a frame. */
+const MAP_TOPO = { res: 80, K: 0.05, shade: 0.6, line: "rgba(40,56,40,0.34)", lw: [0.7, 1.4] };
+let _mapTopo = null;
+function mapTopoOverlay(grid){
+  const key = grid.cols + "x" + grid.rows;
+  if(_mapTopo && _mapTopo.key === key) return _mapTopo.done ? _mapTopo.out : null;
+  const B = BLOCK, M = MAP_TOPO, EXT = B*WG_COAST.EXT, r = M.res;
+  const x0 = -EXT - r, y0 = -EXT - r, x1 = (grid.cols - 1)*B + EXT + r, y1 = (grid.rows - 1)*B + EXT + B*WG_COAST.BOARD + r;
+  const W = Math.ceil((x1 - x0)/r), H = Math.ceil((y1 - y0)/r), z = new Float32Array(W*H);
+  const T = _mapTopo = { key, done: false, out: null };
+  let row = 0;
+  const paint = () => {
+    const cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
+    const cx = cv.getContext("2d"), im = cx.createImageData(W - 2, H - 2), d = im.data, st = TOPO.step;
+    for(let j = 1; j < H - 1; j++) for(let i = 1; i < W - 1; i++){
+      const o = j*W + i, h = z[o], p = ((j - 1)*(W - 2) + i - 1)*4;
+      const g = (z[o - 1] - z[o + 1]) + (z[o - W] - z[o + W]);          // (+: the slope faces the north-west light)
+      let sh = Math.max(-1, Math.min(1, g*M.K*80/r));
+      if(sh > 0){ d[p] = d[p + 1] = d[p + 2] = 255; d[p + 3] = 255*M.shade*sh*0.6; }
+      else { d[p] = 20; d[p + 1] = 30; d[p + 2] = 40; d[p + 3] = 255*M.shade*(-sh); }
+    }
+    cx.putImageData(im, 0, 0);
+    /* the contours as lines (marching squares over every second sample), kept in tiles of TS so a view draws only its own;
+       every fifth an index line, heavier */
+    const TS = 2*B, tiles = new Map(), S2 = 2, cw = Math.floor((W - 1)/S2), chh = Math.floor((H - 1)/S2);
+    const Z = (i, j) => z[Math.min(H - 1, j*S2)*W + Math.min(W - 1, i*S2)], WX = i => x0 + (i*S2 + 0.5)*r, WY = j => y0 + (j*S2 + 0.5)*r;
+    const put = (ax, ay, bx, by, major) => { const k = Math.floor((ax + bx)/2/TS) + ":" + Math.floor((ay + by)/2/TS);
+      let a = tiles.get(k); if(!a) tiles.set(k, a = [[], []]); a[major ? 1 : 0].push(ax, ay, bx, by); };
+    for(let j = 0; j < chh; j++) for(let i = 0; i < cw; i++){
+      const a = Z(i, j), b = Z(i + 1, j), c = Z(i + 1, j + 1), e = Z(i, j + 1), lo = Math.min(a, b, c, e), hi = Math.max(a, b, c, e);
+      for(let L = Math.ceil(lo/st)*st; L <= hi; L += st){ if(L <= 0) continue;
+        const pts = [], ed = (z0, z1, x0e, y0e, x1e, y1e) => { if((z0 < L) !== (z1 < L)){ const t = (L - z0)/(z1 - z0); pts.push(x0e + (x1e - x0e)*t, y0e + (y1e - y0e)*t); } };
+        ed(a, b, WX(i), WY(j), WX(i + 1), WY(j)); ed(b, c, WX(i + 1), WY(j), WX(i + 1), WY(j + 1));
+        ed(c, e, WX(i + 1), WY(j + 1), WX(i), WY(j + 1)); ed(e, a, WX(i), WY(j + 1), WX(i), WY(j));
+        const mj = Math.round(L/st) % 5 === 0;
+        if(pts.length >= 4) put(pts[0], pts[1], pts[2], pts[3], mj);
+        if(pts.length >= 8) put(pts[4], pts[5], pts[6], pts[7], mj);
+      }
+    }
+    for(const [k, v] of tiles) tiles.set(k, [new Float32Array(v[0]), new Float32Array(v[1])]);
+    return { img: cv, x0: x0 + r, y0: y0 + r, x1: x0 + (W - 1)*r, y1: y0 + (H - 1)*r, tiles, TS };
+  };
+  const step = () => {
+    if(_mapTopo !== T) return;
+    const t0 = performance.now();
+    while(row < H){
+      const y = y0 + (row + 0.5)*r;
+      for(let i = 0; i < W; i++) z[row*W + i] = topoZ(x0 + (i + 0.5)*r, y);
+      row++;
+      if(performance.now() - t0 > 6){ setTimeout(step, 0); return; }
+    }
+    T.out = paint(); T.done = true;
+    if(typeof tpMapRedraw === "function") tpMapRedraw();
+  };
+  setTimeout(step, 0);
+  return null;
+}
 function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   const gEnd = { x:(grid.cols-1)*BLOCK, y:(grid.rows-1)*BLOCK };
   const EXT = BLOCK*WG_COAST.EXT, SANDW = BLOCK*WG_COAST.SANDW, BOARD = BLOCK*WG_COAST.BOARD, FAR = BLOCK*10, FOOTW = BLOCK*WG_COAST.FOOTW;
   const cX0 = -EXT, cX1 = gEnd.x + EXT, cY0 = -EXT, cY1 = gEnd.y + EXT;
   const SEA = cpoly ? MAP_SEA.deep : "#6fa8c4";
   cband(cX0 - BOARD - SANDW - FAR, cY0 - FAR, cX0 - BOARD - SANDW, cY1 + BOARD + SANDW + FAR, SEA); // ocean west
-  cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW, cX1 + FAR, cY1 + BOARD + SANDW + FAR, SEA);       // ocean south
+  cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW, cX1 + FOOTW + FAR + BLOCK*2, cY1 + BOARD + SANDW + FAR, SEA);   // ocean south (on past the east range: its cliffs stand in it)
   if(cpoly){                                                                        // the sand to its natural waterline (THE NATURAL COAST)
     cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW - BLOCK*NCOAST.cornerR, cX0 - BOARD - SANDW + BLOCK*NCOAST.cornerR, cY1 + BOARD + SANDW, SEA);
     /* THE SEA BY ITS DEPTH (the natural survey's look): shallows in rings off the waterline and round the keys, a pale wash at the sand */
@@ -159890,7 +160043,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   /* THE HILLS AS THE NATURAL SURVEY DRAWS THEM: the land's relief, hillshaded and contoured (mapTerrain: the terraces' real heights,
      the ranges past them), once it is laid; till then the terraces as flat shelves and bands */
   const TR = cimg && cpoly ? mapTerrain(grid) : null;
-  if(TR){ cband(cX1, cY0, cX1 + FOOTW + FAR, cY1 + BOARD + SANDW, MAP_SEA.land); for(const R of TR) cimg(R.img, R.x0, R.y0, R.x1, R.y1); }
+  if(TR){ cband(cX1, cY0, cX1 + FOOTW + FAR + BLOCK*2, cY1 + BOARD, MAP_SEA.land); for(const R of TR) cimg(R.img, R.x0, R.y0, R.x1, R.y1); }
   else if(cpoly) for(const pc of mapHillShelves(grid, cY0 - FOOTW - FAR)) cpoly(pc.pts, pc.fill);   // the terraces as they are (hillRisers)
   if(cpoly) cpoly(mapHillRiver(), "#7fb6cf");                                    // the Palma River up the terraces
   if(cpoly){ const yP = northHillsTopY(cY0 - BLOCK*WG_HILLS.SV_TOE);                  // (Lake Palma again: the terraces' top lies over the range's band)
@@ -159938,7 +160091,7 @@ const MAP_SEA = { deep: "#4a8dbf", land: "#8cb292",
    world's own where it has one (flyHillsZ: the terraces and their varied rises), then the survey's ridged ranges climbing past the
    top shelf and past the east bench, kept low round the lakes; coloured by height (lawn green to rock), lit from the north-west,
    a contour every MAP_RELIEF.step. Pixels the hills do not own (the harbour's strip south of its toe) are left clear. */
-const MAP_RELIEF = { res: 96, fine: 40, top: 3000, step: 190, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
+const MAP_RELIEF = { res: 96, fine: 40, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
 let _mapTer = null;
 function mapTerrain(grid){
   const key = grid.cols + "x" + grid.rows;
@@ -159957,18 +160110,30 @@ function mapTerrain(grid){
     let z = 0, mN = 0, mE = 0;
     if(north){ const t0 = G.toe(x); if(x < cX0 && y > t0) return NaN;   // (the harbour's strip: not the hills')
       z = flyHillsZ(x, y); const R = hillRisers(x, t0); mN = sm(0.4, 4.5, (R.foot[n - 1] - R.run[n - 1] - y)/B); }
-    mE = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, (x - cX1)/B);
+    const dE = (x - cX1)/B, u = x/B, v = y/B;
+    mE = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, dE);
+    if(!north){   /* THE EAST SIDE'S COAST (Sir, 2026-11-29: "cliffs on the bottom edge"): ragged headlands off the beach's last waterline;
+                     past it the sea (negative: how far out), and the land stands high right to it -- a cliff, not a beach */
+      const yc = coastY(x); if(y > yc) return -(y - yc);
+      z += M.top*0.09*sm(0, 0.5, (yc - y)/B)*sm(0, 0.6, dE);                              // (the cliff top's lift off the bench)
+    }
+    /* THE FOOTHILLS (Sir: "texture of the foot hills throughout to the beach on the right side"): rolling knolls and spurs across
+       the east bench, from the city's edge to the range's foot and all the way down to the sea */
+    if(dE > 0){ const f = sm(0.02, 0.45, dE)*(1 - mE*0.6), k = 1 - Math.abs(fbm(u/0.75, v/0.75, 141, 3));
+      z += f*M.top*(0.05 + 0.12*k*k + 0.035*fbm(u/0.3, v/0.3, 151, 2)); }
     let m = Math.min(1, Math.max(mN, mE) + 0.25*mN*mE);
     if(m <= 0) return z;
-    const u = x/B, v = y/B;
     for(const [lx, ly, lr] of lakes){ const d = Math.hypot(u - lx, v - ly) - lr; if(d < 1.4) m *= sm(0, 1.4, d); }
     const r = 1 - Math.abs(fbm(u/1.45, v/1.45, 51, 4));
     return z + M.top*m*(0.95*(0.7 + 0.3*m)*(0.5 + 0.5*r*r) + 0.04*fbm(u/2.6, v/2.6, 61, 3));
   };
   const yNear = cY0 - B*(WG_HILLS.TOE_GAP + WG_HILLS.steps.reduce((a, st) => a + st[0], 0) + 0.5);   // (the terraces, finer: a rise a few pixels deep; the ranges past them, and the shelves behind Sierra Vista's notch, coarser)
-  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: cX1 + FOOTW + FAR, y1: yNear, north: true, res: M.res },
-                 { x0: G.xW, y0: yNear, x1: cX1 + FOOTW + FAR, y1: cY0, north: true, res: M.fine },
-                 { x0: cX1, y0: cY0, x1: cX1 + FOOTW + FAR, y1: yS, north: false, res: M.res }];
+  const wl = coastSeaY(grid, cX1);
+  const coastY = x => wl + B*(0.55 + 0.9*fbm(x/B/1.6, 3.7, 131, 3) + 0.12*fbm(x/B/0.35, 1.9, 137, 2))*sm(0, 1.2, (x - cX1)/B);   // (headlands and coves)
+  const xE = cX1 + FOOTW + FAR + B*2;   // (on past the far range, as the sea is)
+  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: xE, y1: yNear, north: true, res: M.res },
+                 { x0: G.xW, y0: yNear, x1: xE, y1: cY0, north: true, res: M.fine },
+                 { x0: cX1, y0: cY0, x1: xE, y1: yS + B*2.2, north: false, res: M.res }];
   const T = _mapTer = { key, done: false, out: null };
   /* each raster computed a pixel wider all round than it is laid (its shade and contours read their neighbours: no seam where two meet) */
   for(const R of rects){ R.x0 -= R.res; R.y0 -= R.res; R.x1 += R.res; R.y1 += R.res; }
@@ -159977,10 +160142,16 @@ function mapTerrain(grid){
     const { W, H, z } = J, cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
     const cx = cv.getContext("2d"), im = cx.createImageData(W - 2, H - 2), d = im.data, K = M.K*B/J.R.res, L = M.land;
     const col = h => { for(let k = 1; k < L.length; k++) if(h <= L[k][0]){ const [a, ca] = L[k - 1], [b, cb] = L[k], t = (h - a)/(b - a); return [ca[0] + (cb[0] - ca[0])*t, ca[1] + (cb[1] - ca[1])*t, ca[2] + (cb[2] - ca[2])*t]; } return L[L.length - 1][1]; };
-    const at = (i, j) => { const q = z[Math.max(0, Math.min(H - 1, j))*W + Math.max(0, Math.min(W - 1, i))]; return q === q ? q : 0; };
+    const at = (i, j) => { const q = z[Math.max(0, Math.min(H - 1, j))*W + Math.max(0, Math.min(W - 1, i))]; return q !== q ? 0 : q < 0 ? -M.top*0.25 : q; };   // (the sea: well under the cliff's top, so its face shades)
     for(let j = 1; j < H - 1; j++) for(let i = 1; i < W - 1; i++){
       const o = j*W + i, h = z[o], p = ((j - 1)*(W - 2) + i - 1)*4; if(h !== h){ d[p + 3] = 0; continue; }
-      const hl = at(i - 1, j), hr = at(i + 1, j), hu = at(i, j - 1), hd = at(i, j + 1), c = col(h/M.top);
+      if(h < 0){ const t = -h/B;   // (the sea off the cliffs: surf at their foot, the shallows fading into the sea drawn under)
+        if(t < 0.05){ d[p] = 226; d[p + 1] = 240; d[p + 2] = 246; d[p + 3] = 255; }
+        else { const a = 1 - sm(0.05, 0.9, t); d[p] = 128; d[p + 1] = 188; d[p + 2] = 216; d[p + 3] = 200*a; }
+        continue; }
+      const hl = at(i - 1, j), hr = at(i + 1, j), hu = at(i, j - 1), hd = at(i, j + 1);
+      let c = col(h/M.top);
+      if(z[Math.min(H - 1, j + 1)*W + i] < 0 || z[Math.min(H - 1, j + 2)*W + i] < 0) c = [150, 138, 116];   // (the cliff's face: rock)
       let sh = Math.max(0.62, Math.min(1.14, 1 - ((hl - hr) + (hu - hd))/M.top*K));   // (lit from the north-west: a rise facing the street in its shade)
       if(h > 60 && (Math.floor(h/M.step) !== Math.floor(hr/M.step) || Math.floor(h/M.step) !== Math.floor(hd/M.step))) sh *= 0.86;
       d[p] = c[0]*sh; d[p + 1] = c[1]*sh; d[p + 2] = c[2]*sh; d[p + 3] = 255;
@@ -160142,6 +160313,10 @@ function tpMiniDraw(scene){
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
   }
   ctx.lineCap = "round";
+  /* THE TOWN'S RELIEF over the blocks and streets (mapTopoOverlay, topoZ) */
+  if(WORLDGEN_COAST){ const TO = mapTopoOverlay(grid);
+    const vw = { x0: cx - span*1.5, x1: cx + span*1.5, y0: cy - span*1.5, y1: cy + span*1.5 };
+    if(TO){ mapImageAt(ctx, T, TO.img, TO.x0, TO.y0, TO.x1, TO.y1); mapTopoLines(ctx, T, TO, vw); } }   // (the shade soft, laid whole: a bend's few hundred units do not show in it; the lines bend with the streets)
 
   /* SIERRA VISTA (2026-09-25, Sir, driving past its gate: "why dont we
      see Sierra Vista on our little map? lets get it on there"). The
@@ -161085,7 +161260,8 @@ function riverPieces(grid){
           add(1, [P(r, a0, WH + e0*t0, -D*(1 - t0)), P(r, a1, WH + E0*t0, -D*(1 - t0)), P(r, a1, WH + E0*t1, -D*(1 - t1)), P(r, a0, WH + e0*t1, -D*(1 - t1))], c); }
         if(Math.max(w0, w1) < SW - WH) add(3, quad(r, a0, a1, -SW, -WH - Math.max(w0, w1), 0, 0), 'pave', 1);                                          // (the quay, back of the bank's lip)
         { const ea = riverHeadE(r.y, a0), eb = riverHeadE(r.y, a1);
-          add(3, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, SW + D + 60, 0), P(r, a0, SW + D + 60, 0)], 'pave', 1);
+          add(3, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, SW + eb, 0), P(r, a0, SW + ea, 0)], 'pave', 1);                       // (the walk, a quay's width along the lip)
+          add(3, [P(r, a0, SW + ea, 0), P(r, a1, SW + eb, 0), P(r, a1, SW + D + 60, 0), P(r, a0, SW + D + 60, 0)], 0x569a4e, 1);          // (lawn past it: Sir, 2026-11-29 "this side is too thick")
           add(4, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, WH + eb + 14, 0), P(r, a0, WH + ea + 14, 0)], 0x7a6f58, 1); } }   // (its lip: the bank's earth along the quay's edge, over the slabs)                 // (east: from the bank's lip, over the sunk water's reach where it is steep)
     }
     for(let k = 0; k < n; k++){ const a0 = wS + (wl1 - wS)*k/n, a1 = wS + (wl1 - wS)*(k + 1)/n;
@@ -161097,7 +161273,7 @@ function riverPieces(grid){
       add(1, [P(r, a0, -WH, 0), P(r, a1, -WH, 0), P(r, a1, -WH, zW(r, a1)), P(r, a0, -WH, zW(r, a0))], 0x9d968a);
       add(1, [P(r, a0, -WH, zW(r, a0) + 26), P(r, a1, -WH, zW(r, a1) + 26), P(r, a1, -WH, zW(r, a1)), P(r, a0, -WH, zW(r, a0))], 0x6f7a74); }
     /* 2: the banks at street height -- the quays' paving (tiled over in the finish: riverFinish) and the coping; the sand's east bank */
-    if(r.north || r.nb === 'board') add(3, quad(r, Math.max(r.qa, hd), r.qb, SW, SW + D + 60, 0, 0), 'pave');   // (on the hills' bench and through the rim to the beach the quay runs on east over the sunk water's reach: B7)   // (on the hills' bench the quay runs on east over the sunk water's reach: B7)
+    if(r.north || r.nb === 'board') add(3, quad(r, Math.max(r.qa, hd), r.qb, SW, SW + D + 60, 0, 0), r.north ? 0x569a4e : 'pave');   // (on the bench, lawn past the quay; it still covers the sunk water's reach, B7)   // (on the hills' bench and through the rim to the beach the quay runs on east over the sunk water's reach: B7)   // (on the hills' bench the quay runs on east over the sunk water's reach: B7)
     if(!r.sand) for(const sd of [-1, 1]){ add(3, quad(r, Math.max(r.qa, hd), r.qb, sd*WH, sd*SW, 0, 0), 'pave'); add(3, quad(r, Math.max(wl0 === r.w0 ? r.lo : wl0, hd), r.hi, sd*WH, sd*(WH + C), 0, 0), 0xc9c2b4); }
     /* (the sunk water shows through to street height RIVER.depth east and south of it: the boardwalk running on east of the mouth is
        a bank too, laid again over it with its seams -- B7) */
@@ -161162,25 +161338,29 @@ function riverTiles(grid){
       put(x, y); } };
   const ends = [], cut = [];
   /* slabs from xFar to a lip x = lip(y) (keepW: the slabs west of it), rows y0..y1: whole ones put, the rest cut to the lip */
-  const edgeTiles = (lip, keepW, y0, y1, xFar) => {
+  const edgeTiles = (lip, keepW, y0, y1, xFar, outer) => {   // (outer(y): a second line, the walk's far edge, the slabs kept inside it)
     for(let yy = Math.floor(y0/T2)*T2; yy < y1; yy += T2){ const ya = Math.max(yy, y0), yb = Math.min(yy + T2, y1); if(yb - ya < 2) continue;
-      const la = lip(ya), lb = lip(yb), f = q => { const l = la + (lb - la)*(q.y - ya)/(yb - ya); return keepW ? l - q.x : q.x - l; };
+      const la = lip(ya), lb = lip(yb), oa = outer ? outer(ya) : 0, ob = outer ? outer(yb) : 0;
+      const f1 = q => { const l = la + (lb - la)*(q.y - ya)/(yb - ya); return keepW ? l - q.x : q.x - l; };
+      const f2 = outer ? (q => { const o = oa + (ob - oa)*(q.y - ya)/(yb - ya); return keepW ? q.x - o : o - q.x; }) : null;
+      const f = q => f2 ? Math.min(f1(q), f2(q)) : f1(q);
+      const clipBy = (pl, F) => { const out = []; for(let k = 0; k < pl.length; k++){ const P0 = pl[k], P1 = pl[(k + 1) % pl.length], v0 = F(P0), v1 = F(P1);
+        if(v0 >= 0) out.push(P0); if((v0 >= 0) !== (v1 >= 0)){ const t = v0/(v0 - v1); out.push({ x: P0.x + (P1.x - P0.x)*t, y: P0.y + (P1.y - P0.y)*t }); } } return out; };
+      if(outer) xFar = keepW ? Math.min(oa, ob) : Math.max(oa, ob);
       const xA = keepW ? xFar : Math.min(la, lb), xB = keepW ? Math.max(la, lb) : xFar;
       for(let xx = Math.floor(xA/T2)*T2; xx < xB; xx += T2){
-        const cs = [{ x: xx, y: ya }, { x: xx + T2, y: ya }, { x: xx + T2, y: yb }, { x: xx, y: yb }], poly = [];
-        for(let k = 0; k < 4; k++){ const P0 = cs[k], P1 = cs[(k + 1) % 4], f0 = f(P0), f1 = f(P1);
-          if(f0 >= 0) poly.push(P0);
-          if((f0 >= 0) !== (f1 >= 0)){ const t = f0/(f0 - f1); poly.push({ x: P0.x + (P1.x - P0.x)*t, y: P0.y + (P1.y - P0.y)*t }); } }
+        const cs = [{ x: xx, y: ya }, { x: xx + T2, y: ya }, { x: xx + T2, y: yb }, { x: xx, y: yb }];
+        let poly = clipBy(cs, f1); if(f2) poly = clipBy(poly, f2);
         if(poly.length < 3) continue;
         if(poly.length === 4 && ya === yy && yb === yy + T2 && cs.every(q => f(q) >= 0)) put(xx + T2/2, yy + T2/2);
         else cut.push({ x: xx + T2/2, y: yy + T2/2, poly }); } }
   };
   for(const r of RR.runs){
     if(r.sand) continue;
-    for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : (r.north || r.nb === 'board') ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
+    for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : r.nb === 'board' ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
       if(r.north){ /* the head: slabs right to each bank's lip, the ones it crosses cut along it (laid clipped in the finish) */
         const lip = sd < 0 ? (y => r.x - WH - hillBankW(y)*riverHeadEase((y - r.y)/RIVER_HEAD) - 4) : (y => r.x + WH + Math.max(C, riverHeadE(r.y, y - r.y)) + 14);
-        edgeTiles(lip, sd < 0, r.y, r.y + RIVER_HEAD + (sd < 0 ? 0 : 0), sd < 0 ? r.x - SW : r.x + pB); }
+        edgeTiles(lip, sd < 0, r.y, r.y + RIVER_HEAD, sd < 0 ? r.x - SW : r.x + pB, sd > 0 ? (y => r.x + SW + riverHeadE(r.y, y - r.y)) : null); }
       const a0 = r.north ? Math.max(r.qa, RIVER_HEAD) : r.qa, a1 = r.qb, p0 = r.f === 0 ? { x: r.x + a0, y: r.y + pA } : { x: r.x + pA, y: r.y + a0 }, p1 = r.f === 0 ? { x: r.x + a1, y: r.y + pB } : { x: r.x + pB, y: r.y + a1 };
       tileRect(Math.min(p0.x, p1.x), Math.min(p0.y, p1.y), Math.max(p0.x, p1.x), Math.max(p0.y, p1.y), false); }
     for(const d of r.decks) if(d.kind === 'street'){
@@ -167891,6 +168071,10 @@ function drawRouteMap(route){
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
   }
   ctx.lineCap = "round";
+  /* THE TOWN'S RELIEF over the blocks and streets (mapTopoOverlay, topoZ) */
+  if(WORLDGEN_COAST){ const TO = mapTopoOverlay(bgRoute.grid);
+    const vw = { x0: viewMinX - BLOCK*2, x1: viewMaxX + BLOCK*2, y0: viewMinY - BLOCK*2, y1: viewMaxY + BLOCK*2 };
+    if(TO){ mapImageAt(ctx, toScreen, TO.img, TO.x0, TO.y0, TO.x1, TO.y1); mapTopoLines(ctx, toScreen, TO, vw); } }   // (the shade soft, laid whole: a bend's few hundred units do not show in it; the lines bend with the streets)
   /* SIERRA VISTA'S GATE ROUND, after the streets: it sits across the end of
      one, whose stroke would otherwise pave over its island */
   if(WORLDGEN_COAST){
