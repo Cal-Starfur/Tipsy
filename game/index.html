@@ -63919,15 +63919,16 @@ function houseCanopy(fn){
     /* THE YARD'S JUNK, INSIDE THE ROOM'S OUTLINE (Sir, 2026-11-29: "all the trash props in the front of the new house and the garage's yard and
        all around this house"): behind the garage and down the side yard by the hall -- tyres, bags, bins, a mattress, a sofa, as the front's;
        each its own piece, back to front in it (W37) */
-    { const yTyres = (a, b) => { for(let k = 0; k < 3; k++) cyl(a + k*1.5, b - k, k*8, k*8 + 8, 14, '#26272a'); plateCircle(a + 3, b - 2, 24.1, 6, '#0e0f11', null, 0); };
+    { const yBox = (a, b) => { box(a - 12, a + 12, b - 9, b + 9, 0, 14, '#c8a46a', '#b8935c', '#9a7a48'); T(a - 10, a + 10, b - 7, b + 7, 14.1, '#5a4426'); };   // (a busted cardboard box -- nothing of value out here: Sir, 2026-11-29)
+      const yWheel = (a, b) => { plateCircle(a, b, 0.8, 15, null, '#2a2b2e', 2.2); for(let i = 0; i < 9; i++){ const t = i/9*Math.PI*2; tube(a, b, 1, a + Math.cos(t)*13, b + Math.sin(t)*13, 1, 0.4, '#9aa0a6'); } plateCircle(a, b, 1.2, 2, '#5a5e64', null, 0); };   // (a bent bike wheel in the dirt)
       const yBags = (a, b) => { for(const [da, db, r] of [[-10, -8, 11], [10, -6, 10], [0, 8, 12]]){ ball(a + da, b + db, r*0.9, r, '#1d1f23'); ball(a + da, b + db, r*1.9, 3, '#2a2d33'); } };
       const yBin = (a, b) => { cyl(a, b, 0, 34, 13, '#2f4a3a'); plateCircle(a, b, 34.1, 13, '#3a5a46', '#24382c', 1); };
       const yMat = (a, b) => { box(a - 30, a + 30, b - 46, b + 46, 0, 9, '#d6cdb8', '#c4baa2', '#ada38a'); T(a - 16, a + 6, b - 20, b + 2, 9.1, '#b3a173'); T(a + 6, a + 22, b + 14, b + 32, 9.1, '#9a8a5e'); };
       const ySofa = (a, b) => { box(a - 46, a + 46, b - 19, b + 19, 0, 30, '#9c7c48', '#8a6a3a', '#76592f'); box(a - 46, a + 46, b - 19, b - 8, 30, 62, '#9c7c48', '#8a6a3a', '#76592f');
         box(a - 46, a - 37, b - 8, b + 19, 30, 46, '#9c7c48', '#8a6a3a', '#76592f'); box(a - 37, a - 1, b - 8, b + 19, 30, 37, '#a88a54', '#9c7c48', '#86683f'); box(a + 37, a + 46, b - 8, b + 19, 30, 46, '#9c7c48', '#8a6a3a', '#76592f'); };
-      const R = { tyres: [yTyres, 16, 16, 24], bags: [yBags, 24, 22, 22], bin: [yBin, 14, 14, 34], mat: [yMat, 32, 48, 9], sofa: [ySofa, 48, 20, 62] };
-      for(const [k, a, b] of [['tyres', 50, 60], ['tyres', 90, 100], ['bags', 240, 110], ['sofa', 380, 100], ['bin', 470, 36], ['bin', 470, 70], ['mat', 170, 220],
-                              ['bags', 330, 250], ['tyres', 450, 260], ['bags', 465, 460], ['tyres', 465, 1010], ['bin', 466, 1200], ['bags', 462, 1280]]){
+      const R = { box: [yBox, 12, 9, 14], wheel: [yWheel, 15, 15, 2], bags: [yBags, 24, 22, 22], bin: [yBin, 14, 14, 34], mat: [yMat, 32, 48, 9], sofa: [ySofa, 48, 20, 62] };
+      for(const [k, a, b] of [['box', 50, 60], ['wheel', 90, 100], ['bags', 240, 110], ['sofa', 380, 100], ['bin', 470, 36], ['bin', 470, 70], ['mat', 170, 220],
+                              ['bags', 330, 250], ['box', 450, 260], ['bags', 465, 460], ['wheel', 465, 1010], ['bin', 466, 1200], ['bags', 462, 1280]]){
         const [fn, ra, rb, h] = R[k];
         /* (behind the garage, its tall back wall stands in front of them: keyed before it, their own order kept -- dk) */
         items.push({ a, b, z: 0, dk: b < GB0 - GW ? (a + b)*0.3 : undefined, solids: [solid(a - ra, a + ra, b - rb, b + rb, h, 'junk')], draw: () => fn(a, b) }); } }
@@ -107444,17 +107445,17 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
    'paper', 'can'). Placed in the yard's own frame (twkYardAt: along the house's edge, lat out from its building line), clear of its path
    (along 380..430) and the gang's posts. Solid where it stands (twkJunkSolid). */
 const TWK_JUNK = [
-  { k: 'sofa', al: 200, lat: -110 }, { k: 'tyres', al: 80, lat: -70 }, { k: 'cart', al: 275, lat: -32 }, { k: 'mattress', al: 555, lat: -118 },
+  { k: 'sofa', al: 200, lat: -110 }, { k: 'bikewheel', al: 80, lat: -70 }, { k: 'cart', al: 275, lat: -32 }, { k: 'mattress', al: 555, lat: -118 },
   { k: 'bags', al: 505, lat: -34 }, { k: 'bin', al: 548, lat: -12 }, { k: 'bin', al: 580, lat: -14 },
   { k: 'trash', al: 120, lat: -22 }, { k: 'can', al: 330, lat: -128 }, { k: 'paper', al: 455, lat: -64 }, { k: 'can', al: 40, lat: -140 }, { k: 'trash', al: 340, lat: -70 },
   /* THE SIDE YARD (Sir, 2026-11-28: "it can fill all the side and back yard too"): the strip between the house and the corner (along 5..60) */
-  { k: 'bags', al: 32, lat: -205 }, { k: 'fridge', al: 30, lat: -280 }, { k: 'pallets', al: 32, lat: -370 }, { k: 'barrel', al: 28, lat: -455 }, { k: 'tyres', al: 30, lat: -530 },
+  { k: 'bags', al: 32, lat: -205 }, { k: 'fridge', al: 30, lat: -280 }, { k: 'pallets', al: 32, lat: -370 }, { k: 'barrel', al: 28, lat: -455 }, { k: 'box', al: 30, lat: -530 },
   { k: 'can', al: 45, lat: -330 }, { k: 'paper', al: 20, lat: -590 },
   /* THE BACK YARD (behind the house, lat -630..-710) */
   { k: 'junker', al: 300, lat: -672 }, { k: 'barrel', al: 70, lat: -665 }, { k: 'pallets', al: 150, lat: -668 }, { k: 'sofa', al: 500, lat: -666 },
-  { k: 'bags', al: 440, lat: -686 }, { k: 'tyres', al: 565, lat: -690 }, { k: 'trash', al: 220, lat: -650 }, { k: 'can', al: 400, lat: -700 }
+  { k: 'bags', al: 440, lat: -686 }, { k: 'bikeframe', al: 565, lat: -690 }, { k: 'trash', al: 220, lat: -650 }, { k: 'can', al: 400, lat: -700 }
 ];
-const TWK_JUNK_R = { sofa: 52, tyres: 20, cart: 28, bags: 32, bin: 15, fridge: 20, pallets: 32, barrel: 15, junker: 70 };
+const TWK_JUNK_R = { sofa: 52, tyres: 20, box: 16, cart: 28, bags: 32, bin: 15, fridge: 20, pallets: 32, barrel: 15, junker: 70 };
 function twkYardAt(al, lat){ const Hd = TWK.hide, e = Hd && Hd.house.e; return e ? edgePt(e, al, lat) : null; }
 function twkYardReady(scene){ return !!(scene.route && scene.route.grid && twkHideout(scene)); }
 /* the worn lawn: dirt and dead grass in patches, seeded off the house (the ground pass, cached) */
@@ -107502,6 +107503,18 @@ function twkJunkDraw(scene, g, J, x, y){
     for(const z of [16, 32]) solid(prismH(octP(14.6), z, z + 2.5), 0x6a3a20);
     Q(octP(11.5).map(([u, v]) => P(u, v, 48.1)), 0x1a1614);
     return; }
+  /* (NOTHING OF VALUE OUT FRONT -- Sir, 2026-11-29: "it should be trash and random stuff bike parts maybe but nothing of value or that would
+     indicate they are scaping robots": a bent bike wheel lying in the dirt, a bike's frame with no wheels, a busted cardboard box, bottles) */
+  if(J.k === 'bikewheel'){ const r = 15, ry = 12, pts = []; for(let i = 0; i <= 18; i++){ const t = i/18*Math.PI*2; pts.push([Math.cos(t)*r, Math.sin(t)*ry, 1]); }
+    for(let i = 0; i < 18; i++) line(pts[i], pts[i + 1], 0x2a2b2e, 2);
+    for(let i = 0; i < 18; i += 2) line([0, 0, 1.2], [pts[i][0]*0.9, pts[i][1]*0.9, 1.2], 0x9aa0a6, 0.6);
+    line([-2, 0, 1.4], [2, 0, 1.4], 0x5a5e64, 2.4); return; }
+  if(J.k === 'bikeframe'){ const R0 = [-22, 6, 1], SE = [-10, -2, 1], BB = [0, 6, 1], HD = [14, -2, 1], FK = [22, 6, 1], col = 0x8a3a2a;
+    for(const [a, b] of [[R0, SE], [R0, BB], [SE, BB], [SE, HD], [BB, HD], [HD, FK]]) line(a, b, col, 1.8);
+    line([14, -8, 1.4], [14, 4, 1.4], 0x2a2b2e, 1.6); line([-12, -6, 1.4], [-6, -6, 1.4], 0x1c1d20, 2.6); return; }
+  if(J.k === 'box'){ box(-11, 11, -8, 8, 0, 13, 0xb8935c); Q([P(-11, 8, 13), P(11, 8, 13), P(11, 14, 17), P(-11, 14, 17)], 0xc8a46a);
+    Q([P(11, -8, 13), P(11, 8, 13), P(16, 8, 16), P(16, -8, 16)], 0xa6844e); Q([P(-9, -6, 13.1), P(9, -6, 13.1), P(9, 6, 13.1), P(-9, 6, 13.1)], 0x5a4426); return; }
+  if(J.k === 'bottles'){ for(const [u, v, col] of [[-6, -2, 0x2f6f3a], [4, 3, 0x6a4a2a], [-1, 6, 0x2f6f3a]]){ line([u - 5, v, 2], [u + 5, v + 1, 2], col, 3.4); line([u + 5, v + 1, 2], [u + 8, v + 1.4, 2], col, 1.4); } return; }
   if(J.k === 'tyres'){   // (three bald tyres, stacked: each a ring, its hole dark on top)
     for(let i = 0; i < 3; i++) solid(prismH(octP(16, i*1.5, -i), i*8, i*8 + 8), 0x26272a);
     const top = octP(7, 3, -2).map(([u, v]) => P(u, v, 24.1)); Q(top, 0x0e0f11);
@@ -107516,7 +107529,7 @@ function twkJunkDraw(scene, g, J, x, y){
     for(const [u, v, r, h] of [[-14, -10, 13, 20], [12, -12, 12, 18], [-2, 6, 14, 22], [20, 8, 11, 16]]){
       solid(prismH(octP(r, u, v), 0, h), 0x1d1f23);
       solid(prismH(octP(4, u, v), h, h + 5), 0x2a2d33);
-      line([u - 4, v, h + 2], [u + 4, v, h + 2], 0xe8c33a, 1.4); }
+      line([u - 4, v, h + 2], [u + 4, v, h + 2], 0xc8352e, 1.4); }   // (a red drawstring: yellow read as the battery packs inside)
     return; }
   if(J.k === 'cart'){   // (a shopping cart: its wheels, the legs, the wire basket's far edges then its near ones, the red handle)
     const S = 0x9aa1a8, Sd = 0x6c7278, B = (u, v, z) => [u, v, z];
@@ -107536,9 +107549,9 @@ function twkJunkDraw(scene, g, J, x, y){
    yard and all around this house"): the same junk laid along the room's own front -- its house and its garage, b past its front wall, in the
    room's frame through its view -- clear of the driveway (a 0..400) and the front path (the door's lane). [kind, a, b] */
 const TWK_JUNK_ROOM = [
-  ['bags', 440, 1395], ['tyres', 520, 1440], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
-  ['tyres', 1050, 1420], ['can', 1010, 1530], ['bags', 1250, 1400], ['bin', 1300, 1392], ['bin', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
-  ['paper', 1385, 1525], ['tyres', 425, 1490], ['trash', 30, 1545], ['can', 380, 1540] ];
+  ['bags', 440, 1395], ['bikeframe', 520, 1440], ['box', 600, 1405], ['bottles', 760, 1520], ['bikewheel', 1150, 1520], ['box', 1440, 1520], ['bottles', 270, 1530], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
+  ['box', 1050, 1420], ['can', 1010, 1530], ['bags', 1250, 1400], ['bin', 1300, 1392], ['bin', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
+  ['paper', 1385, 1525], ['bikewheel', 425, 1490], ['trash', 30, 1545], ['can', 380, 1540] ];
 function twkJunkRoomAt(scene){
   const pk = scene._inside; if(!pk || pk.name !== TW_IN.name || !pk.view) return null;
   const v = pk.view(); return v ? { X: pk.x0 + v.dx, Y: pk.y0 + v.dy } : null;
