@@ -162938,7 +162938,8 @@ function riverPieces(grid){
           add(1, [P(r, a0, WH + e0*t0, -D*(1 - t0)), P(r, a1, WH + E0*t0, -D*(1 - t0)), P(r, a1, WH + E0*t1, -D*(1 - t1)), P(r, a0, WH + e0*t1, -D*(1 - t1))], c); }
         if(Math.max(w0, w1) < SW - WH) add(3, quad(r, a0, a1, -SW, -WH - Math.max(w0, w1), 0, 0), 'pave', 1);                                          // (the quay, back of the bank's lip)
         { const ea = riverHeadE(r.y, a0), eb = riverHeadE(r.y, a1);
-          add(3, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, SW + D + 60, 0), P(r, a0, SW + D + 60, 0)], 'pave', 1);
+          add(3, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, SW + eb, 0), P(r, a0, SW + ea, 0)], 'pave', 1);                       // (the walk, a quay's width along the lip)
+          add(3, [P(r, a0, SW + ea, 0), P(r, a1, SW + eb, 0), P(r, a1, SW + D + 60, 0), P(r, a0, SW + D + 60, 0)], 0x569a4e, 1);          // (lawn past it: Sir, 2026-11-29 "this side is too thick")
           add(4, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, WH + eb + 14, 0), P(r, a0, WH + ea + 14, 0)], 0x7a6f58, 1); } }   // (its lip: the bank's earth along the quay's edge, over the slabs)                 // (east: from the bank's lip, over the sunk water's reach where it is steep)
     }
     for(let k = 0; k < n; k++){ const a0 = wS + (wl1 - wS)*k/n, a1 = wS + (wl1 - wS)*(k + 1)/n;
@@ -162950,7 +162951,7 @@ function riverPieces(grid){
       add(1, [P(r, a0, -WH, 0), P(r, a1, -WH, 0), P(r, a1, -WH, zW(r, a1)), P(r, a0, -WH, zW(r, a0))], 0x9d968a);
       add(1, [P(r, a0, -WH, zW(r, a0) + 26), P(r, a1, -WH, zW(r, a1) + 26), P(r, a1, -WH, zW(r, a1)), P(r, a0, -WH, zW(r, a0))], 0x6f7a74); }
     /* 2: the banks at street height -- the quays' paving (tiled over in the finish: riverFinish) and the coping; the sand's east bank */
-    if(r.north || r.nb === 'board') add(3, quad(r, Math.max(r.qa, hd), r.qb, SW, SW + D + 60, 0, 0), 'pave');   // (on the hills' bench and through the rim to the beach the quay runs on east over the sunk water's reach: B7)   // (on the hills' bench the quay runs on east over the sunk water's reach: B7)
+    if(r.north || r.nb === 'board') add(3, quad(r, Math.max(r.qa, hd), r.qb, SW, SW + D + 60, 0, 0), r.north ? 0x569a4e : 'pave');   // (on the bench, lawn past the quay; it still covers the sunk water's reach, B7)   // (on the hills' bench and through the rim to the beach the quay runs on east over the sunk water's reach: B7)   // (on the hills' bench the quay runs on east over the sunk water's reach: B7)
     if(!r.sand) for(const sd of [-1, 1]){ add(3, quad(r, Math.max(r.qa, hd), r.qb, sd*WH, sd*SW, 0, 0), 'pave'); add(3, quad(r, Math.max(wl0 === r.w0 ? r.lo : wl0, hd), r.hi, sd*WH, sd*(WH + C), 0, 0), 0xc9c2b4); }
     /* (the sunk water shows through to street height RIVER.depth east and south of it: the boardwalk running on east of the mouth is
        a bank too, laid again over it with its seams -- B7) */
@@ -163015,25 +163016,29 @@ function riverTiles(grid){
       put(x, y); } };
   const ends = [], cut = [];
   /* slabs from xFar to a lip x = lip(y) (keepW: the slabs west of it), rows y0..y1: whole ones put, the rest cut to the lip */
-  const edgeTiles = (lip, keepW, y0, y1, xFar) => {
+  const edgeTiles = (lip, keepW, y0, y1, xFar, outer) => {   // (outer(y): a second line, the walk's far edge, the slabs kept inside it)
     for(let yy = Math.floor(y0/T2)*T2; yy < y1; yy += T2){ const ya = Math.max(yy, y0), yb = Math.min(yy + T2, y1); if(yb - ya < 2) continue;
-      const la = lip(ya), lb = lip(yb), f = q => { const l = la + (lb - la)*(q.y - ya)/(yb - ya); return keepW ? l - q.x : q.x - l; };
+      const la = lip(ya), lb = lip(yb), oa = outer ? outer(ya) : 0, ob = outer ? outer(yb) : 0;
+      const f1 = q => { const l = la + (lb - la)*(q.y - ya)/(yb - ya); return keepW ? l - q.x : q.x - l; };
+      const f2 = outer ? (q => { const o = oa + (ob - oa)*(q.y - ya)/(yb - ya); return keepW ? q.x - o : o - q.x; }) : null;
+      const f = q => f2 ? Math.min(f1(q), f2(q)) : f1(q);
+      const clipBy = (pl, F) => { const out = []; for(let k = 0; k < pl.length; k++){ const P0 = pl[k], P1 = pl[(k + 1) % pl.length], v0 = F(P0), v1 = F(P1);
+        if(v0 >= 0) out.push(P0); if((v0 >= 0) !== (v1 >= 0)){ const t = v0/(v0 - v1); out.push({ x: P0.x + (P1.x - P0.x)*t, y: P0.y + (P1.y - P0.y)*t }); } } return out; };
+      if(outer) xFar = keepW ? Math.min(oa, ob) : Math.max(oa, ob);
       const xA = keepW ? xFar : Math.min(la, lb), xB = keepW ? Math.max(la, lb) : xFar;
       for(let xx = Math.floor(xA/T2)*T2; xx < xB; xx += T2){
-        const cs = [{ x: xx, y: ya }, { x: xx + T2, y: ya }, { x: xx + T2, y: yb }, { x: xx, y: yb }], poly = [];
-        for(let k = 0; k < 4; k++){ const P0 = cs[k], P1 = cs[(k + 1) % 4], f0 = f(P0), f1 = f(P1);
-          if(f0 >= 0) poly.push(P0);
-          if((f0 >= 0) !== (f1 >= 0)){ const t = f0/(f0 - f1); poly.push({ x: P0.x + (P1.x - P0.x)*t, y: P0.y + (P1.y - P0.y)*t }); } }
+        const cs = [{ x: xx, y: ya }, { x: xx + T2, y: ya }, { x: xx + T2, y: yb }, { x: xx, y: yb }];
+        let poly = clipBy(cs, f1); if(f2) poly = clipBy(poly, f2);
         if(poly.length < 3) continue;
         if(poly.length === 4 && ya === yy && yb === yy + T2 && cs.every(q => f(q) >= 0)) put(xx + T2/2, yy + T2/2);
         else cut.push({ x: xx + T2/2, y: yy + T2/2, poly }); } }
   };
   for(const r of RR.runs){
     if(r.sand) continue;
-    for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : (r.north || r.nb === 'board') ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
+    for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : r.nb === 'board' ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
       if(r.north){ /* the head: slabs right to each bank's lip, the ones it crosses cut along it (laid clipped in the finish) */
         const lip = sd < 0 ? (y => r.x - WH - hillBankW(y)*riverHeadEase((y - r.y)/RIVER_HEAD) - 4) : (y => r.x + WH + Math.max(C, riverHeadE(r.y, y - r.y)) + 14);
-        edgeTiles(lip, sd < 0, r.y, r.y + RIVER_HEAD + (sd < 0 ? 0 : 0), sd < 0 ? r.x - SW : r.x + pB); }
+        edgeTiles(lip, sd < 0, r.y, r.y + RIVER_HEAD, sd < 0 ? r.x - SW : r.x + pB, sd > 0 ? (y => r.x + SW + riverHeadE(r.y, y - r.y)) : null); }
       const a0 = r.north ? Math.max(r.qa, RIVER_HEAD) : r.qa, a1 = r.qb, p0 = r.f === 0 ? { x: r.x + a0, y: r.y + pA } : { x: r.x + pA, y: r.y + a0 }, p1 = r.f === 0 ? { x: r.x + a1, y: r.y + pB } : { x: r.x + pB, y: r.y + a1 };
       tileRect(Math.min(p0.x, p1.x), Math.min(p0.y, p1.y), Math.max(p0.x, p1.x), Math.max(p0.y, p1.y), false); }
     for(const d of r.decks) if(d.kind === 'street'){
