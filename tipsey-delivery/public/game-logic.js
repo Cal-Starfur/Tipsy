@@ -129212,8 +129212,8 @@ class WorldScene extends Phaser.Scene {
         { const ra = (ua - B.hit + 1) % 1, rb = (ub - B.hit + 1) % 1;
           if(ra < 0.5 && rb < 0.5){ const ka = 1 - ra/0.5, kb = 1 - rb/0.5;
             const pa = shorePatch(a.s, now), pb = shorePatch(b.s, now);
-            quad(a, b, 0, 60 + 300*(1 - ka)*ha*(0.6 + 0.4*pa), 0, 60 + 300*(1 - kb)*hb*(0.6 + 0.4*pb), 0xffffff, 0.42*Math.min(ka, kb));
-            quad(a, b, 0, 30 + 90*ha, 0, 30 + 90*hb, 0xffffff, 0.55*Math.min(ka, kb)); } }
+            quad(a, b, 0, 60*Math.min(1, ha*2) + 300*(1 - ka)*ha*(0.6 + 0.4*pa), 0, 60*Math.min(1, hb*2) + 300*(1 - kb)*hb*(0.6 + 0.4*pb), 0xffffff, 0.42*Math.min(ka, kb)*Math.min(1, 2*Math.min(ha, hb)));
+            quad(a, b, 0, 30*Math.min(1, ha*2) + 90*ha, 0, 30*Math.min(1, hb*2) + 90*hb, 0xffffff, 0.55*Math.min(ka, kb)*Math.min(1, 2*Math.min(ha, hb))); } }
         /* the lace left drifting off the rocks, as the beach's: two wandering lines of foam */
         for(const [o, al] of [[70, 0.32], [150, 0.2]]){
           const la = o + 26*Math.sin(a.s/95 + now*0.9 + o), lb = o + 26*Math.sin(b.s/95 + now*0.9 + o), q = shorePatch(a.s + o*7, now*0.5);
@@ -129236,12 +129236,12 @@ class WorldScene extends Phaser.Scene {
         const out = 110*(1 - kj)*(1 - kj) - 70*kj, lat = (rj - 0.5)*80 + 14*Math.sin(now*7 + j*1.9 + p.s*0.01);
         const z = up*Math.sin(Math.PI*Math.min(1, kj*1.15))*(0.45 + 0.55*paveRoll(Math.round(p.s) + j, 9, 97));
         const q = this.W(p.x + p.nx*out + lat*p.ny, p.y + p.ny*out + lat*p.nx, z), boil = 1 + 0.18*Math.sin(now*11 + j*2.3);
-        const rad = (22 + 32*h)*(0.5 + 1.2*kj)*sc*0.35*boil, al = 0.85*Math.pow(1 - kj, 1.4);
+        const rad = (22 + 32*h)*(0.5 + 1.2*kj)*sc*0.35*boil, al = 0.85*Math.pow(1 - kj, 1.4)*Math.min(1, h*2.5);   // (thinning to the spot's ends)
         g.fillStyle(j % 2 ? 0xf2f9fc : 0xffffff, al); g.fillEllipse(q.x, q.y, rad*2.2*boil, rad*1.6/boil); }
       for(let j = 0; j < 4; j++){ const rj = paveRoll(Math.round(p.s) + j, 11, 95), kj = (k - rj*0.25)/0.6; if(kj <= 0 || kj >= 1) continue;
         const d = 40 - 150*kj*(0.6 + 0.4*rj), z = up*(1.2 + 0.5*rj)*4*kj*(1 - kj);   // (drops flung up and over onto the rocks)
         const q = this.W(p.x + p.nx*d + (rj - 0.5)*100*p.ny, p.y + p.ny*d + (rj - 0.5)*100*p.nx, Math.max(0, z));
-        g.fillStyle(0xffffff, 0.85*(1 - kj)); g.fillCircle(q.x, q.y, Math.max(1, (2.6 - 1.6*kj)*sc)); }
+        g.fillStyle(0xffffff, 0.85*(1 - kj)*Math.min(1, h*2.5)); g.fillCircle(q.x, q.y, Math.max(1, (2.6 - 1.6*kj)*sc)); }
     }
   }
   shoreBreak(g, t){
@@ -162011,7 +162011,7 @@ function ncPalmaClash(yP, x0, x1, y0, y1){
    harbour's north arm and its south mole, as lines of points each with its outward normal (to the sea), its length along (s) and
    whether its spray stands in front of the rocks (+y: nearer the eye) or behind them. Built once from harborGeo; the south face
    stops short of the beach's waterline, the north face where the harbour's calm water starts. */
-const BW_CRASH = { T: 6.5, far: 900, hit: 0.5, step: 70, spray: 210 };
+const BW_CRASH = { T: 6.5, spot: 520, far: 900, hit: 0.5, step: 70, spray: 210 };
 function breakwaterFaces(grid){
   if(!WORLDGEN_COAST || !grid) return null;
   if(grid._bwFaces) return grid._bwFaces;
@@ -162032,8 +162032,12 @@ function breakwaterFaces(grid){
 }
 /* where a point of a face is in its crash at this moment: 0..1 through the cycle (BW_CRASH.hit: the wave strikes), and how hard
    this stretch is hit this time round (a set's strength drifting along the face) */
-function bwCyc(p, now){ const u = now/BW_CRASH.T - p.s/2300; return u - Math.floor(u); }   // (the break runs along the face the way s grows: in toward the beach)
-function bwHard(p, now){ const set = Math.floor(now/BW_CRASH.T - p.s/2300); return 0.35 + 0.65*paveRoll(Math.floor(p.s/420), set, 97); }
+/* (Sir, 2026-11-29: "lets not have the breaks move towards the shore anymore ... moving towards the jetty then dissipate in the same
+   spot"): each stretch of a face (BW_CRASH.spot long) is its own spot, struck on its own beat -- the wave comes straight in at the
+   rocks there and dies there, nothing runs along the face; the spot's strength tapers to its ends so neighbours blend */
+function bwCyc(p, now){ const c = Math.floor(p.s/BW_CRASH.spot), u = now/BW_CRASH.T + paveRoll(c, 3, 99); return u - Math.floor(u); }
+function bwHard(p, now){ const S = BW_CRASH.spot, c = Math.floor(p.s/S), set = Math.floor(now/BW_CRASH.T + paveRoll(c, 3, 99));
+  return (0.35 + 0.65*paveRoll(c, set, 97))*Math.pow(Math.sin(Math.PI*(p.s/S - c)), 0.6); }
 /* how much foam a stretch of shore has at this moment: a slow two-scale noise along the shore, drifting (0..1) */
 function shorePatch(s, now){ const v = 0.6*Math.sin(s/310 + now*0.7) + 0.4*Math.sin(s/127 - now*1.1 + 1.3); return Math.max(0, Math.min(1, 0.55 + 0.6*v)); }
 /* THE SHORE BREAK's numbers (world units; T in seconds): a cycle's length, how far out a wave forms, where in the cycle it breaks,
