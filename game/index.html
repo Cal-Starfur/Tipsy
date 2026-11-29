@@ -6064,14 +6064,70 @@ function flyHillsGeo(){
     const t = (x - svX1)/(svX2 - svX1), e = t*t*(3 - 2*t); return Math.min(m, toeSV + (toePlain - toeSV)*e); };
   return (_flyHills = { B, H, n, Y0, X0, cum, hgt, toe, topY: northHillsTopY(toeSV), xW: HARBOR.COAST_X + 240 });
 }
+/* THE SHELVES' RISES, VARIED (Sir, 2026-11-29: "can we make the elevation changes shorter distances than a whole block ... i dont
+   want to just have whole blocks on terraces i want there to be sharp rises sometimes"). Every riser but the first (the city's
+   edge and its notches) wanders on its own along x -- a shelf wide here, a narrow one there, its slope steeper or gentler -- and in
+   about half of every HILL_JOG.cell a riser is thrown down onto the one below it: the shelf between pinches to a ledge and the two
+   climb as one sharp rise, both steep. Where the shelves carry something (Sierra Vista and the harbour, the mall's and the school's
+   notches, the Costa Palma letters, the Palma river and its lake, Mirador Heights and the corner east) it eases back to the plain
+   shelves (hillJogW). ONE place for every riser (hillRisers): the drawing (northHillPolys), the ground's height (flyHillsZ,
+   hillTerraceAt, mirEdge) all read it, so what is drawn is what he flies over and the planting stands on. Fixed to x, never time. */
+const HILL_JOG = { wave: 0.3, runLo: 0.55, cell: 1.6, odds: 0.6, ledge: 60, steep: 0.22, ease: 0.8,
+  keep: [[-Infinity, 33500], [75072 - 8200, 75072 + 8200], [96500, Infinity]] };   // (world x kept plain: the city's west and the letters, the river and Lake Palma, Mirador and the east corner)
+function hillJogW(x){
+  const E = HILL_JOG.ease*BLOCK; let w = 1;
+  for(const [a, b] of HILL_JOG.keep){ const d = x < a ? a - x : x > b ? x - b : 0; if(d >= E) continue; const t = d/E; w = Math.min(w, t*t*(3 - 2*t)); }
+  return w;
+}
+const _hillRis = { x: NaN, t0: NaN, foot: [], run: [] }, _hillJogCells = new Map();
+/* every riser's foot and run at x, the toe at t0: { foot[k], run[k] } (riser k climbs from foot[k] north over run[k] to its lip) */
+function hillRisers(x, t0){
+  const R = _hillRis;
+  if(R.x === x && R.t0 === t0) return R;
+  const B = BLOCK, H = WG_HILLS, J = HILL_JOG, n = H.steps.length, f1 = Math.PI*2/(2.6*B), f2 = Math.PI*2/(0.9*B), w = hillJogW(x);
+  /* the sharp rise in x's cell: which riser drops onto the one below, and how far along the cell (a plateau with eased ends) */
+  let cj = -1, cp = 0;
+  if(w > 0){
+    const L = J.cell*B, c = Math.floor(x/L);
+    let C = _hillJogCells.get(c);
+    if(!C){ const rr = mulberry32(((c*2654435761) ^ 0x51ef) >>> 0), on = rr() < J.odds, j = 1 + Math.floor(rr()*(n - 1)), span = 0.35 + rr()*0.45;
+      C = { j: on ? j : -1, span, mid: 0.5 + (rr() - 0.5)*(1 - span)*0.8 }; _hillJogCells.set(c, C); }
+    if(C.j > 0){
+      cj = C.j;
+      const u = (x - c*L)/L, h = C.span/2, e = Math.min(0.2, h*0.6), d = Math.abs(u - C.mid);
+      cp = d >= h ? 0 : d <= h - e ? 1 : (t => t*t*(3 - 2*t))((h - d)/e);
+      cp *= w;
+    }
+  }
+  let cum = 0;
+  for(let k = 0; k < n; k++){
+    const d = H.steps[k][0]*B, ph0 = k*1.7 + 0.4, ph1 = k*2.9 + 1.1;
+    let foot = t0 - cum + H.wob*d*(0.62*Math.sin(x*f1 + ph0) + 0.38*Math.sin(x*f2 + ph1)), run = H.run*d;
+    cum += d;
+    if(w > 0){
+      run *= 1 - w*(1 - J.runLo)*(0.5 + 0.5*Math.sin(x*0.00071 + k*1.9));                                  // (its slope steeper or gentler along it)
+      if(k === cj || k === cj - 1) run *= 1 - cp*(1 - J.steep);                                             // (the sharp rise: both risers steep)
+      if(k > 0){
+        const dl = H.steps[k - 1][0]*B;
+        foot += w*J.wave*dl*(0.6*Math.sin(x*0.00093 + k*2.3) + 0.4*Math.sin(x*0.00231 + k*4.1));            // (the shelf below wide here, narrow there)
+        if(k === cj) foot += cp*Math.max(0, (R.foot[k - 1] - R.run[k - 1] - J.ledge) - foot);               // (thrown down onto the riser below)
+      }
+    }
+    if(k > 0) foot = Math.min(foot, R.foot[k - 1] - R.run[k - 1] - J.ledge);                                // (a ledge at least between them, never crossing)
+    R.foot[k] = foot; R.run[k] = run;
+  }
+  R.x = x; R.t0 = t0;
+  return R;
+}
 function flyHillsZ(x, y){
   const G = flyHillsGeo();
   if(y >= G.Y0 || x < G.xW) return 0;                   // (the harbour strip's terraces too, from the coast's cliff top)
   const t0 = G.toe(x);
   if(y > t0 + 200) return 0;
   let z = 0;
+  const HR = hillRisers(x, t0);
   for(let k = 0; k < G.n; k++){
-    const d = G.H.steps[k][0]*G.B, amp = G.H.wob*d, foot = t0 - G.cum[k] + amp, run = G.H.run*d;
+    const foot = HR.foot[k], run = HR.run[k];
     if(y > foot) break;
     const u = Math.min(1, (foot - y)/Math.max(1, run));
     z = G.hgt[k] + (G.hgt[k + 1] - G.hgt[k])*u;
@@ -106726,7 +106782,7 @@ const TWK_SAY = {
 function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
-function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'face', 'out', 'thanks', 'late'].includes(TWK.stage); }
+function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
 function twkHeld(){ return ['grab', 'load', 'away', 'held'].includes(TWK.stage); }
 /* the van's slide-door side, its seen flank (the one drawVan opens: nearB), and the door's foot on the ground */
 function twkDoorOf(P, fd){
@@ -107027,7 +107083,10 @@ function twkTick(scene, ow){
       if(p && !p.moving) meetTick(scene, ow, M); else ow.vel = 0;
       return; }
     case 'thanks': if(R.tipM) meetTick(scene, ow, R.tipM); return;
-    case 'late': ow.vel = 0; for(const m of R.gang) twkPostTick(scene, m, now, dt); return;
+    case 'late': { for(const m of R.gang) twkPostTick(scene, m, now, dt);   // (the clock out: the cut at the first safe moment)
+      if(twkLateSafe(scene)) twkScrapStart(scene);
+      return; }
+    case 'scrap': twkScrapTick(scene, ow, now); return;
   }
 }
 /* two of them take him either side, across the way to the door; the third runs on to the door and holds it */
@@ -107177,18 +107236,76 @@ function twkSosGo(){
    reach the gang at the hideout's gate; it shows where the nav's ETA would (the gps strip), and stops once he is face to face with them */
 function twkClockText(scene){
   const R = TWK; if(R.stage !== 'rescue' || !R.deadline) return null;
+  if(!(typeof gpsNav !== "undefined" && gpsNav)) return null;
   return "Tipsey " + tpClockText(Math.max(0, R.deadline - scene.time.now));
 }
-/* too late: they have him in pieces -- Gideon buys the parts back and puts him together again; Tipsey the player again where Gideon stands,
-   the run over, nothing kept (the mission not done: it can come again) */
-function twkTooLate(scene){
-  const R = TWK, ow = scene.ow; R.stage = 'late'; R.deadline = 0; ow.vel = 0; twkNavClear(scene); cineBars(true);
-  if(typeof sfxThump === "function") sfxThump(0.4);
-  hospSayCard({ who: "Gideon", say: "Too late. They've stripped him.", btn: "Buy the parts back. Rebuild him.", ok: () => {
-      const sc = scn(); if(!sc || TWK.stage !== 'late') return; hospSayCard(null); cineBars(false);
-      TWK.gang.forEach(m => { m.post = null; }); twkRelease(sc, { x: sc.ow.px, y: sc.ow.py, th: sc.ow.yaw });
-      collectCard([], "Tweaker Trouble: too late. Gideon rebuilt Tipsey from the parts."); },
-    at: () => ({ x: scene.botX, y: scene.botY, h: 150 }) });
+/* TOO LATE (Sir, 2026-11-29: "if he goes and does a different mission and doesn't go to rescue tipsy something needs to happen ... if gideon doesnt
+   make it tipesy gets disassembled in a cut scene by the tweekers"): the clock out, wherever Gideon is -- and at the first safe moment (out on the
+   street, no other story's scene or card up: twkLateSafe) the screen dissolves to the hideout's drive: the big door rolls up, two of them carry
+   Tipsey out of the van and set him down, and off come his flag, his lid, his wheels, and his eyes go X. A card; then back to Gideon, Tipsey
+   rebuilt from the parts bought back, handed back to the player where Gideon stands -- the mission not done, it can come again */
+const TWK_SCRAP = { fadeMs: 600, upMs: 1200, carryMs: 1600, flagAt: 3300, lidAt: 3900, wheelsAt: 4500, eyesAt: 5100, cardAt: 5900 };
+function twkTooLate(scene){ const R = TWK; R.stage = 'late'; R.deadline = 0; twkNavClear(scene); }
+function twkOtherBusy(){
+  try { return Object.entries(MISSIONS).some(([id, m]) => id !== 'tweaker-snatch' && m && typeof m.busy === 'function' && m.busy()); } catch(e){ return false; }
+}
+function twkLateSafe(scene){
+  return scene.state === "play" && scene.mode === "freeroam" && !scene._inside && !scene._garage && !twkOtherBusy() && !(document.getElementById('cineBars') && document.getElementById('cineBars').classList.contains('on'))
+    && !(scene.ow && (scene.ow.lift || scene.ow.deck));
+}
+function twkScrapStart(scene){
+  const R = TWK, Hs = R.house, Gd = Hs && Hs.garage; if(!Gd){ twkScrapEnd(); return; }
+  const n = Hs.n, spot = { x: Gd.mouth.x + n.x*130, y: Gd.mouth.y + n.y*130 }, from = { x: Gd.mouth.x - n.x*70, y: Gd.mouth.y - n.y*70 };
+  R.stage = 'scrap'; R.scrap = { ph: 'in', spot, from, a: Math.atan2(n.y, n.x), z0: zoomDepth, t0: scene.time.now, said: 0 };
+  scene.ow.vel = 0; cineBars(true);
+  sceneDissolve(scene, TWK_SCRAP.fadeMs, () => { const C = R.scrap; if(!C) return;
+    C.ph = 'cut'; C.c0 = scene.time.now; zoomDepth = 1; zoomApply();
+    scene.camX = spot.x; scene.camY = spot.y; scene.camZ = 0; scene._camNext = null;
+    R.gdTo = 1;
+    /* (two of the gang to carry him, the rest to stand and watch) */
+    R.gang.forEach(m => { m.post = null; m.run = null; m.on = true; m.mv = false; });
+    if(typeof sfxThump === "function") sfxThump(0.2); });
+}
+/* where Tipsey is in the cut, and how far gone: null before he is out */
+function twkScrapTip(now){
+  const R = TWK, C = R.scrap, T = TWK_SCRAP; if(!C || C.ph !== 'cut') return null;
+  const u = now - C.c0; if(u < T.upMs) return null;
+  const k = Math.min(1, (u - T.upMs)/T.carryMs), e = k*k*(3 - 2*k);
+  const x = C.from.x + (C.spot.x - C.from.x)*e, y = C.from.y + (C.spot.y - C.from.y)*e, z = k < 1 ? TWK_CFG.liftZ : 0;
+  return { x, y, z, a: C.a, carried: k < 1,   /* (facing the street, his face to the eye: his eyes seen going X) */
+    strip: { flag: u < T.flagAt, lid: u < T.lidAt ? undefined : false, wheels: u < T.wheelsAt ? undefined : false, xEyes: u >= T.eyesAt, guts: u >= T.lidAt } };
+}
+function twkScrapTick(scene, ow, now){
+  const R = TWK, C = R.scrap, T = TWK_SCRAP; if(!C) return;
+  ow.vel = 0;
+  if(C.ph !== 'cut') return;
+  const u = now - C.c0, tip = twkScrapTip(now), Hs = R.house;
+  /* the carriers each side of him, the others behind, watching; then crouched at him taking him apart */
+  R.gang.forEach((m, i) => {
+    if(tip && i < 2){ const sd = i ? -1 : 1, px = -Math.sin(C.a)*sd*TWK_CFG.flank, py = Math.cos(C.a)*sd*TWK_CFG.flank;
+      m.x = tip.x + px; m.y = tip.y + py; m.th = Math.atan2(tip.y - m.y, tip.x - m.x); m.mv = tip.carried; m.reach = [30, tip.carried ? 70 + tip.z : 30]; }
+    else if(i >= 2){ const sp = { x: C.spot.x + Math.cos(C.a)*70 + Math.cos(C.a + Math.PI/2)*40, y: C.spot.y + Math.sin(C.a)*70 + Math.sin(C.a + Math.PI/2)*40 };
+      m.x = sp.x; m.y = sp.y; m.th = Math.atan2(C.spot.y - sp.y, C.spot.x - sp.x); m.mv = false; m.reach = null; }
+    else { m.x = C.from.x + Math.cos(C.a + Math.PI/2)*(i ? -40 : 40); m.y = C.from.y + Math.sin(C.a + Math.PI/2)*(i ? -40 : 40); m.mv = false; } });
+  for(const [at, k] of [[T.flagAt, 1], [T.lidAt, 2], [T.wheelsAt, 3], [T.eyesAt, 4]]) if(u >= at && C.said < k){ C.said = k; if(typeof sfxThump === "function") sfxThump(0.35); }
+  if(u >= T.cardAt && !C.card){ C.card = true;
+    hospSayCard({ who: "Gideon", say: "Too late. They've stripped him.", btn: "Buy the parts back. Rebuild him.", ok: twkScrapEnd,
+      at: () => { const q = twkScrapTip(scene.time.now); return q ? { x: q.x, y: q.y, h: 90 } : null; } }); }
+}
+/* the camera on the drive while the cut is on */
+function twkCamLook(scene){ const C = TWK.scrap; return C && C.ph === 'cut' ? { x: C.spot.x, y: C.spot.y, z: 0, k: 1 } : null; }
+function twkScrapEnd(){
+  const scene = scn(), R = TWK; if(!scene) return;
+  hospSayCard(null);
+  const C = R.scrap, fin = () => { const Hs = R.house, now = scene.time.now;
+      if(C){ zoomDepth = C.z0; zoomApply(); } R.scrap = null; cineBars(false);
+      const ow = scene.ow; scene.camX = scene.botX + Math.cos(ow.yaw)*95; scene.camY = scene.botY + Math.sin(ow.yaw)*95; scene.camZ = scene.botZ; scene._camNext = null;
+      /* (the gang back indoors, off the drive; the door down after them) */
+      R.gang.forEach((m, i) => { m.reach = null; m.post = null; if(Hs) m.run = { pts: [{ x: m.x, y: m.y }, Hs.inside], t0: now + 200*i, v: 0.12, th0: m.th }; });
+      R.gdTo = 0;
+      twkRelease(scene, { x: ow.px, y: ow.py, th: ow.yaw });
+      collectCard([], "Tweaker Trouble: too late. Gideon bought the parts back and rebuilt Tipsey."); };
+  if(C && C.ph === 'cut') sceneDissolve(scene, TWK_SCRAP.fadeMs, fin); else fin();
 }
 /* on the mat at the gate: the lead one walks up to him, face to face */
 function twkFace(scene, ow, now){
@@ -107281,7 +107398,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   const v = R.plan ? twkVanAt(now) : null;
   { const Gd = R.house && R.house.garage, gu = R.gdoor || 0;
     if(Gd && (gu > 0.001 || (v && v.clip)) && scene.visProp("car", Gd.mouth.x, Gd.mouth.y)){
-      const tr = v && v.clip ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: v.wheel/0.28 }) } : null;
+      const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28 }) } : null;   // (parked in it too: seen when the door rolls up -- the scrapping cut)
       queuePerson(Gd.front.x + 1, Gd.front.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.front.x, Gd.front.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
     const x = v.x, y = v.y, fd = v.fdir, sl = R.slide;
@@ -107297,6 +107414,14 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   }
   { const T = twkTipAt(now);
     if(T && scene.visProp("chargestation", T.x, T.y)) queuePerson(T.x, T.y, (g, tt) => scene.drawTipseyParked(layerFor(T.x, T.y), T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null)); }
+  /* TOO LATE: Tipsey on the drive being taken apart (twkScrapTip), his own body and paint; what came off him on the ground beside him */
+  { const S = twkScrapTip(now), C = R.scrap;
+    if(S){ const ca = Math.cos(C.a), sa = Math.sin(C.a), off = (f, s2) => ({ x: S.x + ca*f - sa*s2, y: S.y + sa*f + ca*s2 });
+      if(S.strip.lid === false){ const L0 = off(0, 58); queuePerson(L0.x, L0.y, () => { const lg = layerFor(L0.x, L0.y), P = (f, s2, z) => { const q = off(f, 58 + s2); return scene.W(q.x, q.y, z); };
+        scene.quadOn(lg, [P(-24, -18, 3), P(24, -18, 3), P(24, 18, 3), P(-24, 18, 3)], 0xeceef1); scene.quadOn(lg, [P(-24, 18, 0), P(24, 18, 0), P(24, 18, 3), P(-24, 18, 3)], 0xc9ced4); }); }
+      if(S.strip.wheels === false) for(const [f, s2] of [[-30, -52], [-12, -60], [6, -54], [-22, -70], [0, -72], [18, -66]]){ const q = off(f, s2);
+        queuePerson(q.x, q.y, () => { const lg = layerFor(q.x, q.y), c = scene.W(q.x, q.y, 0), K = scene.K; lg.fillStyle(0x1c1d20, 1); lg.fillEllipse(c.x, c.y - 2*K, 18*K, 9*K); lg.fillStyle(0x8a8e94, 1); lg.fillEllipse(c.x, c.y - 3*K, 6*K, 3*K); }); }
+      queuePerson(S.x, S.y, () => scene.drawTipseyParked(layerFor(S.x, S.y), S.x, S.y, S.a, S.z, null, null, S.strip)); } }
   if(R.gid){ const h = walkPathAt(R.gid, now);
     if(h && scene.visProp("people", h.x, h.y)){ const x = h.x, y = h.y, H = R.gid;
       H.gd = (H.gd || 0) + Math.hypot(x - (H.lx == null ? x : H.lx), y - (H.ly == null ? y : H.ly)); H.lx = x; H.ly = y;
@@ -121717,6 +121842,11 @@ class WorldScene extends Phaser.Scene {
         const list = RT.cells.get(i + ',' + j); if(!list) continue;
         for(const t of list){ const pts = [this.W(t.x - half, t.y - half, 0), this.W(t.x + half, t.y - half, 0), this.W(t.x + half, t.y + half, 0), this.W(t.x - half, t.y + half, 0)];
           if(onScreen(pts)) this.paveSlabOn(g, pts, d, t.x, t.y); } }
+      for(const t of RT.cut || []){ if(Math.abs(t.x - this.camX) > flatSpan || Math.abs(t.y - this.camY) > flatSpan) continue;   // (the slabs cut to a bank's lip: RIVER_HEAD)
+        const pts = [this.W(t.x - half, t.y - half, 0), this.W(t.x + half, t.y - half, 0), this.W(t.x + half, t.y + half, 0), this.W(t.x - half, t.y + half, 0)];
+        if(!onScreen(pts)) continue;
+        const dc0 = this.drawClip; this.drawClip = t.poly.map(q => this.W(q.x, q.y, 0));
+        try { this.paveSlabOn(g, pts, d, t.x, t.y); } finally { this.drawClip = dc0; } }
       const KW = KERB_STONE.w, KH = KERB_STONE.h, RH = ROAD_HALF;
       for(const E of RT.ends){
         if(Math.abs(E.n.x - this.camX) > flatSpan || Math.abs(E.n.y - this.camY) > flatSpan) continue;
@@ -129353,12 +129483,12 @@ class WorldScene extends Phaser.Scene {
       for(let k = 0; k < n; k++){ const d = H.steps[k][0]*B; amp.push(H.wob*d); ph.push([k*1.7 + 0.4, k*2.9 + 1.1]); run.push(H.run*d); }
       T = C.terr = { G, n, amp, ph, run, f1: Math.PI*2/(2.6*B), f2: Math.PI*2/(0.9*B) };
     }
-    const G = T.G, t0 = G.toe(x);
-    const edge = k => t0 - G.cum[k] + T.amp[k]*(0.62*Math.sin(x*T.f1 + T.ph[k][0]) + 0.38*Math.sin(x*T.f2 + T.ph[k][1]));
+    const G = T.G, t0 = G.toe(x), HR = hillRisers(x, t0);   // (the shelves' varied rises: hillRisers)
+    const edge = k => HR.foot[k];
     let e = edge(0);
     if(y > e) return { k: -1, z: 0, front: Infinity, back: y - e };
     for(let k = 0; k < T.n; k++){
-      const lip = e - T.run[k];
+      const lip = e - HR.run[k];
       if(y > lip) return null;                                   // on the riser
       const far = k < T.n - 1 ? edge(k + 1) : G.topY;
       if(y >= far) return { k, z: G.hgt[k + 1], front: lip - y, back: y - far };
@@ -144039,16 +144169,17 @@ class WorldScene extends Phaser.Scene {
   }
   /* TIPSEY PARKED (THE LIGHTHOUSE RUN's loan): his own body and paint, still, on the visitor bay -- drawn once into the
      building cache (lhQueue keys it by the spot), as drawNpcRobotBody puts a pose on the scene and takes it back */
-  drawTipseyParked(g, x, y, a, zB = 0, mv = null, tilt = null){      // (mv: { t, dir } -- rolling: wheels turning by t, the flag streaming; dir -1 backing)
+  drawTipseyParked(g, x, y, a, zB = 0, mv = null, tilt = null, strip = null){      // (mv: { t, dir } -- rolling: wheels turning by t, the flag streaming; dir -1 backing. strip: drawNpcRobotBody's -- the Tweakers taking him apart)
     const S = this, keep = {};
     for(const k of ['g', 'botX', 'botY', 'botZ', 'drawAngle', 'roll', 'pitch', 'pitchPivot', 'yaw', 'tipT', 'tipDir', 'tipU', 'tipStartRoll',
                     'lidAng', 'lidHingeFlip', 'state', 'speed', 'wheelPhase', 'flagLean', 'tilt', 'stuckAmt', 'slide', 'hjFace', 'rightT',
-                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked']) keep[k] = S[k];
+                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip']) keep[k] = S[k];
     S.g = g; S.botX = x; S.botY = y; S.botZ = zB; S.drawAngle = a; S.yaw = 0; S.tipT = 0; S.tipDir = 1; S.tipU = null; S.tipStartRoll = 0;
     S.roll = tilt ? tilt.roll : 0; S.pitch = tilt ? tilt.pitch : 0; S.pitchPivot = 0; S.lidAng = 0; S.lidHingeFlip = false; S.state = "play"; S.speed = 0; S.wheelPhase = 0; S.flagLean = 0;
     S.tilt = 0; S.stuckAmt = 0; S.slide = false; S.hjFace = false; S.rightT = 0; S._landMs = 1e9; S._land = null; S._xraySkip = true;
     S._gearWP = undefined; S._flagWind = mv ? 1 : 0; S._flagT = mv ? mv.t : 0; S._lidClacked = true;
     if(mv){ S.speed = 0.1; S.wheelPhase = mv.t*0.03*(mv.dir || 1); S.flagLean = -0.2; }
+    S._strip = strip; if(strip && strip.lid === false) S.lidAng = LOAD_ART.lidOpenAngle;   // (its lid off: his hollow open to the sky)
     try { S.drawBotBody(mv ? mv.t : 0, 16, true); }
     finally { for(const k of Object.keys(keep)) S[k] = keep[k]; }
   }
@@ -147554,7 +147685,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on && flyAirborne(this.ow)){ const gz = flyTerrainZ(this, this.botX, this.botY); camTargetZ = gz + (this.botZ - gz)*0.6; }
     /* A STORY'S LOOK (THE GETAWAY: the charter taking off): the target eased part way toward it -- the follow's own ease,
        no cut (R12) -- while he stays where it is watched from */
-    { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
+    { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null) || (typeof twkCamLook === 'function' ? twkCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
 
     /* doorSwing used to be checked here too, but it never added
        anything on the opening side (the door's target already flips
@@ -155830,7 +155961,7 @@ class WorldScene extends Phaser.Scene {
     const _navIn = !!(gpsNav && gpsNav.path && gpsInsideDoor(this));
     if(_navIn){ turnText = gpsNav.room && gpsNav.room._in ? (gpsNav.room.sayNow || gpsNav.room.say || "Straight ahead") : "Head outside"; navAlert = false; }   // (a leg to a spot in this very room: what it is, not the way out)
     document.body.classList.toggle("tpNavIn", _navIn);
-    { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = tc; }   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
+    { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = gpsNav && gpsNav.id && gpsNav.id !== 'twk' ? tc + " · " + timerText : tc; }   // (on another errand: his clock still shown, before its own)   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
     if(!_freeRoam && gpsTx) gpsTx.textContent = `${timerText} · ${distText} · ${turnText}${_stops}`;
     /* THE CHEVRON. Only on a nav leg (gpsAimErr returns null without
        one), and re-aimed every frame -- it is the one instrument here
@@ -162523,7 +162654,7 @@ function riverPieces(grid){
         if(Math.max(w0, w1) < SW - WH) add(3, quad(r, a0, a1, -SW, -WH - Math.max(w0, w1), 0, 0), 'pave', 1);                                          // (the quay, back of the bank's lip)
         { const ea = riverHeadE(r.y, a0), eb = riverHeadE(r.y, a1);
           add(3, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, SW + D + 60, 0), P(r, a0, SW + D + 60, 0)], 'pave', 1);
-          add(4, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, WH + eb + 46, 0), P(r, a0, WH + ea + 46, 0)], 0x7a6f58, 1); } }   // (its lip: the bank's earth along the quay's edge, over the slabs)                 // (east: from the bank's lip, over the sunk water's reach where it is steep)
+          add(4, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, WH + eb + 14, 0), P(r, a0, WH + ea + 14, 0)], 0x7a6f58, 1); } }   // (its lip: the bank's earth along the quay's edge, over the slabs)                 // (east: from the bank's lip, over the sunk water's reach where it is steep)
     }
     if(r.north){ /* the quay paved right to the hills' foot and the bank's lip, west of the head (no lawn left in the slabs' steps) */
       const pL = -SW - 640, pR = -WH - hillBankW(r.y) - 4, m = 14, toeA = p => { try { return mirEdge(0, r.x + p) - r.y; } catch(e){ return 0; } };
@@ -162601,16 +162732,29 @@ function riverTiles(grid){
       if(x - T2/2 < x0 - 1 || y - T2/2 < y0 - 1 || x + T2/2 > x1 + 1 || y + T2/2 > y1 + 1) continue;
       if(E && classifyAt(E, x, y) === 'road') continue;
       put(x, y); } };
-  const ends = [];
+  const ends = [], cut = [];
+  /* slabs from xFar to a lip x = lip(y) (keepW: the slabs west of it), rows y0..y1: whole ones put, the rest cut to the lip */
+  const edgeTiles = (lip, keepW, y0, y1, xFar) => {
+    for(let yy = Math.floor(y0/T2)*T2; yy < y1; yy += T2){ const ya = Math.max(yy, y0), yb = Math.min(yy + T2, y1); if(yb - ya < 2) continue;
+      const la = lip(ya), lb = lip(yb), f = q => { const l = la + (lb - la)*(q.y - ya)/(yb - ya); return keepW ? l - q.x : q.x - l; };
+      const xA = keepW ? xFar : Math.min(la, lb), xB = keepW ? Math.max(la, lb) : xFar;
+      for(let xx = Math.floor(xA/T2)*T2; xx < xB; xx += T2){
+        const cs = [{ x: xx, y: ya }, { x: xx + T2, y: ya }, { x: xx + T2, y: yb }, { x: xx, y: yb }], poly = [];
+        for(let k = 0; k < 4; k++){ const P0 = cs[k], P1 = cs[(k + 1) % 4], f0 = f(P0), f1 = f(P1);
+          if(f0 >= 0) poly.push(P0);
+          if((f0 >= 0) !== (f1 >= 0)){ const t = f0/(f0 - f1); poly.push({ x: P0.x + (P1.x - P0.x)*t, y: P0.y + (P1.y - P0.y)*t }); } }
+        if(poly.length < 3) continue;
+        if(poly.length === 4 && ya === yy && yb === yy + T2 && cs.every(q => f(q) >= 0)) put(xx + T2/2, yy + T2/2);
+        else cut.push({ x: xx + T2/2, y: yy + T2/2, poly }); } }
+  };
   for(const r of RR.runs){
     if(r.sand) continue;
     for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : (r.north || r.nb === 'board') ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
       if(r.north && sd < 0) for(let xx = Math.floor((r.x - SW - 640)/T2)*T2; xx + T2 <= r.x - WH - hillBankW(r.y) - 4; xx += T2){
         const t = Math.max(mirEdge(0, xx), mirEdge(0, xx + T2)); tileRect(xx, t, xx + T2, Math.ceil((r.y + 240)/T2)*T2, false); }
-      if(r.north && sd < 0) for(let yy = Math.floor(r.y/T2)*T2; yy < r.y + RIVER_HEAD; yy += T2){ const a = yy - r.y, w = Math.max(hillBankW(yy)*riverHeadEase(a/RIVER_HEAD), hillBankW(yy + T2)*riverHeadEase((a + T2)/RIVER_HEAD)) + 4;
-        tileRect(r.x - SW, Math.max(yy, r.y), r.x - WH - Math.max(C, w), yy + T2, false); }
-      if(r.north && sd > 0) for(let yy = Math.floor(r.y/T2)*T2; yy < r.y + RIVER_HEAD; yy += T2){ const a = yy - r.y, e = Math.max(riverHeadE(r.y, a), riverHeadE(r.y, a + T2));
-        tileRect(r.x + WH + Math.max(C, e) + 46, Math.max(yy, r.y), r.x + pB, yy + T2, false); }
+      if(r.north){ /* the head: slabs right to each bank's lip, the ones it crosses cut along it (laid clipped in the finish) */
+        const lip = sd < 0 ? (y => r.x - WH - hillBankW(y)*riverHeadEase((y - r.y)/RIVER_HEAD) - 4) : (y => r.x + WH + Math.max(C, riverHeadE(r.y, y - r.y)) + 14);
+        edgeTiles(lip, sd < 0, r.y, r.y + RIVER_HEAD + (sd < 0 ? 0 : 0), sd < 0 ? r.x - SW : r.x + pB); }
       const a0 = r.north ? Math.max(r.qa, RIVER_HEAD) : r.qa, a1 = r.qb, p0 = r.f === 0 ? { x: r.x + a0, y: r.y + pA } : { x: r.x + pA, y: r.y + a0 }, p1 = r.f === 0 ? { x: r.x + a1, y: r.y + pB } : { x: r.x + pB, y: r.y + a1 };
       tileRect(Math.min(p0.x, p1.x), Math.min(p0.y, p1.y), Math.max(p0.x, p1.x), Math.max(p0.y, p1.y), false); }
     for(const d of r.decks) if(d.kind === 'street'){
@@ -162620,7 +162764,7 @@ function riverTiles(grid){
       if(n && n.conn.filter(Boolean).length === 1 && !ends.some(q => q.n === n)) ends.push({ n, k: n.conn.indexOf(true) });
     }
   }
-  return (grid._riverTiles = { cells: out, ends, endSet: new Set(ends.map(E => E.n)) });
+  return (grid._riverTiles = { cells: out, ends, endSet: new Set(ends.map(E => E.n)), cut });
 }
 /* THE QUAYS' RAILINGS AND FURNITURE (B13: a quay over sunk water is guarded and furnished as the street it was). A railing
    along each quay's coping wherever the water lies open below it -- the city's dark iron: posts every RAIL.post and two rails --
@@ -162643,7 +162787,7 @@ function riverFurn(grid){
         if(open.some(([o0, o1]) => a < o1 && a1 > o0)) continue;
         rails.push(r.f === 0 ? { x0: r.x + a, x1: r.x + a1, y: r.y + p0, f: 0, a0: a } : { y0: r.y + a, y1: r.y + a1, x: r.x + p0, f: 1, a0: a }); }
       if(r.north){ /* the head (RIVER_HEAD): the railing on along each bank's lip, round its curve to the hills' foot */
-        const m = 10, lipP = a => sd < 0 ? -(WH + hillBankW(r.y + a)*riverHeadEase(a/RIVER_HEAD) + 4 + 12) : WH + riverHeadE(r.y, a) + 23;
+        const m = 10, lipP = a => sd < 0 ? -(WH + hillBankW(r.y + a)*riverHeadEase(a/RIVER_HEAD) + 4 + 8) : WH + Math.max(C, riverHeadE(r.y, a)) + 22;
         for(let i = 0; i < m; i++){ const a0 = RIVER_HEAD*i/m + (i === 0 && sd > 0 ? 40 : 0), a1 = RIVER_HEAD*(i + 1)/m + (i === m - 1 ? 20 : 0);
           rails.push({ seg: true, ax: r.x + lipP(a0), ay: r.y + a0, bx: r.x + (i === m - 1 ? sd*(WH + C*0.5) : lipP(a1)), by: r.y + a1 }); } }
       if(r.north || r.nb === 'board') continue;                  // (the furniture on the town's reaches only)
@@ -164527,8 +164671,8 @@ function mirT(){
   return (_mirT = { G, n, amp, ph, run, f1: Math.PI*2/(2.6*B), f2: Math.PI*2/(0.9*B) });
 }
 /* riser k's foot and crest at x (northHillPolys' edgeY / lipY) */
-function mirEdge(k, x){ const T = mirT(); return T.G.toe(x) - T.G.cum[k] + T.amp[k]*(0.62*Math.sin(x*T.f1 + T.ph[k][0]) + 0.38*Math.sin(x*T.f2 + T.ph[k][1])); }
-function mirLip(k, x){ return mirEdge(k, x) - mirT().run[k]; }
+function mirEdge(k, x){ const T = mirT(); return hillRisers(x, T.G.toe(x)).foot[k]; }   // (the shelves' varied rises: hillRisers -- kept plain over Mirador and the river, HILL_JOG.keep)
+function mirLip(k, x){ const T = mirT(), R = hillRisers(x, T.G.toe(x)); return R.foot[k] - R.run[k]; }
 /* the ground's height at (x, y) in the north hills: the bench 0, a shelf its height, a riser its slope (as drawn) */
 function miradorGroundZ(x, y){
   const T = mirT(), hg = T.G.hgt;
@@ -164914,9 +165058,9 @@ function northHillPolys(o){
   const { toe, toePlain, toeSV } = northHillToeFn(o);
   const f1 = Math.PI*2/(2.6*B), f2 = Math.PI*2/(0.9*B);
   const wob = (k, x) => amp[k]*(0.62*Math.sin(x*f1 + ph[k][0]) + 0.38*Math.sin(x*f2 + ph[k][1]));
-  const runOf = k => H.run*H.steps[k][0]*B;
-  const edgeY = (k, x) => toe(x) - cum[k] + wob(k, x);   // riser foot of shelf k
-  const lipY  = (k, x) => edgeY(k, x) - runOf(k);         // riser crest = shelf k's near edge
+  const runOf = k => H.run*H.steps[k][0]*B;                // (the plain run: the windows' reach; the drawn one is hillRisers')
+  const edgeY = (k, x) => hillRisers(x, toe(x)).foot[k];   // riser foot of shelf k (the shelves' varied rises: hillRisers)
+  const lipY  = (k, x) => { const R = hillRisers(x, toe(x)); return R.foot[k] - R.run[k]; };   // riser crest = shelf k's near edge
   /* the plateau begins north of every possible last-shelf lip */
   const yP = northHillsTopY(toeSV);
   const zTop = hgt[n];
@@ -165080,7 +165224,7 @@ function northHillPolys(o){
     const crest0 = hillShade(col, 1.07);
     const ys = [toePlain - cum[k], toeSV - cum[k], toePlain - cum[k+1], toeSV - cum[k+1]];
     if(k === n - 1) ys.push(yP);
-    const [a0, a1] = win(ys, z0, z1, (amp[k] + runOf(k))*2 + S);
+    const [a0, a1] = win(ys, z0, z1, (amp[k] + runOf(k))*2 + S + (k ? H.steps[k - 1][0]*B : 0));   // (+ how far a riser may be thrown down: hillRisers)
     if(a0 > a1) continue;
     /* o.dry (x, y -> the east edge's dryness, eastDryAt): past the city's east edge the shelves dry as the band below them
        does, to the range's rock (eastTone) -- shelf, riser, crest and foot alike -- so the north-east corner turns without a
@@ -165097,7 +165241,8 @@ function northHillPolys(o){
          step down ON the one below instead of stacking flat stripes.
          Laid in patches front to back, each its own turf tone (ONE
          GROUND: hillShelfTone), then the grassy shelves' blade grain */
-      { const R = HILL_TURF.rows, la = lipY(k, xa), lb = lipY(k, xb), fa = farY(xa) + footW, fb = farY(xb) + footW;
+      const la = lipY(k, xa), lb = lipY(k, xb), fwa = Math.min(footW, (la - farY(xa))*0.5), fwb = Math.min(footW, (lb - farY(xb))*0.5);   // (the foot's shade never wider than half a narrowed shelf)
+      { const R = HILL_TURF.rows, fa = farY(xa) + fwa, fb = farY(xb) + fwb;
         for(let r = 0; r < R; r++){
           const t0 = r/R, t1 = (r + 1)/R, tm = (r + 0.5)/R;
           const ym = (la + lb)/2 + ((fa + fb) - (la + lb))/2*tm, tone = hillShelfTone(k, tm, xm, ym);
@@ -165105,7 +165250,7 @@ function northHillPolys(o){
             dT ? dT(tone, xm, ym) : tone);
         }
         if(HILL_TURF.grain[k] && dc === col) out.push({ gr: [xa, xb, Math.max(fa, fb), Math.min(la, lb), z1, k] }); }   // (none where it has dried)
-      if(footW) P([[xa, farY(xa) + footW, z1], [xb, farY(xb) + footW, z1], [xb, farY(xb), z1], [xa, farY(xa), z1]], footC);
+      if(footW) P([[xa, farY(xa) + fwa, z1], [xb, farY(xb) + fwb, z1], [xb, farY(xb), z1], [xa, farY(xa), z1]], footC);
       /* riser, shaded by where its face points. An edge run along +x has
          normal (-dy, dx); light comes from +y and a touch of -x, the side
          every storefront in the game is lit from. */
