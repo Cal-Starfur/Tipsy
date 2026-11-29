@@ -7143,8 +7143,8 @@ const FURNISH_CLEAR = 340;
    pieces, which is where any frame-rate cost will show up first. */
 const FURNISH_SPACING = 250;
 const FURNISH_GAP     = 0.34;
-/* THE HILLS DRAWN, SHADED (hillShadeGround): alpha per unit of drawn grade (k), capped; the light's side lit at litK of it */
-const HILL_SHADE = { div: 8, k: 10, max: 0.5, min: 0.015, dark: 0x1c2430, lit: 0xfff4dc, litK: 0.6 };
+/* THE TOWN'S RELIEF ON THE GROUND (hillShadeGround): the map's shade in cells of res, at most darkA dark or litA light */
+const HILL_SHADE = { res: 100, gain: 9, darkA: 0.5, litA: 0.34, min: 0.01, dark: 0x1c2a22, lit: 0xfff6e0 };
 /* the ground cache's dials (see GROUND CACHE in WorldScene) */
 /* S 1024, not 512: the pass's culling is coarse, so a 512 tile cost 90% of a
    whole-screen pass (4.2 ms vs 4.6, headless) for a fifth of its area --
@@ -122835,25 +122835,57 @@ class WorldScene extends Phaser.Scene {
     eastGroundLate(this, g, onScreen);      // THE EAST EDGE's trailhead: its walk in over the rim's lawn, its pad (eastGroundLate)
     this.hillShadeGround(g, onScreen);      // THE HILLS DRAWN: the slopes shaded away from the light, lit toward it (HILL_SHADE)
   }
-  /* THE HILLS DRAWN, SHADED (BEND.lift): a rise alone barely reads from above, so the ground and the streets on it are shaded as
-     the map's relief is -- darker on a slope turned from the north-west light, lighter on one turned to it -- in cells an eighth
-     of a block, laid over the whole ground pass (in the ground cache: painted once per tile). Buildings and props stand clear of it. */
+  /* THE TOWN'S RELIEF ON THE GROUND, AS THE MAP HAS IT (Sir, 2026-11-29: "the idea was that we want this type of texture in the game"):
+     the map's own height field -- the town's lie of the land (topoZ) with the mountains' crinkle over it, as hilly as the hood, a
+     trace in The Flats (mapTopoOverlay's) -- hill-shaded the map's way (lit where it falls toward +x+y, shaded where it rises), in
+     cells of HILL_SHADE.res, laid over the ground inside the blocks: lawns, parks and lots; the streets and sidewalks stay clean, as
+     on the map. Painted once per ground-cache tile. */
   hillShadeGround(g, onScreen){
     if(!BEND.on || !BEND.lift) return;
-    const HS = HILL_SHADE, h = BLOCK/HS.div, R = (this.vpW()/this.K)*0.9 + BEND.amp*BLOCK*1.5 + 600;
-    const x0 = Math.max(0, Math.floor((this.camX - R)/h)*h), x1 = Math.min(BEND.cols*BLOCK, this.camX + R);
-    const y0 = Math.max(0, Math.floor((this.camY - R)/h)*h), y1 = Math.min(BEND.rows*BLOCK, this.camY + R);
-    const L = 1/Math.SQRT2;
-    for(let y = y0; y < y1; y += h) for(let x = x0; x < x1; x += h){
-      if(Math.abs(x + h/2 - this.camX) + Math.abs(y + h/2 - this.camY) > R*1.2) continue;
-      const zc = hillLiftAt(x + h, y + h), za = hillLiftAt(x, y), zb = hillLiftAt(x + h, y), zd = hillLiftAt(x, y + h);
-      const gx = ((zb - za) + (zc - zd))/(2*h), gy = ((zd - za) + (zc - zb))/(2*h);
-      const k = (gx*L + gy*L)*HS.k;                     // (+: rising away from the light's side, facing it)
-      const a = Math.min(HS.max, Math.abs(k));
-      if(a < HS.min) continue;
-      const pts = [this.W(x, y, 0), this.W(x + h, y, 0), this.W(x + h, y + h, 0), this.W(x, y + h, 0)];
-      if(!onScreen(pts)) continue;
-      g.fillStyle(k > 0 ? HS.lit : HS.dark, a*(k > 0 ? HS.litK : 1)); g.fillPoints(pts, true, true);
+    const HS = HILL_SHADE, r = HS.res, B = BLOCK, E = ROAD_HALF + SIDEWALK_W + KERB_STONE.w;
+    /* the world under this view: its screen corners back through the camera, then out of the bend (and the rise) by a few steps */
+    const K = this.K, cx = this.cx, cy = this.cy, w = this.vpW(), h = this.vpH();
+    let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
+    for(const [sx, sy] of [[0, 0], [w, 0], [0, h], [w, h], [w/2, h/2]]){
+      const a = (sx - cx)/K, b = 2*(sy - cy)/K, bx = (a + b)/2 + this.camX, by = (b - a)/2 + this.camY;
+      let px = bx, py = by;
+      for(let it = 0; it < 4; it++){ const q = bendXY(px, py); px -= q.x - bx; py -= q.y - by; }
+      X0 = Math.min(X0, px); X1 = Math.max(X1, px); Y0 = Math.min(Y0, py); Y1 = Math.max(Y1, py);
+    }
+    const pad = 3*r + 400, x0 = Math.max(0, Math.floor((X0 - pad)/r)*r), x1 = Math.min(BEND.cols*B, X1 + pad);
+    const y0 = Math.max(0, Math.floor((Y0 - pad)/r)*r), y1 = Math.min(BEND.rows*B, Y1 + pad);
+    const nx = Math.ceil((x1 - x0)/r) + 3, ny = Math.ceil((y1 - y0)/r) + 3;
+    if(!(nx > 3 && ny > 3)) return;
+    /* the field on a lattice one cell wider all round (the slopes at its edge) */
+    const Z = new Float32Array(nx*ny);
+    for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
+      const x = x0 + (i - 1)*r, y = y0 + (j - 1)*r, u = x/B, v = y/B;
+      const k = 1 - Math.abs(topoN(u/0.55 + 0.3*v, v/0.55 - 0.2*u, 313)), k2 = topoN(u/0.23 - 0.4*v, v/0.23 + 0.3*u, 317);
+      Z[j*nx + i] = topoZ(x, y) + MAP_TOPO.crinkle*(0.25 + topoHill(u, v))*(k*k*0.8 + 0.35*k2);
+    }
+    /* the shade at each lattice point (the map's: + where it falls toward +x+y, lit), then each cell laid with its corners' own
+       shade, blended across it (fillGradientStyle: smooth as the map's raster, not a cell's flat square) */
+    const SH = new Float32Array(nx*ny);
+    for(let j = 1; j < ny - 1; j++) for(let i = 1; i < nx - 1; i++){ const o = j*nx + i;
+      SH[o] = Math.max(-1, Math.min(1, ((Z[o - 1] - Z[o + 1]) + (Z[o - nx] - Z[o + nx]))*MAP_TOPO.K*80/r*HS.gain)); }
+    const ink = v => v > 0 ? HS.lit : HS.dark, al = v => Math.abs(v)*(v > 0 ? HS.litA : HS.darkA);
+    for(let j = 1; j < ny - 2; j++) for(let i = 1; i < nx - 2; i++){
+      const o = j*nx + i, s00 = SH[o], s10 = SH[o + 1], s01 = SH[o + nx], s11 = SH[o + nx + 1];
+      if(Math.max(al(s00), al(s10), al(s01), al(s11)) < HS.min) continue;
+      const cx0 = x0 + (i - 1)*r, cy0 = y0 + (j - 1)*r;
+      let ax = cx0, ay = cy0, bx = cx0 + r, by = cy0 + r;
+      /* inside the block only: clipped to its ground between the sidewalks */
+      const bi = Math.floor((ax + bx)/2/B), bj = Math.floor((ay + by)/2/B);
+      ax = Math.max(ax, bi*B + E); bx = Math.min(bx, (bi + 1)*B - E); ay = Math.max(ay, bj*B + E); by = Math.min(by, (bj + 1)*B - E);
+      if(bx - ax < 1 || by - ay < 1) continue;
+      const P00 = this.W(ax, ay, 0), P10 = this.W(bx, ay, 0), P11 = this.W(bx, by, 0), P01 = this.W(ax, by, 0);
+      if(!onScreen([P00, P10, P11, P01])) continue;
+      const sv = (x, y) => { const u = (x - cx0)/r, v = (y - cy0)/r; return (s00*(1 - u) + s10*u)*(1 - v) + (s01*(1 - u) + s11*u)*v; };
+      const v00 = sv(ax, ay), v10 = sv(bx, ay), v11 = sv(bx, by), v01 = sv(ax, by);
+      g.fillGradientStyle(ink(v00), ink(v10), ink(v01), ink(v11), al(v00), al(v10), al(v01), al(v11));
+      g.fillTriangle(P00.x, P00.y, P10.x, P10.y, P01.x, P01.y);
+      g.fillGradientStyle(ink(v11), ink(v01), ink(v10), ink(v00), al(v11), al(v01), al(v10), al(v00));
+      g.fillTriangle(P11.x, P11.y, P01.x, P01.y, P10.x, P10.y);
     }
   }
   drawWorld(t){
