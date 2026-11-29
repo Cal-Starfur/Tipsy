@@ -31038,8 +31038,10 @@ function ctgGatehouseDepth(){
    is the house's own line -- W31: a room never runs toward the street -- so the bay's door is on the room's front wall) */
 const twLab = (x, y) => [460 - (24285.5 - x)/1.3, (y - 24288)/1.3];
 /* THE TWEAKERS' DEAD HUMANOID: Gideon's own body in the stock white, its eyes X'd out (eyeShape 'x'), looked up once */
-let TWK_DEAD_LOOK = null;
-function twkDeadLook(){ if(TWK_DEAD_LOOK) return TWK_DEAD_LOOK; const sv = GD_LIVE; GD_LIVE = { eyeShape: 'x' }; try { TWK_DEAD_LOOK = gideonParts(); } finally { GD_LIVE = sv; } return TWK_DEAD_LOOK; }
+const TWK_DEAD_LOOK = new Map();
+function twkDeadLook(id){ const k = id || ''; if(TWK_DEAD_LOOK.has(k)) return TWK_DEAD_LOOK.get(k);
+  const pr = id && GD_PRESETS.find(q => q.id === id), live = {}; if(pr) for(const [kk, v] of Object.entries(pr.set)) live[kk[1].toLowerCase() + kk.slice(2)] = v;   // (a preset's look, as gideonPartsOf reads it)
+  live.eyeShape = 'x'; const sv = GD_LIVE; GD_LIVE = live; let L; try { L = gideonParts(); } finally { GD_LIVE = sv; } TWK_DEAD_LOOK.set(k, L); return L; }
 /* THE GARAGE WING'S PLAN (the house walk-in kit, docs/kits/walkin-house-recipe.md): the garage a 0..400 x b 340..1360, its walls 30, the side
    doors b 670..790, the house from a 500 */
 const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340, front: 199 };   // (front: the lot on past the room's front to the pavement, the house's lab b -130 to 0)   // (westTall: the house's west wall full height to the garage's back line)
@@ -62274,9 +62276,9 @@ function houseCanopy(fn){
       if(what === 'wheels') for(const [da, db] of [[-7, -3], [-2, 6], [7, 4]]) cyl(a + da, b + db, 18, 23, 7, botCol.tyre);
       else for(const [da, db, col] of [[-9, -5, '#3a5a8a'], [3, -5, '#c8a464'], [-6, 4, '#2f6f3a'], [6, 4, '#3a5a8a']]) box(a + da - 5, a + da + 5, b + db - 3, b + db + 3, 18, 25, col, shade(col, .85), shade(col, .7)); };   /* (back to front: W37) */
     /* (its blocks in its own piece, the robot over them -- the fx after its piece; on blocks it stands 10 up, a shell 6 down: its tray on the floor) */
-    const botAt = (a, b, phase) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 26, b + 26, phase === 'shell' ? 40 : 56, 'robot')],
+    const botAt = (a, b, phase, skin) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 26, b + 26, phase === 'shell' ? 40 : 56, 'robot')],
       draw: () => { if(phase === 'blocks') for(const da of [-14, 14]) box(a + da - 6, a + da + 6, b - 14, b + 14, 0, 16, '#9a968c', '#8a867c', '#76726a'); },
-      fx: { strip: { a, b, z: phase === 'blocks' ? 10 : phase === 'shell' ? -6 : 0, lid: phase === 'whole' || phase === 'tipped' ? 0 : LOAD_ART.lidOpenAngle, strip: STRIP[phase] || STRIP.whole, tip: phase === 'tipped' } } });
+      fx: { strip: { a, b, z: phase === 'blocks' ? 10 : phase === 'shell' ? -6 : 0, lid: phase === 'whole' || phase === 'tipped' ? 0 : LOAD_ART.lidOpenAngle, strip: STRIP[phase] || STRIP.whole, tip: phase === 'tipped', skin } } });
     const crateAt = (a, b, what) => items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 14, b + 14, 25, 'crate')], draw: () => partsCrate(a, b, what) });
     const lidAt = (a, b) => items.push({ a, b, z: 0, draw: () => { box(a - 24, a + 24, b - 18, b + 18, 0, 3, botCol.top, botCol.side, botCol.end); F(a - 24, a + 24, 0.5, 2.5, botCol.stripe, null, 0, b + 18.2); } });
     const stackAt = (a, b) => items.push({ a, b, z: 0, solids: [solid(a - 9, a + 9, b - 9, b + 9, 30, 'wheels')], draw: () => { for(let k = 0; k < 5; k++){ cyl(a, b, k*5, k*5 + 5, 8, botCol.tyre); plateCircle(a, b, k*5 + 5.1, 3, botCol.hub, null, 0); } } });
@@ -62310,17 +62312,19 @@ function houseCanopy(fn){
     const wreckAt = (kind, a, b, o) => { const tall = { humanoid: 150, patrolbot: o.build === 'pdog' ? 60 : 140, courierbot: 110 }[kind] || 60, ra = 32;
       const b0 = o.roll > 0 ? b - tall : b - 26, b1 = o.roll < 0 ? b + tall : b + 26;
       items.push({ a, b, z: 0, solids: [solid(a - ra, a + ra, b0, b1, o.roll ? 36 : 60, 'robot')], draw: () => {}, fx: { wreck: Object.assign({ a, b, kind }, o) } }); };
-    botAt(300, 560, 'whole'); botAt(330, 640, 'tipped');
-    wreckAt('courierbot', 210, 560, { fdir: 1 }); wreckAt('patrolbot', 150, 1300, { fdir: 0, roll: Math.PI/2 });
-    botAt(110, 600, 'lid'); lidAt(110, 660);
-    botAt(320, 780, 'blocks'); stackAt(372, 780);
-    botAt(320, 1160, 'shell'); crateAt(80, 1180, 'wheels'); crateAt(80, 1230, 'boards');
+    /* (each in a skin of its own -- Sir, 2026-11-29: "the bots can have various skins": Tipsey's skins on his kind, the couriers' and patrol robots'
+       costumes, the dogs' builds, the humanoids' presets) */
+    botAt(300, 560, 'whole', 'neon-courier'); botAt(330, 640, 'tipped', 'yellow-cab');
+    wreckAt('courierbot', 210, 560, { fdir: 1, build: 'courier', bSkin: 'courier:chef' }); wreckAt('patrolbot', 150, 1300, { fdir: 0, roll: Math.PI/2, build: 'patrol', bSkin: 'patrol:mallcop' });
+    botAt(110, 600, 'lid', 'police'); lidAt(110, 660);
+    botAt(320, 780, 'blocks', 'medic'); stackAt(372, 780);
+    botAt(320, 1160, 'shell', 'trash-panda'); crateAt(80, 1180, 'wheels'); crateAt(80, 1230, 'boards');
     /* in the house: one on the floor by the bench with its lid off, a shell, one up on blocks, crates */
-    botAt(700, 400, 'lid'); lidAt(760, 400);
-    botAt(980, 300, 'blocks'); stackAt(1032, 300);
-    botAt(780, 1170, 'shell');
-    wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2 }); wreckAt('patrolbot', 1390, 610, { fdir: 3, build: 'pdog', bSkin: 'pdog:k9' });
-    wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2 }); wreckAt('humanoid', 870, 470, { fdir: 1 }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:dalmatian' });
+    botAt(700, 400, 'lid', 'airport-shuttle'); lidAt(760, 400);
+    botAt(980, 300, 'blocks', 'tiger-shark'); stackAt(1032, 300);
+    botAt(780, 1170, 'shell', 'goth');
+    wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2, look: 'chef' }); wreckAt('patrolbot', 1390, 610, { fdir: 3, build: 'pdog', bSkin: 'pdog:k9' });
+    wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2, build: 'courier', bSkin: 'courier:bee' }); wreckAt('humanoid', 870, 470, { fdir: 1, look: 'cratewell' }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:dalmatian' });
     /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
     items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
@@ -116850,12 +116854,12 @@ class WorldScene extends Phaser.Scene {
          eyeShape 'x'); the Tweakers' haul; cached as a still piece) */
       else if(it.fx && it.fx.wreck){ const c = it.fx.wreck, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|wreck|" + n, cx, cy, gg => { const xe = this._xEyes, rp = this._roomPerson; this._xEyes = true; this._roomPerson = true;
-          try { if(c.kind === 'humanoid') this.drawBot(gg, 'humanoid', cx, cy, cz, 0, c.fdir || 0, 0, 0, { look: twkDeadLook(), roll: c.roll || 0, walk: 0 });
+          try { if(c.kind === 'humanoid') this.drawBot(gg, 'humanoid', cx, cy, cz, 0, c.fdir || 0, 0, 0, { look: twkDeadLook(c.look), roll: c.roll || 0, walk: 0 });
                 else this.drawRoomBot(gg, { kind: 'bot', botKind: c.kind, bSkin: c.bSkin || null, build: c.build || null, fdir: c.fdir || 0, data: { roll: c.roll || 0, pitch: c.pitch || 0, pitchSg: c.pitchSg || 0 } }, cx, cy, cz, 0, name, G, K); }
           finally { this._xEyes = xe; this._roomPerson = rp; } }) }); }
       else if(it.fx && it.fx.strip){ const c = it.fx.strip, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|strip|" + n, cx, cy, gg => this.drawNpcRobotBody(gg, 0, { x: cx, y: cy, z: cz, fwd: { x: 1, y: 0 }, side: { x: 0, y: sb },
-          ku: c.tip ? { a: 0, b: 1 } : { a: 0, b: 0 }, tipT: c.tip ? 1 : 0, lidAng: c.lid || 0, wheelPhase: 0, moving: false, knocked: !!c.tip, strip: c.strip || null })) }); }   // (c.tip: over on its side)
+          ku: c.tip ? { a: 0, b: 1 } : { a: 0, b: 0 }, tipT: c.tip ? 1 : 0, lidAng: c.lid || 0, wheelPhase: 0, moving: false, knocked: !!c.tip, strip: c.strip || null, skin: c.skin || null })) }); }   // (c.tip: over on its side; c.skin: one of Tipsey's skins)
       else if(it.fx && it.fx.car){ const c = it.fx.car, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|car|" + n, cx, cy, gg => { const sv = this._paintIdx; this._paintIdx = null;
           try { if(c.prop) this.drawProp(gg, c.kind, cx, cy, 0, c.fdir || 0, cz, 0, c.seed != null ? c.seed : null, c.data || null);   // (c.prop: a van or truck -- the vehicle art's own drawer: the Tweakers' van in their garage)
@@ -143117,7 +143121,7 @@ class WorldScene extends Phaser.Scene {
                     '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip']) keep[k] = S[k];
     const skin = Object.assign({}, SKIN);
     for(const k of Object.keys(SKIN)) delete SKIN[k];
-    Object.assign(SKIN, SKIN_BASE, ROBOT_NPC);
+    Object.assign(SKIN, SKIN_BASE, (o.skin && SKIN_PALETTES[o.skin]) || ROBOT_NPC);   // (o.skin: one of Tipsey's own skins -- the Tweakers' haul, each its own)
     const m = Math.sign(o.fwd.x*o.side.y - o.fwd.y*o.side.x) || 1;
     const U = { a: o.ku.a || 0, b: o.ku.a ? 0 : -(o.ku.b || 0)*m };           // (tipDir +1 is a fall to his -y; the robot's +b is his +y*m)
     S.g = g; S.botX = o.x; S.botY = o.y; S.botZ = o.z || 0; S.drawAngle = Math.atan2(o.fwd.y, o.fwd.x); S.yaw = 0;
