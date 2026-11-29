@@ -63853,40 +63853,47 @@ function houseCanopy(fn){
        wall a workbench under a pegboard, a bike; gas cans and tyres either side of the van ---- */
     houseWingItems(items, WG);
     /* THE ROBOTS THEY STRIP FOR PARTS (Sir, 2026-11-28: "these tweekers are grabbing up all the robots and harvesting them for parts to sell so there
-       should be more bots in various phases of deconstruction"): the street's delivery robots (drawProp 'robot', Tipsey's body: BODY 52 x 40, its
-       hull 14..54 on WHEEL's six), along a, each its own piece at its own place, back to front in each (the far wheels, the hull, what is on it,
-       the near wheels -- W37). Phases: 'whole' (taken, waiting its turn, a rope round it), 'lid' (its lid off on the floor beside it, its insides
-       showing: the battery, the boards, the wires), 'blocks' (up on two blocks, its wheels off and stacked by it), 'shell' (gutted: on the floor,
-       its side panels off, nothing in it); and the parts they sell, sorted in crates */
-    const botCol = { top: '#f1f1ec', side: '#dcdcd6', end: '#c6c6c0', stripe: '#2e6fd1', tyre: '#1c1d20', hub: '#8a8e94', dark: '#26282c' };
-    const wheels = (a, b, side) => { for(const x of WHEEL.xs) soapDisc(a + x, b + side*BODY.hy + side*2, 2, WHEEL.r, 'b', 0, botCol.tyre); };
-    const hull = (a, b, z0, open) => {
-      const { hx, hy } = BODY, z1 = z0 + (BODY.z1 - BODY.z0);
-      box(a - hx, a + hx, b - hy, b + hy, z0, z1, open ? botCol.dark : botCol.top, botCol.side, botCol.end);
-      F(a - hx, a + hx, z0 + 16, z0 + 22, botCol.stripe, null, 0, b + hy + 0.2);                                                    // (its stripe)
-      if(open){   // (looking in: its rim, the battery pack, a board, the loose wires)
-        T(a - hx + 2, a + hx - 2, b - hy + 2, b + hy - 2, z1 - 6, '#3a3d42');
-        box(a - 16, a + 2, b - 12, b + 4, z1 - 6, z1 - 1, '#2f6f3a', '#285f32', '#1f4a27');
-        box(a + 6, a + 20, b - 8, b + 10, z1 - 6, z1 - 2, '#3a5a8a', '#2f4a72', '#243a5a');
-        for(const [c, d] of [['#d04030', 3], ['#e0c030', -5], ['#3060d0', 9]]) tube(a - 4, b + d, z1 - 2, a + 10 + d, b + hy + 6, z1 - 10 - d, 0.8, c); } };
+       should be more bots in various phases of deconstruction"; "lets use the draw of tipsey for the deconstruted rotbots not a generic version"):
+       the street's delivery robots in TIPSEY'S OWN BODY and the street robots' paint (fx.strip: drawNpcRobotBody with its strip), along a, each its
+       own piece at its own place. Phases: 'whole' (taken, waiting its turn), 'lid' (its lid off, on the floor beside it, its insides showing in its
+       hollow: the battery, a board), 'blocks' (up on two blocks, its wheels off and stacked by it, its lid off), 'shell' (gutted: on the floor, no
+       wheels, no lid, nothing in it); and the parts they sell, sorted in crates */
+    const botCol = { top: '#f1f1ec', side: '#dcdcd6', end: '#c6c6c0', stripe: '#2e6fd1', tyre: '#1c1d20', hub: '#8a8e94' };
+    const STRIP = { whole: null, lid: { lid: false, flag: false, guts: true, xEyes: true }, blocks: { lid: false, flag: false, wheels: false, guts: true, xEyes: true }, shell: { lid: false, flag: false, wheels: false, xEyes: true } };   // (the broken-down ones' eyes X'd out: Sir, 2026-11-28)
     const partsCrate = (a, b, what) => { box(a - 18, a + 18, b - 14, b + 14, 0, 22, '#2f5f8f', '#2f5f8f', '#244a70'); T(a - 15, a + 15, b - 11, b + 11, 21, '#16283c');
       if(what === 'wheels') for(const [da, db] of [[-7, -3], [-2, 6], [7, 4]]) cyl(a + da, b + db, 18, 23, 7, botCol.tyre);
-      else for(const [da, db, col] of [[-9, -5, '#3a5a8a'], [3, -5, '#c8a464'], [-6, 4, '#2f6f3a'], [6, 4, '#3a5a8a']]) box(   /* (back to front: W37) */a + da - 5, a + da + 5, b + db - 3, b + db + 3, 18, 25, col, shade(col, .85), shade(col, .7)); };
-    const strippedBot = (a, b, phase) => {
-      if(phase === 'whole'){ wheels(a, b, -1); hull(a, b, BODY.z0, false);
-        for(const z of [24, 40]) F(a - BODY.hx - 0.5, a + BODY.hx + 0.5, z, z + 1.6, '#c8b070', null, 0, b + BODY.hy + 0.4);             // (the rope round it)
-        wheels(a, b, 1); return; }
-      if(phase === 'lid'){ wheels(a, b, -1); hull(a, b, BODY.z0, true); wheels(a, b, 1); return; }
-      if(phase === 'blocks'){ for(const da of [-14, 14]) box(a + da - 6, a + da + 6, b - 14, b + 14, 0, BODY.z0, '#9a968c', '#8a867c', '#76726a');   // (on two blocks)
-        hull(a, b, BODY.z0, true); return; }
-      /* (gutted: on the floor, its side panels off -- the dark of its insides where they were) */
-      box(a - BODY.hx, a + BODY.hx, b - BODY.hy, b + BODY.hy, 0, 40, botCol.dark, botCol.side, botCol.end);
-      F(a - BODY.hx + 6, a + BODY.hx - 6, 6, 34, '#1a1c20', null, 0, b + BODY.hy + 0.2); S(a + BODY.hx + 0.2, b - BODY.hy + 6, b + BODY.hy - 6, 6, 34, '#1a1c20');
-    };
-    const botAt = (a, b, phase) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 26, b + 26, phase === 'shell' ? 40 : 56, 'robot')], draw: () => strippedBot(a, b, phase) });
+      else for(const [da, db, col] of [[-9, -5, '#3a5a8a'], [3, -5, '#c8a464'], [-6, 4, '#2f6f3a'], [6, 4, '#3a5a8a']]) box(a + da - 5, a + da + 5, b + db - 3, b + db + 3, 18, 25, col, shade(col, .85), shade(col, .7)); };   /* (back to front: W37) */
+    /* (its blocks in its own piece, the robot over them -- the fx after its piece; on blocks it stands 10 up, a shell 6 down: its tray on the floor) */
+    const botAt = (a, b, phase) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 26, b + 26, phase === 'shell' ? 40 : 56, 'robot')],
+      draw: () => { if(phase === 'blocks') for(const da of [-14, 14]) box(a + da - 6, a + da + 6, b - 14, b + 14, 0, 16, '#9a968c', '#8a867c', '#76726a'); },
+      fx: { strip: { a, b, z: phase === 'blocks' ? 10 : phase === 'shell' ? -6 : 0, lid: phase === 'whole' ? 0 : LOAD_ART.lidOpenAngle, strip: STRIP[phase] } } });
     const crateAt = (a, b, what) => items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 14, b + 14, 25, 'crate')], draw: () => partsCrate(a, b, what) });
     const lidAt = (a, b) => items.push({ a, b, z: 0, draw: () => { box(a - 24, a + 24, b - 18, b + 18, 0, 3, botCol.top, botCol.side, botCol.end); F(a - 24, a + 24, 0.5, 2.5, botCol.stripe, null, 0, b + 18.2); } });
     const stackAt = (a, b) => items.push({ a, b, z: 0, solids: [solid(a - 9, a + 9, b - 9, b + 9, 30, 'wheels')], draw: () => { for(let k = 0; k < 5; k++){ cyl(a, b, k*5, k*5 + 5, 8, botCol.tyre); plateCircle(a, b, k*5 + 5.1, 3, botCol.hub, null, 0); } } });
+    /* THE PILE OF PARTS (Sir, 2026-11-28: "there should be a pile of parts some where"): in the house, on the floor of its middle, a heap of what has come
+       off them -- lids, wheels, side panels with their stripes, boards, battery packs, flags snapped off, wire -- one piece, its parts laid back
+       to front (by a + b, the nearer later) and each on what is under it (z0 the top of the one it lies on: W37) */
+    { const PA = 900, PB = 600, C = 36;   // (in the house's middle, never the garage: that is where the van pulls in -- Sir, 2026-11-29)
+      /* (laid in cells C apart, each a stack bottom to top -- the bigger part under, the smaller on it; the middle cells piled highest) */
+      const H = { lid: 4, panel: 3, wheel: 7, batt: 9, board: 2, flag: 0 };
+      /* (its rows staggered and each cell nudged off the grid, each part on the one under shifted a little -- a heap, not a tray -- but always
+         resting on it: the shift less than what it overhangs) */
+      const stacks = [
+        [-2, -1, ['lid', 'board']], [-1, -1, ['panel', 'wheel']], [0, -1, ['lid', 'panel', 'batt']], [1, -1, ['wheel']],
+        [-2, 0, ['panel', 'board']], [-1, 0, ['lid', 'panel', 'lid', 'wheel', 'flag']], [0, 0, ['panel', 'lid', 'wheel', 'batt', 'board']], [1, 0, ['lid', 'batt']],
+        [-2, 1, ['wheel']], [-1, 1, ['lid', 'panel', 'board']], [0, 1, ['panel', 'wheel']], [1, 1, ['lid']] ]
+        .map(([i, j, st], n) => ({ a: PA + i*C + C/2 + (j === 0 ? C/2 : 0) + ((n*37) % 9) - 4, b: PB + j*C + ((n*53) % 7) - 3, st, n }))
+        .sort((p, q) => (p.a + p.b) - (q.a + q.b));
+      const part = (k, a, b, z) => {
+        if(k === 'lid'){ box(a - 16, a + 16, b - 14, b + 14, z, z + 4, botCol.top, botCol.side, botCol.end); F(a - 16, a + 16, z + 0.5, z + 2.5, botCol.stripe, null, 0, b + 14.2); }
+        else if(k === 'panel'){ box(a - 15, a + 15, b - 11, b + 11, z, z + 3, botCol.top, botCol.side, botCol.end); T(a - 15, a + 15, b - 2, b + 3, z + 3.1, botCol.stripe); }
+        else if(k === 'wheel'){ cyl(a, b, z, z + 7, 8, botCol.tyre); plateCircle(a, b, z + 7.1, 3.2, botCol.hub, null, 0); }
+        else if(k === 'batt') box(a - 7, a + 7, b - 6, b + 6, z, z + 9, '#3c8a4a', '#2f6f3a', '#245a2e');
+        else if(k === 'board') box(a - 6, a + 6, b - 5, b + 5, z, z + 2, '#4a6fa8', '#3a5a8a', '#2f4a72');
+        else if(k === 'flag'){ tube(a - 6, b, z, a + 12, b - 4, z + 3, 0.9, '#9aa0a6'); poly([P(a + 12, b - 4, z + 3), P(a + 4, b - 3, z + 7), P(a + 9, b - 4, z + 12)], botCol.stripe, null); } };
+      items.push({ a: PA, b: PB, z: 0, solids: [solid(PA - 2*C, PA + 2*C, PB - C - 16, PB + C + 16, 30, 'parts')], draw: () => {
+        poly([P(PA - 84, PB - 30, 0.6), P(PA - 24, PB - 60, 0.6), P(PA + 64, PB - 54, 0.6), P(PA + 84, PB + 14, 0.6), P(PA + 40, PB + 60, 0.6), P(PA - 70, PB + 54, 0.6)], 'rgba(40,38,34,.3)', null);   // (its oil, under it)
+        for(const S of stacks){ let z = 0; S.st.forEach((k, m) => { const da = m ? (((S.n + m)*29) % 5) - 2 : 0, db = m ? (((S.n + m)*31) % 5) - 2 : 0; part(k, S.a + da, S.b + db, z); z += H[k]; }); } } }); }
     /* in the garage: two waiting, one with its lid off, one up on blocks, a shell, the crates of what came off them */
     botAt(300, 560, 'whole'); botAt(330, 640, 'whole');
     botAt(110, 600, 'lid'); lidAt(110, 660);
@@ -118298,6 +118305,11 @@ class WorldScene extends Phaser.Scene {
           { t: 0, walkPhase: 0, walkAmt: 0, sit: c.sit || 0, noCollar: !!look.cat, tr: 0, tailCurl: DOG.tailCurl, startle: 0 })) }); }
       else if(it.fx && it.fx.pod){ const c = it.fx.pod, cx = x0 + c.a, cy = y0 + sb*c.b;
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|pod|" + n, cx, cy, gg => this.drawRoomBot(gg, c, cx, cy, z0 || 0, 0, name, G, K)) }); }
+      /* (it.fx.strip: A ROBOT BEING PARTED OUT in a room -- TIPSEY'S OWN BODY in the street robots' paint (drawNpcRobotBody), { a, b, z, lid,
+         strip: { wheels, lid, flag, guts } }: the Tweakers' house and garage; cached as a still piece) */
+      else if(it.fx && it.fx.strip){ const c = it.fx.strip, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
+        vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|strip|" + n, cx, cy, gg => this.drawNpcRobotBody(gg, 0, { x: cx, y: cy, z: cz, fwd: { x: 1, y: 0 }, side: { x: 0, y: sb },
+          ku: { a: 0, b: 0 }, tipT: 0, lidAng: c.lid || 0, wheelPhase: 0, moving: false, knocked: false, strip: c.strip || null })) }); }
       else if(it.fx && it.fx.car){ const c = it.fx.car, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|car|" + n, cx, cy, gg => { const sv = this._paintIdx; this._paintIdx = null;
           try { if(c.prop) this.drawProp(gg, c.kind, cx, cy, 0, c.fdir || 0, cz, 0, c.seed != null ? c.seed : null, c.data || null);   // (c.prop: a van or truck -- the vehicle art's own drawer: the Tweakers' van in their garage)
@@ -144224,7 +144236,8 @@ class WorldScene extends Phaser.Scene {
     /* spilled cargo lies in the world, behind the robot */
     if(!npc) this.drawItems();                              // (a pavement robot spills its own, drawn round it by drawProp)
     if(!npc && SKIN.cans) this.drawCans(t, false);          // (Just Married: the cans behind him, those further than him first)
-    if(!this.flagNear()) this.drawFlag(bobZ);
+    const STP = this._strip;   // (A ROBOT BEING PARTED OUT: what has come off it is not drawn -- drawNpcRobotBody's o.strip)
+    if(!this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
 
     /* wheels far -> undercarriage -> body -> details -> wheels near -> flag */
     const wheels = [];
@@ -144273,12 +144286,12 @@ class WorldScene extends Phaser.Scene {
     wheels.sort((a,b) => a.d - b.d);
     { const k0 = !npc && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit;   // (a build's pieces that lie beyond its far tyres: before them)
       if(k0) this.buildKit(k0, bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'prewheel'); }
-    for(const w of wheels) if(!w.near) this.drawGearItem(w, G, t, gLift, rolling);
+    if(!(STP && STP.wheels === false)) for(const w of wheels) if(!w.near) this.drawGearItem(w, G, t, gLift, rolling);
 
     /* the open lid can swing to the far side of the body — draw it first there */
     const lidBox = {...LID, z0:LID.z0+bobZ, z1:LID.z1+bobZ};
     const lidIsNear = this.lidNear();
-    if(!lidIsNear) this.drawLid(lidBox);
+    if(!lidIsNear && !(STP && STP.lid === false)) this.drawLid(lidBox);
 
     if(G.axles){   // monster truck: a frame and two axles down to the hubs
       for(const ax of G.xs) this.drawBox({hx:2.2, hy:G.side - 2, z0:G.r, z1:G.r + 4, ox:ax}, 0x3a3d45, 0x34373e, 0x2a2c32, false);
@@ -144348,12 +144361,15 @@ class WorldScene extends Phaser.Scene {
           wall( 0,-1, [-ohx, ohy], [ohx, ohy], 0, 0, dk(SKIN.cavityWall, 0.55));
           wall( 0, 1, [-ohx,-ohy], [ohx,-ohy], 0, 0, dk(SKIN.cavityWall, 0.55));
           if(!npc && this.state !== "tipped") this.drawMissionCarried(zf);   // (R6: what a mission has him carry, on the floor of it: seen when the lid opens)
+          if(STP && STP.guts){   // (a robot being parted out, its insides not yet taken: the battery pack and a board on its floor, the far one first)
+            this.drawHullPrism({ hx: 7, hy: 9, ox: -8, oy: 0, z0: zf, z1: zf + 9, ch: 1, cTop: 0x3c8a4a, cLt: 0x2f6f3a, cDk: 0x245a2e, cBottom: 0x245a2e, outline: true, topEdge: false });
+            this.drawHullPrism({ hx: 5, hy: 7, ox: 9, oy: 2, z0: zf, z1: zf + 5, ch: 0.6, cTop: 0x4a6fa8, cLt: 0x3a5a8a, cDk: 0x2f4a72, cBottom: 0x2f4a72, outline: true, topEdge: false }); }
         } finally { this.drawClip = clip0; }
       }
     }
     if(tank && BODY._bskin && BODY._bskin.fins && frontSeen) this.tankFins(bobZ);   // (its fins on his back: behind the turret from the front)
     if(tank && !frontSeen) this.tankKit(bobZ, false);   // (the cannon behind the turret: over the body's top, under the turret)
-    if(lidIsNear) this.drawLid(lidBox);
+    if(lidIsNear && !(STP && STP.lid === false)) this.drawLid(lidBox);
     if(tank && BODY._bskin && BODY._bskin.mg) this.tankTop(bobZ);   // (the Olive Drab's cupola and machine gun, on the turret)
     if(tank && BODY._bskin && BODY._bskin.fins && !frontSeen) this.tankFins(bobZ);   // (over the turret from behind)
     if(racer && !frontSeen) this.racerKit(bobZ, BP, 'back');   // (the wing toward the eye: over his lid)
@@ -144385,7 +144401,7 @@ class WorldScene extends Phaser.Scene {
          shrinks (very visible at depth 3, K=0.30). ks() is normalised
          against ZOOM_K[0], so depth 1 is byte-identical to before.
          Stroke widths get a 1px floor so they don't vanish. */
-      if(this.state === "tipped"){
+      if(this.state === "tipped" || (STP && STP.xEyes)){   // (and a robot being parted out: its eyes X'd out -- the Tweakers', o.strip.xEyes)
         g.lineStyle(Math.max(1, 2.5*ks), SKIN.eyeAlert, 1);
         for(const ey of [-7, 7]){
           const c = F(ey, 45), x = 4*ks;
@@ -144441,9 +144457,9 @@ class WorldScene extends Phaser.Scene {
     /* the near wheel row, and the whip when it is nearer than the lid (the far ones went down first) */
     if(!npc && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
     if(!npc && SKIN.build === 'buggy') this.buggyKit(bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'front');   // (its nudge bar, over his face)
-    for(const w of wheels) if(w.near) this.drawGearItem(w, G, t, gLift, rolling);
+    if(!(STP && STP.wheels === false)) for(const w of wheels) if(w.near) this.drawGearItem(w, G, t, gLift, rolling);
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'after');   // (a build's pieces over the near tyres: the Monster Truck's fenders)
-    if(this.flagNear()) this.drawFlag(bobZ);
+    if(this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
     if(!npc && SKIN.cans) this.drawCans(t, true);           // (...and those nearer the eye than him over him)
     return { fn, F, ks, mouthPolys, bobZ, driving, G, gLift };
   }
@@ -144501,13 +144517,14 @@ class WorldScene extends Phaser.Scene {
     const S = this, keep = {};
     for(const k of ['g', 'botX', 'botY', 'botZ', 'drawAngle', 'roll', 'pitch', 'pitchPivot', 'yaw', 'tipT', 'tipDir', 'tipU', 'tipStartRoll',
                     'lidAng', 'lidHingeFlip', 'state', 'speed', 'wheelPhase', 'flagLean', 'tilt', 'stuckAmt', 'slide', 'hjFace', 'rightT',
-                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked']) keep[k] = S[k];
+                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip']) keep[k] = S[k];
     const skin = Object.assign({}, SKIN);
     for(const k of Object.keys(SKIN)) delete SKIN[k];
     Object.assign(SKIN, SKIN_BASE, ROBOT_NPC);
     const m = Math.sign(o.fwd.x*o.side.y - o.fwd.y*o.side.x) || 1;
     const U = { a: o.ku.a || 0, b: o.ku.a ? 0 : -(o.ku.b || 0)*m };           // (tipDir +1 is a fall to his -y; the robot's +b is his +y*m)
-    S.g = g; S.botX = o.x; S.botY = o.y; S.botZ = 0; S.drawAngle = Math.atan2(o.fwd.y, o.fwd.x); S.yaw = 0;
+    S.g = g; S.botX = o.x; S.botY = o.y; S.botZ = o.z || 0; S.drawAngle = Math.atan2(o.fwd.y, o.fwd.x); S.yaw = 0;
+    S._strip = o.strip || null;   // (A ROBOT BEING PARTED OUT, the Tweakers': { wheels: false, lid: false, flag: false, guts } -- drawBotBodyRaw leaves those off)
     S.tipT = o.tipT; S.tipDir = U.b || 1; S.tipU = U; S.tipStartRoll = 0;
     S.roll = U.a ? 0 : U.b*(Math.PI/2)*o.tipT; S.pitch = U.a ? -U.a*(Math.PI/2)*o.tipT : 0; S.pitchPivot = U.a ? BODY.hx*U.a : 0;
     S.lidAng = o.lidAng; S.lidHingeFlip = false; S.state = o.knocked ? "tipped" : "play";
@@ -162695,6 +162712,19 @@ function palmaShore(x, y){
   const L = NC_PALMA, B = BLOCK, e = Math.hypot((x - L.x*B)/(L.rx*B), (y - L.y*B)/(L.ry*B));
   return e < 1.15 ? 0 : Math.max(0, 1 - (e - 1.3)/1.4);
 }
+/* clip a polygon [[x, y]...] to a (near-)convex one, Sutherland-Hodgman, either winding */
+function clipPolyXY(sub, clip){
+  let area = 0; for(let i = 0; i < clip.length; i++){ const a = clip[i], b = clip[(i + 1) % clip.length]; area += a[0]*b[1] - b[0]*a[1]; }
+  const sg = area > 0 ? 1 : -1, inside = (p, a, b) => sg*((b[0] - a[0])*(p[1] - a[1]) - (b[1] - a[1])*(p[0] - a[0])) >= 0;
+  let out = sub;
+  for(let i = 0; i < clip.length && out.length; i++){
+    const a = clip[i], b = clip[(i + 1) % clip.length], inp = out; out = [];
+    for(let j = 0; j < inp.length; j++){ const P = inp[j], Q = inp[(j + 1) % inp.length], pi = inside(P, a, b), qi = inside(Q, a, b);
+      if(pi) out.push(P);
+      if(pi !== qi){ const dx = Q[0] - P[0], dy = Q[1] - P[1], ex = b[0] - a[0], ey = b[1] - a[1], den = dx*ey - dy*ex;
+        if(Math.abs(den) > 1e-9){ const t = ((a[0] - P[0])*ey - (a[1] - P[1])*ex)/den; out.push([P[0] + dx*t, P[1] + dy*t]); } } } }
+  return out;
+}
 function palmaDamGeo(){
   const B = BLOCK, L = NC_PALMA, rvW = ROAD_HALF + CURB_W, x = RIVER_NODES[0][0]*B, hw = rvW + RIVER.coping + 420;
   /* (Sir, 2026-11-28: "the shape of the dam needs to meet the lake better") it closes the lake's narrow south end: its line where
@@ -164839,10 +164869,14 @@ function northHillPolys(o){
     }
     if(k === n - 1){  /* THE DAM (palmaDamGeo): its east end, the crest either side of the spillway, the sloped face, the spillway's sheet */
       const D2 = DG, yC = D2.yD + D2.crest, yT = D2.yD + D2.t, zC = z1 + D2.H, zS = z1 + D2.lip, hw = D2.hw, sw = D2.sw;
-      P([[rvX + hw, D2.yD, z1], [rvX + hw, yT, z1], [rvX + hw, yC, zC], [rvX + hw, D2.yD, zC]], 0x9e998d);
+      /* (Sir, 2026-11-29: "this side of the dam is drawing over the lake's wall") its ends are buried in the bank: the dam is
+         clipped to the bank's outline (its outer face, ncPalmaRing at 150), so it runs exactly across the gap and paints nothing
+         over the bank's own faces; no end face (inside the bank) */
+      const clipR = ncPalmaRing(yP, 150, 80).map(q => [q.x, q.y]), zAt = y => y <= yC ? zC : zC + (z1 - zC)*(y - yC)/(yT - yC);
+      const PC = (pts, col) => { const c = clipPolyXY(pts, clipR); if(c && c.length >= 3) P(c.map(([x, y]) => [x, y, zAt(y)]), col); };
       for(const [a, b] of [[-hw, -sw], [sw, hw]]){
-        P([[rvX + a, yC, zC], [rvX + b, yC, zC], [rvX + b, yT, z1], [rvX + a, yT, z1]], 0xbdb8ab);                        // the sloped face
-        P([[rvX + a, D2.yD, zC], [rvX + b, D2.yD, zC], [rvX + b, yC, zC], [rvX + a, yC, zC]], 0xd8d3c6); }                 // the crest
+        PC([[rvX + a, yC], [rvX + b, yC], [rvX + b, yT], [rvX + a, yT]], 0xbdb8ab);                                       // the sloped face
+        PC([[rvX + a, D2.yD], [rvX + b, D2.yD], [rvX + b, yC], [rvX + a, yC]], 0xd8d3c6); }                                // the crest
       P([[rvX - sw, D2.yD, zS], [rvX + sw, D2.yD, zS], [rvX + sw, yC, zS], [rvX - sw, yC, zS]], 0x7fb6cf);              // the spillway's lip, at the lake's level
       P([[rvX - sw, yC, zS], [rvX + sw, yC, zS], [rvX + sw, yT, z1], [rvX - sw, yT, z1]], 0xa9d3e4);                      // its sheet down the face
       P([[rvX - sw, D2.yD, zS], [rvX - sw, yC, zS], [rvX - sw, yC, zC], [rvX - sw, D2.yD, zC]], 0x9e998d);               // the notch's west wall (faces east)
