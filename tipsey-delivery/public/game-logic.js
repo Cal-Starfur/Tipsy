@@ -119662,18 +119662,13 @@ class WorldScene extends Phaser.Scene {
     /* the jetty walk: poured concrete, a darker kerb stone each side, a
        joint every 4 tiles; the round landing at the light */
     { const J = hg.jetty, CONC = 0xd2ccbf, EDGE = 0xb3ac9f, JOINT = 0xbdb6a8;
-      for(const w of [J.north, J.arm, J.mole]) rect({ x0: w.x0 - 18, x1: w.x1 + (w === J.mole ? 0 : 18), y0: w.y0 - 18, y1: w.y1 + (w === J.arm ? 0 : 18) }, 1.5, EDGE);
-      { const M = J.moleHead, N = 32, P = [], P2 = [];   // (the south mole's landing at its head)
-        for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; P.push(this.W(M.x + Math.cos(t)*(M.r + 18), M.y + Math.sin(t)*(M.r + 18), 1.5)); P2.push(this.W(M.x + Math.cos(t)*M.r, M.y + Math.sin(t)*M.r, 2)); }
-        Q(P, EDGE); Q(P2, CONC); }
+      for(const w of [J.north, J.arm]) rect({ x0: w.x0 - 18, x1: w.x1 + 18, y0: w.y0 - 18, y1: w.y1 + (w === J.arm ? 0 : 18) }, 1.5, EDGE);
       { const N = 32, P = [], P2 = [];
         for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2;
           P.push(this.W(J.land.x + Math.cos(t)*(J.land.r + 18), J.land.y + Math.sin(t)*(J.land.r + 18), 1.5));
           P2.push(this.W(J.land.x + Math.cos(t)*J.land.r, J.land.y + Math.sin(t)*J.land.r, 2)); }
         Q(P, EDGE); Q(P2, CONC); }
-      for(const w of [J.north, J.arm, J.mole]) rect(w, 2, CONC);
-      g.lineStyle(2, JOINT, 0.8);
-      for(let x = J.mole.x0 + T2*4; x < J.mole.x1; x += T2*4){ const a = this.W(x, J.mole.y0, 2), b2 = this.W(x, J.mole.y1, 2); if(onScreen([a, b2])) g.lineBetween(a.x, a.y, b2.x, b2.y); }
+      for(const w of [J.north, J.arm]) rect(w, 2, CONC);
       g.lineStyle(2, JOINT, 0.8);
       for(let y = J.arm.y0 + T2*4; y < J.arm.y1; y += T2*4){
         const a = this.W(J.arm.x0, y, 2), b2 = this.W(J.arm.x1, y, 2);
@@ -160101,7 +160096,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
     rb(hg.basin, "#7fb2c9");
     rb(hg.arm, "#9a938a");
     rb(hg.mole, "#9a938a"); cring(hg.mole.head.x, hg.mole.head.y, hg.mole.head.r, "#9a938a");   // the south mole
-    rb(hg.jetty.north, "#d2ccbf"); rb(hg.jetty.arm, "#d2ccbf"); rb(hg.jetty.mole, "#d2ccbf"); cring(hg.jetty.moleHead.x, hg.jetty.moleHead.y, hg.jetty.moleHead.r, "#d2ccbf");
+    rb(hg.jetty.north, "#d2ccbf"); rb(hg.jetty.arm, "#d2ccbf");
     rb(hg.apron, "#d6cfbf");
     for(const r of hg.park.rects) rb(r, cgreen || "#c9cf9f");                        // Sea Lion Point
     for(const r of hg.park.paths) rb(r, "#d3c29b");
@@ -164184,11 +164179,10 @@ function harborGeo(){
   };
   /* THE SOUTH MOLE (Sir, 2026-11-29, a red line on the map: "we need a jetti here"): a rubble breakwater off the beach's north end,
      out west into the sea along the harbour's south side -- the entrance's other arm, the boats running out between it and the
-     north arm's tip. A concrete walk down its crown from the quay's beach walk to a round landing at its head. */
+     north arm's tip. Boulders only, a rounded head (Sir: "this jetty doesnt need a walking path it should just be bolders"):
+     nothing on it to walk or drive, it stops him as the sea does. */
   const MOLE = { y: Y0 + 180, w: 600, x0: MX0 - 7200, head: 380 };
   const mole = { x0: MOLE.x0, x1: MX0 + 220, y0: MOLE.y - MOLE.w/2, y1: MOLE.y + MOLE.w/2, head: { x: MOLE.x0, y: MOLE.y, r: MOLE.head } };
-  jetty.mole = { x0: MOLE.x0, x1: quay.x0, y0: MOLE.y - JW/2, y1: MOLE.y + JW/2 };
-  jetty.moleHead = { x: MOLE.x0, y: MOLE.y, r: MOLE.head - 70 };
   /* THE BOULDERS: a rubble mound along the arm, round the light's
      platform, and along the basin's north edge from the arm to the plaza's
      quay wall. Seeded off their place, so the stones never move. */
@@ -164208,10 +164202,9 @@ function harborGeo(){
     /* THE SOUTH MOLE: four rows down its length in the sea, a ring round its head (its own seed) */
     { const rm = mulberry32(0x0d0a7d), st2 = (x, y, s0) => rocks.push({ x, y, r: s0*(0.75 + rm()*0.5), h: s0*(0.55 + rm()*0.5), n: 6 + Math.floor(rm()*3), rot: rm()*Math.PI, tone: Math.floor(rm()*4) });
       for(let x = mole.x0 + 120; x < mole.x1 - 20; x += 105)
-        for(const [y, s0] of [[mole.y0 + 50, 92], [mole.y0 + 135, 72], [mole.y1 - 135, 72], [mole.y1 - 50, 92]]) st2(x + (rm() - 0.5)*50, y + (rm() - 0.5)*24, s0);   // (the inner rows at the walk's edges, never on it)
-      const N = Math.round(2*Math.PI*(mole.head.r - 40)/133);
-      for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2; if(Math.cos(t) > 0.5 && Math.abs(Math.sin(t)) < 0.6) continue;   // (open where the walk comes in)
-        st2(mole.head.x + Math.cos(t)*(mole.head.r - 40), mole.head.y + Math.sin(t)*(mole.head.r - 40), 96); } }
+        for(const [y, s0] of [[mole.y0 + 55, 92], [mole.y0 + 165, 84], [MOLE.y, 100], [mole.y1 - 165, 84], [mole.y1 - 55, 92]]) st2(x + (rm() - 0.5)*50, y + (rm() - 0.5)*40, s0);   // (the crown the biggest)
+      for(const [rr, s0] of [[mole.head.r - 40, 96], [mole.head.r - 160, 92], [0, 104]]){ const N = Math.max(1, Math.round(2*Math.PI*rr/120));   // (the head: rings in to a crown stone)
+        for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2 + rr*0.01; st2(mole.head.x + Math.cos(t)*rr, mole.head.y + Math.sin(t)*rr, s0); } } }
     /* the north edge, from the arm to the plaza */
     for(let x = arm.x1 + 40; x < plaza.x0 + 40; x += 110) stone(x + (rr() - 0.5)*30, MY0 - 40 + (rr() - 0.5)*40, 84);
     /* THE SEA WALL (Sir, 2026-10-01, on the map: "lets extened the rock
@@ -164529,7 +164522,7 @@ function harborGeo(){
   const ipStairs = { x0: light.x + 360, x1: ip.x0, y0: ip.y0, y1: ip.y1 };            // the stairs over the rim's rocks to the deck: for people, not for his wheels (harborBlocks)
   const islandBoat = { id: 900, kind: 'skiff', L: 300*BOAT_SC, side: -1, bow: 1, hull: '#7a2f2c', trim: '#f6f3ea' };
   islandBoat.x = ip.x1 - 140 - islandBoat.L/2; islandBoat.y = ip.y + islandBoat.side*(H.FINGER_W/2 + 45 + harborBoatBeam('skiff', islandBoat.L)/2);
-  const walk = [ road, { x0: road.x0, x1: X0, y0: -SW, y1: SW }, quay, beachWalk.west, beachWalk.corner, apron, plaza, strip, strip2, strip3, jetty.north, jetty.arm, jetty.mole, ...park.rects,
+  const walk = [ road, { x0: road.x0, x1: X0, y0: -SW, y1: SW }, quay, beachWalk.west, beachWalk.corner, apron, plaza, strip, strip2, strip3, jetty.north, jetty.arm, ...park.rects,
                  ...fingers.map(f => ({ x0: f.x0, x1: f.x1, y0: f.y0, y1: f.y1 })) ];
   _harborGeo = { X0, Y0, MX0, MY0, road, quay, basin, apron, plaza, bldg, house, head, arm, mole, light, round, rocks, jetty, strip, strip2, strip3,
                  fingers, slips, islandBoat, ipStairs, zone, walk, props, park, beachWalk, seamFurn };
@@ -164729,8 +164722,7 @@ function harborSurface(x, y){
   for(const f of hg.fingers) if(inHarborRect(f, x, y)) return 'boardwalk';
   if(inHarborRect(hg.apron, x, y) || inHarborRect(hg.plaza, x, y) || inHarborRect(hg.strip, x, y) || inHarborRect(hg.strip2, x, y) || inHarborRect(hg.strip3, x, y)) return 'lot';
   if(hg.park.in(x, y)) return 'park';
-  if(inHarborRect(hg.jetty.north, x, y) || inHarborRect(hg.jetty.arm, x, y) || inHarborRect(hg.jetty.mole, x, y) ||
-     Math.hypot(x - hg.jetty.moleHead.x, y - hg.jetty.moleHead.y) <= hg.jetty.moleHead.r ||
+  if(inHarborRect(hg.jetty.north, x, y) || inHarborRect(hg.jetty.arm, x, y) ||
      Math.hypot(x - hg.jetty.land.x, y - hg.jetty.land.y) <= hg.jetty.land.r) return 'sidewalk';
   return null;
 }
@@ -164748,7 +164740,7 @@ function harborBlocks(x, y, R){
   const on = (px, py) => {
     if(px > hg.zone.x1 || py > hg.zone.y1) return true;
     for(const w of hg.walk) if(inHarborRect(w, px, py)) return !harborHouseAt(px, py);
-    return Math.hypot(px - hg.jetty.land.x, py - hg.jetty.land.y) <= hg.jetty.land.r || Math.hypot(px - hg.jetty.moleHead.x, py - hg.jetty.moleHead.y) <= hg.jetty.moleHead.r;
+    return Math.hypot(px - hg.jetty.land.x, py - hg.jetty.land.y) <= hg.jetty.land.r;
   };
   return !(on(x - r, y) && on(x + r, y) && on(x, y - r) && on(x, y + r));
 }
@@ -165842,7 +165834,6 @@ function worldRegionIndex(grid){
       if(hs === 'lot' || hs === 'park' || hs === 'sidewalk') return [R.PH, 'quay']; }
     if(x <= X0 && y <= hg.zone.y1){
       if(harborHouseAt(x, y)) return [R.PH, 'landmark'];
-      if(inR(hg.mole, x, y) || Math.hypot(x - hg.mole.head.x, y - hg.mole.head.y) <= hg.mole.head.r) return [R.PH, 'quay'];
       if(inR(hg.basin, x, y)) return [R.PH, 'harbour'];
       if(inR(hg.arm, x, y) || Math.hypot(x - hg.light.x, y - hg.light.y) <= hg.light.r) return [R.PH, 'quay'];
       if(inR(hg.head, x, y)) return [R.PH, 'buildable'];
