@@ -120540,6 +120540,13 @@ class WorldScene extends Phaser.Scene {
         vq.push({ depth: bd.depth + (bd.k < 0 ? 0 : 1), fn: (g) => this.bcDraw(g, "hb|rocks|" + bd.k, bd.cx, bd.cy, gg => this.drawHarborRocks(gg, bd.list)) });
       }
     }
+    /* THE BREAKWATERS' SPRAY (breakwaterSpray), in chunks along each sea face: in front of the rocks on faces toward the eye, keyed a
+       band past them; behind them on the far faces, a band short */
+    { const F = breakwaterFaces(this.route && this.route.grid);
+      if(F) for(const f of F) for(let i = 0; i < f.pts.length; i += 6){ const ch = f.pts.slice(i, i + 7), c = ch[ch.length >> 1];
+        if(!near(c.x, c.y, 600)) continue;
+        let d = -Infinity; for(const p of ch) d = Math.max(d, p.x + p.y);
+        vq.push({ depth: f.front ? d + 600 : d - 700, fn: (g, t2) => this.breakwaterSpray(g, t2, ch, f.front) }); } }
     /* Sierra Vista's edge on the harbor (see drawSierraEdge) */
     { const S = sierraGeo(), SEG = SV_EDGE_SEG;
       /* each stage's front on the strip: its terrace line, or -- where the
@@ -123038,7 +123045,7 @@ class WorldScene extends Phaser.Scene {
       this._sierraPart = 'bodies';
       try { this.drawSierraVista(g, onScreen, r.pal.road, r.pal); } finally { this._sierraPart = null; }
     }
-    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.riverFlow(this.g, t); this.fallsFlow(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
+    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.breakwaterWash(this.g, t); this.riverFlow(this.g, t); this.fallsFlow(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
 
     /* moved up from below: block-wrap houses/stores need the same
        front/back split props already use, so botDepth/layerFor (and
@@ -130831,6 +130838,49 @@ class WorldScene extends Phaser.Scene {
                     back, the sand it leaves darker until it dries.
      Off the pier, the harbor and the river's mouth. Only the stretch of shore on screen, in lengths that grow as the view widens.
      Nothing about where he may go changes: the waterline he meets is the still one. */
+  /* THE BREAKWATERS' CRASH, on the water (BW_CRASH): each set's swell rolling in at the rocks, and after it strikes, the white water
+     spreading back off their foot and fading; its spray is queued with the rocks (queueHarbor: breakwaterSpray). Live, on screen only. */
+  breakwaterWash(g, t){
+    const F = breakwaterFaces(this.route && this.route.grid); if(!F) return;
+    const B = BW_CRASH, now = t*0.001, span = (this.vpW() + this.vpH())/this.K*0.6 + 800;
+    const P = (p, d) => this.W(p.x + p.nx*d, p.y + p.ny*d, 0);
+    const quad = (a, b, da0, da1, db0, db1, col, al) => { if(al > 0.01) this.quadOn(g, [P(a, da0), P(b, db0), P(b, db1), P(a, da1)], col, al); };
+    for(const f of F){ const pts = f.pts;
+      for(let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1];
+        if(Math.abs(a.x - this.camX) > span || Math.abs(a.y - this.camY) > span) continue;
+        const ua = bwCyc(a, now), ub = bwCyc(b, now), ha = bwHard(a, now)*f.k, hb = bwHard(b, now)*f.k;
+        /* the swell, rolling in: a crest that steepens and whitens as it nears */
+        if(ua < B.hit && ub < B.hit){ const ka = ua/B.hit, kb = ub/B.hit, da = B.far*Math.pow(1 - ka, 1.3) + 40, db = B.far*Math.pow(1 - kb, 1.3) + 40, w = 10 + 40*ka*ka;
+          quad(a, b, da + w + 70, da + w, db + w + 70, db + w, 0x5f9fbf, 0.2*ka);
+          quad(a, b, da, da + w, db, db + w, 0xffffff, (0.2 + 0.6*ka*ka)*Math.min(ha, hb, 1)); }
+        /* the white water off the foot after it strikes, spreading out and thinning */
+        { const ra = (ua - B.hit + 1) % 1, rb = (ub - B.hit + 1) % 1;
+          if(ra < 0.5 && rb < 0.5){ const ka = 1 - ra/0.5, kb = 1 - rb/0.5;
+            const pa = shorePatch(a.s, now), pb = shorePatch(b.s, now);
+            quad(a, b, 0, 60 + 300*(1 - ka)*ha*(0.6 + 0.4*pa), 0, 60 + 300*(1 - kb)*hb*(0.6 + 0.4*pb), 0xffffff, 0.42*Math.min(ka, kb));
+            quad(a, b, 0, 30 + 90*ha, 0, 30 + 90*hb, 0xffffff, 0.55*Math.min(ka, kb)); } }
+        /* the lace left drifting off the rocks */
+        { const o = 130 + 30*Math.sin(a.s/110 + now*0.8), q = shorePatch(a.s*1.3, now*0.5); if(q > 0.3) quad(a, b, o, o + 5, o, o + 5, 0xffffff, 0.3*q); }
+      }
+    }
+  }
+  /* ...its spray: as each wave strikes, white water thrown up the rocks' face and over, blobs rising and falling back, and drops
+     flung out to sea. In chunks along the face, each queued at its own depth beside the rocks: the spray in front of a face that
+     looks toward the eye over the stones, behind them on the far faces */
+  breakwaterSpray(g, t, pts, front){
+    const B = BW_CRASH, now = t*0.001, K = this.K, sc = K*3.3;
+    for(const p of pts){
+      const u = bwCyc(p, now), r = (u - B.hit + 1) % 1; if(r > 0.4) continue;
+      const h = bwHard(p, now)*(front ? 1 : 0.9), k = r/0.4, up = Math.sin(Math.PI*Math.min(1, k*1.25))*B.spray*h;
+      const R0 = paveRoll(Math.round(p.s), 5, 91);
+      for(let j = 0; j < 4; j++){ const rj = paveRoll(Math.round(p.s) + j, 7, 93), out = 20 + 120*k*(0.4 + rj), z = up*(0.35 + 0.65*(j/3))*(1 - 0.3*rj);
+        const q = this.W(p.x + p.nx*out + (rj - 0.5)*60*p.ny, p.y + p.ny*out + (rj - 0.5)*60*p.nx, z), rad = (18 + 26*h*(1 - j/4))*(0.6 + 0.6*k)*sc*0.35;
+        g.fillStyle(j % 2 ? 0xf2f9fc : 0xffffff, (0.75 - 0.55*k)*(0.7 + 0.3*R0)); g.fillEllipse(q.x, q.y, rad*2.2, rad*1.6); }
+      for(let j = 0; j < 3; j++){ const rj = paveRoll(Math.round(p.s) + j, 11, 95), d = 40 + 260*k*(0.5 + rj), z = up*(1.1 + 0.4*rj)*(1 - k*k);
+        const q = this.W(p.x + p.nx*d + (rj - 0.5)*90*p.ny, p.y + p.ny*d + (rj - 0.5)*90*p.nx, Math.max(0, z));
+        g.fillStyle(0xffffff, 0.8*(1 - k)); g.fillCircle(q.x, q.y, Math.max(1, (2.6 - 1.6*k)*sc)); }
+    }
+  }
   shoreBreak(g, t){
     const grid = this.route && this.route.grid; if(!grid) return;
     const SL = shoreLineOf(grid); if(!SL) return;
@@ -163555,6 +163605,33 @@ function ncPalmaClash(yP, x0, x1, y0, y1){
   return false;
 }
 
+/* THE BREAKWATERS' CRASH (Sir, 2026-11-29: "along the break side jetty's we want there to be wave crashes"): the sea faces of the
+   harbour's north arm and its south mole, as lines of points each with its outward normal (to the sea), its length along (s) and
+   whether its spray stands in front of the rocks (+y: nearer the eye) or behind them. Built once from harborGeo; the south face
+   stops short of the beach's waterline, the north face where the harbour's calm water starts. */
+const BW_CRASH = { T: 6.5, far: 650, hit: 0.5, step: 70, spray: 210 };
+function breakwaterFaces(grid){
+  if(!WORLDGEN_COAST || !grid) return null;
+  if(grid._bwFaces) return grid._bwFaces;
+  const hg = harborGeo(), a = hg.arm, m = hg.mole, st = BW_CRASH.step, faces = [];
+  const line = (x0, y0, x1, y1, nx, ny, front, k, ph) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L/st)), pts = [];
+    for(let i = 0; i <= n; i++) pts.push({ x: x0 + (x1 - x0)*i/n, y: y0 + (y1 - y0)*i/n, nx, ny, s: ph + L*i/n });
+    faces.push({ pts, front, k }); };
+  const arc = (cx, cy, r, t0, t1, k, ph) => { const n = Math.max(2, Math.round(r*(t1 - t0)/st)), pts = [];
+    for(let i = 0; i <= n; i++){ const t = t0 + (t1 - t0)*i/n; pts.push({ x: cx + Math.cos(t)*r, y: cy + Math.sin(t)*r, nx: Math.cos(t), ny: Math.sin(t), s: ph + r*(t - t0) }); }
+    faces.push({ pts, front: true, k }); };
+  line(a.x0 - 30, a.y0 + 300, a.x0 - 30, a.y1 + 20, -1, 0, false, 1, 0);                 // the north arm's sea face
+  line(a.x0 - 30, a.y1 + 60, a.x1 + 30, a.y1 + 60, 0, 1, true, 1.1, 9000);               // ...and its tip
+  const xW = coastSeaX(grid, m.y1) - 260;
+  arc(m.head.x, m.head.y, m.head.r + 20, Math.PI*0.5, Math.PI*1.5, 1.2, 20000);          // the mole's head, round its west
+  line(m.head.x, m.y1 + 30, xW, m.y1 + 30, 0, 1, true, 1, 21000);                          // its south face, to the beach's water
+  line(m.head.x, m.y0 - 30, a.x0 - 250, m.y0 - 30, 0, -1, false, 0.7, 30000);              // its north face, to the harbour mouth
+  return (grid._bwFaces = faces);
+}
+/* where a point of a face is in its crash at this moment: 0..1 through the cycle (BW_CRASH.hit: the wave strikes), and how hard
+   this stretch is hit this time round (a set's strength drifting along the face) */
+function bwCyc(p, now){ const u = now/BW_CRASH.T + p.s/2300; return u - Math.floor(u); }
+function bwHard(p, now){ const set = Math.floor(now/BW_CRASH.T + p.s/2300); return 0.35 + 0.65*paveRoll(Math.floor(p.s/420), set, 97); }
 /* how much foam a stretch of shore has at this moment: a slow two-scale noise along the shore, drifting (0..1) */
 function shorePatch(s, now){ const v = 0.6*Math.sin(s/310 + now*0.7) + 0.4*Math.sin(s/127 - now*1.1 + 1.3); return Math.max(0, Math.min(1, 0.55 + 0.6*v)); }
 /* THE SHORE BREAK's numbers (world units; T in seconds): a cycle's length, how far out a wave forms, where in the cycle it breaks,
