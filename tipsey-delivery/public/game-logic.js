@@ -4521,7 +4521,7 @@ function flyObstH(scene, x, y, R){
    sea a way past the breakwater's light */
 function flyEdgeBlocks(x, y){
   if(!WORLDGEN_COAST) return false;
-  if(x < harborGeo().light.x - 1600) return true;
+  { const LK = ncIsles().find(I => I[3] === 'Lighthouse Key'); if(x < Math.min(harborGeo().light.x - 1600, LK ? (LK[0] - LK[2]*1.3)*BLOCK : Infinity)) return true; }   // (the whole of Lighthouse Key inside it)
   const G = flyHillsGeo();
   if(y < G.Y0 && y < G.topY) return true;
   const r = regionAtWorld(x, y);
@@ -119855,7 +119855,7 @@ class WorldScene extends Phaser.Scene {
             if(pc.x1 < this.camX - span || pc.x0 > this.camX + span || pc.y1 < this.camY - span || pc.y0 > this.camY + span) continue;
             this.quadOn(g, pc.pts.map(p => this.W(p.x, p.y, 0)), col); }
         /* the islands: wash, sand, grass, a darker heart -- each a fan from its middle (a fill here takes convex pieces) */
-        for(const I of NC_ISLES){ const ix = I[0]*BLOCK, iy = I[1]*BLOCK, rr = I[2]*BLOCK*1.4 + 120;
+        for(const I of ncIsles()){ const ix = I[0]*BLOCK, iy = I[1]*BLOCK, rr = I[2]*BLOCK*1.4 + 120;
           if(ix + rr < this.camX - span || ix - rr > this.camX + span || iy + rr < this.camY - span || iy - rr > this.camY + span) continue;
           const c = this.W(ix, iy, 0);
           for(const [out, col] of [[110, 0x9fcfdc], [0, 0xf0e2ae], [-BLOCK*0.24, 0x8fbf7a], [-BLOCK*0.5, 0x7aad69]]){
@@ -159966,16 +159966,16 @@ function mapTopoOverlay(grid){
   /* (Sir, 2026-11-29: "these places still dont look like they belong") the whole plate the town's ground touches: the town, its
      beaches and boardwalk, the keys offshore, Sierra Vista and the harbour on the slope -- the hills' own rasters do the rest */
   const tX0 = -EXT, tY0 = -EXT, tX1 = (grid.cols - 1)*B + EXT, tY1 = (grid.rows - 1)*B + EXT + B*WG_COAST.BOARD;
-  const IX = NC_ISLES.map(I => I[0]*B), IY = NC_ISLES.map(I => I[1]*B), H0 = WG_HILLS, svX2 = tX0 + (H0.SV_X + H0.SV_EASE)*B, svY = tY0 - H0.SV_TOE*B;
-  const x0 = Math.min(tX0, ...IX.map((x, k) => x - NC_ISLES[k][2]*B*1.6), (typeof HARBOR !== "undefined" ? HARBOR.COAST_X : tX0)) - r, y0 = svY - B*0.8 - r;
-  const x1 = Math.max(tX1, ...IX.map((x, k) => x + NC_ISLES[k][2]*B*1.6)) + r, y1 = Math.max(tY1 + B*WG_COAST.SANDW*1.6, ...IY.map((y, k) => y + NC_ISLES[k][2]*B*1.6)) + r;
+  const IX = ncIsles().map(I => I[0]*B), IY = ncIsles().map(I => I[1]*B), H0 = WG_HILLS, svX2 = tX0 + (H0.SV_X + H0.SV_EASE)*B, svY = tY0 - H0.SV_TOE*B;
+  const x0 = Math.min(tX0, ...IX.map((x, k) => x - ncIsles()[k][2]*B*1.6), (typeof HARBOR !== "undefined" ? HARBOR.COAST_X : tX0)) - r, y0 = svY - B*0.8 - r;
+  const x1 = Math.max(tX1, ...IX.map((x, k) => x + ncIsles()[k][2]*B*1.6)) + r, y1 = Math.max(tY1 + B*WG_COAST.SANDW*1.6, ...IY.map((y, k) => y + ncIsles()[k][2]*B*1.6)) + r;
   const sm = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a)/(b - a))); return t*t*(3 - 2*t); };
   const HG = typeof harborGeo === "function" && WORLDGEN_COAST ? harborGeo().head : null;
   /* the ground's height outside the town: each key a dome, the sand in low dunes, Sierra Vista and the harbour's strip rising
      north into the slope; 0 on the sea and the hills (theirs is drawn by mapTerrain) */
   const outZ = (x, y, u, v) => {
     let z = 0;
-    for(let k = 0; k < NC_ISLES.length; k++){ const d = Math.hypot(x - IX[k], y - IY[k])/B, rr = NC_ISLES[k][2]; if(d < rr*1.1) z = Math.max(z, 130*sm(rr*1.05, -rr*0.3, d)); }
+    for(let k = 0; k < ncIsles().length; k++){ const d = Math.hypot(x - IX[k], y - IY[k])/B, rr = ncIsles()[k][2]; if(d < rr*1.1) z = Math.max(z, 130*sm(rr*1.05, -rr*0.3, d)); }
     if(z > 0) return z;
     if(HG && x >= HG.x0 && x <= HG.x1 && y >= HG.y0 && y <= HG.y1) return 40 + 50*sm(HG.y1, HG.y0, y);   // (the harbour's headland, rising to the cliff behind)
     if(y < tY0){ if(x > svX2 + B*0.5 || x < tX0 || y < svY - B*0.6) return 0; return (30 + 260*sm(tY0, svY, y))*sm(svX2 + B*0.5, svX2 - B*0.3, x)*sm(svY - B*0.6, svY, y); }   // (feathered out at its edges: no seam on the hills)     // (Sierra Vista and the harbour's head, terraced up the slope)
@@ -160052,9 +160052,9 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
   if(cpoly){                                                                        // the sand to its natural waterline (THE NATURAL COAST)
     cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW - BLOCK*NCOAST.cornerR, cX0 - BOARD - SANDW + BLOCK*NCOAST.cornerR, cY1 + BOARD + SANDW, SEA);
     /* THE SEA BY ITS DEPTH (the natural survey's look): shallows in rings off the waterline and round the keys, a pale wash at the sand */
-    for(const [o, c] of MAP_SEA.rings){ cpoly(coastBeachPoly(grid, o*BLOCK), c); for(const I of NC_ISLES) cpoly(ncIsleRing(I, o*BLOCK*0.7), c); }
+    for(const [o, c] of MAP_SEA.rings){ cpoly(coastBeachPoly(grid, o*BLOCK), c); for(const I of ncIsles()) cpoly(ncIsleRing(I, o*BLOCK*0.7), c); }
     cpoly(coastBeachPoly(grid, 0), "#e6d6a2");
-    for(const I of NC_ISLES){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), cgreen || "#8cb292"); }   // (the crown: the ground's own relief, mapTopoPattern)
+    for(const I of ncIsles()){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), cgreen || "#8cb292"); }   // (the crown: the ground's own relief, mapTopoPattern)
     cpoly(ncLagoonRing(grid), "#86bfd3");
     for(const pc of riverPieces(grid)) if(pc.map) cpoly(pc.pts, "#" + pc.col.toString(16).padStart(6, "0"));   // THE PALMA RIVER
   } else {
@@ -161806,12 +161806,27 @@ function shoreLineOf(grid){
 /* THE ISLANDS (the natural survey's keys offshore): a sandy rim round a grassy crown, out in the bay where nothing he can reach
    goes, clear of the pier, the aquarium and the harbor. [x, y, r] in blocks from the city's corner node; the rim wobbles. Land for
    the collision and the index (oceanWaterAt is false on one), scenery for everything else. */
-const NC_ISLES = [[-5.6, 8.6, 0.9, 'Pelican Key'], [-4.6, 23.5, 1.15, 'Sunset Key'], [8, 31.4, 1.2, 'Driftwood Key'], [27, 32.2, 0.8, 'Gull Rock'], [38.4, 31.4, 0.75, 'Mirador Rock']];
+const NC_ISLES_BASE = [[-5.6, 8.6, 0.9, 'Pelican Key'], [-4.6, 23.5, 1.15, 'Sunset Key'], [8, 31.4, 1.2, 'Driftwood Key'], [27, 32.2, 0.8, 'Gull Rock'], [38.4, 31.4, 0.75, 'Mirador Rock']];
+/* LIGHTHOUSE KEY (Sir, 2026-11-29: "we need to make our light house island bigger like the new ones we made on the map"): the
+   Harbor Light's rock was a platform alone in the sea; it is now the east point of a key of its own, sand round a grassy crown,
+   sized as its neighbours. The light, its landing, its boulders and its dock stay just where they were (harborGeo: the
+   Lighthouse Run lands there): the key lies west of them, its east shore run in under the platform, so the dock still reaches
+   out into open water. Laid once the harbour is (harborGeo); every island list reads ncIsles(). */
+const NC_LIGHT_KEY = { r: 0.8, under: 300, south: 150 };
+let _ncIsles = null;
+function ncIsles(){
+  if(_ncIsles) return _ncIsles;
+  if(!WORLDGEN_COAST || typeof harborGeo !== "function") return NC_ISLES_BASE;
+  const L = harborGeo().light, K = NC_LIGHT_KEY, B = BLOCK, cy = (L.y + K.south)/B;
+  let cx = (L.x - K.r*B)/B;
+  for(let k = 0; k < 6; k++) cx = (L.x + K.under - ncIsleR([cx, cy, K.r], Math.PI, 0))/B;   // (its east rim, wobble and all, under the platform)
+  return (_ncIsles = NC_ISLES_BASE.concat([[cx, cy, K.r, 'Lighthouse Key']]));
+}
 function ncIsleR(isle, a, out){ const B = BLOCK; return (isle[2]*B + out)*(1 + 0.22*ncWave(a/(Math.PI*2)*3 + isle[0]*0.13, 851 + Math.round(isle[1]))); }
 /* is (x, y) on an island (out: its rim pushed out) */
 function ncIsleAt(x, y, out = 0){
   if(!WORLDGEN_COAST) return null;
-  for(const I of NC_ISLES){ const dx = x - I[0]*BLOCK, dy = y - I[1]*BLOCK, d = Math.hypot(dx, dy);
+  for(const I of ncIsles()){ const dx = x - I[0]*BLOCK, dy = y - I[1]*BLOCK, d = Math.hypot(dx, dy);
     if(d > I[2]*BLOCK*1.4 + out) continue;
     if(d <= ncIsleR(I, Math.atan2(dy, dx) + Math.PI, out)) return I; }
   return null;
