@@ -159861,8 +159861,41 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly){
   if(cpoly){ const yP = northHillsTopY(cY0 - BLOCK*WG_HILLS.SV_TOE);                  // Lake Palma and its creek (NC_PALMA)
     for(const q of ncCreekQuads(yP, 30)) cpoly(q, "#7fb6cf");
     cpoly(ncPalmaRing(yP, 0), "#7fb6cf"); }
+  if(cpoly) for(const pc of mapHillShelves(grid, cY0 - FOOTW - FAR)) cpoly(pc.pts, pc.fill);   // the terraces as they are (hillRisers)
+  if(cpoly){ const yP = northHillsTopY(cY0 - BLOCK*WG_HILLS.SV_TOE);                  // (Lake Palma again: the terraces' top lies over the range's band)
+    for(const q of ncCreekQuads(yP, 30)) cpoly(q, "#7fb6cf");
+    cpoly(ncPalmaRing(yP, 0), "#7fb6cf"); }
   cband(cX1 + FOOTW, cY0 - FOOTW, cX1 + FOOTW + FAR, cY1 + BOARD + SANDW, "#a89b82"); // east range — Mirador Hills
   if(cpoly) for(const L of NC_LAKES) cpoly(ncLakeRing(L, 0), "#7fb6cf");          // its lakes (THE NATURAL COAST: NC_LAKES)
+}
+/* THE TERRACES ON THE MAP (Sir, 2026-11-29: "can we get this type of change into our map of the streets but make it make
+   sence?"): the north hills' shelves where the world has them (hillRisers: the toe, the notches, the varied rises), read as a
+   survey reads a slope -- each shelf a flat tint a shade darker than the one below, each rise a darker band from its foot to
+   its crest. A gentle rise is a thin band between wide shelves; where two rises stack (a sharp rise) the bands close up into one
+   wide dark band over a hairline ledge, a cliff, as contour lines bunch on a steep face. The top shelf is the range's own tone.
+   Fixed geometry: laid once per grid (x every BLOCK/16, from the harbour's cliff to the east corner). */
+const MAP_HILL = { shelf: ["#c7bd94", "#bfb48d", "#b7ab87", "#afa284"], top: "#a89b82", rise: ["#9e9273", "#968a6c", "#8f8366", "#887c62", "#827660"] };
+let _mapHill = null;
+function mapHillShelves(grid, yTop){
+  const key = grid.cols + "x" + grid.rows;
+  if(_mapHill && _mapHill.key === key) return _mapHill.out;
+  const G = flyHillsGeo(), n = G.n, xa = G.xW, xb = (grid.cols - 1)*BLOCK + BLOCK*WG_COAST.EXT + BLOCK*WG_COAST.FOOTW, st = BLOCK/16;
+  const xs = []; for(let x = xa; x < xb; x += st) xs.push(x); xs.push(xb);
+  const foot = [], lip = [];
+  for(let k = 0; k < n; k++){ foot.push([]); lip.push([]); }
+  for(const x of xs){ const R = hillRisers(x, G.toe(x)); for(let k = 0; k < n; k++){ foot[k].push(R.foot[k]); lip[k].push(R.foot[k] - R.run[k]); } }
+  const band = (A, B) => { const pts = []; for(let i = 0; i < xs.length; i++) pts.push({ x: xs[i], y: A[i] });
+    for(let i = xs.length - 1; i >= 0; i--) pts.push({ x: xs[i], y: B[i] }); return pts; };
+  const out = [];
+  out.push({ pts: band(lip[n - 1], xs.map(() => yTop)), fill: MAP_HILL.top });                       // the top shelf, on into the range
+  for(let k = n - 2; k >= 0; k--) out.push({ pts: band(lip[k], foot[k + 1]), fill: MAP_HILL.shelf[k] });   // the shelves
+  for(let k = n - 1; k >= 0; k--) out.push({ pts: band(foot[k], lip[k]), fill: MAP_HILL.rise[k] });        // the rises, over their edges
+  if(WORLDGEN_COAST){   /* the Palma River on up the terraces to Lake Palma's dam, in its channel's width (riverK) */
+    const rvX = RIVER_NODES[0][0]*BLOCK, rvW = ROAD_HALF + CURB_W, y0 = G.toe(rvX) + 200, y1 = palmaDamGeo().yFoot;
+    out.push({ pts: [{ x: rvX - rvW, y: y0 }, { x: rvX + rvW, y: y0 }, { x: rvX + rvW, y: y1 }, { x: rvX - rvW, y: y1 }], fill: "#7fb6cf" });
+  }
+  _mapHill = { key, out };
+  return out;
 }
 function tpMiniDraw(scene){
   const wrap = document.getElementById("miniMap");
