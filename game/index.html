@@ -3594,6 +3594,50 @@ const PEOPLE_CHILD = PEOPLE_BUILD.map(b => Object.assign({}, b, { n: b.n + "k", 
    and jaw. A fifth of the street roster's adults (streetLook) */
 /* THE HUMANOID'S BODY (drawHumanoid): the people's own, in a robot's skin */
 const HUMANOID_BUILD = Object.assign({}, PEOPLE_BUILD[0], { n: "robot", hairStyle: "none" });
+/* THE FIGHTERS' MOVES (Sir, 2026-11-29: "lets add these things" -- a brawler in the game's own view, Gideon against the Tweakers): every move a
+   few keyframes of the person hull's joints, blended through time -- the hull's own skeleton (drawPersonHull's pose): lift / bend / armOut
+   [far, near] the arms from the shoulder and at the elbow, legs [far, near] each [hip swing, knee bend], waist the bend forward, twist the
+   shoulders against the hips, drop the crouch, pitch / pitchLift the fall forward or back, headTilt. ms: how long; hit: where in it the blow
+   lands (0..1); loop: it repeats. fightPose(id, u) is the pose u through it; the people drawer and the humanoid (drawBot's data.pose) take it */
+const FIGHT_GUARD = { lift: [0.62, 0.7], bend: [1.75, 1.85], legs: [[0.18, 0.28], [-0.16, 0.22]], drop: 3, twist: 0.18, waist: 0.06 };
+const FIGHT_MOVES = {
+  guard:    { ms: 900, loop: true, keys: [[0, FIGHT_GUARD], [0.5, Object.assign({}, FIGHT_GUARD, { drop: 5, lift: [0.66, 0.74] })], [1, FIGHT_GUARD]] },
+  punch:    { ms: 420, hit: 0.5, keys: [[0, FIGHT_GUARD], [0.3, Object.assign({}, FIGHT_GUARD, { twist: -0.25, lift: [0.62, 0.55], bend: [1.75, 2.1] })],
+              [0.5, Object.assign({}, FIGHT_GUARD, { twist: 0.42, waist: 0.12, lift: [0.55, 1.02], bend: [1.9, 0.02] })], [1, FIGHT_GUARD]] },
+  hook:     { ms: 560, hit: 0.55, keys: [[0, FIGHT_GUARD], [0.35, Object.assign({}, FIGHT_GUARD, { twist: -0.7, waist: 0.02, armOut: [0, 1.1], lift: [0.62, 0.9], bend: [1.75, 0.9] })],
+              [0.55, Object.assign({}, FIGHT_GUARD, { twist: 0.85, waist: 0.14, armOut: [0, 0.15], lift: [0.55, 1.05], bend: [1.9, 1.05] })], [1, FIGHT_GUARD]] },
+  kick:     { ms: 560, hit: 0.5, keys: [[0, FIGHT_GUARD], [0.3, Object.assign({}, FIGHT_GUARD, { legs: [[0.05, 0.1], [1.25, 1.7]], drop: 0, waist: -0.05 })],
+              [0.5, Object.assign({}, FIGHT_GUARD, { legs: [[0.05, 0.1], [1.5, 0.12]], drop: 0, waist: -0.22, twist: 0.05 })], [0.7, Object.assign({}, FIGHT_GUARD, { legs: [[0.05, 0.1], [1.1, 1.4]], drop: 0 })], [1, FIGHT_GUARD]] },
+  block:    { ms: 300, keys: [[0, FIGHT_GUARD], [0.4, { lift: [1.0, 1.05], bend: [2.35, 2.25], legs: [[0.22, 0.4], [-0.2, 0.35]], drop: 7, twist: 0.05, waist: 0.15, headTilt: 0.2 }],
+              [1, { lift: [1.0, 1.05], bend: [2.35, 2.25], legs: [[0.22, 0.4], [-0.2, 0.35]], drop: 7, twist: 0.05, waist: 0.15, headTilt: 0.2 }]] },
+  hit:      { ms: 460, keys: [[0, FIGHT_GUARD], [0.22, { lift: [0.15, 0.45], bend: [0.4, 0.3], armOut: [0.5, 0.6], legs: [[-0.25, 0.35], [-0.5, 0.45]], drop: 6, twist: -0.5, waist: -0.5, headTilt: -0.6 }],
+              [0.55, { lift: [0.3, 0.4], bend: [0.8, 0.7], legs: [[-0.1, 0.3], [-0.3, 0.3]], drop: 5, twist: -0.25, waist: -0.25, headTilt: -0.3 }],
+              [1, FIGHT_GUARD]] },
+  knockdown:{ ms: 700, keys: [[0, { lift: [0.3, 0.3], bend: [0.4, 0.4], legs: [[0, 0.1], [-0.2, 0.2]], waist: -0.3, twist: -0.2 }],
+              [0.45, { lift: [1.2, 1.3], bend: [0.3, 0.3], legs: [[0.6, 0.5], [0.9, 0.3]], pitch: -0.9, pitchLift: 6, waist: -0.2 }],
+              [1, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }]] },
+  down:     { ms: 1000, loop: true, keys: [[0, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }],
+              [0.5, { lift: [1.55, 1.75], bend: [0.3, 0.2], legs: [[0.35, 0.7], [0.7, 0.25]], pitch: -1.5, pitchLift: 10 }], [1, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }]] },
+  getup:    { ms: 900, keys: [[0, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }],
+              [0.4, { lift: [0.4, 0.3], bend: [0.6, 0.6], legs: [[1.4, 2.2], [1.2, 2.0]], pitch: -0.4, pitchLift: 4, drop: 22, waist: 0.6 }],
+              [0.75, { lift: [0.3, 0.3], bend: [0.6, 0.6], legs: [[0.5, 0.9], [0.4, 0.8]], drop: 10, waist: 0.4 }], [1, FIGHT_GUARD]] },
+  tackle:   { ms: 620, hit: 0.55, keys: [[0, FIGHT_GUARD], [0.3, { lift: [0.6, 0.6], bend: [1.2, 1.2], legs: [[0.5, 0.8], [-0.3, 0.4]], drop: 12, waist: 0.5, twist: 0 }],
+              [0.55, { lift: [1.05, 1.05], bend: [0.25, 0.25], legs: [[0.7, 0.35], [-0.7, 0.2]], drop: 10, waist: 0.75, twist: 0 }], [1, FIGHT_GUARD]] },
+  grab:     { ms: 500, hit: 0.6, keys: [[0, FIGHT_GUARD], [0.6, { lift: [1.1, 1.15], bend: [0.35, 0.3], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }],
+              [1, { lift: [1.1, 1.15], bend: [0.4, 0.35], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }]] },   /* (both hands out at his head's height) */
+  drill:    { ms: 400, loop: true, keys: [[0, { lift: [1.35, 1.65], bend: [0.55, 0.9], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.15, twist: 0.1 }],
+              [0.5, { lift: [1.35, 1.75], bend: [0.55, 1.0], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.18, twist: 0.15 }], [1, { lift: [1.35, 1.65], bend: [0.55, 0.9], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.15, twist: 0.1 }]] },
+  win:      { ms: 900, loop: true, keys: [[0, { lift: [0.3, 1.9], bend: [0.4, 0.3], legs: [[0.1, 0.1], [-0.1, 0.1]] }], [0.5, { lift: [0.3, 2.0], bend: [0.4, 0.1], legs: [[0.1, 0.1], [-0.1, 0.1]], hover: 4 }], [1, { lift: [0.3, 1.9], bend: [0.4, 0.3], legs: [[0.1, 0.1], [-0.1, 0.1]] }]] }
+};
+/* the pose u (0..1) through move id: its keyframes blended (numbers, and arrays of them, element by element), eased */
+function fightPose(id, u){
+  const M = FIGHT_MOVES[id] || FIGHT_MOVES.guard, K = M.keys; u = M.loop ? ((u % 1) + 1) % 1 : Math.max(0, Math.min(1, u));
+  let i = 0; while(i < K.length - 2 && u > K[i + 1][0]) i++;
+  const [u0, A] = K[i], [u1, B] = K[i + 1], t = u1 > u0 ? Math.max(0, Math.min(1, (u - u0)/(u1 - u0))) : 1, e = t*t*(3 - 2*t);
+  const mix = (x, y) => Array.isArray(x) || Array.isArray(y) ? [0, 1].map(j => mix(x ? x[j] : undefined, y ? y[j] : undefined)) : (x == null && y == null ? undefined : (x == null ? 0 : x) + ((y == null ? 0 : y) - (x == null ? 0 : x))*e);
+  const out = {}; for(const k of new Set([...Object.keys(A), ...Object.keys(B)])) out[k] = mix(A[k], B[k]);
+  return out;
+}
 const HUMANOID_WHITE = { c: 0xeef0f2, dk: 0xc9ced3 }, HUMANOID_FOOT = { c: 0x2a2f36, dk: 0x1c2026, kind: 'flat' };
 const HUMANOID_SKIN = { robot: { joint: 0x3a4048, hand: 0x2a2f36, screen: 0x1d2228, eye: 0x5fe8e0, band: 0xff7a1a, pack: 0x3a4048 }, shoeKind: 'flat' };
 /* GIDEON'S LOOK (docs/gideon-dock.md, gd4): the humanoid is fully customisable like Tipsey, from his own garage tabs, on Tipsey's own paint system (the
@@ -132333,6 +132377,13 @@ class WorldScene extends Phaser.Scene {
     if(Math.abs(waistA) > 0.002){ const cw = Math.cos(waistA), sw = Math.sin(waistA), xf0 = xf;
       const xfW = (a, b, h) => { const hp = build.legH - (pose.drop || 0), dh = h - hp; return dh <= 0 ? [a, b, h] : [a, b*cw + dh*sw, hp - b*sw + dh*cw]; };
       xf = xf0 ? (a, b, h) => { const q = xfW(a, b, h); return xf0(q[0], q[1], q[2]); } : xfW; }
+    /* A TWIST (pose.twist: the shoulders turned against the hips about the spine -- the punch's drive, a block's turn, the fighters' FIGHT_MOVES;
+       Sir, 2026-11-29): everything above the hips turned about the vertical through them (+: the near shoulder forward), the legs left planted --
+       before the waist bend, so a bent and twisted torso turns about its own spine */
+    const twistA = pose && pose.twist || 0;
+    if(Math.abs(twistA) > 0.002){ const ct = Math.cos(twistA), st = Math.sin(twistA), xf1 = xf, hp0 = build.legH - (pose.drop || 0);
+      const xfT = (a, b, h) => h <= hp0 ? [a, b, h] : [a*ct - b*st, a*st + b*ct, h];
+      xf = xf1 ? (a, b, h) => { const q = xfT(a, b, h); return xf1(q[0], q[1], q[2]); } : xfT; }
     /* A CROUCH (pose.drop: the body let down by this, the legs bent to keep the soles on the ground -- the knees giving
        in a fall, a crouch on the way up, fallBodyState) and A HOVER (pose.hover: the whole figure off the ground, the
        bounce of a landing), both before any pitch or roll turns them */
@@ -136542,7 +136593,7 @@ class WorldScene extends Phaser.Scene {
     let wp = 0; if(moving){ _gaitAng = d.gait || 0; wp = Math.sin(_gaitAng); }                        // (the stride's own phase, exact: see gaitKit)
     const L = d.look || null, SH = L ? L.shell : HUMANOID_WHITE;   // (d.look: Gideon's own, gideonParts)
     this.drawPersonHull(g, x, y, z, fdir*Math.PI/2 - Math.PI/2, HUMANOID_BUILD, SH, SH, L ? L.pants : SH, SH,
-      L ? L.foot : HUMANOID_FOOT, wp, moving, 0, Math.min(1, d.reach || 0)*0.8, d.beforeNear || null, L ? L.uniform : HUMANOID_SKIN, true, d.tx || (d.waist && !d.lift) ? { roll, reach: d.tx, waist: d.waist, drop: d.drop, noLegs: d.noLegs } : d.lift ? { roll, lift: d.lift, bend: d.bend, behind: d.behind, legs: d.legs, noLegs: d.noLegs, crewArms: d.crew, legOut: d.legOut, armOut: d.armOut, waist: d.waist, hover: d.hover, armsLate: d.armsLate, armLate: d.armLate, drop: d.drop } : { roll });   // (d.lift/d.bend: posed arms -- the roof ladder's climb)
+      L ? L.foot : HUMANOID_FOOT, wp, moving, 0, Math.min(1, d.reach || 0)*0.8, d.beforeNear || null, L ? L.uniform : HUMANOID_SKIN, true, d.pose ? Object.assign({ roll }, d.pose) : d.tx || (d.waist && !d.lift) ? { roll, reach: d.tx, waist: d.waist, drop: d.drop, noLegs: d.noLegs } : d.lift ? { roll, lift: d.lift, bend: d.bend, behind: d.behind, legs: d.legs, noLegs: d.noLegs, crewArms: d.crew, legOut: d.legOut, armOut: d.armOut, waist: d.waist, hover: d.hover, armsLate: d.armsLate, armLate: d.armLate, drop: d.drop } : { roll });   // (d.lift/d.bend: posed arms -- the roof ladder's climb)
   }
   drawCrew(g, m, t, bot){
     const b = rosterBody(m.seed), { build, skin, hair } = b, U = withAid(TIPSY_CREW_UNIFORM, b);   // (off the roster)
