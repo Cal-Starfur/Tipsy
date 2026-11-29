@@ -63895,8 +63895,6 @@ function houseCanopy(fn){
     items.push({ a: 595, b: 519, z: 0, draw: () => { for(let k = 0; k < 3; k++) box(579 + k*2, 611 + k*2, 505 - k, 535 - k, k*4, k*4 + 4, '#d9b77a', '#c8a464', '#b0904e'); } });
     for(const [a, b] of [[449, 567], [577, 567], [439, 455], [622, 640], [302, 330], [622, 300]]) items.push({ a, b, z: 0, draw: () => { cyl(a, b, 0, 4, 2.2, '#c0c4c8'); } });
     items.push({ a: 307, b: 365, z: 0, solids: [solid(289, 325, 345, 385, 16, 'clothes')], draw: () => { for(const [a, b, r, col] of [[299, 355, 9, '#3a4a6a'], [315, 359, 8, '#8a3a3a'], [303, 373, 9, '#5a5a5a'], [317, 375, 7, '#c8b070']]) ball(a, b, 6, r, col); } });
-    items.push({ a: 604, b: 612, z: 0, solids: [solid(582, 626, 589, 635, 22, 'trash')], draw: () => {
-      for(const [a, b, r] of [[592, 597, 12], [612, 601, 11], [600, 621, 13], [618, 623, 10]]){ ball(a, b, r*0.9, r, '#1d1f23'); ball(a, b, r*1.9, 3, '#2a2d33'); } } });
     /* THE HOUSE'S FIXTURES MOVED WITH IT (Sir, 2026-11-28: "can we make both of them bigger with out haveing the house wrapp behind the garage?"): the
        room 172 wider to the west, the house 490 across (a 370..860), the door's lane now a 505..597; what stood west of the old lane (a < 333) goes
        +90, to the house's west wall, the rest +172 -- the shift is the frame's (AOFF), so their numbers stay as drawn, as the cottage's are */
@@ -63910,7 +63908,7 @@ function houseCanopy(fn){
         draw: () => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { it.draw(); } finally { AOFF = a0; BOFF = b0; } } });
     const orig = items.slice(fixStart), nm = it => it.solids && it.solids[0] && it.solids[0].name;
     for(let i = fixStart; i < items.length; i++){ const it = items[i]; items[i] = moved(it, it.a < 333 ? 250 : 772, it.b > 340 ? 660 : 0); }
-    for(const [name, oa, ob] of [['bikes', 200, 450], ['mattress', 50, 600], ['clothes', 400, 250], ['trash', 0, 400]])
+    for(const [name, oa, ob] of [['bikes', 200, 450], ['mattress', 50, 600], ['clothes', 400, 250]])
       for(const it of orig) if(nm(it) === name && !(name === 'clothes' && it.a < 333)) items.push(moved(it, oa, ob));
     /* ---- THE GARAGE BAY: its walls (low, cut to the dado as near walls are: its back, b 220..250 over a 0..185 -- runs -- and its east side, a
        155..185, either side of its doorway b 300..400 -- runs); its big door at the front, rolled up on its tracks; the van nose in; along the west
@@ -63927,8 +63925,8 @@ function houseCanopy(fn){
       const ySofa = (a, b) => { box(a - 46, a + 46, b - 19, b + 19, 0, 30, '#9c7c48', '#8a6a3a', '#76592f'); box(a - 46, a + 46, b - 19, b - 8, 30, 62, '#9c7c48', '#8a6a3a', '#76592f');
         box(a - 46, a - 37, b - 8, b + 19, 30, 46, '#9c7c48', '#8a6a3a', '#76592f'); box(a - 37, a - 1, b - 8, b + 19, 30, 37, '#a88a54', '#9c7c48', '#86683f'); box(a + 37, a + 46, b - 8, b + 19, 30, 46, '#9c7c48', '#8a6a3a', '#76592f'); };
       const R = { box: [yBox, 12, 9, 14], wheel: [yWheel, 15, 15, 2], bags: [yBags, 24, 22, 22], bin: [yBin, 14, 14, 34], mat: [yMat, 32, 48, 9], sofa: [ySofa, 48, 20, 62] };
-      for(const [k, a, b] of [['box', 50, 60], ['wheel', 90, 100], ['bags', 240, 110], ['sofa', 380, 100], ['bin', 470, 36], ['bin', 470, 70], ['mat', 170, 220],
-                              ['bags', 330, 250], ['box', 450, 260], ['bags', 465, 460], ['wheel', 465, 1010], ['bin', 466, 1200], ['bags', 462, 1280]]){
+      for(const [k, a, b] of [['box', 50, 60], ['wheel', 90, 100], ['sofa', 380, 100], ['bin', 470, 36], ['bin', 470, 70], ['mat', 170, 220],
+                              ['box', 450, 260], ['wheel', 465, 1010], ['bin', 466, 1200]]){
         const [fn, ra, rb, h] = R[k];
         /* (behind the garage, its tall back wall stands in front of them: keyed before it, their own order kept -- dk) */
         items.push({ a, b, z: 0, dk: b < GB0 - GW ? (a + b)*0.3 : undefined, solids: [solid(a - ra, a + ra, b - rb, b + rb, h, 'junk')], draw: () => fn(a, b) }); } }
@@ -107446,14 +107444,14 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
    (along 380..430) and the gang's posts. Solid where it stands (twkJunkSolid). */
 const TWK_JUNK = [
   { k: 'sofa', al: 200, lat: -110 }, { k: 'bikewheel', al: 80, lat: -70 }, { k: 'cart', al: 275, lat: -32 }, { k: 'mattress', al: 555, lat: -118 },
-  { k: 'bags', al: 505, lat: -34 }, { k: 'bin', al: 548, lat: -12 }, { k: 'bin', al: 580, lat: -14 },
+  { k: 'bin', al: 548, lat: -12 }, { k: 'bin', al: 580, lat: -14 },
   { k: 'trash', al: 120, lat: -22 }, { k: 'can', al: 330, lat: -128 }, { k: 'paper', al: 455, lat: -64 }, { k: 'can', al: 40, lat: -140 }, { k: 'trash', al: 340, lat: -70 },
   /* THE SIDE YARD (Sir, 2026-11-28: "it can fill all the side and back yard too"): the strip between the house and the corner (along 5..60) */
-  { k: 'bags', al: 32, lat: -205 }, { k: 'fridge', al: 30, lat: -280 }, { k: 'pallets', al: 32, lat: -370 }, { k: 'barrel', al: 28, lat: -455 }, { k: 'box', al: 30, lat: -530 },
+  { k: 'fridge', al: 30, lat: -280 }, { k: 'pallets', al: 32, lat: -370 }, { k: 'barrel', al: 28, lat: -455 }, { k: 'box', al: 30, lat: -530 },
   { k: 'can', al: 45, lat: -330 }, { k: 'paper', al: 20, lat: -590 },
   /* THE BACK YARD (behind the house, lat -630..-710) */
   { k: 'junker', al: 300, lat: -672 }, { k: 'barrel', al: 70, lat: -665 }, { k: 'pallets', al: 150, lat: -668 }, { k: 'sofa', al: 500, lat: -666 },
-  { k: 'bags', al: 440, lat: -686 }, { k: 'bikeframe', al: 565, lat: -690 }, { k: 'trash', al: 220, lat: -650 }, { k: 'can', al: 400, lat: -700 }
+  { k: 'bikeframe', al: 565, lat: -690 }, { k: 'trash', al: 220, lat: -650 }, { k: 'can', al: 400, lat: -700 }
 ];
 const TWK_JUNK_R = { sofa: 52, tyres: 20, box: 16, cart: 28, bags: 32, bin: 15, fridge: 20, pallets: 32, barrel: 15, junker: 70 };
 function twkYardAt(al, lat){ const Hd = TWK.hide, e = Hd && Hd.house.e; return e ? edgePt(e, al, lat) : null; }
@@ -107549,8 +107547,8 @@ function twkJunkDraw(scene, g, J, x, y){
    yard and all around this house"): the same junk laid along the room's own front -- its house and its garage, b past its front wall, in the
    room's frame through its view -- clear of the driveway (a 0..400) and the front path (the door's lane). [kind, a, b] */
 const TWK_JUNK_ROOM = [
-  ['bags', 440, 1395], ['bikeframe', 520, 1440], ['box', 600, 1405], ['bottles', 760, 1520], ['bikewheel', 1150, 1520], ['box', 1440, 1520], ['bottles', 270, 1530], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
-  ['box', 1050, 1420], ['can', 1010, 1530], ['bags', 1250, 1400], ['bin', 1300, 1392], ['bin', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
+  ['bikeframe', 520, 1440], ['box', 600, 1405], ['bottles', 760, 1520], ['bikewheel', 1150, 1520], ['box', 1440, 1520], ['bottles', 270, 1530], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
+  ['box', 1050, 1420], ['can', 1010, 1530], ['bin', 1300, 1392], ['bin', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
   ['paper', 1385, 1525], ['bikewheel', 425, 1490], ['trash', 30, 1545], ['can', 380, 1540] ];
 function twkJunkRoomAt(scene){
   const pk = scene._inside; if(!pk || pk.name !== TW_IN.name || !pk.view) return null;
@@ -130771,6 +130769,35 @@ class WorldScene extends Phaser.Scene {
         const r = (6 + 4*Math.sin(ph*2.3 + i))*sc; g.fillStyle(0xffffff, 0.35 + 0.2*Math.sin(ph*2 + i)); g.fillEllipse(q.x, q.y, r*2, r); }
       for(let i = 0; i < 3; i++){ const ph = (now*0.35 + i/3) % 1; if(hid(x0 + (i - 1)*rvW*0.5 + 60, d.yB + 30, d.zB + 20 + 90*ph)) continue; const q = this.W(x0 + (i - 1)*rvW*0.5, d.yB + 30, d.zB + 20 + 90*ph);
         g.fillStyle(0xffffff, 0.16*(1 - ph)); g.fillEllipse(q.x, q.y, (40 + 60*ph)*sc*2, (20 + 30*ph)*sc*2); }
+    }
+    /* THE HILL RIVER, ALIVE (Sir, 2026-11-29: "is the water moving ... we want it to look alive"): on each shelf's run, live over the
+       cached water -- the current's streaks sliding down it (lanes, each its own pace), rings spreading off the pool under the fall
+       above, the water lapping at both banks' feet, and glints winking on it. Positions off the runs' own lines, never time; only
+       the runs on screen. */
+    const sc = K*3.3, PI2 = Math.PI*2;
+    for(let k = 0; k < T.n; k++){
+      const z = hg[k + 1] - D, y0 = k < T.n - 1 ? mirEdge(k + 1, x0) : DG.yFoot, y1 = mirLip(k, x0) - 30, L = y1 - y0;
+      if(L < 200 || y1 < this.camY - span - 1500 || y0 > this.camY + span + 1500) continue;
+      const at = (x, y) => this.W(x, y, z);
+      /* the current */
+      g.lineStyle(Math.max(1, 1.4*sc), 0xd6eef6, 0.3);
+      for(let li = 0; li < 6; li++){ const p = x0 + (-0.78 + li*0.31)*rvW, sp = 90 + 25*((li*5 + k) % 4), step = 300, off = (now*sp + li*131 + k*57) % step;
+        for(let y = y0 + 160 - step + off; y < y1; y += step){ const a = Math.max(y0 + 160, y), b = Math.min(y1, y + 90 + 50*paveRoll(Math.round(y/step), li, 41 + k));
+          if(b - a < 25) continue; const A = at(p + 10*Math.sin(now*0.9 + li + y*0.004), a), B = at(p, b); g.lineBetween(A.x, A.y, B.x, B.y); } }
+      /* the rings off the pool under the fall above (the dam's spillway on the top shelf) */
+      for(let i = 0; i < 4; i++){ const ph = (now*0.32 + i/4 + k*0.13) % 1, off = (i - 1.5)*rvW*0.3, cx = x0 + off, cy = y0 + 110 + 240*ph;
+        const R = Math.min(rvW - Math.abs(off) - 24, 30 + 110*ph), rx = R*1.414*K;   // (a ring on the water, never over the bank: a world circle seen from the camera)
+        const c = at(cx, cy); g.lineStyle(Math.max(1, 1.5*sc), 0xffffff, 0.34*(1 - ph)); g.strokeEllipse(c.x, c.y, rx*2, rx); }
+      /* the lap at each bank's foot: a broken line of foam breathing in and out */
+      for(const sd of [-1, 1]){ const xe = x0 + sd*(rvW - 14);
+        for(let y = y0 + 60; y < y1; y += 140){ const ph = now*1.3 + y*0.011 + sd, w = 0.5 + 0.5*Math.sin(ph); if(w < 0.25) continue;
+          const A = at(xe - sd*12*w, y), B = at(xe - sd*12*w, Math.min(y1, y + 70 + 30*w));
+          g.lineStyle(Math.max(1, (1.2 + 1.4*w)*sc), 0xffffff, 0.22 + 0.3*w); g.lineBetween(A.x, A.y, B.x, B.y); } }
+      /* glints */
+      g.lineStyle(Math.max(1, 1.6*sc), 0xffffff, 0.75);
+      for(let i = 0; i < 10; i++){ const h1 = paveRoll(i, k, 77), h2 = paveRoll(i, k, 79), a = Math.pow(Math.max(0, Math.sin(now*(0.7 + 0.6*h2) + h1*PI2)), 8);
+        if(a < 0.15) continue; const x = x0 + (h1*1.7 - 0.85)*rvW, y = y0 + 200 + (L - 260)*h2, l = 18 + 14*a, A = at(x - l, y + l), B = at(x + l, y - l);
+        g.lineStyle(Math.max(1, 1.6*sc), 0xffffff, 0.8*a); g.lineBetween(A.x, A.y, B.x, B.y); }
     }
   }
   riverFlow(g, t){
@@ -161523,7 +161550,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   const cX0 = -EXT, cX1 = gEnd.x + EXT, cY0 = -EXT, cY1 = gEnd.y + EXT;
   const SEA = cpoly ? MAP_SEA.deep : "#6fa8c4";
   cband(cX0 - BOARD - SANDW - FAR, cY0 - FAR, cX0 - BOARD - SANDW, cY1 + BOARD + SANDW + FAR, SEA); // ocean west
-  cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW, cX1 + FAR, cY1 + BOARD + SANDW + FAR, SEA);       // ocean south
+  cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW, cX1 + FOOTW + FAR + BLOCK*2, cY1 + BOARD + SANDW + FAR, SEA);   // ocean south (on past the east range: its cliffs stand in it)
   if(cpoly){                                                                        // the sand to its natural waterline (THE NATURAL COAST)
     cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW - BLOCK*NCOAST.cornerR, cX0 - BOARD - SANDW + BLOCK*NCOAST.cornerR, cY1 + BOARD + SANDW, SEA);
     /* THE SEA BY ITS DEPTH (the natural survey's look): shallows in rings off the waterline and round the keys, a pale wash at the sand */
@@ -161594,7 +161621,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   /* THE HILLS AS THE NATURAL SURVEY DRAWS THEM: the land's relief, hillshaded and contoured (mapTerrain: the terraces' real heights,
      the ranges past them), once it is laid; till then the terraces as flat shelves and bands */
   const TR = cimg && cpoly ? mapTerrain(grid) : null;
-  if(TR){ cband(cX1, cY0, cX1 + FOOTW + FAR, cY1 + BOARD + SANDW, MAP_SEA.land); for(const R of TR) cimg(R.img, R.x0, R.y0, R.x1, R.y1); }
+  if(TR){ cband(cX1, cY0, cX1 + FOOTW + FAR + BLOCK*2, cY1 + BOARD, MAP_SEA.land); for(const R of TR) cimg(R.img, R.x0, R.y0, R.x1, R.y1); }
   else if(cpoly) for(const pc of mapHillShelves(grid, cY0 - FOOTW - FAR)) cpoly(pc.pts, pc.fill);   // the terraces as they are (hillRisers)
   if(cpoly) cpoly(mapHillRiver(), "#7fb6cf");                                    // the Palma River up the terraces
   if(cpoly){ const yP = northHillsTopY(cY0 - BLOCK*WG_HILLS.SV_TOE);                  // (Lake Palma again: the terraces' top lies over the range's band)
@@ -161661,18 +161688,30 @@ function mapTerrain(grid){
     let z = 0, mN = 0, mE = 0;
     if(north){ const t0 = G.toe(x); if(x < cX0 && y > t0) return NaN;   // (the harbour's strip: not the hills')
       z = flyHillsZ(x, y); const R = hillRisers(x, t0); mN = sm(0.4, 4.5, (R.foot[n - 1] - R.run[n - 1] - y)/B); }
-    mE = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, (x - cX1)/B);
+    const dE = (x - cX1)/B, u = x/B, v = y/B;
+    mE = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, dE);
+    if(!north){   /* THE EAST SIDE'S COAST (Sir, 2026-11-29: "cliffs on the bottom edge"): ragged headlands off the beach's last waterline;
+                     past it the sea (negative: how far out), and the land stands high right to it -- a cliff, not a beach */
+      const yc = coastY(x); if(y > yc) return -(y - yc);
+      z += M.top*0.09*sm(0, 0.5, (yc - y)/B)*sm(0, 0.6, dE);                              // (the cliff top's lift off the bench)
+    }
+    /* THE FOOTHILLS (Sir: "texture of the foot hills throughout to the beach on the right side"): rolling knolls and spurs across
+       the east bench, from the city's edge to the range's foot and all the way down to the sea */
+    if(dE > 0){ const f = sm(0.02, 0.45, dE)*(1 - mE*0.6), k = 1 - Math.abs(fbm(u/0.75, v/0.75, 141, 3));
+      z += f*M.top*(0.05 + 0.12*k*k + 0.035*fbm(u/0.3, v/0.3, 151, 2)); }
     let m = Math.min(1, Math.max(mN, mE) + 0.25*mN*mE);
     if(m <= 0) return z;
-    const u = x/B, v = y/B;
     for(const [lx, ly, lr] of lakes){ const d = Math.hypot(u - lx, v - ly) - lr; if(d < 1.4) m *= sm(0, 1.4, d); }
     const r = 1 - Math.abs(fbm(u/1.45, v/1.45, 51, 4));
     return z + M.top*m*(0.95*(0.7 + 0.3*m)*(0.5 + 0.5*r*r) + 0.04*fbm(u/2.6, v/2.6, 61, 3));
   };
   const yNear = cY0 - B*(WG_HILLS.TOE_GAP + WG_HILLS.steps.reduce((a, st) => a + st[0], 0) + 0.5);   // (the terraces, finer: a rise a few pixels deep; the ranges past them, and the shelves behind Sierra Vista's notch, coarser)
-  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: cX1 + FOOTW + FAR, y1: yNear, north: true, res: M.res },
-                 { x0: G.xW, y0: yNear, x1: cX1 + FOOTW + FAR, y1: cY0, north: true, res: M.fine },
-                 { x0: cX1, y0: cY0, x1: cX1 + FOOTW + FAR, y1: yS, north: false, res: M.res }];
+  const wl = coastSeaY(grid, cX1);
+  const coastY = x => wl + B*(0.55 + 0.9*fbm(x/B/1.6, 3.7, 131, 3) + 0.12*fbm(x/B/0.35, 1.9, 137, 2))*sm(0, 1.2, (x - cX1)/B);   // (headlands and coves)
+  const xE = cX1 + FOOTW + FAR + B*2;   // (on past the far range, as the sea is)
+  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: xE, y1: yNear, north: true, res: M.res },
+                 { x0: G.xW, y0: yNear, x1: xE, y1: cY0, north: true, res: M.fine },
+                 { x0: cX1, y0: cY0, x1: xE, y1: yS + B*2.2, north: false, res: M.res }];
   const T = _mapTer = { key, done: false, out: null };
   /* each raster computed a pixel wider all round than it is laid (its shade and contours read their neighbours: no seam where two meet) */
   for(const R of rects){ R.x0 -= R.res; R.y0 -= R.res; R.x1 += R.res; R.y1 += R.res; }
@@ -161681,10 +161720,16 @@ function mapTerrain(grid){
     const { W, H, z } = J, cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
     const cx = cv.getContext("2d"), im = cx.createImageData(W - 2, H - 2), d = im.data, K = M.K*B/J.R.res, L = M.land;
     const col = h => { for(let k = 1; k < L.length; k++) if(h <= L[k][0]){ const [a, ca] = L[k - 1], [b, cb] = L[k], t = (h - a)/(b - a); return [ca[0] + (cb[0] - ca[0])*t, ca[1] + (cb[1] - ca[1])*t, ca[2] + (cb[2] - ca[2])*t]; } return L[L.length - 1][1]; };
-    const at = (i, j) => { const q = z[Math.max(0, Math.min(H - 1, j))*W + Math.max(0, Math.min(W - 1, i))]; return q === q ? q : 0; };
+    const at = (i, j) => { const q = z[Math.max(0, Math.min(H - 1, j))*W + Math.max(0, Math.min(W - 1, i))]; return q !== q ? 0 : q < 0 ? -M.top*0.25 : q; };   // (the sea: well under the cliff's top, so its face shades)
     for(let j = 1; j < H - 1; j++) for(let i = 1; i < W - 1; i++){
       const o = j*W + i, h = z[o], p = ((j - 1)*(W - 2) + i - 1)*4; if(h !== h){ d[p + 3] = 0; continue; }
-      const hl = at(i - 1, j), hr = at(i + 1, j), hu = at(i, j - 1), hd = at(i, j + 1), c = col(h/M.top);
+      if(h < 0){ const t = -h/B;   // (the sea off the cliffs: surf at their foot, the shallows fading into the sea drawn under)
+        if(t < 0.05){ d[p] = 226; d[p + 1] = 240; d[p + 2] = 246; d[p + 3] = 255; }
+        else { const a = 1 - sm(0.05, 0.9, t); d[p] = 128; d[p + 1] = 188; d[p + 2] = 216; d[p + 3] = 200*a; }
+        continue; }
+      const hl = at(i - 1, j), hr = at(i + 1, j), hu = at(i, j - 1), hd = at(i, j + 1);
+      let c = col(h/M.top);
+      if(z[Math.min(H - 1, j + 1)*W + i] < 0 || z[Math.min(H - 1, j + 2)*W + i] < 0) c = [150, 138, 116];   // (the cliff's face: rock)
       let sh = Math.max(0.62, Math.min(1.14, 1 - ((hl - hr) + (hu - hd))/M.top*K));   // (lit from the north-west: a rise facing the street in its shade)
       if(h > 60 && (Math.floor(h/M.step) !== Math.floor(hr/M.step) || Math.floor(h/M.step) !== Math.floor(hd/M.step))) sh *= 0.86;
       d[p] = c[0]*sh; d[p + 1] = c[1]*sh; d[p + 2] = c[2]*sh; d[p + 3] = 255;
