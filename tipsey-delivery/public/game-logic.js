@@ -62078,18 +62078,20 @@ function houseCanopy(fn){
       for(const b of [BB0 + 4, BB1 - 4]) box(BA1 - 7, BA1 - 2, b - 2.5, b + 2.5, 0, BZ - 4, wood, woodD, shade(woodD, .8));
       box(BA0, BA1, BB0, BB1, BZ - 4, BZ, woodL, wood, woodD);
     }, { alongB: true, keyStart: true, pad: 3 });
-    items.push({ a: 300, b: 92, z: BZ, draw: () => { for(const [a, b] of [[294, 84], [306, 100]]){ cyl(a, b, BZ, BZ + 14, 9, '#8a5a2a'); plateCircle(a, b, BZ + 14, 9, '#c87a3a', '#8a4a1a', 1); plateCircle(a, b, BZ + 14.1, 3, '#3a2a1a', null, 0); } } });
-    items.push({ a: 300, b: 136, z: BZ, draw: () => { box(288, 312, 124, 146, BZ, BZ + 9, '#3a3d44', '#2a2d33', '#1f2126'); F(290, 310, BZ + 2, BZ + 7, '#4fd0e0', null, 0, 146.2); for(let k = 0; k < 4; k++) tube(292 + k*4, 124, BZ + 4, 290 + k*5, 116 - k*2, BZ + 1, 0.7, ['#d04030', '#e0c030', '#3060d0', '#f0f0f0'][k]); } });
+    /* (what stands on the bench keyed at its foot, no + z: after the bench's run under it, before the resident in front of it -- with + BZ it
+       went after him and the spools stood over his face: Sir, 2026-11-29, "the tweeker is being draw over") */
+    items.push({ a: 300, b: 92, z: 0, draw: () => { for(const [a, b] of [[294, 84], [306, 100]]){ cyl(a, b, BZ, BZ + 14, 9, '#8a5a2a'); plateCircle(a, b, BZ + 14, 9, '#c87a3a', '#8a4a1a', 1); plateCircle(a, b, BZ + 14.1, 3, '#3a2a1a', null, 0); } } });
+    items.push({ a: 300, b: 136, z: 0, draw: () => { box(288, 312, 124, 146, BZ, BZ + 9, '#3a3d44', '#2a2d33', '#1f2126'); F(290, 310, BZ + 2, BZ + 7, '#4fd0e0', null, 0, 146.2); for(let k = 0; k < 4; k++) tube(292 + k*4, 124, BZ + 4, 290 + k*5, 116 - k*2, BZ + 1, 0.7, ['#d04030', '#e0c030', '#3060d0', '#f0f0f0'][k]); } });
     const KA0 = 434, KA1 = 614, KB0 = 6, KB1 = 44, KZ = 72;
     runPiece(items, KA0, KA1, KB0, KB1, KZ, (s0, s1) => [solid(s0, s1, KB0, KB1, KZ, 'kitchen')], () => {
       box(KA0, KA1, KB0, KB1 - 3, 0, KZ - 4, '#9a9180', '#b5ac96', '#8f8676');
       for(let a = KA0 + 4; a < KA1 - 20; a += 44) F(a, a + 38, 8, KZ - 12, '#a39a86', '#7a7262', 1, KB1 - 2.8);
       box(KA0 - 2, KA1 + 2, KB0, KB1, KZ - 4, KZ, '#c8c0aa', '#b0a890', '#988f7a');
     }, { keyStart: true, pad: 3 });
-    items.push({ a: 464, b: 25, z: KZ, draw: () => { T(446, 486, 14, 38, KZ + 0.2, '#5a5850'); for(const [a, b, r] of [[458, 22, 8], [474, 30, 9]]){ cyl(a, b, KZ, KZ + 10, r, '#6a6e74'); plateCircle(a, b, KZ + 10, r, '#3a3c40', '#4a4e54', 1); } } });
-    items.push({ a: 542, b: 25, z: KZ, draw: () => { for(const [a, b] of [[528, 18], [556, 18], [528, 34], [556, 34]]) plateCircle(a, b, KZ + 0.4, 7, '#1d1f23', '#3a3c40', 1);
+    items.push({ a: 464, b: 25, z: 0, draw: () => { T(446, 486, 14, 38, KZ + 0.2, '#5a5850'); for(const [a, b, r] of [[458, 22, 8], [474, 30, 9]]){ cyl(a, b, KZ, KZ + 10, r, '#6a6e74'); plateCircle(a, b, KZ + 10, r, '#3a3c40', '#4a4e54', 1); } } });
+    items.push({ a: 542, b: 25, z: 0, dk: 1361, draw:   /* (dk: after the counter's runs under it (1358), before the resident at his post in front (1364)) */ () => { for(const [a, b] of [[528, 18], [556, 18], [528, 34], [556, 34]]) plateCircle(a, b, KZ + 0.4, 7, '#1d1f23', '#3a3c40', 1);
       cyl(556, 34, KZ, KZ + 12, 8, '#8a8e94'); plateCircle(556, 34, KZ + 12, 8, '#4a3a2a', '#6a6e74', 1); } });
-    items.push({ a: 594, b: 25, z: KZ, draw: () => { box(578, 606, 12, 36, KZ, KZ + 3, '#d9b77a', '#c8a464', '#b0904e'); for(const [a, b, col] of [[609, 18, '#2f6f3a'], [611, 32, '#6a4a2a']]){ cyl(a, b, KZ, KZ + 16, 3, col); cyl(a, b, KZ + 16, KZ + 22, 1.2, col); } } });
+    items.push({ a: 594, b: 25, z: 0, draw: () => { box(578, 606, 12, 36, KZ, KZ + 3, '#d9b77a', '#c8a464', '#b0904e'); for(const [a, b, col] of [[609, 18, '#2f6f3a'], [611, 32, '#6a4a2a']]){ cyl(a, b, KZ, KZ + 16, 3, col); cyl(a, b, KZ + 16, KZ + 22, 1.2, col); } } });
     /* ---- THE BACK: a crate table and chairs (a 70..134, b 120..164), a heap of stolen bikes (a 446..538, b 150..220), a cart of junk (a 580..624,
        b 108..142), the second mattress (a 502..628, b 230..318) and its clothes (a 452..492, b 252..282) ---- */
     items.push({ a: 492, b: 186, z: 0, solids: [solid(446, 538, 152, 222, 18, 'bikes')], draw: () => { bikeFlat(474, 176, 0, '#c83a2a'); bikeFlat(504, 200, 5, '#2a6ad0'); bikeFlat(488, 190, 10, '#e0c030'); } });
