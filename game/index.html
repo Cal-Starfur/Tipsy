@@ -53422,7 +53422,7 @@ function walkinRoom(items, R){
     const alongA = a1 - a0 >= b1 - b0, lo = alongA ? a0 : b0, hi = alongA ? a1 : b1, run = { alongA, lo, hi, jLo, jHi };
     if(hi - lo < 1) return;
     /* the windows' ends are cuts of the run; between them, pieces of WALKIN_NEAR_RUN or less */
-    const ws = (wins || []).filter(w => w[1] > lo && w[0] < hi).map(w => [Math.max(lo, w[0]), Math.min(hi, w[1]), w[2]]).sort((m, n) => m[0] - n[0]);
+    const ws = (wins || []).filter(w => w[1] > lo && w[0] < hi).map(w => [Math.max(lo, w[0]), Math.min(hi, w[1]), w[2], w[3]])   /* (w[3] kept: a window's own glass -- the Tweakers' boarded front lost its plywood here) */.sort((m, n) => m[0] - n[0]);
     const cuts = [lo]; for(const w of ws){ cuts.push(w[0], w[1]); } cuts.push(hi);
     for(let i = 0; i + 1 < cuts.length; i++){
       const c0 = cuts[i], c1 = cuts[i + 1], win = i % 2 ? ws[(i - 1)/2] : null;
