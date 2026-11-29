@@ -161659,13 +161659,32 @@ function mapTopoLines(ctx, proj, TO, view){
 /* THE TOWN'S RELIEF ON THE MAP (topoZ): the hills' style carried over the streets -- shade on the slopes away from the north-west
    light, light on the ones toward it, a contour every TOPO.step -- a see-through layer laid over the blocks and streets, under the
    labels and pins. Its slopes are gentle beside the hills', so its shade is drawn stronger (K) to read. Laid once, a few rows a frame. */
-const MAP_TOPO = { res: 80, K: 0.05, shade: 0.75, crinkle: 34, tint: 2.2, line: "rgba(40,56,40,0.30)", lw: [0.7, 1.4] };
+const MAP_TOPO = { res: 100, K: 0.05, shade: 0.75, crinkle: 34, tint: 2.2, line: "rgba(40,56,40,0.30)", lw: [0.7, 1.4] };
 let _mapTopo = null;
 function mapTopoOverlay(grid){
   const key = grid.cols + "x" + grid.rows;
   if(_mapTopo && _mapTopo.key === key) return _mapTopo.done ? _mapTopo.out : null;
   const B = BLOCK, M = MAP_TOPO, EXT = B*WG_COAST.EXT, r = M.res;
-  const x0 = -EXT - r, y0 = -EXT - r, x1 = (grid.cols - 1)*B + EXT + r, y1 = (grid.rows - 1)*B + EXT + B*WG_COAST.BOARD + r;
+  /* (Sir, 2026-11-29: "these places still dont look like they belong") the whole plate the town's ground touches: the town, its
+     beaches and boardwalk, the keys offshore, Sierra Vista and the harbour on the slope -- the hills' own rasters do the rest */
+  const tX0 = -EXT, tY0 = -EXT, tX1 = (grid.cols - 1)*B + EXT, tY1 = (grid.rows - 1)*B + EXT + B*WG_COAST.BOARD;
+  const IX = NC_ISLES.map(I => I[0]*B), IY = NC_ISLES.map(I => I[1]*B), H0 = WG_HILLS, svX2 = tX0 + (H0.SV_X + H0.SV_EASE)*B, svY = tY0 - H0.SV_TOE*B;
+  const x0 = Math.min(tX0, ...IX.map((x, k) => x - NC_ISLES[k][2]*B*1.6), (typeof HARBOR !== "undefined" ? HARBOR.COAST_X : tX0)) - r, y0 = svY - B*0.8 - r;
+  const x1 = Math.max(tX1, ...IX.map((x, k) => x + NC_ISLES[k][2]*B*1.6)) + r, y1 = Math.max(tY1 + B*WG_COAST.SANDW*1.6, ...IY.map((y, k) => y + NC_ISLES[k][2]*B*1.6)) + r;
+  const sm = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a)/(b - a))); return t*t*(3 - 2*t); };
+  const HG = typeof harborGeo === "function" && WORLDGEN_COAST ? harborGeo().head : null;
+  /* the ground's height outside the town: each key a dome, the sand in low dunes, Sierra Vista and the harbour's strip rising
+     north into the slope; 0 on the sea and the hills (theirs is drawn by mapTerrain) */
+  const outZ = (x, y, u, v) => {
+    let z = 0;
+    for(let k = 0; k < NC_ISLES.length; k++){ const d = Math.hypot(x - IX[k], y - IY[k])/B, rr = NC_ISLES[k][2]; if(d < rr*1.1) z = Math.max(z, 130*sm(rr*1.05, -rr*0.3, d)); }
+    if(z > 0) return z;
+    if(HG && x >= HG.x0 && x <= HG.x1 && y >= HG.y0 && y <= HG.y1) return 40 + 50*sm(HG.y1, HG.y0, y);   // (the harbour's headland, rising to the cliff behind)
+    if(y < tY0){ if(x > svX2 + B*0.5 || x < tX0 || y < svY - B*0.6) return 0; return (30 + 260*sm(tY0, svY, y))*sm(svX2 + B*0.5, svX2 - B*0.3, x)*sm(svY - B*0.6, svY, y); }   // (feathered out at its edges: no seam on the hills)     // (Sierra Vista and the harbour's head, terraced up the slope)
+    if(seaPast(grid, x, y)) return 0;
+    if(y > tY1 + B*WG_COAST.SANDW*1.5) return 0;
+    return 4;                                                                                      // (the sand: its dunes are the crinkle)
+  };
   const W = Math.ceil((x1 - x0)/r), H = Math.ceil((y1 - y0)/r), z = new Float32Array(W*H);
   const T = _mapTopo = { key, done: false, out: null };
   let row = 0;
@@ -161714,7 +161733,8 @@ function mapTopoOverlay(grid){
       for(let i = 0; i < W; i++){ const x = x0 + (i + 0.5)*r, u = x/B, v = y/B;
         /* (the map's ground only, never the grade: the mountains' crinkle, small, as hilly as the hood, a trace in The Flats) */
         const k = 1 - Math.abs(topoN(u/0.55 + 0.3*v, v/0.55 - 0.2*u, 313)), k2 = topoN(u/0.23 - 0.4*v, v/0.23 + 0.3*u, 317);
-        z[row*W + i] = topoZ(x, y) + M.crinkle*(0.25 + topoHill(u, v))*(k*k*0.8 + 0.35*k2); }
+        const inTown = x > tX0 && x < tX1 && y > tY0 && y < tY1, base = inTown ? topoZ(x, y) : outZ(x, y, u, v);
+        z[row*W + i] = base > 0 || inTown ? base + M.crinkle*(inTown ? 0.25 + topoHill(u, v) : base < 10 ? 0.3 : 0.6)*(k*k*0.8 + 0.35*k2)*(inTown ? 1 : Math.min(1, base/20)) : 0; }
       row++;
       if(performance.now() - t0 > 6){ setTimeout(step, 0); return; }
     }
@@ -161724,7 +161744,7 @@ function mapTopoOverlay(grid){
   setTimeout(step, 0);
   return null;
 }
-function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
+function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
   const gEnd = { x:(grid.cols-1)*BLOCK, y:(grid.rows-1)*BLOCK };
   const EXT = BLOCK*WG_COAST.EXT, SANDW = BLOCK*WG_COAST.SANDW, BOARD = BLOCK*WG_COAST.BOARD, FAR = BLOCK*10, FOOTW = BLOCK*WG_COAST.FOOTW;
   const cX0 = -EXT, cX1 = gEnd.x + EXT, cY0 = -EXT, cY1 = gEnd.y + EXT;
@@ -161736,7 +161756,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
     /* THE SEA BY ITS DEPTH (the natural survey's look): shallows in rings off the waterline and round the keys, a pale wash at the sand */
     for(const [o, c] of MAP_SEA.rings){ cpoly(coastBeachPoly(grid, o*BLOCK), c); for(const I of NC_ISLES) cpoly(ncIsleRing(I, o*BLOCK*0.7), c); }
     cpoly(coastBeachPoly(grid, 0), "#e6d6a2");
-    for(const I of NC_ISLES){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), "#8cb292"); }
+    for(const I of NC_ISLES){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), cgreen || "#8cb292"); }   // (the crown: the ground's own relief, mapTopoPattern)
     cpoly(ncLagoonRing(grid), "#86bfd3");
     for(const pc of riverPieces(grid)) if(pc.map) cpoly(pc.pts, "#" + pc.col.toString(16).padStart(6, "0"));   // THE PALMA RIVER
   } else {
@@ -161769,14 +161789,14 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   {
     const hg = harborGeo(), rb = (r, col) => cband(r.x0, r.y0, r.x1, r.y1, col);
     cband(HARBOR.COAST_X, hg.head.y0 - 40*BLOCK, hg.X0, hg.head.y0, "#a89b82");
-    rb(hg.head, "#cfc69b");
+    rb(hg.head, cgreen || "#cfc69b");                                                 // (the headland: the ground's own relief)
     cband(hg.head.x0, hg.head.y0, hg.head.x0 + 220, hg.head.y1, "#8a8378");          // the sea wall
     cband(hg.head.x0, hg.head.y0, HARBOR.COAST_X, hg.head.y0 + 220, "#8a8378");
     rb(hg.basin, "#7fb2c9");
     rb(hg.arm, "#9a938a");
     rb(hg.jetty.north, "#d2ccbf"); rb(hg.jetty.arm, "#d2ccbf");
     rb(hg.apron, "#d6cfbf");
-    for(const r of hg.park.rects) rb(r, "#c9cf9f");                                  // Sea Lion Point
+    for(const r of hg.park.rects) rb(r, cgreen || "#c9cf9f");                        // Sea Lion Point
     for(const r of hg.park.paths) rb(r, "#d3c29b");
     rb(hg.plaza, "#d6cfbf");
     rb(hg.quay, "#b98a5e");
@@ -161849,7 +161869,7 @@ const MAP_SEA = { deep: "#4a8dbf", land: "#8cb292",
    world's own where it has one (flyHillsZ: the terraces and their varied rises), then the survey's ridged ranges climbing past the
    top shelf and past the east bench, kept low round the lakes; coloured by height (lawn green to rock), lit from the north-west,
    a contour every MAP_RELIEF.step. Pixels the hills do not own (the harbour's strip south of its toe) are left clear. */
-const MAP_RELIEF = { res: 96, fine: 96, blur: 4, crinkle: 0.035, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
+const MAP_RELIEF = { res: 96, blur: 4, crinkle: 0.035, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
 let _mapTer = null;
 function mapTerrain(grid){
   const key = grid.cols + "x" + grid.rows;
@@ -161885,12 +161905,10 @@ function mapTerrain(grid){
     const r = 1 - Math.abs(fbm(u/1.45, v/1.45, 51, 4));
     return z + M.top*m*(0.95*(0.7 + 0.3*m)*(0.5 + 0.5*r*r) + 0.04*fbm(u/2.6, v/2.6, 61, 3));
   };
-  const yNear = cY0 - B*(WG_HILLS.TOE_GAP + WG_HILLS.steps.reduce((a, st) => a + st[0], 0) + 0.5);   // (the terraces, finer: a rise a few pixels deep; the ranges past them, and the shelves behind Sierra Vista's notch, coarser)
   const wl = coastSeaY(grid, cX1);
   const coastY = x => wl + B*(0.55 + 0.9*fbm(x/B/1.6, 3.7, 131, 3) + 0.12*fbm(x/B/0.35, 1.9, 137, 2))*sm(0, 1.2, (x - cX1)/B);   // (headlands and coves)
   const xE = cX1 + FOOTW + FAR + B*2;   // (on past the far range, as the sea is)
-  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: xE, y1: yNear, north: true, res: M.res },
-                 { x0: G.xW, y0: yNear, x1: xE, y1: cY0, north: true, res: M.fine },
+  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: xE, y1: cY0, north: true, res: M.res },   // (one raster: softened as one, no seam)
                  { x0: cX1, y0: cY0, x1: xE, y1: yS + B*2.2, north: false, res: M.res }];
   const T = _mapTer = { key, done: false, out: null };
   /* each raster computed a pixel wider all round than it is laid (its shade and contours read their neighbours: no seam where two meet) */
@@ -162026,7 +162044,7 @@ function tpMiniDraw(scene){
       ctx.closePath(); ctx.fill();
     };
     const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((p, k) => { const q = T(p); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.fill(); };
-    mapCoastBands(grid, scene.route.dateStr, band, ring, poly, (img, x0, y0, x1, y1) => mapImageAt(ctx, T, img, x0, y0, x1, y1));
+    mapCoastBands(grid, scene.route.dateStr, band, ring, poly, (img, x0, y0, x1, y1) => mapImageAt(ctx, T, img, x0, y0, x1, y1), mapTopoPattern(ctx, T, mapTopoOverlay(grid)));
   }
   const TOP = WORLDGEN_COAST ? mapTopoOverlay(grid) : null, parkFill = mapTopoPattern(ctx, T, TOP) || "#8fbf7a";   // (parks: the ground's own relief)
   const BLOCKCOL = { housing: "#e3d4b8", park: parkFill, commercial: "#c4c8cc" };
@@ -162109,7 +162127,7 @@ function tpMiniDraw(scene){
         for(let a = 0; a < 32; a++){ const t = a/32*Math.PI*2, q = T({ x: ox + Math.cos(t)*rad, y: oy + Math.sin(t)*rad }); a ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
         ctx.closePath(); ctx.fill();
       };
-      const shelfC = ["#b9d08a", "#abc47e", "#9db872", "#8fab66"], PAVE = hex(pal.pave), ROAD = hex(pal.road);
+      const gP = mapTopoPattern(ctx, T, mapTopoOverlay(grid)), shelfC = gP ? [gP, gP, gP, gP] : ["#b9d08a", "#abc47e", "#9db872", "#8fab66"], PAVE = hex(pal.pave), ROAD = hex(pal.road);   // (its lawns: the ground's own relief)
       for(let k = 3; k >= 0; k--) band(S.xw, S.e[k+1], S.xe, S.e[k], shelfC[k]);
       for(const lt of S.lots) band(lt.x0 + lt.sc*40, lt.yB + lt.sc*60, lt.x1 - lt.sc*40, lt.yF - lt.sc*60, "#e2b48a");   // the houses
       for(const rd of S.roads) band(rd.x0 - S.SW, rd.y0 - S.SW, rd.x1 + S.SW, rd.y1 + S.SW, PAVE);                     // the sidewalks
@@ -169629,7 +169647,7 @@ function drawRouteMap(route){
       const p = toScreen({x:cx, y:cy}), edge = toScreen({x:cx+rad, y:cy});
       ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(p.x, p.y, Math.abs(edge.x-p.x), 0, Math.PI*2); ctx.fill();
     }, (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach((w, k) => { const q = toScreen(w); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.fill(); },
-       (img, x0, y0, x1, y1) => mapImageAt(ctx, toScreen, img, x0, y0, x1, y1));
+       (img, x0, y0, x1, y1) => mapImageAt(ctx, toScreen, img, x0, y0, x1, y1), mapTopoPattern(ctx, toScreen, mapTopoOverlay(bgRoute.grid)));
     /* the hills' housing: Sierra Vista, the gated community (sierraGeo); Mirador Heights is unbuilt -- the east edge's trail
        runs there (eastMapTrail) */
     {
@@ -169637,7 +169655,7 @@ function drawRouteMap(route){
          shelves shading darker as they climb, the zigzag drive, the lots
          waiting on the uphill side of each drive, the walls */
       {
-        const S = sierraGeo(), shelfC = ["#b9d08a", "#abc47e", "#9db872", "#8fab66"];
+        const gP = mapTopoPattern(ctx, toScreen, mapTopoOverlay(bgRoute.grid)), S = sierraGeo(), shelfC = gP ? [gP, gP, gP, gP] : ["#b9d08a", "#abc47e", "#9db872", "#8fab66"];   // (its lawns: the ground's own relief)
         for(let k = 3; k >= 0; k--) cband(S.xw, S.e[k+1], S.xe, S.e[k], shelfC[k]);
         for(const lt of S.lots) cband(lt.x0 + lt.sc*40, lt.yB + lt.sc*60, lt.x1 - lt.sc*40, lt.yF - lt.sc*60, "#e2b48a");   // the houses
         for(const rd of S.roads) cband(rd.x0 - S.SW, rd.y0 - S.SW, rd.x1 + S.SW, rd.y1 + S.SW, hex(pal.pave));   // the sidewalks
