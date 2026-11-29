@@ -121515,9 +121515,6 @@ class WorldScene extends Phaser.Scene {
        boulders (they stand in the world sort -- see queueHarbor), the arm,
        the light's platform and the basin's north edge */
     rect({ x0: hg.arm.x0 - 30, x1: hg.arm.x1 + 30, y0: hg.arm.y0, y1: hg.arm.y1 }, 0.2, ROCK);
-    { const L = hg.light, N = 20, P = [];
-      for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; P.push(this.W(L.x + Math.cos(t)*(L.r + 20), L.y + Math.sin(t)*(L.r + 20), 0.2)); }
-      Q(P, ROCK); }
     rect({ x0: hg.arm.x1, x1: hg.plaza.x0 + 80, y0: hg.basin.y0 - 120, y1: hg.basin.y0 + 40 }, 0.2, ROCK);
     /* THE BREAKWATERS UNDER THE WATER (Sir, 2026-11-29: "is there a way to show the jetty under water?"): the rubble mound runs
        on down below the waterline, wider than its crown -- a shelf of stone seen through the sea beside each face, deepening
@@ -121547,7 +121544,7 @@ class WorldScene extends Phaser.Scene {
           run(hd.x0 - 10, a.y0, hd.x0 - 10, HY, -1, 0);
           corner(hd.x0, HY, 10, Math.PI, Math.PI*1.5);
           run(hd.x0, HY - 10, HARBOR.COAST_X, HY - 10, 0, -1);
-          corner(hg.light.x, hg.light.y, hg.light.r + 10, -Math.PI*0.45, Math.PI*0.4); }   // (its sea side: Lighthouse Key's sand lies west of it)
+          }
         return out.filter(st => st.band || st.arc || !ncIsleAt(st.x, st.y, 60)); })());   // (no stone laid over an island's sand)
       for(const st of sub){
         if(st.band){ const [x0, y0, x1, y1, nx, ny] = st.band;   // (the shallow shelf: two pale bands fading out)
@@ -121571,11 +121568,7 @@ class WorldScene extends Phaser.Scene {
        joint every 4 tiles; the round landing at the light */
     { const J = hg.jetty, CONC = 0xd2ccbf, EDGE = 0xb3ac9f, JOINT = 0xbdb6a8;
       for(const w of [J.north, J.arm]) rect({ x0: w.x0 - 18, x1: w.x1 + 18, y0: w.y0 - 18, y1: w.y1 + (w === J.arm ? 0 : 18) }, 1.5, EDGE);
-      { const N = 32, P = [], P2 = [];
-        for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2;
-          P.push(this.W(J.land.x + Math.cos(t)*(J.land.r + 18), J.land.y + Math.sin(t)*(J.land.r + 18), 1.5));
-          P2.push(this.W(J.land.x + Math.cos(t)*J.land.r, J.land.y + Math.sin(t)*J.land.r, 2)); }
-        Q(P, EDGE); Q(P2, CONC); }
+      /* (no paved landing round the light: it stands in Lighthouse Key's own ground) */
       for(const w of [J.north, J.arm]) rect(w, 2, CONC);
       g.lineStyle(2, JOINT, 0.8);
       for(let y = J.arm.y0 + T2*4; y < J.arm.y1; y += T2*4){
@@ -163989,15 +163982,18 @@ const NC_ISLES_BASE = [[-5.6, 8.6, 0.9, 'Pelican Key'], [-4.6, 23.5, 1.15, 'Suns
    sized as its neighbours. The light, its landing, its boulders and its dock stay just where they were (harborGeo: the
    Lighthouse Run lands there): the key lies west of them, its east shore run in under the platform, so the dock still reaches
    out into open water. Laid once the harbour is (harborGeo); every island list reads ncIsles(). */
-const NC_LIGHT_KEY = { r: 0.8, under: 300, south: 150 };
+const NC_LIGHT_KEY = { r: 0.8, under: 650, south: 150 };   // (under: the light stands this far in from the key's east shore -- on the island, not on a platform: Sir, 2026-11-29)
 let _ncIsles = null;
+function lightKeyOf(L){
+  const K = NC_LIGHT_KEY, B = BLOCK, cy = (L.y + K.south)/B;
+  let cx = (L.x - K.r*B)/B;
+  for(let k = 0; k < 6; k++) cx = (L.x + K.under - ncIsleR([cx, cy, K.r], Math.PI, 0))/B;   // (its east rim, wobble and all, K.under east of the light)
+  return [cx, cy, K.r, 'Lighthouse Key'];
+}
 function ncIsles(){
   if(_ncIsles) return _ncIsles;
   if(!WORLDGEN_COAST || typeof harborGeo !== "function") return NC_ISLES_BASE;
-  const L = harborGeo().light, K = NC_LIGHT_KEY, B = BLOCK, cy = (L.y + K.south)/B;
-  let cx = (L.x - K.r*B)/B;
-  for(let k = 0; k < 6; k++) cx = (L.x + K.under - ncIsleR([cx, cy, K.r], Math.PI, 0))/B;   // (its east rim, wobble and all, under the platform)
-  return (_ncIsles = NC_ISLES_BASE.concat([[cx, cy, K.r, 'Lighthouse Key']]));
+  return (_ncIsles = NC_ISLES_BASE.concat([lightKeyOf(harborGeo().light)]));
 }
 function ncIsleR(isle, a, out){ const B = BLOCK; return (isle[2]*B + out)*(1 + 0.22*ncWave(a/(Math.PI*2)*3 + isle[0]*0.13, 851 + Math.round(isle[1]))); }
 /* is (x, y) on an island (out: its rim pushed out) */
@@ -166369,9 +166365,7 @@ function harborGeo(){
       for(const [x, s0] of lane) stone(x + (rr() - 0.5)*40, y + (rr() - 0.5)*50, s0);
     }
     /* the platform: a ring of big stones round the light */
-    { const N = Math.round(2*Math.PI*(light.r - 40)/133);                      // (a stone every ~130 round the island's rim, whatever its size)
-      for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2;
-        stone(light.x + Math.cos(t)*(light.r - 40), light.y + Math.sin(t)*(light.r - 40), 96); } }
+    /* (the platform's ring of stones is gone: the light stands on Lighthouse Key now -- its stones follow the key's shore, below) */
     /* THE SOUTH MOLE: four rows down its length in the sea, a ring round its head (its own seed) */
     { const rm = mulberry32(0x0d0a7d), st2 = (x, y, s0) => rocks.push({ x, y, r: s0*(0.75 + rm()*0.5), h: s0*(0.55 + rm()*0.5), n: 6 + Math.floor(rm()*3), rot: rm()*Math.PI, tone: Math.floor(rm()*4) });
       for(let x = mole.x0 + 120; x < mole.x1 - 20; x += 105)
@@ -166445,6 +166439,15 @@ function harborGeo(){
       return Math.hypot(rk.x - jetty.land.x, rk.y - jetty.land.y) > jetty.land.r + 10;
     };
     for(let i = rocks.length - 1; i >= 0; i--) if(!clear(rocks[i])) rocks.splice(i, 1);
+    /* LIGHTHOUSE KEY'S SHORE (Sir, 2026-11-29: "the stones should follow the coast of the island but not all the way around,
+       just take what's there"): as many stones as ringed the old platform, laid along the key's east shore either side of the
+       light, on the waterline -- the dock's stairs left clear */
+    { const I = lightKeyOf(light), cx = I[0]*B, cy = I[1]*B, rc = mulberry32(0x11c0a5), N = Math.round(2*Math.PI*(light.r - 40)/133);
+      const phL = Math.atan2(light.y - cy, light.x - cx), span = N*133/(I[2]*B), st = { x0: light.x + 300, x1: light.x + 980, y0: light.y + 20, y1: light.y + 70 + H.FINGER_W + 50 };
+      for(let k = 0; k < N; k++){ const ph = phL - span/2 + span*(k + 0.5)/N, r = ncIsleR(I, ph + Math.PI, 0) + 10 + (rc() - 0.5)*40;
+        const x = cx + Math.cos(ph)*r, y = cy + Math.sin(ph)*r, s0 = 96*(0.8 + rc()*0.35);
+        if(x > st.x0 && x < st.x1 && y > st.y0 && y < st.y1) continue;
+        rocks.push({ x, y, r: s0*(0.75 + rc()*0.5), h: s0*(0.55 + rc()*0.5), n: 6 + Math.floor(rc()*3), rot: rc()*Math.PI, tone: Math.floor(rc()*4) }); } }
   }
   /* THE TURNING CIRCLE at the road's end: asphalt to r, its kerb and
      gutter at r, sidewalk out to `out`. Centred north of the last node so
