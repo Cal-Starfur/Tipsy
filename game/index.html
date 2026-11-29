@@ -3659,7 +3659,10 @@ const FIGHT_HOLD = (() => {
       const at = worn ? { G: (a, b, z) => { const df = b - f, dh = z - h; return at0.G(a, f + dh, h - df); } } : at0;   // (worn: turned bit down -- its forward down, its up forward, the grip and battery back along his hip)
       const parts = {
         grip: () => hull(g, at, box(x - 2.2, x + 2.2, f - 2.4, f + 2.0, h - 9, h + 3), GRIP),
-        batt: () => { hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 13.5, h - 9), BATT); hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 10, h - 9), BODY_DK); },
+        /* (the battery and its yellow collar side by side, never one laid over the other -- the collar had been a slab across the battery's own
+           end and from behind it painted over the end nearer the eye: the nearer of the two goes on last) */
+        batt: (endToEye) => { const pack = () => hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 13.5, h - 10), BATT), collar = () => hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 10, h - 9), BODY_DK);
+          if(endToEye){ collar(); pack(); } else { pack(); collar(); } },
         body: () => { hull(g, at, box(x - 3, x + 3, f - 6.5, f + 7, h + 2, h + 9), BODY); hull(g, at, box(x - 3, x + 3, f - 6.5, f + 7, h + 2, h + 3.2), BODY_DK);
                       hull(g, at, box(x - 2.4, x + 2.4, f - 7.6, f - 6.5, h + 3, h + 8), GRIP); },
         chuck: () => hull(g, at, ring(x, f + 7, h + 5.5, 2.4).concat(ring(x, f + 11.5, h + 5.5, 1.8)), CHUCK),
@@ -3674,9 +3677,9 @@ const FIGHT_HOLD = (() => {
         hull(g, at, box(x - 2.6, x + 2.6, f - 2.7, f + 2.9, h - 5.0, h + 1.0), S.c);
         hull(g, at, box(x - 1.0, x + 1.0, f + 2.4, f + 4.6, h + 0.4, h + 1.8), S.c); };
       const gripToEye = worn && at0.faceB < 0;   // (worn, the grip runs back: toward the eye when his back is turned)
-      if(!gripToEye){ parts.batt(); parts.grip(); if(!worn) fist(); }
+      if(!gripToEye){ parts.batt(false); parts.grip(); if(!worn) fist(); }
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
-      if(gripToEye){ parts.grip(); parts.batt(); }
+      if(gripToEye){ parts.grip(); parts.batt(true); }
     }
   };
 })();
