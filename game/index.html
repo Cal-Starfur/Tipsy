@@ -121470,14 +121470,15 @@ class WorldScene extends Phaser.Scene {
        on down below the waterline, wider than its crown -- a shelf of stone seen through the sea beside each face, deepening
        away from the rocks: a pale shallow band, then boulders, dimmer the deeper they lie, till the blue has them. Seeded
        off their place; in the ground pass (cached) */
-    { const sub = hg._sub || (hg._sub = (() => { const out = [], rr = mulberry32(0x5eb7a1), m = hg.mole, a = hg.arm, xW = this.route && this.route.grid ? coastSeaX(this.route.grid, m.y1) - 200 : m.x1;
+    { const sub = hg._sub || (hg._sub = (() => { const out = [], rr = mulberry32(0x5eb7a1), m = hg.mole, a = hg.arm, xW = this.route && this.route.grid ? coastSeaX(this.route.grid, m.y1 + 200) + 40 : m.x1;   // (to the beach's waterline)
         const run = (x0, y0, x1, y1, nx, ny) => { const L = Math.hypot(x1 - x0, y1 - y0), tx = (x1 - x0)/L, ty = (y1 - y0)/L;
           out.push({ band: [x0, y0, x1, y1, nx, ny] });
           for(let d = 0; d < L; d += 80) for(let row = 0; row < 3; row++){ const off = 30 + row*85 + rr()*50, r = (75 - row*12)*(0.7 + rr()*0.6), s0 = d + (rr() - 0.5)*60;
             out.push({ x: x0 + tx*s0 + nx*off, y: y0 + ty*s0 + ny*off, r, rot: rr()*Math.PI, al: 0.34 - row*0.09 }); } };
         run(m.head.x, m.y1 + 10, xW, m.y1 + 10, 0, 1);                       // the mole's south side
-        run(m.head.x, m.y0 - 10, a.x0, m.y0 - 10, 0, -1);                    // its north side
-        run(a.x0 - 10, a.y0 + 200, a.x0 - 10, a.y1, -1, 0);                  // the north arm's sea side
+        run(m.head.x, m.y0 - 10, hg.quay.x0, m.y0 - 10, 0, -1);              // its north side, on into the harbour to the quay (Sir: "we need it both sides and all the way to the shore")
+        run(a.x0 - 10, a.y0, a.x0 - 10, a.y1, -1, 0);                        // the north arm's sea side, from the headland
+        run(a.x1 + 10, a.y0 + 260, a.x1 + 10, a.y1, 1, 0);                   // ...and its harbour side
         run(a.x0, a.y1 + 10, a.x1, a.y1 + 10, 0, 1);                         // its tip
         for(let k = 0; k < 40; k++){ const t = Math.PI*0.4 + k/40*Math.PI*1.2, off = m.head.r + 20 + rr()*200, r = 70*(0.7 + rr()*0.6);   // round the mole's head
           out.push({ x: m.head.x + Math.cos(t)*off, y: m.head.y + Math.sin(t)*off, r, rot: rr()*Math.PI, al: 0.3 - (off - m.head.r)/200*0.18 }); }
