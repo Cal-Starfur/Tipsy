@@ -129082,22 +129082,27 @@ class WorldScene extends Phaser.Scene {
       const toeY = riverToeY(x0), hid = (x, y, z) => z < 0 && y - z > toeY && x - z > x0 + rvW,
             hidU = (u, s) => hid(d.xc + s*d.w, d.yA + (d.yB - d.yA)*u, d.zA + (d.zB - d.zA)*u);
       /* the streaks down the face */
-      g.lineStyle(Math.max(1, 1.8*K*3.3), 0xffffff, 0.6);
-      for(let i = 0; i < 9; i++){ const s = -0.85 + i*0.2125;
-        for(let j = 0; j < 3; j++){ const u0 = (now*(0.75 + 0.15*((i*7 + j*3) % 5)/4) + i*0.37 + j/3 + d.k*0.21) % 1, u1 = Math.min(1, u0 + 0.16 + 0.06*((i + j) % 3));
+      /* (Sir, 2026-11-29: "the falls should be most active": twice the streaks, faster, brighter than anything on the runs) */
+      for(let i = 0; i < 17; i++){ const s = -0.92 + i*0.115;
+        g.lineStyle(Math.max(1, (1.6 + (i % 3)*0.7)*K*3.3), 0xffffff, 0.55 + 0.3*((i*5) % 3)/2);
+        for(let j = 0; j < 4; j++){ const u0 = (now*(1.3 + 0.35*((i*7 + j*3) % 5)/4) + i*0.37 + j/4 + d.k*0.21) % 1, u1 = Math.min(1, u0 + 0.14 + 0.06*((i + j) % 3));
           if(hidU(u0, s) || hidU(u1, s)) continue;
           const a = pt(u0, s + 0.03*Math.sin(now*3 + i)), b = pt(u1, s); g.lineBetween(a.x, a.y, b.x, b.y); } }
       /* the curl of foam at its lip */
       { const L0 = [], L1 = [];
-        for(let i = 0; i <= 8; i++){ const s = -1 + i/4, h = 0.05 + 0.03*Math.sin(now*4 + i*1.7); L0.push(pt(0, s)); L1.push(pt(h, s)); }
-        g.fillStyle(0xffffff, 0.55); g.beginPath(); g.moveTo(L0[0].x, L0[0].y); for(const p of L0) g.lineTo(p.x, p.y); for(const p of L1) g.lineTo(p.x, p.y); g.closePath(); g.fillPath(); }
+        for(let i = 0; i <= 16; i++){ const s = -1 + i/8, h = 0.06 + 0.05*Math.abs(Math.sin(now*5 + i*1.7)); L0.push(pt(0, s)); L1.push(pt(h, s)); }
+        g.fillStyle(0xffffff, 0.8); g.beginPath(); g.moveTo(L0[0].x, L0[0].y); for(const p of L0) g.lineTo(p.x, p.y); for(const p of L1) g.lineTo(p.x, p.y); g.closePath(); g.fillPath(); }
       /* the churn at its foot, and the mist rising off it */
       const F = this.W(x0, d.yB, d.zB), sc = K*3.3;
-      for(let i = 0; i < 10; i++){ const ph = now*1.6 + i*0.83 + d.k, s = (i/9 - 0.5)*1.7, cx = x0 + s*rvW*0.9 + 18*Math.sin(ph*1.9), cy = d.yB + 40 + 70*((ph*0.31 + i*0.17) % 1);
+      for(let i = 0; i < 22; i++){ const ph = now*2.4 + i*0.83 + d.k, s = (i/21 - 0.5)*1.8, cx = x0 + s*rvW*0.9 + 22*Math.sin(ph*1.9), cy = d.yB + 30 + 110*((ph*0.31 + i*0.17) % 1);
         if(hid(cx + 20, cy, d.zB)) continue; const q = this.W(cx, cy, d.zB);
-        const r = (6 + 4*Math.sin(ph*2.3 + i))*sc; g.fillStyle(0xffffff, 0.35 + 0.2*Math.sin(ph*2 + i)); g.fillEllipse(q.x, q.y, r*2, r); }
+        const r = (8 + 6*Math.sin(ph*2.3 + i))*sc; g.fillStyle(0xffffff, 0.5 + 0.25*Math.sin(ph*2 + i)); g.fillEllipse(q.x, q.y, r*2, r); }
+      /* the spray: drops thrown up off the foot and falling back */
+      for(let i = 0; i < 14; i++){ const ph = (now*1.1 + i*0.137 + d.k*0.31) % 1, s = (paveRoll(i, d.k + 3, 83) - 0.5)*1.7, cx = x0 + s*rvW*0.9, cy = d.yB + 20 + 60*paveRoll(i, d.k + 3, 85);
+        if(hid(cx + 20, cy, d.zB)) continue; const q = this.W(cx + 30*ph*(s > 0 ? 1 : -1), cy + 40*ph, d.zB + 160*ph*(1 - ph)*2);
+        g.fillStyle(0xffffff, 0.7*(1 - ph)); g.fillCircle(q.x, q.y, Math.max(1, (2.2 - ph)*sc)); }
       for(let i = 0; i < 3; i++){ const ph = (now*0.35 + i/3) % 1; if(hid(x0 + (i - 1)*rvW*0.5 + 60, d.yB + 30, d.zB + 20 + 90*ph)) continue; const q = this.W(x0 + (i - 1)*rvW*0.5, d.yB + 30, d.zB + 20 + 90*ph);
-        g.fillStyle(0xffffff, 0.16*(1 - ph)); g.fillEllipse(q.x, q.y, (40 + 60*ph)*sc*2, (20 + 30*ph)*sc*2); }
+        g.fillStyle(0xffffff, 0.22*(1 - ph)); g.fillEllipse(q.x, q.y, (50 + 80*ph)*sc*2, (25 + 40*ph)*sc*2); }
     }
     /* THE HILL RIVER, ALIVE (Sir, 2026-11-29: "is the water moving ... we want it to look alive"): on each shelf's run, live over the
        cached water -- the current's streaks sliding down it (lanes, each its own pace), rings spreading off the pool under the fall
@@ -129109,14 +129114,14 @@ class WorldScene extends Phaser.Scene {
       if(L < 200 || y1 < this.camY - span - 1500 || y0 > this.camY + span + 1500) continue;
       const at = (x, y) => this.W(x, y, z);
       /* the current */
-      g.lineStyle(Math.max(1, 1.4*sc), 0xd6eef6, 0.3);
+      g.lineStyle(Math.max(1, 1.2*sc), 0xd6eef6, 0.2);
       for(let li = 0; li < 6; li++){ const p = x0 + (-0.78 + li*0.31)*rvW, sp = 90 + 25*((li*5 + k) % 4), step = 300, off = (now*sp + li*131 + k*57) % step;
         for(let y = y0 + 160 - step + off; y < y1; y += step){ const a = Math.max(y0 + 160, y), b = Math.min(y1, y + 90 + 50*paveRoll(Math.round(y/step), li, 41 + k));
           if(b - a < 25) continue; const A = at(p + 10*Math.sin(now*0.9 + li + y*0.004), a), B = at(p, b); g.lineBetween(A.x, A.y, B.x, B.y); } }
       /* the rings off the pool under the fall above (the dam's spillway on the top shelf) */
       for(let i = 0; i < 4; i++){ const ph = (now*0.32 + i/4 + k*0.13) % 1, off = (i - 1.5)*rvW*0.3, cx = x0 + off, cy = y0 + 110 + 240*ph;
         const R = Math.min(rvW - Math.abs(off) - 24, 30 + 110*ph), rx = R*1.414*K;   // (a ring on the water, never over the bank: a world circle seen from the camera)
-        const c = at(cx, cy); g.lineStyle(Math.max(1, 1.5*sc), 0xffffff, 0.34*(1 - ph)); g.strokeEllipse(c.x, c.y, rx*2, rx); }
+        const c = at(cx, cy); g.lineStyle(Math.max(1, 1.3*sc), 0xffffff, 0.26*(1 - ph)); g.strokeEllipse(c.x, c.y, rx*2, rx); }
       /* the lap at each bank's foot: a broken line of foam breathing in and out */
       for(const sd of [-1, 1]){ const xe = x0 + sd*(rvW - 14);
         for(let y = y0 + 60; y < y1; y += 140){ const ph = now*1.3 + y*0.011 + sd, w = 0.5 + 0.5*Math.sin(ph); if(w < 0.25) continue;
