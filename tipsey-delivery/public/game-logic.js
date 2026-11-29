@@ -30953,9 +30953,9 @@ function ctgGatehouseDepth(){
 const twLab = (x, y) => [460 - (24285.5 - x)/1.3, (y - 24288)/1.3];
 /* THE GARAGE WING'S PLAN (the house walk-in kit, docs/kits/walkin-house-recipe.md): the garage a 0..400 x b 340..1360, its walls 30, the side
    doors b 670..790, the house from a 500 */
-const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500 };
+const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340 };   // (westTall: the house's west wall full height to the garage's back line)
 /* (the room's dim to the walls that stand: the north wall from the house's west wall, the west from the garage's back, the garage's back full height) */
-function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]] }; }
+function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]].concat(G.westTall ? [[G.HA0, G.HA0 + G.GW, -30, G.westTall]] : []) }; }
 const TW_IN = { name: 'Tweakers House Interior', x0: 1040000, y0: 400000, WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
 const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_IN.x0, y0: TW_IN.y0,
   lab: [twLab(TW_IN.X[0], 0)[0], twLab(TW_IN.X[1], 0)[0], twLab(0, TW_IN.Y[0])[1], twLab(0, TW_IN.Y[1])[1]],
@@ -50259,7 +50259,13 @@ function houseWingItems(items, G){
   /* its east wall, low, either side of its side door; the house's own west wall the same, opposite (keyed at their starts: the house's far wall) */
   runPiece(items, GA1, GA1 + GW, GB0, GDR[0], LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GB0, GDR[0]), { alongB: true, pad: 2 });
   runPiece(items, GA1, GA1 + GW, GDR[1], D, LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GDR[1], D), { alongB: true, pad: 2 });
-  runPiece(items, HA0, HA0 + GW, 0, GDR[0], LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, 0, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
+  /* (the house's west wall full height behind the garage's back -- G.westTall: b 0..westTall, a far wall of the house over the open yard, its
+     face the room's colour, its end over the low run on from it; Sir, 2026-11-29: "this should be a full wall" -- and low from there to the hall,
+     where a tall wall would stand in front of the garage) */
+  const WT = G.westTall || 0;
+  if(WT > 0) runPiece(items, HA0, HA0 + GW, 0, WT, H, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, H, 'wall')], () => {
+    box(HA0, HA0 + GW, 0, WT, 0, H, G.ftop || '#bdb4a0', shade(G.wallN, .9), G.wallN); S(HA0 + GW + 0.2, 0, WT, 0, 10, '#9a9180'); }, { alongB: true, keyStart: true, pad: 2 });
+  runPiece(items, HA0, HA0 + GW, WT, GDR[0], LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, WT, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
   runPiece(items, HA0, HA0 + GW, GDR[1], D, LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
   /* the hall across the yard, door to door: its two half walls (keyed at their starts: behind the house's west wall they meet) */
   for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])

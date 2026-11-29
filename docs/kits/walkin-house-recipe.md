@@ -37,7 +37,9 @@ house"; "can we make both of them bigger with out haveing the house wrapp behind
 - The room's **tall far walls stand only over each building**: the north wall from the house's west wall (`n0`), the west wall from the
   garage's back (`w0`); the garage has its own full-height back wall. The room's dim follows them (`houseWingDim` on the pocket:
   `n0`, `w0`, `tall`).
-- Built with the kit, never by hand: a spec `{ GA1, GB0, GW, GDR, HA0 }` (garage a 0..GA1 x b GB0..D, walls GW, side doors b GDR, the house
+- The house's own west wall stands **full height** along the open yard behind the garage (`westTall`: to the garage's back line -- "this should be a
+  full wall"), low from there to the hall: a tall wall any nearer would stand in front of the garage.
+- Built with the kit, never by hand: a spec `{ GA1, GB0, GW, GDR, HA0, westTall }` (garage a 0..GA1 x b GB0..D, walls GW, side doors b GDR, the house
   from HA0), then in the room's draw:
   - `houseWingFloor(G)` with the room's floor (the garage's concrete, the yard, the hall's floor),
   - `houseWingItems(items, G)` with its pieces (the walls, the hall, the big door, the yard's edges, the backing),
