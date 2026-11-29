@@ -163757,7 +163757,7 @@ function shoreLineOf(grid){
     const tx = (b.x - a.x)/tl, ty = (b.y - a.y)/tl; p.nx = ty; p.ny = -tx;                  // (out to the sea)
     if(i) s += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
     p.s = s; p.ph = -s/26000 + 0.035*Math.sin(s/1300); p.amp = 0.72 + 0.28*(0.5 + 0.5*Math.sin(s/430 + 1.7*Math.sin(s/1900)));   // (nearly parallel sets, a scalloped run-up)
-    p.skip = (hg && p.y < (hg.mole ? hg.mole.y1 + 250 : hg.zone.y1 + 400)) ||   // (Sir, 2026-11-29: the beach breaks right up to the south mole now it shelters the harbour; it was held back off the harbour's whole zone)
+    p.skip = (hg && p.y < (hg.mole ? hg.mole.y1 - 60 : hg.zone.y1 + 400)) ||   // (Sir, 2026-11-29: the beach breaks right up to the south mole now it shelters the harbour; it was held back off the harbour's whole zone) -- in under its rocks, so it meets them with no gap
               (mouthX != null && Math.abs(p.x - mouthX) < ROAD_HALF + SIDEWALK_W + 260 && p.ny > 0.5);
     if(!p.skip) for(let d = -400; d <= 1200 && !p.skip; d += 100) if(beachOnPier(grid, p.x + p.nx*d, p.y + p.ny*d)) p.skip = true;
   }
