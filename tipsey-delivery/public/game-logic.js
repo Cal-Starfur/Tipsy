@@ -30953,9 +30953,9 @@ function ctgGatehouseDepth(){
 const twLab = (x, y) => [460 - (24285.5 - x)/1.3, (y - 24288)/1.3];
 /* THE GARAGE WING'S PLAN (the house walk-in kit, docs/kits/walkin-house-recipe.md): the garage a 0..400 x b 340..1360, its walls 30, the side
    doors b 670..790, the house from a 500 */
-const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500 };
+const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340 };   // (westTall: the house's west wall full height to the garage's back line)
 /* (the room's dim to the walls that stand: the north wall from the house's west wall, the west from the garage's back, the garage's back full height) */
-function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]] }; }
+function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]].concat(G.westTall ? [[G.HA0, G.HA0 + G.GW, -30, G.westTall]] : []) }; }
 const TW_IN = { name: 'Tweakers House Interior', x0: 1040000, y0: 400000, WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
 const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_IN.x0, y0: TW_IN.y0,
   lab: [twLab(TW_IN.X[0], 0)[0], twLab(TW_IN.X[1], 0)[0], twLab(0, TW_IN.Y[0])[1], twLab(0, TW_IN.Y[1])[1]],
@@ -50259,7 +50259,13 @@ function houseWingItems(items, G){
   /* its east wall, low, either side of its side door; the house's own west wall the same, opposite (keyed at their starts: the house's far wall) */
   runPiece(items, GA1, GA1 + GW, GB0, GDR[0], LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GB0, GDR[0]), { alongB: true, pad: 2 });
   runPiece(items, GA1, GA1 + GW, GDR[1], D, LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GDR[1], D), { alongB: true, pad: 2 });
-  runPiece(items, HA0, HA0 + GW, 0, GDR[0], LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, 0, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
+  /* (the house's west wall full height behind the garage's back -- G.westTall: b 0..westTall, a far wall of the house over the open yard, its
+     face the room's colour, its end over the low run on from it; Sir, 2026-11-29: "this should be a full wall" -- and low from there to the hall,
+     where a tall wall would stand in front of the garage) */
+  const WT = G.westTall || 0;
+  if(WT > 0) runPiece(items, HA0, HA0 + GW, 0, WT, H, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, H, 'wall')], () => {
+    box(HA0, HA0 + GW, 0, WT, 0, H, G.ftop || '#bdb4a0', shade(G.wallN, .9), G.wallN); S(HA0 + GW + 0.2, 0, WT, 0, 10, '#9a9180'); }, { alongB: true, keyStart: true, pad: 2 });
+  runPiece(items, HA0, HA0 + GW, WT, GDR[0], LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, WT, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
   runPiece(items, HA0, HA0 + GW, GDR[1], D, LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
   /* the hall across the yard, door to door: its two half walls (keyed at their starts: behind the house's west wall they meet) */
   for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
@@ -128842,8 +128848,8 @@ class WorldScene extends Phaser.Scene {
     const T = mirT(), hg = T.G.hgt, D = RIVER.depth, DG = palmaDamGeo();
     const drops = [];
     /* (the hill river sunk D in its channel, as through the town: each fall from channel to channel, only as wide as shows past the east bank) */
-    for(let k = 0; k < T.n; k++) drops.push({ yA: mirLip(k, x0), zA: hg[k + 1] - D, yB: mirEdge(k, x0), zB: hg[k] - D, xc: x0 - D/2, w: rvW - D/2, k });
-    drops.push({ yA: DG.yLip, zA: hg[T.n] + DG.lip, yB: DG.yFoot, zB: hg[T.n] - D, xc: x0 - DG.sw*0.3, w: DG.sw*0.7, k: 9 });    // the spillway
+    for(let k = 0; k < T.n; k++) drops.push({ yA: mirLip(k, x0), zA: hg[k + 1] - D, yB: mirEdge(k, x0), zB: hg[k] - D, xc: x0, w: rvW, k });
+    drops.push({ yA: DG.yLip, zA: hg[T.n] + DG.lip, yB: DG.yFoot, zB: hg[T.n] - D, xc: x0, w: DG.sw, k: 9 });    // the spillway
     for(const d of drops){
       if(Math.abs(d.yA - this.camY) > span + 1500) continue;
       const pt = (u, s) => this.W(d.xc + s*d.w, d.yA + (d.yB - d.yA)*u, d.zA + (d.zB - d.zA)*u);
@@ -128858,9 +128864,9 @@ class WorldScene extends Phaser.Scene {
         g.fillStyle(0xffffff, 0.55); g.beginPath(); g.moveTo(L0[0].x, L0[0].y); for(const p of L0) g.lineTo(p.x, p.y); for(const p of L1) g.lineTo(p.x, p.y); g.closePath(); g.fillPath(); }
       /* the churn at its foot, and the mist rising off it */
       const F = this.W(x0, d.yB, d.zB), sc = K*3.3;
-      for(let i = 0; i < 10; i++){ const ph = now*1.6 + i*0.83 + d.k, s = (i/9 - 0.5)*1.7, q = this.W(x0 - D/2 + s*(rvW - D/2)*0.9 + 18*Math.sin(ph*1.9), d.yB + 40 + 70*((ph*0.31 + i*0.17) % 1), d.zB);
+      for(let i = 0; i < 10; i++){ const ph = now*1.6 + i*0.83 + d.k, s = (i/9 - 0.5)*1.7, q = this.W(x0 + s*rvW*0.9 + 18*Math.sin(ph*1.9), d.yB + 40 + 70*((ph*0.31 + i*0.17) % 1), d.zB);
         const r = (6 + 4*Math.sin(ph*2.3 + i))*sc; g.fillStyle(0xffffff, 0.35 + 0.2*Math.sin(ph*2 + i)); g.fillEllipse(q.x, q.y, r*2, r); }
-      for(let i = 0; i < 3; i++){ const ph = (now*0.35 + i/3) % 1, q = this.W(x0 - D/2 + (i - 1)*(rvW - D/2)*0.5, d.yB + 30, d.zB + 20 + 90*ph);
+      for(let i = 0; i < 3; i++){ const ph = (now*0.35 + i/3) % 1, q = this.W(x0 + (i - 1)*rvW*0.5, d.yB + 30, d.zB + 20 + 90*ph);
         g.fillStyle(0xffffff, 0.16*(1 - ph)); g.fillEllipse(q.x, q.y, (40 + 60*ph)*sc*2, (20 + 30*ph)*sc*2); }
     }
   }
@@ -160685,7 +160691,7 @@ function riverWaterAt(grid, x, y){ return riverSurface(grid, x, y) === 'water'; 
 /* the hills' ground the river, Lake Palma and its creek take (the planting keeps off it) */
 function riverHillClaims(x, y, m){
   const B = BLOCK, rx = RIVER_NODES[0][0]*B, w = ROAD_HALF + CURB_W + RIVER.coping + 260 + m;
-  if(Math.abs(x - rx) < w && y < 0 && y > (NC_PALMA.y + NC_PALMA.ry)*B - 300) return true;
+  if(x - rx > -w && x - rx < w + 420 && y < 0 && y > (NC_PALMA.y + NC_PALMA.ry)*B - 300) return true;
   const L = NC_PALMA, ex = (x - L.x*B)/(L.rx*B*1.25 + 300 + m), ey = (y - L.y*B)/(L.ry*B*1.25 + 300 + m);
   if(ex*ex + ey*ey < 1) return true;
   for(const p of ncCreekLine(0)) if(Math.abs(p.x - x) < 420 + m && Math.abs(p.y - y) < 420 + m) return true;
@@ -161031,7 +161037,7 @@ function palmaDamGeo(){
    seeded off their place, never time */
 function hillRiverRocks(yLip, yFar, side){
   const out = [], rvW = ROAD_HALF + CURB_W, x0 = RIVER_NODES[0][0]*BLOCK, rr = mulberry32(((Math.round(yLip)*7919) ^ (side*104729) ^ 0x60c5) >>> 0);
-  const bw = side < 0 ? 300 : 0;   // (west of the river its bank slopes away: the rocks stand back past it)
+  const bw = side < 0 ? 300 : 680;   // (both its banks slope away, the east one wider: the rocks stand back past them)
   for(let k = 0; k < 2; k++) out.push([x0 + side*(rvW + bw + 40 + 60*k + rr()*30), yLip - 40 - rr()*90, 50 + rr()*50, 40 + rr()*40, 45 + rr()*50]);
   for(let y = yLip - 300 - rr()*200; y > yFar + 200; y -= 380 + rr()*420) out.push([x0 + side*(rvW + bw + 50 + rr()*90), y, 40 + rr()*60, 30 + rr()*40, 30 + rr()*45]);
   return out;
@@ -163171,9 +163177,21 @@ function northHillPolys(o){
         for(const [t0, t1, c] of bands){ const cc = c === 0 ? (h < 0.5 ? 0x8b7d62 : 0x857a66) : c === 1 ? (h < 0.35 ? 0x7d7465 : h < 0.7 ? 0x76705f : 0x837865) : c;
           P([at(t0, ya, wa, za, fa), at(t0, yb, wb, zb, fb), at(t1, yb, wb, zb, fb), at(t1, ya, wa, za, fa)], cc); } }
     };
+    /* THE EAST BANK, SUNK TOO (Sir, 2026-11-29: "how do we make this side seem more sunk in too?"): a gentler slope than the west's
+       (run over 1.15 of its fall, so the eye, looking down it, sees its face), worn the same way; it faces away from the eye's
+       side so it lies in its own shade. All the water shows past it now. */
+    const bankE = y => 610 + 55*Math.sin(y*0.0027 + 2.1) + 25*Math.sin(y*0.0081 + 0.9);
+    const eastBank = (y0, y1, zt0, zt1, zb0, zb1, col) => {
+      const m = Math.max(1, Math.ceil((y1 - y0)/110)), lip = hillShade(col, 0.72), bands = [[0, 0.14, 0x4f5a55], [0.14, 0.55, 1], [0.55, 0.86, 0], [0.86, 1, lip]];
+      for(let i = 0; i < m; i++){ const ya = y0 + (y1 - y0)*i/m, yb = y0 + (y1 - y0)*(i + 1)/m, u0 = i/m, u1 = (i + 1)/m, wa = bankE(ya), wb = bankE(yb);
+        const za = zt0 + (zt1 - zt0)*u0, zb = zt0 + (zt1 - zt0)*u1, fa = zb0 + (zb1 - zb0)*u0, fb = zb0 + (zb1 - zb0)*u1, h = paveRoll(Math.round(ya/110), 9, 67);
+        const at = (t, y, w, zT, zF) => [xb + w*t, y, zF + (zT - zF)*t];
+        for(const [t0, t1, c] of bands){ const cc = c === 0 ? (h < 0.5 ? 0x6e6452 : 0x695f50) : c === 1 ? (h < 0.35 ? 0x625b50 : h < 0.7 ? 0x5d574b : 0x675e50) : c;
+          P([at(t0, ya, wa, za, fa), at(t0, yb, wb, zb, fb), at(t1, yb, wb, zb, fb), at(t1, ya, wa, za, fa)], cc); } }
+    };
     const fall = j => {
-      const zt = hgt[j + 1], zb = hgt[j], yL = lipY(j, rvX), yF = edgeY(j, rvX), wt = zt - HD, wb = zb - HD, xr = xb - HD;
-      westBank(yL, yF, zt, zb, wt, wb, H.steps[j][2]);                                                                    // the west bank down the riser
+      const zt = hgt[j + 1], zb = hgt[j], yL = lipY(j, rvX), yF = edgeY(j, rvX), wt = zt - HD, wb = zb - HD, xr = xb;
+      westBank(yL, yF, zt, zb, wt, wb, H.steps[j][2]); eastBank(yL, yF, zt, zb, wt, wb, H.steps[j][2]);                 // the banks down the riser
       P([[xa, yL, wt], [xr, yL, wt], [xr, yF, wb], [xa, yF, wb]], 0xa9d3e4);                                            // the fall
       /* its white water, ragged: a sheet in strips of their own widths (the live streaks run down over it: fallsFlow) */
       const rr = mulberry32(((j*7919) ^ 0xfa11) >>> 0), X = s => xa + (xr - xa)*(s + 1)/2;
@@ -163185,7 +163203,8 @@ function northHillPolys(o){
     P([[xa, yFar, z1], [xb, yFar, z1], [xb, yLip, z1], [xa, yLip, z1]], H.steps[k][2]);                             // (the shelf's own ground under the fall above / the dam: what shows past it is the east bank)
     if(k < n - 1) fall(k + 1);                                                                                         // the fall above, coming down into it
     westBank(yFar, yLip, z1, z1, zw, zw, H.steps[k][2]);                                                               // the west bank
-    P([[xa, yFar, zw], [xb - HD, yFar, zw], [xb - HD, yLip, zw], [xa, yLip, zw]], 0x6aa6c4);                         // the water (what shows of it)
+    eastBank(yFar, yLip, z1, z1, zw, zw, H.steps[k][2]);                                                               // the east bank
+    P([[xa, yFar, zw], [xb, yFar, zw], [xb, yLip, zw], [xa, yLip, zw]], 0x6aa6c4);                                   // the water
     if(k === 0) fall(0);                                                                                               // (the last, into the town's channel)
     /* the boulders: at the lip either side and along the banks (a top, a south face, an east face) */
     for(const side of [-1, 1]) for(const [bx, by, bw, bd, bh] of hillRiverRocks(yLip, yFar, side)){
@@ -163206,14 +163225,14 @@ function northHillPolys(o){
       { const yA = x => sY(150 + T, x);
         P([[xa, yA(xa), z1], [xL, yA(xL), z1], [xL, yA(xL), zw], [xa, yA(xa), zw]], 0xb3aea1);
         { const xw = xa - bankW(yFar); P([[xw, yA(xw), z1], [xa, yA(xa), z1], [xa, yA(xa), zw]], 0xb3aea1); }   // (on down to the west bank's slope)
-        P([[xR, yA(xR), z1], [xb, yA(xb), z1], [xR, yA(xR), z1 - (xb - xR)]], 0xb3aea1); }
+        P([[xR, yA(xR), z1], [xb, yA(xb), z1], [xb, yA(xb), zw], [xR, yA(xR), zw]], 0xb3aea1);
+        { const xe = xb + bankE(yFar); P([[xb, yA(xb), z1], [xe, yA(xe), z1], [xb, yA(xb), zw]], 0xb3aea1); } }   // (on down to the east bank's slope)
       /* the spillway: its lip at the lake's level through the crest, its walls, its sheet down to the water */
       const yI = sY(0, rvX), yL = DG.yLip, yF = DG.yFoot, yAt = z => yL + (yF - yL)*(zS - z)/(zS - zw);
       { const yO = sY(-80, rvX); P([[xL, yO, zS], [xR, yO, zS], [xR, yL, zS], [xL, yL, zS]], 0x7fb6cf); }               // the lip (from out in the lake: no stony waterline across the notch)
       P([[xL, yI, zS], [xL, yL, zS], [xL, yL, zC], [xL, yI, zC]], 0x9e998d);                                            // the notch's west wall (faces east)
       P([[xL, yL, zC], [xL, sY(150 + T, xL), z1], [xL, yF, zw], [xL, yL, zS]], 0x9e998d);
-      const zk = z1 - (xb - xR);
-      P([[xL, yL, zS], [xR, yL, zS], [xR, yAt(zk), zk], [xb - HD, yF, zw], [xL, yF, zw]], 0xa9d3e4);                   // the sheet (what shows past the east bank)
+      P([[xL, yL, zS], [xR, yL, zS], [xR, yF, zw], [xL, yF, zw]], 0xa9d3e4);                                            // the sheet
       palmaBank(1);                                                                                                       // (the bank's faces east of it, in front of its end)
     }
   };
