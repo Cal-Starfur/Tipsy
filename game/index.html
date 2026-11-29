@@ -3658,7 +3658,13 @@ const FIGHT_HOLD = (() => {
           for(let k = 0; k < 4; k++) hull(g, at, ring(x, f + 11.5 + k*2.6, h + 5.5, 0.75).concat(ring(x, f + 14.1 + k*2.6, h + 5.5, 0.6)), (k + ph) % 2 ? BIT : BIT_DK); }
       };
       const a0 = at.G(x, f, h), a1 = at.G(x, f + 10, h), toEye = a1.y > a0.y + 0.5;
-      parts.batt(); parts.grip();
+      /* (his fist round the grip, over it: the drill's grip had been drawn over his hand and it hung off the drill -- Sir, 2026-11-29, "we need to
+         get his hand holding it": the fist's back and knuckles, the fingers wrapped round to the front, the trigger finger along the body) */
+      const fist = () => { const S = at.skin || { c: 0xe0b089, dk: 0xc0906a };
+        hull(g, at, box(x - 2.9, x + 2.9, f - 3.0, f + 2.7, h - 5.5, h + 1.4), S.dk);
+        hull(g, at, box(x - 2.6, x + 2.6, f - 2.7, f + 2.9, h - 5.0, h + 1.0), S.c);
+        hull(g, at, box(x - 1.0, x + 1.0, f + 2.4, f + 4.6, h + 0.4, h + 1.8), S.c); };
+      parts.batt(); parts.grip(); fist();
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
     }
   };
@@ -115073,7 +115079,7 @@ class WorldScene extends Phaser.Scene {
   }
   /* world-space projection (camera tracks the bot on both iso axes + height) */
   W(x, y, z){
-    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = hillLiftAt(x, y); x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
+    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = R.length > 6 ? R[6]*(x - R[4]) + R[7]*(y - R[5]) : hillLiftAt(x, y);   /* (a traffic sprite: its slope baked in as a plane, trafficSprite) */ x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
       const xr = x - this.camX, yr = y - this.camY;                         // (so the caches' painted chunks line up); the camera follows his bent place
       return { x:(xr - yr)*this.K + this.cx, y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy, _wx: x0, _wy: y0, _wz: z || 0 }; }   // (its world point kept: quadOn lays a big piece in small ones)
     const xr = x - this.camX, yr = y - this.camY;
@@ -121466,6 +121472,30 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; P.push(this.W(L.x + Math.cos(t)*(L.r + 20), L.y + Math.sin(t)*(L.r + 20), 0.2)); }
       Q(P, ROCK); }
     rect({ x0: hg.arm.x1, x1: hg.plaza.x0 + 80, y0: hg.basin.y0 - 120, y1: hg.basin.y0 + 40 }, 0.2, ROCK);
+    /* THE BREAKWATERS UNDER THE WATER (Sir, 2026-11-29: "is there a way to show the jetty under water?"): the rubble mound runs
+       on down below the waterline, wider than its crown -- a shelf of stone seen through the sea beside each face, deepening
+       away from the rocks: a pale shallow band, then boulders, dimmer the deeper they lie, till the blue has them. Seeded
+       off their place; in the ground pass (cached) */
+    { const sub = hg._sub || (hg._sub = (() => { const out = [], rr = mulberry32(0x5eb7a1), m = hg.mole, a = hg.arm, xW = this.route && this.route.grid ? coastSeaX(this.route.grid, m.y1 + 200) + 40 : m.x1;   // (to the beach's waterline)
+        const run = (x0, y0, x1, y1, nx, ny) => { const L = Math.hypot(x1 - x0, y1 - y0), tx = (x1 - x0)/L, ty = (y1 - y0)/L;
+          out.push({ band: [x0, y0, x1, y1, nx, ny] });
+          for(let d = 0; d < L; d += 80) for(let row = 0; row < 3; row++){ const off = 30 + row*85 + rr()*50, r = (75 - row*12)*(0.7 + rr()*0.6), s0 = d + (rr() - 0.5)*60;
+            out.push({ x: x0 + tx*s0 + nx*off, y: y0 + ty*s0 + ny*off, r, rot: rr()*Math.PI, al: 0.34 - row*0.09 }); } };
+        run(m.head.x, m.y1 + 10, xW, m.y1 + 10, 0, 1);                       // the mole's south side
+        run(m.head.x, m.y0 - 10, hg.quay.x0, m.y0 - 10, 0, -1);              // its north side, on into the harbour to the quay (Sir: "we need it both sides and all the way to the shore")
+        run(a.x0 - 10, a.y0, a.x0 - 10, a.y1, -1, 0);                        // the north arm's sea side, from the headland
+        run(a.x1 + 10, a.y0 + 260, a.x1 + 10, a.y1, 1, 0);                   // ...and its harbour side
+        run(a.x0, a.y1 + 10, a.x1, a.y1 + 10, 0, 1);                         // its tip
+        for(let k = 0; k < 40; k++){ const t = Math.PI*0.4 + k/40*Math.PI*1.2, off = m.head.r + 20 + rr()*200, r = 70*(0.7 + rr()*0.6);   // round the mole's head
+          out.push({ x: m.head.x + Math.cos(t)*off, y: m.head.y + Math.sin(t)*off, r, rot: rr()*Math.PI, al: 0.3 - (off - m.head.r)/200*0.18 }); }
+        return out; })());
+      for(const st of sub){
+        if(st.band){ const [x0, y0, x1, y1, nx, ny] = st.band;   // (the shallow shelf: two pale bands fading out)
+          for(const [d0, d1, al] of [[0, 160, 0.3], [160, 320, 0.14]]) { const P = [this.W(x0 + nx*d0, y0 + ny*d0, 0.1), this.W(x1 + nx*d0, y1 + ny*d0, 0.1), this.W(x1 + nx*d1, y1 + ny*d1, 0.1), this.W(x0 + nx*d1, y0 + ny*d1, 0.1)];
+            if(onScreen(P)) this.quadOn(g, P, 0x8fc2d2, al); }
+          continue; }
+        const P = []; for(let i = 0; i < 6; i++){ const t = st.rot + i/6*Math.PI*2, q = st.r*(0.8 + 0.2*Math.sin(i*2.1 + st.rot*3)); P.push(this.W(st.x + Math.cos(t)*q, st.y + Math.sin(t)*q*0.8, 0.15)); }
+        if(onScreen(P)) this.quadOn(g, P, 0x4d7686, Math.max(0.06, st.al)); } }
     /* THE SOUTH MOLE's footing: the rubble's shadow along it and round its head */
     rect({ x0: hg.mole.x0, x1: hg.mole.x1, y0: hg.mole.y0 - 30, y1: hg.mole.y1 + 30 }, 0.2, ROCK);
     { const m = hg.mole, c = (m.y0 + m.y1)/2, h = (m.y1 - m.y0)/2 + 30;   // (its root on the sand: the damp, darker sand round the stones, tapering)
@@ -133375,7 +133405,7 @@ class WorldScene extends Phaser.Scene {
         /* what it holds: over the face when they face the eye (after the head) */
         if((isCarryArm || pose.holdBoth) && pose.hold){   // (pose.holdBoth: one in each hand -- a pair of kettlebells)
           /* where the hand is, and the mouth (for a microphone held up to it) */
-          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
+          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, skin: handP, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
           if(faceB > 0) (heldLate || (heldLate = [])).push([hp, at]); else pose.hold(g, hp, this.K, at);
         }
         return raised ? false : undefined;
@@ -142008,15 +142038,23 @@ class WorldScene extends Phaser.Scene {
     /* the wheels turn: the spokes repeat every fifth of a turn, so a few phases of it are baked into the sprite (a still car, 0) */
     const NP = TS.spin, pi = (wheelPhase === null || wheelPhase === undefined) ? 0 : Math.floor((((wheelPhase % (Math.PI*2/5)) + Math.PI*2/5) % (Math.PI*2/5))/(Math.PI*2/5)*NP) % NP;
     const drv = data !== undefined ? data : trafficDriverData(kind, colorSeed);   // (its driver, one of VEH_DRIVER.variants: WHO DRIVES)
-    const key = kind + "|" + ci + "|" + bi + "|" + pi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "");
+    /* THE BEND AND THE HILLS at its spot, baked in (Sir, 2026-11-29: "the car is still not square its rotated"): the turn that lays its
+       heading on the bent road, in whole degrees, and the ground's slope under it, in 2% steps -- in its key, so a car down a straight
+       reuses a handful of sprites */
+    let bt = 0, bgx = 0, bgy = 0;
+    if(BEND.on){ const r = bendTurn(x, y, bi*2*Math.PI/N); bt = Math.round(Math.atan2(r.s, r.c)*180/Math.PI);
+      if(BEND.lift){ const h = 60; bgx = Math.round((hillLiftAt(x + h, y) - hillLiftAt(x - h, y))/(2*h)*50); bgy = Math.round((hillLiftAt(x, y + h) - hillLiftAt(x, y - h))/(2*h)*50); } }
+    const key = kind + "|" + ci + "|" + bi + "|" + pi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "") + (bt || bgx || bgy ? "|b" + bt + "," + bgx + "," + bgy : "");
     let e = ts.map.get(key);
     if(!e){
       if(bc.budget <= 0) return false;
       const t0 = performance.now();
       this._tspPainting = true;
       let p;
+      const rb = this._bendRigid;
+      if(BEND.on){ const a = bt*Math.PI/180; this._bendRigid = [0, 0, Math.cos(a), Math.sin(a), 0, 0, bgx/50, bgy/50]; }   // (turned and sloped as it stands: drawProp takes this as its whole move)
       try { p = this.bcPaint(0, 0, gg => this.drawProp(gg, kind, 0, 0, 0, bi*4/N, 0, pi*(Math.PI*2/5)/NP, colorSeed, drv)); }
-      finally { this._tspPainting = false; }
+      finally { this._tspPainting = false; this._bendRigid = rb; }
       const dt = performance.now() - t0;
       bc.budget -= dt; bc.painted++; bc.paintMs += dt;
       if(!p || !p.rt) return false;
