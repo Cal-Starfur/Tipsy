@@ -101081,6 +101081,13 @@ function harborAnglers(){
   for(const f of H.fingers) if(!f.island && f.k > 0) add({ x: f.x0 + 70 + (f.k % 2)*60, y: f.y1 - 14, z: 8, th: Math.PI/2, seat: true, rod: 130, where: 'finger dock' });
   /* the island's pier, at its end facing out east */
   for(const f of H.fingers) if(f.island){ add({ x: f.x1 - 20, y: f.y + 30, z: 8, th: 0, rod: 160, where: 'island pier' }); add({ x: f.x1 - 160, y: f.y1 - 14, z: 8, th: Math.PI/2, seat: true, rod: 130, where: 'island pier' }); }
+  /* THE SOUTH MOLE (Sir, 2026-11-29: "fisherman fishing off the jetty"): standing up on its boulders round the head, casting
+     out to sea -- off its tip, its south side and its north side into the harbour mouth */
+  if(H.mole){ const M = H.mole, hx = M.head.x, hy = M.head.y, zR = 92;
+    add({ x: hx - 120, y: hy - 40, z: zR, th: Math.PI, rod: 210, where: 'south mole' });
+    add({ x: hx + 260, y: M.y1 - 110, z: zR, th: Math.PI/2, rod: 200, where: 'south mole' });
+    add({ x: hx + 1500, y: M.y1 - 110, z: zR, th: Math.PI/2, rod: 200, where: 'south mole' });
+    add({ x: hx + 700, y: M.y0 + 110, z: zR, th: -Math.PI/2, rod: 200, where: 'south mole' }); }
   /* the beach: surf casting at the water's edge, long rods out to sea */
   for(const y of [1400, 2900, 4600]) add({ x: H.MX0 + 70, y, th: Math.PI, rod: 230, lineZ: -2, where: 'beach', surf: true });
   return (harborAnglers.c = out);
@@ -129359,6 +129366,10 @@ class WorldScene extends Phaser.Scene {
         if(f.island){ school(8, f.x1 + 120, f.x1 + 700, f.y0 - 150, f.y1 + 350, 140); school(4, f.x1 - 400, f.x1, f.y1 + 160, f.y1 + 500, 120); }   // round the island pier
         else school(4, f.x0 - 100, f.x0 + 450, f.y1 + 150, f.y1 + 520, 120); }                  // under each finger's end
       for(const sp of BT_PLAN.SPOTS) school(6, sp.x - 750, sp.x - 200, sp.y - 300, sp.y + 300, 150);   // off the quay
+      if(hg.mole){ const M = hg.mole;   // round the south mole's head and along its sides, where its anglers cast
+        school(10, M.head.x - 800, M.head.x - 350, M.head.y - 500, M.head.y + 500, 170);
+        school(8, M.head.x, M.head.x + 2000, M.y1 + 300, M.y1 + 650, 170);
+        school(6, M.head.x + 200, M.head.x + 1400, M.y0 - 650, M.y0 - 300, 170); }
       return out; })());
     const draw = (x, y, z, ux, uy, sz, ph, al) => {
       const vx = -uy, vy = ux, len = 80*sz, wid = 22*sz, wag = Math.sin(now*9 + ph)*0.35;
@@ -129367,7 +129378,7 @@ class WorldScene extends Phaser.Scene {
       g.fillPoints([P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)], true);
       g.fillPoints([P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))], true);
       if((Math.floor(now*0.5 + ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*K*3.3)); } };
-    if(!(this.camX > a.x1 + 6000 + span || this.camX < a.x0 - span || this.camY < a.y0 - span || this.camY > hg.Y0 + span))
+    if(!(this.camX > a.x1 + 6000 + span || this.camX < (hg.mole ? hg.mole.head.x - 1000 : a.x0) - span || this.camY < a.y0 - span || this.camY > hg.Y0 + 1000 + span))
       for(const f of F){
         if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
         const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
