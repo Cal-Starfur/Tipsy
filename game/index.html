@@ -161521,7 +161521,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   const cX0 = -EXT, cX1 = gEnd.x + EXT, cY0 = -EXT, cY1 = gEnd.y + EXT;
   const SEA = cpoly ? MAP_SEA.deep : "#6fa8c4";
   cband(cX0 - BOARD - SANDW - FAR, cY0 - FAR, cX0 - BOARD - SANDW, cY1 + BOARD + SANDW + FAR, SEA); // ocean west
-  cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW, cX1 + FAR, cY1 + BOARD + SANDW + FAR, SEA);       // ocean south
+  cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW, cX1 + FOOTW + FAR + BLOCK*2, cY1 + BOARD + SANDW + FAR, SEA);   // ocean south (on past the east range: its cliffs stand in it)
   if(cpoly){                                                                        // the sand to its natural waterline (THE NATURAL COAST)
     cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW - BLOCK*NCOAST.cornerR, cX0 - BOARD - SANDW + BLOCK*NCOAST.cornerR, cY1 + BOARD + SANDW, SEA);
     /* THE SEA BY ITS DEPTH (the natural survey's look): shallows in rings off the waterline and round the keys, a pale wash at the sand */
@@ -161592,7 +161592,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   /* THE HILLS AS THE NATURAL SURVEY DRAWS THEM: the land's relief, hillshaded and contoured (mapTerrain: the terraces' real heights,
      the ranges past them), once it is laid; till then the terraces as flat shelves and bands */
   const TR = cimg && cpoly ? mapTerrain(grid) : null;
-  if(TR){ cband(cX1, cY0, cX1 + FOOTW + FAR, cY1 + BOARD + SANDW, MAP_SEA.land); for(const R of TR) cimg(R.img, R.x0, R.y0, R.x1, R.y1); }
+  if(TR){ cband(cX1, cY0, cX1 + FOOTW + FAR + BLOCK*2, cY1 + BOARD, MAP_SEA.land); for(const R of TR) cimg(R.img, R.x0, R.y0, R.x1, R.y1); }
   else if(cpoly) for(const pc of mapHillShelves(grid, cY0 - FOOTW - FAR)) cpoly(pc.pts, pc.fill);   // the terraces as they are (hillRisers)
   if(cpoly) cpoly(mapHillRiver(), "#7fb6cf");                                    // the Palma River up the terraces
   if(cpoly){ const yP = northHillsTopY(cY0 - BLOCK*WG_HILLS.SV_TOE);                  // (Lake Palma again: the terraces' top lies over the range's band)
@@ -161659,18 +161659,30 @@ function mapTerrain(grid){
     let z = 0, mN = 0, mE = 0;
     if(north){ const t0 = G.toe(x); if(x < cX0 && y > t0) return NaN;   // (the harbour's strip: not the hills')
       z = flyHillsZ(x, y); const R = hillRisers(x, t0); mN = sm(0.4, 4.5, (R.foot[n - 1] - R.run[n - 1] - y)/B); }
-    mE = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, (x - cX1)/B);
+    const dE = (x - cX1)/B, u = x/B, v = y/B;
+    mE = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, dE);
+    if(!north){   /* THE EAST SIDE'S COAST (Sir, 2026-11-29: "cliffs on the bottom edge"): ragged headlands off the beach's last waterline;
+                     past it the sea (negative: how far out), and the land stands high right to it -- a cliff, not a beach */
+      const yc = coastY(x); if(y > yc) return -(y - yc);
+      z += M.top*0.09*sm(0, 0.5, (yc - y)/B)*sm(0, 0.6, dE);                              // (the cliff top's lift off the bench)
+    }
+    /* THE FOOTHILLS (Sir: "texture of the foot hills throughout to the beach on the right side"): rolling knolls and spurs across
+       the east bench, from the city's edge to the range's foot and all the way down to the sea */
+    if(dE > 0){ const f = sm(0.02, 0.45, dE)*(1 - mE*0.6), k = 1 - Math.abs(fbm(u/0.75, v/0.75, 141, 3));
+      z += f*M.top*(0.05 + 0.12*k*k + 0.035*fbm(u/0.3, v/0.3, 151, 2)); }
     let m = Math.min(1, Math.max(mN, mE) + 0.25*mN*mE);
     if(m <= 0) return z;
-    const u = x/B, v = y/B;
     for(const [lx, ly, lr] of lakes){ const d = Math.hypot(u - lx, v - ly) - lr; if(d < 1.4) m *= sm(0, 1.4, d); }
     const r = 1 - Math.abs(fbm(u/1.45, v/1.45, 51, 4));
     return z + M.top*m*(0.95*(0.7 + 0.3*m)*(0.5 + 0.5*r*r) + 0.04*fbm(u/2.6, v/2.6, 61, 3));
   };
   const yNear = cY0 - B*(WG_HILLS.TOE_GAP + WG_HILLS.steps.reduce((a, st) => a + st[0], 0) + 0.5);   // (the terraces, finer: a rise a few pixels deep; the ranges past them, and the shelves behind Sierra Vista's notch, coarser)
-  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: cX1 + FOOTW + FAR, y1: yNear, north: true, res: M.res },
-                 { x0: G.xW, y0: yNear, x1: cX1 + FOOTW + FAR, y1: cY0, north: true, res: M.fine },
-                 { x0: cX1, y0: cY0, x1: cX1 + FOOTW + FAR, y1: yS, north: false, res: M.res }];
+  const wl = coastSeaY(grid, cX1);
+  const coastY = x => wl + B*(0.55 + 0.9*fbm(x/B/1.6, 3.7, 131, 3) + 0.12*fbm(x/B/0.35, 1.9, 137, 2))*sm(0, 1.2, (x - cX1)/B);   // (headlands and coves)
+  const xE = cX1 + FOOTW + FAR + B*2;   // (on past the far range, as the sea is)
+  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: xE, y1: yNear, north: true, res: M.res },
+                 { x0: G.xW, y0: yNear, x1: xE, y1: cY0, north: true, res: M.fine },
+                 { x0: cX1, y0: cY0, x1: xE, y1: yS + B*2.2, north: false, res: M.res }];
   const T = _mapTer = { key, done: false, out: null };
   /* each raster computed a pixel wider all round than it is laid (its shade and contours read their neighbours: no seam where two meet) */
   for(const R of rects){ R.x0 -= R.res; R.y0 -= R.res; R.x1 += R.res; R.y1 += R.res; }
@@ -161679,10 +161691,16 @@ function mapTerrain(grid){
     const { W, H, z } = J, cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
     const cx = cv.getContext("2d"), im = cx.createImageData(W - 2, H - 2), d = im.data, K = M.K*B/J.R.res, L = M.land;
     const col = h => { for(let k = 1; k < L.length; k++) if(h <= L[k][0]){ const [a, ca] = L[k - 1], [b, cb] = L[k], t = (h - a)/(b - a); return [ca[0] + (cb[0] - ca[0])*t, ca[1] + (cb[1] - ca[1])*t, ca[2] + (cb[2] - ca[2])*t]; } return L[L.length - 1][1]; };
-    const at = (i, j) => { const q = z[Math.max(0, Math.min(H - 1, j))*W + Math.max(0, Math.min(W - 1, i))]; return q === q ? q : 0; };
+    const at = (i, j) => { const q = z[Math.max(0, Math.min(H - 1, j))*W + Math.max(0, Math.min(W - 1, i))]; return q !== q ? 0 : q < 0 ? -M.top*0.25 : q; };   // (the sea: well under the cliff's top, so its face shades)
     for(let j = 1; j < H - 1; j++) for(let i = 1; i < W - 1; i++){
       const o = j*W + i, h = z[o], p = ((j - 1)*(W - 2) + i - 1)*4; if(h !== h){ d[p + 3] = 0; continue; }
-      const hl = at(i - 1, j), hr = at(i + 1, j), hu = at(i, j - 1), hd = at(i, j + 1), c = col(h/M.top);
+      if(h < 0){ const t = -h/B;   // (the sea off the cliffs: surf at their foot, the shallows fading into the sea drawn under)
+        if(t < 0.05){ d[p] = 226; d[p + 1] = 240; d[p + 2] = 246; d[p + 3] = 255; }
+        else { const a = 1 - sm(0.05, 0.9, t); d[p] = 128; d[p + 1] = 188; d[p + 2] = 216; d[p + 3] = 200*a; }
+        continue; }
+      const hl = at(i - 1, j), hr = at(i + 1, j), hu = at(i, j - 1), hd = at(i, j + 1);
+      let c = col(h/M.top);
+      if(z[Math.min(H - 1, j + 1)*W + i] < 0 || z[Math.min(H - 1, j + 2)*W + i] < 0) c = [150, 138, 116];   // (the cliff's face: rock)
       let sh = Math.max(0.62, Math.min(1.14, 1 - ((hl - hr) + (hu - hd))/M.top*K));   // (lit from the north-west: a rise facing the street in its shade)
       if(h > 60 && (Math.floor(h/M.step) !== Math.floor(hr/M.step) || Math.floor(h/M.step) !== Math.floor(hd/M.step))) sh *= 0.86;
       d[p] = c[0]*sh; d[p + 1] = c[1]*sh; d[p + 2] = c[2]*sh; d[p + 3] = 255;
