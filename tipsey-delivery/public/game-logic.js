@@ -163207,7 +163207,7 @@ function northHillPolys(o){
         P([[xR, yA(xR), z1], [xb, yA(xb), z1], [xR, yA(xR), z1 - (xb - xR)]], 0xb3aea1); }
       /* the spillway: its lip at the lake's level through the crest, its walls, its sheet down to the water */
       const yI = sY(0, rvX), yL = DG.yLip, yF = DG.yFoot, yAt = z => yL + (yF - yL)*(zS - z)/(zS - zw);
-      P([[xL, yI, zS], [xR, yI, zS], [xR, yL, zS], [xL, yL, zS]], 0x7fb6cf);                                            // the lip
+      { const yO = sY(-80, rvX); P([[xL, yO, zS], [xR, yO, zS], [xR, yL, zS], [xL, yL, zS]], 0x7fb6cf); }               // the lip (from out in the lake: no stony waterline across the notch)
       P([[xL, yI, zS], [xL, yL, zS], [xL, yL, zC], [xL, yI, zC]], 0x9e998d);                                            // the notch's west wall (faces east)
       P([[xL, yL, zC], [xL, sY(150 + T, xL), z1], [xL, yF, zw], [xL, yL, zS]], 0x9e998d);
       const zk = z1 - (xb - xR);
