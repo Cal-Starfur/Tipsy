@@ -1951,10 +1951,10 @@ const FIGHT_HOLD = (() => {
   const BODY = 0xe0b22a, BODY_DK = 0xa8841c, GRIP = 0x2a2d31, BATT = 0x3a3e44, CHUCK = 0x4a4f56, BIT = 0xb8bec4, BIT_DK = 0x7c8288;
   return {
     drill: (g, p, K, at0, worn) => { if(!at0) return; const x = at0.a, f = at0.hand[0], h = at0.hand[1];
-      /* (worn: hung on his belt by its body as he holds it -- the bit forward, the grip down his thigh -- the same drill, no hand on it. Turned bit down
-         and grip out front it read as some other tool and its pieces sorted wrong: Sir, 2026-11-29, "facing the wrong direction and doesn't look like
-         the drill he has in his hand") */
-      const at = at0;
+      /* (worn: in a holster on his belt, the same drill turned bit down -- the grip and battery back along his hip, the body upright at his side,
+         the chuck and bit down his thigh. Sir, 2026-11-29: turned grip out front it read as some other tool; "lets rotate it so the drill is still
+         facing down". Its grip and battery go on last when they point toward the eye) */
+      const at = worn ? { G: (a, b, z) => { const df = b - f, dh = z - h; return at0.G(a, f + dh, h - df); } } : at0;   // (worn: turned bit down -- its forward down, its up forward, the grip and battery back along his hip)
       const parts = {
         grip: () => hull(g, at, box(x - 2.2, x + 2.2, f - 2.4, f + 2.0, h - 9, h + 3), GRIP),
         batt: () => { hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 13.5, h - 9), BATT); hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 10, h - 9), BODY_DK); },
@@ -1971,16 +1971,18 @@ const FIGHT_HOLD = (() => {
         hull(g, at, box(x - 2.9, x + 2.9, f - 3.0, f + 2.7, h - 5.5, h + 1.4), S.dk);
         hull(g, at, box(x - 2.6, x + 2.6, f - 2.7, f + 2.9, h - 5.0, h + 1.0), S.c);
         hull(g, at, box(x - 1.0, x + 1.0, f + 2.4, f + 4.6, h + 0.4, h + 1.8), S.c); };
-      parts.batt(); parts.grip(); if(!worn) fist();
+      const g0 = at.G(x, f, h), g1 = at.G(x, f, h - 10), gripToEye = worn && g1.y > g0.y + 0.5;   // (worn, the grip runs back: toward the eye when his back is turned)
+      if(!gripToEye){ parts.batt(); parts.grip(); if(!worn) fist(); }
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
+      if(gripToEye){ parts.grip(); parts.batt(); }
     }
   };
 })();
 /* WHAT A FIGHTER WEARS ON HIS HIP (Sir, 2026-11-29: "where is he getting the drill from? should he be wearing it on his hip?"): the drill hangs
    on his belt at the drill hand's side the whole fight (pose.hip, drawn by the hull after the torso and under that arm) -- hung by its body
-   as he holds it, bit forward, grip down -- until the 'draw' move takes it into his hand and 'stow' puts it back */
+   bit down, grip back along the hip -- until the 'draw' move takes it into his hand and 'stow' puts it back */
 const FIGHT_HIP = {
-  drill: (g, at) => FIGHT_HOLD.drill(g, null, 0, { G: at.G, a: at.side*(at.hipR*0.8 + 3), hand: [0.5, at.hipH - 1.5] }, true)
+  drill: (g, at) => FIGHT_HOLD.drill(g, null, 0, { G: at.G, a: at.side*(at.hipR*0.8 + 3), hand: [-1.5, at.hipH + 4] }, true)
 };
 /* the pose u (0..1) through move id: its keyframes blended (numbers, and arrays of them, element by element), eased */
 function fightPose(id, u, gear){
@@ -129289,24 +129291,53 @@ class WorldScene extends Phaser.Scene {
      a flick of its tail as it turns, now and then a darting one; seen through the sea (dim), live over the water before anyone
      stands. Fixed loops, never his place. */
   harborFish(g, t){
-    const hg = harborGeo(), a = hg.arm, K = this.K, now = t*0.001, span = (this.vpW() + this.vpH())/K*0.6 + 600;
-    if(this.camX > a.x1 + 2400 + span || this.camX < a.x1 - span || this.camY < a.y0 - span || this.camY > a.y1 + span) return;
+    const hg = harborGeo(), a = hg.arm, K = this.K, now = t*0.001, span = (this.vpW() + this.vpH())/K*0.6 + 600, ds = this.route && this.route.dateStr;
+    /* (Sir, 2026-11-29: "do 1-3 and the river") the shoals: the north arm's harbour side and off the north jetty, under each finger
+       dock's end, round the island pier, and off the quay where the bait shop's customers fish -- each fish its own loop in its spot */
     const F = hg._fish || (hg._fish = (() => { const rr = mulberry32(0xf15a), out = [];
-      for(let i = 0; i < 46; i++){ const north = i >= 36, cx = north ? -6900 + rr()*1400 : a.x1 + 160 + rr()*520, cy = north ? hg.jetty.north.y1 + 180 + rr()*400 : a.y0 + 700 + rr()*(a.y1 - a.y0 - 900);
-        out.push({ cx, cy, rx: 60 + rr()*180, ry: 40 + rr()*120, w: (0.25 + rr()*0.35)*(rr() < 0.5 ? -1 : 1), ph: rr()*6.28, sz: 0.7 + rr()*0.7, dart: rr() }); }
+      const school = (n, x0, x1, y0, y1, r) => { for(let i = 0; i < n; i++) out.push({ cx: x0 + rr()*(x1 - x0), cy: y0 + rr()*(y1 - y0), rx: r*(0.4 + rr()*0.8), ry: r*(0.3 + rr()*0.6),
+        w: (0.25 + rr()*0.35)*(rr() < 0.5 ? -1 : 1), ph: rr()*6.28, sz: 0.7 + rr()*0.7, dart: rr() }); };
+      school(36, a.x1 + 160, a.x1 + 680, a.y0 + 700, a.y1 - 200, 150);                          // the north arm's harbour side
+      school(10, -7600, -5800, hg.jetty.north.y1 + 180, hg.jetty.north.y1 + 580, 150);          // off the north jetty
+      for(const f of hg.fingers){
+        if(f.island){ school(8, f.x1 + 120, f.x1 + 700, f.y0 - 150, f.y1 + 350, 140); school(4, f.x1 - 400, f.x1, f.y1 + 160, f.y1 + 500, 120); }   // round the island pier
+        else school(4, f.x0 - 100, f.x0 + 450, f.y1 + 150, f.y1 + 520, 120); }                  // under each finger's end
+      for(const sp of BT_PLAN.SPOTS) school(6, sp.x - 750, sp.x - 200, sp.y - 300, sp.y + 300, 150);   // off the quay
       return out; })());
-    const s = K*3.3;
-    for(const f of F){
-      if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
-      const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
-      const x = f.cx + Math.cos(q)*f.rx, y = f.cy + Math.sin(q)*f.ry, dx = -Math.sin(q)*f.rx*Math.sign(f.w), dy = Math.cos(q)*f.ry*Math.sign(f.w), L = Math.hypot(dx, dy) || 1;
-      const ux = dx/L, uy = dy/L, vx = -uy, vy = ux, len = 80*f.sz, wid = 22*f.sz, wag = Math.sin(now*9 + f.ph)*0.35;
-      const P = (al, la) => this.W(x + ux*al + vx*la, y + uy*al + vy*la, -6);
-      const body = [P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)];
-      const tl = [P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))];
-      g.fillStyle(0x24495a, 0.42); g.fillPoints(body, true); g.fillPoints(tl, true);
-      if((Math.floor(now*0.5 + f.ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*s)); }   // (a flash of its side as it turns)
-    }
+    const draw = (x, y, z, ux, uy, sz, ph, al) => {
+      const vx = -uy, vy = ux, len = 80*sz, wid = 22*sz, wag = Math.sin(now*9 + ph)*0.35;
+      const P = (aa, la) => this.W(x + ux*aa + vx*la, y + uy*aa + vy*la, z);
+      g.fillStyle(0x24495a, al);
+      g.fillPoints([P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)], true);
+      g.fillPoints([P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))], true);
+      if((Math.floor(now*0.5 + ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*K*3.3)); } };
+    if(!(this.camX > a.x1 + 6000 + span || this.camX < a.x0 - span || this.camY < a.y0 - span || this.camY > hg.Y0 + span))
+      for(const f of F){
+        if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
+        const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
+        const x = f.cx + Math.cos(q)*f.rx, y = f.cy + Math.sin(q)*f.ry;
+        if(f.cx > a.x1 + 700 && ds && !harborWaterAt(x, y, ds)) continue;        // (never over a dock, a quay or a moored hull)
+        const dx = -Math.sin(q)*f.rx*Math.sign(f.w), dy = Math.cos(q)*f.ry*Math.sign(f.w), L = Math.hypot(dx, dy) || 1;
+        draw(x, y, -6, dx/L, dy/L, f.sz, f.ph, 0.42);
+      }
+    /* THE PALMA RIVER through town: fish holding head to the current in the sunk water, swaying, now and then one darting
+       upstream and drifting back; only where the eye sees the water (as the current's streaks: riverFlow) */
+    const grid = this.route && this.route.grid;
+    if(grid && grid.river){ const RR = riverRuns(grid), D = RIVER.depth;
+      RR.runs.forEach((r, ri) => {
+        if(r.north || r.sand) return;
+        const ex = r.x + (r.f === 0 ? r.len : 0), ey = r.y + (r.f === 1 ? r.len : 0);
+        if(Math.max(r.x, ex) < this.camX - span || Math.min(r.x, ex) > this.camX + span || Math.max(r.y, ey) < this.camY - span || Math.min(r.y, ey) > this.camY + span) return;
+        const n = Math.max(2, Math.round((r.w1 - r.w0)/260));
+        for(let k = 0; k < n; k++){
+          const r1 = paveRoll(ri, k, 111), r2 = paveRoll(ri, k, 113), r3 = paveRoll(ri, k, 117), ph = r3*6.28;
+          const dart = Math.max(0, Math.sin(now*0.35 + ph*2)) ** 6;
+          const aa = r.w0 + (r.w1 - r.w0)*(k + 0.2 + 0.6*r1)/n - 140*dart + 25*Math.sin(now*0.6 + ph), pp = -RR.WH*0.85 + r2*(RR.WH*0.85 + RR.WH - D - 60) + 18*Math.sin(now*0.9 + ph);   // (in the strip the eye sees past the near bank: B7)
+          const c = r.f === 0 ? { x: r.x + aa, y: r.y + pp } : { x: r.x + pp, y: r.y + aa };
+          if(!riverWaterAt(grid, c.x, c.y) || !riverWaterAt(grid, c.x + D, c.y + D)) continue;
+          const sw = 0.15*Math.sin(now*2.2 + ph), ux = r.f === 0 ? -1 : -sw, uy = r.f === 0 ? -sw : -1, L = Math.hypot(ux, uy);
+          draw(c.x, c.y, -D - 4, ux/L, uy/L, 0.8 + 0.5*r3, ph, 0.4);
+        } }); }
   }
   breakwaterSpray(g, t, pts, front){
     const B = BW_CRASH, now = t*0.001, K = this.K, sc = K*3.3;
