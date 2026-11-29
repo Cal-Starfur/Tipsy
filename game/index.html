@@ -64014,19 +64014,21 @@ function houseCanopy(fn){
     const wreckAt = (kind, a, b, o) => { const tall = { humanoid: 150, patrolbot: o.build === 'pdog' ? 60 : 140, courierbot: 110 }[kind] || 60, ra = 32;
       const b0 = o.roll > 0 ? b - tall : b - 26, b1 = o.roll < 0 ? b + tall : b + 26;
       items.push({ a, b, z: 0, solids: [solid(a - ra, a + ra, b0, b1, o.roll ? 36 : 60, 'robot')], draw: () => {}, fx: { wreck: Object.assign({ a, b, kind }, o) } }); };
-    /* (each in a skin of its own -- Sir, 2026-11-29: "the bots can have various skins": Tipsey's skins on his kind, the couriers' and patrol robots'
-       costumes, the dogs' builds, the humanoids' presets) */
-    botAt(300, 560, 'whole', 'neon-courier'); botAt(330, 640, 'tipped', 'yellow-cab');
-    wreckAt('courierbot', 210, 560, { fdir: 1, build: 'courier', bSkin: 'courier:chef' }); wreckAt('patrolbot', 150, 1300, { fdir: 0, roll: Math.PI/2, build: 'patrol', bSkin: 'patrol:mallcop' });
-    botAt(110, 600, 'lid', 'police'); lidAt(110, 660);
-    botAt(320, 780, 'blocks', 'medic'); stackAt(372, 780);
-    botAt(320, 1160, 'shell', 'trash-panda'); crateAt(80, 1180, 'wheels'); crateAt(80, 1230, 'boards');
+    /* (each in a working robot's livery, the game's own -- Sir, 2026-11-29: "the skins should be like in game robot skins like warehouse types not fun
+       types that are for the player": the street robots' blue on his kind and the couriers, the facilities' on the warehouse robot, the cargo bot,
+       the patrol robot and its dogs, the warehouse presets on the humanoids) */
+    botAt(300, 560, 'whole'); botAt(330, 640, 'tipped');
+    wreckAt('courierbot', 210, 560, { fdir: 1 }); wreckAt('patrolbot', 150, 1300, { fdir: 0, roll: Math.PI/2, build: 'patrol', bSkin: 'patrol:cratewell' });
+    botAt(110, 600, 'lid'); lidAt(110, 660);
+    botAt(320, 780, 'blocks'); stackAt(372, 780);
+    botAt(320, 1160, 'shell'); crateAt(80, 1180, 'wheels'); crateAt(80, 1230, 'boards');
     /* in the house: one on the floor by the bench with its lid off, a shell, one up on blocks, crates */
-    botAt(700, 400, 'lid', 'airport-shuttle'); lidAt(760, 400);
-    botAt(980, 300, 'blocks', 'tiger-shark'); stackAt(1032, 300);
-    botAt(780, 1170, 'shell', 'goth');
-    wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2, look: 'chef' }); wreckAt('patrolbot', 1390, 610, { fdir: 3, build: 'pdog', bSkin: 'pdog:k9' });
-    wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2, build: 'courier', bSkin: 'courier:bee' }); wreckAt('humanoid', 870, 470, { fdir: 1, look: 'cratewell' }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:dalmatian' });
+    botAt(700, 400, 'lid'); lidAt(760, 400);
+    botAt(980, 300, 'blocks'); stackAt(1032, 300);
+    botAt(780, 1170, 'shell');
+    wreckAt('amr', 1350, 990, { fdir: 0, build: 'amr', bSkin: 'amr:online' }); wreckAt('cargobot', 700, 1290, { fdir: 1, roll: Math.PI/2, build: 'cgcard', bSkin: 'cgcard:city' });
+    wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2, look: 'warehouse' }); wreckAt('patrolbot', 1390, 610, { fdir: 3, build: 'pdog', bSkin: 'pdog:k9' });
+    wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2 }); wreckAt('humanoid', 870, 470, { fdir: 1, look: 'fac-parcel' }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:mail' });
     /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
     items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
