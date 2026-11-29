@@ -3632,6 +3632,11 @@ const FIGHT_MOVES = {
               [1, { lift: [1.1, 1.15], bend: [0.4, 0.35], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }]] },   /* (both hands out at his head's height) */
   drill:    { ms: 400, loop: true, hold: 'drill', keys: [[0, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }],
               [0.5, { lift: [1.25, 1.48], bend: [0.6, 0.1], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.2, twist: 0.2 }], [1, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }]] },   /* (a cordless drill in the near hand, held out level at his head: FIGHT_HOLD.drill) */
+  /* (the drill off his hip and up, and back down onto it: the hand down at the hip, where it takes it, then up to the drill's own pose) */
+  draw:     { ms: 520, hold: 'drill', holdFrom: 0.38, keys: [[0, FIGHT_GUARD], [0.38, { lift: [0.5, 0.08], bend: [1.3, 0.25], armOut: [0, 0.12], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 5, waist: 0.1, twist: -0.25 }],
+              [1, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }]] },
+  stow:     { ms: 520, hold: 'drill', holdTo: 0.62, keys: [[0, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }],
+              [0.62, { lift: [0.5, 0.08], bend: [1.3, 0.25], armOut: [0, 0.12], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 5, waist: 0.1, twist: -0.25 }], [1, FIGHT_GUARD]] },
   win:      { ms: 900, loop: true, keys: [[0, { lift: [0.3, 1.9], bend: [0.4, 0.3], legs: [[0.1, 0.1], [-0.1, 0.1]] }], [0.5, { lift: [0.3, 2.0], bend: [0.4, 0.1], legs: [[0.1, 0.1], [-0.1, 0.1]], hover: 4 }], [1, { lift: [0.3, 1.9], bend: [0.4, 0.3], legs: [[0.1, 0.1], [-0.1, 0.1]] }]] }
 };
 /* WHAT THE FIGHTERS HOLD (Sir, 2026-11-29: "give them a real drill"): drawn in the hand by the hull's pose.hold, in the body's own frame (at.G:
@@ -3647,14 +3652,16 @@ const FIGHT_HOLD = (() => {
   const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r]); } return o; };
   const BODY = 0xe0b22a, BODY_DK = 0xa8841c, GRIP = 0x2a2d31, BATT = 0x3a3e44, CHUCK = 0x4a4f56, BIT = 0xb8bec4, BIT_DK = 0x7c8288;
   return {
-    drill: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+    drill: (g, p, K, at0, worn) => { if(!at0) return; const x = at0.a, f = at0.hand[0], h = at0.hand[1];
+      /* (worn: on his belt, its bit down and its grip out to the front -- the drill's frame turned about the grip, its forward down and its up back) */
+      const at = worn ? { G: (a, b, z) => { const df = b - f, dh = z - h; return at0.G(a, f - dh, h - df); } } : at0;
       const parts = {
         grip: () => hull(g, at, box(x - 2.2, x + 2.2, f - 2.4, f + 2.0, h - 9, h + 3), GRIP),
         batt: () => { hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 13.5, h - 9), BATT); hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 10, h - 9), BODY_DK); },
         body: () => { hull(g, at, box(x - 3, x + 3, f - 6.5, f + 7, h + 2, h + 9), BODY); hull(g, at, box(x - 3, x + 3, f - 6.5, f + 7, h + 2, h + 3.2), BODY_DK);
                       hull(g, at, box(x - 2.4, x + 2.4, f - 7.6, f - 6.5, h + 3, h + 8), GRIP); },
         chuck: () => hull(g, at, ring(x, f + 7, h + 5.5, 2.4).concat(ring(x, f + 11.5, h + 5.5, 1.8)), CHUCK),
-        bit: () => { const ph = (Date.now()/45 | 0) % 2;
+        bit: () => { const ph = worn ? 0 : (Date.now()/45 | 0) % 2;
           for(let k = 0; k < 4; k++) hull(g, at, ring(x, f + 11.5 + k*2.6, h + 5.5, 0.75).concat(ring(x, f + 14.1 + k*2.6, h + 5.5, 0.6)), (k + ph) % 2 ? BIT : BIT_DK); }
       };
       const a0 = at.G(x, f, h), a1 = at.G(x, f + 10, h), toEye = a1.y > a0.y + 0.5;
@@ -3664,19 +3671,28 @@ const FIGHT_HOLD = (() => {
         hull(g, at, box(x - 2.9, x + 2.9, f - 3.0, f + 2.7, h - 5.5, h + 1.4), S.dk);
         hull(g, at, box(x - 2.6, x + 2.6, f - 2.7, f + 2.9, h - 5.0, h + 1.0), S.c);
         hull(g, at, box(x - 1.0, x + 1.0, f + 2.4, f + 4.6, h + 0.4, h + 1.8), S.c); };
-      parts.batt(); parts.grip(); fist();
+      parts.batt(); parts.grip(); if(!worn) fist();
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
     }
   };
 })();
+/* WHAT A FIGHTER WEARS ON HIS HIP (Sir, 2026-11-29: "where is he getting the drill from? should he be wearing it on his hip?"): the drill hangs
+   on his belt at the drill hand's side the whole fight (pose.hip, drawn by the hull after the torso and under that arm) -- its grip out front,
+   its bit down -- until the 'draw' move takes it into his hand and 'stow' puts it back */
+const FIGHT_HIP = {
+  drill: (g, at) => FIGHT_HOLD.drill(g, null, 0, { G: at.G, a: at.side*(at.hipR + 3.2), hand: [2.5, at.hipH + 6] }, true)
+};
 /* the pose u (0..1) through move id: its keyframes blended (numbers, and arrays of them, element by element), eased */
-function fightPose(id, u){
+function fightPose(id, u, gear){
   const M = FIGHT_MOVES[id] || FIGHT_MOVES.guard, K = M.keys; u = M.loop ? ((u % 1) + 1) % 1 : Math.max(0, Math.min(1, u));
   let i = 0; while(i < K.length - 2 && u > K[i + 1][0]) i++;
   const [u0, A] = K[i], [u1, B] = K[i + 1], t = u1 > u0 ? Math.max(0, Math.min(1, (u - u0)/(u1 - u0))) : 1, e = t*t*(3 - 2*t);
   const mix = (x, y) => Array.isArray(x) || Array.isArray(y) ? [0, 1].map(j => mix(x ? x[j] : undefined, y ? y[j] : undefined)) : (x == null && y == null ? undefined : (x == null ? 0 : x) + ((y == null ? 0 : y) - (x == null ? 0 : x))*e);
   const out = {}; for(const k of new Set([...Object.keys(A), ...Object.keys(B)])) out[k] = mix(A[k], B[k]);
-  if(M.hold && FIGHT_HOLD[M.hold]){ out.hold = FIGHT_HOLD[M.hold]; out.holdRaised = true; }   // (what the move holds, in the near hand)
+  /* (what the move holds, in the near hand -- from holdFrom to holdTo through it: 'draw' takes it off the hip partway, 'stow' puts it back) */
+  const inHand = M.hold && FIGHT_HOLD[M.hold] && u >= (M.holdFrom || 0) && u <= (M.holdTo == null ? 1 : M.holdTo);
+  if(inHand){ out.hold = FIGHT_HOLD[M.hold]; out.holdRaised = true; }
+  if(gear && FIGHT_HIP[gear] && !(inHand && M.hold === gear)) out.hip = FIGHT_HIP[gear];   // (what he wears, while it is not in his hand)
   return out;
 }
 const HUMANOID_WHITE = { c: 0xeef0f2, dk: 0xc9ced3 }, HUMANOID_FOOT = { c: 0x2a2f36, dk: 0x1c2026, kind: 'flat' };
@@ -102798,15 +102814,27 @@ function anglersQueue(scene, t, queuePerson, layerFor){
       const bag = () => {
         const hp = scene.handWorldPos(a.x, a.y, thW, L.build, lift), hz = hp.z + zP, A = scene.W(hp.x, hp.y, hz);
         let tx, ty, tz;
+        /* A CATCH (Sir, 2026-11-29: "lets have some fish swimming and being caught"): about half the casts land one -- the float
+           ducks and the rod tip jerks in the last moments before the reel (the bite), the rod bent hard while reeling, and the fish
+           comes up out of the water on the line, flapping, to the hand */
+        const cyc = Math.floor((now + a.seed*1331)/26000), caught = paveRoll(a.seed, cyc, 101) < 0.5;
+        const bite = caught && ph.k === 'fish' && ph.u > 19500 ? (ph.u - 19500)/2000 : 0;
         if(ph.k === 'cast'){ const q = ph.f < 0.5 ? -1 + 4*ph.f : 1; tx = hp.x + hx*a.rod*0.6*q; ty = hp.y + hy*a.rod*0.6*q; tz = hz + a.rod*(ph.f < 0.5 ? 0.9 : 0.75); }
-        else { const up = ph.k === 'reel' ? 0.45 + 0.25*ph.f : 0.55; tx = hp.x + hx*a.rod*0.85; ty = hp.y + hy*a.rod*0.85; tz = hz + a.rod*up + (ph.k === 'fish' ? 4*Math.sin(now/700 + a.seed) : 0); }
+        else { const up = ph.k === 'reel' ? (caught ? 0.25 + 0.5*ph.f : 0.45 + 0.25*ph.f) : 0.55 - (bite ? 0.18*Math.abs(Math.sin(now/90)) : 0);
+          tx = hp.x + hx*a.rod*0.85; ty = hp.y + hy*a.rod*0.85; tz = hz + a.rod*up + (ph.k === 'fish' ? 4*Math.sin(now/700 + a.seed) : 0); }
         const T = scene.W(tx, ty, tz);
         gg.lineStyle(Math.max(1, 2.2*K), 0x2b2f33, 1); gg.lineBetween(A.x, A.y, T.x, T.y);
         if(!(ph.k === 'cast' && ph.f < 0.6)){
           const out = ph.k === 'reel' ? 1 - ph.f*0.85 : ph.k === 'cast' ? (ph.f - 0.6)/0.4 : 1, far = a.rod*(a.surf ? 1.3 : 0.55)*out + 30;
-          const bob = ph.k === 'fish' ? 2.5*Math.sin(now/520 + a.seed) : 0, wx = tx + hx*far, wy = ty + hy*far, Wt = scene.W(wx, wy, a.lineZ + bob);
+          const bob = ph.k === 'fish' ? 2.5*Math.sin(now/520 + a.seed) - (bite ? 10*Math.abs(Math.sin(now/110)) : 0) : 0, wx = tx + hx*far, wy = ty + hy*far;
+          const reeled = caught && ph.k === 'reel', fz = reeled ? a.lineZ + (tz - 40 - a.lineZ)*Math.min(1, ph.f*1.25) : a.lineZ + bob, Wt = scene.W(wx, wy, fz);
           gg.lineStyle(1, 0xf2f2ee, 0.85); gg.lineBetween(T.x, T.y, Wt.x, Wt.y);
-          gg.fillStyle(0xe2493a, 1); gg.fillCircle(Wt.x, Wt.y, Math.max(1.5, 3*K));
+          if(reeled){ const fl = Math.sin(now/60 + a.seed), s = K*3.3, L2 = 16*s, W2 = 5.5*s, fy = Wt.y + L2*0.9;   // the fish, hanging off the line and flapping
+            if(ph.f < 0.12){ gg.fillStyle(0xffffff, 0.7*(1 - ph.f/0.12)); gg.fillEllipse(Wt.x, scene.W(wx, wy, a.lineZ).y, 14*s, 5*s); }   // (the splash as it leaves the water)
+            gg.fillStyle(0x9fb4bd, 1); gg.fillEllipse(Wt.x + fl*1.5*s, fy, W2*2, L2*1.7);
+            gg.fillStyle(0xd9e4e8, 1); gg.fillEllipse(Wt.x + fl*1.5*s - W2*0.3, fy - L2*0.15, W2*0.9, L2*1.1);
+            gg.fillStyle(0x7f959e, 1); gg.fillTriangle(Wt.x + fl*2.5*s, fy + L2*0.75, Wt.x + fl*2.5*s - W2*1.3, fy + L2*1.4, Wt.x + fl*2.5*s + W2*1.3, fy + L2*1.4); }
+          else { gg.fillStyle(0xe2493a, 1); gg.fillCircle(Wt.x, Wt.y, Math.max(1.5, 3*K)); }
         }
       };
       scene.drawPersonHull(gg, a.x, a.y, zP, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, lift, bag, L.uniform, false,
@@ -123134,7 +123162,7 @@ class WorldScene extends Phaser.Scene {
       this._sierraPart = 'bodies';
       try { this.drawSierraVista(g, onScreen, r.pal.road, r.pal); } finally { this._sierraPart = null; }
     }
-    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.breakwaterWash(this.g, t); this.riverFlow(this.g, t); this.fallsFlow(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
+    if(WORLDGEN_COAST){ this.shoreBreak(this.g, t); this.breakwaterWash(this.g, t); this.harborFish(this.g, t); this.riverFlow(this.g, t); this.fallsFlow(this.g, t); this.waterGlints(this.g, t); }   // THE SHORE BREAK, then MOVING WATER's glints, over the cached ground
 
     /* moved up from below: block-wrap houses/stores need the same
        front/back split props already use, so botDepth/layerFor (and
@@ -130956,6 +130984,30 @@ class WorldScene extends Phaser.Scene {
   /* ...its spray: as each wave strikes, white water thrown up the rocks' face and over, blobs rising and falling back, and drops
      flung out to sea. In chunks along the face, each queued at its own depth beside the rocks: the spray in front of a face that
      looks toward the eye over the stones, behind them on the far faces */
+  /* FISH IN THE HARBOUR (Sir, 2026-11-29: "lets have some fish swimming and being caught in this area"): along the north arm's
+     harbour side, where the anglers fish, and off the north jetty's walk: shapes under the water, each swimming its own loop,
+     a flick of its tail as it turns, now and then a darting one; seen through the sea (dim), live over the water before anyone
+     stands. Fixed loops, never his place. */
+  harborFish(g, t){
+    const hg = harborGeo(), a = hg.arm, K = this.K, now = t*0.001, span = (this.vpW() + this.vpH())/K*0.6 + 600;
+    if(this.camX > a.x1 + 2400 + span || this.camX < a.x1 - span || this.camY < a.y0 - span || this.camY > a.y1 + span) return;
+    const F = hg._fish || (hg._fish = (() => { const rr = mulberry32(0xf15a), out = [];
+      for(let i = 0; i < 46; i++){ const north = i >= 36, cx = north ? -6900 + rr()*1400 : a.x1 + 160 + rr()*520, cy = north ? hg.jetty.north.y1 + 180 + rr()*400 : a.y0 + 700 + rr()*(a.y1 - a.y0 - 900);
+        out.push({ cx, cy, rx: 60 + rr()*180, ry: 40 + rr()*120, w: (0.25 + rr()*0.35)*(rr() < 0.5 ? -1 : 1), ph: rr()*6.28, sz: 0.7 + rr()*0.7, dart: rr() }); }
+      return out; })());
+    const s = K*3.3;
+    for(const f of F){
+      if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
+      const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
+      const x = f.cx + Math.cos(q)*f.rx, y = f.cy + Math.sin(q)*f.ry, dx = -Math.sin(q)*f.rx*Math.sign(f.w), dy = Math.cos(q)*f.ry*Math.sign(f.w), L = Math.hypot(dx, dy) || 1;
+      const ux = dx/L, uy = dy/L, vx = -uy, vy = ux, len = 80*f.sz, wid = 22*f.sz, wag = Math.sin(now*9 + f.ph)*0.35;
+      const P = (al, la) => this.W(x + ux*al + vx*la, y + uy*al + vy*la, -6);
+      const body = [P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)];
+      const tl = [P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))];
+      g.fillStyle(0x24495a, 0.42); g.fillPoints(body, true); g.fillPoints(tl, true);
+      if((Math.floor(now*0.5 + f.ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*s)); }   // (a flash of its side as it turns)
+    }
+  }
   breakwaterSpray(g, t, pts, front){
     const B = BW_CRASH, now = t*0.001, K = this.K, sc = K*3.3;
     for(const p of pts){
@@ -133886,6 +133938,7 @@ class WorldScene extends Phaser.Scene {
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
     if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
+    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
     /* (pose.armsLate: both hands up at the face -- Gideon's to his head, msDistressPose -- both arms over the head when they face the eye) */
