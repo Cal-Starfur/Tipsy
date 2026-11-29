@@ -113371,7 +113371,7 @@ class WorldScene extends Phaser.Scene {
   }
   /* world-space projection (camera tracks the bot on both iso axes + height) */
   W(x, y, z){
-    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, L = hillLiftAt(x, y); x += R[0] - L; y += R[1] - L; }   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
+    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = hillLiftAt(x, y); x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
       const xr = x - this.camX, yr = y - this.camY;                         // (so the caches' painted chunks line up); the camera follows his bent place
       return { x:(xr - yr)*this.K + this.cx, y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy, _wx: x0, _wy: y0, _wz: z || 0 }; }   // (its world point kept: quadOn lays a big piece in small ones)
     const xr = x - this.camX, yr = y - this.camY;
@@ -129212,8 +129212,8 @@ class WorldScene extends Phaser.Scene {
         { const ra = (ua - B.hit + 1) % 1, rb = (ub - B.hit + 1) % 1;
           if(ra < 0.5 && rb < 0.5){ const ka = 1 - ra/0.5, kb = 1 - rb/0.5;
             const pa = shorePatch(a.s, now), pb = shorePatch(b.s, now);
-            quad(a, b, 0, 60 + 300*(1 - ka)*ha*(0.6 + 0.4*pa), 0, 60 + 300*(1 - kb)*hb*(0.6 + 0.4*pb), 0xffffff, 0.42*Math.min(ka, kb));
-            quad(a, b, 0, 30 + 90*ha, 0, 30 + 90*hb, 0xffffff, 0.55*Math.min(ka, kb)); } }
+            quad(a, b, 0, 60*Math.min(1, ha*2) + 300*(1 - ka)*ha*(0.6 + 0.4*pa), 0, 60*Math.min(1, hb*2) + 300*(1 - kb)*hb*(0.6 + 0.4*pb), 0xffffff, 0.42*Math.min(ka, kb)*Math.min(1, 2*Math.min(ha, hb)));
+            quad(a, b, 0, 30*Math.min(1, ha*2) + 90*ha, 0, 30*Math.min(1, hb*2) + 90*hb, 0xffffff, 0.55*Math.min(ka, kb)*Math.min(1, 2*Math.min(ha, hb))); } }
         /* the lace left drifting off the rocks, as the beach's: two wandering lines of foam */
         for(const [o, al] of [[70, 0.32], [150, 0.2]]){
           const la = o + 26*Math.sin(a.s/95 + now*0.9 + o), lb = o + 26*Math.sin(b.s/95 + now*0.9 + o), q = shorePatch(a.s + o*7, now*0.5);
@@ -129229,13 +129229,19 @@ class WorldScene extends Phaser.Scene {
     for(const p of pts){
       const u = bwCyc(p, now), r = (u - B.hit + 1) % 1; if(r > 0.4) continue;
       const h = bwHard(p, now)*(front ? 1 : 0.9), k = r/0.4, up = Math.sin(Math.PI*Math.min(1, k*1.25))*B.spray*h;
-      const R0 = paveRoll(Math.round(p.s), 5, 91);
-      for(let j = 0; j < 4; j++){ const rj = paveRoll(Math.round(p.s) + j, 7, 93), out = 20 + 120*k*(0.4 + rj), z = up*(0.35 + 0.65*(j/3))*(1 - 0.3*rj);
-        const q = this.W(p.x + p.nx*out + (rj - 0.5)*60*p.ny, p.y + p.ny*out + (rj - 0.5)*60*p.nx, z), rad = (18 + 26*h*(1 - j/4))*(0.6 + 0.6*k)*sc*0.35;
-        g.fillStyle(j % 2 ? 0xf2f9fc : 0xffffff, (0.75 - 0.55*k)*(0.7 + 0.3*R0)); g.fillEllipse(q.x, q.y, rad*2.2, rad*1.6); }
-      for(let j = 0; j < 3; j++){ const rj = paveRoll(Math.round(p.s) + j, 11, 95), d = 40 + 260*k*(0.5 + rj), z = up*(1.1 + 0.4*rj)*(1 - k*k);
-        const q = this.W(p.x + p.nx*d + (rj - 0.5)*90*p.ny, p.y + p.ny*d + (rj - 0.5)*90*p.nx, Math.max(0, z));
-        g.fillStyle(0xffffff, 0.8*(1 - k)); g.fillCircle(q.x, q.y, Math.max(1, (2.6 - 1.6*k)*sc)); }
+      /* (Sir, 2026-11-29: "lets just let the bubbles be more active ... they need to crash into the jetty and dissipate") each blob
+         its own short life inside the strike: in off the water onto the rocks, thrown up their face, swelling and thinning out to
+         nothing; boiling as it goes */
+      for(let j = 0; j < 6; j++){ const rj = paveRoll(Math.round(p.s) + j, 7, 93), kj = (k - rj*0.3)/0.7; if(kj <= 0 || kj >= 1) continue;
+        const out = 110*(1 - kj)*(1 - kj) - 70*kj, lat = (rj - 0.5)*80 + 14*Math.sin(now*7 + j*1.9 + p.s*0.01);
+        const z = up*Math.sin(Math.PI*Math.min(1, kj*1.15))*(0.45 + 0.55*paveRoll(Math.round(p.s) + j, 9, 97));
+        const q = this.W(p.x + p.nx*out + lat*p.ny, p.y + p.ny*out + lat*p.nx, z), boil = 1 + 0.18*Math.sin(now*11 + j*2.3);
+        const rad = (22 + 32*h)*(0.5 + 1.2*kj)*sc*0.35*boil, al = 0.85*Math.pow(1 - kj, 1.4)*Math.min(1, h*2.5);   // (thinning to the spot's ends)
+        g.fillStyle(j % 2 ? 0xf2f9fc : 0xffffff, al); g.fillEllipse(q.x, q.y, rad*2.2*boil, rad*1.6/boil); }
+      for(let j = 0; j < 4; j++){ const rj = paveRoll(Math.round(p.s) + j, 11, 95), kj = (k - rj*0.25)/0.6; if(kj <= 0 || kj >= 1) continue;
+        const d = 40 - 150*kj*(0.6 + 0.4*rj), z = up*(1.2 + 0.5*rj)*4*kj*(1 - kj);   // (drops flung up and over onto the rocks)
+        const q = this.W(p.x + p.nx*d + (rj - 0.5)*100*p.ny, p.y + p.ny*d + (rj - 0.5)*100*p.nx, Math.max(0, z));
+        g.fillStyle(0xffffff, 0.85*(1 - kj)*Math.min(1, h*2.5)); g.fillCircle(q.x, q.y, Math.max(1, (2.6 - 1.6*kj)*sc)); }
     }
   }
   shoreBreak(g, t){
@@ -130556,6 +130562,18 @@ class WorldScene extends Phaser.Scene {
       for(const e of [0, 1]){ const sg = e ? 1 : -1;
         if((caps & (e ? 1 : 2)) && sees(0, sg*ub, sg*uh)){ const cap = []; for(let i = 0; i < 8; i++) cap.push(C(R[i], e)); this.quadOn(g, cap, col); } }
     };
+    /* A BALL JOINT (Sir, 2026-11-29: "we need to update our joints they are way to big and dont look correct as joints"): a round joint the
+       limbs' own width at a knee or an elbow, laid UNDER both segments, so the outside of the bend is round at any angle and any view -- where
+       an upright hinge block stood out of a bent leg as a step and the segments' long overlaps showed as notches. Its silhouette only, in the
+       limbs' mid tone (the segments over it carry the faces) */
+    const _BALL = []; for(const [ct, st] of [[1, 0], [0.7071, 0.7071], [0.7071, -0.7071], [0, 1], [0, -1]]) for(let i = 0; i < 8; i++){ const t = i/8*Math.PI*2; _BALL.push([Math.cos(t)*ct, Math.sin(t)*ct, st]); }
+    const ball = (aC, P, ha, hb, col, colSide) => { const wa = ha*1.06, wp = hb*1.06, pts = [];
+      for(const q of _BALL){ let a = aC + q[0]*wa, h = P[1] + q[2]*wp;
+        if(LX.on){ const da = a - LX.a0, dh2 = h - LX.h0; a = LX.a0 + da*LX.c - dh2*LX.s; h = LX.h0 + da*LX.s + dh2*LX.c; }
+        pts.push(G(a, P[0] + q[1]*wp, h)); }
+      /* (a sphere's face is its whole outline: the points round its middle, in turn about it -- a face, not a base coat for faces to cover) */
+      const c = G(aC, P[0], P[1]), o = convexHull(pts).map(q => ({ x: q.x, y: q.y, t: Math.atan2(q.y - c.y, q.x - c.x) })).sort((u, v) => u.t - v.t);
+      this.quadOn(g, o.map(q => ({ x: q.x, y: q.y })), hullSteps(col, colSide)[3]); };
     const along = (p, ang, L) => [p[0] + Math.sin(ang)*L, p[1] - Math.cos(ang)*L];
     const thighL = (hipH - shoeH)*0.5, shinL = hipH - shoeH - thighL;
     const wk = moving && walkPhase !== 0 ? 1 : 0;
@@ -130572,7 +130590,7 @@ class WorldScene extends Phaser.Scene {
     };
     const STR = { [-1]: stride(-1), [1]: stride(1) };
     const dz = wk ? shoeH - Math.min(STR[-1].A[1], STR[1].A[1]) + run*hipH*0.07*Math.abs(Math.cos(gAng)) : 0;
-    return { limb, along, STR, wk, dz, LX };
+    return { limb, ball, along, STR, wk, dz, LX };
   }
   /* pose (optional, the ballroom's guests: drawPartyGoer) --
        sit:  a seat's height over z; the hips on it, the thighs out level
@@ -131043,7 +131061,7 @@ class WorldScene extends Phaser.Scene {
     /* THE STRIDE (Sir, 2026-10-14: give the people the humanoid's walk): see gaitKit */
     const shoeH = Math.max(5, build.legH*0.13)*(pShoe && pShoe.platform ? 1.9 : 1);   // a platform boot's sole (the mall's goths)
     const runK = moving && pose && pose.run && !aidK ? pose.run : 0;   // (a jogger: see gaitKit's run, and the arms below)
-    const { limb, along, STR, wk, dz: gdz, LX } = this.gaitKit(g, G, hipH, shoeH, walkPhase, moving && !this._personKick && !rides,   // (a kick stands still; a chair, a scooter rolls, no bob)
+    const { limb, ball, along, STR, wk, dz: gdz, LX } = this.gaitKit(g, G, hipH, shoeH, walkPhase, moving && !this._personKick && !rides,   // (a kick stands still; a chair, a scooter rolls, no bob)
       (pShirt.c|0)*31 + (pPants.c|0)*17 + (pSkin.c|0)*7 + (pHair|0), aidK === 'walker' ? 0.55 : aidK === 'cane' ? 0.7 : aidK === 'crutches' ? 0.75 : 1, runK, pose && Array.isArray(pose.legs) ? { [-faceA]: pose.legs[0], [faceA]: pose.legs[1] } : pose && pose.legs);   // (a shorter step on an aid; pose.legs: posed, drawFallenHull; an array is [far, near], the climb's -- gaitKit reads it by side)
     dz = gdz;
     /* THE SHOE (shoeOf): a kind a person -- the pair's own (pShoe.kind), the uniform's (shoeKind), the goths' platform, else
@@ -131162,7 +131180,7 @@ class WorldScene extends Phaser.Scene {
       /* (in one of the shoe shop's shoes -- PEOPLE_SHOP_SHOE, near -- the shin stops at the shoe's top, round its collar: it comes up out of the
          shoe, never down through it, so nothing of it shows inside: Sir, 2026-11-24, "the shoe should be meeting the leg") */
       const sTop = PEOPLE_SHOP_SHOE[shoeKind] && !far && !this._pLod ? (SS_PARTS[PEOPLE_SHOP_SHOE[shoeKind]].find(q => q[0] === 'top') || [0, 0, 0, shoeKind === 'sandal' ? 6.8 : 12])[3] : null;   // (a sandal: on the bare foot's top)
-      const H = [0, hipH], shinTop = ext(K, A, 2.5), thighBot = ext(K, H, 2.5), ankle = sTop != null ? ((d, L) => [A[0] - (K[0] - A[0])/L*d, A[1] - (K[1] - A[1])/L*d])(0.4 - shoeH*(sTop*1.05/12 - 1), Math.hypot(K[0] - A[0], K[1] - A[1]) || 1) : [A[0], A[1] - 2];
+      const H = [0, hipH], shinTop = ext(K, A, RB ? 2.5 : 0.3), thighBot = ext(K, H, RB ? 2.5 : 0.3), ankle = sTop != null ? ((d, L) => [A[0] - (K[0] - A[0])/L*d, A[1] - (K[1] - A[1])/L*d])(0.4 - shoeH*(sTop*1.05/12 - 1), Math.hypot(K[0] - A[0], K[1] - A[1]) || 1) : [A[0], A[1] - 2];
       const thighC = pPants.shorts ? pPants : dress ? (dress.long ? null : pSkin) : pPants, shinC = bare ? pSkin : pPants;
       const pros = aidK === 'prosthetic' && side === (aid.side || 1);                 // A PROSTHETIC LEG: below the knee a pylon from a socket, the shoe on it
       const plaster = aid && aid.cast === side;                                    // A LEG IN PLASTER (aid.cast, Marina General's patients: HOSP_FOLK): knee to toes, white and thick
@@ -131178,12 +131196,13 @@ class WorldScene extends Phaser.Scene {
           limb(aC, ankle, ext(Sk, K, -1), kneeW*0.42, kneeD*0.42, AID_METAL.c, AID_METAL.dk, 1, 0);                        // the pylon
           limb(aC, Sk, [K[0], K[1] + kneeW*0.9], kneeW*1.02, kneeD*1.02, AID_DARK.c, AID_DARK.dk, 1, 1);                  // the socket, up over the knee
         } else {
-        limb(aC, ankle, shinTop, kneeW/1.15, kneeD/1.15, shinC.c, shinC.dk, 1.15, sTop != null ? 2 : 0);   // (in a shop shoe its end closed: a leg lifted level shows it, never a hollow -- Sir, 2026-11-24, "we see the bottom of the leg")
+        if(!(RB && (RB.apron === 'coat' || RB.apron === 'cape'))) ball(aC, K, kneeW, kneeD, (RB ? jointP : thighC).c, (RB ? jointP : thighC).dk);   // (not under a coat or a cape's hem, which it showed through) the knee: a ball under the shin and the thigh, which meet at it (shinTop, thighBot a hair past); a robot's in its joint colour, its rim at the bend's outside
+        limb(aC, ankle, shinTop, kneeW/1.15, kneeD/1.15, shinC.c, shinC.dk, 1.15, (sTop != null ? 2 : 0) | (RB ? 0 : 1));   // (its knee end capped: meeting the thigh at the knee, an open end showed its base coat as a sliver -- people_depth.js) (in a shop shoe its end closed: a leg lifted level shows it, never a hollow -- Sir, 2026-11-24, "we see the bottom of the leg")
         if(!bare && !RB && !far){ const sl = Math.hypot(shinTop[0] - ankle[0], shinTop[1] - ankle[1]) || 1, ub = (shinTop[0] - ankle[0])/sl, uh = (shinTop[1] - ankle[1])/sl, k = 1.05*(1 + 0.15*5/sl);   // the trouser cuff -- on the shin's own line and a hair outside it (upright, it cut into a shin tilted in the stride -- people_depth.js)
           limb(aC, [ankle[0] + ub*2.5, ankle[1] + uh*2.5], [ankle[0] + ub*5, ankle[1] + uh*5], kneeW/1.15*k, kneeD/1.15*k, pPants.dk, _pdk(pPants.dk, 0.9), 1, 0, false); }
-        if(!far) limb(aC, [K[0], K[1] - kneeW*0.9], [K[0], K[1] + kneeW*0.9], kneeW*0.98, kneeD*0.98, (RB ? jointP : thighC).c, (RB ? jointP : thighC).dk, 1, 0);   // the knee, a rounded hinge
+
         }
-        limb(aC, thighBot, H, kneeW, kneeD, thighC.c, thighC.dk, 1.18, 0);
+        limb(aC, thighBot, H, kneeW, kneeD, thighC.c, thighC.dk, 1.18, pros || RB ? 0 : 2);   // (its knee end capped, as the shin's)
       }
     };
     /* SEATED (pose.sit): the thigh out level from the hip, the shin down to
@@ -131599,7 +131618,10 @@ class WorldScene extends Phaser.Scene {
         const hingeL = elbowW*Math.min(1.1, Math.tan(Math.abs(bend)/2)) + 0.3;
         /* (with the sleeve: in the far arm's 'back' half, behind the torso -- drawn with the forearm in front of it, it stuck out beside the
            forearm's root, Sir, 2026-11-20, "the far elbow ie not aligned properly") */
-        if(!far && back) limb(shoulderAx, along(E, ang + bend/2, -hingeL), along(E, ang + bend/2, hingeL), elbowW*0.98, elbowW*0.98, hingeP.c, hingeP.dk, 1, 0);
+        if(!far && back && !RB) ball(shoulderAx, E, elbowW, elbowW, hingeP.c, hingeP.dk);   // (the elbow a ball under both: was a hinge block along the bend, hingeL)
+        /* (a robot's elbow the same, in its joint colour: the hinge the arm's full width, a corner the bend's size, was a dark block at every
+           bend -- Sir, 2026-11-29, "our joints ... are way to big") */
+        if(RB && !far && back) ball(shoulderAx, E, elbowW, elbowW, hingeP.c, hingeP.dk);   // (a ball under both, in the joint colour: only its rim at the bend's outside shows)
         const atHead = !!(pose && (pose.armLate || pose.armsLate));
         /* (the hand first -- it is lower, and its filled top is covered by the forearm drawn over it (rule 2c) -- unless the forearm points toward
            the eye: then the hand is the nearer and goes on after it, or the forearm's end covered the hand's root as a disc across the wrist
@@ -131617,7 +131639,7 @@ class WorldScene extends Phaser.Scene {
                              if(cutF > 0){ const R0 = atHead ? along(E, ang + bend, elbowW*0.7) : along(S, ang, sleeveLen - 0.3), db = Hd[0] - R0[0];   // (cut on the whole forearm's own axis and taper: no step where it comes out)
                                const t = db > 0.01 ? Math.min(0.97, Math.max(0, (bFront - R0[0])/db)) : 0, k = 1 - 0.18*t, w = elbowW*k;
                                limb(shoulderAx, [R0[0] + db*t, R0[1] + (Hd[1] - R0[1])*t], Hd, w, w, pSkin.c, pSkin.dk, 0.82/k, 0); }
-                             else limb(shoulderAx, atHead ? along(E, ang + bend, elbowW*0.7) : along(S, ang, sleeveLen - 0.3), Hd, elbowW, elbowW, pSkin.c, pSkin.dk, 0.82, 0);
+                             else limb(shoulderAx, RB ? along(S, ang, sleeveLen - 0.3) : atHead ? along(E, ang + bend, elbowW*0.7) : along(S, ang, sleeveLen - 0.3), Hd, elbowW, elbowW, pSkin.c, pSkin.dk, 0.82, RB ? 2 : 0);
                              if(handOut) hand(); };
         const raised = Math.abs(ang) > RAISED;
         const upper = () => { const s0 = raised ? ext(S, E, 3) : RB ? S : along(S, ang, SLV0);
@@ -140324,7 +140346,7 @@ class WorldScene extends Phaser.Scene {
   drawProp(g, kind, x, y, t, fdir = 0, z = 0, wheelPhase = null, colorSeed = null, data = null){
     /* THE BEND moves a street prop WHOLE to its bent spot, never shears it (a sheared planter painted its soil over its rim:
        props_depth): every point it lays is shifted by its anchor's bend */
-    if(BEND.on && this._bendRigid == null){ const q = bendXY(x, y), La = hillLiftAt(x, y); this._bendRigid = [q.x - x + La, q.y - y + La];   // (the bend whole, the rise taken per point in W)
+    if(BEND.on && this._bendRigid == null){ const q = bendXY(x, y), La = hillLiftAt(x, y), qx = q.x, qy = q.y, r = bendTurn(x, y, Number.isFinite(fdir) ? fdir*Math.PI/2 : null); this._bendRigid = [qx - x + La, qy - y + La, r.c, r.s, x, y];   // (q read before bendTurn: bendXY's answer is one shared object)   // (the bend whole, the rise taken per point in W)
       try { return this.drawProp(g, kind, x, y, t, fdir, z, wheelPhase, colorSeed, data); } finally { this._bendRigid = null; } }
     /* a walked dog brings its owner (see DOG_PAIR): both drawn here, the
        farther one first, so every queue site that draws a dog gets the
@@ -161354,6 +161376,17 @@ function hillLiftAt(x, y){
   const i = fu | 0, j = fv | 0, a = fu - i, b = fv - j, o = j*T.nx + i, n = T.nx;
   return -(T.lz[o]*(1 - a)*(1 - b) + T.lz[o + 1]*a*(1 - b) + T.lz[o + n]*(1 - a)*b + T.lz[o + n + 1]*a*b);
 }
+/* THE BEND'S TURN at (x, y): the rotation part of the field's local map (flat, no rise), as {c, s} -- what a street prop moved whole
+   turns by, so a car faces along its bent road (Sir, 2026-11-29: "vehicles arent lining up correctly with the road") */
+const _bendTurnOut = { c: 1, s: 0 };
+function bendTurn(x, y, th){
+  const h = 120; let q = bendXYMap(x + h, y); const ax = q.x, ay = q.y; q = bendXYMap(x - h, y); const bx = q.x, by = q.y;
+  q = bendXYMap(x, y + h); const cx = q.x, cy = q.y; q = bendXYMap(x, y - h);
+  const j11 = ax - bx, j21 = ay - by, j12 = cx - q.x, j22 = cy - q.y;
+  /* along a heading th: the turn that lays that heading on the bent one (a car's nose down its lane exactly); else the field's mean turn */
+  const a = th == null ? Math.atan2(j21 - j12, j11 + j22) : (() => { const hx = Math.cos(th), hy = Math.sin(th); return Math.atan2(j21*hx + j22*hy, j11*hx + j12*hy) - th; })();
+  _bendTurnOut.c = Math.cos(a); _bendTurnOut.s = Math.sin(a); return _bendTurnOut;
+}
 /* the bend as a map lays it: flat, without the hills' rise (a map is seen from straight above) */
 function bendXYMap(x, y){
   const q = bendXY(x, y), T = _bendTab, fu = x/BLOCK*T.st, fv = y/BLOCK*T.st;
@@ -161996,7 +162029,7 @@ function ncPalmaClash(yP, x0, x1, y0, y1){
    harbour's north arm and its south mole, as lines of points each with its outward normal (to the sea), its length along (s) and
    whether its spray stands in front of the rocks (+y: nearer the eye) or behind them. Built once from harborGeo; the south face
    stops short of the beach's waterline, the north face where the harbour's calm water starts. */
-const BW_CRASH = { T: 6.5, far: 900, hit: 0.5, step: 70, spray: 210 };
+const BW_CRASH = { T: 6.5, spot: 520, far: 900, hit: 0.5, step: 70, spray: 210 };
 function breakwaterFaces(grid){
   if(!WORLDGEN_COAST || !grid) return null;
   if(grid._bwFaces) return grid._bwFaces;
@@ -162017,8 +162050,12 @@ function breakwaterFaces(grid){
 }
 /* where a point of a face is in its crash at this moment: 0..1 through the cycle (BW_CRASH.hit: the wave strikes), and how hard
    this stretch is hit this time round (a set's strength drifting along the face) */
-function bwCyc(p, now){ const u = now/BW_CRASH.T - p.s/2300; return u - Math.floor(u); }   // (the break runs along the face the way s grows: in toward the beach)
-function bwHard(p, now){ const set = Math.floor(now/BW_CRASH.T - p.s/2300); return 0.35 + 0.65*paveRoll(Math.floor(p.s/420), set, 97); }
+/* (Sir, 2026-11-29: "lets not have the breaks move towards the shore anymore ... moving towards the jetty then dissipate in the same
+   spot"): each stretch of a face (BW_CRASH.spot long) is its own spot, struck on its own beat -- the wave comes straight in at the
+   rocks there and dies there, nothing runs along the face; the spot's strength tapers to its ends so neighbours blend */
+function bwCyc(p, now){ const c = Math.floor(p.s/BW_CRASH.spot), u = now/BW_CRASH.T + paveRoll(c, 3, 99); return u - Math.floor(u); }
+function bwHard(p, now){ const S = BW_CRASH.spot, c = Math.floor(p.s/S), set = Math.floor(now/BW_CRASH.T + paveRoll(c, 3, 99));
+  return (0.35 + 0.65*paveRoll(c, set, 97))*Math.pow(Math.sin(Math.PI*(p.s/S - c)), 0.6); }
 /* how much foam a stretch of shore has at this moment: a slow two-scale noise along the shore, drifting (0..1) */
 function shorePatch(s, now){ const v = 0.6*Math.sin(s/310 + now*0.7) + 0.4*Math.sin(s/127 - now*1.1 + 1.3); return Math.max(0, Math.min(1, 0.55 + 0.6*v)); }
 /* THE SHORE BREAK's numbers (world units; T in seconds): a cycle's length, how far out a wave forms, where in the cycle it breaks,
@@ -162040,7 +162077,7 @@ function shoreLineOf(grid){
     const tx = (b.x - a.x)/tl, ty = (b.y - a.y)/tl; p.nx = ty; p.ny = -tx;                  // (out to the sea)
     if(i) s += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
     p.s = s; p.ph = -s/26000 + 0.035*Math.sin(s/1300); p.amp = 0.72 + 0.28*(0.5 + 0.5*Math.sin(s/430 + 1.7*Math.sin(s/1900)));   // (nearly parallel sets, a scalloped run-up)
-    p.skip = (hg && p.y < (hg.mole ? hg.mole.y1 + 250 : hg.zone.y1 + 400)) ||   // (Sir, 2026-11-29: the beach breaks right up to the south mole now it shelters the harbour; it was held back off the harbour's whole zone)
+    p.skip = (hg && p.y < (hg.mole ? hg.mole.y1 - 60 : hg.zone.y1 + 400)) ||   // (Sir, 2026-11-29: the beach breaks right up to the south mole now it shelters the harbour; it was held back off the harbour's whole zone) -- in under its rocks, so it meets them with no gap
               (mouthX != null && Math.abs(p.x - mouthX) < ROAD_HALF + SIDEWALK_W + 260 && p.ny > 0.5);
     if(!p.skip) for(let d = -400; d <= 1200 && !p.skip; d += 100) if(beachOnPier(grid, p.x + p.nx*d, p.y + p.ny*d)) p.skip = true;
   }
