@@ -130605,7 +130605,8 @@ class WorldScene extends Phaser.Scene {
     drops.push({ yA: DG.yLip, zA: hg[T.n] + DG.lip, yB: DG.yFoot, zB: hg[T.n] - D, xc: x0, w: DG.sw, k: 9 });    // the spillway
     for(const d of drops){
       if(Math.abs(d.yA - this.camY) > span + 1500) continue;
-      const pt = (u, s) => this.W(d.xc + s*d.w, d.yA + (d.yB - d.yA)*u, d.zA + (d.zB - d.zA)*u);
+      const lipOf = x => d.k < 9 ? hillFallLip(d.k, x, x0, rvW) : 0;
+      const pt = (u, s) => { const x = d.xc + s*d.w, yA = d.yA + lipOf(x); return this.W(x, yA + (d.yB - yA)*u, d.zA + (d.zB - d.zA)*u); };
       /* (where the last fall comes down into the town's channel, its stone east wall and the quay over it stand in front of the
          water: nothing of it drawn there) */
       const toeY = riverToeY(x0), hid = (x, y, z) => z < 0 && y - z > toeY && x - z > x0 + rvW,
@@ -162779,6 +162780,13 @@ function palmaShore(x, y){
   const L = NC_PALMA, B = BLOCK, e = Math.hypot((x - L.x*B)/(L.rx*B), (y - L.y*B)/(L.ry*B));
   return e < 1.15 ? 0 : Math.max(0, 1 - (e - 1.3)/1.4);
 }
+/* THE FALLS' LIPS ARE ROCK, NOT A RULER (Sir, 2026-11-29: "the edge of the falls shouldn't be a straight line"): how far the lip
+   of the fall down riser j stands south (+) or back (-) of the riser's crest at x, across the river (x0 its middle, hw its half
+   width); nothing at the banks, so it meets them where they turn down. Shared by the cached paint and the live water (fallsFlow). */
+function hillFallLip(j, x, x0, hw){
+  const u = (x - (x0 - hw))/(2*hw); if(u <= 0 || u >= 1) return 0;
+  return Math.sin(Math.PI*u)*(48*Math.sin(x*0.0125 + j*1.7) + 26*Math.sin(x*0.031 + j*2.9) + 14*Math.sin(x*0.07 + j*0.6));
+}
 function palmaDamGeo(){
   if(palmaDamGeo._c) return palmaDamGeo._c;
   const B = BLOCK, L = NC_PALMA, rvW = ROAD_HALF + CURB_W, x = RIVER_NODES[0][0]*B, hw = rvW + RIVER.coping + 420, T = 150, rings = {};
@@ -164952,12 +164960,14 @@ function northHillPolys(o){
       const zt = hgt[j + 1], zb = hgt[j], yL = lipY(j, rvX), yF = edgeY(j, rvX), wt = zt - HD, wb = zb - HD, xr = xb;
       const xW = xa - 230, xE = xb + 610;
       westBank(yL, yF, zt, zb, wt, wb, H.steps[j][2], lipY(j, xW), edgeY(j, xW)); eastBank(yL, yF, zt, zb, wt, wb, H.steps[j][2], lipY(j, xE), edgeY(j, xE));   // the banks down the riser
-      P([[xa, yL, wt], [xr, yL, wt], [xr, yF, wb], [xa, yF, wb]], 0xa9d3e4);                                            // the fall
+      const lip = x => yL + hillFallLip(j, x, rvX, rvW), Q = (x, d) => [x, lip(x) + (yF - lip(x))*d, wt + (wb - wt)*d];
+      for(let i = 0; i < 12; i++){ const a = xa + (xr - xa)*i/12, b = xa + (xr - xa)*(i + 1)/12;
+        P([[a, yL - 260, wt], [b, yL - 260, wt], [b, lip(b), wt], [a, lip(a), wt]], 0x6aa6c4);                        // (the water up to its lip again: the shelf below's cover lies over its end)
+        P([Q(a, 0), Q(b, 0), Q(b, 1), Q(a, 1)], 0xa9d3e4); }                                                             // the fall, from its ragged lip
       /* its white water, ragged: a sheet in strips of their own widths (the live streaks run down over it: fallsFlow) */
       const rr = mulberry32(((j*7919) ^ 0xfa11) >>> 0), X = s => xa + (xr - xa)*(s + 1)/2;
       for(let i = 0; i < 7; i++){ const s0 = -0.8 + i*0.23 + rr()*0.05, s1 = Math.min(0.98, s0 + 0.1 + rr()*0.1), d0 = rr()*0.25, d1 = 0.75 + rr()*0.25;
-        P([[X(s0), yL + (yF - yL)*d0, wt + (wb - wt)*d0], [X(s1), yL + (yF - yL)*d0, wt + (wb - wt)*d0],
-           [X(s1), yL + (yF - yL)*d1, wt + (wb - wt)*d1], [X(s0), yL + (yF - yL)*d1, wt + (wb - wt)*d1]], i % 2 ? 0xe8f4f8 : 0xd2eaf2); }
+        P([Q(X(s0), d0), Q(X(s1), d0), Q(X(s1), d1), Q(X(s0), d1)], i % 2 ? 0xe8f4f8 : 0xd2eaf2); }
     };
     P([[rvX - rvW - rvC, yFar, z1], [rvX + rvW + rvC, yFar, z1], [rvX + rvW + rvC, yLip, z1], [rvX - rvW - rvC, yLip, z1]], 0x9c9479);   // the coping either side
     for(let x = xa - 120; x < xb + 525; x += 81){ const x2 = Math.min(xb + 525, x + 81), f = xx => k < n - 1 ? Math.min(yFar, edgeY(k + 1, xx)) : yFar;   // (from the riser's own wobbling foot: its shade strip never pokes through)
@@ -164966,7 +164976,8 @@ function northHillPolys(o){
     { const xW = xa - 230, xE = xb + 610;
       westBank(yFar, yLip, z1, z1, zw, zw, H.steps[k][2], k < n - 1 ? edgeY(k + 1, xW) : yFar, lipY(k, xW));            // the west bank
       eastBank(yFar, yLip, z1, z1, zw, zw, H.steps[k][2], k < n - 1 ? edgeY(k + 1, xE) : yFar, lipY(k, xE)); }          // the east bank
-    P([[xa, yFar, zw], [xb, yFar, zw], [xb, yLip, zw], [xa, yLip, zw]], 0x6aa6c4);                                   // the water
+    for(let i = 0; i < 12; i++){ const a = xa + (xb - xa)*i/12, b = xa + (xb - xa)*(i + 1)/12;
+      P([[a, yFar, zw], [b, yFar, zw], [b, yLip + hillFallLip(k, b, rvX, rvW), zw], [a, yLip + hillFallLip(k, a, rvX, rvW), zw]], 0x6aa6c4); }   // the water, out to the fall's ragged lip
     if(k === 0) fall(0);                                                                                               // (the last, into the town's channel)
     /* the boulders: at the lip either side and along the banks (a top, a south face, an east face) */
     for(const side of [-1, 1]) for(const [bx, by, bw, bd, bh] of hillRiverRocks(yLip, yFar, side)){
