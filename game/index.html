@@ -3658,7 +3658,13 @@ const FIGHT_HOLD = (() => {
           for(let k = 0; k < 4; k++) hull(g, at, ring(x, f + 11.5 + k*2.6, h + 5.5, 0.75).concat(ring(x, f + 14.1 + k*2.6, h + 5.5, 0.6)), (k + ph) % 2 ? BIT : BIT_DK); }
       };
       const a0 = at.G(x, f, h), a1 = at.G(x, f + 10, h), toEye = a1.y > a0.y + 0.5;
-      parts.batt(); parts.grip();
+      /* (his fist round the grip, over it: the drill's grip had been drawn over his hand and it hung off the drill -- Sir, 2026-11-29, "we need to
+         get his hand holding it": the fist's back and knuckles, the fingers wrapped round to the front, the trigger finger along the body) */
+      const fist = () => { const S = at.skin || { c: 0xe0b089, dk: 0xc0906a };
+        hull(g, at, box(x - 2.9, x + 2.9, f - 3.0, f + 2.7, h - 5.5, h + 1.4), S.dk);
+        hull(g, at, box(x - 2.6, x + 2.6, f - 2.7, f + 2.9, h - 5.0, h + 1.0), S.c);
+        hull(g, at, box(x - 1.0, x + 1.0, f + 2.4, f + 4.6, h + 0.4, h + 1.8), S.c); };
+      parts.batt(); parts.grip(); fist();
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
     }
   };
@@ -133399,7 +133405,7 @@ class WorldScene extends Phaser.Scene {
         /* what it holds: over the face when they face the eye (after the head) */
         if((isCarryArm || pose.holdBoth) && pose.hold){   // (pose.holdBoth: one in each hand -- a pair of kettlebells)
           /* where the hand is, and the mouth (for a microphone held up to it) */
-          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
+          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, skin: handP, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
           if(faceB > 0) (heldLate || (heldLate = [])).push([hp, at]); else pose.hold(g, hp, this.K, at);
         }
         return raised ? false : undefined;
