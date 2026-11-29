@@ -121466,6 +121466,29 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; P.push(this.W(L.x + Math.cos(t)*(L.r + 20), L.y + Math.sin(t)*(L.r + 20), 0.2)); }
       Q(P, ROCK); }
     rect({ x0: hg.arm.x1, x1: hg.plaza.x0 + 80, y0: hg.basin.y0 - 120, y1: hg.basin.y0 + 40 }, 0.2, ROCK);
+    /* THE BREAKWATERS UNDER THE WATER (Sir, 2026-11-29: "is there a way to show the jetty under water?"): the rubble mound runs
+       on down below the waterline, wider than its crown -- a shelf of stone seen through the sea beside each face, deepening
+       away from the rocks: a pale shallow band, then boulders, dimmer the deeper they lie, till the blue has them. Seeded
+       off their place; in the ground pass (cached) */
+    { const sub = hg._sub || (hg._sub = (() => { const out = [], rr = mulberry32(0x5eb7a1), m = hg.mole, a = hg.arm, xW = this.route && this.route.grid ? coastSeaX(this.route.grid, m.y1) - 200 : m.x1;
+        const run = (x0, y0, x1, y1, nx, ny) => { const L = Math.hypot(x1 - x0, y1 - y0), tx = (x1 - x0)/L, ty = (y1 - y0)/L;
+          out.push({ band: [x0, y0, x1, y1, nx, ny] });
+          for(let d = 0; d < L; d += 80) for(let row = 0; row < 3; row++){ const off = 30 + row*85 + rr()*50, r = (75 - row*12)*(0.7 + rr()*0.6), s0 = d + (rr() - 0.5)*60;
+            out.push({ x: x0 + tx*s0 + nx*off, y: y0 + ty*s0 + ny*off, r, rot: rr()*Math.PI, al: 0.34 - row*0.09 }); } };
+        run(m.head.x, m.y1 + 10, xW, m.y1 + 10, 0, 1);                       // the mole's south side
+        run(m.head.x, m.y0 - 10, a.x0, m.y0 - 10, 0, -1);                    // its north side
+        run(a.x0 - 10, a.y0 + 200, a.x0 - 10, a.y1, -1, 0);                  // the north arm's sea side
+        run(a.x0, a.y1 + 10, a.x1, a.y1 + 10, 0, 1);                         // its tip
+        for(let k = 0; k < 40; k++){ const t = Math.PI*0.4 + k/40*Math.PI*1.2, off = m.head.r + 20 + rr()*200, r = 70*(0.7 + rr()*0.6);   // round the mole's head
+          out.push({ x: m.head.x + Math.cos(t)*off, y: m.head.y + Math.sin(t)*off, r, rot: rr()*Math.PI, al: 0.3 - (off - m.head.r)/200*0.18 }); }
+        return out; })());
+      for(const st of sub){
+        if(st.band){ const [x0, y0, x1, y1, nx, ny] = st.band;   // (the shallow shelf: two pale bands fading out)
+          for(const [d0, d1, al] of [[0, 160, 0.3], [160, 320, 0.14]]) { const P = [this.W(x0 + nx*d0, y0 + ny*d0, 0.1), this.W(x1 + nx*d0, y1 + ny*d0, 0.1), this.W(x1 + nx*d1, y1 + ny*d1, 0.1), this.W(x0 + nx*d1, y0 + ny*d1, 0.1)];
+            if(onScreen(P)) this.quadOn(g, P, 0x8fc2d2, al); }
+          continue; }
+        const P = []; for(let i = 0; i < 6; i++){ const t = st.rot + i/6*Math.PI*2, q = st.r*(0.8 + 0.2*Math.sin(i*2.1 + st.rot*3)); P.push(this.W(st.x + Math.cos(t)*q, st.y + Math.sin(t)*q*0.8, 0.15)); }
+        if(onScreen(P)) this.quadOn(g, P, 0x4d7686, Math.max(0.06, st.al)); } }
     /* THE SOUTH MOLE's footing: the rubble's shadow along it and round its head */
     rect({ x0: hg.mole.x0, x1: hg.mole.x1, y0: hg.mole.y0 - 30, y1: hg.mole.y1 + 30 }, 0.2, ROCK);
     { const m = hg.mole, c = (m.y0 + m.y1)/2, h = (m.y1 - m.y0)/2 + 30;   // (its root on the sand: the damp, darker sand round the stones, tapering)
