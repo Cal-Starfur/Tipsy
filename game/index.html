@@ -2235,6 +2235,20 @@ function topoZ(x, y){
     z += T.knoll*topoHill(u, v)*(0.75*topoN(a/1.7, b/1.7, 301) + 0.25*topoN(c/0.8, e/0.8, 307)); }
   return Math.max(0, z)*flat;
 }
+/* the grade under his wheels along a heading (+ uphill): free roam reads it here, where he really is and the way he faces */
+function topoSlope(x, y, yaw){
+  const c = Math.cos(yaw), s2 = Math.sin(yaw);
+  return (topoZ(x + c*48, y + s2*48) - topoZ(x - c*48, y - s2*48)) / 96;
+}
+/* UP HILL, DOWN HILL in free roam (Sir, 2026-11-29): the town's grade pulls him down it (g, as the soapbox ramp's, per unit of
+   grade), holds his top speed down on a climb (up: lost per unit of grade, 5% ~ a fifth) and lets him run over it going down
+   (down, bled off as drag over the crest). Out of it indoors, on the soapbox/skate ramps and Sierra Vista's (their own grades). */
+const TOPO_FEEL = { g: 0.0018, up: 4, down: 3, lo: 0.78, hi: 1.15 };
+function owTownGrade(scene, ow){
+  if(!ow || scene._inside || flyAirborne(ow) || (typeof MALL_LVL !== "undefined" && MALL_LVL !== 0)) return 0;
+  if(sierraSlope(ow.px, ow.py, ow.yaw) || coveSlope(ow.px, ow.py, ow.yaw)) return 0;
+  return topoSlope(ow.px, ow.py, ow.yaw);
+}
 
 /* ==================== THE HOOD LOCK ====================
    Sir, 2026-09-16: the game starts locked to The Flats. Each hood is a
@@ -11621,7 +11635,8 @@ function owStep(scene, dt){
 
   /* RUNNING FOR IT (WILLIAM_HUNT.boost): a William after him, and his top speed is raised */
   const _hunted = scene._huntedT !== undefined && scene.time.now - scene._huntedT < WILLIAM_HUNT.boostMs;
-  const _vCap = D.vMax*(_hunted ? 1 + WILLIAM_HUNT.boost : 1);
+  const _tgr = owTownGrade(scene, ow), TF = TOPO_FEEL;   // (the town's grade under him, + uphill: TOPO_FEEL)
+  const _vCap = D.vMax*(_hunted ? 1 + WILLIAM_HUNT.boost : 1)*Math.max(TF.lo, Math.min(TF.hi, 1 - (_tgr > 0 ? TF.up : TF.down)*_tgr));
   ow.huntFast = _hunted || (!!ow.huntFast && ow.vel > D.vMax);
   /* throttle. Forward magnitude is the component of the stick along the
      robot's own heading once it is roughly pointed the right way —
@@ -11635,6 +11650,7 @@ function owStep(scene, dt){
     const vRev = _gf ? D.vRev * 2 : D.vRev;
     if(ow.vel < -vRev) ow.vel = -vRev;
   } else if(mag > 0){
+    const _v0 = ow.vel;
     ow.vel += D.accel * align * mag * dt;
     if(errDeg > 90) ow.vel -= D.brake * 0.5 * dt;   // asking for behind you also sheds speed
     /* off the soapbox ramp he may run over the top speed for a while: it
@@ -11643,9 +11659,10 @@ function owStep(scene, dt){
     if(ow.vel > _vCap){
       if(ow.derbyFast) ow.vel = Math.max(_vCap, ow.vel - D.drag*dt);
       else if(ow.huntFast && !_hunted) ow.vel = Math.max(_vCap, ow.vel - (D.accel*align*mag + D.drag)*dt);   // (clear of him: what the stick adds and the drag, off)
-      else ow.vel = _vCap;
+      else ow.vel = Math.max(_vCap, Math.min(ow.vel, _v0) - 2*D.drag*dt);   // (over a crest, or into a climb: eased down to the grade's top speed, not snapped)
     }
   }
+  if(_tgr && !derbyGrade(ow.px, ow.py, ow.yaw) && !skGrade(ow.px, ow.py, ow.yaw)) ow.vel -= _tgr*TF.g*dt;   // (the town's grade pulls him down it)
   /* THE SOAPBOX RAMP (DERBY): its grade pulls him down it, up to half as
      fast again as he can drive, and holds him back on the climb */
   { const gr = derbyGrade(ow.px, ow.py, ow.yaw) + skGrade(ow.px, ow.py, ow.yaw);   // (and DRIFTWOOD SKATE PARK's bowl and ramps: SK_PLAN)
@@ -114880,6 +114897,9 @@ class WorldScene extends Phaser.Scene {
     return Phaser.Math.Linear(t[i], t[i+1], fx - i);
   }
   groundSlope(s){
+    /* FREE ROAM: the map's own height (topoZ) at his place along his yaw -- the route's tiles are only right on the route, and
+       only driving its way (Sir, 2026-11-29: "use the topography from that to add in up and down hill") */
+    if(this.ow && this.ow.on && s === this.botS) return owTownGrade(this, this.ow);
     return (this.elevAt(s+16) - this.elevAt(s-16)) / 32;
   }
 
