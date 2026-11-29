@@ -140330,7 +140330,7 @@ class WorldScene extends Phaser.Scene {
   drawProp(g, kind, x, y, t, fdir = 0, z = 0, wheelPhase = null, colorSeed = null, data = null){
     /* THE BEND moves a street prop WHOLE to its bent spot, never shears it (a sheared planter painted its soil over its rim:
        props_depth): every point it lays is shifted by its anchor's bend */
-    if(BEND.on && this._bendRigid == null){ const q = bendXY(x, y), La = hillLiftAt(x, y), r = bendTurn(x, y); this._bendRigid = [q.x - x + La, q.y - y + La, r.c, r.s, x, y];   // (the bend whole, the rise taken per point in W)
+    if(BEND.on && this._bendRigid == null){ const q = bendXY(x, y), La = hillLiftAt(x, y), qx = q.x, qy = q.y, r = bendTurn(x, y, Number.isFinite(fdir) ? fdir*Math.PI/2 : null); this._bendRigid = [qx - x + La, qy - y + La, r.c, r.s, x, y];   // (q read before bendTurn: bendXY's answer is one shared object)   // (the bend whole, the rise taken per point in W)
       try { return this.drawProp(g, kind, x, y, t, fdir, z, wheelPhase, colorSeed, data); } finally { this._bendRigid = null; } }
     /* a walked dog brings its owner (see DOG_PAIR): both drawn here, the
        farther one first, so every queue site that draws a dog gets the
@@ -161363,10 +161363,12 @@ function hillLiftAt(x, y){
 /* THE BEND'S TURN at (x, y): the rotation part of the field's local map (flat, no rise), as {c, s} -- what a street prop moved whole
    turns by, so a car faces along its bent road (Sir, 2026-11-29: "vehicles arent lining up correctly with the road") */
 const _bendTurnOut = { c: 1, s: 0 };
-function bendTurn(x, y){
+function bendTurn(x, y, th){
   const h = 120; let q = bendXYMap(x + h, y); const ax = q.x, ay = q.y; q = bendXYMap(x - h, y); const bx = q.x, by = q.y;
   q = bendXYMap(x, y + h); const cx = q.x, cy = q.y; q = bendXYMap(x, y - h);
-  const j11 = ax - bx, j21 = ay - by, j12 = cx - q.x, j22 = cy - q.y, a = Math.atan2(j21 - j12, j11 + j22);
+  const j11 = ax - bx, j21 = ay - by, j12 = cx - q.x, j22 = cy - q.y;
+  /* along a heading th: the turn that lays that heading on the bent one (a car's nose down its lane exactly); else the field's mean turn */
+  const a = th == null ? Math.atan2(j21 - j12, j11 + j22) : (() => { const hx = Math.cos(th), hy = Math.sin(th); return Math.atan2(j21*hx + j22*hy, j11*hx + j12*hy) - th; })();
   _bendTurnOut.c = Math.cos(a); _bendTurnOut.s = Math.sin(a); return _bendTurnOut;
 }
 /* the bend as a map lays it: flat, without the hills' rise (a map is seen from straight above) */
