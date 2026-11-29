@@ -2205,6 +2205,36 @@ function hoodAt(i, j){
   return HOODS[dr*DISTRICT_COLS + dc];
 }
 function hoodAtWorld(x, y){ return hoodAt(Math.round(x/BLOCK), Math.round(y/BLOCK)); }
+/* THE TOWN'S LIE OF THE LAND (Sir, 2026-11-29: "That same topography style needs to be on the entire map not just the hills and
+   we'll use it to make our up hill down hill make sense"). One height over the whole straight grid, in world units: low at the
+   sea, climbing inland toward the hills to the north and east, the Palma River's valley cut through it, and knolls and hollows as
+   hilly as each hood's own `hill` knob (blended between the hoods' middles, so no step at a district line). The Flats stays flat
+   (hill 0, and the climb eased off round it). The map draws it (mapTopoOverlay: shade and contours over the streets) and the
+   route's grade reads it (generateRoute's elevAtWorld), so a climb on the map is a climb under his wheels. Fixed: never time. */
+const TOPO = { inland: 260, edge: 140, valley: 160, valleyW: 1.6, knoll: 150, step: 60 };
+function topoN(x, y, sd){ const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy);
+  const h = (i, j) => { let q = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(sd, 982451653); q = Math.imul(q ^ (q >>> 13), 1274126177); q ^= q >>> 16; return (q >>> 0)/4294967296; };
+  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1); return (a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v)*2 - 1; }
+function topoHill(u, v){   // (the hoods' hill knobs, bilinear between their middles)
+  const fc = Math.max(0, Math.min(DISTRICT_COLS - 1, u/DISTRICT_W - 0.5)), fr = Math.max(0, Math.min(DISTRICT_ROWS - 1, v/DISTRICT_H - 0.5));
+  const c0 = Math.floor(fc), r0 = Math.floor(fr), c1 = Math.min(DISTRICT_COLS - 1, c0 + 1), r1 = Math.min(DISTRICT_ROWS - 1, r0 + 1), tc = fc - c0, tr = fr - r0;
+  const H = (c, r) => HOODS[r*DISTRICT_COLS + c].hill;
+  return (H(c0, r0)*(1 - tc) + H(c1, r0)*tc)*(1 - tr) + (H(c0, r1)*(1 - tc) + H(c1, r1)*tc)*tr;
+}
+function topoZ(x, y){
+  const T = TOPO, u = x/BLOCK, v = y/BLOCK, NX = DISTRICT_COLS*DISTRICT_W - 1, NY = DISTRICT_ROWS*DISTRICT_H - 1;
+  const sm = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a)/(b - a))); return t*t*(3 - 2*t); };
+  const dF = Math.hypot(Math.max(0, u - 8.5), Math.max(0, v - 8.5)), flat = sm(0, 5, dF);   // (The Flats: blocks 0-8 each way)
+  if(flat <= 0) return 0;
+  let z = T.inland*sm(0, 18, Math.min(u + 0.6, NY + 0.6 - v)) + T.edge*(sm(3, 0, v) + sm(3, 0, NX - u));
+  if(typeof RIVER_NODES !== "undefined"){ let d = 1e9;   // (the river's valley: distance to its course, in blocks)
+    for(let k = 1; k < RIVER_NODES.length; k++){ const [ax, ay] = RIVER_NODES[k - 1], [bx, by] = RIVER_NODES[k], dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy || 1;
+      const t = Math.max(0, Math.min(1, ((u - ax)*dx + (v - ay)*dy)/L)); d = Math.min(d, Math.hypot(u - ax - dx*t, v - ay - dy*t)); }
+    z -= T.valley*Math.exp(-(d/T.valleyW)*(d/T.valleyW)); }
+  { const a = u*0.799 - v*0.602, b = u*0.602 + v*0.799, c = u*0.276 + v*0.961, e = -u*0.961 + v*0.276;   // (each octave turned off the grid: no streak along a street)
+    z += T.knoll*topoHill(u, v)*(0.75*topoN(a/1.7, b/1.7, 301) + 0.25*topoN(c/0.8, e/0.8, 307)); }
+  return Math.max(0, z)*flat;
+}
 
 /* ==================== THE HOOD LOCK ====================
    Sir, 2026-09-16: the game starts locked to The Flats. Each hood is a
@@ -49323,6 +49353,7 @@ function _generateRouteBody(dateStr, opts){
     mulberry32(((i*73856093) ^ (j*19349663) ^ (seed ^ 0x9e37)) >>> 0)() - 0.5;
   const smoothT = v => v*v*(3 - 2*v);
   const elevAtWorld = (x, y) => {
+    return topoZ(x, y);   // (THE TOWN'S LIE OF THE LAND: the grade the map draws; the noise below kept for reference)
     if(HILL_AMP === 0) return 0;
     const oct = (wl, w) => {
       const u = x/(BLOCK*wl), v = y/(BLOCK*wl);
@@ -161544,6 +161575,75 @@ function mapImageAt(ctx, proj, img, x0, y0, x1, y1){
   ctx.transform((b.x - a.x)/img.width, (b.y - a.y)/img.width, (c.x - a.x)/img.height, (c.y - a.y)/img.height, a.x, a.y);
   ctx.drawImage(img, 0, 0); ctx.restore();
 }
+/* the town's contours over a view, through the map's projection (bent with the town) */
+function mapTopoLines(ctx, proj, TO, view){
+  const k0 = Math.floor(view.x0/TO.TS), k1 = Math.floor(view.x1/TO.TS), j0 = Math.floor(view.y0/TO.TS), j1 = Math.floor(view.y1/TO.TS);
+  ctx.save(); ctx.strokeStyle = MAP_TOPO.line; ctx.lineCap = "round";
+  for(let m = 0; m < 2; m++){ ctx.lineWidth = MAP_TOPO.lw[m]; ctx.beginPath();
+    for(let j = j0; j <= j1; j++) for(let k = k0; k <= k1; k++){ const t = TO.tiles.get(k + ":" + j); if(!t) continue; const a = t[m];
+      for(let q = 0; q < a.length; q += 4){ const p0 = proj({ x: a[q], y: a[q + 1] }), p1 = proj({ x: a[q + 2], y: a[q + 3] }); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); } }
+    ctx.stroke(); }
+  ctx.restore();
+}
+/* THE TOWN'S RELIEF ON THE MAP (topoZ): the hills' style carried over the streets -- shade on the slopes away from the north-west
+   light, light on the ones toward it, a contour every TOPO.step -- a see-through layer laid over the blocks and streets, under the
+   labels and pins. Its slopes are gentle beside the hills', so its shade is drawn stronger (K) to read. Laid once, a few rows a frame. */
+const MAP_TOPO = { res: 80, K: 0.05, shade: 0.6, line: "rgba(40,56,40,0.34)", lw: [0.7, 1.4] };
+let _mapTopo = null;
+function mapTopoOverlay(grid){
+  const key = grid.cols + "x" + grid.rows;
+  if(_mapTopo && _mapTopo.key === key) return _mapTopo.done ? _mapTopo.out : null;
+  const B = BLOCK, M = MAP_TOPO, EXT = B*WG_COAST.EXT, r = M.res;
+  const x0 = -EXT - r, y0 = -EXT - r, x1 = (grid.cols - 1)*B + EXT + r, y1 = (grid.rows - 1)*B + EXT + B*WG_COAST.BOARD + r;
+  const W = Math.ceil((x1 - x0)/r), H = Math.ceil((y1 - y0)/r), z = new Float32Array(W*H);
+  const T = _mapTopo = { key, done: false, out: null };
+  let row = 0;
+  const paint = () => {
+    const cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
+    const cx = cv.getContext("2d"), im = cx.createImageData(W - 2, H - 2), d = im.data, st = TOPO.step;
+    for(let j = 1; j < H - 1; j++) for(let i = 1; i < W - 1; i++){
+      const o = j*W + i, h = z[o], p = ((j - 1)*(W - 2) + i - 1)*4;
+      const g = (z[o - 1] - z[o + 1]) + (z[o - W] - z[o + W]);          // (+: the slope faces the north-west light)
+      let sh = Math.max(-1, Math.min(1, g*M.K*80/r));
+      if(sh > 0){ d[p] = d[p + 1] = d[p + 2] = 255; d[p + 3] = 255*M.shade*sh*0.6; }
+      else { d[p] = 20; d[p + 1] = 30; d[p + 2] = 40; d[p + 3] = 255*M.shade*(-sh); }
+    }
+    cx.putImageData(im, 0, 0);
+    /* the contours as lines (marching squares over every second sample), kept in tiles of TS so a view draws only its own;
+       every fifth an index line, heavier */
+    const TS = 2*B, tiles = new Map(), S2 = 2, cw = Math.floor((W - 1)/S2), chh = Math.floor((H - 1)/S2);
+    const Z = (i, j) => z[Math.min(H - 1, j*S2)*W + Math.min(W - 1, i*S2)], WX = i => x0 + (i*S2 + 0.5)*r, WY = j => y0 + (j*S2 + 0.5)*r;
+    const put = (ax, ay, bx, by, major) => { const k = Math.floor((ax + bx)/2/TS) + ":" + Math.floor((ay + by)/2/TS);
+      let a = tiles.get(k); if(!a) tiles.set(k, a = [[], []]); a[major ? 1 : 0].push(ax, ay, bx, by); };
+    for(let j = 0; j < chh; j++) for(let i = 0; i < cw; i++){
+      const a = Z(i, j), b = Z(i + 1, j), c = Z(i + 1, j + 1), e = Z(i, j + 1), lo = Math.min(a, b, c, e), hi = Math.max(a, b, c, e);
+      for(let L = Math.ceil(lo/st)*st; L <= hi; L += st){ if(L <= 0) continue;
+        const pts = [], ed = (z0, z1, x0e, y0e, x1e, y1e) => { if((z0 < L) !== (z1 < L)){ const t = (L - z0)/(z1 - z0); pts.push(x0e + (x1e - x0e)*t, y0e + (y1e - y0e)*t); } };
+        ed(a, b, WX(i), WY(j), WX(i + 1), WY(j)); ed(b, c, WX(i + 1), WY(j), WX(i + 1), WY(j + 1));
+        ed(c, e, WX(i + 1), WY(j + 1), WX(i), WY(j + 1)); ed(e, a, WX(i), WY(j + 1), WX(i), WY(j));
+        const mj = Math.round(L/st) % 5 === 0;
+        if(pts.length >= 4) put(pts[0], pts[1], pts[2], pts[3], mj);
+        if(pts.length >= 8) put(pts[4], pts[5], pts[6], pts[7], mj);
+      }
+    }
+    for(const [k, v] of tiles) tiles.set(k, [new Float32Array(v[0]), new Float32Array(v[1])]);
+    return { img: cv, x0: x0 + r, y0: y0 + r, x1: x0 + (W - 1)*r, y1: y0 + (H - 1)*r, tiles, TS };
+  };
+  const step = () => {
+    if(_mapTopo !== T) return;
+    const t0 = performance.now();
+    while(row < H){
+      const y = y0 + (row + 0.5)*r;
+      for(let i = 0; i < W; i++) z[row*W + i] = topoZ(x0 + (i + 0.5)*r, y);
+      row++;
+      if(performance.now() - t0 > 6){ setTimeout(step, 0); return; }
+    }
+    T.out = paint(); T.done = true;
+    if(typeof tpMapRedraw === "function") tpMapRedraw();
+  };
+  setTimeout(step, 0);
+  return null;
+}
 function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   const gEnd = { x:(grid.cols-1)*BLOCK, y:(grid.rows-1)*BLOCK };
   const EXT = BLOCK*WG_COAST.EXT, SANDW = BLOCK*WG_COAST.SANDW, BOARD = BLOCK*WG_COAST.BOARD, FAR = BLOCK*10, FOOTW = BLOCK*WG_COAST.FOOTW;
@@ -161669,7 +161769,7 @@ const MAP_SEA = { deep: "#4a8dbf", land: "#8cb292",
    world's own where it has one (flyHillsZ: the terraces and their varied rises), then the survey's ridged ranges climbing past the
    top shelf and past the east bench, kept low round the lakes; coloured by height (lawn green to rock), lit from the north-west,
    a contour every MAP_RELIEF.step. Pixels the hills do not own (the harbour's strip south of its toe) are left clear. */
-const MAP_RELIEF = { res: 96, fine: 40, top: 3000, step: 190, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
+const MAP_RELIEF = { res: 96, fine: 40, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
 let _mapTer = null;
 function mapTerrain(grid){
   const key = grid.cols + "x" + grid.rows;
@@ -161891,6 +161991,10 @@ function tpMiniDraw(scene){
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
   }
   ctx.lineCap = "round";
+  /* THE TOWN'S RELIEF over the blocks and streets (mapTopoOverlay, topoZ) */
+  if(WORLDGEN_COAST){ const TO = mapTopoOverlay(grid);
+    const vw = { x0: cx - span*1.5, x1: cx + span*1.5, y0: cy - span*1.5, y1: cy + span*1.5 };
+    if(TO){ mapImageAt(ctx, T, TO.img, TO.x0, TO.y0, TO.x1, TO.y1); mapTopoLines(ctx, T, TO, vw); } }   // (the shade soft, laid whole: a bend's few hundred units do not show in it; the lines bend with the streets)
 
   /* SIERRA VISTA (2026-09-25, Sir, driving past its gate: "why dont we
      see Sierra Vista on our little map? lets get it on there"). The
@@ -169640,6 +169744,10 @@ function drawRouteMap(route){
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
   }
   ctx.lineCap = "round";
+  /* THE TOWN'S RELIEF over the blocks and streets (mapTopoOverlay, topoZ) */
+  if(WORLDGEN_COAST){ const TO = mapTopoOverlay(bgRoute.grid);
+    const vw = { x0: viewMinX - BLOCK*2, x1: viewMaxX + BLOCK*2, y0: viewMinY - BLOCK*2, y1: viewMaxY + BLOCK*2 };
+    if(TO){ mapImageAt(ctx, toScreen, TO.img, TO.x0, TO.y0, TO.x1, TO.y1); mapTopoLines(ctx, toScreen, TO, vw); } }   // (the shade soft, laid whole: a bend's few hundred units do not show in it; the lines bend with the streets)
   /* SIERRA VISTA'S GATE ROUND, after the streets: it sits across the end of
      one, whose stroke would otherwise pave over its island */
   if(WORLDGEN_COAST){
