@@ -4362,14 +4362,70 @@ function flyHillsGeo(){
     const t = (x - svX1)/(svX2 - svX1), e = t*t*(3 - 2*t); return Math.min(m, toeSV + (toePlain - toeSV)*e); };
   return (_flyHills = { B, H, n, Y0, X0, cum, hgt, toe, topY: northHillsTopY(toeSV), xW: HARBOR.COAST_X + 240 });
 }
+/* THE SHELVES' RISES, VARIED (Sir, 2026-11-29: "can we make the elevation changes shorter distances than a whole block ... i dont
+   want to just have whole blocks on terraces i want there to be sharp rises sometimes"). Every riser but the first (the city's
+   edge and its notches) wanders on its own along x -- a shelf wide here, a narrow one there, its slope steeper or gentler -- and in
+   about half of every HILL_JOG.cell a riser is thrown down onto the one below it: the shelf between pinches to a ledge and the two
+   climb as one sharp rise, both steep. Where the shelves carry something (Sierra Vista and the harbour, the mall's and the school's
+   notches, the Costa Palma letters, the Palma river and its lake, Mirador Heights and the corner east) it eases back to the plain
+   shelves (hillJogW). ONE place for every riser (hillRisers): the drawing (northHillPolys), the ground's height (flyHillsZ,
+   hillTerraceAt, mirEdge) all read it, so what is drawn is what he flies over and the planting stands on. Fixed to x, never time. */
+const HILL_JOG = { wave: 0.3, runLo: 0.55, cell: 1.6, odds: 0.6, ledge: 60, steep: 0.22, ease: 0.8,
+  keep: [[-Infinity, 33500], [75072 - 8200, 75072 + 8200], [96500, Infinity]] };   // (world x kept plain: the city's west and the letters, the river and Lake Palma, Mirador and the east corner)
+function hillJogW(x){
+  const E = HILL_JOG.ease*BLOCK; let w = 1;
+  for(const [a, b] of HILL_JOG.keep){ const d = x < a ? a - x : x > b ? x - b : 0; if(d >= E) continue; const t = d/E; w = Math.min(w, t*t*(3 - 2*t)); }
+  return w;
+}
+const _hillRis = { x: NaN, t0: NaN, foot: [], run: [] }, _hillJogCells = new Map();
+/* every riser's foot and run at x, the toe at t0: { foot[k], run[k] } (riser k climbs from foot[k] north over run[k] to its lip) */
+function hillRisers(x, t0){
+  const R = _hillRis;
+  if(R.x === x && R.t0 === t0) return R;
+  const B = BLOCK, H = WG_HILLS, J = HILL_JOG, n = H.steps.length, f1 = Math.PI*2/(2.6*B), f2 = Math.PI*2/(0.9*B), w = hillJogW(x);
+  /* the sharp rise in x's cell: which riser drops onto the one below, and how far along the cell (a plateau with eased ends) */
+  let cj = -1, cp = 0;
+  if(w > 0){
+    const L = J.cell*B, c = Math.floor(x/L);
+    let C = _hillJogCells.get(c);
+    if(!C){ const rr = mulberry32(((c*2654435761) ^ 0x51ef) >>> 0), on = rr() < J.odds, j = 1 + Math.floor(rr()*(n - 1)), span = 0.35 + rr()*0.45;
+      C = { j: on ? j : -1, span, mid: 0.5 + (rr() - 0.5)*(1 - span)*0.8 }; _hillJogCells.set(c, C); }
+    if(C.j > 0){
+      cj = C.j;
+      const u = (x - c*L)/L, h = C.span/2, e = Math.min(0.2, h*0.6), d = Math.abs(u - C.mid);
+      cp = d >= h ? 0 : d <= h - e ? 1 : (t => t*t*(3 - 2*t))((h - d)/e);
+      cp *= w;
+    }
+  }
+  let cum = 0;
+  for(let k = 0; k < n; k++){
+    const d = H.steps[k][0]*B, ph0 = k*1.7 + 0.4, ph1 = k*2.9 + 1.1;
+    let foot = t0 - cum + H.wob*d*(0.62*Math.sin(x*f1 + ph0) + 0.38*Math.sin(x*f2 + ph1)), run = H.run*d;
+    cum += d;
+    if(w > 0){
+      run *= 1 - w*(1 - J.runLo)*(0.5 + 0.5*Math.sin(x*0.00071 + k*1.9));                                  // (its slope steeper or gentler along it)
+      if(k === cj || k === cj - 1) run *= 1 - cp*(1 - J.steep);                                             // (the sharp rise: both risers steep)
+      if(k > 0){
+        const dl = H.steps[k - 1][0]*B;
+        foot += w*J.wave*dl*(0.6*Math.sin(x*0.00093 + k*2.3) + 0.4*Math.sin(x*0.00231 + k*4.1));            // (the shelf below wide here, narrow there)
+        if(k === cj) foot += cp*Math.max(0, (R.foot[k - 1] - R.run[k - 1] - J.ledge) - foot);               // (thrown down onto the riser below)
+      }
+    }
+    if(k > 0) foot = Math.min(foot, R.foot[k - 1] - R.run[k - 1] - J.ledge);                                // (a ledge at least between them, never crossing)
+    R.foot[k] = foot; R.run[k] = run;
+  }
+  R.x = x; R.t0 = t0;
+  return R;
+}
 function flyHillsZ(x, y){
   const G = flyHillsGeo();
   if(y >= G.Y0 || x < G.xW) return 0;                   // (the harbour strip's terraces too, from the coast's cliff top)
   const t0 = G.toe(x);
   if(y > t0 + 200) return 0;
   let z = 0;
+  const HR = hillRisers(x, t0);
   for(let k = 0; k < G.n; k++){
-    const d = G.H.steps[k][0]*G.B, amp = G.H.wob*d, foot = t0 - G.cum[k] + amp, run = G.H.run*d;
+    const foot = HR.foot[k], run = HR.run[k];
     if(y > foot) break;
     const u = Math.min(1, (foot - y)/Math.max(1, run));
     z = G.hgt[k] + (G.hgt[k + 1] - G.hgt[k])*u;
@@ -127651,12 +127707,12 @@ class WorldScene extends Phaser.Scene {
       for(let k = 0; k < n; k++){ const d = H.steps[k][0]*B; amp.push(H.wob*d); ph.push([k*1.7 + 0.4, k*2.9 + 1.1]); run.push(H.run*d); }
       T = C.terr = { G, n, amp, ph, run, f1: Math.PI*2/(2.6*B), f2: Math.PI*2/(0.9*B) };
     }
-    const G = T.G, t0 = G.toe(x);
-    const edge = k => t0 - G.cum[k] + T.amp[k]*(0.62*Math.sin(x*T.f1 + T.ph[k][0]) + 0.38*Math.sin(x*T.f2 + T.ph[k][1]));
+    const G = T.G, t0 = G.toe(x), HR = hillRisers(x, t0);   // (the shelves' varied rises: hillRisers)
+    const edge = k => HR.foot[k];
     let e = edge(0);
     if(y > e) return { k: -1, z: 0, front: Infinity, back: y - e };
     for(let k = 0; k < T.n; k++){
-      const lip = e - T.run[k];
+      const lip = e - HR.run[k];
       if(y > lip) return null;                                   // on the riser
       const far = k < T.n - 1 ? edge(k + 1) : G.topY;
       if(y >= far) return { k, z: G.hgt[k + 1], front: lip - y, back: y - far };
@@ -162825,8 +162881,8 @@ function mirT(){
   return (_mirT = { G, n, amp, ph, run, f1: Math.PI*2/(2.6*B), f2: Math.PI*2/(0.9*B) });
 }
 /* riser k's foot and crest at x (northHillPolys' edgeY / lipY) */
-function mirEdge(k, x){ const T = mirT(); return T.G.toe(x) - T.G.cum[k] + T.amp[k]*(0.62*Math.sin(x*T.f1 + T.ph[k][0]) + 0.38*Math.sin(x*T.f2 + T.ph[k][1])); }
-function mirLip(k, x){ return mirEdge(k, x) - mirT().run[k]; }
+function mirEdge(k, x){ const T = mirT(); return hillRisers(x, T.G.toe(x)).foot[k]; }   // (the shelves' varied rises: hillRisers -- kept plain over Mirador and the river, HILL_JOG.keep)
+function mirLip(k, x){ const T = mirT(), R = hillRisers(x, T.G.toe(x)); return R.foot[k] - R.run[k]; }
 /* the ground's height at (x, y) in the north hills: the bench 0, a shelf its height, a riser its slope (as drawn) */
 function miradorGroundZ(x, y){
   const T = mirT(), hg = T.G.hgt;
@@ -163212,9 +163268,9 @@ function northHillPolys(o){
   const { toe, toePlain, toeSV } = northHillToeFn(o);
   const f1 = Math.PI*2/(2.6*B), f2 = Math.PI*2/(0.9*B);
   const wob = (k, x) => amp[k]*(0.62*Math.sin(x*f1 + ph[k][0]) + 0.38*Math.sin(x*f2 + ph[k][1]));
-  const runOf = k => H.run*H.steps[k][0]*B;
-  const edgeY = (k, x) => toe(x) - cum[k] + wob(k, x);   // riser foot of shelf k
-  const lipY  = (k, x) => edgeY(k, x) - runOf(k);         // riser crest = shelf k's near edge
+  const runOf = k => H.run*H.steps[k][0]*B;                // (the plain run: the windows' reach; the drawn one is hillRisers')
+  const edgeY = (k, x) => hillRisers(x, toe(x)).foot[k];   // riser foot of shelf k (the shelves' varied rises: hillRisers)
+  const lipY  = (k, x) => { const R = hillRisers(x, toe(x)); return R.foot[k] - R.run[k]; };   // riser crest = shelf k's near edge
   /* the plateau begins north of every possible last-shelf lip */
   const yP = northHillsTopY(toeSV);
   const zTop = hgt[n];
@@ -163378,7 +163434,7 @@ function northHillPolys(o){
     const crest0 = hillShade(col, 1.07);
     const ys = [toePlain - cum[k], toeSV - cum[k], toePlain - cum[k+1], toeSV - cum[k+1]];
     if(k === n - 1) ys.push(yP);
-    const [a0, a1] = win(ys, z0, z1, (amp[k] + runOf(k))*2 + S);
+    const [a0, a1] = win(ys, z0, z1, (amp[k] + runOf(k))*2 + S + (k ? H.steps[k - 1][0]*B : 0));   // (+ how far a riser may be thrown down: hillRisers)
     if(a0 > a1) continue;
     /* o.dry (x, y -> the east edge's dryness, eastDryAt): past the city's east edge the shelves dry as the band below them
        does, to the range's rock (eastTone) -- shelf, riser, crest and foot alike -- so the north-east corner turns without a
@@ -163395,7 +163451,8 @@ function northHillPolys(o){
          step down ON the one below instead of stacking flat stripes.
          Laid in patches front to back, each its own turf tone (ONE
          GROUND: hillShelfTone), then the grassy shelves' blade grain */
-      { const R = HILL_TURF.rows, la = lipY(k, xa), lb = lipY(k, xb), fa = farY(xa) + footW, fb = farY(xb) + footW;
+      const la = lipY(k, xa), lb = lipY(k, xb), fwa = Math.min(footW, (la - farY(xa))*0.5), fwb = Math.min(footW, (lb - farY(xb))*0.5);   // (the foot's shade never wider than half a narrowed shelf)
+      { const R = HILL_TURF.rows, fa = farY(xa) + fwa, fb = farY(xb) + fwb;
         for(let r = 0; r < R; r++){
           const t0 = r/R, t1 = (r + 1)/R, tm = (r + 0.5)/R;
           const ym = (la + lb)/2 + ((fa + fb) - (la + lb))/2*tm, tone = hillShelfTone(k, tm, xm, ym);
@@ -163403,7 +163460,7 @@ function northHillPolys(o){
             dT ? dT(tone, xm, ym) : tone);
         }
         if(HILL_TURF.grain[k] && dc === col) out.push({ gr: [xa, xb, Math.max(fa, fb), Math.min(la, lb), z1, k] }); }   // (none where it has dried)
-      if(footW) P([[xa, farY(xa) + footW, z1], [xb, farY(xb) + footW, z1], [xb, farY(xb), z1], [xa, farY(xa), z1]], footC);
+      if(footW) P([[xa, farY(xa) + fwa, z1], [xb, farY(xb) + fwb, z1], [xb, farY(xb), z1], [xa, farY(xa), z1]], footC);
       /* riser, shaded by where its face points. An edge run along +x has
          normal (-dy, dx); light comes from +y and a touch of -x, the side
          every storefront in the game is lit from. */
