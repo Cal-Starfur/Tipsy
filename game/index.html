@@ -3653,10 +3653,10 @@ const FIGHT_HOLD = (() => {
   const BODY = 0xe0b22a, BODY_DK = 0xa8841c, GRIP = 0x2a2d31, BATT = 0x3a3e44, CHUCK = 0x4a4f56, BIT = 0xb8bec4, BIT_DK = 0x7c8288;
   return {
     drill: (g, p, K, at0, worn) => { if(!at0) return; const x = at0.a, f = at0.hand[0], h = at0.hand[1];
-      /* (worn: hung on his belt by its body as he holds it -- the bit forward, the grip down his thigh -- the same drill, no hand on it. Turned bit down
-         and grip out front it read as some other tool and its pieces sorted wrong: Sir, 2026-11-29, "facing the wrong direction and doesn't look like
-         the drill he has in his hand") */
-      const at = at0;
+      /* (worn: in a holster on his belt, the same drill turned bit down -- the grip and battery back along his hip, the body upright at his side,
+         the chuck and bit down his thigh. Sir, 2026-11-29: turned grip out front it read as some other tool; "lets rotate it so the drill is still
+         facing down". Its grip and battery go on last when they point toward the eye) */
+      const at = worn ? { G: (a, b, z) => { const df = b - f, dh = z - h; return at0.G(a, f + dh, h - df); } } : at0;   // (worn: turned bit down -- its forward down, its up forward, the grip and battery back along his hip)
       const parts = {
         grip: () => hull(g, at, box(x - 2.2, x + 2.2, f - 2.4, f + 2.0, h - 9, h + 3), GRIP),
         batt: () => { hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 13.5, h - 9), BATT); hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 10, h - 9), BODY_DK); },
@@ -3673,16 +3673,18 @@ const FIGHT_HOLD = (() => {
         hull(g, at, box(x - 2.9, x + 2.9, f - 3.0, f + 2.7, h - 5.5, h + 1.4), S.dk);
         hull(g, at, box(x - 2.6, x + 2.6, f - 2.7, f + 2.9, h - 5.0, h + 1.0), S.c);
         hull(g, at, box(x - 1.0, x + 1.0, f + 2.4, f + 4.6, h + 0.4, h + 1.8), S.c); };
-      parts.batt(); parts.grip(); if(!worn) fist();
+      const g0 = at.G(x, f, h), g1 = at.G(x, f, h - 10), gripToEye = worn && g1.y > g0.y + 0.5;   // (worn, the grip runs back: toward the eye when his back is turned)
+      if(!gripToEye){ parts.batt(); parts.grip(); if(!worn) fist(); }
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
+      if(gripToEye){ parts.grip(); parts.batt(); }
     }
   };
 })();
 /* WHAT A FIGHTER WEARS ON HIS HIP (Sir, 2026-11-29: "where is he getting the drill from? should he be wearing it on his hip?"): the drill hangs
    on his belt at the drill hand's side the whole fight (pose.hip, drawn by the hull after the torso and under that arm) -- hung by its body
-   as he holds it, bit forward, grip down -- until the 'draw' move takes it into his hand and 'stow' puts it back */
+   bit down, grip back along the hip -- until the 'draw' move takes it into his hand and 'stow' puts it back */
 const FIGHT_HIP = {
-  drill: (g, at) => FIGHT_HOLD.drill(g, null, 0, { G: at.G, a: at.side*(at.hipR*0.8 + 3), hand: [0.5, at.hipH - 1.5] }, true)
+  drill: (g, at) => FIGHT_HOLD.drill(g, null, 0, { G: at.G, a: at.side*(at.hipR*0.8 + 3), hand: [-1.5, at.hipH + 4] }, true)
 };
 /* the pose u (0..1) through move id: its keyframes blended (numbers, and arrays of them, element by element), eased */
 function fightPose(id, u, gear){
