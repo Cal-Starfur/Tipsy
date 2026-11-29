@@ -30966,12 +30966,18 @@ const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_
 Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Tweakers House', 'Tweakers Garage'], displace: true, ...houseWingDim(TW_WING),
   ghosts: ['Solstice Eco House', 'Starlite Googie', 'Glass Pavilion', 'Street Garage'] });
 /* (ONE KNOCK-DOWN AND HE IS OUT, W34: the resident sees him to the door and will not have him back) */
-Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['tweaker'], banSay: { who: 'Tweaker', say: "Whoa, whoa! Get out of my house, toaster." } });
-/* ITS PEOPLE: one of the Tweakers at home -- a gang member's look (streetLook 'tweaker', a seed of his own), at the bench picking at the copper, and
-   now and then at the kitchen run. One person, no visitors */
+Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['tweaker', 'tweaker2', 'tweaker3'], banSay: { who: 'Tweaker', say: "Whoa, whoa! Get out of my house, toaster." } });
+/* ITS PEOPLE: the Tweakers at home -- gang members' looks (streetLook 'tweaker'): one at the bench picking at the copper and now and then at the
+   kitchen run; two at the robots, stripping them. No visitors */
 walkinStaff(TW_IN.name, [
   { id: 'tweaker', role: 'resident (a Tweaker)', seed: 0x7e3ed, keys: true, lookFn: () => streetLook(0x7e3ed, { adult: true, aid: 'none', type: 'tweaker', sex: 'm' }),
     posts: [[582, 115, Math.PI, 9000, true], [1292, 72, -Math.PI/2, 6000, true]] },
+  /* (and two of the gang at it, taking robots apart -- Sir, 2026-11-29: "we are missing two of the tweekers they should be doing some disasembly":
+     the gang's own looks (TWK_SEEDS), each at a robot with its lid off, its hands in it, and now and then over at a pile with what came out) */
+  { id: 'tweaker2', role: 'a Tweaker, stripping a robot', seed: 0x7e3e2, lookFn: () => streetLook(0x7e3e2, { adult: true, aid: 'none', type: 'tweaker' }),
+    posts: [[700, 440, -Math.PI/2, 9000, true], [1300, 800, -Math.PI/2, 5000, true]] },
+  { id: 'tweaker3', role: 'a Tweaker, stripping a robot', seed: 0x7e3e5, lookFn: () => streetLook(0x7e3e5, { adult: true, aid: 'none', type: 'tweaker' }),
+    posts: [[980, 342, -Math.PI/2, 9000, true], [940, 940, -Math.PI/2, 5000, true]] },
 ]);
 walkinLife(TW_IN.name, { keep: [[1105, 1197, 0, 1360]], looks: [] });
 
@@ -62165,30 +62171,29 @@ function houseCanopy(fn){
     const crateAt = (a, b, what) => items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 14, b + 14, 25, 'crate')], draw: () => partsCrate(a, b, what) });
     const lidAt = (a, b) => items.push({ a, b, z: 0, draw: () => { box(a - 24, a + 24, b - 18, b + 18, 0, 3, botCol.top, botCol.side, botCol.end); F(a - 24, a + 24, 0.5, 2.5, botCol.stripe, null, 0, b + 18.2); } });
     const stackAt = (a, b) => items.push({ a, b, z: 0, solids: [solid(a - 9, a + 9, b - 9, b + 9, 30, 'wheels')], draw: () => { for(let k = 0; k < 5; k++){ cyl(a, b, k*5, k*5 + 5, 8, botCol.tyre); plateCircle(a, b, k*5 + 5.1, 3, botCol.hub, null, 0); } } });
-    /* THE PILE OF PARTS (Sir, 2026-11-28: "there should be a pile of parts some where"): in the house, on the floor of its middle, a heap of what has come
-       off them -- lids, wheels, side panels with their stripes, boards, battery packs, flags snapped off, wire -- one piece, its parts laid back
-       to front (by a + b, the nearer later) and each on what is under it (z0 the top of the one it lies on: W37) */
-    { const PA = 900, PB = 600, C = 36;   // (in the house's middle, never the garage: that is where the van pulls in -- Sir, 2026-11-29)
-      /* (laid in cells C apart, each a stack bottom to top -- the bigger part under, the smaller on it; the middle cells piled highest) */
-      const H = { lid: 4, panel: 3, wheel: 7, batt: 9, board: 2, flag: 0 };
-      /* (its rows staggered and each cell nudged off the grid, each part on the one under shifted a little -- a heap, not a tray -- but always
-         resting on it: the shift less than what it overhangs) */
-      const stacks = [
-        [-2, -1, ['lid', 'board']], [-1, -1, ['panel', 'wheel']], [0, -1, ['lid', 'panel', 'batt']], [1, -1, ['wheel']],
-        [-2, 0, ['panel', 'board']], [-1, 0, ['lid', 'panel', 'lid', 'wheel', 'flag']], [0, 0, ['panel', 'lid', 'wheel', 'batt', 'board']], [1, 0, ['lid', 'batt']],
-        [-2, 1, ['wheel']], [-1, 1, ['lid', 'panel', 'board']], [0, 1, ['panel', 'wheel']], [1, 1, ['lid']] ]
-        .map(([i, j, st], n) => ({ a: PA + i*C + C/2 + (j === 0 ? C/2 : 0) + ((n*37) % 9) - 4, b: PB + j*C + ((n*53) % 7) - 3, st, n }))
-        .sort((p, q) => (p.a + p.b) - (q.a + q.b));
+    /* THE PILES OF PARTS (Sir, 2026-11-28/29: "there should be a pile of parts some where"; "the parts need to be things that aren't seen from just
+       the exterior. what else would have value in this type of robot"; "each piece in its own pile. they are tweekers harvesting"): what is worth
+       taking out of a delivery robot, each kind heaped on its own on the house's floor (never the garage, where the van pulls in): the battery
+       packs, the lidar pucks, the camera bars, the hub motors (their copper windings), the computers (finned heatsinks), the copper wire coiled,
+       the circuit boards, in eight spots about the house. Each pile its own piece; in it, stacks in cells, each part resting on the one under, the cells back to front (W37) */
+    { const H = { batt: 9, lidar: 11, cam: 4, motor: 6, cpu: 7, coil: 5, board: 1.5 };
       const part = (k, a, b, z) => {
-        if(k === 'lid'){ box(a - 16, a + 16, b - 14, b + 14, z, z + 4, botCol.top, botCol.side, botCol.end); F(a - 16, a + 16, z + 0.5, z + 2.5, botCol.stripe, null, 0, b + 14.2); }
-        else if(k === 'panel'){ box(a - 15, a + 15, b - 11, b + 11, z, z + 3, botCol.top, botCol.side, botCol.end); T(a - 15, a + 15, b - 2, b + 3, z + 3.1, botCol.stripe); }
-        else if(k === 'wheel'){ cyl(a, b, z, z + 7, 8, botCol.tyre); plateCircle(a, b, z + 7.1, 3.2, botCol.hub, null, 0); }
-        else if(k === 'batt') box(a - 7, a + 7, b - 6, b + 6, z, z + 9, '#3c8a4a', '#2f6f3a', '#245a2e');
-        else if(k === 'board') box(a - 6, a + 6, b - 5, b + 5, z, z + 2, '#4a6fa8', '#3a5a8a', '#2f4a72');
-        else if(k === 'flag'){ tube(a - 6, b, z, a + 12, b - 4, z + 3, 0.9, '#9aa0a6'); poly([P(a + 12, b - 4, z + 3), P(a + 4, b - 3, z + 7), P(a + 9, b - 4, z + 12)], botCol.stripe, null); } };
-      items.push({ a: PA, b: PB, z: 0, solids: [solid(PA - 2*C, PA + 2*C, PB - C - 16, PB + C + 16, 30, 'parts')], draw: () => {
-        poly([P(PA - 84, PB - 30, 0.6), P(PA - 24, PB - 60, 0.6), P(PA + 64, PB - 54, 0.6), P(PA + 84, PB + 14, 0.6), P(PA + 40, PB + 60, 0.6), P(PA - 70, PB + 54, 0.6)], 'rgba(40,38,34,.3)', null);   // (its oil, under it)
-        for(const S of stacks){ let z = 0; S.st.forEach((k, m) => { const da = m ? (((S.n + m)*29) % 5) - 2 : 0, db = m ? (((S.n + m)*31) % 5) - 2 : 0; part(k, S.a + da, S.b + db, z); z += H[k]; }); } } }); }
+        if(k === 'batt'){ box(a - 8, a + 8, b - 6, b + 6, z, z + 9, '#2c3a30', '#24302a', '#1c2620'); F(a - 8, a + 8, z + 3, z + 5, '#e0c030', null, 0, b + 6.2);
+          for(const [da, col] of [[-4, '#c8352e'], [4, '#1d1f23']]) cyl(a + da, b, z + 9, z + 10.5, 1.6, col); }
+        else if(k === 'lidar'){ cyl(a, b, z, z + 4, 6, '#2a2c30'); cyl(a, b, z + 4, z + 9, 5, '#5aa0bc'); F(a - 1, a + 3, z + 5, z + 8, 'rgba(255,255,255,.45)', null, 0, b + 4.6); cyl(a, b, z + 9, z + 11, 5.6, '#2a2c30'); }   // (its glass window round, a glint on it)
+        else if(k === 'cam'){ box(a - 9, a + 9, b - 2.5, b + 2.5, z, z + 4, '#26282c', '#1d1f23', '#16181b'); for(const da of [-5, 5]) F(a + da - 1.6, a + da + 1.6, z + 0.8, z + 3.2, '#4a6a8a', null, 0, b + 2.7); }
+        else if(k === 'motor'){ cyl(a, b, z, z + 6, 8, '#7a8088'); plateCircle(a, b, z + 6.1, 6.4, '#b87333', null, 0); for(let q = 0; q < 8; q++){ const t = q/8*Math.PI*2; tube(a + Math.cos(t)*3, b + Math.sin(t)*3, z + 6.2, a + Math.cos(t)*6, b + Math.sin(t)*6, z + 6.2, 0.6, '#8a5220'); } plateCircle(a, b, z + 6.3, 2.6, '#c8ccd2', null, 0); }   // (its steel case, the copper windings on its face, the axle)
+        else if(k === 'cpu'){ box(a - 7, a + 7, b - 5, b + 5, z, z + 7, '#c8ccd2', '#b0b5bc', '#9aa0a6'); for(let da = -5; da <= 5; da += 2.5) T(a + da - 0.5, a + da + 0.5, b - 4, b + 4, z + 7.1, '#7e848c'); }
+        else if(k === 'coil'){ cyl(a, b, z, z + 5, 7, '#c87a3a'); plateCircle(a, b, z + 5.1, 2.8, '#3a2a1a', null, 0); }
+        else if(k === 'board'){ box(a - 6, a + 6, b - 4.5, b + 4.5, z, z + 1.5, '#3c7a4a', '#2f6f3a', '#245a2e'); F(a - 3, a + 1, z + 1.6, z + 1.6, '#1d1f23', null, 0, b); T(a - 3, a + 1, b - 2, b + 1, z + 1.6, '#1d1f23'); } };
+      /* (a pile: its cells -- [da, db, how many], 20 across and 18 deep, wider than any part -- the middle ones highest, the stacks a touch off true) */
+      const CELLS = [[-20, -9, 1], [0, -9, 3], [20, -9, 1], [-10, 9, 2], [10, 9, 2]].sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+      const pileAt = (k, a, b) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 22, b + 22, 24, 'parts')], draw: () => {
+        for(const [da, db, n] of CELLS){ let z = 0; for(let m = 0; m < n; m++){ part(k, a + da + (m ? ((da + m*3) % 3) - 1 : 0), b + db + (m ? ((db + m*5) % 3) - 1 : 0), z); z += H[k]; } } } });
+      /* (scattered about the house, wherever they were at it -- not in rows: "thats too organized lets have the piles in 8 spots around the place",
+         Sir, 2026-11-29; the batteries twice, what they are after most; none in the door's lane or the garage) */
+      pileAt('batt', 640, 200); pileAt('lidar', 900, 230); pileAt('cam', 1050, 420); pileAt('motor', 1400, 420);
+      pileAt('batt', 1300, 760); pileAt('cpu', 940, 900); pileAt('coil', 620, 1250); pileAt('board', 1000, 1230); }
     /* in the garage: two waiting, one with its lid off, one up on blocks, a shell, the crates of what came off them */
     botAt(300, 560, 'whole'); botAt(330, 640, 'whole');
     botAt(110, 600, 'lid'); lidAt(110, 660);
@@ -62197,7 +62202,7 @@ function houseCanopy(fn){
     /* in the house: one on the floor by the bench with its lid off, a shell, one up on blocks, crates */
     botAt(700, 400, 'lid'); lidAt(760, 400);
     botAt(980, 300, 'blocks'); stackAt(1032, 300);
-    botAt(780, 1170, 'shell'); crateAt(980, 1040, 'boards'); crateAt(1020, 1080, 'wheels');
+    botAt(780, 1170, 'shell');
     /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
     items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
@@ -161024,8 +161029,9 @@ function palmaDamGeo(){
    seeded off their place, never time */
 function hillRiverRocks(yLip, yFar, side){
   const out = [], rvW = ROAD_HALF + CURB_W, x0 = RIVER_NODES[0][0]*BLOCK, rr = mulberry32(((Math.round(yLip)*7919) ^ (side*104729) ^ 0x60c5) >>> 0);
-  for(let k = 0; k < 2; k++) out.push([x0 + side*(rvW + 40 + 60*k + rr()*30), yLip - 40 - rr()*90, 50 + rr()*50, 40 + rr()*40, 45 + rr()*50]);
-  for(let y = yLip - 300 - rr()*200; y > yFar + 200; y -= 380 + rr()*420) out.push([x0 + side*(rvW + 50 + rr()*90), y, 40 + rr()*60, 30 + rr()*40, 30 + rr()*45]);
+  const bw = side < 0 ? 300 : 0;   // (west of the river its bank slopes away: the rocks stand back past it)
+  for(let k = 0; k < 2; k++) out.push([x0 + side*(rvW + bw + 40 + 60*k + rr()*30), yLip - 40 - rr()*90, 50 + rr()*50, 40 + rr()*40, 45 + rr()*50]);
+  for(let y = yLip - 300 - rr()*200; y > yFar + 200; y -= 380 + rr()*420) out.push([x0 + side*(rvW + bw + 50 + rr()*90), y, 40 + rr()*60, 30 + rr()*40, 30 + rr()*45]);
   return out;
 }
 function ncPalmaRing(yP, out, n = 40){
@@ -163150,9 +163156,22 @@ function northHillPolys(o){
     /* the fall down riser j: the cut's west wall, then the water only as wide as it shows on the run (the river's own width, so the
        chute runs on from the run above to the run below: Sir, 2026-11-29 "smooth these shapes to match the river"). Drawn after
        the shelf below it (it lies in the channel's opening, so nothing of it lands on the bank) */
+    /* THE WEST BANK, NATURAL (Sir, 2026-11-29: "this bank needs to seem more natural"): not a cut stone wall but the hill's own
+       ground sloping down to the water -- its lip the shelf's colour going over, then earth and rock in strips of their own
+       tones, a wet dark foot; its top edge wanders (its width along the river from a slow wave), so it reads as worn, not built.
+       From y0 to y1 its top runs zt0 -> zt1 (a riser's slope) and its foot, at the water, zb0 -> zb1. */
+    const bankW = y => 230 + 70*Math.sin(y*0.0031 + 1.3) + 35*Math.sin(y*0.0093 + 0.4);
+    const westBank = (y0, y1, zt0, zt1, zb0, zb1, col) => {
+      const m = Math.max(1, Math.ceil((y1 - y0)/110)), lip = hillShade(col, 0.82), bands = [[0, 0.16, lip], [0.16, 0.5, 0], [0.5, 0.84, 1], [0.84, 1, 0x5d655c]];
+      for(let i = 0; i < m; i++){ const ya = y0 + (y1 - y0)*i/m, yb = y0 + (y1 - y0)*(i + 1)/m, u0 = i/m, u1 = (i + 1)/m, wa = bankW(ya), wb = bankW(yb);
+        const za = zt0 + (zt1 - zt0)*u0, zb = zt0 + (zt1 - zt0)*u1, fa = zb0 + (zb1 - zb0)*u0, fb = zb0 + (zb1 - zb0)*u1, h = paveRoll(Math.round(ya/110), 7, 61);
+        const at = (t, y, w, zT, zF) => [xa - w*(1 - t), y, zT + (zF - zT)*t];
+        for(const [t0, t1, c] of bands){ const cc = c === 0 ? (h < 0.5 ? 0x8b7d62 : 0x857a66) : c === 1 ? (h < 0.35 ? 0x7d7465 : h < 0.7 ? 0x76705f : 0x837865) : c;
+          P([at(t0, ya, wa, za, fa), at(t0, yb, wb, zb, fb), at(t1, yb, wb, zb, fb), at(t1, ya, wa, za, fa)], cc); } }
+    };
     const fall = j => {
       const zt = hgt[j + 1], zb = hgt[j], yL = lipY(j, rvX), yF = edgeY(j, rvX), wt = zt - HD, wb = zb - HD, xr = xb - HD;
-      P([[xa, yL, zt], [xa, yF, zb], [xa, yF, wb], [xa, yL, wt]], 0x958f83);                                            // the cut's west wall
+      westBank(yL, yF, zt, zb, wt, wb, H.steps[j][2]);                                                                    // the west bank down the riser
       P([[xa, yL, wt], [xr, yL, wt], [xr, yF, wb], [xa, yF, wb]], 0xa9d3e4);                                            // the fall
       /* its white water, ragged: a sheet in strips of their own widths (the live streaks run down over it: fallsFlow) */
       const rr = mulberry32(((j*7919) ^ 0xfa11) >>> 0), X = s => xa + (xr - xa)*(s + 1)/2;
@@ -163163,8 +163182,7 @@ function northHillPolys(o){
     P([[rvX - rvW - rvC, yFar, z1], [rvX + rvW + rvC, yFar, z1], [rvX + rvW + rvC, yLip, z1], [rvX - rvW - rvC, yLip, z1]], 0x9c9479);   // the coping either side
     P([[xa, yFar, z1], [xb, yFar, z1], [xb, yLip, z1], [xa, yLip, z1]], H.steps[k][2]);                             // (the shelf's own ground under the fall above / the dam: what shows past it is the east bank)
     if(k < n - 1) fall(k + 1);                                                                                         // the fall above, coming down into it
-    P([[xa, yFar, z1], [xa, yLip, z1], [xa, yLip, zw], [xa, yFar, zw]], 0x9d968a);                                    // the west wall
-    P([[xa, yFar, zw + 26], [xa, yLip, zw + 26], [xa, yLip, zw], [xa, yFar, zw]], 0x6f7a74);                          // (its wet foot)
+    westBank(yFar, yLip, z1, z1, zw, zw, H.steps[k][2]);                                                               // the west bank
     P([[xa, yFar, zw], [xb - HD, yFar, zw], [xb - HD, yLip, zw], [xa, yLip, zw]], 0x6aa6c4);                         // the water (what shows of it)
     if(k === 0) fall(0);                                                                                               // (the last, into the town's channel)
     /* the boulders: at the lip either side and along the banks (a top, a south face, an east face) */
@@ -163185,6 +163203,7 @@ function northHillPolys(o){
       /* the apron: the face on down to the water either side of the spillway, as much as shows past the east bank */
       { const yA = x => sY(150 + T, x);
         P([[xa, yA(xa), z1], [xL, yA(xL), z1], [xL, yA(xL), zw], [xa, yA(xa), zw]], 0xb3aea1);
+        { const xw = xa - bankW(yFar); P([[xw, yA(xw), z1], [xa, yA(xa), z1], [xa, yA(xa), zw]], 0xb3aea1); }   // (on down to the west bank's slope)
         P([[xR, yA(xR), z1], [xb, yA(xb), z1], [xR, yA(xR), z1 - (xb - xR)]], 0xb3aea1); }
       /* the spillway: its lip at the lake's level through the crest, its walls, its sheet down to the water */
       const yI = sY(0, rvX), yL = DG.yLip, yF = DG.yFoot, yAt = z => yL + (yF - yL)*(zS - z)/(zS - zw);
