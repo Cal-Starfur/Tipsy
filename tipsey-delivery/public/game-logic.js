@@ -129150,18 +129150,23 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1];
         if(Math.abs(a.x - this.camX) > span || Math.abs(a.y - this.camY) > span) continue;
         const ua = bwCyc(a, now), ub = bwCyc(b, now), ha = bwHard(a, now)*f.k, hb = bwHard(b, now)*f.k;
-        /* the swell, rolling in: a crest that steepens and whitens as it nears */
-        if(ua < B.hit && ub < B.hit){ const ka = ua/B.hit, kb = ub/B.hit, da = B.far*Math.pow(1 - ka, 1.3) + 40, db = B.far*Math.pow(1 - kb, 1.3) + 40, w = 10 + 40*ka*ka;
-          quad(a, b, da + w + 70, da + w, db + w + 70, db + w, 0x5f9fbf, 0.2*ka);
-          quad(a, b, da, da + w, db, db + w, 0xffffff, (0.2 + 0.6*ka*ka)*Math.min(ha, hb, 1)); }
+        /* the swell, rolling in as the beach's does (shoreBreak's waves: Sir, 2026-11-29 "make it look more like the beach waves
+           approach"): its shadow behind, its crest thickening and brightening as it steepens, the foam broken into patches */
+        if(ua < B.hit && ub < B.hit){ const fa = ua/B.hit, fb = ub/B.hit, da = B.far*Math.pow(1 - fa, 1.25) + 20, db = B.far*Math.pow(1 - fb, 1.25) + 20;
+          const wA = 8 + 46*fa*fa, wB = 8 + 46*fb*fb, al = 0.25 + 0.6*Math.min(fa, fb)*Math.min(fa, fb);
+          quad(a, b, da + wA + 60, da + wA, db + wB + 60, db + wB, 0x5f9fbf, 0.18*Math.min(fa, fb));
+          const pc = shorePatch(a.s, now*0.6), pcb = shorePatch(b.s, now*0.6);
+          if(pc > 0.2 || pcb > 0.2) quad(a, b, da, da + wA*(0.45 + 0.55*pc), db, db + wB*(0.45 + 0.55*pcb), 0xffffff, al*(0.35 + 0.65*Math.min(pc, pcb))); }
         /* the white water off the foot after it strikes, spreading out and thinning */
         { const ra = (ua - B.hit + 1) % 1, rb = (ub - B.hit + 1) % 1;
           if(ra < 0.5 && rb < 0.5){ const ka = 1 - ra/0.5, kb = 1 - rb/0.5;
             const pa = shorePatch(a.s, now), pb = shorePatch(b.s, now);
             quad(a, b, 0, 60 + 300*(1 - ka)*ha*(0.6 + 0.4*pa), 0, 60 + 300*(1 - kb)*hb*(0.6 + 0.4*pb), 0xffffff, 0.42*Math.min(ka, kb));
             quad(a, b, 0, 30 + 90*ha, 0, 30 + 90*hb, 0xffffff, 0.55*Math.min(ka, kb)); } }
-        /* the lace left drifting off the rocks */
-        { const o = 130 + 30*Math.sin(a.s/110 + now*0.8), q = shorePatch(a.s*1.3, now*0.5); if(q > 0.3) quad(a, b, o, o + 5, o, o + 5, 0xffffff, 0.3*q); }
+        /* the lace left drifting off the rocks, as the beach's: two wandering lines of foam */
+        for(const [o, al] of [[70, 0.32], [150, 0.2]]){
+          const la = o + 26*Math.sin(a.s/95 + now*0.9 + o), lb = o + 26*Math.sin(b.s/95 + now*0.9 + o), q = shorePatch(a.s + o*7, now*0.5);
+          if(q > 0.35) quad(a, b, la, la + 5, lb, lb + 5, 0xffffff, al*q); }
       }
     }
   }
@@ -161910,7 +161915,7 @@ function ncPalmaClash(yP, x0, x1, y0, y1){
    harbour's north arm and its south mole, as lines of points each with its outward normal (to the sea), its length along (s) and
    whether its spray stands in front of the rocks (+y: nearer the eye) or behind them. Built once from harborGeo; the south face
    stops short of the beach's waterline, the north face where the harbour's calm water starts. */
-const BW_CRASH = { T: 6.5, far: 650, hit: 0.5, step: 70, spray: 210 };
+const BW_CRASH = { T: 6.5, far: 900, hit: 0.5, step: 70, spray: 210 };
 function breakwaterFaces(grid){
   if(!WORLDGEN_COAST || !grid) return null;
   if(grid._bwFaces) return grid._bwFaces;
