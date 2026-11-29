@@ -113371,7 +113371,7 @@ class WorldScene extends Phaser.Scene {
   }
   /* world-space projection (camera tracks the bot on both iso axes + height) */
   W(x, y, z){
-    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = hillLiftAt(x, y); x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
+    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = R.length > 6 ? R[6]*(x - R[4]) + R[7]*(y - R[5]) : hillLiftAt(x, y);   /* (a traffic sprite: its slope baked in as a plane, trafficSprite) */ x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
       const xr = x - this.camX, yr = y - this.camY;                         // (so the caches' painted chunks line up); the camera follows his bent place
       return { x:(xr - yr)*this.K + this.cx, y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy, _wx: x0, _wy: y0, _wz: z || 0 }; }   // (its world point kept: quadOn lays a big piece in small ones)
     const xr = x - this.camX, yr = y - this.camY;
@@ -140329,15 +140329,23 @@ class WorldScene extends Phaser.Scene {
     /* the wheels turn: the spokes repeat every fifth of a turn, so a few phases of it are baked into the sprite (a still car, 0) */
     const NP = TS.spin, pi = (wheelPhase === null || wheelPhase === undefined) ? 0 : Math.floor((((wheelPhase % (Math.PI*2/5)) + Math.PI*2/5) % (Math.PI*2/5))/(Math.PI*2/5)*NP) % NP;
     const drv = data !== undefined ? data : trafficDriverData(kind, colorSeed);   // (its driver, one of VEH_DRIVER.variants: WHO DRIVES)
-    const key = kind + "|" + ci + "|" + bi + "|" + pi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "");
+    /* THE BEND AND THE HILLS at its spot, baked in (Sir, 2026-11-29: "the car is still not square its rotated"): the turn that lays its
+       heading on the bent road, in whole degrees, and the ground's slope under it, in 2% steps -- in its key, so a car down a straight
+       reuses a handful of sprites */
+    let bt = 0, bgx = 0, bgy = 0;
+    if(BEND.on){ const r = bendTurn(x, y, bi*2*Math.PI/N); bt = Math.round(Math.atan2(r.s, r.c)*180/Math.PI);
+      if(BEND.lift){ const h = 60; bgx = Math.round((hillLiftAt(x + h, y) - hillLiftAt(x - h, y))/(2*h)*50); bgy = Math.round((hillLiftAt(x, y + h) - hillLiftAt(x, y - h))/(2*h)*50); } }
+    const key = kind + "|" + ci + "|" + bi + "|" + pi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "") + (bt || bgx || bgy ? "|b" + bt + "," + bgx + "," + bgy : "");
     let e = ts.map.get(key);
     if(!e){
       if(bc.budget <= 0) return false;
       const t0 = performance.now();
       this._tspPainting = true;
       let p;
+      const rb = this._bendRigid;
+      if(BEND.on){ const a = bt*Math.PI/180; this._bendRigid = [0, 0, Math.cos(a), Math.sin(a), 0, 0, bgx/50, bgy/50]; }   // (turned and sloped as it stands: drawProp takes this as its whole move)
       try { p = this.bcPaint(0, 0, gg => this.drawProp(gg, kind, 0, 0, 0, bi*4/N, 0, pi*(Math.PI*2/5)/NP, colorSeed, drv)); }
-      finally { this._tspPainting = false; }
+      finally { this._tspPainting = false; this._bendRigid = rb; }
       const dt = performance.now() - t0;
       bc.budget -= dt; bc.painted++; bc.paintMs += dt;
       if(!p || !p.rt) return false;
