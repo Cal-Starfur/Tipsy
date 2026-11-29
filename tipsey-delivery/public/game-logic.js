@@ -30966,12 +30966,18 @@ const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_
 Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Tweakers House', 'Tweakers Garage'], displace: true, ...houseWingDim(TW_WING),
   ghosts: ['Solstice Eco House', 'Starlite Googie', 'Glass Pavilion', 'Street Garage'] });
 /* (ONE KNOCK-DOWN AND HE IS OUT, W34: the resident sees him to the door and will not have him back) */
-Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['tweaker'], banSay: { who: 'Tweaker', say: "Whoa, whoa! Get out of my house, toaster." } });
-/* ITS PEOPLE: one of the Tweakers at home -- a gang member's look (streetLook 'tweaker', a seed of his own), at the bench picking at the copper, and
-   now and then at the kitchen run. One person, no visitors */
+Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['tweaker', 'tweaker2', 'tweaker3'], banSay: { who: 'Tweaker', say: "Whoa, whoa! Get out of my house, toaster." } });
+/* ITS PEOPLE: the Tweakers at home -- gang members' looks (streetLook 'tweaker'): one at the bench picking at the copper and now and then at the
+   kitchen run; two at the robots, stripping them. No visitors */
 walkinStaff(TW_IN.name, [
   { id: 'tweaker', role: 'resident (a Tweaker)', seed: 0x7e3ed, keys: true, lookFn: () => streetLook(0x7e3ed, { adult: true, aid: 'none', type: 'tweaker', sex: 'm' }),
     posts: [[582, 115, Math.PI, 9000, true], [1292, 72, -Math.PI/2, 6000, true]] },
+  /* (and two of the gang at it, taking robots apart -- Sir, 2026-11-29: "we are missing two of the tweekers they should be doing some disasembly":
+     the gang's own looks (TWK_SEEDS), each at a robot with its lid off, its hands in it, and now and then over at a pile with what came out) */
+  { id: 'tweaker2', role: 'a Tweaker, stripping a robot', seed: 0x7e3e2, lookFn: () => streetLook(0x7e3e2, { adult: true, aid: 'none', type: 'tweaker' }),
+    posts: [[700, 440, -Math.PI/2, 9000, true], [1300, 800, -Math.PI/2, 5000, true]] },
+  { id: 'tweaker3', role: 'a Tweaker, stripping a robot', seed: 0x7e3e5, lookFn: () => streetLook(0x7e3e5, { adult: true, aid: 'none', type: 'tweaker' }),
+    posts: [[980, 342, -Math.PI/2, 9000, true], [940, 940, -Math.PI/2, 5000, true]] },
 ]);
 walkinLife(TW_IN.name, { keep: [[1105, 1197, 0, 1360]], looks: [] });
 
