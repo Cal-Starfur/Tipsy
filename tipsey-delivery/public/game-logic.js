@@ -30672,6 +30672,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Pelican Pets Interior':        { by: ['counter', 'stock', 'fish'], who: 'Marta', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Cove Creamery Interior':       { by: ['counter', 'scoop', 'floor'], who: 'Sofia', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Palmline Bikes Interior':      { by: ['counter', 'floor', 'mechanic'], who: 'Rita', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Pelican Photo Interior':       { by: ['counter', 'floor', 'photographer'], who: 'Ngozi', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -34155,6 +34156,142 @@ walkinLife(PB_IN.name, { keep: [[464, 516, 0, 2000]], looks: [
   { id: 'workshop', spots: [[380, 620, Math.PI], [220, 620, 0]] },
   { id: 'till', spots: [[680, 196, -Math.PI/2], [740, 196, -Math.PI/2]] },
 ], browseNext: pbBrowseNext, pose: pbPose, drawState: pbDrawState });
+/* ==================== PELICAN PHOTO, WALK-IN (wi-pelican-photo; the room: the LIB entry 'Pelican Photo Interior') ====================
+   The Flats' photo studio on block 3,1's SOUTH edge (its front faces south, to the camera), between Low Tide Records and Palmline Bikes. Built
+   by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), Palmline Bikes' way (the same edge): the exterior unchanged but for its door --
+   its volume with the doorway open through its front wall (vol.opens), the door kit's single leaf 80 across ('six'), the portrait window
+   narrowed 4 for it and a hole onto the room (revealOpen), the room's own portraits on their easels seen through it; he is taken in in the
+   doorway (glass < 0). The name board stands in the wall's face over the door's head: nothing to split.
+   BIGGER INSIDE THAN OUT (W31): the room runs back north from the shop's front into the block, west under Low Tide Records and east under
+   Palmline Bikes' west end -- 800 x 700.
+   Lab frame (the shop's, a south-edge shop's mirror undone): a east along the frontage from its west end, b south (0 the wall, negative into
+   the block). Room frame a east, b south, world units: the front (south) wall b 700; the door a 438..542 in it; the window a 266..425 */
+const PO_IN = { name: 'Pelican Photo Interior', x0: 1100000, y0: 400000, WALL: 30/1.3, ROOM_A0: -216, ROOM_A1: -216 + 860/1.3, ROOM_BACK: -760/1.3, H: 300, LH: 66,
+  DOOR: [144, 224], DZ: 107.9, DOORZ: 107.9*1.95, WIN: [12, 134], WZ: [24, 112] };   // (the shop's door and window, lab a; the window's sill and head, lab z)
+PO_IN.ra = la => (la - PO_IN.ROOM_A0 - PO_IN.WALL)*1.3;                    // a lab a (along the frontage) as the room's a
+const PO_PLAN = walkinDefine({ name: PO_IN.name, from: 'Pelican Photo', x0: PO_IN.x0, y0: PO_IN.y0,
+  lab: [PO_IN.ROOM_A0 + PO_IN.WALL, PO_IN.ROOM_A1 - PO_IN.WALL, PO_IN.ROOM_BACK + PO_IN.WALL, -PO_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (PO_IN.DOOR[0] + PO_IN.DOOR[1])/2, b: 0, half: (PO_IN.DOOR[1] - PO_IN.DOOR[0])/2*1.3 }, H: PO_IN.H, LH: PO_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the south pavement, along it west, or east and round the corner up the east one) */
+  street: { to: [184, 150], routes: [[[-1240, 150]], [[851, 150], [851, -1600]]] },
+  /* (seen through, W11: the open doorway and the portrait window) */
+  openings: [{ lab: [[PO_IN.DOOR[0], 0], [PO_IN.DOOR[1], 0]], z: [0, PO_IN.DZ] }, { lab: [[PO_IN.WIN[0], 0], [PO_IN.WIN[1], 0]], z: PO_IN.WZ, glass: true }] });
+/* (W31: what it covers -- Low Tide Records and Palmline Bikes' west end -- and what stands over it on screen: Cove Creamery's roof and cone, Pelican Pets and Cove Pottery past its east wall) */
+POCKETS[POCKETS.length - 1].ghosts = ['Low Tide Records', 'Palmline Bikes', 'Cove Creamery', 'Pelican Pets', 'Cove Pottery'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE OKOROS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's slate-blue shirts over charcoal. Ngozi at the counter, the
+   keyholder (her hair up in a bun, red glasses); her father Emeka at the camera and the lights (a grey crop, a grey beard, a black waistcoat);
+   her son Tunde on the floor with the frames and the window's portraits (a short cut). The customers are the street's own (look: 'visitor') */
+const PO_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), shirt = C(0x4d6a86), pants = C(0x34373c), shoe = { c: 0x2a2c30, dk: 0x1c1e22 };
+  return {
+    ngozi: { build: PEOPLE_BUILD[1], skin: { c: 0x8a5a3c, dk: 0x6c4430 }, hair: H(0x1c1410, 'bun'), shirt, pants, shoe, uniform: { glasses: 0xc2452e, shoeKind: 'sneaker' } },
+    emeka: { build: PEOPLE_BUILD[0], skin: { c: 0x7c5034, dk: 0x5e3c26 }, hair: H(0x9a948c, 'crop'), shirt, pants, shoe, uniform: { beard: 0x8a847c, vest: C(0x2a2c30), shoeKind: 'sneaker' } },
+    tunde: { build: PEOPLE_BUILD[0], skin: { c: 0x8a5a3c, dk: 0x6c4430 }, hair: H(0x1c1410, 'short'), shirt, pants, shoe, uniform: { shoeKind: 'sneaker' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (Palmline Bikes' way: reach ONCE, then do something with it): they look at the portraits in the window, the frames and the
+   albums on their tables, the cameras in the case, try the photo booth, or have their picture taken -- stood on the backdrop's paper while Emeka
+   takes it; some take a frame, an album or a camera, and the sitters' prints are ready after -- they pay at the counter and go out of the door
+   with it */
+const PO_SHOW = ['portraits', 'frames', 'albums', 'cameras', 'booth', 'studio'];
+const PO_TAKE = { frames: ['frame'], albums: ['album'], cameras: ['camera'], studio: ['prints'] };
+const PO_TINT = [0x4d6a86, 0xc2452e, 0xf2c14e, 0x3f7a5a, 0x2a2c30, 0xe8ddc8, 0x8a5aa8];
+function poSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a frame at their side by its
+   edge, an album before them, a camera's box, the envelope of prints; Tunde's portrait carried to the window */
+function poHold(s){
+  if(s._poH && s._poH.v === s.visit) return s._poH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = poSeed(s), pc = PO_TINT[(seed >>> 5) % PO_TINT.length];
+  return (s._poH = { v: s.visit,
+    /* a frame held by its edge at their side, upright: its moulding, the picture's mount */
+    frame: (g, p, K, at) => { if(!at) return; const x = at.a*1.3, f = at.hand[0], h = at.hand[1] - 22;
+      hull(g, at, box(x - 1.4, x + 1.4, f - 11, f + 11, h, h + 26), pc); hull(g, at, box(x - 1.6, x + 1.6, f - 8, f + 8, h + 3, h + 23), 0xe8ddc8); },
+    /* an album before them in both hands: its cover and the pages' edge */
+    album: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
+      hull(g, at, box(-8, 8, f - 2.5, f + 2.5, h, h + 18), pc); hull(g, at, box(-7.4, 7.4, f + 2.5, f + 2.8, h + 1, h + 17), 0xf4f2ee); },
+    /* a camera's box before them in a hand */
+    camera: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
+      hull(g, at, box(-6, 6, f - 4, f + 4, h, h + 10), 0xe8ddc8); hull(g, at, box(-6.2, 6.2, f + 4, f + 4.3, h + 3, h + 7), 0xc2452e); },
+    /* the envelope of prints in a hand */
+    prints: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1] - 4;
+      hull(g, at, box(-5, 5, f - 0.8, f + 0.8, h, h + 13), 0xd8c49a); hull(g, at, box(-5.2, 5.2, f + 0.8, f + 1.0, h + 9, h + 12), 0x4d6a86); },
+    /* Tunde's portrait before him in both hands, face out */
+    portrait: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 6;
+      hull(g, at, box(-12, 12, f - 1.5, f + 1.5, h, h + 30), 0x2a2c30); hull(g, at, box(-9.5, 9.5, f + 1.5, f + 1.8, h + 3, h + 27), 0x9aa8b4); } });
+}
+function poBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  const till = () => { if(look('till')){ m.atTill = true; m.dwell = 5000 + rnd()*3000; return true; } return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                                 // (paid: out with it)
+  if(m.look && PO_TAKE[m.look] && m.item && !m.got) m.got = true;                                                // (taken down, in hand -- or the sitting's prints ready)
+  if(m.got && !m.paid){ if(rnd() < 0.85){ if(till()) return true; m.until = now + 1500; return true; } m.item = null; m.got = false; }   // (to the counter -- or put back)
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1){ const id = ['portraits', 'frames', 'frames', 'albums', 'cameras', 'booth', 'studio'][Math.floor(rnd()*7)];
+    if(rnd() < 0.85 && look(id)){ const T = PO_TAKE[id]; m.item = T && (id === 'studio' || rnd() < 0.5) ? T[0] : null; m.dwell = (id === 'studio' ? 11000 : 7000) + rnd()*5000; return true; } return false; }   // (or the kit's pick)
+  if(m.n === 2 && rnd() < 0.4 && look('portraits')){ m.dwell = 6000 + rnd()*5000; return true; }                 // (the window's portraits on the way)
+  if(m.n <= 3) return false;
+  return leave();
+}
+function poPose(s, m, now, P){
+  const H = poHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Ngozi at the counter: both hands on it)
+    /* Emeka: at the camera both hands up to it, his eye to the finder, pressing the button now and then; at a light, a hand up to its head */
+    if(s.id === 'photographer'){ if(m.work && !m.path){ const w = Math.sin(now*0.003 + (s.seed & 63));
+        if(m.task == null){ P.lift = [0.5, 0.5 + 0.05*Math.max(0, w)]; P.bend = [1.2, 1.2]; P.headTilt = 0.15; } else { P.lift = [0.1, 0.62]; P.bend = [0.25, 0.5]; P.headTilt = -0.15; } P.headTurn = 0; return; }
+      P.lift = [0.08, 0.1]; P.bend = [0.25, 0.3]; return; }
+    /* Tunde: a portrait in his hands walking; at a table or the easels, a hand down to set it straight */
+    if(m.work && !m.path){ P.lift = [0.1, 0.36]; P.bend = [0.25, 0.6]; P.headTilt = 0.2; return; }
+    P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.portrait; return;
+  }
+  const take = m.look && PO_TAKE[m.look];
+  if(m.look === 'studio' && !m.path && !m.got){ P.lift = [0.06, 0.06]; P.bend = [0.2, 0.2]; P.headTilt = -0.05; P.headTurn = 0; return; }   // (sitting for it: still, facing the lens)
+  if(take && !m.path && m.item && !m.got){                                                                       // (taking it down, once)
+    if(since < 1600){ const k = Math.sin(Math.PI*since/1600); P.lift = [0.1, 0.4 + 0.4*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = 0.25; return; }
+    poCarry(P, H, m.item); return; }
+  if(m.item && m.got){ poCarry(P, H, m.item); P.headTurn = 0; return; }
+  if(m.look && !m.path){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.25]; P.headTilt = m.look === 'cameras' || m.look === 'frames' || m.look === 'albums' ? 0.32 : 0.12; P.headTurn = 0; return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how each is carried: the frame by its edge at their side, the rest before them in a hand) */
+function poCarry(P, H, it){ if(it === 'frame'){ P.lift = [0.08, 0.2]; P.bend = [0.2, 0.3]; } else { P.lift = [0.1, 0.26]; P.bend = [0.2, 1.25]; }
+  P.hold = H[it]; }
+function poDrawState(s, m, now, q){
+  if(m.moving){ const H = poHold(s);
+    /* (out of the door with what they paid for; carried to the counter before paying, never out unpaid) */
+    if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; poCarry(P, H, m.item); q.pose = P; } }
+    else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.portrait }; }
+}
+walkinStaff(PO_IN.name, [
+  { id: 'counter', role: 'shopkeeper', seed: 0x0b801, lookFn: () => PO_FAMILY.ngozi, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
+  { id: 'photographer', role: 'photographer', seed: 0x0b802, lookFn: () => PO_FAMILY.emeka, posts: [[220, 372, -Math.PI/2, 12000, true], [130, 236, -Math.PI*0.75, 5000, true], [312, 236, -Math.PI*0.25, 5000, true]] },
+  { id: 'floor', role: 'sales assistant', seed: 0x0b803, lookFn: () => PO_FAMILY.tunde, posts: [[300, 596, Math.PI/2, 6000, true], [690, 420, Math.PI/2, 6000, true], [560, 475, 0, 5000, true], [640, 560, Math.PI/2, 5000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x0b811, look: 'visitor', life: 'browse', only: PO_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x0b812, look: 'visitor', life: 'browse', only: PO_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x0b813, look: 'visitor', life: 'browse', only: PO_SHOW },
+  { id: 'customer-4', role: 'customer', seed: 0x0b814, look: 'visitor', life: 'browse', only: PO_SHOW },
+]);
+walkinLife(PO_IN.name, { keep: [[464, 516, 0, 2000]], looks: [
+  { id: 'portraits', spots: [[250, 598, Math.PI/2], [360, 598, Math.PI/2]] },
+  { id: 'frames', spots: [[620, 420, Math.PI/2], [650, 530, -Math.PI/2]] },
+  { id: 'albums', spots: [[640, 664, -Math.PI/2]] },
+  { id: 'cameras', spots: [[630, 350, -Math.PI/2], [730, 350, -Math.PI/2]] },
+  { id: 'booth', spots: [[130, 470, Math.PI]] },
+  { id: 'studio', spots: [[220, 170, Math.PI/2]] },
+  { id: 'till', spots: [[680, 196, -Math.PI/2], [740, 196, -Math.PI/2]] },
+], browseNext: poBrowseNext, pose: poPose, drawState: poDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -67487,6 +67624,222 @@ function houseCanopy(fn){
   }
 },
 {
+  /* INSIDE PELICAN PHOTO (PO_IN; the walk-in kit's walls, walkinRoom, its door in the south wall; the room runs back north into the block,
+     west under Low Tide Records, east under Palmline Bikes' west end, which are taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the west half    THE STUDIO: a paper backdrop on its stands against the north wall (a 56..384), its sweep out over the floor, a posing
+                        stool on it, two softboxes on stands either side, the camera on its tripod facing it, Emeka behind it;
+                        THE PHOTO BOOTH on the west wall under a gallery of framed portraits;
+                        THREE PORTRAITS ON EASELS in the window's sightline (a point a, b, z shows through the front wall at a + (D - b),
+                        z + (D - b))
+       a 464..516       the door's lane, door to back wall, clear
+       the east half    THE COUNTER (a 600..760, b 120..160, 75), Ngozi behind it: the till, a tray of print envelopes, a rack of film their
+                        own pieces; behind her THE PIGEONHOLES of prints waiting to be picked up and THE PRINTER; THE CAMERA CASE (a glass
+                        counter, 90); THE FRAMES TABLE and THE ALBUMS TABLE (76, display tables)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights (docs/kits/library.md): the counter 75, the
+     case 90, the tables 76 (display tables, as the bakery's cake table), the posing stool 48 (a bar stool's). */
+  name:'Pelican Photo Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 800, dd: 700,
+  head:'Inside Pelican Photo: a studio with a paper backdrop, softboxes and the camera on its tripod, a photo booth, portraits on easels, a camera case, frames and albums, the counter',
+  tags:['interior','pocket','photo studio','camera','portraits','photo booth'],
+  desc:'The Flats\' photo studio: white walls over a slate-blue dado, oak boards; a seamless paper backdrop on its stands with its sweep across the floor, a posing stool on it, two softboxes on stands and the camera on its tripod; a photo booth with its red curtain under a wall of framed portraits; three portraits on easels in the window; a glass case of cameras, a table of frames and one of albums; the counter with its till and print envelopes, the pigeonholes of prints waiting behind it and the printer.',
+  draw(p){
+    const pl = (typeof PO_PLAN !== 'undefined' && PO_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 800, D = (pl && pl.D) || 700, H = PO_IN.H, LH = PO_IN.LH, DZ = PO_IN.DOORZ, ra = PO_IN.ra;
+    const door = (pl && pl.door) || { side: 's', at: 490, half: 52 };
+    const plas = '#f4f2ee', sl = '#4d6a86', slD = '#3a5268', slL = '#6a86a0', paper = '#b8c4cc', paperD = '#a4b0b8';
+    const white = '#f4f2ee', whiteF = '#e4e2dc', whiteS = '#d0cdc4', wood = '#c8a676', woodF = '#b8945f', woodS = '#a07e4e', woodL = '#dcbc8c';
+    const blk = '#2a2c30', blkF = '#222428', blkS = '#1c1e22', steel = '#b8bcc0', steelD = '#8a9096', cream = '#e8ddc8', red = '#c2452e';
+    const TINT = ['#9aa8b4', '#b09a8c', '#8ea89a', '#c2a88a', '#a49ab8', '#8aa4b4'];
+    const extW = '#eeece6', extT = '#4d6a86';                                                          // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* three legs splayed from (a, b, z) to the floor at radius r, far leg first */
+    const legs3 = (a, b, z, r, w, c, t0) => { for(const t of [t0 || 0, (t0 || 0) + Math.PI*2/3, (t0 || 0) + Math.PI*4/3].sort((p, q) => (Math.cos(p) + Math.sin(p)) - (Math.cos(q) + Math.sin(q))))
+      tube(a, b, z, a + Math.cos(t)*r, b + Math.sin(t)*r, 0, w, c); };
+    /* a portrait in a face toward +b: the mount, the sitter (shoulders, then the head), z its foot, w its width */
+    const sitterF = (a0, a1, z0, z1, b, k) => { const ma = (a0 + a1)/2, h = z1 - z0, w = a1 - a0, sk = ['#8a5a3c', '#d8a882', '#c08a64', '#e2b896'][k % 4], tc = ['#4d6a86', '#c2452e', '#3f7a5a', '#2a2c30', '#8a5aa8'][k % 5];
+      F(a0, a1, z0, z1, TINT[k % TINT.length], null, 0, b);
+      const sh = []; for(let i = 0; i <= 10; i++){ const t = Math.PI*i/10; sh.push(P(ma - Math.cos(t)*w*0.36, b + 0.1, z0 + Math.sin(t)*h*0.24)); } poly(sh, tc);
+      const hd = []; for(let i = 0; i < 14; i++){ const t = Math.PI*2*i/14; hd.push(P(ma + Math.cos(t)*w*0.15, b + 0.2, z0 + h*0.5 + Math.sin(t)*h*0.2)); } poly(hd, sk);
+      const hr = []; for(let i = 0; i <= 8; i++){ const t = Math.PI*i/8; hr.push(P(ma + Math.cos(t)*w*0.16, b + 0.3, z0 + h*0.56 + Math.sin(t)*h*0.17)); } poly(hr, ['#1c1410', '#6a4a2a', '#9a948c', '#2a1c14'][(k + 1) % 4]); };
+    /* the same on a face toward +a (the west wall's gallery) */
+    const sitterS = (b0, b1, z0, z1, a, k) => { const mb = (b0 + b1)/2, h = z1 - z0, w = b1 - b0, sk = ['#8a5a3c', '#d8a882', '#c08a64', '#e2b896'][k % 4], tc = ['#4d6a86', '#c2452e', '#3f7a5a', '#2a2c30', '#8a5aa8'][k % 5];
+      S(a, b0, b1, z0, z1, TINT[k % TINT.length]);
+      const sh = []; for(let i = 0; i <= 10; i++){ const t = Math.PI*i/10; sh.push(P(a + 0.1, mb - Math.cos(t)*w*0.36, z0 + Math.sin(t)*h*0.24)); } poly(sh, tc);
+      const hd = []; for(let i = 0; i < 14; i++){ const t = Math.PI*2*i/14; hd.push(P(a + 0.2, mb + Math.cos(t)*w*0.15, z0 + h*0.5 + Math.sin(t)*h*0.2)); } poly(hd, sk);
+      const hr = []; for(let i = 0; i <= 8; i++){ const t = Math.PI*i/8; hr.push(P(a + 0.3, mb + Math.cos(t)*w*0.16, z0 + h*0.56 + Math.sin(t)*h*0.17)); } poly(hr, ['#1c1410', '#6a4a2a', '#9a948c', '#2a1c14'][(k + 1) % 4]); };
+
+    /* ---- THE FLOOR: oak boards along a, the backdrop's paper sweep laid out over them, the door's mat, the threshold in the doorway ---- */
+    T(0, W, 0, D, 0, '#d8c4a0');
+    for(let b = 18, r = 0; b < D; b += 18, r++){ T(0, W, b - 0.4, b + 0.4, 0.1, '#c4ae88');
+      for(let a = (r % 3)*60 + 40; a < W; a += 180) T(a - 0.4, a + 0.4, b - 18, b, 0.1, '#c4ae88'); }
+    T(70, 370, 46, 250, 0.2, paper); T(70, 370, 244, 250, 0.25, paperD);
+    T(door.at - 42, door.at + 42, D - 66, D - 4, 0.3, slD); T(door.at - 36, door.at + 36, D - 60, D - 10, 0.35, sl);
+    items.push({ a: door.at, b: D - 6, z: 0, solids: [], draw: () => { T(door.at - door.half - 6, door.at + door.half + 6, D - 10, D + 40, 0.55, '#d4cec2');
+      T(door.at - door.half, door.at + door.half, D - 2, D + 2, 0.6, '#b9bec2'); } });
+
+    /* ---- THE WALLS (the kit's) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plas, null, 0, 0);
+        F(-30, W + 30, 0, 84, sl, null, 0, 0.15); F(-30, W + 30, 84, 88, white, null, 0, 0.2); F(-30, W + 30, 0, 8, slD, null, 0, 0.2);
+        F(-30, W + 30, H - 10, H, slD, null, 0, 0.3);
+        /* the name over the counter: a slate board, white letters */
+        F(556, 780, 220, 256, sl, null, 0, 0.4); blockWordIn('PELICAN PHOTO', 570, 766, 228, 248, 0.6, white, null, 4);
+        /* a big print between the studio and the counter: its black frame, the mount, a sea and its sky */
+        F(410, 548, 120, 214, blk, null, 0, 0.4); F(416, 542, 126, 208, white, null, 0, 0.5);
+        F(426, 532, 160, 198, '#a8c4d8', null, 0, 0.6); F(426, 532, 136, 160, '#4a7a9a', null, 0, 0.6); F(426, 532, 158, 161, '#e8ece8', null, 0, 0.7);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plas, 0.95));
+        S(0.15, -30, D + 30, 0, 84, shade(sl, 0.92)); S(0.2, -30, D + 30, 84, 88, shade(white, 0.92)); S(0.2, -30, D + 30, 0, 8, shade(slD, 0.92));
+        S(0.3, -30, D + 30, H - 10, H, shade(slD, 0.92));
+        /* THE GALLERY: framed portraits hung in two groups either side of the booth, each its frame, mount and sitter */
+        [[270, 330, 150, 220], [344, 396, 160, 214], [276, 324, 104, 142], [340, 400, 104, 148], [546, 604, 150, 222], [620, 676, 156, 214], [552, 600, 104, 140], [616, 680, 104, 146]].forEach(([b0, b1, z0, z1], i) => {
+          S(0.4, b0, b1, z0, z1, i % 3 ? blk : woodF); S(0.5, b0 + 3, b1 - 3, z0 + 3, z1 - 3, white); sitterS(b0 + 8, b1 - 8, z0 + 8, z1 - 8, 0.6, i); });
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the shop's white and its slate-blue trim -- the near walls' outer faces are the building's own;
+         its portrait window cut in at its own sill (the exterior's: lab a 12..134, z 24, x1.95 -- 46.8, under the low wall's 66) */
+      winS: [[ra(PO_IN.WIN[0]), ra(PO_IN.WIN[1]), PO_IN.WZ[0]*1.95]],
+      glass: 'rgba(110,124,140,.30)', frame: shade(extT, 1.2),
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e4dc' });
+
+    /* ---- THE BACKDROP against the north wall: two stands (their feet, the posts), the crossbar, the paper hanging from its roll and sweeping
+       out onto the floor in a curve, the roll over the paper's top; in runs of 50 keyed at their start (against the wall). Back to front ---- */
+    { const A0 = 56, A1 = 384, B0 = 0, B1 = 50, zTop = 246;
+      runPiece(items, A0, A1, B0, B1, zTop, (s0, s1) => [solid(s0, s1, B0, 22, zTop, 'backdrop')], () => {
+        for(const pa of [62, 378]){ tube(pa, 12, 1, pa - 6, 2, 0, 1.2, blk); tube(pa, 12, 1, pa + (pa < 200 ? -10 : 10), 18, 0, 1.2, blk); cyl(pa, 12, 0, 246, 2.2, blk, '#3a3e44'); }
+        tube(62, 12, 244, 378, 12, 244, 1.6, blk);
+        F(70, 370, 34, 238, paper, null, 0, 16);
+        for(let k = 0; k < 6; k++){ const t0 = k/6*Math.PI/2, t1 = (k + 1)/6*Math.PI/2, bz = t => [16 + 34*Math.sin(t), 34 - 34*(1 - Math.cos(t))];   // (the sweep: a quarter round, wall to floor)
+          const [b0, z0] = bz(t0), [b1, z1] = bz(t1); poly([P(70, b0, z0), P(370, b0, z0), P(370, b1, z1), P(70, b1, z1)], shade(paper, 1 - k*0.012)); }
+        S(370.2, 16, 50, 0, 34, paperD);
+        tube(66, 15, 238, 374, 15, 238, 6.5, '#c8d2d8'); ringF0(374, 15, 238, 6.5, '#d8e0e4');
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+    /* (a disc on a face toward +a: the roll's end) */
+    function ringF0(a, b, z, r, c){ const pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(a + 0.2, b + Math.cos(t)*r, z + Math.sin(t)*r)); } poly(pts, c, shade(c, 0.8), 0.6); }
+
+    /* ---- THE POSING STOOL on the sweep (48, a bar stool's): its three legs (far first), the foot ring, the round wood seat ---- */
+    items.push({ a: 220, b: 126, z: 0, solids: [{ name: 'stool', c: [220, 126], r: 14, h: 48 }], draw: () => {
+      legs3(220, 126, 44, 13, 1.3, blk, Math.PI/2);
+      for(let k = 0; k < 12; k++){ const t0 = k/12*Math.PI*2, t1 = (k + 1)/12*Math.PI*2; if(Math.sin((t0 + t1)/2) < 0) continue; tube(220 + Math.cos(t0)*8, 126 + Math.sin(t0)*8, 18, 220 + Math.cos(t1)*8, 126 + Math.sin(t1)*8, 18, 0.7, steelD); }
+      cyl(220, 126, 44, 48, 13, woodF, woodL); } });
+
+    /* ---- THE SOFTBOXES either side of the sitter, on their stands: the tripod's feet (far first), the post, the box's black back toward the
+       eye (its white face turned to the sitter: not painted -- W37), the speed ring where the post meets it ---- */
+    for(const [la, lb] of [[100, 196], [340, 196]]) items.push({ a: la, b: lb, z: 0, solids: [{ name: 'softbox', c: [la, lb], r: 22, h: 186 }], draw: () => {
+      legs3(la, lb, 40, 20, 1.2, blk, Math.PI/6); cyl(la, lb, 0, 150, 1.8, blk, '#3a3e44');
+      box(la - 24, la + 24, lb - 12, lb + 6, 140, 186, '#3a3e44', blkF, blkS);
+      box(la - 6, la + 6, lb + 6, lb + 12, 156, 168, steel, steelD, steelD); } });
+
+    /* ---- THE CAMERA on its tripod facing the sitter: the feet (far first), the column, the head, the lens (its far side: before the body), the
+       body, the flash on top ---- */
+    items.push({ a: 220, b: 330, z: 0, solids: [{ name: 'tripod', c: [220, 330], r: 18, h: 152 }], draw: () => {
+      legs3(220, 330, 118, 22, 1.4, blk, Math.PI/2); cyl(220, 330, 100, 126, 2.4, blk, '#3a3e44'); box(214, 226, 324, 336, 126, 130, blk, blkF, blkS);
+      tube(220, 324, 136, 220, 312, 136, 5, blk); 
+      box(210, 230, 322, 336, 130, 146, blk, blkF, blkS); F(212, 228, 138, 144, '#3a3e44', null, 0, 336.1); box(214, 222, 326, 332, 146, 154, '#3a3e44', blkF, blkS); F(215, 221, 148, 153, '#e8ece8', null, 0, 332.1);
+      box(222, 228, 330, 336, 146, 149, steel, steelD, steelD); } });
+
+    /* ---- THE PHOTO BOOTH on the west wall: its slate box, the curtain across its doorway on the east face (folds), the sign over it, a strip
+       of sample photos on its front, the coin slot; a piece a stretch along b, keyed at its start (against the wall) ---- */
+    { const A0 = 0, A1 = 96, B0 = 410, B1 = 520, zT = 210;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'photo booth')], () => {
+        box(A0, A1, B0, B1, 0, zT, slL, sl, slD); F(A0, A1, 0, 8, slD, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 0, 8, shade(slD, 0.9));
+        S(A1 + 0.3, B0 + 8, B0 + 72, 14, 176, '#5a2a24');
+        for(let k = 0; k < 8; k++){ const b0 = B0 + 8 + k*8; S(A1 + 0.5, b0, b0 + 5, 30, 176, k % 2 ? red : shade(red, 1.12)); }
+        tube(A1 + 1, B0 + 6, 178, A1 + 1, B0 + 74, 178, 1, steelD);
+        S(A1 + 0.4, B0 + 6, B1 - 6, 184, 204, white); for(let k = 0; k < 4; k++) S(A1 + 0.6, B0 + 14 + k*22, B0 + 30 + k*22, 188, 200, k % 2 ? red : sl);
+        S(A1 + 0.4, B0 + 82, B0 + 100, 56, 160, white); for(let k = 0; k < 4; k++) sitterS(B0 + 84, B0 + 98, 60 + k*25, 82 + k*25, A1 + 0.6, k + 2);
+        S(A1 + 0.4, B0 + 84, B0 + 98, 34, 46, '#3a3e44'); S(A1 + 0.6, B0 + 89, B0 + 93, 38, 42, steel);
+      }, { alongB: true, pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE PORTRAITS ON EASELS in the window: each easel's back leg (far), its two front legs, the ledge, the portrait in its frame facing
+       the window; each its own piece ---- */
+    [[240, 0], [300, 1], [360, 2]].forEach(([ea, k]) => items.push({ a: ea, b: 640, z: 0, solids: [{ name: 'easel', c: [ea, 642], r: 14, h: 120 }], draw: () => {
+      tube(ea, 644, 108, ea, 626, 0, 1.2, woodS);
+      for(const d of [-11, 11]) tube(ea + d*0.4, 646, 116, ea + d, 652, 0, 1.4, woodF);
+      box(ea - 16, ea + 16, 646, 652, 40, 43, woodL, wood, woodF);
+      box(ea - 15, ea + 15, 643, 646, 43, 110, k === 1 ? '#c8a676' : blk, k === 1 ? woodF : blk, k === 1 ? woodS : blkS); F(ea - 12, ea + 12, 46, 107, white, null, 0, 646.1);
+      sitterF(ea - 9, ea + 9, 50, 103, 646.2, k + 1); } }));
+
+    /* ---- THE PIGEONHOLES behind the counter (white, prints in their envelopes waiting to be picked up) and THE PRINTER beside them (its grey
+       body, the paper tray, a print coming out of it); in runs of 50 keyed at their start ---- */
+    { const A0 = 560, A1 = 780, B0 = 0, B1 = 36, zTop = 150;
+      runPiece(items, A0, A1, B0, B1, zTop, (s0, s1) => [solid(s0, s1, B0, B1, zTop, 'pigeonholes')], () => {
+        box(A0, 700, B0, B1, 0, 150, white, whiteF, whiteS);
+        for(let r = 0; r < 5; r++) for(let c = 0; c < 5; c++){ const a0 = A0 + 6 + c*27, z0 = 8 + r*28;
+          F(a0, a0 + 23, z0, z0 + 24, '#d8d4cc', null, 0, B1 + 0.1);
+          if((r*5 + c) % 3 !== 1){ F(a0 + 3, a0 + 20, z0, z0 + 14 + ((r + c) % 3)*3, '#e0cc9e', null, 0, B1 + 0.2); F(a0 + 3, a0 + 20, z0 + 10, z0 + 11, '#b8a47a', null, 0, B1 + 0.3); } }
+        box(712, A1, B0, 40, 0, 104, '#9aa0a6', '#8a9096', '#7a8086'); F(718, 774, 90, 98, blk, null, 0, 40.1); F(758, 770, 92, 96, '#7ac48a', null, 0, 40.2);
+        box(720, 772, 40, 44, 60, 62, '#c8ccd0', '#b8bcc0', '#a8acb0'); F(724, 768, 62, 70, white, null, 0, 44.2); sitterF(730, 762, 63, 69, 44.3, 3);
+        box(712, A1, 0, 40, 104, 108, '#7a8086', '#6a7076', '#5a6066');
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE COUNTER: slate panels, a white line, a wood top (75); in runs of 40 keyed down its middle line; what stands on it its own piece ---- */
+    { const A0 = 600, A1 = 760, B0 = 120, B1 = 160, zT = 75;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, slL, sl, slD);
+        F(A0, A1, 0, 6, blk, null, 0, B1 + 0.2); F(A0 + 6, A1 - 6, 40, 44, white, null, 0, B1 + 0.2);
+        for(let i = 0; i < 3; i++){ const fa = A0 + 22 + i*50; F(fa, fa + 28, 12, 34, blk, null, 0, B1 + 0.3); F(fa + 3, fa + 25, 15, 31, white, null, 0, B1 + 0.4); sitterF(fa + 6, fa + 22, 17, 29, B1 + 0.5, i + 4); }
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, woodL, wood, woodF);
+      }, { pad: 5, run: 40, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 40, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till (its screen on the far face, Ngozi's: not painted -- W37) */
+      on(700, [688, 712, 126, 146, 104], () => { box(692, 708, 130, 142, zT, zT + 3, blk, blk, blkS); tube(700, 136, zT + 3, 700, 134, zT + 14, 1.4, '#6a6662');
+        box(688, 712, 126, 130, zT + 12, zT + 29, '#3a3e44', blk, blkS); });
+      /* a tray of print envelopes for collection: the tray, the envelopes stood in it (far first), a name on each */
+      on(630, [614, 646, 128, 152, 96], () => { box(614, 646, 128, 152, zT, zT + 4, '#6a7076', '#5a6066', '#4a5056');
+        for(let k = 0; k < 5; k++){ const eb = 132 + k*4; box(617, 643, eb, eb + 1.6, zT + 4, zT + 19 - (k % 2)*2, '#e0cc9e', '#d4c090', '#c8b484'); F(622, 638, zT + 12, zT + 14, sl, null, 0, eb + 1.7); } });
+      /* a rack of film: its wire stand, the boxes in two rows (far row first) */
+      on(742, [728, 756, 128, 152, 96], () => { box(728, 756, 128, 152, zT, zT + 3, steelD, steel, steelD);
+        for(const bb of [132, 144]) for(let i = 0; i < 3; i++){ const ba = 731 + i*8.6, c = ['#f2c14e', '#c2452e', '#3f7a5a'][(i + (bb > 140 ? 1 : 0)) % 3]; box(ba, ba + 7, bb, bb + 6, zT + 3, zT + 14, c, shade(c, 0.88), shade(c, 0.78)); } }); }
+
+    /* ---- THE CAMERA CASE: a glass counter (90) on a slate plinth, two shelves of cameras inside seen through its glass front and top (the lower
+       shelf, its cameras, the upper shelf, its cameras, then the glass), the frame's posts and rails; in runs of 40 keyed down its middle ---- */
+    { const A0 = 600, A1 = 760, B0 = 276, B1 = 314, zT = 90;
+      const cam = (a, b, z, k) => { const c = k % 3 === 2 ? '#c8ccd0' : blk; tube(a, b - 3, z + 7, a, b + 6, z + 7, 4.2, '#3a3e44'); box(a - 9, a + 9, b - 4, b + 3, z, z + 13, c, k % 3 === 2 ? '#b8bcc0' : blkF, k % 3 === 2 ? '#a8acb0' : blkS);
+        box(a - 4, a + 4, b - 3, b + 2, z + 13, z + 17, '#3a3e44', blkF, blkS); ringFa(a, b + 6.1, z + 7, 3.6, '#5a6a7a'); };
+      function ringFa(a, b, z, r, c){ const pts = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, c, blk, 0.6); }
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'camera case')], () => {
+        box(A0, A1, B0, B1, 0, 30, slL, sl, slD); F(A0, A1, 0, 5, blk, null, 0, B1 + 0.2);
+        box(A0 + 2, A1 - 2, B0 + 2, B1 - 2, 30, 31, '#e8e4dc', '#d8d4cc', '#c8c4bc');
+        for(let i = 0; i < 6; i++) cam(A0 + 18 + i*25, B0 + 18, 31, i);
+        box(A0 + 2, A1 - 2, B0 + 2, B0 + 20, 58, 60, 'rgba(220,232,240,.55)', 'rgba(200,214,224,.6)', 'rgba(190,204,214,.6)');
+        for(let i = 0; i < 5; i++) cam(A0 + 30 + i*25, B0 + 10, 60, i + 3);
+        F(A0 + 1, A1 - 1, 31, zT - 2, 'rgba(200,224,236,.22)', null, 0, B1 + 0.1); S(A1 + 0.1, B0 + 1, B1 - 1, 31, zT - 2, 'rgba(200,224,236,.26)');
+        T(A0 + 1, A1 - 1, B0 + 1, B1 - 1, zT, 'rgba(220,236,244,.28)');
+        box(A1 - 3, A1, B0, B1 - 3, zT - 2, zT, steel, steelD, steelD); box(A0, A1, B1 - 3, B1, zT - 2, zT, steel, steelD, steelD);
+        for(const pa of [A0, A1 - 3]) box(pa, pa + 3, B1 - 3, B1, 30, zT, steel, steelD, steelD);
+      }, { pad: 5, run: 40, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* ---- THE FRAMES TABLE and THE ALBUMS TABLE (76, display tables): each its legs (far first), the top over them, then what stands
+       on it -- frames stood on their struts facing the door, the albums in stacks and one open; each table its own piece (100: a run of two) ---- */
+    const table = (A0, A1, B0, B1, zT, zTop, fill) => runPiece(items, A0, A1, B0, B1, zTop, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'table')], () => {
+      for(const lb of [B0 + 3, B1 - 7]) for(const la of [A0 + 3, A1 - 7]) box(la, la + 4, lb, lb + 4, 0, zT - 3, woodF, woodF, woodS);
+      box(A0, A1, B0, B1, zT - 3, zT, woodL, wood, woodF);
+      fill(zT); }, { pad: 5, run: 50, extra: { b: (B0 + B1)/2 } });
+    table(600, 700, 450, 500, 76, 106, z => {
+      [[606, 458, 20, 26, 0], [632, 460, 16, 20, 1], [654, 456, 24, 30, 2], [682, 460, 14, 18, 3], [610, 480, 16, 20, 4], [636, 482, 22, 24, 5], [664, 480, 18, 22, 0], [686, 484, 10, 14, 1]].forEach(([fa, fb, w, h, k]) => {
+        tube(fa + w/2, fb - 1, z + h*0.6, fa + w/2, fb - 6, z, 0.6, '#3a3e44');
+        box(fa, fa + w, fb, fb + 2, z, z + h, k % 3 === 0 ? woodL : k % 3 === 1 ? blk : '#c8ccd0', k % 3 === 0 ? wood : k % 3 === 1 ? blkF : '#b8bcc0', k % 3 === 0 ? woodF : k % 3 === 1 ? blkS : '#a8acb0');
+        F(fa + 2, fa + w - 2, z + 2, z + h - 2, white, null, 0, fb + 2.1); sitterF(fa + 4, fa + w - 4, z + 4, z + h - 4, fb + 2.2, k); }); });
+    table(590, 690, 590, 630, 76, 88, z => {
+      const AC = ['#4d6a86', '#c2452e', '#3f7a5a', '#8a5aa8', '#2a2c30'];
+      for(let s = 0; s < 3; s++){ const sa = 596 + s*24; for(let k = 0; k < 3 - (s % 2); k++){ const c = AC[(s*2 + k) % AC.length]; box(sa, sa + 20, 596, 622, z + k*4, z + k*4 + 4, c, shade(c, 0.88), shade(c, 0.78)); F(sa + 1, sa + 19, z + k*4 + 1, z + k*4 + 3, '#f4f2ee', null, 0, 622.1); } }
+      box(666, 686, 596, 622, z, z + 2, '#8a5aa8', '#7a4a98', '#6a3a88'); T(667, 676, 598, 620, z + 2.1, white); T(677, 685, 598, 620, z + 2.1, '#f8f6f2');
+      T(668, 675, 602, 612, z + 2.2, TINT[1]); T(678, 684, 606, 616, z + 2.2, TINT[2]); });
+
+    walkinStaffSolids(items, PO_IN.name);
+    depthSort(items);
+  }
+},
+{
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
      The tower's footprint less the walls' 30: 1652 x 460 (lab a TA0+30..TA1-30, b TB+30..TF-30), a east, b south, world units, drawn at the floor's
      height (pk.z: ptFloorZ). Sir, 2026-11-17: "all but the top 2 ... floor 11 and 12 will be penthouse ... no hall way ... only 1 elevator door":
@@ -74740,6 +75093,10 @@ function houseCanopy(fn){
 },
 {
   name:'Pelican Photo', xh: 172, base:'Photo studio', hood:'The Flats', edited:true, sc:1.3, head:'North-light glazing, portraits behind real glass',
+  see: true,   // (a walk-in: its doorway and its portrait window show the studio's room, PO_IN -- W11)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (PO_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 230, -276, 0), h: 172,
+         opens: [{ name: 'doorway', poly: volRect(144, 224, -90, 2), walk: true }] },
   tags:['sawtooth north light','glazing bars','portrait cases','glass roof plane','depth-ordered roof'],
   desc:'Each sawtooth has a solid upstand behind the glass and a capping at the ridge, so the roof reads as built rather than as two blue sheets, and the two teeth are drawn far to near so the back one no longer lands on the front one. The portraits stand in a real recess behind a tinted pane.',
   draw(p){
@@ -74824,22 +75181,29 @@ function houseCanopy(fn){
        The cases already fitted once measured properly: screen 26..118.7
        and appz 44.7..94.7 inside an opening of 12..138 by 24..112, so
        14 to 20 of margin on every side. They keep their positions. */
-    reveal(12, W*0.60, 24, 112, 14, shade(wall,.5));
-    F(18,W*0.54, 32, 104, shade(wall,.72), null,0,-13);        // back wall inside the shop
+    /* (a walk-in's window, W11: narrowed to 12..134 for the door kit's 80-wide leaf, and a hole onto the room -- its own portraits on their
+       easels seen through it; the painted cases only where no room is drawn under it) */
+    if(SEE) revealOpen(12, 134, 24, 112, 14, shade(wall,.5));
+    else {
+    reveal(12, 134, 24, 112, 14, shade(wall,.5));
+    F(18,128, 32, 104, shade(wall,.72), null,0,-13);        // back wall inside the shop
     for(let i=0;i<3;i++){
       const x0 = 24+i*((W*0.50-24)/3), x1 = x0 + 26;
       slab(x0,x1, 44, 92, -2, -8, '#e8ddc8', trim, shade('#e8ddc8',1.1));
       F(x0+4,x1-4, 52, 86, ['#9aa8b4','#b09a8c','#8ea89a'][i], null,0,-2.5);
       ball((x0+x1)/2, -3, 76, 5, '#e8ddc8');
     }
-    glaze(12, W*0.60, 24, 112, null, 'rgba(110,124,140,.30)');
+    }
+    glaze(12, 134, 24, 112, null, SEE ? WALKIN_PANE : 'rgba(110,124,140,.30)');
     /* THE EXTRA WINDOW IS GONE. F(W*0.70, W-16, 50, 90, ..., -6.5) sat
        at a 161..214, screen-a 167.5..220.5, laid over a doorway running
        153.5..227.7 -- the same copied idiom as the Butcher, Pawn shop,
        Pet shop and Bookshop, in yet another fraction. The door itself
        is clean here: W*0.83 = 190.9 against a clamp limit of 191.88, so
        it is drawn where the source says. */
-    shopDoor(W*0.83, wall, trim, 'rgba(110,124,140,.55)');
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the slate blue, 80 across (a 144..224), its face 'six', six small lights over a
+       panel (its neighbour Palmline Bikes' is 'panel'); a walk-in's (see), its opening a hole onto the studio's room */
+    shopDoor(184, wall, trim, 'rgba(110,124,140,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(170,186,200,.42)', look: 'six' });
     /* BOTH HALVES OF fTodo. The board ran 6..W-6 at b -1..-9 and landed
        screen-a 7..233, three past the far return -- margin 6 against a
        recess of 9. Margin 12 puts it on 13..227.
