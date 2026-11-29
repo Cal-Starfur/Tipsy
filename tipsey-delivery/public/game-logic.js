@@ -119821,12 +119821,31 @@ class WorldScene extends Phaser.Scene {
         run(a.x0 - 10, a.y0, a.x0 - 10, a.y1, -1, 0);                        // the north arm's sea side, from the headland
         run(a.x1 + 10, a.y0 + 260, a.x1 + 10, a.y1, 1, 0);                   // ...and its harbour side
         run(a.x0, a.y1 + 10, a.x1, a.y1 + 10, 0, 1);                         // its tip
-        for(let k = 0; k < 40; k++){ const t = Math.PI*0.4 + k/40*Math.PI*1.2, off = m.head.r + 20 + rr()*200, r = 70*(0.7 + rr()*0.6);   // round the mole's head
-          out.push({ x: m.head.x + Math.cos(t)*off, y: m.head.y + Math.sin(t)*off, r, rot: rr()*Math.PI, al: 0.3 - (off - m.head.r)/200*0.18 }); }
-        return out; })());
+        /* (Sir, 2026-11-29: "missing a wrap around of the under water jetty"): the shelf turns every corner it meets -- round the
+           arm's tip on both sides, round the mole's head, and along the basin's north edge from the arm to the plaza */
+        const corner = (cx, cy, r0, t0, t1) => { out.push({ arc: [cx, cy, r0, t0, t1] });
+          const n = Math.max(2, Math.round((r0 + 160)*Math.abs(t1 - t0)/80));
+          for(let i = 0; i <= n; i++) for(let row = 0; row < 3; row++){ const t = t0 + (t1 - t0)*(i + rr()*0.6)/n, off = r0 + 30 + row*85 + rr()*50, r = (75 - row*12)*(0.7 + rr()*0.6);
+            out.push({ x: cx + Math.cos(t)*off, y: cy + Math.sin(t)*off, r, rot: rr()*Math.PI, al: 0.34 - row*0.09 }); } };
+        corner(a.x0, a.y1, 10, Math.PI, Math.PI/2);                          // the tip's west corner
+        corner(a.x1, a.y1, 10, Math.PI/2, 0);                                // ...and its east corner
+        corner(m.head.x, m.head.y, m.head.r + 10, Math.PI*1.5, Math.PI*0.5); // round the mole's head, north to south by the west
+        run(a.x1, hg.basin.y0 + 40, hg.plaza.x0 + 80, hg.basin.y0 + 40, 0, 1);   // the basin's north edge
+        { const hd = hg.head, HY = HARBOR.HEAD_Y0;   // the headland's sea wall, round its corner and east along the north shore; the light's platform all round
+          run(hd.x0 - 10, a.y0, hd.x0 - 10, HY, -1, 0);
+          corner(hd.x0, HY, 10, Math.PI, Math.PI*1.5);
+          run(hd.x0, HY - 10, HARBOR.COAST_X, HY - 10, 0, -1);
+          corner(hg.light.x, hg.light.y, hg.light.r + 10, -Math.PI*0.45, Math.PI*0.4); }   // (its sea side: Lighthouse Key's sand lies west of it)
+        return out.filter(st => st.band || st.arc || !ncIsleAt(st.x, st.y, 60)); })());   // (no stone laid over an island's sand)
       for(const st of sub){
         if(st.band){ const [x0, y0, x1, y1, nx, ny] = st.band;   // (the shallow shelf: two pale bands fading out)
           for(const [d0, d1, al] of [[0, 160, 0.3], [160, 320, 0.14]]) { const P = [this.W(x0 + nx*d0, y0 + ny*d0, 0.1), this.W(x1 + nx*d0, y1 + ny*d0, 0.1), this.W(x1 + nx*d1, y1 + ny*d1, 0.1), this.W(x0 + nx*d1, y0 + ny*d1, 0.1)];
+            if(onScreen(P)) this.quadOn(g, P, 0x8fc2d2, al); }
+          continue; }
+        if(st.arc){ const [cx, cy, r0, t0, t1] = st.arc, n = Math.max(3, Math.round((r0 + 320)*Math.abs(t1 - t0)/120));   // (the shelf round a corner)
+          for(const [d0, d1, al] of [[0, 160, 0.3], [160, 320, 0.14]]) for(let i = 0; i < n; i++){ const a0 = t0 + (t1 - t0)*i/n, a1 = t0 + (t1 - t0)*(i + 1)/n;
+            const P = [this.W(cx + Math.cos(a0)*(r0 + d0), cy + Math.sin(a0)*(r0 + d0), 0.1), this.W(cx + Math.cos(a1)*(r0 + d0), cy + Math.sin(a1)*(r0 + d0), 0.1),
+                       this.W(cx + Math.cos(a1)*(r0 + d1), cy + Math.sin(a1)*(r0 + d1), 0.1), this.W(cx + Math.cos(a0)*(r0 + d1), cy + Math.sin(a0)*(r0 + d1), 0.1)];
             if(onScreen(P)) this.quadOn(g, P, 0x8fc2d2, al); }
           continue; }
         const P = []; for(let i = 0; i < 6; i++){ const t = st.rot + i/6*Math.PI*2, q = st.r*(0.8 + 0.2*Math.sin(i*2.1 + st.rot*3)); P.push(this.W(st.x + Math.cos(t)*q, st.y + Math.sin(t)*q*0.8, 0.15)); }
