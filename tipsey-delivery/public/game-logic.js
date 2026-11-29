@@ -113341,7 +113341,7 @@ class WorldScene extends Phaser.Scene {
   }
   /* world-space projection (camera tracks the bot on both iso axes + height) */
   W(x, y, z){
-    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ x += this._bendRigid[0]; y += this._bendRigid[1]; } else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
+    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, L = hillLiftAt(x, y); x += R[0] - L; y += R[1] - L; }   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
       const xr = x - this.camX, yr = y - this.camY;                         // (so the caches' painted chunks line up); the camera follows his bent place
       return { x:(xr - yr)*this.K + this.cx, y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy, _wx: x0, _wy: y0, _wz: z || 0 }; }   // (its world point kept: quadOn lays a big piece in small ones)
     const xr = x - this.camX, yr = y - this.camY;
@@ -140302,7 +140302,7 @@ class WorldScene extends Phaser.Scene {
   drawProp(g, kind, x, y, t, fdir = 0, z = 0, wheelPhase = null, colorSeed = null, data = null){
     /* THE BEND moves a street prop WHOLE to its bent spot, never shears it (a sheared planter painted its soil over its rim:
        props_depth): every point it lays is shifted by its anchor's bend */
-    if(BEND.on && this._bendRigid == null){ const q = bendXY(x, y); this._bendRigid = [q.x - x, q.y - y];
+    if(BEND.on && this._bendRigid == null){ const q = bendXY(x, y), La = hillLiftAt(x, y); this._bendRigid = [q.x - x + La, q.y - y + La];   // (the bend whole, the rise taken per point in W)
       try { return this.drawProp(g, kind, x, y, t, fdir, z, wheelPhase, colorSeed, data); } finally { this._bendRigid = null; } }
     /* a walked dog brings its owner (see DOG_PAIR): both drawn here, the
        farther one first, so every queue site that draws a dog gets the
@@ -146248,10 +146248,10 @@ class WorldScene extends Phaser.Scene {
     {
       /* SIERRA VISTA ramps are a real grade (about 18%), not the 5%
          virtual one MAX_GRADE caps, so on a ramp the nose follows it */
-      const _mg = this.ow && this.ow.on && BEND.on && BEND.lift ? 0.16 : MAX_GRADE;   // (THE HILLS DRAWN: his nose on the grade he is seen on)
+      const _hd = this.ow && this.ow.on && BEND.on && BEND.lift;   // (THE HILLS DRAWN: W already lays each of his points on the rise, so the town's grade is in his drawing; pitching for it too tipped him twice over)
       const _sv = (this.ow && this.ow.on) ? sierraSlope(this.botX, this.botY, this.ow.yaw) + coveSlope(this.botX, this.botY, this.ow.yaw) : 0;
       this.pitch = _sv !== 0 ? Math.atan(Phaser.Math.Clamp(_sv, -0.2, 0.2))
-                             : Math.atan(Phaser.Math.Clamp(this.groundSlope(this.botS) + (this.crossSlope || 0), -_mg, _mg));
+                             : Math.atan(Phaser.Math.Clamp((_hd ? 0 : this.groundSlope(this.botS)) + (this.crossSlope || 0), -MAX_GRADE, MAX_GRADE));
       if(this.ow && this.ow.on && this.ow.dropPitch) this.pitch += this.ow.dropPitch;   // the kerb drop's nod
       if(this.ow && this.ow.on && this.ow.rampPitch) this.pitch += this.ow.rampPitch;   // down or up a crossing's slope
     }
