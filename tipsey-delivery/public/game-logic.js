@@ -129289,24 +129289,53 @@ class WorldScene extends Phaser.Scene {
      a flick of its tail as it turns, now and then a darting one; seen through the sea (dim), live over the water before anyone
      stands. Fixed loops, never his place. */
   harborFish(g, t){
-    const hg = harborGeo(), a = hg.arm, K = this.K, now = t*0.001, span = (this.vpW() + this.vpH())/K*0.6 + 600;
-    if(this.camX > a.x1 + 2400 + span || this.camX < a.x1 - span || this.camY < a.y0 - span || this.camY > a.y1 + span) return;
+    const hg = harborGeo(), a = hg.arm, K = this.K, now = t*0.001, span = (this.vpW() + this.vpH())/K*0.6 + 600, ds = this.route && this.route.dateStr;
+    /* (Sir, 2026-11-29: "do 1-3 and the river") the shoals: the north arm's harbour side and off the north jetty, under each finger
+       dock's end, round the island pier, and off the quay where the bait shop's customers fish -- each fish its own loop in its spot */
     const F = hg._fish || (hg._fish = (() => { const rr = mulberry32(0xf15a), out = [];
-      for(let i = 0; i < 46; i++){ const north = i >= 36, cx = north ? -6900 + rr()*1400 : a.x1 + 160 + rr()*520, cy = north ? hg.jetty.north.y1 + 180 + rr()*400 : a.y0 + 700 + rr()*(a.y1 - a.y0 - 900);
-        out.push({ cx, cy, rx: 60 + rr()*180, ry: 40 + rr()*120, w: (0.25 + rr()*0.35)*(rr() < 0.5 ? -1 : 1), ph: rr()*6.28, sz: 0.7 + rr()*0.7, dart: rr() }); }
+      const school = (n, x0, x1, y0, y1, r) => { for(let i = 0; i < n; i++) out.push({ cx: x0 + rr()*(x1 - x0), cy: y0 + rr()*(y1 - y0), rx: r*(0.4 + rr()*0.8), ry: r*(0.3 + rr()*0.6),
+        w: (0.25 + rr()*0.35)*(rr() < 0.5 ? -1 : 1), ph: rr()*6.28, sz: 0.7 + rr()*0.7, dart: rr() }); };
+      school(36, a.x1 + 160, a.x1 + 680, a.y0 + 700, a.y1 - 200, 150);                          // the north arm's harbour side
+      school(10, -7600, -5800, hg.jetty.north.y1 + 180, hg.jetty.north.y1 + 580, 150);          // off the north jetty
+      for(const f of hg.fingers){
+        if(f.island){ school(8, f.x1 + 120, f.x1 + 700, f.y0 - 150, f.y1 + 350, 140); school(4, f.x1 - 400, f.x1, f.y1 + 160, f.y1 + 500, 120); }   // round the island pier
+        else school(4, f.x0 - 100, f.x0 + 450, f.y1 + 150, f.y1 + 520, 120); }                  // under each finger's end
+      for(const sp of BT_PLAN.SPOTS) school(6, sp.x - 750, sp.x - 200, sp.y - 300, sp.y + 300, 150);   // off the quay
       return out; })());
-    const s = K*3.3;
-    for(const f of F){
-      if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
-      const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
-      const x = f.cx + Math.cos(q)*f.rx, y = f.cy + Math.sin(q)*f.ry, dx = -Math.sin(q)*f.rx*Math.sign(f.w), dy = Math.cos(q)*f.ry*Math.sign(f.w), L = Math.hypot(dx, dy) || 1;
-      const ux = dx/L, uy = dy/L, vx = -uy, vy = ux, len = 80*f.sz, wid = 22*f.sz, wag = Math.sin(now*9 + f.ph)*0.35;
-      const P = (al, la) => this.W(x + ux*al + vx*la, y + uy*al + vy*la, -6);
-      const body = [P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)];
-      const tl = [P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))];
-      g.fillStyle(0x24495a, 0.42); g.fillPoints(body, true); g.fillPoints(tl, true);
-      if((Math.floor(now*0.5 + f.ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*s)); }   // (a flash of its side as it turns)
-    }
+    const draw = (x, y, z, ux, uy, sz, ph, al) => {
+      const vx = -uy, vy = ux, len = 80*sz, wid = 22*sz, wag = Math.sin(now*9 + ph)*0.35;
+      const P = (aa, la) => this.W(x + ux*aa + vx*la, y + uy*aa + vy*la, z);
+      g.fillStyle(0x24495a, al);
+      g.fillPoints([P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)], true);
+      g.fillPoints([P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))], true);
+      if((Math.floor(now*0.5 + ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*K*3.3)); } };
+    if(!(this.camX > a.x1 + 6000 + span || this.camX < a.x0 - span || this.camY < a.y0 - span || this.camY > hg.Y0 + span))
+      for(const f of F){
+        if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
+        const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
+        const x = f.cx + Math.cos(q)*f.rx, y = f.cy + Math.sin(q)*f.ry;
+        if(f.cx > a.x1 + 700 && ds && !harborWaterAt(x, y, ds)) continue;        // (never over a dock, a quay or a moored hull)
+        const dx = -Math.sin(q)*f.rx*Math.sign(f.w), dy = Math.cos(q)*f.ry*Math.sign(f.w), L = Math.hypot(dx, dy) || 1;
+        draw(x, y, -6, dx/L, dy/L, f.sz, f.ph, 0.42);
+      }
+    /* THE PALMA RIVER through town: fish holding head to the current in the sunk water, swaying, now and then one darting
+       upstream and drifting back; only where the eye sees the water (as the current's streaks: riverFlow) */
+    const grid = this.route && this.route.grid;
+    if(grid && grid.river){ const RR = riverRuns(grid), D = RIVER.depth;
+      RR.runs.forEach((r, ri) => {
+        if(r.north || r.sand) return;
+        const ex = r.x + (r.f === 0 ? r.len : 0), ey = r.y + (r.f === 1 ? r.len : 0);
+        if(Math.max(r.x, ex) < this.camX - span || Math.min(r.x, ex) > this.camX + span || Math.max(r.y, ey) < this.camY - span || Math.min(r.y, ey) > this.camY + span) return;
+        const n = Math.max(2, Math.round((r.w1 - r.w0)/260));
+        for(let k = 0; k < n; k++){
+          const r1 = paveRoll(ri, k, 111), r2 = paveRoll(ri, k, 113), r3 = paveRoll(ri, k, 117), ph = r3*6.28;
+          const dart = Math.max(0, Math.sin(now*0.35 + ph*2)) ** 6;
+          const aa = r.w0 + (r.w1 - r.w0)*(k + 0.2 + 0.6*r1)/n - 140*dart + 25*Math.sin(now*0.6 + ph), pp = -RR.WH*0.85 + r2*(RR.WH*0.85 + RR.WH - D - 60) + 18*Math.sin(now*0.9 + ph);   // (in the strip the eye sees past the near bank: B7)
+          const c = r.f === 0 ? { x: r.x + aa, y: r.y + pp } : { x: r.x + pp, y: r.y + aa };
+          if(!riverWaterAt(grid, c.x, c.y) || !riverWaterAt(grid, c.x + D, c.y + D)) continue;
+          const sw = 0.15*Math.sin(now*2.2 + ph), ux = r.f === 0 ? -1 : -sw, uy = r.f === 0 ? -sw : -1, L = Math.hypot(ux, uy);
+          draw(c.x, c.y, -D - 4, ux/L, uy/L, 0.8 + 0.5*r3, ph, 0.4);
+        } }); }
   }
   breakwaterSpray(g, t, pts, front){
     const B = BW_CRASH, now = t*0.001, K = this.K, sc = K*3.3;
