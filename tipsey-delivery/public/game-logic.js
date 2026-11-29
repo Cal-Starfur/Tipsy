@@ -31037,6 +31037,8 @@ function ctgGatehouseDepth(){
    the door's lane (a 333..425) clear from the door to the back wall. (The garage's front stands 78 further out than the house's; the room's front
    is the house's own line -- W31: a room never runs toward the street -- so the bay's door is on the room's front wall) */
 const twLab = (x, y) => [460 - (24285.5 - x)/1.3, (y - 24288)/1.3];
+/* (the cut across a harvested humanoid's head: above its eyes, below the crown -- HUMANOID_BUILD's leg, torso and head) */
+const TWK_SKULL_Z = HUMANOID_BUILD.legH + HUMANOID_BUILD.torsoH + HUMANOID_BUILD.headR*1.55;
 /* THE TWEAKERS' DEAD HUMANOID: Gideon's own body in the stock white, its eyes X'd out (eyeShape 'x'), looked up once */
 const TWK_DEAD_LOOK = new Map();
 function twkDeadLook(id){ const k = id || ''; if(TWK_DEAD_LOOK.has(k)) return TWK_DEAD_LOOK.get(k);
@@ -62324,6 +62326,17 @@ function houseCanopy(fn){
     botAt(700, 400, 'lid'); lidAt(760, 400);
     botAt(980, 300, 'blocks'); stackAt(1032, 300);
     botAt(780, 1170, 'shell');
+    /* THE HOOK RACK (Sir, 2026-11-29): a steel gantry east of the door's lane -- its two posts, a beam across on them -- and on its hooks three of
+       the humanoids, harvested for their brains: hung by a chain off the beam to a hook in the back of the shoulders, feet off the floor, the tops of
+       their heads gone (fx.wreck brainless). The posts and beam each their own piece; each hung one its chain (before it: behind its back) and itself */
+    { const RA0 = 1228, RA1 = 1452, RB = 470, RZ = 214, steel = ['#6a6e74', '#5a5e64', '#4a4e54'];
+      for(const a of [RA0, RA1]) items.push({ a: a - 20, b: RB - 20, z: 0,   /* (keyed before the beam's runs: the beam sits on its top) */ solids: [solid(a - 4, a + 4, RB - 4, RB + 4, RZ, 'post')], draw: () => box(a - 4, a + 4, RB - 4, RB + 4, 0, RZ, ...steel) });
+      runPiece(items, RA0 - 4, RA1 + 4, RB - 4, RB + 4, RZ + 8, null, () => box(RA0 - 4, RA1 + 4, RB - 4, RB + 4, RZ, RZ + 8, ...steel), { pad: 2 });
+      for(const [a, look] of [[1275, 'warehouse'], [1340, 'fac-online'], [1405, 'fac-parcel']]){ const b = RB + 14, hz = 20;
+        items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 12, b + 12, 150, 'robot')],
+          draw: () => { const CB = RB + 6; for(let z = RZ - 1; z > hz + 112; z -= 7) box(a - 1.4, a + 1.4, CB - 1.4, CB + 1.4, z - 5, z, '#8a8e94', '#6a6e74', '#5a5e64');   // (its chain, link by link, hung off the beam's near face)
+            tube(a, CB, hz + 114, a, b - 6, hz + 106, 1.6, '#5a5e64'); },                                                                   // (the hook into its back)
+          fx: { wreck: { a, b, kind: 'humanoid', fdir: 1, z: hz, look, brainless: true } } }); } }
     wreckAt('amr', 1350, 990, { fdir: 0, build: 'amr', bSkin: 'amr:online' }); wreckAt('cargobot', 700, 1290, { fdir: 1, roll: Math.PI/2, build: 'cgcard', bSkin: 'cgcard:city' });
     wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2, look: 'warehouse' }); wreckAt('patrolbot', 1390, 610, { fdir: 3, build: 'pdog', bSkin: 'pdog:k9' });
     wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2 }); wreckAt('humanoid', 870, 470, { fdir: 1, look: 'fac-parcel' }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:mail' });
@@ -116856,7 +116869,17 @@ class WorldScene extends Phaser.Scene {
          eyeShape 'x'); the Tweakers' haul; cached as a still piece) */
       else if(it.fx && it.fx.wreck){ const c = it.fx.wreck, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|wreck|" + n, cx, cy, gg => { const xe = this._xEyes, rp = this._roomPerson; this._xEyes = true; this._roomPerson = true;
-          try { if(c.kind === 'humanoid') this.drawBot(gg, 'humanoid', cx, cy, cz, 0, c.fdir || 0, 0, 0, { look: twkDeadLook(c.look), roll: c.roll || 0, walk: 0 });
+          try { if(c.kind === 'humanoid' && c.brainless){
+                  /* (HARVESTED FOR ITS BRAIN -- Sir, 2026-11-29: "humanoids that are harvested for their brains. So just the top of the head is missing and
+                     they hang up on some type of meat hook": its body drawn up to the cut across its head, clipped there; then the open skull -- the dark
+                     of it, its rim, the cut wires standing up out of it) */
+                  const zc = cz + TWK_SKULL_Z, C0 = this.W(cx, cy, zc), K2 = this.K, cut = [{ x: C0.x - 4000, y: C0.y }, { x: C0.x + 4000, y: C0.y }, { x: C0.x + 4000, y: C0.y + 4000 }, { x: C0.x - 4000, y: C0.y + 4000 }];
+                  this.drawBot(clipGraphics(gg, cut), 'humanoid', cx, cy, cz, 0, c.fdir || 0, 0, 0, { look: twkDeadLook(c.look), roll: 0, walk: 0 });
+                  const ring = (r, z) => [...Array(16)].map((_, i) => { const t = i/16*Math.PI*2; return this.W(cx + Math.cos(t)*r, cy + Math.sin(t)*r, z); });
+                  gg.fillStyle(0xc9ced3, 1); gg.fillPoints(ring(12.5, zc), true); gg.fillStyle(0x16181b, 1); gg.fillPoints(ring(10.5, zc + 0.2), true);
+                  for(const [da, db, col] of [[-4, -2, 0xd04030], [2, -4, 0xe0c030], [5, 2, 0x3060d0], [-1, 4, 0x9aa0a6]]){ const A = this.W(cx + da, cy + db, zc - 2), B = this.W(cx + da*1.3, cy + db*1.3, zc + 7);
+                    gg.lineStyle(Math.max(1, 1.2*K2), col, 1); gg.lineBetween(A.x, A.y, B.x, B.y); } }
+                else if(c.kind === 'humanoid') this.drawBot(gg, 'humanoid', cx, cy, cz, 0, c.fdir || 0, 0, 0, { look: twkDeadLook(c.look), roll: c.roll || 0, walk: 0 });
                 else this.drawRoomBot(gg, { kind: 'bot', botKind: c.kind, bSkin: c.bSkin || null, build: c.build || null, fdir: c.fdir || 0, data: { roll: c.roll || 0, pitch: c.pitch || 0, pitchSg: c.pitchSg || 0 } }, cx, cy, cz, 0, name, G, K); }
           finally { this._xEyes = xe; this._roomPerson = rp; } }) }); }
       else if(it.fx && it.fx.strip){ const c = it.fx.strip, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
