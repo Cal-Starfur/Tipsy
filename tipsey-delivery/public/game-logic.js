@@ -160147,7 +160147,7 @@ const MAP_SEA = { deep: "#4a8dbf", land: "#8cb292",
    world's own where it has one (flyHillsZ: the terraces and their varied rises), then the survey's ridged ranges climbing past the
    top shelf and past the east bench, kept low round the lakes; coloured by height (lawn green to rock), lit from the north-west,
    a contour every MAP_RELIEF.step. Pixels the hills do not own (the harbour's strip south of its toe) are left clear. */
-const MAP_RELIEF = { res: 96, fine: 40, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
+const MAP_RELIEF = { res: 96, fine: 96, blur: 4, crinkle: 0.035, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
 let _mapTer = null;
 function mapTerrain(grid){
   const key = grid.cols + "x" + grid.rows;
@@ -160195,7 +160195,22 @@ function mapTerrain(grid){
   for(const R of rects){ R.x0 -= R.res; R.y0 -= R.res; R.x1 += R.res; R.y1 += R.res; }
   const jobs = rects.map(R => { const W = Math.ceil((R.x1 - R.x0)/R.res), H = Math.ceil((R.y1 - R.y0)/R.res); return { R, W, H, z: new Float32Array(W*H), row: 0 }; });
   const paint = J => {
-    const { W, H, z } = J, cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
+    const { W, H, z } = J;
+    /* (Sir, 2026-11-29: "I don't like this look on the top") the terraces as land, not stripes: the north's heights softened
+       (two box passes each way, M.blur pixels: a rise a slope, the notches' walls eased; the harbour's clear pixels kept out),
+       then the mountains' crinkle laid over the shelves, so a rise shows as contours bunching on a green slope */
+    if(J.R.north){ const tmp = new Float32Array(W*H), R = M.blur;
+      const pass = (src, dst, along) => { const n1 = along ? W : H, n2 = along ? H : W;
+        for(let b = 0; b < n2; b++){ let sum = 0, cnt = 0; const at = a => along ? b*W + a : a*W + b;
+          for(let a = -R; a <= R; a++){ const q = a >= 0 && a < n1 ? src[at(a)] : NaN; if(q === q){ sum += q; cnt++; } }
+          for(let a = 0; a < n1; a++){ const o = at(a); dst[o] = src[o] === src[o] && cnt ? sum/cnt : src[o];
+            const ai = a - R, ao = a + R + 1, qi = ai >= 0 ? src[at(ai)] : NaN, qo = ao < n1 ? src[at(ao)] : NaN;
+            if(qi === qi){ sum -= qi; cnt--; } if(qo === qo){ sum += qo; cnt++; } } } };
+      for(let k = 0; k < 2; k++){ pass(z, tmp, true); pass(tmp, z, false); }
+      for(let j = 0; j < H; j++) for(let i = 0; i < W; i++){ const o = j*W + i; if(!(z[o] > 0)) continue;
+        const u = (J.R.x0 + (i + 0.5)*J.R.res)/B, v = (J.R.y0 + (j + 0.5)*J.R.res)/B, kk = 1 - Math.abs(fbm(u/0.55, v/0.55, 71, 3));
+        z[o] += M.top*M.crinkle*(0.4 + kk*kk)*Math.min(1, z[o]/150); } }
+    const cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
     const cx = cv.getContext("2d"), im = cx.createImageData(W - 2, H - 2), d = im.data, K = M.K*B/J.R.res, L = M.land;
     const col = h => { for(let k = 1; k < L.length; k++) if(h <= L[k][0]){ const [a, ca] = L[k - 1], [b, cb] = L[k], t = (h - a)/(b - a); return [ca[0] + (cb[0] - ca[0])*t, ca[1] + (cb[1] - ca[1])*t, ca[2] + (cb[2] - ca[2])*t]; } return L[L.length - 1][1]; };
     const at = (i, j) => { const q = z[Math.max(0, Math.min(H - 1, j))*W + Math.max(0, Math.min(W - 1, i))]; return q !== q ? 0 : q < 0 ? -M.top*0.25 : q; };   // (the sea: well under the cliff's top, so its face shades)
@@ -160209,7 +160224,7 @@ function mapTerrain(grid){
       let c = col(h/M.top);
       if(z[Math.min(H - 1, j + 1)*W + i] < 0 || z[Math.min(H - 1, j + 2)*W + i] < 0) c = [150, 138, 116];   // (the cliff's face: rock)
       let sh = Math.max(0.62, Math.min(1.14, 1 - ((hl - hr) + (hu - hd))/M.top*K));   // (lit from the north-west: a rise facing the street in its shade)
-      if(h > 60 && (Math.floor(h/M.step) !== Math.floor(hr/M.step) || Math.floor(h/M.step) !== Math.floor(hd/M.step))) sh *= 0.86;
+      if(h > 60 && Math.max(Math.abs(h - hr), Math.abs(h - hd)) < M.step*0.4 && (Math.floor(h/M.step) !== Math.floor(hr/M.step) || Math.floor(h/M.step) !== Math.floor(hd/M.step))) sh *= 0.86;   // (none where they would crowd into a hatch: a steep face reads by its shade)
       d[p] = c[0]*sh; d[p + 1] = c[1]*sh; d[p + 2] = c[2]*sh; d[p + 3] = 255;
     }
     cx.putImageData(im, 0, 0);
