@@ -63797,11 +63797,6 @@ function houseCanopy(fn){
     /* ---- THE BACK: a crate table and chairs (a 70..134, b 120..164), a heap of stolen bikes (a 446..538, b 150..220), a cart of junk (a 580..624,
        b 108..142), the second mattress (a 502..628, b 230..318) and its clothes (a 452..492, b 252..282) ---- */
     items.push({ a: 492, b: 186, z: 0, solids: [solid(446, 538, 152, 222, 18, 'bikes')], draw: () => { bikeFlat(474, 176, 0, '#c83a2a'); bikeFlat(504, 200, 5, '#2a6ad0'); bikeFlat(488, 190, 10, '#e0c030'); } });
-    items.push({ a: 602, b: 125, z: 0, solids: [solid(580, 624, 108, 142, 56, 'cart')], draw: () => {
-      for(const [a, b] of [[586, 114], [618, 114], [586, 136], [618, 136]]) cyl(a, b, 0, 5, 3, '#1c1d20');
-      box(582, 622, 110, 140, 24, 48, '#5a5e64', '#6c7278', '#4a4e54');
-      for(const [a, b, r, col] of [[592, 120, 8, '#2f5f8f'], [608, 126, 9, '#c83a2a'], [598, 134, 7, '#e0c030'], [614, 118, 6, '#8a8e94']]) ball(a, b, 48 + r*0.6, r, col);
-      tube(580, 108, 52, 580, 142, 52, 2, '#c8352e'); } });
     runPiece(items, 502, 628, 230, 318, 21, (s0, s1) => [solid(s0, s1, 230, 318, 10, 'mattress')], () => {
       box(502, 628, 230, 318, 0, 10, '#cfc6ae', '#bdb39a', '#a39a82');
       for(const [a0, a1, b0, b1, col] of [[530, 570, 258, 288, '#b3a173'], [580, 612, 284, 310, '#9a8a5e']]) T(a0, a1, b0, b1, 10.2, col);
@@ -63848,7 +63843,7 @@ function houseCanopy(fn){
         draw: () => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { it.draw(); } finally { AOFF = a0; BOFF = b0; } } });
     const orig = items.slice(fixStart), nm = it => it.solids && it.solids[0] && it.solids[0].name;
     for(let i = fixStart; i < items.length; i++){ const it = items[i]; items[i] = moved(it, it.a < 333 ? 250 : 772, it.b > 340 ? 660 : 0); }
-    for(const [name, oa, ob] of [['bikes', 200, 450], ['mattress', 50, 600], ['clothes', 400, 250], ['trash', 0, 400], ['cart', 300, 600]])
+    for(const [name, oa, ob] of [['bikes', 200, 450], ['mattress', 50, 600], ['clothes', 400, 250], ['trash', 0, 400]])
       for(const it of orig) if(nm(it) === name && !(name === 'clothes' && it.a < 333)) items.push(moved(it, oa, ob));
     /* ---- THE GARAGE BAY: its walls (low, cut to the dado as near walls are: its back, b 220..250 over a 0..185 -- runs -- and its east side, a
        155..185, either side of its doorway b 300..400 -- runs); its big door at the front, rolled up on its tracks; the van nose in; along the west
