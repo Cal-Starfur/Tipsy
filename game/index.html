@@ -121544,13 +121544,23 @@ class WorldScene extends Phaser.Scene {
           run(hd.x0 - 10, a.y0, hd.x0 - 10, HY, -1, 0);
           corner(hd.x0, HY, 10, Math.PI, Math.PI*1.5);
           run(hd.x0, HY - 10, HARBOR.COAST_X, HY - 10, 0, -1);
+          /* LIGHTHOUSE KEY's stones under the water (Sir, 2026-11-29: "we lost the under water jetty"): the shelf and the sunk
+             boulders off the same stretch of the key's shore its stones follow, outward from the waterline */
+          const L = hg.light, I = lightKeyOf(L), kx = I[0]*BLOCK, ky = I[1]*BLOCK, N = Math.round(2*Math.PI*(L.r - 40)/133);
+          const phL = Math.atan2(L.y - ky, L.x - kx), span = N*133/(I[2]*BLOCK) + 0.15, M = 24;
+          const at = (ph, d) => { const r = ncIsleR(I, ph + Math.PI, 0) + d; return [kx + Math.cos(ph)*r, ky + Math.sin(ph)*r]; };
+          for(let i = 0; i < M; i++){ const p0 = phL - span/2 + span*i/M, p1 = p0 + span/M, e = Math.min(i + 0.5, M - i - 0.5)/3, k = Math.min(1, e);
+            for(const [d0, d1, al] of [[10, 170, 0.3], [170, 330, 0.14]]) out.push({ q: [at(p0, d0), at(p1, d0), at(p1, d1), at(p0, d1)], al: al*k }); }
+          for(let i = 0; i < N*2; i++) for(let row = 0; row < 3; row++){ const ph = phL - span/2 + span*(i + rr())/(N*2), k = Math.min(1, Math.min(i, N*2 - i)/4);
+            const [x, y] = at(ph, 40 + row*85 + rr()*50); out.push({ x, y, r: (75 - row*12)*(0.7 + rr()*0.6), rot: rr()*Math.PI, al: (0.34 - row*0.09)*k }); }
           }
-        return out.filter(st => st.band || st.arc || !ncIsleAt(st.x, st.y, 60)); })());   // (no stone laid over an island's sand)
+        return out.filter(st => st.band || st.arc || st.q || !ncIsleAt(st.x, st.y, 30)); })());   // (no stone laid over an island's sand)
       for(const st of sub){
         if(st.band){ const [x0, y0, x1, y1, nx, ny] = st.band;   // (the shallow shelf: two pale bands fading out)
           for(const [d0, d1, al] of [[0, 160, 0.3], [160, 320, 0.14]]) { const P = [this.W(x0 + nx*d0, y0 + ny*d0, 0.1), this.W(x1 + nx*d0, y1 + ny*d0, 0.1), this.W(x1 + nx*d1, y1 + ny*d1, 0.1), this.W(x0 + nx*d1, y0 + ny*d1, 0.1)];
             if(onScreen(P)) this.quadOn(g, P, 0x8fc2d2, al); }
           continue; }
+        if(st.q){ const P = st.q.map(([x, y]) => this.W(x, y, 0.1)); if(onScreen(P)) this.quadOn(g, P, 0x8fc2d2, st.al); continue; }
         if(st.arc){ const [cx, cy, r0, t0, t1] = st.arc, n = Math.max(3, Math.round((r0 + 320)*Math.abs(t1 - t0)/120));   // (the shelf round a corner)
           for(const [d0, d1, al] of [[0, 160, 0.3], [160, 320, 0.14]]) for(let i = 0; i < n; i++){ const a0 = t0 + (t1 - t0)*i/n, a1 = t0 + (t1 - t0)*(i + 1)/n;
             const P = [this.W(cx + Math.cos(a0)*(r0 + d0), cy + Math.sin(a0)*(r0 + d0), 0.1), this.W(cx + Math.cos(a1)*(r0 + d0), cy + Math.sin(a1)*(r0 + d0), 0.1),
