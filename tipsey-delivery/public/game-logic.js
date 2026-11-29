@@ -1957,7 +1957,10 @@ const FIGHT_HOLD = (() => {
       const at = worn ? { G: (a, b, z) => { const df = b - f, dh = z - h; return at0.G(a, f + dh, h - df); } } : at0;   // (worn: turned bit down -- its forward down, its up forward, the grip and battery back along his hip)
       const parts = {
         grip: () => hull(g, at, box(x - 2.2, x + 2.2, f - 2.4, f + 2.0, h - 9, h + 3), GRIP),
-        batt: () => { hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 13.5, h - 9), BATT); hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 10, h - 9), BODY_DK); },
+        /* (the battery and its yellow collar side by side, never one laid over the other -- the collar had been a slab across the battery's own
+           end and from behind it painted over the end nearer the eye: the nearer of the two goes on last) */
+        batt: (endToEye) => { const pack = () => hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 13.5, h - 10), BATT), collar = () => hull(g, at, box(x - 3.4, x + 3.4, f - 4.2, f + 4.4, h - 10, h - 9), BODY_DK);
+          if(endToEye){ collar(); pack(); } else { pack(); collar(); } },
         body: () => { hull(g, at, box(x - 3, x + 3, f - 6.5, f + 7, h + 2, h + 9), BODY); hull(g, at, box(x - 3, x + 3, f - 6.5, f + 7, h + 2, h + 3.2), BODY_DK);
                       hull(g, at, box(x - 2.4, x + 2.4, f - 7.6, f - 6.5, h + 3, h + 8), GRIP); },
         chuck: () => hull(g, at, ring(x, f + 7, h + 5.5, 2.4).concat(ring(x, f + 11.5, h + 5.5, 1.8)), CHUCK),
@@ -1972,9 +1975,9 @@ const FIGHT_HOLD = (() => {
         hull(g, at, box(x - 2.6, x + 2.6, f - 2.7, f + 2.9, h - 5.0, h + 1.0), S.c);
         hull(g, at, box(x - 1.0, x + 1.0, f + 2.4, f + 4.6, h + 0.4, h + 1.8), S.c); };
       const gripToEye = worn && at0.faceB < 0;   // (worn, the grip runs back: toward the eye when his back is turned)
-      if(!gripToEye){ parts.batt(); parts.grip(); if(!worn) fist(); }
+      if(!gripToEye){ parts.batt(false); parts.grip(); if(!worn) fist(); }
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
-      if(gripToEye){ parts.grip(); parts.batt(); }
+      if(gripToEye){ parts.grip(); parts.batt(true); }
     }
   };
 })();
@@ -101081,6 +101084,13 @@ function harborAnglers(){
   for(const f of H.fingers) if(!f.island && f.k > 0) add({ x: f.x0 + 70 + (f.k % 2)*60, y: f.y1 - 14, z: 8, th: Math.PI/2, seat: true, rod: 130, where: 'finger dock' });
   /* the island's pier, at its end facing out east */
   for(const f of H.fingers) if(f.island){ add({ x: f.x1 - 20, y: f.y + 30, z: 8, th: 0, rod: 160, where: 'island pier' }); add({ x: f.x1 - 160, y: f.y1 - 14, z: 8, th: Math.PI/2, seat: true, rod: 130, where: 'island pier' }); }
+  /* THE SOUTH MOLE (Sir, 2026-11-29: "fisherman fishing off the jetty"): standing up on its boulders round the head, casting
+     out to sea -- off its tip, its south side and its north side into the harbour mouth */
+  if(H.mole){ const M = H.mole, hx = M.head.x, hy = M.head.y, zR = 92;
+    add({ x: hx - 120, y: hy - 40, z: zR, th: Math.PI, rod: 210, where: 'south mole' });
+    add({ x: hx + 260, y: M.y1 - 110, z: zR, th: Math.PI/2, rod: 200, where: 'south mole' });
+    add({ x: hx + 1500, y: M.y1 - 110, z: zR, th: Math.PI/2, rod: 200, where: 'south mole' });
+    add({ x: hx + 700, y: M.y0 + 110, z: zR, th: -Math.PI/2, rod: 200, where: 'south mole' }); }
   /* the beach: surf casting at the water's edge, long rods out to sea */
   for(const y of [1400, 2900, 4600]) add({ x: H.MX0 + 70, y, th: Math.PI, rod: 230, lineZ: -2, where: 'beach', surf: true });
   return (harborAnglers.c = out);
@@ -119821,12 +119831,31 @@ class WorldScene extends Phaser.Scene {
         run(a.x0 - 10, a.y0, a.x0 - 10, a.y1, -1, 0);                        // the north arm's sea side, from the headland
         run(a.x1 + 10, a.y0 + 260, a.x1 + 10, a.y1, 1, 0);                   // ...and its harbour side
         run(a.x0, a.y1 + 10, a.x1, a.y1 + 10, 0, 1);                         // its tip
-        for(let k = 0; k < 40; k++){ const t = Math.PI*0.4 + k/40*Math.PI*1.2, off = m.head.r + 20 + rr()*200, r = 70*(0.7 + rr()*0.6);   // round the mole's head
-          out.push({ x: m.head.x + Math.cos(t)*off, y: m.head.y + Math.sin(t)*off, r, rot: rr()*Math.PI, al: 0.3 - (off - m.head.r)/200*0.18 }); }
-        return out; })());
+        /* (Sir, 2026-11-29: "missing a wrap around of the under water jetty"): the shelf turns every corner it meets -- round the
+           arm's tip on both sides, round the mole's head, and along the basin's north edge from the arm to the plaza */
+        const corner = (cx, cy, r0, t0, t1) => { out.push({ arc: [cx, cy, r0, t0, t1] });
+          const n = Math.max(2, Math.round((r0 + 160)*Math.abs(t1 - t0)/80));
+          for(let i = 0; i <= n; i++) for(let row = 0; row < 3; row++){ const t = t0 + (t1 - t0)*(i + rr()*0.6)/n, off = r0 + 30 + row*85 + rr()*50, r = (75 - row*12)*(0.7 + rr()*0.6);
+            out.push({ x: cx + Math.cos(t)*off, y: cy + Math.sin(t)*off, r, rot: rr()*Math.PI, al: 0.34 - row*0.09 }); } };
+        corner(a.x0, a.y1, 10, Math.PI, Math.PI/2);                          // the tip's west corner
+        corner(a.x1, a.y1, 10, Math.PI/2, 0);                                // ...and its east corner
+        corner(m.head.x, m.head.y, m.head.r + 10, Math.PI*1.5, Math.PI*0.5); // round the mole's head, north to south by the west
+        run(a.x1, hg.basin.y0 + 40, hg.plaza.x0 + 80, hg.basin.y0 + 40, 0, 1);   // the basin's north edge
+        { const hd = hg.head, HY = HARBOR.HEAD_Y0;   // the headland's sea wall, round its corner and east along the north shore; the light's platform all round
+          run(hd.x0 - 10, a.y0, hd.x0 - 10, HY, -1, 0);
+          corner(hd.x0, HY, 10, Math.PI, Math.PI*1.5);
+          run(hd.x0, HY - 10, HARBOR.COAST_X, HY - 10, 0, -1);
+          corner(hg.light.x, hg.light.y, hg.light.r + 10, -Math.PI*0.45, Math.PI*0.4); }   // (its sea side: Lighthouse Key's sand lies west of it)
+        return out.filter(st => st.band || st.arc || !ncIsleAt(st.x, st.y, 60)); })());   // (no stone laid over an island's sand)
       for(const st of sub){
         if(st.band){ const [x0, y0, x1, y1, nx, ny] = st.band;   // (the shallow shelf: two pale bands fading out)
           for(const [d0, d1, al] of [[0, 160, 0.3], [160, 320, 0.14]]) { const P = [this.W(x0 + nx*d0, y0 + ny*d0, 0.1), this.W(x1 + nx*d0, y1 + ny*d0, 0.1), this.W(x1 + nx*d1, y1 + ny*d1, 0.1), this.W(x0 + nx*d1, y0 + ny*d1, 0.1)];
+            if(onScreen(P)) this.quadOn(g, P, 0x8fc2d2, al); }
+          continue; }
+        if(st.arc){ const [cx, cy, r0, t0, t1] = st.arc, n = Math.max(3, Math.round((r0 + 320)*Math.abs(t1 - t0)/120));   // (the shelf round a corner)
+          for(const [d0, d1, al] of [[0, 160, 0.3], [160, 320, 0.14]]) for(let i = 0; i < n; i++){ const a0 = t0 + (t1 - t0)*i/n, a1 = t0 + (t1 - t0)*(i + 1)/n;
+            const P = [this.W(cx + Math.cos(a0)*(r0 + d0), cy + Math.sin(a0)*(r0 + d0), 0.1), this.W(cx + Math.cos(a1)*(r0 + d0), cy + Math.sin(a1)*(r0 + d0), 0.1),
+                       this.W(cx + Math.cos(a1)*(r0 + d1), cy + Math.sin(a1)*(r0 + d1), 0.1), this.W(cx + Math.cos(a0)*(r0 + d1), cy + Math.sin(a0)*(r0 + d1), 0.1)];
             if(onScreen(P)) this.quadOn(g, P, 0x8fc2d2, al); }
           continue; }
         const P = []; for(let i = 0; i < 6; i++){ const t = st.rot + i/6*Math.PI*2, q = st.r*(0.8 + 0.2*Math.sin(i*2.1 + st.rot*3)); P.push(this.W(st.x + Math.cos(t)*q, st.y + Math.sin(t)*q*0.8, 0.15)); }
@@ -129340,6 +129369,10 @@ class WorldScene extends Phaser.Scene {
         if(f.island){ school(8, f.x1 + 120, f.x1 + 700, f.y0 - 150, f.y1 + 350, 140); school(4, f.x1 - 400, f.x1, f.y1 + 160, f.y1 + 500, 120); }   // round the island pier
         else school(4, f.x0 - 100, f.x0 + 450, f.y1 + 150, f.y1 + 520, 120); }                  // under each finger's end
       for(const sp of BT_PLAN.SPOTS) school(6, sp.x - 750, sp.x - 200, sp.y - 300, sp.y + 300, 150);   // off the quay
+      if(hg.mole){ const M = hg.mole;   // round the south mole's head and along its sides, where its anglers cast
+        school(10, M.head.x - 800, M.head.x - 350, M.head.y - 500, M.head.y + 500, 170);
+        school(8, M.head.x, M.head.x + 2000, M.y1 + 300, M.y1 + 650, 170);
+        school(6, M.head.x + 200, M.head.x + 1400, M.y0 - 650, M.y0 - 300, 170); }
       return out; })());
     const draw = (x, y, z, ux, uy, sz, ph, al) => {
       const vx = -uy, vy = ux, len = 80*sz, wid = 22*sz, wag = Math.sin(now*9 + ph)*0.35;
@@ -129348,7 +129381,7 @@ class WorldScene extends Phaser.Scene {
       g.fillPoints([P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)], true);
       g.fillPoints([P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))], true);
       if((Math.floor(now*0.5 + ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*K*3.3)); } };
-    if(!(this.camX > a.x1 + 6000 + span || this.camX < a.x0 - span || this.camY < a.y0 - span || this.camY > hg.Y0 + span))
+    if(!(this.camX > a.x1 + 6000 + span || this.camX < (hg.mole ? hg.mole.head.x - 1000 : a.x0) - span || this.camY < a.y0 - span || this.camY > hg.Y0 + 1000 + span))
       for(const f of F){
         if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
         const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
