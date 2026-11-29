@@ -62165,30 +62165,27 @@ function houseCanopy(fn){
     const crateAt = (a, b, what) => items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 14, b + 14, 25, 'crate')], draw: () => partsCrate(a, b, what) });
     const lidAt = (a, b) => items.push({ a, b, z: 0, draw: () => { box(a - 24, a + 24, b - 18, b + 18, 0, 3, botCol.top, botCol.side, botCol.end); F(a - 24, a + 24, 0.5, 2.5, botCol.stripe, null, 0, b + 18.2); } });
     const stackAt = (a, b) => items.push({ a, b, z: 0, solids: [solid(a - 9, a + 9, b - 9, b + 9, 30, 'wheels')], draw: () => { for(let k = 0; k < 5; k++){ cyl(a, b, k*5, k*5 + 5, 8, botCol.tyre); plateCircle(a, b, k*5 + 5.1, 3, botCol.hub, null, 0); } } });
-    /* THE PILE OF PARTS (Sir, 2026-11-28: "there should be a pile of parts some where"): in the house, on the floor of its middle, a heap of what has come
-       off them -- lids, wheels, side panels with their stripes, boards, battery packs, flags snapped off, wire -- one piece, its parts laid back
-       to front (by a + b, the nearer later) and each on what is under it (z0 the top of the one it lies on: W37) */
-    { const PA = 900, PB = 600, C = 36;   // (in the house's middle, never the garage: that is where the van pulls in -- Sir, 2026-11-29)
-      /* (laid in cells C apart, each a stack bottom to top -- the bigger part under, the smaller on it; the middle cells piled highest) */
-      const H = { lid: 4, panel: 3, wheel: 7, batt: 9, board: 2, flag: 0 };
-      /* (its rows staggered and each cell nudged off the grid, each part on the one under shifted a little -- a heap, not a tray -- but always
-         resting on it: the shift less than what it overhangs) */
-      const stacks = [
-        [-2, -1, ['lid', 'board']], [-1, -1, ['panel', 'wheel']], [0, -1, ['lid', 'panel', 'batt']], [1, -1, ['wheel']],
-        [-2, 0, ['panel', 'board']], [-1, 0, ['lid', 'panel', 'lid', 'wheel', 'flag']], [0, 0, ['panel', 'lid', 'wheel', 'batt', 'board']], [1, 0, ['lid', 'batt']],
-        [-2, 1, ['wheel']], [-1, 1, ['lid', 'panel', 'board']], [0, 1, ['panel', 'wheel']], [1, 1, ['lid']] ]
-        .map(([i, j, st], n) => ({ a: PA + i*C + C/2 + (j === 0 ? C/2 : 0) + ((n*37) % 9) - 4, b: PB + j*C + ((n*53) % 7) - 3, st, n }))
-        .sort((p, q) => (p.a + p.b) - (q.a + q.b));
+    /* THE PILES OF PARTS (Sir, 2026-11-28/29: "there should be a pile of parts some where"; "the parts need to be things that aren't seen from just
+       the exterior. what else would have value in this type of robot"; "each piece in its own pile. they are tweekers harvesting"): what is worth
+       taking out of a delivery robot, each kind heaped on its own on the house's floor (never the garage, where the van pulls in): the battery
+       packs, the lidar pucks, the camera bars, the hub motors (their copper windings), the computers (finned heatsinks), the copper wire coiled,
+       the circuit boards. Each pile its own piece; in it, stacks in cells, each part resting on the one under, the cells back to front (W37) */
+    { const H = { batt: 9, lidar: 11, cam: 4, motor: 6, cpu: 7, coil: 5, board: 1.5 };
       const part = (k, a, b, z) => {
-        if(k === 'lid'){ box(a - 16, a + 16, b - 14, b + 14, z, z + 4, botCol.top, botCol.side, botCol.end); F(a - 16, a + 16, z + 0.5, z + 2.5, botCol.stripe, null, 0, b + 14.2); }
-        else if(k === 'panel'){ box(a - 15, a + 15, b - 11, b + 11, z, z + 3, botCol.top, botCol.side, botCol.end); T(a - 15, a + 15, b - 2, b + 3, z + 3.1, botCol.stripe); }
-        else if(k === 'wheel'){ cyl(a, b, z, z + 7, 8, botCol.tyre); plateCircle(a, b, z + 7.1, 3.2, botCol.hub, null, 0); }
-        else if(k === 'batt') box(a - 7, a + 7, b - 6, b + 6, z, z + 9, '#3c8a4a', '#2f6f3a', '#245a2e');
-        else if(k === 'board') box(a - 6, a + 6, b - 5, b + 5, z, z + 2, '#4a6fa8', '#3a5a8a', '#2f4a72');
-        else if(k === 'flag'){ tube(a - 6, b, z, a + 12, b - 4, z + 3, 0.9, '#9aa0a6'); poly([P(a + 12, b - 4, z + 3), P(a + 4, b - 3, z + 7), P(a + 9, b - 4, z + 12)], botCol.stripe, null); } };
-      items.push({ a: PA, b: PB, z: 0, solids: [solid(PA - 2*C, PA + 2*C, PB - C - 16, PB + C + 16, 30, 'parts')], draw: () => {
-        poly([P(PA - 84, PB - 30, 0.6), P(PA - 24, PB - 60, 0.6), P(PA + 64, PB - 54, 0.6), P(PA + 84, PB + 14, 0.6), P(PA + 40, PB + 60, 0.6), P(PA - 70, PB + 54, 0.6)], 'rgba(40,38,34,.3)', null);   // (its oil, under it)
-        for(const S of stacks){ let z = 0; S.st.forEach((k, m) => { const da = m ? (((S.n + m)*29) % 5) - 2 : 0, db = m ? (((S.n + m)*31) % 5) - 2 : 0; part(k, S.a + da, S.b + db, z); z += H[k]; }); } } }); }
+        if(k === 'batt'){ box(a - 8, a + 8, b - 6, b + 6, z, z + 9, '#2c3a30', '#24302a', '#1c2620'); F(a - 8, a + 8, z + 3, z + 5, '#e0c030', null, 0, b + 6.2);
+          for(const [da, col] of [[-4, '#c8352e'], [4, '#1d1f23']]) cyl(a + da, b, z + 9, z + 10.5, 1.6, col); }
+        else if(k === 'lidar'){ cyl(a, b, z, z + 4, 6, '#2a2c30'); cyl(a, b, z + 4, z + 9, 5, '#5aa0bc'); F(a - 1, a + 3, z + 5, z + 8, 'rgba(255,255,255,.45)', null, 0, b + 4.6); cyl(a, b, z + 9, z + 11, 5.6, '#2a2c30'); }   // (its glass window round, a glint on it)
+        else if(k === 'cam'){ box(a - 9, a + 9, b - 2.5, b + 2.5, z, z + 4, '#26282c', '#1d1f23', '#16181b'); for(const da of [-5, 5]) F(a + da - 1.6, a + da + 1.6, z + 0.8, z + 3.2, '#4a6a8a', null, 0, b + 2.7); }
+        else if(k === 'motor'){ cyl(a, b, z, z + 6, 8, '#7a8088'); plateCircle(a, b, z + 6.1, 6.4, '#b87333', null, 0); for(let q = 0; q < 8; q++){ const t = q/8*Math.PI*2; tube(a + Math.cos(t)*3, b + Math.sin(t)*3, z + 6.2, a + Math.cos(t)*6, b + Math.sin(t)*6, z + 6.2, 0.6, '#8a5220'); } plateCircle(a, b, z + 6.3, 2.6, '#c8ccd2', null, 0); }   // (its steel case, the copper windings on its face, the axle)
+        else if(k === 'cpu'){ box(a - 7, a + 7, b - 5, b + 5, z, z + 7, '#c8ccd2', '#b0b5bc', '#9aa0a6'); for(let da = -5; da <= 5; da += 2.5) T(a + da - 0.5, a + da + 0.5, b - 4, b + 4, z + 7.1, '#7e848c'); }
+        else if(k === 'coil'){ cyl(a, b, z, z + 5, 7, '#c87a3a'); plateCircle(a, b, z + 5.1, 2.8, '#3a2a1a', null, 0); }
+        else if(k === 'board'){ box(a - 6, a + 6, b - 4.5, b + 4.5, z, z + 1.5, '#3c7a4a', '#2f6f3a', '#245a2e'); F(a - 3, a + 1, z + 1.6, z + 1.6, '#1d1f23', null, 0, b); T(a - 3, a + 1, b - 2, b + 1, z + 1.6, '#1d1f23'); } };
+      /* (a pile: its cells -- [da, db, how many], 20 across and 18 deep, wider than any part -- the middle ones highest, the stacks a touch off true) */
+      const CELLS = [[-20, -9, 1], [0, -9, 3], [20, -9, 1], [-10, 9, 2], [10, 9, 2]].sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+      const pileAt = (k, a, b) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 22, b + 22, 24, 'parts')], draw: () => {
+        for(const [da, db, n] of CELLS){ let z = 0; for(let m = 0; m < n; m++){ part(k, a + da + (m ? ((da + m*3) % 3) - 1 : 0), b + db + (m ? ((db + m*5) % 3) - 1 : 0), z); z += H[k]; } } } });
+      pileAt('batt', 780, 580); pileAt('lidar', 860, 580); pileAt('cam', 940, 580); pileAt('motor', 1020, 580);
+      pileAt('cpu', 800, 670); pileAt('coil', 890, 670); pileAt('board', 980, 670); }
     /* in the garage: two waiting, one with its lid off, one up on blocks, a shell, the crates of what came off them */
     botAt(300, 560, 'whole'); botAt(330, 640, 'whole');
     botAt(110, 600, 'lid'); lidAt(110, 660);
@@ -62197,7 +62194,7 @@ function houseCanopy(fn){
     /* in the house: one on the floor by the bench with its lid off, a shell, one up on blocks, crates */
     botAt(700, 400, 'lid'); lidAt(760, 400);
     botAt(980, 300, 'blocks'); stackAt(1032, 300);
-    botAt(780, 1170, 'shell'); crateAt(980, 1040, 'boards'); crateAt(1020, 1080, 'wheels');
+    botAt(780, 1170, 'shell');
     /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
     items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
