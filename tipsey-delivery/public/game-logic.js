@@ -34364,10 +34364,18 @@ function lrHold(s){
     /* Jade's crate of records before her in both hands: the crate, the sleeves' tops standing out of it */
     crate: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 6;
       hull(g, at, box(-13, 13, f - 8, f + 8, h, h + 12), 0xb8945f); for(let k = 0; k < 4; k++) hull(g, at, box(-11, 11, f - 6 + k*3.4, f - 5 + k*3.4, h + 12, h + 16), LR_TINT[k + 1]); },
-    /* Otis's guitar held across him: the body (its two bouts), the sound hole, the neck up to his left, the head */
-    guitar: (g, p, K, at) => { if(!at) return; const f = Math.min(at.hand[0] + 3, 12), h = at.hand[1] - 2;   // (against his front, not out at the hands' reach)
-      hull(g, at, disc(3, f, h - 4, 9, 9, 2), 0xd8782c); hull(g, at, disc(-3, f, h + 6, 7, 7, 2), 0xe8923a); hull(g, at, disc(0, f + 2.2, h + 2, 2.6, 2.6, 0.2), 0x2a1c14);
-      hull(g, at, box(-24, -6, f - 1.2, f + 1.2, h + 10, h + 13.5), 0x3a2a1c); hull(g, at, box(-31, -24, f - 1.4, f + 1.4, h + 12, h + 17), 0x2a1c14); } });
+    /* OTIS'S GUITAR, held to play (Sir, 2026-11-29: "the holding of the guitar could be done a lot better"): the body flat against his front
+       at the hips, a touch to his strumming side; the neck across his chest, rising to his far shoulder, where the far hand frets it; the near
+       hand over the sound hole. Laid out from his own shoulder height (at.mouth), not from the hand: the hand comes to the guitar, never the
+       guitar to the hand. Back to front: the lower bout, the upper bout, the sound hole and bridge, the neck (a bar from the body's shoulder to
+       the head, its hull), the head */
+    guitar: (g, p, K, at) => { if(!at) return; const sd = at.a >= 0 ? 1 : -1, hR = at.mouth[0] - 1, sh = at.mouth[1] - hR*0.6, f = 9.5, hc = sh*0.56, xc = sd*2.5;
+      const along = (t, w, f0, f1) => { const x0 = xc - sd*7, h0 = hc + 7, x1 = xc - sd*33, h1 = hc + 24, xa = x0 + (x1 - x0)*t, ha = h0 + (h1 - h0)*t;
+        return box(xa - w, xa + w, f0, f1, ha - w, ha + w); };
+      hull(g, at, disc(xc + sd*1.5, f, hc - 2, 9.5, 8.5, 1.6), 0xd8782c); hull(g, at, disc(xc - sd*2.5, f, hc + 6, 7.5, 6.5, 1.6), 0xe8923a);
+      hull(g, at, disc(xc - sd*1, f + 1.7, hc + 2.5, 2.6, 2.4, 0.2), 0x2a1c14); hull(g, at, box(xc + sd*1.5 - 3.5, xc + sd*1.5 + 3.5, f + 1.5, f + 2.2, hc - 5.5, hc - 4.3), 0x3a2a1c);
+      hull(g, at, along(0, 1.6, f + 0.4, f + 2).concat(along(1, 1.3, f + 0.4, f + 2)), 0x3a2a1c);
+      hull(g, at, along(1, 1.3, f + 0.2, f + 2).concat(along(1.22, 1.9, f + 0.2, f + 2)), 0x2a1c14); } });
 }
 function lrBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -34393,7 +34401,7 @@ function lrPose(s, m, now, P){
   if(s.look !== 'visitor'){
     if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Marcus at the counter: both hands on it)
     /* Otis: the guitar across him, his right hand strumming, his head nodding to it */
-    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.12 + 0.03*w, 0.16]; P.bend = [1.75, 1.9]; P.headTilt = 0.12 + 0.06*Math.sin(now*0.004); P.hold = H.guitar; P.holdRaised = true; return; }
+    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.3, 0.05 + 0.03*w]; P.bend = [0.75, 1.25]; P.armOut = [0.12, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hold = H.guitar; P.holdRaised = true; return; }
     /* Jade: a crate in her hands walking; at a bin or the shelves, a hand down filing the new stock */
     if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.3 + 0.08*w]; P.bend = [0.25, 0.6]; P.headTilt = 0.3; return; }
     P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.crate; return;
@@ -34416,12 +34424,12 @@ function lrDrawState(s, m, now, q){
     /* (out of the door with what they paid for; carried to the counter before paying, never out unpaid) */
     if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; lrCarry(P, H); q.pose = P; } }
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.crate };
-    else if(s.id === 'player') q.pose = { lift: [0.12, 0.16], bend: [1.75, 1.9], hold: H.guitar, holdRaised: true }; }
+    else if(s.id === 'player') q.pose = { lift: [0.3, 0.05], bend: [0.75, 1.25], armOut: [0.12, 0], hold: H.guitar, holdRaised: true }; }
 }
 walkinStaff(LR_IN.name, [
   { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
   { id: 'floor', role: 'sales assistant', seed: 0x0b902, lookFn: () => LR_FAMILY.jade, posts: [[150, 226, Math.PI/2, 6000, true], [300, 386, Math.PI/2, 6000, true], [220, 80, -Math.PI/2, 5000, true], [640, 80, -Math.PI/2, 4000, true]] },
-  { id: 'player', role: 'musician', seed: 0x0b903, lookFn: () => LR_FAMILY.otis, posts: [[690, 560, Math.PI*0.55, 20000, true], [660, 590, Math.PI*0.6, 12000, true]] },
+  { id: 'player', role: 'musician', seed: 0x0b903, lookFn: () => LR_FAMILY.otis, posts: [[700, 540, Math.PI*0.4, 20000, true], [680, 570, Math.PI*0.45, 12000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0b911, look: 'visitor', life: 'browse', only: LR_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0b912, look: 'visitor', life: 'browse', only: LR_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0b913, look: 'visitor', life: 'browse', only: LR_SHOW },
@@ -34432,7 +34440,7 @@ walkinLife(LR_IN.name, { keep: [[438, 490, 0, 2000]], looks: [
   { id: 'shelves', spots: [[100, 80, -Math.PI/2], [300, 80, -Math.PI/2]] },
   { id: 'new', spots: [[540, 70, -Math.PI/2]] },
   { id: 'listen', spots: [[84, 560, Math.PI], [84, 600, Math.PI]] },
-  { id: 'otis', spots: [[580, 470, Math.PI*0.25], [560, 560, 0]] },
+  { id: 'otis', spots: [[640, 640, -Math.PI*0.3], [570, 600, -Math.PI*0.1]] },
   { id: 'window', spots: [[280, 600, Math.PI/2]] },
   { id: 'till', spots: [[680, 196, -Math.PI/2], [740, 196, -Math.PI/2]] },
 ], browseNext: lrBrowseNext, pose: lrPose, drawState: lrDrawState });
@@ -68169,11 +68177,11 @@ function houseCanopy(fn){
     items.push({ a: 740, b: 520, z: 0, solids: [solid(718, 762, 506, 532, 54, 'amp')], draw: () => {
       box(718, 762, 506, 532, 0, 54, blk, blkF, blkS); F(722, 758, 6, 42, '#3a3e44', null, 0, 532.1); discF(740, 532.2, 24, 13, '#2a2c30');
       F(722, 758, 44, 50, '#c8b070', null, 0, 532.2); for(let k = 0; k < 5; k++) cyl(726 + k*7, 528, 54, 56, 1.2, steel, '#e8ecf0'); } });
-    items.push({ a: 744, b: 612, z: 0, solids: [{ name: 'guitar stand', c: [744, 612], r: 12, h: 90 }], draw: () => {
-      tube(744, 606, 0, 744, 612, 22, 1, blk); for(const d of [-8, 8]) tube(744 + d, 616, 0, 744, 612, 22, 1, blk);
-      const body = (cz, r) => { const pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(744 + Math.cos(t)*r, 614, cz + Math.sin(t)*r)); } poly(pts, '#c2452e', '#8a2e24', 0.8); };
-      body(26, 12); body(42, 9.6); discF(744, 614.2, 36, 3.2, blk); box(742.6, 745.4, 612, 614, 50, 86, '#3a2a1c', '#3a2a1c', '#2a1c14'); box(741.6, 746.4, 612, 614, 86, 94, '#2a1c14', '#2a1c14', '#1c1410');
-      tube(744, 611, 86, 744, 606, 62, 0.8, blk); } });
+    items.push({ a: 752, b: 468, z: 0, solids: [{ name: 'guitar stand', c: [752, 468], r: 12, h: 90 }], draw: () => {
+      tube(752, 462, 0, 752, 468, 22, 1, blk); for(const d of [-8, 8]) tube(752 + d, 472, 0, 752, 468, 22, 1, blk);
+      const body = (cz, r) => { const pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(752 + Math.cos(t)*r, 470, cz + Math.sin(t)*r)); } poly(pts, '#c2452e', '#8a2e24', 0.8); };
+      body(26, 12); body(42, 9.6); discF(752, 470.2, 36, 3.2, blk); box(742.6, 745.4, 468, 470, 50, 86, '#3a2a1c', '#3a2a1c', '#2a1c14'); box(741.6, 746.4, 468, 470, 86, 94, '#2a1c14', '#2a1c14', '#1c1410');
+      tube(752, 467, 86, 752, 462, 62, 0.8, blk); } });
     items.push({ a: 640, b: 534, z: 0, solids: [{ name: 'mic stand', c: [640, 534], r: 10, h: 150 }], draw: () => {
       plateCircle(640, 534, 0.5, 10, '#3a3e44', blk, 0.6); cyl(640, 534, 0, 120, 1.2, blk, '#3a3e44'); tube(640, 534, 120, 662, 548, 140, 1, blk);
       ball(664, 549, 143, 2.6, '#3a3e44', '#6a7076'); } });
