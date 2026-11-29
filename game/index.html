@@ -7152,7 +7152,7 @@ const FURNISH_CLEAR = 340;
 const FURNISH_SPACING = 250;
 const FURNISH_GAP     = 0.34;
 /* THE TOWN'S RELIEF ON THE GROUND (hillShadeGround): the map's shade in cells of res, at most darkA dark or litA light */
-const HILL_SHADE = { res: 100, gain: 9, darkA: 0.5, litA: 0.34, min: 0.01, dark: 0x1c2a22, lit: 0xfff6e0 };
+const HILL_SHADE = { res: 100, gain: 7, blur: 3, darkA: 0.26, litA: 0.2, min: 0.01, dark: 0x1c2a22, lit: 0xfff6e0 };
 /* the ground cache's dials (see GROUND CACHE in WorldScene) */
 /* S 1024, not 512: the pass's culling is coarse, so a 512 tile cost 90% of a
    whole-screen pass (4.2 ms vs 4.6, headless) for a fifth of its area --
@@ -122907,6 +122907,10 @@ class WorldScene extends Phaser.Scene {
     for(let j = 1; j < ny - 1; j++) for(let i = 1; i < nx - 1; i++){ const o = j*nx + i;
       SH[o] = Math.max(-1, Math.min(1, ((Z[o - 1] - Z[o + 1]) + (Z[o - nx] - Z[o + nx]))*MAP_TOPO.K*80/r*HS.gain)); }
     const BM = this.route && this.route.grid && this.route.grid.blockByIJ;
+    /* softened: a few box passes over the shade, so light turns to shade over a knoll, never in a step */
+    for(let pass = 0; pass < HS.blur; pass++){ const T2b = SH.slice();
+      for(let j = 2; j < ny - 2; j++) for(let i = 2; i < nx - 2; i++){ const o = j*nx + i;
+        SH[o] = (T2b[o]*4 + T2b[o - 1] + T2b[o + 1] + T2b[o - nx] + T2b[o + nx])/8; } }
     const ink = v => v > 0 ? HS.lit : HS.dark, al = v => Math.abs(v)*(v > 0 ? HS.litA : HS.darkA);
     for(let j = 1; j < ny - 2; j++) for(let i = 1; i < nx - 2; i++){
       const o = j*nx + i, s00 = SH[o], s10 = SH[o + 1], s01 = SH[o + nx], s11 = SH[o + nx + 1];
