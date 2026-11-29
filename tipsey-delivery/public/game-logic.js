@@ -161090,10 +161090,6 @@ function riverPieces(grid){
           add(3, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, SW + D + 60, 0), P(r, a0, SW + D + 60, 0)], 'pave', 1);
           add(4, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, WH + eb + 14, 0), P(r, a0, WH + ea + 14, 0)], 0x7a6f58, 1); } }   // (its lip: the bank's earth along the quay's edge, over the slabs)                 // (east: from the bank's lip, over the sunk water's reach where it is steep)
     }
-    if(r.north){ /* the quay paved right to the hills' foot and the bank's lip, west of the head (no lawn left in the slabs' steps) */
-      const pL = -SW - 640, pR = -WH - hillBankW(r.y) - 4, m = 14, toeA = p => { try { return mirEdge(0, r.x + p) - r.y; } catch(e){ return 0; } };
-      for(let i = 0; i < m; i++){ const p0 = pL + (pR - pL)*i/m, p1 = pL + (pR - pL)*(i + 1)/m, t0 = toeA(p0), t1 = toeA(p1);
-        if(t0 < 240 && t1 < 240) add(3, [P(r, t0, p0, 0), P(r, t1, p1, 0), P(r, 240, p1, 0), P(r, 240, p0, 0)], 'pave', 1); } }
     for(let k = 0; k < n; k++){ const a0 = wS + (wl1 - wS)*k/n, a1 = wS + (wl1 - wS)*(k + 1)/n;
       if(r.sand){ /* through the beach the cut is no wall: the sand slopes down to the water, as wide as it falls (a deep channel's
                      side through a dune would read as a cliff of sand) */
@@ -161184,8 +161180,6 @@ function riverTiles(grid){
   for(const r of RR.runs){
     if(r.sand) continue;
     for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : (r.north || r.nb === 'board') ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
-      if(r.north && sd < 0) for(let xx = Math.floor((r.x - SW - 640)/T2)*T2; xx + T2 <= r.x - WH - hillBankW(r.y) - 4; xx += T2){
-        const t = Math.max(mirEdge(0, xx), mirEdge(0, xx + T2)); tileRect(xx, t, xx + T2, Math.ceil((r.y + 240)/T2)*T2, false); }
       if(r.north){ /* the head: slabs right to each bank's lip, the ones it crosses cut along it (laid clipped in the finish) */
         const lip = sd < 0 ? (y => r.x - WH - hillBankW(y)*riverHeadEase((y - r.y)/RIVER_HEAD) - 4) : (y => r.x + WH + Math.max(C, riverHeadE(r.y, y - r.y)) + 14);
         edgeTiles(lip, sd < 0, r.y, r.y + RIVER_HEAD + (sd < 0 ? 0 : 0), sd < 0 ? r.x - SW : r.x + pB); }
