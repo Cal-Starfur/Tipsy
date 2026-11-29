@@ -62193,8 +62193,6 @@ function houseCanopy(fn){
     items.push({ a: 595, b: 519, z: 0, draw: () => { for(let k = 0; k < 3; k++) box(579 + k*2, 611 + k*2, 505 - k, 535 - k, k*4, k*4 + 4, '#d9b77a', '#c8a464', '#b0904e'); } });
     for(const [a, b] of [[449, 567], [577, 567], [439, 455], [622, 640], [302, 330], [622, 300]]) items.push({ a, b, z: 0, draw: () => { cyl(a, b, 0, 4, 2.2, '#c0c4c8'); } });
     items.push({ a: 307, b: 365, z: 0, solids: [solid(289, 325, 345, 385, 16, 'clothes')], draw: () => { for(const [a, b, r, col] of [[299, 355, 9, '#3a4a6a'], [315, 359, 8, '#8a3a3a'], [303, 373, 9, '#5a5a5a'], [317, 375, 7, '#c8b070']]) ball(a, b, 6, r, col); } });
-    items.push({ a: 604, b: 612, z: 0, solids: [solid(582, 626, 589, 635, 22, 'trash')], draw: () => {
-      for(const [a, b, r] of [[592, 597, 12], [612, 601, 11], [600, 621, 13], [618, 623, 10]]){ ball(a, b, r*0.9, r, '#1d1f23'); ball(a, b, r*1.9, 3, '#2a2d33'); } } });
     /* THE HOUSE'S FIXTURES MOVED WITH IT (Sir, 2026-11-28: "can we make both of them bigger with out haveing the house wrapp behind the garage?"): the
        room 172 wider to the west, the house 490 across (a 370..860), the door's lane now a 505..597; what stood west of the old lane (a < 333) goes
        +90, to the house's west wall, the rest +172 -- the shift is the frame's (AOFF), so their numbers stay as drawn, as the cottage's are */
@@ -62208,7 +62206,7 @@ function houseCanopy(fn){
         draw: () => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { it.draw(); } finally { AOFF = a0; BOFF = b0; } } });
     const orig = items.slice(fixStart), nm = it => it.solids && it.solids[0] && it.solids[0].name;
     for(let i = fixStart; i < items.length; i++){ const it = items[i]; items[i] = moved(it, it.a < 333 ? 250 : 772, it.b > 340 ? 660 : 0); }
-    for(const [name, oa, ob] of [['bikes', 200, 450], ['mattress', 50, 600], ['clothes', 400, 250], ['trash', 0, 400]])
+    for(const [name, oa, ob] of [['bikes', 200, 450], ['mattress', 50, 600], ['clothes', 400, 250]])
       for(const it of orig) if(nm(it) === name && !(name === 'clothes' && it.a < 333)) items.push(moved(it, oa, ob));
     /* ---- THE GARAGE BAY: its walls (low, cut to the dado as near walls are: its back, b 220..250 over a 0..185 -- runs -- and its east side, a
        155..185, either side of its doorway b 300..400 -- runs); its big door at the front, rolled up on its tracks; the van nose in; along the west
@@ -62225,8 +62223,8 @@ function houseCanopy(fn){
       const ySofa = (a, b) => { box(a - 46, a + 46, b - 19, b + 19, 0, 30, '#9c7c48', '#8a6a3a', '#76592f'); box(a - 46, a + 46, b - 19, b - 8, 30, 62, '#9c7c48', '#8a6a3a', '#76592f');
         box(a - 46, a - 37, b - 8, b + 19, 30, 46, '#9c7c48', '#8a6a3a', '#76592f'); box(a - 37, a - 1, b - 8, b + 19, 30, 37, '#a88a54', '#9c7c48', '#86683f'); box(a + 37, a + 46, b - 8, b + 19, 30, 46, '#9c7c48', '#8a6a3a', '#76592f'); };
       const R = { box: [yBox, 12, 9, 14], wheel: [yWheel, 15, 15, 2], bags: [yBags, 24, 22, 22], bin: [yBin, 14, 14, 34], mat: [yMat, 32, 48, 9], sofa: [ySofa, 48, 20, 62] };
-      for(const [k, a, b] of [['box', 50, 60], ['wheel', 90, 100], ['bags', 240, 110], ['sofa', 380, 100], ['bin', 470, 36], ['bin', 470, 70], ['mat', 170, 220],
-                              ['bags', 330, 250], ['box', 450, 260], ['bags', 465, 460], ['wheel', 465, 1010], ['bin', 466, 1200], ['bags', 462, 1280]]){
+      for(const [k, a, b] of [['box', 50, 60], ['wheel', 90, 100], ['sofa', 380, 100], ['bin', 470, 36], ['bin', 470, 70], ['mat', 170, 220],
+                              ['box', 450, 260], ['wheel', 465, 1010], ['bin', 466, 1200]]){
         const [fn, ra, rb, h] = R[k];
         /* (behind the garage, its tall back wall stands in front of them: keyed before it, their own order kept -- dk) */
         items.push({ a, b, z: 0, dk: b < GB0 - GW ? (a + b)*0.3 : undefined, solids: [solid(a - ra, a + ra, b - rb, b + rb, h, 'junk')], draw: () => fn(a, b) }); } }
@@ -105744,14 +105742,14 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
    (along 380..430) and the gang's posts. Solid where it stands (twkJunkSolid). */
 const TWK_JUNK = [
   { k: 'sofa', al: 200, lat: -110 }, { k: 'bikewheel', al: 80, lat: -70 }, { k: 'cart', al: 275, lat: -32 }, { k: 'mattress', al: 555, lat: -118 },
-  { k: 'bags', al: 505, lat: -34 }, { k: 'bin', al: 548, lat: -12 }, { k: 'bin', al: 580, lat: -14 },
+  { k: 'bin', al: 548, lat: -12 }, { k: 'bin', al: 580, lat: -14 },
   { k: 'trash', al: 120, lat: -22 }, { k: 'can', al: 330, lat: -128 }, { k: 'paper', al: 455, lat: -64 }, { k: 'can', al: 40, lat: -140 }, { k: 'trash', al: 340, lat: -70 },
   /* THE SIDE YARD (Sir, 2026-11-28: "it can fill all the side and back yard too"): the strip between the house and the corner (along 5..60) */
-  { k: 'bags', al: 32, lat: -205 }, { k: 'fridge', al: 30, lat: -280 }, { k: 'pallets', al: 32, lat: -370 }, { k: 'barrel', al: 28, lat: -455 }, { k: 'box', al: 30, lat: -530 },
+  { k: 'fridge', al: 30, lat: -280 }, { k: 'pallets', al: 32, lat: -370 }, { k: 'barrel', al: 28, lat: -455 }, { k: 'box', al: 30, lat: -530 },
   { k: 'can', al: 45, lat: -330 }, { k: 'paper', al: 20, lat: -590 },
   /* THE BACK YARD (behind the house, lat -630..-710) */
   { k: 'junker', al: 300, lat: -672 }, { k: 'barrel', al: 70, lat: -665 }, { k: 'pallets', al: 150, lat: -668 }, { k: 'sofa', al: 500, lat: -666 },
-  { k: 'bags', al: 440, lat: -686 }, { k: 'bikeframe', al: 565, lat: -690 }, { k: 'trash', al: 220, lat: -650 }, { k: 'can', al: 400, lat: -700 }
+  { k: 'bikeframe', al: 565, lat: -690 }, { k: 'trash', al: 220, lat: -650 }, { k: 'can', al: 400, lat: -700 }
 ];
 const TWK_JUNK_R = { sofa: 52, tyres: 20, box: 16, cart: 28, bags: 32, bin: 15, fridge: 20, pallets: 32, barrel: 15, junker: 70 };
 function twkYardAt(al, lat){ const Hd = TWK.hide, e = Hd && Hd.house.e; return e ? edgePt(e, al, lat) : null; }
@@ -105847,8 +105845,8 @@ function twkJunkDraw(scene, g, J, x, y){
    yard and all around this house"): the same junk laid along the room's own front -- its house and its garage, b past its front wall, in the
    room's frame through its view -- clear of the driveway (a 0..400) and the front path (the door's lane). [kind, a, b] */
 const TWK_JUNK_ROOM = [
-  ['bags', 440, 1395], ['bikeframe', 520, 1440], ['box', 600, 1405], ['bottles', 760, 1520], ['bikewheel', 1150, 1520], ['box', 1440, 1520], ['bottles', 270, 1530], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
-  ['box', 1050, 1420], ['can', 1010, 1530], ['bags', 1250, 1400], ['bin', 1300, 1392], ['bin', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
+  ['bikeframe', 520, 1440], ['box', 600, 1405], ['bottles', 760, 1520], ['bikewheel', 1150, 1520], ['box', 1440, 1520], ['bottles', 270, 1530], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
+  ['box', 1050, 1420], ['can', 1010, 1530], ['bin', 1300, 1392], ['bin', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
   ['paper', 1385, 1525], ['bikewheel', 425, 1490], ['trash', 30, 1545], ['can', 380, 1540] ];
 function twkJunkRoomAt(scene){
   const pk = scene._inside; if(!pk || pk.name !== TW_IN.name || !pk.view) return null;
