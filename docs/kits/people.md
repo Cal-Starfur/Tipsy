@@ -64,3 +64,6 @@
 6. **The −π/2 is written at each caller** (27 of 60 call sites leave it out). Fix: `drawPerson(heading, look, state)`.
 7. **No separation off the street.** Only route and city walkers step round each other.
 8. **Shoulder scraps (`people_hull.js` *shard*):** the vests' (business, worker -- the vest reached out over the far arm) fixed 2026-11-20. What it still lists (11 at view 1) are glimpses of the far arm behind the body -- a sliver of an arm swinging back, the far shoulder past the neck as they reach forward -- the right shapes; a review list, not a gate. The far arm no longer paints over the body anywhere (*over*: none).
+
+**The fighters' moves (FIGHT_MOVES, fightPose; Sir, 2026-11-29)**: the person hull is its own skeleton -- its pose takes the joints (lift / bend / armOut per arm, legs [hip swing, knee bend] per leg, waist, twist, drop, pitch / pitchLift, headTilt, hover). A move is a few keyframes of those, blended through its `ms`, its blow landing at `hit`: guard, punch, hook, kick, block, hit, knockdown, down, getup, tackle, grab, drill, win. `fightPose(id, u)` gives the pose; the people (drawPersonHull's pose) and the humanoid (drawBot's `data.pose`) take it. `pose.twist` turns the shoulders against the hips about the spine (new for the punch).
+

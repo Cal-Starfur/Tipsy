@@ -533,6 +533,20 @@ function topoZ(x, y){
     z += T.knoll*topoHill(u, v)*(0.75*topoN(a/1.7, b/1.7, 301) + 0.25*topoN(c/0.8, e/0.8, 307)); }
   return Math.max(0, z)*flat;
 }
+/* the grade under his wheels along a heading (+ uphill): free roam reads it here, where he really is and the way he faces */
+function topoSlope(x, y, yaw){
+  const c = Math.cos(yaw), s2 = Math.sin(yaw);
+  return (topoZ(x + c*48, y + s2*48) - topoZ(x - c*48, y - s2*48)) / 96;
+}
+/* UP HILL, DOWN HILL in free roam (Sir, 2026-11-29): the town's grade pulls him down it (g, as the soapbox ramp's, per unit of
+   grade), holds his top speed down on a climb (up: lost per unit of grade, 5% ~ a fifth) and lets him run over it going down
+   (down, bled off as drag over the crest). Out of it indoors, on the soapbox/skate ramps and Sierra Vista's (their own grades). */
+const TOPO_FEEL = { g: 0.0018, up: 4, down: 3, lo: 0.78, hi: 1.15 };
+function owTownGrade(scene, ow){
+  if(!ow || scene._inside || flyAirborne(ow) || (typeof MALL_LVL !== "undefined" && MALL_LVL !== 0)) return 0;
+  if(sierraSlope(ow.px, ow.py, ow.yaw) || coveSlope(ow.px, ow.py, ow.yaw)) return 0;
+  return topoSlope(ow.px, ow.py, ow.yaw);
+}
 
 /* ==================== THE HOOD LOCK ====================
    Sir, 2026-09-16: the game starts locked to The Flats. Each hood is a
@@ -1878,6 +1892,50 @@ const PEOPLE_CHILD = PEOPLE_BUILD.map(b => Object.assign({}, b, { n: b.n + "k", 
    and jaw. A fifth of the street roster's adults (streetLook) */
 /* THE HUMANOID'S BODY (drawHumanoid): the people's own, in a robot's skin */
 const HUMANOID_BUILD = Object.assign({}, PEOPLE_BUILD[0], { n: "robot", hairStyle: "none" });
+/* THE FIGHTERS' MOVES (Sir, 2026-11-29: "lets add these things" -- a brawler in the game's own view, Gideon against the Tweakers): every move a
+   few keyframes of the person hull's joints, blended through time -- the hull's own skeleton (drawPersonHull's pose): lift / bend / armOut
+   [far, near] the arms from the shoulder and at the elbow, legs [far, near] each [hip swing, knee bend], waist the bend forward, twist the
+   shoulders against the hips, drop the crouch, pitch / pitchLift the fall forward or back, headTilt. ms: how long; hit: where in it the blow
+   lands (0..1); loop: it repeats. fightPose(id, u) is the pose u through it; the people drawer and the humanoid (drawBot's data.pose) take it */
+const FIGHT_GUARD = { lift: [0.62, 0.7], bend: [1.75, 1.85], legs: [[0.18, 0.28], [-0.16, 0.22]], drop: 3, twist: 0.18, waist: 0.06 };
+const FIGHT_MOVES = {
+  guard:    { ms: 900, loop: true, keys: [[0, FIGHT_GUARD], [0.5, Object.assign({}, FIGHT_GUARD, { drop: 5, lift: [0.66, 0.74] })], [1, FIGHT_GUARD]] },
+  punch:    { ms: 420, hit: 0.5, keys: [[0, FIGHT_GUARD], [0.3, Object.assign({}, FIGHT_GUARD, { twist: -0.25, lift: [0.62, 0.55], bend: [1.75, 2.1] })],
+              [0.5, Object.assign({}, FIGHT_GUARD, { twist: 0.42, waist: 0.12, lift: [0.55, 1.02], bend: [1.9, 0.02] })], [1, FIGHT_GUARD]] },
+  hook:     { ms: 560, hit: 0.55, keys: [[0, FIGHT_GUARD], [0.35, Object.assign({}, FIGHT_GUARD, { twist: -0.7, waist: 0.02, armOut: [0, 1.1], lift: [0.62, 0.9], bend: [1.75, 0.9] })],
+              [0.55, Object.assign({}, FIGHT_GUARD, { twist: 0.85, waist: 0.14, armOut: [0, 0.15], lift: [0.55, 1.05], bend: [1.9, 1.05] })], [1, FIGHT_GUARD]] },
+  kick:     { ms: 560, hit: 0.5, keys: [[0, FIGHT_GUARD], [0.3, Object.assign({}, FIGHT_GUARD, { legs: [[0.05, 0.1], [1.25, 1.7]], drop: 0, waist: -0.05 })],
+              [0.5, Object.assign({}, FIGHT_GUARD, { legs: [[0.05, 0.1], [1.5, 0.12]], drop: 0, waist: -0.22, twist: 0.05 })], [0.7, Object.assign({}, FIGHT_GUARD, { legs: [[0.05, 0.1], [1.1, 1.4]], drop: 0 })], [1, FIGHT_GUARD]] },
+  block:    { ms: 300, keys: [[0, FIGHT_GUARD], [0.4, { lift: [1.0, 1.05], bend: [2.35, 2.25], legs: [[0.22, 0.4], [-0.2, 0.35]], drop: 7, twist: 0.05, waist: 0.15, headTilt: 0.2 }],
+              [1, { lift: [1.0, 1.05], bend: [2.35, 2.25], legs: [[0.22, 0.4], [-0.2, 0.35]], drop: 7, twist: 0.05, waist: 0.15, headTilt: 0.2 }]] },
+  hit:      { ms: 460, keys: [[0, FIGHT_GUARD], [0.22, { lift: [0.15, 0.45], bend: [0.4, 0.3], armOut: [0.5, 0.6], legs: [[-0.25, 0.35], [-0.5, 0.45]], drop: 6, twist: -0.5, waist: -0.5, headTilt: -0.6 }],
+              [0.55, { lift: [0.3, 0.4], bend: [0.8, 0.7], legs: [[-0.1, 0.3], [-0.3, 0.3]], drop: 5, twist: -0.25, waist: -0.25, headTilt: -0.3 }],
+              [1, FIGHT_GUARD]] },
+  knockdown:{ ms: 700, keys: [[0, { lift: [0.3, 0.3], bend: [0.4, 0.4], legs: [[0, 0.1], [-0.2, 0.2]], waist: -0.3, twist: -0.2 }],
+              [0.45, { lift: [1.2, 1.3], bend: [0.3, 0.3], legs: [[0.6, 0.5], [0.9, 0.3]], pitch: -0.9, pitchLift: 6, waist: -0.2 }],
+              [1, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }]] },
+  down:     { ms: 1000, loop: true, keys: [[0, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }],
+              [0.5, { lift: [1.55, 1.75], bend: [0.3, 0.2], legs: [[0.35, 0.7], [0.7, 0.25]], pitch: -1.5, pitchLift: 10 }], [1, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }]] },
+  getup:    { ms: 900, keys: [[0, { lift: [1.6, 1.7], bend: [0.2, 0.2], legs: [[0.3, 0.6], [0.7, 0.2]], pitch: -1.5, pitchLift: 10 }],
+              [0.4, { lift: [0.4, 0.3], bend: [0.6, 0.6], legs: [[1.4, 2.2], [1.2, 2.0]], pitch: -0.4, pitchLift: 4, drop: 22, waist: 0.6 }],
+              [0.75, { lift: [0.3, 0.3], bend: [0.6, 0.6], legs: [[0.5, 0.9], [0.4, 0.8]], drop: 10, waist: 0.4 }], [1, FIGHT_GUARD]] },
+  tackle:   { ms: 620, hit: 0.55, keys: [[0, FIGHT_GUARD], [0.3, { lift: [0.6, 0.6], bend: [1.2, 1.2], legs: [[0.5, 0.8], [-0.3, 0.4]], drop: 12, waist: 0.5, twist: 0 }],
+              [0.55, { lift: [1.05, 1.05], bend: [0.25, 0.25], legs: [[0.7, 0.35], [-0.7, 0.2]], drop: 10, waist: 0.75, twist: 0 }], [1, FIGHT_GUARD]] },
+  grab:     { ms: 500, hit: 0.6, keys: [[0, FIGHT_GUARD], [0.6, { lift: [1.1, 1.15], bend: [0.35, 0.3], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }],
+              [1, { lift: [1.1, 1.15], bend: [0.4, 0.35], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }]] },   /* (both hands out at his head's height) */
+  drill:    { ms: 400, loop: true, keys: [[0, { lift: [1.35, 1.65], bend: [0.55, 0.9], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.15, twist: 0.1 }],
+              [0.5, { lift: [1.35, 1.75], bend: [0.55, 1.0], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.18, twist: 0.15 }], [1, { lift: [1.35, 1.65], bend: [0.55, 0.9], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.15, twist: 0.1 }]] },
+  win:      { ms: 900, loop: true, keys: [[0, { lift: [0.3, 1.9], bend: [0.4, 0.3], legs: [[0.1, 0.1], [-0.1, 0.1]] }], [0.5, { lift: [0.3, 2.0], bend: [0.4, 0.1], legs: [[0.1, 0.1], [-0.1, 0.1]], hover: 4 }], [1, { lift: [0.3, 1.9], bend: [0.4, 0.3], legs: [[0.1, 0.1], [-0.1, 0.1]] }]] }
+};
+/* the pose u (0..1) through move id: its keyframes blended (numbers, and arrays of them, element by element), eased */
+function fightPose(id, u){
+  const M = FIGHT_MOVES[id] || FIGHT_MOVES.guard, K = M.keys; u = M.loop ? ((u % 1) + 1) % 1 : Math.max(0, Math.min(1, u));
+  let i = 0; while(i < K.length - 2 && u > K[i + 1][0]) i++;
+  const [u0, A] = K[i], [u1, B] = K[i + 1], t = u1 > u0 ? Math.max(0, Math.min(1, (u - u0)/(u1 - u0))) : 1, e = t*t*(3 - 2*t);
+  const mix = (x, y) => Array.isArray(x) || Array.isArray(y) ? [0, 1].map(j => mix(x ? x[j] : undefined, y ? y[j] : undefined)) : (x == null && y == null ? undefined : (x == null ? 0 : x) + ((y == null ? 0 : y) - (x == null ? 0 : x))*e);
+  const out = {}; for(const k of new Set([...Object.keys(A), ...Object.keys(B)])) out[k] = mix(A[k], B[k]);
+  return out;
+}
 const HUMANOID_WHITE = { c: 0xeef0f2, dk: 0xc9ced3 }, HUMANOID_FOOT = { c: 0x2a2f36, dk: 0x1c2026, kind: 'flat' };
 const HUMANOID_SKIN = { robot: { joint: 0x3a4048, hand: 0x2a2f36, screen: 0x1d2228, eye: 0x5fe8e0, band: 0xff7a1a, pack: 0x3a4048 }, shoeKind: 'flat' };
 /* GIDEON'S LOOK (docs/gideon-dock.md, gd4): the humanoid is fully customisable like Tipsey, from his own garage tabs, on Tipsey's own paint system (the
@@ -4521,7 +4579,7 @@ function flyObstH(scene, x, y, R){
    sea a way past the breakwater's light */
 function flyEdgeBlocks(x, y){
   if(!WORLDGEN_COAST) return false;
-  if(x < harborGeo().light.x - 1600) return true;
+  { const LK = ncIsles().find(I => I[3] === 'Lighthouse Key'); if(x < Math.min(harborGeo().light.x - 1600, LK ? (LK[0] - LK[2]*1.3)*BLOCK : Infinity)) return true; }   // (the whole of Lighthouse Key inside it)
   const G = flyHillsGeo();
   if(y < G.Y0 && y < G.topY) return true;
   const r = regionAtWorld(x, y);
@@ -9919,7 +9977,8 @@ function owStep(scene, dt){
 
   /* RUNNING FOR IT (WILLIAM_HUNT.boost): a William after him, and his top speed is raised */
   const _hunted = scene._huntedT !== undefined && scene.time.now - scene._huntedT < WILLIAM_HUNT.boostMs;
-  const _vCap = D.vMax*(_hunted ? 1 + WILLIAM_HUNT.boost : 1);
+  const _tgr = owTownGrade(scene, ow), TF = TOPO_FEEL;   // (the town's grade under him, + uphill: TOPO_FEEL)
+  const _vCap = D.vMax*(_hunted ? 1 + WILLIAM_HUNT.boost : 1)*Math.max(TF.lo, Math.min(TF.hi, 1 - (_tgr > 0 ? TF.up : TF.down)*_tgr));
   ow.huntFast = _hunted || (!!ow.huntFast && ow.vel > D.vMax);
   /* throttle. Forward magnitude is the component of the stick along the
      robot's own heading once it is roughly pointed the right way —
@@ -9933,6 +9992,7 @@ function owStep(scene, dt){
     const vRev = _gf ? D.vRev * 2 : D.vRev;
     if(ow.vel < -vRev) ow.vel = -vRev;
   } else if(mag > 0){
+    const _v0 = ow.vel;
     ow.vel += D.accel * align * mag * dt;
     if(errDeg > 90) ow.vel -= D.brake * 0.5 * dt;   // asking for behind you also sheds speed
     /* off the soapbox ramp he may run over the top speed for a while: it
@@ -9941,9 +10001,10 @@ function owStep(scene, dt){
     if(ow.vel > _vCap){
       if(ow.derbyFast) ow.vel = Math.max(_vCap, ow.vel - D.drag*dt);
       else if(ow.huntFast && !_hunted) ow.vel = Math.max(_vCap, ow.vel - (D.accel*align*mag + D.drag)*dt);   // (clear of him: what the stick adds and the drag, off)
-      else ow.vel = _vCap;
+      else ow.vel = Math.max(_vCap, Math.min(ow.vel, _v0) - 2*D.drag*dt);   // (over a crest, or into a climb: eased down to the grade's top speed, not snapped)
     }
   }
+  if(_tgr && !derbyGrade(ow.px, ow.py, ow.yaw) && !skGrade(ow.px, ow.py, ow.yaw)) ow.vel -= _tgr*TF.g*dt;   // (the town's grade pulls him down it)
   /* THE SOAPBOX RAMP (DERBY): its grade pulls him down it, up to half as
      fast again as he can drive, and holds him back on the climb */
   { const gr = derbyGrade(ow.px, ow.py, ow.yaw) + skGrade(ow.px, ow.py, ow.yaw);   // (and DRIFTWOOD SKATE PARK's bowl and ramps: SK_PLAN)
@@ -113178,6 +113239,9 @@ class WorldScene extends Phaser.Scene {
     return Phaser.Math.Linear(t[i], t[i+1], fx - i);
   }
   groundSlope(s){
+    /* FREE ROAM: the map's own height (topoZ) at his place along his yaw -- the route's tiles are only right on the route, and
+       only driving its way (Sir, 2026-11-29: "use the topography from that to add in up and down hill") */
+    if(this.ow && this.ow.on && s === this.botS) return owTownGrade(this, this.ow);
     return (this.elevAt(s+16) - this.elevAt(s-16)) / 32;
   }
 
@@ -119656,6 +119720,11 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; P.push(this.W(L.x + Math.cos(t)*(L.r + 20), L.y + Math.sin(t)*(L.r + 20), 0.2)); }
       Q(P, ROCK); }
     rect({ x0: hg.arm.x1, x1: hg.plaza.x0 + 80, y0: hg.basin.y0 - 120, y1: hg.basin.y0 + 40 }, 0.2, ROCK);
+    /* THE SOUTH MOLE's footing: the rubble's shadow along it and round its head */
+    rect({ x0: hg.mole.x0, x1: hg.mole.x1, y0: hg.mole.y0 - 30, y1: hg.mole.y1 + 30 }, 0.2, ROCK);
+    { const m = hg.mole, c = (m.y0 + m.y1)/2, h = (m.y1 - m.y0)/2 + 30;   // (its root on the sand: the damp, darker sand round the stones, tapering)
+      Q([this.W(m.x1, m.y0 - 30, 0.2), this.W(m.x1 + 1100, c - 120 - h*0.25, 0.2), this.W(m.x1 + 1100, c - 120 + h*0.25, 0.2), this.W(m.x1, m.y1 + 30, 0.2)], 0xcdbb88); }
+    { const M = hg.mole.head, N = 20, P = []; for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; P.push(this.W(M.x + Math.cos(t)*(M.r + 20), M.y + Math.sin(t)*(M.r + 20), 0.2)); } Q(P, ROCK); }
     /* the jetty walk: poured concrete, a darker kerb stone each side, a
        joint every 4 tiles; the round landing at the light */
     { const J = hg.jetty, CONC = 0xd2ccbf, EDGE = 0xb3ac9f, JOINT = 0xbdb6a8;
@@ -119855,7 +119924,7 @@ class WorldScene extends Phaser.Scene {
             if(pc.x1 < this.camX - span || pc.x0 > this.camX + span || pc.y1 < this.camY - span || pc.y0 > this.camY + span) continue;
             this.quadOn(g, pc.pts.map(p => this.W(p.x, p.y, 0)), col); }
         /* the islands: wash, sand, grass, a darker heart -- each a fan from its middle (a fill here takes convex pieces) */
-        for(const I of NC_ISLES){ const ix = I[0]*BLOCK, iy = I[1]*BLOCK, rr = I[2]*BLOCK*1.4 + 120;
+        for(const I of ncIsles()){ const ix = I[0]*BLOCK, iy = I[1]*BLOCK, rr = I[2]*BLOCK*1.4 + 120;
           if(ix + rr < this.camX - span || ix - rr > this.camX + span || iy + rr < this.camY - span || iy - rr > this.camY + span) continue;
           const c = this.W(ix, iy, 0);
           for(const [out, col] of [[110, 0x9fcfdc], [0, 0xf0e2ae], [-BLOCK*0.24, 0x8fbf7a], [-BLOCK*0.5, 0x7aad69]]){
@@ -130606,6 +130675,13 @@ class WorldScene extends Phaser.Scene {
     if(Math.abs(waistA) > 0.002){ const cw = Math.cos(waistA), sw = Math.sin(waistA), xf0 = xf;
       const xfW = (a, b, h) => { const hp = build.legH - (pose.drop || 0), dh = h - hp; return dh <= 0 ? [a, b, h] : [a, b*cw + dh*sw, hp - b*sw + dh*cw]; };
       xf = xf0 ? (a, b, h) => { const q = xfW(a, b, h); return xf0(q[0], q[1], q[2]); } : xfW; }
+    /* A TWIST (pose.twist: the shoulders turned against the hips about the spine -- the punch's drive, a block's turn, the fighters' FIGHT_MOVES;
+       Sir, 2026-11-29): everything above the hips turned about the vertical through them (+: the near shoulder forward), the legs left planted --
+       before the waist bend, so a bent and twisted torso turns about its own spine */
+    const twistA = pose && pose.twist || 0;
+    if(Math.abs(twistA) > 0.002){ const ct = Math.cos(twistA), st = Math.sin(twistA), xf1 = xf, hp0 = build.legH - (pose.drop || 0);
+      const xfT = (a, b, h) => h <= hp0 ? [a, b, h] : [a*ct - b*st, a*st + b*ct, h];
+      xf = xf1 ? (a, b, h) => { const q = xfT(a, b, h); return xf1(q[0], q[1], q[2]); } : xfT; }
     /* A CROUCH (pose.drop: the body let down by this, the legs bent to keep the soles on the ground -- the knees giving
        in a fall, a crouch on the way up, fallBodyState) and A HOVER (pose.hover: the whole figure off the ground, the
        bounce of a landing), both before any pitch or roll turns them */
@@ -134815,7 +134891,7 @@ class WorldScene extends Phaser.Scene {
     let wp = 0; if(moving){ _gaitAng = d.gait || 0; wp = Math.sin(_gaitAng); }                        // (the stride's own phase, exact: see gaitKit)
     const L = d.look || null, SH = L ? L.shell : HUMANOID_WHITE;   // (d.look: Gideon's own, gideonParts)
     this.drawPersonHull(g, x, y, z, fdir*Math.PI/2 - Math.PI/2, HUMANOID_BUILD, SH, SH, L ? L.pants : SH, SH,
-      L ? L.foot : HUMANOID_FOOT, wp, moving, 0, Math.min(1, d.reach || 0)*0.8, d.beforeNear || null, L ? L.uniform : HUMANOID_SKIN, true, d.tx || (d.waist && !d.lift) ? { roll, reach: d.tx, waist: d.waist, drop: d.drop, noLegs: d.noLegs } : d.lift ? { roll, lift: d.lift, bend: d.bend, behind: d.behind, legs: d.legs, noLegs: d.noLegs, crewArms: d.crew, legOut: d.legOut, armOut: d.armOut, waist: d.waist, hover: d.hover, armsLate: d.armsLate, armLate: d.armLate, drop: d.drop } : { roll });   // (d.lift/d.bend: posed arms -- the roof ladder's climb)
+      L ? L.foot : HUMANOID_FOOT, wp, moving, 0, Math.min(1, d.reach || 0)*0.8, d.beforeNear || null, L ? L.uniform : HUMANOID_SKIN, true, d.pose ? Object.assign({ roll }, d.pose) : d.tx || (d.waist && !d.lift) ? { roll, reach: d.tx, waist: d.waist, drop: d.drop, noLegs: d.noLegs } : d.lift ? { roll, lift: d.lift, bend: d.bend, behind: d.behind, legs: d.legs, noLegs: d.noLegs, crewArms: d.crew, legOut: d.legOut, armOut: d.armOut, waist: d.waist, hover: d.hover, armsLate: d.armsLate, armLate: d.armLate, drop: d.drop } : { roll });   // (d.lift/d.bend: posed arms -- the roof ladder's climb)
   }
   drawCrew(g, m, t, bot){
     const b = rosterBody(m.seed), { build, skin, hair } = b, U = withAid(TIPSY_CREW_UNIFORM, b);   // (off the roster)
@@ -159957,13 +160033,32 @@ function mapTopoLines(ctx, proj, TO, view){
 /* THE TOWN'S RELIEF ON THE MAP (topoZ): the hills' style carried over the streets -- shade on the slopes away from the north-west
    light, light on the ones toward it, a contour every TOPO.step -- a see-through layer laid over the blocks and streets, under the
    labels and pins. Its slopes are gentle beside the hills', so its shade is drawn stronger (K) to read. Laid once, a few rows a frame. */
-const MAP_TOPO = { res: 80, K: 0.05, shade: 0.75, crinkle: 34, tint: 2.2, line: "rgba(40,56,40,0.30)", lw: [0.7, 1.4] };
+const MAP_TOPO = { res: 100, K: 0.05, shade: 0.75, crinkle: 34, tint: 2.2, line: "rgba(40,56,40,0.30)", lw: [0.7, 1.4] };
 let _mapTopo = null;
 function mapTopoOverlay(grid){
   const key = grid.cols + "x" + grid.rows;
   if(_mapTopo && _mapTopo.key === key) return _mapTopo.done ? _mapTopo.out : null;
   const B = BLOCK, M = MAP_TOPO, EXT = B*WG_COAST.EXT, r = M.res;
-  const x0 = -EXT - r, y0 = -EXT - r, x1 = (grid.cols - 1)*B + EXT + r, y1 = (grid.rows - 1)*B + EXT + B*WG_COAST.BOARD + r;
+  /* (Sir, 2026-11-29: "these places still dont look like they belong") the whole plate the town's ground touches: the town, its
+     beaches and boardwalk, the keys offshore, Sierra Vista and the harbour on the slope -- the hills' own rasters do the rest */
+  const tX0 = -EXT, tY0 = -EXT, tX1 = (grid.cols - 1)*B + EXT, tY1 = (grid.rows - 1)*B + EXT + B*WG_COAST.BOARD;
+  const IX = ncIsles().map(I => I[0]*B), IY = ncIsles().map(I => I[1]*B), H0 = WG_HILLS, svX2 = tX0 + (H0.SV_X + H0.SV_EASE)*B, svY = tY0 - H0.SV_TOE*B;
+  const x0 = Math.min(tX0, ...IX.map((x, k) => x - ncIsles()[k][2]*B*1.6), (typeof HARBOR !== "undefined" ? HARBOR.COAST_X : tX0)) - r, y0 = svY - B*0.8 - r;
+  const x1 = Math.max(tX1, ...IX.map((x, k) => x + ncIsles()[k][2]*B*1.6)) + r, y1 = Math.max(tY1 + B*WG_COAST.SANDW*1.6, ...IY.map((y, k) => y + ncIsles()[k][2]*B*1.6)) + r;
+  const sm = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a)/(b - a))); return t*t*(3 - 2*t); };
+  const HG = typeof harborGeo === "function" && WORLDGEN_COAST ? harborGeo().head : null;
+  /* the ground's height outside the town: each key a dome, the sand in low dunes, Sierra Vista and the harbour's strip rising
+     north into the slope; 0 on the sea and the hills (theirs is drawn by mapTerrain) */
+  const outZ = (x, y, u, v) => {
+    let z = 0;
+    for(let k = 0; k < ncIsles().length; k++){ const d = Math.hypot(x - IX[k], y - IY[k])/B, rr = ncIsles()[k][2]; if(d < rr*1.1) z = Math.max(z, 130*sm(rr*1.05, -rr*0.3, d)); }
+    if(z > 0) return z;
+    if(HG && x >= HG.x0 && x <= HG.x1 && y >= HG.y0 && y <= HG.y1) return 40 + 50*sm(HG.y1, HG.y0, y);   // (the harbour's headland, rising to the cliff behind)
+    if(y < tY0){ if(x > svX2 + B*0.5 || x < tX0 || y < svY - B*0.6) return 0; return (30 + 260*sm(tY0, svY, y))*sm(svX2 + B*0.5, svX2 - B*0.3, x)*sm(svY - B*0.6, svY, y); }   // (feathered out at its edges: no seam on the hills)     // (Sierra Vista and the harbour's head, terraced up the slope)
+    if(seaPast(grid, x, y)) return 0;
+    if(y > tY1 + B*WG_COAST.SANDW*1.5) return 0;
+    return 4;                                                                                      // (the sand: its dunes are the crinkle)
+  };
   const W = Math.ceil((x1 - x0)/r), H = Math.ceil((y1 - y0)/r), z = new Float32Array(W*H);
   const T = _mapTopo = { key, done: false, out: null };
   let row = 0;
@@ -160012,7 +160107,8 @@ function mapTopoOverlay(grid){
       for(let i = 0; i < W; i++){ const x = x0 + (i + 0.5)*r, u = x/B, v = y/B;
         /* (the map's ground only, never the grade: the mountains' crinkle, small, as hilly as the hood, a trace in The Flats) */
         const k = 1 - Math.abs(topoN(u/0.55 + 0.3*v, v/0.55 - 0.2*u, 313)), k2 = topoN(u/0.23 - 0.4*v, v/0.23 + 0.3*u, 317);
-        z[row*W + i] = topoZ(x, y) + M.crinkle*(0.25 + topoHill(u, v))*(k*k*0.8 + 0.35*k2); }
+        const inTown = x > tX0 && x < tX1 && y > tY0 && y < tY1, base = inTown ? topoZ(x, y) : outZ(x, y, u, v);
+        z[row*W + i] = base > 0 || inTown ? base + M.crinkle*(inTown ? 0.25 + topoHill(u, v) : base < 10 ? 0.3 : 0.6)*(k*k*0.8 + 0.35*k2)*(inTown ? 1 : Math.min(1, base/20)) : 0; }
       row++;
       if(performance.now() - t0 > 6){ setTimeout(step, 0); return; }
     }
@@ -160022,7 +160118,7 @@ function mapTopoOverlay(grid){
   setTimeout(step, 0);
   return null;
 }
-function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
+function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
   const gEnd = { x:(grid.cols-1)*BLOCK, y:(grid.rows-1)*BLOCK };
   const EXT = BLOCK*WG_COAST.EXT, SANDW = BLOCK*WG_COAST.SANDW, BOARD = BLOCK*WG_COAST.BOARD, FAR = BLOCK*10, FOOTW = BLOCK*WG_COAST.FOOTW;
   const cX0 = -EXT, cX1 = gEnd.x + EXT, cY0 = -EXT, cY1 = gEnd.y + EXT;
@@ -160032,9 +160128,9 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   if(cpoly){                                                                        // the sand to its natural waterline (THE NATURAL COAST)
     cband(cX0 - BOARD - SANDW, cY1 + BOARD + SANDW - BLOCK*NCOAST.cornerR, cX0 - BOARD - SANDW + BLOCK*NCOAST.cornerR, cY1 + BOARD + SANDW, SEA);
     /* THE SEA BY ITS DEPTH (the natural survey's look): shallows in rings off the waterline and round the keys, a pale wash at the sand */
-    for(const [o, c] of MAP_SEA.rings){ cpoly(coastBeachPoly(grid, o*BLOCK), c); for(const I of NC_ISLES) cpoly(ncIsleRing(I, o*BLOCK*0.7), c); }
+    for(const [o, c] of MAP_SEA.rings){ cpoly(coastBeachPoly(grid, o*BLOCK), c); for(const I of ncIsles()) cpoly(ncIsleRing(I, o*BLOCK*0.7), c); }
     cpoly(coastBeachPoly(grid, 0), "#e6d6a2");
-    for(const I of NC_ISLES){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), "#8cb292"); }
+    for(const I of ncIsles()){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), cgreen || "#8cb292"); }   // (the crown: the ground's own relief, mapTopoPattern)
     cpoly(ncLagoonRing(grid), "#86bfd3");
     for(const pc of riverPieces(grid)) if(pc.map) cpoly(pc.pts, "#" + pc.col.toString(16).padStart(6, "0"));   // THE PALMA RIVER
   } else {
@@ -160067,14 +160163,15 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg){
   {
     const hg = harborGeo(), rb = (r, col) => cband(r.x0, r.y0, r.x1, r.y1, col);
     cband(HARBOR.COAST_X, hg.head.y0 - 40*BLOCK, hg.X0, hg.head.y0, "#a89b82");
-    rb(hg.head, "#cfc69b");
+    rb(hg.head, cgreen || "#cfc69b");                                                 // (the headland: the ground's own relief)
     cband(hg.head.x0, hg.head.y0, hg.head.x0 + 220, hg.head.y1, "#8a8378");          // the sea wall
     cband(hg.head.x0, hg.head.y0, HARBOR.COAST_X, hg.head.y0 + 220, "#8a8378");
     rb(hg.basin, "#7fb2c9");
     rb(hg.arm, "#9a938a");
+    rb(hg.mole, "#9a938a"); cring(hg.mole.head.x, hg.mole.head.y, hg.mole.head.r, "#9a938a");   // the south mole
     rb(hg.jetty.north, "#d2ccbf"); rb(hg.jetty.arm, "#d2ccbf");
     rb(hg.apron, "#d6cfbf");
-    for(const r of hg.park.rects) rb(r, "#c9cf9f");                                  // Sea Lion Point
+    for(const r of hg.park.rects) rb(r, cgreen || "#c9cf9f");                        // Sea Lion Point
     for(const r of hg.park.paths) rb(r, "#d3c29b");
     rb(hg.plaza, "#d6cfbf");
     rb(hg.quay, "#b98a5e");
@@ -160147,7 +160244,7 @@ const MAP_SEA = { deep: "#4a8dbf", land: "#8cb292",
    world's own where it has one (flyHillsZ: the terraces and their varied rises), then the survey's ridged ranges climbing past the
    top shelf and past the east bench, kept low round the lakes; coloured by height (lawn green to rock), lit from the north-west,
    a contour every MAP_RELIEF.step. Pixels the hills do not own (the harbour's strip south of its toe) are left clear. */
-const MAP_RELIEF = { res: 96, fine: 40, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
+const MAP_RELIEF = { res: 96, blur: 4, crinkle: 0.035, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
 let _mapTer = null;
 function mapTerrain(grid){
   const key = grid.cols + "x" + grid.rows;
@@ -160183,19 +160280,32 @@ function mapTerrain(grid){
     const r = 1 - Math.abs(fbm(u/1.45, v/1.45, 51, 4));
     return z + M.top*m*(0.95*(0.7 + 0.3*m)*(0.5 + 0.5*r*r) + 0.04*fbm(u/2.6, v/2.6, 61, 3));
   };
-  const yNear = cY0 - B*(WG_HILLS.TOE_GAP + WG_HILLS.steps.reduce((a, st) => a + st[0], 0) + 0.5);   // (the terraces, finer: a rise a few pixels deep; the ranges past them, and the shelves behind Sierra Vista's notch, coarser)
   const wl = coastSeaY(grid, cX1);
   const coastY = x => wl + B*(0.55 + 0.9*fbm(x/B/1.6, 3.7, 131, 3) + 0.12*fbm(x/B/0.35, 1.9, 137, 2))*sm(0, 1.2, (x - cX1)/B);   // (headlands and coves)
   const xE = cX1 + FOOTW + FAR + B*2;   // (on past the far range, as the sea is)
-  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: xE, y1: yNear, north: true, res: M.res },
-                 { x0: G.xW, y0: yNear, x1: xE, y1: cY0, north: true, res: M.fine },
+  const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: xE, y1: cY0, north: true, res: M.res },   // (one raster: softened as one, no seam)
                  { x0: cX1, y0: cY0, x1: xE, y1: yS + B*2.2, north: false, res: M.res }];
   const T = _mapTer = { key, done: false, out: null };
   /* each raster computed a pixel wider all round than it is laid (its shade and contours read their neighbours: no seam where two meet) */
   for(const R of rects){ R.x0 -= R.res; R.y0 -= R.res; R.x1 += R.res; R.y1 += R.res; }
   const jobs = rects.map(R => { const W = Math.ceil((R.x1 - R.x0)/R.res), H = Math.ceil((R.y1 - R.y0)/R.res); return { R, W, H, z: new Float32Array(W*H), row: 0 }; });
   const paint = J => {
-    const { W, H, z } = J, cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
+    const { W, H, z } = J;
+    /* (Sir, 2026-11-29: "I don't like this look on the top") the terraces as land, not stripes: the north's heights softened
+       (two box passes each way, M.blur pixels: a rise a slope, the notches' walls eased; the harbour's clear pixels kept out),
+       then the mountains' crinkle laid over the shelves, so a rise shows as contours bunching on a green slope */
+    if(J.R.north){ const tmp = new Float32Array(W*H), R = M.blur;
+      const pass = (src, dst, along) => { const n1 = along ? W : H, n2 = along ? H : W;
+        for(let b = 0; b < n2; b++){ let sum = 0, cnt = 0; const at = a => along ? b*W + a : a*W + b;
+          for(let a = -R; a <= R; a++){ const q = a >= 0 && a < n1 ? src[at(a)] : NaN; if(q === q){ sum += q; cnt++; } }
+          for(let a = 0; a < n1; a++){ const o = at(a); dst[o] = src[o] === src[o] && cnt ? sum/cnt : src[o];
+            const ai = a - R, ao = a + R + 1, qi = ai >= 0 ? src[at(ai)] : NaN, qo = ao < n1 ? src[at(ao)] : NaN;
+            if(qi === qi){ sum -= qi; cnt--; } if(qo === qo){ sum += qo; cnt++; } } } };
+      for(let k = 0; k < 2; k++){ pass(z, tmp, true); pass(tmp, z, false); }
+      for(let j = 0; j < H; j++) for(let i = 0; i < W; i++){ const o = j*W + i; if(!(z[o] > 0)) continue;
+        const u = (J.R.x0 + (i + 0.5)*J.R.res)/B, v = (J.R.y0 + (j + 0.5)*J.R.res)/B, kk = 1 - Math.abs(fbm(u/0.55, v/0.55, 71, 3));
+        z[o] += M.top*M.crinkle*(0.4 + kk*kk)*Math.min(1, z[o]/150); } }
+    const cv = document.createElement("canvas"); cv.width = W - 2; cv.height = H - 2;
     const cx = cv.getContext("2d"), im = cx.createImageData(W - 2, H - 2), d = im.data, K = M.K*B/J.R.res, L = M.land;
     const col = h => { for(let k = 1; k < L.length; k++) if(h <= L[k][0]){ const [a, ca] = L[k - 1], [b, cb] = L[k], t = (h - a)/(b - a); return [ca[0] + (cb[0] - ca[0])*t, ca[1] + (cb[1] - ca[1])*t, ca[2] + (cb[2] - ca[2])*t]; } return L[L.length - 1][1]; };
     const at = (i, j) => { const q = z[Math.max(0, Math.min(H - 1, j))*W + Math.max(0, Math.min(W - 1, i))]; return q !== q ? 0 : q < 0 ? -M.top*0.25 : q; };   // (the sea: well under the cliff's top, so its face shades)
@@ -160209,7 +160319,7 @@ function mapTerrain(grid){
       let c = col(h/M.top);
       if(z[Math.min(H - 1, j + 1)*W + i] < 0 || z[Math.min(H - 1, j + 2)*W + i] < 0) c = [150, 138, 116];   // (the cliff's face: rock)
       let sh = Math.max(0.62, Math.min(1.14, 1 - ((hl - hr) + (hu - hd))/M.top*K));   // (lit from the north-west: a rise facing the street in its shade)
-      if(h > 60 && (Math.floor(h/M.step) !== Math.floor(hr/M.step) || Math.floor(h/M.step) !== Math.floor(hd/M.step))) sh *= 0.86;
+      if(h > 60 && Math.max(Math.abs(h - hr), Math.abs(h - hd)) < M.step*0.4 && (Math.floor(h/M.step) !== Math.floor(hr/M.step) || Math.floor(h/M.step) !== Math.floor(hd/M.step))) sh *= 0.86;   // (none where they would crowd into a hatch: a steep face reads by its shade)
       d[p] = c[0]*sh; d[p + 1] = c[1]*sh; d[p + 2] = c[2]*sh; d[p + 3] = 255;
     }
     cx.putImageData(im, 0, 0);
@@ -160309,7 +160419,7 @@ function tpMiniDraw(scene){
       ctx.closePath(); ctx.fill();
     };
     const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((p, k) => { const q = T(p); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.fill(); };
-    mapCoastBands(grid, scene.route.dateStr, band, ring, poly, (img, x0, y0, x1, y1) => mapImageAt(ctx, T, img, x0, y0, x1, y1));
+    mapCoastBands(grid, scene.route.dateStr, band, ring, poly, (img, x0, y0, x1, y1) => mapImageAt(ctx, T, img, x0, y0, x1, y1), mapTopoPattern(ctx, T, mapTopoOverlay(grid)));
   }
   const TOP = WORLDGEN_COAST ? mapTopoOverlay(grid) : null, parkFill = mapTopoPattern(ctx, T, TOP) || "#8fbf7a";   // (parks: the ground's own relief)
   const BLOCKCOL = { housing: "#e3d4b8", park: parkFill, commercial: "#c4c8cc" };
@@ -160392,7 +160502,7 @@ function tpMiniDraw(scene){
         for(let a = 0; a < 32; a++){ const t = a/32*Math.PI*2, q = T({ x: ox + Math.cos(t)*rad, y: oy + Math.sin(t)*rad }); a ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
         ctx.closePath(); ctx.fill();
       };
-      const shelfC = ["#b9d08a", "#abc47e", "#9db872", "#8fab66"], PAVE = hex(pal.pave), ROAD = hex(pal.road);
+      const gP = mapTopoPattern(ctx, T, mapTopoOverlay(grid)), shelfC = gP ? [gP, gP, gP, gP] : ["#b9d08a", "#abc47e", "#9db872", "#8fab66"], PAVE = hex(pal.pave), ROAD = hex(pal.road);   // (its lawns: the ground's own relief)
       for(let k = 3; k >= 0; k--) band(S.xw, S.e[k+1], S.xe, S.e[k], shelfC[k]);
       for(const lt of S.lots) band(lt.x0 + lt.sc*40, lt.yB + lt.sc*60, lt.x1 - lt.sc*40, lt.yF - lt.sc*60, "#e2b48a");   // the houses
       for(const rd of S.roads) band(rd.x0 - S.SW, rd.y0 - S.SW, rd.x1 + S.SW, rd.y1 + S.SW, PAVE);                     // the sidewalks
@@ -161773,12 +161883,27 @@ function shoreLineOf(grid){
 /* THE ISLANDS (the natural survey's keys offshore): a sandy rim round a grassy crown, out in the bay where nothing he can reach
    goes, clear of the pier, the aquarium and the harbor. [x, y, r] in blocks from the city's corner node; the rim wobbles. Land for
    the collision and the index (oceanWaterAt is false on one), scenery for everything else. */
-const NC_ISLES = [[-5.6, 8.6, 0.9, 'Pelican Key'], [-4.6, 23.5, 1.15, 'Sunset Key'], [8, 31.4, 1.2, 'Driftwood Key'], [27, 32.2, 0.8, 'Gull Rock'], [38.4, 31.4, 0.75, 'Mirador Rock']];
+const NC_ISLES_BASE = [[-5.6, 8.6, 0.9, 'Pelican Key'], [-4.6, 23.5, 1.15, 'Sunset Key'], [8, 31.4, 1.2, 'Driftwood Key'], [27, 32.2, 0.8, 'Gull Rock'], [38.4, 31.4, 0.75, 'Mirador Rock']];
+/* LIGHTHOUSE KEY (Sir, 2026-11-29: "we need to make our light house island bigger like the new ones we made on the map"): the
+   Harbor Light's rock was a platform alone in the sea; it is now the east point of a key of its own, sand round a grassy crown,
+   sized as its neighbours. The light, its landing, its boulders and its dock stay just where they were (harborGeo: the
+   Lighthouse Run lands there): the key lies west of them, its east shore run in under the platform, so the dock still reaches
+   out into open water. Laid once the harbour is (harborGeo); every island list reads ncIsles(). */
+const NC_LIGHT_KEY = { r: 0.8, under: 300, south: 150 };
+let _ncIsles = null;
+function ncIsles(){
+  if(_ncIsles) return _ncIsles;
+  if(!WORLDGEN_COAST || typeof harborGeo !== "function") return NC_ISLES_BASE;
+  const L = harborGeo().light, K = NC_LIGHT_KEY, B = BLOCK, cy = (L.y + K.south)/B;
+  let cx = (L.x - K.r*B)/B;
+  for(let k = 0; k < 6; k++) cx = (L.x + K.under - ncIsleR([cx, cy, K.r], Math.PI, 0))/B;   // (its east rim, wobble and all, under the platform)
+  return (_ncIsles = NC_ISLES_BASE.concat([[cx, cy, K.r, 'Lighthouse Key']]));
+}
 function ncIsleR(isle, a, out){ const B = BLOCK; return (isle[2]*B + out)*(1 + 0.22*ncWave(a/(Math.PI*2)*3 + isle[0]*0.13, 851 + Math.round(isle[1]))); }
 /* is (x, y) on an island (out: its rim pushed out) */
 function ncIsleAt(x, y, out = 0){
   if(!WORLDGEN_COAST) return null;
-  for(const I of NC_ISLES){ const dx = x - I[0]*BLOCK, dy = y - I[1]*BLOCK, d = Math.hypot(dx, dy);
+  for(const I of ncIsles()){ const dx = x - I[0]*BLOCK, dy = y - I[1]*BLOCK, d = Math.hypot(dx, dy);
     if(d > I[2]*BLOCK*1.4 + out) continue;
     if(d <= ncIsleR(I, Math.atan2(dy, dx) + Math.PI, out)) return I; }
   return null;
@@ -164125,6 +164250,12 @@ function harborGeo(){
     arm:   { x0: (arm.x0 + arm.x1)/2 - JW/2, x1: (arm.x0 + arm.x1)/2 + JW/2, y0: MY0 - 420, y1: arm.y1 - 120 },       // (to the arm's tip: the light is on its island now)
     land:  { x: light.x, y: light.y, r: light.r - 70, tower: 100 },
   };
+  /* THE SOUTH MOLE (Sir, 2026-11-29, a red line on the map: "we need a jetti here"): a rubble breakwater off the beach's north end,
+     out west into the sea along the harbour's south side -- the entrance's other arm, the boats running out between it and the
+     north arm's tip. Boulders only, a rounded head (Sir: "this jetty doesnt need a walking path it should just be bolders"):
+     nothing on it to walk or drive, it stops him as the sea does. */
+  const MOLE = { y: Y0 + 180, w: 600, x0: MX0 - 7200, head: 380 };
+  const mole = { x0: MOLE.x0, x1: MX0 + 220, y0: MOLE.y - MOLE.w/2, y1: MOLE.y + MOLE.w/2, head: { x: MOLE.x0, y: MOLE.y, r: MOLE.head } };
   /* THE BOULDERS: a rubble mound along the arm, round the light's
      platform, and along the basin's north edge from the arm to the plaza's
      quay wall. Seeded off their place, so the stones never move. */
@@ -164141,6 +164272,19 @@ function harborGeo(){
     { const N = Math.round(2*Math.PI*(light.r - 40)/133);                      // (a stone every ~130 round the island's rim, whatever its size)
       for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2;
         stone(light.x + Math.cos(t)*(light.r - 40), light.y + Math.sin(t)*(light.r - 40), 96); } }
+    /* THE SOUTH MOLE: four rows down its length in the sea, a ring round its head (its own seed) */
+    { const rm = mulberry32(0x0d0a7d), st2 = (x, y, s0) => rocks.push({ x, y, r: s0*(0.75 + rm()*0.5), h: s0*(0.55 + rm()*0.5), n: 6 + Math.floor(rm()*3), rot: rm()*Math.PI, tone: Math.floor(rm()*4) });
+      for(let x = mole.x0 + 120; x < mole.x1 - 20; x += 105)
+        for(const [y, s0] of [[mole.y0 + 55, 92], [mole.y0 + 165, 84], [MOLE.y, 100], [mole.y1 - 165, 84], [mole.y1 - 55, 92]]) st2(x + (rm() - 0.5)*50, y + (rm() - 0.5)*40, s0);   // (the crown the biggest)
+      /* (Sir, 2026-11-29: "needs better blending here from sand to stone") its root runs on up the beach and thins out: the rows
+         narrowing toward the water's edge, the stones smaller and fewer, scattered, till the sand has them */
+      for(let x = mole.x1 - 20; x < mole.x1 + 1100; x += 70){
+        const t = (x - (mole.x1 - 20))/1120, half = (mole.y1 - mole.y0)/2*(1 - 0.75*t);
+        for(let k = 0; k < 5; k++){ if(rm() < t*0.9) { rm(); rm(); continue; }
+          const y = MOLE.y - half + (k + 0.5)/5*2*half - t*120 + (rm() - 0.5)*60;
+          st2(x + (rm() - 0.5)*70, y, 92*(1 - 0.55*t)); } }
+      for(const [rr, s0] of [[mole.head.r - 40, 96], [mole.head.r - 160, 92], [0, 104]]){ const N = Math.max(1, Math.round(2*Math.PI*rr/120));   // (the head: rings in to a crown stone)
+        for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2 + rr*0.01; st2(mole.head.x + Math.cos(t)*rr, mole.head.y + Math.sin(t)*rr, s0); } } }
     /* the north edge, from the arm to the plaza */
     for(let x = arm.x1 + 40; x < plaza.x0 + 40; x += 110) stone(x + (rr() - 0.5)*30, MY0 - 40 + (rr() - 0.5)*40, 84);
     /* THE SEA WALL (Sir, 2026-10-01, on the map: "lets extened the rock
@@ -164460,7 +164604,7 @@ function harborGeo(){
   islandBoat.x = ip.x1 - 140 - islandBoat.L/2; islandBoat.y = ip.y + islandBoat.side*(H.FINGER_W/2 + 45 + harborBoatBeam('skiff', islandBoat.L)/2);
   const walk = [ road, { x0: road.x0, x1: X0, y0: -SW, y1: SW }, quay, beachWalk.west, beachWalk.corner, apron, plaza, strip, strip2, strip3, jetty.north, jetty.arm, ...park.rects,
                  ...fingers.map(f => ({ x0: f.x0, x1: f.x1, y0: f.y0, y1: f.y1 })) ];
-  _harborGeo = { X0, Y0, MX0, MY0, road, quay, basin, apron, plaza, bldg, house, head, arm, light, round, rocks, jetty, strip, strip2, strip3,
+  _harborGeo = { X0, Y0, MX0, MY0, road, quay, basin, apron, plaza, bldg, house, head, arm, mole, light, round, rocks, jetty, strip, strip2, strip3,
                  fingers, slips, islandBoat, ipStairs, zone, walk, props, park, beachWalk, seamFurn };
   /* the light's landing is round: walkable inside it, the tower solid */
   props.push({ kind:'none', x: light.x, y: light.y, r: jetty.land.tower });
@@ -167912,7 +168056,7 @@ function drawRouteMap(route){
       const p = toScreen({x:cx, y:cy}), edge = toScreen({x:cx+rad, y:cy});
       ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(p.x, p.y, Math.abs(edge.x-p.x), 0, Math.PI*2); ctx.fill();
     }, (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach((w, k) => { const q = toScreen(w); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.fill(); },
-       (img, x0, y0, x1, y1) => mapImageAt(ctx, toScreen, img, x0, y0, x1, y1));
+       (img, x0, y0, x1, y1) => mapImageAt(ctx, toScreen, img, x0, y0, x1, y1), mapTopoPattern(ctx, toScreen, mapTopoOverlay(bgRoute.grid)));
     /* the hills' housing: Sierra Vista, the gated community (sierraGeo); Mirador Heights is unbuilt -- the east edge's trail
        runs there (eastMapTrail) */
     {
@@ -167920,7 +168064,7 @@ function drawRouteMap(route){
          shelves shading darker as they climb, the zigzag drive, the lots
          waiting on the uphill side of each drive, the walls */
       {
-        const S = sierraGeo(), shelfC = ["#b9d08a", "#abc47e", "#9db872", "#8fab66"];
+        const gP = mapTopoPattern(ctx, toScreen, mapTopoOverlay(bgRoute.grid)), S = sierraGeo(), shelfC = gP ? [gP, gP, gP, gP] : ["#b9d08a", "#abc47e", "#9db872", "#8fab66"];   // (its lawns: the ground's own relief)
         for(let k = 3; k >= 0; k--) cband(S.xw, S.e[k+1], S.xe, S.e[k], shelfC[k]);
         for(const lt of S.lots) cband(lt.x0 + lt.sc*40, lt.yB + lt.sc*60, lt.x1 - lt.sc*40, lt.yF - lt.sc*60, "#e2b48a");   // the houses
         for(const rd of S.roads) cband(rd.x0 - S.SW, rd.y0 - S.SW, rd.x1 + S.SW, rd.y1 + S.SW, hex(pal.pave));   // the sidewalks
