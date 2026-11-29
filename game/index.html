@@ -63871,7 +63871,7 @@ function houseCanopy(fn){
        the exterior. what else would have value in this type of robot"; "each piece in its own pile. they are tweekers harvesting"): what is worth
        taking out of a delivery robot, each kind heaped on its own on the house's floor (never the garage, where the van pulls in): the battery
        packs, the lidar pucks, the camera bars, the hub motors (their copper windings), the computers (finned heatsinks), the copper wire coiled,
-       the circuit boards. Each pile its own piece; in it, stacks in cells, each part resting on the one under, the cells back to front (W37) */
+       the circuit boards, in eight spots about the house. Each pile its own piece; in it, stacks in cells, each part resting on the one under, the cells back to front (W37) */
     { const H = { batt: 9, lidar: 11, cam: 4, motor: 6, cpu: 7, coil: 5, board: 1.5 };
       const part = (k, a, b, z) => {
         if(k === 'batt'){ box(a - 8, a + 8, b - 6, b + 6, z, z + 9, '#2c3a30', '#24302a', '#1c2620'); F(a - 8, a + 8, z + 3, z + 5, '#e0c030', null, 0, b + 6.2);
@@ -63886,8 +63886,10 @@ function houseCanopy(fn){
       const CELLS = [[-20, -9, 1], [0, -9, 3], [20, -9, 1], [-10, 9, 2], [10, 9, 2]].sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
       const pileAt = (k, a, b) => items.push({ a, b, z: 0, solids: [solid(a - 30, a + 30, b - 22, b + 22, 24, 'parts')], draw: () => {
         for(const [da, db, n] of CELLS){ let z = 0; for(let m = 0; m < n; m++){ part(k, a + da + (m ? ((da + m*3) % 3) - 1 : 0), b + db + (m ? ((db + m*5) % 3) - 1 : 0), z); z += H[k]; } } } });
-      pileAt('batt', 780, 580); pileAt('lidar', 860, 580); pileAt('cam', 940, 580); pileAt('motor', 1020, 580);
-      pileAt('cpu', 800, 670); pileAt('coil', 890, 670); pileAt('board', 980, 670); }
+      /* (scattered about the house, wherever they were at it -- not in rows: "thats too organized lets have the piles in 8 spots around the place",
+         Sir, 2026-11-29; the batteries twice, what they are after most; none in the door's lane or the garage) */
+      pileAt('batt', 640, 200); pileAt('lidar', 900, 230); pileAt('cam', 1050, 420); pileAt('motor', 1400, 420);
+      pileAt('batt', 1300, 760); pileAt('cpu', 940, 900); pileAt('coil', 620, 1250); pileAt('board', 1000, 1230); }
     /* in the garage: two waiting, one with its lid off, one up on blocks, a shell, the crates of what came off them */
     botAt(300, 560, 'whole'); botAt(330, 640, 'whole');
     botAt(110, 600, 'lid'); lidAt(110, 660);
