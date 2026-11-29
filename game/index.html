@@ -63870,10 +63870,10 @@ function houseCanopy(fn){
     const crateAt = (a, b, what) => items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 14, b + 14, 25, 'crate')], draw: () => partsCrate(a, b, what) });
     const lidAt = (a, b) => items.push({ a, b, z: 0, draw: () => { box(a - 24, a + 24, b - 18, b + 18, 0, 3, botCol.top, botCol.side, botCol.end); F(a - 24, a + 24, 0.5, 2.5, botCol.stripe, null, 0, b + 18.2); } });
     const stackAt = (a, b) => items.push({ a, b, z: 0, solids: [solid(a - 9, a + 9, b - 9, b + 9, 30, 'wheels')], draw: () => { for(let k = 0; k < 5; k++){ cyl(a, b, k*5, k*5 + 5, 8, botCol.tyre); plateCircle(a, b, k*5 + 5.1, 3, botCol.hub, null, 0); } } });
-    /* THE PILE OF PARTS (Sir, 2026-11-28: "there should be a pile of parts some where"): in the garage by its big door, a heap of what has come
+    /* THE PILE OF PARTS (Sir, 2026-11-28: "there should be a pile of parts some where"): in the house, on the floor of its middle, a heap of what has come
        off them -- lids, wheels, side panels with their stripes, boards, battery packs, flags snapped off, wire -- one piece, its parts laid back
        to front (by a + b, the nearer later) and each on what is under it (z0 the top of the one it lies on: W37) */
-    { const PA = 200, PB = 1210, C = 36;
+    { const PA = 900, PB = 600, C = 36;   // (in the house's middle, never the garage: that is where the van pulls in -- Sir, 2026-11-29)
       /* (laid in cells C apart, each a stack bottom to top -- the bigger part under, the smaller on it; the middle cells piled highest) */
       const H = { lid: 4, panel: 3, wheel: 7, batt: 9, board: 2, flag: 0 };
       /* (its rows staggered and each cell nudged off the grid, each part on the one under shifted a little -- a heap, not a tray -- but always
