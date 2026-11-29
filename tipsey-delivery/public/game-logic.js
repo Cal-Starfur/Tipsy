@@ -160819,7 +160819,9 @@ function riverPieces(grid){
           const E0 = e1 > D*1.05 ? e1 : e0;
           add(1, [P(r, a0, WH + e0*t0, -D*(1 - t0)), P(r, a1, WH + E0*t0, -D*(1 - t0)), P(r, a1, WH + E0*t1, -D*(1 - t1)), P(r, a0, WH + e0*t1, -D*(1 - t1))], c); }
         if(Math.max(w0, w1) < SW - WH) add(3, quad(r, a0, a1, -SW, -WH - Math.max(w0, w1), 0, 0), 'pave', 1);                                          // (the quay, back of the bank's lip)
-        { const e = Math.max(riverHeadE(r.y, a0), riverHeadE(r.y, a1)); if(WH + e < SW + D + 60) add(3, quad(r, a0, a1, WH + e, SW + D + 60, 0, 0), 'pave', 1); } }                 // (east: from the bank's lip, over the sunk water's reach where it is steep)
+        { const ea = riverHeadE(r.y, a0), eb = riverHeadE(r.y, a1);
+          add(3, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, SW + D + 60, 0), P(r, a0, SW + D + 60, 0)], 'pave', 1);
+          add(4, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, WH + eb + 46, 0), P(r, a0, WH + ea + 46, 0)], 0x7a6f58, 1); } }   // (its lip: the bank's earth along the quay's edge, over the slabs)                 // (east: from the bank's lip, over the sunk water's reach where it is steep)
     }
     for(let k = 0; k < n; k++){ const a0 = wS + (wl1 - wS)*k/n, a1 = wS + (wl1 - wS)*(k + 1)/n;
       if(r.sand){ /* through the beach the cut is no wall: the sand slopes down to the water, as wide as it falls (a deep channel's
@@ -160900,7 +160902,7 @@ function riverTiles(grid){
       if(r.north && sd < 0) for(let yy = Math.floor(r.y/T2)*T2; yy < r.y + RIVER_HEAD; yy += T2){ const a = yy - r.y, w = Math.max(hillBankW(yy)*riverHeadEase(a/RIVER_HEAD), hillBankW(yy + T2)*riverHeadEase((a + T2)/RIVER_HEAD)) + 4;
         tileRect(r.x - SW, Math.max(yy, r.y), r.x - WH - Math.max(C, w), yy + T2, false); }
       if(r.north && sd > 0) for(let yy = Math.floor(r.y/T2)*T2; yy < r.y + RIVER_HEAD; yy += T2){ const a = yy - r.y, e = Math.max(riverHeadE(r.y, a), riverHeadE(r.y, a + T2));
-        tileRect(r.x + WH + Math.max(C, e), Math.max(yy, r.y), r.x + pB, yy + T2, false); }
+        tileRect(r.x + WH + Math.max(C, e) + 46, Math.max(yy, r.y), r.x + pB, yy + T2, false); }
       const a0 = r.north ? Math.max(r.qa, RIVER_HEAD) : r.qa, a1 = r.qb, p0 = r.f === 0 ? { x: r.x + a0, y: r.y + pA } : { x: r.x + pA, y: r.y + a0 }, p1 = r.f === 0 ? { x: r.x + a1, y: r.y + pB } : { x: r.x + pB, y: r.y + a1 };
       tileRect(Math.min(p0.x, p1.x), Math.min(p0.y, p1.y), Math.max(p0.x, p1.x), Math.max(p0.y, p1.y), false); }
     for(const d of r.decks) if(d.kind === 'street'){
@@ -161151,9 +161153,9 @@ function hillBankE(y){ return 610 + 55*Math.sin(y*0.0027 + 2.1) + 25*Math.sin(y*
 /* THE CHANNEL'S HEAD (Sir, 2026-11-29: "we need some blending of these hard edges and the embankment"): the town's stone channel
    takes over from the hills' earth banks over its first RIVER_HEAD along the north reach -- the banks narrowing into its walls,
    the quays, their slabs and railings starting where the stone does */
-const RIVER_HEAD = 720;
+const RIVER_HEAD = 1000;
 function riverHeadEase(u){ u = Math.max(0, Math.min(1, u)); return (1 - u)*(1 - u)*(1 + u*0.5); }
-function riverHeadE(y0, a){ const e = hillBankE(y0 + a)*riverHeadEase(a/RIVER_HEAD); return e > RIVER.depth*1.05 ? e : 0; }   // (its east bank's width where it still shows; 0 once it stands too steep to)
+function riverHeadE(y0, a){ return hillBankE(y0 + a)*riverHeadEase(a/RIVER_HEAD); }   // (its east bank's width: the quay's edge follows it in, so the paving tapers to the wall, never steps)
 function hillFallLip(j, x, x0, hw){
   const u = (x - (x0 - hw))/(2*hw); if(u <= 0 || u >= 1) return 0;
   return Math.sin(Math.PI*u)*(48*Math.sin(x*0.0125 + j*1.7) + 26*Math.sin(x*0.031 + j*2.9) + 14*Math.sin(x*0.07 + j*0.6));
