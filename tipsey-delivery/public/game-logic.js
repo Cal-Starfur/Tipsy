@@ -160823,6 +160823,10 @@ function riverPieces(grid){
           add(3, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, SW + D + 60, 0), P(r, a0, SW + D + 60, 0)], 'pave', 1);
           add(4, [P(r, a0, WH + ea, 0), P(r, a1, WH + eb, 0), P(r, a1, WH + eb + 46, 0), P(r, a0, WH + ea + 46, 0)], 0x7a6f58, 1); } }   // (its lip: the bank's earth along the quay's edge, over the slabs)                 // (east: from the bank's lip, over the sunk water's reach where it is steep)
     }
+    if(r.north){ /* the quay paved right to the hills' foot and the bank's lip, west of the head (no lawn left in the slabs' steps) */
+      const pL = -SW - 640, pR = -WH - hillBankW(r.y) - 4, m = 14, toeA = p => { try { return mirEdge(0, r.x + p) - r.y; } catch(e){ return 0; } };
+      for(let i = 0; i < m; i++){ const p0 = pL + (pR - pL)*i/m, p1 = pL + (pR - pL)*(i + 1)/m, t0 = toeA(p0), t1 = toeA(p1);
+        if(t0 < 240 && t1 < 240) add(3, [P(r, t0, p0, 0), P(r, t1, p1, 0), P(r, 240, p1, 0), P(r, 240, p0, 0)], 'pave', 1); } }
     for(let k = 0; k < n; k++){ const a0 = wS + (wl1 - wS)*k/n, a1 = wS + (wl1 - wS)*(k + 1)/n;
       if(r.sand){ /* through the beach the cut is no wall: the sand slopes down to the water, as wide as it falls (a deep channel's
                      side through a dune would read as a cliff of sand) */
@@ -160899,6 +160903,8 @@ function riverTiles(grid){
   for(const r of RR.runs){
     if(r.sand) continue;
     for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : (r.north || r.nb === 'board') ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
+      if(r.north && sd < 0) for(let xx = Math.floor((r.x - SW - 640)/T2)*T2; xx + T2 <= r.x - WH - hillBankW(r.y) - 4; xx += T2){
+        const t = Math.max(mirEdge(0, xx), mirEdge(0, xx + T2)); tileRect(xx, t, xx + T2, Math.ceil((r.y + 240)/T2)*T2, false); }
       if(r.north && sd < 0) for(let yy = Math.floor(r.y/T2)*T2; yy < r.y + RIVER_HEAD; yy += T2){ const a = yy - r.y, w = Math.max(hillBankW(yy)*riverHeadEase(a/RIVER_HEAD), hillBankW(yy + T2)*riverHeadEase((a + T2)/RIVER_HEAD)) + 4;
         tileRect(r.x - SW, Math.max(yy, r.y), r.x - WH - Math.max(C, w), yy + T2, false); }
       if(r.north && sd > 0) for(let yy = Math.floor(r.y/T2)*T2; yy < r.y + RIVER_HEAD; yy += T2){ const a = yy - r.y, e = Math.max(riverHeadE(r.y, a), riverHeadE(r.y, a + T2));
@@ -160934,6 +160940,10 @@ function riverFurn(grid){
       for(let a = lo; a < hi - 1; a += Lp){ const a1 = Math.min(hi, a + Lp);
         if(open.some(([o0, o1]) => a < o1 && a1 > o0)) continue;
         rails.push(r.f === 0 ? { x0: r.x + a, x1: r.x + a1, y: r.y + p0, f: 0, a0: a } : { y0: r.y + a, y1: r.y + a1, x: r.x + p0, f: 1, a0: a }); }
+      if(r.north){ /* the head (RIVER_HEAD): the railing on along each bank's lip, round its curve to the hills' foot */
+        const m = 10, lipP = a => sd < 0 ? -(WH + hillBankW(r.y + a)*riverHeadEase(a/RIVER_HEAD) + 4 + 12) : WH + riverHeadE(r.y, a) + 23;
+        for(let i = 0; i < m; i++){ const a0 = RIVER_HEAD*i/m + (i === 0 && sd > 0 ? 40 : 0), a1 = RIVER_HEAD*(i + 1)/m + (i === m - 1 ? 20 : 0);
+          rails.push({ seg: true, ax: r.x + lipP(a0), ay: r.y + a0, bx: r.x + (i === m - 1 ? sd*(WH + C*0.5) : lipP(a1)), by: r.y + a1 }); } }
       if(r.north || r.nb === 'board') continue;                  // (the furniture on the town's reaches only)
       const toW = r.f === 1 ? (sd > 0 ? 2 : 0) : (sd > 0 ? 3 : 1), pB = sd*(SW - 110), pL = sd*(SW - 60);
       let k = 0;
@@ -160961,6 +160971,19 @@ function riverQueue(scene, queuePerson){
   /* the quays' railings (B13): each piece its posts and two rails, the faces the eye sees */
   const F = riverFurn(grid), RL = RIVER_RAIL;
   for(const p of F.rails){
+    if(p.seg){ /* a railing piece on a slant (the channel head's lips): posts at its ends, its rails as ribbons between */
+      const cx = (p.ax + p.bx)/2, cy = (p.ay + p.by)/2;
+      if(Math.abs(cx - scene.camX) > span || Math.abs(cy - scene.camY) > span) continue;
+      queuePerson(cx, cy, g => scene.bcDraw(g, "rvrailS|" + Math.round(p.ax) + "," + Math.round(p.ay), cx, cy, gg => {
+        const W = (x, y, z) => scene.W(x, y, z), w = RL.w/2;
+        const post = (x, y) => { scene.quadOn(gg, [W(x - w, y + w, 0), W(x + w, y + w, 0), W(x + w, y + w, RL.h), W(x - w, y + w, RL.h)], RL.col);
+          scene.quadOn(gg, [W(x + w, y - w, 0), W(x + w, y + w, 0), W(x + w, y + w, RL.h), W(x + w, y - w, RL.h)], RL.lit); };
+        const L = Math.hypot(p.bx - p.ax, p.by - p.ay), k = Math.max(1, Math.round(L/RL.post));
+        for(let i = 0; i < k; i++) post(p.ax + (p.bx - p.ax)*i/k, p.ay + (p.by - p.ay)*i/k);
+        for(const [z0, z1, c] of [[RL.mid - 3, RL.mid, RL.col], [RL.h - 5, RL.h, RL.top]])
+          scene.quadOn(gg, [W(p.ax, p.ay, z0), W(p.bx, p.by, z0), W(p.bx, p.by, z1), W(p.ax, p.ay, z1)], c);
+      }));
+      continue; }
     const cx = p.f === 0 ? (p.x0 + p.x1)/2 : p.x, cy = p.f === 0 ? p.y : (p.y0 + p.y1)/2;
     if(Math.abs(cx - scene.camX) > span || Math.abs(cy - scene.camY) > span) continue;
     queuePerson(cx, cy, g => scene.bcDraw(g, "rvrail|" + Math.round(cx) + "," + Math.round(cy), cx, cy, gg => {
