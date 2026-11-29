@@ -121360,6 +121360,8 @@ class WorldScene extends Phaser.Scene {
     rect({ x0: hg.arm.x1, x1: hg.plaza.x0 + 80, y0: hg.basin.y0 - 120, y1: hg.basin.y0 + 40 }, 0.2, ROCK);
     /* THE SOUTH MOLE's footing: the rubble's shadow along it and round its head */
     rect({ x0: hg.mole.x0, x1: hg.mole.x1, y0: hg.mole.y0 - 30, y1: hg.mole.y1 + 30 }, 0.2, ROCK);
+    { const m = hg.mole, c = (m.y0 + m.y1)/2, h = (m.y1 - m.y0)/2 + 30;   // (its root on the sand: the damp, darker sand round the stones, tapering)
+      Q([this.W(m.x1, m.y0 - 30, 0.2), this.W(m.x1 + 1100, c - 120 - h*0.25, 0.2), this.W(m.x1 + 1100, c - 120 + h*0.25, 0.2), this.W(m.x1, m.y1 + 30, 0.2)], 0xcdbb88); }
     { const M = hg.mole.head, N = 20, P = []; for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; P.push(this.W(M.x + Math.cos(t)*(M.r + 20), M.y + Math.sin(t)*(M.r + 20), 0.2)); } Q(P, ROCK); }
     /* the jetty walk: poured concrete, a darker kerb stone each side, a
        joint every 4 tiles; the round landing at the light */
@@ -165905,6 +165907,13 @@ function harborGeo(){
     { const rm = mulberry32(0x0d0a7d), st2 = (x, y, s0) => rocks.push({ x, y, r: s0*(0.75 + rm()*0.5), h: s0*(0.55 + rm()*0.5), n: 6 + Math.floor(rm()*3), rot: rm()*Math.PI, tone: Math.floor(rm()*4) });
       for(let x = mole.x0 + 120; x < mole.x1 - 20; x += 105)
         for(const [y, s0] of [[mole.y0 + 55, 92], [mole.y0 + 165, 84], [MOLE.y, 100], [mole.y1 - 165, 84], [mole.y1 - 55, 92]]) st2(x + (rm() - 0.5)*50, y + (rm() - 0.5)*40, s0);   // (the crown the biggest)
+      /* (Sir, 2026-11-29: "needs better blending here from sand to stone") its root runs on up the beach and thins out: the rows
+         narrowing toward the water's edge, the stones smaller and fewer, scattered, till the sand has them */
+      for(let x = mole.x1 - 20; x < mole.x1 + 1100; x += 70){
+        const t = (x - (mole.x1 - 20))/1120, half = (mole.y1 - mole.y0)/2*(1 - 0.75*t);
+        for(let k = 0; k < 5; k++){ if(rm() < t*0.9) { rm(); rm(); continue; }
+          const y = MOLE.y - half + (k + 0.5)/5*2*half - t*120 + (rm() - 0.5)*60;
+          st2(x + (rm() - 0.5)*70, y, 92*(1 - 0.55*t)); } }
       for(const [rr, s0] of [[mole.head.r - 40, 96], [mole.head.r - 160, 92], [0, 104]]){ const N = Math.max(1, Math.round(2*Math.PI*rr/120));   // (the head: rings in to a crown stone)
         for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2 + rr*0.01; st2(mole.head.x + Math.cos(t)*rr, mole.head.y + Math.sin(t)*rr, s0); } } }
     /* the north edge, from the arm to the plaza */
