@@ -110820,8 +110820,8 @@ function twkVanAt(now){
     return { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: ee*R.park.len*0.28, parked: false, clip: s < CARC.len/2 + 12 };
   }
   if(R.stage === 'away' && R.route){
-    const k = Math.min(1, u/R.route.ms), e = k*k*(3 - 2*k), a = polyAt(R.route.pts, e);
-    return { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: e*R.route.len*0.28, parked: false };
+    const k = Math.min(1, u/R.route.ms), e = k*k*(3 - 2*k), a = polyAt(R.route.pts, e), D = R.dodge, o = D ? D.off : 0;
+    return { x: a.x - Math.sin(a.ang)*o, y: a.y + Math.cos(a.ang)*o, fdir: (a.ang + (D ? D.yaw : 0))/(Math.PI/2), wheel: e*R.route.len*0.28, parked: false };   // (R.dodge: a lane out round the cars ahead, twkDodgeTick)
   }
   return { x: p.P.x, y: p.P.y, fdir: p.fd, wheel: 0, parked: true };
 }
@@ -110970,9 +110970,10 @@ function twkTick(scene, ow){
       if(twkBoard(scene, now, dt) && R.slide <= 0 && (R.rear || 0) <= 0){ R.rearIn = null; R.board = null; twkDriveOff(scene, now); }
       return; }
     case 'away': {
+      twkDodgeTick(scene, now, dt);
       const v = twkVanAt(now), H = R.hold;
       if(v){ H.x = v.x; H.y = v.y; }
-      if(now - R.t0 >= R.route.ms){ R.plan = R.hide.plan; R.door = twkDoorOf(R.plan.P, R.plan.fd); R.house = R.hide.house; R._hb = null; R.stage = 'held'; R.t0 = now; R.hsub = R.house.garage ? 'drive' : 'open'; R.gang = []; if(R.house.garage) twkParkPath(R);
+      if(now - R.t0 >= R.route.ms){ R.dodge = null; R.plan = R.hide.plan; R.door = twkDoorOf(R.plan.P, R.plan.fd); R.house = R.hide.house; R._hb = null; R.stage = 'held'; R.t0 = now; R.hsub = R.house.garage ? 'drive' : 'open'; R.gang = []; if(R.house.garage) twkParkPath(R);
         const P = R.plan.P; H.x = P.x; H.y = P.y; if(!R.house.garage) R.slideTo = 1; }
       return; }
     case 'held': twkHeldTick(scene, ow, now, dt); return;
@@ -111143,6 +111144,42 @@ function twkDriveOff(scene, now){
   R.stage = 'away'; R.t0 = now;
   if(typeof sfxCarHorn === "function") sfxCarHorn();
   if(typeof tpToast === "function") tpToast("The Tweakers have taken Tipsey!");
+}
+/* ROUND THE CARS, NOT THROUGH THEM (Sir, 2026-11-30: "when the van drives off its going through cars.. i like that its driving fast but it
+   should go around cars when it can"): the getaway keeps its pace; looking ahead along its way, when a car is in its lane it swings a lane out
+   (TRAF_LANE, either side -- only onto road, W.surfaceAt) to whichever is clear furthest, and back in once past; the body turned into the swerve.
+   Not while it pulls out from the kerb or in at the end. Nowhere clear: on through (rare) */
+const TWK_DODGE = { look: 900, back: 300, step: 35, r: 100, rate: 0.7, ends: [160, 320], holdMs: 700, brakeD: 230, brakeMs: 5000 };
+function twkDodgeTick(scene, now, dt){
+  const R = TWK, Rt = R.route; if(!Rt || R.stage !== 'away') return;
+  const C = TWK_DODGE, u = now - R.t0, k = Math.min(1, u/Rt.ms), e = k*k*(3 - 2*k), sNow = e*Rt.len;
+  const D = R.dodge || (R.dodge = { off: 0, to: 0, yaw: 0, s: sNow, hold: 0 });
+  const W = scene.ow && scene.ow.world, at = sv => polyAt(Rt.pts, Math.max(0, Math.min(1, sv/Rt.len)));
+  /* (the van's own pace here, and each car where it will be when the van gets to it: the cars move -- one coming the other way closes fast) */
+  const k2 = Math.min(1, (u + 50)/Rt.ms), vS = Math.max(Rt.len/Rt.ms, (Rt.len*k2*k2*(3 - 2*k2) - sNow)/50);   // (its pace: never less than its average, braking or not)
+  const cars = []; for(const tr of (scene.trafficActive ? scene.trafficActive(now) : null) || []){ if(tr.knock) continue; const a = trafficWorldAt(tr, now); if(a.hidden) continue;
+    const b = trafficWorldAt(tr, now + 100); cars.push({ x: a.wp.x, y: a.wp.y, vx: (b.wp.x - a.wp.x)/100, vy: (b.wp.y - a.wp.y)/100 }); }
+  /* (how soon a lane is blocked: 0 clear all the way; off the road the worst) */
+  const block = (off, look = C.look) => { for(let d = -C.step; d <= look; d += C.step){ const q = at(sNow + d), x = q.x - Math.sin(q.ang)*off, y = q.y + Math.cos(q.ang)*off, t = Math.max(0, d)/vS;
+      if(off && W && W.surfaceAt && W.surfaceAt(x, y) !== 'road') return 1e6 - d;
+      for(const c of cars){ const cx = c.x + c.vx*t, cy = c.y + c.vy*t; if(Math.hypot(cx - x, cy - y) < C.r) return 1e3 - d; } }
+    return 0; };
+  const ends = sNow < C.ends[0] || sNow > Rt.len - C.ends[1];
+  if(ends) D.to = 0;
+  else if(now > D.hold){
+    /* (a lane once taken is kept a while: it flipped every frame between two half-blocked lanes and ran down the line between them) */
+    const cur = block(D.to);
+    if(cur > 0){ let best = D.to, bv = cur; for(const o of [0, TRAF_LANE, -TRAF_LANE]){ if(o === D.to) continue; const v = block(o); if(v + 40 < bv){ bv = v; best = o; } }
+      if(best !== D.to){ D.to = best; D.hold = now + C.holdMs; } }
+    else if(D.to !== 0 && block(0, C.back) === 0){ D.to = 0; D.hold = now + C.holdMs; }   // (past them, its own lane clear a way ahead: back into it)
+  }
+  /* (a car across its way that no lane gets round -- the cross street's traffic at a junction: a hard brake till it is by, then on, flat out;
+     its progress is its clock, so braking holds the clock back. Never more than brakeMs in all) */
+  if(!ends){ const bv = block(D.to), d = bv > 0 && bv < 1e6 ? 1e3 - bv : 1e9;
+    if(d < C.brakeD && (D.braked || 0) < C.brakeMs){ R.t0 += dt*0.92; D.braked = (D.braked || 0) + dt; } }
+  const step = Math.max(-C.rate*dt, Math.min(C.rate*dt, D.to - D.off)), fwd = Math.max(1, sNow - D.s);
+  D.off += step; D.s = sNow;
+  D.yaw += (Math.atan2(step, fwd) - D.yaw)*Math.min(1, dt/120);
 }
 /* AT THE HIDEOUT: the van's door open, the gang out, two of them carry him up the path and in at the front door, the three of them hang
    about the front; then the garage */
@@ -152679,7 +152716,9 @@ class WorldScene extends Phaser.Scene {
       const CAR_HIT_R = CARC.wid*0.5 + 26;
       /* (flying: over the traffic; up a garage, or in its lift: the cars on
          its ground floor pass under him, 2026-10-14) */
-      if(!(this.ow && this.ow.on && fleetPhys().fly) && !(this.ow && (this.ow.deck || this.ow.lift))) for(const tr of this.trafficActive(t)){
+      /* (aboard a vehicle -- the Tweakers' van, the crew's -- nothing hits him: the hidden robot still runs this, and a car the van passed knocked
+         him out onto the road mid-getaway) */
+      if(!(this.ow && this.ow.on && fleetPhys().fly) && !(this.ow && (this.ow.deck || this.ow.lift)) && !this._botAboard) for(const tr of this.trafficActive(t)){
         const { wp, fc } = trafficWorldAt(tr, t);
         /* a car that ran into a big fleet vehicle stands where it struck, a while */
         if(tr._crashT !== undefined && t - tr._crashT < 3500){ tr.hold = (tr.hold || 0) + (dt || 16); tr.holdFrame = t; }
