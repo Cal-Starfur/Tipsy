@@ -32409,6 +32409,7 @@ function walkinGoneHome(R, s, now){
 function walkinFedDoor(R){
   if(R._fed !== undefined) return R._fed;
   const sc = R.scene, g = sc && sc.route && sc.route.grid;
+  if(R.pk.fedBy) return (R._fed = R.people.some(q => q.look === 'visitor') ? R.pk.fedBy : null);   // (fed by a crowd of its own house's: the chandlery's, Pelican Harbor's visitors -- phFeedTake)
   if(!g || !g.blockByIJ || g.classic) return null;                               // (not yet: asked again)
   const d = R.people.some(q => q.look === 'visitor') ? shopDoorsOf(g).concat(walkinStreetDoors(g)).find(q => pocketHiding(q.lib) === R.pk) || null : null;
   return (R._fed = d);
@@ -32485,6 +32486,7 @@ function walkinToStreet(R, s, now){
   const dress = L => w ? Object.assign({}, L, { uniform: Object.assign({}, L.uniform || null, w) }) : L;
   const L0 = dress(walkinStaffLook(s));
   s._shop = null; s._shopLook = null; s._wear = null;
+  if(R.pk.fedBy){ R.pk.fedBy.out(R, s, now, L0); return; }                    // (its own crowd has them back: phFeedOut)
   if(p){ if(p._held === s){ if(w) p.L0 = L0; p.carry = carry; walkinShopRelease(p, now); } return; }
   /* (one who was in before anyone saw: a new shopper, in their body, away along the pavement one way or the other) */
   const d = walkinFedDoor(R), g = sc && sc.route && sc.route.grid, blk = d && g && g.blockByIJ.get(d.blockKey);
@@ -32507,7 +32509,7 @@ function walkinDayStep(scene, R, now, fresh){
     /* WHERE THE HOUR PUTS IT (nobody saw it get there): open, everyone at their post and its visitors for the hour about
        the exhibits; shut, the door locked and nobody in */
     D.locked = !open; D.open = open; D.closing = !open;
-    for(const s of vis) if(s._shop){ s._shop = null; s._shopLook = null; s._L = null; }   // (whoever it had of the street's is let go: updateShoppers)
+    for(const s of vis) if(s._shop || s._ph){ s._shop = null; s._ph = null; s._shopLook = null; s._L = null; }   // (whoever it had of the street's is let go: updateShoppers, phTick)
     for(const s of staff){ s._day = open ? 'in' : 'out'; s._gone = !open && !away(s); s._wait = false; s._m = null; if(open || away(s)) walkinLifeInit(R, s, now); }
     let want = open ? walkinVisitorsWant(pk, vis.length) : 0;
     for(const s of vis) if(!s.with){ const party = walkinParty(R, s), inn = party.length <= want; if(inn) want -= party.length;
@@ -32559,7 +32561,7 @@ function walkinDayStep(scene, R, now, fresh){
   for(const s of vis) if(!s.with && s._day === 'in' && (now > (s._visitEnd || 0) || (cnt > want && !fed))){
     const party = walkinParty(R, s), k = walkinRouteK(R, s);
     party.forEach((q, i) => walkinLeave(scene, R, q, now + i*1100, false, k)); cnt -= party.length; if(cnt <= want) break; }
-  if(fed){ walkinTakeShoppers(scene, R, now); return; }                          // (who comes in is who walks up to the door: WALKIN_STREET)
+  if(fed){ if(fed.take) fed.take(scene, R, now); else walkinTakeShoppers(scene, R, now); return; }                          // (who comes in is who walks up to the door: WALKIN_STREET)
   for(const s of vis) if(!s.with && s._day === 'out' && now > (s._back || 0)){
     const party = walkinParty(R, s);
     if(cnt + party.length > want || party.some(q => q._day !== 'out')) continue;
@@ -113782,6 +113784,13 @@ function phTick(scene, now){
   }
   const bx = scene.botX, by = scene.botY;
   for(const w of L.walkers){
+    if(w.st === 'held'){
+      /* (the room let them go without walking them out -- it stopped living, nobody near -- they go on from inside: phFeedTake) */
+      const s = w._s, R = s && s._R;
+      if(s && s._ph === w && R && now - (R.t || 0) <= 1500) continue;
+      if(s && s._ph === w){ s._ph = null; s._shopLook = null; s._L = null; if(!s._gone) walkinGoneHome(R, s, now); }
+      w._s = null; w.st = 'walk'; w.P = { pts: [S.doorIn], t0: now - 1, faceTh: Math.PI/2, th0: Math.PI/2 }; w.st = 'dwell'; w.until = now; continue;
+    }
     if(w.st === 'wait'){
       if(now < w.until || !harborOpen()) continue;
       if(scene.visProp('people', S.F.x, S.F.y)){ w.until = now + 3000; continue; }   // (they come from past the view's edge)
@@ -113800,6 +113809,9 @@ function phTick(scene, now){
           w.legs = null; w.P = null; w.st = 'wait'; w.until = now + 15000 + mulberry32(w.seed)()*30000; continue;
         }
         w.st = 'dwell'; w.until = now + leg.dwell;
+        /* (in at the door with no room for them inside, in sight: straight out again, never gone in the doorway -- phFeedTake) */
+        if(leg.inside && scene.visProp('people', S.door.x, S.door.y)) w.until = now + 400;
+        w._noRoom = false;
       }
       continue;
     }
@@ -113813,6 +113825,51 @@ function phTick(scene, now){
   /* ...and for Tipsey: it swings open as he comes up to it (within 260 of the step) and stays open while he is at it, in or out */
   if(!scene._inside && Math.hypot(bx - S.door.x, by - (S.face + 50)) < 260) use = true;
   const D = L.door; D.k = use ? Math.min(1, D.k + dt/280) : Math.max(0, D.k - dt/480);
+}
+/* THE HARBOR'S VISITORS AND THE CHANDLERY'S ROOM: ONE CROWD (walk-in kit W35, as a street's shoppers and a shop's room). Sir, 2026-11-30:
+   "the person who came in the shop ... disappeared when they hit the door way". The harbor's visitors (phTrip) go in at the chandlery's
+   door; as one steps into its doorway a free customer of the room takes them -- the same body -- and lives the visit; the visitor is held
+   meanwhile (st 'held', not drawn). Their visit over, the customer walks out onto the step and the visitor goes on home from there, with
+   what they bought. Someone in before anyone saw walks out as a harbor visitor in their own body (a waiting one's next trip) */
+const PH_FEED_MAX = 4;                                                         // (the harbor's visitors, at most: one more for each the room lets out)
+function phFeedTake(scene, R, now){
+  const D = walkinDoorPlane(R), S = phSpots();
+  if(!D || !R.pk.view() || !PH_LIFE.walkers) return;
+  const vis = R.people.filter(q => q.look === 'visitor'), want = walkinVisitorsWant(R.pk, vis.length);
+  for(const w of PH_LIFE.walkers){
+    const L = w.legs && w.legs[w.i];
+    if(w.st !== 'walk' || !L || !L.inside || w._s || w._noRoom) continue;
+    const p = walkPathAt(w.P, now);
+    if(!p || !p.moving || !phInDoor(p.x, p.y) || p.y > S.face) continue;       // (stepping through the doorway, in)
+    const w0 = walkinW2R(R, p.x, p.y), rx = w0[0] - D.P0[0], ry = w0[1] - D.P0[1];
+    const tt = Math.max(-(D.half - 26), Math.min(D.half - 26, rx*D.t[0] + ry*D.t[1])), nn = rx*D.n[0] + ry*D.n[1];
+    const at = [D.P0[0] + D.t[0]*tt + D.n[0]*nn, D.P0[1] + D.t[1]*tt + D.n[1]*nn];
+    if(R.people.some(o => o._m && !o._gone && o._day !== 'out' && Math.hypot(o._m.a - at[0], o._m.b - at[1]) < WALKIN_GAP + 6)) continue;
+    const s = want > 0 ? vis.find(o => !o.with && o._day === 'out' && !o._shop && !o._ph) : null;
+    if(!s){ w._noRoom = true; continue; }                                      // (no room for them: in and straight out again, phTick)
+    w._s = s; w.st = 'held'; w.P = null;
+    s.visit = (s.visit || 0) + 1; s._ph = w; s._L = null; s._wear = null; s._shopLook = w.look;
+    const m = s._m = walkinLifeInit(R, s, now);
+    const deep = [D.inner[0] - D.n[0]*50, D.inner[1] - D.n[1]*50], way = walkinKeepRight([at, D.inner, deep], WALKIN_DAY.lane).slice(1);
+    Object.assign(m, { a: at[0], b: at[1], th: p.th, face: p.th, trip: 'arrive', path: way, spot: null, look: null, up: 0, task: null, talk: false,
+      work: false, workAt: false, beat: null, until: Infinity, moving: false, v: 0, go: now, wait: 0, stall: 0 });
+    m.goal = way[way.length - 1]; s._day = 'arriving'; s._gone = false;
+  }
+}
+/* out on the step (walkinToStreet): the harbor visitor they came in as goes home from there -- or, one in before anyone saw, a waiting one */
+function phFeedOut(R, s, now, L0){
+  const S = phSpots(), m = s._m, v = R.pk.view(), W = PH_LIFE.walkers;
+  let w = s._ph; s._ph = null;
+  if(!m || !v || !W) return;
+  if(!w || w._s !== s){
+    w = W.find(q => q.st === 'wait');
+    if(!w && W.length < PH_FEED_MAX){ w = { seed: 100 + W.length*2, st: 'wait', until: now, legs: null }; W.push(w); }
+    if(!w) return;
+    w.buy = PH_BUY[(s.seed >>> 0) % PH_BUY.length];
+  }
+  const step = { x: R.pk.x0 + v.dx + (v.rise || 0) + m.a, y: R.pk.y0 + v.dy + (v.rise || 0) + m.b };
+  w._s = null; w._noRoom = false; w.look = L0 || w.look; w.th = m.th;
+  w.legs = [{ pts: [step].concat(S.shop.slice(0, -1).reverse()), carry: true, home: true }]; w.i = -1; phLeg(w, now);
 }
 CITY_PEOPLE.add({ name: 'Pelican Harbor', where: "the harbor house: its visitors (the chandlery, the tide board, the rail) and the watch officer on the tower's gallery", solid: false,
   each(scene, t, fn){
@@ -169485,6 +169542,9 @@ const CHAND_IN = walkinDefine({ name: 'Marina Chandlery Interior', from: 'Pelica
   openings: [{ lab: [[PH_PLAN.DOOR_A - 55, PH_PLAN.HB + 0.6], [PH_PLAN.DOOR_A + 55, PH_PLAN.HB + 0.6]], z: [0, 162] },
              { lab: [[150, PH_PLAN.HB + 0.6], [380, PH_PLAN.HB + 0.6]], z: [28, 172], glass: true },
              { lab: [[520, PH_PLAN.HB + 0.6], [750, PH_PLAN.HB + 0.6]], z: [28, 172], glass: true }],
+  /* (its street, as the harbor's visitors walk it -- phSpots' shop route, from the door: without one its day never ran, its customers
+     stood in it for good and the harbor's walked into its doorway and were gone, 2026-11-30) */
+  street: { to: [0, 140], routes: [[[160, 480], [670, 1380], [750, 1780], [870, 2130], [1056, 2330], [1056, 4780]]] },
   late: () => typeof LH !== 'undefined' && (LH.stage === 'clerk' || LH.stage === 'fetch' || LH.stage === 'hand') });
 walkinStaff('Marina Chandlery Interior', [
   { id: 'clerk', role: 'chandlery clerk', seed: 0xc4a3, U: CHANDLERY_UNIFORM, fixed: true, keys: true, lookFn: () => lhLooks().clerk,
@@ -169496,7 +169556,8 @@ walkinStaff('Marina Chandlery Interior', [
   { id: 'customer-3', role: 'customer', seed: 0xc4b3, look: 'visitor', life: 'browse', only: CHD_SHOW },
 ]);
 POCKETS.find(q => q.name === CHAND_IN.name).doors[0].drive = CHAND_ROOM.mat;
-POCKETS.find(q => q.name === CHAND_IN.name).place = 'Marina Chandlery';   // (its own name, not the harbor house's: its goodwill, its ban, its deliveries -- the Port Office is the house's other room)          // (where he drives himself in to, the order's mat: pocketAutoIn, the Lighthouse Run)
+POCKETS.find(q => q.name === CHAND_IN.name).place = 'Marina Chandlery';
+POCKETS.find(q => q.name === CHAND_IN.name).fedBy = { take: phFeedTake, out: phFeedOut };   // (its customers are the harbor's visitors: one crowd, W35)   // (its own name, not the harbor house's: its goodwill, its ban, its deliveries -- the Port Office is the house's other room)          // (where he drives himself in to, the order's mat: pocketAutoIn, the Lighthouse Run)
 walkinLife('Marina Chandlery Interior', { keep: [[285, 395, 0, 1010]], looks: [
   { id: 'lanterns', spots: [[130, 790, -Math.PI/2], [236, 696, Math.PI]] },
   { id: 'jackets', spots: [[96, 250, Math.PI], [96, 400, Math.PI]] },
