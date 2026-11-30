@@ -108820,7 +108820,7 @@ function twkWonTick(scene, ow, now, dt){
   if(u > TWK_WIN.slideAt && !W.slide){ W.slide = true; R.slideTo = 1; }
   if(u > TWK_WIN.tipAt && !W.tip){ W.tip = true;
     /* Tipsey out of the garage's mouth, down the drive, to Gideon's side -- the existing walk out (stage 'out', then the thanks) */
-    const M = Gd ? Gd.mouth : Hs.gate, n = Hs.n, drive = { x: M.x + n.x*300, y: M.y + n.y*300 }, start = Gd ? { x: M.x + Gd.inDir.x*30, y: M.y + Gd.inDir.y*30 } : Hs.inside;
+    const M = Gd ? Gd.mouth : Hs.gate, n = Hs.n, drive = { x: M.x + n.x*300, y: M.y + n.y*300 }, start = Gd ? { x: M.x + Gd.inDir.x*70, y: M.y + Gd.inDir.y*70 } : Hs.inside;   // (out of the van's open rear doors, deeper in the garage)
     /* (his side of Gideon the one clearer of the bodies lying about: the meeting spot is MEET.gap off him either way across the screen) */
     const room = sd => { const tx = ow.px + sd*MEET.gap/Math.SQRT2, ty = ow.py - sd*MEET.gap/Math.SQRT2; let d = 1e9;
       for(const m of R.gang) for(let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(m.x - Math.cos(m.th)*k*32 - tx, m.y - Math.sin(m.th)*k*32 - ty)); return d; };
@@ -109038,6 +109038,9 @@ function twkScatter(){
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 /* Tipsey, out of the house to Gideon: where he is (null while still inside) */
+/* is he behind the garage's door line (in it, drawn through its opening)? */
+function twkInGarage(T){ const Gd = TWK.house && TWK.house.garage; return !!(Gd && R_inGarageOpen() && (T.x - Gd.mouth.x)*Gd.inDir.x + (T.y - Gd.mouth.y)*Gd.inDir.y > -6); }
+function R_inGarageOpen(){ return (TWK.gdoor || 0) > 0.001; }
 function twkTipAt(now){
   const P = TWK.tip; if(!P || now < P.t0) return null;
   const p = walkPathAt(P, now); if(!p) return null;
@@ -109106,7 +109109,10 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   const v = R.plan ? twkVanAt(now) : null;
   { const Gd = R.house && R.house.garage, gu = R.gdoor || 0;
     if(Gd && (gu > 0.001 || (v && v.clip)) && scene.visProp("car", Gd.mouth.x, Gd.mouth.y)){
-      const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28, slide: v.slide || 0 }) } : null;   // (parked in it too: seen when the door rolls up -- the scrapping cut)
+      const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28, slide: v.slide || 0, rear: v.slide || 0 }),
+        /* (Tipsey while he is still in the garage, behind its door line: drawn with the van, through the opening -- queued on his own he was under
+           the garage's front, Sir 2026-11-30, "the garage is drawing over tipsey as he exits") */
+        inside: (gc, tt) => { const T = twkTipAt(tt || now); if(T && twkInGarage(T)) scene.drawTipseyParked(gc, T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null); } } : null;   // (parked in it too: seen when the door rolls up -- the scrapping cut)
       queuePerson(Gd.front.x + 1, Gd.front.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.front.x, Gd.front.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
     const x = v.x, y = v.y, fd = v.fdir, sl = R.slide;
@@ -109121,7 +109127,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
       mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : (m.fp || null)));   // (m.fp: a fighter's pose -- the standoff, the brawl)
   }
   { const T = twkTipAt(now);
-    if(T && scene.visProp("chargestation", T.x, T.y)) queuePerson(T.x, T.y, (g, tt) => scene.drawTipseyParked(layerFor(T.x, T.y), T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null)); }
+    if(T && !twkInGarage(T) && scene.visProp("chargestation", T.x, T.y)) queuePerson(T.x, T.y, (g, tt) => scene.drawTipseyParked(layerFor(T.x, T.y), T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null)); }
   /* TOO LATE: Tipsey on the drive being taken apart (twkScrapTip), his own body and paint; what came off him on the ground beside him */
   { const S = twkScrapTip(now), C = R.scrap;
     if(S){ const ca = Math.cos(C.a), sa = Math.sin(C.a), off = (f, s2) => ({ x: S.x + ca*f - sa*s2, y: S.y + sa*f + ca*s2 });
@@ -120682,7 +120688,10 @@ class WorldScene extends Phaser.Scene {
           /* seen through the opening: as itself, never as an x-ray ghost of a car inside a house */
           this._noXray = true;
           /* (through clipGraphics: its aerial, wheels and trim are cut by the opening too, not only its faces) */
-          try { this.drawProp(clipGraphics(g0, this.drawClip), tr.kind, q.x, q.y, t, q.fc, 0, q.trS*0.28, tr.colorSeed, q.slide ? { slideOpen: q.slide } : undefined); } finally { this._noXray = false; }
+          try { const gc = clipGraphics(g0, this.drawClip);
+                this.drawProp(gc, tr.kind, q.x, q.y, t, q.fc, 0, q.trS*0.28, tr.colorSeed, q.slide || q.rear ? { slideOpen: q.slide || 0, rearOpen: q.rear || 0 } : undefined);
+                if(tr.inside) tr.inside(gc, t); }   // (what else is in it, cut by the opening too: Tipsey rolling out of the van -- THE TWEAKERS' win)
+          finally { this._noXray = false; }
         }
       }
     } finally { this.drawClip = clip0; }
@@ -139730,6 +139739,15 @@ class WorldScene extends Phaser.Scene {
       Q([P(a - 0.1, -9, cz + 14), P(a - 0.1, 9, cz + 14), P(a - 0.1, 9, cz + 21), P(a - 0.1, -9, cz + 21)], 0xe9e6d8);   // plate
       if(endBand) Q([P(a, -hw, bd0), P(a, hw, bd0), P(a, hw, bd1), P(a, -hw, bd1)], liv ? L.brand : L.band);
       if(has("policeBand")) rq(-hw, hw, 82, 92, L.band);
+      /* THE REAR DOORS OPEN (data.rearOpen 0..1; Sir, 2026-11-30, the Tweakers' van in their garage: "we need the rear doors of the van to open
+         too"): the dark of the load bay where they were, then each leaf swung out on its hinge at the tail's corner -- the far leaf first */
+      if(data && data.rearOpen > 0.001 && (rear === "doors" || rear === "bars")){
+        const k = Math.min(1, data.rearOpen), ph = k*1.95, z0 = cz + 8, z1 = hR - 4;
+        rq(-hw*0.96, hw*0.96, z0, z1, 0x15171b, 0.2);
+        for(const sb of (nearB > 0 ? [-1, 1] : [1, -1])){ const dA = -Math.sin(ph), dB = -sb*Math.cos(ph), w = hw*0.96, hb = sb*hw*0.98, ha = -hl - 0.4;
+          const lf = [P(ha, hb, z0), P(ha + dA*w, hb + dB*w, z0), P(ha + dA*w, hb + dB*w, z1), P(ha, hb, z1)];
+          Q(lf, shadeC(L.body, 0.8)); Q([P(ha + dA*w*0.12, hb + dB*w*0.12, z1 - 32), P(ha + dA*w*0.86, hb + dB*w*0.86, z1 - 32), P(ha + dA*w*0.86, hb + dB*w*0.86, z1 - 8), P(ha + dA*w*0.12, hb + dB*w*0.12, z1 - 8)], CR.glass); }
+      }
     }
 
     if(!edgeOn) for(const fa of V.wheelA) wheel(fa*hl, cz, nearB);
