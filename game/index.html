@@ -2812,7 +2812,7 @@ const STREET_TREES = {
          "Sunset Terrace": [["jacaranda", 0.5], ["flame", 0.5]], "The Bluffs": [["conifer", 0.5], ["pepper", 0.5]],
          "Meridian Hts.": [["conifer", 0.5], ["pepper", 0.5]], "Little Harbor": [["olive", 0.5], ["pepper", 0.5]],
          "Market Dist.": [["citrus", 1]], "Warehouse Dist.": [["pepper", 1]], "Scooter Row": [["flame", 1]] },
-  mixed: 0.15, h: [0.74, 0.92], col: 0x5f9448 };
+  mixed: 0.15, h: [1.15, 1.4], col: 0x5f9448 };   // (taller than the parks' mature: Sir, "i think we want them to be taller")
 function streetTreePick(hood, u){
   const M = (hood && STREET_TREES.mix[hood.n]) || [["palm", 1]];
   for(const [k, w] of M){ if(u < w) return k; u -= w; }
