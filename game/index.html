@@ -3907,6 +3907,15 @@ const GD_FRAMES = {
   barrel:   { torsoW: 1.08, torsoD: 1.45, hipW: 1.1, armW: 1.15, legW: 1.25, headR: 0.95 },    // (the barrel-chested hauler: deep front to back)
   stilt:    { torsoW: 0.96, torsoD: 0.9, hipW: 0.9, armW: 0.7, legW: 0.68, headR: 0.92 }       // (the courier: wiry limbs)
 };
+/* EACH MAKER'S OWN PARTS (Sir, 2026-11-30: "yes give each maker its own head and parts"): the head's pieces (drawPersonHullBody's head), a pauldron
+   on each shoulder (shoulderCap: x its size; in his shell or his joints' colour) and the chest (plate, vents) */
+const GD_MAKER = {
+  ironclad: { face: 'slit', brow: true, chin: true, pauldron: 1.55, pauldronShell: true, chest: 'plate' },
+  silkline: { face: 'plate', crest: true },
+  noggin:   { face: 'eyes', dome: true },
+  barrel:   { face: 'ring', ring: true, pauldron: 1.3, chest: 'vents' },
+  stilt:    { face: 'lens', antenna: true }
+};
 const GD_BUILD_OF = new Map();
 function gdBuildOf(id){
   const F = GD_FRAMES[id]; if(!F || id === 'stock') return HUMANOID_BUILD;
@@ -3923,7 +3932,7 @@ function gideonParts(){
   const pants = fin === 'twotone' ? (() => { const c = gdHex('shell', pick('shell2')); return { c, dk: gdDk(c, 0.82) }; })() : shell;       // two-tone: the legs in the second colour
   const sc = gdHex('shoe', pick('shoeCol')), kind = (GD_SHAPES.shoeKind.find(q => q[0] === pick('shoeKind')) || GD_SHAPES.shoeKind[0])[0];
   const band = pick('band') === 'none' ? null : gdHex('band', pick('band'));
-  const robot = { joint: gdHex('part', pick('joint')), hand: gdHex('part', pick('hand')), screen: gdHex('screen', pick('screen')), eye: gdHex('eye', pick('eye')),
+  const robot = { frame: pick('frame'), joint: gdHex('part', pick('joint')), hand: gdHex('part', pick('hand')), screen: gdHex('screen', pick('screen')), eye: gdHex('eye', pick('eye')),
                   band, pack: gdHex('part', pick('pack')), eyeShape: pick('eyeShape'), mouth: pick('mouth'),
                   ear: pick('ear') === 'shell' ? shell.c : pick('ear') === 'stock' ? (pick('shell') === 'white' && fin !== 'chrome' ? 0xe4e7ea : gdMix(shell.c, 0xffffff, 0.12)) : gdHex('ear', pick('ear')),   /* (stock ears follow the skin's shell, a shade lighter -- Sir, 2026-11-30: "gideons ears dont change with his skins"; the white shell keeps its own pods) */ earStyle: pick('earStyle'), hat: pick('hat'), hatCol: gdHex('hat', pick('hatCol')),
                   apron: pick('apron'), neck: pick('neck'), badge: pick('badge'), glasses: pick('glasses'), packStyle: pick('packStyle'),
@@ -138678,7 +138687,9 @@ class WorldScene extends Phaser.Scene {
        up at the shoulder, past the arm's own end. One for people and the humanoid alike, turned with the arm (capAng): the robot's in its
        joint colour, where it had been an upright block that never moved ("his shoulders don't ever move") */
     const shoulderCap = side => { const P = RB ? jointP : pSleeve;
-      limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 3.5), along([0, shoulderZ], capAng, -2), build.armW*sleeveW*1.12/1.06, build.armW*sleeveW*1.12/1.06, P.c, P.dk, 0.8, 1, false); };
+      /* (a maker's pauldron -- Ironclad's plate in his shell, Barrelworks' round joint, bigger: GD_MAKER -- the same cap on the arm's own line, wider and longer) */
+      const MK = RB && GD_MAKER[RB.frame], pw = MK && MK.pauldron ? MK.pauldron : 1, PP = MK && MK.pauldronShell ? { c: pSkin.c, dk: pSkin.dk } : P;
+      limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -2*pw), build.armW*sleeveW*1.12/1.06*pw, build.armW*sleeveW*1.12/1.06*pw, PP.c, PP.dk, 0.8, 1, false); };
     const handP = RB ? { c: RB.hand, dk: _pdk(RB.hand, 0.8) } : pSkin, hingeP = RB ? jointP : pSkin;   // (a robot's: dark hands, its joints)
     const elbowZ = shoulderZ - sleeveLen;
     /* ---- THE AID (uniform.aid) ----
@@ -139026,6 +139037,17 @@ class WorldScene extends Phaser.Scene {
            and drawn only while it faces the eye. wrap(from, to, zA, zB): angles round from the front (+b) toward +a */
         /* (his screen, eyes, mouth and glasses are laid on the head's own surface: gdKit's face and glasses -- the mouth stood below the screen, on the chin) */
         GS.face(RB);
+        /* A MAKER'S HEAD (GD_MAKER, Sir, 2026-11-30: "give each maker its own head and parts"): over the head's own surface, round it at its radius (wrap),
+           or standing on its crown -- the crown pieces only bare-headed (a hat sits there) */
+        const MK = GD_MAKER[RB.frame];
+        if(MK){ const zs0 = fz - r*0.5, zs1 = fz + r*0.56, bare = !RB.hat || RB.hat === 'none', SD = _pdk(pSkin.c, 0.72);
+          if(MK.brow){ wrap(-1.3, 1.3, zs1 + 0.9, zs1 + 3.8, SD, 1.5); wrap(-1.3, 1.3, zs1 + 3.2, zs1 + 3.8, _pmix(pSkin.c, 0xffffff, 0.2), 1.6); }   // (Ironclad: a heavy brow over the screen)
+          if(MK.chin){ wrap(-1.0, 1.0, z0 + 0.6, zs0 - 1.1, RB.joint, 0.9); for(let k = 0; k < 2; k++){ const zz = z0 + 1.6 + k*2; if(zz + 0.8 < zs0 - 1.1) wrap(-0.8, 0.8, zz, zz + 0.7, _pmix(RB.joint, 0xffffff, 0.25), 1.0); } }   // (and a grilled chin guard)
+          if(MK.ring){ const zr = z1 - r*0.42; wrap(-Math.PI, Math.PI, zr, zr + 2.4, RB.joint, 0.7); }   // (Barrelworks: a riveted band round the crown)
+          if(bare && MK.crest){ box(0, 0, 1.0, r*0.72, z1 - 1.5, z1 + 3.4, pSkin.c, pSkin.dk, _pmix(pSkin.c, 0xffffff, 0.15)); }   // (Silkline: a fin from brow to nape)
+          if(bare && MK.dome){ prism(0, 0, r*0.66, r*0.66, z1 - 0.6, z1 + r*0.45, { c: _pmix(RB.eye, 0xffffff, 0.55), dk: _pmix(RB.eye, 0x1d2228, 0.35) }, { top: 0.55, n: 12 }); }   // (Noggin Labs: a glass dome, lit in his eye colour)
+          if(bare && MK.antenna){ const ax = r*0.42, bx = -r*0.25; prism(ax, bx, 0.8, 0.8, z1 - 2, z1 + 15, jointP, { n: 6 }); prism(ax, bx, 2, 2, z1 + 15, z1 + 18.5, { c: RB.eye, dk: _pdk(RB.eye, 0.7) }, { top: 0.6, n: 8 }); }   // (Longstride: a whip antenna, its tip lit)
+        }
         if(RB.glasses && RB.glasses !== 'none') GS.glasses(RB);
         if(!noEars) for(const sd of [-1, 1]) if(sees3(sd, 0, 0)) ear(sd);
       } else hairShell('high');
@@ -139322,6 +139344,10 @@ class WorldScene extends Phaser.Scene {
     if(pose && pose.behind) pose.behind(g, hipArgs());   // (what is held behind the body from here: after the far arm when it is behind, before the torso -- the humanoid's load, his back to the eye)
     PT && PT('torso');
     torso();
+    /* A MAKER'S CHEST (GD_MAKER): Ironclad's armour plate, Barrelworks' vents -- on his shell, under what he wears, only while he faces the eye */
+    if(RB && faceB > 0 && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].chest){ const ch = GD_MAKER[RB.frame].chest, tP = GS.tP, zm2 = GS.zm;
+      if(ch === 'plate'){ GS.patch(tP, [[-0.72, shoulderH - 3.5], [0.72, shoulderH - 3.5], [0.62, zm2 + 3], [-0.62, zm2 + 3]], _pdk(pSkin.c, 0.86), 0.35); GS.patch(tP, [[-0.72, shoulderH - 3.5], [0.72, shoulderH - 3.5], [0.7, shoulderH - 5], [-0.7, shoulderH - 5]], _pmix(pSkin.c, 0xffffff, 0.25), 0.4); }
+      else if(ch === 'vents') for(let k = 0; k < 3; k++){ const zz = zm2 + 2 + k*2.6; GS.patch(tP, [[-0.42, zz + 1.2], [0.42, zz + 1.2], [0.42, zz], [-0.42, zz]], RB.joint, 0.35); } }
     /* stab vest: over the torso, under the arms — so it reads as worn
        rather than painted on. Uses the hull's own box() so it inherits
        the same face-selection as everything else. */
@@ -139536,6 +139562,26 @@ class WorldScene extends Phaser.Scene {
     /* ---------------------------------------------------------------- THE FACE */
     const sq = (zc, hh, A, ex) => z => { const u = Math.abs(z - zc)/hh; return u >= 1 ? 0 : A*Math.pow(1 - Math.pow(u, ex), 1/ex); };
     const face = RB => {
+      /* A MAKER'S FACE (Sir, 2026-11-30: "they wouldn't have the same type of face ... look up different humanoid robots"): as the real ones differ -- a
+         welder's visor slit, a blank glossy faceplate, big round eyes on the shell, a ring of light, a pair of camera lenses -- each maker's own, in his
+         eye, screen and joint colours (GD_MAKER face). Brew & Bolt's is his screen, below */
+      const FT = (GD_MAKER[RB.frame] || {}).face;
+      if(FT){ const EC = RB.eye, ez = fz + r*0.2, ar = r*0.97, SC = pr(RB.screen), JC = pr(RB.joint), GL = mixc(RB.eye, 0xffffff, 0.7);
+        const band = (a0, a1, z0b, z1b, col, lift) => { for(let a = a0; a < a1 - 1e-6; a += 0.2){ const b = Math.min(a1, a + 0.2); if(hSeen((a + b)/2)) patch(hP, [[a, z1b], [b + 0.01, z1b], [b + 0.01, z0b], [a, z0b]], col, lift); } };
+        const disc = (an, z, rad, col, lift, al) => { if(hSeen(an)) patch(hP, ell(an, z, rad/ar, rad, 20, 2), col, lift, al); };
+        const ring = (an, z, r0, r1, col, lift) => { if(!hSeen(an)) return; const o = ell(an, z, r1/ar, r1, 24, 2), i = ell(an, z, r0/ar, r0, 24, 2); for(let k = 0; k < 24; k++){ const j = (k + 1) % 24; patch(hP, [o[k], o[j], i[j], i[k]], col, lift); } };
+        if(FT === 'slit'){ hSurf(z => -1.3, z => 1.3, ez - 3.0, ez + 3.0, JC, { lift: 0.1 }); hSurf(z => -1.18, z => 1.18, ez - 2.1, ez + 2.1, SC, { lift: 0.3 });
+          band(-1.0, 1.0, ez - 1.5, ez + 1.5, EC, 0.42); band(-1.0, 1.0, ez - 0.5, ez + 0.5, GL, 0.5); }                                          // (one glowing bar across a welder's slit)
+        else if(FT === 'plate'){ const zA = hz0 + 1.2, zB = fz + r*0.78, wP = sq((zA + zB)/2, (zB - zA)/2, 1.12, 3.2);
+          hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3 });
+          if(hSeen(0)){ patch(hP, [[-0.8, zB - 1.5], [-0.45, zB - 1.5], [-0.85, zA + 3], [-1.0, zA + 3]], 0xffffff, 0.45, 0.12); patch(hP, [[-0.2, zB - 1.5], [-0.08, zB - 1.5], [-0.3, zA + 5], [-0.4, zA + 5]], 0xffffff, 0.45, 0.07); }
+          band(-0.55, 0.55, ez - 0.35, ez + 0.35, EC, 0.45); }                                                                                         // (a blank glossy faceplate, a line of light behind it)
+        else if(FT === 'eyes'){ for(const sd of [-1, 1]){ const an = sd*0.44; disc(an, ez, 4.4, JC.c, 0.25); disc(an, ez, 3.6, RB.screen, 0.32); disc(an, ez, 2.5, EC, 0.42); disc(an - 0.06, ez + 1.0, 0.9, GL, 0.5); }
+          if(hSeen(0)) strip(hP, ar, [[-0.22, fz - r*0.3], [0, fz - r*0.36], [0.22, fz - r*0.3]], 1.1, RB.joint, 0.3, 1, null); }                   // (two big round eyes on the shell, a little smile)
+        else if(FT === 'ring'){ const zc = fz + r*0.08, R0 = r*0.62; disc(0, zc, R0 + 1, JC.c, 0.2); disc(0, zc, R0, RB.screen, 0.3); ring(0, zc, R0*0.62, R0*0.8, EC, 0.42); ring(0, zc, R0*0.68, R0*0.74, GL, 0.5); }   // (a ring of light on a dark face)
+        else if(FT === 'lens'){ hSurf(z => -0.82, z => 0.82, ez - 4.2, ez + 3.6, SC, { lift: 0.25 });
+          for(const sd of [-1, 1]){ const an = sd*0.36; disc(an, ez, 2.9, JC.c, 0.35); disc(an, ez, 2.1, 0x0b0d10, 0.42); disc(an, ez, 1.2, EC, 0.5); disc(an - 0.05, ez + 0.7, 0.45, GL, 0.55); } }   // (a pair of camera lenses)
+        return; }
       const zs0 = fz - r*0.5, zs1 = fz + r*0.56, zc = (zs0 + zs1)/2, hh = (zs1 - zs0)/2, wS = sq(zc, hh, 0.98, 4.5), wB = sq(zc, hh + 0.8, 1.06, 4.5);
       hSurf(z => -wB(z), z => wB(z), zs0 - 0.8, zs1 + 0.8, pr(RB.joint), { lift: 0.1 });                                              // (the bezel round his screen)
       hSurf(z => -wS(z), z => wS(z), zs0, zs1, pr(RB.screen), { lift: 0.3 });                                                           // (the screen, a rounded visor in the head's own skin)
@@ -179548,10 +179594,10 @@ requestTpProfile();
     <div id="grHint">Drag to turn him</div>
     <div id="grTray">
       <div id="grTabs">
-        <button class="on" data-t="paint">Paint</button><button data-t="eyes">Eyes</button>
+        <button data-t="fleet">Bot</button><button class="on" data-t="paint">Paint</button><button data-t="eyes">Eyes</button>
         <button data-t="mouth">Mouth</button><button data-t="wheels">Wheels</button>
         <button data-t="antenna">Antenna</button><button data-t="decals">Decals</button>
-        <button data-t="upgrades">Upgrades</button><button data-t="build">Build</button><button data-t="fleet">Fleet</button>
+        <button data-t="upgrades">Upgrades</button><button data-t="build">Build</button>
       </div>
       <div id="grPanel"></div>
     </div>`;
@@ -180108,7 +180154,7 @@ requestTpProfile();
     if (T._gid === key) return;
     T._gid = key;
     const tabs = GD_TABS.concat(typeof gscOwned === 'function' && gscOwned() ? [['g-scooter', 'Scooter']] : []);   // (his own scooter, once it is his: GSC)
-    T.innerHTML = gid ? tabs.map(([i, n], k) => `<button${k ? '' : ' class="on"'} data-t="${i}">${n}</button>`).join('') + '<button data-t="fleet">Fleet</button>' : TABS_TIPSEY;
+    T.innerHTML = gid ? '<button data-t="fleet">Bot</button>' + tabs.map(([i, n], k) => `<button${k ? '' : ' class="on"'} data-t="${i}">${n}</button>`).join('') : TABS_TIPSEY;   // (Bot -- the fleet -- first: Sir, 2026-11-30)
     if (gid) { if (!tab.startsWith('g-') && tab !== 'fleet') tab = 'g-looks'; }
     else if (tab.startsWith('g-')) tab = 'paint';
     for (const x of T.querySelectorAll('button[data-t]')) x.classList.toggle('on', x.dataset.t === tab);
@@ -181235,9 +181281,26 @@ requestTpProfile();
       + (R.band != null ? `<rect x="11.6" y="28.4" width="16.8" height="2.2" fill="${x(R.band)}"/>` : '') + `<rect x="11.6" y="33.4" width="16.8" height="1.6" fill="${J}"/>`
       + (R.packStyle === 'none' ? '' : `<path d="M13.2 22.6l2.4 6M26.8 22.6l-2.4 6" stroke="${PK}" stroke-width="1.3"/>`)
       ;
-    const caps = [-1, 1].map(sd => { const cx = 20 + sd*9.35*fw; return about(cx, 0, fa, 1, `<rect x="${cx - 1.9}" y="22.6" width="3.8" height="3.6" rx=".8" fill="${J}"/>`); }).join('');
+    const MKR = GD_MAKER[live.frame] || {}, pw = MKR.pauldron || 1, capC = MKR.pauldronShell ? SD : J;
+    const caps = [-1, 1].map(sd => { const cx = 20 + sd*9.35*fw; return about(cx, 0, fa, 1, `<rect x="${cx - 1.9*pw}" y="${22.6 - (pw - 1)*1.4}" width="${3.8*pw}" height="${3.6*pw}" rx="${0.8*pw}" fill="${capC}"/>`); }).join('');
+    /* (the maker's parts, as in the game: GD_MAKER) */
+    const SDK = x(gdDk(sh.c, 0.72)), EYE = E;
+    const mkChest = MKR.chest === 'plate' ? `<path d="M13.6 23.4H26.4L25.8 28.2H14.2Z" fill="${x(gdDk(sh.c, 0.86))}"/><rect x="13.6" y="23.4" width="12.8" height=".9" fill="${x(gdMix(sh.c, 0xffffff, 0.25))}"/>`
+      : MKR.chest === 'vents' ? [31.2, 32.4].map(yy => `<rect x="16.6" y="${yy - 7}" width="6.8" height=".7" fill="${J}"/>`).join('') : '';
+    const bareHead = !R.hat || R.hat === 'none';
+    const mkHead = (MKR.brow ? `<rect x="11.8" y="8.4" width="16.4" height="2.4" rx=".6" fill="${SDK}"/>` : '') + (MKR.chin ? `<rect x="15" y="18.9" width="10" height="1.6" rx=".5" fill="${J}"/>` : '')
+      + (MKR.ring ? `<rect x="10.7" y="9" width="18.6" height="1.3" fill="${J}"/>` : '')
+      + (bareHead && MKR.crest ? `<path d="M19 3.6h2l.4 3.2h-2.8z" fill="${S}"/>` : '')
+      + (bareHead && MKR.dome ? `<path d="M14.4 7A5.6 4.4 0 0 1 25.6 7Z" fill="${x(gdMix(R.eye, 0xffffff, 0.55))}"/>` : '')
+      + (bareHead && MKR.antenna ? `<rect x="24" y="-4" width=".8" height="11" fill="${J}"/><circle cx="24.4" cy="-4.4" r="1.4" fill="${EYE}"/>` : '');
     const head = `<path d="M13.2 6.6H26.8L29.4 9.4V17.8L27.4 20.8H12.6L10.6 17.8V9.4Z" fill="${S}"/><path d="M26.8 6.6L29.4 9.4V17.8L27.4 20.8H26Z" fill="${SD}"/>`
-      + `<rect x="12.6" y="10.4" width="14.8" height="8.2" rx="3.2" fill="${x(R.screen)}"/>` + face;
+      + (() => { const FT = (GD_MAKER[live.frame] || {}).face, SCR = x(R.screen), GLW = x(gdMix(R.eye, 0xffffff, 0.7));   // (a maker's own face: GD_MAKER)
+        if(FT === 'slit') return `<rect x="11.6" y="12" width="16.8" height="4.4" rx="1" fill="${J}"/><rect x="12.4" y="12.7" width="15.2" height="3" rx=".8" fill="${SCR}"/><rect x="13.4" y="13.6" width="13.2" height="1.2" rx=".6" fill="${E}"/>`;
+        if(FT === 'plate') return `<rect x="11.8" y="8.6" width="16.4" height="11.4" rx="4" fill="${SCR}"/><path d="M14 10h2.4l-1.6 8h-1.6z" fill="#fff" opacity=".14"/><rect x="16" y="13.6" width="8" height=".7" rx=".35" fill="${E}" opacity=".8"/>`;
+        if(FT === 'eyes') return [16, 24].map(cx => `<circle cx="${cx}" cy="13.6" r="3.2" fill="${J}"/><circle cx="${cx}" cy="13.6" r="2.6" fill="${SCR}"/><circle cx="${cx}" cy="13.6" r="1.8" fill="${E}"/><circle cx="${cx - .6}" cy="12.9" r=".6" fill="${GLW}"/>`).join('') + `<path d="M18.2 17.6q1.8 1.2 3.6 0" stroke="${J}" stroke-width=".8" fill="none"/>`;
+        if(FT === 'ring') return `<circle cx="20" cy="14" r="5.2" fill="${J}"/><circle cx="20" cy="14" r="4.6" fill="${SCR}"/><circle cx="20" cy="14" r="2.8" fill="none" stroke="${E}" stroke-width="1.2"/>`;
+        if(FT === 'lens') return `<rect x="14.2" y="10.6" width="11.6" height="7" rx="2" fill="${SCR}"/>` + [17.3, 22.7].map(cx => `<circle cx="${cx}" cy="14" r="2.3" fill="${J}"/><circle cx="${cx}" cy="14" r="1.6" fill="#0b0d10"/><circle cx="${cx}" cy="14" r=".9" fill="${E}"/>`).join('');
+        return `<rect x="12.6" y="10.4" width="14.8" height="8.2" rx="3.2" fill="${SCR}"/>` + face; })();
     const glossy = fin === 'gloss' || fin === 'chrome', shine = glossy ? `<path d="M13.6 8.2h5" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .9 : .7}" stroke-linecap="round"/>` : '', shine2 = glossy ? `<path d="M13 24v4" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .8 : .55}" stroke-linecap="round"/>` : '';
     /* what he wears, over him: the apron or coat (its card on his torso and down his thighs), neckwear, the decal, the badge, glasses, the hat */
     const B0 = '<rect x="12" y="2" width="16" height="24" rx="5" fill="#cfd3d8"/>';
@@ -181247,7 +181310,7 @@ requestTpProfile();
     const badge = lay(card('badge', R.badge).replace(B0, '').replace(/#d9a23a/g, x(R.badgeCol)).replace(/#cfd3d8/g, S), 24.6 - 20*0.2, 25.6 - 14*0.2, 0.2);
     const GC = x(R.glassCol), glasses = lay(card('glasses', R.glasses).replace('<rect x="9" y="2" width="22" height="22" rx="8" fill="#cfd3d8"/>', '').replace(/#24272c/g, GC).replace(/#d9892b/g, GC), 20 - 20*0.68, 14.2 - 12*0.68, 0.68);
     const HC = x(R.hatCol), hat = R.hat && R.hat !== 'none' ? lay(card('hat', R.hat).replace('<rect x="13" y="12" width="14" height="14" rx="6" fill="#cfd3d8"/>', '').replace(/#d9892b/g, HC).replace(/#f2f2ee/g, HC).replace(/#cfd3d8/g, HC), 20 - 20*1.1, 8.4 - 14*1.1, 1.1) : '';
-    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${about(20, 0, fw, 1, cape + pack)}${about(20, 21, fhd, fhd, ears)}${legs}${arms}${about(20, 0, fw, 1, torso + apron + decal + neck + badge + shine2)}${caps}${about(20, 21, fhd, fhd, head + shine + glasses + hat)}</svg>`;
+    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${about(20, 0, fw, 1, cape + pack)}${about(20, 21, fhd, fhd, ears)}${legs}${arms}${about(20, 0, fw, 1, torso + mkChest + apron + decal + neck + badge + shine2)}${caps}${about(20, 21, fhd, fhd, head + mkHead + shine + glasses + hat)}</svg>`;
   }
   function gdCardIcon(key, id) {
     if (key === 'whRim' || key === 'whCol' || key === 'whTyre' || key === 'whPack' || key === 'whWall') {
