@@ -79,7 +79,9 @@ Reference the object library first (`docs/kits/library.md`, L0): people, animals
 - Every shop walk-in is listed in `WALKIN_SHOP_BAN` (by: its staff ids, who sees him out first; who and say: one short line, the
   mission-talk rule; story: when a story has the room) -- or carries its own on its pocket (`ban`, `banBy`, `banSay`). Its people can be knocked down as he reaches them (the 'walk-in staff' knock spec, reach 'seat');
   once the one he ran into is up, the keeper walks up face to face, says the line, and sees him out through the door (any wall); the
-  door stays locked to him for the rest of the session (WALKIN_BAN). Driftwood Books and the tea house are the exemplars.
+  door stays locked to him (WALKIN_BAN), and the ban is KEPT (SHOP GOODWILL, `shopGwBan`: Sir, 2026-11-30): the shop's orders come off the
+  board till it is due (the next day, or three deliveries for anyone else), then it offers one make-up order, and once he has delivered
+  it the door is open again. A place that gives no orders lets him back in once due. Nothing to write: `walkinBanMark` does it. Driftwood Books and the tea house are the exemplars.
 
 ## 8. The checks, every time
 - Headless: drive in from the street at view 2 and view 1; the frame before the switch shows him **in the doorway**.
