@@ -109674,7 +109674,7 @@ function twkTick(scene, ow){
       else { H.x = D.x + (D.ix - D.x)*k; H.y = D.y + (D.iy - D.y)*k; H.z = C.liftZ*(1 - k) + 8*k; H.aboard = k >= 1;
         for(const m of R.gang) if(m.carry){ m.x = H.x + m.carry.x; m.y = H.y + m.carry.y; } }
       if(k < 1) return;
-      for(const m of R.gang){ m.carry = null; m.reach = null; } R.rearTo = 0; R.holdAt = null;
+      for(const m of R.gang){ m.carry = null; m.reach = null; } R.holdAt = null;   // (the rear doors left open: two more climb in there, twkBoard)
       if(twkBoard(scene, now, dt) && R.slide <= 0 && (R.rear || 0) <= 0){ R.rearIn = null; R.board = null; twkDriveOff(scene, now); }
       return; }
     case 'away': {
@@ -109773,22 +109773,27 @@ const TWK_BOARD = { openMs: 450, inMs: 750, shutMs: 450 };
 function twkDoorPt(sg, q){ const R = TWK, P = R.plan.P, fd = R.plan.fd*Math.PI/2, ch = Math.cos(fd), sh = Math.sin(fd);
   return { x: P.x + q[0]*ch - sg*q[1]*sh, y: P.y + q[0]*sh + sg*q[1]*ch }; }
 function twkBoard(scene, now, dt){
-  const R = TWK, DW = carDoorWay('tweakervan', 1.05), D = R.door; if(!DW || !R.plan) return twkGangIn(scene, dt);
+  const R = TWK, DW = carDoorWay('tweakervan', 1.05), D = R.door, Tl = twkTail(); if(!DW || !R.plan || !Tl) return twkGangIn(scene, dt);
   if(!R.board){ const left = R.gang.filter(m => m.on);
-    /* (who goes where: the nearest to each cab door takes it; the one left the side door) */
-    const outD = twkDoorPt(DRIVER_B, DW.path[4]), outP = twkDoorPt(-DRIVER_B, DW.path[4]), d = (m, q) => Math.hypot(m.x - q.x, m.y - q.y);
-    const drv = left.slice().sort((a, b) => d(a, outD) - d(b, outD))[0], pas = left.filter(m => m !== drv).sort((a, b) => d(a, outP) - d(b, outP))[0];
-    R.board = { roles: left.map(m => ({ m, sg: m === drv ? DRIVER_B : m === pas ? -DRIVER_B : 0, ph: 'walk', t: 0 })) };
+    /* (who goes where -- Sir, 2026-11-30: the one going round to the side door walked behind the van and showed through it, x-rayed: the cab
+       door on the near flank (toward the eye) for the one nearest it, who drives; the other two climb in at the rear doors after Tipsey, unseen
+       behind the van, and the doors are shut after them. The side door stays shut) */
+    const oA = twkDoorPt(DRIVER_B, DW.path[4]), oB = twkDoorPt(-DRIVER_B, DW.path[4]), nearSg = oA.x + oA.y >= oB.x + oB.y ? DRIVER_B : -DRIVER_B, out = nearSg === DRIVER_B ? oA : oB;
+    const d = (m, q) => Math.hypot(m.x - q.x, m.y - q.y), cab = left.slice().sort((a, b) => d(a, out) - d(b, out))[0];
+    R.board = { roles: left.map(m => ({ m, sg: m === cab ? nearSg : 0, ph: 'walk', t: 0, from: null })) };
     R.cab = { drv: null, pas: null, door: 0, doorP: 0 }; }
   const B = R.board, C = R.cab, sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
-  let done = true, side = false;
+  let done = true, rearIn = true;
   for(const r of B.roles){ const m = r.m;
     if(r.ph === 'in'){ if(r.sg && now - r.t < TWK_BOARD.shutMs) done = false; continue; }
     done = false;
-    if(!r.sg){   // (the side door)
-      if(r.ph === 'walk'){ const w = twkAround(m, D.x, D.y), at = twkStepOn(scene, m, w.x, w.y, TWK_CFG.jogV, dt); if(at && w.x === D.x && w.y === D.y){ r.ph = 'open'; r.t = now; R.slideTo = 1; } }
-      else if(r.ph === 'open' && R.slide >= 1){ m.on = false; r.ph = 'in'; r.t = now; R.slideTo = 0; }
-      side = true; continue; }
+    if(!r.sg){   // (in at the rear doors, after Tipsey: up to the doorway, a step in)
+      rearIn = false;
+      if(r.ph === 'walk'){ const at = twkStepOn(scene, m, Tl.out.x, Tl.out.y, TWK_CFG.jogV, dt); if(at){ r.ph = 'step'; r.t = now; r.from = { x: m.x, y: m.y }; } }
+      else if(r.ph === 'step'){ const k = sm((now - r.t)/500), q = { x: Tl.out.x + (Tl.in.x - Tl.out.x)*0.5, y: Tl.out.y + (Tl.in.y - Tl.out.y)*0.5 };
+        m.x = r.from.x + (q.x - r.from.x)*k; m.y = r.from.y + (q.y - r.from.y)*k; m.th = Math.atan2(q.y - r.from.y, q.x - r.from.x); m.mv = true;
+        if(k >= 1){ m.on = false; m.mv = false; r.ph = 'in'; r.t = now; } }
+      continue; }
     const pts = DW.path.map(q => twkDoorPt(r.sg, q)), out = pts[4];
     if(r.ph === 'walk'){ const w = twkAround(m, out.x, out.y), at = twkStepOn(scene, m, w.x, w.y, TWK_CFG.jogV, dt);
       if(at && w.x === out.x && w.y === out.y){ r.ph = 'open'; r.t = now; m.mv = false; } }
@@ -109797,11 +109802,12 @@ function twkBoard(scene, now, dt){
       let dd = k*L, i = 0; while(i < seg.length - 1 && dd > seg[i]){ dd -= seg[i]; i++; } const A = path[i], Bp = path[i + 1], f = seg[i] ? Math.min(1, dd/seg[i]) : 1;
       m.x = A.x + (Bp.x - A.x)*f; m.y = A.y + (Bp.y - A.y)*f; m.th = Math.atan2(Bp.y - A.y, Bp.x - A.x); m.mv = true;
       if(k >= 1){ m.on = false; m.mv = false; r.ph = 'in'; r.t = now; if(r.sg === DRIVER_B) C.drv = m.L; else C.pas = m.L; } } }
-  /* the cab doors: open from when one comes up to it till a beat after they are in */
+  /* the rear doors shut once those two are in; the cab door open from when he comes up to it till a beat after he is in */
+  R.rearTo = rearIn ? 0 : 1;
   for(const r of B.roles){ if(!r.sg) continue; const key = r.sg === DRIVER_B ? 'door' : 'doorP';
     C[key] = r.ph === 'walk' ? 0 : r.ph === 'open' ? sm((now - r.t)/TWK_BOARD.openMs) : r.ph === 'step' ? 1 : 1 - sm((now - r.t)/TWK_BOARD.shutMs); }
-  if(now - R.t0 > 15000){ for(const r of B.roles){ r.m.on = false; } C.door = C.doorP = 0; R.slideTo = 0; return true; }   // (never left standing)
-  return done && !side;
+  if(now - R.t0 > 15000){ for(const r of B.roles){ r.m.on = false; } C.door = C.doorP = 0; R.rearTo = 0; return true; }   // (never left standing)
+  return done;
 }
 /* Tipsey in the van's load bay as they push him in at the rear doors (drawn in the bay, clipped to its doorway: drawVan's rearInside) */
 function twkTipInVan(scene, g, b){
