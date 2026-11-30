@@ -21013,7 +21013,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -32674,6 +32674,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Sandpiper Suds Interior':      { by: ['counter', 'floor', 'folder'], who: 'Linh', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'The Flats Post Office Interior': { by: ['counter', 'clerk', 'sorter'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Seabreeze Grocer Interior':    { by: ['counter', 'stocker', 'shelver'], who: 'Samir', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Breakwater Hardware Interior': { by: ['counter', 'paint', 'stock'], who: 'Nils', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -36889,6 +36890,134 @@ walkinLife(GR_IN.name, { keep: [[170, 250, 0, 2000]], looks: [
   { id: 'chiller', spots: [[560, 108, -Math.PI/2], [700, 108, -Math.PI/2], [770, 108, -Math.PI/2]] },
   { id: 'shelf', spots: [[610, 340, -Math.PI/2], [760, 340, -Math.PI/2], [610, 488, -Math.PI/2], [760, 488, -Math.PI/2]] },
 ], browseNext: grBrowseNext, pose: grPose, drawState: grDrawState });
+/* ==================== BREAKWATER HARDWARE, WALK-IN (wi-breakwater-hardware; the room: the LIB entry 'Breakwater Hardware Interior') ====================
+   The Flats' hardware shop at the east end of block 8,1's NORTH edge, beside Seabreeze Grocer (its front faces north, away from the camera: the
+   street sees its back). Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), the grocer's way (the same edge): the exterior
+   unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's single leaf 80 across
+   ('lite', one big light over a panel under the fanlight) where its old door stood, the half-down shutter's opening narrowed clear of the
+   door's frame; he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, full height (walkinRoom's gapsN); from inside the door is the away door's
+   (walkinAwayDoor), whole. The shutter faces away too: seen from inside only, on the north wall at its own place.
+   BIGGER INSIDE THAN OUT (W31): the room runs back south from the front into the block and WEST over Seabreeze Grocer (its door is at the
+   shop's east end, and the Tide Gazette stands at its east wall) -- 820 x 700, what it covers drawn under it while he is inside; its west wall
+   stops short of the post office.
+   Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is x1.95
+   in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 611..715 in it; the shutter a 445..599 */
+const BH_IN = { name: 'Breakwater Hardware Interior', x0: 1220000, y0: 400000, WALL: 30/1.3, A0: -330, A1: -330 + 820/1.3, BACK: -730/1.3, H: 300, LH: 66,
+  DOOR: [140, 220], DZ: 107.9, DOORZ: 107.9*1.95, WIN: [12, 131], WZ: [0, 46], SHUT: 102 };   // (the door and the shutter's opening, lab a; its sill, the shutter's foot and head, lab z -- x1.95)
+BH_IN.ra = la => (la - BH_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's a
+const BH_PLAN = walkinDefine({ name: BH_IN.name, from: 'Breakwater Hardware', x0: BH_IN.x0, y0: BH_IN.y0,
+  lab: [BH_IN.A0, BH_IN.A1, BH_IN.BACK, -BH_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (BH_IN.DOOR[0] + BH_IN.DOOR[1])/2, b: 0, half: (BH_IN.DOOR[1] - BH_IN.DOOR[0])/2*1.3, side: 'n', top: BH_IN.DOORZ },
+  H: BH_IN.H, LH: BH_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the north pavement, along it either way) */
+  street: { to: [0, -184], routes: [[[-1500, -184], [-3600, -184]], [[1500, -184], [3600, -184]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[BH_IN.DOOR[0], 0], [BH_IN.DOOR[1], 0]], z: [0, BH_IN.DZ] }] });
+/* (W31: what it covers -- Seabreeze Grocer west of it, the Tide Gazette's west end east of it, the backs of Lagoon Noodle Bar and Marina
+   Pharmacy south-west -- and what stands over it on screen: the block's two tall ones, the Gazette and the Seabreeze Playhouse) */
+POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Grocer', 'The Tide Gazette', 'Seabreeze Playhouse', 'Lagoon Noodle Bar', 'Marina Pharmacy', 'Cove Apothecary'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE LINDQVISTS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's harbour-blue work coats over khaki trousers and boots. Nils,
+   the ironmonger and keyholder, at the counter and the key machine (white hair, a full beard); his wife Astrid at the paint wall and the
+   tinting machine (her hair in a bun, red glasses); their son Erik on the floor, stocking the aisles (a crop, a short beard) */
+const BH_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), coat = C(0x2f5a8a), pants = C(0x8a7a5a), shoe = { c: 0x3a2a1c, dk: 0x22180e };
+  return {
+    nils: { build: PEOPLE_BUILD[0], skin: { c: 0xe8c0a0, dk: 0xc49a7a }, hair: H(0xdcd8d0, 'crop'), shirt: coat, pants, shoe, uniform: { beard: 0xd0ccc4, shoeKind: 'boot' } },
+    astrid: { build: PEOPLE_BUILD[1], skin: { c: 0xecc4a4, dk: 0xc8a080 }, hair: H(0xc8a060, 'bun'), shirt: coat, pants, shoe, uniform: { glasses: 0xb83a2e, shoeKind: 'boot' } },
+    erik: { build: PEOPLE_BUILD[0], skin: { c: 0xe8c0a0, dk: 0xc49a7a }, hair: H(0xa8783e, 'crop'), shirt: coat, pants, shoe, uniform: { beard: 0x9a6a34, shoeKind: 'boot' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (the grocer's way: reach, then do something with it): one to three stops -- the paint wall, the pegboard of tools, the
+   aisles -- then the counter, and out with what they came for: a tin of paint, a boxed tool, or a small paper bag of screws and fixings */
+const BH_SHOW = ['paint', 'tools', 'aisle'];
+function bhSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a tin of paint hanging at their
+   side by its bail; a boxed tool before them in both hands; a small paper bag of fixings; the staff's carton of stock */
+function bhHold(s){
+  if(s._bhH && s._bhH.v === s.visit) return s._bhH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const can = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z0], [x + Math.cos(t)*r, f + Math.sin(t)*r, z1]); } return o; };
+  const seed = bhSeed(s), PAINT = [0x3f7fb0, 0xd85a3a, 0x6aa84e, 0xf2c14e, 0xe8e2d4, 0x2f4a6b][(seed >>> 3) % 6], BOX = [0xe8743b, 0x3f7fb0, 0xc2452e][(seed >>> 5) % 3];
+  return (s._bhH = { v: s.visit,
+    tin: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.5, x + 0.5, f - 4, f + 4, h - 4, h + 0.5), 0x5a5e62);                                    // (the bail in the hand)
+      hull(g, at, can(x, f, h - 16, h - 4, 5.5), 0xb8bcc0); hull(g, at, can(x, f, h - 13, h - 7, 5.6), PAINT);          // (the tin, its label)
+      hull(g, at, can(x, f, h - 4.6, h - 4, 5.3), 0x9aa0a6); },                                                     // (its lid)
+    box: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 8;
+      hull(g, at, box(-10, 10, f - 6, f + 6, h, h + 16), BOX); hull(g, at, box(-10.2, 10.2, f - 6.2, f + 6.2, h + 5, h + 10), 0x2a2c30);   // (a boxed drill, its band)
+      hull(g, at, box(-6, 6, f + 6, f + 6.4, h + 6, h + 9), 0xf4f0e6); },
+    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 4, x + 4, f - 3, f + 3, h - 14, h + 1), 0xc49a64); hull(g, at, box(x - 4.1, x + 4.1, f - 3.1, f + 3.1, h - 1, h + 1), 0xb08550); },
+    carton: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 8, h = at.hand[1] - 6;
+      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 14), 0xc8a26e); hull(g, at, box(-11.2, 11.2, f - 8.2, f + 8.2, h + 12.6, h + 14), 0xa8844e);
+      hull(g, at, box(-2, 2, f - 8.2, f + 8.2, h + 13.6, h + 14.2), 0xd8c49a); } });                                // (the tape across its lid)
+}
+function bhBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  /* (at the counter: paid -- out with what they came for, from what they looked at last) */
+  if(m.atTill){ m.atTill = false; m.paid = true; m.item = m.want || 'bag'; m.got = true; return leave(); }
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1) m.stops = 1 + Math.floor(rnd()*3);
+  if(m.n <= m.stops){ const k = ['paint', 'paint', 'tools', 'aisle', 'aisle'][Math.floor(rnd()*5)];
+    if(look(k)){ m.want = k === 'paint' ? 'tin' : k === 'tools' ? 'box' : 'bag'; m.dwell = 3500 + rnd()*3500; return true; } }
+  if(look('till')){ m.atTill = true; m.dwell = 5000 + rnd()*4000; return true; }
+  if(m.n <= 4) return false;
+  return leave();
+}
+function bhPose(s, m, now, P){
+  const H = bhHold(s);
+  if(s.look !== 'visitor'){
+    if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;                              // (Nils at the counter: both hands on it;
+      if(m.work && !m.path && m.task === 1){ const w = Math.sin(now*0.008); P.lift = [0.3, 0.36 + 0.06*w]; P.bend = [0.9, 0.8]; P.headTilt = 0.35; }   //  at the key machine, cutting)
+      return; }
+    /* Astrid: at the paint wall a hand up, setting the tins straight; Erik: at the aisles a hand out, stocking; walking, a carton before them */
+    if(m.work && !m.path){ const w = Math.sin(now*(s.id === 'paint' ? 0.005 : 0.004) + (s.seed & 63));
+      if(s.id === 'paint'){ P.lift = [0.2, 0.55 + 0.1*w]; P.bend = [0.4, 0.4]; P.headTilt = -0.05; }
+      else { P.lift = [0.18, 0.42 + 0.1*w]; P.bend = [0.4, 0.5]; P.headTilt = 0.25; }
+      P.headTurn = 0; return; }
+    P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; P.hold = H.carton; return;
+  }
+  if(m.look && !m.path && m.look !== 'till'){ const w = Math.sin(now*0.005 + (s.seed & 63));                        // (reaching for something, looking it over)
+    P.lift = [0.1, m.look === 'aisle' ? 0.34 + 0.06*w : 0.5 + 0.06*w]; P.bend = [0.2, 0.45]; P.headTilt = m.look === 'aisle' ? 0.25 : -0.05; P.headTurn = 0; return; }
+  if(m.look === 'till' && !m.path){ P.headTilt = 0.1; P.headTurn = 0; }
+  if(m.item && m.got){ bhCarry(P, H, m.item); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how each is carried: the box before them in both hands, the tin and the bag at their side) */
+function bhCarry(P, H, it){ if(it === 'box'){ P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; } else { P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; } P.hold = H[it]; }
+function bhDrawState(s, m, now, q){
+  if(m.moving){ const H = bhHold(s);
+    /* (out of the door with what is paid for, nothing unpaid) */
+    if(s.look === 'visitor'){ if(m.item && m.got && m.paid){ const P = {}; bhCarry(P, H, m.item); q.pose = P; } }
+    else if(s.id === 'stock') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.carton }; }
+}
+walkinStaff(BH_IN.name, [
+  { id: 'counter', role: 'ironmonger', seed: 0x6b001, lookFn: () => BH_FAMILY.nils, fixed: true, keys: true, posts: [[440, 104, Math.PI/2, 9000, true], [375, 70, -Math.PI/2, 5000, true]] },
+  { id: 'paint', role: 'paint counter', seed: 0x6b002, lookFn: () => BH_FAMILY.astrid, posts: [[96, 560, Math.PI, 7000, true], [92, 220, Math.PI, 7000, true], [92, 400, Math.PI, 5000, true]] },
+  { id: 'stock', role: 'stock hand', seed: 0x6b003, lookFn: () => BH_FAMILY.erik, posts: [[280, 512, -Math.PI/2, 7000, true], [300, 372, -Math.PI/2, 7000, true], [760, 250, 0, 5000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x6b011, look: 'visitor', life: 'browse', only: BH_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x6b012, look: 'visitor', life: 'browse', only: BH_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x6b013, look: 'visitor', life: 'browse', only: BH_SHOW },
+  { id: 'customer-4', role: 'customer', seed: 0x6b014, look: 'visitor', life: 'browse', only: BH_SHOW },
+]);
+walkinLife(BH_IN.name, { keep: [[623, 703, 0, 2000]], looks: [
+  { id: 'till', spots: [[410, 220, -Math.PI/2], [480, 220, -Math.PI/2]] },
+  { id: 'paint', spots: [[92, 140, Math.PI], [92, 300, Math.PI], [92, 470, Math.PI]] },
+  { id: 'tools', spots: [[110, 92, -Math.PI/2], [210, 92, -Math.PI/2]] },
+  { id: 'aisle', spots: [[190, 372, -Math.PI/2], [400, 372, -Math.PI/2], [190, 512, -Math.PI/2], [400, 512, -Math.PI/2]] },
+], browseNext: bhBrowseNext, pose: bhPose, drawState: bhDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -71351,6 +71480,231 @@ function houseCanopy(fn){
 },
 
 {
+  /* INSIDE BREAKWATER HARDWARE (BH_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away from the
+     camera, so the door is in a far wall, full height round it, as the grocer's; the room runs back south into the block and west over
+     Seabreeze Grocer, and what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE PEGBOARD of hand tools over A DRAWER CABINET of small parts (a 30..300), THE KEY BENCH with its key-cutting
+                        machine under a board of blanks (a 330..420), THE SHUTTER (a 445..599, its opening from inside), THE DOOR (a 611..715),
+                        a STEPLADDER open by it (a 740..800)
+       a 623..703       the door's lane, door to south wall, clear
+       the west wall    THE PAINT WALL (b 60..520): four shelves of tins, a sample stripe on each; THE TINTING MACHINE (b 540..596) by it
+       the north-middle THE COUNTER (a 330..520, b 150..190, 84), Nils behind it: the till and a nail scale each their own piece
+       the middle       TWO GONDOLAS east-west (a 140..440, b 290..330 and 430..470): boxes of screws, tins, coils of rope, spray cans
+       the east         a BIN OF BROOMS AND RAKES on the east wall; SACKS OF COMPOST AND CEMENT on a pallet in the south-east corner
+       the south-west   THE TIMBER RACK: lengths of planed timber on bearers; the open floor south of the aisles (the delivery drop's, 6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on the counter and the bench its own piece. Heights: the counter 84, the
+     gondolas 150, the paint wall 212 */
+  name:'Breakwater Hardware Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 700,
+  head:'Inside Breakwater Hardware: a paint wall of tins and a tinting machine, a pegboard of tools over a drawer cabinet, a key bench, gondolas of screws and rope, the counter with its till and nail scale, a timber rack',
+  tags:['interior','pocket','hardware','paint','tools','keys','shelves','counter','timber'],
+  desc:'The Flats\' ironmonger: cream walls over a harbour-blue dado, a polished concrete floor; a paint wall of tins down the west wall with a tinting machine at its foot, a pegboard of hand tools over a cabinet of small-parts drawers, a key bench with its key-cutting machine under a board of blanks, two gondolas of screws, tins, rope and spray cans, the counter with its till and a scale for nails, a stepladder by the door, a bin of brooms and rakes, sacks of compost and cement on a pallet, and a rack of timber.',
+  draw(p){
+    const pl = (typeof BH_PLAN !== 'undefined' && BH_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 700, H = BH_IN.H, LH = BH_IN.LH, DZ = BH_IN.DOORZ, ra = BH_IN.ra;
+    const door = (pl && pl.door) || { side: 'n', at: 663, half: 52 };
+    const plas = '#ece6d6', bl = '#2f4a6b', blD = '#22364f', blL = '#4a6a8e', cream = '#f4f0e6';
+    const wood = '#c9a877', woodT = '#dcbc8a', woodS = '#a8875a', peg = '#c8a878', pegD = '#b09060';
+    const steel = '#b8bcc0', steelL = '#d0d4d8', steelD = '#8a9096', blk = '#2a2c30', blkS = '#1c1e22', red = '#c2452e', redD = '#9a3020', yel = '#f2c14e';
+    const extW = '#d9c9a3', extT = '#2f4a6b';                                                          // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const PAINT = ['#3f7fb0', '#d85a3a', '#6aa84e', '#f2c14e', '#e8e2d4', '#2f4a6b', '#e2748c', '#8a5a9a', '#2f8a8f', '#c9a877'];
+    /* hardware on a shelf: what is on a stretch -- boxes of screws, tins, coils of rope, spray cans -- standing on z, faces to the south (a
+       shelf running east-west) */
+    const GOODS = ['#c2452e', '#3f7fb0', '#f2c14e', '#e8743b', '#6aa84e', '#8a9096', '#2f4a6b', '#d8a12a'];
+    const goodsA = (a0, a1, b0, b1, z, k) => {
+      const kind = k % 4, n = Math.floor((a1 - a0)/14);
+      for(let i = 0; i < n; i++){ const ga = a0 + 7 + i*(a1 - a0 - 7)/n, c = GOODS[(i + k*3) % GOODS.length];
+        if(kind === 0){ box(ga, ga + 10, b1 - 14, b1 - 2, z, z + 10, shade(c, 1.1), c, shade(c, 0.85)); F(ga + 2, ga + 8, z + 3, z + 7, cream, null, 0, b1 - 1.9); }   // (boxes of screws, a label)
+        else if(kind === 1) cyl(ga + 5, b1 - 8, z, z + 14, 5, steel, c);                                           // (tins: grey, a coloured lid)
+        else if(kind === 2){ cyl(ga + 5, b1 - 9, z, z + 10, 6.5, c, shade(c, 1.2)); cyl(ga + 5, b1 - 9, z + 10, z + 10.4, 2.2, shade(c, 0.6), shade(c, 0.6)); }   // (coils of rope, the hole in the middle)
+        else { cyl(ga + 5, b1 - 7, z, z + 22, 3.4, c, shade(c, 1.15)); cyl(ga + 5, b1 - 7, z + 22, z + 26, 2.4, '#eef0f2', '#ffffff'); }   // (spray cans, a white cap)
+      } };
+
+    /* ---- THE FLOOR: polished concrete in slabs, the joints, a blue border along the far walls; the door's mat; the threshold in the doorway (all
+       with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, '#cfcac0');
+    for(let a = 100; a < W; a += 100) T(a - 0.8, a + 0.8, 0, D, 0.1, '#b4afa4');
+    for(let b = 100; b < D; b += 100) T(0, W, b - 0.8, b + 0.8, 0.1, '#b4afa4');
+    T(0, W, 0, 10, 0.2, blL); T(0, 10, 0, D, 0.2, blL);
+    T(door.at - 44, door.at + 44, 4, 66, 0.35, '#3a3e44'); T(door.at - 38, door.at + 38, 10, 60, 0.4, blD);
+    T(door.at - door.half - 6, door.at + door.half + 6, -40, 8, 0.55, '#d4cec2');
+    T(door.at - door.half, door.at + door.half, -4, 0, 0.6, '#b9bec2');
+
+    /* ---- THE WALLS (the kit's): the north wall stands full height with the door in it (gapsN, the door's own) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plas, null, 0, 0);
+        F(-30, W + 30, 0, 100, bl, null, 0, 0.15); F(-30, W + 30, 100, 104, cream, null, 0, 0.2); F(-30, W + 30, 0, 8, blD, null, 0, 0.2);
+        F(-30, W + 30, H - 12, H, bl, null, 0, 0.3);
+        /* THE PEGBOARD over the drawer cabinet: the board, its rows of holes, hand tools on hooks -- hammers, a saw, spanners, screwdrivers,
+           pliers -- each stood a little off the board */
+        F(30, 300, 108, 256, peg, null, 0, 0.4); F(30, 300, 108, 112, pegD, null, 0, 0.45); F(30, 300, 252, 256, pegD, null, 0, 0.45);
+        for(let z = 120; z < 250; z += 10) F(36, 294, z, z + 0.8, pegD, null, 0, 0.5);
+        for(let k = 0; k < 6; k++){ const a = 52 + k*42;
+          if(k % 3 === 0){ tube(a, 3, 198, a, 3, 240, 1.8, '#8a5a34'); box(a - 8, a + 8, 1.5, 4.5, 236, 242, steelL, steel, steelD); }            // (a hammer, its head up)
+          else if(k % 3 === 1){ poly([P(a - 12, 2, 236), P(a + 10, 2, 236), P(a + 14, 2, 190), P(a - 12, 2, 200)], steelL, steelD, 1); box(a - 14, a - 6, 1.5, 4.5, 222, 242, red, red, redD); }   // (a saw, its grip)
+          else { for(let j = 0; j < 3; j++) tube(a - 10 + j*10, 3, 236, a - 10 + j*10, 3, 236 - 30 - j*6, 1.6, j === 1 ? yel : steelD); }        // (screwdrivers and spanners)
+          for(let j = 0; j < 4; j++) tube(a - 12 + j*8, 3, 160, a - 12 + j*8, 3, 128 + (j % 2)*8, 1.4, j % 2 ? steelD : red);                // (pliers and files on the lower row)
+        }
+        /* THE BOARD OF KEY BLANKS over the bench: its frame, rows of brass blanks on their hooks */
+        F(334, 416, 116, 194, woodS, null, 0, 0.4); F(338, 412, 120, 190, '#3a3e44', null, 0, 0.45);
+        for(let r = 0; r < 4; r++) for(let c = 0; c < 8; c++){ const a = 344 + c*9, z = 178 - r*17; F(a, a + 4, z - 9, z, c % 3 ? '#d8b64a' : '#c0c4c8', null, 0, 0.6); }
+        /* THE SHUTTER from inside, its opening at its own place (lab a 12..131): the frame, the street's light under the shutter, the shutter's
+           slats rolled half down, its bottom rail */
+        { const w0 = Math.max(10, ra(BH_IN.WIN[0])), w1 = Math.min(ra(BH_IN.WIN[1]), door.at - door.half - 12), zs = BH_IN.WZ[1]*1.95, zh = BH_IN.SHUT*1.95;
+          F(w0 - 5, w1 + 5, 0, zh + 5, blD, null, 0, 0.4); F(w0, w1, 0, zs, '#cfe0e8', null, 0, 0.5); F(w0, w1, 0, 12, '#b8b4aa', null, 0, 0.52);
+          F(w0, w1, zs, zh, '#8c8676', null, 0, 0.5); for(let z = zs + 4; z < zh; z += 9) F(w0, w1, z, z + 3, '#a09a88', null, 0, 0.55);
+          F(w0, w1, zs, zs + 4, blD, null, 0, 0.6); }
+        /* the door's surround */
+        F(door.at - door.half - 6, door.at - door.half, 0, DZ + 6, blD, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 6, 0, DZ + 6, blD, null, 0, 0.35);
+        F(door.at - door.half - 6, door.at + door.half + 6, DZ, DZ + 6, blD, null, 0, 0.35);
+        /* the name over the counter and the shutter */
+        F(330, 600, 232, 266, bl, null, 0, 0.4); blockWordIn('BREAKWATER HARDWARE', 342, 588, 240, 258, 0.6, cream, null, 4);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plas, 0.95));
+        S(0.15, -30, D + 30, 0, 100, shade(bl, 0.92)); S(0.2, -30, D + 30, 100, 104, shade(cream, 0.92)); S(0.2, -30, D + 30, 0, 8, shade(blD, 0.92));
+        S(0.3, -30, D + 30, H - 12, H, shade(bl, 0.92));
+        /* a board of colour chips over the paint wall: its blue frame, the chips in rows */
+        S(0.4, 120, 460, 224, 266, bl); S(0.45, 126, 454, 228, 262, cream);
+        for(let r = 0; r < 3; r++) for(let c = 0; c < 20; c++){ const b0 = 132 + c*16, z0 = 232 + r*10; S(0.5, b0, b0 + 12, z0, z0 + 7, PAINT[(c + r*7) % PAINT.length]); }
+      },
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e2dccb' });
+
+    /* ---- THE PAINT WALL on the west wall: four shelves of tins on brackets, each tin grey with its colour on the lid and a stripe of it on its
+       face; in runs of 46 along b keyed at their start (against the wall). Shelf by shelf, bottom up, each with its tins ---- */
+    { const A0 = 0, A1 = 44, B0 = 60, B1 = 520, zT = 212, SH = [10, 60, 110, 160], n = 24;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'paint wall')], () => {
+        box(A0, A1, B0, B1, 0, 10, bl, bl, blD);                                                          // (its plinth)
+        SH.forEach((z, r) => { if(r) box(A0, A1, B0, B1, z - 4, z, woodT, wood, woodS);
+          for(let i = 0; i < n; i++){ const tb = B0 + 10 + i*(B1 - B0 - 20)/(n - 1), c = PAINT[(Math.floor(i/3) + r*3) % PAINT.length];
+            cyl(30, tb, z, z + 22, 8, '#c4c8cc', c); S(38.1, tb - 4, tb + 4, z + 6, z + 15, c); } });
+        S(A1, B0, B1, 0, 10, blD);
+        box(A0, A1 + 2, B0, B1, zT - 6, zT, woodT, wood, woodS);                                        // (the top board)
+      }, { alongB: true, pad: 3, keyStart: true, run: 46 });
+    }
+
+    /* ---- THE TINTING MACHINE at the paint wall's foot: its cabinet, the dispenser's carousel of colorant canisters on top (the far ring first),
+       the shaker's drawer on its face; keyed at its middle ---- */
+    items.push({ a: 34, b: 568, z: 0, solids: [solid(8, 60, 540, 596, 130, 'tinting machine')], draw: () => {
+      box(8, 60, 540, 596, 0, 88, '#e4e6e8', '#d4d8dc', '#c0c4c8');
+      F(14, 54, 20, 60, steelD, null, 0, 596.2); F(18, 50, 24, 56, '#3a3e44', null, 0, 596.3);                  // (the shaker's door)
+      S(60.1, 548, 588, 66, 80, '#3a3e44'); S(60.2, 552, 570, 70, 76, '#7ac48a');                             // (its panel to the room)
+      cyl(34, 568, 88, 94, 24, steel, steelL);
+      for(let k = 0; k < 12; k++){ const t = -Math.PI/2 + k/12*Math.PI*2, ca = 34 + Math.cos(t)*17, cb = 568 + Math.sin(t)*17; if(Math.sin(t) > 0.01) continue;
+        cyl(ca, cb, 94, 116, 4.2, '#eef0f2', PAINT[k % PAINT.length]); }
+      cyl(34, 568, 94, 124, 6, steelD, steelL);                                                          // (the dispenser's column, between the rings)
+      for(let k = 0; k < 12; k++){ const t = -Math.PI/2 + k/12*Math.PI*2, ca = 34 + Math.cos(t)*17, cb = 568 + Math.sin(t)*17; if(Math.sin(t) <= 0.01) continue;
+        cyl(ca, cb, 94, 116, 4.2, '#eef0f2', PAINT[k % PAINT.length]); } } });
+
+    /* ---- THE DRAWER CABINET under the pegboard, against the north wall: rows of small drawers of screws, nuts and washers, each with its pull
+       and a label, an oak worktop; in runs of 45 keyed at each stretch's start ---- */
+    { const A0 = 30, A1 = 300, B0 = 0, B1 = 44, zT = 92;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'drawer cabinet')], () => {
+        box(A0, A1, B0, B1, 0, zT - 5, '#5a7a9a', blL, bl);
+        F(A0, A1, 0, 6, blD, null, 0, B1 + 0.2);
+        for(let r = 0; r < 5; r++) for(let c = 0; c < 15; c++){ const d0 = A0 + 4 + c*(A1 - A0 - 8)/15, d1 = d0 + (A1 - A0 - 8)/15 - 3, z0 = 10 + r*15;
+          F(d0, d1, z0, z0 + 12, '#6a8aaa', null, 0, B1 + 0.3); F(d0 + 3, d1 - 3, z0 + 8, z0 + 10, cream, null, 0, B1 + 0.4); F((d0 + d1)/2 - 2, (d0 + d1)/2 + 2, z0 + 3, z0 + 5, steelD, null, 0, B1 + 0.5); }
+        box(A0 - 2, A1 + 2, B0, B1 + 3, zT - 5, zT, woodT, wood, woodS);
+      }, { pad: 3, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE KEY BENCH against the north wall (84): an oak bench on a blue cupboard; in runs of 45 keyed at their start; the key-cutting machine
+       its own piece on it ---- */
+    { const A0 = 330, A1 = 420, B0 = 0, B1 = 40, zT = 84;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'key bench')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, '#5a7a9a', blL, bl);
+        F(A0, A1, 0, 6, blD, null, 0, B1 + 0.2); F(A0 + 6, (A0 + A1)/2 - 3, 12, 70, bl, null, 0, B1 + 0.3); F((A0 + A1)/2 + 3, A1 - 6, 12, 70, bl, null, 0, B1 + 0.3);
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 4, zT, woodT, wood, woodS);
+      }, { pad: 3, keyStart: true, run: 45 });
+      /* the key-cutting machine: its grey base, the two vices, the cutter's wheel and guard, the lever to him */
+      items.push({ a: 375, b: 20, z: lcOnZ(A0, A1, 45, 352, 398, 375), fpLab: { a0: 352, a1: 398, b0: 6, b1: 34, z1: 120 }, solids: [], draw: () => {
+        box(354, 396, 8, 32, zT, zT + 10, '#9aa4ae', '#8a949e', '#7a848e');
+        cyl(366, 16, zT + 10, zT + 26, 9, steelD, steelL); box(362, 370, 24, 30, zT + 14, zT + 26, '#5a6672', '#4a5662', '#3a4652');
+        box(376, 392, 18, 30, zT + 10, zT + 18, steel, steelL, steelD); box(378, 390, 20, 28, zT + 18, zT + 22, '#d8b64a', '#c8a63a', '#b8962a');
+        tube(392, 26, zT + 16, 398, 34, zT + 30, 1.6, blk); ball(398, 34, zT + 31, 2.6, red, '#d8604a'); } });
+    }
+
+    /* ---- THE COUNTER (84): harbour-blue panels to the customers, a cream line, an oak top; in runs of 40 keyed down its middle; what stands on
+       it its own piece ---- */
+    { const A0 = 330, A1 = 520, B0 = 150, B1 = 190, zT = 84;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, blL, bl, blD);
+        F(A0, A1, 0, 6, blD, null, 0, B1 + 0.2); F(A0 + 6, A1 - 6, 52, 56, cream, null, 0, B1 + 0.2);
+        for(let k = 0; k < 4; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/4, d1 = d0 + (A1 - A0 - 16)/4 - 8; F(d0, d1, 12, 44, blD, null, 0, B1 + 0.3); F(d0 + 3, d1 - 3, 15, 41, bl, null, 0, B1 + 0.4); }
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, woodT, wood, woodS);
+      }, { pad: 5, run: 40, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 40, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till (its screen on the far face, Nils's: not painted -- W37), its cash drawer to him */
+      on(480, [466, 494, 154, 176, 114], () => { box(468, 492, 158, 174, zT, zT + 8, blk, blk, blkS); tube(480, 162, zT + 8, 480, 160, zT + 18, 1.4, '#6a6662');
+        box(466, 494, 154, 158, zT + 16, zT + 30, '#3a3e44', blk, blkS); });
+      /* the nail scale: its base, the brass pan of nails, the dial to the customer */
+      on(400, [386, 414, 156, 190, 106], () => { box(388, 412, 160, 180, zT, zT + 6, steelD, steel, steelD); box(394, 406, 180, 186, zT, zT + 18, '#e4e6e8', '#d4d8dc', '#c0c4c8');
+        cyl(400, 183.5, zT + 8, zT + 16, 4.6, '#f4f6f8', '#f4f6f8'); cyl(400, 168, zT + 6, zT + 12, 13, '#c8a63a', '#d8b64a');
+        for(let k = 0; k < 7; k++) tube(392 + k*2.5, 164 + (k % 3)*3, zT + 12.5, 396 + k*2.2, 170 - (k % 2)*4, zT + 13, 0.7, steelD); });
+    }
+
+    /* ---- TWO GONDOLAS running east-west: a kick, the spine panel, four shelves on the south face (the one to the eye) with their goods, an end
+       panel at the east, the top; in runs of 50 along a keyed down their middle (the counter's way: people both sides of them) ---- */
+    for(const [B0, B1] of [[290, 330], [430, 470]]){
+      const A0 = 140, A1 = 440, zT = 150, SH = [10, 46, 82, 118];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'gondola')], () => {
+        box(A0, A1, B0, B1, 0, 10, blD, blD, shade(blD, 0.85));
+        box(A0, A1, B0 + 16, B0 + 20, 10, zT - 4, peg, peg, pegD);
+        SH.forEach((z, r) => { if(r) box(A0, A1, B0 + 20, B1, z - 3, z, steelL, steel, steelD);
+          const nS = 6; for(let k = 0; k < nS; k++){ const s0 = A0 + 2 + k*(A1 - A0 - 4)/nS; goodsA(s0, s0 + (A1 - A0 - 4)/nS, B0 + 20, B1, z, r*2 + k + (B0 > 300 ? 1 : 0)); } });
+        S(A1 + 0.1, B0, B1, 10, zT - 4, steel);                                                          // (its east end panel)
+        S(A1 + 0.3, B0 + 4, B1 - 4, 60, 100, bl); S(A1 + 0.4, B0 + 8, B1 - 8, 76, 84, cream);
+        box(A0, A1, B0, B1, zT - 4, zT, steelL, steel, steelD);
+      }, { pad: 5, run: 50, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* ---- A STEPLADDER open by the door, on the north wall: its back legs, the back stay, the treads bottom up, the front rails, the top; keyed
+       at its place ---- */
+    items.push({ a: 770, b: 40, z: 0, solids: [solid(748, 792, 14, 66, 150, 'stepladder')], draw: () => {
+      const al = '#c4c8cc', alD = '#9aa0a6';
+      tube(750, 16, 0, 752, 34, 146, 2.2, alD); tube(790, 16, 0, 788, 34, 146, 2.2, alD);                       // (the back legs)
+      tube(751, 22, 50, 789, 22, 50, 1.2, alD);
+      for(let k = 0; k < 4; k++){ const t = (k + 1)/5, b = 64 - 30*t, z = 146*t; box(752, 788, b - 5, b + 3, z - 3, z, al, alD, alD); }
+      tube(750, 64, 0, 752, 34, 146, 2.4, al); tube(790, 64, 0, 788, 34, 146, 2.4, al);                         // (the front rails)
+      box(750, 790, 26, 42, 146, 152, '#e8743b', '#d8642b', '#b8541b'); } });                                  // (its top cap)
+
+    /* ---- A BIN OF BROOMS AND RAKES on the east wall: a galvanised bin, the handles standing up out of it, far ones first, their heads up ---- */
+    items.push({ a: 790, b: 250, z: 0, solids: [{ name: 'broom bin', c: [790, 250], r: 20, h: 60 }], draw: () => {
+      const H = [[778, 240, '#c9a877', 0], [798, 244, '#e8743b', 1], [783, 254, '#6aa84e', 2], [797, 258, '#c9a877', 1], [790, 266, '#3f7fb0', 0]];   // (each head clear of the next)
+      for(const [ha, hb, c, kind] of H.slice(0, 2)) { tube(ha, hb, 30, ha - 4, hb - 6, 170, 1.8, c); if(kind === 1) box(ha - 11, ha + 3, hb - 9, hb - 3, 166, 174, '#3a3e44', '#2a2e34', '#1c1e22'); else box(ha - 11, ha + 3, hb - 9, hb - 3, 168, 180, '#d8c49a', '#c8b48a', '#b8a47a'); }
+      cyl(790, 250, 0, 44, 19, '#a8b0b8', '#9aa2aa'); cyl(790, 250, 40, 44, 19.6, '#c0c8d0', '#5a6066');
+      for(const [ha, hb, c, kind] of H.slice(2)) { tube(ha, hb, 40, ha - 4, hb - 6, 170, 1.8, c); if(kind === 2) box(ha - 11, ha + 3, hb - 9, hb - 3, 168, 172, steelD, steel, steelD); else box(ha - 11, ha + 3, hb - 9, hb - 3, 168, 180, '#d8c49a', '#c8b48a', '#b8a47a'); } } });
+
+    /* ---- SACKS OF COMPOST AND CEMENT on a pallet in the south-east corner: the pallet's boards, the sacks laid in two courses, each a soft box
+       with its band; keyed at its middle ---- */
+    items.push({ a: 770, b: 640, z: 0, solids: [solid(730, 810, 590, 690, 54, 'pallet')], draw: () => {
+      box(730, 810, 590, 690, 0, 10, '#b89468', '#a8875a', '#8f7048');
+      for(let c = 0; c < 2; c++) for(let r = 0; r < 2; r++) for(let k = 0; k < 2; k++){ const z = 10 + c*22, a0 = 732 + k*39, b0 = 592 + r*49, cem = (c + k + r) % 2;
+        box(a0, a0 + 37, b0, b0 + 47, z, z + 21, cem ? '#d8d4cc' : '#4a6a3a', cem ? '#c8c4bc' : '#3a5a2e', cem ? '#b8b4ac' : '#2e4a24');
+        F(a0 + 4, a0 + 33, z + 6, z + 14, cem ? red : yel, null, 0, b0 + 47.2); } } });
+
+    /* ---- THE TIMBER RACK in the south-west corner: two low bearers, lengths of planed timber laid along a on them in three courses, their end
+       grain on the east; in runs of 50 along a keyed down its middle ---- */
+    { const A0 = 10, A1 = 200, B0 = 620, B1 = 690, zT = 48;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'timber rack')], () => {
+        for(const ba of [30, 170]) box(ba - 6, ba + 6, B0, B1, 0, 12, '#8f7048', '#7a5e3a', '#6a4e2e');
+        for(let c = 0; c < 3; c++) for(let k = 0; k < 4; k++){ const z = 12 + c*12, b0 = B0 + 2 + k*17;
+          box(A0 + (c % 2)*6, A1 - ((c + k) % 3)*8, b0, b0 + 15, z, z + 11, '#e2c896', '#d4b884', '#c8a878'); }
+      }, { pad: 5, run: 50, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* (its door is the shop's: the door kit's single leaf, from in here the away door's -- whole, in its full-height wall, swung live) */
+    walkinStaffSolids(items, BH_IN.name);
+    depthSort(items);
+  }
+},
+
+{
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
      The tower's footprint less the walls' 30: 1652 x 460 (lab a TA0+30..TA1-30, b TB+30..TF-30), a east, b south, world units, drawn at the floor's
      height (pk.z: ptFloorZ). Sir, 2026-11-17: "all but the top 2 ... floor 11 and 12 will be penthouse ... no hall way ... only 1 elevator door":
@@ -79918,6 +80272,10 @@ function houseCanopy(fn){
 },
 {
   name:'Breakwater Hardware', xh: 180, base:'Hardware', hood:'The Flats', edited:true, sc:1.3, head:'Tall board sign, ladder rack, roll shutter',
+  see: true,   // (a walk-in: its doorway shows the shop, BH_IN -- W11; its front faces away, north, so only from inside)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (BH_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 230, -276, 0), h: 180,
+         opens: [{ name: 'doorway', poly: volRect(140, 220, -90, 2), walk: true }] },
   cTodo:'5 pavement props need collision volumes',
   tags:['goods behind the shutter','ladder rack','roll shutter','stacked stock'],
   desc:'The shutter is half up with the shop visible under it, so there is a lit interior behind the opening, and the stock outside is stacked far to near.',
@@ -79977,11 +80335,14 @@ function houseCanopy(fn){
        the pier on the other side comes out at 4.88 -- the same 4.8 the
        noodle bar and the grocer settled on. The ladders lean at the
        left end and are unaffected. */
-    reveal(12, 138, 0, 102, 40, '#4a4238');
-    F(12,138, 46, 102, '#8c8676', shade(trim,1.3), 2, -1);         // shutter, half down
-    for(let i=0;i<6;i++) F(14,136, 50+i*9, 55+i*9, '#a09a88', null,0,-2);
-    slab(12,138, 40, 48, -2, -9, trim);
-    shopDoor(180, wall, trim);
+    /* (a walk-in's door, W33: the door kit's 80-wide leaf at a 140..220, so the shutter's opening stops at 131 -- a 5 pier to its frame) */
+    reveal(12, 131, 0, 102, 40, '#4a4238');
+    F(12,131, 46, 102, '#8c8676', shade(trim,1.3), 2, -1);         // shutter, half down
+    for(let i=0;i<6;i++) F(14,129, 50+i*9, 55+i*9, '#a09a88', null,0,-2);
+    slab(12,131, 40, 48, -2, -9, trim);
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the harbour blue, 80 across, its face 'lite' (one big light over a panel, under
+       the fanlight); a walk-in's (see), its opening a hole onto the shop */
+    shopDoor(180, wall, trim, 'rgba(143,170,196,.5)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,200,220,.42)', look: 'lite' });
     if(state.props){
       for(let i=0;i<2;i++){
         const la = W*0.055 + i*13, lb = 20 + i*9, col = i? '#8c6f43' : '#b08d55';
