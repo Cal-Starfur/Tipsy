@@ -121803,7 +121803,8 @@ class WorldScene extends Phaser.Scene {
       D.decks.forEach((dk, di) => { const alongX = dk.x1 - dk.x0 >= dk.y1 - dk.y0, len = alongX ? dk.x1 - dk.x0 : dk.y1 - dk.y0, n = Math.max(1, Math.round(len/300));
         for(let i = 0; i < n; i++){ const a = i/n, b = (i + 1)/n, s = alongX ? { x0: dk.x0 + (dk.x1 - dk.x0)*a, x1: dk.x0 + (dk.x1 - dk.x0)*b, y0: dk.y0, y1: dk.y1 } : { x0: dk.x0, x1: dk.x1, y0: dk.y0 + (dk.y1 - dk.y0)*a, y1: dk.y0 + (dk.y1 - dk.y0)*b };
           const mx = (s.x0 + s.x1)/2, my = (s.y0 + s.y1)/2; if(!near(mx, my, 400)) continue;
-          vq.push({ depth: s.x0 + s.y0 + di, fn: (g) => this.bcDraw(g, "isd|" + D.name + "|" + di + "|" + i, mx, my, gg => this.drawIsleDeck(gg, s, alongX, i === n - 1)) }); } });
+          const first = alongX ? i === n - 1 : i === 0, tee = dk.tee && (alongX ? i === n - 1 : i === 0);
+          vq.push({ depth: s.x0 + s.y0 + di, fn: (g) => this.bcDraw(g, "isd|" + D.name + "|" + di + "|" + i, mx, my, gg => this.drawIsleDeck(gg, s, alongX, first && !tee, tee, dk.join)) }); } });
       /* the wall's stones, a few at a time along the shore */
       for(let i = 0; i < D.stones.length; i += 4){ const ch = D.stones.slice(i, i + 4), c = ch[ch.length >> 1]; if(!near(c.x, c.y, 300)) continue;
         let d = -Infinity; for(const rk of ch) d = Math.max(d, rk.x + rk.y);
@@ -121814,13 +121815,14 @@ class WorldScene extends Phaser.Scene {
     }
   }
   /* a length of a key's dock: piles under its seen edges, the deck's edge faces (south, east) and its planked top, seams across */
-  drawIsleDeck(g, s, alongX, end){
+  drawIsleDeck(g, s, alongX, end, tee, join){
     const W = (x, y, z) => this.W(x, y, z), Q = (P, c) => this.quadOn(g, P, c), Z = 8, PL = 0xb98a5e, TM = 0x6e5236, PLD = 0x8a6644;
     /* THE PILINGS (Sir, 2026-11-30: "the dock not having no piling"): a pile at each end of the length on both long edges, as the
        harbour's fingers have -- down into the water under the near edges (before the deck), and standing up above it (after) */
     const piles = alongX ? [[s.x0 + 16, s.y0 - 10], [s.x0 + 16, s.y1 + 10]].concat(end ? [[s.x1 - 16, s.y0 - 10], [s.x1 - 16, s.y1 + 10]] : [])
-                         : [[s.x0 - 10, s.y1 - 16], [s.x1 + 10, s.y1 - 16]];
+                         : [[s.x0 - 10, s.y1 - 16], [s.x1 + 10, s.y1 - 16]].concat(end ? [[s.x0 - 10, s.y0 + 16], [s.x1 + 10, s.y0 + 16]] : []);
     const pile = (x, y, z0, z1) => { const h = 9; Q([W(x - h, y + h, z1), W(x + h, y + h, z1), W(x + h, y + h, z0), W(x - h, y + h, z0)], 0x6e5236); Q([W(x + h, y - h, z1), W(x + h, y + h, z1), W(x + h, y + h, z0), W(x + h, y - h, z0)], 0x5a4330); };
+    if(join) for(let k = piles.length - 1; k >= 0; k--){ const [x, y] = piles[k]; if(x > join.x0 - 40 && x < join.x1 + 40 && y > join.y0 - 40 && y < join.y1 + 40) piles.splice(k, 1); }   // (none at a T-head's join)
     for(const [x, y] of piles) if(alongX ? y > s.y1 : x > s.x1) pile(x, y, -30, Z);
     Q([W(s.x0, s.y1, Z), W(s.x1, s.y1, Z), W(s.x1, s.y1, Z - 10), W(s.x0, s.y1, Z - 10)], TM);
     Q([W(s.x1, s.y0, Z), W(s.x1, s.y1, Z), W(s.x1, s.y1, Z - 10), W(s.x1, s.y0, Z - 10)], 0x5d4530);
@@ -164934,10 +164936,12 @@ function isleDocks(){
     const rr = mulberry32(((I[0]*7919) ^ (I[1]*104729) ^ 0xd0c5) >>> 0), D = { name: I[3], big: C.big, dir: C.dir, decks: [], stones: [], sunk: [], shelf: [], anglers: [], schools: [], boat: null };
     const deck = (x0, y0, x1, y1) => D.decks.push({ x0, y0, x1, y1 });
     let tip;
-    if(C.dir === 'e'){ deck(sx - 160, sy - W/2, sx + L, sy + W/2); tip = { x: sx + L, y: sy };
-      if(C.big){ deck(sx + L - W, sy - 450, sx + L, sy + 450); tip = { x: sx + L, y: sy }; } }
-    else { deck(sx - W/2, sy - L, sx + W/2, sy + 160); tip = { x: sx, y: sy - L };
-      if(C.big) deck(sx - 450, sy - L, sx + 450, sy - L + W); }
+    /* (Sir, 2026-11-30: "the intersection looks bad") a T-head is its own deck and the stem stops at it: they butt edge to edge,
+       never lie one over the other, and no piles stand at the join */
+    if(C.dir === 'e'){ deck(sx - 160, sy - W/2, sx + L - (C.big ? W : 0), sy + W/2); tip = { x: sx + L, y: sy };
+      if(C.big){ D.decks[0].tee = true; deck(sx + L - W, sy - 450, sx + L, sy + 450); D.decks[1].join = { x0: sx + L - W - 10, x1: sx + L - W + 10, y0: sy - W/2, y1: sy + W/2 }; } }
+    else { deck(sx - W/2, sy - L + (C.big ? W : 0), sx + W/2, sy + 160); tip = { x: sx, y: sy - L };
+      if(C.big){ D.decks[0].tee = true; deck(sx - 450, sy - L, sx + 450, sy - L + W); D.decks[1].join = { x0: sx - W/2, x1: sx + W/2, y0: sy - L + W - 10, y1: sy - L + W + 10 }; } }
     /* the wall: stones along the shore either side of the dock (a gap where it comes ashore), the big keys a second, lower row */
     const N = C.big ? 52 : 31, span = N*133/(I[2]*B), at = (a, d) => { const r = ncIsleR(I, a + Math.PI, 0) + d; return [cx + Math.cos(a)*r, cy + Math.sin(a)*r]; };
     const stone = (x, y, s0, list) => list.push({ x, y, r: s0*(0.75 + rr()*0.5), h: s0*(0.55 + rr()*0.5), n: 6 + Math.floor(rr()*3), rot: rr()*Math.PI, tone: Math.floor(rr()*4) });
