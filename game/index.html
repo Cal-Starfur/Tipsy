@@ -165250,6 +165250,7 @@ function resizeRouteMap(){
 const MINI_BLOCKS = 3.2;      // blocks visible from centre to edge
 const MINI_MS     = 110;      // ~9fps: it is a map, not an animation
 let _miniAt = 0;
+let _miniBase = null;   // the minimap's still layers (tpMiniBase)
 /* collapsed into #miniBtn by the player. Persisted like the VIEW depth,
    so a reload or a new route does not spring it back open. */
 const MINI_OFF_KEY = "tpMiniOff";
@@ -165732,6 +165733,127 @@ function tpMiniDraw(scene){
     const dx = px - cx, dy = py - cy;
     return { x: W/2 + (dx - dy)*scale, y: H/2 + (dx + dy)*0.5*scale };
   };
+  /* THE STILL MAP, PAINTED ONCE AND SLID (2026-11-30, Sir on his iPad: 13 fps standing still at view 3). Everything under the
+     GPS line -- the coast, the blocks, the footprints, the town's relief laid soft-light over a whole-town image, its contours,
+     Sierra Vista, the streets -- was repainted every tick (~9 a second), ~95 ms a tick headless: the jank's biggest single cost.
+     It does not change as he moves, only slides: the projection is a plain shift of (bent) world from (bent) him, so it is
+     painted once into a canvas twice the map's size round where he was (tpMiniBase) and laid at his offset from there each
+     tick; painted again only when he nears its edge, or when the day, the palette or the map's relief (laid in the background)
+     changes. The GPS line, the stops, him and the needle stay live over it. */
+  const tKey = (_mapTopo && _mapTopo.done ? 1 : 0) + (_mapTer && _mapTer.done ? 2 : 0);
+  let MB = _miniBase;
+  const off = MB ? { x: ((cx - MB.cx) - (cy - MB.cy))*scale, y: ((cx - MB.cx) + (cy - MB.cy))*0.5*scale } : null;
+  if(!MB || MB.route !== scene.route || MB.grid !== grid || MB.pal !== pal || MB.W !== W || MB.H !== H || MB.dpr !== dpr || MB.tKey !== tKey
+     || Math.abs(off.x) > W*0.45 || Math.abs(off.y) > H*0.45){
+    const cv = (MB && MB.cv) || document.createElement("canvas");
+    if(cv.width !== 2*bw || cv.height !== 2*bh){ cv.width = 2*bw; cv.height = 2*bh; }
+    const bx = cv.getContext("2d");
+    bx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tpMiniBase(scene, bx, 2*W, 2*H, 2*span, scale, cx, cy);
+    MB = _miniBase = { cv, cx, cy, route: scene.route, grid, pal, W, H, dpr, tKey };
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
+  const o = MB.cx === cx && MB.cy === cy ? { x: 0, y: 0 } : { x: ((cx - MB.cx) - (cy - MB.cy))*scale, y: ((cx - MB.cx) + (cy - MB.cy))*0.5*scale };
+  ctx.drawImage(MB.cv, Math.round((-W/2 - o.x)*dpr), Math.round((-H/2 - o.y)*dpr));
+  ctx.restore();
+
+  /* the errand's own line, offset onto the walk by the SAME gpsWalkPts
+     the big map draws through -- one geometry, two canvases, so the
+     line in the corner cannot point somewhere the line on the map does
+     not. Lead leg from the robot and tail to gpsNav.tx/ty for the same
+     reasons the big map's copy gives. */
+  if(gpsNav && gpsNav.path && gpsNav.path.pts && gpsNav.path.pts.length){
+    const pts = (typeof gpsWalkPts === "function")
+      ? gpsWalkPts(gpsNav.path.pts) : gpsNav.path.pts;
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(255,122,26,.95)";
+    ctx.beginPath();
+    const s0 = T({ x: cx, y: cy });
+    ctx.moveTo(s0.x, s0.y);
+    for(const q of pts){ const sp = T(q); ctx.lineTo(sp.x, sp.y); }
+    if(Number.isFinite(gpsNav.tx)){
+      const se = T({ x: gpsNav.tx, y: gpsNav.ty });
+      ctx.lineTo(se.x, se.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+    /* the destination itself, when it is close enough to be on screen;
+       when it is not, the dashed line running off the edge is already
+       the arrow pointing at it. Tested in CANVAS space, not world: the
+       visible region is a diamond now and a world-space box test would
+       either clip the marker early or draw it off the edge. */
+    if(Number.isFinite(gpsNav.tx)){
+      const p = T({ x: gpsNav.tx, y: gpsNav.ty });
+      if(p.x >= -2 && p.x <= W + 2 && p.y >= -2 && p.y <= H + 2){
+        ctx.fillStyle = "#ff7a1a";                                   // (smaller, Sir 2026-11-28: it outweighed him)
+        ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 0.75; ctx.stroke();
+      }
+    }
+  }
+
+  /* THE STOPS AFTER THIS ONE (tpCarry): numbered 2, 3 in the order they
+     will be driven, the way a map app numbers added stops. Only those on
+     screen; the GPS line already points at stop 1. */
+  if(typeof tpCarry !== "undefined" && tpCarry.length && scene.mode === "delivery"){
+    tpCarry.forEach((o, i) => {
+      const p = T({ x: o.x, y: o.y });
+      if(p.x < -2 || p.x > W + 2 || p.y < -2 || p.y > H + 2) return;
+      ctx.fillStyle = "#c2452e";
+      ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "700 8px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(i + 2), p.x, p.y + 0.5);
+    });
+  }
+
+  /* you, dead centre, facing where you are facing. The marker takes an
+     angle in ITS canvas's frame, and this canvas is the screen's now, so
+     the world yaw is projected on the way in -- through gpsScreenAng,
+     the chevron's own function, so the cone and the chevron are aimed by
+     one line of code. The big map still passes raw yaw: it is still
+     north-up and the marker is unchanged. */
+  const yaw = (scene.ow && scene.ow.on) ? scene.ow.yaw : scene.drawAngle;
+  const yawS = Number.isFinite(yaw)
+    ? gpsScreenAng(Math.cos(yaw), Math.sin(yaw)) : null;
+  drawRobotMarker(ctx, W/2, H/2, yawS, 0.095);   // (the minimap: a road's width, Sir 2026-11-28)
+
+  /* compass needle: on a screen-aligned map north is a direction, not a
+     corner, so the tick has to point. World north is -y, which this
+     camera puts up and to the right; the letter rides the tip. */
+  {
+    const nA = gpsScreenAng(0, -1);
+    const ox = W - 16, oy = 13, L = 6;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(nA);
+    ctx.strokeStyle = "rgba(20,23,29,.55)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(L, 0); ctx.stroke();
+    ctx.fillStyle = "rgba(20,23,29,.55)";
+    ctx.beginPath();
+    ctx.moveTo(L + 3, 0); ctx.lineTo(L - 2, -2.6); ctx.lineTo(L - 2, 2.6);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = "rgba(20,23,29,.75)";
+    ctx.font = "700 8px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("N", ox + Math.cos(nA)*(L + 5), oy + Math.sin(nA)*(L + 5));
+  }
+}
+
+/* the minimap's still layers (see THE STILL MAP in tpMiniDraw): into ctx, W x H css pixels centred on (cx, cy), at the map's
+   scale; span the world reach its culls walk */
+function tpMiniBase(scene, ctx, W, H, span, scale, cx, cy){
+  const grid = scene.route.grid, pal = scene.route.pal;
+  const hex = n => "#" + n.toString(16).padStart(6, "0");
+  const T = p => {
+    let px = p.x, py = p.y; if(BEND.on){ const q = bendXYMap(px, py); px = q.x; py = q.y; }   // (THE BEND: the minimap bends as the world does)
+    const dx = px - cx, dy = py - cy;
+    return { x: W/2 + (dx - dy)*scale, y: H/2 + (dx + dy)*0.5*scale };
+  };
   /* a world-space axis-aligned rectangle is a parallelogram once it is
      projected, so blocks cannot be fillRect any more. */
   const quad = (x0, y0, x1, y1) => {
@@ -165868,91 +165990,6 @@ function tpMiniDraw(scene){
     }
   }
 
-  /* the errand's own line, offset onto the walk by the SAME gpsWalkPts
-     the big map draws through -- one geometry, two canvases, so the
-     line in the corner cannot point somewhere the line on the map does
-     not. Lead leg from the robot and tail to gpsNav.tx/ty for the same
-     reasons the big map's copy gives. */
-  if(gpsNav && gpsNav.path && gpsNav.path.pts && gpsNav.path.pts.length){
-    const pts = (typeof gpsWalkPts === "function")
-      ? gpsWalkPts(gpsNav.path.pts) : gpsNav.path.pts;
-    ctx.save();
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.strokeStyle = "rgba(255,122,26,.95)";
-    ctx.beginPath();
-    const s0 = T({ x: cx, y: cy });
-    ctx.moveTo(s0.x, s0.y);
-    for(const q of pts){ const sp = T(q); ctx.lineTo(sp.x, sp.y); }
-    if(Number.isFinite(gpsNav.tx)){
-      const se = T({ x: gpsNav.tx, y: gpsNav.ty });
-      ctx.lineTo(se.x, se.y);
-    }
-    ctx.stroke();
-    ctx.restore();
-    /* the destination itself, when it is close enough to be on screen;
-       when it is not, the dashed line running off the edge is already
-       the arrow pointing at it. Tested in CANVAS space, not world: the
-       visible region is a diamond now and a world-space box test would
-       either clip the marker early or draw it off the edge. */
-    if(Number.isFinite(gpsNav.tx)){
-      const p = T({ x: gpsNav.tx, y: gpsNav.ty });
-      if(p.x >= -2 && p.x <= W + 2 && p.y >= -2 && p.y <= H + 2){
-        ctx.fillStyle = "#ff7a1a";                                   // (smaller, Sir 2026-11-28: it outweighed him)
-        ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 0.75; ctx.stroke();
-      }
-    }
-  }
-
-  /* THE STOPS AFTER THIS ONE (tpCarry): numbered 2, 3 in the order they
-     will be driven, the way a map app numbers added stops. Only those on
-     screen; the GPS line already points at stop 1. */
-  if(typeof tpCarry !== "undefined" && tpCarry.length && scene.mode === "delivery"){
-    tpCarry.forEach((o, i) => {
-      const p = T({ x: o.x, y: o.y });
-      if(p.x < -2 || p.x > W + 2 || p.y < -2 || p.y > H + 2) return;
-      ctx.fillStyle = "#c2452e";
-      ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = "700 8px sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(String(i + 2), p.x, p.y + 0.5);
-    });
-  }
-
-  /* you, dead centre, facing where you are facing. The marker takes an
-     angle in ITS canvas's frame, and this canvas is the screen's now, so
-     the world yaw is projected on the way in -- through gpsScreenAng,
-     the chevron's own function, so the cone and the chevron are aimed by
-     one line of code. The big map still passes raw yaw: it is still
-     north-up and the marker is unchanged. */
-  const yaw = (scene.ow && scene.ow.on) ? scene.ow.yaw : scene.drawAngle;
-  const yawS = Number.isFinite(yaw)
-    ? gpsScreenAng(Math.cos(yaw), Math.sin(yaw)) : null;
-  drawRobotMarker(ctx, W/2, H/2, yawS, 0.095);   // (the minimap: a road's width, Sir 2026-11-28)
-
-  /* compass needle: on a screen-aligned map north is a direction, not a
-     corner, so the tick has to point. World north is -y, which this
-     camera puts up and to the right; the letter rides the tip. */
-  {
-    const nA = gpsScreenAng(0, -1);
-    const ox = W - 16, oy = 13, L = 6;
-    ctx.save();
-    ctx.translate(ox, oy);
-    ctx.rotate(nA);
-    ctx.strokeStyle = "rgba(20,23,29,.55)"; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(L, 0); ctx.stroke();
-    ctx.fillStyle = "rgba(20,23,29,.55)";
-    ctx.beginPath();
-    ctx.moveTo(L + 3, 0); ctx.lineTo(L - 2, -2.6); ctx.lineTo(L - 2, 2.6);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = "rgba(20,23,29,.75)";
-    ctx.font = "700 8px sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("N", ox + Math.cos(nA)*(L + 5), oy + Math.sin(nA)*(L + 5));
-  }
 }
 
 if(typeof window !== "undefined") window.tpMiniDraw = tpMiniDraw;
