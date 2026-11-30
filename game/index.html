@@ -109226,8 +109226,12 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     queuePerson(x, y, () => scene.drawPersonHull(layerFor(x, y), x, y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
       mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : (m.fp || null)));   // (m.fp: a fighter's pose -- the standoff, the brawl)
   }
-  { const T = twkTipAt(now);
-    if(T && !twkInGarage(T) && scene.visProp("chargestation", T.x, T.y)) queuePerson(T.x, T.y, (g, tt) => scene.drawTipseyParked(layerFor(T.x, T.y), T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null)); }
+  { const T = twkTipAt(now), Gd = R.house && R.house.garage;
+    /* (just out of the garage's mouth he is in front of its opening and its front, which are queued at the garage's nearest corner: keyed after
+       them while he is that close -- keyed at his own place, the open garage painted over his top as he came out, Sir 2026-11-30) */
+    let kx = T ? T.x : 0, ky = T ? T.y : 0;
+    if(T && Gd && Math.hypot(T.x - Gd.mouth.x, T.y - Gd.mouth.y) < 260){ const need = Gd.front.x + Gd.front.y + 3 - (T.x + T.y); if(need > 0){ kx += need/2; ky += need/2; } }
+    if(T && !twkInGarage(T) && scene.visProp("chargestation", T.x, T.y)) queuePerson(kx, ky, (g, tt) => scene.drawTipseyParked(layerFor(T.x, T.y), T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null)); }
   /* TOO LATE: Tipsey on the drive being taken apart (twkScrapTip), his own body and paint; what came off him on the ground beside him */
   { const S = twkScrapTip(now), C = R.scrap;
     if(S){ const ca = Math.cos(C.a), sa = Math.sin(C.a), off = (f, s2) => ({ x: S.x + ca*f - sa*s2, y: S.y + sa*f + ca*s2 });
