@@ -34456,7 +34456,14 @@ function lrHold(s){
     /* (HIS BACK TO THE EYE -- singing north into the shop, Sir 2026-11-30: the hip piece draws over his body, so with his back turned the
        same guitar goes as his pose.behind, which the drawer lays BEFORE his body: the neck and the body's edge show round him) */
     guitarBack: (g, at) => { if(at && at.faceB < 0) s._lrH.guitar(g, Object.assign({}, at, { back: true })); },
-    guitar: (g, at) => { if(!at || (at.faceB < 0 && !at.back)) { if(at && at.shoulderZ) s._lrHipK = at.hipH/at.shoulderZ; return; } if(at.shoulderZ) s._lrHipK = at.hipH/at.shoulderZ; const sd = at.side >= 0 ? 1 : -1, f = 9.5;
+    guitar: (g, at) => { if(!at || (at.faceB < 0 && !at.back)) { if(at && at.shoulderZ) s._lrHipK = at.hipH/at.shoulderZ;
+        /* (HIS BACK TO THE EYE: the strap across his back, over his body -- from his far shoulder down to his near hip, where it goes round to
+           the guitar's tail: Sir, 2026-11-30, "I think the guitar is wrong from this angle") */
+        if(at && at.faceB < 0){ const sd = at.side >= 0 ? 1 : -1, shX = (at.hipR || 8)*1.02, shH = (at.shoulderZ || at.hipH + 30) + 1;
+          const band = (A, B) => { const o = []; for(const q of [A, B]) for(const dx of [-1.3, 1.3]) for(const dh of [-1.3, 1.3]) for(const dfv of [-0.5, 0.5]) o.push([q[0] + dx, q[1] + dfv, q[2] + dh]); return o; };
+          const top = [-sd*shX*0.8, -2, shH], mid = [0, -8.6, (shH + at.hipH)/2 + 2], low = [sd*shX*0.95, -6.5, at.hipH + 4];
+          hull(g, at, band(top, mid), 0x1e2024); hull(g, at, band(mid, low), 0x2a2c30); }
+        return; } if(at.shoulderZ) s._lrHipK = at.hipH/at.shoulderZ; const sd = at.side >= 0 ? 1 : -1, f = 9.5;
       /* (THE BODY ON THE NECK'S LINE, Sir, 2026-11-30: "the shape of the guitar is wrong now" -- its two bouts were stacked upright while the
          neck ran off across him, so the neck came out of the body's side. Now the whole guitar lies on one axis: from the lower bout at his
          strumming hip toward his fretting hand -- the lower bout, the waist, the upper bout, the neck's root at the upper bout's end) */
@@ -34487,9 +34494,12 @@ function lrHold(s){
       const face = (t, r) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; o.push(on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, 2)); } return o; };
       const BOUTS = [[0, 12.6], [7.5, 9.2], [17, 9.6]];
       for(const [t, r] of BOUTS) hull(g, at, rim(t, r), 0x9a4a18);
-      for(const [t, r] of BOUTS) hull(g, at, face(t, r), 0xd8782c);
+      /* (from behind, the guitar's back is what faces the eye: its darker wood, at the rim's back; no sound hole or bridge -- those are on its front) */
+      if(at.back){ const backF = (t, r) => face(t, r).map((q, k) => on(t + Math.cos(k/16*Math.PI*2)*r, Math.sin(k/16*Math.PI*2)*r*0.95, -4.5)); for(const [t, r] of BOUTS) hull(g, at, backF(t, r), 0x7a3e16); }
+      else for(const [t, r] of BOUTS) hull(g, at, face(t, r), 0xd8782c);
+      if(!at.back){
       hull(g, at, bout(13, 3.3, 0.2).map((q, k) => on(13 + Math.cos(Math.floor(k/2)/16*Math.PI*2)*3.3, Math.sin(Math.floor(k/2)/16*Math.PI*2)*3.2, 2.2)), 0x2a1c14);
-      hull(g, at, [on(-4.8, -5.4, 2), on(-4.8, 5.4, 2), on(-2.8, -5.4, 2.7), on(-2.8, 5.4, 2.7)], 0x3a2a1c);
+      hull(g, at, [on(-4.8, -5.4, 2), on(-4.8, 5.4, 2), on(-2.8, -5.4, 2.7), on(-2.8, 5.4, 2.7)], 0x3a2a1c); }
       /* (the neck and head the same: the solid in the side's tone, its fingerboard face over it) */
       const fwd = q => [q[0] + e3[0]*s3*1.1, q[1] + e3[1]*s3*1.1, q[2] + e3[2]*s3*1.1];
       hull(g, at, cube(n0, 1.8).concat(cube(pt(L), 1.5)), 0x24180e); hull(g, at, cube(fwd(n0), 1.3).concat(cube(fwd(pt(L)), 1.1)), 0x4a3424);
