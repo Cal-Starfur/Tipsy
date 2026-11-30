@@ -36152,12 +36152,12 @@ function lrHold(s){
       const e2 = [e3[1]*e1[2] - e3[2]*e1[1], e3[2]*e1[0] - e3[0]*e1[2], e3[0]*e1[1] - e3[1]*e1[0]];
       const on = (t, n, df) => [0, 1, 2].map(k => c0[k] + e1[k]*t + e2[k]*n + e3[k]*s3*(df || 0));
       const bout = (t, r, w) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; o.push(on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, -w), on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, w)); } return o; };
-      const n0 = on(19.5, 0, 1), u = e1, L = Math.max(Dl - 19.5 + 7, 24);
+      const n0 = on(25.5, 0, 1), u = e1, L = Math.max(Dl - 25.5 + 7, 20);   // (the body a third bigger, Sir 2026-11-30: "make the body of the guitar bigger")
       const pt = t => [n0[0] + u[0]*t, n0[1] + u[1]*t, n0[2] + u[2]*t];
       const cube = (q, w) => box(q[0] - w, q[0] + w, q[1] - w*0.6, q[1] + w*0.6, q[2] - w, q[2] + w);
-      hull(g, at, bout(0, 9.5, 1.6), 0xd8782c); hull(g, at, bout(5.5, 7, 1.62), 0xd8782c); hull(g, at, bout(13, 7.2, 1.6), 0xe8923a);
-      hull(g, at, bout(10, 2.5, 0.2).map((q, k) => on(10 + Math.cos(Math.floor(k/2)/16*Math.PI*2)*2.5, Math.sin(Math.floor(k/2)/16*Math.PI*2)*2.4, 1.8)), 0x2a1c14);
-      hull(g, at, [on(-3.5, -4, 1.6), on(-3.5, 4, 1.6), on(-2, -4, 2.3), on(-2, 4, 2.3)], 0x3a2a1c);
+      hull(g, at, bout(0, 12.6, 2), 0xd8782c); hull(g, at, bout(7.5, 9.2, 2.02), 0xd8782c); hull(g, at, bout(17, 9.6, 2), 0xe8923a);
+      hull(g, at, bout(13, 3.3, 0.2).map((q, k) => on(13 + Math.cos(Math.floor(k/2)/16*Math.PI*2)*3.3, Math.sin(Math.floor(k/2)/16*Math.PI*2)*3.2, 2.2)), 0x2a1c14);
+      hull(g, at, [on(-4.8, -5.4, 2), on(-4.8, 5.4, 2), on(-2.8, -5.4, 2.7), on(-2.8, 5.4, 2.7)], 0x3a2a1c);
       hull(g, at, cube(n0, 1.6).concat(cube(pt(L), 1.3)), 0x3a2a1c);
       hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); 
       /* HIS FRETTING HAND CLOSED ROUND THE NECK (Sir, 2026-11-30: "let's fix the neck hand so he is holding it"): his forearm ends behind
