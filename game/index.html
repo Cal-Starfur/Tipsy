@@ -166113,14 +166113,19 @@ function marshCells(grid){
   if(_marsh && _marsh.grid === grid) return _marsh.list;
   const list = [], RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand);
   if(!r){ _marsh = { grid, list }; return list; }
-  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 3.0*B, x1 = Math.min(cx + 3.0*B, NC_LAGOON.x0*B - 200);   // (widened: Sir, 2026-11-30 "lets widen the marsh")
+  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 3.0*B, x1 = NC_LAGOON.x1*B + 0.9*B;   // (east: on round Driftwood Lagoon -- Sir, 2026-11-30 "wider on the right side wrapping this pond")   // (widened: Sir, 2026-11-30 "lets widen the marsh")
   for(let y = y0; y < r.y + r.len; y += M.cell) for(let x = x0; x < x1; x += M.cell){
     const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
     const aa = jy - r.y, lipW = RR.WH + RIVER.depth*1.1*Math.max(0, 1 - aa/r.len) + 40, lipE = RR.WH + 50;   // (to the channel's lip: the west's sand slope, the east's edge)
     const d = Math.abs(jx - cx), sz = M.cell*0.6; if(d < (jx < cx ? lipW : lipE) + sz*0.5) continue;
     const fw = marshFanW(r, RR, jx < cx ? -1 : 1, aa); if(fw > 0 && d < (jx < cx ? lipW : lipE) + fw + sz*0.3) continue;   // (none in the mouth's shallows)
     const wl = coastSeaY(grid, jx); if(jy > wl - M.sea) continue;
-    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = 1 - mtSm(0.2*B, reach, d - (jx < cx ? lipW : lipE)), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
+    if(ncLagoonWet(grid, jx, jy, 70)) continue;                                                  // (not in the lagoon)
+    /* how near the lagoon's shore: within its span, off its edge; past its ends, off its tip */
+    const LG = NC_LAGOON, lx = Math.max(LG.x0*B, Math.min(LG.x1*B, jx)), la = ncLagoonAt(grid, Math.max(LG.x0*B + 0.3*B, Math.min(LG.x1*B - 0.3*B, jx)));
+    const dLag = la ? Math.hypot(jx - lx, Math.max(0, Math.abs(jy - la.y) - la.h)) : 1e9;
+    const nearLag = jx > cx ? (1 - mtSm(0.1*B, 1.3*B*(0.7 + 0.5*(0.5 + 0.5*mtFbm(jx/1600, jy/1600, 427, 2))), dLag)) : 0;
+    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = Math.max(1 - mtSm(0.2*B, reach, d - (jx < cx ? lipW : lipE)), nearLag), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
     if(k < M.keep) continue;
     const roll = mtH2(Math.round(jx), Math.round(jy), 411), rot = roll*Math.PI*2, wet = 1 - mtSm(0, 700, wl - jy);   // (wet: 1 at the waterline)
     const kind = wet > 0.4 ? (roll < 0.45 ? 'pool' : 'damp') : k > 1.05 && roll < 0.2 ? 'pool' : roll < 0.55 ? 'grass' : roll < 0.8 ? 'damp' : 'reeds';   // (by the water: wet sand and tide pools)
