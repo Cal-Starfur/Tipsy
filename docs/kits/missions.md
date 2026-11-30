@@ -176,18 +176,45 @@ from the school each way (two trips about 14 minutes), so its beach stand up the
 1. **The standoff** (`twkStandoff`, stage 'standoff'): in time on the front walk -- the clock stops, bars, the camera comes in close (`twkCutK`) on the four of
    them, held at the screen's middle as drawn (`twkCamLook`: the bend and the town's rise move where a point is drawn). The lead walks up face to face
    (meetWalk); the other two take the screen's other side of him, one up and one down, the driller the nearer. "Ooh. This one's got a bigger brain." /
-   "Give me Tipsey." -- the driller pulls the drill off his belt and revs it: "Come and take him." / "Fight!" -> `twkBrawl` (the brawl to come; till then
-   it goes on as a win: Tipsey brought out).
+   "Give me Tipsey." -- the driller pulls the drill off his belt and revs it: "Come and take him." / "Fight!" -> `twkBrawl` (the brawl, below).
 2. **Gideon loses** (`twkLose`, stage 'lost'; Sir: "Gideon is drug inside and hung on a rack his head is cracked open and his memory is taken then a
    different message shows. The player has to start over from the save point"): he goes down on the walk (knockdown, on his back), "Big brain's ours.";
    two carry him to the door -- one at his hands walking backward, one at his feet (Sir: "one should get the hands one gets the feet"), the third ahead to the door -- the camera with him; the frame dissolves into the room: he hangs on the rack's
    middle hook (its wreck hidden, `hideIf`; `twkHungDraw` through the room item's `liveFn`), the top of his head off (`twkDrawHarvested`), a Tweaker
    before him (his own ghost item, sorted at his place) draws the memory core up out of the skull, "Jackpot.", his eyes go X; then the message
    (`twkLostCard`) and **Start over**: back to the save point (`TWK.save`, where he took the SOS), Tipsey still held, the clock fresh (`twkRestart`).
-   Till the brawl is built the standoff's last card has a "Lose (test)" button.
-3. **Gideon wins** (`twkWin`, stage 'won'; till the brawl is built, "Fight!" goes here): the three go down where they stand, knocked back off
-   their feet (TWK_WIN.throwBack) and staying down; "Okay, okay! Take your toaster."; Gideon walks to the garage, lifts its door and it rolls up on their van (`twkVanAt` in the
+   Out of the brawl (`twkLose(fell)`) he is already down where he fell: the 'down' phase starts from him lying there, and any of them down get up
+   first (getup) before they carry him.
+3. **Gideon wins** (`twkWin`, stage 'won'; out of the brawl, all three down): they lie where they fell (no throw back for those already down --
+   TWK_WIN.throwBack only for anyone still up), the scene starting at the groan; "Okay, okay! Take your toaster."; Gideon walks to the garage, lifts its door and it rolls up on their van (`twkVanAt` in the
    garage: parked where its drive in ended), walks in to its tail and pulls its doors open (Tipsey sat in the bay), steps aside (the player put by meanwhile, `W.g`, `twkGidDraw`), and Tipsey rolls out of the garage's mouth, down the drive and round
    anyone lying in his way to Gideon's clearer side (meetWalk) -- the thanks as before (`twkFinish`); the player picks who to play on as (Tipsey, or
    Gideon with Tipsey rolling home); then the police take the three away (`twkCopsCall`, TWK_COPS: a cruiser by the police call's own drive in,
    two officers walking each up from where they lie to its back door, hands behind them, and in; not a cut: it plays out while the player plays on). The camera between Gideon and the garage (`twkCamLook`).
+
+## Tweaker Trouble: the brawl (Sir, 2026-11-30: "a 3-on-1 brawl in the game's own iso view, like an old arcade brawler")
+Stage 'brawl', between the standoff and the endings, in front of the house where the standoff ends. All in `game/index.html` by `twkBrawl`.
+- **Gideon is the player all through.** The stick walks him at a fighter's pace (`twkBrawlStep`, hooked in `owStep` after `twkHoldTick`): held off
+  each of them (TWK_BRAWL.push), kept within an arena round where it began (TWK_BRAWL.arena), still while he throws or takes a blow, blocks or is
+  held. His pose is `ow.fightPose`, drawn by his own draw (`drawFleetAvatarAt`'s humanoid branch), so he sorts as the player always does.
+- **Controls** (`twkFightUi`, `#twkFight`): Punch / Kick / Block, 96 px round buttons on the right for the iPad (J K L on a keyboard); Gideon's
+  health and each Tweaker's along the top. Punch twice quickly is punch then hook. A blow turns him to the nearest of them in reach first.
+- **Blows** land at the move's `hit`, on the nearest in reach (TWK_BRAWL.me / .foe: [reach, damage]) and in front of the thrower: the one hit
+  plays 'hit' and is knocked back a little; at no health 'knockdown', then 'down' where they fell. Block (held, facing it) takes a fifth; the
+  tackle and the drill go through it.
+- **Them** (`twkBrawlTick`): not afraid of him -- they circle in guard on a slowly turning ring (TWK_BRAWL.ring), one at a time coming in
+  (punch, hook, kick, tackle), a beat between turns (turnMs). Held apart from each other and off him.
+- **The hug and the drill**: from hugAt, then every hugGap, the nearest of them who is not the driller comes in and grabs ('grab', then 'hug';
+  Gideon 'held', queued with `fightQueueHug`). The three stand in a line ACROSS the screen -- grabber, Gideon, driller -- Gideon turned away from
+  the grabber (phi -PI/4 or 3PI/4): lined up toward the eye, the driller stood between him and the camera and hid it all. The driller walks
+  round in front (TWK_BRAWL.DD, so the bit bites at his face; the others give way to him), 'draw', 'drill' (drillDps; sparks), 'stow' when it ends.
+  **Held, Punch is a back elbow** (FIGHT_MOVES.elbow; the button reads "Elbow"; Sir: "if im being held i need the punch to turn to elbow so i can
+  knock him off of my back"): landed, the grabber is thrown off ('hit', freeHurt) and the driller stows. Otherwise it lets go after drillMaxMs.
+- **Draw order**: a Tweaker lying down is keyed at his nearest end (his head when it points toward the eye), so anyone stood behind him is under
+  him; the sparks are keyed where the bit is (just off Gideon's face), so the driller nearer the eye or Gideon's head turned away covers them
+  (the bit's last place, `m.tip`, kept for when they sort before the driller). Checked from all 8 facings: punch, kick, hug and drill, lying bodies.
+- **The end**: all three down -> after TWK_BRAWL.winAt, `twkWin`; Gideon down ('knockdown', then lying) -> after loseAt, `twkLose({ x, y, th })`.
+  `twkBrawlEnd` puts away the buttons and his pose (also on `twkRestart` and `twkAbort`).
+- **Test**: the harness (tools/review/harness.js) with `tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; TWK.next = 0`,
+  Tipsey near a lurk (`twkLurks(scn())`), then the garage, the SOS bay (`twkSosBay()`), #docReply, the house bay (`twkHouseBay()`), the cards;
+  frame-step with `game.loop.sleep(); game.step(T += 33.3, 33.3)` and drive him with `ow.keyv` and `twkFightBtn(k, down)`.
