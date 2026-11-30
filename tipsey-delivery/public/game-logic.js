@@ -106494,7 +106494,7 @@ const TWK_SAY = {
 function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
-function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'standoff', 'lost', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
+function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'standoff', 'lost', 'won', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
 function twkHeld(){ return ['grab', 'load', 'away', 'held'].includes(TWK.stage); }
 /* the van's slide-door side, its seen flank (the one drawVan opens: nearB), and the door's foot on the ground */
 function twkDoorOf(P, fd){
@@ -106592,7 +106592,8 @@ function twkHideout(scene){
 function twkVanAt(now){
   const R = TWK, p = R.plan; if(!p) return null;
   const u = now - R.t0;
-  if(R.inGarage) return null;
+  /* (in the garage: parked where the drive in ended -- drawn through the opening when the door rolls up; slide: its side door, the win cut) */
+  if(R.inGarage){ const a = R.park && polyAt(R.park.pts, 1); return a ? { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: 0, parked: true, clip: true, slide: R.slide || 0 } : null; }
   if(R.stage === 'held' && R.park && (R.hsub === 'drive' || R.hsub === 'shut')){
     const k = R.hsub === 'shut' ? 1 : Math.min(1, u/R.park.ms), e = k < 0.15 ? k*k/0.3 : k > 0.85 ? 1 - (1 - k)*(1 - k)/0.3 : k - 0.075, ee = Math.max(0, Math.min(1, e/0.925)), a = polyAt(R.park.pts, ee);
     const G = R.house.garage, s = (a.x - G.mouth.x)*-G.inDir.x + (a.y - G.mouth.y)*-G.inDir.y;
@@ -106689,7 +106690,7 @@ function twkTick(scene, ow){
   twkSlideTick(dt);
   { const to = R.gdTo || 0, st = dt/900; R.gdoor = to > (R.gdoor || 0) ? Math.min(to, (R.gdoor || 0) + st) : Math.max(to, (R.gdoor || 0) - st); }   // (the garage door, up and down)
   if(R.gid){ const p = walkPathAt(R.gid, now); if(!p || (p.there && !scene.visWorldPt(p.x, p.y, 120, 260))) R.gid = null; }
-  for(const m of R.gang) if(m.run){ const p = walkPathAt(m.run, now); if(p){ m.x = p.x; m.y = p.y; m.th = p.th; m.mv = !p.there; if(p.there && !scene.visWorldPt(p.x, p.y, 120, 260)) m.gone = true; } }
+  for(const m of R.gang) if(m.run){ const p = walkPathAt(m.run, now); if(p){ m.x = p.x; m.y = p.y; m.th = p.th; m.mv = !p.there; if(p.there && (m.runIn || !scene.visWorldPt(p.x, p.y, 120, 260))) m.gone = true; } }   // (runIn: in through a door -- gone once there)
   R.gang = R.gang.filter(m => !m.gone);
   if(!ow || !scene.route) return;
   switch(R.stage){
@@ -106780,6 +106781,7 @@ function twkTick(scene, ow){
       return; }
     case 'standoff': twkStandoffTick(scene, ow, now, dt); return;
     case 'lost': twkLostTick(scene, ow, now, dt); return;
+    case 'won': twkWonTick(scene, ow, now, dt); return;
     case 'face': {
       for(const m of R.gang) if(m !== R.lead) twkPostTick(scene, m, now, dt);
       const M = R.leadM; if(!M) return;
@@ -106915,7 +106917,7 @@ function twkPostTick(scene, m, now, dt){
 }
 /* who is at the hideout's door (houseDoorsOpen: it opens for them), and Tipsey carried in or coming out */
 function twkDoorWho(now){
-  const R = TWK; if(!R.house || !['held', 'out', 'thanks', 'lost'].includes(R.stage)) return [];   // (lost: it opens for them carrying Gideon in)
+  const R = TWK; if(!R.house || !(['held', 'out', 'thanks', 'lost'].includes(R.stage) || R.gang.some(m => m.runIn))) return [];   // (and the beaten three limping in)   // (lost: it opens for them carrying Gideon in)
   const out = R.gang.filter(m => m.on || m.run).map(m => ({ x: m.x, y: m.y }));
   if(R.stage === 'held' && R.hold && !R.hold.aboard) out.push({ x: R.hold.x, y: R.hold.y });
   const T = twkTipAt(now); if(T) out.push({ x: T.x, y: T.y });
@@ -107017,6 +107019,9 @@ function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return 
      point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
   if(TWK.stage === 'standoff' && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
     return twkLookDrawn(scene, x/n, y/n); }
+  /* (the win: between him and the garage's mouth, the door going up and Tipsey coming out to him) */
+  if((TWK.stage === 'won' || ((TWK.stage === 'out' || TWK.stage === 'thanks') && TWK.house)) && scene.ow){ const Gd = TWK.house && TWK.house.garage, M = Gd ? Gd.mouth : TWK.house.gate;
+    return twkLookDrawn(scene, (scene.ow.px + M.x)/2, (scene.ow.py + M.y)/2); }
   /* (the loss on the street: on Gideon, down and dragged) */
   { const P = TWK.stage === 'lost' ? twkLostPose(scene.time.now) : null; if(P) return twkLookDrawn(scene, P.x, P.y); }
   return null; }
@@ -107024,7 +107029,7 @@ function twkLookDrawn(scene, x, y){
   const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
   return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
 }
-function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : 0; }
+function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -107083,11 +107088,57 @@ function twkStandoffNext(){
     hospSayCard({ who: "Tweaker", say: "Come and take him.", btn: "Fight!", ok: twkBrawl, no: { btn: "Lose (test)", ok: twkLose },   // (no: till the brawl is built, the loss to see -- cut scene 2)
       at: () => D ? { x: D.x, y: D.y, z: 0, h: 175 } : null }); }, TWK_SO.drawMs + 250);
 }
-/* THE BRAWL (to come: Gideon against the three, FIGHT_MOVES). Until it is built, "Fight!" goes on as he had won: Tipsey brought out */
+/* THE BRAWL (to come: Gideon against the three, FIGHT_MOVES). Until it is built, "Fight!" goes on as he had won: cut scene 3 */
 function twkBrawl(){
   const R = TWK; if(R.stage !== 'standoff') return;
-  for(const m of R.gang) m.fp = null; R.so = null;
-  R.stage = 'face'; twkScatter();
+  twkWin();
+}
+/* CUT SCENE 3, GIDEON WINS (Sir, 2026-11-30): the three go down where they stand -- knocked back off their feet, and they stay down; one groans
+   "Okay, okay! Take your toaster."; the garage door rolls up on their van, its side door slides open, and Tipsey rolls out of the garage, down the
+   drive to Gideon (meetWalk: face to face) -- then the thanks as before (twkFinish), and the three pick themselves up and limp back into the house */
+const TWK_WIN = { throwBack: 55, kdGap: 260, sayAt: 1100, doorAt: 1500, slideAt: 2500, tipAt: 3200, limpV: 0.05 };
+function twkWin(){
+  const scene = scn(), R = TWK; if(!scene || !scene.ow) return;
+  hospSayCard(null);
+  const now = scene.time.now, ow = scene.ow;
+  R.stage = 'won'; R.won = { t0: now }; R.so = null; R.leadM = null; R.lead = null;
+  R.gang.forEach((m, i) => { m.post = null; m.run = null; m.mv = false; m.reach = null; m.kd0 = now + i*TWK_WIN.kdGap; m.th = Math.atan2(ow.py - m.y, ow.px - m.x); m.kx0 = m.x; m.ky0 = m.y; });   // (facing him: knocked back)
+  if(typeof sfxThump === "function") sfxThump(0.4);
+}
+function twkWonTick(scene, ow, now, dt){
+  const R = TWK, W = R.won; if(!W) return;
+  ow.vel = 0;
+  const u = now - W.t0, Hs = R.house, Gd = Hs && Hs.garage;
+  for(const m of R.gang) if(m.kd0 != null){ const k = (now - m.kd0)/FIGHT_MOVES.knockdown.ms; m.fp = k < 0 ? fightPose('hit', 0.3) : k < 1 ? fightPose('knockdown', k) : fightPose('down', ((now - m.kd0) % 1000)/1000);
+    /* (thrown back off him as he goes over: TWK_WIN.throwBack, eased out -- they land clear of him, and of where Tipsey comes to him) */
+    const e = Math.max(0, Math.min(1, k)), b = (1 - (1 - e)*(1 - e))*TWK_WIN.throwBack; m.x = m.kx0 - Math.cos(m.th)*b; m.y = m.ky0 - Math.sin(m.th)*b; }
+  if(u > TWK_WIN.sayAt && !W.said){ W.said = true; const m = R.gang[1] || R.gang[0];
+    if(m) hospSayCard({ who: "Tweaker", say: "Okay, okay! Take your toaster.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => ({ x: m.x, y: m.y, z: 0, h: 60 }) }); }
+  if(u > TWK_WIN.doorAt && !W.door){ W.door = true; R.gdTo = 1; if(typeof sfxThump === "function") sfxThump(0.2); }
+  if(u > TWK_WIN.slideAt && !W.slide){ W.slide = true; R.slideTo = 1; }
+  if(u > TWK_WIN.tipAt && !W.tip){ W.tip = true;
+    /* Tipsey out of the garage's mouth, down the drive, to Gideon's side -- the existing walk out (stage 'out', then the thanks) */
+    const M = Gd ? Gd.mouth : Hs.gate, n = Hs.n, drive = { x: M.x + n.x*300, y: M.y + n.y*300 }, start = Gd ? { x: M.x + Gd.inDir.x*30, y: M.y + Gd.inDir.y*30 } : Hs.inside;
+    /* (his side of Gideon the one clearer of the bodies lying about: the meeting spot is MEET.gap off him either way across the screen) */
+    const room = sd => { const tx = ow.px + sd*MEET.gap/Math.SQRT2, ty = ow.py - sd*MEET.gap/Math.SQRT2; let d = 1e9;
+      for(const m of R.gang) for(let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(m.x - Math.cos(m.th)*k*32 - tx, m.y - Math.sin(m.th)*k*32 - ty)); return d; };
+    const side = room(1) >= room(-1) ? 1 : -1;
+    R.tipM = meetWalk(ow, drive, now, side, scene);
+    /* (round anyone lying in his way: each leg of the walk, a step aside past a body within reach of it) */
+    const pts = [start, M, drive, R.tipM.to], clear = [pts[0]];
+    /* (a body lies from its feet, where it stood, back away from him -- knocked back -- some 130 long: every point of it, not its feet alone. A leg
+       that passes one gets a step aside past it, and that new leg is looked at again -- up to three steps a leg) */
+    const hitOn = (A, B) => { const dx = B.x - A.x, dy = B.y - A.y, L2 = dx*dx + dy*dy || 1;
+      for(const m of R.gang) for(let k = 0; k <= 4; k++){ const bx = m.x - Math.cos(m.th)*k*32, by = m.y - Math.sin(m.th)*k*32;
+        const t = Math.max(0, Math.min(1, ((bx - A.x)*dx + (by - A.y)*dy)/L2)), qx = A.x + dx*t, qy = A.y + dy*t;
+        if(Math.hypot(bx - qx, by - qy) < 80 && t > 0.03 && t < 0.97){ const L = Math.sqrt(L2), nx = -dy/L, ny = dx/L, cx = m.x - Math.cos(m.th)*64, cy = m.y - Math.sin(m.th)*64;
+          const sg = (cx - qx)*nx + (cy - qy)*ny > 0 ? -1 : 1; return { x: cx + nx*sg*140, y: cy + ny*sg*140 }; } }
+      return null; };
+    for(let i = 1; i < pts.length; i++){ const B = pts[i];
+      for(let n = 0; n < 3; n++){ const W = hitOn(clear[clear.length - 1], B); if(!W) break; const W2 = hitOn(clear[clear.length - 1], W); clear.push(W2 || W); }
+      clear.push(B); }
+    R.tip = { pts: clear, t0: now, v: 0.11, th0: Math.atan2(-(Gd ? Gd.inDir.y : -n.y), -(Gd ? Gd.inDir.x : -n.x)), faceTh: R.tipM.faceTh };
+    R.hold = null; R.stage = 'out'; }
 }
 /* CUT SCENE 2, GIDEON LOSES (Sir, 2026-11-30: "Gideon is drug inside and hung on a rack his head is cracked open and his memory is taken then a
    different message shows. The player has to start over from the save point"):
@@ -107299,6 +107350,8 @@ function twkFinish(){
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
   collectCard([], "Tweaker Trouble: Tipsey's free! " + (first ? "The Tweaker skins for Tipsey and Gideon are yours: coming soon." : "Gideon found him by his SOS again."));
   const G = { x: ow.px, y: ow.py, th: ow.yaw }, Hs = R.house;
+  /* (won: the three pick themselves up and limp back into the house, through its door) */
+  if(R.won && Hs){ R.gang.forEach((m, i) => { m.fp = null; m.kd0 = null; m.runIn = true; m.run = { pts: [{ x: m.x, y: m.y }, Hs.gate, Hs.step, Hs.inside], t0: now + 700 + i*500, v: TWK_WIN.limpV, th0: m.th }; }); R.won = null; }
   twkRelease(scene, T);
   /* Gideon home along the pavement, past the view's edge */
   const dir = (G.x - Hs.gate.x)*Hs.T.x + (G.y - Hs.gate.y)*Hs.T.y >= 0 ? 1 : -1, lane = edgePt(Hs.e, Hs.al, 100);
@@ -107351,7 +107404,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   const v = R.plan ? twkVanAt(now) : null;
   { const Gd = R.house && R.house.garage, gu = R.gdoor || 0;
     if(Gd && (gu > 0.001 || (v && v.clip)) && scene.visProp("car", Gd.mouth.x, Gd.mouth.y)){
-      const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28 }) } : null;   // (parked in it too: seen when the door rolls up -- the scrapping cut)
+      const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28, slide: v.slide || 0 }) } : null;   // (parked in it too: seen when the door rolls up -- the scrapping cut)
       queuePerson(Gd.front.x + 1, Gd.front.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.front.x, Gd.front.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
     const x = v.x, y = v.y, fd = v.fdir, sl = R.slide;
@@ -118927,7 +118980,7 @@ class WorldScene extends Phaser.Scene {
           /* seen through the opening: as itself, never as an x-ray ghost of a car inside a house */
           this._noXray = true;
           /* (through clipGraphics: its aerial, wheels and trim are cut by the opening too, not only its faces) */
-          try { this.drawProp(clipGraphics(g0, this.drawClip), tr.kind, q.x, q.y, t, q.fc, 0, q.trS*0.28, tr.colorSeed); } finally { this._noXray = false; }
+          try { this.drawProp(clipGraphics(g0, this.drawClip), tr.kind, q.x, q.y, t, q.fc, 0, q.trS*0.28, tr.colorSeed, q.slide ? { slideOpen: q.slide } : undefined); } finally { this._noXray = false; }
         }
       }
     } finally { this.drawClip = clip0; }

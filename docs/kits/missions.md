@@ -185,4 +185,8 @@ from the school each way (two trips about 14 minutes), so its beach stand up the
    before him (his own ghost item, sorted at his place) draws the memory core up out of the skull, "Jackpot.", his eyes go X; then the message
    (`twkLostCard`) and **Start over**: back to the save point (`TWK.save`, where he took the SOS), Tipsey still held, the clock fresh (`twkRestart`).
    Till the brawl is built the standoff's last card has a "Lose (test)" button.
-3. Gideon wins -- to come.
+3. **Gideon wins** (`twkWin`, stage 'won'; till the brawl is built, "Fight!" goes here): the three go down where they stand, knocked back off
+   their feet (TWK_WIN.throwBack) and staying down; "Okay, okay! Take your toaster."; the garage door rolls up on their van (`twkVanAt` in the
+   garage: parked where its drive in ended, its side door open, `slide`), and Tipsey rolls out of the garage's mouth, down the drive and round
+   anyone lying in his way to Gideon's clearer side (meetWalk) -- the thanks as before (`twkFinish`); then the three pick themselves up and limp
+   back into the house through its door (`m.runIn`). The camera between Gideon and the garage (`twkCamLook`).
