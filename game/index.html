@@ -141960,18 +141960,39 @@ class WorldScene extends Phaser.Scene {
         Q([IP(p, h0, d), IP(q + 0.25, h0, d), IP(q + 0.25, Math.max(h0, hq), d), IP(p, Math.max(h0, hp), d)], col, al); } };
       const screen = (a0, a1, h0, h1, glow) => { wq(a0, a1, h0, h1, C.dark, 0.2); wq(a0 + 1.5, a1 - 1.5, h0 + 1.5, h1 - 1.5, glow, 0.35);
         for(let k = 1; k < 4; k++){ const h = h0 + (h1 - h0)*k/4; wq(a0 + 3, a0 + 3 + (a1 - a0 - 6)*(0.35 + 0.15*k), h - 0.5, h + 0.5, shadeC(glow, 1.6), 0.45); } };
-      const A0 = capA0 - 6;
-      wq(A0 - 44, hl - 40, 106, 110, shadeC(WH, 0.62), 0.1);
-      /* (further back, behind the rear seat: a tall panel with a screen, a gauge cluster and a row of lights) */
-      wq(A0 - 44, A0 - 4, 114, 182, shadeC(WH, 0.66), 0.1); screen(A0 - 40, A0 - 10, 140, 172, 0x3a2f6e);
-      for(let k = 0; k < 3; k++){ wq(A0 - 40 + k*10, A0 - 33 + k*10, 120, 132, 0x2a2f3a, 0.3); wq(A0 - 38.5 + k*10, A0 - 34.5 + k*10, 123, 129, [0x7ee06a, 0xe8b23a, 0x5fd0e8][k], 0.4); }
-      for(let k = 0; k < 4; k++) wq(A0 - 40 + k*9, A0 - 37 + k*9, 176, 179, k % 2 ? 0xd9493a : 0x7ee06a, 0.3);                                                                    // (a ledge line along the wall)
-      screen(A0 + 4, A0 + 44, 122, 152, 0x1f5a6e); screen(A0 + 50, A0 + 76, 126, 146, 0x2a4f3a);
-      for(let k = 0; k < 9; k++) wq(A0 + 6 + k*8, A0 + 10 + k*8, 113, 117, [0xd9493a, 0xe8b23a, 0x7ee06a, 0x5fd0e8][k % 4], 0.3);   // (switches)
-      for(let k = 0; k < 6; k++) wq(A0 + 8 + k*11, A0 + 11 + k*11, 160, 163, k % 3 ? 0x7ee06a : 0xe8b23a, 0.3);                     // (status lights)
-      wq(A0 + 86, A0 + 112, 112, 134, shadeC(WH, 0.6), 0.15); for(let k = 0; k < 5; k++) wq(A0 + 88, A0 + 110, 115 + k*4, 116.6 + k*4, 0x3a3f4a, 0.3);   // (a vent grille)
-      wq(A0 + 118, A0 + 140, 110, 128, C.dash, 0.2); wq(A0 + 121, A0 + 137, 113, 125, shadeC(C.dash, 1.25), 0.3); };          // (a stowage hatch)
-    const shellFar = () => { for(const { f, n } of FN){ if(sees(n[0], n[1], n[2])) continue; const pts = f.map(p => P(p[0], p[1], p[2])); if(f.glass) Q(pts, C.glass, 0.18); else Q(growQ(pts), shadeC(WH, 0.74)); } wallKit(); };
+      const A0 = capA0 - 6, L = [0xd9493a, 0xe8b23a, 0x7ee06a, 0x5fd0e8];
+      wq(A0 + 2, hl - 40, 106, 110, shadeC(WH, 0.62), 0.1);                                                                    // (a ledge line along the wall)
+      /* EACH SIDE ITS OWN LAYOUT (Sir, 2026-11-30: "do both") */
+      if(sd > 0){
+        screen(A0 + 4, A0 + 44, 122, 152, 0x1f5a6e); screen(A0 + 50, A0 + 76, 126, 146, 0x2a4f3a);
+        for(let k = 0; k < 9; k++) wq(A0 + 6 + k*8, A0 + 10 + k*8, 113, 117, L[k % 4], 0.3);                                     // (switches)
+        for(let k = 0; k < 6; k++) wq(A0 + 8 + k*11, A0 + 11 + k*11, 160, 163, k % 3 ? 0x7ee06a : 0xe8b23a, 0.3);                 // (status lights)
+        wq(A0 + 86, A0 + 112, 112, 134, shadeC(WH, 0.6), 0.15); for(let k = 0; k < 5; k++) wq(A0 + 88, A0 + 110, 115 + k*4, 116.6 + k*4, 0x3a3f4a, 0.3);   // (a vent grille)
+        wq(A0 + 118, A0 + 140, 110, 128, C.dash, 0.2); wq(A0 + 121, A0 + 137, 113, 125, shadeC(C.dash, 1.25), 0.3);              // (a stowage hatch)
+      } else {
+        /* the other wall: a long map display with a route on it, a bank of round gauges, a keypad, a first-aid locker, a fan vent */
+        wq(A0 + 4, A0 + 62, 124, 156, C.dark, 0.2); wq(A0 + 6, A0 + 60, 126, 154, 0x163a52, 0.35);
+        for(let k = 0; k < 6; k++) wq(A0 + 8 + k*9, A0 + 8.6 + k*9, 127, 153, 0x24587a, 0.4);                                     // (its grid)
+        for(let k = 0; k < 8; k++){ const p = A0 + 12 + k*5.5, h = 134 + 10*Math.sin(k*0.9); wq(p, p + 5.8, h - 0.7, h + 0.7, 0x7ee0ff, 0.45); }   // (the route)
+        wq(A0 + 41, A0 + 44, 141, 144, 0xe8b23a, 0.5);                                                                           // (where they are)
+        for(let k = 0; k < 4; k++){ const p = A0 + 68 + k*8; wq(p, p + 6, 136, 146, 0x2a2f3a, 0.3); wq(p + 1.2, p + 4.8, 138, 144, shadeC(WH, 0.92), 0.4); wq(p + 2.6, p + 3.4, 139, 143.5, L[k], 0.5); }   // (gauges)
+        wq(A0 + 68, A0 + 98, 114, 130, 0x2a2f3a, 0.2); for(let r = 0; r < 3; r++) for(let k = 0; k < 6; k++) wq(A0 + 70 + k*4.6, A0 + 73 + k*4.6, 116 + r*4.6, 119 + r*4.6, r === 2 && k > 3 ? L[k - 4] : 0x9aa3ad, 0.35);   // (a keypad)
+        wq(A0 + 104, A0 + 126, 110, 134, shadeC(WH, 0.86), 0.2); wq(A0 + 113, A0 + 117, 116, 128, 0xd9493a, 0.35); wq(A0 + 109, A0 + 121, 120, 124, 0xd9493a, 0.35);   // (first aid)
+        wq(A0 + 130, A0 + 146, 112, 126, shadeC(WH, 0.6), 0.15); for(let k = 0; k < 3; k++) wq(A0 + 132, A0 + 144, 114 + k*4, 115.6 + k*4, 0x3a3f4a, 0.3);   // (a fan vent)
+      } };
+    /* THE BULKHEAD behind the rear seat (Sir, 2026-11-30): a flat wall across the cabin closing its back, the shell's own section there, with a
+       big screen each side of the rear seat, gauge panels under them and a strip of lights along its top; seen through the glass from ahead */
+    const bkA = capA0 - 4;
+    const bulkhead = () => { if(!sees(1, 0, 0)) return;
+      const [w, hb, ht] = secAt(bkA), hc = (hb + ht)/2, hh = (ht - hb)/2, out = []; for(let k = 0; k <= 24; k++){ const th = k/24*Math.PI; const q = secPt(w - 1, hc, hh - 1, th); if(q[1] >= 80) out.push(q); }
+      const top = ht - 1, a = bkA + 0.2, bq = (b0, b1, h0, h1, col, d = 0) => Q([P(a + d, b0, h0), P(a + d, b1, h0), P(a + d, b1, h1), P(a + d, b0, h1)], col);
+      Q([P(a, w - 1, 80)].concat(out.map(([b, h]) => P(a, b, h))).concat([P(a, -(w - 1), 80)]), shadeC(WH, 0.82));
+      for(const sb of [-1, 1]){ const b0 = sb*24, b1 = sb*58; bq(Math.min(b0, b1), Math.max(b0, b1), 130, 176, C.dark, 0.2); bq(Math.min(b0, b1) + 2, Math.max(b0, b1) - 2, 132, 174, sb > 0 ? 0x3a2f6e : 0x1f5a6e, 0.35);
+        for(let k = 1; k < 5; k++){ const h = 132 + 42*k/5; bq(Math.min(b0, b1) + 4, Math.min(b0, b1) + 4 + 26*(0.4 + 0.12*k), h - 0.6, h + 0.6, sb > 0 ? 0x9a8aff : 0x7ee0ff, 0.45); }
+        for(let k = 0; k < 3; k++){ const c = sb*(30 + k*10); bq(c - 3.5, c + 3.5, 110, 122, 0x2a2f3a, 0.3); bq(c - 2, c + 2, 112.5, 119.5, L2[k], 0.45); } }
+      for(let k = -4; k <= 4; k++) bq(k*12 - 2, k*12 + 2, Math.min(top - 8, 196), Math.min(top - 5, 199), k % 2 ? 0x7ee06a : 0xe8b23a, 0.3); };
+    const L2 = [0x7ee06a, 0xe8b23a, 0x5fd0e8];
+    const shellFar = () => { for(const { f, n } of FN){ if(sees(n[0], n[1], n[2])) continue; const pts = f.map(p => P(p[0], p[1], p[2])); if(f.glass) Q(pts, C.glass, 0.18); else Q(growQ(pts), shadeC(WH, 0.74)); } bulkhead(); wallKit(); };
     const shellNear = () => {
       for(const { f, n } of FN) if(f.glass && sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.3);
       for(const { f, n } of FN) if(!f.glass && sees(n[0], n[1], n[2])) Q(growQ(f.map(p => P(p[0], p[1], p[2]))), lit(n));
