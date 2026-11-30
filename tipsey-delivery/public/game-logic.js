@@ -106832,7 +106832,7 @@ function twkHideout(scene){
     if(sh && sh.frame){ const F = sh.frame(), G = { id: 'twk', row: { e }, u: gu, sh, built: false, a0: F.A0 + 18, a1: F.A1 - 18, fb: F.BF, h: 84, depth: Math.min(260, F.BF - F.BB - 20) };
       const W = (a, b) => nssGarageW(G, a, b, 0), am = (G.a0 + G.a1)/2, mouth = W(am, G.fb), deep = W(am, G.fb - 10), L = Math.hypot(deep.x - mouth.x, deep.y - mouth.y) || 1;
       const inDir = { x: (deep.x - mouth.x)/L, y: (deep.y - mouth.y)/L }, corners = [W(G.a0, G.fb), W(G.a1, G.fb)];
-      house.garage = { G, mouth, inDir, front: corners.reduce((a, q) => q.x + q.y > a.x + a.y ? q : a) };
+      house.garage = { G, mouth, inDir, front: corners.reduce((a, q) => q.x + q.y > a.x + a.y ? q : a), back: corners.reduce((a, q) => q.x + q.y < a.x + a.y ? q : a) };
       const p0 = twkPlanAt(scene, mouth.x - inDir.x*260, mouth.y - inDir.y*260, false, true);
       if(p0){ const T = DIRV[p0.fd], p1 = twkPlanAt(scene, mouth.x - inDir.x*260 - T.x*420, mouth.y - inDir.y*260 - T.y*420, false, true); plan = p1 || p0; } } }
   return (TWK.hide = { grid, plan, house });
@@ -107727,7 +107727,9 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
         inside: (gc, tt) => { const T = twkTipAt(tt || now); if(T && !T.inVan && twkInGarage(T)) scene.drawTipseyParked(gc, T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null);
           const Gw = R.won && R.won.g; if(Gw && twkInGarage(Gw)) twkGidDraw(scene, gc, Gw, tt || now); },   // (and Gideon in it, at the van's doors)
         inVan: (gc, tt, b) => { const T = twkTipAt(tt || now); if(T && T.inVan) scene.drawTipseyParked(gc, T.x, T.y, T.th, b.z, T.moving ? { t: tt || now } : null); } } : null;   // (in the load bay: through its doorway)   // (parked in it too: seen when the door rolls up -- the scrapping cut)
-      queuePerson(Gd.front.x + 1, Gd.front.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.front.x, Gd.front.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
+      /* (the opening and all in it lie behind its door line: keyed at the line's far corner, so anyone stood out in front of it -- Tipsey rolling
+         home, the player by the mouth -- is drawn over it; keyed at its near corner it painted over them, Sir 2026-11-30) */
+      queuePerson(Gd.back.x + 1, Gd.back.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.back.x, Gd.back.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
     const x = v.x, y = v.y, fd = v.fdir, sl = R.slide;
     if(v.parked && sl <= 0.001) parked(x, y, fd);
@@ -163794,7 +163796,7 @@ function riverRuns(grid){
     runs.push({ x: nN.x, y: yT, f: 1, len: L, s0: 0, s1: L - (nb ? SW : -WH), qa: 0, qb: L - (nb ? SW : -SW), north: true,
                 na: false, nb, w0: 0, w1: L + WH, lo: 0, hi: nb ? L - SW : L + WH }); }
   /* south: from the bottom street out through the rim to the boardwalk (which bridges it), then over the sand into the sea */
-  if(nS){ const C = WG_COAST, yB = nS.y + C.EXT*B, yS = yB + C.BOARD*B, yE = (typeof coastSeaY === "function" ? coastSeaY(grid, nS.x) : yS + C.SANDW*B) + 0.5*B;
+  if(nS){ const C = WG_COAST, yB = nS.y + C.EXT*B, yS = yB + C.BOARD*B, yE = (typeof coastSeaY === "function" ? coastSeaY(grid, nS.x) : yS + C.SANDW*B) + 60;   // (to the waterline: Sir, 2026-11-30 "get rid of this piece that goes into the water")
     const na = !!(nS.conn[0] || nS.conn[2]), L = yB - nS.y;
     runs.push({ x: nS.x, y: nS.y, f: 1, len: L, s0: na ? SW : -WH, s1: L, qa: na ? SW : -SW, qb: L, na, nb: 'board', w0: -WH, w1: yS - nS.y, lo: na ? SW : -WH, hi: L });
     runs.push({ x: nS.x, y: yS, f: 1, len: yE - yS, s0: 0, s1: yE - yS, qa: 0, qb: 0, sand: true, na: 'board', nb: false, w0: 0, w1: yE - yS, lo: 0, hi: yE - yS }); }
@@ -164403,13 +164405,13 @@ function tarnClash(x0, x1, y0, y1){ const B = BLOCK; for(const T of NC_TARNS){ c
    out over Driftwood Beach, the sand either side of its channel goes to marsh -- damp dark sand, mats of salt grass, still pools,
    clumps of reeds -- thickest by the channel, thinning out over a block or so, short of the waterline and of Driftwood Lagoon.
    Laid on a fixed lattice off the place (never time): marshCells(grid) -> [{ x, y, r, kind, rot, seed }] */
-const RIVER_MARSH = { cell: 230, reach: 1.0, sea: 30, keep: 0.8 };   // (sea: to the waterline itself -- Sir, 2026-11-30 "no hard line, all the way to the water line")
+const RIVER_MARSH = { cell: 230, reach: 2.0, sea: 30, keep: 0.8 };   // (sea: to the waterline itself -- Sir, 2026-11-30 "no hard line, all the way to the water line")
 let _marsh = null;
 function marshCells(grid){
   if(_marsh && _marsh.grid === grid) return _marsh.list;
   const list = [], RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand);
   if(!r){ _marsh = { grid, list }; return list; }
-  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 1.6*B, x1 = Math.min(cx + 1.6*B, NC_LAGOON.x0*B - 200);
+  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 3.0*B, x1 = Math.min(cx + 3.0*B, NC_LAGOON.x0*B - 200);   // (widened: Sir, 2026-11-30 "lets widen the marsh")
   for(let y = y0; y < r.y + r.len; y += M.cell) for(let x = x0; x < x1; x += M.cell){
     const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
     const aa = jy - r.y, lipW = RR.WH + RIVER.depth*1.1*Math.max(0, 1 - aa/r.len) + 40, lipE = RR.WH + 50;   // (to the channel's lip: the west's sand slope, the east's edge)
