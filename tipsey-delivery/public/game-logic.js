@@ -106549,7 +106549,7 @@ function twkPostTick(scene, m, now, dt){
 }
 /* who is at the hideout's door (houseDoorsOpen: it opens for them), and Tipsey carried in or coming out */
 function twkDoorWho(now){
-  const R = TWK; if(!R.house || !['held', 'out', 'thanks'].includes(R.stage)) return [];
+  const R = TWK; if(!R.house || !['held', 'out', 'thanks', 'lost'].includes(R.stage)) return [];   // (lost: it opens for them carrying Gideon in)
   const out = R.gang.filter(m => m.on || m.run).map(m => ({ x: m.x, y: m.y }));
   if(R.stage === 'held' && R.hold && !R.hold.aboard) out.push({ x: R.hold.x, y: R.hold.y });
   const T = twkTipAt(now); if(T) out.push({ x: T.x, y: T.y });
@@ -106761,7 +106761,10 @@ function twkLostTick(scene, ow, now, dt){
     if(u > TWK_LOST.sayAt && !L.said){ L.said = true; const m = R.gang[0];
       if(m) hospSayCard({ who: "Tweaker", say: "Big brain's ours.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => ({ x: m.x, y: m.y, z: 0, h: 175 }) }); }
     if(u > TWK_LOST.dragAt){ L.ph = 'drag'; L.d0 = now;
-      const pts = [{ x: L.x, y: L.y }, Hs.gate, Hs.step], seg = []; let len = 0; for(let i = 0; i < pts.length - 1; i++){ const q = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y); seg.push(q); len += q; }
+      /* (to the door: the one at his hands ends ON the step, his body still on the path behind -- run on to the step itself, the hands' carrier
+         walked into the house's front wall and was drawn over it, Sir, 2026-11-30) */
+      const ux = Hs.step.x - Hs.gate.x, uy = Hs.step.y - Hs.gate.y, ul = Math.hypot(ux, uy) || 1, end = { x: Hs.step.x - ux/ul*TWK_LOST.headEnd, y: Hs.step.y - uy/ul*TWK_LOST.headEnd };
+      const pts = ul > TWK_LOST.headEnd + 10 ? [{ x: L.x, y: L.y }, Hs.gate, end] : [{ x: L.x, y: L.y }, end], seg = []; let len = 0; for(let i = 0; i < pts.length - 1; i++){ const q = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y); seg.push(q); len += q; }
       L.path = { pts, seg, len };
       R.gang.forEach(m => { m.post = null; m.fp = null; }); }
     return; }
