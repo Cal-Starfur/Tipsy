@@ -131625,7 +131625,12 @@ class WorldScene extends Phaser.Scene {
         /* (lying where it was left -- a cone, planter or scooter that starts the day knocked over, cp.phi at rest -- is
            as still as standing: cached too, the lie in its key. The census, 2026-10-30: four in ten cones and half the
            scooters drew live every frame for good) */
-        const pristine = CF_STILL_KINDS.has(ct) && !eff && !cp.hit && !cp.slide && !cp.slideB && cp.hitT === undefined && cp.kickT === undefined;   // (a burst hydrant too: its sheared iron is as still, the water queued apart)
+        /* STILL ENOUGH TO CACHE (2026-11-30, perf: laggy on the iPhone; spawn@3 drew ~8k commands of palms and ~5k of lamps live a
+           frame): a lamp is still unless it is a broken one flickering at night (bcDraw keys the night); a palm's sway is ~3 units
+           at its crown, under a pixel at view 3 (a dwarf's ~1, from view 2), so there it is an image too, drawn at rest */
+        const swayStill = (ct === "palm" && zoomDepth >= 3) || (ct === "palmDwarf" && zoomDepth >= 2);
+        const lampNight = ct === "lamp" ? isNightNow() : false, lampStill = ct === "lamp" && !(cp.mal && lampNight);
+        const pristine = (CF_STILL_KINDS.has(ct) || swayStill || lampStill) && !eff && !cp.hit && !cp.slide && !cp.slideB && cp.hitT === undefined && cp.kickT === undefined;   // (a burst hydrant too: its sheared iron is as still, the water queued apart)
         /* A WALKER CALLING AT A SHOP goes in through its door (WALK_PLAN): in the doorway they are drawn with the
            door -- between its lit room and its swung leaf, clipped to the opening -- as the shoppers are, not over
            the shop front (they used to walk into the shut door and vanish on the step) */
