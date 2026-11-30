@@ -136405,25 +136405,33 @@ class WorldScene extends Phaser.Scene {
          space, a ribbon round it as wide as the tail there with round joints, in its shade; then a narrower lit strip along its top. A few
          dark rings, each a stretch of the same ribbon. Far stretches first */
       /* LONG AND BUSHY (Sir, 2026-11-30: "i want his tail to be longer and bushier"): down his back almost to the ground behind his boots,
-         then out and up at the end -- a cubic through four points; thick, fullest past the middle, its edge tufted (each point's width
-         nudged in and out, so the outline is fur, not a pipe) */
+         then out and up at the end -- a cubic through four points; thick, fullest past the middle, a smooth edge */
       const C = CAT, rb = build.torsoD/2, N = LOD === 2 ? 10 : 30, sway = (walkPhase || 0)*3, K = this.K, P = [];
       const Q = [[0, -rb*0.8 - 2, hipH + 2], [2, -rb - 10, hipH - 22], [4, -rb - 7, 9], [13, -rb - 28, 22]];
       for(let i = 0; i <= N; i++){ const u = i/N, v = 1 - u, w = [v*v*v, 3*v*v*u, 3*v*u*u, u*u*u], c = k => w[0]*Q[0][k] + w[1]*Q[1][k] + w[2]*Q[2][k] + w[3]*Q[3][k];
-        const a = c(0) + sway*u, b = c(1), h = c(2), tuft = LOD ? 1 : 1 + 0.09*(i % 2 ? 1 : -1)*Math.min(1, u*6);
+        const a = c(0) + sway*u, b = c(1), h = c(2), tuft = 1;
         P.push({ p: G(a, b, h), dep: (a*cs - b*sn) + (a*sn + b*cs), r: (4.6 + 2.2*Math.sin(Math.min(1, u*1.15)*Math.PI*0.85) - (u > 0.9 ? (u - 0.9)*18 : 0))*tuft*K,
-          ring: [[0.42, 0.5], [0.6, 0.68], [0.77, 0.85], [0.93, 1.01]].some(([u0, u1]) => u >= u0 && u < u1) }); }
-      const seg = [];
-      for(let i = 0; i < N; i++) seg.push(i);
+          um: u + 0.5/N }); }
+      const RINGS = [[0.4, 0.5], [0.6, 0.7], [0.78, 0.87], [0.93, 1.01]], ringAt = u => RINGS.some(([u0, u1]) => u >= u0 && u < u1);   // (the rings by each stretch's middle)
+      for(const q of P) q.ring = ringAt(q.um);
+      /* (Sir, 2026-11-30: "what can we do to fix this broken design look" -- each stretch had its own normal and a disc at its joint, the rings
+         round-capped blobs and the tufted edge a staircase: now one normal a point, the average of its two stretches, so neighbouring
+         stretches share their edges exactly and the outline runs smooth; the base, its lit strip, then the rings as bands straight across
+         the tube with their own lit strip; a round cap only at the root and the tip) */
+      for(let i = 0; i <= N; i++){ const A = P[Math.max(0, i - 1)], B = P[Math.min(N, i + 1)], dx = B.p.x - A.p.x, dy = B.p.y - A.p.y, d = Math.hypot(dx, dy) || 1; P[i].nx = -dy/d; P[i].ny = dx/d; }
+      const seg = []; for(let i = 0; i < N; i++) seg.push(i);
       seg.sort((i, j) => (P[i].dep + P[i + 1].dep) - (P[j].dep + P[j + 1].dep));
-      const tone = (q, lit) => { const col = q.ring ? C.stripe : C.fur; return lit ? col : _pdk(col, 0.74); };
-      const band = (i, k, oy, lit) => { const A = P[i], B = P[i + 1], dx = B.p.x - A.p.x, dy = B.p.y - A.p.y, d = Math.hypot(dx, dy) || 1, nx = -dy/d, ny = dx/d;
-        const ra = A.r*k, rb2 = B.r*k, ya = A.r*oy, yb = B.r*oy;
-        this.quadOn(g, [{ x: A.p.x + nx*ra, y: A.p.y + ny*ra + ya }, { x: B.p.x + nx*rb2, y: B.p.y + ny*rb2 + yb }, { x: B.p.x - nx*rb2, y: B.p.y - ny*rb2 + yb }, { x: A.p.x - nx*ra, y: A.p.y - ny*ra + ya }], tone(A, lit));
-        /* (a round joint at its start; the next stretch's own covers its end -- the tip capped) */
-        for(const q of (i === N - 1 ? [A, B] : [A])){ const o = [], rr = q.r*k; for(let t = 0; t < 12; t++){ const an = t/12*Math.PI*2; o.push({ x: q.p.x + Math.cos(an)*rr, y: q.p.y + Math.sin(an)*rr + q.r*oy }); } this.quadOn(g, o, tone(A, lit)); } };
-      for(const i of seg) band(i, 1, 0, false);
-      for(const i of seg) band(i, 0.58, -0.3, true);
+      const edge = (q, k, oy, sd) => ({ x: q.p.x + sd*q.nx*q.r*k, y: q.p.y + sd*q.ny*q.r*k + q.r*oy });
+      /* (each stretch run on a hair past both its ends along the tube, so no seam of the background shows between two of one colour) */
+      const quad = (i, k, oy, col) => { const A = P[i], B = P[i + 1], tx = A.ny, ty = -A.nx, ux = B.ny, uy = -B.nx, e = 0.7, x = (q, dx, dy) => ({ x: q.x + dx*e, y: q.y + dy*e });
+        this.quadOn(g, [x(edge(A, k, oy, 1), -tx, -ty), x(edge(B, k, oy, 1), ux, uy), x(edge(B, k, oy, -1), ux, uy), x(edge(A, k, oy, -1), -tx, -ty)], col); };
+      const cap = (q, k, oy, col) => { const o = []; for(let t = 0; t < 14; t++){ const an = t/14*Math.PI*2; o.push({ x: q.p.x + Math.cos(an)*q.r*k, y: q.p.y + Math.sin(an)*q.r*k + q.r*oy }); } this.quadOn(g, o, col); };
+      const FD = _pdk(C.fur, 0.82), SD = _pdk(C.stripe, 0.88), SL = _pmix(C.stripe, C.fur, 0.1), tipRing = P[N - 1].ring;
+      cap(P[0], 1, 0, FD); cap(P[N], 1, 0, tipRing ? SD : FD);
+      for(const i of seg) quad(i, 1, 0, FD);
+      cap(P[N], 0.7, -0.22, tipRing ? SL : C.fur);
+      for(const i of seg) quad(i, 0.7, -0.22, C.fur);
+      for(const i of seg) if(P[i].ring){ quad(i, 1.01, 0, SD); quad(i, 0.72, -0.22, SL); }
     };
     /* A SUIT'S NECK RING (uniform.ring: Cal's spacesuit): a collar round the neck at the shoulders, the head sitting in it -- a ring (its faces
        toward the eye) and its flat top, before the head */
