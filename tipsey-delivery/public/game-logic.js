@@ -129392,6 +129392,7 @@ class WorldScene extends Phaser.Scene {
     if(this.route && this.route.grid && miradorClaims(this.route.grid, x, y, m)) return true;   // MIRADOR HEIGHTS: its road, drives, pads and houses
     if(WORLDGEN_COAST && riverHillClaims(x, y, m)) return true;                                // THE PALMA RIVER's falls, Lake Palma and its creek
     if(WORLDGEN_COAST && creekClaims(x, y, m)) return true;                                    // MIRADOR CREEK
+    if(WORLDGEN_COAST && tarnClash(x - m, x + m, y - m, y + m)) return true;                  // THE HIGH TARNS
     if(x < S.xe + 600 + m && y < S.wallY + 150 + m && y > S.e[4] - 400 - m) return true;
     if(x < S.xw + 200 + m && y > G.toe(x) - 200 - m) return true;   // the harbour seam's verge, west of the estate's wall (queueHarborSeam's)
     if(Math.hypot(x - S.round.x, y - S.round.y) < S.round.out + 150 + m) return true;
@@ -161781,6 +161782,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
   if(cpoly) cpoly(mapHillRiver(), "#7fb6cf");                                    // the Palma River up the terraces
   if(cpoly && WORLDGEN_COAST){ const P = miradorCreek().pts;                        // MIRADOR CREEK
     cpoly(P.map(p => ({ x: p.x + p.nx*p.w/2, y: p.y + p.ny*p.w/2 })).concat(P.slice().reverse().map(p => ({ x: p.x - p.nx*p.w/2, y: p.y - p.ny*p.w/2 }))), "#7fb6cf"); }
+  if(cpoly && WORLDGEN_COAST) for(const T of NC_TARNS) cpoly(tarnRing(T, 0), "#7fb6cf");      // THE HIGH TARNS
   if(cpoly){ const yP = northHillsTopY(cY0 - BLOCK*WG_HILLS.SV_TOE);                  // (Lake Palma again: the terraces' top lies over the range's band)
     for(const q of ncCreekQuads(yP, 30)) cpoly(q, "#7fb6cf");
     cpoly(ncPalmaRing(yP, 0), "#7fb6cf"); }
@@ -161872,6 +161874,7 @@ function mapTerrain(grid){
   const yP = northHillsTopY(cY0 - B*WG_HILLS.SV_TOE);
   const lakes = NC_LAKES.map(L => [L[0], L[1], Math.max(L[2], L[3]) + 0.5]);
   { const r = ncPalmaRing(yP, 0); let ax = 0, ay = 0; for(const q of r){ ax += q.x; ay += q.y; } lakes.push([ax/r.length/B, ay/r.length/B, NC_PALMA.rx + 0.6]); }   // (Lake Palma where the hills lay it)
+  for(const T of NC_TARNS) lakes.push([T[0], T[1], Math.max(T[2], T[3]) + 0.4]);   // (and the high tarns: the range low round them)
   const zAt = (x, y, north) => {
     let z = 0, mN = 0, mE = 0;
     if(north){ const t0 = G.toe(x); if(x < cX0 && y > t0) return NaN;   // (the harbour's strip: not the hills')
@@ -163576,6 +163579,15 @@ function creekPolys(xw, xe){
       P([[e.x, e.y - h*0.6, zt], [e.x, e.y + h*0.5, zt], [xw2, e.y + h*0.5, zw], [xw2, e.y - h*0.6, zw]], 0xe8f4f8, 0.85); } }
   return out;
 }
+/* THE HIGH TARNS (the natural survey's LAKES, two small ones in the north range either side of Lake Palma; Sir, 2026-11-30 "lets
+   continue with the build queue"): still water up on the plateau among the peaks, a stony shore round each, a darker middle.
+   [x, y, rx, ry, rot, seed] in blocks; their rims wobble. The ridgeline parts round them (tarnClash) */
+const NC_TARNS = [[14, -5.6, 0.6, 0.4, 0.2, 203], [31, -6.0, 0.45, 0.3, -0.3, 206]];
+function tarnRing(T, out, n = 32){ const B = BLOCK, pts = [], c = Math.cos(T[4]), s = Math.sin(T[4]);
+  for(let k = 0; k < n; k++){ const a = k/n*Math.PI*2, w = 1 + 0.22*mtFbm(Math.cos(a)*1.3 + T[5], Math.sin(a)*1.3, T[5], 3), ex = Math.cos(a)*(T[2]*B*w + out), ey = Math.sin(a)*(T[3]*B*w + out);
+    pts.push({ x: T[0]*B + ex*c - ey*s, y: T[1]*B + ex*s + ey*c }); } return pts; }
+function tarnClash(x0, x1, y0, y1){ const B = BLOCK; for(const T of NC_TARNS){ const r = Math.max(T[2], T[3])*B*1.4 + 300;
+  if(x1 > T[0]*B - r && x0 < T[0]*B + r && y1 > T[1]*B - r && y0 < T[1]*B + r) return true; } return false; }
 function ncPalmaClash(yP, x0, x1, y0, y1){
   const B = BLOCK, L = NC_PALMA, cx = L.x*B, cy = L.y*B, m = 0.12*B;
   if(x1 > cx - L.rx*B*1.2 - m && x0 < cx + L.rx*B*1.2 + m && y1 > cy - L.ry*B*1.2 - m && y0 < cy + L.ry*B*1.2 + m) return true;
@@ -165755,6 +165767,10 @@ function northHillPolys(o){
 
   /* ---- plateau core ---- */
   P([[o.xw, yP, zTop], [o.xe, yP, zTop], [o.xe, yP - o.far, zTop], [o.xw, yP - o.far, zTop]], H.steps[n-1][2]);
+  /* THE HIGH TARNS on the plateau (NC_TARNS), before the peaks (a peak nearer the eye stands over one): shore, water, deep, fans */
+  if(WORLDGEN_COAST) for(const T of NC_TARNS){ const cx = T[0]*B, cy = T[1]*B; if(cx < o.xw - 3*B || cx > o.xe + 3*B || cy > yP) continue;
+    for(const [d, col] of [[160, 0x9c9479], [0, 0x7fb6cf], [-0.12*B, 0x6aa6c4]]){ const ring = tarnRing(T, d);
+      for(let k = 0; k < ring.length; k++){ const a = ring[k], b = ring[(k + 1) % ring.length]; P([[cx, cy, zTop], [a.x, a.y, zTop], [b.x, b.y, zTop]], col); } } }
   /* LAKE PALMA and its creek on the top shelf and the plateau (NC_PALMA): the creek's banks and water, then the lake's shore,
      water and deep -- the lake a fan from its middle (a fill here takes convex pieces). Pushed just after the top shelf. */
   /* LAKE PALMA's bank faces the eye sees (a grassed bank, not bare stone): side -1 those west of the dam (before it), +1 those
@@ -165807,7 +165823,7 @@ function northHillPolys(o){
       const hw = (row.hw[0] + rr()*(row.hw[1] - row.hw[0]))*B;
       if(ax - hw < o.xw || ax + hw > o.xe) continue;
       const hd = hw*(0.7 + rr()*0.3);
-      if(WORLDGEN_COAST && (ncPalmaClash(yP, ax - hw, ax + hw, ay - hd, ay + hd) || creekClash(ax - hw, ax + hw, ay - hd, ay + hd))) continue;   // (the ridgeline parts round Lake Palma and its creek, and Mirador Creek)
+      if(WORLDGEN_COAST && (ncPalmaClash(yP, ax - hw, ax + hw, ay - hd, ay + hd) || creekClash(ax - hw, ax + hw, ay - hd, ay + hd) || tarnClash(ax - hw, ax + hw, ay - hd, ay + hd))) continue;   // (the ridgeline parts round Lake Palma and its creek, and Mirador Creek)
       const h  = zTop + row.h[0] + rr()*(row.h[1] - row.h[0]);
       const ridge = hw*rr()*0.35;                 // 0 = a point, >0 = a short crest
       const jx = (rr() - 0.5)*hw*0.4, jy = (rr() - 0.5)*hd*0.3;

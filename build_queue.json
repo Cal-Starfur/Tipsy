@@ -2285,8 +2285,9 @@
 "title": "The two high tarns in the north hills (survey LAKES at about (14,-5.6) and (31,-6.0) blocks), west and east of Lake Palma, in the world and on the map",
 "spec": "docs/costa-palma-natural.html",
 "deps": [],
-"status": "pending",
-"group": "Map to world (natural survey)"
+"status": "built",
+"group": "Map to world (natural survey)",
+"note": "on the map and minimap; in the world they lie past where he or the drone can reach"
 },
 {
 "id": "map-river-marsh",
