@@ -179944,6 +179944,13 @@ const GO_SPOTS = {
   /* (Kickstand Scooter Co.' hall, just inside its roller door, looking in over the line -- Sir, 2026-11-20: "give me a link that I can jump to this
      factory": ?go=cratewell) */
   cratewell: () => [FAC_HALL_IN.x0 + 2150, FAC_HALL_IN.y0 + 455, Math.PI],
+  /* (High Tide Arcade upstairs in the mall, at SPACE CATS' cruiser, the arcade card in hand with credits on it -- Sir, 2026-11-30, "can you show me
+     the game": ?go=spacecats) */
+  spacecats: () => { const P = gothW(6680, 930); return [P.x, P.y, -Math.PI/2, s => {
+    try { const st = tixState(); st.pass = true; if((st.credits | 0) < 5) st.credits = 20; tixSave(st); } catch(e){}
+    const q = POCKETS.find(k => k.name === 'Maritime Mall Interior');
+    if(s._inside !== q) pocketHandOff(s, q, q.doors.find(d => d.id === 'bridge'), true);
+    MALL_LVL = 1; owStandUpAt(s, P.x, P.y, -Math.PI/2); }]; },
   hosplift: () => { const c = HOSP_IN.cars; return [HOSP_IN.x0 + c[0][0] - 200, HOSP_IN.y0 + (c[0][2] + c[1][3])/2, 0, s => hospInSetFloor(s, 1)]; },
 };
 (function(){
