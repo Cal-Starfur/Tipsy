@@ -19282,7 +19282,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -30939,6 +30939,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Pelican Photo Interior':       { by: ['counter', 'floor', 'photographer'], who: 'Ngozi', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Low Tide Records Interior':    { by: ['counter', 'floor', 'player'], who: 'Marcus', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Sandpiper Suds Interior':      { by: ['counter', 'floor', 'folder'], who: 'Linh', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'The Flats Post Office Interior': { by: ['counter', 'clerk', 'sorter'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -34884,6 +34885,151 @@ walkinLife(SU_IN.name, { keep: [[96, 148, 0, 2000]], looks: [
   { id: 'window', spots: [[300, 620, Math.PI/2]] },
   { id: 'till', spots: [[680, 330, -Math.PI/2], [740, 330, -Math.PI/2]] },
 ], browseNext: suBrowseNext, pose: suPose, drawState: suDrawState });
+/* ==================== THE FLATS POST OFFICE, WALK-IN (wi-the-flats-post-office; the room: the LIB entry 'The Flats Post Office Interior') ====================
+   The Flats' post office on block 8,1's NORTH edge, at its north-west corner (its front faces north, away from the camera: the street sees its
+   back). The walk-in is its ground floor's public room, the counter hall. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33),
+   Driftwood Home's way (the same edge, the same corner): the exterior unchanged but for its door -- its volume with the doorway open through its
+   front wall (vol.opens), the door kit's single leaf 80 across ('panel') where the middle counter window stood, the two counter windows either
+   side of it narrowed clear of the door's frame; he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, which stands full height (walkinRoom's gapsN, the night's 'n'); from inside the
+   door is the away door's (walkinAwayDoor), whole. Its counter windows face away too: seen from inside only, painted on the north wall at their
+   own places.
+   BIGGER INSIDE THAN OUT (W31): the room runs back south from the front into the block, and east past its own end over Seabreeze Grocer and
+   Breakwater Hardware's west end, and south over the backs of Lagoon Noodle Bar and Marina Pharmacy (the block's west edge) -- 820 x 700, what
+   it covers drawn under it while he is inside. Its west wall stands on the block's west pavement line.
+   Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is x1.95
+   in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 70..174 in it; the windows a 0..62 and 182..240 */
+const FO_IN = { name: 'The Flats Post Office Interior', x0: 1180000, y0: 400000, WALL: 30/1.3, A0: 30/1.3, A1: 850/1.3, BACK: -730/1.3, H: 300, LH: 66,
+  DOOR: [77.3, 157.3], DZ: 107.9, DOORZ: 107.9*1.95, WINS: [[22.6, 71], [163, 207.4]], WZ: [28, 106] };   // (the door and the two counter windows, lab a; the windows' sill and head, lab z -- x1.95)
+FO_IN.ra = la => (la - FO_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's a
+const FO_PLAN = walkinDefine({ name: FO_IN.name, from: 'The Flats Post Office', x0: FO_IN.x0, y0: FO_IN.y0,
+  lab: [FO_IN.A0, FO_IN.A1, FO_IN.BACK, -FO_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (FO_IN.DOOR[0] + FO_IN.DOOR[1])/2, b: 0, half: (FO_IN.DOOR[1] - FO_IN.DOOR[0])/2*1.3, side: 'n', top: FO_IN.DOORZ },
+  H: FO_IN.H, LH: FO_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the north pavement, along it either way) */
+  street: { to: [0, -184], routes: [[[-1500, -184], [-3600, -184]], [[1500, -184], [3600, -184]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[FO_IN.DOOR[0], 0], [FO_IN.DOOR[1], 0]], z: [0, FO_IN.DZ] }] });
+/* (W31: what it covers -- Seabreeze Grocer and Breakwater Hardware east of it, the backs of Lagoon Noodle Bar and Marina Pharmacy south of it --
+   and what stands over it on screen: Cove Apothecary south of those, and the block's two tall ones, The Tide Gazette on its east edge and the
+   Seabreeze Playhouse on its south, their upper floors up over the room's middle) */
+POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Grocer', 'Breakwater Hardware', 'Lagoon Noodle Bar', 'Marina Pharmacy', 'Cove Apothecary', 'The Tide Gazette', 'Seabreeze Playhouse'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE DELGADOS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the post office's pale blue shirts over navy trousers. Rosa, the
+   postmistress and keyholder, at the first counter position (her hair up in a bun, gold glasses); her son Tomas at the second, weighing the
+   parcels (a crop, a short beard); her daughter Ines behind the counter sorting the post into the pigeonholes and wheeling it to the cage (a
+   ponytail under the service's navy cap). The customers are the street's own (look: 'visitor') */
+const FO_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), shirt = C(0xa8c4dc), pants = C(0x1f3a56), shoe = { c: 0x1c1c20, dk: 0x101012 };
+  return {
+    rosa:  { build: PEOPLE_BUILD[1], skin: { c: 0xc89268, dk: 0xa4704a }, hair: H(0x8a8580, 'bun'), shirt, pants, shoe, uniform: { glasses: 0xc9a24a, shoeKind: 'boot' } },
+    tomas: { build: PEOPLE_BUILD[0], skin: { c: 0xc28a60, dk: 0x9e6a42 }, hair: H(0x2a1e16, 'crop'), shirt, pants, shoe, uniform: { beard: 0x2a1e16, shoeKind: 'boot' } },
+    ines:  { build: PEOPLE_BUILD[1], skin: { c: 0xc89268, dk: 0xa4704a }, hair: H(0x2a1e16, 'pony'), shirt, pants, shoe,
+             uniform: { cap: { c: 0x1f3a56, dk: 0x142a40, top: 0x274868, badge: 0xc9a24a }, shoeKind: 'sneaker' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (Sandpiper Suds' way: reach ONCE, then do something with it): they post a letter they came in with in the posting box;
+   empty their P.O. box (out with its bundle of letters); take a box off the packing shelf, fill in its form at the writing desk and post it at
+   the counter; bring a parcel of their own to the desk and the counter; buy stamps at the counter (out with the book) or from the machine */
+const FO_SHOW = ['boxes', 'desk', 'stand', 'stamps'];
+function foSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a parcel before them in both
+   hands (brown card, a band of tape over it, its white label); a letter at their side; a bundle of letters in a red band; a book of stamps */
+function foHold(s){
+  if(s._foH && s._foH.v === s.visit) return s._foH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = foSeed(s), big = (seed >>> 4) % 3 === 0, w = big ? 12 : 9, d = big ? 9 : 7, t = big ? 15 : 10;
+  return (s._foH = { v: s.visit,
+    parcel: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 6;
+      hull(g, at, box(-w, w, f - d, f + d, h, h + t), 0xb8895a); hull(g, at, box(-w - 0.2, w + 0.2, f - 1.6, f + 1.6, h + t - 0.4, h + t + 0.3), 0xe0cfa0);
+      hull(g, at, box(-w*0.5, w*0.3, f + d, f + d + 0.4, h + t*0.35, h + t*0.75), 0xf4f0e6); },
+    letter: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.4, x + 0.4, f - 6, f + 6, h - 9, h + 1), 0xf4f0e6); },
+    letters: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.6, x + 1.6, f - 6, f + 6, h - 9, h + 1), 0xf0e6d0); hull(g, at, box(x - 1.8, x + 1.8, f - 1, f + 1, h - 9.2, h + 1.2), 0xc2452e); },
+    stamps: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.6, x + 0.6, f - 3.5, f + 3.5, h - 5, h + 1), 0xb22234); } });
+}
+function foBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  const till = () => { if(look('till')){ m.atTill = true; m.dwell = 6000 + rnd()*4000; return true; } return false; };
+  const desk = () => { if(look('desk')){ m.atDesk = true; m.dwell = 6000 + rnd()*5000; return true; } return false; };
+  /* (at the counter: a parcel posted -- out with nothing; stamps bought -- out with the book) */
+  if(m.atTill){ m.atTill = false; m.paid = true; if(m.item === 'parcel') m.item = null; else if(m.want === 'stamps'){ m.item = 'stamps'; m.got = true; } return leave(); }
+  if(m.atDesk){ m.atDesk = false; m.formed = true; if(till()) return true; m.until = now + 1500; return true; }  // (the form filled in: to the counter)
+  if(m.look === 'postbox' && m.item === 'letter'){ m.item = null; return leave(); }                                // (posted)
+  if(m.look === 'boxes' && m.want === 'boxes'){ m.want = null; m.item = 'letters'; m.got = true; m.paid = true; return leave(); }   // (their own post, out of their box)
+  if(m.look === 'stand' && m.want === 'parcel'){ m.want = null; m.item = 'parcel'; m.got = true; if(desk()) return true; if(till()) return true; m.until = now + 1500; return true; }
+  if(m.look === 'stamps' && m.want === 'machine'){ m.want = null; m.item = 'stamps'; m.got = true; m.paid = true; return leave(); }
+  if(m.item === 'parcel' && !m.formed && m.n){ if(desk()) return true; if(till()) return true; m.until = now + 1500; return true; }
+  if(m.item === 'parcel' && m.formed){ if(till()) return true; m.until = now + 1500; return true; }
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1){ const k = ['letter', 'letter', 'boxes', 'boxes', 'parcel', 'parcel', 'stand', 'stamps', 'machine'][Math.floor(rnd()*9)];
+    if(k === 'letter'){ m.item = 'letter'; m.got = true; if(look('postbox')){ m.dwell = 2500 + rnd()*1500; return true; } m.item = null; return false; }
+    if(k === 'boxes'){ m.want = 'boxes'; if(look('boxes')){ m.dwell = 4000 + rnd()*3000; return true; } m.want = null; return false; }
+    if(k === 'parcel'){ m.item = 'parcel'; m.got = true; if(desk()) return true; if(till()) return true; m.item = null; return false; }
+    if(k === 'stand'){ m.want = 'parcel'; if(look('stand')){ m.dwell = 4000 + rnd()*3000; return true; } m.want = null; return false; }
+    if(k === 'stamps'){ m.want = 'stamps'; if(till()) return true; m.want = null; return false; }
+    m.want = 'machine'; if(look('stamps')){ m.dwell = 3500 + rnd()*2000; return true; } m.want = null; return false; }
+  if(m.n <= 2) return false;
+  return leave();
+}
+function foPose(s, m, now, P){
+  const H = foHold(s);
+  if(s.look !== 'visitor'){
+    if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Rosa at the counter: both hands on it)
+    /* Tomas: at the counter weighing, a hand out to the scale now and then; at the cage, both hands lifting a parcel in */
+    if(s.id === 'clerk'){ if(m.work && !m.path){ const w = Math.sin(now*0.003 + (s.seed & 63)); P.lift = [0.28, 0.3 + 0.12*Math.max(0, w)]; P.bend = [1.0, 0.8]; P.headTilt = 0.2; P.headTurn = 0; return; }
+      P.lift = [0.08, 0.1]; P.bend = [0.25, 0.3]; return; }
+    /* Ines: at the pigeonholes a hand up, sorting letters in; walking, a parcel before her */
+    if(m.work && !m.path){ const w = Math.sin(now*0.006 + (s.seed & 63)); P.lift = [0.2, 0.62 + 0.12*w]; P.bend = [0.4, 0.35]; P.headTilt = -0.15; P.headTurn = 0; return; }
+    P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; P.hold = H.parcel; return;
+  }
+  if(m.item && m.got && (m.path || !m.look)){ foCarry(P, H, m.item); return; }
+  if(m.look === 'postbox' && !m.path){ P.lift = [0.1, 0.5]; P.bend = [0.2, 0.3]; P.headTilt = 0.15; P.headTurn = 0; if(m.item) P.hold = H.letter; return; }   // (the letter to the slot)
+  if(m.look === 'boxes' && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.5 + 0.06*w]; P.bend = [0.2, 0.5]; P.headTilt = 0.1; P.headTurn = 0; return; }   // (the key in their box's door)
+  if(m.look === 'stamps' && !m.path){ P.lift = [0.1, 0.46]; P.bend = [0.2, 0.4]; P.headTilt = 0.1; P.headTurn = 0; return; }
+  if(m.look === 'desk' && !m.path){ const w = Math.sin(now*0.007 + (s.seed & 63)); P.lift = [0.3, 0.34 + 0.04*w]; P.bend = [0.9, 0.95]; P.headTilt = 0.45; P.headTurn = 0; return; }   // (writing the form out)
+  if(m.look === 'stand' && !m.path){ P.lift = [0.1, 0.36]; P.bend = [0.2, 0.4]; P.headTilt = 0.2; P.headTurn = 0; return; }
+  if(m.look === 'till' && !m.path){ P.headTilt = 0.1; P.headTurn = 0; if(m.item){ foCarry(P, H, m.item); return; } P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; return; }
+  if(m.item && m.got){ foCarry(P, H, m.item); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how each is carried: the parcel before them in both hands, a letter, the bundle, the stamps in a hand at their side) */
+function foCarry(P, H, it){ if(it === 'parcel'){ P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; } else { P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; } P.hold = H[it]; }
+function foDrawState(s, m, now, q){
+  if(m.moving){ const H = foHold(s);
+    /* (out of the door with what is theirs or paid for: a parcel posted stays, a letter posted stays) */
+    if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; foCarry(P, H, m.item); q.pose = P; } }
+    else if(s.id === 'sorter') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.parcel }; }
+}
+walkinStaff(FO_IN.name, [
+  { id: 'counter', role: 'postmistress', seed: 0x0f001, lookFn: () => FO_FAMILY.rosa, fixed: true, keys: true, posts: [[520, 228, Math.PI/2, 9000, true], [560, 228, Math.PI/2, 4000, true]] },
+  { id: 'clerk', role: 'counter clerk', seed: 0x0f002, lookFn: () => FO_FAMILY.tomas, posts: [[700, 228, Math.PI/2, 12000, true], [660, 228, Math.PI/2, 6000, true], [720, 100, -Math.PI/2, 4000, true]] },
+  { id: 'sorter', role: 'postal sorter', seed: 0x0f003, lookFn: () => FO_FAMILY.ines, posts: [[480, 80, -Math.PI/2, 7000, true], [580, 80, -Math.PI/2, 7000, true], [720, 104, -Math.PI/2, 4000, true], [740, 170, 0, 4000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x0f011, look: 'visitor', life: 'browse', only: FO_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x0f012, look: 'visitor', life: 'browse', only: FO_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x0f013, look: 'visitor', life: 'browse', only: FO_SHOW },
+  { id: 'customer-4', role: 'customer', seed: 0x0f014, look: 'visitor', life: 'browse', only: FO_SHOW },
+]);
+walkinLife(FO_IN.name, { keep: [[82, 162, 0, 2000]], looks: [
+  { id: 'till', spots: [[540, 340, -Math.PI/2], [700, 340, -Math.PI/2]] },
+  { id: 'boxes', spots: [[70, 190, Math.PI], [70, 290, Math.PI], [70, 400, Math.PI]] },
+  { id: 'desk', spots: [[280, 392, Math.PI/2], [360, 392, Math.PI/2], [280, 500, -Math.PI/2], [360, 500, -Math.PI/2]] },
+  { id: 'stand', spots: [[80, 560, Math.PI], [80, 625, Math.PI]] },
+  { id: 'postbox', spots: [[271, 96, -Math.PI/2]] },
+  { id: 'stamps', spots: [[346, 104, -Math.PI/2]] },
+], browseNext: foBrowseNext, pose: foPose, drawState: foDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -68905,6 +69051,225 @@ function houseCanopy(fn){
   }
 },
 {
+  /* INSIDE THE FLATS POST OFFICE (FO_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away from the
+     camera, so the door is in a far wall, full height round it, as Driftwood Home's; the room runs back south into the block and east past its
+     own end, and what it covers is taken off while he is inside -- pk.displace). The ground floor's public room: the counter hall.
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE DOOR (a 70..174) between THE TWO COUNTER WINDOWS seen from inside at their own places; THE POSTING BOX and THE
+                        STAMP MACHINE east of them; behind the counter THE SORTING FRAME (a 420..650): a cupboard under pigeonholes of post,
+                        THE ROLL CAGE of parcels (a 680..760), the name over them
+       a 82..162        the door's lane, door to south wall, clear
+       the west wall    THE P.O. BOXES (b 130..470): a wall of small brass doors; THE PACKING SHELF (b 520..650) of boxes and padded bags
+       the middle       THE WRITING DESK (a 250..390, b 420..468, 100): a standing desk, its rack of forms
+       the east         THE COUNTER (a 440..800, b 262..302, 75), Rosa and Tomas behind it: two tills, a parcel scale and a leaflet rack each
+                        their own piece on top; the mail sacks behind it by the east wall
+       the south        a bench under the near wall; the open floor south-east (the delivery drop's, 6a); a palm in the corner
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights (docs/kits/library.md): the counter 75, the
+     writing desk 100 (a standing one), the bench's seat 45 */
+  name:'The Flats Post Office Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 700,
+  head:'Inside The Flats Post Office: the counter with its tills and parcel scale, a wall of P.O. boxes, the sorting frame and pigeonholes, a roll cage of parcels, a posting box, a stamp machine, a writing desk, a packing shelf',
+  tags:['interior','pocket','post office','counter hall','P.O. boxes','pigeonholes','parcels','posting box'],
+  desc:'The Flats\' post office counter hall: cream walls over a post-office blue dado, a terrazzo floor in big cream and stone squares; a long blue counter with two positions, their tills, a parcel scale and a rack of leaflets; behind it a sorting frame of pigeonholes full of post, a roll cage of parcels and mail sacks; a wall of brass-doored P.O. boxes, a packing shelf of boxes and padded bags, a standing writing desk with its forms, a blue posting box and a stamp machine by the door, a bench and a palm.',
+  draw(p){
+    const pl = (typeof FO_PLAN !== 'undefined' && FO_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 700, H = FO_IN.H, LH = FO_IN.LH, DZ = FO_IN.DOORZ, ra = FO_IN.ra;
+    const door = (pl && pl.door) || { side: 'n', at: 122.5, half: 52 };
+    const plas = '#f4efe2', bl = '#1f4a6b', blD = '#173a54', blL = '#3a6a8e', cream = '#f4f0e6', creamD = '#e2dccb', creamS = '#cfc8b4';
+    const oak = '#c8a676', oakF = '#b8945f', oakS = '#a07e4e', oakD = '#7a5a36', brass = '#c9a24a', brassD = '#a8843a', brassL = '#dcc070';
+    const steel = '#b8bcc0', steelD = '#8a9096', blk = '#2a2c30', blkS = '#1c1e22', card = '#b8895a', cardF = '#a87a4c', cardS = '#946a40', tape = '#e0cfa0', red = '#b22234';
+    const extW = '#eee9dc', extT = '#1f4a6b';                                                          // (the post office's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+
+    /* ---- THE FLOOR: terrazzo in big squares, cream and stone, a blue border along the far walls; the door's mat; the threshold in the doorway;
+       a yellow line where the queue waits (all with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, '#e8e3d6');
+    for(let a = 0, i = 0; a < W; a += 60, i++) for(let b = 0, j = 0; b < D; b += 60, j++) if((i + j) % 2) T(a, Math.min(W, a + 60), b, Math.min(D, b + 60), 0.1, '#d8d2c2');
+    for(let k = 0; k < 90; k++){ const fa = (k*137.5) % W, fb = (k*263.3) % D; T(fa, fa + 3, fb, fb + 2, 0.15, k % 3 ? '#c4bcaa' : '#9aa4ac'); }
+    T(0, W, 0, 12, 0.2, blL); T(0, 12, 0, D, 0.2, blL);
+    T(door.at - 44, door.at + 44, 4, 66, 0.35, blD); T(door.at - 38, door.at + 38, 10, 60, 0.4, bl);
+    T(door.at - door.half - 6, door.at + door.half + 6, -40, 8, 0.55, '#d4cec2');
+    T(door.at - door.half, door.at + door.half, -4, 0, 0.6, '#b9bec2');
+    T(560, 680, 404, 408, 0.4, '#f2c14e');
+
+    /* ---- THE WALLS (the kit's): the north wall stands full height with the door in it (gapsN, the door's own) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plas, null, 0, 0);
+        F(-30, W + 30, 0, 100, bl, null, 0, 0.15); F(-30, W + 30, 100, 104, cream, null, 0, 0.2); F(-30, W + 30, 0, 8, blD, null, 0, 0.2);
+        F(-30, W + 30, H - 12, H, bl, null, 0, 0.3);
+        /* THE TWO COUNTER WINDOWS from inside, at their own places (the post office's: lab a 22.6..71 and 163..207.4, z 28..106 x1.95): the
+           frame, the glass, the street's light, the glazing bars at thirds where the street's are */
+        for(const [la0, la1] of FO_IN.WINS){ const w0 = Math.max(10, ra(la0)), w1 = ra(la1), z0 = FO_IN.WZ[0]*1.95, z1 = FO_IN.WZ[1]*1.95;
+          F(w0 - 4, w1 + 4, z0 - 4, z1 + 4, blD, null, 0, 0.4); F(w0, w1, z0, z1, '#b4d0dc', null, 0, 0.5); F(w0 + 6, w0 + (w1 - w0)*0.4, z0 + 30, z1 - 30, '#cbe0e8', null, 0, 0.55);
+          for(let j = 1; j < 3; j++){ const m = w0 + (w1 - w0)*j/3; F(m - 2, m + 2, z0, z1, blD, null, 0, 0.6); }
+          F(w0 - 6, w1 + 6, z0 - 8, z0 - 4, cream, null, 0, 0.6); }
+        /* the door's surround */
+        F(door.at - door.half - 6, door.at - door.half, 0, DZ + 6, blD, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 6, 0, DZ + 6, blD, null, 0, 0.35);
+        F(door.at - door.half - 6, door.at + door.half + 6, DZ, DZ + 6, blD, null, 0, 0.35);
+        /* the name over the sorting frame; a clock over the stamp machine; a poster of the season's stamps */
+        F(430, 790, 236, 268, bl, null, 0, 0.4); blockWordIn('THE FLATS POST OFFICE', 444, 776, 244, 260, 0.6, cream, null, 4);
+        { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(346 + Math.cos(t)*15, 0.5, 236 + Math.sin(t)*15)); } poly(pts, cream, blD, 1.5);
+          poly([P(346, 0.6, 236), P(346, 0.6, 247)], null, blk, 1.4); poly([P(346, 0.6, 236), P(353, 0.6, 236)], null, blk, 1.4); }
+        F(262, 316, 168, 230, cream, null, 0, 0.4); for(let i = 0; i < 6; i++){ const sa = 266 + (i % 3)*16, sz = 196 - Math.floor(i/3)*24; F(sa, sa + 13, sz, sz + 20, ['#c2452e', '#2f8a8f', '#f2c14e', '#7ac48a', '#4a6a8a', '#e2748c'][i], null, 0, 0.5); }
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plas, 0.95));
+        S(0.15, -30, D + 30, 0, 100, shade(bl, 0.92)); S(0.2, -30, D + 30, 100, 104, shade(cream, 0.92)); S(0.2, -30, D + 30, 0, 8, shade(blD, 0.92));
+        S(0.3, -30, D + 30, H - 12, H, shade(bl, 0.92));
+        /* a notice board over the packing shelf: the cork, its pinned notices */
+        S(0.4, 520, 650, 170, 236, '#c8a06a'); for(let i = 0; i < 6; i++){ const b0 = 530 + (i % 3)*40, z0 = 180 + Math.floor(i/3)*28; S(0.5, b0, b0 + 30, z0, z0 + 22, i % 2 ? cream : '#e8eef4'); S(0.6, b0 + 14, b0 + 16, z0 + 18, z0 + 20, '#c2452e'); }
+      },
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e2d2' });
+
+    /* ---- THE P.O. BOXES on the west wall: a cabinet of small brass doors, eight rows of seventeen, each its number plate and keyhole; in runs of
+       50 along b keyed at their start (against the wall). Its face is its east one (to the room) ---- */
+    { const A0 = 0, A1 = 34, B0 = 130, B1 = 470, zT = 200;
+      runPiece(items, A0, A1, B0, B1, zT + 4, (s0, s1) => [solid(A0, A1, s0, s1, zT + 4, 'P.O. boxes')], () => {
+        box(A0, A1, B0, B1, 0, zT, oak, oakF, oakS);
+        S(A1 + 0.1, B0, B1, 0, 14, oakD);
+        const nb = 17, nz = 8, cw = (B1 - B0 - 8)/nb, ch = (zT - 26)/nz;
+        for(let r = 0; r < nz; r++) for(let c = 0; c < nb; c++){ const b0 = B0 + 4 + c*cw, z0 = 18 + r*ch;
+          S(A1 + 0.2, b0 + 1, b0 + cw - 1, z0 + 1, z0 + ch - 1, (r + c) % 5 ? brass : brassD);
+          S(A1 + 0.3, b0 + 3, b0 + cw - 6, z0 + ch - 8, z0 + ch - 4, cream); S(A1 + 0.3, b0 + cw - 5, b0 + cw - 3, z0 + 5, z0 + 9, blk); }
+        box(A0, A1 + 2, B0 - 1, B1 + 1, zT, zT + 4, oak, oakF, oakS);
+      }, { alongB: true, pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE PACKING SHELF on the west wall: an open oak case, two bays of four shelves -- flat-packed boxes, boxes made up, padded bags,
+       rolls of tape; in runs along b keyed at their start. Bay by bay, back to front: the back, the far upright, each shelf with its goods, the
+       near upright, the top ---- */
+    { const A0 = 0, A1 = 40, B0 = 520, B1 = 650, zT = 150, SH = [6, 50, 94], BAY = [[520, 585], [585, 650]];
+      const goods = (b0, b1, z, k) => { switch(k % 4){
+        case 0: for(let i = 0; i < 5; i++) box(A0 + 6, A1 - 4, b0 + 4, b1 - 4, z + i*3.2, z + i*3.2 + 3, card, cardF, cardS); break;                                  // (flat-packed boxes)
+        case 1: { const m = (b0 + b1)/2; box(A0 + 8, A1 - 4, b0 + 4, m - 2, z, z + 26, card, cardF, cardS); box(A0 + 8, A1 - 4, m + 2, b1 - 4, z, z + 20, card, cardF, cardS);
+          box(A0 + 8, A1 - 4, m + 2 + (b1 - m - 6)/2 - 1.5, m + 2 + (b1 - m - 6)/2 + 1.5, z + 20, z + 20.4, tape, tape, tape); break; }                                // (boxes made up)
+        case 2: for(let i = 0; i < 4; i++) box(A0 + 8, A1 - 6, b0 + 5 + i*1.6, b1 - 5, z + i*4, z + i*4 + 3.6, i % 2 ? '#f2e6b8' : '#e8d898', '#d8c888', '#c8b878'); break;   // (padded bags)
+        default: for(const tb of [b0 + 16, b0 + 36, b1 - 14]){ cyl(A0 + 20, tb, z, z + 8, 7, '#c8b88a', '#a89868'); cyl(A0 + 20, tb, z, z + 8.4, 3, '#8a7a5a', '#8a7a5a'); }   // (rolls of tape)
+      } };
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'packing shelf')], () => {
+        S(A0 + 2, B0, B1, 0, zT, oakD);
+        BAY.forEach(([b0, b1], c) => {
+          box(A0, A1, b0, b0 + 3, 0, zT - 4, oak, oakF, oakS);
+          SH.forEach((z, r) => { box(A0, A1, b0 + 3, b1 - (c ? 3 : 0), z - 4, z, oak, oakF, oakS); goods(b0 + 3, b1 - 3, z, c*2 + r); });
+        });
+        box(A0, A1, B1 - 3, B1, 0, zT - 4, oak, oakF, oakS);
+        box(A0, A1 + 2, B0, B1 + 2, zT - 4, zT, oak, oakF, oakS);
+      }, { alongB: true, pad: 3, keyStart: true, run: 65 });
+    }
+
+    /* ---- THE POSTING BOX against the north wall: a blue cabinet on its plinth, the slot and the collection plate on its south face, a cap ---- */
+    items.push({ a: 271, b: 29, z: 0, solids: [solid(248, 294, 6, 52, 122, 'posting box')], draw: () => {
+      box(248, 294, 6, 52, 0, 8, blD, blD, shade(blD, 0.85));
+      box(251, 291, 9, 49, 8, 112, blL, bl, blD);
+      F(257, 285, 90, 96, blkS, null, 0, 49.2); F(256, 286, 96, 99, blD, null, 0, 49.4);
+      F(261, 281, 52, 76, cream, null, 0, 49.2); for(let i = 0; i < 4; i++) F(264, 278, 56 + i*5, 57.4 + i*5, '#8a9096', null, 0, 49.3);
+      box(248, 294, 6, 52, 112, 118, blL, bl, blD); box(253, 289, 11, 47, 118, 122, blL, bl, blD); } });
+
+    /* ---- THE STAMP MACHINE against the north wall: its cabinet, the lit panel of stamps behind glass, the buttons, the coin slot, the tray ---- */
+    items.push({ a: 346, b: 30, z: 0, solids: [solid(318, 374, 4, 56, 160, 'stamp machine')], draw: () => {
+      box(318, 374, 4, 56, 0, 160, '#c2452e', '#a53a26', '#8a3020');
+      F(324, 368, 96, 150, '#f4f0e6', null, 0, 56.2);
+      for(let r = 0; r < 2; r++) for(let i = 0; i < 3; i++) F(328 + i*13.5, 338 + i*13.5, 104 + r*22, 120 + r*22, ['#2f8a8f', '#f2c14e', '#4a6a8a'][(i + r) % 3], null, 0, 56.3);
+      for(let i = 0; i < 3; i++) F(330 + i*13.5, 336 + i*13.5, 84, 90, blk, null, 0, 56.3);
+      F(356, 364, 60, 76, '#4a5056', null, 0, 56.2); F(328, 352, 20, 34, blkS, null, 0, 56.2); F(326, 354, 18, 20, '#8a3020', null, 0, 56.3); } });
+
+    /* ---- THE SORTING FRAME behind the counter, against the north wall: an oak cupboard (its doors to the room) under a frame of pigeonholes,
+       five rows of six, post standing in them; in runs of 46 keyed at each stretch's start. Bay by bay, west to east: the upright on its west
+       side, then each pigeonhole's back and the post in it and the board under it, then the next upright, the top ---- */
+    { const A0 = 420, A1 = 650, B0 = 0, B1 = 40, zC = 78, zT = 214, COL = 6, ROW = 5, cw = (A1 - A0)/COL, rh = (zT - 4 - zC)/ROW;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'sorting frame')], () => {
+        box(A0, A1, B0, B1 + 4, 0, zC - 3, oak, oakF, oakS);
+        for(let k = 0; k < 4; k++){ const d0 = A0 + 4 + k*(A1 - A0 - 8)/4, d1 = d0 + (A1 - A0 - 8)/4 - 3; F(d0, d1, 8, zC - 8, shade(oak, 0.94), null, 0, B1 + 4.2); F(d1 - 8, d1 - 5, 40, 52, brass, null, 0, B1 + 4.4); }
+        box(A0 - 2, A1 + 2, B0, B1 + 6, zC - 3, zC, oak, oakF, oakS);
+        F(A0, A1, zC, zT, oakD, null, 0, B0 + 0.6);
+        const up = a => box(Math.max(A0, a - 1.5), Math.min(A1, a + 1.5), B0, B1, zC, zT - 4, oak, oakF, oakS);
+        for(let c = 0; c < COL; c++){ const c0 = A0 + cw*c, c1 = c0 + cw; up(c0);
+          for(let r = 0; r < ROW; r++){ const z0 = zC + r*rh, n = (c*7 + r*3) % 4;
+            if(r) box(c0 + (c ? 1.5 : 0), c1 - (c < COL - 1 ? 1.5 : 0), B0, B1, z0 - 2, z0, oak, oakF, oakS);
+            for(let k = 0; k < n; k++){ const la = c0 + 6 + k*((cw - 14)/Math.max(1, n - 1 || 1)); box(la, la + 1.6, B0 + 6, B1 - 8, z0, z0 + rh*0.6 - (k % 2)*4, cream, creamD, k % 3 ? '#e8eef4' : '#f2e6c8'); } } }
+        up(A1);
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 4, zT, oak, oakF, oakS);
+      }, { pad: 3, keyStart: true, run: 46 });
+    }
+
+    /* ---- THE ROLL CAGE of parcels: its far castors, the base, the parcels stacked in it, the near castors, the mesh of its two seen faces (south,
+       east) and its top rails; keyed at its middle ---- */
+    items.push({ a: 720, b: 39, z: 0, solids: [solid(680, 760, 8, 70, 150, 'roll cage')], draw: () => {
+      for(const la of [684, 756]) ball(la, 12, 3, 3, blk);
+      box(680, 760, 8, 70, 6, 12, steelD, steelD, shade(steelD, 0.85));
+      /* (stack by stack back to front: the north-west, then the north-east and the south-west, then the south-east; each bottom up) */
+      [[684, 718, 12, 40, 0, 28], [688, 716, 14, 38, 28, 46], [720, 756, 12, 40, 0, 22], [684, 718, 42, 66, 0, 18], [688, 714, 44, 64, 18, 34], [720, 756, 42, 66, 0, 30]]
+        .forEach(([a0, a1, b0, b1, z0, z1], k) => { box(a0, a1, b0, b1, 12 + z0, 12 + z1, k % 3 ? card : '#c89a68', cardF, cardS); T(a0, a1, (b0 + b1)/2 - 1.2, (b0 + b1)/2 + 1.2, 12 + z1 + 0.1, tape); });
+      for(const la of [684, 756]) ball(la, 66, 3, 3, blk);
+      for(let k = 0; k <= 8; k++) tube(680 + k*10, 70, 12, 680 + k*10, 70, 150, 0.5, steel);
+      for(let k = 0; k <= 6; k++) tube(760, 8 + k*(62/6), 12, 760, 8 + k*(62/6), 150, 0.5, steel);
+      for(let z = 40; z <= 150; z += 28){ tube(680, 70, z, 760, 70, z, 0.6, steel); tube(760, 8, z, 760, 70, z, 0.6, steel); }
+      tube(680, 8, 150, 760, 8, 150, 0.8, steelD); tube(680, 8, 150, 680, 70, 150, 0.8, steelD); } });
+
+    /* ---- MAIL SACKS behind the counter by the east wall: grey canvas, each tied at its neck; keyed each at its own place ---- */
+    for(const [sa, sb, sh] of [[786, 120, 46], [790, 160, 40], [770, 190, 34]]) items.push({ a: sa, b: sb, z: 0, solids: [{ name: 'sack', c: [sa, sb], r: 15, h: sh }], draw: () => {
+      cyl(sa, sb, 0, sh - 10, 14, '#a89c84', '#b8ac94'); ball(sa, sb, sh - 10, 13, '#a89c84', '#c0b49c'); cyl(sa, sb, sh - 4, sh, 4, '#8a7e66', '#9a8e76');
+      F(sa - 8, sa + 8, 12, 22, '#c2452e', null, 0, sb + 14.2); } });
+
+    /* ---- THE COUNTER (75): blue panels, a cream line, an oak top; in runs of 40 keyed down its middle; what stands on it its own piece ---- */
+    { const A0 = 440, A1 = 800, B0 = 262, B1 = 302, zT = 75;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, blL, bl, blD);
+        F(A0, A1, 0, 6, blD, null, 0, B1 + 0.2); F(A0 + 6, A1 - 6, 46, 50, cream, null, 0, B1 + 0.2);
+        for(let k = 0; k < 6; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/6, d1 = d0 + (A1 - A0 - 16)/6 - 8; F(d0, d1, 12, 40, blD, null, 0, B1 + 0.3); F(d0 + 3, d1 - 3, 15, 37, bl, null, 0, B1 + 0.4); }
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, oak, oakF, oakS);
+      }, { pad: 5, run: 40, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 40, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the two tills (their screens on the far face, the clerks': not painted -- W37) */
+      for(const ta of [540, 700]) on(ta, [ta - 12, ta + 12, 266, 286, 104], () => { box(ta - 8, ta + 8, 270, 282, zT, zT + 3, blk, blk, blkS); tube(ta, 276, zT + 3, ta, 274, zT + 14, 1.4, '#6a6662');
+        box(ta - 12, ta + 12, 266, 270, zT + 12, zT + 29, '#3a3e44', blk, blkS); });
+      /* the parcel scale: its base, the platter, the read-out facing the customer */
+      on(620, [604, 636, 268, 300, 86], () => { box(606, 634, 270, 296, zT, zT + 5, steelD, steel, steelD); box(604, 636, 268, 290, zT + 5, zT + 7, '#d8dce0', steel, steelD);
+        box(612, 628, 296, 300, zT, zT + 10, blk, blk, blkS); F(614, 626, zT + 3, zT + 8, '#7ac48a', null, 0, 300.2); });
+      /* a rack of leaflets: its back, the pockets, the leaflets standing in them */
+      on(470, [452, 488, 272, 292, 108], () => { box(452, 488, 272, 276, zT, zT + 32, steelD, steel, steelD);
+        for(let r = 0; r < 2; r++) for(let i = 0; i < 3; i++){ const la = 455 + i*11; box(la, la + 9, 277, 279, zT + 2 + r*15, zT + 14 + r*15, [cream, '#f2c14e', '#8ab8d8', '#e2748c', cream, '#7ac48a'][r*3 + i], '#e8e4dc', '#d8d4cc'); }
+        box(452, 488, 279, 292, zT, zT + 2, steelD, steel, steelD); } );
+      /* a bell at Rosa's end */
+      on(500, [494, 506, 278, 290, 84], () => { box(495, 505, 279, 289, zT, zT + 1.5, blk, blk, blkS); ball(500, 284, zT + 3.6, 3.6, '#d8dce0', '#f4f6f8'); });
+    }
+
+    /* ---- THE WRITING DESK (100, a standing one): its far legs, its near legs, the top; the rack of forms down its middle and two pens on chains
+       its own piece ---- */
+    { const A0 = 250, A1 = 390, B0 = 420, B1 = 468, zT = 100;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'writing desk')], () => {
+        const legs = lb => { for(const la of [A0 + 6, A1 - 10]) box(la, la + 4, lb, lb + 4, 0, zT - 4, oakS, oakF, oakS); };
+        legs(B0 + 4);                                                                                          // (the far legs, the stretcher -- a shelf low between them -- the near legs)
+        box(A0 + 10, A1 - 10, B0 + 8, B1 - 8, 14, 18, oakF, oakF, oakS);
+        legs(B1 - 8);
+        box(A0, A1, B0, B1, zT - 4, zT, oak, oakF, oakS);
+      }, { pad: 5, run: 47, extra: { b: (B0 + B1)/2 } });
+      items.push({ a: (A0 + A1)/2, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 47, 280, 360, (A0 + A1)/2), fpLab: { a0: 280, a1: 360, b0: 440, b1: 448, z1: 126 }, solids: [], draw: () => {
+        box(280, 360, 440, 448, zT, zT + 4, oakF, oakF, oakS);
+        for(let i = 0; i < 5; i++){ const fa = 283 + i*15.4; box(fa, fa + 12, 442, 446, zT + 4, zT + 22 - (i % 2)*3, [cream, '#f2c14e', '#e8eef4', '#e2748c', cream][i], creamD, creamS); }
+        box(280, 360, 446, 448, zT + 4, zT + 10, oak, oakF, oakS);
+        for(const pa of [268, 366]) tube(pa, 460, zT + 0.8, pa + 9, 456, zT + 0.8, 0.8, blk); } });   // (two pens laid on the top)
+    }
+
+    /* ---- THE BENCH under the south wall: oak slats at 45 on two iron ends, its back on its near (south) side; keyed at its middle ---- */
+    items.push({ a: 400, b: 668, z: 0, solids: [solid(320, 480, 650, 690, 45, 'bench')], draw: () => {
+      for(const la of [326, 474]) box(la - 3, la + 3, 652, 688, 0, 42, blk, '#3a3e44', blkS);
+      box(320, 480, 652, 686, 42, 45, oak, oakF, oakS);
+      box(320, 480, 684, 690, 45, 84, oak, oakF, oakS); } });
+
+    /* ---- A PALM in a terracotta pot in the south-east corner (the juice bar's) ---- */
+    items.push({ a: 790, b: 660, z: 0, solids: [{ name: 'plant', c: [790, 660], r: 22, h: 190 }], draw: () => {
+      kitPlanter(790 - 20, 790 + 20, 660 - 20, 660 + 20, 0, 34, { kind: 'pot', mat: 'terracotta', col: '#b8653f', plant: 'palm', trunk: 150, lean: -2, frond: 50, fronds: 9, trunkCol: '#8a6a4a', leaf: '#4f8f58' }); } });
+
+    /* (its door is the post office's: the door kit's single leaf, from in here the away door's -- whole, in its full-height wall, swung live) */
+    walkinStaffSolids(items, FO_IN.name);
+    depthSort(items);
+  }
+},
+{
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
      The tower's footprint less the walls' 30: 1652 x 460 (lab a TA0+30..TA1-30, b TB+30..TF-30), a east, b south, world units, drawn at the floor's
      height (pk.z: ptFloorZ). Sir, 2026-11-17: "all but the top 2 ... floor 11 and 12 will be penthouse ... no hall way ... only 1 elevator door":
@@ -80211,6 +80576,10 @@ function houseCanopy(fn){
 {
   name:'The Flats Post Office', xh: 186, base:'Post office', hood:'The Flats', edited:true, sc:1.3, tall:true,
   zTodo:1.11,          // H 186 -- see SCALE REVIEW at the head of this file
+  see: true,   // (a walk-in: its doorway shows the counter hall, FO_IN -- W11; its front faces away, north, so only from inside)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (FO_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 230, -276, 0), h: 186,
+         opens: [{ name: 'doorway', poly: volRect(77.3, 157.3, -90, 2), walk: true }] },
   head:'Raked flagpole, crest parapet, counter windows',
   tags:['stars and stripes','crest parapet','counter windows','no pavement props','official palette'],
   desc:'The flag is a real sheet standing in its own pole plane rather than a decal on the wall, with thirteen stripes running the length and the canton over the top seven. The pole rakes out over the pavement and the flag hangs down from it.',
@@ -80245,13 +80614,18 @@ function houseCanopy(fn){
        is a 144 group, centred on 119.5 in a so it lands 48..192 on
        screen with 33 of board showing at each end. */
     for(let i=0;i<3;i++) F(47.5+i*54, 83.5+i*54, 144,160, trim, null,0,-0.5);
+    /* (a walk-in's door, W33: the door kit's 80-wide leaf (a 77.3..157.3) where the middle counter window stood; the two either side narrowed
+       clear of its frame -- FO_IN.WINS) */
     for(let i=0;i<3;i++){
-      const x0 = 16+(W-32)*(i+0.10)/3, x1 = 16+(W-32)*(i+0.90)/3;
+      if(i === 1) continue;
+      const x0 = i === 2 ? 163 : 16+(W-32)*(i+0.10)/3, x1 = i === 0 ? 71 : 16+(W-32)*(i+0.90)/3;
       slab(x0-3,x1+3, 28, 106, -1, -7, trim);
       F(x0,x1, 32, 102, '#7f9ab0', null,0,-7.5);
       for(let j=1;j<3;j++) F(x0+(x1-x0)*j/3-1.5, x0+(x1-x0)*j/3+1.5, 32,102, trim, null,0,-8);
     }
-    shopDoor(W*0.51, wall, trim);
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the post-office blue, 80 across, its face 'panel' (two raised panels under a top
+       light of three panes); a walk-in's (see), its opening a hole onto the counter hall */
+    shopDoor(W*0.51, wall, trim, 'rgba(143,170,196,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,200,216,.42)', look: 'panel' });
     /* THE EXTRA WINDOW IS GONE, at Sir's direction. F(W*0.44, W*0.58,
        56, 100) sat at a 101.2..133.4, screen-a 107.7..139.9, laid
        straight across the doorway at 79.9..154.1 -- a pane of counter
