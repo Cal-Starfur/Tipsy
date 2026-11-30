@@ -115092,6 +115092,9 @@ const CAT_ASTROS = {
           gear: { panel: 0x7a4f8e, belt: 0x6a3f7e, buckle: 0xc4c4cc, plate: 0x9a9ca6, screen: 0x2e4a3e, pouch: 0x7a4f8e, big: true, lights: [0xd9493a, 0xe8b23a, 0x6fd65a] } }
 };
 const CAL = CAT_ASTROS.cal;
+/* THE CREW'S SHIP (drawCatCruiser): its build and paint */
+const CRUISER = { len: 236, wid: 150, podHi: 148, podLo: 62, white: 0xeef0f3, blue: 0x2f45c8, blueDk: 0x1e2c8c, grille: 0x2a2f3a, jet: 0x7fd8ff,
+  glass: 0xbfe0f6, floor: 0x3a3f4a, seat: 0x3048c8, dash: 0x2a3a9a };
 function astroLook(name){
   const C = CAT_ASTROS[name] || CAL, P = (c, k) => ({ c, dk: _pdk(c, k || 0.78) });
   return { build: Object.assign({}, PEOPLE_BUILD[0], { n: name || 'cal', legW: 11, hipW: 18, torsoW: 38, torsoD: 22, headR: 16, armW: 8, hairStyle: 'none' }),
@@ -141839,6 +141842,139 @@ class WorldScene extends Phaser.Scene {
       Q([P(a0, -bb, h1), P(a1, -bb, h1), P(a1, -bb*0.08, h1), P(a0, -bb*0.08, h1)], lit && ph ? POLC.redHot : POLC.red);
       Q([P(a0, bb*0.08, h1), P(a1, bb*0.08, h1), P(a1, bb, h1), P(a0, bb, h1)], lit && !ph ? POLC.blueHot : POLC.blue);
     }
+  }
+  /* ==================== THE CREW'S SHIP (Sir, 2026-11-30: "this is there ship its a 3 seat space cruiser can you make this") ====================
+     Cal, Rolo and Zara's cruiser, built the AV pod's way (drawAvPod: the vehicle kit's solids in the ship's own frame -- a forward, b across,
+     h up -- each face painted as it faces the eye): a white hull rounded at the nose with a blue band and a sill, a tower at the back over the
+     engines, a bubble canopy over three blue seats in a row (glass a light tint, the cabin seen through it: doors kit D17), a thruster pod
+     high and low on each side on blue struts, blue braided hoses from the flank to the low pods, a skid rail under the nose. It hovers: no
+     wheels, a slow bob (data.bob false holds it still), blue jets at the nozzles. Its pieces back to front: the far pods, the hull, the tower
+     and the cabin by their depth, the near pods and hoses. data.crew: who sits in the three seats (astroLook names), drawn by the person hull */
+  drawCatCruiser(g, x, y, z, t, fdir, data){
+    const D = data || {}, bob = D.bob === false ? 0 : Math.sin((t || 0)*0.0021)*3, V = this.vehKit(g, x, y, z + (D.hover != null ? D.hover : 14) + bob, fdir);
+    const { P, sees, solid, prismB, loftSeg, Q, shadeC, paint, depth } = V;
+    const C = CRUISER, hl = C.len/2, hw = C.wid/2, WH = C.white, BL = C.blue, BD = C.blueDk;
+    const nearB = sees(0, 1, 0) ? 1 : -1, front = sees(1, 0, 0);
+    const lit = n => n[2] > 0.6 ? shadeC(WH, 1.03) : n[2] < -0.3 ? shadeC(WH, 0.7) : Math.abs(n[0]) > 0.6 ? shadeC(WH, 0.9) : WH;
+    const litB = n => n[2] > 0.6 ? shadeC(BL, 1.12) : Math.abs(n[0]) > 0.6 ? shadeC(BL, 0.85) : BL;
+    this.drawVehicleShadow(g, (a, b, h) => this.W(x + a*Math.cos(fdir*Math.PI/2) - b*Math.sin(fdir*Math.PI/2), y + a*Math.sin(fdir*Math.PI/2) + b*Math.cos(fdir*Math.PI/2), z + h), hl + 20, hw + 30);
+    /* a ring in (b, h) about (bc, hc), n sides */
+    const ring = (bc, hc, R, n) => { const o = []; for(let i = 0; i < n; i++){ const t2 = (i + 0.5)/n*Math.PI*2; o.push([bc + Math.cos(t2)*R, hc + Math.sin(t2)*R]); } return o; };
+    /* A THRUSTER POD: a rounded case along a, its intake grille at the front, the nozzle behind (a blue cuff, the dark throat, the jet) */
+    const pod = (sd, a0, a1, hc, R) => {
+      const bc = sd*(hw + R + 6), Rn = R*0.62, aN = a0 - 12, PD = [];
+      /* the strut to the tower's side: a blue X-braced bracket */
+      PD.push({ d: depth((a0 + a1)/2, sd*(hw + 3), hc), draw: () => solid(prismB([[a0 + 10, hc - R*0.5], [a1 - 14, hc - R*0.5], [a1 - 14, hc + R*0.5], [a0 + 10, hc + R*0.5]], sd > 0 ? hw - 2 : -hw - 8 - 2, sd > 0 ? hw + 8 + 2 : -hw + 2), BL, (i, n) => litB(n)) });
+      PD.push({ d: depth((a0 + a1)/2, bc, hc), draw: () => {
+        const S = ring(bc, hc, R, 12), S2 = ring(bc, hc, R*0.9, 12);
+        solid(loftSeg(a0, S2, a0 + 5, S, 1).concat(loftSeg(a0 + 5, S, a1 - 6, S, 0)).concat(loftSeg(a1 - 6, S, a1, S2, 2)), WH, (i, n) => lit(n));
+        /* the blue band round it, the grille on its front */
+        const band = ring(bc, hc, R + 0.6, 12); solid(Object.assign(loftSeg(a1 - 22, band, a1 - 15, band, 0), { open: true }), BL, (i, n) => litB(n));
+        if(sees(1, 0, 0)){ const G2 = ring(bc, hc, R*0.66, 12); Q(G2.map(([b, h]) => P(a1 + 0.3, b, h)), C.grille);
+          for(let k = -3; k <= 3; k++){ const h = hc + k*R*0.17, w = Math.sqrt(Math.max(0, (R*0.62)**2 - (k*R*0.17)**2)); Q([P(a1 + 0.5, bc - w, h - 0.9), P(a1 + 0.5, bc + w, h - 0.9), P(a1 + 0.5, bc + w, h + 0.9), P(a1 + 0.5, bc - w, h + 0.9)], shadeC(C.grille, 1.6)); } }
+        /* the nozzle */
+        const N0 = ring(bc, hc, Rn, 12), N1 = ring(bc, hc, Rn*0.92, 12);
+        solid(loftSeg(aN, N1, a0, N0, 1), BL, (i, n) => litB(n));
+        if(sees(-1, 0, 0)){ Q(ring(bc, hc, Rn*0.7, 12).map(([b, h]) => P(aN - 0.3, b, h)), 0x14182a);
+          const fl = 0.55 + 0.45*Math.sin((t || 0)*0.03 + sd + hc);
+          Q(ring(bc, hc, Rn*0.5*(0.8 + 0.2*fl), 12).map(([b, h]) => P(aN - 0.6, b, h)), C.jet, 0.85); }
+      } });
+      return PD;
+    };
+    const pods = sd => pod(sd, -hl - 8, -hl + 66, C.podHi, 21).concat(pod(sd, -hl + 4, -hl + 74, C.podLo, 18));
+    /* THE HOSES: braided blue tubes from the flank's ports, sagging, to the low pod's side -- a ribbon along a curve on screen, its weave
+       a darker stroke every few units (near side only: the far ones are behind the hull) */
+    const hose = (sd, a0, h0, a1, h1, sag, off) => {
+      const N = 18, pts = [];
+      for(let i = 0; i <= N; i++){ const u = i/N, a = a0 + (a1 - a0)*u, h = h0 + (h1 - h0)*u - Math.sin(u*Math.PI)*sag, b = sd*(hw + 2 + off + Math.sin(u*Math.PI)*8 + u*14); pts.push(P(a, b, h)); }
+      const w = 2.6*this.K, rib = (k, col) => { for(let i = 0; i < N; i++){ const A = pts[i], B = pts[i + 1], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, nx = -dy/d*w*k, ny = dx/d*w*k, ex = dx/d*0.5, ey = dy/d*0.5;
+        Q([{ x: A.x + nx - ex, y: A.y + ny - ey }, { x: B.x + nx + ex, y: B.y + ny + ey }, { x: B.x - nx + ex, y: B.y - ny + ey }, { x: A.x - nx - ex, y: A.y - ny - ey }], col); } };
+      rib(1, BD); rib(0.55, BL);
+      for(let i = 1; i < N; i += 2){ const A = pts[i], B = pts[i + 1], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, nx = -dy/d*w*0.8, ny = dx/d*w*0.8;
+        Q([{ x: A.x + nx, y: A.y + ny }, { x: A.x + nx + dx*0.35, y: A.y + ny + dy*0.35 }, { x: A.x - nx + dx*0.65, y: A.y - ny + dy*0.65 }, { x: A.x - nx + dx*0.3, y: A.y - ny + dy*0.3 }], shadeC(BD, 0.85)); }
+      for(const q of [[a0, h0, 0], [a1, h1, 1]]){ const bb = sd*(hw + 2 + off + q[2]*14); Q(ring(0, 0, 3.6, 10).map(([db, dh]) => P(q[0], bb, q[1] + dh + db*0)), 0x9aa3ad); }
+    };
+    /* THE SKID: a blue rail under the nose on two legs a side */
+    const skid = () => { for(const sd of nearB > 0 ? [-1, 1] : [1, -1]){ const b = sd*(hw - 22), r = 2.4;
+      for(const a of [hl - 70, hl - 20]) solid(prismB([[a - r, -12], [a + r, -12], [a + r, 20], [a - r, 20]], b - r, b + r), BD, (i, n) => litB(n));
+      solid(prismB([[hl - 84, -14], [hl - 4, -14], [hl + 2, -8], [hl - 4, -10], [hl - 84, -10]], b - r, b + r), BL, (i, n) => litB(n)); } };
+    /* THE HULL: a rounded nose, the belly in under it, a sill along the cabin; the blue band down its flank and round the nose, a hatch
+       panel and two ports on the near flank, a vent under the nose */
+    const hullPr = [[-hl, 26], [hl - 34, 14], [hl - 10, 26], [hl, 46], [hl, 66], [hl - 8, 80], [-hl + 4, 80], [-hl, 66]];
+    const hull = () => {
+      V.fillSilhouette(prismB(hullPr, -hw, hw), shadeC(WH, 0.92));
+      solid(prismB(hullPr, -hw, hw), WH, (i, n) => lit(n));
+      const fb = nearB*(hw + 0.4), bq = (a0, a1, h0, h1, col) => Q([P(a0, fb, h0), P(a1, fb, h0), P(a1, fb, h1), P(a0, fb, h1)], col);
+      bq(-hl + 6, hl - 6, 54, 60, BL); bq(-hl + 6, hl - 10, 76, 80, BL);                                                             // (the band, the sill's lip)
+      bq(hl - 86, hl - 52, 30, 50, shadeC(WH, 0.9)); bq(hl - 85, hl - 53, 31, 49, shadeC(WH, 0.97)); bq(hl - 66, hl - 62, 40, 44, 0x9aa3ad);   // (the hatch, its latch)
+      bq(-hl + 30, -hl + 70, 32, 42, BL); for(let k = 0; k < 4; k++) bq(-hl + 34 + k*9, -hl + 38 + k*9, 34, 40, BD);                  // (a vent low aft)
+      if(front){ const fa = hl + 0.4; Q([P(fa, -hw + 8, 54), P(fa, hw - 8, 54), P(fa, hw - 8, 60), P(fa, -hw + 8, 60)], BL);
+        Q([P(fa, -hw + 20, 30), P(fa, hw - 20, 30), P(fa, hw - 20, 46), P(fa, -hw + 20, 46)], BL);
+        for(let k = 0; k < 5; k++){ const b0 = -hw + 24 + k*((C.wid - 48)/5); Q([P(fa + 0.3, b0, 33), P(fa + 0.3, b0 + 5, 33), P(fa + 0.3, b0 + 5, 43), P(fa + 0.3, b0, 43)], BD); } }
+    };
+    /* THE TOWER over the engines, behind the cabin: rounded at its top, a blue rim round its top and a vent on its back */
+    const towA = -hl + 62, towPr = [[-hl, 40], [towA, 40], [towA, 204], [towA - 12, 218], [-hl + 12, 218], [-hl, 204]];
+    const tower = () => {
+      solid(prismB(towPr, -hw + 4, hw - 4), WH, (i, n) => lit(n));
+      const fb = nearB*(hw - 3.6), bq = (a0, a1, h0, h1, col) => Q([P(a0, fb, h0), P(a1, fb, h0), P(a1, fb, h1), P(a0, fb, h1)], col);
+      bq(-hl + 4, towA - 2, 186, 192, BL); bq(-hl + 14, -hl + 46, 140, 162, BL); for(let k = 0; k < 3; k++) bq(-hl + 18 + k*10, -hl + 23 + k*10, 144, 158, BD);
+      if(sees(-1, 0, 0)){ const ra = -hl - 0.4, rq = (b0, b1, h0, h1, col) => Q([P(ra, b0, h0), P(ra, b1, h0), P(ra, b1, h1), P(ra, b0, h1)], col);
+        rq(-hw + 10, hw - 10, 186, 192, BL);                                                                                              // (the back: a blue rim, a hatch with its vents, two lamps)
+        rq(-30, 30, 96, 160, shadeC(WH, 0.9)); rq(-28, 28, 98, 158, shadeC(WH, 0.97)); for(let k = 0; k < 5; k++) rq(-20, 20, 132 + k*5, 134.5 + k*5, BD);
+        rq(-22, 22, 104, 116, BL); for(const sb of [-1, 1]) rq(sb*48 - 6, sb*48 + 6, 170, 178, 0xd9493a); }
+      if(sees(0, 0, 1)) Q([P(-hl + 14, -hw + 16, 218.3), P(towA - 14, -hw + 16, 218.3), P(towA - 14, hw - 16, 218.3), P(-hl + 14, hw - 16, 218.3)], shadeC(WH, 0.94));
+    };
+    /* THE CABIN: the floor, three seats in a row (each a base, then its back; the far ones first), the console and its yoke at the nose,
+       the crew if any -- then the canopy: its far panes first (seen through, faint), the near panes a light tint, a blue frame round it */
+    const capA0 = towA, capA1 = hl - 8, cb0 = -hw + 6, cb1 = hw - 6;
+    const capPr = [[capA0, 80], [capA1, 80], [capA1 - 1, 108], [capA1 - 14, 148], [capA1 - 42, 186], [capA1 - 82, 202], [capA0, 202]];   // (its back under the tower's chamfer, 204: above it a sliver of the dome's back stood clear of the tower)
+    /* (a dome: its sides lean in above the shoulder, 120 -- across b it is narrower at the top) */
+    const capW = h => Math.max(0, h - 118)*0.24;
+    const capFaces = () => { const F = [], n = capPr.length;
+      for(let i = 0; i < n; i++){ const p = capPr[i], q = capPr[(i + 1) % n]; if(p[1] === 80 && q[1] === 80) continue;
+        F.push([[p[0], cb0 + capW(p[1]), p[1]], [q[0], cb0 + capW(q[1]), q[1]], [q[0], cb1 - capW(q[1]), q[1]], [p[0], cb1 - capW(p[1]), p[1]]]); }
+      /* each side: its foot upright to the shoulder, then leaning in (two pieces, each flat enough) */
+      const lo = capPr.map(([a, h]) => [a, Math.min(h, 118)]), sideOf = bb => { const sg = bb < 0 ? 1 : -1;
+        F.push(lo.map(([a, h]) => [a, bb, h]));
+        const up = capPr.filter(([a, h]) => h >= 118); if(up.length >= 2) F.push([[up[0][0], bb, 118]].concat(up.map(([a, h]) => [a, bb + sg*capW(h), h])).concat([[up[up.length - 1][0], bb, 118]])); };
+      sideOf(cb0); sideOf(cb1); return F; };
+    const nrmOf = f => { let nx = 0, ny = 0, nz = 0; for(let i = 0; i < f.length; i++){ const p = f[i], q = f[(i + 1) % f.length]; nx += (p[1] - q[1])*(p[2] + q[2]); ny += (p[2] - q[2])*(p[0] + q[0]); nz += (p[0] - q[0])*(p[1] + q[1]); }
+      let cx = 0, cy = 0, cz = 0; for(const p of f){ cx += p[0]; cy += p[1]; cz += p[2]; } cx /= f.length; cy /= f.length; cz /= f.length;
+      const mx = (capA0 + capA1)/2, mz = 120; if(nx*(cx - mx) + ny*cy + nz*(cz - mz) < 0){ nx = -nx; ny = -ny; nz = -nz; } return [nx, ny, nz]; };
+    const seatAt = [[-38, 0], [0, 1], [38, 2]];   // (in from the dome's leaning sides: their ears clear it)
+    const cabin = () => {
+      if(sees(0, 0, 1)) Q([P(capA0, cb0, 80.2), P(capA1 - 4, cb0, 80.2), P(capA1 - 4, cb1, 80.2), P(capA0, cb1, 80.2)], C.floor);
+      const F = capFaces();
+      for(const f of F){ const n = nrmOf(f); if(sees(n[0], n[1], n[2])) continue; Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.18); }   // (the far panes, from inside)
+      const seats = seatAt.map(([b, i]) => ({ d: depth(-6, b, 100), draw: () => {
+        const sa = capA0 + 26, bw = 15, SB = C.seat, SBd = shadeC(SB, 0.8);
+        solid(prismB([[sa - 10, 80], [sa + 22, 80], [sa + 22, 112], [sa - 10, 112]], b - bw, b + bw), SB, (k, n) => n[2] > 0.6 ? shadeC(SB, 1.15) : Math.abs(n[0]) > 0.6 ? SBd : SB);
+        solid(prismB([[sa - 18, 84], [sa - 8, 84], [sa - 4, 160], [sa - 14, 162]], b - bw, b + bw), SB, (k, n) => n[2] > 0.6 ? shadeC(SB, 1.15) : n[0] > 0.6 ? shadeC(SB, 1.06) : SBd);
+        if(sees(1, 0, 0)) for(let k = 1; k < 4; k++){ const h = 108 + k*12, aa = sa - 8 + (k*12 + 24)*(4/76) + 0.6; Q([P(aa, b - bw + 2, h - 0.5), P(aa, b + bw - 2, h - 0.5), P(aa, b + bw - 2, h + 0.5), P(aa, b - bw + 2, h + 0.5)], SBd); }
+        const who = D.crew && D.crew[i];
+        if(who){ const L = astroLook(who), th = fdir*Math.PI/2, ca = Math.cos(th), sa2 = Math.sin(th), pa = sa + 4;   // (sat on it, facing the nose: the person hull at its place in the world, its seat 32 over the floor)
+          this.drawPersonHullBody(g, x + pa*ca - b*sa2, y + pa*sa2 + b*ca, z + (D.hover != null ? D.hover : 14) + bob + 80, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: 32 }); }
+      } }));
+      const consoleP = { d: depth(capA1 - 20, 0, 96), draw: () => {
+        solid(prismB([[capA1 - 34, 80], [capA1 - 6, 80], [capA1 - 10, 104], [capA1 - 30, 108]], cb0 + 6, cb1 - 6), C.dash, (k, n) => n[2] > 0.3 ? shadeC(C.dash, 1.2) : shadeC(C.dash, 0.9));
+        if(sees(-1, 0, 0.3)) for(const [bb, col] of [[-20, 0x5fd0e8], [0, 0xe8b23a], [20, 0x7ee06a]]) Q([P(capA1 - 31, bb - 5, 104), P(capA1 - 31, bb + 5, 104), P(capA1 - 33, bb + 5, 99), P(capA1 - 33, bb - 5, 99)], col);
+      } };
+      paint([consoleP].concat(seats));
+      for(const f of F){ const n = nrmOf(f); if(!sees(n[0], n[1], n[2])) continue; Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.32); }   // (the near panes)
+      /* the frame: blue along the canopy's top edges and its foot, a shine on the near pane */
+      for(const bb of [cb0, cb1]) if(sees(0, Math.sign(bb), 0)) for(let i = 0; i < capPr.length; i++){ const p = capPr[i], q = capPr[(i + 1) % capPr.length]; if(p[1] === 80 && q[1] === 80) continue;
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ua = -(q[1] - p[1])/d*3, uh = (q[0] - p[0])/d*3;
+        const sg = bb < 0 ? 1 : -1, wb = h => bb + sg*capW(h); Q([P(p[0], wb(p[1]), p[1]), P(q[0], wb(q[1]), q[1]), P(q[0] - ua, wb(q[1] - uh), q[1] - uh), P(p[0] - ua, wb(p[1] - uh), p[1] - uh)], BL); }
+      { const bb = nearB > 0 ? cb1 : cb0; if(sees(0, nearB, 0)) Q([P(capA1 - 60, bb + nearB*0.3, 140), P(capA1 - 44, bb + nearB*0.3, 140), P(capA1 - 24, bb + nearB*0.3, 104), P(capA1 - 34, bb + nearB*0.3, 104)], 0xffffff, 0.22); }
+    };
+    /* back to front */
+    for(const p of pods(-nearB)) p.draw();
+    if(!sees(0, 0, 1) || true) skid();
+    hull();
+    const mid = [{ d: depth(-hl + 30, 0, 110), draw: tower }, { d: depth((capA0 + capA1)/2, 0, 110), draw: cabin }];
+    paint(mid);
+    hose(nearB, hl - 60, 64, -hl + 50, C.podLo, 16, 0); hose(nearB, hl - 46, 70, -hl + 58, C.podLo + 8, 22, 3);
+    for(const p of pods(nearB)) p.draw();
   }
   /* ==================== THE AIRFIELD'S VEHICLES (Sir, 2026-10-09) ====================
      "the planes look rinky dink they need im provement ... the fuel truck
