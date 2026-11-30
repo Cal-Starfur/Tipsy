@@ -142019,7 +142019,7 @@ class WorldScene extends Phaser.Scene {
          the shell from one flank, round the nose, to the other -- its outer edge the shell's own width at its height (a hair in), its inner
          edge that line moved in by its depth -- laid as short stretches (each its own small prism, painted far to near), a row of lights along
          its inner face, the two screens stood on its top over the middle */
-      const DH = 106, DD = 17, dOut = (() => { const L2 = [], R2 = [], As = [34, 50, 64, 76, 86, 94, 100, 104]; for(const a of As){ const w = widthAt(a, DH) - 3; L2.push([a, -w]); R2.unshift([a, w]); }
+      const DH = 106, DD = 17, dOut = (() => { const L2 = [], R2 = [], As = [52, 64, 76, 86, 94, 100, 104];   // (its ends stop short of the front chairs: reaching back past their armrests they lay over the sitters -- Sir, 2026-11-30) for(const a of As){ const w = widthAt(a, DH) - 3; L2.push([a, -w]); R2.unshift([a, w]); }
         const wF = widthAt(106, DH) - 3, tip = []; for(let k = 1; k < 6; k++){ const an = -Math.PI/2 + Math.PI*k/6; tip.push([104 + Math.cos(an)*Math.min(5, wF*0.2), Math.sin(an)*wF]); }
         return L2.concat(tip, R2); })();
       const dIn = dOut.map((p, i) => { const q0 = dOut[Math.max(0, i - 1)], q1 = dOut[Math.min(dOut.length - 1, i + 1)], ta = q1[0] - q0[0], tb = q1[1] - q0[1], L2 = Math.hypot(ta, tb) || 1;
@@ -142035,10 +142035,7 @@ class WorldScene extends Phaser.Scene {
             Q([P(m[0] - ux + na*o, m[1] - uy + nb*o, DH - 7), P(m[0] + ux + na*o, m[1] + uy + nb*o, DH - 7), P(m[0] + ux + na*o, m[1] + uy + nb*o, DH - 3), P(m[0] - ux + na*o, m[1] - uy + nb*o, DH - 3)], col); }
         } });
       }
-      const consoleP = { d: depth(capA1 - 20, 0, 96), draw: () => {
-        paint(dashParts);
-        screen(86, -26, -4, DH, DH + 18, 6, 0x1f5a6e); screen(86, 4, 26, DH, DH + 18, 6, 0x2a4f3a);
-      } };
+      const consoleP = { d: depth(86, 0, DH + 9), draw: () => { screen(86, -26, -4, DH, DH + 18, 6, 0x1f5a6e); screen(86, 4, 26, DH, DH + 18, 6, 0x2a4f3a); } };   // (the screens; the dash's stretches each sort with the chairs on their own)
       /* the centre console between the front seats: its box, two throttle levers with knobs, buttons; a small screen on its back */
       const fsA = seatAt[0][2], ccP = { d: depth(fsA + 8, 0, 96), draw: () => {
         solid(prismB([[fsA - 12, 80], [fsA + 34, 80], [fsA + 34, 104], [fsA - 12, 100]], -6, 6), C.dash, (k, n) => dc(n));
@@ -142055,7 +142052,7 @@ class WorldScene extends Phaser.Scene {
         solid(prismH(ring2(R*0.3), h1, h1 + 4), 0x23272f, () => 0x2a2f38);
         solid(prismH(ring2(R + 0.5), h1 - 22, h1 - 18), band, n => n[2] > 0.6 ? shadeC(band, 1.1) : band);
       } });
-      paint([consoleP, ccP, tank(-50, 7, 140, 0xb7bcc2, BL), tank(50, 5.5, 118, 0xd23a32, 0x23272f)].concat(seats));
+      paint(dashParts.concat([consoleP, ccP, tank(-50, 7, 140, 0xb7bcc2, BL), tank(50, 5.5, 118, 0xd23a32, 0x23272f)].concat(seats)));
     };
     /* THE MAIN THRUSTER (Sir, 2026-11-30: "the grate in the back needs to be a central rear thruster"): out of the middle of the tail, a white
        housing, a blue cuff flared to its mouth, the dark throat and the jet; behind the body from the front, over its tail from behind */
