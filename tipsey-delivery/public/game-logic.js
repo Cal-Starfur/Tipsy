@@ -107693,7 +107693,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
    (along 380..430) and the gang's posts. Solid where it stands (twkJunkSolid). */
 const TWK_JUNK = [
   { k: 'sofa', al: 200, lat: -110 }, { k: 'bikewheel', al: 80, lat: -70 }, { k: 'cart', al: 275, lat: -32 }, { k: 'mattress', al: 555, lat: -118 },
-  { k: 'bin', al: 548, lat: -12 }, { k: 'bin', al: 580, lat: -14 },
+  { k: 'wheelie', al: 548, lat: -12 }, { k: 'wheelie', al: 580, lat: -14 },
   { k: 'trash', al: 120, lat: -22 }, { k: 'can', al: 330, lat: -128 }, { k: 'paper', al: 455, lat: -64 }, { k: 'can', al: 40, lat: -140 }, { k: 'trash', al: 340, lat: -70 },
   /* THE SIDE YARD (Sir, 2026-11-28: "it can fill all the side and back yard too"): the strip between the house and the corner (along 5..60) */
   { k: 'fridge', al: 30, lat: -280 }, { k: 'pallets', al: 32, lat: -370 }, { k: 'barrel', al: 28, lat: -455 }, { k: 'box', al: 30, lat: -530 },
@@ -107702,7 +107702,7 @@ const TWK_JUNK = [
   { k: 'junker', al: 300, lat: -672 }, { k: 'barrel', al: 70, lat: -665 }, { k: 'pallets', al: 150, lat: -668 }, { k: 'sofa', al: 500, lat: -666 },
   { k: 'bikeframe', al: 565, lat: -690 }, { k: 'trash', al: 220, lat: -650 }, { k: 'can', al: 400, lat: -700 }
 ];
-const TWK_JUNK_R = { sofa: 52, tyres: 20, box: 16, cart: 28, bags: 32, bin: 15, fridge: 20, pallets: 32, barrel: 15, junker: 70 };
+const TWK_JUNK_R = { wheelie: 17, sofa: 52, tyres: 20, box: 16, cart: 28, bags: 32, bin: 15, fridge: 20, pallets: 32, barrel: 15, junker: 70 };
 function twkYardAt(al, lat){ const Hd = TWK.hide, e = Hd && Hd.house.e; return e ? edgePt(e, al, lat) : null; }
 function twkYardReady(scene){ return !!(scene.route && scene.route.grid && twkHideout(scene)); }
 /* the worn lawn: dirt and dead grass in patches, seeded off the house (the ground pass, cached) */
@@ -107739,6 +107739,22 @@ function twkJunkDraw(scene, g, J, x, y){
     box(-14, 14, -15, 15, 0, 64, 0xdcd6c0);
     line([15.2, -14, 40], [15.2, 14, 40], 0x9a9480, 1.2); line([15.3, 10, 44], [15.3, 10, 60], 0x8a8a8a, 2.2);
     Q([P(15.2, -14, 0), P(15.2, 14, 0), P(15.2, 14, 7), P(15.2, -14, 5)], 0x8a5a36);
+    return; }
+  /* A HOME WHEELIE BIN (Sir, 2026-11-30: "replace those bins with a home version of a bin. that bin we are using is a municipal bin"): the
+     house kit's wheelieBin made whole -- the household cart at the kerb: its two wheels and axle at the back (toward the house), the body, the
+     handle bar across the back's top, the lid overhanging, a shade darker, hinged at the back -- this one's propped up on the trash that won't fit,
+     a bag's top showing under it. Back to front: wheels, body, handle, the trash, the lid */
+  if(J.k === 'wheelie'){
+    const s0 = (J.al/16) | 0, C = [0x2f4a3a, 0x3a3f46, 0x2e4466][s0 % 3], dk = _pdk(C, 0.7), lidC = _pdk(C, 0.82), H = 54, over = ((J.al/32) | 0) % 2 === 1;
+    for(const su of [-1, 1]){
+      solid(prismH([[su*15 - 3, -24], [su*15 + 3, -24], [su*15 + 3, -12], [su*15 - 3, -12]], 0, 12), 0x1c1d20); }   // (the wheels, at the back)
+    line([-15, -18, 6], [15, -18, 6], 0x5a5e64, 1.6);   // (the axle)
+    box(-15, 15, -16, 18, 2, H, C);                     // (the body)
+    box(-14, 14, 15, 17.5, 8, H - 6, _pdk(C, 0.9));     // (its front's moulded panel)
+    box(-13, 13, -20, -17, H - 4, H + 1, dk);           // (the handle bar, across the back's top)
+    if(over){ box(-12, 12, -10, 14, H, H + 9, 0x1a1b1e); box(-6, 6, 2, 12, H + 9, H + 12, 0x1a1b1e); }   // (the trash that won't go in: a black bag's top)
+    const lz = over ? H + 9 : H;   // (propped: the lid laid on it, its back at the hinge)
+    solid(prismH([[-16.5, -17], [16.5, -17], [16.5, 20], [-16.5, 20]], lz, lz + 2.5), lidC);
     return; }
   if(J.k === 'pallets'){   // (a stack of three wooden pallets: each its deck boards over its runners)
     for(let i = 0; i < 3; i++){ const z = i*10;
@@ -107797,7 +107813,7 @@ function twkJunkDraw(scene, g, J, x, y){
    room's frame through its view -- clear of the driveway (a 0..400) and the front path (the door's lane). [kind, a, b] */
 const TWK_JUNK_ROOM = [
   ['bikeframe', 520, 1440], ['box', 600, 1405], ['bottles', 760, 1520], ['bikewheel', 1150, 1520], ['box', 1440, 1520], ['bottles', 270, 1530], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
-  ['box', 1050, 1420], ['can', 1010, 1530], ['bin', 1300, 1392], ['bin', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
+  ['box', 1050, 1420], ['can', 1010, 1530], ['wheelie', 1300, 1392], ['wheelie', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
   ['paper', 1385, 1525], ['bikewheel', 425, 1490], ['trash', 30, 1545], ['can', 380, 1540] ];
 function twkJunkRoomAt(scene){
   const pk = scene._inside; if(!pk || pk.name !== TW_IN.name || !pk.view) return null;
