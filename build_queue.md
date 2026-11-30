@@ -362,7 +362,7 @@ graph LR
 ## Map to world (natural survey)
 - [?] `map-mirador-creek` Mirador Creek: the stream off the east range (survey's CREEK: from past the east edge down past Mirador to join the Palma River above town), in the world and on the map; the survey has it, the game does not [docs/costa-palma-natural.html]
 - [?] `map-high-tarns` The two high tarns in the north hills (survey LAKES at about (14,-5.6) and (31,-6.0) blocks), west and east of Lake Palma, in the world and on the map (on the map and minimap; in the world they lie past where he or the drone can reach) [docs/costa-palma-natural.html]
-- [ ] `map-river-marsh` The estuary marsh where the Palma River meets Driftwood Beach (the survey's marsh round the mouth, wet patches among reeds), in place of the plain foam [docs/costa-palma-natural.html]
+- [?] `map-river-marsh` The estuary marsh where the Palma River meets Driftwood Beach (the survey's marsh round the mouth, wet patches among reeds), in place of the plain foam [docs/costa-palma-natural.html]
 - [?] `map-east-foothills-world` The east side's rolling foothills down to the sea and its ragged cliff coast built in the world, as the map already draws them (mapTerrain's east raster); the game's east edge is still flat bands [docs/costa-palma-natural.html]
 - [ ] `map-town-relief-world` The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more [docs/costa-palma-natural.html]
 - [?] `map-isle-docks` The keys' docks and rock walls (isleDocks) drawn on the map and minimap; the map shows the islands but none of their docks [docs/costa-palma-natural.html]

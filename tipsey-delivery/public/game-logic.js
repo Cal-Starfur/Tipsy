@@ -3169,6 +3169,51 @@ function peopleSettledSpot(hz){
    the tip physics -- pivot, balance angle, fall reach -- stays matched
    to the art. Contact radius hzBin and the cull extent PROP_EXT.bin
    doubled with it. */
+/* STREET LIVERIES BY HOOD (Sir, 2026-11-30: "lets do some variations on our other props in the same way we have variation of
+   the trees.. like bins and hydrants"): as STREET_TREES -- each hood its mix, each block side one livery (the side nearest the
+   prop, so the whole frontage matches), `mixed` of them rerolled. Paint only: the prop's shape, contact and fall are its own. */
+const STREET_LIVERY = {
+  mixed: 0.15,
+  bin: {
+    looks: {
+      green:  { body: 0x3f5147, bodyDk: 0x2e3d35, band_c: 0xd8dade, lid: 0x4a5d52, lidDk: 0x384539 },
+      black:  { body: 0x2c2e31, bodyDk: 0x1d1f21, band_c: 0xb9a56a, lid: 0x35383c, lidDk: 0x232528 },
+      blue:   { body: 0x2f5f8a, bodyDk: 0x234866, band_c: 0xe8ecef, lid: 0x3a6d99, lidDk: 0x2a5478 },
+      char:   { body: 0x4b4f54, bodyDk: 0x36393d, band_c: 0x9aa1a8, lid: 0x575c62, lidDk: 0x40444a },
+      terra:  { body: 0x8a4b33, bodyDk: 0x693726, band_c: 0x2f2a26, lid: 0x965740, lidDk: 0x6f3f2d },
+      beach:  { body: 0xe6e2d6, bodyDk: 0xc9c4b5, band_c: 0x2f8a8a, lid: 0x2f8a8a, lidDk: 0x226b6b } },
+    mix: { "The Flats": [["green", 0.7], ["black", 0.3]], "Boardwalk": [["beach", 0.6], ["blue", 0.4]],
+           "Old Town": [["black", 0.6], ["terra", 0.4]], "Scooter Row": [["blue", 0.6], ["char", 0.4]],
+           "University": [["green", 0.5], ["blue", 0.5]], "Warehouse Dist.": [["char", 0.7], ["green", 0.3]],
+           "Sunset Terrace": [["terra", 0.6], ["black", 0.4]], "The Bluffs": [["black", 0.5], ["green", 0.5]],
+           "Meridian Hts.": [["char", 0.6], ["black", 0.4]], "Market Dist.": [["green", 0.5], ["terra", 0.5]],
+           "Little Harbor": [["blue", 0.6], ["beach", 0.4]], "Palm Gardens": [["beach", 0.5], ["green", 0.5]] } },
+  hydrant: {
+    looks: {   // (lt, mid, top, dk, rim: its turned pieces' lit, body, tops, shade and rim tones)
+      red:      { lt: 0xd65a4b, mid: 0xb5342b, top: 0xc54639, dk: 0x8a2822, rim: 0x6c1f1a },
+      yellow:   { lt: 0xf2cf55, mid: 0xd9a92a, top: 0xe6bc3c, dk: 0xa77f1c, rim: 0x7c5d14 },
+      silver:   { lt: 0xd7dade, mid: 0xa9aeb4, top: 0xc0c4c9, dk: 0x7c8187, rim: 0x5a5e63 },
+      green:    { lt: 0x5f9a6a, mid: 0x3f7a4c, top: 0x4c8a59, dk: 0x2c5a37, rim: 0x1f4027 },
+      redWhite: { lt: 0xd65a4b, mid: 0xb5342b, top: 0xeeeae2, dk: 0x8a2822, rim: 0x6c1f1a },
+      blue:     { lt: 0x5c8fc4, mid: 0x356da5, top: 0x4680b8, dk: 0x26507b, rim: 0x1b3a59 } },
+    mix: { "The Flats": [["red", 0.8], ["redWhite", 0.2]], "Boardwalk": [["yellow", 0.6], ["blue", 0.4]],
+           "Old Town": [["red", 0.5], ["green", 0.5]], "Scooter Row": [["yellow", 0.6], ["silver", 0.4]],
+           "University": [["redWhite", 0.6], ["red", 0.4]], "Warehouse Dist.": [["yellow", 0.7], ["silver", 0.3]],
+           "Sunset Terrace": [["red", 0.6], ["yellow", 0.4]], "The Bluffs": [["silver", 0.5], ["red", 0.5]],
+           "Meridian Hts.": [["silver", 0.6], ["redWhite", 0.4]], "Market Dist.": [["green", 0.6], ["red", 0.4]],
+           "Little Harbor": [["blue", 0.5], ["yellow", 0.5]], "Palm Gardens": [["red", 0.5], ["yellow", 0.5]] } } };
+/* the look a prop of `kind` takes at world (x, y): its hood's mix rolled once for its block side (the frontage nearest it), then
+   rerolled for `mixed` of the props by their own place */
+function streetLivery(kind, x, y){
+  const L = STREET_LIVERY[kind]; if(!L) return null;
+  const hd = hoodAtWorld(x, y), M = (hd && L.mix[hd.n]) || null; if(!M) return null;
+  const bi = Math.floor(x/BLOCK), bj = Math.floor(y/BLOCK), u = x/BLOCK - bi - 0.5, v = y/BLOCK - bj - 0.5;
+  const side = Math.abs(u) > Math.abs(v) ? (u > 0 ? 1 : 3) : (v > 0 ? 2 : 0);   // (the frontage it stands on)
+  const pick = r => { for(const [k, w] of M){ if(r < w) return k; r -= w; } return M[M.length - 1][0]; };
+  const rs = mulberry32(((bi*73856093) ^ (bj*19349663) ^ (side*83492791) ^ (kind === "bin" ? 0x5b1 : 0x4d7)) >>> 0);
+  const rp = mulberry32(((Math.round(x)*7919) ^ (Math.round(y)*104729) ^ 0x1e7) >>> 0);
+  return L.looks[rp() < STREET_LIVERY.mixed ? pick(rp()) : pick(rs())];
+}
 const BIN = {
   scale: 2,
   height: 68, baseR: 22, lidR: 26, band: 6,
@@ -107745,7 +107790,7 @@ function twkJunkDraw(scene, g, J, x, y){
      handle bar across the back's top, the lid overhanging, a shade darker, hinged at the back -- this one's propped up on the trash that won't fit,
      a bag's top showing under it. Back to front: wheels, body, handle, the trash, the lid */
   if(J.k === 'wheelie'){
-    const s0 = (J.al/16) | 0, C = [0x2f4a3a, 0x3a3f46, 0x2e4466][s0 % 3], dk = _pdk(C, 0.7), lidC = _pdk(C, 0.82), H = 54, over = ((J.al/32) | 0) % 2 === 1;
+    const s0 = (J.al/16) | 0, C = [0x2f4a3a, 0x3a3f46, 0x2e4466][s0 % 3], dk = _pdk(C, 0.7), lidC = _pdk(C, 0.82), H = 54, over = false;   // (lids shut -- Sir, 2026-11-30: "these bins dont need an open gap the lid should be closed")
     /* (the wheels, at the back: round -- a tyre, its tread round it and the face toward the eye with its grey hub; axle across u. Sir, 2026-11-30:
        "make the wheels actually round not square") */
     const wr = 6.5, wv = -18, N = 14, ring = (u) => { const o = []; for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; o.push(P(u, wv + Math.cos(t)*wr, wr + Math.sin(t)*wr)); } return o; };
@@ -121911,6 +121956,24 @@ class WorldScene extends Phaser.Scene {
           for(const [out, col] of [[110, 0x9fcfdc], [0, 0xf0e2ae], [-BLOCK*0.24, 0x8fbf7a], [-BLOCK*0.5, 0x7aad69]]){
             const ring = ncIsleRing(I, out).map(p => this.W(p.x, p.y, 0));
             for(let k = 0; k < ring.length; k++) this.quadOn(g, [c, ring[k], ring[(k + 1) % ring.length]], col); } }
+        /* THE RIVER'S MARSH (marshCells): damp sand under all of it, then the grass mats, the pools (a shore, water, a glint), the
+           reeds (a clump of blades, a few seed heads) -- on the sand, either side of the channel */
+        { const MC = marshCells(r.grid), cxm = this.camX, cym = this.camY;
+          if(MC.length && Math.abs(MC[0].y - cym) < span + 4*BLOCK){
+            const vis = MC.filter(c => Math.abs(c.x - cxm) < span && Math.abs(c.y - cym) < span);
+            const fan = (pts, z, col, al) => { const P = pts.map(p => this.W(p.x, p.y, z)); if(!onScreen(P)) return; let ax = 0, ay = 0; for(const p of pts){ ax += p.x; ay += p.y; }
+              const c = this.W(ax/pts.length, ay/pts.length, z); for(let k = 0; k < P.length; k++) this.quadOn(g, [c, P[k], P[(k + 1) % P.length]], col, al == null ? 1 : al); };
+            for(const c of vis) fan(marshBlob(c, 70), 0.05, 0xd6c08c, 0.45);                                  // the damp sand round each
+            for(const c of vis) if(c.kind === 'damp') fan(marshBlob(c, 10), 0.06, 0xb39a6a, 0.6);
+            for(const c of vis) if(c.kind === 'grass' || c.kind === 'reeds'){ fan(marshBlob(c, 20), 0.07, 0xa4a76a, 0.9); fan(marshBlob(c, -c.r*0.35), 0.08, 0x8f985c, 0.9); }
+            for(const c of vis) if(c.kind === 'pool'){ fan(marshBlob(c, 25), 0.07, 0x9a8f63); fan(marshBlob(c, 0), 0.08, 0x86bfd3); fan(marshBlob(c, -c.r*0.4), 0.09, 0x74b2cb);
+              const q = this.W(c.x - c.r*0.2, c.y - c.r*0.25, 0.1); g.fillStyle(0xe6f4f8, 0.7); g.fillEllipse(q.x, q.y, c.r*0.5*this.K, c.r*0.12*this.K); }
+            /* the reeds and the grass's tufts: blades up from the mat, seed heads on the reeds */
+            g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);
+            for(const c of vis){ if(c.kind !== 'reeds' && c.kind !== 'grass') continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
+              for(let i = 0; i < n; i++){ const a = c.rot + i*2.4, rr = c.r*0.45*((i*37 % 10)/10), bx = c.x + Math.cos(a)*rr, by = c.y + Math.sin(a)*rr*0.85, h = H*(0.7 + 0.3*((i*53 % 10)/10)), lean = ((i % 3) - 1)*10;
+                const A = this.W(bx, by, 0.1), T = this.W(bx + lean, by - lean*0.5, h); g.lineBetween(A.x, A.y, T.x, T.y);
+                if(c.kind === 'reeds' && i % 3 === 0){ g.fillStyle(0x6b4a2c, 1); g.fillEllipse(T.x, T.y, 3*this.K, 9*this.K); } } } } }
         /* Driftwood Lagoon: its wet sand, its water, its still middle */
         if(Math.abs(this.camY - ncGeo(r.grid).yIn) < span + BLOCK && this.camX > NC_LAGOON.x0*BLOCK - span && this.camX < NC_LAGOON.x1*BLOCK + span)
           for(const [out, col] of [[70, 0xd8c690], [0, 0x86bfd3], [-BLOCK*0.08, 0x74b2cb]])
@@ -143308,7 +143371,8 @@ class WorldScene extends Phaser.Scene {
          cylinder -- lit on the left, a highlight strip, the shade side right -- and the eye is ASKED of W (SP13): fA/fB is
          the local direction toward the eye, rA/rB screen-right, so all four facings read the same. Outlets pointing away
          are painted before the body, those toward the eye after it, their caps beyond. */
-      const C_LT = 0xd65a4b, C_MID = HH.cap, C_TOP = 0xc54639, C_DK = HH.capDk, C_RIM = 0x6c1f1a;
+      const HL = streetLivery("hydrant", x, y) || STREET_LIVERY.hydrant.looks.red;   // (its hood's livery: STREET_LIVERY)
+      const C_LT = HL.lt, C_MID = HL.mid, C_TOP = HL.top, C_DK = HL.dk, C_RIM = HL.rim;
       const N_TOP = 0x5b5f67, N_DK = 0x26282c;
       const at = (R, th, h) => { const c = Math.cos(th)*R, s = Math.sin(th)*R; return W(c*fA + s*rA, c*fB + s*rB, h); };
       const arc = (R, h, t0, t1, n) => { const P = []; for(let k = 0; k <= n; k++) P.push(at(R, t0 + (t1 - t0)*k/n, h)); return P; };
@@ -144099,7 +144163,7 @@ class WorldScene extends Phaser.Scene {
          the fall, and plays the same role the old per-tile rotation
          did. The lid rides shut until phi crosses the balance angle,
          then springs open — same trigger that flings the trash. */
-      const B = BIN, K = this.K, bs = BIN.scale;
+      const B = Object.assign({}, BIN, streetLivery("bin", x, y)), K = this.K, bs = BIN.scale;   // (its hood's livery: STREET_LIVERY)
       const seed = ((Math.round(x)*7919) ^ (Math.round(y)*104729) ^ 0x8177) >>> 0;
       const rng = mulberry32(seed);
       /* a BOX squared to the curb — seeded quarter (faces street, walk,
@@ -162399,6 +162463,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
       for(const dk of D.decks) cband(dk.x0, dk.y0, dk.x1, dk.y1, "#b98a5e");
       if(D.boat){ const bt = D.boat, hb = harborBoatBeam(bt.kind, bt.L)/2; cband(bt.x - bt.L/2, bt.y - hb, bt.x + bt.L/2, bt.y + hb, "#f6f3ea"); } }
     cpoly(ncLagoonRing(grid), "#86bfd3");
+    for(const c of marshCells(grid)) if(c.kind !== 'damp') cpoly(marshBlob(c, 20), c.kind === 'pool' ? "#86bfd3" : "#9aa96a");   // THE RIVER'S MARSH
     for(const pc of riverPieces(grid)) if(pc.map) cpoly(pc.pts, "#" + pc.col.toString(16).padStart(6, "0"));   // THE PALMA RIVER
   } else {
     cband(cX0 - BOARD - SANDW, cY0, cX0 - BOARD, cY1 + BOARD, "#f0e2ae");           // west beach — Sunset Shore
@@ -164274,6 +164339,32 @@ function tarnRing(T, out, n = 32){ const B = BLOCK, pts = [], c = Math.cos(T[4])
     pts.push({ x: T[0]*B + ex*c - ey*s, y: T[1]*B + ex*s + ey*c }); } return pts; }
 function tarnClash(x0, x1, y0, y1){ const B = BLOCK; for(const T of NC_TARNS){ const r = Math.max(T[2], T[3])*B*1.4 + 300;
   if(x1 > T[0]*B - r && x0 < T[0]*B + r && y1 > T[1]*B - r && y0 < T[1]*B + r) return true; } return false; }
+/* THE RIVER'S MARSH (the natural survey's estuary marsh; Sir, 2026-11-30 "ok lets do the river marsh"): where the Palma River runs
+   out over Driftwood Beach, the sand either side of its channel goes to marsh -- damp dark sand, mats of salt grass, still pools,
+   clumps of reeds -- thickest by the channel, thinning out over a block or so, short of the waterline and of Driftwood Lagoon.
+   Laid on a fixed lattice off the place (never time): marshCells(grid) -> [{ x, y, r, kind, rot, seed }] */
+const RIVER_MARSH = { cell: 230, reach: 1.0, sea: 30, keep: 0.8 };   // (sea: to the waterline itself -- Sir, 2026-11-30 "no hard line, all the way to the water line")
+let _marsh = null;
+function marshCells(grid){
+  if(_marsh && _marsh.grid === grid) return _marsh.list;
+  const list = [], RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand);
+  if(!r){ _marsh = { grid, list }; return list; }
+  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 1.6*B, x1 = Math.min(cx + 1.6*B, NC_LAGOON.x0*B - 200);
+  for(let y = y0; y < r.y + r.len; y += M.cell) for(let x = x0; x < x1; x += M.cell){
+    const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
+    const d = Math.abs(jx - cx); if(d < ch) continue;
+    const wl = coastSeaY(grid, jx); if(jy > wl - M.sea) continue;
+    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = 1 - mtSm(0.2*B, reach, d - ch), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
+    if(k < M.keep) continue;
+    const roll = mtH2(Math.round(jx), Math.round(jy), 411), rot = roll*Math.PI*2, wet = 1 - mtSm(0, 700, wl - jy);   // (wet: 1 at the waterline)
+    const kind = wet > 0.4 ? (roll < 0.45 ? 'pool' : 'damp') : k > 1.05 && roll < 0.2 ? 'pool' : roll < 0.55 ? 'grass' : roll < 0.8 ? 'damp' : 'reeds';   // (by the water: wet sand and tide pools)
+    list.push({ x: jx, y: jy, r: M.cell*(0.3 + 0.3*mtH2(Math.round(jx), Math.round(jy), 413))*(kind === 'pool' ? 1.2 : 1), kind, rot, seed: Math.floor(roll*1e6) });
+  }
+  _marsh = { grid, list }; return list;
+}
+/* its blob: a wobbly ring round a cell */
+function marshBlob(c, out = 0, n = 16){ const pts = []; for(let i = 0; i < n; i++){ const a = c.rot + i/n*Math.PI*2, w = 0.84 + 0.1*Math.sin(a*2 + c.seed*0.001) + 0.06*Math.sin(a*5 + c.seed*0.003);
+  pts.push({ x: c.x + Math.cos(a)*(c.r*w + out), y: c.y + Math.sin(a)*(c.r*w + out)*0.85 }); } return pts; }
 function ncPalmaClash(yP, x0, x1, y0, y1){
   const B = BLOCK, L = NC_PALMA, cx = L.x*B, cy = L.y*B, m = 0.12*B;
   if(x1 > cx - L.rx*B*1.2 - m && x0 < cx + L.rx*B*1.2 + m && y1 > cy - L.ry*B*1.2 - m && y0 < cy + L.ry*B*1.2 + m) return true;
