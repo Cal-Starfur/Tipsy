@@ -34450,14 +34450,28 @@ function lrHold(s){
       const e2 = [e3[1]*e1[2] - e3[2]*e1[1], e3[2]*e1[0] - e3[0]*e1[2], e3[0]*e1[1] - e3[1]*e1[0]];
       const on = (t, n, df) => [0, 1, 2].map(k => c0[k] + e1[k]*t + e2[k]*n + e3[k]*s3*(df || 0));
       const bout = (t, r, w) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; o.push(on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, -w), on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, w)); } return o; };
-      const n0 = on(19.5, 0, 1), u = e1, L = Math.max(Dl - 19.5 + 7, 24);
+      const n0 = on(25.5, 0, 1), u = e1, L = Math.max(Dl - 25.5 + 7, 20);   // (the body a third bigger, Sir 2026-11-30: "make the body of the guitar bigger")
       const pt = t => [n0[0] + u[0]*t, n0[1] + u[1]*t, n0[2] + u[2]*t];
       const cube = (q, w) => box(q[0] - w, q[0] + w, q[1] - w*0.6, q[1] + w*0.6, q[2] - w, q[2] + w);
-      hull(g, at, bout(0, 9.5, 1.6), 0xd8782c); hull(g, at, bout(5.5, 7, 1.62), 0xd8782c); hull(g, at, bout(13, 7.2, 1.6), 0xe8923a);
-      hull(g, at, bout(10, 2.5, 0.2).map((q, k) => on(10 + Math.cos(Math.floor(k/2)/16*Math.PI*2)*2.5, Math.sin(Math.floor(k/2)/16*Math.PI*2)*2.4, 1.8)), 0x2a1c14);
-      hull(g, at, [on(-3.5, -4, 1.6), on(-3.5, 4, 1.6), on(-2, -4, 2.3), on(-2, 4, 2.3)], 0x3a2a1c);
+      /* THE STRAP (Sir, 2026-11-30: "add a strap where I drew it"): a black band (brown leather was lost against his skin) from the neck's heel up over his far shoulder, and from
+         his near shoulder down to the tail of the body -- each lying on his chest on its way (through a point over his front, never through
+         him), under the guitar's ends, under his strumming arm (the hip piece is) */
+      { const shX = (at.hipR || 8)*1.02, shH = (at.shoulderZ || at.hipH + 30) + 1, band = (A, B) => { const o = []; for(const q of [A, B]) for(const dx of [-1.3, 1.3]) for(const dh of [-1.3, 1.3]) for(const dfv of [-0.5, 0.5]) o.push([q[0] + dx, q[1] + dfv, q[2] + dh]); return o; };
+        const run = (from, sx) => { const top = [sx*shX*0.8, 2, shH], mid = [(from[0] + top[0])/2, 8.5, (from[2] + top[2])/2]; hull(g, at, band(from, mid), 0x2a2c30); hull(g, at, band(mid, top), 0x1e2024); };
+        run(on(25.5, 0, 1.2), -sd); run(on(-12.6, 0, 1.2), sd); }
+      hull(g, at, bout(0, 12.6, 2), 0xd8782c); hull(g, at, bout(7.5, 9.2, 2.02), 0xd8782c); hull(g, at, bout(17, 9.6, 2), 0xe8923a);
+      hull(g, at, bout(13, 3.3, 0.2).map((q, k) => on(13 + Math.cos(Math.floor(k/2)/16*Math.PI*2)*3.3, Math.sin(Math.floor(k/2)/16*Math.PI*2)*3.2, 2.2)), 0x2a1c14);
+      hull(g, at, [on(-4.8, -5.4, 2), on(-4.8, 5.4, 2), on(-2.8, -5.4, 2.7), on(-2.8, 5.4, 2.7)], 0x3a2a1c);
       hull(g, at, cube(n0, 1.6).concat(cube(pt(L), 1.3)), 0x3a2a1c);
-      hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); } });
+      hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); 
+      /* HIS FRETTING HAND CLOSED ROUND THE NECK (Sir, 2026-11-30: "let's fix the neck hand so he is holding it"): his forearm ends behind
+         the neck, so the hand is drawn here, on it -- the palm and fingers wrapped over the neck's front at his hand's place on the line, the
+         knuckles a darker ridge along the top, the thumb's tip showing below */
+      if(at.farHand && at.skin){ const sk = at.skin.c, skd = at.skin.dk != null ? at.skin.dk : sk, t = Dl;
+        const blk = (t0, t1, n0b, n1b, d0, d1) => { const o = []; for(const tt of [t0, t1]) for(const nn of [n0b, n1b]) for(const dd of [d0, d1]) o.push(on(tt, nn, dd)); return o; };
+        hull(g, at, blk(t - 1.4, t + 1.4, -3.2, -1.6, -1.4, 1.2), skd);
+        hull(g, at, blk(t - 3.2, t + 3.2, -2.2, 2.6, 0.6, 3.2), sk);
+        hull(g, at, blk(t - 3.2, t + 3.2, 1.8, 2.8, 2.2, 3.4), skd); }} });
 }
 function lrBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -34483,7 +34497,7 @@ function lrPose(s, m, now, P){
   if(s.look !== 'visitor'){
     if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Marcus at the counter: both hands on it)
     /* Otis: the guitar across him, his right hand strumming, his head nodding to it */
-    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; return; }
+    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; P.hipLate = true; return; }
     /* Jade: a crate in her hands walking; at a bin or the shelves, a hand down filing the new stock */
     if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.3 + 0.08*w]; P.bend = [0.25, 0.6]; P.headTilt = 0.3; return; }
     P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.crate; return;
@@ -34506,7 +34520,7 @@ function lrDrawState(s, m, now, q){
     /* (out of the door with what they paid for; carried to the counter before paying, never out unpaid) */
     if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; lrCarry(P, H); q.pose = P; } }
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.crate };
-    else if(s.id === 'player') q.pose = { lift: [0.22, 0.05], bend: [0.9, 1.25], armOut: [0.45, 0], hip: H.guitar }; }
+    else if(s.id === 'player') q.pose = { lift: [0.22, 0.05], bend: [0.9, 1.25], armOut: [0.45, 0], hip: H.guitar, hipLate: true }; }
 }
 walkinStaff(LR_IN.name, [
   { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
@@ -106716,7 +106730,7 @@ function twkBrawl(){
      'rack'  inside (sceneDissolve into the Tweakers' room): he hangs on the rack's middle hook (twkHungDraw), the top of his head off as the others';
              one of them pulls his memory core up out of it ("Jackpot."), and his eyes go X
      then the message (twkLostCard) and "Start over": back to the save point, where he took the SOS (TWK.save), the clock fresh */
-const TWK_LOST = { fallMs: 700, sayAt: 900, dragAt: 2600, dragV: 0.09, coreAt: 900, coreMs: 1300, xAt: 2700, cardAt: 4000 };
+const TWK_LOST = { headEnd: 150, footEnd: 30, lift: 26, fallMs: 700, sayAt: 900, dragAt: 2600, dragV: 0.09, coreAt: 900, coreMs: 1300, xAt: 2700, cardAt: 4000 };
 function twkLose(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow || (R.stage !== 'standoff' && R.stage !== 'brawl')) return;
   hospSayCard(null);
@@ -106736,7 +106750,7 @@ function twkLostPose(now){
   const P = L.path, d = Math.min(P.len, (now - L.d0)*TWK_LOST.dragV); let k = 0, acc = 0;
   while(k < P.pts.length - 2 && acc + P.seg[k] < d){ acc += P.seg[k]; k++; }
   const A = P.pts[k], B = P.pts[k + 1], f = P.seg[k] ? (d - acc)/P.seg[k] : 1, mv = Math.atan2(B.y - A.y, B.x - A.x);
-  return { x: A.x + (B.x - A.x)*f, y: A.y + (B.y - A.y)*f, th: mv + Math.PI, mv, pose: FIGHT_DOWN, there: d >= P.len };   // (his feet trailing: he faces back the way he is dragged)
+  return { x: A.x + (B.x - A.x)*f, y: A.y + (B.y - A.y)*f, th: mv + Math.PI, mv, pose: Object.assign({}, FIGHT_DOWN, { hover: TWK_LOST.lift }), there: d >= P.len };   // (his feet trailing: he faces back the way he is dragged)
 }
 function twkLostTick(scene, ow, now, dt){
   const R = TWK, L = R.lostG; if(!L) return;
@@ -106753,11 +106767,15 @@ function twkLostTick(scene, ow, now, dt){
     return; }
   if(L.ph === 'drag'){
     const P = twkLostPose(now); if(!P) return;
-    /* the two at his shoulders, walking backward, their hands down to his wrists; the third ahead to the door */
+    /* (one at his hands, over his head, walking backward to the door; one at his feet, walking after, facing the way -- Sir, 2026-11-30: "we don't
+       need 2 guys next to each other one should get the hands one gets the feet"; he is carried a little off the ground between them, TWK_LOST.lift.
+       He lies feet at his place, head and hands up the way they go); the third ahead to the door */
     const ca = Math.cos(P.mv), sa = Math.sin(P.mv);
     R.gang.forEach((m, i) => {
-      if(i < 2){ const sd = i ? -1 : 1; m.x = P.x + ca*48 - sa*sd*24; m.y = P.y + sa*48 + ca*sd*24; m.th = P.mv + Math.PI; m.mv = !P.there; m.reach = [34, 36]; }
-      else { const at = twkStepOn(scene, m, Hs.step.x, Hs.step.y, PEOPLE_WALK_V*1.2, dt); if(at){ m.mv = false; m.th = Math.atan2(P.y - m.y, P.x - m.x); } } });
+      if(i === 0){ m.x = P.x + ca*TWK_LOST.headEnd; m.y = P.y + sa*TWK_LOST.headEnd; m.th = P.mv + Math.PI; m.mv = !P.there; m.reach = [30, TWK_LOST.lift + 14]; }
+      else if(i === 1){ m.x = P.x - ca*TWK_LOST.footEnd; m.y = P.y - sa*TWK_LOST.footEnd; m.th = P.mv; m.mv = !P.there; m.reach = [30, TWK_LOST.lift + 10]; }
+      else { const D = { x: Hs.step.x + Hs.T.x*70, y: Hs.step.y + Hs.T.y*70 };   // (ahead, quick, to the door's side: holding it, out of their way)
+        const at = twkStepOn(scene, m, D.x, D.y, PEOPLE_WALK_V*2.2, dt); if(at){ m.mv = false; m.th = Math.atan2(P.y - m.y, P.x - m.x); } } });
     if(P.there && !L.inT){ L.inT = now; twkLostInside(scene); }
     return; }
   if(L.ph === 'rack'){
@@ -133492,11 +133510,15 @@ class WorldScene extends Phaser.Scene {
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
     if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
-    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
+    const hipArgs = () => ({ G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ, skin: pSkin });
+    if(pose && pose.hip && !pose.hipLate) pose.hip(g, hipArgs());   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
     /* (pose.armsLate: both hands up at the face -- Gideon's to his head, msDistressPose -- both arms over the head when they face the eye) */
     if(farFront && !noArms && !farLate){ PT && PT('farArmFront'); arm(-nearSide, false, 'front'); }
+    /* (pose.hipLate: the hip piece over the far arm too, still under the near one -- Otis's guitar, Sir, 2026-11-30: "you still have the arm
+       drawn over the neck": his far forearm runs in behind the neck, the hand the guitar draws on it) */
+    if(pose && pose.hip && pose.hipLate) pose.hip(g, hipArgs());
     PT && PT('held');
     if(onBeforeCarryArm) onBeforeCarryArm(); // torso/legs already drawn, carrying arm not yet —
     // anything drawn here sits on top of the body but UNDER the carrying arm specifically
