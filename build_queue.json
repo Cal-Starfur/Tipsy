@@ -2271,6 +2271,70 @@
 "group": "Flats dead space",
 "deps": [],
 "status": "built"
+},
+{
+"id": "map-mirador-creek",
+"title": "Mirador Creek: the stream off the east range (survey's CREEK: from past the east edge down past Mirador to join the Palma River above town), in the world and on the map; the survey has it, the game does not",
+"spec": "docs/costa-palma-natural.html",
+"deps": [],
+"status": "pending",
+"group": "Map to world (natural survey)"
+},
+{
+"id": "map-high-tarns",
+"title": "The two high tarns in the north hills (survey LAKES at about (14,-5.6) and (31,-6.0) blocks), west and east of Lake Palma, in the world and on the map",
+"spec": "docs/costa-palma-natural.html",
+"deps": [],
+"status": "pending",
+"group": "Map to world (natural survey)"
+},
+{
+"id": "map-river-marsh",
+"title": "The estuary marsh where the Palma River meets Driftwood Beach (the survey's marsh round the mouth, wet patches among reeds), in place of the plain foam",
+"spec": "docs/costa-palma-natural.html",
+"deps": [],
+"status": "pending",
+"group": "Map to world (natural survey)"
+},
+{
+"id": "map-east-foothills-world",
+"title": "The east side's rolling foothills down to the sea and its ragged cliff coast built in the world, as the map already draws them (mapTerrain's east raster); the game's east edge is still flat bands",
+"spec": "docs/costa-palma-natural.html",
+"deps": [],
+"status": "pending",
+"group": "Map to world (natural survey)"
+},
+{
+"id": "map-town-relief-world",
+"title": "The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more",
+"spec": "docs/costa-palma-natural.html",
+"deps": [],
+"status": "pending",
+"group": "Map to world (natural survey)"
+},
+{
+"id": "map-isle-docks",
+"title": "The keys' docks and rock walls (isleDocks) drawn on the map and minimap; the map shows the islands but none of their docks",
+"spec": "docs/costa-palma-natural.html",
+"deps": [],
+"status": "pending",
+"group": "Map to world (natural survey)"
+},
+{
+"id": "map-south-mole",
+"title": "The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper",
+"spec": "docs/costa-palma-natural.html",
+"deps": [],
+"status": "pending",
+"group": "Map to world (natural survey)"
+},
+{
+"id": "map-town-palette",
+"title": "Decide: the map's town in the survey's colours (lilac / cream lots) or the game's own -- asked 2026-11-29, no answer yet",
+"spec": "docs/costa-palma-natural.html",
+"deps": [],
+"status": "blocked",
+"group": "Map to world (natural survey)"
 }
 ],
 "meta": {
