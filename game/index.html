@@ -36109,6 +36109,8 @@ const LR_FAMILY = (() => {
 /* A CUSTOMER'S VISIT (Pelican Photo's way: reach ONCE, then do something with it): they flip through the bins, look along the shelves or the
    new releases on the wall, listen to a record at the listening bar, stand a while for Otis's playing, or look at the window; some take a
    record from the bins or the wall -- they pay at the counter and go out of the door with it under their arm */
+/* (the mic's head, at Otis's mouth from his singing post) */
+const LR_MIC_Z = 108;
 const LR_SHOW = ['bins', 'shelves', 'new', 'listen', 'otis', 'window'];
 const LR_TAKE = { bins: ['lp'], shelves: ['lp'], new: ['lp'] };
 const LR_TINT = [0xe0483c, 0xe8c34a, 0x4aa3e0, 0xf2ece0, 0x3f7a5a, 0x8a5aa8, 0x2a2c30];
@@ -36199,7 +36201,7 @@ function lrPose(s, m, now, P){
   if(s.look !== 'visitor'){
     if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Marcus at the counter: both hands on it)
     /* Otis: the guitar across him, his right hand strumming, his head nodding to it */
-    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; P.hipLate = true; return; }
+    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = m.task === 1 && !m.path ? -0.04 + 0.03*Math.sin(now*0.006) : 0.2 + 0.04*Math.sin(now*0.004);   /* (at the mic, posts[1]: his head up to it, singing; at home, turned to us, down to his playing) */ P.hip = H.guitar; P.hipLate = true; return; }
     /* Jade: a crate in her hands walking; at a bin or the shelves, a hand down filing the new stock */
     if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.3 + 0.08*w]; P.bend = [0.25, 0.6]; P.headTilt = 0.3; return; }
     P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.crate; return;
@@ -36227,7 +36229,7 @@ function lrDrawState(s, m, now, q){
 walkinStaff(LR_IN.name, [
   { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
   { id: 'floor', role: 'sales assistant', seed: 0x0b902, lookFn: () => LR_FAMILY.jade, posts: [[150, 226, Math.PI/2, 6000, true], [300, 386, Math.PI/2, 6000, true], [220, 80, -Math.PI/2, 5000, true], [640, 80, -Math.PI/2, 4000, true]] },
-  { id: 'player', role: 'musician', seed: 0x0b903, lookFn: () => LR_FAMILY.otis, posts: [[700, 540, Math.PI*0.4, 20000, true], [680, 570, Math.PI*0.45, 12000, true]] },
+  { id: 'player', role: 'musician', seed: 0x0b903, lookFn: () => LR_FAMILY.otis, posts: [[646, 560, Math.PI*0.4, 16000, true], [650, 552, 0, 12000, true]]   /* (one place at the mic, Sir 2026-11-30: "he can turn like this towards us but when he sings he should sing into the microphone": turned to us to play, a half step and a turn to the mic to sing) */ },
   { id: 'customer-1', role: 'customer', seed: 0x0b911, look: 'visitor', life: 'browse', only: LR_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0b912, look: 'visitor', life: 'browse', only: LR_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0b913, look: 'visitor', life: 'browse', only: LR_SHOW },
@@ -69982,9 +69984,12 @@ function houseCanopy(fn){
       const body = (cz, r) => { const pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(752 + Math.cos(t)*r, 470, cz + Math.sin(t)*r)); } poly(pts, '#c2452e', '#8a2e24', 0.8); };
       body(26, 12); body(42, 9.6); discF(752, 470.2, 36, 3.2, blk); box(742.6, 745.4, 468, 470, 50, 86, '#3a2a1c', '#3a2a1c', '#2a1c14'); box(741.6, 746.4, 468, 470, 86, 94, '#2a1c14', '#2a1c14', '#1c1410');
       tube(752, 467, 86, 752, 462, 62, 0.8, blk); } });
-    items.push({ a: 640, b: 534, z: 0, solids: [{ name: 'mic stand', c: [640, 534], r: 10, h: 150 }], draw: () => {
-      plateCircle(640, 534, 0.5, 10, '#3a3e44', blk, 0.6); cyl(640, 534, 0, 120, 1.2, blk, '#3a3e44'); tube(640, 534, 120, 662, 548, 140, 1, blk);
-      ball(664, 549, 143, 2.6, '#3a3e44', '#6a7076'); } });
+    /* (the mic where it was, its stand round behind it: Otis sings into it from his second post (650, 552, facing east), three-quarters to
+       the eye -- Sir, 2026-11-30: "when he sings he should sing into the microphone where it is now". Keyed at the base, after him: the mic
+       head before his face) */
+    items.push({ a: 690, b: 528, z: 0, solids: [{ name: 'mic stand', c: [690, 528], r: 10, h: 120 }], draw: () => {
+      plateCircle(690, 528, 0.5, 10, '#3a3e44', blk, 0.6); cyl(690, 528, 0, 118, 1.2, blk, '#3a3e44'); tube(690, 528, 118, 668, 549, LR_MIC_Z - 2, 1, blk);
+      tube(668, 549, LR_MIC_Z - 2, 665, 551, LR_MIC_Z, 1.2, blk); ball(664, 551, LR_MIC_Z + 1, 2.8, '#3a3e44', '#6a7076'); } });
 
     walkinStaffSolids(items, LR_IN.name);
     depthSort(items);
