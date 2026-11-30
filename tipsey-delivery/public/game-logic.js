@@ -107206,16 +107206,20 @@ function twkWonTick(scene, ow, now, dt){
     if(m) hospSayCard({ who: "Tweaker", say: "Okay, okay! Take your toaster.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => ({ x: m.x, y: m.y, z: 0, h: 60 }) }); }
   if(u > TWK_WIN.doorAt && !W.door){ W.door = true; R.gdTo = 1; if(typeof sfxThump === "function") sfxThump(0.2); }
   if(u > TWK_WIN.slideAt && !W.slide){ W.slide = true; R.slideTo = 1; }
-  if(u > TWK_WIN.tipAt && !W.tip){ W.tip = true;
+  if(u > TWK_WIN.slideAt && !W.tip){ W.tip = true;   // (laid out as the doors open: he is seen sat in the load bay till he rolls, at tipAt)
     /* Tipsey out of the garage's mouth, down the drive, to Gideon's side -- the existing walk out (stage 'out', then the thanks) */
-    const M = Gd ? Gd.mouth : Hs.gate, n = Hs.n, drive = { x: M.x + n.x*300, y: M.y + n.y*300 }, start = Gd ? { x: M.x + Gd.inDir.x*70, y: M.y + Gd.inDir.y*70 } : Hs.inside;   // (out of the van's open rear doors, deeper in the garage)
+    /* (from in the van's load bay, out of its open rear doors onto the garage floor, then out of the garage) */
+    const v = twkVanAt(now), fa = v ? v.fdir*Math.PI/2 : 0, VB = v ? { x: v.x, y: v.y, fx: Math.cos(fa), fy: Math.sin(fa), hl: CARC.len/2 } : null; R.vanBay = VB;
+    const M = Gd ? Gd.mouth : Hs.gate, n = Hs.n, drive = { x: M.x + n.x*300, y: M.y + n.y*300 };
+    const start = VB ? { x: VB.x - VB.fx*(VB.hl - 45), y: VB.y - VB.fy*(VB.hl - 45) } : Gd ? { x: M.x + Gd.inDir.x*70, y: M.y + Gd.inDir.y*70 } : Hs.inside;
+    const outOf = VB ? { x: VB.x - VB.fx*(VB.hl + 30), y: VB.y - VB.fy*(VB.hl + 30) } : null;
     /* (his side of Gideon the one clearer of the bodies lying about: the meeting spot is MEET.gap off him either way across the screen) */
     const room = sd => { const tx = ow.px + sd*MEET.gap/Math.SQRT2, ty = ow.py - sd*MEET.gap/Math.SQRT2; let d = 1e9;
       for(const m of R.gang) for(let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(m.x - Math.cos(m.th)*k*32 - tx, m.y - Math.sin(m.th)*k*32 - ty)); return d; };
     const side = room(1) >= room(-1) ? 1 : -1;
     R.tipM = meetWalk(ow, drive, now, side, scene);
     /* (round anyone lying in his way: each leg of the walk, a step aside past a body within reach of it) */
-    const pts = [start, M, drive, R.tipM.to], clear = [pts[0]];
+    const pts = (outOf ? [start, outOf] : [start]).concat([M, drive, R.tipM.to]), clear = [pts[0]];
     /* (a body lies from its feet, where it stood, back away from him -- knocked back -- some 130 long: every point of it, not its feet alone. A leg
        that passes one gets a step aside past it, and that new leg is looked at again -- up to three steps a leg) */
     const hitOn = (A, B) => { const dx = B.x - A.x, dy = B.y - A.y, L2 = dx*dx + dy*dy || 1;
@@ -107227,7 +107231,8 @@ function twkWonTick(scene, ow, now, dt){
     for(let i = 1; i < pts.length; i++){ const B = pts[i];
       for(let n = 0; n < 3; n++){ const W = hitOn(clear[clear.length - 1], B); if(!W) break; const W2 = hitOn(clear[clear.length - 1], W); clear.push(W2 || W); }
       clear.push(B); }
-    R.tip = { pts: clear, t0: now, v: 0.11, th0: Math.atan2(-(Gd ? Gd.inDir.y : -n.y), -(Gd ? Gd.inDir.x : -n.x)), faceTh: R.tipM.faceTh };
+    R.tipM.t0 = now + (TWK_WIN.tipAt - TWK_WIN.slideAt) + 400;
+    R.tip = { pts: clear, t0: R.tipM.t0, early: true, v: 0.11, th0: VB ? Math.atan2(-VB.fy, -VB.fx) : Math.atan2(-(Gd ? Gd.inDir.y : -n.y), -(Gd ? Gd.inDir.x : -n.x)), faceTh: R.tipM.faceTh };
     R.hold = null; R.stage = 'out'; }
 }
 /* CUT SCENE 2, GIDEON LOSES (Sir, 2026-11-30: "Gideon is drug inside and hung on a rack his head is cracked open and his memory is taken then a
@@ -107430,10 +107435,14 @@ function twkScatter(){
 function twkInGarage(T){ const Gd = TWK.house && TWK.house.garage; return !!(Gd && R_inGarageOpen() && (T.x - Gd.mouth.x)*Gd.inDir.x + (T.y - Gd.mouth.y)*Gd.inDir.y > -6); }
 function R_inGarageOpen(){ return (TWK.gdoor || 0) > 0.001; }
 function twkTipAt(now){
-  const P = TWK.tip; if(!P || now < P.t0) return null;
+  const P = TWK.tip; if(!P || (now < P.t0 && !P.early)) return null;
+  if(now < P.t0) return twkTipBay({ x: P.pts[0].x, y: P.pts[0].y, th: P.th0, moving: false, z: 0 });   // (early: sat in the van's load bay, waiting)
   const p = walkPathAt(P, now); if(!p) return null;
-  return { x: p.x, y: p.y, th: p.th, moving: p.moving, z: 0 };
+  return twkTipBay({ x: p.x, y: p.y, th: p.th, moving: p.moving, z: 0 });
 }
+/* in the van's load bay (behind its tail): inVan, and up on its floor */
+function twkTipBay(T){ const B = TWK.vanBay; if(!B) return T;
+  const s = (T.x - B.x)*B.fx + (T.y - B.y)*B.fy; if(s > -B.hl + 2){ T.inVan = true; T.z = 32; } return T; }
 /* the thanks: the record, the card, and Tipsey the player again where he stands; Gideon walks home */
 function twkFinish(){
   const scene = scn(), R = TWK; if(R.stage !== 'thanks' || !scene) return;
@@ -107463,7 +107472,7 @@ function twkRelease(scene, T){
   const items = scene.items, cx = scene.camX, cy = scene.camY;
   owStandUpAt(scene, at.x, at.y, at.th);
   scene.items = items || []; scene.camX = cx; scene.camY = cy;
-  R.tip = null; R.tipM = null; R.stage = 'done'; R.slideTo = 0; R.next = scene.time.now + TWK_CFG.againMs;
+  R.tip = null; R.tipM = null; R.vanBay = null; R.stage = 'done'; R.slideTo = 0; R.next = scene.time.now + TWK_CFG.againMs;
 }
 /* lost another way (another vehicle picked, Gideon gone): Tipsey back by the house, nothing kept */
 function twkAbort(scene){ TWK.gang.forEach(m => { m.post = null; }); twkRelease(scene, null); }
@@ -107500,7 +107509,8 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
       const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28, slide: v.slide || 0, rear: v.slide || 0 }),
         /* (Tipsey while he is still in the garage, behind its door line: drawn with the van, through the opening -- queued on his own he was under
            the garage's front, Sir 2026-11-30, "the garage is drawing over tipsey as he exits") */
-        inside: (gc, tt) => { const T = twkTipAt(tt || now); if(T && twkInGarage(T)) scene.drawTipseyParked(gc, T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null); } } : null;   // (parked in it too: seen when the door rolls up -- the scrapping cut)
+        inside: (gc, tt) => { const T = twkTipAt(tt || now); if(T && !T.inVan && twkInGarage(T)) scene.drawTipseyParked(gc, T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null); },
+        inVan: (gc, tt, b) => { const T = twkTipAt(tt || now); if(T && T.inVan) scene.drawTipseyParked(gc, T.x, T.y, T.th, b.z, T.moving ? { t: tt || now } : null); } } : null;   // (in the load bay: through its doorway)   // (parked in it too: seen when the door rolls up -- the scrapping cut)
       queuePerson(Gd.front.x + 1, Gd.front.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.front.x, Gd.front.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
     const x = v.x, y = v.y, fd = v.fdir, sl = R.slide;
@@ -119077,7 +119087,7 @@ class WorldScene extends Phaser.Scene {
           this._noXray = true;
           /* (through clipGraphics: its aerial, wheels and trim are cut by the opening too, not only its faces) */
           try { const gc = clipGraphics(g0, this.drawClip);
-                this.drawProp(gc, tr.kind, q.x, q.y, t, q.fc, 0, q.trS*0.28, tr.colorSeed, q.slide || q.rear ? { slideOpen: q.slide || 0, rearOpen: q.rear || 0 } : undefined);
+                this.drawProp(gc, tr.kind, q.x, q.y, t, q.fc, 0, q.trS*0.28, tr.colorSeed, q.slide || q.rear ? { slideOpen: q.slide || 0, rearOpen: q.rear || 0, rearInside: tr.inVan ? (g2, b) => tr.inVan(g2, t, b) : null } : undefined);
                 if(tr.inside) tr.inside(gc, t); }   // (what else is in it, cut by the opening too: Tipsey rolling out of the van -- THE TWEAKERS' win)
           finally { this._noXray = false; }
         }
@@ -138131,7 +138141,16 @@ class WorldScene extends Phaser.Scene {
          too"): the dark of the load bay where they were, then each leaf swung out on its hinge at the tail's corner -- the far leaf first */
       if(data && data.rearOpen > 0.001 && (rear === "doors" || rear === "bars")){
         const k = Math.min(1, data.rearOpen), ph = k*1.95, z0 = cz + 8, z1 = hR - 4;
-        rq(-hw*0.96, hw*0.96, z0, z1, 0x15171b, 0.2);
+        /* (THE LOAD BAY, seen through the doorway -- Sir, 2026-11-30: "the vans back is just a plain black shape and we dont see tipsey in it": its
+           bulkhead at the far end, its side walls, its roof and its floor, cut to the doorway; then what is in it, data.rearInside(g clipped)) */
+        { const ow = hw*0.96, op = [P(-hl - 0.2, -ow, z0), P(-hl - 0.2, ow, z0), P(-hl - 0.2, ow, z1), P(-hl - 0.2, -ow, z1)], gc = clipGraphics(g, op), ab = -hl + 2*hl*0.62, iw = hw*0.9;
+          const QC = (pts, c) => this.quadOn(gc, pts, c);
+          QC([P(ab, -iw, z0), P(ab, iw, z0), P(ab, iw, z1), P(ab, -iw, z1)], 0x2a2d32);                     // the bulkhead behind the cab
+          for(const sb of [-1, 1]) QC([P(-hl, sb*iw, z0), P(ab, sb*iw, z0), P(ab, sb*iw, z1), P(-hl, sb*iw, z1)], sb === nearB ? 0x1f2226 : 0x34383e);   // the walls
+          QC([P(-hl, -iw, z1), P(ab, -iw, z1), P(ab, iw, z1), P(-hl, iw, z1)], 0x18191c);                     // the roof
+          QC([P(-hl, -iw, z0), P(ab, -iw, z0), P(ab, iw, z0), P(-hl, iw, z0)], 0x4b5057);                     // the floor, ribbed
+          for(let r = -iw + 6; r < iw; r += 9) line([-hl, r, z0 + 0.2], [ab, r, z0 + 0.2], 0x3d4248, 1);
+          if(data.rearInside) data.rearInside(gc, { z: z0 }); }
         for(const sb of (nearB > 0 ? [-1, 1] : [1, -1])){ const dA = -Math.sin(ph), dB = -sb*Math.cos(ph), w = hw*0.96, hb = sb*hw*0.98, ha = -hl - 0.4;
           const lf = [P(ha, hb, z0), P(ha + dA*w, hb + dB*w, z0), P(ha + dA*w, hb + dB*w, z1), P(ha, hb, z1)];
           Q(lf, shadeC(L.body, 0.8)); Q([P(ha + dA*w*0.12, hb + dB*w*0.12, z1 - 32), P(ha + dA*w*0.86, hb + dB*w*0.86, z1 - 32), P(ha + dA*w*0.86, hb + dB*w*0.86, z1 - 8), P(ha + dA*w*0.12, hb + dB*w*0.12, z1 - 8)], CR.glass); }
