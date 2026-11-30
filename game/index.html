@@ -3706,12 +3706,11 @@ const FIGHT_HIP = {
 /* THE HUG'S QUEUE: the grabber at (hx, hy) behind the held at (gx, gy), both facing phi. His body is queued at his own place, his arms where his
    hands are -- on the held one's chest -- so from the front they go on over him and from behind he covers them. draw(g, part) draws the grabber
    with pose.part ('noarms', 'armFar', 'armNear') */
-/* (the near arm lies along his near flank, outside him from every side: just in front of him toward the eye, always over him. The far arm where its
-   hand is, on his chest: over him while his chest is toward the eye, under him while his back is) */
+/* (the near arm lies along his near flank, outside him from every side: just in front of him toward the eye, always over him. The far arm goes round
+   his far side, behind him and behind the grabber's own head: it stays with the grabber's body, in its own order -- queued where its hand was, it
+   lay across Gideon's face and the grabber's hair, Sir, 2026-11-30, "this arm is now drawing over the Gideon and the tweaker") */
 function fightQueueHug(queuePerson, hx, hy, gx, gy, phi, draw){
-  const hk = 12, ax = gx + Math.cos(phi)*hk, ay = gy + Math.sin(phi)*hk;
-  queuePerson(hx, hy, g => draw(g, 'noarms'));
-  queuePerson(ax, ay, g => draw(g, 'armFar'));
+  queuePerson(hx, hy, g => draw(g, 'nonear'));
   queuePerson(gx + 1.5, gy + 1.5, g => draw(g, 'armNear'));
 }
 /* SPARKS OFF THE BIT (Sir, 2026-11-30: "we want sparks when the drill is making contact"): at the drill's point while it bites (the drill move's
