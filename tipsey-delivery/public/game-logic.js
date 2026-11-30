@@ -19290,7 +19290,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -30953,6 +30953,7 @@ const WALKIN_SHOP_BAN = (() => {
     'The Flats Post Office Interior': { by: ['counter', 'clerk', 'sorter'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Seabreeze Grocer Interior':    { by: ['counter', 'stocker', 'shelver'], who: 'Samir', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Breakwater Hardware Interior': { by: ['counter', 'paint', 'stock'], who: 'Nils', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'The Tide Gazette Interior':    { by: ['counter', 'editor', 'dispatch'], who: 'Ngozi', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -35296,6 +35297,134 @@ walkinLife(BH_IN.name, { keep: [[623, 703, 0, 2000]], looks: [
   { id: 'tools', spots: [[110, 92, -Math.PI/2], [210, 92, -Math.PI/2]] },
   { id: 'aisle', spots: [[190, 372, -Math.PI/2], [400, 372, -Math.PI/2], [190, 512, -Math.PI/2], [400, 512, -Math.PI/2]] },
 ], browseNext: bhBrowseNext, pose: bhPose, drawState: bhDrawState });
+/* ==================== THE TIDE GAZETTE, WALK-IN (wi-the-tide-gazette; the room: the LIB entry 'The Tide Gazette Interior') ====================
+   The Flats' newspaper on block 8,1's EAST edge, a whole edge to itself (its front faces east, to the camera): three storeys of press
+   building, and its walk-in is its ground-floor public room, the front office. Built by the shop recipe (docs/kits/walkin-shop-recipe.md,
+   W33), the tea house's way (an east-edge front): the exterior unchanged but for its door -- its volume with the doorway open through its
+   front wall (vol.opens), the door kit's single leaf 80 across ('six', in the bays' red) on the old door's own middle; the public counter
+   window a hole onto the room (revealOpen); he is taken in in the doorway (glass < 0).
+   THE ROOM IS THE BUILDING'S OWN GROUND FLOOR (a tall building's walk-in is its public room): 538 x 729, the walls' footprint less the walls
+   (W22) -- the press building is big enough that the room need not run past it, so its shell covers it whole (walkinCoverage); its north
+   wall on the north pavement's line (the building's own north end), its north-east corner on the street corner (cornerLow).
+   Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east,
+   b south, world units: the front (east) wall a 538; the door b 172..276 in it; the counter window b 0..152 */
+const TG_IN = { name: 'The Tide Gazette Interior', x0: 1240000, y0: 400000, WALL: 30/1.3, ROOM_A0: 0, ROOM_A1: T2*6.6, ROOM_BACK: -460, H: 300, LH: 66,
+  DOOR: [155.12, 235.12], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [16, 140], WZ: [32, 110] };   // (the door and the counter window, lab a; the window's sill and head, lab z)
+TG_IN.ra = la => (la - TG_IN.ROOM_A0 - TG_IN.WALL)*1.3;                    // a lab a (along the frontage) as the room's b
+const TG_PLAN = walkinDefine({ name: TG_IN.name, from: 'The Tide Gazette', x0: TG_IN.x0, y0: TG_IN.y0,
+  lab: [TG_IN.ROOM_A0 + TG_IN.WALL, TG_IN.ROOM_A1 - TG_IN.WALL, TG_IN.ROOM_BACK + TG_IN.WALL, -TG_IN.WALL], body: [[0, T2*6.6, -460, 0]],
+  door: { a: (TG_IN.DOOR[0] + TG_IN.DOOR[1])/2, b: 0, half: (TG_IN.DOOR[1] - TG_IN.DOOR[0])/2*1.3 }, H: TG_IN.H, LH: TG_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, along it either way) */
+  street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
+  /* (seen through, W11: the open doorway and the counter window) */
+  openings: [{ lab: [[TG_IN.DOOR[0], 0], [TG_IN.DOOR[1], 0]], z: [0, TG_IN.DZ] }, { lab: [[TG_IN.WIN[0], 0], [TG_IN.WIN[1], 0]], z: TG_IN.WZ, glass: true }] });
+/* (W31: what stands over it on screen -- the Seabreeze Playhouse, the block's other tall one, south of it) */
+POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Playhouse', 'Breakwater Hardware', 'Seabreeze Grocer'];
+POCKETS[POCKETS.length - 1].displace = true;
+POCKETS[POCKETS.length - 1].cornerLow = true;   // (its north-east corner on the street corner: walkinRoom's cornerLow, and the dim's outline)
+/* THE OKAFORS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the paper's people in shirtsleeves. Ngozi, the publisher and keyholder,
+   at the front counter taking the classifieds (her hair in a bun, red glasses, a deep-blue cardigan over a cream blouse); her husband Emeka,
+   the editor, at his desk and the archive (a grey crop and beard, a white shirt and a red waistcoat); their son Tunde, who runs the
+   bundles from the pallet to the rack (a crop, a red cap of the paper's, a cream shirt under a navy work vest). The customers are the
+   street's own (look: 'visitor') */
+const TG_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dress = { c: 0x2a1e16, dk: 0x1a120c };
+  return {
+    ngozi: { build: PEOPLE_BUILD[1], skin: { c: 0x7a4e34, dk: 0x5e3a24 }, hair: H(0x1a1412, 'bun'), shirt: C(0xf2ead8), pants: C(0x2f4f63), shoe: dress, uniform: { vest: C(0x2f4f63), glasses: 0xb83a2e, shoeKind: 'flat' } },
+    emeka: { build: PEOPLE_BUILD[0], skin: { c: 0x6e4430, dk: 0x523020 }, hair: H(0x8a8680, 'crop'), shirt: C(0xf4f2ec), pants: C(0x3a3e44), shoe: dress, uniform: { vest: C(0xa83a2c), beard: 0x8a8680, shoeKind: 'dress' } },
+    tunde: { build: PEOPLE_BUILD[0], skin: { c: 0x7e5036, dk: 0x603a26 }, hair: H(0x161210, 'crop'), shirt: C(0xe8ddc8), pants: C(0x2a2e3a), shoe: { c: 0x3a2a1c, dk: 0x22180e }, uniform: { vest: C(0x22364f), cap: { c: 0xc2452e, dk: 0x9a3020, top: 0xd4553e, badge: 0xe8ddc8 }, shoeKind: 'sneaker' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (the grocer's way: reach, then do something with it): one to three stops -- the news rack, the archive's bound
+   volumes, the old press -- then the counter, and out with what they came for: a folded copy of today's paper, or a back issue */
+const TG_SHOW = ['rack', 'archive', 'press'];
+function tgSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a folded paper at their side;
+   a back issue before them in both hands, opened; Tunde's bundle of papers tied with string */
+function tgHold(s){
+  if(s._tgH && s._tgH.v === s.visit) return s._tgH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  return (s._tgH = { v: s.visit,
+    /* today's paper folded in the hand at their side: the fold, the masthead's black band showing */
+    paper: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.2, x + 1.2, f - 6, f + 6, h - 14, h + 3), 0xf0ead8); hull(g, at, box(x - 1.3, x + 1.3, f - 6, f + 6, h - 1, h + 3), 0x1c1e22); },
+    /* a back issue held open before them in both hands: the two pages, a column of print on each, the fold */
+    issue: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 4;
+      hull(g, at, box(-15, 15, f - 1, f + 1, h, h + 22), 0xe8dcc0); hull(g, at, box(-12, -2, f - 1.2, f + 1.2, h + 4, h + 18), 0xc8bca4);
+      hull(g, at, box(2, 12, f - 1.2, f + 1.2, h + 4, h + 18), 0xc8bca4); hull(g, at, box(-0.4, 0.4, f - 1.3, f + 1.3, h, h + 22), 0xb0a48c); },
+    /* a bundle of papers before them in both hands: the stack, its string round it both ways */
+    bundle: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 8, h = at.hand[1] - 6;
+      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 12), 0xece4d0); hull(g, at, box(-11.2, 11.2, f - 8.2, f + 8.2, h + 11.4, h + 12), 0xd8cfb8);
+      hull(g, at, box(-1, 1, f - 8.3, f + 8.3, h - 0.2, h + 12.3), 0x8a6a44); hull(g, at, box(-11.3, 11.3, f - 1, f + 1, h - 0.2, h + 12.3), 0x8a6a44); } });
+}
+function tgBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  /* (at the counter: paid -- out with what they came for: today's paper, or the back issue they looked up) */
+  if(m.atTill){ m.atTill = false; m.paid = true; m.item = m.want || 'paper'; m.got = true; return leave(); }
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1) m.stops = 1 + Math.floor(rnd()*3);
+  if(m.n <= m.stops){ const k = ['rack', 'rack', 'archive', 'archive', 'press'][Math.floor(rnd()*5)];
+    if(look(k)){ if(k !== 'press') m.want = k === 'rack' ? 'paper' : 'issue'; m.dwell = 3500 + rnd()*3500; return true; } }
+  if(look('till')){ m.atTill = true; m.dwell = 5000 + rnd()*4000; return true; }
+  if(m.n <= 4) return false;
+  return leave();
+}
+function tgPose(s, m, now, P){
+  const H = tgHold(s);
+  if(s.look !== 'visitor'){
+    if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;                              // (Ngozi at the counter: both hands on it,
+      if(m.work && !m.path && Math.sin(now*0.0011 + 1) > 0.4){ const w = Math.sin(now*0.01); P.lift = [0.28, 0.34 + 0.04*w]; P.bend = [1.0, 0.8]; P.headTilt = 0.35; }   //  writing an ad down now and then)
+      return; }
+    /* Emeka: at his desk both hands on the typewriter, typing; at the archive a hand up to the volumes. Tunde: at the rack a hand out, setting
+       the papers straight; at the pallet bent to it; walking, a bundle before him */
+    if(m.work && !m.path){ const w = Math.sin(now*(s.id === 'editor' ? 0.03 : 0.004) + (s.seed & 63));
+      if(s.id === 'editor'){ if(m.task === 1){ P.lift = [0.2, 0.55 + 0.06*w]; P.bend = [0.4, 0.4]; P.headTilt = -0.05; }
+        else { P.lift = [0.24 + 0.02*w, 0.24 - 0.02*w]; P.bend = [1.05, 1.05]; P.headTilt = 0.3; } }
+      else { P.lift = [0.18, 0.4 + 0.1*w]; P.bend = [0.4, 0.5]; P.headTilt = 0.25; }
+      P.headTurn = 0; return; }
+    if(s.id === 'dispatch'){ P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; P.hold = H.bundle; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  if(m.look && !m.path && m.look !== 'till'){ const w = Math.sin(now*0.005 + (s.seed & 63));                        // (looking it over)
+    if(m.look === 'archive'){ P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; P.hold = H.issue; P.headTilt = 0.3; P.headTurn = 0; return; }   // (a volume open in their hands)
+    P.lift = [0.1, m.look === 'rack' ? 0.38 + 0.06*w : 0.12]; P.bend = [0.2, 0.45]; P.headTilt = m.look === 'press' ? 0.15 : 0.25; P.headTurn = 0; return; }
+  if(m.look === 'till' && !m.path){ P.headTilt = 0.1; P.headTurn = 0; }
+  if(m.item && m.got){ tgCarry(P, H, m.item); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how each is carried: the paper at their side, a back issue under the arm -- the paper's way, folded) */
+function tgCarry(P, H, it){ P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; P.hold = H.paper; }
+function tgDrawState(s, m, now, q){
+  if(m.moving){ const H = tgHold(s);
+    /* (out of the door with what is paid for, nothing unpaid) */
+    if(s.look === 'visitor'){ if(m.item && m.got && m.paid){ const P = {}; tgCarry(P, H, m.item); q.pose = P; } }
+    else if(s.id === 'dispatch') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.bundle }; }
+}
+walkinStaff(TG_IN.name, [
+  { id: 'counter', role: 'publisher', seed: 0x7a001, lookFn: () => TG_FAMILY.ngozi, fixed: true, keys: true, posts: [[300, 306, Math.PI/2, 9000, true], [370, 306, Math.PI/2, 5000, true]] },
+  { id: 'editor', role: 'editor', seed: 0x7a002, lookFn: () => TG_FAMILY.emeka, posts: [[120, 302, Math.PI/2, 9000, true], [135, 92, -Math.PI/2, 6000, true]] },
+  { id: 'dispatch', role: 'dispatch hand', seed: 0x7a003, lookFn: () => TG_FAMILY.tunde, posts: [[480, 432, -Math.PI/2, 7000, true], [435, 92, -Math.PI/2, 6000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x7a011, look: 'visitor', life: 'browse', only: TG_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x7a012, look: 'visitor', life: 'browse', only: TG_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x7a013, look: 'visitor', life: 'browse', only: TG_SHOW },
+  { id: 'customer-4', role: 'customer', seed: 0x7a014, look: 'visitor', life: 'browse', only: TG_SHOW },
+]);
+walkinLife(TG_IN.name, { keep: [[0, 2000, 176, 272]], looks: [
+  { id: 'till', spots: [[290, 412, -Math.PI/2], [370, 412, -Math.PI/2]] },
+  { id: 'rack', spots: [[380, 92, -Math.PI/2], [490, 92, -Math.PI/2]] },
+  { id: 'archive', spots: [[75, 92, -Math.PI/2], [195, 92, -Math.PI/2], [290, 92, -Math.PI/2]] },
+  { id: 'press', spots: [[268, 610, Math.PI], [140, 506, Math.PI/2]] },
+], browseNext: tgBrowseNext, pose: tgPose, drawState: tgDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -70001,6 +70130,198 @@ function houseCanopy(fn){
 },
 
 {
+  /* INSIDE THE TIDE GAZETTE: THE FRONT OFFICE (TG_IN; the walk-in kit's walls, walkinRoom, its door in the east wall; the room runs back west
+     past the building's back over Breakwater Hardware's east end, which is taken off while he is inside -- pk.displace). Frame a east, b south,
+     z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE ARCHIVE (a 30..330): bound volumes of the paper on four shelves; the masthead over it and the office clock;
+                        THE NEWS RACK (a 360..510): today's paper on four stepped tiers, seen from the street through the counter window
+       b 176..272       the door's lane, door to west wall, clear
+       the west         THE OLD PRESS (a 40..240, b 320..460): the Gazette's first hand press on a stone plinth; framed front pages over it
+       the middle       THE EDITOR'S DESK (a 300..440, b 326..384): two pedestals, the top; the typewriter, a lamp and a pile of copy each
+                        their own piece on it; THE FRONT COUNTER (a 250..470, b 470..510, 90), Ngozi behind it: the till, a bell, a spike of
+                        ads and a stack of today's paper each their own piece
+       the south-west   BUNDLES OF PAPERS on a pallet (a 30..170, b 600..700)
+       the south-east   a WAITING BENCH along the south wall (a 340..500); the open floor between (the delivery drop's, 6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights: the counter 75, the desk 74, the archive
+     206, the rack 104 */
+  name:'The Tide Gazette Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 538, dd: 729,
+  head:'Inside The Tide Gazette: the front office -- an archive of bound volumes, a news rack, the paper\'s first hand press, the editor\'s desk and typewriter, the front counter, bundles of papers',
+  tags:['interior','pocket','newspaper','archive','press','typewriter','counter','bundles'],
+  desc:'The Flats\' newspaper\'s front office: cream walls over a deep sea-blue dado, an oak floor; an archive of bound volumes along the north wall under the masthead and the office clock, a stepped rack of today\'s paper inside the counter window, the Gazette\'s first hand press on a stone plinth under a row of framed front pages, the editor\'s desk with its typewriter and green lamp, the front counter with its till, bell and spike of ads, and bundles of papers on a pallet.',
+  draw(p){
+    const pl = (typeof TG_PLAN !== 'undefined' && TG_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 538, D = (pl && pl.D) || 729, H = TG_IN.H, LH = TG_IN.LH, DZ = TG_IN.DOORZ, ra = TG_IN.ra;
+    const door = (pl && pl.door) || { side: 'e', at: 224, half: 52 };
+    const plas = '#ece6d8', sea = '#2f4f63', seaD = '#22394a', seaL = '#46687e', cream = '#f2ead8', paper = '#ece4d0', paperS = '#d8cfb8', ink = '#1c1e22', red = '#c2452e', redD = '#9a3020', gold = '#c9a24a';
+    const oak = '#9a7048', oakT = '#b8895a', oakS = '#7e5a38', iron = '#3a3e44', ironT = '#4e545c', ironS = '#2a2e34', stone = '#c8c2b4', stoneS = '#aca596';
+    const extW = '#2f4f63', extT = '#e8ddc8';                                                              // (the building's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const discF = (a, b, z, r, c) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, c); };
+    /* A FRONT PAGE on a wall: its frame, the page, the masthead's black band, a headline, a photograph, the columns under them -- on the north
+       wall (a face toward +b: pageN) or the west wall (toward +a: pageW) */
+    const pageN = (a0, a1, z0, z1, k) => { const w = a1 - a0, h = z1 - z0;
+      F(a0 - 4, a1 + 4, z0 - 4, z1 + 4, oakS, null, 0, 0.4); F(a0, a1, z0, z1, paper, null, 0, 0.45);
+      F(a0 + 4, a1 - 4, z1 - 12, z1 - 4, ink, null, 0, 0.5); F(a0 + 4, a1 - 4, z1 - 22, z1 - 15, '#5a5650', null, 0, 0.5);
+      const ph = k % 2 ? [a0 + 4, a0 + w*0.55] : [a0 + w*0.45, a1 - 4]; F(ph[0], ph[1], z0 + h*0.35, z1 - 26, '#8a8478', null, 0, 0.5);
+      for(let c = 0; c < 3; c++){ const c0 = a0 + 4 + c*(w - 8)/3, c1 = c0 + (w - 8)/3 - 3; for(let z = z0 + 6; z < z0 + h*0.3; z += 4) F(c0, c1, z, z + 1.6, '#a8a294', null, 0, 0.5); } };
+    const pageW = (b0, b1, z0, z1, k) => { const w = b1 - b0, h = z1 - z0;
+      S(0.4, b0 - 4, b1 + 4, z0 - 4, z1 + 4, oakS); S(0.45, b0, b1, z0, z1, paper);
+      S(0.5, b0 + 4, b1 - 4, z1 - 12, z1 - 4, ink); S(0.5, b0 + 4, b1 - 4, z1 - 22, z1 - 15, '#5a5650');
+      const ph = k % 2 ? [b0 + 4, b0 + w*0.55] : [b0 + w*0.45, b1 - 4]; S(0.5, ph[0], ph[1], z0 + h*0.35, z1 - 26, '#8a8478');
+      for(let c = 0; c < 3; c++){ const c0 = b0 + 4 + c*(w - 8)/3, c1 = c0 + (w - 8)/3 - 3; for(let z = z0 + 6; z < z0 + h*0.3; z += 4) S(0.5, c0, c1, z, z + 1.6, '#a8a294'); } };
+
+    /* ---- THE FLOOR: oak boards along a, the joints; a sea-blue runner up the lane from the door; the door's mat, the threshold in the doorway
+       (all with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, oakT);
+    for(let b = 18; b < D; b += 18) T(0, W, b - 0.5, b + 0.5, 0.1, oak);
+    T(0, W, door.at - 36, door.at + 36, 0.3, seaD); T(0, W, door.at - 30, door.at + 30, 0.35, sea);
+    T(W - 66, W - 4, door.at - 42, door.at + 42, 0.4, '#3a3e44'); T(W - 60, W - 10, door.at - 36, door.at + 36, 0.45, '#4a4e54');
+    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d4cec2');
+      T(W - 2, W + 2, door.at - door.half, door.at + door.half, 0.6, '#b9bec2'); } });
+
+    /* ---- THE WALLS (the kit's) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ, cornerLow: true,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plas, null, 0, 0);
+        F(-30, W + 30, 0, 100, sea, null, 0, 0.15); F(-30, W + 30, 100, 104, extT, null, 0, 0.2); F(-30, W + 30, 0, 8, seaD, null, 0, 0.2);
+        F(-30, W + 30, H - 12, H, sea, null, 0, 0.3);
+        /* THE MASTHEAD over the archive: the paper's black board, its name in cream, a red rule under it */
+        F(50, 310, 226, 270, ink, null, 0, 0.4); F(50, 310, 222, 226, red, null, 0, 0.45); blockWordIn('THE TIDE GAZETTE', 62, 298, 234, 262, 0.6, cream, null, 4);
+        /* THE OFFICE CLOCK over the rack: its rim, the face, the hours, the hands (deadline near) */
+        discF(435, 0.4, 236, 26, oakS); discF(435, 0.45, 236, 22, cream);
+        for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; discF(435 + Math.cos(t)*18, 0.5, 236 + Math.sin(t)*18, 1.4, ink); }
+        poly([P(434, 0.55, 236), P(436, 0.55, 236), P(436, 0.55, 252), P(434, 0.55, 252)], ink); poly([P(435, 0.55, 235), P(435, 0.55, 237), P(447, 0.55, 242), P(447, 0.55, 240)], ink);
+        /* two front pages framed by the rack */
+        pageN(364, 414, 124, 196, 0); pageN(456, 506, 124, 196, 1);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plas, 0.95));
+        S(0.15, -30, D + 30, 0, 100, shade(sea, 0.92)); S(0.2, -30, D + 30, 100, 104, shade(extT, 0.92)); S(0.2, -30, D + 30, 0, 8, shade(seaD, 0.92));
+        S(0.3, -30, D + 30, H - 12, H, shade(sea, 0.92));
+        /* FRONT PAGES OF THE PAPER'S BIG DAYS in a row over the press and down the wall */
+        [[300, 372], [392, 464], [484, 556], [576, 648]].forEach(([b0, b1], k) => pageW(b0, b1, 140, 236, k));
+        S(0.4, 330, 620, 250, 262, seaD); S(0.45, 334, 616, 252, 260, gold);
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the building's deep sea blue and its cream trim -- the near walls' outer faces are the
+         building's own. No window cut in it: the counter window's sill is the exterior's lab z 32, x1.95 -- 62, a hair under the low wall's
+         66, so the low wall stands whole under it (a cut there would be a cill over its own frame's head) */
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e2dccb' });
+
+    /* ---- THE ARCHIVE along the north wall: an oak case of four shelves, the bound volumes of the paper standing on each -- each a tall book
+       in its year's cloth, the gilt bands on its spine; in runs of 45 keyed at each stretch's start (against the wall). The west end panel,
+       shelf by shelf bottom up with its books west to east, the east end panel, the top ---- */
+    { const A0 = 30, A1 = 330, B0 = 0, B1 = 40, zT = 206, SH = [12, 60, 108, 156], CL = ['#6a2a22', '#24402e', '#2a3448', '#5a3a22', '#3a2430', '#1e2a24'];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'archive')], () => {
+        box(A0, A0 + 5, B0, B1, 0, zT - 6, oakT, oak, oakS);
+        box(A0 + 5, A1 - 5, B0, B1, 0, 12, oakS, oakS, shade(oakS, 0.85));
+        SH.forEach((z, r) => { if(r) box(A0 + 5, A1 - 5, B0, B1, z - 4, z, oakT, oak, oakS);
+          for(let ga = A0 + 8, i = 0; ga + 9 < A1 - 7; ga += 10.5, i++){ const c = CL[(i*7 + r*3 + (i >> 2)) % CL.length], h = 36 + ((i + r) % 3)*3;
+            box(ga, ga + 9, B1 - 34, B1 - 3, z, z + h, shade(c, 1.15), c, shade(c, 0.8));
+            F(ga + 1, ga + 8, z + h - 8, z + h - 6, gold, null, 0, B1 - 2.9); F(ga + 1, ga + 8, z + 8, z + 10, gold, null, 0, B1 - 2.9); F(ga + 2.5, ga + 6.5, z + h*0.5 - 3, z + h*0.5 + 3, shade(c, 1.4), null, 0, B1 - 2.9); } });
+        box(A1 - 5, A1, B0, B1, 0, zT - 6, oakT, oak, oakS);
+        box(A0 - 2, A1 + 2, B0, B1 + 3, zT - 6, zT, oakT, oak, oakS);                                    // (the top board)
+      }, { pad: 3, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE NEWS RACK along the north wall by the window: four stepped tiers, the back one highest, today's paper propped on each -- its
+       masthead, a headline, a photograph; in runs of 45 keyed at each stretch's start; tier by tier, back to front ---- */
+    { const A0 = 360, A1 = 510, B0 = 0, B1 = 44, zT = 104, TI = [[0, 11, 84], [11, 22, 62], [22, 33, 40], [33, 44, 18]];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'news rack')], () => {
+        TI.forEach(([b0, b1, z], t) => { box(A0, A1, b0, b1, 0, z, seaL, sea, seaD);
+          for(let k = 0; k < 6; k++){ const p0 = A0 + 4 + k*(A1 - A0 - 8)/6, p1 = p0 + (A1 - A0 - 8)/6 - 4, zb = z, zt = z + 20;
+            poly([P(p0, b1 - 1, zb), P(p1, b1 - 1, zb), P(p1, b0 + 2, zt), P(p0, b0 + 2, zt)], paper, paperS, 0.6);
+            poly([P(p0 + 1, b0 + 3.4, zt - 2.6), P(p1 - 1, b0 + 3.4, zt - 2.6), P(p1 - 1, b0 + 5, zt - 6), P(p0 + 1, b0 + 5, zt - 6)], (k + t) % 3 ? ink : red);
+            poly([P(p0 + 2, b0 + 6.4, zt - 9), P(p0 + (p1 - p0)*0.6, b0 + 6.4, zt - 9), P(p0 + (p1 - p0)*0.6, b1 - 3, zb + 3), P(p0 + 2, b1 - 3, zb + 3)], '#8a8478'); }
+          box(A0, A1, b1 - 1.5, b1, z, z + 4, '#c8ccd0', '#b8bcc0', '#9aa0a6'); });                // (the lip that holds them)
+        S(A1, B0 + 33, B1, 0, 18, seaD);
+      }, { pad: 3, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE OLD PRESS on its stone plinth by the west wall: the Gazette's first hand press. Back to front: the plinth and its brass plate;
+       the bed's west legs, the north cheek of the iron frame, the east legs; the bed on its ribs through it, a forme of type on it; the platen; the south cheek; the crown over both
+       cheeks; the tympan raised at the bed's east end; the rounce's handle; the bar out to the south, its wooden grip last ---- */
+    items.push({ a: 140, b: 610, z: 0, solids: [solid(40, 240, 540, 680, 170, 'old press')], draw: () => {
+      box(40, 240, 540, 680, 0, 14, stone, stone, stoneS);
+      F(110, 170, 4, 10, gold, null, 0, 680.2);
+      box(60, 72, 570, 650, 14, 62, ironT, iron, ironS);                                                              // (the bed's legs: the west pair)
+      box(112, 140, 566, 580, 14, 150, ironT, iron, ironS);                                                           // (the north cheek)
+      box(176, 188, 570, 650, 14, 62, ironT, iron, ironS);                                                            // (the east pair, in front of it)
+      box(56, 196, 582, 638, 62, 72, ironT, iron, ironS);                                                             // (the bed)
+      box(70, 170, 590, 630, 72, 76, '#6a6e74', '#5a5e64', '#4a4e54'); for(let k = 0; k < 9; k++) T(74 + k*10.5, 80 + k*10.5, 594, 626, 76.2, '#8a8e94');   // (the forme of type)
+      box(110, 142, 586, 634, 96, 106, ironT, iron, ironS); tube(126, 610, 106, 126, 610, 138, 3.2, iron);             // (the platen, its spindle up to the crown)
+      box(112, 140, 640, 654, 14, 150, ironT, iron, ironS);                                                           // (the south cheek)
+      box(104, 148, 564, 656, 150, 168, ironT, iron, ironS); F(116, 136, 154, 164, gold, null, 0, 656.2);              // (the crown, its brass eagle-plate)
+      box(196, 202, 582, 638, 72, 110, '#d8d0bc', '#c8bfa8', '#b0a890');                                               // (the tympan, raised)
+      tube(212, 610, 66, 226, 610, 66, 2, iron); cyl(228, 610, 58, 74, 3, oakS, oak);                                // (the rounce's handle)
+      tube(126, 624, 128, 150, 680, 122, 2.6, iron); tube(150, 680, 122, 152, 700, 121, 3.4, oakS); } });          // (the bar, its grip)
+
+    /* ---- THE EDITOR'S DESK: two pedestals of drawers, the top over them; in runs of 50 keyed down its middle (Emeka north of it, the
+       counter's people south); what stands on it its own piece ---- */
+    { const A0 = 40, A1 = 180, B0 = 326, B1 = 384, zT = 74;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'editor\'s desk')], () => {
+        box(A0 + 4, A0 + 48, B0 + 2, B1 - 2, 0, zT - 4, oakT, oak, oakS);
+        for(let k = 0; k < 3; k++){ F(A0 + 8, A0 + 44, 8 + k*20, 24 + k*20, oakS, null, 0, B1 - 1.8); F(A0 + 22, A0 + 30, 15 + k*20, 17 + k*20, gold, null, 0, B1 - 1.7); }
+        F(A0 + 50, A1 - 50, 20, zT - 4, oakS, null, 0, B0 + 20);                                                   // (the modesty panel, set back)
+        box(A1 - 48, A1 - 4, B0 + 2, B1 - 2, 0, zT - 4, oakT, oak, oakS);
+        for(let k = 0; k < 3; k++){ F(A1 - 44, A1 - 8, 8 + k*20, 24 + k*20, oakS, null, 0, B1 - 1.8); F(A1 - 30, A1 - 22, 15 + k*20, 17 + k*20, gold, null, 0, B1 - 1.7); }
+        box(A0, A1, B0, B1, zT - 4, zT, oakT, oak, oakS); T(A0 + 50, A1 - 50, B0 + 6, B1 - 10, zT + 0.1, '#3a5a44');   // (the top, its leather)
+      }, { pad: 5, run: 50, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 50, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the typewriter, its keys to Emeka (north: its far side, painted first), the body, the carriage and platen to the room, the sheet in it */
+      on(120, [99, 141, 336, 372, 112], () => {
+        box(103, 137, 336, 350, zT, zT + 6, iron, iron, ironS);
+        box(101, 139, 348, 366, zT, zT + 14, ironT, iron, ironS);
+        cyl(105, 362, zT + 14, zT + 15, 0.5, iron, iron);
+        tube(97, 364, zT + 17, 143, 364, zT + 17, 3.2, ink); box(95, 99, 360, 368, zT + 13, zT + 21, '#8a8e94', '#7a7e84', '#6a6e74');
+        F(111, 129, zT + 18, zT + 36, '#f8f6f0', null, 0, 362); for(let z = zT + 24; z < zT + 34; z += 3) F(113, 127, z, z + 1, '#c8c4bc', null, 0, 362.1); });
+      /* a green banker's lamp and a pile of copy on a spike */
+      on(160, [146, 178, 334, 360, 116], () => { box(148, 168, 336, 352, zT, zT + 3, '#c8a63a', '#b8962a', '#a8861a'); tube(158, 344, zT + 3, 158, 344, zT + 26, 1.2, '#c8a63a');
+        box(148, 172, 338, 350, zT + 24, zT + 32, '#3f8a5a', '#2f7a4a', '#1f6a3a'); });
+      on(58, [46, 74, 340, 372, 96], () => { for(let k = 0; k < 5; k++) box(48 + (k % 2), 72 - (k % 3), 344 + k*0.6, 368 - k*0.4, zT + k*2.2, zT + k*2.2 + 2, '#f8f6f0', '#e4e0d6', '#d0ccc2'); });
+    }
+
+    /* ---- THE FRONT COUNTER (75): sea-blue panels to the customers, a cream line, an oak top; in runs of 40 keyed down its middle; what stands
+       on it its own piece ---- */
+    { const A0 = 240, A1 = 400, B0 = 330, B1 = 370, zT = 75;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'front counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, seaL, sea, seaD);
+        F(A0, A1, 0, 6, seaD, null, 0, B1 + 0.2); F(A0 + 6, A1 - 6, 56, 60, extT, null, 0, B1 + 0.2);
+        for(let k = 0; k < 5; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/5, d1 = d0 + (A1 - A0 - 16)/5 - 8; F(d0, d1, 12, 48, seaD, null, 0, B1 + 0.3); F(d0 + 3, d1 - 3, 15, 45, sea, null, 0, B1 + 0.4); }
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, oakT, oak, oakS);
+      }, { pad: 5, run: 40, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 40, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till (its screen on the far face, Ngozi's: not painted -- W37), its cash drawer to her */
+      on(370, [356, 384, 334, 356, 120], () => { box(358, 382, 338, 354, zT, zT + 8, ink, ink, '#101214'); tube(370, 342, zT + 8, 370, 340, zT + 18, 1.4, '#6a6662');
+        box(356, 384, 334, 338, zT + 16, zT + 30, '#3a3e44', ink, '#101214'); });
+      /* a stack of today's paper, its masthead up */
+      on(270, [254, 286, 336, 366, 104], () => { for(let k = 0; k < 6; k++) box(256, 284, 338, 364, zT + k*2, zT + k*2 + 2, paper, paperS, '#c8bfa8'); T(258, 282, 340, 346, zT + 12.1, ink); T(260, 280, 348, 360, zT + 12.1, '#8a8478'); });
+      /* the brass bell and the spike of ads */
+      on(312, [304, 336, 344, 364, 108], () => { cyl(312, 354, zT, zT + 2, 6, '#3a2a1c', '#4a3a2c'); cyl(312, 354, zT + 2, zT + 7, 4.6, gold, '#e0c060'); ball(312, 354, zT + 8, 1.4, '#e0c060');
+        cyl(328, 354, zT, zT + 2, 5, ink, ink); tube(328, 354, zT + 2, 328, 354, zT + 18, 0.6, '#9aa0a6');
+        for(let k = 0; k < 4; k++) box(323 - k, 333 + k*0.5, 349 + k, 359 - k*0.5, zT + 3 + k*2.4, zT + 3.6 + k*2.4, '#f8f6f0', '#ece8de', '#d8d4ca'); });
+    }
+
+    /* ---- BUNDLES OF PAPERS on a pallet against the east wall south of the door, for the rack and the vans: the pallet's boards, the bundles in
+       two courses, each a stack tied with string both ways; keyed at its middle ---- */
+    items.push({ a: 480, b: 350, z: 0, solids: [solid(440, 520, 300, 400, 58, 'bundles')], draw: () => {
+      box(440, 520, 300, 400, 0, 10, '#b89468', '#a8875a', '#8f7048');
+      for(let c = 0; c < 2; c++) for(let r = 0; r < 3; r++) for(let k = 0; k < 2; k++){ if(c && (r + k) % 3 === 2) continue;
+        const z = 10 + c*24, a0 = 442 + k*38, b0 = 302 + r*32;
+        box(a0, a0 + 37, b0, b0 + 30, z, z + 22, paper, paperS, '#c8bfa8');
+        for(let zz = z + 3; zz < z + 22; zz += 3.2) F(a0, a0 + 37, zz, zz + 0.6, '#c8bfa8', null, 0, b0 + 30.1);
+        T(a0 + 17.5, a0 + 19.5, b0, b0 + 30, z + 22.1, '#8a6a44'); T(a0, a0 + 37, b0 + 14, b0 + 16, z + 22.1, '#8a6a44');
+        F(a0 + 17.5, a0 + 19.5, z, z + 22, '#8a6a44', null, 0, b0 + 30.2); S(a0 + 37.1, b0 + 14, b0 + 16, z, z + 22, '#7a5a38'); } } });
+
+    /* (its door is the shop's: the door kit's single leaf, from in here a half door cut to the front wall's height, swung live) */
+    walkinStaffSolids(items, TG_IN.name);
+    depthSort(items);
+  }
+},
+
+{
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
      The tower's footprint less the walls' 30: 1652 x 460 (lab a TA0+30..TA1-30, b TB+30..TF-30), a east, b south, world units, drawn at the floor's
      height (pk.z: ptFloorZ). Sir, 2026-11-17: "all but the top 2 ... floor 11 and 12 will be penthouse ... no hall way ... only 1 elevator door":
@@ -89744,6 +90065,10 @@ marinaEntry(),
 },
 {
   name:'The Tide Gazette', xh: 420, base:'Newspaper HQ', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 460,
+  see: true,   // (a walk-in: its doorway and its counter window show the front office, TG_IN -- W11)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (TG_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, T2*6.6, -460, 0), h: 420,
+         opens: [{ name: 'doorway', poly: volRect(155.12, 235.12, -90, 2), walk: true }] },
   wTodo:'three packing slots -- the Fire station tier; the packer emits no wide slot yet',
   head:'Three slots: counter, entrance, two van bays, headline band, globe',
   tags:['3 slots','globe on a frame','running headline band','two van bays','round clock'],
@@ -89815,12 +90140,16 @@ marinaEntry(),
 
     /* ---- the ground: counter, door, two van bays ---- */
     slab(CTR[0]-6, CTR[1]+6, 24, 32, 4, -1, shade(wall,1.25));
-    reveal(CTR[0], CTR[1], 32, 110, 11, shade(wall,.72));
-    glaze(CTR[0], CTR[1], 32, 110, shade(wall,1.35), glassT);
+    /* (a walk-in's window, W11: the public counter window a hole onto the front office -- its news rack and the archive seen through it) */
+    if(SEE){ revealOpen(CTR[0], CTR[1], 32, 110, 11, shade(wall,.72)); glaze(CTR[0], CTR[1], 32, 110, shade(wall,1.35), WALKIN_PANE); }
+    else { reveal(CTR[0], CTR[1], 32, 110, 11, shade(wall,.72)); glaze(CTR[0], CTR[1], 32, 110, shade(wall,1.35), glassT); }
     for(let k=1;k<4;k++)
       F(CTR[0]+(CTR[1]-CTR[0])*k/4-2, CTR[0]+(CTR[1]-CTR[0])*k/4+2, 32, 110, shade(wall,1.35), null,0,1);
     slab(CTR[0]-5, CTR[1]+5, 110, 118, 4, -1, shade(wall,1.28));
-    shopDoor(DMID, wall, trim, null, WW);
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the bays' red, 80 across (a 155..235, on the door's own mid), its face 'six'
+       -- six small lights over a raised panel (the street's other walk-ins on the block are 'panel', 'french' and 'lite'); a walk-in's (see),
+       its opening a hole onto the front office, its leaf live */
+    shopDoor(DMID, wall, '#c2452e', 'rgba(143,170,190,.45)', WW, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,200,214,.42)', look: 'six' });
     for(const BAY of BAYS){
       reveal(BAY[0], BAY[1], 0, 110, 13, '#15181e');
       for(let j=0;j<8;j++)
@@ -120607,7 +120936,9 @@ class WorldScene extends Phaser.Scene {
     for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
       const k = i + "," + j;
       if(e.tiles.has(k)) continue;
-      if(bc.budget <= 0) return false;
+      /* (a walk-in's shell (_bcForce, walkinShellSeen) paints its tiles past the budget, as a whole image of it does: drawn live it has
+         no holes, and a tall one -- The Tide Gazette at view 1, over maxSide -- never showed its room through its door and glass) */
+      if(bc.budget <= 0 && !this._bcForce) return false;
       const t0 = performance.now();
       const t = this.bcPaintTile(e, ax, ay, drawFn, i, j);
       const dt = performance.now() - t0;
