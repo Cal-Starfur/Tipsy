@@ -109019,11 +109019,16 @@ function twkWalk(pts, now, th0){ return { pts: twkAroundBodies(pts), t0: now, v:
    that passes one gets a step aside past it, and that new leg is looked at again -- up to three steps a leg) */
 function twkAroundBodies(pts){
   const R = TWK, clear = [pts[0]];
+  /* (what is in the way: each body as points along it, its middle the one to go round; and the yard's junk -- the bins, the sofa, the cart: Sir,
+     2026-11-30, "we have Gideon walking through the garbage cans lets have him go around") */
+  const obs = [];
+  for(const m of R.gang){ const P = []; for(let k = 0; k <= 4; k++) P.push({ x: m.x - Math.cos(m.th)*k*32, y: m.y - Math.sin(m.th)*k*32 }); obs.push({ P, r: 80, c: { x: m.x - Math.cos(m.th)*64, y: m.y - Math.sin(m.th)*64 }, out: 140 }); }
+  if(TWK.hide) for(const J of TWK_JUNK){ const q = twkYardAt(J.al, J.lat), jr = TWK_JUNK_R[J.k]; if(!q || !jr) continue; obs.push({ P: [q], r: jr + 40, c: q, out: jr + 75, front: true }); }   // (front: round its side toward the eye, never behind it)
   const hitOn = (A, B) => { const dx = B.x - A.x, dy = B.y - A.y, L2 = dx*dx + dy*dy || 1;
-    for(const m of R.gang) for(let k = 0; k <= 4; k++){ const bx = m.x - Math.cos(m.th)*k*32, by = m.y - Math.sin(m.th)*k*32;
-      const t = Math.max(0, Math.min(1, ((bx - A.x)*dx + (by - A.y)*dy)/L2)), qx = A.x + dx*t, qy = A.y + dy*t;
-      if(Math.hypot(bx - qx, by - qy) < 80 && t > 0.03 && t < 0.97){ const L = Math.sqrt(L2), nx = -dy/L, ny = dx/L, cx = m.x - Math.cos(m.th)*64, cy = m.y - Math.sin(m.th)*64;
-        const sg = (cx - qx)*nx + (cy - qy)*ny > 0 ? -1 : 1; return { x: cx + nx*sg*140, y: cy + ny*sg*140 }; } }
+    for(const o of obs) for(const b of o.P){
+      const t = Math.max(0, Math.min(1, ((b.x - A.x)*dx + (b.y - A.y)*dy)/L2)), qx = A.x + dx*t, qy = A.y + dy*t;
+      if(Math.hypot(b.x - qx, b.y - qy) < o.r && t > 0.03 && t < 0.97){ const L = Math.sqrt(L2), nx = -dy/L, ny = dx/L, cx = o.c.x, cy = o.c.y;
+        const sg = o.front ? (nx + ny >= 0 ? 1 : -1) : (cx - qx)*nx + (cy - qy)*ny > 0 ? -1 : 1; return { x: cx + nx*sg*o.out, y: cy + ny*sg*o.out }; } }
     return null; };
   for(let i = 1; i < pts.length; i++){ const B = pts[i];
     for(let n = 0; n < 3; n++){ const W = hitOn(clear[clear.length - 1], B); if(!W) break; const W2 = hitOn(clear[clear.length - 1], W); clear.push(W2 || W); }
@@ -109361,7 +109366,8 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   /* GIDEON LETTING HIM OUT (the win: R.won.g) -- out of the garage queued at his place, or just after the open garage near its mouth (as Tipsey) */
   { const Gw = R.won && R.won.g, Gd = R.house && R.house.garage;
     if(Gw && !twkInGarage(Gw)){ let kx = Gw.x, ky = Gw.y;
-      if(Gd && (R.gdoor || 0) > 0.001 && Math.hypot(Gw.x - Gd.mouth.x, Gw.y - Gd.mouth.y) < 260){ const need = Gd.front.x + Gd.front.y + 3 - (Gw.x + Gw.y); if(need > 0){ kx += need/2; ky += need/2; } }
+      /* (open or shut: the garage's front is behind him, at its door) */
+      if(Gd && Math.hypot(Gw.x - Gd.mouth.x, Gw.y - Gd.mouth.y) < 260){ const need = Gd.front.x + Gd.front.y + 3 - (Gw.x + Gw.y); if(need > 0){ kx += need/2; ky += need/2; } }
       keyQueue(kx, ky, (g, tt) => twkGidDraw(scene, layerFor(Gw.x, Gw.y), Gw, tt || now)); } }
   /* GIDEON DOWN, and dragged to the door (the loss: twkLostPose) */
   { const P = twkLostPose(now);
