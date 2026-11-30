@@ -120954,6 +120954,13 @@ class WorldScene extends Phaser.Scene {
           return this.W(cx + Math.cos(a)*rad, cy + Math.sin(a)*rad, 0);
         }), col);
       ring(pierX0, pierY, BLOCK*WG_COAST.AQ_DECK, 0xb98a5e);                                   // round deck
+      /* THE PIER IN SLABS (Sir, 2026-11-30: "add the pier to the list of where we want slabs"): its deck, its throat and its round
+         deck in the sidewalk's own slabs (slabRect / slabArea), laid before the aquarium */
+      if(Math.abs(this.camY - pierY) < BLOCK*3 && this.camX < pierX1 + BLOCK*3){
+        this.slabRect(g, pierX0, pierY - PIER_W/2, pierX1 - FL, pierY + PIER_W/2, this.d);
+        this.slabArea(g, [{ x: pierX1 - FL, y: pierY - PIER_W/2 }, { x: pierX1, y: pierY - FH }, { x: pierX1, y: pierY + FH }, { x: pierX1 - FL, y: pierY + PIER_W/2 }], this.d);
+        this.slabArea(g, Array.from({ length: 40 }, (_, k) => { const a = k/40*Math.PI*2, R = BLOCK*WG_COAST.AQ_DECK; return { x: pierX0 + Math.cos(a)*R, y: pierY + Math.sin(a)*R }; }), this.d);
+      }
       ring(pierX0, pierY, BLOCK*WG_COAST.AQ_ROOF, 0x3f7d95);                                   // aquarium roof
       ring(pierX0, pierY, BLOCK*WG_COAST.AQ_CUPOLA, 0x2d5a6d);                                  // cupola
       /* PELICAN HARBOR: its water, quay, docks, paving and headland (see
@@ -120979,13 +120986,7 @@ class WorldScene extends Phaser.Scene {
             g.lineBetween(a.x, a.y, b2.x, b2.y);
           }
         }
-        if(Math.abs(this.camY - pierY) < PIER_W/2 + SPAN && this.camX < X0 + NEAR){
-          const xa = Math.max(pierX0, this.camX - SPAN), xb = Math.min(pierX1, this.camX + SPAN);
-          for(let x = Math.ceil(xa/PLANK)*PLANK; x <= xb; x += PLANK){
-            const a = this.W(x, pierY - PIER_W/2, 0), b2 = this.W(x, pierY + PIER_W/2, 0);
-            g.lineBetween(a.x, a.y, b2.x, b2.y);
-          }
-        }
+        /* (the pier's planks gone: it is in slabs, above) */
       }
       band(X0, Y0 - FOOTW, X1 + FOOTW, Y0, WG_HILLS.bench);                         // north foothills (the lawn's base: its turf below)
       band(X1, Y0, X1 + FOOTW, Y1 + BOARD + SANDW, WG_HILLS.bench);                // east foothills
