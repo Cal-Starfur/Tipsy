@@ -108813,7 +108813,8 @@ function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return 
     return twkLookDrawn(scene, x/n, y/n); }
   /* (the win: between him and the garage's mouth, the door going up and Tipsey coming out to him) */
   if((TWK.stage === 'won' || ((TWK.stage === 'out' || TWK.stage === 'thanks') && TWK.house)) && scene.ow){ const Gd = TWK.house && TWK.house.garage, M = Gd ? Gd.mouth : TWK.house.gate;
-    return twkLookDrawn(scene, (scene.ow.px + M.x)/2, (scene.ow.py + M.y)/2); }
+    const Gw = TWK.won && TWK.won.g, gx = Gw ? Gw.x : scene.ow.px, gy = Gw ? Gw.y : scene.ow.py;
+    return twkLookDrawn(scene, (gx + M.x)/2, (gy + M.y)/2); }
   /* (the loss on the street: on Gideon, down and dragged) */
   { const P = TWK.stage === 'lost' ? twkLostPose(scene.time.now) : null; if(P) return twkLookDrawn(scene, P.x, P.y); }
   return null; }
@@ -108888,7 +108889,7 @@ function twkBrawl(){
 /* CUT SCENE 3, GIDEON WINS (Sir, 2026-11-30): the three go down where they stand -- knocked back off their feet, and they stay down; one groans
    "Okay, okay! Take your toaster."; the garage door rolls up on their van, its side door slides open, and Tipsey rolls out of the garage, down the
    drive to Gideon (meetWalk: face to face) -- then the thanks as before (twkFinish), and the three pick themselves up and limp back into the house */
-const TWK_WIN = { throwBack: 55, kdGap: 260, sayAt: 1100, doorAt: 1500, slideAt: 2500, tipAt: 3200, limpV: 0.05 };
+const TWK_WIN = { goAt: 1900, reachMs: 500, throwBack: 55, kdGap: 260, sayAt: 1100, doorAt: 1500, slideAt: 2500, tipAt: 3200, limpV: 0.05 };
 function twkWin(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow) return;
   hospSayCard(null);
@@ -108906,36 +108907,74 @@ function twkWonTick(scene, ow, now, dt){
     const e = Math.max(0, Math.min(1, k)), b = (1 - (1 - e)*(1 - e))*TWK_WIN.throwBack; m.x = m.kx0 - Math.cos(m.th)*b; m.y = m.ky0 - Math.sin(m.th)*b; }
   if(u > TWK_WIN.sayAt && !W.said){ W.said = true; const m = R.gang[1] || R.gang[0];
     if(m) hospSayCard({ who: "Tweaker", say: "Okay, okay! Take your toaster.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => ({ x: m.x, y: m.y, z: 0, h: 60 }) }); }
-  if(u > TWK_WIN.doorAt && !W.door){ W.door = true; R.gdTo = 1; if(typeof sfxThump === "function") sfxThump(0.2); }
-  if(u > TWK_WIN.slideAt && !W.slide){ W.slide = true; R.slideTo = 1; }
-  if(u > TWK_WIN.slideAt && !W.tip){ W.tip = true;   // (laid out as the doors open: he is seen sat in the load bay till he rolls, at tipAt)
-    /* Tipsey out of the garage's mouth, down the drive, to Gideon's side -- the existing walk out (stage 'out', then the thanks) */
-    /* (from in the van's load bay, out of its open rear doors onto the garage floor, then out of the garage) */
+  /* GIDEON LETS HIM OUT (Sir, 2026-11-30: "can we have gideon open the garage door and the van doors to let tipsey out?"): the player is put by
+     (_botAboard) and Gideon walked as a figure of the cut (W.g): to the garage door, both hands up under it and it rolls up; on to the van's
+     tail, hands to its rear doors and they swing open (Tipsey sat in the bay, seen); a step aside, out of the way; there he is the player again
+     and Tipsey rolls out to him */
+  const G = W.g;
+  if(!G && u > TWK_WIN.goAt && Gd){
     const v = twkVanAt(now), fa = v ? v.fdir*Math.PI/2 : 0, VB = v ? { x: v.x, y: v.y, fx: Math.cos(fa), fy: Math.sin(fa), hl: CARC.len/2 } : null; R.vanBay = VB;
-    const M = Gd ? Gd.mouth : Hs.gate, n = Hs.n, drive = { x: M.x + n.x*300, y: M.y + n.y*300 };
-    const start = VB ? { x: VB.x - VB.fx*(VB.hl - 45), y: VB.y - VB.fy*(VB.hl - 45) } : Gd ? { x: M.x + Gd.inDir.x*70, y: M.y + Gd.inDir.y*70 } : Hs.inside;
-    const outOf = VB ? { x: VB.x - VB.fx*(VB.hl + 30), y: VB.y - VB.fy*(VB.hl + 30) } : null;
-    /* (his side of Gideon the one clearer of the bodies lying about: the meeting spot is MEET.gap off him either way across the screen) */
-    const room = sd => { const tx = ow.px + sd*MEET.gap/Math.SQRT2, ty = ow.py - sd*MEET.gap/Math.SQRT2; let d = 1e9;
-      for(const m of R.gang) for(let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(m.x - Math.cos(m.th)*k*32 - tx, m.y - Math.sin(m.th)*k*32 - ty)); return d; };
-    const side = room(1) >= room(-1) ? 1 : -1;
-    R.tipM = meetWalk(ow, drive, now, side, scene);
-    /* (round anyone lying in his way: each leg of the walk, a step aside past a body within reach of it) */
-    const pts = (outOf ? [start, outOf] : [start]).concat([M, drive, R.tipM.to]), clear = [pts[0]];
-    /* (a body lies from its feet, where it stood, back away from him -- knocked back -- some 130 long: every point of it, not its feet alone. A leg
-       that passes one gets a step aside past it, and that new leg is looked at again -- up to three steps a leg) */
-    const hitOn = (A, B) => { const dx = B.x - A.x, dy = B.y - A.y, L2 = dx*dx + dy*dy || 1;
-      for(const m of R.gang) for(let k = 0; k <= 4; k++){ const bx = m.x - Math.cos(m.th)*k*32, by = m.y - Math.sin(m.th)*k*32;
-        const t = Math.max(0, Math.min(1, ((bx - A.x)*dx + (by - A.y)*dy)/L2)), qx = A.x + dx*t, qy = A.y + dy*t;
-        if(Math.hypot(bx - qx, by - qy) < 80 && t > 0.03 && t < 0.97){ const L = Math.sqrt(L2), nx = -dy/L, ny = dx/L, cx = m.x - Math.cos(m.th)*64, cy = m.y - Math.sin(m.th)*64;
-          const sg = (cx - qx)*nx + (cy - qy)*ny > 0 ? -1 : 1; return { x: cx + nx*sg*140, y: cy + ny*sg*140 }; } }
-      return null; };
-    for(let i = 1; i < pts.length; i++){ const B = pts[i];
-      for(let n = 0; n < 3; n++){ const W = hitOn(clear[clear.length - 1], B); if(!W) break; const W2 = hitOn(clear[clear.length - 1], W); clear.push(W2 || W); }
-      clear.push(B); }
-    R.tipM.t0 = now + (TWK_WIN.tipAt - TWK_WIN.slideAt) + 400;
-    R.tip = { pts: clear, t0: R.tipM.t0, early: true, v: 0.11, th0: VB ? Math.atan2(-VB.fy, -VB.fx) : Math.atan2(-(Gd ? Gd.inDir.y : -n.y), -(Gd ? Gd.inDir.x : -n.x)), faceTh: R.tipM.faceTh };
-    R.hold = null; R.stage = 'out'; }
+    const M = Gd.mouth, n = Hs.n, door = { x: M.x + n.x*46, y: M.y + n.y*46 }, tail = VB ? { x: VB.x - VB.fx*(VB.hl + 26), y: VB.y - VB.fy*(VB.hl + 26) } : null;
+    const T = Hs.T, sA = { x: M.x + n.x*90 + T.x*95, y: M.y + n.y*90 + T.y*95 }, sB = { x: M.x + n.x*90 - T.x*95, y: M.y + n.y*90 - T.y*95 };
+    const aside = Math.hypot(sA.x - Hs.gate.x, sA.y - Hs.gate.y) > Math.hypot(sB.x - Hs.gate.x, sB.y - Hs.gate.y) ? sA : sB;   // (the side away from the house's path)
+    W.g = { x: ow.px, y: ow.py, th: ow.yaw, ph: 'toDoor', door, tail, aside, VB, path: twkWalk([{ x: ow.px, y: ow.py }, door], now, ow.yaw), faceDoor: Math.atan2(-n.y, -n.x), faceVan: VB ? Math.atan2(VB.fy, VB.fx) : 0, gd: 0 };
+    scene._botAboard = true; }
+  if(G){ const at = G.path ? walkPathAt(G.path, now) : null;
+    if(at){ G.gd += Math.hypot(at.x - G.x, at.y - G.y); G.x = at.x; G.y = at.y; G.th = at.th; G.mv = !!at.moving; }
+    const there = at && at.there;
+    if(G.ph === 'toDoor' && there){ G.ph = 'lift'; G.path = null; G.mv = false; G.th = G.faceDoor; G.p0 = now; }
+    else if(G.ph === 'lift'){ if(now - G.p0 > TWK_WIN.reachMs && !W.door){ W.door = true; R.gdTo = 1; if(typeof sfxThump === "function") sfxThump(0.2); }
+      if(now - G.p0 > TWK_WIN.reachMs + 1000){ G.ph = 'toVan'; G.path = twkWalk([{ x: G.x, y: G.y }, Gd.mouth, G.tail || G.door], now, G.th); } }
+    else if(G.ph === 'toVan' && there){ G.ph = 'pull'; G.path = null; G.mv = false; G.th = G.faceVan; G.p0 = now; }
+    else if(G.ph === 'pull'){ if(now - G.p0 > TWK_WIN.reachMs && !W.slide){ W.slide = true; R.slideTo = 1; if(typeof sfxThump === "function") sfxThump(0.15);
+        twkWinTipsey(scene, now, G); }
+      if(now - G.p0 > TWK_WIN.reachMs + 700){ G.ph = 'aside'; G.path = twkWalk([{ x: G.x, y: G.y }, Gd.mouth, G.aside], now, G.th); } }
+    else if(G.ph === 'aside' && there){
+      /* (the player again where he stands, turned to the garage; then Tipsey rolls out to him) */
+      const items = scene.items, cx = scene.camX, cy = scene.camY, th = Math.atan2(Gd.mouth.y - G.y, Gd.mouth.x - G.x);
+      owStandUpAt(scene, G.x, G.y, th); scene.items = items || []; scene.camX = cx; scene.camY = cy; scene._botAboard = false;
+      R.tipM.botTh0 = th; R.tipM.t0 = now + 300; R.tip.t0 = R.tipM.t0; W.g = null; R.hold = null; R.stage = 'out'; } }
+}
+/* a walk for a figure of the cut, round the bodies lying about (twkAroundBodies), at the street's pace */
+function twkWalk(pts, now, th0){ return { pts: twkAroundBodies(pts), t0: now, v: 0.11, th0 }; }
+/* (a body lies from its feet, where it stood, back away from him -- knocked back -- some 130 long: every point of it, not its feet alone. A leg
+   that passes one gets a step aside past it, and that new leg is looked at again -- up to three steps a leg) */
+function twkAroundBodies(pts){
+  const R = TWK, clear = [pts[0]];
+  const hitOn = (A, B) => { const dx = B.x - A.x, dy = B.y - A.y, L2 = dx*dx + dy*dy || 1;
+    for(const m of R.gang) for(let k = 0; k <= 4; k++){ const bx = m.x - Math.cos(m.th)*k*32, by = m.y - Math.sin(m.th)*k*32;
+      const t = Math.max(0, Math.min(1, ((bx - A.x)*dx + (by - A.y)*dy)/L2)), qx = A.x + dx*t, qy = A.y + dy*t;
+      if(Math.hypot(bx - qx, by - qy) < 80 && t > 0.03 && t < 0.97){ const L = Math.sqrt(L2), nx = -dy/L, ny = dx/L, cx = m.x - Math.cos(m.th)*64, cy = m.y - Math.sin(m.th)*64;
+        const sg = (cx - qx)*nx + (cy - qy)*ny > 0 ? -1 : 1; return { x: cx + nx*sg*140, y: cy + ny*sg*140 }; } }
+    return null; };
+  for(let i = 1; i < pts.length; i++){ const B = pts[i];
+    for(let n = 0; n < 3; n++){ const W = hitOn(clear[clear.length - 1], B); if(!W) break; const W2 = hitOn(clear[clear.length - 1], W); clear.push(W2 || W); }
+    clear.push(B); }
+  return clear;
+}
+/* Tipsey's way out, laid as the van's doors open (sat in the bay till he rolls): out of its tail, out of the garage, to Gideon where he will stand
+   aside (G.aside) -- on his clearer side, round anyone lying in the way */
+function twkWinTipsey(scene, now, G){
+  const R = TWK, Hs = R.house, Gd = Hs.garage, VB = G.VB, M = Gd.mouth, n = Hs.n, A = G.aside, drive = { x: M.x + n.x*170, y: M.y + n.y*170 };
+  const start = VB ? { x: VB.x - VB.fx*(VB.hl - 45), y: VB.y - VB.fy*(VB.hl - 45) } : { x: M.x + Gd.inDir.x*70, y: M.y + Gd.inDir.y*70 };
+  const outOf = VB ? { x: VB.x - VB.fx*(VB.hl + 30), y: VB.y - VB.fy*(VB.hl + 30) } : null;
+  const fake = { px: A.x, py: A.y, yaw: Math.atan2(M.y - A.y, M.x - A.x) };
+  const room = sd => { const tx = A.x + sd*MEET.gap/Math.SQRT2, ty = A.y - sd*MEET.gap/Math.SQRT2; let d = Math.hypot(tx - M.x, ty - M.y)*0.3;
+    for(const m of R.gang) for(let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(m.x - Math.cos(m.th)*k*32 - tx, m.y - Math.sin(m.th)*k*32 - ty)); return d; };
+  R.tipM = meetWalk(fake, drive, now + 1e7, room(1) >= room(-1) ? 1 : -1, scene);
+  R.tip = { pts: twkAroundBodies((outOf ? [start, outOf] : [start]).concat([M, drive, R.tipM.to])), t0: now + 1e7, early: true, v: 0.11,
+            th0: VB ? Math.atan2(-VB.fy, -VB.fx) : Math.atan2(-Gd.inDir.y, -Gd.inDir.x), faceTh: R.tipM.faceTh };
+}
+/* Gideon as the cut walks him (W.g): walking, both hands up under the garage door, hands out to the van's doors */
+function twkGidPose(G, now){
+  if(G.ph === 'lift'){ const k = Math.min(1, (now - G.p0)/TWK_WIN.reachMs), e = k*k*(3 - 2*k); return { lift: [0.3 + 1.5*e, 0.3 + 1.5*e], bend: [0.6 - 0.4*e, 0.6 - 0.4*e], armOut: [0.15, 0.15] }; }
+  if(G.ph === 'pull'){ const k = Math.min(1, (now - G.p0)/TWK_WIN.reachMs), e = k*k*(3 - 2*k); return { lift: [0.95 - 0.35*e, 0.95 - 0.35*e], bend: [0.3 + 0.6*e, 0.3 + 0.6*e], armOut: [0.25 + 0.5*e, 0.25 + 0.5*e], waist: -0.08*e }; }
+  return null;
+}
+function twkGidDraw(scene, g, G, t){
+  const pose = twkGidPose(G, t);
+  if(pose) scene.drawBot(g, 'humanoid', G.x, G.y, 0, t, G.th/(Math.PI/2), 0, 0, { look: gideonParts(), pose });
+  else scene.drawProp(g, "humanoid", G.x, G.y, t, G.th/(Math.PI/2), 0, 0, 7, { walk: G.mv ? 1 : 0, gait: G.gd*Math.PI*2/84, roll: 0, reach: 0, look: gideonParts() });
 }
 /* CUT SCENE 2, GIDEON LOSES (Sir, 2026-11-30: "Gideon is drug inside and hung on a rack his head is cracked open and his memory is taken then a
    different message shows. The player has to start over from the save point"):
@@ -109211,7 +109250,8 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
       const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28, slide: v.slide || 0, rear: v.slide || 0 }),
         /* (Tipsey while he is still in the garage, behind its door line: drawn with the van, through the opening -- queued on his own he was under
            the garage's front, Sir 2026-11-30, "the garage is drawing over tipsey as he exits") */
-        inside: (gc, tt) => { const T = twkTipAt(tt || now); if(T && !T.inVan && twkInGarage(T)) scene.drawTipseyParked(gc, T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null); },
+        inside: (gc, tt) => { const T = twkTipAt(tt || now); if(T && !T.inVan && twkInGarage(T)) scene.drawTipseyParked(gc, T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null);
+          const Gw = R.won && R.won.g; if(Gw && twkInGarage(Gw)) twkGidDraw(scene, gc, Gw, tt || now); },   // (and Gideon in it, at the van's doors)
         inVan: (gc, tt, b) => { const T = twkTipAt(tt || now); if(T && T.inVan) scene.drawTipseyParked(gc, T.x, T.y, T.th, b.z, T.moving ? { t: tt || now } : null); } } : null;   // (in the load bay: through its doorway)   // (parked in it too: seen when the door rolls up -- the scrapping cut)
       queuePerson(Gd.front.x + 1, Gd.front.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.front.x, Gd.front.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
@@ -109240,6 +109280,11 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
       if(S.strip.wheels === false) for(const [f, s2] of [[-30, -52], [-12, -60], [6, -54], [-22, -70], [0, -72], [18, -66]]){ const q = off(f, s2);
         queuePerson(q.x, q.y, () => { const lg = layerFor(q.x, q.y), c = scene.W(q.x, q.y, 0), K = scene.K; lg.fillStyle(0x1c1d20, 1); lg.fillEllipse(c.x, c.y - 2*K, 18*K, 9*K); lg.fillStyle(0x8a8e94, 1); lg.fillEllipse(c.x, c.y - 3*K, 6*K, 3*K); }); }
       queuePerson(S.x, S.y, () => scene.drawTipseyParked(layerFor(S.x, S.y), S.x, S.y, S.a, S.z, null, null, S.strip)); } }
+  /* GIDEON LETTING HIM OUT (the win: R.won.g) -- out of the garage queued at his place, or just after the open garage near its mouth (as Tipsey) */
+  { const Gw = R.won && R.won.g, Gd = R.house && R.house.garage;
+    if(Gw && !twkInGarage(Gw)){ let kx = Gw.x, ky = Gw.y;
+      if(Gd && (R.gdoor || 0) > 0.001 && Math.hypot(Gw.x - Gd.mouth.x, Gw.y - Gd.mouth.y) < 260){ const need = Gd.front.x + Gd.front.y + 3 - (Gw.x + Gw.y); if(need > 0){ kx += need/2; ky += need/2; } }
+      keyQueue(kx, ky, (g, tt) => twkGidDraw(scene, layerFor(Gw.x, Gw.y), Gw, tt || now)); } }
   /* GIDEON DOWN, and dragged to the door (the loss: twkLostPose) */
   { const P = twkLostPose(now);
     if(P && scene.visProp("people", P.x, P.y)) keyQueue(P.x, P.y, (g, tt) => scene.drawBot(layerFor(P.x, P.y), 'humanoid', P.x, P.y, 0, tt || now, P.th/(Math.PI/2), 0, 0, { look: gideonParts(), pose: P.pose })); }

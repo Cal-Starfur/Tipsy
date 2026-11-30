@@ -186,7 +186,7 @@ from the school each way (two trips about 14 minutes), so its beach stand up the
    (`twkLostCard`) and **Start over**: back to the save point (`TWK.save`, where he took the SOS), Tipsey still held, the clock fresh (`twkRestart`).
    Till the brawl is built the standoff's last card has a "Lose (test)" button.
 3. **Gideon wins** (`twkWin`, stage 'won'; till the brawl is built, "Fight!" goes here): the three go down where they stand, knocked back off
-   their feet (TWK_WIN.throwBack) and staying down; "Okay, okay! Take your toaster."; the garage door rolls up on their van (`twkVanAt` in the
-   garage: parked where its drive in ended, its side door open, `slide`), and Tipsey rolls out of the garage's mouth, down the drive and round
+   their feet (TWK_WIN.throwBack) and staying down; "Okay, okay! Take your toaster."; Gideon walks to the garage, lifts its door and it rolls up on their van (`twkVanAt` in the
+   garage: parked where its drive in ended), walks in to its tail and pulls its doors open (Tipsey sat in the bay), steps aside (the player put by meanwhile, `W.g`, `twkGidDraw`), and Tipsey rolls out of the garage's mouth, down the drive and round
    anyone lying in his way to Gideon's clearer side (meetWalk) -- the thanks as before (`twkFinish`); then the three pick themselves up and limp
    back into the house through its door (`m.runIn`). The camera between Gideon and the garage (`twkCamLook`).
