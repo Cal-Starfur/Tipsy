@@ -8381,6 +8381,8 @@ function tpPickupOffers(scene){
   const all = getPickupShops(grid).filter(sh => shopTakesOrders(sh.name));
   const own = all.filter(sh => hoodOwnsIJ(sh.blockI, sh.blockJ));
   const pool = tpPickupSpread(own.length ? own : all, today, rung);
+  /* (a shop he is banned from, its make-up order due: on the board whatever the day's spread -- SHOP GOODWILL) */
+  for(const sh of all) if(shopGwBanned(sh.name) && !pool.includes(sh)) pool.push(sh);
   const key = today + "|" + rung + "|" + pool.map(sh => sh.name).join(",");
   if(_tpOffersCache && _tpOffersCache.key === key) return _tpOffersCache.list;
   const list = [];
@@ -12100,6 +12102,7 @@ function owRescue(scene){
   const delivery = scene.mode === "delivery" && !rc.saved;   // a crew pass (rc.saved): the delivery goes on
   if(delivery){
     tpRecordLost(rc.lost);                 // success % (see tpSuccessPct)
+    if(rc.lost > 0 && scene.route) shopGwLost(scene.route.pickupShopReq || scene.route.pickupShopName);   // (that shop's order: SHOP GOODWILL)
     tpCarryDrop(true);                     // quiet: the line below counts them all
     scene.bagOnBoard = false;
     scene.speed = 0; scene.throttle = 0;
@@ -21007,7 +21010,7 @@ function cakeCarrying(){ return CAKE_RUN.stage === 'carry' || CAKE_RUN.stage ===
    offers no orders (tpPickupOffers): its only bay is the cake's. After it,
    its rug is out like any shop's. */
 /* (and while Gus's cake is waiting there, ANNIV: its bay is the same rug) */
-function shopTakesOrders(name){ if(name === 'Brew & Bolt') return msDone(); return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
+function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && shopGwBlocksOrders(name)) return false; if(name === 'Brew & Bolt') return msDone(); return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
 /* THE BAKER (Sir, 2026-10-18: "is this mission baker the same as a general
    delivery worker from that shop? If not it should be"): one man, in his
    whites, whether he brings out the cake, Gus's cake or an order
@@ -30685,10 +30688,10 @@ function walkinHourText(h){ const H = Math.floor(h), M = Math.round((h - H)*60),
 /* LOCKED (decision 1, "Lock when shut"): the door of a walk-in he would go in by, shut for the night -- held at it, and
    told when it opens. The door always lets him out */
 /* (shut to him from the moment it closes -- its people still going out through it -- till the keyholder has unlocked it) */
-function walkinLocked(scene, pk){ return !!(pk && pk.walkin && scene && scene._inside !== pk && ((pk._banned && !walkinBanStory(pk)) || walkinShut(scene, pk) || !walkinOpenNow(pk))); }
+function walkinLocked(scene, pk){ return !!(pk && pk.walkin && scene && scene._inside !== pk && (((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)) || walkinShut(scene, pk) || !walkinOpenNow(pk))); }
 function walkinLockedToast(scene, pk){
   const now = performance.now(); if(pk._lockSaid && now - pk._lockSaid < 5000) return; pk._lockSaid = now;
-  if(pk._banned && !walkinBanStory(pk)){ if(typeof tpToast === "function") tpToast(walkinPlaceName(pk) + " won't have you back."); return; }
+  if((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)){ if(typeof tpToast === "function") tpToast(shopGwNotWelcome(walkinPlaceName(pk))); return; }
   const [o] = walkinHours(pk);
   if(typeof tpToast === 'function') tpToast(walkinPlaceName(pk) + " is shut. It opens at " + walkinHourText(o) + ".");
 }
@@ -30795,7 +30798,9 @@ function walkinBanStory(pk){
 }
 function walkinBanOn(pk){ return !!walkinBanRule(pk) && !walkinBanStory(pk); }
 function walkinBanBusy(){ return !!WALKIN_BAN.st || !!WALKIN_BAN.pend; }
-function walkinBanned(pk){ return !!(pk && pk._banned); }
+function walkinBanned(pk){ return !!(pk && (pk._banned || shopGwLockedOut(walkinPlaceName(pk)))); }
+/* (the ban marked, and kept: SHOP GOODWILL) */
+function walkinBanMark(pk){ pk._banned = true; shopGwBan(walkinPlaceName(pk)); }
 /* a polyline of room points, walked at one pace: { pts, cum, len } and where on it at d */
 function walkinPoly(pts){ const cum = [0]; for(let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, len: cum[cum.length - 1] }; }
 function walkinPolyAt(Q, d){
@@ -30821,7 +30826,7 @@ function walkinBanTick(scene, ow){
     if(scene._knockMeet || (scene._knocks || []).some(K => K.kind === 'walkin')) return;           // (they are up, and have said their piece)
     const R = pk._life, here = scene._inside === pk;
     const cand = R ? R.people.filter(s => !s._gone && s._m && !s.knock && !s._hold && !s._m.trip && s.look !== 'visitor') : [];
-    if(!here || !cand.length){ pk._banned = true; B.pend = null; if(typeof tpToast === 'function') tpToast(walkinPlaceName(pk) + " won't have you back."); return; }
+    if(!here || !cand.length){ walkinBanMark(pk); B.pend = null; if(typeof tpToast === 'function') tpToast(shopGwNotWelcome(walkinPlaceName(pk))); return; }
     if(ow.deck || ow.lift) return;
     const bot = { a: ow.px - pk.x0, b: ow.py - pk.y0 };
     /* (pk.banBy: who sees him out, first choice first -- the museum's desk; a shop's keeper) */
@@ -30846,7 +30851,7 @@ function walkinBanTick(scene, ow){
     return;
   }
   const pk = B.pk, s = B.s, m = s._m, R = pk._life;
-  if(!m || s._gone || !R){ walkinBanRelease(s, t); pk._banned = true; B.st = null; B.pend = null; return; }
+  if(!m || s._gone || !R){ walkinBanRelease(s, t); walkinBanMark(pk); B.st = null; B.pend = null; return; }
   const at = () => ({ x: pk.x0 + m.a, y: pk.y0 + m.b, z: 0 });
   if(B.st === 'come'){
     meetTick(scene, ow, B.M);
@@ -30864,7 +30869,7 @@ function walkinBanTick(scene, ow){
       const way = walkinPath(R, [bot.a, bot.b], inn, null) || [inn];
       const Qb = walkinPoly([[bot.a, bot.b]].concat(way, [outP]));
       const Qw = walkinPoly([[m.a, m.b]].concat(walkinPath(R, [m.a, m.b], wk, null) || [wk]));
-      B.Qb = Qb; B.Qw = Qw; B.t = scene.time.now; B.st = 'escort'; pk._banned = true; } });
+      B.Qb = Qb; B.Qw = Qw; B.t = scene.time.now; B.st = 'escort'; walkinBanMark(pk); } });
     return;
   }
   if(B.st === 'told'){ meetTick(scene, ow, B.M); walkinBanMove(s, B.Q, B.Q.len, B.face); return; }
@@ -39808,8 +39813,10 @@ const GDW_SAY = {
 const GDW = { set: null, scanT: 0, chatT: 0, porch: null };
 function gdwFriends(){ return tpCollect.friends || (tpCollect.friends = []); }
 function gdwCount(){ return gdwFriends().length; }
-function gdwK(){ return GOODWILL.kMax*Math.min(1, gdwCount()/GOODWILL.kFull); }
-function gdwLevel(n){ n = n == null ? gdwCount() : n; let i = 0; GOODWILL.lv.forEach((L, k) => { if(n >= L.at) i = k; }); return i; }
+/* (the town's goodwill: his friends, and the shops' standing -- SHOP GOODWILL, shopGwCredit) */
+function gdwScore(){ return Math.max(0, gdwCount() + (typeof shopGwCredit === 'function' ? shopGwCredit() : 0)); }
+function gdwK(){ return GOODWILL.kMax*Math.min(1, gdwScore()/GOODWILL.kFull); }
+function gdwLevel(n){ n = n == null ? gdwScore() : n; let i = 0; GOODWILL.lv.forEach((L, k) => { if(n >= L.at) i = k; }); return i; }
 function gdwKeySet(){ if(!GDW.set){ GDW.set = new Set(); for(const f of gdwFriends()) GDW.set.add(f.k + '#' + f.i); } return GDW.set; }
 /* is this one of the houses' people his friend? (householdOf tags each: hk, hi) */
 function gdwIsFriend(who){ return !!(who && who.hk != null && gdwKeySet().has(who.hk + '#' + who.hi)); }
@@ -39818,11 +39825,11 @@ function gdwBefriend(d, who, via){
   if(!d || !d.key || !who) return;
   const H = householdOf(d), i = Math.max(0, H.people.indexOf(who));
   if(gdwKeySet().has(d.key + '#' + i)) return;
-  const n0 = gdwCount(), hz = hoodAtWorld(d.x, d.y);
+  const n0 = gdwCount(), s0 = gdwScore(), hz = hoodAtWorld(d.x, d.y);
   gdwFriends().push({ k: d.key, i, n: residentName(d, who), a: lostDogAddress(d), h: hz ? HOODS.indexOf(hz) : -1, day: giftWorldDayKey(), via: via || '' });
   GDW.set = null; GDW.porch = null;
   collectSave();
-  const n = gdwCount(), L0 = gdwLevel(n0), L1 = gdwLevel(n);
+  const n = gdwCount(), L0 = gdwLevel(s0), L1 = gdwLevel(gdwScore());
   setTimeout(() => {
     if(L1 > L0){
       const L = GOODWILL.lv[L1];
@@ -39910,14 +39917,97 @@ function gdwStreetPct(addr){
 }
 /* the meter at the head of the Trophy Case */
 function gdwCardHtml(){
-  const n = gdwCount(), li = gdwLevel(n), L = GOODWILL.lv[li], nx = GOODWILL.lv[li + 1];
-  const pct = nx ? Math.round((n - L.at)/(nx.at - L.at)*100) : 100;
+  const n = gdwCount(), sc = gdwScore(), li = gdwLevel(sc), L = GOODWILL.lv[li], nx = GOODWILL.lv[li + 1];
+  const pct = nx ? Math.max(0, Math.min(100, Math.round((sc - L.at)/(nx.at - L.at)*100))) : 100;   // (the meter by the score: friends and shops)
   const names = gdwFriends().slice(-4).reverse().map(f => f.n).join(', ');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   return `<div class="tpGdw"><div class="tpGdwTop"><span class="tpGdwHeart">♥</span><b>Goodwill</b><span class="tpGdwLv">${L.n}</span><span class="tpGdwN">${n} friend${n === 1 ? '' : 's'}</span></div>`
     + `<div class="tpTrProgWrap"><div class="tpTrProgFill" style="width:${pct}%"></div></div>`
-    + `<div class="tpGdwSub">${nx ? (nx.at - n) + ' more to ' + nx.n + '. ' : ''}${n ? 'Friends: ' + esc(names) + (n > 4 ? ' and ' + (n - 4) + ' more' : '') : 'Return lost things and dogs to their owners to make friends in town.'}</div></div>`;
+    + `<div class="tpGdwSub">${nx ? (nx.at - sc) + ' more to ' + nx.n + '. ' : ''}${n ? 'Friends: ' + esc(names) + (n > 4 ? ' and ' + (n - 4) + ' more' : '') : 'Return lost things and dogs to their owners to make friends in town.'}</div>`
+    + (typeof shopGwCardLine === 'function' ? shopGwCardLine() : '') + `</div>`;
 }
+/* ==================== SHOP GOODWILL (Sir, 2026-11-30: "if we get kicked out for knocking someone over in a shop that shop wont use us
+   for deliveries, and if we have successful deliveries for a shop it gives us more"; "lift with time: a delivery is offered and the shop is
+   open to Tipsey upon successful delivery"; "perks"; "it should also play into the regular overall goodwill") ====================
+   EACH SHOP'S STANDING, by its name (the walk-in's from, the board's pickup shop), kept in the collect save (tpCollect.shops: { p, ban }):
+     POINTS   a delivery picked up from it and delivered +1 (up to pMax); its order lost to a tip-over -1 (down to pMin)
+     TIERS    Wary under 0, Neutral 0.., Regular from regAt, Favourite from favAt (SHOP_GW.tiers)
+     BANNED   knocked someone down inside (W34, WALKIN_BAN): not welcome -- its door locked to him and its orders off the board. The ban
+              lasts until it is DUE (the next day, or dueRuns deliveries for anyone else since); then the shop offers one make-up order (put on
+              the board whatever the day's spread) and once he has DELIVERED it the door is open again, at Neutral. A walk-in that gives no
+              orders (a school, a house) simply lets him back in once it is due
+     PERKS    a Regular now and then, a Favourite every time, adds a thank-you to the delivery: a gift in the bag, after the shop's trade --
+              food and drink a charge pack, repairs a crew pass, the rest extra time (one a day from each shop)
+     TOWN     the shops count in the town's Goodwill (gdwScore): a Regular as one friend, a Favourite two, a shop he is banned from takes one
+   Seed it from the console: shopGwSet('Pelican Photo', 9) (a Favourite), shopGwSet('Low Tide Records', 0, true) (banned, due now) */
+const SHOP_GW = {
+  pMin: -3, pMax: 12, regAt: 3, favAt: 8, dueRuns: 3,
+  regPerkP: 0.35,                 // a Regular's thank-you, this often a delivery (a Favourite's every time)
+  tiers: [{ at: -99, n: 'Wary' }, { at: 0, n: 'Neutral' }, { at: 3, n: 'Regular' }, { at: 8, n: 'Favourite' }],
+  food: ['coffee', 'bakery', 'tacos', 'pizza', 'juice', 'icecream', 'deli', 'noodles', 'diner', 'sweets', 'tea', 'cantina', 'fish', 'butcher', 'grocer'],
+  repair: /bike|garage|hardware|motors|repair|ironworks|tyre|scooter/i
+};
+function shopGwAll(){ return tpCollect.shops || (tpCollect.shops = {}); }
+function shopGwOf(name){ return name ? (shopGwAll()[name] || null) : null; }
+function shopGwRec(name){ const A = shopGwAll(); return A[name] || (A[name] = { p: 0, ban: null }); }
+function shopGwPts(name){ const r = shopGwOf(name); return r ? r.p : 0; }
+function shopGwTier(name){ const p = shopGwPts(name); let t = SHOP_GW.tiers[0]; for(const T of SHOP_GW.tiers) if(p >= T.at) t = T; return t.n; }
+function shopGwBanned(name){ const r = shopGwOf(name); return !!(r && r.ban); }
+/* (due: the next day, or enough deliveries made for anyone else since the ban) */
+function shopGwDue(name){ const r = shopGwOf(name), b = r && r.ban; if(!b) return false;
+  return clientTodayUTC() !== b.day || (tpProfile.deliveries || 0) - (b.n0 || 0) >= SHOP_GW.dueRuns; }
+/* (the board's shops, by name -- whether a place gives orders at all) */
+function shopGwGivesOrders(name){ try { const s = scn(), g = s && s.route && s.route.grid; return !!(g && getPickupShops(g).some(sh => sh.name === name)); } catch(e){ return false; } }
+/* not welcome: banned, and (for a shop that gives orders) its make-up order not yet delivered; a place that gives none is let off once due */
+function shopGwLockedOut(name){ if(!shopGwBanned(name)) return false;
+  if(shopGwDue(name) && !shopGwGivesOrders(name)){ shopGwLift(name, true); return false; } return true; }
+/* off the board: banned and not yet due (once due, its one make-up order is offered) */
+function shopGwBlocksOrders(name){ return shopGwBanned(name) && !shopGwDue(name); }
+/* the knock-down's ban (walkinBanMark), kept */
+function shopGwBan(name){ if(!name) return; const r = shopGwRec(name); const was = !!r.ban;
+  r.ban = { day: clientTodayUTC(), n0: tpProfile.deliveries || 0 }; r.p = Math.min(r.p, -1); collectSave(); GDW.porch = null;
+  if(!was) try { console.info("[shop goodwill] banned from " + name + ". To lift: shopGwLift('" + name + "')"); } catch(e){} }
+function shopGwLift(name, quiet){ const r = shopGwOf(name); if(!r || !r.ban) return; r.ban = null; r.p = Math.max(0, r.p); collectSave();
+  for(const pk of POCKETS) if(pk.walkin && walkinPlaceName(pk) === name) pk._banned = false;
+  if(!quiet && typeof tpToast === "function") tpToast(name + " will have you back. Thanks for making it right."); }
+/* the walk-in's door, shut to him: the toast (walkinLockedToast) */
+function shopGwNotWelcome(name){ return "You're not welcome at " + name + "." + (shopGwGivesOrders(name) ? (shopGwDue(name) ? " They have a delivery for you: make it right and they'll let you back in." : " They won't give you deliveries for a while.") : " Give it a while."); }
+/* a delivery from this shop, delivered (showWin): the make-up order lifts the ban; points, the tier's word, a thank-you */
+function shopGwDelivered(name){
+  if(!name) return;
+  if(shopGwBanned(name)){ shopGwLift(name); return; }
+  const r = shopGwRec(name), t0 = shopGwTier(name), L0 = gdwLevel(gdwScore());
+  r.p = Math.min(SHOP_GW.pMax, r.p + 1); collectSave();
+  const t1 = shopGwTier(name), L1 = gdwLevel(gdwScore());
+  let msg = t1 !== t0 && (t1 === 'Regular' || t1 === 'Favourite') ? (t1 === 'Regular' ? name + " counts you a regular now." : name + " says you're their favourite robot.") : null;
+  /* the thank-you: one a day from each shop, after its trade */
+  const fav = t1 === 'Favourite', reg = t1 === 'Regular' || fav, day = giftWorldDayKey();
+  if(reg && r.gift !== day && (fav || Math.random() < SHOP_GW.regPerkP)){
+    const ty = (typeof shopTypeOf === "function" ? shopTypeOf(name) : '') || '', kind = SHOP_GW.repair.test(name) ? 'crew' : SHOP_GW.food.includes(ty) ? 'charge' : 'time';
+    const id = 'w' + day + '.0.' + kind + (20 + (hashStr(name) >>> 0) % 20), it = giftWorldItem(id);
+    if(it && !tpCollect.carried.includes(id) && !tpCollect.used.includes(id)){ r.gift = day; tpCollect.carried.push(id); collectSave();
+      msg = (msg ? msg + " " : "") + name + " threw in a " + it.name + " (" + GIFT_KINDS[kind].does + ")."; }
+  }
+  if(L1 > L0) msg = (msg ? msg + " " : "") + "Goodwill: " + GOODWILL.lv[L1].n + "!";
+  if(msg) setTimeout(() => { if(typeof tpToast === "function") tpToast(msg); }, 3600);
+}
+/* its order lost to a tip-over (owRescue) */
+function shopGwLost(name){ if(!name || shopGwBanned(name)) return; const r = shopGwRec(name); r.p = Math.max(SHOP_GW.pMin, r.p - 1); collectSave(); }
+/* what the shops add to the town's goodwill */
+function shopGwCredit(){ let c = 0; for(const [n, r] of Object.entries(shopGwAll())){ if(r.ban){ c -= 1; continue; } c += r.p >= SHOP_GW.favAt ? 2 : r.p >= SHOP_GW.regAt ? 1 : 0; } return c; }
+/* the Trophy Case's line under the Goodwill meter */
+function shopGwCardLine(){
+  const A = Object.entries(shopGwAll()), by = t => A.filter(([n, r]) => !r.ban && shopGwTier(n) === t).map(([n]) => n);
+  const fav = by('Favourite'), reg = by('Regular'), ban = A.filter(([n, r]) => r.ban).map(([n]) => n);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const parts = [];
+  if(fav.length) parts.push('Favourite at ' + fav.map(esc).join(', '));
+  if(reg.length) parts.push('Regular at ' + reg.map(esc).join(', '));
+  if(ban.length) parts.push('not welcome at ' + ban.map(esc).join(', '));
+  return '<div class="tpGdwSub">Shops: ' + (parts.length ? parts.join('; ') + '.' : 'deliver for a shop again and again to become a regular there.') + '</div>';
+}
+/* (the console's seed: points, and banned -- due now -- or not) */
+function shopGwSet(name, p, banned){ const r = shopGwRec(name); r.p = p; r.ban = banned ? { day: '0000-00-00', n0: -99 } : null; collectSave(); GDW.porch = null; return r; }
 /* USING A COLLECTIBLE (Sir: "out side if im carrying a teddy bear i need a
    use button"). They are the story's things -- "they can be used later in
    the game" -- so each has its uses where the story puts them: COLLECT_USES
@@ -173326,6 +173416,7 @@ function showWin(s, opts){
          banner, exactly the narrow job the old comment here warned it
          was the only correct use for. */
       tpBankDayTip(payout);
+      shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName));   // (that shop's standing: SHOP GOODWILL)
       const dayTotal = tpProfile.dayTipCents / 100;
       const better = !prev || dayTotal > prev.tip;
       if(tipsyBridge.active){
