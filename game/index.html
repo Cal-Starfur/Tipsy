@@ -109126,7 +109126,11 @@ function twkWinTipsey(scene, now, G){
   const room = sd => { const tx = A.x + sd*MEET.gap/Math.SQRT2, ty = A.y - sd*MEET.gap/Math.SQRT2; let d = Math.hypot(tx - M.x, ty - M.y)*0.3;
     for(const m of R.gang) for(let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(m.x - Math.cos(m.th)*k*32 - tx, m.y - Math.sin(m.th)*k*32 - ty)); return d; };
   R.tipM = meetWalk(fake, drive, now + 1e7, room(1) >= room(-1) ? 1 : -1, scene);
-  R.tip = { pts: twkAroundBodies((outOf ? [start, outOf] : [start]).concat([M, drive, R.tipM.to])), t0: now + 1e7, early: true, v: 0.11,
+  /* (he stops just out of the garage's mouth, and they talk there -- Sir, 2026-11-30: "lets have them talk here not have tipsey go around then
+     talk": no going round to Gideon's other side; each turned to the other) */
+  const stop = { x: M.x + n.x*75, y: M.y + n.y*75 };
+  R.tipM.to = stop; R.tipM.faceTh = meetCheat(Math.atan2(A.y - stop.y, A.x - stop.x)); R.tipM.botTh = meetCheat(Math.atan2(stop.y - A.y, stop.x - A.x));
+  R.tip = { pts: (outOf ? [start, outOf] : [start]).concat([M, stop]), t0: now + 1e7, early: true, v: 0.11,
             th0: VB ? Math.atan2(-VB.fy, -VB.fx) : Math.atan2(-Gd.inDir.y, -Gd.inDir.x), faceTh: R.tipM.faceTh };
 }
 /* Gideon as the cut walks him (W.g): walking, both hands up under the garage door, hands out to the van's doors */
