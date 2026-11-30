@@ -141977,13 +141977,16 @@ class WorldScene extends Phaser.Scene {
            top, the wings, the headrest, the pads -- and shaded by the ship's one light */
         const bw = 17, SB = C.seat, DK = 0x2a2f3a, sc = n => shadeC(SB, 0.8 + 0.34*lk(n));
         const ov = (ca, cb, ra, rb, ex = 3, N = 18) => { const o = []; for(let k = 0; k < N; k++){ const t2 = (k + 0.5)/N*Math.PI*2, c = Math.cos(t2), s2 = Math.sin(t2); o.push([ca + ra*Math.sign(c)*Math.pow(Math.abs(c), 2/ex), cb + rb*Math.sign(s2)*Math.pow(Math.abs(s2), 2/ex)]); } return o; };
-        /* a rounded block: from h0 to h1, its plan (ca, cb, ra, rb) leaning forward by lean over its height, its top rounded over in r units */
-        const block = (ca, cb, ra, rb, h0, h1, col, o = {}) => { const lean = o.lean || 0, r = o.round == null ? 4 : o.round, ex = o.ex || 3, cf = o.col || (n => col(n));
-          const nM = lean ? Math.max(1, Math.ceil((h1 - r - h0)/8)) : 1, sl = [];   // (a leaning piece in short slices, each stepped forward a little: no stair of a few big ones)
-          for(let k = 0; k <= nM; k++) sl.push([h0 + (h1 - r - h0)*k/nM, 1]);
-          sl.push([h1 - r*0.45, 0.86], [h1, 0.62]);
-          for(let k = 0; k + 1 < sl.length; k++){ const [hA, kA] = sl[k], [hB, kB] = sl[k + 1], m = (hA + hB)/2, la = lean*(m - h0)/(h1 - h0 || 1);
-            solid(prismH(ov(ca + la, cb, ra*Math.min(kA, kB) + (kA === kB ? 0 : 0), rb*Math.min(kA, kB), ex), hA, hB), SB, (q, n) => cf(n)); } };
+        /* a rounded block: from h0 to h1, its plan (ca, cb, ra, rb) leaning forward by lean over its height, its top rounded over in r units --
+           ONE solid lofted up through its rings (Sir, 2026-11-30: "can we smooth them out, they look like step pyramids": stacked slices showed
+           each slice's ledge): the sides run straight up to the shoulder, then round over on a quarter circle of rings to a flat top */
+        const block = (ca, cb, ra, rb, h0, h1, col, o = {}) => { const lean = o.lean || 0, r = Math.min(o.round == null ? 4 : o.round, ra*0.9, rb*0.9, h1 - h0), ex = o.ex || 3, N = 18;
+          const rings = [[h0, 0]]; for(let k = 0; k <= 4; k++){ const th = k/4*Math.PI/2; rings.push([h1 - r + r*Math.sin(th), r*(1 - Math.cos(th))]); }
+          const R = rings.map(([h, ins]) => ({ h, pts: ov(ca + lean*(h - h0)/(h1 - h0 || 1), cb, Math.max(0.3, ra - ins), Math.max(0.3, rb - ins), ex, N) }));
+          const F = []; for(let i = 0; i + 1 < R.length; i++){ const A = R[i], B = R[i + 1]; if(B.h - A.h < 0.01) continue;
+            for(let k = 0; k < N; k++){ const j = (k + 1) % N; F.push([[A.pts[k][0], A.pts[k][1], A.h], [A.pts[j][0], A.pts[j][1], A.h], [B.pts[j][0], B.pts[j][1], B.h], [B.pts[k][0], B.pts[k][1], B.h]]); } }
+          const T = R[R.length - 1]; F.push(T.pts.map(([pa, pb]) => [pa, pb, T.h])); F.push(R[0].pts.map(([pa, pb]) => [pa, pb, R[0].h])); F.noRing = true;
+          solid(F, SB, (q, n) => col(n)); };
         solid(prismH(ov(sa + 7, b, 15, 12, 4), 80, 84), DK, n => shadeC(DK, 0.9 + 0.4*lk(n)));                                                // (the foot plate)
         solid(prismH(ov(sa + 7, b, 5, 5, 2), 84, 99), 0x5a616c, n => shadeC(0x5a616c, 0.85 + 0.3*lk(n)));                                     // (the pedestal, round)
         block(sa + 7, b, 18, bw, 98, 114, sc, { round: 6 });                                                                                     // (the cushion, its edges rolled)
