@@ -121911,6 +121911,24 @@ class WorldScene extends Phaser.Scene {
           for(const [out, col] of [[110, 0x9fcfdc], [0, 0xf0e2ae], [-BLOCK*0.24, 0x8fbf7a], [-BLOCK*0.5, 0x7aad69]]){
             const ring = ncIsleRing(I, out).map(p => this.W(p.x, p.y, 0));
             for(let k = 0; k < ring.length; k++) this.quadOn(g, [c, ring[k], ring[(k + 1) % ring.length]], col); } }
+        /* THE RIVER'S MARSH (marshCells): damp sand under all of it, then the grass mats, the pools (a shore, water, a glint), the
+           reeds (a clump of blades, a few seed heads) -- on the sand, either side of the channel */
+        { const MC = marshCells(r.grid), cxm = this.camX, cym = this.camY;
+          if(MC.length && Math.abs(MC[0].y - cym) < span + 4*BLOCK){
+            const vis = MC.filter(c => Math.abs(c.x - cxm) < span && Math.abs(c.y - cym) < span);
+            const fan = (pts, z, col, al) => { const P = pts.map(p => this.W(p.x, p.y, z)); if(!onScreen(P)) return; let ax = 0, ay = 0; for(const p of pts){ ax += p.x; ay += p.y; }
+              const c = this.W(ax/pts.length, ay/pts.length, z); for(let k = 0; k < P.length; k++) this.quadOn(g, [c, P[k], P[(k + 1) % P.length]], col, al == null ? 1 : al); };
+            for(const c of vis) fan(marshBlob(c, 70), 0.05, 0xd6c08c, 0.45);                                  // the damp sand round each
+            for(const c of vis) if(c.kind === 'damp') fan(marshBlob(c, 10), 0.06, 0xb39a6a, 0.6);
+            for(const c of vis) if(c.kind === 'grass' || c.kind === 'reeds'){ fan(marshBlob(c, 20), 0.07, 0xa4a76a, 0.9); fan(marshBlob(c, -c.r*0.35), 0.08, 0x8f985c, 0.9); }
+            for(const c of vis) if(c.kind === 'pool'){ fan(marshBlob(c, 25), 0.07, 0x9a8f63); fan(marshBlob(c, 0), 0.08, 0x86bfd3); fan(marshBlob(c, -c.r*0.4), 0.09, 0x74b2cb);
+              const q = this.W(c.x - c.r*0.2, c.y - c.r*0.25, 0.1); g.fillStyle(0xe6f4f8, 0.7); g.fillEllipse(q.x, q.y, c.r*0.5*this.K, c.r*0.12*this.K); }
+            /* the reeds and the grass's tufts: blades up from the mat, seed heads on the reeds */
+            g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);
+            for(const c of vis){ if(c.kind !== 'reeds' && c.kind !== 'grass') continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
+              for(let i = 0; i < n; i++){ const a = c.rot + i*2.4, rr = c.r*0.45*((i*37 % 10)/10), bx = c.x + Math.cos(a)*rr, by = c.y + Math.sin(a)*rr*0.85, h = H*(0.7 + 0.3*((i*53 % 10)/10)), lean = ((i % 3) - 1)*10;
+                const A = this.W(bx, by, 0.1), T = this.W(bx + lean, by - lean*0.5, h); g.lineBetween(A.x, A.y, T.x, T.y);
+                if(c.kind === 'reeds' && i % 3 === 0){ g.fillStyle(0x6b4a2c, 1); g.fillEllipse(T.x, T.y, 3*this.K, 9*this.K); } } } } }
         /* Driftwood Lagoon: its wet sand, its water, its still middle */
         if(Math.abs(this.camY - ncGeo(r.grid).yIn) < span + BLOCK && this.camX > NC_LAGOON.x0*BLOCK - span && this.camX < NC_LAGOON.x1*BLOCK + span)
           for(const [out, col] of [[70, 0xd8c690], [0, 0x86bfd3], [-BLOCK*0.08, 0x74b2cb]])
@@ -162399,6 +162417,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
       for(const dk of D.decks) cband(dk.x0, dk.y0, dk.x1, dk.y1, "#b98a5e");
       if(D.boat){ const bt = D.boat, hb = harborBoatBeam(bt.kind, bt.L)/2; cband(bt.x - bt.L/2, bt.y - hb, bt.x + bt.L/2, bt.y + hb, "#f6f3ea"); } }
     cpoly(ncLagoonRing(grid), "#86bfd3");
+    for(const c of marshCells(grid)) if(c.kind !== 'damp') cpoly(marshBlob(c, 20), c.kind === 'pool' ? "#86bfd3" : "#9aa96a");   // THE RIVER'S MARSH
     for(const pc of riverPieces(grid)) if(pc.map) cpoly(pc.pts, "#" + pc.col.toString(16).padStart(6, "0"));   // THE PALMA RIVER
   } else {
     cband(cX0 - BOARD - SANDW, cY0, cX0 - BOARD, cY1 + BOARD, "#f0e2ae");           // west beach — Sunset Shore
@@ -164274,6 +164293,32 @@ function tarnRing(T, out, n = 32){ const B = BLOCK, pts = [], c = Math.cos(T[4])
     pts.push({ x: T[0]*B + ex*c - ey*s, y: T[1]*B + ex*s + ey*c }); } return pts; }
 function tarnClash(x0, x1, y0, y1){ const B = BLOCK; for(const T of NC_TARNS){ const r = Math.max(T[2], T[3])*B*1.4 + 300;
   if(x1 > T[0]*B - r && x0 < T[0]*B + r && y1 > T[1]*B - r && y0 < T[1]*B + r) return true; } return false; }
+/* THE RIVER'S MARSH (the natural survey's estuary marsh; Sir, 2026-11-30 "ok lets do the river marsh"): where the Palma River runs
+   out over Driftwood Beach, the sand either side of its channel goes to marsh -- damp dark sand, mats of salt grass, still pools,
+   clumps of reeds -- thickest by the channel, thinning out over a block or so, short of the waterline and of Driftwood Lagoon.
+   Laid on a fixed lattice off the place (never time): marshCells(grid) -> [{ x, y, r, kind, rot, seed }] */
+const RIVER_MARSH = { cell: 230, reach: 1.0, sea: 300, keep: 0.8 };
+let _marsh = null;
+function marshCells(grid){
+  if(_marsh && _marsh.grid === grid) return _marsh.list;
+  const list = [], RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand);
+  if(!r){ _marsh = { grid, list }; return list; }
+  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 1.6*B, x1 = Math.min(cx + 1.6*B, NC_LAGOON.x0*B - 200);
+  for(let y = y0; y < r.y + r.len; y += M.cell) for(let x = x0; x < x1; x += M.cell){
+    const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
+    const d = Math.abs(jx - cx); if(d < ch) continue;
+    if(jy > coastSeaY(grid, jx) - M.sea) continue;
+    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = 1 - mtSm(0.2*B, reach, d - ch), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
+    if(k < M.keep) continue;
+    const roll = mtH2(Math.round(jx), Math.round(jy), 411), rot = roll*Math.PI*2;
+    const kind = k > 1.05 && roll < 0.2 ? 'pool' : roll < 0.55 ? 'grass' : roll < 0.8 ? 'damp' : 'reeds';
+    list.push({ x: jx, y: jy, r: M.cell*(0.3 + 0.3*mtH2(Math.round(jx), Math.round(jy), 413))*(kind === 'pool' ? 1.2 : 1), kind, rot, seed: Math.floor(roll*1e6) });
+  }
+  _marsh = { grid, list }; return list;
+}
+/* its blob: a wobbly ring round a cell */
+function marshBlob(c, out = 0, n = 16){ const pts = []; for(let i = 0; i < n; i++){ const a = c.rot + i/n*Math.PI*2, w = 0.84 + 0.1*Math.sin(a*2 + c.seed*0.001) + 0.06*Math.sin(a*5 + c.seed*0.003);
+  pts.push({ x: c.x + Math.cos(a)*(c.r*w + out), y: c.y + Math.sin(a)*(c.r*w + out)*0.85 }); } return pts; }
 function ncPalmaClash(yP, x0, x1, y0, y1){
   const B = BLOCK, L = NC_PALMA, cx = L.x*B, cy = L.y*B, m = 0.12*B;
   if(x1 > cx - L.rx*B*1.2 - m && x0 < cx + L.rx*B*1.2 + m && y1 > cy - L.ry*B*1.2 - m && y0 < cy + L.ry*B*1.2 + m) return true;
