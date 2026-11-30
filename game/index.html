@@ -138604,7 +138604,7 @@ class WorldScene extends Phaser.Scene {
            the half behind the crown lay over it; Sir, 2026-11-20, "a pass on the humanoid robot") */
         const bill = (len, top, edge, part) => { const N = 12, inn = [], out = [], out2 = [], dep = [];
           for(let i = 0; i <= N; i++){ const an = -1.15 + 2.3*i/N, c = Math.cos(an), sn2 = Math.sin(an), ro = rr*1.01 + 0.8 + len*Math.pow(Math.max(0, Math.cos(an*1.36)), 0.6);
-            inn.push(G(sn2*rr*1.01, c*rr*1.01, zb + 1.4)); out.push(G(sn2*ro, c*ro, zb - 0.5)); out2.push(G(sn2*ro, c*ro, zb - 1.7)); dep.push(sn2*ro*(cs + sn) + c*ro*(cs - sn)); }
+            inn.push(G(sn2*rr*0.93, c*rr*0.93, zb + 1.4));   /* (its root tucked inside the crown's twelve flats, which stand in at 0.966 of rr: at 1.01 it stopped short of them and a gap showed round its sides -- Sir, 2026-11-30, "their is a gap in his ball cap") */ out.push(G(sn2*ro, c*ro, zb - 0.5)); out2.push(G(sn2*ro, c*ro, zb - 1.7)); dep.push(sn2*ro*(cs + sn) + c*ro*(cs - sn)); }
           for(let i = 0; i < N; i++){ if(part && ((dep[i] + dep[i + 1] > 0) !== (part === 'near'))) continue;
             this.quadOn(g, grow4([inn[i], inn[i + 1], out[i + 1], out[i]]), i % 2 ? top.c : _pmix(top.c, top.dk, 0.25));
             this.quadOn(g, [out[i], out[i + 1], out2[i + 1], out2[i]], edge.dk); }
