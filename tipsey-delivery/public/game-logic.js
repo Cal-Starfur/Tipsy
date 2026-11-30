@@ -2195,6 +2195,16 @@ const GD_HEAD = {
   barrel:   { hx: 1.16, hy: 0.78, kc: 0.97, top: 0.96 },   // (a squat disc, its face the ring)
   stilt:    { hx: 1.26, hy: 0.72, kc: 0.98, top: 0.97 }    // (a small wide sensor box)
 };
+/* EACH MAKER'S BODY (Sir, 2026-11-30: "i thought we were going to give them diffent bodies?"): the trunk's own silhouette -- build.torsoShape, its girth
+   at the hips, the waist and the chest (the hull's torso and gdKit's tk, so what he wears follows it) -- and its own limbs, build.limbShape: the shins,
+   thighs and forearms thicker or thinner, the knee a bigger or smaller joint. Brew & Bolt keeps the people's own */
+const GD_BODY = {
+  ironclad: { torso: { hip: 0.8, waist: 0.74, chest: 1.0 }, limb: { shin: 1.4, thigh: 1.05, fore: 1.4, knee: 1.25 } },    // (a V: broad chest over a narrow waist; armoured shins and gauntlets)
+  silkline: { torso: { hip: 0.9, waist: 0.68, chest: 0.98 }, limb: { shin: 0.85, thigh: 0.9, fore: 0.85, knee: 0.8 } },   // (an hourglass, lean limbs)
+  noggin:   { torso: { hip: 1.0, waist: 1.02, chest: 0.93 }, limb: { shin: 1.15, thigh: 1.1, fore: 1.05, knee: 1.2 } },   // (a pear: round in the belly, stubby limbs)
+  barrel:   { torso: { hip: 0.9, waist: 1.08, chest: 0.97 }, limb: { shin: 1.25, thigh: 1.1, fore: 1.2, knee: 1.2 } },    // (a barrel, bulging at the middle)
+  stilt:    { torso: { hip: 0.74, waist: 0.6, chest: 0.95 }, limb: { shin: 0.6, thigh: 0.62, fore: 0.62, knee: 1.5 } }     // (a bare frame: thin struts, big exposed joints)
+};
 /* EACH MAKER'S OWN PARTS (Sir, 2026-11-30: "yes give each maker its own head and parts"): the head's pieces (drawPersonHullBody's head), a pauldron
    on each shoulder (shoulderCap: x its size; in his shell or his joints' colour) and the chest (plate, vents) */
 const GD_MAKER = {
@@ -2207,7 +2217,7 @@ const GD_MAKER = {
 const GD_BUILD_OF = new Map();
 function gdBuildOf(id){
   const F = GD_FRAMES[id]; if(!F || id === 'stock') return HUMANOID_BUILD;
-  if(!GD_BUILD_OF.has(id)){ const B = Object.assign({}, HUMANOID_BUILD, { n: 'robot-' + id }); for(const k in F) B[k] = HUMANOID_BUILD[k]*F[k]; if(GD_HEAD[id]) B.headShape = GD_HEAD[id]; GD_BUILD_OF.set(id, B); }
+  if(!GD_BUILD_OF.has(id)){ const B = Object.assign({}, HUMANOID_BUILD, { n: 'robot-' + id }); for(const k in F) B[k] = HUMANOID_BUILD[k]*F[k]; if(GD_HEAD[id]) B.headShape = GD_HEAD[id]; if(GD_BODY[id]){ B.torsoShape = GD_BODY[id].torso; B.limbShape = GD_BODY[id].limb; } GD_BUILD_OF.set(id, B); }
   return GD_BUILD_OF.get(id);
 }
 function gideonParts(){
@@ -137176,7 +137186,7 @@ class WorldScene extends Phaser.Scene {
       if(!(aid && aid.cast === side)) shoeOf(side*build.hipW*0.3, STR[side].A, build.legW*0.55, build.legW*0.6, 2);   // (facing the eye: the shoe over the foot of the leg, its toe nearer than the shin -- Sir, 2026-11-07, "the shoes are drawn over by the legs")
       LX.on = false; };
     const legDraw = side => {
-      const legW = build.legW*0.55, legD = build.legW*0.6, aC = side*build.hipW*0.3, { K, A } = STR[side];
+      const legW = build.legW*0.55, legD = build.legW*0.6, aC = side*build.hipW*0.3, { K, A } = STR[side], LS = RB && build.limbShape, lsS = LS ? LS.shin : 1, lsT = LS ? LS.thigh : 1, lsK = LS ? LS.knee : 1;   // (a maker's limbs: GD_BODY)
       /* the shin and the thigh meet at the knee at one width (kneeW), the shin run on past it under the thigh and down
          into the shoe; bare legs (shorts, a short dress) a little slimmer */
       const bare = pPants.shorts || (dress && !dress.long), kneeW = legW*(bare ? 0.86 : 1), kneeD = legD*(bare ? 0.86 : 1);
@@ -137199,13 +137209,13 @@ class WorldScene extends Phaser.Scene {
           limb(aC, ankle, ext(Sk, K, -1), kneeW*0.42, kneeD*0.42, AID_METAL.c, AID_METAL.dk, 1, 0);                        // the pylon
           limb(aC, Sk, [K[0], K[1] + kneeW*0.9], kneeW*1.02, kneeD*1.02, AID_DARK.c, AID_DARK.dk, 1, 1);                  // the socket, up over the knee
         } else {
-        if(!(RB && (RB.apron === 'coat' || RB.apron === 'cape'))) ball(aC, K, kneeW, kneeD, (RB ? jointP : thighC).c, (RB ? jointP : thighC).dk);   // (not under a coat or a cape's hem, which it showed through) the knee: a ball under the shin and the thigh, which meet at it (shinTop, thighBot a hair past); a robot's in its joint colour, its rim at the bend's outside
-        limb(aC, ankle, shinTop, kneeW/1.15, kneeD/1.15, shinC.c, shinC.dk, 1.15, (sTop != null ? 2 : 0) | (RB ? 0 : 1));   // (its knee end capped: meeting the thigh at the knee, an open end showed its base coat as a sliver -- people_depth.js) (in a shop shoe its end closed: a leg lifted level shows it, never a hollow -- Sir, 2026-11-24, "we see the bottom of the leg")
+        if(!(RB && (RB.apron === 'coat' || RB.apron === 'cape'))) ball(aC, K, kneeW*Math.max(lsK, lsS, lsT), kneeD*Math.max(lsK, lsS, lsT), (RB ? jointP : thighC).c, (RB ? jointP : thighC).dk);   // (not under a coat or a cape's hem, which it showed through) the knee: a ball under the shin and the thigh, which meet at it (shinTop, thighBot a hair past); a robot's in its joint colour, its rim at the bend's outside
+        limb(aC, ankle, shinTop, kneeW/1.15*lsS, kneeD/1.15*lsS, shinC.c, shinC.dk, 1.15, (sTop != null ? 2 : 0) | (RB ? 0 : 1));   // (its knee end capped: meeting the thigh at the knee, an open end showed its base coat as a sliver -- people_depth.js) (in a shop shoe its end closed: a leg lifted level shows it, never a hollow -- Sir, 2026-11-24, "we see the bottom of the leg")
         if(!bare && !RB && !far){ const sl = Math.hypot(shinTop[0] - ankle[0], shinTop[1] - ankle[1]) || 1, ub = (shinTop[0] - ankle[0])/sl, uh = (shinTop[1] - ankle[1])/sl, k = 1.05*(1 + 0.15*5/sl);   // the trouser cuff -- on the shin's own line and a hair outside it (upright, it cut into a shin tilted in the stride -- people_depth.js)
           limb(aC, [ankle[0] + ub*2.5, ankle[1] + uh*2.5], [ankle[0] + ub*5, ankle[1] + uh*5], kneeW/1.15*k, kneeD/1.15*k, pPants.dk, _pdk(pPants.dk, 0.9), 1, 0, false); }
 
         }
-        limb(aC, thighBot, H, kneeW, kneeD, thighC.c, thighC.dk, 1.18, pros || RB ? 0 : 2);   // (its knee end capped, as the shin's)
+        limb(aC, thighBot, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, 1.18, pros || RB ? 0 : 2);   // (its knee end capped, as the shin's)
       }
     };
     /* SEATED (pose.sit): the thigh out level from the hip, the shin down to
@@ -137270,7 +137280,7 @@ class WorldScene extends Phaser.Scene {
        seam. (The sleeve ran down to the elbow, and the forearm came out of a cloth tube at the bend: two sticks jammed together.) The arm is the
        bare arm's width (a tank top's) under every sleeve; a robot keeps its jointed arm */
     const skinW = build.armW*0.46, SLE = RB ? sleeveLen : sleeveLen*0.55;
-    const elbowW = RB ? build.armW*sleeveW*0.86 : skinW*0.86, wristW = elbowW*0.82;                       // the sleeve in to the elbow, the forearm in to the wrist
+    const elbowW = RB ? build.armW*sleeveW*0.86*(build.limbShape ? build.limbShape.fore : 1) : skinW*0.86, wristW = elbowW*0.82;   // (a maker's forearm: GD_BODY)                       // the sleeve in to the elbow, the forearm in to the wrist
     /* THE ROBOT'S PACK (Sir, 2026-10-24: "our humanoid robot in the fleet has some draw issues" -- the pack showed through
        his chest): it is on his back, so it goes down before the body (and the far arm) when he faces the eye, and over the
        body only when his back is to it */
@@ -137398,9 +137408,10 @@ class WorldScene extends Phaser.Scene {
       const zm = hipH + build.torsoH*0.42;                                                            // the waist
       /* the belt line first, the torso set down on it (drawn after, it filled a disc across the hips: Sir, 2026-10-23, "same issue at the waist") */
       const hv = build.heavy;                                                                            // (a heavier build: the trunk carried out at the belly, in again to the shoulders)
-      if(!dress) prism(0, 0, ra*(hv ? 0.94 : 0.9), rb*(hv ? 0.98 : 0.92), hipH - 5, hipH - 1, RB ? jointP : pPants, { noTop: true, n: 12 });
-      prism(0, 0, ra, rb, hipH - 1.5, zm + 1, pShirt, { bot: hv ? 0.93 : 0.9, top: hv ? 1.1 : 0.86, noTop: true, n: 12, tri: true });      // the hips, in to the waist (a hair under the chest: no seam) -- or out to the belly
-      prism(0, 0, ra, rb, zm, shoulderH, pShirt, { bot: hv ? 1.1 : 0.86, top: hv ? 0.9 : 1, topCol: hullTones(pShirt).c, n: 12, tri: true });      // the waist, out to the chest and shoulders
+      const TS = build.torsoShape, kH = TS ? TS.hip : hv ? 0.93 : 0.9, kW = TS ? TS.waist : hv ? 1.1 : 0.86, kC = TS ? TS.chest : hv ? 0.9 : 1;   // (a maker's own trunk: GD_BODY)
+      if(!dress) prism(0, 0, ra*(hv ? 0.94 : 0.9)*kH/0.9, rb*(hv ? 0.98 : 0.92)*kH/0.9, hipH - 5, hipH - 1, RB ? jointP : pPants, { noTop: true, n: 12 });
+      prism(0, 0, ra, rb, hipH - 1.5, zm + 1, pShirt, { bot: kH, top: kW, noTop: true, n: 12, tri: true });      // the hips, in to the waist (a hair under the chest: no seam) -- or out to the belly
+      prism(0, 0, ra, rb, zm, shoulderH, pShirt, { bot: kW, top: kC, topCol: hullTones(pShirt).c, n: 12, tri: true });      // the waist, out to the chest and shoulders
       /* EXPECTING (build.bump: a mother-to-be in Marina General's waiting room, HOSP_FOLK): the belly carried out in front */
       if(build.bump) prism(0, rb*0.8, ra*0.86, rb*1.15, hipH + 1, zm + 9, pShirt, { bot: 0.7, top: 0.62, n: 12 });
       /* A LOUD PRINT (uniform.print: William's vacation shirt): seeded patches in its two colours on the chest and belly,
@@ -137418,7 +137429,8 @@ class WorldScene extends Phaser.Scene {
       }
       if(!pShirt.tank && !RB && !far) prism(0, 0, build.headR*0.62, build.headR*0.6, shoulderH - 0.5, shoulderH + 1.4, { c: hullTones(pShirt).dk, dk: _pdk(hullTones(pShirt).dk, 0.85) }, { topCol: hullTones(pShirt).mid, edge: false });   // the collar, a crew neck
       if(RB){
-        if(RB.band != null) prism(0, 0, ra*0.95, rb*0.95, zm + build.torsoH*0.1, zm + build.torsoH*0.22, { c: RB.band, dk: _pdk(RB.band, 0.8) }, { noTop: true, n: 12, ring: true });   // his orange across the chest (RB.band null: none)
+        if(RB.band != null){ const zA = zm + build.torsoH*0.1, zB = zm + build.torsoH*0.22, kAt = z => kW + (kC - kW)*(z - zm)/(shoulderH - zm), k0 = TS ? kAt(zA)*1.03 : 0.95, k1 = TS ? kAt(zB)*1.03 : 0.95;   // (on a maker's trunk, round it at its own girth)
+          prism(0, 0, ra*k0, rb*k0, zA, zB, { c: RB.band, dk: _pdk(RB.band, 0.8) }, { noTop: true, n: 12, ring: true, top: k1/k0 }); }   // his orange across the chest (RB.band null: none)
       }
     };
     /* the shoulder: a dome on the sleeve's top, after the sleeve, so the sleeve has no open lid (Sir, 2026-10-23: "the shoulder and elbow") */
@@ -138253,7 +138265,8 @@ class WorldScene extends Phaser.Scene {
   gdKit(g, Gf, sees3, build, hipH, shoulderH, LOD, seesE){
     const T = this, PI = Math.PI, ra = build.torsoW/2, rb = build.torsoD/2, r = build.headR;
     const zm = hipH + build.torsoH*0.42, zbot = hipH - 1.5, hz0 = shoulderH + r*0.28, hz1 = shoulderH + r*2, zj = hz0 + (hz1 - hz0)*0.42, fz = hz0 + (hz1 - hz0)*0.5;
-    const tk = z => z <= zm ? 0.9 - 0.04*Math.max(0, z - zbot)/(zm + 1 - zbot) : 0.86 + 0.14*Math.min(1, (z - zm)/(shoulderH - zm));      // (the torso's taper: the hips in to the waist, out to the chest)
+    const TSk = build.torsoShape, tH = TSk ? TSk.hip : 0.9, tW = TSk ? TSk.waist : 0.86, tC = TSk ? TSk.chest : 1;   // (a maker's trunk: GD_BODY, as the hull's)
+    const tk = z => z <= zm ? tH + (tW - tH)*Math.max(0, z - zbot)/(zm + 1 - zbot) : tW + (tC - tW)*Math.min(1, (z - zm)/(shoulderH - zm));      // (the torso's taper: the hips in to the waist, out to the chest)
     const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1, hkc = HS ? HS.kc : 0.78, htp = HS ? HS.top : 0.7;   // (a maker's head: GD_HEAD, as the hull's)
     const hk = z => z <= zj ? hkc + (1 - hkc)*Math.max(0, z - hz0)/(zj - hz0) : 1 - (1 - htp)*(z - zj)/(hz1 - zj);                                  // (the head's: the jaw in to the chin, the crown in above)
     const rho = th => { const p = PI/6; let f = th % p; if(f < 0) f += p; if(f > p/2) f -= p; return Math.cos(PI/12)/Math.cos(f); };       // (the 12-gon's radius at an angle: vertices at 15 + 30n degrees)
@@ -180061,12 +180074,16 @@ requestTpProfile();
        by the hips and thickened, the head scaled about his neck) */
     const FR = GD_FRAMES[live.frame] || {}, fw = FR.torsoW || 1, fa = FR.armW || 1, fl = FR.legW || 1, fh = FR.hipW || 1, fhd = FR.headR || 1;
     const about = (cx, cy, sx, sy, str) => str ? `<g transform="translate(${cx} ${cy}) scale(${sx} ${sy}) translate(${-cx} ${-cy})">${str}</g>` : '';
-    const legOf = cx0 => { const cx = 20 + (cx0 - 20)*fh; return about(cx, 0, fl, 1, `<rect x="${cx - 2.7}" y="34.6" width="5.4" height="13" fill="${x(pa.c)}"/><rect x="${cx + 1.2}" y="34.6" width="1.5" height="13" fill="${x(pa.dk)}"/>` + shoe(cx)); };
+    const LSf = (GD_BODY[live.frame] || {}).limb, lsh = LSf ? (LSf.shin + LSf.thigh)/2 : 1;
+    const legOf = cx0 => { const cx = 20 + (cx0 - 20)*fh; return about(cx, 0, fl*lsh, 1, `<rect x="${cx - 2.7}" y="34.6" width="5.4" height="13" fill="${x(pa.c)}"/><rect x="${cx + 1.2}" y="34.6" width="1.5" height="13" fill="${x(pa.dk)}"/>` + shoe(cx)); };
     const legs = legOf(16.9) + legOf(23.1);
     const armOf = sd => { const cx = 20 + sd*9.35*fw; return about(cx, 0, fa, 1, `<rect x="${cx - 1.65}" y="24.6" width="3.3" height="11.6" rx="1" fill="${SD}"/><rect x="${cx - 1.45}" y="35.6" width="2.9" height="3" rx="1" fill="${HN}"/>`); };
     const arms = armOf(-1) + armOf(1);
-    const torso = `<rect x="18.2" y="20.4" width="3.6" height="2.6" fill="${J}"/><path d="M13 22.4H27L28.4 24V34.4H11.6V24Z" fill="${S}"/><path d="M25.6 22.4H27L28.4 24V34.4H25.6Z" fill="${SD}"/>`
-      + (R.band != null ? `<rect x="11.6" y="28.4" width="16.8" height="2.2" fill="${x(R.band)}"/>` : '') + `<rect x="11.6" y="33.4" width="16.8" height="1.6" fill="${J}"/>`
+    /* (a maker's trunk: its chest, waist and hips -- GD_BODY -- the outline's half-width at each) */
+    const TSf = (GD_BODY[live.frame] || {}).torso, wC = 8.4*(TSf ? TSf.chest : 1), wW = 8.4*(TSf ? TSf.waist/0.86 : 1)*(TSf ? 0.86 : 1), wH = 8.4*(TSf ? TSf.hip/0.9 : 1);
+    const wWs = TSf ? 8.4*TSf.waist/0.86*0.93 : 8.4, wHs = TSf ? 8.4*TSf.hip/0.9*0.95 : 8.4, xw = y => y <= 29 ? wC + (wWs - wC)*(y - 24)/5 : wWs + (wHs - wWs)*(y - 29)/5.4;
+    const torso = `<rect x="18.2" y="20.4" width="3.6" height="2.6" fill="${J}"/><path d="M${20 - wC + 1.4} 22.4H${20 + wC - 1.4}L${20 + wC} 24L${20 + wWs} 29L${20 + wHs} 34.4H${20 - wHs}L${20 - wWs} 29L${20 - wC} 24Z" fill="${S}"/><path d="M${20 + wC - 2.8} 22.4H${20 + wC - 1.4}L${20 + wC} 24L${20 + wWs} 29L${20 + wHs} 34.4H${20 + wHs - 2.8}L${20 + wWs - 2.8} 29L${20 + wC - 2.8} 24Z" fill="${SD}"/>`
+      + (R.band != null ? `<rect x="${20 - xw(29.5)}" y="28.4" width="${2*xw(29.5)}" height="2.2" fill="${x(R.band)}"/>` : '') + `<rect x="${20 - wHs}" y="33.4" width="${2*wHs}" height="1.6" fill="${J}"/>`
       + (R.packStyle === 'none' ? '' : `<path d="M13.2 22.6l2.4 6M26.8 22.6l-2.4 6" stroke="${PK}" stroke-width="1.3"/>`)
       ;
     const MKR = GD_MAKER[live.frame] || {}, pw = MKR.pauldron || 1, capC = MKR.pauldronShell ? SD : J;
