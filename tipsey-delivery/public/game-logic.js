@@ -164297,7 +164297,7 @@ function tarnClash(x0, x1, y0, y1){ const B = BLOCK; for(const T of NC_TARNS){ c
    out over Driftwood Beach, the sand either side of its channel goes to marsh -- damp dark sand, mats of salt grass, still pools,
    clumps of reeds -- thickest by the channel, thinning out over a block or so, short of the waterline and of Driftwood Lagoon.
    Laid on a fixed lattice off the place (never time): marshCells(grid) -> [{ x, y, r, kind, rot, seed }] */
-const RIVER_MARSH = { cell: 230, reach: 1.0, sea: 300, keep: 0.8 };
+const RIVER_MARSH = { cell: 230, reach: 1.0, sea: 30, keep: 0.8 };   // (sea: to the waterline itself -- Sir, 2026-11-30 "no hard line, all the way to the water line")
 let _marsh = null;
 function marshCells(grid){
   if(_marsh && _marsh.grid === grid) return _marsh.list;
@@ -164307,11 +164307,11 @@ function marshCells(grid){
   for(let y = y0; y < r.y + r.len; y += M.cell) for(let x = x0; x < x1; x += M.cell){
     const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
     const d = Math.abs(jx - cx); if(d < ch) continue;
-    if(jy > coastSeaY(grid, jx) - M.sea) continue;
+    const wl = coastSeaY(grid, jx); if(jy > wl - M.sea) continue;
     const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = 1 - mtSm(0.2*B, reach, d - ch), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
     if(k < M.keep) continue;
-    const roll = mtH2(Math.round(jx), Math.round(jy), 411), rot = roll*Math.PI*2;
-    const kind = k > 1.05 && roll < 0.2 ? 'pool' : roll < 0.55 ? 'grass' : roll < 0.8 ? 'damp' : 'reeds';
+    const roll = mtH2(Math.round(jx), Math.round(jy), 411), rot = roll*Math.PI*2, wet = 1 - mtSm(0, 700, wl - jy);   // (wet: 1 at the waterline)
+    const kind = wet > 0.4 ? (roll < 0.45 ? 'pool' : 'damp') : k > 1.05 && roll < 0.2 ? 'pool' : roll < 0.55 ? 'grass' : roll < 0.8 ? 'damp' : 'reeds';   // (by the water: wet sand and tide pools)
     list.push({ x: jx, y: jy, r: M.cell*(0.3 + 0.3*mtH2(Math.round(jx), Math.round(jy), 413))*(kind === 'pool' ? 1.2 : 1), kind, rot, seed: Math.floor(roll*1e6) });
   }
   _marsh = { grid, list }; return list;
