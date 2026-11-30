@@ -34382,18 +34382,21 @@ function lrHold(s){
     /* Jade's crate of records before her in both hands: the crate, the sleeves' tops standing out of it */
     crate: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 6;
       hull(g, at, box(-13, 13, f - 8, f + 8, h, h + 12), 0xb8945f); for(let k = 0; k < 4; k++) hull(g, at, box(-11, 11, f - 6 + k*3.4, f - 5 + k*3.4, h + 12, h + 16), LR_TINT[k + 1]); },
-    /* OTIS'S GUITAR, held to play (Sir, 2026-11-29: "the holding of the guitar could be done a lot better"): the body flat against his front
-       at the hips, a touch to his strumming side; the neck across his chest, rising to his far shoulder, where the far hand frets it; the near
-       hand over the sound hole. Laid out from his own shoulder height (at.mouth), not from the hand: the hand comes to the guitar, never the
-       guitar to the hand. Back to front: the lower bout, the upper bout, the sound hole and bridge, the neck (a bar from the body's shoulder to
-       the head, its hull), the head */
-    guitar: (g, p, K, at) => { if(!at) return; const sd = at.a >= 0 ? 1 : -1, hR = at.mouth[0] - 1, sh = at.mouth[1] - hR*0.6, f = 9.5, hc = sh*0.56, xc = sd*2.5;
-      const along = (t, w, f0, f1) => { const x0 = xc - sd*7, h0 = hc + 7, x1 = xc - sd*33, h1 = hc + 24, xa = x0 + (x1 - x0)*t, ha = h0 + (h1 - h0)*t;
-        return box(xa - w, xa + w, f0, f1, ha - w, ha + w); };
+    /* OTIS'S GUITAR, held to play (Sir, 2026-11-29: "the strumming arm should draw over the guitar body and the hand on the neck should be
+       making contact with the neck"): his pose.hip, so the drawer lays it over his body and UNDER his near arm -- the strumming forearm over the
+       guitar's body -- with his far hand (lifted toward the eye) on after it. Laid out from his hips: the body flat against his front, a touch
+       to his strumming side; the neck from the body's shoulder THROUGH his fretting hand (at.farHand, where the drawer posed it) and on past it
+       to the head, so the hand is always on the neck. His back to the eye: nothing (the guitar is before him, his body hides it). Back to
+       front: the lower bout, the upper bout, the sound hole, the bridge, the neck, the head */
+    guitar: (g, at) => { if(!at || at.faceB < 0) return; const sd = at.side >= 0 ? 1 : -1, f = 9.5, hc = at.hipH + 7, xc = sd*2.5;
+      const n0 = [xc - sd*7, f + 1, hc + 7], Hn = at.farHand || [xc - sd*26, f + 4, hc + 20];
+      const d = [Hn[0] - n0[0], Hn[1] - n0[1], Hn[2] - n0[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, u = d.map(v => v/dl), L = Math.max(dl + 7, 24);
+      const pt = t => [n0[0] + u[0]*t, n0[1] + u[1]*t, n0[2] + u[2]*t];
+      const cube = (q, w) => box(q[0] - w, q[0] + w, q[1] - w*0.6, q[1] + w*0.6, q[2] - w, q[2] + w);
       hull(g, at, disc(xc + sd*1.5, f, hc - 2, 9.5, 8.5, 1.6), 0xd8782c); hull(g, at, disc(xc - sd*2.5, f, hc + 6, 7.5, 6.5, 1.6), 0xe8923a);
       hull(g, at, disc(xc - sd*1, f + 1.7, hc + 2.5, 2.6, 2.4, 0.2), 0x2a1c14); hull(g, at, box(xc + sd*1.5 - 3.5, xc + sd*1.5 + 3.5, f + 1.5, f + 2.2, hc - 5.5, hc - 4.3), 0x3a2a1c);
-      hull(g, at, along(0, 1.6, f + 0.4, f + 2).concat(along(1, 1.3, f + 0.4, f + 2)), 0x3a2a1c);
-      hull(g, at, along(1, 1.3, f + 0.2, f + 2).concat(along(1.22, 1.9, f + 0.2, f + 2)), 0x2a1c14); } });
+      hull(g, at, cube(n0, 1.6).concat(cube(pt(L), 1.3)), 0x3a2a1c);
+      hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); } });
 }
 function lrBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -34419,7 +34422,7 @@ function lrPose(s, m, now, P){
   if(s.look !== 'visitor'){
     if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Marcus at the counter: both hands on it)
     /* Otis: the guitar across him, his right hand strumming, his head nodding to it */
-    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.3, 0.05 + 0.03*w]; P.bend = [0.75, 1.25]; P.armOut = [0.12, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hold = H.guitar; P.holdRaised = true; return; }
+    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.62, 0.05 + 0.03*w]; P.bend = [0.45, 1.25]; P.armOut = [0.1, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; return; }
     /* Jade: a crate in her hands walking; at a bin or the shelves, a hand down filing the new stock */
     if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.3 + 0.08*w]; P.bend = [0.25, 0.6]; P.headTilt = 0.3; return; }
     P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.crate; return;
@@ -34442,7 +34445,7 @@ function lrDrawState(s, m, now, q){
     /* (out of the door with what they paid for; carried to the counter before paying, never out unpaid) */
     if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; lrCarry(P, H); q.pose = P; } }
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.crate };
-    else if(s.id === 'player') q.pose = { lift: [0.3, 0.05], bend: [0.75, 1.25], armOut: [0.12, 0], hold: H.guitar, holdRaised: true }; }
+    else if(s.id === 'player') q.pose = { lift: [0.62, 0.05], bend: [0.45, 1.25], armOut: [0.1, 0], hip: H.guitar }; }
 }
 walkinStaff(LR_IN.name, [
   { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
@@ -132539,6 +132542,7 @@ class WorldScene extends Phaser.Scene {
       }
     };
     let heldLate = null;
+    let farHand = null;   // (the far arm's hand, where it was posed -- [across, forward, up] in G's frame, its outward swing on it: for pose.hip to meet, Otis's guitar neck in his fretting hand)
     /* the shoulder's dome only on an arm that hangs or swings: an arm swung up past ~30 degrees (a cane held out, a hand on a
        bar) runs its sleeve back into the torso instead, so no lid shows beside the collar (Sir, 2026-10-24, "we see the top face") */
     const RAISED = 0.5;
@@ -132559,6 +132563,7 @@ class WorldScene extends Phaser.Scene {
         const ang = pl*LIFT_MAX_ANGLE, S = [0, shoulderZ];
         const bend = Array.isArray(pose.bend) ? pose.bend[isCarryArm ? 1 : 0] : (pose.bend || 0);
         const E = along(S, ang, sleeveLen), Hd = along(E, ang + bend, foreLen); capAng = ang;
+        if(!isCarryArm){ let ha = shoulderAx, hh = Hd[1]; if(LX.on){ const da = ha - LX.a0, dh = hh - LX.h0; ha = LX.a0 + da*LX.c - dh*LX.s; hh = LX.h0 + da*LX.s + dh*LX.c; } farHand = [ha, Hd[0], hh]; }
         /* the nearer of the two segments last (Sir, 2026-10-14, the singer's
            forearm up in front of her: "should not be painted through from
            behind"): a forearm folded up toward the eye goes over the upper
@@ -133106,7 +133111,7 @@ class WorldScene extends Phaser.Scene {
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
     if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
-    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
+    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
     /* (pose.armsLate: both hands up at the face -- Gideon's to his head, msDistressPose -- both arms over the head when they face the eye) */
