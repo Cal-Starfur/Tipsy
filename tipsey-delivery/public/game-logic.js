@@ -136742,10 +136742,10 @@ class WorldScene extends Phaser.Scene {
       /* THE CAPE (his Clothes, 'cape'): from his shoulders down his back, flaring as it falls, a darker hem; his lining shows from the front */
       const capeDraw = () => {
         const OC = RB.outCol != null ? RB.outCol : 0xd9892b, OP = { c: OC, dk: _pdk(OC, 0.78) }, LN = { c: _pmix(OC, 0xffffff, 0.22), dk: _pmix(OC, 0xffffff, 0.04) }, OD = { c: _pdk(OC, 0.7), dk: _pdk(OC, 0.54) }, zt = shoulderH - 1.6, zb = 38;
-        const capeP = (an, z, l) => { const u = Math.max(0, Math.min(1, (zt - z)/(zt - zb))), ax = ra*(0.99 + 0.5*u), bx = rb*(0.99 + 0.95*u), q = GS.sp(ax, bx, an, l || 0); return G(q[0], q[1] - 0.9 - 3.2*u, z); };
+        const cA = ra + build.armW*0.5 + 0.7, capeP = (an, z, l) => { const u = Math.max(0, Math.min(1, (zt - z)/(zt - zb))), ax = cA*(1 + 0.24*u),   /* (out over his arms: from behind it hangs over them -- Sir, 2026-11-30) */ bx = rb*(0.99 + 0.95*u), q = GS.sp(ax, bx, an, l || 0); return G(q[0], q[1] - 0.9 - 3.2*u, z); };
         const A0 = Math.PI - 1.5, A1 = Math.PI + 1.5, ins = faceB > 0;
-        GS.surf(capeP, ra, rb, A0, A1, zb, zt, ins ? LN : OP, { lift: 1.0, dz: 5, inside: ins });
-        GS.surf(capeP, ra, rb, A0, A1, zb, zb + 2.6, ins ? { c: OD.c, dk: OD.dk } : OD, { lift: 1.1, dz: 2.6, inside: ins });
+        GS.surf(capeP, cA, rb, A0, A1, zb, zt, ins ? LN : OP, { lift: 1.0, dz: 5, inside: ins });
+        GS.surf(capeP, cA, rb, A0, A1, zb, zb + 2.6, ins ? { c: OD.c, dk: OD.dk } : OD, { lift: 1.1, dz: 2.6, inside: ins });
         if(!ins) for(const sd of [-1, 1]) GS.strip(capeP, rb*1.4, GS.vpath(Math.PI + sd*0.32, zt - 4, zb + 3, 6), 0.55, _pdk(OC, 0.7), 1.2, 1, GS.tSeen);   // (the folds)
       };
       /* a flat on a pack's rear face (only while that face is toward the eye), at depth bR, a0..a1 across, z0..z1 up */
@@ -137610,12 +137610,21 @@ class WorldScene extends Phaser.Scene {
     }
     /* GIDEON'S OUTFIT (RB.apron, RB.neck, RB.badge, RB.outCol, RB.badgeCol: gd4c): a vest or an apron, a scarf, bow tie or tie, a badge on the chest, worn over the
        shell, over the torso and under the arms (as the stab vest and the chain are). The front pieces only while he faces the eye */
+    /* WHAT DRAPES OVER HIS ARMS (Sir, 2026-11-30: "other clothing based issues with the items that wrap the body like the cape and the poncho"): a poncho
+       hangs over his shoulders and arms, and a cape seen from behind hangs over his back and arms -- the near arm, hanging at his side, goes down before
+       them (and the far arm is down already, before the torso). Not when it is raised or carrying: then it is out in front of the cloth */
+    const drapeArm = !!RB && !noNear && !nearAway && !(liftT > 0.02) && !(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.02) && !(pose && (pose.armLate || pose.armsLate) && faceB > 0)
+      && (RB.apron === 'poncho' || (RB.apron === 'cape' && faceB < 0));
+    let armDone = false, decalDone = false;
+    const earlyArm = () => { PT && PT('held'); if(onBeforeCarryArm) onBeforeCarryArm(); PT && PT('nearArm'); arm(nearSide, true); armDone = true; PT && PT('torso'); };   // (what is drawn after it is what he wears, as before)
+    if(drapeArm && RB.apron === 'poncho'){ if(RB.decal && RB.decal !== 'none' && faceB > 0){ GS.decal(RB); decalDone = true; } earlyArm(); }   // (under the poncho: his decal, then the arm)
     if(RB && ((RB.apron && RB.apron !== 'none') || (RB.neck && RB.neck !== 'none') || (RB.badge && RB.badge !== 'none'))) GS.wear(RB, faceB > 0);   // (gdKit: on his surface, not stood off it)
     /* GIDEON'S DECALS (RB.decal, RB.decalCol: gd4d): racing stripes down the front, a chevron, a star, bolt or heart, or a race number, on the chest, in a colour of
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
-    if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
-    if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
+    if(RB && RB.decal && RB.decal !== 'none' && faceB > 0 && !decalDone) GS.decal(RB);
+    if(RB && RB.packStyle && RB.packStyle !== 'none' && RB.apron !== 'poncho') GS.straps(RB, RB.packStyle, faceB > 0);   // (under a poncho they are under the cloth: on his chest, inside it, they were painted over it)   // (the pack's straps over his shoulders and down his chest)
     if(pose && pose.hip && !pose.hipLate) pose.hip(g, hipArgs());   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
+    if(drapeArm && RB.apron === 'cape') earlyArm();   // (his back to the eye in a cape: the arm under it)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
     /* (pose.armsLate: both hands up at the face -- Gideon's to his head, msDistressPose -- both arms over the head when they face the eye) */
@@ -137624,13 +137633,13 @@ class WorldScene extends Phaser.Scene {
        drawn over the neck": his far forearm runs in behind the neck, the hand the guitar draws on it) */
     if(pose && pose.hip && pose.hipLate) pose.hip(g, hipArgs());
     PT && PT('held');
-    if(onBeforeCarryArm) onBeforeCarryArm(); // torso/legs already drawn, carrying arm not yet —
+    if(onBeforeCarryArm && !armDone) onBeforeCarryArm(); // torso/legs already drawn, carrying arm not yet —
     // anything drawn here sits on top of the body but UNDER the carrying arm specifically
     /* a hand raised in front of the face (pose.armLate: the singer's
        microphone) goes over the head when they face the eye */
     const armLate = !!(pose && (pose.armLate || pose.armsLate) && faceB > 0);
     PT && PT('nearArm');
-    if(!armLate && !noNear && !nearAway) arm(nearSide, true);
+    if(!armLate && !noNear && !nearAway && !armDone) arm(nearSide, true);
     PT && PT('aid'); aidDraw('front');
     PT && PT('head');
     if(faceB < 0) hood();
@@ -137891,17 +137900,22 @@ class WorldScene extends Phaser.Scene {
       }
       /* -- the CAPE's collar and clasp, at his neck and chest (the cape itself hangs behind him: robotPack) */
       if(ap === 'cape'){
+        /* (its yoke: the cloth lying over the back half of his shoulders' top, from the neck out to the edge, where it falls into the cape -- it began at the
+           back's edge, and the shell's white top showed between the collar and the cape: Sir, 2026-11-30, the cape "wraps the body") */
+        if(sees3(0, 0, 1)){ const hY = shoulderH + 0.45, N = 12, Ou = [], In = [];
+          for(let i = 0; i <= N; i++){ const an = PI - 1.55 + 3.1*i/N, qo = sp(ra + build.armW*0.5 + 0.7, rb, an, 0.9), qi = sp(hr*0.7, hr*0.7, an, 0); Ou.push(Gf(qo[0], qo[1], hY)); In.push(Gf(qi[0], qi[1], hY)); }
+          for(let i = 0; i < N; i++) quad(grow([Ou[i], Ou[i + 1], In[i + 1], In[i]], 0.3), i % 2 ? OP.c : mixc(OP.c, OD.c, 0.15)); }
         cone(shoulderH - 3.4, hz0 + 0.4, hr*0.78, hr*0.68, OD); cone(shoulderH - 3.4, shoulderH - 1.6, hr*0.82, hr*0.8, OP);
         if(front){ strip(tP, rb, [[-0.62, shoulderH - 2.2], [-0.3, shoulderH - 3.6], [0.3, shoulderH - 3.6], [0.62, shoulderH - 2.2]], 1.2, 0xd9c27a, 1.0, 1, null);   // (the chain)
           patch(tP, ell(0, shoulderH - 4.4, 2.4/(rb*0.97), 2.4, 14, 2), 0xd9c27a, 1.2); patch(tP, ell(0, shoulderH - 4.4, 1.5/(rb*0.97), 1.5, 12, 2), OD.c, 1.5); }
       }
       /* -- the PONCHO: one cloth over his shoulders, flaring all round to the hips, a dark neck, a hem, two stripes */
       if(ap === 'poncho'){
-        const zt2 = shoulderH + 0.3, zb2 = zm - 9, lf = 0.9, ponP = (an, z, l) => { const u = Math.max(0, Math.min(1, (zt2 - z)/(zt2 - zb2))), q = sp(ra*(1.03 + 0.42*u), rb*(1.03 + 0.78*u), an, l || 0); return Gf(q[0], q[1], z); };
-        if(sees3(0, 0, 1)){ const lid = []; for(let i = 0; i < 12; i++){ const t = (i + 0.5)/12*PI*2; lid.push(Gf(Math.cos(t)*ra*1.02, Math.sin(t)*rb*1.02, zt2 + 0.5)); } quad(lid, mixc(OC, 0xffffff, 0.12)); }
-        surf(ponP, ra, rb, -PI, PI, zb2, zt2, OP, { dz: 4, lift: 0 });
-        surf(ponP, ra, rb, -PI, PI, zb2, zb2 + 2.4, OD, { dz: 2.4, lift: 0.3 });
-        for(const zz of [zb2 + 6.5, zb2 + 10]) surf(ponP, ra, rb, -PI, PI, zz, zz + 1.7, OL, { dz: 1.7, lift: 0.25 });
+        const zt2 = shoulderH + 0.3, zb2 = zm - 9, lf = 0.9, pA = ra + build.armW*0.5 + 0.7, ponP = (an, z, l) => { const u = Math.max(0, Math.min(1, (zt2 - z)/(zt2 - zb2))), q = sp(pA*(1 + 0.26*u), rb*(1.03 + 0.78*u), an, l || 0); return Gf(q[0], q[1], z); };   /* (out over his arms, which hang at his sides under it: at the torso's own width the arms stood outside the cloth -- Sir, 2026-11-30) */
+        if(sees3(0, 0, 1)){ const lid = []; for(let i = 0; i < 12; i++){ const t = (i + 0.5)/12*PI*2; lid.push(Gf(Math.cos(t)*pA*1.01, Math.sin(t)*rb*1.02, zt2 + 0.5)); } quad(lid, mixc(OC, 0xffffff, 0.12)); }
+        surf(ponP, pA, rb, -PI, PI, zb2, zt2, OP, { dz: 4, lift: 0 });
+        surf(ponP, pA, rb, -PI, PI, zb2, zb2 + 2.4, OD, { dz: 2.4, lift: 0.3 });
+        for(const zz of [zb2 + 6.5, zb2 + 10]) surf(ponP, pA, rb, -PI, PI, zz, zz + 1.7, OL, { dz: 1.7, lift: 0.25 });
         cone(shoulderH - 0.4, hz0 + 1.2, hr*0.62, hr*0.58, OD);
       }
       /* -- the HARNESS: two straps crossing his chest and back, a ring where they meet, a belt strap at the hip */
