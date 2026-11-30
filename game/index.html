@@ -103569,6 +103569,8 @@ function harborAnglers(){
     add({ x: hx + 260, y: M.y1 - 110, z: zR, th: Math.PI/2, rod: 200, where: 'south mole' });
     add({ x: hx + 1500, y: M.y1 - 110, z: zR, th: Math.PI/2, rod: 200, where: 'south mole' });
     add({ x: hx + 700, y: M.y0 + 110, z: zR, th: -Math.PI/2, rod: 200, where: 'south mole' }); }
+  /* THE KEYS: off their docks and walls (isleDocks) */
+  for(const D of isleDocks()) for(const a of D.anglers) add(Object.assign({ where: D.name }, a));
   /* the beach: surf casting at the water's edge, long rods out to sea */
   for(const y of [1400, 2900, 4600]) add({ x: H.MX0 + 70, y, th: Math.PI, rod: 230, lineZ: -2, where: 'beach', surf: true });
   return (harborAnglers.c = out);
@@ -121792,6 +121794,38 @@ class WorldScene extends Phaser.Scene {
   /* boulders: each an irregular stone, its sides where they face the camera
      (outward normal stepping down the screen), then its top, lit from the
      west. Tones from the rubble's own palette. */
+  queueIsleDocks(vq){
+    if(!WORLDGEN_COAST) return;
+    const span = (this.vpW() + this.vpH())/this.K + 1200, near = (x, y, pad) => Math.abs(x - this.camX) + Math.abs(y - this.camY) < span + (pad || 0);
+    for(const D of isleDocks()){
+      if(!near(D.tip.x, D.tip.y, 4000)) continue;
+      /* the decks in lengths of ~300, each keyed at its far corner (under whoever sits on it); posts under its seen edges first */
+      D.decks.forEach((dk, di) => { const alongX = dk.x1 - dk.x0 >= dk.y1 - dk.y0, len = alongX ? dk.x1 - dk.x0 : dk.y1 - dk.y0, n = Math.max(1, Math.round(len/300));
+        for(let i = 0; i < n; i++){ const a = i/n, b = (i + 1)/n, s = alongX ? { x0: dk.x0 + (dk.x1 - dk.x0)*a, x1: dk.x0 + (dk.x1 - dk.x0)*b, y0: dk.y0, y1: dk.y1 } : { x0: dk.x0, x1: dk.x1, y0: dk.y0 + (dk.y1 - dk.y0)*a, y1: dk.y0 + (dk.y1 - dk.y0)*b };
+          const mx = (s.x0 + s.x1)/2, my = (s.y0 + s.y1)/2; if(!near(mx, my, 400)) continue;
+          vq.push({ depth: s.x0 + s.y0 + di, fn: (g) => this.bcDraw(g, "isd|" + D.name + "|" + di + "|" + i, mx, my, gg => this.drawIsleDeck(gg, s, alongX, i === n - 1)) }); } });
+      /* the wall's stones, a few at a time along the shore */
+      for(let i = 0; i < D.stones.length; i += 4){ const ch = D.stones.slice(i, i + 4), c = ch[ch.length >> 1]; if(!near(c.x, c.y, 300)) continue;
+        let d = -Infinity; for(const rk of ch) d = Math.max(d, rk.x + rk.y);
+        vq.push({ depth: d, fn: (g) => this.bcDraw(g, "isr|" + D.name + "|" + i, c.x, c.y, gg => this.drawHarborRocks(gg, ch)) }); }
+      if(D.boat && near(D.boat.x, D.boat.y, D.boat.L)){ const bt = D.boat, sh = LIB.get('Harbor Boat');
+        vq.push({ depth: bt.x + bt.y + bt.side*bt.L/2, fn: (g) => this.bcDraw(g, "isb|" + D.name + "|" + bt.x + "," + bt.y, bt.x, bt.y, gg => {
+          if(sh) sh._boat = bt; try { LIB.draw('Harbor Boat', gg, (a, b, h) => this.W(bt.x + a*bt.bow, bt.y + b, h), null, this.K*BOAT_SC, null, true); } finally { if(sh) sh._boat = null; } }) }); }
+    }
+  }
+  /* a length of a key's dock: piles under its seen edges, the deck's edge faces (south, east) and its planked top, seams across */
+  drawIsleDeck(g, s, alongX, end){
+    const W = (x, y, z) => this.W(x, y, z), Q = (P, c) => this.quadOn(g, P, c), Z = 8, PL = 0xb98a5e, TM = 0x6e5236, PLD = 0x8a6644;
+    const pile = (x, y) => { const h = 6; Q([W(x - h, y + h, Z), W(x + h, y + h, Z), W(x + h, y + h, -10), W(x - h, y + h, -10)], 0x5a4330); Q([W(x + h, y - h, Z), W(x + h, y + h, Z), W(x + h, y + h, -10), W(x + h, y - h, -10)], 0x4a3828); };
+    if(alongX){ for(const x of [s.x0 + 20, end ? s.x1 - 20 : null]) if(x != null) pile(x, s.y1 - 10); }
+    else { for(const y of [s.y0 + 20, s.y1 - 20]) pile(s.x1 - 10, y); }
+    Q([W(s.x0, s.y1, Z), W(s.x1, s.y1, Z), W(s.x1, s.y1, Z - 10), W(s.x0, s.y1, Z - 10)], TM);
+    Q([W(s.x1, s.y0, Z), W(s.x1, s.y1, Z), W(s.x1, s.y1, Z - 10), W(s.x1, s.y0, Z - 10)], 0x5d4530);
+    Q([W(s.x0, s.y0, Z), W(s.x1, s.y0, Z), W(s.x1, s.y1, Z), W(s.x0, s.y1, Z)], PL);
+    g.lineStyle(Math.max(1, 1.4*this.K), PLD, 0.6);
+    if(alongX) for(let x = s.x0 + 26; x < s.x1; x += 26){ const a = W(x, s.y0, Z), b = W(x, s.y1, Z); g.lineBetween(a.x, a.y, b.x, b.y); }
+    else for(let y = s.y0 + 26; y < s.y1; y += 26){ const a = W(s.x0, y, Z), b = W(s.x1, y, Z); g.lineBetween(a.x, a.y, b.x, b.y); }
+  }
   drawHarborRocks(g, list){
     const TONES = [[0x9d958a, 0x8a8378, 0x7a736a], [0x948c80, 0x827b70, 0x716a61],
                    [0xa69f94, 0x928b80, 0x80796f], [0x8c857a, 0x7a746a, 0x6b655c]];
@@ -122363,6 +122397,7 @@ class WorldScene extends Phaser.Scene {
           for(let i = 0; i < N*2; i++) for(let row = 0; row < 3; row++){ const ph = phL - span/2 + span*(i + rr())/(N*2), k = Math.min(1, Math.min(i, N*2 - i)/4);
             const [x, y] = at(ph, 40 + row*85 + rr()*50); out.push({ x, y, r: (75 - row*12)*(0.7 + rr()*0.6), rot: rr()*Math.PI, al: (0.34 - row*0.09)*k }); }
           }
+        for(const D of isleDocks()){ for(const q of D.shelf) out.push(q); for(const st of D.sunk) out.push(st); }   // (the keys' walls under the water too: isleDocks)
         return out.filter(st => st.band || st.arc || st.q || !ncIsleAt(st.x, st.y, 30)); })());   // (no stone laid over an island's sand)
       for(const st of sub){
         if(st.band){ const [x0, y0, x1, y1, nx, ny] = st.band;   // (the shallow shelf: two pale bands fading out)
@@ -124360,7 +124395,7 @@ class WorldScene extends Phaser.Scene {
 
     /* PELICAN HARBOR's buildings, boats and props, each at its own depth
        (see queueHarbor) */
-    if(WORLDGEN_COAST) this.queueHarbor(blockVQ);
+    if(WORLDGEN_COAST){ this.queueHarbor(blockVQ); this.queueIsleDocks(blockVQ); }   // (and the keys' docks and walls: isleDocks)
     /* (the chandlery, seen through its doorway and shop windows: its shell is queued just above, so its room is drawn here, after it) */
     if(WORLDGEN_COAST && !POCKET_VIEW) for(const nm of ['Pelican Harbor', PH_HALL_NAME]){ const hk = pocketHiding(nm); if(hk && hk.walkin && hk.openings) this.walkinThrough(blockVQ, hk); }
     /* the fleet's bays (queueFleetBays) */
@@ -131911,6 +131946,7 @@ class WorldScene extends Phaser.Scene {
         if(f.island){ school(8, f.x1 + 120, f.x1 + 700, f.y0 - 150, f.y1 + 350, 140); school(4, f.x1 - 400, f.x1, f.y1 + 160, f.y1 + 500, 120); }   // round the island pier
         else school(4, f.x0 - 100, f.x0 + 450, f.y1 + 150, f.y1 + 520, 120); }                  // under each finger's end
       for(const sp of BT_PLAN.SPOTS) school(6, sp.x - 750, sp.x - 200, sp.y - 300, sp.y + 300, 150);   // off the quay
+      for(const D of isleDocks()) for(const sc of D.schools) school(...sc);   // (round the keys' docks and walls)
       if(hg.mole){ const M = hg.mole;   // round the south mole's head and along its sides, where its anglers cast
         school(10, M.head.x - 800, M.head.x - 350, M.head.y - 500, M.head.y + 500, 170);
         school(8, M.head.x, M.head.x + 2000, M.y1 + 300, M.y1 + 650, 170);
@@ -131923,12 +131959,11 @@ class WorldScene extends Phaser.Scene {
       g.fillPoints([P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)], true);
       g.fillPoints([P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))], true);
       if((Math.floor(now*0.5 + ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*K*3.3)); } };
-    if(!(this.camX > a.x1 + 6000 + span || this.camX < (hg.mole ? hg.mole.head.x - 1000 : a.x0) - span || this.camY < a.y0 - span || this.camY > hg.Y0 + 1000 + span))
-      for(const f of F){
+    for(const f of F){
         if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
         const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
         const x = f.cx + Math.cos(q)*f.rx, y = f.cy + Math.sin(q)*f.ry;
-        if(f.cx > a.x1 + 700 && ds && !harborWaterAt(x, y, ds)) continue;        // (never over a dock, a quay or a moored hull)
+        if(f.cx > a.x1 + 700 && f.cx < hg.zone.x1 && f.cy < hg.zone.y1 && ds && !harborWaterAt(x, y, ds)) continue;        // (never over a dock, a quay or a moored hull)
         const dx = -Math.sin(q)*f.rx*Math.sign(f.w), dy = Math.cos(q)*f.ry*Math.sign(f.w), L = Math.hypot(dx, dy) || 1;
         draw(x, y, -6, dx/L, dy/L, f.sz, f.ph, 0.42);
       }
@@ -164875,6 +164910,60 @@ function ncIsles(){
   if(_ncIsles) return _ncIsles;
   if(!WORLDGEN_COAST || typeof harborGeo !== "function") return NC_ISLES_BASE;
   return (_ncIsles = NC_ISLES_BASE.concat([lightKeyOf(harborGeo().light)]));
+}
+/* THE KEYS' DOCKS AND WALLS (Sir, 2026-11-29: "can we get this type of dock and rock wall on all the islands? some bigger and better,
+   some the same as here"): each key a timber dock out from its shore toward the town and a wall of boulders along that shore either
+   side of it, as Lighthouse Key's -- the small keys a plain dock and one row; the big ones a longer dock with a T-head, a skiff
+   moored at it, and a double wall twice as long. Their stones run on under the water; anglers fish off them; fish round them.
+   Nothing on them he can reach (the keys are out of his way): scenery, cached. Built once from the islands' own shapes. */
+const ISLE_DOCKS = { 'Pelican Key': { dir: 'e', big: false }, 'Sunset Key': { dir: 'e', big: true }, 'Driftwood Key': { dir: 'n', big: true },
+                     'Gull Rock': { dir: 'n', big: false }, 'Mirador Rock': { dir: 'n', big: false } };
+let _isleDocks = null;
+function isleDocks(){
+  if(_isleDocks) return _isleDocks;
+  const B = BLOCK, out = [];
+  for(const I of NC_ISLES_BASE){
+    const C = ISLE_DOCKS[I[3]]; if(!C) continue;
+    const cx = I[0]*B, cy = I[1]*B, ph = C.dir === 'e' ? 0 : -Math.PI/2, dx = Math.cos(ph), dy = Math.sin(ph);
+    const rS = ncIsleR(I, ph + Math.PI, 0), sx = cx + dx*rS, sy = cy + dy*rS, W = C.big ? 260 : 230, L = C.big ? 1500 : 900;
+    const rr = mulberry32(((I[0]*7919) ^ (I[1]*104729) ^ 0xd0c5) >>> 0), D = { name: I[3], big: C.big, dir: C.dir, decks: [], stones: [], sunk: [], shelf: [], anglers: [], schools: [], boat: null };
+    const deck = (x0, y0, x1, y1) => D.decks.push({ x0, y0, x1, y1 });
+    let tip;
+    if(C.dir === 'e'){ deck(sx - 160, sy - W/2, sx + L, sy + W/2); tip = { x: sx + L, y: sy };
+      if(C.big){ deck(sx + L - W, sy - 450, sx + L, sy + 450); tip = { x: sx + L, y: sy }; } }
+    else { deck(sx - W/2, sy - L, sx + W/2, sy + 160); tip = { x: sx, y: sy - L };
+      if(C.big) deck(sx - 450, sy - L, sx + 450, sy - L + W); }
+    /* the wall: stones along the shore either side of the dock (a gap where it comes ashore), the big keys a second, lower row */
+    const N = C.big ? 52 : 31, span = N*133/(I[2]*B), at = (a, d) => { const r = ncIsleR(I, a + Math.PI, 0) + d; return [cx + Math.cos(a)*r, cy + Math.sin(a)*r]; };
+    const stone = (x, y, s0, list) => list.push({ x, y, r: s0*(0.75 + rr()*0.5), h: s0*(0.55 + rr()*0.5), n: 6 + Math.floor(rr()*3), rot: rr()*Math.PI, tone: Math.floor(rr()*4) });
+    const nearDock = (x, y) => C.dir === 'e' ? Math.abs(y - sy) < W/2 + 80 && x > sx - 300 : Math.abs(x - sx) < W/2 + 80 && y < sy + 300;
+    for(let k = 0; k < N; k++){ const a = ph - span/2 + span*(k + 0.5)/N, [x, y] = at(a, 10 + (rr() - 0.5)*40); if(!nearDock(x, y)) stone(x, y, 96*(0.8 + rr()*0.35), D.stones); }
+    if(C.big) for(let k = 0; k < N; k++){ const a = ph - span/2 + span*(k + rr())/N, [x, y] = at(a, 110 + rr()*40); if(!nearDock(x, y)) stone(x, y, 70*(0.8 + rr()*0.35), D.stones); }
+    /* under the water: the shelf and sunk stones off the same stretch, faded in at its ends */
+    const M = 24, sp2 = span + 0.15;
+    for(let i = 0; i < M; i++){ const a0 = ph - sp2/2 + sp2*i/M, a1 = a0 + sp2/M, k = Math.min(1, Math.min(i + 0.5, M - i - 0.5)/3);
+      for(const [d0, d1, al] of [[C.big ? 120 : 10, C.big ? 300 : 170, 0.3], [C.big ? 300 : 170, C.big ? 480 : 330, 0.14]]) D.shelf.push({ q: [at(a0, d0), at(a1, d0), at(a1, d1), at(a0, d1)], al: al*k }); }
+    for(let i = 0; i < N*2; i++) for(let row = 0; row < 3; row++){ const a = ph - sp2/2 + sp2*(i + rr())/(N*2), k = Math.min(1, Math.min(i, N*2 - i)/4), [x, y] = at(a, (C.big ? 150 : 40) + row*85 + rr()*50);
+      D.sunk.push({ x, y, r: (75 - row*12)*(0.7 + rr()*0.6), rot: rr()*Math.PI, al: (0.34 - row*0.09)*k }); }
+    /* anglers: sitting on the dock's end (and the T-head's ends), one standing on the wall */
+    if(C.dir === 'e'){ D.anglers.push({ x: tip.x - 20, y: tip.y + (C.big ? 120 : 30), z: 8, th: 0, rod: 160 });
+      D.anglers.push({ x: tip.x - (C.big ? 600 : 300), y: sy + W/2 - 14, z: 8, th: Math.PI/2, seat: true, rod: 130 });
+      if(C.big) D.anglers.push({ x: tip.x - 120, y: sy + 450 - 14, z: 8, th: Math.PI/2, seat: true, rod: 130 }); }
+    else { D.anglers.push({ x: tip.x + (C.big ? 120 : 30), y: tip.y + 20, z: 8, th: -Math.PI/2, rod: 160 });
+      D.anglers.push({ x: sx + W/2 - 14, y: sy - L*0.55, z: 8, th: 0, seat: true, rod: 130 });
+      if(C.big) D.anglers.push({ x: sx + 400, y: tip.y + W - 14, z: 8, th: Math.PI/2, seat: true, rod: 130 }); }
+    { const a = ph + span*0.3, [x, y] = at(a, -40); D.anglers.push({ x, y, z: 92, th: a, rod: 200 }); }
+    /* fish round the dock's end and off the wall */
+    D.schools.push([C.big ? 12 : 7, tip.x - 500, tip.x + 500, tip.y - 500, tip.y + 500, 160]);
+    { const [x, y] = at(ph + span*0.3, 400); D.schools.push([5, x - 300, x + 300, y - 300, y + 300, 140]); }
+    /* the big keys' skiff, moored along the dock (an 'e' dock) or the T-head's south side (an 'n' dock) */
+    if(C.big){ const bt = { id: 910 + out.length, kind: 'skiff', L: 300*BOAT_SC, bow: 1, hull: C.dir === 'e' ? '#2f5f6e' : '#7a5a2c', trim: '#f6f3ea' }, bm = harborBoatBeam('skiff', bt.L)/2;
+      if(C.dir === 'e'){ bt.side = 1; bt.x = sx + L*0.55; bt.y = sy + W/2 + 45 + bm; }
+      else { bt.side = 1; bt.x = sx - 120; bt.y = sy - L + W + 45 + bm; }
+      D.boat = bt; }
+    D.tip = tip; out.push(D);
+  }
+  return (_isleDocks = out);
 }
 function ncIsleR(isle, a, out){ const B = BLOCK; return (isle[2]*B + out)*(1 + 0.22*ncWave(a/(Math.PI*2)*3 + isle[0]*0.13, 851 + Math.round(isle[1]))); }
 /* is (x, y) on an island (out: its rim pushed out) */
