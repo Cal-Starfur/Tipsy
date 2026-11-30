@@ -109779,8 +109779,12 @@ function twkBoard(scene, now, dt){
        door on the near flank (toward the eye) for the one nearest it, who drives; the other two climb in at the rear doors after Tipsey, unseen
        behind the van, and the doors are shut after them. The side door stays shut) */
     const oA = twkDoorPt(DRIVER_B, DW.path[4]), oB = twkDoorPt(-DRIVER_B, DW.path[4]), nearSg = oA.x + oA.y >= oB.x + oB.y ? DRIVER_B : -DRIVER_B, out = nearSg === DRIVER_B ? oA : oB;
+    /* (and the passenger to the far cab door ROUND THE FRONT of the van, in sight all the way -- along its far flank he was hidden by it and x-rayed;
+       the third rides in the back with Tipsey, minding him) */
+    const farSg = -nearSg, outF = twkDoorPt(farSg, DW.path[4]);
     const d = (m, q) => Math.hypot(m.x - q.x, m.y - q.y), cab = left.slice().sort((a, b) => d(a, out) - d(b, out))[0];
-    R.board = { roles: left.map(m => ({ m, sg: m === cab ? nearSg : 0, ph: 'walk', t: 0, from: null })) };
+    const pas = left.filter(m => m !== cab).sort((a, b) => d(a, outF) - d(b, outF))[0];
+    R.board = { roles: left.map(m => ({ m, sg: m === cab ? nearSg : m === pas ? farSg : 0, ph: 'walk', t: 0, from: null, via: null })) };
     R.cab = { drv: null, pas: null, door: 0, doorP: 0 }; }
   const B = R.board, C = R.cab, sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
   let done = true, rearIn = true;
@@ -109795,8 +109799,15 @@ function twkBoard(scene, now, dt){
         if(k >= 1){ m.on = false; m.mv = false; r.ph = 'in'; r.t = now; } }
       continue; }
     const pts = DW.path.map(q => twkDoorPt(r.sg, q)), out = pts[4];
-    if(r.ph === 'walk'){ const w = twkAround(m, out.x, out.y), at = twkStepOn(scene, m, w.x, w.y, TWK_CFG.jogV, dt);
-      if(at && w.x === out.x && w.y === out.y){ r.ph = 'open'; r.t = now; m.mv = false; } }
+    if(r.ph === 'walk'){
+      /* (the far door: up the near flank, round the nose -- a step clear of it, near corner then far corner -- and back along to the door) */
+      if(!r.via){ const P = R.plan.P, fd = R.plan.fd*Math.PI/2, T = { x: Math.cos(fd), y: Math.sin(fd) }, n = { x: -T.y, y: T.x }, hl = CARC.len/2, hw = CARC.wid/2;
+        const sideOf = q => Math.sign((q.x - P.x)*n.x + (q.y - P.y)*n.y) || 1, sOut = sideOf(out), sMe = sideOf(m);
+        r.via = sOut === sMe ? [] : [{ x: P.x + T.x*(hl + 40) + n.x*sMe*(hw + 40), y: P.y + T.y*(hl + 40) + n.y*sMe*(hw + 40) }, { x: P.x + T.x*(hl + 40) + n.x*sOut*(hw + 40), y: P.y + T.y*(hl + 40) + n.y*sOut*(hw + 40) }]; }
+      const tgt = r.via.length ? r.via[0] : out, at = r.via.length ? twkStepOn(scene, m, tgt.x, tgt.y, TWK_CFG.jogV, dt) : null;
+      if(r.via.length){ if(at) r.via.shift(); }
+      else { const w = twkAround(m, out.x, out.y), at2 = twkStepOn(scene, m, w.x, w.y, TWK_CFG.jogV, dt);
+        if(at2 && w.x === out.x && w.y === out.y){ r.ph = 'open'; r.t = now; m.mv = false; } } }
     else if(r.ph === 'open'){ if(now - r.t > TWK_BOARD.openMs){ r.ph = 'step'; r.t = now; } }
     else if(r.ph === 'step'){ const k = sm((now - r.t)/TWK_BOARD.inMs), path = pts.slice().reverse(); let L = 0; const seg = []; for(let i = 1; i < path.length; i++){ const q = Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y); seg.push(q); L += q; }
       let dd = k*L, i = 0; while(i < seg.length - 1 && dd > seg[i]){ dd -= seg[i]; i++; } const A = path[i], Bp = path[i + 1], f = seg[i] ? Math.min(1, dd/seg[i]) : 1;
