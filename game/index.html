@@ -141909,10 +141909,15 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i < N; i++){ const t2 = (i + 0.5)/N*Math.PI*2, c = Math.cos(t2), s2 = Math.sin(t2), h = hc + hh*Math.sign(s2)*Math.pow(Math.abs(s2), 2/ex);
         o.push([w*Math.sign(c)*Math.pow(Math.abs(c), 2/ex), clamp != null ? Math.min(h, clamp) : h]); } return o; };
     const loft = (S, capLo, capHi) => { let F = []; for(let i = 0; i + 1 < S.length; i++) F = F.concat(loftSeg(S[i][0], S[i][1], S[i + 1][0], S[i + 1][1], (i === 0 && capLo ? 1 : 0) | (i === S.length - 2 && capHi ? 2 : 0))); return F; };
-    const HS = [[-hl, hw - 16, 34, 86], [-hl + 18, hw, 22, 88], [hl - 56, hw, 14, 88], [hl - 26, hw - 8, 20, 87], [hl - 8, hw - 28, 30, 84], [hl, hw - 44, 38, 78]].map(([a, w, h0, h1]) => [a, sec(w, h0, h1, 3, 80)]);
+    /* (BLENDED, Sir, 2026-11-30: "can we get all the body pieces to blend together": the sections run on above the floor and are cut there, so
+       the hull's top edge is its full width -- the dome's foot is that width at each place, hullW, and the dome's back the tower's own section) */
+    const HW0 = [[-hl, hw - 16], [-hl + 18, hw], [hl - 56, hw], [hl - 26, hw - 8], [hl - 8, hw - 28], [hl, hw - 44]];
+    const HS = [[-hl, hw - 16, 34, 120], [-hl + 18, hw, 22, 122], [hl - 56, hw, 14, 122], [hl - 26, hw - 8, 20, 120], [hl - 8, hw - 28, 30, 112], [hl, hw - 44, 38, 100]].map(([a, w, h0, h1]) => [a, sec(w, h0, h1, 3, 80)]);
+    const hullW = a => { for(let i = 0; i + 1 < HS.length; i++){ const a0 = HS[i][0], a1 = HS[i + 1][0]; if(a >= a0 && a <= a1){ const t2 = (a - a0)/(a1 - a0), top = q => Math.max(...q[1].map(p => Math.abs(p[0])));
+      return top(HS[i]) + (top(HS[i + 1]) - top(HS[i]))*t2; } } return hw - 44; };
     const hullF = loft(HS, true, true);
     /* the flank's half-width at a height (the middle sections'), so what is laid on it lies on it */
-    const wAt = h => { const hc = 51, hh = 37, u = Math.min(1, Math.abs(h - hc)/hh); return hw*Math.pow(1 - Math.pow(u, 3), 1/3); };
+    const wAt = h => { const hc = 68, hh = 54, u = Math.min(1, Math.abs(h - hc)/hh); return hw*Math.pow(1 - Math.pow(u, 3), 1/3); };
     const hull = () => {
       V.fillSilhouette(hullF, shadeC(WH, 0.92));
       solid(hullF, WH, (i, n) => lit(n));
@@ -141944,32 +141949,32 @@ class WorldScene extends Phaser.Scene {
        (it meets the tower) */
     const arch = (wB, hT, M = 12) => { const o = []; for(let k = 0; k <= M; k++){ const an = k/M*Math.PI, c = Math.cos(an), s2 = Math.sin(an);
       o.push([wB*Math.sign(c)*Math.pow(Math.abs(c), 0.55), 80 + (hT - 80)*Math.pow(s2, 0.55)]); } return o; };
-    const CS = [[capA0, hw - 6, 202], [capA0 + 40, hw - 6, 202], [capA1 - 56, hw - 8, 194], [capA1 - 30, hw - 16, 172], [capA1 - 12, hw - 30, 138], [capA1, hw - 46, 104]];
+    const CS = [[capA0 - 14, hw - 4, 206, 0.12], [capA0 + 14, hw - 4, 204, 0.3], [capA0 + 48, 0, 200, 0.45], [capA1 - 30, 0, 176, 0.55], [capA1 - 12, 0, 140, 0.55], [capA1, 0, 104, 0.55]].map(([a, w, h, ex]) => [a, w || Math.min(hw - 4, hullW(a) - 1), h, ex]);   // (its back the tower's own section, square-shouldered, set into it; on forward its foot the hull's top edge)
     /* THE SHELL ROUND THE GLASS (Sir, 2026-11-30: "the side pieces ... should be shaped like the glass ... connected to the back and bottom and
        wrapping the glass ... white like the main body parts and seamlessly connected in"): the dome itself is cut along a line -- high at the
        back (all of it white where it meets the tower), down to the sill at the nose -- each arch white from its foot up to the line and glass
        above it, so the white wraps the glass on the dome's own curve. Every arch is split at the same counts (white, glass, white), so the
        lofted faces line up from arch to arch and the cut runs smooth. */
     const cutH = a => a <= capA0 + 8 ? 999 : Math.max(90, 200 - (a - capA0 - 8)*(200 - 90)/((capA1 - 22) - (capA0 + 8)));
-    const MW = 5, MG = 12, archPt = (wB, hT, an) => { const c = Math.cos(an), s2 = Math.sin(an); return [wB*Math.sign(c)*Math.pow(Math.abs(c), 0.55), 80 + (hT - 80)*Math.pow(Math.max(0, s2), 0.55)]; };
-    const tcOf = (hT, cut) => Math.asin(Math.min(1, Math.pow(Math.max(0, (cut - 80)/(hT - 80)), 1/0.55)));
-    const archCut = (wB, hT, cut) => { const tc = tcOf(hT, cut), o = [];
-      for(let k = 0; k <= MW; k++) o.push(archPt(wB, hT, tc*k/MW));
-      for(let k = 1; k <= MG; k++) o.push(archPt(wB, hT, tc + (Math.PI - 2*tc)*k/MG));
-      for(let k = 1; k <= MW; k++) o.push(archPt(wB, hT, Math.PI - tc + tc*k/MW));
+    const MW = 5, MG = 12, archPt = (wB, hT, an, ex = 0.55) => { const c = Math.cos(an), s2 = Math.sin(an); return [wB*Math.sign(c)*Math.pow(Math.abs(c), ex), 80 + (hT - 80)*Math.pow(Math.max(0, s2), ex)]; };
+    const tcOf = (hT, cut, ex = 0.55) => Math.asin(Math.min(1, Math.pow(Math.max(0, (cut - 80)/(hT - 80)), 1/ex)));
+    const archCut = (wB, hT, cut, ex) => { const tc = tcOf(hT, cut, ex), o = [];
+      for(let k = 0; k <= MW; k++) o.push(archPt(wB, hT, tc*k/MW, ex));
+      for(let k = 1; k <= MG; k++) o.push(archPt(wB, hT, tc + (Math.PI - 2*tc)*k/MG, ex));
+      for(let k = 1; k <= MW; k++) o.push(archPt(wB, hT, Math.PI - tc + tc*k/MW, ex));
       return o; };
     /* (each white face grown half a pixel about its middle: no hairline of the glass between two of them) */
     const growQ = pts => { let cx = 0, cy = 0; for(const q of pts){ cx += q.x; cy += q.y; } cx /= pts.length; cy /= pts.length; return pts.map(q => { const dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy) || 1; return { x: q.x + dx/d*0.5, y: q.y + dy/d*0.5 }; }); };
-    const capFaces = () => { const F = [], A = CS.map(([a, w, h]) => [a, archCut(w, h, cutH(a))]);
+    const capFaces = () => { const F = [], A = CS.map(([a, w, h, ex]) => [a, archCut(w, h, cutH(a), ex)]);
       for(let i = 0; i + 1 < A.length; i++){ const [a0, s0] = A[i], [a1, s1] = A[i + 1]; for(let k = 0; k + 1 < s0.length; k++){
         const f = [[a0, s0[k][0], s0[k][1]], [a0, s0[k + 1][0], s0[k + 1][1]], [a1, s1[k + 1][0], s1[k + 1][1]], [a1, s1[k][0], s1[k][1]]];
         f.white = k < MW || k >= MW + MG; F.push(f); } }
       const [aL, sL] = A[A.length - 1]; F.push(sL.map(([bb, h]) => [aL, bb, h]));                                                    // (the nose's cap: glass ...)
       const wc = sL.slice(0, MW + 1).concat(sL.slice(MW + MG)), cap = wc.map(([bb, h]) => [aL, bb, h]); cap.white = true; cap.cap = true; F.push(cap);   // (... and white below the cut)
-      F.rim = sd => { const o = []; for(let i = 0; i + 1 < A.length; i++){ const [a0, w0, h0] = CS[i], [a1, w1, h1] = CS[i + 1], t0 = tcOf(h0, cutH(a0)), t1 = tcOf(h1, cutH(a1));
-          if(t0 >= Math.PI/2 - 1e-6 && t1 >= Math.PI/2 - 1e-6) continue;
-          const at = (a, w, h, t) => { const q = archPt(w + 0.7, h + 0.7, sd > 0 ? t : Math.PI - t); return [a, q[0], q[1]]; }, d = 0.1;
-          o.push([at(a0, w0, h0, t0), at(a1, w1, h1, t1), at(a1, w1, h1, Math.max(0, t1 - d)), at(a0, w0, h0, Math.max(0, t0 - d))]); } return o; };
+      F.rim = sd => { const o = []; for(let i = 0; i + 1 < A.length; i++){ const [a0, w0, h0, e0] = CS[i], [a1, w1, h1, e1] = CS[i + 1], t0 = tcOf(h0, cutH(a0), e0), t1 = tcOf(h1, cutH(a1), e1);
+          if(t0 >= Math.PI/2 - 1e-6 || t1 >= Math.PI/2 - 1e-6) continue;   // (none over a section that is all shell: its arch's top is no edge of the glass)
+          const at = (a, w, h, t, ex) => { const q = archPt(w + 0.7, h + 0.7, sd > 0 ? t : Math.PI - t, ex); return [a, q[0], q[1]]; }, d = 0.1;
+          o.push([at(a0, w0, h0, t0, e0), at(a1, w1, h1, t1, e1), at(a1, w1, h1, Math.max(0, t1 - d), e1), at(a0, w0, h0, Math.max(0, t0 - d), e0)]); } return o; };
       return F; };
     const nrmOf = f => { let nx = 0, ny = 0, nz = 0; for(let i = 0; i < f.length; i++){ const p = f[i], q = f[(i + 1) % f.length]; nx += (p[1] - q[1])*(p[2] + q[2]); ny += (p[2] - q[2])*(p[0] + q[0]); nz += (p[0] - q[0])*(p[1] + q[1]); }
       let cx = 0, cy = 0, cz = 0; for(const p of f){ cx += p[0]; cy += p[1]; cz += p[2]; } cx /= f.length; cy /= f.length; cz /= f.length;
