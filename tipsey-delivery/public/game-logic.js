@@ -1928,7 +1928,7 @@ const FIGHT_MOVES = {
               [0.55, { lift: [1.05, 1.05], bend: [0.25, 0.25], legs: [[0.7, 0.35], [-0.7, 0.2]], drop: 10, waist: 0.75, twist: 0 }], [1, FIGHT_GUARD]] },
   grab:     { ms: 500, hit: 0.6, keys: [[0, FIGHT_GUARD], [0.6, { lift: [1.1, 1.15], bend: [0.35, 0.3], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }],
               [1, { lift: [1.1, 1.15], bend: [0.4, 0.35], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }]] },   /* (both hands out at his head's height) */
-  drill:    { ms: 400, loop: true, hold: 'drill', keys: [[0, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }],
+  drill:    { ms: 400, loop: true, hold: 'drill', sparks: true, keys: [[0, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }],
               [0.5, { lift: [1.25, 1.48], bend: [0.6, 0.1], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.2, twist: 0.2 }], [1, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }]] },   /* (a cordless drill in the near hand, held out level at his head: FIGHT_HOLD.drill) */
   /* THE BEAR HUG (Sir, 2026-11-29: "when grabbed the grabbers hands don't hold Gideon and Gideon draws over the near arm"): from behind, the arms
      down round his chest and the forearms up across his front, the hands on it -- queued apart from the body (fightQueueHug) so they lie over him;
@@ -1985,6 +1985,8 @@ const FIGHT_HOLD = (() => {
       if(!gripToEye){ parts.batt(false); parts.grip(); if(!worn) fist(); }
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
       if(gripToEye){ parts.grip(); parts.batt(true); }
+      /* (where the bit's point is on screen, and one unit's size there, for its sparks: pose.sparks.tip -- drawn by fightSparks, queued over both) */
+      const SP = !worn && at0.pose && at0.pose.sparks; if(SP){ const t0 = at.G(x, f + 22, h + 5.5), t1 = at.G(x, f + 23, h + 5.5); SP.tip = { x: t0.x, y: t0.y, u: Math.hypot(t1.x - t0.x, t1.y - t0.y) || 1 }; }
     }
   };
 })();
@@ -2010,6 +2012,17 @@ function fightQueueHug(queuePerson, hx, hy, gx, gy, phi, draw){
   queuePerson(ax, ay, g => draw(g, 'armFar'));
   queuePerson(gx + 1.5, gy + 1.5, g => draw(g, 'armNear'));
 }
+/* SPARKS OFF THE BIT (Sir, 2026-11-30: "we want sparks when the drill is making contact"): at the drill's point while it bites (the drill move's
+   pose.sparks, its tip found as the drill is drawn): a white-hot flash, and a spray of short streaks flung off it -- yellow, orange, a few white --
+   each its own quick life, falling as they go. Queued after both fighters (over them), never cached: they only live while it drills */
+function fightSparks(g, tip, now){
+  if(!tip) return; const u = tip.u, x = tip.x, y = tip.y, fr = Math.floor(now/40);
+  const rnd = k => { const v = Math.sin(fr*12.9898 + k*78.233)*43758.5453; return v - Math.floor(v); };
+  g.fillStyle(0xfff7d6, 0.85); g.fillCircle(x, y, u*(1.6 + rnd(0)*1.2)); g.fillStyle(0xffd25a, 0.45); g.fillCircle(x, y, u*(3 + rnd(1)*1.5));
+  for(let k = 0; k < 9; k++){ const a = rnd(k + 2)*Math.PI*2, L = u*(3 + rnd(k + 20)*8), d0 = u*(1 + rnd(k + 40)*2), fall = u*rnd(k + 60)*4;
+    const x0 = x + Math.cos(a)*d0, y0 = y + Math.sin(a)*d0, x1 = x + Math.cos(a)*(d0 + L), y1 = y + Math.sin(a)*(d0 + L) + fall;
+    g.lineStyle(Math.max(1, u*0.45), k % 4 === 0 ? 0xffffff : k % 2 ? 0xffc23a : 0xff8a2a, 0.95); g.lineBetween(x0, y0, x1, y1); }
+}
 /* the pose u (0..1) through move id: its keyframes blended (numbers, and arrays of them, element by element), eased */
 function fightPose(id, u, gear){
   const M = FIGHT_MOVES[id] || FIGHT_MOVES.guard, K = M.keys; u = M.loop ? ((u % 1) + 1) % 1 : Math.max(0, Math.min(1, u));
@@ -2019,7 +2032,7 @@ function fightPose(id, u, gear){
   const out = {}; for(const k of new Set([...Object.keys(A), ...Object.keys(B)])) out[k] = mix(A[k], B[k]);
   /* (what the move holds, in the near hand -- from holdFrom to holdTo through it: 'draw' takes it off the hip partway, 'stow' puts it back) */
   const inHand = M.hold && FIGHT_HOLD[M.hold] && u >= (M.holdFrom || 0) && u <= (M.holdTo == null ? 1 : M.holdTo);
-  if(inHand){ out.hold = FIGHT_HOLD[M.hold]; out.holdRaised = true; }
+  if(inHand){ out.hold = FIGHT_HOLD[M.hold]; out.holdRaised = true; if(M.sparks) out.sparks = { tip: null }; }   // (sparks: where the bit bites, filled in as it is drawn)
   if(gear && FIGHT_HIP[gear] && !(inHand && M.hold === gear)) out.hip = FIGHT_HIP[gear];   // (what he wears, while it is not in his hand)
   return out;
 }
@@ -34382,18 +34395,28 @@ function lrHold(s){
     /* Jade's crate of records before her in both hands: the crate, the sleeves' tops standing out of it */
     crate: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 6;
       hull(g, at, box(-13, 13, f - 8, f + 8, h, h + 12), 0xb8945f); for(let k = 0; k < 4; k++) hull(g, at, box(-11, 11, f - 6 + k*3.4, f - 5 + k*3.4, h + 12, h + 16), LR_TINT[k + 1]); },
-    /* OTIS'S GUITAR, held to play (Sir, 2026-11-29: "the holding of the guitar could be done a lot better"): the body flat against his front
-       at the hips, a touch to his strumming side; the neck across his chest, rising to his far shoulder, where the far hand frets it; the near
-       hand over the sound hole. Laid out from his own shoulder height (at.mouth), not from the hand: the hand comes to the guitar, never the
-       guitar to the hand. Back to front: the lower bout, the upper bout, the sound hole and bridge, the neck (a bar from the body's shoulder to
-       the head, its hull), the head */
-    guitar: (g, p, K, at) => { if(!at) return; const sd = at.a >= 0 ? 1 : -1, hR = at.mouth[0] - 1, sh = at.mouth[1] - hR*0.6, f = 9.5, hc = sh*0.56, xc = sd*2.5;
-      const along = (t, w, f0, f1) => { const x0 = xc - sd*7, h0 = hc + 7, x1 = xc - sd*33, h1 = hc + 24, xa = x0 + (x1 - x0)*t, ha = h0 + (h1 - h0)*t;
-        return box(xa - w, xa + w, f0, f1, ha - w, ha + w); };
-      hull(g, at, disc(xc + sd*1.5, f, hc - 2, 9.5, 8.5, 1.6), 0xd8782c); hull(g, at, disc(xc - sd*2.5, f, hc + 6, 7.5, 6.5, 1.6), 0xe8923a);
-      hull(g, at, disc(xc - sd*1, f + 1.7, hc + 2.5, 2.6, 2.4, 0.2), 0x2a1c14); hull(g, at, box(xc + sd*1.5 - 3.5, xc + sd*1.5 + 3.5, f + 1.5, f + 2.2, hc - 5.5, hc - 4.3), 0x3a2a1c);
-      hull(g, at, along(0, 1.6, f + 0.4, f + 2).concat(along(1, 1.3, f + 0.4, f + 2)), 0x3a2a1c);
-      hull(g, at, along(1, 1.3, f + 0.2, f + 2).concat(along(1.22, 1.9, f + 0.2, f + 2)), 0x2a1c14); } });
+    /* OTIS'S GUITAR, held to play (Sir, 2026-11-29: "the strumming arm should draw over the guitar body and the hand on the neck should be
+       making contact with the neck"): his pose.hip, so the drawer lays it over his body and UNDER his near arm -- the strumming forearm over the
+       guitar's body -- with his far hand (lifted toward the eye) on after it. Laid out from his hips: the body flat against his front, a touch
+       to his strumming side; the neck from the body's shoulder THROUGH his fretting hand (at.farHand, where the drawer posed it) and on past it
+       to the head, so the hand is always on the neck. His back to the eye: nothing (the guitar is before him, his body hides it). Back to
+       front: the lower bout, the upper bout, the sound hole, the bridge, the neck, the head */
+    guitar: (g, at) => { if(!at || at.faceB < 0) return; const sd = at.side >= 0 ? 1 : -1, f = 9.5;
+      /* (THE BODY ON THE NECK'S LINE, Sir, 2026-11-30: "the shape of the guitar is wrong now" -- its two bouts were stacked upright while the
+         neck ran off across him, so the neck came out of the body's side. Now the whole guitar lies on one axis: from the lower bout at his
+         strumming hip toward his fretting hand -- the lower bout, the waist, the upper bout, the neck's root at the upper bout's end) */
+      const c0 = [sd*4, f, at.hipH + 3], Hn = at.farHand || [-sd*24, f + 4, at.hipH + 22];
+      const ux = Hn[0] - c0[0], uh = Hn[2] - c0[2], ul = Math.hypot(ux, uh) || 1, e1 = [ux/ul, uh/ul], e2 = [-e1[1], e1[0]];
+      const on = (t, n, df) => [c0[0] + e1[0]*t + e2[0]*n, c0[1] + (df || 0), c0[2] + e1[1]*t + e2[1]*n];
+      const bout = (t, r, w) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2, q = on(t + Math.cos(a)*r, Math.sin(a)*r*0.95); o.push([q[0], q[1] - w, q[2]], [q[0], q[1] + w, q[2]]); } return o; };
+      const n0 = on(19.5, 0, 1), d = [Hn[0] - n0[0], Hn[1] - n0[1], Hn[2] - n0[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, u = d.map(v => v/dl), L = Math.max(dl + 7, 24);
+      const pt = t => [n0[0] + u[0]*t, n0[1] + u[1]*t, n0[2] + u[2]*t];
+      const cube = (q, w) => box(q[0] - w, q[0] + w, q[1] - w*0.6, q[1] + w*0.6, q[2] - w, q[2] + w);
+      hull(g, at, bout(0, 9.5, 1.6), 0xd8782c); hull(g, at, bout(5.5, 7, 1.62), 0xd8782c); hull(g, at, bout(13, 7.2, 1.6), 0xe8923a);
+      hull(g, at, bout(10, 2.5, 0.2).map(q => [q[0], q[1] + 1.7, q[2]]), 0x2a1c14);
+      hull(g, at, [on(-3.5, -4, 1.6), on(-3.5, 4, 1.6), on(-2, -4, 2.3), on(-2, 4, 2.3)], 0x3a2a1c);
+      hull(g, at, cube(n0, 1.6).concat(cube(pt(L), 1.3)), 0x3a2a1c);
+      hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); } });
 }
 function lrBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -34419,7 +34442,7 @@ function lrPose(s, m, now, P){
   if(s.look !== 'visitor'){
     if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Marcus at the counter: both hands on it)
     /* Otis: the guitar across him, his right hand strumming, his head nodding to it */
-    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.3, 0.05 + 0.03*w]; P.bend = [0.75, 1.25]; P.armOut = [0.12, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hold = H.guitar; P.holdRaised = true; return; }
+    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.62, 0.05 + 0.03*w]; P.bend = [0.45, 1.25]; P.armOut = [0.1, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; return; }
     /* Jade: a crate in her hands walking; at a bin or the shelves, a hand down filing the new stock */
     if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.3 + 0.08*w]; P.bend = [0.25, 0.6]; P.headTilt = 0.3; return; }
     P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.crate; return;
@@ -34442,7 +34465,7 @@ function lrDrawState(s, m, now, q){
     /* (out of the door with what they paid for; carried to the counter before paying, never out unpaid) */
     if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; lrCarry(P, H); q.pose = P; } }
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.crate };
-    else if(s.id === 'player') q.pose = { lift: [0.3, 0.05], bend: [0.75, 1.25], armOut: [0.12, 0], hold: H.guitar, holdRaised: true }; }
+    else if(s.id === 'player') q.pose = { lift: [0.62, 0.05], bend: [0.45, 1.25], armOut: [0.1, 0], hip: H.guitar }; }
 }
 walkinStaff(LR_IN.name, [
   { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
@@ -132539,6 +132562,7 @@ class WorldScene extends Phaser.Scene {
       }
     };
     let heldLate = null;
+    let farHand = null;   // (the far arm's hand, where it was posed -- [across, forward, up] in G's frame, its outward swing on it: for pose.hip to meet, Otis's guitar neck in his fretting hand)
     /* the shoulder's dome only on an arm that hangs or swings: an arm swung up past ~30 degrees (a cane held out, a hand on a
        bar) runs its sleeve back into the torso instead, so no lid shows beside the collar (Sir, 2026-10-24, "we see the top face") */
     const RAISED = 0.5;
@@ -132559,6 +132583,7 @@ class WorldScene extends Phaser.Scene {
         const ang = pl*LIFT_MAX_ANGLE, S = [0, shoulderZ];
         const bend = Array.isArray(pose.bend) ? pose.bend[isCarryArm ? 1 : 0] : (pose.bend || 0);
         const E = along(S, ang, sleeveLen), Hd = along(E, ang + bend, foreLen); capAng = ang;
+        if(!isCarryArm){ let ha = shoulderAx, hh = Hd[1]; if(LX.on){ const da = ha - LX.a0, dh = hh - LX.h0; ha = LX.a0 + da*LX.c - dh*LX.s; hh = LX.h0 + da*LX.s + dh*LX.c; } farHand = [ha, Hd[0], hh]; }
         /* the nearer of the two segments last (Sir, 2026-10-14, the singer's
            forearm up in front of her: "should not be painted through from
            behind"): a forearm folded up toward the eye goes over the upper
@@ -132625,7 +132650,7 @@ class WorldScene extends Phaser.Scene {
         /* what it holds: over the face when they face the eye (after the head) */
         if((isCarryArm || pose.holdBoth) && pose.hold){   // (pose.holdBoth: one in each hand -- a pair of kettlebells)
           /* where the hand is, and the mouth (for a microphone held up to it) */
-          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, skin: handP, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
+          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, skin: handP, pose, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
           if(faceB > 0) (heldLate || (heldLate = [])).push([hp, at]); else pose.hold(g, hp, this.K, at);
         }
         return raised ? false : undefined;
@@ -133106,7 +133131,7 @@ class WorldScene extends Phaser.Scene {
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
     if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
-    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
+    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
     /* (pose.armsLate: both hands up at the face -- Gideon's to his head, msDistressPose -- both arms over the head when they face the eye) */
