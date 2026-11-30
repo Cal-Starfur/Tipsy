@@ -3933,11 +3933,11 @@ const GD_HEAD = {
 /* EACH MAKER'S OWN PARTS (Sir, 2026-11-30: "yes give each maker its own head and parts"): the head's pieces (drawPersonHullBody's head), a pauldron
    on each shoulder (shoulderCap: x its size; in his shell or his joints' colour) and the chest (plate, vents) */
 const GD_MAKER = {
-  ironclad: { face: 'slit', brow: true, chin: true, pauldron: 1.55, pauldronShell: true, chest: 'plate' },
-  silkline: { face: 'plate', crest: true },
-  noggin:   { face: 'eyes', dome: true },
-  barrel:   { face: 'ring', ring: true, pauldron: 1.3, chest: 'vents' },
-  stilt:    { face: 'lens', antenna: true }
+  ironclad: { face: 'slit', brow: true, chin: true, pauldron: 1.55, pauldronShell: true, chest: 'plate', body: 'armour' },
+  silkline: { face: 'plate', crest: true, body: 'seams' },
+  noggin:   { face: 'eyes', dome: true, body: 'display' },
+  barrel:   { face: 'ring', ring: true, pauldron: 1.3, chest: 'vents', body: 'vents' },
+  stilt:    { face: 'lens', antenna: true, body: 'frame' }
 };
 const GD_BUILD_OF = new Map();
 function gdBuildOf(id){
@@ -139846,10 +139846,30 @@ class WorldScene extends Phaser.Scene {
     if(pose && pose.behind) pose.behind(g, hipArgs());   // (what is held behind the body from here: after the far arm when it is behind, before the torso -- the humanoid's load, his back to the eye)
     PT && PT('torso');
     torso();
-    /* A MAKER'S CHEST (GD_MAKER): Ironclad's armour plate, Barrelworks' vents -- on his shell, under what he wears, only while he faces the eye */
-    if(RB && faceB > 0 && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].chest){ const ch = GD_MAKER[RB.frame].chest, tP = GS.tP, zm2 = GS.zm;
-      if(ch === 'plate'){ GS.patch(tP, [[-0.72, shoulderH - 3.5], [0.72, shoulderH - 3.5], [0.62, zm2 + 3], [-0.62, zm2 + 3]], _pdk(pSkin.c, 0.86), 0.35); GS.patch(tP, [[-0.72, shoulderH - 3.5], [0.72, shoulderH - 3.5], [0.7, shoulderH - 5], [-0.7, shoulderH - 5]], _pmix(pSkin.c, 0xffffff, 0.25), 0.4); }
-      else if(ch === 'vents') for(let k = 0; k < 3; k++){ const zz = zm2 + 2 + k*2.6; GS.patch(tP, [[-0.42, zz + 1.2], [0.42, zz + 1.2], [0.42, zz], [-0.42, zz]], RB.joint, 0.35); } }
+    /* A MAKER'S BODYWORK (GD_MAKER body; Sir, 2026-11-30: "lets do that upgrades" -- their own bodywork, front and back, as the real ones differ): on his
+       shell, under what he wears -- the front while he faces the eye, the back while it is turned to it. Ironclad's armour (a chest plate, stacked belly plates,
+       a back plate), Silkline's panel seams and light strip, Noggin's chest display and back hatch, Barrelworks' vents, Longstride's bare frame (a recess, its
+       spine and struts) */
+    if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].body){ const bd = GD_MAKER[RB.frame].body, tP = GS.tP, zm2 = GS.zm, fr = faceB > 0, c0 = fr ? 0 : Math.PI;
+      const R = (a0, a1, z0, z1, col, lf) => GS.patch(tP, [[c0 + a0, z1], [c0 + a1, z1], [c0 + a1, z0], [c0 + a0, z0]], col, lf == null ? 0.35 : lf);
+      const SH = pSkin.c, SD = _pdk(SH, 0.84), SL = _pmix(SH, 0xffffff, 0.25), JD = _pdk(RB.joint, 0.7), JL = _pmix(RB.joint, 0xffffff, 0.22), zT = shoulderH - 3.5, zB = hipH + 1;
+      if(bd === 'armour'){
+        if(fr){ GS.patch(tP, [[-0.72, zT], [0.72, zT], [0.62, zm2 + 3], [-0.62, zm2 + 3]], SD, 0.35); R(-0.72, 0.72, zT - 1.5, zT, SL, 0.4);
+          for(let k = 0; k < 3; k++){ const z = zB + 0.6 + k*3.3; R(-0.38, 0.38, z, z + 2.6, SD, 0.35); R(-0.38, 0.38, z + 2.1, z + 2.6, SL, 0.4); } }
+        else { R(-0.78, 0.78, zm2 + 1, zT, SD, 0.35); R(-0.78, 0.78, zT - 1.4, zT, SL, 0.4); R(-0.05, 0.05, zm2 + 2, zT - 2, JD, 0.45); } }
+      else if(bd === 'seams'){
+        R(-0.025, 0.025, zB, zT + 1.5, SD, 0.4); R(-0.95, 0.95, zm2 - 0.3, zm2 + 0.3, SD, 0.4);
+        if(fr) R(-0.26, 0.26, zT - 3.2, zT - 2.4, RB.eye, 0.45); else { R(-0.6, -0.3, zT - 4, zT - 3.5, SD, 0.4); R(0.3, 0.6, zT - 4, zT - 3.5, SD, 0.4); } }
+      else if(bd === 'display'){
+        if(fr){ R(-0.46, 0.46, zm2 + 1.2, zm2 + 11.4, RB.joint, 0.3); R(-0.4, 0.4, zm2 + 1.8, zm2 + 10.8, RB.screen, 0.38);
+          for(let k = 0; k < 3; k++) R(-0.24 + k*0.18, -0.16 + k*0.18, zm2 + 5.4, zm2 + 7, RB.eye, 0.45); }
+        else { GS.patch(tP, GS.ell(c0, zm2 + 7, 0.34, 4.6, 16, 2), SD, 0.35); GS.patch(tP, GS.ell(c0, zm2 + 7, 0.06, 0.9, 10, 2), RB.joint, 0.45); } }
+      else if(bd === 'vents'){
+        const n = fr ? 3 : 4; for(let k = 0; k < n; k++){ const zz = zm2 + 2 + k*2.6; R(-0.42 - (fr ? 0 : 0.1), 0.42 + (fr ? 0 : 0.1), zz, zz + 1.2, RB.joint, 0.35); } }
+      else if(bd === 'frame'){
+        R(-0.56, 0.56, zB + 1, zT - 1.5, JD, 0.3); R(-0.07, 0.07, zB + 1, zT - 1.5, JL, 0.42);
+        for(let k = 0; k < 4; k++){ const zz = zB + 3 + k*((zT - zB - 6)/3); R(-0.5, 0.5, zz, zz + 1.1, RB.joint, 0.4); } }
+    }
     /* stab vest: over the torso, under the arms — so it reads as worn
        rather than painted on. Uses the hull's own box() so it inherits
        the same face-selection as everything else. */
@@ -181788,8 +181808,11 @@ requestTpProfile();
     const caps = [-1, 1].map(sd => { const cx = 20 + sd*9.35*fw; return about(cx, 0, fa, 1, `<rect x="${cx - 1.9*pw}" y="${22.6 - (pw - 1)*1.4}" width="${3.8*pw}" height="${3.6*pw}" rx="${0.8*pw}" fill="${capC}"/>`); }).join('');
     /* (the maker's parts, as in the game: GD_MAKER) */
     const SDK = x(gdDk(sh.c, 0.72)), EYE = E;
-    const mkChest = MKR.chest === 'plate' ? `<path d="M13.6 23.4H26.4L25.8 28.2H14.2Z" fill="${x(gdDk(sh.c, 0.86))}"/><rect x="13.6" y="23.4" width="12.8" height=".9" fill="${x(gdMix(sh.c, 0xffffff, 0.25))}"/>`
-      : MKR.chest === 'vents' ? [31.2, 32.4].map(yy => `<rect x="16.6" y="${yy - 7}" width="6.8" height=".7" fill="${J}"/>`).join('') : '';
+    const mkChest = MKR.body === 'armour' ? `<path d="M13.6 23.4H26.4L25.8 28.2H14.2Z" fill="${x(gdDk(sh.c, 0.86))}"/><rect x="13.6" y="23.4" width="12.8" height=".9" fill="${x(gdMix(sh.c, 0xffffff, 0.25))}"/>` + [30.6, 32.2].map(yy => `<rect x="17" y="${yy}" width="6" height="1.2" fill="${x(gdDk(sh.c, 0.86))}"/>`).join('')
+      : MKR.body === 'vents' ? [24.2, 25.4].map(yy => `<rect x="16.6" y="${yy}" width="6.8" height=".7" fill="${J}"/>`).join('')
+      : MKR.body === 'seams' ? `<rect x="19.8" y="23" width=".4" height="11" fill="${SD}"/><rect x="12" y="28" width="16" height=".4" fill="${SD}"/><rect x="17.6" y="24.6" width="4.8" height=".7" fill="${E}"/>`
+      : MKR.body === 'display' ? `<rect x="16.4" y="22.8" width="7.2" height="5" rx="1" fill="${J}"/><rect x="17" y="23.3" width="6" height="4" rx=".8" fill="${x(R.screen)}"/>` + [18.4, 20, 21.6].map(cx => `<circle cx="${cx}" cy="25.3" r=".5" fill="${E}"/>`).join('')
+      : MKR.body === 'frame' ? `<rect x="15" y="23.2" width="10" height="10.4" fill="${x(gdDk(R.joint, 0.7))}"/><rect x="19.5" y="23.2" width="1" height="10.4" fill="${x(gdMix(R.joint, 0xffffff, 0.22))}"/>` + [24.6, 27.4, 30.2].map(yy => `<rect x="15.4" y="${yy}" width="9.2" height=".8" fill="${J}"/>`).join('') : '';
     const bareHead = !R.hat || R.hat === 'none';
     const mkHead = (MKR.brow ? `<rect x="11.8" y="8.4" width="16.4" height="2.4" rx=".6" fill="${SDK}"/>` : '') + (MKR.chin ? `<rect x="15" y="18.9" width="10" height="1.6" rx=".5" fill="${J}"/>` : '')
       + (MKR.ring ? `<rect x="10.7" y="9" width="18.6" height="1.3" fill="${J}"/>` : '')
