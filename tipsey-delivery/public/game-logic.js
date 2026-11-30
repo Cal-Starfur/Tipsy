@@ -34388,13 +34388,20 @@ function lrHold(s){
        to his strumming side; the neck from the body's shoulder THROUGH his fretting hand (at.farHand, where the drawer posed it) and on past it
        to the head, so the hand is always on the neck. His back to the eye: nothing (the guitar is before him, his body hides it). Back to
        front: the lower bout, the upper bout, the sound hole, the bridge, the neck, the head */
-    guitar: (g, at) => { if(!at || at.faceB < 0) return; const sd = at.side >= 0 ? 1 : -1, f = 9.5, hc = at.hipH + 7, xc = sd*2.5;
-      const n0 = [xc - sd*7, f + 1, hc + 7], Hn = at.farHand || [xc - sd*26, f + 4, hc + 20];
-      const d = [Hn[0] - n0[0], Hn[1] - n0[1], Hn[2] - n0[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, u = d.map(v => v/dl), L = Math.max(dl + 7, 24);
+    guitar: (g, at) => { if(!at || at.faceB < 0) return; const sd = at.side >= 0 ? 1 : -1, f = 9.5;
+      /* (THE BODY ON THE NECK'S LINE, Sir, 2026-11-30: "the shape of the guitar is wrong now" -- its two bouts were stacked upright while the
+         neck ran off across him, so the neck came out of the body's side. Now the whole guitar lies on one axis: from the lower bout at his
+         strumming hip toward his fretting hand -- the lower bout, the waist, the upper bout, the neck's root at the upper bout's end) */
+      const c0 = [sd*4, f, at.hipH + 3], Hn = at.farHand || [-sd*24, f + 4, at.hipH + 22];
+      const ux = Hn[0] - c0[0], uh = Hn[2] - c0[2], ul = Math.hypot(ux, uh) || 1, e1 = [ux/ul, uh/ul], e2 = [-e1[1], e1[0]];
+      const on = (t, n, df) => [c0[0] + e1[0]*t + e2[0]*n, c0[1] + (df || 0), c0[2] + e1[1]*t + e2[1]*n];
+      const bout = (t, r, w) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2, q = on(t + Math.cos(a)*r, Math.sin(a)*r*0.95); o.push([q[0], q[1] - w, q[2]], [q[0], q[1] + w, q[2]]); } return o; };
+      const n0 = on(19.5, 0, 1), d = [Hn[0] - n0[0], Hn[1] - n0[1], Hn[2] - n0[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, u = d.map(v => v/dl), L = Math.max(dl + 7, 24);
       const pt = t => [n0[0] + u[0]*t, n0[1] + u[1]*t, n0[2] + u[2]*t];
       const cube = (q, w) => box(q[0] - w, q[0] + w, q[1] - w*0.6, q[1] + w*0.6, q[2] - w, q[2] + w);
-      hull(g, at, disc(xc + sd*1.5, f, hc - 2, 9.5, 8.5, 1.6), 0xd8782c); hull(g, at, disc(xc - sd*2.5, f, hc + 6, 7.5, 6.5, 1.6), 0xe8923a);
-      hull(g, at, disc(xc - sd*1, f + 1.7, hc + 2.5, 2.6, 2.4, 0.2), 0x2a1c14); hull(g, at, box(xc + sd*1.5 - 3.5, xc + sd*1.5 + 3.5, f + 1.5, f + 2.2, hc - 5.5, hc - 4.3), 0x3a2a1c);
+      hull(g, at, bout(0, 9.5, 1.6), 0xd8782c); hull(g, at, bout(5.5, 7, 1.62), 0xd8782c); hull(g, at, bout(13, 7.2, 1.6), 0xe8923a);
+      hull(g, at, bout(10, 2.5, 0.2).map(q => [q[0], q[1] + 1.7, q[2]]), 0x2a1c14);
+      hull(g, at, [on(-3.5, -4, 1.6), on(-3.5, 4, 1.6), on(-2, -4, 2.3), on(-2, 4, 2.3)], 0x3a2a1c);
       hull(g, at, cube(n0, 1.6).concat(cube(pt(L), 1.3)), 0x3a2a1c);
       hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); } });
 }
