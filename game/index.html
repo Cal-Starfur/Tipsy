@@ -111464,7 +111464,7 @@ function twkBrawl(){
    taken in the back room, Gideon stood on the hideout's mat -- then the standoff's cards and Fight!. Nothing is saved (the save point is the run's) */
 (function(){
   let q = null; try { q = new URLSearchParams(location.search).get('twk'); } catch(e){}
-  if(q !== 'fight' && q !== 'standoff') return;
+  if(q !== 'fight' && q !== 'standoff' && q !== 'drive') return;   // (?twk=drive: the same, the getaway drive not skipped)
   const t0 = Date.now(); let set = false, last = '', soT = 0;
   const tick = () => {
     if(Date.now() - t0 > 240000) return;
@@ -111477,12 +111477,12 @@ function twkBrawl(){
         tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; R.next = 0;
         const L = twkLurks(s)[0]; if(L) owStandUpAt(s, L.door.x + 200, L.door.y + 200, 0); return; }
       if(R.stage !== last){ last = R.stage; soT = 0; }
-      if(R.stage === 'away' && R.route && now - R.t0 < R.route.ms - 200) R.t0 = now - R.route.ms + 100;   // (the drive skipped)
+      if(R.stage === 'away' && R.route && q !== 'drive' && now - R.t0 < R.route.ms - 200) R.t0 = now - R.route.ms + 100;   // (the drive skipped)
       else if((R.stage === 'garage' || R.stage === 'sos') && document.body.classList.contains('tpGarage')) window.garageClose();
       else if(R.stage === 'sos'){ const B = twkSosBay(); if(B && Math.hypot(s.ow.px - B.x, s.ow.py - B.y) > 20) owStandUpAt(s, B.x, B.y, 0); }
       else if(R.stage === 'sosCut' && R.cutCard) twkSosGo();
       else if(R.stage === 'rescue'){ const B = twkHouseBay(); if(B && Math.hypot(s.ow.px - B.x, s.ow.py - B.y) > 20) owStandUpAt(s, B.x, B.y, 0); }
-      else if(R.stage === 'standoff' && q === 'fight' && R.so){
+      else if(R.stage === 'standoff' && q !== 'standoff' && R.so){
         if(R.so.ph === 'line1') twkStandoffNext();
         else if(R.so.ph === 'line2'){ if(!soT) soT = now; else if(now - soT > TWK_SO.drawMs + 600) twkBrawl(); } }
       else if(R.stage === 'brawl' || R.stage === 'won' || R.stage === 'lost') return;
