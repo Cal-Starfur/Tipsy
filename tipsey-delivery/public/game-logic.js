@@ -178985,6 +178985,60 @@ requestTpProfile();
      Feet: the shoe kind and colour. Every row is a swatch row with a colour-wheel pick of its own, as Tipsey's; the shape rows are cards.
      A pick is a try-on first (the turntable shows it live), then Add / Equip as Tipsey's are, kept in the paint look. */
   /* (his rows are Tipsey's: colourRow, bindColourRow, tagOf and the cart, on the GD_* kinds of the same paint look) */
+  /* GIDEON, FLAT (Sir, 2026-11-30: "the little icons showing the skins ... look like him how we did with tipsey"): him from the front as the
+     garage shows him turned to you -- the faceted dome of a head with its dark screen, his eyes and mouth in their shapes, the ear pods, the
+     joint caps at his shoulders, the pack's straps, the chest band and the dark hem, his arms with their hands, the legs (two-tone's second
+     colour) and his shoes in their kind; then what he wears: pack behind, cape behind, apron, neckwear, decal, badge, glasses, hat. Colours
+     are gideonParts()'s on the look's fields (set: the gShell.. picks of a skin or of what he wears), so an icon is the look it tries on.
+     Its parts are gdCardIcon's own drawings, laid on him (each card's art moved and scaled onto his head, chest or back). */
+  function gdFlatSvg(set, size) {
+    size = size || 34;
+    const live = {}, sv = GD_LIVE; for (const [k, v] of Object.entries(set || {})) if (v != null && /^g[A-Z]/.test(k)) live[k[1].toLowerCase() + k.slice(2)] = v;
+    GD_LIVE = live; let L; try { L = gideonParts(); } finally { GD_LIVE = sv; }
+    const R = L.uniform.robot, x = hex, sh = L.shell, pa = L.pants, ft = L.foot, fin = live.finish || 'satin';
+    const S = x(sh.c), SD = x(sh.dk), J = x(R.joint), HN = x(R.hand), PK = x(R.pack), PKD = x(gdDk(R.pack, 0.72)), E = x(R.eye);
+    const inner = s => s.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    const lay = (s, tx, ty, sx, sy) => s ? `<g transform="translate(${tx} ${ty}) scale(${sx} ${sy == null ? sx : sy})">${s}</g>` : '';
+    const card = (k, id) => id && id !== 'none' ? inner(gdCardIcon(k, id)) : '';
+    /* the pack, behind him (its card's art, a touch bigger, up so a tall one shows over his shoulders) */
+    const pack = R.packStyle === 'none' ? '' : lay(card('packStyle', R.packStyle).replace('<rect x="12" y="2" width="16" height="24" rx="5" fill="#cfd3d8"/>', '').replace(/#3a4048/g, PK).replace(/#262a30/g, PKD), -2, 14.6, 1.1);
+    const outC = x(R.outCol), cape = R.apron === 'cape' ? lay(card('apron', 'cape').replace('<rect x="12" y="2" width="16" height="24" rx="5" fill="#cfd3d8"/>', '').replace(/#d9892b/g, outC).replace(/#b06f20/g, x(gdDk(R.outCol, 0.7))), -3, 19.6, 1.15, 1.05) : '';
+    /* ears (behind the head's rim) */
+    const earC = x(R.ear), ears = R.earStyle === 'none' ? '' : R.earStyle === 'cat' ? `<path d="M11 10l1.2-6.4 5 4z" fill="${earC}"/><path d="M29 10l-1.2-6.4-5 4z" fill="${earC}"/><path d="M12.4 8.6l.6-3 2.4 1.9z" fill="#f4a8b8"/><path d="M27.6 8.6l-.6-3-2.4 1.9z" fill="#f4a8b8"/>`
+      : (r => `<circle cx="10.4" cy="14.4" r="${r}" fill="${earC}"/><circle cx="29.6" cy="14.4" r="${r}" fill="${earC}"/><circle cx="10.4" cy="14.4" r="${(r*0.45).toFixed(1)}" fill="${J}"/><circle cx="29.6" cy="14.4" r="${(r*0.45).toFixed(1)}" fill="${J}"/>`)(R.earStyle === 'big' ? 3.3 : 2.4);
+    /* the face on its screen: the eye-shape card's eyes and the mouth card's mouth, the card's screen (2..38, 2..26) laid on his (12.6..27.4, 10.4..18.6) */
+    const recol = s => s.replace(/#7fe3ff/g, E).replace(/#1d2228/g, x(R.screen));
+    const eyes = recol(card('eyeShape', R.eyeShape || 'round').replace(/^<rect x="2" y="2" width="36" height="24" rx="6" fill="#1d2228"\/>/, '').replace(/<rect x="13" y="20" width="14" height="2" rx="1" fill="#7fe3ff"\/>$/, ''));
+    const mouth = R.mouth === 'none' ? '' : recol(card('mouth', R.mouth || 'bar').replace(/^<rect x="2" y="2" width="36" height="24" rx="6" fill="#1d2228"\/>/, '').replace('<rect x="9" y="6" width="7" height="7" rx="2" fill="#7fe3ff"/><rect x="24" y="6" width="7" height="7" rx="2" fill="#7fe3ff"/>', ''));
+    const face = lay(eyes + mouth, 12.6 - 2*0.411, 10.4 - 2*0.34, 0.411, 0.34);
+    /* shoes, in their kind */
+    const FC = x(ft.c), FD = x(ft.dk), shoe = cx => ({
+      flat: `<rect x="${cx - 3.4}" y="46.6" width="6.8" height="2.6" rx="1" fill="${FC}"/>`,
+      sneaker: `<rect x="${cx - 3.6}" y="45.8" width="7.2" height="3" rx="1.2" fill="${FC}"/><rect x="${cx - 3.6}" y="48" width="7.2" height="1.3" rx=".5" fill="#f4f4f0"/>`,
+      boot: `<rect x="${cx - 3.3}" y="43.4" width="6.6" height="5.4" rx="1" fill="${FC}"/><rect x="${cx - 3.6}" y="48" width="7.2" height="1.3" rx=".5" fill="${FD}"/>`,
+      dress: `<path d="M${cx - 3} 46.6h6l.8 2.4h-7.6z" fill="${FC}"/><rect x="${cx - 1.6}" y="46.9" width="3.2" height=".6" fill="#ffffff" opacity=".5"/>`,
+      platform: `<rect x="${cx - 3.4}" y="45.2" width="6.8" height="2.4" rx="1" fill="${FC}"/><rect x="${cx - 3.7}" y="47.4" width="7.4" height="2.4" fill="${FD}"/>`,
+      sandal: `<rect x="${cx - 3.4}" y="48" width="6.8" height="1.3" rx=".5" fill="${FD}"/><path d="M${cx - 2.6} 48l1.4-2.4M${cx} 48v-2.6M${cx + 2.6} 48l-1.4-2.4" stroke="${FC}" stroke-width="1"/>`
+    }[ft.kind] || `<rect x="${cx - 3.4}" y="46.6" width="6.8" height="2.6" rx="1" fill="${FC}"/>`);
+    const legs = `<rect x="14.2" y="34.6" width="5.4" height="13" fill="${x(pa.c)}"/><rect x="20.4" y="34.6" width="5.4" height="13" fill="${x(pa.c)}"/><rect x="18.1" y="34.6" width="1.5" height="13" fill="${x(pa.dk)}"/><rect x="24.3" y="34.6" width="1.5" height="13" fill="${x(pa.dk)}"/>` + shoe(16.9) + shoe(23.1);
+    const arms = `<rect x="9" y="24.6" width="3.3" height="11.6" rx="1" fill="${SD}"/><rect x="27.7" y="24.6" width="3.3" height="11.6" rx="1" fill="${SD}"/><rect x="9.2" y="35.6" width="2.9" height="3" rx="1" fill="${HN}"/><rect x="27.9" y="35.6" width="2.9" height="3" rx="1" fill="${HN}"/>`;
+    const torso = `<rect x="18.2" y="20.4" width="3.6" height="2.6" fill="${J}"/><path d="M13 22.4H27L28.4 24V34.4H11.6V24Z" fill="${S}"/><path d="M25.6 22.4H27L28.4 24V34.4H25.6Z" fill="${SD}"/>`
+      + (R.band != null ? `<rect x="11.6" y="28.4" width="16.8" height="2.2" fill="${x(R.band)}"/>` : '') + `<rect x="11.6" y="33.4" width="16.8" height="1.6" fill="${J}"/>`
+      + (R.packStyle === 'none' ? '' : `<path d="M13.2 22.6l2.4 6M26.8 22.6l-2.4 6" stroke="${PK}" stroke-width="1.3"/>`)
+      + `<rect x="9.4" y="22.6" width="3.8" height="3.6" rx=".8" fill="${J}"/><rect x="26.8" y="22.6" width="3.8" height="3.6" rx=".8" fill="${J}"/>`;
+    const head = `<path d="M13.2 6.6H26.8L29.4 9.4V17.8L27.4 20.8H12.6L10.6 17.8V9.4Z" fill="${S}"/><path d="M26.8 6.6L29.4 9.4V17.8L27.4 20.8H26Z" fill="${SD}"/>`
+      + `<rect x="12.6" y="10.4" width="14.8" height="8.2" rx="3.2" fill="${x(R.screen)}"/>` + face;
+    const shine = fin === 'gloss' || fin === 'chrome' ? `<path d="M13.6 8.2h5" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .9 : .7}" stroke-linecap="round"/><path d="M13 24v4" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .8 : .55}" stroke-linecap="round"/>` : '';
+    /* what he wears, over him: the apron or coat (its card on his torso and down his thighs), neckwear, the decal, the badge, glasses, the hat */
+    const B0 = '<rect x="12" y="2" width="16" height="24" rx="5" fill="#cfd3d8"/>';
+    const apron = R.apron && R.apron !== 'none' && R.apron !== 'cape' ? lay(card('apron', R.apron).replace(B0, '').replace(/#d9892b/g, outC).replace(/#b06f20/g, x(gdDk(R.outCol, 0.7))).replace(/#cfd3d8/g, S), 0, 21, 1, 0.62) : '';
+    const neck = lay(card('neck', R.neck).replace(B0, '').replace(/#d9892b/g, outC).replace(/#b06f20/g, x(gdDk(R.outCol, 0.7))).replace(/#cfd3d8/g, S), 20 - 20*0.62, 20.6 - 3*0.62, 0.62);
+    const decal = lay(card('decal', R.decal).replace('<rect x="9" y="2" width="22" height="24" rx="6" fill="#cfd3d8"/>', '').replace(/#e0453a/g, x(R.decalCol)).replace(/#cfd3d8/g, S), 20 - 20*0.36, 26.6 - 14*0.36, 0.36);
+    const badge = lay(card('badge', R.badge).replace(B0, '').replace(/#d9a23a/g, x(R.badgeCol)).replace(/#cfd3d8/g, S), 24.6 - 20*0.2, 25.6 - 14*0.2, 0.2);
+    const GC = x(R.glassCol), glasses = lay(card('glasses', R.glasses).replace('<rect x="9" y="2" width="22" height="22" rx="8" fill="#cfd3d8"/>', '').replace(/#24272c/g, GC).replace(/#d9892b/g, GC), 20 - 20*0.68, 14.2 - 12*0.68, 0.68);
+    const HC = x(R.hatCol), hat = R.hat && R.hat !== 'none' ? lay(card('hat', R.hat).replace('<rect x="13" y="12" width="14" height="14" rx="6" fill="#cfd3d8"/>', '').replace(/#d9892b/g, HC).replace(/#f2f2ee/g, HC).replace(/#cfd3d8/g, HC), 20 - 20*1.1, 8.4 - 14*1.1, 1.1) : '';
+    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${cape}${pack}${ears}${legs}${arms}${torso}${apron}${decal}${neck}${badge}${head}${shine}${glasses}${hat}</svg>`;
+  }
   function gdCardIcon(key, id) {
     if (key === 'whRim' || key === 'whCol' || key === 'whTyre' || key === 'whPack' || key === 'whWall') {
       const pk = { street: ['mag', 'black', 'slick'], classic: ['wire', 'chrome', 'whitewall'], trail: ['tri', 'black', 'knobby'], show: ['turbine', 'gold', 'redline'] }[id];
@@ -179173,8 +179227,7 @@ requestTpProfile();
       const Lw = pv || worn(), blank = {}; for (const k of GD_FIELDS) blank[k] = null;
       const tot = set => { const un = []; let c = 0; for (const k in set) if (!ownsPaint(k, set[k])) { un.push(k + ':' + set[k]); c += priceOf(k, set[k]); } return { un, c }; };
       const same = set => { const A = Object.assign({}, blank, set); return GD_FIELDS.every(k => (Lw[k] == null ? (DEFAULT_OF[k] || null) : Lw[k]) === (A[k] == null ? (DEFAULT_OF[k] || null) : A[k])); };
-      const icon = set => { const sc = hex(gdHex('shell', set.gShell || 'white')), bc = hex(gdHex('band', set.gBand || 'copper')), hc = set.gHat && set.gHat !== 'none' ? hex(gdHex('hat', set.gHatCol || 'copper')) : null;
-        return `<svg viewBox="0 0 40 40" width="52" height="52"><rect x="12" y="19" width="16" height="17" rx="4" fill="${sc}"/><rect x="12" y="25" width="16" height="3" fill="${bc}"/><circle cx="20" cy="13" r="7.5" fill="${sc}"/><rect x="15" y="11" width="10" height="4" rx="1.5" fill="#1d2228"/>${hc ? `<rect x="12.5" y="4" width="15" height="4" rx="2" fill="${hc}"/>` : ''}</svg>`; };
+      const icon = set => gdFlatSvg(set, 31);   // (him, flat, in the skin: gdFlatSvg)
       h = '<div class="grSec">SKINS &mdash; try one on, then add its parts together</div><div class="grRow">' + GD_PRESETS.map(pr => { const t = tot(pr.set), on = same(pr.set);
         const tag = !Object.keys(pr.set).length ? (on ? '<i class="own">Wearing</i>' : '<i>Free</i>') : on && !t.un.length ? '<i class="own">Wearing</i>' : !t.un.length ? '<i class="add" data-gequip="' + pr.id + '">Equip</i>' : '<i class="add" data-gadd="' + pr.id + '">Add all ' + tpMoney(t.c) + '</i>';
         return `<button class="grSkin${on ? ' sel' : ''}" data-glook="${pr.id}">${icon(pr.set)}<span>${pr.name}</span>${tag}</button>`; }).join('') + '</div>';
@@ -179270,6 +179323,7 @@ requestTpProfile();
       'boat:drone':    `${waves}<path d="M6 14h28l-3 5H9z" fill="${B}"/><path d="M7.5 16.5h25l-1.5 2.5H9z" fill="${D}"/><rect x="15" y="9.5" width="9" height="4.8" rx="1" fill="${B}"/>${st(6, 14, 28, 1.2)}<path d="M24 9.5V4" stroke="${S}" stroke-width=".9"/>${dot(24, 3.5, 1.1)}`,
       'boat:watertaxi': `${waves}<path d="M4 14h32l-4 6H8z" fill="${B}"/><path d="M6 17h28l-2 3H8z" fill="${D}"/><rect x="10" y="8" width="17" height="6.2" rx="1.5" fill="${B}"/><rect x="12" y="9.5" width="13" height="2.4" rx=".6" fill="${G}"/>${st(4, 14, 32, 1.3)}`
     };
+    if (kind === 'humanoid') return gdFlatSvg(worn(), 16);   // (Gideon: him, flat, in what he wears -- gdFlatSvg)
     return `<svg viewBox="0 0 40 24" width="56" height="34">${I[kind] || ''}</svg>`;
   }
   /* where a card says it launches from: its own lane ("Tipsey Fleet at Sun Deck Airfield,
