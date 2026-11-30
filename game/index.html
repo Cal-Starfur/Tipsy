@@ -141945,9 +141945,32 @@ class WorldScene extends Phaser.Scene {
     const arch = (wB, hT, M = 12) => { const o = []; for(let k = 0; k <= M; k++){ const an = k/M*Math.PI, c = Math.cos(an), s2 = Math.sin(an);
       o.push([wB*Math.sign(c)*Math.pow(Math.abs(c), 0.55), 80 + (hT - 80)*Math.pow(s2, 0.55)]); } return o; };
     const CS = [[capA0, hw - 6, 202], [capA0 + 40, hw - 6, 202], [capA1 - 56, hw - 8, 194], [capA1 - 30, hw - 16, 172], [capA1 - 12, hw - 30, 138], [capA1, hw - 46, 104]];
-    const capFaces = () => { const F = [], A = CS.map(([a, w, h]) => [a, arch(w, h)]);
-      for(let i = 0; i + 1 < A.length; i++){ const [a0, s0] = A[i], [a1, s1] = A[i + 1]; for(let k = 0; k + 1 < s0.length; k++) F.push([[a0, s0[k][0], s0[k][1]], [a0, s0[k + 1][0], s0[k + 1][1]], [a1, s1[k + 1][0], s1[k + 1][1]], [a1, s1[k][0], s1[k][1]]]); }
-      const [aL, sL] = A[A.length - 1]; F.push(sL.map(([bb, h]) => [aL, bb, h])); return F; };
+    /* THE SHELL ROUND THE GLASS (Sir, 2026-11-30: "the side pieces ... should be shaped like the glass ... connected to the back and bottom and
+       wrapping the glass ... white like the main body parts and seamlessly connected in"): the dome itself is cut along a line -- high at the
+       back (all of it white where it meets the tower), down to the sill at the nose -- each arch white from its foot up to the line and glass
+       above it, so the white wraps the glass on the dome's own curve. Every arch is split at the same counts (white, glass, white), so the
+       lofted faces line up from arch to arch and the cut runs smooth. */
+    const cutH = a => a <= capA0 + 8 ? 999 : Math.max(90, 200 - (a - capA0 - 8)*(200 - 90)/((capA1 - 22) - (capA0 + 8)));
+    const MW = 5, MG = 12, archPt = (wB, hT, an) => { const c = Math.cos(an), s2 = Math.sin(an); return [wB*Math.sign(c)*Math.pow(Math.abs(c), 0.55), 80 + (hT - 80)*Math.pow(Math.max(0, s2), 0.55)]; };
+    const tcOf = (hT, cut) => Math.asin(Math.min(1, Math.pow(Math.max(0, (cut - 80)/(hT - 80)), 1/0.55)));
+    const archCut = (wB, hT, cut) => { const tc = tcOf(hT, cut), o = [];
+      for(let k = 0; k <= MW; k++) o.push(archPt(wB, hT, tc*k/MW));
+      for(let k = 1; k <= MG; k++) o.push(archPt(wB, hT, tc + (Math.PI - 2*tc)*k/MG));
+      for(let k = 1; k <= MW; k++) o.push(archPt(wB, hT, Math.PI - tc + tc*k/MW));
+      return o; };
+    /* (each white face grown half a pixel about its middle: no hairline of the glass between two of them) */
+    const growQ = pts => { let cx = 0, cy = 0; for(const q of pts){ cx += q.x; cy += q.y; } cx /= pts.length; cy /= pts.length; return pts.map(q => { const dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy) || 1; return { x: q.x + dx/d*0.5, y: q.y + dy/d*0.5 }; }); };
+    const capFaces = () => { const F = [], A = CS.map(([a, w, h]) => [a, archCut(w, h, cutH(a))]);
+      for(let i = 0; i + 1 < A.length; i++){ const [a0, s0] = A[i], [a1, s1] = A[i + 1]; for(let k = 0; k + 1 < s0.length; k++){
+        const f = [[a0, s0[k][0], s0[k][1]], [a0, s0[k + 1][0], s0[k + 1][1]], [a1, s1[k + 1][0], s1[k + 1][1]], [a1, s1[k][0], s1[k][1]]];
+        f.white = k < MW || k >= MW + MG; F.push(f); } }
+      const [aL, sL] = A[A.length - 1]; F.push(sL.map(([bb, h]) => [aL, bb, h]));                                                    // (the nose's cap: glass ...)
+      const wc = sL.slice(0, MW + 1).concat(sL.slice(MW + MG)), cap = wc.map(([bb, h]) => [aL, bb, h]); cap.white = true; cap.cap = true; F.push(cap);   // (... and white below the cut)
+      F.rim = sd => { const o = []; for(let i = 0; i + 1 < A.length; i++){ const [a0, w0, h0] = CS[i], [a1, w1, h1] = CS[i + 1], t0 = tcOf(h0, cutH(a0)), t1 = tcOf(h1, cutH(a1));
+          if(t0 >= Math.PI/2 - 1e-6 && t1 >= Math.PI/2 - 1e-6) continue;
+          const at = (a, w, h, t) => { const q = archPt(w + 0.7, h + 0.7, sd > 0 ? t : Math.PI - t); return [a, q[0], q[1]]; }, d = 0.1;
+          o.push([at(a0, w0, h0, t0), at(a1, w1, h1, t1), at(a1, w1, h1, Math.max(0, t1 - d)), at(a0, w0, h0, Math.max(0, t0 - d))]); } return o; };
+      return F; };
     const nrmOf = f => { let nx = 0, ny = 0, nz = 0; for(let i = 0; i < f.length; i++){ const p = f[i], q = f[(i + 1) % f.length]; nx += (p[1] - q[1])*(p[2] + q[2]); ny += (p[2] - q[2])*(p[0] + q[0]); nz += (p[0] - q[0])*(p[1] + q[1]); }
       let cx = 0, cy = 0, cz = 0; for(const p of f){ cx += p[0]; cy += p[1]; cz += p[2]; } cx /= f.length; cy /= f.length; cz /= f.length;
       const mx = (capA0 + capA1)/2, mz = 120; if(nx*(cx - mx) + ny*cy + nz*(cz - mz) < 0){ nx = -nx; ny = -ny; nz = -nz; } return [nx, ny, nz]; };
@@ -141955,7 +141978,7 @@ class WorldScene extends Phaser.Scene {
     const cabin = () => {
       if(sees(0, 0, 1)) Q(CS.map(([a, w]) => P(a, -w, 80.2)).concat(CS.slice().reverse().map(([a, w]) => P(a, w, 80.2))), C.floor);   // (the floor: the dome's own foot)
       const F = capFaces();
-      for(const f of F){ const n = nrmOf(f); if(sees(n[0], n[1], n[2])) continue; Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.18); }   // (the far panes, from inside)
+      for(const f of F){ if(f.cap) continue; const n = nrmOf(f); if(sees(n[0], n[1], n[2])) continue; if(f.white) Q(f.map(p => P(p[0], p[1], p[2])), shadeC(WH, 0.78)); else Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.18); }   // (the far panes, from inside)
       const seats = seatAt.map(([b, i, sa]) => ({ d: depth(sa, b, 100), draw: () => {
         const bw = 15, SB = C.seat, SBd = shadeC(SB, 0.8);
         solid(prismB([[sa - 10, 80], [sa + 22, 80], [sa + 22, 112], [sa - 10, 112]], b - bw, b + bw), SB, (k, n) => n[2] > 0.6 ? shadeC(SB, 1.15) : Math.abs(n[0]) > 0.6 ? SBd : SB);
@@ -142009,30 +142032,19 @@ class WorldScene extends Phaser.Scene {
         solid(prismH(ring2(R + 0.5), h1 - 22, h1 - 18), band, n => n[2] > 0.6 ? shadeC(band, 1.1) : band);
       } });
       paint([consoleP, yokeP, ccP, tank(-50, 7, 140, 0xb7bcc2, BL), tank(50, 5.5, 118, 0xd23a32, 0x23272f)].concat(seats));
-      for(const f of F){ const n = nrmOf(f); if(!sees(n[0], n[1], n[2])) continue; Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.32); }   // (the near panes)
+      for(const f of F){ const n = nrmOf(f); if(!sees(n[0], n[1], n[2]) || f.white) continue; Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.32); }
+      for(const f of F){ const n = nrmOf(f); if(!sees(n[0], n[1], n[2]) || !f.white) continue; const L = Math.hypot(n[0], n[1], n[2]) || 1; Q(growQ(f.map(p => P(p[0], p[1], p[2]))), lit([n[0]/L, n[1]/L, n[2]/L])); }   // (the white shell, over the glass beside it: opaque)
+      for(const sd of [-1, 1]) for(const r of F.rim(sd)){ const n = nrmOf(r); if(sees(n[0], n[1], n[2])) Q(r.map(p => P(p[0], p[1], p[2])), BL); }   // (the blue frame along the cut, the glass's edge)
+      //he near panes)
       /* the frame: blue along the canopy's top edges and its foot, a shine on the near pane */
       /* the frame: a blue rim along its foot, and two ribs over it, each only where it faces the eye */
       for(let i = 0; i + 1 < CS.length; i++){ const [a0, w0] = CS[i], [a1, w1] = CS[i + 1], bb = nearB; Q([P(a0, bb*w0, 80), P(a1, bb*w1, 80), P(a1, bb*w1, 85), P(a0, bb*w0, 85)], BL); }
-      for(const ci of [1, 3]){ const [ar, w, h] = CS[ci], S = arch(w + 0.6, h + 0.6);
-        for(let k = 0; k + 1 < S.length; k++){ const m = (k + 0.5)/(S.length - 1)*Math.PI; if(!sees(0, Math.cos(m), Math.sin(m))) continue;
-          Q([P(ar - 2, S[k][0], S[k][1]), P(ar - 2, S[k + 1][0], S[k + 1][1]), P(ar + 2, S[k + 1][0], S[k + 1][1]), P(ar + 2, S[k][0], S[k][1])], BL); } }
     };
     /* back to front */
     for(const p of pods(-nearB)) p.draw();
     if(!sees(0, 0, 1) || true) skid();
     hull();
-    /* THE BODY WRAPS UP ROUND THE CABIN (Sir, 2026-11-30: "lets wrap the body around more too"): a white wall each side, from the tower's top
-       sloping down to the sill near the nose, the glass showing over it; blue along its top edge as the glass's frame. Each wall in the depth
-       order with the tower and the cabin (the near one over the cabin, the far one under it) */
-    const wallPr = [[capA0, 78], [capA1 - 20, 78], [capA1 - 20, 90], [capA0, 202]];
-    const wall = sd => ({ d: depth((capA0 + capA1)/2 - 20, sd*(hw - 6), 120), draw: () => {
-      const b0 = sd > 0 ? hw - 11 : -hw + 3, b1 = sd > 0 ? hw - 3 : -hw + 11;
-      solid(prismB(wallPr, b0, b1), WH, (i, n) => (n[2] > 0.3 && n[0] > 0.3) ? BL : lit(n));
-      const fb = sd*(hw - 2.6); if(sees(0, sd, 0)){ const sl = (a, k) => 90 + (202 - 90)*(capA1 - 20 - a)/(capA1 - 20 - capA0) - k;
-        for(const [a0, a1] of [[capA0 + 6, capA0 + 40], [capA0 + 48, capA0 + 96]]) Q([P(a0, fb, 96), P(a1, fb, 96), P(a1, fb, Math.min(sl(a1, 10), 150)), P(a0, fb, Math.min(sl(a0, 10), 150))], shadeC(WH, 0.93));   // (two panels on it)
-        Q([P(capA0 + 2, fb, 84), P(capA1 - 22, fb, 84), P(capA1 - 22, fb, 88), P(capA0 + 2, fb, 88)], BL); }                                      // (a blue line along its foot)
-    } });
-    const mid = [{ d: depth(-hl + 30, 0, 110), draw: tower }, { d: depth((capA0 + capA1)/2, 0, 110), draw: cabin }, wall(-1), wall(1)];
+    const mid = [{ d: depth(-hl + 30, 0, 110), draw: tower }, { d: depth((capA0 + capA1)/2, 0, 110), draw: cabin }];
     paint(mid);
     hose(nearB, hl - 60, 64, -hl + 50, C.podLo, 16, 0); hose(nearB, hl - 46, 70, -hl + 58, C.podLo + 8, 22, 3);
     for(const p of pods(nearB)) p.draw();
