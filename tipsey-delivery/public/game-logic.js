@@ -1928,7 +1928,7 @@ const FIGHT_MOVES = {
               [0.55, { lift: [1.05, 1.05], bend: [0.25, 0.25], legs: [[0.7, 0.35], [-0.7, 0.2]], drop: 10, waist: 0.75, twist: 0 }], [1, FIGHT_GUARD]] },
   grab:     { ms: 500, hit: 0.6, keys: [[0, FIGHT_GUARD], [0.6, { lift: [1.1, 1.15], bend: [0.35, 0.3], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }],
               [1, { lift: [1.1, 1.15], bend: [0.4, 0.35], legs: [[0.4, 0.35], [-0.25, 0.25]], drop: 4, waist: 0.25, twist: 0 }]] },   /* (both hands out at his head's height) */
-  drill:    { ms: 400, loop: true, hold: 'drill', keys: [[0, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }],
+  drill:    { ms: 400, loop: true, hold: 'drill', sparks: true, keys: [[0, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }],
               [0.5, { lift: [1.25, 1.48], bend: [0.6, 0.1], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.2, twist: 0.2 }], [1, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }]] },   /* (a cordless drill in the near hand, held out level at his head: FIGHT_HOLD.drill) */
   /* THE BEAR HUG (Sir, 2026-11-29: "when grabbed the grabbers hands don't hold Gideon and Gideon draws over the near arm"): from behind, the arms
      down round his chest and the forearms up across his front, the hands on it -- queued apart from the body (fightQueueHug) so they lie over him;
@@ -1985,6 +1985,8 @@ const FIGHT_HOLD = (() => {
       if(!gripToEye){ parts.batt(false); parts.grip(); if(!worn) fist(); }
       if(toEye){ parts.body(); parts.chuck(); parts.bit(); } else { parts.bit(); parts.chuck(); parts.body(); }
       if(gripToEye){ parts.grip(); parts.batt(true); }
+      /* (where the bit's point is on screen, and one unit's size there, for its sparks: pose.sparks.tip -- drawn by fightSparks, queued over both) */
+      const SP = !worn && at0.pose && at0.pose.sparks; if(SP){ const t0 = at.G(x, f + 22, h + 5.5), t1 = at.G(x, f + 23, h + 5.5); SP.tip = { x: t0.x, y: t0.y, u: Math.hypot(t1.x - t0.x, t1.y - t0.y) || 1 }; }
     }
   };
 })();
@@ -2010,6 +2012,17 @@ function fightQueueHug(queuePerson, hx, hy, gx, gy, phi, draw){
   queuePerson(ax, ay, g => draw(g, 'armFar'));
   queuePerson(gx + 1.5, gy + 1.5, g => draw(g, 'armNear'));
 }
+/* SPARKS OFF THE BIT (Sir, 2026-11-30: "we want sparks when the drill is making contact"): at the drill's point while it bites (the drill move's
+   pose.sparks, its tip found as the drill is drawn): a white-hot flash, and a spray of short streaks flung off it -- yellow, orange, a few white --
+   each its own quick life, falling as they go. Queued after both fighters (over them), never cached: they only live while it drills */
+function fightSparks(g, tip, now){
+  if(!tip) return; const u = tip.u, x = tip.x, y = tip.y, fr = Math.floor(now/40);
+  const rnd = k => { const v = Math.sin(fr*12.9898 + k*78.233)*43758.5453; return v - Math.floor(v); };
+  g.fillStyle(0xfff7d6, 0.85); g.fillCircle(x, y, u*(1.6 + rnd(0)*1.2)); g.fillStyle(0xffd25a, 0.45); g.fillCircle(x, y, u*(3 + rnd(1)*1.5));
+  for(let k = 0; k < 9; k++){ const a = rnd(k + 2)*Math.PI*2, L = u*(3 + rnd(k + 20)*8), d0 = u*(1 + rnd(k + 40)*2), fall = u*rnd(k + 60)*4;
+    const x0 = x + Math.cos(a)*d0, y0 = y + Math.sin(a)*d0, x1 = x + Math.cos(a)*(d0 + L), y1 = y + Math.sin(a)*(d0 + L) + fall;
+    g.lineStyle(Math.max(1, u*0.45), k % 4 === 0 ? 0xffffff : k % 2 ? 0xffc23a : 0xff8a2a, 0.95); g.lineBetween(x0, y0, x1, y1); }
+}
 /* the pose u (0..1) through move id: its keyframes blended (numbers, and arrays of them, element by element), eased */
 function fightPose(id, u, gear){
   const M = FIGHT_MOVES[id] || FIGHT_MOVES.guard, K = M.keys; u = M.loop ? ((u % 1) + 1) % 1 : Math.max(0, Math.min(1, u));
@@ -2019,7 +2032,7 @@ function fightPose(id, u, gear){
   const out = {}; for(const k of new Set([...Object.keys(A), ...Object.keys(B)])) out[k] = mix(A[k], B[k]);
   /* (what the move holds, in the near hand -- from holdFrom to holdTo through it: 'draw' takes it off the hip partway, 'stow' puts it back) */
   const inHand = M.hold && FIGHT_HOLD[M.hold] && u >= (M.holdFrom || 0) && u <= (M.holdTo == null ? 1 : M.holdTo);
-  if(inHand){ out.hold = FIGHT_HOLD[M.hold]; out.holdRaised = true; }
+  if(inHand){ out.hold = FIGHT_HOLD[M.hold]; out.holdRaised = true; if(M.sparks) out.sparks = { tip: null }; }   // (sparks: where the bit bites, filled in as it is drawn)
   if(gear && FIGHT_HIP[gear] && !(inHand && M.hold === gear)) out.hip = FIGHT_HIP[gear];   // (what he wears, while it is not in his hand)
   return out;
 }
@@ -132637,7 +132650,7 @@ class WorldScene extends Phaser.Scene {
         /* what it holds: over the face when they face the eye (after the head) */
         if((isCarryArm || pose.holdBoth) && pose.hold){   // (pose.holdBoth: one in each hand -- a pair of kettlebells)
           /* where the hand is, and the mouth (for a microphone held up to it) */
-          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, skin: handP, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
+          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, skin: handP, pose, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
           if(faceB > 0) (heldLate || (heldLate = [])).push([hp, at]); else pose.hold(g, hp, this.K, at);
         }
         return raised ? false : undefined;
