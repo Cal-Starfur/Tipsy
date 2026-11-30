@@ -141924,7 +141924,11 @@ class WorldScene extends Phaser.Scene {
       return { a, hc, tc, w, hh, pts: o }; };
     /* (rings every few units along it, not only at the key sections: the glass's edge is drawn between rings, and with them far apart its back
        end came to a point -- Sir, 2026-11-30: "get rid of this point and make that body line a clean curve") */
-    const RG = (() => { const As = SEC.map(q => q[0]); for(let a = capA0 - 4; a < hl - 20; a += 6) As.push(a); As.sort((p2, q2) => p2 - q2);
+    const RG = (() => { const As = SEC.map(q => q[0]); for(let a = capA0 - 4; a < hl - 20; a += 6) As.push(a);
+      /* and one ring exactly where the glass begins (its cut meets the top): the glass's back end is that ring's top point, so the edge closes
+         there in one curve and the two sides' blue frames meet over the top -- Sir, 2026-11-30, "the blue line should meet itself" */
+      { let lo = capA0 + 6, hi = hl - 26; const over = a => cutH(a) >= secAt(a)[2] - 0.05; if(over(lo)){ for(let k = 0; k < 40; k++){ const m = (lo + hi)/2; if(over(m)) lo = m; else hi = m; } } As.push(lo); }
+      As.sort((p2, q2) => p2 - q2);
       return As.filter((a, k) => k === 0 || a - As[k - 1] > 1.5).map(a => { const [w, hb, ht] = secAt(a); return ringOf([a, w, hb, ht]); }); })();
     const shellF = (() => { const F = [], n = NG + NW;
       for(let i = 0; i + 1 < RG.length; i++){ const A = RG[i], B = RG[i + 1];
@@ -141950,9 +141954,9 @@ class WorldScene extends Phaser.Scene {
       for(const { f, n } of FN) if(f.glass && sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.3);
       for(const { f, n } of FN) if(!f.glass && sees(n[0], n[1], n[2])) Q(growQ(f.map(p => P(p[0], p[1], p[2]))), lit(n));
       /* the frame: blue along the cut, the glass's edge, each side as it faces the eye */
-      for(let i = 0; i + 1 < RG.length; i++){ const A = RG[i], B = RG[i + 1]; if(A.tc >= Math.PI/2 - 1e-6 || B.tc >= Math.PI/2 - 1e-6) continue;
+      for(let i = 0; i + 1 < RG.length; i++){ const A = RG[i], B = RG[i + 1]; if(A.tc >= Math.PI/2 - 1e-6 && B.tc >= Math.PI/2 - 1e-6) continue;
         for(const sd of [1, -1]){ const at = (R, th) => { const q = secPt(R.w + 0.8, R.hc, R.hh + 0.8, sd > 0 ? th : Math.PI - th); return [R.a, q[0], q[1]]; };
-          const f = [at(A, A.tc), at(B, B.tc), at(B, B.tc - 0.09), at(A, A.tc - 0.09)]; f.ax = [(A.a + B.a)/2, (A.hc + B.hc)/2]; const n = nrmOf(f);
+          const tA = Math.min(A.tc, Math.PI/2), tB = Math.min(B.tc, Math.PI/2), f = [at(A, tA), at(B, tB), at(B, tB - 0.09), at(A, tA - 0.09)]; f.ax = [(A.a + B.a)/2, (A.hc + B.hc)/2]; const n = nrmOf(f);
           if(sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), BL); } }
       /* the trim, laid on the shell: a blue band along the flank, a hatch, a vent aft, a vent and two lamps on the tail, a band and a vent on the nose */
       if(sees(0, nearB, 0)){
