@@ -64,6 +64,12 @@ Reference the object library first (`docs/kits/library.md`, L0): people, animals
 - A `runPiece` fixture's `zTop` is its real top (the height its draw reaches), never a round number above it: a taller clip lets the next
   run repaint the top over whatever stands on the run before it (W37).
 
+## 6a. The delivery drop (Sir, 2026-11-30: "make a rule not to place props too close to the drop off")
+- A shop with a `till` look and a keyholder takes deliveries (A DELIVERY TO A SHOP): the drop's mat is centred on its FIRST till spot.
+- Keep it clear: no fixture within the mat and 24 more on every side but the counter's (`shopDropZone`, `SHOP_DROP_CLEAR`) -- no gumball
+  stand, display, plant or chair by the till. `shopDropClearCheck` lists any that are; once the rooms are built it is a page error, so the
+  headless boot shows it. Move the piece, or make the till spot the drop uses (the first) the one with room round it.
+
 ## 7. The people
 - Staff are the shop's own people, with their own looks set by hand (`lookFn`) and their own dress, fitting the shop -- the tea house's
   are the Morita family. Visitors stay random (`look: 'visitor'`).

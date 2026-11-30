@@ -7869,7 +7869,7 @@ function owMatContains(scene, m){
 function owOnMat(scene){
   const m = scene.route && scene.route.addressMat;
   /* (a mat in a room of many floors -- Palmline Tower's: only there, on that floor) */
-  if(m && m.room && !(scene._inside && scene._inside.name === m.room && pocketFloorNow(scene._inside) === m.floor)) return false;
+  if(m && m.room && !(scene._inside && scene._inside.name === m.room && (m.floor == null || pocketFloorNow(scene._inside) === m.floor))) return false;   // (a shop's counter has no floors: A DELIVERY TO A SHOP)
   return owMatContains(scene, m);
 }
 
@@ -15771,7 +15771,7 @@ function gpsNavTo(scene, id, name, tx, ty, floor){
   gpsNav = { id, name, tx, ty, path: null, etaMs: null, distU: 0, plottedAt: -1e9 };
   /* (a spot inside a room -- a flat in Palmline Tower: the room's leg, gpsNav.room, on its floor) */
   { const rp = typeof pocketAt === 'function' ? pocketAt(tx, ty) : null;
-    if(rp) gpsNav.room = { name: rp.name, x: tx, y: ty, floor: floor == null ? null : floor, say: "To the door" }; }
+    if(rp) gpsNav.room = { name: rp.name, x: tx, y: ty, floor: floor == null ? null : floor, say: rp.walkin ? "To the counter" : "To the door" }; }   // (a shop's counter: A DELIVERY TO A SHOP)
   gpsNavReplot(scene, true);
   if(!gpsNav.path){ gpsNav = null; return false; }
   return true;
@@ -19157,6 +19157,79 @@ function towerAddress(dateStr, runIndex, shop, from){
            doorway,                                                                          // (a flat's: she stays in it -- the won timeline's meet)
            path: meet => start.concat([{ x: meet.x, y: meet.y, z: 0 }]),
            view: () => { const s = typeof scn === "function" ? scn() : null; return s && POCKET_VIEW && POCKET_VIEW.pk === flp && PT_FLOORS.floor === floor ? { dx: POCKET_VIEW.dx, dy: POCKET_VIEW.dy, z: ptFloorZ(floor) } : null; } };
+}
+/* ==================== A DELIVERY TO A SHOP (Sir, 2026-11-30: "lets have them take deliveries too now that we have the walk ins -- it gives
+   us a reason to go inside and drop off and the player will have to navigate the people inside, making it fun") ====================
+   Some of the day's orders go to a walk-in shop near the pickup instead of a house: the drop's mat on the shop's TILL spot (where its
+   customers stand to pay -- through its door and past its people to the counter), its keyholder serving him there across the counter.
+   The same address shape as a flat in Palmline Tower (towerAddress: mat, door, doorway, path, view, street), so the run, the GPS (to the
+   shop's door from the street), the mat and the won timeline's handover are the tower's own; shopDrop marks it. Not the pickup's own shop,
+   not one he is not welcome at (SHOP GOODWILL), not one shut now. A delivery to a shop counts toward its standing too (shopGwDelivered).
+   SHOP_DROP.force (the console, or ?shopdrop=1): every order that can be one, is */
+const SHOP_DROP = { reach: 9*BLOCK, share: 0.3, force: false };
+try { if(new URLSearchParams(location.search).get("shopdrop") === "1") SHOP_DROP.force = true; } catch(e){}
+/* NOTHING IN THE DROP'S WAY (Sir, 2026-11-30: "that gumball machine is in the way so we need to make a rule not to place props too close to
+   the drop off"): round each shop's drop -- its till spot, the mat's middle -- a keep-clear zone, the mat (T2) and SHOP_DROP_CLEAR more on
+   every side but the counter's (north of the till spot only a little: the counter it is served across stands there). No fixture of the
+   room may stand in it. shopDropClearCheck lists any that do, and once every room is built it is a page error (the headless boot of every
+   change sees it), naming the shop and the piece */
+const SHOP_DROP_CLEAR = 24;
+function shopDropZone(ts){ const h = T2/2 + SHOP_DROP_CLEAR; return { a0: ts[0] - h, a1: ts[0] + h, b0: ts[1] - 10, b1: ts[1] + h }; }
+function shopDropClearCheck(){
+  const out = [];
+  for(const pk of POCKETS){
+    if(!pk.walkin) continue;
+    const L = WALKIN_LIFE.get(pk.name), till = L && L.looks && L.looks.find(q => q.id === 'till'), keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
+    if(!till || !till.spots.length || !keeper) continue;
+    let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ continue; }
+    const Z = shopDropZone(till.spots[0]);
+    for(const q of G.sol){
+      if(/wall|edge/i.test(q.name || '')) continue;                               // (the room's own walls and edges: not a piece in its way)
+      let hit = false;
+      for(let a = Z.a0; a <= Z.a1 && !hit; a += 6) for(let b = Z.b0; b <= Z.b1 && !hit; b += 6) if(walkinSolidDist(q, a, b) <= 0) hit = true;
+      if(hit) out.push(pk.from + ': ' + (q.name || 'a fixture'));
+    }
+  }
+  return out;
+}
+setTimeout(() => { let v = []; try { v = shopDropClearCheck(); } catch(e){}
+  if(v.length) setTimeout(() => { throw new Error("SHOP_DROP: in a drop's keep-clear zone: " + v.join('; ')); }, 0); }, 7000);
+function shopDropAddress(dateStr, runIndex, shop, from){
+  if(!from || typeof POCKETS === 'undefined' || typeof WALKIN_STAFF === 'undefined') return null;
+  const rr = mulberry32(hashStr((dateStr || "") + "|shopdrop|" + runIndex + "|" + (shop || "")));
+  if(!SHOP_DROP.force && rr() >= SHOP_DROP.share) return null;
+  const cand = [];
+  for(const pk of POCKETS){
+    if(!pk.walkin || !pk.from || pk.from === shop) continue;
+    const L = WALKIN_LIFE.get(pk.name), till = L && L.looks && L.looks.find(q => q.id === 'till'), keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
+    if(!till || !till.spots.length || !keeper) continue;
+    if(typeof shopGwLockedOut === 'function' && shopGwLockedOut(pk.from)) continue;
+    try { if(!walkinOpenNow(pk)) continue; } catch(e){}
+    const d = pocketOutsideDoor(pk);
+    if(!d || Math.abs(from.x - d.x) + Math.abs(from.y - d.y) > SHOP_DROP.reach) continue;
+    if(typeof hoodLockBlocks === "function" && hoodLockBlocks(d.x + (d.ox || 0)*60, d.y + (d.oy || 0)*60, 0)) continue;
+    cand.push({ pk, till, keeper, d });
+  }
+  if(!cand.length) return null;
+  const c = cand[Math.floor(rr()*cand.length)], pk = c.pk, X = a => pk.x0 + a, Y = b => pk.y0 + b;
+  const ts = c.till.spots[0], post = c.keeper.posts[0], dv = { x: 1, y: 0 }, rv = { x: 0, y: 1 };
+  /* (the mat where his body fits, by the till: the till spot, or the nearest spot south of it or beside it clear of the room's fixtures by his
+     own half-length -- a gumball stand by Cove Creamery's till stood on it. owMatFrame centres the mat half its size along rv, so it is set
+     that much short) */
+  let ma = ts[0], mb = ts[1];
+  try { const G = walkinGrid(walkinRoomLife(pk)), clear = (a, b) => G.sol.every(q => walkinSolidDist(q, a, b) >= BODY.hx + 6);
+    for(const [da, db] of [[0, 0], [0, 14], [0, 28], [-24, 14], [24, 14], [-40, 28], [40, 28], [0, 44], [-56, 44], [56, 44]])
+      if(clear(ts[0] + da, ts[1] + db)){ ma = ts[0] + da; mb = ts[1] + db; break; } } catch(e){}
+  const MH = T2/2, matAt = { x: X(ma), y: Y(mb) - MH }, start = { x: X(post[0]), y: Y(post[1]), z: 0 };
+  const mat = owMatFrame(matAt.x, matAt.y, dv, rv); mat.room = pk.name;
+  const address = pk.from + ", at the counter";
+  return { id: 500 + (hashStr(pk.name) % 400), shopDrop: true, room: pk.name, shopName: pk.from, area: pk.from, keeper: c.keeper,
+           address, name: address, mat, matAt, dv, rv, z: 0,
+           street: { x: c.d.x + (c.d.ox || 0)*60, y: c.d.y + (c.d.oy || 0)*60 }, door: start,
+           side: 1, doorway: { x: start.x, y: start.y },                                     // (the keyholder serves him across the counter, from their post)
+           look: () => c.keeper.lookFn(),
+           path: meet => [start, { x: meet.x, y: meet.y, z: 0 }],
+           view() { const v = this._v; return { dx: v ? v.dx || 0 : 0, dy: v ? v.dy || 0 : 0, z: 0 }; } };   // (the room's shift exactly as its mat was last drawn with: queueTowerDrop keeps it, _v)
 }
 /* THE LIFEGUARD'S WALK to the mat (boatCustomerPos, the won timeline):
    out from behind the hut at the ramp's head, down the ramp to the sand
@@ -30241,6 +30314,9 @@ function walkinLifeTick(scene, pk){
 /* what of them is drawn: { x, y } in the room's frame, heading, moving, the leg phase, the pose */
 function walkinDrawState(s, now, bot){
   const m = s._m; if(!m) return null;
+  /* (A DELIVERY TO A SHOP: the keyholder is drawn by the handover itself while it plays -- not twice) */
+  if(s.keys){ const sc = typeof scn === 'function' ? scn() : null, tw = sc && sc.route && sc.route.addressTower;
+    if(tw && tw.shopDrop && tw.room === s.room && (sc.state === 'won' || sc.wonTail) && (sc.wonWalk || 0) < 0.999) return null; }
   const q = { a: m.a, b: m.b, th: m.th, moving: m.moving, gait: m.dist*(PEOPLE_ART.walkSpeed/PEOPLE_WALK_V) + (s.seed & 15), pose: m.moving ? null : walkinIdlePose(s, m, now, bot) };
   /* (the room's own: walkinLife's drawState(s, m, now, q) -- a reader drawn in the armchair from where they stood by it, a book carried) */
   const sp = s._R && s._R.spec; if(sp && sp.drawState) sp.drawState(s, m, now, q);
@@ -31940,7 +32016,7 @@ walkinStaff(BK_IN.name, [
   { id: 'browser-4', role: 'browser', seed: 0x6b14, look: 'visitor', life: 'browse', only: BK_SHELVES },
 ]);
 walkinLife(BK_IN.name, { keep: [[0, 2000, 273, 353]], looks: [
-  { id: 'till', spots: [[740, 140, -Math.PI/2], [690, 140, -Math.PI/2]] },
+  { id: 'till', spots: [[690, 140, -Math.PI/2], [740, 140, -Math.PI/2]] },   // (the first, the delivery drop's, the one off the window display: SHOP_DROP's keep-clear zone)
   { id: 'north', spots: [[250, 62, -Math.PI/2], [540, 64, -Math.PI/2]] },
   { id: 'west', spots: [[62, 120, Math.PI], [62, 380, Math.PI]] },
   { id: 'stacks', spots: [[300, 170, 0], [440, 170, Math.PI], [440, 480, 0], [580, 480, Math.PI]] },
@@ -49804,10 +49880,10 @@ function _generateRouteBody(dateStr, opts){
   /* ...OR A FLAT IN PALMLINE TOWER (towerAddress): par as the GPS drives to the lobby, plus the lift and the corridor */
   let addressTower = null, twPar = 0;
   if(!addressBoat && !addressLifeguard && !(opts && opts.challenge) && pickupSpot){
-    const tw = towerAddress(dateStr, runIndex, pickupShopName, pickupSpot);
+    const tw = towerAddress(dateStr, runIndex, pickupShopName, pickupSpot) || shopDropAddress(dateStr, runIndex, pickupShopName, pickupSpot);   // (or a walk-in shop's counter: A DELIVERY TO A SHOP)
     if(tw){
       addressTower = tw; addressMat = tw.mat; addressUnitIdx = -1;
-      const lift = 9000 + 1200 + 240*tw.floor + 7000;                                // (to the lifts, the ride, out to the door)
+      const lift = tw.shopDrop ? 9000 : 9000 + 1200 + 240*tw.floor + 7000;            // (a shop's: in at its door and through its people to the counter)                                // (to the lifts, the ride, out to the door)
       try {
         const gp = gpsFindPath(grid, { x: pickupSpot.x, y: pickupSpot.y }, { x: tw.street.x, y: tw.street.y });
         const pts = gp && (gp.pts || gp.nodes);
@@ -49836,7 +49912,7 @@ function _generateRouteBody(dateStr, opts){
     : null;
   return stampWorldCoords({ addressMat, pickupMat, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
-           addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? "Sunset Shore" : addressTower ? "Palmline Tower" : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order,
+           addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? "Sunset Shore" : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order,
            parMs: addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs, dateStr, runIndex,
            pickupShopReq: (_named && _named.name) || null  });
 }
@@ -67928,14 +68004,16 @@ function houseCanopy(fn){
     [[310, 430], [310, 580], [480, 500]].forEach(([a, b], i) => { table(a, b, 22, i + 3); chair(a - 40, b, 0); chair(a + 40, b, Math.PI); });
     table(600, 640, 22, 6); chair(560, 640, 0); chair(640, 640, Math.PI);
 
-    /* ---- THE GUMBALL MACHINE by the lane: its foot, the pole, the red body with its coin slot and chute, the glass globe of gumballs (the
+    /* (moved back from the till, 250 -> 330: it stood by the delivery drop's mat -- Sir, 2026-11-30, "that gumball machine is in the way";
+       nothing within a drop's keep-clear zone, SHOP_DROP / shopDropClearCheck)
+       ---- THE GUMBALL MACHINE by the lane: its foot, the pole, the red body with its coin slot and chute, the glass globe of gumballs (the
        far ones first, then the globe's gleam over them), its cap ---- */
-    items.push({ a: 690, b: 250, z: 0, solids: [{ name: 'gumball machine', c: [690, 250], r: 11, h: 84 }], draw: () => {
-      cyl(690, 250, 0, 4, 10, '#c0392b', '#d04a3c'); tube(690, 250, 4, 690, 250, 40, 2, chrome);
-      cyl(690, 250, 40, 54, 8, '#d0342c', '#e04a3c'); box(694, 699, 248, 254, 44, 50, chrome, chromeD, chromeD); F(691, 697, 41, 44, blk, null, 0, 258.1);
-      const gb = []; for(let k = 0; k < 16; k++) gb.push([690 + (hsh(k)*2 - 1)*7, 250 + (hsh(k + 40)*2 - 1)*7, 58 + hsh(k + 80)*14, FLAV[k % FLAV.length]]);
+    items.push({ a: 690, b: 250, z: 0, solids: [{ name: 'gumball machine', c: [690, 330], r: 11, h: 84 }], draw: () => {
+      cyl(690, 330, 0, 4, 10, '#c0392b', '#d04a3c'); tube(690, 330, 4, 690, 330, 40, 2, chrome);
+      cyl(690, 330, 40, 54, 8, '#d0342c', '#e04a3c'); box(694, 699, 328, 334, 44, 50, chrome, chromeD, chromeD); F(691, 697, 41, 44, blk, null, 0, 338.1);
+      const gb = []; for(let k = 0; k < 16; k++) gb.push([690 + (hsh(k)*2 - 1)*7, 330 + (hsh(k + 40)*2 - 1)*7, 58 + hsh(k + 80)*14, FLAV[k % FLAV.length]]);
       gb.sort((p, q) => (p[0] + p[1] + p[2]) - (q[0] + q[1] + q[2])); for(const [ga, gbb, gz, c] of gb) ball(ga, gbb, gz, 2.6, c);
-      ball(690, 250, 66, 11, 'rgba(220,240,248,.22)', 'rgba(255,255,255,.35)'); cyl(690, 250, 76, 80, 4, '#d0342c', '#e04a3c'); } });
+      ball(690, 330, 66, 11, 'rgba(220,240,248,.22)', 'rgba(255,255,255,.35)'); cyl(690, 330, 76, 80, 4, '#d0342c', '#e04a3c'); } });
 
     walkinStaffSolids(items, CC_IN.name);
     depthSort(items);
@@ -107239,11 +107317,16 @@ function twkWalk(pts, now, th0){ return { pts: twkAroundBodies(pts), t0: now, v:
    that passes one gets a step aside past it, and that new leg is looked at again -- up to three steps a leg) */
 function twkAroundBodies(pts){
   const R = TWK, clear = [pts[0]];
+  /* (what is in the way: each body as points along it, its middle the one to go round; and the yard's junk -- the bins, the sofa, the cart: Sir,
+     2026-11-30, "we have Gideon walking through the garbage cans lets have him go around") */
+  const obs = [];
+  for(const m of R.gang){ const P = []; for(let k = 0; k <= 4; k++) P.push({ x: m.x - Math.cos(m.th)*k*32, y: m.y - Math.sin(m.th)*k*32 }); obs.push({ P, r: 80, c: { x: m.x - Math.cos(m.th)*64, y: m.y - Math.sin(m.th)*64 }, out: 140 }); }
+  if(TWK.hide) for(const J of TWK_JUNK){ const q = twkYardAt(J.al, J.lat), jr = TWK_JUNK_R[J.k]; if(!q || !jr) continue; obs.push({ P: [q], r: jr + 40, c: q, out: jr + 75, front: true }); }   // (front: round its side toward the eye, never behind it)
   const hitOn = (A, B) => { const dx = B.x - A.x, dy = B.y - A.y, L2 = dx*dx + dy*dy || 1;
-    for(const m of R.gang) for(let k = 0; k <= 4; k++){ const bx = m.x - Math.cos(m.th)*k*32, by = m.y - Math.sin(m.th)*k*32;
-      const t = Math.max(0, Math.min(1, ((bx - A.x)*dx + (by - A.y)*dy)/L2)), qx = A.x + dx*t, qy = A.y + dy*t;
-      if(Math.hypot(bx - qx, by - qy) < 80 && t > 0.03 && t < 0.97){ const L = Math.sqrt(L2), nx = -dy/L, ny = dx/L, cx = m.x - Math.cos(m.th)*64, cy = m.y - Math.sin(m.th)*64;
-        const sg = (cx - qx)*nx + (cy - qy)*ny > 0 ? -1 : 1; return { x: cx + nx*sg*140, y: cy + ny*sg*140 }; } }
+    for(const o of obs) for(const b of o.P){
+      const t = Math.max(0, Math.min(1, ((b.x - A.x)*dx + (b.y - A.y)*dy)/L2)), qx = A.x + dx*t, qy = A.y + dy*t;
+      if(Math.hypot(b.x - qx, b.y - qy) < o.r && t > 0.03 && t < 0.97){ const L = Math.sqrt(L2), nx = -dy/L, ny = dx/L, cx = o.c.x, cy = o.c.y;
+        const sg = o.front ? (nx + ny >= 0 ? 1 : -1) : (cx - qx)*nx + (cy - qy)*ny > 0 ? -1 : 1; return { x: cx + nx*sg*o.out, y: cy + ny*sg*o.out }; } }
     return null; };
   for(let i = 1; i < pts.length; i++){ const B = pts[i];
     for(let n = 0; n < 3; n++){ const W = hitOn(clear[clear.length - 1], B); if(!W) break; const W2 = hitOn(clear[clear.length - 1], W); clear.push(W2 || W); }
@@ -107581,7 +107664,8 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   /* GIDEON LETTING HIM OUT (the win: R.won.g) -- out of the garage queued at his place, or just after the open garage near its mouth (as Tipsey) */
   { const Gw = R.won && R.won.g, Gd = R.house && R.house.garage;
     if(Gw && !twkInGarage(Gw)){ let kx = Gw.x, ky = Gw.y;
-      if(Gd && (R.gdoor || 0) > 0.001 && Math.hypot(Gw.x - Gd.mouth.x, Gw.y - Gd.mouth.y) < 260){ const need = Gd.front.x + Gd.front.y + 3 - (Gw.x + Gw.y); if(need > 0){ kx += need/2; ky += need/2; } }
+      /* (open or shut: the garage's front is behind him, at its door) */
+      if(Gd && Math.hypot(Gw.x - Gd.mouth.x, Gw.y - Gd.mouth.y) < 260){ const need = Gd.front.x + Gd.front.y + 3 - (Gw.x + Gw.y); if(need > 0){ kx += need/2; ky += need/2; } }
       keyQueue(kx, ky, (g, tt) => twkGidDraw(scene, layerFor(Gw.x, Gw.y), Gw, tt || now)); } }
   /* GIDEON DOWN, and dragged to the door (the loss: twkLostPose) */
   { const P = twkLostPose(now);
@@ -119568,8 +119652,9 @@ class WorldScene extends Phaser.Scene {
      timeline's), the mat at the floor's height with its highlight, and the resident coming to him (drawBoatCustomer, hb.view) */
   queueTowerDrop(vq, tw, v){
     const live = this.mode === "delivery", hand = this.state === "won" || this.wonTail;   // (the handover plays on after the run hands back to free play: wonTail)
-    if(PT_FLOORS.floor !== tw.floor || !(live || hand)) return;
-    const fz = ptFloorZ(tw.floor), zd = 2*fz, mx = tw.matAt.x + v.dx, my = tw.matAt.y + v.dy;
+    if((!tw.shopDrop && PT_FLOORS.floor !== tw.floor) || !(live || hand)) return;
+    if(tw.shopDrop) tw._v = v;
+    const fz = tw.shopDrop ? 0 : ptFloorZ(tw.floor), zd = 2*fz, mx = tw.matAt.x + v.dx, my = tw.matAt.y + v.dy;
     this.addrDoorPos = { x: tw.door.x, y: tw.door.y, z: 0 };
     this.addrDoorDV = tw.dv; this.addrDoorRV = tw.rv;
     this.addrDoorUX = tw.door.x; this.addrDoorUY = tw.door.y; this.addrDoorCenterX = 0;
@@ -121321,7 +121406,7 @@ class WorldScene extends Phaser.Scene {
     const cp = sv ? { ...cp0, x: cp0.x + sv.dx, y: cp0.y + sv.dy, z: (cp0.z || 0) + sv.z } : cp0;
     cp.front = !!front;                                    // drawn over the boat: in plain view
     if(cp.k === 0 && hb.gway && (hb._dk || 0) < 0.55 && Math.hypot(cp.x - hb.gway.doorX, cp.y - hb.gway.y) < 6) return;   // (still inside the cabin: he steps out once the door is open)
-    const CL = custLook((hb.id*7919 ^ 0x4c75) >>> 0);                                             // (one of our people, off the roster)
+    const CL = hb.look ? hb.look() : custLook((hb.id*7919 ^ 0x4c75) >>> 0);                       // (one of our people, off the roster -- or a shop's own keyholder: A DELIVERY TO A SHOP)
     const cBuild = CL.build, cSkin = CL.skin, cShirt = hb.shirt || CL.shirt, cPants = hb.pants || CL.pants, cHair = CL.hair, cShoe = CL.shoe;
     const walkPhase = cp.moving ? walkSin(t*PEOPLE_ART.walkSpeed) : 0;
     const liftT = this.wonLiftT || 0, wonFrac = this.wonFrac || 0;
@@ -123455,7 +123540,7 @@ class WorldScene extends Phaser.Scene {
            of its origin, their keys below it) */
         const n0 = blockVQ.length;
         this.queueFramePieces(blockVQ, pk.name, x0, y0, 1, (v ? "pkv|" : "pk|") + pk.name, x0 + y0 + Math.min(0, pk.ax0 || 0) - 200, null, pk.z ? pk.z() : 0, pk.zDepth && pk.z ? 2*pk.z() : 0);
-        if(v && this.route && this.route.addressTower && pk.name === PT_FLOORS.name) this.queueTowerDrop(blockVQ, this.route.addressTower, v);
+        if(v && this.route && this.route.addressTower && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
         /* THE ROOM COMES IN UNDER ITS SHELL, NOT OVER IT (the review, 2026-10-30: through the shell's fade, the room's
            near half painted crisp over the still-opaque front -- the shell is one entry, keyed at its middle, and every
            piece of the room nearer than that was drawn after it). While the shell is there at all (pocketShellK), the
@@ -137725,7 +137810,9 @@ class WorldScene extends Phaser.Scene {
     /* THE CAB SEEN THROUGH ITS GLASS (data.cabin { rider: a look | null } -- Sir, 2026-11-20: "the interior of these customers cars
        ... their windows to be see through so we can see our customer inside of the car"): the far side's inside, the seats, the dash and
        wheel, and the driver on the near side, drawn once for each pane, clipped to it, back to front; the pane tinted over them */
-    if(data && data.cabin && !edgeOn) cabinIn = hull => {
+    /* (edge on too -- Sir, 2026-11-30: a car "reverting back to non see through glass for a frame or two" as it turned through the
+       diagonal, where edgeOn had switched the cab off; its glass is see-through at every heading) */
+    if(data && data.cabin) cabinIn = hull => {
       const own = Object.prototype.hasOwnProperty.call(this, "quadOn"), prevQ = this.quadOn;
       this.quadOn = (gg, pts, cl, aa) => { const cp = clipConvex(pts, hull); if(cp) prevQ.call(this, gg, cp, cl, aa); };
       try {
@@ -173485,6 +173572,7 @@ function showWin(s, opts){
          was the only correct use for. */
       tpBankDayTip(payout);
       shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName));   // (that shop's standing: SHOP GOODWILL)
+      if(s.route && s.route.addressTower && s.route.addressTower.shopDrop) shopGwDelivered(s.route.addressTower.shopName);   // (and the shop it went to: A DELIVERY TO A SHOP)
       const dayTotal = tpProfile.dayTipCents / 100;
       const better = !prev || dayTotal > prev.tip;
       if(tipsyBridge.active){
