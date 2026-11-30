@@ -106757,13 +106757,15 @@ function twkBrawl(){
      'rack'  inside (sceneDissolve into the Tweakers' room): he hangs on the rack's middle hook (twkHungDraw), the top of his head off as the others';
              one of them pulls his memory core up out of it ("Jackpot."), and his eyes go X
      then the message (twkLostCard) and "Start over": back to the save point, where he took the SOS (TWK.save), the clock fresh */
-const TWK_LOST = { headEnd: 150, footEnd: 30, lift: 26, fallMs: 700, sayAt: 900, dragAt: 2600, dragV: 0.09, coreAt: 900, coreMs: 1300, xAt: 2700, cardAt: 4000 };
+const TWK_LOST = { headEnd: 150, footEnd: 30, lift: 26, stoopMs: 350, liftMs: 450, turnMs: 700, fallMs: 700, sayAt: 900, dragAt: 2600, dragV: 0.09, coreAt: 900, coreMs: 1300, xAt: 2700, cardAt: 4000 };
 function twkLose(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow || (R.stage !== 'standoff' && R.stage !== 'brawl')) return;
   hospSayCard(null);
   const ow = scene.ow, now = scene.time.now;
   R.stage = 'lost'; R.so = null; R.leadM = null; R.lead = null;
-  R.lostG = { x: ow.px, y: ow.py, th: ow.yaw, t0: now, ph: 'down' };
+  /* (he goes down on his back with his head toward the house's gate -- facing away from it -- so they carry him in head first without swinging him round) */
+  const Hg = R.house ? R.house.gate : null, th0 = Hg ? Math.atan2(ow.py - Hg.y, ow.px - Hg.x) : ow.yaw;
+  R.lostG = { x: ow.px, y: ow.py, th: th0, t0: now, ph: 'down' };
   scene._botAboard = true; ow.vel = 0; cineBars(true);
   const Hs = R.house, G0 = { x: ow.px, y: ow.py };
   R.gang.forEach((m, i) => { const a = ow.yaw + Math.PI + (i - 1)*1.1; m.post = { x: G0.x + Math.cos(a)*70, y: G0.y + Math.sin(a)*70 }; m.fp = fightPose('guard', 0, i === 1 ? 'drill' : null); m.run = null; m.on = true; });
@@ -106774,10 +106776,13 @@ function twkLostPose(now){
   const L = TWK.lostG; if(!L || L.ph === 'rack') return null;
   const u = now - L.t0;
   if(L.ph === 'down') return { x: L.x, y: L.y, th: L.th, pose: u < TWK_LOST.fallMs ? fightPose('knockdown', u/TWK_LOST.fallMs) : FIGHT_DOWN };
+  if(L.ph === 'grip'){ const h = L.lift0 ? Math.max(0, Math.min(1, (now - L.lift0)/TWK_LOST.liftMs)) : 0; return { x: L.x, y: L.y, th: L.th, mv: L.th + Math.PI, pose: Object.assign({}, FIGHT_DOWN, { hover: h*h*(3 - 2*h)*TWK_LOST.lift }) }; }
   const P = L.path, d = Math.min(P.len, (now - L.d0)*TWK_LOST.dragV); let k = 0, acc = 0;
   while(k < P.pts.length - 2 && acc + P.seg[k] < d){ acc += P.seg[k]; k++; }
   const A = P.pts[k], B = P.pts[k + 1], f = P.seg[k] ? (d - acc)/P.seg[k] : 1, mv = Math.atan2(B.y - A.y, B.x - A.x);
-  return { x: A.x + (B.x - A.x)*f, y: A.y + (B.y - A.y)*f, th: mv + Math.PI, mv, pose: Object.assign({}, FIGHT_DOWN, { hover: TWK_LOST.lift }), there: d >= P.len };   // (his feet trailing: he faces back the way he is dragged)
+  /* (he swings round from how he lay to the way they go over the first of it, carried: th his facing, mv the way his head points) */
+  const w = Math.min(1, (now - L.d0)/TWK_LOST.turnMs), ew = w*w*(3 - 2*w), dTh = Math.atan2(Math.sin(mv + Math.PI - L.th), Math.cos(mv + Math.PI - L.th)), th = L.th + dTh*ew;
+  return { x: A.x + (B.x - A.x)*f, y: A.y + (B.y - A.y)*f, th, mv: th + Math.PI, pose: Object.assign({}, FIGHT_DOWN, { hover: TWK_LOST.lift }), there: d >= P.len };   // (his feet trailing: he faces back the way he is dragged)
 }
 function twkLostTick(scene, ow, now, dt){
   const R = TWK, L = R.lostG; if(!L) return;
@@ -106787,13 +106792,23 @@ function twkLostTick(scene, ow, now, dt){
     for(const m of R.gang){ if(!m.post) continue; const at = twkStepOn(scene, m, m.post.x, m.post.y, PEOPLE_WALK_V*1.4, dt); if(at){ m.mv = false; m.th = Math.atan2(L.y - m.y, L.x - m.x); } }
     if(u > TWK_LOST.sayAt && !L.said){ L.said = true; const m = R.gang[0];
       if(m) hospSayCard({ who: "Tweaker", say: "Big brain's ours.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => ({ x: m.x, y: m.y, z: 0, h: 175 }) }); }
-    if(u > TWK_LOST.dragAt){ L.ph = 'drag'; L.d0 = now;
+    if(u > TWK_LOST.dragAt){ L.ph = 'grip'; L.g0 = now;
       /* (to the door: the one at his hands ends ON the step, his body still on the path behind -- run on to the step itself, the hands' carrier
          walked into the house's front wall and was drawn over it, Sir, 2026-11-30) */
       const ux = Hs.step.x - Hs.gate.x, uy = Hs.step.y - Hs.gate.y, ul = Math.hypot(ux, uy) || 1, end = { x: Hs.step.x - ux/ul*TWK_LOST.headEnd, y: Hs.step.y - uy/ul*TWK_LOST.headEnd };
       const pts = ul > TWK_LOST.headEnd + 10 ? [{ x: L.x, y: L.y }, Hs.gate, end] : [{ x: L.x, y: L.y }, end], seg = []; let len = 0; for(let i = 0; i < pts.length - 1; i++){ const q = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y); seg.push(q); len += q; }
       L.path = { pts, seg, len };
+      /* (THE GRIP: the two walk over to his hands and his feet as he lies -- not snapped there -- stoop, take hold, and lift him; then the carry) */
+      const hA = L.th + Math.PI, hx = Math.cos(hA), hy = Math.sin(hA);
+      L.grip = [{ x: L.x + hx*TWK_LOST.headEnd, y: L.y + hy*TWK_LOST.headEnd, th: hA + Math.PI }, { x: L.x - hx*TWK_LOST.footEnd, y: L.y - hy*TWK_LOST.footEnd, th: hA }];
       R.gang.forEach(m => { m.post = null; m.fp = null; }); }
+    return; }
+  if(L.ph === 'grip'){
+    let both = true;
+    R.gang.forEach((m, i) => { if(i > 1) return; const G = L.grip[i], at = twkStepOn(scene, m, G.x, G.y, PEOPLE_WALK_V*1.5, dt);
+      if(at){ m.mv = false; m.th = G.th; m.reach = [30, 8 + (L.lift0 ? Math.min(1, (now - L.lift0)/TWK_LOST.liftMs)*TWK_LOST.lift : 0)]; } else { both = false; m.reach = null; } });
+    if(both && !L.lift0) L.lift0 = now + TWK_LOST.stoopMs;   // (a beat stooped, hands on him, then up)
+    if(L.lift0 && now > L.lift0 + TWK_LOST.liftMs){ L.ph = 'drag'; L.d0 = now; }
     return; }
   if(L.ph === 'drag'){
     const P = twkLostPose(now); if(!P) return;
