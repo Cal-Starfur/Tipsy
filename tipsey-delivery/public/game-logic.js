@@ -34491,7 +34491,7 @@ function lrPose(s, m, now, P){
   if(s.look !== 'visitor'){
     if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Marcus at the counter: both hands on it)
     /* Otis: the guitar across him, his right hand strumming, his head nodding to it */
-    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; return; }
+    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; P.hipLate = true; return; }
     /* Jade: a crate in her hands walking; at a bin or the shelves, a hand down filing the new stock */
     if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.3 + 0.08*w]; P.bend = [0.25, 0.6]; P.headTilt = 0.3; return; }
     P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.crate; return;
@@ -34514,7 +34514,7 @@ function lrDrawState(s, m, now, q){
     /* (out of the door with what they paid for; carried to the counter before paying, never out unpaid) */
     if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; lrCarry(P, H); q.pose = P; } }
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.crate };
-    else if(s.id === 'player') q.pose = { lift: [0.22, 0.05], bend: [0.9, 1.25], armOut: [0.45, 0], hip: H.guitar }; }
+    else if(s.id === 'player') q.pose = { lift: [0.22, 0.05], bend: [0.9, 1.25], armOut: [0.45, 0], hip: H.guitar, hipLate: true }; }
 }
 walkinStaff(LR_IN.name, [
   { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
@@ -133500,11 +133500,15 @@ class WorldScene extends Phaser.Scene {
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
     if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
-    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ, skin: pSkin });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
+    const hipArgs = () => ({ G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ, skin: pSkin });
+    if(pose && pose.hip && !pose.hipLate) pose.hip(g, hipArgs());   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
     /* (pose.armsLate: both hands up at the face -- Gideon's to his head, msDistressPose -- both arms over the head when they face the eye) */
     if(farFront && !noArms && !farLate){ PT && PT('farArmFront'); arm(-nearSide, false, 'front'); }
+    /* (pose.hipLate: the hip piece over the far arm too, still under the near one -- Otis's guitar, Sir, 2026-11-30: "you still have the arm
+       drawn over the neck": his far forearm runs in behind the neck, the hand the guitar draws on it) */
+    if(pose && pose.hip && pose.hipLate) pose.hip(g, hipArgs());
     PT && PT('held');
     if(onBeforeCarryArm) onBeforeCarryArm(); // torso/legs already drawn, carrying arm not yet —
     // anything drawn here sits on top of the body but UNDER the carrying arm specifically
