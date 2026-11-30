@@ -122368,7 +122368,7 @@ class WorldScene extends Phaser.Scene {
             for(const c of vis) if(c.kind === 'grass' || c.kind === 'reeds'){ fan(marshBlob(c, 20), 0.07, 0xa4a76a, 0.9); fan(marshBlob(c, -c.r*0.35), 0.08, 0x8f985c, 0.9); }
             for(const c of vis) if(c.kind === 'pool'){ fan(marshBlob(c, 25), 0.07, 0x9a8f63); fan(marshBlob(c, 0), 0.08, 0x86bfd3); fan(marshBlob(c, -c.r*0.4), 0.09, 0x74b2cb);
               const q = this.W(c.x - c.r*0.2, c.y - c.r*0.25, 0.1); g.fillStyle(0xe6f4f8, 0.7); g.fillEllipse(q.x, q.y, c.r*0.5*this.K, c.r*0.12*this.K); }
-            drawMarshFan(this, g, onScreen, r.grid, 'water');   // (the river's water spread over the sand at its mouth, over the marsh under it)
+            drawMarshFan(this, g, onScreen, r.grid, 'water'); drawMarshSheet(this, g, onScreen, r.grid);   // (and the low marsh's sheet)   // (the river's water spread over the sand at its mouth, over the marsh under it)
             /* the reeds and the grass's tufts: blades up from the mat, seed heads on the reeds */
             g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);
             for(const c of vis){ if(c.sub || (c.kind !== 'reeds' && c.kind !== 'grass')) continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
@@ -162597,7 +162597,8 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
       for(const dk of D.decks) cband(dk.x0, dk.y0, dk.x1, dk.y1, "#b98a5e");
       if(D.boat){ const bt = D.boat, hb = harborBoatBeam(bt.kind, bt.L)/2; cband(bt.x - bt.L/2, bt.y - hb, bt.x + bt.L/2, bt.y + hb, "#f6f3ea"); } }
     cpoly(ncLagoonRing(grid), "#86bfd3");
-    for(const c of marshCells(grid)) if(c.kind !== 'damp') cpoly(marshBlob(c, 20), c.kind === 'pool' ? "#86bfd3" : "#9aa96a");   // THE RIVER'S MARSH
+    { const M = marshSheet(grid); if(M.top.length) cpoly(M.top.concat(M.bot.slice().reverse()), "#a9d4e2"); }   // (the low marsh's water)
+    for(const c of marshCells(grid)) if(c.kind !== 'damp') cpoly(marshBlob(c, 20), c.kind === 'pool' ? "#86bfd3" : c.sub ? "#8fb7a6" : "#9aa96a");   // (under the water: a sea-green)   // THE RIVER'S MARSH
     for(const pc of riverPieces(grid)) if(pc.map) cpoly(pc.pts, "#" + pc.col.toString(16).padStart(6, "0"));   // THE PALMA RIVER
   } else {
     cband(cX0 - BOARD - SANDW, cY0, cX0 - BOARD, cY1 + BOARD, "#f0e2ae");           // west beach — Sunset Shore
@@ -164488,7 +164489,7 @@ function marshCells(grid){
     const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
     const aa = jy - r.y, lipW = RR.WH + RIVER.depth*1.1*Math.max(0, 1 - aa/r.len) + 40, lipE = RR.WH + 50;   // (to the channel's lip: the west's sand slope, the east's edge)
     const d = Math.abs(jx - cx), sz = M.cell*0.6; if(d < (jx < cx ? lipW : lipE) + sz*0.5) continue;
-    const fw = marshFanW(r, RR, jx < cx ? -1 : 1, aa), sub = fw > 0 && d < (jx < cx ? lipW : lipE) + fw;   // (in the mouth's shallows: under the water, seen through it -- Sir, 2026-11-30)
+    const fw = marshFanW(r, RR, jx < cx ? -1 : 1, aa), sub = (fw > 0 && d < (jx < cx ? lipW : lipE) + fw) || marshSheetAt(grid, jx, jy);   // (in the mouth's shallows: under the water, seen through it -- Sir, 2026-11-30)
     const wl = coastSeaY(grid, jx); if(jy > wl - M.sea) continue;
     if(ncLagoonWet(grid, jx, jy, 70)) continue;                                                  // (not in the lagoon)
     /* how near the lagoon's shore: within its span, off its edge; past its ends, off its tip */
@@ -164506,6 +164507,26 @@ function marshCells(grid){
 /* THE MOUTH'S SHALLOWS (Sir, 2026-11-30: "let the water go on top of the sand near the connection, that is what a marsh really is"):
    over the river's last stretch to the sea its water spills out of the channel over the sand either side, a shallow sheet widening
    toward the waterline with a ragged edge, a damp rim round it, and runs on into the sea. Ground pass, after the river's pieces. */
+/* THE LOW MARSH (Sir, 2026-11-30: "this lower portion of the marsh should all be covered by water but you see the sand and grass
+   below and through the water"): east of the channel, from Driftwood Lagoon's south shore down to the waterline and on to the
+   lagoon's end, a shallow sheet of water over the marsh -- its grass and sand seen through it, as at the mouth. Its edge along the
+   lagoon side wanders a little; it runs under the wash at the waterline. */
+let _mSheet = null;
+function marshSheet(grid){
+  if(_mSheet && _mSheet.grid === grid) return _mSheet;
+  const RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand); if(!r){ _mSheet = { grid, top: [], bot: [] }; return _mSheet; }
+  const B = BLOCK, LG = NC_LAGOON, G = ncGeo(grid), x0 = r.x + RR.WH + 40, x1 = LG.x1*B, st = 0.08*B, top = [], bot = [];
+  for(let x = x0; x <= x1 + 1; x += st){ const xc = Math.max(LG.x0*B + 0.3*B, Math.min(LG.x1*B - 0.3*B, x)), la = ncLagoonAt(grid, xc);
+    const t = la ? la.y + la.h*0.6 : G.yIn + B*LG.mid, wob = 60*Math.sin(x/430) + 40*Math.sin(x/170 + 1.3), end = mtSm(x1 - 0.8*B, x1, x);
+    const b = coastSeaY(grid, x) + 60;
+    top.push({ x, y: t + wob + (b - t)*end }); bot.push({ x, y: b }); }
+  return (_mSheet = { grid, top, bot, x0, x1, st });
+}
+function marshSheetAt(grid, x, y){ const S = marshSheet(grid); if(!S.top.length || x < S.x0 || x > S.x1) return false; const i = Math.min(S.top.length - 1, Math.round((x - S.x0)/S.st)); return y > S.top[i].y && y < S.bot[i].y; }
+function drawMarshSheet(S, g, onScreen, grid){
+  const M = marshSheet(grid);
+  for(let i = 0; i + 1 < M.top.length; i++){ const q = [M.top[i], M.top[i + 1], M.bot[i + 1], M.bot[i]].map(p => S.W(p.x, p.y, 0.12)); if(onScreen(q)) S.quadOn(g, q, 0x5aa6cc, 0.55); }
+}
 /* how far the shallows spread from the channel's lip on side sd at a (along the sand run), 0 above them */
 function marshFanW(r, RR, sd, a){
   const B = BLOCK, a0 = Math.max(0, r.len - 1.0*B); if(a < a0) return 0;
