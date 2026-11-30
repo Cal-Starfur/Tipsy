@@ -19213,16 +19213,15 @@ function towerAddress(dateStr, runIndex, shop, from){
    SHOP_DROP.force (the console, or ?shopdrop=1): every order that can be one, is */
 const SHOP_DROP = { reach: 9*BLOCK, share: 0.3, force: false };
 try { if(new URLSearchParams(location.search).get("shopdrop") === "1") SHOP_DROP.force = true; } catch(e){}
-/* THE DROP'S SPOT: AT THE END OF THE COUNTER (Sir, 2026-11-30: "im still not convinced that we want the drop off at the check out spot";
-   "lets go with 1" -- a delivery spot of its own at the counter's end, kept clear, the keyholder coming round to meet him there side by side).
-   Found from the room itself (shopDropSpot, once a room, kept on the pocket): its counter (the room's solid named counter nearest the
-   keyholder's post); just past one of its ends, level with it, the mat's middle SHOP_DROP_OFF out from the end; the keyholder's meeting
-   place between the end and the mat, beside him across the screen; their way out from their post along behind the counter and round its
-   end. An end serves if the KEEP-CLEAR ZONE round the mat -- the mat and SHOP_DROP_CLEAR more on every side -- has no fixture in it
-   (Sir: "make a rule not to place props too close to the drop off") and the keyholder's way is clear. The mat is kept from the room's
-   customers (R.keep: none of them stops on it). shopDropClearCheck lists the shops that take deliveries with no end that serves; once the
-   rooms are built it is a page error (the headless boot of every change sees it) */
-const SHOP_DROP_CLEAR = 24, SHOP_DROP_OFF = 76;
+/* THE DROP'S SPOT (Sir, 2026-11-30: not at the checkout -- "im still not convinced that we want the drop off at the check out spot"; then,
+   circling the open floor by Cove Creamery's freezers, "thats still in a tight spot right next to the check out -- lets put it over here
+   where it is out of the way and there is plenty of space"). Found from the room itself (shopDropSpot, once a room, kept on the pocket):
+   the most open floor away from the till, the keyholder coming over from their post to meet him there side by side. The KEEP-CLEAR ZONE
+   round the mat -- the mat and SHOP_DROP_CLEAR more on every side -- has no fixture in it (Sir: "make a rule not to place props too close
+   to the drop off"). The mat is kept from the room's customers (R.keep: none of them stops on it). shopDropClearCheck lists the shops that
+   take deliveries (SHOP_DROP_SHOPS) with no spot that serves; once the rooms are built it is a page error (the headless boot of every
+   change sees it) */
+const SHOP_DROP_CLEAR = 24, SHOP_DROP_TILL = 220;
 function shopDropSpot(pk){
   if(pk._drop !== undefined) return pk._drop;
   pk._drop = null;
@@ -19230,45 +19229,46 @@ function shopDropSpot(pk){
   if(!L || !keeper) return null;
   let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ return null; }
   const post = keeper.posts[0], box = q => { const P = q.poly || [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]]; return { a0: Math.min(...P.map(p => p[0])), a1: Math.max(...P.map(p => p[0])), b0: Math.min(...P.map(p => p[1])), b1: Math.max(...P.map(p => p[1])) }; };
-  /* (the counter he is served across: a piece of the room named counter, bar or desk standing just in front of the keyholder's post (+b, the
-     customers' side), its runs joined along a. A back counter behind them, against the wall, is not it) */
-  const counters = G.sol.filter(q => /counter|\bbar\b|desk/i.test(q.name || '') && !/back/i.test(q.name || '')).map(box)
-    .filter(c => c.b0 > post[1] - 6 && c.b0 - post[1] < 120 && post[0] >= c.a0 - 80 && post[0] <= c.a1 + 80);
-  if(!counters.length){ (pk._dropWhy || (pk._dropWhy = [])).push('no counter before the keyholder'); return null; }
-  counters.sort((p, q) => (p.b0 - post[1]) - (q.b0 - post[1]) || Math.abs((p.a0 + p.a1)/2 - post[0]) - Math.abs((q.a0 + q.a1)/2 - post[0]));
-  const C = Object.assign({}, counters[0]);
-  for(let grew = true; grew;){ grew = false; for(const q of counters) if(q.b0 < C.b1 && q.b1 > C.b0 && q.a0 <= C.a1 + 2 && q.a1 >= C.a0 - 2 && (q.a0 < C.a0 || q.a1 > C.a1)){ C.a0 = Math.min(C.a0, q.a0); C.a1 = Math.max(C.a1, q.a1); grew = true; } }
-  const bc = (C.b0 + C.b1)/2, h = T2/2, Z = h + SHOP_DROP_CLEAR;
-  /* (the nearer end to the room's middle first) */
-  const ends = [[C.a1, 1], [C.a0, -1]].sort((p, q) => Math.abs(p[0] + p[1]*SHOP_DROP_OFF - G.W/2) - Math.abs(q[0] + q[1]*SHOP_DROP_OFF - G.W/2));
-  /* (at each end: level with the counter, then at its front corner -- past the end and out on the customers' side -- then further out) */
-  const why = pk._dropWhy || (pk._dropWhy = []);
-  for(const [ea, dir] of ends) for(const [off, fwd] of [[SHOP_DROP_OFF, null], [56, C.b1 + h + 8], [40, C.b1 + h + 20]]){
-    const ma = ea + dir*off, mb = fwd == null ? bc : fwd, za0 = ma - Z, za1 = ma + Z, zb0 = mb - Z, zb1 = mb + Z, side = (dir > 0 ? 'east' : 'west') + (fwd == null ? '' : ' front');
-    if(ma - h < 6 || ma + h > G.W - 6 || mb - h < 6 || mb + h > G.D - 6){ why.push(side + ': the room ends'); continue; }   // (the mat inside the room; its margin may run to the walls -- a wall is no prop in the way)
-    let hit = null;
-    for(const q of G.sol){ if(/wall|edge/i.test(q.name || '')) continue;
-      { const B = box(q); if(B.a0 >= C.a0 - 2 && B.a1 <= C.a1 + 2 && B.b0 >= C.b0 - 2 && B.b1 <= C.b1 + 2) continue; }   // (the counter it is served across: not in its way)
-      let in_ = false;
-      for(let a = za0; a <= za1 && !in_; a += 6) for(let b = zb0; b <= zb1 && !in_; b += 6) if(walkinSolidDist(q, a, b) <= 0) in_ = true;
-      if(in_){ hit = q.name || 'a fixture'; break; } }
-    if(hit){ why.push(side + ': ' + hit); continue; }
-    /* (the keyholder's place: beside him across the screen, toward the counter's end; their way out along behind it and round the end) */
-    const meet = [ma - dir*46, mb], cx = ea + dir*24, way = [post, [cx, post[1]], [cx, mb], meet];
-    let ok = true; for(let k = 1; k < way.length && ok; k++) if(!walkinClear(G, way[k - 1], way[k], WALKIN_R)) ok = false;
-    if(!ok){ why.push(side + ': no way round for the keyholder'); continue; }
-    pk._drop = { mat: [ma, mb], meet, path: way, dir };
-    (L.keep || (L.keep = [])).push([ma - h - 8, ma + h + 8, mb - h - 8, mb + h + 8]);   // (no customer stops on the mat)
-    return pk._drop;
+  /* OUT OF THE WAY, WHERE THERE IS ROOM (Sir, 2026-11-30, circling the open floor by Cove Creamery's freezers: "thats still in a tight spot
+     right next to the check out -- lets put it over here where it is out of the way and there is plenty of space"): the room's floor looked
+     over on a grid, the most open spot that serves -- its keep-clear zone (the mat and SHOP_DROP_CLEAR round it) clear of every fixture,
+     the mat inside the room and off the door's lane, well away from the till (SHOP_DROP_TILL), the keyholder's place beside it (toward
+     their post) clear, and a way for them from their post to it. Scored by its room (its distance to the nearest fixture) less a little for
+     the keyholder's walk */
+  const why = pk._dropWhy || (pk._dropWhy = []), h = T2/2, Z = h + SHOP_DROP_CLEAR, R = walkinRoomLife(pk);
+  const tills = ((L.looks.find(q => q.id === 'till') || {}).spots || []).concat(L.looks.filter(q => /till|order|pay/i.test(q.id)).flatMap(q => q.spots));
+  if(!tills.length) tills.push(post);
+  const fix = G.sol.filter(q => !/wall|edge/i.test(q.name || '')), keep = L.keep || [];
+  const looks = L.looks.flatMap(q => q.spots || []);
+  let best = null;
+  for(let ma = h + 10; ma <= G.W - h - 10; ma += 20) for(let mb = h + 10; mb <= G.D - h - 10; mb += 20){
+    if(keep.some(k => ma + h > k[0] && ma - h < k[1] && mb + h > k[2] && mb - h < k[3])) continue;
+    if(tills.some(t => Math.hypot(t[0] - ma, t[1] - mb) < SHOP_DROP_TILL)) continue;
+    let room = Math.min(ma, G.W - ma, mb, G.D - mb);                             // (the walls count for room: open floor, not a corner)
+    for(const q of fix){ const d = walkinSolidDist(q, ma, mb); if(d < room) room = d; if(room < Z) break; }
+    if(room < Z) continue;
+    if(looks.some(t => Math.hypot(t[0] - ma, t[1] - mb) < h + 30)) continue;   // (and not where the customers stand to look at things)
+    /* (no fixture's corner inside the square zone either) */
+    let inZone = false; for(const q of fix){ for(let a = ma - Z; a <= ma + Z && !inZone; a += 8) for(let b = mb - Z; b <= mb + Z && !inZone; b += 8) if(walkinSolidDist(q, a, b) <= 0) inZone = true; if(inZone) break; }
+    if(inZone) continue;
+    const sd = post[0] < ma ? -1 : 1, meet = [ma + sd*46, mb];
+    if(meet[0] < WALKIN_R || meet[0] > G.W - WALKIN_R) continue;
+    const score = Math.min(room, 200) - Math.hypot(meet[0] - post[0], meet[1] - post[1])*0.08;
+    if(!best || score > best.score) best = { score, ma, mb, meet, sd };
   }
+  if(!best){ why.push('no open floor away from the till'); return null; }
+  let way = null; try { way = walkinPath(R, post, best.meet, []); } catch(e){}
+  if(!way){ why.push('no way for the keyholder'); return null; }
+  pk._drop = { mat: [best.ma, best.mb], meet: best.meet, path: [post].concat(way.map(q => [q[0], q[1]])), dir: -best.sd };
+  (L.keep || (L.keep = [])).push([best.ma - h - 8, best.ma + h + 8, best.mb - h - 8, best.mb + h + 8]);   // (no customer stops on the mat)
+  return pk._drop;
   return null;
 }
-/* THE SHOPS THAT TAKE DELIVERIES (2026-11-30): each must keep a clear drop at its counter's end -- one that loses it (a prop set down in its
-   way) is the page error. The others have a fixture at their counter's open end and the wall at the other: no deliveries there until a
-   layout gives one room (Tidewater Tea House, Low Tide Juice Bar, Surfside Fitness, Cove Pottery, Pelican Pets, Sandpiper Suds). A new shop
-   walk-in with a drop joins this list */
-const SHOP_DROP_SHOPS = ['Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Seabreeze Florist', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys',
-  'Cove Creamery', 'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Brew & Bolt', 'Pelican Harbor'];
+/* THE SHOPS THAT TAKE DELIVERIES (2026-11-30): every shop walk-in with a keyholder (not a house); each must keep a clear drop -- one that
+   loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
+const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
+  'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'Brew & Bolt', 'Pelican Harbor'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -19288,7 +19288,7 @@ function shopDropAddress(dateStr, runIndex, shop, from){
   if(!SHOP_DROP.force && rr() >= SHOP_DROP.share) return null;
   const cand = [];
   for(const pk of POCKETS){
-    if(!pk.walkin || !pk.from || pk.from === shop) continue;
+    if(!pk.walkin || !pk.from || pk.from === shop || !SHOP_DROP_SHOPS.includes(pk.from)) continue;
     const keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn), spot = keeper && shopDropSpot(pk);
     if(!spot) continue;
     if(typeof shopGwLockedOut === 'function' && shopGwLockedOut(pk.from)) continue;

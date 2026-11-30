@@ -143,10 +143,11 @@
   Every point through `W` (no hand projection; maps through `bendXY`); the bend fixed to the world, the camera on his bent place; every
   cull padded by the bend's reach; big pieces laid in small ones; cached pieces painted about their bent anchor; street props moved
   whole, never sheared; a multi-block landmark laid out from its real blocks. Check with no flag and with `?bend=0`.
-- Delivery drops in shops (Sir, 2026-11-30: "make a rule not to place props too close to the drop off"): a shop's deliveries are handed
-  over at the END of its counter (never the till, where customers stand), the keyholder coming round to meet him side by side. Nothing
-  stands within the mat and 24 more round it (`shopDropSpot`, `SHOP_DROP_CLEAR`); a shop in `SHOP_DROP_SHOPS` that loses its clear drop is
-  a page error at boot. Leave room at a new shop's counter's open end. Walk-in shop recipe 6a.
+- Delivery drops in shops (Sir, 2026-11-30: "make a rule not to place props too close to the drop off"; "out of the way and there is plenty
+  of space"): a shop's deliveries are handed over on its most open floor, away from the till and its browsers and off the door's lane
+  (`shopDropSpot`), the keyholder coming over to meet him side by side. Nothing stands within the mat and 24 more round it
+  (`SHOP_DROP_CLEAR`); a shop in `SHOP_DROP_SHOPS` that loses its clear drop is a page error at boot. Leave open floor in a new shop.
+  Walk-in shop recipe 6a.
 - Changes that depend on saved state: say so, and give a console line to seed it
   (the artifact boots with empty localStorage).
 - No secondary grass: a house, shop or landmark never paints its own lawn over the
