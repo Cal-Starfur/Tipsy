@@ -103476,8 +103476,8 @@ function cplFillGround(scene, g){
   rect(P.WALK, 0xa59c86, 0.5, 6); rect(P.WALK, 0xc4bba4, 0.6, 0);
   /* the park's paths and terrace (on the lot's own lawn: no plate of grass) */
   const Q = CPL_PARK;
-  for(const r of [Q.ENTRY, Q.CROSS, Q.KPATH, Q.TPATH]) rect(r, 0xd2cec2, 0.7, 0);
-  rect(Q.TERRACE, 0xb3aea2, 0.7, 8); rect(Q.TERRACE, 0xd8d3c6, 0.8, 0);
+  for(const r of [Q.ENTRY, Q.CROSS, Q.KPATH, Q.TPATH]){ rect(r, 0xd2cec2, 0.7, 0); scene.slabRect(g, r.x0, r.y0, r.x1, r.y1, scene.d, 0.7); }   // (concrete: the sidewalk's slabs)
+  rect(Q.TERRACE, 0xb3aea2, 0.7, 8); rect(Q.TERRACE, 0xd8d3c6, 0.8, 0); scene.slabRect(g, Q.TERRACE.x0, Q.TERRACE.y0, Q.TERRACE.x1, Q.TERRACE.y1, scene.d, 0.8);
   rect(P.PATH, 0xa59c86, z1 + 0.5, 6); rect(P.PATH, 0xc4bba4, z1 + 0.6, 0);
 }
 /* ITS PEOPLE: the ranger at her kiosk (a post: she glances about), the maintenance hand walking the stair and the shelf
@@ -115422,9 +115422,9 @@ class WorldScene extends Phaser.Scene {
       if(Math.abs(x0 - this.camX) + Math.abs(y0 - this.camY) > tileSpan) return;
       const P = [this.W(x0, y0, zf(y0)), this.W(x0 + T, y0, zf(y0)), this.W(x0 + T, y0 + T, zf(y0 + T)), this.W(x0, y0 + T, zf(y0 + T))];
       if(!onScreen(P)) return;
-      this.quadOn(g, P, t0.p === 0 ? PAVE : PAVEB);
-      this.edgeOn(g, P, PAVEEDGE, 1);
+      this.paveSlabOn(g, P, SVD, x0 + TILE, y0 + TILE);   // (the sidewalk's own slab, in the estate's paving: joints, not just the tile's outline)
     };
+    const SVD = Object.assign({}, this.d, { pave: PAVE, paveB: PAVEB, paveEdge: PAVEEDGE });
     /* qg: the graphics Q lays into -- the ground's, except while a body
        re-lays a terrace block over itself (see THE BLOCKS STAND IN FRONT) */
     let qg = g;
@@ -115813,6 +115813,7 @@ class WorldScene extends Phaser.Scene {
       /* the path up from the walk to the gate */
       const wk = S.walks[0];
       rc(tc.gate[0], tc.gate[1], wk.y1, tc.y0, .42, 0xcfc9ba);
+      this.slabRect(g, tc.gate[0], wk.y1, tc.gate[1], tc.y0, this.d, z + .42);   // (in slabs, the sidewalk's own)
     };
     const drawDrives = k => { for(const d of S.drives){
       if(S.z.indexOf(d.z) !== k) continue;
@@ -116715,6 +116716,32 @@ class WorldScene extends Phaser.Scene {
      (u along pts[0]->pts[1], v along pts[0]->pts[3]) map to the screen affinely: no W per detail. Ground pass only (the ground
      cache paints it once). In order: the slab's tone, its outline (the walk's edge and the joints), a patch or a stain, the
      quarter scoring, a utility cover, and last the control joint along its two far edges -- a dark groove with a lit lip. */
+  /* SLABS ON A WALK THAT IS NOT A SIDEWALK (Sir, 2026-11-29: "lets give the ones with no joints joints including the tiles only. leave all
+     the loose surfaces alone"): the sidewalk's own slab (paveSlabOn) laid on other paved walks, in the city's paving (d).
+     slabRun: along a run from (ax, ay) to (bx, by), hw either side, square slabs a walk wide (a park walk's pour), the last one cut short.
+     slabArea: over a convex world polygon, on the paving lattice (T2, as the sidewalks: ground kit G9), a cut slab held to the shape. */
+  slabRun(g, ax, ay, bx, by, hw, d, z = 0){
+    const L = Math.hypot(bx - ax, by - ay); if(L < 1) return;
+    const ux = (bx - ax)/L, uy = (by - ay)/L, nx = -uy*hw, ny = ux*hw, len = Math.max(T2*0.75, 2*hw);
+    for(let t = 0; t < L - 1; t += len){ const t1 = Math.min(L, t + len), x0 = ax + ux*t, y0 = ay + uy*t, x1 = ax + ux*t1, y1 = ay + uy*t1;
+      const pts = [this.W(x0 - nx, y0 - ny, z), this.W(x1 - nx, y1 - ny, z), this.W(x1 + nx, y1 + ny, z), this.W(x0 + nx, y0 + ny, z)];
+      if(!this.ptsOnScreen(pts)) continue;
+      this.paveSlabOn(g, pts, d, (x0 + x1)/2, (y0 + y1)/2); }
+  }
+  slabArea(g, poly, d, z = 0){
+    let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
+    for(const q of poly){ X0 = Math.min(X0, q.x); X1 = Math.max(X1, q.x); Y0 = Math.min(Y0, q.y); Y1 = Math.max(Y1, q.y); }
+    const ar = P => { let A = 0; for(let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; A += a.x*b.y - b.x*a.y; } return Math.abs(A)/2; };
+    for(let y = Math.floor(Y0/T2)*T2; y < Y1; y += T2) for(let x = Math.floor(X0/T2)*T2; x < X1; x += T2){
+      const sq = [{ x, y }, { x: x + T2, y }, { x: x + T2, y: y + T2 }, { x, y: y + T2 }], c = clipConvex(sq, poly);
+      if(!c) continue;
+      const pts = sq.map(q => this.W(q.x, q.y, z));
+      if(!this.ptsOnScreen(pts)) continue;
+      if(ar(c) > T2*T2*0.995) this.paveSlabOn(g, pts, d, x + TILE, y + TILE);
+      else this.paveSlabOn(clipGraphics(g, c.map(q => this.W(q.x, q.y, z))), pts, d, x + TILE, y + TILE);
+    }
+  }
+  slabRect(g, x0, y0, x1, y1, d, z = 0){ this.slabArea(g, [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], d, z); }
   paveSlabOn(g, pts, d, wx, wy, lane, opt){
     /* ONE SLAB, ONE STYLE (Sir, 2026-11-26: "the art seems different for these slabs vs the originals ... get some consistent
        style to them"): a tilted slab (paveTiltFlush) is drawn by this same drawer on its tilted corners -- opt { light: -1..1,
@@ -118895,7 +118922,7 @@ class WorldScene extends Phaser.Scene {
      lines and the pod's painted bay, a kerb edging where it meets the sand */
   fillFishMarketGround(g){
     const P = FM_PLAN, pal = (this.route && this.route.pal) || {};
-    const pave = { a: pal.pave || 0xc9c3b4, b: pal.paveB || 0xbfb9aa, edge: pal.paveEdge || 0xa8a294 };
+    const pave = { a: pal.pave || 0xc9c3b4, b: pal.paveB || 0xbfb9aa, edge: pal.paveEdge || 0xa8a294, slab: true };   // (in slabs: slabRect)
     const floor = { a: 0xcfd0ca, b: 0xc8c9c3 }, yard = { a: 0xbab8b0, b: 0xb3b1a9 };
     this.fillBlockInterior(g, { x0: P.X0, x1: P.X1, y0: P.TOE, y1: P.Y1 }, pave);
     this.fillBlockInterior(g, { x0: P.X0, x1: P.TX1, y0: P.Y0, y1: P.TOE }, yard);
@@ -119086,6 +119113,7 @@ class WorldScene extends Phaser.Scene {
     rect(P.X0, P.X1, P.Y0, P.Y1, 0xb3afa5, 0.5);                                         // the pad's edge band (under the fence)
     rect(P.X0 + 40, P.X1 - 40, P.Y0 + 40, P.Y1 - 40, 0xcdcac2, 0.6);                     // the pad
     rect(P.GX0, P.GX1, P.Y0, P.Y0 + 40, 0xcdcac2, 0.6); rect(P.GX0, P.GX1, P.Y1 - 40, P.Y1, 0xcdcac2, 0.6);   // through the gateways
+    this.slabRect(g, P.X0 + 40, P.Y0 + 40, P.X1 - 40, P.Y1 - 40, this.d, 0.6);           // the pad in slabs, the sidewalk's own (the bowl is cut over it)
     /* the bowl: rings (u 0 at the rim, 1 at the floor's edge) by n round */
     const B = P.BOWL, R = skBowlRim(), n = R.length, NR = 8, ring = [];
     for(let k = 0; k <= NR; k++){
@@ -119177,6 +119205,10 @@ class WorldScene extends Phaser.Scene {
     rect(P.PATH.x0 + 8, P.PATH.x1 - 8, P.Y1, 8652, 0xa27850, 0.7);                   // the path's chips, the trail's own
     rect(P.PAV.x0 - 14, P.PAV.x1 + 14, P.PAV.y0 - 14, P.PAV.y1 + 14, 0xd2cec2, 0.7); // the pavilion's slab
     { const F0 = P.FOUNT, pts = []; for(let k = 0; k < 24; k++){ const a = k/24*Math.PI*2; pts.push(this.W(F0.x + 20 + Math.cos(a)*78, F0.y + 20 + Math.sin(a)*78, 0.7)); } quad(pts, 0xcfc9bb); }
+    /* the concrete in slabs, the sidewalk's own (slabRect / slabArea): the pen's pad, the pavilion's slab, the fountain's apron */
+    this.slabRect(g, P.PEN.x0, P.PEN.y0, P.PEN.x1, P.Y1, this.d, 0.7);
+    this.slabRect(g, P.PAV.x0 - 14, P.PAV.y0 - 14, P.PAV.x1 + 14, P.PAV.y1 + 14, this.d, 0.7);
+    { const F0 = P.FOUNT; this.slabArea(g, Array.from({ length: 24 }, (_, k) => { const a = k/24*Math.PI*2; return { x: F0.x + 20 + Math.cos(a)*78, y: F0.y + 20 + Math.sin(a)*78 }; }), this.d, 0.7); }
     /* the chips' flecks, fixed */
     if(!P._specks){ const rr = mulberry32(0x9a7d0), out = []; for(let k = 0; k < 900; k++){ out.push(P.X0 + 10 + rr()*(P.X1 - P.X0 - 20), P.Y0 + 10 + rr()*(P.Y1 - P.Y0 - 20), rr() < 0.5 ? 0xc49a68 : 0x7d5634); } P._specks = out; }
     const K = this.K, sp = P._specks;
@@ -120481,6 +120513,7 @@ class WorldScene extends Phaser.Scene {
        path should be the same as the sidewalk grey color") */
     for(const r of pk.paths) rect({ x0: r.x0 - 14, x1: r.x1 + 14, y0: r.y0 - 14, y1: r.y1 + 14 }, 0.8, 0xa8a294);
     for(const r of pk.paths) rect(r, 1, 0xc9c3b4);
+    for(const r of pk.paths) this.slabRect(g, r.x0, r.y0, r.x1, r.y1, this.d, 1);   // (the sidewalk's own slabs: slabRect)
     /* the statue's circle: flagstones in two rings, a granite kerb */
     { const S = pk.statue;
       ring(S.x, S.y, S.r + 16, 1, 40, 0xa8a294);   // its kerb, the paths' edging grey
@@ -120694,10 +120727,9 @@ class WorldScene extends Phaser.Scene {
     { const bw = hg.beachWalk;
       rect(bw.west, 0.4, PLANK); rect(bw.south, 0.4, PLANK);
       faceS(hg.quay.x0, hg.quay.x1, hg.quay.y1, 0.4, 6, TIMBER);
-      /* the bend's outer square: the city's own checker paving */
+      /* the bend's outer square: the city's own slabs */
       const cr = bw.corner, d = this.d;
-      for(let x = cr.x0; x < cr.x1 - 1; x += CELL) for(let y = cr.y0; y < cr.y1 - 1; y += CELL)
-        rect({ x0: x, x1: Math.min(cr.x1, x + CELL), y0: y, y1: Math.min(cr.y1, y + CELL) }, 0, paveParity(x + 1, y + 1) === 0 ? d.pave : d.paveB);
+      this.slabRect(g, cr.x0, cr.y0, cr.x1, cr.y1, d);   // (in slabs, the sidewalk's own: joints, not a bare checker)
     }
     /* the finger docks: deck, and the near face of each */
     for(const f of hg.fingers){
@@ -125657,6 +125689,7 @@ class WorldScene extends Phaser.Scene {
   fillBlockInterior(g, blk, tone, edges = 0){
     if(tone === GRASS || tone === ROUGH || tone.mow) return this.turfFill(g, blk, tone, edges);   // a lawn: turf (THE GRASS PASS)
     if(tone === PLAZA) return this.courtyardFill(g, blk);                                             // a shops' yard (THE COURTYARDS)
+    if(tone.slab) return this.slabRect(g, blk.x0, blk.y0, blk.x1, blk.y1, this.d);                   // a paved walk: the sidewalk's own slabs (slabRect)
     /* ONE WORLD CHECKER (2026-09-22, Sir: "unify grass... so its all one
        thing"). Tiles used to start at each rect's own x0/y0, so every
        block, park strip and exterior lot laid its own checker at its own
@@ -128077,6 +128110,24 @@ class WorldScene extends Phaser.Scene {
         if(sh.t === "seg") fillW(band(sh, sh.hw + E), m.edge);
         else if(sh.t === "disc") fillW(disc(sh.x, sh.y, sh.r + E), m.edge);
         else ring(sh.x, sh.y, sh.r0 - E, sh.r1 + E, m.edge);
+      }
+      /* a concrete park: slabs, the sidewalk's own (slabRun / slabArea), each walk a run held to its clip, the plaza on the lattice,
+         the ring a slab per stretch round it */
+      if(m.joint){ const d = this.d, dz = (x, y, r) => Array.from({ length: 36 }, (_, k) => { const t = k/36*Math.PI*2; return { x: x + Math.cos(t)*r, y: y + Math.sin(t)*r }; });
+        for(const sh of c.shapes){
+          if(sh.t === "seg"){ const C = sh.clip, L = Math.hypot(sh.x1 - sh.x0, sh.y1 - sh.y0) || 1, nx = -(sh.y1 - sh.y0)/L*sh.hw, ny = (sh.x1 - sh.x0)/L*sh.hw;
+            const P = clipConvex([{ x: sh.x0 - nx, y: sh.y0 - ny }, { x: sh.x1 - nx, y: sh.y1 - ny }, { x: sh.x1 + nx, y: sh.y1 + ny }, { x: sh.x0 + nx, y: sh.y0 + ny }],
+                                 [{ x: C.x0, y: C.y0 }, { x: C.x1, y: C.y0 }, { x: C.x1, y: C.y1 }, { x: C.x0, y: C.y1 }]);   // (the walk held to its cell, as its band is)
+            if(!P) continue;
+            const PS = P.map(q => this.W(q.x, q.y, z)); if(!this.ptsOnScreen(PS)) continue;
+            this.slabRun(clipGraphics(g, PS), sh.x0, sh.y0, sh.x1, sh.y1, sh.hw, d, z); }
+          else if(sh.t === "disc") this.slabArea(g, dz(sh.x, sh.y, sh.r), d, z);
+          else { const N = Math.max(12, Math.round(2*Math.PI*(sh.r0 + sh.r1)/2/(sh.r1 - sh.r0)));
+            for(let k = 0; k < N; k++){ const t0 = k/N*Math.PI*2, t1 = (k + 1)/N*Math.PI*2;
+              const pts = [[sh.r0, t0], [sh.r1, t0], [sh.r1, t1], [sh.r0, t1]].map(([r, t]) => this.W(sh.x + Math.cos(t)*r, sh.y + Math.sin(t)*r, z));
+              if(this.ptsOnScreen(pts)) this.paveSlabOn(g, pts, d, sh.x + Math.cos((t0 + t1)/2)*(sh.r0 + sh.r1)/2, sh.y + Math.sin((t0 + t1)/2)*(sh.r0 + sh.r1)/2); } }
+        }
+        continue;
       }
       for(const sh of c.shapes){
         if(sh.t === "seg") fillW(band(sh, sh.hw), m.top);
@@ -130983,7 +131034,7 @@ class WorldScene extends Phaser.Scene {
     /* BEACH ACCESS WALKS: paved over the lot where one crosses it */
     const grid = this.route && this.route.grid;
     if(WORLDGEN_COAST && grid && lot.rv.x < -0.5){
-      const pal = this.route.pal || {}, tone = { a: pal.pave || 0xc9c3b4, b: pal.paveB || 0xbfb9aa, edge: pal.paveEdge || 0xa8a294 };
+      const pal = this.route.pal || {}, tone = { a: pal.pave || 0xc9c3b4, b: pal.paveB || 0xbfb9aa, edge: pal.paveEdge || 0xa8a294, slab: true };   // (in slabs: slabRect)
       for(const st of lifeguardStations(grid)){
         const y0 = Math.max(lot.oy, st.y - BEACH_ACCESS_HW), y1 = Math.min(lot.oy + lot.len, st.y + BEACH_ACCESS_HW);
         if(y1 - y0 > 0.5) this.fillBlockInterior(g, { x0: -WG_COAST.EXT*BLOCK, x1: -ROAD_HALF - SIDEWALK_W, y0, y1 }, tone);
