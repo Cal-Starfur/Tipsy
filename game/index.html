@@ -141993,8 +141993,8 @@ class WorldScene extends Phaser.Scene {
         arm(-farSd);
         if(!faceUs) back();
       } }));
-      /* FULLY EQUIPPED (Sir, 2026-11-30: "make the cabin fully equiped"): the dash with two screens stood on it and a row of switches, the pilot's
-         yoke on its column (the left front seat), a centre console between the front seats with the throttle levers and buttons, a screen on its
+      /* FULLY EQUIPPED (Sir, 2026-11-30: "make the cabin fully equiped"): the dash with two screens stood on it and a row of switches, no yoke (Sir, 2026-11-30: "the ship doesnt need a steering wheel"),
+         a centre console between the front seats with the throttle levers and buttons, a screen on its
          back for the rear seat, and an oxygen tank and an extinguisher strapped either side of the rear seat */
       const dc = n => n[2] > 0.3 ? shadeC(C.dash, 1.2) : Math.abs(n[1]) > 0.6 ? shadeC(C.dash, 0.8) : shadeC(C.dash, 0.95);
       const dA = capA1 - 40, screen = (a0, b0, b1, h0, h1, lean, glow) => {   // (a panel stood on the dash, leaning back toward the seats; its face toward the cabin, -a)
@@ -142006,12 +142006,6 @@ class WorldScene extends Phaser.Scene {
         if(sees(-1, 0, 0.3)) for(let k = 0; k < 7; k++){ const bb = -24 + k*8, col = [0x5fd0e8, 0xe8b23a, 0x7ee06a, 0xd9493a, 0x7ee06a, 0xe8b23a, 0x5fd0e8][k];
           Q([P(dA + 0.6, bb - 2.4, 109), P(dA + 0.6, bb + 2.4, 109), P(dA - 0.4, bb + 2.4, 105), P(dA - 0.4, bb - 2.4, 105)], col); }
         screen(dA + 8, -30, -4, 110, 128, 6, 0x1f5a6e); screen(dA + 8, 4, 30, 110, 128, 6, 0x2a4f3a);
-      } };
-      /* the yoke: a column out of the dash to the left front seat, a U-shaped wheel on it */
-      const pilotB = seatAt[0][0], yokeP = { d: depth(dA - 10, pilotB, 112), draw: () => {
-        solid(prismB([[dA - 16, 108], [dA + 2, 106], [dA + 2, 110], [dA - 16, 112]], pilotB - 1.6, pilotB + 1.6), 0x3a3f4a, () => 0x3a3f4a);
-        const ya = dA - 17, ring = []; for(let k = 0; k <= 10; k++){ const an = Math.PI*(1.1 + 0.8*k/10); ring.push([pilotB + Math.cos(an)*10, 112 - Math.sin(an)*8]); }
-        for(let k = 0; k < ring.length - 1; k++){ const [b0, h0] = ring[k], [b1, h1] = ring[k + 1]; solid(prismB([[ya - 1.5, Math.min(h0, h1) - 1.2], [ya + 1.5, Math.min(h0, h1) - 1.2], [ya + 1.5, Math.max(h0, h1) + 1.2], [ya - 1.5, Math.max(h0, h1) + 1.2]], Math.min(b0, b1) - 0.6, Math.max(b0, b1) + 0.6), 0x23272f, () => 0x23272f); }
       } };
       /* the centre console between the front seats: its box, two throttle levers with knobs, buttons; a small screen on its back */
       const fsA = seatAt[0][2], ccP = { d: depth(fsA + 8, 0, 96), draw: () => {
@@ -142029,7 +142023,7 @@ class WorldScene extends Phaser.Scene {
         solid(prismH(ring2(R*0.3), h1, h1 + 4), 0x23272f, () => 0x2a2f38);
         solid(prismH(ring2(R + 0.5), h1 - 22, h1 - 18), band, n => n[2] > 0.6 ? shadeC(band, 1.1) : band);
       } });
-      paint([consoleP, yokeP, ccP, tank(-50, 7, 140, 0xb7bcc2, BL), tank(50, 5.5, 118, 0xd23a32, 0x23272f)].concat(seats));
+      paint([consoleP, ccP, tank(-50, 7, 140, 0xb7bcc2, BL), tank(50, 5.5, 118, 0xd23a32, 0x23272f)].concat(seats));
     };
     /* THE MAIN THRUSTER (Sir, 2026-11-30: "the grate in the back needs to be a central rear thruster"): out of the middle of the tail, a white
        housing, a blue cuff flared to its mouth, the dark throat and the jet; behind the body from the front, over its tail from behind */
