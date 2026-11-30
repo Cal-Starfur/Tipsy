@@ -1953,6 +1953,12 @@ const FIGHT_MOVES = {
               [0.5, { lift: [0.54, 0.48], bend: [1.4, 1.3], armOut: [0.1, 0.1], legs: [[0.3, 0.35], [-0.2, 0.3]], drop: 6, waist: 0.13, twist: 0.08 }], [1, { lift: [0.5, 0.5], bend: [1.35, 1.35], armOut: [0.1, 0.1], legs: [[0.25, 0.3], [-0.25, 0.3]], drop: 5, waist: 0.1, twist: 0 }]] },   /* (24 behind him: the hands land on his chest) */
   held:     { ms: 600, loop: true, keys: [[0, { lift: [0.08, 0.08], bend: [0.35, 0.35], armOut: [0.04, 0.04], legs: [[0.2, 0.25], [-0.15, 0.25]], drop: 3, twist: 0.2, headTilt: -0.2 }],
               [0.5, { lift: [0.12, 0.06], bend: [0.45, 0.3], armOut: [0.04, 0.04], legs: [[0.05, 0.3], [-0.3, 0.2]], drop: 2, twist: -0.2, waist: 0.1, headTilt: 0.15 }], [1, { lift: [0.08, 0.08], bend: [0.35, 0.35], armOut: [0.04, 0.04], legs: [[0.2, 0.25], [-0.15, 0.25]], drop: 3, twist: 0.2, headTilt: -0.2 }]] },
+  /* THE BACK ELBOW (Sir, 2026-11-30: "if im being held i need the punch to turn to elbow so i can knock him off of my back"): out of the hug --
+     the shoulders wound forward, then turned hard back, the punching arm's elbow driven back and up into the one behind him, its forearm folded */
+  elbow:    { ms: 480, hit: 0.55, keys: [[0, { lift: [0.08, 0.08], bend: [0.35, 0.35], armOut: [0.04, 0.04], legs: [[0.2, 0.25], [-0.15, 0.25]], drop: 3 }],
+              [0.3, { lift: [0.15, 0.45], bend: [0.5, 1.7], armOut: [0.04, 0.1], legs: [[0.2, 0.3], [-0.15, 0.3]], drop: 5, twist: 0.35, waist: 0.12 }],
+              [0.55, { lift: [0.25, -0.85], bend: [0.6, 2.3], armOut: [0.04, 0.2], legs: [[0.1, 0.3], [-0.3, 0.35]], drop: 6, twist: -0.7, waist: -0.1, headTilt: -0.15 }],
+              [1, FIGHT_GUARD]] },
   /* (the drill off his hip and up, and back down onto it: the hand down at the hip, where it takes it, then up to the drill's own pose) */
   draw:     { ms: 520, hold: 'drill', holdFrom: 0.38, keys: [[0, FIGHT_GUARD], [0.38, { lift: [0.5, 0.08], bend: [1.3, 0.25], armOut: [0, 0.12], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 5, waist: 0.1, twist: -0.25 }],
               [1, { lift: [1.25, 1.42], bend: [0.6, 0.15], legs: [[0.3, 0.3], [-0.2, 0.25]], drop: 4, waist: 0.12, twist: 0.12 }]] },
@@ -108104,8 +108110,8 @@ function twkStandoffNext(){
 /* THE BRAWL (Sir, 2026-11-30: "a 3-on-1 brawl in the game's own iso view, like an old arcade brawler"): in front of the Tweakers' house, where the
    standoff ends. Gideon walks on the stick and fights on the buttons (Punch / Kick / Block: twkFightUi, big for the iPad; J K L on a keyboard);
    the three are not afraid of him -- they circle him in guard and take turns coming in (punch, hook, kick, tackle). Their special: one grabs him
-   from behind (the bear hug: hug / held, fightQueueHug) while the driller draws, drills (sparks, his health running down) and stows; he breaks free
-   by mashing any button. A blow lands at its move's `hit` within reach: the one hit plays 'hit'; at no health 'knockdown', then 'down' where they
+   from behind (the bear hug: hug / held, fightQueueHug) while the driller draws, drills (sparks, his health running down) and stows; held, his Punch
+   is a back elbow (FIGHT_MOVES.elbow) that knocks the grabber off his back. A blow lands at its move's `hit` within reach: the one hit plays 'hit'; at no health 'knockdown', then 'down' where they
    fell. All three down: twkWin (they lie where they fell). Gideon down: twkLose, from him lying where he fell. Gideon is the player all through --
    drawn by his own draw, ow.fightPose his pose (drawFleetAvatarAt) */
 const TWK_BRAWL = { gHp: 100, fHp: 45, ring: 112, walkV: 0.13, foeV: 0.1, inV: 0.15, push: 42, arena: 330,
@@ -108114,7 +108120,7 @@ const TWK_BRAWL = { gHp: 100, fHp: 45, ring: 112, walkV: 0.13, foeV: 0.1, inV: 0
   /* theirs: [reach, damage]; between turns, ms */
   foe: { punch: [60, 7], hook: [60, 9], kick: [76, 9], tackle: [70, 11] }, turnMs: [650, 1300], blockK: 0.2,
   /* the hug and the drill: when the first comes, between them; the driller stands DD in front of him; DPS while it bites; the mash to break free */
-  hugAt: 6500, hugGap: [9000, 12000], DD: 80, drillDps: 10, drillMaxMs: 3600, mash: 7, mashDecay: 1.6, freeHurt: 6, freeBack: 40,
+  hugAt: 6500, hugGap: [9000, 12000], DD: 80, drillDps: 10, drillMaxMs: 3600, mash: 7, mashDecay: 1.6, freeHurt: 8, freeBack: 40,
   winAt: 1400, loseAt: 1500 };
 function twkBrawl(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow || R.stage !== 'standoff') return;
@@ -108158,7 +108164,8 @@ function twkBrawlStep(scene, ow, sx, sy, mag, dt){
 function twkFightBtn(k, down){
   const scene = scn(), R = TWK, B = R.brawl; if(!scene || R.stage !== 'brawl' || !B || B.hp <= 0) return;
   const now = scene.time.now, ow = scene.ow;
-  if(B.held){ if(down){ B.mash += 1; B.heave = now; if(typeof sfxThump === "function") sfxThump(0.08); } return; }
+  /* (held: Punch is a back elbow -- landed, it knocks him off his back; the other buttons do nothing) */
+  if(B.held){ if(down && k === 'punch' && !B.act) B.act = twkAct('elbow', now); return; }
   if(k === 'block'){ B.blk = down ? (B.blk || now) : 0; return; }
   if(!down || B.act || B.blk) return;
   let id = k;
@@ -108209,7 +108216,8 @@ function twkBrawlTick(scene, ow, now, dt){
     if(u >= 1 && B.hp > 0){ if(B.act.id === 'punch' || B.act.id === 'hook') B.lastPunch = now; B.act = null; } }
   /* HELD: the heave against it (the mash, wearing off), free at TWK_BRAWL.mash */
   if(B.held){ B.mash = Math.max(0, B.mash - T.mashDecay*dt/1000); ow.yaw = B.held.phi;
-    if(B.mash >= T.mash || now - B.held.t0 > T.drillMaxMs + 1600){ const gm = R.gang.find(m => m.f && m.f.st === 'hug'); twkHugEnd(scene, now, B.mash >= T.mash ? gm : null); } }
+    if(B.act && B.act.id === 'elbow' && !B.act.landed && twkActU(B.act, now) >= B.act.hit){ B.act.landed = true; const gm = R.gang.find(m => m.f && m.f.st === 'hug'); if(typeof sfxThump === "function") sfxThump(0.35); twkHugEnd(scene, now, gm); }
+    else if(now - B.held.t0 > T.drillMaxMs + 1600) twkHugEnd(scene, now, null); }
   /* HIS POSE (drawn by his own draw: ow.fightPose) */
   if(B.hp <= 0){ const k = (now - B.kd)/FIGHT_MOVES.knockdown.ms; ow.fightPose = k < 1 ? fightPose('knockdown', k) : FIGHT_DOWN; }
   else if(B.act) ow.fightPose = fightPose(B.act.id, twkActU(B.act, now));
@@ -108284,7 +108292,7 @@ function twkFightUi(on){
   if(!on){ if(el) el.classList.add('hidden'); return; }
   if(!el){ el = document.createElement('div'); el.id = 'twkFight'; el.className = 'hidden';
     el.innerHTML = '<div class="tfBars"><div class="tfBar tfMe"><span>GIDEON</span><i><b></b></i></div><div class="tfFoes"></div></div>'
-      + '<div class="tfMash">Break free! Tap!</div>'
+      + '<div class="tfMash">Elbow him!</div>'
       + '<div class="tfBtns"><button data-k="block">Block</button><button data-k="kick">Kick</button><button data-k="punch">Punch</button></div>';
     document.body.appendChild(el);
     for(const b of el.querySelectorAll('button')){ const k = b.dataset.k;
@@ -108303,6 +108311,7 @@ function twkFightUiTick(B, now){
   const me = el.querySelector('.tfMe b'); if(me) me.style.width = (100*B.hp/TWK_BRAWL.gHp).toFixed(1) + '%';
   const fs = el.querySelectorAll('.tfFoe b'); TWK.gang.forEach((m, i) => { if(fs[i] && m.f) fs[i].style.width = (100*m.f.hp/TWK_BRAWL.fHp).toFixed(1) + '%'; });
   el.classList.toggle('held', !!B.held);
+  const pb = el.querySelector('[data-k=punch]'), lb = B.held ? 'Elbow' : 'Punch'; if(pb && pb.textContent !== lb) pb.textContent = lb;   // (held: the punch is an elbow)
 }
 /* CUT SCENE 3, GIDEON WINS (Sir, 2026-11-30): the three go down where they stand -- knocked back off their feet, and they stay down; one groans
    "Okay, okay! Take your toaster."; the garage door rolls up on their van, its side door slides open, and Tipsey rolls out of the garage, down the
