@@ -108844,6 +108844,37 @@ function twkBrawl(){
     if(m === R.brawl.drill) m.f.act = { id: 'stow', t0: now, ms: FIGHT_MOVES.stow.ms }; });   // (the driller puts the drill back on his belt: it comes out for the hug)
   twkFightUi(true);
 }
+/* A LINK STRAIGHT TO THE FIGHT (Sir, 2026-11-30: "i need a link to the fight to play test"): ?twk=fight (or ?twk=standoff, to stop at its cards)
+   runs the mission's own way there by itself -- the gang pops by him and takes Tipsey, the drive to the hideout skipped, the garage shut, the SOS
+   taken in the back room, Gideon stood on the hideout's mat -- then the standoff's cards and Fight!. Nothing is saved (the save point is the run's) */
+(function(){
+  let q = null; try { q = new URLSearchParams(location.search).get('twk'); } catch(e){}
+  if(q !== 'fight' && q !== 'standoff') return;
+  const t0 = Date.now(); let set = false, last = '', soT = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 240000) return;
+    setTimeout(tick, 250);
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world'); if(!(s && s.route && s.ow)) return;
+      if(window.garageClose && document.body.classList.contains('tpGarage') && TWK.stage !== 'garage') { window.garageClose(); return; }
+      const R = TWK, now = s.time.now;
+      if(!set){ if(s.state !== 'play') return; set = true;
+        tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; R.next = 0;
+        const L = twkLurks(s)[0]; if(L) owStandUpAt(s, L.door.x + 200, L.door.y + 200, 0); return; }
+      if(R.stage !== last){ last = R.stage; soT = 0; }
+      if(R.stage === 'away' && R.route && now - R.t0 < R.route.ms - 200) R.t0 = now - R.route.ms + 100;   // (the drive skipped)
+      else if((R.stage === 'garage' || R.stage === 'sos') && document.body.classList.contains('tpGarage')) window.garageClose();
+      else if(R.stage === 'sos'){ const B = twkSosBay(); if(B && Math.hypot(s.ow.px - B.x, s.ow.py - B.y) > 20) owStandUpAt(s, B.x, B.y, 0); }
+      else if(R.stage === 'sosCut' && R.cutCard) twkSosGo();
+      else if(R.stage === 'rescue'){ const B = twkHouseBay(); if(B && Math.hypot(s.ow.px - B.x, s.ow.py - B.y) > 20) owStandUpAt(s, B.x, B.y, 0); }
+      else if(R.stage === 'standoff' && q === 'fight' && R.so){
+        if(R.so.ph === 'line1') twkStandoffNext();
+        else if(R.so.ph === 'line2'){ if(!soT) soT = now; else if(now - soT > TWK_SO.drawMs + 600) twkBrawl(); } }
+      else if(R.stage === 'brawl' || R.stage === 'won' || R.stage === 'lost') return;
+    } catch(e){}
+  };
+  setTimeout(tick, 1000);
+})();
 /* the brawl's moves for one fighter: { id, t0, ms, hit, landed } */
 function twkAct(id, now, extra){ const M = FIGHT_MOVES[id]; return Object.assign({ id, t0: now, ms: M.ms, hit: M.hit, landed: false }, extra || {}); }
 function twkActU(a, now){ return a ? (now - a.t0)/a.ms : 0; }
