@@ -3905,7 +3905,7 @@ function gideonParts(){
   const band = pick('band') === 'none' ? null : gdHex('band', pick('band'));
   const robot = { joint: gdHex('part', pick('joint')), hand: gdHex('part', pick('hand')), screen: gdHex('screen', pick('screen')), eye: gdHex('eye', pick('eye')),
                   band, pack: gdHex('part', pick('pack')), eyeShape: pick('eyeShape'), mouth: pick('mouth'),
-                  ear: pick('ear') === 'shell' ? shell.c : gdHex('ear', pick('ear')), earStyle: pick('earStyle'), hat: pick('hat'), hatCol: gdHex('hat', pick('hatCol')),
+                  ear: pick('ear') === 'shell' ? shell.c : pick('ear') === 'stock' ? (pick('shell') === 'white' && fin !== 'chrome' ? 0xe4e7ea : gdMix(shell.c, 0xffffff, 0.12)) : gdHex('ear', pick('ear')),   /* (stock ears follow the skin's shell, a shade lighter -- Sir, 2026-11-30: "gideons ears dont change with his skins"; the white shell keeps its own pods) */ earStyle: pick('earStyle'), hat: pick('hat'), hatCol: gdHex('hat', pick('hatCol')),
                   apron: pick('apron'), neck: pick('neck'), badge: pick('badge'), glasses: pick('glasses'), packStyle: pick('packStyle'),
                   outCol: gdHex('hat', pick('outCol')), badgeCol: gdHex('hat', pick('badgeCol')), glassCol: gdHex('hat', pick('glassCol')),
                   decal: pick('decal'), decalCol: gdHex('hat', pick('decalCol')) };
