@@ -110452,7 +110452,8 @@ function twkVanAt(now){
   }
   return { x: p.P.x, y: p.P.y, fdir: p.fd, wheel: 0, parked: true };
 }
-function twkSlideTick(dt){ const R = TWK, s = dt/TWK_CFG.slideMs; R.slide = R.slideTo > R.slide ? Math.min(R.slideTo, R.slide + s) : Math.max(R.slideTo, R.slide - s); }
+function twkSlideTick(dt){ const R = TWK, s = dt/TWK_CFG.slideMs; R.slide = R.slideTo > R.slide ? Math.min(R.slideTo, R.slide + s) : Math.max(R.slideTo, R.slide - s);
+  const r = R.rear || 0, rt = R.rearTo || 0; R.rear = rt > r ? Math.min(rt, r + s*0.8) : Math.max(rt, r - s*0.8); }   // (the rear doors: the street's loading)
 /* a step of one of them toward (tx, ty) at v: straight, else turned aside a little either way (William's step) */
 function twkStep(scene, m, tx, ty, v, dt){
   const W = scene.ow && scene.ow.world, ex = tx - m.x, ey = ty - m.y, L = Math.hypot(ex, ey);
@@ -110582,12 +110583,16 @@ function twkTick(scene, ow){
       return; }
     case 'grab': twkCarryTick(scene, ow, now, dt); return;
     case 'load': {
-      const H = R.hold, D = R.door, k = Math.min(1, (now - R.t0)/600);
-      H.x = D.x + (D.ix - D.x)*k; H.y = D.y + (D.iy - D.y)*k; H.z = C.liftZ*(1 - k) + 8*k; H.aboard = k >= 1;
-      for(const m of R.gang) if(m.carry){ m.x = H.x + m.carry.x; m.y = H.y + m.carry.y; }
+      /* (in at the rear doors: pushed in off their arms into the load bay, the doors swung shut on him; they go back in at the side door) */
+      const H = R.hold, D = R.door, Tl = twkTail(), k = Math.min(1, (now - R.t0)/700), e = k*k*(3 - 2*k);
+      if(Tl){ if(!R.rearIn){ R.rearIn = { x: H.x, y: H.y }; H.yaw = Tl.yaw; }
+        H.x = R.rearIn.x + (Tl.in.x - R.rearIn.x)*e; H.y = R.rearIn.y + (Tl.in.y - R.rearIn.y)*e; H.z = C.liftZ*(1 - e) + 8*e; H.aboard = true;   // (aboard from the doorway: drawn in the bay, twkTipInVan)
+        for(const m of R.gang) if(m.carry){ m.x = R.rearIn.x + m.carry.x; m.y = R.rearIn.y + m.carry.y; m.reach = k < 0.6 ? [30 + 40*e, 70 + H.z] : null; } }
+      else { H.x = D.x + (D.ix - D.x)*k; H.y = D.y + (D.iy - D.y)*k; H.z = C.liftZ*(1 - k) + 8*k; H.aboard = k >= 1;
+        for(const m of R.gang) if(m.carry){ m.x = H.x + m.carry.x; m.y = H.y + m.carry.y; } }
       if(k < 1) return;
-      for(const m of R.gang) m.carry = null;
-      if(twkGangIn(scene, dt)){ R.slideTo = 0; if(R.slide <= 0) twkDriveOff(scene, now); }
+      for(const m of R.gang){ m.carry = null; m.reach = null; } R.rearTo = 0; R.holdAt = null;
+      if(twkGangIn(scene, dt)){ R.slideTo = 0; if(R.slide <= 0 && (R.rear || 0) <= 0){ R.rearIn = null; twkDriveOff(scene, now); } }
       return; }
     case 'away': {
       const v = twkVanAt(now), H = R.hold;
@@ -110659,7 +110664,12 @@ function twkTick(scene, ow){
 function twkGrab(scene, ow, first){
   const R = TWK, D = R.door, now = scene.time.now;
   R.stage = 'grab'; R.t0 = now;
-  const to = { x: D.x, y: D.y }, w = twkAround({ x: ow.px, y: ow.py }, to.x, to.y), pts = [{ x: ow.px, y: ow.py }].concat(w.x !== to.x || w.y !== to.y ? [w] : [], [to]);
+  /* IN AT THE REAR DOORS (Sir, 2026-11-30: "they load tipsey into the van but it has no interior for him to be loaded into.. lets have them load him
+     in the back door"): carried round to the van's tail -- a step back off it, then up to it -- its rear doors swung open by the third, who runs
+     on ahead to them (twkTail; R.rearTo) */
+  const Tl = twkTail(), to = Tl ? Tl.out : { x: D.x, y: D.y }, back = Tl ? Tl.back : null, w = twkAround({ x: ow.px, y: ow.py }, (back || to).x, (back || to).y);
+  const pts = [{ x: ow.px, y: ow.py }].concat(w.x !== (back || to).x || w.y !== (back || to).y ? [w] : [], back ? [back] : [], [to]);
+  if(Tl){ R.holdAt = Tl.side; R.rearTo = 1; }
   const sorted = R.gang.filter(m => m.on).sort((a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py));
   twkTakeHim(R, [sorted[0] || first, sorted[1]].filter(Boolean), pts, { x: ow.px, y: ow.py, yaw: ow.yaw, z: 0 });
   R.carryDone = () => { R.stage = 'load'; R.t0 = scene.time.now; };
@@ -110667,10 +110677,22 @@ function twkGrab(scene, ow, first){
   if(typeof sfxThump === "function") sfxThump(0.45);
   scene._huntedT = undefined;
 }
+/* Tipsey in the van's load bay as they push him in at the rear doors (drawn in the bay, clipped to its doorway: drawVan's rearInside) */
+function twkTipInVan(scene, g, b){
+  const H = TWK.hold; if(!H || !H.aboard || TWK.stage !== 'load') return;
+  scene.drawTipseyParked(g, H.x, H.y, H.yaw || 0, b.z, null);
+}
+/* THE VAN'S TAIL (its rear doors: where he goes in on the street): out -- just off its rear, where the carriers set him in; back -- a step further
+   back, the way up to it straight in; in -- inside the load bay; side -- the third one, beside the open doors, holding one */
+function twkTail(){
+  const R = TWK, D = R.door; if(!R.plan || !D) return null;
+  const P = R.plan.P, T = D.T, n = D.n, hl = CARC.len/2, hw = CARC.wid/2, at = (a, b) => ({ x: P.x + T.x*a + n.x*b, y: P.y + T.y*a + n.y*b });
+  return { out: at(-hl - 34, 0), back: at(-hl - 110, 0), in: at(-hl + 70, 0), side: at(-hl - 40, (hw + 46)), T, n, yaw: Math.atan2(T.y, T.x) };
+}
 /* the carriers each side of him across the way he goes, and the way: pts */
 function twkTakeHim(R, two, pts, at){
   const ang = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x), px = -Math.sin(ang), py = Math.cos(ang);
-  two.forEach((m, j) => { const sd = j === 0 ? 1 : -1; m.carry = { x: px*TWK_CFG.flank*sd, y: py*TWK_CFG.flank*sd }; m.grabFrom = { x: m.x, y: m.y }; m.on = true; });
+  two.forEach((m, j) => { const sd = j === 0 ? 1 : -1; m.carry = { x: px*TWK_CFG.flank*sd, y: py*TWK_CFG.flank*sd, sd }; m.grabFrom = { x: m.x, y: m.y }; m.on = true; });
   R.hold = { x: at.x, y: at.y, yaw: at.yaw, z: at.z || 0, aboard: false, pts, len: Math.max(1, polyLen(pts)) };
 }
 /* a carry: a step in either side (0.4 s), up off the ground (0.45 s), then along R.hold.pts at carryV; R.carryDone at the end */
@@ -110684,6 +110706,9 @@ function twkCarryTick(scene, ow, now, dt){
   else {
     const w = u - inMs - upMs, k = Math.min(1, w*C.carryV/H.len);
     const q = polyAt(H.pts, k); H.x = q.x; H.y = q.y; H.z = C.liftZ + Math.sin(w/140)*2;
+    /* (either side of him across the way he is going now, turning with it round a corner: fixed to the first leg, one ended up inside the van at its tail) */
+    { const q2 = polyAt(H.pts, Math.min(1, k + 0.02)), q0 = k > 0.98 ? polyAt(H.pts, k - 0.02) : q, dx = (k > 0.98 ? q.x - q0.x : q2.x - q.x), dy = (k > 0.98 ? q.y - q0.y : q2.y - q.y), L = Math.hypot(dx, dy);
+      if(L > 0.01){ const tx = -dy/L*C.flank, ty = dx/L*C.flank; for(const m of carriers){ const sd = m.carry.sd || 1, cx = tx*sd, cy = ty*sd; m.carry.x += (cx - m.carry.x)*Math.min(1, dt/200); m.carry.y += (cy - m.carry.y)*Math.min(1, dt/200); } } }
     for(const m of carriers){ m.x = H.x + m.carry.x; m.y = H.y + m.carry.y; m.mv = k < 1; m.th = Math.atan2(H.y - m.y, H.x - m.x); m.reach = [30, 70 + H.z]; }
     if(k >= 1){ for(const m of carriers) m.reach = null; const f = R.carryDone; R.carryDone = null; if(f) f(); return; }
   }
@@ -111572,7 +111597,7 @@ function twkFinish(as){
 function twkRelease(scene, T, keepFleet){
   const R = TWK, ow = scene.ow, D = R.door;
   twkNavClear(scene); cineBars(false);
-  R.hold = null; scene._botAboard = false;
+  R.hold = null; scene._botAboard = false; R.rear = R.rearTo = 0; R.rearIn = null;
   if(tpProfile && !keepFleet){ tpProfile.fleetKind = R.prev || ''; tpSaveProfile(); }   // (keepFleet: he plays on as Gideon)
   try { localStorage.removeItem(TWK_PREV_KEY); } catch(e){}
   scene._tpPark = null;
@@ -111626,8 +111651,11 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
       queuePerson(Gd.back.x + 1, Gd.back.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.back.x, Gd.back.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
     const x = v.x, y = v.y, fd = v.fdir, sl = R.slide;
-    if(v.parked && sl <= 0.001) parked(x, y, fd);
-    else queuePerson(x, y, (g, tt) => scene.drawProp(layerFor(x, y), "tweakervan", x, y, tt || now, fd, 0, v.wheel || 0, 0x7e3e, { slideOpen: sl }));
+    const rr = R.rear || 0;
+    if(v.parked && sl <= 0.001 && rr <= 0.001) parked(x, y, fd);
+    /* (the rear doors open on the street: Tipsey in the load bay, seen through them -- twkTipInVan) */
+    else queuePerson(x, y, (g, tt) => scene.drawProp(layerFor(x, y), "tweakervan", x, y, tt || now, fd, 0, v.wheel || 0, 0x7e3e, { slideOpen: sl, rearOpen: rr,
+      rearInside: rr > 0.001 ? (gc, b) => twkTipInVan(scene, gc, b) : null }));
   }
   for(const m of R.gang){
     if(!m.on && !m.run) continue;
