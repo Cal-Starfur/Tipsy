@@ -9571,7 +9571,7 @@ function owMatContains(scene, m){
 function owOnMat(scene){
   const m = scene.route && scene.route.addressMat;
   /* (a mat in a room of many floors -- Palmline Tower's: only there, on that floor) */
-  if(m && m.room && !(scene._inside && scene._inside.name === m.room && pocketFloorNow(scene._inside) === m.floor)) return false;
+  if(m && m.room && !(scene._inside && scene._inside.name === m.room && (m.floor == null || pocketFloorNow(scene._inside) === m.floor))) return false;   // (a shop's counter has no floors: A DELIVERY TO A SHOP)
   return owMatContains(scene, m);
 }
 
@@ -17473,7 +17473,7 @@ function gpsNavTo(scene, id, name, tx, ty, floor){
   gpsNav = { id, name, tx, ty, path: null, etaMs: null, distU: 0, plottedAt: -1e9 };
   /* (a spot inside a room -- a flat in Palmline Tower: the room's leg, gpsNav.room, on its floor) */
   { const rp = typeof pocketAt === 'function' ? pocketAt(tx, ty) : null;
-    if(rp) gpsNav.room = { name: rp.name, x: tx, y: ty, floor: floor == null ? null : floor, say: "To the door" }; }
+    if(rp) gpsNav.room = { name: rp.name, x: tx, y: ty, floor: floor == null ? null : floor, say: rp.walkin ? "To the counter" : "To the door" }; }   // (a shop's counter: A DELIVERY TO A SHOP)
   gpsNavReplot(scene, true);
   if(!gpsNav.path){ gpsNav = null; return false; }
   return true;
@@ -20859,6 +20859,53 @@ function towerAddress(dateStr, runIndex, shop, from){
            doorway,                                                                          // (a flat's: she stays in it -- the won timeline's meet)
            path: meet => start.concat([{ x: meet.x, y: meet.y, z: 0 }]),
            view: () => { const s = typeof scn === "function" ? scn() : null; return s && POCKET_VIEW && POCKET_VIEW.pk === flp && PT_FLOORS.floor === floor ? { dx: POCKET_VIEW.dx, dy: POCKET_VIEW.dy, z: ptFloorZ(floor) } : null; } };
+}
+/* ==================== A DELIVERY TO A SHOP (Sir, 2026-11-30: "lets have them take deliveries too now that we have the walk ins -- it gives
+   us a reason to go inside and drop off and the player will have to navigate the people inside, making it fun") ====================
+   Some of the day's orders go to a walk-in shop near the pickup instead of a house: the drop's mat on the shop's TILL spot (where its
+   customers stand to pay -- through its door and past its people to the counter), its keyholder serving him there across the counter.
+   The same address shape as a flat in Palmline Tower (towerAddress: mat, door, doorway, path, view, street), so the run, the GPS (to the
+   shop's door from the street), the mat and the won timeline's handover are the tower's own; shopDrop marks it. Not the pickup's own shop,
+   not one he is not welcome at (SHOP GOODWILL), not one shut now. A delivery to a shop counts toward its standing too (shopGwDelivered).
+   SHOP_DROP.force (the console, or ?shopdrop=1): every order that can be one, is */
+const SHOP_DROP = { reach: 9*BLOCK, share: 0.3, force: false };
+try { if(new URLSearchParams(location.search).get("shopdrop") === "1") SHOP_DROP.force = true; } catch(e){}
+function shopDropAddress(dateStr, runIndex, shop, from){
+  if(!from || typeof POCKETS === 'undefined' || typeof WALKIN_STAFF === 'undefined') return null;
+  const rr = mulberry32(hashStr((dateStr || "") + "|shopdrop|" + runIndex + "|" + (shop || "")));
+  if(!SHOP_DROP.force && rr() >= SHOP_DROP.share) return null;
+  const cand = [];
+  for(const pk of POCKETS){
+    if(!pk.walkin || !pk.from || pk.from === shop) continue;
+    const L = WALKIN_LIFE.get(pk.name), till = L && L.looks && L.looks.find(q => q.id === 'till'), keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
+    if(!till || !till.spots.length || !keeper) continue;
+    if(typeof shopGwLockedOut === 'function' && shopGwLockedOut(pk.from)) continue;
+    try { if(!walkinOpenNow(pk)) continue; } catch(e){}
+    const d = pocketOutsideDoor(pk);
+    if(!d || Math.abs(from.x - d.x) + Math.abs(from.y - d.y) > SHOP_DROP.reach) continue;
+    if(typeof hoodLockBlocks === "function" && hoodLockBlocks(d.x + (d.ox || 0)*60, d.y + (d.oy || 0)*60, 0)) continue;
+    cand.push({ pk, till, keeper, d });
+  }
+  if(!cand.length) return null;
+  const c = cand[Math.floor(rr()*cand.length)], pk = c.pk, X = a => pk.x0 + a, Y = b => pk.y0 + b;
+  const ts = c.till.spots[0], post = c.keeper.posts[0], dv = { x: 1, y: 0 }, rv = { x: 0, y: 1 };
+  /* (the mat where his body fits, by the till: the till spot, or the nearest spot south of it or beside it clear of the room's fixtures by his
+     own half-length -- a gumball stand by Cove Creamery's till stood on it. owMatFrame centres the mat half its size along rv, so it is set
+     that much short) */
+  let ma = ts[0], mb = ts[1];
+  try { const G = walkinGrid(walkinRoomLife(pk)), clear = (a, b) => G.sol.every(q => walkinSolidDist(q, a, b) >= BODY.hx + 6);
+    for(const [da, db] of [[0, 0], [0, 14], [0, 28], [-24, 14], [24, 14], [-40, 28], [40, 28], [0, 44], [-56, 44], [56, 44]])
+      if(clear(ts[0] + da, ts[1] + db)){ ma = ts[0] + da; mb = ts[1] + db; break; } } catch(e){}
+  const MH = T2/2, matAt = { x: X(ma), y: Y(mb) - MH }, start = { x: X(post[0]), y: Y(post[1]), z: 0 };
+  const mat = owMatFrame(matAt.x, matAt.y, dv, rv); mat.room = pk.name;
+  const address = pk.from + ", at the counter";
+  return { id: 500 + (hashStr(pk.name) % 400), shopDrop: true, room: pk.name, shopName: pk.from, area: pk.from, keeper: c.keeper,
+           address, name: address, mat, matAt, dv, rv, z: 0,
+           street: { x: c.d.x + (c.d.ox || 0)*60, y: c.d.y + (c.d.oy || 0)*60 }, door: start,
+           side: 1, doorway: { x: start.x, y: start.y },                                     // (the keyholder serves him across the counter, from their post)
+           look: () => c.keeper.lookFn(),
+           path: meet => [start, { x: meet.x, y: meet.y, z: 0 }],
+           view() { const v = this._v; return { dx: v ? v.dx || 0 : 0, dy: v ? v.dy || 0 : 0, z: 0 }; } };   // (the room's shift exactly as its mat was last drawn with: queueTowerDrop keeps it, _v)
 }
 /* THE LIFEGUARD'S WALK to the mat (boatCustomerPos, the won timeline):
    out from behind the hut at the ramp's head, down the ramp to the sand
@@ -31943,6 +31990,9 @@ function walkinLifeTick(scene, pk){
 /* what of them is drawn: { x, y } in the room's frame, heading, moving, the leg phase, the pose */
 function walkinDrawState(s, now, bot){
   const m = s._m; if(!m) return null;
+  /* (A DELIVERY TO A SHOP: the keyholder is drawn by the handover itself while it plays -- not twice) */
+  if(s.keys){ const sc = typeof scn === 'function' ? scn() : null, tw = sc && sc.route && sc.route.addressTower;
+    if(tw && tw.shopDrop && tw.room === s.room && (sc.state === 'won' || sc.wonTail) && (sc.wonWalk || 0) < 0.999) return null; }
   const q = { a: m.a, b: m.b, th: m.th, moving: m.moving, gait: m.dist*(PEOPLE_ART.walkSpeed/PEOPLE_WALK_V) + (s.seed & 15), pose: m.moving ? null : walkinIdlePose(s, m, now, bot) };
   /* (the room's own: walkinLife's drawState(s, m, now, q) -- a reader drawn in the armchair from where they stood by it, a book carried) */
   const sp = s._R && s._R.spec; if(sp && sp.drawState) sp.drawState(s, m, now, q);
@@ -51506,10 +51556,10 @@ function _generateRouteBody(dateStr, opts){
   /* ...OR A FLAT IN PALMLINE TOWER (towerAddress): par as the GPS drives to the lobby, plus the lift and the corridor */
   let addressTower = null, twPar = 0;
   if(!addressBoat && !addressLifeguard && !(opts && opts.challenge) && pickupSpot){
-    const tw = towerAddress(dateStr, runIndex, pickupShopName, pickupSpot);
+    const tw = towerAddress(dateStr, runIndex, pickupShopName, pickupSpot) || shopDropAddress(dateStr, runIndex, pickupShopName, pickupSpot);   // (or a walk-in shop's counter: A DELIVERY TO A SHOP)
     if(tw){
       addressTower = tw; addressMat = tw.mat; addressUnitIdx = -1;
-      const lift = 9000 + 1200 + 240*tw.floor + 7000;                                // (to the lifts, the ride, out to the door)
+      const lift = tw.shopDrop ? 9000 : 9000 + 1200 + 240*tw.floor + 7000;            // (a shop's: in at its door and through its people to the counter)                                // (to the lifts, the ride, out to the door)
       try {
         const gp = gpsFindPath(grid, { x: pickupSpot.x, y: pickupSpot.y }, { x: tw.street.x, y: tw.street.y });
         const pts = gp && (gp.pts || gp.nodes);
@@ -51538,7 +51588,7 @@ function _generateRouteBody(dateStr, opts){
     : null;
   return stampWorldCoords({ addressMat, pickupMat, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
-           addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? "Sunset Shore" : addressTower ? "Palmline Tower" : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order,
+           addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? "Sunset Shore" : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order,
            parMs: addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs, dateStr, runIndex,
            pickupShopReq: (_named && _named.name) || null  });
 }
@@ -121270,8 +121320,9 @@ class WorldScene extends Phaser.Scene {
      timeline's), the mat at the floor's height with its highlight, and the resident coming to him (drawBoatCustomer, hb.view) */
   queueTowerDrop(vq, tw, v){
     const live = this.mode === "delivery", hand = this.state === "won" || this.wonTail;   // (the handover plays on after the run hands back to free play: wonTail)
-    if(PT_FLOORS.floor !== tw.floor || !(live || hand)) return;
-    const fz = ptFloorZ(tw.floor), zd = 2*fz, mx = tw.matAt.x + v.dx, my = tw.matAt.y + v.dy;
+    if((!tw.shopDrop && PT_FLOORS.floor !== tw.floor) || !(live || hand)) return;
+    if(tw.shopDrop) tw._v = v;
+    const fz = tw.shopDrop ? 0 : ptFloorZ(tw.floor), zd = 2*fz, mx = tw.matAt.x + v.dx, my = tw.matAt.y + v.dy;
     this.addrDoorPos = { x: tw.door.x, y: tw.door.y, z: 0 };
     this.addrDoorDV = tw.dv; this.addrDoorRV = tw.rv;
     this.addrDoorUX = tw.door.x; this.addrDoorUY = tw.door.y; this.addrDoorCenterX = 0;
@@ -123023,7 +123074,7 @@ class WorldScene extends Phaser.Scene {
     const cp = sv ? { ...cp0, x: cp0.x + sv.dx, y: cp0.y + sv.dy, z: (cp0.z || 0) + sv.z } : cp0;
     cp.front = !!front;                                    // drawn over the boat: in plain view
     if(cp.k === 0 && hb.gway && (hb._dk || 0) < 0.55 && Math.hypot(cp.x - hb.gway.doorX, cp.y - hb.gway.y) < 6) return;   // (still inside the cabin: he steps out once the door is open)
-    const CL = custLook((hb.id*7919 ^ 0x4c75) >>> 0);                                             // (one of our people, off the roster)
+    const CL = hb.look ? hb.look() : custLook((hb.id*7919 ^ 0x4c75) >>> 0);                       // (one of our people, off the roster -- or a shop's own keyholder: A DELIVERY TO A SHOP)
     const cBuild = CL.build, cSkin = CL.skin, cShirt = hb.shirt || CL.shirt, cPants = hb.pants || CL.pants, cHair = CL.hair, cShoe = CL.shoe;
     const walkPhase = cp.moving ? walkSin(t*PEOPLE_ART.walkSpeed) : 0;
     const liftT = this.wonLiftT || 0, wonFrac = this.wonFrac || 0;
@@ -125157,7 +125208,7 @@ class WorldScene extends Phaser.Scene {
            of its origin, their keys below it) */
         const n0 = blockVQ.length;
         this.queueFramePieces(blockVQ, pk.name, x0, y0, 1, (v ? "pkv|" : "pk|") + pk.name, x0 + y0 + Math.min(0, pk.ax0 || 0) - 200, null, pk.z ? pk.z() : 0, pk.zDepth && pk.z ? 2*pk.z() : 0);
-        if(v && this.route && this.route.addressTower && pk.name === PT_FLOORS.name) this.queueTowerDrop(blockVQ, this.route.addressTower, v);
+        if(v && this.route && this.route.addressTower && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
         /* THE ROOM COMES IN UNDER ITS SHELL, NOT OVER IT (the review, 2026-10-30: through the shell's fade, the room's
            near half painted crisp over the still-opaque front -- the shell is one entry, keyed at its middle, and every
            piece of the room nearer than that was drawn after it). While the shell is there at all (pocketShellK), the
@@ -175187,6 +175238,7 @@ function showWin(s, opts){
          was the only correct use for. */
       tpBankDayTip(payout);
       shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName));   // (that shop's standing: SHOP GOODWILL)
+      if(s.route && s.route.addressTower && s.route.addressTower.shopDrop) shopGwDelivered(s.route.addressTower.shopName);   // (and the shop it went to: A DELIVERY TO A SHOP)
       const dayTotal = tpProfile.dayTipCents / 100;
       const better = !prev || dayTotal > prev.tip;
       if(tipsyBridge.active){
