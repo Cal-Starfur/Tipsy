@@ -109492,7 +109492,7 @@ function twkJunkDraw(scene, g, J, x, y){
      handle bar across the back's top, the lid overhanging, a shade darker, hinged at the back -- this one's propped up on the trash that won't fit,
      a bag's top showing under it. Back to front: wheels, body, handle, the trash, the lid */
   if(J.k === 'wheelie'){
-    const s0 = (J.al/16) | 0, C = [0x2f4a3a, 0x3a3f46, 0x2e4466][s0 % 3], dk = _pdk(C, 0.7), lidC = _pdk(C, 0.82), H = 54, over = ((J.al/32) | 0) % 2 === 1;
+    const s0 = (J.al/16) | 0, C = [0x2f4a3a, 0x3a3f46, 0x2e4466][s0 % 3], dk = _pdk(C, 0.7), lidC = _pdk(C, 0.82), H = 54, over = false;   // (lids shut -- Sir, 2026-11-30: "these bins dont need an open gap the lid should be closed")
     /* (the wheels, at the back: round -- a tyre, its tread round it and the face toward the eye with its grey hub; axle across u. Sir, 2026-11-30:
        "make the wheels actually round not square") */
     const wr = 6.5, wv = -18, N = 14, ring = (u) => { const o = []; for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; o.push(P(u, wv + Math.cos(t)*wr, wr + Math.sin(t)*wr)); } return o; };
