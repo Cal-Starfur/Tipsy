@@ -5517,6 +5517,8 @@ function zoomK(){
      shop room): at view 2 inside a room that displaces its block (pk.displace), the scale is the room's own -- its floor and walls, as the
      camera holds them (on their middle), fitted to the screen clear of the side rails -- not the street's 0.70; out of it, the street's again */
   const k = ZOOM_K[zoomDepth - 1];
+  /* (a cut scene's own framing: the Tweakers' standoff comes in close on the four of them, whatever view he was in) */
+  const ck = typeof twkCutK === "function" ? twkCutK() : 0; if(ck) return ck;
   if(zoomDepth !== 2) return k;
   const s = (typeof game !== "undefined" && game.scene) ? game.scene.getScene("world") : null, pk = s && s._inside;
   return pk && pk.displace ? (roomCover(s, pk) || {}).K || roomFitK(s, pk) || k : k;
@@ -106110,7 +106112,7 @@ const TWK_SAY = {
 function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
-function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
+function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'standoff', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
 function twkHeld(){ return ['grab', 'load', 'away', 'held'].includes(TWK.stage); }
 /* the van's slide-door side, its seen flank (the one drawVan opens: nearB), and the door's foot on the ground */
 function twkDoorOf(P, fd){
@@ -106392,8 +106394,9 @@ function twkTick(scene, ow){
       const Hs = R.house, d = Math.hypot(ow.px - Hs.walk.x, ow.py - Hs.walk.y);
       if(d < 700 && !R.seenG){ R.seenG = true; if(R.gang[0]) twkSay(scene, R.gang[0], TWK_SAY.gideon, 2000); }
       const B = twkHouseBay();
-      if(B && matHighlightState(scene, B.mat, scene.mode) === "armed" && !scene._inside) twkFace(scene, ow, now);
+      if(B && matHighlightState(scene, B.mat, scene.mode) === "armed" && !scene._inside) twkStandoff(scene, ow, now);
       return; }
+    case 'standoff': twkStandoffTick(scene, ow, now, dt); return;
     case 'face': {
       for(const m of R.gang) if(m !== R.lead) twkPostTick(scene, m, now, dt);
       const M = R.leadM; if(!M) return;
@@ -106621,7 +106624,15 @@ function twkScrapTick(scene, ow, now){
       at: () => { const q = twkScrapTip(scene.time.now); return q ? { x: q.x, y: q.y, h: 90 } : null; } }); }
 }
 /* the camera on the drive while the cut is on */
-function twkCamLook(scene){ const C = TWK.scrap; return C && C.ph === 'cut' ? { x: C.spot.x, y: C.spot.y, z: 0, k: 1 } : null; }
+function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return { x: C.spot.x, y: C.spot.y, z: 0, k: 1 };
+  /* (the standoff: the middle of the four of them, eased toward) */
+  /* (the standoff: the middle of the four of them, held at the screen's middle as it is DRAWN -- the bend and the town's rise move where a
+     point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
+  if(TWK.stage === 'standoff' && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
+    const p = scene.W(x/n, y/n, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
+    return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 }; }
+  return null; }
+function twkCutK(){ return TWK.stage === 'standoff' ? 1.7 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -106636,6 +106647,55 @@ function twkScrapEnd(){
   if(C && C.ph === 'cut') sceneDissolve(scene, TWK_SCRAP.fadeMs, fin); else fin();
 }
 /* on the mat at the gate: the lead one walks up to him, face to face */
+/* CUT SCENE 1, THE STANDOFF (Sir, 2026-11-30: "lets make the cut scenes. 1 for when Gideon shows up to the house pre brawl"): in time, on the
+   front walk -- THE CLOCK stops, the bars come down, the camera takes in the yard. They are not afraid of him (Sir: "they really would want his
+   brain"): the lead walks up to him face to face (meetWalk), the other two fan out round him, three on one, twitchy in their guard. Two lines:
+   the lead's, and the driller's as he pulls the drill off his belt and revs it. "Fight!" starts the brawl (twkBrawl) */
+const TWK_SO = { ring: 92, fan: 0.85, drawMs: 520 };
+function twkStandoff(scene, ow, now){
+  const R = TWK, by = (a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py), G = R.gang.slice().sort(by);
+  R.stage = 'standoff'; R.deadline = 0; ow.vel = 0; cineBars(true); twkNavClear(scene);   // (in time: THE CLOCK stops)
+  const lead = G[0]; if(!lead){ twkBrawl(); return; }
+  R.lead = lead; lead.post = null;
+  const pref = (lead.x - ow.px) - (lead.y - ow.py) >= 0 ? 1 : -1, M = meetWalk(ow, { x: lead.x, y: lead.y }, now, pref, scene);
+  R.leadM = M;
+  /* the other two round him on the screen's other side from the lead (the lead beside him across the screen, meetWalk): one up the screen and one
+     down it, so none stands behind another; the driller the nearer, his drill in sight */
+  const sxL = (M.to.x - ow.px) - (M.to.y - ow.py), base = sxL < 0 ? -Math.PI/4 : 3*Math.PI/4;
+  const spots = [base + TWK_SO.fan, base - TWK_SO.fan].map(a => ({ x: ow.px + Math.cos(a)*TWK_SO.ring, y: ow.py + Math.sin(a)*TWK_SO.ring })).sort((p, q) => (q.x + q.y) - (p.x + p.y));   // (nearer the eye first)
+  const rest = G.slice(1), drill = rest.find(m => m.i === 1) || rest[0] || lead, order = [drill].concat(rest.filter(m => m !== drill)).filter(m => m !== lead);
+  R.so = { t0: now, ph: 'gather', drill, at: order.map((m, k) => { m.post = null; return { m, x: spots[k].x, y: spots[k].y }; }) };
+  for(const m of R.gang) m.fp = null;
+}
+function twkStandoffTick(scene, ow, now, dt){
+  const R = TWK, S = R.so, M = R.leadM; if(!S || !M) return;
+  meetTick(scene, ow, M);
+  const p = hospWalkAt(M, now); if(p && R.lead){ R.lead.x = p.x; R.lead.y = p.y; R.lead.th = p.th; R.lead.mv = p.moving; }
+  const face = m => Math.atan2(ow.py - m.y, ow.px - m.x);
+  let ready = now - M.t0 > M.walkMs;
+  for(const q of S.at){ const m = q.m, at = twkStepOn(scene, m, q.x, q.y, PEOPLE_WALK_V*1.3, dt);
+    if(at){ m.mv = false; m.th = face(m) + Math.sin(now/300 + m.i*2.1)*0.12; } else ready = false; }
+  /* their stance once there: guard, bouncing on their toes; the driller's drill on his belt -- off it and up, revving, for his line */
+  for(const m of R.gang){ if(m.mv) { m.fp = null; continue; }
+    const gear = m === S.drill ? 'drill' : null, u = ((now + m.i*300) % 900)/900;
+    if(m === S.drill && S.drawT){ const e = now - S.drawT; m.fp = e < TWK_SO.drawMs ? fightPose('draw', e/TWK_SO.drawMs, gear) : Object.assign(fightPose('drill', (e % 400)/400, gear), { sparks: null }); }
+    else m.fp = m === R.lead && !(S.ph === 'line2') ? null : fightPose('guard', u, gear); }
+  if(S.ph === 'gather' && ready){ S.ph = 'line1';
+    hospSayCard({ who: "Tweaker", say: "Ooh. This one's got a bigger brain.", btn: "Give me Tipsey.", ok: twkStandoffNext, at: () => R.lead ? { x: R.lead.x, y: R.lead.y, z: 0, h: 175 } : null }); }
+}
+function twkStandoffNext(){
+  const scene = scn(), R = TWK, S = R.so; if(R.stage !== 'standoff' || !S || S.ph !== 'line1' || !scene) return;
+  hospSayCard(null); S.ph = 'line2'; S.drawT = scene.time.now;
+  const D = S.drill;
+  setTimeout(() => { if(R.stage !== 'standoff') return;
+    hospSayCard({ who: "Tweaker", say: "Come and take him.", btn: "Fight!", ok: twkBrawl, at: () => D ? { x: D.x, y: D.y, z: 0, h: 175 } : null }); }, TWK_SO.drawMs + 250);
+}
+/* THE BRAWL (to come: Gideon against the three, FIGHT_MOVES). Until it is built, "Fight!" goes on as he had won: Tipsey brought out */
+function twkBrawl(){
+  const R = TWK; if(R.stage !== 'standoff') return;
+  for(const m of R.gang) m.fp = null; R.so = null;
+  R.stage = 'face'; twkScatter();
+}
 function twkFace(scene, ow, now){
   const R = TWK, lead = R.gang.slice().sort((a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py))[0];
   R.stage = 'face'; R.deadline = 0; ow.vel = 0; cineBars(true); twkNavClear(scene);   // (in time: THE CLOCK stops)
@@ -106738,7 +106798,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(!scene.visProp("people", m.x, m.y)) continue;
     const L = m.L, x = m.x, y = m.y, th = m.th, mv = !!m.mv, rc = m.reach;
     queuePerson(x, y, () => scene.drawPersonHull(layerFor(x, y), x, y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : null));
+      mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : (m.fp || null)));   // (m.fp: a fighter's pose -- the standoff, the brawl)
   }
   { const T = twkTipAt(now);
     if(T && scene.visProp("chargestation", T.x, T.y)) queuePerson(T.x, T.y, (g, tt) => scene.drawTipseyParked(layerFor(T.x, T.y), T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null)); }
