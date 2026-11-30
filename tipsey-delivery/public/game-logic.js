@@ -5517,6 +5517,8 @@ function zoomK(){
      shop room): at view 2 inside a room that displaces its block (pk.displace), the scale is the room's own -- its floor and walls, as the
      camera holds them (on their middle), fitted to the screen clear of the side rails -- not the street's 0.70; out of it, the street's again */
   const k = ZOOM_K[zoomDepth - 1];
+  /* (a cut scene's own framing: the Tweakers' standoff comes in close on the four of them, whatever view he was in) */
+  const ck = typeof twkCutK === "function" ? twkCutK() : 0; if(ck) return ck;
   if(zoomDepth !== 2) return k;
   const s = (typeof game !== "undefined" && game.scene) ? game.scene.getScene("world") : null, pk = s && s._inside;
   return pk && pk.displace ? (roomCover(s, pk) || {}).K || roomFitK(s, pk) || k : k;
@@ -5784,6 +5786,29 @@ function kerbLatticeJoints(a, b){
    tipsy to tilt forward and back"): one slab tipped whole about its middle, along the walk's own run, so one end stands
    proud of the walk and the other sinks under it -- a step up, the tilt, a drop off. Rolled only in groups the pairs and
    lips leave empty (pRock past p), so none of those moves. */
+/* THE HILLS MOVE THE SLABS (Sir, 2026-11-30: "we want for the elevation changes to cause slabs to be shifted around"; "he should
+   feel them, sidewalks too"): the ground's drawn grade under a slab (hillLiftAt's, the hills and a park's knolls) raises the odds
+   it has moved (x (1 + slopeK*grade)) and how far (x (1 + hK*grade), capped at hMax), and a lip on a grade is the slab crept down
+   it -- its uphill edge proud, along the fall. walkP: the odds on a walk off the street (WALK_SLABS) on the level. */
+const PAVE_SLOPE = { slopeK: 40, hK: 14, hMax: 1.9, walkP: 1/16, minGrade: 0.008 };
+function paveGrade(x, y){
+  if(typeof BEND === "undefined" || !BEND.on || !BEND.lift) return { s: 0, gx: 0, gy: 0 };
+  const gx = (hillLiftAt(x + T2, y) - hillLiftAt(x - T2, y))/(2*T2), gy = (hillLiftAt(x, y + T2) - hillLiftAt(x, y - T2))/(2*T2);
+  return { s: Math.hypot(gx, gy), gx, gy };
+}
+/* the walks off the street laid in the sidewalk's slabs (slabArea's whole slabs), "ix,iy" -> 1, as they are laid */
+const WALK_SLABS = new Set();
+/* a walk slab's move: a lip only (it stands alone: no pairs across another walk's edge), by its own roll and the grade */
+function walkTilt(ix, iy){
+  if(!WALK_SLABS.has(ix + ',' + iy)) return null;
+  const T = PAVE_TILT, S = PAVE_SLOPE, G = paveGrade((ix + 0.5)*T2, (iy + 0.5)*T2);
+  if(paveRoll(ix, iy, 50) >= S.walkP*(1 + S.slopeK*G.s)) return null;
+  const lerp = (r, u) => r[0] + (r[1] - r[0])*u, h = lerp(T.hLip, Math.pow(paveRoll(ix, iy, 51), 1.6))*Math.min(S.hMax, 1 + S.hK*G.s);
+  let axis, lipS;
+  if(G.s > S.minGrade){ axis = Math.abs(G.gx) > Math.abs(G.gy) ? 0 : 1; lipS = (axis ? G.gy : G.gx) > 0 ? 1 : -1; }
+  else { axis = paveRoll(ix, iy, 52) < 0.5 ? 0 : 1; lipS = paveRoll(ix, iy, 53) < 0.5 ? -1 : 1; }
+  return { kind: 'lip', axis, z0: lipS > 0 ? 0 : h, dz: lipS > 0 ? h : -h, lipS };
+}
 const PAVE_TILT = { p: 1/8, pRock: 1/14, qRef: 0.6, rootSide: 0.3, thick: 6, hRock: [6, 16], ridge: 0.4, valley: 0.7, hRidge: [3, 18], hValley: [3, 15], hLip: [3, 9], toneMax: 16, shadowA: 0.16, feelK: 1.5,
                     bump: 0.18, kick: 0.07, bumpMs: 140 };
 function paveRunSet(grid){
@@ -5825,7 +5850,8 @@ function paveTilt(ix, iy, has, walkAx){
   const T = PAVE_TILT, sx = Math.floor(ix/2), sy = Math.floor(iy/2), r0 = paveRoll(sx, sy, 15);
   /* THE HOOD'S PAVEMENT, as the city's heaved slabs roll it (cityFurnitureForEdge: 0.18 + (1 - pave)*0.75): a rough hood
      (Old Town) has far more moved slabs than a smooth one (The Flats). qRef the hood quality at which the base odds hold. */
-  const hd = hoodAtWorld((2*sx + 1)*T2, (2*sy + 1)*T2), q = (0.18 + (1 - (hd ? hd.pave : 0.5))*0.75)/T.qRef;
+  const S = PAVE_SLOPE, G = paveGrade((2*sx + 1)*T2, (2*sy + 1)*T2), hs = Math.min(S.hMax, 1 + S.hK*G.s);   // (THE HILLS MOVE THE SLABS)
+  const hd = hoodAtWorld((2*sx + 1)*T2, (2*sy + 1)*T2), q = (0.18 + (1 - (hd ? hd.pave : 0.5))*0.75)/T.qRef*(1 + S.slopeK*G.s);
   const pP = T.p*q, pR = T.pRock*q;
   if(r0 >= pP){
     if(r0 >= pP + pR || !walkAx) return null;
@@ -5833,11 +5859,13 @@ function paveTilt(ix, iy, has, walkAx){
     if(ix !== R[0] || iy !== R[1]) return null;
     const axis = walkAx(ix, iy);
     if(axis === undefined) return null;
-    const h = T.hRock[0] + (T.hRock[1] - T.hRock[0])*Math.pow(paveRoll(sx, sy, 24), 1.6), up = paveRoll(sx, sy, 25) < 0.5 ? -1 : 1;
+    const h = (T.hRock[0] + (T.hRock[1] - T.hRock[0])*Math.pow(paveRoll(sx, sy, 24), 1.6))*hs, up = paveRoll(sx, sy, 25) < 0.5 ? -1 : 1;
     return { kind: 'rock', axis, z0: -up*h/2, dz: up*h };
   }
-  const k = paveRoll(sx, sy, 16), axis = paveRoll(sx, sy, 17) < 0.5 ? 0 : 1, row = paveRoll(sx, sy, 18) < 0.5 ? 0 : 1;
-  const hr = Math.pow(paveRoll(sx, sy, 19), 1.6), lerp = (r) => r[0] + (r[1] - r[0])*hr;
+  const k = paveRoll(sx, sy, 16), row = paveRoll(sx, sy, 18) < 0.5 ? 0 : 1;
+  const hr = Math.pow(paveRoll(sx, sy, 19), 1.6), lerp = (r) => (r[0] + (r[1] - r[0])*hr)*hs;
+  const onGrade = G.s > S.minGrade, gAx = Math.abs(G.gx) > Math.abs(G.gy) ? 0 : 1;
+  const axis = onGrade && k >= T.valley ? gAx : paveRoll(sx, sy, 17) < 0.5 ? 0 : 1;   // (a lip on a grade runs along its fall)
   if(k < T.valley){
     const A = axis ? [2*sx + row, 2*sy] : [2*sx, 2*sy + row], B = axis ? [A[0], A[1] + 1] : [A[0] + 1, A[1]];
     if(!has(A[0], A[1]) || !has(B[0], B[1])) return null;
@@ -5848,13 +5876,13 @@ function paveTilt(ix, iy, has, walkAx){
   }
   const L = [2*sx + row, 2*sy + (paveRoll(sx, sy, 20) < 0.5 ? 0 : 1)];
   if(ix !== L[0] || iy !== L[1]) return null;
-  const h = lerp(T.hLip), lipS = paveRoll(sx, sy, 21) < 0.5 ? -1 : 1;
+  const h = lerp(T.hLip), lipS = onGrade ? ((axis ? G.gy : G.gx) > 0 ? 1 : -1) : paveRoll(sx, sy, 21) < 0.5 ? -1 : 1;   // (on a grade: crept down it, its uphill edge proud)
   return { kind: 'lip', axis, z0: lipS > 0 ? 0 : h, dz: lipS > 0 ? h : -h, lipS };
 }
 /* the walk's height at world (x, y) from a tilted slab, and the slab's uphill gradient; null on the level */
 function paveTiltAt(grid, x, y){
   const set = paveRunSet(grid), has = (i, j) => set.has(i + ',' + j), walkAx = (i, j) => set.get(i + ',' + j);
-  const ix = Math.floor(x/T2), iy = Math.floor(y/T2), F = paveTilt(ix, iy, has, walkAx);
+  const ix = Math.floor(x/T2), iy = Math.floor(y/T2), F = paveTilt(ix, iy, has, walkAx) || walkTilt(ix, iy);   // (and a walk's: WALK_SLABS)
   if(!F) return null;
   const t = F.axis ? (y - iy*T2)/T2 : (x - ix*T2)/T2, gr = F.dz/T2;
   return { z: F.z0 + F.dz*t, gx: F.axis ? 0 : gr, gy: F.axis ? gr : 0, F, ix, iy };
@@ -13581,6 +13609,13 @@ function parkPathsOf(grid){
     }
     if(plan === "ring") shapes.push({ t: "ring", x: cx, y: cy, r0: P.ring - P.ringHw, r1: P.ring + P.ringHw });
     else shapes.push({ t: "disc", x: cx, y: cy, r: pr });
+    /* a concrete park's straight walks two of the sidewalk's slabs wide, on its lattice (THE HILLS MOVE THE SLABS: whole slabs, so
+       they can move): its middle is on a lattice line, so hw T2 is two slabs exactly */
+    if(t.mat === 1) for(const sh of shapes) if(sh.t === "seg" && (sh.x0 === sh.x1 || sh.y0 === sh.y1)){
+      const vert = sh.x0 === sh.x1, wd = T2 + P.edge;
+      sh.hw = T2;
+      if(sh.clip !== rect){ if(vert){ sh.clip.x0 = sh.x0 - wd; sh.clip.x1 = sh.x0 + wd; } else { sh.clip.y0 = sh.y0 - wd; sh.clip.y1 = sh.y0 + wd; } }
+    }
     const cell = { b, plan, shapes, mat: P.mats[t.mat || 0], furn: [] };
     /* ITS FURNITURE: a drinking fountain on the plaza's rim, where no walk comes in; a picnic table or two out on the lawn, beside a
        walk and square to it. Each a solid (parkPathPosts), each kept clear of the walks, the cart and each other */
@@ -34404,15 +34439,22 @@ function lrHold(s){
       /* (THE BODY ON THE NECK'S LINE, Sir, 2026-11-30: "the shape of the guitar is wrong now" -- its two bouts were stacked upright while the
          neck ran off across him, so the neck came out of the body's side. Now the whole guitar lies on one axis: from the lower bout at his
          strumming hip toward his fretting hand -- the lower bout, the waist, the upper bout, the neck's root at the upper bout's end) */
+      /* (and on ONE line in all three axes, Sir, 2026-11-30: "the body of the guitar needs to be in line with the neck not angled off" -- the
+         bouts were laid along the hand's direction across and up only, the neck along it forward too, so on screen they parted. Now e1 runs
+         from the lower bout to the hand in 3D, the body's width e2 square to it in his front, its thickness e3 out of his front: body and
+         neck one straight guitar) */
       const c0 = [sd*4, f, at.hipH + 3], Hn = at.farHand || [-sd*24, f + 4, at.hipH + 22];
-      const ux = Hn[0] - c0[0], uh = Hn[2] - c0[2], ul = Math.hypot(ux, uh) || 1, e1 = [ux/ul, uh/ul], e2 = [-e1[1], e1[0]];
-      const on = (t, n, df) => [c0[0] + e1[0]*t + e2[0]*n, c0[1] + (df || 0), c0[2] + e1[1]*t + e2[1]*n];
-      const bout = (t, r, w) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2, q = on(t + Math.cos(a)*r, Math.sin(a)*r*0.95); o.push([q[0], q[1] - w, q[2]], [q[0], q[1] + w, q[2]]); } return o; };
-      const n0 = on(19.5, 0, 1), d = [Hn[0] - n0[0], Hn[1] - n0[1], Hn[2] - n0[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, u = d.map(v => v/dl), L = Math.max(dl + 7, 24);
+      const D3 = [Hn[0] - c0[0], Hn[1] - c0[1], Hn[2] - c0[2]], Dl = Math.hypot(D3[0], D3[1], D3[2]) || 1, e1 = D3.map(v => v/Dl);
+      /* (its face out of his front as nearly as the line allows: e3 his forward axis with its part along e1 taken off, e2 square to both) */
+      const e3r = [-e1[1]*e1[0], 1 - e1[1]*e1[1], -e1[1]*e1[2]], e3l = Math.hypot(e3r[0], e3r[1], e3r[2]) || 1, e3 = e3r.map(v => v/e3l), s3 = 1;
+      const e2 = [e3[1]*e1[2] - e3[2]*e1[1], e3[2]*e1[0] - e3[0]*e1[2], e3[0]*e1[1] - e3[1]*e1[0]];
+      const on = (t, n, df) => [0, 1, 2].map(k => c0[k] + e1[k]*t + e2[k]*n + e3[k]*s3*(df || 0));
+      const bout = (t, r, w) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; o.push(on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, -w), on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, w)); } return o; };
+      const n0 = on(19.5, 0, 1), u = e1, L = Math.max(Dl - 19.5 + 7, 24);
       const pt = t => [n0[0] + u[0]*t, n0[1] + u[1]*t, n0[2] + u[2]*t];
       const cube = (q, w) => box(q[0] - w, q[0] + w, q[1] - w*0.6, q[1] + w*0.6, q[2] - w, q[2] + w);
       hull(g, at, bout(0, 9.5, 1.6), 0xd8782c); hull(g, at, bout(5.5, 7, 1.62), 0xd8782c); hull(g, at, bout(13, 7.2, 1.6), 0xe8923a);
-      hull(g, at, bout(10, 2.5, 0.2).map(q => [q[0], q[1] + 1.7, q[2]]), 0x2a1c14);
+      hull(g, at, bout(10, 2.5, 0.2).map((q, k) => on(10 + Math.cos(Math.floor(k/2)/16*Math.PI*2)*2.5, Math.sin(Math.floor(k/2)/16*Math.PI*2)*2.4, 1.8)), 0x2a1c14);
       hull(g, at, [on(-3.5, -4, 1.6), on(-3.5, 4, 1.6), on(-2, -4, 2.3), on(-2, 4, 2.3)], 0x3a2a1c);
       hull(g, at, cube(n0, 1.6).concat(cube(pt(L), 1.3)), 0x3a2a1c);
       hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); } });
@@ -34441,7 +34483,7 @@ function lrPose(s, m, now, P){
   if(s.look !== 'visitor'){
     if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Marcus at the counter: both hands on it)
     /* Otis: the guitar across him, his right hand strumming, his head nodding to it */
-    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.62, 0.05 + 0.03*w]; P.bend = [0.45, 1.25]; P.armOut = [0.1, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; return; }
+    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = 0.2 + 0.04*Math.sin(now*0.004); P.hip = H.guitar; return; }
     /* Jade: a crate in her hands walking; at a bin or the shelves, a hand down filing the new stock */
     if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.3 + 0.08*w]; P.bend = [0.25, 0.6]; P.headTilt = 0.3; return; }
     P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.crate; return;
@@ -34464,7 +34506,7 @@ function lrDrawState(s, m, now, q){
     /* (out of the door with what they paid for; carried to the counter before paying, never out unpaid) */
     if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; lrCarry(P, H); q.pose = P; } }
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.crate };
-    else if(s.id === 'player') q.pose = { lift: [0.62, 0.05], bend: [0.45, 1.25], armOut: [0.1, 0], hip: H.guitar }; }
+    else if(s.id === 'player') q.pose = { lift: [0.22, 0.05], bend: [0.9, 1.25], armOut: [0.45, 0], hip: H.guitar }; }
 }
 walkinStaff(LR_IN.name, [
   { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
@@ -101867,6 +101909,8 @@ function harborAnglers(){
     add({ x: hx + 260, y: M.y1 - 110, z: zR, th: Math.PI/2, rod: 200, where: 'south mole' });
     add({ x: hx + 1500, y: M.y1 - 110, z: zR, th: Math.PI/2, rod: 200, where: 'south mole' });
     add({ x: hx + 700, y: M.y0 + 110, z: zR, th: -Math.PI/2, rod: 200, where: 'south mole' }); }
+  /* THE KEYS: off their docks and walls (isleDocks) */
+  for(const D of isleDocks()) for(const a of D.anglers) add(Object.assign({ where: D.name }, a));
   /* the beach: surf casting at the water's edge, long rods out to sea */
   for(const y of [1400, 2900, 4600]) add({ x: H.MX0 + 70, y, th: Math.PI, rod: 230, lineZ: -2, where: 'beach', surf: true });
   return (harborAnglers.c = out);
@@ -106068,7 +106112,7 @@ const TWK_SAY = {
 function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
-function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
+function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'standoff', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
 function twkHeld(){ return ['grab', 'load', 'away', 'held'].includes(TWK.stage); }
 /* the van's slide-door side, its seen flank (the one drawVan opens: nearB), and the door's foot on the ground */
 function twkDoorOf(P, fd){
@@ -106350,8 +106394,9 @@ function twkTick(scene, ow){
       const Hs = R.house, d = Math.hypot(ow.px - Hs.walk.x, ow.py - Hs.walk.y);
       if(d < 700 && !R.seenG){ R.seenG = true; if(R.gang[0]) twkSay(scene, R.gang[0], TWK_SAY.gideon, 2000); }
       const B = twkHouseBay();
-      if(B && matHighlightState(scene, B.mat, scene.mode) === "armed" && !scene._inside) twkFace(scene, ow, now);
+      if(B && matHighlightState(scene, B.mat, scene.mode) === "armed" && !scene._inside) twkStandoff(scene, ow, now);
       return; }
+    case 'standoff': twkStandoffTick(scene, ow, now, dt); return;
     case 'face': {
       for(const m of R.gang) if(m !== R.lead) twkPostTick(scene, m, now, dt);
       const M = R.leadM; if(!M) return;
@@ -106579,7 +106624,15 @@ function twkScrapTick(scene, ow, now){
       at: () => { const q = twkScrapTip(scene.time.now); return q ? { x: q.x, y: q.y, h: 90 } : null; } }); }
 }
 /* the camera on the drive while the cut is on */
-function twkCamLook(scene){ const C = TWK.scrap; return C && C.ph === 'cut' ? { x: C.spot.x, y: C.spot.y, z: 0, k: 1 } : null; }
+function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return { x: C.spot.x, y: C.spot.y, z: 0, k: 1 };
+  /* (the standoff: the middle of the four of them, eased toward) */
+  /* (the standoff: the middle of the four of them, held at the screen's middle as it is DRAWN -- the bend and the town's rise move where a
+     point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
+  if(TWK.stage === 'standoff' && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
+    const p = scene.W(x/n, y/n, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
+    return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 }; }
+  return null; }
+function twkCutK(){ return TWK.stage === 'standoff' ? 1.7 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -106594,6 +106647,55 @@ function twkScrapEnd(){
   if(C && C.ph === 'cut') sceneDissolve(scene, TWK_SCRAP.fadeMs, fin); else fin();
 }
 /* on the mat at the gate: the lead one walks up to him, face to face */
+/* CUT SCENE 1, THE STANDOFF (Sir, 2026-11-30: "lets make the cut scenes. 1 for when Gideon shows up to the house pre brawl"): in time, on the
+   front walk -- THE CLOCK stops, the bars come down, the camera takes in the yard. They are not afraid of him (Sir: "they really would want his
+   brain"): the lead walks up to him face to face (meetWalk), the other two fan out round him, three on one, twitchy in their guard. Two lines:
+   the lead's, and the driller's as he pulls the drill off his belt and revs it. "Fight!" starts the brawl (twkBrawl) */
+const TWK_SO = { ring: 92, fan: 0.85, drawMs: 520 };
+function twkStandoff(scene, ow, now){
+  const R = TWK, by = (a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py), G = R.gang.slice().sort(by);
+  R.stage = 'standoff'; R.deadline = 0; ow.vel = 0; cineBars(true); twkNavClear(scene);   // (in time: THE CLOCK stops)
+  const lead = G[0]; if(!lead){ twkBrawl(); return; }
+  R.lead = lead; lead.post = null;
+  const pref = (lead.x - ow.px) - (lead.y - ow.py) >= 0 ? 1 : -1, M = meetWalk(ow, { x: lead.x, y: lead.y }, now, pref, scene);
+  R.leadM = M;
+  /* the other two round him on the screen's other side from the lead (the lead beside him across the screen, meetWalk): one up the screen and one
+     down it, so none stands behind another; the driller the nearer, his drill in sight */
+  const sxL = (M.to.x - ow.px) - (M.to.y - ow.py), base = sxL < 0 ? -Math.PI/4 : 3*Math.PI/4;
+  const spots = [base + TWK_SO.fan, base - TWK_SO.fan].map(a => ({ x: ow.px + Math.cos(a)*TWK_SO.ring, y: ow.py + Math.sin(a)*TWK_SO.ring })).sort((p, q) => (q.x + q.y) - (p.x + p.y));   // (nearer the eye first)
+  const rest = G.slice(1), drill = rest.find(m => m.i === 1) || rest[0] || lead, order = [drill].concat(rest.filter(m => m !== drill)).filter(m => m !== lead);
+  R.so = { t0: now, ph: 'gather', drill, at: order.map((m, k) => { m.post = null; return { m, x: spots[k].x, y: spots[k].y }; }) };
+  for(const m of R.gang) m.fp = null;
+}
+function twkStandoffTick(scene, ow, now, dt){
+  const R = TWK, S = R.so, M = R.leadM; if(!S || !M) return;
+  meetTick(scene, ow, M);
+  const p = hospWalkAt(M, now); if(p && R.lead){ R.lead.x = p.x; R.lead.y = p.y; R.lead.th = p.th; R.lead.mv = p.moving; }
+  const face = m => Math.atan2(ow.py - m.y, ow.px - m.x);
+  let ready = now - M.t0 > M.walkMs;
+  for(const q of S.at){ const m = q.m, at = twkStepOn(scene, m, q.x, q.y, PEOPLE_WALK_V*1.3, dt);
+    if(at){ m.mv = false; m.th = face(m) + Math.sin(now/300 + m.i*2.1)*0.12; } else ready = false; }
+  /* their stance once there: guard, bouncing on their toes; the driller's drill on his belt -- off it and up, revving, for his line */
+  for(const m of R.gang){ if(m.mv) { m.fp = null; continue; }
+    const gear = m === S.drill ? 'drill' : null, u = ((now + m.i*300) % 900)/900;
+    if(m === S.drill && S.drawT){ const e = now - S.drawT; m.fp = e < TWK_SO.drawMs ? fightPose('draw', e/TWK_SO.drawMs, gear) : Object.assign(fightPose('drill', (e % 400)/400, gear), { sparks: null }); }
+    else m.fp = m === R.lead && !(S.ph === 'line2') ? null : fightPose('guard', u, gear); }
+  if(S.ph === 'gather' && ready){ S.ph = 'line1';
+    hospSayCard({ who: "Tweaker", say: "Ooh. This one's got a bigger brain.", btn: "Give me Tipsey.", ok: twkStandoffNext, at: () => R.lead ? { x: R.lead.x, y: R.lead.y, z: 0, h: 175 } : null }); }
+}
+function twkStandoffNext(){
+  const scene = scn(), R = TWK, S = R.so; if(R.stage !== 'standoff' || !S || S.ph !== 'line1' || !scene) return;
+  hospSayCard(null); S.ph = 'line2'; S.drawT = scene.time.now;
+  const D = S.drill;
+  setTimeout(() => { if(R.stage !== 'standoff') return;
+    hospSayCard({ who: "Tweaker", say: "Come and take him.", btn: "Fight!", ok: twkBrawl, at: () => D ? { x: D.x, y: D.y, z: 0, h: 175 } : null }); }, TWK_SO.drawMs + 250);
+}
+/* THE BRAWL (to come: Gideon against the three, FIGHT_MOVES). Until it is built, "Fight!" goes on as he had won: Tipsey brought out */
+function twkBrawl(){
+  const R = TWK; if(R.stage !== 'standoff') return;
+  for(const m of R.gang) m.fp = null; R.so = null;
+  R.stage = 'face'; twkScatter();
+}
 function twkFace(scene, ow, now){
   const R = TWK, lead = R.gang.slice().sort((a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py))[0];
   R.stage = 'face'; R.deadline = 0; ow.vel = 0; cineBars(true); twkNavClear(scene);   // (in time: THE CLOCK stops)
@@ -106696,7 +106798,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(!scene.visProp("people", m.x, m.y)) continue;
     const L = m.L, x = m.x, y = m.y, th = m.th, mv = !!m.mv, rc = m.reach;
     queuePerson(x, y, () => scene.drawPersonHull(layerFor(x, y), x, y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : null));
+      mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : (m.fp || null)));   // (m.fp: a fighter's pose -- the standoff, the brawl)
   }
   { const T = twkTipAt(now);
     if(T && scene.visProp("chargestation", T.x, T.y)) queuePerson(T.x, T.y, (g, tt) => scene.drawTipseyParked(layerFor(T.x, T.y), T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null)); }
@@ -116730,15 +116832,24 @@ class WorldScene extends Phaser.Scene {
   slabArea(g, poly, d, z = 0){
     let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
     for(const q of poly){ X0 = Math.min(X0, q.x); X1 = Math.max(X1, q.x); Y0 = Math.min(Y0, q.y); Y1 = Math.max(Y1, q.y); }
+    let fx = null;
     const ar = P => { let A = 0; for(let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; A += a.x*b.y - b.x*a.y; } return Math.abs(A)/2; };
     for(let y = Math.floor(Y0/T2)*T2; y < Y1; y += T2) for(let x = Math.floor(X0/T2)*T2; x < X1; x += T2){
       const sq = [{ x, y }, { x: x + T2, y }, { x: x + T2, y: y + T2 }, { x, y: y + T2 }], c = clipConvex(sq, poly);
       if(!c) continue;
       const pts = sq.map(q => this.W(q.x, q.y, z));
       if(!this.ptsOnScreen(pts)) continue;
-      if(ar(c) > T2*T2*0.995) this.paveSlabOn(g, pts, d, x + TILE, y + TILE);
+      if(ar(c) > T2*T2*0.995){
+        const ix = Math.round(x/T2), iy = Math.round(y/T2);
+        if(z <= 1) WALK_SLABS.add(ix + ',' + iy);                // (a whole slab on the ground: it may move, THE HILLS MOVE THE SLABS)
+        this.paveSlabOn(g, pts, d, x + TILE, y + TILE);
+        const F = z <= 1 ? walkTilt(ix, iy) : null;   // (on the ground, not up a terrace)
+        if(F) (fx || (fx = [])).push({ pts, F, d, ix, iy, wx: x + TILE, wy: y + TILE });
+      }
       else this.paveSlabOn(clipGraphics(g, c.map(q => this.W(q.x, q.y, z))), pts, d, x + TILE, y + TILE);
     }
+    /* the moved ones laid again tilted, as the sidewalk's are (paveTiltFlush) */
+    if(fx){ const keep = this._slabFx; this._slabFx = fx; try { this.paveTiltFlush(g); } finally { this._slabFx = keep; } }
   }
   slabRect(g, x0, y0, x1, y1, d, z = 0){ this.slabArea(g, [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], d, z); }
   paveSlabOn(g, pts, d, wx, wy, lane, opt){
@@ -120090,6 +120201,44 @@ class WorldScene extends Phaser.Scene {
   /* boulders: each an irregular stone, its sides where they face the camera
      (outward normal stepping down the screen), then its top, lit from the
      west. Tones from the rubble's own palette. */
+  queueIsleDocks(vq){
+    if(!WORLDGEN_COAST) return;
+    const span = (this.vpW() + this.vpH())/this.K + 1200, near = (x, y, pad) => Math.abs(x - this.camX) + Math.abs(y - this.camY) < span + (pad || 0);
+    for(const D of isleDocks()){
+      if(!near(D.tip.x, D.tip.y, 4000)) continue;
+      /* the decks in lengths of ~300, each keyed at its far corner (under whoever sits on it); posts under its seen edges first */
+      D.decks.forEach((dk, di) => { const alongX = dk.x1 - dk.x0 >= dk.y1 - dk.y0, len = alongX ? dk.x1 - dk.x0 : dk.y1 - dk.y0, n = Math.max(1, Math.round(len/300));
+        for(let i = 0; i < n; i++){ const a = i/n, b = (i + 1)/n, s = alongX ? { x0: dk.x0 + (dk.x1 - dk.x0)*a, x1: dk.x0 + (dk.x1 - dk.x0)*b, y0: dk.y0, y1: dk.y1 } : { x0: dk.x0, x1: dk.x1, y0: dk.y0 + (dk.y1 - dk.y0)*a, y1: dk.y0 + (dk.y1 - dk.y0)*b };
+          const mx = (s.x0 + s.x1)/2, my = (s.y0 + s.y1)/2; if(!near(mx, my, 400)) continue;
+          const first = alongX ? i === n - 1 : i === 0, tee = dk.tee && (alongX ? i === n - 1 : i === 0);
+          vq.push({ depth: s.x0 + s.y0 + di, fn: (g) => this.bcDraw(g, "isd|" + D.name + "|" + di + "|" + i, mx, my, gg => this.drawIsleDeck(gg, s, alongX, first && !tee, tee, dk.join)) }); } });
+      /* the wall's stones, a few at a time along the shore */
+      for(let i = 0; i < D.stones.length; i += 4){ const ch = D.stones.slice(i, i + 4), c = ch[ch.length >> 1]; if(!near(c.x, c.y, 300)) continue;
+        let d = -Infinity; for(const rk of ch) d = Math.max(d, rk.x + rk.y);
+        vq.push({ depth: d, fn: (g) => this.bcDraw(g, "isr|" + D.name + "|" + i, c.x, c.y, gg => this.drawHarborRocks(gg, ch)) }); }
+      if(D.boat && near(D.boat.x, D.boat.y, D.boat.L)){ const bt = D.boat, sh = LIB.get('Harbor Boat');
+        vq.push({ depth: bt.x + bt.y + bt.side*bt.L/2, fn: (g) => this.bcDraw(g, "isb|" + D.name + "|" + bt.x + "," + bt.y, bt.x, bt.y, gg => {
+          if(sh) sh._boat = bt; try { LIB.draw('Harbor Boat', gg, (a, b, h) => this.W(bt.x + a*bt.bow, bt.y + b, h), null, this.K*BOAT_SC, null, true); } finally { if(sh) sh._boat = null; } }) }); }
+    }
+  }
+  /* a length of a key's dock: piles under its seen edges, the deck's edge faces (south, east) and its planked top, seams across */
+  drawIsleDeck(g, s, alongX, end, tee, join){
+    const W = (x, y, z) => this.W(x, y, z), Q = (P, c) => this.quadOn(g, P, c), Z = 8, PL = 0xb98a5e, TM = 0x6e5236, PLD = 0x8a6644;
+    /* THE PILINGS (Sir, 2026-11-30: "the dock not having no piling"): a pile at each end of the length on both long edges, as the
+       harbour's fingers have -- down into the water under the near edges (before the deck), and standing up above it (after) */
+    const piles = alongX ? [[s.x0 + 16, s.y0 - 10], [s.x0 + 16, s.y1 + 10]].concat(end ? [[s.x1 - 16, s.y0 - 10], [s.x1 - 16, s.y1 + 10]] : [])
+                         : [[s.x0 - 10, s.y1 - 16], [s.x1 + 10, s.y1 - 16]].concat(end ? [[s.x0 - 10, s.y0 + 16], [s.x1 + 10, s.y0 + 16]] : []);
+    const pile = (x, y, z0, z1) => { const h = 9; Q([W(x - h, y + h, z1), W(x + h, y + h, z1), W(x + h, y + h, z0), W(x - h, y + h, z0)], 0x6e5236); Q([W(x + h, y - h, z1), W(x + h, y + h, z1), W(x + h, y + h, z0), W(x + h, y - h, z0)], 0x5a4330); };
+    if(join) for(let k = piles.length - 1; k >= 0; k--){ const [x, y] = piles[k]; if(x > join.x0 - 40 && x < join.x1 + 40 && y > join.y0 - 40 && y < join.y1 + 40) piles.splice(k, 1); }   // (none at a T-head's join)
+    for(const [x, y] of piles) if(alongX ? y > s.y1 : x > s.x1) pile(x, y, -30, Z);
+    Q([W(s.x0, s.y1, Z), W(s.x1, s.y1, Z), W(s.x1, s.y1, Z - 10), W(s.x0, s.y1, Z - 10)], TM);
+    Q([W(s.x1, s.y0, Z), W(s.x1, s.y1, Z), W(s.x1, s.y1, Z - 10), W(s.x1, s.y0, Z - 10)], 0x5d4530);
+    Q([W(s.x0, s.y0, Z), W(s.x1, s.y0, Z), W(s.x1, s.y1, Z), W(s.x0, s.y1, Z)], PL);
+    g.lineStyle(Math.max(1, 1.4*this.K), PLD, 0.6);
+    if(alongX) for(let x = s.x0 + 26; x < s.x1; x += 26){ const a = W(x, s.y0, Z), b = W(x, s.y1, Z); g.lineBetween(a.x, a.y, b.x, b.y); }
+    else for(let y = s.y0 + 26; y < s.y1; y += 26){ const a = W(s.x0, y, Z), b = W(s.x1, y, Z); g.lineBetween(a.x, a.y, b.x, b.y); }
+    for(const [x, y] of piles){ pile(x, y, Z, Z + 50); Q([W(x - 9, y - 9, Z + 50), W(x + 9, y - 9, Z + 50), W(x + 9, y + 9, Z + 50), W(x - 9, y + 9, Z + 50)], 0x8a6a4a); }   // (their tops)
+  }
   drawHarborRocks(g, list){
     const TONES = [[0x9d958a, 0x8a8378, 0x7a736a], [0x948c80, 0x827b70, 0x716a61],
                    [0xa69f94, 0x928b80, 0x80796f], [0x8c857a, 0x7a746a, 0x6b655c]];
@@ -120661,6 +120810,7 @@ class WorldScene extends Phaser.Scene {
           for(let i = 0; i < N*2; i++) for(let row = 0; row < 3; row++){ const ph = phL - span/2 + span*(i + rr())/(N*2), k = Math.min(1, Math.min(i, N*2 - i)/4);
             const [x, y] = at(ph, 40 + row*85 + rr()*50); out.push({ x, y, r: (75 - row*12)*(0.7 + rr()*0.6), rot: rr()*Math.PI, al: (0.34 - row*0.09)*k }); }
           }
+        for(const D of isleDocks()){ for(const q of D.shelf) out.push(q); for(const st of D.sunk) out.push(st); }   // (the keys' walls under the water too: isleDocks)
         return out.filter(st => st.band || st.arc || st.q || !ncIsleAt(st.x, st.y, 30)); })());   // (no stone laid over an island's sand)
       for(const st of sub){
         if(st.band){ const [x0, y0, x1, y1, nx, ny] = st.band;   // (the shallow shelf: two pale bands fading out)
@@ -120919,6 +121069,13 @@ class WorldScene extends Phaser.Scene {
           return this.W(cx + Math.cos(a)*rad, cy + Math.sin(a)*rad, 0);
         }), col);
       ring(pierX0, pierY, BLOCK*WG_COAST.AQ_DECK, 0xb98a5e);                                   // round deck
+      /* THE PIER IN SLABS (Sir, 2026-11-30: "add the pier to the list of where we want slabs"): its deck, its throat and its round
+         deck in the sidewalk's own slabs (slabRect / slabArea), laid before the aquarium */
+      if(Math.abs(this.camY - pierY) < BLOCK*3 && this.camX < pierX1 + BLOCK*3){
+        this.slabRect(g, pierX0, pierY - PIER_W/2, pierX1 - FL, pierY + PIER_W/2, this.d);
+        this.slabArea(g, [{ x: pierX1 - FL, y: pierY - PIER_W/2 }, { x: pierX1, y: pierY - FH }, { x: pierX1, y: pierY + FH }, { x: pierX1 - FL, y: pierY + PIER_W/2 }], this.d);
+        this.slabArea(g, Array.from({ length: 40 }, (_, k) => { const a = k/40*Math.PI*2, R = BLOCK*WG_COAST.AQ_DECK; return { x: pierX0 + Math.cos(a)*R, y: pierY + Math.sin(a)*R }; }), this.d);
+      }
       ring(pierX0, pierY, BLOCK*WG_COAST.AQ_ROOF, 0x3f7d95);                                   // aquarium roof
       ring(pierX0, pierY, BLOCK*WG_COAST.AQ_CUPOLA, 0x2d5a6d);                                  // cupola
       /* PELICAN HARBOR: its water, quay, docks, paving and headland (see
@@ -120944,13 +121101,7 @@ class WorldScene extends Phaser.Scene {
             g.lineBetween(a.x, a.y, b2.x, b2.y);
           }
         }
-        if(Math.abs(this.camY - pierY) < PIER_W/2 + SPAN && this.camX < X0 + NEAR){
-          const xa = Math.max(pierX0, this.camX - SPAN), xb = Math.min(pierX1, this.camX + SPAN);
-          for(let x = Math.ceil(xa/PLANK)*PLANK; x <= xb; x += PLANK){
-            const a = this.W(x, pierY - PIER_W/2, 0), b2 = this.W(x, pierY + PIER_W/2, 0);
-            g.lineBetween(a.x, a.y, b2.x, b2.y);
-          }
-        }
+        /* (the pier's planks gone: it is in slabs, above) */
       }
       band(X0, Y0 - FOOTW, X1 + FOOTW, Y0, WG_HILLS.bench);                         // north foothills (the lawn's base: its turf below)
       band(X1, Y0, X1 + FOOTW, Y1 + BOARD + SANDW, WG_HILLS.bench);                // east foothills
@@ -122658,7 +122809,7 @@ class WorldScene extends Phaser.Scene {
 
     /* PELICAN HARBOR's buildings, boats and props, each at its own depth
        (see queueHarbor) */
-    if(WORLDGEN_COAST) this.queueHarbor(blockVQ);
+    if(WORLDGEN_COAST){ this.queueHarbor(blockVQ); this.queueIsleDocks(blockVQ); }   // (and the keys' docks and walls: isleDocks)
     /* (the chandlery, seen through its doorway and shop windows: its shell is queued just above, so its room is drawn here, after it) */
     if(WORLDGEN_COAST && !POCKET_VIEW) for(const nm of ['Pelican Harbor', PH_HALL_NAME]){ const hk = pocketHiding(nm); if(hk && hk.walkin && hk.openings) this.walkinThrough(blockVQ, hk); }
     /* the fleet's bays (queueFleetBays) */
@@ -128119,7 +128270,8 @@ class WorldScene extends Phaser.Scene {
                                  [{ x: C.x0, y: C.y0 }, { x: C.x1, y: C.y0 }, { x: C.x1, y: C.y1 }, { x: C.x0, y: C.y1 }]);   // (the walk held to its cell, as its band is)
             if(!P) continue;
             const PS = P.map(q => this.W(q.x, q.y, z)); if(!this.ptsOnScreen(PS)) continue;
-            this.slabRun(clipGraphics(g, PS), sh.x0, sh.y0, sh.x1, sh.y1, sh.hw, d, z); }
+            if(sh.x0 === sh.x1 || sh.y0 === sh.y1) this.slabArea(g, P, d);   // (straight: on the lattice, whole slabs that can move)
+            else this.slabRun(clipGraphics(g, PS), sh.x0, sh.y0, sh.x1, sh.y1, sh.hw, d, z); }
           else if(sh.t === "disc") this.slabArea(g, dz(sh.x, sh.y, sh.r), d, z);
           else { const N = Math.max(12, Math.round(2*Math.PI*(sh.r0 + sh.r1)/2/(sh.r1 - sh.r0)));
             for(let k = 0; k < N; k++){ const t0 = k/N*Math.PI*2, t1 = (k + 1)/N*Math.PI*2;
@@ -130209,6 +130361,7 @@ class WorldScene extends Phaser.Scene {
         if(f.island){ school(8, f.x1 + 120, f.x1 + 700, f.y0 - 150, f.y1 + 350, 140); school(4, f.x1 - 400, f.x1, f.y1 + 160, f.y1 + 500, 120); }   // round the island pier
         else school(4, f.x0 - 100, f.x0 + 450, f.y1 + 150, f.y1 + 520, 120); }                  // under each finger's end
       for(const sp of BT_PLAN.SPOTS) school(6, sp.x - 750, sp.x - 200, sp.y - 300, sp.y + 300, 150);   // off the quay
+      for(const D of isleDocks()) for(const sc of D.schools) school(...sc);   // (round the keys' docks and walls)
       if(hg.mole){ const M = hg.mole;   // round the south mole's head and along its sides, where its anglers cast
         school(10, M.head.x - 800, M.head.x - 350, M.head.y - 500, M.head.y + 500, 170);
         school(8, M.head.x, M.head.x + 2000, M.y1 + 300, M.y1 + 650, 170);
@@ -130221,12 +130374,11 @@ class WorldScene extends Phaser.Scene {
       g.fillPoints([P(len*0.55, 0), P(len*0.2, wid*0.5), P(-len*0.3, wid*0.35), P(-len*0.45, 0), P(-len*0.3, -wid*0.35), P(len*0.2, -wid*0.5)], true);
       g.fillPoints([P(-len*0.4, 0), P(-len*0.75, wid*(0.6 + wag)), P(-len*0.75, -wid*(0.6 - wag))], true);
       if((Math.floor(now*0.5 + ph*3) % 7) === 0){ const gl = P(len*0.1, 0); g.fillStyle(0xdfeef3, 0.35); g.fillCircle(gl.x, gl.y, Math.max(1, 1.3*K*3.3)); } };
-    if(!(this.camX > a.x1 + 6000 + span || this.camX < (hg.mole ? hg.mole.head.x - 1000 : a.x0) - span || this.camY < a.y0 - span || this.camY > hg.Y0 + 1000 + span))
-      for(const f of F){
+    for(const f of F){
         if(Math.abs(f.cx - this.camX) > span || Math.abs(f.cy - this.camY) > span) continue;
         const q = now*f.w + f.ph + (f.dart > 0.8 ? 0.8*Math.sin(now*0.9 + f.ph) : 0);
         const x = f.cx + Math.cos(q)*f.rx, y = f.cy + Math.sin(q)*f.ry;
-        if(f.cx > a.x1 + 700 && ds && !harborWaterAt(x, y, ds)) continue;        // (never over a dock, a quay or a moored hull)
+        if(f.cx > a.x1 + 700 && f.cx < hg.zone.x1 && f.cy < hg.zone.y1 && ds && !harborWaterAt(x, y, ds)) continue;        // (never over a dock, a quay or a moored hull)
         const dx = -Math.sin(q)*f.rx*Math.sign(f.w), dy = Math.cos(q)*f.ry*Math.sign(f.w), L = Math.hypot(dx, dy) || 1;
         draw(x, y, -6, dx/L, dy/L, f.sz, f.ph, 0.42);
       }
@@ -163173,6 +163325,62 @@ function ncIsles(){
   if(_ncIsles) return _ncIsles;
   if(!WORLDGEN_COAST || typeof harborGeo !== "function") return NC_ISLES_BASE;
   return (_ncIsles = NC_ISLES_BASE.concat([lightKeyOf(harborGeo().light)]));
+}
+/* THE KEYS' DOCKS AND WALLS (Sir, 2026-11-29: "can we get this type of dock and rock wall on all the islands? some bigger and better,
+   some the same as here"): each key a timber dock out from its shore toward the town and a wall of boulders along that shore either
+   side of it, as Lighthouse Key's -- the small keys a plain dock and one row; the big ones a longer dock with a T-head, a skiff
+   moored at it, and a double wall twice as long. Their stones run on under the water; anglers fish off them; fish round them.
+   Nothing on them he can reach (the keys are out of his way): scenery, cached. Built once from the islands' own shapes. */
+const ISLE_DOCKS = { 'Pelican Key': { dir: 'e', big: false }, 'Sunset Key': { dir: 'e', big: true }, 'Driftwood Key': { dir: 'n', big: true },
+                     'Gull Rock': { dir: 'n', big: false }, 'Mirador Rock': { dir: 'n', big: false } };
+let _isleDocks = null;
+function isleDocks(){
+  if(_isleDocks) return _isleDocks;
+  const B = BLOCK, out = [];
+  for(const I of NC_ISLES_BASE){
+    const C = ISLE_DOCKS[I[3]]; if(!C) continue;
+    const cx = I[0]*B, cy = I[1]*B, ph = C.dir === 'e' ? 0 : -Math.PI/2, dx = Math.cos(ph), dy = Math.sin(ph);
+    const rS = ncIsleR(I, ph + Math.PI, 0), sx = cx + dx*rS, sy = cy + dy*rS, W = C.big ? 260 : 230, L = C.big ? 1500 : 900;
+    const rr = mulberry32(((I[0]*7919) ^ (I[1]*104729) ^ 0xd0c5) >>> 0), D = { name: I[3], big: C.big, dir: C.dir, decks: [], stones: [], sunk: [], shelf: [], anglers: [], schools: [], boat: null };
+    const deck = (x0, y0, x1, y1) => D.decks.push({ x0, y0, x1, y1 });
+    let tip;
+    /* (Sir, 2026-11-30: "the intersection looks bad") a T-head is its own deck and the stem stops at it: they butt edge to edge,
+       never lie one over the other, and no piles stand at the join */
+    if(C.dir === 'e'){ deck(sx - 160, sy - W/2, sx + L - (C.big ? W : 0), sy + W/2); tip = { x: sx + L, y: sy };
+      if(C.big){ D.decks[0].tee = true; deck(sx + L - W, sy - 450, sx + L, sy + 450); D.decks[1].join = { x0: sx + L - W - 10, x1: sx + L - W + 10, y0: sy - W/2, y1: sy + W/2 }; } }
+    else { deck(sx - W/2, sy - L + (C.big ? W : 0), sx + W/2, sy + 160); tip = { x: sx, y: sy - L };
+      if(C.big){ D.decks[0].tee = true; deck(sx - 450, sy - L, sx + 450, sy - L + W); D.decks[1].join = { x0: sx - W/2, x1: sx + W/2, y0: sy - L + W - 10, y1: sy - L + W + 10 }; } }
+    /* the wall: stones along the shore either side of the dock (a gap where it comes ashore), the big keys a second, lower row */
+    const N = C.big ? 52 : 31, span = N*133/(I[2]*B), at = (a, d) => { const r = ncIsleR(I, a + Math.PI, 0) + d; return [cx + Math.cos(a)*r, cy + Math.sin(a)*r]; };
+    const stone = (x, y, s0, list) => list.push({ x, y, r: s0*(0.75 + rr()*0.5), h: s0*(0.55 + rr()*0.5), n: 6 + Math.floor(rr()*3), rot: rr()*Math.PI, tone: Math.floor(rr()*4) });
+    const nearDock = (x, y) => C.dir === 'e' ? Math.abs(y - sy) < W/2 + 80 && x > sx - 300 : Math.abs(x - sx) < W/2 + 80 && y < sy + 300;
+    for(let k = 0; k < N; k++){ const a = ph - span/2 + span*(k + 0.5)/N, [x, y] = at(a, 10 + (rr() - 0.5)*40); if(!nearDock(x, y)) stone(x, y, 96*(0.8 + rr()*0.35), D.stones); }
+    if(C.big) for(let k = 0; k < N; k++){ const a = ph - span/2 + span*(k + rr())/N, [x, y] = at(a, 110 + rr()*40); if(!nearDock(x, y)) stone(x, y, 70*(0.8 + rr()*0.35), D.stones); }
+    /* under the water: the shelf and sunk stones off the same stretch, faded in at its ends */
+    const M = 24, sp2 = span + 0.15;
+    for(let i = 0; i < M; i++){ const a0 = ph - sp2/2 + sp2*i/M, a1 = a0 + sp2/M, k = Math.min(1, Math.min(i + 0.5, M - i - 0.5)/3);
+      for(const [d0, d1, al] of [[C.big ? 120 : 10, C.big ? 300 : 170, 0.3], [C.big ? 300 : 170, C.big ? 480 : 330, 0.14]]) D.shelf.push({ q: [at(a0, d0), at(a1, d0), at(a1, d1), at(a0, d1)], al: al*k }); }
+    for(let i = 0; i < N*2; i++) for(let row = 0; row < 3; row++){ const a = ph - sp2/2 + sp2*(i + rr())/(N*2), k = Math.min(1, Math.min(i, N*2 - i)/4), [x, y] = at(a, (C.big ? 150 : 40) + row*85 + rr()*50);
+      D.sunk.push({ x, y, r: (75 - row*12)*(0.7 + rr()*0.6), rot: rr()*Math.PI, al: (0.34 - row*0.09)*k }); }
+    /* anglers: sitting on the dock's end (and the T-head's ends), one standing on the wall */
+    if(C.dir === 'e'){ D.anglers.push({ x: tip.x - 20, y: tip.y + (C.big ? 120 : 30), z: 8, th: 0, rod: 160 });
+      D.anglers.push({ x: tip.x - (C.big ? 600 : 300), y: sy + W/2 - 14, z: 8, th: Math.PI/2, seat: true, rod: 130 });
+      if(C.big) D.anglers.push({ x: tip.x - 120, y: sy + 450 - 14, z: 8, th: Math.PI/2, seat: true, rod: 130 }); }
+    else { D.anglers.push({ x: tip.x + (C.big ? 120 : 30), y: tip.y + 20, z: 8, th: -Math.PI/2, rod: 160 });
+      D.anglers.push({ x: sx + W/2 - 14, y: sy - L*0.55, z: 8, th: 0, seat: true, rod: 130 });
+      if(C.big) D.anglers.push({ x: sx + 400, y: tip.y + W - 14, z: 8, th: Math.PI/2, seat: true, rod: 130 }); }
+    { const a = ph + span*0.3, [x, y] = at(a, -40); D.anglers.push({ x, y, z: 92, th: a, rod: 200 }); }
+    /* fish round the dock's end and off the wall */
+    D.schools.push([C.big ? 12 : 7, tip.x - 500, tip.x + 500, tip.y - 500, tip.y + 500, 160]);
+    { const [x, y] = at(ph + span*0.3, 400); D.schools.push([5, x - 300, x + 300, y - 300, y + 300, 140]); }
+    /* the big keys' skiff, moored along the dock (an 'e' dock) or the T-head's south side (an 'n' dock) */
+    if(C.big){ const bt = { id: 910 + out.length, kind: 'skiff', L: 300*BOAT_SC, bow: 1, hull: C.dir === 'e' ? '#2f5f6e' : '#7a5a2c', trim: '#f6f3ea' }, bm = harborBoatBeam('skiff', bt.L)/2;
+      if(C.dir === 'e'){ bt.side = 1; bt.x = sx + L*0.55; bt.y = sy + W/2 + 45 + bm; }
+      else { bt.side = -1; bt.x = sx - 250; bt.y = sy - L - 45 - bm; }   // (along the T-head's far side, clear of the stem: Sir, 2026-11-30 "the boat is on top of it")
+      D.boat = bt; }
+    D.tip = tip; out.push(D);
+  }
+  return (_isleDocks = out);
 }
 function ncIsleR(isle, a, out){ const B = BLOCK; return (isle[2]*B + out)*(1 + 0.22*ncWave(a/(Math.PI*2)*3 + isle[0]*0.13, 851 + Math.round(isle[1]))); }
 /* is (x, y) on an island (out: its rim pushed out) */
