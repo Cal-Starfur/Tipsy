@@ -64542,7 +64542,9 @@ function houseCanopy(fn){
         items.push({ a, b, z: 0, solids: [solid(a - 18, a + 18, b - 12, b + 12, 150, 'robot')],
           draw: () => { const CB = RB + 6; for(let z = RZ - 1; z > hz + 112; z -= 7) box(a - 1.4, a + 1.4, CB - 1.4, CB + 1.4, z - 5, z, '#8a8e94', '#6a6e74', '#5a5e64');   // (its chain, link by link, hung off the beam's near face)
             tube(a, CB, hz + 114, a, b - 6, hz + 106, 1.6, '#5a5e64'); },                                                                   // (the hook into its back)
-          fx: { wreck: { a, b, kind: 'humanoid', fdir: 1, z: hz, look, brainless: true } } }); } }
+          fx: { wreck: { a, b, kind: 'humanoid', fdir: 1, z: hz, look, brainless: true, hideIf: a === 1340 ? twkHungOn : null } },
+          liveFn: a === 1340 ? (S, g, x0, y0, sb, z0, t) => twkHungDraw(S, g, x0 + a, y0 + sb*b, z0 + hz, sb, t) : null });   // (the middle hook: Gideon's, when they have him -- TWEAKER TROUBLE's loss)
+        if(a === 1340) items.push({ a: a + 26, b: b + 42, z: 0, ghost: true, liveFn: (S, g, x0, y0, sb, z0, t) => twkHungTweaker(S, g, x0 + a, y0 + sb*b, z0 + hz, sb, t) }); } }   // (and the Tweaker taking his memory, in front of him: sorted at his own place)
     wreckAt('amr', 1350, 990, { fdir: 0, build: 'amr', bSkin: 'amr:online' }); wreckAt('cargobot', 700, 1290, { fdir: 1, roll: Math.PI/2, build: 'cgcard', bSkin: 'cgcard:city' });
     wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2, look: 'warehouse' }); wreckAt('patrolbot', 1390, 610, { fdir: 3, build: 'pdog', bSkin: 'pdog:k9' });
     wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2 }); wreckAt('humanoid', 870, 470, { fdir: 1, look: 'fac-parcel' }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:mail' });
@@ -107814,7 +107816,7 @@ const TWK_SAY = {
 function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
-function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'standoff', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
+function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'standoff', 'lost', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
 function twkHeld(){ return ['grab', 'load', 'away', 'held'].includes(TWK.stage); }
 /* the van's slide-door side, its seen flank (the one drawVan opens: nearB), and the door's foot on the ground */
 function twkDoorOf(P, fd){
@@ -108099,6 +108101,7 @@ function twkTick(scene, ow){
       if(B && matHighlightState(scene, B.mat, scene.mode) === "armed" && !scene._inside) twkStandoff(scene, ow, now);
       return; }
     case 'standoff': twkStandoffTick(scene, ow, now, dt); return;
+    case 'lost': twkLostTick(scene, ow, now, dt); return;
     case 'face': {
       for(const m of R.gang) if(m !== R.lead) twkPostTick(scene, m, now, dt);
       const M = R.leadM; if(!M) return;
@@ -108260,6 +108263,8 @@ function twkSosGo(){
   const scene = scn(); if(TWK.stage !== 'sosCut' || !scene) return;
   hospSayCard(null); cineBars(false);
   TWK.stage = 'rescue'; TWK.seenG = false; TWK.cutCard = false; TWK.ping = 0;
+  /* THE SAVE POINT (Sir, 2026-11-30: "the player has to start over from the save point"): where Gideon took the SOS -- the loss starts him over here */
+  { const ow = scene.ow; TWK.save = { inside: scene._inside ? scene._inside.name : null, x: ow.px, y: ow.py, yaw: ow.yaw }; }
   twkNav(scene);
   /* (the clock starts: THE CLOCK -- the longer of rescueMs and half again the nav's own reckoning of the way, so a far hideout is never unfair) */
   const eta = typeof gpsNav !== "undefined" && gpsNav && gpsNav.etaMs > 0 ? gpsNav.etaMs : 0;
@@ -108328,13 +108333,20 @@ function twkScrapTick(scene, ow, now){
 /* the camera on the drive while the cut is on */
 function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return { x: C.spot.x, y: C.spot.y, z: 0, k: 1 };
   /* (the standoff: the middle of the four of them, eased toward) */
+  /* (the loss, inside: on the rack -- final: over the room's own framing, which holds a room's middle) */
+  { const H = twkHungAt(); if(H) return { x: H.x - 40, y: H.y - 40, z: 0, k: 1, final: true }; }
   /* (the standoff: the middle of the four of them, held at the screen's middle as it is DRAWN -- the bend and the town's rise move where a
      point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
   if(TWK.stage === 'standoff' && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
-    const p = scene.W(x/n, y/n, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
-    return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 }; }
+    return twkLookDrawn(scene, x/n, y/n); }
+  /* (the loss on the street: on Gideon, down and dragged) */
+  { const P = TWK.stage === 'lost' ? twkLostPose(scene.time.now) : null; if(P) return twkLookDrawn(scene, P.x, P.y); }
   return null; }
-function twkCutK(){ return TWK.stage === 'standoff' ? 1.7 : 0; }
+function twkLookDrawn(scene, x, y){
+  const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
+  return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
+}
+function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -108390,13 +108402,164 @@ function twkStandoffNext(){
   hospSayCard(null); S.ph = 'line2'; S.drawT = scene.time.now;
   const D = S.drill;
   setTimeout(() => { if(R.stage !== 'standoff') return;
-    hospSayCard({ who: "Tweaker", say: "Come and take him.", btn: "Fight!", ok: twkBrawl, at: () => D ? { x: D.x, y: D.y, z: 0, h: 175 } : null }); }, TWK_SO.drawMs + 250);
+    hospSayCard({ who: "Tweaker", say: "Come and take him.", btn: "Fight!", ok: twkBrawl, no: { btn: "Lose (test)", ok: twkLose },   // (no: till the brawl is built, the loss to see -- cut scene 2)
+      at: () => D ? { x: D.x, y: D.y, z: 0, h: 175 } : null }); }, TWK_SO.drawMs + 250);
 }
 /* THE BRAWL (to come: Gideon against the three, FIGHT_MOVES). Until it is built, "Fight!" goes on as he had won: Tipsey brought out */
 function twkBrawl(){
   const R = TWK; if(R.stage !== 'standoff') return;
   for(const m of R.gang) m.fp = null; R.so = null;
   R.stage = 'face'; twkScatter();
+}
+/* CUT SCENE 2, GIDEON LOSES (Sir, 2026-11-30: "Gideon is drug inside and hung on a rack his head is cracked open and his memory is taken then a
+   different message shows. The player has to start over from the save point"):
+     'down'  he goes down on the walk (knockdown, then on his back); they stand over him: "Big brain's ours."
+     'drag'  two of them take him by the arms and drag him head first up the path to the door, walking backward; the third goes ahead
+     'rack'  inside (sceneDissolve into the Tweakers' room): he hangs on the rack's middle hook (twkHungDraw), the top of his head off as the others';
+             one of them pulls his memory core up out of it ("Jackpot."), and his eyes go X
+     then the message (twkLostCard) and "Start over": back to the save point, where he took the SOS (TWK.save), the clock fresh */
+const TWK_LOST = { fallMs: 700, sayAt: 900, dragAt: 2600, dragV: 0.09, coreAt: 900, coreMs: 1300, xAt: 2700, cardAt: 4000 };
+function twkLose(){
+  const scene = scn(), R = TWK; if(!scene || !scene.ow || (R.stage !== 'standoff' && R.stage !== 'brawl')) return;
+  hospSayCard(null);
+  const ow = scene.ow, now = scene.time.now;
+  R.stage = 'lost'; R.so = null; R.leadM = null; R.lead = null;
+  R.lostG = { x: ow.px, y: ow.py, th: ow.yaw, t0: now, ph: 'down' };
+  scene._botAboard = true; ow.vel = 0; cineBars(true);
+  const Hs = R.house, G0 = { x: ow.px, y: ow.py };
+  R.gang.forEach((m, i) => { const a = ow.yaw + Math.PI + (i - 1)*1.1; m.post = { x: G0.x + Math.cos(a)*70, y: G0.y + Math.sin(a)*70 }; m.fp = fightPose('guard', 0, i === 1 ? 'drill' : null); m.run = null; m.on = true; });
+  if(typeof sfxThump === "function") sfxThump(0.4);
+}
+/* where Gideon is in the loss, and how he lies (null once he is inside) */
+function twkLostPose(now){
+  const L = TWK.lostG; if(!L || L.ph === 'rack') return null;
+  const u = now - L.t0;
+  if(L.ph === 'down') return { x: L.x, y: L.y, th: L.th, pose: u < TWK_LOST.fallMs ? fightPose('knockdown', u/TWK_LOST.fallMs) : FIGHT_DOWN };
+  const P = L.path, d = Math.min(P.len, (now - L.d0)*TWK_LOST.dragV); let k = 0, acc = 0;
+  while(k < P.pts.length - 2 && acc + P.seg[k] < d){ acc += P.seg[k]; k++; }
+  const A = P.pts[k], B = P.pts[k + 1], f = P.seg[k] ? (d - acc)/P.seg[k] : 1, mv = Math.atan2(B.y - A.y, B.x - A.x);
+  return { x: A.x + (B.x - A.x)*f, y: A.y + (B.y - A.y)*f, th: mv + Math.PI, mv, pose: FIGHT_DOWN, there: d >= P.len };   // (his feet trailing: he faces back the way he is dragged)
+}
+function twkLostTick(scene, ow, now, dt){
+  const R = TWK, L = R.lostG; if(!L) return;
+  ow.vel = 0;
+  const u = now - L.t0, Hs = R.house;
+  if(L.ph === 'down'){
+    for(const m of R.gang){ if(!m.post) continue; const at = twkStepOn(scene, m, m.post.x, m.post.y, PEOPLE_WALK_V*1.4, dt); if(at){ m.mv = false; m.th = Math.atan2(L.y - m.y, L.x - m.x); } }
+    if(u > TWK_LOST.sayAt && !L.said){ L.said = true; const m = R.gang[0];
+      if(m) hospSayCard({ who: "Tweaker", say: "Big brain's ours.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => ({ x: m.x, y: m.y, z: 0, h: 175 }) }); }
+    if(u > TWK_LOST.dragAt){ L.ph = 'drag'; L.d0 = now;
+      const pts = [{ x: L.x, y: L.y }, Hs.gate, Hs.step], seg = []; let len = 0; for(let i = 0; i < pts.length - 1; i++){ const q = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y); seg.push(q); len += q; }
+      L.path = { pts, seg, len };
+      R.gang.forEach(m => { m.post = null; m.fp = null; }); }
+    return; }
+  if(L.ph === 'drag'){
+    const P = twkLostPose(now); if(!P) return;
+    /* the two at his shoulders, walking backward, their hands down to his wrists; the third ahead to the door */
+    const ca = Math.cos(P.mv), sa = Math.sin(P.mv);
+    R.gang.forEach((m, i) => {
+      if(i < 2){ const sd = i ? -1 : 1; m.x = P.x + ca*48 - sa*sd*24; m.y = P.y + sa*48 + ca*sd*24; m.th = P.mv + Math.PI; m.mv = !P.there; m.reach = [34, 36]; }
+      else { const at = twkStepOn(scene, m, Hs.step.x, Hs.step.y, PEOPLE_WALK_V*1.2, dt); if(at){ m.mv = false; m.th = Math.atan2(P.y - m.y, P.x - m.x); } } });
+    if(P.there && !L.inT){ L.inT = now; twkLostInside(scene); }
+    return; }
+  if(L.ph === 'rack'){
+    const r = now - L.r0;
+    if(r > TWK_LOST.coreAt - 300 && !L.said2){ L.said2 = true;
+      hospSayCard({ who: "Tweaker", say: "Jackpot.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => { const q = twkHungAt(); return q ? { x: q.x + 26, y: q.y + 42, z: 0, h: 175 } : null; } }); }
+    if(r > TWK_LOST.xAt && !L.xd){ L.xd = true; if(typeof sfxThump === "function") sfxThump(0.35); }
+    if(r > TWK_LOST.cardAt && !L.card){ L.card = true; twkLostCard(true); }
+  }
+}
+/* into the Tweakers' room for the rack: the frame dissolves, he (unseen, _botAboard) is stood by the rack and the camera with him */
+function twkLostInside(scene){
+  const R = TWK, L = R.lostG;
+  sceneDissolve(scene, 700, () => {
+    const pk = POCKETS.find(p => p.name === TW_IN.name); if(!pk || !L) return;
+    R.gang.forEach(m => { m.on = false; m.reach = null; m.fp = null; });
+    const x = TW_IN.x0 + 1340, y = TW_IN.y0 + 620;
+    twkPutAt(scene, pk, x, y, -Math.PI/2);
+    L.ph = 'rack'; L.r0 = scene.time.now;
+  });
+}
+/* stand him (and the camera) at x, y in pocket pk -- or on the street (pk null) */
+function twkPutAt(scene, pk, x, y, yaw){
+  const items = scene.items;
+  if(pk){ scene._inside = pk; pk._entering = false; if(typeof document !== "undefined") document.body.classList.add("tpInside"); }
+  else { scene._inside = null; if(typeof document !== "undefined") document.body.classList.remove("tpInside"); }
+  pocketInsideChanged(scene);
+  owStandUpAt(scene, x, y, yaw);
+  scene.items = items || [];
+  scene.camX = x; scene.camY = y; scene._camNext = null;
+}
+/* Gideon on the hook: while the loss is in the room */
+function twkHungOn(){ return !!(TWK.lostG && TWK.lostG.ph === 'rack'); }
+function twkHungAt(){ return twkHungOn() ? { x: TW_IN.x0 + 1340, y: TW_IN.y0 + 484 } : null; }
+/* HARVESTED FOR ITS BRAIN (Sir, 2026-11-29: "humanoids that are harvested for their brains. So just the top of the head is missing and they hang
+   up on some type of meat hook"): its body drawn up to the cut across its head, clipped there; then the open skull -- the dark of it, its rim, the
+   cut wires standing up out of it. The rack's dead ones (fx.wreck brainless) and Gideon himself (twkHungDraw) */
+function twkDrawHarvested(S, gg, cx, cy, cz, fdir, look, pose){
+  const zc = cz + TWK_SKULL_Z, C0 = S.W(cx, cy, zc), K2 = S.K, cut = [{ x: C0.x - 4000, y: C0.y }, { x: C0.x + 4000, y: C0.y }, { x: C0.x + 4000, y: C0.y + 4000 }, { x: C0.x - 4000, y: C0.y + 4000 }];
+  S.drawBot(clipGraphics(gg, cut), 'humanoid', cx, cy, cz, 0, fdir, 0, 0, Object.assign({ look, roll: 0, walk: 0 }, pose ? { pose } : null));
+  const ring = (r, z) => [...Array(16)].map((_, i) => { const t = i/16*Math.PI*2; return S.W(cx + Math.cos(t)*r, cy + Math.sin(t)*r, z); });
+  gg.fillStyle(0xc9ced3, 1); gg.fillPoints(ring(12.5, zc), true); gg.fillStyle(0x16181b, 1); gg.fillPoints(ring(10.5, zc + 0.2), true);
+  for(const [da, db, col] of [[-4, -2, 0xd04030], [2, -4, 0xe0c030], [5, 2, 0x3060d0], [-1, 4, 0x9aa0a6]]){ const A = S.W(cx + da, cy + db, zc - 2), B = S.W(cx + da*1.3, cy + db*1.3, zc + 7);
+    gg.lineStyle(Math.max(1, 1.2*K2), col, 1); gg.lineBetween(A.x, A.y, B.x, B.y); }
+}
+/* GIDEON ON THE HOOK, live: his own look, the top of his head off; his memory core -- a glowing cyan block -- drawn up out of the open skull into
+   the hand of the Tweaker in front of him, who holds it up; his eyes X'd out once it is gone */
+function twkHungDraw(S, g, cx, cy, cz, sb, t){
+  const L = TWK.lostG; if(!L || L.ph !== 'rack') return;
+  const r = t - L.r0, xe = S._xEyes, rp = S._roomPerson; S._roomPerson = true; S._xEyes = r > TWK_LOST.xAt;
+  const sway = Math.sin(t/700)*0.04*Math.max(0, 1 - r/3000);
+  try { twkDrawHarvested(S, g, cx, cy, cz, 1, gideonParts(), { lift: [0.06 + sway, 0.06 - sway], bend: [0.25, 0.25], legs: [[0.05, 0.1], [-0.05, 0.12]], headTilt: 0.25 }); }
+  finally { S._xEyes = xe; S._roomPerson = rp; }
+  /* the Tweaker before him, facing him, the near arm up to his head and the core in its hand */
+}
+function twkHungTweaker(S, g, cx, cy, cz, sb, t){
+  const L = TWK.lostG; if(!L || L.ph !== 'rack') return;
+  const r = t - L.r0, rp = S._roomPerson;
+  /* (in front of him, toward the eye and to his east, facing him; the core drawn up out of his skull toward this one's raised hand -- before
+     the Tweaker, who is the nearer) */
+  const k = Math.max(0, Math.min(1, (r - TWK_LOST.coreAt)/TWK_LOST.coreMs)), e = k*k*(3 - 2*k), ta = cx + 26, tb = cy + sb*42;
+  const M = TWK.gang[0], Lk = M ? M.L : twkLook(0);
+  if(r > TWK_LOST.coreAt){ const zc = cz + TWK_SKULL_Z, cz2 = zc - 4 + e*22, ca = cx + e*12, cb = cy + sb*e*20;
+    const P = (da, db, z) => S.W(ca + da, cb + db, z), w = 3.5, d = 3, h = 6, glow = 0.55 + 0.45*Math.sin(t/90);
+    const q = S.W(ca, cb, cz2 + h/2); g.fillStyle(0x5fe8e0, 0.25*glow); g.fillCircle(q.x, q.y, 13*S.K); g.fillStyle(0x5fe8e0, 0.35*glow); g.fillCircle(q.x, q.y, 7*S.K);
+    S.quadOn(g, [P(-w, d, cz2), P(w, d, cz2), P(w, d, cz2 + h), P(-w, d, cz2 + h)], 0x2aa8a0);
+    S.quadOn(g, [P(w, -d, cz2), P(w, d, cz2), P(w, d, cz2 + h), P(w, -d, cz2 + h)], 0x1d7f79);
+    S.quadOn(g, [P(-w, -d, cz2 + h), P(w, -d, cz2 + h), P(w, d, cz2 + h), P(-w, d, cz2 + h)], 0x9ff6f0); }
+  S._roomPerson = true;
+  try { S.drawPersonHull(g, ta, tb, 0, Math.atan2(cy - tb, cx - ta) - Math.PI/2, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, 0, false, 0, 0, null, Lk.uniform, false,
+          { lift: [0.15, 1.2 + 0.5*e], bend: [0.3, 0.5 - 0.35*e], legs: [[0.05, 0.1], [-0.1, 0.12]] }); }
+  finally { S._roomPerson = rp; }
+}
+/* THE MESSAGE, and starting over (on = false: put away) */
+function twkLostCard(on){
+  let el = document.getElementById("twkLost");
+  if(!on){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement("div"); el.id = "twkLost";
+    el.style.cssText = "position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,10,14,.82);color:#fff;font-family:inherit;text-align:center;padding:24px";
+    el.innerHTML = '<div style="font:800 30px/1.15 system-ui,sans-serif;letter-spacing:.5px">Gideon\'s memory was taken.</div>' +
+      '<div style="font:500 17px/1.4 system-ui,sans-serif;opacity:.85">The Tweakers have them both.</div>' +
+      '<button id="twkLostGo" style="flex:0 0 auto;height:auto;width:auto;min-height:0;margin-top:14px;font:800 18px system-ui,sans-serif;padding:12px 28px;border:0;border-radius:14px;background:#e8442e;color:#fff">Start over</button>';
+    document.body.appendChild(el);
+    const b = el.querySelector("#twkLostGo"); b.addEventListener("click", e => { e.stopPropagation(); twkRestart(); });
+    for(const ev of ["pointerdown", "touchstart", "mousedown"]) b.addEventListener(ev, e => e.stopPropagation()); }
+}
+/* START OVER: from the save point -- where he took the SOS, in that room; Tipsey still held, the gang back at their posts, the clock fresh */
+function twkRestart(){
+  const scene = scn(), R = TWK, S = R.save; twkLostCard(false); if(!scene) return;
+  hospSayCard(null); cineBars(false);
+  R.lostG = null; scene._botAboard = false;
+  const pk = S && S.inside ? POCKETS.find(p => p.name === S.inside) : null;
+  if(S) twkPutAt(scene, pk, S.x, S.y, S.yaw); else twkPutAt(scene, null, scene.ow.px, scene.ow.py, scene.ow.yaw);
+  R.gang.forEach(m => { m.on = true; m.run = null; m.reach = null; m.fp = null; m.mv = false; });
+  if(R.house) twkPosts();
+  R.gang.forEach(m => { if(m.post){ m.x = m.post.x; m.y = m.post.y; } });
+  R.stage = 'rescue'; R.seenG = false;
+  twkNav(scene);
+  const eta = typeof gpsNav !== "undefined" && gpsNav && gpsNav.etaMs > 0 ? gpsNav.etaMs : 0;
+  R.deadline = scene.time.now + Math.max(TWK_CFG.rescueMs, eta*1.5);
 }
 function twkFace(scene, ow, now){
   const R = TWK, lead = R.gang.slice().sort((a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py))[0];
@@ -108512,6 +108675,9 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
       if(S.strip.wheels === false) for(const [f, s2] of [[-30, -52], [-12, -60], [6, -54], [-22, -70], [0, -72], [18, -66]]){ const q = off(f, s2);
         queuePerson(q.x, q.y, () => { const lg = layerFor(q.x, q.y), c = scene.W(q.x, q.y, 0), K = scene.K; lg.fillStyle(0x1c1d20, 1); lg.fillEllipse(c.x, c.y - 2*K, 18*K, 9*K); lg.fillStyle(0x8a8e94, 1); lg.fillEllipse(c.x, c.y - 3*K, 6*K, 3*K); }); }
       queuePerson(S.x, S.y, () => scene.drawTipseyParked(layerFor(S.x, S.y), S.x, S.y, S.a, S.z, null, null, S.strip)); } }
+  /* GIDEON DOWN, and dragged to the door (the loss: twkLostPose) */
+  { const P = twkLostPose(now);
+    if(P && scene.visProp("people", P.x, P.y)) keyQueue(P.x, P.y, (g, tt) => scene.drawBot(layerFor(P.x, P.y), 'humanoid', P.x, P.y, 0, tt || now, P.th/(Math.PI/2), 0, 0, { look: gideonParts(), pose: P.pose })); }
   if(R.gid){ const h = walkPathAt(R.gid, now);
     if(h && scene.visProp("people", h.x, h.y)){ const x = h.x, y = h.y, H = R.gid;
       H.gd = (H.gd || 0) + Math.hypot(x - (H.lx == null ? x : H.lx), y - (H.ly == null ? y : H.ly)); H.lx = x; H.ly = y;
@@ -119549,7 +119715,7 @@ class WorldScene extends Phaser.Scene {
         if(it.cast) this.drawCast(gg, it.cast, x0, y0, sb, null, 'upper');
         if(it.after) LIB.drawItem(name, gg, G, K, { draw: it.after });
       } : gg => LIB.drawItem(name, gg, G, K, it);
-      if(it.ghost && !it.live) return;
+      if(it.ghost && !it.live && !it.liveFn) return;
       /* dk may be a function (a piece whose place in the order turns on the
          floor he is on); a piece on the other floor (it.lvl) sorts by its key
          alone, not against him */
@@ -119585,6 +119751,8 @@ class WorldScene extends Phaser.Scene {
       if(!it.ghost){ it._qf = qf; if(it.frontOf || it.backOf) held.push(it); }
       if(ck >= 0.5) return;                                                     // (its people and machines: gone once it's half off)
       if(it.live) vq.push({ depth: d + (it.liveFirst ? -1e-3 : 1e-3), fn: (g, t) => this.drawCast(g, it.live, x0, y0, sb, t || this.time.now) });
+      /* (it.liveFn(scene, g, x0, y0, sb, z0, t): a piece's own live part, drawn each frame just after it -- Gideon on the Tweakers' hook) */
+      if(it.liveFn) vq.push({ depth: d + 2e-3, fn: (g, t) => it.liveFn(this, g, x0, y0, sb, z0 || 0, t || this.time.now) });
       /* (it.fx.kit: a live part drawn in the entry's own kit -- Palmline Tower's lift doors -- cached while still: fx.state() names its
          still state, null while it moves) */
       if(it.fx && it.fx.kit){ const fx = it.fx, Gz = (a, b, h) => this.W(x0 + a, y0 + sb*b, h + (z0 || 0));
@@ -119637,18 +119805,9 @@ class WorldScene extends Phaser.Scene {
       /* (it.fx.wreck: ONE OF THE GAME'S OTHER ROBOTS, DEAD, in a room -- the courier, the patrol robot, its dog build, the humanoid -- { a, b, z, kind,
          fdir, roll, build, bSkin }: as it lies, rolled over on its side or stood, its eyes X'd out (this._xEyes: tipseyFace; the humanoid's
          eyeShape 'x'); the Tweakers' haul; cached as a still piece) */
-      else if(it.fx && it.fx.wreck){ const c = it.fx.wreck, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);
+      else if(it.fx && it.fx.wreck && !(it.fx.wreck.hideIf && it.fx.wreck.hideIf())){ const c = it.fx.wreck, cx = x0 + c.a, cy = y0 + sb*c.b, cz = (c.z || 0) + (z0 || 0);   // (hideIf: off its hook while another hangs there)
         vq.push({ depth: d + 1e-3, fn: (g) => this.bcDraw(g, lk + "|wreck|" + n, cx, cy, gg => { const xe = this._xEyes, rp = this._roomPerson; this._xEyes = true; this._roomPerson = true;
-          try { if(c.kind === 'humanoid' && c.brainless){
-                  /* (HARVESTED FOR ITS BRAIN -- Sir, 2026-11-29: "humanoids that are harvested for their brains. So just the top of the head is missing and
-                     they hang up on some type of meat hook": its body drawn up to the cut across its head, clipped there; then the open skull -- the dark
-                     of it, its rim, the cut wires standing up out of it) */
-                  const zc = cz + TWK_SKULL_Z, C0 = this.W(cx, cy, zc), K2 = this.K, cut = [{ x: C0.x - 4000, y: C0.y }, { x: C0.x + 4000, y: C0.y }, { x: C0.x + 4000, y: C0.y + 4000 }, { x: C0.x - 4000, y: C0.y + 4000 }];
-                  this.drawBot(clipGraphics(gg, cut), 'humanoid', cx, cy, cz, 0, c.fdir || 0, 0, 0, { look: twkDeadLook(c.look), roll: 0, walk: 0 });
-                  const ring = (r, z) => [...Array(16)].map((_, i) => { const t = i/16*Math.PI*2; return this.W(cx + Math.cos(t)*r, cy + Math.sin(t)*r, z); });
-                  gg.fillStyle(0xc9ced3, 1); gg.fillPoints(ring(12.5, zc), true); gg.fillStyle(0x16181b, 1); gg.fillPoints(ring(10.5, zc + 0.2), true);
-                  for(const [da, db, col] of [[-4, -2, 0xd04030], [2, -4, 0xe0c030], [5, 2, 0x3060d0], [-1, 4, 0x9aa0a6]]){ const A = this.W(cx + da, cy + db, zc - 2), B = this.W(cx + da*1.3, cy + db*1.3, zc + 7);
-                    gg.lineStyle(Math.max(1, 1.2*K2), col, 1); gg.lineBetween(A.x, A.y, B.x, B.y); } }
+          try { if(c.kind === 'humanoid' && c.brainless) twkDrawHarvested(this, gg, cx, cy, cz, c.fdir || 0, twkDeadLook(c.look));
                 else if(c.kind === 'humanoid') this.drawBot(gg, 'humanoid', cx, cy, cz, 0, c.fdir || 0, 0, 0, { look: twkDeadLook(c.look), roll: c.roll || 0, walk: 0 });
                 else this.drawRoomBot(gg, { kind: 'bot', botKind: c.kind, bSkin: c.bSkin || null, build: c.build || null, fdir: c.fdir || 0, data: { roll: c.roll || 0, pitch: c.pitch || 0, pitchSg: c.pitchSg || 0 } }, cx, cy, cz, 0, name, G, K); }
           finally { this._xEyes = xe; this._roomPerson = rp; } }) }); }
@@ -149350,6 +149509,8 @@ class WorldScene extends Phaser.Scene {
        the follow a few pixels short whenever 8% of the gap rounds away */
     const ce = this._camEx, cex = (ce && ce.qx === this.camX && ce.qy === this.camY) ? ce.x : this.camX,
           cey = (ce && ce.qx === this.camX && ce.qy === this.camY) ? ce.y : this.camY;
+    /* (a cut scene's look marked final: over every framing above -- a room's own middle among them) */
+    { const _fl = this.ow && this.ow.on && typeof twkCamLook === 'function' ? twkCamLook(this) : null; if(_fl && _fl.final){ camTargetX = _fl.x; camTargetY = _fl.y; if(_fl.z != null) camTargetZ = _fl.z; } }
     if(BEND.on){ const b0 = { x: this.botX, y: this.botY }, b = bendXY(b0.x, b0.y); camTargetX += b.x - b0.x; camTargetY += b.y - b0.y; }   // (THE BEND: the camera on him where he is drawn)
     this._camNext = {
       x: Phaser.Math.Linear(cex, camTargetX, camA(0.08 * camVmul)),
