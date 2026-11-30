@@ -110970,7 +110970,7 @@ function twkTick(scene, ow){
       if(twkBoard(scene, now, dt) && R.slide <= 0 && (R.rear || 0) <= 0){ R.rearIn = null; R.board = null; twkDriveOff(scene, now); }
       return; }
     case 'away': {
-      twkDodgeTick(scene, now, dt);
+      twkDodgeTick(scene, now, dt); twkYieldTraffic(scene, now, dt);
       const v = twkVanAt(now), H = R.hold;
       if(v){ H.x = v.x; H.y = v.y; }
       if(now - R.t0 >= R.route.ms){ R.dodge = null; R.plan = R.hide.plan; R.door = twkDoorOf(R.plan.P, R.plan.fd); R.house = R.hide.house; R._hb = null; R.stage = 'held'; R.t0 = now; R.hsub = R.house.garage ? 'drive' : 'open'; R.gang = []; if(R.house.garage) twkParkPath(R);
@@ -111139,6 +111139,9 @@ function twkDriveOff(scene, now){
   R.hide = Hd;
   let pts = rescueRoute(grid, R.plan, Hd.plan);
   if(!pts) pts = [{ x: R.plan.P.x, y: R.plan.P.y }, { x: Hd.plan.P.x, y: Hd.plan.P.y }];
+  /* (to a garage: it stays out in the lane -- in to the kerb slot and then along the kerb to the drive it ran through the cars parked there,
+     Sir 2026-11-30; twkParkPath goes on from where this ends, in the lane) */
+  R.parkFrom = null; if(Hd.house && Hd.house.garage && pts.length > 2){ pts = pts.slice(0, -1); R.parkFrom = pts[pts.length - 1]; }
   const len = polyLen(pts);
   R.route = { pts, len, ms: Math.max(C.driveMinMs, Math.min(C.driveMaxMs, len/C.driveSpeed*1000)) };
   R.stage = 'away'; R.t0 = now;
@@ -111149,7 +111152,7 @@ function twkDriveOff(scene, now){
    should go around cars when it can"): the getaway keeps its pace; looking ahead along its way, when a car is in its lane it swings a lane out
    (TRAF_LANE, either side -- only onto road, W.surfaceAt) to whichever is clear furthest, and back in once past; the body turned into the swerve.
    Not while it pulls out from the kerb or in at the end. Nowhere clear: on through (rare) */
-const TWK_DODGE = { look: 900, back: 300, step: 35, r: 100, rate: 0.7, ends: [160, 320], holdMs: 700, brakeD: 230, brakeMs: 5000 };
+const TWK_DODGE = { look: 900, back: 300, beside: 210, step: 35, r: 100, rate: 0.7, ends: [160, 320], holdMs: 700, brakeD: 230, brakeMs: 5000 };
 function twkDodgeTick(scene, now, dt){
   const R = TWK, Rt = R.route; if(!Rt || R.stage !== 'away') return;
   const C = TWK_DODGE, u = now - R.t0, k = Math.min(1, u/Rt.ms), e = k*k*(3 - 2*k), sNow = e*Rt.len;
@@ -111159,9 +111162,14 @@ function twkDodgeTick(scene, now, dt){
   const k2 = Math.min(1, (u + 50)/Rt.ms), vS = Math.max(Rt.len/Rt.ms, (Rt.len*k2*k2*(3 - 2*k2) - sNow)/50);   // (its pace: never less than its average, braking or not)
   const cars = []; for(const tr of (scene.trafficActive ? scene.trafficActive(now) : null) || []){ if(tr.knock) continue; const a = trafficWorldAt(tr, now); if(a.hidden) continue;
     const b = trafficWorldAt(tr, now + 100); cars.push({ x: a.wp.x, y: a.wp.y, vx: (b.wp.x - a.wp.x)/100, vy: (b.wp.y - a.wp.y)/100 }); }
+  /* (and the cars parked at the kerb, where it is now and a way ahead) */
+  { const grid = scene.route && scene.route.grid, seen = new Set(); if(grid) for(const d of [0, 450, 900]){ const q = at(sNow + d);
+      for(const c of kerbCarsNear(grid, W, q.x, q.y)) if(!seen.has(c)){ seen.add(c); cars.push({ x: c.x, y: c.y, vx: 0, vy: 0 }); } } }
   /* (how soon a lane is blocked: 0 clear all the way; off the road the worst) */
-  const block = (off, look = C.look) => { for(let d = -C.step; d <= look; d += C.step){ const q = at(sNow + d), x = q.x - Math.sin(q.ang)*off, y = q.y + Math.cos(q.ang)*off, t = Math.max(0, d)/vS;
-      if(off && W && W.surfaceAt && W.surfaceAt(x, y) !== 'road') return 1e6 - d;
+  /* (from: a lane it would move into is looked at beside it and a way behind too -- it cut back in onto a car alongside) */
+  const block = (off, look = C.look, from = -C.step) => { for(let d = from; d <= look; d += C.step){ const q = at(sNow + d), x = q.x - Math.sin(q.ang)*off, y = q.y + Math.cos(q.ang)*off, t = Math.max(0, d)/vS;
+      /* (only out toward the road's middle: a lane further on that side is road too -- the kerb side's lane is the bike lane, and past it the pavement) */
+      if(off && W && W.surfaceAt && (W.surfaceAt(x, y) !== 'road' || W.surfaceAt(q.x - Math.sin(q.ang)*(off + Math.sign(off)*150), q.y + Math.cos(q.ang)*(off + Math.sign(off)*150)) !== 'road')) return 1e6 - d;
       for(const c of cars){ const cx = c.x + c.vx*t, cy = c.y + c.vy*t; if(Math.hypot(cx - x, cy - y) < C.r) return 1e3 - d; } }
     return 0; };
   const ends = sNow < C.ends[0] || sNow > Rt.len - C.ends[1];
@@ -111169,9 +111177,9 @@ function twkDodgeTick(scene, now, dt){
   else if(now > D.hold){
     /* (a lane once taken is kept a while: it flipped every frame between two half-blocked lanes and ran down the line between them) */
     const cur = block(D.to);
-    if(cur > 0){ let best = D.to, bv = cur; for(const o of [0, TRAF_LANE, -TRAF_LANE]){ if(o === D.to) continue; const v = block(o); if(v + 40 < bv){ bv = v; best = o; } }
+    if(cur > 0){ let best = D.to, bv = cur; for(const o of [0, TRAF_LANE, -TRAF_LANE]){ if(o === D.to) continue; const v = block(o, C.look, -C.beside); if(v + 40 < bv){ bv = v; best = o; } }
       if(best !== D.to){ D.to = best; D.hold = now + C.holdMs; } }
-    else if(D.to !== 0 && block(0, C.back) === 0){ D.to = 0; D.hold = now + C.holdMs; }   // (past them, its own lane clear a way ahead: back into it)
+    else if(D.to !== 0 && block(0, C.back, -C.beside) === 0){ D.to = 0; D.hold = now + C.holdMs; }   // (past them, its own lane clear a way ahead: back into it)
   }
   /* (a car across its way that no lane gets round -- the cross street's traffic at a junction: a hard brake till it is by, then on, flat out;
      its progress is its clock, so braking holds the clock back. Never more than brakeMs in all) */
@@ -111181,12 +111189,20 @@ function twkDodgeTick(scene, now, dt){
   D.off += step; D.s = sNow;
   D.yaw += (Math.atan2(step, fwd) - D.yaw)*Math.min(1, dt/120);
 }
+/* THE TRAFFIC BEHIND IT WAITS (2026-11-30: braking at a junction, or slowing into the hideout's drive, a car behind ran on through it -- the
+   traffic does not know the van is there): a car coming up behind it in its own line is held (its clock held, as one behind a crash is) */
+function twkYieldTraffic(scene, now, dt){
+  const v = twkVanAt(now); if(!v || v.clip || !scene.trafficActive) return;
+  for(const tr of scene.trafficActive(now) || []){ if(tr.knock) continue; const a = trafficWorldAt(tr, now); if(a.hidden) continue;
+    const h = a.fc*Math.PI/2, hx = Math.cos(h), hy = Math.sin(h), dx = v.x - a.wp.x, dy = v.y - a.wp.y, along = dx*hx + dy*hy, lat = Math.abs(-dx*hy + dy*hx);
+    if(along > 0 && along < CARC.len + 120 && lat < CARC.wid*0.9){ tr.hold = (tr.hold || 0) + dt; tr.holdFrame = now; } }
+}
 /* AT THE HIDEOUT: the van's door open, the gang out, two of them carry him up the path and in at the front door, the three of them hang
    about the front; then the garage */
 /* THE WAY INTO THE GARAGE: on along the kerb lane to abreast of the drive, a quarter turn in off the street, straight up the drive and in
    through the opening till its tail is past the door */
 function twkParkPath(R){
-  const Gd = R.house.garage, P = R.plan.P, T = DIRV[R.plan.fd], I = Gd.inDir, M = Gd.mouth;
+  const Gd = R.house.garage, P = R.parkFrom || R.plan.P, T = DIRV[R.plan.fd], I = Gd.inDir, M = Gd.mouth;   // (from the lane, where the getaway ended)
   const lane = { x: P.x + T.x*((M.x - P.x)*T.x + (M.y - P.y)*T.y), y: P.y + T.y*((M.x - P.x)*T.x + (M.y - P.y)*T.y) };
   const Rr = Math.max(60, Math.min(170, ((M.x - lane.x)*I.x + (M.y - lane.y)*I.y)*0.8)), S = { x: lane.x - T.x*Rr, y: lane.y - T.y*Rr }, C = { x: S.x + I.x*Rr, y: S.y + I.y*Rr };
   const pts = [{ x: P.x, y: P.y }];
@@ -111198,6 +111214,7 @@ function twkParkPath(R){
 function twkHeldTick(scene, ow, now, dt){
   const R = TWK, Hs = R.house, H = R.hold;
   if(R.hsub === 'drive'){   // (up the drive: the door rolls up as it comes, and it is in)
+    twkYieldTraffic(scene, now, dt);
     const v = twkVanAt(now); if(v){ H.x = v.x; H.y = v.y; }
     const Gd = Hs.garage, dm = v ? Math.hypot(v.x - Gd.mouth.x, v.y - Gd.mouth.y) : 0;
     R.gdTo = dm < 520 || now - R.t0 > R.park.ms*0.5 ? 1 : R.gdTo || 0;
