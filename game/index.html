@@ -141855,8 +141855,10 @@ class WorldScene extends Phaser.Scene {
     const { P, sees, solid, prismB, prismH, loftSeg, Q, shadeC, paint, depth } = V;
     const C = CRUISER, hl = C.len/2, hw = C.wid/2, WH = C.white, BL = C.blue, BD = C.blueDk;
     const nearB = sees(0, 1, 0) ? 1 : -1, front = sees(1, 0, 0);
-    const lit = n => n[2] > 0.6 ? shadeC(WH, 1.03) : n[2] < -0.3 ? shadeC(WH, 0.7) : Math.abs(n[0]) > 0.6 ? shadeC(WH, 0.9) : WH;
-    const litB = n => n[2] > 0.6 ? shadeC(BL, 1.12) : Math.abs(n[0]) > 0.6 ? shadeC(BL, 0.85) : BL;
+    /* ONE LIGHT for every face of the ship (the shell, the pods, the struts, the skids): from above, a little to the front and its near side --
+       a face's tone by how much it faces it, so white and blue shade alike everywhere */
+    const LV = [0.35, 0.45, 0.82], lk = n => { const L2 = Math.hypot(n[0], n[1], n[2]) || 1; return Math.max(0, (n[0]*LV[0] + n[1]*LV[1]*nearB + n[2]*LV[2])/L2); };
+    const lit = n => shadeC(WH, 0.74 + 0.3*lk(n)), litB = n => shadeC(BL, 0.78 + 0.34*lk(n));
     this.drawVehicleShadow(g, (a, b, h) => this.W(x + a*Math.cos(fdir*Math.PI/2) - b*Math.sin(fdir*Math.PI/2), y + a*Math.sin(fdir*Math.PI/2) + b*Math.cos(fdir*Math.PI/2), z + h), hl + 20, hw + 30);
     /* a ring in (b, h) about (bc, hc), n sides */
     const ring = (bc, hc, R, n) => { const o = []; for(let i = 0; i < n; i++){ const t2 = (i + 0.5)/n*Math.PI*2; o.push([bc + Math.cos(t2)*R, hc + Math.sin(t2)*R]); } return o; };
@@ -141900,90 +141902,71 @@ class WorldScene extends Phaser.Scene {
          nose, turned up at both ends, on four legs up into the belly (their tops hidden in it: the hull is drawn after) */
       for(const a of [-hl + 18, -hl + 74, hl - 66, hl - 20]) solid(prismB([[a - r, -12], [a + r, -12], [a + r, 44], [a - r, 44]], b - r, b + r), BD, (i, n) => litB(n));
       solid(prismB([[-hl + 4, -14], [hl - 4, -14], [hl + 4, -6], [hl - 2, -10], [-hl + 2, -10], [-hl - 4, -6]], b - r, b + r), BL, (i, n) => litB(n)); } };
-    /* THE HULL: a rounded nose, the belly in under it, a sill along the cabin; the blue band down its flank and round the nose, a hatch
-       panel and two ports on the near flank, a vent under the nose */
-    /* ROUND, AS THE PICTURE (Sir, 2026-11-30: "make the ship rounder like the picture"): the hull, the canopy and the tower are lofted through
-       rounded sections (superellipses), not one profile swept straight across -- round in plan and across as well as along. sec(): a
-       section's ring in (b, h), its top cut flat at clamp (the cabin floor, where the canopy sits) */
-    const sec = (w, hb, ht, ex, clamp, N = 20) => { const hc = (hb + ht)/2, hh = (ht - hb)/2, o = [];
-      for(let i = 0; i < N; i++){ const t2 = (i + 0.5)/N*Math.PI*2, c = Math.cos(t2), s2 = Math.sin(t2), h = hc + hh*Math.sign(s2)*Math.pow(Math.abs(s2), 2/ex);
-        o.push([w*Math.sign(c)*Math.pow(Math.abs(c), 2/ex), clamp != null ? Math.min(h, clamp) : h]); } return o; };
-    const loft = (S, capLo, capHi) => { let F = []; for(let i = 0; i + 1 < S.length; i++) F = F.concat(loftSeg(S[i][0], S[i][1], S[i + 1][0], S[i + 1][1], (i === 0 && capLo ? 1 : 0) | (i === S.length - 2 && capHi ? 2 : 0))); return F; };
-    /* (BLENDED, Sir, 2026-11-30: "can we get all the body pieces to blend together": the sections run on above the floor and are cut there, so
-       the hull's top edge is its full width -- the dome's foot is that width at each place, hullW, and the dome's back the tower's own section) */
-    const HW0 = [[-hl, hw - 16], [-hl + 18, hw], [hl - 56, hw], [hl - 26, hw - 8], [hl - 8, hw - 28], [hl, hw - 44]];
-    const HS = [[-hl, hw - 16, 34, 120], [-hl + 18, hw, 22, 122], [hl - 56, hw, 14, 122], [hl - 26, hw - 8, 20, 120], [hl - 8, hw - 28, 30, 112], [hl, hw - 44, 38, 100]].map(([a, w, h0, h1]) => [a, sec(w, h0, h1, 3, 80)]);
-    const hullW = a => { for(let i = 0; i + 1 < HS.length; i++){ const a0 = HS[i][0], a1 = HS[i + 1][0]; if(a >= a0 && a <= a1){ const t2 = (a - a0)/(a1 - a0), top = q => Math.max(...q[1].map(p => Math.abs(p[0])));
-      return top(HS[i]) + (top(HS[i + 1]) - top(HS[i]))*t2; } } return hw - 44; };
-    const hullF = loft(HS, true, true);
-    /* the flank's half-width at a height (the middle sections'), so what is laid on it lies on it */
-    const wAt = h => { const hc = 68, hh = 54, u = Math.min(1, Math.abs(h - hc)/hh); return hw*Math.pow(1 - Math.pow(u, 3), 1/3); };
-    const hull = () => {
-      V.fillSilhouette(hullF, shadeC(WH, 0.92));
-      solid(hullF, WH, (i, n) => lit(n));
-      const bq = (a0, a1, h0, h1, col) => Q([P(a0, nearB*(wAt(h0) + 0.4), h0), P(a1, nearB*(wAt(h0) + 0.4), h0), P(a1, nearB*(wAt(h1) + 0.4), h1), P(a0, nearB*(wAt(h1) + 0.4), h1)], col);
-      bq(-hl + 22, hl - 58, 54, 60, BL); bq(-hl + 22, hl - 58, 70, 73, BL);                                                          // (the band, a line under the sill)
-      bq(hl - 98, hl - 64, 34, 50, shadeC(WH, 0.9)); bq(hl - 97, hl - 65, 35, 49, shadeC(WH, 0.97)); bq(hl - 78, hl - 74, 41, 45, 0x9aa3ad);   // (the hatch, its latch)
-      bq(-hl + 30, -hl + 70, 32, 42, BL); for(let k = 0; k < 4; k++) bq(-hl + 34 + k*9, -hl + 38 + k*9, 34, 40, BD);                  // (a vent low aft)
-      if(front){ const fa = hl + 0.4; Q([P(fa, -22, 54), P(fa, 22, 54), P(fa, 22, 60), P(fa, -22, 60)], BL);                          // (the nose: the band, a vent under it)
-        Q([P(fa, -16, 42), P(fa, 16, 42), P(fa, 16, 50), P(fa, -16, 50)], BL); for(let k = 0; k < 4; k++) Q([P(fa + 0.3, -13 + k*7, 43.5), P(fa + 0.3, -10 + k*7, 43.5), P(fa + 0.3, -10 + k*7, 48.5), P(fa + 0.3, -13 + k*7, 48.5)], BD); }
-    };
-    /* THE TOWER over the engines, behind the cabin: rounded at its top, a blue rim round its top and a vent on its back */
-    const towA = -hl + 62, tc = (-hl + towA)/2, tl = (towA + hl)/2;
-    const towPlan = (k, N = 28) => { const o = []; for(let i = 0; i < N; i++){ const t2 = (i + 0.5)/N*Math.PI*2, c = Math.cos(t2), s2 = Math.sin(t2);
-      o.push([tc + tl*k*Math.sign(c)*Math.pow(Math.abs(c), 2/5), (hw - 4)*k*Math.sign(s2)*Math.pow(Math.abs(s2), 2/5)]); } return o; };
-    const tower = () => {
-      solid(prismH(towPlan(1), 40, 206), WH, (i, n) => lit(n));
-      solid(prismH(towPlan(0.88), 206, 216), WH, (i, n) => lit(n));                                                                   // (its rounded top, a step in)
-      const fb = nearB*(hw - 3.6), bq = (a0, a1, h0, h1, col) => Q([P(a0, fb, h0), P(a1, fb, h0), P(a1, fb, h1), P(a0, fb, h1)], col);
-      bq(-hl + 12, towA - 12, 186, 192, BL); bq(-hl + 16, -hl + 46, 140, 162, BL); for(let k = 0; k < 3; k++) bq(-hl + 19 + k*9, -hl + 24 + k*9, 144, 158, BD);
-      if(sees(-1, 0, 0)){ const ra = -hl - 0.4, rq = (b0, b1, h0, h1, col) => Q([P(ra, b0, h0), P(ra, b1, h0), P(ra, b1, h1), P(ra, b0, h1)], col);
-        rq(-44, 44, 186, 192, BL);                                                                                                        // (the back: a blue rim, a hatch with its vents, two lamps)
-        rq(-30, 30, 96, 160, shadeC(WH, 0.9)); rq(-28, 28, 98, 158, shadeC(WH, 0.97)); for(let k = 0; k < 5; k++) rq(-20, 20, 132 + k*5, 134.5 + k*5, BD);
-        rq(-22, 22, 104, 116, BL); for(const sb of [-1, 1]) rq(sb*38 - 5, sb*38 + 5, 170, 178, 0xd9493a); }
-    };
-    /* THE CABIN: the floor, three seats in a row (each a base, then its back; the far ones first), the console and its yoke at the nose,
-       the crew if any -- then the canopy: its far panes first (seen through, faint), the near panes a light tint, a blue frame round it */
-    const capA0 = towA, capA1 = hl - 8, cb0 = -hw + 6, cb1 = hw - 6;
-    /* the dome: lofted through arches along a -- full and tall over the seats, lower and narrower to a rounded nose; no floor face, no back
-       (it meets the tower) */
-    const arch = (wB, hT, M = 12) => { const o = []; for(let k = 0; k <= M; k++){ const an = k/M*Math.PI, c = Math.cos(an), s2 = Math.sin(an);
-      o.push([wB*Math.sign(c)*Math.pow(Math.abs(c), 0.55), 80 + (hT - 80)*Math.pow(s2, 0.55)]); } return o; };
-    const CS = [[capA0 - 14, hw - 4, 206, 0.12], [capA0 + 14, hw - 4, 204, 0.3], [capA0 + 48, 0, 200, 0.45], [capA1 - 30, 0, 176, 0.55], [capA1 - 12, 0, 140, 0.55], [capA1, 0, 104, 0.55]].map(([a, w, h, ex]) => [a, w || Math.min(hw - 4, hullW(a) - 1), h, ex]);   // (its back the tower's own section, square-shouldered, set into it; on forward its foot the hull's top edge)
-    /* THE SHELL ROUND THE GLASS (Sir, 2026-11-30: "the side pieces ... should be shaped like the glass ... connected to the back and bottom and
-       wrapping the glass ... white like the main body parts and seamlessly connected in"): the dome itself is cut along a line -- high at the
-       back (all of it white where it meets the tower), down to the sill at the nose -- each arch white from its foot up to the line and glass
-       above it, so the white wraps the glass on the dome's own curve. Every arch is split at the same counts (white, glass, white), so the
-       lofted faces line up from arch to arch and the cut runs smooth. */
-    const cutH = a => a <= capA0 + 8 ? 999 : Math.max(90, 200 - (a - capA0 - 8)*(200 - 90)/((capA1 - 22) - (capA0 + 8)));
-    const MW = 5, MG = 12, archPt = (wB, hT, an, ex = 0.55) => { const c = Math.cos(an), s2 = Math.sin(an); return [wB*Math.sign(c)*Math.pow(Math.abs(c), ex), 80 + (hT - 80)*Math.pow(Math.max(0, s2), ex)]; };
-    const tcOf = (hT, cut, ex = 0.55) => Math.asin(Math.min(1, Math.pow(Math.max(0, (cut - 80)/(hT - 80)), 1/ex)));
-    const archCut = (wB, hT, cut, ex) => { const tc = tcOf(hT, cut, ex), o = [];
-      for(let k = 0; k <= MW; k++) o.push(archPt(wB, hT, tc*k/MW, ex));
-      for(let k = 1; k <= MG; k++) o.push(archPt(wB, hT, tc + (Math.PI - 2*tc)*k/MG, ex));
-      for(let k = 1; k <= MW; k++) o.push(archPt(wB, hT, Math.PI - tc + tc*k/MW, ex));
-      return o; };
-    /* (each white face grown half a pixel about its middle: no hairline of the glass between two of them) */
-    const growQ = pts => { let cx = 0, cy = 0; for(const q of pts){ cx += q.x; cy += q.y; } cx /= pts.length; cy /= pts.length; return pts.map(q => { const dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy) || 1; return { x: q.x + dx/d*0.5, y: q.y + dy/d*0.5 }; }); };
-    const capFaces = () => { const F = [], A = CS.map(([a, w, h, ex]) => [a, archCut(w, h, cutH(a), ex)]);
-      for(let i = 0; i + 1 < A.length; i++){ const [a0, s0] = A[i], [a1, s1] = A[i + 1]; for(let k = 0; k + 1 < s0.length; k++){
-        const f = [[a0, s0[k][0], s0[k][1]], [a0, s0[k + 1][0], s0[k + 1][1]], [a1, s1[k + 1][0], s1[k + 1][1]], [a1, s1[k][0], s1[k][1]]];
-        f.white = k < MW || k >= MW + MG; F.push(f); } }
-      const [aL, sL] = A[A.length - 1]; F.push(sL.map(([bb, h]) => [aL, bb, h]));                                                    // (the nose's cap: glass ...)
-      const wc = sL.slice(0, MW + 1).concat(sL.slice(MW + MG)), cap = wc.map(([bb, h]) => [aL, bb, h]); cap.white = true; cap.cap = true; F.push(cap);   // (... and white below the cut)
-      F.rim = sd => { const o = []; for(let i = 0; i + 1 < A.length; i++){ const [a0, w0, h0, e0] = CS[i], [a1, w1, h1, e1] = CS[i + 1], t0 = tcOf(h0, cutH(a0), e0), t1 = tcOf(h1, cutH(a1), e1);
-          if(t0 >= Math.PI/2 - 1e-6 || t1 >= Math.PI/2 - 1e-6) continue;   // (none over a section that is all shell: its arch's top is no edge of the glass)
-          const at = (a, w, h, t, ex) => { const q = archPt(w + 0.7, h + 0.7, sd > 0 ? t : Math.PI - t, ex); return [a, q[0], q[1]]; }, d = 0.1;
-          o.push([at(a0, w0, h0, t0, e0), at(a1, w1, h1, t1, e1), at(a1, w1, h1, Math.max(0, t1 - d), e1), at(a0, w0, h0, Math.max(0, t0 - d), e0)]); } return o; };
-      return F; };
+    /* ONE BODY (Sir, 2026-11-30: "it still seems like separate pieces lets do a make over to get some unification and consistency"): hull,
+       engine block and dome are now one closed shell, lofted tail to nose through egg-shaped sections of one exponent -- tall and square-
+       shouldered over the engines at the back, the full egg over the cabin, low and narrow at the nose -- so there are no seams between pieces.
+       Along a cut line (all shell at the back, sloping down to the sill at the nose) every section is glass above and white below, split at the
+       same counts so the faces line up and the cut runs smooth. One light for every white face (the pods' too), one blue for every trim. Drawn as
+       a closed shell: its far faces first (its inside, seen through the glass), the cabin, then its near faces */
+    const EX = 2.6, NG = 14, NW = 28, capA0 = -hl + 62, capA1 = hl - 8;
+    const SEC = [[-hl, hw - 18, 44, 196], [-hl + 14, hw - 3, 28, 212], [-hl + 44, hw, 18, 216], [-hl + 70, hw, 14, 214], [-hl + 100, hw, 14, 208],
+                 [hl - 70, hw - 1, 14, 198], [hl - 46, hw - 6, 16, 180], [hl - 26, hw - 16, 20, 154], [hl - 10, hw - 30, 28, 122], [hl, hw - 44, 38, 96]];
+    const cutH = a => a < capA0 + 6 ? 999 : Math.max(92, 214 - (a - capA0 - 6)*(214 - 92)/((hl - 26) - (capA0 + 6)));
+    const secAt = a => { for(let i = 0; i + 1 < SEC.length; i++){ const p = SEC[i], q = SEC[i + 1]; if(a >= p[0] && a <= q[0]){ const t2 = (a - p[0])/(q[0] - p[0]); return [p[1] + (q[1] - p[1])*t2, p[2] + (q[2] - p[2])*t2, p[3] + (q[3] - p[3])*t2]; } }
+      const e = a < SEC[0][0] ? SEC[0] : SEC[SEC.length - 1]; return [e[1], e[2], e[3]]; };
+    const widthAt = (a, h) => { const [w, hb, ht] = secAt(a), hc = (hb + ht)/2, hh = (ht - hb)/2, u = Math.min(1, Math.abs(h - hc)/hh); return w*Math.pow(1 - Math.pow(u, EX), 1/EX); };
+    const secPt = (w, hc, hh, th) => { const c = Math.cos(th), s2 = Math.sin(th); return [w*Math.sign(c)*Math.pow(Math.abs(c), 2/EX), hc + hh*Math.sign(s2)*Math.pow(Math.abs(s2), 2/EX)]; };
+    const thCut = (hc, hh, cut) => { const u = (cut - hc)/hh; if(u >= 1) return Math.PI/2; const s2 = Math.sign(u)*Math.pow(Math.abs(u), EX/2); return Math.asin(Math.max(-1, Math.min(1, s2))); };
+    /* a section's ring: the glass over the top from its right cut to its left, then the shell round the bottom back to the start */
+    const ringOf = ([a, w, hb, ht]) => { const hc = (hb + ht)/2, hh = (ht - hb)/2, tc = thCut(hc, hh, cutH(a)), o = [];
+      for(let k = 0; k <= NG; k++) o.push(secPt(w, hc, hh, tc + (Math.PI - 2*tc)*k/NG));
+      for(let k = 1; k < NW; k++) o.push(secPt(w, hc, hh, Math.PI - tc + (Math.PI + 2*tc)*k/NW));
+      return { a, hc, tc, w, hh, pts: o }; };
+    const RG = SEC.map(ringOf);
+    const shellF = (() => { const F = [], n = NG + NW;
+      for(let i = 0; i + 1 < RG.length; i++){ const A = RG[i], B = RG[i + 1];
+        for(let k = 0; k < n; k++){ const j = (k + 1) % n, f = [[A.a, A.pts[k][0], A.pts[k][1]], [A.a, A.pts[j][0], A.pts[j][1]], [B.a, B.pts[j][0], B.pts[j][1]], [B.a, B.pts[k][0], B.pts[k][1]]];
+          f.glass = k < NG; f.ax = [(A.a + B.a)/2, (A.hc + B.hc)/2]; F.push(f); } }
+      const T = RG[0], tail = T.pts.map(([b, h]) => [T.a, b, h]); tail.ax = [T.a + 10, T.hc]; F.push(tail);
+      const N2 = RG[RG.length - 1], gl = N2.pts.slice(0, NG + 1).map(([b, h]) => [N2.a, b, h]), wh = N2.pts.slice(NG).concat([N2.pts[0]]).map(([b, h]) => [N2.a, b, h]);
+      gl.glass = true; gl.ax = [N2.a - 10, N2.hc]; wh.ax = [N2.a - 10, N2.hc]; F.push(gl, wh);
+      return F; })();
+    /* a face's outward normal: Newell's, turned away from the body's axis at its place */
     const nrmOf = f => { let nx = 0, ny = 0, nz = 0; for(let i = 0; i < f.length; i++){ const p = f[i], q = f[(i + 1) % f.length]; nx += (p[1] - q[1])*(p[2] + q[2]); ny += (p[2] - q[2])*(p[0] + q[0]); nz += (p[0] - q[0])*(p[1] + q[1]); }
       let cx = 0, cy = 0, cz = 0; for(const p of f){ cx += p[0]; cy += p[1]; cz += p[2]; } cx /= f.length; cy /= f.length; cz /= f.length;
-      const mx = (capA0 + capA1)/2, mz = 120; if(nx*(cx - mx) + ny*cy + nz*(cz - mz) < 0){ nx = -nx; ny = -ny; nz = -nz; } return [nx, ny, nz]; };
+      const ax = f.ax || [cx, 110]; if(nx*(cx - ax[0])*0.2 + ny*cy + nz*(cz - ax[1]) < 0){ nx = -nx; ny = -ny; nz = -nz; } const L2 = Math.hypot(nx, ny, nz) || 1; return [nx/L2, ny/L2, nz/L2]; };
+    /* (each white face grown most of a pixel about its middle: no hairline between two) */
+    const growQ = pts => { let cx = 0, cy = 0; for(const q of pts){ cx += q.x; cy += q.y; } cx /= pts.length; cy /= pts.length; return pts.map(q => { const dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy) || 1; return { x: q.x + dx/d*0.8, y: q.y + dy/d*0.8 }; }); };
+    const FN = shellF.map(f => ({ f, n: nrmOf(f) }));
+    /* on the shell: a point on its near or far flank at (a, h), stood off it by lift */
+    const SP = (a, h, sd, lift = 0.4) => P(a, sd*(widthAt(a, h) + lift), h);
+    const flankQ = (a0, a1, h0, h1, col, sd = nearB, step = 8) => { const n = Math.max(1, Math.ceil((a1 - a0)/step));
+      for(let i = 0; i < n; i++){ const p = a0 + (a1 - a0)*i/n, q = a0 + (a1 - a0)*(i + 1)/n; Q([SP(p, h0, sd), SP(q + 0.3, h0, sd), SP(q + 0.3, h1, sd), SP(p, h1, sd)], col); } };
+    const shellFar = () => { for(const { f, n } of FN){ if(sees(n[0], n[1], n[2])) continue; const pts = f.map(p => P(p[0], p[1], p[2])); if(f.glass) Q(pts, C.glass, 0.18); else Q(growQ(pts), shadeC(WH, 0.74)); } };
+    const shellNear = () => {
+      for(const { f, n } of FN) if(f.glass && sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.3);
+      for(const { f, n } of FN) if(!f.glass && sees(n[0], n[1], n[2])) Q(growQ(f.map(p => P(p[0], p[1], p[2]))), lit(n));
+      /* the frame: blue along the cut, the glass's edge, each side as it faces the eye */
+      for(let i = 0; i + 1 < RG.length; i++){ const A = RG[i], B = RG[i + 1]; if(A.tc >= Math.PI/2 - 1e-6 || B.tc >= Math.PI/2 - 1e-6) continue;
+        for(const sd of [1, -1]){ const at = (R, th) => { const q = secPt(R.w + 0.8, R.hc, R.hh + 0.8, sd > 0 ? th : Math.PI - th); return [R.a, q[0], q[1]]; };
+          const f = [at(A, A.tc), at(B, B.tc), at(B, B.tc - 0.09), at(A, A.tc - 0.09)]; f.ax = [(A.a + B.a)/2, (A.hc + B.hc)/2]; const n = nrmOf(f);
+          if(sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), BL); } }
+      /* the trim, laid on the shell: a blue band along the flank, a hatch, a vent aft, a vent and two lamps on the tail, a band and a vent on the nose */
+      if(sees(0, nearB, 0)){
+        flankQ(-hl + 16, hl - 30, 72, 78, BL);
+        flankQ(hl - 92, hl - 58, 30, 48, shadeC(WH, 0.9)); flankQ(hl - 91, hl - 59, 31, 47, shadeC(WH, 0.98)); flankQ(hl - 72, hl - 68, 38, 42, 0x9aa3ad);
+        flankQ(-hl + 26, -hl + 66, 128, 150, BL); for(let k = 0; k < 4; k++) flankQ(-hl + 30 + k*9, -hl + 34 + k*9, 131, 147, BD, nearB, 4);
+        flankQ(-hl + 18, capA0 - 4, 196, 200, BL); }
+      if(sees(-1, 0, 0)){ const ra = -hl - 0.4, rq = (b0, b1, h0, h1, col) => Q([P(ra, b0, h0), P(ra, b1, h0), P(ra, b1, h1), P(ra, b0, h1)], col);
+        rq(-24, 24, 100, 156, shadeC(WH, 0.9)); rq(-22, 22, 102, 154, shadeC(WH, 0.98)); for(let k = 0; k < 5; k++) rq(-16, 16, 130 + k*5, 132.5 + k*5, BD);
+        rq(-18, 18, 108, 118, BL); for(const sb of [-1, 1]) rq(sb*34 - 5, sb*34 + 5, 172, 180, 0xd9493a); }
+      if(front){ const fa = hl + 0.4, wN = h => widthAt(hl, h) - 3; Q([P(fa, -wN(56), 56), P(fa, wN(56), 56), P(fa, wN(62), 62), P(fa, -wN(62), 62)], BL);
+        Q([P(fa, -12, 42), P(fa, 12, 42), P(fa, 12, 50), P(fa, -12, 50)], BL); for(let k = 0; k < 3; k++) Q([P(fa + 0.3, -9 + k*7, 43.5), P(fa + 0.3, -6 + k*7, 43.5), P(fa + 0.3, -6 + k*7, 48.5), P(fa + 0.3, -9 + k*7, 48.5)], BD); }
+    };
     const seatAt = [[-25, 0, capA0 + 74], [25, 1, capA0 + 74], [0, 2, capA0 + 26]];   // (two up front side by side, one behind them in the middle -- Sir, 2026-11-30; in from the dome's leaning sides: their ears clear it)
     const cabin = () => {
-      if(sees(0, 0, 1)) Q(CS.map(([a, w]) => P(a, -w, 80.2)).concat(CS.slice().reverse().map(([a, w]) => P(a, w, 80.2))), C.floor);   // (the floor: the dome's own foot)
-      const F = capFaces();
-      for(const f of F){ if(f.cap) continue; const n = nrmOf(f); if(sees(n[0], n[1], n[2])) continue; if(f.white) Q(f.map(p => P(p[0], p[1], p[2])), shadeC(WH, 0.78)); else Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.18); }   // (the far panes, from inside)
+      /* the floor at the shell's own width */
+      if(sees(0, 0, 1)){ const fl = []; for(let a = capA0; a <= capA1; a += 12) fl.push(a); fl.push(capA1); Q(fl.map(a => P(a, -widthAt(a, 80) + 1, 80.2)).concat(fl.slice().reverse().map(a => P(a, widthAt(a, 80) - 1, 80.2))), C.floor); }
       const seats = seatAt.map(([b, i, sa]) => ({ d: depth(sa, b, 100), draw: () => {
         const bw = 15, SB = C.seat, SBd = shadeC(SB, 0.8);
         solid(prismB([[sa - 10, 80], [sa + 22, 80], [sa + 22, 112], [sa - 10, 112]], b - bw, b + bw), SB, (k, n) => n[2] > 0.6 ? shadeC(SB, 1.15) : Math.abs(n[0]) > 0.6 ? SBd : SB);
@@ -142037,20 +142020,13 @@ class WorldScene extends Phaser.Scene {
         solid(prismH(ring2(R + 0.5), h1 - 22, h1 - 18), band, n => n[2] > 0.6 ? shadeC(band, 1.1) : band);
       } });
       paint([consoleP, yokeP, ccP, tank(-50, 7, 140, 0xb7bcc2, BL), tank(50, 5.5, 118, 0xd23a32, 0x23272f)].concat(seats));
-      for(const f of F){ const n = nrmOf(f); if(!sees(n[0], n[1], n[2]) || f.white) continue; Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.32); }
-      for(const f of F){ const n = nrmOf(f); if(!sees(n[0], n[1], n[2]) || !f.white) continue; const L = Math.hypot(n[0], n[1], n[2]) || 1; Q(growQ(f.map(p => P(p[0], p[1], p[2]))), lit([n[0]/L, n[1]/L, n[2]/L])); }   // (the white shell, over the glass beside it: opaque)
-      for(const sd of [-1, 1]) for(const r of F.rim(sd)){ const n = nrmOf(r); if(sees(n[0], n[1], n[2])) Q(r.map(p => P(p[0], p[1], p[2])), BL); }   // (the blue frame along the cut, the glass's edge)
-      //he near panes)
-      /* the frame: blue along the canopy's top edges and its foot, a shine on the near pane */
-      /* the frame: a blue rim along its foot, and two ribs over it, each only where it faces the eye */
-      for(let i = 0; i + 1 < CS.length; i++){ const [a0, w0] = CS[i], [a1, w1] = CS[i + 1], bb = nearB; Q([P(a0, bb*w0, 80), P(a1, bb*w1, 80), P(a1, bb*w1, 85), P(a0, bb*w0, 85)], BL); }
     };
     /* back to front */
     for(const p of pods(-nearB)) p.draw();
-    if(!sees(0, 0, 1) || true) skid();
-    hull();
-    const mid = [{ d: depth(-hl + 30, 0, 110), draw: tower }, { d: depth((capA0 + capA1)/2, 0, 110), draw: cabin }];
-    paint(mid);
+    skid();
+    shellFar();
+    cabin();
+    shellNear();
     hose(nearB, hl - 60, 64, -hl + 50, C.podLo, 16, 0); hose(nearB, hl - 46, 70, -hl + 58, C.podLo + 8, 22, 3);
     for(const p of pods(nearB)) p.draw();
   }
