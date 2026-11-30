@@ -113,7 +113,7 @@ graph LR
 - [?] `wi-seabreeze-grocer` Walk-in interior: Seabreeze Grocer (block 8,1 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=26380,3724&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-breakwater-hardware` Walk-in interior: Breakwater Hardware (block 8,1 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=26753,3724&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-the-tide-gazette` Walk-in interior: The Tide Gazette (block 8,1 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=27560,4118&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-seabreeze-playhouse` Walk-in interior: Seabreeze Playhouse (block 8,1 edge 2) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-seabreeze-playhouse` Walk-in interior: Seabreeze Playhouse (block 8,1 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=26850,5690&view=2&hour=14) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-low-tide-barbers` Walk-in interior: Low Tide Barbers (block 8,1 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-cove-apothecary` Walk-in interior: Cove Apothecary (block 8,1 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-marina-pharmacy` Walk-in interior: Marina Pharmacy (block 8,1 edge 3) [docs/kits/walkin-shop-recipe.md]

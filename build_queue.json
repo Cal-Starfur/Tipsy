@@ -346,9 +346,10 @@
 "title": "Walk-in interior: Seabreeze Playhouse",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 8,1 edge 2",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=26850,5690&view=2&hour=14"
 },
 {
 "id": "wi-low-tide-barbers",
