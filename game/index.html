@@ -111753,7 +111753,7 @@ function twkSay(scene, m, list, ms){ if(scene.npcSay) scene.npcSay(m, () => ({ x
 function twkNav(scene){ const H = TWK.house; if(H && typeof gpsNavTo === "function" && gpsNavTo(scene, "twk", "Tipsey's SOS", H.walk.x, H.walk.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function twkNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "twk"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the bays the story shows (R7): the SOS mat in Gideon's back room, then the mat on the pavement at the hideout's gate */
-function twkSosBay(){ return TWK._sb || (TWK._sb = msPocketBay(BB_IN.name, 92, 196)); }   // (at the computer, before the bench, clear of his pad -- Sir: "put the trigger where the computer is")
+function twkSosBay(){ return TWK._sb || (TWK._sb = msPocketBay(BB_IN.name, 84, 226)); }   // (at the computer, before the bench, clear of his pad -- Sir: "put the trigger where the computer is")
 /* THE COMPUTER'S SCREEN, LIT (the workbench's live part): the SOS flashing red on it while it calls (stage 'sos'), the map and its pin while he reads
    it (the cut) -- drawn on the screen's face, in the room's frame (x0 + a, y0 + sb*b) */
 const TWK_SCREEN = { a: 27.2, b0: 243, b1: 269, z0: 90, z1: 118 };
@@ -128673,6 +128673,12 @@ class WorldScene extends Phaser.Scene {
     if(mall){ MALL_VIEW = sh; MALL_SHELL_CUT = true; }
     POCKET_VIEW = { pk, dx: sh.dx, dy: sh.dy };
     this.camX += sh.dx; this.camY += sh.dy; this.botX += sh.dx; this.botY += sh.dy;
+    /* THE BEND WHERE THE ROOM IS DRAWN (Sir, 2026-11-30: "hes not lining up with hes display"): the room is drawn at its building's place on the
+       street, where the bend (and the hills' rise) moves every point; the camera follows his bent place -- in the pocket, out of town, where the
+       bend is nothing. Moved over by the view alone, the camera missed the bend there and the whole room stood ~100 off him (and off the mats,
+       the beacons, all drawn at his own place): the camera takes the bend at the room's spot as well */
+    if(BEND.on && this.ow && this.ow.on){ const q0 = bendXY(keep.botX, keep.botY), ox = q0.x - keep.botX, oy = q0.y - keep.botY;
+      const q1 = bendXY(this.botX, this.botY), vx = q1.x - this.botX, vy = q1.y - this.botY; this.camX += vx - ox; this.camY += vy - oy; }
     this._mallKeep = keep;
     try { return this.drawWorldIn(t); }
     finally { Object.assign(this, keep); this._mallKeep = null; MALL_VIEW = null; MALL_SHELL_CUT = false; POCKET_VIEW = null; }
