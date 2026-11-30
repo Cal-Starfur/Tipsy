@@ -358,3 +358,13 @@ graph LR
 ## Parked (waiting on Sir)
 - [ ] `fleet-spots` Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2) [found by test run]
 - [ ] `fleet-spots` Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out. [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26280,26588&view=2) [found by test run]
+
+## Map to world (natural survey)
+- [ ] `map-mirador-creek` Mirador Creek: the stream off the east range (survey's CREEK: from past the east edge down past Mirador to join the Palma River above town), in the world and on the map; the survey has it, the game does not [docs/costa-palma-natural.html]
+- [ ] `map-high-tarns` The two high tarns in the north hills (survey LAKES at about (14,-5.6) and (31,-6.0) blocks), west and east of Lake Palma, in the world and on the map [docs/costa-palma-natural.html]
+- [ ] `map-river-marsh` The estuary marsh where the Palma River meets Driftwood Beach (the survey's marsh round the mouth, wet patches among reeds), in place of the plain foam [docs/costa-palma-natural.html]
+- [ ] `map-east-foothills-world` The east side's rolling foothills down to the sea and its ragged cliff coast built in the world, as the map already draws them (mapTerrain's east raster); the game's east edge is still flat bands [docs/costa-palma-natural.html]
+- [ ] `map-town-relief-world` The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more [docs/costa-palma-natural.html]
+- [ ] `map-isle-docks` The keys' docks and rock walls (isleDocks) drawn on the map and minimap; the map shows the islands but none of their docks [docs/costa-palma-natural.html]
+- [ ] `map-south-mole` The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper [docs/costa-palma-natural.html]
+- [!] `map-town-palette` Decide: the map's town in the survey's colours (lilac / cream lots) or the game's own -- asked 2026-11-29, no answer yet [docs/costa-palma-natural.html]
