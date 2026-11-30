@@ -142001,11 +142001,29 @@ class WorldScene extends Phaser.Scene {
         solid(prismB([[a0, h0], [a0 + 3, h0], [a0 + 3 + lean, h1], [a0 + lean, h1]], b0, b1), C.dark, n => shadeC(C.dark, 1));
         if(sees(-1, 0, lean/(h1 - h0))){ const f = (bb, h) => P(a0 - 0.3 + lean*(h - h0)/(h1 - h0), bb, h); Q([f(b0 + 1.5, h0 + 1.5), f(b1 - 1.5, h0 + 1.5), f(b1 - 1.5, h1 - 1.5), f(b0 + 1.5, h1 - 1.5)], glow);
           for(let k = 1; k < 4; k++) Q([f(b0 + 3, h0 + k*(h1 - h0)/4 - 0.4), f(b0 + 3 + (b1 - b0 - 6)*(0.4 + 0.15*k), h0 + k*(h1 - h0)/4 - 0.4), f(b0 + 3 + (b1 - b0 - 6)*(0.4 + 0.15*k), h0 + k*(h1 - h0)/4 + 0.4), f(b0 + 3, h0 + k*(h1 - h0)/4 + 0.4)], shadeC(glow, 1.5)); } };
+      /* THE DASH WRAPS THE NOSE (Sir, 2026-11-30: "lets get this console in the front to wrap the front shape"): a horseshoe round the inside of
+         the shell from one flank, round the nose, to the other -- its outer edge the shell's own width at its height (a hair in), its inner
+         edge that line moved in by its depth -- laid as short stretches (each its own small prism, painted far to near), a row of lights along
+         its inner face, the two screens stood on its top over the middle */
+      const DH = 106, DD = 17, dOut = (() => { const L2 = [], R2 = [], As = [34, 50, 64, 76, 86, 94, 100, 104]; for(const a of As){ const w = widthAt(a, DH) - 3; L2.push([a, -w]); R2.unshift([a, w]); }
+        const wF = widthAt(106, DH) - 3, tip = []; for(let k = 1; k < 6; k++){ const an = -Math.PI/2 + Math.PI*k/6; tip.push([104 + Math.cos(an)*Math.min(5, wF*0.2), Math.sin(an)*wF]); }
+        return L2.concat(tip, R2); })();
+      const dIn = dOut.map((p, i) => { const q0 = dOut[Math.max(0, i - 1)], q1 = dOut[Math.min(dOut.length - 1, i + 1)], ta = q1[0] - q0[0], tb = q1[1] - q0[1], L2 = Math.hypot(ta, tb) || 1;
+        let na = -tb/L2, nb = ta/L2; if(na*(40 - p[0]) + nb*(0 - p[1]) < 0){ na = -na; nb = -nb; } return [p[0] + na*DD, p[1] + nb*DD]; });
+      const dashParts = [];
+      for(let i = 0; i + 1 < dOut.length; i++){ const plan = [dOut[i], dOut[i + 1], dIn[i + 1], dIn[i]], ma = (dOut[i][0] + dIn[i + 1][0])/2, mb = (dOut[i][1] + dIn[i + 1][1])/2;
+        dashParts.push({ d: depth(ma, mb, 96), draw: () => {
+          solid(prismH(plan, 80, DH), C.dash, (k, n) => dc(n));
+          /* its lights, along the inner face where it faces the cabin and the eye */
+          const p0 = dIn[i], p1 = dIn[i + 1], na = -(p1[1] - p0[1]), nb = p1[0] - p0[0], toC = na*(40 - p0[0]) + nb*(0 - p0[1]) > 0 ? 1 : -1;
+          if(i % 2 === 0 && sees(na*toC, nb*toC, 0)){ const m = [(p0[0] + p1[0])/2, (p0[1] + p1[1])/2], ux = (p1[0] - p0[0])*0.18, uy = (p1[1] - p0[1])*0.18, o = toC*0.4/(Math.hypot(na, nb) || 1);
+            const col = [0x5fd0e8, 0xe8b23a, 0x7ee06a, 0xd9493a][(i/2) % 4];
+            Q([P(m[0] - ux + na*o, m[1] - uy + nb*o, DH - 7), P(m[0] + ux + na*o, m[1] + uy + nb*o, DH - 7), P(m[0] + ux + na*o, m[1] + uy + nb*o, DH - 3), P(m[0] - ux + na*o, m[1] - uy + nb*o, DH - 3)], col); }
+        } });
+      }
       const consoleP = { d: depth(capA1 - 20, 0, 96), draw: () => {
-        solid(prismB([[dA, 80], [capA1 - 16, 80], [capA1 - 18, 104], [dA + 4, 110]], -hw + 36, hw - 36), C.dash, (k, n) => dc(n));
-        if(sees(-1, 0, 0.3)) for(let k = 0; k < 7; k++){ const bb = -24 + k*8, col = [0x5fd0e8, 0xe8b23a, 0x7ee06a, 0xd9493a, 0x7ee06a, 0xe8b23a, 0x5fd0e8][k];
-          Q([P(dA + 0.6, bb - 2.4, 109), P(dA + 0.6, bb + 2.4, 109), P(dA - 0.4, bb + 2.4, 105), P(dA - 0.4, bb - 2.4, 105)], col); }
-        screen(dA + 8, -30, -4, 110, 128, 6, 0x1f5a6e); screen(dA + 8, 4, 30, 110, 128, 6, 0x2a4f3a);
+        paint(dashParts);
+        screen(86, -26, -4, DH, DH + 18, 6, 0x1f5a6e); screen(86, 4, 26, DH, DH + 18, 6, 0x2a4f3a);
       } };
       /* the centre console between the front seats: its box, two throttle levers with knobs, buttons; a small screen on its back */
       const fsA = seatAt[0][2], ccP = { d: depth(fsA + 8, 0, 96), draw: () => {
