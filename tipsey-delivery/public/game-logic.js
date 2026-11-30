@@ -113493,6 +113493,9 @@ class WorldScene extends Phaser.Scene {
        slots between gFade and gGlowLo: add.graphics() appends, and the
        display list order is the whole point of these objects. */
     this.gXProp = this.add.graphics();
+    /* (the x-ray ghosts that are images -- a traffic signal's behind a building, painted once (sigGhost): right over gXProp,
+       emptied each frame with it) */
+    this.gXPropImgs = this.add.container(0, 0).setExclusive(false);
     /* HIS GHOST, ONLY WHERE HE IS COVERED (Sir, 2026-11-27, Tipsey half behind the Maritime Museum's corner: "We want partial
        coverage of tipsy to get xrayed like other things do"). His silhouette has its own layer, right over gFade (which keeps the
        wall trace), cut by a mask to the part of the screen a building stands over him in (xrayCoverCols): a sliver of him behind
@@ -123467,6 +123470,66 @@ class WorldScene extends Phaser.Scene {
       if(pick != null) LIB.setLeafPick(pick);
       try { LIB.drawDoorOpen(d.lib, gg, G, this.K, d.flank, d.labA, 0, null, leafOnly); } finally { LIB.setLeafPick(null); } }));
   }
+  /* TRAFFIC SIGNALS THROUGH THE CACHE, X-RAYED OR NOT (the iPhone lag, 2026-11-30). The post and the head were images already,
+     except where a building stands in front of one: drawProp's x-ray wrapper ghosts what is covered, and that cannot ride an
+     image, so the whole signal -- post, arm, blade and its letters, housing, lenses -- drew live every frame (~1.4k commands at
+     the spawn for one signal). Now the signal itself is always the cached image (the same one as in the open: the ghost is only
+     ever laid over it), and its ghost is an image of its own, in gXPropImgs right over the ghost layer.
+     Keys: what it is and where (the head's, its light: one image a light), never the time. */
+  sigXrayCut(kind, x, y){
+    if(!(XRAY.propMax > 0) || this._xrayCap || this._xrayInProp || this._tspPainting || !this._visBlocks) return 0;
+    let zCut = this.xrayPropCut(kind, x, y);
+    if(zCut > 0 && this._inside && this._inside.displace && this.behindRoomSet(x, y)) zCut = 0;   // (as drawProp: hidden by the room he is in)
+    return zCut;
+  }
+  /* the signal's piece (kind) at (x, y): its image into g -- after it the caller draws into this.g -- and its ghost if covered */
+  sigDraw(g, kind, x, y, t, f, sg, key){
+    const zCut = this.sigXrayCut(kind, x, y);
+    this.bcDraw(g, key, x, y, g2 => { const nx = this._noXray; this._noXray = true;
+      try { this.drawProp(g2, kind, x, y, t, f, 0, null, null, sg); } finally { this._noXray = nx; } });
+    if(zCut > 0) this.sigGhost(kind, x, y, f, sg, key, zCut);
+  }
+  /* its ghost: the faces drawProp's x-ray lays in the teal, clipped under the cover line, painted once into an image (what is drawn
+     straight into g -- the lenses, the blade -- was never ghosted: into a sink). Live into gXProp when the cache is off or busy */
+  sigGhost(kind, x, y, f, sg, key, zCut){
+    const paint = gg => {
+      const sink = this._sigSink || (this._sigSink = this.make.graphics({ x: 0, y: 0, add: false }));
+      const own = Object.prototype.hasOwnProperty.call(this, "quadOn") ? this.quadOn : null, qp = this.quadOn, nx = this._noXray;
+      let clip = null;
+      this.quadOn = (g0, pts) => {
+        if(!clip){ const yc = this.W(x, y, zCut).y; clip = [{ x: -1e6, y: yc }, { x: 1e6, y: yc }, { x: 1e6, y: 1e6 }, { x: -1e6, y: 1e6 }]; }   // (asked inside drawProp: the bend's W, as its own)
+        const cp = clipConvex(pts, clip);
+        if(cp) qp.call(this, gg, cp, XRAY.col, XRAY.propMax);
+      };
+      this._noXray = true;
+      try { this.drawProp(sink, kind, x, y, 0, f, 0, null, null, sg); }
+      finally { if(own) this.quadOn = own; else delete this.quadOn; this._noXray = nx; sink.clear(); }
+    };
+    const bc = this._bc;
+    if(!this._bcActive || !bc || !this.gXPropImgs) return paint(this.gXProp);
+    const M = this._sigGhosts || (this._sigGhosts = new Map());
+    const gk = key + "|x" + Math.round(zCut) + "|" + this.K + "|" + (isNightNow() ? 1 : 0);
+    let e = M.get(gk);
+    if(e === undefined){
+      if(bc.budget <= 0) return paint(this.gXProp);
+      const t0 = performance.now();
+      e = this.bcPaint(x, y, paint) || null;
+      const dt = performance.now() - t0;
+      bc.budget -= dt; bc.painted++; bc.paintMs += dt;
+      if(e && e.tiles) e = null;
+      M.set(gk, e);
+      if(M.size > 32){   // (past the cap the least recently used go, never one laid this frame)
+        let ok = null, ov = null;
+        for(const [k2, v] of M){ if(k2 === gk) continue; if(!v){ ok = k2; ov = null; break; } if(v.used !== bc.frame && (!ov || v.used < ov.used)){ ok = k2; ov = v; } }
+        if(ok !== null){ if(ov) ov.rt.destroy(); M.delete(ok); }
+      }
+    }
+    if(!e) return;
+    const A = this.W(x, y, 0);
+    e.rt.setPosition(Math.round(A.x + 1e-3) - e.ox, Math.round(A.y + 1e-3) - e.oy);
+    this.gXPropImgs.list.push(e.rt);
+    e.used = bc.frame;
+  }
   drawWorldIn(t){
     /* g is LET: during the world flush it follows the current segment (see
        BUILDING CACHE), and every closure below that draws into g follows it */
@@ -124902,11 +124965,11 @@ class WorldScene extends Phaser.Scene {
            nearer of the two wherever they meet on screen -- at every heading. The pole stands 120 off, clear of it) */
         /* (the head an image too, one a light -- red, amber, green: the light lit is all that changes it (signalAxisState); ~900 commands
            a head, a few on screen, drew live every frame. The post's image is laid after it, so the arm still goes over the housing) */
-        if(this.xrayPropCut("signalhead", hx, hy) > 0 || !sg || sg.node === undefined) this.drawProp(gg, "signalhead", hx, hy, tt, hf,    0, null, null, sg);
-        else { const st = signalAxisState(sg.node, tt, sg.axis);
-          this.bcDraw(gg, "sighead|" + Math.round(hx) + "," + Math.round(hy) + "|" + hf + "|" + st, hx, hy, g2 => this.drawProp(g2, "signalhead", hx, hy, tt, hf, 0, null, null, sg)); }
-        if(this.xrayPropCut("signalpost", sx, sy) > 0) this.drawProp(this.g, "signalpost", sx, sy, tt, sPost, 0, null, null, sg);
-        else this.bcDraw(this.g, "sigpost|" + Math.round(sx) + "," + Math.round(sy) + "|" + sPost, sx, sy, g2 => this.drawProp(g2, "signalpost", sx, sy, 0, sPost, 0, null, null, sg));
+        /* (behind a building too, both through the cache, the x-ray's ghost an image of its own: sigDraw. The post into this.g:
+           the head's image is under it) */
+        if(!sg || sg.node === undefined) this.drawProp(gg, "signalhead", hx, hy, tt, hf,    0, null, null, sg);
+        else this.sigDraw(gg, "signalhead", hx, hy, tt, hf, sg, "sighead|" + Math.round(hx) + "," + Math.round(hy) + "|" + hf + "|" + signalAxisState(sg.node, tt, sg.axis));
+        this.sigDraw(this.g, "signalpost", sx, sy, 0, sPost, sg, "sigpost|" + Math.round(sx) + "," + Math.round(sy) + "|" + sPost);
       }});
     }
     /* the outbound streets' own corner furniture (buildOutboundFurniture) */
@@ -126106,6 +126169,7 @@ class WorldScene extends Phaser.Scene {
     this.gFade.clear();
     if(this.gBotX) this.gBotX.clear();
     this.gXProp.clear();
+    if(this.gXPropImgs) this.gXPropImgs.list.length = 0;
     /* stashed for drawProp, which is called from a dozen queue sites
        and has no way to be handed these */
     this._visBlocks = visBlocks; this._visLots = visLots;
