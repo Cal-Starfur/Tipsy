@@ -276,18 +276,20 @@
 "title": "Walk-in interior: Pelican Photo",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 3,1 edge 2",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=11037,5660&view=2&hour=12"
 },
 {
 "id": "wi-low-tide-records",
 "title": "Walk-in interior: Low Tide Records",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 3,1 edge 2",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=10672,5660&view=2&hour=12"
 },
 {
 "id": "wi-sandpiper-suds",

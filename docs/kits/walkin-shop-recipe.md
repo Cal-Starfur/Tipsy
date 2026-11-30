@@ -26,6 +26,8 @@ exemplar** (`TH_IN`, `TH_PLAN`, `TH_FAMILY`, the LIB entry 'Tidewater Tea House 
 - `lab`: the room runs **back into the block** from the shop's front wall, never toward the street. Its front wall and door stay on the
   shop's own front; where the room reaches the block's edge, its wall sits on the pavement line (no strip of yard).
 - Size: about 850 x 700 is the target -- it fills the screen at view 2. Bigger is too big.
+- `x0, y0`: its own square off the map, past the highest in use (20000 on). The room is drawn on the map over its building; the square is where
+  its floor, walls and people stand, and two rooms on one square share them (a page error at boot: `pocketOverlaps`).
 - `door.glass` negative (about -14): he is taken in once he is IN the doorway, not before (W32).
 - `displace = true` on the pocket, and `ghosts` lists every shop it covers (and 'Charge depot' if one is under it).
 - `openings` names the doorway (and any front glass) so the street sees the room through it; the street sees only the part inside the
