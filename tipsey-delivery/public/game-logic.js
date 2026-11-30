@@ -122367,7 +122367,7 @@ class WorldScene extends Phaser.Scene {
             drawMarshFan(this, g, onScreen, r.grid, 'water'); drawMarshSheet(this, g, onScreen, r.grid);   // (and the low marsh's sheet)   // (the river's water spread over the sand at its mouth, over the marsh under it)
             /* the reeds and the grass's tufts: blades up from the mat, seed heads on the reeds */
             g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);
-            for(const c of vis){ if(c.sub || (c.kind !== 'reeds' && c.kind !== 'grass')) continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
+            for(const c of vis){ if(c.kind !== 'reeds' && c.kind !== 'grass') continue; const n = c.kind === 'reeds' ? 9 : c.sub ? 11 : 4, H = c.kind === 'reeds' ? 70 : c.sub ? 85 : 30; if(c.sub) g.lineStyle(Math.max(1, 2.2*this.K), 0x6f8a3c, 1); else g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);   // (under the water the grass stands tall through it: Sir, 2026-11-30)
               for(let i = 0; i < n; i++){ const a = c.rot + i*2.4, rr = c.r*0.45*((i*37 % 10)/10), bx = c.x + Math.cos(a)*rr, by = c.y + Math.sin(a)*rr*0.85, h = H*(0.7 + 0.3*((i*53 % 10)/10)), lean = ((i % 3) - 1)*10;
                 const A = this.W(bx, by, 0.1), T = this.W(bx + lean, by - lean*0.5, h); g.lineBetween(A.x, A.y, T.x, T.y);
                 if(c.kind === 'reeds' && i % 3 === 0){ g.fillStyle(0x6b4a2c, 1); g.fillEllipse(T.x, T.y, 3*this.K, 9*this.K); } } } } }
