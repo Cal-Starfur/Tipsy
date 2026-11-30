@@ -12933,7 +12933,13 @@ function birdWanderAt(b, t){
      its day   stay a while (stay), fly (dist/v plus lift), stay at the next ... all off the scene's clock, the hops worked forward as
                the clock passes them (no state but where each flock is up to), the next roof picked off the flock and the hop's number
    Drawn live (they move), only where on screen, each bird at its own point in the world's order */
-const ROOF_PIGEONS = { lat: -18, span: [0.18, 0.82], every: 3, R: 1500, stay: [16000, 42000], v: 0.32, lift: 700, arc: 140, beat: 140, minH: 120 };
+const ROOF_PIGEONS = { lat: -18, span: [0.18, 0.82], every: 3, R: 1500, stay: [16000, 42000], v: 0.32, lift: 700, arc: 140, beat: 140, minH: 120,
+  hold: [3000, 8000], shuffle: 360, poses: 8 };
+/* SETTLED, CACHED (2026-11-30, iPhone lag: ~2.2 k draw commands a frame for the roof flocks at spawn@3). A bird on a roof stands in one of
+   `poses` held poses (its spot along the ledge and its facing, rolled off its own seed and the pose's number) for `hold` ms, and shuffles
+   to the next in `shuffle` ms with a little hop. While it stands, its body (shadow, legs, hull, tail) is still -- painted once through the
+   building cache, keyed by flock, bird, perch and pose -- and only its head (neck, knob, fleck, beak, eye: the peck) is drawn live over it.
+   Shuffling, flying between roofs: the whole bird live, as before */
 function roofPigeonPerches(scene, grid){
   if(grid._roofPerches) return grid._roofPerches;
   const RP = ROOF_PIGEONS, out = [];
@@ -12960,7 +12966,10 @@ function roofPigeonFlocks(scene, grid){
     const birds = [], n = 3 + Math.floor(r()*4);
     for(let k = 0; k < n; k++) birds.push({ ox: 0, oy: 0, pal: PIG_VARIANTS[Math.floor(r()*3)], size: 0.85 + r()*0.3, flapPh: r()*Math.PI*2,
       peckPh: r()*Math.PI*2, peckRate: 0.0016 + r()*0.0009, s: (k + 0.5)/n + (r() - 0.5)*0.12, w: 0.0003 + r()*0.0004, wp: r()*Math.PI*2, turn: r()*Math.PI*2, lat: (r() - 0.5)*8 });
-    out.push({ seed: (Math.imul(p.i + 7, 0x85ebca6b) >>> 0), home: p, near, birds, at: p, n: 0, t0: 0, leg: null });
+    /* each bird's own beat of standing still (its held poses -- see roofPigeonBirds), off its own seed so the flock's roll above is unchanged */
+    birds.forEach((b, k) => { const q = mulberry32((Math.imul(p.i + 1, 0x2c1b3c6d) ^ Math.imul(k + 1, 0x297a2d39)) >>> 0);
+      b.id = k; b.pseed = (q()*0xffffffff) >>> 0; b.hold = RP.hold[0] + q()*(RP.hold[1] - RP.hold[0]); b.hph = q()*RP.hold[1]; });
+    out.push({ fi: out.length, seed: (Math.imul(p.i + 7, 0x85ebca6b) >>> 0), home: p, near, birds, at: p, n: 0, t0: 0, leg: null });
   }
   return (grid._roofFlocks = out);
 }
@@ -12982,12 +12991,17 @@ function roofPigeonLeg(f, t){
 /* each bird at t: { x, y, z, bird } -- on its roof (shuffling, turned now and then, pecking) or between two (flying) */
 function roofPigeonBirds(f, t){
   const RP = ROOF_PIGEONS, L = roofPigeonLeg(f, t), out = [];
+  /* pose j (its number taken round `poses`): where along the ledge and which way -- mostly facing the street, now and then turned along it */
+  const pose = (b, j) => { const r = mulberry32((b.pseed ^ Math.imul(j + 1, 0x9e3779b1)) >>> 0), ds = (r()*2 - 1)*0.05, tw = r() < 0.55 ? 0.35 : 1.3;
+    return { s: b.s + ds, th: (r()*2 - 1)*tw }; };
   const onRoof = (p, b) => {
-    const s = Math.max(0, Math.min(1, b.s + Math.sin(t*b.w + b.wp)*0.05)), al = p.a0 + (p.a1 - p.a0)*s, q = p.pt(al);
+    const N = RP.poses, u = (t + b.hph)/b.hold, k = Math.floor(u), into = (u - k)*b.hold, j = ((k % N) + N) % N;
+    let P = pose(b, j), hop = 0, still = into >= RP.shuffle;
+    if(!still){ const P0 = pose(b, (j + N - 1) % N), e0 = into/RP.shuffle, e = e0*e0*(3 - 2*e0);
+      P = { s: P0.s + (P.s - P0.s)*e, th: P0.th + (P.th - P0.th)*e }; hop = 1.6*Math.sin(Math.PI*e0); }
+    const s = Math.max(0, Math.min(1, P.s)), al = p.a0 + (p.a1 - p.a0)*s, q = p.pt(al);
     const lat = b.lat - 4;
-    /* mostly facing the street, now and then turned along the ledge (a slow swing, never a spin) */
-    const th = p.th + Math.sin(t*0.00023 + b.turn)*1.3;
-    return { x: q.x + p.e.rv.x*lat, y: q.y + p.e.rv.y*lat, z: p.z, bird: Object.assign({}, b, { th }) };
+    return { x: q.x + p.e.rv.x*lat, y: q.y + p.e.rv.y*lat, z: p.z + hop, bird: Object.assign({}, b, { th: p.th + P.th }), pose: still ? j : -1, perch: p.i };
   };
   f.birds.forEach((b, k) => {
     const go = L.fly0 + k*RP.beat, land = L.t1 - (f.birds.length - 1 - k)*RP.beat;
@@ -12996,7 +13010,7 @@ function roofPigeonBirds(f, t){
     else {
       const A = onRoof(L.from, b), B = onRoof(L.to, b), u = (t - go)/(land - go), e = u*u*(3 - 2*u);
       const x = A.x + (B.x - A.x)*e, y = A.y + (B.y - A.y)*e, z = A.z + (B.z - A.z)*e, dz = RP.arc*Math.sin(Math.PI*u) + 6;
-      out.push({ x, y, z, bird: Object.assign({}, b, { th: Math.atan2(B.y - A.y, B.x - A.x), fly: { dz, th: Math.atan2(B.y - A.y, B.x - A.x) } }) });
+      out.push({ x, y, z, bird: Object.assign({}, b, { th: Math.atan2(B.y - A.y, B.x - A.x), fly: { dz, th: Math.atan2(B.y - A.y, B.x - A.x) } }), pose: -1 });
     }
   });
   return out;
@@ -131811,6 +131825,15 @@ class WorldScene extends Phaser.Scene {
      by their slot. */
   /* THE ROOF PIGEONS (ROOF_PIGEONS): each flock's birds where they are at t, live, the ones on screen, each at its own point in the
      world's order -- on a roof, just out from the front edge they stand on, so the shop's cached image is under them */
+  /* a roof bird standing in a held pose (ROOF_PIGEONS' SETTLED, CACHED): its body through the building cache -- keyed by its flock, the
+     bird, the perch and the pose, never the time -- and its head (the peck) live over it, into this.g (the image opened a segment on top) */
+  drawRoofPigeonStill(g, f, q, t){
+    const b = q.bird, peck = Math.pow(Math.max(0, Math.sin(t*b.peckRate + b.peckPh)), 6), key = "rpig|" + f.fi + "|" + b.id + "|" + q.perch + "|" + q.pose;
+    /* head up (most of the time): the whole bird is still, one image */
+    if(peck < 0.01) return this.bcDraw(g, key + "|w", q.x, q.y, gg => this.drawProp(gg, "pigeons", q.x, q.y, 0, 0, q.z, null, null, { roofBird: b, still: true }));
+    this.bcDraw(g, key + "|b", q.x, q.y, gg => this.drawProp(gg, "pigeons", q.x, q.y, 0, 0, q.z, null, null, { roofBird: b, still: true, part: 'body' }));
+    this.drawProp(this.g, "pigeons", q.x, q.y, t, 0, q.z, null, null, { roofBird: b, still: true, part: 'head', peck });
+  }
   queueRoofPigeons(vq, layerFor, t){
     const grid = this.route && this.route.grid;
     if(!grid || grid.classic || !this.ow || !this.ow.on) return;
@@ -131818,7 +131841,9 @@ class WorldScene extends Phaser.Scene {
       if(Math.abs(f.home.x - this.ow.px) + Math.abs(f.home.y - this.ow.py) > 6000) continue;
       for(const q of roofPigeonBirds(f, t)){
         if(!this.visProp("pigeons", q.x, q.y, q.z)) continue;
-        const dep = q.x + q.y + 40, dat = { roofBird: q.bird };
+        const dep = q.x + q.y + 40;
+        if(q.pose >= 0 && this._bcActive){ vq.push({ depth: dep, fn: (g, tt) => this.drawRoofPigeonStill(g, f, q, tt || t) }); continue; }
+        const dat = { roofBird: q.bird };
         vq.push({ depth: dep, fn: (g, tt) => this.drawProp(layerFor(q.x, q.y), "pigeons", q.x, q.y, tt || t, 0, q.z, null, null, dat) });
       }
     }
@@ -144751,6 +144776,9 @@ class WorldScene extends Phaser.Scene {
          data.fledAt (sim-stamped) drives the scatter burst. */
       const fledAt = (data && data.fledAt != null) ? data.fledAt : null;
       const fled = fledAt;
+      /* data.still: a roof bird standing in a held pose (ROOF_PIGEONS' SETTLED, CACHED) -- no waddle bob, no tail twitch, the peck
+         data.peck (0: head up); data.part 'body' draws it up to the tail (the cached part), 'head' the neck and head alone (live) */
+      const still = !!(data && data.still), part = data && data.part || null;
       if(fled !== null && t - fled > 2600){ /* long gone */ }
       else {
         const drawPigeon = (bx, by, b) => {
@@ -144759,7 +144787,7 @@ class WorldScene extends Phaser.Scene {
             /* b.fly { dz, th }: a ROOF PIGEON on the wing between two shops' roofs (ROOF_PIGEONS) -- dz its height over the line it
                flies along (drawProp's z), th its heading; flying as a fled bird does, its wings at full beat */
             const fly = b.fly || null, flying = fled !== null || !!fly;
-            let z = !flying ? Math.abs(Math.sin(t*0.012 + b.flapPh))*0.6 : 0;   // waddle bob
+            let z = !flying && !still ? Math.abs(Math.sin(t*0.012 + b.flapPh))*0.6 : 0;   // waddle bob
             if(fly){ z = fly.dz; wing = Math.sin(t*PIG.flapRate + b.flapPh); thB = fly.th; }
             else if(fled !== null){
               const ft = (t - fled)/1000;
@@ -144771,8 +144799,9 @@ class WorldScene extends Phaser.Scene {
             }
             const c = Math.cos(thB), sn = Math.sin(thB);
             const L = (fx, fy, fz) => W(px + fx*c - fy*sn, py + fx*sn + fy*c, z + fz);
-            const peck = !flying ? Math.pow(Math.max(0, Math.sin(t*b.peckRate + b.peckPh)), 6) : 0;
-        
+            const peck = still ? (data.peck || 0) : !flying ? Math.pow(Math.max(0, Math.sin(t*b.peckRate + b.peckPh)), 6) : 0;
+            const B = PIG.bodyL*s, H = PIG.bodyH*s;
+            if(part !== 'head'){
             /* shadow — shrinks and fades as the bird climbs */
             const shA = fly ? 0 : Math.max(0, 0.16 - z*0.0016);   // (none in the air between the roofs: the ground is far below)
             if(shA > 0.01){
@@ -144794,7 +144823,6 @@ class WorldScene extends Phaser.Scene {
                the front, and the tail-end face. Visibility per face is the same
                projection-exact test the game's boxes use — local normal rotated
                by the bird's facing, summed against the iso view axis. */
-            const B = PIG.bodyL*s, H = PIG.bodyH*s;
             const c2 = Math.cos(thB), s2 = Math.sin(thB);
             const vis = (nx, ny) => (nx*c2 - ny*s2) + (nx*s2 + ny*c2) > 0;
             /* corner frame: chest end high and narrow-ish, tail end lower/wider */
@@ -144823,7 +144851,7 @@ class WorldScene extends Phaser.Scene {
             if(vis(1, 0))
               this.quadOn(g, [L(FB,-yFB,zB), L(FB,yFB,zB), L(FT,yFT,zT), L(FT,-yFT,zT)], b.pal.breast);
             /* tail: dark fan off the tail-end top edge, twitches at rest */
-            const tw = !flying ? Math.sin(t*0.004 + b.peckPh)*0.6 : 0;
+            const tw = !flying && !still ? Math.sin(t*0.004 + b.peckPh)*0.6 : 0;
             this.quadOn(g, [L(RT,-1.8*s,zTr), L(-B*1.05, (-1.2+tw)*s, zTr + 0.8),
                        L(-B*1.05, (1.2+tw)*s, zTr + 0.8), L(RT,1.8*s,zTr)], b.pal.wing);
             /* flight wings: two segments each with a dihedral BEND — inner panel
@@ -144841,6 +144869,8 @@ class WorldScene extends Phaser.Scene {
                 this.quadOn(g, [midF, tip, midR], b.pal.body);   // outer panel catches light
               }
             }
+            }   // (the body)
+            if(part === 'body') return;
             /* head: dark knob; peck dips it forward and down */
             const hx = B*0.5 + 2.1*s + peck*3.5*s, hz = 2 + H + 2.3*s - peck*5*s;
             const hs = 3.1*s;
@@ -144850,10 +144880,10 @@ class WorldScene extends Phaser.Scene {
                into every dip instead of the head detaching. */
             this.quadOn(g, [L(B*0.3, -2.4*s, 2+H*0.8), L(hx - hs*0.2, -1.7*s, hz - hs*0.35),
                        L(hx - hs*0.2,  1.7*s, hz - hs*0.35), L(B*0.3,  2.4*s, 2+H*0.8)], b.pal.head);
-            this.quadOn(g, [L(B*0.3, -2.4*s, 2+H*0.5), L(hx - hs*0.2, -1.7*s, hz - hs*0.8),
-                       L(hx - hs*0.2, -1.7*s, hz - hs*0.35), L(B*0.3, -2.4*s, 2+H*0.8)], b.pal.head);
-            this.quadOn(g, [L(B*0.3,  2.4*s, 2+H*0.5), L(hx - hs*0.2,  1.7*s, hz - hs*0.8),
-                       L(hx - hs*0.2,  1.7*s, hz - hs*0.35), L(B*0.3,  2.4*s, 2+H*0.8)], b.pal.head);
+            /* its flank toward the eye only (the far one is behind the neck: never seen) */
+            const nSide = (Math.cos(thB) - Math.sin(thB)) > 0 ? 1 : -1;
+            this.quadOn(g, [L(B*0.3, nSide*2.4*s, 2+H*0.5), L(hx - hs*0.2, nSide*1.7*s, hz - hs*0.8),
+                       L(hx - hs*0.2, nSide*1.7*s, hz - hs*0.35), L(B*0.3, nSide*2.4*s, 2+H*0.8)], b.pal.head);
             const hd = []; for(let i=0;i<8;i++){ const a=(i/8)*Math.PI*2;
               hd.push(L(hx + Math.cos(a)*hs, Math.sin(a)*hs, hz + Math.sin(a)*hs*0.4)); }
             this.quadOn(g, hd, PIG.head);
