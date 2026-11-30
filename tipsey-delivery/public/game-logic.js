@@ -108114,7 +108114,7 @@ const TWK_BRAWL = { gHp: 100, fHp: 45, ring: 112, walkV: 0.13, foeV: 0.1, inV: 0
   /* theirs: [reach, damage]; between turns, ms */
   foe: { punch: [60, 7], hook: [60, 9], kick: [76, 9], tackle: [70, 11] }, turnMs: [650, 1300], blockK: 0.2,
   /* the hug and the drill: when the first comes, between them; the driller stands DD in front of him; DPS while it bites; the mash to break free */
-  hugAt: 6500, hugGap: [9000, 12000], DD: 46, drillDps: 10, drillMaxMs: 3600, mash: 7, mashDecay: 1.6, freeHurt: 6, freeBack: 40,
+  hugAt: 6500, hugGap: [9000, 12000], DD: 80, drillDps: 10, drillMaxMs: 3600, mash: 7, mashDecay: 1.6, freeHurt: 6, freeBack: 40,
   winAt: 1400, loseAt: 1500 };
 function twkBrawl(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow || R.stage !== 'standoff') return;
@@ -108250,7 +108250,9 @@ function twkBrawlTick(scene, ow, now, dt){
     if(F.st === 'grab'){ faceG(); const u = twkActU(F.act, now); m.fp = fightPose('grab', u, gear);
       if(u >= F.act.hit){ const d = Math.hypot(G.x - m.x, G.y - m.y);
         if(d <= 56 && free){ /* GOT HIM: from behind, 24 back, both facing the way he faces -- he is turned away from the grabber; the driller comes round in front */
-          const phi = Math.atan2(G.y - m.y, G.x - m.x); B.held = { phi, t0: now }; B.mash = 0; B.act = null; B.blk = 0; ow.yaw = phi;
+          /* (the three in a line across the screen -- grabber, Gideon, driller -- turned from the grabber's side: up the screen or down it, the
+             driller stood between him and the eye and hid the hug and the drill) */
+          const a0 = Math.atan2(G.y - m.y, G.x - m.x), phi = Math.cos(a0 + Math.PI/4) >= 0 ? -Math.PI/4 : 3*Math.PI/4; B.held = { phi, t0: now }; B.mash = 0; B.act = null; B.blk = 0; ow.yaw = phi;
           m.x = G.x - Math.cos(phi)*24; m.y = G.y - Math.sin(phi)*24; m.th = phi; m.hug = { phi }; F.st = 'hug'; F.act = null;
           const D = B.drill; if(D && D.f && D.f.hp > 0){ D.f.st = 'drillIn'; D.f.act = null; } }
         else { F.st = 'circle'; F.act = null; if(B.tok === m) B.tok = null; B.nextTok = now + 600; B.nextHug = now + 5000; } }
@@ -108268,7 +108270,7 @@ function twkBrawlTick(scene, ow, now, dt){
       continue; }
   }
   /* (not through each other: two of them held apart, and off him) */
-  for(let i = 0; i < R.gang.length; i++){ const a = R.gang[i]; if(!a.f || a.f.st === 'down' || a.f.st === 'hug') continue;
+  for(let i = 0; i < R.gang.length; i++){ const a = R.gang[i]; if(!a.f || a.f.st === 'down' || a.f.st === 'hug' || a.f.st === 'drill' || a.f.st === 'drillIn') continue;   // (the driller going in is never pushed off his way: the others give way to him)
     for(const b of R.gang.concat([{ x: G.x, y: G.y, me: true }])){ if(b === a || (b.f && (b.f.st === 'down' || b.f.st === 'hug'))) continue; if(a.f.st === 'drill' && b.me) continue;
       const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy), r = b.me ? 38 : 50; if(d < r && d > 0.01){ a.x = b.x + dx/d*r; a.y = b.y + dy/d*r; } } }
   twkFightUiTick(B, now);
