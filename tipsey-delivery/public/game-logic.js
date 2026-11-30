@@ -1100,6 +1100,22 @@ const PALM_DWARF = {   // approved in palm lab: bush-type dwarf palm
    PALMS CAST NO SHADOW (Sir, 2026-09-29: "lets get rid of the shadow from
    the palms"). The long cast shade this block used to describe, and the
    13% blob before it, are both gone. */
+/* STREET TREES BY HOOD (Sir, 2026-11-30: "we need other trees on the side walks besides palm ... yes lets try it that way"): the
+   kerb's tree grates (PALM_WELL) take the parks' species too (drawParkTreeSp), young-sized, as real cities plant a street: each
+   block side one kind rolled off its hood's mix, `mixed` of its trees rerolled so it never reads machine-planted. 'palm' keeps the
+   palm (and its dwarf). Placement, spacing and the grate are the palms' own. */
+const STREET_TREES = {
+  mix: { "Palm Gardens": [["palm", 1]], "Boardwalk": [["palm", 1]], "The Flats": [["palm", 0.7], ["olive", 0.3]],
+         "Old Town": [["jacaranda", 0.55], ["olive", 0.45]], "University": [["birch", 0.5], ["pepper", 0.5]],
+         "Sunset Terrace": [["jacaranda", 0.5], ["flame", 0.5]], "The Bluffs": [["conifer", 0.5], ["pepper", 0.5]],
+         "Meridian Hts.": [["conifer", 0.5], ["pepper", 0.5]], "Little Harbor": [["olive", 0.5], ["pepper", 0.5]],
+         "Market Dist.": [["citrus", 1]], "Warehouse Dist.": [["pepper", 1]], "Scooter Row": [["flame", 1]] },
+  mixed: 0.15, h: [0.74, 0.92], col: 0x5f9448 };
+function streetTreePick(hood, u){
+  const M = (hood && STREET_TREES.mix[hood.n]) || [["palm", 1]];
+  for(const [k, w] of M){ if(u < w) return k; u -= w; }
+  return M[M.length - 1][0];
+}
 const PALM_WELL = {
   on: true,
   half: 44, plate: 40,                 // frame / plate half-width (tile is 46)
@@ -44431,6 +44447,7 @@ function cityFurnitureForEdge(grid, blk, fi){
      on the kerb; a palm that would crowd a hydrant is the one dropped. */
   {
     const R = mulberry32(cityFurnEdgeSeed(e, 0x9a1b));
+    const RT = mulberry32(cityFurnEdgeSeed(e, 0x7a3e)), sideKind = streetTreePick(hood, RT());   // (STREET TREES: this block side's kind)
     const step = LAMP_ACT.spacing * T2 * CITY_FURN.lampInfra * CITY_FURN.cal.lamp;
     const proj0 = e.ox*e.dv.x + e.oy*e.dv.y;
     const a0 = ((-proj0 % step) + step) % step + step*0.5;
@@ -44453,7 +44470,9 @@ function cityFurnitureForEdge(grid, blk, fi){
       const p = pointAt(aR, lane);
       if(!onWalk(p) || onPad(p) || blocked(aR, lane)) continue;
       const dwarf = R() < 0.25;
-      place(dwarf ? "palmDwarf" : "palm", aR, lane, p);
+      const tk = RT() < STREET_TREES.mixed ? streetTreePick(hood, RT()) : sideKind;
+      if(tk === "palm") place(dwarf ? "palmDwarf" : "palm", aR, lane, p);
+      else place("palm", aR, lane, p, { tree: tk });   // (a street tree in the palm's grate: its body, contact and well are the palm's)
     }
   }
 
@@ -141760,6 +141779,12 @@ class WorldScene extends Phaser.Scene {
   drawProp(g, kind, x, y, t, fdir = 0, z = 0, wheelPhase = null, colorSeed = null, data = null){
     /* THE BEND moves a street prop WHOLE to its bent spot, never shears it (a sheared planter painted its soil over its rim:
        props_depth): every point it lays is shifted by its anchor's bend */
+    /* A STREET TREE (STREET_TREES) in a palm's grate: the parks' species, still, so through the building cache at its foot */
+    if(kind === "palm" && data && data.tree && !this._stTree){
+      const rk = ((Math.round(x)*7919) ^ (Math.round(y)*104729)) >>> 0, ST = STREET_TREES, hh = ST.h[0] + (ST.h[1] - ST.h[0])*mulberry32(rk ^ 0x51)();
+      const paint = gg => { this._stTree = true; try { this.drawShadeTree(gg, x, y, hh, ST.col, mulberry32(rk), data.tree); } finally { this._stTree = false; } };
+      return this._bcActive ? this.bcDraw(g, "stree|" + data.tree + "|" + Math.round(x) + "," + Math.round(y), x, y, paint) : paint(g);
+    }
     if(BEND.on && this._bendRigid == null){ const q = bendXY(x, y), La = hillLiftAt(x, y), qx = q.x, qy = q.y, r = bendTurn(x, y, Number.isFinite(fdir) ? fdir*Math.PI/2 : null); this._bendRigid = [qx - x + La, qy - y + La, r.c, r.s, x, y];   // (q read before bendTurn: bendXY's answer is one shared object)   // (the bend whole, the rise taken per point in W)
       try { return this.drawProp(g, kind, x, y, t, fdir, z, wheelPhase, colorSeed, data); } finally { this._bendRigid = null; } }
     /* a walked dog brings its owner (see DOG_PAIR): both drawn here, the
