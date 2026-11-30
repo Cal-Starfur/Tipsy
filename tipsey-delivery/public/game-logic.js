@@ -68283,14 +68283,26 @@ function houseCanopy(fn){
        waist, upper bout, sound hole, bridge), its neck and head, the yoke's prongs round the neck, the cradle under the body and the front
        legs */
     items.push({ a: 752, b: 468, z: 0, solids: [{ name: 'guitar stand', c: [752, 468], r: 12, h: 96 }], draw: () => {
-      const GA = 752, bb = z => 474 - z*0.09, red = '#c2452e', redL = '#d85a40', redD = '#8a2e24';
-      const disc = (cz, rx, rz, c, st) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2, z = cz + Math.sin(t)*rz; pts.push(P(GA + Math.cos(t)*rx, bb(z) + 0.2, z)); } poly(pts, c, st || null, st ? 0.8 : 0); };
-      const bar = (a0, a1, z0, z1, c) => poly([P(a0, bb(z0) + 0.3, z0), P(a1, bb(z0) + 0.3, z0), P(a1, bb(z1) + 0.3, z1), P(a0, bb(z1) + 0.3, z1)], c);
-      tube(GA, 458, 0, GA, 466, 30, 1, blk); tube(GA, 466, 30, GA, bb(80) - 1.5, 80, 1, blk);
-      disc(41, 9.8, 9.4, red); disc(32, 8.6, 6, red); disc(22, 12.5, 12, red);   /* (one colour, no outlines: one body, not three discs) */
-      disc(33, 3.4, 3.4, '#2a1c14'); bar(GA - 5, GA + 5, 14, 16.4, '#3a2a1c');
-      bar(GA - 1.7, GA + 1.7, 49, 86, '#3a2a1c'); bar(GA - 2.4, GA + 2.4, 86, 95, '#2a1c14');
-      for(const d of [-3.6, 3.6]) tube(GA + d, bb(80) - 1.6, 80, GA + d, bb(80) + 1.4, 81, 0.7, blk);
+      const GA = 752, bb = z => 474 - z*0.09, red = '#c2452e', redS = '#8a2e24', DEP = 7;
+      /* (VOLUME, Sir 2026-11-30: "it has no volume still": each part a solid -- its outline at the face and again its depth back, the hull of
+         the two in the side's darker tone, then the face over it; so the rim shows where it turns from the eye) */
+      const hullS = pts => { pts.sort((p, q) => p.x - q.x || p.y - q.y); const cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+        for(const q of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+        for(let k = pts.length - 1; k >= 0; k--){ const q = pts[k]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+        lo.pop(); hi.pop(); return lo.concat(hi); };
+      const ring = (cz, rx, rz, db) => { const o = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2, z = cz + Math.sin(t)*rz; o.push(P(GA + Math.cos(t)*rx, bb(z) + 0.2 - db, z)); } return o; };
+      const solidPart = (front, back, cS, cF) => { poly(hullS(front.concat(back)), cS); poly(front, cF); };
+      const bouts = [[41, 9.8, 9.4], [32, 8.6, 6], [22, 12.5, 12]];
+      tube(GA, 458, 0, GA, 462, 30, 1, blk); tube(GA, 462, 30, GA, bb(80) - DEP - 1, 80, 1, blk);   // (the stand's back leg and post, behind the guitar's back)
+      for(const [cz, rx, rz] of bouts) poly(hullS(ring(cz, rx, rz, 0).concat(ring(cz, rx, rz, DEP))), redS);   // (the sides, all three, before any face)
+      for(const [cz, rx, rz] of bouts) poly(ring(cz, rx, rz, 0), red);
+      const dot = (cz, r, c) => poly(ring(cz, r, r, -0.2), c);
+      dot(33, 3.4, '#2a1c14');
+      const blk3 = (a0, a1, z0, z1, d) => { const F0 = [P(a0, bb(z0) + 0.3, z0), P(a1, bb(z0) + 0.3, z0), P(a1, bb(z1) + 0.3, z1), P(a0, bb(z1) + 0.3, z1)]; return [F0, F0.map((q, k) => P([a0, a1, a1, a0][k], bb([z0, z0, z1, z1][k]) + 0.3 - d, [z0, z0, z1, z1][k]))]; };
+      { const [f0, b0] = blk3(GA - 5, GA + 5, 14, 16.4, 1.5); solidPart(f0, b0, '#2a1c14', '#3a2a1c'); }
+      { const [f0, b0] = blk3(GA - 1.8, GA + 1.8, 49, 86, 3); solidPart(f0, b0, '#2a1c14', '#4a3424'); }
+      { const [f0, b0] = blk3(GA - 2.5, GA + 2.5, 86, 95, 2); solidPart(f0, b0, '#1c1410', '#2a1c14'); }
+      for(const d of [-3.6, 3.6]) tube(GA + d, bb(80) - DEP, 80, GA + d, bb(80) + 1.4, 81, 0.7, blk);
       tube(GA - 11, bb(10) + 2, 10, GA + 11, bb(10) + 2, 10, 1, blk); for(const d of [-9, 9]) tube(GA + d, bb(10) + 2, 10, GA + d*1.2, 478, 0, 1, blk); } });
     /* (the mic where it was, its stand round behind it: Otis sings into it from his second post (650, 552, facing east), three-quarters to
        the eye -- Sir, 2026-11-30: "when he sings he should sing into the microphone where it is now". Keyed at the base, after him: the mic
