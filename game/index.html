@@ -141941,13 +141941,13 @@ class WorldScene extends Phaser.Scene {
     const nrmOf = f => { let nx = 0, ny = 0, nz = 0; for(let i = 0; i < f.length; i++){ const p = f[i], q = f[(i + 1) % f.length]; nx += (p[1] - q[1])*(p[2] + q[2]); ny += (p[2] - q[2])*(p[0] + q[0]); nz += (p[0] - q[0])*(p[1] + q[1]); }
       let cx = 0, cy = 0, cz = 0; for(const p of f){ cx += p[0]; cy += p[1]; cz += p[2]; } cx /= f.length; cy /= f.length; cz /= f.length;
       const mx = (capA0 + capA1)/2, mz = 120; if(nx*(cx - mx) + ny*cy + nz*(cz - mz) < 0){ nx = -nx; ny = -ny; nz = -nz; } return [nx, ny, nz]; };
-    const seatAt = [[-38, 0], [0, 1], [38, 2]];   // (in from the dome's leaning sides: their ears clear it)
+    const seatAt = [[-25, 0, capA0 + 74], [25, 1, capA0 + 74], [0, 2, capA0 + 26]];   // (two up front side by side, one behind them in the middle -- Sir, 2026-11-30; in from the dome's leaning sides: their ears clear it)
     const cabin = () => {
       if(sees(0, 0, 1)) Q([P(capA0, cb0, 80.2), P(capA1 - 4, cb0, 80.2), P(capA1 - 4, cb1, 80.2), P(capA0, cb1, 80.2)], C.floor);
       const F = capFaces();
       for(const f of F){ const n = nrmOf(f); if(sees(n[0], n[1], n[2])) continue; Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.18); }   // (the far panes, from inside)
-      const seats = seatAt.map(([b, i]) => ({ d: depth(-6, b, 100), draw: () => {
-        const sa = capA0 + 26, bw = 15, SB = C.seat, SBd = shadeC(SB, 0.8);
+      const seats = seatAt.map(([b, i, sa]) => ({ d: depth(sa, b, 100), draw: () => {
+        const bw = 15, SB = C.seat, SBd = shadeC(SB, 0.8);
         solid(prismB([[sa - 10, 80], [sa + 22, 80], [sa + 22, 112], [sa - 10, 112]], b - bw, b + bw), SB, (k, n) => n[2] > 0.6 ? shadeC(SB, 1.15) : Math.abs(n[0]) > 0.6 ? SBd : SB);
         solid(prismB([[sa - 18, 84], [sa - 8, 84], [sa - 4, 160], [sa - 14, 162]], b - bw, b + bw), SB, (k, n) => n[2] > 0.6 ? shadeC(SB, 1.15) : n[0] > 0.6 ? shadeC(SB, 1.06) : SBd);
         if(sees(1, 0, 0)) for(let k = 1; k < 4; k++){ const h = 108 + k*12, aa = sa - 8 + (k*12 + 24)*(4/76) + 0.6; Q([P(aa, b - bw + 2, h - 0.5), P(aa, b + bw - 2, h - 0.5), P(aa, b + bw - 2, h + 0.5), P(aa, b - bw + 2, h + 0.5)], SBd); }
