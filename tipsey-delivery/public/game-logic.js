@@ -37943,7 +37943,25 @@ function roadWearOf(key, len){
 /* S the scene, g its ground layer. o: { ax, ay, dv, rv, s0, s1 (the run painted, along from a), len, key, stopAt: [s of each stop line,
    with the side (t sign) of the lane that waits at it], z (its height) or zf(s) (up a ramp) } */
 function roadAsphaltPaint(S, g, o){
-  const L = ROAD_ART.look, A = ROAD_ART, E = A.edge, { ax, ay, dv, rv, s0, s1 } = o;
+  const L = ROAD_ART.look, A = ROAD_ART, E = A.edge, { ax, ay, dv, rv } = o;
+  let { s0, s1 } = o;
+  /* ONLY THE STRETCH ON THE VIEW (o.vp: the ground pass, 2026-11-30 -- Sir's iPad at 13 fps, a ground tile 92 ms to paint): the pass
+     walks every street within thousands of units of a 512 tile and laid each one's wear end to end, all but a sliver of it off the
+     tile -- the biggest single part of a tile's paint. Its centre line is sampled through W (the bend and the hills in it) and the run
+     kept to the samples on the view, padded a sample and more either side: everything cut away lies past the view's edge, so what
+     shows is the same pixel for pixel (a blot or a crack squared off at the new end is squared off out of sight) */
+  if(o.vp){
+    const vw = S.vpW(), vh = S.vpH(), m = (E + 140)*S.K + 24, z0 = o.z || 0, st = 160;
+    let lo = Infinity, hi = -Infinity;
+    for(let s = s0; ; s = Math.min(s1, s + st)){
+      const q = S.W(ax + dv.x*s, ay + dv.y*s, o.zf ? o.zf(s) : z0);
+      if(q.x > -m && q.x < vw + m && q.y > -m && q.y < vh + m){ if(s < lo) lo = s; if(s > hi) hi = s; }
+      if(s >= s1) break;
+    }
+    if(lo > hi) return;
+    s0 = Math.max(s0, lo - st - 140); s1 = Math.min(s1, hi + st + 140);
+    if(s1 <= s0) return;
+  }
   const w = roadWearOf(o.key, o.len), det = S.grainOn();
   const z0 = o.z || 0, zf = o.zf;                                          // its height: level, or zf(s) up a ramp
   const P = (s, t) => S.W(ax + dv.x*s + rv.x*t, ay + dv.y*s + rv.y*t, zf ? zf(s) : z0);
@@ -120077,7 +120095,11 @@ class WorldScene extends Phaser.Scene {
     const out = (a, b) => a > HOSP_IN.W - 2 || b > D - 2;
     for(const w of hospInHaz(1).walk){
       if(w.cast && w.cast.car){ const c = hospWalkerAt(w, now).carP;   // (their car at the kerb, in the street's own order: HOSP_CAST_CAR)
-        if(c && onScr(c.x - pk.x0, c.y - pk.y0, 300)){ const cx = c.x + v.dx, cy = c.y + v.dy; vq.push({ depth: cx + cy, fn: (g) => this.drawCar(g, c.kind, cx, cy, 0, now, c.fdir, c.x*0.05, c.seed, null) }); } }
+        if(c && onScr(c.x - pk.x0, c.y - pk.y0, 300)){ const cx = c.x + v.dx, cy = c.y + v.dy;
+          /* (the traffic's own sprite, as a car in the street is -- three of them drew live every frame by the main doors, ~6 ms headless
+             at view 3, Sir's iPad 2026-11-30; live only when a building stands over it or the sprite cannot be had) */
+          vq.push({ depth: cx + cy, fn: (g) => { if(trafficSpriteKind(c.kind) && !(this.xrayPropCut(c.kind, cx, cy) > 0) && this.trafficSprite(c.kind, cx, cy, 0, c.fdir, c.seed, c.x*0.05, null)) return;
+            this.drawCar(g, c.kind, cx, cy, 0, now, c.fdir, c.x*0.05, c.seed, null); } }); } }
       if(w.knock) continue;
       const q = hospWalkerAt(w, now); if(q.hidden) continue;
       const x = q.x + v.dx, y = q.y + v.dy, qq = Object.assign({}, q, { x, y });
@@ -123811,7 +123833,7 @@ class WorldScene extends Phaser.Scene {
       const ao = { ax: edge.a.x, ay: edge.a.y, dv, rv, s0, s1, len,
         key: edge.a.x + ',' + edge.a.y + '>' + edge.b.x + ',' + edge.b.y,
         stopAt: [endB ? null : { s: len - STOP_LINE_AT, side: -1, dir: 1 }, endA ? null : { s: STOP_LINE_AT, side: 1, dir: -1 }].filter(Boolean) };
-      roadAsphaltPaint(this, g, ao);
+      roadAsphaltPaint(this, g, Object.assign({ vp: true }, ao));
       for(const [on, nd, sg] of [[endA, edge.a, -1], [endB, edge.b, 1]]){
         if(!on) continue;
         const clip = []; for(let i = 0; i <= 16; i++){ const t = -Math.PI/2 + Math.PI*i/16;
@@ -124020,6 +124042,16 @@ class WorldScene extends Phaser.Scene {
         const s1 = Math.min(len - BL.end, zAt(edge.b.x - dv.x*WORLD_RAMP.cross, edge.b.y - dv.y*WORLD_RAMP.cross) ? Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y) - WORLD_RAMP.cross - zw - run0 : 1e9);
         if(s1 - s0 < BL.min) continue;
         const at = (u, t) => this.W(sx + dv.x*u + rv.x*t, sy + dv.y*u + rv.y*t, 2.9);
+        /* (only the stretch on the view is laid -- as the asphalt's (roadAsphaltPaint o.vp): every piece's dice are still thrown in
+           order, so the wear is the same, but a piece wholly off the view is not projected or laid) */
+        let vu0 = Infinity, vu1 = -Infinity;
+        { const vw = this.vpW(), vh = this.vpH(), m = 260*this.K + 24;
+          for(let u = s0; ; u = Math.min(s1, u + 160)){ const q = at(u, 0);
+            if(q.x > -m && q.x < vw + m && q.y > -m && q.y < vh + m){ if(u < vu0) vu0 = u; if(u > vu1) vu1 = u; }
+            if(u >= s1) break; } }
+        if(vu0 > vu1) continue;
+        vu0 -= 300; vu1 += 300;
+        const vis = (a, b) => b >= vu0 && a <= vu1;
         for(const sd of [-1, 1]){
           const t0 = sd*o0, t1 = sd*o1, wear = 0.55 + 0.45*roadPaintWear(sx + dv.x*s0 + rv.x*t1, sy + dv.y*s0 + rv.y*t1);
           /* WORN (Sir, 2026-11-26: "a bit of worn through so they don't seem brand new"): seeded off the edge's nodes and its side, as
@@ -124027,9 +124059,10 @@ class WorldScene extends Phaser.Scene {
              (most) and now and then a long scuffed run; the white lines in pieces, each its own wear, a short gap here and there */
           const rw = lotDriveRand(natStrSeed('bl' + Math.round(edge.a.x) + ',' + Math.round(edge.a.y) + '>' + Math.round(edge.b.x) + ',' + Math.round(edge.b.y) + sd));
           const tLo = Math.min(t0, t1) + 1, tHi = Math.max(t0, t1) - 1, tc0 = sd*STREET_RIDER.lane;
-          for(let u = s0; u < s1 - 1;){ const u1 = Math.min(s1, u + 120 + rw()*260);
-            this.quadOn(g, [at(u, t0), at(u1, t0), at(u1, t1), at(u, t1)], BL.green, (0.68 + 0.14*rw())*wear); u = u1; }
+          for(let u = s0; u < s1 - 1;){ const u1 = Math.min(s1, u + 120 + rw()*260), al = (0.68 + 0.14*rw())*wear;
+            if(vis(u, u1)) this.quadOn(g, [at(u, t0), at(u1, t0), at(u1, t1), at(u, t1)], BL.green, al); u = u1; }
           const blot = (cs, ct, rs, rt, al) => { const o = [], ph = rw()*6, ph2 = rw()*6;
+            if(!vis(cs - rs, cs + rs)) return;
             for(let i = 0; i < 16; i++){ const w = i/16*Math.PI*2, k = 0.8 + 0.13*Math.sin(w*2 + ph) + 0.07*Math.sin(w*3 + ph2);
               o.push(at(Math.max(s0, Math.min(s1, cs + Math.cos(w)*rs*k)), Math.max(tLo, Math.min(tHi, ct + Math.sin(w)*rt*k)))); }
             this.quadOn(g, o, d.road, al); };
@@ -124039,7 +124072,7 @@ class WorldScene extends Phaser.Scene {
             blot(u, tc0 + (rw() - 0.5)*BL.half*(big ? 0.6 : 1.3), big ? 50 + rw()*90 : 7 + rw()*22, big ? 7 + rw()*6 : 5 + rw()*11, (big ? 0.4 : 0.5) + rw()*0.4); }
           for(const t of [t0, t1]){ const a = t - BL.line/2, b = t + BL.line/2;
             for(let u = s0; u < s1 - 1;){ const u1 = Math.min(s1, u + 30 + rw()*70), gap = rw() < 0.1;
-              if(!gap) this.quadOn(g, [at(u, a), at(u1, a), at(u1, b), at(u, b)], d.roadLine, (0.45 + 0.5*rw())*wear);
+              if(!gap){ const al = (0.45 + 0.5*rw())*wear; if(vis(u, u1)) this.quadOn(g, [at(u, a), at(u1, a), at(u1, b), at(u, b)], d.roadLine, al); }
               u = u1 + (gap ? 6 + rw()*14 : 0); } }
           /* the stencil: a bike side on along the lane, heading with its traffic (keeping right: +rv's side goes +dv), at each end and
              every BL.every between */
@@ -144068,10 +144101,13 @@ class WorldScene extends Phaser.Scene {
      own so the traffic sprites (trafficSprite) can ask it too. */
   xrayPropCut(kind, x, y){
     if(!(XRAY.propMax > 0) || !this._visBlocks || this._noXray) return 0;   // (_noXray: drawn through an opening -- a car in its garage)
-    const key = kind + "|" + Math.round(x) + "," + Math.round(y);
+    /* (by a 16-unit cell, asked at its middle: keyed by the exact spot, everything that moves -- traffic, walkers -- missed every frame,
+       re-marched its bisection (~500 height samples) and left a new entry behind each time, so the map grew all day) */
+    const Q = 16, qx = Math.round(x/Q), qy = Math.round(y/Q);
+    const key = kind + "|q" + qx + "," + qy;
     let zCut = this._xrayPropCache.get(key);
     if(zCut === undefined || zCut === true || zCut === false){
-      const cov = zz => this.xrayCoverageAt(x, y, zz, this._visBlocks, this._visLots, XRAY.propFan) > 0;
+      const cx = qx*Q, cy = qy*Q, cov = zz => this.xrayCoverageAt(cx, cy, zz, this._visBlocks, this._visLots, XRAY.propFan) > 0;
       zCut = 0;
       if(cov(XRAY.propZ)){
         let lo = XRAY.propZ, hi = 1600;
