@@ -107043,7 +107043,8 @@ function twkTick(scene, ow){
       const M = R.tipM, P = R.tip; if(!M || !P) return;
       const p = walkPathAt(P, now);
       if(p && p.there && !M.card){ M.card = true; R.stage = 'thanks';
-        hospSayCard({ who: "Gideon", say: "Got you, buddy. Let's get you out of here.", btn: "Beep boop! Thanks, Gideon.", ok: twkFinish,
+        /* (and the player picks who they go on as -- Sir, 2026-11-30: "during the chat we want the player to pick who they will continue playing as") */
+        hospSayCard({ who: "Gideon", say: "Got you, buddy. Let's get you out of here.", btn: "Beep boop! Play as Tipsey", ok: () => twkFinish('tipsey'), no: { btn: "Play as Gideon", ok: () => twkFinish('gideon') },
           at: () => ({ x: scene.botX, y: scene.botY, h: 150 }), replyAt: () => { const T = twkTipAt(scene.time.now); return T ? { x: T.x, y: T.y, h: 90 } : null; } }); }
       if(p && !p.moving) meetTick(scene, ow, M); else ow.vel = 0;
       return; }
@@ -107651,7 +107652,7 @@ function twkTipAt(now){
 function twkTipBay(T){ const B = TWK.vanBay; if(!B) return T;
   const s = (T.x - B.x)*B.fx + (T.y - B.y)*B.fy; if(s > -B.hl + 2){ T.inVan = true; T.z = 32; } return T; }
 /* the thanks: the record, the card, and Tipsey the player again where he stands; Gideon walks home */
-function twkFinish(){
+function twkFinish(as){
   const scene = scn(), R = TWK; if(R.stage !== 'thanks' || !scene) return;
   hospSayCard(null); cineBars(false);
   const now = scene.time.now, ow = scene.ow, T = twkTipAt(now) || { x: ow.px + 80, y: ow.py, th: 0 }, first = !tpProfile.missionsCompleted.has('tweaker-snatch');
@@ -107661,17 +107662,24 @@ function twkFinish(){
   const G = { x: ow.px, y: ow.py, th: ow.yaw }, Hs = R.house;
   /* (won: the three pick themselves up and limp back into the house, through its door) */
   if(R.won && Hs){ R.gang.forEach((m, i) => { m.fp = null; m.kd0 = null; m.runIn = true; m.run = { pts: [{ x: m.x, y: m.y }, Hs.gate, Hs.step, Hs.inside], t0: now + 700 + i*500, v: TWK_WIN.limpV, th0: m.th }; }); R.won = null; }
+  const dir = (G.x - Hs.gate.x)*Hs.T.x + (G.y - Hs.gate.y)*Hs.T.y >= 0 ? 1 : -1, lane = edgePt(Hs.e, Hs.al, 100);
+  const away = (from, th0, v) => ({ pts: [{ x: from.x, y: from.y }, { x: lane.x + Hs.T.x*dir*120, y: lane.y + Hs.T.y*dir*120 }, { x: lane.x + Hs.T.x*dir*2600, y: lane.y + Hs.T.y*dir*2600 }], t0: now + 500, v, th0 });
+  if(as === 'gideon'){
+    /* (playing on as Gideon: he stays the player where he stands; Tipsey rolls off home along the pavement) */
+    const Tp = { x: T.x, y: T.y, th: T.th };
+    twkRelease(scene, { x: G.x, y: G.y, th: G.th }, true);
+    R.tipAway = away(Tp, Tp.th, 0.13);
+    return; }
   twkRelease(scene, T);
   /* Gideon home along the pavement, past the view's edge */
-  const dir = (G.x - Hs.gate.x)*Hs.T.x + (G.y - Hs.gate.y)*Hs.T.y >= 0 ? 1 : -1, lane = edgePt(Hs.e, Hs.al, 100);
-  R.gid = { pts: [{ x: G.x, y: G.y }, { x: lane.x + Hs.T.x*dir*120, y: lane.y + Hs.T.y*dir*120 }, { x: lane.x + Hs.T.x*dir*2600, y: lane.y + Hs.T.y*dir*2600 }], t0: now + 500, v: 0.11, th0: G.th };
+  R.gid = away(G, G.th, 0.11);
 }
 /* the player Tipsey again (at T, or by the van) and the run over */
-function twkRelease(scene, T){
+function twkRelease(scene, T, keepFleet){
   const R = TWK, ow = scene.ow, D = R.door;
   twkNavClear(scene); cineBars(false);
   R.hold = null; scene._botAboard = false;
-  if(tpProfile){ tpProfile.fleetKind = R.prev || ''; tpSaveProfile(); }
+  if(tpProfile && !keepFleet){ tpProfile.fleetKind = R.prev || ''; tpSaveProfile(); }   // (keepFleet: he plays on as Gideon)
   try { localStorage.removeItem(TWK_PREV_KEY); } catch(e){}
   scene._tpPark = null;
   if(window.tpLookForCurrent) window.tpLookForCurrent();
@@ -107755,6 +107763,10 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   /* GIDEON DOWN, and dragged to the door (the loss: twkLostPose) */
   { const P = twkLostPose(now);
     if(P && scene.visProp("people", P.x, P.y)) keyQueue(P.x, P.y, (g, tt) => scene.drawBot(layerFor(P.x, P.y), 'humanoid', P.x, P.y, 0, tt || now, P.th/(Math.PI/2), 0, 0, { look: gideonParts(), pose: P.pose })); }
+  /* (Tipsey rolling home when the player plays on as Gideon) */
+  if(R.tipAway){ const h = walkPathAt(R.tipAway, now);
+    if(!h || (h.there && !scene.visWorldPt(h.x, h.y, 120, 260))) R.tipAway = null;
+    else if(scene.visProp("chargestation", h.x, h.y)) queuePerson(h.x, h.y, (g, tt) => scene.drawTipseyParked(layerFor(h.x, h.y), h.x, h.y, h.th, 0, h.moving ? { t: tt || now } : null)); }
   if(R.gid){ const h = walkPathAt(R.gid, now);
     if(h && scene.visProp("people", h.x, h.y)){ const x = h.x, y = h.y, H = R.gid;
       H.gd = (H.gd || 0) + Math.hypot(x - (H.lx == null ? x : H.lx), y - (H.ly == null ? y : H.ly)); H.lx = x; H.ly = y;
