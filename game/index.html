@@ -64581,7 +64581,7 @@ function houseCanopy(fn){
           liveFn: a === 1340 ? (S, g, x0, y0, sb, z0, t) => twkHungDraw(S, g, x0 + a, y0 + sb*b, z0 + hz, sb, t) : null });   // (the middle hook: Gideon's, when they have him -- TWEAKER TROUBLE's loss)
         if(a === 1340) items.push({ a: a + 26, b: b + 42, z: 0, ghost: true, liveFn: (S, g, x0, y0, sb, z0, t) => twkHungTweaker(S, g, x0 + a, y0 + sb*b, z0 + hz, sb, t) }); } }   // (and the Tweaker taking his memory, in front of him: sorted at his own place)
     wreckAt('amr', 1350, 990, { fdir: 0, build: 'amr', bSkin: 'amr:online' }); wreckAt('cargobot', 700, 1290, { fdir: 1, roll: Math.PI/2, build: 'cgcard', bSkin: 'cgcard:city' });
-    wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2, look: 'warehouse' }); wreckAt('patrolbot', 1390, 610, { fdir: 3, build: 'pdog', bSkin: 'pdog:k9' });
+    wreckAt('humanoid', 860, 1060, { fdir: 0, roll: Math.PI/2, look: 'warehouse' });   /* (the K-9 by the rack taken out -- Sir, 2026-11-30: "lets remove the police dog bot from here") */
     wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2 }); wreckAt('humanoid', 870, 470, { fdir: 1, look: 'fac-parcel' }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:mail' });
     /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
