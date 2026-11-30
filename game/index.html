@@ -24813,7 +24813,7 @@ const ARC_GAMES = [
   { id: 'skee',  a: 6095, b: 530,  r: 100, yaw: -Math.PI/2, name: 'SKEE-BALL',  run: d => skeeGame(d) },
   { id: 'claw',  a: 5700, b: 1270, r: 80,  yaw: -Math.PI/2, name: 'GRAB IT',    run: d => clawGame(d) },
   { id: 'moto',  a: 6710, b: 1250, r: 100, yaw: Math.PI,    name: 'MOTO RUSH',  run: d => motoGame(d) },
-  { id: 'wormhole', a: 5440, b: 176, r: 70, yaw: -Math.PI/2, name: 'SPACE CATS', run: d => wormholeGame(d) } ];   // (beside the blue bike: both are ridden)   // (the claw machine nobody's at: a kid stands at CLAW)   // (the middle lane, the one nobody's playing)   // (beside the blue machine: its front is up against the arcade's glass)
+  { id: 'wormhole', a: 6490, b: 730, r: 90, yaw: 0, name: 'SPACE CATS', run: d => wormholeGame(d) } ];   // (beside the cruiser on its pad: SPACE CATS, the ride)   // (beside the blue bike: both are ridden)   // (the claw machine nobody's at: a kid stands at CLAW)   // (the middle lane, the one nobody's playing)   // (beside the blue machine: its front is up against the arcade's glass)
 /* ==================== SPACE CATS IN THE ARCADE (Sir, 2026-11-30: "The game is called Space Cats"; "this is the game i was building before this one we
    need it in the arcade ... can we get it featured in the arcade?") ====================
    Its own game, whole and unchanged: game/arcade/space-cats.html is the source, carried here as one string (KEPHARA_SRC, rebuilt from
@@ -75829,9 +75829,7 @@ function houseCanopy(fn){
         const rgbaH = (h, al) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${al})`; };
         /* (none where the skee-ball now stands against the wall: Sir, 2026-10-15, "put the ski ball machine up against the wall") */
         const SKEE_WALL = ca => ca + 38 > 5880 && ca - 38 < 6310;
-        /* (the featured one: SPACE CATS, gold on night blue, its screen the tunnel -- Sir, 2026-11-30; ARC_GAMES 'wormhole') */
-        const WORMHOLE_CAB = { title: 'SPACE CATS', body: '#0b1030', mq: '#ffd34a', ink: '#0b1030', scr: 'wormhole' };
-        { let k = 0; for(let ca = 4960; ca < 6880; ca += 96, k++) if(!SKEE_WALL(ca)) cab(ca, 70, k, ca === 5440 ? WORMHOLE_CAB : undefined); }
+        { let k = 0; for(let ca = 4960; ca < 6880; ca += 96, k++) if(!SKEE_WALL(ca)) cab(ca, 70, k); }
         /* THE FRONT ROW: nods to the classics (Sir, 2026-10-15: "nods to classic
            arcade. like mortal kombat, ninja turtles, tekken") -- our own names,
            each its own cabinet colours and its own kind of screen: two
@@ -76007,6 +76005,24 @@ function houseCanopy(fn){
         }, { fx: { kind: 'moto', a: 0, b: 0 } });
         upItem(6510, 1300, { live: [{ a: 6445, b: 1236, z: Z2, th: -Math.PI/2, sit: 58, astride: true, seed: 0x707, kind: 'kid', anim: 'ride', ph: 0 },
                                     { a: 6575, b: 1236, z: Z2, th: -Math.PI/2, sit: 54, astride: true, racer: true, seed: 0x70b, kind: 'dad', anim: 'ride', ph: 1.7 }] });
+        /* SPACE CATS, THE RIDE (Sir, 2026-11-30: "find a stand out place to put Space Cats and make it more like the motorcycle ride so the player
+           gets into a space ship like Cal's"): on the open floor right of MOTO RUSH, in front of the back row -- a launch pad, Cal's cruiser on it
+           hovering nose to the wall (drawn live, fx 'spacecats': it bobs), and ahead of its nose a big screen tower with the wormhole running on it
+           (fx) under a lit gold header. He parks at the cruiser's side to play (ARC_GAMES 'wormhole') */
+        fit(6556, 6804, 456, 500, 290, 1, z => {
+          box(6560, 6800, 460, 496, z, z + 226, '#0b1030', '#141a44', '#080c24');                       // the screen tower
+          F(6572, 6788, z + 66, z + 212, '#05060f', null, 0, 496.3);                                     // the screen (fx)
+          F(6566, 6794, z + 212, z + 218, '#ffd34a', null, 0, 496.4); F(6566, 6794, z + 60, z + 66, '#ffd34a', null, 0, 496.4);
+          for(let j = 0; j < 12; j++) ball(6572 + j*19.6, 497, z + 30, 2.8, j % 2 ? '#ffd34a' : '#9a6aff');   // a row of lights under it
+          box(6552, 6808, 452, 500, z + 226, z + 282, '#ffd34a', '#e0b030', '#c09020');                 // the header
+          F(6560, 6800, z + 232, z + 276, '#ffe680', null, 0, 500.3);
+          blockWordIn('SPACE CATS', 6572, 6788, z + 238, z + 270, 500.6, '#0b1030', null, 4);
+        }, { fx: { kind: 'spacecats', part: 'screen' } });
+        fit(6530, 6830, 576, 876, 22, 1, z => {
+          cyl(6680, 726, z, z + 10, 150, '#1a1d40', '#22265a');                                          // the launch pad
+          cyl(6680, 726, z + 10, z + 13, 136, '#ffd34a', '#2a2f6a');                                     // its lit ring
+          cyl(6680, 726, z + 13, z + 14, 120, '#2a2f6a', '#2a2f6a');
+        }, { fx: { kind: 'spacecats', part: 'ship', a: 6680, b: 726 } });
         /* THE CLAW MACHINES: a lit base with the prize chute and the stick,
            the glass case, a heap of plush in it, the gantry and the claw on
            its cable, a lit header */
@@ -139234,6 +139250,23 @@ class WorldScene extends Phaser.Scene {
       g.fillStyle(side, 1); g.fillEllipse(c0.x, c0.y, ex*2, ey*2); g.fillRect(c1.x - ex, c1.y, ex*2, c0.y - c1.y);
       g.fillStyle(head, 1); g.fillEllipse(c1.x, c1.y, ex*2, ey*2);
     };
+    /* SPACE CATS, the ride: its screen (the wormhole rushing at you, the ship in it) and Cal's cruiser on the pad, bobbing */
+    if(fx.kind === 'spacecats'){
+      const zb = Z_UP();
+      if(fx.part === 'ship'){ if(!this.ptsOnScreen([G(6520, 560, zb + 260), G(6840, 880, zb)])) return;
+        this.drawCatCruiser(g, x0 + fx.a, y0 + sb*fx.b, zb + 14, T, -sb, { hover: 16 }); return; }
+      const z0 = zb + 66, z1 = zb + 212, a0 = 6572, a1 = 6788, bF = 496.6, cA = (a0 + a1)/2, cz = (z0 + z1)/2;
+      if(!this.ptsOnScreen([G(a0, bF, z1), G(a1, bF, z0)])) return;
+      const R = (x0r, q0, x1r, q1, c, al) => fillP([G(x0r, bF, q0), G(x1r, bF, q0), G(x1r, bF, q1), G(x0r, bF, q1)], c, al);
+      R(a0, z0, a1, z1, 0x030414);
+      for(let i = 0; i < 26; i++){ const sx = a0 + 6 + ((i*67) % 204), sz = z0 + 6 + ((i*41) % 134); R(sx, sz, sx + 1.6, sz + 1.6, 0xbfd8ff, 0.7); }
+      for(let i = 7; i >= 0; i--){ const u = ((T*0.0009) + i/8) % 1, w = 6 + 98*u*u, h = 4 + 66*u*u, th = 1 + 3*u, c = i % 2 ? 0x4fd8ff : 0x9a6aff, al = 0.35 + 0.65*u;
+        R(cA - w, cz + h - th, cA + w, cz + h, c, al); R(cA - w, cz - h, cA + w, cz - h + th, c, al); R(cA - w, cz - h, cA - w + th, cz + h, c, al); R(cA + w - th, cz - h, cA + w, cz + h, c, al); }
+      const sx = cA + 18*Math.sin(T*0.0013), sz = z0 + 34 + 6*Math.sin(T*0.0021);
+      R(sx - 14, sz, sx + 14, sz + 6, 0xeef0f3); R(sx - 6, sz + 6, sx + 6, sz + 13, 0xbfe0f6); R(sx - 18, sz - 2, sx - 12, sz + 4, 0x2f45c8); R(sx + 12, sz - 2, sx + 18, sz + 4, 0x2f45c8);
+      if(Math.sin(T*0.02) > 0) R(sx - 1, sz + 13, sx + 1, sz + 40, 0xfde047, 0.8);
+      return;
+    }
     if(fx.kind === 'arcade'){
       const { ca, cb, k } = fx, z0 = Z_UP() + 108, z1 = Z_UP() + 156, ph = T*0.0011 + k*1.7;
       if(!this.ptsOnScreen([G(ca - 30, cb, z1), G(ca + 30, cb, z0)])) return;
@@ -140021,7 +140054,7 @@ class WorldScene extends Phaser.Scene {
     if(fx.kind === 'bardrinks') return this.drawBarDrinks(g, fx, x0, y0, sb, t);
     if(fx.kind === 'escalator') return this.drawEscalatorSteps(g, fx, x0, y0, sb, t);
     if(fx.kind === 'slide') return this.drawSlideFx(g, fx, x0, y0, sb, t);
-    if(fx.kind === 'band' || fx.kind === 'arcade' || fx.kind === 'skee' || fx.kind === 'pit' || fx.kind === 'moto' || fx.kind === 'buck' || fx.kind === 'hockey' || fx.kind === 'hoop' || fx.kind === 'claw' || fx.kind === 'chase') return this.drawPlayFx(g, fx, x0, y0, sb, t);
+    if(fx.kind === 'spacecats' || fx.kind === 'band' || fx.kind === 'arcade' || fx.kind === 'skee' || fx.kind === 'pit' || fx.kind === 'moto' || fx.kind === 'buck' || fx.kind === 'hockey' || fx.kind === 'hoop' || fx.kind === 'claw' || fx.kind === 'chase') return this.drawPlayFx(g, fx, x0, y0, sb, t);
     if(fx.kind !== 'fountain') return;
     const K = this.K, G = (a, b, z) => this.W(x0 + fx.a + a, y0 + sb*(fx.b + b), z);
     const front = fx.layer === 'front', near = th => Math.cos(th) + sb*Math.sin(th) > 0;   // this side toward the eye
