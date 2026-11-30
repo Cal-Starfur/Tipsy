@@ -2277,7 +2277,7 @@
 "title": "Mirador Creek: the stream off the east range (survey's CREEK: from past the east edge down past Mirador to join the Palma River above town), in the world and on the map; the survey has it, the game does not",
 "spec": "docs/costa-palma-natural.html",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Map to world (natural survey)"
 },
 {
@@ -2301,7 +2301,7 @@
 "title": "The east side's rolling foothills down to the sea and its ragged cliff coast built in the world, as the map already draws them (mapTerrain's east raster); the game's east edge is still flat bands",
 "spec": "docs/costa-palma-natural.html",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Map to world (natural survey)"
 },
 {
@@ -2317,7 +2317,7 @@
 "title": "The keys' docks and rock walls (isleDocks) drawn on the map and minimap; the map shows the islands but none of their docks",
 "spec": "docs/costa-palma-natural.html",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Map to world (natural survey)"
 },
 {

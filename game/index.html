@@ -123061,6 +123061,7 @@ class WorldScene extends Phaser.Scene {
           skip: (x0, y0, x1, y1) => sierraInside(x0 + 1, y0 + 1) && sierraInside(x1 - 1, y1 - 1),
           out: (wx, wy) => Math.max(Y0 - wy, wx - X1), dry: (wx, wy) => wx > X1 ? eastDryAt(EG, wx, wy) : 0, wash: true });
         eastGround(this, g, onScreen);
+        eastCoastGround(this, g, onScreen);   // THE EAST SIDE'S FOOTHILLS AND CLIFFS, as the map has them (eastLandGeo)
         /* THE EAST RANGE'S LAKES (NC_LAKES): a stony shore, the water, a darker middle -- fans from each middle */
         { const span = (this.vpW() + this.vpH())/this.K*1.2;
           for(const L of NC_LAKES){ const lx = L[0]*BLOCK, ly = L[1]*BLOCK, rr = L[2]*BLOCK*1.5;
@@ -131092,6 +131093,7 @@ class WorldScene extends Phaser.Scene {
     if(x < G.X0 + m || x > this.hillXMax() - m || y > G.Y0 - 40 - m) return true;
     if(this.route && this.route.grid && miradorClaims(this.route.grid, x, y, m)) return true;   // MIRADOR HEIGHTS: its road, drives, pads and houses
     if(WORLDGEN_COAST && riverHillClaims(x, y, m)) return true;                                // THE PALMA RIVER's falls, Lake Palma and its creek
+    if(WORLDGEN_COAST && creekClaims(x, y, m)) return true;                                    // MIRADOR CREEK
     if(x < S.xe + 600 + m && y < S.wallY + 150 + m && y > S.e[4] - 400 - m) return true;
     if(x < S.xw + 200 + m && y > G.toe(x) - 200 - m) return true;   // the harbour seam's verge, west of the estate's wall (queueHarborSeam's)
     if(Math.hypot(x - S.round.x, y - S.round.y) < S.round.out + 150 + m) return true;
@@ -163406,6 +163408,11 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
     for(const [o, c] of MAP_SEA.rings){ cpoly(coastBeachPoly(grid, o*BLOCK), c); for(const I of ncIsles()) cpoly(ncIsleRing(I, o*BLOCK*0.7), c); }
     cpoly(coastBeachPoly(grid, 0), "#e6d6a2");
     for(const I of ncIsles()){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), cgreen || "#8cb292"); }   // (the crown: the ground's own relief, mapTopoPattern)
+    /* THE KEYS' DOCKS AND WALLS (isleDocks; Sir, 2026-11-30): the wall's stones, the decks, the big keys' skiffs */
+    for(const D of isleDocks()){
+      for(const st of D.stones) cring(st.x, st.y, st.r*0.9, "#8a8378");
+      for(const dk of D.decks) cband(dk.x0, dk.y0, dk.x1, dk.y1, "#b98a5e");
+      if(D.boat){ const bt = D.boat, hb = harborBoatBeam(bt.kind, bt.L)/2; cband(bt.x - bt.L/2, bt.y - hb, bt.x + bt.L/2, bt.y + hb, "#f6f3ea"); } }
     cpoly(ncLagoonRing(grid), "#86bfd3");
     for(const pc of riverPieces(grid)) if(pc.map) cpoly(pc.pts, "#" + pc.col.toString(16).padStart(6, "0"));   // THE PALMA RIVER
   } else {
@@ -163474,6 +163481,8 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
   if(TR){ cband(cX1, cY0, cX1 + FOOTW + FAR + BLOCK*2, cY1 + BOARD, MAP_SEA.land); for(const R of TR) cimg(R.img, R.x0, R.y0, R.x1, R.y1); }
   else if(cpoly) for(const pc of mapHillShelves(grid, cY0 - FOOTW - FAR)) cpoly(pc.pts, pc.fill);   // the terraces as they are (hillRisers)
   if(cpoly) cpoly(mapHillRiver(), "#7fb6cf");                                    // the Palma River up the terraces
+  if(cpoly && WORLDGEN_COAST){ const P = miradorCreek().pts;                        // MIRADOR CREEK
+    cpoly(P.map(p => ({ x: p.x + p.nx*p.w/2, y: p.y + p.ny*p.w/2 })).concat(P.slice().reverse().map(p => ({ x: p.x - p.nx*p.w/2, y: p.y - p.ny*p.w/2 }))), "#7fb6cf"); }
   if(cpoly){ const yP = northHillsTopY(cY0 - BLOCK*WG_HILLS.SV_TOE);                  // (Lake Palma again: the terraces' top lies over the range's band)
     for(const q of ncCreekQuads(yP, 30)) cpoly(q, "#7fb6cf");
     cpoly(ncPalmaRing(yP, 0), "#7fb6cf"); }
@@ -163521,6 +163530,37 @@ const MAP_SEA = { deep: "#4a8dbf", land: "#8cb292",
    a contour every MAP_RELIEF.step. Pixels the hills do not own (the harbour's strip south of its toe) are left clear. */
 const MAP_RELIEF = { res: 96, blur: 4, crinkle: 0.035, top: 3000, step: TOPO.step, K: 0.55, land: [[0, [140,178,146]], [0.22, [108,150,122]], [0.55, [96,132,110]], [0.8, [138,148,122]], [1.05, [190,190,172]]] };
 let _mapTer = null;
+/* the map's noise, shared with the world (mapTerrain and eastLandGeo: one shape, two drawings) */
+function mtH2(i, j, sd){ let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(sd, 982451653); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0)/4294967296; }
+function mtVn(x, y, sd){ const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy);
+  const a = mtH2(xi, yi, sd), b = mtH2(xi + 1, yi, sd), c = mtH2(xi, yi + 1, sd), d = mtH2(xi + 1, yi + 1, sd); return (a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v)*2 - 1; }
+function mtFbm(x, y, sd, o){ let t = 0, a = 1, f = 1, m = 0; for(let k = 0; k < o; k++){ t += a*mtVn(x*f, y*f, sd + k*17); m += a; a *= 0.5; f *= 2.03; } return t/m; }
+function mtSm(a, b, x){ const t = Math.max(0, Math.min(1, (x - a)/(b - a))); return t*t*(3 - 2*t); }
+/* THE EAST SIDE'S LAND (Sir, 2026-11-29/30: the map's "texture of the foot hills throughout to the beach on the right side" and
+   "cliffs on the bottom edge", then "do the creek, the island docks on the map, and the foothills"): one shape for the map and
+   the world -- coastY(x) the ragged cliff line off the beach's last waterline; z(x, y) the ground's height east of the city
+   (negative past the coast: how far out to sea), rolling knolls on the bench, the range climbing behind, low round its lakes */
+let _eastLand = null;
+function eastLandGeo(grid){
+  if(_eastLand && _eastLand.grid === grid) return _eastLand;
+  const B = BLOCK, top = MAP_RELIEF.top, cX1 = (grid.cols - 1)*B + B*WG_COAST.EXT, wl = coastSeaY(grid, cX1), fbm = mtFbm, sm = mtSm;
+  const lakes = NC_LAKES.map(L => [L[0], L[1], Math.max(L[2], L[3]) + 0.5]);
+  const coastY = x => wl + B*(0.55 + 0.9*fbm(x/B/1.6, 3.7, 131, 3) + 0.12*fbm(x/B/0.35, 1.9, 137, 2))*sm(0, 1.2, (x - cX1)/B);   // (headlands and coves)
+  const knoll = (x, y) => { const dE = (x - cX1)/B, u = x/B, v = y/B, mE = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, dE);
+    if(dE <= 0) return 0; const f = sm(0.02, 0.45, dE)*(1 - mE*0.6), k = 1 - Math.abs(fbm(u/0.75, v/0.75, 141, 3));
+    return f*top*(0.05 + 0.12*k*k + 0.035*fbm(u/0.3, v/0.3, 151, 2)); };
+  const z = (x, y) => {
+    const dE = (x - cX1)/B, u = x/B, v = y/B, yc = coastY(x);
+    if(y > yc) return -(y - yc);
+    let h = top*0.09*sm(0, 0.5, (yc - y)/B)*sm(0, 0.6, dE) + knoll(x, y);                  // (the cliff top's lift off the bench, the knolls)
+    let m = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, dE);
+    if(m <= 0) return h;
+    for(const [lx, ly, lr] of lakes){ const d = Math.hypot(u - lx, v - ly) - lr; if(d < 1.4) m *= sm(0, 1.4, d); }
+    const r = 1 - Math.abs(fbm(u/1.45, v/1.45, 51, 4));
+    return h + top*m*(0.95*(0.7 + 0.3*m)*(0.5 + 0.5*r*r) + 0.04*fbm(u/2.6, v/2.6, 61, 3));
+  };
+  return (_eastLand = { grid, cX1, coastY, z, knoll });
+}
 function mapTerrain(grid){
   const key = grid.cols + "x" + grid.rows;
   if(_mapTer && _mapTer.key === key) return _mapTer.done ? _mapTer.out : null;
@@ -163540,11 +163580,7 @@ function mapTerrain(grid){
       z = flyHillsZ(x, y); const R = hillRisers(x, t0); mN = sm(0.4, 4.5, (R.foot[n - 1] - R.run[n - 1] - y)/B); }
     const dE = (x - cX1)/B, u = x/B, v = y/B;
     mE = sm(WG_COAST.FOOTW, WG_COAST.FOOTW + 4, dE);
-    if(!north){   /* THE EAST SIDE'S COAST (Sir, 2026-11-29: "cliffs on the bottom edge"): ragged headlands off the beach's last waterline;
-                     past it the sea (negative: how far out), and the land stands high right to it -- a cliff, not a beach */
-      const yc = coastY(x); if(y > yc) return -(y - yc);
-      z += M.top*0.09*sm(0, 0.5, (yc - y)/B)*sm(0, 0.6, dE);                              // (the cliff top's lift off the bench)
-    }
+    if(!north) return EL.z(x, y);   // THE EAST SIDE'S COAST AND FOOTHILLS: one shape with the world's (eastLandGeo)
     /* THE FOOTHILLS (Sir: "texture of the foot hills throughout to the beach on the right side"): rolling knolls and spurs across
        the east bench, from the city's edge to the range's foot and all the way down to the sea */
     if(dE > 0){ const f = sm(0.02, 0.45, dE)*(1 - mE*0.6), k = 1 - Math.abs(fbm(u/0.75, v/0.75, 141, 3));
@@ -163555,8 +163591,7 @@ function mapTerrain(grid){
     const r = 1 - Math.abs(fbm(u/1.45, v/1.45, 51, 4));
     return z + M.top*m*(0.95*(0.7 + 0.3*m)*(0.5 + 0.5*r*r) + 0.04*fbm(u/2.6, v/2.6, 61, 3));
   };
-  const wl = coastSeaY(grid, cX1);
-  const coastY = x => wl + B*(0.55 + 0.9*fbm(x/B/1.6, 3.7, 131, 3) + 0.12*fbm(x/B/0.35, 1.9, 137, 2))*sm(0, 1.2, (x - cX1)/B);   // (headlands and coves)
+  const EL = eastLandGeo(grid);
   const xE = cX1 + FOOTW + FAR + B*2;   // (on past the far range, as the sea is)
   const rects = [{ x0: G.xW, y0: cY0 - FOOTW - FAR, x1: xE, y1: cY0, north: true, res: M.res },   // (one raster: softened as one, no seam)
                  { x0: cX1, y0: cY0, x1: xE, y1: yS + B*2.2, north: false, res: M.res }];
@@ -165193,6 +165228,56 @@ function ncCreekQuads(yP, out = 0){
   return q;
 }
 /* does a peak standing over (x0..x1, y0..y1) cross the lake or the creek (it is left out: the ridgeline parts round them) */
+/* MIRADOR CREEK (the natural survey's CREEK; Sir, 2026-11-30: "do the creek"): down off the east range, west across the plateau
+   behind Mirador Heights and on down the terraces, into the Palma River's east bank on a shelf above town. A stream on the ground
+   (its height the hills' own, flyHillsZ: white where it runs down a riser), its banks wet earth, a little fall into the river's
+   channel at its end. Fixed: one line, built once. pts: { x, y, w } (w its width) */
+const MIRADOR_CREEK = { cp: [[44, -7.6], [41, -5.6], [38, -4.2], [32, -3.2], [29, -2.6], [26.4, -2.0], [24.4, -1.5]], w0: 120, w1: 230 };
+let _mCreek = null;
+function miradorCreek(){
+  if(_mCreek) return _mCreek;
+  const B = BLOCK, C = MIRADOR_CREEK, G = flyHillsGeo(), rvX = RIVER_NODES[0][0]*B, rvW = ROAD_HALF + CURB_W;
+  const cp = C.cp.map(([u, v]) => [u*B, v*B]);
+  /* its mouth: on the shelf nearest the survey's, at the river's east bank's top */
+  { const xm = rvX + rvW + hillBankE(cp[cp.length - 1][1]), R = hillRisers(xm, G.toe(xm)); let best = cp[cp.length - 1][1], bd = 1e9;
+    for(let k = 0; k < G.n - 1; k++){ const mid = (R.foot[k] - R.run[k] + R.foot[k + 1])/2; if(Math.abs(mid - cp[cp.length - 1][1]) < bd){ bd = Math.abs(mid - cp[cp.length - 1][1]); best = mid; } }
+    cp[cp.length - 1] = [xm, best]; cp[cp.length - 2][1] = (cp[cp.length - 2][1] + best)/2; }
+  const pts = [];
+  for(let i = 0; i < cp.length - 1; i++){ const p0 = cp[Math.max(0, i - 1)], p1 = cp[i], p2 = cp[i + 1], p3 = cp[Math.min(cp.length - 1, i + 2)];
+    const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1])/90));
+    for(let k = 0; k < n; k++){ const t = k/n, t2 = t*t, t3 = t2*t, f = (a, b, c, d) => 0.5*(2*b + (c - a)*t + (2*a - 5*b + 4*c - d)*t2 + (3*b - a - 3*c + d)*t3);
+      pts.push({ x: f(p0[0], p1[0], p2[0], p3[0]), y: f(p0[1], p1[1], p2[1], p3[1]) }); } }
+  pts.push({ x: cp[cp.length - 1][0], y: cp[cp.length - 1][1] });
+  pts.forEach((p, i) => { const t = i/(pts.length - 1); p.w = (C.w0 + (C.w1 - C.w0)*t)*(1 + 0.15*Math.sin(i*0.37));
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; p.nx = -(b.y - a.y)/L; p.ny = (b.x - a.x)/L; });
+  return (_mCreek = { pts, rvX, rvW });
+}
+/* is (x, y) within m of the creek's banks (the hillside planting and the ridgeline keep off it) */
+function creekClaims(x, y, m){
+  if(!WORLDGEN_COAST) return false;
+  for(const p of miradorCreek().pts){ const r = p.w/2 + 160 + m; if(Math.abs(x - p.x) < r && Math.abs(y - p.y) < r && Math.hypot(x - p.x, y - p.y) < r) return true; }
+  return false;
+}
+function creekClash(x0, x1, y0, y1){ for(const p of miradorCreek().pts) if(p.x > x0 - 300 && p.x < x1 + 300 && p.y > y0 - 300 && p.y < y1 + 300) return true; return false; }
+/* the creek's pieces for the hills' paint (northHillPolys): banks, water, a light down its middle, white where it drops; its fall
+   into the river's channel at the end. Only the stretch in [xw, xe] */
+function creekPolys(xw, xe){
+  const C = miradorCreek(), pts = C.pts, out = [], P = (p, c, a) => out.push(a != null ? { p, c, a } : { p, c });
+  const zAt = (x, y) => flyHillsZ(x, y) + 2, E = (p, d) => [p.x + p.nx*d, p.y + p.ny*d, zAt(p.x + p.nx*d, p.y + p.ny*d)];
+  for(let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1];
+    if(Math.max(a.x, b.x) < xw - 400 || Math.min(a.x, b.x) > xe + 400) continue;
+    const ha = a.w/2, hb = b.w/2, steep = Math.abs(zAt(b.x, b.y) - zAt(a.x, a.y))/(Math.hypot(b.x - a.x, b.y - a.y) || 1);
+    P([E(a, -ha - 45), E(b, -hb - 45), E(b, hb + 45), E(a, ha + 45)], 0x6d6650);                        // the wet banks
+    P([E(a, -ha), E(b, -hb), E(b, hb), E(a, ha)], steep > 0.25 ? 0xa9d3e4 : 0x6aa6c4);                // the water (pale where it runs fast)
+    P([E(a, -ha*0.25), E(b, -hb*0.25), E(b, hb*0.15), E(a, ha*0.15)], steep > 0.25 ? 0xe8f4f8 : 0x84bad2, 0.8);   // the light down it / white water
+  }
+  /* the fall into the river: from the bank's top down its slope to the water */
+  { const e = pts[pts.length - 1], zt = zAt(e.x, e.y), zw = zt - 2 - RIVER.depth, xw2 = C.rvX + C.rvW + 30, h = e.w/2;
+    if(e.x > xw - 400 && e.x < xe + 400){
+      P([[e.x, e.y - h, zt], [e.x, e.y + h, zt], [xw2, e.y + h, zw], [xw2, e.y - h, zw]], 0xa9d3e4);
+      P([[e.x, e.y - h*0.6, zt], [e.x, e.y + h*0.5, zt], [xw2, e.y + h*0.5, zw], [xw2, e.y - h*0.6, zw]], 0xe8f4f8, 0.85); } }
+  return out;
+}
 function ncPalmaClash(yP, x0, x1, y0, y1){
   const B = BLOCK, L = NC_PALMA, cx = L.x*B, cy = L.y*B, m = 0.12*B;
   if(x1 > cx - L.rx*B*1.2 - m && x0 < cx + L.rx*B*1.2 + m && y1 > cy - L.ry*B*1.2 - m && y0 < cy + L.ry*B*1.2 + m) return true;
@@ -166622,6 +166707,61 @@ function eastTone(col, d){
 function eastTurfX(G){ const E = EAST_EDGE; return G.X1 + G.F*(E.gold[1] + E.wobBig + E.wobMid + E.wobLvl + E.wobFine) + T2; }
 /* THE GROUND (drawGroundPass, after the foothills' turf, before the north hills): the band's lawn, the drying layers, the
    trailhead's and the lookout's gravel, the trail */
+/* THE EAST SIDE IN THE WORLD (Sir, 2026-11-30: "do ... the foothills"): what the map draws (eastLandGeo), on the ground --
+   (1) the land run on south past the band's straight end to the cliff line, in the band's own drying tones; (2) the cliffs: a rock
+   face down from the land's edge into the sea, banded, lit by which way it turns, rising from nothing where the beach ends; surf
+   at its foot; (3) the rolling foothills and the range behind as relief: each slope shaded away from the north-west light and lit
+   toward it, the map's shape, laid over the band's lawn and the range's rock in cells blended corner to corner. Ground cache. */
+const EAST_COAST = { H: 230, step: 90, res: 140, darkA: 0.32, litA: 0.2, gain: 1.3 };
+function eastCoastGround(S, g, onScreen){
+  if(!WORLDGEN_COAST || !S.route || !S.route.grid) return;
+  const grid = S.route.grid, G = eastGeo(grid), EL = eastLandGeo(grid), B = BLOCK, C = EAST_COAST, yS = G.Yend;
+  const span = (S.vpW() + S.vpH())/S.K*0.75 + 600, xa = Math.max(G.X1, S.camX - span), xb = Math.min(G.X1 + G.F + B*12, S.camX + span);
+  if(xa >= xb) return;
+  const W = (x, y, z) => S.W(x, y, z), Q = (P, c, a) => { if(onScreen(P)) S.quadOn(g, P, c, a == null ? 1 : a); };
+  const Hc = x => C.H*mtSm(0, 1.1, (x - G.X1)/B);
+  /* (1) and (2), in strips along x */
+  if(Math.abs(yS + B - S.camY) < span + 3*B)
+    for(let x = Math.floor(xa/C.step)*C.step; x < xb; x += C.step){ const x2 = x + C.step, ya = EL.coastY(x), yb = EL.coastY(x2);
+      if(ya > yS || yb > yS){ const tone = eastTone(WG_HILLS.bench, eastDryAt(G, x + C.step/2, yS - 40));
+        Q([W(x, yS - 30, 0), W(x2, yS - 30, 0), W(x2, Math.max(yS, yb), 0), W(x, Math.max(yS, ya), 0)], tone); }
+      const ha = Hc(x), hb = Hc(x2); if(ha < 2 && hb < 2) continue;
+      const nx = -(yb - ya), ny = x2 - x; if(nx + ny <= 0) continue;
+      /* (its light from the coast's broad turn, not each strip's: a smooth tone along it, never a strip darker than its neighbours) */
+      const sx = -(EL.coastY(x + 300) - EL.coastY(x - 300)), sy = 600, L = Math.hypot(sx, sy), lam = Math.max(0, Math.min(1, ((0.3*(-sx) + 0.95*sy)/L - 0.55)/0.4));
+      const rock = hillMix(0x766d61, 0x9a9080, lam);
+      Q([W(x, ya, 0), W(x2, yb, 0), W(x2, yb, -hb), W(x, ya, -ha)], rock);                                    // the face
+      Q([W(x, ya, -ha*0.35), W(x2, yb, -hb*0.35), W(x2, yb, -hb*0.42), W(x, ya, -ha*0.42)], 0x6c6458, 0.6);     // its bands
+      Q([W(x, ya, -ha*0.7), W(x2, yb, -hb*0.7), W(x2, yb, -hb*0.76), W(x, ya, -ha*0.76)], 0x6c6458, 0.45);
+      Q([W(x, ya, 0), W(x2, yb, 0), W(x2, yb, -10), W(x, ya, -10)], hillShade(tone0(x), 0.8));              // the turf's lip over it
+      Q([W(x, ya + 20, -ha), W(x2, yb + 20, -hb), W(x2, yb + 110, -hb), W(x, ya + 110, -ha)], 0xe6f2f6, 0.55);   // surf at its foot
+      Q([W(x, ya + 110, -ha), W(x2, yb + 110, -hb), W(x2, yb + 240, -hb), W(x, ya + 240, -ha)], 0xcfe6ee, 0.3);
+    }
+  function tone0(x){ return eastTone(WG_HILLS.bench, eastDryAt(G, x, yS - 40)); }
+  /* (3) the relief: heights on a lattice over the view, the shade at each point, each cell blended from its corners */
+  const r = C.res, x0 = Math.floor(xa/r)*r - r, y0 = Math.floor(Math.max(G.Y0, S.camY - span)/r)*r - r, y1 = Math.min(yS + 2*B, S.camY + span);
+  const nx = Math.ceil((xb - x0)/r) + 3, ny = Math.ceil((y1 - y0)/r) + 3;
+  if(nx < 4 || ny < 4) return;
+  const Z = new Float32Array(nx*ny);
+  for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){ const z = EL.z(x0 + i*r, y0 + j*r); Z[j*nx + i] = z < 0 ? 0 : z; }
+  const SH = new Float32Array(nx*ny), Kf = 0.55*B/MAP_RELIEF.top/r*C.gain;
+  for(let j = 1; j < ny - 1; j++) for(let i = 1; i < nx - 1; i++){ const o = j*nx + i;
+    SH[o] = Math.max(-1, Math.min(1, -((Z[o - 1] - Z[o + 1]) + (Z[o - nx] - Z[o + nx]))*Kf)); }   // (+ lit: the map's light)
+  const ink = v => v > 0 ? 0xfff6e0 : 0x1c2a22, al = v => Math.abs(v)*(v > 0 ? C.litA : C.darkA);
+  for(let j = 1; j < ny - 2; j++) for(let i = 1; i < nx - 2; i++){
+    const o = j*nx + i, s00 = SH[o], s10 = SH[o + 1], s01 = SH[o + nx], s11 = SH[o + nx + 1];
+    if(Math.max(al(s00), al(s10), al(s01), al(s11)) < 0.012) continue;
+    let ax = x0 + i*r, ay = y0 + j*r, bx = ax + r, by = ay + r;
+    if(bx <= G.X1 || by <= G.Y0) continue; ax = Math.max(ax, G.X1); ay = Math.max(ay, G.Y0);
+    const yc = Math.min(EL.coastY(ax), EL.coastY(bx)); if(ay >= yc) continue; by = Math.min(by, yc);
+    const P00 = W(ax, ay, 0), P10 = W(bx, ay, 0), P11 = W(bx, by, 0), P01 = W(ax, by, 0);
+    if(!onScreen([P00, P10, P11, P01])) continue;
+    g.fillGradientStyle(ink(s00), ink(s10), ink(s01), ink(s11), al(s00), al(s10), al(s01), al(s11));
+    g.fillTriangle(P00.x, P00.y, P10.x, P10.y, P01.x, P01.y);
+    g.fillGradientStyle(ink(s11), ink(s01), ink(s10), ink(s00), al(s11), al(s01), al(s10), al(s00));
+    g.fillTriangle(P11.x, P11.y, P01.x, P01.y, P10.x, P10.y);
+  }
+}
 function eastGround(S, g, onScreen){
   if(!S.route || !S.route.grid) return;
   const G = eastGeo(S.route.grid), E = EAST_EDGE, HT = HILL_TURF, K = S.K;
@@ -167369,7 +167509,7 @@ function northHillPolys(o){
       const hw = (row.hw[0] + rr()*(row.hw[1] - row.hw[0]))*B;
       if(ax - hw < o.xw || ax + hw > o.xe) continue;
       const hd = hw*(0.7 + rr()*0.3);
-      if(WORLDGEN_COAST && ncPalmaClash(yP, ax - hw, ax + hw, ay - hd, ay + hd)) continue;   // (the ridgeline parts round Lake Palma and its creek)
+      if(WORLDGEN_COAST && (ncPalmaClash(yP, ax - hw, ax + hw, ay - hd, ay + hd) || creekClash(ax - hw, ax + hw, ay - hd, ay + hd))) continue;   // (the ridgeline parts round Lake Palma and its creek, and Mirador Creek)
       const h  = zTop + row.h[0] + rr()*(row.h[1] - row.h[0]);
       const ridge = hw*rr()*0.35;                 // 0 = a point, >0 = a short crest
       const jx = (rr() - 0.5)*hw*0.4, jy = (rr() - 0.5)*hd*0.3;
@@ -167493,6 +167633,7 @@ function northHillPolys(o){
     }
   }
   riverK(0);                                   // (the river's run on the lowest shelf and its last fall, onto the bench)
+  if(WORLDGEN_COAST) for(const q of creekPolys(o.xw, o.xe)) out.push(q);   // MIRADOR CREEK, over the shelves it runs across
   return out;
 }
 
