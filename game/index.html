@@ -138516,7 +138516,7 @@ class WorldScene extends Phaser.Scene {
          outer cap a little smaller (a rounded edge) with a dark disc in its middle. The band's faces are toned by which
          way they face, lit from above as the hull is; the silhouette is filled first, so no seam shows between them */
       const ear = sd => {
-        const hc = z0 + (z1 - z0)*0.52, re = r*0.36*(RB && RB.earStyle === 'big' ? 1.4 : 1), k1 = 0.8, aIn = sd*r*0.84, aOut = sd*(r + 2.4), N = 12;
+        const hc = z0 + (z1 - z0)*0.52, re = r*0.3*(RB && RB.earStyle === 'big' ? 1.35 : 1), k1 = 0.8, aIn = sd*r*0.84, aOut = sd*(r + 1.1), N = 12;   // (closer in and smaller: Sir, 2026-11-30, "the ears need to not stick out so far")
         const EAR = RB && RB.ear != null && RB.ear !== 0xe4e7ea ? hullSteps(RB.ear, _pdk(RB.ear, 0.72)) : hullSteps(0xe4e7ea, 0xa9afb5), IN = [], OUT = [], DOT = [];   // (RB.ear: Gideon's own, gd4)
         for(let i = 0; i < N; i++){ const an = (i + 0.5)/N*Math.PI*2, c = Math.cos(an), sn2 = Math.sin(an);
           IN.push(G(aIn, c*re, hc + sn2*re)); OUT.push(G(aOut, c*re*k1, hc + sn2*re*k1)); DOT.push(G(aOut + sd*0.2, c*re*0.42, hc + sn2*re*0.42)); }
@@ -180728,7 +180728,7 @@ requestTpProfile();
     const outC = x(R.outCol), cape = R.apron === 'cape' ? lay(card('apron', 'cape').replace('<rect x="12" y="2" width="16" height="24" rx="5" fill="#cfd3d8"/>', '').replace(/#d9892b/g, outC).replace(/#b06f20/g, x(gdDk(R.outCol, 0.7))), -3, 19.6, 1.15, 1.05) : '';
     /* ears (behind the head's rim) */
     const earC = x(R.ear), ears = R.earStyle === 'none' ? '' : R.earStyle === 'cat' ? `<path d="M11 10l1.2-6.4 5 4z" fill="${earC}"/><path d="M29 10l-1.2-6.4-5 4z" fill="${earC}"/><path d="M12.4 8.6l.6-3 2.4 1.9z" fill="#f4a8b8"/><path d="M27.6 8.6l-.6-3-2.4 1.9z" fill="#f4a8b8"/>`
-      : (r => `<circle cx="10.4" cy="14.4" r="${r}" fill="${earC}"/><circle cx="29.6" cy="14.4" r="${r}" fill="${earC}"/><circle cx="10.4" cy="14.4" r="${(r*0.45).toFixed(1)}" fill="${J}"/><circle cx="29.6" cy="14.4" r="${(r*0.45).toFixed(1)}" fill="${J}"/>`)(R.earStyle === 'big' ? 3.3 : 2.4);
+      : (r => `<circle cx="11" cy="14.4" r="${r}" fill="${earC}"/><circle cx="29" cy="14.4" r="${r}" fill="${earC}"/><circle cx="11" cy="14.4" r="${(r*0.45).toFixed(1)}" fill="${J}"/><circle cx="29" cy="14.4" r="${(r*0.45).toFixed(1)}" fill="${J}"/>`)(R.earStyle === 'big' ? 2.6 : 2);
     /* the face on its screen: the eye-shape card's eyes and the mouth card's mouth, the card's screen (2..38, 2..26) laid on his (12.6..27.4, 10.4..18.6) */
     const recol = s => s.replace(/#7fe3ff/g, E).replace(/#1d2228/g, x(R.screen));
     const eyes = recol(card('eyeShape', R.eyeShape || 'round').replace(/^<rect x="2" y="2" width="36" height="24" rx="6" fill="#1d2228"\/>/, '').replace(/<rect x="13" y="20" width="14" height="2" rx="1" fill="#7fe3ff"\/>$/, ''));
