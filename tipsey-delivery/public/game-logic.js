@@ -110008,7 +110008,7 @@ function twkSay(scene, m, list, ms){ if(scene.npcSay) scene.npcSay(m, () => ({ x
 function twkNav(scene){ const H = TWK.house; if(H && typeof gpsNavTo === "function" && gpsNavTo(scene, "twk", "Tipsey's SOS", H.walk.x, H.walk.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function twkNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "twk"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the bays the story shows (R7): the SOS mat in Gideon's back room, then the mat on the pavement at the hideout's gate */
-function twkSosBay(){ return TWK._sb || (TWK._sb = msPocketBay(BB_IN.name, 190, 214)); }   // (beside the workbench, off his pad: the computer's message)
+function twkSosBay(){ return TWK._sb || (TWK._sb = msPocketBay(BB_IN.name, 92, 196)); }   // (at the computer, before the bench, clear of his pad -- Sir: "put the trigger where the computer is")
 /* THE COMPUTER'S SCREEN, LIT (the workbench's live part): the SOS flashing red on it while it calls (stage 'sos'), the map and its pin while he reads
    it (the cut) -- drawn on the screen's face, in the room's frame (x0 + a, y0 + sb*b) */
 const TWK_SCREEN = { a: 27.2, b0: 243, b1: 269, z0: 90, z1: 118 };
@@ -110169,7 +110169,7 @@ function twkTick(scene, ow){
         scene.botX = ow.px; scene.botY = ow.py; }
       const k = Math.floor((now - R.t0)/700);
       if(k > (R.ping || 0) && k <= 3){ R.ping = k; if(typeof sfxBeep === "function") sfxBeep(); }
-      if(now - R.t0 > 900 && !R.screenUp){ R.screenUp = true; twkScreenCard(true); }
+      /* (no screen up big over the room -- Sir, 2026-11-30, "we dont need the big screen": the computer's own screen shows the map and the pin) */
       if(now - R.t0 > 2300 && !R.cutCard){ R.cutCard = true;
         hospSayCard({ who: "Tipsey's SOS", say: "SOS. 962 Marina Way.", btn: "Hang on, Tipsey. I'm coming.", ok: twkSosGo,
           at: () => ({ x: scene.botX, y: scene.botY, h: 150 }) }); }
