@@ -121816,15 +121816,19 @@ class WorldScene extends Phaser.Scene {
   /* a length of a key's dock: piles under its seen edges, the deck's edge faces (south, east) and its planked top, seams across */
   drawIsleDeck(g, s, alongX, end){
     const W = (x, y, z) => this.W(x, y, z), Q = (P, c) => this.quadOn(g, P, c), Z = 8, PL = 0xb98a5e, TM = 0x6e5236, PLD = 0x8a6644;
-    const pile = (x, y) => { const h = 6; Q([W(x - h, y + h, Z), W(x + h, y + h, Z), W(x + h, y + h, -10), W(x - h, y + h, -10)], 0x5a4330); Q([W(x + h, y - h, Z), W(x + h, y + h, Z), W(x + h, y + h, -10), W(x + h, y - h, -10)], 0x4a3828); };
-    if(alongX){ for(const x of [s.x0 + 20, end ? s.x1 - 20 : null]) if(x != null) pile(x, s.y1 - 10); }
-    else { for(const y of [s.y0 + 20, s.y1 - 20]) pile(s.x1 - 10, y); }
+    /* THE PILINGS (Sir, 2026-11-30: "the dock not having no piling"): a pile at each end of the length on both long edges, as the
+       harbour's fingers have -- down into the water under the near edges (before the deck), and standing up above it (after) */
+    const piles = alongX ? [[s.x0 + 16, s.y0 - 10], [s.x0 + 16, s.y1 + 10]].concat(end ? [[s.x1 - 16, s.y0 - 10], [s.x1 - 16, s.y1 + 10]] : [])
+                         : [[s.x0 - 10, s.y1 - 16], [s.x1 + 10, s.y1 - 16]];
+    const pile = (x, y, z0, z1) => { const h = 9; Q([W(x - h, y + h, z1), W(x + h, y + h, z1), W(x + h, y + h, z0), W(x - h, y + h, z0)], 0x6e5236); Q([W(x + h, y - h, z1), W(x + h, y + h, z1), W(x + h, y + h, z0), W(x + h, y - h, z0)], 0x5a4330); };
+    for(const [x, y] of piles) if(alongX ? y > s.y1 : x > s.x1) pile(x, y, -30, Z);
     Q([W(s.x0, s.y1, Z), W(s.x1, s.y1, Z), W(s.x1, s.y1, Z - 10), W(s.x0, s.y1, Z - 10)], TM);
     Q([W(s.x1, s.y0, Z), W(s.x1, s.y1, Z), W(s.x1, s.y1, Z - 10), W(s.x1, s.y0, Z - 10)], 0x5d4530);
     Q([W(s.x0, s.y0, Z), W(s.x1, s.y0, Z), W(s.x1, s.y1, Z), W(s.x0, s.y1, Z)], PL);
     g.lineStyle(Math.max(1, 1.4*this.K), PLD, 0.6);
     if(alongX) for(let x = s.x0 + 26; x < s.x1; x += 26){ const a = W(x, s.y0, Z), b = W(x, s.y1, Z); g.lineBetween(a.x, a.y, b.x, b.y); }
     else for(let y = s.y0 + 26; y < s.y1; y += 26){ const a = W(s.x0, y, Z), b = W(s.x1, y, Z); g.lineBetween(a.x, a.y, b.x, b.y); }
+    for(const [x, y] of piles){ pile(x, y, Z, Z + 50); Q([W(x - 9, y - 9, Z + 50), W(x + 9, y - 9, Z + 50), W(x + 9, y + 9, Z + 50), W(x - 9, y + 9, Z + 50)], 0x8a6a4a); }   // (their tops)
   }
   drawHarborRocks(g, list){
     const TONES = [[0x9d958a, 0x8a8378, 0x7a736a], [0x948c80, 0x827b70, 0x716a61],
@@ -164960,7 +164964,7 @@ function isleDocks(){
     /* the big keys' skiff, moored along the dock (an 'e' dock) or the T-head's south side (an 'n' dock) */
     if(C.big){ const bt = { id: 910 + out.length, kind: 'skiff', L: 300*BOAT_SC, bow: 1, hull: C.dir === 'e' ? '#2f5f6e' : '#7a5a2c', trim: '#f6f3ea' }, bm = harborBoatBeam('skiff', bt.L)/2;
       if(C.dir === 'e'){ bt.side = 1; bt.x = sx + L*0.55; bt.y = sy + W/2 + 45 + bm; }
-      else { bt.side = 1; bt.x = sx - 120; bt.y = sy - L + W + 45 + bm; }
+      else { bt.side = -1; bt.x = sx - 250; bt.y = sy - L - 45 - bm; }   // (along the T-head's far side, clear of the stem: Sir, 2026-11-30 "the boat is on top of it")
       D.boat = bt; }
     D.tip = tip; out.push(D);
   }
