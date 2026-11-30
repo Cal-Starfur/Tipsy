@@ -141911,7 +141911,7 @@ class WorldScene extends Phaser.Scene {
     const EX = 2.6, NG = 14, NW = 28, capA0 = -hl + 62, capA1 = hl - 8;
     const SEC = [[-hl, hw - 18, 44, 196], [-hl + 14, hw - 3, 28, 212], [-hl + 44, hw, 18, 216], [-hl + 70, hw, 14, 214], [-hl + 100, hw, 14, 212],
                  [hl - 70, hw - 1, 14, 204], [hl - 46, hw - 6, 16, 180], [hl - 26, hw - 16, 20, 154], [hl - 10, hw - 30, 28, 122], [hl, hw - 44, 38, 96]];
-    const cutH = a => a < capA0 + 6 ? 999 : Math.max(92, 214 - (a - capA0 - 6)*(214 - 92)/((hl - 26) - (capA0 + 6)));
+    const cutH = a => { if(a < capA0 + 6) return 999; const u = Math.min(1, (a - capA0 - 6)/((hl - 26) - (capA0 + 6))); return Math.max(92, 214 - (214 - 92)*Math.pow(u, 1.3)); };   // (eased at its start: the glass's back end rounds over, no point)
     const secAt = a => { for(let i = 0; i + 1 < SEC.length; i++){ const p = SEC[i], q = SEC[i + 1]; if(a >= p[0] && a <= q[0]){ const t2 = (a - p[0])/(q[0] - p[0]); return [p[1] + (q[1] - p[1])*t2, p[2] + (q[2] - p[2])*t2, p[3] + (q[3] - p[3])*t2]; } }
       const e = a < SEC[0][0] ? SEC[0] : SEC[SEC.length - 1]; return [e[1], e[2], e[3]]; };
     const widthAt = (a, h) => { const [w, hb, ht] = secAt(a), hc = (hb + ht)/2, hh = (ht - hb)/2, u = Math.min(1, Math.abs(h - hc)/hh); return w*Math.pow(1 - Math.pow(u, EX), 1/EX); };
@@ -141922,7 +141922,10 @@ class WorldScene extends Phaser.Scene {
       for(let k = 0; k <= NG; k++) o.push(secPt(w, hc, hh, tc + (Math.PI - 2*tc)*k/NG));
       for(let k = 1; k < NW; k++) o.push(secPt(w, hc, hh, Math.PI - tc + (Math.PI + 2*tc)*k/NW));
       return { a, hc, tc, w, hh, pts: o }; };
-    const RG = SEC.map(ringOf);
+    /* (rings every few units along it, not only at the key sections: the glass's edge is drawn between rings, and with them far apart its back
+       end came to a point -- Sir, 2026-11-30: "get rid of this point and make that body line a clean curve") */
+    const RG = (() => { const As = SEC.map(q => q[0]); for(let a = capA0 - 4; a < hl - 20; a += 6) As.push(a); As.sort((p2, q2) => p2 - q2);
+      return As.filter((a, k) => k === 0 || a - As[k - 1] > 1.5).map(a => { const [w, hb, ht] = secAt(a); return ringOf([a, w, hb, ht]); }); })();
     const shellF = (() => { const F = [], n = NG + NW;
       for(let i = 0; i + 1 < RG.length; i++){ const A = RG[i], B = RG[i + 1];
         for(let k = 0; k < n; k++){ const j = (k + 1) % n, f = [[A.a, A.pts[k][0], A.pts[k][1]], [A.a, A.pts[j][0], A.pts[j][1]], [B.a, B.pts[j][0], B.pts[j][1]], [B.a, B.pts[k][0], B.pts[k][1]]];
