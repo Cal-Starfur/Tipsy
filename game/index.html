@@ -32477,6 +32477,7 @@ function walkinShopLetGo(p, now){
 /* where a leaving customer steps out to, in the room's frame: their shopper's step, or the door's */
 function walkinStreetStep(R, s){
   const p = s._shop, D = walkinDoorPlane(R);
+  if(R.pk.fedBy) return [D.P0[0] + D.n[0]*14, D.P0[1] + D.n[1]*14];             // (just past the door: its crowd has them there, drawn over its swung leaves -- phFeedOut)
   if(p && p.pts[p._hi + 1]){ const o = p.pts[p._hi + 1]; return walkinW2R(R, o.x, o.y); }
   return [D.P0[0] + D.n[0]*70, D.P0[1] + D.n[1]*70];
 }
@@ -114549,6 +114550,11 @@ function phTick(scene, now){
   let use = false;
   const at = (x, y) => Math.abs(x - S.door.x) < 60 && y > S.face - 60 && y < S.face + 85;
   for(const w of L.walkers){ const q = w.P && walkPathAt(w.P, now); if(q && at(q.x, q.y) && !(w.st === 'dwell' && w.legs && w.legs[w.i] && w.legs[w.i].inside)) use = true; }
+  /* ...and its room's own (its customers, the clerk) in the doorway or on the step, in or out: phFeedTake (the way out stood shut, 2026-11-30) */
+  { const pk = lhChandPk(), R = pk && pk._life, v = pk && pk.view && pk.view();
+    if(R && v && now - (R.t || 0) < 600) for(const o of R.people){ const m = o._m; if(!m || o._gone) continue;
+      const x = pk.x0 + v.dx + (v.rise || 0) + m.a, y = pk.y0 + v.dy + (v.rise || 0) + m.b;
+      if(at(x, y) || (m.moving && Math.abs(x - S.door.x) < 60 && y > S.face - 140 && y < S.face)) use = true; } }   // (walking up to it inside: open before they reach the glass)
   /* ...and for Tipsey: it swings open as he comes up to it (within 260 of the step) and stays open while he is at it, in or out */
   if(!scene._inside && Math.hypot(bx - S.door.x, by - (S.face + 50)) < 260) use = true;
   const D = L.door; D.k = use ? Math.min(1, D.k + dt/280) : Math.max(0, D.k - dt/480);
