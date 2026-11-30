@@ -141981,15 +141981,19 @@ class WorldScene extends Phaser.Scene {
          round the back end. Built once (CRUISER._rim), drawn segment by segment as each faces the eye */
       const rim = C._rim || (C._rim = (() => {
         let lo = capA0 + 6, hi = hl - 26; const over = a => cutH(a) >= secAt(a)[2] - 0.05; for(let k = 0; k < 40; k++){ const m = (lo + hi)/2; if(over(m)) lo = m; else hi = m; }
-        const aT = hi, aE = hl - 16, geo = a => { const [w, hb, ht] = secAt(a), hc = (hb + ht)/2, hh = (ht - hb)/2; return { w, hc, hh, R: (w + hh)/2, tc: Math.min(Math.PI/2, thCut(hc, hh, cutH(a))) }; };
+        const aT = hi, aE = hl - 0.5, geo = a => { const [w, hb, ht] = secAt(a), hc = (hb + ht)/2, hh = (ht - hb)/2; return { w, hc, hh, R: (w + hh)/2, tc: Math.min(Math.PI/2, thCut(hc, hh, cutH(a))) }; };
         const side = []; for(let k = 0; k <= 48; k++){ const sN = k/48, a = aT + (aE - aT)*sN*sN; side.push([a, geo(a)]); }
         /* the loop in the flat (x = a, y = (angle - 90deg)*R): the near (+) side from the nose back to the tip, then the far side forward */
         const L = side.slice().reverse().map(([a, G2]) => [a, (Math.PI/2 - G2.tc)*G2.R]).concat(side.slice(1).map(([a, G2]) => [a, -(Math.PI/2 - G2.tc)*G2.R]));
         const inGlass = (x, y) => { if(x < aT) return false; const G2 = geo(x); return Math.abs(y) < (Math.PI/2 - G2.tc)*G2.R; }, W = 3.6;
         const out = L.map(([x, y], i) => { const p0 = L[Math.max(0, i - 1)], p1 = L[Math.min(L.length - 1, i + 1)], tx = p1[0] - p0[0], ty = p1[1] - p0[1], d = Math.hypot(tx, ty) || 1;
-          let nx = -ty/d, ny = tx/d; if(nx*Math.min(0, x - aT - 30) + ny*y < 0){ nx = -nx; ny = -ny; }   /* (out from the glass: away from its middle line along the sides, back at its back end) */ return [x + nx*W, y + ny*W]; });
+          let nx = -ty/d, ny = tx/d; if(nx*Math.min(0, x - aT - 30) + ny*y < 0){ nx = -nx; ny = -ny; } if(x > aT + 30){ const k = Math.min(1, (x - aT - 30)/20); nx *= 1 - k; const q = Math.hypot(nx, ny) || 1; nx /= q; ny /= q; }   /* (along the sides straight down from the edge: toward the nose it had leaned forward and fattened) */   /* (out from the glass: away from its middle line along the sides, back at its back end) */ return [x + nx*W, y + ny*W]; });
         const lay = ([x, y]) => { const G2 = geo(x), th = Math.PI/2 + y/G2.R, q = secPt(G2.w + 0.8, G2.hc, G2.hh + 0.8, th); return [x, q[0], q[1]]; };
         const F = []; for(let i = 0; i + 1 < L.length; i++){ const f = [lay(L[i]), lay(L[i + 1]), lay(out[i + 1]), lay(out[i])]; f.ax = [L[i][0], geo(L[i][0]).hc]; F.push(f); }
+        /* ACROSS THE NOSE (Sir, 2026-11-30: "clean this line up in the front too"): the glass ends at the nose cap on a line across it; the frame runs
+           on across the cap from one side's end to the other's, just under that line, the same width -- so the loop is closed round the front */
+        { const G2 = geo(aE), aN = hl + 0.5, pL = secPt(G2.w + 0.8, G2.hc, G2.hh + 0.8, G2.tc), pR = secPt(G2.w + 0.8, G2.hc, G2.hh + 0.8, Math.PI - G2.tc), oL = lay(out[0]), oR = lay(out[out.length - 1]);
+          const f = [[aN, pR[0], pR[1]], [aN, pL[0], pL[1]], [aN, oR[1], oR[2]], [aN, oL[1], oL[2]]];   /* (L's first point is the angle 180 - tc side (pR), out[0] its outer; its last pL, out[last]) */ f.ax = [hl - 20, G2.hc]; F.push(f); }
         return F; })());
       for(const f of rim){ const n = nrmOf(f); if(sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), BL); }
       /* the trim, laid on the shell: a blue band along the flank, a hatch, a vent aft, a vent and two lamps on the tail, a band and a vent on the nose */
