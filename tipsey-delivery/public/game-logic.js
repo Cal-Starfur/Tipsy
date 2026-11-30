@@ -123442,6 +123442,17 @@ class WorldScene extends Phaser.Scene {
       g.fillStyle(0x0b0e14, 0.3*k); g.fillRect(-20, -20, vw + 40, vh + 40);
     });
   }
+  /* A SHOP DOOR SHUT AND STILL, THROUGH THE CACHE (iPhone lag, 2026-11-30): a walk-in's glazed door (d._see: its opening a hole the room
+     shows in, so not in the building's image) stood shut and drew live every frame -- ~2.3k commands for its leaves and ~1.7k for its
+     doorway's piece at the spawn, every frame, him standing still. Shut, at rest and no one in its doorway it is a still piece: each piece
+     cached as it is queued (pick: a leaf at its own point, D12; -1 the doorway's own piece; null a single leaf), keyed by the door, where it
+     is and the piece -- never the time or him -- and placed at the shell's alpha (withFade). Swinging, or someone in it, it is live as ever */
+  shopDoorShutDraw(g, d, G, pick, k, leafOnly){
+    const key = "sdoor|" + d.key + "|" + d.lib + "|" + Math.round(d.x) + "," + Math.round(d.y) + "|" + (d.flank ? 1 : 0) + "|" + d.labA + "|" + (pick == null ? "n" : pick) + "|shut";
+    this.withFade(g, k, () => this.bcDraw(g, key, d.x, d.y, gg => {
+      if(pick != null) LIB.setLeafPick(pick);
+      try { LIB.drawDoorOpen(d.lib, gg, G, this.K, d.flank, d.labA, 0, null, leafOnly); } finally { LIB.setLeafPick(null); } }));
+  }
   drawWorldIn(t){
     /* g is LET: during the world flush it follows the current segment (see
        BUILDING CACHE), and every closure below that draws into g follows it */
@@ -124280,6 +124291,15 @@ class WorldScene extends Phaser.Scene {
         try { for(const fn of who) fn(g, tt); } finally { this.drawClip = null; this._seenThrough = st0; }
       };
       const _lk = this.shopDoorLeafKeys(d, k);
+      /* (shut, at rest, no one in it: through the cache, each piece at its own point as below -- shopDoorShutDraw) */
+      if(k <= 0.001 && !who){
+        if(_lk.length < 2 && _lk[0].pick == null) blockVQ.push({ depth: d.x + d.y + 0.3, fn: (g) => this.shopDoorShutDraw(g, d, G, null, _dk) });
+        else {
+          blockVQ.push({ depth: d.x + d.y + 0.29, fn: (g) => this.shopDoorShutDraw(g, d, G, -1, _dk) });
+          for(const L of _lk) blockVQ.push({ depth: L.depth, fn: (g) => this.shopDoorShutDraw(g, d, G, L.pick, _dk, true) });
+        }
+        continue;
+      }
       /* (one leaf is its own piece too when the kit keys it -- a single wide leaf, pick 0, swinging in: at the doorway's middle it was drawn over
          him as he came through, Driftwood Books 2026-11-18) */
       if(_lk.length < 2 && _lk[0].pick == null) blockVQ.push({ depth: d.x + d.y + 0.3, fn: (g, tt) => this.withAlpha(g, _dk, () => {
