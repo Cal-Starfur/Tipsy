@@ -106832,7 +106832,7 @@ function twkHideout(scene){
     if(sh && sh.frame){ const F = sh.frame(), G = { id: 'twk', row: { e }, u: gu, sh, built: false, a0: F.A0 + 18, a1: F.A1 - 18, fb: F.BF, h: 84, depth: Math.min(260, F.BF - F.BB - 20) };
       const W = (a, b) => nssGarageW(G, a, b, 0), am = (G.a0 + G.a1)/2, mouth = W(am, G.fb), deep = W(am, G.fb - 10), L = Math.hypot(deep.x - mouth.x, deep.y - mouth.y) || 1;
       const inDir = { x: (deep.x - mouth.x)/L, y: (deep.y - mouth.y)/L }, corners = [W(G.a0, G.fb), W(G.a1, G.fb)];
-      house.garage = { G, mouth, inDir, front: corners.reduce((a, q) => q.x + q.y > a.x + a.y ? q : a) };
+      house.garage = { G, mouth, inDir, front: corners.reduce((a, q) => q.x + q.y > a.x + a.y ? q : a), back: corners.reduce((a, q) => q.x + q.y < a.x + a.y ? q : a) };
       const p0 = twkPlanAt(scene, mouth.x - inDir.x*260, mouth.y - inDir.y*260, false, true);
       if(p0){ const T = DIRV[p0.fd], p1 = twkPlanAt(scene, mouth.x - inDir.x*260 - T.x*420, mouth.y - inDir.y*260 - T.y*420, false, true); plan = p1 || p0; } } }
   return (TWK.hide = { grid, plan, house });
@@ -107727,7 +107727,9 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
         inside: (gc, tt) => { const T = twkTipAt(tt || now); if(T && !T.inVan && twkInGarage(T)) scene.drawTipseyParked(gc, T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null);
           const Gw = R.won && R.won.g; if(Gw && twkInGarage(Gw)) twkGidDraw(scene, gc, Gw, tt || now); },   // (and Gideon in it, at the van's doors)
         inVan: (gc, tt, b) => { const T = twkTipAt(tt || now); if(T && T.inVan) scene.drawTipseyParked(gc, T.x, T.y, T.th, b.z, T.moving ? { t: tt || now } : null); } } : null;   // (in the load bay: through its doorway)   // (parked in it too: seen when the door rolls up -- the scrapping cut)
-      queuePerson(Gd.front.x + 1, Gd.front.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.front.x, Gd.front.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
+      /* (the opening and all in it lie behind its door line: keyed at the line's far corner, so anyone stood out in front of it -- Tipsey rolling
+         home, the player by the mouth -- is drawn over it; keyed at its near corner it painted over them, Sir 2026-11-30) */
+      queuePerson(Gd.back.x + 1, Gd.back.y + 1, (g, tt) => scene.drawNssGarageOpen(layerFor(Gd.back.x, Gd.back.y), Gd.G, Math.max(gu, 0.0011), tr, tt || now)); } }
   if(v && !v.clip && scene.visProp("tipseyvan", v.x, v.y, 0)){
     const x = v.x, y = v.y, fd = v.fdir, sl = R.slide;
     if(v.parked && sl <= 0.001) parked(x, y, fd);
