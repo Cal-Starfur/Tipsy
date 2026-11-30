@@ -36159,7 +36159,15 @@ function lrHold(s){
       hull(g, at, bout(10, 2.5, 0.2).map((q, k) => on(10 + Math.cos(Math.floor(k/2)/16*Math.PI*2)*2.5, Math.sin(Math.floor(k/2)/16*Math.PI*2)*2.4, 1.8)), 0x2a1c14);
       hull(g, at, [on(-3.5, -4, 1.6), on(-3.5, 4, 1.6), on(-2, -4, 2.3), on(-2, 4, 2.3)], 0x3a2a1c);
       hull(g, at, cube(n0, 1.6).concat(cube(pt(L), 1.3)), 0x3a2a1c);
-      hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); } });
+      hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); 
+      /* HIS FRETTING HAND CLOSED ROUND THE NECK (Sir, 2026-11-30: "let's fix the neck hand so he is holding it"): his forearm ends behind
+         the neck, so the hand is drawn here, on it -- the palm and fingers wrapped over the neck's front at his hand's place on the line, the
+         knuckles a darker ridge along the top, the thumb's tip showing below */
+      if(at.farHand && at.skin){ const sk = at.skin.c, skd = at.skin.dk != null ? at.skin.dk : sk, t = Dl;
+        const blk = (t0, t1, n0b, n1b, d0, d1) => { const o = []; for(const tt of [t0, t1]) for(const nn of [n0b, n1b]) for(const dd of [d0, d1]) o.push(on(tt, nn, dd)); return o; };
+        hull(g, at, blk(t - 1.4, t + 1.4, -3.2, -1.6, -1.4, 1.2), skd);
+        hull(g, at, blk(t - 3.2, t + 3.2, -2.2, 2.6, 0.6, 3.2), sk);
+        hull(g, at, blk(t - 3.2, t + 3.2, 1.8, 2.8, 2.2, 3.4), skd); }} });
 }
 function lrBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -135194,7 +135202,7 @@ class WorldScene extends Phaser.Scene {
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
     if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
-    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
+    if(pose && pose.hip) pose.hip(g, { G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ, skin: pSkin });   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
     /* (pose.armsLate: both hands up at the face -- Gideon's to his head, msDistressPose -- both arms over the head when they face the eye) */
