@@ -116,7 +116,7 @@ graph LR
 - [?] `wi-seabreeze-playhouse` Walk-in interior: Seabreeze Playhouse (block 8,1 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=26850,5690&view=2&hour=14) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-low-tide-barbers` Walk-in interior: Low Tide Barbers (block 8,1 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=25660,5422&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-cove-apothecary` Walk-in interior: Cove Apothecary (block 8,1 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=25660,5038&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-marina-pharmacy` Walk-in interior: Marina Pharmacy (block 8,1 edge 3) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-marina-pharmacy` Walk-in interior: Marina Pharmacy (block 8,1 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=25660,4705&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-lagoon-noodle-bar` Walk-in interior: Lagoon Noodle Bar (block 8,1 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-low-tide-tv-radio` Walk-in interior: Low Tide TV & Radio (block 1,6 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-surfside-diner` Walk-in interior: Surfside Diner (block 1,6 edge 0) [docs/kits/walkin-shop-recipe.md]
