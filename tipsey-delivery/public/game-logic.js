@@ -34453,7 +34453,10 @@ function lrHold(s){
        to his strumming side; the neck from the body's shoulder THROUGH his fretting hand (at.farHand, where the drawer posed it) and on past it
        to the head, so the hand is always on the neck. His back to the eye: nothing (the guitar is before him, his body hides it). Back to
        front: the lower bout, the upper bout, the sound hole, the bridge, the neck, the head */
-    guitar: (g, at) => { if(!at || at.faceB < 0) return; const sd = at.side >= 0 ? 1 : -1, f = 9.5;
+    /* (HIS BACK TO THE EYE -- singing north into the shop, Sir 2026-11-30: the hip piece draws over his body, so with his back turned the
+       same guitar goes as his pose.behind, which the drawer lays BEFORE his body: the neck and the body's edge show round him) */
+    guitarBack: (g, at) => { if(at && at.faceB < 0) s._lrH.guitar(g, Object.assign({}, at, { back: true })); },
+    guitar: (g, at) => { if(!at || (at.faceB < 0 && !at.back)) { if(at && at.shoulderZ) s._lrHipK = at.hipH/at.shoulderZ; return; } if(at.shoulderZ) s._lrHipK = at.hipH/at.shoulderZ; const sd = at.side >= 0 ? 1 : -1, f = 9.5;
       /* (THE BODY ON THE NECK'S LINE, Sir, 2026-11-30: "the shape of the guitar is wrong now" -- its two bouts were stacked upright while the
          neck ran off across him, so the neck came out of the body's side. Now the whole guitar lies on one axis: from the lower bout at his
          strumming hip toward his fretting hand -- the lower bout, the waist, the upper bout, the neck's root at the upper bout's end) */
@@ -34524,7 +34527,7 @@ function lrPose(s, m, now, P){
   if(s.look !== 'visitor'){
     if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0; return; }                // (Marcus at the counter: both hands on it)
     /* Otis: the guitar across him, his right hand strumming, his head nodding to it */
-    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = m.task === 1 && !m.path ? -0.04 + 0.03*Math.sin(now*0.006) : 0.2 + 0.04*Math.sin(now*0.004);   /* (at the mic, posts[1]: his head up to it, singing; at home, turned to us, down to his playing) */ P.hip = H.guitar; P.hipLate = true; return; }
+    if(s.id === 'player'){ const w = Math.sin(now*0.012 + (s.seed & 63)); P.lift = [0.22, 0.05 + 0.03*w]; P.bend = [0.9, 1.25]; P.armOut = [0.45, 0]; P.headTilt = m.task === 1 && !m.path ? -0.04 + 0.03*Math.sin(now*0.006) : 0.2 + 0.04*Math.sin(now*0.004);   /* (at the mic, posts[1]: his head up to it, singing; at home, turned to us, down to his playing) */ P.hip = H.guitar; P.hipLate = true; P.behind = H.guitarBack; return; }
     /* Jade: a crate in her hands walking; at a bin or the shelves, a hand down filing the new stock */
     if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.1, 0.3 + 0.08*w]; P.bend = [0.25, 0.6]; P.headTilt = 0.3; return; }
     P.lift = [0.24, 0.24]; P.bend = [1.1, 1.15]; P.hold = H.crate; return;
@@ -34547,12 +34550,12 @@ function lrDrawState(s, m, now, q){
     /* (out of the door with what they paid for; carried to the counter before paying, never out unpaid) */
     if(s.look === 'visitor'){ if(m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; lrCarry(P, H); q.pose = P; } }
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.crate };
-    else if(s.id === 'player') q.pose = { lift: [0.22, 0.05], bend: [0.9, 1.25], armOut: [0.45, 0], hip: H.guitar, hipLate: true }; }
+    else if(s.id === 'player') q.pose = { lift: [0.22, 0.05], bend: [0.9, 1.25], armOut: [0.45, 0], hip: H.guitar, hipLate: true, behind: H.guitarBack }; }
 }
 walkinStaff(LR_IN.name, [
   { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
   { id: 'floor', role: 'sales assistant', seed: 0x0b902, lookFn: () => LR_FAMILY.jade, posts: [[150, 226, Math.PI/2, 6000, true], [300, 386, Math.PI/2, 6000, true], [220, 80, -Math.PI/2, 5000, true], [640, 80, -Math.PI/2, 4000, true]] },
-  { id: 'player', role: 'musician', seed: 0x0b903, lookFn: () => LR_FAMILY.otis, posts: [[646, 560, Math.PI*0.4, 16000, true], [650, 552, 0, 12000, true]]   /* (one place at the mic, Sir 2026-11-30: "he can turn like this towards us but when he sings he should sing into the microphone": turned to us to play, a half step and a turn to the mic to sing) */ },
+  { id: 'player', role: 'musician', seed: 0x0b903, lookFn: () => LR_FAMILY.otis, posts: [[646, 560, Math.PI*0.4, 16000, true], [664, 566, -Math.PI/2, 12000, true]]   /* (one place at the mic, Sir 2026-11-30: "he can turn like this towards us but when he sings he should sing into the microphone": turned to us to play, a half step and a turn to the mic to sing) */ },
   { id: 'customer-1', role: 'customer', seed: 0x0b911, look: 'visitor', life: 'browse', only: LR_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0b912, look: 'visitor', life: 'browse', only: LR_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0b913, look: 'visitor', life: 'browse', only: LR_SHOW },
@@ -133520,7 +133523,8 @@ class WorldScene extends Phaser.Scene {
        covers all but what shows beside it; it had painted over his back -- Sir, 2026-11-23, "his right arm is drawing over") */
     const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0;
     if(nearAway){ PT && PT('nearArm'); arm(nearSide, true); }
-    if(pose && pose.behind) pose.behind();   // (what is held behind the body from here: after the far arm when it is behind, before the torso -- the humanoid's load, his back to the eye)
+    const hipArgs = () => ({ G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ, skin: pSkin });   // (for pose.hip, and pose.behind: Otis's guitar with his back to the eye)
+    if(pose && pose.behind) pose.behind(g, hipArgs());   // (what is held behind the body from here: after the far arm when it is behind, before the torso -- the humanoid's load, his back to the eye)
     PT && PT('torso');
     torso();
     /* stab vest: over the torso, under the arms — so it reads as worn
@@ -133586,7 +133590,6 @@ class WorldScene extends Phaser.Scene {
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
     if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
-    const hipArgs = () => ({ G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ, skin: pSkin });
     if(pose && pose.hip && !pose.hipLate) pose.hip(g, hipArgs());   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
