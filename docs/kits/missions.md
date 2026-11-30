@@ -180,7 +180,7 @@ from the school each way (two trips about 14 minutes), so its beach stand up the
    it goes on as a win: Tipsey brought out).
 2. **Gideon loses** (`twkLose`, stage 'lost'; Sir: "Gideon is drug inside and hung on a rack his head is cracked open and his memory is taken then a
    different message shows. The player has to start over from the save point"): he goes down on the walk (knockdown, on his back), "Big brain's ours.";
-   two drag him head first by the arms to the door, walking backward, the camera with him; the frame dissolves into the room: he hangs on the rack's
+   two carry him to the door -- one at his hands walking backward, one at his feet (Sir: "one should get the hands one gets the feet"), the third ahead to the door -- the camera with him; the frame dissolves into the room: he hangs on the rack's
    middle hook (its wreck hidden, `hideIf`; `twkHungDraw` through the room item's `liveFn`), the top of his head off (`twkDrawHarvested`), a Tweaker
    before him (his own ghost item, sorted at his place) draws the memory core up out of the skull, "Jackpot.", his eyes go X; then the message
    (`twkLostCard`) and **Start over**: back to the save point (`TWK.save`, where he took the SOS), Tipsey still held, the clock fresh (`twkRestart`).
