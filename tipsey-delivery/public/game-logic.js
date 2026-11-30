@@ -19213,32 +19213,75 @@ function towerAddress(dateStr, runIndex, shop, from){
    SHOP_DROP.force (the console, or ?shopdrop=1): every order that can be one, is */
 const SHOP_DROP = { reach: 9*BLOCK, share: 0.3, force: false };
 try { if(new URLSearchParams(location.search).get("shopdrop") === "1") SHOP_DROP.force = true; } catch(e){}
-/* NOTHING IN THE DROP'S WAY (Sir, 2026-11-30: "that gumball machine is in the way so we need to make a rule not to place props too close to
-   the drop off"): round each shop's drop -- its till spot, the mat's middle -- a keep-clear zone, the mat (T2) and SHOP_DROP_CLEAR more on
-   every side but the counter's (north of the till spot only a little: the counter it is served across stands there). No fixture of the
-   room may stand in it. shopDropClearCheck lists any that do, and once every room is built it is a page error (the headless boot of every
-   change sees it), naming the shop and the piece */
-const SHOP_DROP_CLEAR = 24;
-function shopDropZone(ts){ const h = T2/2 + SHOP_DROP_CLEAR; return { a0: ts[0] - h, a1: ts[0] + h, b0: ts[1] - 10, b1: ts[1] + h }; }
+/* THE DROP'S SPOT: AT THE END OF THE COUNTER (Sir, 2026-11-30: "im still not convinced that we want the drop off at the check out spot";
+   "lets go with 1" -- a delivery spot of its own at the counter's end, kept clear, the keyholder coming round to meet him there side by side).
+   Found from the room itself (shopDropSpot, once a room, kept on the pocket): its counter (the room's solid named counter nearest the
+   keyholder's post); just past one of its ends, level with it, the mat's middle SHOP_DROP_OFF out from the end; the keyholder's meeting
+   place between the end and the mat, beside him across the screen; their way out from their post along behind the counter and round its
+   end. An end serves if the KEEP-CLEAR ZONE round the mat -- the mat and SHOP_DROP_CLEAR more on every side -- has no fixture in it
+   (Sir: "make a rule not to place props too close to the drop off") and the keyholder's way is clear. The mat is kept from the room's
+   customers (R.keep: none of them stops on it). shopDropClearCheck lists the shops that take deliveries with no end that serves; once the
+   rooms are built it is a page error (the headless boot of every change sees it) */
+const SHOP_DROP_CLEAR = 24, SHOP_DROP_OFF = 76;
+function shopDropSpot(pk){
+  if(pk._drop !== undefined) return pk._drop;
+  pk._drop = null;
+  const L = WALKIN_LIFE.get(pk.name), keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
+  if(!L || !keeper) return null;
+  let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ return null; }
+  const post = keeper.posts[0], box = q => { const P = q.poly || [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]]; return { a0: Math.min(...P.map(p => p[0])), a1: Math.max(...P.map(p => p[0])), b0: Math.min(...P.map(p => p[1])), b1: Math.max(...P.map(p => p[1])) }; };
+  /* (the counter he is served across: a piece of the room named counter, bar or desk standing just in front of the keyholder's post (+b, the
+     customers' side), its runs joined along a. A back counter behind them, against the wall, is not it) */
+  const counters = G.sol.filter(q => /counter|\bbar\b|desk/i.test(q.name || '') && !/back/i.test(q.name || '')).map(box)
+    .filter(c => c.b0 > post[1] - 6 && c.b0 - post[1] < 120 && post[0] >= c.a0 - 80 && post[0] <= c.a1 + 80);
+  if(!counters.length){ (pk._dropWhy || (pk._dropWhy = [])).push('no counter before the keyholder'); return null; }
+  counters.sort((p, q) => (p.b0 - post[1]) - (q.b0 - post[1]) || Math.abs((p.a0 + p.a1)/2 - post[0]) - Math.abs((q.a0 + q.a1)/2 - post[0]));
+  const C = Object.assign({}, counters[0]);
+  for(let grew = true; grew;){ grew = false; for(const q of counters) if(q.b0 < C.b1 && q.b1 > C.b0 && q.a0 <= C.a1 + 2 && q.a1 >= C.a0 - 2 && (q.a0 < C.a0 || q.a1 > C.a1)){ C.a0 = Math.min(C.a0, q.a0); C.a1 = Math.max(C.a1, q.a1); grew = true; } }
+  const bc = (C.b0 + C.b1)/2, h = T2/2, Z = h + SHOP_DROP_CLEAR;
+  /* (the nearer end to the room's middle first) */
+  const ends = [[C.a1, 1], [C.a0, -1]].sort((p, q) => Math.abs(p[0] + p[1]*SHOP_DROP_OFF - G.W/2) - Math.abs(q[0] + q[1]*SHOP_DROP_OFF - G.W/2));
+  /* (at each end: level with the counter, then at its front corner -- past the end and out on the customers' side -- then further out) */
+  const why = pk._dropWhy || (pk._dropWhy = []);
+  for(const [ea, dir] of ends) for(const [off, fwd] of [[SHOP_DROP_OFF, null], [56, C.b1 + h + 8], [40, C.b1 + h + 20]]){
+    const ma = ea + dir*off, mb = fwd == null ? bc : fwd, za0 = ma - Z, za1 = ma + Z, zb0 = mb - Z, zb1 = mb + Z, side = (dir > 0 ? 'east' : 'west') + (fwd == null ? '' : ' front');
+    if(ma - h < 6 || ma + h > G.W - 6 || mb - h < 6 || mb + h > G.D - 6){ why.push(side + ': the room ends'); continue; }   // (the mat inside the room; its margin may run to the walls -- a wall is no prop in the way)
+    let hit = null;
+    for(const q of G.sol){ if(/wall|edge/i.test(q.name || '')) continue;
+      { const B = box(q); if(B.a0 >= C.a0 - 2 && B.a1 <= C.a1 + 2 && B.b0 >= C.b0 - 2 && B.b1 <= C.b1 + 2) continue; }   // (the counter it is served across: not in its way)
+      let in_ = false;
+      for(let a = za0; a <= za1 && !in_; a += 6) for(let b = zb0; b <= zb1 && !in_; b += 6) if(walkinSolidDist(q, a, b) <= 0) in_ = true;
+      if(in_){ hit = q.name || 'a fixture'; break; } }
+    if(hit){ why.push(side + ': ' + hit); continue; }
+    /* (the keyholder's place: beside him across the screen, toward the counter's end; their way out along behind it and round the end) */
+    const meet = [ma - dir*46, mb], cx = ea + dir*24, way = [post, [cx, post[1]], [cx, mb], meet];
+    let ok = true; for(let k = 1; k < way.length && ok; k++) if(!walkinClear(G, way[k - 1], way[k], WALKIN_R)) ok = false;
+    if(!ok){ why.push(side + ': no way round for the keyholder'); continue; }
+    pk._drop = { mat: [ma, mb], meet, path: way, dir };
+    (L.keep || (L.keep = [])).push([ma - h - 8, ma + h + 8, mb - h - 8, mb + h + 8]);   // (no customer stops on the mat)
+    return pk._drop;
+  }
+  return null;
+}
+/* THE SHOPS THAT TAKE DELIVERIES (2026-11-30): each must keep a clear drop at its counter's end -- one that loses it (a prop set down in its
+   way) is the page error. The others have a fixture at their counter's open end and the wall at the other: no deliveries there until a
+   layout gives one room (Tidewater Tea House, Low Tide Juice Bar, Surfside Fitness, Cove Pottery, Pelican Pets, Sandpiper Suds). A new shop
+   walk-in with a drop joins this list */
+const SHOP_DROP_SHOPS = ['Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Seabreeze Florist', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys',
+  'Cove Creamery', 'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Brew & Bolt', 'Pelican Harbor'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
-    if(!pk.walkin) continue;
-    const L = WALKIN_LIFE.get(pk.name), till = L && L.looks && L.looks.find(q => q.id === 'till'), keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
-    if(!till || !till.spots.length || !keeper) continue;
+    if(!pk.walkin || !SHOP_DROP_SHOPS.includes(pk.from)) continue;
+    const keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
+    if(!keeper) continue;
     let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ continue; }
-    const Z = shopDropZone(till.spots[0]);
-    for(const q of G.sol){
-      if(/wall|edge/i.test(q.name || '')) continue;                               // (the room's own walls and edges: not a piece in its way)
-      let hit = false;
-      for(let a = Z.a0; a <= Z.a1 && !hit; a += 6) for(let b = Z.b0; b <= Z.b1 && !hit; b += 6) if(walkinSolidDist(q, a, b) <= 0) hit = true;
-      if(hit) out.push(pk.from + ': ' + (q.name || 'a fixture'));
-    }
+    if(!shopDropSpot(pk)) out.push(pk.from + ': no clear spot at either end of its counter (' + (pk._dropWhy || []).join(', ') + ')');   // (a place with no counter before its keyholder -- a house, a bank's hall -- takes no deliveries)
   }
   return out;
 }
 setTimeout(() => { let v = []; try { v = shopDropClearCheck(); } catch(e){}
-  if(v.length) setTimeout(() => { throw new Error("SHOP_DROP: in a drop's keep-clear zone: " + v.join('; ')); }, 0); }, 7000);
+  if(v.length) setTimeout(() => { throw new Error("SHOP_DROP: " + v.join('; ')); }, 0); }, 7000);
 function shopDropAddress(dateStr, runIndex, shop, from){
   if(!from || typeof POCKETS === 'undefined' || typeof WALKIN_STAFF === 'undefined') return null;
   const rr = mulberry32(hashStr((dateStr || "") + "|shopdrop|" + runIndex + "|" + (shop || "")));
@@ -19246,34 +19289,27 @@ function shopDropAddress(dateStr, runIndex, shop, from){
   const cand = [];
   for(const pk of POCKETS){
     if(!pk.walkin || !pk.from || pk.from === shop) continue;
-    const L = WALKIN_LIFE.get(pk.name), till = L && L.looks && L.looks.find(q => q.id === 'till'), keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
-    if(!till || !till.spots.length || !keeper) continue;
+    const keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn), spot = keeper && shopDropSpot(pk);
+    if(!spot) continue;
     if(typeof shopGwLockedOut === 'function' && shopGwLockedOut(pk.from)) continue;
     try { if(!walkinOpenNow(pk)) continue; } catch(e){}
     const d = pocketOutsideDoor(pk);
     if(!d || Math.abs(from.x - d.x) + Math.abs(from.y - d.y) > SHOP_DROP.reach) continue;
     if(typeof hoodLockBlocks === "function" && hoodLockBlocks(d.x + (d.ox || 0)*60, d.y + (d.oy || 0)*60, 0)) continue;
-    cand.push({ pk, till, keeper, d });
+    cand.push({ pk, spot, keeper, d });
   }
   if(!cand.length) return null;
-  const c = cand[Math.floor(rr()*cand.length)], pk = c.pk, X = a => pk.x0 + a, Y = b => pk.y0 + b;
-  const ts = c.till.spots[0], post = c.keeper.posts[0], dv = { x: 1, y: 0 }, rv = { x: 0, y: 1 };
-  /* (the mat where his body fits, by the till: the till spot, or the nearest spot south of it or beside it clear of the room's fixtures by his
-     own half-length -- a gumball stand by Cove Creamery's till stood on it. owMatFrame centres the mat half its size along rv, so it is set
-     that much short) */
-  let ma = ts[0], mb = ts[1];
-  try { const G = walkinGrid(walkinRoomLife(pk)), clear = (a, b) => G.sol.every(q => walkinSolidDist(q, a, b) >= BODY.hx + 6);
-    for(const [da, db] of [[0, 0], [0, 14], [0, 28], [-24, 14], [24, 14], [-40, 28], [40, 28], [0, 44], [-56, 44], [56, 44]])
-      if(clear(ts[0] + da, ts[1] + db)){ ma = ts[0] + da; mb = ts[1] + db; break; } } catch(e){}
-  const MH = T2/2, matAt = { x: X(ma), y: Y(mb) - MH }, start = { x: X(post[0]), y: Y(post[1]), z: 0 };
+  const c = cand[Math.floor(rr()*cand.length)], pk = c.pk, X = a => pk.x0 + a, Y = b => pk.y0 + b, dv = { x: 1, y: 0 }, rv = { x: 0, y: 1 };
+  /* (owMatFrame centres the mat half its size along rv: set that much short) */
+  const sp = c.spot, matAt = { x: X(sp.mat[0]), y: Y(sp.mat[1]) - T2/2 }, way = sp.path.map(q => ({ x: X(q[0]), y: Y(q[1]), z: 0 })), start = way[0];
   const mat = owMatFrame(matAt.x, matAt.y, dv, rv); mat.room = pk.name;
-  const address = pk.from + ", at the counter";
+  const address = pk.from + ", deliveries";
   return { id: 500 + (hashStr(pk.name) % 400), shopDrop: true, room: pk.name, shopName: pk.from, area: pk.from, keeper: c.keeper,
            address, name: address, mat, matAt, dv, rv, z: 0,
            street: { x: c.d.x + (c.d.ox || 0)*60, y: c.d.y + (c.d.oy || 0)*60 }, door: start,
-           side: 1, doorway: { x: start.x, y: start.y },                                     // (the keyholder serves him across the counter, from their post)
+           side: sp.dir, doorway: { x: way[way.length - 1].x, y: way[way.length - 1].y },  // (the keyholder comes round the counter's end to stand beside him)
            look: () => c.keeper.lookFn(),
-           path: meet => [start, { x: meet.x, y: meet.y, z: 0 }],
+           path: meet => way.slice(0, -1).concat([{ x: meet.x, y: meet.y, z: 0 }]),
            view() { const v = this._v; return { dx: v ? v.dx || 0 : 0, dy: v ? v.dy || 0 : 0, z: 0 }; } };   // (the room's shift exactly as its mat was last drawn with: queueTowerDrop keeps it, _v)
 }
 /* THE LIFEGUARD'S WALK to the mat (boatCustomerPos, the won timeline):
@@ -107388,7 +107424,11 @@ function twkWinTipsey(scene, now, G){
   const room = sd => { const tx = A.x + sd*MEET.gap/Math.SQRT2, ty = A.y - sd*MEET.gap/Math.SQRT2; let d = Math.hypot(tx - M.x, ty - M.y)*0.3;
     for(const m of R.gang) for(let k = 0; k <= 4; k++) d = Math.min(d, Math.hypot(m.x - Math.cos(m.th)*k*32 - tx, m.y - Math.sin(m.th)*k*32 - ty)); return d; };
   R.tipM = meetWalk(fake, drive, now + 1e7, room(1) >= room(-1) ? 1 : -1, scene);
-  R.tip = { pts: twkAroundBodies((outOf ? [start, outOf] : [start]).concat([M, drive, R.tipM.to])), t0: now + 1e7, early: true, v: 0.11,
+  /* (he stops just out of the garage's mouth, and they talk there -- Sir, 2026-11-30: "lets have them talk here not have tipsey go around then
+     talk": no going round to Gideon's other side; each turned to the other) */
+  const stop = { x: M.x + n.x*75, y: M.y + n.y*75 };
+  R.tipM.to = stop; R.tipM.faceTh = meetCheat(Math.atan2(A.y - stop.y, A.x - stop.x)); R.tipM.botTh = meetCheat(Math.atan2(stop.y - A.y, stop.x - A.x));
+  R.tip = { pts: (outOf ? [start, outOf] : [start]).concat([M, stop]), t0: now + 1e7, early: true, v: 0.11,
             th0: VB ? Math.atan2(-VB.fy, -VB.fx) : Math.atan2(-Gd.inDir.y, -Gd.inDir.x), faceTh: R.tipM.faceTh };
 }
 /* Gideon as the cut walks him (W.g): walking, both hands up under the garage door, hands out to the van's doors */
@@ -119728,10 +119768,12 @@ class WorldScene extends Phaser.Scene {
     this.addrDoorUX = tw.door.x; this.addrDoorUY = tw.door.y; this.addrDoorCenterX = 0;
     this.addrCustSeed = (tw.id*7919 ^ 0x4c75) >>> 0;
     const m = tw.mat, ms = { ...m, x: m.x + v.dx, y: m.y + v.dy };
-    if(live) vq.push({ depth: mx + my + zd + 1, fn: (g) => { this.drawMatAt(g, mx, my, tw.dv, tw.rv, 0, fz + 1.4, "rug");
+    if(live && !v.inside) vq.push({ depth: mx + my + zd + 1, fn: (g) => { this.drawMatAt(g, mx, my, tw.dv, tw.rv, 0, fz + 1.4, "rug");
       const hl = matHighlightState(this, ms, "delivery"); this.drawMatHighlight(g, mx, my, tw.dv, tw.rv, 0, fz + 1.4, hl, this._matT || 0); } });
     const cp = this.boatCustomerPos(tw);
-    if(cp) vq.push({ depth: cp.x + v.dx + cp.y + v.dy + zd, fn: (g, t2) => this.drawBoatCustomer(g, tw, t2) });
+    /* (a shop's keyholder is the room's own person: never dropped as a passer-by over the room -- drawPersonHull's _roomPerson) */
+    if(cp) vq.push({ depth: cp.x + v.dx + cp.y + v.dy + zd, fn: (g, t2) => { const rp0 = this._roomPerson; if(tw.shopDrop) this._roomPerson = true;
+      try { this.drawBoatCustomer(g, tw, t2); } finally { this._roomPerson = rp0; } } });
   }
   lgKit(g, s){
     const P = (a, b, z) => this.W(s.x + a, s.y + b, z);
@@ -121956,24 +121998,6 @@ class WorldScene extends Phaser.Scene {
           for(const [out, col] of [[110, 0x9fcfdc], [0, 0xf0e2ae], [-BLOCK*0.24, 0x8fbf7a], [-BLOCK*0.5, 0x7aad69]]){
             const ring = ncIsleRing(I, out).map(p => this.W(p.x, p.y, 0));
             for(let k = 0; k < ring.length; k++) this.quadOn(g, [c, ring[k], ring[(k + 1) % ring.length]], col); } }
-        /* THE RIVER'S MARSH (marshCells): damp sand under all of it, then the grass mats, the pools (a shore, water, a glint), the
-           reeds (a clump of blades, a few seed heads) -- on the sand, either side of the channel */
-        { const MC = marshCells(r.grid), cxm = this.camX, cym = this.camY;
-          if(MC.length && Math.abs(MC[0].y - cym) < span + 4*BLOCK){
-            const vis = MC.filter(c => Math.abs(c.x - cxm) < span && Math.abs(c.y - cym) < span);
-            const fan = (pts, z, col, al) => { const P = pts.map(p => this.W(p.x, p.y, z)); if(!onScreen(P)) return; let ax = 0, ay = 0; for(const p of pts){ ax += p.x; ay += p.y; }
-              const c = this.W(ax/pts.length, ay/pts.length, z); for(let k = 0; k < P.length; k++) this.quadOn(g, [c, P[k], P[(k + 1) % P.length]], col, al == null ? 1 : al); };
-            for(const c of vis) fan(marshBlob(c, 70), 0.05, 0xd6c08c, 0.45);                                  // the damp sand round each
-            for(const c of vis) if(c.kind === 'damp') fan(marshBlob(c, 10), 0.06, 0xb39a6a, 0.6);
-            for(const c of vis) if(c.kind === 'grass' || c.kind === 'reeds'){ fan(marshBlob(c, 20), 0.07, 0xa4a76a, 0.9); fan(marshBlob(c, -c.r*0.35), 0.08, 0x8f985c, 0.9); }
-            for(const c of vis) if(c.kind === 'pool'){ fan(marshBlob(c, 25), 0.07, 0x9a8f63); fan(marshBlob(c, 0), 0.08, 0x86bfd3); fan(marshBlob(c, -c.r*0.4), 0.09, 0x74b2cb);
-              const q = this.W(c.x - c.r*0.2, c.y - c.r*0.25, 0.1); g.fillStyle(0xe6f4f8, 0.7); g.fillEllipse(q.x, q.y, c.r*0.5*this.K, c.r*0.12*this.K); }
-            /* the reeds and the grass's tufts: blades up from the mat, seed heads on the reeds */
-            g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);
-            for(const c of vis){ if(c.kind !== 'reeds' && c.kind !== 'grass') continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
-              for(let i = 0; i < n; i++){ const a = c.rot + i*2.4, rr = c.r*0.45*((i*37 % 10)/10), bx = c.x + Math.cos(a)*rr, by = c.y + Math.sin(a)*rr*0.85, h = H*(0.7 + 0.3*((i*53 % 10)/10)), lean = ((i % 3) - 1)*10;
-                const A = this.W(bx, by, 0.1), T = this.W(bx + lean, by - lean*0.5, h); g.lineBetween(A.x, A.y, T.x, T.y);
-                if(c.kind === 'reeds' && i % 3 === 0){ g.fillStyle(0x6b4a2c, 1); g.fillEllipse(T.x, T.y, 3*this.K, 9*this.K); } } } } }
         /* Driftwood Lagoon: its wet sand, its water, its still middle */
         if(Math.abs(this.camY - ncGeo(r.grid).yIn) < span + BLOCK && this.camX > NC_LAGOON.x0*BLOCK - span && this.camX < NC_LAGOON.x1*BLOCK + span)
           for(const [out, col] of [[70, 0xd8c690], [0, 0x86bfd3], [-BLOCK*0.08, 0x74b2cb]])
@@ -122244,6 +122268,28 @@ class WorldScene extends Phaser.Scene {
         for(const q of pts){ if(q.x < x0) x0 = q.x; if(q.x > x1) x1 = q.x; if(q.y < y0) y0 = q.y; if(q.y > y1) y1 = q.y; }
         if(x1 < this.camX - span || x0 > this.camX + span || y1 < this.camY - span || y0 > this.camY + span) continue;
         this.quadOn(g, pts.map(q => this.W(q.x, q.y, q.z)), pc.col === 'pave' ? mixC(this.d.pave, this.d.paveB, 0.5) : pc.col, pc.al); } }
+    /* (after the river's pieces: the marsh runs to the channel's lip, over its sand bank) */
+    if(WORLDGEN_COAST){
+        /* THE RIVER'S MARSH (marshCells): damp sand under all of it, then the grass mats, the pools (a shore, water, a glint), the
+           reeds (a clump of blades, a few seed heads) -- on the sand, either side of the channel */
+        { const MC = marshCells(r.grid), cxm = this.camX, cym = this.camY, span = (this.vpW() + this.vpH())/this.K*1.2;
+          drawMarshFan(this, g, onScreen, r.grid);   // (the river's water spread over the sand at its mouth)
+          if(MC.length && Math.abs(MC[0].y - cym) < span + 4*BLOCK){
+            const vis = MC.filter(c => Math.abs(c.x - cxm) < span && Math.abs(c.y - cym) < span);
+            const fan = (pts, z, col, al) => { const P = pts.map(p => this.W(p.x, p.y, z)); if(!onScreen(P)) return; let ax = 0, ay = 0; for(const p of pts){ ax += p.x; ay += p.y; }
+              const c = this.W(ax/pts.length, ay/pts.length, z); for(let k = 0; k < P.length; k++) this.quadOn(g, [c, P[k], P[(k + 1) % P.length]], col, al == null ? 1 : al); };
+            for(const c of vis) fan(marshBlob(c, 70), 0.05, 0xd6c08c, 0.45);                                  // the damp sand round each
+            for(const c of vis) if(c.kind === 'damp') fan(marshBlob(c, 10), 0.06, 0xb39a6a, 0.6);
+            for(const c of vis) if(c.kind === 'grass' || c.kind === 'reeds'){ fan(marshBlob(c, 20), 0.07, 0xa4a76a, 0.9); fan(marshBlob(c, -c.r*0.35), 0.08, 0x8f985c, 0.9); }
+            for(const c of vis) if(c.kind === 'pool'){ fan(marshBlob(c, 25), 0.07, 0x9a8f63); fan(marshBlob(c, 0), 0.08, 0x86bfd3); fan(marshBlob(c, -c.r*0.4), 0.09, 0x74b2cb);
+              const q = this.W(c.x - c.r*0.2, c.y - c.r*0.25, 0.1); g.fillStyle(0xe6f4f8, 0.7); g.fillEllipse(q.x, q.y, c.r*0.5*this.K, c.r*0.12*this.K); }
+            /* the reeds and the grass's tufts: blades up from the mat, seed heads on the reeds */
+            g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);
+            for(const c of vis){ if(c.kind !== 'reeds' && c.kind !== 'grass') continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
+              for(let i = 0; i < n; i++){ const a = c.rot + i*2.4, rr = c.r*0.45*((i*37 % 10)/10), bx = c.x + Math.cos(a)*rr, by = c.y + Math.sin(a)*rr*0.85, h = H*(0.7 + 0.3*((i*53 % 10)/10)), lean = ((i % 3) - 1)*10;
+                const A = this.W(bx, by, 0.1), T = this.W(bx + lean, by - lean*0.5, h); g.lineBetween(A.x, A.y, T.x, T.y);
+                if(c.kind === 'reeds' && i % 3 === 0){ g.fillStyle(0x6b4a2c, 1); g.fillEllipse(T.x, T.y, 3*this.K, 9*this.K); } } } } }
+    }
     /* roads: ONE quad per street, full length — no internal tile seams
        (a uniformly-colored surface built from many small quads shows
        every seam as a hairline at low zoom; a single quad has none). */
@@ -123626,7 +123672,9 @@ class WorldScene extends Phaser.Scene {
            of its origin, their keys below it) */
         const n0 = blockVQ.length;
         this.queueFramePieces(blockVQ, pk.name, x0, y0, 1, (v ? "pkv|" : "pk|") + pk.name, x0 + y0 + Math.min(0, pk.ax0 || 0) - 200, null, pk.z ? pk.z() : 0, pk.zDepth && pk.z ? 2*pk.z() : 0);
-        if(v && this.route && this.route.addressTower && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
+        if(v && this.route && this.route.addressTower && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);
+        /* (a shop's drop, from inside the shop: no shift -- its keyholder's walk out to him; the mat is the address's own, drawn as any) */
+        else if(!v && this.route && this.route.addressTower && this.route.addressTower.shopDrop && pk.name === this.route.addressTower.room) this.queueTowerDrop(blockVQ, this.route.addressTower, { dx: 0, dy: 0, inside: true });   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
         /* THE ROOM COMES IN UNDER ITS SHELL, NOT OVER IT (the review, 2026-10-30: through the shell's fade, the room's
            near half painted crisp over the still-opaque front -- the shell is one entry, keyed at its middle, and every
            piece of the room nearer than that was drawn after it). While the shell is there at all (pocketShellK), the
@@ -164352,15 +164400,40 @@ function marshCells(grid){
   const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 1.6*B, x1 = Math.min(cx + 1.6*B, NC_LAGOON.x0*B - 200);
   for(let y = y0; y < r.y + r.len; y += M.cell) for(let x = x0; x < x1; x += M.cell){
     const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
-    const d = Math.abs(jx - cx); if(d < ch) continue;
+    const aa = jy - r.y, lipW = RR.WH + RIVER.depth*1.1*Math.max(0, 1 - aa/r.len) + 40, lipE = RR.WH + 50;   // (to the channel's lip: the west's sand slope, the east's edge)
+    const d = Math.abs(jx - cx), sz = M.cell*0.6; if(d < (jx < cx ? lipW : lipE) + sz*0.5) continue;
+    const fw = marshFanW(r, RR, jx < cx ? -1 : 1, aa); if(fw > 0 && d < (jx < cx ? lipW : lipE) + fw + sz*0.3) continue;   // (none in the mouth's shallows)
     const wl = coastSeaY(grid, jx); if(jy > wl - M.sea) continue;
-    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = 1 - mtSm(0.2*B, reach, d - ch), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
+    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = 1 - mtSm(0.2*B, reach, d - (jx < cx ? lipW : lipE)), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
     if(k < M.keep) continue;
     const roll = mtH2(Math.round(jx), Math.round(jy), 411), rot = roll*Math.PI*2, wet = 1 - mtSm(0, 700, wl - jy);   // (wet: 1 at the waterline)
     const kind = wet > 0.4 ? (roll < 0.45 ? 'pool' : 'damp') : k > 1.05 && roll < 0.2 ? 'pool' : roll < 0.55 ? 'grass' : roll < 0.8 ? 'damp' : 'reeds';   // (by the water: wet sand and tide pools)
     list.push({ x: jx, y: jy, r: M.cell*(0.3 + 0.3*mtH2(Math.round(jx), Math.round(jy), 413))*(kind === 'pool' ? 1.2 : 1), kind, rot, seed: Math.floor(roll*1e6) });
   }
   _marsh = { grid, list }; return list;
+}
+/* THE MOUTH'S SHALLOWS (Sir, 2026-11-30: "let the water go on top of the sand near the connection, that is what a marsh really is"):
+   over the river's last stretch to the sea its water spills out of the channel over the sand either side, a shallow sheet widening
+   toward the waterline with a ragged edge, a damp rim round it, and runs on into the sea. Ground pass, after the river's pieces. */
+/* how far the shallows spread from the channel's lip on side sd at a (along the sand run), 0 above them */
+function marshFanW(r, RR, sd, a){
+  const B = BLOCK, a0 = Math.max(0, r.len - 1.0*B); if(a < a0) return 0;
+  const t = (a - a0)/(r.len - a0), y = r.y + a;
+  return (80 + 1150*Math.pow(t, 1.25))*(0.7 + 0.3*mtFbm(y/420, sd*3.3, 421, 3) + 0.18*Math.sin(y/170 + sd*2.1) + 0.1*Math.sin(y/61 + sd));
+}
+function marshLip(r, RR, sd, a){ return sd < 0 ? RR.WH + RIVER.depth*1.1*Math.max(0, 1 - a/r.len) : RR.WH + 40; }
+function marshFanPolys(grid){
+  const RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand); if(!r) return [];
+  const B = BLOCK, a0 = Math.max(0, r.len - 1.0*B), out = [], N = 48;
+  for(const sd of [-1, 1]){ const inner = [], outer = [], rim = [];
+    for(let k = 0; k <= N; k++){ const a = a0 + (r.len - a0)*k/N, y = r.y + a, wl = coastSeaY(grid, r.x + sd*600) + 250, w = marshFanW(r, RR, sd, a), base = marshLip(r, RR, sd, a);
+      inner.push({ x: r.x + sd*(RR.WH - 30), y: Math.min(y, wl) }); outer.push({ x: r.x + sd*(base + w), y: Math.min(y, wl) }); rim.push({ x: r.x + sd*(base + w + 70), y: Math.min(y, wl) }); }
+    out.push({ pts: inner.concat(rim.slice().reverse()), col: 0xc9b480, al: 0.8 }, { pts: inner.concat(outer.slice().reverse()), col: 0x86bfd3, al: 1 }); }
+  return out;
+}
+function drawMarshFan(S, g, onScreen, grid){
+  for(const pc of marshFanPolys(grid)){ const P = pc.pts.map(p => S.W(p.x, p.y, 0.12)); if(!onScreen(P)) continue;
+    for(let k = 0; k + 1 < P.length/2; k++){ const n = P.length, q = [P[k], P[k + 1], P[n - 2 - k], P[n - 1 - k]]; S.quadOn(g, q, pc.col, pc.al); } }
 }
 /* its blob: a wobbly ring round a cell */
 function marshBlob(c, out = 0, n = 16){ const pts = []; for(let i = 0; i < n; i++){ const a = c.rot + i/n*Math.PI*2, w = 0.84 + 0.1*Math.sin(a*2 + c.seed*0.001) + 0.06*Math.sin(a*5 + c.seed*0.003);

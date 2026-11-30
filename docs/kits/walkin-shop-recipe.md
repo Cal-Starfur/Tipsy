@@ -64,11 +64,14 @@ Reference the object library first (`docs/kits/library.md`, L0): people, animals
 - A `runPiece` fixture's `zTop` is its real top (the height its draw reaches), never a round number above it: a taller clip lets the next
   run repaint the top over whatever stands on the run before it (W37).
 
-## 6a. The delivery drop (Sir, 2026-11-30: "make a rule not to place props too close to the drop off")
-- A shop with a `till` look and a keyholder takes deliveries (A DELIVERY TO A SHOP): the drop's mat is centred on its FIRST till spot.
-- Keep it clear: no fixture within the mat and 24 more on every side but the counter's (`shopDropZone`, `SHOP_DROP_CLEAR`) -- no gumball
-  stand, display, plant or chair by the till. `shopDropClearCheck` lists any that are; once the rooms are built it is a page error, so the
-  headless boot shows it. Move the piece, or make the till spot the drop uses (the first) the one with room round it.
+## 6a. The delivery drop (Sir, 2026-11-30: "make a rule not to place props too close to the drop off"; "lets go with 1": at the counter's end)
+- A shop that takes deliveries (A DELIVERY TO A SHOP) has its drop at the END of the counter its keyholder serves across: just past one end,
+  level with it or at its front corner (`shopDropSpot`, found from the room). The keyholder comes out round the end to meet him there side by
+  side; the room's customers never stop on the mat (R.keep). Never at the till: customers stand there.
+- Keep it clear: no fixture within the mat and 24 more on every side (`SHOP_DROP_CLEAR`; the walls and the counter itself excepted) -- no
+  gumball stand, display, plant or chair at the counter's open end -- and a clear way for the keyholder from their post round the end.
+  The shops that take deliveries are listed (`SHOP_DROP_SHOPS`); one that loses its clear drop is a page error at boot. A new shop walk-in
+  leaves room at its counter's open end, and joins the list.
 
 ## 7. The people
 - Staff are the shop's own people, with their own looks set by hand (`lookFn`) and their own dress, fitting the shop -- the tea house's
