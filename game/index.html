@@ -4871,6 +4871,51 @@ function peopleSettledSpot(hz){
    the tip physics -- pivot, balance angle, fall reach -- stays matched
    to the art. Contact radius hzBin and the cull extent PROP_EXT.bin
    doubled with it. */
+/* STREET LIVERIES BY HOOD (Sir, 2026-11-30: "lets do some variations on our other props in the same way we have variation of
+   the trees.. like bins and hydrants"): as STREET_TREES -- each hood its mix, each block side one livery (the side nearest the
+   prop, so the whole frontage matches), `mixed` of them rerolled. Paint only: the prop's shape, contact and fall are its own. */
+const STREET_LIVERY = {
+  mixed: 0.15,
+  bin: {
+    looks: {
+      green:  { body: 0x3f5147, bodyDk: 0x2e3d35, band_c: 0xd8dade, lid: 0x4a5d52, lidDk: 0x384539 },
+      black:  { body: 0x2c2e31, bodyDk: 0x1d1f21, band_c: 0xb9a56a, lid: 0x35383c, lidDk: 0x232528 },
+      blue:   { body: 0x2f5f8a, bodyDk: 0x234866, band_c: 0xe8ecef, lid: 0x3a6d99, lidDk: 0x2a5478 },
+      char:   { body: 0x4b4f54, bodyDk: 0x36393d, band_c: 0x9aa1a8, lid: 0x575c62, lidDk: 0x40444a },
+      terra:  { body: 0x8a4b33, bodyDk: 0x693726, band_c: 0x2f2a26, lid: 0x965740, lidDk: 0x6f3f2d },
+      beach:  { body: 0xe6e2d6, bodyDk: 0xc9c4b5, band_c: 0x2f8a8a, lid: 0x2f8a8a, lidDk: 0x226b6b } },
+    mix: { "The Flats": [["green", 0.7], ["black", 0.3]], "Boardwalk": [["beach", 0.6], ["blue", 0.4]],
+           "Old Town": [["black", 0.6], ["terra", 0.4]], "Scooter Row": [["blue", 0.6], ["char", 0.4]],
+           "University": [["green", 0.5], ["blue", 0.5]], "Warehouse Dist.": [["char", 0.7], ["green", 0.3]],
+           "Sunset Terrace": [["terra", 0.6], ["black", 0.4]], "The Bluffs": [["black", 0.5], ["green", 0.5]],
+           "Meridian Hts.": [["char", 0.6], ["black", 0.4]], "Market Dist.": [["green", 0.5], ["terra", 0.5]],
+           "Little Harbor": [["blue", 0.6], ["beach", 0.4]], "Palm Gardens": [["beach", 0.5], ["green", 0.5]] } },
+  hydrant: {
+    looks: {   // (lt, mid, top, dk, rim: its turned pieces' lit, body, tops, shade and rim tones)
+      red:      { lt: 0xd65a4b, mid: 0xb5342b, top: 0xc54639, dk: 0x8a2822, rim: 0x6c1f1a },
+      yellow:   { lt: 0xf2cf55, mid: 0xd9a92a, top: 0xe6bc3c, dk: 0xa77f1c, rim: 0x7c5d14 },
+      silver:   { lt: 0xd7dade, mid: 0xa9aeb4, top: 0xc0c4c9, dk: 0x7c8187, rim: 0x5a5e63 },
+      green:    { lt: 0x5f9a6a, mid: 0x3f7a4c, top: 0x4c8a59, dk: 0x2c5a37, rim: 0x1f4027 },
+      redWhite: { lt: 0xd65a4b, mid: 0xb5342b, top: 0xeeeae2, dk: 0x8a2822, rim: 0x6c1f1a },
+      blue:     { lt: 0x5c8fc4, mid: 0x356da5, top: 0x4680b8, dk: 0x26507b, rim: 0x1b3a59 } },
+    mix: { "The Flats": [["red", 0.8], ["redWhite", 0.2]], "Boardwalk": [["yellow", 0.6], ["blue", 0.4]],
+           "Old Town": [["red", 0.5], ["green", 0.5]], "Scooter Row": [["yellow", 0.6], ["silver", 0.4]],
+           "University": [["redWhite", 0.6], ["red", 0.4]], "Warehouse Dist.": [["yellow", 0.7], ["silver", 0.3]],
+           "Sunset Terrace": [["red", 0.6], ["yellow", 0.4]], "The Bluffs": [["silver", 0.5], ["red", 0.5]],
+           "Meridian Hts.": [["silver", 0.6], ["redWhite", 0.4]], "Market Dist.": [["green", 0.6], ["red", 0.4]],
+           "Little Harbor": [["blue", 0.5], ["yellow", 0.5]], "Palm Gardens": [["red", 0.5], ["yellow", 0.5]] } } };
+/* the look a prop of `kind` takes at world (x, y): its hood's mix rolled once for its block side (the frontage nearest it), then
+   rerolled for `mixed` of the props by their own place */
+function streetLivery(kind, x, y){
+  const L = STREET_LIVERY[kind]; if(!L) return null;
+  const hd = hoodAtWorld(x, y), M = (hd && L.mix[hd.n]) || null; if(!M) return null;
+  const bi = Math.floor(x/BLOCK), bj = Math.floor(y/BLOCK), u = x/BLOCK - bi - 0.5, v = y/BLOCK - bj - 0.5;
+  const side = Math.abs(u) > Math.abs(v) ? (u > 0 ? 1 : 3) : (v > 0 ? 2 : 0);   // (the frontage it stands on)
+  const pick = r => { for(const [k, w] of M){ if(r < w) return k; r -= w; } return M[M.length - 1][0]; };
+  const rs = mulberry32(((bi*73856093) ^ (bj*19349663) ^ (side*83492791) ^ (kind === "bin" ? 0x5b1 : 0x4d7)) >>> 0);
+  const rp = mulberry32(((Math.round(x)*7919) ^ (Math.round(y)*104729) ^ 0x1e7) >>> 0);
+  return L.looks[rp() < STREET_LIVERY.mixed ? pick(rp()) : pick(rs())];
+}
 const BIN = {
   scale: 2,
   height: 68, baseR: 22, lidR: 26, band: 6,
@@ -145028,7 +145073,8 @@ class WorldScene extends Phaser.Scene {
          cylinder -- lit on the left, a highlight strip, the shade side right -- and the eye is ASKED of W (SP13): fA/fB is
          the local direction toward the eye, rA/rB screen-right, so all four facings read the same. Outlets pointing away
          are painted before the body, those toward the eye after it, their caps beyond. */
-      const C_LT = 0xd65a4b, C_MID = HH.cap, C_TOP = 0xc54639, C_DK = HH.capDk, C_RIM = 0x6c1f1a;
+      const HL = streetLivery("hydrant", x, y) || STREET_LIVERY.hydrant.looks.red;   // (its hood's livery: STREET_LIVERY)
+      const C_LT = HL.lt, C_MID = HL.mid, C_TOP = HL.top, C_DK = HL.dk, C_RIM = HL.rim;
       const N_TOP = 0x5b5f67, N_DK = 0x26282c;
       const at = (R, th, h) => { const c = Math.cos(th)*R, s = Math.sin(th)*R; return W(c*fA + s*rA, c*fB + s*rB, h); };
       const arc = (R, h, t0, t1, n) => { const P = []; for(let k = 0; k <= n; k++) P.push(at(R, t0 + (t1 - t0)*k/n, h)); return P; };
@@ -145819,7 +145865,7 @@ class WorldScene extends Phaser.Scene {
          the fall, and plays the same role the old per-tile rotation
          did. The lid rides shut until phi crosses the balance angle,
          then springs open — same trigger that flings the trash. */
-      const B = BIN, K = this.K, bs = BIN.scale;
+      const B = Object.assign({}, BIN, streetLivery("bin", x, y)), K = this.K, bs = BIN.scale;   // (its hood's livery: STREET_LIVERY)
       const seed = ((Math.round(x)*7919) ^ (Math.round(y)*104729) ^ 0x8177) >>> 0;
       const rng = mulberry32(seed);
       /* a BOX squared to the curb — seeded quarter (faces street, walk,
