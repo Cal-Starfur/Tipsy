@@ -141953,11 +141953,23 @@ class WorldScene extends Phaser.Scene {
     const shellNear = () => {
       for(const { f, n } of FN) if(f.glass && sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.3);
       for(const { f, n } of FN) if(!f.glass && sees(n[0], n[1], n[2])) Q(growQ(f.map(p => P(p[0], p[1], p[2]))), lit(n));
-      /* the frame: blue along the cut, the glass's edge, each side as it faces the eye */
-      for(let i = 0; i + 1 < RG.length; i++){ const A = RG[i], B = RG[i + 1]; if(A.tc >= Math.PI/2 - 1e-6 && B.tc >= Math.PI/2 - 1e-6) continue;
-        for(const sd of [1, -1]){ const at = (R, th) => { const q = secPt(R.w + 0.8, R.hc, R.hh + 0.8, sd > 0 ? th : Math.PI - th); return [R.a, q[0], q[1]]; };
-          const tA = Math.min(A.tc, Math.PI/2), tB = Math.min(B.tc, Math.PI/2), f = [at(A, tA), at(B, tB), at(B, tB - 0.09), at(A, tA - 0.09)]; f.ax = [(A.a + B.a)/2, (A.hc + B.hc)/2]; const n = nrmOf(f);
-          if(sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), BL); } }
+      /* THE FRAME, ONE LOOP (Sir, 2026-11-30: "they touch but it's not a smooth connection"): the glass's edge as one curve -- up the near side,
+         round the back end, down the far side -- worked out on the shell's own surface opened flat (along it a, round it the angle times the
+         section's radius), offset outward by a constant width there and laid back on the shell; so the band keeps its width and turns smoothly
+         round the back end. Built once (CRUISER._rim), drawn segment by segment as each faces the eye */
+      const rim = C._rim || (C._rim = (() => {
+        let lo = capA0 + 6, hi = hl - 26; const over = a => cutH(a) >= secAt(a)[2] - 0.05; for(let k = 0; k < 40; k++){ const m = (lo + hi)/2; if(over(m)) lo = m; else hi = m; }
+        const aT = hi, aE = hl - 16, geo = a => { const [w, hb, ht] = secAt(a), hc = (hb + ht)/2, hh = (ht - hb)/2; return { w, hc, hh, R: (w + hh)/2, tc: Math.min(Math.PI/2, thCut(hc, hh, cutH(a))) }; };
+        const side = []; for(let k = 0; k <= 48; k++){ const sN = k/48, a = aT + (aE - aT)*sN*sN; side.push([a, geo(a)]); }
+        /* the loop in the flat (x = a, y = (angle - 90deg)*R): the near (+) side from the nose back to the tip, then the far side forward */
+        const L = side.slice().reverse().map(([a, G2]) => [a, (Math.PI/2 - G2.tc)*G2.R]).concat(side.slice(1).map(([a, G2]) => [a, -(Math.PI/2 - G2.tc)*G2.R]));
+        const inGlass = (x, y) => { if(x < aT) return false; const G2 = geo(x); return Math.abs(y) < (Math.PI/2 - G2.tc)*G2.R; }, W = 3.6;
+        const out = L.map(([x, y], i) => { const p0 = L[Math.max(0, i - 1)], p1 = L[Math.min(L.length - 1, i + 1)], tx = p1[0] - p0[0], ty = p1[1] - p0[1], d = Math.hypot(tx, ty) || 1;
+          let nx = -ty/d, ny = tx/d; if(nx*Math.min(0, x - aT - 30) + ny*y < 0){ nx = -nx; ny = -ny; }   /* (out from the glass: away from its middle line along the sides, back at its back end) */ return [x + nx*W, y + ny*W]; });
+        const lay = ([x, y]) => { const G2 = geo(x), th = Math.PI/2 + y/G2.R, q = secPt(G2.w + 0.8, G2.hc, G2.hh + 0.8, th); return [x, q[0], q[1]]; };
+        const F = []; for(let i = 0; i + 1 < L.length; i++){ const f = [lay(L[i]), lay(L[i + 1]), lay(out[i + 1]), lay(out[i])]; f.ax = [L[i][0], geo(L[i][0]).hc]; F.push(f); }
+        return F; })());
+      for(const f of rim){ const n = nrmOf(f); if(sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), BL); }
       /* the trim, laid on the shell: a blue band along the flank, a hatch, a vent aft, a vent and two lamps on the tail, a band and a vent on the nose */
       if(sees(0, nearB, 0)){
         flankQ(-hl + 16, hl - 30, 72, 78, BL);
