@@ -19268,15 +19268,15 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'Brew & Bolt', 'Pelican Harbor'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
-    if(!pk.walkin || !SHOP_DROP_SHOPS.includes(pk.from)) continue;
+    if(!pk.walkin || !SHOP_DROP_SHOPS.includes(walkinPlaceName(pk))) continue;
     const keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
     if(!keeper) continue;
     let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ continue; }
-    if(!shopDropSpot(pk)) out.push(pk.from + ': no clear spot at either end of its counter (' + (pk._dropWhy || []).join(', ') + ')');   // (a place with no counter before its keyholder -- a house, a bank's hall -- takes no deliveries)
+    if(!shopDropSpot(pk)) out.push(walkinPlaceName(pk) + ': no clear spot at either end of its counter (' + (pk._dropWhy || []).join(', ') + ')');   // (a place with no counter before its keyholder -- a house, a bank's hall -- takes no deliveries)
   }
   return out;
 }
@@ -19288,10 +19288,10 @@ function shopDropAddress(dateStr, runIndex, shop, from){
   if(!SHOP_DROP.force && rr() >= SHOP_DROP.share) return null;
   const cand = [];
   for(const pk of POCKETS){
-    if(!pk.walkin || !pk.from || pk.from === shop || !SHOP_DROP_SHOPS.includes(pk.from)) continue;
+    if(!pk.walkin || !pk.from || walkinPlaceName(pk) === shop || !SHOP_DROP_SHOPS.includes(walkinPlaceName(pk))) continue;
     const keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn), spot = keeper && shopDropSpot(pk);
     if(!spot) continue;
-    if(typeof shopGwLockedOut === 'function' && shopGwLockedOut(pk.from)) continue;
+    if(typeof shopGwLockedOut === 'function' && shopGwLockedOut(walkinPlaceName(pk))) continue;
     try { if(!walkinOpenNow(pk)) continue; } catch(e){}
     const d = pocketOutsideDoor(pk);
     if(!d || Math.abs(from.x - d.x) + Math.abs(from.y - d.y) > SHOP_DROP.reach) continue;
@@ -19303,8 +19303,8 @@ function shopDropAddress(dateStr, runIndex, shop, from){
   /* (owMatFrame centres the mat half its size along rv: set that much short) */
   const sp = c.spot, matAt = { x: X(sp.mat[0]), y: Y(sp.mat[1]) - T2/2 }, way = sp.path.map(q => ({ x: X(q[0]), y: Y(q[1]), z: 0 })), start = way[0];
   const mat = owMatFrame(matAt.x, matAt.y, dv, rv); mat.room = pk.name;
-  const address = pk.from + ", deliveries";
-  return { id: 500 + (hashStr(pk.name) % 400), shopDrop: true, room: pk.name, shopName: pk.from, area: pk.from, keeper: c.keeper,
+  const address = walkinPlaceName(pk) + ", deliveries";
+  return { id: 500 + (hashStr(pk.name) % 400), shopDrop: true, room: pk.name, shopName: walkinPlaceName(pk), area: walkinPlaceName(pk), keeper: c.keeper,
            address, name: address, mat, matAt, dv, rv, z: 0,
            street: { x: c.d.x + (c.d.ox || 0)*60, y: c.d.y + (c.d.oy || 0)*60 }, door: start,
            side: sp.dir, doorway: { x: way[way.length - 1].x, y: way[way.length - 1].y },  // (the keyholder comes round the counter's end to stand beside him)
@@ -30839,7 +30839,7 @@ function walkinDayAfter(scene, R, now){
   }
 }
 /* the place's name, as its card has it */
-function walkinPlaceName(pk){ return pk.from || pk.name; }
+function walkinPlaceName(pk){ return pk.place || pk.from || pk.name; }   // (pk.place: a room in a building of several -- the harbor house's Marina Chandlery)
 /* "10 am", "5 pm", "8:30 pm" */
 function walkinHourText(h){ const H = Math.floor(h), M = Math.round((h - H)*60), hh = ((H + 11) % 12) + 1; return hh + (M ? ':' + String(M).padStart(2, '0') : '') + (H % 24 < 12 ? ' am' : ' pm'); }
 /* LOCKED (decision 1, "Lock when shut"): the door of a walk-in he would go in by, shut for the night -- held at it, and
@@ -70971,14 +70971,6 @@ function houseCanopy(fn){
         F(-30, W + 30, 0, 70, navy, null, 0, 0.2);                                   // the wainscot
         F(-30, W + 30, 70, 76, brass, null, 0, 0.3);                                 // its brass rail
         F(-30, W + 30, 0, 12, navyD, null, 0, 0.4);
-        /* the back shelves: three boards of brass fittings, tins and lanterns */
-        for(const z of [92, 128, 164]){ F(40, 640, z, z + 5, wood, null, 0, 0.5); F(40, 640, z - 3, z, woodD, null, 0, 0.55); }
-        for(let a = 50; a < 630; a += 22){
-          const k = Math.floor(a/22);
-          F(a, a + 12, 97, 97 + 12 + (k % 3)*5, k % 2 ? brass : '#b9893a', null, 0, 0.7);                 // shackles and cleats
-          F(a + 2, a + 16, 133, 133 + 10 + (k % 4)*3, k % 3 === 0 ? '#c8352e' : k % 3 === 1 ? '#2f6f7e' : '#e8e2d4', null, 0, 0.7);   // tins of paint and varnish
-          if(a < 100 || a > 330) F(a + 3, a + 15, 169, 169 + 14 + (k % 2)*6, k % 2 ? '#d8b276' : '#c9a64a', null, 0, 0.7);
-        }
         blockWordIn('MARINA CHANDLERY', 180, 500, 196, 218, 0.6, navy, null, 4);
         /* a ship's clock and a chart of the bay, over the counter's end */
         faceCircle(560, 0.6, 196, 24, '#f6f3ea', brass, 3); F(558, 562, 196, 212, dark, null, 0, 0.9); F(558, 574, 195, 198, dark, null, 0, 0.9);
@@ -71012,11 +71004,32 @@ function houseCanopy(fn){
       box(50, 210, 650, 740, 36, 44, shade(wood, 1.15), wood, woodD);
       [[80, 676], [120, 718], [160, 674], [190, 716], [130, 690]].forEach(([a, b], i) => lantern(a, b, 44, 1.3 + (i % 2)*0.3));
     }, 'table');
-    /* ---- THE LIFEJACKET RACK on the west wall: a rail and the jackets on it, orange and navy ---- */
-    thing(24, 62, 180, 470, 120, () => {
-      tube(30, 180, 112, 30, 470, 112, 2, steel); for(const b of [186, 464]) tube(30, b, 0, 30, b, 112, 1.6, steel);
+    /* ---- THE LIFEJACKET RACK on the west wall: its far post, the rail, the jackets on it (orange and navy, back to front), the near post; in
+       runs of 50 keyed at their start (against the wall: a long fixture is never one piece -- W28; the shop recipe's pass, 2026-11-30) ---- */
+    runPiece(items, 24, 62, 180, 470, 112, (s0, s1) => [solid(24, 62, s0, s1, 112, 'rack')], () => {
+      tube(30, 186, 0, 30, 186, 112, 1.6, steel); tube(30, 180, 112, 30, 470, 112, 2, steel);
       for(let b = 196, k = 0; b < 460; b += 26, k++){ const c = k % 3 === 2 ? navy : '#ff8a3a'; box(36, 54, b, b + 20, 52, 108, c, shade(c, 0.88), shade(c, 0.76)); F(36, 54, 96, 100, '#e8e2d4', null, 0, b + 20.3); }
-    }, 'rack');
+      tube(30, 464, 0, 30, 464, 112, 1.6, steel);
+    }, { alongB: true, pad: 3, keyStart: true, run: 50 });
+    /* ---- THE BACK SHELVES on the north wall (the shop recipe's pass: real shelves of goods, not paint on the wall): bay by bay -- its west
+       upright, its boards and what stands on them (brass shackles and cleats, tins of paint and varnish, lanterns, coils of rope), the next
+       upright in front; the lamp shelf the clerk fetches the spare lamp from is its west end (CHAND_ROOM.shelf, a 215). In runs of 50 keyed
+       at their start ---- */
+    { const A0 = 140, A1 = 520, B0 = 0, B1 = 34, zTop = 186, UA = i => A0 + (A1 - A0 - 4)*i/7;
+      runPiece(items, A0, A1, B0, B1, zTop, (s0, s1) => [solid(s0, s1, B0, B1, zTop, 'shelves')], () => {
+        F(A0, A1, 0, zTop, woodD, null, 0, 0.6);
+        for(let i = 0; i < 7; i++){ const u0 = UA(i) + 4, u1 = UA(i + 1); box(UA(i), u0, B0, B1, 0, zTop - 4, wood, woodD, shade(woodD, 0.85));
+          for(let r = 0; r < 4; r++){ const z = 4 + r*44; box(u0, u1, B0, B1, z - 4, z, shade(wood, 1.1), wood, woodD);
+            const n = 3, w = (u1 - u0 - 8)/n;
+            for(let k = 0; k < n; k++){ const a0 = u0 + 4 + k*w, ma = a0 + w/2, kind = (i + r + k) % 4;
+              if(kind === 0) box(a0 + 2, a0 + w - 2, 10, 26, z, z + 10 + (k % 2)*4, brass, shade(brass, 0.9), shade(brass, 0.8));           // shackles and cleats in a tray
+              else if(kind === 1){ const c = ['#c8352e', '#2f6f7e', '#e8e2d4'][(i + k) % 3]; cyl(ma, 18, z, z + 16, Math.min(6, w/2 - 1), c, shade(c, 1.1)); }   // a tin
+              else if(kind === 2 && r < 3) lantern(ma, 18, z, 1.2);
+              else { cyl(ma, 18, z, z + 6, Math.min(8, w/2 - 1), ropeD, rope); cyl(ma, 18, z + 6, z + 12, Math.min(8, w/2 - 1) - 1, ropeD, rope); } } } }
+        box(UA(7), UA(7) + 4, B0, B1, 0, zTop - 4, wood, woodD, shade(woodD, 0.85));
+        box(A0, A1, B0, B1, zTop - 4, zTop, shade(wood, 1.1), wood, woodD);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
     /* ---- A BIG ROPE REEL by the west wall, the coil on it, and a stack of fenders ---- */
     thing(26, 116, 520, 604, 70, () => {
       cyl(70, 562, 0, 5, 40, woodD); cyl(70, 562, 5, 60, 30, ropeD); cyl(70, 562, 60, 65, 40, woodD); for(let r = 0; r < 5; r++) tube(70, 562, 12 + r*10, 70 + 24, 562 + 10, 12 + r*10, 1.6, rope);
@@ -106939,6 +106952,7 @@ function twkTick(scene, ow){
   twkSlideTick(dt);
   { const to = R.gdTo || 0, st = dt/900; R.gdoor = to > (R.gdoor || 0) ? Math.min(to, (R.gdoor || 0) + st) : Math.max(to, (R.gdoor || 0) - st); }   // (the garage door, up and down)
   if(R.gid){ const p = walkPathAt(R.gid, now); if(!p || (p.there && !scene.visWorldPt(p.x, p.y, 120, 260))) R.gid = null; }
+  if(R.cops) twkCopsTick(scene, now, dt);
   for(const m of R.gang) if(m.run){ const p = walkPathAt(m.run, now); if(p){ m.x = p.x; m.y = p.y; m.th = p.th; m.mv = !p.there; if(p.there && (m.runIn || !scene.visWorldPt(p.x, p.y, 120, 260))) m.gone = true; } }   // (runIn: in through a door -- gone once there)
   R.gang = R.gang.filter(m => !m.gone);
   if(!ow || !scene.route) return;
@@ -107269,6 +107283,9 @@ function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return 
      point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
   if(TWK.stage === 'standoff' && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
     return twkLookDrawn(scene, x/n, y/n); }
+  /* (the police taking them: on the cruiser and the gang, till it pulls away) */
+  if(TWK.cops && !TWK.cops.leaving){ const C = TWK.cops, v = rescueVanAt(C, scene.time.now) || C.plan.P || C.door; let x = v.x, y = v.y, n = 1;
+    for(const m of TWK.gang){ x += m.x; y += m.y; n++; } return twkLookDrawn(scene, x/n, y/n); }
   /* (the win: between him and the garage's mouth, the door going up and Tipsey coming out to him) */
   if((TWK.stage === 'won' || ((TWK.stage === 'out' || TWK.stage === 'thanks') && TWK.house)) && scene.ow){ const Gd = TWK.house && TWK.house.garage, M = Gd ? Gd.mouth : TWK.house.gate;
     const Gw = TWK.won && TWK.won.g, gx = Gw ? Gw.x : scene.ow.px, gy = Gw ? Gw.y : scene.ow.py;
@@ -107280,7 +107297,7 @@ function twkLookDrawn(scene, x, y){
   const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
   return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
 }
-function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
+function twkCutK(){ if(TWK.cops && !TWK.cops.leaving) return 1.1; return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -107615,6 +107632,55 @@ function twkRestart(){
   const eta = typeof gpsNav !== "undefined" && gpsNav && gpsNav.etaMs > 0 ? gpsNav.etaMs : 0;
   R.deadline = scene.time.now + Math.max(TWK_CFG.rescueMs, eta*1.5);
 }
+/* THE POLICE TAKE THEM AWAY (Sir, 2026-11-30: "lets have the cops come after we select who we want to play as and take the tweakers away in the back
+   of a police car"): once the player has picked, a cruiser pulls up at the kerb by the house (the police call's own drive in: rescueVanPlan,
+   rescueVanAt); two officers get out and go to the three where they lie, one at a time -- each picked up, walked to the cruiser's back door with an
+   officer behind, hands behind their back, and in; the officers back in, and it drives away. The gang lie down till their officer reaches them */
+const TWK_COPS = { v: 0.07, liftMs: 700, inMs: 350 };
+function twkCopsCall(scene){
+  const R = TWK, Hs = R.house; if(!Hs || !R.gang.length) return;
+  let x = 0, y = 0; for(const m of R.gang){ x += m.x; y += m.y; } x /= R.gang.length; y /= R.gang.length;
+  const plan = rescueVanPlan(scene, x, y); if(!plan){ R.gang.forEach(m => { m.fp = null; m.runIn = true; m.run = { pts: [{ x: m.x, y: m.y }, Hs.gate, Hs.step, Hs.inside], t0: scene.time.now + 700, v: TWK_WIN.limpV, th0: m.th }; }); return; }
+  const now = scene.time.now, seed = 0x5e11, door = rescueDoorPt(plan);
+  R.cops = { plan, t0: now, ts: now, u0: 0, rate: 1, crew: { leaveMs: 1e12 }, seed, door,
+             offs: [0, 1].map(i => ({ i, x: door.x, y: door.y, th: 0, mv: false, out: false, job: null, seed: seed + i*7 })), queue: R.gang.slice(), parkedAt: RESCUE_VAN.fallMs + (plan.driveMs || RESCUE_VAN.driveMs) + RESCUE_VAN.parkMs };
+  R.gang.forEach(m => { m.fp = fightPose('down', 0); m.runIn = false; m.run = null; });
+}
+function twkCopsTick(scene, now, dt){
+  const R = TWK, C = R.cops, u = rescueClock(C, now);
+  /* (a cut: the player held and the bars down while they are taken; let go as the cruiser pulls away) */
+  if(!C.leaving && scene.ow){ scene.ow.vel = 0; if(!C.bars){ C.bars = true; cineBars(true); } }
+  if(u < C.parkedAt) return;
+  const door = C.door, V = TWK_COPS.v;
+  for(const o of C.offs){
+    if(!o.out){ if(u > C.parkedAt + o.i*400){ o.out = true; } else continue; }
+    if(!o.job){ const m = C.queue.shift(); if(m){ o.job = { m, ph: 'to' }; m.fp = fightPose('down', 0); } else o.job = { ph: 'home' }; }
+    const J = o.job;
+    if(J.ph === 'to'){ const m = J.m, tx = m.x + Math.cos(m.th)*30, ty = m.y + Math.sin(m.th)*30;   // (at his feet)
+      if(twkStepOn(scene, o, tx, ty, V*1.3, dt)){ o.mv = false; o.th = Math.atan2(m.y - o.y, m.x - o.x); J.ph = 'lift'; J.t0 = now; } }
+    else if(J.ph === 'lift'){ const m = J.m, k = (now - J.t0)/TWK_COPS.liftMs;
+      m.fp = k < 1 ? fightPose('getup', k) : { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] };   // (up, hands behind his back)
+      if(k >= 1){ J.ph = 'walk'; m.mv = false; } }
+    else if(J.ph === 'walk'){ const m = J.m;
+      /* he walks to the back door, his officer a step behind him */
+      const at = twkStepOn(scene, m, door.x, door.y, V, dt); m.mv = !at; m.fp = { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] };
+      const bx = m.x - Math.cos(m.th)*26, by = m.y - Math.sin(m.th)*26; o.x = bx; o.y = by; o.th = m.th; o.mv = m.mv;
+      if(at){ J.ph = 'in'; J.t0 = now; } }
+    else if(J.ph === 'in'){ if(now - J.t0 > TWK_COPS.inMs){ J.m.gone = true; o.job = null; if(typeof sfxThump === "function") sfxThump(0.15); } }
+    else if(J.ph === 'home'){ if(twkStepOn(scene, o, door.x, door.y, V*1.3, dt)){ o.mv = false; o.inCar = true; } }
+  }
+  /* all in, both back in: away */
+  if(!C.leaving && C.offs.every(o => o.inCar) && !R.gang.length){ C.leaving = true; C.crew.leaveMs = u + 300; cineBars(false); }
+  if(C.leaving && !rescueVanAt(C, now)) R.cops = null;
+}
+function twkCopsQueue(scene, now, queuePerson, layerFor){
+  const C = TWK.cops; if(!C) return;
+  const v = rescueVanAt(C, now), anyOut = C.offs.some(o => o.out && !o.inCar);
+  const pcab = { rider: anyOut ? null : trafficDriverLook("policecar", C.seed) };
+  if(v && scene.visProp("tipseyvan", v.x, v.y, v.z || 0)) queuePerson(v.x, v.y, (g, tt) => scene.drawProp(layerFor(v.x, v.y), "policecar", v.x, v.y, tt || now, v.fdir, v.z || 0, v.wheel, null, { strobe: 0, cabin: pcab }));
+  for(const o of C.offs){ if(!o.out || o.inCar || !scene.visProp("officer", o.x, o.y, 0)) continue;
+    queuePerson(o.x, o.y, (g, tt) => scene.drawOfficer(layerFor(o.x, o.y), o.x, o.y, 0, o.th - Math.PI/2, "post", o.seed, tt || now, { liftT: 0, walk: o.mv })); }
+}
 function twkFace(scene, ow, now){
   const R = TWK, lead = R.gang.slice().sort((a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py))[0];
   R.stage = 'face'; R.deadline = 0; ow.vel = 0; cineBars(true); twkNavClear(scene);   // (in time: THE CLOCK stops)
@@ -107661,7 +107727,8 @@ function twkFinish(as){
   collectCard([], "Tweaker Trouble: Tipsey's free! " + (first ? "The Tweaker skins for Tipsey and Gideon are yours: coming soon." : "Gideon found him by his SOS again."));
   const G = { x: ow.px, y: ow.py, th: ow.yaw }, Hs = R.house;
   /* (won: the three pick themselves up and limp back into the house, through its door) */
-  if(R.won && Hs){ R.gang.forEach((m, i) => { m.fp = null; m.kd0 = null; m.runIn = true; m.run = { pts: [{ x: m.x, y: m.y }, Hs.gate, Hs.step, Hs.inside], t0: now + 700 + i*500, v: TWK_WIN.limpV, th0: m.th }; }); R.won = null; }
+  /* (won: they stay down where they lie, and the police come for them -- twkCops) */
+  if(R.won && Hs){ R.won = null; twkCopsCall(scene); }
   const dir = (G.x - Hs.gate.x)*Hs.T.x + (G.y - Hs.gate.y)*Hs.T.y >= 0 ? 1 : -1, lane = edgePt(Hs.e, Hs.al, 100);
   const away = (from, th0, v) => ({ pts: [{ x: from.x, y: from.y }, { x: lane.x + Hs.T.x*dir*120, y: lane.y + Hs.T.y*dir*120 }, { x: lane.x + Hs.T.x*dir*2600, y: lane.y + Hs.T.y*dir*2600 }], t0: now + 500, v, th0 });
   if(as === 'gideon'){
@@ -107756,6 +107823,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
       if(S.strip.wheels === false) for(const [f, s2] of [[-30, -52], [-12, -60], [6, -54], [-22, -70], [0, -72], [18, -66]]){ const q = off(f, s2);
         queuePerson(q.x, q.y, () => { const lg = layerFor(q.x, q.y), c = scene.W(q.x, q.y, 0), K = scene.K; lg.fillStyle(0x1c1d20, 1); lg.fillEllipse(c.x, c.y - 2*K, 18*K, 9*K); lg.fillStyle(0x8a8e94, 1); lg.fillEllipse(c.x, c.y - 3*K, 6*K, 3*K); }); }
       queuePerson(S.x, S.y, () => scene.drawTipseyParked(layerFor(S.x, S.y), S.x, S.y, S.a, S.z, null, null, S.strip)); } }
+  twkCopsQueue(scene, now, queuePerson, layerFor);   // (the police taking them away: TWK_COPS)
   /* GIDEON LETTING HIM OUT (the win: R.won.g) -- out of the garage queued at his place, or just after the open garage near its mouth (as Tipsey) */
   { const Gw = R.won && R.won.g, Gd = R.house && R.house.garage;
     if(Gw && !twkInGarage(Gw)){ let kx = Gw.x, ky = Gw.y;
@@ -121267,7 +121335,10 @@ class WorldScene extends Phaser.Scene {
        ghosted over the room while he is in it) */
     const kRest = skH*(SHELL_GHOST + (1 - SHELL_GHOST)*skW), kWing = skW;                                   // (the wing stands clear of the hall's room, behind it: not ghosted while he is in the Port Office)
     this._wkRest = { fr: this._wkFr, d: hd };                                    // (the hall's depth: the chandlery's room is drawn under it too, never over it: walkinThrough)
-    if(kRest > 0.002) (hpk && hpk.walkin ? this.walkinShellQ(vq, hpk) : vq).push({ depth: hd, fn: kRest < 0.999 ? (g) => this.withFade(g, kRest, () => piece('rest')(g)) : piece('rest') });
+    /* (while he is in the chandlery the hall's ghost goes UNDER its room, never over it: it stood over the counter on screen -- the shop recipe's
+       pass, 2026-11-30; W31: what stands over a room is drawn under it, faint) */
+    const hdRest = skW < 0.999 ? -1e12 : hd;
+    if(kRest > 0.002) (hpk && hpk.walkin ? this.walkinShellQ(vq, hpk) : vq).push({ depth: hdRest, fn: kRest < 0.999 ? (g) => this.withFade(g, kRest, () => piece('rest')(g)) : piece('rest') });
     if(kWing > 0.002) (cpk && cpk.walkin ? this.walkinShellQ(vq, cpk) : vq).push({ depth: hd - 0.01, fn: kWing < 0.999 ? (g) => this.withFade(g, kWing, () => piece('wing')(g)) : piece('wing') });      // (the chandlery's shell: its room is drawn under this piece, seen through its holes: walkinThrough)
     if(ent && ent.lamps) this.queueLandmarkLamps(vq, ent, (a, b) => ({ x: B.x0 + a, y: B.y1 + b }), 1);
     /* the watch room at night: its glass lit warm, front and east (the watch is kept round the clock) */
@@ -122287,7 +122358,7 @@ class WorldScene extends Phaser.Scene {
         /* THE RIVER'S MARSH (marshCells): damp sand under all of it, then the grass mats, the pools (a shore, water, a glint), the
            reeds (a clump of blades, a few seed heads) -- on the sand, either side of the channel */
         { const MC = marshCells(r.grid), cxm = this.camX, cym = this.camY, span = (this.vpW() + this.vpH())/this.K*1.2;
-          drawMarshFan(this, g, onScreen, r.grid);   // (the river's water spread over the sand at its mouth)
+          drawMarshFan(this, g, onScreen, r.grid, 'rim');   // (the wet rim round the mouth's shallows)
           if(MC.length && Math.abs(MC[0].y - cym) < span + 4*BLOCK){
             const vis = MC.filter(c => Math.abs(c.x - cxm) < span && Math.abs(c.y - cym) < span);
             const fan = (pts, z, col, al) => { const P = pts.map(p => this.W(p.x, p.y, z)); if(!onScreen(P)) return; let ax = 0, ay = 0; for(const p of pts){ ax += p.x; ay += p.y; }
@@ -122297,9 +122368,10 @@ class WorldScene extends Phaser.Scene {
             for(const c of vis) if(c.kind === 'grass' || c.kind === 'reeds'){ fan(marshBlob(c, 20), 0.07, 0xa4a76a, 0.9); fan(marshBlob(c, -c.r*0.35), 0.08, 0x8f985c, 0.9); }
             for(const c of vis) if(c.kind === 'pool'){ fan(marshBlob(c, 25), 0.07, 0x9a8f63); fan(marshBlob(c, 0), 0.08, 0x86bfd3); fan(marshBlob(c, -c.r*0.4), 0.09, 0x74b2cb);
               const q = this.W(c.x - c.r*0.2, c.y - c.r*0.25, 0.1); g.fillStyle(0xe6f4f8, 0.7); g.fillEllipse(q.x, q.y, c.r*0.5*this.K, c.r*0.12*this.K); }
+            drawMarshFan(this, g, onScreen, r.grid, 'water');   // (the river's water spread over the sand at its mouth, over the marsh under it)
             /* the reeds and the grass's tufts: blades up from the mat, seed heads on the reeds */
             g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);
-            for(const c of vis){ if(c.kind !== 'reeds' && c.kind !== 'grass') continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
+            for(const c of vis){ if(c.sub || (c.kind !== 'reeds' && c.kind !== 'grass')) continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
               for(let i = 0; i < n; i++){ const a = c.rot + i*2.4, rr = c.r*0.45*((i*37 % 10)/10), bx = c.x + Math.cos(a)*rr, by = c.y + Math.sin(a)*rr*0.85, h = H*(0.7 + 0.3*((i*53 % 10)/10)), lean = ((i % 3) - 1)*10;
                 const A = this.W(bx, by, 0.1), T = this.W(bx + lean, by - lean*0.5, h); g.lineBetween(A.x, A.y, T.x, T.y);
                 if(c.kind === 'reeds' && i % 3 === 0){ g.fillStyle(0x6b4a2c, 1); g.fillEllipse(T.x, T.y, 3*this.K, 9*this.K); } } } } }
@@ -164411,18 +164483,23 @@ function marshCells(grid){
   if(_marsh && _marsh.grid === grid) return _marsh.list;
   const list = [], RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand);
   if(!r){ _marsh = { grid, list }; return list; }
-  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 3.0*B, x1 = Math.min(cx + 3.0*B, NC_LAGOON.x0*B - 200);   // (widened: Sir, 2026-11-30 "lets widen the marsh")
+  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 3.0*B, x1 = NC_LAGOON.x1*B + 0.9*B;   // (east: on round Driftwood Lagoon -- Sir, 2026-11-30 "wider on the right side wrapping this pond")   // (widened: Sir, 2026-11-30 "lets widen the marsh")
   for(let y = y0; y < r.y + r.len; y += M.cell) for(let x = x0; x < x1; x += M.cell){
     const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
     const aa = jy - r.y, lipW = RR.WH + RIVER.depth*1.1*Math.max(0, 1 - aa/r.len) + 40, lipE = RR.WH + 50;   // (to the channel's lip: the west's sand slope, the east's edge)
     const d = Math.abs(jx - cx), sz = M.cell*0.6; if(d < (jx < cx ? lipW : lipE) + sz*0.5) continue;
-    const fw = marshFanW(r, RR, jx < cx ? -1 : 1, aa); if(fw > 0 && d < (jx < cx ? lipW : lipE) + fw + sz*0.3) continue;   // (none in the mouth's shallows)
+    const fw = marshFanW(r, RR, jx < cx ? -1 : 1, aa), sub = fw > 0 && d < (jx < cx ? lipW : lipE) + fw;   // (in the mouth's shallows: under the water, seen through it -- Sir, 2026-11-30)
     const wl = coastSeaY(grid, jx); if(jy > wl - M.sea) continue;
-    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = 1 - mtSm(0.2*B, reach, d - (jx < cx ? lipW : lipE)), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
+    if(ncLagoonWet(grid, jx, jy, 70)) continue;                                                  // (not in the lagoon)
+    /* how near the lagoon's shore: within its span, off its edge; past its ends, off its tip */
+    const LG = NC_LAGOON, lx = Math.max(LG.x0*B, Math.min(LG.x1*B, jx)), la = ncLagoonAt(grid, Math.max(LG.x0*B + 0.3*B, Math.min(LG.x1*B - 0.3*B, jx)));
+    const dLag = la ? Math.hypot(jx - lx, Math.max(0, Math.abs(jy - la.y) - la.h)) : 1e9;
+    const nearLag = jx > cx ? (1 - mtSm(0.1*B, 1.3*B*(0.7 + 0.5*(0.5 + 0.5*mtFbm(jx/1600, jy/1600, 427, 2))), dLag)) : 0;
+    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = Math.max(1 - mtSm(0.2*B, reach, d - (jx < cx ? lipW : lipE)), nearLag, jx > cx ? 1 - mtSm(LG.x1*B - 0.6*B, LG.x1*B + 0.8*B, jx) : 0) /* (east of the channel, the whole beach to the lagoon's end, boardwalk to waterline: Sir, 2026-11-30 "all this should be marsh") */, n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
     if(k < M.keep) continue;
     const roll = mtH2(Math.round(jx), Math.round(jy), 411), rot = roll*Math.PI*2, wet = 1 - mtSm(0, 700, wl - jy);   // (wet: 1 at the waterline)
     const kind = wet > 0.4 ? (roll < 0.45 ? 'pool' : 'damp') : k > 1.05 && roll < 0.2 ? 'pool' : roll < 0.55 ? 'grass' : roll < 0.8 ? 'damp' : 'reeds';   // (by the water: wet sand and tide pools)
-    list.push({ x: jx, y: jy, r: M.cell*(0.3 + 0.3*mtH2(Math.round(jx), Math.round(jy), 413))*(kind === 'pool' ? 1.2 : 1), kind, rot, seed: Math.floor(roll*1e6) });
+    list.push({ sub, x: jx, y: jy, r: M.cell*(0.3 + 0.3*mtH2(Math.round(jx), Math.round(jy), 413))*(kind === 'pool' ? 1.2 : 1), kind: sub ? (roll < 0.6 ? 'grass' : 'damp') : kind, rot, seed: Math.floor(roll*1e6) });
   }
   _marsh = { grid, list }; return list;
 }
@@ -164442,12 +164519,13 @@ function marshFanPolys(grid){
   for(const sd of [-1, 1]){ const inner = [], outer = [], rim = [];
     for(let k = 0; k <= N; k++){ const a = a0 + (r.len - a0)*k/N, y = r.y + a, wl = coastSeaY(grid, r.x + sd*600) + 250, w = marshFanW(r, RR, sd, a), base = marshLip(r, RR, sd, a);
       inner.push({ x: r.x + sd*(RR.WH - 30), y: Math.min(y, wl) }); outer.push({ x: r.x + sd*(base + w), y: Math.min(y, wl) }); rim.push({ x: r.x + sd*(base + w + 70), y: Math.min(y, wl) }); }
-    out.push({ pts: inner.concat(rim.slice().reverse()), col: 0xc9b480, al: 0.8 }, { pts: inner.concat(outer.slice().reverse()), col: 0x86bfd3, al: 1 }); }
+    out.push({ rim: true, pts: inner.concat(rim.slice().reverse()), col: 0xc9b480, al: 0.8 }, { pts: inner.concat(outer.slice().reverse()), col: 0x86bfd3, al: 1 }); }
   return out;
 }
-function drawMarshFan(S, g, onScreen, grid){
-  for(const pc of marshFanPolys(grid)){ const P = pc.pts.map(p => S.W(p.x, p.y, 0.12)); if(!onScreen(P)) continue;
-    for(let k = 0; k + 1 < P.length/2; k++){ const n = P.length, q = [P[k], P[k + 1], P[n - 2 - k], P[n - 1 - k]]; S.quadOn(g, q, pc.col, pc.al); } }
+function drawMarshFan(S, g, onScreen, grid, layer){
+  for(const pc of marshFanPolys(grid)){ if(!!pc.rim !== (layer === 'rim')) continue; const al = pc.rim ? pc.al : 0.55;   // (the water a light tint: the sand and grass seen under it, as the breakwaters' stones are)
+    const P = pc.pts.map(p => S.W(p.x, p.y, 0.12)); if(!onScreen(P)) continue;
+    for(let k = 0; k + 1 < P.length/2; k++){ const n = P.length, q = [P[k], P[k + 1], P[n - 2 - k], P[n - 1 - k]]; S.quadOn(g, q, pc.rim ? pc.col : 0x5aa6cc, al); } }
 }
 /* its blob: a wobbly ring round a cell */
 function marshBlob(c, out = 0, n = 16){ const pts = []; for(let i = 0; i < n; i++){ const a = c.rot + i/n*Math.PI*2, w = 0.84 + 0.1*Math.sin(a*2 + c.seed*0.001) + 0.06*Math.sin(a*5 + c.seed*0.003);
@@ -166887,6 +166965,64 @@ const PH_PLAN = {
    on the mat before the counter and the clerk brings the spare lamp (lhTick). The shell is the wing (its own cached piece,
    queueHarborHouse: faded off as he goes in), the hall ghosted. The room keeps the chandlery's hours (8 to 6), kept open for
    the run while it has him fetching the lamp. */
+/* THE CHANDLERY'S CUSTOMERS (the shop recipe's pass, 2026-11-30; Low Tide Records' way: reach ONCE, then do something with it): they look
+   at the lanterns on their table, the lifejackets on the rack, the rope, the back shelves or the charts; some take a lantern, a lifejacket,
+   a coil of rope or a tin of varnish -- pay at the counter and go out of the door with it */
+const CHD_SHOW = ['lanterns', 'jackets', 'rope', 'shelves', 'charts'];
+const CHD_TAKE = { lanterns: 'lantern', jackets: 'jacket', rope: 'rope', shelves: 'tin' };
+function chdHold(s){
+  if(s._chdH && s._chdH.v === s.visit) return s._chdH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
+  return (s._chdH = { v: s.visit,
+    /* a brass lantern by its ring, at their side: the base, the glass, the cap, the ring */
+    lantern: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1] - 20;
+      hull(g, at, box(x - 4, x + 4, f - 4, f + 4, h, h + 2.5), 0x3b4248); hull(g, at, box(x - 3.2, x + 3.2, f - 3.2, f + 3.2, h + 2.5, h + 13), 0xf4ce78);
+      hull(g, at, box(x - 4.4, x + 4.4, f - 4.4, f + 4.4, h + 13, h + 15.5), 0xc9a64a); hull(g, at, box(x - 0.5, x + 0.5, f - 0.5, f + 0.5, h + 15.5, h + 20), 0xc9a64a); },
+    /* a lifejacket held up before them, orange, its white band */
+    jacket: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 8;
+      hull(g, at, box(-8, 8, f - 2.5, f + 2.5, h, h + 22), 0xff8a3a); hull(g, at, box(-8.2, 8.2, f + 2.5, f + 2.8, h + 15, h + 18), 0xe8e2d4); },
+    /* a coil of rope over the forearm */
+    rope: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
+      hull(g, at, ring(0, f, h - 3, 9).concat(ring(0, f, h + 3, 9)), 0xd8b276); hull(g, at, ring(0, f, h + 3.2, 4.5), 0xb98a4e); },
+    /* a tin of varnish in a hand */
+    tin: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1] - 4;
+      hull(g, at, ring(0, f, h, 3.6).concat(ring(0, f, h + 9, 3.6)), 0x2f6f7e); hull(g, at, ring(0, f, h + 9, 3.6).concat(ring(0, f, h + 10, 3.2)), 0xc9a64a); } });
+}
+function chdBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }
+  if(m.look && CHD_TAKE[m.look] && m.item && !m.got) m.got = true;
+  if(m.got && !m.paid){ if(look('till')){ m.atTill = true; m.dwell = 5000 + rnd()*3000; return true; } m.until = now + 1500; return true; }
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1){ const id = CHD_SHOW[Math.floor(rnd()*CHD_SHOW.length)];
+    if(rnd() < 0.85 && look(id)){ m.item = CHD_TAKE[id] && rnd() < 0.5 ? CHD_TAKE[id] : null; m.dwell = 7000 + rnd()*6000; return true; } return false; }
+  if(m.n <= 3) return false;
+  return leave();
+}
+function chdCarry(P, H, it){ if(it === 'lantern'){ P.lift = [0.08, 0.12]; P.bend = [0.2, 0.3]; } else if(it === 'jacket'){ P.lift = [0.26, 0.26]; P.bend = [1.1, 1.15]; } else { P.lift = [0.1, 0.24]; P.bend = [0.2, 1.25]; } P.hold = H[it]; }
+function chdPose(s, m, now, P){
+  if(s.look !== 'visitor') return;
+  const H = chdHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(m.look && CHD_TAKE[m.look] && !m.path && m.item && !m.got){
+    if(since < 1600){ const k = Math.sin(Math.PI*since/1600); P.lift = [0.1, 0.4 + 0.4*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = 0.25; return; }
+    chdCarry(P, H, m.item); return; }
+  if(m.item && m.got){ chdCarry(P, H, m.item); P.headTurn = 0; return; }
+  if(m.look && !m.path){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.25]; P.headTilt = m.look === 'charts' ? 0.4 : 0.15; P.headTurn = 0; return; }
+}
+function chdDrawState(s, m, now, q){
+  if(m.moving && s.look === 'visitor' && m.item && m.got && (m.paid || s._day !== 'leaving')){ const P = {}; chdCarry(P, chdHold(s), m.item); q.pose = P; }
+}
 const CHAND_ROOM = { W: 680, D: 1010, LH: 66, door: 340,
   counter: [400, 650, 570, 614], till: [560, 590],                  // the service counter (its front south), the till on it
   clerk: [525, 530, Math.PI/2, 7000, true],                         // her post behind it, looking out over it
@@ -166894,7 +167030,7 @@ const CHAND_ROOM = { W: 680, D: 1010, LH: 66, door: 340,
   mat: [350, 720],                                                  // the mat before the counter in the door's lane: his bay
   lamp: [215, 70] };
 const CHAND_IN = walkinDefine({ name: 'Marina Chandlery Interior', from: 'Pelican Harbor', x0: 600000, y0: 400000,
-  lab: [PH_PLAN.WA0 + 30, PH_PLAN.HA0 - 30, PH_PLAN.WB + 30, PH_PLAN.HB - 30], door: { a: PH_PLAN.DOOR_A, b: PH_PLAN.HB, half: 55 }, H: 230, out: 75, apron: 40, glass: 45,
+  lab: [PH_PLAN.WA0 + 30, PH_PLAN.HA0 - 30, PH_PLAN.WB + 30, PH_PLAN.HB - 30], door: { a: PH_PLAN.DOOR_A, b: PH_PLAN.HB, half: 55 }, H: 230, out: 75, apron: 40, glass: -14,   // (in the doorway before he is taken in -- W32; was 45, at the glass: the shop recipe pass, 2026-11-30)
   body: [[PH_PLAN.WA0, PH_PLAN.HA0, PH_PLAN.WB, PH_PLAN.HB]],
   /* (seen through, W11: the glazed doorway and the two shop windows, on the wall's face) */
   openings: [{ lab: [[PH_PLAN.DOOR_A - 55, PH_PLAN.HB + 0.6], [PH_PLAN.DOOR_A + 55, PH_PLAN.HB + 0.6]], z: [0, 162] },
@@ -166904,10 +167040,22 @@ const CHAND_IN = walkinDefine({ name: 'Marina Chandlery Interior', from: 'Pelica
 walkinStaff('Marina Chandlery Interior', [
   { id: 'clerk', role: 'chandlery clerk', seed: 0xc4a3, U: CHANDLERY_UNIFORM, fixed: true, keys: true, lookFn: () => lhLooks().clerk,
     posts: [CHAND_ROOM.clerk, [585, 524, Math.PI/2 + 0.5, 4000, true], [470, 526, Math.PI/2 - 0.4, 3600, true]],
-    away: () => !!LH.clerk, awayAt: now => lhClerkAt(now) }
+    away: () => !!LH.clerk, awayAt: now => lhClerkAt(now) },
+  /* (its customers, the street's own -- the shop recipe's pass, 2026-11-30: it had only its clerk) */
+  { id: 'customer-1', role: 'customer', seed: 0xc4b1, look: 'visitor', life: 'browse', only: CHD_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0xc4b2, look: 'visitor', life: 'browse', only: CHD_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0xc4b3, look: 'visitor', life: 'browse', only: CHD_SHOW },
 ]);
-POCKETS.find(q => q.name === CHAND_IN.name).doors[0].drive = CHAND_ROOM.mat;          // (where he drives himself in to, the order's mat: pocketAutoIn, the Lighthouse Run)
-walkinLife('Marina Chandlery Interior', { keep: [[285, 395, 0, 1010]], looks: [] });
+POCKETS.find(q => q.name === CHAND_IN.name).doors[0].drive = CHAND_ROOM.mat;
+POCKETS.find(q => q.name === CHAND_IN.name).place = 'Marina Chandlery';   // (its own name, not the harbor house's: its goodwill, its ban, its deliveries -- the Port Office is the house's other room)          // (where he drives himself in to, the order's mat: pocketAutoIn, the Lighthouse Run)
+walkinLife('Marina Chandlery Interior', { keep: [[285, 395, 0, 1010]], looks: [
+  { id: 'lanterns', spots: [[130, 790, -Math.PI/2], [236, 696, Math.PI]] },
+  { id: 'jackets', spots: [[96, 250, Math.PI], [96, 400, Math.PI]] },
+  { id: 'rope', spots: [[160, 560, Math.PI]] },
+  { id: 'shelves', spots: [[300, 90, -Math.PI/2], [440, 90, -Math.PI/2]] },
+  { id: 'charts', spots: [[530, 506, -Math.PI/2]] },
+  { id: 'till', spots: [[480, 652, -Math.PI/2], [560, 652, -Math.PI/2]] },
+], browseNext: chdBrowseNext, pose: chdPose, drawState: chdDrawState });
 
 /* ==================== INSIDE THE HARBOR HOUSE'S HALL: THE PORT OFFICE (Sir, 2026-11-12: "the pelican harbor building ... needs an
    improvement pass ... and it also needs an interior so we can see through the windows") ====================
