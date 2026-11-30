@@ -36179,11 +36179,20 @@ function lrHold(s){
       { const shX = (at.hipR || 8)*1.02, shH = (at.shoulderZ || at.hipH + 30) + 1, band = (A, B) => { const o = []; for(const q of [A, B]) for(const dx of [-1.3, 1.3]) for(const dh of [-1.3, 1.3]) for(const dfv of [-0.5, 0.5]) o.push([q[0] + dx, q[1] + dfv, q[2] + dh]); return o; };
         const run = (from, sx) => { const top = [sx*shX*0.8, 2, shH], mid = [(from[0] + top[0])/2, 8.5, (from[2] + top[2])/2]; hull(g, at, band(from, mid), 0x2a2c30); hull(g, at, band(mid, top), 0x1e2024); };
         run(on(25.5, 0, 1.2), -sd); run(on(-12.6, 0, 1.2), sd); }
-      hull(g, at, bout(0, 12.6, 2), 0xd8782c); hull(g, at, bout(7.5, 9.2, 2.02), 0xd8782c); hull(g, at, bout(17, 9.6, 2), 0xe8923a);
+      /* (ITS VOLUME, as the spare's on its stand -- Sir, 2026-11-30: "the guitar that is being played needs to match with the same volume": each
+         bout a solid, its rim from its face (2 out of his front) back 6 into him in the side's darker tone, all three rims before any face;
+         then the faces in one colour) */
+      const rim = (t, r) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; o.push(on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, -4.5), on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, 2)); } return o; };
+      const face = (t, r) => { const o = []; for(let k = 0; k < 16; k++){ const a = k/16*Math.PI*2; o.push(on(t + Math.cos(a)*r, Math.sin(a)*r*0.95, 2)); } return o; };
+      const BOUTS = [[0, 12.6], [7.5, 9.2], [17, 9.6]];
+      for(const [t, r] of BOUTS) hull(g, at, rim(t, r), 0x9a4a18);
+      for(const [t, r] of BOUTS) hull(g, at, face(t, r), 0xd8782c);
       hull(g, at, bout(13, 3.3, 0.2).map((q, k) => on(13 + Math.cos(Math.floor(k/2)/16*Math.PI*2)*3.3, Math.sin(Math.floor(k/2)/16*Math.PI*2)*3.2, 2.2)), 0x2a1c14);
       hull(g, at, [on(-4.8, -5.4, 2), on(-4.8, 5.4, 2), on(-2.8, -5.4, 2.7), on(-2.8, 5.4, 2.7)], 0x3a2a1c);
-      hull(g, at, cube(n0, 1.6).concat(cube(pt(L), 1.3)), 0x3a2a1c);
-      hull(g, at, cube(pt(L), 1.3).concat(cube(pt(L + 7), 1.9)), 0x2a1c14); 
+      /* (the neck and head the same: the solid in the side's tone, its fingerboard face over it) */
+      const fwd = q => [q[0] + e3[0]*s3*1.1, q[1] + e3[1]*s3*1.1, q[2] + e3[2]*s3*1.1];
+      hull(g, at, cube(n0, 1.8).concat(cube(pt(L), 1.5)), 0x24180e); hull(g, at, cube(fwd(n0), 1.3).concat(cube(fwd(pt(L)), 1.1)), 0x4a3424);
+      hull(g, at, cube(pt(L), 1.5).concat(cube(pt(L + 7), 2.1)), 0x1c1410); hull(g, at, cube(fwd(pt(L)), 1.1).concat(cube(fwd(pt(L + 7)), 1.6)), 0x3a2a1c); 
       /* HIS FRETTING HAND CLOSED ROUND THE NECK (Sir, 2026-11-30: "let's fix the neck hand so he is holding it"): his forearm ends behind
          the neck, so the hand is drawn here, on it -- the palm and fingers wrapped over the neck's front at his hand's place on the line, the
          knuckles a darker ridge along the top, the thumb's tip showing below */
