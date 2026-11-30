@@ -112055,7 +112055,12 @@ function twkFightUi(on){
     for(const b of el.querySelectorAll('button')){ const k = b.dataset.k;
       const dn = e => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); twkFightBtn(k, true); }, up = e => { e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); twkFightBtn(k, false); };
       b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
-      for(const ev of ['touchstart', 'touchend', 'mousedown', 'click']) b.addEventListener(ev, e => e.stopPropagation()); }
+      for(const ev of ['touchstart', 'touchend', 'touchmove', 'mousedown', 'click', 'dblclick']) b.addEventListener(ev, e => { e.stopPropagation(); if(ev !== 'mousedown' && e.cancelable) e.preventDefault(); }, { passive: false }); }   // (and no page zoom: below)
+    /* (NO PAGE ZOOM WHILE HE FIGHTS -- Sir, 2026-11-30, the iPad: "the view gets to tight during the fight": Safari took a quick second tap of
+       Punch as a double-tap and zoomed the whole page in. The touches on the buttons and round them are the fight's: their default is stopped,
+       which is what Safari's double-tap zoom and its pinch hang on) */
+    for(const ev of ['touchstart', 'touchend', 'touchmove', 'dblclick']) el.addEventListener(ev, e => { if(e.cancelable) e.preventDefault(); }, { passive: false });
+    for(const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => { if(TWK.stage === 'brawl' && e.cancelable) e.preventDefault(); }, { passive: false });
     const keys = { j: 'punch', k: 'kick', l: 'block' };
     window.addEventListener('keydown', e => { const k = keys[(e.key || '').toLowerCase()]; if(k && TWK.stage === 'brawl' && !e.repeat){ twkFightBtn(k, true); } });
     window.addEventListener('keyup', e => { const k = keys[(e.key || '').toLowerCase()]; if(k && TWK.stage === 'brawl') twkFightBtn(k, false); }); }
