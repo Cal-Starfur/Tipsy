@@ -136404,9 +136404,15 @@ class WorldScene extends Phaser.Scene {
       /* one smooth tube (Sir, 2026-11-30: "i dont like that its so many segments" -- it was a string of discs): the centre line in screen
          space, a ribbon round it as wide as the tail there with round joints, in its shade; then a narrower lit strip along its top. A few
          dark rings, each a stretch of the same ribbon. Far stretches first */
-      const C = CAT, rb = build.torsoD/2, N = LOD === 2 ? 8 : 22, sway = (walkPhase || 0)*3, K = this.K, P = [];
-      for(let i = 0; i <= N; i++){ const u = i/N, a = 7*u*u + sway*u, b = -rb*0.8 - 3 - 19*u, h = hipH + 3 - 58*u + 50*u*u;
-        P.push({ p: G(a, b, h), dep: (a*cs - b*sn) + (a*sn + b*cs), r: (4.1 - 1.1*u + (u > 0.88 ? 0.3 : 0))*K, ring: [[0.36, 0.45], [0.58, 0.67], [0.79, 0.87], [0.95, 1.01]].some(([u0, u1]) => u >= u0 && u < u1) }); }
+      /* LONG AND BUSHY (Sir, 2026-11-30: "i want his tail to be longer and bushier"): down his back almost to the ground behind his boots,
+         then out and up at the end -- a cubic through four points; thick, fullest past the middle, its edge tufted (each point's width
+         nudged in and out, so the outline is fur, not a pipe) */
+      const C = CAT, rb = build.torsoD/2, N = LOD === 2 ? 10 : 30, sway = (walkPhase || 0)*3, K = this.K, P = [];
+      const Q = [[0, -rb*0.8 - 2, hipH + 2], [2, -rb - 10, hipH - 22], [4, -rb - 7, 9], [13, -rb - 28, 22]];
+      for(let i = 0; i <= N; i++){ const u = i/N, v = 1 - u, w = [v*v*v, 3*v*v*u, 3*v*u*u, u*u*u], c = k => w[0]*Q[0][k] + w[1]*Q[1][k] + w[2]*Q[2][k] + w[3]*Q[3][k];
+        const a = c(0) + sway*u, b = c(1), h = c(2), tuft = LOD ? 1 : 1 + 0.09*(i % 2 ? 1 : -1)*Math.min(1, u*6);
+        P.push({ p: G(a, b, h), dep: (a*cs - b*sn) + (a*sn + b*cs), r: (4.6 + 2.2*Math.sin(Math.min(1, u*1.15)*Math.PI*0.85) - (u > 0.9 ? (u - 0.9)*18 : 0))*tuft*K,
+          ring: [[0.42, 0.5], [0.6, 0.68], [0.77, 0.85], [0.93, 1.01]].some(([u0, u1]) => u >= u0 && u < u1) }); }
       const seg = [];
       for(let i = 0; i < N; i++) seg.push(i);
       seg.sort((i, j) => (P[i].dep + P[i + 1].dep) - (P[j].dep + P[j + 1].dep));
@@ -137290,6 +137296,7 @@ class WorldScene extends Phaser.Scene {
     /* A KICK (this._personKick, set by a kicker's draw -- see PED_KICK): the
        near leg hinged at the hip into the forward plane, William's kickLeg */
     const kickAng = this._personKick || 0;
+    if(CAT && faceB > 0) catTail();   // (his tail, behind him from here: before his legs too -- it hangs to the ground behind his boots)
     if(kickAng){
       leg(-nearSide);
       const cT = Math.cos(kickAng), sT = Math.sin(kickAng), hipAx = nearSide*build.hipW*0.3;
@@ -137310,7 +137317,6 @@ class WorldScene extends Phaser.Scene {
     if(sit != null && !lapLate){ PT && PT('legs'); between('under'); if(!(pose && pose.astride)) seatLeg(-nearSide); between(); seatLeg(nearSide); }   // (astride: the far leg is behind the bike -- Sir, 2026-10-15, "still seeing all of both legs")
     if(faceB > 0){ PT && PT('back'); hairBack(); veil(); }
     if(PKR && faceB > 0) robotPack();
-    if(CAT && faceB > 0) catTail();   // (his tail, behind him from here)
     /* BOTH ARMS UP (bothArms: a rider's two hands on the bar). The far arm
        reaching forward is in front of the body when the person faces the
        eye (their forward, bDir, grows x + y), so then it is drawn after it */
