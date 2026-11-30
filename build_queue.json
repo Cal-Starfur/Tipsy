@@ -366,9 +366,10 @@
 "title": "Walk-in interior: Cove Apothecary",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 8,1 edge 3",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=25660,5038&view=2&hour=12"
 },
 {
 "id": "wi-marina-pharmacy",
