@@ -109139,9 +109139,11 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     /* (one lying down is keyed at its nearest end: his head when it is toward the eye -- anyone stood behind him is under him, as a body on the
        ground is in front of their feet) */
     let kx = x, ky = y; if(m.fp && m.fp.pitch != null && m.fp.pitch < -1.2){ const hx = x - Math.cos(th)*120, hy = y - Math.sin(th)*120; if(hx + hy > x + y){ kx = hx; ky = hy; } }
-    const fp = m.fp; queuePerson(kx, ky, g => draw(g, fp));
-    /* (the drill's sparks while it bites: over both of them -- after him and after Gideon) */
-    if(fp && fp.sparks && scene.ow){ const ox = scene.ow.px, oy = scene.ow.py, d = Math.max(x + y, ox + oy) + 4; queuePerson(d/2 + 1, d/2 - 1, (g, tt) => fightSparks(layerFor(x, y), fp.sparks.tip, tt || now)); }
+    const fp = m.fp; queuePerson(kx, ky, g => { draw(g, fp); if(fp && fp.sparks) m.tip = fp.sparks.tip; });   // (m.tip: where the bit was, for sparks keyed before him)
+    /* (the drill's sparks while it bites: keyed where the bit is, just off Gideon's face -- the driller nearer the eye covers them, Gideon's
+       head covers them when his back is to the eye; always on top, they showed through both. Drawn after the driller, who finds the tip) */
+    if(fp && fp.sparks && scene.ow){ const tx = x + Math.cos(th)*(TWK_BRAWL.DD - 8), ty = y + Math.sin(th)*(TWK_BRAWL.DD - 8);
+      queuePerson(tx, ty, (g, tt) => fightSparks(layerFor(x, y), fp.sparks.tip || m.tip, tt || now)); }
   }
   { const T = twkTipAt(now), Gd = R.house && R.house.garage;
     /* (just out of the garage's mouth he is in front of its opening and its front, which are queued at the garage's nearest corner: keyed after
