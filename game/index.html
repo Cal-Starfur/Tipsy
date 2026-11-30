@@ -115067,6 +115067,21 @@ function cliqueDress(kind, pr, pick, L, her, seed){
    that on a copy of the role's uniform; the uniform consts are shared, never written. A customer in their own clothes takes
    the whole roster look (custLook) */
 function rosterBody(seed, opts){ const R = streetLook(seed >>> 0, Object.assign({ adult: true, aid: 'legs' }, opts || {})); return { build: R.build, skin: R.skin, hair: R.hair, aid: R.uniform && R.uniform.aid || null, kind: R.kind }; }
+/* CAL (Sir, 2026-11-30: "i want to add a humanoid cat character to the game called Cal"): a tabby in a spacesuit. A person (people kit P19:
+   the roster's body, a little broader, a bigger head) in a uniform -- uniform.cat his head (fur, tabby stripes, muzzle, yellow eyes, nose,
+   ears) and tail, uniform.ring the suit's neck ring, uniform.pack the life-support pack on his back (the humanoid's box pack and its straps);
+   the suit his shirt and trousers in quilted grey, his skin the gloves' grey (his hands), boots */
+const _SUIT_RING = new Map();   // (a neck ring's colour pair, one object a colour: hullTones caches by the object)
+const CAL = { fur: 0x8c7a5f, stripe: 0x3b3128, muzzle: 0xece5d6, eye: 0xd9c22b, pupil: 0x1b1812, nose: 0xc98a80, inner: 0xd8a09c, whisker: 0xf2efe8,
+  suit: 0xa4aab1, glove: 0x8f969e, boot: 0x8a919a, ring: 0x55647f, pack: 0xb7bcc2, light: 0x7ee06a, trim: 0x4b5b7a, strap: 0x6b6a4a,
+  gear: { panel: 0x4f5f7e, belt: 0x5b5a44, buckle: 0xb9bec4, plate: 0x7d848d, screen: 0x2f6f7a, pouch: 0x6b6a4a, lights: [0x7ee06a, 0xe8b23a, 0xd9493a] } };
+function calLook(){
+  const C = CAL, P = (c, k) => ({ c, dk: _pdk(c, k || 0.78) });
+  return { build: Object.assign({}, PEOPLE_BUILD[0], { n: 'cal', legW: 11, hipW: 18, torsoW: 38, torsoD: 22, headR: 16, armW: 8, hairStyle: 'none' }),
+    skin: P(C.glove), shirt: P(C.suit), pants: P(C.suit, 0.74), hair: { c: C.fur, dk: _pdk(C.fur, 0.8), style: 'none' },
+    shoe: Object.assign(P(C.boot), { kind: 'boot' }),
+    uniform: { cat: C, ring: C.ring, suit: C.gear, pack: { packStyle: 'box', pack: C.pack, eye: C.light, band: C.trim, strap: C.strap } } };
+}
 function withAid(U, b){ return b && b.aid ? Object.assign({}, U || {}, { aid: b.aid }) : U; }
 function custLook(seed){ const L = streetLook(seed >>> 0, { adult: true, aid: 'legs' }); L.uniform = L.uniform && L.uniform.aid ? { aid: L.uniform.aid } : null; return L; }   // (their own clothes, no hard hat at a front door)
 function cpStreetLook(seed){ return streetLook(seed); }
@@ -136158,7 +136173,9 @@ class WorldScene extends Phaser.Scene {
 
     const hipH = build.legH, shoulderH = hipH+build.torsoH, headH = shoulderH+build.headR*2;
     const seesE = (na, nb, nh, e) => (na*eye3[0] + nb*eye3[1] + nh*eye3[2])/(Math.hypot(na, nb, nh)*Math.hypot(eye3[0], eye3[1], eye3[2]) || 1) > e;   // (a face toward the eye by at least e: edge-on faces are slivers)
-    const GS = RB ? this.gdKit(g, (a, b, h) => G(a, b, h), sees3, build, hipH, shoulderH, LOD, seesE) : null;   // (the robot's surfaces: gdKit)
+    /* CAL (uniform.cat): a cat's head and tail on the person; a pack he wears (uniform.pack, robotPack's) and his face laid on the head through gdKit */
+    const CAT = uniform && uniform.cat || null, PKR = RB || (uniform && uniform.pack) || null;
+    const GS = (RB || CAT || PKR) ? this.gdKit(g, (a, b, h) => G(a, b, h), sees3, build, hipH, shoulderH, LOD, seesE) : null;   // (the robot's surfaces: gdKit)
 
     const onlyArms = !!(pose && (pose.part === 'armNear' || pose.part === 'armFar' || pose.part === 'head')), noArms = !!(pose && pose.part === 'noarms');
     const noNear = noArms || !!(pose && pose.part === 'nonear');
@@ -136378,11 +136395,64 @@ class WorldScene extends Phaser.Scene {
     /* THE ROBOT'S PACK (Sir, 2026-10-24: "our humanoid robot in the fleet has some draw issues" -- the pack showed through
        his chest): it is on his back, so it goes down before the body (and the far arm) when he faces the eye, and over the
        body only when his back is to it */
-    const robotPack = () => {
-      const ps = RB.packStyle || 'box', cape = RB.apron === 'cape'; if(ps === 'none' && !cape) return;
+    /* CAL'S TAIL (uniform.cat): from the small of his back, down and out behind him and up at the tip, ringed dark and light as a tabby's.
+       A tube of discs along its path, far ones first, each disc in its shade and a lighter one up-light of it; behind the body when he faces
+       the eye, over his back when he does not */
+    const catTail = () => {
+      const C = CAT, rb = build.torsoD/2, N = LOD === 2 ? 8 : 20, sway = (walkPhase || 0)*3, K = this.K, pts = [];
+      for(let i = 0; i <= N; i++){ const u = i/N, a = 7*u*u + sway*u, b = -rb*0.8 - 3 - 19*u, h = hipH + 3 - 58*u + 50*u*u, rad = 3.6 - 0.9*u + (u > 0.85 ? 0.4 : 0);
+        const p = G(a, b, h), dep = (a*cs - b*sn) + (a*sn + b*cs);
+        pts.push({ p, dep, rad: rad*K, ring: Math.floor(u*7.5) % 2 === 1 }); }
+      pts.sort((p, q) => p.dep - q.dep);
+      const disc = (x, y, rr, col) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push({ x: x + Math.cos(t)*rr, y: y + Math.sin(t)*rr }); } this.quadOn(g, o, col); };
+      for(const q of pts){ const col = q.ring ? C.stripe : C.fur;
+        disc(q.p.x, q.p.y, q.rad, _pdk(col, 0.72)); disc(q.p.x - q.rad*0.12, q.p.y - q.rad*0.22, q.rad*0.74, col); }
+    };
+    /* A SUIT'S NECK RING (uniform.ring: Cal's spacesuit): a collar round the neck at the shoulders, the head sitting in it -- a ring (its faces
+       toward the eye) and its flat top, before the head */
+    /* CAL'S SUIT (uniform.suit, Sir, 2026-11-30: "i want his chest plate to have more detail so he doesnt look like a tin can"): laid on the
+       torso's own surface (gdKit, as Gideon's outfit is) -- navy panels down his sides, the quilting's seams, a belt with a buckle, and on his
+       chest the control unit: a raised plate with a small screen, a dial and three lights; a pouch on each hip (the near one only). One tone
+       object a colour (suitP): hullTones caches by the object */
+    const suitP = c => _SUIT_RING.get(c) || (_SUIT_RING.set(c, { c, dk: _pdk(c, 0.7) }), _SUIT_RING.get(c));
+    const suitDetail = front => {
+      const S = uniform.suit, rb = build.torsoD/2, ra = build.torsoW/2, zm = GS.zm, zT = shoulderH - 2.5, seam = _pdk(pShirt.c, 0.7), SE = GS.tSeen;
+      /* the side panels, front and back of each flank */
+      for(const sd of [-1, 1]) GS.tSurf(sd*1.05, sd*2.05, hipH + 5, zT - 5, suitP(S.panel), { lift: 0.35 });
+      for(const sd of [-1, 1]) GS.tSurf(sd*(Math.PI - 2.05), sd*(Math.PI - 1.05), hipH + 5, zT - 5, suitP(S.panel), { lift: 0.35 });
+      /* the quilting: a seam down his middle, across his chest, at his waist; front and back */
+      for(const base of [0, Math.PI]){
+        GS.strip(GS.tP, rb, GS.vpath(base, hipH + 5, zT - 1, 4), 0.55, seam, 0.45, 1, SE);
+        for(const z of [zm - 6, zm + 9]){ const path = []; for(let k = 0; k <= 10; k++) path.push([base - 1.15 + 2.3*k/10, z]); GS.strip(GS.tP, rb, path, 0.5, seam, 0.45, 1, SE); } }
+      /* the belt and its buckle */
+      GS.tSurf(-Math.PI, Math.PI, hipH + 1, hipH + 4.2, suitP(S.belt), { lift: 0.5 });
+      if(front && SE(0)) GS.bump(GS.tP, SE, 0, hipH + 2.6, 0.17, 2.0, 1.0, suitP(S.buckle));
+      /* the chest unit: a raised plate, its screen, a dial, three lights */
+      if(front && SE(0)){ const zc = zm + 17, PL = suitP(S.plate);
+        GS.bump(GS.tP, SE, 0, zc, 0.58, 7, 1.8, PL);
+        GS.patch(GS.tP, GS.ell(-0.18, zc + 1.8, 0.24, 2.9, 20, 6), S.screen, 2.0);
+        GS.patch(GS.tP, GS.ell(-0.24, zc + 2.8, 0.1, 0.6, 12, 4), _pmix(S.screen, 0xffffff, 0.35), 2.05);
+        GS.patch(GS.tP, GS.ell(0.3, zc + 1.8, 0.11, 2.1, 14, 2), _pdk(S.plate, 0.6), 2.0);
+        GS.patch(GS.tP, GS.ell(0.3, zc + 1.8, 0.065, 1.25, 12, 2), _pmix(S.plate, 0xffffff, 0.3), 2.05);
+        S.lights.forEach((c, i) => GS.patch(GS.tP, GS.ell(-0.3 + i*0.2, zc - 3.9, 0.05, 0.9, 10, 2), c, 2.0)); }
+      /* a pouch on the hip toward the eye */
+      for(const sd of [-1, 1]){ if(!sees3(sd, 0, 0)) continue; const PC = suitP(S.pouch);
+        box(sd*(ra*0.9 + 1.6), 1, 2.2, 4.2, hipH - 7, hipH + 1.5, _pmix(S.pouch, 0xffffff, 0.12), PC.dk, PC.c);
+        box(sd*(ra*0.9 + 1.7), 1, 2.3, 4.3, hipH - 1.2, hipH + 2.1, _pdk(S.pouch, 0.85), _pdk(S.pouch, 0.7), _pdk(S.pouch, 0.82)); }
+    };
+    const suitRingP = c => _SUIT_RING.get(c) || (_SUIT_RING.set(c, { c, dk: _pdk(c, 0.7) }), _SUIT_RING.get(c));
+    const suitRing = () => {
+      const RC = suitRingP(uniform.ring), R = build.headR*0.98, zA = shoulderH - 1.5, zB = shoulderH + 3.2;
+      prism(0, 0, R, R, zA, zB, RC, { noTop: true, ring: true, n: 12 });
+      if(sees3(0, 0, 1)){ const N = 16, tc = _pmix(uniform.ring, 0xffffff, 0.22);
+        for(let i = 0; i < N; i++){ const t0 = i/N*Math.PI*2, t1 = (i + 1)/N*Math.PI*2, ri = R*0.72;
+          this.quadOn(g, [G(Math.cos(t0)*ri, Math.sin(t0)*ri, zB), G(Math.cos(t0)*R, Math.sin(t0)*R, zB), G(Math.cos(t1)*R, Math.sin(t1)*R, zB), G(Math.cos(t1)*ri, Math.sin(t1)*ri, zB)], tc); } }
+    };
+    const robotPack = () => { const R = PKR;   // (the humanoid's pack, or a person's worn one: uniform.pack -- Cal's life support)
+      const ps = R.packStyle || 'box', cape = R.apron === 'cape'; if(ps === 'none' && !cape) return;
       const ra = build.torsoW/2, rb = build.torsoD/2, zm = hipH + build.torsoH*0.42, zT = shoulderH - 3.5, bkAt = z => rb*GS.tk(z)*0.985 + (cape ? 3.4 : 0);   // (a pack on a cape stands off it)
-      const PK = { c: RB.pack, dk: _pdk(RB.pack, 0.8) }, PD = { c: _pdk(RB.pack, 0.68), dk: _pdk(RB.pack, 0.52) }, PL = { c: _pmix(RB.pack, 0xffffff, 0.14), dk: RB.pack };
-      const MT = { c: 0xb9c0c7, dk: 0x8f969d }, TRIM = RB.band != null ? RB.band : 0xe79a35, Q = (pts, c) => this.quadOn(g, pts, c);
+      const PK = { c: R.pack, dk: _pdk(R.pack, 0.8) }, PD = { c: _pdk(R.pack, 0.68), dk: _pdk(R.pack, 0.52) }, PL = { c: _pmix(R.pack, 0xffffff, 0.14), dk: R.pack };
+      const MT = { c: 0xb9c0c7, dk: 0x8f969d }, TRIM = R.band != null ? R.band : 0xe79a35, Q = (pts, c) => this.quadOn(g, pts, c);
       /* what is farther from his back goes down last when his back is to the eye, first when his front is (it is behind him then) */
       /* (the pack's own pieces in their own order whichever way he faces -- a base before the case on it, the case before its lid, the far latch
          first: reversed with his front to the eye, the case was painted over its lid (people_depth.js, Sir, 2026-11-20, "a pass on the humanoid
@@ -136390,7 +136460,7 @@ class WorldScene extends Phaser.Scene {
       const run = list => { if(cape && faceB <= 0) capeDraw(); for(const f of list) f(); if(cape && faceB > 0) capeDraw(); };
       /* THE CAPE (his Clothes, 'cape'): from his shoulders down his back, flaring as it falls, a darker hem; his lining shows from the front */
       const capeDraw = () => {
-        const OC = RB.outCol != null ? RB.outCol : 0xd9892b, OP = { c: OC, dk: _pdk(OC, 0.78) }, LN = { c: _pmix(OC, 0xffffff, 0.22), dk: _pmix(OC, 0xffffff, 0.04) }, OD = { c: _pdk(OC, 0.7), dk: _pdk(OC, 0.54) }, zt = shoulderH - 1.6, zb = 38;
+        const OC = R.outCol != null ? R.outCol : 0xd9892b, OP = { c: OC, dk: _pdk(OC, 0.78) }, LN = { c: _pmix(OC, 0xffffff, 0.22), dk: _pmix(OC, 0xffffff, 0.04) }, OD = { c: _pdk(OC, 0.7), dk: _pdk(OC, 0.54) }, zt = shoulderH - 1.6, zb = 38;
         const capeP = (an, z, l) => { const u = Math.max(0, Math.min(1, (zt - z)/(zt - zb))), ax = ra*(0.99 + 0.5*u), bx = rb*(0.99 + 0.95*u), q = GS.sp(ax, bx, an, l || 0); return G(q[0], q[1] - 0.9 - 3.2*u, z); };
         const A0 = Math.PI - 1.5, A1 = Math.PI + 1.5, ins = faceB > 0;
         GS.surf(capeP, ra, rb, A0, A1, zb, zt, ins ? LN : OP, { lift: 1.0, dz: 5, inside: ins });
@@ -136409,7 +136479,7 @@ class WorldScene extends Phaser.Scene {
              () => { box(0, bC, ha*0.92, hb*0.92, z1, z1 + 1.5, PL.c, PD.dk, PD.c); box(0, bC, ha*0.32, 1.0, z1 + 1.5, z1 + 3.2, PD.c, PD.dk, PD.c); },   // its lid and a carrying handle
              () => latch(faceA),
              () => { for(let i = 0; i < 3; i++) rear(bR, zc + 2.6 - i*2.6, zc + 3.6 - i*2.6, -ha*0.62, ha*0.62, PD.dk);                         // vents
-                     rear(bR, z1 - 4.6, z1 - 3.4, -ha*0.45, ha*0.45, RB.eye);                                                                  // the light
+                     rear(bR, z1 - 4.6, z1 - 3.4, -ha*0.45, ha*0.45, R.eye);                                                                  // the light
                      if(wide) rear(bR, zc - 9.4, zc - 7.6, -ha*0.95, ha*0.95, TRIM); }]);                                                      // (a band across the wide one)
       } else if(ps === 'round'){
         const rad = 4.9, z0 = zm - 6, z1 = zT, bC = -(bkAt(80) + rad - 0.9), bR = bC - rad*0.966;
@@ -136475,7 +136545,7 @@ class WorldScene extends Phaser.Scene {
                for(let c = 0; c < n; c++){ const ca0 = a0 + c*w + 0.35, ca1 = a0 + (c + 1)*w - 0.35, segs = 6, h = (zl1 - zl0)/segs;
                  Q([G(ca0 - 0.3, bRR, zl1 + 0.3), G(ca1 + 0.3, bRR, zl1 + 0.3), G(ca1 + 0.3, bRR, zl0 - 0.3), G(ca0 - 0.3, bRR, zl0 - 0.3)], PD.dk);
                  const level = lv[c] + 0.06*Math.sin(tt*2 + c*1.7);
-                 for(let k = 0; k < segs; k++){ const on = (k + 0.5)/segs <= level; Q([G(ca0, bRR - 0.05, zl0 + (k + 0.88)*h), G(ca1, bRR - 0.05, zl0 + (k + 0.88)*h), G(ca1, bRR - 0.05, zl0 + (k + 0.12)*h), G(ca0, bRR - 0.05, zl0 + (k + 0.12)*h)], on ? _pmix(RB.eye, 0x10141a, k/segs*0.45) : 0x20262d); } } }]);
+                 for(let k = 0; k < segs; k++){ const on = (k + 0.5)/segs <= level; Q([G(ca0, bRR - 0.05, zl0 + (k + 0.88)*h), G(ca1, bRR - 0.05, zl0 + (k + 0.88)*h), G(ca1, bRR - 0.05, zl0 + (k + 0.12)*h), G(ca0, bRR - 0.05, zl0 + (k + 0.12)*h)], on ? _pmix(R.eye, 0x10141a, k/segs*0.45) : 0x20262d); } } }]);
       } else if(ps === 'wings'){
         const bW = -(bkAt(84) + 2.2), zc = 86;
         const wing = sd => { const feathers = [[-0.1, 25], [0.12, 23.5], [0.34, 21.5], [0.58, 19], [0.84, 16]];
@@ -136491,7 +136561,7 @@ class WorldScene extends Phaser.Scene {
         run([() => { box(0, bm + 0.4, 6.4, 1.4, zm - 4, zm + 4, PD.c, PD.dk, PD.c); box(C[0], bm - 0.4, 1.1, 1.1, zm + 3, C[2] - 0.6, MT.c, MT.dk, MT.c); box(C[0]*0.5, bm - 0.2, C[0]*0.5 + 1, 0.9, zm + 3, zm + 5.6, MT.c, MT.dk, MT.c); },
              () => { const facing = sees3(d[0], d[1], d[2]);
                if(!facing){ Q(ring(8.2, 0), PD.c); Q(ring(5.2, -0.6), PD.dk); }                                                              // (its back to the eye)
-               else { Q(ring(8.4, 0), MT.dk); Q(ring(7.6, 0.5), PL.c); Q(ring(5.2, 0.9), _pmix(RB.pack, 0xffffff, 0.3)); Q(ring(2.2, 1.2), PD.dk); }   // (its bowl toward the eye)
+               else { Q(ring(8.4, 0), MT.dk); Q(ring(7.6, 0.5), PL.c); Q(ring(5.2, 0.9), _pmix(R.pack, 0xffffff, 0.3)); Q(ring(2.2, 1.2), PD.dk); }   // (its bowl toward the eye)
                const p0 = PT(0, 0, 0.5), p1 = PT(0, 0, 10), dx = p1.x - p0.x, dy = p1.y - p0.y, L = Math.hypot(dx, dy) || 1, nx = -dy/L*0.55*this.K, ny = dx/L*0.55*this.K;
                Q([{ x: p0.x + nx, y: p0.y + ny }, { x: p1.x + nx, y: p1.y + ny }, { x: p1.x - nx, y: p1.y - ny }, { x: p0.x - nx, y: p0.y - ny }], MT.c);
                const tip = []; for(let i = 0; i < 8; i++){ const t = i/8*Math.PI*2; tip.push({ x: p1.x + Math.cos(t)*1.5*this.K, y: p1.y + Math.sin(t)*1.5*this.K }); } Q(tip, 0xd9453a); }]);
@@ -136885,8 +136955,23 @@ class WorldScene extends Phaser.Scene {
       if(isPhones) for(const sd of [-1, 1]) if(!sees3(sd, 0, 0)) phones(sd, 'low');
       const noEars = !!(RB && (RB.earStyle === 'none' || RB.earStyle === 'cat'));
       if(RB && !noEars) for(const sd of [-1, 1]) if(!sees3(sd, 0, 0)) ear(sd);
-      prism(0, 0, r, r, z0, zj, pSkin, { bot: build.heavy ? 0.92 : 0.78, noTop: true, n: 12 });            // the jaw, in to the chin (fuller on a heavier build)
-      prism(0, 0, r, r, zj, z1, pSkin, RB ? { top: 0.7, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 });   // the head, a crown under the hair (a robot's lid in its shell's own tone)
+      const HSK = CAT ? (CAT._furP || (CAT._furP = { c: CAT.fur, dk: _pdk(CAT.fur, 0.74) })) : pSkin;   // (one object: hullTones caches by it)                                  // (Cal's head is fur, his skin the gloves' grey)
+      /* CAL'S EARS: each a pyramid on the crown -- a triangle of base round the crown's top, its tip up and out -- so it has a body from every
+         side (the humanoid's flat plates showed as a stick side on); the faces toward the eye only, the far ones first, pink inside the front */
+      const catEar = sd => { const EC = hullTones(HSK), ac = sd*r*0.46, zb = z1 - 2.2, L = [ac - sd*5.2, 2.6, zb], Rr = [ac + sd*4.6, 1.6, zb], Bk = [ac, -3.6, zb], T = [ac + sd*2.6, -0.4, z1 + 13];
+          const cen = [ac, 0, zb + 3], faces = [[L, Rr, T, true], [Rr, Bk, T], [Bk, L, T]], Gp = q => G(q[0], q[1], q[2]);
+          for(const [p0, p1, p2, fr] of faces){ const u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], v = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+            let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]];
+            const m = [(p0[0] + p1[0] + p2[0])/3 - cen[0], (p0[1] + p1[1] + p2[1])/3 - cen[1], (p0[2] + p1[2] + p2[2])/3 - cen[2]];
+            if(n[0]*m[0] + n[1]*m[1] + n[2]*m[2] < 0) n = n.map(x => -x);
+            if(!sees3(n[0], n[1], n[2])) continue;
+            const ln = Math.hypot(n[0], n[1], n[2]) || 1, t = Math.max(0, Math.min(8, Math.round((1 - Math.max(0, n[2]/ln*0.6 + n[1]/ln*0.5))*8)));
+            this.quadOn(g, [Gp(p0), Gp(p1), Gp(p2)], EC.steps[t]);
+            if(fr){ const k = 0.62, c3 = [(p0[0] + p1[0] + p2[0])/3, (p0[1] + p1[1] + p2[1])/3 + 0.3, (p0[2] + p1[2] + p2[2])/3], inn = q => [c3[0] + (q[0] - c3[0])*k, c3[1] + (q[1] - c3[1])*k + 0.25, c3[2] + (q[2] - c3[2])*k];
+              this.quadOn(g, [Gp(inn(p0)), Gp(inn(p1)), Gp(inn(p2))], CAT.inner); } } };
+      if(CAT && !RB) for(const sd of [-1, 1]) if(!sees3(sd, 0, 0)) catEar(sd);   // (the far ear before the head)
+      prism(0, 0, r, r, z0, zj, HSK, { bot: build.heavy ? 0.92 : 0.78, noTop: true, n: 12 });            // the jaw, in to the chin (fuller on a heavier build)
+      prism(0, 0, r, r, zj, z1, HSK, RB ? { top: 0.7, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 });   // the head, a crown under the hair (a robot's lid in its shell's own tone)
       /* wrap(from, to, zA, zB, col, lift): a strip round the face at the head's own radius at its height, angles round from
          the front (+b) toward +a, each piece drawn only while it faces the eye -- the robot's screen, a beard */
       const wrap = (an0, an1, zA, zB, col, lift) => {
@@ -136898,6 +136983,35 @@ class WorldScene extends Phaser.Scene {
           this.quadOn(g, [P(a0, zB), P(a1 + (i < N - 1 ? 0.01 : 0), zB), P(a1 + (i < N - 1 ? 0.01 : 0), zA), P(a0, zA)], col);   // (a hair over the next strip: no seam)
         }
       };
+      /* CAL'S FACE (uniform.cat, Sir, 2026-11-30: "a humanoid cat character ... called Cal"): laid on the head's own surface (gdKit's hP, as
+         Gideon's screen is), each piece only while it faces the eye -- the tabby's stripes (an M on the brow, bars down the cheeks, stripes
+         round the back of the head), the pale muzzle and chin, the yellow eyes with a slit and a glint, the pink nose, the mouth, whiskers */
+      const catFace = () => {
+        const C = CAT, ar = r*0.97, ez = fz + r*0.46, mzc = zj + r*0.08, dk = C.stripe, SE = GS.hSeen;
+        const ln = (path, w, col, lift) => GS.strip(GS.hP, ar, path, w, col, lift == null ? 0.35 : lift, 1, SE);
+        /* the stripes: the M up the brow, the bars back from the eyes over the cheeks, the stripes round the back of the head */
+        for(const a of [-0.2, 0, 0.2]) ln([[a*1.2, ez + 3.6], [a, z1 - r*0.04]], a ? 1.4 : 1.7, dk);
+        for(const sd of [-1, 1]){ ln([[sd*0.72, ez + 0.4], [sd*1.05, ez + 1.6], [sd*1.4, ez + 1.2]], 1.3, dk); ln([[sd*0.86, ez - 4.6], [sd*1.15, ez - 3.8], [sd*1.5, ez - 4.8]], 1.2, dk); }
+        for(let k = -3; k <= 3; k++) ln([[Math.PI + k*0.34, z1 - r*0.3], [Math.PI + k*0.38, zj + 1], [Math.PI + k*0.4, z0 + 2]], 1.6, dk);
+        /* the muzzle and the chin, pale */
+        if(SE(0)){ GS.patch(GS.hP, GS.ell(0, mzc, 0.62, r*0.42, 20, 2.4), C.muzzle, 0.3); GS.patch(GS.hP, GS.ell(0, z0 + r*0.3, 0.42, r*0.3, 16, 2), C.muzzle, 0.3); }
+        /* the eyes: a dark rim, the yellow, a slit, a glint */
+        for(const sd of [-1, 1]){ const an = sd*0.44; if(!SE(an)) continue;
+          GS.patch(GS.hP, GS.ell(an, ez, 0.27, 3.5, 18, 2), _pdk(C.fur, 0.42), 0.4);
+          GS.patch(GS.hP, GS.ell(an, ez, 0.22, 2.9, 18, 2), C.eye, 0.5);
+          GS.patch(GS.hP, GS.ell(an, ez, 0.06, 2.5, 12, 2), C.pupil, 0.6);
+          GS.patch(GS.hP, GS.ell(an - sd*0.08, ez + 1.1, 0.045, 0.7, 8, 2), 0xffffff, 0.7); }
+        /* the nose, the mouth under it */
+        if(SE(0)){ const nz = mzc + r*0.2;
+          GS.patch(GS.hP, [[-0.13, nz + 1.4], [0.13, nz + 1.4], [0.02, nz - 0.6], [-0.02, nz - 0.6]], C.nose, 0.7);
+          ln([[0, nz - 0.6], [0, nz - 2.2]], 0.6, _pdk(C.nose, 0.55), 0.7);
+          for(const sd of [-1, 1]) ln([[0, nz - 2.2], [sd*0.08, nz - 3.0], [sd*0.18, nz - 2.8]], 0.6, _pdk(C.nose, 0.55), 0.7); }
+        /* whiskers: out from the muzzle's sides, past the head (on the side toward the eye) */
+        if(LOD < 2) for(const sd of [-1, 1]){ if(!SE(sd*0.35)) continue;
+          for(let k = 0; k < 3; k++){ const a0 = sd*0.36, z = mzc + 1.2 - k*1.3, a1 = sd*(0.85 + k*0.12), R1 = r*1.65;
+            const p0 = GS.hP(a0, z, 0.6), p1 = G(Math.sin(a1)*R1, Math.cos(a1)*R1, z + (1 - k)*1.8), dx = p1.x - p0.x, dy = p1.y - p0.y, d = Math.hypot(dx, dy) || 1, w = 0.32*this.K, nx = -dy/d*w, ny = dx/d*w;
+            this.quadOn(g, [{ x: p0.x + nx, y: p0.y + ny }, { x: p1.x, y: p1.y }, { x: p0.x - nx, y: p0.y - ny }], C.whisker); } }
+      };
       if(RB){
         /* THE ROBOT'S HEAD: his face on it -- a dark screen, two cyan eyes, a light bar under them -- and plain ear plates.
            The face is wrapped round the head (a flat plate across the front stood out past the round head as he turned:
@@ -136907,16 +137021,18 @@ class WorldScene extends Phaser.Scene {
         GS.face(RB);
         if(RB.glasses && RB.glasses !== 'none') GS.glasses(RB);
         if(!noEars) for(const sd of [-1, 1]) if(sees3(sd, 0, 0)) ear(sd);
-      } else hairShell('high');
+      } else if(CAT) catFace(); else hairShell('high');
       /* CAT EARS (RB.earStyle 'cat'): two pricked ears on the crown in his ear colour, pink inside, standing on the head */
-      if(RB && RB.earStyle === 'cat'){ const EC2 = { c: RB.ear, dk: _pdk(RB.ear, 0.78) };
-        for(const sd of [-1, 1]){ const ax2 = sd*r*0.4, zb0 = z1 + 0.15, tipz = z1 + 11, tx = ax2 + sd*1.2, hw = 4.1, Q2 = (pts, c) => this.quadOn(g, pts, c), front = faceB > 0;
+      const EARC = RB && RB.earStyle === 'cat' ? RB.ear : CAT ? CAT.fur : null, EK = CAT && !RB ? 1.3 : 1;   // (Cal's: his fur, bigger)
+      if(CAT && !RB) for(const sd of [-1, 1]) if(sees3(sd, 0, 0)) catEar(sd);   // (the near ear; the far one went down before the head, which covers its foot)
+      if(RB && EARC != null){ const EC2 = { c: EARC, dk: _pdk(EARC, 0.78) };
+        for(const sd of [-1, 1]){ const ax2 = sd*r*0.4*(EK > 1 ? 1.15 : 1), zb0 = z1 + 0.15 - (EK - 1)*3, tipz = z1 + 11*EK, tx = ax2 + sd*1.2*EK, hw = 4.1*EK, Q2 = (pts, c) => this.quadOn(g, pts, c), front = faceB > 0;
           /* the base sunk into the head's upper side (inside its outline), the tip leaning out: a flat ear with thickness, outlined so it reads against a head of its own colour */
           const tri = (b, c, e) => Q2([G(ax2 - hw - e, b, zb0 - e), G(ax2 + hw + e, b, zb0 - e), G(tx + sd*e*0.6, b, tipz + e*1.6)], c);
           tri(front ? -1.1 : 1.1, EC2.dk, 0.9);                                                                // (the far face first)
           Q2([G(ax2 - hw, -1.1, zb0), G(ax2 - hw, 1.1, zb0), G(tx, 1.1, tipz), G(tx, -1.1, tipz)], EC2.dk); Q2([G(ax2 + hw, -1.1, zb0), G(ax2 + hw, 1.1, zb0), G(tx, 1.1, tipz), G(tx, -1.1, tipz)], EC2.dk);
-          const nb = front ? 1.1 : -1.1; tri(nb, _pdk(RB.ear, 0.62), 0.9); tri(nb + (front ? 0.05 : -0.05), EC2.c, 0);                         // (the near face, with a dark rim round it)
-          if(front) Q2([G(ax2 - hw*0.6, 1.2, zb0 + 1), G(ax2 + hw*0.6, 1.2, zb0 + 1), G(tx - sd*0.2, 1.2, tipz - 2.4)], 0xf4a8b8); }
+          const nb = front ? 1.1 : -1.1; tri(nb, _pdk(EARC, 0.62), 0.9); tri(nb + (front ? 0.05 : -0.05), EC2.c, 0);                         // (the near face, with a dark rim round it)
+          if(front) Q2([G(ax2 - hw*0.6, 1.2, zb0 + 1), G(ax2 + hw*0.6, 1.2, zb0 + 1), G(tx - sd*0.2, 1.2, tipz - 2.4)], CAT && !RB ? CAT.inner : 0xf4a8b8); }
       }
       /* GIDEON'S HEADWEAR (RB.hat, RB.hatCol: gd4b): a cap, beanie, bowler, top hat, chef's hat, headphones, an antenna or two, a visor, a party hat, a crown or a
          propeller cap, in his colour, standing on the crown ABOVE his screen (the face stays clear: the screen runs to fz + r*0.55, the hat's base is there), its
@@ -137183,7 +137299,8 @@ class WorldScene extends Phaser.Scene {
     const between = st => { if(pose && pose.between) pose.between(g, G, st || 'mid'); };   // (st 'under': before the far leg -- its pedal under its foot)
     if(sit != null && !lapLate){ PT && PT('legs'); between('under'); if(!(pose && pose.astride)) seatLeg(-nearSide); between(); seatLeg(nearSide); }   // (astride: the far leg is behind the bike -- Sir, 2026-10-15, "still seeing all of both legs")
     if(faceB > 0){ PT && PT('back'); hairBack(); veil(); }
-    if(RB && faceB > 0) robotPack();
+    if(PKR && faceB > 0) robotPack();
+    if(CAT && faceB > 0) catTail();   // (his tail, behind him from here)
     /* BOTH ARMS UP (bothArms: a rider's two hands on the bar). The far arm
        reaching forward is in front of the body when the person faces the
        eye (their forward, bDir, grows x + y), so then it is drawn after it */
@@ -137263,9 +137380,11 @@ class WorldScene extends Phaser.Scene {
     /* GIDEON'S DECALS (RB.decal, RB.decalCol: gd4d): racing stripes down the front, a chevron, a star, bolt or heart, or a race number, on the chest, in a colour of
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0) GS.decal(RB);
-    if(RB && RB.packStyle && RB.packStyle !== 'none') GS.straps(RB, RB.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
+    if(uniform && uniform.suit) suitDetail(faceB > 0);   // (Cal's suit: over the torso, under the straps)
+    if(PKR && PKR.packStyle && PKR.packStyle !== 'none') GS.straps(PKR, PKR.packStyle, faceB > 0);   // (the pack's straps over his shoulders and down his chest)
     if(pose && pose.hip && !pose.hipLate) pose.hip(g, hipArgs());   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
-    if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
+    if(PKR && faceB < 0) robotPack();
+    if(CAT && faceB < 0) catTail();   // (his back to the eye: the tail over his back and the pack)   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
     if(lapLate){ PT && PT('lap'); between('under'); if(!pose.astride) seatLeg(-nearSide); between(); seatLeg(nearSide); hemOver(); }
     /* (pose.armsLate: both hands up at the face -- Gideon's to his head, msDistressPose -- both arms over the head when they face the eye) */
     if(farFront && !noArms && !farLate){ PT && PT('farArmFront'); arm(-nearSide, false, 'front'); }
@@ -137283,6 +137402,7 @@ class WorldScene extends Phaser.Scene {
     PT && PT('aid'); aidDraw('front');
     PT && PT('head');
     if(faceB < 0) hood();
+    if(uniform && uniform.ring) suitRing();
     head();
     if(faceB < 0){ hairBack(); veil(); }
     veilBand();
@@ -137731,7 +137851,7 @@ class WorldScene extends Phaser.Scene {
     /* THE PACK'S STRAPS, over his shoulders and down his chest, a sternum strap, a satchel's sash across him (the pack itself: robotPack) */
     const straps = (RB, ps, front) => {
       if(!ps || ps === 'none') return;
-      const PC = pr(_pdk(RB.pack, 0.86)), lf = 1.5, h = shoulderH + 0.7;
+      const PC = pr(RB.strap != null ? RB.strap : _pdk(RB.pack, 0.86)), lf = 1.5, h = shoulderH + 0.7;   // (RB.strap: a strap colour of its own -- Cal's olive harness)
       if(ps === 'satchel'){
         const path = []; for(let a = -PI; a <= PI + 0.001; a += PI/18) path.push([a, zm + 5.5 + 16*Math.sin(a)]);
         strip(tP, rb, path, 3.4, PC.c, lf, 1, tSeen); strip(tP, rb, path.map(([a, z]) => [a, z + 1.2]), 0.45, mixc(PC.c, 0xffffff, 0.3), lf + 0.1, 1, tSeen);
