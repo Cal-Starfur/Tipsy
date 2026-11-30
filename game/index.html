@@ -111121,7 +111121,7 @@ MISSIONS['minding-the-shop'] = { name: 'Minding the Shop', giver: 'Gideon, Brew 
    player's own vehicle is put back (TWK_PREV_KEY). Console: twkSummon() (the nearest van pops) */
 const TWK = { stage: 'idle', next: 0, plan: null, door: null, lurk: null, hide: null, house: null, gang: [], t0: 0, slide: 0, slideTo: 0, route: null,
               tip: null, gid: null, lead: null, prev: '', said: 0, booted: false };
-const TWK_CFG = { see: 650, coolMs: 15000, againMs: 180000, runV: 0.17, jogV: 0.13, carryV: 0.1, lose: 1800, chaseMs: 26000, grabR: 52, flank: 44, liftZ: 26,
+const TWK_CFG = { pullMs: 1150, see: 650, coolMs: 15000, againMs: 180000, runV: 0.17, jogV: 0.13, carryV: 0.1, lose: 1800, chaseMs: 26000, grabR: 52, flank: 44, liftZ: 26,
                   driveSpeed: 1300, driveMinMs: 3000, driveMaxMs: 10000, hideD: 6500, count: 3, slideMs: 420,
                   rescueMs: 240000 };   // (THE CLOCK: Gideon's time from the SOS to the hideout before they have Tipsey in pieces -- Sir, 2026-11-28)
 const TWK_PREV_KEY = 'tipsy.twkPrev';
@@ -111395,6 +111395,10 @@ function twkTick(scene, ow){
       twkDodgeTick(scene, now, dt); twkYieldTraffic(scene, now, dt);
       const v = twkVanAt(now), H = R.hold;
       if(v){ H.x = v.x; H.y = v.y; }
+      /* (THE CUT TO THE GARAGE -- Sir, 2026-11-30: "i dont want to see the whole drive to the tweaker house. i just need to see the van pull off.
+         then it should fade to the garage": a beat of it pulling away, then the frame dissolves to Gideon's garage, the arrival done unseen) */
+      if(!R.cutT && now - R.t0 > TWK_CFG.pullMs){ R.cutT = now; sceneDissolve(scene, 800, () => twkArriveCut(scene)); }
+      if(R.cutT) return;
       if(now - R.t0 >= R.route.ms){ R.dodge = null; R.plan = R.hide.plan; R.door = twkDoorOf(R.plan.P, R.plan.fd); R.house = R.hide.house; R._hb = null; R.stage = 'held'; R.t0 = now; R.hsub = R.house.garage ? 'drive' : 'open'; R.gang = []; if(R.house.garage) twkParkPath(R);
         const P = R.plan.P; H.x = P.x; H.y = P.y; if(!R.house.garage) R.slideTo = 1; }
       return; }
@@ -111611,6 +111615,21 @@ function twkDodgeTick(scene, now, dt){
   D.off += step; D.s = sNow;
   D.yaw += (Math.atan2(step, fwd) - D.yaw)*Math.min(1, dt/120);
 }
+/* THE ARRIVAL, UNSEEN (the getaway's cut): at the hideout as the drive would have left it -- the van in the garage and its door down (or at the
+   kerb, a house without one), the gang out and at their posts, Tipsey held inside -- then the garage opens on Gideon's pad (twkToGarage) */
+function twkArriveCut(scene){
+  const R = TWK; R.cutT = 0; if(R.stage !== 'away' || !R.hide) return;
+  const now = scene.time.now, H = R.hold;
+  R.dodge = null; R.cab = null; R.board = null; R.plan = R.hide.plan; R.door = twkDoorOf(R.plan.P, R.plan.fd); R.house = R.hide.house; R._hb = null;
+  R.stage = 'held'; R.t0 = now; R.gang = []; R.slide = R.slideTo = 0; R.rear = R.rearTo = 0;
+  const Hs = R.house;
+  if(Hs.garage){ twkParkPath(R); R.inGarage = true; R.gdoor = R.gdTo = 0; R.gdSnd = false; R.door = { x: Hs.inside.x, y: Hs.inside.y, T: Hs.T, n: Hs.n, ix: Hs.inside.x, iy: Hs.inside.y }; }
+  twkGangOut(now); twkPosts();
+  for(const m of R.gang){ m.on = true; m.out = now; m.mv = false; if(m.post){ m.x = m.post.x; m.y = m.post.y; } }
+  if(H){ H.aboard = true; H.x = R.plan.P.x; H.y = R.plan.P.y; }
+  R.hsub = 'in';
+  twkToGarage(scene);
+}
 /* THE TRAFFIC BEHIND IT WAITS (2026-11-30: braking at a junction, or slowing into the hideout's drive, a car behind ran on through it -- the
    traffic does not know the van is there): a car coming up behind it in its own line is held (its clock held, as one behind a crash is) */
 function twkYieldTraffic(scene, now, dt){
@@ -111781,6 +111800,9 @@ function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return 
   { const H = twkHungAt(); if(H) return { x: H.x - 40, y: H.y - 40, z: 0, k: 1, final: true }; }
   /* (the standoff: the middle of the four of them, held at the screen's middle as it is DRAWN -- the bend and the town's rise move where a
      point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
+  /* (the getaway: the camera holds where they took him and watches the van pull away -- riding with it, it ran ahead onto an empty road
+     before the fade to the garage) */
+  if(TWK.stage === 'away' && TWK.lurk){ const P = TWK.lurk.plan.P; return twkLookDrawn(scene, P.x, P.y); }
   if((TWK.stage === 'standoff' || TWK.stage === 'brawl') && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
     return twkLookDrawn(scene, x/n, y/n); }
   /* (the win: between him and the garage's mouth, the door going up and Tipsey coming out to him) */
@@ -181531,7 +181553,7 @@ requestTpProfile();
     const tip = `<button class="grSkin${cur === '' ? ' sel' : ''}" data-fleet="">${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="own">${cur === '' ? 'Driving' : 'Unlocked'}</i></button>`;
     /* THE TWEAKERS HAVE HIM (twkTaken): his card taken, and only Gideon can go */
     const taken = typeof twkTaken === 'function' && twkTaken();
-    const tipT = taken ? `<button class="grSkin grFleet lock" disabled>${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="lock">Taken by the Tweakers</i><b>Gideon can get him back</b></button>` : tip;
+    const tipT = taken ? `<button class="grSkin grFleet lock" disabled>${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="lock">MIA</i><b>Taken by the Tweakers \u00b7 Gideon can get him back</b></button>` : tip;
     const card = k => {
       const F = FLEET[k], M = F.unlock ? FLEET_MISSIONS[F.unlock] : null, B = fleetBaseOf(k), bay = BAY_KITS[F.bay];
       const when = M && M.when ? (M.when === 'night' ? ' \u00b7 after dark' : ' \u00b7 at dusk') : '';
