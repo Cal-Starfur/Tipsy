@@ -61199,14 +61199,18 @@ function houseCanopy(fn){
     /* THE WORKBENCH down the west wall (b 190..340): robot parts -- a torso shell, an arm, a head, a coil of wire -- and a lamp */
     { const A1 = 56, B0 = 190, B1 = 340;
       for(let k = 0, n = Math.ceil((B1 - B0)/50); k < n; k++){ const s0 = B0 + (B1 - B0)*k/n, s1 = B0 + (B1 - B0)*(k + 1)/n;
-        items.push({ a: A1/2 + 40, b: (s0 + s1)/2, z: 0, solids: [solid(0, A1, s0, s1, 84, 'workbench')], draw: () => {   // (a + 40, its order key: after the west wall's piece behind it, which had painted over the top's back strip -- the "cut out")
+        items.push({ a: A1/2 + 40, b: (s0 + s1)/2, z: 0, solids: [solid(0, A1, s0, s1, 84, 'workbench')], liveFn: s0 <= 256 && s1 > 256 && typeof twkScreenLive === 'function' ? twkScreenLive : null, draw: () => {   // (a + 40, its order key: after the west wall's piece behind it, which had painted over the top's back strip -- the "cut out")
           for(const lb of [B0 + 5, B1 - 5]) if(lb >= s0 && lb < s1) for(const la of [6, A1 - 6]) box(la - 4, la + 4, lb - 4, lb + 4, 0, 70, woodD, shade(woodD, 0.9), shade(woodD, 0.8));
           /* (one top, not three boxes butted: the top and its room-side face run on into the next piece, a hair under it, and only the
              bench's own end shows its end face -- Sir, 2026-11-15, "there is a small cut out in the table in the back room") */
           const e1 = k < n - 1 ? s1 + 0.6 : s1;
           T(0, A1, s0, e1, 76, woodL); S(A1, s0, e1, 70, 76, woodD); if(k === n - 1) F(0, A1, 70, 76, wood, null, 0, B1);
           if(s0 <= 215 && s1 > 215) box(12, 44, 203, 232, 76, 112, '#aab4bd', '#8e9aa5', '#78848f');          // a torso shell
-          if(s0 <= 262 && s1 > 262){ tube(14, 262, 82, 46, 262, 82, 4, '#aab4bd'); ball(14, 262, 82, 6, '#78848f', '#8e9aa5'); }   // an arm
+          if(s0 <= 284 && s1 > 284){ tube(14, 284, 82, 46, 284, 82, 4, '#aab4bd'); ball(14, 284, 82, 6, '#78848f', '#8e9aa5'); }   // an arm
+          /* HIS COMPUTER (Sir, 2026-11-30, Tweaker Trouble: "a cut scene of gideon getting a message in his back room on a computer screen with a
+             location"): a monitor on the bench facing the room -- its foot, its neck, its case, the screen dark; lit by the SOS live (twkScreenLive) */
+          if(s0 <= 256 && s1 > 256){ box(12, 30, 248, 264, 76, 78, steelS, steelD, steelS); box(17, 21, 254, 258, 78, 90, steelD, steelD, steelS);
+            box(21, 27, 241, 271, 88, 120, '#2a2d31', '#33373c', '#2a2d31'); S(27, 243, 269, 90, 118, '#1b2733'); }
           if(s0 <= 304 && s1 > 304){ ball(30, 304, 90, 12, '#c9d3da', '#e4eaee'); box(24, 36, 298, 310, 76, 80, steelD, steelD, steelS); cyl(30, 304, 92, 94, 3, '#3a8fd8', '#7fc4f0'); }   // a head, an eye
           if(s0 <= 332 && s1 > 332) cyl(40, 332, 76, 84, 8, '#c23a2e', '#d84a3e');                          // a coil of wire
         } }); } }
@@ -110004,7 +110008,21 @@ function twkSay(scene, m, list, ms){ if(scene.npcSay) scene.npcSay(m, () => ({ x
 function twkNav(scene){ const H = TWK.house; if(H && typeof gpsNavTo === "function" && gpsNavTo(scene, "twk", "Tipsey's SOS", H.walk.x, H.walk.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function twkNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "twk"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the bays the story shows (R7): the SOS mat in Gideon's back room, then the mat on the pavement at the hideout's gate */
-function twkSosBay(){ return TWK._sb || (TWK._sb = msPocketBay(BB_IN.name, 296, 250)); }
+function twkSosBay(){ return TWK._sb || (TWK._sb = msPocketBay(BB_IN.name, 190, 214)); }   // (beside the workbench, off his pad: the computer's message)
+/* THE COMPUTER'S SCREEN, LIT (the workbench's live part): the SOS flashing red on it while it calls (stage 'sos'), the map and its pin while he reads
+   it (the cut) -- drawn on the screen's face, in the room's frame (x0 + a, y0 + sb*b) */
+const TWK_SCREEN = { a: 27.2, b0: 243, b1: 269, z0: 90, z1: 118 };
+function twkScreenLive(S, g, x0, y0, sb, z0, t){
+  const R = TWK; if(R.stage !== 'sos' && R.stage !== 'sosCut') return;
+  const C = TWK_SCREEN, P = (b, z) => S.W(x0 + C.a, y0 + sb*b, z0 + z), q = (b0, b1, za, zb, c, al) => { g.fillStyle(c, al == null ? 1 : al); g.fillPoints([P(b0, za), P(b1, za), P(b1, zb), P(b0, zb)].map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const on = R.stage === 'sosCut' || Math.floor((t || 0)/350) % 2 === 0;
+  if(R.stage === 'sos'){ q(C.b0, C.b1, C.z0, C.z1, on ? 0xd8322a : 0x5a1512); if(on){ q(C.b0 + 6, C.b1 - 6, 101, 107, 0xffffff, 0.9); } return; }
+  /* (the cut: the map -- dark streets on blue, the pin pulsing red) */
+  q(C.b0, C.b1, C.z0, C.z1, 0x163049);
+  for(const zz of [97, 105, 112]) q(C.b0, C.b1, zz, zz + 1.2, 0x3c6f96);
+  for(const bb of [250, 258, 264]) q(bb, bb + 1.2, C.z0, C.z1, 0x3c6f96);
+  const pu = ((t || 0) % 900)/900; q(259 - 2 - pu*2, 259 + 2 + pu*2, 99 - pu*2, 103 + pu*2, 0xff3b30, 0.5*(1 - pu)); q(258, 260, 100, 102, 0xff3b30);
+}
 function twkHouseBay(){ const H = TWK.house; if(!H) return null; return TWK._hb || (TWK._hb = hospBay(H.walk.x, H.walk.y)); }
 function twkBayNow(scene){
   const ow = scene.ow; if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -110139,15 +110157,21 @@ function twkTick(scene, ow){
       const B = twkSosBay(); if(!B || !scene._inside || scene._inside.name !== BB_IN.name) return;
       if(matHighlightState(scene, B.mat, scene.mode) !== "armed") return;
       R.stage = 'sosCut'; R.t0 = now; R.ping = 0; R.cutCard = false; ow.vel = 0; cineBars(true);
+      { const pk = B.pocket; R.sosWalk = { x0: ow.px, y0: ow.py, th0: ow.yaw, x1: pk.x0 + 92, y1: pk.y0 + 256 }; }   // (up to the screen, facing it)
       if(typeof sfxBeep === "function") sfxBeep();
       return; }
     case 'sosCut': {
       for(const m of R.gang) twkPostTick(scene, m, now, dt);
       ow.vel = 0;
+      /* (he walks up to the computer and faces it; the message comes up big -- the SOS and where: twkScreenCard) */
+      const Wk = R.sosWalk; if(Wk){ const k = Math.min(1, (now - R.t0)/700), e = k*k*(3 - 2*k);
+        ow.px = Wk.x0 + (Wk.x1 - Wk.x0)*e; ow.py = Wk.y0 + (Wk.y1 - Wk.y0)*e; ow.yaw = k < 1 ? Math.atan2(Wk.y1 - Wk.y0, Wk.x1 - Wk.x0) : Math.PI; ow.vel = k < 1 ? 0.07 : 0; scene.speed = ow.vel;
+        scene.botX = ow.px; scene.botY = ow.py; }
       const k = Math.floor((now - R.t0)/700);
       if(k > (R.ping || 0) && k <= 3){ R.ping = k; if(typeof sfxBeep === "function") sfxBeep(); }
+      if(now - R.t0 > 900 && !R.screenUp){ R.screenUp = true; twkScreenCard(true); }
       if(now - R.t0 > 2300 && !R.cutCard){ R.cutCard = true;
-        hospSayCard({ who: "Tipsey's SOS", say: "Beep-beep-beep. Beep. Beep. Beep. Beep-beep-beep.", btn: "Hang on, Tipsey. I'm coming.", ok: twkSosGo,
+        hospSayCard({ who: "Tipsey's SOS", say: "SOS. 962 Marina Way.", btn: "Hang on, Tipsey. I'm coming.", ok: twkSosGo,
           at: () => ({ x: scene.botX, y: scene.botY, h: 150 }) }); }
       return; }
     case 'rescue': {
@@ -110463,11 +110487,20 @@ function twkToGarage(scene){
   if(scene._garage) scene._garage.key = 'gideon-pad';
   if(typeof tpToast === "function") tpToast("Tipsey's been taken! Only Gideon can go after him.");
 }
+/* THE MESSAGE ON HIS SCREEN, UP BIG (the SOS cut): the computer's screen over the room -- Tipsey's SOS, a street map with his pin, the address */
+function twkScreenCard(on){
+  let el = document.getElementById('twkScreen');
+  if(!on){ if(el) el.classList.add('hidden'); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'twkScreen'; el.className = 'hidden';
+    el.innerHTML = '<div class="tsHead"><b>SOS</b><span>TIPSEY</span></div><div class="tsMap"><i class="tsPin"></i></div><div class="tsAddr">962 Marina Way</div>';
+    document.body.appendChild(el); }
+  el.classList.remove('hidden');
+}
 /* the SOS heard: the GPS to the hideout */
 function twkSosGo(){
   const scene = scn(); if(TWK.stage !== 'sosCut' || !scene) return;
   hospSayCard(null); cineBars(false);
-  TWK.stage = 'rescue'; TWK.seenG = false; TWK.cutCard = false; TWK.ping = 0;
+  TWK.stage = 'rescue'; TWK.seenG = false; TWK.cutCard = false; TWK.ping = 0; TWK.screenUp = false; TWK.sosWalk = null; twkScreenCard(false);
   /* THE SAVE POINT (Sir, 2026-11-30: "the player has to start over from the save point"): where Gideon took the SOS -- the loss starts him over here */
   { const ow = scene.ow; TWK.save = { inside: scene._inside ? scene._inside.name : null, x: ow.px, y: ow.py, yaw: ow.yaw }; }
   twkNav(scene);
@@ -110558,7 +110591,7 @@ function twkLookDrawn(scene, x, y){
   const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
   return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
 }
-function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'brawl' ? 1.35 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
+function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'brawl' ? 1.35 : TWK.stage === 'sosCut' ? 1.6 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -110650,10 +110683,11 @@ function twkBrawl(){
    taken in the back room, Gideon stood on the hideout's mat -- then the standoff's cards and Fight!. Nothing is saved (the save point is the run's) */
 (function(){
   let q = null; try { q = new URLSearchParams(location.search).get('twk'); } catch(e){}
-  if(q !== 'fight' && q !== 'standoff' && q !== 'drive') return;   // (?twk=drive: the same, the getaway drive not skipped)
+  if(q !== 'fight' && q !== 'standoff' && q !== 'drive' && q !== 'sos') return;   // (?twk=sos: on to the back room, then his own -- the SOS, the drive there against the clock)   // (?twk=drive: the same, the getaway drive not skipped)
   const t0 = Date.now(); let set = false, last = '', soT = 0;
   const tick = () => {
     if(Date.now() - t0 > 240000) return;
+    if(q === 'sos' && typeof TWK !== 'undefined' && ['sos', 'sosCut', 'rescue', 'standoff', 'brawl', 'won', 'lost'].includes(TWK.stage)) return;   // (from the back room on, his own)
     setTimeout(tick, 250);
     try {
       const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world'); if(!(s && s.route && s.ow)) return;
@@ -111383,7 +111417,6 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     for(const k of [0, 0.5]){ const w = (u + k) % 1, r = 30 + 170*w, pts = [];
       for(let i = 0; i < 28; i++){ const a = i/28*Math.PI*2; pts.push(scene.W(cx + Math.cos(a)*r, cy + Math.sin(a)*r, z)); }
       scene.edgeOn(lg, pts, 0xff3b30, (3.2 - 2.2*w)*scene.K); } });
-  if(R.stage === 'sosCut' && scene.ow) ring(scene.botX, scene.botY, 4, R.t0);   // (botX: already in the room's view, drawWorld's shift)
   if((R.stage === 'rescue' || R.stage === 'sos' || R.stage === 'sosCut' || R.stage === 'garage') && R.house) ring(R.house.step.x, R.house.step.y, 4, 0);
 }
 /* THE TWEAKERS' YARD (Sir, 2026-11-28: "the house looks to nice because its not run down at all and there isnt trash and rubish in the
