@@ -139065,6 +139065,22 @@ class WorldScene extends Phaser.Scene {
      (L, a look as streetLook gives) sat at the vehicle's own (a, b, h) -- h the floor under their feet, pose.sit the
      seat's height over it -- facing its nose, drawn by the people's own body drawer. clip (screen points, convex): only
      what shows of them over the vehicle's sides */
+  /* A RECORDING OF A DRAW (recDraw), laid again clipped (recReplay): for a piece seen through several panes (a car's cab). Points are
+     copied as they are recorded (drawers reuse scratch arrays); a style is laid only before a shape that survives the clip */
+  recDraw(fn){
+    const ops = [], cp = v => Array.isArray(v) ? v.map(q => q && typeof q === "object" ? { x: q.x, y: q.y } : q) : v;
+    const base = this._recBase || (this._recBase = this.make.graphics({}, false));
+    const R = new Proxy({}, { get: (o, k) => { const f = base[k]; return typeof f === "function" ? (...a) => { ops.push([k, a.map(cp)]); return R; } : f; } });
+    const c0 = this.drawClip; this.drawClip = null;
+    try { fn(R); } finally { this.drawClip = c0; }
+    return ops;
+  }
+  recReplay(g, ops, clip){
+    const STY = { fillStyle: 1, lineStyle: 1 }, pend = {};
+    const L = new Proxy({}, { get: (o, k) => (...a) => { for(const s in pend){ g[s](...pend[s]); delete pend[s]; } const r = g[k](...a); return r === g ? L : r; } });
+    const cg = clipGraphics(L, clip);
+    for(const [k, a] of ops){ if(STY[k]) pend[k] = a; else cg[k](...a); }
+  }
   vehRider(g, x, y, z, fdir, a, b, h, L, pose, clip){
     const th = fdir*Math.PI/2, c = Math.cos(th), s = Math.sin(th), c0 = this.drawClip;
     const cl = clip ? (c0 ? clipConvex(c0.map(p => ({ x: p.x, y: p.y })), clip) : clip) : c0;
@@ -139530,11 +139546,15 @@ class WorldScene extends Phaser.Scene {
        wheel, and the driver on the near side, drawn once for each pane, clipped to it, back to front; the pane tinted over them */
     /* (edge on too -- Sir, 2026-11-30: a car "reverting back to non see through glass for a frame or two" as it turned through the
        diagonal, where edgeOn had switched the cab off; its glass is see-through at every heading) */
+    /* THE CAB DRAWN ONCE (2026-11-30, perf): the inside and the driver were drawn whole for every pane, four times a car; now they are
+       drawn once into a recording (recDraw) and laid in each pane clipped to it (recReplay) -- the same picture, one person a car */
+    let cabRec = null;
     if(data && data.cabin) cabinIn = hull => {
+      this._paintHole = true; try { this.quadOn(g, hull, 0x5f5850); } finally { this._paintHole = false; }   // (a hole, for props kit SP13's test) (the cab's own dark first, the whole pane: nothing of the world behind the car shows through its glass)
+      if(!cabRec) cabRec = this.recDraw(R => {
       const own = Object.prototype.hasOwnProperty.call(this, "quadOn"), prevQ = this.quadOn;
-      this.quadOn = (gg, pts, cl, aa) => { const cp = clipConvex(pts, hull); if(cp) prevQ.call(this, gg, cp, cl, aa); };
+      this.quadOn = (gg, pts, cl, aa) => prevQ.call(this, R, pts, cl, aa);
       try {
-        this._paintHole = true; try { prevQ.call(this, g, hull, 0x5f5850); } finally { this._paintHole = false; }   // (a hole, for props kit SP13's test) (the cab's own dark first, the whole pane: nothing of the world behind the car shows through its glass)
         const WALL = 0x8a7f72, fl = H(30) - 10, Zc = fl + 14, wb = hw - 7, fb2 = -nearB*wb;
         const far = [[GH.f0, -nearB*GH.w0, deck], [GH.r0, -nearB*GH.w0, GH.hr0 || deck], [GH.r1, -nearB*GH.w1, GH.top], [GH.f1, -nearB*GH.w1, GH.top]];
         Q([P(GH.r0, fb2, fl), P(GH.f0, fb2, fl), P(GH.f0, fb2, deck), P(GH.r0, fb2, GH.hr0 || deck)], WALL);              // the far side's inside
@@ -139548,7 +139568,7 @@ class WorldScene extends Phaser.Scene {
         const bc = DRIVER_B*(hw - 5)/2, aW = fs + 28, hW = deck + 2, dNear = DRIVER_B === nearB;   // (the driver's seat: DRIVER_B, the far one or the near)
         const wheel = () => { for(let k = 0; k < 12; k++){ const p0 = k/12*Math.PI*2, p1 = (k + 1)/12*Math.PI*2, r0 = 8, r1 = 6;
           Q([P(aW, bc + Math.cos(p0)*r0, hW + Math.sin(p0)*r0), P(aW, bc + Math.cos(p1)*r0, hW + Math.sin(p1)*r0), P(aW, bc + Math.cos(p1)*r1, hW + Math.sin(p1)*r1), P(aW, bc + Math.cos(p0)*r1, hW + Math.sin(p0)*r1)], 0x232528); } };
-        const driver = () => { if(data.cabin.rider) this.vehRider(g, x, y, z + lift, fdir, fs - 2, bc, fl, data.cabin.rider, { sit: Zc - fl, reach: [aW - fs - 1, data.cabin.rider.build.legH + hW - Zc] }, hull); };
+        const driver = () => { if(data.cabin.rider) this.vehRider(R, x, y, z + lift, fdir, fs - 2, bc, fl, data.cabin.rider, { sit: Zc - fl, reach: [aW - fs - 1, data.cabin.rider.build.legH + hW - Zc] }, null); };
         const rear = () => { base(rs, -wb + 2, wb - 2); back(rs, -wb + 2, wb - 2); };
         /* the far seat's group, then the near one's: each its back, and the driver and the wheel where they sit */
         const sideB = sg => sg > 0 ? [4, wb - 2] : [-wb + 2, -4], grp = sg => { const [b0, b1] = sideB(sg), d = sg === DRIVER_B;
@@ -139558,6 +139578,8 @@ class WorldScene extends Phaser.Scene {
           else { dash(); grp(-nearB); grp(nearB); } };
         if(nose){ rear(); front(); } else { front(); rear(); }
       } finally { if(own) this.quadOn = prevQ; else delete this.quadOn; }
+      });
+      this.recReplay(g, cabRec, hull);
     };
     for(const f of faces){
       const n = nrm(f.q);
