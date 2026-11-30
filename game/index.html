@@ -1064,6 +1064,27 @@
     background:#3a3f4a;color:#e8eaef;font:800 14px/1.2 system-ui,-apple-system,sans-serif;padding:9px 13px 10px;
     box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;animation:dcPop .22s ease-out;}
   #docNo:active{background:#2a2e36;}
+  /* THE TWEAKERS' BRAWL (twkFightUi): health along the top, the buttons on the right -- big for a thumb on the iPad */
+  #twkFight.hidden{display:none;}
+  #twkFight .tfBars{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:61;display:flex;gap:18px;align-items:flex-start;pointer-events:none;
+    font:800 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);}
+  #twkFight .tfFoes{display:flex;gap:8px;}
+  #twkFight .tfBar span{display:block;margin:0 0 4px 2px;}
+  #twkFight .tfBar i{display:block;width:150px;height:14px;border-radius:7px;background:rgba(20,22,28,.75);border:2px solid rgba(255,255,255,.85);overflow:hidden;}
+  #twkFight .tfFoe i{width:92px;height:11px;}
+  #twkFight .tfBar b{display:block;height:100%;width:100%;background:linear-gradient(#7fe08a,#3fae4f);transition:width .15s;}
+  #twkFight .tfFoe b{background:linear-gradient(#ff8a5a,#d4452a);}
+  #twkFight .tfBtns{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:61;display:grid;grid-template-columns:repeat(2,96px);grid-template-rows:repeat(2,96px);gap:14px;}
+  #twkFight .tfBtns button{width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.9);color:#fff;font:900 17px/1 system-ui,-apple-system,sans-serif;letter-spacing:.03em;
+    box-shadow:0 4px 12px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer;}
+  #twkFight .tfBtns [data-k=punch]{background:#e0453a;grid-column:2;grid-row:2;}
+  #twkFight .tfBtns [data-k=kick]{background:#ff7a1a;grid-column:1;grid-row:2;}
+  #twkFight .tfBtns [data-k=block]{background:#3b6fd0;grid-column:2;grid-row:1;}
+  #twkFight .tfBtns button.on{transform:scale(.92);filter:brightness(.85);}
+  #twkFight .tfMash{display:none;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 222px);z-index:61;width:206px;text-align:center;
+    font:900 18px/1 system-ui,-apple-system,sans-serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.8);pointer-events:none;}
+  #twkFight.held .tfMash{display:block;animation:tfMash .3s ease-in-out infinite alternate;}
+  @keyframes tfMash{from{transform:scale(1);}to{transform:scale(1.12);}}
   #docCard .dcWho{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#b3261e;text-transform:uppercase;margin-bottom:2px;}
   #docCard .dcCodeRow{display:flex;align-items:center;gap:10px;}
   #docCard .dcCodeLbl{font-size:10.5px;font-weight:800;color:#6b6f78;}
@@ -11791,6 +11812,8 @@ function owStep(scene, dt){
   if(typeof msLadTick === "function" && msLadTick(scene, ow, sx, sy, mag, dt)) return;
   /* THE TWEAKERS have him (twkHoldTick): carried, aboard their van, shut in at the hideout */
   if(typeof twkHoldTick === "function" && twkHoldTick(scene, ow, dt)) return;
+  /* ...or he is in their brawl (twkBrawlStep): the stick walks him at a fighter's pace, still while he throws or takes a blow */
+  if(typeof twkBrawlStep === "function" && twkBrawlStep(scene, ow, sx, sy, mag, dt)) return;
   /* the geofence's autopilot, when it has the stick (owGeofenceTick) */
   derbyTick(scene, ow);                                                     // TIDEWATER GREEN: the soapbox race starts when he comes in (DERBY_RACE)
   const _gf = owGeofenceTick(scene, ow, D, dt) || gothAutoTick(scene, ow, dt);   // (and Luna's mission's autopilot: GOTH)
@@ -109133,6 +109156,7 @@ function twkTick(scene, ow){
       if(B && matHighlightState(scene, B.mat, scene.mode) === "armed" && !scene._inside) twkStandoff(scene, ow, now);
       return; }
     case 'standoff': twkStandoffTick(scene, ow, now, dt); return;
+    case 'brawl': twkBrawlTick(scene, ow, now, dt); return;
     case 'lost': twkLostTick(scene, ow, now, dt); return;
     case 'won': twkWonTick(scene, ow, now, dt); return;
     case 'face': {
@@ -109371,7 +109395,7 @@ function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return 
   { const H = twkHungAt(); if(H) return { x: H.x - 40, y: H.y - 40, z: 0, k: 1, final: true }; }
   /* (the standoff: the middle of the four of them, held at the screen's middle as it is DRAWN -- the bend and the town's rise move where a
      point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
-  if(TWK.stage === 'standoff' && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
+  if((TWK.stage === 'standoff' || TWK.stage === 'brawl') && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
     return twkLookDrawn(scene, x/n, y/n); }
   /* (the win: between him and the garage's mouth, the door going up and Tipsey coming out to him) */
   if((TWK.stage === 'won' || ((TWK.stage === 'out' || TWK.stage === 'thanks') && TWK.house)) && scene.ow){ const Gd = TWK.house && TWK.house.garage, M = Gd ? Gd.mouth : TWK.house.gate;
@@ -109384,7 +109408,7 @@ function twkLookDrawn(scene, x, y){
   const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
   return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
 }
-function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
+function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'brawl' ? 1.35 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -109440,25 +109464,229 @@ function twkStandoffNext(){
   hospSayCard(null); S.ph = 'line2'; S.drawT = scene.time.now;
   const D = S.drill;
   setTimeout(() => { if(R.stage !== 'standoff') return;
-    hospSayCard({ who: "Tweaker", say: "Come and take him.", btn: "Fight!", ok: twkBrawl, no: { btn: "Lose (test)", ok: twkLose },   // (no: till the brawl is built, the loss to see -- cut scene 2)
+    hospSayCard({ who: "Tweaker", say: "Come and take him.", btn: "Fight!", ok: twkBrawl,
       at: () => D ? { x: D.x, y: D.y, z: 0, h: 175 } : null }); }, TWK_SO.drawMs + 250);
 }
-/* THE BRAWL (to come: Gideon against the three, FIGHT_MOVES). Until it is built, "Fight!" goes on as he had won: cut scene 3 */
+/* THE BRAWL (Sir, 2026-11-30: "a 3-on-1 brawl in the game's own iso view, like an old arcade brawler"): in front of the Tweakers' house, where the
+   standoff ends. Gideon walks on the stick and fights on the buttons (Punch / Kick / Block: twkFightUi, big for the iPad; J K L on a keyboard);
+   the three are not afraid of him -- they circle him in guard and take turns coming in (punch, hook, kick, tackle). Their special: one grabs him
+   from behind (the bear hug: hug / held, fightQueueHug) while the driller draws, drills (sparks, his health running down) and stows; he breaks free
+   by mashing any button. A blow lands at its move's `hit` within reach: the one hit plays 'hit'; at no health 'knockdown', then 'down' where they
+   fell. All three down: twkWin (they lie where they fell). Gideon down: twkLose, from him lying where he fell. Gideon is the player all through --
+   drawn by his own draw, ow.fightPose his pose (drawFleetAvatarAt) */
+const TWK_BRAWL = { gHp: 100, fHp: 45, ring: 112, walkV: 0.13, foeV: 0.1, inV: 0.15, push: 42, arena: 330,
+  /* his blows: [reach, damage] */
+  me: { punch: [64, 8], hook: [64, 10], kick: [80, 12] }, comboMs: 450, face: 170, arc: 0.85,
+  /* theirs: [reach, damage]; between turns, ms */
+  foe: { punch: [60, 7], hook: [60, 9], kick: [76, 9], tackle: [70, 11] }, turnMs: [650, 1300], blockK: 0.2,
+  /* the hug and the drill: when the first comes, between them; the driller stands DD in front of him; DPS while it bites; the mash to break free */
+  hugAt: 6500, hugGap: [9000, 12000], DD: 46, drillDps: 10, drillMaxMs: 3600, mash: 7, mashDecay: 1.6, freeHurt: 6, freeBack: 40,
+  winAt: 1400, loseAt: 1500 };
 function twkBrawl(){
-  const R = TWK; if(R.stage !== 'standoff') return;
-  twkWin();
+  const scene = scn(), R = TWK; if(!scene || !scene.ow || R.stage !== 'standoff') return;
+  hospSayCard(null); cineBars(false);
+  const ow = scene.ow, now = scene.time.now, S = R.so;
+  const c = { x: ow.px, y: ow.py };
+  R.stage = 'brawl'; R.leadM = null; R.lead = null;
+  R.brawl = { t0: now, c, hp: TWK_BRAWL.gHp, act: null, blk: 0, held: null, mash: 0, nextTok: now + 900, tok: null, nextHug: now + TWK_BRAWL.hugAt, drill: S ? S.drill : R.gang[1], over: 0, kd: null };
+  R.so = null;
+  R.gang.forEach((m, i) => { m.post = null; m.run = null; m.reach = null; m.mv = false;
+    m.f = { hp: TWK_BRAWL.fHp, st: 'circle', act: null, slot: Math.atan2(m.y - ow.py, m.x - ow.px), seed: i };
+    if(m === R.brawl.drill) m.f.act = { id: 'stow', t0: now, ms: FIGHT_MOVES.stow.ms }; });   // (the driller puts the drill back on his belt: it comes out for the hug)
+  twkFightUi(true);
+}
+/* the brawl's moves for one fighter: { id, t0, ms, hit, landed } */
+function twkAct(id, now, extra){ const M = FIGHT_MOVES[id]; return Object.assign({ id, t0: now, ms: M.ms, hit: M.hit, landed: false }, extra || {}); }
+function twkActU(a, now){ return a ? (now - a.t0)/a.ms : 0; }
+function twkAngD(a, b){ return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); }
+function twkAlive(){ return TWK.gang.filter(m => m.f && m.f.hp > 0); }
+/* THE STICK, IN THE BRAWL (owStep: before anything else moves him): he walks at a fighter's pace, within the yard's front, round them; stood still
+   while he throws a blow, takes one, blocks or is held */
+function twkBrawlStep(scene, ow, sx, sy, mag, dt){
+  const R = TWK, B = R.brawl; if(R.stage !== 'brawl' || !B) return false;
+  const busy = B.act || B.held || B.blk || B.hp <= 0;
+  let moving = false;
+  if(!busy && mag > 0){
+    const w = owScreenToWorld(sx, sy), wl = Math.hypot(w.x, w.y) || 1, v = TWK_BRAWL.walkV*Math.min(1, mag);
+    const m = { x: ow.px, y: ow.py, th: ow.yaw };
+    twkStep(scene, m, ow.px + w.x/wl*60, ow.py + w.y/wl*60, v, dt);
+    /* (not through them: held off each by TWK_BRAWL.push; and kept to the yard's front, an arena round where it began) */
+    for(const f of R.gang){ const dx = m.x - f.x, dy = m.y - f.y, d = Math.hypot(dx, dy); if(d < TWK_BRAWL.push && d > 0.01){ m.x = f.x + dx/d*TWK_BRAWL.push; m.y = f.y + dy/d*TWK_BRAWL.push; } }
+    { const dx = m.x - B.c.x, dy = m.y - B.c.y, d = Math.hypot(dx, dy); if(d > TWK_BRAWL.arena){ m.x = B.c.x + dx/d*TWK_BRAWL.arena; m.y = B.c.y + dy/d*TWK_BRAWL.arena; } }
+    moving = Math.hypot(m.x - ow.px, m.y - ow.py) > 0.01;
+    ow.px = m.x; ow.py = m.y; ow.yaw = Math.atan2(w.y, w.x);
+  }
+  ow.vel = moving ? TWK_BRAWL.walkV : 0; scene.speed = ow.vel; scene.throttle = 0; B.moving = moving;
+  scene.botX = ow.px; scene.botY = ow.py;
+  return true;
+}
+/* a button: 'punch', 'kick', 'block' (down / up). Held: any press is a heave against the hug */
+function twkFightBtn(k, down){
+  const scene = scn(), R = TWK, B = R.brawl; if(!scene || R.stage !== 'brawl' || !B || B.hp <= 0) return;
+  const now = scene.time.now, ow = scene.ow;
+  if(B.held){ if(down){ B.mash += 1; B.heave = now; if(typeof sfxThump === "function") sfxThump(0.08); } return; }
+  if(k === 'block'){ B.blk = down ? (B.blk || now) : 0; return; }
+  if(!down || B.act || B.blk) return;
+  let id = k;
+  if(k === 'punch'){ id = B.lastPunch && now - B.lastPunch < TWK_BRAWL.comboMs && B.lastId === 'punch' ? 'hook' : 'punch'; B.lastId = id; }
+  /* (turned to the nearest of them in reach: an arcade's aim) */
+  let best = null; for(const m of twkAlive()){ const d = Math.hypot(m.x - ow.px, m.y - ow.py); if(d < TWK_BRAWL.face && (!best || d < best.d)) best = { m, d }; }
+  if(best) ow.yaw = Math.atan2(best.m.y - ow.py, best.m.x - ow.px);
+  B.act = twkAct(id, now);
+}
+/* a blow on one of them: 'hit', or down for good */
+function twkFoeHurt(scene, m, dmg, from, now){
+  const F = m.f; if(!F || F.hp <= 0) return;
+  F.hp = Math.max(0, F.hp - dmg); if(typeof sfxThump === "function") sfxThump(F.hp ? 0.22 : 0.4);
+  const a = Math.atan2(m.y - from.y, m.x - from.x); m.th = a + Math.PI;
+  if(F.st === 'hug' || F.st === 'drill' || F.st === 'drillIn' || F.st === 'grabIn') twkHugEnd(scene, now, F.st === 'hug' ? m : null);
+  if(F.hp <= 0){ F.st = 'down'; F.act = twkAct('knockdown', now); F.kb = { x: m.x, y: m.y, a, d: 34 }; if(TWK.brawl.tok === m) TWK.brawl.tok = null; return; }
+  F.st = 'hit'; F.act = twkAct('hit', now); F.kb = { x: m.x, y: m.y, a, d: 16 };
+  if(TWK.brawl.tok === m) TWK.brawl.tok = null;
+}
+/* a blow on Gideon: blocked (facing it, guard up) it hurts a fifth; down at no health */
+function twkGidHurt(scene, dmg, from, now, unblockable){
+  const R = TWK, B = R.brawl, ow = scene.ow; if(B.hp <= 0) return;
+  const a = Math.atan2(from.y - ow.py, from.x - ow.px), blocked = !unblockable && B.blk && twkAngD(a, ow.yaw) < 1.6;
+  B.hp = Math.max(0, B.hp - dmg*(blocked ? TWK_BRAWL.blockK : 1)); if(typeof sfxThump === "function") sfxThump(blocked ? 0.12 : 0.3);
+  if(B.hp <= 0){ twkHugEnd(scene, now, null); ow.yaw = a; B.act = twkAct('knockdown', now); B.kd = now; return; }
+  if(!blocked && !B.held){ ow.yaw = a; B.act = twkAct('hit', now); }
+}
+/* the hug let go: the grabber thrown off (when he broke free), the driller's drill back on his belt */
+function twkHugEnd(scene, now, thrown){
+  const R = TWK, B = R.brawl; if(!B) return;
+  B.held = null; B.mash = 0;
+  for(const m of R.gang){ const F = m.f; if(!F || F.hp <= 0) continue;
+    if(F.st === 'hug'){ F.st = 'circle'; F.act = null; m.hug = null; if(thrown){ F.hp = Math.max(1, F.hp - TWK_BRAWL.freeHurt); F.st = 'hit'; F.act = twkAct('hit', now); F.kb = { x: m.x, y: m.y, a: Math.atan2(m.y - scene.ow.py, m.x - scene.ow.px), d: TWK_BRAWL.freeBack }; } }
+    else if(F.st === 'drill' || F.st === 'drillIn'){ F.st = 'circle'; F.act = F.drawn ? twkAct('stow', now) : null; F.drawn = false; }
+    else if(F.st === 'grabIn'){ F.st = 'circle'; F.act = null; } }
+  B.tok = null;
+  B.nextTok = now + 700; B.nextHug = now + TWK_BRAWL.hugGap[0] + Math.random()*(TWK_BRAWL.hugGap[1] - TWK_BRAWL.hugGap[0]);
+}
+function twkBrawlTick(scene, ow, now, dt){
+  const R = TWK, B = R.brawl, T = TWK_BRAWL; if(!B) return;
+  const G = { x: ow.px, y: ow.py };
+  /* HIS MOVE: the blow lands at its hit, on the nearest of them in front of him and in reach */
+  if(B.act){ const u = twkActU(B.act, now), M = T.me[B.act.id];
+    if(M && !B.act.landed && u >= B.act.hit){ B.act.landed = true;
+      let best = null; for(const m of twkAlive()){ const d = Math.hypot(m.x - G.x, m.y - G.y), a = Math.atan2(m.y - G.y, m.x - G.x);
+        if(d <= M[0] && twkAngD(a, ow.yaw) < T.arc && (!best || d < best.d)) best = { m, d }; }
+      if(best) twkFoeHurt(scene, best.m, M[1], G, now); }
+    if(u >= 1 && B.hp > 0){ if(B.act.id === 'punch' || B.act.id === 'hook') B.lastPunch = now; B.act = null; } }
+  /* HELD: the heave against it (the mash, wearing off), free at TWK_BRAWL.mash */
+  if(B.held){ B.mash = Math.max(0, B.mash - T.mashDecay*dt/1000); ow.yaw = B.held.phi;
+    if(B.mash >= T.mash || now - B.held.t0 > T.drillMaxMs + 1600){ const gm = R.gang.find(m => m.f && m.f.st === 'hug'); twkHugEnd(scene, now, B.mash >= T.mash ? gm : null); } }
+  /* HIS POSE (drawn by his own draw: ow.fightPose) */
+  if(B.hp <= 0){ const k = (now - B.kd)/FIGHT_MOVES.knockdown.ms; ow.fightPose = k < 1 ? fightPose('knockdown', k) : FIGHT_DOWN; }
+  else if(B.act) ow.fightPose = fightPose(B.act.id, twkActU(B.act, now));
+  else if(B.held) ow.fightPose = fightPose('held', (now % 600)/600);
+  else if(B.blk) ow.fightPose = fightPose('block', Math.min(1, (now - B.blk)/FIGHT_MOVES.block.ms));
+  else if(B.moving) ow.fightPose = null;
+  else ow.fightPose = fightPose('guard', (now % 900)/900);
+  /* THEM */
+  const alive = twkAlive(), free = !B.held && B.hp > 0;
+  /* (whose turn: one at a time comes in; the hug when its time comes -- the grabber the nearest who is not the driller, the driller alive) */
+  if(free && !B.tok && now > B.nextTok){ const can = alive.filter(m => m.f.st === 'circle' && !m.f.act); if(can.length){ const m = can[Math.floor(Math.random()*can.length)];
+      const moves = ['punch', 'hook', 'kick', 'tackle']; m.f.st = 'in'; m.f.move = moves[Math.floor(Math.random()*moves.length)]; B.tok = m; } }
+  if(free && now > B.nextHug && !B.tok){ const D = B.drill && B.drill.f && B.drill.f.hp > 0 && B.drill.f.st === 'circle' && !B.drill.f.act ? B.drill : null;
+    const gr = D ? alive.filter(m => m !== D && m.f.st === 'circle' && !m.f.act).sort((a, b) => Math.hypot(a.x - G.x, a.y - G.y) - Math.hypot(b.x - G.x, b.y - G.y))[0] : null;
+    if(D && gr){ gr.f.st = 'grabIn'; B.tok = gr; } else B.nextHug = now + 3000; }
+  B.ang = (B.ang == null ? Math.atan2(alive[0] ? alive[0].y - G.y : 0, alive[0] ? alive[0].x - G.x : 1) : B.ang) + dt*0.00016;   // (their places round him, turning slowly)
+  const ringAt = m => { const n = alive.length || 1, i = alive.indexOf(m), a = B.ang + i*Math.PI*2/n; return { x: G.x + Math.cos(a)*T.ring, y: G.y + Math.sin(a)*T.ring }; };
+  for(const m of R.gang){ const F = m.f; if(!F) continue;
+    const gear = m === B.drill ? 'drill' : null, faceG = () => { m.th = Math.atan2(G.y - m.y, G.x - m.x); };
+    /* (knocked back: eased out along the blow) */
+    if(F.kb){ const k = Math.min(1, (now - F.act.t0)/(F.act.ms*0.6)), e = 1 - (1 - k)*(1 - k); m.x = F.kb.x + Math.cos(F.kb.a)*F.kb.d*e; m.y = F.kb.y + Math.sin(F.kb.a)*F.kb.d*e; if(k >= 1) F.kb = null; }
+    if(F.st === 'down'){ m.mv = false; const k = twkActU(F.act, now); m.fp = k < 1 ? fightPose('knockdown', k, gear) : fightPose('down', ((now - F.act.t0) % 1000)/1000, gear); continue; }
+    if(F.st === 'hit'){ m.mv = false; const k = twkActU(F.act, now); m.fp = fightPose('hit', k, gear); if(k >= 1){ F.st = 'circle'; F.act = null; } continue; }
+    if(F.act && (F.act.id === 'stow' || F.act.id === 'draw') && F.st === 'circle'){ m.mv = false; faceG(); const k = twkActU(F.act, now); m.fp = fightPose(F.act.id, k, gear); if(k >= 1) F.act = null; continue; }
+    if(!free && F.st !== 'hug' && F.st !== 'drill' && F.st !== 'drillIn'){ F.st = F.st === 'in' || F.st === 'atk' ? 'circle' : F.st; if(F.st === 'circle') F.act = null; }
+    if(F.st === 'circle'){ const P = ringAt(m), at = twkStepOn(scene, m, P.x, P.y, T.foeV, dt);
+      if(at || Math.hypot(P.x - m.x, P.y - m.y) < 8){ m.mv = false; faceG(); m.th += Math.sin(now/300 + F.seed*2.1)*0.1; m.fp = fightPose('guard', ((now + F.seed*300) % 900)/900, gear); } else m.fp = null;
+      if(B.hp <= 0){ m.mv = false; faceG(); m.fp = fightPose('guard', ((now + F.seed*300) % 900)/900, gear); }
+      continue; }
+    if(F.st === 'in' || F.st === 'grabIn'){ const id = F.st === 'grabIn' ? 'grab' : F.move, reach = id === 'grab' ? 40 : T.foe[id][0] - 8, d = Math.hypot(G.x - m.x, G.y - m.y);
+      if(d > reach){ const ux = (m.x - G.x)/d, uy = (m.y - G.y)/d; twkStepOn(scene, m, G.x + ux*(reach - 4), G.y + uy*(reach - 4), T.inV, dt); m.fp = null; }
+      else { m.mv = false; faceG(); F.st = F.st === 'grabIn' ? 'grab' : 'atk'; F.act = twkAct(id, now); }
+      continue; }
+    if(F.st === 'atk'){ faceG(); const u = twkActU(F.act, now); m.fp = fightPose(F.act.id, u, gear);
+      if(!F.act.landed && u >= F.act.hit){ F.act.landed = true; const M = T.foe[F.act.id], d = Math.hypot(G.x - m.x, G.y - m.y); if(d <= M[0] + 10) twkGidHurt(scene, M[1], m, now, F.act.id === 'tackle'); }
+      if(u >= 1){ F.st = 'circle'; F.act = null; if(B.tok === m) B.tok = null; B.nextTok = now + T.turnMs[0] + Math.random()*(T.turnMs[1] - T.turnMs[0]); }
+      continue; }
+    if(F.st === 'grab'){ faceG(); const u = twkActU(F.act, now); m.fp = fightPose('grab', u, gear);
+      if(u >= F.act.hit){ const d = Math.hypot(G.x - m.x, G.y - m.y);
+        if(d <= 56 && free){ /* GOT HIM: from behind, 24 back, both facing the way he faces -- he is turned away from the grabber; the driller comes round in front */
+          const phi = Math.atan2(G.y - m.y, G.x - m.x); B.held = { phi, t0: now }; B.mash = 0; B.act = null; B.blk = 0; ow.yaw = phi;
+          m.x = G.x - Math.cos(phi)*24; m.y = G.y - Math.sin(phi)*24; m.th = phi; m.hug = { phi }; F.st = 'hug'; F.act = null;
+          const D = B.drill; if(D && D.f && D.f.hp > 0){ D.f.st = 'drillIn'; D.f.act = null; } }
+        else { F.st = 'circle'; F.act = null; if(B.tok === m) B.tok = null; B.nextTok = now + 600; B.nextHug = now + 5000; } }
+      continue; }
+    if(F.st === 'hug'){ m.mv = false; const phi = B.held ? B.held.phi : m.th; m.x = G.x - Math.cos(phi)*24; m.y = G.y - Math.sin(phi)*24; m.th = phi; m.fp = fightPose('hug', (now % 700)/700, gear); continue; }
+    if(F.st === 'drillIn'){ const phi = B.held ? B.held.phi : 0, P = { x: G.x + Math.cos(phi)*T.DD, y: G.y + Math.sin(phi)*T.DD };
+      const at = twkStepOn(scene, m, P.x, P.y, T.inV, dt);
+      if(at){ m.mv = false; m.x = P.x; m.y = P.y; m.th = phi + Math.PI; F.st = 'drill'; F.act = twkAct('draw', now); F.drawn = true; } else m.fp = null;
+      continue; }
+    if(F.st === 'drill'){ m.mv = false; m.th = (B.held ? B.held.phi : m.th) + Math.PI;
+      if(F.act && F.act.id === 'draw'){ const k = twkActU(F.act, now); m.fp = fightPose('draw', k, gear); if(k >= 1){ F.act = null; F.d0 = now; } continue; }
+      m.fp = fightPose('drill', ((now - (F.d0 || now)) % 400)/400, gear);
+      if(B.held){ twkGidHurt(scene, T.drillDps*dt/1000, m, now, true); if(typeof sfxBeep === "function" && Math.floor(now/180) !== Math.floor((now - dt)/180)) sfxBeep(1400, 0.03); }
+      if(now - (F.d0 || now) > T.drillMaxMs){ twkHugEnd(scene, now, null); }
+      continue; }
+  }
+  /* (not through each other: two of them held apart, and off him) */
+  for(let i = 0; i < R.gang.length; i++){ const a = R.gang[i]; if(!a.f || a.f.st === 'down' || a.f.st === 'hug') continue;
+    for(const b of R.gang.concat([{ x: G.x, y: G.y, me: true }])){ if(b === a || (b.f && (b.f.st === 'down' || b.f.st === 'hug'))) continue; if(a.f.st === 'drill' && b.me) continue;
+      const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy), r = b.me ? 38 : 50; if(d < r && d > 0.01){ a.x = b.x + dx/d*r; a.y = b.y + dy/d*r; } } }
+  twkFightUiTick(B, now);
+  /* THE END: all three down -- the win; Gideon down -- the loss, from where he lies */
+  if(!alive.length){ if(!B.over) B.over = now; else if(now - B.over > T.winAt){ twkWin(); } return; }
+  if(B.hp <= 0 && now - B.kd > T.loseAt){ twkLose({ x: ow.px, y: ow.py, th: ow.yaw }); }
+}
+/* the brawl's screen: health along the top (Gideon's, then each of theirs), the buttons on the right, big for a thumb; any button a heave while held */
+function twkFightUi(on){
+  let el = document.getElementById('twkFight');
+  if(!on){ if(el) el.classList.add('hidden'); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'twkFight'; el.className = 'hidden';
+    el.innerHTML = '<div class="tfBars"><div class="tfBar tfMe"><span>GIDEON</span><i><b></b></i></div><div class="tfFoes"></div></div>'
+      + '<div class="tfMash">Break free! Tap!</div>'
+      + '<div class="tfBtns"><button data-k="block">Block</button><button data-k="kick">Kick</button><button data-k="punch">Punch</button></div>';
+    document.body.appendChild(el);
+    for(const b of el.querySelectorAll('button')){ const k = b.dataset.k;
+      const dn = e => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); twkFightBtn(k, true); }, up = e => { e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); twkFightBtn(k, false); };
+      b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+      for(const ev of ['touchstart', 'touchend', 'mousedown', 'click']) b.addEventListener(ev, e => e.stopPropagation()); }
+    const keys = { j: 'punch', k: 'kick', l: 'block' };
+    window.addEventListener('keydown', e => { const k = keys[(e.key || '').toLowerCase()]; if(k && TWK.stage === 'brawl' && !e.repeat){ twkFightBtn(k, true); } });
+    window.addEventListener('keyup', e => { const k = keys[(e.key || '').toLowerCase()]; if(k && TWK.stage === 'brawl') twkFightBtn(k, false); }); }
+  const fo = el.querySelector('.tfFoes'); fo.innerHTML = '';
+  TWK.gang.forEach((m, i) => { const d = document.createElement('div'); d.className = 'tfBar tfFoe'; d.innerHTML = '<span>' + (m === (TWK.brawl && TWK.brawl.drill) ? 'DRILLER' : 'TWEAKER') + '</span><i><b></b></i>'; fo.appendChild(d); });
+  el.classList.remove('hidden');
+}
+function twkFightUiTick(B, now){
+  const el = document.getElementById('twkFight'); if(!el) return;
+  const me = el.querySelector('.tfMe b'); if(me) me.style.width = (100*B.hp/TWK_BRAWL.gHp).toFixed(1) + '%';
+  const fs = el.querySelectorAll('.tfFoe b'); TWK.gang.forEach((m, i) => { if(fs[i] && m.f) fs[i].style.width = (100*m.f.hp/TWK_BRAWL.fHp).toFixed(1) + '%'; });
+  el.classList.toggle('held', !!B.held);
 }
 /* CUT SCENE 3, GIDEON WINS (Sir, 2026-11-30): the three go down where they stand -- knocked back off their feet, and they stay down; one groans
    "Okay, okay! Take your toaster."; the garage door rolls up on their van, its side door slides open, and Tipsey rolls out of the garage, down the
    drive to Gideon (meetWalk: face to face) -- then the thanks as before (twkFinish), and the three pick themselves up and limp back into the house */
+/* out of the brawl (won, lost, or the run let go): his pose back to his own, the screen's buttons and bars put away */
+function twkBrawlEnd(scene){ const R = TWK; R.brawl = null; if(scene && scene.ow) scene.ow.fightPose = null; for(const m of R.gang){ m.hug = null; } twkFightUi(false); }
 const TWK_WIN = { goAt: 1900, reachMs: 500, throwBack: 55, kdGap: 260, sayAt: 1100, doorAt: 1500, slideAt: 2500, tipAt: 3200, limpV: 0.05 };
 function twkWin(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow) return;
   hospSayCard(null);
   const now = scene.time.now, ow = scene.ow;
   R.stage = 'won'; R.won = { t0: now }; R.so = null; R.leadM = null; R.lead = null;
-  R.gang.forEach((m, i) => { m.post = null; m.run = null; m.mv = false; m.reach = null; m.kd0 = now + i*TWK_WIN.kdGap; m.th = Math.atan2(ow.py - m.y, ow.px - m.x); m.kx0 = m.x; m.ky0 = m.y; });   // (facing him: knocked back)
-  if(typeof sfxThump === "function") sfxThump(0.4);
+  /* (out of the brawl: they lie where they fell -- down already, their knockdown long done and no throw back; anyone still up goes over as before) */
+  const fell = !!R.brawl; twkBrawlEnd(scene);
+  R.gang.forEach((m, i) => { m.post = null; m.run = null; m.mv = false; m.reach = null; m.hug = null;
+    if(m.f && m.f.hp <= 0){ m.kd0 = now - 1e5; m.kx0 = m.x + Math.cos(m.th)*TWK_WIN.throwBack; m.ky0 = m.y + Math.sin(m.th)*TWK_WIN.throwBack; }
+    else { m.kd0 = now + i*TWK_WIN.kdGap; m.th = Math.atan2(ow.py - m.y, ow.px - m.x); m.kx0 = m.x; m.ky0 = m.y; }   // (facing him: knocked back)
+    m.f = null; });
+  if(fell) R.won.t0 = now - TWK_WIN.sayAt + 300;   // (they are down already: on to the groan)
+  if(typeof sfxThump === "function" && !fell) sfxThump(0.4);
 }
 function twkWonTick(scene, ow, now, dt){
   const R = TWK, W = R.won; if(!W) return;
@@ -109555,18 +109783,20 @@ function twkGidDraw(scene, g, G, t){
              one of them pulls his memory core up out of it ("Jackpot."), and his eyes go X
      then the message (twkLostCard) and "Start over": back to the save point, where he took the SOS (TWK.save), the clock fresh */
 const TWK_LOST = { headEnd: 150, footEnd: 30, lift: 26, stoopMs: 350, liftMs: 450, turnMs: 700, fallMs: 700, sayAt: 900, dragAt: 2600, dragV: 0.09, coreAt: 900, coreMs: 1300, xAt: 2700, cardAt: 4000 };
-function twkLose(){
+function twkLose(fell){
   const scene = scn(), R = TWK; if(!scene || !scene.ow || (R.stage !== 'standoff' && R.stage !== 'brawl')) return;
   hospSayCard(null);
   const ow = scene.ow, now = scene.time.now;
-  R.stage = 'lost'; R.so = null; R.leadM = null; R.lead = null;
-  /* (he goes down on his back with his head toward the house's gate -- facing away from it -- so they carry him in head first without swinging him round) */
-  const Hg = R.house ? R.house.gate : null, th0 = Hg ? Math.atan2(ow.py - Hg.y, ow.px - Hg.x) : ow.yaw;
-  R.lostG = { x: ow.px, y: ow.py, th: th0, t0: now, ph: 'down' };
+  R.stage = 'lost'; R.so = null; R.leadM = null; R.lead = null; twkBrawlEnd(scene);
+  /* (he goes down on his back with his head toward the house's gate -- facing away from it -- so they carry him in head first without swinging him round;
+     out of the brawl he is down already, lying where he fell: the carry turns him as it lifts him) */
+  const Hg = R.house ? R.house.gate : null, th0 = fell ? fell.th : Hg ? Math.atan2(ow.py - Hg.y, ow.px - Hg.x) : ow.yaw;
+  R.lostG = { x: fell ? fell.x : ow.px, y: fell ? fell.y : ow.py, th: th0, t0: fell ? now - TWK_LOST.fallMs : now, ph: 'down' };
   scene._botAboard = true; ow.vel = 0; cineBars(true);
   const Hs = R.house, G0 = { x: ow.px, y: ow.py };
-  R.gang.forEach((m, i) => { const a = ow.yaw + Math.PI + (i - 1)*1.1; m.post = { x: G0.x + Math.cos(a)*70, y: G0.y + Math.sin(a)*70 }; m.fp = fightPose('guard', 0, i === 1 ? 'drill' : null); m.run = null; m.on = true; });
-  if(typeof sfxThump === "function") sfxThump(0.4);
+  R.gang.forEach((m, i) => { const a = ow.yaw + Math.PI + (i - 1)*1.1; m.post = { x: G0.x + Math.cos(a)*70, y: G0.y + Math.sin(a)*70 }; m.fp = fightPose('guard', 0, i === 1 ? 'drill' : null); m.run = null; m.on = true;
+    m.hug = null; m.up0 = m.f && m.f.hp <= 0 ? now : 0; m.f = null; });   // (any of them down in the brawl gets up first)
+  if(typeof sfxThump === "function" && !fell) sfxThump(0.4);
 }
 /* where Gideon is in the loss, and how he lies (null once he is inside) */
 function twkLostPose(now){
@@ -109586,7 +109816,9 @@ function twkLostTick(scene, ow, now, dt){
   ow.vel = 0;
   const u = now - L.t0, Hs = R.house;
   if(L.ph === 'down'){
-    for(const m of R.gang){ if(!m.post) continue; const at = twkStepOn(scene, m, m.post.x, m.post.y, PEOPLE_WALK_V*1.4, dt); if(at){ m.mv = false; m.th = Math.atan2(L.y - m.y, L.x - m.x); } }
+    for(const m of R.gang){ if(!m.post) continue;
+      if(m.up0){ const k = (now - m.up0)/FIGHT_MOVES.getup.ms; if(k < 1){ m.mv = false; m.fp = fightPose('getup', k, m.i === 1 ? 'drill' : null); continue; } m.up0 = 0; m.fp = fightPose('guard', 0, m.i === 1 ? 'drill' : null); }
+      const at = twkStepOn(scene, m, m.post.x, m.post.y, PEOPLE_WALK_V*1.4, dt); if(at){ m.mv = false; m.th = Math.atan2(L.y - m.y, L.x - m.x); } }
     if(u > TWK_LOST.sayAt && !L.said){ L.said = true; const m = R.gang[0];
       if(m) hospSayCard({ who: "Tweaker", say: "Big brain's ours.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => ({ x: m.x, y: m.y, z: 0, h: 175 }) }); }
     if(u > TWK_LOST.dragAt){ L.ph = 'grip'; L.g0 = now;
@@ -109707,6 +109939,7 @@ function twkLostCard(on){
 /* START OVER: from the save point -- where he took the SOS, in that room; Tipsey still held, the gang back at their posts, the clock fresh */
 function twkRestart(){
   const scene = scn(), R = TWK, S = R.save; twkLostCard(false); if(!scene) return;
+  twkBrawlEnd(scene); R.gang.forEach(m => { m.f = null; m.up0 = 0; });
   hospSayCard(null); cineBars(false);
   R.lostG = null; scene._botAboard = false;
   const pk = S && S.inside ? POCKETS.find(p => p.name === S.inside) : null;
@@ -109843,7 +110076,7 @@ function twkRelease(scene, T, keepFleet){
   R.tip = null; R.tipM = null; R.vanBay = null; R.stage = 'done'; R.slideTo = 0; R.next = scene.time.now + TWK_CFG.againMs;
 }
 /* lost another way (another vehicle picked, Gideon gone): Tipsey back by the house, nothing kept */
-function twkAbort(scene){ TWK.gang.forEach(m => { m.post = null; }); twkRelease(scene, null); }
+function twkAbort(scene){ twkBrawlEnd(scene); TWK.gang.forEach(m => { m.post = null; m.f = null; }); twkRelease(scene, null); }
 /* THE HOUSE'S FRONT AS THE ROOM HAS IT (Sir, 2026-11-29: "can we get the walk way and the drive way to line up with our upsized house and garage"):
    while he is in the Tweakers' room, its driveway from the garage's big door, its full width, and its front path from the door, out to the
    pavement over the lot's ground -- the street's own pieces (a room's image stops at its walls), in the room's frame through its view, cached,
@@ -109892,8 +110125,16 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(!m.on && !m.run) continue;
     if(!scene.visProp("people", m.x, m.y)) continue;
     const L = m.L, x = m.x, y = m.y, th = m.th, mv = !!m.mv, rc = m.reach;
-    queuePerson(x, y, () => scene.drawPersonHull(layerFor(x, y), x, y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : (m.fp || null)));   // (m.fp: a fighter's pose -- the standoff, the brawl)
+    const draw = (g, pose) => scene.drawPersonHull(layerFor(x, y), x, y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+      mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : (pose || null));   // (m.fp: a fighter's pose -- the standoff, the brawl)
+    /* THE BRAWL'S HUG: his body at his place, his near arm just in front of Gideon (fightQueueHug) */
+    if(m.hug && scene.ow && m.fp){ const fp = m.fp; fightQueueHug(queuePerson, x, y, scene.ow.px, scene.ow.py, m.hug.phi, (g, part) => draw(g, Object.assign({}, fp, { part }))); continue; }
+    /* (one lying down is keyed at its nearest end: his head when it is toward the eye -- anyone stood behind him is under him, as a body on the
+       ground is in front of their feet) */
+    let kx = x, ky = y; if(m.fp && m.fp.pitch != null && m.fp.pitch < -1.2){ const hx = x - Math.cos(th)*120, hy = y - Math.sin(th)*120; if(hx + hy > x + y){ kx = hx; ky = hy; } }
+    const fp = m.fp; queuePerson(kx, ky, g => draw(g, fp));
+    /* (the drill's sparks while it bites: over both of them -- after him and after Gideon) */
+    if(fp && fp.sparks && scene.ow){ const ox = scene.ow.px, oy = scene.ow.py, d = Math.max(x + y, ox + oy) + 4; queuePerson(d/2 + 1, d/2 - 1, (g, tt) => fightSparks(layerFor(x, y), fp.sparks.tip, tt || now)); }
   }
   { const T = twkTipAt(now), Gd = R.house && R.house.garage;
     /* (just out of the garage's mouth he is in front of its opening and its front, which are queued at the garage's nearest corner: keyed after
@@ -147398,7 +147639,8 @@ class WorldScene extends Phaser.Scene {
     /* THE FRONT WHEELS' ANGLE (FLEET_STEER: ow.steer, shown 1.6 times as far as it is so it reads at the game's zoom) */
     const SWH = FLEET_STEER[kind] && this.ow && this.ow.on ? Math.max(-0.6, Math.min(0.6, (this.ow.steer || 0)*1.6)) : 0;
     const data = DRONES[kind] ? { hover: 70 + Math.sin(t/420)*6, paint: true }
-      : kind === "humanoid" ? (this.ow && this.ow.emerging ? msClimbPose(this.ow.climbZ || 0, true)   // (up out of the roof hatch: still climbing, rung over rung on the roof's ladder, then standing up off it)
+      : kind === "humanoid" ? (this.ow && this.ow.fightPose ? { look: gideonParts(), pose: this.ow.fightPose }   // (in the Tweakers' brawl: his fighting pose, twkBrawlTick)
+        : this.ow && this.ow.emerging ? msClimbPose(this.ow.climbZ || 0, true)   // (up out of the roof hatch: still climbing, rung over rung on the roof's ladder, then standing up off it)
         : this.ow && this.ow.climbing ? msClimbPose(this.ow.climbZ || 0)
         : typeof msCutOn === 'function' && msCutOn() ? msDistressPose(this.time.now)   // (the mast, seen: his hands to his head -- Sir, 2026-11-14, "he is distressed")
         : typeof msFixOn === 'function' && msFixOn() && !MS.cl && msFixPose(msFixU()) ? Object.assign({}, msFixPose(msFixU()).data, { look: gideonParts() })   // (at work on the mast: msFixPose)
