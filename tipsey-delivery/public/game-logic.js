@@ -109971,7 +109971,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     const rr = R.rear || 0, CB = R.cab, cabOn = !!(CB && (CB.drv || CB.pas || CB.door > 0.001 || CB.doorP > 0.001));
     if(cabOn){
       /* (they are in it, or getting in: the cab's riders through the glass, its doors open at their own corners -- the rescue crew's van's way) */
-      const vd = { slideOpen: sl, rearOpen: rr, rearInside: rr > 0.001 ? (gc, b) => twkTipInVan(scene, gc, b) : null, cabin: { rider: CB.drv || null, passenger: CB.pas || null } }, dAts = [];
+      const vd = { slideOpen: sl, rearOpen: rr, rearInside: rr > 0.001 ? (gc, b) => twkTipInVan(scene, gc, b) : null, bayInside: (gc, b) => twkTipInVan(scene, gc, b), cabin: { rider: CB.drv || null, passenger: CB.pas || null } }, dAts = [];
       const th = fd*Math.PI/2, ch = Math.cos(th), sh = Math.sin(th), eb = ch - sh, DW = carDoorWay('tweakervan', 1.05);
       for(const [amt, sg, key, okey] of [[CB.door, DRIVER_B, 'doorOpen', 'doorOut'], [CB.doorP, -DRIVER_B, 'doorOpenP', 'doorOutP']]){
         if(!(amt > 0.001) || !DW || Math.abs(eb) <= 0.12) continue;
@@ -140775,7 +140775,20 @@ class WorldScene extends Phaser.Scene {
       /* THE SLIDE DOOR OPEN (data.slideOpen 0..1): the door runs back along its rail, out from the panel, and the dark of the inside shows where it was */
       if(slide && data && data.slideOpen > 0.001){
         const k = Math.min(1, data.slideOpen), d = (aS0 - aS1 - 4)*k, s0 = cz + V.sill, s1 = hR - 8, fo = fb*1.05;
-        Q([P(aS0 - d, fb*1.001, s0), P(aS0, fb*1.001, s0), P(aS0, fb*1.001, s1), P(aS0 - d, fb*1.001, s1)], 0x17181b);
+        /* (THE LOAD BAY through the side doorway, as the rear doors show it -- Sir, 2026-11-30: "when the tweaker gets in the sliding door its just a
+           dark space we dont see inside": the roof's underside, the far wall, the end wall that faces the eye (the bulkhead behind the cab or the rear
+           doors' inside), the ribbed floor -- cut to the doorway; then what is in it, data.bayInside or data.rearInside (g clipped)) */
+        { const op = [P(aS0 - d, fb*1.001, s0), P(aS0, fb*1.001, s0), P(aS0, fb*1.001, s1), P(aS0 - d, fb*1.001, s1)], gc = clipGraphics(g, op), QC = (pts, c) => this.quadOn(gc, pts, c);
+          const z0 = cz + 8, z1 = hR - 4, ab = -hl + 2*hl*0.62, iw = hw*0.9, fw = -nearB*iw;
+          QC(op, 0x17181b);
+          QC([P(-hl, -iw, z1), P(ab, -iw, z1), P(ab, iw, z1), P(-hl, iw, z1)], 0x18191c);                       // the roof
+          QC([P(-hl, fw, z0), P(ab, fw, z0), P(ab, fw, z1), P(-hl, fw, z1)], 0x34383e);                          // the far wall
+          const bulkSeen = P(ab - 10, 0, z0).y > P(ab, 0, z0).y, ea = bulkSeen ? ab : -hl;
+          QC([P(ea, -iw, z0), P(ea, iw, z0), P(ea, iw, z1), P(ea, -iw, z1)], bulkSeen ? 0x2a2d32 : 0x26292d);   // the end wall the eye sees
+          QC([P(-hl, -iw, z0), P(ab, -iw, z0), P(ab, iw, z0), P(-hl, iw, z0)], 0x4b5057);                       // the floor, ribbed
+          /* (the ribs into the clipped graphics: drawn with the van's own line() they ran over its whole flank) */
+          gc.lineStyle(Math.max(1, this.K), 0x3d4248, 1); for(let r = -iw + 6; r < iw; r += 12){ const q0 = P(-hl, r, z0 + 0.2), q1 = P(ab, r, z0 + 0.2); gc.lineBetween(q0.x, q0.y, q1.x, q1.y); }
+          const IN = data.bayInside || data.rearInside; if(IN) IN(gc, { z: z0 }); }
         Q([P(aS0 - d, fb*1.001, s0), P(aS0, fb*1.001, s0), P(aS0, fb*1.001, s0 + 5), P(aS0 - d, fb*1.001, s0 + 5)], 0x34363a);   // (the floor's lip)
         const door = [P(aS1 - d, fo, s0), P(aS0 - d, fo, s0), P(aS0 - d, fo, s1), P(aS1 - d, fo, s1)];
         Q(door, L.body); E(door, trim);
@@ -140894,7 +140907,7 @@ class WorldScene extends Phaser.Scene {
           for(const sb of [-1, 1]) QC([P(-hl, sb*iw, z0), P(ab, sb*iw, z0), P(ab, sb*iw, z1), P(-hl, sb*iw, z1)], sb === nearB ? 0x1f2226 : 0x34383e);   // the walls
           QC([P(-hl, -iw, z1), P(ab, -iw, z1), P(ab, iw, z1), P(-hl, iw, z1)], 0x18191c);                     // the roof
           QC([P(-hl, -iw, z0), P(ab, -iw, z0), P(ab, iw, z0), P(-hl, iw, z0)], 0x4b5057);                     // the floor, ribbed
-          for(let r = -iw + 6; r < iw; r += 9) line([-hl, r, z0 + 0.2], [ab, r, z0 + 0.2], 0x3d4248, 1);
+          gc.lineStyle(Math.max(1, this.K), 0x3d4248, 1); for(let r = -iw + 6; r < iw; r += 9){ const q0 = P(-hl, r, z0 + 0.2), q1 = P(ab, r, z0 + 0.2); gc.lineBetween(q0.x, q0.y, q1.x, q1.y); }   // (into the clip, as the side doorway's)
           if(data.rearInside) data.rearInside(gc, { z: z0 }); }
         for(const sb of (nearB > 0 ? [-1, 1] : [1, -1])){ const dA = -Math.sin(ph), dB = -sb*Math.cos(ph), w = hw*0.96, hb = sb*hw*0.98, ha = -hl - 0.4;
           const lf = [P(ha, hb, z0), P(ha + dA*w, hb + dB*w, z0), P(ha + dA*w, hb + dB*w, z1), P(ha, hb, z1)];
