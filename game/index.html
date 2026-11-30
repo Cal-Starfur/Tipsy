@@ -115074,12 +115074,13 @@ function rosterBody(seed, opts){ const R = streetLook(seed >>> 0, Object.assign(
 const _SUIT_RING = new Map();   // (a neck ring's colour pair, one object a colour: hullTones caches by the object)
 const CAL = { fur: 0x8c7a5f, stripe: 0x3b3128, muzzle: 0xece5d6, eye: 0xd9c22b, pupil: 0x1b1812, nose: 0xc98a80, inner: 0xd8a09c, whisker: 0xf2efe8,
   suit: 0xa4aab1, glove: 0x8f969e, boot: 0x8a919a, ring: 0x55647f, pack: 0xb7bcc2, light: 0x7ee06a, trim: 0x4b5b7a, strap: 0x6b6a4a,
+  bootCW: { up: 0xa2a8b0, sl: 0x4a5160, mid: 0x6d7480, dk: 0x3a404b, ac: 0x4f5f7e },
   gear: { panel: 0x4f5f7e, belt: 0x5b5a44, buckle: 0xb9bec4, plate: 0x7d848d, screen: 0x2f6f7a, pouch: 0x6b6a4a, lights: [0x7ee06a, 0xe8b23a, 0xd9493a] } };
 function calLook(){
   const C = CAL, P = (c, k) => ({ c, dk: _pdk(c, k || 0.78) });
   return { build: Object.assign({}, PEOPLE_BUILD[0], { n: 'cal', legW: 11, hipW: 18, torsoW: 38, torsoD: 22, headR: 16, armW: 8, hairStyle: 'none' }),
     skin: P(C.glove), shirt: P(C.suit), pants: P(C.suit, 0.74), hair: { c: C.fur, dk: _pdk(C.fur, 0.8), style: 'none' },
-    shoe: Object.assign(P(C.boot), { kind: 'boot' }),
+    shoe: Object.assign(P(C.boot), { kind: 'hightop', cw: C.bootCW }),   // (the shoe shop's high-top in his suit's colours: the old work boot was a block -- Sir, 2026-11-30, "they look clunky")
     uniform: { cat: C, ring: C.ring, suit: C.gear, pack: { packStyle: 'box', pack: C.pack, eye: C.light, band: C.trim, strap: C.strap } } };
 }
 function withAid(U, b){ return b && b.aid ? Object.assign({}, U || {}, { aid: b.aid }) : U; }
@@ -136227,6 +136228,7 @@ class WorldScene extends Phaser.Scene {
         const ac = PAL[acI] === up ? PAL[(acI + 3) % PAL.length] : PAL[acI];
         const C = { up, sl: sole, dk: K === 'chelsea' || K === 'sandal' ? 0x2a2826 : 0x2a2a2e, mid: sole === 0x2a2a2e ? 0xf2f0ec : sole, gum: 0xb8875a, cork: 0xc9a877,
                     ac: K === 'chelsea' ? _pdk(up, 0.6) : K === 'runner' && r4 < 0.3 ? pShirt.c : ac, skin: pSkin.c };
+        if(S.cw) Object.assign(C, S.cw);   // (a character's own colourway, not rolled: Cal's space boots)
         /* (u along the shoe as b, in two stretches: the heel to the collar's front wraps the shin -- the collar as wide as the leg going into it --
            and the forefoot runs on from there to the toe; the shop's own profile, its opening fitted to the leg) */
         const top = SS_PARTS[shopK].find(q => q[0] === 'top'), cf = top ? top[2] : -2.6, tz = top ? top[3] : shopK === 'sandal' ? 6.8 : 12, Rb = legD*1.08, FF = legD*1.1;
