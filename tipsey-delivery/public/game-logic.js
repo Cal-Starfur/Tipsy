@@ -137804,7 +137804,9 @@ class WorldScene extends Phaser.Scene {
     /* THE CAB SEEN THROUGH ITS GLASS (data.cabin { rider: a look | null } -- Sir, 2026-11-20: "the interior of these customers cars
        ... their windows to be see through so we can see our customer inside of the car"): the far side's inside, the seats, the dash and
        wheel, and the driver on the near side, drawn once for each pane, clipped to it, back to front; the pane tinted over them */
-    if(data && data.cabin && !edgeOn) cabinIn = hull => {
+    /* (edge on too -- Sir, 2026-11-30: a car "reverting back to non see through glass for a frame or two" as it turned through the
+       diagonal, where edgeOn had switched the cab off; its glass is see-through at every heading) */
+    if(data && data.cabin) cabinIn = hull => {
       const own = Object.prototype.hasOwnProperty.call(this, "quadOn"), prevQ = this.quadOn;
       this.quadOn = (gg, pts, cl, aa) => { const cp = clipConvex(pts, hull); if(cp) prevQ.call(this, gg, cp, cl, aa); };
       try {
