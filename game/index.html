@@ -141949,7 +141949,29 @@ class WorldScene extends Phaser.Scene {
     const SP = (a, h, sd, lift = 0.4) => P(a, sd*(widthAt(a, h) + lift), h);
     const flankQ = (a0, a1, h0, h1, col, sd = nearB, step = 8) => { const n = Math.max(1, Math.ceil((a1 - a0)/step));
       for(let i = 0; i < n; i++){ const p = a0 + (a1 - a0)*i/n, q = a0 + (a1 - a0)*(i + 1)/n; Q([SP(p, h0, sd), SP(q + 0.3, h0, sd), SP(q + 0.3, h1, sd), SP(p, h1, sd)], col); } };
-    const shellFar = () => { for(const { f, n } of FN){ if(sees(n[0], n[1], n[2])) continue; const pts = f.map(p => P(p[0], p[1], p[2])); if(f.glass) Q(pts, C.glass, 0.18); else Q(growQ(pts), shadeC(WH, 0.74)); } };
+    /* THE CABIN'S WALLS FITTED OUT (Sir, 2026-11-30: "put some more stuff on the interior all around them, like screens and such on these
+       interior walls"): on the inside of the shell on the side away from the eye (the one seen through the glass), below the glass's edge --
+       a big screen and a small one with their readouts, a row of switches under them, a strip of status lights over them, a vent grille and
+       a hatch further forward; each laid on the shell's own inner surface, stretch by stretch, so it follows the curve */
+    const wallKit = () => { const sd = sees(0, 1, 0) ? -1 : 1, IP = (a, h, d = 0) => P(a, sd*(widthAt(a, h) - 0.7 - d), h);
+      const top = a => cutH(a) - 4;
+      const wq = (a0, a1, h0, h1, col, d = 0, al) => { const n = Math.max(1, Math.ceil((a1 - a0)/5)); for(let i = 0; i < n; i++){ const p = a0 + (a1 - a0)*i/n, q = a0 + (a1 - a0)*(i + 1)/n;
+        const hp = Math.min(h1, top(p)), hq = Math.min(h1, top(q)); if(hp <= h0 + 0.5 && hq <= h0 + 0.5) continue;
+        Q([IP(p, h0, d), IP(q + 0.25, h0, d), IP(q + 0.25, Math.max(h0, hq), d), IP(p, Math.max(h0, hp), d)], col, al); } };
+      const screen = (a0, a1, h0, h1, glow) => { wq(a0, a1, h0, h1, C.dark, 0.2); wq(a0 + 1.5, a1 - 1.5, h0 + 1.5, h1 - 1.5, glow, 0.35);
+        for(let k = 1; k < 4; k++){ const h = h0 + (h1 - h0)*k/4; wq(a0 + 3, a0 + 3 + (a1 - a0 - 6)*(0.35 + 0.15*k), h - 0.5, h + 0.5, shadeC(glow, 1.6), 0.45); } };
+      const A0 = capA0 - 6;
+      wq(A0 - 44, hl - 40, 106, 110, shadeC(WH, 0.62), 0.1);
+      /* (further back, behind the rear seat: a tall panel with a screen, a gauge cluster and a row of lights) */
+      wq(A0 - 44, A0 - 4, 114, 182, shadeC(WH, 0.66), 0.1); screen(A0 - 40, A0 - 10, 140, 172, 0x3a2f6e);
+      for(let k = 0; k < 3; k++){ wq(A0 - 40 + k*10, A0 - 33 + k*10, 120, 132, 0x2a2f3a, 0.3); wq(A0 - 38.5 + k*10, A0 - 34.5 + k*10, 123, 129, [0x7ee06a, 0xe8b23a, 0x5fd0e8][k], 0.4); }
+      for(let k = 0; k < 4; k++) wq(A0 - 40 + k*9, A0 - 37 + k*9, 176, 179, k % 2 ? 0xd9493a : 0x7ee06a, 0.3);                                                                    // (a ledge line along the wall)
+      screen(A0 + 4, A0 + 44, 122, 152, 0x1f5a6e); screen(A0 + 50, A0 + 76, 126, 146, 0x2a4f3a);
+      for(let k = 0; k < 9; k++) wq(A0 + 6 + k*8, A0 + 10 + k*8, 113, 117, [0xd9493a, 0xe8b23a, 0x7ee06a, 0x5fd0e8][k % 4], 0.3);   // (switches)
+      for(let k = 0; k < 6; k++) wq(A0 + 8 + k*11, A0 + 11 + k*11, 160, 163, k % 3 ? 0x7ee06a : 0xe8b23a, 0.3);                     // (status lights)
+      wq(A0 + 86, A0 + 112, 112, 134, shadeC(WH, 0.6), 0.15); for(let k = 0; k < 5; k++) wq(A0 + 88, A0 + 110, 115 + k*4, 116.6 + k*4, 0x3a3f4a, 0.3);   // (a vent grille)
+      wq(A0 + 118, A0 + 140, 110, 128, C.dash, 0.2); wq(A0 + 121, A0 + 137, 113, 125, shadeC(C.dash, 1.25), 0.3); };          // (a stowage hatch)
+    const shellFar = () => { for(const { f, n } of FN){ if(sees(n[0], n[1], n[2])) continue; const pts = f.map(p => P(p[0], p[1], p[2])); if(f.glass) Q(pts, C.glass, 0.18); else Q(growQ(pts), shadeC(WH, 0.74)); } wallKit(); };
     const shellNear = () => {
       for(const { f, n } of FN) if(f.glass && sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.3);
       for(const { f, n } of FN) if(!f.glass && sees(n[0], n[1], n[2])) Q(growQ(f.map(p => P(p[0], p[1], p[2]))), lit(n));
