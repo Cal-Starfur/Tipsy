@@ -141958,8 +141958,7 @@ class WorldScene extends Phaser.Scene {
         flankQ(-hl + 26, -hl + 66, 128, 150, BL); for(let k = 0; k < 4; k++) flankQ(-hl + 30 + k*9, -hl + 34 + k*9, 131, 147, BD, nearB, 4);
         flankQ(-hl + 18, capA0 - 4, 196, 200, BL); }
       if(sees(-1, 0, 0)){ const ra = -hl - 0.4, rq = (b0, b1, h0, h1, col) => Q([P(ra, b0, h0), P(ra, b1, h0), P(ra, b1, h1), P(ra, b0, h1)], col);
-        rq(-24, 24, 100, 156, shadeC(WH, 0.9)); rq(-22, 22, 102, 154, shadeC(WH, 0.98)); for(let k = 0; k < 5; k++) rq(-16, 16, 130 + k*5, 132.5 + k*5, BD);
-        rq(-18, 18, 108, 118, BL); for(const sb of [-1, 1]) rq(sb*34 - 5, sb*34 + 5, 172, 180, 0xd9493a); }
+        for(const sb of [-1, 1]) rq(sb*34 - 5, sb*34 + 5, 172, 180, 0xd9493a); }
       if(front){ const fa = hl + 0.4, wN = h => widthAt(hl, h) - 3; Q([P(fa, -wN(56), 56), P(fa, wN(56), 56), P(fa, wN(62), 62), P(fa, -wN(62), 62)], BL);
         Q([P(fa, -12, 42), P(fa, 12, 42), P(fa, 12, 50), P(fa, -12, 50)], BL); for(let k = 0; k < 3; k++) Q([P(fa + 0.3, -9 + k*7, 43.5), P(fa + 0.3, -6 + k*7, 43.5), P(fa + 0.3, -6 + k*7, 48.5), P(fa + 0.3, -9 + k*7, 48.5)], BD); }
     };
@@ -142021,12 +142020,23 @@ class WorldScene extends Phaser.Scene {
       } });
       paint([consoleP, yokeP, ccP, tank(-50, 7, 140, 0xb7bcc2, BL), tank(50, 5.5, 118, 0xd23a32, 0x23272f)].concat(seats));
     };
+    /* THE MAIN THRUSTER (Sir, 2026-11-30: "the grate in the back needs to be a central rear thruster"): out of the middle of the tail, a white
+       housing, a blue cuff flared to its mouth, the dark throat and the jet; behind the body from the front, over its tail from behind */
+    const mainJet = () => { const hc = 118, R0 = 30, R1 = 24, Rn = 22, a0 = -hl + 2, a1 = -hl - 10, aN = -hl - 24;
+      solid(loftSeg(a0 + 6, ring(0, hc, R0, 16), a1, ring(0, hc, R0*0.96, 16), 2), WH, (i, n) => lit(n));                          // (its housing, out of the tail)
+      solid(loftSeg(a1, ring(0, hc, R1, 16), aN, ring(0, hc, Rn*1.12, 16), 2), BL, (i, n) => litB(n));                                // (the cuff, flared)
+      if(sees(-1, 0, 0)){ Q(ring(0, hc, Rn*0.92, 16).map(([b, h]) => P(aN - 0.3, b, h)), BD); Q(ring(0, hc, Rn*0.74, 16).map(([b, h]) => P(aN - 0.5, b, h)), 0x14182a);
+        const fl = 0.55 + 0.45*Math.sin((t || 0)*0.025);
+        Q(ring(0, hc, Rn*(0.5 + 0.08*fl), 16).map(([b, h]) => P(aN - 0.7, b, h)), C.jet, 0.9); Q(ring(0, hc, Rn*0.26, 12).map(([b, h]) => P(aN - 0.9, b, h)), 0xe8fbff, 0.9); } };
+    const tailOut = sees(-1, 0, 0);
     /* back to front */
     for(const p of pods(-nearB)) p.draw();
     skid();
+    if(!tailOut) mainJet();
     shellFar();
     cabin();
     shellNear();
+    if(tailOut) mainJet();
     hose(nearB, hl - 60, 64, -hl + 50, C.podLo, 16, 0); hose(nearB, hl - 46, 70, -hl + 58, C.podLo + 8, 22, 3);
     for(const p of pods(nearB)) p.draw();
   }
