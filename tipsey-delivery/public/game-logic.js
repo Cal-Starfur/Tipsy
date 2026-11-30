@@ -163794,7 +163794,7 @@ function riverRuns(grid){
     runs.push({ x: nN.x, y: yT, f: 1, len: L, s0: 0, s1: L - (nb ? SW : -WH), qa: 0, qb: L - (nb ? SW : -SW), north: true,
                 na: false, nb, w0: 0, w1: L + WH, lo: 0, hi: nb ? L - SW : L + WH }); }
   /* south: from the bottom street out through the rim to the boardwalk (which bridges it), then over the sand into the sea */
-  if(nS){ const C = WG_COAST, yB = nS.y + C.EXT*B, yS = yB + C.BOARD*B, yE = (typeof coastSeaY === "function" ? coastSeaY(grid, nS.x) : yS + C.SANDW*B) + 0.5*B;
+  if(nS){ const C = WG_COAST, yB = nS.y + C.EXT*B, yS = yB + C.BOARD*B, yE = (typeof coastSeaY === "function" ? coastSeaY(grid, nS.x) : yS + C.SANDW*B) + 60;   // (to the waterline: Sir, 2026-11-30 "get rid of this piece that goes into the water")
     const na = !!(nS.conn[0] || nS.conn[2]), L = yB - nS.y;
     runs.push({ x: nS.x, y: nS.y, f: 1, len: L, s0: na ? SW : -WH, s1: L, qa: na ? SW : -SW, qb: L, na, nb: 'board', w0: -WH, w1: yS - nS.y, lo: na ? SW : -WH, hi: L });
     runs.push({ x: nS.x, y: yS, f: 1, len: yE - yS, s0: 0, s1: yE - yS, qa: 0, qb: 0, sand: true, na: 'board', nb: false, w0: 0, w1: yE - yS, lo: 0, hi: yE - yS }); }
