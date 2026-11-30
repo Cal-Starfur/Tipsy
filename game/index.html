@@ -142021,7 +142021,18 @@ class WorldScene extends Phaser.Scene {
     for(const p of pods(-nearB)) p.draw();
     if(!sees(0, 0, 1) || true) skid();
     hull();
-    const mid = [{ d: depth(-hl + 30, 0, 110), draw: tower }, { d: depth((capA0 + capA1)/2, 0, 110), draw: cabin }];
+    /* THE BODY WRAPS UP ROUND THE CABIN (Sir, 2026-11-30: "lets wrap the body around more too"): a white wall each side, from the tower's top
+       sloping down to the sill near the nose, the glass showing over it; blue along its top edge as the glass's frame. Each wall in the depth
+       order with the tower and the cabin (the near one over the cabin, the far one under it) */
+    const wallPr = [[capA0, 78], [capA1 - 20, 78], [capA1 - 20, 90], [capA0, 202]];
+    const wall = sd => ({ d: depth((capA0 + capA1)/2 - 20, sd*(hw - 6), 120), draw: () => {
+      const b0 = sd > 0 ? hw - 11 : -hw + 3, b1 = sd > 0 ? hw - 3 : -hw + 11;
+      solid(prismB(wallPr, b0, b1), WH, (i, n) => (n[2] > 0.3 && n[0] > 0.3) ? BL : lit(n));
+      const fb = sd*(hw - 2.6); if(sees(0, sd, 0)){ const sl = (a, k) => 90 + (202 - 90)*(capA1 - 20 - a)/(capA1 - 20 - capA0) - k;
+        for(const [a0, a1] of [[capA0 + 6, capA0 + 40], [capA0 + 48, capA0 + 96]]) Q([P(a0, fb, 96), P(a1, fb, 96), P(a1, fb, Math.min(sl(a1, 10), 150)), P(a0, fb, Math.min(sl(a0, 10), 150))], shadeC(WH, 0.93));   // (two panels on it)
+        Q([P(capA0 + 2, fb, 84), P(capA1 - 22, fb, 84), P(capA1 - 22, fb, 88), P(capA0 + 2, fb, 88)], BL); }                                      // (a blue line along its foot)
+    } });
+    const mid = [{ d: depth(-hl + 30, 0, 110), draw: tower }, { d: depth((capA0 + capA1)/2, 0, 110), draw: cabin }, wall(-1), wall(1)];
     paint(mid);
     hose(nearB, hl - 60, 64, -hl + 50, C.podLo, 16, 0); hose(nearB, hl - 46, 70, -hl + 58, C.podLo + 8, 22, 3);
     for(const p of pods(nearB)) p.draw();
