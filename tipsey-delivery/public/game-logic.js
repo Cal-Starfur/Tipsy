@@ -107283,9 +107283,6 @@ function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return 
      point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
   if(TWK.stage === 'standoff' && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
     return twkLookDrawn(scene, x/n, y/n); }
-  /* (the police taking them: on the cruiser and the gang, till it pulls away) */
-  if(TWK.cops && !TWK.cops.leaving){ const C = TWK.cops, v = rescueVanAt(C, scene.time.now) || C.plan.P || C.door; let x = v.x, y = v.y, n = 1;
-    for(const m of TWK.gang){ x += m.x; y += m.y; n++; } return twkLookDrawn(scene, x/n, y/n); }
   /* (the win: between him and the garage's mouth, the door going up and Tipsey coming out to him) */
   if((TWK.stage === 'won' || ((TWK.stage === 'out' || TWK.stage === 'thanks') && TWK.house)) && scene.ow){ const Gd = TWK.house && TWK.house.garage, M = Gd ? Gd.mouth : TWK.house.gate;
     const Gw = TWK.won && TWK.won.g, gx = Gw ? Gw.x : scene.ow.px, gy = Gw ? Gw.y : scene.ow.py;
@@ -107297,7 +107294,7 @@ function twkLookDrawn(scene, x, y){
   const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
   return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
 }
-function twkCutK(){ if(TWK.cops && !TWK.cops.leaving) return 1.1; return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
+function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -107635,7 +107632,8 @@ function twkRestart(){
 /* THE POLICE TAKE THEM AWAY (Sir, 2026-11-30: "lets have the cops come after we select who we want to play as and take the tweakers away in the back
    of a police car"): once the player has picked, a cruiser pulls up at the kerb by the house (the police call's own drive in: rescueVanPlan,
    rescueVanAt); two officers get out and go to the three where they lie, one at a time -- each picked up, walked to the cruiser's back door with an
-   officer behind, hands behind their back, and in; the officers back in, and it drives away. The gang lie down till their officer reaches them */
+   officer behind, hands behind their back, and in; the officers back in, and it drives away. The gang lie down till their officer reaches them.
+   Not a cut: it happens in the world while the player plays on (Sir, 2026-11-30: "we dont need the camera to snap to that scene") */
 const TWK_COPS = { v: 0.07, liftMs: 700, inMs: 350 };
 function twkCopsCall(scene){
   const R = TWK, Hs = R.house; if(!Hs || !R.gang.length) return;
@@ -107648,8 +107646,6 @@ function twkCopsCall(scene){
 }
 function twkCopsTick(scene, now, dt){
   const R = TWK, C = R.cops, u = rescueClock(C, now);
-  /* (a cut: the player held and the bars down while they are taken; let go as the cruiser pulls away) */
-  if(!C.leaving && scene.ow){ scene.ow.vel = 0; if(!C.bars){ C.bars = true; cineBars(true); } }
   if(u < C.parkedAt) return;
   const door = C.door, V = TWK_COPS.v;
   for(const o of C.offs){
@@ -107670,7 +107666,7 @@ function twkCopsTick(scene, now, dt){
     else if(J.ph === 'home'){ if(twkStepOn(scene, o, door.x, door.y, V*1.3, dt)){ o.mv = false; o.inCar = true; } }
   }
   /* all in, both back in: away */
-  if(!C.leaving && C.offs.every(o => o.inCar) && !R.gang.length){ C.leaving = true; C.crew.leaveMs = u + 300; cineBars(false); }
+  if(!C.leaving && C.offs.every(o => o.inCar) && !R.gang.length){ C.leaving = true; C.crew.leaveMs = u + 300; }
   if(C.leaving && !rescueVanAt(C, now)) R.cops = null;
 }
 function twkCopsQueue(scene, now, queuePerson, layerFor){
@@ -122368,7 +122364,7 @@ class WorldScene extends Phaser.Scene {
             for(const c of vis) if(c.kind === 'grass' || c.kind === 'reeds'){ fan(marshBlob(c, 20), 0.07, 0xa4a76a, 0.9); fan(marshBlob(c, -c.r*0.35), 0.08, 0x8f985c, 0.9); }
             for(const c of vis) if(c.kind === 'pool'){ fan(marshBlob(c, 25), 0.07, 0x9a8f63); fan(marshBlob(c, 0), 0.08, 0x86bfd3); fan(marshBlob(c, -c.r*0.4), 0.09, 0x74b2cb);
               const q = this.W(c.x - c.r*0.2, c.y - c.r*0.25, 0.1); g.fillStyle(0xe6f4f8, 0.7); g.fillEllipse(q.x, q.y, c.r*0.5*this.K, c.r*0.12*this.K); }
-            drawMarshFan(this, g, onScreen, r.grid, 'water');   // (the river's water spread over the sand at its mouth, over the marsh under it)
+            drawMarshFan(this, g, onScreen, r.grid, 'water'); drawMarshSheet(this, g, onScreen, r.grid);   // (and the low marsh's sheet)   // (the river's water spread over the sand at its mouth, over the marsh under it)
             /* the reeds and the grass's tufts: blades up from the mat, seed heads on the reeds */
             g.lineStyle(Math.max(1, 1.6*this.K), 0x5d6b38, 1);
             for(const c of vis){ if(c.sub || (c.kind !== 'reeds' && c.kind !== 'grass')) continue; const n = c.kind === 'reeds' ? 9 : 4, H = c.kind === 'reeds' ? 70 : 30;
@@ -162597,7 +162593,8 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
       for(const dk of D.decks) cband(dk.x0, dk.y0, dk.x1, dk.y1, "#b98a5e");
       if(D.boat){ const bt = D.boat, hb = harborBoatBeam(bt.kind, bt.L)/2; cband(bt.x - bt.L/2, bt.y - hb, bt.x + bt.L/2, bt.y + hb, "#f6f3ea"); } }
     cpoly(ncLagoonRing(grid), "#86bfd3");
-    for(const c of marshCells(grid)) if(c.kind !== 'damp') cpoly(marshBlob(c, 20), c.kind === 'pool' ? "#86bfd3" : "#9aa96a");   // THE RIVER'S MARSH
+    { const M = marshSheet(grid); if(M.top.length) cpoly(M.top.concat(M.bot.slice().reverse()), "#a9d4e2"); }   // (the low marsh's water)
+    for(const c of marshCells(grid)) if(c.kind !== 'damp') cpoly(marshBlob(c, 20), c.kind === 'pool' ? "#86bfd3" : c.sub ? "#8fb7a6" : "#9aa96a");   // (under the water: a sea-green)   // THE RIVER'S MARSH
     for(const pc of riverPieces(grid)) if(pc.map) cpoly(pc.pts, "#" + pc.col.toString(16).padStart(6, "0"));   // THE PALMA RIVER
   } else {
     cband(cX0 - BOARD - SANDW, cY0, cX0 - BOARD, cY1 + BOARD, "#f0e2ae");           // west beach — Sunset Shore
@@ -164488,7 +164485,7 @@ function marshCells(grid){
     const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
     const aa = jy - r.y, lipW = RR.WH + RIVER.depth*1.1*Math.max(0, 1 - aa/r.len) + 40, lipE = RR.WH + 50;   // (to the channel's lip: the west's sand slope, the east's edge)
     const d = Math.abs(jx - cx), sz = M.cell*0.6; if(d < (jx < cx ? lipW : lipE) + sz*0.5) continue;
-    const fw = marshFanW(r, RR, jx < cx ? -1 : 1, aa), sub = fw > 0 && d < (jx < cx ? lipW : lipE) + fw;   // (in the mouth's shallows: under the water, seen through it -- Sir, 2026-11-30)
+    const fw = marshFanW(r, RR, jx < cx ? -1 : 1, aa), sub = (fw > 0 && d < (jx < cx ? lipW : lipE) + fw) || marshSheetAt(grid, jx, jy);   // (in the mouth's shallows: under the water, seen through it -- Sir, 2026-11-30)
     const wl = coastSeaY(grid, jx); if(jy > wl - M.sea) continue;
     if(ncLagoonWet(grid, jx, jy, 70)) continue;                                                  // (not in the lagoon)
     /* how near the lagoon's shore: within its span, off its edge; past its ends, off its tip */
@@ -164506,6 +164503,26 @@ function marshCells(grid){
 /* THE MOUTH'S SHALLOWS (Sir, 2026-11-30: "let the water go on top of the sand near the connection, that is what a marsh really is"):
    over the river's last stretch to the sea its water spills out of the channel over the sand either side, a shallow sheet widening
    toward the waterline with a ragged edge, a damp rim round it, and runs on into the sea. Ground pass, after the river's pieces. */
+/* THE LOW MARSH (Sir, 2026-11-30: "this lower portion of the marsh should all be covered by water but you see the sand and grass
+   below and through the water"): east of the channel, from Driftwood Lagoon's south shore down to the waterline and on to the
+   lagoon's end, a shallow sheet of water over the marsh -- its grass and sand seen through it, as at the mouth. Its edge along the
+   lagoon side wanders a little; it runs under the wash at the waterline. */
+let _mSheet = null;
+function marshSheet(grid){
+  if(_mSheet && _mSheet.grid === grid) return _mSheet;
+  const RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand); if(!r){ _mSheet = { grid, top: [], bot: [] }; return _mSheet; }
+  const B = BLOCK, LG = NC_LAGOON, G = ncGeo(grid), x0 = r.x + RR.WH + 40, x1 = LG.x1*B, st = 0.08*B, top = [], bot = [];
+  for(let x = x0; x <= x1 + 1; x += st){ const xc = Math.max(LG.x0*B + 0.3*B, Math.min(LG.x1*B - 0.3*B, x)), la = ncLagoonAt(grid, xc);
+    const t = la ? la.y + la.h*0.6 : G.yIn + B*LG.mid, wob = 60*Math.sin(x/430) + 40*Math.sin(x/170 + 1.3), end = mtSm(x1 - 0.8*B, x1, x);
+    const b = coastSeaY(grid, x) + 60;
+    top.push({ x, y: t + wob + (b - t)*end }); bot.push({ x, y: b }); }
+  return (_mSheet = { grid, top, bot, x0, x1, st });
+}
+function marshSheetAt(grid, x, y){ const S = marshSheet(grid); if(!S.top.length || x < S.x0 || x > S.x1) return false; const i = Math.min(S.top.length - 1, Math.round((x - S.x0)/S.st)); return y > S.top[i].y && y < S.bot[i].y; }
+function drawMarshSheet(S, g, onScreen, grid){
+  const M = marshSheet(grid);
+  for(let i = 0; i + 1 < M.top.length; i++){ const q = [M.top[i], M.top[i + 1], M.bot[i + 1], M.bot[i]].map(p => S.W(p.x, p.y, 0.12)); if(onScreen(q)) S.quadOn(g, q, 0x5aa6cc, 0.55); }
+}
 /* how far the shallows spread from the channel's lip on side sd at a (along the sand run), 0 above them */
 function marshFanW(r, RR, sd, a){
   const B = BLOCK, a0 = Math.max(0, r.len - 1.0*B); if(a < a0) return 0;
