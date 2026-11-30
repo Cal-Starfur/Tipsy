@@ -164440,7 +164440,7 @@ function marshCells(grid){
     const LG = NC_LAGOON, lx = Math.max(LG.x0*B, Math.min(LG.x1*B, jx)), la = ncLagoonAt(grid, Math.max(LG.x0*B + 0.3*B, Math.min(LG.x1*B - 0.3*B, jx)));
     const dLag = la ? Math.hypot(jx - lx, Math.max(0, Math.abs(jy - la.y) - la.h)) : 1e9;
     const nearLag = jx > cx ? (1 - mtSm(0.1*B, 1.3*B*(0.7 + 0.5*(0.5 + 0.5*mtFbm(jx/1600, jy/1600, 427, 2))), dLag)) : 0;
-    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = Math.max(1 - mtSm(0.2*B, reach, d - (jx < cx ? lipW : lipE)), nearLag), n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
+    const reach = M.reach*B*(0.55 + 0.75*(0.5 + 0.5*mtFbm(jy/1800, jx > cx ? 3.1 : 7.7, 419, 2))), near = Math.max(1 - mtSm(0.2*B, reach, d - (jx < cx ? lipW : lipE)), nearLag, jx > cx ? 1 - mtSm(LG.x1*B - 0.6*B, LG.x1*B + 0.8*B, jx) : 0) /* (east of the channel, the whole beach to the lagoon's end, boardwalk to waterline: Sir, 2026-11-30 "all this should be marsh") */, n = 0.5 + 0.5*mtFbm(jx/700, jy/700, 409, 3), k = near*(0.55 + 0.9*n);   // (its outer edge wandering)
     if(k < M.keep) continue;
     const roll = mtH2(Math.round(jx), Math.round(jy), 411), rot = roll*Math.PI*2, wet = 1 - mtSm(0, 700, wl - jy);   // (wet: 1 at the waterline)
     const kind = wet > 0.4 ? (roll < 0.45 ? 'pool' : 'damp') : k > 1.05 && roll < 0.2 ? 'pool' : roll < 0.55 ? 'grass' : roll < 0.8 ? 'damp' : 'reeds';   // (by the water: wet sand and tide pools)
