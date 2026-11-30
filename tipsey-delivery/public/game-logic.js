@@ -2074,7 +2074,7 @@ const GD_COL = {   // [id, name, hex]
   hat:    [['copper','Copper',0xd9892b],['black','Black',0x24272c],['white','White',0xf1ede4],['red','Red',0xc2352e],['navy','Navy',0x2f4a86],['forest','Forest',0x3f6b4a],['cream','Cream',0xf1e6cf],['plum','Plum',0x6a3f7a],['lime','Lime',0x8ee05a],['pink','Pink',0xff6fa8],['yellow','Yellow',0xf6d04d],['gold','Gold',0xd9a23a],['teal','Teal',0x2f8f8a],['orange','Orange',0xe0782a],['sky','Sky',0x7ec8ee],['charcoal','Charcoal',0x3a3f46],['tan','Tan',0xc9a66b],['burgundy','Burgundy',0x7a2a3a]],
   shoe:   [['graphite','Graphite',0x2a2f36],['black','Black',0x16181b],['white','White',0xf2f0e8],['copper','Copper',0xb8702f],['brown','Brown',0x5c4530],['red','Red',0xb8342e],['navy','Navy',0x2f4a86],['tan','Tan',0xc9a66b],['orange','Orange',0xe0782a],['teal','Teal',0x2f8f8a],['grey','Grey',0x8a8f96],['gold','Gold',0xd9a23a]],
 };
-const GD_DEFAULT = { shell: 'white', band: 'copper', eye: 'cyan', screen: 'dark', joint: 'graphite', hand: 'graphite', pack: 'graphite', shoeCol: 'graphite', shoeKind: 'flat', eyeShape: 'round', mouth: 'bar', ear: 'stock', earStyle: 'pod', hat: 'none', hatCol: 'copper',
+const GD_DEFAULT = { frame: 'stock', shell: 'white', band: 'copper', eye: 'cyan', screen: 'dark', joint: 'graphite', hand: 'graphite', pack: 'graphite', shoeCol: 'graphite', shoeKind: 'flat', eyeShape: 'round', mouth: 'bar', ear: 'stock', earStyle: 'pod', hat: 'none', hatCol: 'copper',
                     apron: 'none', neck: 'none', badge: 'none', glasses: 'none', packStyle: 'box', outCol: 'copper', badgeCol: 'gold', glassCol: 'copper',
                     finish: 'satin', shell2: 'navy', decal: 'none', decalCol: 'white' };
 /* GIDEON'S SKINS (gd4e; called Looks until 2026-11-07): ready-made skins, each a bundle of his paint fields (ids of GD_COL / GD_SHAPES); picking one tries the whole look on, and its unpaid
@@ -2151,6 +2151,7 @@ const GD_SHAPES = {
   packStyle:[['box','Box'],['wide','Wide'],['round','Round'],['twin','Twin tanks'],['jet','Jet'],['backpack','Backpack'],['satchel','Satchel'],['solar','Solar panel'],['delivery','Delivery box'],['cells','Cell bank'],['wings','Wings'],['dish','Dish'],['none','None']],
   hat:      [['none','None'],['cap','Flat cap'],['beanie','Beanie'],['bowler','Bowler'],['tophat','Top hat'],['chef','Chef\'s hat'],['headphones','Headphones'],['antenna','Antenna'],['twin','Twin antennas'],['visor','Visor'],['party','Party hat'],['crown','Crown'],['prop','Propeller cap'],['hardhat','Hard hat'],['bucket','Bucket hat'],['fez','Fez'],['wizard','Wizard hat'],['cowboy','Cowboy hat']],
   shoeKind: [['flat','Flats'],['sneaker','Sneakers'],['boot','Boots'],['dress','Dress shoes'],['platform','Platforms'],['sandal','Sandals']],
+  frame:    [['stock','Brew & Bolt'],['ironclad','Ironclad Heavy'],['silkline','Silkline Android'],['noggin','Noggin Labs'],['barrel','Barrelworks'],['stilt','Longstride']],   // (his builds: GD_FRAMES)
 };
 function gdHex(kind, v, dflt){
   if(typeof v === 'string' && v.indexOf('c:') === 0){ const n = parseInt(v.slice(2), 16); if(isFinite(n)) return n; }
@@ -2170,6 +2171,25 @@ function gideonPartsOf(id){
   GD_LIVE = live; let L; try { L = gideonParts(); } finally { GD_LIVE = sv; }
   GD_LOOK_OF.set(id, L); return L;
 }
+/* GIDEON'S BUILDS (Sir, 2026-11-30: "we did skins for the humanoid robot but not builds ... just different humanoid designs altogether like they
+   were built by different companies"): each maker's frame is his body in its own proportions -- how broad and deep the chest, how thick the
+   arms and legs, how big the head -- over the people's own skeleton. Heights are kept (his hands, his grips, his scooter and every pose are
+   laid out on HUMANOID_BUILD's), so it is the bulk that differs; what he wears is cut from the build (gdKit), so every skin and outfit fits.
+   The garage's Build tab (gFrame), his skins on top. Each a multiplier on HUMANOID_BUILD */
+const GD_FRAMES = {
+  stock:    {},
+  ironclad: { torsoW: 1.24, torsoD: 1.32, hipW: 1.22, armW: 1.4, legW: 1.35, headR: 0.88 },   // (the industrial heavy: a slab of a chest, thick limbs, a small head)
+  silkline: { torsoW: 0.84, torsoD: 0.84, hipW: 0.82, armW: 0.78, legW: 0.8, headR: 1.04 },   // (the sleek android: lean all through)
+  noggin:   { torsoW: 0.9, torsoD: 0.95, hipW: 0.92, armW: 0.86, legW: 0.9, headR: 1.3 },      // (the friendly helper: a big head on a small frame)
+  barrel:   { torsoW: 1.08, torsoD: 1.45, hipW: 1.1, armW: 1.15, legW: 1.25, headR: 0.95 },    // (the barrel-chested hauler: deep front to back)
+  stilt:    { torsoW: 0.96, torsoD: 0.9, hipW: 0.9, armW: 0.7, legW: 0.68, headR: 0.92 }       // (the courier: wiry limbs)
+};
+const GD_BUILD_OF = new Map();
+function gdBuildOf(id){
+  const F = GD_FRAMES[id]; if(!F || id === 'stock') return HUMANOID_BUILD;
+  if(!GD_BUILD_OF.has(id)){ const B = Object.assign({}, HUMANOID_BUILD, { n: 'robot-' + id }); for(const k in F) B[k] = HUMANOID_BUILD[k]*F[k]; GD_BUILD_OF.set(id, B); }
+  return GD_BUILD_OF.get(id);
+}
 function gideonParts(){
   const P = GD_LIVE || {}, D = GD_DEFAULT, pick = k => P[k] == null ? D[k] : P[k];
   const sh = gdHex('shell', pick('shell')), fin = pick('finish');
@@ -2186,7 +2206,7 @@ function gideonParts(){
                   apron: pick('apron'), neck: pick('neck'), badge: pick('badge'), glasses: pick('glasses'), packStyle: pick('packStyle'),
                   outCol: gdHex('hat', pick('outCol')), badgeCol: gdHex('hat', pick('badgeCol')), glassCol: gdHex('hat', pick('glassCol')),
                   decal: pick('decal'), decalCol: gdHex('hat', pick('decalCol')) };
-  return { shell, pants, foot: { c: sc, dk: gdDk(sc, 0.7), kind }, uniform: { robot, shoeKind: kind } };
+  return { shell, pants, foot: { c: sc, dk: gdDk(sc, 0.7), kind }, uniform: { robot, shoeKind: kind }, build: gdBuildOf(pick('frame')) };   // (build: his maker's frame, GD_FRAMES)
 }
 const PEOPLE_HEAVY = PEOPLE_BUILD.map(b => Object.assign({}, b, { n: b.n + "h", heavy: true, hipW: Math.round(b.hipW*1.4), torsoW: Math.round(b.torsoW*1.28),
   torsoD: Math.round(b.torsoD*1.6), legW: Math.round(b.legW*1.3), armW: Math.round(b.armW*1.3), headR: b.headR + 0.5 }));
@@ -36705,7 +36725,7 @@ walkinStaff(BB_IN.name, [
     away: () => (typeof MS !== "undefined" && (MS.stage !== 'idle' || !!MS.gid)) || (typeof fleetCur === "function" && fleetCur() === 'humanoid'), awayAt: () => ({ x: -90000, y: -90000, th: 0 }),   // (MINDING THE SHOP has him: out in the street, or he is the player)
     posts: [[522, 340, 0, 16000, true], [522, 120, 0, 9000, true], [522, 230, 0, 7000, true], [124, 266, Math.PI/2, 8000, true], [90, 150, -Math.PI/2, 9000, true]],
     /* (GIDEON IS THE GAME'S OWN HUMANOID -- Tipsey's walking sibling, drawHumanoid's body and skin -- no apron, his chest band copper) */
-    lookFn: () => { const G = gideonParts(); return { build: HUMANOID_BUILD, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform }; } },   // (his own look: gd4)
+    lookFn: () => { const G = gideonParts(); return { build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform }; } },   // (his own look: gd4)
   { id: 'guest-1', role: 'customer', seed: 0x61e11, look: 'visitor', life: 'browse', posts: [[560, 560, Math.PI, 0]] },
   { id: 'guest-2', role: 'customer', seed: 0x61e22, look: 'visitor', life: 'browse', posts: [[560, 560, Math.PI, 0]] },
 ]);
@@ -140505,7 +140525,7 @@ class WorldScene extends Phaser.Scene {
     const d = data || {}, roll = d.roll || 0, walk = Math.abs(roll) > 0.35 ? 0 : (d.walk || 0), moving = walk > 0.5;
     let wp = 0; if(moving){ _gaitAng = d.gait || 0; wp = Math.sin(_gaitAng); }                        // (the stride's own phase, exact: see gaitKit)
     const L = d.look || null, SH = L ? L.shell : HUMANOID_WHITE;   // (d.look: Gideon's own, gideonParts)
-    this.drawPersonHull(g, x, y, z, fdir*Math.PI/2 - Math.PI/2, HUMANOID_BUILD, SH, SH, L ? L.pants : SH, SH,
+    this.drawPersonHull(g, x, y, z, fdir*Math.PI/2 - Math.PI/2, L && L.build || HUMANOID_BUILD, SH, SH, L ? L.pants : SH, SH,
       L ? L.foot : HUMANOID_FOOT, wp, moving, 0, Math.min(1, d.reach || 0)*0.8, d.beforeNear || null, L ? L.uniform : HUMANOID_SKIN, true, d.pose ? Object.assign({ roll }, d.pose) : d.tx || (d.waist && !d.lift) ? { roll, reach: d.tx, waist: d.waist, drop: d.drop, noLegs: d.noLegs } : d.lift ? { roll, lift: d.lift, bend: d.bend, behind: d.behind, legs: d.legs, noLegs: d.noLegs, crewArms: d.crew, legOut: d.legOut, armOut: d.armOut, waist: d.waist, hover: d.hover, armsLate: d.armsLate, armLate: d.armLate, drop: d.drop } : { roll });   // (d.lift/d.bend: posed arms -- the roof ladder's climb)
   }
   drawCrew(g, m, t, bot){
@@ -148441,7 +148461,7 @@ class WorldScene extends Phaser.Scene {
       const sp2 = Math.abs(this.speed || 0);
       this._scootWheel = ((this._scootWheel || 0) + sp2*d*0.05) % 6283;
       const GL = gideonParts();
-      this.drawScooterRider(g, x, y, z, f*Math.PI/2 - Math.PI/2, HUMANOID_BUILD, GL.shell, GL.shell, GL.pants, GL.shell, GL.foot,
+      this.drawScooterRider(g, x, y, z, f*Math.PI/2 - Math.PI/2, GL.build || HUMANOID_BUILD, GL.shell, GL.shell, GL.pants, GL.shell, GL.foot,
         this.ow.scoot.brand, t, 0, this._scootWheel, !!this.ow.scoot.garagePreview, GL.uniform);   // (the garage's Scooter tab: the scooter alone, no Gideon on it -- Sir, 2026-11-15)
       return;
     }
@@ -178337,7 +178357,7 @@ requestTpProfile();
     if (typeof gscPreview === 'function') gscPreview(tab === 'g-scooter');   // (on his own scooter's tab, stood on it: the picks seen on it)
   });
   /* GIDEON'S TABS (gd4): the humanoid, chosen, has his own set -- Shell, Face, Band & pack, Feet -- then Fleet; Tipsey and every other vehicle keep the old */
-  const GD_TABS = [['g-looks', 'Skins'], ['g-shell', 'Shell'], ['g-face', 'Face'], ['g-head', 'Head'], ['g-outfit', 'Outfit'], ['g-finish', 'Finish'], ['g-decals', 'Decals'], ['g-parts', 'Band & pack'], ['g-feet', 'Feet']];
+  const GD_TABS = [['g-looks', 'Skins'], ['g-build', 'Build'], ['g-shell', 'Shell'], ['g-face', 'Face'], ['g-head', 'Head'], ['g-outfit', 'Outfit'], ['g-finish', 'Finish'], ['g-decals', 'Decals'], ['g-parts', 'Band & pack'], ['g-feet', 'Feet']];
   function syncTabs() {
     const T = $('grTabs'), gid = fleetCur() === 'humanoid', key = gid + '|' + (typeof gscOwned === 'function' && gscOwned());
     if (T._gid === key) return;
@@ -178646,7 +178666,7 @@ requestTpProfile();
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const paintOwned = new Set(load(OWN_KEY, []));
   const FIELDS = ['body', 'finish', 'body2', 'stripe', 'eyeShape', 'eyeCol', 'eyeProj', 'mouth', 'mouthCol', 'wheel', 'tyre', 'wall', 'tyreSize', 'rig', 'rimCol', 'topper', 'pole', 'flagCol', 'decal', 'band', 'decalCol', 'upMotor', 'upBatt', 'upLight', 'upBell', 'upGlow', 'build', 'bSkin'];
-  const GD_FIELDS = ['gShell', 'gJoint', 'gHand', 'gEye', 'gScreen', 'gBand', 'gPack', 'gEar', 'gShoeCol', 'gEyeShape', 'gMouth', 'gEarStyle', 'gShoeKind', 'gHat', 'gHatCol', 'gApron', 'gNeck', 'gBadge', 'gGlasses', 'gPackStyle', 'gOutCol', 'gBadgeCol', 'gGlassCol', 'gFinish', 'gShell2', 'gDecal', 'gDecalCol', 'gScoot', 'gScootAcc', 'gScootSkin', 'gScootPaint', 'gUpMotor', 'gUpBatt', 'gUpLight', 'gUpBell', 'gUpStand', 'gUpGlow', 'gWhRim', 'gWhCol', 'gWhTyre', 'gWhWall', 'gScTop', 'gScFlag', 'gScDecal', 'gScBand', 'gScDecCol', 'gScFinish', 'gScoot2'];   // (GIDEON'S paint, on the same look; gScoot*: his own scooter, GSC)
+  const GD_FIELDS = ['gFrame', 'gShell', 'gJoint', 'gHand', 'gEye', 'gScreen', 'gBand', 'gPack', 'gEar', 'gShoeCol', 'gEyeShape', 'gMouth', 'gEarStyle', 'gShoeKind', 'gHat', 'gHatCol', 'gApron', 'gNeck', 'gBadge', 'gGlasses', 'gPackStyle', 'gOutCol', 'gBadgeCol', 'gGlassCol', 'gFinish', 'gShell2', 'gDecal', 'gDecalCol', 'gScoot', 'gScootAcc', 'gScootSkin', 'gScootPaint', 'gUpMotor', 'gUpBatt', 'gUpLight', 'gUpBell', 'gUpStand', 'gUpGlow', 'gWhRim', 'gWhCol', 'gWhTyre', 'gWhWall', 'gScTop', 'gScFlag', 'gScDecal', 'gScBand', 'gScDecCol', 'gScFinish', 'gScoot2'];   // (GIDEON'S paint, on the same look; gScoot*: his own scooter, GSC)
   FIELDS.push(...GD_FIELDS);
   const pick = L => { const o = {}; for (const k of FIELDS) o[k] = L[k] || null; return o; };
   let look = Object.assign(pick({}), load(LOOK_KEY, {}));
@@ -178685,7 +178705,7 @@ requestTpProfile();
     LISTS[k] = GD_COL[src].map(([id, name, h]) => ({ id, name, hex: h, acc: lightenHex(h, 0.55), cents: id === stock ? 0 : 1 }));
     if (k === 'gBand') LISTS[k].unshift({ id: 'none', name: 'None', hex: 0x2a2d33, acc: 0x4a4d53, cents: 0 }); }
   const GD_SHAPE = { gWhRim: ['whRim', 'five', 500], gWhCol: ['whCol', 'silver', 300], gWhTyre: ['whTyre', 'stock', 400], gWhWall: ['whWall', 'plain', 300], gUpMotor: ['upMotor', 'off', 1200], gUpBatt: ['upBatt', 'off', 900], gUpLight: ['upLight', 'off', 600], gUpBell: ['upBell', 'off', 400], gUpStand: ['upStand', 'off', 300], gUpGlow: ['upGlow', 'off', 700], gScootSkin: ['scootSkin', 'stock', 900], gScootPaint: ['scootPaint', 'plain', 500], gEyeShape: ['eyeShape', 'round', 300], gMouth: ['mouth', 'bar', 300], gEarStyle: ['earStyle', 'pod', 400], gShoeKind: ['shoeKind', 'flat', 400], gHat: ['hat', 'none', 0],
-                    gApron: ['apron', 'none', 600], gNeck: ['neck', 'none', 400], gBadge: ['badge', 'none', 300], gGlasses: ['glasses', 'none', 500], gPackStyle: ['packStyle', 'box', 400], gFinish: ['finish', 'satin', 500], gDecal: ['decal', 'none', 400] };
+                    gFrame: ['frame', 'stock', 2000], gApron: ['apron', 'none', 600], gNeck: ['neck', 'none', 400], gBadge: ['badge', 'none', 300], gGlasses: ['glasses', 'none', 500], gPackStyle: ['packStyle', 'box', 400], gFinish: ['finish', 'satin', 500], gDecal: ['decal', 'none', 400] };
   const GD_PRICE = { gApron: { vest: 700, toolbelt: 800, sash: 600, cape: 1000, harness: 700, poncho: 800, coat: 1100 }, gNeck: { scarf: 500, bandana: 400, lanyard: 400, ascot: 500, collar: 500, chain: 900 }, gBadge: { heart: 350, shield: 400, gear: 400, drop: 350, moon: 400 }, gGlasses: { shades: 700, visor: 600, monocle: 800, goggles: 900, aviator: 800, eyepatch: 600, vr: 1200, wayfarer: 700, cateye: 700, halfrim: 600, hex: 600, rimless: 500, heartglass: 800, starglass: 800 }, gPackStyle: { jet: 800, twin: 500, none: 200, backpack: 700, satchel: 600, solar: 900, delivery: 800, cells: 800, wings: 1400, dish: 900 }, gEyeShape: { heart: 400, star: 400, angry: 300, happy: 300 }, gMouth: { grin: 400, zigzag: 300, open: 300, o: 300 }, gEarStyle: { cat: 600 }, gShoeKind: { platform: 500, sandal: 300 }, gFinish: { matte: 300, chrome: 1200 }, gDecal: { bolt: 500, n1: 600, n4: 600, n7: 600, n9: 600, checker: 500, flames: 600, target: 500 } };
   const HAT_PRICE = { cap: 400, beanie: 400, bowler: 600, tophat: 700, chef: 600, headphones: 800, antenna: 300, twin: 400, visor: 400, party: 300, crown: 1200, prop: 500, hardhat: 500, bucket: 400, fez: 400, wizard: 900, cowboy: 800 };
   for (const k in GD_SHAPE) { const [src, stock, price] = GD_SHAPE[k]; LISTS[k] = GD_SHAPES[src].map(([id, name]) => ({ id, name, cents: id === stock ? 0 : (k === 'gHat' ? HAT_PRICE[id] || 400 : (GD_PRICE[k] && GD_PRICE[k][id]) || price) })); }
@@ -178746,7 +178766,7 @@ requestTpProfile();
     if (dc) SKIN.emblem = dc.id === 'none' ? null : dc.id;
     if (bd) { delete SKIN.stars; SKIN.band = bd.id === 'none' ? null : bd.id; }
     if (dk && dk.id !== 'auto') SKIN.decalCol = dk.hex;
-    GD_LIVE = { shell: L.gShell, joint: L.gJoint, hand: L.gHand, eye: L.gEye, screen: L.gScreen, band: L.gBand, pack: L.gPack, ear: L.gEar, shoeCol: L.gShoeCol,
+    GD_LIVE = { frame: L.gFrame, shell: L.gShell, joint: L.gJoint, hand: L.gHand, eye: L.gEye, screen: L.gScreen, band: L.gBand, pack: L.gPack, ear: L.gEar, shoeCol: L.gShoeCol,
                 eyeShape: L.gEyeShape, mouth: L.gMouth, earStyle: L.gEarStyle, shoeKind: L.gShoeKind, hat: L.gHat, hatCol: L.gHatCol,
                 apron: L.gApron, neck: L.gNeck, badge: L.gBadge, glasses: L.gGlasses, packStyle: L.gPackStyle, outCol: L.gOutCol, badgeCol: L.gBadgeCol, glassCol: L.gGlassCol, finish: L.gFinish, shell2: L.gShell2, decal: L.gDecal, decalCol: L.gDecalCol, scoot: L.gScoot, scootAcc: L.gScootAcc, scootSkin: L.gScootSkin, scootPaint: L.gScootPaint, upMotor: L.gUpMotor, upBatt: L.gUpBatt, upLight: L.gUpLight, upBell: L.gUpBell, upStand: L.gUpStand, upGlow: L.gUpGlow, whRim: L.gWhRim, whCol: L.gWhCol, whTyre: L.gWhTyre, whWall: L.gWhWall, scTop: L.gScTop, scFlag: L.gScFlag, scDecal: L.gScDecal, scBand: L.gScBand, scDecCol: L.gScDecCol, scFinish: L.gScFinish, scoot2: L.gScoot2,
                 scFlagHex: L.gScFlag ? (byId(FLAG_COL, L.gScFlag) || {}).hex : null, scDecHex: L.gScDecCol && L.gScDecCol !== 'auto' ? (byId(DECAL_COL, L.gScDecCol) || {}).hex : null };   // (Gideon's: null = stock, gideonParts; scoot*: his own scooter's, GSC)
@@ -179458,15 +179478,22 @@ requestTpProfile();
       platform: `<rect x="${cx - 3.4}" y="45.2" width="6.8" height="2.4" rx="1" fill="${FC}"/><rect x="${cx - 3.7}" y="47.4" width="7.4" height="2.4" fill="${FD}"/>`,
       sandal: `<rect x="${cx - 3.4}" y="48" width="6.8" height="1.3" rx=".5" fill="${FD}"/><path d="M${cx - 2.6} 48l1.4-2.4M${cx} 48v-2.6M${cx + 2.6} 48l-1.4-2.4" stroke="${FC}" stroke-width="1"/>`
     }[ft.kind] || `<rect x="${cx - 3.4}" y="46.6" width="6.8" height="2.6" rx="1" fill="${FC}"/>`);
-    const legs = `<rect x="14.2" y="34.6" width="5.4" height="13" fill="${x(pa.c)}"/><rect x="20.4" y="34.6" width="5.4" height="13" fill="${x(pa.c)}"/><rect x="18.1" y="34.6" width="1.5" height="13" fill="${x(pa.dk)}"/><rect x="24.3" y="34.6" width="1.5" height="13" fill="${x(pa.dk)}"/>` + shoe(16.9) + shoe(23.1);
-    const arms = `<rect x="9" y="24.6" width="3.3" height="11.6" rx="1" fill="${SD}"/><rect x="27.7" y="24.6" width="3.3" height="11.6" rx="1" fill="${SD}"/><rect x="9.2" y="35.6" width="2.9" height="3" rx="1" fill="${HN}"/><rect x="27.9" y="35.6" width="2.9" height="3" rx="1" fill="${HN}"/>`;
+    /* (his build, GD_FRAMES: the torso and what is on it widened about his middle, the arms carried out with it and thickened, the legs spaced
+       by the hips and thickened, the head scaled about his neck) */
+    const FR = GD_FRAMES[live.frame] || {}, fw = FR.torsoW || 1, fa = FR.armW || 1, fl = FR.legW || 1, fh = FR.hipW || 1, fhd = FR.headR || 1;
+    const about = (cx, cy, sx, sy, str) => str ? `<g transform="translate(${cx} ${cy}) scale(${sx} ${sy}) translate(${-cx} ${-cy})">${str}</g>` : '';
+    const legOf = cx0 => { const cx = 20 + (cx0 - 20)*fh; return about(cx, 0, fl, 1, `<rect x="${cx - 2.7}" y="34.6" width="5.4" height="13" fill="${x(pa.c)}"/><rect x="${cx + 1.2}" y="34.6" width="1.5" height="13" fill="${x(pa.dk)}"/>` + shoe(cx)); };
+    const legs = legOf(16.9) + legOf(23.1);
+    const armOf = sd => { const cx = 20 + sd*9.35*fw; return about(cx, 0, fa, 1, `<rect x="${cx - 1.65}" y="24.6" width="3.3" height="11.6" rx="1" fill="${SD}"/><rect x="${cx - 1.45}" y="35.6" width="2.9" height="3" rx="1" fill="${HN}"/>`); };
+    const arms = armOf(-1) + armOf(1);
     const torso = `<rect x="18.2" y="20.4" width="3.6" height="2.6" fill="${J}"/><path d="M13 22.4H27L28.4 24V34.4H11.6V24Z" fill="${S}"/><path d="M25.6 22.4H27L28.4 24V34.4H25.6Z" fill="${SD}"/>`
       + (R.band != null ? `<rect x="11.6" y="28.4" width="16.8" height="2.2" fill="${x(R.band)}"/>` : '') + `<rect x="11.6" y="33.4" width="16.8" height="1.6" fill="${J}"/>`
       + (R.packStyle === 'none' ? '' : `<path d="M13.2 22.6l2.4 6M26.8 22.6l-2.4 6" stroke="${PK}" stroke-width="1.3"/>`)
-      + `<rect x="9.4" y="22.6" width="3.8" height="3.6" rx=".8" fill="${J}"/><rect x="26.8" y="22.6" width="3.8" height="3.6" rx=".8" fill="${J}"/>`;
+      ;
+    const caps = [-1, 1].map(sd => { const cx = 20 + sd*9.35*fw; return about(cx, 0, fa, 1, `<rect x="${cx - 1.9}" y="22.6" width="3.8" height="3.6" rx=".8" fill="${J}"/>`); }).join('');
     const head = `<path d="M13.2 6.6H26.8L29.4 9.4V17.8L27.4 20.8H12.6L10.6 17.8V9.4Z" fill="${S}"/><path d="M26.8 6.6L29.4 9.4V17.8L27.4 20.8H26Z" fill="${SD}"/>`
       + `<rect x="12.6" y="10.4" width="14.8" height="8.2" rx="3.2" fill="${x(R.screen)}"/>` + face;
-    const shine = fin === 'gloss' || fin === 'chrome' ? `<path d="M13.6 8.2h5" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .9 : .7}" stroke-linecap="round"/><path d="M13 24v4" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .8 : .55}" stroke-linecap="round"/>` : '';
+    const glossy = fin === 'gloss' || fin === 'chrome', shine = glossy ? `<path d="M13.6 8.2h5" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .9 : .7}" stroke-linecap="round"/>` : '', shine2 = glossy ? `<path d="M13 24v4" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .8 : .55}" stroke-linecap="round"/>` : '';
     /* what he wears, over him: the apron or coat (its card on his torso and down his thighs), neckwear, the decal, the badge, glasses, the hat */
     const B0 = '<rect x="12" y="2" width="16" height="24" rx="5" fill="#cfd3d8"/>';
     const apron = R.apron && R.apron !== 'none' && R.apron !== 'cape' ? lay(card('apron', R.apron).replace(B0, '').replace(/#d9892b/g, outC).replace(/#b06f20/g, x(gdDk(R.outCol, 0.7))).replace(/#cfd3d8/g, S), 0, 21, 1, 0.62) : '';
@@ -179475,7 +179502,7 @@ requestTpProfile();
     const badge = lay(card('badge', R.badge).replace(B0, '').replace(/#d9a23a/g, x(R.badgeCol)).replace(/#cfd3d8/g, S), 24.6 - 20*0.2, 25.6 - 14*0.2, 0.2);
     const GC = x(R.glassCol), glasses = lay(card('glasses', R.glasses).replace('<rect x="9" y="2" width="22" height="22" rx="8" fill="#cfd3d8"/>', '').replace(/#24272c/g, GC).replace(/#d9892b/g, GC), 20 - 20*0.68, 14.2 - 12*0.68, 0.68);
     const HC = x(R.hatCol), hat = R.hat && R.hat !== 'none' ? lay(card('hat', R.hat).replace('<rect x="13" y="12" width="14" height="14" rx="6" fill="#cfd3d8"/>', '').replace(/#d9892b/g, HC).replace(/#f2f2ee/g, HC).replace(/#cfd3d8/g, HC), 20 - 20*1.1, 8.4 - 14*1.1, 1.1) : '';
-    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${cape}${pack}${ears}${legs}${arms}${torso}${apron}${decal}${neck}${badge}${head}${shine}${glasses}${hat}</svg>`;
+    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${about(20, 0, fw, 1, cape + pack)}${about(20, 21, fhd, fhd, ears)}${legs}${arms}${about(20, 0, fw, 1, torso + apron + decal + neck + badge + shine2)}${caps}${about(20, 21, fhd, fhd, head + shine + glasses + hat)}</svg>`;
   }
   function gdCardIcon(key, id) {
     if (key === 'whRim' || key === 'whCol' || key === 'whTyre' || key === 'whPack' || key === 'whWall') {
@@ -179662,14 +179689,17 @@ requestTpProfile();
     P.className = 'grList';
     let h = '', cols = [];
     if (tab === 'g-looks') {
-      const Lw = pv || worn(), blank = {}; for (const k of GD_FIELDS) blank[k] = null;
+      const Lw = pv || worn(), blank = {}; for (const k of GD_FIELDS) if (k !== 'gFrame') blank[k] = null;   // (a skin is worn on whichever build he is: his frame is kept)
       const tot = set => { const un = []; let c = 0; for (const k in set) if (!ownsPaint(k, set[k])) { un.push(k + ':' + set[k]); c += priceOf(k, set[k]); } return { un, c }; };
-      const same = set => { const A = Object.assign({}, blank, set); return GD_FIELDS.every(k => (Lw[k] == null ? (DEFAULT_OF[k] || null) : Lw[k]) === (A[k] == null ? (DEFAULT_OF[k] || null) : A[k])); };
-      const icon = set => gdFlatSvg(set, 31);   // (him, flat, in the skin: gdFlatSvg)
+      const same = set => { const A = Object.assign({}, blank, set); return GD_FIELDS.every(k => k === 'gFrame' || (Lw[k] == null ? (DEFAULT_OF[k] || null) : Lw[k]) === (A[k] == null ? (DEFAULT_OF[k] || null) : A[k])); };
+      const icon = set => gdFlatSvg(Object.assign({ gFrame: Lw.gFrame }, set), 31);   // (on the build he is)   // (him, flat, in the skin: gdFlatSvg)
       h = '<div class="grSec">SKINS &mdash; try one on, then add its parts together</div><div class="grRow">' + GD_PRESETS.map(pr => { const t = tot(pr.set), on = same(pr.set);
         const tag = !Object.keys(pr.set).length ? (on ? '<i class="own">Wearing</i>' : '<i>Free</i>') : on && !t.un.length ? '<i class="own">Wearing</i>' : !t.un.length ? '<i class="add" data-gequip="' + pr.id + '">Equip</i>' : '<i class="add" data-gadd="' + pr.id + '">Add all ' + tpMoney(t.c) + '</i>';
         return `<button class="grSkin${on ? ' sel' : ''}" data-glook="${pr.id}">${icon(pr.set)}<span>${pr.name}</span>${tag}</button>`; }).join('') + '</div>';
     }
+    else if (tab === 'g-build') { const Lb = pv || worn(), cur = Lb.gFrame || 'stock';
+      h = '<div class="grSec">BUILD &mdash; HIS FRAME, BY ITS MAKER (his skins and clothes fit every one)</div><div class="grRow">' + LISTS.gFrame.map(c => { const sel = cur === c.id;
+        return `<button class="grSkin${sel ? ' sel' : ''}" data-gcard="gFrame:${c.id}">${gdFlatSvg(Object.assign({}, Lb, { gFrame: c.id }), 31)}<span>${c.name}</span>${tagOf('gFrame', c.id, sel)}</button>`; }).join('') + '</div>'; }
     else if (tab === 'g-shell') { cols = ['gShell', 'gJoint', 'gHand']; h = gColRow('SHELL', 'gShell') + gColRow('JOINTS', 'gJoint') + gColRow('HANDS', 'gHand'); }
     else if (tab === 'g-face') { cols = ['gEye', 'gScreen', 'gEar']; h = gColRow('EYES', 'gEye') + gCardRow('EYE SHAPE', 'gEyeShape', 'eyeShape') + gCardRow('MOUTH', 'gMouth', 'mouth') + gColRow('SCREEN', 'gScreen') + gCardRow('EARS', 'gEarStyle', 'earStyle') + gColRow('EAR COLOUR', 'gEar'); }
     else if (tab === 'g-head') { cols = ['gHatCol']; h = gCardRow('HEADWEAR', 'gHat', 'hat') + gColRow('HAT COLOUR', 'gHatCol'); }
@@ -179702,7 +179732,7 @@ requestTpProfile();
     h += `<div class="grRow" style="padding-top:6px"><button class="grSkin" data-greset="1" style="flex:0 0 auto;padding:10px 14px"><span>Try Gideon stock</span></button></div>`;
     P.innerHTML = h;
     for (const k of cols) gColBind(P, k);
-    const lookOf = id => GD_PRESETS.find(q => q.id === id), blankG = () => { const o = {}; for (const k of GD_FIELDS) o[k] = null; return o; };
+    const lookOf = id => GD_PRESETS.find(q => q.id === id), blankG = () => { const o = {}; for (const k of GD_FIELDS) if (k !== 'gFrame') o[k] = null; return o; };
     for (const b of P.querySelectorAll('[data-glook]')) b.onclick = () => { const pr = lookOf(b.dataset.glook); tryOn(Object.assign({}, pv || worn(), blankG(), pr.set)); };
     for (const b of P.querySelectorAll('[data-gadd]')) b.onclick = e => { e.stopPropagation(); const pr = lookOf(b.dataset.gadd); tryOn(Object.assign({}, pv || worn(), blankG(), pr.set));
       for (const k in pr.set) if (!ownsPaint(k, pr.set[k])) cartAdd(k + ':' + pr.set[k]); renderTab(); renderBar(); };
