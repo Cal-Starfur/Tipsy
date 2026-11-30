@@ -165643,6 +165643,18 @@ function marshSheetAt(grid, x, y){ const S = marshSheet(grid); if(!S.top.length 
 function drawMarshSheet(S, g, onScreen, grid){
   const M = marshSheet(grid);
   for(let i = 0; i + 1 < M.top.length; i++){ const q = [M.top[i], M.top[i + 1], M.bot[i + 1], M.bot[i]].map(p => S.W(p.x, p.y, 0.12)); if(onScreen(q)) S.quadOn(g, q, 0x5aa6cc, 0.55); }
+  /* (Sir, 2026-11-30: "lets get the water to blend seamlessly") the lagoon runs on into the sheet with no shore between: its own water
+     laid from inside it out over its south rim and on into the sheet, fading from solid to nothing over FADE */
+  const FADE = 420, L = NC_LAGOON, B = BLOCK, st = 0.08*B;
+  for(let x = L.x0*B; x < L.x1*B; x += st){ const x2 = Math.min(L.x1*B, x + st), a = ncLagoonAt(grid, x), b = ncLagoonAt(grid, x2); if(!a || !b) continue;
+    const ya0 = a.y + a.h*0.4, yb0 = b.y + b.h*0.4, ya1 = a.y + a.h + 70 + FADE, yb1 = b.y + b.h + 70 + FADE;
+    const P = [S.W(x, ya0, 0.13), S.W(x2, yb0, 0.13), S.W(x2, yb1, 0.13), S.W(x, ya1, 0.13)]; if(!onScreen(P)) continue;
+    const ka = Math.min(1, ncLagoonK(x)*3), kb = Math.min(1, ncLagoonK(x2)*3);   // (its ends: thin, as the lagoon tapers)
+    g.fillGradientStyle(0x86bfd3, 0x86bfd3, 0x86bfd3, 0x86bfd3, ka, kb, 0, 0);
+    g.fillTriangle(P[0].x, P[0].y, P[1].x, P[1].y, P[3].x, P[3].y);
+    g.fillGradientStyle(0x86bfd3, 0x86bfd3, 0x86bfd3, 0x86bfd3, 0, 0, kb, ka);
+    g.fillTriangle(P[2].x, P[2].y, P[3].x, P[3].y, P[1].x, P[1].y);
+  }
 }
 /* how far the shallows spread from the channel's lip on side sd at a (along the sand run), 0 above them */
 function marshFanW(r, RR, sd, a){
