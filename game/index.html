@@ -141896,8 +141896,10 @@ class WorldScene extends Phaser.Scene {
     };
     /* THE SKID: a blue rail under the nose on two legs a side */
     const skid = () => { for(const sd of nearB > 0 ? [-1, 1] : [1, -1]){ const b = sd*(hw - 22), r = 2.4;
-      for(const a of [hl - 70, hl - 20]) solid(prismB([[a - r, -12], [a + r, -12], [a + r, 20], [a - r, 20]], b - r, b + r), BD, (i, n) => litB(n));
-      solid(prismB([[hl - 84, -14], [hl - 4, -14], [hl + 2, -8], [hl - 4, -10], [hl - 84, -10]], b - r, b + r), BL, (i, n) => litB(n)); } };
+      /* the whole length of the body (Sir, 2026-11-30: "lets get that landing gear to run the whole length of the body"): a runner from tail to
+         nose, turned up at both ends, on four legs up into the belly (their tops hidden in it: the hull is drawn after) */
+      for(const a of [-hl + 18, -hl + 74, hl - 66, hl - 20]) solid(prismB([[a - r, -12], [a + r, -12], [a + r, 44], [a - r, 44]], b - r, b + r), BD, (i, n) => litB(n));
+      solid(prismB([[-hl + 4, -14], [hl - 4, -14], [hl + 4, -6], [hl - 2, -10], [-hl + 2, -10], [-hl - 4, -6]], b - r, b + r), BL, (i, n) => litB(n)); } };
     /* THE HULL: a rounded nose, the belly in under it, a sill along the cabin; the blue band down its flank and round the nose, a hatch
        panel and two ports on the near flank, a vent under the nose */
     /* ROUND, AS THE PICTURE (Sir, 2026-11-30: "make the ship rounder like the picture"): the hull, the canopy and the tower are lofted through
