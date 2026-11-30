@@ -7486,6 +7486,29 @@ function kerbLatticeJoints(a, b){
    tipsy to tilt forward and back"): one slab tipped whole about its middle, along the walk's own run, so one end stands
    proud of the walk and the other sinks under it -- a step up, the tilt, a drop off. Rolled only in groups the pairs and
    lips leave empty (pRock past p), so none of those moves. */
+/* THE HILLS MOVE THE SLABS (Sir, 2026-11-30: "we want for the elevation changes to cause slabs to be shifted around"; "he should
+   feel them, sidewalks too"): the ground's drawn grade under a slab (hillLiftAt's, the hills and a park's knolls) raises the odds
+   it has moved (x (1 + slopeK*grade)) and how far (x (1 + hK*grade), capped at hMax), and a lip on a grade is the slab crept down
+   it -- its uphill edge proud, along the fall. walkP: the odds on a walk off the street (WALK_SLABS) on the level. */
+const PAVE_SLOPE = { slopeK: 40, hK: 14, hMax: 1.9, walkP: 1/16, minGrade: 0.008 };
+function paveGrade(x, y){
+  if(typeof BEND === "undefined" || !BEND.on || !BEND.lift) return { s: 0, gx: 0, gy: 0 };
+  const gx = (hillLiftAt(x + T2, y) - hillLiftAt(x - T2, y))/(2*T2), gy = (hillLiftAt(x, y + T2) - hillLiftAt(x, y - T2))/(2*T2);
+  return { s: Math.hypot(gx, gy), gx, gy };
+}
+/* the walks off the street laid in the sidewalk's slabs (slabArea's whole slabs), "ix,iy" -> 1, as they are laid */
+const WALK_SLABS = new Set();
+/* a walk slab's move: a lip only (it stands alone: no pairs across another walk's edge), by its own roll and the grade */
+function walkTilt(ix, iy){
+  if(!WALK_SLABS.has(ix + ',' + iy)) return null;
+  const T = PAVE_TILT, S = PAVE_SLOPE, G = paveGrade((ix + 0.5)*T2, (iy + 0.5)*T2);
+  if(paveRoll(ix, iy, 50) >= S.walkP*(1 + S.slopeK*G.s)) return null;
+  const lerp = (r, u) => r[0] + (r[1] - r[0])*u, h = lerp(T.hLip, Math.pow(paveRoll(ix, iy, 51), 1.6))*Math.min(S.hMax, 1 + S.hK*G.s);
+  let axis, lipS;
+  if(G.s > S.minGrade){ axis = Math.abs(G.gx) > Math.abs(G.gy) ? 0 : 1; lipS = (axis ? G.gy : G.gx) > 0 ? 1 : -1; }
+  else { axis = paveRoll(ix, iy, 52) < 0.5 ? 0 : 1; lipS = paveRoll(ix, iy, 53) < 0.5 ? -1 : 1; }
+  return { kind: 'lip', axis, z0: lipS > 0 ? 0 : h, dz: lipS > 0 ? h : -h, lipS };
+}
 const PAVE_TILT = { p: 1/8, pRock: 1/14, qRef: 0.6, rootSide: 0.3, thick: 6, hRock: [6, 16], ridge: 0.4, valley: 0.7, hRidge: [3, 18], hValley: [3, 15], hLip: [3, 9], toneMax: 16, shadowA: 0.16, feelK: 1.5,
                     bump: 0.18, kick: 0.07, bumpMs: 140 };
 function paveRunSet(grid){
@@ -7527,7 +7550,8 @@ function paveTilt(ix, iy, has, walkAx){
   const T = PAVE_TILT, sx = Math.floor(ix/2), sy = Math.floor(iy/2), r0 = paveRoll(sx, sy, 15);
   /* THE HOOD'S PAVEMENT, as the city's heaved slabs roll it (cityFurnitureForEdge: 0.18 + (1 - pave)*0.75): a rough hood
      (Old Town) has far more moved slabs than a smooth one (The Flats). qRef the hood quality at which the base odds hold. */
-  const hd = hoodAtWorld((2*sx + 1)*T2, (2*sy + 1)*T2), q = (0.18 + (1 - (hd ? hd.pave : 0.5))*0.75)/T.qRef;
+  const S = PAVE_SLOPE, G = paveGrade((2*sx + 1)*T2, (2*sy + 1)*T2), hs = Math.min(S.hMax, 1 + S.hK*G.s);   // (THE HILLS MOVE THE SLABS)
+  const hd = hoodAtWorld((2*sx + 1)*T2, (2*sy + 1)*T2), q = (0.18 + (1 - (hd ? hd.pave : 0.5))*0.75)/T.qRef*(1 + S.slopeK*G.s);
   const pP = T.p*q, pR = T.pRock*q;
   if(r0 >= pP){
     if(r0 >= pP + pR || !walkAx) return null;
@@ -7535,11 +7559,13 @@ function paveTilt(ix, iy, has, walkAx){
     if(ix !== R[0] || iy !== R[1]) return null;
     const axis = walkAx(ix, iy);
     if(axis === undefined) return null;
-    const h = T.hRock[0] + (T.hRock[1] - T.hRock[0])*Math.pow(paveRoll(sx, sy, 24), 1.6), up = paveRoll(sx, sy, 25) < 0.5 ? -1 : 1;
+    const h = (T.hRock[0] + (T.hRock[1] - T.hRock[0])*Math.pow(paveRoll(sx, sy, 24), 1.6))*hs, up = paveRoll(sx, sy, 25) < 0.5 ? -1 : 1;
     return { kind: 'rock', axis, z0: -up*h/2, dz: up*h };
   }
-  const k = paveRoll(sx, sy, 16), axis = paveRoll(sx, sy, 17) < 0.5 ? 0 : 1, row = paveRoll(sx, sy, 18) < 0.5 ? 0 : 1;
-  const hr = Math.pow(paveRoll(sx, sy, 19), 1.6), lerp = (r) => r[0] + (r[1] - r[0])*hr;
+  const k = paveRoll(sx, sy, 16), row = paveRoll(sx, sy, 18) < 0.5 ? 0 : 1;
+  const hr = Math.pow(paveRoll(sx, sy, 19), 1.6), lerp = (r) => (r[0] + (r[1] - r[0])*hr)*hs;
+  const onGrade = G.s > S.minGrade, gAx = Math.abs(G.gx) > Math.abs(G.gy) ? 0 : 1;
+  const axis = onGrade && k >= T.valley ? gAx : paveRoll(sx, sy, 17) < 0.5 ? 0 : 1;   // (a lip on a grade runs along its fall)
   if(k < T.valley){
     const A = axis ? [2*sx + row, 2*sy] : [2*sx, 2*sy + row], B = axis ? [A[0], A[1] + 1] : [A[0] + 1, A[1]];
     if(!has(A[0], A[1]) || !has(B[0], B[1])) return null;
@@ -7550,13 +7576,13 @@ function paveTilt(ix, iy, has, walkAx){
   }
   const L = [2*sx + row, 2*sy + (paveRoll(sx, sy, 20) < 0.5 ? 0 : 1)];
   if(ix !== L[0] || iy !== L[1]) return null;
-  const h = lerp(T.hLip), lipS = paveRoll(sx, sy, 21) < 0.5 ? -1 : 1;
+  const h = lerp(T.hLip), lipS = onGrade ? ((axis ? G.gy : G.gx) > 0 ? 1 : -1) : paveRoll(sx, sy, 21) < 0.5 ? -1 : 1;   // (on a grade: crept down it, its uphill edge proud)
   return { kind: 'lip', axis, z0: lipS > 0 ? 0 : h, dz: lipS > 0 ? h : -h, lipS };
 }
 /* the walk's height at world (x, y) from a tilted slab, and the slab's uphill gradient; null on the level */
 function paveTiltAt(grid, x, y){
   const set = paveRunSet(grid), has = (i, j) => set.has(i + ',' + j), walkAx = (i, j) => set.get(i + ',' + j);
-  const ix = Math.floor(x/T2), iy = Math.floor(y/T2), F = paveTilt(ix, iy, has, walkAx);
+  const ix = Math.floor(x/T2), iy = Math.floor(y/T2), F = paveTilt(ix, iy, has, walkAx) || walkTilt(ix, iy);   // (and a walk's: WALK_SLABS)
   if(!F) return null;
   const t = F.axis ? (y - iy*T2)/T2 : (x - ix*T2)/T2, gr = F.dz/T2;
   return { z: F.z0 + F.dz*t, gx: F.axis ? 0 : gr, gy: F.axis ? gr : 0, F, ix, iy };
@@ -15283,6 +15309,13 @@ function parkPathsOf(grid){
     }
     if(plan === "ring") shapes.push({ t: "ring", x: cx, y: cy, r0: P.ring - P.ringHw, r1: P.ring + P.ringHw });
     else shapes.push({ t: "disc", x: cx, y: cy, r: pr });
+    /* a concrete park's straight walks two of the sidewalk's slabs wide, on its lattice (THE HILLS MOVE THE SLABS: whole slabs, so
+       they can move): its middle is on a lattice line, so hw T2 is two slabs exactly */
+    if(t.mat === 1) for(const sh of shapes) if(sh.t === "seg" && (sh.x0 === sh.x1 || sh.y0 === sh.y1)){
+      const vert = sh.x0 === sh.x1, wd = T2 + P.edge;
+      sh.hw = T2;
+      if(sh.clip !== rect){ if(vert){ sh.clip.x0 = sh.x0 - wd; sh.clip.x1 = sh.x0 + wd; } else { sh.clip.y0 = sh.y0 - wd; sh.clip.y1 = sh.y0 + wd; } }
+    }
     const cell = { b, plan, shapes, mat: P.mats[t.mat || 0], furn: [] };
     /* ITS FURNITURE: a drinking fountain on the plaza's rim, where no walk comes in; a picnic table or two out on the lawn, beside a
        walk and square to it. Each a solid (parkPathPosts), each kept clear of the walks, the cart and each other */
@@ -118441,15 +118474,24 @@ class WorldScene extends Phaser.Scene {
   slabArea(g, poly, d, z = 0){
     let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
     for(const q of poly){ X0 = Math.min(X0, q.x); X1 = Math.max(X1, q.x); Y0 = Math.min(Y0, q.y); Y1 = Math.max(Y1, q.y); }
+    let fx = null;
     const ar = P => { let A = 0; for(let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; A += a.x*b.y - b.x*a.y; } return Math.abs(A)/2; };
     for(let y = Math.floor(Y0/T2)*T2; y < Y1; y += T2) for(let x = Math.floor(X0/T2)*T2; x < X1; x += T2){
       const sq = [{ x, y }, { x: x + T2, y }, { x: x + T2, y: y + T2 }, { x, y: y + T2 }], c = clipConvex(sq, poly);
       if(!c) continue;
       const pts = sq.map(q => this.W(q.x, q.y, z));
       if(!this.ptsOnScreen(pts)) continue;
-      if(ar(c) > T2*T2*0.995) this.paveSlabOn(g, pts, d, x + TILE, y + TILE);
+      if(ar(c) > T2*T2*0.995){
+        const ix = Math.round(x/T2), iy = Math.round(y/T2);
+        if(z <= 1) WALK_SLABS.add(ix + ',' + iy);                // (a whole slab on the ground: it may move, THE HILLS MOVE THE SLABS)
+        this.paveSlabOn(g, pts, d, x + TILE, y + TILE);
+        const F = z <= 1 ? walkTilt(ix, iy) : null;   // (on the ground, not up a terrace)
+        if(F) (fx || (fx = [])).push({ pts, F, d, ix, iy, wx: x + TILE, wy: y + TILE });
+      }
       else this.paveSlabOn(clipGraphics(g, c.map(q => this.W(q.x, q.y, z))), pts, d, x + TILE, y + TILE);
     }
+    /* the moved ones laid again tilted, as the sidewalk's are (paveTiltFlush) */
+    if(fx){ const keep = this._slabFx; this._slabFx = fx; try { this.paveTiltFlush(g); } finally { this._slabFx = keep; } }
   }
   slabRect(g, x0, y0, x1, y1, d, z = 0){ this.slabArea(g, [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], d, z); }
   paveSlabOn(g, pts, d, wx, wy, lane, opt){
@@ -129870,7 +129912,8 @@ class WorldScene extends Phaser.Scene {
                                  [{ x: C.x0, y: C.y0 }, { x: C.x1, y: C.y0 }, { x: C.x1, y: C.y1 }, { x: C.x0, y: C.y1 }]);   // (the walk held to its cell, as its band is)
             if(!P) continue;
             const PS = P.map(q => this.W(q.x, q.y, z)); if(!this.ptsOnScreen(PS)) continue;
-            this.slabRun(clipGraphics(g, PS), sh.x0, sh.y0, sh.x1, sh.y1, sh.hw, d, z); }
+            if(sh.x0 === sh.x1 || sh.y0 === sh.y1) this.slabArea(g, P, d);   // (straight: on the lattice, whole slabs that can move)
+            else this.slabRun(clipGraphics(g, PS), sh.x0, sh.y0, sh.x1, sh.y1, sh.hw, d, z); }
           else if(sh.t === "disc") this.slabArea(g, dz(sh.x, sh.y, sh.r), d, z);
           else { const N = Math.max(12, Math.round(2*Math.PI*(sh.r0 + sh.r1)/2/(sh.r1 - sh.r0)));
             for(let k = 0; k < N; k++){ const t0 = k/N*Math.PI*2, t1 = (k + 1)/N*Math.PI*2;
