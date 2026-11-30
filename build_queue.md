@@ -108,7 +108,7 @@ graph LR
 - [?] `wi-palmline-bikes` Walk-in interior: Palmline Bikes (block 3,1 edge 2) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-pelican-photo` Walk-in interior: Pelican Photo (block 3,1 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=11037,5660&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-low-tide-records` Walk-in interior: Low Tide Records (block 3,1 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=10672,5660&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-sandpiper-suds` Walk-in interior: Sandpiper Suds (block 3,1 edge 2) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-sandpiper-suds` Walk-in interior: Sandpiper Suds (block 3,1 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=10272,5660&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-the-flats-post-office` Walk-in interior: The Flats Post Office (block 8,1 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seabreeze-grocer` Walk-in interior: Seabreeze Grocer (block 8,1 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-breakwater-hardware` Walk-in interior: Breakwater Hardware (block 8,1 edge 0) [docs/kits/walkin-shop-recipe.md]
@@ -361,7 +361,7 @@ graph LR
 
 ## Map to world (natural survey)
 - [?] `map-mirador-creek` Mirador Creek: the stream off the east range (survey's CREEK: from past the east edge down past Mirador to join the Palma River above town), in the world and on the map; the survey has it, the game does not [docs/costa-palma-natural.html]
-- [ ] `map-high-tarns` The two high tarns in the north hills (survey LAKES at about (14,-5.6) and (31,-6.0) blocks), west and east of Lake Palma, in the world and on the map [docs/costa-palma-natural.html]
+- [?] `map-high-tarns` The two high tarns in the north hills (survey LAKES at about (14,-5.6) and (31,-6.0) blocks), west and east of Lake Palma, in the world and on the map (on the map and minimap; in the world they lie past where he or the drone can reach) [docs/costa-palma-natural.html]
 - [ ] `map-river-marsh` The estuary marsh where the Palma River meets Driftwood Beach (the survey's marsh round the mouth, wet patches among reeds), in place of the plain foam [docs/costa-palma-natural.html]
 - [?] `map-east-foothills-world` The east side's rolling foothills down to the sea and its ragged cliff coast built in the world, as the map already draws them (mapTerrain's east raster); the game's east edge is still flat bands [docs/costa-palma-natural.html]
 - [ ] `map-town-relief-world` The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more [docs/costa-palma-natural.html]

@@ -296,9 +296,10 @@
 "title": "Walk-in interior: Sandpiper Suds",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 3,1 edge 2",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=10272,5660&view=2&hour=12"
 },
 {
 "id": "wi-the-flats-post-office",
@@ -2285,8 +2286,9 @@
 "title": "The two high tarns in the north hills (survey LAKES at about (14,-5.6) and (31,-6.0) blocks), west and east of Lake Palma, in the world and on the map",
 "spec": "docs/costa-palma-natural.html",
 "deps": [],
-"status": "pending",
-"group": "Map to world (natural survey)"
+"status": "built",
+"group": "Map to world (natural survey)",
+"note": "on the map and minimap; in the world they lie past where he or the drone can reach"
 },
 {
 "id": "map-river-marsh",
