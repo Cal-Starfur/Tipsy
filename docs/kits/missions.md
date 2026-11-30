@@ -190,4 +190,4 @@ from the school each way (two trips about 14 minutes), so its beach stand up the
    garage: parked where its drive in ended), walks in to its tail and pulls its doors open (Tipsey sat in the bay), steps aside (the player put by meanwhile, `W.g`, `twkGidDraw`), and Tipsey rolls out of the garage's mouth, down the drive and round
    anyone lying in his way to Gideon's clearer side (meetWalk) -- the thanks as before (`twkFinish`); the player picks who to play on as (Tipsey, or
    Gideon with Tipsey rolling home); then the police take the three away (`twkCopsCall`, TWK_COPS: a cruiser by the police call's own drive in,
-   two officers walking each up from where they lie to its back door, hands behind them, and in; a held cut, the camera on them, till it pulls away). The camera between Gideon and the garage (`twkCamLook`).
+   two officers walking each up from where they lie to its back door, hands behind them, and in; not a cut: it plays out while the player plays on). The camera between Gideon and the garage (`twkCamLook`).

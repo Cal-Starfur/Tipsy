@@ -107283,9 +107283,6 @@ function twkCamLook(scene){ const C = TWK.scrap; if(C && C.ph === 'cut') return 
      point is drawn, so the camera is moved by the screen gap between where their middle is drawn and the screen's middle) */
   if(TWK.stage === 'standoff' && scene.ow){ let x = scene.ow.px, y = scene.ow.py, n = 1; for(const m of TWK.gang) if(m.on !== false){ x += m.x; y += m.y; n++; }
     return twkLookDrawn(scene, x/n, y/n); }
-  /* (the police taking them: on the cruiser and the gang, till it pulls away) */
-  if(TWK.cops && !TWK.cops.leaving){ const C = TWK.cops, v = rescueVanAt(C, scene.time.now) || C.plan.P || C.door; let x = v.x, y = v.y, n = 1;
-    for(const m of TWK.gang){ x += m.x; y += m.y; n++; } return twkLookDrawn(scene, x/n, y/n); }
   /* (the win: between him and the garage's mouth, the door going up and Tipsey coming out to him) */
   if((TWK.stage === 'won' || ((TWK.stage === 'out' || TWK.stage === 'thanks') && TWK.house)) && scene.ow){ const Gd = TWK.house && TWK.house.garage, M = Gd ? Gd.mouth : TWK.house.gate;
     const Gw = TWK.won && TWK.won.g, gx = Gw ? Gw.x : scene.ow.px, gy = Gw ? Gw.y : scene.ow.py;
@@ -107297,7 +107294,7 @@ function twkLookDrawn(scene, x, y){
   const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
   return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
 }
-function twkCutK(){ if(TWK.cops && !TWK.cops.leaving) return 1.1; return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
+function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
@@ -107635,7 +107632,8 @@ function twkRestart(){
 /* THE POLICE TAKE THEM AWAY (Sir, 2026-11-30: "lets have the cops come after we select who we want to play as and take the tweakers away in the back
    of a police car"): once the player has picked, a cruiser pulls up at the kerb by the house (the police call's own drive in: rescueVanPlan,
    rescueVanAt); two officers get out and go to the three where they lie, one at a time -- each picked up, walked to the cruiser's back door with an
-   officer behind, hands behind their back, and in; the officers back in, and it drives away. The gang lie down till their officer reaches them */
+   officer behind, hands behind their back, and in; the officers back in, and it drives away. The gang lie down till their officer reaches them.
+   Not a cut: it happens in the world while the player plays on (Sir, 2026-11-30: "we dont need the camera to snap to that scene") */
 const TWK_COPS = { v: 0.07, liftMs: 700, inMs: 350 };
 function twkCopsCall(scene){
   const R = TWK, Hs = R.house; if(!Hs || !R.gang.length) return;
@@ -107648,8 +107646,6 @@ function twkCopsCall(scene){
 }
 function twkCopsTick(scene, now, dt){
   const R = TWK, C = R.cops, u = rescueClock(C, now);
-  /* (a cut: the player held and the bars down while they are taken; let go as the cruiser pulls away) */
-  if(!C.leaving && scene.ow){ scene.ow.vel = 0; if(!C.bars){ C.bars = true; cineBars(true); } }
   if(u < C.parkedAt) return;
   const door = C.door, V = TWK_COPS.v;
   for(const o of C.offs){
@@ -107670,7 +107666,7 @@ function twkCopsTick(scene, now, dt){
     else if(J.ph === 'home'){ if(twkStepOn(scene, o, door.x, door.y, V*1.3, dt)){ o.mv = false; o.inCar = true; } }
   }
   /* all in, both back in: away */
-  if(!C.leaving && C.offs.every(o => o.inCar) && !R.gang.length){ C.leaving = true; C.crew.leaveMs = u + 300; cineBars(false); }
+  if(!C.leaving && C.offs.every(o => o.inCar) && !R.gang.length){ C.leaving = true; C.crew.leaveMs = u + 300; }
   if(C.leaving && !rescueVanAt(C, now)) R.cops = null;
 }
 function twkCopsQueue(scene, now, queuePerson, layerFor){
