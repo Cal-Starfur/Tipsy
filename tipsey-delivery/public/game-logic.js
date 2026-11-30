@@ -2184,6 +2184,17 @@ const GD_FRAMES = {
   barrel:   { torsoW: 1.08, torsoD: 1.45, hipW: 1.1, armW: 1.15, legW: 1.25, headR: 0.95 },    // (the barrel-chested hauler: deep front to back)
   stilt:    { torsoW: 0.96, torsoD: 0.9, hipW: 0.9, armW: 0.7, legW: 0.68, headR: 0.92 }       // (the courier: wiry limbs)
 };
+/* EACH MAKER'S HEAD SHAPE (Sir, 2026-11-30: "look up different humanoid robots online and see what im talking about" -- the real ones' heads are not one
+   dome: a smooth featureless egg, a squat disc with a light ring, a small wide sensor box, a broad helmet): build.headShape -- hx, hy the head's width
+   and depth on its radius, kc how far the jaw comes in to the chin, top how far the crown narrows (1: flat). The hull's head and the face laid on it
+   (gdKit's hP) read the same, so the face, the ears and a hat fit whichever head he has */
+const GD_HEAD = {
+  ironclad: { hx: 1.18, hy: 1.06, kc: 0.95, top: 0.9 },    // (a broad, square-jawed helmet)
+  silkline: { hx: 0.86, hy: 1.1, kc: 0.66, top: 0.5 },     // (a smooth egg)
+  noggin:   { hx: 1.0, hy: 1.0, kc: 0.86, top: 0.62 },     // (a big round ball)
+  barrel:   { hx: 1.16, hy: 0.78, kc: 0.97, top: 0.96 },   // (a squat disc, its face the ring)
+  stilt:    { hx: 1.26, hy: 0.72, kc: 0.98, top: 0.97 }    // (a small wide sensor box)
+};
 /* EACH MAKER'S OWN PARTS (Sir, 2026-11-30: "yes give each maker its own head and parts"): the head's pieces (drawPersonHullBody's head), a pauldron
    on each shoulder (shoulderCap: x its size; in his shell or his joints' colour) and the chest (plate, vents) */
 const GD_MAKER = {
@@ -2196,7 +2207,7 @@ const GD_MAKER = {
 const GD_BUILD_OF = new Map();
 function gdBuildOf(id){
   const F = GD_FRAMES[id]; if(!F || id === 'stock') return HUMANOID_BUILD;
-  if(!GD_BUILD_OF.has(id)){ const B = Object.assign({}, HUMANOID_BUILD, { n: 'robot-' + id }); for(const k in F) B[k] = HUMANOID_BUILD[k]*F[k]; GD_BUILD_OF.set(id, B); }
+  if(!GD_BUILD_OF.has(id)){ const B = Object.assign({}, HUMANOID_BUILD, { n: 'robot-' + id }); for(const k in F) B[k] = HUMANOID_BUILD[k]*F[k]; if(GD_HEAD[id]) B.headShape = GD_HEAD[id]; GD_BUILD_OF.set(id, B); }
   return GD_BUILD_OF.get(id);
 }
 function gideonParts(){
@@ -137279,6 +137290,7 @@ class WorldScene extends Phaser.Scene {
         return;
       }
       const r = build.headR, z0 = shoulderH + r*0.28, z1 = headH, hz = z0 + (z1 - z0)*0.52, long = build.hairStyle === "long";
+      const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1;   // (a maker's head: GD_HEAD)
       prism(0, 0, r*(build.heavy ? 0.56 : 0.42), r*(build.heavy ? 0.56 : 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // the neck, in the chin's shadow (full on a heavier build)
       const zj = z0 + (z1 - z0)*0.42;                                                                      // the jaw line
       /* a robot's ears: the far one behind the head (drawn over it, it showed through his face), the near one after.
@@ -137287,7 +137299,7 @@ class WorldScene extends Phaser.Scene {
          outer cap a little smaller (a rounded edge) with a dark disc in its middle. The band's faces are toned by which
          way they face, lit from above as the hull is; the silhouette is filled first, so no seam shows between them */
       const ear = sd => {
-        const hc = z0 + (z1 - z0)*0.52, re = r*0.3*(RB && RB.earStyle === 'big' ? 1.35 : 1), k1 = 0.8, aIn = sd*r*0.84, aOut = sd*(r + 1.1), N = 12;   // (closer in and smaller: Sir, 2026-11-30, "the ears need to not stick out so far")
+        const hc = z0 + (z1 - z0)*0.52, re = r*0.3*(RB && RB.earStyle === 'big' ? 1.35 : 1), k1 = 0.8, aIn = sd*r*hx*0.84, aOut = sd*(r*hx + 1.1), N = 12;   // (closer in and smaller: Sir, 2026-11-30, "the ears need to not stick out so far")
         const EAR = RB && RB.ear != null && RB.ear !== 0xe4e7ea ? hullSteps(RB.ear, _pdk(RB.ear, 0.72)) : hullSteps(0xe4e7ea, 0xa9afb5), IN = [], OUT = [], DOT = [];   // (RB.ear: Gideon's own, gd4)
         for(let i = 0; i < N; i++){ const an = (i + 0.5)/N*Math.PI*2, c = Math.cos(an), sn2 = Math.sin(an);
           IN.push(G(aIn, c*re, hc + sn2*re)); OUT.push(G(aOut, c*re*k1, hc + sn2*re*k1)); DOT.push(G(aOut + sd*0.2, c*re*0.42, hc + sn2*re*0.42)); }
@@ -137297,7 +137309,7 @@ class WorldScene extends Phaser.Scene {
           if(sees3(na, nb, nh)) this.quadOn(g, [IN[i], IN[j], OUT[j], OUT[i]], EAR[Math.round((1 - nh)*4)]); }
         if(sees3(sd, 0, 0)){ this.quadOn(g, OUT, EAR[1]); this.quadOn(g, DOT, RB.joint); }
       };
-      const fz = z0 + (z1 - z0)*0.5, kc = build.heavy ? 0.92 : 0.78, rAt = zz => (zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : r*(1 - 0.3*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
+      const fz = z0 + (z1 - z0)*0.5, kc = HS ? HS.kc : build.heavy ? 0.92 : 0.78, tp = HS ? HS.top : 0.7, rAt = zz => (zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : r*(1 - (1 - tp)*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
       /* GIDEON'S HEADPHONES (gd4b), one side at a time: the cup and its half of the band. The FAR side goes down before the head (as the far ear does) so the head
          covers it; the near side over it */
       const phones = (sd, part) => { const hz2 = fz - r*0.05, HC = RB.hatCol != null ? RB.hatCol : 0xd9892b, HP = { c: HC, dk: _pdk(HC, 0.78) }, zt = z1,
@@ -137311,13 +137323,13 @@ class WorldScene extends Phaser.Scene {
       if(isPhones) for(const sd of [-1, 1]) if(!sees3(sd, 0, 0)) phones(sd, 'low');
       const noEars = !!(RB && (RB.earStyle === 'none' || RB.earStyle === 'cat'));
       if(RB && !noEars) for(const sd of [-1, 1]) if(!sees3(sd, 0, 0)) ear(sd);
-      prism(0, 0, r, r, z0, zj, pSkin, { bot: build.heavy ? 0.92 : 0.78, noTop: true, n: 12 });            // the jaw, in to the chin (fuller on a heavier build)
-      prism(0, 0, r, r, zj, z1, pSkin, RB ? { top: 0.7, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 });   // the head, a crown under the hair (a robot's lid in its shell's own tone)
+      prism(0, 0, r*hx, r*hy, z0, zj, pSkin, { bot: kc, noTop: true, n: 12 });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
+      prism(0, 0, r*hx, r*hy, zj, z1, pSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 });   // the head, a crown under the hair (a robot's lid in its shell's own tone)
       /* wrap(from, to, zA, zB, col, lift): a strip round the face at the head's own radius at its height, angles round from
          the front (+b) toward +a, each piece drawn only while it faces the eye -- the robot's screen, a beard */
       const wrap = (an0, an1, zA, zB, col, lift) => {
         const N = Math.max(1, Math.ceil(Math.abs(an1 - an0)/0.2));
-        const P = (an, zz) => { const k = rAt(zz) + lift; return G(Math.sin(an)*k, Math.cos(an)*k, zz); };
+        const P = (an, zz) => { const k = rAt(zz); return G(Math.sin(an)*(k*hx + lift), Math.cos(an)*(k*hy + lift), zz); };
         for(let i = 0; i < N; i++){
           const a0 = an0 + (an1 - an0)*i/N, a1 = an0 + (an1 - an0)*(i + 1)/N, am = (a0 + a1)/2;
           if(!sees3(Math.sin(am), Math.cos(am), 0)) continue;
@@ -137362,7 +137374,7 @@ class WorldScene extends Phaser.Scene {
       const HW = RB ? (RB.hat && RB.hat !== 'none' ? { hat: RB.hat, col: RB.hatCol } : null) : uniform && uniform.hat ? { hat: uniform.hat.kind, col: uniform.hat.col } : null;
       if(HW){
         const HC = HW.col != null ? HW.col : 0xd9892b, HP = { c: HC, dk: _pdk(HC, 0.78) }, HP2 = { c: _pdk(HC, 0.84), dk: _pdk(HC, 0.64) }, ST = { c: 0x9aa4ad, dk: 0x6e757c };
-        const zb = fz + r*(RB ? 0.58 : 0.5), rr = rAt(zb)*1.06 + (RB ? 0 : 1.4), zt = z1, hh = HW.hat, quadC = (pts, c) => this.quadOn(g, pts, c);
+        const zb = fz + r*(RB ? 0.58 : 0.5), rr = rAt(zb)*1.06*Math.max(hx, hy) + (RB ? 0 : 1.4), zt = z1, hh = HW.hat, quadC = (pts, c) => this.quadOn(g, pts, c);
         /* THE BILL grows out of the crown's own rim: a fan from the crown's front arc out to a rounded edge, tipped down a touch, with a lip under it
            (it was a separate slab stood on the head) */
         /* (part 'far' / 'near': split round the crown by depth, as the people's caps -- whole, before or after the crown by which way he faced,
@@ -137761,7 +137773,8 @@ class WorldScene extends Phaser.Scene {
     const T = this, PI = Math.PI, ra = build.torsoW/2, rb = build.torsoD/2, r = build.headR;
     const zm = hipH + build.torsoH*0.42, zbot = hipH - 1.5, hz0 = shoulderH + r*0.28, hz1 = shoulderH + r*2, zj = hz0 + (hz1 - hz0)*0.42, fz = hz0 + (hz1 - hz0)*0.5;
     const tk = z => z <= zm ? 0.9 - 0.04*Math.max(0, z - zbot)/(zm + 1 - zbot) : 0.86 + 0.14*Math.min(1, (z - zm)/(shoulderH - zm));      // (the torso's taper: the hips in to the waist, out to the chest)
-    const hk = z => z <= zj ? 0.78 + 0.22*Math.max(0, z - hz0)/(zj - hz0) : 1 - 0.3*(z - zj)/(hz1 - zj);                                  // (the head's: the jaw in to the chin, the crown in above)
+    const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1, hkc = HS ? HS.kc : 0.78, htp = HS ? HS.top : 0.7;   // (a maker's head: GD_HEAD, as the hull's)
+    const hk = z => z <= zj ? hkc + (1 - hkc)*Math.max(0, z - hz0)/(zj - hz0) : 1 - (1 - htp)*(z - zj)/(hz1 - zj);                                  // (the head's: the jaw in to the chin, the crown in above)
     const rho = th => { const p = PI/6; let f = th % p; if(f < 0) f += p; if(f > p/2) f -= p; return Math.cos(PI/12)/Math.cos(f); };       // (the 12-gon's radius at an angle: vertices at 15 + 30n degrees)
     const sp = (ax, bx, an, lift) => { const th = PI/2 - an, c = Math.cos(th), s = Math.sin(th), q = rho(th); let nx = c/ax, ny = s/bx; const nl = Math.hypot(nx, ny) || 1; return [ax*c*q + nx/nl*lift, bx*s*q + ny/nl*lift]; };
     const pr = c => ({ c, dk: _pdk(c, 0.78) }), mixc = (a, b, t) => _pmix(a, b, t);
@@ -137773,7 +137786,7 @@ class WorldScene extends Phaser.Scene {
        on the humanoid robot") */
     let OV = null;
     const tP = (an, z, l) => { const k = tk(z), q = sp(ra*k, rb*k, an, (l || 0) + (OV ? OV(an, z) : 0)); return Gf(q[0], q[1], z); };
-    const hP = (an, z, l) => { const k = hk(z), q = sp(r*k, r*k, an, l || 0); return Gf(q[0], q[1], z); };
+    const hP = (an, z, l) => { const k = hk(z), q = sp(r*k*hx, r*k*hy, an, l || 0); return Gf(q[0], q[1], z); };
     const tSeen = an => sees3(Math.cos(PI/2 - an)/ra, Math.sin(PI/2 - an)/rb, 0), hSeen = an => sees3(Math.sin(an), Math.cos(an), 0);
     /* cells of a surface between two angles (numbers, or functions of z) and two heights; o: lift, dz, br (extra row breaks), inside, tone, al */
     const surf = (P, ax, bx, an0, an1, zA, zB, col, o) => {
@@ -137800,7 +137813,7 @@ class WorldScene extends Phaser.Scene {
       }
     };
     const tSurf = (an0, an1, zA, zB, col, o) => surf(tP, ra, rb, an0, an1, zA, zB, col, Object.assign({}, o, { br: ((o && o.br) || []).concat([zm]) }));
-    const hSurf = (an0, an1, zA, zB, col, o) => surf(hP, 1, 1, an0, an1, zA, zB, col, Object.assign({ dz: LOD ? 4 : 1.3 }, o, { br: ((o && o.br) || []).concat([zj]) }));
+    const hSurf = (an0, an1, zA, zB, col, o) => surf(hP, hx, hy, an0, an1, zA, zB, col, Object.assign({ dz: LOD ? 4 : 1.3 }, o, { br: ((o && o.br) || []).concat([zj]) }));
     /* a stroke along the surface (path of [an, z]; w wide in surface units; ar the arc radius there) */
     const strip = (P, ar, path, w, col, lift, al, seen) => {
       for(let i = 0; i < path.length - 1; i++){
@@ -179604,7 +179617,7 @@ requestTpProfile();
     const badge = lay(card('badge', R.badge).replace(B0, '').replace(/#d9a23a/g, x(R.badgeCol)).replace(/#cfd3d8/g, S), 24.6 - 20*0.2, 25.6 - 14*0.2, 0.2);
     const GC = x(R.glassCol), glasses = lay(card('glasses', R.glasses).replace('<rect x="9" y="2" width="22" height="22" rx="8" fill="#cfd3d8"/>', '').replace(/#24272c/g, GC).replace(/#d9892b/g, GC), 20 - 20*0.68, 14.2 - 12*0.68, 0.68);
     const HC = x(R.hatCol), hat = R.hat && R.hat !== 'none' ? lay(card('hat', R.hat).replace('<rect x="13" y="12" width="14" height="14" rx="6" fill="#cfd3d8"/>', '').replace(/#d9892b/g, HC).replace(/#f2f2ee/g, HC).replace(/#cfd3d8/g, HC), 20 - 20*1.1, 8.4 - 14*1.1, 1.1) : '';
-    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${about(20, 0, fw, 1, cape + pack)}${about(20, 21, fhd, fhd, ears)}${legs}${arms}${about(20, 0, fw, 1, torso + mkChest + apron + decal + neck + badge + shine2)}${caps}${about(20, 21, fhd, fhd, head + mkHead + shine + glasses + hat)}</svg>`;
+    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${about(20, 0, fw, 1, cape + pack)}${about(20, 21, fhd*((GD_HEAD[live.frame] || {}).hx || 1), fhd, ears)}${legs}${arms}${about(20, 0, fw, 1, torso + mkChest + apron + decal + neck + badge + shine2)}${caps}${about(20, 21, fhd*((GD_HEAD[live.frame] || {}).hx || 1), fhd, head + mkHead + shine + glasses + hat)}</svg>`;
   }
   function gdCardIcon(key, id) {
     if (key === 'whRim' || key === 'whCol' || key === 'whTyre' || key === 'whPack' || key === 'whWall') {
