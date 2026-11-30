@@ -166105,13 +166105,13 @@ function tarnClash(x0, x1, y0, y1){ const B = BLOCK; for(const T of NC_TARNS){ c
    out over Driftwood Beach, the sand either side of its channel goes to marsh -- damp dark sand, mats of salt grass, still pools,
    clumps of reeds -- thickest by the channel, thinning out over a block or so, short of the waterline and of Driftwood Lagoon.
    Laid on a fixed lattice off the place (never time): marshCells(grid) -> [{ x, y, r, kind, rot, seed }] */
-const RIVER_MARSH = { cell: 230, reach: 1.0, sea: 30, keep: 0.8 };   // (sea: to the waterline itself -- Sir, 2026-11-30 "no hard line, all the way to the water line")
+const RIVER_MARSH = { cell: 230, reach: 2.0, sea: 30, keep: 0.8 };   // (sea: to the waterline itself -- Sir, 2026-11-30 "no hard line, all the way to the water line")
 let _marsh = null;
 function marshCells(grid){
   if(_marsh && _marsh.grid === grid) return _marsh.list;
   const list = [], RR = grid && grid.river && riverRuns(grid), r = RR && RR.runs.find(q => q.sand);
   if(!r){ _marsh = { grid, list }; return list; }
-  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 1.6*B, x1 = Math.min(cx + 1.6*B, NC_LAGOON.x0*B - 200);
+  const B = BLOCK, M = RIVER_MARSH, cx = r.x, ch = RR.WH + 620, y0 = r.y + 150, x0 = cx - 3.0*B, x1 = Math.min(cx + 3.0*B, NC_LAGOON.x0*B - 200);   // (widened: Sir, 2026-11-30 "lets widen the marsh")
   for(let y = y0; y < r.y + r.len; y += M.cell) for(let x = x0; x < x1; x += M.cell){
     const jx = x + (mtH2(Math.round(x), Math.round(y), 401) - 0.5)*M.cell*0.8, jy = y + (mtH2(Math.round(x), Math.round(y), 403) - 0.5)*M.cell*0.8;
     const aa = jy - r.y, lipW = RR.WH + RIVER.depth*1.1*Math.max(0, 1 - aa/r.len) + 40, lipE = RR.WH + 50;   // (to the channel's lip: the west's sand slope, the east's edge)
