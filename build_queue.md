@@ -108,7 +108,7 @@ graph LR
 - [?] `wi-palmline-bikes` Walk-in interior: Palmline Bikes (block 3,1 edge 2) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-pelican-photo` Walk-in interior: Pelican Photo (block 3,1 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=11037,5660&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-low-tide-records` Walk-in interior: Low Tide Records (block 3,1 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=10672,5660&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-sandpiper-suds` Walk-in interior: Sandpiper Suds (block 3,1 edge 2) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-sandpiper-suds` Walk-in interior: Sandpiper Suds (block 3,1 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=10272,5660&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-the-flats-post-office` Walk-in interior: The Flats Post Office (block 8,1 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seabreeze-grocer` Walk-in interior: Seabreeze Grocer (block 8,1 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-breakwater-hardware` Walk-in interior: Breakwater Hardware (block 8,1 edge 0) [docs/kits/walkin-shop-recipe.md]
