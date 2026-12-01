@@ -2178,11 +2178,11 @@ function gideonPartsOf(id){
    The garage's Build tab (gFrame), his skins on top. Each a multiplier on HUMANOID_BUILD */
 const GD_FRAMES = {
   stock:    {},
-  ironclad: { torsoW: 1.25, torsoD: 1.3, hipW: 1.3, armW: 1.35, legW: 1.5, headR: 1.0 },   // (the heavy industrial: a slab of a body on huge thighs)
-  silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 1.0 },    // (the home robot in its knit suit)
-  noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.0, armW: 1.0, legW: 1.2, headR: 1.4 },       // (the helper: a big round head on a short chunky body)
-  barrel:   { torsoW: 0.9, torsoD: 0.85, hipW: 0.85, armW: 0.6, legW: 0.62, headR: 0.78 },   // (the bare frame: thin struts, a small head)
-  stilt:    { torsoW: 1.05, torsoD: 1.0, hipW: 0.9, armW: 0.75, legW: 0.7, headR: 1.0 }      // (the walker: a box on bird legs)
+  ironclad: { torsoW: 1.08, torsoD: 1.15, hipW: 1.25, armW: 1.15, legW: 1.2, headR: 0.82, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
+  silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 0.95, legH: 1.15, torsoH: 0.82 },    // (the home robot in its knit suit)
+  noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.0, armW: 1.0, legW: 1.2, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
+  barrel:   { torsoW: 0.86, torsoD: 0.8, hipW: 0.85, armW: 0.5, legW: 0.5, headR: 0.72, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
+  stilt:    { torsoW: 0.95, torsoD: 1.0, hipW: 1.1, armW: 0.75, legW: 0.7, headR: 1.0, legH: 1.3, torsoH: 0.7 }      // (the walker: a box on bird legs)
 };
 /* THE MAKERS (Sir, 2026-11-30: "none of these are convincing me they are from different companies ... i thought you looked up some different bots";
    the concept sheet he approved: "ok build them into the game"): five robots off five kinds of real humanoid --
@@ -2197,27 +2197,27 @@ const GD_PALETTE = {
   ironclad: { shell: 'c:a9b0b8', joint: 'c:5f666e', hand: 'c:3a4048', shoeCol: 'c:3a4048', band: 'none', packStyle: 'none', earStyle: 'none' },
   silkline: { shell: 'c:cdbfa8', joint: 'c:6b6257', hand: 'c:6b6257', screen: 'c:1b1a19', shoeCol: 'c:6b6257', band: 'none', packStyle: 'none', earStyle: 'none' },
   noggin:   { shell: 'white', joint: 'c:3b8fe0', hand: 'c:d8dbe0', ear: 'c:3b8fe0', earStyle: 'pod', band: 'blue', shoeCol: 'c:d8dbe0', packStyle: 'none' },
-  barrel:   { shell: 'c:2a2c31', joint: 'c:4a4f57', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
-  stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', finish: 'twotone', shell2: 'c:3a4048', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
+  barrel:   { shell: 'c:2a2c31', joint: 'c:8d949c', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
+  stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
 };
 const GD_HEAD = {
   silkline: { hx: 0.92, hy: 1.06, kc: 0.8, top: 0.5 },     // (a smooth hooded egg)
-  noggin:   { hx: 1.0, hy: 1.0, kc: 0.9, top: 0.62 },      // (a big round ball)
+  noggin:   { hx: 1.0, hy: 1.0, kc: 0.72, top: 0.42 },      // (a big round ball)
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
 const GD_BODY = {
-  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 1.05, thigh: 1.3, fore: 1.3, knee: 1.1 } },
+  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 1.35, fore: 1.3, knee: 1.1 } },
   silkline: { torso: { hip: 0.92, waist: 0.84, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
   noggin:   { torso: { hip: 0.96, waist: 0.98, chest: 0.94 }, limb: { shin: 1.05, thigh: 1.05, fore: 1.0, knee: 1.15 } },
   barrel:   { torso: { hip: 0.78, waist: 0.66, chest: 0.95 }, limb: { shin: 0.8, thigh: 0.85, fore: 0.8, knee: 1.9 } },
   stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } }
 };
 const GD_MAKER = {
-  ironclad: { head: 'ring', pauldron: 1.5, pauldronShell: true, body: 'armour' },
+  ironclad: { head: 'ring', pauldron: 1.25, body: 'armour' },
   silkline: { face: 'shield', body: 'knit' },
   noggin:   { face: 'eyes', body: 'display' },
   barrel:   { face: 'sensor', pauldron: 1.35, body: 'frame' },
-  stilt:    { head: 'bar', legs: 'back' }
+  stilt:    { head: 'bar', legs: 'back', shins: 'joint' }
 };
 const GD_BUILD_OF = new Map();
 function gdBuildOf(id){
@@ -137611,7 +137611,7 @@ class WorldScene extends Phaser.Scene {
          shoe, never down through it, so nothing of it shows inside: Sir, 2026-11-24, "the shoe should be meeting the leg") */
       const sTop = PEOPLE_SHOP_SHOE[shoeKind] && !far && !this._pLod ? (SS_PARTS[PEOPLE_SHOP_SHOE[shoeKind]].find(q => q[0] === 'top') || [0, 0, 0, shoeKind === 'sandal' ? 6.8 : 12])[3] : null;   // (a sandal: on the bare foot's top)
       const H = [0, hipH], shinTop = ext(K, A, RB ? 2.5 : 0.3), thighBot = ext(K, H, RB ? 2.5 : 0.3), ankle = sTop != null ? ((d, L) => [A[0] - (K[0] - A[0])/L*d, A[1] - (K[1] - A[1])/L*d])(0.4 - shoeH*(sTop*1.05/12 - 1), Math.hypot(K[0] - A[0], K[1] - A[1]) || 1) : [A[0], A[1] - 2];
-      const thighC = pPants.shorts ? pPants : dress ? (dress.long ? null : pSkin) : pPants, shinC = bare ? pSkin : pPants;
+      const thighC = pPants.shorts ? pPants : dress ? (dress.long ? null : pSkin) : pPants, shinC = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].shins === 'joint' ? jointP : bare ? pSkin : pPants;   // (Longstride: dark shins under its thighs)
       const pros = aidK === 'prosthetic' && side === (aid.side || 1);                 // A PROSTHETIC LEG: below the knee a pylon from a socket, the shoe on it
       const plaster = aid && aid.cast === side;                                    // A LEG IN PLASTER (aid.cast, Marina General's patients: HOSP_FOLK): knee to toes, white and thick
       if(!plaster) shoeOf(aC, A, legW, legD, 1);                      // (first, his back to the eye: the shin goes down into its mouth, as the hand's wrist -- Sir, 2026-10-23; facing the eye the toe is nearer than the leg, so it goes down after it: leg())
