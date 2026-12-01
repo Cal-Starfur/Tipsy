@@ -218,7 +218,11 @@ Stage 'brawl', between the standoff and the endings, in front of the house where
   then 'getup'), and bowls over any of the others in his line (`twkBowl`, bowlDmg).
   Thrown into something -- the bins, the cart, the sofa, a wall (Sir: "we need all these to have colision") -- he flies flat at it, hits it high
   (crashDmg, a louder thump, "Oof!") and drops down its face; he lands laid across as he was held where all of him is clear, else head first into
-  it with his feet back along the throw, else brought in till he is clear -- never on or in a prop. Hit while he carries one, he drops him. No hug while he carries.
+  it with his feet back along the throw, else brought in till he is clear -- never on or in a prop.
+  What he hits moves (Sir: "they need to move too like our bin or cone colision with tipsy"): the front yard's bins, cart, sofa, mattress and bike
+  wheel (TWK_JUNK_MOVE, `twkJunkPunt`/`twkJunkTick`) slide and spin by their weight, knock each other on, stop at walls; a bin hit hard goes over
+  on its side (tipped about its foot through the vehicle kit's xf). Tipsey or Gideon walking into them nudges them. Live while they move, cached
+  where they come to rest. Hit while he carries one, he drops him. No hug while he carries.
 - **Falls clear of props**: every fall (`twkFallPick`) is thrown back no further than is clear and turned as he goes over till all of him lands clear
   of the yard's things, and at least 40 degrees off the screen's up-down line (`twkFallTh`). Gideon goes down on his side (FIGHT_DOWN_SIDE).
 - **Draw order**: a Tweaker lying down is keyed at his nearest end (his head when it points toward the eye), so anyone stood behind him is under

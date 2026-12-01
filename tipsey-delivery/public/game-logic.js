@@ -125900,6 +125900,7 @@ function twkTick(scene, ow){
     try { const pv = localStorage.getItem(TWK_PREV_KEY); if(pv !== null){ localStorage.removeItem(TWK_PREV_KEY); if(tpProfile){ tpProfile.fleetKind = pv; tpSaveProfile(); } } } catch(e){} }
   twkSlideTick(dt);
   twkCruiseTick(scene, now, dt);   // (the gangs on the prowl)
+  twkJunkTick(scene, dt);   // (the yard's things, knocked about)
   { const to = R.gdTo || 0, st = dt/900; R.gdoor = to > (R.gdoor || 0) ? Math.min(to, (R.gdoor || 0) + st) : Math.max(to, (R.gdoor || 0) - st); }   // (the garage door, up and down)
   if(R.gid){ const p = walkPathAt(R.gid, now); if(!p || (p.there && !scene.visWorldPt(p.x, p.y, 120, 260))) R.gid = null; }
   if(R.cops) twkCopsTick(scene, now, dt);
@@ -126669,7 +126670,10 @@ function twkHoistTick(scene, m, G, ow, now){
   const Y = F.fly, k = Math.min(1, (now - Y.t0)/Y.ms);
   /* (into something -- the bins, the cart, the sofa, a wall: he flies flat at it and hits it high, then drops straight down the face of it) */
   const kx = Y.crash ? Math.min(1, k/0.8) : k, kz = Y.crash ? (k < 0.8 ? Y.z0*(1 - 0.45*k/0.8) : Y.z0*0.55*(1 - (k - 0.8)/0.2)*(1 - (k - 0.8)/0.2)) : Math.max(0, Y.z0*(1 - k) + 60*Math.sin(Math.PI*k));
-  if(Y.crash && k >= 0.8 && !Y.hit){ Y.hit = true; if(typeof sfxThump === "function") sfxThump(0.7); twkSay(scene, m, ["Oof!", "My back!", "Ow ow ow!"], 1200); }
+  if(Y.crash && k >= 0.8 && !Y.hit){ Y.hit = true; if(typeof sfxThump === "function") sfxThump(0.7); twkSay(scene, m, ["Oof!", "My back!", "Ow ow ow!"], 1200);
+    /* (what he hits goes flying: the yard's things within reach of where he struck, knocked on the way he was thrown) */
+    const ix = Y.cx + Math.cos(Y.a)*34, iy = Y.cy + Math.sin(Y.a)*34;
+    for(const J of TWK_JUNK){ if(!twkJunkMovable(J)) continue; const q = twkJunkAt(J), R = TWK_JUNK_R[J.k] || 16; if(q && Math.hypot(q.x - ix, q.y - iy) < R + 70) twkJunkPunt(J, Math.cos(Y.a)*0.55, Math.sin(Y.a)*0.55); } }
   m.x = Y.x0 + (Y.x1 - Y.x0)*kx; m.y = Y.y0 + (Y.y1 - Y.y0)*kx; m.z = Math.max(0, kz); m.th = Y.th0 + Math.atan2(Math.sin(Y.th - Y.th0), Math.cos(Y.th - Y.th0))*Math.max(0, Math.min(1, (k - 0.78)/0.22));   // (laid across till he hits, then turned as he drops)
   m.keyAt = null;
   m.fp = Object.assign(kick(F.seed || 0), { pitch: -Math.PI/2 - 0.5*Math.sin(Math.PI*k) });
@@ -126704,7 +126708,7 @@ function twkThrowPath(scene, G, a, skip){
 function twkThrowGo(scene, now){
   const B = TWK.brawl, C = B && B.carry; if(!C) return; const m = C.m, F = m.f, ow = scene.ow, G = { x: ow.px, y: ow.py }, a = ow.yaw;
   const P = twkThrowPath(scene, G, a, m);   // (where his feet come down, and which way he lies: P.land -- he turns to it in the air)
-  F.st = 'flying'; F.fly = { x0: m.x, y0: m.y, z0: m.z || TWK_BRAWL.carryZ, x1: P.land.x, y1: P.land.y, a, th0: m.th, th: P.land.th, t0: now, ms: 260 + P.d*1.3, bowl: P.bowl, crash: P.crash };
+  F.st = 'flying'; F.fly = { x0: m.x, y0: m.y, z0: m.z || TWK_BRAWL.carryZ, x1: P.land.x, y1: P.land.y, cx: P.x1, cy: P.y1, a, th0: m.th, th: P.land.th, t0: now, ms: 260 + P.d*1.3, bowl: P.bowl, crash: P.crash };
   B.carry = null;
   twkSay(scene, m, ["Aaaah!", "Nooo!", "Wheee-- ow!"], 1200);
 }
@@ -127972,7 +127976,7 @@ const TWK_JUNK = [
   { k: 'junker', al: 300, lat: -672 }, { k: 'barrel', al: 70, lat: -665 }, { k: 'pallets', al: 150, lat: -668 }, { k: 'sofa', al: 500, lat: -666 },
   { k: 'bikeframe', al: 565, lat: -690 }, { k: 'trash', al: 220, lat: -650 }, { k: 'can', al: 400, lat: -700 }
 ];
-const TWK_JUNK_R = { wheelie: 17, sofa: 52, tyres: 20, box: 16, cart: 28, bags: 32, bin: 15, fridge: 20, pallets: 32, barrel: 15, junker: 70 };
+const TWK_JUNK_R = { wheelie: 17, mattress: 40, sofa: 52, tyres: 20, box: 16, cart: 28, bags: 32, bin: 15, fridge: 20, pallets: 32, barrel: 15, junker: 70 };
 function twkYardAt(al, lat){ const Hd = TWK.hide, e = Hd && Hd.house.e; return e ? edgePt(e, al, lat) : null; }
 function twkYardReady(scene){ return !!(scene.route && scene.route.grid && twkHideout(scene)); }
 /* the worn lawn: dirt and dead grass in patches, seeded off the house (the ground pass, cached) */
@@ -127992,7 +127996,12 @@ function twkFillGround(scene, g){
 function twkJunkDraw(scene, g, J, x, y){
   if(J.k === 'bin' || J.k === 'trash' || J.k === 'can' || J.k === 'paper'){ scene.drawProp(g, J.k, x, y, 0, 0, 0, 0, (J.al*31 + J.lat*7) >>> 0); return; }
   if(J.k === 'junker'){ const e = TWK.hide.house.e; scene.drawProp(g, 'hatch', x, y, 0, Math.atan2(e.dv.y, e.dv.x)/(Math.PI/2), 0, 0, 0x7e3e3); return; }   // (a hatchback left to rot in the back yard)
-  const Hs = TWK.hide.house, f = Math.atan2(-Hs.e.dv.y, -Hs.e.dv.x)/(Math.PI/2), K = scene.vehKit(g, x, y, 0, f), { solid, prismH, line, Q, P, sees } = K;
+  const Hs = TWK.hide.house, s = J.s, f0 = Math.atan2(-Hs.e.dv.y, -Hs.e.dv.x)/(Math.PI/2), f = f0 + (s ? s.rot/(Math.PI/2) : 0), M = TWK_JUNK_MOVE[J.k];
+  /* (tipped over, phi about its foot's edge toward psi, in its own frame -- the kit's xf, as a fallen bot's) */
+  let xf = null;
+  if(s && M && M.tip && s.phi > 0.002){ const psi = s.psiW - f*Math.PI/2, cd = Math.cos(psi), sd = Math.sin(psi), cp = Math.cos(s.phi), sp = Math.sin(s.phi), e = M.e;
+    xf = (a, b, h) => { const u = a*cd + b*sd, t = -a*sd + b*cd, u2 = e + (u - e)*cp + h*sp, h2 = -(u - e)*sp + h*cp; return [u2*cd - t*sd, u2*sd + t*cd, h2]; }; }
+  const K = scene.vehKit(g, x, y, 0, f, xf), { solid, prismH, line, Q, P, sees } = K;
   const box = (u0, u1, v0, v1, z0, z1, col) => solid(prismH([[u0, v0], [u1, v0], [u1, v1], [u0, v1]], z0, z1), col);
   const octP = (r, cu = 0, cv = 0) => { const o = []; for(let i = 0; i < 8; i++){ const t = (i + 0.5)/8*Math.PI*2; o.push([cu + Math.cos(t)*r, cv + Math.sin(t)*r]); } return o; };
   if(J.k === 'sofa'){   // (the room kit's sofa: base, back on its far side, the far arm, the cushions, the near arm -- faded, stained, a cushion gone)
@@ -128096,6 +128105,54 @@ function twkJunkRoomAt(scene){
   const pk = scene._inside; if(!pk || pk.name !== TW_IN.name || !pk.view) return null;
   const v = pk.view(); return v ? { X: pk.x0 + v.dx, Y: pk.y0 + v.dy } : null;
 }
+/* THE YARD'S THINGS MOVE (Sir, 2026-12-01: "when he hits the props and they hit each other they need to move too like our bin or cone colision with
+   tipsy"): the front yard's bins, cart, sofa, mattress and bike wheel are knocked about -- by a Tweaker thrown into them, by each other, and by
+   Tipsey or Gideon walking or driving into them -- as the street's bins and cones are: a slide that slows, a spin, and (a bin) tipped over past
+   its balance onto its side. Each piece's state on it (J.s); where it is now (twkJunkAt); drawn live while it moves, cached where it comes to rest */
+const TWK_JUNK_MOVE = { wheelie: { m: 1, tip: true, e: 16, H: 56 }, cart: { m: 0.8, tip: false }, sofa: { m: 4.5 }, mattress: { m: 3 }, bikewheel: { m: 0.4 } };
+const TWK_JUNK_PHYS = { fric: 0.0032, spinFric: 0.004, tipV: 0.14, bal: 0.5, grav: 0.000012, stop: 0.004 };
+function twkJunkMovable(J){ return !!TWK_JUNK_MOVE[J.k] && J.lat > -300; }
+function twkJunkAt(J){ const q = twkYardAt(J.al, J.lat); if(!q) return null; const s = J.s;
+  if(!s) return q; const M = TWK_JUNK_MOVE[J.k], tipC = M && M.tip ? (M.H/2)*Math.sin(s.phi || 0) : 0;
+  return { x: q.x + s.dx + Math.cos(s.psiW || 0)*tipC, y: q.y + s.dy + Math.sin(s.psiW || 0)*tipC, bx: q.x + s.dx, by: q.y + s.dy }; }
+/* a knock: (vx, vy) world units a ms, shared out by its mass; hard enough, a bin goes over the way it was hit */
+function twkJunkPunt(J, vx, vy){
+  const M = TWK_JUNK_MOVE[J.k]; if(!M || !twkJunkMovable(J)) return;
+  const s = J.s || (J.s = { dx: 0, dy: 0, vx: 0, vy: 0, rot: 0, w: 0, phi: 0, vphi: 0, psiW: 0 });
+  s.vx += vx/M.m; s.vy += vy/M.m; s.w += (Math.random() - 0.5)*Math.hypot(vx, vy)/M.m*0.02; s.moving = true;
+  const sp = Math.hypot(vx, vy)/M.m;
+  if(M.tip && sp > TWK_JUNK_PHYS.tipV && s.phi < 0.05){ s.psiW = Math.atan2(vy, vx); s.vphi = Math.max(s.vphi, sp*0.012); }
+  if(typeof sfxThump === "function") sfxThump(Math.min(0.5, 0.15 + sp*1.2));
+}
+function twkJunkTick(scene, dt){
+  if(!TWK.hide || !TWK.hide.house) return;
+  const P = TWK_JUNK_PHYS;
+  for(const J of TWK_JUNK){ const s = J.s; if(!s || !s.moving) continue;
+    const M = TWK_JUNK_MOVE[J.k], R = TWK_JUNK_R[J.k] || 16, here = twkJunkAt(J);
+    /* the slide: on unless something stops it -- another of the yard's things takes the knock on (most of it), a wall or a car stops it dead */
+    const nx = s.dx + s.vx*dt, ny = s.dy + s.vy*dt, q = twkYardAt(J.al, J.lat), wx = q.x + nx, wy = q.y + ny;
+    let hit = false;
+    for(const K of TWK_JUNK){ if(K === J || !twkJunkMovable(K)) continue; const kp = twkJunkAt(K), RK = TWK_JUNK_R[K.k] || 16;
+      if(kp && Math.hypot(kp.x - wx, kp.y - wy) < R + RK - 4){ const ux = kp.x - wx, uy = kp.y - wy, L = Math.hypot(ux, uy) || 1, vn = (s.vx*ux + s.vy*uy)/L;
+        if(vn > 0){ twkJunkPunt(K, ux/L*vn*M.m*0.8, uy/L*vn*M.m*0.8); s.vx -= ux/L*vn*0.85; s.vy -= uy/L*vn*0.85; hit = true; } } }
+    if(!hit){ TWK._junkSkip = J; const blocked = twkBlocked(scene, wx, wy, R*0.6); TWK._junkSkip = null;
+      if(blocked){ s.vx *= -0.2; s.vy *= -0.2; } else { s.dx = nx; s.dy = ny; } }
+    const k = Math.max(0, 1 - P.fric*dt); s.vx *= k; s.vy *= k;
+    s.rot += s.w*dt; s.w *= Math.max(0, 1 - P.spinFric*dt);
+    /* the tip: over past its balance it falls to its side; short of it, back up */
+    if(M.tip && (s.phi > 0 || s.vphi > 0)){ s.vphi += (s.phi > P.bal ? 1 : -1)*P.grav*dt*(0.3 + Math.sin(Math.min(1.57, s.phi + 0.2))); s.phi += s.vphi*dt;
+      if(s.phi >= Math.PI/2){ s.phi = Math.PI/2; s.vphi = s.vphi > 0.0015 ? -s.vphi*0.25 : 0; if(s.vphi === 0 && typeof sfxThump === "function" && !s.down){ s.down = true; sfxThump(0.3); } }
+      if(s.phi <= 0){ s.phi = 0; s.vphi = 0; } }
+    if(Math.hypot(s.vx, s.vy) < P.stop && Math.abs(s.w) < 0.0002 && (!M.tip || s.vphi === 0)){ s.vx = s.vy = 0; s.w = 0; s.moving = false; }
+  }
+  /* (walked or driven into: Tipsey, or Gideon in the brawl -- a nudge as the street's bins take one, harder the faster he goes) */
+  const ow = scene.ow; if(!ow || scene._inside) return;
+  const v = Math.abs(ow.vel || scene.speed || 0); if(v < 0.02) return;
+  if(Math.abs(ow.px - TWK.hide.house.gate.x) + Math.abs(ow.py - TWK.hide.house.gate.y) > 1500) return;
+  for(const J of TWK_JUNK){ if(!twkJunkMovable(J)) continue; const p = twkJunkAt(J), R = TWK_JUNK_R[J.k] || 16;
+    if(!p) continue; const dx = p.x - ow.px, dy = p.y - ow.py, d = Math.hypot(dx, dy);
+    if(d < R + 30 && d > 0.1 && (!J.s || !J.s.moving || J.s.lastBump < scene.time.now - 250)){ const sp = Math.min(0.6, v*0.9); twkJunkPunt(J, dx/d*sp, dy/d*sp); J.s.lastBump = scene.time.now; } }
+}
 function twkJunkQueue(scene, queuePerson){
   if(!twkYardReady(scene)) return;
   { const RV = twkJunkRoomAt(scene);
@@ -128109,9 +128166,11 @@ function twkJunkQueue(scene, queuePerson){
   const inRoom = !!(scene._inside && scene._inside.name === 'Tweakers House Interior');
   for(const J of TWK_JUNK){
     if(inRoom && J.lat < -600) continue;
-    const q = twkYardAt(J.al, J.lat); if(!q || !scene.visProp("people", q.x, q.y)) continue;
-    const x = q.x, y = q.y;
-    queuePerson(x, y, g => scene.bcDraw(g, "twkjunk|" + J.k + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => twkJunkDraw(scene, gg, J, x, y)));
+    const q = twkJunkAt(J); if(!q || !scene.visProp("people", q.x, q.y)) continue;
+    const s = J.s, x = s ? q.bx : q.x, y = s ? q.by : q.y;
+    /* (knocked: live while it moves; at rest, cached where it lies -- its key its place and lie, stable once it stops) */
+    if(s && s.moving) queuePerson(q.x, q.y, g => twkJunkDraw(scene, g, J, x, y));
+    else queuePerson(q.x, q.y, g => scene.bcDraw(g, "twkjunk|" + J.k + "|" + Math.round(x) + "," + Math.round(y) + (s ? "|" + Math.round(s.rot*20) + "|" + Math.round(s.phi*20) + "|" + Math.round(s.psiW*20) : ""), x, y, gg => twkJunkDraw(scene, gg, J, x, y)));
   }
 }
 function twkJunkSolid(x, y, r){
@@ -128119,7 +128178,7 @@ function twkJunkSolid(x, y, r){
   { const sc = typeof scn === 'function' ? scn() : null, RV = sc && twkJunkRoomAt(sc);   // (in the room: where the room's front has them)
     if(RV){ for(const [k, a, b] of TWK_JUNK_ROOM){ const R = TWK_JUNK_R[k]; if(R && Math.hypot(x - RV.X - a, y - RV.Y - b) < R + r) return true; } return false; } }
   if(Math.abs(x - Hd.house.gate.x) + Math.abs(y - Hd.house.gate.y) > 1200) return false;
-  for(const J of TWK_JUNK){ const R = TWK_JUNK_R[J.k]; if(!R) continue; const q = twkYardAt(J.al, J.lat); if(q && Math.hypot(x - q.x, y - q.y) < R + r) return true; }
+  for(const J of TWK_JUNK){ const R = TWK_JUNK_R[J.k]; if(!R || J === TWK._junkSkip) continue; const q = twkJunkAt(J); if(q && Math.hypot(x - q.x, y - q.y) < R + r) return true; }
   return false;
 }
 /* the vans' bodies are solid while they stand (he goes round them, not through them) */
