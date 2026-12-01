@@ -10589,7 +10589,9 @@ function getMissionMats(scene){
   const r = scene && scene.route;
   /* the challenges' mats, unless something else holds him (R17) -- asked for a scene, i.e. by the world; the
      map's pins ask storiesHidden themselves */
-  const courses = (scene && storiesHidden()) ? [] : (typeof csShown === "function" && csShown()) ? _missionMatsCache.filter(m => m.id !== 'cone-slalom') : _missionMatsCache;   // (the slalom's rug and its beacon away while its run is up)
+  /* (the Cone Slalom has no rug in the world: Sprocket, at the top of Sierra Vista, is its trigger -- csHostTick; its site stays
+     for the map's pin and the GPS, asked with no scene) */
+  const courses = !scene ? _missionMatsCache : storiesHidden() ? [] : _missionMatsCache.filter(m => m.id !== 'cone-slalom');
   /* WITH AN ORDER ABOARD the other shops' rugs stay out, while there is
      room in the bag: stop on one to add it as a stop (tpCarryAdd). The
      shops already aboard -- the driven one included -- are not offered. */
@@ -17975,7 +17977,7 @@ function gpsAbandonDelivery(scene){
 function gpsNavToMission(id){
   const s = (typeof scn === "function") ? scn() : null;
   if(!s) return;
-  const mm = getMissionMats(s).find(m => m.id === id);
+  const mm = (storiesHidden() ? [] : getMissionMats()).find(m => m.id === id);   // (asked with no scene: the slalom's site, Sprocket's, has no rug in the world)
   if(!mm){ tpToast("That mission has no mat yet."); return; }
   const live = s.mode === "delivery" && s.state === "play";
   const go = () => {
@@ -182543,8 +182545,8 @@ function csCountEl(on){
 function csSay(txt){ if(typeof tpToast === "function") tpToast(txt); }
 /* every frame, after owStep */
 function csTick(scene, ow){
-  if(CS.snooze && ow && !(_missionMatsCache || []).some(m => m.id === 'cone-slalom' && owMatContains(scene, m.mat))) CS.snooze = false;
-  if(!csShown() || !ow || !ow.on) return;
+  if(!csShown()){ if(ow && ow.on) csHostTick(scene, ow); return; }
+  if(!ow || !ow.on) return;
   const now = scene.time.now, P = CS_PLAN;
   csTimerTick(now);
   /* knocked cones fall on their own clock */
@@ -182604,6 +182606,44 @@ function csTick(scene, ow){
   { const k = csLegs().length - 1, a = csLocal(k, pv.x, pv.y), b = csLocal(k, ow.px, ow.py);
     if(a.u < P.finishAlong && b.u >= P.finishAlong && Math.abs(b.v) < P.half + 80){ csEnd(scene, ''); return; } }
   CS.prev = { x: ow.px, y: ow.py };
+}
+/* ==================== SPROCKET AT THE TOP (Sir, 2026-12-01: "put the trigger over the robot tipsy has to approach him and he gets a
+   talk to him option") ====================
+   No rug: between races Sprocket waits on the turning circle at the top of Sierra Vista, the checkered racing-flag beacon over him.
+   Drive up to him and stop, and he turns to face him and asks (hospSayCard): "You're on!" lines them both up for 3-2-1-GO, "Not now"
+   and he lets it be till Tipsey has driven off. Solid, as in the race. */
+const CS_HOST = { x: 2050, y: -14120, near: 170, leave: 320 };   // (on the pavement south of the road out of the turning circle: off the residents' way)
+function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !csShown(); }
+function csHostTick(scene, ow){
+  const H = CS_HOST, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
+  if(d > 2500 && !CS.talk) return;
+  /* solid */
+  if(d < CS_RIVAL.R && d > 0.01){ const k = CS_RIVAL.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  /* turned toward a point, cheated toward the camera (+x +y) so the face shows */
+  const cheat = (a) => { const toCam = Math.PI/4, e = walkinAng(toCam - a); return a + Math.sign(e)*Math.min(Math.abs(e), 0.5); };
+  CS.hostTh = d < 600 ? cheat(Math.atan2(dy, dx)) : 0;                         // (he looks at Tipsey when he is near; else down the road)
+  if(CS.talk){
+    if(!csHostOffered(scene)){ CS.talk = false; hospSayCard(null); return; }
+    ow.vel = 0;
+    /* SIDE BY SIDE ACROSS THE SCREEN (the meeting rule): Tipsey eased to beside him at his depth (x + y the same), the side he came from */
+    const k = Math.min(1, (scene._frameDt || 16)/260), T = CS.talkAt;
+    ow.px += (T.x - ow.px)*k; ow.py += (T.y - ow.py)*k; scene.botX = ow.px; scene.botY = ow.py;
+    const want = cheat(Math.atan2(H.y - ow.py, H.x - ow.px)); ow.yaw += walkinAng(want - ow.yaw)*Math.min(1, (scene._frameDt || 16)/220);   // (face to face)
+    return;
+  }
+  if(CS.hostSnooze && d > H.leave) CS.hostSnooze = false;
+  if(!csHostOffered(scene) || CS.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
+  CS.talk = true; ow.vel = 0;
+  { const sd = (dx - dy) >= 0 ? 1 : -1; CS.talkAt = { x: H.x + sd*56, y: H.y - sd*56 }; }   // (screen right of him or left: x - y)
+  if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "cone-slalom") gpsNavClear();
+  let seen = false; try { seen = localStorage.getItem("tpCsSeen") === "1"; } catch(e){}
+  const say = !seen ? "Nice wheels. Race you to the gate? Round the flags: red on your left, blue on your right."
+            : CS.lastWon ? "Rematch? I've had my bearings greased." : "Again? Same rules. Top to the gate.";
+  hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: "You're on!", say,
+    at: () => ({ x: H.x, y: H.y, z: csZ(H.x, H.y) - 95 }),
+    ok: () => { hospSayCard(null); CS.talk = false; csStart(scn()); },
+    no: { btn: "Not now", ok: () => { hospSayCard(null); CS.talk = false; CS.hostSnooze = true; } } });
+  if(typeof sfxThump === "function") sfxThump(0.15);
 }
 /* ==================== THE RIVAL (Sir, 2026-12-01: "lets make the slalom a race to the bottom vs one of our npc delivery robots too")
    One of the street's delivery robots (drawNpcRobotBody, the street robots' blue paint), SPROCKET, lined up beside him on the line
@@ -182687,6 +182727,7 @@ function csOwnsTip(scene){ return CS.stage === 'live' || CS.stage === 'count'; }
 function csEnd(scene, fail){
   const now = scene.time.now;
   CS.fail = fail; CS.total = CS.el + CS.pen; CS.stage = 'done';
+  CS.lastWon = !fail && !(CS.rival && CS.rival.done && CS.rival.t < CS.total) && CS.total <= CS_PLAN.par;   // (what Sprocket says next time)
   csCountEl(false); csTimerTick(now);
   if(!fail && scene.ow) scene.ow.vel *= 0.5;
   csCard(scene);
@@ -182756,7 +182797,16 @@ function csQuit(scene){
 /* drawn while a run is up: the gates and the fence (each cone cached where it stands; live only while it falls, then cached where it
    lies), and the finish's two checkered flags on their posts (cached) */
 function csQueue(scene, vq){
-  if(!csShown() || !CS.cones) return;
+  if(!csShown()){                                                               // Sprocket waiting at the top, the beacon over him
+    const H = CS_HOST, z = csZ(H.x, H.y);
+    if(!scene.visProp("cone", H.x, H.y, z)) return;
+    const th = CS.hostTh || 0, fwd = { x: Math.cos(th), y: Math.sin(th) };
+    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
+    if(scene.mode === "freeroam" && !storiesHidden() && !CS.talk)
+      vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, "racing", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: H.x, shY: H.y, sz: z }) });
+    return;
+  }
+  if(!CS.cones) return;
   for(const c of CS.cones){
     if(!scene.visProp("cone", c.x, c.y, c.z)) continue;
     if(c.gate){
@@ -193389,7 +193439,7 @@ const TP_SIDE_MISSIONS = [
     card:"down Sierra Vista: through the gates, over the ramps",
     par:"Beat par for Slalom Master",
     status:"playable", trophyId:"slalom-master", icon:"cone", place:"Top of Sierra Vista, The Flats",
-    note:"Its checkered flag is at the top of Sierra Vista, by the Brenta Palladian Estate. Residents only: a delivery to the estate gets you past the gate." },
+    note:"Sprocket waits at the top of Sierra Vista, by the Brenta Palladian Estate, under the checkered flag: drive up and talk to him. Residents only: a delivery to the estate gets you past the gate." },
   { id:"new-sweater-city", name:"New Sweater City", desc:"", status:"comingSoon" },
   { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
   { id:"challenge-1", name:"???", desc:"Challenge routes are on the way.", status:"comingSoon" },
