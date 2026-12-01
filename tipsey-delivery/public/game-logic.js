@@ -139425,13 +139425,14 @@ class WorldScene extends Phaser.Scene {
          over a dark waist and a hip block, Longstride's box on a hip block, stacked boxes as the drawings have them, not the people's round trunk.
          Each [name, from, to, width, depth, colour]: heights from the hips (a number), 'zm+n' the waist, 'sh-n' the shoulders */
       const hipMotors = () => {
-        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors){ const MKh = GD_MAKER[RB.frame], w = build.armW*sleeveW*1.22*(MKh.motor ? MKh.motor*0.85 : 1), zh = hipH - 2.5;
+        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors && faceB > 0){ const MKh = GD_MAKER[RB.frame], w = build.armW*sleeveW*1.22*(MKh.motor ? MKh.motor*0.85 : 1), zh = hipH - 2.5;
         /* (Bareframe: its hip motors as its shoulder ones -- the same round motor, a silver hub on the outer face -- at the sides of the pelvis, drawn
            over the trunk so they show, the far one first: Sir, 2026-12-01, "the hip motors can be like the shoulder ones") */
         /* (as drawn: two big discs side by side at the tops of the legs, just under the waist, their hubs to the front) */
         for(const sd of (sees3(1, 0, 0) ? [-1, 1] : [1, -1])){ const ha = sd*w*1.15, zc = hipH - 6.5;
           const W = w*1.18; ball(ha, [0, zc], W, W*0.8, jointP.c, jointP.dk); if(MKh.hub && sees3(0, 1, 0)) ball(ha, [W*0.62, zc], W*0.42, W*0.3, 0x9aa1a9, 0x7d848c); } }
       };
+      const motorsLate = () => { if(!(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].capsule)) return; shoulderLate = true; const ca = capAng; for(const sd of [-nearSide, nearSide]){ capAng = 0; shoulderCap(sd); } capAng = ca; shoulderLate = false; };   // (the far one first)
       const MKB = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].blocks;
       if(MKB){ const zOf = v => typeof v === 'number' ? hipH + v : v.startsWith('zm') ? zm + (+v.slice(2) || 0) : shoulderH + (+v.slice(2) || 0);
         for(const [nm, f, t, wa, wb, cn] of MKB){ const C = cn === 'joint' ? jointP : cn === 'light' ? { c: _pmix(pSkin.c, 0xffffff, 0.22), dk: pSkin.c } : pSkin, T = hullTones(C);
@@ -139446,7 +139447,7 @@ class WorldScene extends Phaser.Scene {
               Q([G(-w0*0.62, hb + 0.1, zb0), G(w0*0.62, hb + 0.1, zb0), G(w1*0.62, hb + 0.1, zb1), G(-w1*0.62, hb + 0.1, zb1)], RB.band); }   // (its stripe across the front)
             continue; }
           box(0, 0, ra*wa, rb*wb, zOf(f), zOf(t), T.c, C.dk, C.c); }
-        hipMotors(); return; }
+        hipMotors(); motorsLate(); return; }
       /* the belt line first, the torso set down on it (drawn after, it filled a disc across the hips: Sir, 2026-10-23, "same issue at the waist") */
       const hv = build.heavy;                                                                            // (a heavier build: the trunk carried out at the belly, in again to the shoulders)
       const TS = build.torsoShape, kH = TS ? TS.hip : hv ? 0.93 : 0.9, kW = TS ? TS.waist : hv ? 1.1 : 0.86, kC = TS ? TS.chest : hv ? 0.9 : 1;   // (a maker's own trunk: GD_BODY)
@@ -139475,7 +139476,7 @@ class WorldScene extends Phaser.Scene {
         }
       }
       if(!pShirt.tank && !RB && !far) prism(0, 0, build.headR*0.62, build.headR*0.6, shoulderH - 0.5, shoulderH + 1.4, { c: hullTones(pShirt).dk, dk: _pdk(hullTones(pShirt).dk, 0.85) }, { topCol: hullTones(pShirt).mid, edge: false });   // the collar, a crew neck
-      hipMotors();
+      hipMotors(); motorsLate();
       if(RB){
         if(RB.band != null){ const zA = zm + build.torsoH*0.1, zB = zm + build.torsoH*0.22, kAt = z => kW + (kC - kW)*(z - zm)/(shoulderH - zm), k0 = TS ? kAt(zA)*1.03 : 0.95, k1 = TS ? kAt(zB)*1.03 : 0.95;   // (on a maker's trunk, round it at its own girth)
           if(GD_MAKER[RB.frame] && GD_MAKER[RB.frame].bandHigh){ const zA2 = shoulderH - 5.5, zB2 = shoulderH - 3.5, a0 = kAt(zA2)*1.03, a1 = kAt(zB2)*1.03; prism(0, 0, ra*a0, rb*a0, zA2, zB2, { c: RB.band, dk: _pdk(RB.band, 0.8) }, { noTop: true, n: 12, ring: true, top: a1/a0 }); }   // (Bareframe: its stripe high across the chest)
@@ -139513,10 +139514,12 @@ class WorldScene extends Phaser.Scene {
        filled silhouette (it laid a flat lid over the arm it wraps, people_depth's 'lid under nearArm') -- closed only at its top, the end
        up at the shoulder, past the arm's own end. One for people and the humanoid alike, turned with the arm (capAng): the robot's in its
        joint colour, where it had been an upright block that never moved ("his shoulders don't ever move") */
+    let shoulderLate = false;
     const shoulderCap = side => { const P = RB ? jointP : pSleeve;
       /* (a maker's pauldron -- Ironclad's plate in his shell, Barrelworks' round joint, bigger: GD_MAKER -- the same cap on the arm's own line, wider and longer) */
       const MK = RB && GD_MAKER[RB.frame], pw = MK && MK.pauldron ? MK.pauldron : 1, PP = MK && MK.pauldronShell ? { c: pSkin.c, dk: pSkin.dk } : P;
-      if(MK && MK.capsule){ const w = build.armW*sleeveW*1.22*(MK.motor ? MK.motor*0.85 : 1), P0 = along([0, shoulderZ], capAng, 0.6); ball(side*(build.torsoW/2 - 1), P0, w, w, PP.c, PP.dk);
+      if(MK && MK.capsule){ if(!shoulderLate) return;   /* (both shoulder balls go on after the trunk -- torso()'s motorsLate: they stand out at its top corners; drawn with the arms, the far one went in before the trunk and popped behind it as he turned, Sir, 2026-12-01) */
+        const w = build.armW*sleeveW*1.22*(MK.motor ? MK.motor*0.85 : 1), P0 = along([0, shoulderZ], capAng, 0.6); ball(side*(build.torsoW/2 - 1), P0, w, w, PP.c, PP.dk);
         if(MK.hub && sees3(side, 0, 0)) ball(side*(build.torsoW/2 - 1 + w*0.8), P0, w*0.3, w*0.48, 0x9aa1a9, 0x7d848c); return; }   // (Bareframe: a silver hub on the shoulder motor's outer face)   // (Noggin: a round shoulder ball, not a cap -- Sir, 2026-12-01, "make the shoulders round too")
       limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -2*pw), build.armW*sleeveW*1.12/1.06*pw, build.armW*sleeveW*1.12/1.06*pw, PP.c, PP.dk, 0.8, 1, false); };
     const handP = RB ? { c: RB.hand, dk: _pdk(RB.hand, 0.8) } : pSkin, hingeP = RB ? jointP : pSkin;   // (a robot's: dark hands, its joints)
