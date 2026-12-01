@@ -31877,8 +31877,12 @@ function walkinCoverage(){
     const X0 = pk.x0 + v.dx + (v.rise || 0), Y0 = pk.y0 + v.dy + (v.rise || 0);
     const sh = [X0 - WALKIN_WALL - Math.min(...q.map(r => r.x)), Y0 - WALKIN_WALL - Math.min(...q.map(r => r.y)),
                 Math.max(...q.map(r => r.x)) - (X0 + pk.w + WALKIN_WALL), Math.max(...q.map(r => r.y)) - (Y0 + pk.d + WALKIN_WALL)].map(n => Math.abs(n) < 1 ? 0 : Math.round(-n));   // (under a unit is the view's rounding: the Kart Works' barn stands at y 14068.5)
+    /* (W31: a room that DISPLACES -- bigger inside than out -- runs back into the block past its building's back by design; the street sees
+       only its part inside the body (walkinBodyClip). Its back, the side across from its door, is reported as `past`, never as short) */
+    const back = pk.displace && pk.doors && pk.doors[0] ? { s: 1, n: 3, e: 0, w: 2 }[pk.doors[0].side] : undefined, past = back != null && sh[back] > 0 ? sh[back] : 0;
     if(sh.some(n => n > 300)) return { name: pk.name, short: null };                   // (a foot in another frame than the lab's lands far short on a side: not comparable. Far past is fine: a tower round a shop)
-    return { name: pk.name, short: sh, covers: sh.every(n => n <= 0) };
+    if(past) sh[back] = 0;
+    return { name: pk.name, short: sh, past, covers: sh.every(n => n <= 0) };
   });
 }
 /* THE WALK-IN KIT'S PEOPLE (Sir, 2026-10-30: "you aren't adding any people to the environments there should at least
