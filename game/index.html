@@ -45287,7 +45287,7 @@ function roadAsphaltPaint(S, g, o){
     s0 = Math.max(s0, lo - st - 140); s1 = Math.min(s1, hi + st + 140);
     if(s1 <= s0) return;
   }
-  const w = roadWearOf(o.key, o.len), det = S.grainOn();
+  const w = roadWearOf(o.key, o.len), det = S.grainOn(), fresh = !!o.fresh;   // (fresh: new asphalt, kept -- Sierra Vista's: no patches, cuts, oil, wheel paths or tar snakes, the tone only a breath)
   const z0 = o.z || 0, zf = o.zf;                                          // its height: level, or zf(s) up a ramp
   const P = (s, t) => S.W(ax + dv.x*s + rv.x*t, ay + dv.y*s + rv.y*t, zf ? zf(s) : z0);
   const R = (a, b, t0, t1, c, al) => { a = Math.max(a, s0); b = Math.min(b, s1); t0 = Math.max(t0, -E); t1 = Math.min(t1, E);
@@ -45302,7 +45302,8 @@ function roadAsphaltPaint(S, g, o){
     const cl = x => Math.max(s0, Math.min(s1, x));
     S.quadOn(g, [P(cl(p.s + ns), p.t + nt), P(cl(q.s + ns), q.t + nt), P(cl(q.s - ns), q.t - nt), P(cl(p.s - ns), p.t - nt)], c, al); };
   /* 1. the asphalt's own tone: soft blots */
-  for(const m of w.tone) blot(m.s, m.t, m.rs, m.rt, m.lt ? A.lt : A.dk, L.tone*m.al*(m.lt ? 1 : 1.4), m.ph);
+  for(const m of w.tone) blot(m.s, m.t, m.rs, m.rt, m.lt ? A.lt : A.dk, L.tone*m.al*(m.lt ? 1 : 1.4)*(fresh ? 0.3 : 1), m.ph);
+  if(fresh){ for(const c of w.covers){ if(c.s < s0 + 30 || c.s > s1 - 30) continue; roadCover(S, g, P, c); } return; }
   /* 2. patches and cuts: newer, darker asphalt, sealed round */
   for(const p of w.patches){
     R(p.s0, p.s1, p.t0, p.t1, A.dk, p.cut ? 0.2 : L.patch);
@@ -45365,7 +45366,7 @@ function roadJunctionPaint(S, g, nd){
 /* A TURNING CIRCLE'S ASPHALT (the gate round, the harbour's, the estate's motor court): the same marks laid round the ring.
    P(x, y) the point at (x, y) off its centre on its asphalt; r0..r1 the annulus the marks keep to (off the island's kerb and
    the ring's gutter); lane the radius every car circles at -- its oil band and two wheel paths, a little wandering. */
-function roadRoundPaint(S, g, P, r0, r1, lane, key){
+function roadRoundPaint(S, g, P, r0, r1, lane, key, fresh){
   const L = ROAD_ART.look, A = ROAD_ART, h = natStrSeed('rd' + key), r = lotDriveRand(h), TAU = Math.PI*2, N = 48;
   const band = (rr, hw, wob, ph, c, al) => { for(let i = 0; i < N; i++){
     const a = i/N*TAU, b = (i + 1)/N*TAU, ra = rr + wob*Math.sin(3*a + ph), rb = rr + wob*Math.sin(3*b + ph);
@@ -45376,7 +45377,8 @@ function roadRoundPaint(S, g, P, r0, r1, lane, key){
     for(let k = 0; k < 14; k++){ const a = k/14*TAU, f = q*(1 + 0.12*Math.sin(3*a + ph)); let x = cx + rs*f*Math.cos(a), y = cy + rs*0.7*f*Math.sin(a);
       const d = Math.hypot(x, y); if(d > r1){ x *= r1/d; y *= r1/d; } else if(d < r0 && d > 0){ x *= r0/d; y *= r0/d; } pts.push(P(x, y)); }
     S.quadOn(g, pts, c, al/2); } };
-  for(let k = 0; k < 6; k++){ const a = r()*TAU, d = r0 + (r1 - r0)*r(); blot(Math.cos(a)*d, Math.sin(a)*d, 70 + r()*90, r() < 0.5 ? A.lt : A.dk, L.tone*(0.6 + r()*0.6), r()*6); }
+  for(let k = 0; k < 6; k++){ const a = r()*TAU, d = r0 + (r1 - r0)*r(); blot(Math.cos(a)*d, Math.sin(a)*d, 70 + r()*90, r() < 0.5 ? A.lt : A.dk, L.tone*(0.6 + r()*0.6)*(fresh ? 0.3 : 1), r()*6); }
+  if(fresh) return;                                            // (new asphalt, kept: see roadAsphaltPaint's fresh)
   band(lane, 26, 6, r()*6, A.dk, L.oil);
   for(const o of [-1, 1]) for(const f of [1, 0.55]) band(lane + o*A.tread, A.trackW*f, 5, r()*6, A.dk, L.track);
   if(S.grainOn()) for(let k = 0; k < 3; k++){                  // tar snakes, round a piece of the ring
@@ -136006,10 +136008,10 @@ class WorldScene extends Phaser.Scene {
         const L = Math.hypot(p1.x - p0.x, p1.y - p0.y), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
         if(!onScreen([this.W(p0.x, p0.y, z), this.W(p1.x, p1.y, z), this.W(mx + RH, my + RH, z), this.W(mx - RH, my - RH, z)])) continue;
         roadAsphaltPaint(this, g, { ax: p0.x, ay: p0.y, dv: DIRV[rn.f], rv: DIRV[(rn.f + 1) % 4], s0: 0, s1: L, len: L, z: z + 1.05,
-          key: 'sv' + p0.x + ',' + p0.y + '>' + p1.x + ',' + p1.y });
+          key: 'sv' + p0.x + ',' + p0.y + '>' + p1.x + ',' + p1.y, fresh: true });   // (Sir, 2026-12-01: "take the age off of the road in sierra vista its a nice high end place")
       }
       if(S.circle.k === k){ const c = S.circle, KW = KERB_STONE.w;
-        roadRoundPaint(this, g, (x, y) => this.W(c.x + x, c.y + y, z + 1.05), 160 + KW + 24, c.r - KW - CURB_W - 14, (160 + c.r)/2, 'svc' + c.x + ',' + c.y); }
+        roadRoundPaint(this, g, (x, y) => this.W(c.x + x, c.y + y, z + 1.05), 160 + KW + 24, c.r - KW - CURB_W - 14, (160 + c.r)/2, 'svc' + c.x + ',' + c.y, true); }
       drawDrives(k);                                         // this shelf's driveways, on its paving (see THE DRIVEWAYS' GROUND)
       if(S.circle.k === k) drawCourt(z);                     // the estate's motor court (see THE MOTOR COURT)
       if(S.z.indexOf(S.tennis.z) === k) drawTennis();        // the tennis court's surface and lines (see THE TENNIS COURT)
@@ -136096,7 +136098,7 @@ class WorldScene extends Phaser.Scene {
       Q([[rp.x - RH, rp.yS, rp.zS + 1],[rp.x + RH, rp.yS, rp.zS + 1],[rp.x + RH, rp.yN, rp.zN + 1],[rp.x - RH, rp.yN, rp.zN + 1]], ROADC);
       { const RL = rp.yS - rp.yN;                            // its asphalt laid and lived on, up the slope (road pass)
         roadAsphaltPaint(this, g, { ax: rp.x, ay: rp.yS, dv: DIRV[3], rv: DIRV[0], s0: 0, s1: RL, len: RL, zf: s => rp.zS + 1.05 + (rp.zN - rp.zS)*s/RL,
-          key: 'svr' + rp.x + ',' + rp.yS }); }
+          key: 'svr' + rp.x + ',' + rp.yS, fresh: true }); }
       for(const t0 of S._tiles.rmp[k-1].e) tile(t0, zf);
       streetFeatures(k);
       /* the east block, nearer than the ramp, last; its open end faces the
