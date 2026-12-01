@@ -2180,9 +2180,9 @@ const GD_FRAMES = {
   stock:    {},
   ironclad: { torsoW: 1.08, torsoD: 1.15, hipW: 1.25, armW: 1.15, legW: 1.2, headR: 0.82, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
   silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 0.95, legH: 1.15, torsoH: 0.82 },    // (the home robot in its knit suit)
-  noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.0, armW: 1.0, legW: 1.2, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
+  noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.05, armW: 1.3, legW: 1.5, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
   barrel:   { torsoW: 0.86, torsoD: 0.8, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
-  stilt:    { torsoW: 0.95, torsoD: 1.0, hipW: 1.1, armW: 0.75, legW: 0.7, headR: 1.0, legH: 1.3, torsoH: 0.7 }      // (the walker: a box on bird legs)
+  stilt:    { torsoW: 0.95, torsoD: 1.0, hipW: 1.6, armW: 0.75, legW: 0.7, headR: 1.0, legH: 1.3, torsoH: 0.7 }      // (the walker: a box on bird legs)
 };
 /* THE MAKERS (Sir, 2026-11-30: "none of these are convincing me they are from different companies ... i thought you looked up some different bots";
    the concept sheet he approved: "ok build them into the game"): five robots off five kinds of real humanoid --
@@ -2194,7 +2194,7 @@ const GD_FRAMES = {
    GD_PALETTE: each maker's own paint, his until a pick or a skin of his own repaints it. GD_HEAD: the head's shape. GD_BODY: the trunk's silhouette
    and the limbs. GD_MAKER: its face, its head when it is not a head (head: 'ring', 'bar'), its pauldrons, its bodywork, its legs */
 const GD_PALETTE = {
-  ironclad: { shell: 'c:a9b0b8', joint: 'c:5f666e', hand: 'c:3a4048', shoeCol: 'c:3a4048', band: 'none', packStyle: 'none', earStyle: 'none' },
+  ironclad: { shell: 'c:a9b0b8', joint: 'c:4f555c', hand: 'c:2f343a', shoeCol: 'c:3a4048', band: 'none', packStyle: 'none', earStyle: 'none' },
   silkline: { shell: 'c:cdbfa8', joint: 'c:6b6257', hand: 'c:6b6257', screen: 'c:1b1a19', shoeCol: 'c:6b6257', band: 'none', packStyle: 'none', earStyle: 'none' },
   noggin:   { shell: 'white', joint: 'c:3b8fe0', hand: 'c:d8dbe0', ear: 'c:3b8fe0', earStyle: 'pod', band: 'blue', shoeCol: 'c:d8dbe0', packStyle: 'none' },
   barrel:   { shell: 'c:2a2c31', joint: 'c:a3aab2', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
@@ -2206,15 +2206,15 @@ const GD_HEAD = {
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
 const GD_BODY = {
-  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 1.35, fore: 1.3, knee: 1.1 } },
+  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 1.35, fore: 1.5, knee: 1.15 } },
   silkline: { torso: { hip: 0.92, waist: 0.84, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
   noggin:   { torso: { hip: 1.06, waist: 1.0, chest: 0.84 }, limb: { shin: 1.05, thigh: 1.05, fore: 1.0, knee: 1.15 } },
-  barrel:   { torso: { hip: 0.78, waist: 0.66, chest: 0.95 }, limb: { shin: 0.8, thigh: 0.85, fore: 0.8, knee: 1.9 } },
+  barrel:   { torso: { hip: 0.78, waist: 0.66, chest: 0.95 }, limb: { shin: 0.8, thigh: 0.85, fore: 0.8, knee: 2.6 } },
   stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } }
 };
 const GD_MAKER = {
   ironclad: { head: 'ring', pauldron: 1.25, blocks: [['hip', -5, 3, 0.95, 0.9, 'joint'], ['waist', 3, 'zm+2', 0.72, 0.78, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 1.0, 'shell'], ['panel', 'sh-9', 'sh-1.5', 0.8, 1.02, 'light']] },
-  silkline: { face: 'shield', body: 'knit', ribs: true },
+  silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
   noggin:   { face: 'eyes', body: 'display' },
   barrel:   { face: 'sensor', pauldron: 1.35, hipMotors: true },
   stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', blocks: [['hip', -4, 4, 0.78, 0.75, 'joint'], ['box', 4, 'sh-4', 1.0, 0.82, 'shell'], ['top', 'sh-4', 'sh', 1.0, 0.82, 'joint']] }
@@ -138279,6 +138279,8 @@ class WorldScene extends Phaser.Scene {
       if(!dress) prism(0, 0, ra*(hv ? 0.94 : 0.9)*kH/0.9, rb*(hv ? 0.98 : 0.92)*kH/0.9, hipH - 5, hipH - 1, RB ? jointP : pPants, { noTop: true, n: 12 });
       prism(0, 0, ra, rb, hipH - 1.5, zm + 1, pShirt, { bot: kH, top: kW, noTop: true, n: 12, tri: true });      // the hips, in to the waist (a hair under the chest: no seam) -- or out to the belly
       prism(0, 0, ra, rb, zm, shoulderH, pShirt, { bot: kW, top: kC, topCol: hullTones(pShirt).c, n: 12, tri: true });      // the waist, out to the chest and shoulders
+      if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].belly){ const LB = { c: _pmix(pShirt.c, 0xffffff, 0.28), dk: _pmix(pShirt.dk, 0xffffff, 0.2) };   // (Silkline: its lighter belly panel, the knit's lower half, round him)
+        prism(0, 0, ra*kH*1.02, rb*kH*1.02, hipH - 1.5, zm + 3, LB, { top: (kW + (kC - kW)*3/(shoulderH - zm))*1.02/(kH*1.02), noTop: true, n: 12, ring: true }); }
       /* EXPECTING (build.bump: a mother-to-be in Marina General's waiting room, HOSP_FOLK): the belly carried out in front */
       if(build.bump) prism(0, rb*0.8, ra*0.86, rb*1.15, hipH + 1, zm + 9, pShirt, { bot: 0.7, top: 0.62, n: 12 });
       /* A LOUD PRINT (uniform.print: William's vacation shirt): seeded patches in its two colours on the chest and belly,
@@ -139038,7 +139040,7 @@ class WorldScene extends Phaser.Scene {
         else { GS.patch(tP, GS.ell(c0, zm2 + 7, 0.34, 4.6, 16, 2), SD, 0.35); GS.patch(tP, GS.ell(c0, zm2 + 7, 0.06, 0.9, 10, 2), RB.joint, 0.45); } }
       else if(bd === 'vents'){
         const n = fr ? 3 : 4; for(let k = 0; k < n; k++){ const zz = zm2 + 2 + k*2.6; R(-0.42 - (fr ? 0 : 0.1), 0.42 + (fr ? 0 : 0.1), zz, zz + 1.2, RB.joint, 0.35); } }
-      else if(bd === 'knit'){ const n = Math.floor((zT - zB)/3.2); for(let k = 1; k <= n; k++){ const zz = zB + k*3.2; R(-1.25, 1.25, zz - 0.35, zz + 0.35, SD, 0.32); } }   // (Silkline's knit: ribs round him)
+      else if(bd === 'knit'){ const z0k = zm2 + 4, n = Math.floor((zT - z0k)/3.2); for(let k = 1; k <= n; k++){ const zz = z0k + k*3.2; R(-1.25, 1.25, zz - 0.35, zz + 0.35, SD, 0.32); } }   // (ribs on the chest; the lighter belly below them plain)   // (Silkline's knit: ribs round him)
       else if(bd === 'frame'){
         R(-0.56, 0.56, zB + 1, zT - 1.5, JD, 0.3); R(-0.07, 0.07, zB + 1, zT - 1.5, JL, 0.42);
         for(let k = 0; k < 4; k++){ const zz = zB + 3 + k*((zT - zB - 6)/3); R(-0.5, 0.5, zz, zz + 1.1, RB.joint, 0.4); } }
