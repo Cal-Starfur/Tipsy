@@ -2201,7 +2201,7 @@ const GD_PALETTE = {
   stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
 };
 const GD_HEAD = {
-  silkline: { hx: 0.82, hy: 0.98, kc: 0.72, top: 0.74 },   // (a tall rounded hood, narrower at the chin, as drawn)     // (a smooth hooded egg)
+  silkline: { hx: 0.82, hy: 0.98, kc: 0.72, top: 0.42, dome: true },   // (GD_HEAD dome: the crown rounds over to a small lid, not cut flat -- Sir, 2026-12-01)   // (a tall rounded hood, narrower at the chin, as drawn)     // (a smooth hooded egg)
   noggin:   { hx: 1.04, hy: 1.0, kc: 0.62, top: 0.34, sphere: true },   // (a ball: GD_HEAD sphere -- its girth a circle's up its height, smooth, not a jaw and a crown: Sir, 2026-12-01, "round and friendly")      // (a big round ball)
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
@@ -147196,7 +147196,7 @@ class WorldScene extends Phaser.Scene {
           if(sees3(na, nb, nh)) this.quadOn(g, [IN[i], IN[j], OUT[j], OUT[i]], EAR[Math.round((1 - nh)*4)]); }
         if(sees3(sd, 0, 0)){ this.quadOn(g, OUT, EAR[1]); this.quadOn(g, DOT, RB.joint); }
       };
-      const fz = z0 + (z1 - z0)*0.5, kc = HS ? HS.kc : build.heavy ? 0.92 : 0.78, tp = HS ? HS.top : 0.7, sR = r*hx*1.04, sC = z0 + sR*0.9, sph = zz => Math.sqrt(Math.max(0.03, 1 - Math.pow((zz - sC)/sR, 2))),   /* (a true ball: as tall as it is wide, its middle up off the neck -- it had been squeezed into the head's own height, a flattened circle: Sir, 2026-12-01) */ rAt = zz => (HS && HS.sphere ? r*sph(zz) : zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : r*(1 - (1 - tp)*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
+      const fz = z0 + (z1 - z0)*0.5, kc = HS ? HS.kc : build.heavy ? 0.92 : 0.78, tp = HS ? HS.top : 0.7, sR = r*hx*1.04, sC = z0 + sR*0.9, sph = zz => Math.sqrt(Math.max(0.03, 1 - Math.pow((zz - sC)/sR, 2))),   /* (a true ball: as tall as it is wide, its middle up off the neck -- it had been squeezed into the head's own height, a flattened circle: Sir, 2026-12-01) */ rAt = zz => (HS && HS.sphere ? r*sph(zz) : zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : HS && HS.dome ? r*(tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - Math.pow((zz - zj)/(z1 - zj), 2)))) : r*(1 - (1 - tp)*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
       /* GIDEON'S HEADPHONES (gd4b), one side at a time: the cup and its half of the band. The FAR side goes down before the head (as the far ear does) so the head
          covers it; the near side over it */
       const phones = (sd, part) => { const hz2 = fz - r*0.05, HC = RB.hatCol != null ? RB.hatCol : 0xd9892b, HP = { c: HC, dk: _pdk(HC, 0.78) }, zt = z1,
@@ -147214,7 +147214,9 @@ class WorldScene extends Phaser.Scene {
           prism(0, 0, r*hx*fA, r*hy*fA, zA, zB, pSkin, { top: fB/fA, noTop: i < K - 1, edge: false, n: 12, topCol: hullTones(pSkin).c }); } }
       else {
       prism(0, 0, r*hx, r*hy, z0, zj, pSkin, { bot: kc, noTop: true, n: 12 });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
-      prism(0, 0, r*hx, r*hy, zj, z1, pSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 }); }   // the head, a crown under the hair (a robot's lid in its shell's own tone)
+      if(HS && HS.dome){ const K = 6, dm = t => tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - t*t));   // (a dome: the crown in bands, rounding over to its lid)
+        for(let i = 0; i < K; i++){ const fA = dm(i/K), fB = dm((i + 1)/K); prism(0, 0, r*hx*fA, r*hy*fA, zj + (z1 - zj)*i/K, zj + (z1 - zj)*(i + 1)/K, pSkin, { top: fB/fA, noTop: i < K - 1, edge: false, n: 12, topCol: hullTones(pSkin).c }); } }
+      else prism(0, 0, r*hx, r*hy, zj, z1, pSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 }); }   // the head, a crown under the hair (a robot's lid in its shell's own tone)
       /* wrap(from, to, zA, zB, col, lift): a strip round the face at the head's own radius at its height, angles round from
          the front (+b) toward +a, each piece drawn only while it faces the eye -- the robot's screen, a beard */
       const wrap = (an0, an1, zA, zB, col, lift) => {
@@ -147701,7 +147703,7 @@ class WorldScene extends Phaser.Scene {
     const TSk = build.torsoShape, tH = TSk ? TSk.hip : 0.9, tW = TSk ? TSk.waist : 0.86, tC = TSk ? TSk.chest : 1;   // (a maker's trunk: GD_BODY, as the hull's)
     const tk = z => z <= zm ? tH + (tW - tH)*Math.max(0, z - zbot)/(zm + 1 - zbot) : tW + (tC - tW)*Math.min(1, (z - zm)/(shoulderH - zm));      // (the torso's taper: the hips in to the waist, out to the chest)
     const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1, hkc = HS ? HS.kc : 0.78, htp = HS ? HS.top : 0.7;   // (a maker's head: GD_HEAD, as the hull's)
-    const hk = z => HS && HS.sphere ? Math.sqrt(Math.max(0.03, 1 - Math.pow((z - (hz0 + r*hx*1.04*0.9))/(r*hx*1.04), 2))) : z <= zj ? hkc + (1 - hkc)*Math.max(0, z - hz0)/(zj - hz0) : 1 - (1 - htp)*(z - zj)/(hz1 - zj);                                  // (the head's: the jaw in to the chin, the crown in above)
+    const hk = z => HS && HS.sphere ? Math.sqrt(Math.max(0.03, 1 - Math.pow((z - (hz0 + r*hx*1.04*0.9))/(r*hx*1.04), 2))) : z <= zj ? hkc + (1 - hkc)*Math.max(0, z - hz0)/(zj - hz0) : HS && HS.dome ? htp + (1 - htp)*Math.sqrt(Math.max(0, 1 - Math.pow((z - zj)/(hz1 - zj), 2))) : 1 - (1 - htp)*(z - zj)/(hz1 - zj);                                  // (the head's: the jaw in to the chin, the crown in above)
     const rho = th => { const p = PI/6; let f = th % p; if(f < 0) f += p; if(f > p/2) f -= p; return Math.cos(PI/12)/Math.cos(f); };       // (the 12-gon's radius at an angle: vertices at 15 + 30n degrees)
     const sp = (ax, bx, an, lift) => { const th = PI/2 - an, c = Math.cos(th), s = Math.sin(th), q = rho(th); let nx = c/ax, ny = s/bx; const nl = Math.hypot(nx, ny) || 1; return [ax*c*q + nx/nl*lift, bx*s*q + ny/nl*lift]; };
     const pr = c => ({ c, dk: _pdk(c, 0.78) }), mixc = (a, b, t) => _pmix(a, b, t);
@@ -147804,11 +147806,11 @@ class WorldScene extends Phaser.Scene {
         const band = (a0, a1, z0b, z1b, col, lift) => { for(let a = a0; a < a1 - 1e-6; a += 0.2){ const b = Math.min(a1, a + 0.2); if(hSeen((a + b)/2)) patch(hP, [[a, z1b], [b + 0.01, z1b], [b + 0.01, z0b], [a, z0b]], col, lift); } };
         const disc = (an, z, rad, col, lift, al) => { if(hSeen(an)) patch(hP, ell(an, z, rad/ar, rad, 20, 2), col, lift, al); };
         const ring = (an, z, r0, r1, col, lift) => { if(!hSeen(an)) return; const o = ell(an, z, r1/ar, r1, 24, 2), i = ell(an, z, r0/ar, r0, 24, 2); for(let k = 0; k < 24; k++){ const j = (k + 1) % 24; patch(hP, [o[k], o[j], i[j], i[k]], col, lift); } };
-        if(FT === 'shield'){ const W = 0.7, zA = hz0 + (hz1 - hz0)*0.3, zB = hz1, zc = zA + (zB - zA)*0.45, wP = z => z >= zc ? W : W*Math.pow(Math.max(0, 1 - Math.pow((zc - z)/(zc - zA), 2.3)), 1/2.3);   // (Silkline: a dark shield, rounded at the chin, a narrow band up the face and on over the crown -- Sir, 2026-12-01)
+        if(FT === 'shield'){ const W = 0.7, zA = hz0 + (hz1 - hz0)*0.3, zB = hz1, zc = zA + (zB - zA)*0.45, wP = z => z >= zc ? Math.min(1.6, W/Math.max(0.2, hk(z))) : W*Math.pow(Math.max(0, 1 - Math.pow((zc - z)/(zc - zA), 2.3)), 1/2.3);   // (Silkline: a dark shield, rounded at the chin, a narrow band up the face and on over the crown -- Sir, 2026-12-01)
           hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3 });
-          if(sees3(0, 0, 1)){ const kt = hk(hz1), pts = [];   // (on over the top of the head: the lid's front edge, back past the middle)
-            for(let k = 0; k <= 10; k++){ const q = sp(r*kt*hx*1.0, r*kt*hy*1.0, -W + 2*W*k/10, 0); pts.push(Gf(q[0], q[1], hz1 + 0.02)); }
-            const qe = sp(r*kt*hx*1.0, r*kt*hy*1.0, W, 0); for(let k = 0; k <= 6; k++){ const t = k/6; pts.push(Gf(qe[0]*(1 - 2*t), -r*kt*hy*(0.1 + 0.35*Math.sin(Math.PI*t)), hz1 + 0.02)); }
+          if(sees3(0, 0, 1)){ const kt = hk(hz1), Wt = Math.min(1.6, W/Math.max(0.2, kt)), pts = [];   // (on over the top of the head: the lid's front edge, back past the middle)
+            for(let k = 0; k <= 10; k++){ const q = sp(r*kt*hx*1.0, r*kt*hy*1.0, -Wt + 2*Wt*k/10, 0); pts.push(Gf(q[0], q[1], hz1 + 0.02)); }
+            const qe = sp(r*kt*hx*1.0, r*kt*hy*1.0, Wt, 0); for(let k = 0; k <= 6; k++){ const t = k/6; pts.push(Gf(qe[0]*(1 - 2*t), -r*kt*hy*(0.1 + 0.6*Math.sin(Math.PI*t)), hz1 + 0.02)); }
             quad(pts, RB.screen); }
           if(hSeen(0)){ patch(hP, [[-0.85, zB - 2.5], [-0.55, zB - 2.5], [-0.8, zA + 4], [-0.98, zA + 4]], 0xffffff, 0.45, 0.13); patch(hP, [[-0.32, zB - 3], [-0.22, zB - 3], [-0.38, zA + 6], [-0.46, zA + 6]], 0xffffff, 0.45, 0.07); } }
         else if(FT === 'sensor'){ hSurf(z => -1.15, z => 1.15, ez - 1.6, ez + 1.6, SC, { lift: 0.3 }); band(-0.6, 0.6, ez - 0.35, ez + 0.35, mixc(RB.eye, RB.screen, 0.5), 0.42); }   // (Bareframe: a dark sensor strip, no face)
