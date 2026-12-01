@@ -123004,9 +123004,13 @@ function twkTipInVan(scene, g, b){
    there as the door opens?"): standing in the load bay just inside the doorway, seen through it as it opens -- then he steps out (the pop's exit) */
 function twkSideDoorAt(f){ const D = TWK.door, hw = CARC.wid/2; return D ? { x: D.ix + D.n.x*(hw - 14) + D.T.x*f, y: D.iy + D.n.y*(hw - 14) + D.T.y*f } : null; }
 function twkSideManIn(scene, g, b){
-  const R = TWK; if(R.stage !== 'pop' || !R.door || !R.lurk) return;
-  const q = twkSideDoorAt(18), L = twkLook(1, R.lurk.d), th = Math.atan2(R.door.n.y, R.door.n.x);
-  scene.drawPersonHull(g, q.x, q.y, b.z, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, null);
+  const R = TWK; if(R.stage !== 'pop' || !R.door || !R.lurk || !R.plan) return;
+  /* (sat on the bench along the far wall -- drawVan's tweakervan bench -- facing the door; as it opens past halfway, up and over to the doorway) */
+  const D = R.door, P = R.plan.P, hl = CARC.len/2, hw = CARC.wid/2, seat = { x: P.x + D.T.x*(0.24*hl - 40) - D.n.x*(0.9*hw - 13), y: P.y + D.T.y*(0.24*hl - 40) - D.n.y*(0.9*hw - 13) };
+  const q = twkSideDoorAt(18), L = twkLook(1, R.lurk.d), th = Math.atan2(D.n.y, D.n.x), k = Math.max(0, Math.min(1, (R.slide - 0.55)/0.45)), e = k*k*(3 - 2*k);
+  const x = seat.x + (q.x - seat.x)*e, y = seat.y + (q.y - seat.y)*e, sitting = k <= 0;
+  scene.drawPersonHull(g, x, y, b.z, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, sitting ? 0 : walkAt(x, y, 1.3), !sitting && k < 1, 0, 0, null, L.uniform, false,
+    sitting ? { sit: 30, legs: null, lift: [0.15, 0.15], bend: [0.6, 0.6] } : null);
 }
 /* THE VAN'S TAIL (its rear doors: where he goes in on the street): out -- just off its rear, where the carriers set him in; back -- a step further
    back, the way up to it straight in; in -- inside the load bay; side -- the third one, beside the open doors, holding one */
@@ -155230,6 +155234,14 @@ class WorldScene extends Phaser.Scene {
           QC([P(-hl, -iw, z0), P(ab, -iw, z0), P(ab, iw, z0), P(-hl, iw, z0)], 0x4b5057);                       // the floor, ribbed
           /* (the ribs into the clipped graphics: drawn with the van's own line() they ran over its whole flank) */
           gc.lineStyle(Math.max(1, this.K), 0x3d4248, 1); for(let r = -iw + 6; r < iw; r += 12){ const q0 = P(-hl, r, z0 + 0.2), q1 = P(ab, r, z0 + 0.2); gc.lineBetween(q0.x, q0.y, q1.x, q1.y); }
+/* (THE TWEAKERS' BENCH -- Sir, 2026-12-01, "there needs to be a bench seat for him": a plank bench along the far wall of the load bay, on two
+   legs, a pad on it, the one in the back sat there till they pull in; seen through the doorway -- its seat's top and its face toward the eye) */
+          if(kind === 'tweakervan'){ const bw = -nearB*iw, bi = -nearB*(iw - 26), b0 = -hl + 14, b1 = ab - 12, sz = z0 + 30;
+            for(const la of [b0 + 8, b1 - 8]) QC([P(la - 3, bi + nearB*1, z0), P(la + 3, bi + nearB*1, z0), P(la + 3, bi + nearB*1, sz - 4), P(la - 3, bi + nearB*1, sz - 4)], 0x3a2e24);   // (its legs)
+            QC([P(b0, bw, sz), P(b1, bw, sz), P(b1, bi, sz), P(b0, bi, sz)], 0x7a5a3a);                         // the seat's top
+            QC([P(b0, bi, sz - 4), P(b1, bi, sz - 4), P(b1, bi, sz), P(b0, bi, sz)], 0x5c4430);                 // its edge toward the eye
+            QC([P(b0 + 4, bw, sz + 2), P(b1 - 4, bw, sz + 2), P(b1 - 4, bw + nearB*6, sz + 2), P(b0 + 4, bw + nearB*6, sz + 2)], 0x4a4a52);   // a worn pad against the wall
+            QC([P(b0 + 4, bw + nearB*6, sz + 2), P(b1 - 4, bw + nearB*6, sz + 2), P(b1 - 4, bw + nearB*6, sz + 26), P(b0 + 4, bw + nearB*6, sz + 26)], 0x55565e); }
           const IN = data.bayInside || data.rearInside; if(IN) IN(gc, { z: z0 }); }
         Q([P(aS0 - d, fb*1.001, s0), P(aS0, fb*1.001, s0), P(aS0, fb*1.001, s0 + 5), P(aS0 - d, fb*1.001, s0 + 5)], 0x34363a);   // (the floor's lip)
         const door = [P(aS1 - d, fo, s0), P(aS0 - d, fo, s0), P(aS0 - d, fo, s1), P(aS1 - d, fo, s1)];
@@ -155350,6 +155362,14 @@ class WorldScene extends Phaser.Scene {
           QC([P(-hl, -iw, z1), P(ab, -iw, z1), P(ab, iw, z1), P(-hl, iw, z1)], 0x18191c);                     // the roof
           QC([P(-hl, -iw, z0), P(ab, -iw, z0), P(ab, iw, z0), P(-hl, iw, z0)], 0x4b5057);                     // the floor, ribbed
           gc.lineStyle(Math.max(1, this.K), 0x3d4248, 1); for(let r = -iw + 6; r < iw; r += 9){ const q0 = P(-hl, r, z0 + 0.2), q1 = P(ab, r, z0 + 0.2); gc.lineBetween(q0.x, q0.y, q1.x, q1.y); }   // (into the clip, as the side doorway's)
+/* (the bench as above, THE TWEAKERS' BENCH -- Sir, 2026-12-01, "there needs to be a bench seat for him": a plank bench along the far wall of the load bay, on two
+   legs, a pad on it, the one in the back sat there till they pull in; seen through the doorway -- its seat's top and its face toward the eye) */
+          if(kind === 'tweakervan'){ const bw = -nearB*iw, bi = -nearB*(iw - 26), b0 = -hl + 14, b1 = ab - 12, sz = z0 + 30;
+            for(const la of [b0 + 8, b1 - 8]) QC([P(la - 3, bi + nearB*1, z0), P(la + 3, bi + nearB*1, z0), P(la + 3, bi + nearB*1, sz - 4), P(la - 3, bi + nearB*1, sz - 4)], 0x3a2e24);   // (its legs)
+            QC([P(b0, bw, sz), P(b1, bw, sz), P(b1, bi, sz), P(b0, bi, sz)], 0x7a5a3a);                         // the seat's top
+            QC([P(b0, bi, sz - 4), P(b1, bi, sz - 4), P(b1, bi, sz), P(b0, bi, sz)], 0x5c4430);                 // its edge toward the eye
+            QC([P(b0 + 4, bw, sz + 2), P(b1 - 4, bw, sz + 2), P(b1 - 4, bw + nearB*6, sz + 2), P(b0 + 4, bw + nearB*6, sz + 2)], 0x4a4a52);   // a worn pad against the wall
+            QC([P(b0 + 4, bw + nearB*6, sz + 2), P(b1 - 4, bw + nearB*6, sz + 2), P(b1 - 4, bw + nearB*6, sz + 26), P(b0 + 4, bw + nearB*6, sz + 26)], 0x55565e); }
           if(data.rearInside) data.rearInside(gc, { z: z0 }); }
         for(const sb of (nearB > 0 ? [-1, 1] : [1, -1])){ const dA = -Math.sin(ph), dB = -sb*Math.cos(ph), w = hw*0.96, hb = sb*hw*0.98, ha = -hl - 0.4;
           const lf = [P(ha, hb, z0), P(ha + dA*w, hb + dB*w, z0), P(ha + dA*w, hb + dB*w, z1), P(ha, hb, z1)];
