@@ -1087,14 +1087,16 @@
   #twkFight .tfFoe i{width:92px;height:11px;}
   #twkFight .tfBar b{display:block;height:100%;width:100%;background:linear-gradient(#7fe08a,#3fae4f);transition:width .15s;}
   #twkFight .tfFoe b{background:linear-gradient(#ff8a5a,#d4452a);}
-  #twkFight .tfBtns{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:61;display:grid;grid-template-columns:repeat(2,96px);grid-template-rows:repeat(2,96px);gap:14px;}
-  #twkFight .tfBtns button{width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.9);color:#fff;font:900 17px/1 system-ui,-apple-system,sans-serif;letter-spacing:.03em;
+  /* (four in a diamond -- Sir, 2026-12-01: "it should be 4 butons in the shpae of a diamond": Grab on top, Block left, Punch right, Kick below) */
+  #twkFight .tfBtns{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:61;display:grid;grid-template-columns:repeat(3,84px);grid-template-rows:repeat(3,84px);gap:4px;}
+  #twkFight .tfBtns button{width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,255,255,.9);color:#fff;font:900 17px/1 system-ui,-apple-system,sans-serif;letter-spacing:.03em;
     box-shadow:0 4px 12px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer;}
-  #twkFight .tfBtns [data-k=punch]{background:#e0453a;grid-column:2;grid-row:2;}
-  #twkFight .tfBtns [data-k=kick]{background:#ff7a1a;grid-column:1;grid-row:2;}
-  #twkFight .tfBtns [data-k=block]{background:#3b6fd0;grid-column:2;grid-row:1;}
+  #twkFight .tfBtns [data-k=grab]{background:#2f9a55;grid-column:2;grid-row:1;}
+  #twkFight .tfBtns [data-k=punch]{background:#e0453a;grid-column:3;grid-row:2;}
+  #twkFight .tfBtns [data-k=kick]{background:#ff7a1a;grid-column:2;grid-row:3;}
+  #twkFight .tfBtns [data-k=block]{background:#3b6fd0;grid-column:1;grid-row:2;}
   #twkFight .tfBtns button.on{transform:scale(.92);filter:brightness(.85);}
-  #twkFight .tfMash{display:none;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 222px);z-index:61;width:206px;text-align:center;
+  #twkFight .tfMash{display:none;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 272px);z-index:61;width:260px;text-align:center;
     font:900 18px/1 system-ui,-apple-system,sans-serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.8);pointer-events:none;}
   #twkFight.held .tfMash{display:block;animation:tfMash .3s ease-in-out infinite alternate;}
   @keyframes tfMash{from{transform:scale(1);}to{transform:scale(1.12);}}

@@ -210,6 +210,14 @@ Stage 'brawl', between the standoff and the endings, in front of the house where
   round in front (TWK_BRAWL.DD, so the bit bites at his face; the others give way to him), 'draw', 'drill' (drillDps; sparks), 'stow' when it ends.
   **Held, Punch is a back elbow** (FIGHT_MOVES.elbow; the button reads "Elbow"; Sir: "if im being held i need the punch to turn to elbow so i can
   knock him off of my back"): landed, the grabber is thrown off ('hit', freeHurt) and the driller stows. Otherwise it lets go after drillMaxMs.
+- **Grab, carry, throw** (Sir, 2026-12-01: "its grab then once he has some hoen he gna carry them then press again to throw so he can aim his throw"):
+  four buttons in a diamond -- Grab on top, Block left, Punch right, Kick below (keys I, L, J, K). Grab takes the nearest in reach (grabR) up over
+  his head ('gLift', FIGHT_CARRY; the one held FIGHT_CARRIED, laid across the screen whatever his facing, kicking, keyed just after Gideon); he
+  walks slower (carryV) and the way he faces is the aim (no marker on the ground: Sir, "we dont need the yellow aiming thing at all"); the throw stops short of any prop
+  in the way. Grab again (it reads "Throw") throws him ('gThrow'): he flies an arc (`twkHoistTick`), lands hard (throwDmg; on the floor floorMs,
+  then 'getup'), and bowls over any of the others in his line (`twkBowl`, bowlDmg). Hit while he carries one, he drops him. No hug while he carries.
+- **Falls clear of props**: every fall (`twkFallPick`) is thrown back no further than is clear and turned as he goes over till all of him lands clear
+  of the yard's things, and at least 40 degrees off the screen's up-down line (`twkFallTh`). Gideon goes down on his side (FIGHT_DOWN_SIDE).
 - **Draw order**: a Tweaker lying down is keyed at his nearest end (his head when it points toward the eye), so anyone stood behind him is under
   him; the sparks are keyed where the bit is (just off Gideon's face), so the driller nearer the eye or Gideon's head turned away covers them
   (the bit's last place, `m.tip`, kept for when they sort before the driller). Checked from all 8 facings: punch, kick, hug and drill, lying bodies.
