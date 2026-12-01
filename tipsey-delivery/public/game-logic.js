@@ -179573,8 +179573,8 @@ function slalomMapSelectOld(){
                 Stopped on it, he is taken to the top of the estate (the turning circle) and held for 3-2-1-GO; the gate admits him
                 while the run is up (sierraGateAdmits) and the residents' cars keep off the estate's road (trafficNearPoint)
      the run    down every switchback of the estate's road (Sir's drawing, 2026-12-01), kerb to kerb, at race pace (csPhys:
-                CS_PLAN.vMul): a kicker off the line, gates all the way down -- pairs of slalom flags across the road, red and blue
-                in turn, set alternately off the middle: drive between them -- and on two of the shelves a ramp and its cone fence
+                CS_PLAN.vMul): a kicker off the line, gates all the way down -- a slalom flag each, set alternately left and right
+                of the middle, passed round its outside (red on its left, blue on its right): a weave -- and on two of the shelves a ramp and its cone fence
                 (cleared only in the air), to the checkered flags just inside the gate. A missed gate or a flag or cone knocked
                 over: +2 s. The clock is the physics' own.
      the end    over the line: the card (time, gates, penalties, the tip -- the old run's rewards, unchanged: slBestMs, the
@@ -179586,14 +179586,16 @@ const CS_PLAN = {
   /* DOWN SIERRA VISTA (Sir, 2026-12-01: "i want to move it" -- a drawing of the run from the top of the estate's road to its gate,
      and "we can now let the course go into the street"): on the road itself, kerb to kerb, from the turning circle at the top
      down every switchback to just inside the gate. path: the road's middle line, corner to corner (sierraGeo's own path,
-     reversed: downhill). Each leg's frame: u = p.a (along), v = p.r - k (across, r the left of a) */
+     reversed: downhill). Each leg's frame: u = p.a (along), v = p.r - k (across, r the right of a: y runs down) */
   path: [{ x: 1500, y: -14628 }, { x: 7636, y: -14628 }, { x: 7636, y: -11132 }, { x: 0, y: -11132 }, { x: 0, y: -7636 },
          { x: 7636, y: -7636 }, { x: 7636, y: -4692 }, { x: 3128, y: -4692 }, { x: 3128, y: -3700 }],
   half: 368,                                                       // the road, kerb to kerb
   start: { x: 1500, y: -14628, yaw: 0 },
-  /* the gates: pairs of flags across the road, the gap GAP between their middles, set alternately off the middle line by
-     `swing`; every `every` along a leg, `lead` in from its start and `tail` short of its end, none within `clear` of a jump */
-  gate: { GAP: 260, swing: 130, every: 560, lead: 520, tail: 520, clear: 420 },
+  /* the gates (Sir, 2026-12-01: "the idea of the slalom gates is to go left and right of the color not through the middle"):
+     one slalom flag each, set alternately left and right of the middle line by `swing`, and passed on its OUTSIDE -- a RED
+     flag (left of the middle) on its left, a BLUE (right of it) on its right -- so he weaves round them; every `every` along a
+     leg, `lead` in from its start and `tail` short of its end, none within `clear` of a jump */
+  gate: { swing: 80, every: 700, lead: 520, tail: 520, clear: 420 },
   ramps: [{ id: 'cs-k1', type: 'kicker', position: { x: 2300, y: -14628 }, heading: 0 },          // off the line, along the top: a hop to warm up
           { id: 'cs-r1', type: 'ramp',   position: { x: 4300, y: -11132 }, heading: Math.PI },    // across the second shelf, west: the big one
           { id: 'cs-r2', type: 'ramp',   position: { x: 3400, y: -7636 },  heading: 0 }],         // and the third, east
@@ -179601,7 +179603,7 @@ const CS_PLAN = {
   fences: [{ leg: 2, along: -4300 + 96 + 260 }, { leg: 4, along: 3400 + 96 + 260 }],
   fenceLat: [-330, -275, -220, -165, -110, -55, 0, 55, 110, 165, 220, 275, 330],
   finishAlong: -3700,                                              // the last leg's end: the line, inside the gate
-  par: 130, pen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 700,
+  par: 150, pen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 700,
   vMul: 1.5                                                        // race pace: his top speed and pick-up while the run is live (the old run's was 2x)
 };
 let _csLegs = null;
@@ -179642,10 +179644,9 @@ function csLocal(k, x, y){ const L = csLeg(k); return { u: x*L.a.x + y*L.a.y, v:
 function csBuild(){
   const P = CS_PLAN, G = P.gate, out = [], gates = csGatePlan();
   gates.forEach((g, gi) => {
-    const col = gi % 2 ? CS_FLAG.blue : CS_FLAG.red;
-    g.done = false; g.i = gi;
-    for(const s of [-1, 1]){ const v = g.vc + s*G.GAP/2, p = csAt(g.leg, g.u, v);
-      out.push({ i: out.length, leg: g.leg, u: g.u, v, x: p.x, y: p.y, z: csZ(p.x, p.y), col, gate: g, hit: null }); }
+    g.red = g.vc < 0; g.done = false; g.i = gi;                   // (r = (-a.y, a.x) is his RIGHT, y running down: v < 0 the left-hand flags, red)
+    const p = csAt(g.leg, g.u, g.vc);
+    out.push({ i: out.length, leg: g.leg, u: g.u, v: g.vc, x: p.x, y: p.y, z: csZ(p.x, p.y), col: g.red ? CS_FLAG.red : CS_FLAG.blue, gate: g, hit: null });
   });
   P.fences.forEach((F, fi) => { F.jumped = false;
     for(const v of P.fenceLat){ const p = csAt(F.leg, F.along, v);
@@ -179741,15 +179742,15 @@ function csTick(scene, ow){
       csSay(c.fence ? "Knocked the fence! +" + P.pen + "s. Take the ramp." : "Flag down! +" + P.pen + "s");
     }
   }
-  /* a gate is judged as he crosses its line: between its flags, or a miss */
+  /* a gate is judged as he crosses its line: round its outside (red on its left, blue on its right), or the wrong side */
   for(const g of CS.gates){
     if(g.done) continue;
     const a = csLocal(g.leg, pv.x, pv.y), b = csLocal(g.leg, ow.px, ow.py);
     if(a.u < g.u && b.u >= g.u && Math.abs(b.v) < P.half + 400){
       g.done = true;
       const f = (g.u - a.u)/((b.u - a.u) || 1), vAt = a.v + (b.v - a.v)*f;
-      if(Math.abs(vAt - g.vc) < P.gate.GAP/2){ CS.cleared++; if(typeof sfxThump === "function") sfxThump(0.1); }
-      else { CS.pen += P.pen; CS.faults++; csSay("Missed the gate! Between the flags. +" + P.pen + "s"); }
+      if(g.red ? vAt < g.vc : vAt > g.vc){ CS.cleared++; if(typeof sfxThump === "function") sfxThump(0.1); }
+      else { CS.pen += P.pen; CS.faults++; csSay("Wrong side! " + (g.red ? "Red: pass it on its left." : "Blue: pass it on its right.") + " +" + P.pen + "s"); }
     }
   }
   /* the fences, cleared in the air */
@@ -189791,7 +189792,7 @@ function drawRouteMap(route){
       ctx.strokeStyle = "#ff7a1a"; ctx.lineWidth = lw; ctx.setLineDash([lw*2, lw*1.2]); ctx.stroke(); ctx.setLineDash([]);
       const dr = Math.max(2, lw*0.55);
       csGatePlan().forEach((g, gi) => { const q = toScreen(csAt(g.leg, g.u, g.vc));
-        ctx.fillStyle = gi % 2 ? "#2f6fd0" : "#e03131"; ctx.beginPath(); ctx.arc(q.x, q.y, dr, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = g.vc < 0 ? "#e03131" : "#2f6fd0"; ctx.beginPath(); ctx.arc(q.x, q.y, dr, 0, Math.PI*2); ctx.fill();
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke(); });
       for(const o of CS_PLAN.ramps){ const q = toScreen(o.position), q2 = toScreen({ x: o.position.x + Math.cos(o.heading)*JUMP_PRESETS[o.type].L*3, y: o.position.y + Math.sin(o.heading)*JUMP_PRESETS[o.type].L*3 });
         ctx.strokeStyle = "#8f6d3e"; ctx.lineWidth = o.type === 'ramp' ? lw*1.6 : lw; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q2.x, q2.y); ctx.stroke(); }
@@ -190401,11 +190402,11 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"hydrant-hop", icon:"hydrant", place:"Pelican St at 5th, The Flats",
     note:"Ten jumps on Pelican St. Tap to charge, land the catch ramp." },
   { id:"cone-slalom", name:"Cone Slalom",
-    desc:"Down Sierra Vista's switchbacks at race pace: drive between each pair of flags, hop the kicker, jump the ramps over the cone fences.",
+    desc:"Down Sierra Vista's switchbacks at race pace: weave the flags (red: pass on its left, blue: on its right), hop the kicker, jump the ramps over the cone fences.",
     card:"down Sierra Vista: through the gates, over the ramps",
     par:"Beat par for Slalom Master",
     status:"playable", trophyId:"slalom-master", icon:"cone", place:"Sierra Vista, The Flats",
-    note:"Stop on the rug by the gate to start. A missed gate or a flag down: +2s." },
+    note:"Stop on the rug by the gate to start. Wrong side or a flag down: +2s." },
   { id:"new-sweater-city", name:"New Sweater City", desc:"", status:"comingSoon" },
   { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
   { id:"challenge-1", name:"???", desc:"Challenge routes are on the way.", status:"comingSoon" },
