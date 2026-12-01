@@ -3949,7 +3949,7 @@ const GD_BODY = {
   stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } }
 };
 const GD_MAKER = {
-  ironclad: { head: 'ring', roundShoulder: true, motor: 1.35, kneeJoint: true,   /* (round shoulders -- Sir, 2026-12-01) */ blocks: [['waist', -1, 'zm+2', 0.62, 0.66, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 0.86, 'shell'], ['panel', 'sh-9', 'sh-2', 0.78, 0.86, 'light']] },   // (flatter, a narrow waist under a broad chest, as drawn -- Sir, 2026-12-01)
+  ironclad: { head: 'ring', roundShoulder: true, motor: 1.35, kneeJoint: true,   /* (round shoulders -- Sir, 2026-12-01) */ blocks: [['waistR', -1, 'zm+2', 0.66, 0.72, 'joint'], ['chestR', 'zm+2', 'sh', 1.04, 0.92, 'shell'], ['panel', 'sh-9', 'sh-2.5', 0.62, 0.9, 'light']] },   // (flatter, a narrow waist under a broad chest, as drawn -- Sir, 2026-12-01)
   silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
   noggin:   { face: 'eyes', body: 'display', capsule: true },
   barrel:   { head: 'cube', capsule: true, motor: 1.4, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', 1, 5, 0.5, 0.6, 'joint'], ['taper', 5, 'sh', 0.58, 0.74, 'shell']], { depth: 0.72 }) },   // (the trunk raised off the hips -- Sir, 2026-12-01)   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
@@ -141789,7 +141789,7 @@ class WorldScene extends Phaser.Scene {
        limbs' own width at a knee or an elbow, laid UNDER both segments, so the outside of the bend is round at any angle and any view -- where
        an upright hinge block stood out of a bent leg as a step and the segments' long overlaps showed as notches. Its silhouette only, in the
        limbs' mid tone (the segments over it carry the faces) */
-    const _BALL = []; for(const [ct, st] of [[1, 0], [0.7071, 0.7071], [0.7071, -0.7071], [0, 1], [0, -1]]) for(let i = 0; i < 8; i++){ const t = i/8*Math.PI*2; _BALL.push([Math.cos(t)*ct, Math.sin(t)*ct, st]); }
+    const _BALL = []; for(const [ct, st] of [[1, 0], [0.924, 0.383], [0.924, -0.383], [0.7071, 0.7071], [0.7071, -0.7071], [0.383, 0.924], [0.383, -0.924], [0, 1], [0, -1]]) for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; _BALL.push([Math.cos(t)*ct, Math.sin(t)*ct, st]); }   // (sixteen round and nine high: a big joint's outline round, not an octagon -- Sir, 2026-12-01, "make the shoulders look more rounded")
     const ball = (aC, P, ha, hb, col, colSide) => { const wa = ha*1.06, wp = hb*1.06, pts = [];
       for(const q of _BALL){ let a = aC + q[0]*wa, h = P[1] + q[2]*wp;
         if(LX.on){ const da = a - LX.a0, dh2 = h - LX.h0; a = LX.a0 + da*LX.c - dh2*LX.s; h = LX.h0 + da*LX.s + dh2*LX.c; }
@@ -142658,6 +142658,7 @@ class WorldScene extends Phaser.Scene {
             if(RB.band != null && GD_MAKER[RB.frame].bandHigh && fr > 0){ const zb0 = z1t - 6, zb1 = z1t - 4, w0 = a0 + (zb0 - z0t)*sl, w1 = a0 + (zb1 - z0t)*sl;
               Q([G(-w0*0.62, hb + 0.1, zb0), G(w0*0.62, hb + 0.1, zb0), G(w1*0.62, hb + 0.1, zb1), G(-w1*0.62, hb + 0.1, zb1)], RB.band); }   // (its stripe across the front)
             continue; }
+          if(nm.endsWith('R')){ const z0r = zOf(f), z1r = zOf(t); prism(0, 0, ra*wa, rb*wb, z0r, z1r - 2, C, { bot: 0.94, noTop: true, n: 12 }); prism(0, 0, ra*wa, rb*wb, z1r - 2, z1r, C, { top: 0.86, n: 12, topCol: T.c }); continue; }   // (a rounded block: Ironclad's chest and waist -- Sir, 2026-12-01)
           box(0, 0, ra*wa, rb*wb, zOf(f), zOf(t), T.c, C.dk, C.c); }
         hipMotors(); motorsLate(); return; }
       /* the belt line first, the torso set down on it (drawn after, it filled a disc across the hips: Sir, 2026-10-23, "same issue at the waist") */
