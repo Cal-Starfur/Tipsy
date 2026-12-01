@@ -142507,7 +142507,7 @@ class WorldScene extends Phaser.Scene {
       }
       const r = build.headR, z0 = shoulderH + r*0.28, z1 = headH, hz = z0 + (z1 - z0)*0.52, long = build.hairStyle === "long";
       const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1;   // (a maker's head: GD_HEAD)
-      if(!(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].head === 'cube')) prism(0, 0, r*(build.heavy ? 0.56 : 0.42), r*(build.heavy ? 0.56 : 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // (Bareframe has its own thin neck: GD_MAKER head 'cube')   // the neck, in the chin's shadow (full on a heavier build)
+      if(!(RB && GD_MAKER[RB.frame] && (GD_MAKER[RB.frame].head === 'cube' || GD_MAKER[RB.frame].head === 'bar'))) prism(0, 0, r*(build.heavy ? 0.56 : 0.42), r*(build.heavy ? 0.56 : 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // (Bareframe has its own thin neck: GD_MAKER head 'cube')   // the neck, in the chin's shadow (full on a heavier build)
       const zj = z0 + (z1 - z0)*0.42;                                                                      // the jaw line
       /* A MAKER'S HEAD THAT IS NOT A HEAD (GD_MAKER head): Ironclad's ring, its hole right through and its light round the inside; Longstride's sensor bar.
          No ears, face, glasses or hat on them */
@@ -142536,7 +142536,8 @@ class WorldScene extends Phaser.Scene {
         return;
       }
       if(MKH === 'bar'){
-        const zb0 = z0 + 2.5, zb1 = z0 + 2.5 + r*0.38, ha = r*0.64, hb = r*0.36;   // (up off the box on its neck, as drawn; a slim bar, about half the box's width -- Sir, 2026-12-01, "head to big")
+        const zb0 = shoulderH + 2.2, zb1 = zb0 + r*0.38, ha = r*0.64, hb = r*0.36;
+        prism(0, 0, r*0.14, r*0.14, shoulderH - 1, zb0 + 0.5, jointP, { n: 6 });   // (a short thin neck -- Sir, 2026-12-01, "the neck is way too thick and too tall")   // (up off the box on its neck, as drawn; a slim bar, about half the box's width -- Sir, 2026-12-01, "head to big")
         box(0, 0, ha, hb, zb0, zb1, hullTones(jointP).c, jointP.c, jointP.dk);
         if(sees3(0, 1, 0)) for(const sd of [-1, 1]){ const ax = sd*ha*0.45, zc2 = (zb0 + zb1)/2, o = [], i2 = [];
           for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push(G(ax + Math.cos(t)*1.5, hb + 0.1, zc2 + Math.sin(t)*1.5)); i2.push(G(ax + Math.cos(t)*0.9, hb + 0.2, zc2 + Math.sin(t)*0.9)); }
