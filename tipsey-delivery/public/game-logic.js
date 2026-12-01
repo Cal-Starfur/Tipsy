@@ -140061,7 +140061,16 @@ class WorldScene extends Phaser.Scene {
         pts.push(G(a, P[0] + q[1]*wp, h)); }
       /* (a sphere's face is its whole outline: the points round its middle, in turn about it -- a face, not a base coat for faces to cover) */
       const c = G(aC, P[0], P[1]), o = convexHull(pts).map(q => ({ x: q.x, y: q.y, t: Math.atan2(q.y - c.y, q.x - c.x) })).sort((u, v) => u.t - v.t);
-      this.quadOn(g, o.map(q => ({ x: q.x, y: q.y })), hullSteps(col, colSide)[3]); };
+      const ST = hullSteps(col, colSide);
+      if(!this._ballShade){ this.quadOn(g, o.map(q => ({ x: q.x, y: q.y })), ST[3]); return; }
+      /* (a robot's round joint shaded as a ball -- a darker rim, its body, a lit cap toward the light up and left: flat in one tone it read as a disc,
+         Sir, 2026-12-01, "the shoulders and knees don't seem to have depth") */
+      let rx = 0, ry = 0; for(const q of o){ rx = Math.max(rx, Math.abs(q.x - c.x)); ry = Math.max(ry, Math.abs(q.y - c.y)); }
+      const sh = (k, dx, dy) => o.map(q => ({ x: c.x + (q.x - c.x)*k + dx*rx, y: c.y + (q.y - c.y)*k + dy*ry }));
+      this.quadOn(g, o.map(q => ({ x: q.x, y: q.y })), ST[7]);
+      this.quadOn(g, sh(0.86, -0.07, -0.09), ST[4]);
+      this.quadOn(g, sh(0.56, -0.2, -0.26), ST[1]);
+      this.quadOn(g, sh(0.22, -0.34, -0.42), _pmix(col, 0xffffff, 0.35)); };
     const along = (p, ang, L) => [p[0] + Math.sin(ang)*L, p[1] - Math.cos(ang)*L];
     const thighL = (hipH - shoeH)*0.5, shinL = hipH - shoeH - thighL;
     const wk = moving && walkPhase !== 0 ? 1 : 0;
@@ -140307,6 +140316,7 @@ class WorldScene extends Phaser.Scene {
     /* A ROBOT'S SKIN (uniform.robot: the humanoid, drawHumanoid): the joints, the hands, the face's screen and eyes, the
        band across the chest and the pack on the back take its colours; no hair, no collar, no hems or cuffs */
     const RB = uniform && uniform.robot || null, jointP = RB ? { c: RB.joint, dk: _pdk(RB.joint, 0.8) } : null;
+    this._ballShade = !!RB;   // (gaitKit's ball: a robot's round joints shaded as balls)
     /* face visibility: drawPersonHull's points (G() above) are real
        world-space, never rotated by this.drawAngle — only the robot's
        own body geometry goes through that rotation (via T()). The face
