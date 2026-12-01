@@ -125259,7 +125259,8 @@ class WorldScene extends Phaser.Scene {
         if(c && onScr(c.x - pk.x0, c.y - pk.y0, 300)){ const cx = c.x + v.dx, cy = c.y + v.dy;
           /* (the traffic's own sprite, as a car in the street is -- three of them drew live every frame by the main doors, ~6 ms headless
              at view 3, Sir's iPad 2026-11-30; live only when a building stands over it or the sprite cannot be had) */
-          vq.push({ depth: cx + cy, fn: (g) => { if(trafficSpriteKind(c.kind) && !(this.xrayPropCut(c.kind, cx, cy) > 0) && this.trafficSprite(c.kind, cx, cy, 0, c.fdir, c.seed, c.x*0.05, null)) return;
+          vq.push({ depth: cx + cy, fn: (g) => { if(trafficSpriteKind(c.kind) && this.trafficSprite(c.kind, cx, cy, 0, c.fdir, c.seed, c.x*0.05, null)){
+              const zc = this.ghostCutAt(c.kind, cx, cy); if(zc > 0) this.carGhost(c.kind, cx, cy, 0, c.fdir, c.seed, null, zc); return; }
             this.drawCar(g, c.kind, cx, cy, 0, now, c.fdir, c.x*0.05, c.seed, null); } }); } }
       if(w.knock) continue;
       const q = hospWalkerAt(w, now); if(q.hidden) continue;
@@ -130080,43 +130081,74 @@ class WorldScene extends Phaser.Scene {
   /* its ghost: the faces drawProp's x-ray lays in the teal, clipped under the cover line, painted once into an image (what is drawn
      straight into g -- the lenses, the blade -- was never ghosted: into a sink). Live into gXProp when the cache is off or busy */
   sigGhost(kind, x, y, f, sg, key, zCut){
+    this.ghostImage(key + "|x" + Math.round(zCut), x, y, zCut, sink => this.drawProp(sink, kind, x, y, 0, f, 0, null, null, sg));
+  }
+  /* A STILL PIECE'S GHOST AS AN IMAGE (2026-12-01, Sir: "can we cache the ghost cars? can we cache ghosted props?"): what drawProp's
+     x-ray lays in the teal, clipped under the cover line, painted once into an image and laid in gXPropImgs right over the ghost layer
+     (as the signals' were first, sigGhost). gk: what it is (and its cover height); dr(sink, px, py) draws the piece at (px, py) --
+     everything but its quads goes into a sink, as the live ghost never drew those. Painted at (px, py) (default its own spot; a car
+     is painted at the origin, its key free of where it is, as its sprite is) and laid at (ax, ay). Live into gXProp when the cache
+     is off or busy */
+  ghostImage(gk, ax, ay, zCut, dr, px = ax, py = ay){
     const paint = gg => {
       const sink = this._sigSink || (this._sigSink = this.make.graphics({ x: 0, y: 0, add: false }));
       const own = Object.prototype.hasOwnProperty.call(this, "quadOn") ? this.quadOn : null, qp = this.quadOn, nx = this._noXray;
       let clip = null;
       this.quadOn = (g0, pts) => {
-        if(!clip){ const yc = this.W(x, y, zCut).y; clip = [{ x: -1e6, y: yc }, { x: 1e6, y: yc }, { x: 1e6, y: 1e6 }, { x: -1e6, y: 1e6 }]; }   // (asked inside drawProp: the bend's W, as its own)
+        if(!clip){ const yc = this.W(px, py, zCut).y; clip = [{ x: -1e6, y: yc }, { x: 1e6, y: yc }, { x: 1e6, y: 1e6 }, { x: -1e6, y: 1e6 }]; }   // (asked inside drawProp: the bend's W, as its own)
         const cp = clipConvex(pts, clip);
         if(cp) qp.call(this, gg, cp, XRAY.col, XRAY.propMax);
       };
       this._noXray = true;
-      try { this.drawProp(sink, kind, x, y, 0, f, 0, null, null, sg); }
+      try { dr(sink, px, py); }
       finally { if(own) this.quadOn = own; else delete this.quadOn; this._noXray = nx; sink.clear(); }
     };
     const bc = this._bc;
-    if(!this._bcActive || !bc || !this.gXPropImgs) return paint(this.gXProp);
+    if(!this._bcActive || !bc || !this.gXPropImgs){ if(px === ax && py === ay) paint(this.gXProp); return false; }
     const M = this._sigGhosts || (this._sigGhosts = new Map());
-    const gk = key + "|x" + Math.round(zCut) + "|" + this.K + "|" + (isNightNow() ? 1 : 0);
+    gk += "|" + this.K + "|" + (isNightNow() ? 1 : 0);
     let e = M.get(gk);
     if(e === undefined){
-      if(bc.budget <= 0) return paint(this.gXProp);
+      if(bc.budget <= 0){ if(px === ax && py === ay) paint(this.gXProp); return false; }
       const t0 = performance.now();
-      e = this.bcPaint(x, y, paint) || null;
+      e = this.bcPaint(px, py, paint) || null;
       const dt = performance.now() - t0;
       bc.budget -= dt; bc.painted++; bc.paintMs += dt;
       if(e && e.tiles) e = null;
       M.set(gk, e);
-      if(M.size > 32){   // (past the cap the least recently used go, never one laid this frame)
+      if(M.size > 192){   // (past the cap the least recently used go, never one laid this frame)
         let ok = null, ov = null;
         for(const [k2, v] of M){ if(k2 === gk) continue; if(!v){ ok = k2; ov = null; break; } if(v.used !== bc.frame && (!ov || v.used < ov.used)){ ok = k2; ov = v; } }
         if(ok !== null){ if(ov) ov.rt.destroy(); M.delete(ok); }
       }
     }
-    if(!e) return;
-    const A = this.W(x, y, 0);
+    if(!e) return true;
+    const A = this.W(ax, ay, 0);
     e.rt.setPosition(Math.round(A.x + 1e-3) - e.ox, Math.round(A.y + 1e-3) - e.oy);
     this.gXPropImgs.list.push(e.rt);
     e.used = bc.frame;
+    return true;
+  }
+  /* a car's ghost (ghostImage): keyed by what it is, its heading (the sprites' steps), the bend's turn and its cover height -- never
+     where it is -- so a car moving behind a building reuses a handful. false: draw it live (on a ramp, or the cache is busy) */
+  carGhost(kind, x, y, z, fdir, seed, data, zCut){
+    if(z) return false;
+    const N = TRAFFIC_SPRITE.headings, bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N, zq = Math.round(zCut/8)*8;
+    let bt = 0;
+    if(BEND.on){ const r = bendTurn(x, y, bi*2*Math.PI/N); bt = Math.round(Math.atan2(r.s, r.c)*180/Math.PI); }
+    const gk = "cg|" + kind + "|" + (seed || 0) + "|" + bi + "|" + bt + "|x" + zq + (data && data.vend != null ? "|v" + data.vend : "");
+    return this.ghostImage(gk, x, y, zq, (sink, px, py) => {
+      const rb = this._bendRigid;
+      if(BEND.on){ const a = bt*Math.PI/180; this._bendRigid = [0, 0, Math.cos(a), Math.sin(a), 0, 0, 0, 0]; }
+      try { this.drawProp(sink, kind, px, py, 0, bi*4/N, 0, null, seed, data || null); } finally { this._bendRigid = rb; }
+    }, 0, 0);
+  }
+  /* covered here (a building over it), and not behind the room he is in (as drawProp's own test) */
+  ghostCutAt(kind, x, y){
+    if(!(XRAY.propMax > 0) || !this._visBlocks || this._noXray) return 0;
+    const zc = this.xrayPropCut(kind, x, y);
+    if(zc > 0 && this._inside && this._inside.displace && this.behindRoomSet(x, y)) return 0;
+    return zc;
   }
   drawWorldIn(t){
     /* g is LET: during the world flush it follows the current segment (see
@@ -130763,7 +130795,8 @@ class WorldScene extends Phaser.Scene {
       if(!p.parked && straight && trafficSpriteKind(pk) && (!p.data || vr)){
         const sd = vr ? p.data : undefined, sk = vr ? vr : null;
         blockVQ.push({ depth: pdep, fn:(g,t)=>{
-          if(!(this.xrayPropCut(pk, pwx, pwy) > 0) && this.trafficSprite(pk, pwx, pwy, pwz, pf, pcs, pwp2, sd, sk)) return;
+          { const zc = this.ghostCutAt(pk, pwx, pwy);   // (behind a building: its sprite and its ghost an image each, carGhost -- Sir 2026-12-01)
+            if((zc > 0 ? !pwz : true) && this.trafficSprite(pk, pwx, pwy, pwz, pf, pcs, pwp2, sd, sk)){ if(zc > 0) this.carGhost(pk, pwx, pwy, pwz, pf, pcs, sd, zc); return; } }
           this.drawProp(layerFor(pwx,pwy), pk, pwx, pwy, t, pf, pwz, pwp2, pcs, sd || trafficDriverData(pk, pcs)); } });
         continue;
       }
@@ -135508,7 +135541,7 @@ class WorldScene extends Phaser.Scene {
             const toW = (a, b) => { const al = (mir ? _e.ww - a : a)*SC;
               return { x: ux + e.dv.x*al + e.rv.x*b*SC, y: uy + e.dv.y*al + e.rv.y*b*SC }; };
             const far = Math.min(...[[0,0],[_e.ww,0],[0,-_e.dd],[_e.ww,-_e.dd]].map(([a, b]) => { const q = toW(a, b); return q.x + q.y; }));
-            vq.push({ depth: far, fn: (g) => LIB.ground(lib, g, G, this.K, flank, true) });
+            vq.push({ depth: far, fn: (g) => this.bcDraw(g, _lk + "|lground", ux, uy, gg => LIB.ground(lib, gg, G, this.K, flank, true)) });   // (still: cached, Sir 2026-12-01)
             /* each piece its own cached image, at its own depth (see BUILDING CACHE) */
             /* (a room inside it -- a pocket that hides it: its shell pieces fade off round him as he goes in, back as he
                comes out, as the hood landmarks' do: the walk-in kit's hook for these block-edge landmarks) */
@@ -135770,9 +135803,12 @@ class WorldScene extends Phaser.Scene {
       /* still, so an image (2026-10-14, perf), as a parked car is: live
          only while the x-ray is ghosting it behind a building */
       vq.push({ depth:sp.x+sp.y, fn:(g,t)=>{
-        const lg = this.propLayer(g, sp.x, sp.y);
-        if(this.xrayPropCut(sp.kind, sp.x, sp.y) > 0) return this.scatterBlockProp(lg, sp.x, sp.y, sp.kind, t);
-        this.bcDraw(lg, "scat|" + sp.kind + "|" + Math.round(sp.x) + "," + Math.round(sp.y), sp.x, sp.y, gg => this.scatterBlockProp(gg, sp.x, sp.y, sp.kind, 0));
+        const lg = this.propLayer(g, sp.x, sp.y), key = "scat|" + sp.kind + "|" + Math.round(sp.x) + "," + Math.round(sp.y);
+        /* (behind a building too: the body its image, its ghost an image of its own -- ghostImage, Sir 2026-12-01) */
+        const zc = this.ghostCutAt(sp.kind, sp.x, sp.y);
+        const body = gg => { const nx = this._noXray; this._noXray = true; try { this.scatterBlockProp(gg, sp.x, sp.y, sp.kind, 0); } finally { this._noXray = nx; } };
+        this.bcDraw(lg, key, sp.x, sp.y, zc > 0 ? body : gg => this.scatterBlockProp(gg, sp.x, sp.y, sp.kind, 0));
+        if(zc > 0) this.ghostImage(key + "|x" + Math.round(zc), sp.x, sp.y, zc, sink => this.scatterBlockProp(sink, sp.x, sp.y, sp.kind, 0));
       } });
     this.queueStreetFurniture(vq, blk, excludeEdges);
   }
@@ -149568,6 +149604,17 @@ class WorldScene extends Phaser.Scene {
       const rk = ((Math.round(x)*7919) ^ (Math.round(y)*104729)) >>> 0, ST = STREET_TREES, hh = ST.h[0] + (ST.h[1] - ST.h[0])*mulberry32(rk ^ 0x51)();
       const paint = gg => { this._stTree = true; try { this.drawShadeTree(gg, x, y, hh, ST.col, mulberry32(rk), data.tree); } finally { this._stTree = false; } };
       return this._bcActive ? this.bcDraw(g, "stree|" + data.tree + "|" + Math.round(x) + "," + Math.round(y), x, y, paint) : paint(g);
+    }
+    /* ALL PALMS STILL, THROUGH THE CACHE (Sir, 2026-12-01: "lets cache all palms"): no sway -- at views 2 and 3 it was about a pixel --
+       so each is one image at its foot; behind a building its ghost is an image too (ghostImage). Live while the cache is off */
+    if((kind === "palm" || kind === "palmDwarf") && !this._palmIn && !this._noXray && !this._tspPainting && !this._xrayInProp && !this._xrayCap
+       && this._bcActive && !z && this._bendRigid == null){
+      const fq0 = ((Math.round(fdir) % 4) + 4) % 4, key = "palm|" + kind + "|" + Math.round(x) + "," + Math.round(y) + "|" + fq0;
+      const zc = this.ghostCutAt(kind, x, y);
+      this.bcDraw(g, key, x, y, gg => { const nx = this._noXray; this._palmIn = true; this._noXray = true;
+        try { this.drawProp(gg, kind, x, y, 0, fdir, 0, null, null, data); } finally { this._palmIn = false; this._noXray = nx; } });
+      if(zc > 0) this.sigGhost(kind, x, y, fdir, data, key, zc);
+      return;
     }
     if(BEND.on && this._bendRigid == null){ const q = bendXY(x, y), La = hillLiftAt(x, y), qx = q.x, qy = q.y, r = bendTurn(x, y, Number.isFinite(fdir) ? fdir*Math.PI/2 : null); this._bendRigid = [qx - x + La, qy - y + La, r.c, r.s, x, y];   // (q read before bendTurn: bendXY's answer is one shared object)   // (the bend whole, the rise taken per point in W)
       try { return this.drawProp(g, kind, x, y, t, fdir, z, wheelPhase, colorSeed, data); } finally { this._bendRigid = null; } }
