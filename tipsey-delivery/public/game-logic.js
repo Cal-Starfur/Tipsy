@@ -2217,7 +2217,7 @@ const GD_MAKER = {
   ironclad: { head: 'ring', pauldron: 1.25, blocks: [['hip', -5, 3, 0.95, 0.9, 'joint'], ['waist', 3, 'zm+2', 0.72, 0.78, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 1.0, 'shell'], ['panel', 'sh-9', 'sh-1.5', 0.8, 1.02, 'light']] },
   silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
   noggin:   { face: 'eyes', body: 'display', capsule: true },
-  barrel:   { head: 'cube', hipMotors: true, capsule: true, motor: 1.9, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', -5, 0, 0.62, 0.7, 'joint'], ['taper', 0, 'sh', 0.62, 0.9, 'shell']], { depth: 0.72 }) },   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
+  barrel:   { head: 'cube', hipMotors: true, capsule: true, motor: 1.9, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', -5, 0, 0.62, 0.7, 'joint'], ['taper', 0, 'sh', 0.58, 0.74, 'shell']], { depth: 0.72 }) },   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
   stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', blocks: [['hip', -4, 4, 0.78, 0.75, 'joint'], ['box', 4, 'sh-4', 1.0, 0.82, 'shell'], ['top', 'sh-4', 'sh', 1.0, 0.82, 'joint']] }
 };
 const GD_BUILD_OF = new Map();
