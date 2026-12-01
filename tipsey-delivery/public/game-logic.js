@@ -153503,12 +153503,12 @@ class WorldScene extends Phaser.Scene {
    the front seats, facing forward -- its back, its cushion, the cushion's front -- painted back to front for the way the eye looks; no bulkhead
    behind the cab in theirs. The one in the back sits on it till they pull in) */
           if(kind === 'tweakervan'){ const sb = aB - 72, sa0 = aB - 66, sa1 = aB - 38, sz = z0 + 30, bA = -nearB*(iw - 4), bB = nearB*(iw - 4), frontSeen = P(ab, 0, sz).y > P(ab - 10, 0, sz).y;
-            const back = () => { QC([P(sb, bB, sz), P(sa0, bB, sz), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)].map((q, i) => q), 0x45464e);
-                                 QC([P(frontSeen ? sa0 : sb, bA, sz), P(frontSeen ? sa0 : sb, bB, sz), P(frontSeen ? sa0 : sb, bB, sz + 40), P(frontSeen ? sa0 : sb, bA, sz + 40)], frontSeen ? 0x55565e : 0x3c3d44);
-                                 QC([P(sb, bA, sz + 40), P(sa0, bA, sz + 40), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)], 0x5e5f67); };
-            const cushion = () => { QC([P(sa0, bA, sz), P(sa1, bA, sz), P(sa1, bB, sz), P(sa0, bB, sz)], 0x4e4f57);
-                                    if(frontSeen) QC([P(sa1, bA, sz - 10), P(sa1, bB, sz - 10), P(sa1, bB, sz), P(sa1, bA, sz)], 0x3a3b42);
-                                    QC([P(sa1 - 4, bA, z0), P(sa1 - 4, bB, z0), P(sa1 - 4, bB, sz - 10), P(sa1 - 4, bA, sz - 10)], 0x2a2b30); };   // (its base to the floor)
+            const back = () => { QC([P(sb, bB, sz), P(sa0, bB, sz), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)].map((q, i) => q), 0x7f715d);
+                                 QC([P(frontSeen ? sa0 : sb, bA, sz), P(frontSeen ? sa0 : sb, bB, sz), P(frontSeen ? sa0 : sb, bB, sz + 40), P(frontSeen ? sa0 : sb, bA, sz + 40)], frontSeen ? 0x96866f : 0x7f715d);
+                                 QC([P(sb, bA, sz + 40), P(sa0, bA, sz + 40), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)], 0xa39377); };
+            const cushion = () => { QC([P(sa0, bA, sz), P(sa1, bA, sz), P(sa1, bB, sz), P(sa0, bB, sz)], 0xa8977f);
+                                    if(frontSeen) QC([P(sa1, bA, sz - 10), P(sa1, bB, sz - 10), P(sa1, bB, sz), P(sa1, bA, sz)], 0x8f7f69);
+                                    QC([P(sa1 - 4, bA, z0), P(sa1 - 4, bB, z0), P(sa1 - 4, bB, sz - 10), P(sa1 - 4, bA, sz - 10)], 0x6e6252); };   // (its base to the floor)
             if(frontSeen){ back(); cushion(); } else { cushion(); back(); } }
           const IN = data.bayInside || data.rearInside; if(IN) IN(gc, { z: z0 }); }
         Q([P(aS0 - d, fb*1.001, s0), P(aS0, fb*1.001, s0), P(aS0, fb*1.001, s0 + 5), P(aS0 - d, fb*1.001, s0 + 5)], 0x34363a);   // (the floor's lip)
@@ -153634,12 +153634,12 @@ class WorldScene extends Phaser.Scene {
    the front seats, facing forward -- its back, its cushion, the cushion's front -- painted back to front for the way the eye looks; no bulkhead
    behind the cab in theirs. The one in the back sits on it till they pull in) */
           if(kind === 'tweakervan'){ const sb = aB - 72, sa0 = aB - 66, sa1 = aB - 38, sz = z0 + 30, bA = -nearB*(iw - 4), bB = nearB*(iw - 4), frontSeen = P(ab, 0, sz).y > P(ab - 10, 0, sz).y;
-            const back = () => { QC([P(sb, bB, sz), P(sa0, bB, sz), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)].map((q, i) => q), 0x45464e);
-                                 QC([P(frontSeen ? sa0 : sb, bA, sz), P(frontSeen ? sa0 : sb, bB, sz), P(frontSeen ? sa0 : sb, bB, sz + 40), P(frontSeen ? sa0 : sb, bA, sz + 40)], frontSeen ? 0x55565e : 0x3c3d44);
-                                 QC([P(sb, bA, sz + 40), P(sa0, bA, sz + 40), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)], 0x5e5f67); };
-            const cushion = () => { QC([P(sa0, bA, sz), P(sa1, bA, sz), P(sa1, bB, sz), P(sa0, bB, sz)], 0x4e4f57);
-                                    if(frontSeen) QC([P(sa1, bA, sz - 10), P(sa1, bB, sz - 10), P(sa1, bB, sz), P(sa1, bA, sz)], 0x3a3b42);
-                                    QC([P(sa1 - 4, bA, z0), P(sa1 - 4, bB, z0), P(sa1 - 4, bB, sz - 10), P(sa1 - 4, bA, sz - 10)], 0x2a2b30); };   // (its base to the floor)
+            const back = () => { QC([P(sb, bB, sz), P(sa0, bB, sz), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)].map((q, i) => q), 0x7f715d);
+                                 QC([P(frontSeen ? sa0 : sb, bA, sz), P(frontSeen ? sa0 : sb, bB, sz), P(frontSeen ? sa0 : sb, bB, sz + 40), P(frontSeen ? sa0 : sb, bA, sz + 40)], frontSeen ? 0x96866f : 0x7f715d);
+                                 QC([P(sb, bA, sz + 40), P(sa0, bA, sz + 40), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)], 0xa39377); };
+            const cushion = () => { QC([P(sa0, bA, sz), P(sa1, bA, sz), P(sa1, bB, sz), P(sa0, bB, sz)], 0xa8977f);
+                                    if(frontSeen) QC([P(sa1, bA, sz - 10), P(sa1, bB, sz - 10), P(sa1, bB, sz), P(sa1, bA, sz)], 0x8f7f69);
+                                    QC([P(sa1 - 4, bA, z0), P(sa1 - 4, bB, z0), P(sa1 - 4, bB, sz - 10), P(sa1 - 4, bA, sz - 10)], 0x6e6252); };   // (its base to the floor)
             if(frontSeen){ back(); cushion(); } else { cushion(); back(); } }
           if(data.rearInside) data.rearInside(gc, { z: z0 }); }
         for(const sb of (nearB > 0 ? [-1, 1] : [1, -1])){ const dA = -Math.sin(ph), dB = -sb*Math.cos(ph), w = hw*0.96, hb = sb*hw*0.98, ha = -hl - 0.4;
