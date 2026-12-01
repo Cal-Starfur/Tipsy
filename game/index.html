@@ -32890,7 +32890,29 @@ function walkinStreetBlock(x, y, r){
    has a word (the one speech card), and sees him out: he is carried along the room's own paths to the doorway and out through
    it, the worker a few steps behind to the door. From then on its door is locked to him (walkinLocked: it does not part, he is
    held at it, and told why). For the rest of this visit to the game: nothing is saved. */
-const WALKIN_BAN = { st: null, pk: null, s: null, pend: null, t: 0 };
+const WALKIN_BAN = { st: null, pk: null, s: null, pend: null, t: 0, down: null, dQ: null };
+/* THE ONE HE KNOCKED DOWN STEPS CLEAR OF THE MEETING (Sir, 2026-12-01, Tidewater Clocks: once up, the customer stood where they fell -- a
+   reach from him, toward the camera -- and hid his face from the keeper's word). Seen from the camera (screen across a - b, deeper a + b),
+   a body hides a face it stands in front of (more a + b) within a body or so across: the spot they stand at is clear of him, the keeper's
+   spot and the middle between them, else they walk (held: s._hold) to the nearest open spot that is, and stand watching till he is out */
+function walkinBanAsideOk(q, faces){ return faces.every(F => q[0] + q[1] < F[0] + F[1] - 12 || Math.abs((q[0] - q[1]) - (F[0] - F[1])) > 72); }
+function walkinBanAside(R, s, bot, to){
+  const m = s._m, pk = R.pk, G = walkinGrid(R), r = WALKIN_CLEAR - 3;
+  const faces = [bot, to, [(bot[0] + to[0])/2, (bot[1] + to[1])/2]];
+  if(walkinBanAsideOk([m.a, m.b], faces) && Math.hypot(m.a - to[0], m.b - to[1]) > WALKIN_GAP) return null;
+  const others = R.people.filter(o => o !== s && o._m && !o._gone).map(o => [o._m.a, o._m.b]);
+  const avoid = [[bot[0], bot[1], WALKIN_BOT + 14], [to[0], to[1], WALKIN_GAP]];
+  const away = Math.atan2(m.b - bot[1], m.a - bot[0]);
+  for(const rr of [60, 90, 120, 160, 210, 270, 340]) for(let k = 0; k < 16; k++){
+    const an = away + (k % 2 ? 1 : -1)*Math.ceil(k/2)*Math.PI/8, q = [m.a + Math.cos(an)*rr, m.b + Math.sin(an)*rr];
+    if(q[0] < 40 || q[1] < 40 || q[0] > pk.w - 40 || q[1] > pk.d - 40 || !walkinBanAsideOk(q, faces)) continue;
+    if(Math.hypot(q[0] - bot[0], q[1] - bot[1]) < WALKIN_BOT + 30 || Math.hypot(q[0] - to[0], q[1] - to[1]) < WALKIN_GAP + 10) continue;
+    if(others.some(o => Math.hypot(q[0] - o[0], q[1] - o[1]) < WALKIN_GAP) || !walkinClear(G, q, q, r, null)) continue;
+    const path = walkinPath(R, [m.a, m.b], q, avoid);
+    if(path) return walkinPoly([[m.a, m.b]].concat(path));
+  }
+  return null;
+}
 /* THE SHOPS' RULE (W34; Sir, 2026-11-18: "give the other shops the same knock-down rule. lets make it a general rule for these small
    shops"): every shop walk-in takes one knock-down and puts him out -- who sees him out (by: their staff ids, first choice first),
    who speaks and the line. A room may say its own on its pocket (ban, banBy, banSay: the museum, the tea house, the bookshop). Every
@@ -33013,7 +33035,7 @@ function walkinBanTick(scene, ow){
     if(scene._knockMeet || (scene._knocks || []).some(K => K.kind === 'walkin')) return;           // (they are up, and have said their piece)
     const R = pk._life, here = scene._inside === pk;
     const cand = R ? R.people.filter(s => !s._gone && s._m && !s.knock && !s._hold && !s._m.trip && s.look !== 'visitor') : [];
-    if(!here || !cand.length){ walkinBanMark(pk); B.pend = null; if(typeof tpToast === 'function') tpToast(shopGwNotWelcome(walkinPlaceName(pk))); return; }
+    if(!here || !cand.length){ walkinBanMark(pk); B.pend = null; B.down = null; if(typeof tpToast === 'function') tpToast(shopGwNotWelcome(walkinPlaceName(pk))); return; }
     if(ow.deck || ow.lift) return;
     const bot = { a: ow.px - pk.x0, b: ow.py - pk.y0 };
     /* (pk.banBy: who sees him out, first choice first -- the museum's desk; a shop's keeper) */
@@ -33026,8 +33048,12 @@ function walkinBanTick(scene, ow){
     let side = 1, okTo = null, okSide = null;
     const spotAt = (sd, tw) => { const an = (sd > 0 ? -Math.PI/4 : 3*Math.PI/4) + tw; return [bot.a + Math.cos(an)*MEET.gap, bot.b + Math.sin(an)*MEET.gap]; };
     const inRoom = to => to[0] > 30 && to[0] < pk.w - 30 && to[1] > 30 && to[1] < pk.d - 30 && walkinClear(G, [bot.a, bot.b], to, WALKIN_CLEAR - 3, null);
+    /* (and, first choice, not on the one he knocked down: the side away from where they got up -- they step clear the rest of the way) */
+    const dn = B.down && B.down._m && !B.down._gone && B.down !== cand[0] ? B.down._m : null, offDown = to => !dn || Math.hypot(to[0] - dn.a, to[1] - dn.b) > 2*WALKIN_GAP;
+    for(const pass of [offDown, () => true]){
     for(const tw of [0, -0.4, 0.4, -0.7, 0.7]){ for(const sd of [1, -1]){ const to = spotAt(sd, sd > 0 ? tw : -tw);
-      if(inRoom(to) && walkinClear(G, to, [Math.min(pk.w - 1, to[0] + 50), Math.min(pk.d - 1, to[1] + 50)], WALKIN_CLEAR - 3, null)){ okTo = to; okSide = sd; break; } } if(okTo) break; }
+      if(pass(to) && inRoom(to) && walkinClear(G, to, [Math.min(pk.w - 1, to[0] + 50), Math.min(pk.d - 1, to[1] + 50)], WALKIN_CLEAR - 3, null)){ okTo = to; okSide = sd; break; } } if(okTo) break; }
+    if(okTo) break; }
     if(!okTo) for(const sd of [1, -1]) if(inRoom(spotAt(sd, 0))){ okSide = sd; break; }
     if(okSide != null) side = okSide;
     const from = { x: pk.x0 + m.a, y: pk.y0 + m.b }, M = meetWalk(ow, from, t, side, scene);
@@ -33035,10 +33061,17 @@ function walkinBanTick(scene, ow){
       M.faceTh = meetCheat(Math.atan2(ow.py - M.to.y, ow.px - M.to.x)); M.botTh = meetCheat(Math.atan2(M.to.y - ow.py, M.to.x - ow.px)); }
     const to = [M.to.x - pk.x0, M.to.y - pk.y0], path = walkinPath(R, [m.a, m.b], to, walkinAvoid(R, s, null, true)) || [to];
     B.pk = pk; B.s = s; B.M = M; B.Q = walkinPoly([[m.a, m.b]].concat(path)); B.face = M.faceTh; B.t = t; B.st = 'come'; s._hold = true; m.path = null; m.beat = null;
+    /* (the one he knocked down: out of the way of the two faces, walkinBanAside) */
+    const D = B.down; B.dQ = null;
+    if(D && D !== s && D._m && !D._gone && !D.knock && !D._m.trip){ B.dQ = walkinBanAside(R, D, [bot.a, bot.b], to); if(B.dQ){ D._hold = true; D._m.path = null; D._m.beat = null; B.dT = t; } }
+    if(!B.dQ) B.down = null;
     return;
   }
   const pk = B.pk, s = B.s, m = s._m, R = pk._life;
-  if(!m || s._gone || !R){ walkinBanRelease(s, t); walkinBanMark(pk); B.st = null; B.pend = null; return; }
+  const downOff = () => { if(B.down) walkinBanRelease(B.down, t); B.down = null; B.dQ = null; };
+  if(!m || s._gone || !R){ walkinBanRelease(s, t); downOff(); walkinBanMark(pk); B.st = null; B.pend = null; return; }
+  /* (they walk clear and stand watching him: walkinBanAside's way) */
+  if(B.dQ && B.down){ const D = B.down; if(!D._m || D._gone) downOff(); else walkinBanMove(D, B.dQ, (t - B.dT)*PEOPLE_WALK_V, Math.atan2(ow.py - pk.y0 - D._m.b, ow.px - pk.x0 - D._m.a)); }
   const at = () => ({ x: pk.x0 + m.a, y: pk.y0 + m.b, z: 0 });
   if(B.st === 'come'){
     meetTick(scene, ow, B.M);
@@ -33068,7 +33101,7 @@ function walkinBanTick(scene, ow){
       ow.px = pk.x0 + p.a; ow.py = pk.y0 + p.b; ow.vel = 0; ow.yaw = p.th; scene.botX = ow.px; scene.botY = ow.py;
       if(d < B.Qb.len + 400) return;
     }
-    walkinBanRelease(s, t); B.st = null; B.pend = null; B.s = null;
+    walkinBanRelease(s, t); downOff(); B.st = null; B.pend = null; B.s = null;
     if(typeof tpToast === 'function') tpToast(walkinPlaceName(pk) + " won't have you back.");
   }
 }
@@ -124349,7 +124382,7 @@ CITY_PEOPLE.add({ name: 'walk-in staff', where: 'Pelican Drug, Seabreeze Trophie
        they were knocked down at the room's own place off the map: they vanished and came back, never seen to fall -- Sir, 2026-11-19, the
        roastery: "the customer didnt fall over") */
     make(p, scene){ const L = cpLook(p); return { pk: scene._inside, look: cpLookPlain(L), uni: L.uniform, mood: p.kind === 'visitor' || Math.random() < 0.5 ? 'polite' : 'mad' }; },
-    done(K, p, scene){ if(K && scene._inside) WALKIN_BAN.pend = scene._inside; } },
+    done(K, p, scene){ if(K && scene._inside){ WALKIN_BAN.pend = scene._inside; WALKIN_BAN.down = p.ref; } } },
   each(scene, t, fn){
     for(const s of WALKIN_STAFF){
       const pk = walkinStaffPocket(s);
