@@ -7427,23 +7427,6 @@ function showroomButton(scene){
   if(b.style.display !== '') b.style.display = '';
 }
 
-/* THE FACTORY BUTTON (Sir, 2026-11-19: Kickstand Scooter Co. stands in the Warehouse District, still behind the hood lock): shown while the debug
-   switch is on, it lifts the hood lock for this session and stands him at the factory's truck gate, on the street, facing in */
-function factoryButton(scene){
-  let b = document.getElementById('facGo');
-  const want = !!OW_DBG && !!(scene && scene.ow && scene.ow.on) && !document.body.classList.contains('tpGarage');
-  if(!want){ if(b) b.style.display = 'none'; return; }
-  if(!b){
-    b = document.createElement('button');
-    b.id = 'facGo'; b.textContent = 'Factory';
-    b.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:100000;height:40px;padding:0 16px;border-radius:20px;border:0;' +
-      'background:rgba(20,22,26,.86);color:#ffb36b;font:700 14px system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4)';
-    b.onclick = e => { e.stopPropagation(); HOOD_LOCK.active = false; owStandUpAt(scene, (FAC.gate[0] + FAC.gate[1])/2, FAC.Y1 + 220, -Math.PI/2); if(typeof owDbgToast === 'function') owDbgToast('Kickstand Scooter Co.: the hood lock is off till reload'); };
-    document.body.appendChild(b);
-  }
-  if(b.style.display !== '') b.style.display = '';
-}
-
 /* Confirmation, so five taps that did nothing visible are not mistaken
    for five taps that failed. Self-removing, no state. */
 function owDbgToast(msg){
@@ -172733,7 +172716,6 @@ class WorldScene extends Phaser.Scene {
       try { if(new URLSearchParams(location.search).get('showroom') === '1') this.showroomOpen(); } catch(e){}
     }
     showroomButton(this);
-    factoryButton(this);
     if(this._sr){ this.showroomFrame(t, dt); return; }
     /* commit last frame's camera ease (see ONE CAMERA PER FRAME in
        drawRobot) before anything this frame projects. If a snap wrote
