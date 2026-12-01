@@ -182660,7 +182660,7 @@ function csZ(x, y){ return typeof sierraZ === "function" ? sierraZ(x, y) : 0; }
    wrists), FLOW (a rhythm), WIDE (two or three far apart, a big swing: carry speed across the road) -- with a breather between,
    and the line they weave about drifting across the road from one stretch to the next, so the flags are not always either side
    of the middle. Each gate: vc where its flag stands, pass the side it is passed on (-1 its left: RED, +1 its right: BLUE),
-   alternating; the flag stands off the line on the side away from the pass, so it is a weave. Seeded per leg: the same course
+   alternating; the flag stands off the line on the side it is passed, so he swings out round each one: a weave. Seeded per leg: the same course
    every run, the map's included. */
 const CS_STRETCH = {
   tight: { n: [3, 4], sp: [360, 430], sw: [55, 80] },
@@ -182682,7 +182682,7 @@ function csGatePlan(){
       const n = Math.round(rin(S.n)), sw = rin(S.sw);
       base = Math.max(-(lim - sw), Math.min(lim - sw, base + (rr() - 0.5)*260));   // (the line drifts across the road)
       for(let i = 0; i < n && u <= L.to - G.tail; i++){
-        if(!jumps.some(j => Math.abs(u - j) < G.clear)){ out.push({ leg: k, u, vc: base - pass*sw, pass }); pass = -pass; }
+        if(!jumps.some(j => Math.abs(u - j) < G.clear)){ out.push({ leg: k, u, vc: base + pass*sw, pass }); pass = -pass; }   // (the flag out on the side he passes it: round its outside, a weave -- Sir, 2026-12-01: "they just drive in between these gates and don't go around them")
         u += rin(S.sp);
       }
       u += 120 + rr()*260;                                                   // a breather before the next stretch
