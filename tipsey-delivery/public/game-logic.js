@@ -4168,7 +4168,7 @@ const FLEET_CLASSES = {
   walk:  { name: "Sidewalk robots",   bay: "station" },
   road:  { name: "Road vehicles",     bay: "road" },
   heavy: { name: "Heavy vehicles",    bay: "heavy" },
-  site:  { name: "Site machines",     bay: "shed" },
+  site:  { name: "Warehouse robots",  bay: "shed" },   // (Sir, 2026-12-01: "Warehouse Robots")
   rotor: { name: "Drones and air taxi", bay: "hangar" },
   wing:  { name: "Fixed-wing drones", bay: "planeHangar" },
   sail:  { name: "Boats",             bay: "boathouse" }
