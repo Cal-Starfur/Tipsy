@@ -125287,7 +125287,10 @@ function twkFinish(as){
   if(R.won && Hs){ R.won = null; twkCopsCall(scene);
     if(R.lurk && tpProfile){ const J = tpProfile.twkJailed || (tpProfile.twkJailed = []); if(!J.includes(R.lurk.d)) J.push(R.lurk.d); tpSaveProfile(); } }   // (that gang to jail: never back)
   const dir = (G.x - Hs.gate.x)*Hs.T.x + (G.y - Hs.gate.y)*Hs.T.y >= 0 ? 1 : -1, lane = edgePt(Hs.e, Hs.al, 100);
-  const away = (from, th0, v) => ({ pts: [{ x: from.x, y: from.y }, { x: lane.x + Hs.T.x*dir*120, y: lane.y + Hs.T.y*dir*120 }, { x: lane.x + Hs.T.x*dir*2600, y: lane.y + Hs.T.y*dir*2600 }], t0: now + 500, v, th0 });
+  /* (out onto the pavement a step on from where he stands, never back past it -- Sir, 2026-12-01: "gideon does a weird walk off he goes one direction
+     then back the other way": the first point was 120 along from the gate, behind him when he stood further on than that) */
+  const away = (from, th0, v) => { const a = (from.x - lane.x)*Hs.T.x + (from.y - lane.y)*Hs.T.y, a1 = a + dir*60, a2 = Math.max(a*dir + 2600, 2600)*dir;
+    return { pts: [{ x: from.x, y: from.y }, { x: lane.x + Hs.T.x*a1, y: lane.y + Hs.T.y*a1 }, { x: lane.x + Hs.T.x*a2, y: lane.y + Hs.T.y*a2 }], t0: now + 500, v, th0 }; };
   if(as === 'gideon'){
     /* (playing on as Gideon: he stays the player where he stands; Tipsey rolls off home along the pavement) */
     const Tp = { x: T.x, y: T.y, th: T.th };
