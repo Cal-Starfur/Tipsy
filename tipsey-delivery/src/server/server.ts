@@ -603,7 +603,7 @@ const SKIN_LABELS: {[skinId: string]: string} = {
   'palm-camo': 'Palm Camo',
   'gold-rush': 'Gold Rush',
   'fire-chief': 'Fire Chief',
-  'cone-dodger': 'Cone Dodger',
+  'cone-dodger': 'Downhill Racer',
   'porch-pirate': 'Porch Pirate',
   medic: 'Medic',
   neighbourly: 'Neighbourly',

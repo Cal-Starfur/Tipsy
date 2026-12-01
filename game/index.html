@@ -178692,6 +178692,16 @@ const HULL_PRINTS = {
       const [a, b] = L.face(4), m = (a + b)/2;
       st(L.side, (u0, u1) => _prRect(m + Math.min(u0, u1), 13, m + Math.max(u0, u1), L.H + 1));
     } },
+  /* DOWNHILL RACER (the Cone Slalom's prize, Sir, 2026-12-01: "it should be a racing skin"): a checkered band two rows deep right
+     round the body, and a checkered strip over the lid nose to tail */
+  finish: { id: 'finish', seed: 0xf1e,
+    build(L){
+      const WH = [0xd9d6cc, 0xf6f4ee], BK = [0x0f0f12, 0x1c1d22];
+      if(L.part === 'lid'){ for(let a = -40, i = 0; a < 40; a += 6, i++) for(const [u0, u1, r] of [[-6, 0, 0], [0, 6, 1]]) L.top.push({ c: (i + r) % 2 ? BK : WH, pts: _prRect(a, u0, Math.min(40, a + 6), u1) }); return; }
+      for(let k = 0; k < L.ring.length; k++){ const [a, b] = L.face(k), n = Math.max(1, Math.round((b - a)/6));
+        for(let i = 0; i < n; i++){ const x0 = a + (b - a)*i/n, x1 = a + (b - a)*(i + 1)/n;
+          for(const [z0, z1, r] of [[14, 18, 0], [18, 22, 1]]) L.side.push({ c: (i + r) % 2 ? BK : WH, pts: _prRect(x0, z0, x1, z1) }); } }
+    } },
   /* RACING STRIPE: the Kart Works' white stripe with black pinstripes over the lid and down his nose and back, and a white
      roundel with a black 4 on each flank (NUMBER 4 BUILDS A WINNER) */
   kartstripe: { id: 'kartstripe', seed: 0x4b4,
@@ -178808,15 +178818,18 @@ const SK_GOLD_RUSH = {
 /* CONE DODGER -- traffic orange straight off the CONE constant
    (body:0xff7a1a), so the skin and the hazard it is named for share a colour
    family, with a white-over-black hazard band. */
+/* DOWNHILL RACER (was Cone Dodger's high-viz orange; Sir, 2026-12-01: "it doesn't make sense to be the cone color it should be a racing
+   skin"): the Cone Slalom's prize, now a race down Sierra Vista. Gunmetal, a racing-red band, a checkered band round him and over
+   his lid (print 'finish'), red hubs, a chequered flag on his pole. Its id stays 'cone-dodger' (the saves' and the server's) */
 const SK_CONE_DODGER = {
-  bodyTop:0xff8a2a, bodyRight:0xe06a10, bodyLeft:0xa84a08, outline:0x3a1c05,
-  stripe:0xf4f2ec, stripeDk:0xcfccc2,
-  stripe2:0x1e1a16, stripe2Dk:0x0f0d0a,
-  lidInner:0xf4f2ec, belly:0x3a1c05,
-  wheelHubFace:0x3a1c05, wheelHub:0xff8a2a,
+  bodyTop:0x343941, bodyRight:0x282c33, bodyLeft:0x1c1f24, outline:0x0c0d10,
+  stripe:0xd0142f, stripeDk:0x8f0b20,
+  stripe2:0xf6f4ee, stripe2Dk:0xd9d6cc,
+  lidInner:0xd0142f, belly:0x0c0d10,
+  wheelHubFace:0xd0142f, wheelHub:0xf6f4ee,
   eye:0xfff0d0, eyeAlert:0xffffff,
-  flag:0xf4f2ec, flagPole:0x3a1c05,
-  print:'hazard', skinTop:'sk-cone'
+  flag:0xf6f4ee, flagPole:0x0c0d10,
+  print:'finish', skinTop:'checker'
 };
 
 /* PORCH PIRATE -- the package thief, wearing it proudly. Weathered black hull,
@@ -193814,8 +193827,8 @@ const TP_SKINS = [
     filter:"hue-rotate(-15deg) saturate(1.8) brightness(0.95)", desc:"Cleared all ten hydrants without a scratch. Wears the color to prove it." },
   { skinId:"daredevil",      displayName:"Daredevil",       unlockType:"achievement",  trophyId:"stunt-jump",
     filter:"saturate(0.4) brightness(1.25) contrast(1.1)", desc:"White leather, blue stars, no fear. Earned on the stunt jump, not the hydrants." },
-  { skinId:"cone-dodger",    displayName:"Cone Dodger",     unlockType:"achievement",  trophyId:"slalom-master",
-    filter:"saturate(1.7) contrast(1.15) brightness(1.05)", desc:"Weaves through cones like they're standing still. High-viz paint to match." },
+  { skinId:"cone-dodger",    displayName:"Downhill Racer",  unlockType:"achievement",  trophyId:"slalom-master",
+    filter:"grayscale(0.6) brightness(0.75) contrast(1.2)", desc:"Beat Sprocket down Sierra Vista. Gunmetal, racing red and checkers, lid to wheels." },
   { skinId:"porch-pirate",   displayName:"Porch Pirate",   unlockType:"purchase",     priceCents:2000,
     filter:"none", desc:"Flies the black flag. The package was already on the porch." },
   { skinId:"medic",          displayName:"Medic",          unlockType:"achievement",  trophyId:"heart-hero",
@@ -194024,7 +194037,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("kart-winner")) ? 1 : 0, target:1}) },
   { id:"luna-favour", name:"One of Us", desc:"Get Luna's uniform from Sierra Vista to American Gothic without blowing her cover.", tier:"silver", reward:"goth",
     progress:(h,t,missions)=>({current: (missions && missions.has("goth-uniform")) ? 1 : 0, target:1}) },
-  { id:"slalom-master", name:"Slalom Master", desc:"Finish the \"Cone Slalom\" side mission in under 60 seconds.", tier:"silver", reward:"cone-dodger",
+  { id:"slalom-master", name:"Slalom Master", desc:"Beat Sprocket to the bottom of Sierra Vista in the Cone Slalom.", tier:"silver", reward:"cone-dodger",
     progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },
 ];
 
