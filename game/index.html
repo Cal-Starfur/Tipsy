@@ -4757,6 +4757,174 @@ function walkPlanOf(hz, dog){
   }
   return (hz._plan = { pts, T, seed });
 }
+/* WILLIAM ROAMS HIS HOOD (Sir, 2026-12-01: "while returning mango William keeps kicking me over let's give him a bigger area so
+   he's not always hanging out in front of this house" ... "No let him roam the flats freely"). He used to pace one frontage, so one
+   house always had him at its gate. Now he wanders his whole district (The Flats' is all of it): round the blocks on the pavement at
+   WILLIAM_ROAM.lat out from the building line, round the corners (natLeg's curve), over the streets at the corners (a look first),
+   stepping out a lane round anything standing on his line (a lamp, a bin, a palm). The way is a walk over the district's corners
+   (a side all pavement, or a crossing that is street and pavement only), picked off his own seed, leaning to corners he has been to
+   least, `legs` of it and home the short way: a pure function of time, as every walker's is. The frame is his own (a along DIRV[f],
+   b along the next), so the hunt, the draw and the contact pass read it as they read the frontage walk. He is no longer found by his
+   frontage: cityFurnitureNear (contact) and queueCityFurniture find him where he is (wmRoamNear, wmRoamOnBlock). */
+const WILLIAM_ROAM = { lat: 2.5, lanes: [2.5, 1.5, 3.5, 0.5], clear: 22, ramp: 70, legs: 60, crossMax: 1500, lookMs: [600, 1400],
+                       stops: 8, stopMs: [1400, 3200] };   // (lat, lanes: in T2s out from the building line)
+function williamRoamOf(hz){
+  if(hz._wroam !== undefined) return hz._wroam;
+  const grid = _oneCityGrid;
+  if(hz.cfI === undefined || hz.wx === undefined || !grid || !grid.blockByIJ) return null;   // (not yet: asked again)
+  hz._wroam = null;
+  const home = grid.blockByIJ.get(hz.cfI + "," + hz.cfJ);
+  if(!home) return null;
+  const L0 = WILLIAM_ROAM, L = Object.assign({}, L0, { lat: L0.lat*T2, lanes: L0.lanes.map(k => k*T2) }), lat = L.lat;
+  const fq = ((Math.round(hz.f || 0) % 4) + 4) % 4, hdv = DIRV[fq], hrv = DIRV[(fq + 1) % 4];
+  const dc = Math.floor(hz.cfI / DISTRICT_W), dr = Math.floor(hz.cfJ / DISTRICT_H);
+  const blocks = grid.blocks.filter(b => Math.floor(b.i / DISTRICT_W) === dc && Math.floor(b.j / DISTRICT_H) === dr);
+  let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+  for(const b of blocks){ bx0 = Math.min(bx0, b.x0); bx1 = Math.max(bx1, b.x1); by0 = Math.min(by0, b.y0); by1 = Math.max(by1, b.y1); }
+  /* what stands on the pavement: the still props */
+  const still = [];
+  for(const pr of cityFurnitureNear(grid, (bx0 + bx1)/2, (by0 + by1)/2, (bx1 - bx0 + by1 - by0)/2 + 4*T2, [])){
+    const r = OW_HZ_R[pr.type];
+    if(r === undefined || pr === hz || pr.walkS1 > pr.walkS0 || pr.type === "people" || pr.type === "dog" || pr.type === "william" || (pr.type === "robot" && pr.roving)) continue;
+    still.push({ x: pr.wx, y: pr.wy, r });
+  }
+  const cls = (x, y) => grid.classify(x, y);
+  const sideW = (es, k, s, l) => { const e = es[k]; return { x: e.ox + e.dv.x*s + e.rv.x*l, y: e.oy + e.dv.y*s + e.rv.y*l }; };
+  /* a side's walk from s0 to s1 (s0 < s1), stepping round what is on its line: world points */
+  const sideRun = (es, k, s0, s1) => {
+    const e = es[k], hits = [];
+    for(const p of still){ const s = (p.x - e.ox)*e.dv.x + (p.y - e.oy)*e.dv.y, l = (p.x - e.ox)*e.rv.x + (p.y - e.oy)*e.rv.y;
+      if(s > s0 - 60 && s < s1 + 60 && l > 0 && l < 4*T2 + 30) hits.push({ s, l, r: p.r }); }
+    const on = (la, a0, a1) => hits.some(h => h.s + h.r + L.clear > a0 && h.s - h.r - L.clear < a1 && Math.abs(h.l - la) < h.r + L.clear);
+    const groups = [];
+    for(const h of hits.filter(h => Math.abs(h.l - lat) < h.r + L.clear).sort((p, q) => p.s - q.s)){
+      const g0 = h.s - h.r - L.clear, g1 = h.s + h.r + L.clear, last = groups[groups.length - 1];
+      if(last && g0 <= last.s1 + L.ramp*2) last.s1 = Math.max(last.s1, g1); else groups.push({ s0: g0, s1: g1 });
+    }
+    const out = [];
+    for(const gp of groups){
+      if(gp.s0 - L.ramp < s0 || gp.s1 + L.ramp > s1) continue;          // (at a corner: the corner's curve takes him round)
+      const la = L.lanes.slice(1).find(c => !on(c, gp.s0 - L.ramp, gp.s1 + L.ramp));
+      if(la === undefined) continue;
+      out.push({ s: gp.s0 - L.ramp, l: lat }, { s: gp.s0, l: la }, { s: gp.s1, l: la }, { s: gp.s1 + L.ramp, l: lat });
+    }
+    return out.map(q => sideW(es, k, q.s, q.l));
+  };
+  /* the corners (node b*4 + k: the end of side k) and the ways between them */
+  const N = [], adj = [], ES = blocks.map(blockEdgesOf);
+  blocks.forEach((b, n) => { for(let k = 0; k < 4; k++){ N[n*4 + k] = sideW(ES[n], k, ES[n][k].len + lat, lat); adj[n*4 + k] = []; } });
+  const okSide = (es, k) => { for(let s = -lat; s <= es[k].len + lat + 0.1; s += T2) if(cls(sideW(es, k, s, lat).x, sideW(es, k, s, lat).y) !== "sidewalk") return false; return true; };
+  blocks.forEach((b, n) => { const es = ES[n];
+    for(let k = 0; k < 4; k++){
+      if(!okSide(es, k)) continue;
+      const a = n*4 + (k + 3) % 4, z = n*4 + k, run = sideRun(es, k, -lat, es[k].len + lat);
+      adj[a].push({ to: z, pts: [...run, N[z]] });
+      adj[z].push({ to: a, pts: [...run.slice().reverse(), N[a]] });
+    } });
+  const usable = i => adj[i].length > 0;
+  for(let i = 0; i < N.length; i++){
+    if(!usable(i)) continue;
+    const best = [null, null, null, null];
+    for(let j = 0; j < N.length; j++){
+      if(j === i || (j >> 2) === (i >> 2) || !usable(j)) continue;
+      const dx = N[j].x - N[i].x, dy = N[j].y - N[i].y, d = Math.abs(dx) + Math.abs(dy);
+      if(d > L.crossMax || (Math.abs(dx) > 4 && Math.abs(dy) > 4)) continue;
+      const dir = Math.abs(dx) > 4 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
+      if(!best[dir] || d < best[dir].d) best[dir] = { j, d };
+    }
+    for(const bd of best){
+      if(!bd || bd.j < i) continue;                                       // (each crossing once, both ways)
+      const A = N[i], B = N[bd.j];
+      let road = false, ok = true;
+      for(let s = 46; s < bd.d; s += 46){ const c = cls(A.x + (B.x - A.x)*s/bd.d, A.y + (B.y - A.y)*s/bd.d);
+        if(c === "road") road = true; else if(c !== "sidewalk"){ ok = false; break; } }
+      if(!ok || !road) continue;
+      adj[i].push({ to: bd.j, pts: [B], cross: true });
+      adj[bd.j].push({ to: i, pts: [A], cross: true });
+    }
+  }
+  /* his spot on his own side, and off it to a corner of it */
+  const hn = blocks.indexOf(home), hf = hz.cfFi;
+  if(hn < 0 || !okSide(ES[hn], hf)) return null;
+  const eh = ES[hn][hf], sh = (hz.wx - eh.ox)*eh.dv.x + (hz.wy - eh.oy)*eh.dv.y, spot = sideW(ES[hn], hf, sh, lat);
+  const R = mulberry32(((hz.williamSeed || 0) ^ 0xb10c) >>> 0), rr = (x0, x1) => x0 + R()*(x1 - x0);
+  const fwd = R() < 0.5, n0 = hn*4 + (fwd ? hf : (hf + 3) % 4);
+  const out = fwd ? [...sideRun(ES[hn], hf, sh, eh.len + lat), N[n0]] : [...sideRun(ES[hn], hf, -lat, sh).reverse(), N[n0]];
+  const W = [{ p: spot }], visits = new Map();
+  const go = (pts, cross) => { if(cross) W[W.length - 1].look = true; for(const p of pts) W.push({ p }); };
+  go(out);
+  let cur = n0, prev = -1;
+  for(let leg = 0; leg < L.legs; leg++){
+    let opts = adj[cur].filter(o => o.to !== prev);
+    if(!opts.length) opts = adj[cur];
+    if(!opts.length) break;
+    const wts = opts.map(o => 1/(1 + (visits.get(o.to) || 0))), tot = wts.reduce((p, q) => p + q, 0);
+    let x = R()*tot, o = opts[opts.length - 1];
+    for(let k = 0; k < opts.length; k++){ x -= wts[k]; if(x <= 0){ o = opts[k]; break; } }
+    go(o.pts, o.cross); visits.set(o.to, (visits.get(o.to) || 0) + 1); prev = cur; cur = o.to;
+  }
+  /* home the short way (fewest corners), then back along his side to his spot */
+  const from = new Map([[cur, null]]), q = [cur];
+  while(q.length && !from.has(n0)){ const i = q.shift(); for(const o of adj[i]) if(!from.has(o.to)){ from.set(o.to, { i, o }); q.push(o.to); } }
+  if(from.has(n0)){ const path = []; for(let i = n0; from.get(i); i = from.get(i).i) path.unshift(from.get(i).o); for(const o of path) go(o.pts, o.cross); }
+  else return null;
+  go([...out.slice(0, -1).reverse(), spot]);
+  const pts = W.map(w => { const ex = w.p.x - hz.wx, ey = w.p.y - hz.wy; return { a: ex*hdv.x + ey*hdv.y, b: ex*hrv.x + ey*hrv.y, wait: w.look ? rr(L.lookMs[0], L.lookMs[1]) : 0 }; });
+  /* a few stops on the way: a look across the road */
+  for(let n = 0; n < L.stops; n++){ const i = 1 + Math.floor(R()*(pts.length - 2)), qq = pts[i], o = pts[i - 1];
+    if(qq.wait || o.wait || Math.hypot(qq.a - o.a, qq.b - o.b) < 300) continue;
+    const k = 0.3 + R()*0.4, sp = { a: o.a + (qq.a - o.a)*k, b: o.b + (qq.b - o.b)*k, wait: rr(L.stopMs[0], L.stopMs[1]) };
+    const wx = hz.wx + hdv.x*sp.a + hrv.x*sp.b, wy = hz.wy + hdv.y*sp.a + hrv.y*sp.b;
+    let nb = null, nd = Infinity;
+    for(const b of blocks){ const ox = wx - Math.max(b.x0, Math.min(b.x1, wx)), oy = wy - Math.max(b.y0, Math.min(b.y1, wy)), d = Math.hypot(ox, oy); if(d < nd){ nd = d; nb = { ox, oy }; } }
+    sp.face = Math.atan2(nb.ox*hrv.x + nb.oy*hrv.y, nb.ox*hdv.x + nb.oy*hdv.y);      // faced out to the road
+    pts.splice(i, 0, sp); }
+  const V = PEOPLE_WALK_V*natPace((hz.williamSeed || 0) >>> 0);
+  let T = 0;
+  for(let i = 0; i < pts.length; i++){ if(i) T += Math.hypot(pts[i].a - pts[i - 1].a, pts[i].b - pts[i - 1].b)/V; pts[i].t = T; T += pts[i].wait || 0; }
+  return (hz._wroam = { pts, T: T + 1, seed: (hz.peopleSeed || 0) >>> 0, blocks });
+}
+/* the roaming William of the district round (x, y), built on first ask (null where the district has none) */
+let WM_NOW = 0;   // the sim's clock (owStep's hazard pass sets it): where a roamer is, for the contact pass
+function wmRoamEnsure(grid, x, y){
+  const M = grid._wmRoam || (grid._wmRoam = new Map());
+  const dc = Math.max(0, Math.min(DISTRICT_COLS - 1, Math.floor(Math.round(x/BLOCK)/DISTRICT_W))), dr = Math.max(0, Math.min(DISTRICT_ROWS - 1, Math.floor(Math.round(y/BLOCK)/DISTRICT_H)));
+  const d = dr*DISTRICT_COLS + dc;
+  if(M.has(d)) return M.get(d);
+  M.set(d, null);                                  // (asked while building: none yet)
+  const pk = cityWilliamPick(grid, d), blk = pk && grid.blockByIJ && grid.blockByIJ.get(pk.i + "," + pk.j);
+  const cp = blk ? cityFurnitureForEdgeCached(grid, { blk, fi: pk.fi }).find(p => p.type === "william") : null;
+  if(cp && williamRoamOf(cp)){ M.set(d, cp); return cp; }
+  if(!_oneCityGrid) M.delete(d);                    // (too early: asked again)
+  return null;
+}
+/* where a roamer is at t (cached a frame) */
+function wmRoamAt(cp, t){
+  if(cp._wpT !== t){ cp._wpT = t; cp._wp = hazWorldAt(t, cp); }
+  return cp._wp;
+}
+/* the roamers within R of (x, y) now (the contact pass) */
+function wmRoamNear(grid, x, y, R, out){
+  wmRoamEnsure(grid, x, y);
+  for(const cp of grid._wmRoam.values()){
+    if(!cp || cp.taken) continue;
+    const p = wmRoamAt(cp, WM_NOW);
+    if(p && Math.abs(p.x - x) + Math.abs(p.y - y) <= R && !out.includes(cp)) out.push(cp);
+  }
+  return out;
+}
+/* the roamer standing on blk at t, for its block's furniture queue: [] or [him] */
+function wmRoamOnBlock(grid, blk, t){
+  const cp = wmRoamEnsure(grid, (blk.x0 + blk.x1)/2, (blk.y0 + blk.y1)/2);
+  if(!cp || cp.taken) return [];
+  if(cp._wbT !== t){
+    cp._wbT = t; cp._wb = null;
+    const p = wmRoamAt(cp, t);
+    if(p){ let nd = Infinity;
+      for(const b of cp._wroam.blocks){ const d = Math.hypot(p.x - Math.max(b.x0, Math.min(b.x1, p.x)), p.y - Math.max(b.y0, Math.min(b.y1, p.y))); if(d < nd){ nd = d; cp._wb = b; } } }
+  }
+  return cp._wb === blk ? [cp] : [];
+}
 /* where a plan has them at time u (ms into it): { a, b, ang (heading in the
    prop frame, 0 = +a), walk, hidden } */
 function walkPlanAt(pl, u, sway){
@@ -4905,6 +5073,8 @@ function peopleSpotAtRaw(tms, hz){
      downstream needs to know which mode produced it. No range (or a
      range that collapsed to a point, see spawn branch) falls through
      to the original idle wander unchanged. */
+  if(hz && hz.type === "william"){ const wl = williamRoamOf(hz);
+    if(wl){ const q = walkPlanAt(wl, tms + (seed % 100000), true); return { a: q.a, b: q.b, th: q.ang - Math.PI/2, walk: q.walk }; } }
   { const pl = hz && hz.type !== "william" ? walkPlanOf(hz, false) : null;
     if(pl){ const q = walkPlanAt(pl, tms + (seed % 100000), true);
       return { a: q.a, b: q.hidden ? q.b : q.b + detourBAt(hz, q.a), th: q.ang - Math.PI/2, walk: q.walk, hidden: q.hidden,
@@ -49644,6 +49814,7 @@ function cityFurnitureNear(grid, x, y, R, out, contact = false){
   out.length = 0;
   if(!grid || !grid.blocks) return out;
   cityFurnEdgeIndex(grid);
+  if(contact) wmRoamEnsure(grid, x, y);                          // (his district's William: found where he is, below)
   const ents = manhattanQuery(grid._cfHash, x, y, R + BLOCK, []);
   if(contact) for(const ent of manhattanQuery(grid._cfExtHash, x, y, R + BLOCK, [])) ents.push(ent);
   for(const ent of ents){
@@ -49652,6 +49823,7 @@ function cityFurnitureNear(grid, x, y, R, out, contact = false){
       /* (no delivery robot of the city's parked or roving by the Tweakers' house -- Sir, 2026-12-01, "lets get rid of this bot from here": one
          stood at their gate, a second Tipsey at the scene of the standoff, the fight and his rescue) */
       if(cfTwkNoBot(pr)) continue;
+      if(pr._wroam) continue;                                   // a roaming William is not at his frontage (WILLIAM_ROAM)
       if(Math.abs(pr.wx - x) + Math.abs(pr.wy - y) <= R){ out.push(pr); continue; }
       /* A WALKER IS NOT AT ITS ANCHOR. City walkers (people, dogs, roving
          robots) stroll the whole frontage -- up to ~3,000 units from the
@@ -49675,6 +49847,7 @@ function cityFurnitureNear(grid, x, y, R, out, contact = false){
       if(ddx + ddy <= R + 300) out.push(pr);
     }
   }
+  if(contact) wmRoamNear(grid, x, y, R + 300, out);
   return out;
 }
 /* ?cf=1 arms the render pass for a look on-device. Default OFF while the
@@ -141553,9 +141726,9 @@ class WorldScene extends Phaser.Scene {
        keyed at its middle sorted after a passer-by walking past the airfield terminal and painted over them. One clock for the
        key, the screen gate, the corridor test and the draw: every walker, jogger, dog and its owner keyed where they stand. */
     const t = this._matT !== undefined ? this._matT : this.time.now;
-    for(let fi = 0; fi < 4; fi++){
-      for(const cp of cityFurnitureForEdgeCached(grid, { blk, fi })){
-        if(GROUND_KINDS_CF[cp.type] || cp.taken || cfTwkNoBot(cp)) continue;
+    for(let fi = 0; fi < 5; fi++){
+      for(const cp of (fi < 4 ? cityFurnitureForEdgeCached(grid, { blk, fi }) : wmRoamOnBlock(grid, blk, t))){   // (5th: a roaming William standing on it, WILLIAM_ROAM)
+        if(GROUND_KINDS_CF[cp.type] || cp.taken || cfTwkNoBot(cp) || (fi < 4 && cp._wroam)) continue;
         /* taken by the daily seed (stage 4): it is in route.hazards now
            and the rail pass draws it, with the full interaction state
            that comes with being there. Drawing it here as well would
@@ -156189,6 +156362,7 @@ class WorldScene extends Phaser.Scene {
          runs at 60Hz and the city query returns single digits. */
       const _hzList = this._hzUnified || (this._hzUnified = []);
       _hzList.length = 0;
+      WM_NOW = this.time.now;   // (where a roaming William is: WILLIAM_ROAM)
       const _flying = !!(this.ow && this.ow.on && fleetPhys().fly);   // over all of it (fleetPhys)
       if(!_flying) for(const _h of this.route.hazards) if(!_h.taken) _hzList.push(_h);
       if(!_flying && this.ow && this.ow.on && CITY_FURN.on && this.route.grid){
@@ -163128,7 +163302,8 @@ class WorldScene extends Phaser.Scene {
     hz._pbx = bx; hz._pby = by;
     const lead = KA.windup + KA.swing*KA.contactU, px = bx + bvx*lead, py = by + bvy*lead, bv = Math.hypot(bvx, bvy);
     const can = this.state === "play" && !!ow && ow.on && !ow.lift && !ow.deck && !pocketAt(bx, by) && !fleetPhys().fly;
-    const inReach = can && d < H.lose && Math.hypot(bx - hz.wx, by - hz.wy) < H.leash;
+    const pat = peopleSpotAt(t, hz), pax = hz.wx + dv.x*pat.a + rv.x*(pat.b || 0), pay = hz.wy + dv.y*pat.a + rv.y*(pat.b || 0);   // (his patch: where his roam has got to, WILLIAM_ROAM)
+    const inReach = can && d < H.lose && Math.hypot(bx - pax, by - pay) < H.leash;
     const lock = () => { hz.kst = "chase"; hz.kt0 = t; hz.tauntT = t + 400; };
     const him = () => { const w = hazWorldAt(this.time.now, hz); return w ? { x: w.x, y: w.y, z: 0, h: 175 } : null; };
     const kel = t - hz.kt0;
