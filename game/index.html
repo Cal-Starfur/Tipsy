@@ -185387,15 +185387,17 @@ function csHostTick(scene, ow){
   if(d < CS_RIVAL.R && d > 0.01){ const k = CS_RIVAL.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   /* turned toward a point, cheated toward the camera (+x +y) so the face shows */
   const cheat = (a) => { const toCam = Math.PI/4, e = walkinAng(toCam - a); return a + Math.sign(e)*Math.min(Math.abs(e), 0.5); };
-  CS.hostTh = d < 600 ? cheat(Math.atan2(dy, dx)) : 0;                         // (he looks at Tipsey when he is near; else down the road)
+  CS.hostTh = 0;                                                                // (he faces down the road: nobody is turned for a talk -- Sir, 2026-12-01, "still turning")
   if(CS.talk){
     if(!csHostOffered(scene)){ CS.talk = false; hospSayCard(null); return; }
-    ow.vel = 0;                                                                   // (held where the player stopped him, as he faced: the game never turns or moves him -- Sir, 2026-12-01: "i don't like that the game automatically turns the characters for an interaction")
+    /* held exactly where and as he stopped -- a thumb still on the stick turns him on the spot otherwise (Sir, 2026-12-01: "i don't
+       like that the game automatically turns the characters for an interaction"; "still turning") */
+    const T = CS.talkPose; ow.vel = 0; if(T){ ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; }
     return;
   }
   if(CS.hostSnooze && d > H.leave) CS.hostSnooze = false;
   if(!csHostOffered(scene) || CS.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
-  CS.talk = true; ow.vel = 0;
+  CS.talk = true; ow.vel = 0; CS.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "cone-slalom") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpCsSeen") === "1"; } catch(e){}
   const say = !seen ? "Nice wheels. Race you to the gate? Winner takes the loser's tips for the week. Round the flags: red on your left, blue on your right."
@@ -185548,13 +185550,12 @@ function csFinishTick(scene, ow, now){
   const T = CS.finSpot || (CS.finSpot = { x: ow.px + 56, y: ow.py - 56 });   // (beside him across the screen: x - y apart, x + y the same)
   const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
   if(d > 6){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; RV.s += st; return; }
-  RV.moving = false;
-  const cheat = a => { const e = walkinAng(Math.PI/4 - a); return a + Math.sign(e)*Math.min(Math.abs(e), 0.5); };
-  RV.th = cheat(Math.atan2(ow.py - RV.y, ow.px - RV.x));
+  RV.moving = false;                                                              // (he stops as he arrived, not turned to face him)
   if(ow.vel === 0) csFinishTalk(scene, ow);
 }
 function csFinishTalk(scene, ow){
-  if(CS.finTalk) return; CS.finTalk = true;
+  if(CS.finTalk){ const T = CS.finPose; if(T && ow){ ow.vel = 0; ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; } return; }   // (held as he stopped while Sprocket has his word)
+  CS.finTalk = true; CS.finPose = ow ? { x: ow.px, y: ow.py, yaw: ow.yaw } : null;
   const RV = CS.rival, beaten = !!(RV && RV.done && RV.t < CS.total), over = CS.total > CS_PLAN.par, gap = RV ? Math.abs(CS.total - RV.t) : 0;
   /* (in words, no decimal point: the bubbles break a line at a full stop) */
   const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
