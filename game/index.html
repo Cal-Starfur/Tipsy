@@ -21273,7 +21273,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -32980,6 +32980,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Breakwater Ironworks Interior': { by: ['till', 'forge', 'striker'], who: 'Nell', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Sea Glass Exchange Interior':  { by: ['till', 'case', 'floor'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Marina Flats Interior':        { by: ['porter', 'caretaker', 'housekeeper'], who: 'Frank', say: "You've knocked a resident over. Out you go, and don't come back in." },
+    'Sunfish Arcade Interior':      { by: ['prizes', 'tech', 'floor'], who: 'Grace', say: "You've knocked a player over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -40772,6 +40773,159 @@ walkinLife(MF_IN.name, { keep: [[375, 475, 0, 2000]], looks: [
   { id: 'post', spots: [[72, 196, Math.PI], [72, 330, Math.PI]] },
   { id: 'board', spots: [[66, 488, Math.PI]] },
 ], browseNext: mfBrowseNext, pose: mfPose, drawState: mfDrawState });
+/* ==================== SUNFISH ARCADE, WALK-IN (wi-sunfish-arcade; the room: the LIB entry 'Sunfish Arcade Interior') ====================
+   The Flats' amusement arcade at the south end of block 7,4's WEST edge, on the corner by Marina Flats (its front faces west, away from the
+   camera: the street sees its back) -- a black hole of a front, one door in it, the magenta pixel sign over all. Built by the shop recipe
+   (docs/kits/walkin-shop-recipe.md, W33), Sandpiper Guest House's way (the same corner of its own block's west edge): the exterior unchanged
+   but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's GLAZED pair 80 across (push bars,
+   the arcade's navy) moved a little north off the corner (a 110..190) so its frame clears the room's south wall inside; he is taken in in the
+   doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its WEST wall, which stands full height (walkinRoom's gapsW, the night's 'w'); from inside the
+   door is the away door's (walkinAwayDoor), whole. The front has no window (the black panel): the west wall inside is the arcade's own.
+   BIGGER INSIDE THAN OUT (W31): the room runs back east from the front into the block and north over Cove Butchers -- 780 x 660, what it
+   covers drawn under it while he is inside (the butcher's, Marina Flats' west end); its south wall on the block's south pavement line, its
+   west wall on the west one.
+   Lab frame (the shop's, a west-edge shop's: a along the frontage NORTH to south, b west, 0 the wall, negative into the block east). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the west (front) wall a 0; the door b 534..638 in it */
+const SUN_IN = { name: 'Sunfish Arcade Interior', x0: 1680000, y0: 400000, WALL: 30/1.3, A0: -391/1.3, A1: 230, BACK: -810/1.3, H: 300, LH: 66,
+  DOOR: [110, 190], DZ: 107.95, DOORZ: 107.95*1.95 };   // (the door, lab a; its head, lab z -- x1.95)
+const SUN_PLAN = walkinDefine({ name: SUN_IN.name, from: 'Sunfish Arcade', x0: SUN_IN.x0, y0: SUN_IN.y0,
+  lab: [SUN_IN.A0, SUN_IN.A1 - SUN_IN.WALL, SUN_IN.BACK, -SUN_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (SUN_IN.DOOR[0] + SUN_IN.DOOR[1])/2, b: 0, half: (SUN_IN.DOOR[1] - SUN_IN.DOOR[0])/2*1.3, side: 'w', top: SUN_IN.DOORZ },
+  H: SUN_IN.H, LH: SUN_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the west pavement, along it north to the block's corner or south round the
+     corner by Marina Flats, and off west) */
+  street: { to: [-184, 0], routes: [[[-184, -1736], [-1600, -1736]], [[-184, 288], [-1600, 288]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[SUN_IN.DOOR[0], 0], [SUN_IN.DOOR[1], 0]], z: [0, SUN_IN.DZ] }] });
+/* (W31: what it covers -- Cove Butchers, Marina Flats' west end -- and what stands over it on screen) */
+POCKETS[POCKETS.length - 1].ghosts = ['Cove Butchers', 'Marina Flats', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE KIMS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the arcade's navy, its cyan trim and its magenta sign. Grace, who keeps the
+   keys and the prizes, at the prize counter (a black bob, a cyan polo); her husband Danny, the technician, who keeps the machines going (a crop,
+   glasses, a grey work shirt under a navy waistcoat), at the cabinets and the claw with his screwdriver; their son Leo on the floor (a magenta
+   cap with its cyan badge, a black tee under a magenta change apron), filling the penny falls from his bucket of coins and wiping down the
+   tables. The players are the street's own (look: 'visitor') */
+const SUN_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x22222a, dk: 0x141418 };
+  return {
+    grace: { build: PEOPLE_BUILD[1], skin: { c: 0xf0cca8, dk: 0xcca884 }, hair: H(0x1c1a1e, 'bob'), shirt: C(0x2fb8ac), pants: C(0x23303a), shoe: dark, uniform: { shoeKind: 'sneaker' } },
+    danny: { build: PEOPLE_BUILD[0], skin: { c: 0xe8c29c, dk: 0xc49e7a }, hair: H(0x221e1e, 'crop'), shirt: C(0x7a828c), pants: C(0x2c323a), shoe: dark, uniform: { vest: C(0x1f2f44), glasses: 0x2a2a30, shoeKind: 'sneaker' } },
+    leo:   { build: PEOPLE_BUILD[0], skin: { c: 0xf0caa6, dk: 0xcca682 }, hair: H(0x1c1a1e, 'crop'), shirt: C(0x26262e), pants: C(0x34383e), shoe: { c: 0xe8e8ec, dk: 0xb8b8c0 }, uniform: { vest: C(0xd0407a), cap: { c: 0xd0407a, dk: 0xa02c5c, top: 0xe05a8e, badge: 0x37e0d0 }, shoeKind: 'sneaker' } },
+  };
+})();
+/* A PLAYER'S VISIT: in, a game or two or three -- a cabinet on the north wall, a pinball, the penny falls, the claw, the air hockey -- and then,
+   three in five, the prize counter with their tickets and out with a plush sunfish in both hands; or straight out */
+const SUN_GAMES = ['cab', 'pin', 'penny', 'claw', 'hockey'];
+function sunSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up -- the hull's), a real size against them: the plush sunfish
+   won at the counter held up before them in both hands (its fins, the round body, its eye); Danny's screwdriver in his hand and his red toolbox
+   at his side; Leo's bucket of coins at his side */
+function sunHold(s){
+  if(s._sunH && s._sunH.v === s.visit) return s._sunH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
+  /* (a disc stood up across them, rx across, rz up, d thick) */
+  const disc = (x, f, h, rx, rz, d) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*rx, f - d/2, h + Math.sin(t)*rz], [x + Math.cos(t)*rx, f + d/2, h + Math.sin(t)*rz]); } return o; };
+  const PL = [[0x6ac0e8, 0x4a9ac8], [0xe878a8, 0xc85a88], [0xf2d04a, 0xd0ae2a], [0x9a8ae0, 0x7a6ac0]][sunSeed(s) % 4];
+  return (s._sunH = { v: s.visit,
+    plush: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] + 6;
+      hull(g, at, [[-1.4, f, h + 5], [1.4, f, h + 5], [-1, f, h + 13], [1.6, f, h + 13], [-1.4, f + 1.2, h + 5], [1.6, f + 1.2, h + 13]], PL[1]);   // its dorsal fin, up
+      hull(g, at, [[-1.4, f, h - 5], [1.4, f, h - 5], [-1, f, h - 13], [1.6, f, h - 13], [-1.4, f + 1.2, h - 5], [1.6, f + 1.2, h - 13]], PL[1]);   // its anal fin, down
+      hull(g, at, box(-9, -6.5, f - 1.2, f + 1.2, h - 5, h + 5), PL[1]);                                                                  // the clipped tail
+      hull(g, at, disc(0, f, h, 7.5, 7, 3), PL[0]);                                                                                     // the body
+      hull(g, at, disc(3.6, f + 1.8, h + 1.5, 1.3, 1.3, 0.4), 0xf6f4ee); hull(g, at, disc(3.8, f + 2.1, h + 1.5, 0.7, 0.7, 0.3), 0x1a1a22); },
+    driver: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1, x + 1, f - 1, f + 5, h - 1, h + 1), 0xf2c43a); hull(g, at, box(x - 0.3, x + 0.3, f + 5, f + 12, h - 0.3, h + 0.3), 0xb8bec4); },
+    toolbox: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.5, x + 0.5, f - 2, f + 2, h - 3, h), 0x2a2a30);
+      hull(g, at, box(x - 3, x + 3, f - 8, f + 8, h - 13, h - 3), 0xc8323a); hull(g, at, box(x - 3.1, x + 3.1, f - 8.1, f + 8.1, h - 8.4, h - 7.6), 0x8a2228); },
+    bucket: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0] + 1, h = at.hand[1];
+      hull(g, at, ring(x, f, h - 13, h - 2, 4, 5), 0xa8aeb4); hull(g, at, ring(x, f, h - 2.6, h - 2, 4.8, 4.8), 0xe0c068); } });
+}
+function sunBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.prize = true; return leave(); }                                               // (the tickets counted: out with the prize)
+  if(m.look && SUN_GAMES.includes(m.look) && !m.path) m.played = (m.played || 0) + 1;
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 3 && !(m.n >= 2 && rnd() < 0.35)){ const ids = SUN_GAMES.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 6000 + rnd()*6000; return true; } }
+  if(m.played && sunSeed(s) % 5 < 3 && look('till')){ m.atTill = true; m.dwell = 3400 + rnd()*2400; return true; }
+  return leave();
+}
+function sunPose(s, m, now, P){
+  const H = sunHold(s), ph = (s.seed % 97)*0.13;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Grace at the counter: both hands on it, counting tickets into the muncher now and then; at the prize wall, a hand up to a shelf */
+    if(s.id === 'prizes'){
+      if(m.work && !m.path && ti === 2){ const w = Math.sin(now*0.002); P.lift = [0.1, 0.62 + 0.06*w]; P.bend = [0.25, 0.4]; P.headTilt = -0.15; P.headTurn = 0; return; }
+      P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.7) > 0.4){ const w = Math.sin(now*0.011); P.lift = [0.28, 0.36 + 0.05*w]; P.bend = [1.0, 0.8]; P.headTilt = 0.3; }
+      return; }
+    /* Danny: at a cabinet's panel or the claw's, the screwdriver up at it; walking, the toolbox at his side */
+    if(s.id === 'tech'){
+      if(m.work && !m.path){ const w = Math.sin(now*0.006); P.lift = [0.3, 0.85 + 0.06*w]; P.bend = [0.9, 0.6]; P.headTilt = 0.1; P.headTurn = 0; P.hold = H.driver; return; }
+      P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.toolbox; return; }
+    /* Leo: the bucket up to the penny falls' hopper, tipping coins in; at the air hockey and the pinball, bent wiping the glass down */
+    if(m.work && !m.path){
+      if(ti === 0){ const k = 0.5 + 0.5*Math.sin(now*0.0022); P.lift = [0.3, 0.55 + 0.2*k]; P.bend = [0.9, 0.6]; P.headTilt = 0.1; P.headTurn = 0; P.hold = H.bucket; return; }
+      const w = Math.sin(now*0.004); P.lift = [0.1, 0.45 + 0.08*w]; P.bend = [0.25, 0.5]; P.headTilt = 0.45; P.headTurn = 0; return; }
+    P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.bucket; return;
+  }
+  if(m.look && !m.path){
+    const L = m.look; P.headTurn = 0;
+    /* a cabinet: hands on the deck, mashing (the High Tide arcade's 'play') */
+    if(L === 'cab'){ P.lift = [0.95 + 0.08*Math.sin(now*0.031 + ph), 0.95 + 0.08*Math.sin(now*0.027 + ph + 1)]; P.bend = [0.4, 0.4]; P.headTilt = -0.05; return; }
+    /* a pinball: a finger on each flipper button at the cabinet's sides, looking down the playfield, a nudge now and then */
+    if(L === 'pin'){ const u = Math.sin(now*0.021 + ph), v = Math.sin(now*0.017 + ph + 2); P.lift = [0.55 + 0.04*u, 0.55 + 0.04*v]; P.bend = [0.75, 0.75]; P.headTilt = 0.45; return; }
+    /* the penny falls: a coin up to the slot, again and again */
+    if(L === 'penny'){ const u = (now*0.0007 + ph) % 1, k = u < 0.5 ? Math.sin(Math.PI*u*2) : 0; P.lift = [0.1, 0.5 + 0.3*k]; P.bend = [0.2, 0.6]; P.headTilt = 0.25; return; }
+    /* the claw: a hand on the stick, steering it, the eyes up in the glass */
+    if(L === 'claw'){ const w = Math.sin(now*0.006 + ph); P.lift = [0.1, 0.62 + 0.05*w]; P.bend = [0.2, 0.7]; P.headTilt = -0.12; return; }
+    /* the air hockey: the mallet hand darting about (the arcade's 'paddle') */
+    if(L === 'hockey'){ P.lift = [0.25, 1.0 + 0.18*Math.sin(now*0.013 + ph)]; P.bend = [0.3, 0.3]; P.headTilt = 0.35; return; }
+    if(L === 'till'){ P.lift = [0.1, 0.32]; P.bend = [0.2, 0.9]; P.headTilt = 0.1; return; }
+  }
+  if(m.prize){ sunCarry(P, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how a prize goes home: the plush sunfish up before them in both hands) */
+function sunCarry(P, H){ P.lift = [0.26, 0.26]; P.bend = [1.15, 1.2]; P.hold = H.plush; }
+function sunDrawState(s, m, now, q){
+  if(m.moving){ const H = sunHold(s);
+    /* (out of the door with the prize they won; Danny's toolbox and Leo's bucket as they go) */
+    if(s.look === 'visitor'){ if(m.prize){ const P = {}; sunCarry(P, H); q.pose = P; } }
+    else if(s.id === 'tech') q.pose = { lift: [0.08, 0.1], bend: [0.2, 0.3], hold: H.toolbox };
+    else if(s.id === 'floor') q.pose = { lift: [0.08, 0.1], bend: [0.2, 0.3], hold: H.bucket }; }
+}
+walkinStaff(SUN_IN.name, [
+  { id: 'prizes', role: 'arcade keeper', seed: 0x5f101, lookFn: () => SUN_FAMILY.grace, fixed: true, keys: true, posts: [[560, 66, Math.PI/2, 10000, true], [650, 66, Math.PI/2, 7000, true], [610, 58, -Math.PI/2, 5000, true]] },
+  { id: 'tech', role: 'arcade technician', seed: 0x5f102, lookFn: () => SUN_FAMILY.danny, posts: [[160, 124, -Math.PI/2, 9000, true], [400, 124, -Math.PI/2, 7000, true], [92, 470, -2.4, 6000, true]] },
+  { id: 'floor', role: 'arcade attendant', seed: 0x5f103, lookFn: () => SUN_FAMILY.leo, posts: [[122, 262, Math.PI, 9000, true], [300, 378, -Math.PI/2, 6000, true], [700, 226, Math.PI/2, 6000, true]] },
+  { id: 'player-1', role: 'player', seed: 0x5f111, look: 'visitor', life: 'browse', only: SUN_GAMES },
+  { id: 'player-2', role: 'player', seed: 0x5f112, look: 'visitor', life: 'browse', only: SUN_GAMES },
+  { id: 'player-3', role: 'player', seed: 0x5f113, look: 'visitor', life: 'browse', only: SUN_GAMES },
+]);
+/* (kept: the door's lane, door to east wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(SUN_IN.name, { keep: [[0, 2000, 526, 646]], looks: [
+  { id: 'cab', spots: [[80, 124, -Math.PI/2], [240, 124, -Math.PI/2], [320, 124, -Math.PI/2]] },
+  { id: 'pin', spots: [[598, 288, 0], [598, 378, 0]] },
+  { id: 'penny', spots: [[122, 182, Math.PI]] },
+  { id: 'claw', spots: [[102, 410, Math.PI]] },
+  { id: 'hockey', spots: [[192, 300, 0], [408, 300, Math.PI]] },
+  { id: 'till', spots: [[560, 184, -Math.PI/2], [650, 184, -Math.PI/2]] },
+], browseNext: sunBrowseNext, pose: sunPose, drawState: sunDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -81220,6 +81374,315 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE SUNFISH ARCADE (SUN_IN; the walk-in kit's walls, walkinRoom, its door in the west wall -- the arcade's own front). Frame a east, b
+     south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   A ROW OF FIVE UPRIGHT CABINETS (a 42..438, their backs at b 4), the High Tide arcade's profile: the base and its coin
+                        door, the panel jutting with its stick and buttons, the screen in its bezel with its game, the lit marquee; SUNFISH
+                        ARCADE in neon over them; a CHANGE MACHINE beside them (a 446..492)
+       the north-east   THE PRIZE WALL (a 500..770): five bays of four shelves -- rubber ducks and bouncy balls, plush sunfish, boxed toys,
+                        big bears on top -- under PRIZES; THE PRIZE COUNTER before it (a 500..700, b 100..140, 92), a glass case of little
+                        prizes, Grace behind it: the till, the ticket muncher and a jar of lollipops each its own piece
+       the west wall    THE PENNY FALLS (b 140..300): two stations, brass shelves of coins behind glass and the pusher over them, its lit
+                        header; THE CLAW (b 380..440); a pixel sunfish in neon over it
+       the middle       THE AIR HOCKEY TABLE (a 230..370, b 262..338), its scoreboard on the far rail
+       the east wall    TWO PINBALL MACHINES (a 630..758, b 260..316 and 350..406), their players at the west end
+       the middle-east  open floor (the delivery drop's, 6a)
+       b 526..646       the door's lane, door to east wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece */
+  name:'Sunfish Arcade Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 780, dd: 660,
+  head:'Inside Sunfish Arcade: a row of upright cabinets, two pinballs, the penny falls, a claw, an air hockey table, and the prize counter before its wall of prizes',
+  tags:['interior','pocket','arcade','amusements','cabinets','pinball','penny falls','claw machine','air hockey','prizes','tickets'],
+  desc:'The Flats\' amusement arcade: a dark carpet of neon squiggles, navy walls under magenta and cyan neon; five upright cabinets on the north wall with their games lit, SUNFISH ARCADE in neon over them, a change machine; two pinball machines with their backboxes against the east wall; a penny falls of brass shelves of coins behind glass; a claw machine full of plush under a pixel sunfish; an air hockey table with its scoreboard; and the prize counter, a glass case of little prizes with the till, the ticket muncher and a jar of lollipops, before a wall of prizes -- rubber ducks, plush sunfish, boxed toys and big bears.',
+  draw(p){
+    const pl = (typeof SUN_PLAN !== 'undefined' && SUN_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 780, D = (pl && pl.D) || 660, H = SUN_IN.H, LH = SUN_IN.LH, DZ = SUN_IN.DOORZ;
+    const door = (pl && pl.door) || { side: 'w', at: 586, half: 52 };
+    const navy = '#1f2f44', navyL = '#2a3e58', navyD = '#16222f', ink = '#0c0c14', cyan = '#37e0d0', cyanD = '#24a89c', mag = '#e04b8a', magD = '#b03468';
+    const yel = '#ffd34a', carpet = '#1c1838', chrome = '#c9ced2', chromeD = '#8a9096', gold = '#e0c068', brass = '#c9a24a', brassL = '#e0c068', brassD = '#a8862e';
+    const wood = '#3a4a64', woodL = '#4a5c78', woodD = '#2a3648';
+    const NEON = ['#ff4fa3', '#4fd8ff', '#ffd34a', '#7fff6a', '#b07aff'];
+    const extW = '#1f2f44', extT = '#37e0d0';                                                             // (the arcade's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    const rgba = (h, al) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${al})`; };
+    /* a word on a face toward +a (an east face: read from its north end, which is screen-left), blockWordIn's fit */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+
+    /* ---- THE FLOOR: the arcade carpet, dark with a neon squiggle, cross, triangle or dot to every square, seeded by the square; the black mat
+       inside the door; the threshold in the doorway (with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, carpet);
+    for(let a = 0; a < W; a += 40) for(let b = 0; b < D; b += 40){ const h = hsh(a*7 + b*131 + 5), c = NEON[Math.floor(hsh(a*13 + b*17 + 2)*NEON.length)], oa = a + 8 + hsh(a + b*3)*20, ob = b + 8 + hsh(a*5 + b)*20;
+      if(h < 0.3){ T(oa, oa + 10, ob, ob + 2.4, 0.1, c); T(oa + 8, oa + 10.4, ob + 2.4, ob + 8, 0.1, c); }
+      else if(h < 0.55){ T(oa, oa + 2.4, ob, ob + 8, 0.1, c); T(oa - 3, oa + 5.4, ob + 2.8, ob + 5.2, 0.1, c); }
+      else if(h < 0.78) poly([P(oa, ob, 0.1), P(oa + 8, ob + 2, 0.1), P(oa + 3, ob + 8, 0.1)], c);
+      else plateCircle(oa + 3, ob + 3, 0.1, 2.4, c); }
+    T(4, 64, door.at - 46, door.at + 46, 0.4, '#101018'); T(8, 60, door.at - 42, door.at + 42, 0.45, '#1a1a26');
+    T(-40, 8, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#3a3e48');
+    T(-4, 0, door.at - door.half, door.at + door.half, 0.6, chromeD);
+
+    /* ---- THE WALLS (the kit's): the west wall stands full height with the door in it (gapsW, the door's own) ---- */
+    const dadoN = () => { F(-30, W + 30, 0, 72, navyD, null, 0, 0.1); F(-30, W + 30, 72, 75, cyan, null, 0, 0.2); F(-30, W + 30, 0, 8, ink, null, 0, 0.2); };
+    const dadoW = () => { S(0.1, -30, D + 30, 0, 72, shade(navyD, 0.95)); S(0.2, -30, D + 30, 72, 75, cyan); S(0.2, -30, D + 30, 0, 8, ink); };
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, navy, null, 0, 0); dadoN(); F(-30, W + 30, H - 26, H - 23, mag, null, 0, 0.3); F(-30, W + 30, H - 10, H, navyD, null, 0, 0.3);
+        /* SUNFISH ARCADE in neon over the cabinets: a glow, the word in magenta, ARCADE under it in cyan */
+        F(70, 410, 222, 268, rgba(mag, 0.10), null, 0, 0.35); blockWordIn('SUNFISH', 80, 400, 228, 264, 0.45, mag, magD, 6);
+        blockWordIn('ARCADE', 160, 320, 202, 218, 0.45, cyan, cyanD, 4);
+        /* PRIZES over the prize wall: a strip of tickets, a magenta board, the word in yellow */
+        for(let k = 0; k < 9; k++) F(536 + k*23.4, 556 + k*23.4, 222, 230, k % 2 ? '#f2a83a' : '#f2c43a', null, 0, 0.35);
+        F(530, 750, 236, 282, magD, null, 0, 0.35); F(534, 746, 240, 278, mag, null, 0, 0.4); blockWordIn('PRIZES', 550, 730, 245, 273, 0.5, yel, null, 5);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(navy, 0.95)); dadoW(); S(0.3, -30, D + 30, H - 26, H - 23, mag); S(0.3, -30, D + 30, H - 10, H, shade(navyD, 0.95));
+        /* the door's surround: a dark frame, a cyan neon line round it; EXIT over it in green */
+        const g0 = door.at - door.half, g1 = door.at + door.half;
+        S(0.35, g0 - 9, g0, 0, DZ + 9, navyD); S(0.35, g1, g1 + 9, 0, DZ + 9, navyD); S(0.35, g0 - 9, g1 + 9, DZ, DZ + 9, navyD);
+        S(0.4, g0 - 6, g0 - 3, 0, DZ + 6, cyan); S(0.4, g1 + 3, g1 + 6, 0, DZ + 6, cyan); S(0.4, g0 - 6, g1 + 6, DZ + 3, DZ + 6, cyan);
+        S(0.45, door.at - 22, door.at + 22, DZ + 16, DZ + 34, '#123a1e'); sWord('EXIT', door.at - 18, door.at + 18, DZ + 19, DZ + 31, 0.5, '#7fe86a', 3);
+        /* A PIXEL SUNFISH in neon over the claw (the sign's own pixels): its fins up and down in magenta, the round body in cyan, the clipped
+           tail, a yellow eye -- facing north */
+        const ROWS = ['......##.....', '.....###.....', '..#########..', '.###########.', '##########o##', '.###########.', '..#########..', '.....###.....', '......##.....'];
+        ROWS.forEach((row, r) => { for(let c = 0; c < row.length; c++){ const ch = row[c]; if(ch === '.') continue;
+          const b1 = 500 - c*12, b0 = b1 - 10.5, z1 = 292 - r*8, z0 = z1 - 6.8;
+          S(0.4, b0, b1, z0, z1, ch === 'o' ? yel : (r < 2 || r > 6) ? mag : c === 0 ? magD : cyan); } });
+      },
+      low: [shade(extW, 1.3), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#2a3a52' });
+
+    /* ---- THE CABINETS on the north wall: five uprights side by side, each its own piece keyed at its middle -- the High Tide arcade's profile
+       (b, z from its back): the top; the bezel, its screen and the game on it; the marquee, its light and its name; the base's front, its
+       coin door and the neon at its foot; the panel's lip and the panel, the stick and the buttons; then the near (east) side and its art.
+       The underside of the panel and of the marquee face away from the eye: not drawn (W37) ---- */
+    const cabScreen = (kind, a0, a1, z0, z1, bb) => { const w = a1 - a0, h = z1 - z0, px = (u0, u1, v0, v1, c) => F(a0 + w*u0, a0 + w*u1, z0 + h*v0, z0 + h*v1, c, null, 0, bb);
+      if(kind === 'reef'){ px(0, 1, 0.2, 1, '#0a3a6a'); px(0, 1, 0, 0.2, '#c8a860'); px(0.1, 0.18, 0.2, 0.5, '#3fbf5a'); px(0.72, 0.8, 0.2, 0.62, '#3fbf5a'); px(0.4, 0.55, 0.5, 0.62, '#ffd34a'); px(0.55, 0.61, 0.53, 0.59, '#ff8a3a'); }
+      else if(kind === 'kraken'){ px(0, 1, 0, 1, '#120a2a'); for(let i = 0; i < 4; i++) px(0.3 + i*0.12, 0.36 + i*0.12, 0.15, 0.55, '#b03488'); px(0.35, 0.68, 0.5, 0.85, '#d04aa0'); px(0.42, 0.48, 0.66, 0.74, '#ffffff'); px(0.55, 0.61, 0.66, 0.74, '#ffffff'); px(0.1, 0.18, 0.1, 0.2, '#4fd8ff'); }
+      else if(kind === 'shark'){ px(0, 1, 0, 1, '#0a2a4a'); px(0, 1, 0.84, 1, '#4fd8ff'); px(0.2, 0.7, 0.35, 0.55, '#8a9aa8'); px(0.4, 0.5, 0.55, 0.74, '#8a9aa8'); px(0.6, 0.66, 0.44, 0.5, '#ffffff'); px(0.06, 0.12, 0.1, 0.16, '#ffd34a'); }
+      else if(kind === 'gull'){ px(0, 1, 0, 1, '#4a90c8'); px(0, 1, 0, 0.15, '#e8d8a8'); px(0.2, 0.34, 0.6, 0.66, '#ffffff'); px(0.27, 0.3, 0.56, 0.7, '#ffffff'); px(0.6, 0.74, 0.4, 0.46, '#ffffff'); px(0.67, 0.7, 0.36, 0.5, '#ffffff'); px(0.45, 0.5, 0.2, 0.3, '#e2483d'); }
+      else { px(0, 1, 0, 1, '#1a1a30'); px(0.3, 0.7, 0, 1, '#3a3a48'); for(let i = 0; i < 4; i++) px(0.48, 0.52, 0.06 + i*0.22, 0.16 + i*0.22, '#ffffff'); px(0.37, 0.47, 0.12, 0.3, '#e2483d'); px(0.54, 0.63, 0.5, 0.68, '#4fd8ff'); }
+      for(let i = 0; i < 5; i++) px(0.05 + i*0.06, 0.09 + i*0.06, 0.9, 0.96, '#ffffff'); };
+    const CABS = [
+      { title: 'REEF RUN', body: '#1f3a5a', mq: '#4fd8ff', scr: 'reef' },
+      { title: 'KRAKEN', body: '#3a1f3f', mq: '#ff4fa3', scr: 'kraken' },
+      { title: 'SHARK!', body: '#16222f', mq: '#ffd34a', scr: 'shark' },
+      { title: 'GULL WARS', body: '#2f3a1f', mq: '#7fff6a', scr: 'gull' },
+      { title: 'TIDE RACER', body: '#2a2350', mq: '#b07aff', scr: 'race' } ];
+    CABS.forEach((o, k) => { const ca = 80 + k*80, cb = 34, A0 = ca - 38, A1 = ca + 38, c = o.body, nc = o.mq;
+      items.push({ a: ca, b: cb, z: 0, solids: [solid(A0, A1, cb - 30, cb + 56, 194, 'cabinet')], draw: () => {
+        const PR = [[-30, 0], [34, 0], [34, 76], [56, 84], [56, 93], [32, 101], [30, 101], [30, 164], [40, 168], [40, 194], [-30, 194]];
+        const at = (a, [pb, pz]) => P(a, cb + pb, pz);
+        const face = (q0, q1, col) => poly([at(A0, q0), at(A1, q0), at(A1, q1), at(A0, q1)], col);
+        face(PR[9], PR[10], shade(c, 1.25));
+        face(PR[6], PR[7], '#121418'); F(A0 + 8, A1 - 8, 106, 158, '#0b0d12', null, 0, cb + 30.3); cabScreen(o.scr, A0 + 8, A1 - 8, 108, 156, cb + 30.5);
+        face(PR[8], PR[9], nc); F(A0 + 6, A1 - 6, 172, 190, shade(nc, 1.3), null, 0, cb + 40.3);
+        blockWordIn(o.title, A0 + 8, A1 - 8, 175, 187, cb + 40.6, '#1a1530', null, 2.2);
+        face(PR[1], PR[2], c);
+        F(ca - 16, ca + 16, 24, 62, '#3a3f45', null, 0, cb + 34.3);
+        for(const sa of [ca - 8, ca + 4]) F(sa, sa + 4, 46, 56, '#ff8a3a', null, 0, cb + 34.6);
+        F(ca - 10, ca + 10, 30, 36, '#1a1d21', null, 0, cb + 34.6);
+        F(A0, A1, 0, 8, nc, null, 0, cb + 34.3);
+        face(PR[3], PR[4], '#1a1d21'); face(PR[4], PR[5], '#2b3138');
+        const pz = pb => 93 + (101 - 93)*(56 - pb)/(56 - 32);
+        [[ca + 7, 38, '#7fff6a'], [ca + 13, 44, '#4fd8ff'], [ca + 2, 48, '#ffd34a'], [ca + 24, 48, '#ff4fa3']].forEach(([ba, bb, bc]) => ball(ba, cb + bb, pz(bb) + 2, 3.2, bc));
+        cyl(ca - 18, cb + 46, pz(46), pz(46) + 12, 1.6, chrome); ball(ca - 18, cb + 46, pz(46) + 15, 4.5, '#e2483d');
+        poly(PR.map(q => at(A1, q)), shade(c, 0.82), nc, 1.6);
+        poly([at(A1 + 0.3, [-24, 20]), at(A1 + 0.3, [-6, 20]), at(A1 + 0.3, [20, 150]), at(A1 + 0.3, [2, 150])], rgba(nc, 0.55));
+        poly([at(A1 + 0.3, [4, 20]), at(A1 + 0.3, [12, 20]), at(A1 + 0.3, [26, 110]), at(A1 + 0.3, [18, 110])], rgba(NEON[(k + 2) % NEON.length], 0.55));
+      } }); });
+
+    /* ---- THE CHANGE MACHINE beside them (a 446..492, b 4..34, 150): a chrome-fronted box, its lit CHANGE panel, the note slot, the coin cup ---- */
+    items.push({ a: 469, b: 19, z: 0, solids: [solid(446, 492, 4, 34, 150, 'change machine')], draw: () => {
+      box(446, 492, 4, 34, 0, 150, navyD, chrome, chromeD);
+      F(452, 486, 112, 140, cyan, null, 0, 34.2); blockWordIn('CHANGE', 455, 483, 119, 133, 34.4, ink, null, 2.2);
+      F(456, 482, 96, 104, '#1a1d21', null, 0, 34.2); F(460, 478, 99, 101, ink, null, 0, 34.4);
+      F(458, 480, 30, 50, '#1a1d21', null, 0, 34.2); F(461, 477, 31, 35, gold, null, 0, 34.4);
+      F(446, 492, 0, 6, navyD, null, 0, 34.2); } });
+
+    /* ---- THE PRIZE WALL on the north wall (a 500..770, b 0..34), to 212: navy-stained shelving, a cupboard under and four shelves; a piece per
+       bay (runPiece, its own stretch -- W28), keyed at the bay's start (keyStart: against the wall, nothing behind it); each bay its back, its
+       upright's side behind it, the cupboard, the shelves bottom up and what is on them west to east -- rubber ducks and bouncy balls, plush
+       sunfish, boxed toys, big bears -- a ticket price on each shelf's edge; its upright, its cap ---- */
+    const prizes = (r, a0, a1, z, k) => {
+      if(r === 0){ for(let a = a0 + 5, i = 0; a < a1 - 4; a += 9, i++){ if(hsh(k*17 + i) < 0.35){ ball(a, 18, z + 4, 4, NEON[(k + i) % NEON.length]); continue; }
+          ball(a, 18, z + 4, 4.2, '#f2d04a'); ball(a + 2, 18, z + 9.6, 2.8, '#f2d04a'); ball(a + 4.6, 18.4, z + 9, 1.1, '#f08a2a'); } return; }
+      if(r === 1){ for(let a = a0 + 9, i = 0; a < a1 - 6; a += 17, i++){ const cc = [['#6ac0e8', '#4a9ac8'], ['#e878a8', '#c85a88'], ['#f2d04a', '#d0ae2a'], ['#9a8ae0', '#7a6ac0']][(k + i) % 4];
+          poly([P(a - 1.4, 18, z + 13), P(a + 1.6, 18, z + 13), P(a + 1, 18, z + 22), P(a - 1, 18, z + 22)], cc[1]);   // its dorsal fin
+          poly([P(a - 7.6, 18, z + 9), P(a - 5, 18, z + 9), P(a - 5, 18, z + 17), P(a - 7.6, 18, z + 17)], cc[1]);      // the clipped tail
+          const pts = []; for(let q = 0; q < 16; q++){ const t = q/16*Math.PI*2; pts.push(P(a + Math.cos(t)*6.4, 18.5, z + 13 + Math.sin(t)*6)); } poly(pts, cc[0]);
+          ball(a + 3, 19, z + 14.5, 1.2, '#f6f4ee'); ball(a + 3.2, 19.2, z + 14.5, 0.6, ink); } return; }
+      if(r === 2){ for(let a = a0 + 1, i = 0; a < a1 - 14; a += 17, i++){ const cc = NEON[(k*2 + i) % NEON.length];
+          box(a, a + 14, 6, 28, z, z + 30, shade(cc, 1.1), cc, shade(cc, 0.75)); F(a + 2.5, a + 11.5, z + 8, z + 22, '#d8eef2', null, 0, 28.2); F(a + 4, a + 10, z + 10, z + 16, NEON[(k + i + 1) % NEON.length], null, 0, 28.3); F(a, a + 14, z + 24, z + 28, '#f6f4ee', null, 0, 28.2); } return; }
+      for(let a = a0 + 12, i = 0; a < a1 - 8; a += 25, i++){ const cc = ['#b8865a', '#f2f0ea', '#e8a8c0', '#8ab8e0'][(k + i) % 4], dk = shade(cc, 0.8);
+        ball(a, 18, z + 11, 10, cc); ball(a - 7, 20, z + 3, 3.6, dk); ball(a + 7, 20, z + 3, 3.6, dk);
+        ball(a - 5.6, 18, z + 30, 3, dk); ball(a + 5.6, 18, z + 30, 3, dk); ball(a, 18, z + 24, 7.4, cc);
+        ball(a, 24, z + 22, 3, shade(cc, 1.15)); ball(a, 26.4, z + 23, 1, ink); ball(a - 2.6, 24, z + 26.4, 0.9, ink); ball(a + 2.6, 24, z + 26.4, 0.9, ink); } };
+    { const A0 = 500, A1 = 770, B0 = 0, B1 = 34, zTop = 212, n = 5, TIERS = [38, 82, 126, 170];
+      for(let k = 0; k < n; k++){ const s0 = A0 + (A1 - A0)*k/n, s1 = A0 + (A1 - A0)*(k + 1)/n, first = k === 0, last = k === n - 1;
+        runPiece(items, s0, s1, B0, B1, zTop, (q0, q1) => [solid(q0, q1, B0, B1, zTop, 'prize wall')], () => {
+          F(s0, s1, 0, zTop, navyD, null, 0, B0 + 0.6);
+          S(s0 + 3, B0 + 0.6, B1, 0, zTop, woodD);
+          box(s0, s1, B0, B1, 0, 30, woodL, wood, woodD); F(s0 + 5, s1 - 3, 6, 26, woodL, woodD, 0.8, B1 + 0.2);
+          TIERS.forEach((z, r) => {
+            T(s0, s1, B0 + 0.6, B1, z, woodL); F(s0, s1, z - 3, z, wood, null, 0, B1);
+            prizes(r, s0 + 3, s1, z, k);
+            F(s0 + 8, s0 + 24, z - 2.8, z - 0.2, '#f6f4ee', null, 0, B1 + 0.2); F(s0 + 9, s0 + 23, z - 2.2, z - 0.8, ['#f2a83a', mag, cyanD, '#7a5ad8'][r], null, 0, B1 + 0.3);
+          });
+          F(s0, s0 + 3, 0, zTop, woodL, null, 0, B1);
+          if(last){ F(s1 - 3, s1, 0, zTop, woodL, null, 0, B1); S(s1, B0, B1, 0, zTop, woodD); }
+          const e0 = first ? 3 : 0.5, e1 = last ? 3 : 0.5;
+          T(s0 - e0, s1 + e1, B0, B1 + 3, zTop, woodL); F(s0 - e0, s1 + e1, zTop - 6, zTop, wood, null, 0, B1 + 3);
+          if(last) S(s1 + 3, B0, B1 + 3, zTop - 6, zTop, woodD);
+        }, { pad: 3, keyStart: true });
+      } }
+
+    /* ---- THE PRIZE COUNTER (92): a navy plinth with a cyan neon strip, a glass case of little prizes (the case's dark back seen through it,
+       a row on its floor, a glass shelf, a row on that; the glass's front and east end, chrome posts), the top with a neon edge; in runs shorter
+       than it is deep (30 on 40), keyed down its middle line (Grace north of it, the players south); what stands on it its own piece, keyed on
+       that line just after the last run it stands on ---- */
+    { const A0 = 500, A1 = 700, B0 = 100, B1 = 140, zT = 92, BM = (B0 + B1)/2, RUN = 30;
+      const toy = (a, b, z, i) => { const t = i % 4, c = NEON[i % NEON.length];
+        if(t === 0) ball(a, b, z + 3.6, 3.6, c);
+        else if(t === 1){ box(a - 5, a + 5, b - 3, b + 3, z + 1.5, z + 5, c, shade(c, 0.85), shade(c, 0.7)); ball(a - 3, b + 3.2, z + 1.5, 1.5, ink); ball(a + 3, b + 3.2, z + 1.5, 1.5, ink); }
+        else if(t === 2){ F(a - 6, a - 0.6, z + 2, z + 6, ink, null, 0, b); F(a + 0.6, a + 6, z + 2, z + 6, ink, null, 0, b); F(a - 6, a + 6, z + 5.4, z + 6.6, c, null, 0, b + 0.1); }
+        else { tube(a, b, z + 1, a, b, z + 7, 0.5, chrome); ball(a, b, z + 9, 2.4, c); } };
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'prize counter')], () => {
+        box(A0, A1, B0, B1, 0, 30, navyL, navyD, shade(navyD, 0.85));
+        F(A0, A1, 4, 7, cyan, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 4, 7, cyanD);
+        F(A0, A1, 30, 86, '#141c2a', null, 0, B0 + 2); T(A0, A1, B0 + 2, B1, 30.1, '#2a3448');
+        for(let a = A0 + 8, i = 0; a < A1 - 6; a += 14, i++) toy(a, 118, 30.1, i);
+        T(A0 + 1, A1 - 1, B0 + 2, B1 - 1, 58, 'rgba(210,236,242,.30)'); F(A0 + 1, A1 - 1, 57, 58, 'rgba(210,236,242,.5)', null, 0, B1 - 1);
+        for(let a = A0 + 14, i = 2; a < A1 - 8; a += 16, i++) toy(a, 122, 58.1, i);
+        F(A0, A1, 30, 86, 'rgba(200,236,242,.28)', null, 0, B1); S(A1, B0, B1, 30, 86, 'rgba(200,236,242,.24)');
+        for(const a of [A0 + 1.5, (A0 + A1)/2, A1 - 1.5]) box(a - 1.5, a + 1.5, B1 - 3, B1, 30, 86, chrome, chromeD, chromeD);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, 86, zT, navyL, cyan, cyanD);
+      }, { pad: 5, run: RUN, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till: its base and drawer, its key deck, its display's back to the room and a little customer display lit on it */
+      on(522, [508, 536, 104, 136, 116], () => { box(510, 534, 108, 132, zT, zT + 8, '#3a3f48', '#2a2e36', '#22262c'); F(514, 530, zT + 2, zT + 4, '#1a1d22', null, 0, 132.2);
+        box(512, 532, 110, 122, zT + 8, zT + 11, '#4a505a', '#3a3f48', '#2e3238');
+        box(514, 530, 122, 128, zT + 8, zT + 22, '#2a2e36', '#1a1d22', '#16181c'); F(516, 528, zT + 16, zT + 20, '#4fd8ff', null, 0, 128.2); });
+      /* the ticket muncher: its cabinet, the slot on top with a fold of tickets going in, the count in red on its face */
+      on(600, [586, 616, 104, 136, 124], () => { box(588, 614, 106, 134, zT, zT + 26, cyan, mag, magD); T(592, 610, 112, 116, zT + 26.1, ink);
+        F(592, 610, zT + 14, zT + 22, '#1a0a0a', null, 0, 134.2); blockWordIn('250', 594, 608, zT + 15, zT + 21, 134.4, '#ff4040', null, 2);
+        blockWordIn('TICKETS', 590, 612, zT + 4, zT + 10, 134.3, '#fff6e4', null, 1.5);
+        box(596, 606, 112, 116, zT + 26, zT + 31, '#f2a83a', '#e0962a', '#c88020'); });
+      /* a jar of lollipops: the sticks, the glass over them, their heads over its rim */
+      on(672, [660, 684, 108, 132, 132], () => { const LL = [[-4, -4], [3, -5], [-6, 2], [0, 0], [5, 3], [-2, 6]];
+        for(const [da, db] of LL) tube(672 + da*0.5, 120 + db*0.5, zT + 4, 672 + da, 120 + db, zT + 33, 0.5, '#f6f4ee');
+        box(662, 682, 110, 130, zT, zT + 24, 'rgba(220,240,246,.30)', 'rgba(210,236,242,.38)', 'rgba(200,228,236,.34)');
+        LL.forEach(([da, db], i) => ball(672 + da, 120 + db, zT + 35, 3.4, NEON[i % NEON.length])); });
+    }
+
+    /* ---- THE PENNY FALLS on the west wall (a 0..84, b 140..300, 206): the seaside's coin pusher, two stations side by side. A run of pieces
+       keyed at each stretch's north end (against the wall). Back to front: the base (its face to the room: a neon strip, the win tray with
+       coins in it, the coin slot, 2P); the glass case -- its dark back, each station's brass shelf of coins and the chrome pusher over it with
+       its own coins, the glass between the two stations after the north one's, the coins hanging over the lip; the glass front and south end,
+       chrome posts; the header with PENNY FALLS and its bulbs ---- */
+    { const A0 = 0, A1 = 84, B0 = 140, B1 = 300, zT = 206, BS = [[144, 218], [222, 296]];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'penny falls')], () => {
+        box(A0, A1, B0, B1, 0, 80, chrome, magD, mag);
+        for(const [s0, s1] of BS){ const m = (s0 + s1)/2;
+          S(A1 + 0.2, s0 + 6, s1 - 6, 6, 10, cyan);
+          S(A1 + 0.2, m - 16, m + 16, 18, 40, '#1a0a14'); S(A1 + 0.3, m - 13, m + 13, 20, 25, gold);
+          S(A1 + 0.2, m - 8, m + 8, 56, 70, chromeD); S(A1 + 0.3, m - 1, m + 1, 59, 67, ink);
+          sWord('2P', m - 10, m + 10, 44, 52, A1 + 0.3, yel, 2); }
+        S(A0 + 4, B0, B1, 80, 176, '#1c1430');
+        BS.forEach(([s0, s1], si) => {
+          box(A0 + 4, A1 - 8, s0, s1, 80, 92, brassL, brass, brassD);
+          box(A0 + 4, A0 + 44, s0 + 2, s1 - 2, 92, 108, chrome, chromeD, chrome);
+          const coins = [];
+          for(let a = A0 + 9; a < A0 + 42; a += 6.5) for(let b = s0 + 7; b < s1 - 5; b += 6.5) coins.push([a + hsh(a*3 + b)*2, b + hsh(a + b*7)*2, 108.2]);
+          for(let a = A0 + 48; a < A1 - 10; a += 6) for(let b = s0 + 5; b < s1 - 3; b += 6) if(hsh(a*11 + b*5) < 0.85) coins.push([a + hsh(a + b)*2, b + hsh(a*7 + b)*2, 92.2]);
+          coins.sort((u, v) => (u[0] + u[1]) - (v[0] + v[1]));
+          for(const [a, b, z] of coins) plateCircle(a, b, z, 2.8, gold, brassD, 0.4);
+          for(let b = s0 + 8; b < s1 - 6; b += 9) if(hsh(b*13 + si) < 0.6) cyl(A1 - 10, b, 92, 94 + Math.floor(hsh(b + si)*3)*1.4, 2.8, gold, brassL);
+          ball(A0 + 60, (s0 + s1)/2 - 8, 95, 3.4, NEON[si + 1]); ball(A0 + 30, (s0 + s1)/2 + 10, 111, 3, NEON[si + 3]);
+          if(si === 0) F(A0 + 4, A1 - 2, 80, 176, 'rgba(210,236,242,.20)', null, 0, 220);
+        });
+        S(A1 - 2, B0, B1, 80, 176, 'rgba(200,236,242,.26)'); F(A0, A1 - 2, 80, 176, 'rgba(200,236,242,.24)', null, 0, B1);
+        for(const b of [B0 + 2, 220, B1 - 2]) box(A1 - 4, A1, b - 2, b + 2, 80, 176, chrome, chromeD, chromeD);
+        box(A0, A1, B0, B1 + 2, 176, zT, navyD, mag, navy);
+        sWord('PENNY FALLS', B0 + 10, B1 - 10, 186, 202, A1 + 0.3, yel, 4);
+        for(let b = B0 + 6, i = 0; b < B1 - 2; b += 10, i++) ball(A1 + 0.6, b, 180, 1.6, i % 2 ? '#fff3c4' : yel);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE CLAW by the west wall (a 0..60, b 380..440, 194), facing the room: its blue cabinet and the prize chute; the plush heaped in the
+       glass box, the gantry and the claw hung from it; the glass's south and east faces and their posts; the control panel jutting east with
+       the stick and the button; its magenta crown with CLAW and its bulbs ---- */
+    items.push({ a: 30, b: 410, z: 0, solids: [solid(0, 72, 380, 440, 194, 'claw machine')], draw: () => {
+      box(0, 60, 380, 440, 0, 84, '#2a2350', '#2a8ac8', '#3aa8e8');
+      S(60.1, 392, 416, 10, 34, ink); S(60.2, 394, 414, 12, 32, '#3a3430');
+      const PL = [];
+      for(let i = 0; i < 16; i++){ const a = 8 + hsh(i*7 + 1)*44, b = 388 + hsh(i*11 + 2)*44; PL.push([a, b, 92 + hsh(i*3)*8, NEON[i % NEON.length]]); }
+      PL.sort((u, v) => (u[0] + u[1]) - (v[0] + v[1]));
+      for(const [a, b, z, c] of PL){ ball(a, b, z, 7, c); ball(a + 2, b + 2, z + 6, 4, shade(c, 1.1)); }
+      tube(2, 386, 170, 58, 386, 170, 1, chromeD); tube(2, 434, 170, 58, 434, 170, 1, chromeD); tube(32, 386, 170, 32, 434, 170, 1.2, chromeD);
+      tube(32, 404, 170, 32, 404, 134, 0.6, chromeD); box(28, 36, 400, 408, 130, 136, chrome, chromeD, chromeD);
+      for(const t of [-0.9, 0.9, Math.PI]) tube(32, 404, 130, 32 + Math.cos(t)*6, 404 + Math.sin(t)*6, 118, 0.9, chrome);
+      F(0, 60, 84, 176, 'rgba(214,232,238,.24)', null, 0, 440); S(60, 380, 440, 84, 176, 'rgba(214,232,238,.22)');
+      for(const [a, b] of [[60, 380], [2, 438], [58, 438]]) box(a - 2, a + 2, b - 2, b + 2, 84, 176, chrome, chromeD, chromeD);
+      box(60, 72, 384, 436, 74, 84, chrome, chromeD, chromeD);
+      tube(66, 400, 84, 66, 400, 96, 1.2, ink); ball(66, 400, 97, 3, '#e2483d'); cyl(66, 424, 84, 88, 3, '#f2c43a', '#ffd86a');
+      box(-2, 62, 378, 442, 176, 194, '#c03a74', mag, '#c03a74');
+      sWord('CLAW', 392, 428, 179, 191, 62.3, yel, 3);
+      for(let k = 0; k < 8; k++) ball(4 + k*7.6, 442.4, 185, 2.1, k % 2 ? '#fff3c4' : yel); } });
+
+    /* ---- THE AIR HOCKEY TABLE in the middle (a 230..370, b 262..338, 82): four legs, the body with its neon stripe and the white playing
+       surface (its air holes, the centre circle and line, the blue lines, the goals at the ends); the far rail and the scoreboard on it, the
+       west rail, the puck, the east and near rails. One piece keyed at its middle: the player at the west end sorts before it, the east one after ---- */
+    items.push({ a: 300, b: 300, z: 0, solids: [solid(230, 370, 262, 338, 82, 'air hockey')], draw: () => {
+      const A0 = 230, A1 = 370, B0 = 262, B1 = 338;
+      for(const [la, lb] of [[A0 + 10, B0 + 10], [A0 + 10, B1 - 10], [A1 - 10, B0 + 10], [A1 - 10, B1 - 10]]) box(la - 3, la + 3, lb - 3, lb + 3, 0, 60, navyD, navyD, ink);
+      box(A0, A1, B0, B1, 60, 76, '#e8f4f8', navy, navyD); F(A0, A1, 65, 68, cyan, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 65, 68, cyanD);
+      for(let a = A0 + 10; a < A1 - 6; a += 10) for(let b = B0 + 10; b < B1 - 6; b += 10) T(a, a + 0.9, b, b + 0.9, 76.12, '#b8c8d0');
+      plateCircle(300, 300, 76.15, 14, '#e8f4f8', '#e2483d', 1.2); T(299, 301, B0 + 4, B1 - 4, 76.2, '#e2483d');
+      T(A0 + 34, A0 + 36, B0 + 4, B1 - 4, 76.2, '#2a7ad8'); T(A1 - 36, A1 - 34, B0 + 4, B1 - 4, 76.2, '#2a7ad8');
+      T(A0 + 4, A0 + 7, 284, 316, 76.25, ink); T(A1 - 7, A1 - 4, 284, 316, 76.25, ink);
+      /* (the rail round it one run, mitred at its corners -- the corner rule: its far legs, the north and west, before the scoreboard and the
+         puck; its near ones, the east and south, after. The run starts and ends on the north rail's middle, a straight) */
+      const RL = [[300, B0 + 2], [A1 - 2, B0 + 2], [A1 - 2, B1 - 2], [A0 + 2, B1 - 2], [A0 + 2, B0 + 2], [300, B0 + 2]];
+      pathRun(RL, 2, 76, 82, chrome, chromeD, chromeD, [3, 4, 0]);
+      box(288, 312, B0 - 4, B0 + 1, 82, 100, navyD, ink, navyD); blockWordIn('3', 290, 299, 87, 96, B0 + 1.2, '#ff4040', null, 1.6); blockWordIn('5', 301, 310, 87, 96, B0 + 1.2, '#ff4040', null, 1.6);
+      cyl(318, 292, 76, 78, 4, '#e2483d', '#f05a4d');
+      pathRun(RL, 2, 76, 82, chrome, chromeD, chromeD, [1, 2]); } });
+
+    /* ---- TWO PINBALL MACHINES against the east wall (a 630..758), their players at the west end: each one piece keyed at its middle -- the
+       legs (the far ones first), the cabinet's south side with its art and name and its east end, the playfield sloping up to the backbox under
+       its glass (the inlanes, the bumpers, the slingshots, the flippers, the ball, a sheen), the chrome rails, the flipper button on its south
+       side; the backbox standing on the far end, its backglass to the player (turned away from the eye: not drawn), a light on top ---- */
+    for(const o of [{ b0: 260, name: 'KRAKEN', c: '#3a1f5a', art: mag, pf: '#1a2a6a' }, { b0: 350, name: 'SEA QUEEN', c: '#1f4a5a', art: yel, pf: '#4a1a3a' }]){
+      const A0 = 630, A1 = 740, AE = 758, B0 = o.b0, B1 = o.b0 + 56, BM = (B0 + B1)/2, zr = a => 86 + (Math.min(a, A1) - A0)*12/(A1 - A0), Q = (a, b, dz) => P(a, b, zr(a) + (dz || 0.2));
+      items.push({ a: (A0 + AE)/2, b: BM, z: 0, solids: [solid(A0, AE, B0, B1, 196, 'pinball')], draw: () => {
+        for(const [la, lb] of [[A0 + 5, B0 + 5], [A0 + 5, B1 - 5], [AE - 6, B0 + 5], [AE - 6, B1 - 5]]) box(la - 2, la + 2, lb - 2, lb + 2, 0, 56, chrome, chromeD, chromeD);
+        poly([P(A0, B1, 56), P(AE, B1, 56), P(AE, B1, zr(A1)), P(A1, B1, zr(A1)), P(A0, B1, zr(A0))], o.c);
+        F(A0 + 10, A1 - 14, 60, 82, o.art, null, 0, B1 + 0.2); blockWordIn(o.name, A0 + 14, A1 - 18, 64, 78, B1 + 0.4, '#fff6e4', null, 2);
+        S(AE, B0, B1, 56, zr(A1), shade(o.c, 0.7));
+        poly([Q(A0, B0, 0), Q(A1, B0, 0), Q(A1, B1, 0), Q(A0, B1, 0)], o.pf);
+        for(const b of [B0 + 10, B1 - 10]) poly([Q(A0 + 6, b), Q(A0 + 30, b), Q(A0 + 30, b + (b < BM ? 2 : -2)), Q(A0 + 6, b + (b < BM ? 2 : -2))], '#e8e0c8');
+        for(const [sa, sb0, sb1] of [[A0 + 26, B0 + 12, B0 + 20], [A0 + 26, B1 - 20, B1 - 12]]) poly([Q(sa, sb0), Q(sa + 16, sb0 + (sb0 < BM ? 0 : 8)), Q(sa, sb1)], cyan);
+        for(const [ba, bb, bc] of [[A0 + 70, BM - 10, mag], [A0 + 70, BM + 10, yel], [A0 + 84, BM, cyan]]){ ball(ba, bb, zr(ba) + 3, 5, shade(bc, 0.7)); ball(ba, bb, zr(ba) + 6, 4, bc); }
+        poly([Q(A0 + 48, B0 + 8), Q(A0 + 96, B0 + 8), Q(A0 + 96, B0 + 11), Q(A0 + 48, B0 + 11)], o.art);
+        poly([Q(A0 + 10, BM - 12), Q(A0 + 15, BM - 3), Q(A0 + 12, BM - 2), Q(A0 + 8, BM - 11)], '#f6f4ee'); poly([Q(A0 + 10, BM + 12), Q(A0 + 15, BM + 3), Q(A0 + 12, BM + 2), Q(A0 + 8, BM + 11)], '#f6f4ee');
+        ball(A0 + 40, BM + 6, zr(A0 + 40) + 1.6, 1.6, '#d8dde0');
+        poly([Q(A0 + 4, B0 + 2, 1), Q(A0 + 50, B0 + 2, 1), Q(A0 + 20, B1 - 2, 1), Q(A0 + 4, B1 - 2, 1)], 'rgba(255,255,255,.10)');
+        tube(A0, B0 + 1, zr(A0) + 1, A1, B0 + 1, zr(A1) + 1, 1.2, chrome); tube(A0, B1 - 1, zr(A0) + 1, A1, B1 - 1, zr(A1) + 1, 1.2, chrome);
+        tube(A0 + 1, B0 + 1, zr(A0) + 1, A0 + 1, B1 - 1, zr(A0) + 1, 1.4, chrome);
+        ball(A0 + 8, B1 + 0.6, 80, 1.6, '#e2483d');
+        box(A1, AE, B0 + 2, B1 - 2, zr(A1), 196, navyD, o.c, shade(o.c, 0.6));
+        F(A1 + 3, AE - 3, 120, 186, shade(o.art, 0.85), null, 0, B1 - 1.8); F(A1 + 5, AE - 5, 140, 166, cyan, null, 0, B1 - 1.6);
+        ball((A1 + AE)/2, BM, 199, 2.5, '#ff4040'); } }); }
+
+    /* (its door is the arcade's: the door kit's glazed pair, from in here the away door's -- walkinAwayDoor) */
+    walkinStaffSolids(items, SUN_IN.name);
+    depthSort(items);
+  }
+},
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -92233,6 +92696,10 @@ function houseCanopy(fn){
 },
 {
   name:'Sunfish Arcade', xh: 168, base:'Arcade', hood:'The Flats', edited:true, sc:1.3, head:'Black hole of a front, magenta pixel sign',
+  see: true,   // (a walk-in: its doorway shows the arcade, SUN_IN -- W11; its front faces away, west, so only from inside)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (SUN_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 230, -276, 0), h: 168,
+         opens: [{ name: 'doorway', poly: volRect(110, 190, -90, 2), walk: true }] },
   tags:['unlit front','solid pixel sign','step-in entry','no pavement props'],
   desc:'The front is a flat unlit black panel with one door in it -- the whole shop is the sign. Every block of the pixel sign is a slab with a lit top edge, so the lettering stands off the wall rather than being painted on it.',
   draw(p){
@@ -92255,7 +92722,11 @@ function houseCanopy(fn){
        direction rather than pushed back behind the glass, so the front
        is now what the head always said it was -- a black hole with one
        door in it, and the sign does all the work. cTodo is gone. */
-    shopDoor(W*0.82, shade(wall,1.6), shade(wall,2.2), 'rgba(55,224,208,.30)');
+    /* (the walk-in's door, W33 / D13-D15: the door kit's GLAZED pair 80 across -- glass leaves with a push bar, the black front's navy --
+       moved north off the corner to a 110..190 so its frame clears the arcade's south wall inside. A walk-in's (see): its opening a hole onto
+       the arcade, its leaves live, swinging in. The front faces west, away from the camera: the street never sees it, the arcade does
+       (walkinAwayDoor)) */
+    shopDoor(150, shade(wall,1.6), shade(wall,2.2), 'rgba(55,224,208,.30)', W, 0, { w: 80, pair: true, glazed: true });
     slab(10,W-10, H-58, H-52, -1, -8, shade(wall,2.4));               // (the band under the fascia first: it hangs under it -- W37; its note below)
     slab(10,W-10, 116, 126, -1, -8, trim);
     /* THE SIGN WAS ON THE ROOF, NOT ON THE SHOP. It ran z 146..188 at a
