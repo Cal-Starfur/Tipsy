@@ -30869,7 +30869,9 @@ function walkinLeave(scene, R, s, t0, lock, k){
   k = k != null ? k : walkinRouteK(R, s); s._k = k;
   /* (a customer of a shop on the street: out of the door onto its step, and the street has them there -- WALKIN_STREET) */
   const fed = s.look === 'visitor' && walkinFedDoor(R);
-  const line = fed ? walkinKeepRight([[D.inner[0] - D.n[0]*50, D.inner[1] - D.n[1]*50], D.inner, walkinStreetStep(R, s)], WALKIN_DAY.lane) : walkinKeepRight([D.inner].concat(P.ways[k]), WALKIN_DAY.lane);
+  /* (out through the doorway on its right, and from there onto the step itself -- the very point the street walks them on from, not kept
+     right of it: kept right, the street took them a lane's width (20) to the side, a jump as the room's crowd became the street's, Sir, 2026-12-01) */
+  const line = fed ? walkinKeepRight([[D.inner[0] - D.n[0]*50, D.inner[1] - D.n[1]*50], D.inner], WALKIN_DAY.lane).concat([walkinStreetStep(R, s)]) : walkinKeepRight([D.inner].concat(P.ways[k]), WALKIN_DAY.lane);
   if(lock){ const q = line[1], th = Math.atan2(-D.n[1], -D.n[0]);
     line[1] = [q[0], q[1], 'beat', th, () => { R.day.locked = true; }]; }
   if(walkinBeyond(R, m.a, m.b) > 0){
