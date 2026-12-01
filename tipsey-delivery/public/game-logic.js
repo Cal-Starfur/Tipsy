@@ -181402,7 +181402,7 @@ function csHostTick(scene, ow){
   { const sd = (dx - dy) >= 0 ? 1 : -1; CS.talkAt = { x: H.x + sd*56, y: H.y - sd*56 }; }   // (screen right of him or left: x - y)
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "cone-slalom") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpCsSeen") === "1"; } catch(e){}
-  const say = !seen ? "Nice wheels. Race you to the gate? Round the flags: red on your left, blue on your right."
+  const say = !seen ? "Nice wheels. Race you to the gate? Winner takes the loser's tips for the week. Round the flags: red on your left, blue on your right."
             : CS.lastWon ? "Rematch? I've had my bearings greased." : "Again? Same rules. Top to the gate.";
   hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: csZ(H.x, H.y) - 95 }),
@@ -181561,7 +181561,7 @@ function csFinishTalk(scene, ow){
   const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
   const say = beaten ? "Ha! By " + by + ". I'll be at the top if you want another go."
             : over ? "You beat me, but the clock beat you. Again?"
-            : "Rats! You had me by " + by + ". Rematch at the top any time.";
+            : "Rats! By " + by + ". There go my tips for the week.";
   const at = () => RV ? { x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) - 95 } : null;
   hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: beaten ? "Next time!" : "Good race!", say, at,
     ok: () => { hospSayCard(null); CS.stage = 'done'; csCard(scn()); } });
@@ -181588,7 +181588,9 @@ function csCard(scene){
       tpProfile.slBestMs = Math.min(tpProfile.slBestMs || 1e12, Math.round(total*1000));
       tpCompleteMission('cone-slalom', 1);
       /* the old run's tip, unchanged: $3 + 75c a second under par + $1.50 clean, the day's high-water only (slPaid), claimed on the server */
-      tipCents = Math.min(900, 300 + Math.round(Math.max(0, P.par - total)*30)); bonusCents = clean ? 150 : 0;   // (par is generous on the race's course: 30c a second under it, $9 at most)
+      /* THE STAKES (Sir, 2026-12-01: "lets make it $44.10 you get the other robots tips for the week"): beat Sprocket and his week's
+         tips are yours -- the old run's sum, $3 + 75c a second under par (+ $1.50 clean), up to the server's day's cap ($60) */
+      tipCents = Math.min(6000 - 150, 300 + Math.round(Math.max(0, P.par - total)*75)); bonusCents = clean ? 150 : 0;
       const day = clientTodayUTC();
       if(!tpProfile.slPaid || typeof tpProfile.slPaid !== 'object') tpProfile.slPaid = {};
       const already = tpProfile.slPaid[day] || 0;
@@ -181604,7 +181606,7 @@ function csCard(scene){
   let [msg, sub] = pool[Math.floor(Math.random()*pool.length)];
   if(!won && CS.fail === 'left the course'){ msg = "Off the course."; sub = "The cones are back that way."; }
   if(!won && CS.fail === 'beaten'){ msg = CS_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
-  if(won && RV){ sub = "You beat " + CS_RIVAL.name + (RV.done ? " by " + (RV.t - total).toFixed(1) + "s." : " to the bottom.") + (sub ? " " + sub : ""); }
+  if(won && RV){ sub = "You beat " + CS_RIVAL.name + (RV.done ? " by " + (RV.t - total).toFixed(1) + "s" : " to the bottom") + ": his tips for the week are yours." + (sub ? " " + sub : ""); }
   const skin = tpSkinById('cone-dodger');
   if(won && skin && !tpProfile.owned.has('cone-dodger')){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Claim it in your Trophy Case."; }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
@@ -181620,7 +181622,7 @@ function csCard(scene){
      </div>
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
        ${row('Cone Slalom')}
-       ${row(`time&nbsp;<b style="color:#b5540e">${CS.fail && CS.fail !== 'ran out of time' && CS.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;gates&nbsp;<b style="color:#b5540e">${CS.cleared}/${nG}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;tip&nbsp;<b style="color:#b5540e">${tpMoney(paidCents)}</b>` : ''))}
+       ${row(`time&nbsp;<b style="color:#b5540e">${CS.fail && CS.fail !== 'ran out of time' && CS.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;gates&nbsp;<b style="color:#b5540e">${CS.cleared}/${nG}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${CS_RIVAL.name}'s tips&nbsp;<b style="color:#b5540e">${tpMoney(paidCents)}</b>` : ''))}
        ${CS.pen ? row(`<span style="color:#8a7a63">+${CS.pen}s in penalties (${CS.faults})</span>`) : ''}
        ${RV ? row(`<span style="color:#6b6558;font-weight:600">${CS_RIVAL.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.slBestMs/1000).toFixed(2)}s</span>`)) : ''}

@@ -395,8 +395,10 @@ function tpSlalomTipKey(username: string): string {
  *  concurrent double-claim costs at most one delta, never two. dateStr
  *  MUST come from the route's todayUTC(), never the client -- see
  *  routeClaimSlalomTip. Only cosmetic skins ride on the wallet, which
- *  is what makes the $20/day forgery ceiling an acceptable bound. */
-export const SLALOM_TIP_DAILY_MAX_CENTS = 2000
+ *  is what makes the $60/day forgery ceiling an acceptable bound.
+ *  (Raised from $20, 2026-12-01: the race down Sierra Vista pays the winner
+ *  the rival robot's tips for the week -- about $44 for a run well under par.) */
+export const SLALOM_TIP_DAILY_MAX_CENTS = 6000
 export async function dbClaimSlalomTip(
   username: string,
   dateStr: string,
