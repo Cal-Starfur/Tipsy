@@ -178770,6 +178770,13 @@ const HULL_PRINTS = {
       for(let k = 0; k < L.ring.length; k++){ const [a, b] = L.face(k), n = Math.max(1, Math.round((b - a)/6));
         for(let i = 0; i < n; i++){ const x0 = a + (b - a)*i/n, x1 = a + (b - a)*(i + 1)/n;
           for(const [z0, z1, r] of [[14, 18, 0], [18, 22, 1]]) L.side.push({ c: (i + r) % 2 ? BK : WH, pts: _prRect(x0, z0, x1, z1) }); } }
+      /* a white roundel with a black 1 on each flank (Sir, 2026-12-01: "a white circle with a black number 1 decal on the sides") -- up the face is
+         the second coordinate, and the first runs right to left as the eye sees a flank, so the 1's flag leans to the greater */
+      for(const k of [2, 6]){ const [p, q] = L.face(k), c = (p + q)/2, zc = 31;            // (between the checkered band and the lid's seam, the body's 40)
+        L.side.push({ c: WH, pts: _prCirc(c, zc, 8.2, 20) });
+        L.side.push({ c: BK, pts: [[c - 1, zc - 4.8], [c + 1, zc - 4.8], [c + 1, zc + 5], [c - 1, zc + 5]] });          // its stem
+        L.side.push({ c: BK, pts: [[c + 1, zc + 5], [c, zc + 5], [c + 3.4, zc + 2.2], [c + 3.8, zc + 3.1]] });          // its flag
+        L.side.push({ c: BK, pts: [[c - 3, zc - 4.8], [c + 3, zc - 4.8], [c + 3, zc - 3.6], [c - 3, zc - 3.6]] }); }       // its foot
     } },
   /* RACING STRIPE: the Kart Works' white stripe with black pinstripes over the lid and down his nose and back, and a white
      roundel with a black 4 on each flank (NUMBER 4 BUILDS A WINNER) */
@@ -178888,15 +178895,15 @@ const SK_GOLD_RUSH = {
    (body:0xff7a1a), so the skin and the hazard it is named for share a colour
    family, with a white-over-black hazard band. */
 /* DOWNHILL RACER (was Cone Dodger's high-viz orange; Sir, 2026-12-01: "it doesn't make sense to be the cone color it should be a racing
-   skin"): the Cone Slalom's prize, now a race down Sierra Vista. Gunmetal, a racing-red band, a checkered band round him and over
-   his lid (print 'finish'), red hubs, and a rear spoiler in his flag's place (SKIN.spoiler: drawSpoiler). Its id stays 'cone-dodger'
+   skin"): the Cone Slalom's prize, now a race down Sierra Vista. Racing red, a black band, a checkered band round him and over his
+   lid and a white roundel with a black 1 on each flank (print 'finish'), white hubs, and a rear spoiler in his flag's place (SKIN.spoiler: drawSpoiler). Its id stays 'cone-dodger'
    (the saves' and the server's) */
 const SK_CONE_DODGER = {
-  bodyTop:0x343941, bodyRight:0x282c33, bodyLeft:0x1c1f24, outline:0x0c0d10,
-  stripe:0xd0142f, stripeDk:0x8f0b20,
+  bodyTop:0xd8202e, bodyRight:0xb81a26, bodyLeft:0x8f141d, outline:0x2a0a0d,     // (racing red: Sir, 2026-12-01 "lets give the skin a red base color")
+  stripe:0x1c1d22, stripeDk:0x0f0f12,
   stripe2:0xf6f4ee, stripe2Dk:0xd9d6cc,
-  lidInner:0xd0142f, belly:0x0c0d10,
-  wheelHubFace:0xd0142f, wheelHub:0xf6f4ee,
+  lidInner:0x1c1d22, belly:0x2a0a0d,
+  wheelHubFace:0xf6f4ee, wheelHub:0xd8202e,
   eye:0xfff0d0, eyeAlert:0xffffff,
   flag:0xf6f4ee, flagPole:0x0c0d10,
   print:'finish', spoiler:true
@@ -193906,7 +193913,7 @@ const TP_SKINS = [
   { skinId:"daredevil",      displayName:"Daredevil",       unlockType:"achievement",  trophyId:"stunt-jump",
     filter:"saturate(0.4) brightness(1.25) contrast(1.1)", desc:"White leather, blue stars, no fear. Earned on the stunt jump, not the hydrants." },
   { skinId:"cone-dodger",    displayName:"Downhill Racer",  unlockType:"achievement",  trophyId:"slalom-master",
-    filter:"grayscale(0.6) brightness(0.75) contrast(1.2)", desc:"Beat Sprocket down Sierra Vista. Gunmetal, racing red and checkers, lid to wheels." },
+    filter:"saturate(1.4) hue-rotate(-20deg) contrast(1.1)", desc:"Beat Sprocket down Sierra Vista. Racing red, checkers, a number 1 on each side and a spoiler." },
   { skinId:"porch-pirate",   displayName:"Porch Pirate",   unlockType:"purchase",     priceCents:2000,
     filter:"none", desc:"Flies the black flag. The package was already on the porch." },
   { skinId:"medic",          displayName:"Medic",          unlockType:"achievement",  trophyId:"heart-hero",
