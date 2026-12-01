@@ -21279,7 +21279,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -33026,6 +33026,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Palmline Motors Interior':     { by: ['manager', 'sales', 'detailer'], who: 'Sami', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Low Tide Tacos Interior':      { by: ['till', 'cook', 'tortillas'], who: 'Marisol', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Tidewater Wine Merchant Interior': { by: ['till', 'pour', 'cellar'], who: 'Claire', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Sandpiper Frames Interior':    { by: ['till', 'framer', 'fitter'], who: 'Ingrid', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -42621,6 +42622,160 @@ walkinLife(WN_IN.name, { keep: [[0, 2000, 505, 622]], looks: [
   { id: 'barrel', spots: [[566, 344, Math.PI/2]] },
   { id: 'till', spots: [[300, 240, -Math.PI/2]] },
 ], browseNext: wnBrowseNext, pose: wnPose, drawState: wnDrawState });
+/* ==================== SANDPIPER FRAMES, WALK-IN (wi-sandpiper-frames; the room: the LIB entry 'Sandpiper Frames Interior') ====================
+   The Flats' picture framer on block 7,5's WEST edge, between Tidewater Wine Merchant to its south and Marina Travel to its north (its front
+   faces west, away from the camera: the street sees its back) -- pale stone with a slate trim, framed pictures in its window, a gilt frame on the
+   fascia. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), the cobbler's way: a 200 front, so the door kit's pair 80 across at a
+   112..192 (doorA), the window narrowed to 14..100 for it, the band cut round the door; its volume with the doorway open through its front wall
+   (vol.opens); he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its WEST wall, which stands full height (walkinRoom's gapsW, the night's 'w'); from inside the
+   door is the away door's (walkinAwayDoor), whole. The window faces away too: seen from inside only, painted on the west wall at its place.
+   BIGGER INSIDE THAN OUT (W31): the room runs back east from the front into the block, and north over Marina Travel to the fabric shop's south
+   end -- 820 x 700 on its own square at x0 1900000, what it covers drawn under it while he is inside; its west wall on the west pavement line.
+   Lab frame (the shop's, a west-edge shop's: a along the frontage NORTH to south, b west, 0 the wall, negative into the block east). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the west (front) wall a 0; the door b 572..676 in it; the window b 445..556 */
+const SPF_IN = { name: 'Sandpiper Frames Interior', x0: 1900000, y0: 400000, WALL: 30/1.3, A0: -328, A1: 210, BACK: -30/1.3 - 820/1.3, H: 300, LH: 66,
+  DOOR: [112, 192], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [14, 100], WZ: [22, 104] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+SPF_IN.rb = la => (la - SPF_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's b
+const SPF_PLAN = walkinDefine({ name: SPF_IN.name, from: 'Sandpiper Frames', x0: SPF_IN.x0, y0: SPF_IN.y0,
+  lab: [SPF_IN.A0, SPF_IN.A1, SPF_IN.BACK, -SPF_IN.WALL], body: [[0, 200, -276, 0]],
+  door: { a: (SPF_IN.DOOR[0] + SPF_IN.DOOR[1])/2, b: 0, half: (SPF_IN.DOOR[1] - SPF_IN.DOOR[0])/2*1.3, side: 'w', top: SPF_IN.DOORZ },
+  H: SPF_IN.H, LH: SPF_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the west pavement, along it north past the travel agent, or south past the wine
+     merchant and the taqueria round the block's corner, and off west -- the wine merchant's) */
+  street: { to: [-184, 0], routes: [[[-184, -440], [-1600, -440]], [[-184, 937], [-1600, 937]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[SPF_IN.DOOR[0], 0], [SPF_IN.DOOR[1], 0]], z: [0, SPF_IN.DZ] }] });
+/* (W31: what it covers -- Marina Travel, the fabric shop's and the kite shop's south ends, Palmline Motors' west end -- and what stands over it on
+   screen) */
+POCKETS[POCKETS.length - 1].ghosts = ['Marina Travel', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Tidewater Wine Merchant', 'Palmline Motors', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE LINDQVISTS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's slate and stone. Ingrid, who keeps the keys and the design
+   counter (fair hair in a bun, her glasses on, a white shirt under a slate waistcoat); her husband Per, the framer, at the mat cutter and the
+   bench (a grey crop, a fair beard, a chambray shirt under a long canvas apron); their daughter Saga, who cuts the moulding, fits the frames and
+   stocks the mat boards (a fair ponytail, a striped tee under a slate apron). The customers are the street's own (look: 'visitor') */
+const SPF_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x2a2a2c, dk: 0x1a1a1c };
+  return {
+    ingrid: { build: PEOPLE_BUILD[1], skin: { c: 0xf2d0b8, dk: 0xd0ae96 }, hair: H(0xe2c88a, 'bun'), shirt: C(0xf4f2ec), pants: C(0x2e3238), shoe: dark, uniform: { vest: C(0x3c4a56), glasses: 0x2a2a2a, shoeKind: 'flat' } },
+    per:    { build: PEOPLE_BUILD[0], skin: { c: 0xeec4a6, dk: 0xcaa286 }, hair: H(0x9a9894, 'crop'), shirt: C(0x8aa4c0), pants: C(0x3a3a3e), shoe: dark, uniform: { vest: C(0xc8b48e), beard: 0xc8a870, shoeKind: 'dress' } },
+    saga:   { build: PEOPLE_BUILD[1], skin: { c: 0xf0caa8, dk: 0xcca888 }, hair: H(0xe8d29a, 'pony'), shirt: C(0xe6e2da), pants: C(0x34404c), shoe: dark, uniform: { vest: C(0x4a5a68), shoeKind: 'sneaker' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (a framer's: choose a frame, or take a print or a framed picture home): one or two of its corners -- the wall of corner
+   samples, the mat board rack, the print bin, the easels -- then the counter to order with Ingrid (or only looking, one in five); and out with
+   what they paid for -- a framed picture in its brown paper (a frame collected), the picture off an easel held to them, a print in its sleeve */
+const SPF_SHOW = ['samples', 'mats', 'prints', 'easels'];
+const SPF_BUY = { samples: 'parcel', mats: 'parcel', prints: 'print', easels: 'frame' };
+function spfSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a framed picture wrapped in
+   brown paper, carried by its top edge at their side; a print in its clear sleeve before them in both hands; the framer's mat (a mount
+   board, its window cut) and Saga's length of moulding */
+function spfHold(s){
+  if(s._spfH && s._spfH.v === s.visit) return s._spfH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = spfSeed(s), ART = [0x6aa8c4, 0xe8b06a, 0x7ac48a, 0xe2748c, 0x8a7ac4][(seed >>> 4) % 5], FR = [0xc9a24a, 0x2a2a2a, 0x8a5a34, 0xf2eee6][(seed >>> 6) % 4];
+  const KRAFT = 0xc49a64, KRAFTD = 0xa07a48, TAPE = 0xe8e0c8;
+  return (s._spfH = { v: s.visit,
+    /* a framed picture in its brown paper, by its top edge at their side: the parcel on its edge along their stride, the tape round it */
+    parcel: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.6, x + 1.6, f - 12, f + 12, h - 30, h + 1), KRAFT); hull(g, at, box(x - 1.7, x + 1.7, f - 12.1, f + 12.1, h - 17, h - 14), TAPE);
+      hull(g, at, box(x - 1.7, x + 1.7, f - 1.5, f + 1.5, h - 30, h + 1.1), KRAFTD); },
+    /* a print in its clear sleeve before them in both hands: the sleeve's card back, the print on it, the sleeve's sheen */
+    print: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
+      hull(g, at, box(-11, 11, f, f + 0.6, h - 6, h + 22), 0xf2eee6); hull(g, at, box(-8, 8, f + 0.7, f + 0.9, h - 3, h + 17), ART);
+      hull(g, at, box(-8, 1, f + 1, f + 1.1, h + 8, h + 16), 0xf4f8fa); },
+    /* a framed picture before them in both hands, its face to them (the one off an easel): the frame, the mat, the art */
+    frame: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
+      hull(g, at, box(-12, 12, f, f + 2, h - 6, h + 22), FR); hull(g, at, box(-9, 9, f + 2.1, f + 2.3, h - 3, h + 19), 0xf4f0e6); hull(g, at, box(-6, 6, f + 2.4, f + 2.6, h, h + 16), ART); },
+    /* the framer's mount board, its window cut, before him in both hands */
+    mat: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
+      hull(g, at, box(-13, 13, f, f + 0.8, h - 6, h + 24), 0xe8e2d2); hull(g, at, box(-8, 8, f + 0.9, f + 1.1, h, h + 18), 0x6a6e72); },
+    /* Saga's length of moulding, over her shoulder along her stride: the stick, its gilt lip */
+    stick: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.4, x + 1.4, f - 34, f + 30, h + 2, h + 5), 0x8a5a34); hull(g, at, box(x - 1.5, x + 1.5, f - 34.2, f + 30.2, h + 4.6, h + 5.4), 0xc9a24a); } });
+}
+function spfBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && SPF_BUY[m.look] && !m.path && !m.buy && spfSeed(s) % 5) m.buy = SPF_BUY[m.look];                    // (chosen from the first -- or only looked)
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !(m.n === 2 && m.buy && rnd() < 0.55)){ const ids = SPF_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 4000 + rnd()*5000; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 4200 + rnd()*2800; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the print, or the picture off an easel, before them in both hands; the parcel by its edge at their side) */
+function spfCarry(P, m, H){
+  if(m.buy === 'print' || m.buy === 'frame'){ P.lift = [0.3, 0.3]; P.bend = [1.2, 1.2]; }
+  else { P.lift = [0.06, 0.1]; P.bend = [0.2, 0.25]; }
+  P.hold = H[m.buy];
+}
+function spfPose(s, m, now, P){
+  const H = spfHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Ingrid at the counter: both hands on it, now and then setting a corner sample to a print */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0011 + 0.4) > 0.5){ const w = Math.sin(now*0.008); P.lift = [0.28, 0.36 + 0.04*w]; P.bend = [1.0, 0.8]; P.headTilt = 0.35; }
+      return; }
+    /* Per: at the mat cutter both hands on the cutter's head, drawing it down the rail; at the bench tapping points into a frame's back */
+    if(s.id === 'framer' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.0014); P.lift = [0.3 + 0.05*w, 0.3 + 0.05*w]; P.bend = [1.0 - 0.1*w, 1.0 - 0.1*w]; P.headTilt = 0.45; P.headTurn = 0; return; }
+      const w = Math.sin(now*0.012); P.lift = [0.26, 0.3 + (w > 0.6 ? 0.06 : 0)]; P.bend = [1.0, 0.9]; P.headTilt = 0.4; P.headTurn = 0; return; }
+    /* Saga: at the moulding rack a reach up to a length; at the mat rack a board drawn out; at the collection rack a parcel set in */
+    if(s.id === 'fitter' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.0026); P.lift = [0.12, 0.6 + 0.06*w]; P.bend = [0.3, 0.45]; P.headTilt = -0.1; P.headTurn = 0; return; }
+      if(ti === 1){ const w = Math.sin(now*0.002); P.lift = [0.1, 0.34 + 0.08*w]; P.bend = [0.3, 0.6]; P.headTilt = 0.2; P.headTurn = 0; return; }
+      const w = Math.sin(now*0.0018), down = Math.max(0, w); P.lift = [0.06, 0.14 - 0.06*down]; P.bend = [0.2, 0.3]; P.headTilt = 0.25 + 0.15*down; P.headTurn = 0; P.hold = H.parcel; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at the samples, the mats, the prints, the easels: a reach toward it once (a corner sample lifted off its peg, a print flipped), then a long look */
+  if(m.look && SPF_SHOW.includes(m.look) && !m.path){
+    if(since < 1600){ const k = Math.sin(Math.PI*since/1600), low = m.look === 'prints'; P.lift = [0.1, (low ? 0.3 : 0.5)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = low ? 0.45 : 0.05; P.headTurn = 0; return; }
+    if(m.look === 'prints'){ const w = Math.sin(now*0.004 + (s.seed & 31)); P.lift = [0.24, 0.24 + 0.04*w]; P.bend = [0.9, 0.9]; P.headTilt = 0.45; P.headTurn = 0; return; }
+    P.headTilt = 0.15; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(held) spfCarry(P, m, H); return; }
+  /* at the counter: a hand out to the samples Ingrid lays on the print */
+  if(m.look === 'till' && !m.path){ const w = Math.sin(now*0.0012 + (s.seed & 31)); P.lift = [0.1, 0.18 + (w > 0.5 ? 0.12 : 0)]; P.bend = [0.2, 0.5]; P.headTilt = 0.3; P.headTurn = 0; if(held && w <= 0.5) spfCarry(P, m, H); return; }
+  if(held){ spfCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function spfDrawState(s, m, now, q){
+  if(m.moving){ const H = spfHold(s);
+    /* (out of the door with what they paid for -- back where it was if not; Saga a length of moulding over her shoulder to the bench, Per a
+       cut mat from the cutter to the bench) */
+    if(s.look === 'visitor'){ if(m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; spfCarry(P, m, H); q.pose = P; } }
+    else if(s.id === 'fitter' && m.task === 0) q.pose = { lift: [0.06, 0.62], bend: [0.2, 1.6], hold: H.stick };
+    else if(s.id === 'framer' && m.task === 1) q.pose = { lift: [0.3, 0.3], bend: [1.2, 1.2], hold: H.mat }; }
+}
+walkinStaff(SPF_IN.name, [
+  { id: 'till', role: 'shopkeeper', seed: 0x5f701, lookFn: () => SPF_FAMILY.ingrid, fixed: true, keys: true, posts: [[470, 132, Math.PI/2, 10000, true]] },
+  { id: 'framer', role: 'picture framer', seed: 0x5f702, lookFn: () => SPF_FAMILY.per, posts: [[735, 276, -Math.PI/2, 12000, true], [728, 446, -Math.PI/2, 10000, true]] },
+  { id: 'fitter', role: 'frame fitter', seed: 0x5f703, lookFn: () => SPF_FAMILY.saga, posts: [[700, 92, -Math.PI/2, 7000, true], [86, 250, Math.PI, 7000, true], [560, 470, 0, 7000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x5f711, look: 'visitor', life: 'browse', only: SPF_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x5f712, look: 'visitor', life: 'browse', only: SPF_SHOW },
+]);
+/* (kept: the door's lane, door to east wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(SPF_IN.name, { keep: [[0, 2000, 565, 683]], looks: [
+  { id: 'samples', spots: [[110, 96, -Math.PI/2], [220, 96, -Math.PI/2]] },
+  { id: 'mats', spots: [[86, 180, Math.PI], [86, 330, Math.PI]] },
+  { id: 'prints', spots: [[160, 348, -Math.PI/2], [236, 348, -Math.PI/2]] },
+  { id: 'easels', spots: [[200, 530, -Math.PI/2], [320, 530, -Math.PI/2]] },
+  { id: 'till', spots: [[430, 258, -Math.PI/2], [510, 258, -Math.PI/2]] },
+], browseNext: spfBrowseNext, pose: spfPose, drawState: spfDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -86625,6 +86780,318 @@ function houseCanopy(fn){
   }
 },
 
+{
+  /* INSIDE SANDPIPER FRAMES: THE FRAMER'S (SPF_IN; the walk-in kit's walls, walkinRoom, its door in the west wall -- the shop's own front).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north-west   THE CORNER SAMPLES (a 30..330): a slat wall of moulding corners on their pegs, row on row, over a cabinet of drawers; the
+                        shop's name board over it
+       the north        A PLAN CHEST (a 370..580) of shallow drawers under a hang of framed pictures on cords from the rail
+       the north-east   THE MOULDING RACK (a 610..800): lengths of moulding on cantilever arms, five tiers
+       the west         THE MAT BOARD RACK (b 60..400): boards on edge in slots, their colours at the top and the ends; THE WINDOW from inside
+                        (b 445..556) over a plinth of pictures turned to the street, their backs to the room
+       the middle north THE DESIGN COUNTER (a 340..600, b 170..216, 96): slate panels, an ash top; on it, each its own piece: the till, a print
+                        under a mat with corner samples laid on it, a fan of corner samples, a roll of brown paper on its dispenser
+       the middle       THE PRINT BIN (a 120..280, b 270..320): prints in sleeves on end; TWO EASELS (200, 452) and (320, 452) with framed work
+       the east         THE MAT CUTTER on its table (a 680..800, b 130..240); THE BENCH (a 660..800, b 340..400) with a frame in its corner clamps,
+                        the point driver and the tape each its own piece; THE COLLECTION RACK (a 590..650, b 420..520) of framing wrapped to go
+       a 360..560       open floor (the delivery drop's, 6a)
+       b 565..683       the door's lane, door to east wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece */
+  name:'Sandpiper Frames Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 700,
+  head:'Inside Sandpiper Frames: a wall of moulding corner samples, a mat board rack, a design counter, a mat cutter, a framing bench, easels',
+  tags:['interior','pocket','frame shop','picture framer','frames','moulding','corner samples','mat board','mat cutter','easel','prints','gallery'],
+  desc:'The Flats\' picture framer, inside: limed oak boards, gallery-white walls with a slate picture rail; a slat wall of moulding corner samples over a cabinet of drawers, under the shop\'s name; a plan chest under a hang of framed pictures; a cantilever rack of moulding lengths; a rack of mount boards on edge; a slate design counter with the till, a print under a mat with corners laid on it, a fan of samples and a roll of brown paper; a bin of prints in sleeves; two easels of framed work; a mat cutter on its table; a framing bench with a frame in its corner clamps; a rack of framing wrapped for collection; the window from inside over pictures turned to the street.',
+  draw(p){
+    const pl = (typeof SPF_PLAN !== 'undefined' && SPF_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 700, H = SPF_IN.H, LH = SPF_IN.LH, DZ = SPF_IN.DOORZ;
+    const door = (pl && pl.door) || { side: 'w', at: 624, half: 52 };
+    const white = '#f2f0ea', slate = '#3c4a56', slateL = '#52626e', slateD = '#2c3640', stone = '#d6cfc0', gilt = '#c9a24a', giltL = '#e2c46a';
+    const ash = '#e2d2b2', ashL = '#eee2c8', ashD = '#c4b294', oak = '#8a5a34', oakL = '#a8744a', oakD = '#6a4226', dk = '#2a2a2c';
+    const steel = '#c4c9ce', steelD = '#8a9096', steelL = '#dde0e3', kraft = '#c49a64', kraftL = '#d4ae7a', kraftD = '#a07a48';
+    const ART = ['#6aa8c4', '#e8b06a', '#7ac48a', '#e2748c', '#8a7ac4', '#d86a4a', '#4a7a9a', '#c8b84a'];
+    const MOUL = [[gilt, giltL, '#a8842e'], ['#2a2a2a', '#4a4a4a', '#1a1a1a'], [oak, oakL, oakD], ['#f2eee6', '#ffffff', '#d8d2c6'], ['#5a3a24', '#74503a', '#42281a'], ['#9aa0a6', '#c4c9ce', '#7a8086'], ['#e8e0d0', '#f4ecdc', '#c8bea8']];
+    const MATS = ['#f4f0e6', '#e8e2d2', '#2a2a2c', '#8aa4b8', '#a8b89a', '#d8c0a8', '#6a2f3a', '#3c4a56', '#e2d8b8', '#f2e8f0'];
+    const extW = '#d6cfc0', extT = '#3c4a56';                                                             // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a picture standing leaning back (its face to the room, +b): its bottom edge at (bB, z0), its top at (bT, z1) -- the frame, the mat, the art */
+    const lean = (a0, a1, z0, z1, bB, bT, fr, art, mat) => { const at = z => bB + (bT - bB)*(z - z0)/(z1 - z0), q = (x0, x1, y0, y1, c) => poly([P(x0, at(y0), y0), P(x1, at(y0), y0), P(x1, at(y1), y1), P(x0, at(y1), y1)], c);
+      const w = Math.max(3, (a1 - a0)*0.08);
+      poly([P(a1, at(z0) - 3, z0), P(a1, at(z0), z0), P(a1, at(z1), z1), P(a1, at(z1) - 3, z1)], shade(fr, 0.8)); q(a0, a1, z0, z1, fr);
+      if(mat) q(a0 + w, a1 - w, z0 + w, z1 - w, mat);
+      q(a0 + w*(mat ? 2.2 : 1), a1 - w*(mat ? 2.2 : 1), z0 + w*(mat ? 2.2 : 1), z1 - w*(mat ? 2.2 : 1), art);
+      poly([P(a0 + w*2.6, at(z1 - w*2.4), z1 - w*2.4), P(a0 + (a1 - a0)*0.4, at(z1 - w*2.4), z1 - w*2.4), P(a0 + w*2.6, at(z0 + (z1 - z0)*0.5), z0 + (z1 - z0)*0.5)], 'rgba(255,255,255,.16)');
+      };
+    /* a picture hung flat on the north wall (its frame 2 proud): the frame's top and east edge, its face, the mat and the art; its cord to the rail */
+    const hung = (a0, a1, z0, z1, fr, art, mat, rail) => { if(rail) { poly([P((a0 + a1)/2 - (a1 - a0)*0.3, 0.3, z1 - 4), P((a0 + a1)/2, 0.3, rail)], null, '#6a6a6a', 0.8); poly([P((a0 + a1)/2 + (a1 - a0)*0.3, 0.3, z1 - 4), P((a0 + a1)/2, 0.3, rail)], null, '#6a6a6a', 0.8); }
+      box(a0, a1, 0, 2.4, z0, z1, shade(fr, 1.1), fr, shade(fr, 0.8)); const w = Math.max(3, (a1 - a0)*0.07);
+      if(mat) F(a0 + w, a1 - w, z0 + w, z1 - w, mat, null, 0, 2.5);
+      const m = mat ? w*2.4 : w; F(a0 + m, a1 - m, z0 + m, z1 - m, art, null, 0, 2.6);
+      F(a0 + m + 3, a1 - m - 3, z0 + m + (z1 - z0)*0.12, z0 + m + (z1 - z0)*0.3, shade(art, 0.82), null, 0, 2.65); };
+
+    /* ---- THE FLOOR: limed oak boards along a, their joints staggered; the doormat and the threshold (with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, '#d9cbb0');
+    for(let b = 0, j = 0; b < D; b += 22, j++){ const off = hsh(j*13)*180;
+      if(j % 3 === 1) T(0, W, b + 1, Math.min(D, b + 21), 0.05, '#dccfb6');
+      T(0, W, b - 0.5, b + 0.5, 0.08, '#c4b49a');
+      for(let a = off; a < W; a += 180 + hsh(j*7)*60) T(a - 0.5, a + 0.5, b, Math.min(D, b + 22), 0.09, '#c4b49a'); }
+    T(4, 60, door.at - 44, door.at + 44, 0.4, '#2e2e30'); T(8, 56, door.at - 40, door.at + 40, 0.45, slateD);
+    for(let k = 0; k < 3; k++) T(14 + k*14, 18 + k*14, door.at - 34, door.at + 34, 0.5, stone);
+    T(-40, 8, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d8d0c0');
+    T(-4, 0, door.at - door.half, door.at + door.half, 0.6, slateD);
+
+    /* ---- THE WALLS (the kit's): the west wall stands full height with the door in it (gapsW, the door's own) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        /* gallery white, a slate skirting, a slate picture rail (z 262) */
+        F(-30, W + 30, 0, H, white, null, 0, 0); F(-30, W + 30, 0, 10, slate, null, 0, 0.1);
+        F(-30, W + 30, 260, 265, slate, null, 0, 0.2); F(-30, W + 30, 265, 266, slateL, null, 0, 0.25);
+        /* THE SHOP'S NAME over the samples: a slate board edged in gilt, its name in gilt */
+        F(36, 324, 226, 256, slateD, null, 0, 0.4); F(39, 321, 229, 253, slate, null, 0, 0.45); F(39, 321, 229, 230.5, gilt, null, 0, 0.5); F(39, 321, 251.5, 253, gilt, null, 0, 0.5);
+        blockWordIn('SANDPIPER FRAMES', 52, 308, 233, 249, 0.6, giltL, null, 3);
+        /* THE HANG over the plan chest: framed pictures on cords from the rail, their frames proud of the wall */
+        hung(380, 452, 110, 196, gilt, ART[0], '#f4f0e6', 262); hung(466, 512, 118, 176, '#2a2a2a', ART[3], '#f4f0e6', 262);
+        hung(526, 574, 104, 164, oak, ART[2], null, 262); hung(466, 574, 188, 248, '#f2eee6', ART[1], '#e8e2d2', 262);
+        hung(380, 452, 208, 250, '#5a3a24', ART[6], null, 262);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(white, 0.95)); S(0.1, -30, D + 30, 0, 10, shade(slate, 0.92));
+        S(0.2, -30, D + 30, 260, 265, shade(slate, 0.92)); S(0.25, -30, D + 30, 265, 266, shade(slateL, 0.92));
+        /* the door's surround (slate) */
+        S(0.35, door.at - door.half - 9, door.at - door.half, 0, DZ + 9, slateD); S(0.35, door.at + door.half, door.at + door.half + 9, 0, DZ + 9, slateD);
+        S(0.35, door.at - door.half - 9, door.at + door.half + 9, DZ, DZ + 9, slateD);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 14..100, z 22..104 x1.95): its slate frame, the glass with the street's
+           light, two mullions */
+        { const w0 = SPF_IN.rb(SPF_IN.WIN[0]), w1 = SPF_IN.rb(SPF_IN.WIN[1]), z0 = SPF_IN.WZ[0]*1.95, z1 = SPF_IN.WZ[1]*1.95;
+          S(0.4, w0 - 7, w1 + 7, z0 - 2, z1 + 7, slate); S(0.45, w0, w1, z0, z1, '#bcd2da'); S(0.5, w0 + 6, w0 + (w1 - w0)*0.32, z0 + 20, z1 - 20, '#d2e2e8');
+          for(let k = 1; k < 3; k++){ const m = w0 + (w1 - w0)*k/3; S(0.55, m - 2.5, m + 2.5, z0, z1, slate); } }
+        /* MOUNT BOARD over the rack: a slate plaque */
+        S(0.4, 150, 310, 176, 198, slateD); S(0.45, 153, 307, 179, 195, slate);
+        for(let k = 0; k < 11; k++){ const b = 162 + k*12.5; S(0.5, b, b + 7, 183, 191, '#e8e4da'); }   // (its lettering, a strip of light ticks: the kit's words are for south faces)
+      },
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#cfc6b4' });
+
+    /* ---- THE CORNER SAMPLES on the north wall (a 30..330, b 0..30, 222): a cabinet of drawers; the slat wall over it; the corners on their
+       pegs row by row, bottom up, west to east in each -- every one an L of moulding (its upright arm, then its cross arm over it), in its own
+       profile and finish; a price strip under each row; the cornice. A run of pieces keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 30, A1 = 330, zT = 222;
+      runPiece(items, A0, A1, 0, 30, zT, (s0, s1) => [solid(s0, s1, 0, 30, zT, 'samples')], () => {
+        box(A0, A1, 0, 30, 0, 72, ashL, ash, ashD);
+        for(let k = 0; k < 6; k++){ const d0 = A0 + 6 + k*(A1 - A0 - 12)/6, d1 = d0 + (A1 - A0 - 12)/6 - 5;
+          for(const [z0, z1] of [[8, 38], [42, 66]]){ F(d0, d1, z0, z1, shade(ash, 1.04), null, 0, 30.1); F((d0 + d1)/2 - 6, (d0 + d1)/2 + 6, (z0 + z1)/2 - 1.2, (z0 + z1)/2 + 1.2, steelD, null, 0, 30.2); } }
+        box(A0 - 2, A1 + 2, 0, 32, 72, 76, ashL, ashD, shade(ashD, 0.9));
+        box(A0, A1, 0, 5, 76, 214, '#e8e6e0', '#dcdad2', '#c8c6be');
+        for(let z = 84; z < 214; z += 9) F(A0, A1, z, z + 1.2, '#c4c2ba', null, 0, 5.05);
+        for(let r = 0; r < 6; r++){ const z = 86 + r*21;
+          F(A0 + 4, A1 - 4, z - 4, z - 1, slateL, null, 0, 5.1);
+          for(let a = A0 + 8, i = 0; a < A1 - 16; a += 17, i++){ const h = hsh(r*97 + i*13), [t, f, sd] = MOUL[Math.floor(h*71) % MOUL.length], wd = 3.5 + Math.floor(h*5)*0.8;
+            box(a + 1, a + 1 + wd, 5, 10 + wd*0.6, z, z + 14 - wd, t, f, sd);
+            box(a + 1, a + 14, 5, 10 + wd*0.6, z + 14 - wd, z + 14, t, f, sd);
+            F(a + 1 + wd*0.35, a + 1 + wd*0.55, z + 1, z + 14 - wd*0.6, shade(f, 0.82), null, 0, 10 + wd*0.6 + 0.05); } }
+        box(A0 - 3, A1 + 3, 0, 10, 214, zT, slateL, slate, slateD);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE PLAN CHEST on the north wall (a 370..580, b 0..44, 82): ash, seven shallow drawers in two banks, each its brass pull and card
+       slot; on its top a stack of mount boards and a framed picture stood leaning to the wall. A run of pieces keyed at each stretch's start ---- */
+    { const A0 = 370, A1 = 580, zT = 82;
+      runPiece(items, A0, A1, 0, 44, 140, (s0, s1) => [solid(s0, s1, 0, 44, zT, 'plan chest')], () => {
+        box(A0, A1, 0, 44, 0, 6, ashD, shade(ashD, 0.8), shade(ashD, 0.7));
+        box(A0, A1, 0, 44, 6, zT - 3, ashL, ash, ashD);
+        for(const [d0, d1] of [[A0 + 4, (A0 + A1)/2 - 2], [(A0 + A1)/2 + 2, A1 - 4]]) for(let k = 0; k < 7; k++){ const z0 = 10 + k*9.6, z1 = z0 + 8.4;
+          F(d0, d1, z0, z1, shade(ash, 1.04), null, 0, 44.1); F((d0 + d1)/2 - 9, (d0 + d1)/2 + 9, z0 + 3, z0 + 5, gilt, null, 0, 44.2); F(d0 + 6, d0 + 16, z0 + 2.4, z0 + 6, '#f8f4ea', null, 0, 44.2); }
+        box(A0 - 2, A1 + 2, 0, 46, zT - 3, zT, ashL, ashD, shade(ashD, 0.9));
+        lean(520, 570, zT, zT + 58, 14, 4, '#5a3a24', ART[5], '#f4f0e6');
+        for(let k = 0; k < 4; k++) box(392 + k*2, 476 - k*2, 10 + k, 38 - k, zT + k*1.6, zT + k*1.6 + 1.5, MATS[k*3 % MATS.length], shade(MATS[k*3 % MATS.length], 0.9), shade(MATS[k*3 % MATS.length], 0.8));
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE MOULDING RACK on the north wall (a 610..800, b 0..44, 214): three steel uprights against the wall; tier by tier, bottom up, its
+       arms out from them and the lengths of moulding lying along them, the far ones first (each a stick in its finish, its lip, its cut end to
+       the east); the uprights' caps. A run of pieces keyed at each stretch's start ---- */
+    { const A0 = 610, A1 = 800, zT = 214, UP = [614, 702, 790];
+      runPiece(items, A0, A1, 0, 44, zT, (s0, s1) => [solid(s0, s1, 0, 44, zT, 'moulding rack')], () => {
+        for(const u of UP) box(u - 4, u + 4, 0, 6, 0, 210, '#5a6068', '#4a5058', '#3a4048');
+        for(let r = 0; r < 5; r++){ const z = 30 + r*40;
+          for(const u of UP) box(u - 2.5, u + 2.5, 6, 42, z - 4, z, '#6a7078', '#4a5058', '#3a4048');
+          for(let k = 0; k < 5; k++){ const h = hsh(r*31 + k*7), [t, f, sd] = MOUL[Math.floor(h*53) % MOUL.length], b0 = 8 + k*6.6, ht = 4 + Math.floor(h*3)*1.5, a0 = A0 + 2 + hsh(r*5 + k)*10, a1 = A1 - 2 - hsh(r*3 + k*11)*8;
+            box(a0, a1, b0, b0 + 5.8, z, z + ht, t, f, sd); F(a0, a1, z + ht - 1, z + ht, shade(t, 1.08), null, 0, b0 + 5.85); }
+          for(const u of UP) box(u - 2.5, u + 2.5, 40, 43, z - 4, z + 3, '#6a7078', '#4a5058', '#3a4048'); }
+        for(const u of UP) box(u - 5, u + 5, 0, 8, 210, zT, '#6a7078', '#4a5058', '#3a4048');
+      }, { pad: 3, keyStart: true, run: 48 });
+    }
+
+    /* ---- THE MAT BOARD RACK on the west wall (a 0..44, b 60..400, 150): its plinth; slot by slot north to south, the plywood divider and the
+       boards on edge in its slot (their faces to the room, their colours along the top and at the east end, a little proud of the divider);
+       the south end; its top rail. A run of pieces along b keyed at each stretch's north end (against the wall) ---- */
+    { const B0 = 60, B1 = 400, A1 = 44, zT = 150;
+      runPiece(items, 0, A1, B0, B1, zT, (s0, s1) => [solid(0, A1, s0, s1, zT, 'mat rack')], () => {
+        box(0, A1, B0, B1, 0, 8, '#c8b48e', '#b4a07a', '#a08c68');
+        for(let b = B0, k = 0; b < B1 - 6; b += 20, k++){
+          box(0, 36, b, b + 2, 8, 142, '#d8c49e', '#ccb892', '#b8a47e');
+          for(let i = 0; i < 4; i++){ const h = hsh(k*17 + i*5), c = MATS[Math.floor(h*89) % MATS.length], bb = b + 3 + i*4, ht = 112 + Math.floor(h*4)*7;
+            box(2, 40 + (i % 2)*2, bb, bb + 1.6, 8, ht, shade(c, 1.06), c, shade(c, 0.84)); } }
+        box(0, 8, B0, B1 - 4, zT - 6, zT, '#c8b48e', '#b4a07a', '#a08c68');
+        box(0, A1, B1 - 4, B1, 0, zT - 4, '#d8c49e', '#ccb892', '#b8a47e');
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE WINDOW PLINTH under the window (a 0..40, b 442..560, 70): a slate plinth with a stone top; on it three pictures on little stands
+       turned to the street, north to south -- from in here their backs: the frame's edge, the kraft backing with its hanging wire, the stand's
+       leg behind it. A run of pieces along b keyed at each stretch's north end ---- */
+    { const B0 = 442, B1 = 560, zP = 30, zT = 102;
+      runPiece(items, 0, 40, B0, B1, zT, (s0, s1) => [solid(0, 40, s0, s1, zP, 'window plinth')], () => {
+        box(0, 40, B0, B1, 0, zP - 3, slateL, slate, slateD); box(0, 42, B0, B1 + 2, zP - 3, zP, stone, shade(stone, 0.92), shade(stone, 0.84));
+        for(const [b0, b1, ht, fr] of [[450, 488, 62, gilt], [494, 526, 48, '#2a2a2a'], [530, 556, 72, oak]]){
+          const a0 = 10, a1 = 18, top = zP + ht;
+          poly([P(a0, b0, zP), P(a0, b1, zP), P(a1, b1, top), P(a1, b0, top)], fr);
+          poly([P(a0 + 1.4, b0 + 3, zP + 3), P(a0 + 1.4, b1 - 3, zP + 3), P(a1 + 0.2, b1 - 3, top - 3), P(a1 + 0.2, b0 + 3, top - 3)], kraft);
+          const ma = a0 + (a1 - a0)*0.72, mz = zP + ht*0.72;
+          poly([P(ma + 0.3, b0 + 6, mz), P(ma + 1.2, (b0 + b1)/2, mz + 6), P(ma + 0.3, b1 - 6, mz)], null, '#8a8a8a', 0.8);
+          tube(a1 + 2, (b0 + b1)/2, zP, (a0 + a1)/2 + 2, (b0 + b1)/2, zP + ht*0.6, 0.9, '#5a3a24'); }
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE DESIGN COUNTER (96): slate panels between a kick and an ash top, FRAMING on a stone plaque on its face; in runs keyed down its
+       middle; what stands on it its own piece: the till, the print under its mat with corner samples laid on it, a fan of corner samples, the
+       roll of brown paper on its dispenser ---- */
+    { const A0 = 340, A1 = 600, B0 = 170, B1 = 216, zT = 96, RUN = 52;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 5, slateL, slateD, shade(slateD, 0.85));
+        F(A0, A1, 0, 8, dk, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, 0, 8, dk);
+        for(let a = A0 + 8; a + 36 <= A1 - 4; a += 42){ F(a, a + 36, 16, zT - 14, slate, null, 0, B1 + 0.15); F(a + 4, a + 32, 20, zT - 18, slateD, null, 0, B1 + 0.2); }
+        S(A1 + 0.15, B0 + 6, B1 - 6, 16, zT - 14, shade(slate, 0.9)); S(A1 + 0.2, B0 + 10, B1 - 10, 20, zT - 18, shade(slateD, 0.9));
+        F(426, 514, 44, 64, stone, null, 0, B1 + 0.3); blockWordIn('FRAMING', 432, 508, 48, 60, B1 + 0.35, slateD, null, 2);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 5, zT, ashL, ash, ashD); F(A0 - 3, A1 + 3, zT - 5, zT - 4, gilt, null, 0, B1 + 3.1);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till: the drawer, the screen on its post (its face to Ingrid, its back to the room), the customer's display on the near side */
+      on(376, [360, 394, 174, 212, zT + 40], () => { box(362, 392, 176, 200, zT, zT + 8, '#3a3e44', '#2e3238', '#24282c');
+        box(364, 390, 176, 179, zT + 16, zT + 38, '#3a3e44', '#2e3238', '#24282c');
+        box(374, 380, 179, 184, zT + 8, zT + 22, '#4a4e54', '#3a3e44', '#2e3238');
+        box(380, 390, 204, 208, zT + 8, zT + 20, '#3a3e44', '#2e3238', '#24282c'); F(382, 388, zT + 12, zT + 18, '#7ad0a0', null, 0, 208.1); });
+      /* the design: a print laid flat, a mat over it (its window), and two corner samples set to its corners -- a gilt and a black */
+      on(470, [430, 516, 174, 212, zT + 6], () => { box(434, 510, 178, 210, zT, zT + 0.8, '#f8f6f0', '#ecebe4', '#dcdad2');
+        box(438, 506, 180, 208, zT + 0.8, zT + 2.2, '#3c4a56', '#2c3640', '#24303a'); T(448, 496, 186, 202, zT + 2.25, ART[0]); T(452, 474, 188, 196, zT + 2.3, shade(ART[0], 0.82));
+        box(434, 440, 194, 204, zT + 2.2, zT + 5, gilt, '#a8842e', '#8a6a22'); box(434, 452, 204, 210, zT + 2.2, zT + 5, gilt, '#a8842e', '#8a6a22');
+        box(496, 514, 176, 182, zT + 2.2, zT + 5, '#3a3a3a', '#2a2a2a', '#1a1a1a'); box(508, 514, 182, 192, zT + 2.2, zT + 5, '#3a3a3a', '#2a2a2a', '#1a1a1a'); });
+      /* a row of moulding samples laid side by side, the far ones first, each its finish and its lip */
+      on(546, [528, 566, 174, 212, zT + 6], () => { for(let k = 0; k < 6; k++){ const [t, f, sd] = MOUL[k % MOUL.length], b = 177 + k*5.6;
+        box(530, 564, b, b + 4.8, zT, zT + 2.6 + (k % 3)*0.6, t, f, sd); F(530, 564, zT + 1.6 + (k % 3)*0.6, zT + 2.2 + (k % 3)*0.6, shade(t, 1.1), null, 0, b + 4.85); } });
+      /* the brown paper on its dispenser: two iron cheeks, the roll on its bar, its torn edge with the cutter bar over it (its axis along b) */
+      on(584, [570, 598, 174, 212, zT + 30], () => { box(572, 596, 176, 180, zT, zT + 26, '#3a3a3a', '#2a2a2a', '#1a1a1a');
+        tube(584, 180, zT + 15, 584, 208, zT + 15, 10, kraft);
+        poly([P(594.5, 181, zT + 15), P(594.5, 207, zT + 15), P(594.5, 207, zT + 1), P(594.5, 181, zT + 1)], kraftD);
+        box(572, 596, 208, 212, zT, zT + 26, '#3a3a3a', '#2a2a2a', '#1a1a1a'); box(570, 598, 206, 214, zT + 2, zT + 4, steelL, steel, steelD); });
+    }
+
+    /* ---- THE PRINT BIN (a 120..280, b 270..320, 84): a low ash cabinet; on it the bin -- its back, the prints in their sleeves on end in two
+       bays, the far ones first (each its card, the print on it, the sleeve's sheen), the divider between, the east end, the low front with PRINTS
+       on it. In runs keyed down its middle ---- */
+    { const A0 = 120, A1 = 280, B0 = 270, B1 = 320, zT = 84, RUN = 54;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, 60, 'print bin')], () => {
+        box(A0, A1, B0, B1, 0, 40, ashL, ash, ashD); F(A0, A1, 0, 5, ashD, null, 0, B1 + 0.1);
+        box(A0, A1, B0, B0 + 4, 40, zT, ashL, ash, ashD);
+        box(A0, A0 + 4, B0 + 4, B1 - 4, 40, 70, ashL, ash, ashD);
+        for(const [a0, a1, bay] of [[A0 + 5, 198, 0], [202, A1 - 5, 1]]){
+          for(let i = 0; i < 8; i++){ const h = hsh(bay*53 + i*11), b = B0 + 7 + i*4.6, top = 70 + Math.floor(h*4)*2.5, art = ART[Math.floor(h*37) % ART.length];
+            F(a0 + 2, a1 - 2, 42, top, '#f4f2ec', null, 0, b); F(a0 + 2, a1 - 2, top - 0.8, top, '#dcdad2', null, 0, b + 0.02);
+            F(a0 + 10, a1 - 10, 48 + (top - 70), top - 6, art, null, 0, b + 0.05); F(a0 + 14, a0 + 30, top - 12, top - 8, shade(art, 0.8), null, 0, b + 0.08);
+            F(a0 + 2, a0 + (a1 - a0)*0.4, top - 10, top - 2, 'rgba(255,255,255,.18)', null, 0, b + 0.1); S(a1 - 2 + 0.02, b - 0.6, b, 42, top, '#dcdad2'); }
+          if(!bay) box(198, 202, B0 + 4, B1 - 4, 40, 66, ashL, ash, ashD); }
+        box(A1 - 4, A1, B0 + 4, B1 - 4, 40, 70, ashL, ash, ashD);
+        box(A0, A1, B1 - 4, B1, 40, 54, ashL, ash, ashD);
+        F(176, 224, 14, 30, slate, null, 0, B1 + 0.2); blockWordIn('PRINTS', 180, 220, 17, 27, B1 + 0.25, '#f2f0ea', null, 2);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* ---- TWO EASELS (at 200 and 320, b 452): each one piece at its middle -- the back leg (behind), the two front legs and the mast, the
+       ledge, the framed picture standing on it leaning back to the mast, the ledge's lip in front of its foot ---- */
+    for(const [ca, cb, fr, art, mat, w, ht] of [[200, 452, gilt, ART[2], '#f4f0e6', 60, 74], [320, 452, '#2a2a2a', ART[4], null, 52, 62]]){
+      items.push({ a: ca, b: cb + 10, z: 0, solids: [{ name: 'easel', c: [ca, cb], r: 26, h: 150 }], draw: () => {
+        const zL = 62, top = 150;
+        tube(ca, cb - 26, 0, ca, cb - 4, top - 6, 1.6, oakD);
+        tube(ca - 20, cb + 10, 0, ca - 3, cb - 2, top, 1.8, oak); tube(ca + 20, cb + 10, 0, ca + 3, cb - 2, top, 1.8, oak);
+        tube(ca, cb + 3, zL, ca, cb - 2, top + 4, 1.6, oakL);
+        box(ca - 22, ca + 22, cb + 2, cb + 10, zL - 4, zL, oakL, oak, oakD);
+        lean(ca - w/2, ca + w/2, zL, zL + ht, cb + 6, cb, fr, art, mat);
+        box(ca - 22, ca + 22, cb + 9, cb + 11, zL - 4, zL + 3, oakL, oak, oakD); } });
+    }
+
+    /* ---- THE MAT CUTTER on its table (a 680..800, b 130..240, 84): the table -- its far legs, a shelf of boards, the near legs, the top; on it
+       the cutter its own piece: its grey base board with its grid, the rail along the north with the cutting head on it, the squaring arm
+       along the west, the mount board on it with its window half cut (the far parts first) ---- */
+    { const A0 = 680, A1 = 800, B0 = 130, B1 = 240, zT = 84;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'mat cutter')], () => {
+        for(const a of [A0 + 3, A1 - 9]) box(a, a + 6, B0 + 3, B0 + 9, 0, zT - 4, '#5a6068', '#4a5058', '#3a4048');
+        box(A0 + 9, A1 - 9, B0 + 9, B1 - 9, 18, 22, '#c8b48e', '#b4a07a', '#a08c68');
+        for(let k = 0; k < 4; k++) box(A0 + 12 + k*3, A1 - 12 - k*4, B0 + 12 + k*2, B1 - 12 - k*3, 22 + k*1.4, 23.3 + k*1.4, MATS[(k*4 + 1) % MATS.length], shade(MATS[(k*4 + 1) % MATS.length], 0.9), shade(MATS[(k*4 + 1) % MATS.length], 0.8));
+        for(const a of [A0 + 3, A1 - 9]) box(a, a + 6, B1 - 9, B1 - 3, 0, zT - 4, '#5a6068', '#4a5058', '#3a4048');
+        box(A0, A1, B0, B1, zT - 4, zT, ashL, ash, ashD);
+      }, { pad: 5, run: 40, extra: { b: (B0 + B1)/2 } });
+      items.push({ a: (A0 + A1)/2, b: (B0 + B1)/2, z: zT, fpLab: { a0: A0 + 4, a1: A1 - 4, b0: B0 + 4, b1: B1 - 4, z1: zT + 14 }, solids: [], draw: () => {
+        box(A0 + 4, A1 - 4, B0 + 6, B1 - 6, zT, zT + 2.5, '#6a7078', '#5a6068', '#4a5058');
+        for(let a = A0 + 14; a < A1 - 4; a += 10) T(a - 0.3, a + 0.3, B0 + 6, B1 - 6, zT + 2.55, '#8a9096');
+        for(let b = B0 + 16; b < B1 - 6; b += 10) T(A0 + 4, A1 - 4, b - 0.3, b + 0.3, zT + 2.55, '#8a9096');
+        box(A0 + 4, A1 - 4, B0 + 8, B0 + 16, zT + 2.5, zT + 7, steelL, steel, steelD);
+        box(A0 + 50, A0 + 70, B0 + 6, B0 + 20, zT + 7, zT + 14, '#2a2a2c', '#1e1e20', '#141416'); box(A0 + 56, A0 + 64, B0 + 10, B0 + 16, zT + 14, zT + 17, '#c43a2a', '#a42e22', '#86261c');
+        box(A0 + 4, A0 + 10, B0 + 18, B1 - 6, zT + 2.5, zT + 6, steelL, steel, steelD);
+        box(A0 + 18, A1 - 14, B0 + 24, B1 - 18, zT + 2.5, zT + 3.4, '#f2eee4', '#e4e0d6', '#d4d0c6');
+        T(A0 + 34, A1 - 30, B0 + 40, B1 - 34, zT + 3.45, '#d8d4c8'); T(A0 + 34, A1 - 30, B0 + 40, B0 + 41, zT + 3.5, '#8a8680'); T(A0 + 34, A0 + 35, B0 + 40, B1 - 34, zT + 3.5, '#8a8680'); } });
+    }
+
+    /* ---- THE BENCH (a 660..800, b 340..400, 90): butcher-block on a frame -- the far legs, a shelf with a roll of backing board and a box of
+       points, the near legs, the top with its vice at the east end; on it, each its own piece: a frame in its four corner clamps with the glass in
+       it, the point driver, a roll of framing tape ---- */
+    { const A0 = 660, A1 = 800, B0 = 340, B1 = 400, zT = 90, RUN = 47;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'bench')], () => {
+        for(const a of [A0 + 3, A1 - 10]) box(a, a + 7, B0 + 3, B0 + 10, 0, zT - 8, oakL, oak, oakD);
+        box(A0 + 10, A1 - 10, B0 + 10, B1 - 10, 20, 24, oakL, oak, oakD);
+        box(A0 + 12, A0 + 70, B0 + 12, B0 + 40, 24, 30, '#f2eee4', '#e4e0d6', '#d4d0c6'); box(A0 + 80, A0 + 104, B0 + 20, B0 + 40, 24, 38, '#5a7a9a', '#4a6a8a', '#3a5a7a');
+        for(const a of [A0 + 3, A1 - 10]) box(a, a + 7, B1 - 10, B1 - 3, 0, zT - 8, oakL, oak, oakD);
+        box(A0, A1, B0, B1, zT - 8, zT, '#c89a64', '#b4885a', '#9a744a');
+        for(let a = A0 + 10; a < A1; a += 10) F(a - 0.3, a + 0.3, zT - 8, zT, '#a07a48', null, 0, B1 + 0.05);
+        box(A1, A1 + 8, B0 + 18, B0 + 34, zT - 14, zT, '#4a5058', '#3a4048', '#2a3038');
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the frame face down in its corner clamps: the backing and the glass in it, the frame round them (one pathRun, mitred); a clamp at
+         each corner, the far two first */
+      on(712, [672, 752, 344, 396, zT + 10], () => { const a0 = 676, a1 = 748, b0 = 348, b1 = 392, w = 7, z = zT;
+        T(a0 + w - 1, a1 - w + 1, b0 + w - 1, b1 - w + 1, z + 2, kraftL); T(a0 + w + 2, a1 - w - 2, b0 + w + 2, b1 - w - 2, z + 2.1, 'rgba(214,230,236,.4)');
+        { const h = w/2, m = (a0 + a1)/2; pathRun([[m, b0 + h], [a0 + h, b0 + h], [a0 + h, b1 - h], [a1 - h, b1 - h], [a1 - h, b0 + h], [m, b0 + h]], h, z, z + 4, gilt, '#a8842e', '#8a6a22'); }
+        for(const [ca, cb] of [[a0, b0], [a1, b0], [a0, b1], [a1, b1]]){ box(ca - 4, ca + 4, cb - 4, cb + 4, z + 4, z + 7, '#c43a2a', '#a42e22', '#86261c'); box(ca - 1, ca + 1, cb - 1, cb + 1, z + 7, z + 10, steelL, steel, steelD); } });
+      /* the point driver: its grip, the body, the nose -- lying on its side */
+      on(770, [758, 784, 350, 372, zT + 10], () => { box(760, 774, 354, 362, zT, zT + 8, '#2a6a9a', '#1e5a8a', '#164a72'); box(774, 782, 355, 361, zT, zT + 5, steel, steelD, '#6a7078'); box(762, 768, 362, 370, zT, zT + 6, '#2a2a2c', '#1e1e20', '#141416'); });
+      /* a roll of framing tape, on its side */
+      on(786, [778, 796, 376, 394, zT + 10], () => { cyl(787, 385, zT, zT + 5, 7, '#d8b47a', '#e8c890'); cyl(787, 385, zT + 5, zT + 5.2, 3.6, '#b48a58', '#c8b494'); });
+    }
+
+    /* ---- THE COLLECTION RACK (a 590..650, b 420..520, 78): framing wrapped to go, on its edge in slots -- the base, its low west side, slot by
+       slot north to south the low divider and the parcels in it (kraft, a white ticket on each), the low south and east sides. A run of pieces along b, keyed down its
+       middle ---- */
+    { const A0 = 590, A1 = 650, B0 = 420, B1 = 520, zT = 78;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'collection rack')], () => {
+        box(A0, A1, B0, B1, 0, 8, '#5a6068', '#4a5058', '#3a4048');
+        box(A0, A0 + 4, B0, B1, 8, 40, '#6a7078', '#5a6068', '#4a5058');
+        for(let b = B0, k = 0; b < B1 - 6; b += 24, k++){
+          box(A0 + 4, A1 - 4, b, b + 2, 8, 34, '#6a7078', '#5a6068', '#4a5058');
+          for(let i = 0; i < 3; i++){ const h = hsh(k*29 + i*3), bb = b + 4 + i*6, ht = 40 + Math.floor(h*5)*9 - i*6, a0 = A0 + 4 + hsh(k + i*7)*6, a1 = A1 - 4 - hsh(k*3 + i)*6;
+            box(a0, a1, bb, bb + 4, 8, 8 + ht, kraftL, kraft, kraftD); F(a0 + 4, a0 + 12, 8 + ht - 10, 8 + ht - 3, '#f8f6f0', null, 0, bb + 4.05); F(a0 + 5, a0 + 11, 8 + ht - 7.5, 8 + ht - 6.5, slate, null, 0, bb + 4.1); } }
+        box(A0 + 4, A1 - 4, B1 - 3, B1, 8, 34, '#6a7078', '#5a6068', '#4a5058');
+        box(A1 - 4, A1, B0, B1, 8, 40, '#6a7078', '#5a6068', '#4a5058');
+        F(A0 + 10, A1 - 10, 14, 28, '#f8f6f0', null, 0, B1 + 0.1); blockWordIn('READY', A0 + 13, A1 - 13, 16, 26, B1 + 0.15, slate, null, 2);
+      }, { alongB: true, pad: 5, run: 50 });
+    }
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- whole, in its full-height wall, swung live) */
+    walkinStaffSolids(items, SPF_IN.name);
+    depthSort(items);
+  }
+},
+
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -118279,7 +118746,16 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       yard(WW){ for(let i=0;i<2;i++) cyl(WW*0.2 + i*40, -D-34, 0, 34, 15, '#8a5a34'); wheelieBin(WW*0.5, '#2f5a3a', 0); } }),
     flatsShop({ name:'Sandpiper Frames', base:'Frame shop', ww:200, head:'Gilt and timber frames hung in the window, a frame on the fascia',
       tags:['framed pictures','gilt frame sign'],
-      wall:'#d6cfc0', trim:'#3c4a56', sign:'#3c4a56',
+      wall:'#d6cfc0', trim:'#3c4a56', sign:'#3c4a56', inner:'#3a3a3c',
+      /* A WALK-IN (wi-sandpiper-frames: the room is SPF_IN, the LIB entry 'Sandpiper Frames Interior'): its doorway open through the front wall
+         in its volume (he drives into it, and is taken in only once he is in it: SPF_IN's glass < 0, W32); the door kit's pair 80 across at a
+         112..192 (doorA: the 200 front's old door stood at its very end, where a pair and its frame do not fit -- the cobbler's way), its face
+         'six' -- six small lights over a panel (the wine merchant next door is 'french') -- in the shop's slate; the window narrowed to a 14..100
+         for it, its frames closed up; the band cut round the door and its frame. The front faces west, away from the camera: from inside it is
+         the away door (walkinAwayDoor). No awning: nothing stands out over the live leaves */
+      see: true, bandCut: [108, 196], doorA: 152, wins: [[14, 100]],
+      doorOpts: { w: 80, pair: true, panes: 'rgba(200,226,236,.42)', look: 'six' },
+      vol: { foot: volRect(0, 200, -276, 0), h: 160, opens: [{ name: 'doorway', poly: volRect(112, 192, -90, 2), walk: true }] },
       show(WW, a1){
         frameAt(20, 54, 54, 92, -14, '#c9a24a', '#6aa8c4');
         frameAt(60, a1-10, 62, 96, -14, '#5a3a24', '#e8b06a');
