@@ -183334,7 +183334,15 @@ function csCard(scene){
     try {
       isBest = !tpProfile.slBestMs || total*1000 < tpProfile.slBestMs;
       tpProfile.slBestMs = Math.min(tpProfile.slBestMs || 1e12, Math.round(total*1000));
-      tpCompleteMission('cone-slalom', 1);
+      const rec = tpCompleteMission('cone-slalom', 1);
+      /* THE PRIZE, WORN (Sir, 2026-12-01: "does it equip when you win?"): the first win puts Downhill Racer on him at once, as a story's
+         skin is (missionComplete's wear): owned, equipped, painted; on Devvit the trophy claimed and the skin equipped on the server,
+         after the mission's record lands */
+      if(!tpProfile.owned.has('cone-dodger')){
+        tpProfile.owned.add('cone-dodger'); tpProfile.equipped = 'cone-dodger'; CS.woreSkin = true;
+        if(typeof tpApplySkin === "function") tpApplySkin('cone-dodger');
+        if(IS_DEVVIT_BUILD) Promise.resolve(rec).catch(() => {}).then(() => tpSubmitClaim('slalom-master')).then(() => tpSubmitEquip('cone-dodger')).catch(() => {});
+      } else CS.woreSkin = false;
       /* the old run's tip, unchanged: $3 + 75c a second under par + $1.50 clean, the day's high-water only (slPaid), claimed on the server */
       /* THE STAKES (Sir, 2026-12-01: "lets make it $44.10 you get the other robots tips for the week"): beat Sprocket and his week's
          tips are yours -- the old run's sum, $3 + 75c a second under par (+ $1.50 clean), up to the server's day's cap ($60) */
@@ -183356,7 +183364,7 @@ function csCard(scene){
   if(!won && CS.fail === 'beaten'){ msg = CS_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
   if(won && RV){ sub = "You beat " + CS_RIVAL.name + (RV.done ? " by " + (RV.t - total).toFixed(1) + "s" : " to the bottom") + ": his tips for the week are yours." + (sub ? " " + sub : ""); }
   const skin = tpSkinById('cone-dodger');
-  if(won && skin && !tpProfile.owned.has('cone-dodger')){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Claim it in your Trophy Case."; }
+  if(won && skin && CS.woreSkin){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase(); sub = "Sprocket's tips and a racing skin. You're wearing it."; }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'csCard';
