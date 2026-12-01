@@ -191375,7 +191375,7 @@ requestTpProfile();
     <div id="grHint">Drag to turn him</div>
     <div id="grTray">
       <div id="grTabs">
-        <button class="on" data-t="fleet">Bot</button><button data-t="paint">Paint</button><button data-t="eyes">Eyes</button>
+        <button class="on" data-t="fleet">Bot</button><button data-t="skins">Skins</button><button data-t="paint">Paint</button><button data-t="eyes">Eyes</button>
         <button data-t="mouth">Mouth</button><button data-t="wheels">Wheels</button>
         <button data-t="antenna">Antenna</button><button data-t="decals">Decals</button>
         <button data-t="upgrades">Upgrades</button><button data-t="build">Build</button>
@@ -191937,7 +191937,7 @@ requestTpProfile();
     const tabs = GD_TABS.concat(typeof gscOwned === 'function' && gscOwned() ? [['g-scooter', 'Scooter']] : []);   // (his own scooter, once it is his: GSC)
     T.innerHTML = gid ? '<button data-t="fleet">Bot</button>' + tabs.map(([i, n], k) => `<button${k ? '' : ' class="on"'} data-t="${i}">${n}</button>`).join('') : TABS_TIPSEY;   // (Bot -- the fleet -- first: Sir, 2026-11-30)
     if (gid) { if (!tab.startsWith('g-') && tab !== 'fleet') tab = 'g-looks'; }
-    else if (tab.startsWith('g-')) tab = 'paint';
+    else if (tab.startsWith('g-')) tab = 'fleet';
     for (const x of T.querySelectorAll('button[data-t]')) x.classList.toggle('on', x.dataset.t === tab);
   }
 
@@ -192975,7 +192975,7 @@ requestTpProfile();
     if (tab === 'decals') { renderDecals(P); return; }
     if (tab === 'fleet') { renderFleet(P); return; }
     if (tab.startsWith('g-')) { renderGideon(P); return; }
-    if (tab !== 'paint') {
+    if (tab !== 'paint' && tab !== 'skins') {
       const names = { eyes: 'Eye shapes and colours', mouth: 'Mouths', wheels: 'Tyres and hubs',
         antenna: 'Poles and toppers', decals: 'Stars, skull and more' };
       P.className = ''; P.textContent = names[tab] + ' land here next.'; return;
@@ -192991,8 +192991,12 @@ requestTpProfile();
     const curF = L.finish || 'satin', bodyHex = (itemOf('body', L.body) || {}).hex != null ? (itemOf('body', L.body)).hex : SKIN.bodyTop;
     const finishes = FINISH_LIST.map(c => `<button class="grSkin${curF === c.id ? ' sel' : ''}" data-finish="${c.id}">${finishIcon(c.id, bodyHex)}<span>${c.name}</span>${tagOf('finish', c.id, curF === c.id)}</button>`).join('');
     const two = curF === 'twotone' || curF === 'chameleon' ? `<div class="grSec">${curF === 'twotone' ? 'TWO-TONE — THE LOWER HALF' : 'CHAMELEON — THE SECOND COLOUR, SEEN SIDE-ON'}</div><div class="grRow" id="grRowBody2">${colourRow('body2', L.body2, null)}</div>` : '';
-    P.innerHTML = `<div class="grSec">SKINS</div><div class="grRow">${skins}</div>
-      <div class="grSec">FINISH</div><div class="grRow">${finishes}</div>
+    if (tab === 'skins') {   // (Skins, a tab of its own before Paint: Sir, 2026-12-01)
+      P.innerHTML = `<div class="grSec">SKINS</div><div class="grRow" style="flex-wrap:wrap">${skins}</div>`;
+      for (const b of P.querySelectorAll('[data-skin]')) b.onclick = () => tryOn(Object.assign({}, pv || worn(), { skin: b.dataset.skin, body: null, stripe: null }));
+      return;
+    }
+    P.innerHTML = `<div class="grSec">FINISH</div><div class="grRow">${finishes}</div>
       <div class="grSec">${curF === 'chameleon' ? 'BODY — THE FIRST COLOUR, SEEN FACE-ON' : 'BODY'}</div><div class="grRow" id="grRowBody">${colourRow('body', L.body, null)}</div>${two}
       <div class="grSec">STRIPE</div><div class="grRow" id="grRowStripe">${colourRow('stripe', L.stripe, null)}</div>`;
     for (const b of P.querySelectorAll('[data-finish]')) b.onclick = () => { const v = b.dataset.finish;
