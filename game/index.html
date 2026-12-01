@@ -126918,6 +126918,7 @@ function twkBrawlStep(scene, ow, sx, sy, mag, dt){
     /* (not through them: held off each by TWK_BRAWL.push; and kept to the yard's front, an arena round where it began) */
     for(const f of R.gang){ const dx = m.x - f.x, dy = m.y - f.y, d = Math.hypot(dx, dy); if(d < TWK_BRAWL.push && d > 0.01){ m.x = f.x + dx/d*TWK_BRAWL.push; m.y = f.y + dy/d*TWK_BRAWL.push; } }
     { const dx = m.x - B.c.x, dy = m.y - B.c.y, d = Math.hypot(dx, dy); if(d > TWK_BRAWL.arena){ m.x = B.c.x + dx/d*TWK_BRAWL.arena; m.y = B.c.y + dy/d*TWK_BRAWL.arena; } }
+    if(twkBlocked(scene, m.x, m.y, 12) && !twkBlocked(scene, ow.px, ow.py, 12)){ m.x = ow.px; m.y = ow.py; }   // (never pushed off them into the yard's things)
     moving = Math.hypot(m.x - ow.px, m.y - ow.py) > 0.01;
     ow.px = m.x; ow.py = m.y; ow.yaw = Math.atan2(w.y, w.x);
   }
@@ -126957,16 +126958,23 @@ function twkClearBack(scene, x, y, a, d, lie){
   const ca = Math.cos(a), sa = Math.sin(a);
   for(let dd = d; dd >= 0; dd -= 6){ const fx = x + ca*dd, fy = y + sa*dd;
     if(twkBlocked(scene, fx, fy, 14)) continue;
-    let ok = true; if(lie) for(let k = 30; k <= 150 && ok; k += 30) if(twkBlocked(scene, fx + ca*k, fy + sa*k, 12)) ok = false;
-    if(ok) return dd; }
+    if(!lie || twkLieClear(scene, fx, fy, a)) return dd; }
   return 0;
 }
+/* (where one knocked down facing th goes: thrown back up to d and laid out behind, turned a little as he falls if that is what it takes to land
+   clear of the yard's things -- a sofa, a cart, the bins, a wall) */
+function twkFallPick(scene, x, y, th, d){
+  for(const r of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, Math.PI]){ const t = twkFallTh(th + r), a = t + Math.PI, ca = Math.cos(a), sa = Math.sin(a);   // (spun right round if he must: backed against a wall)
+    for(let dd = d; dd >= 0; dd -= 6) if(!twkBlocked(scene, x + ca*dd, y + sa*dd, 14) && twkLieClear(scene, x + ca*dd, y + sa*dd, a)) return { th: t, d: dd }; }
+  return { th: twkFallTh(th), d: 0 }; }
+/* (all of one laid out from his feet at (x, y), his head toward a, clear) */
+function twkLieClear(scene, x, y, a){ const ca = Math.cos(a), sa = Math.sin(a); for(let k = 30; k <= 150; k += 30) if(twkBlocked(scene, x + ca*k, y + sa*k, 12)) return false; return true; }
 function twkFoeHurt(scene, m, dmg, from, now, back){
   const F = m.f; if(!F || F.hp <= 0) return;
   F.hp = Math.max(0, F.hp - dmg); if(typeof sfxThump === "function") sfxThump(F.hp ? 0.22 : 0.4);
   const a = Math.atan2(m.y - from.y, m.x - from.x); m.th = a + Math.PI;
   if(F.st === 'hug' || F.st === 'drill' || F.st === 'drillIn' || F.st === 'grabIn') twkHugEnd(scene, now, F.st === 'hug' ? m : null);
-  if(F.hp <= 0){ m.th = twkFallTh(m.th); const a2 = m.th + Math.PI; F.st = 'down'; F.act = twkAct('knockdown', now); F.kb = { x: m.x, y: m.y, a: a2, d: twkClearBack(scene, m.x, m.y, a2, 34, true) }; if(TWK.brawl.tok === m) TWK.brawl.tok = null; return; }
+  if(F.hp <= 0){ const fp = twkFallPick(scene, m.x, m.y, m.th, 34); m.th = fp.th; F.st = 'down'; F.act = twkAct('knockdown', now); F.kb = { x: m.x, y: m.y, a: m.th + Math.PI, d: fp.d }; if(TWK.brawl.tok === m) TWK.brawl.tok = null; return; }
   F.st = 'hit'; F.act = twkAct('hit', now); F.kb = { x: m.x, y: m.y, a, d: twkClearBack(scene, m.x, m.y, a, back || 16, false) };   // (back: the combo's finish throws him further)
   if(TWK.brawl.tok === m) TWK.brawl.tok = null;
 }
@@ -126975,7 +126983,11 @@ function twkGidHurt(scene, dmg, from, now, unblockable){
   const R = TWK, B = R.brawl, ow = scene.ow; if(B.hp <= 0) return;
   const a = Math.atan2(from.y - ow.py, from.x - ow.px), blocked = !unblockable && B.blk && twkAngD(a, ow.yaw) < 1.6;
   B.hp = Math.max(0, B.hp - dmg*(blocked ? TWK_BRAWL.blockK : 1)); if(typeof sfxThump === "function") sfxThump(blocked ? 0.12 : 0.3);
-  if(B.hp <= 0){ twkHugEnd(scene, now, null); ow.yaw = a; B.act = twkAct('knockdown', now); B.kd = now; return; }
+  if(B.hp <= 0){ twkHugEnd(scene, now, null);
+    /* (he goes over backward, laid out behind him: turned as he falls till that is clear of the yard's things, and off the screen's up-down line) */
+    let yaw = twkFallTh(a); for(const d of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, Math.PI]){ const t = twkFallTh(a + d), b = t + Math.PI;
+      if(twkLieClear(scene, ow.px, ow.py, b)){ yaw = t; break; } }
+    ow.yaw = yaw; B.act = twkAct('knockdown', now); B.kd = now; return; }
   if(!blocked && !B.held){ ow.yaw = a; B.act = twkAct('hit', now); }
 }
 /* the hug let go: the grabber thrown off (when he broke free), the driller's drill back on his belt */
@@ -126983,7 +126995,7 @@ function twkHugEnd(scene, now, thrown){
   const R = TWK, B = R.brawl; if(!B) return;
   B.held = null; B.mash = 0;
   for(const m of R.gang){ const F = m.f; if(!F || F.hp <= 0) continue;
-    if(F.st === 'hug'){ F.st = 'circle'; F.act = null; m.hug = null; if(thrown){ F.hp = Math.max(1, F.hp - TWK_BRAWL.freeHurt); F.st = 'hit'; F.act = twkAct('hit', now); F.kb = { x: m.x, y: m.y, a: Math.atan2(m.y - scene.ow.py, m.x - scene.ow.px), d: TWK_BRAWL.freeBack }; } }
+    if(F.st === 'hug'){ F.st = 'circle'; F.act = null; m.hug = null; if(thrown){ F.hp = Math.max(1, F.hp - TWK_BRAWL.freeHurt); F.st = 'hit'; F.act = twkAct('hit', now); F.kb = (() => { const a = Math.atan2(m.y - scene.ow.py, m.x - scene.ow.px); return { x: m.x, y: m.y, a, d: twkClearBack(scene, m.x, m.y, a, TWK_BRAWL.freeBack, false) }; })(); } }
     else if(F.st === 'drill' || F.st === 'drillIn'){ F.st = 'circle'; F.act = F.drawn ? twkAct('stow', now) : null; F.drawn = false; }
     else if(F.st === 'grabIn'){ F.st = 'circle'; F.act = null; } }
   B.tok = null;
@@ -127119,7 +127131,7 @@ function twkWin(){
   const fell = !!R.brawl; twkBrawlEnd(scene);
   R.gang.forEach((m, i) => { m.post = null; m.run = null; m.mv = false; m.reach = null; m.hug = null;
     if(m.f && m.f.hp <= 0){ m.kd0 = now - 1e5; m.kbD = TWK_WIN.throwBack; m.kx0 = m.x + Math.cos(m.th)*TWK_WIN.throwBack; m.ky0 = m.y + Math.sin(m.th)*TWK_WIN.throwBack; }
-    else { m.kd0 = now + i*TWK_WIN.kdGap; m.th = twkFallTh(Math.atan2(ow.py - m.y, ow.px - m.x)); m.kx0 = m.x; m.ky0 = m.y; m.kbD = twkClearBack(scene, m.x, m.y, m.th + Math.PI, TWK_WIN.throwBack, true); }   // (facing him: knocked back, clear of the yard's things)
+    else { m.kd0 = now + i*TWK_WIN.kdGap; const fp = twkFallPick(scene, m.x, m.y, Math.atan2(ow.py - m.y, ow.px - m.x), TWK_WIN.throwBack); m.th = fp.th; m.kx0 = m.x; m.ky0 = m.y; m.kbD = fp.d; }   // (facing him: knocked back, clear of the yard's things)
     m.f = null; });
   if(fell) R.won.t0 = now - TWK_WIN.sayAt + 300;   // (they are down already: on to the groan)
   if(typeof sfxThump === "function" && !fell) sfxThump(0.4);
@@ -127393,7 +127405,7 @@ function twkRestart(){
    rescueVanAt) -- now one for each two (below); its officer gets out and goes to them where they lie, one at a time -- each picked up, walked to the cruiser's back door with an
    officer behind, hands behind their back, and in; the officers back in, and it drives away. The gang lie down till their officer reaches them.
    Not a cut: it happens in the world while the player plays on (Sir, 2026-11-30: "we dont need the camera to snap to that scene") */
-const TWK_COPS = { v: 0.07, liftMs: 700, inMs: 350, seats: 2, gap: 420, stagger: 1400, resAt: 1800, resGap: 900 };
+const TWK_COPS = { v: 0.07, liftMs: 700, inMs: 350, gap: 440, stagger: 1400, resAt: 1800, resGap: 900, wagonLen: 256 };
 /* MORE CRUISERS, THE HOUSE TOO (Sir, 2026-12-01: "there should be multiple cop cars for all the tweakers"; "if we win and i go in the house there is
    a tweeker in there still he should be arrested too"; "we dont see them in the cops back seat"): the three down outside and the house's own three
    (walkinStaff 'tweaker', 'tweaker2', 'tweaker3'), two to a cruiser's back seat -- a cruiser for each two, parked one behind the other along the
@@ -127412,42 +127424,41 @@ function twkCopsCall(scene){
     const o = (k - 1)*70, to = { x: Hs.gate.x + Hs.T.x*o + Hs.n.x*30, y: Hs.gate.y + Hs.T.y*o + Hs.n.y*30 };
     return { i: 10 + k, L: walkinStaffLook(s), x: Hs.inside.x, y: Hs.inside.y, th: Math.atan2(-Hs.n.y, -Hs.n.x), mv: false, on: true, reach: null, z: 0, res: true, pending: true,
       pts: [Hs.inside, Hs.step, Hs.gate, to] }; }).filter(Boolean);
-  const all = R.gang.slice().concat(res), n = Math.ceil(all.length/CP.seats);
-  /* the cruisers' slots: along the kerb either side of the gang, the middle first */
-  /* (all on the house's own street and kerb, a car's length and more apart -- one off past the corner was parked round it on the next street) */
-  const cars = [], plans = [];
-  for(const k of [0, 1, -1, 2, -2, 3, -3]){ if(plans.length >= n) break;
+  /* THE WAGON AND A CRUISER (Sir, 2026-12-01: "lets add a police van since its so many people"): the wagon at the kerb by the gang, the cruiser a
+     length on along it (or, the kerb too short, across the street) */
+  const plans = [];
+  for(const k of [0, 1, -1, 2, -2]){ if(plans.length >= 2) break;
     const pl = rescueVanPlan(scene, x + Hs.T.x*k*CP.gap, y + Hs.T.y*k*CP.gap, true); if(!pl) continue;
     if(plans.length && (pl.e !== plans[0].e || pl.koff !== plans[0].koff || pl.fd !== plans[0].fd)) continue;
     if(plans.some(q => Math.hypot(q.P.x - pl.P.x, q.P.y - pl.P.y) < CP.gap - 40)) continue;
     plans.push(pl); }
-  /* (a short kerb: the rest across the street, on its far kerb, the officers crossing to them) */
-  if(plans.length && plans.length < n){ const p0 = plans[0], e = p0.e, dv = DIRV[e.f], side = p0.fd === e.f ? -1 : 1;
-    const s0 = (p0.P.x - e.a.x)*dv.x + (p0.P.y - e.a.y)*dv.y;
-    for(const k of [0, 1, -1, 2, -2]){ if(plans.length >= n) break;
-      const pl = rescueSlot(scene, e, s0 + k*CP.gap, side, x, y); if(!pl) continue;
-      if(plans.some(q => q.fd === pl.fd && Math.hypot(q.P.x - pl.P.x, q.P.y - pl.P.y) < CP.gap - 40)) continue;
-      plans.push(pl); } }
-  for(const [k, plan0] of plans.entries()){
-    const plan = rescueVanRoutes(scene, plan0);
-    const seed = 0x5e11 + k*31, door = rescueDoorPt(plan);
-    cars.push({ k, plan, ts: now, u0: 0, rate: 1, crew: { leaveMs: 1e12 }, seed, door, queue: [], back: [],
-      off: { i: k, x: door.x, y: door.y, th: 0, mv: false, out: false, job: null, seed: seed + 7 },
-      parkedAt: RESCUE_VAN.fallMs + (plan.driveMs || RESCUE_VAN.driveMs) + RESCUE_VAN.parkMs });
-  }
-  if(!cars.length){ R.gang.forEach(m => { m.fp = null; m.runIn = true; m.run = { pts: [{ x: m.x, y: m.y }, Hs.gate, Hs.step, Hs.inside], t0: now + 700, v: TWK_WIN.limpV, th0: m.th }; }); return; }
+  if(plans.length === 1){ const p0 = plans[0], e = p0.e, dv = DIRV[e.f], side = p0.fd === e.f ? -1 : 1, s0 = (p0.P.x - e.a.x)*dv.x + (p0.P.y - e.a.y)*dv.y;
+    for(const k of [0, 1, -1]){ const pl = rescueSlot(scene, e, s0 + k*CP.gap, side, x, y); if(pl){ plans.push(pl); break; } } }
+  if(!plans.length){ R.gang.forEach(m => { m.fp = null; m.runIn = true; m.run = { pts: [{ x: m.x, y: m.y }, Hs.gate, Hs.step, Hs.inside], t0: now + 700, v: TWK_WIN.limpV, th0: m.th }; }); return; }
+  const cars = plans.map((plan0, k) => { const plan = rescueVanRoutes(scene, plan0), seed = 0x5e11 + k*31, door = rescueDoorPt(plan), wagon = k === 0;
+    const hl = (wagon ? CP.wagonLen : CARC.len)/2, tail = { x: plan.P.x - plan.T.x*(hl + 34), y: plan.P.y - plan.T.y*(hl + 34) };
+    return { k, kind: wagon ? 'policewagon' : 'policecar', wagon, plan, ts: now, u0: 0, rate: 1, crew: { leaveMs: 1e12 }, seed, door, tail, back: [], rear: 0,
+      offs: (wagon ? [0, 1] : [0]).map(i => ({ i, car: null, x: door.x, y: door.y, th: 0, mv: false, out: false, job: null, seed: seed + 7 + i*13 })),
+      parkedAt: RESCUE_VAN.fallMs + (plan.driveMs || RESCUE_VAN.driveMs) + RESCUE_VAN.parkMs }; });
+  for(const c of cars) for(const o of c.offs) o.car = c;
   /* in one after another, the one going furthest along its way first (none drives through one stood at the kerb) */
-  const T0 = cars[0].plan.T; cars.sort((a, b) => (b.plan.P.x*T0.x + b.plan.P.y*T0.y) - (a.plan.P.x*T0.x + a.plan.P.y*T0.y));
-  cars.forEach((c, j) => { c.ts = now + j*CP.stagger; });
-  /* each its two: those down nearest its door first, the house's last */
-  const left = all.slice();
-  for(const c of cars) for(let s = 0; s < CP.seats && left.length; s++){
-    let bi = 0, bd = Infinity; left.forEach((m, i) => { const d = Math.hypot((m.res ? Hs.gate.x : m.x) - c.door.x, (m.res ? Hs.gate.y : m.y) - c.door.y) + (m.res ? 1e5 : 0); if(d < bd){ bd = d; bi = i; } });
-    c.queue.push(left.splice(bi, 1)[0]); }
-  if(left.length) cars[cars.length - 1].queue.push(...left);
-  R.cops = { cars, res, resT: now + Math.min(...cars.map(c => c.ts - now)) + cars[0].parkedAt + CP.resAt };
+  const T0 = cars[0].plan.T, ord = cars.slice().sort((a, b) => (b.plan.P.x*T0.x + b.plan.P.y*T0.y) - (a.plan.P.x*T0.x + a.plan.P.y*T0.y));
+  ord.forEach((c, j) => { c.ts = now + j*CP.stagger; });
+  /* one queue for all three officers: those down nearest the wagon's tail first, the house's last */
+  const W = cars[0], queue = R.gang.slice().sort((a, b) => Math.hypot(a.x - W.tail.x, a.y - W.tail.y) - Math.hypot(b.x - W.tail.x, b.y - W.tail.y)).concat(res);
+  /* the tape round the yard (laid by the cruiser's officer once they are all in): none if it is up already */
+  const tape = twkTapePts(), tapeUp = twkHouseGone();
+  R.cops = { cars, res, queue, tape, tapeN: tapeUp ? tape.length : 0, tapeDone: tapeUp, resT: now + Math.min(...cars.map(c => c.ts - now)) + W.parkedAt + CP.resAt };
   R.gang.forEach(m => { m.fp = fightPose('down', 0); m.runIn = false; m.run = null; });
 }
+/* POLICE TAPE ROUND THE YARD (Sir, 2026-12-01: "the final police man in his car should put police tape around the scene of the crime"): stakes along
+   the pavement's edge across the house's front, and back up both its sides to the house -- from the far side of the house round past the garage.
+   In the house's own street frame (Hs.e, lab a along the street from its door, lat out from the building line) */
+const TWK_TAPE = { a0: -345, a1: 440, front: 14, back: -160, garage: -94, step: 200, z: 66, h: 5, postH: 80 };
+function twkTapePts(Hs){ Hs = Hs || TWK.house; if(!Hs) return [];
+  const T = TWK_TAPE, P = (a, lat) => edgePt(Hs.e, Hs.al + a, lat), pts = [P(T.a0, T.back), P(T.a0, T.front)];
+  const n = Math.max(1, Math.round((T.a1 - T.a0)/T.step)); for(let k = 1; k < n; k++) pts.push(P(T.a0 + (T.a1 - T.a0)*k/n, T.front));
+  pts.push(P(T.a1, T.front), P(T.a1 - 8, T.garage)); return pts; }   // (tied off at the garage's front corner: run on back along its side it went behind the garage)
 function twkCopsTick(scene, now, dt){
   const R = TWK, C = R.cops, V = TWK_COPS.v, CUFF = { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] };
   /* the house's three out of the door, one after another */
@@ -127455,26 +127466,40 @@ function twkCopsTick(scene, now, dt){
     if(tpProfile){ const J = tpProfile.twkJailed || (tpProfile.twkJailed = []); if(!J.includes('house')){ J.push('house'); tpSaveProfile(); } }
     C.res.forEach((m, k) => { m.pending = false; m.fp = CUFF; m.run = { pts: m.pts, t0: now + k*TWK_COPS.resGap, v: 0.08, th0: m.th, faceTh: Math.atan2(Hs_n(R).y, Hs_n(R).x) }; R.gang.push(m); });
     C.res = []; }
+  const Wg = C.cars.find(c => c.wagon), busy = () => C.queue.length > 0 || C.cars.some(c => c.offs.some(o => o.job && o.job.m));
   for(const c of C.cars){
     const u = rescueClock(c, now); if(u < c.parkedAt) continue;
-    const door = c.door, o = c.off;
-    if(!o.out){ if(u > c.parkedAt + 200) o.out = true; else continue; }
-    if(!o.job){ const m = c.queue[0]; if(m){ if(m.pending || (m.res && m.mv)){ o.mv = false; } else { c.queue.shift(); o.job = { m, ph: 'to' }; if(!m.res) m.fp = fightPose('down', 0); } } else o.job = { ph: 'home' }; }
-    const J = o.job; if(!J) continue;
-    if(J.ph === 'to'){ const m = J.m, tx = m.x + Math.cos(m.th)*30, ty = m.y + Math.sin(m.th)*30;   // (at his feet; one stood, in front of him)
-      if(twkWayOn(scene, o, 'to' + m.i, o, { x: tx, y: ty }, V*1.3, dt)){ o.mv = false; o.th = Math.atan2(m.y - o.y, m.x - o.x); m.run = null; J.ph = m.res ? 'walk' : 'lift'; J.t0 = now; } }
-    else if(J.ph === 'lift'){ const m = J.m, k = (now - J.t0)/TWK_COPS.liftMs;
-      m.fp = k < 1 ? fightPose('getup', k) : CUFF;   // (up, hands behind his back)
-      if(k >= 1){ J.ph = 'walk'; m.mv = false; } }
-    else if(J.ph === 'walk'){ const m = J.m;
-      /* he walks to the back door, his officer a step behind him */
-      const at = twkWayOn(scene, m, 'walk', m, door, V, dt); m.mv = !at; m.fp = CUFF;
-      const bx = m.x - Math.cos(m.th)*26, by = m.y - Math.sin(m.th)*26; o.x = bx; o.y = by; o.th = m.th; o.mv = m.mv;
-      if(at){ J.ph = 'in'; J.t0 = now; } }
-    else if(J.ph === 'in'){ if(now - J.t0 > TWK_COPS.inMs){ J.m.gone = true; c.back.push(J.m.L); o.job = null; if(typeof sfxThump === "function") sfxThump(0.15); } }
-    else if(J.ph === 'home'){ if(twkWayOn(scene, o, 'home', o, door, V*1.3, dt)){ o.mv = false; o.inCar = true; } }
-    /* its two in and its officer back behind the wheel: away */
-    if(!c.leaving && o.inCar){ c.leaving = true; c.crew.leaveMs = u + 300; }
+    for(const o of c.offs){
+      if(!o.out){ if(u > c.parkedAt + 200 + o.i*500) o.out = true; else continue; }
+      if(o.inCar) continue;
+      if(!o.job){ const m = C.queue[0];
+        if(m && Wg){ if(m.pending || (m.res && m.mv)) o.mv = false; else { C.queue.shift(); o.job = { m, ph: 'to' }; if(!m.res) m.fp = fightPose('down', 0); } }
+        else if(!busy()) o.job = !c.wagon && !C.tapeDone ? { ph: 'tape' } : { ph: 'home' };
+        else o.mv = false; }
+      const J = o.job; if(!J) continue;
+      if(J.ph === 'to'){ const m = J.m, tx = m.x + Math.cos(m.th)*30, ty = m.y + Math.sin(m.th)*30;   // (at his feet; one stood, in front of him)
+        if(twkWayOn(scene, o, 'to' + m.i, o, { x: tx, y: ty }, V*1.3, dt)){ o.mv = false; o.th = Math.atan2(m.y - o.y, m.x - o.x); m.run = null; J.ph = m.res ? 'walk' : 'lift'; J.t0 = now; } }
+      else if(J.ph === 'lift'){ const m = J.m, k = (now - J.t0)/TWK_COPS.liftMs;
+        m.fp = k < 1 ? fightPose('getup', k) : CUFF;   // (up, hands behind his back)
+        if(k >= 1){ J.ph = 'walk'; m.mv = false; } }
+      else if(J.ph === 'walk'){ const m = J.m;
+        /* he walks to the wagon's open back, his officer a step behind him */
+        const at = twkWayOn(scene, m, 'walk', m, Wg.tail, V, dt); m.mv = !at; m.fp = CUFF;
+        const bx = m.x - Math.cos(m.th)*26, by = m.y - Math.sin(m.th)*26; o.x = bx; o.y = by; o.th = m.th; o.mv = m.mv;
+        if(at){ J.ph = 'in'; J.t0 = now; } }
+      else if(J.ph === 'in'){ if(now - J.t0 > TWK_COPS.inMs && Wg.rear > 0.95){ J.m.gone = true; Wg.back.push(J.m.L); o.job = null; if(typeof sfxThump === "function") sfxThump(0.15); } }
+      else if(J.ph === 'tape'){
+        /* (along the stakes from the nearer end, a stake set at each, the tape run out behind him from the last) */
+        if(J.dir == null){ const T = C.tape, d0 = Math.hypot(T[0].x - o.x, T[0].y - o.y), d1 = Math.hypot(T[T.length - 1].x - o.x, T[T.length - 1].y - o.y); J.dir = d0 <= d1 ? 1 : -1; C.tapeDir = J.dir; }
+        const T = C.tape, idx = J.dir > 0 ? C.tapeN : T.length - 1 - C.tapeN, q = T[idx];
+        if(!q){ C.tapeDone = true; o.job = null; continue; }
+        if(twkWayOn(scene, o, 'tape' + idx, o, q, V, dt)){ o.mv = false; C.tapeN++; if(typeof sfxThump === "function") sfxThump(0.06); if(C.tapeN >= T.length){ C.tapeDone = true; o.job = null; } } }
+      else if(J.ph === 'home'){ if(twkWayOn(scene, o, 'home', o, c.door, V*1.3, dt)){ o.mv = false; o.inCar = true; } }
+    }
+    /* the wagon's back open while they are brought to it, shut once they are all in */
+    if(c.wagon){ const to = busy() || C.res.length ? 1 : 0; c.rear = to > c.rear ? Math.min(1, c.rear + dt/700) : Math.max(0, c.rear - dt/700); }
+    /* its officers back in (and the wagon shut): away */
+    if(!c.leaving && c.offs.every(o => o.inCar) && (!c.wagon || c.rear <= 0)){ c.leaving = true; c.crew.leaveMs = u + 300; }
   }
   C.cars = C.cars.filter(c => !(c.leaving && !rescueVanAt(c, now)));
   if(!C.cars.length) R.cops = null;
@@ -127494,12 +127519,69 @@ function twkWayOn(scene, o, key, from, to, v, dt){
 function twkCopsQueue(scene, now, queuePerson, layerFor){
   const C = TWK.cops; if(!C) return;
   for(const c of C.cars){
-    const v = rescueVanAt(c, now), o = c.off, out = o.out && !o.inCar;
-    const pcab = { rider: out ? null : trafficDriverLook("policecar", c.seed), back: c.back };
-    if(v && scene.visProp("tipseyvan", v.x, v.y, v.z || 0)) queuePerson(v.x, v.y, (g, tt) => scene.drawProp(layerFor(v.x, v.y), "policecar", v.x, v.y, tt || now, v.fdir, v.z || 0, v.wheel, null, { strobe: 0, cabin: pcab }));
-    if(out && scene.visProp("officer", o.x, o.y, 0))
+    const v = rescueVanAt(c, now), out = c.offs.filter(o => o.out && !o.inCar);
+    if(v && scene.visProp("tipseyvan", v.x, v.y, v.z || 0)){
+      const cab = { rider: c.offs[0].out && !c.offs[0].inCar ? null : trafficDriverLook(c.kind, c.seed) };
+      if(c.wagon){ cab.passenger = c.offs[1] && c.offs[1].out && !c.offs[1].inCar ? null : trafficDriverLook(c.kind, c.seed + 5); }
+      else cab.back = c.back;
+      const data = c.wagon ? { strobe: 0, cabin: cab, rearOpen: c.rear, rearInside: c.rear > 0.001 ? (gc, b) => twkWagonIn(scene, gc, b, c, v) : null } : { strobe: 0, cabin: cab };
+      queuePerson(v.x, v.y, (g, tt) => scene.drawProp(layerFor(v.x, v.y), c.kind, v.x, v.y, tt || now, v.fdir, v.z || 0, v.wheel, null, data)); }
+    for(const o of out) if(scene.visProp("officer", o.x, o.y, 0))
       queuePerson(o.x, o.y, (g, tt) => scene.drawOfficer(layerFor(o.x, o.y), o.x, o.y, 0, o.th - Math.PI/2, "post", o.seed, tt || now, { liftT: 0, walk: o.mv }));
   }
+}
+/* IN THE WAGON'S BACK (its rear doors open: drawVan's rearInside, clipped to the doorway): a bench down each wall, and those put in sat on them
+   facing across, hands behind their backs -- three a side, from the cab end. The far bench and its row, then the near */
+function twkWagonIn(scene, g, b, c, v){
+  const hl = TWK_COPS.wagonLen/2, iw = CARC.wid/2*0.9, th = v.fdir*Math.PI/2, cs = Math.cos(th), sn = Math.sin(th), z0 = b.z + (v.z || 0);
+  const at = (a, bb) => ({ x: v.x + a*cs - bb*sn, y: v.y + a*sn + bb*cs });
+  const Wp = (a, bb, h) => { const q = at(a, bb); return scene.W(q.x, q.y, z0 + h); };
+  const nearS = (at(0, 1).x + at(0, 1).y) > (at(0, -1).x + at(0, -1).y) ? 1 : -1, A0 = -hl + 8, A1 = -hl + 2*hl*0.62 - 6, SH = 26, SD = 16;
+  const bench = s => { const b0 = s*(iw - SD), b1 = s*iw;
+    scene.quadOn(g, [Wp(A0, b0, 0), Wp(A1, b0, 0), Wp(A1, b0, SH), Wp(A0, b0, SH)], 0x3a3f45);              // its front, toward the aisle
+    scene.quadOn(g, [Wp(A0, b0, SH), Wp(A1, b0, SH), Wp(A1, b1, SH), Wp(A0, b1, SH)], 0x5a6068); };        // its seat
+  const SLOTS = [-hl + 2*hl*0.62 - 30, -hl + 2*hl*0.62 - 72, -hl + 2*hl*0.62 - 114];
+  const seat = s => c.back.map((L, k) => ({ L, k })).filter(q => (q.k % 2 ? -1 : 1) === s && Math.floor(q.k/2) < SLOTS.length)
+    .map(q => { const p = at(SLOTS[Math.floor(q.k/2)], s*(iw - 10)); return { L: q.L, x: p.x, y: p.y, face: Math.atan2(-s*cs, s*sn) }; })
+    .sort((p, q) => (p.x + p.y) - (q.x + q.y));
+  for(const s of [-nearS, nearS]){ bench(s);
+    for(const p of seat(s)){ const L = p.L;
+      scene.drawPersonHull(g, p.x, p.y, z0, p.face - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false,
+        { sit: SH, lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25], noShadow: true }); } }
+}
+/* the tape: its stakes and the tape between them, in pieces (each keyed at its own nearer end, as a long run is: people behind its far end stay
+   behind). Up for good once laid (twkJailed 'house'), cached; while it is being laid, live -- the stakes set so far and the tape run out from the
+   last to the officer's hand */
+function twkTapeQueue(scene, now, queuePerson){
+  const R = TWK, C = R.cops; if(scene._inside && scene._inside.name === TW_IN.name) return;
+  const live = C && !C.tapeDone, up = live || (twkHouseGone() && !(C && !C.tapeDone));
+  if(!up) return;
+  /* (up for good, after a reload too: the house found as the run finds it, twkHideout) */
+  if(!C && !R._tapePts){ const hd = R.house ? { house: R.house } : twkHideout(scene); if(!hd || !hd.house) return; R._tapePts = twkTapePts(hd.house); }
+  const T = C && C.tape && C.tape.length ? C.tape : R._tapePts, K = TWK_TAPE; if(!T || T.length < 2) return;
+  let pts = T, hand = null;
+  if(live){ const n = C.tapeN; if(n <= 0) return; pts = C.tapeDir < 0 ? T.slice(T.length - n).reverse() : T.slice(0, n);
+    const o = C.cars.reduce((a, c) => a || c.offs.find(q => q.job && q.job.ph === 'tape'), null); if(o) hand = { x: o.x, y: o.y, h: 58 }; }
+  const post = (g, q) => { const w = 2.2, P = (dx, dy, z) => scene.W(q.x + dx, q.y + dy, z);
+    scene.quadOn(g, [P(-w, w, 0), P(w, w, 0), P(w, w, K.postH), P(-w, w, K.postH)], 0x2c2f33);
+    scene.quadOn(g, [P(w, -w, 0), P(w, w, 0), P(w, w, K.postH), P(w, -w, K.postH)], 0x3a3e43);
+    scene.quadOn(g, [P(-w, -w, K.postH), P(w, -w, K.postH), P(w, w, K.postH), P(-w, w, K.postH)], 0xf2d31b); };
+  const ribbon = (g, p0, p1, h0, h1, u0, u1) => { const z0 = h0, z1 = h1;
+    scene.quadOn(g, [scene.W(p0.x, p0.y, z0), scene.W(p1.x, p1.y, z1), scene.W(p1.x, p1.y, z1 + K.h), scene.W(p0.x, p0.y, z0 + K.h)], 0xf2d31b);
+    /* (its print: short black dashes along it) */
+    const L = Math.hypot(p1.x - p0.x, p1.y - p0.y); for(let s = (Math.ceil(u0/22) * 22) - u0; s < L - 8; s += 22){ const f0 = s/L, f1 = (s + 9)/L, A = { x: p0.x + (p1.x - p0.x)*f0, y: p0.y + (p1.y - p0.y)*f0 }, B = { x: p0.x + (p1.x - p0.x)*f1, y: p0.y + (p1.y - p0.y)*f1 }, za = z0 + (z1 - z0)*f0, zb = z0 + (z1 - z0)*f1;
+      scene.quadOn(g, [scene.W(A.x, A.y, za + 1.4), scene.W(B.x, B.y, zb + 1.4), scene.W(B.x, B.y, zb + K.h - 1.4), scene.W(A.x, A.y, za + K.h - 1.4)], 0x1c1c1c); } };
+  /* (each span between two stakes in pieces of about 50, sagging to its middle) */
+  const spans = []; for(let i = 0; i + 1 < pts.length; i++) spans.push([pts[i], pts[i + 1], K.z, K.z]);
+  if(hand && pts.length) spans.push([pts[pts.length - 1], hand, K.z, hand.h]);
+  spans.forEach(([p0, p1, h0, h1], si) => { const L = Math.hypot(p1.x - p0.x, p1.y - p0.y), n = Math.max(1, Math.round(L/50)), sag = Math.min(9, L*0.02);
+    for(let k = 0; k < n; k++){ const f0 = k/n, f1 = (k + 1)/n, A = { x: p0.x + (p1.x - p0.x)*f0, y: p0.y + (p1.y - p0.y)*f0 }, B = { x: p0.x + (p1.x - p0.x)*f1, y: p0.y + (p1.y - p0.y)*f1 };
+      const za = h0 + (h1 - h0)*f0 - sag*4*f0*(1 - f0), zb = h0 + (h1 - h0)*f1 - sag*4*f1*(1 - f1), key = A.x + A.y > B.x + B.y ? A : B;
+      if(!scene.visWorldPt(key.x, key.y, 80, 120)) continue;
+      const fn = g => ribbon(g, A, B, za, zb, f0*L, f1*L), still = !live || si < spans.length - (hand ? 1 : 0);
+      queuePerson(key.x + 0.5, key.y + 0.5, g => still && !live ? scene.bcDraw(g, "twktape|" + si + "|" + k, key.x, key.y, fn) : fn(g)); } });
+  pts.forEach((q, i) => { if(!scene.visWorldPt(q.x, q.y, 60, 120)) return; const fn = g => post(g, q);
+    queuePerson(q.x + 1, q.y + 1, g => !live ? scene.bcDraw(g, "twktape|post|" + i, q.x, q.y, fn) : fn(g)); });
 }
 function twkFace(scene, ow, now){
   const R = TWK, lead = R.gang.slice().sort((a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py))[0];
@@ -127680,6 +127762,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
         queuePerson(q.x, q.y, () => { const lg = layerFor(q.x, q.y), c = scene.W(q.x, q.y, 0), K = scene.K; lg.fillStyle(0x1c1d20, 1); lg.fillEllipse(c.x, c.y - 2*K, 18*K, 9*K); lg.fillStyle(0x8a8e94, 1); lg.fillEllipse(c.x, c.y - 3*K, 6*K, 3*K); }); }
       queuePerson(S.x, S.y, () => scene.drawTipseyParked(layerFor(S.x, S.y), S.x, S.y, S.a, S.z, null, null, S.strip)); } }
   twkCopsQueue(scene, now, queuePerson, layerFor);   // (the police taking them away: TWK_COPS)
+  twkTapeQueue(scene, now, queuePerson);   // (the police tape round the yard: TWK_TAPE)
   /* GIDEON LETTING HIM OUT (the win: R.won.g) -- out of the garage queued at his place, or just after the open garage near its mouth (as Tipsey) */
   { const Gw = R.won && R.won.g, Gd = R.house && R.house.garage;
     if(Gw && !twkInGarage(Gw)){ let kx = Gw.x, ky = Gw.y;
