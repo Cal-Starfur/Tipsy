@@ -54383,8 +54383,11 @@ function buildOuterTrafficWalks(grid){
   const G = grid.nodeAt(1, 0);
   if(G && G.conn[3] && typeof sierraGeo === "function"){
     const S = sierraGeo(), RD = S.round;
+    /* round the turning circle at its top, as the harbor's: a lane round the fountain's island, not a pivot at its middle (Sir,
+       2026-12-01: "this van is turning too tight lets give it a path to follow the proper lane to go around the fountain") */
+    const CC = S.circle;
     const spur = [{ x:RD.x, y:RD.y, round:{ r:(RD.ri + RD.r)/2, rho:300 } }]
-      .concat(S.path.slice(1).map(p => ({ x:p.x, y:p.y })));
+      .concat(S.path.slice(1, -1).map(p => ({ x:p.x, y:p.y })), [{ x:CC.x, y:CC.y, round:{ r: CC.r - 220, rho: 260, uturn: true } }]);
     lollipop(G, spur, (x, y) => sierraZ(x, y), "sierra");
   }
   return out;
