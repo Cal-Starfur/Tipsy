@@ -1922,7 +1922,7 @@ const HUMANOID_BUILD = Object.assign({}, PEOPLE_BUILD[0], { n: "robot", hairStyl
    up past the head and the other out, the feet lifted off the ground. Now flat on the ground, the head resting back, the arms loose by his sides,
    one knee up) */
 /* (Gideon with one held up over his head, both arms straight up under him; and the one held: on his back across Gideon's hands, kicking) */
-const FIGHT_CARRY = { lift: [2.45, 2.45], bend: [0.5, 0.5], armOut: [0.18, 0.18], legs: [[0.12, 0.25], [-0.12, 0.25]], drop: 4, waist: 0, twist: 0 };
+const FIGHT_CARRY = { lift: [0.15, 0.15], bend: [0.2, 0.2], armOut: [2.85, 2.85],   /* (arms up by raising them out to the side: the humanoid's forward lift goes no higher than level) */ legs: [[0.12, 0.25], [-0.12, 0.25]], drop: 4, waist: 0, twist: 0 };
 const FIGHT_CARRIED = { lift: [0.6, 0.9], bend: [0.8, 0.5], armOut: [0.9, 0.7], legs: [[0.3, 0.6], [0.8, 1.2]], legOut: [0.25, 0.2], pitch: -Math.PI/2, pitchLift: 9, headTilt: 0.3 };
 const FIGHT_DOWN_SIDE = { lift: [1.25, 0.75], bend: [1.3, 1.6], armOut: [0, 0], legs: [[1.3, 1.7], [0.25, 0.5]], legOut: [0, 0], roll: 1.55, rollLift: 3 };
 const FIGHT_DOWN = { lift: [0, 0], bend: [0.05, 0.08], armOut: [0.22, 0.18], legs: [[0, 0.05], [0.9, 1.6]], legOut: [0.1, 0.06], pitch: -Math.PI/2, pitchLift: 9, headTilt: 0.5 };   /* (the near knee near straight: bent on his side, the humanoid's dark knee joint showed through as a wedge) */
@@ -1947,7 +1947,7 @@ const FIGHT_MOVES = {
      and hurled out forward, the hips through it */
   gLift:    { ms: 480, keys: [[0, FIGHT_GUARD], [0.4, { lift: [1.25, 1.3], bend: [1.0, 1.0], armOut: [0.15, 0.15], legs: [[0.5, 0.8], [0.3, 0.7]], drop: 14, waist: 0.35, twist: 0 }],
               [1, FIGHT_CARRY]] },
-  gThrow:   { ms: 460, hit: 0.5, keys: [[0, FIGHT_CARRY], [0.35, { lift: [2.95, 2.95], bend: [0.8, 0.8], armOut: [0.2, 0.2], legs: [[-0.1, 0.25], [-0.35, 0.3]], drop: 4, waist: -0.3, twist: 0 }],
+  gThrow:   { ms: 460, hit: 0.5, keys: [[0, FIGHT_CARRY], [0.35, { lift: [0.5, 0.5], bend: [0.9, 0.9], armOut: [2.7, 2.7], legs: [[-0.1, 0.25], [-0.35, 0.3]], drop: 4, waist: -0.3, twist: 0 }],
               [0.55, { lift: [1.35, 1.35], bend: [0.1, 0.1], armOut: [0.1, 0.1], legs: [[0.45, 0.4], [-0.45, 0.25]], drop: 6, waist: 0.4, twist: 0 }], [1, FIGHT_GUARD]] },
   /* (GIDEON DOWN ON HIS SIDE -- Sir, 2026-12-01: "this gideon pose looks wrong": flat on his back the humanoid lay a stiff plank, his feet's soles
      up like two discs. Over onto his side as the street's fallen go (FALL_POSE.side): curled, the top knee drawn up, an arm under his head) */
@@ -126566,7 +126566,7 @@ const TWK_BRAWL = { gHp: 100, fHp: 45, ring: 112, walkV: 0.13, foeV: 0.1, inV: 0
   hugAt: 6500, hugGap: [9000, 12000], DD: 80, drillDps: 10, drillMaxMs: 3600, mash: 7, mashDecay: 1.6, freeHurt: 8, freeBack: 40,
   winAt: 1400, loseAt: 1500,
   /* the grab and the throw: reach; overhead height; how far he throws, its damage, the damage to any he bowls over; on the floor before he is up */
-  grabR: 74, carryZ: 138, carryV: 0.7, throwD: 230, throwDmg: 16, bowlDmg: 10, crashDmg: 8, floorMs: 1600 };
+  grabR: 74, carryZ: 112, handF: 0, carryMid: 80, carryV: 0.7, throwD: 230, throwDmg: 16, bowlDmg: 10, crashDmg: 8, floorMs: 1600 };
 function twkBrawl(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow || R.stage !== 'standoff') return;
   hospSayCard(null); cineBars(false);
@@ -126652,8 +126652,10 @@ function twkBrawlStep(scene, ow, sx, sy, mag, dt){
    the other -- kicking; queued just after Gideon, who is under him) */
 /* (laid across the screen whichever way Gideon faces -- square to his facing he lay up and down the screen at some turns and read as stood on his
    head on Gideon's) */
-function twkCarryAt(G, yaw){ const hx = Math.SQRT1_2, hy = -Math.SQRT1_2;
-  return { x: G.x - hx*105, y: G.y - hy*105, th: Math.atan2(hy, hx) + Math.PI }; }   // (his feet: the body laid from them toward th + PI, through Gideon)
+/* (on Gideon's hands -- Sir, 2026-12-01: "gideons hands arent hodling him up": centred over Gideon, from behind his hands were hidden and the man
+   floated -- his middle on the hands, which are up and a little in front of his head, TWK_BRAWL.handF) */
+function twkCarryAt(G, yaw){ const hx = Math.SQRT1_2, hy = -Math.SQRT1_2, f = TWK_BRAWL.handF, cx = G.x + Math.cos(yaw)*f, cy = G.y + Math.sin(yaw)*f;
+  return { x: cx - hx*TWK_BRAWL.carryMid, y: cy - hy*TWK_BRAWL.carryMid, th: Math.atan2(hy, hx) + Math.PI, hx: cx, hy: cy }; }   // (his feet: the body laid from them toward th + PI, through the hands)
 function twkHoistTick(scene, m, G, ow, now){
   const F = m.f, T = TWK_BRAWL, B = TWK.brawl;
   const kick = ph => Object.assign({}, FIGHT_CARRIED, { legs: [[0.3 + 0.35*Math.sin(now/110 + ph), 0.6 + 0.3*Math.sin(now/90 + ph)], [0.8 + 0.35*Math.sin(now/120 + ph + 1.7), 1.2 + 0.3*Math.sin(now/95 + ph)]],
@@ -126661,7 +126663,7 @@ function twkHoistTick(scene, m, G, ow, now){
   m.mv = false;
   if(F.st === 'carried'){ const C = B && B.carry; if(!C || C.m !== m){ F.st = 'floor'; F.t1 = now; m.z = 0; m.keyAt = null; return; }
     const P = twkCarryAt(G, ow.yaw), e0 = Math.min(1, (now - C.t0)/380), e = e0*e0*(3 - 2*e0);
-    m.x = C.x0 + (P.x - C.x0)*e; m.y = C.y0 + (P.y - C.y0)*e; m.z = T.carryZ*e; m.th = P.th; m.keyAt = { x: G.x + 30, y: G.y + 30 };   // (over his head: after him and what stands close round him)
+    m.x = C.x0 + (P.x - C.x0)*e; m.y = C.y0 + (P.y - C.y0)*e; m.z = T.carryZ*e; m.th = P.th; m.keyAt = { x: P.hx + 2, y: P.hy + 2 };   // (keyed at the hands: over Gideon when they are toward the eye, behind his head when he faces away)
     m.fp = e < 1 ? twkPoseMix(FIGHT_GUARD, FIGHT_CARRIED, e) : kick(F.seed || 0); return; }
   /* flying: out along the throw, an arc up and down, turning over as he goes; any in his way bowled over as he passes them */
   const Y = F.fly, k = Math.min(1, (now - Y.t0)/Y.ms);
