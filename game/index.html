@@ -3914,7 +3914,7 @@ function gideonPartsOf(id){
 const GD_FRAMES = {
   stock:    {},
   ironclad: { torsoW: 1.08, torsoD: 0.82, hipW: 1.2, armW: 0.78, legW: 0.7, headR: 0.7, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
-  silkline: { torsoW: 0.82, torsoD: 0.8, hipW: 1.3, armW: 0.78, legW: 0.8, headR: 0.86, legH: 1.15, torsoH: 0.82 },   // (slim, the legs apart, as drawn -- Sir, 2026-12-01)    // (the home robot in its knit suit)
+  silkline: { torsoW: 0.82, torsoD: 0.8, hipW: 1.2, armW: 0.78, legW: 0.62, headR: 0.86, legH: 1.15, torsoH: 0.82 },   // (slim, the legs apart, as drawn -- Sir, 2026-12-01)    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.5, armW: 1.25, legW: 1.12, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
   barrel:   { torsoW: 0.7, torsoD: 0.68, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
   stilt:    { torsoW: 1.0, torsoD: 0.9, hipW: 1.3, armW: 0.62, legW: 0.45, headR: 0.95, legH: 1.55, torsoH: 0.62 }   // (longer legs, a squarer box -- Sir, 2026-12-01)      // (the walker: a box on bird legs)
@@ -3936,13 +3936,13 @@ const GD_PALETTE = {
   stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
 };
 const GD_HEAD = {
-  silkline: { hx: 0.92, hy: 1.06, kc: 0.8, top: 0.5 },     // (a smooth hooded egg)
+  silkline: { hx: 0.92, hy: 1.06, kc: 0.8, top: 0.8 },   // (rounder on top, not pointed)     // (a smooth hooded egg)
   noggin:   { hx: 1.04, hy: 1.0, kc: 0.62, top: 0.34, sphere: true },   // (a ball: GD_HEAD sphere -- its girth a circle's up its height, smooth, not a jaw and a crown: Sir, 2026-12-01, "round and friendly")      // (a big round ball)
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
 const GD_BODY = {
   ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 0.95, fore: 1.05, knee: 1.15, flare: 1.3, roundTop: true } },   // (sleeker limbs: a cutting-edge robot -- Sir, 2026-12-01)   // (thighs flaring wide to the hip from the knee: muscular)
-  silkline: { torso: { hip: 0.92, waist: 0.84, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
+  silkline: { torso: { hip: 0.78, waist: 0.78, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
   noggin:   { round: true, torso: { hip: 1.06, waist: 1.0, chest: 0.9 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.92 } },
   barrel:   { torso: { hip: 0.7, waist: 0.86, chest: 1.08 },   // (one straight taper, broad shoulders to a narrow bottom, as drawn: no waist and hip flare -- Sir, 2026-12-01)
             limb: { shin: 0.8, thigh: 0.85, fore: 0.8, knee: 1.0 } },
@@ -3950,7 +3950,7 @@ const GD_BODY = {
 };
 const GD_MAKER = {
   ironclad: { head: 'ring', roundShoulder: true, motor: 1.35, kneeJoint: true,   /* (round shoulders -- Sir, 2026-12-01) */ blocks: [['waistR', -1, 'zm+2', 0.66, 0.72, 'joint'], ['chestR', 'zm+2', 'sh', 0.88, 0.86, 'shell'], ['panel', 'sh-9', 'sh-2.5', 0.62, 0.9, 'light']] },   // (flatter, a narrow waist under a broad chest, as drawn -- Sir, 2026-12-01)
-  silkline: { face: 'shield', body: 'knit', ribs: true, belly: true, kneeJoint: true, pauldronShell: true },   // (a break at the knee; its shoulders the knit's own colour)
+  silkline: { face: 'shield', body: 'knit', ribs: true, belly: true, kneeJoint: true, noCaps: true, neck: 0.24 },   // (no shoulder caps, a thin neck -- Sir, 2026-12-01)   // (a break at the knee; its shoulders the knit's own colour)
   noggin:   { face: 'eyes', body: 'display', capsule: true },
   barrel:   { head: 'cube', capsule: true, motor: 1.4, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', 1, 5, 0.5, 0.6, 'joint'], ['taper', 5, 'sh', 0.58, 0.74, 'shell']], { depth: 0.72 }) },   // (the trunk raised off the hips -- Sir, 2026-12-01)   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
   stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', capsule: true, kneeMotor: 1.4, ankles: true, jointCol: 0x6a717a, blocks: [['hip', -3, 3, 0.52, 0.62, 'joint'], ['box', 3, 'sh', 0.8, 0.82, 'shell'], ['panel', 'sh-6.5', 'sh-2.2', 0.62, 0.82, 'joint']], clamp: true }   // (all yellow, a black panel set on the chest's front, as drawn -- Sir, 2026-12-01)   // (the box inside the shoulders' line, so the shoulder joints stand clear of it; clamp hands)
@@ -143265,7 +143265,7 @@ class WorldScene extends Phaser.Scene {
        up at the shoulder, past the arm's own end. One for people and the humanoid alike, turned with the arm (capAng): the robot's in its
        joint colour, where it had been an upright block that never moved ("his shoulders don't ever move") */
     let shoulderLate = false;
-    const shoulderCap = side => { const P = RB ? jointP : pSleeve;
+    const shoulderCap = side => { const P = RB ? jointP : pSleeve; if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].noCaps) return;   // (Silkline: no shoulder caps)
       /* (a maker's pauldron -- Ironclad's plate in his shell, Barrelworks' round joint, bigger: GD_MAKER -- the same cap on the arm's own line, wider and longer) */
       const MK = RB && GD_MAKER[RB.frame], pw = MK && MK.pauldron ? MK.pauldron : 1, PP = MK && MK.jointCol != null ? { c: MK.jointCol, dk: _pdk(MK.jointCol, 0.75) } : MK && MK.pauldronShell ? { c: pSkin.c, dk: pSkin.dk } : P;
       if(MK && (MK.capsule || MK.roundShoulder)){ if(side === -nearSide && !shoulderLate) return;   /* (the far shoulder's ball goes on after the trunk -- torso()'s motorsLate: it stands out at its top corner; drawn with the far arm, before the trunk, it popped behind it as he turned. The near one stays with its arm, over the arm's top: drawn before the near arm, the arm's end showed on it -- Sir, 2026-12-01) */
@@ -143579,7 +143579,7 @@ class WorldScene extends Phaser.Scene {
       }
       const r = build.headR, z0 = shoulderH + r*0.28, z1 = headH, hz = z0 + (z1 - z0)*0.52, long = build.hairStyle === "long";
       const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1;   // (a maker's head: GD_HEAD)
-      if(!(RB && GD_MAKER[RB.frame] && (GD_MAKER[RB.frame].head === 'cube' || GD_MAKER[RB.frame].head === 'bar'))) prism(0, 0, r*(build.heavy ? 0.56 : 0.42), r*(build.heavy ? 0.56 : 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // (Bareframe has its own thin neck: GD_MAKER head 'cube')   // the neck, in the chin's shadow (full on a heavier build)
+      if(!(RB && GD_MAKER[RB.frame] && (GD_MAKER[RB.frame].head === 'cube' || GD_MAKER[RB.frame].head === 'bar'))) prism(0, 0, r*(build.heavy ? 0.56 : RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].neck || 0.42), r*(build.heavy ? 0.56 : RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].neck || 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // (Bareframe has its own thin neck: GD_MAKER head 'cube')   // the neck, in the chin's shadow (full on a heavier build)
       const zj = z0 + (z1 - z0)*0.42;                                                                      // the jaw line
       /* A MAKER'S HEAD THAT IS NOT A HEAD (GD_MAKER head): Ironclad's ring, its hole right through and its light round the inside; Longstride's sensor bar.
          No ears, face, glasses or hat on them */
