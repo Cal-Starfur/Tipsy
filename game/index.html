@@ -175875,7 +175875,11 @@ class WorldScene extends Phaser.Scene {
     /* a step toward (tx, ty) at v: straight, else turned aside a little either way, else held (a wall, a parked car) */
     const step = (tx, ty, v) => { const p = at(), ex = tx - p.x, ey = ty - p.y, L = Math.hypot(ex, ey); if(L < 0.5) return;
       const s = Math.min(L, v*dt), ux = ex/L, uy = ey/L;
-      for(const r of [0, 0.5, -0.5, 1.1, -1.1, 1.6, -1.6]){ const c = Math.cos(r), sn = Math.sin(r), nx = p.x + (ux*c - uy*sn)*s, ny = p.y + (ux*sn + uy*c)*s;
+      /* (off the hunt -- walking home, the cool-down after a defence -- Tipsey is in his way like anything else: round him, never through him.
+         Sir, 2026-12-01: "William on his cool down walks through tipsy hes not aware?") */
+      const avoid = hz.kst !== "chase" && hz.kst !== "windup" && hz.kst !== "kick", B0 = Math.hypot(p.x - this.botX, p.y - this.botY), BR = 60;
+      for(const r of [0, 0.5, -0.5, 1.1, -1.1, 1.6, -1.6, 2.1, -2.1]){ const c = Math.cos(r), sn = Math.sin(r), nx = p.x + (ux*c - uy*sn)*s, ny = p.y + (ux*sn + uy*c)*s;
+        if(avoid){ const Bd = Math.hypot(nx - this.botX, ny - this.botY); if(Bd < BR && Bd < B0) continue; }
         if(!W || !W.solidAt || !W.solidAt(nx, ny, H.r)){ set(nx, ny); return; } } };
     const p = at(), bx = this.botX, by = this.botY, d = Math.hypot(bx - p.x, by - p.y);
     /* Tipsey's own going, a moment ahead: where the boot has to be */
