@@ -19368,7 +19368,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31040,6 +31040,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Low Tide TV & Radio Interior': { by: ['counter', 'repair', 'floor'], who: 'Irena', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Surfside Diner Interior':      { by: ['till', 'grill', 'server'], who: 'Rosa', say: "You've knocked a diner over. Out you go, and don't come back in." },
     'Seabreeze Picture House Interior': { by: ['till', 'usher', 'popcorn'], who: 'Gloria', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'The Flats Fire Station Interior': { by: ['watch', 'engine', 'probie'], who: 'Marco', say: "You've knocked a visitor over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -36789,6 +36790,126 @@ walkinLife(PIC_IN.name, { keep: [[640, 770, 0, 2000]], looks: [
   { id: 'posters', spots: [[806, 338, -Math.PI/2], [806, 508, -Math.PI/2]] },
   { id: 'claw', spots: [[806, 646, -Math.PI/2]] },
 ], browseNext: picBrowseNext, pose: picPose, drawState: picDrawState });
+/* ==================== THE FLATS FIRE STATION, WALK-IN (wi-the-flats-fire-station; the room: the LIB entry 'The Flats Fire Station Interior') ====================
+   The Flats' fire station on block 1,6's EAST edge, its north end on the street corner (its front faces east, to the camera): three appliance
+   bays, the crew door in the drill tower's bay. A tall civic building's walk-in is its ground-floor public room, and a fire station's is its
+   APPARATUS FLOOR. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), The Tide Gazette's way (the same tier, an east-edge front):
+   the exterior unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's single leaf
+   80 across ('french', in the station's cream) a hair north of the old crew door's middle so the 80 stays inside the tower bay (a 496..576);
+   he is taken in in the doorway (glass < 0).
+   THE ROOM IS THE BUILDING'S OWN GROUND FLOOR: 486 x 729, the walls' footprint less the walls (W22), so its shell covers it whole
+   (walkinCoverage); its north wall on the north pavement's line, its north-east corner on the street corner (cornerLow).
+   Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east,
+   b south, world units: the front (east) wall a 486; the door b 615..719 in it; the bays b 1..183, 206..389, 412..594 behind it */
+const FS_IN = { name: 'The Flats Fire Station Interior', x0: 1420000, y0: 400000, WALL: 30/1.3, ROOM_A0: 0, ROOM_A1: T2*6.6, ROOM_BACK: -420, H: 300, LH: 66,
+  DOOR: [496, 576], DZ: 107.95, DOORZ: 107.95*1.95 };   // (the door, lab a; its head, lab z -- x1.95 in the world)
+FS_IN.ra = la => (la - FS_IN.ROOM_A0 - FS_IN.WALL)*1.3;                    // a lab a (along the frontage) as the room's b
+const FS_PLAN = walkinDefine({ name: FS_IN.name, from: 'The Flats Fire Station', x0: FS_IN.x0, y0: FS_IN.y0,
+  lab: [FS_IN.ROOM_A0 + FS_IN.WALL, FS_IN.ROOM_A1 - FS_IN.WALL, FS_IN.ROOM_BACK + FS_IN.WALL, -FS_IN.WALL], body: [[0, T2*6.6, -420, 0]],
+  door: { a: (FS_IN.DOOR[0] + FS_IN.DOOR[1])/2, b: 0, half: (FS_IN.DOOR[1] - FS_IN.DOOR[0])/2*1.3 }, H: FS_IN.H, LH: FS_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, along it either way) */
+  street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
+  /* (seen through, W11: the open doorway) */
+  openings: [{ lab: [[FS_IN.DOOR[0], 0], [FS_IN.DOOR[1], 0]], z: [0, FS_IN.DZ] }] });
+/* (W31: what stands over it on screen -- the Picture House west of its north end, its walls up over the room's north wall; Seabreeze Hats south
+   of it; the press building over the block's south side) */
+POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Picture House', 'Seabreeze Hats', 'Tidewater Press', 'Surfside Diner', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+POCKETS[POCKETS.length - 1].cornerLow = true;   // (its north-east corner on the street corner: walkinRoom's cornerLow, and the dim's outline)
+/* THE RIVERAS, WHO KEEP THE WATCH: their own looks, set by hand (lookFn) -- the station's navy duty dress. Lieutenant Marco Rivera, who has the
+   watch and the keys, at the watch desk (a grey-flecked crop and beard, the navy duty shirt, glasses); his sister Ana, the engine's driver, at
+   the engine and the gear racks (her dark hair in a bun, the navy shirt under red bunker braces -- a red vest); their cousin Teo, the probie,
+   polishing the engine's chrome (a crop, a navy cap with the station's red badge). The visitors are the street's own (look: 'visitor') */
+const FS_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), boot = { c: 0x161616, dk: 0x0c0c0c };
+  return {
+    marco: { build: PEOPLE_BUILD[0], skin: { c: 0xc89670, dk: 0xa67650 }, hair: H(0x5a524c, 'crop'), shirt: C(0x1f2a44), pants: C(0x1a2236), shoe: boot, uniform: { beard: 0x5a524c, glasses: 0x2a2a2e, shoeKind: 'dress' } },
+    ana:   { build: PEOPLE_BUILD[1], skin: { c: 0xc08a64, dk: 0x9e6c48 }, hair: H(0x1e1612, 'bun'), shirt: C(0x1f2a44), pants: C(0x1a2236), shoe: boot, uniform: { vest: C(0xb8322a), shoeKind: 'sneaker' } },
+    teo:   { build: PEOPLE_BUILD[0], skin: { c: 0xd2a07a, dk: 0xb0805a }, hair: H(0x1a1412, 'crop'), shirt: C(0x2a3654), pants: C(0x1a2236), shoe: boot, uniform: { cap: { c: 0x1f2a44, dk: 0x141c30, top: 0x2a3654, badge: 0xb8322a }, shoeKind: 'sneaker' } },
+  };
+})();
+/* A VISITOR'S CALL (the grocer's way: reach, then do something with it): one to three stops -- the engine, the turnout gear on its racks, the
+   old brass and leather in the heritage case -- then the watch desk (a coin in the boot for the station's fund, a calendar for it), and out
+   with the calendar */
+const FS_SHOW = ['engine', 'gear', 'heritage'];
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: the station's calendar at their
+   side; Teo's chamois; Marco's pen over the log */
+function fsHold(s){
+  if(s._fsH && s._fsH.v === s.visit) return s._fsH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  return (s._fsH = { v: s.visit,
+    /* the calendar rolled in the hand at their side: its red cover, the station's cream band round it */
+    calendar: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.6, x + 1.6, f - 1.6, f + 1.6, h - 16, h + 4), 0xb8322a); hull(g, at, box(x - 1.7, x + 1.7, f - 1.7, f + 1.7, h - 7, h - 4), 0xe8ddc8); },
+    /* Teo's chamois, a yellow cloth bunched in the near hand */
+    chamois: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 2.4, x + 2.4, f - 1, f + 4, h - 2.4, h + 2.4), 0xe8c24a); }, });
+}
+function fsBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  /* (at the watch desk: a coin in the boot -- out with the calendar) */
+  if(m.atTill){ m.atTill = false; m.paid = true; m.got = true; return leave(); }
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1) m.stops = 1 + Math.floor(rnd()*3);
+  if(m.n <= m.stops){ const k = ['engine', 'engine', 'gear', 'heritage', 'gear'][Math.floor(rnd()*5)];
+    if(look(k)){ m.dwell = 4000 + rnd()*4000; return true; } }
+  if(look('till')){ m.atTill = true; m.dwell = 4500 + rnd()*3500; return true; }
+  if(m.n <= 4) return false;
+  return leave();
+}
+function fsPose(s, m, now, P){
+  const H = fsHold(s);
+  if(s.look !== 'visitor'){
+    if(s.id === 'watch'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;                                  // (Marco at the desk: both hands on it,
+      if(m.work && !m.path && Math.sin(now*0.0011 + 3) > 0.4){ const w = Math.sin(now*0.01); P.lift = [0.28, 0.34 + 0.04*w]; P.bend = [1.0, 0.8]; P.headTilt = 0.35; }   //  writing up the log now and then)
+      return; }
+    /* Teo: polishing the engine's chrome, the chamois going round; Ana: a hand up to the hose bed or the gear on the racks */
+    if(m.work && !m.path){ const w = Math.sin(now*(s.id === 'probie' ? 0.008 : 0.004) + (s.seed & 63));
+      if(s.id === 'probie'){ P.lift = [0.1, 0.42 + 0.08*w]; P.bend = [0.3, 0.5 + 0.2*w]; P.hold = H.chamois; P.headTilt = 0.15; }
+      else { P.lift = [0.18, 0.5 + 0.08*w]; P.bend = [0.4, 0.45]; P.headTilt = -0.05; }
+      P.headTurn = 0; return; }
+    if(s.id === 'probie'){ P.lift = [0.06, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.chamois; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  if(m.look && !m.path && m.look !== 'till'){ P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; P.headTilt = m.look === 'engine' ? -0.1 : 0.2; P.headTurn = 0; return; }   // (looking it over, hands down)
+  if(m.look === 'till' && !m.path){ P.headTilt = 0.1; P.headTurn = 0; }
+  if(m.got){ fsCarry(P, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how the calendar goes home: rolled, at their side) */
+function fsCarry(P, H){ P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; P.hold = H.calendar; }
+function fsDrawState(s, m, now, q){
+  if(m.moving){ const H = fsHold(s);
+    /* (out of the door with what is paid for, nothing unpaid; Teo's chamois as he goes) */
+    if(s.look === 'visitor'){ if(m.got && m.paid){ const P = {}; fsCarry(P, H); q.pose = P; } }
+    else if(s.id === 'probie') q.pose = { lift: [0.06, 0.1], bend: [0.2, 0.3], hold: H.chamois }; }
+}
+walkinStaff(FS_IN.name, [
+  { id: 'watch', role: 'fire lieutenant', seed: 0xf5001, lookFn: () => FS_FAMILY.marco, fixed: true, keys: true, posts: [[30, 480, 0, 10000, true], [30, 545, 0, 6000, true]] },
+  { id: 'engine', role: 'firefighter', seed: 0xf5002, lookFn: () => FS_FAMILY.ana, posts: [[400, 96, -Math.PI/2, 8000, true], [210, 392, -Math.PI/2, 7000, true], [260, 96, -Math.PI/2, 6000, true]] },
+  { id: 'probie', role: 'probationary firefighter', seed: 0xf5003, lookFn: () => FS_FAMILY.teo, posts: [[250, 214, Math.PI/2, 9000, true], [420, 392, -Math.PI/2, 8000, true], [120, 214, Math.PI/2, 6000, true]] },
+  { id: 'visitor-1', role: 'visitor', seed: 0xf5011, look: 'visitor', life: 'browse', only: FS_SHOW },
+  { id: 'visitor-2', role: 'visitor', seed: 0xf5012, look: 'visitor', life: 'browse', only: FS_SHOW },
+  { id: 'visitor-3', role: 'visitor', seed: 0xf5013, look: 'visitor', life: 'browse', only: FS_SHOW },
+  { id: 'visitor-4', role: 'visitor', seed: 0xf5014, look: 'visitor', life: 'browse', only: FS_SHOW },
+]);
+/* (kept: the door's lane, door to west wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(FS_IN.name, { keep: [[0, 2000, 610, 724]], looks: [
+  { id: 'till', spots: [[136, 470, Math.PI], [136, 550, Math.PI]] },
+  { id: 'engine', spots: [[300, 392, -Math.PI/2], [360, 392, -Math.PI/2], [470, 298, Math.PI]] },
+  { id: 'gear', spots: [[90, 96, -Math.PI/2], [330, 96, -Math.PI/2]] },
+  { id: 'heritage', spots: [[436, 560, -Math.PI/2], [380, 520, 0]] },
+], browseNext: fsBrowseNext, pose: fsPose, drawState: fsDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -73630,6 +73751,165 @@ function houseCanopy(fn){
 },
 
 {
+  /* INSIDE THE FLATS FIRE STATION: THE APPARATUS FLOOR (FS_IN; the walk-in kit's walls, walkinRoom, its door in the east wall -- the station's
+     own ground floor behind its three bays). Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE TURNOUT GEAR RACKS (a 60..440): a cubby for each of the crew -- boots with the trousers pulled down over them, the
+                        coat on its hook, the helmet on the shelf over it; STATION 6's name and the watch clock over them
+       the north-west   THE POLE (a 34, b 150): brass, floor to the ceiling's hole, its rubber landing ring round its foot
+       the middle       THE ENGINE in bay 2 (the game's own fire engine, the vehicle art's 'firetruck'), nose east to its bay door
+       the west wall    THE WATCH DESK (a 60..102, b 430..590, 92), Marco behind it: the log, the radio, the turnout bell and the fund's boot
+                        each their own piece on it; the duty board and the district map over it
+       the south-east   THE HERITAGE CASE (a 400..470, b 440..510): the station's first leather helmet, a brass nozzle and an axe, under glass
+       bay 3            empty, out on a call: its painted lines, open floor (the delivery drop's, 6a)
+       b 610..724       the door's lane, door to west wall, clear (hatched KEEP CLEAR)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights: the racks 178, the desk 92 */
+  name:'The Flats Fire Station Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 486, dd: 729,
+  head:'Inside The Flats Fire Station: the apparatus floor -- the engine in its bay, the crew\'s turnout gear on its racks, the brass pole, the watch desk, a heritage case',
+  tags:['interior','pocket','fire station','fire engine','turnout gear','pole','watch desk','heritage'],
+  desc:'The Flats Fire Station\'s apparatus floor: white glazed brick over a red dado, a grey floor with the bays\' yellow lines; the game\'s own fire engine in the middle bay, nose to its door, the crew\'s turnout gear in cubbies along the north wall (boots and trousers, coats on hooks, helmets on the shelf), the brass pole down from the dormitory, the watch desk with its log, radio, turnout bell and the fund\'s boot under the duty board, and a heritage case of the station\'s first leather helmet, a brass nozzle and an axe; the third bay empty, out on a call.',
+  draw(p){
+    const pl = (typeof FS_PLAN !== 'undefined' && FS_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 486, D = (pl && pl.D) || 729, H = FS_IN.H, LH = FS_IN.LH, DZ = FS_IN.DOORZ, ra = FS_IN.ra;
+    const door = (pl && pl.door) || { side: 'e', at: 667, half: 52 };
+    const brick = '#f0ece4', brickS = '#dcd6ca', red = '#b8322a', redD = '#8a2018', redL = '#cc4434', navy = '#1f2a44', yel = '#e8c02a', yelD = '#b8961e';
+    const conc = '#8e9296', concL = '#9ea2a6', concD = '#7a7e82', steel = '#a8aeb4', steelD = '#7a8086', steelL = '#c4c9ce', brass = '#c9a24a', brassL = '#e0c068', brassD = '#a8862e';
+    const oak = '#9a7048', oakT = '#b8895a', oakS = '#7e5a38', tan = '#c8a65a', tanD = '#a8863a', tanS = '#8f7030', ink = '#1c1e22', cream = '#e8ddc8';
+    const extW = '#a8291f', extT = '#e8ddc8';                                                              // (the building's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const discF = (a, b, z, r, c) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, c); };
+    const discW = (a, b, z, r, c) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a, b + Math.cos(t)*r, z + Math.sin(t)*r)); } poly(pts, c); };
+    /* the bays, in the room's b (the exterior's BAYS, lab a, through ra) */
+    const BAYS = [[24, 164], [182, 322], [340, 480]].map(([x0, x1]) => [ra(x0), ra(x1)]);
+
+    /* ---- THE FLOOR: sealed grey concrete, its joints; each bay's yellow lines and the red apron strip at its door; bay 3 empty (out on a call);
+       the door's lane hatched KEEP CLEAR; the mat, the threshold in the doorway (all with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, conc);
+    for(let a = 120; a < W; a += 120) T(a - 0.6, a + 0.6, 0, D, 0.1, concD);
+    for(let b = 120; b < D; b += 120) T(0, W, b - 0.6, b + 0.6, 0.1, concD);
+    for(const [b0, b1] of BAYS){ T(20, W, b0 + 6, b0 + 12, 0.3, yel); T(20, W, b1 - 12, b1 - 6, 0.3, yel); T(W - 60, W, b0 + 12, b1 - 12, 0.25, redD); T(W - 56, W, b0 + 16, b1 - 16, 0.3, red);
+      T(30, 46, (b0 + b1)/2 - 40, (b0 + b1)/2 + 40, 0.3, yel); }                                     // (the bay's stop bar at its back)
+    for(let b = door.at - door.half - 4; b < door.at + door.half + 4; b += 22){ T(20, W - 70, b, b + 8, 0.28, yelD); }
+    T(W - 66, W - 4, door.at - 42, door.at + 42, 0.4, '#3a3e44'); T(W - 60, W - 10, door.at - 36, door.at + 36, 0.45, '#4a4e54');
+    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d4cec2');
+      T(W - 2, W + 2, door.at - door.half, door.at + door.half, 0.6, '#b9bec2'); } });
+
+    /* ---- THE WALLS (the kit's) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ, cornerLow: true,
+      paintN: () => {
+        F(-30, W + 30, 0, H, brick, null, 0, 0);
+        for(let z = 108; z < H; z += 12) F(-30, W + 30, z, z + 0.8, brickS, null, 0, 0.1);           // (the glazed brick's courses)
+        F(-30, W + 30, 0, 100, red, null, 0, 0.15); F(-30, W + 30, 100, 104, cream, null, 0, 0.2); F(-30, W + 30, 0, 8, redD, null, 0, 0.2);
+        /* THE STATION'S NAME over the racks: its red board, the name in cream */
+        F(90, 410, 236, 272, red, null, 0, 0.4); F(90, 410, 232, 236, navy, null, 0, 0.45); blockWordIn('FLATS STATION 6', 104, 396, 242, 266, 0.6, cream, null, 4);
+        /* THE WATCH CLOCK by it: its rim, the face, the hours, the hands */
+        discF(450, 0.4, 252, 22, navy); discF(450, 0.45, 252, 18, '#f8f6f0');
+        for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; discF(450 + Math.cos(t)*14, 0.5, 252 + Math.sin(t)*14, 1.2, ink); }
+        poly([P(449, 0.55, 252), P(451, 0.55, 252), P(451, 0.55, 265), P(449, 0.55, 265)], ink); poly([P(450, 0.55, 251), P(450, 0.55, 253), P(460, 0.55, 247), P(460, 0.55, 245)], ink);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(brick, 0.95));
+        for(let z = 108; z < H; z += 12) S(0.1, -30, D + 30, z, z + 0.8, shade(brickS, 0.95));
+        S(0.15, -30, D + 30, 0, 100, shade(red, 0.92)); S(0.2, -30, D + 30, 100, 104, shade(cream, 0.92)); S(0.2, -30, D + 30, 0, 8, shade(redD, 0.92));
+        /* THE DUTY BOARD over the desk: a navy board, the watches' names in rows of cream, the day's in red */
+        S(0.4, 440, 580, 140, 230, navy); S(0.45, 450, 570, 214, 224, cream);
+        for(let r = 0; r < 5; r++) S(0.45, 456, 540 - r*6, 150 + r*12, 156 + r*12, r === 2 ? redL : '#c8ccd4');
+        /* THE DISTRICT MAP of The Flats north of it: its frame, the blocks, the streets, the station's pin */
+        S(0.4, 250, 410, 130, 240, oakS); S(0.45, 256, 404, 136, 234, '#e8e4d4');
+        for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++) S(0.5, 262 + i*36, 290 + i*36, 142 + j*30, 164 + j*30, '#c8d4b8');
+        discW(0.55, 300, 175, 4, red);
+        /* THE ALARM BELL on the wall by the pole: its red gong, the striker */
+        discW(0.4, 230, 220, 15, redD); discW(0.5, 230, 220, 12, red); discW(0.6, 230, 220, 3, steelD);
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the station's red and its cream trim -- the near walls' outer faces are the building's
+         own. No window cut in it: the bays' doors are shut shutters from the plinth up, and its only glass at this height is the door's */
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e2dccb' });
+
+    /* ---- THE TURNOUT GEAR RACKS along the north wall: a steel frame of cubbies, one for each of the crew -- in each, west to east: the cubby's
+       west upright, the boots on the deck with the bunker trousers pulled down round them, the coat hung from its hook, then the next upright;
+       the shelf over all of them and a helmet on it over each cubby; in runs of 45 keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 60, A1 = 440, B0 = 0, B1 = 44, zT = 178, N = 8, CW = (A1 - A0)/N;
+      const HEL = [ink, '#f4f2ec', ink, red, ink, ink, yel, ink];                                     // (the helmets: black for the crew, white the officer's, the probie's yellow, red the driver's)
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'gear racks')], () => {
+        box(A0, A1, B0, B1, 0, 6, steel, steelD, shade(steelD, 0.9));                                  // (the deck)
+        for(let k = 0; k < N; k++){ const c0 = A0 + k*CW, m = c0 + CW/2;
+          box(c0, c0 + 3, B0, B1, 6, 150, steelL, steel, steelD);                                       // (its west upright)
+          /* the boots, toes to the room, the trousers' tan folds down over them, the reflective band */
+          for(const ba of [m - 9, m + 3]){ box(ba, ba + 8, 14, 26, 6, 24, '#2a2a2a', '#1a1a1a', '#101010'); box(ba, ba + 8, 26, 38, 6, 12, '#2a2a2a', '#1a1a1a', '#101010'); }   // (the shaft, then the toe in front of it)
+          box(m - 13, m + 13, 12, 32, 22, 40, tan, tanD, tanS); box(m - 13.2, m + 13.2, 11.8, 32.2, 30, 33, '#e8e4a8', '#d4d090', '#c0bc7c');
+          /* the coat on its hook: the hook, the coat's body, its two reflective bands, the collar */
+          tube(m, 2, 140, m, 10, 140, 1, steelD);
+          box(m - 14, m + 14, 8, 30, 66, 136, tan, tanD, tanS);
+          for(const z of [76, 98]) box(m - 14.2, m + 14.2, 7.8, 30.2, z, z + 4, '#e8e4a8', '#d4d090', '#c0bc7c');
+          box(m - 10, m + 10, 8, 24, 136, 142, tanD, tanS, shade(tanS, 0.85));
+        }
+        box(A1 - 3, A1, B0, B1, 6, 150, steelL, steel, steelD);                                         // (the east upright)
+        box(A0, A1, B0, B1, 150, 155, steelL, steel, steelD);                                           // (the helmet shelf)
+        /* the helmets on it, each over its cubby: the brim, the crown, the front shield */
+        for(let k = 0; k < N; k++){ const m = A0 + k*CW + CW/2, c = HEL[k];
+          cyl(m, 22, 155, 158, 15, shade(c, 0.85), c); cyl(m, 22, 158, 172, 10, shade(c, 0.9), shade(c, 1.1)); cyl(m, 22, 172, 178, 7, shade(c, 0.95), shade(c, 1.15));   // (the brim, the crown, its dome)
+          box(m - 4, m + 4, 32, 33, 160, 172, brass, brassD, brassD); }
+      }, { pad: 3, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE POLE down from the dormitory: its rubber landing ring on the floor, the brass pole floor to ceiling, the collar where it goes
+       through; keyed at itself ---- */
+    items.push({ a: 34, b: 150, z: 0, solids: [{ name: 'pole', c: [34, 150], r: 5, h: H }], draw: () => {
+      cyl(34, 150, 0, 4, 22, '#2a2a2a', '#3a3a3a'); cyl(34, 150, 4, 5, 6, '#1a1a1a', '#2a2a2a');
+      cyl(34, 150, 5, H - 8, 3.2, brass, brassL); cyl(34, 150, H - 8, H, 6, steelD, steel); } });
+
+    /* ---- THE ENGINE in bay 2, nose east to its door: the game's own fire engine (the vehicle art's 'firetruck', Sir: "use things that exist"),
+       drawn by its own drawer as a still piece of the room (fx.car) ---- */
+    { const eb = (BAYS[1][0] + BAYS[1][1])/2;
+      items.push({ a: 240, b: eb, z: 0, solids: [solid(40, 440, eb - 54, eb + 54, 150, 'fire engine')], draw: () => {}, fx: { car: { kind: 'firetruck', prop: true, a: 240, b: eb, fdir: 0, seed: 7 } } }); }
+
+    /* ---- THE WATCH DESK along the west wall (92): red panels to the floor, a navy line, a steel top; in runs of 40 down b keyed down its
+       middle (Marco west of it, the visitors east); what stands on it its own piece ---- */
+    { const A0 = 60, A1 = 102, B0 = 430, B1 = 590, zT = 92;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'watch desk')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, redL, red, redD);
+        S(A1 + 0.2, B0, B1, 0, 7, redD); S(A1 + 0.2, B0 + 6, B1 - 6, 60, 64, navy);
+        for(let k = 0; k < 4; k++){ const d0 = B0 + 8 + k*(B1 - B0 - 16)/4, d1 = d0 + (B1 - B0 - 16)/4 - 8; S(A1 + 0.3, d0, d1, 12, 52, redD); S(A1 + 0.4, d0 + 3, d1 - 3, 15, 49, red); }
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, steelL, steel, steelD);
+      }, { alongB: true, pad: 5, run: 40 });
+      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, 40, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the radio base set (its dials on the far face, Marco's: not painted -- W37), its handset on the hook, the aerial */
+      on(450, [64, 98, 438, 466, 140], () => { box(68, 92, 440, 462, zT, zT + 14, '#3a3e44', ink, '#101214'); box(92, 96, 444, 452, zT + 4, zT + 12, ink, ink, '#101214');
+        tube(74, 444, zT + 14, 74, 444, zT + 46, 0.6, steelD); });
+      /* the log, open, its pen across it */
+      on(500, [66, 98, 486, 516, 98], () => { box(70, 94, 488, 512, zT, zT + 2, navy, navy, '#141c30'); T(71, 93, 489, 500, zT + 2.1, '#f8f6f0'); T(71, 93, 500.6, 511, zT + 2.1, '#f8f6f0');
+        for(let k = 0; k < 4; k++){ T(74, 90, 491 + k*2.2, 491.6 + k*2.2, zT + 2.2, '#9aa0a8'); T(74, 90, 503 + k*2.2, 503.6 + k*2.2, zT + 2.2, '#9aa0a8'); }
+        tube(76, 506, zT + 3, 90, 496, zT + 3, 0.6, ink); });
+      /* the turnout bell, brass on its block, and the fund's boot -- an old black fire boot, coins in it */
+      on(540, [66, 98, 530, 552, 104], () => { box(72, 88, 532, 548, zT, zT + 3, oakT, oak, oakS); cyl(80, 540, zT + 3, zT + 10, 6, brass, brassL); ball(80, 540, zT + 11, 1.8, brassL); });
+      on(574, [64, 100, 560, 588, 124], () => { box(70, 94, 568, 586, zT, zT + 8, '#2a2a2a', '#1a1a1a', '#101010'); box(70, 84, 566, 584, zT + 8, zT + 30, '#2a2a2a', '#1a1a1a', '#101010');
+        box(70.2, 84.2, 565.8, 584.2, zT + 22, zT + 25, '#e8e4a8', '#d4d090', '#c0bc7c'); T(72, 82, 568, 582, zT + 30.1, '#141414'); T(74, 78, 572, 576, zT + 30.2, brassL); });
+    }
+
+    /* ---- THE HERITAGE CASE: a red plinth, under glass the station's first leather helmet (its tall comb, the brass front), a brass nozzle on
+       its side and an axe; the glass -- its south and east faces and its top only, light enough to see through -- and its brass edges last ---- */
+    items.push({ a: 435, b: 475, z: 0, solids: [solid(400, 470, 440, 510, 140, 'heritage case')], draw: () => {
+      box(400, 470, 440, 510, 0, 76, redL, red, redD); F(420, 450, 40, 52, brass, null, 0, 510.2);
+      box(398, 472, 438, 512, 76, 80, oakT, oak, oakS);
+      /* the axe laid at the back, its haft east-west, the head */
+      box(408, 462, 452, 456, 80, 83, oakT, oak, oakS); box(454, 464, 448, 460, 80, 86, steelL, steel, steelD);
+      /* the leather helmet: its long brim, the crown, the comb over it, the brass front */
+      cyl(424, 480, 80, 82, 18, '#3a2214', '#4a2c1a'); cyl(424, 480, 82, 98, 11, '#4a2c1a', '#5a3620');
+      box(422, 426, 468, 489, 96, 106, '#5a3620', '#4a2c1a', '#3a2214'); box(420, 428, 489, 492, 86, 102, brass, brassD, brassD);
+      /* the brass nozzle on its side */
+      tube(442, 498, 84, 466, 498, 84, 3.4, brass); cyl(442, 498, 80, 88, 5, brassD, brass);
+      T(400, 470, 440, 510, 140, 'rgba(210,230,238,.22)'); F(400, 470, 80, 140, 'rgba(200,224,234,.30)', null, 0, 510); S(470, 440, 510, 80, 140, 'rgba(180,206,218,.30)');
+      tube(400, 510, 140, 470, 510, 140, 0.8, brassD); tube(470, 440, 140, 470, 510, 140, 0.8, brassD); tube(470, 510, 80, 470, 510, 140, 0.8, brassD); } });
+
+    /* (its door is the station's: the door kit's single leaf, from in here a half door cut to the front wall's height, swung live) */
+    walkinStaffSolids(items, FS_IN.name);
+    depthSort(items);
+  }
+},
+
+{
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
      The tower's footprint less the walls' 30: 1652 x 460 (lab a TA0+30..TA1-30, b TB+30..TF-30), a east, b south, world units, drawn at the floor's
      height (pk.z: ptFloorZ). Sir, 2026-11-17: "all but the top 2 ... floor 11 and 12 will be penthouse ... no hall way ... only 1 elevator door":
@@ -79209,7 +79489,7 @@ function houseCanopy(fn){
 
     /* THE DOOR IS THE DOOR KIT'S (D13, W33): one wide panelled leaf in the lagoon teal, small panes over a raised panel, 100 across (a 125..225)
        -- as the street always saw it, one door (single); a walk-in's (see), its opening a hole onto the roastery, its leaf live, swinging in */
-    shopDoor(175, wall, trim, 'rgba(140,180,185,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(170,204,206,.42)', look: 'panel' });
+    shopDoor(175, wall, trim, 'rgba(140,180,185,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(170,204,206,.42)', look: 'french' });
 
     /* ---- fascia ---- */
     slab(0, W, 136, 170, 4, 0, shade(wall,1.2), null, trim);
@@ -80814,7 +81094,7 @@ function houseCanopy(fn){
 
     /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the yellow trim, 80 across (a 144..224), its face 'panel', two raised panels
        under a top light (its neighbour Cove Creamery's is 'lite'); a walk-in's (see), its opening a hole onto the bike shop's room */
-    shopDoor(184, wall, trim, 'rgba(130,178,170,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(170,206,198,.42)', look: 'panel' });
+    shopDoor(184, wall, trim, 'rgba(130,178,170,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(170,206,198,.42)', look: 'french' });
 
     /* ---- fascia ---- */
     slab(15, W-15, 110, 146, -1, -8, shade(wall,1.15), null, trim);
@@ -81527,7 +81807,7 @@ function houseCanopy(fn){
     /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the terracotta, 80 across (a 140..220), clear of the window -- its face
        'panel', two raised panels under a top light (its neighbour Sandcastle Toys' is 'six'); a walk-in's (see), its opening a hole onto
        the pottery's room, its leaf live, swinging in */
-    shopDoor(180, wall, trim, 'rgba(150,138,120,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(196,186,170,.42)', look: 'panel' });
+    shopDoor(180, wall, trim, 'rgba(150,138,120,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(196,186,170,.42)', look: 'french' });
 
     /* ---- fascia ---- */
     slab(0, W, 136, 164, 4, 0, shade(wall,1.14), null, trim);
@@ -85034,7 +85314,7 @@ function houseCanopy(fn){
     }
     /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the post-office blue, 80 across, its face 'panel' (two raised panels under a top
        light of three panes); a walk-in's (see), its opening a hole onto the counter hall */
-    shopDoor(W*0.51, wall, trim, 'rgba(143,170,196,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,200,216,.42)', look: 'panel' });
+    shopDoor(W*0.51, wall, trim, 'rgba(143,170,196,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,200,216,.42)', look: 'french' });
     /* THE EXTRA WINDOW IS GONE, at Sir's direction. F(W*0.44, W*0.58,
        56, 100) sat at a 101.2..133.4, screen-a 107.7..139.9, laid
        straight across the doorway at 79.9..154.1 -- a pane of counter
@@ -86993,6 +87273,10 @@ function houseCanopy(fn){
 },
 {
   name:'The Flats Fire Station', xh: 336, base:'Fire station', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 420,
+  see: true,   // (a walk-in: its crew door shows the apparatus floor, FS_IN -- W11)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken onto the apparatus floor only once he is in it (FS_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, T2*6.6, -420, 0), h: 336,
+         opens: [{ name: 'doorway', poly: volRect(496, 576, -90, 2), walk: true }] },
   wTodo:'three packing slots -- the middle tier, between a double-wide and a whole edge',
   head:'Three appliance bays, drill tower, apron, bell',
   tags:['three packing slots','three appliance bays','drill tower','painted apron','builds to the line'],
@@ -87080,8 +87364,11 @@ function houseCanopy(fn){
       F((x0+x1)/2-13, (x0+x1)/2+13, 232, 258, trim, null, 0, 1.4);   // bay number plate
     }
 
-    /* ---- the crew entrance, in the tower bay ---- */
-    shopDoor(548, wall, trim, null, WW);                // a 514.9..581.1
+    /* ---- the crew entrance, in the tower bay ----
+       THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the station's cream, 80 across (a 496..576 -- the old door's 66 at 548 grown
+       to 80, its middle drawn north 12 so it stays inside the tower bay, 490..607), its face 'french' (two tall lights over a low panel: the room seen through them); a walk-in's (see), its opening a hole
+       onto the apparatus floor, its leaf live */
+    shopDoor(536, wall, trim, 'rgba(143,170,190,.45)', WW, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,200,214,.42)', look: 'french' });
 
     /* ---- dormitory windows over the bays ---- */
     for(const c of [94, 252, 410, 548]) for(const d of (c===548 ? [0] : [-36, 36])){
@@ -108512,10 +108799,10 @@ function skTick(scene, ow){
    rebuilt). Nothing of a run is saved; a reload starts it again at the station. */
 const OH_PLAN = {
   start: hospBay(5650, 20420),                                   // the station's pavement, south of its door
-  door: { x: 5520, y: 20216 }, inside: { x: 5470, y: 20216 },    // the station's door (its rv +x), a step inside it
+  door: { x: 5520, y: 20201 }, inside: { x: 5470, y: 20201 },    // the station's door (its rv +x, the walk-in's leaf at lab a 536), a step inside it
   yard: hospBay(7250, 20300),                                    // inside the gate, on the lane's start, by the captain's post
   /* the captain's way across: out of the door, over the street at the yard's apron, in through the gate, to her post */
-  across: [{ x: 5600, y: 20216 }, { x: 5600, y: 20300 }, { x: 6990, y: 20300 }, { x: 7120, y: 20300 }, { x: FY_PLAN.CAPT.x, y: FY_PLAN.CAPT.y }],
+  across: [{ x: 5600, y: 20201 }, { x: 5600, y: 20300 }, { x: 6990, y: 20300 }, { x: 7120, y: 20300 }, { x: FY_PLAN.CAPT.x, y: FY_PLAN.CAPT.y }],
   cross: { x0: 5890, x1: 6630, y: 20300, hw: 100 },              // the zebra over the street she crosses on (the road's kerbs), centred on her line
   fence: { x: 7560, y: 20972 },                                  // where she hands the helmet over the fence
   /* the drill's gates, round the lane clockwise from the start (ax: the way the lane runs there), the start line last */

@@ -426,9 +426,10 @@
 "title": "Walk-in interior: The Flats Fire Station",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 1,6 edge 1",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=5620,20201&view=2&hour=12"
 },
 {
 "id": "wi-seabreeze-hats",
