@@ -37602,9 +37602,9 @@ const SPH_SHOW = ['costume', 'model'];
 /* the banquette's places: where they stand to sit (stand, clear of its solid), where they sit (at: a hair forward of its middle), facing
    east into the foyer, the seat's height */
 const SPH_SEATS = [
-  { id: 'bq-1', stand: [96, 316, Math.PI], at: [34, 316], th: 0, z: 37 },
-  { id: 'bq-2', stand: [96, 390, Math.PI], at: [34, 390], th: 0, z: 37 },
-  { id: 'bq-3', stand: [96, 464, Math.PI], at: [34, 464], th: 0, z: 37 },
+  { id: 'bq-1', stand: [96, 316, Math.PI], at: [28, 316], th: 0, z: 37 },
+  { id: 'bq-2', stand: [96, 390, Math.PI], at: [28, 390], th: 0, z: 37 },
+  { id: 'bq-3', stand: [96, 464, Math.PI], at: [28, 464], th: 0, z: 37 },
 ];
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: the tickets in the hand at
    their side; a programme, its burgundy cover; a glass of red wine held at the chest; Rosie's armful of programmes; Julian's glass and cloth */
@@ -37685,6 +37685,10 @@ function sphPose(s, m, now, P){
 /* (how the tickets go home: the programme in the hand at their side, the tickets in it) */
 function sphCarry(P, H){ P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; P.hold = H.programme; }
 function sphDrawState(s, m, now, q){
+  /* (sat on the banquette: drawn ON it, eased from where they stood to its seat -- SPH_SEATS at; sphPose sat them, but they were left where
+     they stood, 62 out on the carpet, sitting on nothing: Sir, 2026-12-01, "people not sitting in these chairs properly") */
+  const sk = lcSeatK(m, now);
+  if(sk){ const A = sk.seat.at; q.a = m.a + (A[0] - m.a)*sk.k; q.b = m.b + (A[1] - m.b)*sk.k; if(sk.k > 0.5) q.th = sk.seat.th; q.moving = false; q.pose = walkinIdlePose(s, m, now, null); }
   if(m.moving){ const H = sphHold(s);
     /* (out of the door with what is paid for, nothing unpaid; a glass carried to the banquette) */
     if(s.look === 'visitor'){ if(m.drink){ q.pose = { lift: [0.1, 0.3], bend: [0.2, 1.2], hold: H.drink }; } else if(m.got && m.paid){ const P = {}; sphCarry(P, H); q.pose = P; } }
@@ -42881,8 +42885,8 @@ const MTV_SHOW = ['brochures', 'map', 'globe', 'spinner', 'ship', 'luggage'];
 const MTV_SEATS = [
   { id: 'desk1', stand: [404, 230, Math.PI], at: [370, 228], th: -Math.PI/2, z: 35, desk: true },
   { id: 'desk2', stand: [624, 230, Math.PI], at: [590, 228], th: -Math.PI/2, z: 35, desk: true },
-  { id: 'sofaN', stand: [84, 104, Math.PI], at: [36, 104], th: 0, z: 35 },
-  { id: 'sofaS', stand: [84, 158, Math.PI], at: [36, 158], th: 0, z: 35 },
+  { id: 'sofaN', stand: [84, 104, Math.PI], at: [31, 104], th: 0, z: 35 },
+  { id: 'sofaS', stand: [84, 158, Math.PI], at: [31, 158], th: 0, z: 35 },
 ];
 function mtvSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372)) >>> 0; }
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a ticket wallet in the shop's
@@ -59491,6 +59495,29 @@ function houseWingItems(items, G){
   items.push({ a: HA0 - 1, b: -31, z: 0, draw: () => { F(HA0, W, 0, H, G.wallN, null, 0, 0); } });
 }
 function houseWingWR(G, doorGap){ return { gapsS: [doorGap, [0, G.GA1], [G.GA1 + G.GW, G.HA0]], n0: G.HA0, w0: G.GB0 - G.GW }; }
+/* THE SEAT KIT: A CHAIR SOMEONE SITS IN (Sir, 2026-12-01, Marina Travel: "just do a pass on these people not sitting in these chairs
+   properly" -- the clients' chairs at the agents' desks were one piece keyed at their middle, and the client, sat a hair forward of it
+   facing the desk (away from the eye), sorted before it: its seat was laid over their thighs and its back over the lot). A chair one sits
+   in is never one piece. chairPieces(items, a, b, th, base, back, solids, o):
+     a, b    the chair's middle; th the way its sitter faces (its back on the other side, o.off behind the middle: 11)
+     base()  what is under the sitter -- legs, the seat, a stool's ring, an armchair's arms below the seat -- one piece keyed 6 behind the
+             middle on both axes, so whoever sits on it (the seat table's `at`: the middle, a hair forward -- their hips on the seat, their
+             back to the backrest) is drawn after it
+     back()  the back: on the FAR side (the sitter faces the eye: cos th + sin th > 0) drawn first in the base's piece, behind them; on
+             the NEAR side its own piece keyed at the back's middle, after them, over their back (as the ballroom's chairs' it.after)
+     o.under what the back stands ON (a seat's frame, an armchair's body): drawn first of all, before a far back (base() is then the cushion
+             before it)
+     o.near  [{ a, b, draw }]: what of it stands on the sitter's NEAR side beside them -- an armchair's near arm and wing -- each its own piece
+             keyed at its own middle, after them
+   Cove Creamery's wire chairs were the first built so; every walk-in's sitters' chairs go through here (library: "Seats") */
+function chairPieces(items, a, b, th, base, back, solids, o){
+  const off = o && o.off != null ? o.off : 11, ba = a - Math.cos(th)*off, bb = b - Math.sin(th)*off, far = Math.cos(th) + Math.sin(th) > 1e-6;
+  const ex = (o && o.extra) || null, under = (o && o.under) || null, b0 = under ? () => { under(); base(); } : base;
+  if(!back || far) items.push(Object.assign({ a: a - 6, b: b - 6, z: 0, solids: solids || [], draw: back ? () => { if(under) under(); back(); base(); } : b0 }, ex));
+  else { items.push(Object.assign({ a: a - 6, b: b - 6, z: 0, solids: solids || [], draw: b0 }, ex));
+    items.push({ a: ba + 2, b: bb + 2, z: 0, solids: [], draw: back }); }
+  for(const n of (o && o.near) || []) items.push({ a: n.a, b: n.b, z: 0, solids: [], draw: n.draw });
+}
 function runPiece(items, a0, a1, b0, b1, zTop, solidsFor, draw, o){
   /* (o.alongB: a fixture running north-south -- a car on its lift, a counter down a side wall: the runs go along b, each keyed at its own
      stretch's east side, the clip the same hull turned) */
@@ -72426,9 +72453,11 @@ function houseCanopy(fn){
       on((552 + DX), [(544 + DX), (560 + DX), B0 + 8, B0 + 20, 112], () => { cyl((552 + DX), B0 + 14, 76, 104, 1.6, brass); box((544 + DX), (560 + DX), B0 + 8, B0 + 20, 104, 112, '#2f6a4a', '#255a3e', '#1e4a33'); });
       on((603 + DX), [(598 + DX), (608 + DX), B1 - 18, B1 - 6, 80], () => box((598 + DX), (608 + DX), B1 - 18, B1 - 6, 76, 80, '#f4f2ec', '#e2dfd6', '#d0ccc2'));
       const cb = B1 + 30;
-      items.push({ a: (575 + DX), b: cb, z: 0, solids: [{ name: 'chair', c: [(575 + DX), cb], r: 14, h: 80 }], draw: () => {
+      /* (the client's chair, facing the desk: its legs and seat under them, its back on the room's side after them -- the seat kit, chairPieces) */
+      chairPieces(items, 575 + DX, cb, -Math.PI/2, () => {
         for(const [la, lb] of [[-10, -8], [10, -8], [-10, 8], [10, 8]]) box((575 + DX) + la - 1.5, (575 + DX) + la + 1.5, cb + lb - 1.5, cb + lb + 1.5, 0, 40, woodS, woodS, woodS);
-        box((563 + DX), (587 + DX), cb - 12, cb + 12, 40, 46, '#7a2a2a', '#5e2020', '#4a1a1a'); box((563 + DX), (587 + DX), cb + 8, cb + 12, 46, 84, wood, woodF, woodS); } });
+        box((563 + DX), (587 + DX), cb - 12, cb + 12, 40, 46, '#7a2a2a', '#5e2020', '#4a1a1a'); },
+      () => box((563 + DX), (587 + DX), cb + 8, cb + 12, 46, 84, wood, woodF, woodS), [{ name: 'chair', c: [(575 + DX), cb], r: 14, h: 80 }]);
     }
 
     /* ---- THE WAITING ROOM on its rug (moved DX east and DY south into the bigger room): a sofa facing north, two armchairs, a low table, two
@@ -72443,8 +72472,11 @@ function houseCanopy(fn){
         for(const [la, lb] of [[474, 424], [566, 424], [474, 452], [566, 452]]) box(a(la) - 2, a(la) + 2, b(lb) - 2, b(lb) + 2, 0, 30, woodS, woodS, woodS);   // (its legs, all under its top: first -- W37)
         box(a(470), a(570), b(420), b(456), 30, 36, '#6e4a31', '#5c3b26', '#4a2f1e');
         box(a(500), a(530), b(430), b(446), 36, 40, '#e9e4da', '#d6d1c6', '#c4bfb4'); });
-      for(const ca of [a(420), a(620)]) items.push({ a: ca, b: b(440), z: 0, solids: [{ name: 'armchair', c: [ca, b(440)], r: 18, h: 70 }], draw: () => {
-        box(ca - 18, ca + 18, b(422), b(458), 0, 34, leather, leatherF, leatherS); box(ca < a(500) ? ca - 18 : ca + 6, ca < a(500) ? ca - 6 : ca + 18, b(422), b(458), 34, 68, leather, leatherF, leatherS); } });
+      /* (the armchairs, facing each other across the table: the body under the sitter, the back on its far side first, on its near side after
+         them -- the seat kit, chairPieces) */
+      for(const ca of [a(420), a(620)]) chairPieces(items, ca, b(440), ca < a(500) ? 0 : Math.PI, () => {},
+        () => box(ca < a(500) ? ca - 18 : ca + 6, ca < a(500) ? ca - 6 : ca + 18, b(422), b(458), 34, 68, leather, leatherF, leatherS), [{ name: 'armchair', c: [ca, b(440)], r: 18, h: 70 }],
+        { under: () => box(ca - 18, ca + 18, b(422), b(458), 0, 34, leather, leatherF, leatherS) });
       for(const [pa, pb] of [[a(640), b(360)], [a(420), b(360)]]) items.push({ a: pa, b: pb, z: 0, solids: [{ name: 'palm', c: [pa, pb], r: 14, h: 120 }], draw: () => {
         kitPlanter(pa - 14, pa + 14, pb - 14, pb + 14, 0, 28, { kind: 'pot', mat: 'steel', col: brass, plant: 'palm', trunk: 72, lean: 1, frond: 30, fronds: 7, trunkR: 2, trunkCol: '#6b5a3a', leaf: '#4f7a4a' }); } });   // (the shared planter, a potted palm)
     }
@@ -72805,21 +72837,25 @@ function houseCanopy(fn){
       cyl(30, 556, 76, 88, 7, '#7a8a8a', '#9aaaaa'); tube(36, 556, 86, 42, 556, 90, 1.2, '#7a8a8a'); } });   // a kettle on it
     /* the armchairs, back to front each (Sir's rule: parts of one thing in one piece, far parts first) */
     const leather = '#7a3a2a', leatherF = '#6a3022', leatherS = '#5a281c';
-    items.push({ a: 110, b: 515, z: 0, solids: [{ name: 'armchair', c: [110, 515], r: 22, h: 72 }], draw: () => {
-      const ca = 110, cb = 515;
-      box(ca - 20, ca - 8, cb - 20, cb + 20, 0, 72, leather, leatherF, leatherS);           // its back (west)
-      box(ca - 8, ca + 18, cb - 20, cb - 12, 0, 48, leather, leatherF, leatherS);           // the far arm
-      box(ca - 8, ca + 18, cb - 12, cb + 12, 0, 30, leather, leatherF, leatherS);           // the seat
-      box(ca - 8, ca + 16, cb - 12, cb + 12, 30, 36, '#8a4a36', '#7a3e2c', '#6a3424');      // its cushion
-      box(ca - 8, ca + 18, cb + 12, cb + 20, 0, 48, leather, leatherF, leatherS); } });      // the near arm
-    items.push({ a: 200, b: 640, z: 0, solids: [{ name: 'armchair', c: [200, 640], r: 22, h: 72 }], draw: () => {
+    /* (the seat kit, chairPieces: the back, the far arm, the seat and its cushion under the reader in one piece before them; the near arm,
+       beside them, its own piece after them) */
+    { const ca = 110, cb = 515;
+      chairPieces(items, ca, cb, 0, () => {
+        box(ca - 20, ca - 8, cb - 20, cb + 20, 0, 72, leather, leatherF, leatherS);           // its back (west)
+        box(ca - 8, ca + 18, cb - 20, cb - 12, 0, 48, leather, leatherF, leatherS);           // the far arm
+        box(ca - 8, ca + 18, cb - 12, cb + 12, 0, 30, leather, leatherF, leatherS);           // the seat
+        box(ca - 8, ca + 16, cb - 12, cb + 12, 30, 36, '#8a4a36', '#7a3e2c', '#6a3424'); },   // its cushion
+      null, [{ name: 'armchair', c: [ca, cb], r: 22, h: 72 }],
+      { near: [{ a: ca + 5, b: cb + 16, draw: () => box(ca - 8, ca + 18, cb + 12, cb + 20, 0, 48, leather, leatherF, leatherS) }] }); }   // the near arm
+    { const ca = 200, cb = 640;
       /* (turned to face the room -- its back to the north, so whoever reads in it faces the camera) */
-      const ca = 200, cb = 640;
-      box(ca - 20, ca + 20, cb - 20, cb - 10, 0, 72, leather, leatherF, leatherS);          // its back (north)
-      box(ca - 20, ca - 12, cb - 10, cb + 18, 0, 48, leather, leatherF, leatherS);          // the far (west) arm
-      box(ca - 12, ca + 12, cb - 10, cb + 18, 0, 30, leather, leatherF, leatherS);
-      box(ca - 12, ca + 12, cb - 10, cb + 16, 30, 36, '#8a4a36', '#7a3e2c', '#6a3424');
-      box(ca + 12, ca + 20, cb - 10, cb + 18, 0, 48, leather, leatherF, leatherS); } });    // the near arm
+      chairPieces(items, ca, cb, Math.PI/2, () => {
+        box(ca - 20, ca + 20, cb - 20, cb - 10, 0, 72, leather, leatherF, leatherS);          // its back (north)
+        box(ca - 20, ca - 12, cb - 10, cb + 18, 0, 48, leather, leatherF, leatherS);          // the far (west) arm
+        box(ca - 12, ca + 12, cb - 10, cb + 18, 0, 30, leather, leatherF, leatherS);
+        box(ca - 12, ca + 12, cb - 10, cb + 16, 30, 36, '#8a4a36', '#7a3e2c', '#6a3424'); },
+      null, [{ name: 'armchair', c: [ca, cb], r: 22, h: 72 }],
+      { near: [{ a: ca + 16, b: cb + 4, draw: () => box(ca + 12, ca + 20, cb - 10, cb + 18, 0, 48, leather, leatherF, leatherS) }] }); }   // the near arm
     { const ta = 150, tb = 590;   // (between the two chairs, clear of where a reader stands to sit: BK_SEATS)
     items.push({ a: ta, b: tb, z: 0, solids: [{ name: 'low table', c: [ta, tb], r: 20, h: 46 }], draw: () => {
       cyl(ta, tb, 0, 4, 10, caseS); cyl(ta, tb, 4, 36, 3, caseF); cyl(ta, tb, 36, 40, 20, case0, shade(case0, 1.15));
@@ -73150,13 +73186,14 @@ function houseCanopy(fn){
         for(let i = 0; i < 3; i++) pairA(638 + i*11, 462, 81.5, FR[(i*3 + 1) % FR.length], 0.7); });
       on(706, 468, [698, 716, 456, 480, 80], () => { box(700, 714, 458, 478, 76, 77.5, '#f8f8f4', '#e4e4de', '#d4d4ce'); box(698, 716, 474, 477, 77.5, 78.5, steel, steel, steelD); });
     }
-    /* its chairs, each keyed at its middle (a customer sat in one is drawn a hair forward of it: MO_SEATS) */
-    const chair = (ca, cb, face) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }], draw: () => {
-      const seat = '#2f7fae', seatF = '#24689a', seatS = '#1f5a86';
-      for(const [la, lb] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 28, 1.2, steelD);
-      /* (the seat up to the back, then the back -- the near side -- over it: W37 inside) */
-      if(face === 'n'){ box(ca - 15, ca + 15, cb - 14, cb + 10, 28, 34, seat, seatF, seatS); box(ca - 15, ca + 15, cb + 10, cb + 15, 28, 76, seat, seatF, seatS); }
-      else { box(ca - 14, ca + 10, cb - 15, cb + 15, 28, 34, seat, seatF, seatS); box(ca + 10, ca + 15, cb - 15, cb + 15, 28, 76, seat, seatF, seatS); } } });
+    /* its chairs (the seat kit, chairPieces: the legs and the seat under whoever sits in one -- MO_SEATS, a hair forward of its middle --, the
+       back, on the near side, after them) */
+    const chair = (ca, cb, face) => { const seat = '#2f7fae', seatF = '#24689a', seatS = '#1f5a86', th = { e: 0, w: Math.PI, n: -Math.PI/2, s: Math.PI/2 }[face];
+      chairPieces(items, ca, cb, th, () => {
+        for(const [la, lb] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 28, 1.2, steelD);
+        if(face === 'n') box(ca - 15, ca + 15, cb - 14, cb + 10, 28, 34, seat, seatF, seatS); else box(ca - 14, ca + 10, cb - 15, cb + 15, 28, 34, seat, seatF, seatS); },
+      () => { if(face === 'n') box(ca - 15, ca + 15, cb + 10, cb + 15, 28, 76, seat, seatF, seatS); else box(ca + 10, ca + 15, cb - 15, cb + 15, 28, 76, seat, seatF, seatS); },
+      [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }]); };
     chair(612, 540, 'n'); chair(684, 540, 'n');
     /* ---- THE WAITING CHAIRS by the door, a low table of leaflets between ---- */
     chair(786, 562, 'w'); chair(786, 642, 'w');
@@ -73436,12 +73473,13 @@ function houseCanopy(fn){
       items.push({ a: ta, b: tb, z: lcOnZ(ta - 22, ta + 22, 30, ta - 10, ta + 10, ta), fpLab: { a0: ta - 10, a1: ta + 10, b0: tb - 8, b1: tb + 8, z1: 86 }, solids: [], draw: () => {
         cyl(ta - 5, tb + 2, 76, 77, 5, '#f4f2ec'); cyl(ta - 5, tb + 2, 77, 84, 3.2, '#f4f2ec', '#5a3a22'); box(ta + 3, ta + 9, tb - 6, tb + 2, 76, 78, '#c48a5a', '#a87448', '#946038'); } });
     };
-    /* a chair keyed at its middle (a customer sat in one is drawn a hair forward of it: LC_SEATS) */
-    const chair = (ca, cb, face) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }], draw: () => {
-      for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 28, 1.2, dark);
-      /* (the seat up to its back, not into it; the back first when it is the far side, last when the near: W37 inside) */
-      if(face === 'e'){ box(ca - 15, ca - 10, cb - 14, cb + 14, 28, 72, oak, oak, oakS); box(ca - 10, ca + 14, cb - 14, cb + 14, 28, 33, oakT, oak, oakS); }
-      else { box(ca - 14, ca + 10, cb - 14, cb + 14, 28, 33, oakT, oak, oakS); box(ca + 10, ca + 15, cb - 14, cb + 14, 28, 72, oak, oak, oakS); } } });
+    /* a chair (the seat kit, chairPieces: its legs and seat under whoever sits in it -- LC_SEATS, a hair forward of its middle --; the back
+       first when it is the far side, its own piece after them when the near: W37) */
+    const chair = (ca, cb, face) => chairPieces(items, ca, cb, face === 'e' ? 0 : Math.PI, () => {
+        for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 28, 1.2, dark);
+        if(face === 'e') box(ca - 10, ca + 14, cb - 14, cb + 14, 28, 33, oakT, oak, oakS); else box(ca - 14, ca + 10, cb - 14, cb + 14, 28, 33, oakT, oak, oakS); },
+      () => { if(face === 'e') box(ca - 15, ca - 10, cb - 14, cb + 14, 28, 72, oak, oak, oakS); else box(ca + 10, ca + 15, cb - 14, cb + 14, 28, 72, oak, oak, oakS); },
+      [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }]);
     for(const [ta, tb] of [[650, 380], [780, 470], [650, 580]]){ table(ta, tb); chair(ta - 38, tb, 'e'); chair(ta + 38, tb, 'w'); }
     items.push({ a: 826, b: 676, z: 0, solids: [{ name: 'plant', c: [826, 676], r: 14, h: 130 }], draw: () => {
       kitPlanter(826 - 13, 826 + 13, 676 - 13, 676 + 13, 0, 32, { kind: 'pot', mat: 'terracotta', col: '#c8553d', plant: 'blades', top: 116, spread: 18, leaf: '#3f7a4a' }); } });   // (the shared planter: kitPlanter)
@@ -73693,12 +73731,13 @@ function houseCanopy(fn){
       items.push({ a: ta, b: tb, z: lcOnZ(ta - 22, ta + 22, 30, ta - 10, ta + 10, ta), fpLab: { a0: ta - 10, a1: ta + 10, b0: tb - 8, b1: tb + 8, z1: 86 }, solids: [], draw: () => {
         cyl(ta - 5, tb + 2, 76, 77, 6, '#fbfaf6'); pastry(ta - 5, tb + 2, 77, (ta/40|0) % 4); cyl(ta + 7, tb - 3, 76, 83, 3.2, '#fbfaf6', '#5a3a22'); } });
     };
-    /* a chair keyed at its middle (a customer sat in one is drawn a hair forward of it: SB_SEATS) */
-    const chair = (ca, cb, face) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }], draw: () => {
-      for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 28, 1.2, dark);
-      /* (the seat up to its back, not into it; the back first when it is the far side, last when the near: W37 inside) */
-      if(face === 'e'){ box(ca - 15, ca - 10, cb - 14, cb + 14, 28, 72, coral, coral, coralD); box(ca - 10, ca + 14, cb - 14, cb + 14, 28, 33, '#f4efe4', coral, coralD); }
-      else { box(ca - 14, ca + 10, cb - 14, cb + 14, 28, 33, '#f4efe4', coral, coralD); box(ca + 10, ca + 15, cb - 14, cb + 14, 28, 72, coral, coral, coralD); } } });
+    /* a chair (the seat kit, chairPieces: its legs and seat under whoever sits in it -- SB_SEATS, a hair forward of its middle --; the back
+       first when it is the far side, its own piece after them when the near: W37) */
+    const chair = (ca, cb, face) => chairPieces(items, ca, cb, face === 'e' ? 0 : Math.PI, () => {
+        for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 28, 1.2, dark);
+        if(face === 'e') box(ca - 10, ca + 14, cb - 14, cb + 14, 28, 33, '#f4efe4', coral, coralD); else box(ca - 14, ca + 10, cb - 14, cb + 14, 28, 33, '#f4efe4', coral, coralD); },
+      () => { if(face === 'e') box(ca - 15, ca - 10, cb - 14, cb + 14, 28, 72, coral, coral, coralD); else box(ca + 10, ca + 15, cb - 14, cb + 14, 28, 72, coral, coral, coralD); },
+      [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }]);
     for(const [ta, tb] of SB_TABLES){ table(ta, tb); chair(ta - 38, tb, 'e'); chair(ta + 38, tb, 'w'); }
     items.push({ a: 826, b: 676, z: 0, solids: [{ name: 'plant', c: [826, 676], r: 14, h: 130 }], draw: () => {
       kitPlanter(826 - 13, 826 + 13, 676 - 13, 676 + 13, 0, 32, { kind: 'pot', mat: 'concrete', col: sky, plant: 'blades', top: 116, spread: 18, leaf: '#3f7a4a' }); } });   // (the shared planter: kitPlanter)
@@ -74175,11 +74214,13 @@ function houseCanopy(fn){
         const c = juice[i % juice.length]; cyl(ta - 5, tb + 3, 66, 77, 3.6, c, shade(c, 1.12)); cyl(ta - 5, tb + 3, 66, 78, 3.9, glassW, glassT); tube(ta - 4, tb + 3, 77, ta - 3, tb + 2, 84, 0.6, lime);
         cyl(ta + 7, tb - 3, 66, 67, 5, cream, '#ffffff'); } });
     };
-    /* a chair keyed at its middle (a customer sat in one is drawn a hair forward of it: LT_SEATS); the back first when it is the far side */
-    const chair = (ca, cb, face, col) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 74 }], draw: () => {
-      for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 34, 1.2, dark);
-      if(face === 'e'){ box(ca - 15, ca - 10, cb - 14, cb + 14, 34, 74, col, col, shade(col, 0.8)); box(ca - 10, ca + 14, cb - 14, cb + 14, 34, 38, cream, col, shade(col, 0.8)); }
-      else { box(ca - 14, ca + 10, cb - 14, cb + 14, 34, 38, cream, col, shade(col, 0.8)); box(ca + 10, ca + 15, cb - 14, cb + 14, 34, 74, col, col, shade(col, 0.8)); } } });
+    /* a chair (the seat kit, chairPieces: its legs and seat under whoever sits in it -- LT_SEATS, a hair forward of its middle --; the back
+       first when it is the far side, its own piece after them when the near: W37) */
+    const chair = (ca, cb, face, col) => chairPieces(items, ca, cb, face === 'e' ? 0 : Math.PI, () => {
+        for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 34, 1.2, dark);
+        if(face === 'e') box(ca - 10, ca + 14, cb - 14, cb + 14, 34, 38, cream, col, shade(col, 0.8)); else box(ca - 14, ca + 10, cb - 14, cb + 14, 34, 38, cream, col, shade(col, 0.8)); },
+      () => { if(face === 'e') box(ca - 15, ca - 10, cb - 14, cb + 14, 34, 74, col, col, shade(col, 0.8)); else box(ca + 10, ca + 15, cb - 14, cb + 14, 34, 74, col, col, shade(col, 0.8)); },
+      [{ name: 'chair', c: [ca, cb], r: 18, h: 74 }]);
     LT_TABLES.forEach(([ta, tb], i) => { table(ta, tb, i); chair(ta - 38, tb, 'e', i % 2 ? lime : orange); chair(ta + 38, tb, 'w', i % 2 ? orange : lime); });
 
     /* ---- A PALM in a pot by the west wall, A MONSTERA in the south-east corner ---- */
@@ -74634,14 +74675,14 @@ function houseCanopy(fn){
         for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; ball(450 + Math.cos(t)*12, 370 + Math.sin(t)*9, zT + 38 + (k % 3)*4, 3, '#8fae96', '#a8c4ac'); } } });
       /* a chair keyed at its middle (a customer sat in one is drawn a hair forward of it: DF_SEATS): face, the way its sitter faces; its back on the
          other side -- first when that side is far (north, west), last when it is near */
-      const chair = (ca, cb, face) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 80 }], draw: () => {
-        for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) box(ca + la - 1.4, ca + la + 1.4, cb + lb - 1.4, cb + lb + 1.4, 0, 32, walT, wal, walS);
-        /* (the seat's frame on the legs first; then the back standing on its far or near edge and the cushion before it, back to front) */
-        box(ca - 14, ca + 14, cb - 14, cb + 14, 32, 35, walT, wal, walS);
-        const seat = () => box(ca - 12, ca + 12, cb - 12, cb + 12, 35, 38, sandL, sand, sandD);
+      const chair = (ca, cb, face) => { const th = { e: 0, w: Math.PI, n: -Math.PI/2, s: Math.PI/2 }[face];
         const back = { s: [-14, 14, -14, -10], n: [-14, 14, 10, 14], e: [-14, -10, -14, 14], w: [10, 14, -14, 14] }[face];
-        const bk = () => box(ca + back[0], ca + back[1], cb + back[2], cb + back[3], 35, 80, walT, wal, walS);
-        if(face === 's' || face === 'e'){ bk(); seat(); } else { seat(); bk(); } } });
+        /* (the seat kit, chairPieces: the legs, the seat's frame and its cushion under the sitter; the back standing on its far edge drawn first,
+           on its near edge its own piece after them) */
+        chairPieces(items, ca, cb, th, () => box(ca - 12, ca + 12, cb - 12, cb + 12, 35, 38, sandL, sand, sandD),
+        () => box(ca + back[0], ca + back[1], cb + back[2], cb + back[3], 35, 80, walT, wal, walS), [{ name: 'chair', c: [ca, cb], r: 18, h: 80 }], { under: () => {
+          for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) box(ca + la - 1.4, ca + la + 1.4, cb + lb - 1.4, cb + lb + 1.4, 0, 32, walT, wal, walS);
+          box(ca - 14, ca + 14, cb - 14, cb + 14, 32, 35, walT, wal, walS); } }); };
       chair(415, 304, 's'); chair(485, 304, 's'); chair(357 - 3, 370, 'e'); chair(543 + 3, 370, 'w'); chair(415, 436, 'n'); chair(485, 436, 'n');
     }
 
@@ -78134,7 +78175,7 @@ function houseCanopy(fn){
         box(A0 + 16, A1 - 2, B0 + 10, B1 - 10, 28, 40, burgL, burg, burgD);
         for(let b = B0 + 10 + 74; b < B1 - 12; b += 74) T(A0 + 18, A1 - 4, b - 0.8, b + 0.8, 40.1, burgD);   // (the cushions' seams)
         box(A0 + 16, A1, B1 - 10, B1, 0, 60, burgL, burg, burgD); box(A0 + 16, A1, B1 - 10, B1, 60, 64, mahT, mah, mahS);   // (the south arm)
-      }, { alongB: true, keyStart: true, pad: 3, run: 50 });
+      }, { alongB: true, keyStart: true, pad: 3, run: 50, extra: { a: A0 } });   // (keyed at the wall: its sitters, on the seat before it, sort after every stretch -- the seat kit)
     }
 
     /* ---- THE COSTUME of the summer panto on its dress form, on a round marble plinth: the plinth, the skirt to its gold hem, the bodice over
@@ -79612,11 +79653,11 @@ function houseCanopy(fn){
         cyl(ta - 5, tb - 3, 66, 74, 3, 'rgba(236,240,240,.7)', '#f6f4ee'); cyl(ta - 5, tb - 3, 74, 77, 2.6, chrD, chr); cyl(ta + 5, tb + 3, 66, 77, 2.4, '#c8443a', '#d85a4e'); } });
     };
     /* a chair keyed at its middle (a customer sat in one is drawn a hair forward of it: SD_SEATS) -- the roastery's, in chrome and red vinyl */
-    const chair = (ca, cb, face) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }], draw: () => {
-      for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 33, 1.2, chrD);
-      /* (the seat up to its back, not into it; the back first when it is the far side, last when the near: W37 inside) */
-      if(face === 'e'){ box(ca - 15, ca - 10, cb - 14, cb + 14, 33, 72, vin, vin, vinD); box(ca - 15, ca - 10, cb - 14, cb + 14, 72, 75, chr, chr, chrD); box(ca - 10, ca + 14, cb - 14, cb + 14, 33, 38, vinL, vin, vinD); }
-      else { box(ca - 14, ca + 10, cb - 14, cb + 14, 33, 38, vinL, vin, vinD); box(ca + 10, ca + 15, cb - 14, cb + 14, 33, 72, vin, vin, vinD); box(ca + 10, ca + 15, cb - 14, cb + 14, 72, 75, chr, chr, chrD); } } });
+    const chair = (ca, cb, face) => chairPieces(items, ca, cb, face === 'e' ? 0 : Math.PI, () => {   // (the seat kit: the back first when far, after the sitter when near)
+        for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 33, 1.2, chrD);
+        if(face === 'e') box(ca - 10, ca + 14, cb - 14, cb + 14, 33, 38, vinL, vin, vinD); else box(ca - 14, ca + 10, cb - 14, cb + 14, 33, 38, vinL, vin, vinD); },
+      () => { const a0 = face === 'e' ? ca - 15 : ca + 10; box(a0, a0 + 5, cb - 14, cb + 14, 33, 72, vin, vin, vinD); box(a0, a0 + 5, cb - 14, cb + 14, 72, 75, chr, chr, chrD); },
+      [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }]);
     for(const tb of SD_TABLES){ table(390, tb); chair(352, tb, 'e'); chair(428, tb, 'w'); }
 
     /* ---- A PALM in the south-east corner (the shared planter: kitPlanter) ---- */
@@ -80847,20 +80888,23 @@ function houseCanopy(fn){
       poly([P(26.5, 370.4, 172), P(26.5, 371.6, 172), P(26.5, 371.4, 180), P(26.5, 370.6, 180)], ink); poly([P(26.5, 371, 171.4), P(26.5, 371, 172.6), P(26.5, 377, 170.6), P(26.5, 377, 169.8)], ink);
       box(-1, 27, 355, 387, 196, 202, mahL, mah, mahS); ball(13, 371, 206, 3.6, brass, brassL); } });
 
-    /* ---- THE WINDOW'S ARMCHAIRS, facing the room (east), their backs to the glass, round a low table. Each one piece keyed at its middle (its
+    /* ---- THE WINDOW'S ARMCHAIRS, facing the room (east), their backs to the glass, round a low table. Each through the seat kit, chairPieces (its
        sitter a hair forward of it, sorting after it: GH_SEATS); back to front: the feet, the base, the back (west), the north wing and the arm on from
        it, the cushion, the south wing and its arm ---- */
-    const armchair = (ca, cb) => items.push({ a: ca, b: cb, z: 0, solids: [solid(ca - 22, ca + 24, cb - 24, cb + 24, 92, 'armchair')], draw: () => {
-      const a0 = ca - 22, a1 = ca + 24, b0 = cb - 24, b1 = cb + 24, c = [navyL, '#34506e', '#2a4460'];
-      for(const [fa, fb] of [[a0 + 4, b0 + 4], [a1 - 4, b0 + 4], [a0 + 4, b1 - 4], [a1 - 4, b1 - 4]]) cyl(fa, fb, 0, 6, 2.4, mahS, mah);
-      box(a0, a1, b0, b1, 6, 30, c[0], c[1], c[2]);
-      box(a0, a0 + 12, b0, b1, 30, 92, c[0], c[1], c[2]);
-      box(a0 + 12, a0 + 26, b0, b0 + 9, 30, 84, c[0], c[1], c[2]);
-      box(a0 + 26, a1, b0, b0 + 9, 30, 58, c[0], c[1], c[2]);
-      box(a0 + 12, a1 - 2, b0 + 9, b1 - 9, 30, 40, '#4e6c8e', '#40607e', '#34506e');
-      box(a0 + 14, a0 + 22, b0 + 13, b1 - 13, 40, 62, white, whiteS, whiteD);                     // (a white cushion against its back)
-      box(a0 + 12, a0 + 26, b1 - 9, b1, 30, 84, c[0], c[1], c[2]);
-      box(a0 + 26, a1, b1 - 9, b1, 30, 58, c[0], c[1], c[2]); } });
+    const armchair = (ca, cb) => { const a0 = ca - 22, a1 = ca + 24, b0 = cb - 24, b1 = cb + 24, c = [navyL, '#34506e', '#2a4460'];
+      /* (the seat kit, chairPieces: all of it under and behind the sitter in one piece before them -- the back on its far side; the south wing
+         and its arm, beside them on the near side, after them) */
+      chairPieces(items, ca, cb, 0, () => {
+        for(const [fa, fb] of [[a0 + 4, b0 + 4], [a1 - 4, b0 + 4], [a0 + 4, b1 - 4], [a1 - 4, b1 - 4]]) cyl(fa, fb, 0, 6, 2.4, mahS, mah);
+        box(a0, a1, b0, b1, 6, 30, c[0], c[1], c[2]);
+        box(a0, a0 + 12, b0, b1, 30, 92, c[0], c[1], c[2]);
+        box(a0 + 12, a0 + 26, b0, b0 + 9, 30, 84, c[0], c[1], c[2]);
+        box(a0 + 26, a1, b0, b0 + 9, 30, 58, c[0], c[1], c[2]);
+        box(a0 + 12, a1 - 2, b0 + 9, b1 - 9, 30, 40, '#4e6c8e', '#40607e', '#34506e');
+        box(a0 + 14, a0 + 22, b0 + 13, b1 - 13, 40, 62, white, whiteS, whiteD); },                     // (a white cushion against its back)
+      null, [solid(ca - 22, ca + 24, cb - 24, cb + 24, 92, 'armchair')], { near: [{ a: (a0 + 12 + a1)/2, b: b1 - 4.5, draw: () => {
+        box(a0 + 12, a0 + 26, b1 - 9, b1, 30, 84, c[0], c[1], c[2]);
+        box(a0 + 26, a1, b1 - 9, b1, 30, 58, c[0], c[1], c[2]); } }] }); };
     armchair(52, 418); armchair(52, 492);
     /* their low table between them and the room: four legs, the top; a vase of sea lavender and two books on it */
     items.push({ a: 122, b: 455, z: 0, solids: [solid(104, 140, 434, 476, 70, 'low table')], draw: () => {
@@ -80879,13 +80923,12 @@ function houseCanopy(fn){
       cyl(ca + 8, cb + 2, 72, 82, 2.4, 'rgba(200,220,226,.7)', null); tube(ca + 8, cb + 2, 82, ca + 8, cb + 2, 90, 0.4, '#6a8a6a'); ball(ca + 8, cb + 2, 91, 2.2, coral); } });
     /* a chair keyed at its middle (a guest sat in one is drawn a hair forward of it: GH_SEATS): face, the way its sitter faces; its back on the
        other side -- first when that side is far (north, west), last when it is near */
-    const chair = (ca, cb, face) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 80 }], draw: () => {
-      for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) box(ca + la - 1.4, ca + la + 1.4, cb + lb - 1.4, cb + lb + 1.4, 0, 32, white, whiteS, whiteD);
-      box(ca - 14, ca + 14, cb - 14, cb + 14, 32, 35, white, whiteS, whiteD);
-      const seat = () => box(ca - 12, ca + 12, cb - 12, cb + 12, 35, 38, seaL, sea, seaD);
+    const chair = (ca, cb, face) => { const th = { e: 0, w: Math.PI, n: -Math.PI/2, s: Math.PI/2 }[face];
       const back = { s: [-14, 14, -14, -10], n: [-14, 14, 10, 14], e: [-14, -10, -14, 14], w: [10, 14, -14, 14] }[face];
-      const bk = () => { box(ca + back[0], ca + back[1], cb + back[2], cb + back[3], 35, 80, white, whiteS, whiteD); };
-      if(face === 's' || face === 'e'){ bk(); seat(); } else { seat(); bk(); } } });
+      chairPieces(items, ca, cb, th, () => box(ca - 12, ca + 12, cb - 12, cb + 12, 35, 38, seaL, sea, seaD),   // (the seat kit: legs and frame, the back on them, the cushion)
+      () => box(ca + back[0], ca + back[1], cb + back[2], cb + back[3], 35, 80, white, whiteS, whiteD), [{ name: 'chair', c: [ca, cb], r: 18, h: 80 }], { under: () => {
+        for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) box(ca + la - 1.4, ca + la + 1.4, cb + lb - 1.4, cb + lb + 1.4, 0, 32, white, whiteS, whiteD);
+        box(ca - 14, ca + 14, cb - 14, cb + 14, 32, 35, white, whiteS, whiteD); } }); };
     chair(320, 258, 's'); chair(320, 342, 'n'); chair(480, 258, 's'); chair(480, 342, 'n'); chair(358, 450, 'e'); chair(442, 450, 'w');
 
     /* ---- A PALM in a blue glazed pot by the east wall: the pot, the soil, the stems, the fronds -- the far ones, then the near ---- */
@@ -81472,13 +81515,14 @@ function houseCanopy(fn){
     };
     /* a chair keyed at its middle (a customer sat in one is drawn a hair forward of it: PC_SEATS) -- the diner's, in turned wood with a woven
        seat and a ladder back; the back first when it is the far side, last when the near (W37 inside) */
-    const chair = (ca, cb, face) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }], draw: () => {
-      for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 33, 1.4, woodD);
+    const chair = (ca, cb, face) => {
       const seat = (a0, a1) => { box(a0, a1, cb - 14, cb + 14, 33, 38, '#d8b878', '#c8a468', '#b08c50'); for(let b = cb - 10; b < cb + 12; b += 5) T(a0 + 1, a1 - 1, b, b + 1.2, 38.05, '#b8945a'); };
       const back = (a0, a1) => { box(a0, a1, cb - 14, cb - 11, 33, 76, woodL, wood, woodD);                       // (its far post, the rails between, its near post)
         for(const z of [50, 62, 72]) box(a0, a1, cb - 11, cb + 11, z, z + 4, woodL, wood, woodD); box(a0, a1, cb + 11, cb + 14, 33, 76, woodL, wood, woodD); };
-      if(face === 'e'){ back(ca - 15, ca - 11); seat(ca - 11, ca + 14); }
-      else { seat(ca - 14, ca + 11); back(ca + 11, ca + 15); } } });
+      chairPieces(items, ca, cb, face === 'e' ? 0 : Math.PI, () => {   // (the seat kit: the legs and seat under the sitter; the back first when far, after them when near)
+        for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 33, 1.4, woodD);
+        if(face === 'e') seat(ca - 11, ca + 14); else seat(ca - 14, ca + 11); },
+      () => face === 'e' ? back(ca - 15, ca - 11) : back(ca + 11, ca + 15), [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }]); };
     for(const [ta, tb] of PC_TABLES){ table(ta, tb); chair(ta - 38, tb, 'e'); chair(ta + 38, tb, 'w'); }
 
     /* (its door is the shop's: the door kit's pair, from in here the away door's -- whole, in its full-height wall, swung live) */
@@ -81998,19 +82042,20 @@ function houseCanopy(fn){
         T(ta - 11, ta - 3, tb - 8, tb, 66.1, '#f2ecdc'); T(ta - 10, ta - 4, tb - 7, tb - 1, 66.15, '#1f4a5e'); T(ta + 2, ta + 10, tb - 2, tb + 6, 66.1, '#f2ecdc'); T(ta + 3, ta + 9, tb - 1, tb + 5, 66.15, '#c8342a');
         cyl(ta + 6, tb + 2, 66.2, 72, 2.6, '#b87a2e', '#a8601e'); cyl(ta + 6, tb + 2, 72, 76, 2.8, 'rgba(220,236,240,.6)', '#f6efdc'); } });
     };
-    /* a wheelback chair keyed at its middle (a customer sat in one is drawn a hair forward of it: SA_SEATS): four turned legs, an elm seat; the
-       back -- its far post, the spindles back to front, its near post, the bowed top rail over them -- first when it is the far side, last when the
-       near (W37 inside) */
-    const chair = (ca, cb, face) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }], draw: () => {
-      for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 33, 1.4, woodD);
+    /* a wheelback chair (the seat kit, chairPieces: its legs and seat under whoever sits in it -- SA_SEATS, a hair forward of its middle): four
+       turned legs, an elm seat; the back -- its far post, the spindles back to front, its near post, the bowed top rail over them -- first when it
+       is the far side, its own piece after the sitter when the near (W37) */
+    const chair = (ca, cb, face) => {
       const seat = (a0, a1) => box(a0, a1, cb - 14, cb + 14, 33, 38, woodL, wood, woodD);
       const back = (a0, a1) => { const am = (a0 + a1)/2;
         box(a0, a1, cb - 14, cb - 11, 38, 72, woodL, wood, woodD);
         for(const sb of [-6, 0, 6]) tube(am, cb + sb, 38, am, cb + sb, 72, 0.9, wood);
         box(a0, a1, cb + 11, cb + 14, 38, 72, woodL, wood, woodD);
         box(a0, a1, cb - 15, cb + 15, 72, 77, woodL, wood, woodD); };
-      if(face === 'e'){ back(ca - 15, ca - 11); seat(ca - 11, ca + 14); }
-      else { seat(ca - 14, ca + 11); back(ca + 11, ca + 15); } } });
+      chairPieces(items, ca, cb, face === 'e' ? 0 : Math.PI, () => {
+        for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 33, 1.4, woodD);
+        if(face === 'e') seat(ca - 11, ca + 14); else seat(ca - 14, ca + 11); },
+      () => face === 'e' ? back(ca - 15, ca - 11) : back(ca + 11, ca + 15), [{ name: 'chair', c: [ca, cb], r: 18, h: 76 }]); };
     for(const [ta, tb] of SA_TABLES){ table(ta, tb); chair(ta - 38, tb, 'e'); chair(ta + 38, tb, 'w'); }
 
     /* ---- AN ASPIDISTRA in a brass pot in the south-east corner (the shared planter: kitPlanter) ---- */
@@ -87516,11 +87561,13 @@ function houseCanopy(fn){
         cyl(ca, cb, 4, 28, 1.8, steelD);
         box(ca - 14, ca + 14, cb - 16, cb - 12, 36, 84, navy, '#1c2a3c', '#142030');
         box(ca - 15, ca + 15, cb - 14, cb + 14, 30, 38, navy, '#1c2a3c', '#142030'); } });
-      /* the client's chair (they sit at b 228, facing north): its legs, the seat, the back on the room's side */
-      items.push({ a: ca, b: 230, z: 0, solids: [{ name: 'chair', c: [ca, 230], r: 14, h: 80 }], draw: () => { const cb = 230;
-        for(const [la, lb] of [[-11, -10], [11, -10], [-11, 10], [11, 10]]) box(ca + la - 1.5, ca + la + 1.5, cb + lb - 1.5, cb + lb + 1.5, 0, 33, steelD, steelD, steelD);
-        box(ca - 13, ca + 13, cb - 12, cb + 12, 33, 38, seaL, sea, seaD);
-        box(ca - 13, ca + 13, cb + 9, cb + 13, 38, 80, seaL, sea, seaD); } });
+      /* the client's chair (they sit at b 228, facing north): its legs and the seat under them, the back on the room's side after them
+         (the seat kit: chairPieces) */
+      { const cb = 230;
+        chairPieces(items, ca, cb, -Math.PI/2, () => {
+          for(const [la, lb] of [[-11, -10], [11, -10], [-11, 10], [11, 10]]) box(ca + la - 1.5, ca + la + 1.5, cb + lb - 1.5, cb + lb + 1.5, 0, 33, steelD, steelD, steelD);
+          box(ca - 13, ca + 13, cb - 12, cb + 12, 33, 38, seaL, sea, seaD); },
+        () => box(ca - 13, ca + 13, cb + 9, cb + 13, 38, 80, seaL, sea, seaD), [{ name: 'chair', c: [ca, cb], r: 14, h: 80 }]); }
     }
 
     /* ---- THE SOFA on the west wall (a 0..50, b 60..200, seat 38), facing east: its feet, the base the whole footprint, the back on its west side,
@@ -87534,7 +87581,7 @@ function houseCanopy(fn){
         for(const [c0, c1] of [[B0 + 12, (B0 + B1)/2 - 0.5], [(B0 + B1)/2 + 0.5, B1 - 12]]) box(14, A1 - 1, c0, c1, 28, 38, shade(sofa, 1.08), sofaF, sofaS);
         box(16, 22, B0 + 26, B0 + 50, 38, 58, '#fbfaf6', '#eceae4', '#d8d6d0'); box(16, 22, B1 - 50, B1 - 26, 38, 58, sea, seaD, shade(seaD, 0.9));
         box(14, A1, B1 - 12, B1, 28, 54, sofa, sofaF, sofaS);
-      }, { alongB: true, keyStart: true, pad: 3 });
+      }, { alongB: true, keyStart: true, pad: 3, extra: { a: 0 } });   // (keyed at its back, the wall: its sitters, on the cushions before it, after it -- the seat kit)
     }
 
     /* ---- THE WINDOW PLINTH under the window (a 0..40, b 230..372, 30): a sea-blue plinth with a white top; on it two posters on little stands
@@ -110281,11 +110328,14 @@ marinaEntry(),
       kitPlanter(a - 13, a + 13, b - 13, b + 13, 0, 24, { kind: 'pot', mat: 'terracotta', col: '#c2452e', plant: 'leafy', top: 106, spread: 24, leafR: 8, n: 8, leaf: '#4a8a52' })); }   // (the shared planter: kitPlanter)
 
     /* ---------- A CLASSROOM'S FURNITURE (one plan for the desks, the staff read it: TPE_IN.desks) ---------- */
-    const chair = (a, b, col, south) => items.push({ a, b: b + 4, z: 0, solids: [solid(a - 13, a + 13, b - 12, b + 13, 50, 'chair', true)], draw: () => {
-      for(const [ea, eb] of [[a - 11, b - 10], [a + 11, b - 10], [a - 11, b + 11], [a + 11, b + 11]]) box(ea - 1.5, ea + 1.5, eb - 1.5, eb + 1.5, 0, 22, steel, steelD, steelD);
-      box(a - 13, a + 13, b - 12, b + 13, 22, 27, shade(col, 1.12), col, shade(col, 0.82));
-      if(south) box(a - 12, a + 12, b - 13.5, b - 11, 27, 52, shade(col, 1.05), col, shade(col, 0.78));         // (facing south: the back to the north)
-      else box(a - 12, a + 12, b + 11, b + 13.5, 27, 52, shade(col, 1.05), col, shade(col, 0.78)); }});
+    /* (the seat kit, chairPieces: the legs and seat under whoever sits there -- a pupil at the desk before it, facing north, the librarian at
+       hers facing south --, the back on the far side first, on the near side after them) */
+    const chair = (a, b, col, south) => chairPieces(items, a, b, south ? Math.PI/2 : -Math.PI/2, () => {}, 
+      () => { if(south) box(a - 12, a + 12, b - 13.5, b - 11, 27, 52, shade(col, 1.05), col, shade(col, 0.78));         // (facing south: the back to the north)
+        else box(a - 12, a + 12, b + 11, b + 13.5, 27, 52, shade(col, 1.05), col, shade(col, 0.78)); },
+      [solid(a - 13, a + 13, b - 12, b + 13, 50, 'chair', true)], { under: () => {
+        for(const [ea, eb] of [[a - 11, b - 10], [a + 11, b - 10], [a - 11, b + 11], [a + 11, b + 11]]) box(ea - 1.5, ea + 1.5, eb - 1.5, eb + 1.5, 0, 22, steel, steelD, steelD);
+        box(a - 13, a + 13, b - 12, b + 13, 22, 27, shade(col, 1.12), col, shade(col, 0.82)); } });
     const pupilDesk = (a, b, i) => furn(a - 28, a + 28, b - 18, b + 18, 44, 'desk', () => {
       for(const [ea, eb] of [[a - 25, b - 15], [a + 25, b - 15], [a - 25, b + 15], [a + 25, b + 15]]) box(ea - 1.6, ea + 1.6, eb - 1.6, eb + 1.6, 0, 38, steel, steelD, steelD);
       box(a - 28, a + 28, b - 18, b + 18, 38, 42, '#e3c89a', desk, shade(desk, 0.8)); T(a - 24, a + 24, b - 14, b + 14, 42.1, '#ecd5ac');

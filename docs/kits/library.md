@@ -30,6 +30,18 @@ counters' solid names, the top it was drawn to and the top it is drawn to now --
 **Chairs: an adult's seat at 38, a child's at 28** (Sir, 2026-11-20), the sitter's seat (`*_SEATS` z, `sit`) a little under it (35 on
 38). Old chairs are brought to it through the same `COUNTER_FIT` table.
 
+**Seats: a chair someone sits in is never one piece** (Sir, 2026-12-01, Marina Travel: "just do a pass on these people not sitting in
+these chairs properly"). Build it with `chairPieces(items, a, b, th, base, back, solids, o)` (the seat kit, just above `runPiece`): `th` the
+way its sitter faces; `base` (legs, seat, a stool's ring, what of an armchair is under or behind them) keyed 6 behind the chair's middle so
+the sitter is drawn after it; `back` drawn first in the base's piece when it is the far side (the sitter faces the eye), its own piece keyed at
+the back's middle -- after the sitter, over their back -- when it is the near side; `o.under` what the back stands on (a seat's frame, an
+armchair's body), drawn before a far back; `o.near` for what stands beside them on the near side
+(an armchair's near arm and wing), each its own piece after them. The sitter (`*_SEATS` `at`) sits with their hips over the seat's middle, a
+hair forward, their back to the backrest (a person's torso is 19 deep: the hips ~10 in front of the backrest's face). A sofa or banquette
+run (`runPiece` alongB against a wall) is keyed at its back (`extra: { a: <its back> }`), so its sitters on the cushions sort after every
+stretch. Check each kind of seat with someone in it, in a close-up: the seat under their thighs, a near back over their back (Marina
+Travel's clients, the cafes' chairs facing west, Palmline Savings' loan desks, the school's chairs are all built so).
+
 **Tables and desks one sits at: 60 to 66** (Sir, 2026-11-20), against a 38 seat; low and coffee tables, a child's desk, a bar-height
 table with stools and a standing work table are their own kinds. Old ones brought in by `COUNTER_FIT`.
 
