@@ -2197,7 +2197,7 @@ const GD_PALETTE = {
   ironclad: { shell: 'c:a9b0b8', joint: 'c:4f555c', hand: 'c:2f343a', shoeCol: 'c:3a4048', band: 'none', packStyle: 'none', earStyle: 'none' },
   silkline: { shell: 'c:cdbfa8', joint: 'c:6b6257', hand: 'c:6b6257', screen: 'c:1b1a19', shoeCol: 'c:6b6257', band: 'none', packStyle: 'none', earStyle: 'none' },
   noggin:   { shell: 'white', joint: 'c:3b8fe0', hand: 'c:d8dbe0', ear: 'c:3b8fe0', earStyle: 'pod', band: 'blue', shoeCol: 'c:d8dbe0', packStyle: 'none' },
-  barrel:   { shell: 'c:2a2c31', joint: 'c:4a4f57', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
+  barrel:   { shell: 'c:2a2c31', joint: 'c:4a4f57', hand: 'c:2a2c31', screen: 'c:15171a', eye: 'blue', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
   stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
 };
 const GD_HEAD = {
@@ -140319,7 +140319,8 @@ class WorldScene extends Phaser.Scene {
         const hz0b = z0 + 3, hs = r*0.62, hz1b = hz0b + r*1.05;
         prism(0, 0, r*0.16, r*0.16, shoulderH - 2.5, hz0b + 1, jointP, { n: 6 });   // (a thin neck, as drawn -- Sir, 2026-12-01, "the neck is too thick")
         box(0, 0, hs, hs, hz0b, hz1b, hullTones(pSkin).c, pSkin.dk, pSkin.c);
-        if(sees3(0, 1, 0)){ const zc2 = hz0b + (hz1b - hz0b)*0.6; this.quadOn(g, [G(-hs*0.7, hs + 0.1, zc2 + 1), G(hs*0.7, hs + 0.1, zc2 + 1), G(hs*0.7, hs + 0.1, zc2 - 1), G(-hs*0.7, hs + 0.1, zc2 - 1)], _pmix(RB.screen, RB.joint, 0.3)); }
+        if(sees3(0, 1, 0)){ const zc2 = hz0b + (hz1b - hz0b)*0.6; this.quadOn(g, [G(-hs*0.78, hs + 0.1, zc2 + 1.6), G(hs*0.78, hs + 0.1, zc2 + 1.6), G(hs*0.78, hs + 0.1, zc2 - 1.6), G(-hs*0.78, hs + 0.1, zc2 - 1.6)], RB.screen);
+          this.quadOn(g, [G(-hs*0.66, hs + 0.2, zc2 + 0.55), G(hs*0.66, hs + 0.2, zc2 + 0.55), G(hs*0.66, hs + 0.2, zc2 - 0.55), G(-hs*0.66, hs + 0.2, zc2 - 0.55)], RB.eye); }   // (its eye line, lit in his eye colour -- blue on its own paint: Sir, 2026-12-01)
         return;
       }
       if(MKH === 'bar'){
