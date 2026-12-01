@@ -144413,7 +144413,7 @@ class WorldScene extends Phaser.Scene {
         const band = (a0, a1, z0b, z1b, col, lift) => { for(let a = a0; a < a1 - 1e-6; a += 0.2){ const b = Math.min(a1, a + 0.2); if(hSeen((a + b)/2)) patch(hP, [[a, z1b], [b + 0.01, z1b], [b + 0.01, z0b], [a, z0b]], col, lift); } };
         const disc = (an, z, rad, col, lift, al) => { if(hSeen(an)) patch(hP, ell(an, z, rad/ar, rad, 20, 2), col, lift, al); };
         const ring = (an, z, r0, r1, col, lift) => { if(!hSeen(an)) return; const o = ell(an, z, r1/ar, r1, 24, 2), i = ell(an, z, r0/ar, r0, 24, 2); for(let k = 0; k < 24; k++){ const j = (k + 1) % 24; patch(hP, [o[k], o[j], i[j], i[k]], col, lift); } };
-        if(FT === 'shield'){ const W = 0.7, zA = hz0 + 1.2, zB = hz1, zc = zA + (zB - zA)*0.45, wP = z => z >= zc ? W : W*Math.pow(Math.max(0, 1 - Math.pow((zc - z)/(zc - zA), 2.3)), 1/2.3);   // (Silkline: a dark shield, rounded at the chin, a narrow band up the face and on over the crown -- Sir, 2026-12-01)
+        if(FT === 'shield'){ const W = 0.7, zA = hz0 + (hz1 - hz0)*0.3, zB = hz1, zc = zA + (zB - zA)*0.45, wP = z => z >= zc ? W : W*Math.pow(Math.max(0, 1 - Math.pow((zc - z)/(zc - zA), 2.3)), 1/2.3);   // (Silkline: a dark shield, rounded at the chin, a narrow band up the face and on over the crown -- Sir, 2026-12-01)
           hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3 });
           if(sees3(0, 0, 1)){ const kt = hk(hz1), pts = [];   // (on over the top of the head: the lid's front edge, back past the middle)
             for(let k = 0; k <= 10; k++){ const q = sp(r*kt*hx*1.0, r*kt*hy*1.0, -W + 2*W*k/10, 0); pts.push(Gf(q[0], q[1], hz1 + 0.02)); }
