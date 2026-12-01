@@ -72602,8 +72602,14 @@ function houseCanopy(fn){
     /* the bar stools (48, the roastery's): the foot ring, the post, the round teal seat; each its own piece at its middle */
     NB_STOOLS.forEach(a => { const b = 172;
       items.push({ a, b, z: 0, solids: [{ name: 'stool', c: [a, b], r: 12, h: 48 }], draw: () => {
-        cyl(a, b, 0, 3, 10, steelD, steel); tube(a, b, 3, a, b, 42, 2, steelD); cyl(a, b, 18, 20, 9, '#c9a24a', '#d8b45a');
-        cyl(a, b, 42, 48, 11, tealD, tealL); } }); });
+        /* (the foot ring is a ring round the post, never a filled disc: a solid plate's lid lay over the bar's front behind it -- Sir,
+           2026-12-01. Its far half, the post, its near half) */
+        const hoop = near => { for(let k = 0; k < 16; k++){ const t0 = k/16*Math.PI*2, t1 = (k + 1)/16*Math.PI*2, m = (t0 + t1)/2;
+          if((Math.cos(m) + Math.sin(m) > 0) !== near) continue;
+          tube(a + Math.cos(t0)*9, b + Math.sin(t0)*9, 19, a + Math.cos(t1)*9, b + Math.sin(t1)*9, 19, 1.1, near ? '#c9a24a' : '#a8843a'); } };
+        const spoke = q => tube(a, b, 19, a + Math.cos(q)*9, b + Math.sin(q)*9, 19, 0.6, '#a8843a');   // (its spokes to the post)
+        cyl(a, b, 0, 3, 10, steelD, steel); hoop(false); spoke(2.4); spoke(3.9); tube(a, b, 3, a, b, 42, 2, steelD);
+        spoke(0.8); spoke(5.5); hoop(true); cyl(a, b, 42, 48, 11, tealD, tealL); } }); });
 
     /* ---- THE SHELF on the west wall (b 20..130): a teal plinth, four wooden shelves of goods for sale -- jars of chili oil with red lids, tins of
        tea, bundles of dried noodles -- end panels; in runs along b keyed at each stretch's north end (against the far wall). Bottom to top, north to
@@ -73133,8 +73139,14 @@ function houseCanopy(fn){
     /* the stools (48, the noodle bar's): the foot ring, the chrome post, the red vinyl seat with its chrome rim; each its own piece at its middle */
     SD_STOOLS.forEach(a => { const b = 228;
       items.push({ a, b, z: 0, solids: [{ name: 'stool', c: [a, b], r: 12, h: 48 }], draw: () => {
-        cyl(a, b, 0, 3, 10, steelD, steel); tube(a, b, 3, a, b, 42, 2, chrD); cyl(a, b, 18, 20, 9, chr, chrL);
-        cyl(a, b, 41, 43, 11.5, chrD, chr); cyl(a, b, 43, 48, 11, vinD, vinL); } }); });
+        /* (the foot ring is a ring round the post, never a filled disc: a solid plate's lid lay over the counter's front behind it -- Sir,
+           2026-12-01. Its far half, the post, its near half) */
+        const hoop = near => { for(let k = 0; k < 16; k++){ const t0 = k/16*Math.PI*2, t1 = (k + 1)/16*Math.PI*2, m = (t0 + t1)/2;
+          if((Math.cos(m) + Math.sin(m) > 0) !== near) continue;
+          tube(a + Math.cos(t0)*9, b + Math.sin(t0)*9, 19, a + Math.cos(t1)*9, b + Math.sin(t1)*9, 19, 1.1, near ? chr : chrD); } };
+        const spoke = q => tube(a, b, 19, a + Math.cos(q)*9, b + Math.sin(q)*9, 19, 0.6, chrD);   // (its spokes to the post)
+        cyl(a, b, 0, 3, 10, steelD, steel); hoop(false); spoke(2.4); spoke(3.9); tube(a, b, 3, a, b, 42, 2, chrD);
+        spoke(0.8); spoke(5.5); hoop(true); cyl(a, b, 41, 43, 11.5, chrD, chr); cyl(a, b, 43, 48, 11, vinD, vinL); } }); });
 
     /* ---- THE BOOTHS along the west wall (a 4..124), four of them: in each, the north bench (its back against the north, then its seat), the
        table, the south bench's seat, then its back -- each a run of pieces across (runPiece, two to a bench), the north bench keyed at its seat,

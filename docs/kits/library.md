@@ -34,6 +34,7 @@ counters' solid names, the top it was drawn to and the top it is drawn to now --
 table with stools and a standing work table are their own kinds. Old ones brought in by `COUNTER_FIT`.
 
 **Stools: a stool at a table one sits at is a chair, 38; a bar stool (at a 65..75 counter or a bar-height table) 48. Benches one sits on: 40**, a child's 28 (Sir, 2026-11-20). Each set in its room's own drawing.
+A bar stool's **foot ring is a ring** (its far half, the post, its near half, as the posing stool and the diner's), never a filled `cyl` disc: a solid plate's lid lays over the counter's front behind it (Sir, 2026-12-01, Surfside Diner and Lagoon Noodle Bar).
 
 **Beds: the mattress's top at 50** (Sir, 2026-11-20); a patient or sleeper lies on it at 50.
 
