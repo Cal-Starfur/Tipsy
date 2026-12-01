@@ -120357,6 +120357,60 @@ function twkBayNow(scene){
   return null;
 }
 /* THEY SEE HIM: a lurk's door slides open, out they pop */
+/* ON THE PROWL (Sir, 2026-12-01: "i dont want them to be parked in a single spot i want them to ride around looking for robots to grab. so its not
+   a fixed spot that this kicks off and if tipsey gets away they dont go back to the same spot. they get back in the van and drive off"): each
+   gang's van cruises its own district -- kerb to kerb across it (rescueRoute), a while parked at each, watching -- and wherever it is when he
+   comes within TWK_CFG.see, it pulls in at the kerb there and out they pop. Given the slip, they climb back in and it drives off somewhere new.
+   L.cr: { ph: 'park', until } | { ph: 'drive' | 'pull', pts, len, ms, t0, to } -- to, the plan it is making for */
+const TWK_CRUISE = { v: 0.3, pullV: 0.16, pauseMs: [4000, 11000], startMs: [500, 9000], ahead: 240 };
+function twkCruiseAt(L, now){
+  const C = L.cr; if(!C || C.ph === 'park') return { x: L.plan.P.x, y: L.plan.P.y, fdir: L.plan.fd, moving: false, wheel: 0 };
+  const k = Math.max(0, Math.min(1, (now - C.t0)/C.ms)), e = k*k*(3 - 2*k), a = polyAt(C.pts, e);
+  return { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), moving: k < 1, wheel: e*C.len*0.28 };
+}
+function twkCruiseDest(scene, L){
+  const grid = scene.route && scene.route.grid; if(!grid) return null;
+  const dc = L.d % DISTRICT_COLS, dr = Math.floor(L.d / DISTRICT_COLS), i0 = dc*DISTRICT_W, j0 = dr*DISTRICT_H;
+  const pool = L.pool || (L.pool = grid.blocks.filter(b => b.i >= i0 && b.i < i0 + DISTRICT_W && b.j >= j0 && b.j < j0 + DISTRICT_H && isFinite(b.cx)));
+  const near = pool.filter(b => { const d = Math.abs(b.cx - L.plan.P.x) + Math.abs(b.cy - L.plan.P.y); return d > 1500 && d < 6000; }), from = near.length ? near : pool;   // (a hop round the corner or a few blocks on, not across the district)
+  for(let k = 0; k < 8 && from.length; k++){ const b = from[Math.floor(Math.random()*from.length)], sd = Math.floor(Math.random()*4), dv = DIRV[sd];   // (a street of it: a block's middle is too far from any kerb)
+    const p = twkPlanAt(scene, b.cx + dv.x*BLOCK*0.5, b.cy + dv.y*BLOCK*0.5);
+    if(p && Math.hypot(p.P.x - L.plan.P.x, p.P.y - L.plan.P.y) > 900 && (!scene.route.grid || (() => { const r = rescueRoute(scene.route.grid, L.plan, p); return r && polyLen(r) < 14000; })())){ const hd = hoodAtWorld(p.P.x, p.P.y); if(!hd || HOODS.indexOf(hd) === L.d) return p; } }
+  return null;
+}
+function twkCruiseTick(scene, now, dt){
+  const R = TWK, grid = scene.route && scene.route.grid; if(R.cruiseOff || !grid || !TWK._lurks) return;
+  const rnd = (a, b) => a + Math.random()*(b - a);
+  for(const L of TWK._lurks.list){
+    if(twkJailed(L) || (L === R.lurk && R.stage !== 'pull')) continue;   // (the gang out on a run: the run has its van)
+    if(!L.cr){ L.cr = { ph: 'park', until: now + rnd(...TWK_CRUISE.startMs) }; continue; }
+    const C = L.cr;
+    if(C.ph === 'park' && C.until === Infinity && L !== R.lurk) C.until = now + rnd(...TWK_CRUISE.pauseMs);   // (its run over: back on the prowl)
+    if(C.ph === 'park'){ if(now < C.until) continue;
+      const to = twkCruiseDest(scene, L), pts = to && rescueRoute(grid, L.plan, to);
+      if(!pts){ C.until = now + 1500; continue; }
+      const len = polyLen(pts); L.cr = { ph: 'drive', pts, len, ms: Math.max(2500, len/TWK_CRUISE.v), t0: now, to }; continue; }
+    if(C.ph === 'drive' || C.ph === 'pull'){
+      const v = twkCruiseAt(L, now); if(scene.visWorldPt && scene.visWorldPt(v.x, v.y, 300, 300)) twkYieldTraffic(scene, now, dt, v);
+      if(now - C.t0 < C.ms) continue;
+      L.plan = C.to; L.door = twkDoorOf(L.plan.P, L.plan.fd);
+      if(C.ph === 'pull'){ L.cr = { ph: 'park', until: Infinity }; if(R.stage === 'pull' && R.lurk === L) twkPop(scene, L); }
+      else L.cr = { ph: 'park', until: now + rnd(...TWK_CRUISE.pauseMs) }; }
+  }
+}
+/* he is near: pull in where it is -- parked, out at once; driving, to the kerb a little ahead on its own side, then out (false: no kerb to hand) */
+function twkCruisePull(scene, L, now){
+  const C = L.cr; if(!C || C.ph === 'park'){ twkPop(scene, L); return true; }
+  if(C.ph !== 'drive') return false;
+  const v = twkCruiseAt(L, now), h = v.fdir*Math.PI/2, hx = Math.cos(h), hy = Math.sin(h);
+  const p = twkPlanAt(scene, v.x + hx*TWK_CRUISE.ahead, v.y + hy*TWK_CRUISE.ahead, null, true);
+  if(!p || p.T.x*hx + p.T.y*hy < 0.7) return false;
+  const d = Math.hypot(p.P.x - v.x, p.P.y - v.y); if(d > 600 || (p.P.x - v.x)*hx + (p.P.y - v.y)*hy < 40) return false;
+  const pts = [{ x: v.x, y: v.y }, { x: p.L.x - p.T.x*60, y: p.L.y - p.T.y*60 }, { x: p.P.x, y: p.P.y }], len = polyLen(pts);
+  L.cr = { ph: 'pull', pts, len, ms: Math.max(700, len/TWK_CRUISE.pullV), t0: now, to: p };
+  TWK.stage = 'pull'; TWK.lurk = L; TWK.plan = null; TWK.t0 = now;
+  return true;
+}
 function twkPop(scene, L){
   TWK.lurk = L; TWK.plan = L.plan; TWK.door = L.door; TWK.t0 = scene.time.now; TWK.stage = 'pop'; TWK.slide = 0; TWK.slideTo = 1; TWK.gang = []; TWK.lead = null;
   if(typeof sfxThump === "function") sfxThump(0.25);
@@ -120400,6 +120454,7 @@ function twkTick(scene, ow){
   if(!R.booted){ R.booted = true;
     try { const pv = localStorage.getItem(TWK_PREV_KEY); if(pv !== null){ localStorage.removeItem(TWK_PREV_KEY); if(tpProfile){ tpProfile.fleetKind = pv; tpSaveProfile(); } } } catch(e){} }
   twkSlideTick(dt);
+  twkCruiseTick(scene, now, dt);   // (the gangs on the prowl)
   { const to = R.gdTo || 0, st = dt/900; R.gdoor = to > (R.gdoor || 0) ? Math.min(to, (R.gdoor || 0) + st) : Math.max(to, (R.gdoor || 0) - st); }   // (the garage door, up and down)
   if(R.gid){ const p = walkPathAt(R.gid, now); if(!p || (p.there && !scene.visWorldPt(p.x, p.y, 120, 260))) R.gid = null; }
   if(R.cops) twkCopsTick(scene, now, dt);
@@ -120417,9 +120472,14 @@ function twkTick(scene, ow){
       if(!twkGideonOn() || scene.state !== "play" || scene.mode !== "freeroam" || fleetCur() || FLEET_LOAN || !ow.on || ow.lift || ow.deck || scene._inside || pocketAt(ow.px, ow.py)
          || scene._rescueVan || scene._police || missionBusy() || orderAboard(scene) || now < R.next || scene._garage) return;
       for(const L of twkLurks(scene)){
-        if(twkJailed(L) || now < L.coolT || Math.abs(L.door.x - ow.px) + Math.abs(L.door.y - ow.py) > C.see*1.5) continue;
-        if(Math.hypot(L.door.x - ow.px, L.door.y - ow.py) < C.see){ twkPop(scene, L); return; }
+        if(twkJailed(L) || now < L.coolT) continue;
+        const v = R.cruiseOff ? { x: L.door.x, y: L.door.y } : twkCruiseAt(L, now);   // (where its van is now: it prowls)
+        if(Math.abs(v.x - ow.px) + Math.abs(v.y - ow.py) > C.see*1.5) continue;
+        if(Math.hypot(v.x - ow.px, v.y - ow.py) < C.see && twkCruisePull(scene, L, now)) return;
       }
+      return; }
+    case 'pull': {   // (the van pulling in at the kerb: twkCruiseTick pops them once it stands)
+      const L = R.lurk; if(!L || !L.cr || L.cr.ph !== 'pull'){ R.stage = 'idle'; R.lurk = null; }
       return; }
     case 'pop': {
       if(R.slide < 1) return;
@@ -120445,7 +120505,8 @@ function twkTick(scene, ow){
       return; }
     case 'giveup': {
       R.slideTo = 1;   // (open again for them to climb back in)
-      if(twkGangIn(scene, dt)){ R.slideTo = 0; if(R.slide <= 0){ if(R.lurk) R.lurk.coolT = now + C.coolMs; R.stage = 'idle'; R.gang = []; R.plan = null; R.door = null; R.lurk = null; } }
+      if(twkGangIn(scene, dt)){ R.slideTo = 0; if(R.slide <= 0){ if(R.lurk){ R.lurk.coolT = now + C.coolMs; R.lurk.cr = { ph: 'park', until: now + 400 }; }   // (and off they drive, somewhere new)
+        R.stage = 'idle'; R.gang = []; R.plan = null; R.door = null; R.lurk = null; } }
       return; }
     case 'grab': twkCarryTick(scene, ow, now, dt); return;
     case 'load': {
@@ -120744,8 +120805,8 @@ function twkArriveCut(scene){
 }
 /* THE TRAFFIC BEHIND IT WAITS (2026-11-30: braking at a junction, or slowing into the hideout's drive, a car behind ran on through it -- the
    traffic does not know the van is there): a car coming up behind it in its own line is held (its clock held, as one behind a crash is) */
-function twkYieldTraffic(scene, now, dt){
-  const v = twkVanAt(now); if(!v || v.clip || !scene.trafficActive) return;
+function twkYieldTraffic(scene, now, dt, vIn){
+  const v = vIn || twkVanAt(now); if(!v || v.clip || !scene.trafficActive) return;
   for(const tr of scene.trafficActive(now) || []){ if(tr.knock) continue; const a = trafficWorldAt(tr, now); if(a.hidden) continue;
     const h = a.fc*Math.PI/2, hx = Math.cos(h), hy = Math.sin(h), dx = v.x - a.wp.x, dy = v.y - a.wp.y, along = dx*hx + dy*hy, lat = Math.abs(-dx*hy + dy*hx);
     if(along > 0 && along < CARC.len + 120 && lat < CARC.wid*0.9){ tr.hold = (tr.hold || 0) + dt; tr.holdFrame = now; } }
@@ -121042,9 +121103,11 @@ function twkBrawl(){
       const R = TWK, now = s.time.now;
       if(!set){ if(s.state !== 'play') return; set = true;
         tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; R.next = 0;
+        if(q !== 'lurk') R.cruiseOff = true;   // (the fight's links: the gang at its spot, to be taken straight off)
         const L = twkLurks(s).find(q => !twkJailed(q));   // (a gang still out: one jailed is gone for good)
         /* (the lurk: along the pavement from the van's door, past where they see him, facing it -- his own to drive in) */
-        if(L && q === 'lurk'){ const d = TWK_CFG.see + 300, x = L.door.x - L.door.T.x*d, y = L.door.y - L.door.T.y*d; owStandUpAt(s, x, y, Math.atan2(L.door.T.y, L.door.T.x)); return; }
+        if(L && q === 'lurk'){ L.cr = { ph: 'park', until: s.time.now + 20000 };   // (sat there a while for him to drive in to -- then it prowls)
+          const d = TWK_CFG.see + 300, x = L.door.x - L.door.T.x*d, y = L.door.y - L.door.T.y*d; owStandUpAt(s, x, y, Math.atan2(L.door.T.y, L.door.T.x)); return; }
         if(L) owStandUpAt(s, L.door.x + 200, L.door.y + 200, 0); return; }
       if(q === 'lurk') return;   // (from there, his own)
       if(R.stage !== last){ last = R.stage; soT = 0; }
@@ -121686,7 +121749,9 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   twkFrontQueue(scene, queuePerson);                                            // (and its front as the room has it, while he is in it)
   const parked = (x, y, fd, d) => queuePerson(x, y, g => scene.bcDraw(g, "twkvan|" + (d || 0) + "|" + Math.round(x) + "," + Math.round(y) + "|" + fd, x, y, gg => scene.drawProp(gg, "tweakervan", x, y, 0, fd, 0, 0, twkVanSeed(d))));
   for(const L of twkLurks(scene)){
-    if(L === R.lurk || twkJailed(L)) continue;   // (a jailed gang's van gone from its kerb)
+    if((L === R.lurk && R.stage !== 'pull') || twkJailed(L)) continue;   // (a jailed gang's van gone from its kerb)
+    const c = L.cr && L.cr.ph !== 'park' ? twkCruiseAt(L, now) : null;
+    if(c){ if(scene.visProp("tipseyvan", c.x, c.y, 0)) queuePerson(c.x, c.y, (g, tt) => scene.drawProp(layerFor(c.x, c.y), "tweakervan", c.x, c.y, tt || now, c.fdir, 0, c.wheel, twkVanSeed(L.d))); continue; }   // (on the prowl)
     const P = L.plan.P; if(scene.visProp("tipseyvan", P.x, P.y, 0)) parked(P.x, P.y, L.plan.fd, L.d);
   }
   const v = R.plan ? twkVanAt(now) : null;
@@ -121953,7 +122018,7 @@ function twkSolidAt(x, y, r){
   const R = TWK, Lr = TWK._lurks, hit = (P, fd) => { if(Math.abs(x - P.x) + Math.abs(y - P.y) > CARC.len + r + 40) return false; const ap = carAxisPoint(P, fd, x, y); return Math.hypot(x - ap.x, y - ap.y) < CARC.wid/2 + r; };
   const blk = P => ({ x0: P.x - 150, x1: P.x + 150, y0: P.y - 150, y1: P.y + 150, cx: P.x, cy: P.y, type: 'commercial', twkVan: true });
   if(R.plan && !R.ignoreVan && R.stage !== 'away' && !R.inGarage && !(R.stage === 'held' && R.hsub === 'drive') && hit(R.plan.P, R.plan.fd)) return blk(R.plan.P);   // (ignoreVan: the last step up to its own door, twkBoard)
-  if(Lr) for(const L of Lr.list) if(L !== R.lurk && hit(L.plan.P, L.plan.fd)) return blk(L.plan.P);
+  if(Lr) for(const L of Lr.list) if(L !== R.lurk && !twkJailed(L) && !(L.cr && L.cr.ph !== 'park') && hit(L.plan.P, L.plan.fd)) return blk(L.plan.P);   // (parked: on the prowl it is no place to stand)
   if(twkJunkSolid(x, y, r)) return blk({ x, y });                                // (the junk in their yard)
   return null;
 }
