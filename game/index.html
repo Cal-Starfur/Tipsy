@@ -121295,7 +121295,14 @@ const TWK_SAY = {
   lost:  ["Aw, man...", "Forget it. Too fast.", "Next time, tin can."],
   gideon: ["Uh oh. Robot cop.", "Who's the big one?", "Is that another one?"]
 };
-function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
+/* A GANG A DISTRICT (Sir, 2026-12-01: "each district should have different tweakers they should look different"): the three are the district's
+   own -- their seeds off its number (d), so faces, hair, clothes and which of them is the woman differ from gang to gang; the Flats' (d 0) as
+   they always were. The gang out now is its lurk's (TWK.lurk) */
+function twkLook(i, d){
+  if(d == null) d = TWK.lurk ? TWK.lurk.d : 0;
+  const seed = d ? ((TWK_SEEDS[i % TWK_SEEDS.length] ^ Math.imul(d, 0x2f6b9e35)) >>> 0) : TWK_SEEDS[i % TWK_SEEDS.length];
+  return streetLook(seed, { adult: true, aid: 'none', type: 'tweaker', sex: i === (1 + d) % 3 ? 'f' : 'm' });
+}
 /* JAILED (Sir, 2026-12-01: "after a rescue that group of tweakers goes to jail that's it for them. That group shouldn't come back"): a gang the
    police took away is gone for good -- its van no longer parked at its lurk, never popping out again -- by its district, saved */
 function twkJailed(L){ return !!(L && typeof tpProfile !== 'undefined' && tpProfile && (tpProfile.twkJailed || []).includes(L.d)); }
