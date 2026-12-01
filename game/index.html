@@ -18133,6 +18133,25 @@ function walkinStreetDoors(grid){
   }
   return (grid._wkDoors = out);
 }
+/* EVERY WALK-IN'S DOORWAY, FOR THE PAVEMENT'S FURNITURE (cityFurnitureForEdge's onDoor): the point he is taken in at (its door's world: x, y on
+   the wall, ox, oy out of it) and the doorway's half width. Nothing the city places -- a lamp, a palm, a hydrant, a bin, a planter, a cone --
+   stands within half + margin of the doorway's line, from the building out to the kerb (deep: how far in from the block's building line a
+   recessed door may stand). Every walk-in, the ones to come included: read from POCKETS, never listed by hand. Built once every door is placed */
+const WALKIN_DOOR_LANE = { margin: 70, deep: 700 };   // (margin: Tipsey's body, 30, and a planter's, 44, past the doorway's edge)
+let _walkinDoorLanes = null;
+function walkinDoorLanes(){
+  if(_walkinDoorLanes) return _walkinDoorLanes;
+  if(typeof POCKETS === 'undefined') return [];
+  const out = []; let all = true;
+  for(const pk of POCKETS){
+    if(!pk.walkin) continue;
+    const dr = pk.doors && pk.doors[0], w = dr && dr.world ? dr.world() : null;
+    if(!w){ all = false; continue; }
+    out.push({ name: pk.name, x: w.x, y: w.y, ox: w.ox, oy: w.oy, half: dr.half || 80 });
+  }
+  if(all) _walkinDoorLanes = out;
+  return out;
+}
 /* EVERY HOUSE'S FRONT DOOR (RESIDENTS, see SHOPPERS): the shop doors' shape,
    home: true, bDoor how far in the yard its door is (houseDoorOf's b) */
 function homeDoorsOf(grid){
@@ -48192,15 +48211,25 @@ function cityFurnitureForEdge(grid, blk, fi){
      the same reach. Pickup and delivery mats sit at those doors, so the door strip covers them. */
   const DOOR_CLEAR = T2;
   const _bKey = blk.i + "," + blk.j;
-  const _doorAl = [];
-  for(const d of shopDoorsOf(grid)) if(d.blockKey === _bKey && d.edge === fi) _doorAl.push(d.along);
-  for(const d of homeDoorsOf(grid)) if(d.blockKey === _bKey && d.edge === fi) _doorAl.push(d.along);
+  const _doorAl = [];   // [along, clear either side]
+  for(const d of shopDoorsOf(grid)) if(d.blockKey === _bKey && d.edge === fi) _doorAl.push([d.along, DOOR_CLEAR]);
+  for(const d of homeDoorsOf(grid)) if(d.blockKey === _bKey && d.edge === fi) _doorAl.push([d.along, DOOR_CLEAR]);
+  /* AND EVERY WALK-IN'S DOORWAY LANE (Sir, 2026-12-01: a street lamp stood in front of the Seabreeze Picture House's doors, and he could
+     get in only past its west side). A walk-in built as a landmark, a whole-block building or a house was in neither list above (shopDoorsOf
+     skips `block` entries), and where it was, its room's door is not always the lot's: so every walk-in's own door (the door he is taken in
+     at, walkinDoorLanes) keeps its doorway's width plus WALKIN_DOOR_LANE.margin either side clear, from the building line out to the kerb */
+  for(const d of walkinDoorLanes()){
+    if(Math.abs(d.ox - e.rv.x) > 0.01 || Math.abs(d.oy - e.rv.y) > 0.01) continue;          // (the frontage facing the way it opens)
+    const dx = d.x - e.ox, dy = d.y - e.oy, al = dx*e.dv.x + dy*e.dv.y, lat = dx*e.rv.x + dy*e.rv.y, clr = Math.max(DOOR_CLEAR, d.half + WALKIN_DOOR_LANE.margin);
+    if(al < -clr || al > e.len + clr || lat > 60 || lat < -WALKIN_DOOR_LANE.deep) continue;       // (on this block, in from its building line)
+    _doorAl.push([al, clr]);
+  }
   const _mats = (typeof MISSION_MAT_SITES !== "undefined" ? MISSION_MAT_SITES : []).filter(st =>
     Math.abs(st.ax - _eMidX) + Math.abs(st.ay - _eMidY) < e.len/2 + SIDEWALK_W + 300).map(st => owMatFrame(st.ax, st.ay, st.dv, st.rv));
   const onDoor = p => {
     if(_doorAl.length){
       const al = (p.x - e.ox)*e.dv.x + (p.y - e.oy)*e.dv.y;
-      for(const da of _doorAl) if(Math.abs(al - da) < DOOR_CLEAR) return true;
+      for(const [da, clr] of _doorAl) if(Math.abs(al - da) < clr) return true;
     }
     for(const m of _mats){
       const dx = p.x - m.x, dy = p.y - m.y;
