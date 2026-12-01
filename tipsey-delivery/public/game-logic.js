@@ -2179,7 +2179,7 @@ function gideonPartsOf(id){
 const GD_FRAMES = {
   stock:    {},
   ironclad: { torsoW: 1.08, torsoD: 0.82, hipW: 1.2, armW: 0.78, legW: 0.7, headR: 0.7, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
-  silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 0.95, legH: 1.15, torsoH: 0.82 },    // (the home robot in its knit suit)
+  silkline: { torsoW: 0.82, torsoD: 0.8, hipW: 1.3, armW: 0.78, legW: 0.8, headR: 0.86, legH: 1.15, torsoH: 0.82 },   // (slim, the legs apart, as drawn -- Sir, 2026-12-01)    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.5, armW: 1.25, legW: 1.12, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
   barrel:   { torsoW: 0.7, torsoD: 0.68, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
   stilt:    { torsoW: 1.0, torsoD: 0.9, hipW: 1.3, armW: 0.62, legW: 0.45, headR: 0.95, legH: 1.55, torsoH: 0.62 }   // (longer legs, a squarer box -- Sir, 2026-12-01)      // (the walker: a box on bird legs)
@@ -2215,7 +2215,7 @@ const GD_BODY = {
 };
 const GD_MAKER = {
   ironclad: { head: 'ring', roundShoulder: true, motor: 1.35, kneeJoint: true,   /* (round shoulders -- Sir, 2026-12-01) */ blocks: [['waistR', -1, 'zm+2', 0.66, 0.72, 'joint'], ['chestR', 'zm+2', 'sh', 0.88, 0.86, 'shell'], ['panel', 'sh-9', 'sh-2.5', 0.62, 0.9, 'light']] },   // (flatter, a narrow waist under a broad chest, as drawn -- Sir, 2026-12-01)
-  silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
+  silkline: { face: 'shield', body: 'knit', ribs: true, belly: true, kneeJoint: true, pauldronShell: true },   // (a break at the knee; its shoulders the knit's own colour)
   noggin:   { face: 'eyes', body: 'display', capsule: true },
   barrel:   { head: 'cube', capsule: true, motor: 1.4, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', 1, 5, 0.5, 0.6, 'joint'], ['taper', 5, 'sh', 0.58, 0.74, 'shell']], { depth: 0.72 }) },   // (the trunk raised off the hips -- Sir, 2026-12-01)   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
   stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', capsule: true, kneeMotor: 1.4, ankles: true, jointCol: 0x6a717a, blocks: [['hip', -3, 3, 0.52, 0.62, 'joint'], ['box', 3, 'sh', 0.8, 0.82, 'shell'], ['panel', 'sh-6.5', 'sh-2.2', 0.62, 0.82, 'joint']], clamp: true }   // (all yellow, a black panel set on the chest's front, as drawn -- Sir, 2026-12-01)   // (the box inside the shoulders' line, so the shoulder joints stand clear of it; clamp hands)
