@@ -2178,7 +2178,7 @@ function gideonPartsOf(id){
    The garage's Build tab (gFrame), his skins on top. Each a multiplier on HUMANOID_BUILD */
 const GD_FRAMES = {
   stock:    {},
-  ironclad: { torsoW: 1.08, torsoD: 0.82, hipW: 1.25, armW: 1.05, legW: 0.85, headR: 0.7, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
+  ironclad: { torsoW: 1.08, torsoD: 0.82, hipW: 1.2, armW: 0.78, legW: 0.7, headR: 0.7, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
   silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 0.95, legH: 1.15, torsoH: 0.82 },    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.5, armW: 1.25, legW: 1.12, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
   barrel:   { torsoW: 0.7, torsoD: 0.68, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
@@ -2206,7 +2206,7 @@ const GD_HEAD = {
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
 const GD_BODY = {
-  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 0.95, fore: 1.35, knee: 1.15, flare: 1.35, roundTop: true } },   // (thighs flaring wide to the hip from the knee: muscular)
+  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 0.95, fore: 1.05, knee: 1.15, flare: 1.3, roundTop: true } },   // (sleeker limbs: a cutting-edge robot -- Sir, 2026-12-01)   // (thighs flaring wide to the hip from the knee: muscular)
   silkline: { torso: { hip: 0.92, waist: 0.84, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
   noggin:   { round: true, torso: { hip: 1.06, waist: 1.0, chest: 0.9 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.92 } },
   barrel:   { torso: { hip: 0.7, waist: 0.86, chest: 1.08 },   // (one straight taper, broad shoulders to a narrow bottom, as drawn: no waist and hip flare -- Sir, 2026-12-01)
