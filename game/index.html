@@ -122694,6 +122694,9 @@ function twkCruisePull(scene, L, now){
 }
 function twkPop(scene, L){
   TWK.lurk = L; TWK.plan = L.plan; TWK.door = L.door; TWK.t0 = scene.time.now; TWK.stage = 'pop'; TWK.slide = 0; TWK.slideTo = 1; TWK.gang = []; TWK.lead = null;
+  /* OUT AS FROM A CAR (Sir, 2026-12-01: "why dont you have them getting out of the front doors like a regular car would"): the two up front swing
+     their doors open and step out round them (carDoorWay's path, as people leave a car); the third out of the side door from the back */
+  TWK.cab = { drv: twkLook(0, L.d), pas: twkLook(2, L.d), door: 0, doorP: 0 }; TWK.board = null;
   if(typeof sfxThump === "function") sfxThump(0.25);
 }
 function twkSummon(){
@@ -122763,8 +122766,12 @@ function twkTick(scene, ow){
       const L = R.lurk; if(!L || !L.cr || L.cr.ph !== 'pull'){ R.stage = 'idle'; R.lurk = null; }
       return; }
     case 'pop': {
-      if(R.slide < 1) return;
+      const k = Math.min(1, (now - R.t0)/TWK_BOARD.openMs), e = k*k*(3 - 2*k); if(R.cab){ R.cab.door = e; R.cab.doorP = e; }   // (the cab doors swing open)
+      if(R.slide < 1 || k < 1) return;
       twkGangOut(now); R.stage = 'chase'; R.t0 = now; R.said = now + 200;
+      { const DW = carDoorWay('tweakervan', 1.05);
+        if(DW) R.gang.forEach(m => { if(m.i === 1) return; const sg = m.i === 0 ? DRIVER_B : -DRIVER_B, pts = DW.path.map(q => twkDoorPt(sg, q));
+          m.exit = { pts, t0: now + (m.i === 2 ? 200 : 0), ms: TWK_BOARD.inMs, sg }; m.x = pts[0].x; m.y = pts[0].y; m.out = m.exit.t0 + m.exit.ms; }); }
       return; }
     case 'chase': {
       scene._huntedT = now;
@@ -122774,7 +122781,17 @@ function twkTick(scene, ow){
       if(far || gone || now - R.t0 > C.chaseMs){
         R.stage = 'giveup'; R.t0 = now; if(R.gang[0]) twkSay(scene, R.gang[0], TWK_SAY.lost, 1800); return; }
       let grab = null;
+      /* (the two up front out of their doors: along the door's way from the seat, off the cab's glass as they go; the doors shut after them) */
+      { let busy = false; R.gang.forEach(m => { const X = m.exit; if(!X) return; const k = (now - X.t0)/X.ms;
+          if(k < 0){ busy = true; return; }
+          if(R.cab){ if(X.sg === DRIVER_B) R.cab.drv = null; else R.cab.pas = null; }
+          if(k < 1){ busy = true; const e = k*k*(3 - 2*k), P = X.pts; let L = 0; const seg = []; for(let i = 1; i < P.length; i++){ const q = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); seg.push(q); L += q; }
+            let dd = e*L, i = 0; while(i < seg.length - 1 && dd > seg[i]){ dd -= seg[i]; i++; } const A = P[i], B = P[i + 1], f = seg[i] ? Math.min(1, dd/seg[i]) : 1;
+            m.x = A.x + (B.x - A.x)*f; m.y = A.y + (B.y - A.y)*f; m.th = Math.atan2(B.y - A.y, B.x - A.x); m.mv = true; m.on = true; }
+          else m.exit = null; });
+        if(R.cab && !busy){ R.cab.shut = R.cab.shut || now; const k2 = Math.min(1, (now - R.cab.shut)/TWK_BOARD.shutMs); R.cab.door = R.cab.doorP = 1 - k2*k2*(3 - 2*k2); if(k2 >= 1) R.cab = null; } }
       R.gang.forEach(m => {
+        if(m.exit) return;
         if(now < m.out) return; m.on = true;
         const a = Math.atan2(m.y - by, m.x - bx), tx = bx + Math.cos(a)*30, ty = by + Math.sin(a)*30, d = Math.hypot(bx - m.x, by - m.y);
         const w = twkAround(m, tx, ty);
@@ -122785,8 +122802,9 @@ function twkTick(scene, ow){
       if(grab) twkGrab(scene, ow, grab);
       return; }
     case 'giveup': {
-      R.slideTo = 1;   // (open again for them to climb back in)
-      if(twkGangIn(scene, dt)){ R.slideTo = 0; if(R.slide <= 0){ if(R.lurk){ R.lurk.coolT = now + C.coolMs; R.lurk.cr = { ph: 'park', until: now + 400 }; }   // (and off they drive, somewhere new)
+      /* (back in as they got out: the two at the cab doors, the third at the back -- twkBoard; then off) */
+      if(!R.board){ R.t0 = now; R.gang.forEach(m => { m.carry = null; m.reach = null; m.exit = null; }); }
+      if(twkBoard(scene, now, dt)){ R.slideTo = 0; if(R.slide <= 0 && (R.rear || 0) <= 0){ R.board = null; R.cab = null; if(R.lurk){ R.lurk.coolT = now + C.coolMs; R.lurk.cr = { ph: 'park', until: now + 400 }; }   // (and off they drive, somewhere new)
         R.stage = 'idle'; R.gang = []; R.plan = null; R.door = null; R.lurk = null; } }
       return; }
     case 'grab': twkCarryTick(scene, ow, now, dt); return;
