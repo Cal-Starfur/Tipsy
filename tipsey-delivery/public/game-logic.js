@@ -154648,7 +154648,7 @@ class WorldScene extends Phaser.Scene {
             if(frontSeen){ back(); cushion(); } else { cushion(); back(); } }
           /* (and a clip open at the bottom for anyone stood at the doorway: their toes over the sill show in front of it -- cut at the opening's
              bottom edge, his feet were lost, Sir 2026-12-01 "the van is drawing over the bottom of the legs still") */
-          const low = kind === 'tweakervan' ? clipGraphics(g, [P(aS0 - d, fb*1.001, cz - 6), P(aS0, fb*1.001, cz - 6), P(aS0, fb*1.001, s1), P(aS0 - d, fb*1.001, s1)]) : null;
+          const low = kind === 'tweakervan' ? clipGraphics(g, [P(aS0 - d, fb*1.001, cz - 120), P(aS0, fb*1.001, cz - 120), P(aS0, fb*1.001, s1), P(aS0 - d, fb*1.001, s1)]) : null;
           const IN = data.bayInside || data.rearInside; if(IN) IN(gc, { z: z0, low }); }
         const door = [P(aS1 - d, fo, s0), P(aS0 - d, fo, s0), P(aS0 - d, fo, s1), P(aS1 - d, fo, s1)];
         Q(door, L.body); E(door, trim);
