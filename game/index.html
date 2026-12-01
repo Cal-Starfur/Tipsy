@@ -140507,6 +140507,7 @@ class WorldScene extends Phaser.Scene {
     const shoulderCap = side => { const P = RB ? jointP : pSleeve;
       /* (a maker's pauldron -- Ironclad's plate in his shell, Barrelworks' round joint, bigger: GD_MAKER -- the same cap on the arm's own line, wider and longer) */
       const MK = RB && GD_MAKER[RB.frame], pw = MK && MK.pauldron ? MK.pauldron : 1, PP = MK && MK.pauldronShell ? { c: pSkin.c, dk: pSkin.dk } : P;
+      if(MK && MK.capsule){ const w = build.armW*sleeveW*1.22; ball(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 0.6), w, w, PP.c, PP.dk); return; }   // (Noggin: a round shoulder ball, not a cap -- Sir, 2026-12-01, "make the shoulders round too")
       limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -2*pw), build.armW*sleeveW*1.12/1.06*pw, build.armW*sleeveW*1.12/1.06*pw, PP.c, PP.dk, 0.8, 1, false); };
     const handP = RB ? { c: RB.hand, dk: _pdk(RB.hand, 0.8) } : pSkin, hingeP = RB ? jointP : pSkin;   // (a robot's: dark hands, its joints)
     const elbowZ = shoulderZ - sleeveLen;
