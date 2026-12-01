@@ -140673,7 +140673,6 @@ class WorldScene extends Phaser.Scene {
           limb(aC, [ankle[0] + ub*2.5, ankle[1] + uh*2.5], [ankle[0] + ub*5, ankle[1] + uh*5], kneeW/1.15*k, kneeD/1.15*k, pPants.dk, _pdk(pPants.dk, 0.9), 1, 0, false); }
 
         }
-        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors) ball(aC, [H[0], H[1] - 7], kneeW*2.2, kneeD*2.2, jointP.c, jointP.dk);   // (Bareframe: a big round motor at each hip, below the waist, as drawn -- Sir, 2026-12-01)
         if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].capsule){ const tb = ext(K, H, -5); ball(aC, tb, kneeW*lsT*0.94, kneeD*lsT*0.94, thighC.c, thighC.dk); limb(aC, tb, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, 1, 0); }   // (its thigh's round end above the knee ring)
         else limb(aC, thighBot, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, 1.18, pros || RB ? 0 : 2);
         if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].ribs){ const rib = (P0, P1, w) => { for(const u of [0.22, 0.42, 0.62, 0.82]){ const a0 = [P0[0] + (P1[0] - P0[0])*(u - 0.025), P0[1] + (P1[1] - P0[1])*(u - 0.025)], a1 = [P0[0] + (P1[0] - P0[0])*(u + 0.025), P0[1] + (P1[1] - P0[1])*(u + 0.025)];
@@ -140906,6 +140905,11 @@ class WorldScene extends Phaser.Scene {
         }
       }
       if(!pShirt.tank && !RB && !far) prism(0, 0, build.headR*0.62, build.headR*0.6, shoulderH - 0.5, shoulderH + 1.4, { c: hullTones(pShirt).dk, dk: _pdk(hullTones(pShirt).dk, 0.85) }, { topCol: hullTones(pShirt).mid, edge: false });   // the collar, a crew neck
+      if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors){ const MKh = GD_MAKER[RB.frame], w = build.armW*sleeveW*1.22*(MKh.motor ? MKh.motor*0.85 : 1), zh = hipH - 2.5;
+        /* (Bareframe: its hip motors as its shoulder ones -- the same round motor, a silver hub on the outer face -- at the sides of the pelvis, drawn
+           over the trunk so they show, the far one first: Sir, 2026-12-01, "the hip motors can be like the shoulder ones") */
+        for(const sd of (sees3(1, 0, 0) ? [-1, 1] : [1, -1])){ const ha = sd*(ra*kH*0.9 + w*0.35);
+          ball(ha, [0, zh], w, w, jointP.c, jointP.dk); if(MKh.hub && sees3(sd, 0, 0)) ball(ha + sd*w*0.8, [0, zh], w*0.3, w*0.48, 0x9aa1a9, 0x7d848c); } }
       if(RB){
         if(RB.band != null){ const zA = zm + build.torsoH*0.1, zB = zm + build.torsoH*0.22, kAt = z => kW + (kC - kW)*(z - zm)/(shoulderH - zm), k0 = TS ? kAt(zA)*1.03 : 0.95, k1 = TS ? kAt(zB)*1.03 : 0.95;   // (on a maker's trunk, round it at its own girth)
           if(GD_MAKER[RB.frame] && GD_MAKER[RB.frame].bandHigh){ const zA2 = shoulderH - 5.5, zB2 = shoulderH - 3.5, a0 = kAt(zA2)*1.03, a1 = kAt(zB2)*1.03; prism(0, 0, ra*a0, rb*a0, zA2, zB2, { c: RB.band, dk: _pdk(RB.band, 0.8) }, { noTop: true, n: 12, ring: true, top: a1/a0 }); }   // (Bareframe: its stripe high across the chest)
