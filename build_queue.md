@@ -131,7 +131,7 @@ graph LR
 - [?] `wi-pelican-cantina` Walk-in interior: Pelican Cantina (block 1,6 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=3864,20393&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-tidewater-news` Walk-in interior: Tidewater News (block 1,6 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=3864,20099&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-the-sandpiper-arms` Walk-in interior: The Sandpiper Arms (block 7,4 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=22781,13150&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-saltwater-sweets` Walk-in interior: Saltwater Sweets (block 7,4 edge 0) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-saltwater-sweets` Walk-in interior: Saltwater Sweets (block 7,4 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23126,13150&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-tidewater-clocks` Walk-in interior: Tidewater Clocks (block 7,4 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-breakwater-ironworks` Walk-in interior: Breakwater Ironworks (block 7,4 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-sea-glass-exchange` Walk-in interior: Sea Glass Exchange (block 7,4 edge 1) [docs/kits/walkin-shop-recipe.md]
