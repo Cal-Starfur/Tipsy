@@ -446,9 +446,10 @@
 "title": "Walk-in interior: Tidewater Press",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 1,6 edge 2",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=4591,21160&view=2&hour=12"
 },
 {
 "id": "wi-sandpiper-guest-house",

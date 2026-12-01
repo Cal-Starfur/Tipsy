@@ -125,7 +125,7 @@ graph LR
 - [?] `wi-seabreeze-picture-house` Walk-in interior: Seabreeze Picture House (block 1,6 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=4785,19420&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-the-flats-fire-station` Walk-in interior: The Flats Fire Station (block 1,6 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=5620,20201&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-seabreeze-hats` Walk-in interior: Seabreeze Hats (block 1,6 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=5620,20481&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-tidewater-press` Walk-in interior: Tidewater Press (block 1,6 edge 2) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-tidewater-press` Walk-in interior: Tidewater Press (block 1,6 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=4591,21160&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-sandpiper-guest-house` Walk-in interior: Sandpiper Guest House (block 1,6 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-cove-fish-co` Walk-in interior: Cove Fish Co. (block 1,6 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-pelican-cantina` Walk-in interior: Pelican Cantina (block 1,6 edge 3) [docs/kits/walkin-shop-recipe.md]
