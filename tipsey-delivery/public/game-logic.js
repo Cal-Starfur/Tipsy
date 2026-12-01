@@ -5584,7 +5584,10 @@ const VAN_PAINT = {
             { body: 0x9aa1a6, band: 0x2e3a56 }],
   police:  [{ body: 0xeceef2, bodyDk: 0xc8ccd2, roof: 0xdfe2e7, band: 0x2f3e66, nose: 0x23262e }],
   av:      [{ body: 0xf2f3f1, bodyDk: 0xc9cdd2, roof: 0xe4e7ea, band: 0xff7a1a }],
-  tweaker: [{ body: 0xcfc8b4 }, { body: 0x8f948a }, { body: 0xb8ad94 }]   // (THE TWEAKERS' van: faded white, primer grey, nicotine beige)
+  tweaker: [{ body: 0xcfc8b4 }, { body: 0x8f948a }, { body: 0xb8ad94 },   // (THE TWEAKERS' van: faded white, primer grey, nicotine beige)
+            /* (and a gang a district, a van each -- Sir, 2026-12-01, "they all seem to have the same color van": faded, sun-bleached, as theirs are) */
+            { body: 0x6f8a86 }, { body: 0x8a4a3c }, { body: 0x4c5a72 }, { body: 0x7a7a4a }, { body: 0xb8963e }, { body: 0x6e4a5a },
+            { body: 0x6b5442 }, { body: 0x9aa48a }, { body: 0x3e4a42 }]
 };
 const VAN_KINDS = {
   hiroofvan:     { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "fleet", add: ["band"] },
@@ -120145,6 +120148,16 @@ function twkLook(i, d){
 }
 /* JAILED (Sir, 2026-12-01: "after a rescue that group of tweakers goes to jail that's it for them. That group shouldn't come back"): a gang the
    police took away is gone for good -- its van no longer parked at its lurk, never popping out again -- by its district, saved */
+/* THE DISTRICT'S VAN: its paint seed, so each gang's van is its own colour (VAN_PAINT.tweaker, picked by the seed in drawVan) -- the Flats' as it
+   was; the rest each a different one, in turn round the palette */
+function twkVanSeed(d){
+  const C = twkVanSeed._c || (twkVanSeed._c = {}); if(C[d] != null) return C[d];
+  /* (drawVan picks by mulberry32(seed ^ 0x9c31)) */
+  const PAL = VAN_PAINT.tweaker, pick = sd => Math.floor(mulberry32((sd ^ 0x9c31) >>> 0)()*PAL.length), was = [0xcfc8b4, 0x8f948a, 0xb8ad94][Math.floor(mulberry32((0x7e3e ^ 0x9c31) >>> 0)()*3)];
+  const i0 = PAL.findIndex(q => q.body === was), want = (i0 + (d || 0)*5) % PAL.length;   // (5: coprime with the palette's 12 -- every district a new one)
+  let sd = 0x7e3e; for(let k = 0; k < 5000 && pick(sd) !== want; k++) sd = (0x7e3e + (k + 1)*7919) >>> 0;
+  return (C[d] = sd);
+}
 function twkJailed(L){ return !!(L && typeof tpProfile !== 'undefined' && tpProfile && (tpProfile.twkJailed || []).includes(L.d)); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
@@ -121661,17 +121674,18 @@ function twkFrontQueue(scene, queuePerson){
    Gideon walking home; the SOS rings */
 function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   const R = TWK, now = scene.time.now;
+  const gd = R.lurk ? R.lurk.d : 0;   // (the gang out now: its van's own paint, twkVanSeed)
   twkJunkQueue(scene, queuePerson);                                             // (their yard: THE TWEAKERS' YARD)
   twkFrontQueue(scene, queuePerson);                                            // (and its front as the room has it, while he is in it)
-  const parked = (x, y, fd) => queuePerson(x, y, g => scene.bcDraw(g, "twkvan|" + Math.round(x) + "," + Math.round(y) + "|" + fd, x, y, gg => scene.drawProp(gg, "tweakervan", x, y, 0, fd, 0, 0, 0x7e3e)));
+  const parked = (x, y, fd, d) => queuePerson(x, y, g => scene.bcDraw(g, "twkvan|" + (d || 0) + "|" + Math.round(x) + "," + Math.round(y) + "|" + fd, x, y, gg => scene.drawProp(gg, "tweakervan", x, y, 0, fd, 0, 0, twkVanSeed(d))));
   for(const L of twkLurks(scene)){
     if(L === R.lurk || twkJailed(L)) continue;   // (a jailed gang's van gone from its kerb)
-    const P = L.plan.P; if(scene.visProp("tipseyvan", P.x, P.y, 0)) parked(P.x, P.y, L.plan.fd);
+    const P = L.plan.P; if(scene.visProp("tipseyvan", P.x, P.y, 0)) parked(P.x, P.y, L.plan.fd, L.d);
   }
   const v = R.plan ? twkVanAt(now) : null;
   { const Gd = R.house && R.house.garage, gu = R.gdoor || 0;
     if(Gd && (gu > 0.001 || (v && v.clip)) && scene.visProp("car", Gd.mouth.x, Gd.mouth.y)){
-      const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: 0x7e3e, pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28, slide: v.slide || 0, rear: v.slide || 0 }),
+      const tr = v && (v.clip || R.inGarage) ? { kind: 'tweakervan', colorSeed: twkVanSeed(gd), pose: () => ({ x: v.x, y: v.y, fc: v.fdir, trS: (v.wheel || 0)/0.28, slide: v.slide || 0, rear: v.slide || 0 }),
         /* (Tipsey while he is still in the garage, behind its door line: drawn with the van, through the opening -- queued on his own he was under
            the garage's front, Sir 2026-11-30, "the garage is drawing over tipsey as he exits") */
         inside: (gc, tt) => { const T = twkTipAt(tt || now); if(T && !T.inVan && twkInGarage(T)) scene.drawTipseyParked(gc, T.x, T.y, T.th, T.z, T.moving ? { t: tt || now } : null);
@@ -121692,13 +121706,13 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
         const Wp = ([a, o]) => ({ x: x + a*ch - sg*o*sh, y: y + a*sh + sg*o*ch }), hp = Wp(DW.hinge), tp = Wp(DW.tip);
         const near = (eb > 0 ? 1 : -1) === sg, hi = hp.x + hp.y >= tp.x + tp.y, m = near ? (hi ? hp : tp) : (hi ? tp : hp), e = near ? 0.5 : -0.5;
         vd[key] = amt; vd[okey] = {}; dAts.push({ x: m.x + e, y: m.y + e, okey }); }
-      queuePerson(x, y, (g, tt) => scene.drawProp(layerFor(x, y), "tweakervan", x, y, tt || now, fd, 0, v.wheel || 0, 0x7e3e, vd));
-      for(const dA of dAts) queuePerson(dA.x, dA.y, (g, tt) => { if(!vd[dA.okey].fn) scene.vehDoorPrime("tweakervan", x, y, 0, tt || now, fd, v.wheel || 0, 0x7e3e, vd);
+      queuePerson(x, y, (g, tt) => scene.drawProp(layerFor(x, y), "tweakervan", x, y, tt || now, fd, 0, v.wheel || 0, twkVanSeed(gd), vd));
+      for(const dA of dAts) queuePerson(dA.x, dA.y, (g, tt) => { if(!vd[dA.okey].fn) scene.vehDoorPrime("tweakervan", x, y, 0, tt || now, fd, v.wheel || 0, twkVanSeed(gd), vd);
         if(vd[dA.okey].fn) vd[dA.okey].fn(layerFor(dA.x, dA.y)); });
     }
-    else if(v.parked && sl <= 0.001 && rr <= 0.001) parked(x, y, fd);
+    else if(v.parked && sl <= 0.001 && rr <= 0.001) parked(x, y, fd, gd);
     /* (the rear doors open on the street: Tipsey in the load bay, seen through them -- twkTipInVan) */
-    else queuePerson(x, y, (g, tt) => scene.drawProp(layerFor(x, y), "tweakervan", x, y, tt || now, fd, 0, v.wheel || 0, 0x7e3e, { slideOpen: sl, rearOpen: rr,
+    else queuePerson(x, y, (g, tt) => scene.drawProp(layerFor(x, y), "tweakervan", x, y, tt || now, fd, 0, v.wheel || 0, twkVanSeed(gd), { slideOpen: sl, rearOpen: rr,
       rearInside: rr > 0.001 ? (gc, b) => twkTipInVan(scene, gc, b) : null }));
   }
   for(const m of R.gang){
