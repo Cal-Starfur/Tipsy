@@ -122396,7 +122396,7 @@ function twkCruiseTick(scene, now, dt){
     if(twkJailed(L) || (L === R.lurk && R.stage !== 'pull')) continue;   // (the gang out on a run: the run has its van)
     if(!L.cr){ L.cr = { ph: 'park', until: now + rnd(...TWK_CRUISE.startMs) }; continue; }
     const C = L.cr;
-    if(C.ph === 'park' && C.until === Infinity && L !== R.lurk) C.until = now + rnd(...TWK_CRUISE.pauseMs);   // (its run over: back on the prowl)
+    if(C.ph === 'park' && C.until === Infinity && L !== R.lurk && L !== R.lurkHold) C.until = now + rnd(...TWK_CRUISE.pauseMs);   // (its run over: back on the prowl)
     if(C.ph === 'park'){ if(now < C.until) continue;
       const to = twkCruiseDest(scene, L), pts = to && rescueRoute(grid, L.plan, to);
       if(!pts){ C.until = now + 1500; continue; }
@@ -123159,10 +123159,13 @@ function twkBrawl(){
         if(q !== 'lurk') R.cruiseOff = true;   // (the fight's links: the gang at its spot, to be taken straight off)
         const L = twkLurks(s).find(q => !twkJailed(q));   // (a gang still out: one jailed is gone for good)
         /* (the lurk: along the pavement from the van's door, past where they see him, facing it -- his own to drive in) */
-        if(L && q === 'lurk'){ L.cr = { ph: 'park', until: s.time.now + 20000 };   // (sat there a while for him to drive in to -- then it prowls)
-          const d = TWK_CFG.see + 300, x = L.door.x - L.door.T.x*d, y = L.door.y - L.door.T.y*d; owStandUpAt(s, x, y, Math.atan2(L.door.T.y, L.door.T.x)); return; }
+        /* (the van parked where it stands -- mid-drive it is set down at the kerb it was making for -- and held there till he comes to it: the gangs
+           prowl the whole district now, so the link holds this one for him, TWK.lurkHold) */
+        if(L && q === 'lurk'){ L.cr = { ph: 'park', until: Infinity }; L.door = twkDoorOf(L.plan.P, L.plan.fd); TWK.lurkHold = L;
+          const d = TWK_CFG.see + 150, x = L.door.x - L.door.T.x*d, y = L.door.y - L.door.T.y*d; owStandUpAt(s, x, y, Math.atan2(L.door.T.y, L.door.T.x)); if(typeof zoomSet === 'function') zoomSet(2); return; }   // (just past where they see him, at view 2: the van in sight)
         if(L) owStandUpAt(s, L.door.x + 200, L.door.y + 200, 0); return; }
-      if(q === 'lurk') return;   // (from there, his own)
+      if(q === 'lurk'){ const H = R.lurkHold; if(H && R.stage === 'idle' && H.cr && H.cr.ph === 'park') H.cr.until = Infinity;   // (held till they have popped for him)
+        else if(H && R.stage !== 'idle'){ R.lurkHold = null; } return; }   // (from there, his own)
       if(R.stage !== last){ last = R.stage; soT = 0; }
       if(R.stage === 'away' && R.route && q !== 'drive' && now - R.t0 < R.route.ms - 200) R.t0 = now - R.route.ms + 100;   // (the drive skipped)
       else if((R.stage === 'garage' || R.stage === 'sos') && document.body.classList.contains('tpGarage')) window.garageClose();
