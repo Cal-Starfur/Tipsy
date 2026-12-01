@@ -2181,7 +2181,7 @@ const GD_FRAMES = {
   ironclad: { torsoW: 1.08, torsoD: 1.15, hipW: 1.25, armW: 1.15, legW: 1.2, headR: 0.82, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
   silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 0.95, legH: 1.15, torsoH: 0.82 },    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.5, armW: 1.25, legW: 1.12, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
-  barrel:   { torsoW: 0.86, torsoD: 0.8, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
+  barrel:   { torsoW: 0.7, torsoD: 0.68, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
   stilt:    { torsoW: 0.95, torsoD: 1.0, hipW: 1.6, armW: 0.75, legW: 0.7, headR: 1.0, legH: 1.3, torsoH: 0.7 }      // (the walker: a box on bird legs)
 };
 /* THE MAKERS (Sir, 2026-11-30: "none of these are convincing me they are from different companies ... i thought you looked up some different bots";
@@ -2217,7 +2217,7 @@ const GD_MAKER = {
   ironclad: { head: 'ring', pauldron: 1.25, blocks: [['hip', -5, 3, 0.95, 0.9, 'joint'], ['waist', 3, 'zm+2', 0.72, 0.78, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 1.0, 'shell'], ['panel', 'sh-9', 'sh-1.5', 0.8, 1.02, 'light']] },
   silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
   noggin:   { face: 'eyes', body: 'display', capsule: true },
-  barrel:   { head: 'cube', hipMotors: true, capsule: true, motor: 1.9, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', -5, 0, 0.62, 0.7, 'joint'], ['taper', 0, 'sh', 0.66, 1.06, 'shell']], { depth: 0.72 }) },   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
+  barrel:   { head: 'cube', hipMotors: true, capsule: true, motor: 1.9, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', -5, 0, 0.62, 0.7, 'joint'], ['taper', 0, 'sh', 0.62, 0.9, 'shell']], { depth: 0.72 }) },   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
   stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', blocks: [['hip', -4, 4, 0.78, 0.75, 'joint'], ['box', 4, 'sh-4', 1.0, 0.82, 'shell'], ['top', 'sh-4', 'sh', 1.0, 0.82, 'joint']] }
 };
 const GD_BUILD_OF = new Map();
