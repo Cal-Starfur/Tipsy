@@ -113630,9 +113630,19 @@ function twkGrab(scene, ow, first){
   /* IN AT THE REAR DOORS (Sir, 2026-11-30: "they load tipsey into the van but it has no interior for him to be loaded into.. lets have them load him
      in the back door"): carried round to the van's tail -- a step back off it, then up to it -- its rear doors swung open by the third, who runs
      on ahead to them (twkTail; R.rearTo) */
-  const Tl = twkTail(), to = Tl ? Tl.out : { x: D.x, y: D.y }, back = Tl ? Tl.back : null, w = twkAround({ x: ow.px, y: ow.py }, (back || to).x, (back || to).y);
-  const pts = [{ x: ow.px, y: ow.py }].concat(w.x !== (back || to).x || w.y !== (back || to).y ? [w] : [], back ? [back] : [], [to]);
+  const Tl = twkTail(), to = Tl ? Tl.out : { x: D.x, y: D.y }, back = Tl ? Tl.back : null;
+  /* (wide of the van, so the carriers either side of him clear it too -- the one on the van's side walked through it, Sir 2026-12-01: out from
+     its flank to a lane a carrier's width clear, along that past its tail, round behind it, then up to the doors) */
+  let pts;
+  if(Tl){ const P = R.plan.P, T = Tl.T, n = Tl.n, hl = CARC.len/2, hw = CARC.wid/2, clr = hw + TWK_CFG.flank + 30;
+    const rel = q => ({ a: (q.x - P.x)*T.x + (q.y - P.y)*T.y, b: (q.x - P.x)*n.x + (q.y - P.y)*n.y }), at = (a, b) => ({ x: P.x + T.x*a + n.x*b, y: P.y + T.y*a + n.y*b });
+    const q = rel({ x: ow.px, y: ow.py }), sb = q.b >= 0 ? 1 : -1, path = [{ x: ow.px, y: ow.py }];
+    if(Math.abs(q.a) < hl + clr && Math.abs(q.b) < clr) path.push(at(q.a, sb*clr));                      // (out from its flank first)
+    if(q.a > -(hl + clr)) path.push(at(-(hl + clr), sb*clr));                                              // (along, past its tail)
+    path.push(at(-(hl + 110), 0), to); pts = path; }
+  else { const w = twkAround({ x: ow.px, y: ow.py }, to.x, to.y); pts = [{ x: ow.px, y: ow.py }].concat(w.x !== to.x || w.y !== to.y ? [w] : [], [to]); }
   if(Tl){ R.holdAt = Tl.side; R.rearTo = 1; }
+  R.slideTo = 0;   // (the side door shut now, if the grab came before it had: it stood open all through the loading, Tipsey seen through it)
   const sorted = R.gang.filter(m => m.on).sort((a, b) => Math.hypot(a.x - ow.px, a.y - ow.py) - Math.hypot(b.x - ow.px, b.y - ow.py));
   twkTakeHim(R, [sorted[0] || first, sorted[1]].filter(Boolean), pts, { x: ow.px, y: ow.py, yaw: ow.yaw, z: 0 });
   R.carryDone = () => { R.stage = 'load'; R.t0 = scene.time.now; };
@@ -113727,7 +113737,10 @@ function twkCarryTick(scene, ow, now, dt){
     /* (either side of him across the way he is going now, turning with it round a corner: fixed to the first leg, one ended up inside the van at its tail) */
     { const q2 = polyAt(H.pts, Math.min(1, k + 0.02)), q0 = k > 0.98 ? polyAt(H.pts, k - 0.02) : q, dx = (k > 0.98 ? q.x - q0.x : q2.x - q.x), dy = (k > 0.98 ? q.y - q0.y : q2.y - q.y), L = Math.hypot(dx, dy);
       if(L > 0.01){ const tx = -dy/L*C.flank, ty = dx/L*C.flank; for(const m of carriers){ const sd = m.carry.sd || 1, cx = tx*sd, cy = ty*sd; m.carry.x += (cx - m.carry.x)*Math.min(1, dt/200); m.carry.y += (cy - m.carry.y)*Math.min(1, dt/200); } } }
-    for(const m of carriers){ m.x = H.x + m.carry.x; m.y = H.y + m.carry.y; m.mv = k < 1; m.th = Math.atan2(H.y - m.y, H.x - m.x); m.reach = [30, 70 + H.z]; }
+    for(const m of carriers){ m.x = H.x + m.carry.x; m.y = H.y + m.carry.y; m.mv = k < 1; m.th = Math.atan2(H.y - m.y, H.x - m.x); m.reach = [30, 70 + H.z];
+      /* (a carrier whose side is in something -- the van, a post: behind him instead, holding on from there) */
+      if(twkBlocked(scene, m.x, m.y, 10)){ const q2 = polyAt(H.pts, Math.max(0, k - 0.02)), dx = H.x - q2.x, dy = H.y - q2.y, L = Math.hypot(dx, dy) || 1;
+        m.x = H.x - dx/L*C.flank; m.y = H.y - dy/L*C.flank; m.th = Math.atan2(H.y - m.y, H.x - m.x); } }
     if(k >= 1){ for(const m of carriers) m.reach = null; const f = R.carryDone; R.carryDone = null; if(f) f(); return; }
   }
   /* the one not carrying: on ahead to the door, holding it */
