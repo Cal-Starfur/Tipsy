@@ -49454,6 +49454,17 @@ function cfStrayHood(grid, hood){
    cull uses) of a world point. R is padded by the half-length of a
    frontage so an edge whose MIDPOINT is out of range but whose far end
    is not still gets materialized. */
+function cfTwkNoBot(pr){ if(pr.type !== 'robot' || typeof TWK === 'undefined') return false;
+  /* (the house found here if no run has found it yet: the blocks' pictures are cached once, at the first look) */
+  let Hd = TWK.hide; if(!Hd && typeof twkHideout === 'function' && typeof scn === 'function'){ const sc = scn(); if(sc && sc.route) try { Hd = twkHideout(sc); } catch(e){ Hd = null; } }
+  if(!Hd || !Hd.house) return false;
+  const G = Hd.house.gate, R = 1400;
+  if(pr.wx != null && Math.abs(pr.wx - G.x) + Math.abs(pr.wy - G.y) < R) return true;
+  /* (a roving one by where it is now, along its walk -- it strolls up to ~3,000 off its anchor) */
+  if(pr.roving && !pr.knocked && typeof robotSpotAt === 'function' && typeof hazSpotWorld === 'function'){ const sc = typeof scn === 'function' ? scn() : null;
+    const sp = robotSpotAt(sc ? (sc._matT !== undefined ? sc._matT : sc.time.now) : 0, pr), w = sp && hazSpotWorld(pr, sp.a || 0, sp.b || 0);
+    if(w && Math.abs(w.x - G.x) + Math.abs(w.y - G.y) < R) return true; }
+  return false; }   // (cityFurnitureNear's, the blocks' own draw, and the route's hazards)
 function cityFurnitureNear(grid, x, y, R, out, contact = false){
   out = out || [];
   out.length = 0;
@@ -49464,6 +49475,9 @@ function cityFurnitureNear(grid, x, y, R, out, contact = false){
   for(const ent of ents){
     for(const pr of cityFurnitureForEdgeCached(grid, ent)){
       if(pr.taken) continue;                                    // ridden off by a SEEKER
+      /* (no delivery robot of the city's parked or roving by the Tweakers' house -- Sir, 2026-12-01, "lets get rid of this bot from here": one
+         stood at their gate, a second Tipsey at the scene of the standoff, the fight and his rescue) */
+      if(cfTwkNoBot(pr)) continue;
       if(Math.abs(pr.wx - x) + Math.abs(pr.wy - y) <= R){ out.push(pr); continue; }
       /* A WALKER IS NOT AT ITS ANCHOR. City walkers (people, dogs, roving
          robots) stroll the whole frontage -- up to ~3,000 units from the
@@ -133667,6 +133681,7 @@ class WorldScene extends Phaser.Scene {
     const hazVQ = [];
     for(const hz of r.hazards){
       if(GROUND_KINDS[hz.type] || hz.taken) continue;            // (a scooter ridden off by a SEEKER)
+      if(hz.type === 'robot' && cfTwkNoBot(hz)) continue;           // (none by the Tweakers' house)
       const wp = worldOf(hz.s + (hz.slide || 0), hazardOffset(hz) + (hz.slideB || 0));
       /* a fallen/falling scooter (phi>0) reaches out along its own
          local a-axis well past its single anchor point once laid
@@ -141029,7 +141044,7 @@ class WorldScene extends Phaser.Scene {
     const t = this._matT !== undefined ? this._matT : this.time.now;
     for(let fi = 0; fi < 4; fi++){
       for(const cp of cityFurnitureForEdgeCached(grid, { blk, fi })){
-        if(GROUND_KINDS_CF[cp.type] || cp.taken) continue;
+        if(GROUND_KINDS_CF[cp.type] || cp.taken || cfTwkNoBot(cp)) continue;
         /* taken by the daily seed (stage 4): it is in route.hazards now
            and the rail pass draws it, with the full interaction state
            that comes with being there. Drawing it here as well would
