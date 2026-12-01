@@ -21274,7 +21274,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -32985,6 +32985,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Cove Butchers Interior':       { by: ['till', 'block', 'mince'], who: 'Jen', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Seabreeze Fabrics Interior':   { by: ['till', 'cut', 'bolts'], who: 'Maeve', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Lagoon Kite Co. Interior':     { by: ['till', 'bench', 'floor'], who: 'Ana', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Breakwater Bait & Tackle Interior': { by: ['till', 'bench', 'floor'], who: 'Morag', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -41413,6 +41414,193 @@ walkinLife(LK_IN.name, { keep: [[146, 272, 0, 2000]], looks: [
   { id: 'socks', spots: [[660, 390, -Math.PI/4]] },
   { id: 'till', spots: [[60, 296, -Math.PI/2], [110, 296, -Math.PI/2]] },
 ], browseNext: lkBrowseNext, pose: lkPose, drawState: lkDrawState });
+/* ==================== BREAKWATER BAIT & TACKLE, WALK-IN (wi-breakwater-bait-tackle; the room: the LIB entry 'Breakwater Bait & Tackle Interior') ====================
+   The Flats' bait and tackle shop on block 7,5's north edge, between Lagoon Kite Co. and Pelican Shoe Repair (its front faces north, away from the
+   camera: the street sees its back) -- sage green with cream trim, rods racked in the window over a red tackle-box ledge. Built by the shop recipe
+   (docs/kits/walkin-shop-recipe.md, W33), the kite shop's way next door: the exterior unchanged but for its door -- its volume with the doorway
+   open through its front wall (vol.opens), the door kit's pair 80 across ('six', in the shop's cream) on the old door's middle at a 143.5..223.5,
+   the band cut round it (flatsShop's bandCut); he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, which stands full height (walkinRoom's gapsN); from inside the door is the away
+   door's (walkinAwayDoor), whole. Its window faces away too: seen from inside at its own place on the north wall.
+   BIGGER INSIDE THAN OUT (W31): the door is near the shop's east end, so the room runs back south from the front into the block, west over Lagoon
+   Kite Co. and east over Pelican Shoe Repair, short of Driftwood Antiques on the corner -- 800 x 670 on its own square at x0 1760000; what it
+   covers is drawn under it while he is inside.
+   Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 433.6..537.6 in it; the window a 265..415 */
+const BWT_IN = { name: 'Breakwater Bait & Tackle Interior', x0: 1760000, y0: 400000, WALL: 30/1.3, BACK: -700/1.3, H: 300, LH: 66,
+  DOOR: [143.5, 223.5], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [14, 129], WZ: [22, 104] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+BWT_IN.A0 = -190; BWT_IN.A1 = BWT_IN.A0 + 800/1.3;
+BWT_IN.ra = la => (la - BWT_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's a
+const BWT_PLAN = walkinDefine({ name: BWT_IN.name, from: 'Breakwater Bait & Tackle', x0: BWT_IN.x0, y0: BWT_IN.y0,
+  lab: [BWT_IN.A0, BWT_IN.A1, BWT_IN.BACK, -BWT_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (BWT_IN.DOOR[0] + BWT_IN.DOOR[1])/2, b: 0, half: (BWT_IN.DOOR[1] - BWT_IN.DOOR[0])/2*1.3, side: 'n', top: BWT_IN.DOORZ },
+  H: BWT_IN.H, LH: BWT_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the north pavement, along it west past the kite shop and the fabric
+     shop round the corner, or east past the cobbler -- the kite shop's next door) */
+  street: { to: [0, -184], routes: [[[-830, -184], [-2930, -184]], [[900, -184], [3000, -184]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[BWT_IN.DOOR[0], 0], [BWT_IN.DOOR[1], 0]], z: [0, BWT_IN.DZ] }] });
+/* (W31: what it covers -- the kite shop, the cobbler -- and what stands over it on screen: the block's other rows) */
+POCKETS[POCKETS.length - 1].ghosts = ['Lagoon Kite Co.', 'Pelican Shoe Repair', 'Seabreeze Fabrics', 'Marina Travel', 'Sandpiper Frames', 'Tidewater Wine Merchant', 'Low Tide Tacos', 'Palmline Motors', 'Driftwood Antiques', 'Marina Tailors', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE HALDANES, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's sage and cream, oilskin yellow and harbour navy. Morag, who keeps
+   the keys and the till (a red-brown bun, a cream fisherman's jumper under a sage tabard); her father Angus, who spools the reels and mends
+   the rods at the bench (a white beard, a navy beanie, a navy jumper under a canvas apron); her son Callum on the floor -- the bait tanks, the
+   lure wall, the rods, the freezer (cropped fair hair, an oilskin-yellow tee under a sage tabard, wellies). The customers are the street's own
+   (look: 'visitor') */
+const BWT_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x2e2622, dk: 0x1c1612 };
+  return {
+    morag:  { build: PEOPLE_BUILD[1], skin: { c: 0xe2b28e, dk: 0xbe9270 }, hair: H(0x8a3e22, 'bun'), shirt: C(0xf0e6cc), pants: C(0x34404a), shoe: dark, uniform: { vest: C(0x5f7a62), shoeKind: 'flat' } },
+    angus:  { build: PEOPLE_BUILD[0], skin: { c: 0xd8a07c, dk: 0xb4805e }, hair: H(0xe8e4dc, 'crop'), shirt: C(0x26324a), pants: C(0x4a4640), shoe: dark, uniform: { vest: C(0xc8b48a), beanie: C(0x22304a), beard: 0xe8e4dc, shoeKind: 'boot' } },
+    callum: { build: PEOPLE_BUILD[0], skin: { c: 0xe6b894, dk: 0xc29674 }, hair: H(0xd8b070, 'crop'), shirt: C(0xf2c230), pants: C(0x3a4a5a), shoe: { c: 0x2f4632, dk: 0x1e2e20 }, uniform: { vest: C(0x5f7a62), shoeKind: 'boot' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (a bait shop's): one or two of its corners -- the rod rack, the lure wall, the live-bait tanks, the bait fridge, the tackle
+   table, the freezer -- and one thing chosen there (or only looking: one in six); then the till to pay Morag; and out with it -- a rod in its
+   sleeve along the arm, a card of lures, a bag of live bait, a tub of worms, a little tackle box, a frozen pack of squid */
+const BWT_SHOW = ['rods', 'lures', 'tanks', 'fridge', 'table', 'freezer'];
+const BWT_BUY = { rods: 'rod', lures: 'card', tanks: 'bag', fridge: 'tub', table: 'box', freezer: 'frozen' };
+function bwtSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up -- the hull's), a real size against them: the rod in its
+   cloth sleeve carried upright along the arm; the blister card of lures; the clear bag of live bait in its water, tied at the top; the tub of
+   worms with its lid; the little red tackle box by its handle; the frozen squid in its pack; Angus's reel; Callum's bait bucket */
+function bwtHold(s){
+  if(s._bwtH && s._bwtH.v === s.visit) return s._bwtH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = bwtSeed(s), CL = [0x2f6b8a, 0x5f7a62, 0x8a5a2b, 0x26324a, 0xc94f3a, 0x3a3a40];
+  const c1 = CL[seed % 6];
+  return (s._bwtH = { v: s.visit,
+    /* the rod in its sleeve, held upright at their side: the sleeve, its cord tie, the butt's cap under the hand */
+    rod: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.2, x + 1.2, f - 1.2, f + 1.2, h - 8, h + 46), c1);
+      hull(g, at, box(x - 1.3, x + 1.3, f - 1.3, f + 1.3, h + 40, h + 42), 0xefe6cf);
+      hull(g, at, box(x - 1.3, x + 1.3, f - 1.3, f + 1.3, h - 10, h - 7), 0x2a2a2e); },
+    /* a blister card of lures: the card, its coloured header, the lure in its bubble */
+    card: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
+      hull(g, at, box(x - 0.4, x + 0.4, f - 4, f + 4, h - 1, h + 11), 0xf4f2ec);
+      hull(g, at, box(x - 0.5, x + 0.5, f - 4, f + 4, h + 8, h + 11), 0xc94f3a);
+      hull(g, at, box(x - 1, x + 1, f - 2.4, f + 2.4, h + 2, h + 5.4), 0x9ad0e0); },
+    /* the bag of live bait: the water in it (a pale blue drop), the tie at its neck */
+    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 3.2, x + 3.2, f - 3.2, f + 3.2, h - 10, h - 3), 0x9ac8d8);
+      hull(g, at, box(x - 1.2, x + 1.2, f - 1.2, f + 1.2, h - 3, h + 0.6), 0xd8eaf0);
+      hull(g, at, box(x - 1.4, x + 1.4, f - 1.4, f + 1.4, h - 0.6, h + 0.8), 0xc94f3a); },
+    /* the tub of worms, its lid, the label round it */
+    tub: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1] - 2;
+      hull(g, at, box(x - 2.6, x + 2.6, f - 2.6, f + 2.6, h, h + 4.4), 0xf4f2ec);
+      hull(g, at, box(x - 2.7, x + 2.7, f - 2.7, f + 2.7, h + 1.2, h + 3), 0x5f7a62);
+      hull(g, at, box(x - 2.8, x + 2.8, f - 2.8, f + 2.8, h + 4.4, h + 5.4), 0x2f4632); },
+    /* the little tackle box by its handle at their side */
+    box: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 2.2, x + 2.2, f - 6, f + 6, h - 9, h - 2), 0xc94f3a);
+      hull(g, at, box(x - 2.3, x + 2.3, f - 6.1, f + 6.1, h - 4, h - 3), 0x8f3527);
+      hull(g, at, box(x - 0.5, x + 0.5, f - 2.5, f + 2.5, h - 2, h + 0.4), 0x2a2a2e); },
+    /* a frozen pack of squid: the white tray, the blue band */
+    frozen: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1] - 1;
+      hull(g, at, box(x - 3.6, x + 3.6, f - 2.4, f + 2.4, h, h + 2.2), 0xe8eef2);
+      hull(g, at, box(x - 3.7, x + 3.7, f - 1, f + 1, h + 0.2, h + 2.4), 0x2f6b8a); },
+    /* Angus's reel: the body, the spool of line, the handle */
+    reel: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
+      hull(g, at, box(x - 1.6, x + 1.6, f - 2.4, f + 2.4, h - 1, h + 3), 0x3a3a40);
+      hull(g, at, box(x - 2.2, x + 2.2, f + 1.6, f + 4.4, h - 1.4, h + 3.4), 0xd8dcdc);
+      hull(g, at, box(x - 0.4, x + 0.4, f - 0.5, f + 0.5, h + 3, h + 6), 0x2a2a2e); },
+    /* Callum's bait bucket: a white bucket by its handle */
+    bucket: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 4, x + 4, f - 4, f + 4, h - 13, h - 3), 0xf2f2ee);
+      hull(g, at, box(x - 4.1, x + 4.1, f - 4.1, f + 4.1, h - 4.5, h - 3), 0x2f6b8a);
+      hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h - 3, h + 0.5), 0x5a5e64); } });
+}
+function bwtBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && BWT_SHOW.includes(m.look) && !m.path && !m.buy && bwtSeed(s) % 6) m.buy = BWT_BUY[m.look];          // (one chosen at the first -- or only looked)
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !(m.n === 2 && m.buy && rnd() < 0.55)){ const ids = BWT_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 3500 + rnd()*4500; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 3400 + rnd()*2400; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the rod upright at their side; the card, the tub, the pack up before them; the bag and the box by the hand) */
+function bwtCarry(P, m, H){
+  const k = m.buy;
+  if(k === 'rod'){ P.lift = [0.1, 0.18]; P.bend = [0.25, 0.7]; }
+  else if(k === 'card' || k === 'tub' || k === 'frozen'){ P.lift = [0.1, 0.3]; P.bend = [0.25, 1.1]; }
+  else { P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; }
+  P.hold = H[k];
+}
+function bwtPose(s, m, now, P){
+  const H = bwtHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Morag at the till: both hands on the glass, now and then ringing one up */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.8) > 0.45){ const w = Math.sin(now*0.011); P.lift = [0.28, 0.38 + 0.05*w]; P.bend = [1.0, 0.78]; P.headTilt = 0.3; }
+      return; }
+    /* Angus at the bench: winding line onto a reel at the spooler (one hand on the crank going round), then a rod's guide looked along;
+       at the tackle table, the trays put straight */
+    if(s.id === 'bench' && m.work && !m.path){
+      if(ti === 2){ const w = Math.sin(now*0.003); P.lift = [0.24 + 0.04*w, 0.26 - 0.04*w]; P.bend = [1.0, 1.0]; P.headTilt = 0.45; P.headTurn = 0; return; }
+      const u = (now*0.0006) % 1;
+      if(u < 0.7){ const w = now*0.008; P.lift = [0.26, 0.3 + 0.06*Math.sin(w)]; P.bend = [1.0, 0.9 + 0.12*Math.cos(w)]; P.headTilt = 0.45; P.headTurn = 0; return; }
+      P.lift = [0.3, 0.42]; P.bend = [0.9, 0.7]; P.headTilt = 0.1; P.headTurn = 0; P.hold = H.reel; return; }
+    if(s.id === 'bench'){ P.lift = [0.1, 0.2]; P.bend = [0.2, 0.9]; P.hold = H.reel; return; }
+    /* Callum: at the tanks bent over them with the net (a slow dip and lift); at the lure wall, the rods and the freezer a reach, one put
+       straight */
+    if(s.id === 'floor' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.0026); P.lift = [0.3 + 0.08*w, 0.34 + 0.08*w]; P.bend = [0.7, 0.7]; P.headTilt = 0.5; P.headTurn = 0; return; }
+      if(ti === 3){ const w = Math.sin(now*0.003); P.lift = [0.22 + 0.05*w, 0.26 - 0.05*w]; P.bend = [0.8, 0.8]; P.headTilt = 0.5; P.headTurn = 0; return; }
+      const w = Math.sin(now*0.003 + ti); P.lift = [0.45 + 0.15*w, 0.5 + 0.12*w]; P.bend = [0.5, 0.5]; P.headTilt = -0.15; P.headTurn = 0; return; }
+    if(s.id === 'floor'){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.bucket; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at the rods, the lures, the tanks, the fridge, the table, the freezer: a reach to it once (a rod's blank flexed, a card turned over, the
+     lid lifted), then a look along it */
+  if(m.look && BWT_SHOW.includes(m.look) && !m.path){
+    if(since < 1600){ const k = Math.sin(Math.PI*since/1600), hi = m.look === 'rods' || m.look === 'lures' || m.look === 'fridge'; P.lift = [0.1, (hi ? 0.6 : 0.36)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = hi ? -0.15 : 0.35; P.headTurn = 0; return; }
+    P.headTilt = m.look === 'rods' || m.look === 'lures' ? -0.15 : 0.3; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(held) bwtCarry(P, m, H); return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(held) bwtCarry(P, m, H); return; }
+  if(held){ bwtCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function bwtDrawState(s, m, now, q){
+  if(m.moving){ const H = bwtHold(s);
+    /* (out of the door with what they paid for -- back on its hook if not; Angus's reel and Callum's bucket as they go) */
+    if(s.look === 'visitor'){ if(m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; bwtCarry(P, m, H); q.pose = P; } }
+    else if(s.id === 'bench') q.pose = { lift: [0.1, 0.2], bend: [0.2, 0.9], hold: H.reel };
+    else if(s.id === 'floor') q.pose = { lift: [0.08, 0.1], bend: [0.2, 0.3], hold: H.bucket }; }
+}
+walkinStaff(BWT_IN.name, [
+  { id: 'till', role: 'shopkeeper', seed: 0x1b701, lookFn: () => BWT_FAMILY.morag, fixed: true, keys: true, posts: [[210, 146, Math.PI/2, 9000, true], [290, 146, Math.PI/2, 6000, true]] },
+  { id: 'bench', role: 'reel and rod man', seed: 0x1b702, lookFn: () => BWT_FAMILY.angus, posts: [[200, 504, Math.PI/2, 14000, true], [320, 504, Math.PI/2, 10000, true], [280, 290, Math.PI/2, 5000, true]] },
+  { id: 'floor', role: 'shop assistant', seed: 0x1b703, lookFn: () => BWT_FAMILY.callum, posts: [[690, 194, Math.PI/2, 9000, true], [680, 96, -Math.PI/2, 7000, true], [110, 96, -Math.PI/2, 6000, true], [112, 486, Math.PI, 6000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x1b711, look: 'visitor', life: 'browse', only: BWT_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x1b712, look: 'visitor', life: 'browse', only: BWT_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x1b713, look: 'visitor', life: 'browse', only: BWT_SHOW },
+]);
+/* (kept: the door's lane, door to south wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(BWT_IN.name, { keep: [[421, 550, 0, 2000]], looks: [
+  { id: 'rods', spots: [[60, 96, -Math.PI/2], [170, 92, -Math.PI/2]] },
+  { id: 'lures', spots: [[610, 100, -Math.PI/2], [760, 100, -Math.PI/2]] },
+  { id: 'tanks', spots: [[640, 330, -Math.PI/2], [740, 330, -Math.PI/2]] },
+  { id: 'fridge', spots: [[104, 330, Math.PI]] },
+  { id: 'table', spots: [[230, 432, -Math.PI/2], [340, 432, -Math.PI/2]] },
+  { id: 'freezer', spots: [[116, 482, Math.PI]] },
+  { id: 'till', spots: [[190, 274, -Math.PI/2], [270, 274, -Math.PI/2]] },
+], browseNext: bwtBrowseNext, pose: bwtPose, drawState: bwtDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -83135,6 +83323,385 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE BREAKWATER BAIT & TACKLE (BWT_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away from
+     the camera, so the door is in a far wall, full height round it, as the kite shop's next door; the room runs back south into the block, west
+     over the kite shop and east over the cobbler, and what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE ROD RACK (a 16..250): rods stood in a slotted base, leaning on a clipped rail, reels on them; THE WINDOW from
+                        inside (a 265..415) over its display: the red tackle-box ledge with rods leaning to the glass; THE DOOR (a 434..538);
+                        THE LURE WALL (a 572..800): a pegboard of lures on their cards over a cabinet of little tackle drawers, the shop's
+                        name over it
+       a 421..550       the door's lane, door to south wall, clear
+       the north-west   THE COUNTER (a 130..330, b 180..236, 96): a glass-topped case of lures on green felt; on it, each its own piece:
+                        a pot of pencil floats, a spring scale for the catch, the till. Morag behind it
+       the north-east   THE LIVE-BAIT TANKS (a 600..780, b 230..290): two glass tanks of minnows and shrimp on a steel stand, bubbling, the
+                        LIVE BAIT board behind them, a dip net at the end; Callum north of them
+       the west wall    THE BAIT FRIDGE (b 280..380): tubs of worms and packs behind its glass door; THE FREEZER (b 430..540): a chest
+                        of frozen bait under glass lids; a mounted bass and a tide board over them, a net hung with floats
+       the middle-west  THE TACKLE TABLE (a 170..390, b 320..390, 72): trays of floats, sinkers, hooks and spinners
+       the south        THE SPOOLING BENCH (a 120..400, b 540..596, 86): the line spooler, a reel in its clamp, a box of spools, a mug --
+                        each its own piece; Angus north of it
+       the south-east   open floor (the delivery drop's, 6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece */
+  name:'Breakwater Bait & Tackle Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 800, dd: 670,
+  head:'Inside Breakwater Bait & Tackle: a rack of rods, a wall of lures, live-bait tanks, a bait fridge and freezer, a glass lure counter, a spooling bench',
+  tags:['interior','pocket','bait shop','tackle','fishing rods','reels','lures','live bait','bait tanks','worms','floats','sinkers','line spooler'],
+  desc:'The Flats\' bait and tackle shop, inside: a floor of weathered boards, sage tongue-and-groove under a cream rail, a sea-foam wall over it; a rack of rods stood in a slotted base with their reels on; a pegboard of lures on their cards over a cabinet of little tackle drawers; two glass tanks of minnows and shrimp bubbling on a steel stand; a bait fridge of worm tubs and a chest freezer of frozen bait; a glass-topped counter of lures on green felt with a pot of floats, a spring scale and the till; a table of trays of floats, sinkers, hooks and spinners; a spooling bench with its line spooler; a mounted bass, a tide board and a net hung with floats on the walls; the window\'s display from inside.',
+  draw(p){
+    const pl = (typeof BWT_PLAN !== 'undefined' && BWT_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 800, D = (pl && pl.D) || 670, H = BWT_IN.H, LH = BWT_IN.LH, DZ = BWT_IN.DOORZ, ra = BWT_IN.ra;
+    const door = (pl && pl.door) || { side: 'n', at: 485.6, half: 52 };
+    const plank = ['#a8957a', '#b09c80', '#9e8b70', '#a48f74'], seam = '#7e6c56';
+    const sage = '#5f7a62', sageD = '#3e5442', sageL = '#7a9a7c', cream = '#efe6cf', creamT = '#f6f0e0', creamS = '#d8ceb4', foam = '#dce8e0', green = '#2f4632';
+    const navy = '#2f6b8a', red = '#c94f3a', redD = '#8f3527', redL = '#de6a52', ink = '#1e1e22', cork = '#c8a070', blank = '#2a2c30';
+    const wood = '#8a6a44', woodL = '#a8845a', woodD = '#6a4e30', ply = '#d8c49a', plyL = '#e6d4ae', plyD = '#bca878';
+    const steel = '#c2cad0', steelL = '#dce2e6', steelS = '#a8b0b6', steelD = '#8a9298', white = '#f2f2ee', whiteS = '#d8dcdc', whiteD = '#c2c6c8';
+    const CL = ['#c94f3a', '#f2c230', '#2f6b8a', '#7ac48a', '#e2748c', '#f08a3a', '#e8eef2', '#5f7a62', '#9ad0e0', '#6a5aa8'];
+    const extW = '#5f7a62', extT = '#efe6cf';                                                                 // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a word on a face toward +a (an east face: read from its north end, which is screen-left), blockWordIn's fit */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+    /* a band round a round thing (a pot's rim): A RING -- only its front half, the arc the eye sees (plateSweep), never a disc */
+    const band = (a, b, z0, z1, r0, r1, col) => { const { ts, dir } = plateSweep(a, b, z0), N = 14, lo = [], hi = [];
+      for(let i = 0; i <= N; i++){ const t = ts + dir*Math.PI*i/N; lo.push(P(a + Math.cos(t)*r0, b + Math.sin(t)*r0, z0)); hi.push(P(a + Math.cos(t)*r1, b + Math.sin(t)*r1, z1)); }
+      poly(lo.concat(hi.reverse()), col); };
+    /* a ROD stood up and leaning (butt at a, b0, z0; tip at a, b1, z1): the blank, the cork handle over its butt, the reel seat, a spinning reel
+       hung under it toward the room (its foot, body, spool of line, handle), the guides along it */
+    const rod = (a, b0, z0, b1, z1, c, reel) => { const at = t => [b0 + (b1 - b0)*t, z0 + (z1 - z0)*t];
+      tube(a, b0, z0, a, b1, z1, 0.7, c);
+      for(const t of [0.42, 0.6, 0.76, 0.9]){ const [gb, gz] = at(t); box(a - 0.5, a + 0.5, gb, gb + 2.2, gz - 0.5, gz + 0.5, steelL, steel, steelS); }
+      const [hb, hz] = at(0.16); tube(a, b0, z0, a, hb, hz, 1.7, cork); const [sb, sz] = at(0.2); tube(a, hb, hz, a, sb, sz, 1.3, '#3a3a40');
+      if(reel){ const [rb, rz] = at(0.19); box(a - 0.6, a + 0.6, rb + 1, rb + 5, rz - 3.5, rz + 0.5, '#4a4e52', '#3a3e42', '#2e3236');
+        box(a - 3, a + 3, rb + 4, rb + 9, rz - 7, rz - 2, '#5a5e64', '#4a4e54', '#3a3e44'); cyl(a, rb + 6.5, rz - 2, rz + 1.5, 2.6, '#e8e4dc', '#f4f2ec');
+        tube(a + 3, rb + 6.5, rz - 4.5, a + 6, rb + 6.5, rz - 4.5, 0.5, '#2a2a2e'); ball(a + 6.2, rb + 6.5, rz - 4.5, 1, '#2a2a2e'); } };
+    /* a little lure lying flat (on the felt, in a tray): its body, the tail, an eye; a spoon is a silver drop */
+    const lureT = (a, b, z, s, c, k) => { const q = k % 3;
+      if(q === 2){ poly([P(a - s, b, z), P(a - s*0.2, b - s*0.5, z), P(a + s, b, z), P(a - s*0.2, b + s*0.5, z)], '#d8dce0', '#a8b0b6', 0.6); T(a + s*0.6, a + s + 1.6, b - 0.3, b + 0.3, z + 0.05, '#c8a040'); return; }
+      poly([P(a - s, b, z), P(a - s*0.4, b - s*0.42, z), P(a + s*0.6, b - s*0.3, z), P(a + s, b, z), P(a + s*0.6, b + s*0.3, z), P(a - s*0.4, b + s*0.42, z)], c);
+      poly([P(a - s, b, z + 0.05), P(a - s*1.5, b - s*0.4, z + 0.05), P(a - s*1.5, b + s*0.4, z + 0.05)], shade(c, 0.8));
+      T(a - s*0.1, a + s*0.6, b - 0.3, b + 0.3, z + 0.05, q ? '#f8f4ec' : shade(c, 1.2)); faceCircle(a + s*0.55, b + s*0.2, z + 0.4, 0.9, ink); };
+    /* a lure on a north face (a card's south face): body, tail, eye, the treble hooks under it */
+    const lureN = (a, bb, z, s, c, k) => {
+      poly([P(a - s, bb, z), P(a - s*0.4, bb, z + s*0.42), P(a + s*0.6, bb, z + s*0.3), P(a + s, bb, z), P(a + s*0.6, bb, z - s*0.3), P(a - s*0.4, bb, z - s*0.42)], c);
+      poly([P(a - s, bb, z), P(a - s*1.5, bb, z + s*0.45), P(a - s*1.5, bb, z - s*0.45)], shade(c, 0.8));
+      F(a - s*0.6, a + s*0.5, z - 0.4, z + 0.4, k % 2 ? '#f8f4ec' : shade(c, 0.7), null, 0, bb + 0.05); faceCircle(a + s*0.55, bb + 0.1, z + s*0.08, 0.9, ink);
+      for(const ha of [a - s*0.3, a + s*0.4]) F(ha - 0.3, ha + 0.3, z - s*0.42 - 2.4, z - s*0.3, '#8a9298', null, 0, bb + 0.05); };
+
+    /* ---- THE FLOOR: weathered boards running north-south, their seams and staggered ends; the coir mat and the threshold in the doorway (with the
+       floor, under everything) ---- */
+    T(0, W, 0, D, 0, plank[0]);
+    for(let a = 0, i = 0; a < W; a += 20, i++){ T(a + 0.5, Math.min(W, a + 19.5), 0, D, 0.05, plank[Math.floor(hsh(i)*4)]);
+      if(a) T(a - 0.6, a + 0.6, 0, D, 0.1, seam);
+      for(let b = 40 + hsh(i*5 + 1)*120; b < D - 10; b += 150 + hsh(i*3 + Math.floor(b))*90) T(a + 0.5, Math.min(W, a + 19.5), b - 0.5, b + 0.5, 0.1, seam); }
+    T(door.at - 44, door.at + 44, 4, 60, 0.35, '#6a5030'); T(door.at - 40, door.at + 40, 8, 56, 0.4, '#a8844a');
+    for(let q = 0; q < 6; q++) T(door.at - 36, door.at + 36, 12 + q*7, 13 + q*7, 0.45, '#94743e');
+    T(door.at - door.half - 6, door.at + door.half + 6, -40, 8, 0.55, '#d8d0c2');
+    T(door.at - door.half, door.at + door.half, -4, 0, 0.6, woodD);
+
+    /* ---- THE WALLS (the kit's): the north wall stands full height with the door in it (gapsN, the door's own). Sage tongue-and-groove under a
+       cream rail, sea-foam shiplap over it, a dark green cornice ---- */
+    const dadoN = () => { F(-30, W + 30, 0, 104, sage, null, 0, 0.1); for(let a = -26; a < W + 30; a += 10) F(a - 0.5, a + 0.5, 6, 100, sageD, null, 0, 0.15);
+      F(-30, W + 30, 0, 6, sageD, null, 0, 0.2); F(-30, W + 30, 100, 108, cream, null, 0, 0.25); F(-30, W + 30, 106, 108, creamS, null, 0, 0.3); };
+    const dadoW = () => { S(0.1, -30, D + 30, 0, 104, shade(sage, 0.95)); for(let b = -26; b < D + 30; b += 10) S(0.15, b - 0.5, b + 0.5, 6, 100, shade(sageD, 0.95));
+      S(0.2, -30, D + 30, 0, 6, sageD); S(0.25, -30, D + 30, 100, 108, shade(cream, 0.95)); S(0.3, -30, D + 30, 106, 108, creamS); };
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, foam, null, 0, 0); for(let z = 124; z < H - 12; z += 16) F(-30, W + 30, z - 0.4, z + 0.4, shade(foam, 0.9), null, 0, 0.05);
+        dadoN(); F(-30, W + 30, H - 10, H, green, null, 0, 0.3); F(-30, W + 30, H - 12, H - 10, sageD, null, 0, 0.32);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 14..129, sill lab z 22, head 104 -- x1.95): its cream frame, the street's light
+           through it, its two glazing bars where the street's are; the awning's shade along its head */
+        { const w0 = ra(BWT_IN.WIN[0]), w1 = ra(BWT_IN.WIN[1]), z0 = BWT_IN.WZ[0]*1.95, z1 = BWT_IN.WZ[1]*1.95;
+          F(w0 - 4, w1 + 7, z0 - 8, z1 + 8, cream, null, 0, 0.4); F(w0, w1, z0, z1, '#d6e8f0', null, 0, 0.45); F(w0 + 6, w0 + (w1 - w0)*0.4, z0 + 30, z1 - 24, '#e6f2f6', null, 0, 0.5);
+          F(w0, w1, z1 - 34, z1, 'rgba(47,107,138,.24)', null, 0, 0.55);
+          for(let k = 1; k < 3; k++){ const m = ra(BWT_IN.WIN[0] + (BWT_IN.WIN[1] - BWT_IN.WIN[0])*k/3); F(m - 2.4, m + 2.4, z0, z1, creamS, null, 0, 0.6); }
+          F(w0 - 6, w1 + 9, z0 - 12, z0 - 6, creamT, null, 0, 0.65); }
+        /* the door's surround, cream with a green line; the shop's bell over it on its spring */
+        F(door.at - door.half - 8, door.at - door.half, 0, DZ + 8, cream, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 8, 0, DZ + 8, cream, null, 0, 0.35);
+        F(door.at - door.half - 8, door.at + door.half + 8, DZ, DZ + 8, cream, null, 0, 0.35); F(door.at - door.half - 8, door.at + door.half + 8, DZ + 6, DZ + 8, green, null, 0, 0.4);
+        F(door.at - 1, door.at + 1, DZ + 8, DZ + 22, '#5a5048', null, 0, 0.45); poly([P(door.at - 5, 0.6, DZ + 22), P(door.at + 5, 0.6, DZ + 22), P(door.at + 7, 0.6, DZ + 12), P(door.at - 7, 0.6, DZ + 12)], '#c9a24a', '#9a7a30', 1);
+        /* the pegboard behind the lures (a 576..796, z 112..246): brown hardboard in a cream frame, its holes */
+        F(572, 800, 110, 248, creamS, null, 0, 0.4); F(576, 796, 114, 244, '#a07a52', null, 0, 0.45);
+        for(let a = 582; a < 794; a += 8) for(let z = 120; z < 242; z += 8) F(a - 0.6, a + 0.6, z - 0.6, z + 0.6, '#6a4e30', null, 0, 0.5);
+        /* THE SHOP'S NAME over it: a green board in a cream frame, its name in cream, a fish at each end */
+        F(584, 792, 254, 284, cream, null, 0, 0.4); F(588, 788, 257, 281, green, null, 0, 0.45);
+        blockWordIn('BREAKWATER BAIT & TACKLE', 606, 770, 261, 277, 0.6, '#f6eedc', null, 2.2);
+        for(const [fa, d] of [[597, 1], [779, -1]]){ poly([P(fa - 6*d, 0.6, 269), P(fa, 0.6, 273), P(fa + 5*d, 0.6, 269), P(fa, 0.6, 265)], '#d0d6da'); poly([P(fa - 6*d, 0.6, 269), P(fa - 9*d, 0.6, 273), P(fa - 9*d, 0.6, 265)], '#d0d6da'); }
+        /* RODS & REELS over the rod rack */
+        F(40, 226, 268, 284, cream, null, 0, 0.4); blockWordIn('RODS & REELS', 50, 216, 270, 282, 0.5, green, null, 1.8);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(foam, 0.95)); for(let z = 124; z < H - 12; z += 16) S(0.05, -30, D + 30, z - 0.4, z + 0.4, shade(foam, 0.86));
+        dadoW(); S(0.3, -30, D + 30, H - 10, H, shade(green, 0.94)); S(0.32, -30, D + 30, H - 12, H - 10, sageD);
+        /* A TIDE BOARD (b 40..112): a navy board, TIDES in its head, a table of the day's highs and lows chalked under it */
+        { const b0 = 40, b1 = 112, z0 = 128, z1 = 236;
+          S(0.4, b0 - 3, b1 + 3, z0 - 3, z1 + 3, woodD); S(0.45, b0, b1, z0, z1, '#22304a'); sWord('TIDES', b0 + 8, b1 - 8, z1 - 22, z1 - 6, 0.5, '#f2c230', 2.2);
+          for(let r = 0; r < 4; r++){ const z = z1 - 36 - r*18; S(0.5, b0 + 8, b0 + 30, z, z + 2, '#e8e4dc'); S(0.5, b0 + 40, b1 - 8, z, z + 2, r % 2 ? '#9ad0e0' : '#e8e4dc'); }
+          /* the tide wave across its foot */
+          for(let q = 0; q < 12; q++){ const b = b0 + 4 + q*5.4, z = z0 + 12 + Math.sin(q*0.7)*6; S(0.5, b, b + 5.4, z - 1, z + 1, '#9ad0e0'); } }
+        /* A MOUNTED BASS on its plaque (b 132..262, z 150..222): the varnished plaque, the fish facing south, its stripes, fins and eye */
+        { const pb = 197, pz = 186;
+          const pts = []; for(let q = 0; q < 20; q++){ const t = q/20*Math.PI*2; pts.push(P(0.4, pb + Math.cos(t)*64, pz + Math.sin(t)*34)); } poly(pts, woodL, woodD, 1.2);
+          const fb = []; for(let q = 0; q < 20; q++){ const t = q/20*Math.PI*2; fb.push(P(0.6, pb + 6 + Math.cos(t)*42, pz + Math.sin(t)*(Math.cos(t) > 0 ? 13 : 11))); }
+          poly([P(0.55, pb - 34, pz), P(0.55, pb - 56, pz + 16), P(0.55, pb - 50, pz), P(0.55, pb - 56, pz - 16)], '#5a6a4a');
+          poly([P(0.55, pb - 10, pz + 11), P(0.55, pb + 6, pz + 24), P(0.55, pb + 20, pz + 11)], '#5a6a4a');
+          poly(fb, '#8a9a6a'); poly(fb.filter((q, i) => i >= 10 || i === 0), '#c8ccb0');
+          for(let k = 0; k < 4; k++) S(0.65, pb - 26 + k*12, pb - 22 + k*12, pz - 4, pz + 9, '#4a5a3a');
+          poly([P(0.7, pb + 36, pz - 2), P(0.7, pb + 48, pz - 1), P(0.7, pb + 40, pz - 6)], '#3a2a22');
+          S(0.75, pb + 32, pb + 36, pz + 3, pz + 7, '#f2c230'); S(0.8, pb + 33, pb + 35, pz + 4, pz + 6, ink);
+          S(0.5, pb - 26, pb + 26, pz - 30, pz - 24, '#c9a24a'); }
+        /* A NET hung on the wall over the freezer (b 420..600, z 118..258): its cord top, the mesh in diamonds, cork and orange floats along it */
+        { const b0 = 420, b1 = 600, z0 = 118, z1 = 258;
+          for(let k = 0; k <= 18; k++){ const b = b0 + k*10; S(0.4, b - 0.4, b + 0.4, z0 + Math.sin(k)*3, z1 - 3, 'rgba(120,96,64,.7)'); }
+          for(let z = z0 + 6; z < z1; z += 10){ const sag = 6*Math.sin((z - z0)/(z1 - z0)*Math.PI); S(0.42, b0 + sag*0.2, b1 - sag*0.2, z - 0.4, z + 0.4, 'rgba(120,96,64,.7)'); }
+          S(0.45, b0 - 6, b1 + 6, z1 - 3, z1, '#8a6a44');
+          for(let k = 0; k < 6; k++){ const b = b0 + 12 + k*31, z = z1 - 8 - (k % 2)*3, R = 6.4, pts = []; for(let q = 0; q < 14; q++){ const t = q/14*Math.PI*2; pts.push(P(0.6, b + Math.cos(t)*R, z + Math.sin(t)*R*0.9)); }
+            poly(pts, k % 2 ? '#f08a3a' : '#d8b070', shade(k % 2 ? '#f08a3a' : '#d8b070', 0.7), 0.8); } }
+        /* NO FISHING FROM THE BREAKWATER AFTER DARK -- a little enamel sign by the counter's end */
+        S(0.4, 130, 260, 116, 128, red); sWord('PERMITS SOLD HERE', 136, 254, 118, 126, 0.5, '#f8f4ec', 1);
+      },
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e0d0' });
+
+    /* ---- THE WINDOW'S DISPLAY inside the glass (a 268..412, b 0..34): the red tackle-box ledge (the street's own), rods leaning from it to the
+       glass -- their butts on the ledge, their reels to the room. One piece keyed at its middle ---- */
+    items.push({ a: 340, b: 17, z: 0, solids: [solid(268, 412, 0, 34, 66, 'window display')], draw: () => {
+      box(268, 412, 0, 34, 0, 60, redL, red, redD); F(268, 412, 0, 6, redD, null, 0, 34.2); S(412.2, 0, 34, 0, 6, shade(redD, 0.9));
+      for(let k = 0; k < 4; k++){ const a0 = 276 + k*34; F(a0, a0 + 28, 22, 50, shade(red, 0.9), null, 0, 34.1); box(a0 + 10, a0 + 18, 34, 36, 40, 43, steelL, steel, steelS); }
+      box(268, 412, 0, 34, 60, 66, '#5a4030', '#4a3224', '#3a2618');
+      for(let i = 0; i < 7; i++){ const a = 278 + i*21, c = [blank, '#8a5a2b', '#d0d6da'][i % 3]; rod(a, 24, 66, 8, 200 - (i % 2)*16, c, i % 2 === 0); } } });
+
+    /* ---- THE ROD RACK on the north wall (a 16..250, b 0..44, 262): its back board, the slotted base the butts stand in, the clipped rail on two
+       brackets the rods lean on, the rods west to east -- butt on the base at b 30, tip to the rail at b 12 -- each with its reel toward the room.
+       In runs keyed at its start (keyStart: against the wall) ---- */
+    { const A0 = 16, A1 = 250, B0 = 0, B1 = 44, zT = 254;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, 160, 'rod rack')], () => {
+        F(A0, A1, 4, 252, '#7a5a3a', null, 0, 1); for(let a = A0 + 12; a < A1; a += 12) F(a - 0.4, a + 0.4, 4, 252, '#6a4a2c', null, 0, 1.2);
+        box(A0, A0 + 4, B0, 14, 150, 162, woodL, wood, woodD); box(A1 - 4, A1, B0, 14, 150, 162, woodL, wood, woodD);
+        box(A0, A1, B0 + 2, 14, 154, 162, woodL, wood, woodD);
+        for(let a = A0 + 12; a < A1 - 4; a += 13) box(a - 2.4, a + 2.4, 14, 16, 155, 161, '#2a2a2e', '#3a3a40', '#22242a');
+        const R = []; for(let a = A0 + 12, i = 0; a < A1 - 4; a += 13, i++) R.push([a, i]);
+        box(A0, A1, B0, B1, 0, 14, woodL, wood, woodD);
+        for(const [a] of R) T(a - 2.6, a + 2.6, 26, 34, 14.05, '#3a2a1c');
+        for(const [a, i] of R){ const c = [blank, '#2f6b8a', '#8a5a2b', '#d0d6da', '#5f7a62', blank, '#c94f3a'][i % 7];
+          rod(a, 30, 14, 15, 230 + (i % 3)*12, c, i % 2 === 0); }
+        F(A0 + 30, A1 - 30, 4, 11, cream, null, 0, B1 + 0.3); blockWordIn('SPINNING  BEACH  FLY', A0 + 40, A1 - 40, 5.4, 9.8, B1 + 0.4, green, null, 0.9);
+      }, { pad: 3, keyStart: true });
+    }
+
+    /* ---- THE LURE WALL on the north wall (a 572..800): the cards of lures on their pegs off the pegboard, six rows of eleven -- each a peg, the
+       card (its coloured header, the lure under its bubble); then the tackle cabinet in front under them (b 0..44, 90): rows of little drawers to
+       the room with brass pulls and labels, its cream top. In runs keyed at its start ---- */
+    { const A0 = 572, A1 = 800, B0 = 0, B1 = 44, zT = 238;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, 90, 'tackle cabinet')], () => {
+        for(let r = 0; r < 5; r++) for(let k = 0; k < 11; k++){ const a = 584 + k*19.6, z = 236 - r*27, c = CL[(r*4 + k*3) % CL.length], hc = [red, navy, '#f2c230', green][(r + k) % 4];
+          tube(a, 0.5, z + 1.6, a, 5, z + 1.6, 0.5, '#c8ccd0');
+          box(a - 7.4, a + 7.4, 3.4, 5, z - 22, z, '#f4f2ec', '#f4f2ec', '#dcd8d0');
+          F(a - 7.4, a + 7.4, z - 5, z, hc, null, 0, 5.05); F(a - 1.2, a + 1.2, z - 3.2, z - 1.6, '#f4f2ec', null, 0, 5.1);
+          F(a - 6, a + 6, z - 20, z - 6.4, 'rgba(210,232,240,.55)', null, 0, 5.1);
+          lureN(a + 0.6, 5.2, z - 12, 3.8, c, r + k); }
+        box(A0, A1, B0, B1, 0, 86, creamT, sage, sageD);
+        F(A0, A1, 0, 6, sageD, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 0, 6, shade(sageD, 0.9));
+        const lab = ['HOOKS', 'SINKERS', 'SWIVELS', 'FLOATS', 'BEADS', 'SPINNERS', 'JIGS', 'CLIPS'];
+        for(let r = 0; r < 3; r++) for(let k = 0; k < 8; k++){ const d0 = A0 + 6 + k*27.75, d1 = d0 + 24, z0 = 12 + r*24, z1 = z0 + 20;
+          F(d0, d1, z0, z1, sageL, null, 0, B1 + 0.3); F(d0 + 4, d1 - 4, z1 - 7, z1 - 3, '#f4f0e6', null, 0, B1 + 0.4); F((d0 + d1)/2 - 3, (d0 + d1)/2 + 3, z0 + 5, z0 + 7, '#c9a24a', null, 0, B1 + 0.5);
+          if(r === 2) blockWordIn(lab[k], d0 + 4.6, d1 - 4.6, z1 - 6.6, z1 - 3.4, B1 + 0.5, ink, null, 0.4); }
+        box(A0 - 2, A1 + 2, B0, B1 + 2, 86, 90, creamT, cream, creamS);
+      }, { pad: 3, keyStart: true });
+    }
+
+    /* ---- THE COUNTER (a 130..330, b 180..236, 96): sage boarding on its south face and east end; its top a glass case -- the green felt bed with
+       lures laid out on it, the far rail, the glass front and end, the glass top, the near rails and posts. In runs of 30 keyed down its middle
+       line (Morag north of it, the customers south); on it, each its own piece: a pot of pencil floats, the spring scale, the till ---- */
+    { const A0 = 130, A1 = 330, B0 = 180, B1 = 236, zT = 96, zF = 80, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zF, '#2a4a3a', sage, sageD);
+        for(let a = A0 + 8; a < A1; a += 10) F(a - 0.5, a + 0.5, 8, zF - 4, sageD, null, 0, B1 + 0.2);
+        for(let b = B0 + 8; b < B1; b += 10) S(A1 + 0.2, b - 0.5, b + 0.5, 8, zF - 4, shade(sageD, 0.9));
+        F(A0, A1, 0, 6, sageD, null, 0, B1 + 0.3); S(A1 + 0.3, B0, B1, 0, 6, shade(sageD, 0.9));
+        F(A0, A1, zF - 4, zF, woodD, null, 0, B1 + 0.35); S(A1 + 0.35, B0, B1, zF - 4, zF, shade(woodD, 0.9));
+        for(let k = 0; k < 18; k++){ const la = A0 + 12 + (k % 9)*21 + (Math.floor(k/9) ? 8 : 0), lb = B0 + 16 + Math.floor(k/9)*22 + (k % 2)*4; lureT(la, lb, zF + 0.2, 5 + (k % 3), CL[(k*7) % CL.length], k); }
+        box(A0, A1, B0, B0 + 2, zF, zT, woodL, wood, woodD);
+        F(A0, A1, zF, zT, 'rgba(206,232,238,.30)', null, 0, B1); S(A1, B0, B1, zF, zT, 'rgba(206,232,238,.26)');
+        T(A0, A1, B0, B1, zT - 0.1, 'rgba(226,240,244,.22)');
+        box(A0, A1, B1 - 2, B1, zT - 2, zT, woodL, wood, woodD); box(A1 - 2, A1, B0, B1, zT - 2, zT, woodL, wood, woodD);
+        box(A0, A0 + 2, B1 - 2, B1, zF, zT - 2, woodL, wood, woodD); box(A1 - 2, A1, B1 - 2, B1, zF, zT - 2, woodL, wood, woodD);
+      }, { pad: 5, run: 30, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* a pot of pencil floats: the tin, the floats stood in it (their quills, a coloured tip each), the tin's rim a ring */
+      on(150, [140, 160, 198, 218, 140], () => { cyl(150, 208, zT, zT + 14, 7, '#2f6b8a', '#1e1e22');
+        const R = [[147, 205, 136], [152, 204, 132], [154, 209, 128], [146, 211, 130], [150, 212, 126]].sort((u, v) => (u[0] + u[1]) - (v[0] + v[1]));
+        for(const [fa, fb, fz] of R){ tube(150 + (fa - 150)*0.3, fb, zT + 8, fa, fb, fz, 0.7, '#e8dcc4'); tube(fa, fb, fz - 4, fa, fb, fz, 0.9, ['#f08a3a', '#c94f3a', '#f2c230'][Math.round(fa + fb) % 3]); }
+        band(150, 208, zT + 12, zT + 14, 7.2, 7.2, '#4a8aaa'); });
+      /* the spring scale on its stand: the foot, the post, the arm over, the scale's barrel with its dial to the room, the hook and its pan */
+      on(222, [206, 238, 196, 222, 176], () => { box(208, 236, 198, 220, zT, zT + 3, '#3a3a40', '#4a4a50', '#2e2e34');
+        box(212, 215, 205, 209, zT + 3, zT + 78, steelL, steel, steelS); box(212, 232, 205, 209, zT + 74, zT + 78, steelL, steel, steelS);
+        tube(229, 207, zT + 74, 229, 207, zT + 70, 0.5, steelD);
+        cyl(229, 207, zT + 46, zT + 70, 4, '#d8dcdc', '#e8ecec'); faceCircle(229, 211.2, zT + 60, 3.4, '#f8f8f4'); F(228.7, 229.3, zT + 58.5, zT + 62.5, red, null, 0, 211.4);
+        tube(229, 207, zT + 46, 229, 207, zT + 34, 0.4, steelD); cyl(229, 207, zT + 30, zT + 32, 8, '#a8b0b6', '#c8ccd0'); });
+      /* the till: its drawer, the body, the screen leaning to the north -- from here its back */
+      on(300, [284, 318, 196, 222, 128], () => { box(284, 316, 198, 220, zT, zT + 8, '#3a4044', '#4a5054', '#30363a');
+        box(288, 312, 200, 216, zT + 8, zT + 16, '#4a5054', '#5a6064', '#3a4044');
+        poly([P(290, 205, zT + 16), P(310, 205, zT + 16), P(310, 209, zT + 34), P(290, 209, zT + 34)], '#5a6064'); S(310, 205, 209, zT + 16, zT + 34, '#3a4044');
+        T(290, 310, 205, 209, zT + 34, '#6a7074'); });
+    }
+
+    /* ---- THE LIVE-BAIT TANKS (a 600..780, b 230..290): the steel stand's back legs, its lower shelf and the pump on it, its top; the LIVE
+       BAIT board on its posts at the stand's back; two glass tanks on it; the front legs; the dip net leaning on its east end. In runs keyed down its middle line (runPiece: Callum north of
+       it, the customers south) ---- */
+    { const A0 = 600, A1 = 780, B0 = 230, B1 = 290, zS = 44, K = '#2a2c30';
+    runPiece(items, A0, A1, B0, B1, 150, (s0, s1) => [solid(s0, s1, B0, B1, 100, 'bait tanks')], () => {
+      for(const pa of [A0, A1 - 3]) box(pa, pa + 3, B0, B0 + 3, 0, zS - 4, steelL, steel, steelS);
+      box(A0 + 2, A1 - 2, B0 + 2, B1 - 2, 8, 11, steelL, steel, steelS);
+      box(A0 + 30, A0 + 60, B0 + 10, B0 + 30, 11, 24, '#3a3e42', '#4a4e52', '#2e3236'); box(A1 - 70, A1 - 30, B0 + 10, B0 + 34, 11, 30, '#f2f2ee', '#d8dcdc', '#c2c6c8');
+      box(A0, A1, B0, B1, zS - 4, zS, steelL, steel, steelS);
+      for(const pa of [620, 760]) box(pa - 1.5, pa + 1.5, 231, 234, zS, 150, steelL, steel, steelS);
+      F(612, 768, 118, 146, '#f4f2ec', null, 0, 234.2); F(614, 766, 120, 144, green, null, 0, 234.3); blockWordIn('LIVE BAIT', 624, 712, 125, 139, 234.4, '#f2c230', null, 2);
+      blockWordIn('MINNOWS  SHRIMP', 716, 762, 128, 136, 234.4, '#f6eedc', null, 0.8);
+      /* each tank: the far glass over the water (its north and west panes, a tint), the water, the minnows or shrimp at its top and through its
+         side, the air stone and its bubbles, the near glass over the water and the near glass's sheen, then its black frame as faces -- the rim a
+         ring of strips on top and the near edges, the three corner edges the eye sees (no boxes: a frame is a ring) */
+      for(const [t0, t1, k] of [[606, 686, 0], [694, 774, 1]]){ const b0 = 236, b1 = 284, zw = 94, zt = 102;
+        F(t0, t1, zw, zt, 'rgba(180,210,220,.22)', null, 0, b0); S(t0, b0, b1, zw, zt, 'rgba(180,210,220,.18)');
+        box(t0, t1, b0, b1, zS, zw, k ? '#7ab4c0' : '#6aa8b8', k ? '#4e8ea0' : '#4a8aa0', k ? '#3e7e90' : '#3a7a90');
+        for(let q = 0; q < 14; q++){ const fa = t0 + 8 + hsh(k*31 + q)*(t1 - t0 - 18), fb = b0 + 6 + hsh(k*17 + q*3)*(b1 - b0 - 12), d = hsh(q*7 + k) < 0.5 ? 1 : -1;
+          if(k === 0) poly([P(fa - 3.4*d, fb, zw + 0.1), P(fa, fb - 0.9, zw + 0.1), P(fa + 3*d, fb, zw + 0.1), P(fa, fb + 0.9, zw + 0.1)], 'rgba(200,214,220,.85)');
+          else { poly([P(fa - 2.6, fb - 0.6, zw + 0.1), P(fa + 2.6, fb - 1.2, zw + 0.1), P(fa + 2.2, fb + 1.2, zw + 0.1), P(fa - 2.6, fb + 0.6, zw + 0.1)], 'rgba(226,170,150,.8)'); T(fa + 2.4, fa + 4.6, fb - 0.2, fb + 0.2, zw + 0.15, 'rgba(226,170,150,.8)'); } }
+        for(let q = 0; q < 9; q++){ const fa = t0 + 8 + hsh(k*13 + q*5)*(t1 - t0 - 16), fz = zS + 10 + hsh(k*7 + q*11)*36;
+          if(k === 0) poly([P(fa - 3.6, b1 + 0.1, fz), P(fa, b1 + 0.1, fz + 1), P(fa + 3.6, b1 + 0.1, fz), P(fa, b1 + 0.1, fz - 1)], 'rgba(214,226,230,.9)');
+          else poly([P(fa - 2.6, b1 + 0.1, fz), P(fa + 2, b1 + 0.1, fz + 1.4), P(fa + 2.8, b1 + 0.1, fz - 1), P(fa - 2.6, b1 + 0.1, fz - 0.8)], 'rgba(230,170,150,.85)'); }
+        const sa = t0 + (t1 - t0)*0.7; F(sa - 3, sa + 3, zS + 1, zS + 4, 'rgba(90,90,96,.8)', null, 0, b1 + 0.15);
+        for(let q = 0; q < 7; q++) faceCircle(sa + Math.sin(q*1.7)*1.6, b1 + 0.2, zS + 6 + q*6.4, 0.8 + (q % 3)*0.35, 'rgba(240,250,252,.8)');
+        F(t0, t1, zw, zt, 'rgba(206,232,238,.30)', null, 0, b1); S(t1, b0, b1, zw, zt, 'rgba(206,232,238,.26)');
+        F(t0, t1, zS, zw, 'rgba(226,244,248,.14)', null, 0, b1 + 0.2);
+        T(t0, t1, b0, b0 + 1.6, zt, K); T(t0, t0 + 1.6, b0, b1, zt, K); T(t0, t1, b1 - 1.6, b1, zt, K); T(t1 - 1.6, t1, b0, b1, zt, K);
+        F(t0, t1, zt - 1.8, zt, K, null, 0, b1 + 0.25); S(t1 + 0.05, b0, b1, zt - 1.8, zt, K);
+        F(t0, t1, zS, zS + 2, K, null, 0, b1 + 0.25); S(t1 + 0.05, b0, b1, zS, zS + 2, K);
+        F(t0, t0 + 1.6, zS, zt, K, null, 0, b1 + 0.3); F(t1 - 1.6, t1, zS, zt, K, null, 0, b1 + 0.3); S(t1 + 0.1, b0, b0 + 1.6, zS, zt, K);
+        tube(sa, b0 + 3, zt, sa, b0 + 3, zt + 6, 0.5, '#e8ecec'); }
+      for(const pa of [A0, A1 - 3]) box(pa, pa + 3, B1 - 3, B1, 0, zS - 4, steelL, steel, steelS);
+      /* the dip net leaning on the stand's east end: its handle, the hoop (a ring, its mesh a light tint) */
+      tube(779, 287, 0, 778, 283, 96, 0.9, '#2a2c30');
+      const ring = []; for(let q = 0; q < 16; q++){ const t = q/16*Math.PI*2; ring.push(P(778 + Math.cos(t)*1.2, 283 + Math.cos(t)*7, 104 + Math.sin(t)*9)); }
+      poly(ring, 'rgba(60,80,70,.25)', '#2a2c30', 1); }, { pad: 5, run: 45, extra: { b: (B0 + B1)/2 } }); }
+
+    /* ---- THE BAIT FRIDGE on the west wall (a 0..56, b 280..380, 196), its glass door to the room: inside it the dark back and three shelves of
+       tubs of worms (white, their green lids and labels) and packs of bait; the cabinet's south side, the glass front and its frame and handle,
+       the lit header with BAIT on it, its top ---- */
+    items.push({ a: 28, b: 330, z: 0, solids: [solid(0, 56, 280, 380, 196, 'bait fridge')], draw: () => {
+      const b0 = 280, b1 = 380, aF = 56;
+      S(6, b0, b1, 10, 170, '#2a3036');
+      for(const z of [14, 62, 110]){ T(6, aF - 2, b0 + 4, b1 - 4, z, '#c8ccd0');
+        const tubs = []; for(let i = 0; i < 2; i++) for(let k = 0; k < 6; k++) tubs.push([18 + i*20, b0 + 12 + k*15, (i + k + z) % 4]);
+        tubs.sort((u, v) => (u[0] + u[1]) - (v[0] + v[1]));
+        for(const [ta, tb, q] of tubs){ if(q === 3){ box(ta - 7, ta + 7, tb - 6, tb + 6, z, z + 4, '#e8eef2', '#d8e2e8', '#c8d2d8'); F(ta - 7, ta + 7, z + 1, z + 3, navy, null, 0, tb + 6.1); continue; }
+          cyl(ta, tb, z, z + 12, 5.6, '#f4f2ec', '#f4f2ec'); cyl(ta, tb, z + 4, z + 8, 5.7, q === 1 ? '#c94f3a' : sage, q === 1 ? '#c94f3a' : sage); cyl(ta, tb, z + 12, z + 14, 6, green, '#3a5a3e'); }
+      }
+      F(0, aF, 0, 196, whiteD, null, 0, b1);
+      S(aF, b0, b1, 0, 12, ink); S(aF, b0, b0 + 6, 12, 172, '#2a2e34'); S(aF, b1 - 6, b1, 12, 172, '#2a2e34'); S(aF, b0, b1, 166, 172, '#2a2e34');
+      S(aF, b0 + 6, b1 - 6, 12, 166, 'rgba(206,232,238,.30)');
+      box(aF, aF + 3, b0 + 14, b0 + 18, 70, 120, steelL, steel, steelS);
+      S(aF, b0, b1, 172, 196, ink); S(aF + 0.2, b0 + 4, b1 - 4, 176, 192, green); sWord('WORMS & BAIT', b0 + 12, b1 - 12, 177, 191, aF + 0.4, '#f2c230', 2);
+      T(0, aF, b0, b1, 196, whiteS); } });
+
+    /* ---- THE CHEST FREEZER against the west wall (a 6..70, b 430..540, 76): the white chest, its far rims, the frost inside and the packs of frozen
+       bait lying in it (squid, sandeels, mackerel), the near rims, the glass lids over in their frames, FROZEN BAIT on its side to the room ---- */
+    items.push({ a: 38, b: 485, z: 0, solids: [solid(6, 70, 430, 540, 76, 'freezer')], draw: () => {
+      const a0 = 6, a1 = 70, b0 = 430, b1 = 540, zT = 76;
+      box(a0, a1, b0, b1, 0, zT, '#eef2f4', white, whiteS); F(a0, a1, 0, 5, '#5a5e64', null, 0, b1 + 0.2); S(a1 + 0.2, b0, b1, 0, 5, '#4a4e54');
+      F(a0, a1, zT - 8, zT - 7, whiteD, null, 0, b1 + 0.25); S(a1 + 0.25, b0, b1, zT - 8, zT - 7, whiteD);
+      T(a0 + 3, a1 - 3, (b0 + b1)/2 - 0.8, (b0 + b1)/2 + 0.8, zT + 0.05, whiteD);
+      for(const hb of [b0 + 26, b1 - 26]) box(a1 - 8, a1 - 3, hb - 10, hb + 10, zT, zT + 2.4, steelL, steel, steelS);
+      S(a1 + 0.3, b0 + 10, b1 - 10, 30, 50, navy); sWord('FROZEN BAIT', b0 + 16, b1 - 16, 34, 46, a1 + 0.4, '#f8f4ec', 1.6);
+      S(a1 + 0.3, b0 + 30, b1 - 30, 14, 24, '#f4f2ec'); sWord('SQUID  EELS', b0 + 34, b1 - 34, 15, 23, a1 + 0.4, navy, 0.8); } });
+
+    /* ---- THE TACKLE TABLE (a 170..390, b 320..390, 72): its back legs, the front legs, the top; on it in rows, west to east, trays of floats (red
+       and white), sinkers (lead grey), packets of hooks on their cards, spinners (a silver blade, a bead), each tray's floor then its goods then
+       its near lip; a price on a pick. In runs of 30 keyed down its middle line ---- */
+    { const A0 = 170, A1 = 390, B0 = 320, B1 = 390, zT = 72, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT + 8, (s0, s1) => [solid(s0, s1, B0, B1, zT + 8, 'tackle table')], () => {
+        for(const la of [A0 + 4, A1 - 8]) box(la, la + 4, B0 + 4, B0 + 8, 0, zT - 6, woodL, wood, woodD);
+        for(const la of [A0 + 4, A1 - 8]) box(la, la + 4, B1 - 8, B1 - 4, 0, zT - 6, woodL, wood, woodD);
+        box(A0, A1, B0, B1, zT - 6, zT, woodL, wood, woodD);
+        const tr = []; for(let r = 0; r < 2; r++) for(let k = 0; k < 6; k++) tr.push([A0 + 8 + k*35.3, B0 + 6 + r*31, (k + r*3) % 4]);
+        for(const [ta, tb, q] of tr){ const ta1 = ta + 32, tb1 = tb + 27;
+          box(ta, ta1, tb, tb1, zT, zT + 1.4, '#e8e4dc', '#d8d4cc', '#c8c4bc');
+          if(q === 0) for(let i = 0; i < 12; i++){ const fa = ta + 5 + (i % 4)*7.4, fb = tb + 5 + Math.floor(i/4)*8; ball(fa, fb, zT + 3.6, 2.6, '#c94f3a'); ball(fa, fb, zT + 5.2, 1.6, '#f8f4ec'); tube(fa, fb, zT + 6.4, fa, fb, zT + 8, 0.3, '#2a2a2e'); }
+          else if(q === 1) for(let i = 0; i < 15; i++){ const fa = ta + 4 + (i % 5)*6, fb = tb + 5 + Math.floor(i/5)*8; ball(fa, fb, zT + 2.6, 1.8 + (i % 3)*0.4, '#7a8086'); }
+          else if(q === 2) for(let i = 0; i < 6; i++){ const fa = ta + 3 + (i % 3)*9.6, fb = tb + 3 + Math.floor(i/3)*12; box(fa, fa + 8, fb, fb + 10, zT + 1.4, zT + 2.2, '#f4f2ec', '#e8e4dc', '#d8d4cc'); T(fa, fa + 8, fb, fb + 3, zT + 2.25, CL[(i*3) % CL.length]); T(fa + 3.6, fa + 4.4, fb + 4, fb + 8, zT + 2.3, '#8a9298'); }
+          else for(let i = 0; i < 8; i++){ const fa = ta + 5 + (i % 4)*7.4, fb = tb + 7 + Math.floor(i/4)*12; poly([P(fa - 2.4, fb, zT + 1.6), P(fa, fb - 1.6, zT + 1.6), P(fa + 2.4, fb, zT + 1.6), P(fa, fb + 1.6, zT + 1.6)], '#e0e4e8', '#a8b0b6', 0.5); ball(fa + 3.4, fb, zT + 2.4, 0.9, CL[i % 6]); }
+          F(ta, ta1, zT, zT + 2.4, '#d8d4cc', null, 0, tb1); S(ta1, tb, tb1, zT, zT + 2.4, '#c8c4bc'); }
+        F(A0 + 70, A0 + 150, zT - 5, zT - 1, cream, null, 0, B1 + 0.2); blockWordIn('FLOATS  SINKERS  HOOKS', A0 + 74, A0 + 146, zT - 4.5, zT - 1.5, B1 + 0.3, green, null, 0.5);
+      }, { pad: 5, run: 30, extra: { b: BM } });
+    }
+
+    /* ---- THE SPOOLING BENCH (a 120..400, b 540..596, 86): a ply bench with drawers to the room under a butcher-block top. In runs of 30 keyed down
+       its middle line (Angus north of it); on it, each its own piece: the line spooler (its base, the bulk spool on its axle, the tension arm, the
+       counter), a reel in its clamp, a box of spools, a mug of tea ---- */
+    { const A0 = 120, A1 = 400, B0 = 540, B1 = 596, zT = 86, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'spooling bench')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, plyL, ply, plyD);
+        for(let k = 0; k < 5; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/5, d1 = d0 + (A1 - A0 - 16)/5 - 8;
+          F(d0, d1, 44, zT - 14, plyD, null, 0, B1 + 0.2); F(d0 + 2, d1 - 2, 46, zT - 16, plyL, null, 0, B1 + 0.3); F((d0 + d1)/2 - 6, (d0 + d1)/2 + 6, zT - 26, zT - 23, '#5a5048', null, 0, B1 + 0.4); }
+        S(A1 + 0.2, B0 + 8, B1 - 8, 44, zT - 14, shade(plyD, 0.92));
+        F(A0, A1, 0, 6, shade(plyD, 0.8), null, 0, B1 + 0.3);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 6, zT, '#c8945a', '#b07e48', '#9a6c3c');
+        for(let a = A0 + 9; a < A1; a += 9) F(a - 0.3, a + 0.3, zT - 6, zT, '#9a6c3c', null, 0, B1 + 3.1);
+      }, { pad: 5, run: 30, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the line spooler: its base, the two cheeks (the far one first), the bulk spool of line between on its axle, the near cheek, the tension arm
+         up to a guide, the line run off it to the reel; the counter's dial */
+      on(190, [150, 230, 548, 590, 150], () => { const z = zT;
+        box(150, 230, 552, 586, z, z + 4, '#3a3e42', '#4a4e52', '#2e3236');
+        box(160, 164, 556, 582, z + 4, z + 44, '#5a5e64', '#4a4e54', '#3a3e44');
+        tube(164, 569, z + 30, 196, 569, z + 30, 1.2, steelD);
+        { const pts = []; for(let q = 0; q < 16; q++){ const t = q/16*Math.PI*2; pts.push(P(166, 569 + Math.cos(t)*16, z + 30 + Math.sin(t)*16)); pts.push(P(194, 569 + Math.cos(t)*16, z + 30 + Math.sin(t)*16)); }
+          const sc = pts.map(p => p); sc.sort((p, q) => p.x - q.x || p.y - q.y); const cr = (o, u, v) => (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x), lo = [], hi = [];
+          for(const q of sc){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+          for(let i = sc.length - 1; i >= 0; i--){ const q = sc[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+          lo.pop(); hi.pop(); poly(lo.concat(hi), '#2f8a6a', '#1e6a4e', 0.8); }
+        { const pts = []; for(let q = 0; q < 18; q++){ const t = q/18*Math.PI*2; pts.push(P(196.5, 569 + Math.cos(t)*18, z + 30 + Math.sin(t)*18)); } poly(pts, '#d8dcdc', '#a8b0b6', 1); }
+        { const pts = []; for(let q = 0; q < 12; q++){ const t = q/12*Math.PI*2; pts.push(P(196.8, 569 + Math.cos(t)*4, z + 30 + Math.sin(t)*4)); } poly(pts, '#8a9298'); }
+        box(196, 200, 556, 582, z + 4, z + 12, '#5a5e64', '#4a4e54', '#3a3e44');
+        tube(210, 569, z + 4, 210, 569, z + 56, 0.8, steelS); ball(210, 569, z + 57, 1.6, '#f2c230');
+        tube(196, 569, z + 46, 210, 569, z + 56, 0.25, '#e8f0e8'); tube(210, 569, z + 56, 230, 566, z + 26, 0.25, '#e8f0e8');
+        box(214, 228, 576, 586, z + 4, z + 14, '#3a3e42', '#4a4e52', '#2e3236'); F(216, 226, z + 7, z + 12, '#b8e0c0', null, 0, 586.1); });
+      /* a reel in its clamp: the clamp on its foot, the reel's body, its spool wound white, the handle */
+      on(244, [232, 258, 556, 584, 112], () => { const z = zT;
+        box(234, 254, 560, 580, z, z + 4, '#3a3e42', '#4a4e52', '#2e3236'); box(242, 246, 566, 574, z + 4, z + 14, '#5a5e64', '#4a4e54', '#3a3e44');
+        box(238, 250, 564, 576, z + 14, z + 20, '#4a4e54', '#3a3e44', '#2e3236');
+        cyl(244, 570, z + 20, z + 26, 5, '#f4f2ec', '#f8f6f0'); band(244, 570, z + 20, z + 21.4, 5.4, 5.4, '#8a9298');
+        tube(250, 570, z + 16, 256, 570, z + 16, 0.6, '#2a2a2e'); ball(256.4, 570, z + 16, 1.4, '#2a2a2e'); });
+      /* a box of spools: a cardboard tray, the spools stood in it back to front, its near side */
+      on(320, [300, 340, 550, 590, 110], () => { const z = zT;
+        box(300, 340, 552, 588, z, z + 6, '#c8a070', '#b08858', '#9a7448');
+        for(let r = 0; r < 3; r++) for(let k = 0; k < 4; k++){ const sa = 307 + k*9, sb = 559 + r*10, c = CL[(r*4 + k) % CL.length]; cyl(sa, sb, z + 6, z + 18, 4, c, shade(c, 1.12)); plateCircle(sa, sb, z + 18.05, 1.4, '#3a3a40'); }
+        F(304, 336, z + 1.4, z + 4.6, '#f4f0e6', null, 0, 588.1); });
+      /* a mug of tea */
+      on(370, [362, 378, 560, 576, 100], () => { cyl(370, 568, zT, zT + 11, 5, '#2f6b8a', '#6a4a2a'); band(370, 568, zT + 10, zT + 11, 5.1, 5.1, '#4a8aaa');
+        tube(375, 568, zT + 3, 378, 568, zT + 6, 1, '#2f6b8a'); tube(378, 568, zT + 6, 375, 568, zT + 9, 1, '#2f6b8a'); });
+    }
+
+    /* ---- A STACK OF COOL BOXES AND BUCKETS by the west wall's south end (a 8..80, b 580..650): two cool boxes stacked (the lower, the upper and its
+       lid and handle), white bait buckets nested beside them. One piece keyed at its middle ---- */
+    items.push({ a: 44, b: 615, z: 0, solids: [solid(8, 80, 580, 650, 70, 'cool boxes')], draw: () => {
+      box(10, 62, 584, 620, 0, 28, '#f4f2ec', navy, shade(navy, 0.8)); F(10, 62, 24, 28, '#f4f2ec', null, 0, 620.1);
+      box(12, 60, 586, 618, 28, 52, '#f4f2ec', red, redD); F(12, 60, 48, 52, '#f4f2ec', null, 0, 618.1);
+      box(28, 44, 600, 604, 52, 56, '#3a3a40', '#2a2a2e', '#22242a');
+      cyl(44, 636, 0, 30, 11, '#f2f2ee', '#f2f2ee'); cyl(44, 636, 30, 34, 11.4, '#f2f2ee', '#3a3e42'); band(44, 636, 8, 10, 11.1, 11.1, '#2f6b8a');
+      cyl(70, 640, 0, 30, 9, '#f2f2ee', '#3a3e42'); band(70, 640, 8, 10, 9.1, 9.1, '#2f6b8a');
+      tube(61, 640, 30, 79, 640, 30, 0.4, '#5a5e64'); } });
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- walkinAwayDoor) */
+    walkinStaffSolids(items, BWT_IN.name);
+    depthSort(items);
+  }
+},
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -114646,6 +115213,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     flatsShop({ name:'Breakwater Bait & Tackle', base:'Bait shop', head:'Rods racked in the window, a fish on the fascia, live-bait cooler out back',
       tags:['rod rack','fish sign','bait cooler'],
       wall:'#5f7a62', trim:'#efe6cf', sign:'#2f4632', awn:['#efe6cf','#2f6b8a'],
+      /* A WALK-IN (wi-breakwater-bait-tackle: the room is BWT_IN, the LIB entry 'Breakwater Bait & Tackle Interior'): its doorway open through the
+         front wall in its volume (he drives into it, and is taken in only once he is in it: BWT_IN's glass < 0, W32); the door kit's pair 80 across
+         on the old door's middle (a 143.5..223.5), its face 'six' -- six small lights over a panel (the kite shop next door is 'lite') -- in the
+         shop's cream; the band cut round it and its frame. The front faces north, away from the camera: from inside it is the away door
+         (walkinAwayDoor). The awning (over the window, to a 133) stops short of the frame: nothing stands out over the live leaves */
+      see: true, bandCut: [139.5, 227.5],
+      doorOpts: { w: 80, pair: true, panes: 'rgba(200,226,236,.42)', look: 'six' },
+      vol: { foot: volRect(0, 230, -276, 0), h: 160, opens: [{ name: 'doorway', poly: volRect(143.5, 223.5, -90, 2), walk: true }] },
       show(WW, a1){
         for(let i=0;i<7;i++){ const a = 22 + i*((a1-34)/6); tube(a, -18, 24, a+5, -8, 100, 0.9, ['#2a2a2a','#8a5a2b','#d0d6da'][i%3]); }
         box(20, a1-8, -22, -6, 22, 34, '#c94f3a', '#a83f2e', '#8f3527');   // the tackle-box counter
