@@ -38635,9 +38635,11 @@ walkinStaff(FS_IN.name, [
   { id: 'engine', role: 'firefighter', seed: 0xf5002, lookFn: () => FS_FAMILY.ana, posts: [[400, 96, -Math.PI/2, 8000, true], [210, 392, -Math.PI/2, 7000, true], [260, 96, -Math.PI/2, 6000, true]] },
   { id: 'probie', role: 'probationary firefighter', seed: 0xf5003, lookFn: () => FS_FAMILY.teo, posts: [[250, 214, Math.PI/2, 9000, true], [420, 392, -Math.PI/2, 8000, true], [120, 214, Math.PI/2, 6000, true]] },
   { id: 'visitor-1', role: 'visitor', seed: 0xf5011, look: 'visitor', life: 'browse', only: FS_SHOW },
+  /* (TWO visitors at most, Sir, 2026-12-01: "too many random people in the fire station" -- a working engine bay, not a shop: the crew at
+     work and a visitor or two looking over the engine. The kit's knob is how many visitor entries a room declares: walkinVisitorsWant's
+     day's height, and the street's shoppers are taken in at the door only into a free one of them, W35. Its hours are round the clock,
+     so the height is all day) */
   { id: 'visitor-2', role: 'visitor', seed: 0xf5012, look: 'visitor', life: 'browse', only: FS_SHOW },
-  { id: 'visitor-3', role: 'visitor', seed: 0xf5013, look: 'visitor', life: 'browse', only: FS_SHOW },
-  { id: 'visitor-4', role: 'visitor', seed: 0xf5014, look: 'visitor', life: 'browse', only: FS_SHOW },
 ]);
 /* (kept: the door's lane, door to west wall -- no one stops in it, nor on the drop's mat) */
 walkinLife(FS_IN.name, { keep: [[0, 2000, 610, 724]], looks: [
