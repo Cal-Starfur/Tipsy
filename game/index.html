@@ -3886,7 +3886,7 @@ const GD_SHAPES = {
   packStyle:[['box','Box'],['wide','Wide'],['round','Round'],['twin','Twin tanks'],['jet','Jet'],['backpack','Backpack'],['satchel','Satchel'],['solar','Solar panel'],['delivery','Delivery box'],['cells','Cell bank'],['wings','Wings'],['dish','Dish'],['none','None']],
   hat:      [['none','None'],['cap','Flat cap'],['beanie','Beanie'],['bowler','Bowler'],['tophat','Top hat'],['chef','Chef\'s hat'],['headphones','Headphones'],['antenna','Antenna'],['twin','Twin antennas'],['visor','Visor'],['party','Party hat'],['crown','Crown'],['prop','Propeller cap'],['hardhat','Hard hat'],['bucket','Bucket hat'],['fez','Fez'],['wizard','Wizard hat'],['cowboy','Cowboy hat']],
   shoeKind: [['flat','Flats'],['sneaker','Sneakers'],['boot','Boots'],['dress','Dress shoes'],['platform','Platforms'],['sandal','Sandals']],
-  frame:    [['stock','Brew & Bolt'],['ironclad','Ironclad Heavy'],['silkline','Silkline Android'],['noggin','Noggin Labs'],['barrel','Barrelworks'],['stilt','Longstride']],   // (his builds: GD_FRAMES)
+  frame:    [['stock','Brew & Bolt'],['ironclad','Ironclad Heavy'],['silkline','Silkline Home'],['noggin','Noggin Labs'],['barrel','Bareframe'],['stilt','Longstride']],   // (his builds: GD_FRAMES)
 };
 function gdHex(kind, v, dflt){
   if(typeof v === 'string' && v.indexOf('c:') === 0){ const n = parseInt(v.slice(2), 16); if(isFinite(n)) return n; }
@@ -3913,41 +3913,46 @@ function gideonPartsOf(id){
    The garage's Build tab (gFrame), his skins on top. Each a multiplier on HUMANOID_BUILD */
 const GD_FRAMES = {
   stock:    {},
-  ironclad: { torsoW: 1.24, torsoD: 1.32, hipW: 1.22, armW: 1.4, legW: 1.35, headR: 0.88 },   // (the industrial heavy: a slab of a chest, thick limbs, a small head)
-  silkline: { torsoW: 0.84, torsoD: 0.84, hipW: 0.82, armW: 0.78, legW: 0.8, headR: 1.04 },   // (the sleek android: lean all through)
-  noggin:   { torsoW: 0.9, torsoD: 0.95, hipW: 0.92, armW: 0.86, legW: 0.9, headR: 1.3 },      // (the friendly helper: a big head on a small frame)
-  barrel:   { torsoW: 1.08, torsoD: 1.45, hipW: 1.1, armW: 1.15, legW: 1.25, headR: 0.95 },    // (the barrel-chested hauler: deep front to back)
-  stilt:    { torsoW: 0.96, torsoD: 0.9, hipW: 0.9, armW: 0.7, legW: 0.68, headR: 0.92 }       // (the courier: wiry limbs)
+  ironclad: { torsoW: 1.25, torsoD: 1.3, hipW: 1.3, armW: 1.35, legW: 1.5, headR: 1.0 },   // (the heavy industrial: a slab of a body on huge thighs)
+  silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 1.0 },    // (the home robot in its knit suit)
+  noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.0, armW: 1.0, legW: 1.2, headR: 1.4 },       // (the helper: a big round head on a short chunky body)
+  barrel:   { torsoW: 0.9, torsoD: 0.85, hipW: 0.85, armW: 0.6, legW: 0.62, headR: 0.78 },   // (the bare frame: thin struts, a small head)
+  stilt:    { torsoW: 1.05, torsoD: 1.0, hipW: 0.9, armW: 0.75, legW: 0.7, headR: 1.0 }      // (the walker: a box on bird legs)
 };
-/* EACH MAKER'S HEAD SHAPE (Sir, 2026-11-30: "look up different humanoid robots online and see what im talking about" -- the real ones' heads are not one
-   dome: a smooth featureless egg, a squat disc with a light ring, a small wide sensor box, a broad helmet): build.headShape -- hx, hy the head's width
-   and depth on its radius, kc how far the jaw comes in to the chin, top how far the crown narrows (1: flat). The hull's head and the face laid on it
-   (gdKit's hP) read the same, so the face, the ears and a hat fit whichever head he has */
+/* THE MAKERS (Sir, 2026-11-30: "none of these are convincing me they are from different companies ... i thought you looked up some different bots";
+   the concept sheet he approved: "ok build them into the game"): five robots off five kinds of real humanoid --
+     Ironclad Heavy  (the Atlas kind)    no face: a ring for a head with a hole right through it, its light round the inside; grey, huge thighs, armour
+     Silkline Home   (the NEO kind)      a soft knit suit, ribbed, a hooded head with a dark shield from the chin to the crown, no eyes
+     Noggin Labs     (the Pepper kind)   a big round head with big glowing eyes and blue ear pods, a chest tablet, blue joints
+     Bareframe       (the Unitree kind)  a bare black frame, a small faceless head with a sensor strip, big exposed motors at the joints
+     Longstride      (the Digit kind)    no head -- a sensor bar on a box -- and bird legs, the knees bent backward
+   GD_PALETTE: each maker's own paint, his until a pick or a skin of his own repaints it. GD_HEAD: the head's shape. GD_BODY: the trunk's silhouette
+   and the limbs. GD_MAKER: its face, its head when it is not a head (head: 'ring', 'bar'), its pauldrons, its bodywork, its legs */
+const GD_PALETTE = {
+  ironclad: { shell: 'c:a9b0b8', joint: 'c:5f666e', hand: 'c:3a4048', shoeCol: 'c:3a4048', band: 'none', packStyle: 'none', earStyle: 'none' },
+  silkline: { shell: 'c:cdbfa8', joint: 'c:6b6257', hand: 'c:6b6257', screen: 'c:1b1a19', shoeCol: 'c:6b6257', band: 'none', packStyle: 'none', earStyle: 'none' },
+  noggin:   { shell: 'white', joint: 'c:3b8fe0', hand: 'c:d8dbe0', ear: 'c:3b8fe0', earStyle: 'pod', band: 'blue', shoeCol: 'c:d8dbe0', packStyle: 'none' },
+  barrel:   { shell: 'c:2a2c31', joint: 'c:4a4f57', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
+  stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', finish: 'twotone', shell2: 'c:3a4048', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
+};
 const GD_HEAD = {
-  ironclad: { hx: 1.18, hy: 1.06, kc: 0.95, top: 0.9 },    // (a broad, square-jawed helmet)
-  silkline: { hx: 0.86, hy: 1.1, kc: 0.66, top: 0.5 },     // (a smooth egg)
-  noggin:   { hx: 1.0, hy: 1.0, kc: 0.86, top: 0.62 },     // (a big round ball)
-  barrel:   { hx: 1.16, hy: 0.78, kc: 0.97, top: 0.96 },   // (a squat disc, its face the ring)
-  stilt:    { hx: 1.26, hy: 0.72, kc: 0.98, top: 0.97 }    // (a small wide sensor box)
+  silkline: { hx: 0.92, hy: 1.06, kc: 0.8, top: 0.5 },     // (a smooth hooded egg)
+  noggin:   { hx: 1.0, hy: 1.0, kc: 0.9, top: 0.62 },      // (a big round ball)
+  barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
-/* EACH MAKER'S BODY (Sir, 2026-11-30: "i thought we were going to give them diffent bodies?"): the trunk's own silhouette -- build.torsoShape, its girth
-   at the hips, the waist and the chest (the hull's torso and gdKit's tk, so what he wears follows it) -- and its own limbs, build.limbShape: the shins,
-   thighs and forearms thicker or thinner, the knee a bigger or smaller joint. Brew & Bolt keeps the people's own */
 const GD_BODY = {
-  ironclad: { torso: { hip: 0.8, waist: 0.74, chest: 1.0 }, limb: { shin: 1.4, thigh: 1.05, fore: 1.4, knee: 1.25 } },    // (a V: broad chest over a narrow waist; armoured shins and gauntlets)
-  silkline: { torso: { hip: 0.9, waist: 0.68, chest: 0.98 }, limb: { shin: 0.85, thigh: 0.9, fore: 0.85, knee: 0.8 } },   // (an hourglass, lean limbs)
-  noggin:   { torso: { hip: 1.0, waist: 1.02, chest: 0.93 }, limb: { shin: 1.15, thigh: 1.1, fore: 1.05, knee: 1.2 } },   // (a pear: round in the belly, stubby limbs)
-  barrel:   { torso: { hip: 0.9, waist: 1.08, chest: 0.97 }, limb: { shin: 1.25, thigh: 1.1, fore: 1.2, knee: 1.2 } },    // (a barrel, bulging at the middle)
-  stilt:    { torso: { hip: 0.74, waist: 0.6, chest: 0.95 }, limb: { shin: 0.6, thigh: 0.62, fore: 0.62, knee: 1.5 } }     // (a bare frame: thin struts, big exposed joints)
+  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 1.05, thigh: 1.3, fore: 1.3, knee: 1.1 } },
+  silkline: { torso: { hip: 0.92, waist: 0.84, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
+  noggin:   { torso: { hip: 0.96, waist: 0.98, chest: 0.94 }, limb: { shin: 1.05, thigh: 1.05, fore: 1.0, knee: 1.15 } },
+  barrel:   { torso: { hip: 0.78, waist: 0.66, chest: 0.95 }, limb: { shin: 0.8, thigh: 0.85, fore: 0.8, knee: 1.9 } },
+  stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } }
 };
-/* EACH MAKER'S OWN PARTS (Sir, 2026-11-30: "yes give each maker its own head and parts"): the head's pieces (drawPersonHullBody's head), a pauldron
-   on each shoulder (shoulderCap: x its size; in his shell or his joints' colour) and the chest (plate, vents) */
 const GD_MAKER = {
-  ironclad: { face: 'slit', brow: true, chin: true, pauldron: 1.55, pauldronShell: true, chest: 'plate', body: 'armour' },
-  silkline: { face: 'plate', crest: true, body: 'seams' },
-  noggin:   { face: 'eyes', dome: true, body: 'display' },
-  barrel:   { face: 'ring', ring: true, pauldron: 1.3, chest: 'vents', body: 'vents' },
-  stilt:    { face: 'lens', antenna: true, body: 'frame' }
+  ironclad: { head: 'ring', pauldron: 1.5, pauldronShell: true, body: 'armour' },
+  silkline: { face: 'shield', body: 'knit' },
+  noggin:   { face: 'eyes', body: 'display' },
+  barrel:   { face: 'sensor', pauldron: 1.35, body: 'frame' },
+  stilt:    { head: 'bar', legs: 'back' }
 };
 const GD_BUILD_OF = new Map();
 function gdBuildOf(id){
@@ -3956,7 +3961,7 @@ function gdBuildOf(id){
   return GD_BUILD_OF.get(id);
 }
 function gideonParts(){
-  const P = GD_LIVE || {}, D = GD_DEFAULT, pick = k => P[k] == null ? D[k] : P[k];
+  const P = GD_LIVE || {}, D = GD_DEFAULT, MP = GD_PALETTE[P.frame], pick = k => P[k] == null ? (MP && MP[k] != null ? MP[k] : D[k]) : P[k];   // (a maker's own paint under his picks: GD_PALETTE)
   const sh = gdHex('shell', pick('shell')), fin = pick('finish');
   let shell = pick('shell') === 'white' ? { c: 0xeef0f2, dk: 0xc9ced3 } : { c: sh, dk: gdDk(sh, 0.82) };
   if(fin === 'matte'){ const c = gdMix(sh, 0x8a8d90, 0.2); shell = { c, dk: gdDk(c, 0.92) }; }                                              // flat: little between its light and its shade
@@ -139330,10 +139335,13 @@ class WorldScene extends Phaser.Scene {
       if(!(aid && aid.cast === side)) shoeOf(side*build.hipW*0.3, STR[side].A, build.legW*0.55, build.legW*0.6, 2);   // (facing the eye: the shoe over the foot of the leg, its toe nearer than the shin -- Sir, 2026-11-07, "the shoes are drawn over by the legs")
       LX.on = false; };
     const legDraw = side => {
-      const legW = build.legW*0.55, legD = build.legW*0.6, aC = side*build.hipW*0.3, { K, A } = STR[side], LS = RB && build.limbShape, lsS = LS ? LS.shin : 1, lsT = LS ? LS.thigh : 1, lsK = LS ? LS.knee : 1;   // (a maker's limbs: GD_BODY)
+      const legW = build.legW*0.55, legD = build.legW*0.6, aC = side*build.hipW*0.3, { K: K_, A } = STR[side], LS = RB && build.limbShape, lsS = LS ? LS.shin : 1, lsT = LS ? LS.thigh : 1, lsK = LS ? LS.knee : 1;   // (a maker's limbs: GD_BODY)
       /* the shin and the thigh meet at the knee at one width (kneeW), the shin run on past it under the thigh and down
          into the shoe; bare legs (shorts, a short dress) a little slimmer */
       const bare = pPants.shorts || (dress && !dress.long), kneeW = legW*(bare ? 0.86 : 1), kneeD = legD*(bare ? 0.86 : 1);
+      /* (BIRD LEGS -- Longstride, GD_MAKER legs 'back': the knee bent the other way, the walk's own knee reflected across the line from the hip to the
+         ankle, so the foot lands where it does and the leg folds backward) */
+      const K = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].legs === 'back' ? (() => { const hb = 0, hh = hipH, dx = A[0] - hb, dy = A[1] - hh, L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, vx = K_[0] - hb, vy = K_[1] - hh, t = vx*ux + vy*uy, px = hb + ux*t, py = hh + uy*t; return [2*px - K_[0], 2*py - K_[1]]; })() : K_;
       /* (in one of the shoe shop's shoes -- PEOPLE_SHOP_SHOE, near -- the shin stops at the shoe's top, round its collar: it comes up out of the
          shoe, never down through it, so nothing of it shows inside: Sir, 2026-11-24, "the shoe should be meeting the leg") */
       const sTop = PEOPLE_SHOP_SHOE[shoeKind] && !far && !this._pLod ? (SS_PARTS[PEOPLE_SHOP_SHOE[shoeKind]].find(q => q[0] === 'top') || [0, 0, 0, shoeKind === 'sandal' ? 6.8 : 12])[3] : null;   // (a sandal: on the bare foot's top)
@@ -139910,6 +139918,32 @@ class WorldScene extends Phaser.Scene {
       const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1;   // (a maker's head: GD_HEAD)
       prism(0, 0, r*(build.heavy ? 0.56 : 0.42), r*(build.heavy ? 0.56 : 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // the neck, in the chin's shadow (full on a heavier build)
       const zj = z0 + (z1 - z0)*0.42;                                                                      // the jaw line
+      /* A MAKER'S HEAD THAT IS NOT A HEAD (GD_MAKER head): Ironclad's ring, its hole right through and its light round the inside; Longstride's sensor bar.
+         No ears, face, glasses or hat on them */
+      const MKH = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].head;
+      if(MKH === 'ring'){
+        const zc = z0 + (z1 - z0)*0.52, Ra = r*1.0, Rz = r*0.95, kI = 0.52, D = r*0.36, N = 20, Q = (pts, c) => this.quadOn(g, pts, c);
+        const O = t => [Math.cos(t)*Ra, Math.sin(t)*Rz], I = t => [Math.cos(t)*Ra*kI, Math.sin(t)*Rz*kI], P = (q, b) => G(q[0], b, zc + q[1]);
+        const fr = sees3(0, 1, 0), near = fr ? D : -D, farB = -near, SH = hullTones(pSkin);
+        const flat = b => { for(let i = 0; i < N; i++){ const t0 = i/N*Math.PI*2, t1 = (i + 1)/N*Math.PI*2; Q([P(O(t0), b), P(O(t1), b), P(I(t1), b), P(I(t0), b)], b === near ? SH.c : SH.dk); } };
+        const rim = (F, inward, col) => { for(let i = 0; i < N; i++){ const t0 = i/N*Math.PI*2, t1 = (i + 1)/N*Math.PI*2, tm = (t0 + t1)/2, nx = Math.cos(tm)/Ra*(inward ? -1 : 1), nz = Math.sin(tm)/Rz*(inward ? -1 : 1);
+          if(sees3(nx, 0, nz)) Q([P(F(t0), -D), P(F(t1), -D), P(F(t1), D), P(F(t0), D)], col(tm)); } };
+        flat(farB);
+        rim(I, true, tm => Math.sin(tm) > 0 ? SH.dk : _pdk(SH.dk, 0.8));                                                     // (the inside of the hole: you see through it)
+        rim(O, false, tm => Math.sin(tm) > 0 ? SH.c : SH.dk);
+        flat(near);
+        if(fr) for(let i = 0; i < N; i++){ const t0 = i/N*Math.PI*2, t1 = (i + 1)/N*Math.PI*2, i0 = I(t0), i1 = I(t1);   // (its glowing lip on the face toward the eye)
+          Q([P(i0, near + 0.05), P(i1, near + 0.05), P([i1[0]*1.16, i1[1]*1.16], near + 0.05), P([i0[0]*1.16, i0[1]*1.16], near + 0.05)], _pmix(RB.eye, 0xffffff, 0.3)); }
+        return;
+      }
+      if(MKH === 'bar'){
+        const zb0 = z0 - 0.5, zb1 = z0 + r*0.72, ha = r*1.12, hb = r*0.48;
+        box(0, 0, ha, hb, zb0, zb1, hullTones(jointP).c, jointP.c, jointP.dk);
+        if(sees3(0, 1, 0)) for(const sd of [-1, 1]){ const ax = sd*ha*0.45, zc2 = (zb0 + zb1)/2, o = [], i2 = [];
+          for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push(G(ax + Math.cos(t)*2.4, hb + 0.1, zc2 + Math.sin(t)*2.4)); i2.push(G(ax + Math.cos(t)*1.4, hb + 0.2, zc2 + Math.sin(t)*1.4)); }
+          this.quadOn(g, o, 0x0b0d10); this.quadOn(g, i2, RB.eye); }
+        return;
+      }
       /* a robot's ears: the far one behind the head (drawn over it, it showed through his face), the near one after.
          Round pods, not plates (Sir, 2026-10-24: "fix the shape of the ear pieces and have them work better with the head
          shape"): a short drum on the side of the head along a, its inner rim sunk into the head so it grows out of it, the
@@ -140272,10 +140306,10 @@ class WorldScene extends Phaser.Scene {
        a back plate), Silkline's panel seams and light strip, Noggin's chest display and back hatch, Barrelworks' vents, Longstride's bare frame (a recess, its
        spine and struts) */
     if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].body){ const bd = GD_MAKER[RB.frame].body, tP = GS.tP, zm2 = GS.zm, fr = faceB > 0, c0 = fr ? 0 : Math.PI;
-      const R = (a0, a1, z0, z1, col, lf) => GS.patch(tP, [[c0 + a0, z1], [c0 + a1, z1], [c0 + a1, z0], [c0 + a0, z0]], col, lf == null ? 0.35 : lf);
+      const R = (a0, a1, z0, z1, col, lf) => GS.tSurf(c0 + a0, c0 + a1, z0, z1, { c: col, dk: _pdk(col, 0.9) }, { lift: lf == null ? 0.35 : lf, dz: 2 });   // (on the trunk's own curve, not a flat card across it)
       const SH = pSkin.c, SD = _pdk(SH, 0.84), SL = _pmix(SH, 0xffffff, 0.25), JD = _pdk(RB.joint, 0.7), JL = _pmix(RB.joint, 0xffffff, 0.22), zT = shoulderH - 3.5, zB = hipH + 1;
       if(bd === 'armour'){
-        if(fr){ GS.patch(tP, [[-0.72, zT], [0.72, zT], [0.62, zm2 + 3], [-0.62, zm2 + 3]], SD, 0.35); R(-0.72, 0.72, zT - 1.5, zT, SL, 0.4);
+        if(fr){ R(-0.68, 0.68, zm2 + 3, zT, SD, 0.35); R(-0.68, 0.68, zT - 1.5, zT, SL, 0.4);
           for(let k = 0; k < 3; k++){ const z = zB + 0.6 + k*3.3; R(-0.38, 0.38, z, z + 2.6, SD, 0.35); R(-0.38, 0.38, z + 2.1, z + 2.6, SL, 0.4); } }
         else { R(-0.78, 0.78, zm2 + 1, zT, SD, 0.35); R(-0.78, 0.78, zT - 1.4, zT, SL, 0.4); R(-0.05, 0.05, zm2 + 2, zT - 2, JD, 0.45); } }
       else if(bd === 'seams'){
@@ -140287,6 +140321,7 @@ class WorldScene extends Phaser.Scene {
         else { GS.patch(tP, GS.ell(c0, zm2 + 7, 0.34, 4.6, 16, 2), SD, 0.35); GS.patch(tP, GS.ell(c0, zm2 + 7, 0.06, 0.9, 10, 2), RB.joint, 0.45); } }
       else if(bd === 'vents'){
         const n = fr ? 3 : 4; for(let k = 0; k < n; k++){ const zz = zm2 + 2 + k*2.6; R(-0.42 - (fr ? 0 : 0.1), 0.42 + (fr ? 0 : 0.1), zz, zz + 1.2, RB.joint, 0.35); } }
+      else if(bd === 'knit'){ const n = Math.floor((zT - zB)/3.2); for(let k = 1; k <= n; k++){ const zz = zB + k*3.2; R(-1.25, 1.25, zz - 0.35, zz + 0.35, SD, 0.32); } }   // (Silkline's knit: ribs round him)
       else if(bd === 'frame'){
         R(-0.56, 0.56, zB + 1, zT - 1.5, JD, 0.3); R(-0.07, 0.07, zB + 1, zT - 1.5, JL, 0.42);
         for(let k = 0; k < 4; k++){ const zz = zB + 3 + k*((zT - zB - 6)/3); R(-0.5, 0.5, zz, zz + 1.1, RB.joint, 0.4); } }
@@ -140515,7 +140550,11 @@ class WorldScene extends Phaser.Scene {
         const band = (a0, a1, z0b, z1b, col, lift) => { for(let a = a0; a < a1 - 1e-6; a += 0.2){ const b = Math.min(a1, a + 0.2); if(hSeen((a + b)/2)) patch(hP, [[a, z1b], [b + 0.01, z1b], [b + 0.01, z0b], [a, z0b]], col, lift); } };
         const disc = (an, z, rad, col, lift, al) => { if(hSeen(an)) patch(hP, ell(an, z, rad/ar, rad, 20, 2), col, lift, al); };
         const ring = (an, z, r0, r1, col, lift) => { if(!hSeen(an)) return; const o = ell(an, z, r1/ar, r1, 24, 2), i = ell(an, z, r0/ar, r0, 24, 2); for(let k = 0; k < 24; k++){ const j = (k + 1) % 24; patch(hP, [o[k], o[j], i[j], i[k]], col, lift); } };
-        if(FT === 'slit'){ hSurf(z => -1.3, z => 1.3, ez - 3.0, ez + 3.0, JC, { lift: 0.1 }); hSurf(z => -1.18, z => 1.18, ez - 2.1, ez + 2.1, SC, { lift: 0.3 });
+        if(FT === 'shield'){ const zA = hz0 + 1.2, zB = hz1 - 1.2, wP = sq((zA + zB)/2, (zB - zA)/2, 1.2, 2.6);      // (Silkline: a dark shield from the chin to the crown, no eyes)
+          hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3 });
+          if(hSeen(0)){ patch(hP, [[-0.85, zB - 2.5], [-0.55, zB - 2.5], [-0.8, zA + 4], [-0.98, zA + 4]], 0xffffff, 0.45, 0.13); patch(hP, [[-0.32, zB - 3], [-0.22, zB - 3], [-0.38, zA + 6], [-0.46, zA + 6]], 0xffffff, 0.45, 0.07); } }
+        else if(FT === 'sensor'){ hSurf(z => -1.15, z => 1.15, ez - 1.6, ez + 1.6, SC, { lift: 0.3 }); band(-0.6, 0.6, ez - 0.35, ez + 0.35, mixc(RB.eye, RB.screen, 0.5), 0.42); }   // (Bareframe: a dark sensor strip, no face)
+        else if(FT === 'slit'){ hSurf(z => -1.3, z => 1.3, ez - 3.0, ez + 3.0, JC, { lift: 0.1 }); hSurf(z => -1.18, z => 1.18, ez - 2.1, ez + 2.1, SC, { lift: 0.3 });
           band(-1.0, 1.0, ez - 1.5, ez + 1.5, EC, 0.42); band(-1.0, 1.0, ez - 0.5, ez + 0.5, GL, 0.5); }                                          // (one glowing bar across a welder's slit)
         else if(FT === 'plate'){ const zA = hz0 + 1.2, zB = fz + r*0.78, wP = sq((zA + zB)/2, (zB - zA)/2, 1.12, 3.2);
           hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3 });
@@ -182238,6 +182277,7 @@ requestTpProfile();
       : MKR.body === 'vents' ? [24.2, 25.4].map(yy => `<rect x="16.6" y="${yy}" width="6.8" height=".7" fill="${J}"/>`).join('')
       : MKR.body === 'seams' ? `<rect x="19.8" y="23" width=".4" height="11" fill="${SD}"/><rect x="12" y="28" width="16" height=".4" fill="${SD}"/><rect x="17.6" y="24.6" width="4.8" height=".7" fill="${E}"/>`
       : MKR.body === 'display' ? `<rect x="16.4" y="22.8" width="7.2" height="5" rx="1" fill="${J}"/><rect x="17" y="23.3" width="6" height="4" rx=".8" fill="${x(R.screen)}"/>` + [18.4, 20, 21.6].map(cx => `<circle cx="${cx}" cy="25.3" r=".5" fill="${E}"/>`).join('')
+      : MKR.body === 'knit' ? [25, 27.4, 29.8, 32.2].map(yy => `<rect x="12" y="${yy}" width="16" height=".5" fill="${SD}"/>`).join('')
       : MKR.body === 'frame' ? `<rect x="15" y="23.2" width="10" height="10.4" fill="${x(gdDk(R.joint, 0.7))}"/><rect x="19.5" y="23.2" width="1" height="10.4" fill="${x(gdMix(R.joint, 0xffffff, 0.22))}"/>` + [24.6, 27.4, 30.2].map(yy => `<rect x="15.4" y="${yy}" width="9.2" height=".8" fill="${J}"/>`).join('') : '';
     const bareHead = !R.hat || R.hat === 'none';
     const mkHead = (MKR.brow ? `<rect x="11.8" y="8.4" width="16.4" height="2.4" rx=".6" fill="${SDK}"/>` : '') + (MKR.chin ? `<rect x="15" y="18.9" width="10" height="1.6" rx=".5" fill="${J}"/>` : '')
@@ -182247,12 +182287,17 @@ requestTpProfile();
       + (bareHead && MKR.antenna ? `<rect x="24" y="-4" width=".8" height="11" fill="${J}"/><circle cx="24.4" cy="-4.4" r="1.4" fill="${EYE}"/>` : '');
     const head = `<path d="M13.2 6.6H26.8L29.4 9.4V17.8L27.4 20.8H12.6L10.6 17.8V9.4Z" fill="${S}"/><path d="M26.8 6.6L29.4 9.4V17.8L27.4 20.8H26Z" fill="${SD}"/>`
       + (() => { const FT = (GD_MAKER[live.frame] || {}).face, SCR = x(R.screen), GLW = x(gdMix(R.eye, 0xffffff, 0.7));   // (a maker's own face: GD_MAKER)
+        if(FT === 'shield') return `<path d="M13 8.4q7-3.6 14 0q1.6 6 -.6 11.2q-6.4 2-12.8 0q-2.2-5.2-.6-11.2z" fill="${SCR}"/><path d="M15 9.6l2.2-.6-1.4 8h-1.6z" fill="#fff" opacity=".14"/>`;
+        if(FT === 'sensor') return `<rect x="12.4" y="12.6" width="15.2" height="3.2" rx="1" fill="${SCR}"/><rect x="16" y="13.8" width="8" height=".8" fill="${E}" opacity=".6"/>`;
         if(FT === 'slit') return `<rect x="11.6" y="12" width="16.8" height="4.4" rx="1" fill="${J}"/><rect x="12.4" y="12.7" width="15.2" height="3" rx=".8" fill="${SCR}"/><rect x="13.4" y="13.6" width="13.2" height="1.2" rx=".6" fill="${E}"/>`;
         if(FT === 'plate') return `<rect x="11.8" y="8.6" width="16.4" height="11.4" rx="4" fill="${SCR}"/><path d="M14 10h2.4l-1.6 8h-1.6z" fill="#fff" opacity=".14"/><rect x="16" y="13.6" width="8" height=".7" rx=".35" fill="${E}" opacity=".8"/>`;
         if(FT === 'eyes') return [16, 24].map(cx => `<circle cx="${cx}" cy="13.6" r="3.2" fill="${J}"/><circle cx="${cx}" cy="13.6" r="2.6" fill="${SCR}"/><circle cx="${cx}" cy="13.6" r="1.8" fill="${E}"/><circle cx="${cx - .6}" cy="12.9" r=".6" fill="${GLW}"/>`).join('') + `<path d="M18.2 17.6q1.8 1.2 3.6 0" stroke="${J}" stroke-width=".8" fill="none"/>`;
         if(FT === 'ring') return `<circle cx="20" cy="14" r="5.2" fill="${J}"/><circle cx="20" cy="14" r="4.6" fill="${SCR}"/><circle cx="20" cy="14" r="2.8" fill="none" stroke="${E}" stroke-width="1.2"/>`;
         if(FT === 'lens') return `<rect x="14.2" y="10.6" width="11.6" height="7" rx="2" fill="${SCR}"/>` + [17.3, 22.7].map(cx => `<circle cx="${cx}" cy="14" r="2.3" fill="${J}"/><circle cx="${cx}" cy="14" r="1.6" fill="#0b0d10"/><circle cx="${cx}" cy="14" r=".9" fill="${E}"/>`).join('');
         return `<rect x="12.6" y="10.4" width="14.8" height="8.2" rx="3.2" fill="${SCR}"/>` + face; })();
+    const MKHd = (GD_MAKER[live.frame] || {}).head;   // (a maker's head that is not a head: Ironclad's ring, Longstride's bar)
+    const headAlt = MKHd === 'ring' ? `<path fill-rule="evenodd" d="M10.6 13.4a9.4 8.2 0 1 0 18.8 0a9.4 8.2 0 1 0-18.8 0ZM15.2 13.6a4.8 4 0 1 0 9.6 0a4.8 4 0 1 0-9.6 0Z" fill="${S}"/><ellipse cx="20" cy="13.6" rx="5.3" ry="4.5" fill="none" stroke="${E}" stroke-width="1"/>`
+      : MKHd === 'bar' ? `<rect x="11" y="15" width="18" height="6" rx="1" fill="${J}"/><circle cx="15.6" cy="18" r="1.4" fill="${E}"/><circle cx="24.4" cy="18" r="1.4" fill="${E}"/>` : null;
     const glossy = fin === 'gloss' || fin === 'chrome', shine = glossy ? `<path d="M13.6 8.2h5" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .9 : .7}" stroke-linecap="round"/>` : '', shine2 = glossy ? `<path d="M13 24v4" stroke="#fff" stroke-width="1" opacity="${fin === 'chrome' ? .8 : .55}" stroke-linecap="round"/>` : '';
     /* what he wears, over him: the apron or coat (its card on his torso and down his thighs), neckwear, the decal, the badge, glasses, the hat */
     const B0 = '<rect x="12" y="2" width="16" height="24" rx="5" fill="#cfd3d8"/>';
@@ -182262,7 +182307,7 @@ requestTpProfile();
     const badge = lay(card('badge', R.badge).replace(B0, '').replace(/#d9a23a/g, x(R.badgeCol)).replace(/#cfd3d8/g, S), 24.6 - 20*0.2, 25.6 - 14*0.2, 0.2);
     const GC = x(R.glassCol), glasses = lay(card('glasses', R.glasses).replace('<rect x="9" y="2" width="22" height="22" rx="8" fill="#cfd3d8"/>', '').replace(/#24272c/g, GC).replace(/#d9892b/g, GC), 20 - 20*0.68, 14.2 - 12*0.68, 0.68);
     const HC = x(R.hatCol), hat = R.hat && R.hat !== 'none' ? lay(card('hat', R.hat).replace('<rect x="13" y="12" width="14" height="14" rx="6" fill="#cfd3d8"/>', '').replace(/#d9892b/g, HC).replace(/#f2f2ee/g, HC).replace(/#cfd3d8/g, HC), 20 - 20*1.1, 8.4 - 14*1.1, 1.1) : '';
-    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${about(20, 0, fw, 1, cape + pack)}${about(20, 21, fhd*((GD_HEAD[live.frame] || {}).hx || 1), fhd, ears)}${legs}${arms}${about(20, 0, fw, 1, torso + mkChest + apron + decal + neck + badge + shine2)}${caps}${about(20, 21, fhd*((GD_HEAD[live.frame] || {}).hx || 1), fhd, head + mkHead + shine + glasses + hat)}</svg>`;
+    return `<svg viewBox="7 -7 26 58" width="${size}" height="${(size*58/26).toFixed(0)}" style="overflow:visible">${about(20, 0, fw, 1, cape + pack)}${headAlt ? '' : about(20, 21, fhd*((GD_HEAD[live.frame] || {}).hx || 1), fhd, ears)}${legs}${arms}${about(20, 0, fw, 1, torso + mkChest + apron + decal + neck + badge + shine2)}${caps}${headAlt ? about(20, 21, fhd, fhd, headAlt) : about(20, 21, fhd*((GD_HEAD[live.frame] || {}).hx || 1), fhd, head + mkHead + shine + glasses + hat)}</svg>`;
   }
   function gdCardIcon(key, id) {
     if (key === 'whRim' || key === 'whCol' || key === 'whTyre' || key === 'whPack' || key === 'whWall') {
