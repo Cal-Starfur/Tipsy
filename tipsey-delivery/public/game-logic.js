@@ -126008,7 +126008,7 @@ const DEF_KINDS = ['smoke', 'marbles', 'taser'];
 const DEF_RT = { smokes: [], marbles: [], el: null, shown: '' };
 const DEF_SAY = {
   smoke:   ["Where'd he go?!", "*cough* *cough*", "Hey! Get back here!"],
-  slip:    ["Whoa-whoa-WHOA!", "Marbles?!", "My back!"],
+  slip:    ["Whoa-whoa-WHOA!", "Marbles?!", "Wh-whoa-WAAAH!"],
   zap:     ["AAARGH!", "ZZZT! OW!", "Bzzzt-AAH!"],
   twkSmoke:["I can't see!", "Where'd the robot go?", "*cough* Forget it!"],
   twkZap:  ["It bit me!", "Dude, it's electric!", "Nope. Nope. Nope."]
@@ -126057,7 +126057,51 @@ function defWilliam(scene, hz, kind){
   if(scene.npcSay) scene.npcSay(hz, him, sayPick(DEF_SAY[kind]), 1700, "mad");
 }
 /* how long a beat runs, and the pose through it */
-function defLen(D){ return D.kind === 'smoke' ? DEF.shrugMs : (D.kind === 'zap' ? DEF.zapMs : 0) + DEF.knockMs + DEF.downMs + DEF.getupMs; }
+function defLen(D){ return D.kind === 'smoke' ? DEF.shrugMs : D.kind === 'slip' ? DEF_SLIP.len : (D.kind === 'zap' ? DEF.zapMs : 0) + DEF.knockMs + DEF.downMs + DEF.getupMs; }
+/* THE MARBLES' PRATFALL, A CARTOON'S (Sir, 2026-12-01: "the marbles fall animation has to be more cartoonish"): his feet scrabble on the marbles,
+   running on the spot with his arms windmilling (scramble); they shoot out from under him and he goes up, flat out in the air, arms and legs
+   flung up (launch, lifted off the ground: defLiftZ); down flat on his back with a thump and a bounce, a puff of dust (slam); lies there dazed,
+   stars round his head, a leg twitching (daze: defDrawDaze); then up (the fighters' getup). Each phase's end, from the slip */
+const DEF_SLIP = { scramble: 420, launch: 900, slam: 1150, daze: 2850, len: 3750, air: 58, bounce: 12 };
+function defSlipPose(el){
+  const S = DEF_SLIP;
+  if(el < S.scramble){   // running on the spot, faster and faster, arms going round
+    const w = el*0.055 + el*el*0.00006, a = Math.sin(w), b = Math.sin(el*0.045);
+    return { legs: [[0.9*a, 0.5 + 0.5*Math.max(0, a)], [-0.9*a, 0.5 + 0.5*Math.max(0, -a)]], lift: [1.4 + 1.2*b, 1.4 - 1.2*b], bend: [0.3, 0.3],
+             armOut: [0.9, 0.9], waist: -0.15 - 0.1*Math.sin(el*0.03), headTilt: -0.3, twist: 0.15*a }; }
+  if(el < S.launch){     // feet out from under him: up and over, flat in the air
+    const u = (el - S.scramble)/(S.launch - S.scramble), e = u*u*(3 - 2*u), fl = Math.sin(el*0.04)*0.2;
+    return { legs: [[1.7*e + 0.2, 0.15], [1.9*e + 0.1, 0.1]], legOut: [0.25*e, 0.35*e], lift: [1.2 + 1.4*e + fl, 1.3 + 1.4*e - fl], bend: [0.35, 0.35],
+             armOut: [0.9 + 0.8*e, 0.9 + 0.8*e], pitch: -1.6*e, pitchLift: 10*e, headTilt: -0.4*e, waist: 0.2*e }; }
+  if(el < S.daze){       // down flat, a twitch of the near leg now and then
+    const tw = Math.max(0, Math.sin((el - S.slam)*0.012))*(el > S.slam ? 0.5 : 0);
+    const P = Object.assign({}, FIGHT_DOWN, { legs: [[0.05, 0.05], [0.2 + tw, 0.25 + tw*0.6]] });
+    if(el < S.slam){ const k = (el - S.launch)/(S.slam - S.launch); P.armOut = [2.85*k + 1.7*(1 - k), 0.95*k + 1.7*(1 - k)]; }
+    return P; }
+  return fightPose('getup', Math.min(1, (el - S.daze)/(S.len - S.daze)));
+}
+/* how far he is off the ground: up through the launch, a bounce on landing */
+function defLiftZ(D, t){
+  if(!D || D.kind !== 'slip') return 0;
+  const S = DEF_SLIP, el = t - D.t0;
+  if(el > S.scramble && el < S.launch){ const u = (el - S.scramble)/(S.launch - S.scramble); return S.air*Math.sin(Math.PI*Math.min(1, u*1.05)); }
+  if(el >= S.launch && el < S.slam){ const u = (el - S.launch)/(S.slam - S.launch); return S.bounce*Math.sin(Math.PI*u); }
+  return 0;
+}
+/* the dust of the landing and the stars round his head (x, y his feet; h the way he faces: he lies on his back, his head behind him) */
+function defDrawDaze(scene, g, x, y, h, t, D){
+  if(!D || D.kind !== 'slip') return;
+  const S = DEF_SLIP, el = t - D.t0, K = scene.K || 1, f = { x: Math.cos(h), y: Math.sin(h) };
+  if(el > S.launch && el < S.slam + 350){   // the dust, out from under him
+    const u = (el - S.launch)/(S.slam + 350 - S.launch), al = 0.55*(1 - u);
+    for(let i = 0; i < 9; i++){ const a = i/9*Math.PI*2, d = 30 + 55*u, cx = x - f.x*50 + Math.cos(a)*d*1.3, cy = y - f.y*50 + Math.sin(a)*d, c = scene.W(cx, cy, 6 + 10*u);
+      g.fillStyle(0xd9d2c2, al); g.fillCircle(c.x, c.y, (9 + 10*u)*K); } }
+  if(el > S.slam - 100 && el < S.daze + 200){   // the stars, going round over his head
+    const al = Math.min(1, (el - S.slam + 100)/200)*Math.min(1, (S.daze + 200 - el)/300), hx = x - f.x*95, hy = y - f.y*95;
+    for(let i = 0; i < 4; i++){ const a = el*0.006 + i*Math.PI/2, c = scene.W(hx + Math.cos(a)*26, hy + Math.sin(a)*26, 34 + Math.sin(a*2)*4), R = 6.5*K;
+      const pts = []; for(let k = 0; k < 10; k++){ const r = k % 2 ? R*0.45 : R, b = -Math.PI/2 + k*Math.PI/5 + el*0.004; pts.push({ x: c.x + Math.cos(b)*r, y: c.y + Math.sin(b)*r }); }
+      g.fillStyle(0xffd34a, al); g.fillPoints(pts, true); g.lineStyle(1.2*K, 0xb8860b, al); g.strokePoints(pts, true); } }
+}
 function defZapStiff(el){ const j = Math.sin(el*0.09)*0.08, k = Math.sin(el*0.13 + 1)*0.08;
   return { lift: [1.25 + j, 1.25 - k], bend: [0.25, 0.25], armOut: [0.9 + k, 0.9 + j], legs: [[0.05, 0.05], [-0.05, 0.05]], legOut: [0.28, 0.28], headTilt: -0.25 + j, drop: -1 }; }
 function defPose(D, t){
@@ -126065,6 +126109,7 @@ function defPose(D, t){
   if(D.kind === 'smoke'){   // a shrug and a look about: "where'd he go?"
     const u = Math.min(1, el/250), sw = Math.sin(el*0.006);
     return { lift: [0.35*u, 0.35*u], bend: [1.7*u, 1.7*u], armOut: [0.55*u, 0.55*u], twist: 0.45*sw, headTilt: 0.1 }; }
+  if(D.kind === 'slip') return defSlipPose(el);
   if(D.kind === 'zap'){ if(el < DEF.zapMs) return defZapStiff(el); el -= DEF.zapMs; }
   if(el < DEF.knockMs) return fightPose('knockdown', el/DEF.knockMs);
   el -= DEF.knockMs;
@@ -126316,7 +126361,8 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(!m.on && !m.run) continue;
     if(!scene.visProp("people", m.x, m.y)) continue;
     const L = m.L, x = m.x, y = m.y, th = m.th, mv = !!m.mv, rc = m.reach;
-    const draw = (g, pose) => scene.drawPersonHull(layerFor(x, y), x, y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+    const lz = m.def ? defLiftZ(m.def, now) : 0;   // (up in the air off the marbles: DEF_SLIP)
+    const draw = (g, pose) => scene.drawPersonHull(layerFor(x, y), x, y, lz, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
       mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : (pose || null));   // (m.fp: a fighter's pose -- the standoff, the brawl)
     /* THE BRAWL'S HUG: his body at his place, his near arm just in front of Gideon (fightQueueHug) */
     if(m.hug && scene.ow && m.fp){ const fp = m.fp; fightQueueHug(queuePerson, x, y, scene.ow.px, scene.ow.py, m.hug.phi, (g, part) => draw(g, Object.assign({}, fp, { part }))); continue; }
@@ -126326,6 +126372,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(m.def && defZapping(m.def, now)){ const Dz = m.def;   // (the taser's hit: x-ray and plain by turns, the arc to him -- DEF)
       queuePerson(kx, ky, (g, tt) => { const T = tt || now; if(defXrayFrame(Dz, T)) defDrawXray(scene, layerFor(x, y), x, y, th, L.build, T, Dz);
         else { draw(g, m.fp); defDrawArc(scene, layerFor(x, y), scene.W(x, y, L.build.legH + L.build.torsoH*0.6), T); } }); continue; }
+    if(m.def && m.def.kind === 'slip'){ const Ds = m.def, fs = m.fp; queuePerson(kx, ky, (g, tt) => { draw(g, fs); defDrawDaze(scene, layerFor(x, y), x, y, th, tt || now, Ds); }); continue; }
     const fp = m.fp; queuePerson(kx, ky, g => { draw(g, fp); if(fp && fp.sparks) m.tip = fp.sparks.tip; });   // (m.tip: where the bit was, for sparks keyed before him)
     /* (the drill's sparks while it bites: keyed where the bit is, just off Gideon's face -- the driller nearer the eye covers them, Gideon's
        head covers them when his back is to the eye; always on top, they showed through both. Drawn after the driller, who finds the tip) */
@@ -163489,8 +163536,9 @@ class WorldScene extends Phaser.Scene {
       const kMoving = kWalkAmt > 0.05;
       const kWalkPhase = kMoving ? walkSin(t*PEOPLE_ART.walkSpeed*(kz.kjog ? 1.8 : 1)) : 0;   // (jogging after him: a quicker step -- WILLIAM_HUNT)
       if(kDef && defXrayFrame(kDef, t)) defDrawXray(this, g, kax, kay, thWk + Math.PI/2, WILLIAM_BUILD, t, kDef);   // (the taser's x-ray)
-      else this.drawWilliamHull(g, kax, kay, z, thWk, kWalkPhase, kMoving && !kDef, kDef ? 0 : kickAng, kDef ? 0 : kArmLift, kArmAngle, kfit, kseed, kDefPose);
+      else this.drawWilliamHull(g, kax, kay, z + defLiftZ(kDef, t), thWk, kWalkPhase, kMoving && !kDef, kDef ? 0 : kickAng, kDef ? 0 : kArmLift, kArmAngle, kfit, kseed, kDefPose);
       if(kDef && defZapping(kDef, t) && !defXrayFrame(kDef, t)) defDrawArc(this, g, this.W(kax, kay, WILLIAM_BUILD.legH + WILLIAM_BUILD.torsoH*0.6), t);
+      if(kDef && kDef.kind === 'slip') defDrawDaze(this, g, kax, kay, thWk + Math.PI/2, t, kDef);   // (the marbles: dust, stars)
       if(kDef && kDef.kind === 'smoke'){   /* (lost him: a "?" over the hat) */
         const qp = this.W(kax, kay, z + WILLIAM_BUILD.legH + WILLIAM_BUILD.torsoH + WILLIAM_BUILD.headR*2 + 16), K = this.K || 1;
         g.fillStyle(0xffffff, 1); g.fillCircle(qp.x, qp.y - 6*K, 8*K); g.lineStyle(2.2*K, 0x2b2f36, 1); g.strokeCircle(qp.x, qp.y - 6*K, 8*K);
