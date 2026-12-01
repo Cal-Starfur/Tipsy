@@ -116986,7 +116986,7 @@ function twkBrawl(){
    taken in the back room, Gideon stood on the hideout's mat -- then the standoff's cards and Fight!. Nothing is saved (the save point is the run's) */
 (function(){
   let q = null; try { q = new URLSearchParams(location.search).get('twk'); } catch(e){}
-  if(q !== 'fight' && q !== 'standoff' && q !== 'drive' && q !== 'sos') return;   // (?twk=sos: on to the back room, then his own -- the SOS, the drive there against the clock)   // (?twk=drive: the same, the getaway drive not skipped)
+  if(q !== 'fight' && q !== 'standoff' && q !== 'drive' && q !== 'sos' && q !== 'lurk') return;   // (?twk=lurk: set up and stood down the street from their van -- the player drives in and is taken)   // (?twk=sos: on to the back room, then his own -- the SOS, the drive there against the clock)   // (?twk=drive: the same, the getaway drive not skipped)
   const t0 = Date.now(); let set = false, last = '', soT = 0;
   const tick = () => {
     if(Date.now() - t0 > 240000) return;
@@ -116998,7 +116998,11 @@ function twkBrawl(){
       const R = TWK, now = s.time.now;
       if(!set){ if(s.state !== 'play') return; set = true;
         tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; R.next = 0;
-        const L = twkLurks(s)[0]; if(L) owStandUpAt(s, L.door.x + 200, L.door.y + 200, 0); return; }
+        const L = twkLurks(s)[0];
+        /* (the lurk: along the pavement from the van's door, past where they see him, facing it -- his own to drive in) */
+        if(L && q === 'lurk'){ const d = TWK_CFG.see + 300, x = L.door.x - L.door.T.x*d, y = L.door.y - L.door.T.y*d; owStandUpAt(s, x, y, Math.atan2(L.door.T.y, L.door.T.x)); return; }
+        if(L) owStandUpAt(s, L.door.x + 200, L.door.y + 200, 0); return; }
+      if(q === 'lurk') return;   // (from there, his own)
       if(R.stage !== last){ last = R.stage; soT = 0; }
       if(R.stage === 'away' && R.route && q !== 'drive' && now - R.t0 < R.route.ms - 200) R.t0 = now - R.route.ms + 100;   // (the drive skipped)
       else if((R.stage === 'garage' || R.stage === 'sos') && document.body.classList.contains('tpGarage')) window.garageClose();
