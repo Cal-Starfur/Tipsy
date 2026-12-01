@@ -120144,8 +120144,15 @@ const TWK_SAY = {
 function twkLook(i, d){
   if(d == null) d = TWK.lurk ? TWK.lurk.d : 0;
   const seed = d ? ((TWK_SEEDS[i % TWK_SEEDS.length] ^ Math.imul(d, 0x2f6b9e35)) >>> 0) : TWK_SEEDS[i % TWK_SEEDS.length];
-  return streetLook(seed, { adult: true, aid: 'none', type: 'tweaker', sex: i === (1 + d) % 3 ? 'f' : 'm' });
+  const sex = i === (1 + d) % 3 ? 'f' : 'm', tw = streetLook(seed, { adult: true, aid: 'none', type: 'tweaker', sex }), st = twkGangStyle(d);
+  if(st === 'tweaker') return tw;
+  /* (dressed as the mall's clique -- its caps and gold chains, or its hoods and loud trainers -- on the tweaker's own thin build and gaunt skin) */
+  const L = streetLook(seed, { adult: true, aid: 'none', type: st, sex });
+  return Object.assign({}, L, { build: tw.build, skin: tw.skin });
 }
+/* THE GANG'S LOOK (Sir, 2026-12-01: "lets make some of them have a gangster or sneakerhead look"): a district's three dress alike -- the
+   Flats' the street's own grubby hoods, the rest in turn gangster, sneakerhead, grubby (cliqueDress) */
+function twkGangStyle(d){ return !d ? 'tweaker' : ['gangster', 'sneakerhead', 'tweaker'][(d - 1) % 3]; }
 /* JAILED (Sir, 2026-12-01: "after a rescue that group of tweakers goes to jail that's it for them. That group shouldn't come back"): a gang the
    police took away is gone for good -- its van no longer parked at its lurk, never popping out again -- by its district, saved */
 /* THE DISTRICT'S VAN: its paint seed, so each gang's van is its own colour (VAN_PAINT.tweaker, picked by the seed in drawVan) -- the Flats' as it
