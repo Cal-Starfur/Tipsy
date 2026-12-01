@@ -10076,6 +10076,10 @@ const SHOP_ICONS = {
   giftCharge:{ col: 0x2e8a4a, s: [["r",0x3a3d44,-11,-7,20,14],["r","W",-9,-5,16,10],["r",0x35b864,-9,-5,11,10],["r",0x3a3d44,9,-3,3,6],["p",0xffd34a,[1,-6,-5,1,-1,1,-3,6,3,-1,-1,-1],"f"]] },
   giftTips:  { col: 0x2f8f4e, s: [["r","W",-11,-7,22,15],["p",0xd9dde2,[-11,-7,0,1,11,-7]],["c",0x2f8f4e,0,3,4.5],["r",0xffd34a,-0.8,0.3,1.6,5.4,"f"]] },
   giftCrew:  { col: 0xd8453a, s: [["r","W",-11,-8,22,17],["r",0xe2483d,-11,-8,22,4],["r",0xe2483d,-1.9,-1.5,3.8,10],["r",0xe2483d,-5,1.6,10,3.8]] },
+  /* TIPSEY'S DEFENCES (DEF): a smoke canister puffing, a string bag of marbles, a taser bumper's prongs and its bolt */
+  giftSmoke: { col: 0x4a515c, s: [["c",0xc9ced4,7,-7,3.6],["c",0xe8ebef,2,-10,5],["c",0xd8dce2,-4,-8,4.2],["r",0x26262c,-2,-6,4,3],["r",0x3a4048,-5,-3,10,14],["r",0xff7a1a,-5,1,10,2.6,"f"],["r",0x5a626e,-4,-2,2,11,"f"]] },
+  giftMarbles:{ col: 0x2f5fa8, s: [["c",0x3fa6d8,-4,-5,3.4],["c",0xe2483d,3,-6,3.4],["p",0xc8a06a,[-9,-3,9,-3,8,9,-8,9]],["r",0x8a5a32,-9,-3,18,2.2,"f"],["p",0xa8804a,[-6,0,-4,8,-3,8,-5,0],"f"],["p",0xa8804a,[3,0,1,8,2,8,4,0],"f"],["c",0x7fd36a,10,9,2.4],["c",0xffd34a,-11,10,2.2],["c","W",-5,-6,1,"f"],["c","W",2,-7,1,"f"]] },
+  giftTaser: { col: 0xc89a10, s: [["r",0x26262c,-11,-1,22,9],["r",0xffd34a,-11,-1,22,3],["r",0xaab2bc,-8,8,2.2,4],["r",0xaab2bc,6,8,2.2,4],["p",0x5fe8e0,[3,-13,-5,-4,-1,-4,-3,3,5,-7,1,-7]]] },
   /* LOST ITEMS (LOST_ITEMS): what people drop in the street, each with its address tag */
   lostWallet:{ col: 0x7a4a2a, s: [["r",0xf2efe6,-7,-10,9,4],["r",0x8f5a33,-11,-7,22,14],["r",0x6b3f22,1,-4,10,8],["c",0xd9b24a,5,0,1.6,"f"],["r",0xb07a48,-9,-5,8,1.2,"f"]] },
   lostPhone: { col: 0x3a3d44, s: [["r",0x26262c,-6,-11,12,22],["r",0x7fc4e8,-4.5,-8.5,9,15,"f"],["p",0xc6ecfa,[-4.5,-8.5,0,-8.5,-4.5,-3],"f"],["c",0x9aa1a8,0,8.8,1.2,"f"]] },
@@ -47334,7 +47338,13 @@ const GIFT_KINDS = {
   charge: { name: 'charge pack',  icon: 'giftCharge', does: '+25% battery' },
   tips:   { name: 'tip envelope', icon: 'giftTips',   does: '$2.50 in tips' },
   time:   { name: 'extra time',   icon: 'clock',      does: '15s back on the clock' },
-  crew:   { name: 'crew pass',    icon: 'giftCrew',   does: 'covers your next tip-over' }
+  crew:   { name: 'crew pass',    icon: 'giftCrew',   does: 'covers your next tip-over' },
+  /* TIPSEY'S DEFENCES (DEF; Sir, 2026-12-01: "tipsey needs to pick up defensive weapons for when he is attacked by William or Tweekers"):
+     picked up on the street as the rest are, and -- unlike them -- stashable (collectStashable). def: tapped while chased (the defence bar,
+     defSyncUi); auto: fires itself (the taser, on a kick or a grab) */
+  smoke:   { name: 'smoke puff',     icon: 'giftSmoke',   does: 'lose whoever is chasing you', def: true },
+  marbles: { name: 'bag of marbles', icon: 'giftMarbles', does: 'whoever chases you trips and falls', def: true },
+  taser:   { name: 'taser bumper',   icon: 'giftTaser',   does: 'zaps the next kick or grab', def: true, auto: true }
 };
 const GIFT = { chargePct: 25, tipCents: 250, timeMs: 15000 };
 /* HOW MANY HE CAN HOLD (Sir, 2026-10-10: "lets have the charge pack go up to
@@ -47343,7 +47353,7 @@ const GIFT = { chargePct: 25, tipCents: 250, timeMs: 15000 };
    tip-overs, four extra times a minute (Sir: "we need it to be used when we
    need it and hold up to 4 of them"). At the cap the next one stays in its
    room till he has room */
-const GIFT_HOLD = { charge: 4, crew: 4, time: 4 };
+const GIFT_HOLD = { charge: 4, crew: 4, time: 4, smoke: 3, marbles: 3, taser: 3 };
 /* is anything on the clock (a delivery being driven, the heart run)? -- extra time's use */
 function giftClockRunning(){
   const s = (typeof scn === "function") ? scn() : null;
@@ -47487,6 +47497,7 @@ function collectPick(c){
     collectItemsFresh = true;   // the ITEMS button glows till he opens the bag
     const nOf = cap ? " (" + giftHeld(c.kind) + " of " + cap + ")" : "";
     if(c.porch){ collectCard([c.id], "A thank-you from " + c.porch + ": " + c.name.replace(/^./, ch => ch.toUpperCase()) + nOf + "!"); return; }
+    if(defKindOf(c)){ collectCard([c.id], "Found a " + c.name + nOf + "! " + (c.kind === 'taser' ? "It zaps the next kick or grab by itself." : "When someone's chasing you, tap it.")); return; }   // (DEF)
     collectCard([c.id], c.gift && c.kind === 'crew' ? "Found a crew pass" + nOf + "! While you carry it, your next tip-over is on the crew: you keep everything."
                       : c.gift ? "Found a " + c.name + nOf + " (" + GIFT_KINDS[c.kind].does + ")! Tap STASH, top left, to use it."
                                : c.errand ? "Found a " + c.name + "! " + HOSP_ERRANDS[c.id].label + " Choose it in your bag to deliver it."
@@ -47518,7 +47529,7 @@ function collectCrewPass(){ return tpCollect.carried.find(id => { const c = coll
 /* GIFTS ARE CARRY-ONLY (Sir: "these are not stash items they are carry only
    items"): a stash takes the collectibles he carries and leaves his gifts in
    the bag, to be used or lost */
-function collectStashable(){ return tpCollect.carried.filter(id => { const c = collectItem(id); return c && !c.gift && !c.errand && !c.lost; }); }   // (nor an errand: it has somewhere to go)
+function collectStashable(){ return tpCollect.carried.filter(id => { const c = collectItem(id); return c && (!c.gift || defKindOf(c)) && !c.errand && !c.lost; }); }   // (the defences stash: DEF)   // (nor an errand: it has somewhere to go)
 function collectStash(only){
   const ids = collectStashable().filter(id => !only || only.includes(id));
   if(!ids.length) return;
@@ -47573,7 +47584,7 @@ const GIFT_WORLD = {
   on: true,
   perBlocks: 2.5,     // one gift for every this many blocks of ground he can reach in a hood
   apart: 1.5,         // never two closer than this many blocks
-  mix: { tips: 36, charge: 30, time: 20, crew: 14 },   // how the kinds are drawn (weights): tips commonest, crew rarest
+  mix: { tips: 36, charge: 30, time: 20, crew: 14, smoke: 10, marbles: 10, taser: 8 },   // how the kinds are drawn (weights): tips commonest; the defences (DEF) about one in five
   tipMax: 14,         // envelopes a hood a day at most: the server's slots (db.ts WORLD_TIP_SLOTS)
   seed: 0x9f17,       // with the day: the day's scatter
   /* how much a spot is worth, by what it is: alleys and car parks behind the shops, the parks and their trails,
@@ -48312,6 +48323,8 @@ function collectApply(id){
 function collectTake(id){
   const i = tpCollect.stashed.indexOf(id);
   if(i < 0) return;
+  { const c = collectItem(id), cap = c && c.gift ? GIFT_HOLD[c.kind] : 0;   // (a defence off the shelf: no more than he can hold -- DEF)
+    if(cap && giftHeld(c.kind) >= cap){ collectCard([id], "You're carrying " + cap + " already, the most you can hold."); return; } }
   tpCollect.stashed.splice(i, 1);
   if(!tpCollect.carried.includes(id)) tpCollect.carried.push(id);
   collectSave();
@@ -48324,6 +48337,7 @@ function collectUse(id){
   collectPanelAside();
   if(c.kind === 'charge' && tpBatt.pct >= 99.5){ collectCard([id], "Battery's already full. Keep the charge pack for later."); return; }   // not spent on nothing
   if(c.kind === 'time' && !giftClockRunning()){ collectCard([id], "No clock running. Keep the extra time for a delivery or the heart run."); return; }
+  if(defKindOf(c)){ defUseFromBag(id, c); return; }   // (a defence: only while someone is after him -- DEF)
   const from = tpCollect.carried.includes(id) ? tpCollect.carried : tpCollect.stashed.includes(id) ? tpCollect.stashed : null;
   if(!from) return;
   from.splice(from.indexOf(id), 1);
@@ -48419,6 +48433,8 @@ function collectPanelOpen(tab){
       stacked.add(c.kind);
       const n = giftHeld(c.kind), title = c.name + (n > 1 ? " \u00d7" + n : "");
       if(c.kind === 'crew') row(id, title, n > 1 ? "Automatic: covers your next " + n + " tip-overs" : "Automatic: covers your next tip-over", list, null);   // nothing to press: carried, it works
+      else if(defKindOf(c) && inDepot) row(id, title, GIFT_KINDS[c.kind].does, list, "STASH", () => collectStash([id]), "ipPut");   // (a defence: on the shelf, one at a time -- DEF)
+      else if(c.kind === 'taser') row(id, title, "Automatic: " + GIFT_KINDS[c.kind].does + " \u00b7 holds " + GIFT_HOLD[c.kind], list, null);
       else row(id, title, GIFT_KINDS[c.kind].does + (GIFT_HOLD[c.kind] ? " \u00b7 holds " + GIFT_HOLD[c.kind] : ""), list, "USE", () => collectUse(id));
     }
     else if(c.lost){ const on = typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "lostitem" && gpsNav.lostId === id;   // (LOST_ITEMS: its tag, and the GPS to the owner)
@@ -48435,6 +48451,9 @@ function collectPanelOpen(tab){
      are carry-only, used from the bag */
   const sh = el.querySelector(".ipShelf"); sh.innerHTML = "";
   for(const c of COLLECT_SHELF) if(tpCollect.stashed.includes(c.id)) row(c.id, c.name, c.where, sh, inDepot ? "TAKE" : null, () => collectTake(c.id), "ipTake");
+  /* (the defences on the shelf, a row a kind, TAKE one at a time -- DEF) */
+  for(const k of DEF_KINDS){ const ids = tpCollect.stashed.filter(id => { const c = collectItem(id); return c && c.gift && c.kind === k; });
+    if(ids.length) row(ids[0], GIFT_KINDS[k].name + (ids.length > 1 ? " \u00d7" + ids.length : ""), GIFT_KINDS[k].does, sh, inDepot ? "TAKE" : null, () => collectTake(ids[0]), "ipTake"); }
   if(!sh.childElementCount){ const e = document.createElement("div"); e.className = "ipEmpty"; e.textContent = "Nothing stashed yet."; sh.appendChild(e); }
   const btn = el.querySelector(".ipStash"), note = el.querySelector(".ipNote");
   btn.classList.toggle("hidden", !(inDepot && collectStashable().length));
@@ -126144,6 +126163,7 @@ function twkCruisePull(scene, L, now){
 }
 function twkPop(scene, L){
   TWK.slideFull = 0;
+  TWK.quitT = 0;   // (TIPSEY'S DEFENCES: smoked or zapped, they give up)
   TWK.lurk = L; TWK.plan = L.plan; TWK.door = L.door; TWK.t0 = scene.time.now; TWK.stage = 'pop'; TWK.slide = 0; TWK.slideTo = 1; TWK.gang = []; TWK.lead = null;
   /* OUT AS FROM A CAR (Sir, 2026-12-01: "why dont you have them getting out of the front doors like a regular car would"): the two up front swing
      their doors open and step out round them (carDoorWay's path, as people leave a car); the third out of the side door from the back */
@@ -126249,17 +126269,26 @@ function twkTick(scene, ow){
       R.gang.forEach(m => {
         if(m.exit) return;
         if(now < m.out) return; m.on = true;
+        /* (TIPSEY'S DEFENCES: down in the marbles or zapped, the beat played out where he is; smoked or one of them zapped, they stand and stare) */
+        if(m.def){ m.mv = false; m.fp = defPose(m.def, now); if(now - m.def.t0 >= defLen(m.def)){ m.def = null; m.fp = null; } return; }
+        if(R.quitT){ m.mv = false; m.fp = defPose({ kind: 'smoke', t0: R.quitT + m.i*120 }, now); return; }
         const a = Math.atan2(m.y - by, m.x - bx), tx = bx + Math.cos(a)*30, ty = by + Math.sin(a)*30, d = Math.hypot(bx - m.x, by - m.y);
         const w = twkAround(m, tx, ty);
         twkStep(scene, m, w.x, w.y, d > 220 ? C.runV : C.jogV, dt);
+        if(defMarbleHit(m.x, m.y, now, m)){ m.def = { kind: 'slip', t0: now }; m.mv = false; twkSay(scene, m, DEF_SAY.slip, 1600); return; }
         if(d < C.grabR && !grab) grab = m;
       });
+      if(R.quitT && now - R.quitT > DEF.quitMs && !R.gang.some(m => m.def)){ R.stage = 'giveup'; R.t0 = now; if(R.gang[0]) twkSay(scene, R.gang[0], TWK_SAY.lost, 1800); return; }
+      if(grab && defTaserFire(scene, null)){   // (the taser bumper: the grab blocked, the grabber zapped and down, the rest give up -- DEF)
+        grab.def = { kind: 'zap', t0: now }; grab.mv = false; R.quitT = now; twkSay(scene, grab, DEF_SAY.zap, 1500);
+        const o = R.gang.find(m => m !== grab && m.on); if(o) setTimeout(() => twkSay(scene, o, DEF_SAY.twkZap, 1800), 700);
+        grab = null; }
       if(now > R.said){ const m = R.gang[Math.floor(Math.random()*R.gang.length)]; if(m && m.on) twkSay(scene, m, now - R.t0 < 1500 ? TWK_SAY.spot : TWK_SAY.chase, 1800); R.said = now + 3200 + Math.random()*2000; }
       if(grab) twkGrab(scene, ow, grab);
       return; }
     case 'giveup': {
       /* (back in as they got out: the two at the cab doors, the third at the back -- twkBoard; then off) */
-      if(!R.board){ R.t0 = now; R.gang.forEach(m => { m.carry = null; m.reach = null; m.exit = null; }); }
+      if(!R.board){ R.t0 = now; R.quitT = 0; R.gang.forEach(m => { m.carry = null; m.reach = null; m.exit = null; m.def = null; m.fp = null; }); }
       if(twkBoard(scene, now, dt)){ R.slideTo = 0; if(R.slide <= 0 && (R.rear || 0) <= 0){ R.board = null; R.cab = null; if(R.lurk){ R.lurk.coolT = now + C.coolMs; R.lurk.cr = { ph: 'park', until: now + 400 }; }   // (and off they drive, somewhere new)
         R.stage = 'idle'; R.gang = []; R.plan = null; R.door = null; R.lurk = null; } }
       return; }
@@ -127682,6 +127711,283 @@ function twkFrontQueue(scene, queuePerson){
 }
 /* DRAWN: the lurking vans (parked, door shut: cached), the one out (moving or its door open: live), the gang, Tipsey out of the house,
    Gideon walking home; the SOS rings */
+/* ==================== TIPSEY'S DEFENCES (DEF; Sir, 2026-12-01: "they are picked up on the street and can be stashed. lets make fun ones like
+   smoke puff, taser bump, marble bag. the smoke stops the pursuit, the marbles make the pursuer fall down. taser bump blocks a grab or a kick
+   and we see an xray like view of who it hits") ====================
+   Three GIFT_KINDS (def: true), scattered with the day's gifts (GIFT_WORLD.mix), held up to GIFT_HOLD, lost on a tip, and stashable at a
+   depot (collectStashable) and taken back (collectTake).
+   SMOKE    tapped while chased (the defence bar: defSyncUi; or USE in the bag): a cloud bursts round him (DEF_RT.smokes) and whoever is after
+            him loses him -- a William stops, shrugs, looks about and walks back to his patch, not to lock on again for coolMs
+            (hz.kst 'def', defWilliamStep); the Tweakers stop where they are and give up (TWK.quitT -> 'giveup').
+   MARBLES  tapped while chased: a bagful spilled on the ground behind him (DEF_RT.marbles), lying for marbleMs; a pursuer who runs into them
+            goes over backwards (fightPose 'knockdown', 'down', 'getup') -- a William then walks off (coolMs); a Tweaker gets up and comes on.
+   TASER    nothing to tap: carried, it fires itself the moment a William's boot would land or a Tweaker gets hold of him (defTaserFire). The
+            kick or grab is blocked, the one it hits stands stiff and lit up -- flickering to an X-RAY of his bones (defDrawXray), arcs off
+            Tipsey's bumper to him -- then down he goes; a William walks off, the Tweakers give up.
+   Their poses come from the fighters' moves (defPose). All drawn live (they move) and small; the smoke and the marbles culled off screen.
+   Console: defGive('smoke', 3) / defGive('marbles', 3) / defGive('taser', 3) puts some in the bag. */
+const DEF = { chasedMs: 900, smokeMs: 3400, smokeR: 120, marbleMs: 10000, marbleR: 80, marbleN: 26,
+              zapMs: 800, knockMs: 700, downMs: 1400, getupMs: 900, shrugMs: 1700, coolMs: 12000, quitMs: 1300 };
+const DEF_KINDS = ['smoke', 'marbles', 'taser'];
+const DEF_RT = { smokes: [], marbles: [], el: null, shown: '' };
+const DEF_SAY = {
+  smoke:   ["Where'd he go?!", "*cough* *cough*", "Hey! Get back here!"],
+  slip:    ["Whoa-whoa-WHOA!", "Marbles?!", "My back!"],
+  zap:     ["AAARGH!", "ZZZT! OW!", "Bzzzt-AAH!"],
+  twkSmoke:["I can't see!", "Where'd the robot go?", "*cough* Forget it!"],
+  twkZap:  ["It bit me!", "Dude, it's electric!", "Nope. Nope. Nope."]
+};
+function defKindOf(c){ return !!(c && c.gift && GIFT_KINDS[c.kind] && GIFT_KINDS[c.kind].def); }
+function defHeld(kind){ return tpCollect.carried.filter(id => { const c = collectItem(id); return c && c.gift && c.kind === kind; }); }
+/* someone after him now: a William on his heels (scene._huntedT, kept fresh by his chase, windup and kick) or a gang out of its van */
+function defChased(scene){
+  if(!scene || scene.state !== "play") return false;
+  if(TWK.stage === 'chase' && !TWK.quitT) return true;
+  return scene._huntedT !== undefined && scene.time.now - scene._huntedT < DEF.chasedMs && defHunters(scene).length > 0;
+}
+/* the Williams after him (in the props' loop wherever their chase has taken them: scene._hunters) */
+function defHunters(scene){
+  const out = []; if(!scene || !scene._hunters) return out;
+  for(const hz of scene._hunters) if(hz.kst === "chase" || hz.kst === "windup" || hz.kst === "kick") out.push(hz);
+  return out;
+}
+/* one of a kind out of the bag, spent */
+function defSpend(kind){
+  const ids = defHeld(kind); if(!ids.length) return false;
+  const id = ids[0]; tpCollect.carried.splice(tpCollect.carried.indexOf(id), 1);
+  if(!tpCollect.used.includes(id)) tpCollect.used.push(id);
+  collectSave(); return true;
+}
+function defGive(kind, n){
+  if(!GIFT_KINDS[kind] || !GIFT_KINDS[kind].def) return false;
+  const day = giftWorldDayKey();
+  for(let i = 0; i < (n || 1) && defHeld(kind).length < GIFT_HOLD[kind]; i++){
+    let k = 90; while(k < 99 && (tpCollect.carried.includes('w' + day + '.0.' + kind + k) || tpCollect.used.includes('w' + day + '.0.' + kind + k) || tpCollect.stashed.includes('w' + day + '.0.' + kind + k))) k++;
+    tpCollect.carried.push('w' + day + '.0.' + kind + k); }
+  collectSave(); return defHeld(kind).length;
+}
+/* USE from the bag: only while someone is after him -- else kept */
+function defUseFromBag(id, c){
+  const s = (typeof scn === "function") ? scn() : null;
+  if(c.kind === 'taser'){ collectCard([id], "No need to press it: it zaps the next kick or grab by itself."); return; }
+  if(!defChased(s)){ collectCard([id], "Save it for when someone's chasing you."); return; }
+  defFire(s, c.kind);
+}
+/* a William into a defence's beat (his own clock: hz._lt, the hunt's t) */
+function defWilliam(scene, hz, kind){
+  const t = hz._lt !== undefined ? hz._lt : scene.time.now;
+  hz.kst = "def"; hz.kt0 = t; hz.kdef = { kind, t0: t }; hz.kjog = false; hz.kicked = true;
+  const him = () => { const w = hazWorldAt(scene.time.now, hz); return w ? { x: w.x, y: w.y, z: 0, h: 175 } : null; };
+  if(scene.npcSay) scene.npcSay(hz, him, sayPick(DEF_SAY[kind]), 1700, "mad");
+}
+/* how long a beat runs, and the pose through it */
+function defLen(D){ return D.kind === 'smoke' ? DEF.shrugMs : (D.kind === 'zap' ? DEF.zapMs : 0) + DEF.knockMs + DEF.downMs + DEF.getupMs; }
+function defZapStiff(el){ const j = Math.sin(el*0.09)*0.08, k = Math.sin(el*0.13 + 1)*0.08;
+  return { lift: [1.25 + j, 1.25 - k], bend: [0.25, 0.25], armOut: [0.9 + k, 0.9 + j], legs: [[0.05, 0.05], [-0.05, 0.05]], legOut: [0.28, 0.28], headTilt: -0.25 + j, drop: -1 }; }
+function defPose(D, t){
+  let el = t - D.t0;
+  if(D.kind === 'smoke'){   // a shrug and a look about: "where'd he go?"
+    const u = Math.min(1, el/250), sw = Math.sin(el*0.006);
+    return { lift: [0.35*u, 0.35*u], bend: [1.7*u, 1.7*u], armOut: [0.55*u, 0.55*u], twist: 0.45*sw, headTilt: 0.1 }; }
+  if(D.kind === 'zap'){ if(el < DEF.zapMs) return defZapStiff(el); el -= DEF.zapMs; }
+  if(el < DEF.knockMs) return fightPose('knockdown', el/DEF.knockMs);
+  el -= DEF.knockMs;
+  if(el < DEF.downMs) return fightPose('down', (el % 1000)/1000);
+  el -= DEF.downMs;
+  return fightPose('getup', Math.min(1, el/DEF.getupMs));
+}
+/* the zap's flicker: x-ray on, x-ray off, a beat each */
+function defXrayFrame(D, t){ if(!D || D.kind !== 'zap') return false; const el = t - D.t0; return el >= 0 && el < DEF.zapMs && Math.floor(el/75) % 2 === 0; }
+function defZapping(D, t){ return !!(D && D.kind === 'zap' && t - D.t0 < DEF.zapMs); }
+/* WILLIAM'S BEAT (williamHuntStep, kst 'def'): stood where he is; done, he walks back to his patch and keeps off for coolMs */
+function defWilliamStep(scene, hz, t){
+  const D = hz.kdef; if(!D){ hz.kst = "return"; hz.kt0 = t; return; }
+  if(t - D.t0 >= defLen(D)){ hz.kdef = null; hz.kst = "return"; hz.kt0 = t; hz.coolT = t + DEF.coolMs; hz.spent = false; }
+}
+/* in the marbles? (a pursuer's feet on a patch while it lies) -- each goes down once a spill: up again, he picks his way through (who: him) */
+function defMarbleHit(x, y, now, who){
+  for(const M of DEF_RT.marbles){ const el = now - M.t0; if(el < 250 || el > DEF.marbleMs) continue;
+    if(who && M.hit && M.hit.has(who)) continue;
+    if(Math.hypot(x - M.x, y - M.y) < DEF.marbleR*Math.min(1, el/400)){ if(who) (M.hit || (M.hit = new Set())).add(who); return true; } }
+  return false;
+}
+/* FIRE ONE (the bar's buttons, USE in the bag) */
+function defFire(scene, kind){
+  if(!scene || !scene.ow || !defChased(scene) || !defSpend(kind)) return false;
+  const now = scene.time.now, ow = scene.ow;
+  if(kind === 'smoke'){
+    DEF_RT.smokes.push({ x: ow.px, y: ow.py, t0: now, seed: (now*7919) >>> 0 });
+    for(const hz of defHunters(scene)) defWilliam(scene, hz, 'smoke');
+    if(TWK.stage === 'chase' && !TWK.quitT){ TWK.quitT = now; const m = TWK.gang.find(q => q.on); if(m) twkSay(scene, m, DEF_SAY.twkSmoke, 1800); }
+    if(typeof sfxThump === "function") sfxThump(0.35);
+  } else if(kind === 'marbles'){
+    /* (spilled behind him: a little back along his way, where they come from) */
+    const sg = Math.sign(ow.vel) || 1, bx = ow.px - Math.cos(ow.yaw)*sg*45, by = ow.py - Math.sin(ow.yaw)*sg*45;
+    DEF_RT.marbles.push({ x: bx, y: by, t0: now, seed: (now*104729) >>> 0 });
+    if(typeof sfxThump === "function") sfxThump(0.2);
+  }
+  defSyncUi(scene, true);
+  return true;
+}
+/* THE TASER (williamHuntStep's contact, twkTick's grab): carried, it fires -- true if it did, and the blow is blocked */
+function defTaserFire(scene, victim){
+  if(!defSpend('taser')) return false;
+  if(victim && victim.wx !== undefined) defWilliam(scene, victim, 'zap');
+  if(typeof sfxThump === "function") sfxThump(0.55);
+  if(typeof sfxBeep === "function") sfxBeep();
+  defSyncUi(scene, true);
+  return true;
+}
+/* every frame (after twkTick): the old smoke and marbles let go, the Williams in the marbles, the bar */
+function defTick(scene){
+  if(!scene || !scene.time) return;
+  const now = scene.time.now;
+  if(DEF_RT.smokes.length) DEF_RT.smokes = DEF_RT.smokes.filter(S => now - S.t0 < DEF.smokeMs);
+  if(DEF_RT.marbles.length){ DEF_RT.marbles = DEF_RT.marbles.filter(M => now - M.t0 < DEF.marbleMs);
+    for(const hz of defHunters(scene)){ if(hz.kst === "kick") continue; const w = hazWorldAt(now, hz);
+      if(w && defMarbleHit(w.x, w.y, now, hz)) defWilliam(scene, hz, 'slip'); } }
+  defSyncUi(scene);
+}
+/* THE DEFENCE BAR (right of the screen, big for a thumb on the iPad): while someone is after him, a button for each he can throw -- the smoke,
+   the marbles -- with how many; the taser a badge (it fires itself). Gone the moment no one is after him */
+function defSyncUi(scene, force){
+  const on = defChased(scene), n = {}; for(const k of DEF_KINDS) n[k] = on ? defHeld(k).length : 0;
+  const key = on ? DEF_KINDS.map(k => n[k]).join(',') : '';
+  if(!force && key === DEF_RT.shown) return;
+  DEF_RT.shown = key;
+  let el = DEF_RT.el;
+  if(!el){
+    if(typeof document === "undefined") return;
+    const css = document.createElement("style");
+    css.textContent = "#defBar{position:fixed;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:14px;align-items:center;}"
+      + "#defBar.hidden{display:none;}"
+      + "#defBar button{position:relative;width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,.92);background:rgba(28,32,40,.82);box-shadow:0 4px 12px rgba(0,0,0,.45);"
+      + "display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;animation:defPulse 1s ease-in-out infinite alternate;}"
+      + "#defBar button span{font:900 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;color:#fff;margin-top:-2px;}"
+      + "#defBar button b{position:absolute;top:-4px;right:-4px;min-width:26px;height:26px;border-radius:13px;background:#ff7a1a;color:#fff;font:900 15px/26px system-ui,-apple-system,sans-serif;border:2px solid #fff;}"
+      + "#defBar button:active{transform:scale(.92);}"
+      + "#defBar .defAuto{width:70px;height:70px;border-radius:50%;background:rgba(28,32,40,.7);border:2px dashed rgba(255,214,74,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;}"
+      + "#defBar .defAuto span{font:900 9px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;color:#ffd34a;margin-top:-2px;}"
+      + "#defBar .defAuto b{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:#3a4048;color:#ffd34a;font:900 13px/22px system-ui,-apple-system,sans-serif;border:2px solid #ffd34a;text-align:center;}"
+      + "@keyframes defPulse{from{box-shadow:0 4px 12px rgba(0,0,0,.45),0 0 0 0 rgba(255,122,26,.0);}to{box-shadow:0 4px 12px rgba(0,0,0,.45),0 0 0 8px rgba(255,122,26,.35);}}";
+    document.head.appendChild(css);
+    el = DEF_RT.el = document.createElement("div"); el.id = "defBar"; el.className = "hidden";
+    document.body.appendChild(el);
+  }
+  el.innerHTML = "";
+  if(!on || !DEF_KINDS.some(k => n[k])){ el.classList.add("hidden"); return; }
+  for(const k of ['smoke', 'marbles']){ if(!n[k]) continue;
+    const b = document.createElement("button"), ids = defHeld(k); b.dataset.k = k;
+    b.appendChild(collectIcon(ids[0], 52));
+    const sp = document.createElement("span"); sp.textContent = k === 'smoke' ? "SMOKE" : "MARBLES"; b.appendChild(sp);
+    const c = document.createElement("b"); c.textContent = n[k]; b.appendChild(c);
+    b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); defFire(scn(), k); });
+    el.appendChild(b); }
+  if(n.taser){ const a = document.createElement("div"); a.className = "defAuto"; a.appendChild(collectIcon(defHeld('taser')[0], 40));
+    const sp = document.createElement("span"); sp.textContent = "AUTO"; a.appendChild(sp);
+    const c = document.createElement("b"); c.textContent = n.taser; a.appendChild(c); el.appendChild(a); }
+  el.classList.remove("hidden");
+}
+/* THE X-RAY (the taser's hit): the one it hits stood stiff, arms flung up and out, lit blue through -- his body a dark glow and his bones
+   white inside it, back to front (the far leg and arm, the pelvis, spine and ribs, the near leg and arm, the skull); arcs off Tipsey's bumper
+   to his chest. x, y his feet; h the way he faces (world radians); B his build (legH, torsoH, headR, hipW, torsoW, armLen) */
+function defDrawXray(scene, g, x, y, h, B, t, D){
+  /* (the x-ray squared to the eye, as a cartoon's is: whichever way he faced, his bones shown full on -- screen-right is +x -y) */
+  h = -0.75*Math.PI;
+  const K = scene.K || 1, el = t - D.t0, f = { x: Math.cos(h), y: Math.sin(h) }, r = { x: -Math.sin(h), y: Math.cos(h) };
+  const jit = (i) => Math.sin(el*0.7 + i*2.3)*1.2;
+  const P = (s, z, fw, i) => scene.W(x + r.x*s + f.x*(fw || 0) + jit(i || 0), y + r.y*s + f.y*(fw || 0) + jit((i || 0) + 5), z);
+  const hip = B.legH, sh = B.legH + B.torsoH*0.9, hc = B.legH + B.torsoH + B.headR*1.05, aw = B.armLen || 38;
+  /* each side's limb points, s = -1 / +1 across him */
+  const side = s => ({ foot: P(s*(B.hipW*0.5 + 8), 0, 0, 1), knee: P(s*(B.hipW*0.5 + 4), hip*0.5, 3, 2), hip: P(s*B.hipW*0.42, hip, 0, 3),
+    sh: P(s*B.torsoW*0.48, sh, 0, 4), elb: P(s*(B.torsoW*0.48 + aw*0.42), sh + aw*0.3, 0, 5), hand: P(s*(B.torsoW*0.48 + aw*0.72), sh + aw*0.78, 0, 6) });
+  /* the near side: the one nearer the eye (screen depth is x + y) */
+  const ns = (r.x + r.y) >= 0 ? 1 : -1, N = side(ns), Fr = side(-ns);
+  const pel = P(0, hip, 0, 7), neck = P(0, sh + 2, 0, 8), head = P(0, hc, 0, 9), chest = P(0, hip + B.torsoH*0.6, 0, 10);
+  const L = (a, b, w, col, al) => { g.lineStyle(w*K, col, al == null ? 1 : al); g.lineBetween(a.x, a.y, b.x, b.y); };
+  const DARK = 0x10265e, GLOW = 0x8fd8ff, BONE = 0xf2fbff, BONED = 0xbfe6f5;
+  /* the glow round him, then his body dark through it */
+  const cx = (head.x + pel.x)/2, cy = (head.y + N.foot.y)/2, hh = Math.abs(N.foot.y - head.y) + B.headR*2*K;
+  g.fillStyle(GLOW, 0.22); g.fillEllipse(cx, cy, hh*0.95, hh*1.15);
+  g.fillStyle(GLOW, 0.18); g.fillEllipse(cx, cy, hh*0.7, hh*0.95);
+  const body = (S, w) => { L(S.foot, S.knee, w, DARK, 0.92); L(S.knee, S.hip, w*1.15, DARK, 0.92); L(S.sh, S.elb, w*0.85, DARK, 0.92); L(S.elb, S.hand, w*0.75, DARK, 0.92); };
+  body(Fr, 11); L(pel, neck, B.torsoW*0.9, DARK, 0.92); body(N, 11);
+  g.fillStyle(DARK, 0.92); g.fillCircle(head.x, head.y, B.headR*1.15*K);
+  /* the bones: the far side's, the trunk's, the near side's, the skull */
+  const bones = (S, d) => { const c = d ? BONED : BONE;
+    L(S.foot, S.knee, 2.6, c); L(S.knee, S.hip, 3, c); g.fillStyle(c, 1); g.fillCircle(S.knee.x, S.knee.y, 2.2*K);
+    L(S.sh, S.elb, 2.6, c); L(S.elb, S.hand, 2.2, c); g.fillCircle(S.elb.x, S.elb.y, 1.8*K);
+    for(const q of [-1, 0, 1]) L(S.hand, { x: S.hand.x + (S.hand.x - S.elb.x)*0.18 + q*2*K, y: S.hand.y + (S.hand.y - S.elb.y)*0.18 - 1*K }, 1.1, c); };
+  bones(Fr, true);
+  /* the pelvis, the spine, the ribs and the collarbones */
+  L(Fr.hip, N.hip, 3.4, BONE); L(pel, { x: (Fr.hip.x + pel.x)/2, y: pel.y + 5*K }, 2.2, BONED); L(pel, { x: (N.hip.x + pel.x)/2, y: pel.y + 5*K }, 2.2, BONED);
+  for(let i = 0; i <= 8; i++){ const u = i/8, q = { x: pel.x + (neck.x - pel.x)*u, y: pel.y + (neck.y - pel.y)*u }; g.fillStyle(BONE, 1); g.fillCircle(q.x, q.y, 1.7*K); }
+  for(let i = 0; i < 4; i++){ const z = hip + B.torsoH*(0.42 + i*0.13), w = B.torsoW*(0.34 + 0.04*i);
+    const a = P(-w, z, 0, 11 + i), m = P(0, z - 3, 0, 15 + i), b = P(w, z, 0, 19 + i);
+    L(a, m, 1.8, BONE, 0.95); L(m, b, 1.8, BONE, 0.95); }
+  L(Fr.sh, neck, 2.2, BONE); L(neck, N.sh, 2.2, BONE);
+  bones(N, false);
+  /* the skull: its dome, the sockets, the teeth */
+  const R = B.headR*0.95*K;
+  g.fillStyle(BONE, 1); g.fillCircle(head.x, head.y - R*0.1, R);
+  g.fillRect(head.x - R*0.55, head.y + R*0.5, R*1.1, R*0.55);
+  g.fillStyle(DARK, 1); g.fillCircle(head.x - R*0.36, head.y + R*0.05, R*0.26); g.fillCircle(head.x + R*0.36, head.y + R*0.05, R*0.26);
+  g.fillTriangle(head.x, head.y + R*0.25, head.x - R*0.12, head.y + R*0.48, head.x + R*0.12, head.y + R*0.48);
+  for(let i = -2; i <= 2; i++){ g.fillRect(head.x + i*R*0.2 - R*0.03, head.y + R*0.6, R*0.06, R*0.4); }
+  defDrawArc(scene, g, chest, t);
+}
+/* the arc off his bumper: a jagged bolt from Tipsey's nose to the one it hit, new every frame */
+function defDrawArc(scene, g, to, t){
+  if(!scene.ow) return;
+  const K = scene.K || 1, a = scene.W(scene.ow.px + Math.cos(scene.ow.yaw)*30, scene.ow.py + Math.sin(scene.ow.yaw)*30, 30);
+  const dx = to.x - a.x, dy = to.y - a.y, Lh = Math.hypot(dx, dy) || 1, nx = -dy/Lh, ny = dx/Lh;
+  const rng = mulberry32((Math.floor(t/40)*2654435761) >>> 0);
+  for(const [w, col, al] of [[5, 0x5fe8ff, 0.45], [2.2, 0xfff8b0, 1], [1, 0xffffff, 1]]){
+    const rr = mulberry32((Math.floor(t/40)*2654435761) >>> 0), pts = [a];
+    for(let i = 1; i < 7; i++){ const u = i/7, o = (rr() - 0.5)*Math.min(26, Lh*0.25)*K; pts.push({ x: a.x + dx*u + nx*o, y: a.y + dy*u + ny*o }); }
+    pts.push(to);
+    g.lineStyle(w*K, col, al); for(let i = 1; i < pts.length; i++) g.lineBetween(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y); }
+  g.fillStyle(0xffffff, 0.9); g.fillCircle(a.x, a.y, (3 + rng()*2)*K);
+}
+/* THE SMOKE AND THE MARBLES, queued in the world (after twkQueue): the cloud keyed in front of him so it hides him; the marbles flat on the
+   ground, keyed at the patch's far corner so whoever stands on them is drawn over them */
+function defQueue(scene, t, queuePerson, layerFor){
+  const now = scene.time.now, K = scene.K || 1;
+  defSyncUi(scene);   // (and the bar off the moment the run stops: a tip, a card)
+  for(const S of DEF_RT.smokes){
+    if(!scene.visProp("people", S.x, S.y)) continue;
+    queuePerson(S.x + 60, S.y + 60, (g0, tt) => {
+      const g = layerFor(S.x + 60, S.y + 60), el = (tt || now) - S.t0, u = Math.min(1, el/DEF.smokeMs), e = 1 - Math.pow(1 - Math.min(1, el/600), 3);
+      const fade = u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55)/0.45), rng = mulberry32(S.seed), P = [];
+      for(let i = 0; i < 22; i++){ const a = rng()*Math.PI*2, d = (0.15 + rng()*0.85)*DEF.smokeR*(0.35 + 0.65*e), z = 10 + rng()*70*e + el*0.012,
+        rad = (22 + rng()*22)*(0.5 + 0.7*e + u*0.4), sh = rng(); P.push({ x: S.x + Math.cos(a)*d, y: S.y + Math.sin(a)*d, z, rad, sh }); }
+      P.sort((p, q) => (p.x + p.y) - (q.x + q.y));
+      for(const p of P){ const c = scene.W(p.x, p.y, p.z), col = p.sh < 0.33 ? 0xbfc5cc : p.sh < 0.66 ? 0xd9dde2 : 0xeef0f2;
+        g.fillStyle(shadeN(col, 0.82), 0.75*fade); g.fillCircle(c.x + 2*K, c.y + 3*K, p.rad*K);
+        g.fillStyle(col, 0.85*fade); g.fillCircle(c.x, c.y, p.rad*K*0.92);
+        g.fillStyle(0xffffff, 0.35*fade); g.fillCircle(c.x - p.rad*K*0.3, c.y - p.rad*K*0.35, p.rad*K*0.4); }
+      if(el < 160){ const c = scene.W(S.x, S.y, 30); g.fillStyle(0xffffff, 0.8*(1 - el/160)); g.fillCircle(c.x, c.y, 60*K*(0.5 + el/160)); }
+    });
+  }
+  for(const M of DEF_RT.marbles){
+    if(!scene.visProp("people", M.x, M.y)) continue;
+    queuePerson(M.x - DEF.marbleR, M.y - DEF.marbleR, (g0, tt) => {
+      const g = layerFor(M.x, M.y), el = (tt || now) - M.t0, e = 1 - Math.pow(1 - Math.min(1, el/450), 3), fade = Math.min(1, (DEF.marbleMs - el)/800);
+      const rng = mulberry32(M.seed), COL = [0x3fa6d8, 0xe2483d, 0x7fd36a, 0xffd34a, 0xb070e0, 0xff8a3d];
+      const Q = [];
+      for(let i = 0; i < DEF.marbleN; i++){ const a = rng()*Math.PI*2, d = Math.sqrt(rng())*DEF.marbleR*e, c = COL[Math.floor(rng()*COL.length)], bz = Math.max(0, Math.sin(e*Math.PI)*8*rng());
+        Q.push({ x: M.x + Math.cos(a)*d, y: M.y + Math.sin(a)*d, z: bz, c }); }
+      Q.sort((p, q) => (p.x + p.y) - (q.x + q.y));
+      for(const q of Q){ const s = scene.W(q.x, q.y, 0), c = scene.W(q.x, q.y, 3.4 + q.z), rr = 3.4*K;
+        g.fillStyle(0x000000, 0.25*fade); g.fillEllipse(s.x + 1*K, s.y, rr*2.2, rr*1.1);
+        g.fillStyle(shadeN(q.c, 0.7), fade); g.fillCircle(c.x, c.y, rr);
+        g.fillStyle(q.c, fade); g.fillCircle(c.x - rr*0.15, c.y - rr*0.15, rr*0.8);
+        g.fillStyle(0xffffff, 0.85*fade); g.fillCircle(c.x - rr*0.35, c.y - rr*0.4, rr*0.28); }
+      /* the bag, emptied, where they came out */
+      { const b = scene.W(M.x, M.y, 0); g.fillStyle(0xc8a06a, fade); g.fillEllipse(b.x, b.y - 2*K, 14*K, 6*K); g.fillStyle(0x8a5a32, fade); g.fillEllipse(b.x - 4*K, b.y - 3*K, 4*K, 3*K); }
+    });
+  }
+}
 function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   const R = TWK, now = scene.time.now;
   const gd = R.lurk ? R.lurk.d : 0;   // (the gang out now: its van's own paint, twkVanSeed)
@@ -127741,6 +128047,9 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     /* (one lying down is keyed at its nearest end: his head when it is toward the eye -- anyone stood behind him is under him, as a body on the
        ground is in front of their feet) */
     let kx = x, ky = y; if(m.fp && m.fp.pitch != null && m.fp.pitch < -1.2){ const hx = x - Math.cos(th)*120, hy = y - Math.sin(th)*120; if(hx + hy > x + y){ kx = hx; ky = hy; } }
+    if(m.def && defZapping(m.def, now)){ const Dz = m.def;   // (the taser's hit: x-ray and plain by turns, the arc to him -- DEF)
+      queuePerson(kx, ky, (g, tt) => { const T = tt || now; if(defXrayFrame(Dz, T)) defDrawXray(scene, layerFor(x, y), x, y, th, L.build, T, Dz);
+        else { draw(g, m.fp); defDrawArc(scene, layerFor(x, y), scene.W(x, y, L.build.legH + L.build.torsoH*0.6), T); } }); continue; }
     const fp = m.fp; queuePerson(kx, ky, g => { draw(g, fp); if(fp && fp.sparks) m.tip = fp.sparks.tip; });   // (m.tip: where the bit was, for sparks keyed before him)
     /* (the drill's sparks while it bites: keyed where the bit is, just off Gideon's face -- the driller nearer the eye covers them, Gideon's
        head covers them when his back is to the eye; always on top, they showed through both. Drawn after the driller, who finds the tip) */
@@ -144504,6 +144813,7 @@ class WorldScene extends Phaser.Scene {
     amrLoadQueue(this, t, queuePerson);                  // LOADS the warehouse robot has set down
     riverQueue(this, queuePerson);                       // THE PALMA RIVER's bridges' parapets (THE CHANNEL AND ITS BRIDGES)
     twkQueue(this, t, queuePerson, keyQueue, layerFor);  // THE TWEAKERS: their van, the gang, Tipsey out of it, Gideon walking home, the SOS
+    defQueue(this, t, queuePerson, layerFor);            // TIPSEY'S DEFENCES: the smoke cloud, the spilled marbles
     msQueue(this, t, queuePerson, keyQueue, layerFor);   // MINDING THE SHOP: Gideon on the street, Tipsey parked while the humanoid has his shop
     ppQueue(this, t, queuePerson, keyQueue, layerFor);   // PAW POINT's people and dogs, ADOPTION DAY's, and Tipsey parked while the humanoid walks Biscuit
     cwDogQueue(this, t, queuePerson);                    // KICKSTAND SCOOTER CO.' security dog round the hall's south and east walls
@@ -164897,11 +165207,18 @@ class WorldScene extends Phaser.Scene {
       } else if(kst === "whiff"){
         kickAng = WILLIAM_ACT.extend * Math.max(0, 1 - kel/300);
       }
+      const kDef = kst === "def" && kz.kdef ? kz.kdef : null, kDefPose = kDef ? defPose(kDef, t) : null;   // (TIPSEY'S DEFENCES: smoked, slipped, zapped)
       const thWk = fdir*Math.PI/2 + klth;
       const kax = x + dv.x*ka + rv.x*kb, kay = y + dv.y*ka + rv.y*kb;
       const kMoving = kWalkAmt > 0.05;
       const kWalkPhase = kMoving ? walkSin(t*PEOPLE_ART.walkSpeed*(kz.kjog ? 1.8 : 1)) : 0;   // (jogging after him: a quicker step -- WILLIAM_HUNT)
-      this.drawWilliamHull(g, kax, kay, z, thWk, kWalkPhase, kMoving, kickAng, kArmLift, kArmAngle, kfit, kseed);
+      if(kDef && defXrayFrame(kDef, t)) defDrawXray(this, g, kax, kay, thWk + Math.PI/2, WILLIAM_BUILD, t, kDef);   // (the taser's x-ray)
+      else this.drawWilliamHull(g, kax, kay, z, thWk, kWalkPhase, kMoving && !kDef, kDef ? 0 : kickAng, kDef ? 0 : kArmLift, kArmAngle, kfit, kseed, kDefPose);
+      if(kDef && defZapping(kDef, t) && !defXrayFrame(kDef, t)) defDrawArc(this, g, this.W(kax, kay, WILLIAM_BUILD.legH + WILLIAM_BUILD.torsoH*0.6), t);
+      if(kDef && kDef.kind === 'smoke'){   /* (lost him: a "?" over the hat) */
+        const qp = this.W(kax, kay, z + WILLIAM_BUILD.legH + WILLIAM_BUILD.torsoH + WILLIAM_BUILD.headR*2 + 16), K = this.K || 1;
+        g.fillStyle(0xffffff, 1); g.fillCircle(qp.x, qp.y - 6*K, 8*K); g.lineStyle(2.2*K, 0x2b2f36, 1); g.strokeCircle(qp.x, qp.y - 6*K, 8*K);
+        g.lineStyle(2*K, 0x2b2f36, 1); g.beginPath(); g.arc(qp.x, qp.y - 8*K, 3*K, Math.PI*1.1, Math.PI*2.25); g.strokePath(); g.lineBetween(qp.x + 1*K, qp.y - 5.5*K, qp.x, qp.y - 3.5*K); g.fillStyle(0x2b2f36, 1); g.fillCircle(qp.x, qp.y - 1.5*K, 1.1*K); }
       if(kst === "intercept" || kst === "block" || kst === "windup" || kst === "chase"){
         /* the tell — "!" over the hat */
         const khp = this.W(kax, kay, z + WILLIAM_BUILD.legH + WILLIAM_BUILD.torsoH + WILLIAM_BUILD.headR*2 + 14);
@@ -174072,6 +174389,7 @@ class WorldScene extends Phaser.Scene {
     const him = () => { const w = hazWorldAt(this.time.now, hz); return w ? { x: w.x, y: w.y, z: 0, h: 175 } : null; };
     const kel = t - hz.kt0;
     hz.kjog = false;
+    if(hz.kst === "def"){ defWilliamStep(this, hz, t); return; }   // (smoked, slipped or zapped: TIPSEY'S DEFENCES)
     if(hz.kst === "chase" || hz.kst === "windup" || hz.kst === "kick") this._huntedT = this.time.now;   // (Tipsey runs for it: WILLIAM_HUNT.boost)
     if(hz.kst === "patrol" || hz.kst === "talk" || hz.kst === "intercept" || hz.kst === "block"){
       if(hz.kst === "talk") this.williamTalkEnd(hz, t);
@@ -174103,6 +174421,7 @@ class WorldScene extends Phaser.Scene {
         hz.kicked = true;
         const q = at(), dd = Math.hypot(bx - q.x, by - q.y);
         if(can && dd < H.reach && this.state === "play"){
+          if(defTaserFire(this, hz)) return;   // (the taser bumper: the boot blocked, he is zapped -- DEF)
           hz.klanded = true;
           const fx = -Math.sin(hz.kth)*dv.x + Math.cos(hz.kth)*rv.x, fy = -Math.sin(hz.kth)*dv.y + Math.cos(hz.kth)*rv.y, th = Math.atan2(fy, fx);
           this._kickTip = Math.sign(Math.cos(th)*(by - q.y) - Math.sin(th)*(bx - q.x)) || 1;   // over, away from the boot
@@ -177179,7 +177498,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); fyTick(this, this.ow); csTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
