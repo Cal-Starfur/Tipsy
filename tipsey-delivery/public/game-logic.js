@@ -1921,6 +1921,7 @@ const HUMANOID_BUILD = Object.assign({}, PEOPLE_BUILD[0], { n: "robot", hairStyl
 /* (down on his back as the beach's sunbathers lie -- Sir, 2026-12-01: "these fallen poses look really weird": they lay stiff as a plank, one arm flung
    up past the head and the other out, the feet lifted off the ground. Now flat on the ground, the head resting back, the arms loose by his sides,
    one knee up) */
+const FIGHT_DOWN_SIDE = { lift: [1.25, 0.75], bend: [1.3, 1.6], armOut: [0, 0], legs: [[1.3, 1.7], [0.25, 0.5]], legOut: [0, 0], roll: 1.55, rollLift: 3 };
 const FIGHT_DOWN = { lift: [0, 0], bend: [0.05, 0.08], armOut: [0.22, 0.18], legs: [[0, 0.05], [0.9, 1.6]], legOut: [0.1, 0.06], pitch: -Math.PI/2, pitchLift: 9, headTilt: 0.5 };   /* (the near knee near straight: bent on his side, the humanoid's dark knee joint showed through as a wedge) */
 const FIGHT_GUARD = { lift: [0.62, 0.7], bend: [1.75, 1.85], legs: [[0.18, 0.28], [-0.16, 0.22]], drop: 3, twist: 0.18, waist: 0.06 };
 const FIGHT_MOVES = {
@@ -1939,6 +1940,11 @@ const FIGHT_MOVES = {
   knockdown:{ ms: 700, keys: [[0, { lift: [0.3, 0.3], bend: [0.4, 0.4], legs: [[0, 0.1], [-0.2, 0.2]], waist: -0.3, twist: -0.2 }],
               [0.45, { lift: [0.6, 0.7], bend: [0.3, 0.3], armOut: [1.4, 0.3], legs: [[0.2, 0.1], [0.45, 0.6]], legOut: [0.15, 0.1], pitch: -0.9, pitchLift: 6, waist: -0.2 }],
               [1, FIGHT_DOWN]] },
+  /* (GIDEON DOWN ON HIS SIDE -- Sir, 2026-12-01: "this gideon pose looks wrong": flat on his back the humanoid lay a stiff plank, his feet's soles
+     up like two discs. Over onto his side as the street's fallen go (FALL_POSE.side): curled, the top knee drawn up, an arm under his head) */
+  knockdownSide: { ms: 700, keys: [[0, { lift: [0.3, 0.3], bend: [0.4, 0.4], legs: [[0, 0.1], [-0.2, 0.2]], waist: -0.3, twist: -0.2 }],
+              [0.45, { lift: [0.9, 0.6], bend: [0.9, 1.0], legs: [[0.6, 0.8], [0.2, 0.4]], roll: 0.9, rollLift: 2, waist: -0.1 }],
+              [1, FIGHT_DOWN_SIDE]] },
   down:     { ms: 1000, loop: true, keys: [[0, FIGHT_DOWN],
               [0.5, Object.assign({}, FIGHT_DOWN, { lift: [0.03, 0.04], bend: [0.1, 0.14] })], [1, FIGHT_DOWN]] },
   getup:    { ms: 900, keys: [[0, FIGHT_DOWN],
@@ -125279,7 +125285,9 @@ function twkGidHurt(scene, dmg, from, now, unblockable){
   B.hp = Math.max(0, B.hp - dmg*(blocked ? TWK_BRAWL.blockK : 1)); if(typeof sfxThump === "function") sfxThump(blocked ? 0.12 : 0.3);
   if(B.hp <= 0){ twkHugEnd(scene, now, null);
     /* (he goes over backward, laid out behind him: turned as he falls till that is clear of the yard's things, and off the screen's up-down line) */
-    let yaw = twkFallTh(a); for(const d of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, Math.PI]){ const t = twkFallTh(a + d), b = t + Math.PI;
+    /* (on his side, FIGHT_DOWN_SIDE: his head goes a quarter turn to his left of the way he faced) */
+    const side = t => twkFallTh(t + Math.PI/2 - Math.PI) - Math.PI/2 + Math.PI;
+    let yaw = side(a); for(const d of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, Math.PI]){ const t = side(a + d), b = t + Math.PI/2;
       if(twkLieClear(scene, ow.px, ow.py, b)){ yaw = t; break; } }
     ow.yaw = yaw; B.act = twkAct('knockdown', now); B.kd = now; return; }
   if(!blocked && !B.held){ ow.yaw = a; B.act = twkAct('hit', now); }
@@ -125311,7 +125319,7 @@ function twkBrawlTick(scene, ow, now, dt){
     if(B.act && B.act.id === 'elbow' && !B.act.landed && twkActU(B.act, now) >= B.act.hit){ B.act.landed = true; const gm = R.gang.find(m => m.f && m.f.st === 'hug'); if(typeof sfxThump === "function") sfxThump(0.35); twkHugEnd(scene, now, gm); }
     else if(now - B.held.t0 > T.drillMaxMs + 1600) twkHugEnd(scene, now, null); }
   /* HIS POSE (drawn by his own draw: ow.fightPose) */
-  if(B.hp <= 0){ const k = (now - B.kd)/FIGHT_MOVES.knockdown.ms; ow.fightPose = k < 1 ? fightPose('knockdown', k) : FIGHT_DOWN; }
+  if(B.hp <= 0){ const k = (now - B.kd)/FIGHT_MOVES.knockdownSide.ms; ow.fightPose = k < 1 ? fightPose('knockdownSide', k) : FIGHT_DOWN_SIDE; }
   else if(B.act) ow.fightPose = fightPose(B.act.id, twkActU(B.act, now));
   else if(B.held) ow.fightPose = fightPose('held', (now % 600)/600);
   else if(B.blk) ow.fightPose = fightPose('block', Math.min(1, (now - B.blk)/FIGHT_MOVES.block.ms));
@@ -125540,12 +125548,15 @@ function twkLose(fell){
     m.hug = null; m.up0 = m.f && m.f.hp <= 0 ? now : 0; m.f = null; });   // (any of them down in the brawl gets up first)
   if(typeof sfxThump === "function" && !fell) sfxThump(0.4);
 }
+/* one pose to another, e 0..1 (numbers and pairs of them, element by element -- fightPose's mix) */
+function twkPoseMix(A, B, e){ const mix = (x, y) => Array.isArray(x) || Array.isArray(y) ? [0, 1].map(j => mix(x ? x[j] : undefined, y ? y[j] : undefined)) : (x == null && y == null ? undefined : (x == null ? 0 : x) + ((y == null ? 0 : y) - (x == null ? 0 : x))*e);
+  const out = {}; for(const k of new Set([...Object.keys(A), ...Object.keys(B)])) out[k] = mix(A[k], B[k]); return out; }
 /* where Gideon is in the loss, and how he lies (null once he is inside) */
 function twkLostPose(now){
   const L = TWK.lostG; if(!L || L.ph === 'rack') return null;
   const u = now - L.t0;
-  if(L.ph === 'down') return { x: L.x, y: L.y, th: L.th, pose: u < TWK_LOST.fallMs ? fightPose('knockdown', u/TWK_LOST.fallMs) : FIGHT_DOWN };
-  if(L.ph === 'grip'){ const h = L.lift0 ? Math.max(0, Math.min(1, (now - L.lift0)/TWK_LOST.liftMs)) : 0; return { x: L.x, y: L.y, th: L.th, mv: L.th + Math.PI, pose: Object.assign({}, FIGHT_DOWN, { hover: h*h*(3 - 2*h)*TWK_LOST.lift }) }; }
+  if(L.ph === 'down') return { x: L.x, y: L.y, th: L.th, pose: u < TWK_LOST.fallMs ? fightPose('knockdownSide', u/TWK_LOST.fallMs) : FIGHT_DOWN_SIDE };   // (on his side, as he went down in the brawl)
+  if(L.ph === 'grip'){ const h = L.lift0 ? Math.max(0, Math.min(1, (now - L.lift0)/TWK_LOST.liftMs)) : 0; const e = h*h*(3 - 2*h); return { x: L.x, y: L.y, th: L.th, mv: L.th + Math.PI, pose: Object.assign(twkPoseMix(FIGHT_DOWN_SIDE, FIGHT_DOWN, e), { hover: e*TWK_LOST.lift }) }; }   // (rolled onto his back as they lift him)
   const P = L.path, d = Math.min(P.len, (now - L.d0)*TWK_LOST.dragV); let k = 0, acc = 0;
   while(k < P.pts.length - 2 && acc + P.seg[k] < d){ acc += P.seg[k]; k++; }
   const A = P.pts[k], B = P.pts[k + 1], f = P.seg[k] ? (d - acc)/P.seg[k] : 1, mv = Math.atan2(B.y - A.y, B.x - A.x);
