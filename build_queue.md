@@ -129,7 +129,7 @@ graph LR
 - [?] `wi-sandpiper-guest-house` Walk-in interior: Sandpiper Guest House (block 1,6 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=3864,21056&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-cove-fish-co` Walk-in interior: Cove Fish Co. (block 1,6 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=3864,20731&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-pelican-cantina` Walk-in interior: Pelican Cantina (block 1,6 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=3864,20393&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-tidewater-news` Walk-in interior: Tidewater News (block 1,6 edge 3) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-tidewater-news` Walk-in interior: Tidewater News (block 1,6 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=3864,20099&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-the-sandpiper-arms` Walk-in interior: The Sandpiper Arms (block 7,4 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-saltwater-sweets` Walk-in interior: Saltwater Sweets (block 7,4 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-tidewater-clocks` Walk-in interior: Tidewater Clocks (block 7,4 edge 0) [docs/kits/walkin-shop-recipe.md]
