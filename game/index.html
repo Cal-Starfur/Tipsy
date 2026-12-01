@@ -45717,7 +45717,9 @@ function hospCrashUp(scene){
    server's 'heart' claim, db.ts HEART_TIP_CENTS: missionComplete); a later run is a time and a thank-you. He walks
    back to the bay with the cooler. He is held the whole way (owLiftTick returns true while it runs). */
 const HOSP_THANKS = { tipCents: 10000 };
-function cineBars(on){ const el = document.getElementById("cineBars"); if(el) el.classList.toggle("on", !!on); }
+/* (NO BARS -- Sir, 2026-12-01: "lets drop any cut scene cut ins its not necessary ... i think the bars are annoying": the letterbox never comes
+   down; a scene plays in the game's own frame) */
+function cineBars(on){ const el = document.getElementById("cineBars"); if(el) el.classList.remove("on"); }
 /* Dr. Okafor's look, on the street and in the ER (one person, one look: P4) */
 function okaforLook(){
   if(okaforLook._L) return okaforLook._L;
@@ -114177,17 +114179,40 @@ function twkVanAt(now){
 function twkSlideTick(dt){ const R = TWK, s = dt/TWK_CFG.slideMs; R.slide = R.slideTo > R.slide ? Math.min(R.slideTo, R.slide + s) : Math.max(R.slideTo, R.slide - s);
   const r = R.rear || 0, rt = R.rearTo || 0; R.rear = rt > r ? Math.min(rt, r + s*0.8) : Math.max(rt, r - s*0.8); }   // (the rear doors: the street's loading)
 /* a step of one of them toward (tx, ty) at v: straight, else turned aside a little either way (William's step) */
+/* WHAT A TWEAKER CAN'T WALK THROUGH (Sir, 2026-12-01: "these tweekrs walk through to much stuff they walk through props and through vehicles
+   their own included"): the city's solids (buildings, their own vans and yard junk: twkSolidAt through W.solidAt), the street's hazards and
+   furniture (lamps, bins, hydrants, benches, planters...), signal and other posts, and the cars parked at the kerb */
+const TWK_BUMP_SKIP = new Set(['people', 'dog', 'robot', 'william', 'scooter']);
+function twkBlocked(scene, x, y, r){
+  const W = scene.ow && scene.ow.world; if(!W) return false;
+  if(W.solidAt && W.solidAt(x, y, r)) return true;
+  if(W.hzNear) for(const h of W.hzNear(x, y)){ if(h.taken || TWK_BUMP_SKIP.has(h.type)) continue; const R = OW_HZ_R[h.type]; if(!R) continue;
+    const w = hazSpotWorld(h, 0, 0); if(w && Math.abs(w.x - x) < R + r && Math.abs(w.y - y) < R + r && Math.hypot(w.x - x, w.y - y) < R + r) return true; }
+  const grid = scene.route && scene.route.grid;
+  if(grid && typeof CITY_FURN !== 'undefined' && CITY_FURN.on && typeof cityFurnitureNear === 'function'){
+    for(const cp of cityFurnitureNear(grid, x, y, 160, (scene._twkCF = scene._twkCF || []), true)){ if(scene.route.cfTaken && scene.route.cfTaken.has(cp.key)) continue;
+      const R = OW_HZ_R[cp.type] || 24, w = hazSpotWorld(cp, 0, 0); if(w && Math.hypot(w.x - x, w.y - y) < R + r) return true; } }
+  if(W.sgNear) for(const sg of W.sgNear(x, y)) if(Math.hypot(sg.x - x, sg.y - y) < 12 + r) return true;
+  if(W.poNear) for(const po of W.poNear(x, y)) if(Math.hypot(po.x - x, po.y - y) < 12 + r) return true;
+  if(grid) for(const c of kerbCarsNear(grid, W, x, y)){ if(Math.abs(c.x - x) + Math.abs(c.y - y) > CARC.len + r + 40) continue;
+    const ap = carAxisPoint(c, c.fdir, x, y); if(Math.hypot(x - ap.x, y - ap.y) < CARC.wid/2 + r) return true; }
+  return false;
+}
 function twkStep(scene, m, tx, ty, v, dt){
-  const W = scene.ow && scene.ow.world, ex = tx - m.x, ey = ty - m.y, L = Math.hypot(ex, ey);
+  const ex = tx - m.x, ey = ty - m.y, L = Math.hypot(ex, ey);
   if(L < 0.5){ m.mv = false; return true; }
   const s = Math.min(L, v*dt), ux = ex/L, uy = ey/L;
-  for(const r of [0, 0.5, -0.5, 1.1, -1.1]){ const c = Math.cos(r), sn = Math.sin(r), nx = m.x + (ux*c - uy*sn)*s, ny = m.y + (ux*sn + uy*c)*s;
-    if(!W || !W.solidAt || !W.solidAt(nx, ny, 14)){ m.x = nx; m.y = ny; m.th = Math.atan2(uy*c + ux*sn, ux*c - uy*sn); m.mv = true; return L <= s + 0.5; } }
+  /* (straight at it, else turned aside -- further each try, the side it last went first, so it walks round a thing rather than dithering at it) */
+  const sd = m.bumpSide || 1, tries = [0, 0.45*sd, -0.45*sd, 0.9*sd, -0.9*sd, 1.4*sd, -1.4*sd, 2.0*sd, -2.0*sd];
+  for(const r of tries){ const c = Math.cos(r), sn = Math.sin(r), nx = m.x + (ux*c - uy*sn)*s, ny = m.y + (ux*sn + uy*c)*s;
+    if(!twkBlocked(scene, nx, ny, 14)){ m.x = nx; m.y = ny; m.th = Math.atan2(uy*c + ux*sn, ux*c - uy*sn); m.mv = true; if(r) m.bumpSide = Math.sign(r); m.stuck = 0; return L <= s + 0.5; } }
   m.mv = false; return false;
 }
 /* ...and when that is held, straight on (a person steps round a post) */
 function twkStepOn(scene, m, tx, ty, v, dt){
   let at = twkStep(scene, m, tx, ty, v, dt);
+  /* (boxed in on every side: a moment's wait, and only then on through -- it had gone straight through whatever was in the way at once) */
+  if(!at && !m.mv){ m.stuck = (m.stuck || 0) + dt; if(m.stuck < 1200) return false; }
   if(!at && !m.mv){ const ex = tx - m.x, ey = ty - m.y, L = Math.hypot(ex, ey), st = Math.min(L, v*dt);
     if(L > 0.5){ m.x += ex/L*st; m.y += ey/L*st; m.th = Math.atan2(ey, ex); m.mv = true; } at = L <= st + 0.5; }
   return at;
@@ -114790,7 +114815,8 @@ function twkLookDrawn(scene, x, y){
   const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
   return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
 }
-function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'brawl' ? 1.35 :  TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
+/* (no cut in: the Tweakers' scenes at view 2's scale -- Sir, 2026-12-01, "just go to view 2" -- framed on what they are about, twkCamLook) */
+function twkCutK(){ return ['standoff', 'brawl', 'lost', 'won', 'out', 'thanks'].includes(TWK.stage) ? ZOOM_K[1] : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
