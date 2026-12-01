@@ -139525,7 +139525,7 @@ class WorldScene extends Phaser.Scene {
       }
       const r = build.headR, z0 = shoulderH + r*0.28, z1 = headH, hz = z0 + (z1 - z0)*0.52, long = build.hairStyle === "long";
       const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1;   // (a maker's head: GD_HEAD)
-      prism(0, 0, r*(build.heavy ? 0.56 : 0.42), r*(build.heavy ? 0.56 : 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // the neck, in the chin's shadow (full on a heavier build)
+      if(!(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].head === 'cube')) prism(0, 0, r*(build.heavy ? 0.56 : 0.42), r*(build.heavy ? 0.56 : 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // (Bareframe has its own thin neck: GD_MAKER head 'cube')   // the neck, in the chin's shadow (full on a heavier build)
       const zj = z0 + (z1 - z0)*0.42;                                                                      // the jaw line
       /* A MAKER'S HEAD THAT IS NOT A HEAD (GD_MAKER head): Ironclad's ring, its hole right through and its light round the inside; Longstride's sensor bar.
          No ears, face, glasses or hat on them */
@@ -139547,7 +139547,7 @@ class WorldScene extends Phaser.Scene {
       }
       if(MKH === 'cube'){   // (Bareframe: a small square head up on its neck, a dark sensor slit across its front, no face)
         const hz0b = z0 + 3, hs = r*0.62, hz1b = hz0b + r*1.05;
-        prism(0, 0, r*0.28, r*0.28, z0 - 2, hz0b + 1, jointP, { n: 6 });
+        prism(0, 0, r*0.16, r*0.16, shoulderH - 2.5, hz0b + 1, jointP, { n: 6 });   // (a thin neck, as drawn -- Sir, 2026-12-01, "the neck is too thick")
         box(0, 0, hs, hs, hz0b, hz1b, hullTones(pSkin).c, pSkin.dk, pSkin.c);
         if(sees3(0, 1, 0)){ const zc2 = hz0b + (hz1b - hz0b)*0.6; this.quadOn(g, [G(-hs*0.7, hs + 0.1, zc2 + 1), G(hs*0.7, hs + 0.1, zc2 + 1), G(hs*0.7, hs + 0.1, zc2 - 1), G(-hs*0.7, hs + 0.1, zc2 - 1)], _pmix(RB.screen, RB.joint, 0.3)); }
         return;
