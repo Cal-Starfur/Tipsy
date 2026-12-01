@@ -143068,8 +143068,8 @@ class WorldScene extends Phaser.Scene {
         rim(I, true, tm => Math.sin(tm) > 0 ? SH.dk : _pdk(SH.dk, 0.8));                                                     // (the inside of the hole: you see through it)
         rim(O, false, tm => Math.sin(tm) > 0 ? SH.c : SH.dk);
         flat(near);
-        if(fr) for(let i = 0; i < N; i++){ const t0 = i/N*Math.PI*2, t1 = (i + 1)/N*Math.PI*2, i0 = I(t0), i1 = I(t1);   // (its glowing lip on the face toward the eye)
-          Q([P(i0, near + 0.05), P(i1, near + 0.05), P([i1[0]*1.16, i1[1]*1.16], near + 0.05), P([i0[0]*1.16, i0[1]*1.16], near + 0.05)], _pmix(RB.eye, 0xffffff, 0.3)); }
+        for(let i = 0; i < N; i++){ const t0 = i/N*Math.PI*2, t1 = (i + 1)/N*Math.PI*2, i0 = I(t0), i1 = I(t1);   // (its glowing lip on the face toward the eye -- front or back, the ring lit both sides: Sir, 2026-12-01)
+          const nb = near + (fr ? 0.05 : -0.05); Q([P(i0, nb), P(i1, nb), P([i1[0]*1.16, i1[1]*1.16], nb), P([i0[0]*1.16, i0[1]*1.16], nb)], _pmix(RB.eye, 0xffffff, 0.3)); }
         return;
       }
       if(MKH === 'cube'){   // (Bareframe: a small square head up on its neck, a dark sensor slit across its front, no face)
