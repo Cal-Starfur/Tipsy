@@ -146,7 +146,7 @@ graph LR
 - [?] `wi-marina-tailors` Walk-in interior: Marina Tailors (block 7,5 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=24358,17324&view=2&hour=11) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-palmline-motors` Walk-in interior: Palmline Motors (block 7,5 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23766,18182&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-low-tide-tacos` Walk-in interior: Low Tide Tacos (block 7,5 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=22482,17935&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-tidewater-wine-merchant` Walk-in interior: Tidewater Wine Merchant (block 7,5 edge 3) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-tidewater-wine-merchant` Walk-in interior: Tidewater Wine Merchant (block 7,5 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=22482,17626&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-sandpiper-frames` Walk-in interior: Sandpiper Frames (block 7,5 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-marina-travel` Walk-in interior: Marina Travel (block 7,5 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-low-tide-music` Walk-in interior: Low Tide Music (block 4,7 edge 0) [docs/kits/walkin-shop-recipe.md]

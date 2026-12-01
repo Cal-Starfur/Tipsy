@@ -19544,7 +19544,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31290,6 +31290,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Marina Tailors Interior':      { by: ['till', 'cutter', 'press'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Palmline Motors Interior':     { by: ['manager', 'sales', 'detailer'], who: 'Sami', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Low Tide Tacos Interior':      { by: ['till', 'cook', 'tortillas'], who: 'Marisol', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Tidewater Wine Merchant Interior': { by: ['till', 'pour', 'cellar'], who: 'Claire', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -40724,6 +40725,167 @@ walkinLife(TQ_IN.name, { keep: [[0, 2000, 514, 632]], looks: [
   { id: 'salsa', spots: [[98, 264, -Math.PI/2], [168, 264, -Math.PI/2]] },
   { id: 'aguas', spots: [[62, 100, -Math.PI/2], [186, 100, -Math.PI/2]] },
 ], browseNext: tqBrowseNext, pose: tqPose, drawState: tqDrawState });
+/* ==================== TIDEWATER WINE MERCHANT, WALK-IN (wi-tidewater-wine-merchant; the room: the LIB entry 'Tidewater Wine Merchant Interior') ====================
+   The Flats' wine shop on block 7,5's WEST edge, between Low Tide Tacos to its south and Sandpiper Frames to its north (its front faces west, away
+   from the camera: the street sees its back) -- claret with a cream trim, a claret awning, racks of bottles behind its glass, a flat over the
+   shop, a bunch of grapes on the fascia. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), the kite shop's way: the exterior
+   unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's pair 80 across ('french', in
+   the shop's cream) on the old door's place at a 143.5..223.5, the band cut round it; he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its WEST wall, which stands full height (walkinRoom's gapsW, the night's 'w'); from inside the
+   door is the away door's (walkinAwayDoor), whole. The window faces away too: seen from inside only, painted on the west wall at its place.
+   BIGGER INSIDE THAN OUT (W31): the room runs back east from the front into the block, north over Sandpiper Frames and south over the taqueria's
+   north end, to Palmline Motors' west end -- 820 x 700 on its own square at x0 1880000, what it covers drawn under it while he is inside; its
+   west wall on the west pavement line.
+   Lab frame (the shop's, a west-edge shop's: a along the frontage NORTH to south, b west, 0 the wall, negative into the block east). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the west (front) wall a 0; the door b 512..616 in it; the window b 343..493 */
+const WN_IN = { name: 'Tidewater Wine Merchant Interior', x0: 1880000, y0: 400000, WALL: 30/1.3, A0: -250, A1: 288, BACK: -30/1.3 - 820/1.3, H: 300, LH: 66,
+  DOOR: [143.5, 223.5], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [14, 129], WZ: [22, 104] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+WN_IN.rb = la => (la - WN_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's b
+const WN_PLAN = walkinDefine({ name: WN_IN.name, from: 'Tidewater Wine Merchant', x0: WN_IN.x0, y0: WN_IN.y0,
+  lab: [WN_IN.A0, WN_IN.A1, WN_IN.BACK, -WN_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (WN_IN.DOOR[0] + WN_IN.DOOR[1])/2, b: 0, half: (WN_IN.DOOR[1] - WN_IN.DOOR[0])/2*1.3, side: 'w', top: WN_IN.DOORZ },
+  H: WN_IN.H, LH: WN_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the west pavement, along it north past the frame shop and the travel agent to the
+     block's corner, or south past the taqueria round its own, and off west -- the taqueria's) */
+  street: { to: [-184, 0], routes: [[[-184, -788], [-1600, -788]], [[-184, 590], [-1600, 590]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[WN_IN.DOOR[0], 0], [WN_IN.DOOR[1], 0]], z: [0, WN_IN.DZ] }] });
+/* (W31: what it covers -- the frame shop, the taqueria's north end, Palmline Motors' west end -- and what stands over it on screen) */
+POCKETS[POCKETS.length - 1].ghosts = ['Low Tide Tacos', 'Sandpiper Frames', 'Marina Travel', 'Palmline Motors', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE DUVALS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's claret and cream. Claire, who keeps the keys and the till (dark
+   hair in a bob, a cream blouse under a claret waistcoat); her father Henri, the merchant, who pours the tastings and fetches from the racks and
+   the fine-wine cabinet (silver hair, a grey beard, his glasses, a pale blue shirt under a long claret apron); her son Luc, who shifts the cases
+   off the pallet and stocks the racks and the stack (a brown crop, a grey tee under a canvas apron). The customers are the street's own
+   (look: 'visitor') */
+const WN_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x2a1e1a, dk: 0x1a1210 };
+  return {
+    claire: { build: PEOPLE_BUILD[1], skin: { c: 0xeec6a6, dk: 0xcaa486 }, hair: H(0x3a2420, 'bob'), shirt: C(0xf2e8d4), pants: C(0x2a2a30), shoe: dark, uniform: { vest: C(0x6a2f3a), shoeKind: 'flat' } },
+    henri:  { build: PEOPLE_BUILD[0], skin: { c: 0xe8b898, dk: 0xc49678 }, hair: H(0xc8c4be, 'short'), shirt: C(0xb4c8da), pants: C(0x34302e), shoe: dark, uniform: { vest: C(0x5a2430), beard: 0xb0aca6, glasses: 0x3a3030, shoeKind: 'dress' } },
+    luc:    { build: PEOPLE_BUILD[0], skin: { c: 0xe2b28e, dk: 0xbe906e }, hair: H(0x5a3a24, 'crop'), shirt: C(0x8a8e92), pants: C(0x3a3a3e), shoe: dark, uniform: { vest: C(0xb4a07a), shoeKind: 'sneaker' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (a wine shop's: a browse, a taste, a bottle home): one or two of its corners -- the wine wall, the spirits on the west wall,
+   the case stack's wine of the month, the window's bottles -- taking a bottle from the first (or a case off the stack: or only looking, one in
+   five); one in two then to the counter or the barrel for a taste Henri pours; then the till to pay Claire; and out with it -- the bottle in its
+   paper bag, the case in both hands */
+const WN_SHOW = ['wall', 'spirits', 'cases', 'window'];
+const WN_BUY = { wall: 'bag', spirits: 'bag', cases: 'case', window: 'bag' };
+function wnSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a bottle in its brown paper bag
+   by its neck at their side; a wooden case of six before them in both hands; a tasting glass of red at the chest; Henri's bottle, held out to
+   pour */
+function wnHold(s){
+  if(s._wnH && s._wnH.v === s.visit) return s._wnH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
+  const seed = wnSeed(s), FOIL = [0x8a1a2a, 0xc9a24a, 0x2a2a2a, 0xe8e0d0][(seed >>> 4) % 4], GLASS = [0x2a3a22, 0x3a2418, 0x5a6a3a][(seed >>> 6) % 3];
+  const WOOD = 0xc49a64, WOODD = 0xa07a48, INK = 0x5a2430;
+  return (s._wnH = { v: s.visit,
+    /* the bottle in its brown paper bag, held by the neck at their side: the bag twisted round the neck, the neck and its foil out of it */
+    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 2.6, x + 2.6, f - 2.6, f + 2.6, h - 26, h - 6), 0xb48a58); hull(g, at, ring(x, f, h - 6, h - 2, 2.4, 1.2), 0x9a7446);
+      hull(g, at, ring(x, f, h - 2, h + 2, 0.9, 0.9), GLASS); hull(g, at, ring(x, f, h + 2, h + 4, 1.0, 1.0), FOIL); },
+    /* a wooden case of six before them in both hands: its pale deal body, the stencilled mark, the end battens, six foils on top */
+    case: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 2;
+      hull(g, at, box(-10, 10, f - 1, f + 12, h - 4, h + 8), WOOD); hull(g, at, box(-10.2, -8.6, f - 1.2, f + 12.2, h - 4, h + 8), WOODD); hull(g, at, box(8.6, 10.2, f - 1.2, f + 12.2, h - 4, h + 8), WOODD);
+      hull(g, at, box(-5, 5, f - 1.3, f - 1.1, h - 1, h + 5), INK);
+      for(let r = 0; r < 2; r++) for(let c = 0; c < 3; c++) hull(g, at, ring(-6 + c*6, f + 3 + r*5.5, h + 8, h + 9.6, 1.1, 1.1), FOIL); },
+    /* a tasting glass of red at the chest: the foot, the stem, the wine in the bowl, the bowl's glass round it */
+    glass: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 3, h = at.hand[1];
+      hull(g, at, ring(x, f, h - 7, h - 6.6, 2.2, 2.2), 0xdce8ec); hull(g, at, box(x - 0.3, x + 0.3, f - 0.3, f + 0.3, h - 6.6, h - 1.5), 0xdce8ec);
+      hull(g, at, ring(x, f, h - 1.5, h + 1.4, 1.2, 2.5), 0x6a1a2a); hull(g, at, ring(x, f, h + 1.4, h + 4.6, 2.5, 2.2), 0xe4eef2); },
+    /* Henri's bottle, held out to pour: the bottle along his forearm, its neck down a little, the foil cut, his other hand under it */
+    pour: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.6, x + 1.6, f - 2, f + 9, h - 1.2, h + 2.2), 0x2a3a22); hull(g, at, box(x - 0.7, x + 0.7, f + 9, f + 14, h - 2.4, h - 0.6), 0x2a3a22);
+      hull(g, at, box(x - 0.8, x + 0.8, f + 12, f + 14.6, h - 2.6, h - 0.6), 0x8a1a2a); hull(g, at, box(x - 1.7, x + 1.7, f + 1, f + 5, h - 1.3, h + 2.3), 0xf2ead6); } });
+}
+function wnBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && WN_BUY[m.look] && !m.path && !m.buy && wnSeed(s) % 5) m.buy = WN_BUY[m.look];                    // (one taken from the first -- or only looked)
+  if(m.look === 'taste' || m.look === 'barrel') m.tasted = true;
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !m.tasted && !(m.n === 2 && m.buy && rnd() < 0.55)){ const ids = WN_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 4000 + rnd()*5000; return true; } }
+  /* (one in two a taste: at the counter where Henri pours, or at the barrel with the glass he gave them) */
+  if(!m.tasted && (wnSeed(s) >>> 3) % 2 === 0){ m.tasted = true; if(look((wnSeed(s) >>> 5) % 3 ? 'taste' : 'barrel')){ m.dwell = 5000 + rnd()*4000; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 3600 + rnd()*2400; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the case before them in both hands; the bottle in its bag in one hand at their side) */
+function wnCarry(P, m, H){
+  if(m.buy === 'case'){ P.lift = [0.28, 0.28]; P.bend = [1.15, 1.15]; }
+  else { P.lift = [0.06, 0.1]; P.bend = [0.2, 0.25]; }
+  P.hold = H[m.buy];
+}
+function wnPose(s, m, now, P){
+  const H = wnHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Claire at the till: both hands on the counter, now and then ringing one up */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0011 + 0.4) > 0.5){ const w = Math.sin(now*0.01); P.lift = [0.28, 0.37 + 0.04*w]; P.bend = [1.0, 0.8]; P.headTilt = 0.3; }
+      return; }
+    /* Henri: at the counter the bottle held out, tipped to pour now and then; at the racks and the cabinet a reach up to a bottle */
+    if(s.id === 'pour' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.0016); P.lift = [0.3, 0.36 + (w > 0.3 ? 0.08 : 0)]; P.bend = [1.05, 0.9]; P.headTilt = w > 0.3 ? 0.3 : 0.1; P.headTurn = 0; P.hold = H.pour; return; }
+      if(since < 1800){ const k = Math.sin(Math.PI*since/1800); P.lift = [0.1, 0.24 + 0.5*k]; P.bend = [0.3, 0.9 - 0.4*k]; P.headTilt = -0.1; P.headTurn = 0; return; }
+      P.lift = [0.2, 0.24]; P.bend = [0.9, 0.95]; P.headTilt = 0.15; P.headTurn = 0; return; }
+    /* Luc: at the pallet a case lifted off it; at the racks a bottle slid in, high; at the stack a case set down; at the spirits a reach */
+    if(s.id === 'cellar' && m.work && !m.path){
+      if(ti === 0 || ti === 2){ const w = Math.sin(now*0.0022), down = Math.max(0, w); P.lift = [0.28 - 0.1*down, 0.28 - 0.1*down]; P.bend = [1.15, 1.15]; P.headTilt = 0.3 + 0.2*down; P.headTurn = 0; P.hold = H.case; return; }
+      const w = Math.sin(now*0.003); P.lift = [0.1, (ti === 1 ? 0.62 : 0.5) + 0.06*w]; P.bend = [0.3, 0.5]; P.headTilt = -0.05; P.headTurn = 0; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at the wine wall, the spirits, the stack, the window: a reach toward it once, then a long look (the label read) */
+  if(m.look && WN_SHOW.includes(m.look) && !m.path){
+    if(since < 1600){ const k = Math.sin(Math.PI*since/1600), low = m.look === 'cases' || m.look === 'window'; P.lift = [0.1, (low ? 0.36 : 0.55)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = low ? 0.4 : 0.05; P.headTurn = 0; return; }
+    P.headTilt = 0.2; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(held) wnCarry(P, m, H); return; }
+  /* at the counter or the barrel: the glass at the chest, lifted to drink now and then */
+  if((m.look === 'taste' || m.look === 'barrel') && !m.path){ const w = Math.sin(now*0.0012 + (s.seed & 31));
+    P.lift = [0.06, 0.34 + (w > 0.55 ? 0.14 : 0)]; P.bend = [0.2, 1.3 + (w > 0.55 ? 0.3 : 0)]; P.headTilt = w > 0.55 ? -0.15 : 0.1; P.headTurn = 0; P.hold = H.glass; return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(held) wnCarry(P, m, H); return; }
+  if(held){ wnCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function wnDrawState(s, m, now, q){
+  if(m.moving){ const H = wnHold(s);
+    /* (out of the door with what they paid for -- back where it was if not; Luc a case in his arms from the pallet to the stack) */
+    if(s.look === 'visitor'){ if(m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; wnCarry(P, m, H); q.pose = P; } }
+    else if(s.id === 'cellar' && m.task === 2) q.pose = { lift: [0.28, 0.28], bend: [1.15, 1.15], hold: H.case }; }
+}
+walkinStaff(WN_IN.name, [
+  { id: 'till', role: 'shopkeeper', seed: 0x1e701, lookFn: () => WN_FAMILY.claire, fixed: true, keys: true, posts: [[300, 120, Math.PI/2, 10000, true]] },
+  { id: 'pour', role: 'wine merchant', seed: 0x1e702, lookFn: () => WN_FAMILY.henri, posts: [[470, 118, Math.PI/2, 12000, true], [420, 78, -Math.PI/2, 5000, true], [676, 80, -Math.PI/2, 6000, true]] },
+  { id: 'cellar', role: 'cellarman', seed: 0x1e703, lookFn: () => WN_FAMILY.luc, posts: [[745, 252, -Math.PI/2, 9000, true], [230, 80, -Math.PI/2, 7000, true], [420, 448, -Math.PI/2, 7000, true], [86, 170, Math.PI, 6000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x1e711, look: 'visitor', life: 'browse', only: WN_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x1e712, look: 'visitor', life: 'browse', only: WN_SHOW },
+]);
+/* (kept: the door's lane, door to east wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(WN_IN.name, { keep: [[0, 2000, 505, 622]], looks: [
+  { id: 'wall', spots: [[100, 100, -Math.PI/2], [172, 100, -Math.PI/2]] },
+  { id: 'spirits', spots: [[86, 256, Math.PI]] },
+  { id: 'cases', spots: [[330, 448, -Math.PI/2]] },
+  { id: 'window', spots: [[90, 420, Math.PI]] },
+  { id: 'taste', spots: [[470, 240, -Math.PI/2], [540, 240, -Math.PI/2]] },
+  { id: 'barrel', spots: [[566, 344, Math.PI/2]] },
+  { id: 'till', spots: [[300, 240, -Math.PI/2]] },
+], browseNext: wnBrowseNext, pose: wnPose, drawState: wnDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -84457,6 +84619,275 @@ function houseCanopy(fn){
   }
 },
 
+{
+  /* INSIDE TIDEWATER WINE MERCHANT: THE WINE SHOP (WN_IN; the walk-in kit's walls, walkinRoom, its door in the west wall -- the shop's own front).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north        THE WINE WALL (a 30..520): oak racks floor to cornice, five bays of eight tiers, the bottles lying with their foils to the
+                        room; a row of bottles standing on top; the shop's name board over it
+       the north-east   THE FINE-WINE CABINET (a 560..790): a cupboard base, glazed doors over velvet shelves of bottles laid on their sides
+       the west         THE SPIRITS (b 40..300): a shelf of whiskies, gins and brandies over a cupboard, a chalkboard of the day's pours over it;
+                        THE WINDOW from inside (b 343..493) over a low plinth with a crate of bottles in straw
+       the middle north THE TASTING COUNTER (a 260..600, b 150..196, 96): panelled dark oak, an oak top; on it, each its own piece: the till, a
+                        stack of bottle bags, a tasting flight on its board, an open bottle and a decanter, an ice bucket
+       the middle       THE CASE STACK (a 300..440, b 330..400): the wine of the month, wooden cases in three tiers, the top one open; A BARREL
+                        TABLE (566, 392) with two glasses and a bottle on it
+       the east         THE PALLET (a 700..790, b 120..210) of cases in from the yard; open floor south of it (the delivery drop's, 6a)
+       b 505..622       the door's lane, door to east wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece */
+  name:'Tidewater Wine Merchant Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 700,
+  head:'Inside Tidewater Wine Merchant: a wall of wine racks, a glazed cabinet of fine wines, a tasting counter, a stack of cases, a barrel table',
+  tags:['interior','pocket','wine shop','wine merchant','wine racks','bottles','fine wine','tasting','spirits','cases','barrel','decanter'],
+  desc:'The Flats\' wine shop, inside: terracotta quarry tiles, limewashed walls over a claret dado; a wall of oak racks with the bottles laid in them, foils to the room, under the shop\'s name; a glazed cabinet of fine wines; a shelf of spirits under a chalkboard; a panelled tasting counter with the till, a tasting flight, a decanter and an ice bucket; the wine of the month in a stack of wooden cases; a barrel table; a pallet of cases in from the yard; the window from inside over a crate of bottles in straw.',
+  draw(p){
+    const pl = (typeof WN_PLAN !== 'undefined' && WN_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 700, H = WN_IN.H, LH = WN_IN.LH, DZ = WN_IN.DOORZ;
+    const door = (pl && pl.door) || { side: 'w', at: 564, half: 52 };
+    const plaster = '#efe4cc', claret = '#6a2f3a', claretL = '#84404c', claretD = '#4e2029', cream = '#ead9b8', gilt = '#c9a24a', giltL = '#e2c46a';
+    const oak = '#8a5a34', oakL = '#a8744a', oakD = '#6a4226', oakK = '#4a2c18', dk = '#2a1a16';
+    const deal = '#d8b07a', dealL = '#e8c896', dealD = '#b48a58', ink = '#5a2430';
+    const steel = '#c4c9ce', steelD = '#8a9096', steelL = '#dde0e3';
+    const GLS = ['#24361e', '#3a2216', '#1e2a1a', '#2e3a22', '#4a2a1a'], FOIL = ['#7a1a2a', '#c9a24a', '#1a1a1a', '#e8e0d0', '#a8242a', '#5a2430'];
+    const extW = '#6a2f3a', extT = '#ead9b8';                                                             // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* (a ring of glass round a jar: only its half to the eye -- the cove's) */
+    const band = (a, b, z0, z1, r, c) => { const N = 14, rim = (t, z) => P(a + r*Math.cos(t), b + r*Math.sin(t), z), sw = plateSweep(a, b, z0), pts = [];
+      for(let i = 0; i <= N; i++) pts.push(rim(sw.ts + sw.dir*Math.PI*i/N, z0)); for(let i = N; i >= 0; i--) pts.push(rim(sw.ts + sw.dir*Math.PI*i/N, z1)); poly(pts, c); };
+    const rimLine = (a, b, z, r, c) => { const pts = []; for(let k = 0; k <= 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a + r*Math.cos(t), b + r*Math.sin(t), z)); } poly(pts, null, c, 1); };
+    /* a bottle standing at (a, b, z): its body, shoulder, neck and foil (the cantina's) */
+    const bottle = (a, b, z, h, r, c, cap) => { cyl(a, b, z, z + h*0.62, r, shade(c, 0.86), c); cyl(a, b, z + h*0.62, z + h*0.72, r*0.7, shade(c, 0.86), c);
+      cyl(a, b, z + h*0.72, z + h*0.95, r*0.38, shade(c, 0.86), c); cyl(a, b, z + h*0.95, z + h, r*0.42, shade(cap, 0.85), cap); };
+    /* a disc on a south face (the plane b), round (a, z) */
+    const discB = (a, b, z, r, c, n) => { const pts = [], N = n || 10; for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, c); };
+    /* a wine glass standing at (a, b, z): its foot, the stem, the wine in the bowl, the bowl's glass round it (a ring: its half to the eye), its rim */
+    const wglass = (a, b, z, wine) => { plateCircle(a, b, z + 0.2, 3, 'rgba(214,230,236,.75)'); tube(a, b, z, a, b, z + 7, 0.5, 'rgba(206,224,232,.9)');
+      if(wine) cyl(a, b, z + 7.5, z + 10.5, 2.8, shade(wine, 0.85), wine);
+      band(a, b, z + 7, z + 15, 3.6, 'rgba(220,236,240,.38)'); rimLine(a, b, z + 15, 3.6, 'rgba(250,252,252,.85)'); };
+    /* a wooden case at (a0..a1, b0..b1, z0..z1): pale deal, its end battens, the merchant's stencil on its south face */
+    const wcase = (a0, a1, b0, b1, z0, z1, k) => { box(a0, a1, b0, b1, z0, z1, dealL, deal, dealD);
+      S(a1 + 0.1, b0, b1, z0 + 2, z1 - 2, shade(dealD, 0.9)); F(a0 + 1, a0 + 4, z0, z1, dealD, null, 0, b1 + 0.1); F(a1 - 4, a1 - 1, z0, z1, dealD, null, 0, b1 + 0.1);
+      F((a0 + a1)/2 - 9, (a0 + a1)/2 + 9, z0 + (z1 - z0)*0.35, z0 + (z1 - z0)*0.65, k % 2 ? ink : '#3a2a20', null, 0, b1 + 0.15);
+      F((a0 + a1)/2 - 7, (a0 + a1)/2 + 7, z0 + (z1 - z0)*0.42, z0 + (z1 - z0)*0.58, deal, null, 0, b1 + 0.2); };
+
+    /* ---- THE FLOOR: terracotta quarry tiles 40 square, each a touch different, their grout; the doormat and the threshold (with the floor,
+       under everything) ---- */
+    T(0, W, 0, D, 0, '#b8644a');
+    for(let b = 0, j = 0; b < D; b += 40, j++) for(let a = 0, i = 0; a < W; a += 40, i++){ const h = hsh(i*37 + j*101); if(h < 0.62) T(a + 1, Math.min(W, a + 39), b + 1, Math.min(D, b + 39), 0.08, h < 0.2 ? '#c4704e' : h < 0.42 ? '#ac5a42' : '#b86a4e'); }
+    for(let b = 40; b < D; b += 40) T(0, W, b - 0.8, b + 0.8, 0.1, '#d8c4ae');
+    for(let a = 40; a < W; a += 40) T(a - 0.8, a + 0.8, 0, D, 0.1, '#d8c4ae');
+    T(4, 60, door.at - 44, door.at + 44, 0.4, '#2e2a24'); T(8, 56, door.at - 40, door.at + 40, 0.45, claretD);
+    for(let k = 0; k < 3; k++) T(14 + k*14, 18 + k*14, door.at - 34, door.at + 34, 0.5, cream);
+    T(-40, 8, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d8c8aa');
+    T(-4, 0, door.at - door.half, door.at + door.half, 0.6, oakD);
+
+    /* ---- THE WALLS (the kit's): the west wall stands full height with the door in it (gapsW, the door's own) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        /* limewash over a claret dado, an oak dado rail, a claret band under the ceiling */
+        F(-30, W + 30, 0, H, plaster, null, 0, 0); F(-30, W + 30, 0, 90, claret, null, 0, 0.1);
+        for(let a = -24; a < W + 30; a += 40) F(a - 0.5, a + 0.5, 6, 86, claretD, null, 0, 0.15);
+        F(-30, W + 30, 0, 6, oakK, null, 0, 0.2); F(-30, W + 30, 88, 94, oak, null, 0, 0.2); F(-30, W + 30, H - 10, H, claret, null, 0, 0.3);
+        /* THE SHOP'S NAME over the wine wall: an oak board edged in gilt, its name in gilt */
+        F(66, 484, 246, 288, oakK, null, 0, 0.4); F(70, 480, 250, 284, oakD, null, 0, 0.45); F(70, 480, 250, 252, gilt, null, 0, 0.5); F(70, 480, 282, 284, gilt, null, 0, 0.5);
+        blockWordIn('TIDEWATER WINE MERCHANT', 84, 466, 256, 278, 0.6, giltL, null, 3);
+        /* FINE WINES over the cabinet: a claret plaque, gilt letters; a bunch of grapes either side */
+        F(610, 740, 222, 246, claretD, null, 0, 0.4); F(613, 737, 225, 243, claret, null, 0, 0.45);
+        blockWordIn('FINE WINES', 622, 728, 228, 240, 0.6, giltL, null, 2);
+        for(const ga of [592, 758]) for(let k = 0; k < 6; k++){ const r = k < 3 ? 0 : k < 5 ? 1 : 2, c = k < 3 ? k : k < 5 ? k - 3 : 0;
+          discB(ga - 6 + c*6 + r*3, 0.6, 244 - r*6, 3.2, k % 2 ? '#6a2a5a' : '#7a3a6a', 8); }
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plaster, 0.95)); S(0.1, -30, D + 30, 0, 90, shade(claret, 0.92));
+        for(let b = -24; b < D + 30; b += 40) S(0.15, b - 0.5, b + 0.5, 6, 86, shade(claretD, 0.92));
+        S(0.2, -30, D + 30, 0, 6, oakK); S(0.2, -30, D + 30, 88, 94, shade(oak, 0.92)); S(0.3, -30, D + 30, H - 10, H, shade(claret, 0.92));
+        /* the door's surround (claret, a gilt edge) */
+        S(0.35, door.at - door.half - 9, door.at - door.half, 0, DZ + 9, claretD); S(0.35, door.at + door.half, door.at + door.half + 9, 0, DZ + 9, claretD);
+        S(0.35, door.at - door.half - 9, door.at + door.half + 9, DZ, DZ + 9, claretD); S(0.4, door.at - door.half - 9, door.at + door.half + 9, DZ + 7, DZ + 9, gilt);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 14..129, z 22..104 x1.95): its cream frame, the glass with the street's
+           light, two mullions */
+        { const w0 = WN_IN.rb(WN_IN.WIN[0]), w1 = WN_IN.rb(WN_IN.WIN[1]), z0 = WN_IN.WZ[0]*1.95, z1 = WN_IN.WZ[1]*1.95;
+          S(0.4, w0 - 7, w1 + 7, z0 - 2, z1 + 7, cream); S(0.45, w0, w1, z0, z1, '#bcd2da'); S(0.5, w0 + 6, w0 + (w1 - w0)*0.32, z0 + 20, z1 - 20, '#d2e2e8');
+          for(let k = 1; k < 3; k++){ const m = w0 + (w1 - w0)*k/3; S(0.55, m - 2.5, m + 2.5, z0, z1, cream); } }
+        /* THE CHALKBOARD over the spirits (b 56..290, z 206..280): a black board in an oak frame, the day's pours chalked on it -- a heading, six
+           lines and their prices, a bunch of grapes drawn in its corner */
+        S(0.4, 56, 290, 206, 280, oakD); S(0.45, 60, 286, 210, 276, '#22282a');
+        S(0.5, 72, 170, 262, 268, '#ece8de');
+        for(let r = 0; r < 6; r++){ const z = 250 - r*7; S(0.5, 72, 72 + 60 + hsh(r*17)*60, z, z + 1.6, '#e2ded4'); S(0.5, 252, 272, z, z + 1.6, '#e8c8c8'); }
+        for(let k = 0; k < 6; k++){ const r = k < 3 ? 0 : k < 5 ? 1 : 2, c = k < 3 ? k : k < 5 ? k - 3 : 0; const pts = [];
+          for(let q = 0; q <= 10; q++){ const t = q/10*Math.PI*2; pts.push(P(0.55, 236 + c*6 + r*3 + Math.cos(t)*2.6, 266 - r*5 + Math.sin(t)*2.6)); } poly(pts, null, '#d8b8d8', 0.8); }
+      },
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e2cca4' });
+
+    /* ---- THE WINE WALL on the north wall (a 30..520, b 0..40): oak racks in five bays, bay by bay west to east -- its partition, then its tiers
+       bottom up, each a shelf and its bottles laid on it, their foils to the room (the bottle's shoulder, its neck, the foil) -- the last
+       partition; the cornice; a row of bottles standing on top. A run of pieces keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 30, A1 = 520, B1 = 40, zR = 206, zT = 244, RUN = 49, NB = 5;
+      runPiece(items, A0, A1, 0, B1, zT, (s0, s1) => [solid(s0, s1, 0, B1, zR, 'wine wall')], () => {
+        F(A0, A1, 0, zR, dk, null, 0, 1);
+        for(let k = 0; k < NB; k++){ const p0 = A0 + (A1 - A0)*k/NB, p1 = A0 + (A1 - A0)*(k + 1)/NB;
+          box(p0, p0 + 6, 0, B1, 0, zR, oakL, oak, oakD);
+          box(p0 + 6, p1, 0, B1, 0, 10, oakL, oakD, oakK);
+          for(let r = 0; r < 8; r++){ const z = 10 + r*24;
+            if(r) box(p0 + 6, p1, 0, B1 - 2, z - 2, z, oakL, oak, oakD);
+            for(let a = p0 + 13, i = 0; a < p1 - 5; a += 11.4, i++){ const h = hsh(k*311 + r*53 + i*7);
+              if(h < 0.06) continue;                                                                     // (a gap: one sold)
+              const g = GLS[Math.floor(h*97) % GLS.length], f = FOIL[Math.floor(h*61) % FOIL.length], zc = z + 5.4;
+              discB(a, B1 - 4, zc, 4.8, shade(g, 0.8)); discB(a, B1 - 3, zc, 3.6, g); discB(a, B1 - 1.6, zc, 1.9, f, 8); discB(a - 1.2, B1 - 1.5, zc + 1.4, 0.7, 'rgba(255,255,255,.45)', 6); } } }
+        box(A1 - 6, A1, 0, B1, 0, zR, oakL, oak, oakD);
+        box(A0 - 2, A1 + 2, 0, B1 + 2, zR, zR + 6, oakL, oak, oakD); F(A0 - 2, A1 + 2, zR + 1, zR + 2, gilt, null, 0, B1 + 2.1);
+        for(let a = A0 + 14, i = 0; a < A1 - 8; a += 24, i++){ const h = hsh(i*19 + 3); bottle(a, 20, zR + 6, 30 + (h < 0.3 ? 2 : 0), 4.4, GLS[i % GLS.length], FOIL[(i*3) % FOIL.length]); }
+      }, { pad: 3, keyStart: true, run: RUN });
+    }
+
+    /* ---- THE FINE-WINE CABINET on the north wall (a 560..790, b 0..40, 214): the cupboard base and its top; the upper's velvet back, its west
+       side, the shelves bottom up with the bottles laid on their cradles side-on (body, shoulder, neck, foil, label); its glazed doors over them
+       (a light tint) with the glazing bars and a brass lock, the east side, the cornice. In runs keyed at each stretch's start ---- */
+    { const A0 = 560, A1 = 790, zT = 214, ZS = [78, 122, 166], mah = '#5a2a22', mahL = '#74382c', mahD = '#42201a', mahT = '#8a4a36';
+      runPiece(items, A0, A1, 0, 40, zT, (s0, s1) => [solid(s0, s1, 0, 40, zT, 'cabinet')], () => {
+        box(A0, A1, 0, 40, 0, 74, mahL, mah, mahD);
+        for(let k = 0; k < 3; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/3, d1 = d0 + (A1 - A0 - 16)/3 - 6; F(d0, d1, 10, 64, mahL, null, 0, 40.1); F(d0 + 5, d1 - 5, 15, 59, mah, null, 0, 40.15); F((d0 + d1)/2 - 1.5, (d0 + d1)/2 + 1.5, 34, 40, gilt, null, 0, 40.2); }
+        F(A0, A1, 0, 5, mahD, null, 0, 40.2);
+        box(A0 - 2, A1 + 2, 0, 42, 74, 78, mahT, mahL, mah);
+        F(A0 + 4, A1 - 4, 78, 204, '#3a1a24', null, 0, 1);
+        box(A0, A0 + 4, 0, 36, 78, 204, mahL, mah, mahD);
+        ZS.forEach((z, r) => {
+          if(r) box(A0 + 4, A1 - 4, 0, 34, z - 3, z, mahL, mah, mahD);
+          for(let a = A0 + 22, i = 0; a < A1 - 20; a += 34, i++){ const h = hsh(r*41 + i*13), g = GLS[Math.floor(h*53) % GLS.length], f = FOIL[Math.floor(h*29) % FOIL.length], bb = 18;
+            F(a - 2, a + 2, z, z + 3, mahD, null, 0, bb + 4);                                             // (the cradle)
+            F(a - 14, a + 4, z + 2, z + 11, g, null, 0, bb); poly([P(a + 4, bb, z + 2), P(a + 4, bb, z + 11), P(a + 9, bb, z + 8.2), P(a + 9, bb, z + 4.8)], g);
+            F(a + 9, a + 15, z + 4.8, z + 8.2, g, null, 0, bb); F(a + 12, a + 15.6, z + 4.6, z + 8.4, f, null, 0, bb + 0.1);
+            F(a - 10, a - 1, z + 3.4, z + 9.6, h < 0.5 ? '#f2ead6' : '#e8dcc0', null, 0, bb + 0.1); F(a - 8, a - 3, z + 5.6, z + 7, h < 0.5 ? ink : gilt, null, 0, bb + 0.2);
+            F(a - 13, a + 3, z + 9.4, z + 10.2, 'rgba(255,255,255,.3)', null, 0, bb + 0.15); }
+        });
+        F(A0 + 4, A1 - 4, 78, 204, 'rgba(214,230,236,.26)', null, 0, 36);
+        for(let k = 0; k <= 4; k++){ const a = A0 + 4 + (A1 - A0 - 8)*k/4; F(a - 1.4, a + 1.4, 78, 204, mahL, null, 0, 36.1); }
+        for(const z of [78, 141, 204]) F(A0 + 4, A1 - 4, z - 2, z + 1, mahL, null, 0, 36.1);
+        for(let a = A0 + 20; a < A1 - 20; a += 56) poly([P(a, 36.2, 190), P(a + 16, 36.2, 96)], null, 'rgba(255,255,255,.35)', 1);
+        F((A0 + A1)/2 - 2, (A0 + A1)/2 + 2, 136, 146, gilt, null, 0, 36.3);
+        box(A1 - 4, A1, 0, 36, 78, 204, mahL, mah, mahD);
+        box(A0 - 3, A1 + 3, 0, 40, 204, 210, mahT, mahL, mah); box(A0 - 5, A1 + 5, 0, 42, 210, zT, shade(mahT, 1.08), mahT, mahL);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE SPIRITS on the west wall (a 0..36, b 40..300, 196): its north side, a cupboard base with its doors to the room, three shelves of
+       bottles standing (whisky, gin, brandy, rum -- each its body, shoulder, neck and cap, a label on its east face), north to south; its south
+       side; the top. A run of pieces along b keyed at each stretch's north end (against the wall) ---- */
+    { const B0 = 40, B1 = 300, A1 = 36, zT = 196, SP = [['#b8742a', '#2a1a10'], ['#d8e4e2', '#3a6a5a'], ['#8a3a1a', '#c9a24a'], ['#e8c890', '#1a1a1a'], ['#6a3a1a', '#a8242a'], ['#c8d8e0', '#2a4a7a']];
+      runPiece(items, 0, A1, B0, B1, zT, (s0, s1) => [solid(0, A1, s0, s1, zT, 'spirits')], () => {
+        S(1, B0, B1, 0, 190, dk);
+        box(0, A1, B0, B0 + 5, 0, 190, oakL, oak, oakD);
+        box(0, A1 - 2, B0 + 5, B1 - 5, 0, 62, oakL, oak, oakD);
+        for(let k = 0; k < 3; k++){ const d0 = B0 + 10 + k*(B1 - B0 - 20)/3, d1 = d0 + (B1 - B0 - 20)/3 - 6; S(A1 - 1.9, d0, d1, 8, 54, oakL); S(A1 - 1.8, d0 + 5, d1 - 5, 13, 49, oak); S(A1 - 1.7, (d0 + d1)/2 - 1.5, (d0 + d1)/2 + 1.5, 30, 36, gilt); }
+        [62, 104, 146].forEach((z, r) => {
+          if(r) box(0, A1 - 2, B0 + 5, B1 - 5, z - 3, z, oakL, oak, oakD);
+          for(let b = B0 + 16, i = 0; b < B1 - 10; b += 15, i++){ const h = hsh(r*71 + i*11), [c, cap] = SP[Math.floor(h*41) % SP.length], ht = 28 + Math.floor(h*8);
+            bottle(17, b, z, ht, 4.6, c, cap); S(21.7, b - 3.2, b + 3.2, z + 5, z + ht*0.5, h < 0.5 ? '#f2ead6' : '#e8d8a8'); S(21.8, b - 2, b + 2, z + 8, z + 11, h < 0.5 ? ink : '#2a2a2a'); } });
+        box(0, A1, B1 - 5, B1, 0, 190, oakL, oak, oakD);
+        box(0, A1 + 2, B0, B1, 190, zT, oakL, oak, oakD);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE WINDOW PLINTH under the window (a 0..40, b 360..476, 70): a claret plinth with a cream top; on it a crate of straw with four
+       bottles standing in it, and three bottles stood out beside it, north to south. A run of pieces along b keyed at each stretch's north end ---- */
+    { const B0 = 360, B1 = 476, zP = 30, zT = 72;
+      runPiece(items, 0, 40, B0, B1, zT, (s0, s1) => [solid(0, 40, s0, s1, zP, 'window plinth')], () => {
+        box(0, 40, B0, B1, 0, zP - 3, claretL, claret, claretD); box(0, 42, B0, B1 + 2, zP - 3, zP, cream, shade(cream, 0.92), shade(cream, 0.84));
+        /* the crate: its far wall and west wall, the straw, the bottles in it north to south, its near and east walls */
+        box(6, 34, 372, 374, zP, zP + 14, dealL, deal, dealD); T(8, 32, 374, 420, zP + 8, '#e2c87a');
+        for(let k = 0; k < 6; k++) T(8 + hsh(k*3)*20, 12 + hsh(k*3)*20, 376 + hsh(k*7)*40, 378 + hsh(k*7)*40, zP + 8.1, '#f0dc94');
+        for(const [ba, bb, i] of [[14, 384, 0], [26, 386, 1], [14, 404, 2], [26, 406, 3]]) bottle(ba, bb, zP + 8, 34, 4.2, GLS[i % GLS.length], FOIL[(i*2 + 1) % FOIL.length]);
+        box(32, 34, 372, 418, zP, zP + 14, dealL, deal, dealD); box(6, 34, 418, 420, zP, zP + 14, dealL, deal, dealD);
+        F(10, 30, zP + 4, zP + 10, ink, null, 0, 420.1);
+        for(const [bb, i] of [[436, 0], [450, 1], [464, 2]]) bottle(20, bb, zP, 36, 4.4, GLS[(i + 2) % GLS.length], FOIL[(i + 3) % FOIL.length]);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE TASTING COUNTER (96): panelled dark oak between a kick and an oak top, TASTINGS on a cream plaque on its face; in runs keyed down
+       its middle; what stands on it its own piece: the till, the bottle bags, the tasting flight, an open bottle and the decanter, the ice
+       bucket ---- */
+    { const A0 = 260, A1 = 600, B0 = 150, B1 = 196, zT = 96, RUN = 49;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 5, oakL, oakD, oakK);
+        F(A0, A1, 0, 8, dk, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, 0, 8, dk);
+        for(let a = A0 + 8; a + 36 <= A1 - 4; a += 42){ F(a, a + 36, 16, zT - 14, oak, null, 0, B1 + 0.15); F(a + 4, a + 32, 20, zT - 18, oakD, null, 0, B1 + 0.2); }
+        S(A1 + 0.15, B0 + 6, B1 - 6, 16, zT - 14, shade(oak, 0.9)); S(A1 + 0.2, B0 + 10, B1 - 10, 20, zT - 18, shade(oakD, 0.9));
+        F(386, 474, 44, 64, cream, null, 0, B1 + 0.3); blockWordIn('TASTINGS', 392, 468, 48, 60, B1 + 0.35, claretD, null, 2);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 5, zT, oakL, oak, oakD); F(A0 - 3, A1 + 3, zT - 5, zT - 4, gilt, null, 0, B1 + 3.1);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till: the drawer, the screen on its post (its face to Claire, its back to the room), the customer's display on the near side */
+      on(300, [284, 318, 154, 192, zT + 40], () => { box(286, 316, 156, 180, zT, zT + 8, '#3a3e44', '#2e3238', '#24282c');
+        box(288, 314, 156, 159, zT + 16, zT + 38, '#3a3e44', '#2e3238', '#24282c');
+        box(298, 304, 159, 164, zT + 8, zT + 22, '#4a4e54', '#3a3e44', '#2e3238');
+        box(304, 314, 184, 188, zT + 8, zT + 20, '#3a3e44', '#2e3238', '#24282c'); F(306, 312, zT + 12, zT + 18, '#7ad0a0', null, 0, 188.1); });
+      /* the bottle bags: a stack of brown paper bags, folded flat, and a roll of claret tissue */
+      on(340, [328, 354, 160, 186, zT + 10], () => { for(let k = 0; k < 5; k++) box(330, 350, 162, 182, zT + k*1.4, zT + k*1.4 + 1.3, '#c49a64', '#b48a58', '#a07a48');
+        cyl(346, 172, zT + 7, zT + 10, 5, claretD, claretL); });
+      /* the tasting flight: an oak board, three glasses on it -- a white, a rose and a red -- and a little card */
+      on(400, [380, 426, 158, 188, zT + 18], () => { box(380, 426, 162, 182, zT, zT + 2, oakL, oak, oakD); F(384, 396, zT + 2, zT + 8, cream, null, 0, 182.1);
+        wglass(390, 170, zT + 2, '#e8d890'); wglass(404, 172, zT + 2, '#e8909a'); wglass(418, 174, zT + 2, '#7a1a2a'); });
+      /* an open bottle, its cork by it, and the decanter: its wide foot with the wine in it, the glass round it (its half to the eye), the neck
+         (east of Henri's place at the counter, so neither stands before his face) */
+      on(534, [516, 554, 158, 190, zT + 44], () => { bottle(522, 170, zT, 36, 4.4, GLS[0], FOIL[0]); ball(530, 180, zT + 1.6, 1.6, '#c8a070');
+        cyl(542, 172, zT, zT + 8, 9, shade('#6a1a2a', 0.85), '#6a1a2a'); band(542, 172, zT, zT + 10, 9.6, 'rgba(220,236,240,.36)');
+        cyl(542, 172, zT + 10, zT + 12, 6, 'rgba(206,224,232,.5)', 'rgba(226,240,244,.5)'); cyl(542, 172, zT + 12, zT + 26, 2.4, 'rgba(206,224,232,.55)', 'rgba(226,240,244,.6)');
+        rimLine(542, 172, zT + 26, 2.8, 'rgba(250,252,252,.85)'); });
+      /* the ice bucket: its steel body on its foot, the ice, a bottle of white standing in it, a napkin over its rim */
+      on(580, [568, 594, 158, 188, zT + 46], () => { cyl(580, 172, zT, zT + 2, 6, steelD, steel); cyl(580, 172, zT + 2, zT + 20, 8, steel, steelL);
+        T(573, 587, 166, 178, zT + 20.1, '#eef6f8'); bottle(580, 172, zT + 10, 36, 4.2, '#c8d4a8', '#e8e0d0');
+        poly([P(572, 179, zT + 20), P(578, 180, zT + 20), P(578, 180, zT + 10), P(572, 179, zT + 12)], '#f4f0e6'); });
+    }
+
+    /* ---- THE CASE STACK, the wine of the month (a 300..440, b 330..400, 91): wooden cases, the bottom tier two rows of three (the far row west
+       to east, then the near), the second tier two, the top one open with six bottles standing in it (its far and west walls, the bottles far row
+       first, its east and near walls); CASE OFFER on a card on its face. In runs keyed down its middle ---- */
+    { const A0 = 300, A1 = 440, B0 = 330, B1 = 400, zT = 91, RUN = 47, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, 60, 'case stack')], () => {
+        for(const [b0, b1] of [[B0, BM], [BM, B1]]) for(let k = 0; k < 3; k++) wcase(A0 + k*46.7, A0 + (k + 1)*46.7 - 0.6, b0, b1 - 0.6, 0, 28, k + (b0 > B0 ? 1 : 0));
+        for(let k = 0; k < 2; k++) wcase(A0 + 23 + k*46.7, A0 + 23 + (k + 1)*46.7 - 0.6, B0 + 17, B1 - 17, 28, 56, k);
+        { const a0 = A0 + 46.7, a1 = A0 + 93.4, b0 = B0 + 17, b1 = B1 - 17, z0 = 56, z1 = 72;
+          box(a0, a1, b0, b0 + 2, z0, z1, dealL, deal, dealD); box(a0, a0 + 2, b0, b1, z0, z1, dealL, deal, dealD); T(a0 + 2, a1 - 2, b0 + 2, b1 - 2, z0 + 1, dealD);
+          for(const bb of [b0 + 10, b1 - 10]) for(let c = 0; c < 3; c++) bottle(a0 + 10 + c*13.4, bb, z0 + 1, 34, 4.4, '#2a1a1e', claret);
+          box(a1 - 2, a1, b0, b1 - 2, z0, z1, dealL, deal, dealD); box(a0, a1, b1 - 2, b1, z0, z1, dealL, deal, dealD);
+          F(a0 + 6, a1 - 6, z0 + 4, z1 - 4, ink, null, 0, b1 + 0.1); }
+        F(A0 + 50, A0 + 90, 6, 22, cream, null, 0, B1 + 0.4); blockWordIn('CASE OFFER', A0 + 53, A0 + 87, 9, 19, B1 + 0.5, claretD, null, 1);
+      }, { pad: 5, run: RUN, extra: { b: BM } });
+    }
+
+    /* ---- THE BARREL TABLE (566, 392): an oak cask stood on end -- its staves bellied, its iron hoops round them (rings: their half to the eye),
+       a round top on it; on the top a bottle and two glasses. One piece at its middle ---- */
+    { const ca = 566, cb = 392, zB = 90;
+      items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'barrel', c: [ca, cb], r: 32, h: 98 }], draw: () => {
+        const R = z => 22 + 4*Math.sin(Math.PI*z/zB);
+        for(let k = 0; k < 9; k++){ const z0 = k*zB/9, z1 = (k + 1)*zB/9; cyl(ca, cb, z0, z1, R((z0 + z1)/2), k % 2 ? '#8a5a34' : '#86562f', '#7a4e2c'); }
+        for(let q = 0; q < 10; q++){ const t = -Math.PI/4 + (q - 4.5)*0.3; tube(ca + Math.cos(t)*R(45)*0.98, cb + Math.sin(t)*R(45)*0.98, 2, ca + Math.cos(t)*R(45)*1.0, cb + Math.sin(t)*R(45)*1.0, zB - 2, 0.35, '#6a4226'); }
+        for(const z of [8, 28, 60, 80]) band(ca, cb, z, z + 4, R(z + 2) + 0.5, '#3a3634');
+        cyl(ca, cb, zB, zB + 2, 24, '#6a4226', '#7a5030'); cyl(ca, cb, zB + 2, zB + 6, 32, oakD, oakL);
+        bottle(ca + 6, cb - 10, zB + 6, 36, 4.4, GLS[3], FOIL[4]);
+        wglass(ca - 12, cb + 2, zB + 6, '#7a1a2a'); wglass(ca + 10, cb + 12, zB + 6, '#7a1a2a'); } });
+    }
+
+    /* ---- THE PALLET (a 700..790, b 120..210, 71) of cases in from the yard: its bottom boards, the blocks, its top deck; two tiers of four cases
+       on it, the far row first; a band of strapping round the top tier. In runs keyed down its middle ---- */
+    { const A0 = 700, A1 = 790, B0 = 120, B1 = 210, zT = 71, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'pallet')], () => {
+        for(const b of [B0 + 2, BM - 5, B1 - 12]) box(A0, A1, b, b + 10, 0, 3, '#b49a70', '#a08860', '#8a7450');
+        for(const b of [B0 + 2, BM - 5, B1 - 12]) for(const a of [A0 + 2, (A0 + A1)/2 - 6, A1 - 14]) box(a, a + 12, b, b + 10, 3, 9, '#a88e64', '#947a54', '#806844');
+        box(A0, A1, B0, B1, 9, 12, '#c4aa80', '#b09670', '#9a8260');
+        for(let t = 0; t < 2; t++) for(const [b0, b1] of [[B0 + 2, BM], [BM, B1 - 2]]) for(let k = 0; k < 2; k++) wcase(A0 + 2 + k*43, A0 + 2 + (k + 1)*43 - 0.6, b0, b1 - 0.6, 12 + t*30, 41 + t*30, k + t);
+        F(A0 + 2, A1 - 2, 60, 63, '#2a2a2a', null, 0, B1 - 1.9); S(A1 - 1.9, B0 + 2, B1 - 2, 60, 63, '#2a2a2a');
+      }, { pad: 5, run: 45, extra: { b: BM } });
+    }
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- whole, in its full-height wall, swung live) */
+    walkinStaffSolids(items, WN_IN.name);
+    depthSort(items);
+  }
+},
+
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -116092,6 +116523,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     flatsShop({ name:'Tidewater Wine Merchant', base:'Wine shop', H:196, head:'Racks of bottles behind the glass, a barrel by the door, flat over the shop',
       tags:['bottle racks','grape emblem','upper floor'],
       wall:'#6a2f3a', trim:'#ead9b8', sign:'#3f1a22', awn:['#3f1a22','#ead9b8'], inner:'#2a1a16',
+      /* A WALK-IN (wi-tidewater-wine-merchant: the room is WN_IN, the LIB entry 'Tidewater Wine Merchant Interior'): its doorway open through the
+         front wall in its volume (he drives into it, and is taken in only once he is in it: WN_IN's glass < 0, W32); the door kit's pair 80 across
+         on the old door's middle (a 143.5..223.5), its face 'french' -- two tall lights over a low panel (the taqueria next door is 'lite') -- in
+         the shop's cream; the band cut round it and its frame. The front faces west, away from the camera: from inside it is the away door
+         (walkinAwayDoor). The awning (over the window, to a 133) stops short of the frame: nothing stands out over the live leaves */
+      see: true, bandCut: [139.5, 227.5],
+      doorOpts: { w: 80, pair: true, panes: 'rgba(200,226,236,.42)', look: 'french' },
+      vol: { foot: volRect(0, 230, -276, 0), h: 196, opens: [{ name: 'doorway', poly: volRect(143.5, 223.5, -90, 2), walk: true }] },
       show(WW, a1){
         const cols = ['#2f5a2a','#5a1a22','#d8c48a','#2f5a2a'];
         for(let r=0;r<3;r++){
