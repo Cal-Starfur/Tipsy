@@ -1918,7 +1918,10 @@ const HUMANOID_BUILD = Object.assign({}, PEOPLE_BUILD[0], { n: "robot", hairStyl
    lands (0..1); loop: it repeats. fightPose(id, u) is the pose u through it; the people drawer and the humanoid (drawBot's data.pose) take it */
 /* (on the back: the fallen's own pose, FALL_POSE.back -- the far leg straight, the near one bent, both swung a little out: the legs crossed at the knee
    in the first try and the far knee's bend drew over the near leg, Sir 2026-11-29: "when gideon falls his leg is having a draw issue") */
-const FIGHT_DOWN = { lift: [0.05, -0.15], bend: [0.25, 0.15], armOut: [2.85, 0.95], legs: [[0, 0.05], [0.18, 0.22]], legOut: [0.3, 0.2], pitch: -1.55, pitchLift: 10 };   /* (the near knee near straight: bent on his side, the humanoid's dark knee joint showed through as a wedge) */
+/* (down on his back as the beach's sunbathers lie -- Sir, 2026-12-01: "these fallen poses look really weird": they lay stiff as a plank, one arm flung
+   up past the head and the other out, the feet lifted off the ground. Now flat on the ground, the head resting back, the arms loose by his sides,
+   one knee up) */
+const FIGHT_DOWN = { lift: [0, 0], bend: [0.05, 0.08], armOut: [0.22, 0.18], legs: [[0, 0.05], [0.9, 1.6]], legOut: [0.1, 0.06], pitch: -Math.PI/2, pitchLift: 9, headTilt: 0.5 };   /* (the near knee near straight: bent on his side, the humanoid's dark knee joint showed through as a wedge) */
 const FIGHT_GUARD = { lift: [0.62, 0.7], bend: [1.75, 1.85], legs: [[0.18, 0.28], [-0.16, 0.22]], drop: 3, twist: 0.18, waist: 0.06 };
 const FIGHT_MOVES = {
   guard:    { ms: 900, loop: true, keys: [[0, FIGHT_GUARD], [0.5, Object.assign({}, FIGHT_GUARD, { drop: 5, lift: [0.66, 0.74] })], [1, FIGHT_GUARD]] },
@@ -1937,7 +1940,7 @@ const FIGHT_MOVES = {
               [0.45, { lift: [0.6, 0.7], bend: [0.3, 0.3], armOut: [1.4, 0.3], legs: [[0.2, 0.1], [0.45, 0.6]], legOut: [0.15, 0.1], pitch: -0.9, pitchLift: 6, waist: -0.2 }],
               [1, FIGHT_DOWN]] },
   down:     { ms: 1000, loop: true, keys: [[0, FIGHT_DOWN],
-              [0.5, Object.assign({}, FIGHT_DOWN, { lift: [0.12, 0.18], bend: [0.3, 0.45] })], [1, FIGHT_DOWN]] },
+              [0.5, Object.assign({}, FIGHT_DOWN, { lift: [0.03, 0.04], bend: [0.1, 0.14] })], [1, FIGHT_DOWN]] },
   getup:    { ms: 900, keys: [[0, FIGHT_DOWN],
               [0.4, { lift: [0.4, 0.3], bend: [0.6, 0.6], legs: [[1.4, 2.2], [1.2, 2.0]], pitch: -0.4, pitchLift: 4, drop: 22, waist: 0.6 }],
               [0.75, { lift: [0.3, 0.3], bend: [0.6, 0.6], legs: [[0.5, 0.9], [0.4, 0.8]], drop: 10, waist: 0.4 }], [1, FIGHT_GUARD]] },
@@ -124735,13 +124738,27 @@ function twkFightBtn(k, down){
   B.act = twkAct(id, now, fin ? { fin: true } : null);
 }
 /* a blow on one of them: 'hit', or down for good */
+/* HOW FAR BACK A BLOW CAN THROW HIM (Sir, 2026-12-01: they had landed on the yard's sofa and shopping cart): as far as d along a with his feet
+   clear and, going down (lie), all of him laid out behind -- his head toward a -- clear of the yard's things; less, else none */
+/* (one laid out straight up or down the screen -- his head toward the eye, or his feet -- reads as legs in the air or someone stood: twisted as he
+   goes over, to lie at least 40 degrees off that line) */
+function twkFallTh(th){ const v = Math.atan2(Math.sin(th - Math.PI/4), Math.cos(th - Math.PI/4)), f = Math.abs(v) > Math.PI/2 ? v - Math.sign(v)*Math.PI : v, lim = 0.7;
+  return Math.abs(f) >= lim ? th : th + (f >= 0 ? 1 : -1)*(lim - Math.abs(f)); }
+function twkClearBack(scene, x, y, a, d, lie){
+  const ca = Math.cos(a), sa = Math.sin(a);
+  for(let dd = d; dd >= 0; dd -= 6){ const fx = x + ca*dd, fy = y + sa*dd;
+    if(twkBlocked(scene, fx, fy, 14)) continue;
+    let ok = true; if(lie) for(let k = 30; k <= 150 && ok; k += 30) if(twkBlocked(scene, fx + ca*k, fy + sa*k, 12)) ok = false;
+    if(ok) return dd; }
+  return 0;
+}
 function twkFoeHurt(scene, m, dmg, from, now, back){
   const F = m.f; if(!F || F.hp <= 0) return;
   F.hp = Math.max(0, F.hp - dmg); if(typeof sfxThump === "function") sfxThump(F.hp ? 0.22 : 0.4);
   const a = Math.atan2(m.y - from.y, m.x - from.x); m.th = a + Math.PI;
   if(F.st === 'hug' || F.st === 'drill' || F.st === 'drillIn' || F.st === 'grabIn') twkHugEnd(scene, now, F.st === 'hug' ? m : null);
-  if(F.hp <= 0){ F.st = 'down'; F.act = twkAct('knockdown', now); F.kb = { x: m.x, y: m.y, a, d: 34 }; if(TWK.brawl.tok === m) TWK.brawl.tok = null; return; }
-  F.st = 'hit'; F.act = twkAct('hit', now); F.kb = { x: m.x, y: m.y, a, d: back || 16 };   // (back: the combo's finish throws him further)
+  if(F.hp <= 0){ m.th = twkFallTh(m.th); const a2 = m.th + Math.PI; F.st = 'down'; F.act = twkAct('knockdown', now); F.kb = { x: m.x, y: m.y, a: a2, d: twkClearBack(scene, m.x, m.y, a2, 34, true) }; if(TWK.brawl.tok === m) TWK.brawl.tok = null; return; }
+  F.st = 'hit'; F.act = twkAct('hit', now); F.kb = { x: m.x, y: m.y, a, d: twkClearBack(scene, m.x, m.y, a, back || 16, false) };   // (back: the combo's finish throws him further)
   if(TWK.brawl.tok === m) TWK.brawl.tok = null;
 }
 /* a blow on Gideon: blocked (facing it, guard up) it hurts a fifth; down at no health */
@@ -124892,8 +124909,8 @@ function twkWin(){
   /* (out of the brawl: they lie where they fell -- down already, their knockdown long done and no throw back; anyone still up goes over as before) */
   const fell = !!R.brawl; twkBrawlEnd(scene);
   R.gang.forEach((m, i) => { m.post = null; m.run = null; m.mv = false; m.reach = null; m.hug = null;
-    if(m.f && m.f.hp <= 0){ m.kd0 = now - 1e5; m.kx0 = m.x + Math.cos(m.th)*TWK_WIN.throwBack; m.ky0 = m.y + Math.sin(m.th)*TWK_WIN.throwBack; }
-    else { m.kd0 = now + i*TWK_WIN.kdGap; m.th = Math.atan2(ow.py - m.y, ow.px - m.x); m.kx0 = m.x; m.ky0 = m.y; }   // (facing him: knocked back)
+    if(m.f && m.f.hp <= 0){ m.kd0 = now - 1e5; m.kbD = TWK_WIN.throwBack; m.kx0 = m.x + Math.cos(m.th)*TWK_WIN.throwBack; m.ky0 = m.y + Math.sin(m.th)*TWK_WIN.throwBack; }
+    else { m.kd0 = now + i*TWK_WIN.kdGap; m.th = twkFallTh(Math.atan2(ow.py - m.y, ow.px - m.x)); m.kx0 = m.x; m.ky0 = m.y; m.kbD = twkClearBack(scene, m.x, m.y, m.th + Math.PI, TWK_WIN.throwBack, true); }   // (facing him: knocked back, clear of the yard's things)
     m.f = null; });
   if(fell) R.won.t0 = now - TWK_WIN.sayAt + 300;   // (they are down already: on to the groan)
   if(typeof sfxThump === "function" && !fell) sfxThump(0.4);
@@ -124904,7 +124921,7 @@ function twkWonTick(scene, ow, now, dt){
   const u = now - W.t0, Hs = R.house, Gd = Hs && Hs.garage;
   for(const m of R.gang) if(m.kd0 != null){ const k = (now - m.kd0)/FIGHT_MOVES.knockdown.ms; m.fp = k < 0 ? fightPose('hit', 0.3) : k < 1 ? fightPose('knockdown', k) : fightPose('down', ((now - m.kd0) % 1000)/1000);
     /* (thrown back off him as he goes over: TWK_WIN.throwBack, eased out -- they land clear of him, and of where Tipsey comes to him) */
-    const e = Math.max(0, Math.min(1, k)), b = (1 - (1 - e)*(1 - e))*TWK_WIN.throwBack; m.x = m.kx0 - Math.cos(m.th)*b; m.y = m.ky0 - Math.sin(m.th)*b; }
+    const e = Math.max(0, Math.min(1, k)), b = (1 - (1 - e)*(1 - e))*(m.kbD != null ? m.kbD : TWK_WIN.throwBack); m.x = m.kx0 - Math.cos(m.th)*b; m.y = m.ky0 - Math.sin(m.th)*b; }
   if(u > TWK_WIN.sayAt && !W.said){ W.said = true; const m = R.gang[1] || R.gang[0];
     if(m) hospSayCard({ who: "Tweaker", say: "Okay, okay! Take your toaster.", btn: "", auto: true, ok: () => hospSayCard(null), at: () => ({ x: m.x, y: m.y, z: 0, h: 60 }) }); }
   /* GIDEON LETS HIM OUT (Sir, 2026-11-30: "can we have gideon open the garage door and the van doors to let tipsey out?"): the player is put by
