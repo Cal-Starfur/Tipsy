@@ -2349,6 +2349,28 @@
 "deps": [],
 "status": "blocked",
 "group": "Map to world (natural survey)"
+},
+{
+"id": "cb-playhouse-stage",
+"title": "Custom build: Seabreeze Playhouse auditorium and stage",
+"spec": "custom (Sir, 2026-12-01): a second room behind the foyer through its stalls doors -- rows of seats, the stage with its curtain and a lit set, a rehearsal on; not by the shop recipe",
+"deps": [
+"wi-seabreeze-playhouse"
+],
+"status": "pending",
+"note": "after the walk-in queue",
+"group": "Custom builds"
+},
+{
+"id": "cb-picture-house-screen",
+"title": "Custom build: Seabreeze Picture House auditorium and screen",
+"spec": "custom (Sir, 2026-12-01): a second room behind the foyer -- raked seating, the screen with a film running, the projection beam from the booth; not by the shop recipe",
+"deps": [
+"wi-seabreeze-picture-house"
+],
+"status": "pending",
+"note": "after the walk-in queue",
+"group": "Custom builds"
 }
 ],
 "meta": {

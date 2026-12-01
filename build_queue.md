@@ -73,6 +73,8 @@ graph LR
   gd4b --> gd4e
   gd4c --> gd4e
   gd4d --> gd4e
+  wi-seabreeze-playhouse --> cb-playhouse-stage
+  wi-seabreeze-picture-house --> cb-picture-house-screen
 ```
 
 ## Palmline Tower interior
@@ -368,3 +370,7 @@ graph LR
 - [?] `map-isle-docks` The keys' docks and rock walls (isleDocks) drawn on the map and minimap; the map shows the islands but none of their docks [docs/costa-palma-natural.html]
 - [ ] `map-south-mole` The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper [docs/costa-palma-natural.html]
 - [!] `map-town-palette` Decide: the map's town in the survey's colours (lilac / cream lots) or the game's own -- asked 2026-11-29, no answer yet [docs/costa-palma-natural.html]
+
+## Custom builds
+- [ ] `cb-playhouse-stage` Custom build: Seabreeze Playhouse auditorium and stage (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer through its stalls doors -- rows of seats, the stage with its curtain and a lit set, a rehearsal on; not by the shop recipe]
+- [ ] `cb-picture-house-screen` Custom build: Seabreeze Picture House auditorium and screen (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer -- raked seating, the screen with a film running, the projection beam from the booth; not by the shop recipe]
