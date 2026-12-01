@@ -606,9 +606,10 @@
 "title": "Walk-in interior: Pelican Shoe Repair",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 7,5 edge 0",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=23778,16278&view=2&hour=10"
 },
 {
 "id": "wi-driftwood-antiques",

@@ -141,7 +141,7 @@ graph LR
 - [?] `wi-seabreeze-fabrics` Walk-in interior: Seabreeze Fabrics (block 7,5 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=22863,16278&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-lagoon-kite-co` Walk-in interior: Lagoon Kite Co. (block 7,5 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23197,16278&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-breakwater-bait-tackle` Walk-in interior: Breakwater Bait & Tackle (block 7,5 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23524,16278&view=2&hour=10) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-pelican-shoe-repair` Walk-in interior: Pelican Shoe Repair (block 7,5 edge 0) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-pelican-shoe-repair` Walk-in interior: Pelican Shoe Repair (block 7,5 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23778,16278&view=2&hour=10) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-driftwood-antiques` Walk-in interior: Driftwood Antiques (block 7,5 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-marina-tailors` Walk-in interior: Marina Tailors (block 7,5 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-palmline-motors` Walk-in interior: Palmline Motors (block 7,5 edge 2) [docs/kits/walkin-shop-recipe.md]
