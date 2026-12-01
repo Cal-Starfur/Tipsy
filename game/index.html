@@ -21274,7 +21274,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -32984,6 +32984,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Sunfish Arcade Interior':      { by: ['prizes', 'tech', 'floor'], who: 'Grace', say: "You've knocked a player over. Out you go, and don't come back in." },
     'Cove Butchers Interior':       { by: ['till', 'block', 'mince'], who: 'Jen', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Seabreeze Fabrics Interior':   { by: ['till', 'cut', 'bolts'], who: 'Maeve', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Lagoon Kite Co. Interior':     { by: ['till', 'bench', 'floor'], who: 'Ana', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -41241,6 +41242,177 @@ walkinLife(FB_IN.name, { keep: [[140, 264, 0, 2000]], looks: [
   { id: 'cut', spots: [[380, 270, -Math.PI/2], [480, 270, -Math.PI/2]] },
   { id: 'till', spots: [[670, 270, -Math.PI/2], [740, 270, -Math.PI/2]] },
 ], browseNext: fbBrowseNext, pose: fbPose, drawState: fbDrawState });
+/* ==================== LAGOON KITE CO., WALK-IN (wi-lagoon-kite-co; the room: the LIB entry 'Lagoon Kite Co. Interior') ====================
+   The Flats' kite shop on block 7,5's north edge, between Seabreeze Fabrics and Breakwater Bait & Tackle (its front faces north, away from the
+   camera: the street sees its back) -- harbour blue with cream trim, a coral-striped awning over a window of kites. Built by the shop recipe
+   (docs/kits/walkin-shop-recipe.md, W33), the fabric shop's way next door: the exterior unchanged but for its door -- its volume with the
+   doorway open through its front wall (vol.opens), the door kit's pair 80 across ('lite', in the shop's cream) on the old door's middle at a
+   143.5..223.5, the band cut round it (flatsShop's bandCut); he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, which stands full height (walkinRoom's gapsN); from inside the door is the away
+   door's (walkinAwayDoor), whole. Its window faces away too: seen from inside at its own place on the north wall.
+   BIGGER INSIDE THAN OUT (W31): the room runs back south from the front into the block and east over Breakwater Bait & Tackle and Pelican Shoe
+   Repair -- 820 x 670 on its own square at x0 1740000, short of Driftwood Antiques on the east corner; what it covers is drawn under it while he
+   is inside.
+   Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 156.6..260.6 in it; the window a 4..137 */
+const LK_IN = { name: 'Lagoon Kite Co. Interior', x0: 1740000, y0: 400000, WALL: 30/1.3, BACK: -700/1.3, H: 300, LH: 66,
+  DOOR: [143.5, 223.5], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [14, 129], WZ: [22, 104] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+LK_IN.A0 = LK_IN.WALL; LK_IN.A1 = LK_IN.WALL + 820/1.3;
+LK_IN.ra = la => (la - LK_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's a
+const LK_PLAN = walkinDefine({ name: LK_IN.name, from: 'Lagoon Kite Co.', x0: LK_IN.x0, y0: LK_IN.y0,
+  lab: [LK_IN.A0, LK_IN.A1, LK_IN.BACK, -LK_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (LK_IN.DOOR[0] + LK_IN.DOOR[1])/2, b: 0, half: (LK_IN.DOOR[1] - LK_IN.DOOR[0])/2*1.3, side: 'n', top: LK_IN.DOORZ },
+  H: LK_IN.H, LH: LK_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the north pavement, along it west past the fabric shop round the
+     corner, or east past the bait shop and the cobbler -- the fabric shop's next door) */
+  street: { to: [0, -184], routes: [[[-500, -184], [-2600, -184]], [[1200, -184], [3300, -184]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[LK_IN.DOOR[0], 0], [LK_IN.DOOR[1], 0]], z: [0, LK_IN.DZ] }] });
+/* (W31: what it covers -- the bait shop, the cobbler -- and what stands over it on screen: the block's other rows) */
+POCKETS[POCKETS.length - 1].ghosts = ['Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Marina Travel', 'Sandpiper Frames', 'Tidewater Wine Merchant', 'Low Tide Tacos', 'Palmline Motors', 'Driftwood Antiques', 'Marina Tailors', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE FERREIRAS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's harbour blue and cream, and its kites' coral and yellow. Ana,
+   who keeps the keys and the till (a dark ponytail, round glasses, a cream shirt under a harbour-blue tabard); her husband Rui, who builds and
+   mends the kites at the bench (cropped grey hair and a grey beard, a coral shirt under a canvas apron); their daughter Bea on the floor --
+   the kite wall, the reels, the windsock pole (a sun-bleached bob under a yellow cap, a navy tee under a harbour-blue tabard). The customers
+   are the street's own (look: 'visitor') */
+const LK_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x2e2622, dk: 0x1c1612 };
+  return {
+    ana: { build: PEOPLE_BUILD[1], skin: { c: 0xd8a47c, dk: 0xb48460 }, hair: H(0x2a201c, 'pony'), shirt: C(0xf4ead8), pants: C(0x2c3a48), shoe: dark, uniform: { vest: C(0x4a9bb0), glasses: 0x3a2a22, shoeKind: 'flat' } },
+    rui: { build: PEOPLE_BUILD[0], skin: { c: 0xcc9670, dk: 0xa87654 }, hair: H(0x8e8a86, 'crop'), shirt: C(0xe86a4a), pants: C(0x4a4640), shoe: dark, uniform: { vest: C(0xc8b48a), beard: 0x8e8a86, shoeKind: 'boot' } },
+    bea: { build: PEOPLE_BUILD[1], skin: { c: 0xe0b08a, dk: 0xbc906c }, hair: H(0xc89a5a, 'bob'), shirt: C(0x26324a), pants: C(0x6a7a8a), shoe: { c: 0xf0eee8, dk: 0xc8c6c0 },
+           uniform: { vest: C(0x4a9bb0), cap: { c: 0xf2b544, dk: 0xc89430, top: 0xf6c860, badge: 0x2c5e73 }, shoeKind: 'sneaker' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (a kite shop's): one or two of its corners -- the kite wall, the box kites on their stand, the reels, the barrel of
+   rolled kites, the windsock pole -- and one thing chosen there (or only looking: one in six); then the till to pay Ana; and out with it --
+   a kite rolled in its sleeve under the arm, a box kite before them in both hands, a reel of line, a windsock folded in its bag */
+const LK_SHOW = ['wall', 'box', 'reels', 'rolled', 'socks'];
+const LK_BUY = { wall: 'kite', rolled: 'kite', box: 'boxkite', reels: 'reel', socks: 'sock' };
+function lkSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up -- the hull's), a real size against them: the kite rolled
+   in its sleeve, its spars inside, carried along the arm at their side; the box kite before them in both hands (its two cells, its four
+   sticks); the reel of line (its hoop, the line wound on it, its handle); the windsock folded in its little bag; Rui's spar; Bea's box kite */
+function lkHold(s){
+  if(s._lkH && s._lkH.v === s.visit) return s._lkH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = lkSeed(s), CL = [0xe86a4a, 0xf2b544, 0x4a9bb0, 0x7ac48a, 0xe2748c, 0x6a5aa8];
+  const c1 = CL[seed % 6], c2 = CL[(seed >>> 4) % 6] === c1 ? CL[(seed % 6 + 2) % 6] : CL[(seed >>> 4) % 6];
+  /* a box kite in both hands before them: its far cell faces, the near ones, the sticks (far first) */
+  const boxKite = (g, at, f, h, ca, cb) => { const w = 4.5;
+    hull(g, at, box(-w, w, f + w - 0.6, f + w, h, h + 5), ca); hull(g, at, box(-w, w, f + w - 0.6, f + w, h + 10, h + 15), ca);
+    hull(g, at, box(-w, w, f - w, f - w + 0.6, h, h + 5), cb); hull(g, at, box(-w, w, f - w, f - w + 0.6, h + 10, h + 15), cb);
+    for(const x of [-w, w]) hull(g, at, box(x - 0.4, x + 0.4, f - w - 0.4, f - w + 0.4, h - 1, h + 16), 0xd8c49a); };
+  return (s._lkH = { v: s.visit,
+    /* the kite rolled in its sleeve, under the arm along their side: the sleeve, its drawstring end, the spars' tips out of it */
+    kite: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.6, x + 1.6, f - 14, f + 10, h + 1, h + 4.2), c1);
+      hull(g, at, box(x - 1.7, x + 1.7, f + 8, f + 10.2, h + 0.9, h + 4.3), c2);
+      hull(g, at, box(x - 0.3, x + 0.3, f + 10, f + 13, h + 2.2, h + 2.8), 0x2a2a2e); },
+    boxkite: (g, p, K, at) => { if(!at) return; boxKite(g, at, at.hand[0] + 5, at.hand[1] - 6, c1, c2); },
+    /* the reel of line held up a little: the hoop, the white line wound on it, the handle */
+    reel: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
+      hull(g, at, box(x - 0.8, x + 0.8, f - 4.5, f + 4.5, h - 1, h + 8), 0x2a2a2e);
+      hull(g, at, box(x - 1.1, x + 1.1, f - 3.2, f + 3.2, h + 0.4, h + 6.6), 0xf4f2ec);
+      hull(g, at, box(x - 1.4, x + 1.4, f - 1, f + 1, h + 2.6, h + 4.4), c1); },
+    /* the windsock folded in its little drawstring bag, by its cord at their side */
+    sock: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 2.4, x + 2.4, f - 3.4, f + 3.4, h - 11, h - 2), c1);
+      for(const d of [-2, 1]) hull(g, at, box(x - 2.5, x + 2.5, f - 3.5, f + 3.5, h - 9 + d*2.6, h - 8 + d*2.6), 0xf4ead8);
+      hull(g, at, box(x - 0.4, x + 0.4, f - 0.5, f + 0.5, h - 2, h + 0.4), 0xf4ead8); },
+    /* Rui's spar: a carbon rod, from his hand forward */
+    spar: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.5, x + 0.5, f - 4, f + 18, h - 0.5, h + 0.5), 0x26282c); },
+    /* Bea's box kite, to the stand or back */
+    bkite: (g, p, K, at) => { if(!at) return; boxKite(g, at, at.hand[0] + 5, at.hand[1] - 6, 0xe86a4a, 0xf2b544); } });
+}
+function lkBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && LK_SHOW.includes(m.look) && !m.path && !m.buy && lkSeed(s) % 6) m.buy = LK_BUY[m.look];          // (one chosen at the first -- or only looked)
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !(m.n === 2 && m.buy && rnd() < 0.55)){ const ids = LK_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 3500 + rnd()*4500; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 3400 + rnd()*2400; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the sleeve along the arm at their side; the box kite before them; the reel up at the chest; the bag by its cord) */
+function lkCarry(P, m, H){
+  const k = m.buy;
+  if(k === 'kite'){ P.lift = [0.1, 0.12]; P.bend = [0.25, 0.9]; }
+  else if(k === 'boxkite'){ P.lift = [0.28, 0.28]; P.bend = [1.1, 1.1]; }
+  else if(k === 'reel'){ P.lift = [0.1, 0.3]; P.bend = [0.25, 1.1]; }
+  else { P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; }
+  P.hold = H[k];
+}
+function lkPose(s, m, now, P){
+  const H = lkHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Ana at the till: both hands on the counter, now and then ringing one up */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.8) > 0.45){ const w = Math.sin(now*0.011); P.lift = [0.28, 0.38 + 0.05*w]; P.bend = [1.0, 0.78]; P.headTilt = 0.3; }
+      return; }
+    /* Rui at the bench: bent over the sail he is making, his hands working along a seam, then a spar fitted (held up and looked along) */
+    if(s.id === 'bench' && m.work && !m.path){
+      const u = (now*0.0007) % 1;
+      if(u < 0.65){ const w = Math.sin(now*0.006); P.lift = [0.24 + 0.05*w, 0.26 - 0.05*w]; P.bend = [1.0, 1.0]; P.headTilt = 0.5; P.headTurn = 0; return; }
+      P.lift = [0.3, 0.42]; P.bend = [0.9, 0.7]; P.headTilt = 0.1; P.headTurn = 0; P.hold = H.spar; return; }
+    if(s.id === 'bench'){ P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; P.hold = H.spar; return; }
+    /* Bea: up at the kite wall and the reels (a reach, one straightened on its peg), at the pole a windsock untangled; at the stand a box kite set
+       square */
+    if(s.id === 'floor' && m.work && !m.path){
+      if(ti === 3){ const w = Math.sin(now*0.0034); P.lift = [0.26 + 0.04*w, 0.3 - 0.04*w]; P.bend = [0.9, 0.9]; P.headTilt = 0.35; P.headTurn = 0; return; }
+      const w = Math.sin(now*0.003 + ti); P.lift = [0.45 + 0.15*w, 0.5 + 0.12*w]; P.bend = [0.5, 0.5]; P.headTilt = -0.15; P.headTurn = 0; return; }
+    if(s.id === 'floor'){ P.lift = [0.28, 0.28]; P.bend = [1.1, 1.1]; P.hold = H.bkite; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at the wall, the box kites, the reels, the barrel, the pole: a reach to it once (a sail felt, a reel turned), then a look up along it */
+  if(m.look && LK_SHOW.includes(m.look) && !m.path){
+    if(since < 1600){ const k = Math.sin(Math.PI*since/1600), hi = m.look === 'wall' || m.look === 'socks'; P.lift = [0.1, (hi ? 0.62 : 0.4)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = hi ? -0.2 : 0.25; P.headTurn = 0; return; }
+    P.headTilt = m.look === 'wall' || m.look === 'socks' ? -0.18 : 0.2; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(held) lkCarry(P, m, H); return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(held) lkCarry(P, m, H); return; }
+  if(held){ lkCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function lkDrawState(s, m, now, q){
+  if(m.moving){ const H = lkHold(s);
+    /* (out of the door with what they paid for -- back on its peg if not; Rui's spar and Bea's box kite as they go) */
+    if(s.look === 'visitor'){ if(m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; lkCarry(P, m, H); q.pose = P; } }
+    else if(s.id === 'bench') q.pose = { lift: [0.1, 0.12], bend: [0.2, 0.3], hold: H.spar };
+    else if(s.id === 'floor') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.1], hold: H.bkite }; }
+}
+walkinStaff(LK_IN.name, [
+  { id: 'till', role: 'shopkeeper', seed: 0x1c701, lookFn: () => LK_FAMILY.ana, fixed: true, keys: true, posts: [[60, 150, Math.PI/2, 9000, true], [104, 150, Math.PI/2, 6000, true]] },
+  { id: 'bench', role: 'kite maker', seed: 0x1c702, lookFn: () => LK_FAMILY.rui, posts: [[390, 436, Math.PI/2, 14000, true], [490, 436, Math.PI/2, 10000, true], [420, 332, -Math.PI/2, 5000, true]] },
+  { id: 'floor', role: 'shop assistant', seed: 0x1c703, lookFn: () => LK_FAMILY.bea, posts: [[360, 90, -Math.PI/2, 7000, true], [540, 90, -Math.PI/2, 7000, true], [700, 104, -Math.PI/2, 6000, true], [660, 330, 0, 7000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x1c711, look: 'visitor', life: 'browse', only: LK_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x1c712, look: 'visitor', life: 'browse', only: LK_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x1c713, look: 'visitor', life: 'browse', only: LK_SHOW },
+]);
+/* (kept: the door's lane, door to south wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(LK_IN.name, { keep: [[146, 272, 0, 2000]], looks: [
+  { id: 'wall', spots: [[420, 112, -Math.PI/2], [520, 112, -Math.PI/2]] },
+  { id: 'box', spots: [[380, 318, -Math.PI/2], [470, 318, -Math.PI/2]] },
+  { id: 'reels', spots: [[680, 124, -Math.PI/2], [760, 124, -Math.PI/2]] },
+  { id: 'rolled', spots: [[104, 370, Math.PI], [104, 440, Math.PI]] },
+  { id: 'socks', spots: [[660, 390, -Math.PI/4]] },
+  { id: 'till', spots: [[60, 296, -Math.PI/2], [110, 296, -Math.PI/2]] },
+], browseNext: lkBrowseNext, pose: lkPose, drawState: lkDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -82644,6 +82816,325 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE LAGOON KITE CO. (LK_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away from the
+     camera, so the door is in a far wall, full height round it, as the fabric shop's next door; the room runs back south into the block and
+     east over the bait shop and the cobbler, and what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE WINDOW from inside (a 4..137) over its display: a low platform with a box kite and a delta on it, two diamonds
+                        hung on a rail before the glass, seen from behind; THE DOOR (a 157..261); THE KITE WALL (a 300..600): kites hung on
+                        the wall -- diamonds with bow tails, deltas, a parafoil, a dragon -- over a cabinet of cubbies stacked with boxed kites;
+                        THE REEL RACK (a 620..800): three shelves of line -- spools, hoop reels on edge, winders -- under the shop's name
+       a 146..272       the door's lane, door to south wall, clear
+       the north-west   THE TILL COUNTER (a 20..130, b 190..246, 92): on it, each its own piece: the till, a jar of pinwheels, a stack of
+                        winders. Ana behind it
+       the middle       THE BOX KITE STAND (a 340..500, b 210..290): a two-tier platform with three box kites on it, cells and sticks
+       the east         THE WINDSOCK POLE (a 720, b 330): a pole with two cross-arms, a striped windsock hung from each end
+       the west wall    TWO BARRELS of kites rolled in their sleeves (b 360, 430) under a beach-festival poster
+       the south        THE WORKBENCH (a 300..560, b 470..526, 86): a delta's sail laid out with its spars, a spool of line, a pot of spars,
+                        each its own piece; Rui north of it. A delta on its stand in the south-west corner
+       the south-east   open floor (the delivery drop's, 6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece */
+  name:'Lagoon Kite Co. Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 670,
+  head:'Inside Lagoon Kite Co.: a wall of kites over cubbies of boxed kites, a rack of reels and line, box kites on a stand, a windsock pole, a kite maker\'s bench',
+  tags:['interior','pocket','kite shop','kites','box kite','delta kite','diamond kite','windsock','reels','line','workbench','bunting'],
+  desc:'The Flats\' kite shop, inside: a floor of sand and cream tiles, harbour-blue boarding under a cream rail, a sky-blue wall with clouds under a string of bunting; kites hung on the north wall -- diamonds with bow tails, deltas, a parafoil, a dragon -- over a cabinet of cubbies stacked with boxed kites; a rack of spools, hoop reels and winders under the shop\'s name; box kites on a two-tier stand; a windsock pole hung with striped socks; barrels of kites rolled in their sleeves under a festival poster; the till counter with a jar of pinwheels; a kite maker\'s bench with a sail laid out on it; a delta on its stand; the window\'s display from inside.',
+  draw(p){
+    const pl = (typeof LK_PLAN !== 'undefined' && LK_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 670, H = LK_IN.H, LH = LK_IN.LH, DZ = LK_IN.DOORZ, ra = LK_IN.ra;
+    const door = (pl && pl.door) || { side: 'n', at: 208.6, half: 52 };
+    const tileA = '#e8d6b0', tileB = '#f2e6cc', grout = '#d2bf98';
+    const blue = '#4a9bb0', blueD = '#2c5e73', blueL = '#6ab4c8', cream = '#f4ead8', creamT = '#f8f0e2', creamS = '#e0d4be';
+    const sky = '#c4e2ee', cloud = '#f4f8fa', coral = '#e86a4a', coralD = '#c04e32', yel = '#f2b544', yelD = '#c89430', ink = '#1e1e22';
+    const ply = '#e0c898', plyL = '#ecd8ae', plyD = '#c4aa78', spar = '#2a2c30', dowel = '#d8c49a';
+    const steel = '#c2cad0', steelL = '#dce2e6', steelS = '#a8b0b6', steelD = '#8a9298';
+    const CL = ['#e86a4a', '#f2b544', '#4a9bb0', '#7ac48a', '#e2748c', '#6a5aa8', '#f4ead8', '#2c5e73', '#f08a3a', '#8ad0e0'];
+    const extW = '#4a9bb0', extT = '#f4ead8';                                                                 // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a word on a face toward +a (an east face: read from its north end, which is screen-left), blockWordIn's fit */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+    /* a round thing's body by its two rims (a windsock's stripe): the hull of the two on screen, its lid when it is seen from above (the playhouse's) */
+    const frust = (a, b, z0, z1, r0, r1, col, lid) => { const pts = [];
+      for(let k = 0; k < 24; k++){ const t = k/24*Math.PI*2; pts.push(P(a + Math.cos(t)*r0, b + Math.sin(t)*r0, z0), P(a + Math.cos(t)*r1, b + Math.sin(t)*r1, z1)); }
+      pts.sort((p, q) => p.x - q.x || p.y - q.y); const cr = (o, u, v) => (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x), lo = [], hi = [];
+      for(const q of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for(let i = pts.length - 1; i >= 0; i--){ const q = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+      lo.pop(); hi.pop(); poly(lo.concat(hi), col, shade(col, 0.72), 1);
+      if(lid) plateCircle(a, b, z1, r1, lid, shade(lid, 0.8), 1); };
+    /* a band round a round thing (a barrel's hoop, a windsock's ring): A RING -- only its front half, the arc the eye sees (plateSweep), never a disc */
+    const band = (a, b, z0, z1, r0, r1, col) => { const { ts, dir } = plateSweep(a, b, z0), N = 14, lo = [], hi = [];
+      for(let i = 0; i <= N; i++){ const t = ts + dir*Math.PI*i/N; lo.push(P(a + Math.cos(t)*r0, b + Math.sin(t)*r0, z0)); hi.push(P(a + Math.cos(t)*r1, b + Math.sin(t)*r1, z1)); }
+      poly(lo.concat(hi.reverse()), col); };
+    /* a diamond kite flat on a north face (b): its four panels, the spars over it (from behind they are on its back: bb > the sail's), a tail of bows */
+    const diamondN = (a, z, s, c1, c2, bb, tail, back) => {
+      poly([P(a, bb, z + s), P(a + s*0.7, bb, z), P(a, bb, z), P(a - s*0.7, bb, z)], c1); poly([P(a, bb, z), P(a + s*0.7, bb, z), P(a, bb, z - s*1.3)], c2);
+      poly([P(a, bb, z), P(a - s*0.7, bb, z), P(a, bb, z - s*1.3)], c1 === c2 ? shade(c1, 0.85) : shade(c1, 0.9));
+      if(back){ F(a - 0.6, a + 0.6, z - s*1.3, z + s, spar, null, 0, bb + 0.2); F(a - s*0.7, a + s*0.7, z - 0.6, z + 0.6, spar, null, 0, bb + 0.25); }
+      if(tail){ for(let k = 0; k < tail; k++){ const tz = z - s*1.3 - 8 - k*9, ta = a + Math.sin(k*1.3)*4;
+        F(ta - 0.3, ta + 0.3, tz, tz + 9, '#7a7068', null, 0, bb + 0.1);
+        poly([P(ta - 3, bb + 0.2, tz + 2), P(ta, bb + 0.2, tz), P(ta - 3, bb + 0.2, tz - 2)], CL[(k*3 + 1) % CL.length]); poly([P(ta + 3, bb + 0.2, tz + 2), P(ta, bb + 0.2, tz), P(ta + 3, bb + 0.2, tz - 2)], CL[(k*3 + 1) % CL.length]); } } };
+    /* a BOX KITE stood on end: two square cells of sail on four sticks. The far stick, the far faces of both cells (north and west, seen inside
+       through the open top and between the cells), the two side sticks, the near faces (south, east), the near stick (W37, a ring of faces) */
+    const boxKite = (a, b, z, w, h, c1, c2) => { const a0 = a - w/2, a1 = a + w/2, b0 = b - w/2, b1 = b + w/2, ch = h*0.32, st = (sa, sb) => box(sa - 0.9, sa + 0.9, sb - 0.9, sb + 0.9, z, z + h, dowel, shade(dowel, 0.9), shade(dowel, 0.8));
+      st(a0, b0);
+      for(const z0 of [z, z + h - ch]){ F(a0, a1, z0, z0 + ch, shade(c2, 0.78), null, 0, b0); S(a0, b0, b1, z0, z0 + ch, shade(c1, 0.72)); }
+      st(a1, b0); st(a0, b1);
+      for(const z0 of [z, z + h - ch]){ F(a0, a1, z0, z0 + ch, c1, null, 0, b1); S(a1, b0, b1, z0, z0 + ch, shade(c2, 0.9)); F(a0, a1, z0 + ch*0.42, z0 + ch*0.58, shade(c1, 1.12), null, 0, b1 + 0.1); }
+      st(a1, b1); };
+
+    /* ---- THE FLOOR: square tiles of sand and cream in a check, their grout; the doormat and the threshold in the doorway (with the floor, under
+       everything) ---- */
+    T(0, W, 0, D, 0, tileA);
+    for(let a = 0, i = 0; a < W; a += 41, i++) for(let b = 0, j = 0; b < D; b += 41, j++) if((i + j) % 2) T(a + 0.6, Math.min(W, a + 40.4), b + 0.6, Math.min(D, b + 40.4), 0.05, tileB);
+    for(let a = 41; a < W; a += 41) T(a - 0.6, a + 0.6, 0, D, 0.1, grout);
+    for(let b = 41; b < D; b += 41) T(0, W, b - 0.6, b + 0.6, 0.1, grout);
+    T(door.at - 44, door.at + 44, 4, 60, 0.35, '#2c3a48'); T(door.at - 40, door.at + 40, 8, 56, 0.4, blue);
+    for(let q = 0; q < 3; q++) T(door.at - 36 + q*26, door.at - 16 + q*26, 24, 40, 0.45, q === 1 ? yel : cream);
+    T(door.at - door.half - 6, door.at + door.half + 6, -40, 8, 0.55, '#d8d0c2');
+    T(door.at - door.half, door.at + door.half, -4, 0, 0.6, plyD);
+
+    /* ---- THE WALLS (the kit's): the north wall stands full height with the door in it (gapsN, the door's own). Harbour-blue boarding under a
+       cream rail, the sky over it with its clouds, a string of bunting along it, a coral cornice ---- */
+    const dadoN = () => { F(-30, W + 30, 0, 96, blue, null, 0, 0.1); for(let a = -26; a < W + 30; a += 12) F(a - 0.5, a + 0.5, 6, 92, blueD, null, 0, 0.15);
+      F(-30, W + 30, 0, 6, blueD, null, 0, 0.2); F(-30, W + 30, 92, 100, cream, null, 0, 0.25); F(-30, W + 30, 98, 100, creamS, null, 0, 0.3); };
+    const dadoW = () => { S(0.1, -30, D + 30, 0, 96, shade(blue, 0.95)); for(let b = -26; b < D + 30; b += 12) S(0.15, b - 0.5, b + 0.5, 6, 92, shade(blueD, 0.95));
+      S(0.2, -30, D + 30, 0, 6, blueD); S(0.25, -30, D + 30, 92, 100, shade(cream, 0.95)); S(0.3, -30, D + 30, 98, 100, creamS); };
+    const cloudN = (a, z, s) => { for(const [da, dz, r] of [[-1.2, 0, 0.7], [0, 0.35, 1], [1.2, 0, 0.75], [0.5, -0.25, 0.8], [-0.5, -0.25, 0.8]]) faceCircle(a + da*s*14, 0.2, z + dz*s*14, r*s*14, cloud); };
+    const cloudW = (b, z, s) => { for(const [db, dz, r] of [[-1.2, 0, 0.7], [0, 0.35, 1], [1.2, 0, 0.75], [0.5, -0.25, 0.8], [-0.5, -0.25, 0.8]]){ const pts = [], R = r*s*14;
+      for(let q = 0; q < 16; q++){ const t = q/16*Math.PI*2; pts.push(P(0.2, b + db*s*14 + Math.cos(t)*R, z + dz*s*14 + Math.sin(t)*R)); } poly(pts, shade(cloud, 0.97)); } };
+    /* the bunting: a cord in shallow swags, a pennant on it every 18 */
+    const buntN = (a0, a1, z) => { for(let a = a0; a < a1; a += 18){ const k = Math.round((a - a0)/18), sag = 3*Math.sin(((a - a0) % 144)/144*Math.PI);
+      poly([P(a, 0.35, z - sag), P(a + 14, 0.35, z - sag), P(a + 7, 0.35, z - sag - 16)], CL[k % 6]); }
+      for(let a = a0; a < a1; a += 6){ const s0 = 3*Math.sin(((a - a0) % 144)/144*Math.PI), s1 = 3*Math.sin(((a + 6 - a0) % 144)/144*Math.PI); poly([P(a, 0.4, z - s0 + 0.6), P(a + 6, 0.4, z - s1 + 0.6), P(a + 6, 0.4, z - s1 - 0.6), P(a, 0.4, z - s0 - 0.6)], '#f8f4ec'); } };
+    const buntW = (b0, b1, z) => { for(let b = b0; b < b1; b += 18){ const k = Math.round((b - b0)/18), sag = 3*Math.sin(((b - b0) % 144)/144*Math.PI);
+      poly([P(0.35, b, z - sag), P(0.35, b + 14, z - sag), P(0.35, b + 7, z - sag - 16)], shade(CL[(k + 3) % 6], 0.95)); }
+      for(let b = b0; b < b1; b += 6){ const s0 = 3*Math.sin(((b - b0) % 144)/144*Math.PI), s1 = 3*Math.sin(((b + 6 - b0) % 144)/144*Math.PI); poly([P(0.4, b, z - s0 + 0.6), P(0.4, b + 6, z - s1 + 0.6), P(0.4, b + 6, z - s1 - 0.6), P(0.4, b, z - s0 - 0.6)], '#f2eee6'); } };
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, sky, null, 0, 0); for(const [ca, cz, cs] of [[60, 250, 1.1], [300, 286, 0.8], [640, 274, 0.9], [800, 252, 0.7]]) cloudN(ca, cz, cs);
+        dadoN(); buntN(-24, W + 24, 268); F(-30, W + 30, H - 10, H, coral, null, 0, 0.3); F(-30, W + 30, H - 12, H - 10, coralD, null, 0, 0.32);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 14..129, sill lab z 22, head 104 -- x1.95): its cream frame, the street's light
+           through it, its two glazing bars where the street's are; the awning's shade along its head */
+        { const w0 = Math.max(4, ra(LK_IN.WIN[0])), w1 = ra(LK_IN.WIN[1]), z0 = LK_IN.WZ[0]*1.95, z1 = LK_IN.WZ[1]*1.95;
+          F(w0 - 4, w1 + 7, z0 - 8, z1 + 8, cream, null, 0, 0.4); F(w0, w1, z0, z1, '#d6e8f0', null, 0, 0.45); F(w0 + 6, w0 + (w1 - w0)*0.4, z0 + 30, z1 - 24, '#e6f2f6', null, 0, 0.5);
+          F(w0, w1, z1 - 34, z1, 'rgba(232,106,74,.26)', null, 0, 0.55);
+          for(let k = 1; k < 3; k++){ const m = ra(LK_IN.WIN[0] + (LK_IN.WIN[1] - LK_IN.WIN[0])*k/3); F(m - 2.4, m + 2.4, z0, z1, creamS, null, 0, 0.6); }
+          F(w0 - 6, w1 + 9, z0 - 12, z0 - 6, creamT, null, 0, 0.65); }
+        /* the door's surround, cream with a blue line; the shop's bell over it on its spring */
+        F(door.at - door.half - 8, door.at - door.half, 0, DZ + 8, cream, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 8, 0, DZ + 8, cream, null, 0, 0.35);
+        F(door.at - door.half - 8, door.at + door.half + 8, DZ, DZ + 8, cream, null, 0, 0.35); F(door.at - door.half - 8, door.at + door.half + 8, DZ + 6, DZ + 8, blueD, null, 0, 0.4);
+        F(door.at - 1, door.at + 1, DZ + 8, DZ + 22, '#5a5048', null, 0, 0.45); poly([P(door.at - 5, 0.6, DZ + 22), P(door.at + 5, 0.6, DZ + 22), P(door.at + 7, 0.6, DZ + 12), P(door.at - 7, 0.6, DZ + 12)], '#c9a24a', '#9a7a30', 1);
+        /* THE KITES ON THE WALL over the cabinet (a 300..600, z 108..250): diamonds with bow tails, two deltas, a parafoil, a dragon's face with its
+           long tail -- hung flat on their pins, their spars behind them */
+        diamondN(330, 214, 24, CL[0], CL[1], 0.5, 4); diamondN(560, 222, 22, CL[2], CL[6], 0.5, 4); diamondN(448, 236, 16, CL[4], CL[1], 0.5, 3);
+        for(const [da, dz, s, c1, c2] of [[392, 188, 30, CL[1], CL[0]], [512, 170, 26, CL[3], CL[2]]]){
+          poly([P(da, 0.5, dz + s*0.9), P(da + s*1.3, 0.5, dz - s*0.3), P(da, 0.5, dz - s*0.05)], c1); poly([P(da, 0.5, dz + s*0.9), P(da - s*1.3, 0.5, dz - s*0.3), P(da, 0.5, dz - s*0.05)], c2);
+          F(da - 0.6, da + 0.6, dz - s*0.4, dz + s*0.9, spar, null, 0, 0.55); for(let k = 0; k < 3; k++) F(da - 0.4, da + 0.4, dz - s*0.4 - (k + 1)*12, dz - s*0.4 - k*12, CL[(k + 5) % CL.length], null, 0, 0.55); }
+        /* the parafoil: its cells side by side, their mouths dark at the top, its bridle lines fanned under it */
+        { const p0 = 300, p1 = 372, z0 = 128, z1 = 152; F(p0, p1, z0, z1, CL[8], null, 0, 0.5); for(let k = 1; k < 6; k++) F(p0 + k*12 - 0.6, p0 + k*12 + 0.6, z0, z1, shade(CL[8], 0.78), null, 0, 0.55);
+          F(p0, p1, z1 - 4, z1, shade(CL[8], 0.6), null, 0, 0.55); for(let k = 0; k <= 6; k++) poly([P(p0 + k*12 - 0.3, 0.55, z0), P(p0 + k*12 + 0.3, 0.55, z0), P((p0 + p1)/2 + 0.3, 0.55, z0 - 16), P((p0 + p1)/2 - 0.3, 0.55, z0 - 16)], '#8a8078'); }
+        /* the dragon: a round face, its eyes and grin, its tail a long ribbon of scales away east */
+        { const da = 610, dz = 150; faceCircle(da, 0.5, dz, 14, coral); faceCircle(da - 5, 0.55, dz + 4, 3, '#ffffff'); faceCircle(da + 5, 0.55, dz + 4, 3, '#ffffff'); faceCircle(da - 5, 0.6, dz + 4, 1.4, ink); faceCircle(da + 5, 0.6, dz + 4, 1.4, ink);
+          F(da - 6, da + 6, dz - 6, dz - 4, yel, null, 0, 0.6); for(let k = 0; k < 8; k++){ const ta = da + 14 + k*10, tz = dz + Math.sin(k*0.9)*8; poly([P(ta, 0.5, tz + 5), P(ta + 10, 0.5, tz + 5 + Math.sin((k + 1)*0.9 - k*0.9)*8), P(ta + 10, 0.5, tz - 5 + Math.sin((k + 1)*0.9 - k*0.9)*8), P(ta, 0.5, tz - 5)], CL[k % 2 ? 1 : 0]); } }
+        /* THE SHOP'S NAME over the reel rack: a harbour-blue board in a cream frame, its name in cream, a coral kite at its end */
+        F(624, 796, 196, 238, cream, null, 0, 0.4); F(628, 792, 200, 234, blueD, null, 0, 0.45);
+        blockWordIn('LAGOON KITE CO.', 634, 770, 211, 229, 0.6, '#f6eedc', null, 3.2); blockWordIn('KITES  LINE  REELS', 646, 760, 202, 208, 0.6, yel, null, 1.2);
+        diamondN(780, 226, 7, CL[0], CL[1], 0.6, 0);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(sky, 0.95)); for(const [cb, cz, cs] of [[120, 262, 0.9], [420, 280, 1.0], [620, 250, 0.8]]) cloudW(cb, cz, cs);
+        dadoW(); buntW(-24, D + 24, 268); S(0.3, -30, D + 30, H - 10, H, shade(coral, 0.94)); S(0.32, -30, D + 30, H - 12, H - 10, coralD);
+        /* A FESTIVAL POSTER over the barrels in its frame: a sea, a beach, three kites in the sky, KITE DAY in its head */
+        { const b0 = 320, b1 = 470, z0 = 124, z1 = 236;
+          S(0.4, b0 - 4, b1 + 4, z0 - 4, z1 + 4, blueD); S(0.45, b0, b1, z0 + 34, z1, '#9ad4e8'); S(0.45, b0, b1, z0 + 18, z0 + 34, '#3a8ab0'); S(0.45, b0, b1, z0, z0 + 18, '#ecd6a4');
+          for(const [kb, kz, c] of [[350, 196, CL[0]], [400, 214, CL[1]], [440, 190, CL[4]]]) poly([P(0.5, kb, kz + 9), P(0.5, kb + 6, kz), P(0.5, kb, kz - 11), P(0.5, kb - 6, kz)], c);
+          sWord('KITE DAY', b0 + 18, b1 - 18, z1 - 20, z1 - 4, 0.55, '#f6eedc', 2.4); }
+        /* SINGLE LINE over the barrels' end, a card on a pin */
+        S(0.4, 376, 444, 104, 116, cream); sWord('SINGLE LINE', 380, 440, 105, 115, 0.5, blueD, 1);
+        /* REPAIRS on a board by the bench's west end */
+        S(0.4, 520, 600, 130, 150, yel); sWord('KITE REPAIRS', 524, 596, 132, 148, 0.5, ink, 1.4);
+      },
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e0d0' });
+
+    /* ---- THE WINDOW'S DISPLAY inside the glass (a 6..134, b 0..40): a low cream platform with a blue top, a box kite and a little delta stood on
+       it; the rail over it on two brackets off the wall, two diamonds hung from it -- the street's own, seen from behind (their spars on this
+       side). One piece keyed at its middle ---- */
+    items.push({ a: 70, b: 20, z: 0, solids: [solid(6, 134, 0, 40, 60, 'window display')], draw: () => {
+      box(6, 134, 0, 40, 0, 40, creamT, cream, creamS); F(6, 134, 0, 6, blueD, null, 0, 40.2); S(134.2, 0, 40, 0, 6, blueD);
+      T(8, 132, 2, 38, 40.05, blueL);
+      for(const ea of [12, 128]) box(ea - 2, ea + 2, 0, 22, 196, 200, steelL, steel, steelS);
+      tube(10, 20, 202, 130, 20, 202, 1.2, steelL);
+      for(const [ha, hz, c1, c2] of [[44, 160, CL[0], CL[1]], [100, 150, CL[2], CL[6]]]){ tube(ha, 20, 202, ha, 20, hz + 22, 0.5, '#8a8078'); diamondN(ha, hz, 22, c1, c2, 20, 3, true); }
+      boxKite(34, 22, 40, 18, 52, CL[1], CL[0]);
+      /* the little delta on its rod, sail to the street (from here its back: the spine and the spreader over it) */
+      box(98, 106, 16, 24, 40, 42, '#3a3430', '#2e2824', '#2a2420'); tube(102, 20, 42, 102, 20, 92, 0.8, spar);
+      poly([P(102, 18, 120), P(126, 18, 86), P(102, 18, 92)], CL[3]); poly([P(102, 18, 120), P(78, 18, 86), P(102, 18, 92)], CL[2]);
+      F(101.4, 102.6, 88, 120, spar, null, 0, 18.3); F(84, 120, 95, 96.2, spar, null, 0, 18.35); } });
+
+    /* ---- THE KITE WALL'S CABINET on the north wall (a 300..600, b 0..44, 92): harbour-blue, six cubbies a row in two rows, each stacked with
+       kites in their flat boxes lying, their ends to the room (a band of colour, a kite printed on it). West to east: each cubby's west
+       divider, its two rows' boxes bottom up and the shelf between; the east end; the cream top. A piece per stretch (runPiece), keyed at its
+       start (keyStart: against the wall) ---- */
+    { const A0 = 300, A1 = 600, B0 = 0, B1 = 44, zT = 92, n = 6, cw = (A1 - A0)/n;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'kite cabinet')], () => {
+        F(A0, A1, 0, zT, blueD, null, 0, 1);
+        box(A0, A1, B0, B1, 0, 5, blueD, shade(blueD, 0.85), shade(blueD, 0.8));
+        for(let k = 0; k < n; k++){ const x0 = A0 + k*cw, x1 = x0 + cw;
+          box(x0, x0 + 4, B0, B1, 5, zT - 4, blueL, blue, blueD);
+          for(const [r, z0, z1] of [[0, 5, 46], [1, 50, zT - 4]]){
+            if(r) box(x0 + 4, x1, B0 + 1, B1, 46, 50, blueL, blue, blueD);
+            const m = 3 + Math.floor(hsh(k*7 + r)*3);
+            for(let i = 0; i < m; i++){ const bz = z0 + i*8, c = CL[(k*5 + r*3 + i*7) % CL.length]; if(bz + 7 > z1 - 2) break;
+              box(x0 + 7, x1 - 3, B0 + 4, B1 - 3, bz, bz + 7, shade(c, 1.1), '#f4f0e6', shade(c, 0.82));
+              F(x0 + 7, x1 - 3, bz + 1.4, bz + 5.6, c, null, 0, B1 - 2.9);
+              const ka = (x0 + x1)/2 + (i % 2 ? 8 : -8); poly([P(ka, B1 - 2.8, bz + 6.2), P(ka + 2.4, B1 - 2.8, bz + 3.5), P(ka, B1 - 2.8, bz + 0.8), P(ka - 2.4, B1 - 2.8, bz + 3.5)], '#f8f4ec'); }
+          }
+        }
+        box(A1 - 4, A1, B0, B1, 5, zT - 4, blueL, blue, blueD);
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 4, zT, creamT, cream, creamS);
+      }, { pad: 3, keyStart: true });
+    }
+
+    /* ---- THE REEL RACK on the north wall (a 620..800, b 0..50, 170): its west upright; three shelves, bottom up -- big spools of line stood on end;
+       hoop reels on edge, the line wound white on each; winders (an H of ply with the line on it) stood up -- each row west to east; the east
+       upright, the cap. In runs keyed at its start ---- */
+    { const A0 = 620, A1 = 800, B0 = 0, B1 = 50, zT = 170;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'reel rack')], () => {
+        F(A0, A1, 0, zT, plyD, null, 0, 1);
+        box(A0, A0 + 6, B0, B1, 0, zT - 4, plyL, ply, plyD);
+        box(A0 + 6, A1 - 6, B0 + 1, B1, 2, 6, plyL, ply, plyD);
+        for(let i = 0; i < 6; i++){ const sa = A0 + 22 + i*27, c = CL[(i*3 + 2) % CL.length]; for(const sb of [16, 36]){ cyl(sa, sb, 6, 24, 9, c, shade(c, 1.12)); plateCircle(sa, sb, 24.05, 3, '#d8c49a'); } }
+        box(A0 + 6, A1 - 6, B0 + 1, B1, 54, 58, plyL, ply, plyD);
+        for(let i = 0; i < 6; i++){ const sa = A0 + 22 + i*27, c = CL[(i*2 + 5) % CL.length];
+          tube(sa, 18, 74, sa, 40, 74, 15, '#2a2a2e'); faceCircle(sa, 40.2, 74, 15, '#3a3a40'); faceCircle(sa, 40.4, 74, 11, '#f4f2ec'); faceCircle(sa, 40.6, 74, 4.6, c); box(sa - 1, sa + 1, 38, 44, 72, 76, '#c8c4bc', '#a8a49c', '#8a8680'); }
+        box(A0 + 6, A1 - 6, B0 + 1, B1, 106, 110, plyL, ply, plyD);
+        for(let i = 0; i < 8; i++){ const wa = A0 + 16 + i*21, c = CL[(i*5 + 1) % CL.length];
+          box(wa - 6, wa + 6, 22, 26, 110, 140, plyL, ply, plyD); box(wa - 4, wa + 4, 22.5, 26.5, 118, 132, shade(c, 1.1), c, shade(c, 0.8)); }
+        box(A1 - 6, A1, B0, B1, 0, zT - 4, plyL, ply, plyD);
+        box(A0, A1, B0, B1, zT - 4, zT, plyL, ply, plyD);
+      }, { pad: 3, keyStart: true });
+    }
+
+    /* ---- THE TILL COUNTER (a 20..130, b 190..246, 92): harbour-blue boarding on its south face and east end under a cream top; in runs of 30 keyed
+       down its middle line (Ana north of it, the customers south); on it, each its own piece: a stack of winders, a jar of pinwheels, the till
+       (its screen turned to Ana: from here its back) ---- */
+    { const A0 = 20, A1 = 130, B0 = 190, B1 = 246, zT = 92, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'till counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, creamT, blue, blueD);
+        for(let a = A0 + 8; a < A1; a += 10) F(a - 0.5, a + 0.5, 6, zT - 10, blueD, null, 0, B1 + 0.2);
+        for(let b = B0 + 8; b < B1; b += 10) S(A1 + 0.2, b - 0.5, b + 0.5, 6, zT - 10, shade(blueD, 0.9));
+        F(A0, A1, 0, 6, blueD, null, 0, B1 + 0.3); S(A1 + 0.3, B0, B1, 0, 6, shade(blueD, 0.9));
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 6, zT, creamT, cream, creamS);
+        F(A0 + 30, A1 - 30, 40, 60, cream, null, 0, B1 + 0.4); diamondN((A0 + A1)/2, 52, 6, CL[0], CL[1], B1 + 0.5, 0);
+      }, { pad: 5, run: 30, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* a stack of winders, each an H of ply with the line wound on it */
+      on(34, [24, 46, 204, 230, 108], () => { for(let k = 0; k < 4; k++){ const z = zT + k*3.4, c = CL[(k*3 + 2) % CL.length]; box(26, 44, 206, 228, z, z + 3, plyL, ply, plyD); box(30, 40, 206.5, 227.5, z + 0.3, z + 3.3, shade(c, 1.1), c, shade(c, 0.8)); } });
+      /* the jar of pinwheels: the jar, the sticks in it, each wheel's four sails turned to the room on its pin */
+      on(70, [58, 84, 200, 230, 150], () => {
+        cyl(70, 216, zT, zT + 18, 8, 'rgba(210,232,240,.5)', 'rgba(220,240,246,.35)');
+        const W8 = [[62, 212, 136, 0], [76, 210, 140, 1], [70, 218, 128, 2], [64, 222, 124, 3], [77, 222, 132, 4]];
+        for(const [pa, pb, pz, k] of W8){ tube(70 + (pa - 70)*0.2, pb, zT + 2, pa, pb, pz, 0.5, '#e8dcc4');
+          const c = CL[k % 6], c2 = CL[(k + 2) % 6], r = 7, bb = pb + 0.3;
+          poly([P(pa, bb, pz), P(pa, bb, pz + r), P(pa + r*0.7, bb, pz + r*0.3)], c); poly([P(pa, bb, pz), P(pa + r, bb, pz), P(pa + r*0.3, bb, pz - r*0.7)], c2);
+          poly([P(pa, bb, pz), P(pa, bb, pz - r), P(pa - r*0.7, bb, pz - r*0.3)], c); poly([P(pa, bb, pz), P(pa - r, bb, pz), P(pa - r*0.3, bb, pz + r*0.7)], c2);
+          faceCircle(pa, bb + 0.1, pz, 1, '#f8f4ec'); }
+        band(70, 216, zT + 15, zT + 18, 8.2, 8.2, 'rgba(240,248,250,.55)'); });
+      /* the till: its drawer, the body, the screen leaning to the north -- from here, its back */
+      on(108, [92, 126, 202, 230, 128], () => { box(92, 124, 204, 228, zT, zT + 8, '#3a4044', '#4a5054', '#30363a');
+        box(96, 120, 206, 224, zT + 8, zT + 16, '#4a5054', '#5a6064', '#3a4044');
+        poly([P(98, 212, zT + 16), P(118, 212, zT + 16), P(118, 216, zT + 34), P(98, 216, zT + 34)], '#5a6064'); S(118, 212, 216, zT + 16, zT + 34, '#3a4044');
+        T(98, 118, 212, 216, zT + 34, '#6a7074'); });
+    }
+
+    /* ---- THE BOX KITE STAND (a 340..500, b 210..290): a low harbour-blue platform, a cream upper tier on it; two box kites on the lower tier at its
+       ends, a tall one on the upper -- the west kite (all of it west of the tier, so before it), the upper tier, the middle kite on it, the east. One piece keyed at its middle ---- */
+    items.push({ a: 420, b: 250, z: 0, solids: [solid(340, 500, 210, 290, 150, 'box kite stand')], draw: () => {
+      box(340, 500, 210, 290, 0, 24, blueL, blue, blueD); F(340, 500, 0, 4, blueD, null, 0, 290.2); S(500.2, 210, 290, 0, 4, shade(blueD, 0.9));
+      boxKite(362, 244, 24, 26, 78, CL[0], CL[1]);
+      box(392, 448, 222, 268, 24, 46, creamT, cream, creamS);
+      boxKite(420, 245, 46, 30, 96, CL[2], CL[6]);
+      boxKite(476, 254, 24, 24, 72, CL[3], CL[4]);
+      F(400, 440, 8, 18, cream, null, 0, 290.4); blockWordIn('BOX KITES', 402, 438, 10, 16, 290.5, blueD, null, 1); } });
+
+    /* ---- THE WINDSOCK POLE (a 720, b 330): a weighted base, the pole, two cross-arms at its head (one along a, one along b); a striped windsock
+       hung from each arm's end by its ring. Back to front: the north sock, the west one, the pole and its arms, the east, the south ---- */
+    items.push({ a: 720, b: 330, z: 0, solids: [{ name: 'windsock pole', c: [720, 330], r: 40, h: 250 }], draw: () => {
+      const PA = 720, PB = 330, AZ = 238, R = 30;
+      const sock = (sa, sb, k) => { const L = 84, n = 6, c1 = CL[k % 6], c2 = k % 2 ? '#f8f4ec' : CL[(k + 3) % 6];
+        tube(sa, sb, AZ, sa, sb, AZ - 6, 0.4, '#8a8078');
+        for(let i = n - 1; i >= 0; i--){ const z1 = AZ - 6 - i*L/n, z0 = z1 - L/n, r1 = 8 - i*1.1, r0 = 8 - (i + 1)*1.1; frust(sa, sb, z0, z1, r0, r1, i % 2 ? c2 : c1, i === 0 ? '#3a3430' : null); }
+        band(sa, sb, AZ - 7.5, AZ - 5.5, 8.4, 8.4, steelS); };
+      sock(PA, PB - R, 0); sock(PA - R, PB, 1);
+      cyl(PA, PB, 0, 6, 16, '#4a4e52', '#5a5e62'); cyl(PA, PB, 6, AZ + 8, 2.4, steelS, steelL); ball(PA, PB, AZ + 9, 3, yel);
+      tube(PA, PB - R, AZ, PA, PB + R, AZ, 1.2, steel); tube(PA - R, PB, AZ, PA + R, PB, AZ, 1.2, steel);
+      sock(PA + R, PB, 2); sock(PA, PB + R, 3); } });
+
+    /* ---- TWO BARRELS OF ROLLED KITES against the west wall (b 360, 430): each barrel, the kites in their sleeves stood up in it back to front, the
+       barrel's front rim and its hoops over their feet. One piece keyed at their middle ---- */
+    items.push({ a: 40, b: 395, z: 0, solids: [{ name: 'barrel', c: [40, 360], r: 24, h: 130 }, { name: 'barrel', c: [40, 430], r: 24, h: 130 }], draw: () => {
+      for(const [ba, bb, k0] of [[40, 360, 0], [40, 430, 5]]){
+        cyl(ba, bb, 0, 46, 22, '#b88a52', '#3a2e24');
+        const R = []; for(let k = 0; k < 9; k++){ const t = hsh(k0*13 + k)*Math.PI*2, d = 6 + hsh(k0*7 + k)*9; R.push([ba + Math.cos(t)*d, bb + Math.sin(t)*d, 96 + hsh(k0 + k*3)*30, (k0 + k) % CL.length]); }
+        R.sort((u, v) => (u[0] + u[1]) - (v[0] + v[1]));
+        for(const [ka, kb, kz, ci] of R){ const c = CL[ci]; cyl(ka, kb, 30, kz, 3.2, c, shade(c, 1.12)); cyl(ka, kb, kz - 5, kz - 3, 3.4, '#f8f4ec', '#f8f4ec'); tube(ka, kb, kz, ka, kb, kz + 5, 0.5, spar); }
+        for(const hz of [8, 36]) band(ba, bb, hz, hz + 3, 22.3, 22.3, '#5a5048');
+        band(ba, bb, 43, 46, 22.6, 22.6, '#a07444'); }
+    } });
+
+    /* ---- THE WORKBENCH (a 300..560, b 470..526, 86): a ply bench with drawers to the room under a cutting-mat top. In runs of 30 keyed down its
+       middle line (Rui north of it); on it, each its own piece: a delta's sail laid out with its spars, a spool of line, a pot of spars ---- */
+    { const A0 = 300, A1 = 560, B0 = 470, B1 = 526, zT = 86, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'workbench')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, plyL, ply, plyD);
+        for(let k = 0; k < 5; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/5, d1 = d0 + (A1 - A0 - 16)/5 - 8;
+          F(d0, d1, 44, zT - 14, plyD, null, 0, B1 + 0.2); F(d0 + 2, d1 - 2, 46, zT - 16, plyL, null, 0, B1 + 0.3); F((d0 + d1)/2 - 6, (d0 + d1)/2 + 6, zT - 26, zT - 23, '#5a5048', null, 0, B1 + 0.4); }
+        S(A1 + 0.2, B0 + 8, B1 - 8, 44, zT - 14, shade(plyD, 0.92));
+        F(A0, A1, 0, 6, shade(plyD, 0.8), null, 0, B1 + 0.3);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 6, zT, '#3a7a5a', '#2e6a4c', '#28583e');
+        for(let a = A0 + 10; a < A1; a += 20) T(a - 0.3, a + 0.3, B0 - 2, B1 + 2, zT + 0.02, '#5a9a7a');
+        for(let b = B0 + 10; b < B1; b += 20) T(A0 - 2, A1 + 2, b - 0.3, b + 0.3, zT + 0.02, '#5a9a7a');
+      }, { pad: 5, run: 30, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the delta's sail laid flat, nose north, its two halves, its hem; the spine and the spreader laid on it, a chalk line */
+      on(390, [320, 460, 476, 522, 90], () => { const z = zT + 0.4;
+        poly([P(390, 478, z), P(456, 518, z), P(390, 508, z)], CL[8]); poly([P(390, 478, z), P(324, 518, z), P(390, 508, z)], CL[1]);
+        poly([P(324, 518, z + 0.05), P(456, 518, z + 0.05), P(456, 519.4, z + 0.05), P(324, 519.4, z + 0.05)], '#f8f4ec');
+        tube(390, 480, z + 1, 390, 512, z + 1, 0.8, spar); tube(348, 506, z + 1.6, 432, 506, z + 1.6, 0.7, spar);
+        T(420, 421, 482, 500, z + 0.1, '#ffffff'); });
+      /* a spool of line and the hot knife by it */
+      on(486, [474, 506, 482, 516, 104], () => { cyl(484, 494, zT, zT + 14, 7, '#f4f2ec', '#f8f6f0'); cyl(484, 494, zT, zT + 2, 8.6, '#c04e32', '#d8604a'); cyl(484, 494, zT + 14, zT + 16, 8.6, '#c04e32', '#d8604a'); plateCircle(484, 494, zT + 16.05, 2.4, '#3a3430');
+        tube(492, 510, zT + 1.2, 504, 504, zT + 1.2, 1.6, '#c04e32'); tube(504, 504, zT + 1.2, 508, 502, zT + 1.2, 0.5, steelD); });
+      /* a pot of spars: carbon rods and dowels stood up in a tin */
+      on(536, [526, 548, 488, 510, 150], () => { cyl(536, 499, zT, zT + 18, 8, '#8a9298', '#2a2a2e');
+        const R = [[532, 494, 150, spar], [538, 495, 142, dowel], [541, 500, 136, spar], [533, 503, 146, dowel], [537, 501, 132, spar]].sort((u, v) => (u[0] + u[1]) - (v[0] + v[1]));
+        for(const [ra2, rb, rz, c] of R) tube(ra2, rb, zT + 12, ra2 + (ra2 - 536)*0.3, rb + (rb - 499)*0.3, rz, 0.7, c);
+        band(536, 499, zT + 15, zT + 18, 8.2, 8.2, '#a8b0b6'); });
+    }
+
+    /* ---- A DELTA ON ITS STAND in the south-west corner (a 85, b 600): a tripod, its post, the kite on it nose up, sail to the room -- its two halves,
+       the keel, the tail ribbons -- the spine and spreader behind the sail, not drawn. Keyed at its middle ---- */
+    items.push({ a: 85, b: 600, z: 0, solids: [{ name: 'delta stand', c: [85, 600], r: 26, h: 190 }], draw: () => {
+      tube(85, 600, 12, 70, 588, 0, 1.2, '#3a3430');
+      cyl(85, 600, 0, 104, 1.6, '#3a3430', '#4a4440');
+      tube(85, 600, 12, 102, 596, 0, 1.2, '#3a3430'); tube(85, 600, 12, 82, 616, 0, 1.2, '#3a3430');
+      const b = 602, z = 104;
+      poly([P(85, b, z + 72), P(145, b, z + 8), P(85, b, z + 18)], CL[4]); poly([P(85, b, z + 72), P(25, b, z + 8), P(85, b, z + 18)], CL[5]);
+      poly([P(85, b, z + 72), P(105, b, z + 30), P(85, b, z + 18)], shade(CL[4], 0.86)); poly([P(85, b, z + 72), P(65, b, z + 30), P(85, b, z + 18)], shade(CL[5], 0.86));
+      poly([P(85, b + 0.2, z + 46), P(85, b + 8, z + 26), P(85, b + 0.2, z + 22)], '#f8f4ec');
+      for(const [ta, c] of [[80, CL[1]], [90, CL[0]]]) poly([P(ta - 1.4, b + 0.3, z + 18), P(ta + 1.4, b + 0.3, z + 18), P(ta + 4, b + 0.3, z - 34), P(ta + 1.2, b + 0.3, z - 34)], c); } });
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- walkinAwayDoor) */
+    walkinStaffSolids(items, LK_IN.name);
+    depthSort(items);
+  }
+},
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -114064,13 +114555,17 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const winA1 = Math.round(WW*0.56), mid0 = WW/2;
     const WINS = o.wins ? o.wins.map(w => [w[0] + GR, w[1] + GR]) : (o.doorMid ? [[14 + GR, mid0 - 62], [mid0 + 62, WW - 14 - GR]] : [[14, winA1]]);   // (windows stay where the room's glass is; the grown ends are plain wall)
     return {
-      name:o.name, xh:H, base:o.base, hood:'The Flats', edited:true, sc:1.3, ww:WW0, ...(o.dd ? { dd: o.dd } : {}), ...(GR ? { aoff: -GR, boff: GR } : {}), ...(o.see ? { see: true } : {}),
+      name:o.name, xh:H, base:o.base, hood:'The Flats', edited:true, sc:1.3, ww:WW0, ...(o.dd ? { dd: o.dd } : {}), ...(GR ? { aoff: -GR, boff: GR } : {}), ...(o.see ? { see: true } : {}), ...(o.vol ? { vol: o.vol } : {}),   // (vol: a walk-in's body with its doorway open through the front -- Lagoon Kite Co.)
       head:o.head, tags:o.tags || [], desc:o.desc || o.head, ...(o.lamps ? { lamps: o.lamps } : {}),
       draw(p){
         body(wall, trim, H, WW, DD);
         roofDeck(0, WW, -DD, 0, H+0.4, null, null, roof);
         slab(0, WW, H, H+10, 4, 0, trim);                              // cornice
-        slab(0, WW, 0, 122, 4, 0, shade(wall,1.16), null, trim);       // the shopfront band
+        /* the shopfront band -- (o.bandCut [a0, a1]: a walk-in's, cut round its door kit's pair and frame: either side full height, over it only
+           above the frame's head, so the doorway is a hole through the wall and no band stands across it -- Lagoon Kite Co., Seabreeze Fabrics' way) */
+        if(o.bandCut){ const [c0, c1] = o.bandCut, dz = SHOP_DOOR_H/ZSCALE + 7;
+          slab(0, c0, 0, 122, 4, 0, shade(wall,1.16), null, trim); slab(c0, c1, dz, 122, 4, 0, shade(wall,1.16), null, trim); slab(c1, WW, 0, 122, 4, 0, shade(wall,1.16), null, trim); }
+        else slab(0, WW, 0, 122, 4, 0, shade(wall,1.16), null, trim);
         for(const [w0, w1] of WINS){
           /* (a walk-in's, SEE: the room itself through the glass, its own displays -- W11) */
           revealOpen(w0, w1, 22, 104, 24, o.inner || '#3a3430');
@@ -114082,7 +114577,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
           glaze(w0, w1, 22, 104, null, o.glass || 'rgba(120,150,166,.30)');
           for(let k=1;k<3;k++){ const m = w0 + (w1-w0)*k/3; F(m-2.5, m+2.5, 22, 104, shade(wall,1.25), null,0,0.8); }
         }
-        if(!o.noDoor) shopDoor(o.doorMid ? mid0 : Math.min(WW-40, winA1 + (WW-winA1)/2 + 4), wall, trim, null, WW, undefined, o.doorW ? { w: o.doorW, pair: true } : undefined);   // (noDoor: a leg of a room whose way in is another's -- Brew & Bolt East)
+        if(!o.noDoor) shopDoor(o.doorMid ? mid0 : Math.min(WW-40, winA1 + (WW-winA1)/2 + 4), wall, trim, null, WW, undefined, o.doorOpts ? o.doorOpts : o.doorW ? { w: o.doorW, pair: true } : undefined);   // (doorOpts: the door kit's own options -- a walk-in's pair, its look; noDoor: a leg of a room whose way in is another's -- Brew & Bolt East)
         /* the fascia: a board proud of the band, two name panels and the emblem between */
         slab(12, WW-12, 128, 152, 6, 0, sign);
         const mid = WW/2;
@@ -114133,6 +114628,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     flatsShop({ name:'Lagoon Kite Co.', base:'Kite shop', head:'Kites flying in the window, a big diamond kite on the fascia',
       tags:['kites in the window','diamond kite sign','striped awning'],
       wall:'#4a9bb0', trim:'#f4ead8', sign:'#2c5e73', awn:['#f4ead8','#e86a4a'],
+      /* A WALK-IN (wi-lagoon-kite-co: the room is LK_IN, the LIB entry 'Lagoon Kite Co. Interior'): its doorway open through the front wall in its
+         volume (he drives into it, and is taken in only once he is in it: LK_IN's glass < 0, W32); the door kit's pair 80 across on the old door's
+         middle (a 143.5..223.5), its face 'lite' -- one big light over a panel (the fabric shop next door is 'french') -- in the shop's cream; the
+         band cut round it and its frame. The front faces north, away from the camera: from inside it is the away door (walkinAwayDoor). The
+         awning (over the window, to a 133) stops short of the frame: nothing stands out over the live leaves */
+      see: true, bandCut: [139.5, 227.5],
+      doorOpts: { w: 80, pair: true, panes: 'rgba(200,226,236,.42)', look: 'lite' },
+      vol: { foot: volRect(0, 230, -276, 0), h: 160, opens: [{ name: 'doorway', poly: volRect(143.5, 223.5, -90, 2), walk: true }] },
       show(WW, a1){
         const cols = [['#e86a4a','#f2b544'],['#f2b544','#4a9bb0'],['#7ac48a','#f4ead8'],['#e2748c','#f2b544']];
         cols.forEach(([c1,c2], i) => kiteAt(28 + i*((a1-40)/3), -12, 72 - (i%2)*16, 13, c1, c2));
