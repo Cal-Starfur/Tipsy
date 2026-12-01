@@ -7525,7 +7525,7 @@ const HILL_SHADE = { res: 100, gain: 7, blur: 3, darkA: 0.26, litA: 0.2, min: 0.
    at view 3: a 1024 tile 50 ms, a 512 tile 23 ms, the view's whole ground 317 vs 274 ms -- the pass culls finer now, and a spike is what
    the frame rate feels, not the total) */
 /* pad: the hidden border each tile is painted with (see PADDED, SHOWN CROPPED) */
-const GROUND_CACHE = { on: true, S: 512, pad: 2, max: 64, budgetMs: 8, prefetch: true };
+const GROUND_CACHE = { on: true, S: 512, pad: 2, max: 64, budgetMs: 8, prefetch: true, ahead: 1, stepMs: 4 };   // (ahead: the ring painted in steps, in tiles; stepMs a frame on it)
 /* the building cache's dials (see BUILDING CACHE in WorldScene): pixels kept
    (20 M, 80 MB of GPU), the biggest single image one building may take (a
    bigger one is kept in tile x tile pieces, only the ones on screen -- at
@@ -135260,6 +135260,7 @@ class WorldScene extends Phaser.Scene {
     /* a zoom change keeps the last view's tiles aside (gc.stash) and takes them back on the way out again -- the garage's
        close-up and the street he drives out onto (Play used to repaint the street from nothing: ~4 s of live ground) */
     if(gc.key !== key){
+      gc.job = null;                                   // (a tile part painted at the old zoom: dropped, its tile left unpainted)
       const st = gc.stash;
       for(const c of gc.chunks.values()) c.rt.setVisible(false);
       if(st && st.key === key){ gc.stash = { key: gc.key, chunks: gc.chunks }; gc.chunks = st.chunks; }
@@ -135294,13 +135295,18 @@ class WorldScene extends Phaser.Scene {
     if(want.length){ hideAll(); gc.live++; gc.painted += n; gc.paintMs += performance.now() - t0; return false; }
     /* ahead of the view, one tile, on a frame that painted none */
     if(n === 0 && GC.prefetch){
-      const [a0, a1, b0, b1] = range(S*0.5), ahead = [];
-      for(let j = b0; j <= b1; j++) for(let i = a0; i <= a1; i++){
-        if(i >= i0 && i <= i1 && j >= j0 && j <= j1) continue;
-        const c = gc.chunks.get(i + "," + j);
-        if(!c || !c.ok) ahead.push([i, j]);
+      /* (a tile round the view, a tile's width out, painted IN STEPS, GC.stepMs a frame: groundCacheJobRun -- whole, one tile was
+         ~50-60 ms in one frame each time he crossed a tile's edge, Sir 2026-12-01) */
+      if(!gc.job){
+        const [a0, a1, b0, b1] = range(S*GC.ahead), ahead = [];
+        for(let j = b0; j <= b1; j++) for(let i = a0; i <= a1; i++){
+          if(i >= i0 && i <= i1 && j >= j0 && j <= j1) continue;
+          const c = gc.chunks.get(i + "," + j);
+          if(!c || !c.ok) ahead.push([i, j]);
+        }
+        if(ahead.length){ ahead.sort(byNear); this.groundCacheJobStart(ahead[0][0], ahead[0][1]); }
       }
-      if(ahead.length){ ahead.sort(byNear); this.groundCachePaint(ahead[0][0], ahead[0][1]); n++; }
+      if(gc.job && this.groundCacheJobRun(GC.stepMs)) n++;
     }
     gc.painted += n; gc.paintMs += performance.now() - t0; gc.hits++;
     /* place the view's tiles; everything else hides; the oldest go past max */
@@ -135310,13 +135316,56 @@ class WorldScene extends Phaser.Scene {
       c.rt.setVisible(vis);
     }
     if(gc.chunks.size > GC.max){
-      const old = [...gc.chunks.entries()].filter(([, c]) => c.used !== gc.frame).sort((p, q) => p[1].used - q[1].used);
+      const old = [...gc.chunks.entries()].filter(([, c]) => c.used !== gc.frame && !(gc.job && gc.job.c === c)).sort((p, q) => p[1].used - q[1].used);
       for(const [k, c] of old.slice(0, gc.chunks.size - GC.max)){ c.rt.setVisible(false); (gc.pool || (gc.pool = [])).push(c.rt); gc.chunks.delete(k); }   // (kept for the next tile: a new render texture each was ~11% of a paint)
     }
     return true;
   }
   groundCachePaint(i, j){
-    const GC = GROUND_CACHE, gc = this._gc, S = GC.S, GP = GC.pad, K = this.K, k = i + "," + j;
+    const gc0 = this._gc;
+    if(gc0 && gc0.job){ if(gc0.job.k === i + "," + j){ this.groundCacheJobRun(Infinity); return; } this.groundCacheJobRun(Infinity); }   // (the one in steps, finished first)
+    const c = this.groundCacheChunk(i, j);
+    const sv = this.groundCacheStandIn(i, j);
+    const gs = this._gcScratch || (this._gcScratch = this.make.graphics({}, false));
+    gs.clear();
+    try { const it = this.groundPassSteps(gs); while(!it.next().done); }
+    finally { Object.assign(this, sv); this._vp = null; this._sierraPart = null; }
+    c.rt.clear(); c.rt.draw(gs, 0, 0);
+    gs.clear();
+    c.ok = true; c.used = this._gc.frame;
+  }
+  /* the stand-in camera a tile is painted under (see GROUND CACHE: THE TILES); returns what it replaced */
+  groundCacheStandIn(i, j){
+    const GC = GROUND_CACHE, S = GC.S, GP = GC.pad, K = this.K;
+    const sv = { camX: this.camX, camY: this.camY, camZ: this.camZ, cx: this.cx, cy: this.cy };
+    const a = (i + 0.5)*S / K, b = 2*(j + 0.5)*S / K;        // camX - camY, camX + camY
+    this.camX = (a + b)/2; this.camY = (b - a)/2; this.camZ = 0; this.cx = S/2 + GP; this.cy = S/2 + GP;
+    this._vp = { w: S + 2*GP, h: S + 2*GP }; this._sierraPart = 'ground';
+    return sv;
+  }
+  /* A TILE IN STEPS: begun (its texture cleared, its own Graphics), then run a few ms a frame -- each run under the tile's
+     stand-in camera, what it laid drawn into the texture (in order, so as one) -- and shown once whole (c.ok) */
+  groundCacheJobStart(i, j){
+    const gc = this._gc, c = this.groundCacheChunk(i, j);
+    const gs = this._gcJobG || (this._gcJobG = this.make.graphics({}, false));
+    gs.clear(); c.rt.clear(); c.ok = false;
+    gc.job = { k: i + "," + j, i, j, c, gs, it: this.groundPassSteps(gs), t0: performance.now() };
+  }
+  /* true when it finished the tile */
+  groundCacheJobRun(ms){
+    const gc = this._gc, J = gc && gc.job;
+    if(!J) return false;
+    const sv = this.groundCacheStandIn(J.i, J.j), t0 = performance.now();
+    let done = false;
+    try { do { done = J.it.next().done; } while(!done && performance.now() - t0 < ms); }
+    catch(e){ done = true; console.warn("ground tile step", e); }
+    finally { Object.assign(this, sv); this._vp = null; this._sierraPart = null; }
+    if(J.gs.commandBuffer.length){ J.c.rt.draw(J.gs, 0, 0); J.gs.clear(); }
+    if(done){ gc.job = null; J.c.ok = true; J.c.used = gc.frame; }
+    return done;
+  }
+  groundCacheChunk(i, j){
+    const GC = GROUND_CACHE, gc = this._gc, S = GC.S, GP = GC.pad, k = i + "," + j;
     let c = gc.chunks.get(k);
     if(!c){
       /* PADDED, SHOWN CROPPED (Sir, 2026-10-11: a pale line across the
@@ -135334,21 +135383,12 @@ class WorldScene extends Phaser.Scene {
       c = { rt, i, j, ok: false, used: gc.frame };
       gc.chunks.set(k, c);
     }
-    const sv = { camX: this.camX, camY: this.camY, camZ: this.camZ, cx: this.cx, cy: this.cy };
-    const a = (i + 0.5)*S / K, b = 2*(j + 0.5)*S / K;        // camX - camY, camX + camY
-    const gs = this._gcScratch || (this._gcScratch = this.make.graphics({}, false));
-    gs.clear();
-    this.camX = (a + b)/2; this.camY = (b - a)/2; this.camZ = 0; this.cx = S/2 + GP; this.cy = S/2 + GP;
-    this._vp = { w: S + 2*GP, h: S + 2*GP }; this._sierraPart = 'ground';
-    try { this.drawGroundPass(gs); }
-    finally { Object.assign(this, sv); this._vp = null; this._sierraPart = null; }
-    c.rt.clear(); c.rt.draw(gs, 0, 0);
-    gs.clear();
-    c.ok = true; c.used = gc.frame;
+    return c;
   }
   groundCacheClear(){
     const gc = this._gc;
     if(!gc) return;
+    gc.job = null;
     for(const c of gc.chunks.values()) c.rt.destroy();
     gc.chunks.clear();
     if(gc.stash){ for(const c of gc.stash.chunks.values()) c.rt.destroy(); gc.stash = null; }
@@ -138997,7 +139037,17 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  /* the ground pass, all at once (the live ground, a tile painted whole): groundPassSteps run to its end */
   drawGroundPass(g){
+    const gc = this._gc;
+    if(gc && gc.job) this.groundCacheJobRun(Infinity);   // (a tile part painted first: the pass's own state is one at a time)
+    const it = this.groundPassSteps(g);
+    while(!it.next().done);
+  }
+  /* THE GROUND PASS IN STEPS (2026-12-01, Sir: "lets fix the ground tiles"): a generator, pausing (yield) between its sections,
+     so a tile ahead of him is painted a few ms a frame (groundCacheJobRun) instead of ~50 ms in one. Never paused between
+     a section's own queue and its flush (the slabs' tilt: paveTiltFlush) */
+  *groundPassSteps(g){
     const d = this.d, r = this.route;
         const cullSpan = (this.vpW() / this.K) * 0.9 + TILE*6 + (this._gcSlack != null ? this._gcSlack : 4000) + (BEND.on ? BEND.amp*BLOCK*1.5 : 0);
     const near = (wx, wy) => (Math.abs(wx - this.camX) + Math.abs(wy - this.camY)) < cullSpan;
@@ -139056,6 +139106,7 @@ class WorldScene extends Phaser.Scene {
        road pass so everything real paints over them, oversized so the
        camera can never find their far edge. Colours are the survey's
        own. */
+    yield;
     if(WORLDGEN_COAST){
       const gEnd = { x:(r.grid.cols-1)*BLOCK, y:(r.grid.rows-1)*BLOCK };
       const EXT = BLOCK*WG_COAST.EXT, SANDW = BLOCK*WG_COAST.SANDW, FOOTW = BLOCK*WG_COAST.FOOTW, FAR = BLOCK*40;
@@ -139068,6 +139119,7 @@ class WorldScene extends Phaser.Scene {
       /* the sand, to its natural waterline (THE NATURAL COAST): the corner the rounded point gives back is sea, then the
          wash (the waterline a little out, the shallows' pale), then the sand over it */
       band(X0 - BOARD - SANDW, Y1 + BOARD + SANDW - BLOCK*NCOAST.cornerR, X0 - BOARD - SANDW + BLOCK*NCOAST.cornerR, Y1 + BOARD + SANDW, 0x6fa8c4);
+      yield;
       { const vw = this.vpW(), vh = this.vpH(), span = (vw + vh)/this.K*1.2;
         for(const [out, col] of [[110, 0x9fcfdc], [0, 0xf0e2ae]])
           for(const pc of coastBeachPieces(r.grid, out)){
@@ -139093,6 +139145,7 @@ class WorldScene extends Phaser.Scene {
          coastline costs two quads on an ordinary downtown frame and a
          hundred-odd cheap lines only when Tipsey goes to the beach. The
          south run owns the corner, same as its beach on the survey. */
+      yield;
       band(X0 - BOARD, Y0, X0, Y1, 0xb98a5e);                                      // west boardwalk
       band(X0 - BOARD, Y1, X1, Y1 + BOARD, 0xb98a5e);                              // south boardwalk
       /* the pier: off the center of Sunset Shore, Manhattan Beach style —
@@ -139130,7 +139183,9 @@ class WorldScene extends Phaser.Scene {
       /* PELICAN HARBOR: its water, quay, docks, paving and headland (see
          PELICAN HARBOR and drawHarborGround). The old flat marina is gone:
          the harbor is built on the same basin. */
+      yield;
       this.drawHarborGround(g, onScreen);
+      yield;
       {
         const PLANK = 52, NEAR = BLOCK*2, SPAN = BLOCK*2;
         g.lineStyle(3, 0x8a6644, 0.55);
@@ -139152,6 +139207,7 @@ class WorldScene extends Phaser.Scene {
         }
         /* (the pier's planks gone: it is in slabs, above) */
       }
+      yield;
       band(X0, Y0 - FOOTW, X1 + FOOTW, Y0, WG_HILLS.bench);                         // north foothills (the lawn's base: its turf below)
       band(X1, Y0, X1 + FOOTW, Y1 + BOARD + SANDW, WG_HILLS.bench);                // east foothills
       band(X0, Y0 - FOOTW - FAR, X1 + FOOTW + FAR, Y0 - FOOTW, 0xa89b82);          // north range
@@ -139162,6 +139218,7 @@ class WorldScene extends Phaser.Scene {
       /* ONE GROUND: the foothills are the city's lawn, laid as the ring lawn is (hillTurfLay), so it runs on past the city's
          edge with no seam -- the north band up to the first riser (and the bench under Sierra Vista, round its walls), the
          east band drying across its width to the range's rock. Only what is on screen. */
+      yield;
       { const toeN = northHillToeFn({ xw: X0, y0: Y0 }).toe, EG = eastGeo(r.grid);
         hillTurfLay(this, g, { x0: X0, x1: eastTurfX(EG), y0: Y0 - BLOCK*WG_HILLS.SV_TOE, y1: Y0 }, { toe: toeN,
           skip: (x0, y0, x1, y1) => sierraInside(x0 + 1, y0 + 1) && sierraInside(x1 - 1, y1 - 1),
@@ -139180,6 +139237,7 @@ class WorldScene extends Phaser.Scene {
          as the floor under them. See northHillPolys for the shape and why
          only the north side rises. cy carries camZ so the pure function
          projects exactly as W() does. */
+      yield;
       {
         const gW = this.vpW(), gH = this.vpH();
         const EG = eastGeo(r.grid);
@@ -139191,6 +139249,7 @@ class WorldScene extends Phaser.Scene {
       }
       /* Sierra Vista is real ground now: see drawSierraVista. (Mirador Heights' paint -- its stub off the j=10 row, its
          drive and the flat pads for its lots -- is gone: the east edge's trailhead and trail stand there, eastGround) */
+      yield;
       this.drawSierraVista(g, onScreen, r.pal.road, r.pal);
     }
     /* UNIVERSAL GROUND BACKSTOP (2026-08-11, "make sure it can't happen
@@ -139236,6 +139295,7 @@ class WorldScene extends Phaser.Scene {
        content just off-screen; this backstop only needs to cover what's
        actually rendered THIS frame) -- and onScreen() still rejects any
        tile the projection puts outside the viewport regardless. */
+    yield;
     {
       const bsRadius = (this.vpW() / this.K) * 0.55 + T2*3 + (BEND.on ? BEND.amp*BLOCK*1.5 : 0);
       const gEndBase = { x:(r.grid.cols-1)*BLOCK, y:(r.grid.rows-1)*BLOCK };
@@ -139344,6 +139404,7 @@ class WorldScene extends Phaser.Scene {
     }
     /* THE PALMA RIVER: its coping, water and channel down its corridor (riverPieces), over the backstop's paving (its quays),
        under the streets (the bridges paint over it) */
+    yield;
     if(WORLDGEN_COAST){ const span = (this.vpW() + this.vpH())/this.K*1.2;
       for(const pc of riverPieces(r.grid)){
         const pts = pc.pts; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -139351,6 +139412,7 @@ class WorldScene extends Phaser.Scene {
         if(x1 < this.camX - span || x0 > this.camX + span || y1 < this.camY - span || y0 > this.camY + span) continue;
         this.quadOn(g, pts.map(q => this.W(q.x, q.y, q.z)), pc.col === 'pave' ? mixC(this.d.pave, this.d.paveB, 0.5) : pc.col, pc.al); } }
     /* (after the river's pieces: the marsh runs to the channel's lip, over its sand bank) */
+    yield;
     if(WORLDGEN_COAST){
         /* THE RIVER'S MARSH (marshCells): damp sand under all of it, then the grass mats, the pools (a shore, water, a glint), the
            reeds (a clump of blades, a few seed heads) -- on the sand, either side of the channel */
@@ -139376,6 +139438,7 @@ class WorldScene extends Phaser.Scene {
     /* roads: ONE quad per street, full length — no internal tile seams
        (a uniformly-colored surface built from many small quads shows
        every seam as a hairline at low zoom; a single quad has none). */
+    yield;
     for(const edge of r.grid.edges){
       const dv = DIRV[edge.f], rv = DIRV[(edge.f+1)%4];
       if(!nearSeg(edge.a, edge.b, cullSpan)) continue;
@@ -139395,6 +139458,7 @@ class WorldScene extends Phaser.Scene {
         ], d.road); }
     }
     /* THE STREET'S ASPHALT (road pass): each street's mid run laid and lived on, then each junction's box */
+    yield;
     for(const edge of r.grid.edges){
       if(!nearSeg(edge.a, edge.b, cullSpan)) continue;
       const dv = DIRV[edge.f], rv = DIRV[(edge.f+1)%4], len = Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y);
@@ -139419,6 +139483,7 @@ class WorldScene extends Phaser.Scene {
         finally { this.drawClip = dc0; }
       }
     }
+    yield;
     { const deg = r.grid._roadDeg || (r.grid._roadDeg = (() => { const m = new Map();
         for(const e of r.grid.edges) for(const n of [e.a, e.b]) m.set(n, (m.get(n) || 0) + 1); return m; })());
       for(const nd of r.grid.nodes){
@@ -139432,6 +139497,7 @@ class WorldScene extends Phaser.Scene {
        check needed), fine classify()-verified cells only near actual
        intersections — the one place a cheap tile could be wrong. */
     /* broad phase: Manhattan hash on flatSpan. narrow phase: screen AABB. */
+    yield;
     { const set = paveRunSet(r.grid); this._slabHas = (i, j) => set.has(i + ',' + j); this._slabAx = (i, j) => set.get(i + ',' + j); this._slabFx = []; }
     for(const rn of manhattanQuery(paveHash(r.grid, "sidewalkRuns", "swRunHash"),
                                    this.camX, this.camY, flatSpan, this._qRuns)){
@@ -139449,6 +139515,7 @@ class WorldScene extends Phaser.Scene {
        like the new slabs so they arent props"; "sidewalk and street crack/ pot holes ... too"): still and flat on the walk and
        the road, so painted once by the ground cache with the paving, after the tilted slabs; the live pass no longer queues
        them. Their contact (a slab's lip and ride up, a crack's jolt) is the prop record's, unchanged. */
+    yield;
     if(CITY_FURN.on && r.grid){
       const near = cityFurnitureNear(r.grid, this.camX, this.camY, flatSpan, (this._cfGroundScratch = this._cfGroundScratch || []));
       for(const cp of near){
@@ -139457,6 +139524,7 @@ class WorldScene extends Phaser.Scene {
         this.drawProp(g, cp.type, cp.wx, cp.wy, 0, cp.f, 0, null, null, cp);
       }
     }
+    yield;
     for(const cell of manhattanQuery(paveHash(r.grid, "sidewalkCornerCells", "swCornerHash"),
                                      this.camX, this.camY, flatSpan, this._qCorner)){
       if(sierraInside(cell.x, cell.y)) continue;
@@ -139469,6 +139537,7 @@ class WorldScene extends Phaser.Scene {
       this.paveSlabOn(g, pts, d, cell.x, cell.y);
     }
     /* THE PALMA RIVER's finish (riverTiles): the quays and the bridges' decks in the city's slabs, a dead end kerbed across */
+    yield;
     if(WORLDGEN_COAST && r.grid.river){
       const RT = riverTiles(r.grid), half = T2/2, ci = Math.floor(this.camX/BLOCK), cj = Math.floor(this.camY/BLOCK), rc = Math.ceil(flatSpan/BLOCK) + 1;
       for(let i = ci - rc; i <= ci + rc; i++) for(let j = cj - rc; j <= cj + rc; j++){
@@ -139550,6 +139619,7 @@ class WorldScene extends Phaser.Scene {
        MID() is shared by both so the stripe and the curb can never
        disagree about where the junction starts -- same class of bug as
        targetDoorS() for the GPS readout. */
+    yield;
     const midRun = (a0, b0, dv) => ({
       sx: a0.x + dv.x*ROAD_HALF, sy: a0.y + dv.y*ROAD_HALF,
       len: Math.hypot(b0.x - a0.x, b0.y - a0.y) - 2*ROAD_HALF
@@ -139567,6 +139637,7 @@ class WorldScene extends Phaser.Scene {
        mistake at view 1 even though it is only a phase artefact. */
     const LINE_HALF   = 4;          // stripe half-width, unchanged
     const DASH_TARGET = T2 * 2.5;   // desired period, snapped to fit below
+    yield;
     for(const edge of r.grid.edges){
       if(!nearSeg(edge.a, edge.b, cullSpan)) continue;
       const dv = DIRV[edge.f], rv = DIRV[(edge.f+1)%4];
@@ -139606,6 +139677,7 @@ class WorldScene extends Phaser.Scene {
        the riders' own line (STREET_RIDER.lane off the centre, between the moving cars and the kerb-parked ones -- BIKE_LANE), green paint
        between two white lines, a white bike stencil now and then; mid-block only, as the centre dashes are, and stopped short of a
        crossing's zebra. Flat paint in the road pass (the ground cache) */
+    yield;
     { const BL = BIKE_LANE, h = BL.half, o0 = STREET_RIDER.lane - h, o1 = STREET_RIDER.lane + h;
       for(const edge of r.grid.edges){
         if(!nearSeg(edge.a, edge.b, cullSpan) || edge.harbor) continue;
@@ -139673,6 +139745,7 @@ class WorldScene extends Phaser.Scene {
        row of them across, a little asphalt under them first so the centre
        line's dash stops at the crossing. One per crossing (its centre is
        the ramp's, `along` toward the street it faces), on the ground. */
+    yield;
     { const ZW = ZEBRA.half, NB = ZEBRA.bars, seen = new Set();
       for(const cr of (r.grid.curbRamps || [])){
         const fv = DIRV[cr.f], cx = cr.x + fv.x*WORLD_RAMP.along, cy = cr.y + fv.y*WORLD_RAMP.along;
@@ -139709,6 +139782,7 @@ class WorldScene extends Phaser.Scene {
        and road paint and before the stone, the kerb covers what its
        height really covers. Same layer (g), same visProp gate; only the
        order against the kerb changed. */
+    yield;
     for(const cr of (r.curbRamps || [])){
       if(!this.visProp("sidewalkend", cr.x, cr.y)) continue;
       this.drawProp(g, "sidewalkend", cr.x, cr.y, this._matT || 0, cr.f, 0, null, null, WORLD_RAMP);   // the frame clock drawWorld parks (a ramp does not animate)
@@ -139718,6 +139792,7 @@ class WorldScene extends Phaser.Scene {
        kerb line the width of the drive; the shoulders are the two wedges
        flaring out to the kerb flares either side, FL long like them, so
        the dropped kerb and the paving meet corner to corner. */
+    yield;
     for(const d of hoodDrivewaysOf(r.grid)){
       const cuts = r.cutEdges && r.cutEdges[d.blockKey];
       if(cuts && d.edge >= 0 && cuts.includes(d.edge)) continue;
@@ -139744,6 +139819,7 @@ class WorldScene extends Phaser.Scene {
        cull at all -- 356 edges x 2 faces = 712 quads a frame regardless
        of where the camera was -- so it gets the same nearSeg the road
        surface and the stripe use. */
+    yield;
     for(const edge of r.grid.edges){
       if(!nearSeg(edge.a, edge.b, cullSpan)) continue;
       const dv = DIRV[edge.f], rv = DIRV[(edge.f+1)%4];
@@ -140034,6 +140110,7 @@ class WorldScene extends Phaser.Scene {
         if(!sideOpen(edge.b, sgn)) gully(len + TANG);
         if(!sideOpen(edge.a, sgn) && !edge.a.conn[(edge.f + 2) % 4] && !edge.a.svGate && !edge.a.harborEnd) gully(-TANG);   // the estate's street carries on through the gate
       }
+      yield;                                            // (a street at a time: in steps, groundPassSteps)
     }
     /* ---- THE CORNERS (Sir: "lets make it curve around the block with an
        arc where the corner is ... there can be a drain built under that
@@ -140042,6 +140119,7 @@ class WorldScene extends Phaser.Scene {
        the arc is tangent to the two straight runs it joins and the street
        reads as one continuous kerb round the block. The gully sits at the
        low point of the sweep, under the signal pole's corner. ---- */
+    yield;
     for(const n of r.grid.nodes){
       if(Math.abs(n.x - this.camX) > cullSpan || Math.abs(n.y - this.camY) > cullSpan) continue;
       const KR = KERB_ARC_R, OFF = ROAD_HALF, C = OFF + KR;   // tangent to the PAVING edge
@@ -140182,8 +140260,10 @@ class WorldScene extends Phaser.Scene {
     }
     /* SIERRA VISTA'S GATE ROUND, over the end of the city street it sits on
        (see drawSierraRound) -- last in the ground pass */
+    yield;
     this.drawSierraRound(g, d);
     this.drawHarborRound(g, d);
+    yield;
     const visBlocks = r.grid.blocks.filter(b => near(b.cx, b.cy));
     /* A RIM SITE IS ONE BUILDING ACROSS SEVERAL LOTS (Sir, on-device:
        "once i go to the boundry the building cuts away and completely
@@ -140198,19 +140278,31 @@ class WorldScene extends Phaser.Scene {
       const y = s.at + s.out*s.depth/2;
       return near(x, y) || near(s.from, y) || near(s.to, y);
     });
-    for(const blk of visBlocks) this.fillBlockGround(g, blk);
+    for(const blk of visBlocks){ this.fillBlockGround(g, blk); yield; }
+    yield;
     this.fillParkTrail(g);                  // Veterans Memorial Park's chips, over its grass (see vetTrailOf)
+    yield;
     this.fillParkPaths(g, visBlocks);       // a bare park's walks, over its mown lawn (see parkPathsOf)
+    yield;
     this.fillFireYardGround(g);             // THE FLATS FIRE TRAINING YARD's concrete, drill lane, hoses and apron (FY_PLAN)
+    yield;
     this.fillSkateGround(g);                // DRIFTWOOD SKATE PARK's pad and its bowl (SK_PLAN)
+    yield;
     this.fillSchoolVerge(g);                // TIDE POOL ELEMENTARY's west strip: the sidewalk row against its fence is lawn (TPE_PLAN.VERGE)
+    yield;
     this.fillPawPointGround(g);             // PAW POINT DOG PARK's run, pen, path and slabs (PP_PLAN)
+    yield;
     cplFillGround(this, g);                 // THE COSTA PALMA LETTERS' gravel: the walk to the stair, the shelf path
+    yield;
     this.fillSecPostGround(g);              // VISTA RIDGE SECURITY POST's gravel, drive, forecourt and dock (SP_PLAN)
+    yield;
     twkFillGround(this, g);                 // THE TWEAKERS' YARD: its lawn worn to dirt and dead grass in patches
-    for(const lot of visLots) this.fillExteriorLot(g, lot);
+    for(const lot of visLots){ this.fillExteriorLot(g, lot); yield; }
+    yield;
     this.beachVergeGround(g);               // THE BEACHFRONT VERGE: the dune, the promenade and the cross walks (beachVergeGround)
+    yield;
     eastGroundLate(this, g, onScreen);      // THE EAST EDGE's trailhead: its walk in over the rim's lawn, its pad (eastGroundLate)
+    yield;
     this.hillShadeGround(g, onScreen);      // THE HILLS DRAWN: the slopes shaded away from the light, lit toward it (HILL_SHADE)
   }
   /* THE TOWN'S RELIEF ON THE GROUND, AS THE MAP HAS IT (Sir, 2026-11-29: "the idea was that we want this type of texture in the game"):
