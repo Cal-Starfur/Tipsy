@@ -7261,6 +7261,7 @@ function owBuildWorld(route){
   return { surfaceAt, kerbSurfaceAt, solidAt, hzNear, sgNear, poNear, HZ, SG, PO, waterfrontAt, grid: g2 };
 }
 
+const XR_RAMP_CELL = 24, XR_RAMP_HALF = 216;   // (a curb ramp's x-ray: the ground under it asked in squares this size, this far out from its middle -- xrayRamps)
 const OW_HZ_R = {
   lamp: OW_D.hzLamp, palm: OW_D.hzPalm, palmDwarf: OW_D.hzPalm * 0.8,
   hydrant: OW_D.hzHydrant, bin: OW_D.hzBin, planter: OW_D.hzPlanter,
@@ -132390,7 +132391,7 @@ class WorldScene extends Phaser.Scene {
      and the body's direct draws (dots, edges) dropped. The world pass cannot ghost these
      itself: the ramps paint in the kerb pass, before gXProp is cleared
      for the frame, so a prop-style ghost would be wiped. */
-  xrayRamps(){
+  xrayRamps(){   // (XR_RAMP_CELL: the squares a ramp's ghost is asked and cut by)
     const r = this.route;
     if(!r || !r.curbRamps) return;
     const bx = this.botX, by = this.botY;
@@ -132422,22 +132423,37 @@ class WorldScene extends Phaser.Scene {
       const dx = cr.x - bx, dy = cr.y - by;
       if(dx*dx + dy*dy > RG2) continue;
       const key = Math.round(cr.x) + "," + Math.round(cr.y) + "," + cr.f;
-      let hid = cache.get(key);
-      if(hid === undefined){
-        hid = this.xrayCoverageAt(cr.x, cr.y, 0, this._visBlocks, this._visLots, false) > 0;
-        cache.set(key, hid);
+      /* ONLY WHERE IT IS HIDDEN (Sir, 2026-12-01: "i dont like that this up ramp is always xray when its not even covered by the house"): the
+         answer was one ray from the ramp's middle, and a yes ghosted the whole ramp -- in plain view past the roof's corner. Now the ground under
+         it is asked square by square (XR_RAMP_CELL), once (cached: buildings do not move), and the ghost is drawn clipped to the hidden
+         squares only -- each row's run of them, rows alike merged into one block */
+      let blocks = cache.get(key);
+      if(blocks === undefined){
+        const C = XR_RAMP_CELL, N = Math.ceil(XR_RAMP_HALF/C), rows = [];
+        for(let j = -N; j < N; j++){ const runs = []; let i0 = null;
+          for(let i = -N; i <= N; i++){ const h = i < N && this.xrayCoverageAt(cr.x + (i + 0.5)*C, cr.y + (j + 0.5)*C, 0, this._visBlocks, this._visLots, false) > 0;
+            if(h && i0 === null) i0 = i; else if(!h && i0 !== null){ runs.push([i0, i]); i0 = null; } }
+          rows.push(runs.map(r => r.join(':')).join('|') + '#' + JSON.stringify(runs)); }
+        blocks = []; let j0 = 0;
+        for(let j = 1; j <= rows.length; j++){ if(j < rows.length && rows[j].split('#')[0] === rows[j0].split('#')[0]) continue;
+          for(const [a, b] of JSON.parse(rows[j0].split('#')[1])) blocks.push([cr.x + a*C, cr.x + b*C, cr.y + (j0 - N)*C, cr.y + (j - N)*C]);
+          j0 = j; }
+        cache.set(key, blocks);
       }
-      if(!hid) continue;
+      if(!blocks.length) continue;
       /* quads -> solid teal (the proxy swallows everything else).
          _xrayInProp skips drawProp's own prop-ghost wrapper: this call
          IS the ghost. */
       this.quadOn = (gg, pts, col, a) => qp.call(this, gf, pts, XRAY.col, 1);
       this._xrayInProp = true;
-      /* wholly inside: no cut needed */
+      /* wholly inside: no cut but the hidden squares' */
       const inside = dx*dx + dy*dy < (XRAY.xR - RAMP_R)*(XRAY.xR - RAMP_R);
       const clip0 = this.drawClip;
-      if(!inside) this.drawClip = clip;
-      try { this.drawProp(teal, "sidewalkend", cr.x, cr.y, 0, cr.f, 0, null, null, WORLD_RAMP); }
+      try { for(const [x0, x1, y0, y1] of blocks){
+          let bc = [this.W(x0, y0, 4), this.W(x1, y0, 4), this.W(x1, y1, 4), this.W(x0, y1, 4)];
+          if(!inside){ bc = clipConvex(bc, clip); if(!bc || bc.length < 3) continue; }
+          this.drawClip = bc;
+          this.drawProp(teal, "sidewalkend", cr.x, cr.y, 0, cr.f, 0, null, null, WORLD_RAMP); } }
       finally { delete this.quadOn; this._xrayInProp = false; this.drawClip = clip0; }
     }
   }
