@@ -183024,7 +183024,7 @@ function csStart(scene){
   scene.ow.rescue = null; scene.ow.jump = null; scene.ow.jumpZ = 0; scene.ow._ramp = null;
   CS.cones = csBuild(); _csJumpObjs = null; csRivalReset();
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
-  CS.boost = 0;
+  CS.boost = 0; CS.finSpot = null; CS.conf = null; CS.finTalk = false;
   CS.stage = 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -183059,6 +183059,7 @@ function csTick(scene, ow){
     return;
   }
   if(cnt && CS.goT && now - CS.goT > 700) csCountEl(false);
+  if(CS.stage === 'finish'){ csFinishTick(scene, ow, now); return; }
   if(CS.stage !== 'live') return;
   /* the clock is the physics' own (the capped steps owStep took, summed), so a slow frame never costs him time */
   CS.el += Math.min(scene._frameDt || 16, 40)/1000;
@@ -183209,6 +183210,7 @@ function csRivalTick(scene, ow, dt){
   k *= 1 - 0.3*mis;
   const sc = typeof scn === "function" ? scn() : null, gap = sc ? csProgress(R.x, R.y) - csProgress(sc.botX, sc.botY) : 0;
   k *= gap > 700 ? 0.92 : gap < -700 ? 1.07 : 1;
+  k *= R.hurry || 1;                                                            // (after he has crossed and Sprocket has not: hurried along -- csFinishTick)
   const gr = typeof sierraSlope === "function" ? sierraSlope(R.x, R.y, R.th) : 0;   // (+ uphill along his way)
   R.boost += ((gr < -0.02 ? Math.min(CS_PLAN.slope.max, -gr*CS_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(gr < -0.02 ? 1.6 : 0.35));
   const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + CS.el/1.4);                 // (off the line it picks up as he does)
@@ -183244,9 +183246,64 @@ function csTimerTick(now){
   else if(tm._cs){ tm._cs = false; tm.style.color = ""; tm.classList.add("hidden"); }
 }
 /* the tip-over is the slalom's own while a run is live: no crew, the fail card (owDispatchTipFail asks) */
-function csOwnsTip(scene){ return CS.stage === 'live' || CS.stage === 'count'; }
+function csOwnsTip(scene){ return CS.stage === 'live' || CS.stage === 'count' || CS.stage === 'finish'; }
+/* ==================== THE FINISH (Sir, 2026-12-01: "we need a proper finish line and ending to the side mission") ====================
+   Over the line: confetti off the FINISH arch and the horn; his time stops; he brakes to a stop past the line. Sprocket finishes
+   his own run (hurried along if he is far behind), rolls up beside him, side by side across the screen, and has his word -- the
+   one line, whoever won -- and on the answer the card. */
+function csFinishBegin(scene, now){
+  CS.total = CS.el + CS.pen; CS.fail = ''; CS.stage = 'finish'; CS.finT = now; CS.finTalk = false;
+  csCountEl(false); csTimerTick(now);
+  const FL = csLegs().length - 1, L = csLeg(FL), conf = [], cols = [0xe03131, 0x2f6fd0, 0xf2c230, 0x3fae5a, 0xf4f2ec, 0xff7a1a];
+  for(let i = 0; i < 80; i++){ const v = (Math.random()*2 - 1)*(L.half + 20), p = csAt(FL, CS_PLAN.finishAlong, v);
+    conf.push({ x: p.x, y: p.y, z: 230 + Math.random()*20, vx: (Math.random() - 0.5)*120, vy: (Math.random() - 0.5)*120 + L.a.y*40, vz: 60 + Math.random()*140,
+                c: cols[i % cols.length], a: Math.random()*6.3, w: 3 + Math.random()*3, life: 3.5 + Math.random()*1.5 }); }
+  CS.conf = conf;
+  const RV = CS.rival, won = !(RV && RV.done && RV.t < CS.total);
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  csSay(won ? "Over the line first! " + csTimeText(CS.total) : "Over the line. " + csTimeText(CS.total));
+}
+function csFinishTick(scene, ow, now){
+  const dt = Math.min(scene._frameDt || 16, 40), dtS = dt/1000, RV = CS.rival;
+  /* he brakes to a stop */
+  ow.vel *= Math.max(0, 1 - dt*0.004); if(Math.abs(ow.vel) < 0.004) ow.vel = 0;
+  /* the confetti, falling */
+  for(const c of CS.conf || []){ if(c.life <= 0) continue; c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -60);
+    c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
+  if(!RV) return csFinishTalk(scene, ow);
+  /* Sprocket: still racing (hurried along when he is far back), then over to him */
+  if(!RV.done){
+    RV.hurry = 1.4;
+    if(now - CS.finT > 6000) RV.s = Math.max(RV.s, RV.plan[RV.plan.length - 1].s - 1100);
+    CS.el += dtS;                                                            // (his clock runs on: his own time over the line)
+    csRivalTick(scene, ow, dt);
+    return;
+  }
+  const T = CS.finSpot || (CS.finSpot = { x: ow.px + 56, y: ow.py - 56 });   // (beside him across the screen: x - y apart, x + y the same)
+  const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
+  if(d > 6){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; RV.s += st; return; }
+  RV.moving = false;
+  const cheat = a => { const e = walkinAng(Math.PI/4 - a); return a + Math.sign(e)*Math.min(Math.abs(e), 0.5); };
+  RV.th = cheat(Math.atan2(ow.py - RV.y, ow.px - RV.x));
+  ow.yaw += walkinAng(cheat(Math.atan2(RV.y - ow.py, RV.x - ow.px)) - ow.yaw)*Math.min(1, dt/220);
+  if(ow.vel === 0) csFinishTalk(scene, ow);
+}
+function csFinishTalk(scene, ow){
+  if(CS.finTalk) return; CS.finTalk = true;
+  const RV = CS.rival, beaten = !!(RV && RV.done && RV.t < CS.total), over = CS.total > CS_PLAN.par, gap = RV ? Math.abs(CS.total - RV.t) : 0;
+  /* (in words, no decimal point: the bubbles break a line at a full stop) */
+  const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
+  const say = beaten ? "Ha! By " + by + ". I'll be at the top if you want another go."
+            : over ? "You beat me, but the clock beat you. Again?"
+            : "Rats! You had me by " + by + ". Rematch at the top any time.";
+  const at = () => RV ? { x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) - 95 } : null;
+  hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: beaten ? "Next time!" : "Good race!", say, at,
+    ok: () => { hospSayCard(null); CS.stage = 'done'; csCard(scn()); } });
+}
 function csEnd(scene, fail){
   const now = scene.time.now;
+  if(!fail && CS.stage === 'live'){ csFinishBegin(scene, now); return; }   // (over the line: the finish plays first -- csFinishTick -- then the card)
   CS.fail = fail; CS.total = CS.el + CS.pen; CS.stage = 'done';
   CS.lastWon = !fail && !(CS.rival && CS.rival.done && CS.rival.t < CS.total) && CS.total <= CS_PLAN.par;   // (what Sprocket says next time)
   csCountEl(false); csTimerTick(now);
@@ -183256,7 +183313,9 @@ function csEnd(scene, fail){
 function csCard(scene){
   const RV = CS.rival, beaten = !!(RV && RV.done && RV.t < CS.total);           // (the race: first over the line; his penalties count on his time)
   if(!CS.fail && beaten) CS.fail = 'beaten';
-  const P = CS_PLAN, total = CS.total, won = !CS.fail && total <= P.par, nG = (CS.gates || []).length, clean = won && CS.pen === 0;
+  const P = CS_PLAN, total = CS.total, won = !CS.fail && total <= P.par, nG = (CS.gates || []).length,
+        clean = won && CS.pen === 0;
+  CS.lastWon = won;                                                              // (what Sprocket says next time)
   let tipCents = 0, bonusCents = 0, paidCents = 0, isBest = false;
   if(won){
     try {
@@ -183264,7 +183323,7 @@ function csCard(scene){
       tpProfile.slBestMs = Math.min(tpProfile.slBestMs || 1e12, Math.round(total*1000));
       tpCompleteMission('cone-slalom', 1);
       /* the old run's tip, unchanged: $3 + 75c a second under par + $1.50 clean, the day's high-water only (slPaid), claimed on the server */
-      tipCents = 300 + Math.round(Math.max(0, P.par - total)*75); bonusCents = clean ? 150 : 0;
+      tipCents = Math.min(900, 300 + Math.round(Math.max(0, P.par - total)*30)); bonusCents = clean ? 150 : 0;   // (par is generous on the race's course: 30c a second under it, $9 at most)
       const day = clientTodayUTC();
       if(!tpProfile.slPaid || typeof tpProfile.slPaid !== 'object') tpProfile.slPaid = {};
       const already = tpProfile.slPaid[day] || 0;
@@ -183346,16 +183405,49 @@ function csQueue(scene, vq){
   /* the rival: live (it moves), at its own place and its own height */
   const RV = CS.rival;
   if(RV && scene.visProp("cone", RV.x, RV.y, csZ(RV.x, RV.y))){
-    const fwd = { x: Math.cos(RV.th), y: Math.sin(RV.th) }, moving = CS.stage === 'live' && !RV.done;
+    const fwd = { x: Math.cos(RV.th), y: Math.sin(RV.th) }, moving = ((CS.stage === 'live' || CS.stage === 'finish') && !RV.done) || !!RV.moving;
     vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z, fwd, side: { x: -fwd.y, y: fwd.x },
       ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) });
   }
-  const FL = csLegs().length - 1, L = csLeg(FL);
-  for(const s of [-1, 1]){
-    const p = csAt(FL, CS_PLAN.finishAlong, s*(L.half + 30));            // (on the pavements either side of the road)
-    if(!scene.visProp("cone", p.x, p.y)) continue;
-    vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "cs|post|" + s, p.x, p.y, gg => csDrawPost(scene, gg, p.x, p.y, -s)) });
-  }
+  csQueueFinish(scene, vq);
+}
+/* THE FINISH LINE: a checkered stripe across the road (flat: keyed at its nearest corner, so all that stands on it draws after),
+   an arch over it -- a post at each kerb and a checkered FINISH banner between, in pieces each keyed where it hangs (the road
+   passes under it) -- all cached; and, once he is over it, the confetti (live) */
+const CS_FIN = { stripe: 46, rows: 2, H: 270, b0: 205, b1: 262, piece: 92, postOut: 46 };
+function csQueueFinish(scene, vq){
+  const FL = csLegs().length - 1, L = csLeg(FL), F = CS_FIN, u = CS_PLAN.finishAlong, half = L.half;
+  const at = (uu, v, h) => { const p = csAt(FL, uu, v); return scene.W(p.x, p.y, csZ(p.x, p.y) + h); };
+  const mid = csAt(FL, u, 0);
+  if(!scene.visProp("chargestation", mid.x, mid.y, csZ(mid.x, mid.y))) return;
+  /* the stripe */
+  { let dmin = Infinity; for(const v of [-half, half]) for(const du of [0, F.stripe*F.rows]){ const p = csAt(FL, u - du, v); dmin = Math.min(dmin, p.x + p.y); }
+    vq.push({ depth: dmin - 1, fn: g => scene.bcDraw(g, "cs|finline", mid.x, mid.y, gg => {
+      const n = Math.round(2*half/F.stripe);
+      for(let i = 0; i < n; i++) for(let r = 0; r < F.rows; r++){ const v0 = -half + i*2*half/n, v1 = v0 + 2*half/n, u1 = u - r*F.stripe, u0 = u1 - F.stripe;
+        scene.quadOn(gg, [at(u0, v0, 0.5), at(u1, v0, 0.5), at(u1, v1, 0.5), at(u0, v1, 0.5)], (i + r) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) }); }
+  /* the posts */
+  for(const sd of [-1, 1]){ const v = sd*(half + F.postOut), p = csAt(FL, u, v);
+    vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "cs|finpost|" + sd, p.x, p.y, gg => {
+      const w = 6, z0 = csZ(p.x, p.y), q = (pts, c) => scene.quadOn(gg, pts.map(a => scene.W(a[0], a[1], z0 + a[2])), c);
+      q([[p.x - w, p.y + w, 0], [p.x + w, p.y + w, 0], [p.x + w, p.y + w, F.H], [p.x - w, p.y + w, F.H]], 0xd9d9d4);   // (its south and east faces, and its top)
+      q([[p.x + w, p.y - w, 0], [p.x + w, p.y + w, 0], [p.x + w, p.y + w, F.H], [p.x + w, p.y - w, F.H]], 0xf4f4f0);
+      q([[p.x - w, p.y - w, F.H], [p.x + w, p.y - w, F.H], [p.x + w, p.y + w, F.H], [p.x - w, p.y + w, F.H]], 0xffffff); }) }); }
+  /* the banner, in pieces across the road: a checker of two rows, a red band top and bottom */
+  const V0 = -(half + F.postOut), V1 = half + F.postOut, np = Math.ceil((V1 - V0)/F.piece);
+  for(let i = 0; i < np; i++){ const va = V0 + i*(V1 - V0)/np, vb = va + (V1 - V0)/np, pc = csAt(FL, u, (va + vb)/2);
+    vq.push({ depth: pc.x + pc.y + 1, fn: g => scene.bcDraw(g, "cs|finban|" + i, pc.x, pc.y, gg => {
+      const band = (h0, h1, c) => scene.quadOn(gg, [at(u, va, h0), at(u, vb, h0), at(u, vb, h1), at(u, va, h1)], c);
+      band(F.b0, F.b0 + 6, 0xc8262a); band(F.b1 - 6, F.b1, 0xc8262a);
+      const cells = Math.max(1, Math.round((vb - va)/22)), hm = (F.b0 + 6 + F.b1 - 6)/2;
+      for(let k = 0; k < cells; k++){ const c0 = va + (vb - va)*k/cells, c1 = va + (vb - va)*(k + 1)/cells;
+        for(const [h0, h1, r] of [[F.b0 + 6, hm, 0], [hm, F.b1 - 6, 1]])
+          scene.quadOn(gg, [at(u, c0, h0), at(u, c1, h0), at(u, c1, h1), at(u, c0, h1)], (k + r + i*cells) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) }); }
+  /* the confetti */
+  if(CS.conf && CS.conf.some(c => c.life > 0))
+    vq.push({ depth: mid.x + mid.y + 400, fn: g => { const K = scene.K;
+      for(const c of CS.conf){ if(c.life <= 0) continue; const z = csZ(c.x, c.y), p = scene.W(c.x, c.y, z + c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a));
+        g.fillStyle(c.c, Math.min(1, c.life)); g.fillRect(p.x - w/2, p.y - w*s2/2, w, Math.max(1, w*s2)); } } });
 }
 /* a slalom gate: two poles along the run, the panel between them; fall 0..1 lays it over sideways (h.side: across the run). Back to
    front: the far pole, the panel (its face the eye sees), the near pole */
