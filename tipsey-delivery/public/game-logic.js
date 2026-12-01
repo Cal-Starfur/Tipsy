@@ -115,6 +115,7 @@ function requestTpProfile(){
       if(typeof data.dogsRescued === "number") tpProfile.dogsRescued = Math.max(tpProfile.dogsRescued || 0, data.dogsRescued);   // (LOST_DOG)
       /* the dogs home and sheltered for good, and High Tide's credits: the server's (R10). Merged, never dropped */
       if(Array.isArray(data.dogsHomed)) tpProfile.dogsHomed = [...new Set([...(tpProfile.dogsHomed || []), ...data.dogsHomed])];
+      if(Array.isArray(data.twkJailed)) tpProfile.twkJailed = [...new Set([...(tpProfile.twkJailed || []), ...data.twkJailed])];
       if(Array.isArray(data.shelteredDogs)){ tpProfile.shelteredDogs = [...new Set([...(tpProfile.shelteredDogs || []), ...data.shelteredDogs])];
         tpProfile.dogsSheltered = Math.max(tpProfile.dogsSheltered || 0, data.shelteredDogs.length); }
       if(typeof data.arcadeCredits === "number" && typeof tixState === "function"){ const st = tixState(); st.credits = data.arcadeCredits; tixSave(st); }
@@ -119057,6 +119058,9 @@ const TWK_SAY = {
   gideon: ["Uh oh. Robot cop.", "Who's the big one?", "Is that another one?"]
 };
 function twkLook(i){ return streetLook(TWK_SEEDS[i % TWK_SEEDS.length], { adult: true, aid: 'none', type: 'tweaker', sex: i === 1 ? 'f' : 'm' }); }
+/* JAILED (Sir, 2026-12-01: "after a rescue that group of tweakers goes to jail that's it for them. That group shouldn't come back"): a gang the
+   police took away is gone for good -- its van no longer parked at its lurk, never popping out again -- by its district, saved */
+function twkJailed(L){ return !!(L && typeof tpProfile !== 'undefined' && tpProfile && (tpProfile.twkJailed || []).includes(L.d)); }
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
 function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'standoff', 'lost', 'won', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
@@ -119308,7 +119312,7 @@ function twkTick(scene, ow){
       if(!twkGideonOn() || scene.state !== "play" || scene.mode !== "freeroam" || fleetCur() || FLEET_LOAN || !ow.on || ow.lift || ow.deck || scene._inside || pocketAt(ow.px, ow.py)
          || scene._rescueVan || scene._police || missionBusy() || orderAboard(scene) || now < R.next || scene._garage) return;
       for(const L of twkLurks(scene)){
-        if(now < L.coolT || Math.abs(L.door.x - ow.px) + Math.abs(L.door.y - ow.py) > C.see*1.5) continue;
+        if(twkJailed(L) || now < L.coolT || Math.abs(L.door.x - ow.px) + Math.abs(L.door.y - ow.py) > C.see*1.5) continue;
         if(Math.hypot(L.door.x - ow.px, L.door.y - ow.py) < C.see){ twkPop(scene, L); return; }
       }
       return; }
@@ -119933,7 +119937,7 @@ function twkBrawl(){
       const R = TWK, now = s.time.now;
       if(!set){ if(s.state !== 'play') return; set = true;
         tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; R.next = 0;
-        const L = twkLurks(s)[0];
+        const L = twkLurks(s).find(q => !twkJailed(q));   // (a gang still out: one jailed is gone for good)
         /* (the lurk: along the pavement from the van's door, past where they see him, facing it -- his own to drive in) */
         if(L && q === 'lurk'){ const d = TWK_CFG.see + 300, x = L.door.x - L.door.T.x*d, y = L.door.y - L.door.T.y*d; owStandUpAt(s, x, y, Math.atan2(L.door.T.y, L.door.T.x)); return; }
         if(L) owStandUpAt(s, L.door.x + 200, L.door.y + 200, 0); return; }
@@ -120521,7 +120525,8 @@ function twkFinish(as){
   const G = { x: ow.px, y: ow.py, th: ow.yaw }, Hs = R.house;
   /* (won: the three pick themselves up and limp back into the house, through its door) */
   /* (won: they stay down where they lie, and the police come for them -- twkCops) */
-  if(R.won && Hs){ R.won = null; twkCopsCall(scene); }
+  if(R.won && Hs){ R.won = null; twkCopsCall(scene);
+    if(R.lurk && tpProfile){ const J = tpProfile.twkJailed || (tpProfile.twkJailed = []); if(!J.includes(R.lurk.d)) J.push(R.lurk.d); tpSaveProfile(); } }   // (that gang to jail: never back)
   const dir = (G.x - Hs.gate.x)*Hs.T.x + (G.y - Hs.gate.y)*Hs.T.y >= 0 ? 1 : -1, lane = edgePt(Hs.e, Hs.al, 100);
   const away = (from, th0, v) => ({ pts: [{ x: from.x, y: from.y }, { x: lane.x + Hs.T.x*dir*120, y: lane.y + Hs.T.y*dir*120 }, { x: lane.x + Hs.T.x*dir*2600, y: lane.y + Hs.T.y*dir*2600 }], t0: now + 500, v, th0 });
   if(as === 'gideon'){
@@ -120575,7 +120580,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   twkFrontQueue(scene, queuePerson);                                            // (and its front as the room has it, while he is in it)
   const parked = (x, y, fd) => queuePerson(x, y, g => scene.bcDraw(g, "twkvan|" + Math.round(x) + "," + Math.round(y) + "|" + fd, x, y, gg => scene.drawProp(gg, "tweakervan", x, y, 0, fd, 0, 0, 0x7e3e)));
   for(const L of twkLurks(scene)){
-    if(L === R.lurk) continue;
+    if(L === R.lurk || twkJailed(L)) continue;   // (a jailed gang's van gone from its kerb)
     const P = L.plan.P; if(scene.visProp("tipseyvan", P.x, P.y, 0)) parked(P.x, P.y, L.plan.fd);
   }
   const v = R.plan ? twkVanAt(now) : null;
@@ -185952,6 +185957,7 @@ function tpLoadProfile(){
     dogsSheltered: (raw && raw.dogsSheltered) || 0,   // loose dogs taken to the shelter (SHELTER)
     shelteredDogs: (raw && raw.shelteredDogs) || [],   // their city keys: gone from the streets for good (shelterSet)
     dogsHomed: (raw && raw.dogsHomed) || [],   // the hoods' lost dogs taken home, by key: never lost again (lostDogPool)
+    twkJailed: (raw && raw.twkJailed) || [],   // the Tweaker gangs taken away by the police, by district: never back (twkJailed)
     history: (raw && raw.history) || [],       // [{dateStr, tip, ms}]
     allTimeTotal: (raw && raw.allTimeTotal) || 0,
     /* Hydrant Challenge progress survives a crash, an exit and a reload:
@@ -186051,6 +186057,7 @@ function tpSaveProfile(){
       dogsSheltered: tpProfile.dogsSheltered || 0,   // loose dogs taken to the shelter (SHELTER)
       shelteredDogs: tpProfile.shelteredDogs || [],   // their city keys (shelterSet)
       dogsHomed: tpProfile.dogsHomed || [],   // the hoods' lost dogs taken home (lostDogPool)
+      twkJailed: tpProfile.twkJailed || [],   // the Tweaker gangs arrested (twkJailed)
       history: tpProfile.history,
       allTimeTotal: tpProfile.allTimeTotal,
       hjLevel: tpProfile.hjLevel,        // hydrant challenge progress
