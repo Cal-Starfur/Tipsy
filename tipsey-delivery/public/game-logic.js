@@ -23130,8 +23130,7 @@ function wormholeGame(onDone){
   const fr = wrap.querySelector('iframe');
   fr.srcdoc = KEPHARA_SRC;
   fr.addEventListener('load', () => { try { fr.contentWindow.focus(); } catch(e){}
-    /* Cal's cruiser for its ship (cruiserRearSprite) */
-    try { const url = cruiserRearSprite(game.scene.getScene('world')), im = url && fr.contentDocument.querySelector('#ship img'); if(im){ im.src = url; im.style.objectFit = 'contain'; im.style.transform = 'scale(1.35)'; } } catch(e){ console.warn('space cats ship', e); } });
+    /* (its own ship, as built: Sir, 2026-12-01, "I'd rather have it the original way" -- cruiserRearSprite kept, unused) */ });
   const key = (type, k) => { try { const w = fr.contentWindow, d = w.document; d.dispatchEvent(new w.KeyboardEvent(type, { key: k, bubbles: true })); } catch(e){} };
   /* a held button: its key down while held (FIRE re-pressed every few frames: the cannon fires on each press) */
   const hold = (el, k, repeat) => { let tm = null;
