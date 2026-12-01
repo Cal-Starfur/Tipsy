@@ -10259,8 +10259,10 @@ const MISSION_MAT_SITES = [
   /* lane 3 -- the slalom weaves the whole 0..3 band (SL.rowA/rowB) and
      finishes on a customer's own mat, so its start keeps the doormat
      lane. Unchanged. */
+  /* MOVED INTO THE FLATS (2026-12-01): the run is in the live city now (CS_PLAN), a lap of the park on block 2,4; its rug is the
+     start line on the south pavement, facing west (the old site in Market Dist. is outside the zone he may drive in) */
   { id:"cone-slalom",  name:"Cone Slalom", style:"rug", lane:3,
-    ax:44528, ay:75072, dv:{ x:0, y:1 }, rv:{ x:-1, y:0 } },
+    ax:9450, ay:15134, dv:{ x:-1, y:0 }, rv:{ x:0, y:-1 } },
 ];
 function buildMissionMats(){
   return MISSION_MAT_SITES.map(st => ({
@@ -10578,7 +10580,7 @@ function getMissionMats(scene){
   const r = scene && scene.route;
   /* the challenges' mats, unless something else holds him (R17) -- asked for a scene, i.e. by the world; the
      map's pins ask storiesHidden themselves */
-  const courses = (scene && storiesHidden()) ? [] : _missionMatsCache;
+  const courses = (scene && storiesHidden()) ? [] : (typeof csShown === "function" && csShown()) ? _missionMatsCache.filter(m => m.id !== 'cone-slalom') : _missionMatsCache;   // (the slalom's rug and its beacon away while its run is up)
   /* WITH AN ORDER ABOARD the other shops' rugs stay out, while there is
      room in the bag: stop on one to add it as a stop (tpCarryAdd). The
      shops already aboard -- the driven one included -- are not offered. */
@@ -11182,6 +11184,11 @@ const JUMP_PRESETS = {
 const JUMP_MID = 30;
 function groundHeightAt(x, y){ return 0; }                              // flat today; a heightmap later changes only this
 function jumpObjects(scene){
+  const cs = typeof csJumpObjects === "function" ? csJumpObjects() : null;   // (the Cone Slalom's ramps while its run is up)
+  const base = routeJumpObjects(scene);
+  return cs ? (base ? base.concat(cs) : cs) : base;
+}
+function routeJumpObjects(scene){
   const R = scene && scene.route;
   if(!R || !R.placedObjects || !R.placedObjects.length) return null;
   if(R._placed) return R._placed;
@@ -13984,6 +13991,7 @@ function rescueChainCrew(scene, v, fx, fy, yaw){
 }
 function owDispatchTipFail(scene){
   if(scene.mode !== "delivery" && scene.mode !== "freeroam") return;
+  if(typeof csOwnsTip === "function" && csOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; return; }   // (the Cone Slalom's run: its own fail card, no crew, no pad)
   /* knocked off a scooter: it stands where he went over, and he falls as he does on foot (the rider's draw has no fall: he had
      stayed up on it, frozen) */
   if(scene.ow && scene.ow.scoot && typeof scootDrop === "function") scootDrop(scene);
@@ -144518,6 +144526,7 @@ class WorldScene extends Phaser.Scene {
        off the frame's own stash (see update) -- drawWorld is handed t
        only, and drawRobot needs both. */
     this.queuePlacedObjects(worldVQ);                                            // (a route's ramps, kickers and rings of fire: owJumpTick)
+    csQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
     worldVQ.push({ depth: hospInGlass(this.ow) ? hospGlassDepth() + (this.ow.py < HOSP_LOWER.cars[1][2] ? 0.35 : 0.5)   // in the hospital's glass lift: in his car, either side of the partition
                         : hospOnBridge(this.ow) ? HOSP.skybridge.x1 + HOSP.skybridge.y0 + HOSP.skybridge.z0 - 0.5   // on the skybridge: after the podium roof under it, behind its glass
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
@@ -175517,7 +175526,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); fyTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); fyTick(this, this.ow); csTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -180770,7 +180779,12 @@ let tpSlTick = 0;
    (tpSlalomPin) already comes from SL_SEED_DATE independently, and
    since the merge that's the SAME physical city s.route is already
    showing, so there's nothing to swap out from under the map. */
+/* (2026-12-01: the run is in the live city now, from its rug -- picking it routes there, as the map pin does) */
 function slalomMapSelect(){
+  tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
+  gpsNavToMission("cone-slalom");
+}
+function slalomMapSelectOld(){
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
   { const sA = scn(); if(sA && sA.attractStop) sA.attractStop(); }
   hide("failOverlay"); hide("winOverlay");
@@ -180826,7 +180840,281 @@ function slalomMapSelect(){
      entirely now (see tpMapJumpTo) -- no per-caller flag needed. */
   tpMapJumpTo({ x: tpSlalomPin().x, y: tpSlalomPin().y, atlas: false });
 }
+/* ==================== CONE SLALOM, IN THE OPEN WORLD (Sir, 2026-12-01: "we have a slalom run ... it runs on an old system so we
+   want to make it run in our new world. its the same idea but we have new stearing and we have new ramps we can use") ====================
+   The old run (tpSlalomOn, below) swapped the live city for the frozen SL_SEED_DATE route, turned free driving off and ran the lane
+   runner. This one is played in the live city, on Tipsey's own steering (owStep), with the jump kit's ramps (JUMP_PRESETS, owJumpTick):
+     the rug    the Cone Slalom's own (MISSION_MAT_SITES), moved into the Flats (the old one, in Market Dist., is past the zone he
+                may drive in): on the south pavement of the park on block 2,4. Stopped on it, he is turned along the pavement and held
+                for 3-2-1-GO
+     the run    round the park by its three pavements: a kicker off the line to warm up, a weave along the south, round the corner
+                and up the west, round again and along the north to the ramp and its cone fence (cleared only in the air), a last
+                weave and the checkered flags. A gate is one cone: a RED band is passed on its road side, a BLUE band on its park
+                side (the old run's rule: the colour names a side of the street, which the player can see). Wrong side or a cone
+                knocked over: +2 s. The clock is the physics' own.
+     the end    over the line: the card (time, gates, penalties, the tip -- the old run's rewards, unchanged: slBestMs, the
+                mission, the per-day tip and its server claim). Over par, a tip-over or off the course: the fail card. Run again
+                stands him back on the rug for a new count; Done leaves him where he is, in free play.
+   Everything is the live world's: the pavements' people and furniture stay (steer round them). The gates and posts are cached
+   (bcDraw, keyed by what and where); a cone only draws live while it falls. */
+const CS_PLAN = {
+  /* round the park on block 2,4 by its three pavements (its east side is the park's own: it runs on into 3,4's), the wide ones
+     (the lot x 6992.., y 13248..14904): each leg is a pavement -- a: the way he runs, r: toward the road, k: its middle line's r
+     coordinate, [from, to]: its run in a's coordinate. A leg's frame: u = p.a (along), v = p.r - k (toward the road) */
+  legs: [
+    { a: { x: -1, y: 0 }, r: { x: 0, y: 1 },  k: 15088,  half: 176, from: -9640,  to: -6624 },   // the south pavement, west
+    { a: { x: 0, y: -1 }, r: { x: -1, y: 0 }, k: -6808,  half: 176, from: -15272, to: -12880 },  // the west pavement, north
+    { a: { x: 1, y: 0 },  r: { x: 0, y: -1 }, k: -13064, half: 176, from: 6624,   to: 9640 }     // the north pavement, east
+  ],
+  start: { x: 9450, y: 15088, yaw: Math.PI },
+  /* the gates: [leg, along, side] -- 'road' a red band (pass it on the road side: the cone stands off the middle toward the park),
+     'park' a blue one */
+  gates: [[0, -8900, 'road'], [0, -8660, 'park'], [0, -8420, 'road'], [0, -8180, 'park'], [0, -7940, 'road'], [0, -7700, 'park'], [0, -7460, 'road'], [0, -7220, 'park'],
+          [1, -14600, 'road'], [1, -14360, 'park'], [1, -14120, 'road'], [1, -13880, 'park'], [1, -13640, 'road'],
+          [2, 8100, 'park'], [2, 8340, 'road'], [2, 8580, 'park'], [2, 8820, 'road']],
+  off: 40,                                                         // a gate cone off the middle line (the kerb's lamps, palms and hydrants stand past the road-side lane)
+  ramps: [{ id: 'cs-k1', type: 'kicker', position: { x: 9260, y: 15088 }, heading: Math.PI },     // off the line: a hop to warm up
+          { id: 'cs-r1', type: 'ramp',   position: { x: 7340, y: 13064 }, heading: 0 }],          // along the north: the big one
+  fence: { leg: 2, along: 7600, lat: [-150, -100, -50, 0, 50, 100, 150] },   // across the pavement past the ramp's lip: jump it
+  finish: { leg: 2, along: 9300 },
+  par: 45, pen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 700
+};
+const CS_RED = { ...CONE, band: 7, band_c: 0xe03131 }, CS_BLUE = { ...CONE, band: 7, band_c: 0x2f6fd0 }, CS_FENCE = { ...CONE, band: 7, band_c: 0xf2c230 };
+const CS = { stage: 'idle', t0: 0, el: 0, countT0: 0, endT: 0, pen: 0, faults: 0, cleared: 0, gate: 0, cones: null, fail: '', snooze: false, total: 0, jumped: false };
+function csLeg(k){ return CS_PLAN.legs[k]; }
+function csAt(k, u, v){ const L = csLeg(k); return { x: L.a.x*u + L.r.x*(v + L.k), y: L.a.y*u + L.r.y*(v + L.k) }; }
+/* where a point is in a leg's frame: { u: along, v: toward the road from the middle line } */
+function csLocal(k, x, y){ const L = csLeg(k); return { u: x*L.a.x + y*L.a.y, v: x*L.r.x + y*L.r.y - L.k }; }
+function csBuild(){
+  const P = CS_PLAN, out = [];
+  P.gates.forEach(([k, u, side], i) => {
+    const v = side === 'road' ? -P.off : P.off, p = csAt(k, u, v);
+    out.push({ i, leg: k, u, v, x: p.x, y: p.y, side, pal: side === 'road' ? CS_RED : CS_BLUE, gate: true, done: false, hit: null });
+  });
+  P.fence.lat.forEach((v, j) => { const p = csAt(P.fence.leg, P.fence.along, v);
+    out.push({ i: P.gates.length + j, leg: P.fence.leg, u: P.fence.along, v, x: p.x, y: p.y, pal: CS_FENCE, fence: true, hit: null }); });
+  return out;
+}
+function csOn(){ return CS.stage === 'count' || CS.stage === 'live'; }
+function csShown(){ return CS.stage !== 'idle'; }
+/* the course's ramps, to the jump kit while a run is up (jumpObjects asks) */
+let _csJumpObjs = null;
+function csJumpObjects(){
+  if(!csShown()) return null;
+  if(!_csJumpObjs) _csJumpObjs = CS_PLAN.ramps.map(o => { const yaw = o.heading || 0;
+    return { id: o.id, type: o.type, x: o.position.x, y: o.position.y, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), P: Object.assign({}, JUMP_PRESETS[o.type]), flare: -1e9 }; });
+  return _csJumpObjs;
+}
+function csTimeText(s){ return Math.floor(s/60) + ":" + (s % 60).toFixed(1).padStart(4, "0"); }
+/* stopped on the rug (tpSlalomStart): the course goes up and the count runs */
+function csStart(scene){
+  scene = scene || scn();
+  if(!scene || !scene.ow || !scene.ow.on || csOn()) return;
+  tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
+  if(scene.attractStop) scene.attractStop();
+  hide("failOverlay"); hide("winOverlay"); hide("titleOverlay");
+  document.getElementById('csCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "cone-slalom") gpsNavClear();
+  if(scene.mode !== "freeroam") scene.mode = "freeroam";
+  const S = CS_PLAN.start;
+  owStandUpAt(scene, S.x, S.y, S.yaw);
+  scene.ow.rescue = null; scene.ow.jump = null; scene.ow.jumpZ = 0; scene.ow._ramp = null;
+  CS.cones = csBuild(); _csJumpObjs = null;
+  CS.stage = 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
+  CS.prev = null;
+  hjChrome(true);
+  csCountEl(true);
+}
+function csCountEl(on){
+  let el = document.getElementById("csCount");
+  if(!on){ el?.remove(); return null; }
+  if(!el){ el = document.createElement("div"); el.id = "csCount";
+    el.style.cssText = "position:fixed;left:0;right:0;top:38%;z-index:9991;text-align:center;pointer-events:none;font:800 84px/1 ui-monospace,Menlo,monospace;color:#ff7a1a;text-shadow:0 3px 18px rgba(0,0,0,0.75);display:none";
+    document.body.appendChild(el); }
+  return el;
+}
+function csSay(txt){ if(typeof tpToast === "function") tpToast(txt); }
+/* every frame, after owStep */
+function csTick(scene, ow){
+  if(CS.snooze && ow && !(_missionMatsCache || []).some(m => m.id === 'cone-slalom' && owMatContains(scene, m.mat))) CS.snooze = false;
+  if(!csShown() || !ow || !ow.on) return;
+  const now = scene.time.now, P = CS_PLAN;
+  csTimerTick(now);
+  /* knocked cones fall on their own clock */
+  for(const c of CS.cones || []) if(c.hit && !c.hit.rest){ const k = Math.min(1, (now - c.hit.t0)/420); c.hit.k = k; if(k >= 1) c.hit.rest = true; }
+  const cnt = document.getElementById("csCount");
+  if(CS.stage === 'count'){
+    const S = P.start; ow.px = S.x; ow.py = S.y; ow.yaw = S.yaw; ow.vel = 0; scene.botX = S.x; scene.botY = S.y;
+    const left = P.countMs - (now - CS.countT0);
+    if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ CS.stage = 'live'; CS.t0 = now; CS.el = 0; CS.goT = now; if(typeof sfxThump === "function") sfxThump(0.35);
+      if(cnt){ cnt.textContent = "GO"; cnt.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== CS.lastN){ CS.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    CS.prev = { x: ow.px, y: ow.py };
+    return;
+  }
+  if(cnt && CS.goT && now - CS.goT > 700) csCountEl(false);
+  if(CS.stage !== 'live') return;
+  /* the clock is the physics' own (the capped steps owStep took, summed), so a slow frame never costs him time */
+  CS.el += Math.min(scene._frameDt || 16, 40)/1000;
+  const el = CS.el;
+  /* the fails: over, out of time, off the course */
+  if(scene.state === "tipped"){ csEnd(scene, 'tipped over'); return; }
+  if(el + CS.pen > P.par){ csEnd(scene, 'ran out of time'); return; }
+  let off = Infinity;
+  for(let k = 0; k < P.legs.length; k++){ const q = csLocal(k, ow.px, ow.py), L = csLeg(k); off = Math.min(off, Math.max(Math.abs(q.v) - L.half, q.u - L.to, L.from - q.u, 0)); }
+  if(off > P.away){ csEnd(scene, 'left the course'); return; }
+  const pv = CS.prev || { x: ow.px, y: ow.py }, z = ow.jumpZ || 0;
+  for(const c of CS.cones){
+    /* a cone touched on the ground goes over */
+    if(!c.hit && z < P.coneH && Math.hypot(ow.px - c.x, ow.py - c.y) < P.R + P.coneR){
+      const dx = ow.px - pv.x, dy = ow.py - pv.y, d = Math.hypot(dx, dy) || 1;
+      c.hit = { t0: now, k: 0, psi: Math.atan2(dy/d || Math.sin(ow.yaw), dx/d || Math.cos(ow.yaw)), slide: 26 + 30*Math.min(1, Math.abs(ow.vel)/OW_D.vMax), rest: false };
+      CS.pen += P.pen; CS.faults++;
+      if(typeof sfxThump === "function") sfxThump(0.4);
+      csSay(c.fence ? "Knocked the fence! +" + P.pen + "s. Take the ramp." : "Cone down! +" + P.pen + "s");
+      if(c.gate) c.done = true;
+      continue;
+    }
+    /* a gate is judged as he passes it: which side of it he was on */
+    if(c.gate && !c.done){
+      const a = csLocal(c.leg, pv.x, pv.y), b = csLocal(c.leg, ow.px, ow.py);
+      if(a.u < c.u && b.u >= c.u && Math.abs(b.v) < csLeg(c.leg).half + 400){
+        c.done = true;
+        const f = (c.u - a.u)/((b.u - a.u) || 1), vAt = a.v + (b.v - a.v)*f, ok = c.side === 'road' ? vAt > c.v : vAt < c.v;
+        if(ok){ CS.cleared++; if(typeof sfxThump === "function") sfxThump(0.1); }
+        else { CS.pen += P.pen; CS.faults++; csSay("Wrong side! " + (c.side === 'road' ? "Red: the road side." : "Blue: the park side.") + " +" + P.pen + "s"); }
+      }
+    }
+  }
+  /* the fence, cleared in the air */
+  if(!CS.jumped){ const F = P.fence, a = csLocal(F.leg, pv.x, pv.y), b = csLocal(F.leg, ow.px, ow.py);
+    if(a.u < F.along && b.u >= F.along && Math.abs(b.v) < csLeg(F.leg).half + 60){ CS.jumped = true; if(z >= P.coneH) csSay("Clean jump!"); } }
+  /* the line: round the lap and back over it (every gate passed, or it is not the lap's end yet) */
+  { const F = P.finish, a = csLocal(F.leg, pv.x, pv.y), b = csLocal(F.leg, ow.px, ow.py);
+    if(a.u < F.along && b.u >= F.along && Math.abs(b.v) < csLeg(F.leg).half + 80 && CS.cones.every(c => !c.gate || c.done)){ csEnd(scene, ''); return; } }
+  CS.prev = { x: ow.px, y: ow.py };
+}
+function csTimerTick(now){
+  const tm = document.getElementById("lhTimer");
+  if(!tm) return;
+  if(CS.stage === 'live'){ const el = CS.el || 0, left = Math.max(0, CS_PLAN.par - el - CS.pen);
+    const txt = "Cone Slalom " + csTimeText(el + CS.pen) + (CS.pen ? "  (+" + CS.pen + "s)" : "") + "  ·  " + Math.ceil(left) + "s left";
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._cs = true; }
+  else if(tm._cs){ tm._cs = false; tm.style.color = ""; tm.classList.add("hidden"); }
+}
+/* the tip-over is the slalom's own while a run is live: no crew, the fail card (owDispatchTipFail asks) */
+function csOwnsTip(scene){ return CS.stage === 'live' || CS.stage === 'count'; }
+function csEnd(scene, fail){
+  const now = scene.time.now;
+  CS.fail = fail; CS.total = CS.el + CS.pen; CS.stage = 'done';
+  csCountEl(false); csTimerTick(now);
+  if(!fail && scene.ow) scene.ow.vel *= 0.5;
+  csCard(scene);
+}
+function csCard(scene){
+  const P = CS_PLAN, total = CS.total, won = !CS.fail && total <= P.par, nG = P.gates.length, clean = won && CS.pen === 0;
+  let tipCents = 0, bonusCents = 0, paidCents = 0, isBest = false;
+  if(won){
+    try {
+      isBest = !tpProfile.slBestMs || total*1000 < tpProfile.slBestMs;
+      tpProfile.slBestMs = Math.min(tpProfile.slBestMs || 1e12, Math.round(total*1000));
+      tpCompleteMission('cone-slalom', 1);
+      /* the old run's tip, unchanged: $3 + 75c a second under par + $1.50 clean, the day's high-water only (slPaid), claimed on the server */
+      tipCents = 300 + Math.round(Math.max(0, P.par - total)*75); bonusCents = clean ? 150 : 0;
+      const day = clientTodayUTC();
+      if(!tpProfile.slPaid || typeof tpProfile.slPaid !== 'object') tpProfile.slPaid = {};
+      const already = tpProfile.slPaid[day] || 0;
+      paidCents = Math.max(0, tipCents + bonusCents - already);
+      tpProfile.slPaid[day] = Math.max(already, tipCents + bonusCents);
+      tpProfile.walletCents += paidCents;
+      tpSaveProfile(); tpRender();
+      if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents: tipCents + bonusCents }) })
+        .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => {});
+    } catch(_){}
+  }
+  const pool = !won ? (CS.fail === 'tipped over' ? SLALOM_FAIL_LINES : CS.fail === 'ran out of time' || !CS.fail ? TIMEOUT_FAIL_LINES : FAIL_LINES) : (clean ? SLALOM_WIN_CLEAN_LINES : SLALOM_WIN_LINES);
+  let [msg, sub] = pool[Math.floor(Math.random()*pool.length)];
+  if(!won && CS.fail === 'left the course'){ msg = "Off the course."; sub = "The cones are back that way."; }
+  const skin = tpSkinById('cone-dodger');
+  if(won && skin && !tpProfile.owned.has('cone-dodger')){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Claim it in your Trophy Case."; }
+  const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'csCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px)">${sub}</p>
+     <div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="csAgain" class="slRetryBtn" style="position:static;transform:none">${won ? 'Run again' : 'Retry'}</button>
+       <button id="csDone" class="slRetryBtn" style="position:static;transform:none;background:#f0ece0;color:#2e3138;box-shadow:0 4px 0 #b9b3a3">Done</button>
+     </div>
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Cone Slalom')}
+       ${row(`time&nbsp;<b style="color:#b5540e">${CS.fail && CS.fail !== 'ran out of time' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;gates&nbsp;<b style="color:#b5540e">${CS.cleared}/${nG}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;tip&nbsp;<b style="color:#b5540e">${tpMoney(paidCents)}</b>` : ''))}
+       ${CS.pen ? row(`<span style="color:#8a7a63">+${CS.pen}s in penalties (${CS.faults})</span>`) : ''}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.slBestMs/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  document.getElementById('csAgain').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); csStart(scn()); };
+  document.getElementById('csDone').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); csQuit(scn()); };
+}
+/* Done: the course packs away and he is in free play where he stands (on his wheels, if he went over) */
+function csQuit(scene){
+  CS.stage = 'idle'; CS.cones = null; _csJumpObjs = null; CS.goT = 0;
+  csCountEl(false); csTimerTick(0); hjChrome(false);
+  document.getElementById('csCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(scene && scene.ow){ const ow = scene.ow;
+    if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw);
+    CS.snooze = true; }
+}
+/* drawn while a run is up: the gates and the fence (each cone cached where it stands; live only while it falls, then cached where it
+   lies), and the finish's two checkered flags on their posts (cached) */
+function csQueue(scene, vq){
+  if(!csShown() || !CS.cones) return;
+  for(const c of CS.cones){
+    if(!scene.visProp("cone", c.x, c.y)) continue;
+    const data = { cone: c.pal };
+    if(!c.hit){ vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "cs|cone|" + c.i, c.x, c.y, gg => scene.drawProp(gg, "cone", c.x, c.y, 0, 0, 0, null, null, data)) }); continue; }
+    const h = c.hit, e = 1 - Math.pow(1 - h.k, 2), x = c.x + Math.cos(h.psi)*h.slide*e, y = c.y + Math.sin(h.psi)*h.slide*e, phi = CONE_HIT.phiRest*e;
+    const d2 = { cone: c.pal, phi, phase: phi >= Math.PI/2 ? 2 : 1, fallPsi: h.psi };
+    if(h.rest) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "cs|down|" + c.i + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, 0, null, null, d2)) });
+    else vq.push({ depth: x + y, fn: g => scene.drawProp(g, "cone", x, y, 0, 0, 0, null, null, d2) });
+  }
+  const F = CS_PLAN.finish, L = csLeg(F.leg);
+  for(const s of [-1, 1]){
+    const p = csAt(F.leg, F.along, s*(L.half - 8));
+    if(!scene.visProp("cone", p.x, p.y)) continue;
+    vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "cs|post|" + s, p.x, p.y, gg => csDrawPost(scene, gg, p.x, p.y, -s)) });
+  }
+}
+/* a finish post: a white pole and a checkered flag flown off it over the pavement (toward the other post) */
+function csDrawPost(scene, g, x, y, inward){
+  const L = csLeg(CS_PLAN.finish.leg), H = 150, w = 3, r = L.r;
+  /* the pole: its two faces the eye sees (south, east) */
+  const q = (pts, c) => scene.quadOn(g, pts.map(p => scene.W(p[0], p[1], p[2])), c);
+  const pole = () => {
+    q([[x - w, y + w, 0], [x + w, y + w, 0], [x + w, y + w, H], [x - w, y + w, H]], 0xd9d9d4);
+    q([[x + w, y - w, 0], [x + w, y + w, 0], [x + w, y + w, H], [x + w, y - w, H]], 0xf4f4f0);
+    q([[x - w, y - w, H], [x + w, y - w, H], [x + w, y + w, H], [x - w, y + w, H]], 0xffffff);
+  };
+  /* the flag: 4 x 3 squares in the plane across the pavement, hung from the pole's top */
+  const flag = () => { const n = 4, m = 3, sw = 13, sh = 12;
+    for(let i = 0; i < n; i++) for(let j = 0; j < m; j++){
+      const u0 = 4 + i*sw, u1 = u0 + sw, z1 = H - 4 - j*sh, z0 = z1 - sh;
+      const P0 = (u, z) => [x + r.x*inward*u, y + r.y*inward*u, z];
+      q([P0(u0, z0), P0(u1, z0), P0(u1, z1), P0(u0, z1)], (i + j) % 2 ? 0x1c1d22 : 0xf6f6f2);
+    } };
+  /* back to front: a flag flown away from the eye before its pole, one flown toward it after */
+  if((r.x + r.y)*inward < 0){ flag(); pole(); } else { pole(); flag(); }
+}
+/* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
+  if(CS.stage !== 'idle' || CS.snooze) return;
+  csStart(scn());
+}
+function tpSlalomStartOld(){
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
   { const sA = scn(); if(sA && sA.attractStop) sA.attractStop(); }
   hide("failOverlay"); hide("winOverlay"); hide("titleOverlay");
@@ -181133,7 +181421,7 @@ function hjShowWin(s){
      reload a route, so the costume correctly stays on for the re-run,
      the same carve-out loadRoute's own comment describes. */
   const leave = () => { card.remove(); };
-  document.getElementById("hjGoSlalom").onclick = () => { leave(); tpSlalomStart(); };
+  document.getElementById("hjGoSlalom").onclick = () => { leave(); hjQuit(); gpsNavToMission("cone-slalom"); };   // (the slalom is in the live city now: routed to its rug)
   document.getElementById("hjGoDaily").onclick  = () => { leave(); hjQuit(); };
   document.getElementById("hjRunAgain").onclick = () => {
     leave();
@@ -191303,11 +191591,11 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"hydrant-hop", icon:"hydrant", place:"Pelican St at 5th, The Flats",
     note:"Ten jumps on Pelican St. Tap to charge, land the catch ramp." },
   { id:"cone-slalom", name:"Cone Slalom",
-    desc:"Weave the gates at double speed, then stop on the customer's mat like a real delivery.",
-    card:"weave the gates at double speed, then stop on the mat",
-    par:"75s par · sub-60s earns Slalom Master",
-    status:"playable", trophyId:"slalom-master", icon:"cone", place:"15th St at Stall, Market Dist.",
-    note:"Miss the stop and it's once around the block — mind William." },
+    desc:"Round the park: weave the gates, hop the kicker, jump the ramp over the cone fence. Red: pass on the road side. Blue: the park side.",
+    card:"round the park: weave the gates and jump the ramp",
+    par:"45s par · beat it for Slalom Master",
+    status:"playable", trophyId:"slalom-master", icon:"cone", place:"The park on block 2,4, The Flats",
+    note:"Stop on the rug to start. Wrong side or a cone down: +2s." },
   { id:"new-sweater-city", name:"New Sweater City", desc:"", status:"comingSoon" },
   { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
   { id:"challenge-1", name:"???", desc:"Challenge routes are on the way.", status:"comingSoon" },
