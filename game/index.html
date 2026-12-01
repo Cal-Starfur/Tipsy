@@ -3913,7 +3913,7 @@ function gideonPartsOf(id){
    The garage's Build tab (gFrame), his skins on top. Each a multiplier on HUMANOID_BUILD */
 const GD_FRAMES = {
   stock:    {},
-  ironclad: { torsoW: 1.08, torsoD: 0.82, hipW: 1.25, armW: 1.05, legW: 1.1, headR: 0.7, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
+  ironclad: { torsoW: 1.08, torsoD: 0.82, hipW: 1.25, armW: 1.05, legW: 0.85, headR: 0.7, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
   silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 0.95, legH: 1.15, torsoH: 0.82 },    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.5, armW: 1.25, legW: 1.12, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
   barrel:   { torsoW: 0.7, torsoD: 0.68, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
@@ -3949,7 +3949,7 @@ const GD_BODY = {
   stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } }
 };
 const GD_MAKER = {
-  ironclad: { head: 'ring', pauldron: 1.25, blocks: [['hip', -4, 2, 0.7, 0.72, 'joint'], ['waist', 2, 'zm+2', 0.62, 0.66, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 0.86, 'shell'], ['panel', 'sh-9', 'sh-2', 0.78, 0.86, 'light']] },   // (flatter, a narrow waist under a broad chest, as drawn -- Sir, 2026-12-01)
+  ironclad: { head: 'ring', pauldron: 1.25, kneeJoint: true, blocks: [['hip', -4, 2, 0.7, 0.72, 'joint'], ['waist', 2, 'zm+2', 0.62, 0.66, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 0.86, 'shell'], ['panel', 'sh-9', 'sh-2', 0.78, 0.86, 'light']] },   // (flatter, a narrow waist under a broad chest, as drawn -- Sir, 2026-12-01)
   silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
   noggin:   { face: 'eyes', body: 'display', capsule: true },
   barrel:   { head: 'cube', capsule: true, motor: 1.4, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', 1, 5, 0.5, 0.6, 'joint'], ['taper', 5, 'sh', 0.58, 0.74, 'shell']], { depth: 0.72 }) },   // (the trunk raised off the hips -- Sir, 2026-12-01)   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
@@ -141899,6 +141899,7 @@ class WorldScene extends Phaser.Scene {
         if(CAPS){ const sh = ext(K, A, -5); limb(aC, ankle, sh, kneeW*lsS, kneeD*lsS, shinC.c, shinC.dk, 1, 0); ball(aC, sh, kneeW*lsS*0.94, kneeD*lsS*0.94, shinC.c, shinC.dk); { const JB = GD_MAKER[RB.frame].jointCol != null ? { c: GD_MAKER[RB.frame].jointCol, dk: _pdk(GD_MAKER[RB.frame].jointCol, 0.75) } : jointP; ball(aC, K, kneeW*1.02*(GD_MAKER[RB.frame].kneeMotor || 1), kneeD*1.02*(GD_MAKER[RB.frame].kneeMotor || 1), JB.c, JB.dk);
           if(GD_MAKER[RB.frame].ankles) ball(aC, ext(A, K, -3.2), kneeW*1.1, kneeD*1.1, JB.c, JB.dk); } /* (Longstride: lighter joints that read on its dark limbs, an ankle joint too) */ if(GD_MAKER[RB.frame].hub && faceB > 0) ball(aC, [K[0] + kneeD*0.9*(GD_MAKER[RB.frame].kneeMotor || 1), K[1]], kneeW*0.5, kneeD*0.35, 0x9aa1a9, 0x7d848c); } else
         limb(aC, ankle, shinTop, kneeW/1.15*lsS, kneeD/1.15*lsS, shinC.c, shinC.dk, 1.15, (sTop != null ? 2 : 0) | (RB ? 0 : 1));   // (its knee end capped: meeting the thigh at the knee, an open end showed its base coat as a sliver -- people_depth.js) (in a shop shoe its end closed: a leg lifted level shows it, never a hollow -- Sir, 2026-11-24, "we see the bottom of the leg")
+        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].kneeJoint) ball(aC, K, kneeW*1.32, kneeD*1.32, jointP.c, jointP.dk);   // (Ironclad: a dark knee joint showing between shin and thigh -- Sir, 2026-12-01, "give the knees some visibility")
         if(!bare && !RB && !far){ const sl = Math.hypot(shinTop[0] - ankle[0], shinTop[1] - ankle[1]) || 1, ub = (shinTop[0] - ankle[0])/sl, uh = (shinTop[1] - ankle[1])/sl, k = 1.05*(1 + 0.15*5/sl);   // the trouser cuff -- on the shin's own line and a hair outside it (upright, it cut into a shin tilted in the stride -- people_depth.js)
           limb(aC, [ankle[0] + ub*2.5, ankle[1] + uh*2.5], [ankle[0] + ub*5, ankle[1] + uh*5], kneeW/1.15*k, kneeD/1.15*k, pPants.dk, _pdk(pPants.dk, 0.9), 1, 0, false); }
 
