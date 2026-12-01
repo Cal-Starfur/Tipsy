@@ -112670,7 +112670,7 @@ function twkStandoffNext(){
    drawn by his own draw, ow.fightPose his pose (drawFleetAvatarAt) */
 const TWK_BRAWL = { gHp: 100, fHp: 45, ring: 112, walkV: 0.13, foeV: 0.1, inV: 0.15, push: 42, arena: 330,
   /* his blows: [reach, damage] */
-  me: { punch: [64, 8], hook: [64, 10], kick: [80, 12] }, comboMs: 450, face: 170, arc: 0.85,
+  me: { punch: [64, 8], hook: [64, 10], kick: [80, 12] }, comboMs: 450, combo: ['punch', 'punch', 'hook', 'kick'], finDmg: 16, finBack: 70, face: 170, arc: 0.85,
   /* theirs: [reach, damage]; between turns, ms */
   foe: { punch: [60, 7], hook: [60, 9], kick: [76, 9], tackle: [70, 11] }, turnMs: [650, 1300], blockK: 0.2,
   /* the hug and the drill: when the first comes, between them; the driller stands DD in front of him; DPS while it bites; the mash to break free */
@@ -112753,22 +112753,28 @@ function twkFightBtn(k, down){
   /* (held: Punch is a back elbow -- landed, it knocks him off his back; the other buttons do nothing) */
   if(B.held){ if(down && k === 'punch' && !B.act) B.act = twkAct('elbow', now); return; }
   if(k === 'block'){ B.blk = down ? (B.blk || now) : 0; return; }
-  if(!down || B.act || B.blk) return;
-  let id = k;
-  if(k === 'punch'){ id = B.lastPunch && now - B.lastPunch < TWK_BRAWL.comboMs && B.lastId === 'punch' ? 'hook' : 'punch'; B.lastId = id; }
+  if(!down || B.blk) return;
+  /* THE COMBO (Sir, 2026-12-01: "a combo punch and maybe a kick"): Punch strung together -- jab, jab, hook, and a kick to finish that throws him
+     back (TWK_BRAWL.combo); Kick straight after the hook finishes it too. A press while a blow is still going is kept and thrown when it ends */
+  if(B.act){ if((k === 'punch' || k === 'kick') && twkActU(B.act, now) > 0.3) B.queued = k; return; }
+  const C = TWK_BRAWL.combo, cont = B.lastPunch && now - B.lastPunch < TWK_BRAWL.comboMs, step = cont ? (B.step || 0) : 0;
+  let id = k, fin = false;
+  if(k === 'punch'){ id = C[Math.min(step, C.length - 1)]; fin = step >= C.length - 1; B.step = fin ? 0 : step + 1; }
+  else if(k === 'kick' && cont && step === C.length - 1){ fin = true; B.step = 0; }
+  else B.step = 0;
   /* (turned to the nearest of them in reach: an arcade's aim) */
   let best = null; for(const m of twkAlive()){ const d = Math.hypot(m.x - ow.px, m.y - ow.py); if(d < TWK_BRAWL.face && (!best || d < best.d)) best = { m, d }; }
   if(best) ow.yaw = Math.atan2(best.m.y - ow.py, best.m.x - ow.px);
-  B.act = twkAct(id, now);
+  B.act = twkAct(id, now, fin ? { fin: true } : null);
 }
 /* a blow on one of them: 'hit', or down for good */
-function twkFoeHurt(scene, m, dmg, from, now){
+function twkFoeHurt(scene, m, dmg, from, now, back){
   const F = m.f; if(!F || F.hp <= 0) return;
   F.hp = Math.max(0, F.hp - dmg); if(typeof sfxThump === "function") sfxThump(F.hp ? 0.22 : 0.4);
   const a = Math.atan2(m.y - from.y, m.x - from.x); m.th = a + Math.PI;
   if(F.st === 'hug' || F.st === 'drill' || F.st === 'drillIn' || F.st === 'grabIn') twkHugEnd(scene, now, F.st === 'hug' ? m : null);
   if(F.hp <= 0){ F.st = 'down'; F.act = twkAct('knockdown', now); F.kb = { x: m.x, y: m.y, a, d: 34 }; if(TWK.brawl.tok === m) TWK.brawl.tok = null; return; }
-  F.st = 'hit'; F.act = twkAct('hit', now); F.kb = { x: m.x, y: m.y, a, d: 16 };
+  F.st = 'hit'; F.act = twkAct('hit', now); F.kb = { x: m.x, y: m.y, a, d: back || 16 };   // (back: the combo's finish throws him further)
   if(TWK.brawl.tok === m) TWK.brawl.tok = null;
 }
 /* a blow on Gideon: blocked (facing it, guard up) it hurts a fifth; down at no health */
@@ -112798,8 +112804,9 @@ function twkBrawlTick(scene, ow, now, dt){
     if(M && !B.act.landed && u >= B.act.hit){ B.act.landed = true;
       let best = null; for(const m of twkAlive()){ const d = Math.hypot(m.x - G.x, m.y - G.y), a = Math.atan2(m.y - G.y, m.x - G.x);
         if(d <= M[0] && twkAngD(a, ow.yaw) < T.arc && (!best || d < best.d)) best = { m, d }; }
-      if(best) twkFoeHurt(scene, best.m, M[1], G, now); }
-    if(u >= 1 && B.hp > 0){ if(B.act.id === 'punch' || B.act.id === 'hook') B.lastPunch = now; B.act = null; } }
+      if(best) twkFoeHurt(scene, best.m, B.act.fin ? T.finDmg : M[1], G, now, B.act.fin ? T.finBack : 0); }
+    if(u >= 1 && B.hp > 0){ const was = B.act; B.lastPunch = (was.id === 'punch' || was.id === 'hook') && !was.fin ? now : 0; if(was.fin) B.step = 0; B.act = null;
+      if(B.queued){ const q = B.queued; B.queued = null; twkFightBtn(q, true); } } }
   /* HELD: the heave against it (the mash, wearing off), free at TWK_BRAWL.mash */
   if(B.held){ B.mash = Math.max(0, B.mash - T.mashDecay*dt/1000); ow.yaw = B.held.phi;
     if(B.act && B.act.id === 'elbow' && !B.act.landed && twkActU(B.act, now) >= B.act.hit){ B.act.landed = true; const gm = R.gang.find(m => m.f && m.f.st === 'hug'); if(typeof sfxThump === "function") sfxThump(0.35); twkHugEnd(scene, now, gm); }
