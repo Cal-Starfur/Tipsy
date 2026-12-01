@@ -174,6 +174,7 @@ graph LR
 - [ ] `wi-surfside-yoga` Walk-in interior: Surfside Yoga (block 2,8 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seabreeze-fuel` Walk-in interior: Seabreeze Fuel [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seabreeze-ballroom` Walk-in interior: Seabreeze Ballroom [docs/kits/walkin-shop-recipe.md]
+- [ ] `wi-brenta-palladian-estate` Walk-in interior: Brenta Palladian Estate (Vittoria Brenta's home at the top of Sierra Vista; by the house recipe -- its garage wings are already built either side of it) (Sierra Vista top shelf, x -1014..200, y -15519..-13738 (turned: front faces east onto the motor court); deliveries already come to its door (estateAddress)) [docs/kits/walkin-house-recipe.md]
 
 ## Fleet polish (in order)
 - [?] `fp-cargobot` Fleet polish: Cargo bot. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". (parcel hatches on both flanks, pushed to main 9122db1) [test](https://claude.ai/artifact/8vSYEJ9qmc2p4dhPpbWdKC) [docs/fleet-redesign.md]
@@ -275,6 +276,7 @@ graph LR
 - [?] `m2` Open House: crosswalk for the captain, live fire on the burn prop [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=6260,20300&view=2) [docs/state/HANDOFF.md]
 - [?] `m3` KTDE: DJ side missions over the air; station van drives off [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17776,27858&view=2) [docs/state/HANDOFF.md]
 - [?] `m4` Letters on the Hill: face wash under roof edges; ranger inside her kiosk [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=29330,-800&view=2) [docs/state/HANDOFF.md]
+- [ ] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
 
 ## Needs Sir
 - [!] `x1` Fleet lock flip; garage shows big vehicle on pick; pier access for Flats players (decision) [docs/state/HANDOFF.md]

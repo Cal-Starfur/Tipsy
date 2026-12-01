@@ -2396,6 +2396,23 @@
 "status": "pending",
 "note": "after the walk-in queue",
 "group": "Custom builds"
+},
+{
+"id": "wi-brenta-palladian-estate",
+"title": "Walk-in interior: Brenta Palladian Estate (Vittoria Brenta's home at the top of Sierra Vista; by the house recipe -- its garage wings are already built either side of it)",
+"spec": "docs/kits/walkin-house-recipe.md",
+"deps": [],
+"status": "pending",
+"note": "Sierra Vista top shelf, x -1014..200, y -15519..-13738 (turned: front faces east onto the motor court); deliveries already come to its door (estateAddress)",
+"group": "Walk-in interiors: Flats shops"
+},
+{
+"id": "estate-pickup",
+"title": "Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road)",
+"spec": "Sir, 2026-12-01: \"Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town\"",
+"deps": [],
+"status": "pending",
+"group": "Fleet and missions"
 }
 ],
 "meta": {

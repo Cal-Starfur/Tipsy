@@ -8528,10 +8528,12 @@ const MISSION_MAT_SITES = [
   /* lane 3 -- the slalom weaves the whole 0..3 band (SL.rowA/rowB) and
      finishes on a customer's own mat, so its start keeps the doormat
      lane. Unchanged. */
-  /* MOVED INTO THE FLATS (2026-12-01): the run is in the live city now (CS_PLAN), down Sierra Vista's road; its rug is on the
-     pavement of the road up to the estate's gate, outside it, facing the gate (stopped on it, he is taken to the top) */
+  /* MOVED INTO THE FLATS (2026-12-01): the run is in the live city now (CS_PLAN), down Sierra Vista's road; its rug at the top, on
+     the turning circle's paving by the Brenta Palladian Estate, facing down the road (Sir: "the mission is triggered from a checkered
+     flag beacon there ... the Estate isn't tied directly to the side mission, they are near by each other"). He finds it on a delivery
+     to the estate (estateAddress); after that the gate lets him in to it any time (sierraGateAdmits) */
   { id:"cone-slalom",  name:"Cone Slalom", style:"rug", lane:3,
-    ax:3746, ay:-2000, dv:{ x:0, y:-1 }, rv:{ x:-1, y:0 } },
+    ax:1650, ay:-14582, dv:{ x:1, y:0 }, rv:{ x:0, y:-1 } },
 ];
 function buildMissionMats(){
   return MISSION_MAT_SITES.map(st => ({
@@ -15018,7 +15020,9 @@ function gpsWalkGraph(grid){
   const beach = gpsBeachNet(grid, C), beachBase = cols * rows * 4 + extra.length * 4;
   /* VETERANS MEMORIAL PARK's trail (see gpsTrailNet) after the beach's */
   const trail = gpsTrailNet(grid), trailBase = beachBase + beach.pts.length;
-  const NC = trailBase + trail.pts.length;
+  /* SIERRA VISTA's road (gpsSierraNet), after the trail's: up from the gate street to the estate's door */
+  const svn = gpsSierraNet(), svBase = trailBase + trail.pts.length;
+  const NC = svBase + svn.pts.length;
   const vx = new Float64Array(NC), vy = new Float64Array(NC);
   const live = new Uint8Array(NC);
   /* grid.classify, bucketed. classifyAt walks every street edge per
@@ -15131,6 +15135,12 @@ function gpsWalkGraph(grid){
     for(let v = 0; v < gridN; v++){ if(!live[v]) continue; const d = Math.hypot(vx[v] - px, vy[v] - py); if(d < bd){ bd = d; best = v; } }
     if(best >= 0) raw(trailBase + k, best);
   }
+  /* Sierra Vista: its road's middle line, the first point (on the gate street, below the gate) hooked to the nearest street corner */
+  svn.pts.forEach((p, k) => { vx[svBase + k] = p.x; vy[svBase + k] = p.y; live[svBase + k] = 1; });
+  for(let k = 1; k < svn.pts.length; k++) raw(svBase + k - 1, svBase + k);
+  if(svn.pts.length){ const p0 = svn.pts[0]; let best = -1, bd = 4000;
+    for(let v = 0; v < gridN; v++){ if(!live[v]) continue; const d = Math.hypot(vx[v] - p0.x, vy[v] - p0.y); if(d < bd){ bd = d; best = v; } }
+    if(best >= 0) raw(svBase, best); }
   return (grid._gpsWalk = { vx, vy, adj, segs, NC });
 }
 
@@ -15139,6 +15149,14 @@ function gpsWalkGraph(grid){
    streets and the GPS knew only pavements). The trail's runs and side paths (vetTrailOf), split where one meets another,
    as points and links; `ends` are the points only one run reaches -- where a run or side path comes out on a pavement --
    which gpsWalkGraph hooks to the nearest street corner. */
+/* SIERRA VISTA FOR THE GPS (Sir, 2026-12-01: deliveries to the Brenta Palladian Estate, the Cone Slalom at the top): the estate's road
+   from the gate street up every switchback to the turning circle and across the forecourt to the estate's door. Its own points, joined
+   in a line; gpsWalkGraph hooks its first to the city. */
+function gpsSierraNet(){
+  if(!WORLDGEN_COAST || typeof sierraGeo !== "function") return { pts: [] };
+  const S = sierraGeo(), P = S.path.map(q => ({ x: q.x, y: q.y }));
+  return { pts: [{ x: S.gate.x, y: S.gate.y + 700 }].concat(P, [{ x: EST_DROP.mat.x, y: EST_DROP.mat.y }]) };
+}
 function gpsTrailNet(grid){
   const out = { pts: [], links: [], ends: [] };
   const vt0 = typeof vetTrailOf === "function" ? vetTrailOf(grid) : null;
@@ -19438,6 +19456,25 @@ function lifeguardAddress(dateStr, runIndex, shop, from, grid){
            mat: owMatFrame(mx, my, dv, rv), matAt: { x: mx, y: my },
            door: { x: st.x - 650, y: my }, dv, rv, z: 0,
            shirt: { c: 0xf6f4ee, dk: 0xd9d5cb, tank: true }, pants: { c: 0xd8352a, dk: 0xa82620, shorts: true } };   // white tank top, red shorts
+}
+/* THE BRENTA PALLADIAN ESTATE IS AN ADDRESS (Sir, 2026-12-01: "there needs to be a delivery to the Brenta Palladian Estate"): some of
+   the orders from a shop within reach of Sierra Vista's gate go up the estate's road to the grand house at the top of it, for Vittoria
+   Brenta. The mat on the forecourt before the portico, between the urns; she comes out of the front door and across to him. The gate
+   lets him in while one is aboard (sierraGateAdmits). Built as a lifeguard's (the won timeline's path, boatCustomerPos), on the top
+   shelf's height. Its own seeded stream (day, rung, shop), so it moves no other order. */
+const EST_DROP = { reach: 12*BLOCK, share: 0.2, door: { x: -110, y: -14628 }, mat: { x: 360, y: -14628 }, who: "Vittoria Brenta" };
+function estateAddress(dateStr, runIndex, shop, from){
+  if(!WORLDGEN_COAST || !from || typeof sierraGeo !== "function") return null;
+  const S = sierraGeo(), L = S.lots.find(l => l.name === 'Brenta Palladian Estate');
+  if(!L || Math.abs(from.x - S.gate.x) + Math.abs(from.y - S.gate.y) > EST_DROP.reach) return null;
+  const rr = mulberry32(hashStr((dateStr || "") + "|estate|" + runIndex + "|" + (shop || "")));
+  if(rr() >= EST_DROP.share) return null;
+  const dv = { x: 0, y: 1 }, rv = { x: 1, y: 0 }, z = L.z;                 // rv: out of the door, east over the forecourt
+  const ax = EST_DROP.mat.x - rv.x*(T2/2), ay = EST_DROP.mat.y, D = EST_DROP.door;
+  return { id: 200, estate: true, name: "Brenta Palladian Estate", address: "Brenta Palladian Estate", area: "Sierra Vista", who: EST_DROP.who,
+           mat: owMatFrame(ax, ay, dv, rv), matAt: { x: ax, y: ay }, door: { x: D.x, y: D.y }, dv, rv, z,
+           look: () => custLook(997794),                                                          // (Vittoria: one of our people off the roster's business look -- long hair, heels, a suit)
+           path: meet => [{ x: D.x, y: D.y, z }, { x: D.x + 330, y: D.y, z }, { x: meet.x, y: meet.y, z }] };
 }
 /* PALMLINE TOWER IS AN ADDRESS (pt4c; Sir, 2026-11-17: "set up deliveries to the tower doors and 11 and 12 too"). Some of the orders from a
    shop near the tower go to it: a flat's door on floors 1-10 (the mat on the corridor's carpet in front of it, the resident stepping out to
@@ -56159,7 +56196,7 @@ function _generateRouteBody(dateStr, opts){
      no boat has the order: par the same way, plus the walk and the sand */
   let addressLifeguard = null, lgPar = 0;
   if(WORLDGEN_COAST && !addressBoat && !(opts && opts.challenge) && pickupSpot){
-    const lg = lifeguardAddress(dateStr, runIndex, pickupShopName, pickupSpot, grid);
+    const lg = lifeguardAddress(dateStr, runIndex, pickupShopName, pickupSpot, grid) || estateAddress(dateStr, runIndex, pickupShopName, pickupSpot);   // (or the Brenta Palladian Estate, up Sierra Vista: estateAddress)
     if(lg){
       addressLifeguard = lg;
       addressMat = lg.mat;
@@ -56172,7 +56209,8 @@ function _generateRouteBody(dateStr, opts){
           let L = Math.hypot(pts[0].x - pickupSpot.x, pts[0].y - pickupSpot.y);
           for(let k = 1; k < pts.length; k++) L += Math.hypot(pts[k].x - pts[k-1].x, pts[k].y - pts[k-1].y);
           L += Math.hypot(lg.mat.x - pts[pts.length - 1].x, lg.mat.y - pts[pts.length - 1].y);
-          lgPar = Math.round(L/0.088 + (pts.length - 2)*2000 + 14000);
+          lgPar = lg.estate ? Math.round(L/0.15 + 20000)                                 // (the estate: a long road but an open one -- no sand, no ramp, the switchbacks' turns in L)
+                            : Math.round(L/0.088 + (pts.length - 2)*2000 + 14000);
         }
       } catch(e){}
       if(!lgPar) lgPar = Math.round((Math.abs(lg.mat.x - pickupSpot.x) + Math.abs(lg.mat.y - pickupSpot.y))/0.088 + 24000);
@@ -56213,7 +56251,7 @@ function _generateRouteBody(dateStr, opts){
     : null;
   return stampWorldCoords({ addressMat, pickupMat, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
-           addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? "Sunset Shore" : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order,
+           addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? (addressLifeguard.area || "Sunset Shore") : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order,
            parMs: addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs, dateStr, runIndex,
            pickupShopReq: (_named && _named.name) || null  });
 }
@@ -137617,12 +137655,12 @@ class WorldScene extends Phaser.Scene {
        down the ramp -- the boat's handoff, on the beach */
     const lg = this.route && this.route.addressLifeguard;
     if(lg){
-      this.addrDoorPos = { x: lg.door.x, y: lg.door.y, z: 0 };
+      this.addrDoorPos = { x: lg.door.x, y: lg.door.y, z: lg.z || 0 };
       this.addrDoorDV = lg.dv; this.addrDoorRV = lg.rv;
       this.addrDoorUX = lg.door.x; this.addrDoorUY = lg.door.y; this.addrDoorCenterX = 0;
       this.addrCustSeed = (lg.id*7919 ^ 0x4c75) >>> 0;
       if(Math.abs(lg.matAt.x - this.camX) + Math.abs(lg.matAt.y - this.camY) < span + 400){
-        vq.push({ depth: lg.matAt.x + lg.matAt.y - 2*T2 - 20, fn: (g) => this.drawMatQuad(g, lg.matAt.x, lg.matAt.y, lg.dv, lg.rv, 0, 0.8) });
+        vq.push({ depth: lg.matAt.x + lg.matAt.y - 2*T2 - 20, fn: (g) => this.drawMatQuad(g, lg.matAt.x, lg.matAt.y, lg.dv, lg.rv, 0, (lg.z || 0) + 0.8) });   // (z: the estate's, up on its shelf)
         const cp = this.boatCustomerPos(lg);
         if(cp) vq.push({ depth: cp.x + cp.y, fn: (g, t2) => this.drawBoatCustomer(g, lg, t2) });
       }
@@ -142964,29 +143002,32 @@ class WorldScene extends Phaser.Scene {
           this._xrayPropCache.set(_mk, _mhid);
         }
       }
+      const _mz = _mm.id === "cone-slalom" ? csZ(_mm.mat.x, _mm.mat.y) : 0;   // (the Cone Slalom's rug is up on Sierra Vista's top shelf)
       hazVQ.push({ depth: _mdep,
                    fn:(gg,tt)=>{
                      const lg = layerFor(_mm.mat.x, _mm.mat.y);
                      const base = () => (_mm.id === "pickup" && _mm.shop)
                        ? this.drawPickupBay(lg, _mm.ax, _mm.ay, _mm.dv, _mm.rv, _mm.shop)
-                       : this.drawMatAt(lg, _mm.ax, _mm.ay, _mm.dv, _mm.rv, 0, 0, _mm.style);
+                       : this.drawMatAt(lg, _mm.ax, _mm.ay, _mm.dv, _mm.rv, 0, _mz, _mm.style);
                      if(!_mhid){
                        base();
-                       this.drawMatHighlight(this.g, _mm.ax, _mm.ay, _mm.dv, _mm.rv, 0, 0, _hl, tt);
+                       this.drawMatHighlight(this.g, _mm.ax, _mm.ay, _mm.dv, _mm.rv, 0, _mz, _hl, tt);
                      } else {
                        /* the rug ghosts teal; its targeting ring keeps its own
                           colours on the ghost layer, over the building */
                        this.xrayMirror(base);
-                       this.drawMatHighlight(this.gXProp, _mm.ax, _mm.ay, _mm.dv, _mm.rv, 0, 0, _hl, tt);
+                       this.drawMatHighlight(this.gXProp, _mm.ax, _mm.ay, _mm.dv, _mm.rv, 0, _mz, _hl, tt);
                      }
                    } });
-      queueBeacon(_mm.mat.x, _mm.mat.y, _mm.id === "pickup" && _mm.shop ? beaconIconOf(_mm.shop) : _mm.id === "cone-slalom" ? "racing" : "flag");
+      queueBeacon(_mm.mat.x, _mm.mat.y, _mm.id === "pickup" && _mm.shop ? beaconIconOf(_mm.shop) : _mm.id === "cone-slalom" ? "racing" : "flag",
+                  _mz ? { s: 1, a: 1, dz: _mz, spin: 0, shA: 1, shX: _mm.mat.x, shY: _mm.mat.y, sz: _mz } : undefined);
     }
     /* ...and the door, while an order is aboard */
     {
       const am = r.addressTower ? r.addressTower.street : r.addressMat;
-      if(this.mode === "delivery" && am && Number.isFinite(am.x) && this.visProp("chargestation", am.x, am.y))
-        queueBeacon(am.x, am.y, "house");
+      const _az = r.addressLifeguard && r.addressLifeguard.estate ? r.addressLifeguard.z || 0 : 0;   // (the Brenta Palladian Estate's, up on its shelf)
+      if(this.mode === "delivery" && am && Number.isFinite(am.x) && this.visProp("chargestation", am.x, am.y, _az))
+        queueBeacon(am.x, am.y, "house", _az ? { s: 1, a: 1, dz: _az, spin: 0, shA: 1, shX: am.x, shY: am.y, sz: _az } : undefined);
     }
     if(_heart && this.visProp("chargestation", _heart.x, _heart.y)){
       /* its bay, sorted at its near edge like a pickup's rug (see NEAREST
@@ -164196,13 +164237,15 @@ class WorldScene extends Phaser.Scene {
         this.wonApproachDist = dist;
         /* A RESIDENT OF PALMLINE TOWER MEETS HIM FACE TO FACE (CLAUDE.md, "People who talk to Tipsey"): not in front of him between him and
            their door (he hid them), but beside him along the corridor, side by side across the screen, each turned to the other */
-        const twM = this.route && this.route.addressTower;
+        const twM = this.route && this.route.addressTower, esM = this.route && this.route.addressLifeguard && this.route.addressLifeguard.estate;
+        if(esM){ this.wonMeet = { x: this.botX - 50, y: this.botY + 50 };          // (Vittoria Brenta beside him across the screen, at his depth, both faces showing)
+          this.wonMeetTh = Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x) - Math.PI/2; }
         if(twM){ const sd = twM.side || 1;
           this.wonMeet = twM.doorway ? { x: twM.doorway.x, y: twM.doorway.y } : { x: this.botX + 66*sd, y: this.botY - 4 };
           this.wonMeetTh = Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x) - Math.PI/2; }
       }
       /* (...and he turns to them as they come up: meetTick's turn, for the moments the win holds him) */
-      if(this.state === "won" && this.route && this.route.addressTower && this.wonMeet && this.ow && (this.wonOutFrac || 0) > 0.4){
+      if(this.state === "won" && this.route && (this.route.addressTower || (this.route.addressLifeguard && this.route.addressLifeguard.estate)) && this.wonMeet && this.ow && (this.wonOutFrac || 0) > 0.4){
         const want = Math.atan2(this.wonMeet.y - this.botY, this.wonMeet.x - this.botX);
         this.ow.yaw += walkinAng(want - this.ow.yaw)*Math.min(1, dt/220);
       }
@@ -180128,9 +180171,11 @@ function slalomMapSelectOld(){
    want to make it run in our new world. its the same idea but we have new stearing and we have new ramps we can use") ====================
    The old run (tpSlalomOn, below) swapped the live city for the frozen SL_SEED_DATE route, turned free driving off and ran the lane
    runner. This one is played in the live city, on Tipsey's own steering (owStep), with the jump kit's ramps (JUMP_PRESETS, owJumpTick):
-     the rug    the Cone Slalom's own (MISSION_MAT_SITES): on the pavement of the road up to Sierra Vista's gate, outside it.
-                Stopped on it, he is taken to the top of the estate (the turning circle) and held for 3-2-1-GO; the gate admits him
-                while the run is up (sierraGateAdmits) and the residents' cars keep off the estate's road (trafficNearPoint)
+     the rug    the Cone Slalom's own (MISSION_MAT_SITES), its checkered racing-flag beacon over it: at the top of Sierra Vista, on
+                the turning circle's paving beside the Brenta Palladian Estate (not the estate's: only near it). He first gets up there
+                on a delivery to the estate (estateAddress: the gate admits an order for it); once he has stood on the rug the gate
+                lets him back up any time (sierraGateAdmits, localStorage tpCsSeen). Stopped on it: 3-2-1-GO, and while the run is up
+                the residents' cars keep off the estate's road (trafficNearPoint)
      the run    down every switchback of the estate's road (Sir's drawing, 2026-12-01), kerb to kerb, at race pace (csPhys:
                 CS_PLAN.vMul): a kicker off the line, gates all the way down -- a slalom flag each, set alternately left and right
                 of the middle, passed round its outside (red on its left, blue on its right): a weave -- and on two of the shelves a ramp and its cone fence
@@ -180146,10 +180191,10 @@ const CS_PLAN = {
      and "we can now let the course go into the street"): on the road itself, kerb to kerb, from the turning circle at the top
      down every switchback to just inside the gate. path: the road's middle line, corner to corner (sierraGeo's own path,
      reversed: downhill). Each leg's frame: u = p.a (along), v = p.r - k (across, r the right of a: y runs down) */
-  path: [{ x: 1500, y: -14628 }, { x: 7636, y: -14628 }, { x: 7636, y: -11132 }, { x: 0, y: -11132 }, { x: 0, y: -7636 },
+  path: [{ x: 1650, y: -14628 }, { x: 7636, y: -14628 }, { x: 7636, y: -11132 }, { x: 0, y: -11132 }, { x: 0, y: -7636 },
          { x: 7636, y: -7636 }, { x: 7636, y: -4692 }, { x: 3128, y: -4692 }, { x: 3128, y: -3700 }],
   half: 368,                                                       // the road, kerb to kerb
-  start: { x: 1500, y: -14628, yaw: 0 },
+  start: { x: 1650, y: -14628, yaw: 0 },                          // the rug: on the turning circle's paving, facing down the road
   /* the gates (Sir, 2026-12-01: "the idea of the slalom gates is to go left and right of the color not through the middle"):
      one slalom flag each, set alternately left and right of the middle line by `swing`, and passed on its OUTSIDE -- a RED
      flag (left of the middle) on its left, a BLUE (right of it) on its right -- so he weaves round them; every `every` along a
@@ -180243,6 +180288,7 @@ function csStart(scene){
   owStandUpAt(scene, S.x, S.y, S.yaw);
   scene.ow.rescue = null; scene.ow.jump = null; scene.ow.jumpZ = 0; scene.ow._ramp = null;
   CS.cones = csBuild(); _csJumpObjs = null;
+  try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
   CS.stage = 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -184269,7 +184315,15 @@ const SV_GATE = { w:0, e:0, leaving:false, g:{ mode:'booth', x:0, y:0, th:Math.P
    and the guard stays in the booth. The first gameplay effect that switch
    has ever had, so the step says so on screen when it lets him in. The
    real rule -- an order for a Sierra Vista address -- goes here later. */
-function sierraGateAdmits(scene){ return !!OW_DBG || (typeof csShown === "function" && csShown()); }   // (and while the Cone Slalom's run is up: its course ends inside the gate)
+function sierraGateAdmits(scene){
+  if(OW_DBG || (typeof csShown === "function" && csShown())) return true;      // (and while the Cone Slalom's run is up: its course ends inside the gate)
+  /* AN ORDER FOR THE BRENTA PALLADIAN ESTATE aboard (estateAddress): the guard expects him */
+  const r = scene && scene.route;
+  if(scene && scene.mode === "delivery" && r && r.addressLifeguard && r.addressLifeguard.estate) return true;
+  /* and once he has found the Cone Slalom up there, he's on the list: back to it any time */
+  try { if(localStorage.getItem("tpCsSeen") === "1") return true; } catch(e){}
+  return false;
+}
 /* (his walk the street's, his run a jog -- the census, 2026-10-30: 0.14 and 0.5, the legs far behind; they keep pace now) */
 const SV_GUARD_R = 26, SV_GUARD_RUN = 0.22, SV_GUARD_WALK = PEOPLE_WALK_V;
 function sierraGateStep(scene, dt){
@@ -190964,8 +191018,8 @@ const TP_SIDE_MISSIONS = [
     desc:"Down Sierra Vista's switchbacks at race pace: weave the flags (red: pass on its left, blue: on its right), hop the kicker, jump the ramps over the cone fences.",
     card:"down Sierra Vista: through the gates, over the ramps",
     par:"Beat par for Slalom Master",
-    status:"playable", trophyId:"slalom-master", icon:"cone", place:"Sierra Vista, The Flats",
-    note:"Stop on the rug by the gate to start. Wrong side or a flag down: +2s." },
+    status:"playable", trophyId:"slalom-master", icon:"cone", place:"Top of Sierra Vista, The Flats",
+    note:"Its checkered flag is at the top of Sierra Vista, by the Brenta Palladian Estate. Residents only: a delivery to the estate gets you past the gate." },
   { id:"new-sweater-city", name:"New Sweater City", desc:"", status:"comingSoon" },
   { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
   { id:"challenge-1", name:"???", desc:"Challenge routes are on the way.", status:"comingSoon" },
