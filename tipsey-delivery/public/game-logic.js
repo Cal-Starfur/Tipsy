@@ -23085,7 +23085,7 @@ const ARC_GAMES = [
   { id: 'skee',  a: 6095, b: 530,  r: 100, yaw: -Math.PI/2, name: 'SKEE-BALL',  run: d => skeeGame(d) },
   { id: 'claw',  a: 5700, b: 1270, r: 80,  yaw: -Math.PI/2, name: 'GRAB IT',    run: d => clawGame(d) },
   { id: 'moto',  a: 6710, b: 1250, r: 100, yaw: Math.PI,    name: 'MOTO RUSH',  run: d => motoGame(d) },
-  { id: 'wormhole', a: 6680, b: 910, r: 90, yaw: -Math.PI/2, name: 'SPACE CATS', run: d => wormholeGame(d) } ];   // (at the cruiser's tail on its pad, in the camera's sight, facing in: SPACE CATS, the ride)   // (beside the blue bike: both are ridden)   // (the claw machine nobody's at: a kid stands at CLAW)   // (the middle lane, the one nobody's playing)   // (beside the blue machine: its front is up against the arcade's glass)
+  { id: 'wormhole', a: 6680, b: 726, r: 250, face: true, yaw: -Math.PI/2, name: 'SPACE CATS', run: d => wormholeGame(d) } ];   // (anywhere round the cruiser's pad, any side -- Sir, 2026-12-01: "can we get that same thing approaching from the side"; face: he turns to the ship from where he is)   // (beside the blue bike: both are ridden)   // (the claw machine nobody's at: a kid stands at CLAW)   // (the middle lane, the one nobody's playing)   // (beside the blue machine: its front is up against the arcade's glass)
 /* ==================== SPACE CATS IN THE ARCADE (Sir, 2026-11-30: "The game is called Space Cats"; "this is the game i was building before this one we
    need it in the arcade ... can we get it featured in the arcade?") ====================
    Its own game, whole and unchanged: game/arcade/space-cats.html is the source, carried here as one string (KEPHARA_SRC, rebuilt from
@@ -23149,7 +23149,7 @@ function buckOpen(scene, g){
   BUCK.open = true;
   if(BUCK.ask) BUCK.ask.classList.remove('show');
   const ow = scene.ow;
-  if(ow){ ow.vel = 0; ow.yaw = g.yaw; }   // facing the machine
+  if(ow){ ow.vel = 0; if(g.face){ const P = gothW(g.a, g.b); ow.yaw = Math.atan2(P.y - ow.py, P.x - ow.px); } else ow.yaw = g.yaw; }   // facing the machine (g.face: toward its middle, from wherever he came up)
   scene.throttle = 0;
   try { game.loop.sleep(); } catch(e){}
   BUCK.game = g.run(() => {
