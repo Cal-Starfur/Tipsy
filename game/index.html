@@ -123337,8 +123337,9 @@ function twkTick(scene, ow){
           if(R.cab && X.sg){ if(X.sg === DRIVER_B) R.cab.drv = null; else R.cab.pas = null; }
           if(k < 1){ busy = true; const e = k*k*(3 - 2*k), P = X.pts; let L = 0; const seg = []; for(let i = 1; i < P.length; i++){ const q = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); seg.push(q); L += q; }
             let dd = e*L, i = 0; while(i < seg.length - 1 && dd > seg[i]){ dd -= seg[i]; i++; } const A = P[i], B = P[i + 1], f = seg[i] ? Math.min(1, dd/seg[i]) : 1;
-            m.x = A.x + (B.x - A.x)*f; m.y = A.y + (B.y - A.y)*f; m.th = Math.atan2(B.y - A.y, B.x - A.x); m.mv = true; m.on = true; }
-          else m.exit = null; });
+            m.x = A.x + (B.x - A.x)*f; m.y = A.y + (B.y - A.y)*f; m.th = Math.atan2(B.y - A.y, B.x - A.x); m.mv = true; m.on = true;
+            if(!X.sg) m.fp = k < 0.7 ? TWK_STOOP : null; }   // (the one from the back: stooped till he is out of the doorway)
+          else { if(!X.sg) m.fp = null; m.exit = null; } });
         if(R.cab && !busy){ R.cab.shut = R.cab.shut || now; const k2 = Math.min(1, (now - R.cab.shut)/TWK_BOARD.shutMs); R.cab.door = R.cab.doorP = 1 - k2*k2*(3 - 2*k2); if(k2 >= 1) R.cab = null; } }
       R.gang.forEach(m => {
         if(m.exit) return;
@@ -123511,8 +123512,8 @@ function twkBoard(scene, now, dt){
         if(r.via.length){ if(twkStepOn(scene, m, r.via[0].x, r.via[0].y, TWK_CFG.jogV, dt)) r.via.shift(); }
         else { R.ignoreVan = true; const at = twkStepOn(scene, m, Tl.out.x, Tl.out.y, TWK_CFG.jogV, dt); R.ignoreVan = false; if(at){ r.ph = 'step'; r.t = now; r.from = { x: m.x, y: m.y }; } } }
       else if(r.ph === 'step'){ const k = sm((now - r.t)/500), q = { x: Tl.out.x + (Tl.in.x - Tl.out.x)*0.5, y: Tl.out.y + (Tl.in.y - Tl.out.y)*0.5 };
-        m.x = r.from.x + (q.x - r.from.x)*k; m.y = r.from.y + (q.y - r.from.y)*k; m.th = Math.atan2(q.y - r.from.y, q.x - r.from.x); m.mv = true;
-        if(k >= 1){ m.on = false; m.mv = false; r.ph = 'in'; r.t = now; } }
+        m.x = r.from.x + (q.x - r.from.x)*k; m.y = r.from.y + (q.y - r.from.y)*k; m.th = Math.atan2(q.y - r.from.y, q.x - r.from.x); m.mv = true; m.fp = k > 0.25 ? TWK_STOOP : null;   // (ducking in under the roof)
+        if(k >= 1){ m.on = false; m.mv = false; m.fp = null; r.ph = 'in'; r.t = now; } }
       continue; }
     const pts = DW.path.map(q => twkDoorPt(r.sg, q)), out = pts[4];
     if(r.ph === 'walk'){
@@ -123544,6 +123545,9 @@ function twkTipInVan(scene, g, b){
 }
 /* THE ONE IN THE BACK, AT THE SIDE DOOR AS IT SLIDES OPEN (Sir, 2026-12-01: "the guy that gets out of the side door just appears can we have him
    there as the door opens?"): standing in the load bay just inside the doorway, seen through it as it opens -- then he steps out (the pop's exit) */
+/* STOOPED UNDER THE VAN'S ROOF (Sir, 2026-12-01: "he needs to not stand straight up in the van to walk out he needs to mind the height of the van"):
+   bent at the waist, knees given, head down -- in the load bay and through its doorways, in or out */
+const TWK_STOOP = { waist: 0.75, drop: 20, legs: [[0.45, 0.75], [0.25, 0.6]], lift: [0.35, 0.35], bend: [0.7, 0.7], headTilt: 0.25 };
 function twkSideDoorAt(f){ const D = TWK.door, hw = CARC.wid/2; return D ? { x: D.ix + D.n.x*(hw - 14) + D.T.x*f, y: D.iy + D.n.y*(hw - 14) + D.T.y*f } : null; }
 function twkSideManIn(scene, g, b){
   const R = TWK; if(R.stage !== 'pop' || !R.door || !R.lurk || !R.plan) return;
@@ -123552,7 +123556,7 @@ function twkSideManIn(scene, g, b){
   const q = twkSideDoorAt(18), L = twkLook(1, R.lurk.d), k = Math.max(0, Math.min(1, (R.slide - 0.55)/0.45)), e = k*k*(3 - 2*k), th = k <= 0 ? Math.atan2(D.T.y, D.T.x) : Math.atan2(D.n.y, D.n.x);   // (sat facing forward; up, he turns to the door)
   const x = seat.x + (q.x - seat.x)*e, y = seat.y + (q.y - seat.y)*e, sitting = k <= 0;
   scene.drawPersonHull(g, x, y, b.z, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, sitting ? 0 : walkAt(x, y, 1.3), !sitting && k < 1, 0, 0, null, L.uniform, false,
-    sitting ? { sit: 30, legs: null, lift: [0.15, 0.15], bend: [0.6, 0.6] } : null);
+    sitting ? { sit: 30, legs: null, lift: [0.15, 0.15], bend: [0.6, 0.6] } : TWK_STOOP);   // (up off the seat, stooped under the roof)
 }
 /* THE VAN'S TAIL (its rear doors: where he goes in on the street): out -- just off its rear, where the carriers set him in; back -- a step further
    back, the way up to it straight in; in -- inside the load bay; side -- the third one, beside the open doors, holding one */
