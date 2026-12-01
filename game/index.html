@@ -3914,7 +3914,7 @@ function gideonPartsOf(id){
 const GD_FRAMES = {
   stock:    {},
   ironclad: { torsoW: 1.08, torsoD: 0.82, hipW: 1.2, armW: 0.78, legW: 0.7, headR: 0.7, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
-  silkline: { torsoW: 0.82, torsoD: 0.8, hipW: 1.2, armW: 0.78, legW: 0.62, headR: 0.86, legH: 1.15, torsoH: 0.82 },   // (slim, the legs apart, as drawn -- Sir, 2026-12-01)    // (the home robot in its knit suit)
+  silkline: { torsoW: 0.82, torsoD: 0.8, hipW: 1.2, armW: 0.78, legW: 0.62, headR: 0.95, legH: 1.15, torsoH: 0.82 },   // (slim, the legs apart, as drawn -- Sir, 2026-12-01)    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.5, armW: 1.25, legW: 1.12, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
   barrel:   { torsoW: 0.7, torsoD: 0.68, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
   stilt:    { torsoW: 1.0, torsoD: 0.9, hipW: 1.3, armW: 0.62, legW: 0.45, headR: 0.95, legH: 1.55, torsoH: 0.62 }   // (longer legs, a squarer box -- Sir, 2026-12-01)      // (the walker: a box on bird legs)
@@ -3936,7 +3936,7 @@ const GD_PALETTE = {
   stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
 };
 const GD_HEAD = {
-  silkline: { hx: 0.92, hy: 1.06, kc: 0.8, top: 0.8 },   // (rounder on top, not pointed)     // (a smooth hooded egg)
+  silkline: { hx: 0.82, hy: 0.98, kc: 0.72, top: 0.74 },   // (a tall rounded hood, narrower at the chin, as drawn)     // (a smooth hooded egg)
   noggin:   { hx: 1.04, hy: 1.0, kc: 0.62, top: 0.34, sphere: true },   // (a ball: GD_HEAD sphere -- its girth a circle's up its height, smooth, not a jaw and a crown: Sir, 2026-12-01, "round and friendly")      // (a big round ball)
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
@@ -144240,7 +144240,7 @@ class WorldScene extends Phaser.Scene {
         const band = (a0, a1, z0b, z1b, col, lift) => { for(let a = a0; a < a1 - 1e-6; a += 0.2){ const b = Math.min(a1, a + 0.2); if(hSeen((a + b)/2)) patch(hP, [[a, z1b], [b + 0.01, z1b], [b + 0.01, z0b], [a, z0b]], col, lift); } };
         const disc = (an, z, rad, col, lift, al) => { if(hSeen(an)) patch(hP, ell(an, z, rad/ar, rad, 20, 2), col, lift, al); };
         const ring = (an, z, r0, r1, col, lift) => { if(!hSeen(an)) return; const o = ell(an, z, r1/ar, r1, 24, 2), i = ell(an, z, r0/ar, r0, 24, 2); for(let k = 0; k < 24; k++){ const j = (k + 1) % 24; patch(hP, [o[k], o[j], i[j], i[k]], col, lift); } };
-        if(FT === 'shield'){ const zA = hz0 + 1.2, zB = hz1 - 1.2, wP = sq((zA + zB)/2, (zB - zA)/2, 1.2, 2.6);      // (Silkline: a dark shield from the chin to the crown, no eyes)
+        if(FT === 'shield'){ const zA = hz0 + 1.2, zB = hz1 - 0.4, wP = sq((zA + zB)/2, (zB - zA)/2, 1.12, 2.3);   // (an oval shield inside the hood, a rim of knit round it -- as drawn)      // (Silkline: a dark shield from the chin to the crown, no eyes)
           hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3 });
           if(hSeen(0)){ patch(hP, [[-0.85, zB - 2.5], [-0.55, zB - 2.5], [-0.8, zA + 4], [-0.98, zA + 4]], 0xffffff, 0.45, 0.13); patch(hP, [[-0.32, zB - 3], [-0.22, zB - 3], [-0.38, zA + 6], [-0.46, zA + 6]], 0xffffff, 0.45, 0.07); } }
         else if(FT === 'sensor'){ hSurf(z => -1.15, z => 1.15, ez - 1.6, ez + 1.6, SC, { lift: 0.3 }); band(-0.6, 0.6, ez - 0.35, ez + 0.35, mixc(RB.eye, RB.screen, 0.5), 0.42); }   // (Bareframe: a dark sensor strip, no face)
