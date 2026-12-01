@@ -121219,7 +121219,13 @@ function twkBoard(scene, now, dt){
     done = false;
     if(!r.sg){   // (in at the rear doors, after Tipsey: up to the doorway, a step in)
       rearIn = false;
-      if(r.ph === 'walk'){ const at = twkStepOn(scene, m, Tl.out.x, Tl.out.y, TWK_CFG.jogV, dt); if(at){ r.ph = 'step'; r.t = now; r.from = { x: m.x, y: m.y }; } }
+      /* (round its corner, not along its side: a step off the tail's corner on his own side first, then up to the doors -- the doors' spot is
+         against the van, so the last step only takes no notice of it: he stuck outside, Sir 2026-12-01) */
+      if(r.ph === 'walk'){
+        if(!r.via){ const P = R.plan.P, T = Tl.T, n = Tl.n, hl = CARC.len/2, hw = CARC.wid/2, b = (m.x - P.x)*n.x + (m.y - P.y)*n.y, a = (m.x - P.x)*T.x + (m.y - P.y)*T.y, sb = b >= 0 ? 1 : -1;
+          r.via = a > -hl - 40 ? [{ x: P.x + T.x*(-hl - 70) + n.x*sb*(hw + 40), y: P.y + T.y*(-hl - 70) + n.y*sb*(hw + 40) }] : []; }
+        if(r.via.length){ if(twkStepOn(scene, m, r.via[0].x, r.via[0].y, TWK_CFG.jogV, dt)) r.via.shift(); }
+        else { R.ignoreVan = true; const at = twkStepOn(scene, m, Tl.out.x, Tl.out.y, TWK_CFG.jogV, dt); R.ignoreVan = false; if(at){ r.ph = 'step'; r.t = now; r.from = { x: m.x, y: m.y }; } } }
       else if(r.ph === 'step'){ const k = sm((now - r.t)/500), q = { x: Tl.out.x + (Tl.in.x - Tl.out.x)*0.5, y: Tl.out.y + (Tl.in.y - Tl.out.y)*0.5 };
         m.x = r.from.x + (q.x - r.from.x)*k; m.y = r.from.y + (q.y - r.from.y)*k; m.th = Math.atan2(q.y - r.from.y, q.x - r.from.x); m.mv = true;
         if(k >= 1){ m.on = false; m.mv = false; r.ph = 'in'; r.t = now; } }
@@ -121232,7 +121238,7 @@ function twkBoard(scene, now, dt){
         r.via = sOut === sMe ? [] : [{ x: P.x + T.x*(hl + 40) + n.x*sMe*(hw + 40), y: P.y + T.y*(hl + 40) + n.y*sMe*(hw + 40) }, { x: P.x + T.x*(hl + 40) + n.x*sOut*(hw + 40), y: P.y + T.y*(hl + 40) + n.y*sOut*(hw + 40) }]; }
       const tgt = r.via.length ? r.via[0] : out, at = r.via.length ? twkStepOn(scene, m, tgt.x, tgt.y, TWK_CFG.jogV, dt) : null;
       if(r.via.length){ if(at) r.via.shift(); }
-      else { const w = twkAround(m, out.x, out.y), at2 = twkStepOn(scene, m, w.x, w.y, TWK_CFG.jogV, dt);
+      else { const w = twkAround(m, out.x, out.y); R.ignoreVan = true; const at2 = twkStepOn(scene, m, w.x, w.y, TWK_CFG.jogV, dt); R.ignoreVan = false;
         if(at2 && w.x === out.x && w.y === out.y){ r.ph = 'open'; r.t = now; m.mv = false; } } }
     else if(r.ph === 'open'){ if(now - r.t > TWK_BOARD.openMs){ r.ph = 'step'; r.t = now; } }
     else if(r.ph === 'step'){ const k = sm((now - r.t)/TWK_BOARD.inMs), path = pts.slice().reverse(); let L = 0; const seg = []; for(let i = 1; i < path.length; i++){ const q = Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y); seg.push(q); L += q; }
@@ -122570,7 +122576,7 @@ function twkJunkSolid(x, y, r){
 function twkSolidAt(x, y, r){
   const R = TWK, Lr = TWK._lurks, hit = (P, fd) => { if(Math.abs(x - P.x) + Math.abs(y - P.y) > CARC.len + r + 40) return false; const ap = carAxisPoint(P, fd, x, y); return Math.hypot(x - ap.x, y - ap.y) < CARC.wid/2 + r; };
   const blk = P => ({ x0: P.x - 150, x1: P.x + 150, y0: P.y - 150, y1: P.y + 150, cx: P.x, cy: P.y, type: 'commercial', twkVan: true });
-  if(R.plan && R.stage !== 'away' && !R.inGarage && !(R.stage === 'held' && R.hsub === 'drive') && hit(R.plan.P, R.plan.fd)) return blk(R.plan.P);
+  if(R.plan && !R.ignoreVan && R.stage !== 'away' && !R.inGarage && !(R.stage === 'held' && R.hsub === 'drive') && hit(R.plan.P, R.plan.fd)) return blk(R.plan.P);   // (ignoreVan: the last step up to its own door, twkBoard)
   if(Lr) for(const L of Lr.list) if(L !== R.lurk && hit(L.plan.P, L.plan.fd)) return blk(L.plan.P);
   if(twkJunkSolid(x, y, r)) return blk({ x, y });                                // (the junk in their yard)
   return null;
