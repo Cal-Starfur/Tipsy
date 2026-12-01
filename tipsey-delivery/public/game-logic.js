@@ -154045,7 +154045,7 @@ class WorldScene extends Phaser.Scene {
            dark space we dont see inside": the roof's underside, the far wall, the end wall that faces the eye (the bulkhead behind the cab or the rear
            doors' inside), the ribbed floor -- cut to the doorway; then what is in it, data.bayInside or data.rearInside (g clipped)) */
         { const op = [P(aS0 - d, fb*1.001, s0), P(aS0, fb*1.001, s0), P(aS0, fb*1.001, s1), P(aS0 - d, fb*1.001, s1)], gc = clipGraphics(g, op), QC = (pts, c) => this.quadOn(gc, pts, c);
-          const z0 = cz + 8, z1 = hR - 4, ab = -hl + 2*hl*0.62, iw = hw*0.9, fw = -nearB*iw;
+          const z0 = kind === 'tweakervan' ? cz + V.sill + 2 : cz + 8, z1 = hR - 4, ab = -hl + 2*hl*0.62, iw = hw*0.9, fw = -nearB*iw;   // (theirs: the floor flush with the sill, so the feet of anyone stood in the doorway show -- Sir 2026-12-01)
           QC(op, 0x17181b);
           QC([P(-hl, -iw, z1), P(ab, -iw, z1), P(ab, iw, z1), P(-hl, iw, z1)], 0x18191c);                       // the roof
           QC([P(-hl, fw, z0), P(ab, fw, z0), P(ab, fw, z1), P(-hl, fw, z1)], 0x34383e);                          // the far wall
