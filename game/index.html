@@ -34511,10 +34511,12 @@ const LC_FAMILY = (() => {
    Rui. Walkin kit hooks (walkinLife browseNext / pose / drawState); Tiago carries a tray of cups */
 /* A THING STOOD ON A FIXTURE BUILT IN RUNS (runPiece along a, from A0 to A1 in runs of about RUN, keyed down its middle line): how much depth
    (its z) it takes, keyed at (a, the middle line), to sort just after the last run its footprint [f0, f1] lies on -- and no further, so
-   whoever stands beside the fixture past it still sorts by their own place (W28; the order audit, 2026-11-19) */
-function lcOnZ(A0, A1, RUN, f0, f1, a){
+   whoever stands beside the fixture past it still sorts by their own place (W28; the order audit, 2026-11-19).
+   start: the runs are keyed at their stretch's START (runPiece's keyStart), not its middle -- keyed past the middle, the thing sorted half a run
+   too late, after whoever works at the fixture (Cove Locksmith's engraver over Petra's head, 2026-12-01) */
+function lcOnZ(A0, A1, RUN, f0, f1, a, start){
   const n = Math.max(1, Math.ceil((A1 - A0)/RUN - 1e-9)); let m = -1e9;
-  for(let k = 0; k < n; k++){ const s0 = A0 + (A1 - A0)*k/n, s1 = A0 + (A1 - A0)*(k + 1)/n; if(s1 > f0 && s0 < f1) m = Math.max(m, (s0 + s1)/2); }
+  for(let k = 0; k < n; k++){ const s0 = A0 + (A1 - A0)*k/n, s1 = A0 + (A1 - A0)*(k + 1)/n; if(s1 > f0 && s0 < f1) m = Math.max(m, start ? s0 : (s0 + s1)/2); }
   return Math.max(0, m - a) + 1;
 }
 const LC_SHELVES = ['beans', 'retail'];
@@ -88868,7 +88870,7 @@ function houseCanopy(fn){
         for(let k = 0; k < 4; k++){ const d0 = B0 + 6 + k*(B1 - B0 - 12)/4, d1 = d0 + (B1 - B0 - 12)/4 - 4; S(A1 + 0.3, d0, d1, 10, 72, grnD); S(A1 + 0.4, d0 + 2, d1 - 2, 12, 70, grnL); S(A1 + 0.5, d1 - 6, d1 - 4, 40, 50, brass); }
         box(A0, A1 + 3, B0 - 2, B1 + 2, zT - 6, zT, oakT, oak, oakS);
       }, { alongB: true, keyStart: true, run: 45 });
-      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, 45, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, 45, fp[2], fp[3], ob, true), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
       /* the key cutter: its grey base; the cutter's wheel at the back, its guard; the carriage of two vices toward Marek, a blank in each; the
          lever to him, its red knob */
       on(140, [6, 50, 124, 156, 120], () => { box(8, 42, 126, 154, zT, zT + 10, '#9aa4ae', '#8a949e', '#7a848e');
@@ -88938,7 +88940,7 @@ function houseCanopy(fn){
           S(A1 + 0.3, d0, d1, z0, z0 + 14, grnD); S(A1 + 0.4, d0 + 1.2, d1 - 1.2, z0 + 1.2, z0 + 12.8, grnL); S(A1 + 0.5, (d0 + d1)/2 - 2, (d0 + d1)/2 + 2, z0 + 6, z0 + 8, brass); }
         box(A0, A1 + 3, B0 - 2, B1 + 2, zT - 6, zT, oakT, oak, oakS);
       }, { alongB: true, keyStart: true, run: 45 });
-      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, 45, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, 45, fp[2], fp[3], ob, true), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
       /* the vice: its blue body bolted down, the fixed jaw, a mortice lock's brass case held on edge, the moving jaw, the screw and its bar */
       on(406, [14, 50, 390, 422, zT + 34], () => { box(18, 40, 394, 418, zT, zT + 6, '#3a5a8a', '#2e4a72', '#22385a');
         box(20, 26, 396, 416, zT + 6, zT + 20, '#3a5a8a', '#2e4a72', '#22385a');
