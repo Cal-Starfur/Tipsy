@@ -160936,7 +160936,10 @@ class WorldScene extends Phaser.Scene {
     const key = kind + "|" + ci + "|" + bi + "|" + pi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "") + (bt || bgx || bgy ? "|b" + bt + "," + bgx + "," + bgy : "");
     let e = ts.map.get(key);
     if(!e){
-      if(bc.budget <= 0) return false;
+      /* (past the budget a car on or near the view is painted all the same -- drawn live instead it cost as much every frame until a
+         frame had room, Sir 2026-12-01: "no live"; one off the view waits, live as before) */
+      if(bc.budget <= 0){ const A0 = this.W(x, y, z || 0), m = 300;
+        if(A0.x < -m || A0.y < -m || A0.x > this.vpW() + m || A0.y > this.vpH() + m) return false; }
       const t0 = performance.now();
       this._tspPainting = true;
       let p;
