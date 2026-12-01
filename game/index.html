@@ -182022,7 +182022,7 @@ function csStart(scene){
   const S = CS_PLAN.start;
   owStandUpAt(scene, S.x, S.y, S.yaw);
   scene.ow.rescue = null; scene.ow.jump = null; scene.ow.jumpZ = 0; scene.ow._ramp = null;
-  CS.cones = csBuild(); _csJumpObjs = null;
+  CS.cones = csBuild(); _csJumpObjs = null; csRivalReset();
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
   CS.stage = 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
@@ -182062,6 +182062,7 @@ function csTick(scene, ow){
   /* the clock is the physics' own (the capped steps owStep took, summed), so a slow frame never costs him time */
   CS.el += Math.min(scene._frameDt || 16, 40)/1000;
   const el = CS.el;
+  csRivalTick(scene, ow, Math.min(scene._frameDt || 16, 40));
   /* the fails: over, out of time, off the course */
   if(scene.state === "tipped"){ csEnd(scene, 'tipped over'); return; }
   if(el + CS.pen > P.par){ csEnd(scene, 'ran out of time'); return; }
@@ -182101,11 +182102,80 @@ function csTick(scene, ow){
     if(a.u < P.finishAlong && b.u >= P.finishAlong && Math.abs(b.v) < P.half + 80){ csEnd(scene, ''); return; } }
   CS.prev = { x: ow.px, y: ow.py };
 }
+/* ==================== THE RIVAL (Sir, 2026-12-01: "lets make the slalom a race to the bottom vs one of our npc delivery robots too")
+   One of the street's delivery robots (drawNpcRobotBody, the street robots' blue paint), SPROCKET, lined up beside him on the line
+   and racing the same course: round every flag on its outside, over the kicker and the ramps (its jumps the jump kit's arc, its
+   presets), the corners taken slower. It runs on the physics' clock as his does (CS.el), so a slow frame costs neither. First to the
+   checkered flags wins; he still has to finish inside par. It is solid to him: run into it and he is shoved off, a little slower. */
+const CS_RIVAL = { name: "Sprocket", v: 330, vCorner: 205, slowR: 520, R: 58, startV: -110, swingK: 2.2 };
+function csRivalPlan(){
+  const P = CS_PLAN, legs = csLegs(), pts = [csAt(0, legs[0].from, CS_RIVAL.startV)];
+  const items = csGatePlan().map(g => [g.leg, g.u, g.vc*CS_RIVAL.swingK]);
+  for(const o of P.ramps) for(let k = 0; k < legs.length; k++){ const L = legs[k];
+    if(Math.abs(o.position.x*L.r.x + o.position.y*L.r.y - L.k) > 10) continue;
+    const u = o.position.x*L.a.x + o.position.y*L.a.y, Ln = JUMP_PRESETS[o.type].L; items.push([k, u - 240, 0], [k, u, 0], [k, u + Ln, 0], [k, u + Ln + 260, 0]); }
+  items.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let leg = 0;
+  const corner = k => { const C = P.path[k + 1], A = legs[k], B = legs[k + 1]; pts.push({ x: C.x - A.a.x*260, y: C.y - A.a.y*260 }, { x: C.x + B.a.x*260, y: C.y + B.a.y*260 }); };
+  for(const [k, u, v] of items){ while(leg < k){ corner(leg); leg++; } pts.push(csAt(k, u, v)); }
+  while(leg < legs.length - 1){ corner(leg); leg++; }
+  pts.push(csAt(legs.length - 1, P.finishAlong + 200, 0));
+  /* lengths along it, and each point's pace: slower within slowR of a corner */
+  const cs = P.path.slice(1, -1), out = []; let s = 0;
+  pts.forEach((q, i) => { if(i) s += Math.hypot(q.x - pts[i - 1].x, q.y - pts[i - 1].y);
+    const dc = Math.min(...cs.map(c => Math.hypot(q.x - c.x, q.y - c.y)));
+    out.push({ x: q.x, y: q.y, s, v: dc < CS_RIVAL.slowR ? CS_RIVAL.vCorner + (CS_RIVAL.v - CS_RIVAL.vCorner)*dc/CS_RIVAL.slowR : CS_RIVAL.v }); });
+  return out;
+}
+function csRivalAt(s){
+  const W = CS.rival.plan; let i = CS.rival.i || 0;
+  while(i < W.length - 2 && W[i + 1].s < s) i++;
+  CS.rival.i = i;
+  const a = W[i], b = W[Math.min(i + 1, W.length - 1)], f = b.s > a.s ? Math.max(0, Math.min(1, (s - a.s)/(b.s - a.s))) : 1;
+  return { x: a.x + (b.x - a.x)*f, y: a.y + (b.y - a.y)*f, v: a.v + (b.v - a.v)*f, th: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+/* its height off the ground: up a wedge, then the jump kit's arc off its lip at its speed */
+function csRivalJumpZ(x, y, v){
+  for(const o of (csJumpObjects() || [])){
+    const l = jumpLocal(o, x, y); if(Math.abs(l.v) > o.P.W/2 + 20) continue;
+    const tn = Math.tan(o.P.angle*Math.PI/180), lip = o.P.L*tn;
+    if(l.u >= 0 && l.u <= o.P.L) return l.u*tn;
+    if(l.u > o.P.L){ const t = (l.u - o.P.L)/v, z = lip + v*tn*t - o.P.g*t*t/2; if(z > 0) return z; }
+  }
+  return 0;
+}
+function csRivalReset(){
+  const plan = csRivalPlan();
+  CS.rival = { plan, s: 0, i: 0, done: false, t: 0, wp: 0 };
+  const p = csRivalAt(0); Object.assign(CS.rival, { x: p.x, y: p.y, th: p.th, z: 0 });
+}
+function csRivalTick(scene, ow, dt){
+  const R = CS.rival; if(!R || R.done) return;
+  const p0 = csRivalAt(R.s), v = p0.v*Math.min(1, 0.25 + CS.el/1.4);           // (off the line it picks up as he does)
+  R.s += v*dt/1000; R.wp += v*dt*0.03/1000*30;
+  const p = csRivalAt(R.s); R.x = p.x; R.y = p.y; R.th = p.th; R.z = csRivalJumpZ(p.x, p.y, v);
+  if(R.s >= R.plan[R.plan.length - 1].s - 200){ R.done = true; R.t = CS.el; csSay(CS_RIVAL.name + " is over the line! " + csTimeText(R.t)); }
+  /* solid to him: shoved off it, a touch slower */
+  const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
+  if(d < CS_RIVAL.R && d > 0.01 && (ow.jumpZ || 0) < 30 && R.z < 30){
+    const k = CS_RIVAL.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.9;
+    if(!R.bumpT || CS.el - R.bumpT > 1.2){ R.bumpT = CS.el; if(typeof sfxThump === "function") sfxThump(0.25); }
+  }
+}
+/* how far down the course a point is (the legs' lengths before its own, and its way along that one): who leads */
+function csProgress(x, y){
+  const legs = csLegs(); let best = null, acc = 0;
+  legs.forEach((L, k) => { const q = csLocal(k, x, y), off = Math.max(Math.abs(q.v) - L.half - 200, L.from - q.u, q.u - L.to, 0);
+    if(!best || off < best.off) best = { off, p: acc + Math.max(0, Math.min(L.to - L.from, q.u - L.from)) }; acc += L.to - L.from; });
+  return best ? best.p : 0;
+}
 function csTimerTick(now){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
   if(CS.stage === 'live'){ const el = CS.el || 0, left = Math.max(0, CS_PLAN.par - el - CS.pen);
-    const txt = "Cone Slalom " + csTimeText(el + CS.pen) + (CS.pen ? "  (+" + CS.pen + "s)" : "") + "  ·  " + Math.ceil(left) + "s left";
+    const R0 = CS.rival, sc = typeof scn === "function" ? scn() : null;
+    const lead = R0 ? (R0.done ? "  ·  " + CS_RIVAL.name + " finished" : sc && csProgress(sc.botX, sc.botY) >= csProgress(R0.x, R0.y) ? "  ·  1st" : "  ·  2nd") : "";
+    const txt = "Cone Slalom " + csTimeText(el + CS.pen) + (CS.pen ? "  (+" + CS.pen + "s)" : "") + lead + "  ·  " + Math.ceil(left) + "s left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._cs = true; }
   else if(tm._cs){ tm._cs = false; tm.style.color = ""; tm.classList.add("hidden"); }
 }
@@ -182119,6 +182189,8 @@ function csEnd(scene, fail){
   csCard(scene);
 }
 function csCard(scene){
+  const RV = CS.rival, beaten = !!(RV && RV.done && RV.t < CS.total);           // (the race: first over the line; his penalties count on his time)
+  if(!CS.fail && beaten) CS.fail = 'beaten';
   const P = CS_PLAN, total = CS.total, won = !CS.fail && total <= P.par, nG = (CS.gates || []).length, clean = won && CS.pen === 0;
   let tipCents = 0, bonusCents = 0, paidCents = 0, isBest = false;
   if(won){
@@ -182142,6 +182214,8 @@ function csCard(scene){
   const pool = !won ? (CS.fail === 'tipped over' ? SLALOM_FAIL_LINES : CS.fail === 'ran out of time' || !CS.fail ? TIMEOUT_FAIL_LINES : FAIL_LINES) : (clean ? SLALOM_WIN_CLEAN_LINES : SLALOM_WIN_LINES);
   let [msg, sub] = pool[Math.floor(Math.random()*pool.length)];
   if(!won && CS.fail === 'left the course'){ msg = "Off the course."; sub = "The cones are back that way."; }
+  if(!won && CS.fail === 'beaten'){ msg = CS_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
+  if(won && RV){ sub = "You beat " + CS_RIVAL.name + (RV.done ? " by " + (RV.t - total).toFixed(1) + "s." : " to the bottom.") + (sub ? " " + sub : ""); }
   const skin = tpSkinById('cone-dodger');
   if(won && skin && !tpProfile.owned.has('cone-dodger')){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Claim it in your Trophy Case."; }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
@@ -182157,8 +182231,9 @@ function csCard(scene){
      </div>
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
        ${row('Cone Slalom')}
-       ${row(`time&nbsp;<b style="color:#b5540e">${CS.fail && CS.fail !== 'ran out of time' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;gates&nbsp;<b style="color:#b5540e">${CS.cleared}/${nG}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;tip&nbsp;<b style="color:#b5540e">${tpMoney(paidCents)}</b>` : ''))}
+       ${row(`time&nbsp;<b style="color:#b5540e">${CS.fail && CS.fail !== 'ran out of time' && CS.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;gates&nbsp;<b style="color:#b5540e">${CS.cleared}/${nG}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;tip&nbsp;<b style="color:#b5540e">${tpMoney(paidCents)}</b>` : ''))}
        ${CS.pen ? row(`<span style="color:#8a7a63">+${CS.pen}s in penalties (${CS.faults})</span>`) : ''}
+       ${RV ? row(`<span style="color:#6b6558;font-weight:600">${CS_RIVAL.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.slBestMs/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
   document.body.appendChild(card);
@@ -182193,6 +182268,13 @@ function csQueue(scene, vq){
     const d2 = { cone: c.pal, phi, phase: phi >= Math.PI/2 ? 2 : 1, fallPsi: h.psi };
     if(h.rest) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "cs|down|" + c.i + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, c.z, null, null, d2)) });
     else vq.push({ depth: x + y, fn: g => scene.drawProp(g, "cone", x, y, 0, 0, c.z, null, null, d2) });
+  }
+  /* the rival: live (it moves), at its own place and its own height */
+  const RV = CS.rival;
+  if(RV && scene.visProp("cone", RV.x, RV.y, csZ(RV.x, RV.y))){
+    const fwd = { x: Math.cos(RV.th), y: Math.sin(RV.th) }, moving = CS.stage === 'live' && !RV.done;
+    vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z, fwd, side: { x: -fwd.y, y: fwd.x },
+      ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) });
   }
   const FL = csLegs().length - 1, L = csLeg(FL);
   for(const s of [-1, 1]){
@@ -192750,7 +192832,7 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"hydrant-hop", icon:"hydrant", place:"Pelican St at 5th, The Flats",
     note:"Ten jumps on Pelican St. Tap to charge, land the catch ramp." },
   { id:"cone-slalom", name:"Cone Slalom",
-    desc:"Down Sierra Vista's switchbacks at race pace: weave the flags (red: pass on its left, blue: on its right), hop the kicker, jump the ramps over the cone fences.",
+    desc:"Race Sprocket, a rival delivery robot, down Sierra Vista's switchbacks: weave the flags (red: pass on its left, blue: on its right), hop the kicker, jump the ramps over the cone fences.",
     card:"down Sierra Vista: through the gates, over the ramps",
     par:"Beat par for Slalom Master",
     status:"playable", trophyId:"slalom-master", icon:"cone", place:"Top of Sierra Vista, The Flats",
