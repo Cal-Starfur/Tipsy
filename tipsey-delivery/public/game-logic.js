@@ -19345,7 +19345,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31014,6 +31014,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Cove Apothecary Interior':     { by: ['till', 'pharmacist', 'assistant'], who: 'Tomas', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Marina Pharmacy Interior':     { by: ['till', 'pharmacist', 'assistant'], who: 'Samir', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Lagoon Noodle Bar Interior':   { by: ['till', 'noodles', 'cook', 'server'], who: 'Mei', say: "You've knocked a diner over. Out you go, and don't come back in." },
+    'Low Tide TV & Radio Interior': { by: ['counter', 'repair', 'floor'], who: 'Irena', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -36264,6 +36265,157 @@ walkinLife(NB_IN.name, { keep: [[0, 2000, 326, 406], [180, 680, 240, 326]], look
   { id: 'shelf', spots: [[72, 60, Math.PI], [72, 110, Math.PI]] },
   { id: 'tea', spots: [[78, 490, Math.PI], [78, 540, Math.PI]] },
 ], browseNext: nbBrowseNext, pose: nbPose, drawState: nbDrawState });
+/* ==================== LOW TIDE TV & RADIO, WALK-IN (wi-low-tide-tv-radio; the room: the LIB entry 'Low Tide TV & Radio Interior') ====================
+   The Flats' TV and radio shop on block 1,6's NORTH edge, at its north-west corner (its front faces north, away from the camera: the street sees
+   its back). Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), the post office's and the grocer's way (the same edge and corner on
+   block 8,1): the exterior unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's
+   single leaf 80 across ('six', in its navy trim) where its old door stood (a 145..225), the window of screens narrowed to 136 clear of the door's
+   frame; he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, which stands full height (walkinRoom's gapsN, the night's 'n'); from inside the
+   door is the away door's (walkinAwayDoor), whole. Its window of screens faces away too: seen from inside at its own place on the north wall,
+   the backs of the six sets in it.
+   BIGGER INSIDE THAN OUT (W31): the room runs back south from the front into the block and east past its own end over Surfside Diner and the
+   Picture House's west end, and south over the backs of the west edge's shops -- 820 x 700, what it covers drawn under it while he is inside.
+   Its west wall stands on the block's west pavement line.
+   Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is x1.95
+   in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 158..262 in it; the window a 10..147 */
+const TV_IN = { name: 'Low Tide TV & Radio Interior', x0: 1360000, y0: 400000, WALL: 30/1.3, A0: 30/1.3, A1: 850/1.3, BACK: -730/1.3, H: 300, LH: 66,
+  DOOR: [145, 225], DZ: 107.9, DOORZ: 107.9*1.95, WIN: [12, 136], WZ: [22, 108] };   // (the door and the window of screens, lab a; the window's sill and head, lab z -- x1.95)
+TV_IN.ra = la => (la - TV_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's a
+const TV_PLAN = walkinDefine({ name: TV_IN.name, from: 'Low Tide TV & Radio', x0: TV_IN.x0, y0: TV_IN.y0,
+  lab: [TV_IN.A0, TV_IN.A1, TV_IN.BACK, -TV_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (TV_IN.DOOR[0] + TV_IN.DOOR[1])/2, b: 0, half: (TV_IN.DOOR[1] - TV_IN.DOOR[0])/2*1.3, side: 'n', top: TV_IN.DOORZ },
+  H: TV_IN.H, LH: TV_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the north pavement, along it either way) */
+  street: { to: [0, -184], routes: [[[-1500, -184], [-3600, -184]], [[1500, -184], [3600, -184]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[TV_IN.DOOR[0], 0], [TV_IN.DOOR[1], 0]], z: [0, TV_IN.DZ] }] });
+/* (W31: what it covers and what stands over it on screen -- TV_GHOSTS below, found from the block) */
+POCKETS[POCKETS.length - 1].ghosts = ['Surfside Diner', 'Seabreeze Picture House', 'Tidewater News', 'Pelican Cantina', 'Cove Fish Co.', 'Sandpiper Guest House', 'The Flats Fire Station', 'Tidewater Press', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE KOWALSKIS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's navy and sea-grey. Irena, who keeps the keys and the counter
+   (her grey hair in a bun, red glasses, a navy cardigan over a cream blouse); her husband Stan, the repairman, at his bench in a grey work coat
+   over a white shirt (a white crop, a moustache-and-beard, glasses); their grandson Kuba on the floor, setting up the sets and carrying the boxed
+   ones out (a crop, a navy work vest over a yellow tee, the shop's colours). The customers are the street's own (look: 'visitor') */
+const TV_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x24221e, dk: 0x161412 };
+  return {
+    irena: { build: PEOPLE_BUILD[1], skin: { c: 0xecc8a8, dk: 0xcaa686 }, hair: H(0xb8b4ae, 'bun'), shirt: C(0xf0e8d8), pants: C(0x2a3442), shoe: dark, uniform: { vest: C(0x1f3f55), glasses: 0xb83a2e, shoeKind: 'flat' } },
+    stan:  { build: PEOPLE_BUILD[0], skin: { c: 0xe8c0a0, dk: 0xc49e7e }, hair: H(0xe4e0da, 'crop'), shirt: C(0xf4f2ee), pants: C(0x3a3e44), shoe: dark, uniform: { vest: C(0x8a949a), beard: 0xd8d4ce, glasses: 0x2a2420, shoeKind: 'dress' } },
+    kuba:  { build: PEOPLE_BUILD[0], skin: { c: 0xe2bc9a, dk: 0xc09a7a }, hair: H(0x5a3e28, 'crop'), shirt: C(0xe8c34a), pants: C(0x2e3238), shoe: { c: 0xeeeeea, dk: 0xc8c8c2 }, uniform: { vest: C(0x1f3f55), shoeKind: 'sneaker' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (the post office's way: reach, then do something with it): they bring a radio in for repair and hand it over at the
+   counter (out with nothing); collect a mended one (out with it); look over the radios on the wall and buy one (out with a little transistor);
+   look over the wall of screens or the sets on the plinth and buy a television (out with its carton in both hands); or only look, and go */
+const TV_SHOW = ['screens', 'radios', 'plinth'];
+function tvSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a valve radio before them in
+   both hands (walnut case, its cloth grille and dial to the front); a transistor radio by its strap at their side; a television's carton in
+   both hands (the set printed on its side); Stan's soldering iron */
+function tvHold(s){
+  if(s._tvH && s._tvH.v === s.visit) return s._tvH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = tvSeed(s), TR = [0xc2452e, 0x2f8a8f, 0xe8c34a, 0xf0ece2][(seed >>> 3) % 4];
+  return (s._tvH = { v: s.visit,
+    /* the valve radio: its walnut case, the cloth grille and the dial on its front face (forward), two knobs */
+    set: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 6;
+      hull(g, at, box(-10, 10, f - 6, f + 6, h, h + 13), 0x7a4a2a); hull(g, at, box(-10.2, 10.2, f - 6.2, f + 6.2, h + 12, h + 13.4), 0x9a6a3e);
+      hull(g, at, box(-8, 1, f + 6, f + 6.4, h + 2, h + 11), 0xc8b48a); hull(g, at, box(3, 8, f + 6, f + 6.4, h + 7, h + 11), 0xf2e2b0);
+      hull(g, at, box(4, 5.4, f + 6, f + 6.8, h + 2.5, h + 4.5), 0x2a2420); hull(g, at, box(6.4, 7.8, f + 6, f + 6.8, h + 2.5, h + 4.5), 0x2a2420); },
+    /* a transistor radio by its strap: the body, its grille, the dial, the aerial folded down its side */
+    radio: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.3, x + 0.3, f - 2, f + 2, h - 3, h + 0.5), 0x2a2420);
+      hull(g, at, box(x - 1.8, x + 1.8, f - 5, f + 5, h - 12, h - 3), TR); hull(g, at, box(x + 1.8, x + 2.1, f - 4, f + 1, h - 11, h - 5), 0xd8d4cc);
+      hull(g, at, box(x + 1.8, x + 2.1, f + 2, f + 4, h - 9, h - 6), 0xf2e2b0); hull(g, at, box(x - 0.3, x + 0.3, f + 4, f + 5, h - 3, h + 6), 0xc8ccd0); },
+    /* a television's carton before them in both hands: the brown card, the set printed on its side, the tape over its lid */
+    tvbox: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 9, h = at.hand[1] - 9;
+      hull(g, at, box(-13, 13, f - 10, f + 10, h, h + 20), 0xc49a64); hull(g, at, box(-13.2, 13.2, f - 10.2, f + 10.2, h + 19.4, h + 20), 0xb08550);
+      hull(g, at, box(-9, 7, f + 10, f + 10.4, h + 4, h + 16), 0x2a2e34); hull(g, at, box(-7, 5, f + 10, f + 10.6, h + 6, h + 14), 0x5aa0c0);
+      hull(g, at, box(-2, 2, f - 10.3, f + 10.3, h + 19.8, h + 20.3), 0xe0cfa0); },
+    /* Stan's soldering iron: its grip in his hand, the barrel and the hot tip forward and down */
+    iron: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, [[x - 0.9, f - 2, h], [x + 0.9, f - 2, h], [x - 0.9, f + 3, h - 1], [x + 0.9, f + 3, h - 1], [x, f - 2, h + 1.2], [x, f + 3, h + 0.2]], 0xc2452e);
+      hull(g, at, [[x - 0.3, f + 3, h - 1], [x + 0.3, f + 3, h - 1], [x - 0.2, f + 8, h - 3], [x + 0.2, f + 8, h - 3]], 0xb8bcc0);
+      hull(g, at, [[x - 0.2, f + 8, h - 3], [x + 0.2, f + 8, h - 3], [x, f + 9.5, h - 3.8]], 0x8a5a2a); } });
+}
+function tvBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  const till = () => { if(look('till')){ m.atTill = true; m.dwell = 5000 + rnd()*4000; return true; } return false; };
+  /* (at the counter: a radio handed in for repair -- out with nothing; a mended one collected, a radio or a set bought -- out with it) */
+  if(m.atTill){ m.atTill = false; m.paid = true;
+    if(m.want === 'repair'){ m.item = null; m.got = false; }
+    else if(m.want === 'collect'){ m.item = 'set'; m.got = true; }
+    else if(m.want === 'radio'){ m.item = 'radio'; m.got = true; }
+    else if(m.want === 'tv'){ m.item = 'tvbox'; m.got = true; }
+    return leave(); }
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1){ m.want = ['repair', 'repair', 'collect', 'radio', 'radio', 'tv', 'tv', 'look'][Math.floor(rnd()*8)];
+    if(m.want === 'repair'){ m.item = 'set'; m.got = true; if(till()) return true; m.item = null; m.got = false; m.want = 'look'; }
+    if(m.want === 'collect'){ if(till()) return true; m.want = 'look'; } }
+  /* (one or two looks first: the radios for a radio, the screens or the plinth for a set) */
+  if(m.n <= 2 && m.want !== 'repair' && m.want !== 'collect'){
+    const ids = m.want === 'radio' ? ['radios'] : m.want === 'tv' ? (rnd() < 0.5 ? ['screens', 'plinth'] : ['plinth', 'screens']) : TV_SHOW.slice().sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 4000 + rnd()*4000; return true; } }
+  if(m.want === 'radio' || m.want === 'tv'){ if(till()) return true; }
+  if(m.n <= 3) return false;
+  return leave();
+}
+function tvPose(s, m, now, P){
+  const H = tvHold(s);
+  if(s.look !== 'visitor'){
+    /* Irena at the counter: both hands on it, writing out a repair ticket now and then */
+    if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0011 + 2) > 0.4){ const w = Math.sin(now*0.01); P.lift = [0.28, 0.34 + 0.03*w]; P.bend = [1.0, 0.85]; P.headTilt = 0.35; }
+      return; }
+    /* Stan at his bench: the iron in one hand to the set's chassis, the other steadying it; at the valve tester, a hand to its dials */
+    if(s.id === 'repair' && m.work && !m.path){ const w = Math.sin(now*0.004 + 1);
+      if(m.task === 1){ P.lift = [0.3, 0.4 + 0.04*w]; P.bend = [0.9, 0.7]; P.headTilt = 0.3; P.headTurn = 0; return; }
+      P.lift = [0.3, 0.44 + 0.05*w]; P.bend = [0.9, 0.75]; P.headTilt = 0.4; P.headTurn = 0; P.hold = H.iron; return; }
+    /* Kuba: at the screens a hand up, tuning a set; walking, a boxed set before him */
+    if(s.id === 'floor'){ if(m.work && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63)); P.lift = [0.12, 0.5 + 0.08*w]; P.bend = [0.3, 0.45]; P.headTilt = 0; P.headTurn = 0; return; }
+      P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; P.hold = H.tvbox; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  if(m.look && m.look !== 'till' && !m.path){ const w = Math.sin(now*0.005 + (s.seed & 63));                       // (a hand out to a set's knobs, or a radio's)
+    P.lift = [0.1, m.look === 'radios' ? 0.46 + 0.05*w : 0.36 + 0.05*w]; P.bend = [0.2, 0.45]; P.headTilt = m.look === 'plinth' ? 0.2 : 0; P.headTurn = 0; return; }
+  if(m.look === 'till' && !m.path){ P.headTilt = 0.1; P.headTurn = 0; if(m.item && m.got){ tvCarry(P, H, m.item); return; } P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; return; }
+  if(m.item && m.got){ tvCarry(P, H, m.item); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how each is carried: the valve radio and the carton before them in both hands, the transistor at their side) */
+function tvCarry(P, H, it){ if(it === 'radio'){ P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; } else { P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; } P.hold = H[it]; }
+function tvDrawState(s, m, now, q){
+  if(m.moving){ const H = tvHold(s);
+    /* (out of the door with what is theirs or paid for; a radio handed in stays) */
+    if(s.look === 'visitor'){ if(m.item && m.got){ const P = {}; tvCarry(P, H, m.item); q.pose = P; } }
+    else if(s.id === 'floor') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.tvbox }; }
+}
+walkinStaff(TV_IN.name, [
+  { id: 'counter', role: 'shop keeper', seed: 0x7e001, lookFn: () => TV_FAMILY.irena, fixed: true, keys: true, posts: [[630, 196, Math.PI/2, 9000, true], [720, 196, Math.PI/2, 5000, true]] },
+  { id: 'repair', role: 'repairman', seed: 0x7e002, lookFn: () => TV_FAMILY.stan, posts: [[680, 84, -Math.PI/2, 14000, true], [760, 84, -Math.PI/2, 7000, true]] },
+  { id: 'floor', role: 'shop hand', seed: 0x7e003, lookFn: () => TV_FAMILY.kuba, posts: [[420, 92, -Math.PI/2, 7000, true], [548, 425, Math.PI, 5000, true], [100, 530, Math.PI/2, 4000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x7e011, look: 'visitor', life: 'browse', only: TV_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x7e012, look: 'visitor', life: 'browse', only: TV_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x7e013, look: 'visitor', life: 'browse', only: TV_SHOW },
+  { id: 'customer-4', role: 'customer', seed: 0x7e014, look: 'visitor', life: 'browse', only: TV_SHOW },
+]);
+walkinLife(TV_IN.name, { keep: [[170, 250, 0, 2000]], looks: [
+  { id: 'till', spots: [[620, 304, -Math.PI/2], [730, 304, -Math.PI/2]] },
+  { id: 'screens', spots: [[320, 100, -Math.PI/2], [520, 100, -Math.PI/2]] },
+  { id: 'radios', spots: [[80, 200, Math.PI], [80, 320, Math.PI], [80, 430, Math.PI]] },
+  { id: 'plinth', spots: [[350, 500, -Math.PI/2], [470, 500, -Math.PI/2]] },
+], browseNext: tvBrowseNext, pose: tvPose, drawState: tvDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -72342,6 +72494,284 @@ function houseCanopy(fn){
 },
 
 {
+  /* INSIDE LOW TIDE TV & RADIO (TV_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away from the
+     camera, so the door is in a far wall, full height round it, as the post office's on block 8,1; the room runs back south into the block and
+     east past its own end, and what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE WINDOW (a 10..147) seen from inside, the backs of its six sets on their stand; THE DOOR (a 158..262); THE WALL OF
+                        SCREENS (a 290..560): three rows of sets on their shelves over a teak base, every picture different; THE REPAIR BENCH
+                        (a 600..800) under its pegboard and a shelf of radios waiting their turn, the name over it
+       a 170..250       the door's lane, door to south wall, clear
+       the west wall    THE RADIO SHELVES (b 110..470): walnut valve radios and bright transistors, four shelves; A CRATE OF AERIALS; THE
+                        BOXED SETS stacked in the south-west corner
+       the middle       THE PLINTH (a 300..520, b 400..450, 34): a console set on its legs, a portable, a radiogram, each its own piece
+       the east         THE COUNTER (a 560..800, b 220..260, 90), Irena behind it: the till, a mended radio with its ticket, a box of valves
+       the south-east   open floor (the delivery drop's, 6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights (docs/kits/library.md): the counter 90, the
+     bench 88, the plinth 34 */
+  name:'Low Tide TV & Radio Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 700,
+  head:'Inside Low Tide TV & Radio: a wall of screens, a repair bench with a set opened up, shelves of valve radios and transistors, a counter, boxed sets',
+  tags:['interior','pocket','TV shop','radio','repair bench','wall of screens','valve radios','oscilloscope','boxed sets','aerials'],
+  desc:'The Flats\' TV and radio shop: grey-blue lino in squares, pale walls over a navy dado; a wall of screens in three rows over a teak base, every set on a different picture; a repair bench under a pegboard of tools, a set opened up on it with its valves aglow, an oscilloscope, a valve tester, a soldering iron in its stand, and a shelf of radios waiting their turn; shelves of walnut valve radios and bright transistors; a crate of rooftop aerials, a stack of boxed sets; a carpeted plinth with a console set, a portable and a radiogram; a teak counter with the till, a mended radio with its ticket and a box of valves.',
+  draw(p){
+    const pl = (typeof TV_PLAN !== 'undefined' && TV_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 700, H = TV_IN.H, LH = TV_IN.LH, DZ = TV_IN.DOORZ, ra = TV_IN.ra;
+    const door = (pl && pl.door) || { side: 'n', at: 210.5, half: 52 };
+    const plas = '#e8ece8', nv = '#1f3f55', nvD = '#162e40', nvL = '#3a5a72', yel = '#e8c34a', yelD = '#c9a434', sea = '#9fb3b8';
+    const tk = '#a8744a', tkF = '#946238', tkS = '#7e522e', tkD = '#5e3c20', wal = '#7a4a2a', walF = '#6a3e22', walS = '#58321a';
+    const grey = '#5a6068', greyF = '#4a5058', greyS = '#3c4248', cream = '#efe8d6', creamF = '#e0d8c4', creamS = '#ccc4ae', blk = '#24262a', blkS = '#18191c';
+    const card = '#c49a64', cardF = '#b08550', cardS = '#9a7444', steel = '#b8bcc0', steelD = '#8a9096', glow = '#f2a040', red = '#c2452e';
+    const extW = '#9fb3b8', extT = '#1f3f55';                                                          // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* a picture on a screen facing south (+b) at bb: k picks it -- a test card, the sea at sundown, a football pitch, the weather map, the
+       news, snow */
+    const pic = (x0, x1, z0, z1, bb, k) => { const w = x1 - x0, h = z1 - z0;
+      switch(k % 6){
+        case 0: { const C = ['#e8e8e8', '#e8d84a', '#4ad8d8', '#4ad84a', '#d84ad8', '#d84a4a', '#4a4ad8']; for(let i = 0; i < 7; i++) F(x0 + w*i/7, x0 + w*(i + 1)/7, z0 + h*0.3, z1, C[i], null, 0, bb);
+          F(x0, x1, z0, z0 + h*0.3, '#1c1c24', null, 0, bb); F(x0 + w*0.1, x0 + w*0.3, z0 + h*0.06, z0 + h*0.24, '#f4f4f4', null, 0, bb + 0.05); break; }
+        case 1: F(x0, x1, z0, z0 + h*0.45, '#2a6a9a', null, 0, bb); F(x0, x1, z0 + h*0.45, z1, '#f2a46a', null, 0, bb); F(x0 + w*0.55, x0 + w*0.75, z0 + h*0.45, z0 + h*0.7, '#f8e070', null, 0, bb + 0.05);
+          F(x0, x1, z0 + h*0.28, z0 + h*0.31, '#6aa8d0', null, 0, bb + 0.05); break;
+        case 2: F(x0, x1, z0, z1, '#3a8a3e', null, 0, bb); F(x0, x1, z0 + h*0.48, z0 + h*0.52, '#f0f0e8', null, 0, bb + 0.05); F(x0 + w*0.46, x0 + w*0.54, z0, z1, '#f0f0e8', null, 0, bb + 0.05);
+          F(x0, x1, z0 + h*0.8, z1, '#5aa0d8', null, 0, bb + 0.05); break;
+        case 3: F(x0, x1, z0, z1, '#7ab8e0', null, 0, bb); F(x0 + w*0.15, x0 + w*0.6, z0 + h*0.15, z0 + h*0.75, '#6aa85a', null, 0, bb + 0.05); F(x0 + w*0.4, x0 + w*0.8, z0 + h*0.35, z0 + h*0.6, '#6aa85a', null, 0, bb + 0.05);
+          F(x0 + w*0.62, x0 + w*0.78, z0 + h*0.6, z0 + h*0.85, '#f8d040', null, 0, bb + 0.1); break;
+        case 4: F(x0, x1, z0, z1, '#2a3a6a', null, 0, bb); F(x0, x1, z0, z0 + h*0.25, '#b83a2e', null, 0, bb + 0.05); F(x0 + w*0.1, x0 + w*0.5, z0 + h*0.08, z0 + h*0.16, '#f4f4f4', null, 0, bb + 0.1);
+          F(x0 + w*0.55, x0 + w*0.8, z0 + h*0.25, z0 + h*0.65, '#3a4a5a', null, 0, bb + 0.05); F(x0 + w*0.6, x0 + w*0.75, z0 + h*0.62, z0 + h*0.85, '#d8b090', null, 0, bb + 0.1); break;
+        default: F(x0, x1, z0, z1, '#9aa0a6', null, 0, bb); for(let i = 0; i < 6; i++) F(x0, x1, z0 + h*(i + 0.3)/6, z0 + h*(i + 0.55)/6, i % 2 ? '#c8ccd0' : '#7a8086', null, 0, bb + 0.05);
+      } };
+    /* a set facing south: its cabinet (the case's top, front and east side), the screen in its bezel, the knobs beside it */
+    const setS = (x0, x1, b0, b1, z0, z1, col, k) => { const c = col || [grey, greyF, greyS];
+      box(x0, x1, b0, b1, z0, z1, c[0], c[1], c[2]);
+      const kx = (x1 - x0) > 40 ? 12 : 0, s0 = x0 + 4, s1 = x1 - 4 - kx;
+      F(s0, s1, z0 + 4, z1 - 4, blk, null, 0, b1 + 0.1); pic(s0 + 2, s1 - 2, z0 + 6, z1 - 6, b1 + 0.2, k);
+      if(kx){ for(let i = 0; i < 3; i++) F(x1 - 12, x1 - 6, z1 - 12 - i*9, z1 - 7 - i*9, i ? '#c8ccd0' : yel, null, 0, b1 + 0.15); } };
+
+    /* ---- THE FLOOR: grey-blue lino in squares, every other one a shade darker; a navy border along the far walls; the door's mat; the threshold
+       in the doorway (all with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, '#c9cfd2');
+    for(let a = 0, i = 0; a < W; a += 48, i++) for(let b = 0, j = 0; b < D; b += 48, j++) if((i + j) % 2) T(a, Math.min(W, a + 48), b, Math.min(D, b + 48), 0.1, '#b6bdc1');
+    T(0, W, 0, 10, 0.2, nvL); T(0, 10, 0, D, 0.2, nvL);
+    T(door.at - 44, door.at + 44, 4, 66, 0.35, nvD); T(door.at - 38, door.at + 38, 10, 60, 0.4, nv);
+    T(door.at - door.half - 6, door.at + door.half + 6, -40, 8, 0.55, '#d4d0c6');
+    T(door.at - door.half, door.at + door.half, -4, 0, 0.6, '#b9bec2');
+
+    /* ---- THE WALLS (the kit's): the north wall stands full height with the door in it (gapsN, the door's own) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plas, null, 0, 0);
+        F(-30, W + 30, 0, 100, nv, null, 0, 0.15); F(-30, W + 30, 100, 104, yel, null, 0, 0.2); F(-30, W + 30, 0, 8, nvD, null, 0, 0.2);
+        F(-30, W + 30, H - 12, H, nv, null, 0, 0.3);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 12..136, z 22..108 x1.95): its frame, the glass with the street's light, the
+           one mullion where the street's is */
+        { const w0 = Math.max(10, ra(TV_IN.WIN[0])), w1 = ra(TV_IN.WIN[1]), z0 = TV_IN.WZ[0]*1.95, z1 = TV_IN.WZ[1]*1.95, m = ra((TV_IN.WIN[0] + TV_IN.WIN[1])/2);
+          F(w0 - 4, w1 + 4, z0 - 4, z1 + 4, nvD, null, 0, 0.4); F(w0, w1, z0, z1, '#b4ccd6', null, 0, 0.5); F(w0 + 6, w0 + (w1 - w0)*0.35, z0 + 30, z1 - 30, '#cbdde4', null, 0, 0.55);
+          F(m - 3, m + 3, z0, z1, nvD, null, 0, 0.6); }
+        /* the door's surround */
+        F(door.at - door.half - 6, door.at - door.half, 0, DZ + 6, nvD, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 6, 0, DZ + 6, nvD, null, 0, 0.35);
+        F(door.at - door.half - 6, door.at + door.half + 6, DZ, DZ + 6, nvD, null, 0, 0.35);
+        /* the pegboard over the bench, its tools hung on it: screwdrivers, pliers, a coil of wire, a meter */
+        F(608, 792, 110, 206, '#c8a878', null, 0, 0.4);
+        for(let a = 616; a < 790; a += 12) for(let z = 118; z < 204; z += 12) F(a, a + 1.4, z, z + 1.4, '#9a7a52', null, 0, 0.45);
+        for(let i = 0; i < 6; i++){ const ta = 622 + i*12; F(ta, ta + 2.4, 150, 176, steel, null, 0, 0.5); F(ta - 1.2, ta + 3.6, 176, 192, [red, yel, '#2f8a8f', red, nvL, yel][i], null, 0, 0.55); }
+        for(const ta of [706, 724]){ F(ta, ta + 2, 150, 180, blk, null, 0, 0.5); F(ta + 4, ta + 6, 150, 180, blk, null, 0, 0.5); F(ta - 1, ta + 7, 180, 190, red, null, 0, 0.55); }
+        { const pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(752 + Math.cos(t)*12, 0.5, 170 + Math.sin(t)*12)); } poly(pts, '#c86a2a'); }
+        F(770, 788, 140, 170, yel, null, 0, 0.5); F(773, 785, 156, 166, '#e8ece0', null, 0, 0.55);
+        /* the name over the bench, yellow on navy (the shop's fascia); a clock over the door */
+        F(600, 800, 262, 290, nv, null, 0, 0.4); blockWordIn('LOW TIDE TV & RADIO', 610, 790, 268, 284, 0.6, yel, null, 4);
+        { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(door.at + Math.cos(t)*14, 0.5, 250 + Math.sin(t)*14)); } poly(pts, cream, nvD, 1.5);
+          poly([P(door.at, 0.6, 250), P(door.at, 0.6, 260)], null, blk, 1.4); poly([P(door.at, 0.6, 250), P(door.at + 7, 0.6, 250)], null, blk, 1.4); }
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plas, 0.95));
+        S(0.15, -30, D + 30, 0, 100, shade(nv, 0.92)); S(0.2, -30, D + 30, 100, 104, shade(yel, 0.92)); S(0.2, -30, D + 30, 0, 8, shade(nvD, 0.92));
+        S(0.3, -30, D + 30, H - 12, H, shade(nv, 0.92));
+        /* the RADIOS board over the shelves; a poster of the new sets over the boxed ones */
+        S(0.4, 180, 400, 226, 252, nv); S(0.45, 180, 400, 224, 226, yelD);
+        S(0.5, 560, 660, 150, 250, cream); S(0.55, 570, 650, 196, 240, '#2a3a6a'); S(0.6, 578, 642, 202, 234, '#5aa0c0'); S(0.6, 570, 650, 160, 182, red);
+      },
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e0e4e2' });
+
+    /* ---- THE WINDOW'S STAND under the window: a navy stand, two tiers, the six sets in it facing the street -- from in here their backs (the
+       far side: the tapered back of each set, its vents, the mains lead). In runs keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 18, A1 = 140, B0 = 2, B1 = 40, zT = 206;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'window stand')], () => {
+        box(A0, A1, B0, B1, 0, 52, nvL, nv, nvD);
+        for(const z0 of [56, 134]){
+          if(z0 > 56) box(A0, A1, B0, B1, z0 - 4, z0, nvL, nv, nvD);
+          for(let c = 0; c < 3; c++){ const x0 = A0 + 4 + c*39, x1 = x0 + 35;
+            box(x0, x1, B0 + 2, B0 + 18, z0, z0 + 66, grey, greyF, greyS);
+            box(x0 + 5, x1 - 5, B0 + 18, B1 - 2, z0 + 8, z0 + 58, '#6a7078', greyF, greyS);
+            for(let v = 0; v < 4; v++) F(x0 + 9, x1 - 9, z0 + 18 + v*9, z0 + 21 + v*9, blkS, null, 0, B1 - 1.9);
+            tube((x0 + x1)/2, B1 - 2, z0 + 12, (x0 + x1)/2 + 4, B1, z0 - 1, 0.6, blk); } }
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 4, zT, nvL, nv, nvD);
+      }, { pad: 3, keyStart: true, run: 41 });
+    }
+
+    /* ---- THE WALL OF SCREENS on the north wall (a 290..560): a teak base with its doors to the room, three rows of sets on teak shelves, every
+       set on a different picture; bay by bay west to east within each row, bottom row first. In runs keyed at each stretch's start ---- */
+    { const A0 = 290, A1 = 560, B0 = 0, B1 = 44, zT = 238;
+      const ROWS = [[52, 106, [[294, 350], [354, 398], [402, 470], [474, 514], [518, 556]]], [112, 168, [[294, 336], [340, 404], [408, 446], [450, 512], [516, 556]]],
+                    [174, 228, [[294, 352], [356, 400], [404, 452], [456, 500], [504, 556]]]];
+      const COLS = [[grey, greyF, greyS], [wal, walF, walS], [cream, creamF, creamS], [blk, '#2e3034', blkS], ['#8a6a4a', '#7a5a3a', '#6a4a2a']];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'wall of screens')], () => {
+        box(A0, A1, B0, B1, 0, 48, tk, tkF, tkS);
+        for(let k = 0; k < 5; k++){ const d0 = A0 + 4 + k*(A1 - A0 - 8)/5, d1 = d0 + (A1 - A0 - 8)/5 - 4; F(d0, d1, 8, 42, shade(tk, 0.92), null, 0, B1 + 0.2); F(d1 - 8, d1 - 4, 24, 28, '#c9a24a', null, 0, B1 + 0.3); }
+        ROWS.forEach(([z0, z1, sets], r) => {
+          box(A0, A1, B0, B1, z0 - 4, z0, tk, tkF, tkS);
+          sets.forEach(([x0, x1], c) => setS(x0, x1, B0 + 4, B1 - 3 - (c % 2)*3, z0, z1 - ((c + r) % 3)*5, COLS[(c*2 + r) % 5], r*5 + c));
+        });
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 6, zT, tk, tkF, tkS);
+      }, { pad: 3, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE SHELF OF RADIOS WAITING over the bench, on its brackets: a teak board on the wall, radios on it each with its brown ticket ---- */
+    { const A0 = 604, A1 = 796, B0 = 0, B1 = 24, zT = 254;
+      runPiece(items, A0, A1, B0, B1, zT, () => [], () => {
+        for(const a of [620, 780]) box(a, a + 3, B0, B1 - 4, 206, 216, steelD, steelD, steelD);
+        box(A0, A1, B0, B1, 216, 220, tk, tkF, tkS);
+        for(const [x0, x1, h, c] of [[610, 646, 30, wal], [652, 676, 22, cream], [682, 724, 34, wal], [730, 752, 20, red], [758, 792, 28, '#8a6a4a']]){
+          box(x0, x1, 3, 21, 220, 220 + h, shade(c, 1.1), c, shade(c, 0.85));
+          F(x0 + 3, x0 + (x1 - x0)*0.55, 223, 217 + h, '#c8b48a', null, 0, 21.1); F(x0 + (x1 - x0)*0.62, x1 - 3, 220 + h*0.5, 217 + h, '#f2e2b0', null, 0, 21.1);
+          F(x1 - 7, x1 - 3, 214, 222, '#d8c49a', null, 0, 21.3); }
+      }, { pad: 3, keyStart: true, run: 48 });
+    }
+
+    /* ---- THE REPAIR BENCH (88) against the north wall (a 600..800): a teak top on a cabinet of small drawers; in runs keyed down its middle; what
+       stands on it its own piece: the set opened up, the oscilloscope, the valve tester, the iron in its stand, a lamp ---- */
+    { const A0 = 600, A1 = 800, B0 = 0, B1 = 50, zT = 88, RUN = 50;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'repair bench')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, tk, tkF, tkS);
+        F(A0, A1, 0, 6, tkD, null, 0, B1 + 0.1);
+        for(let r = 0; r < 4; r++) for(let c = 0; c < 8; c++){ const d0 = A0 + 4 + c*24, z0 = 10 + r*18; F(d0, d0 + 21, z0, z0 + 15, shade(tk, 0.94), null, 0, B1 + 0.2); F(d0 + 8, d0 + 13, z0 + 6, z0 + 9, '#c9a24a', null, 0, B1 + 0.3); }
+        box(A0 - 2, A1 + 2, B0, B1 + 3, zT - 4, zT, '#7a8a6a', tkF, tkS);   // (a green baize top)
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the set opened up: its case, its screen to the wall; its back off to the room -- the dark inside, the chassis, the valves aglow, the tube's
+         neck */
+      on(660, [632, 688, 6, 44, 140], () => { box(632, 688, 6, 42, zT, zT + 50, wal, walF, walS);
+        F(636, 684, zT + 4, zT + 46, '#1c1a18', null, 0, 42.1); F(638, 682, zT + 4, zT + 14, '#6a7a5a', null, 0, 42.2);
+        for(let i = 0; i < 5; i++){ const va = 642 + i*8; F(va, va + 4, zT + 14, zT + 24 + (i % 2)*4, '#d8c8a0', null, 0, 42.3); F(va + 0.6, va + 3.4, zT + 15, zT + 19, glow, null, 0, 42.4); }
+        { const pts = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; pts.push(P(668 + Math.cos(t)*6, 42.3, zT + 32 + Math.sin(t)*6)); } poly(pts, '#6a7078'); }
+        tube(684, 40, zT + 30, 700, 46, zT + 2, 0.6, blk); });
+      /* the oscilloscope: its grey case, the round green screen with its trace, the knobs */
+      on(736, [716, 756, 8, 42, 128], () => { box(716, 756, 8, 40, zT, zT + 36, '#9aa0a6', '#8a9096', '#767c82');
+        F(720, 744, zT + 8, zT + 32, blk, null, 0, 40.1); F(722, 742, zT + 10, zT + 30, '#1e4a2e', null, 0, 40.2);
+        for(let i = 0; i < 8; i++){ const x = 722 + i*2.5, z = zT + 20 + Math.sin(i*1.3)*6; F(x, x + 2.5, z - 0.6, z + 0.6, '#7af0a0', null, 0, 40.3); }
+        for(let i = 0; i < 3; i++) F(747, 753, zT + 26 - i*9, zT + 31 - i*9, i ? '#c8ccd0' : red, null, 0, 40.15); });
+      /* the valve tester: a low case, its meter and roller chart, the rows of sockets on its top */
+      on(780, [764, 796, 10, 42, 106], () => { box(764, 796, 10, 42, zT, zT + 14, '#3a2a20', '#4a3626', '#2e2018');
+        F(768, 780, zT + 3, zT + 12, '#f2e8d0', null, 0, 42.1); F(773, 774, zT + 5, zT + 11, blk, null, 0, 42.2); F(783, 793, zT + 4, zT + 11, '#d8c49a', null, 0, 42.1);
+        for(let i = 0; i < 4; i++) T(768 + i*7, 772 + i*7, 16, 20, zT + 14.1, blk); });
+      /* the soldering iron in its coiled stand, a reel of solder beside it */
+      on(706, [698, 714, 30, 48, 104], () => { box(699, 713, 34, 46, zT, zT + 3, blk, blk, blkS);
+        for(let i = 0; i < 4; i++) cyl(706, 40, zT + 3 + i*3, zT + 5 + i*3, 3, steelD, steel);
+        tube(706, 40, zT + 6, 712, 36, zT + 16, 0.8, red); cyl(624, 34, zT, zT + 4, 5, '#9aa0a6', '#c8ccd0'); });
+      /* the angled lamp clamped at the bench's west end: its base, the two arms, the shade (short of the set: it stands behind it) */
+      on(612, [604, 628, 8, 30, 160], () => { cyl(612, 18, zT, zT + 4, 7, greyS, grey);
+        tube(612, 18, zT + 4, 608, 14, zT + 50, 1.2, grey); tube(608, 14, zT + 50, 618, 18, zT + 62, 1.2, grey);
+        box(612, 626, 12, 24, zT + 54, zT + 64, '#2f8a8f', '#287478', '#1f5c60'); });
+    }
+
+    /* ---- THE RADIO SHELVES on the west wall (b 110..470): a teak case, four shelves of radios facing the room -- walnut valve sets with their cloth
+       grilles and dials, bright transistors -- each shelf's goods south to north, bay by bay; in runs along b keyed at their start ---- */
+    { const A0 = 0, A1 = 36, B0 = 110, B1 = 470, zT = 204, SH = [10, 58, 106, 154];
+      const TRC = [red, '#2f8a8f', yel, cream, nvL, '#e2748c'];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'radio shelves')], () => {
+        S(A0 + 2, B0, B1, 0, zT, tkD);
+        box(A0, A1, B0, B0 + 3, 0, zT - 4, tk, tkF, tkS);
+        SH.forEach((z, r) => {
+          box(A0, A1, B0 + 3, B1 - 3, z - 4, z, tk, tkF, tkS);
+          for(let b = B0 + 8, n = 0; b < B1 - 30; n++){
+            const kind = (n + r*2) % 3, w = kind === 2 ? 18 : kind === 1 ? 34 : 28, h = kind === 2 ? 14 : kind === 1 ? 30 : 24;
+            if(b + w > B1 - 6) break;
+            if(kind === 2){ const c = TRC[(n + r) % TRC.length]; box(A0 + 18, A1 - 6, b, b + w, z, z + h, shade(c, 1.1), c, shade(c, 0.88));
+              S(A1 - 5.9, b + 2, b + w*0.6, z + 2, z + h - 3, '#d8d4cc'); S(A1 - 5.9, b + w*0.66, b + w - 2, z + h*0.5, z + h - 3, '#f2e2b0'); }
+            else { const c = kind ? wal : '#8a6a4a'; box(A0 + 8, A1 - 4, b, b + w, z, z + h, shade(c, 1.1), shade(c, 0.94), c);
+              S(A1 - 3.9, b + 3, b + w*0.55, z + 3, z + h - 4, '#c8b48a'); S(A1 - 3.9, b + w*0.62, b + w - 3, z + h*0.45, z + h - 4, '#f2e2b0');
+              S(A1 - 3.8, b + w*0.66, b + w*0.66 + 3, z + 3, z + 6, blk); S(A1 - 3.8, b + w - 7, b + w - 4, z + 3, z + 6, blk); }
+            b += w + 6; }
+        });
+        box(A0, A1, B1 - 3, B1, 0, zT - 4, tk, tkF, tkS);
+        box(A0, A1 + 2, B0, B1 + 2, zT - 4, zT, tk, tkF, tkS);
+      }, { alongB: true, pad: 3, keyStart: true, run: 45 });
+    }
+
+    /* ---- A CRATE OF AERIALS by the west wall: the wooden crate, four rooftop aerials standing in it -- each its mast and crossbars, the
+       directors short to long -- back to front; one piece at its middle ---- */
+    items.push({ a: 36, b: 512, z: 0, solids: [solid(14, 58, 492, 532, 150, 'aerials')], draw: () => {
+      box(14, 58, 492, 532, 0, 30, '#c8a070', '#b8905e', '#a07a4c');
+      for(const [ma, mb, mh] of [[24, 500, 150], [46, 504, 132], [28, 522, 120], [48, 524, 140]]){
+        tube(ma, mb, 30, ma, mb, mh, 1.1, '#c3c8cc');
+        for(let k = 0; k < 4; k++){ const z = mh - 8 - k*14, half = 6 + k*2; tube(ma, mb - half, z, ma, mb + half, z, 0.7, '#c3c8cc'); } }
+      for(const z of [6, 18]) F(14, 58, z, z + 5, '#a88050', null, 0, 532.1); } });
+
+    /* ---- THE BOXED SETS stacked in the south-west corner: brown cartons, the set printed on their seen faces, taped; pile by pile back to front,
+       each bottom up; one piece at its middle ---- */
+    items.push({ a: 75, b: 615, z: 0, solids: [solid(20, 130, 566, 664, 120, 'boxed sets')], draw: () => {
+      const ctn = (a0, a1, b0, b1, z0, z1) => { box(a0, a1, b0, b1, z0, z1, card, cardF, cardS); T((a0 + a1)/2 - 2, (a0 + a1)/2 + 2, b0, b1, z1 + 0.1, '#e0cfa0');
+        F(a0 + (a1 - a0)*0.2, a1 - (a1 - a0)*0.2, z0 + (z1 - z0)*0.25, z1 - (z1 - z0)*0.2, '#2a2e34', null, 0, b1 + 0.1);
+        F(a0 + (a1 - a0)*0.26, a1 - (a1 - a0)*0.3, z0 + (z1 - z0)*0.32, z1 - (z1 - z0)*0.28, '#5aa0c0', null, 0, b1 + 0.2); };
+      ctn(20, 72, 566, 612, 0, 44); ctn(24, 68, 570, 608, 44, 82); ctn(76, 128, 566, 612, 0, 50);
+      ctn(20, 72, 616, 664, 0, 50); ctn(26, 66, 620, 660, 50, 86); ctn(76, 130, 616, 664, 0, 44); ctn(80, 126, 620, 660, 44, 80); } });
+
+    /* ---- THE PLINTH (34) in the middle: a navy-carpeted plinth, its teak edge; on it, each its own piece: a console set on its splayed legs, a
+       cream portable with its handle, a radiogram with its lid and cloth front ---- */
+    { const A0 = 300, A1 = 520, B0 = 400, B1 = 450, zT = 34, RUN = 44;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'plinth')], () => {
+        box(A0, A1, B0, B1, 0, zT - 3, nvL, nv, nvD);
+        box(A0 - 1, A1 + 1, B0 - 1, B1 + 1, zT - 3, zT, tk, tkF, tkS);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the console set: its back legs, the cabinet with its doors folded back and the screen, its front legs */
+      on(340, [306, 374, 404, 446, 140], () => {
+        for(const la of [312, 366]) tube(la, 410, zT, la, 412, zT + 20, 1.4, tkD);
+        box(306, 374, 404, 444, zT + 18, zT + 100, tk, tkF, tkS);
+        F(310, 370, zT + 26, zT + 92, tkD, null, 0, 444.1); F(314, 356, zT + 40, zT + 88, blk, null, 0, 444.2); pic(316, 354, zT + 42, zT + 86, 444.3, 1);
+        F(314, 366, zT + 28, zT + 36, '#c8b48a', null, 0, 444.2); for(let i = 0; i < 3; i++) F(359, 366, zT + 78 - i*12, zT + 84 - i*12, i ? '#c8ccd0' : yel, null, 0, 444.25);
+        for(const la of [312, 366]) tube(la, 440, zT, la, 438, zT + 20, 1.4, tkD); });
+      /* the portable: cream case, its screen, the carrying handle over its top */
+      on(410, [390, 432, 410, 440, 100], () => { setS(390, 432, 410, 438, zT, zT + 40, [cream, creamF, creamS], 2);
+        tube(394, 424, zT + 40, 394, 424, zT + 46, 1, steelD); tube(428, 424, zT + 40, 428, 424, zT + 46, 1, steelD); tube(394, 424, zT + 46, 428, 424, zT + 46, 1.1, steelD); });
+      /* the radiogram: a long walnut cabinet on short legs, its lid shut, the cloth grille and the dial on its front */
+      on(482, [446, 516, 408, 446, 100], () => { for(const la of [450, 512]) box(la - 2, la + 2, 412, 416, zT, zT + 8, tkD, tkD, tkD);
+        for(const la of [450, 512]) box(la - 2, la + 2, 438, 442, zT, zT + 8, tkD, tkD, tkD);
+        box(446, 516, 408, 444, zT + 8, zT + 58, wal, walF, walS); T(446, 516, 408, 444, zT + 58.1, shade(wal, 1.15));
+        F(450, 490, zT + 12, zT + 52, '#c8b48a', null, 0, 444.1); for(let i = 1; i < 5; i++) F(450, 490, zT + 12 + i*8, zT + 13 + i*8, '#a8946a', null, 0, 444.2);
+        F(494, 512, zT + 34, zT + 50, '#f2e2b0', null, 0, 444.1); F(496, 500, zT + 18, zT + 24, blk, null, 0, 444.2); F(506, 510, zT + 18, zT + 24, blk, null, 0, 444.2); });
+    }
+
+    /* ---- THE COUNTER (90): navy panels under a yellow line and a teak top; in runs keyed down its middle; what stands on it its own piece: the
+       till (its screen on the far face, Irena's: not painted -- W37), a mended radio with its ticket, a box of valves ---- */
+    { const A0 = 560, A1 = 800, B0 = 220, B1 = 260, zT = 90, RUN = 48;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, nvL, nv, nvD);
+        F(A0, A1, 0, 6, nvD, null, 0, B1 + 0.2); F(A0, A1, 60, 64, yel, null, 0, B1 + 0.2); S(A1 + 0.1, B0, B1, 60, 64, yelD);
+        for(let k = 0; k < 5; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/5, d1 = d0 + (A1 - A0 - 16)/5 - 8; F(d0, d1, 12, 54, nvD, null, 0, B1 + 0.3); F(d0 + 3, d1 - 3, 15, 51, nv, null, 0, B1 + 0.4); }
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, tk, tkF, tkS);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      on(630, [618, 642, 224, 244, 120], () => { box(622, 638, 228, 240, zT, zT + 4, blk, blk, blkS); tube(630, 234, zT + 4, 630, 232, zT + 14, 1.4, '#6a6662');
+        box(618, 642, 224, 228, zT + 12, zT + 29, '#3a3e44', blk, blkS); });
+      /* the mended radio waiting on the counter, facing the customer, its brown ticket on a string */
+      on(700, [684, 716, 230, 256, 124], () => { box(684, 716, 232, 254, zT, zT + 26, shade(wal, 1.1), walF, walS);
+        F(688, 702, zT + 4, zT + 22, '#c8b48a', null, 0, 254.1); F(705, 713, zT + 12, zT + 22, '#f2e2b0', null, 0, 254.1); F(705, 708, zT + 4, zT + 8, blk, null, 0, 254.2);
+        F(710, 716, zT + 2, zT + 10, '#d8c49a', null, 0, 254.4); });
+      /* a box of valves, its lid open: the little cartons standing in it */
+      on(764, [748, 780, 228, 252, 108], () => { box(748, 780, 228, 252, zT, zT + 8, card, cardF, cardS);
+        for(let r = 0; r < 2; r++) for(let i = 0; i < 4; i++){ const va = 751 + i*7; box(va, va + 5, 231 + r*10, 237 + r*10, zT + 8, zT + 14, i % 2 ? '#e8d898' : '#f0ece2', '#d8c888', '#c8b878'); }
+        box(748, 780, 250, 252, zT + 8, zT + 10, card, cardF, cardS); });
+    }
+
+    /* (its door is the shop's: the door kit's single leaf, from in here the away door's -- whole, in its full-height wall, swung live) */
+    walkinStaffSolids(items, TV_IN.name);
+    depthSort(items);
+  }
+},
+
+{
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
      The tower's footprint less the walls' 30: 1652 x 460 (lab a TA0+30..TA1-30, b TB+30..TF-30), a east, b south, world units, drawn at the floor's
      height (pk.z: ptFloorZ). Sir, 2026-11-17: "all but the top 2 ... floor 11 and 12 will be penthouse ... no hall way ... only 1 elevator door":
@@ -85176,6 +85606,10 @@ function houseCanopy(fn){
 },
 {
   name:'Low Tide TV & Radio', xh: 158, base:'TV repair', hood:'The Flats', edited:true, sc:1.3, head:'Aerial forest, dish, a wall of screens behind the glass',
+  see: true,   // (a walk-in: its doorway shows the shop, TV_IN -- W11; its front faces away, north, so only from inside)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (TV_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 230, -276, 0), h: 158,
+         opens: [{ name: 'doorway', poly: volRect(145, 225, -90, 2), walk: true }] },
   tags:['aerial forest','dish on a mount','stacked screens','test-card glow','cluttered roof'],
   desc:'Every aerial is a tube with real crossbars and each mast has a base plate on the roof; the dish sits on a bracket with an arm to the feed horn and is round in the world rather than stretched by ZSCALE. The screens are stacked inside a real recess, behind the pane, instead of standing out on the footway.',
   draw(p){
@@ -85229,7 +85663,8 @@ function houseCanopy(fn){
        edges. The a +/- b test is for things standing in front of the
        wall, and none of these are. */
     const wall = '#9fb3b8', trim = '#1f3f55', H = 158;
-    const WA0 = 12, WA1 = 140, WZ0 = 22, WZ1 = 108;
+    /* (a walk-in's door, W33: the door kit's 80-wide leaf at a 145..225, so the window stops at 136 -- a 5 pier to its frame -- TV_IN.WIN) */
+    const WA0 = 12, WA1 = 136, WZ0 = 22, WZ1 = 108;
     body(wall, trim, H);
     roofDeck(0, W, -D, 0, H+0.4, null, null, '#7f9095');   // Flats roof, over body's trim-coloured plate
     slab(0,W, H, H+10, -1, -12, trim);
@@ -85267,7 +85702,9 @@ function houseCanopy(fn){
        worse than it does. */
     F(WA0 + (WA1-WA0)/2 - 2.5, WA0 + (WA1-WA0)/2 + 2.5, WZ0, WZ1, shade(wall,.66), null,0, 0.8);
 
-    shopDoor(184, wall, trim);                                    // a 150.88..217.12
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the navy trim, 80 across (a 145..225), its face 'six' (six small lights over a
+       panel); a walk-in's (see), its opening a hole onto the shop */
+    shopDoor(185, wall, trim, 'rgba(143,170,190,.55)', W, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,200,214,.42)', look: 'six' });
 
     /* ---- fascia ----
        Was slab(6, W-6, 116, 146, -1, -9): 6 of margin against 9 of
