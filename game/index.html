@@ -21331,7 +21331,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -33082,6 +33082,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Marina Travel Interior':       { by: ['owner', 'agent-1', 'agent-2'], who: 'Graça', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Low Tide Music Interior':      { by: ['till', 'luthier', 'piano'], who: 'Fiona', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Marina Office Interior':       { by: ['counter', 'master', 'runner'], who: 'Isla', say: "You've knocked someone over. Out you go, and don't come back in." },
+    'Cove Locksmith Interior':      { by: ['counter', 'bench', 'fitter'], who: 'Marek', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -43292,6 +43293,162 @@ walkinLife(MOF_IN.name, { keep: [[0, 2000, 181, 293]], looks: [
   { id: 'scope', spots: [[540, 150, -Math.PI/4]] },
   { id: 'anchor', spots: [[150, 568, Math.PI/2], [272, 652, Math.PI]] },
 ], browseNext: mofBrowseNext, pose: mofPose, drawState: mofDrawState });
+/* ==================== COVE LOCKSMITH, WALK-IN (wi-cove-locksmith; the room: the LIB entry 'Cove Locksmith Interior') ====================
+   The Flats' locksmith on block 4,7's EAST edge, south of the Marina Office with Tidewater & Co. against its south end (its front faces east, to the
+   camera): a narrow unit in weathered driftwood with brass trim, a barred window, the giant brass key on its bracket over the footway. Built by the
+   shop recipe (docs/kits/walkin-shop-recipe.md, W33), Marina Tailors' way (the same narrow east-edge front between two buildings): the exterior
+   unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's single leaf 80 across
+   ('french', in the shop's dark ironmonger green) at a 60..140, in from the shop's south end so the room's south wall stands clear of it, the
+   barred window drawn in to 10..50 for it (three bars); the key on its bracket its own piece after the leaf (signOverDoor); he is taken in in the
+   doorway (glass < 0). The Sunset Salute locksmith still comes out of the same door (shopDoorOf reads the kit's door).
+   BIGGER INSIDE THAN OUT, AN L (W31, W27): the shop is 218 across between the Marina Office and Tidewater & Co., so its room is the shop's own
+   front -- a passage in from the door the length of the office's depth -- opening at its back into the locksmith's room proper, which runs north
+   behind the Marina Office's back and west into the block: 900 x 740 on its own square at x0 1980000, less the notch (the office's back, the
+   room's north-east, a > 458 and b < 582); what it covers is drawn under it while he is inside.
+   Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east, b south,
+   world units: the front (east) wall a 900; the door b 630..734 in it; the window b 582..617 (the passage's part of it) */
+const CL_IN = { name: 'Cove Locksmith Interior', x0: 1980000, y0: 400000, WALL: 30/1.3, H: 300, LH: 66,
+  DOOR: [60, 140], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [10, 50], WZ: [24, 100] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+CL_IN.A1 = 168 - CL_IN.WALL; CL_IN.A0 = CL_IN.A1 - 740/1.3; CL_IN.BACK = -CL_IN.WALL - 900/1.3;
+CL_IN.NB = -340 - CL_IN.WALL;                                                 // (the notch's edge: the Marina Office's back wall, lab b -340, less the room's wall)
+CL_IN.ra = la => (la - CL_IN.A0)*1.3;                                         // a lab a (along the frontage) as the room's b
+const CL_PLAN = walkinDefine({ name: CL_IN.name, from: 'Cove Locksmith', x0: CL_IN.x0, y0: CL_IN.y0,
+  lab: [CL_IN.A0, CL_IN.A1, CL_IN.BACK, -CL_IN.WALL], notch: [CL_IN.A0 - 200, CL_IN.WALL, CL_IN.NB, 100], body: [[0, 168, -276, 0]],
+  door: { a: (CL_IN.DOOR[0] + CL_IN.DOOR[1])/2, b: 0, half: (CL_IN.DOOR[1] - CL_IN.DOOR[0])/2*1.3 }, H: CL_IN.H, LH: CL_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  night: P => walkinNightBoxesL(P.W, P.D, P.H, CL_IN.LH, P.door, P.notch),
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, north past the Marina Office or south past Tidewater & Co.) */
+  street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
+  /* (seen through, W11: the open doorway) */
+  openings: [{ lab: [[CL_IN.DOOR[0], 0], [CL_IN.DOOR[1], 0]], z: [0, CL_IN.DZ] }] });
+/* (W31: what it covers -- the block's open middle behind the Marina Office -- and what stands over it on screen: the Marina Office east of its
+   north part, Tidewater & Co. south of it) */
+POCKETS[POCKETS.length - 1].ghosts = ['Marina Office', 'Tidewater & Co.', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE NOVAKS, WHO KEEP IT: their own looks, set by hand (lookFn) -- an ironmonger's greys and a leather apron. Marek, the locksmith, who keeps the
+   keys, the counter and the key machine (a grey crop and a grey moustache, the grey work shirt under the leather apron and the boots he wears out
+   to the Sunset Salute -- SS_LOCK_UNIFORM); his daughter Petra, at the lock bench re-pinning cylinders and at the engraver (dark hair in a bun, a
+   denim shirt under a brown canvas apron, her glasses); his son Tomas, the call-out fitter, at the key wall and fitting locks to the show door
+   (fair crop, a navy work jacket, a toolbox in his hand as he walks). The customers are the street's own (look: 'visitor') */
+const CL_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), boot = { c: 0x3a2c1e, dk: 0x2a1f14 };
+  return {
+    marek: { build: PEOPLE_BUILD[0], skin: { c: 0xe4b494, dk: 0xc09272 }, hair: H(0x8e8a84, 'crop'), shirt: C(0x8d949b), pants: C(0x3a3f46), shoe: boot, uniform: { vest: C(0x6b4a2a), beard: 0x8e8a84, shoeKind: 'boot' } },
+    petra: { build: PEOPLE_BUILD[1], skin: { c: 0xeac0a0, dk: 0xc69c7e }, hair: H(0x3a2a20, 'bun'), shirt: C(0x5a7a9e), pants: C(0x2e3238), shoe: boot, uniform: { vest: C(0x7a5a38), glasses: 0x2a2420, shoeKind: 'boot' } },
+    tomas: { build: PEOPLE_BUILD[0], skin: { c: 0xe8bc9c, dk: 0xc49a7a }, hair: H(0xc8a868, 'crop'), shirt: C(0x2a3448), pants: C(0x34383e), shoe: boot, uniform: { shoeKind: 'boot' } },
+  };
+})();
+/* A CUSTOMER'S CALL (a locksmith's: a look round, then the counter): one or two of the key wall, the old safe, the safes for sale -- then the counter,
+   where a key is cut; and out with it: a new key on its ring in the hand, a padlock on its card, or (one in six of those at the safes) a small safe
+   in its carton before them in both hands */
+const CL_SHOW = ['keys', 'oldsafe', 'safes'];
+function clSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: the cut key on its ring; a padlock
+   on its card; a small safe in its carton; Tomas's red toolbox at his side; Petra's brass plate */
+function clHold(s){
+  if(s._clH && s._clH.v === s.visit) return s._clH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  return (s._clH = { v: s.visit,
+    /* the new key on its ring, hung from the hand at their side: the ring, the key's bow, its blade */
+    key: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.5, x + 0.5, f - 2.4, f + 2.4, h - 4, h + 0.6), 0x9aa0a8); hull(g, at, box(x - 0.6, x + 0.6, f - 2, f + 2, h - 8, h - 4), 0xd8b64a);
+      hull(g, at, box(x - 0.5, x + 0.5, f - 0.8, f + 0.8, h - 15, h - 8), 0xd8b64a); },
+    /* a padlock on its card in the hand at their side: the card, the lock's brass body, its steel shackle */
+    padlock: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.8, x + 0.8, f - 5, f + 5, h - 14, h + 2), 0xc83a2e); hull(g, at, box(x - 1.6, x + 1.6, f - 3, f + 3, h - 11, h - 5), 0xd8b64a);
+      hull(g, at, box(x - 1.2, x + 1.2, f - 2.2, f + 2.2, h - 5, h - 1), 0xb8bec6); },
+    /* a small safe in its carton before them in both hands: the brown carton, its printed band, the black safe drawn on its side */
+    safe: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 6;
+      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 16), 0xb08a5a); hull(g, at, box(-11.2, 11.2, f - 8.2, f + 8.2, h + 11, h + 14), 0x2a3448);
+      hull(g, at, box(-5, 5, f + 8.1, f + 8.4, h + 2, h + 10), 0x1e2024); },
+    /* Tomas's red toolbox at his side by its handle */
+    tools: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 4, x + 4, f - 10, f + 10, h - 14, h - 3), 0xb8322a); hull(g, at, box(x - 4.1, x + 4.1, f - 10.1, f + 10.1, h - 6, h - 4.6), 0x8a2620);
+      hull(g, at, box(x - 1, x + 1, f - 5, f + 5, h - 3, h + 1), 0x2a2e34); },
+    /* Petra's brass plate, held before her to the light */
+    plate: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
+      hull(g, at, box(-7, 7, f - 0.6, f + 0.6, h - 1, h + 7), 0xd8b64a); hull(g, at, box(-5, 5, f + 0.6, f + 0.8, h + 2, h + 4), 0x6a5420); } });
+}
+function clBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  /* (at the counter: the key cut and paid for -- out with it, or the padlock or the safe chosen) */
+  if(m.atTill){ m.atTill = false; m.paid = true; m.buy = m.buy || 'key'; return leave(); }
+  if(m.look === 'safes' && !m.buy && clSeed(s) % 6 === 0) m.buy = 'safe';
+  else if(m.look === 'keys' && !m.buy && clSeed(s) % 3 === 0) m.buy = 'padlock';
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1) m.stops = 1 + Math.floor(rnd()*2);
+  if(m.n <= m.stops){ const ids = CL_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 4000 + rnd()*4000; return true; } }
+  if(look('till')){ m.atTill = true; m.dwell = 6000 + rnd()*4000; return true; }
+  if(m.n <= 4) return false;
+  return leave();
+}
+/* (how each goes home: the key or the padlock at their side, the safe's carton before them in both hands) */
+function clCarry(P, H, it){
+  if(it === 'safe'){ P.lift = [0.3, 0.3]; P.bend = [1.1, 1.1]; }
+  else { P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; }
+  P.hold = H[it];
+}
+function clPose(s, m, now, P){
+  const H = clHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    /* Marek: at the counter both hands on it, now and then filing a cut key; at the key machine (task 1) guiding the carriage, side to side */
+    if(s.id === 'counter'){
+      if(m.work && !m.path && m.task === 1){ const w = Math.sin(now*0.008); P.lift = [0.3, 0.36 + 0.06*w]; P.bend = [0.9, 0.8]; P.headTilt = 0.35; P.headTurn = 0; return; }
+      P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 1) > 0.45){ const w = Math.sin(now*0.012); P.lift = [0.3, 0.34 + 0.04*w]; P.bend = [0.95, 0.8]; P.headTilt = 0.35; }
+      return; }
+    /* Petra: at the lock bench both hands at the cylinder in the vice, the head down; at the engraver one hand on the stylus, tracing */
+    if(s.id === 'bench' && m.work && !m.path){ const w = Math.sin(now*0.006 + 1.3);
+      if(m.task === 1){ P.lift = [0.24, 0.34 + 0.04*w]; P.bend = [1.0, 0.7]; P.headTilt = 0.4; P.headTurn = 0; return; }
+      P.lift = [0.3 + 0.02*w, 0.32 - 0.02*w]; P.bend = [0.95, 0.9]; P.headTilt = 0.45; P.headTurn = 0; return; }
+    if(s.id === 'bench'){ P.lift = [0.28, 0.1]; P.bend = [1.0, 0.25]; P.hold = H.plate; return; }
+    /* Tomas: at the key wall a hand up to the hooks, hanging blanks; at the show door both hands at its lock, fitting it */
+    if(s.id === 'fitter' && m.work && !m.path){ const w = Math.sin(now*0.004 + 0.7);
+      if(m.task === 1){ P.lift = [0.34 + 0.03*w, 0.38 - 0.03*w]; P.bend = [0.9, 0.9]; P.headTilt = 0.1; P.headTurn = 0; return; }
+      P.lift = [0.12, 0.62 + 0.08*w]; P.bend = [0.3, 0.4]; P.headTilt = -0.15; P.headTurn = 0; return; }
+    if(s.id === 'fitter'){ P.lift = [0.06, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.tools; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy && m.paid ? m.buy : null;
+  /* at a corner: a reach toward it once (up to the key wall's hooks), then a long look */
+  if(m.look && CL_SHOW.includes(m.look) && !m.path){
+    if(since < 1600 && m.look === 'keys'){ const k = Math.sin(Math.PI*since/1600); P.lift = [0.1, 0.6*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = -0.05; P.headTurn = 0; return; }
+    P.headTilt = m.look === 'safes' ? 0.3 : 0.05; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; P.headTilt = 0.1; return; }
+  if(held){ clCarry(P, H, held); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function clDrawState(s, m, now, q){
+  if(m.moving){ const H = clHold(s);
+    /* (out of the door with what is paid for, nothing unpaid; Tomas's toolbox as he goes, Petra's plate) */
+    if(s.look === 'visitor'){ if(m.buy && m.paid){ const P = {}; clCarry(P, H, m.buy); q.pose = P; } }
+    else if(s.id === 'fitter') q.pose = { lift: [0.06, 0.1], bend: [0.2, 0.3], hold: H.tools };
+    else if(s.id === 'bench') q.pose = { lift: [0.28, 0.1], bend: [1.0, 0.25], hold: H.plate }; }
+}
+walkinStaff(CL_IN.name, [
+  { id: 'counter', role: 'locksmith', seed: 0x3d001, lookFn: () => CL_FAMILY.marek, fixed: true, keys: true, posts: [[76, 200, 0, 10000, true], [76, 150, Math.PI, 7000, true]] },
+  { id: 'bench', role: 'lock fitter', seed: 0x3d002, lookFn: () => CL_FAMILY.petra, posts: [[76, 460, Math.PI, 14000, true], [76, 262, Math.PI, 8000, true]] },
+  { id: 'fitter', role: 'call-out fitter', seed: 0x3d003, lookFn: () => CL_FAMILY.tomas, posts: [[60, 70, -Math.PI/2, 9000, true], [258, 70, -Math.PI/2, 9000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x3d011, look: 'visitor', life: 'browse', only: CL_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x3d012, look: 'visitor', life: 'browse', only: CL_SHOW },
+]);
+/* (kept: the door's lane, door to west wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(CL_IN.name, { keep: [[0, 2000, 626, 738]], looks: [
+  { id: 'keys', spots: [[150, 70, -Math.PI/2]] },
+  { id: 'oldsafe', spots: [[344, 124, -Math.PI/2]] },
+  { id: 'safes', spots: [[272, 306, -Math.PI/2], [352, 306, -Math.PI/2]] },
+  { id: 'till', spots: [[178, 150, Math.PI], [178, 236, Math.PI]] },
+], browseNext: clBrowseNext, pose: clPose, drawState: clDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -88533,6 +88690,306 @@ function houseCanopy(fn){
   }
 },
 
+{
+  /* INSIDE COVE LOCKSMITH (CL_IN; the walk-in kit's walls, walkinRoom, an L -- W27: its door in the east wall at the end of the passage in from the
+     shop's front, the locksmith's room proper west of it running north behind the Marina Office's back; the notch, a > 458 and b < 582, is the
+     office. The front faces east, to the camera; what it covers is taken off while he is inside -- pk.displace). Frame a east, b south, z up,
+     world units. Built by the shop recipe (W33), Marina Tailors' L, in zones for its size:
+       the passage      (a 458..900, b 582..740) the door's lane in from the street: a runner to the room, nothing standing in it
+       the north wall   THE KEY WALL (a 20..210): blanks on their hooks row over row above a cabinet of blank drawers, the shop's name over
+                        it; THE SHOW DOOR in its frame (a 222..292) hung with every lock the shop fits; THE OLD SAFE (a 302..384), a framed
+                        board of antique keys over it
+       the west wall    THE KEY BENCH (b 100..310): the key cutter, the code machine, the engraver (the Sunset Salute's brass plate cut here)
+                        and a tray of cut keys, each its own piece, a shelf of blank boxes over them; THE LOCK BENCH (b 360..560): a lock
+                        in the vice, a tray of pins, a cylinder taken down, an angled lamp, each its own piece
+       the middle       THE COUNTER (a 102..146, b 100..310), Marek west of it: a spinner of key rings, a bell, a tray of keys, the till;
+                        THE SAFES FOR SALE on their plinth (a 232..386, b 206..262); open floor south of them (the delivery drop's, 6a)
+       b 626..738       the door's lane, door to west wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Nothing within 60 of a low near wall's inside face
+     (W24: the passage, the notch's west edge a 458). Heights: the counter 96, the benches 86 (their shelf 156), the key wall 206, the old
+     safe 150, the show door 200 */
+  name:'Cove Locksmith Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 900, dd: 740,
+  head:'Inside Cove Locksmith: a wall of key blanks, the key bench with its cutter and engraver, a show door hung with locks, an old safe, safes for sale, a lock bench',
+  tags:['interior','pocket','locksmith','key wall','key blanks','key cutter','engraver','show door','safe','safes','lock bench','counter'],
+  desc:'The Flats\' locksmith, inside: a passage from the door opening into the locksmith\'s room behind the Marina Office -- slate and stone tiles under a red runner, stone walls over an ironmonger-green dado under a brass rail; a wall of key blanks on their hooks over a cabinet of blank drawers; a show door in its frame hung with a lever lock, a deadbolt, a chain and a spy hole; an old maroon safe with gold lines under a board of antique keys; the key bench with the key cutter, a code machine and an engraver under a shelf of blank boxes; the counter with a spinner of key rings, a bell, a tray of keys and the till; three safes for sale on a plinth; a lock bench with a lock in the vice, a tray of pins and an angled lamp.',
+  draw(p){
+    const pl = (typeof CL_PLAN !== 'undefined' && CL_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 900, D = (pl && pl.D) || 740, H = CL_IN.H, LH = CL_IN.LH, DZ = CL_IN.DOORZ, ra = CL_IN.ra;
+    const NT = (pl && pl.notch) || { a: 458, b: 582 };
+    const door = (pl && pl.door) || { side: 'e', at: 681.6, half: 52 };
+    const stone = '#e4dfd2', stoneS = '#d0cabb', grn = '#3d4741', grnL = '#4e5a53', grnD = '#2c3430', brass = '#c9a24a', brassL = '#e0c060', brassD = '#a8862e';
+    const oak = '#8a6040', oakT = '#a87850', oakS = '#6a4830', steel = '#8a9098', steelL = '#a8aeb6', steelD = '#6a7078', ink = '#1c1e22', nickel = '#c8ccd0', red = '#b8322a';
+    const maroon = '#6a2a2a', maroonT = '#7e3a36', maroonS = '#54201e', gold = '#d0aa4e', goldD = '#a8862e';
+    const extW = '#8f8a7e', extT = '#c9a24a';                                                       // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a word on a face toward +a (a west wall's face: read from its north end, which is screen-left), blockWordIn's fit */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+    /* a disc standing in the plane facing +b (on a south face) or +a (on an east face) */
+    const discN = (a, b, z, r, c) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, c); };
+    const discE = (a, b, z, r, c) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a, b + Math.cos(t)*r, z + Math.sin(t)*r)); } poly(pts, c); };
+    /* a key hung flat on a face toward +b: its blade, its bow and the bow's hole (an old key: a longer shank and a bit at its foot) */
+    const keyN = (a, b, z, c, old) => { const L = old ? 20 : 11;
+      F(a - (old ? 0.9 : 1.1), a + (old ? 0.9 : 1.1), z - L, z - 2, c, null, 0, b);
+      if(old) F(a + 0.9, a + 4, z - L, z - L + 4, c, null, 0, b); else for(let k = 0; k < 3; k++) F(a + 1.1, a + 1.9, z - 9 + k*2.4, z - 8 + k*2.4, c, null, 0, b);
+      discN(a, b + 0.05, z + (old ? 2.6 : 1.4), old ? 4 : 3, c); discN(a, b + 0.1, z + (old ? 2.6 : 1.4), old ? 1.8 : 1, shade(c, 0.45)); };
+
+    /* ---- THE FLOOR: slate and pale stone tiles laid square, per leg of the L -- the room west of the notch (a 0..458, full depth), the passage
+       (a 458..900 south of it); a deep red runner with brass borders down the door's lane, the door to the west wall; the doormat and the
+       threshold at the door (with the floor, under everything) ---- */
+    const tiles = (a0, a1, b0, b1) => { T(a0, a1, b0, b1, 0, '#8e9294');
+      for(let a = 0; a < W; a += 40) for(let b = 0; b < D; b += 40){
+        if(a + 40 <= a0 || a >= a1 || b + 40 <= b0 || b >= b1) continue;
+        const x0 = Math.max(a0, a + 0.8), x1 = Math.min(a1, a + 39.2), y0 = Math.max(b0, b + 0.8), y1 = Math.min(b1, b + 39.2);
+        T(x0, x1, y0, y1, 0.05, ((a/40) + (b/40)) % 2 ? '#c2c0b6' : '#6e7476');
+        if(hsh(a*7 + b) < 0.25) T(x0 + 3, x1 - 3, y0 + 3, y1 - 3, 0.06, 'rgba(255,255,255,.05)'); } };
+    tiles(0, NT.a, 0, D); tiles(NT.a, W, NT.b, D);
+    { const rb0 = door.at - 30, rb1 = door.at + 30;
+      T(30, W - 66, rb0, rb1, 0.2, brass); T(30 + 4, W - 66, rb0 + 4, rb1 - 4, 0.25, '#6a2420'); T(30 + 8, W - 66, rb0 + 8, rb1 - 8, 0.27, '#82302a'); T(30 + 10, W - 66, rb0 + 10, rb1 - 10, 0.29, '#6a2420'); }
+    T(W - 62, W - 4, door.at - 42, door.at + 42, 0.35, '#3a342e'); T(W - 56, W - 10, door.at - 36, door.at + 36, 0.4, '#5a5048');
+    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#cfc8b4');
+      T(W - 2, W + 2, door.at - door.half, door.at + door.half, 0.6, brassD); } });
+
+    /* ---- THE WALLS (the kit's, an L: notch): pale stone over an ironmonger-green dado under a brass rail, a stone cornice. The shop's name over the
+       key wall and a board of antique keys over the old safe on the north wall; the certificate, the clock and the trade board on the west ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ, notch: NT,
+      paintN: () => {
+        F(-30, NT.a + 30, 0, H, stone, null, 0, 0);
+        F(-30, NT.a + 30, 0, 110, grn, null, 0, 0.1); for(let a = -24; a < NT.a + 30; a += 48){ F(a + 5, a + 43, 14, 98, grnL, null, 0, 0.15); F(a + 5, a + 43, 14, 17, grnD, null, 0, 0.18); }
+        F(-30, NT.a + 30, 0, 6, grnD, null, 0, 0.2); F(-30, NT.a + 30, 108, 112, brass, null, 0, 0.22);
+        F(-30, NT.a + 30, H - 12, H, stone, null, 0, 0.3); F(-30, NT.a + 30, H - 14, H - 12, stoneS, null, 0, 0.32); F(-30, NT.a + 30, H - 18, H - 16, brass, null, 0, 0.32);
+        /* the shop's name over the key wall: a green board edged in brass, its name in brass */
+        F(28, 202, 222, 266, brassD, null, 0, 0.4); F(31, 199, 225, 263, grn, null, 0, 0.45);
+        blockWordIn('COVE', 40, 190, 246, 258, 0.5, brassL, null, 2); blockWordIn('LOCKSMITH', 40, 190, 230, 242, 0.5, brassL, null, 2);
+        /* a board of antique keys over the old safe: a dark frame, green baize, five old keys mounted on it, a little brass label */
+        F(298, 390, 206, 268, oakS, null, 0, 0.4); F(302, 386, 210, 264, '#2e4a3a', null, 0, 0.45);
+        [[314, 252], [334, 256], [354, 252], [374, 256], [344, 228]].forEach(([ka, kz], i) => keyN(ka, 0.5, kz, i % 2 ? '#b8923e' : '#8a7a62', true));
+        F(330, 360, 212, 218, brass, null, 0, 0.5);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(stone, 0.95));
+        S(0.1, -30, D + 30, 0, 110, shade(grn, 0.95)); for(let b = -24; b < D + 30; b += 48){ S(0.15, b + 5, b + 43, 14, 98, shade(grnL, 0.95)); S(0.18, b + 5, b + 43, 14, 17, grnD); }
+        S(0.2, -30, D + 30, 0, 6, grnD); S(0.22, -30, D + 30, 108, 112, brass);
+        S(0.3, -30, D + 30, H - 12, H, shade(stone, 0.95)); S(0.32, -30, D + 30, H - 14, H - 12, stoneS); S(0.32, -30, D + 30, H - 18, H - 16, brass);
+        /* the master locksmith's certificate over the key bench: a parchment in a dark frame, its lines, a red seal */
+        S(0.4, 120, 186, 196, 250, oakS); S(0.45, 124, 182, 200, 246, '#efe4c4'); for(let q = 0; q < 4; q++) S(0.5, 132, 174, 228 - q*6, 229 - q*6, '#8a7a5a');
+        S(0.5, 138, 168, 234, 240, '#3a3a5a'); discE(0.55, 172, 206, 3.4, '#8a2a2a');
+        /* the shop's clock: a brass rim, a white face, its hands */
+        discE(0.4, 240, 230, 15, brassD); discE(0.45, 240, 230, 12.5, '#f8f4ea');
+        for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; discE(0.5, 240 + Math.cos(t)*10, 230 + Math.sin(t)*10, 0.8, ink); }
+        poly([P(0.55, 239.2, 230), P(0.55, 240.8, 230), P(0.55, 240.8, 239), P(0.55, 239.2, 239)], ink); poly([P(0.55, 240, 229.2), P(0.55, 240, 230.8), P(0.55, 246, 226), P(0.55, 246, 224.4)], ink);
+        /* the trade board over the lock bench */
+        S(0.4, 374, 548, 212, 250, brassD); S(0.45, 377, 545, 215, 247, grn); sWord('KEYS CUT', 384, 538, 233, 244, 0.5, brassL, 1.8); sWord('LOCKS FITTED', 384, 538, 218, 229, 0.5, brassL, 1.8);
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the shop's driftwood and its brass trim, its window's glass cut in at its own sill (the exterior's:
+         lab z 24, x1.95) where it is the passage's; the near walls' outer faces are the building's own */
+      winE: [[Math.max(NT.b, ra(CL_IN.WIN[0])), Math.min(D, ra(CL_IN.WIN[1])), CL_IN.WZ[0]*1.95]],
+      glass: 'rgba(120,134,144,.40)', frame: shade(extT, 0.9),
+      low: [shade(extW, 1.08), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#cfc8b8' });
+
+    /* ---- THE KEY WALL on the north wall (a 20..210, b 0..38, 206): a green cabinet of shallow blank drawers, its oak top; over it the board, row by
+       row bottom up its black label strip, then hook by hook west to east the hook and the blank hung on it (brass, nickel, a coloured head now and
+       then); the cornice. In runs keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 20, A1 = 210, zT = 206, ROWS = [92, 118, 144, 170];
+      const caps = [null, null, null, '#c83a2e', null, null, '#2e6ab8', null, null, '#3a9a4a', null, null, null, '#e8c030'];
+      runPiece(items, A0, A1, 0, 38, zT, (s0, s1) => [solid(s0, s1, 0, 38, zT, 'key wall')], () => {
+        box(A0, A1, 0, 38, 0, 66, grnL, grn, grnD);
+        F(A0, A1, 0, 5, grnD, null, 0, 38.2);
+        for(let r = 0; r < 3; r++) for(let k = 0; k < 6; k++){ const d0 = A0 + 5 + k*(A1 - A0 - 10)/6, d1 = d0 + (A1 - A0 - 10)/6 - 4, z0 = 9 + r*19;
+          F(d0, d1, z0, z0 + 15, grnD, null, 0, 38.3); F(d0 + 1.5, d1 - 1.5, z0 + 1.5, z0 + 13.5, grnL, null, 0, 38.4);
+          F((d0 + d1)/2 - 4, (d0 + d1)/2 + 4, z0 + 9, z0 + 11, brass, null, 0, 38.5); F((d0 + d1)/2 - 5, (d0 + d1)/2 + 5, z0 + 3, z0 + 7, '#f0ece0', null, 0, 38.5); }
+        box(A0 - 2, A1 + 2, 0, 40, 66, 70, oakT, oak, oakS);
+        box(A0, A1, 0, 4, 70, zT - 6, '#ddd4bc', '#d4caae', '#b8ae94');
+        ROWS.forEach((z, r) => { F(A0 + 4, A1 - 4, z - 6, z - 1, '#2a2e34', null, 0, 4.2);
+          for(let i = 0; i*8 + A0 + 8 < A1 - 4; i++){ const a = A0 + 8 + i*8;
+            F(a - 0.4, a + 0.4, z - 5, z - 2, '#f0ece0', null, 0, 4.4);
+            tube(a, 4, z + 18, a, 12, z + 18, 0.5, steel);
+            const c = hsh(i*13 + r*7) < 0.62 ? '#d8b64a' : nickel, cap = caps[(i + r*5) % caps.length];
+            keyN(a, 9, z + 15, c);
+            if(cap) discN(a, 9.2, z + 16.4, 3.2, cap); } });
+        box(A0 - 3, A1 + 3, 0, 7, zT - 6, zT, oakT, oak, oakS);
+      }, { pad: 3, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE SHOW DOOR in its frame against the north wall (a 222..292, b 6..24, 200): its foot, the west post, the leaf -- oak, four raised
+       panels, and on its face every lock the shop fits: a deadbolt's cylinder, a mortice escutcheon under a lever handle, a chain on its slide, a
+       spy hole, a letter plate -- the east post, the head over them both ---- */
+    items.push({ a: 257, b: 24, z: 0, solids: [solid(218, 296, 6, 34, 200, 'show door')], draw: () => {
+      box(218, 296, 6, 34, 0, 4, grnL, grn, grnD);
+      box(222, 230, 8, 24, 4, 200, oakT, oak, oakS);
+      box(230, 284, 13, 17, 4, 192, '#a87850', '#8a5a34', '#6a4426');
+      for(const [a0, a1, z0, z1] of [[234, 255, 18, 86], [259, 280, 18, 86], [234, 255, 100, 182], [259, 280, 100, 182]]){
+        F(a0, a1, z0, z1, '#7a4e2c', null, 0, 17.1); F(a0 + 3, a1 - 3, z0 + 3, z1 - 3, '#9a6a40', null, 0, 17.2); }
+      F(236, 278, 90, 96, brass, null, 0, 17.3); F(240, 274, 92, 94, ink, null, 0, 17.4);                        // (the letter plate)
+      discN(257, 17.3, 168, 2.4, brassD); discN(257, 17.4, 168, 1.2, ink);                                         // (the spy hole)
+      F(274, 278, 118, 136, brass, null, 0, 17.3); discN(276, 17.5, 130, 2.6, brassL); F(275.4, 276.6, 126, 129, ink, null, 0, 17.6);   // (the deadbolt's cylinder)
+      F(274, 278, 54, 76, brass, null, 0, 17.3); F(275.5, 276.5, 58, 62, ink, null, 0, 17.4);                     // (the mortice escutcheon)
+      tube(276, 17.5, 68, 276, 22, 68, 1.2, brassD); tube(276, 22, 68, 266, 22, 68, 1.3, brass);                   // (the lever handle)
+      F(270, 274, 142, 150, brass, null, 0, 17.3); for(let k = 0; k < 6; k++) ball(268 - k*1.6, 18.4, 146 - k*1.8 - (k > 2 ? (k - 2)*0.4 : 0), 0.9, steelL);   // (the chain)
+      box(284, 292, 8, 24, 4, 200, oakT, oak, oakS);
+      box(222, 292, 8, 24, 192, 200, oakT, oak, oakS);
+      F(244, 270, 196, 199, '#f0ece0', null, 0, 24.1);                                                              // (its price card)
+    } });
+
+    /* ---- THE OLD SAFE against the north wall (a 302..384, b 8..82, 150): an old maroon safe on its iron plinth, its door on the south face (the
+       room's side) -- the door's panel and gold lines, the maker's plate, the dial, the spoked handle, the keyhole's brass flap, the hinges; its
+       own piece ---- */
+    items.push({ a: 343, b: 82, z: 0, solids: [solid(302, 384, 8, 82, 150, 'old safe')], draw: () => {
+      box(302, 384, 8, 82, 0, 10, '#4a4e54', '#3a3e44', '#2a2e34');
+      box(304, 382, 10, 80, 10, 150, maroonT, maroon, maroonS);
+      F(310, 376, 18, 142, maroon, null, 0, 80.2);
+      for(const [a0, a1, z0, z1] of [[314, 372, 22, 138], [318, 368, 26, 134]]) poly([P(a0, 80.4, z0), P(a1, 80.4, z0), P(a1, 80.4, z1), P(a0, 80.4, z1), P(a0, 80.4, z0)], null, gold, 0.8);
+      F(328, 358, 118, 128, gold, null, 0, 80.5); blockWordIn('COVE', 330, 356, 119, 127, 80.6, maroonS, null, 2);
+      discN(330, 80.6, 86, 9, goldD); discN(330, 80.7, 86, 6.6, gold); discN(330, 80.8, 86, 2, '#3a2a1a');
+      for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; F(330 + Math.cos(t)*7.6 - 0.3, 330 + Math.cos(t)*7.6 + 0.3, 86 + Math.sin(t)*7.6 - 0.3, 86 + Math.sin(t)*7.6 + 0.3, '#3a2a1a', null, 0, 80.75); }
+      discN(356, 80.6, 76, 3, goldD);
+      for(let k = 0; k < 4; k++){ const t = k/4*Math.PI*2 + 0.4, ea = 356 + Math.cos(t)*10, ez = 76 + Math.sin(t)*10; tube(356, 81, 76, ea, 84, ez, 1, goldD); ball(ea, 84, ez, 1.8, gold); }
+      F(338, 346, 54, 62, gold, null, 0, 80.6); F(341, 343, 56, 60, '#2a1a12', null, 0, 80.7);
+      for(const z of [34, 120]) box(378, 384, 78, 84, z, z + 10, '#5a5e64', '#4a4e54', '#3a3e44');
+      T(304, 382, 10, 80, 150.1, maroonT); box(320, 350, 28, 50, 150, 152, '#e8e0c8', '#d8ceb0', '#c8bca0');   // (a cloth folded on its top)
+    } });
+
+    /* ---- THE KEY BENCH along the west wall (a 0..50, b 100..310, 86; its shelf 156): a green cupboard, its doors to the room, the oak top; over
+       it a shelf on brackets with the blanks' boxes on it. In runs along b (alongB) keyed at each stretch's north end (against the wall); the
+       machines and the tray each their own piece ---- */
+    { const A0 = 0, A1 = 50, B0 = 100, B1 = 310, zT = 86, zS = 156;
+      runPiece(items, A0, A1, B0, B1, zS, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'key bench')], () => {
+        for(let b = B0 + 20; b < B1; b += 60) box(0, 14, b - 2, b + 2, 126, 140, oakT, oak, oakS);                 // (the shelf's brackets)
+        box(0, 20, B0, B1, 140, 144, oakT, oak, oakS);
+        for(let b = B0 + 4, i = 0; b + 14 <= B1 - 2; b += 16, i++){ const c = ['#d8c8a0', '#c8b890', '#b8a880'][i % 3]; box(2, 18, b, b + 14, 144, 144 + 8 + (i % 2)*4, shade(c, 1.08), c, shade(c, 0.86));
+          S(18.1, b + 3, b + 11, 147, 150, i % 4 ? '#3a3e44' : red); }
+        box(A0, A1, B0, B1, 0, zT - 6, grnL, grn, grnD);
+        S(A1 + 0.2, B0, B1, 0, 6, grnD);
+        for(let k = 0; k < 4; k++){ const d0 = B0 + 6 + k*(B1 - B0 - 12)/4, d1 = d0 + (B1 - B0 - 12)/4 - 4; S(A1 + 0.3, d0, d1, 10, 72, grnD); S(A1 + 0.4, d0 + 2, d1 - 2, 12, 70, grnL); S(A1 + 0.5, d1 - 6, d1 - 4, 40, 50, brass); }
+        box(A0, A1 + 3, B0 - 2, B1 + 2, zT - 6, zT, oakT, oak, oakS);
+      }, { alongB: true, keyStart: true, run: 45 });
+      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, 45, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the key cutter: its grey base; the cutter's wheel at the back, its guard; the carriage of two vices toward Marek, a blank in each; the
+         lever to him, its red knob */
+      on(140, [6, 50, 124, 156, 120], () => { box(8, 42, 126, 154, zT, zT + 10, '#9aa4ae', '#8a949e', '#7a848e');
+        cyl(16, 140, zT + 10, zT + 26, 8, steelD, steelL); box(10, 22, 148, 154, zT + 14, zT + 26, '#5a6672', '#4a5662', '#3a4652');
+        box(26, 38, 128, 152, zT + 10, zT + 18, steel, steelL, steelD); box(28, 36, 130, 138, zT + 18, zT + 22, '#d8b64a', '#c8a63a', '#b8962a'); box(28, 36, 142, 150, zT + 18, zT + 22, nickel, '#b8bcc0', '#a8acb0');
+        tube(38, 146, zT + 16, 46, 152, zT + 30, 1.6, ink); ball(46, 152, zT + 31, 2.6, red, '#d8604a'); });
+      /* the code machine: a grey case, its screen sloped to the room with a key's cuts drawn on it in green, a row of buttons */
+      on(200, [8, 46, 186, 214, 112], () => { box(10, 40, 188, 212, zT, zT + 14, '#b8bcc0', '#a8acb0', '#989ca0');
+        poly([P(40, 188, zT + 14), P(40, 212, zT + 14), P(44, 212, zT + 4), P(44, 188, zT + 4)], '#9a9ea2');
+        poly([P(40.6, 191, zT + 13), P(40.6, 209, zT + 13), P(43.4, 209, zT + 6), P(43.4, 191, zT + 6)], '#1e3a3a');
+        for(let k = 0; k < 5; k++) poly([P(41.4 + k*0.1, 193 + k*3, zT + 11), P(41.4 + k*0.1, 195 + k*3, zT + 11), P(42 + k*0.1, 195 + k*3, zT + 9 - (k % 2)), P(42 + k*0.1, 193 + k*3, zT + 9 - (k % 2))], '#5ae08a');
+        for(let k = 0; k < 4; k++) box(41, 44, 192 + k*5, 195 + k*5, zT, zT + 3, '#4a4e54', '#3a3e44', '#2a2e34'); });
+      /* the engraver: its cream cast base, the column at the back, the brass plate in its clamp, the arm over it, the stylus down to the plate;
+         a tray of letter blocks */
+      on(262, [6, 48, 244, 288, 128], () => { box(8, 44, 246, 280, zT, zT + 6, '#e8e0c8', '#d8ceb0', '#c8bca0');
+        box(8, 16, 256, 270, zT + 6, zT + 34, '#e8e0c8', '#d8ceb0', '#c8bca0');
+        box(22, 40, 250, 276, zT + 6, zT + 8, '#4a4e54', '#3a3e44', '#2a2e34'); box(24, 38, 252, 274, zT + 8, zT + 9, '#e8c868', '#d8b64a', '#b8962a');
+        for(let k = 0; k < 5; k++) T(28, 30, 256 + k*3.4, 258 + k*3.4, zT + 9.1, '#7a6020');
+        box(8, 36, 259, 267, zT + 34, zT + 40, '#e8e0c8', '#d8ceb0', '#c8bca0'); tube(32, 263, zT + 34, 32, 263, zT + 10, 0.9, steelD);
+        box(40, 48, 280, 288, zT, zT + 3, oakT, oak, oakS); for(let k = 0; k < 4; k++) box(41 + (k % 2)*3.4, 43.6 + (k % 2)*3.4, 281 + (k >> 1)*3.4, 283.6 + (k >> 1)*3.4, zT + 3, zT + 5, '#c8a63a', '#b8962a', '#a8862a'); });
+      /* a tray of cut keys, each on its tag */
+      on(298, [10, 40, 290, 306, 92], () => { box(12, 38, 292, 304, zT, zT + 2, ink, '#2a2e34', ink);
+        for(let k = 0; k < 6; k++){ const a = 15 + (k % 3)*8, b = 294 + (k >> 1 & 1)*5; T(a, a + 5, b, b + 1.4, zT + 2.1, k % 2 ? '#d8b64a' : nickel); T(a - 2, a, b - 0.5, b + 2, zT + 2.15, '#f0ece0'); } });
+    }
+
+    /* ---- THE COUNTER (a 102..146, b 100..310, 96): ironmonger green, fielded panels and a brass plate to the customers (east), an oak top; in runs
+       of 30 down b keyed down its middle line (Marek west of it, the customers east); what stands on it its own piece, keyed on that line just
+       after the last run it stands on ---- */
+    { const A0 = 102, A1 = 146, B0 = 100, B1 = 310, zT = 96, AM = (A0 + A1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, grnL, grn, grnD);
+        S(A1 + 0.2, B0, B1, 0, 8, grnD); F(A0, A1, 0, 8, grnD, null, 0, B1 + 0.2);
+        for(let k = 0; k < 5; k++){ const d0 = B0 + 8 + k*(B1 - B0 - 16)/5, d1 = d0 + (B1 - B0 - 16)/5 - 8; S(A1 + 0.3, d0, d1, 14, 78, grnD); S(A1 + 0.4, d0 + 3, d1 - 3, 17, 75, grnL); }
+        F(A0 + 6, A1 - 6, 14, 78, grnD, null, 0, B1 + 0.3); F(A0 + 9, A1 - 9, 17, 75, grnL, null, 0, B1 + 0.4);
+        S(A1 + 0.5, 176, 234, 40, 52, brassD); sWord('KEYS CUT', 179, 231, 42, 50, A1 + 0.6, '#2a2418', 1.2);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 6, zT, oakT, oak, oakS);
+      }, { alongB: true, pad: 5, run: 30, extra: { a: AM } });
+      const on = (ob, fp, fn) => items.push({ a: AM, b: ob, z: lcOnZ(B0, B1, 30, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* a spinner of key rings and fobs: its foot, the post, three tiers of hooks -- the far arms and what hangs on them, the near arms after */
+      on(122, [108, 140, 108, 136, zT + 46], () => { cyl(124, 122, zT, zT + 2, 8, '#3a3e44', '#4a4e54'); tube(124, 122, zT + 2, 124, 122, zT + 44, 1, steelD);
+        const fob = ['#c83a2e', '#2e6ab8', '#e8c030', '#3a9a4a', '#e8e4d8', '#8a4ab8'];
+        for(const far of [true, false]) for(let t = 0; t < 3; t++){ const z = zT + 16 + t*12;
+          for(const [da, db, k] of (far ? [[-1, 0, 0], [0, -1, 1]] : [[1, 0, 2], [0, 1, 3]])){ const ea = 124 + da*10, eb = 122 + db*10;
+            tube(124, 122, z + 6, ea, eb, z + 6, 0.5, steel); ball(ea, eb, z + 4, 1.2, steelL);
+            const c = fob[(t*4 + k) % fob.length]; box(ea - 1.6, ea + 1.6, eb - 1.6, eb + 1.6, z - 3, z + 2, shade(c, 1.12), c, shade(c, 0.85)); } }
+        cyl(124, 122, zT + 44, zT + 46, 3, brassD, brass); });
+      /* the brass bell */
+      on(186, [116, 132, 178, 194, zT + 10], () => { cyl(124, 186, zT, zT + 2, 6, '#3a2a1c', '#4a3a2c'); cyl(124, 186, zT + 2, zT + 7, 4.6, brass, brassL); ball(124, 186, zT + 8, 1.4, brassL); });
+      /* a tray of new keys waiting to be collected, each on its tag */
+      on(232, [110, 138, 222, 242, zT + 3], () => { box(112, 136, 224, 240, zT, zT + 2, '#2a2e34', ink, '#141618');
+        for(let k = 0; k < 6; k++){ const a = 115 + (k % 3)*7, b = 227 + (k >> 1 & 1)*6; T(a, a + 4.6, b, b + 1.4, zT + 2.1, k % 3 ? '#d8b64a' : nickel); T(a - 2, a, b - 0.5, b + 2, zT + 2.15, '#f0ece0'); } });
+      /* THE TILL: its base, the keys sloping to Marek (west: we see the back of it), the drawer's front to him, the display over it, the paper roll */
+      on(286, [106, 142, 270, 302, zT + 30], () => { box(108, 140, 272, 300, zT, zT + 10, '#2e3036', '#24262a', '#1a1c20');
+        poly([P(108, 272, zT + 10), P(108, 300, zT + 10), P(124, 300, zT + 20), P(124, 272, zT + 20)], '#3a3c42');
+        box(124, 140, 272, 300, zT + 10, zT + 22, '#2e3036', '#24262a', '#1a1c20'); S(140.1, 278, 294, zT + 12, zT + 20, '#3a3c42');
+        box(126, 136, 280, 292, zT + 22, zT + 28, '#2e3036', '#24262a', '#1a1c20'); cyl(131, 296, zT + 22, zT + 28, 3.4, '#f4f2ec', '#ffffff'); });
+    }
+
+    /* ---- THE LOCK BENCH along the west wall (a 0..50, b 360..560, 86): a cabinet of small parts drawers, its oak top; in runs along b keyed at
+       each stretch's north end; on it, each its own piece: the vice with a mortice lock in its jaws, a tray of pins, a cylinder taken down, an
+       angled lamp ---- */
+    { const A0 = 0, A1 = 50, B0 = 360, B1 = 560, zT = 86;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'lock bench')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, grnL, grn, grnD);
+        S(A1 + 0.2, B0, B1, 0, 6, grnD);
+        for(let r = 0; r < 4; r++) for(let k = 0; k < 8; k++){ const d0 = B0 + 6 + k*(B1 - B0 - 12)/8, d1 = d0 + (B1 - B0 - 12)/8 - 3, z0 = 10 + r*17;
+          S(A1 + 0.3, d0, d1, z0, z0 + 14, grnD); S(A1 + 0.4, d0 + 1.2, d1 - 1.2, z0 + 1.2, z0 + 12.8, grnL); S(A1 + 0.5, (d0 + d1)/2 - 2, (d0 + d1)/2 + 2, z0 + 6, z0 + 8, brass); }
+        box(A0, A1 + 3, B0 - 2, B1 + 2, zT - 6, zT, oakT, oak, oakS);
+      }, { alongB: true, keyStart: true, run: 45 });
+      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, 45, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the vice: its blue body bolted down, the fixed jaw, a mortice lock's brass case held on edge, the moving jaw, the screw and its bar */
+      on(406, [14, 50, 390, 422, zT + 34], () => { box(18, 40, 394, 418, zT, zT + 6, '#3a5a8a', '#2e4a72', '#22385a');
+        box(20, 26, 396, 416, zT + 6, zT + 20, '#3a5a8a', '#2e4a72', '#22385a');
+        box(26, 30, 398, 414, zT + 8, zT + 30, '#d8b64a', '#c8a63a', '#a8862a'); S(30.1, 404, 408, zT + 18, zT + 22, ink);
+        box(30, 36, 396, 416, zT + 6, zT + 20, '#3a5a8a', '#2e4a72', '#22385a');
+        tube(36, 406, zT + 13, 46, 406, zT + 13, 1.4, steelD); tube(46, 400, zT + 13, 46, 412, zT + 13, 0.8, steelL); });
+      /* a tray of pins: its little compartments, the brass pins and springs in each */
+      on(456, [12, 44, 444, 468, zT + 4], () => { box(14, 42, 446, 466, zT, zT + 3, '#4a4e54', '#3a3e44', '#2a2e34');
+        for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++){ const a = 15 + i*6.8, b = 447 + j*6.4; T(a, a + 5.6, b, b + 5.4, zT + 2, '#1e2024');
+          for(let k = 0; k < 3; k++) T(a + 1 + k*1.5, a + 1.8 + k*1.5, b + 1.2, b + 4.2, zT + 2.2, (i + j) % 3 ? '#e0c060' : steelL); } });
+      /* a cylinder taken down: the brass body on its side, its plug drawn out beside it, the key in the plug */
+      on(496, [14, 46, 486, 508, zT + 10], () => { tube(22, 492, zT + 4, 22, 504, zT + 4, 3.6, '#c8a63a'); discN(22, 504.1, zT + 4, 3.6, '#e0c060'); discN(22, 504.2, zT + 4, 1.6, '#a8862a');
+        tube(34, 490, zT + 2.4, 34, 500, zT + 2.4, 2.2, '#e0c060'); T(33.4, 34.6, 500, 508, zT + 2.6, nickel); });
+      /* an angled lamp: its weighted foot, the lower arm up, the upper arm over, the shade down to the vice */
+      on(538, [10, 46, 526, 550, zT + 62], () => { cyl(20, 540, zT, zT + 3, 7, '#2a2e34', '#3a3e44');
+        tube(20, 540, zT + 3, 24, 534, zT + 44, 1.1, '#2a2e34'); ball(24, 534, zT + 44, 1.6, steelD); tube(24, 534, zT + 44, 36, 516, zT + 56, 1.1, '#2a2e34');
+        cyl(36, 516, zT + 46, zT + 56, 6, '#2a4a3a', '#3e6a52'); });
+    }
+
+    /* ---- THE SAFES FOR SALE on their plinth (a 232..386, b 206..262): the grey plinth; west to east, each its own piece on it, its door to the room
+       (south): a small black home safe with its keypad; a grey fire safe with a dial and a handle; a tall green document cabinet with a key lock
+       and a bar handle; each a price card on its top ---- */
+    const plinth = (a0, a1) => box(a0, a1, 206, 262, 0, 8, '#b8bab4', '#a8aaa4', '#989a94');   // (each safe's stretch of the plinth in its own piece, under it: a base before what stands on it)
+    const card = (a, b, z) => { box(a - 6, a + 6, b - 1, b + 1, z, z + 7, '#f4f0e6', '#f0ece0', '#d8d4c8'); F(a - 4, a + 4, z + 3, z + 4, red, null, 0, b + 1.1); };
+    items.push({ a: 258, b: 234, z: 0, solids: [solid(232, 284, 206, 262, 46, 'safe')], draw: () => { plinth(232, 284);
+      box(240, 276, 212, 252, 8, 46, '#2e3236', '#24272a', '#1a1c1e');
+      F(244, 272, 12, 42, '#2a2d30', null, 0, 252.2);
+      box(248, 258, 252, 253.5, 22, 36, '#3a3e42', '#3a3e42', '#2a2e32'); for(let i = 0; i < 3; i++) for(let j = 0; j < 4; j++) F(249.4 + i*3, 251.4 + i*3, 23.4 + j*3.2, 25.2 + j*3.2, '#a8aeb6', null, 0, 253.6);
+      F(249, 257, 33, 35, '#3ae08a', null, 0, 253.6);
+      tube(264, 253, 28, 264, 257, 28, 0.9, steelL); tube(264, 257, 28, 268, 257, 28, 0.9, steelL);
+      card(258, 232, 46); } });
+    items.push({ a: 312, b: 234, z: 0, solids: [solid(284, 340, 206, 262, 76, 'safe')], draw: () => { plinth(284, 340);
+      box(290, 334, 210, 252, 8, 76, '#9aa0a6', '#868c92', '#70767c');
+      F(294, 330, 14, 72, '#7e8489', null, 0, 252.2); poly([P(296, 252.3, 16), P(328, 252.3, 16), P(328, 252.3, 70), P(296, 252.3, 70), P(296, 252.3, 16)], null, '#5a6066', 0.8);
+      F(298, 314, 62, 67, red, null, 0, 252.4); blockWordIn('FIRE', 299, 313, 62.5, 66.5, 252.5, '#f4f0e6', null, 1);
+      discN(306, 252.4, 42, 6.4, '#4a4e54'); discN(306, 252.5, 42, 4.6, '#c8ccd0'); discN(306, 252.6, 42, 1.2, ink);
+      tube(322, 252.4, 36, 322, 256, 36, 1, steelD); tube(322, 256, 36, 322, 256, 48, 1.1, steelL);
+      card(312, 231, 76); } });
+    items.push({ a: 364, b: 234, z: 0, solids: [solid(340, 386, 206, 262, 150, 'safe')], draw: () => { plinth(340, 386);
+      box(346, 382, 212, 250, 8, 150, '#3e5a4c', '#324a3e', '#283c32');
+      F(350, 378, 14, 144, '#36503f', null, 0, 250.2); for(const z of [20, 138]) F(352, 376, z, z + 1, '#4a6a58', null, 0, 250.3);
+      F(370, 374, 76, 84, '#d8b64a', null, 0, 250.4); F(371.4, 372.6, 78, 82, ink, null, 0, 250.5);
+      tube(372, 250.4, 60, 372, 254, 60, 0.9, steelD); tube(372, 250.4, 100, 372, 254, 100, 0.9, steelD); tube(372, 254, 60, 372, 254, 100, 1.1, steelL);
+      card(364, 231, 150); } });
+
+    /* (its door is the shop's: the door kit's leaf, from in here a half door cut to the front wall's height, swung live) */
+    walkinStaffSolids(items, CL_IN.name);
+    depthSort(items);
+  }
+},
+
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -100837,6 +101294,11 @@ function houseCanopy(fn){
 },
 {
   name:'Cove Locksmith', xh: 166, base:'Locksmith', hood:'The Flats', edited:true, sc:1.3, ww:168, head:'Giant brass key on a bracket, barred window, narrow',
+  signOverDoor: { a0: 58, a1: 110, b: 28 },   // (the key on its bracket queued on its own after the door's leaf: part 'sign', its reach along the frontage and out)
+  see: true,   // (a walk-in: its door's lights show the locksmith's, CL_IN -- W11)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (CL_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 168, -276, 0), h: 166,
+         opens: [{ name: 'doorway', poly: volRect(60, 140, -90, 2), walk: true }] },
   tags:['giant key on a bracket','barred window','narrow unit','recessed glazing','dark name plate'],
   desc:'The key is a projecting bracket sign hanging out over the footway, built as one extruded solid so it has a real thickness and a bow that is round in the world rather than an ellipse. It is centred on the frontage so it stays on the building whichever way the block edge runs. The window is a proper recess with the bars standing outside the glass, the door is ironmonger dark so the brass reads against it, and the facade is set out with piers instead of running edge to edge.',
   draw(p){
@@ -100883,6 +101345,31 @@ function houseCanopy(fn){
        things that have to carry from across the street: the key and the
        name panel. */
     const iron = '#4a4f55', leaf = '#3d4741';
+    /* THE KEY ON ITS BRACKET (set out below, where the labs draw it): drawn here as one, so that in the game it is its own piece after the
+       door's live leaf (signOverDoor, part 'sign') -- it hangs out over the doorway; the shop's image (part 'body') has the rest */
+    const keySign = () => {
+      const kA = 84, kZ = 132, kR = 25, kW = 7, kTip = 86, zk = 1/ZSCALE;
+      tube(kA, 2, 156, kA, 25, 156, 2.2, iron);              // arm, out over the footway
+      tube(kA, 25, 156, kA, 25, 147, 1.6, iron);             // drop
+      const ring = (r,n) => { const q = [];
+        for(let i=0;i<n;i++){ const t = Math.PI*2*i/n;
+          q.push([kA + r*Math.cos(t), kZ + r*Math.sin(t)*zk]); }
+        return q; };
+      const key = (() => {
+        const j = Math.acos(kW/kR), pts = [];
+        for(let i=0;i<=24;i++){                              // the bow, round in the WORLD
+          const t = -j + (Math.PI + 2*j)*i/24;
+          pts.push([kA + kR*Math.cos(t), kZ + kR*Math.sin(t)*zk]);
+        }
+        pts.push([kA-kW, kTip], [kA+kW, kTip]);              // down the left edge, across the tip
+        for(const [z0,z1] of [[kTip+4, kTip+12],[kTip+19, kTip+27]])   // two wards, on the way back up
+          pts.push([kA+kW, z0], [kA+kW+18, z0], [kA+kW+18, z1], [kA+kW, z1]);
+        return pts;
+      })();
+      prism(key, 22, 28, trim, shade(trim,.66), shade(trim,1.22));
+      poly(ring(kR*0.44, 22).map(([a,z]) => P(a, 28.3, z)), shade(wall,.5));   // the bow's eye
+    };
+    if(state.part === 'sign'){ keySign(); return; }   // (the key alone: its own piece in the game, signOverDoor)
     body(wall, trim, H, WW);
     roofDeck(0, WW, -D, 0, H+0.4, null, null, '#6f6b62');   // Flats roof, over body's trim-coloured plate
     slab(0,WW, H, H+8, -1, -12, shade(wall,.72));          // cornice: the building's, may wrap
@@ -100894,15 +101381,20 @@ function houseCanopy(fn){
        the pane, and they span the whole opening: the old five stopped
        at a 75 against an opening that ran to 94, leaving a fifth of the
        glass unbarred at the end nobody would look at twice. */
-    reveal(12, 78, 24, 100, 12, shade(wall,.52));
-    glaze(12, 78, 24, 100, null, 'rgba(58,68,76,.90)');
-    for(let i=0;i<5;i++){
-      const aa = 12 + 66*(i+0.5)/5;
-      tube(aa, 1, 25, aa, 1, 99, 2.4, shade(wall,1.3));   // 4.8 wide on a 13.2 pitch
+    /* (2026-12-01, the walk-in: the window drawn in to a 10..50 -- the door kit's leaf 80 across (a 60..140) and its frame clear it -- and its bars
+       with it, three on the same pitch) */
+    reveal(10, 50, 24, 100, 12, shade(wall,.52));
+    glaze(10, 50, 24, 100, null, 'rgba(58,68,76,.90)');
+    for(let i=0;i<3;i++){
+      const aa = 10 + 40*(i+0.5)/3;
+      tube(aa, 1, 25, aa, 1, 99, 2.4, shade(wall,1.3));   // 4.8 wide on a 13.3 pitch
     }
-    slab(10, 80, 12, 24, -1, -5, shade(wall,.66));         // cill
+    slab(8, 52, 12, 24, -1, -5, shade(wall,.66));          // cill
 
-    shopDoor(125, wall, leaf, null, WW);                   // a 91.88..158.12
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the shop's dark ironmonger green, 80 across (a 60..140) where the old 66 stood at
+       91.88..158.12 -- in to 140 so the room's south wall (30 inside the shop's end, a 145) stands clear of it -- its face 'french', two tall lights
+       over a low panel, the locksmith's room seen through them; a walk-in's (see), its opening a hole onto the room, its leaf live, swinging in */
+    shopDoor(100, wall, leaf, 'rgba(120,134,144,.45)', WW, 0, { w: 80, pair: true, single: true, panes: 'rgba(170,186,196,.42)', look: 'french' });
 
     /* ---- fascia ----
        Was slab(6, WW-6, ..., -1, -9): 6 of margin against 9 of recess,
@@ -100943,26 +101435,10 @@ function houseCanopy(fn){
        Sized against the headroom note: the tip is at z 86, which is 129
        game units once ZSCALE is applied, and Tipsy's flag reaches 97.
        It projects over the footway and clears by 32. */
-    const kA = 84, kZ = 132, kR = 25, kW = 7, kTip = 86, zk = 1/ZSCALE;
-    tube(kA, 2, 156, kA, 25, 156, 2.2, iron);              // arm, out over the footway
-    tube(kA, 25, 156, kA, 25, 147, 1.6, iron);             // drop
-    const ring = (r,n) => { const q = [];
-      for(let i=0;i<n;i++){ const t = Math.PI*2*i/n;
-        q.push([kA + r*Math.cos(t), kZ + r*Math.sin(t)*zk]); }
-      return q; };
-    const key = (() => {
-      const j = Math.acos(kW/kR), pts = [];
-      for(let i=0;i<=24;i++){                              // the bow, round in the WORLD
-        const t = -j + (Math.PI + 2*j)*i/24;
-        pts.push([kA + kR*Math.cos(t), kZ + kR*Math.sin(t)*zk]);
-      }
-      pts.push([kA-kW, kTip], [kA+kW, kTip]);              // down the left edge, across the tip
-      for(const [z0,z1] of [[kTip+4, kTip+12],[kTip+19, kTip+27]])   // two wards, on the way back up
-        pts.push([kA+kW, z0], [kA+kW+18, z0], [kA+kW+18, z1], [kA+kW, z1]);
-      return pts;
-    })();
-    prism(key, 22, 28, trim, shade(trim,.66), shade(trim,1.22));
-    poly(ring(kR*0.44, 22).map(([a,z]) => P(a, 28.3, z)), shade(wall,.5));   // the bow's eye
+    /* (ITS OWN PIECE IN THE GAME, signOverDoor: it hangs out over the doorway, and the door's live leaf, queued after the shop's image,
+       swung over it. The shop loop draws the body without it (part 'body') and it alone (part 'sign') keyed at its nearest corner, after
+       the door; the labs draw it whole, here) */
+    if(state.part !== 'body') keySign();
 
     if(state.roof){
       box(WW*0.30,WW*0.54,-140,-100,H,H+20,'#8f969d','#787f86','#697077');
