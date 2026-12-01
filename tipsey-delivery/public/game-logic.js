@@ -164423,7 +164423,10 @@ class WorldScene extends Phaser.Scene {
             /* downhill unit, and how much of it lies across the wheelbase */
             const nx = Math.cos(this.ow.yaw), ny = Math.sin(this.ow.yaw);
             const dwx = -hz.side * owSep.rv.x, dwy = -hz.side * owSep.rv.y;
-            const rollShare = dwx*ny - dwy*nx;   // downhill . robot-right
+            /* TOWARD THE RAISED EDGE (Sir, 2026-12-01: "tipsey is leaning the wrong way and tips the wrong way"): he leaned
+               and went over to the low side, away from the root; the lean, the lip's kick and the ride's build all turn
+               toward the heave now (uphill . robot-right), one sign for all three */
+            const rollShare = dwy*nx - dwx*ny;
             if(on !== !!hz.owOn){
               hz.owOn = on;
               /* THE STEP AND THE LEAN ARE TWO DIFFERENT QUANTITIES, and
@@ -164630,8 +164633,20 @@ class WorldScene extends Phaser.Scene {
             this.tilt += kick * TILT_SENS;
             this.damage = Math.min(95, this.damage + Math.abs(kick)*20*CARGO_DAMAGE_SENS);
             this.speed *= 0.86;
+          } else if(owSep && Math.abs(dx) < 26 && onLaneHz()){
+            /* A CONE IS NEVER DRIVEN THROUGH (Sir, 2026-12-01: "the cone on the slab doesnt get nudged and it draws over
+               tipsy"): the bonk above wants a run at it (speed > 0.08) and fires once an approach, so creeping into one --
+               as over a heaved slab -- or catching it again before it re-armed went straight through, and the two stood
+               in one spot, the cone painted on him. In contact without the bonk it is nudged: carried ahead at his own pace
+               (his travel, or away from him at a stop), with a little rock if it stands -- no knock, no damage */
+            const ow = this.ow, mv = Math.abs(ow.vel || 0) > 0.005;
+            const od = Math.hypot(owSep.dx, owSep.lat) || 1;
+            const p = mv ? puntDir() : { a: -owSep.dx/od, b: -owSep.lat/od };
+            const along = (hz.slideVel || 0)*p.a + (hz.slideVelB || 0)*p.b, want = Math.abs(this.speed || 0)*1.15 + 0.03;
+            if(along < want){ hz.slideVel = (hz.slideVel || 0) + p.a*(want - along); hz.slideVelB = (hz.slideVelB || 0) + p.b*(want - along); }
+            if(!hz.nudged && hz.pose !== "knocked" && !hz.moving){ hz.nudged = true; hz.moving = true; hz.angVel = (hz.angVel || 0) + 0.0012; }
           }
-          if(Math.abs(dx) > 40 && hzSettled()) hz.hit = false;
+          if(Math.abs(dx) > 40 && hzSettled()){ hz.hit = false; hz.nudged = false; }
         } else if(hz.type === "bin"){
           /* the wall IS the bin (approved bin hit lab, 2026-07-09):
              a municipal bin is too big to plow through standing OR
