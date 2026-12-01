@@ -140660,6 +140660,7 @@ class WorldScene extends Phaser.Scene {
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
       const shoulderAx = side*(build.torsoW/2 - 1); _armAC = shoulderAx;
+      const CAPA = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].capsule;   // (Noggin: the arm two round-ended capsules, the elbow a joint ring between -- as its legs)
       /* A POSED ARM (pose.lift): swung from the shoulder, the elbow bent on,
          both as limbs -- which pick their faces off the eye at any angle */
       const pl = pose && pose.lift ? pose.lift[isCarryArm ? 1 : 0] : null;   // null: that arm as it would be
@@ -140700,10 +140701,12 @@ class WorldScene extends Phaser.Scene {
                              if(cutF > 0){ const R0 = atHead ? along(E, ang + bend, elbowW*0.7) : along(S, ang, sleeveLen - 0.3), db = Hd[0] - R0[0];   // (cut on the whole forearm's own axis and taper: no step where it comes out)
                                const t = db > 0.01 ? Math.min(0.97, Math.max(0, (bFront - R0[0])/db)) : 0, k = 1 - 0.18*t, w = elbowW*k;
                                limb(shoulderAx, [R0[0] + db*t, R0[1] + (Hd[1] - R0[1])*t], Hd, w, w, pSkin.c, pSkin.dk, 0.82/k, 0); }
+                             else if(CAPA){ const fs = along(E, ang + bend, 3.4); limb(shoulderAx, fs, Hd, elbowW, elbowW, pSkin.c, pSkin.dk, 1, 0); ball(shoulderAx, fs, elbowW*0.94, elbowW*0.94, pSkin.c, pSkin.dk); ball(shoulderAx, E, elbowW*1.02, elbowW*1.02, hingeP.c, hingeP.dk); }
                              else limb(shoulderAx, RB ? along(S, ang, sleeveLen - 0.3) : atHead ? along(E, ang + bend, elbowW*0.7) : along(S, ang, sleeveLen - 0.3), Hd, elbowW, elbowW, pSkin.c, pSkin.dk, 0.82, RB ? 2 : 0);
                              if(handOut) hand(); };
         const raised = Math.abs(ang) > RAISED;
         const upper = () => { const s0 = raised ? ext(S, E, 3) : RB ? S : along(S, ang, SLV0);
+          if(CAPA){ const w = build.armW*sleeveW*0.9, ue = along(S, ang, sleeveLen - 3.4); limb(shoulderAx, s0, ue, w, w, pSleeve.c, pSleeve.dk, 1, 0); ball(shoulderAx, ue, w*0.94, w*0.94, pSleeve.c, pSleeve.dk); return; }
           if(RB){ limb(shoulderAx, s0, ext(E, S, ELB), build.armW*sleeveW, build.armW*sleeveW, pSleeve.c, pSleeve.dk, 0.86, 0); return; }
           upperIn(S, ang, s0, E); };
         /* the sleeve's hem: it wraps the forearm's root where it runs up into the sleeve (the forearm nearer, that root painted a skin patch
@@ -140752,9 +140755,14 @@ class WorldScene extends Phaser.Scene {
         const hingeL = elbowW*Math.min(1.1, Math.tan(Math.abs(fa - sw)/2)) + 0.3;   // (the bend's length: see the posed arm's)
         if(!far) limb(shoulderAx, along(E, (sw + fa)/2, -hingeL), along(E, (sw + fa)/2, hingeL), elbowW*0.98, elbowW*0.98, hingeP.c, hingeP.dk, 1, 0);   // the elbow, a rounded hinge along the arm, under both segments
         limb(shoulderAx, along(E, fa, foreLen - 1.5), along(Hd, fa, 5.5), wristW, wristW, handP.c, handP.dk, 0.85, 1);   // the hand, from the wrist: first, the forearm over its top (rule 2c)
+        if(CAPA){ const fs = along(E, fa, 3.4), ue = along(S, sw, sleeveLen - 3.4), w = build.armW*sleeveW*0.9;   // (Noggin: two capsules, the joint ring at the elbow between)
+          limb(shoulderAx, fs, Hd, elbowW, elbowW, pSkin.c, pSkin.dk, 1, 0); ball(shoulderAx, fs, elbowW*0.94, elbowW*0.94, pSkin.c, pSkin.dk);
+          ball(shoulderAx, E, elbowW*1.02, elbowW*1.02, hingeP.c, hingeP.dk);
+          limb(shoulderAx, S, ue, w, w, pSleeve.c, pSleeve.dk, 1, 0); ball(shoulderAx, ue, w*0.94, w*0.94, pSleeve.c, pSleeve.dk); }
+        else {
         limb(shoulderAx, along(S, sw, sleeveLen - 2), Hd, elbowW, elbowW, pSkin.c, pSkin.dk, 0.82, 0);
         if(RB) limb(shoulderAx, S, ext(E, S, ELB), build.armW*sleeveW, build.armW*sleeveW, pSleeve.c, pSleeve.dk, 0.86, 0);
-        else upperIn(S, sw, along(S, sw, SLV0), E);   // the bare upper arm, its sleeve over it
+        else upperIn(S, sw, along(S, sw, SLV0), E); }   // the bare upper arm, its sleeve over it
         if(false) limb(shoulderAx, along(S, sw, sleeveLen - 0.5), ext(E, S, ELB + 0.2), elbowW*1.02, elbowW*1.02, pSleeve.dk, _pdk(pSleeve.dk, 0.9), 1, 0, false);   // the sleeve's hem
         aidHand(side, shoulderAx, Hd, fa, E);
         return;
