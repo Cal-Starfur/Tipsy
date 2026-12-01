@@ -124021,7 +124021,7 @@ function twkBoard(scene, now, dt){
 }
 /* Tipsey in the van's load bay as they push him in at the rear doors (drawn in the bay, clipped to its doorway: drawVan's rearInside) */
 function twkTipInVan(scene, g, b){
-  twkSideManIn(scene, g, b);
+  twkSideManIn(scene, b.low || g, b);
   const H = TWK.hold; if(!H || !H.aboard || TWK.stage !== 'load') return;
   scene.drawTipseyParked(g, H.x, H.y, H.yaw || 0, b.z, null);
 }
@@ -125136,7 +125136,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     else if(v.parked && sl <= 0.001 && rr <= 0.001) parked(x, y, fd, gd);
     /* (the rear doors open on the street: Tipsey in the load bay, seen through them -- twkTipInVan) */
     else queuePerson(x, y, (g, tt) => scene.drawProp(layerFor(x, y), "tweakervan", x, y, tt || now, fd, 0, v.wheel || 0, twkVanSeed(gd), { slideOpen: sl, rearOpen: rr,
-      rearInside: rr > 0.001 ? (gc, b) => twkTipInVan(scene, gc, b) : null, bayInside: (gc, b) => twkSideManIn(scene, gc, b) }));
+      rearInside: rr > 0.001 ? (gc, b) => twkTipInVan(scene, gc, b) : null, bayInside: (gc, b) => twkSideManIn(scene, b.low || gc, b) }));
   }
   for(const m of R.gang){
     if(!m.on && !m.run) continue;
@@ -156376,7 +156376,10 @@ class WorldScene extends Phaser.Scene {
                                     /* (its end toward the door -- the side the eye sees through the doorway, Sir 2026-12-01 "missing a face here": cushion and base) */
                                     QC([P(sa0, bB, z0), P(sa1 - 4, bB, z0), P(sa1 - 4, bB, sz), P(sa0, bB, sz)], 0x857660); QC([P(sa1 - 4, bB, sz - 10), P(sa1, bB, sz - 10), P(sa1, bB, sz), P(sa1 - 4, bB, sz)], 0x857660); };
             if(frontSeen){ back(); cushion(); } else { cushion(); back(); } }
-          const IN = data.bayInside || data.rearInside; if(IN) IN(gc, { z: z0 }); }
+          /* (and a clip open at the bottom for anyone stood at the doorway: their toes over the sill show in front of it -- cut at the opening's
+             bottom edge, his feet were lost, Sir 2026-12-01 "the van is drawing over the bottom of the legs still") */
+          const low = kind === 'tweakervan' ? clipGraphics(g, [P(aS0 - d, fb*1.001, cz - 6), P(aS0, fb*1.001, cz - 6), P(aS0, fb*1.001, s1), P(aS0 - d, fb*1.001, s1)]) : null;
+          const IN = data.bayInside || data.rearInside; if(IN) IN(gc, { z: z0, low }); }
         Q([P(aS0 - d, fb*1.001, s0), P(aS0, fb*1.001, s0), P(aS0, fb*1.001, s0 + 5), P(aS0 - d, fb*1.001, s0 + 5)], 0x34363a);   // (the floor's lip)
         const door = [P(aS1 - d, fo, s0), P(aS0 - d, fo, s0), P(aS0 - d, fo, s1), P(aS1 - d, fo, s1)];
         Q(door, L.body); E(door, trim);
