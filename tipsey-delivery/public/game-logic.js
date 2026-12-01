@@ -2217,7 +2217,7 @@ const GD_MAKER = {
   ironclad: { head: 'ring', pauldron: 1.25, blocks: [['hip', -5, 3, 0.95, 0.9, 'joint'], ['waist', 3, 'zm+2', 0.72, 0.78, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 1.0, 'shell'], ['panel', 'sh-9', 'sh-1.5', 0.8, 1.02, 'light']] },
   silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
   noggin:   { face: 'eyes', body: 'display', capsule: true },
-  barrel:   { head: 'cube', hipMotors: true, capsule: true, motor: 1.9, kneeMotor: 1.35, hub: true, bandHigh: true },   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
+  barrel:   { head: 'cube', hipMotors: true, capsule: true, motor: 1.9, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', -5, 0, 0.62, 0.7, 'joint'], ['taper', 0, 'sh', 0.66, 1.06, 'shell']], { depth: 0.72 }) },   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
   stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', blocks: [['hip', -4, 4, 0.78, 0.75, 'joint'], ['box', 4, 'sh-4', 1.0, 0.82, 'shell'], ['top', 'sh-4', 'sh', 1.0, 0.82, 'joint']] }
 };
 const GD_BUILD_OF = new Map();
@@ -139424,12 +139424,29 @@ class WorldScene extends Phaser.Scene {
       /* A MAKER'S BLOCK TRUNK (GD_MAKER blocks -- Sir, 2026-12-01, "the proportions are different and the shapes are different"): Ironclad's chest slab
          over a dark waist and a hip block, Longstride's box on a hip block, stacked boxes as the drawings have them, not the people's round trunk.
          Each [name, from, to, width, depth, colour]: heights from the hips (a number), 'zm+n' the waist, 'sh-n' the shoulders */
+      const hipMotors = () => {
+        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors){ const MKh = GD_MAKER[RB.frame], w = build.armW*sleeveW*1.22*(MKh.motor ? MKh.motor*0.85 : 1), zh = hipH - 2.5;
+        /* (Bareframe: its hip motors as its shoulder ones -- the same round motor, a silver hub on the outer face -- at the sides of the pelvis, drawn
+           over the trunk so they show, the far one first: Sir, 2026-12-01, "the hip motors can be like the shoulder ones") */
+        /* (as drawn: two big discs side by side at the tops of the legs, just under the waist, their hubs to the front) */
+        for(const sd of (sees3(1, 0, 0) ? [-1, 1] : [1, -1])){ const ha = sd*w*1.15, zc = hipH - 6.5;
+          const W = w*1.18; ball(ha, [0, zc], W, W*0.8, jointP.c, jointP.dk); if(MKh.hub && sees3(0, 1, 0)) ball(ha, [W*0.62, zc], W*0.42, W*0.3, 0x9aa1a9, 0x7d848c); } }
+      };
       const MKB = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].blocks;
       if(MKB){ const zOf = v => typeof v === 'number' ? hipH + v : v.startsWith('zm') ? zm + (+v.slice(2) || 0) : shoulderH + (+v.slice(2) || 0);
         for(const [nm, f, t, wa, wb, cn] of MKB){ const C = cn === 'joint' ? jointP : cn === 'light' ? { c: _pmix(pSkin.c, 0xffffff, 0.22), dk: pSkin.c } : pSkin, T = hullTones(C);
           if(nm === 'panel'){ if(faceB > 0) box(0, rb*wb*0.5, ra*wa, rb*0.5, zOf(f), zOf(t), T.c, C.dk, T.c); continue; }   // (a lighter plate on the chest's front)
+          if(nm === 'taper'){   // (a box narrowing downward, flat front and back: [taper, from, to, bottom width, top width, colour, depth] -- Bareframe's chest, as drawn)
+            const z0t = zOf(f), z1t = zOf(t), a0 = ra*wa, a1 = ra*wb, hb = rb*(MKB.depth || 0.8), sl = (a1 - a0)/(z1t - z0t), Q = (pts, c) => this.quadOn(g, pts, c);
+            const fr = sees3(0, 1, 0) ? hb : -hb;
+            for(const sd of [-1, 1]) if(sees3(sd, 0, -sd*sl*sd)) Q([G(sd*a0, -hb, z0t), G(sd*a0, hb, z0t), G(sd*a1, hb, z1t), G(sd*a1, -hb, z1t)], C.dk);   // (the slanted sides)
+            Q([G(-a0, fr, z0t), G(a0, fr, z0t), G(a1, fr, z1t), G(-a1, fr, z1t)], C.c);                                                                        // (the flat face toward the eye)
+            if(sees3(0, 0, 1)) Q([G(-a1, -hb, z1t), G(a1, -hb, z1t), G(a1, hb, z1t), G(-a1, hb, z1t)], T.c);                                                 // (the shoulders' top)
+            if(RB.band != null && GD_MAKER[RB.frame].bandHigh && fr > 0){ const zb0 = z1t - 6, zb1 = z1t - 4, w0 = a0 + (zb0 - z0t)*sl, w1 = a0 + (zb1 - z0t)*sl;
+              Q([G(-w0*0.62, hb + 0.1, zb0), G(w0*0.62, hb + 0.1, zb0), G(w1*0.62, hb + 0.1, zb1), G(-w1*0.62, hb + 0.1, zb1)], RB.band); }   // (its stripe across the front)
+            continue; }
           box(0, 0, ra*wa, rb*wb, zOf(f), zOf(t), T.c, C.dk, C.c); }
-        return; }
+        hipMotors(); return; }
       /* the belt line first, the torso set down on it (drawn after, it filled a disc across the hips: Sir, 2026-10-23, "same issue at the waist") */
       const hv = build.heavy;                                                                            // (a heavier build: the trunk carried out at the belly, in again to the shoulders)
       const TS = build.torsoShape, kH = TS ? TS.hip : hv ? 0.93 : 0.9, kW = TS ? TS.waist : hv ? 1.1 : 0.86, kC = TS ? TS.chest : hv ? 0.9 : 1;   // (a maker's own trunk: GD_BODY)
@@ -139458,12 +139475,7 @@ class WorldScene extends Phaser.Scene {
         }
       }
       if(!pShirt.tank && !RB && !far) prism(0, 0, build.headR*0.62, build.headR*0.6, shoulderH - 0.5, shoulderH + 1.4, { c: hullTones(pShirt).dk, dk: _pdk(hullTones(pShirt).dk, 0.85) }, { topCol: hullTones(pShirt).mid, edge: false });   // the collar, a crew neck
-      if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors){ const MKh = GD_MAKER[RB.frame], w = build.armW*sleeveW*1.22*(MKh.motor ? MKh.motor*0.85 : 1), zh = hipH - 2.5;
-        /* (Bareframe: its hip motors as its shoulder ones -- the same round motor, a silver hub on the outer face -- at the sides of the pelvis, drawn
-           over the trunk so they show, the far one first: Sir, 2026-12-01, "the hip motors can be like the shoulder ones") */
-        /* (as drawn: two big discs side by side at the tops of the legs, just under the waist, their hubs to the front) */
-        for(const sd of (sees3(1, 0, 0) ? [-1, 1] : [1, -1])){ const ha = sd*w*1.15, zc = hipH - 6.5;
-          const W = w*1.18; ball(ha, [0, zc], W, W*0.8, jointP.c, jointP.dk); if(MKh.hub && sees3(0, 1, 0)) ball(ha, [W*0.62, zc], W*0.42, W*0.3, 0x9aa1a9, 0x7d848c); } }
+      hipMotors();
       if(RB){
         if(RB.band != null){ const zA = zm + build.torsoH*0.1, zB = zm + build.torsoH*0.22, kAt = z => kW + (kC - kW)*(z - zm)/(shoulderH - zm), k0 = TS ? kAt(zA)*1.03 : 0.95, k1 = TS ? kAt(zB)*1.03 : 0.95;   // (on a maker's trunk, round it at its own girth)
           if(GD_MAKER[RB.frame] && GD_MAKER[RB.frame].bandHigh){ const zA2 = shoulderH - 5.5, zB2 = shoulderH - 3.5, a0 = kAt(zA2)*1.03, a1 = kAt(zB2)*1.03; prism(0, 0, ra*a0, rb*a0, zA2, zB2, { c: RB.band, dk: _pdk(RB.band, 0.8) }, { noTop: true, n: 12, ring: true, top: a1/a0 }); }   // (Bareframe: its stripe high across the chest)
