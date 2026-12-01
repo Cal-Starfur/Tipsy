@@ -36959,37 +36959,68 @@ const HT_FAMILY = (() => {
 const HT_DISPLAYS = ['wall', 'tables', 'tree'];
 /* the hats they choose: the person drawer's own (uniform.hat, the tourists': a bowler, a top hat, a sun bucket, a wide-brimmed felt), in the
    shop's colours. Worn over their look's own (pose.wear) -- any cap, beanie or hood of theirs off for it */
-const HT_HATS = [[ 'bowler', 0x2a2624 ], [ 'bowler', 0x5a3a24 ], [ 'tophat', 0x1e1c22 ], [ 'bucket', 0xd8c08a ], [ 'bucket', 0xc26a7e ], [ 'cowboy', 0xb08a58 ], [ 'bowler', 0x3f6f86 ], [ 'bucket', 0x4a7a6a ]];
-const HT_WEAR = HT_HATS.map(([kind, col]) => ({ hat: { kind, col }, cap: null, beanie: null, bucket: null, hood: null, partyHat: null }));
-function htHatOf(s){ return HT_HATS[((s.seed >>> 0) + (s.visit || 0)*5) % HT_HATS.length]; }
-function htWearOf(s){ return HT_WEAR[((s.seed >>> 0) + (s.visit || 0)*5) % HT_WEAR.length]; }
+/* THE SHOP'S HATS, IN TWO SIZES (Sir, 2026-12-01: "do the hats in the shop fit our people? ... make them fit"; "ladies wear mini sized hats
+   ... lets keep both sizes"): one profile per kind, the shop's own (HT_IN's hat: a brim, a crown of rings [h, r], a band round its foot),
+   in units of its crown -- drawn by the room at its size, by the person drawer (uniform.hat { kind, col, band, mini }) and in the hand
+   (htHold) from the same table. FULL fits the head (the crown the head's own radius: HT_FULL times the shop's unit); MINI is the shop's
+   small one, perched on the crown to one side over the hair (a lady's mini top hat, a mini boater) */
+const HT_PROF = {
+  boater: { brim: 10.2, crown: [[0.3, 6.2], [5.6, 6]], band: [6.35, 0.6, 3], straw: true },
+  fedora: { brim: 9.6, crown: [[0.3, 5.8], [6.6, 5.3], [8.4, 4.2]], band: [5.95, 0.6, 2.6], pinch: true },
+  bowler: { brim: 8.4, crown: [[0.3, 5.6], [4.4, 5.8], [7.8, 4.6], [9.6, 2.4]], band: [5.9, 0.6, 2.2] },
+  cloche: { brim: 0, crown: [[0, 7.4], [1.6, 7.2], [6.5, 6], [9.6, 3.4]], band: [7.3, 2, 3.8], flower: true, unit: 7.0, drop: 3 },
+  tophat: { brim: 8.6, crown: [[0.3, 5.2], [12, 5.2]], band: [5.5, 0.6, 3.2] },
+  sunhat: { brim: 12.4, droop: true, crown: [[0.3, 5.6], [5.6, 5], [7.2, 3.6]], band: [5.7, 0.6, 2.6], straw: true },
+};
+const HT_FULL = 2.3;   // (the room's full-size hat against its mini: a crown about a head across)
+const HT_COLS = { boater: [0xe2cc92, 0xd8c08a], fedora: [0x5a4a3e, 0x3f4a56, 0x7a6a58, 0x4a7a6a], bowler: [0x2a2624, 0x5a3a24, 0x3f6f86],
+  cloche: [0xc26a7e, 0x8a5a9a, 0x4a7a6a, 0xd6a64a], tophat: [0x2a2628, 0x5a2a34], sunhat: [0xe8d8a8, 0xf0e6c8] };
+const HT_RIB = [0xc26a7e, 0x2a2a30, 0x4a7a6a, 0xc9a24a, 0xf4ead8, 0x3f6f86];
+/* the stock: every kind in every colour, a ribbon each; worn whole (wear: over their look's own -- any cap, beanie or hood of theirs off) */
+const htStock = (kinds, mini) => { const o = []; let i = 0; for(const kind of kinds) for(const col of HT_COLS[kind]){ const band = HT_RIB[(i++*5 + kind.length) % HT_RIB.length];
+  o.push({ kind, col, band, mini, wear: { hat: { kind, col, band, mini }, cap: null, beanie: null, bucket: null, hood: null, partyHat: null } }); } return o; };
+const HT_MEN = htStock(['boater', 'fedora', 'bowler', 'tophat', 'fedora', 'bowler'], false);
+const HT_WOMEN = htStock(['cloche', 'sunhat', 'boater', 'fedora', 'cloche'], false);
+const HT_MINI = htStock(['tophat', 'boater', 'bowler', 'fedora', 'sunhat', 'tophat'], true);
+/* whose: a woman half the time a mini, the rest a full one of the ladies'; a man a full one of the men's */
+function htPickFrom(seed, her){ const h = Math.imul(seed >>> 0, 0x9e3779b1) >>> 0, L = her ? ((h >>> 7) & 1 ? HT_MINI : HT_WOMEN) : HT_MEN; return L[(h >>> 11) % L.length]; }
+function htPickOf(s){ if(s._htP && s._htP.v === s.visit) return s._htP.p;
+  const L = walkinStaffLook(s), her = !!(L && L.build && L.build.hairStyle === 'long'), p = htPickFrom((s.seed >>> 0) + (s.visit || 0)*5, her);
+  s._htP = { v: s.visit, p }; return p; }
+function htWearOf(s){ return htPickOf(s).wear; }
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up -- the hull's), a real size against them: the hat they
-   chose held before them in both hands (its brim, then the crown standing on it); a hat box by its cord at their side (its body, then its
-   lid on top); Remy's two boxes stacked in his arms */
+   chose held before them in both hands (its brim, then the crown standing on it; full or mini, as worn); a hat box by its cord at their
+   side (its body, then its lid on top: a big one for a full hat, a small one for a mini); Remy's two boxes stacked in his arms */
 function htHold(s){
   if(s._htH && s._htH.v === s.visit) return s._htH;
-  const [kind, col] = htHatOf(s), dk = _pdk(col, 0.78);
+  const P0 = htPickOf(s), Pr = HT_PROF[P0.kind], col = P0.col, dk = _pdk(col, P0.mini || !Pr.straw ? 0.78 : 0.94), u = (P0.mini ? 1 : HT_FULL)*5.8/(Pr.unit || 5.8);
   const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
     for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
     for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
     lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
   /* a round body standing up at (x, f): rings of [h, r] */
   const turn = (rings, x, f) => { const o = []; for(const [h, r] of rings) for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
-  const crown = kind === 'tophat' ? [[0, 4.6], [10, 4.6]] : kind === 'bucket' ? [[0, 5.4], [5, 4.6]] : kind === 'cowboy' ? [[0, 5], [5.5, 4.2]] : [[0, 5], [3.5, 5], [6, 3.6], [7, 1.6]];
-  const brimR = kind === 'bucket' ? 7.6 : kind === 'cowboy' ? 9.4 : kind === 'tophat' ? 7.4 : 7;
-  const hat = (g, at, x, f, h) => { hull(g, at, turn([[h, brimR], [h + 0.9, brimR]], x, f), dk);
-    hull(g, at, turn(crown.map(([dh, r]) => [h + 0.9 + dh, r]), x, f), col); };
+  const brimR = Pr.brim*u;
+  const hat = (g, at, x, f, h) => { if(brimR) hull(g, at, turn([[h, brimR], [h + 0.9*u/1.6, brimR]], x, f), dk);
+    hull(g, at, turn(Pr.crown.map(([dh, r]) => [h + 0.5 + dh*u, r*u]), x, f), col);
+    const [br, b0, b1] = Pr.band; ringFront(g, at, x, f, br*u, h + 0.5 + b0*u, h + 0.5 + b1*u, P0.band); };
+  /* a band round the crown: a ring, only its front arc (the half lower on the screen) -- filled whole it laid a disc over the crown */
+  const ringFront = (g, at, x, f, r, h0, h1, c) => { const N = 16, A = [], B = [], c0 = at.G(x, f, h0);
+    for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2; A.push(at.G(x + Math.cos(t)*r, f + Math.sin(t)*r, h0)); B.push(at.G(x + Math.cos(t)*r, f + Math.sin(t)*r, h1)); }
+    let k0 = 0; for(let k = 0; k < N; k++) if(A[k].y < c0.y && A[(k + 1) % N].y >= c0.y){ k0 = (k + 1) % N; break; }
+    const lo = [], hi = []; for(let j = 0; j <= N; j++){ const k = (k0 + j) % N; if(A[k].y < c0.y - 0.01 && j > 0) { lo.push(A[k]); hi.push(B[k]); break; } lo.push(A[k]); hi.push(B[k]); }
+    if(lo.length < 3) return; g.fillStyle(c, 1); g.fillPoints(lo.concat(hi.reverse()).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
   const box = (g, at, x, f, h0, r, hh, c, lid) => { hull(g, at, turn([[h0, r], [h0 + hh, r]], x, f), c); hull(g, at, turn([[h0 + hh - 1.6, r*1.06], [h0 + hh + 0.4, r*1.06]], x, f), lid); };
   return (s._htH = { v: s.visit,
     /* held up before them in both hands, at their chest */
-    hat: (g, p, K, at) => { if(!at) return; hat(g, at, 0, at.hand[0] + 4, at.hand[1] + 2); },
+    hat: (g, p, K, at) => { if(!at) return; hat(g, at, 0, Math.max(at.hand[0] + 4, 10 + (brimR || 7.4*u)*0.7), at.hand[1] + 2); },
     /* the hat box by its cord at their side: rose, the gold lid */
     box: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
       hull(g, at, [[x - 0.3, f - 0.3, h - 4], [x + 0.3, f + 0.3, h - 4], [x - 0.3, f - 0.3, h + 1], [x + 0.3, f + 0.3, h + 1]], 0x8a6a3a);
-      box(g, at, x, f, h - 17, 7.2, 12, 0xc26a7e, 0xc9a24a); },
+      if(P0.mini) box(g, at, x, f, h - 17, 7.2, 12, 0xc26a7e, 0xc9a24a); else box(g, at, x, f + 4, h - 24, 15, 19, 0xc26a7e, 0xc9a24a); },
     /* Remy's two boxes, stacked, before him in both hands */
     stack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 2;
-      box(g, at, 0, f, h, 8.6, 9, 0x4a7a6a, 0xe8d9c0); box(g, at, 0, f, h + 9.6, 7.6, 8, 0xc26a7e, 0xc9a24a); } });
+      box(g, at, 0, f + 5, h - 6, 15, 14, 0x4a7a6a, 0xe8d9c0); box(g, at, 0, f + 5, h + 8.6, 8, 8, 0xc26a7e, 0xc9a24a); } });   // (a big box for a full hat, a little one on it for a mini)
 }
 function htBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -74438,14 +74469,14 @@ function houseCanopy(fn){
       if(kind === 'cloche'){ turn(a, b, [[z, 7.4*s], [z + 1.6*s, 7.2*s], [z + 6.5*s, 6*s], [z + 9.6*s, 3.4*s]], c); band(a, b, 6.85*s, z + 2*s, z + 3.8*s, rib); ball(a + 4.4*s, b + 4.4*s, z + 3.6*s, 1.9*s, shade(rib, 1.15)); return; }
       const br = (kind === 'sun' ? 12.4 : kind === 'boater' ? 10.2 : kind === 'fedora' ? 9.6 : kind === 'top' ? 8.6 : 8.4)*s;
       plateCircle(a, b, z, br, kind === 'sun' || kind === 'boater' ? shade(c, 0.94) : dk, shade(c, 0.66), 0.7);
-      if(kind === 'top'){ cyl(a, b, z + 0.4, z + 15*s, 5.2*s, c, lt); band(a, b, 5.5*s, z + 0.6, z + 3.2*s, rib); return; }
+      if(kind === 'top'){ cyl(a, b, z + 0.4, z + 12*s, 5.2*s, c, lt); band(a, b, 5.5*s, z + 0.6, z + 3.2*s, rib); return; }
       if(kind === 'boater'){ turn(a, b, [[z + 0.4, 6.2*s], [z + 5.6*s, 6*s]], c); plateCircle(a, b, z + 5.6*s, 6*s, lt); band(a, b, 6.3*s, z + 0.6, z + 3*s, rib); return; }
       if(kind === 'fedora'){ turn(a, b, [[z + 0.4, 5.8*s], [z + 6.6*s, 5.3*s], [z + 8.4*s, 4.2*s]], c); plateCircle(a, b, z + 8.4*s, 3.2*s, dk); band(a, b, 5.9*s, z + 0.6, z + 2.6*s, rib); return; }
       if(kind === 'bowler'){ turn(a, b, [[z + 0.4, 5.6*s], [z + 4.4*s, 5.8*s], [z + 7.8*s, 4.6*s], [z + 9.6*s, 2.4*s]], c); band(a, b, 5.75*s, z + 0.6, z + 2.2*s, rib); return; }
       turn(a, b, [[z + 0.4, 5.6*s], [z + 5.6*s, 5*s], [z + 7.2*s, 3.6*s]], c); band(a, b, 5.7*s, z + 0.6, z + 2.6*s, rib); };   // (the sun straw)
     const hatPick = (i, only) => { const k = only || HATS[Math.floor(hsh(i)*HATS.length)], cs = HCOL[k]; return [k, cs[Math.floor(hsh(i + 7)*cs.length)], RIB[Math.floor(hsh(i + 13)*RIB.length)]]; };
     /* A TURNED STAND, a hat on it: its round foot, the stem, the knob the hat sits on */
-    const stand = (a, b, z, hgt, kind, c, rib) => { cyl(a, b, z, z + 2, 6.4, goldD, gold); tube(a, b, z + 2, a, b, z + hgt - 2, 1.1, goldD); ball(a, b, z + hgt - 1.5, 2.4, goldL); hat(a, b, z + hgt, kind, c, rib); };
+    const stand = (a, b, z, hgt, kind, c, rib, s) => { cyl(a, b, z, z + 2, 6.4, goldD, gold); tube(a, b, z + 2, a, b, z + hgt - 2, 1.1, goldD); ball(a, b, z + hgt - 1.5, 2.4, goldL); hat(a, b, z + hgt, kind, c, rib, s); };
 
     /* ---- THE FLOOR: a honey parquet in basket weave (squares of three strips, each turned to the last); a rose rug under the hat tables; a
        mat and the threshold at the door (all with the floor, under everything) ---- */
@@ -74503,7 +74534,9 @@ function houseCanopy(fn){
     /* ---- THE HAT WALL along the north wall, floor to 238 (a cupboard, four shelves of hats): a piece per bay (runPiece, its own stretch --
        W28), keyed at the bay's start (keyStart: against the wall, nothing behind it); each bay its teal back, its upright's side behind it,
        the cupboard, the shelves and the hats on them, its upright, its cornice ---- */
-    { const A0 = 40, A1 = 540, B0 = 0, B1 = 26, ZS = [48, 96, 144, 192], zTop = 232, n = 10;
+    /* (BOTH SIZES, Sir, 2026-12-01: the two low shelves a full-size hat a bay -- a crown a head across, HT_FULL -- the two high ones the
+       minis, two a bay; the shelves deep enough for a full brim) */
+    { const A0 = 40, A1 = 540, B0 = 0, B1 = 34, ZS = [48, 96, 144, 192], zTop = 232, n = 10;
       for(let k = 0; k < n; k++){ const s0 = A0 + (A1 - A0)*k/n, s1 = A0 + (A1 - A0)*(k + 1)/n, first = k === 0, last = k === n - 1;
         runPiece(items, s0, s1, B0, B1, zTop + 6, (q0, q1) => [solid(q0, q1, B0, B1, zTop, 'hat wall')], () => {
           F(s0, s1, 0, zTop, tealD, null, 0, B0 + 0.6);                                           // its back panel
@@ -74514,9 +74547,10 @@ function houseCanopy(fn){
           T(s0, s1, B0 + 0.6, B1, ZS[0] - 3, creamS);
           ZS.forEach((z, r) => {
             T(s0, s1, B0 + 0.6, B1 - 1, z, creamL); F(s0, s1, z - 2.4, z, creamS, null, 0, B1 - 1); F(s0, s1, z - 2.4, z - 1.6, gold, null, 0, B1 - 0.9);   // a shelf, its gilt lip
-            const m = 2; for(let i = 0; i < m; i++){ const ca = s0 + 3 + (s1 - s0 - 4)*(i + 0.5)/m, [kd, c, rb] = hatPick(k*131 + r*977 + i*7 + 3);
+            const full = r < 2, m = full ? 1 : 2; for(let i = 0; i < m; i++){ const ca = s0 + 3 + (s1 - s0 - 4)*(i + 0.5)/m, [kd, c, rb] = hatPick(k*131 + r*977 + i*7 + 3);
               if(hsh(k*131 + r*977 + i*7 + 5) < 0.1) continue;
-              hat(ca, (B0 + B1)/2, z, r === 3 && kd === 'top' ? 'bowler' : kd, c, rb, kd === 'sun' ? 0.88 : 1); } });
+              if(full) hat(ca, 23, z, kd === 'sun' ? 'boater' : kd, c, rb, HT_FULL*(kd === 'sun' ? 0.9 : 1));
+              else hat(ca, 17, z, r === 3 && kd === 'top' ? 'bowler' : kd, c, rb, kd === 'sun' ? 0.88 : 1); } });
           F(s0, s0 + 3, 0, zTop, creamL, null, 0, B1);                                           // its upright, cream
           if(last){ F(s1 - 3, s1, 0, zTop, creamL, null, 0, B1); S(s1, B0, B1, 0, zTop, creamS); }
           const e0 = first ? 3 : 0.5, e1 = last ? 3 : 0.5;
@@ -74542,7 +74576,7 @@ function houseCanopy(fn){
     /* ---- THE WINDOW from inside: a low velvet platform behind the glass, two hats on turned stands (the north one first) ---- */
     items.push({ a: 770, b: 50, z: 0, solids: [solid(746, 794, 8, 92, 24, 'window platform')], draw: () => {
       box(746, 794, 8, 92, 0, 20, rose, roseD, shade(roseD, 0.86)); F(746, 794, 0, 4, walnutS, null, 0, 92.2);
-      stand(770, 32, 20, 54, 'sun', HCOL.sun[0], rose); stand(770, 70, 20, 40, 'fedora', HCOL.fedora[3], cream); } });
+      stand(770, 32, 20, 54, 'fedora', HCOL.fedora[3], cream, HT_FULL); stand(770, 70, 20, 40, 'sun', HCOL.sun[0], rose); } });   // (a full-size fedora, a mini sun straw)
 
     /* ---- THE HAT BOX CUBBIES down the west wall: cream pigeonholes, four across and four high, a striped box in each; per column north to
        south: its divider (the box north of it behind it), then its boards and boxes bottom up; against the wall, keyed at each stretch's
@@ -74555,7 +74589,7 @@ function houseCanopy(fn){
           F(A0, A1, 0, zT, cream, null, 0, c0 + 2); S(A1, c0, c0 + 2, 0, zT, creamL);           // its divider at the north: its south face, its front edge
           ZB.forEach((z, r) => { T(A0, A1, c0 + 2, c1, z, creamL); S(A1, c0 + 2, c1, z - 4, z, creamL);   // the board, its front edge
             if(r === ZB.length - 1 && c % 2) return;
-            const [bc, lc] = BOX[Math.floor(hsh(c*31 + r*7 + 2)*BOX.length)], rr = 15, hb = 26 + Math.floor(hsh(c*31 + r*7 + 9)*8);
+            const [bc, lc] = BOX[Math.floor(hsh(c*31 + r*7 + 2)*BOX.length)], rr = hsh(c*31 + r*7 + 11) < 0.5 ? 19 : 15, hb = 26 + Math.floor(hsh(c*31 + r*7 + 9)*8);   // (a full hat's box and a mini's)
             cyl(20, cm, z, z + hb, rr, bc, shade(bc, 1.08));                                    // the box, its stripes round its front, the lid
             for(let st = 0; st < 3; st++) band(20, cm, rr + 0.2, z + 5 + st*7, z + 8 + st*7, lc);
             cyl(20, cm, z + hb - 4, z + hb + 1, rr + 1, lc, shade(lc, 1.1));
@@ -74577,7 +74611,7 @@ function houseCanopy(fn){
       const far = H6.filter(q => q[2] < 0), near = H6.filter(q => q[2] >= 0);
       for(const [ha, hb, , [kd, c, rb]] of far) hat(ha, hb, 72, kd === 'sun' ? 'boater' : kd, c, rb);
       cyl(ca, cb, 72, 104, 6, walnut, walnutL); cyl(ca, cb, 104, 107, 19, walnut, walnutL); cyl(ca, cb, 107, 108, 18, roseD, rose);
-      { const [kd, c, rb] = hatPick(seed + 99, seed % 2 ? 'top' : 'sun'); hat(ca, cb, 108, kd, c, rb); }
+      { const [kd, c, rb] = hatPick(seed + 99, seed % 2 ? 'top' : 'sun'); hat(ca, cb, 108, kd, c, rb, HT_FULL*(kd === 'sun' ? 0.85 : 1)); }   // (the upper tier's a full-size one, the minis round the lower)
       for(const [ha, hb, , [kd, c, rb]] of near) hat(ha, hb, 72, kd === 'sun' ? 'boater' : kd, c, rb); } });
     hatTable(190, 330, 41); hatTable(370, 330, 58);
 
@@ -74590,7 +74624,7 @@ function houseCanopy(fn){
         const arm = ([t, , [kd, c, rb]]) => { const ea = ta + Math.cos(t)*17, eb = tb + Math.sin(t)*17; tube(ta, tb, 122, ea, eb, 132, 1.4, goldD); ball(ea, eb, 133, 2.2, goldL); hat(ea, eb, 134.5, kd === 'sun' ? 'fedora' : kd, c, rb, 1.05); };
         arms.filter(q => q[1] < 0).forEach(arm);
         cyl(ta, tb, 0, 4, 8, goldD, gold); tube(ta, tb, 4, ta, tb, 152, 2.4, goldD); ball(ta, tb, 153, 3.4, goldL);
-        hat(ta, tb, 155.5, 'bowler', HCOL.bowler[1], cream, 1.05);
+        hat(ta, tb, 155.5, 'bowler', HCOL.bowler[1], cream, HT_FULL);   // (a full-size bowler on its knob, the minis on its arms)
         arms.filter(q => q[1] >= 0).forEach(arm); } }); }
 
     /* ---- THE COUNTER by the door (92): cream panels to the floor with teal insets on its east face and south end, a walnut top; in runs
@@ -119353,8 +119387,16 @@ function streetLook(seed, opts){
                        L.hair = hp(pick([0x3a2e24, 0x6a5a3a, 0x2a2420]), her ? 'long' : pick(['crop', 'buzz', 'long'])); L.skin = pick([PEOPLE_SKIN[1], PEOPLE_SKIN[0]]); break; }
     default: break;    // man, teen: street clothes as rolled
   }
+  /* SEABREEZE HATS' STOCK IN THE STREETS (Sir, 2026-12-01: "put those hats in rotation for people in the world to be wearing"): one in six
+     grown-ups in their own clothes wears one of the milliner's hats -- a man a boater, a fedora, a bowler or a top hat; a lady one of the
+     ladies' or, half the time, a mini perched on her hair -- off a roll of its own (seed ^ 0x4a7f5), so no look already rolled changes */
+  if(HT_STREET_KINDS.includes(kind) && !(L.uniform && (L.uniform.cap || L.uniform.beanie || L.uniform.bucket || L.uniform.hood || L.uniform.hat))){
+    const hr = mulberry32((seed ^ 0x4a7f5) >>> 0);
+    if(hr() < 0.17){ const P = htPickFrom(Math.floor(hr()*0xffffffff), her); L.uniform = Object.assign({}, L.uniform || null, { hat: P.wear.hat }); }
+  }
   return L;
 }
+const HT_STREET_KINDS = ['man', 'woman', 'elderMan', 'elderWoman', 'business', 'cane', 'walker', 'hipster'];
 /* THE CLIQUES' DRESS (from the mall's old look table): the goths in black with a chain and platforms, the hipsters in a
    beanie and glasses, the gangsters in a cap and a gold chain, the sneakerheads in a hood and loud shoes */
 function cliqueDress(kind, pr, pick, L, her, seed){
@@ -140429,7 +140471,7 @@ class WorldScene extends Phaser.Scene {
        Under a cap or a beanie the shell is cut at the band. A ponytail and a bun are second, smaller lofts. */
     const hairShell = (pass) => {
       if(RB) return;                                                                                   // (a robot: no hair)
-      const r = build.headR, z0 = shoulderH + r*0.28, z1 = headH, Hh = z1 - z0, hs = hairStyle, hat = !!(uniform && (uniform.cap || uniform.beanie || uniform.bucket || (uniform.hat && uniform.hat.kind !== 'visor')));   // (a visor is open on top: the hair stays)
+      const r = build.headR, z0 = shoulderH + r*0.28, z1 = headH, Hh = z1 - z0, hs = hairStyle, hat = !!(uniform && (uniform.cap || uniform.beanie || uniform.bucket || (uniform.hat && uniform.hat.kind !== 'visor' && !uniform.hat.mini)));   // (a visor is open on top: the hair stays; a mini hat perches on it)
       const rampOf = pair => { const T = hullTones(pair); return [T.lt, _pmix(T.lt, T.c, 0.5), T.c].concat(T.steps.slice(1)); };   // eleven: the lit top .. the dark side
       const ramp = rampOf(hairPair);
       const hr = mulberry32(((hairHash + 1)*2654435761) >>> 0), partSide = hr() < 0.5 ? 1 : -1, curlPh = hr()*6;
@@ -140509,7 +140551,7 @@ class WorldScene extends Phaser.Scene {
         /* the men's */
         case 'crop':   shell(lineOf(0.78, 0.55, 0.42), domeOf(1.05, 1.1, 0.3), r*0.5); break;
         case 'part':   shell(lineOf(0.76, 0.55, 0.42, 0.14), domeOf(1.05, 1.1, 0.3), r*0.5);                      // one side of the brow higher, a light line along the part
-                       if(cut == null && !far) this.quadOn(g, [G(partSide*r*0.34, r*0.6, z1 + r*0.45), G(partSide*r*0.22, r*0.6, z1 + r*0.45), G(partSide*r*0.08, -r*0.3, z1 + r*0.47), G(partSide*r*0.2, -r*0.3, z1 + r*0.47)], ramp[0]); break;
+                       if(cut == null && !far && pass !== 'low') this.quadOn(g, [G(partSide*r*0.34, r*0.6, z1 + r*0.45), G(partSide*r*0.22, r*0.6, z1 + r*0.45), G(partSide*r*0.08, -r*0.3, z1 + r*0.47), G(partSide*r*0.2, -r*0.3, z1 + r*0.47)], ramp[0]); break;
         case 'quiff':  shell(lineOf(0.76, 0.55, 0.42), domeOf(1.05, 1.12, 0.36), r*0.8, { front: 0.14, o: { off: u => [0, r*0.32*u*u] } }); break;   // the crown swept up and forward
         case 'buzz':   shell(lineOf(0.8, 0.6, 0.5), domeOf(1.02, 1.04, 0.3), r*0.42, { o: { col: { c: _pmix(hairPair.c, pSkin.c, 0.4), dk: _pmix(hairPair.dk, pSkin.dk, 0.4) } } }); break;   // close to the skin
         case 'curls':  shell(lineOf(0.72, 0.5, 0.36), domeOf(1.14, 1.26, 0.5), r*0.72, { scallop: 0.07, o: { K: 7 } }); break;     // scalloped all round
@@ -141451,7 +141493,7 @@ class WorldScene extends Phaser.Scene {
          propeller cap, in his colour, standing on the crown ABOVE his screen (the face stays clear: the screen runs to fz + r*0.55, the hat's base is there), its
          base ring the head's own radius at that height. Built of the hull's own prisms, so it turns with the head and shades as it does */
       /* (and a person's: uniform.hat { kind, col } -- the tourists' -- set just under his height, above the brow so the face shows, a little wider for the hair) */
-      const HW = RB ? (RB.hat && RB.hat !== 'none' ? { hat: RB.hat, col: RB.hatCol } : null) : uniform && uniform.hat ? { hat: uniform.hat.kind, col: uniform.hat.col } : null;
+      const HW = RB ? (RB.hat && RB.hat !== 'none' ? { hat: RB.hat, col: RB.hatCol } : null) : uniform && uniform.hat ? { hat: uniform.hat.kind, col: uniform.hat.col, band: uniform.hat.band, mini: !!uniform.hat.mini } : null;
       if(HW){
         const HC = HW.col != null ? HW.col : 0xd9892b, HP = { c: HC, dk: _pdk(HC, 0.78) }, HP2 = { c: _pdk(HC, 0.84), dk: _pdk(HC, 0.64) }, ST = { c: 0x9aa4ad, dk: 0x6e757c };
         const zb = fz + r*(RB ? 0.58 : 0.5), rr = rAt(zb)*1.06*Math.max(hx, hy) + (RB ? 0 : 1.4), zt = z1, hh = HW.hat, quadC = (pts, c) => this.quadOn(g, pts, c);
@@ -141469,7 +141511,22 @@ class WorldScene extends Phaser.Scene {
           if(!part && faceB < 0 && RB) prism(0, 0, r, r, zj, z1, pSkin, { top: 0.7, edge: false, n: 12, topCol: hullTones(pSkin).c }); };   // (a person's: the hair is there, and the crown covers the bill)
         const grow4 = q => { let cx = 0, cy = 0; for(const p of q){ cx += p.x; cy += p.y; } cx /= 4; cy /= 4; return q.map(p => { const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1; return { x: p.x + dx/d*0.4, y: p.y + dy/d*0.4 }; }); };
         /* (the peak is on his front: with his back to the eye it is behind the crown, so it goes down first) */
-        if(hh === 'cap'){ bill(7.5, HP2, HP, 'far'); prism(0, 0, rr, rr, zb - 1, zb + 9, HP, { top: 0.8, n: 12 }); bill(7.5, HP2, HP, 'near'); }
+        /* THE SHOP'S HATS (HT_PROF: Seabreeze Hats' boater, fedora, bowler, cloche, top hat and sun straw, a person's in its band): FULL its crown the
+           head's own radius, its foot on the head where the bowler's is (a cloche lower, down to the brow); MINI the shop's small one, perched on the
+           crown to one side over the hair. The brim, the crown standing on it ring by ring, the band a ring round its foot, a fedora's pinch, a
+           cloche's silk flower toward the eye */
+        const shopHat = () => { const Pr = HT_PROF[hh], mini = HW.mini, u = (mini ? 1 : rr*0.96/5.8)*5.8/(Pr.unit || 5.8);
+          const cx = mini ? r*0.3 : 0, cy = mini ? r*0.06 : 0, z = mini ? z1 + r*0.3 : zb - 0.6 - (Pr.drop || 0)*u*0.6, bk = mini ? 1 : 0.85;   // (a mini on the hair's top, not sunk in it; a full brim a touch in from the shelf's, so a sun straw stays within the shoulders)
+          const BC = HW.band != null ? HW.band : _pdk(HC, 0.6), BP = { c: BC, dk: _pdk(BC, 0.78) }, SB = Pr.straw ? { c: _pdk(HC, 0.94), dk: _pdk(HC, 0.74) } : HP2;
+          const th = Math.max(1.1, 1.2*u);
+          if(Pr.brim) prism(cx, cy, Pr.brim*u*bk, Pr.brim*u*bk, z - (Pr.droop ? 1.6*u : th*0.6), z + (Pr.droop ? 0.2 : th*0.4), SB, Pr.droop ? { n: 12, top: 0.5 } : { n: 12 });
+          const C = Pr.crown; for(let k = 0; k < C.length - 1; k++){ const [h0, r0] = C[k], [h1, r1] = C[k + 1], last = k === C.length - 2;
+            prism(cx, cy, r0*u, r0*u, z + h0*u, z + h1*u, HP, { n: 12, top: r1/r0, noTop: !last, topCol: Pr.straw && last ? _pdk(HC, 1.06) : undefined }); }
+          const [br, b0, b1] = Pr.band; prism(cx, cy, br*u, br*u, z + b0*u, z + b1*u, BP, { n: 12, ring: true, noTop: true });
+          if(Pr.pinch && sees3(0, 0, 1)){ const zt2 = z + C[C.length - 1][0]*u + 0.05, o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push(G(cx + Math.cos(t)*u*0.9, cy + Math.sin(t)*u*2.2, zt2)); } quadC(o, _pdk(HC, 0.7)); }
+          if(Pr.flower){ const fa = cx + 0.62*br*u, fb = cy + 0.62*br*u; if(sees3(0.7, 0.7, 0)) prism(fa, fb, 1.9*u, 1.9*u, z + 2.6*u, z + 4.6*u, { c: _pdk(BC, 1.15), dk: BC }, { n: 8, top: 0.6, bot: 0.8 }); } };
+        if(!RB && HT_PROF[hh] && (HW.mini || HW.band != null || hh === 'boater' || hh === 'fedora' || hh === 'cloche' || hh === 'sunhat')) shopHat();
+        else if(hh === 'cap'){ bill(7.5, HP2, HP, 'far'); prism(0, 0, rr, rr, zb - 1, zb + 9, HP, { top: 0.8, n: 12 }); bill(7.5, HP2, HP, 'near'); }
         else if(hh === 'beanie' || hh === 'prop'){ prism(0, 0, rr, rr, zb - 3, zb + 10, HP, { top: 0.74, n: 12 }); prism(0, 0, rr*1.04, rr*1.04, zb - 3, zb + 2, HP2, { n: 12, noTop: true, ring: true });
           if(hh === 'beanie') prism(0, 0, rr*0.3, rr*0.3, zb + 10, zb + 15, HP, { top: 0.7, n: 8 });
           else { prism(0, 0, 1.3, 1.3, zb + 10, zb + 14, ST, { n: 6 }); const bz = zb + 14.4;
