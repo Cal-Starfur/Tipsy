@@ -3916,7 +3916,7 @@ const GD_FRAMES = {
   ironclad: { torsoW: 1.08, torsoD: 1.15, hipW: 1.25, armW: 1.15, legW: 1.2, headR: 0.82, legH: 1.15, torsoH: 0.82 },   // (heights: the sheet's longer legs, a shorter trunk -- his shoulder where Gideon's is)   // (the heavy industrial: a slab of a body on huge thighs)
   silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 0.95, legH: 1.15, torsoH: 0.82 },    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.0, armW: 1.0, legW: 1.2, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
-  barrel:   { torsoW: 0.86, torsoD: 0.8, hipW: 0.85, armW: 0.5, legW: 0.5, headR: 0.72, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
+  barrel:   { torsoW: 0.86, torsoD: 0.8, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
   stilt:    { torsoW: 0.95, torsoD: 1.0, hipW: 1.1, armW: 0.75, legW: 0.7, headR: 1.0, legH: 1.3, torsoH: 0.7 }      // (the walker: a box on bird legs)
 };
 /* THE MAKERS (Sir, 2026-11-30: "none of these are convincing me they are from different companies ... i thought you looked up some different bots";
@@ -3932,27 +3932,27 @@ const GD_PALETTE = {
   ironclad: { shell: 'c:a9b0b8', joint: 'c:5f666e', hand: 'c:3a4048', shoeCol: 'c:3a4048', band: 'none', packStyle: 'none', earStyle: 'none' },
   silkline: { shell: 'c:cdbfa8', joint: 'c:6b6257', hand: 'c:6b6257', screen: 'c:1b1a19', shoeCol: 'c:6b6257', band: 'none', packStyle: 'none', earStyle: 'none' },
   noggin:   { shell: 'white', joint: 'c:3b8fe0', hand: 'c:d8dbe0', ear: 'c:3b8fe0', earStyle: 'pod', band: 'blue', shoeCol: 'c:d8dbe0', packStyle: 'none' },
-  barrel:   { shell: 'c:2a2c31', joint: 'c:8d949c', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
+  barrel:   { shell: 'c:2a2c31', joint: 'c:a3aab2', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
   stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
 };
 const GD_HEAD = {
   silkline: { hx: 0.92, hy: 1.06, kc: 0.8, top: 0.5 },     // (a smooth hooded egg)
-  noggin:   { hx: 1.0, hy: 1.0, kc: 0.72, top: 0.42 },      // (a big round ball)
+  noggin:   { hx: 1.04, hy: 1.0, kc: 0.62, top: 0.34 },      // (a big round ball)
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
 const GD_BODY = {
   ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 1.35, fore: 1.3, knee: 1.1 } },
   silkline: { torso: { hip: 0.92, waist: 0.84, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
-  noggin:   { torso: { hip: 0.96, waist: 0.98, chest: 0.94 }, limb: { shin: 1.05, thigh: 1.05, fore: 1.0, knee: 1.15 } },
+  noggin:   { torso: { hip: 1.06, waist: 1.0, chest: 0.84 }, limb: { shin: 1.05, thigh: 1.05, fore: 1.0, knee: 1.15 } },
   barrel:   { torso: { hip: 0.78, waist: 0.66, chest: 0.95 }, limb: { shin: 0.8, thigh: 0.85, fore: 0.8, knee: 1.9 } },
   stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } }
 };
 const GD_MAKER = {
-  ironclad: { head: 'ring', pauldron: 1.25, body: 'armour' },
-  silkline: { face: 'shield', body: 'knit' },
+  ironclad: { head: 'ring', pauldron: 1.25, blocks: [['hip', -5, 3, 0.95, 0.9, 'joint'], ['waist', 3, 'zm+2', 0.72, 0.78, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 1.0, 'shell'], ['panel', 'sh-9', 'sh-1.5', 0.8, 1.02, 'light']] },
+  silkline: { face: 'shield', body: 'knit', ribs: true },
   noggin:   { face: 'eyes', body: 'display' },
-  barrel:   { face: 'sensor', pauldron: 1.35, body: 'frame' },
-  stilt:    { head: 'bar', legs: 'back', shins: 'joint' }
+  barrel:   { face: 'sensor', pauldron: 1.35, hipMotors: true },
+  stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', blocks: [['hip', -4, 4, 0.78, 0.75, 'joint'], ['box', 4, 'sh-4', 1.0, 0.82, 'shell'], ['top', 'sh-4', 'sh', 1.0, 0.82, 'joint']] }
 };
 const GD_BUILD_OF = new Map();
 function gdBuildOf(id){
@@ -139367,7 +139367,11 @@ class WorldScene extends Phaser.Scene {
           limb(aC, [ankle[0] + ub*2.5, ankle[1] + uh*2.5], [ankle[0] + ub*5, ankle[1] + uh*5], kneeW/1.15*k, kneeD/1.15*k, pPants.dk, _pdk(pPants.dk, 0.9), 1, 0, false); }
 
         }
-        limb(aC, thighBot, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, 1.18, pros || RB ? 0 : 2);   // (its knee end capped, as the shin's)
+        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors) ball(aC, H, kneeW*1.7, kneeD*1.7, jointP.c, jointP.dk);   // (Bareframe: an exposed motor at the hip, under the thigh)
+        limb(aC, thighBot, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, 1.18, pros || RB ? 0 : 2);
+        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].ribs){ const rib = (P0, P1, w) => { for(const u of [0.22, 0.42, 0.62, 0.82]){ const a0 = [P0[0] + (P1[0] - P0[0])*(u - 0.025), P0[1] + (P1[1] - P0[1])*(u - 0.025)], a1 = [P0[0] + (P1[0] - P0[0])*(u + 0.025), P0[1] + (P1[1] - P0[1])*(u + 0.025)];
+            limb(aC, a0, a1, w*1.04, w*1.04, _pdk(thighC.c, 0.86), _pdk(thighC.dk, 0.86), 1, 0, false); } };   // (Silkline's knit: ribs round the leg)
+          rib(ankle, shinTop, kneeW/1.15*lsS*1.08); rib(thighBot, H, kneeW*lsT*1.08); }   // (its knee end capped, as the shin's)
       }
     };
     /* SEATED (pose.sit): the thigh out level from the hip, the shin down to
@@ -139558,6 +139562,15 @@ class WorldScene extends Phaser.Scene {
     const torso = () => {
       const ra = build.torsoW/2, rb = build.torsoD/2;
       const zm = hipH + build.torsoH*0.42;                                                            // the waist
+      /* A MAKER'S BLOCK TRUNK (GD_MAKER blocks -- Sir, 2026-12-01, "the proportions are different and the shapes are different"): Ironclad's chest slab
+         over a dark waist and a hip block, Longstride's box on a hip block, stacked boxes as the drawings have them, not the people's round trunk.
+         Each [name, from, to, width, depth, colour]: heights from the hips (a number), 'zm+n' the waist, 'sh-n' the shoulders */
+      const MKB = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].blocks;
+      if(MKB){ const zOf = v => typeof v === 'number' ? hipH + v : v.startsWith('zm') ? zm + (+v.slice(2) || 0) : shoulderH + (+v.slice(2) || 0);
+        for(const [nm, f, t, wa, wb, cn] of MKB){ const C = cn === 'joint' ? jointP : cn === 'light' ? { c: _pmix(pSkin.c, 0xffffff, 0.22), dk: pSkin.c } : pSkin, T = hullTones(C);
+          if(nm === 'panel'){ if(faceB > 0) box(0, rb*wb*0.5, ra*wa, rb*0.5, zOf(f), zOf(t), T.c, C.dk, T.c); continue; }   // (a lighter plate on the chest's front)
+          box(0, 0, ra*wa, rb*wb, zOf(f), zOf(t), T.c, C.dk, C.c); }
+        return; }
       /* the belt line first, the torso set down on it (drawn after, it filled a disc across the hips: Sir, 2026-10-23, "same issue at the waist") */
       const hv = build.heavy;                                                                            // (a heavier build: the trunk carried out at the belly, in again to the shoulders)
       const TS = build.torsoShape, kH = TS ? TS.hip : hv ? 0.93 : 0.9, kW = TS ? TS.waist : hv ? 1.1 : 0.86, kC = TS ? TS.chest : hv ? 0.9 : 1;   // (a maker's own trunk: GD_BODY)
@@ -139765,7 +139778,9 @@ class WorldScene extends Phaser.Scene {
     /* (phase: the far arm lifted forward while they face the eye is drawn in two -- 'back', the sleeve and its shoulder, before the torso,
        which covers them; 'front', the elbow, the hem, the forearm and the hand, after it, out in front of it. Drawn whole after the torso
        its shoulder and sleeve were painted over the chest, the neck and the side of the head -- Sir, 2026-11-20) */
-    const arm = (side, isCarryArm, phase) => { lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
+    /* (a maker's arms in its joint colour -- Longstride's dark arms: GD_MAKER arms 'joint' -- the whole arm drawn with the joint tone as its skin) */
+    const arm = (side, isCarryArm, phase) => { const ps = pSkin; if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].arms === 'joint') pSkin = jointP; try { return armBody(side, isCarryArm, phase); } finally { pSkin = ps; } };
+    const armBody = (side, isCarryArm, phase) => { lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
       if(phase !== 'front' && (r !== false || RB)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
@@ -139937,7 +139952,7 @@ class WorldScene extends Phaser.Scene {
         return;
       }
       if(MKH === 'bar'){
-        const zb0 = z0 - 0.5, zb1 = z0 + r*0.72, ha = r*1.12, hb = r*0.48;
+        const zb0 = z0 + 2.5, zb1 = z0 + 2.5 + r*0.66, ha = r*1.12, hb = r*0.48;   // (up off the box on its neck, as drawn)
         box(0, 0, ha, hb, zb0, zb1, hullTones(jointP).c, jointP.c, jointP.dk);
         if(sees3(0, 1, 0)) for(const sd of [-1, 1]){ const ax = sd*ha*0.45, zc2 = (zb0 + zb1)/2, o = [], i2 = [];
           for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push(G(ax + Math.cos(t)*2.4, hb + 0.1, zc2 + Math.sin(t)*2.4)); i2.push(G(ax + Math.cos(t)*1.4, hb + 0.2, zc2 + Math.sin(t)*1.4)); }
