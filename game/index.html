@@ -3937,13 +3937,13 @@ const GD_PALETTE = {
 };
 const GD_HEAD = {
   silkline: { hx: 0.92, hy: 1.06, kc: 0.8, top: 0.5 },     // (a smooth hooded egg)
-  noggin:   { hx: 1.04, hy: 1.0, kc: 0.62, top: 0.34 },      // (a big round ball)
+  noggin:   { hx: 1.04, hy: 1.0, kc: 0.62, top: 0.34, sphere: true },   // (a ball: GD_HEAD sphere -- its girth a circle's up its height, smooth, not a jaw and a crown: Sir, 2026-12-01, "round and friendly")      // (a big round ball)
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
 const GD_BODY = {
   ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 1.35, fore: 1.5, knee: 1.15 } },
   silkline: { torso: { hip: 0.92, waist: 0.84, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
-  noggin:   { torso: { hip: 1.06, waist: 1.0, chest: 0.84 }, limb: { shin: 1.05, thigh: 1.05, fore: 1.0, knee: 1.15 } },
+  noggin:   { round: true, torso: { hip: 1.06, waist: 1.0, chest: 0.9 }, limb: { shin: 1.05, thigh: 1.05, fore: 1.0, knee: 1.15 } },
   barrel:   { torso: { hip: 0.78, waist: 0.66, chest: 0.95 }, limb: { shin: 0.8, thigh: 0.85, fore: 0.8, knee: 2.6 } },
   stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } }
 };
@@ -140013,7 +140013,11 @@ class WorldScene extends Phaser.Scene {
       const TS = build.torsoShape, kH = TS ? TS.hip : hv ? 0.93 : 0.9, kW = TS ? TS.waist : hv ? 1.1 : 0.86, kC = TS ? TS.chest : hv ? 0.9 : 1;   // (a maker's own trunk: GD_BODY)
       if(!dress) prism(0, 0, ra*(hv ? 0.94 : 0.9)*kH/0.9, rb*(hv ? 0.98 : 0.92)*kH/0.9, hipH - 5, hipH - 1, RB ? jointP : pPants, { noTop: true, n: 12 });
       prism(0, 0, ra, rb, hipH - 1.5, zm + 1, pShirt, { bot: kH, top: kW, noTop: true, n: 12, tri: true });      // the hips, in to the waist (a hair under the chest: no seam) -- or out to the belly
-      prism(0, 0, ra, rb, zm, shoulderH, pShirt, { bot: kW, top: kC, topCol: hullTones(pShirt).c, n: 12, tri: true });      // the waist, out to the chest and shoulders
+      const RND = RB && GD_BODY[RB.frame] && GD_BODY[RB.frame].round;   // (Noggin: its shoulders rounded over, not a lid's edge)
+      if(RND){ const zs = shoulderH - 5; prism(0, 0, ra, rb, zm, zs, pShirt, { bot: kW, top: kC, noTop: true, n: 12, tri: true });
+        for(let i = 0; i < 4; i++){ const u0 = i/4, u1 = (i + 1)/4, f0 = kC*Math.sqrt(1 - u0*u0*0.75), f1 = kC*Math.sqrt(1 - u1*u1*0.75);
+          prism(0, 0, ra*f0, rb*f0, zs + 5*u0, zs + 5*u1, pShirt, { top: f1/f0, noTop: i < 3, edge: false, n: 12, topCol: hullTones(pShirt).c }); } }
+      else prism(0, 0, ra, rb, zm, shoulderH, pShirt, { bot: kW, top: kC, topCol: hullTones(pShirt).c, n: 12, tri: true });      // the waist, out to the chest and shoulders
       if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].belly){ const LB = { c: _pmix(pShirt.c, 0xffffff, 0.28), dk: _pmix(pShirt.dk, 0xffffff, 0.2) };   // (Silkline: its lighter belly panel, the knit's lower half, round him)
         prism(0, 0, ra*kH*1.02, rb*kH*1.02, hipH - 1.5, zm + 3, LB, { top: (kW + (kC - kW)*3/(shoulderH - zm))*1.02/(kH*1.02), noTop: true, n: 12, ring: true }); }
       /* EXPECTING (build.bump: a mother-to-be in Marina General's waiting room, HOSP_FOLK): the belly carried out in front */
@@ -140414,7 +140418,7 @@ class WorldScene extends Phaser.Scene {
           if(sees3(na, nb, nh)) this.quadOn(g, [IN[i], IN[j], OUT[j], OUT[i]], EAR[Math.round((1 - nh)*4)]); }
         if(sees3(sd, 0, 0)){ this.quadOn(g, OUT, EAR[1]); this.quadOn(g, DOT, RB.joint); }
       };
-      const fz = z0 + (z1 - z0)*0.5, kc = HS ? HS.kc : build.heavy ? 0.92 : 0.78, tp = HS ? HS.top : 0.7, rAt = zz => (zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : r*(1 - (1 - tp)*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
+      const fz = z0 + (z1 - z0)*0.5, kc = HS ? HS.kc : build.heavy ? 0.92 : 0.78, tp = HS ? HS.top : 0.7, sph = zz => Math.sqrt(Math.max(0.03, 1 - Math.pow((zz - fz)/((z1 - z0)/2), 2))), rAt = zz => (HS && HS.sphere ? r*sph(zz) : zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : r*(1 - (1 - tp)*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
       /* GIDEON'S HEADPHONES (gd4b), one side at a time: the cup and its half of the band. The FAR side goes down before the head (as the far ear does) so the head
          covers it; the near side over it */
       const phones = (sd, part) => { const hz2 = fz - r*0.05, HC = RB.hatCol != null ? RB.hatCol : 0xd9892b, HP = { c: HC, dk: _pdk(HC, 0.78) }, zt = z1,
@@ -140428,8 +140432,11 @@ class WorldScene extends Phaser.Scene {
       if(isPhones) for(const sd of [-1, 1]) if(!sees3(sd, 0, 0)) phones(sd, 'low');
       const noEars = !!(RB && (RB.earStyle === 'none' || RB.earStyle === 'cat'));
       if(RB && !noEars) for(const sd of [-1, 1]) if(!sees3(sd, 0, 0)) ear(sd);
+      if(HS && HS.sphere){ const K = 9; for(let i = 0; i < K; i++){ const zA = z0 + (z1 - z0)*i/K, zB = z0 + (z1 - z0)*(i + 1)/K, fA = Math.max(0.18, sph(zA)), fB = Math.max(0.18, sph(zB));   // (a ball, in bands)
+          prism(0, 0, r*hx*fA, r*hy*fA, zA, zB, pSkin, { top: fB/fA, noTop: i < K - 1, edge: false, n: 12, topCol: hullTones(pSkin).c }); } }
+      else {
       prism(0, 0, r*hx, r*hy, z0, zj, pSkin, { bot: kc, noTop: true, n: 12 });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
-      prism(0, 0, r*hx, r*hy, zj, z1, pSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 });   // the head, a crown under the hair (a robot's lid in its shell's own tone)
+      prism(0, 0, r*hx, r*hy, zj, z1, pSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 }); }   // the head, a crown under the hair (a robot's lid in its shell's own tone)
       /* wrap(from, to, zA, zB, col, lift): a strip round the face at the head's own radius at its height, angles round from
          the front (+b) toward +a, each piece drawn only while it faces the eye -- the robot's screen, a beard */
       const wrap = (an0, an1, zA, zB, col, lift) => {
@@ -140901,7 +140908,7 @@ class WorldScene extends Phaser.Scene {
     const TSk = build.torsoShape, tH = TSk ? TSk.hip : 0.9, tW = TSk ? TSk.waist : 0.86, tC = TSk ? TSk.chest : 1;   // (a maker's trunk: GD_BODY, as the hull's)
     const tk = z => z <= zm ? tH + (tW - tH)*Math.max(0, z - zbot)/(zm + 1 - zbot) : tW + (tC - tW)*Math.min(1, (z - zm)/(shoulderH - zm));      // (the torso's taper: the hips in to the waist, out to the chest)
     const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1, hkc = HS ? HS.kc : 0.78, htp = HS ? HS.top : 0.7;   // (a maker's head: GD_HEAD, as the hull's)
-    const hk = z => z <= zj ? hkc + (1 - hkc)*Math.max(0, z - hz0)/(zj - hz0) : 1 - (1 - htp)*(z - zj)/(hz1 - zj);                                  // (the head's: the jaw in to the chin, the crown in above)
+    const hk = z => HS && HS.sphere ? Math.sqrt(Math.max(0.03, 1 - Math.pow((z - (hz0 + hz1)/2)/((hz1 - hz0)/2), 2))) : z <= zj ? hkc + (1 - hkc)*Math.max(0, z - hz0)/(zj - hz0) : 1 - (1 - htp)*(z - zj)/(hz1 - zj);                                  // (the head's: the jaw in to the chin, the crown in above)
     const rho = th => { const p = PI/6; let f = th % p; if(f < 0) f += p; if(f > p/2) f -= p; return Math.cos(PI/12)/Math.cos(f); };       // (the 12-gon's radius at an angle: vertices at 15 + 30n degrees)
     const sp = (ax, bx, an, lift) => { const th = PI/2 - an, c = Math.cos(th), s = Math.sin(th), q = rho(th); let nx = c/ax, ny = s/bx; const nl = Math.hypot(nx, ny) || 1; return [ax*c*q + nx/nl*lift, bx*s*q + ny/nl*lift]; };
     const pr = c => ({ c, dk: _pdk(c, 0.78) }), mixc = (a, b, t) => _pmix(a, b, t);
