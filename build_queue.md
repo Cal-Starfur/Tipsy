@@ -152,7 +152,7 @@ graph LR
 - [?] `wi-low-tide-music` Walk-in interior: Low Tide Music (block 4,7 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=13479,22632&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-marina-office` Walk-in interior: Marina Office (block 4,7 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=14904,22899&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-cove-locksmith` Walk-in interior: Cove Locksmith (block 4,7 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=14904,23580&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-tidewater-co` Walk-in interior: Tidewater & Co. (block 4,7 edge 2) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-tidewater-co` Walk-in interior: Tidewater & Co. (block 4,7 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=14380,24300&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-cove-rugs` Walk-in interior: Cove Rugs (block 0,7 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-palmline-surf-co` Walk-in interior: Palmline Surf Co. (block 0,7 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [-] `wi-marina-chandlery` Walk-in interior: Marina Chandlery (already a walk-in (CHAND_IN, Marina Chandlery Interior)) [docs/state/walkin_recipe.md]
