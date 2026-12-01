@@ -4205,13 +4205,13 @@ const FLEET = {
                 /* (vMax: a pedestrian's own pace, PEOPLE_WALK_V -- he had Tipsey's top speed, 0.225, three and a half times theirs: Sir,
                    2026-11-15, "he seems to walk a lot faster than people", "give him pedestrian top speed, we want him to be one of the guys") */
                 ctl: { revEnter: -1, turnCreep: 1, leanGain: 0, vMax: PEOPLE_WALK_V }, bay: "station", unlock: "minding-the-shop", abilities: ["hands"], ambient: { walkins: true } },
-  cargobot:   { name: "Cargo bot", cls: "walk", art: "cargobot", body: { len: BOTS.cargobot.len, wid: 88, h: 150, cap: true }, fit: { r: 50, h: 150 },   // (72 wide, its tyres outside)
+  cargobot:   { name: "Cargo bot", cls: "walk", grp: "site", art: "cargobot", body: { len: BOTS.cargobot.len, wid: 88, h: 150, cap: true }, fit: { r: 50, h: 150 },   // (72 wide, its tyres outside)
                 ctl: { botR: 44 }, bay: "station", unlock: null, abilities: ["lid"], cargo: "parcels", ambient: { loops: true } },
   courierbot: { name: "Courier bot", cls: "walk", art: "courierbot", body: { len: BOTS.courierbot.len, wid: 56, h: 152 }, fit: { r: 28, h: 152 },
                 ctl: { botR: 28 }, bay: "station", unlock: null, abilities: ["lid"], cargo: "parcel", ambient: { loops: true } },
   patrolbot:  { name: "Security patrol robot", cls: "walk", art: "patrolbot", body: { len: BOTS.patrolbot.len, wid: 64, h: 145 }, fit: { r: 32, h: 145 },
                 ctl: { botR: 31 }, bay: "station", unlock: "night-watch", abilities: ["patrol"], ambient: { night: true, round: "sierra-wall" } },
-  amr:        { name: "Warehouse robot", cls: "walk", art: "amr", body: { len: BOTS.amr.len, wid: 76, h: 80, cap: true }, fit: { r: 55, h: 80 },
+  amr:        { name: "Warehouse robot", cls: "walk", grp: "site", art: "amr", body: { len: BOTS.amr.len, wid: 76, h: 80, cap: true }, fit: { r: 55, h: 80 },
                 ctl: { botR: 38 }, bay: "station", unlock: "number-4-builds", abilities: ["platform"], cargo: "pallet", ambient: { yards: true } },
   /* road: never tips (big); P3's bicycle controller */
   robotaxi:   { name: "Robotaxi", cls: "road", art: "robotaxi", body: { len: AV_PODS.robotaxi.len, wid: AV_PODS.robotaxi.wid, h: AV_PODS.robotaxi.H, cap: true }, fit: { r: 107, h: 150 },
@@ -191105,7 +191105,7 @@ requestTpProfile();
         + `<b>Launches from ${fleetLaunchName(k, B, bay)}</b><b>${M ? (earned ? 'Earned in ' : 'Unlocks in ') + M.name + ' \u00b7 ' + M.place + when : 'Open from the start'}</b></button>`;
     };
     const groups = Object.keys(FLEET_CLASSES).map(c => {
-      const ks = Object.keys(FLEET).filter(k => FLEET[k].cls === c);
+      const ks = Object.keys(FLEET).filter(k => (FLEET[k].grp || FLEET[k].cls) === c);   // (grp: the garage row it is listed in, when not its class's -- the cargo bot and warehouse robot with the site machines, still driving as sidewalk robots: Sir, 2026-12-01)
       return ks.length ? `<div class="grSec">${FLEET_CLASSES[c].name.toUpperCase()}</div><div class="grRow" style="flex-wrap:wrap">${c === 'walk' ? tipT : ''}${ks.map(card).join('')}</div>` : '';
     }).join('');
     /* FLYING HEIGHT (fleet P2, Sir: "id need to test both ways to see what feels best"): the drones' and the air
