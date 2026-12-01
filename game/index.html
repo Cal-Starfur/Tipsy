@@ -192761,7 +192761,7 @@ requestTpProfile();
   function renderFleet(P) {
     P.className = 'grList';
     const cur = fleetCur();
-    const tip = `<button class="grSkin${cur === '' ? ' sel' : ''}" data-fleet="">${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="own">${cur === '' ? 'Driving' : 'Unlocked'}</i></button>`;
+    const tip = `<button class="grSkin grFleet${cur === '' ? ' sel' : ''}" data-fleet="">${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="own">${cur === '' ? 'Driving' : 'Unlocked'}</i><b>Open from the start</b></button>`;   // (first of the sidewalk robots, no class of his own -- Sir, 2026-12-01)
     /* THE TWEAKERS HAVE HIM (twkTaken): his card taken, and only Gideon can go */
     const taken = typeof twkTaken === 'function' && twkTaken();
     const tipT = taken ? `<button class="grSkin grFleet lock" disabled>${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="lock">MIA</i><b>Taken by the Tweakers \u00b7 Gideon can get him back</b></button>` : tip;
@@ -192776,14 +192776,14 @@ requestTpProfile();
     };
     const groups = Object.keys(FLEET_CLASSES).map(c => {
       const ks = Object.keys(FLEET).filter(k => FLEET[k].cls === c);
-      return ks.length ? `<div class="grSec">${FLEET_CLASSES[c].name.toUpperCase()}</div><div class="grRow" style="flex-wrap:wrap">${ks.map(card).join('')}</div>` : '';
+      return ks.length ? `<div class="grSec">${FLEET_CLASSES[c].name.toUpperCase()}</div><div class="grRow" style="flex-wrap:wrap">${c === 'walk' ? tipT : ''}${ks.map(card).join('')}</div>` : '';
     }).join('');
     /* FLYING HEIGHT (fleet P2, Sir: "id need to test both ways to see what feels best"): the drones' and the air
        taxi's height, auto or manual, kept on this device (flyMode; ?fly= in the address wins) */
     const fm = flyMode(), fbtn = (m, t) => `<button data-fly="${m}" style="flex:1;height:40px;border-radius:12px;border:1px solid ${fm === m ? '#ff7a1a' : '#3a3f4a'};background:${fm === m ? '#ff7a1a' : 'rgba(255,255,255,.06)'};color:#fff;font:700 14px/1 system-ui,-apple-system,sans-serif">${t}</button>`;
     const fly = `<div class="grSec">FLYING HEIGHT</div><div class="grRow" style="gap:8px">${fbtn('auto', 'Auto')}${fbtn('manual', 'Manual')}</div>`
       + `<div style="color:#9aa0ab;font:500 12px/1.35 system-ui,-apple-system,sans-serif;padding:4px 2px 8px">${fm === 'auto' ? 'It climbs over shops and houses by itself and comes back down to its cruise. UP and DOWN on the right raise or lower its cruise; push into a taller building and it hops over, if it can.' : 'UP and DOWN on the right set its height; let go and it holds it. Push into a building it can clear and it hops over.'}</div>`;
-    P.innerHTML = `<div class="grSec">YOU</div><div class="grRow">${tipT}</div>${groups}${fly}
+    P.innerHTML = `${groups}${fly}
       <div class="grSec">DRIVING RECORD</div>${tkRows()}`;
     for (const b of P.querySelectorAll('[data-fly]')) b.onclick = () => { flyModeSet(b.dataset.fly); renderTab(); };
     /* the pick cuts the room to its bay (fleetGarageCut): a new frame, snapped, not eased */
