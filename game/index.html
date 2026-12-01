@@ -122776,6 +122776,8 @@ function twkTick(scene, ow){
       if(R.slide < 1 || k < 1) return;
       twkGangOut(now); R.stage = 'chase'; R.t0 = now; R.said = now + 200;
       { const DW = carDoorWay('tweakervan', 1.05);
+        { const m1 = R.gang.find(m => m.i === 1), q = twkSideDoorAt(18);   // (the one in the back: out of the doorway he stood in, down to the kerb)
+          if(m1 && q){ m1.exit = { pts: [q, { x: R.door.x, y: R.door.y }], t0: now, ms: 450, sg: 0 }; m1.x = q.x; m1.y = q.y; m1.out = now + 450; } }
         if(DW) R.gang.forEach(m => { if(m.i === 1) return; const sg = m.i === 0 ? DRIVER_B : -DRIVER_B, pts = DW.path.map(q => twkDoorPt(sg, q));
           m.exit = { pts, t0: now + (m.i === 2 ? 200 : 0), ms: TWK_BOARD.inMs, sg }; m.x = pts[0].x; m.y = pts[0].y; m.out = m.exit.t0 + m.exit.ms; }); }
       return; }
@@ -122790,7 +122792,7 @@ function twkTick(scene, ow){
       /* (the two up front out of their doors: along the door's way from the seat, off the cab's glass as they go; the doors shut after them) */
       { let busy = false; R.gang.forEach(m => { const X = m.exit; if(!X) return; const k = (now - X.t0)/X.ms;
           if(k < 0){ busy = true; return; }
-          if(R.cab){ if(X.sg === DRIVER_B) R.cab.drv = null; else R.cab.pas = null; }
+          if(R.cab && X.sg){ if(X.sg === DRIVER_B) R.cab.drv = null; else R.cab.pas = null; }
           if(k < 1){ busy = true; const e = k*k*(3 - 2*k), P = X.pts; let L = 0; const seg = []; for(let i = 1; i < P.length; i++){ const q = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); seg.push(q); L += q; }
             let dd = e*L, i = 0; while(i < seg.length - 1 && dd > seg[i]){ dd -= seg[i]; i++; } const A = P[i], B = P[i + 1], f = seg[i] ? Math.min(1, dd/seg[i]) : 1;
             m.x = A.x + (B.x - A.x)*f; m.y = A.y + (B.y - A.y)*f; m.th = Math.atan2(B.y - A.y, B.x - A.x); m.mv = true; m.on = true; }
@@ -122994,8 +122996,17 @@ function twkBoard(scene, now, dt){
 }
 /* Tipsey in the van's load bay as they push him in at the rear doors (drawn in the bay, clipped to its doorway: drawVan's rearInside) */
 function twkTipInVan(scene, g, b){
+  twkSideManIn(scene, g, b);
   const H = TWK.hold; if(!H || !H.aboard || TWK.stage !== 'load') return;
   scene.drawTipseyParked(g, H.x, H.y, H.yaw || 0, b.z, null);
+}
+/* THE ONE IN THE BACK, AT THE SIDE DOOR AS IT SLIDES OPEN (Sir, 2026-12-01: "the guy that gets out of the side door just appears can we have him
+   there as the door opens?"): standing in the load bay just inside the doorway, seen through it as it opens -- then he steps out (the pop's exit) */
+function twkSideDoorAt(f){ const D = TWK.door, hw = CARC.wid/2; return D ? { x: D.ix + D.n.x*(hw - 14) + D.T.x*f, y: D.iy + D.n.y*(hw - 14) + D.T.y*f } : null; }
+function twkSideManIn(scene, g, b){
+  const R = TWK; if(R.stage !== 'pop' || !R.door || !R.lurk) return;
+  const q = twkSideDoorAt(18), L = twkLook(1, R.lurk.d), th = Math.atan2(R.door.n.y, R.door.n.x);
+  scene.drawPersonHull(g, q.x, q.y, b.z, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, null);
 }
 /* THE VAN'S TAIL (its rear doors: where he goes in on the street): out -- just off its rear, where the carriers set him in; back -- a step further
    back, the way up to it straight in; in -- inside the load bay; side -- the third one, beside the open doors, holding one */
@@ -124093,7 +124104,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     else if(v.parked && sl <= 0.001 && rr <= 0.001) parked(x, y, fd, gd);
     /* (the rear doors open on the street: Tipsey in the load bay, seen through them -- twkTipInVan) */
     else queuePerson(x, y, (g, tt) => scene.drawProp(layerFor(x, y), "tweakervan", x, y, tt || now, fd, 0, v.wheel || 0, twkVanSeed(gd), { slideOpen: sl, rearOpen: rr,
-      rearInside: rr > 0.001 ? (gc, b) => twkTipInVan(scene, gc, b) : null }));
+      rearInside: rr > 0.001 ? (gc, b) => twkTipInVan(scene, gc, b) : null, bayInside: (gc, b) => twkSideManIn(scene, gc, b) }));
   }
   for(const m of R.gang){
     if(!m.on && !m.run) continue;
