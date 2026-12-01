@@ -2197,7 +2197,7 @@ const GD_PALETTE = {
   ironclad: { shell: 'c:a9b0b8', joint: 'c:4f555c', hand: 'c:2f343a', shoeCol: 'c:3a4048', band: 'none', packStyle: 'none', earStyle: 'none' },
   silkline: { shell: 'c:cdbfa8', joint: 'c:6b6257', hand: 'c:6b6257', screen: 'c:1b1a19', shoeCol: 'c:6b6257', band: 'none', packStyle: 'none', earStyle: 'none' },
   noggin:   { shell: 'white', joint: 'c:3b8fe0', hand: 'c:d8dbe0', ear: 'c:3b8fe0', earStyle: 'pod', band: 'blue', shoeCol: 'c:d8dbe0', packStyle: 'none' },
-  barrel:   { shell: 'c:2a2c31', joint: 'c:a3aab2', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
+  barrel:   { shell: 'c:2a2c31', joint: 'c:4a4f57', hand: 'c:2a2c31', screen: 'c:15171a', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
   stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
 };
 const GD_HEAD = {
@@ -2216,7 +2216,7 @@ const GD_MAKER = {
   ironclad: { head: 'ring', pauldron: 1.25, blocks: [['hip', -5, 3, 0.95, 0.9, 'joint'], ['waist', 3, 'zm+2', 0.72, 0.78, 'joint'], ['chest', 'zm+2', 'sh', 1.0, 1.0, 'shell'], ['panel', 'sh-9', 'sh-1.5', 0.8, 1.02, 'light']] },
   silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
   noggin:   { face: 'eyes', body: 'display', capsule: true },
-  barrel:   { head: 'cube', hipMotors: true, capsule: true, motor: 1.9, kneeMotor: 1.15, bandHigh: true },   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
+  barrel:   { head: 'cube', hipMotors: true, capsule: true, motor: 1.9, kneeMotor: 1.35, hub: true, bandHigh: true },   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
   stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', blocks: [['hip', -4, 4, 0.78, 0.75, 'joint'], ['box', 4, 'sh-4', 1.0, 0.82, 'shell'], ['top', 'sh-4', 'sh', 1.0, 0.82, 'joint']] }
 };
 const GD_BUILD_OF = new Map();
@@ -138932,13 +138932,13 @@ class WorldScene extends Phaser.Scene {
         } else {
         if(!(RB && (RB.apron === 'coat' || RB.apron === 'cape'))) ball(aC, K, kneeW*Math.max(lsK, lsS, lsT), kneeD*Math.max(lsK, lsS, lsT), (RB ? jointP : thighC).c, (RB ? jointP : thighC).dk);   // (not under a coat or a cape's hem, which it showed through) the knee: a ball under the shin and the thigh, which meet at it (shinTop, thighBot a hair past); a robot's in its joint colour, its rim at the bend's outside
         const CAPS = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].capsule;   // (Noggin: each leg two round-ended capsules, the knee a joint ring between -- "round and playful")
-        if(CAPS){ const sh = ext(K, A, -5); limb(aC, ankle, sh, kneeW*lsS, kneeD*lsS, shinC.c, shinC.dk, 1, 0); ball(aC, sh, kneeW*lsS*0.94, kneeD*lsS*0.94, shinC.c, shinC.dk); ball(aC, K, kneeW*1.02*(GD_MAKER[RB.frame].kneeMotor || 1), kneeD*1.02*(GD_MAKER[RB.frame].kneeMotor || 1), jointP.c, jointP.dk); } else
+        if(CAPS){ const sh = ext(K, A, -5); limb(aC, ankle, sh, kneeW*lsS, kneeD*lsS, shinC.c, shinC.dk, 1, 0); ball(aC, sh, kneeW*lsS*0.94, kneeD*lsS*0.94, shinC.c, shinC.dk); ball(aC, K, kneeW*1.02*(GD_MAKER[RB.frame].kneeMotor || 1), kneeD*1.02*(GD_MAKER[RB.frame].kneeMotor || 1), jointP.c, jointP.dk); if(GD_MAKER[RB.frame].hub && faceB > 0) ball(aC, [K[0] + kneeD*0.9*(GD_MAKER[RB.frame].kneeMotor || 1), K[1]], kneeW*0.5, kneeD*0.35, 0x9aa1a9, 0x7d848c); } else
         limb(aC, ankle, shinTop, kneeW/1.15*lsS, kneeD/1.15*lsS, shinC.c, shinC.dk, 1.15, (sTop != null ? 2 : 0) | (RB ? 0 : 1));   // (its knee end capped: meeting the thigh at the knee, an open end showed its base coat as a sliver -- people_depth.js) (in a shop shoe its end closed: a leg lifted level shows it, never a hollow -- Sir, 2026-11-24, "we see the bottom of the leg")
         if(!bare && !RB && !far){ const sl = Math.hypot(shinTop[0] - ankle[0], shinTop[1] - ankle[1]) || 1, ub = (shinTop[0] - ankle[0])/sl, uh = (shinTop[1] - ankle[1])/sl, k = 1.05*(1 + 0.15*5/sl);   // the trouser cuff -- on the shin's own line and a hair outside it (upright, it cut into a shin tilted in the stride -- people_depth.js)
           limb(aC, [ankle[0] + ub*2.5, ankle[1] + uh*2.5], [ankle[0] + ub*5, ankle[1] + uh*5], kneeW/1.15*k, kneeD/1.15*k, pPants.dk, _pdk(pPants.dk, 0.9), 1, 0, false); }
 
         }
-        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors) ball(aC, H, kneeW*1.7, kneeD*1.7, jointP.c, jointP.dk);   // (Bareframe: an exposed motor at the hip, under the thigh)
+        if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors) ball(aC, [H[0], H[1] - 7], kneeW*2.2, kneeD*2.2, jointP.c, jointP.dk);   // (Bareframe: a big round motor at each hip, below the waist, as drawn -- Sir, 2026-12-01)
         if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].capsule){ const tb = ext(K, H, -5); ball(aC, tb, kneeW*lsT*0.94, kneeD*lsT*0.94, thighC.c, thighC.dk); limb(aC, tb, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, 1, 0); }   // (its thigh's round end above the knee ring)
         else limb(aC, thighBot, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, 1.18, pros || RB ? 0 : 2);
         if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].ribs){ const rib = (P0, P1, w) => { for(const u of [0.22, 0.42, 0.62, 0.82]){ const a0 = [P0[0] + (P1[0] - P0[0])*(u - 0.025), P0[1] + (P1[1] - P0[1])*(u - 0.025)], a1 = [P0[0] + (P1[0] - P0[0])*(u + 0.025), P0[1] + (P1[1] - P0[1])*(u + 0.025)];
@@ -139211,7 +139211,8 @@ class WorldScene extends Phaser.Scene {
     const shoulderCap = side => { const P = RB ? jointP : pSleeve;
       /* (a maker's pauldron -- Ironclad's plate in his shell, Barrelworks' round joint, bigger: GD_MAKER -- the same cap on the arm's own line, wider and longer) */
       const MK = RB && GD_MAKER[RB.frame], pw = MK && MK.pauldron ? MK.pauldron : 1, PP = MK && MK.pauldronShell ? { c: pSkin.c, dk: pSkin.dk } : P;
-      if(MK && MK.capsule){ const w = build.armW*sleeveW*1.22*(MK.motor ? MK.motor*0.85 : 1); ball(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 0.6), w, w, PP.c, PP.dk); return; }   // (Noggin: a round shoulder ball, not a cap -- Sir, 2026-12-01, "make the shoulders round too")
+      if(MK && MK.capsule){ const w = build.armW*sleeveW*1.22*(MK.motor ? MK.motor*0.85 : 1), P0 = along([0, shoulderZ], capAng, 0.6); ball(side*(build.torsoW/2 - 1), P0, w, w, PP.c, PP.dk);
+        if(MK.hub && sees3(side, 0, 0)) ball(side*(build.torsoW/2 - 1 + w*0.8), P0, w*0.3, w*0.48, 0x9aa1a9, 0x7d848c); return; }   // (Bareframe: a silver hub on the shoulder motor's outer face)   // (Noggin: a round shoulder ball, not a cap -- Sir, 2026-12-01, "make the shoulders round too")
       limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -2*pw), build.armW*sleeveW*1.12/1.06*pw, build.armW*sleeveW*1.12/1.06*pw, PP.c, PP.dk, 0.8, 1, false); };
     const handP = RB ? { c: RB.hand, dk: _pdk(RB.hand, 0.8) } : pSkin, hingeP = RB ? jointP : pSkin;   // (a robot's: dark hands, its joints)
     const elbowZ = shoulderZ - sleeveLen;
