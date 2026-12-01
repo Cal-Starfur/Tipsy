@@ -19538,7 +19538,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31242,6 +31242,7 @@ const WALKIN_SHOP_BAN = (() => {
     'The Sandpiper Arms Interior':  { by: ['till', 'pumps', 'glasses'], who: 'Bill', say: "You've knocked a punter over. Out you go, and don't come back in." },
     'Saltwater Sweets Interior':    { by: ['till', 'jars', 'sugar'], who: 'Dot', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Tidewater Clocks Interior':    { by: ['till', 'winder', 'bench'], who: 'Margaret', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Breakwater Ironworks Interior': { by: ['till', 'forge', 'striker'], who: 'Nell', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -38583,6 +38584,166 @@ walkinLife(TC_IN.name, { keep: [[438, 566, 0, 2000]], looks: [
   { id: 'bench', spots: [[236, 392, -Math.PI/2]] },
   { id: 'till', spots: [[700, 210, -Math.PI/2], [640, 210, -Math.PI/2]] },
 ], browseNext: tcBrowseNext, pose: tcPose, drawState: tcDrawState });
+/* ==================== BREAKWATER IRONWORKS, WALK-IN (wi-breakwater-ironworks; the room: the LIB entry 'Breakwater Ironworks Interior') ====================
+   The Flats' smithy on block 7,4's EAST edge, its north end on the north street's corner (its front faces east, to the camera): three slots
+   wide in sea-weathered grey and gold, one long glazed bay with the forge glowing through it, a counter window of finished work, the stack
+   up through the roof. A tall house: its walk-in is its ground-floor workshop. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33):
+   the exterior unchanged but for its door and its glass -- its volume with the doorway open through its front wall (vol.opens), the door kit's
+   studded pair 80 across (dark iron leaves, brass studs) on the old door's place at a 380..460; the bay and the counter window holes onto the
+   room (revealOpen: the room seen through their glass, W11 -- their painted insides only where no room is drawn); he is taken in in the
+   doorway (glass < 0).
+   BIGGER INSIDE THAN OUT (W31): the room runs back west from the front past the building's own back into the yard behind it -- 700 x 729 on
+   its own square at x0 1620000, its north wall on the shop's north wall over the pavement's line (cornerLow: the corner by the street);
+   what it covers is drawn under it while he is inside.
+   Lab frame (the shop's, an east-edge shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block).
+   Its lab z is x1.95 in the world. Room frame a east, b south, world units: the front (east) wall a 700; the bay b 22..399 in it; the door
+   b 464..568; the counter window b 602..714 */
+const IW_IN = { name: 'Breakwater Ironworks Interior', x0: 1620000, y0: 400000, WALL: 30/1.3, ROOM_A0: 0, ROOM_A1: T2*6.6, ROOM_BACK: -585, H: 300, LH: 66,
+  DOOR: [380, 460], DZ: 107.95, DOORZ: 107.95*1.95, BAY: [40, 330], BZ: [20, 156], WIN: [486, 572], WZ: [40, 130] };   // (the door, the bay and the counter window, lab a; their sills and heads, lab z -- x1.95)
+IW_IN.ra = la => (la - IW_IN.ROOM_A0 - IW_IN.WALL)*1.3;                    // a lab a (along the frontage) as the room's b
+const IW_PLAN = walkinDefine({ name: IW_IN.name, from: 'Breakwater Ironworks', x0: IW_IN.x0, y0: IW_IN.y0,
+  lab: [IW_IN.ROOM_A0 + IW_IN.WALL, IW_IN.ROOM_A1 - IW_IN.WALL, IW_IN.ROOM_BACK + IW_IN.WALL, -IW_IN.WALL], body: [[0, T2*6.6, -420, 0]],
+  door: { a: (IW_IN.DOOR[0] + IW_IN.DOOR[1])/2, b: 0, half: (IW_IN.DOOR[1] - IW_IN.DOOR[0])/2*1.3 }, H: IW_IN.H, LH: IW_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, north round the corner or south past the glass shop) */
+  street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
+  /* (seen through, W11: the open doorway, the bay's glass and the counter window's) */
+  openings: [{ lab: [[IW_IN.DOOR[0], 0], [IW_IN.DOOR[1], 0]], z: [0, IW_IN.DZ] }, { lab: [[IW_IN.BAY[0], 0], [IW_IN.BAY[1], 0]], z: IW_IN.BZ, glass: true },
+    { lab: [[IW_IN.WIN[0], 0], [IW_IN.WIN[1], 0]], z: IW_IN.WZ, glass: true }] });
+/* (W31: what it covers -- the yard behind the smithy -- and what stands over it on screen: the clockmaker's room's east end behind it, the glass
+   shop up its frontage, the block's south row before its south wall) */
+POCKETS[POCKETS.length - 1].ghosts = ['Tidewater Clocks', 'Sea Glass Exchange', 'Marina Flats', 'Cove Butchers', 'Sunfish Arcade', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE PASCOES, WHO KEEP IT: their own looks, set by hand (lookFn) -- leather aprons over work shirts. Nell, who keeps the book, the keys and the
+   counter (auburn hair up in a bun, a green check shirt, a grey waistcoat); her father Jack, the smith, at the hearth and the anvil (a big man,
+   grey crop, a grey beard, a rolled-sleeve blue shirt under a leather apron); her brother Kit, the striker, at the power hammer, the bench and
+   the racks (a dark crop, a faded red shirt under a leather apron). The customers are the street's own (look: 'visitor') */
+const IW_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), boot = { c: 0x2a2420, dk: 0x1a1612 };
+  return {
+    nell: { build: PEOPLE_BUILD[1], skin: { c: 0xecc2a0, dk: 0xc89e7e }, hair: H(0x8a4024, 'bun'), shirt: C(0x4a6a4a), pants: C(0x2e3238), shoe: boot, uniform: { vest: C(0x5a6266), shoeKind: 'flat' } },
+    jack: { build: PEOPLE_BUILD[0], skin: { c: 0xdca880, dk: 0xb88660 }, hair: H(0x9a9690, 'crop'), shirt: C(0x5a7896), pants: C(0x34302c), shoe: boot, uniform: { vest: C(0x6a4a30), beard: 0x8a8680, shoeKind: 'dress' } },
+    kit:  { build: PEOPLE_BUILD[0], skin: { c: 0xe2b490, dk: 0xbe9070 }, hair: H(0x2e2218, 'crop'), shirt: C(0xa04a3a), pants: C(0x2c3036), shoe: boot, uniform: { vest: C(0x7a5434), shoeKind: 'dress' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (a smithy's: a look at the work, an order or something off the stand): one or two of its corners -- the gate and the
+   scrollwork on the west wall, the stand of fire irons, the counter window's finished pieces, a while watching the smith at the anvil (from
+   well back) -- taking one thing from the first where there is one to take (or only looking: one in five); then the counter to pay Nell; and
+   out with it: a set of coat hooks, a poker from the fire irons, a horseshoe for luck */
+const IW_SHOW = ['gate', 'fire', 'window', 'forge'];
+const IW_BUY = { gate: 'hooks', fire: 'poker', window: 'shoe' };
+function iwSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a horseshoe in one hand; a
+   poker with its twisted handle; a bar of three coat hooks; Jack's hammer and his tongs with the bar glowing in their jaws; Kit's length of
+   bar stock over his shoulder */
+function iwHold(s){
+  if(s._iwH && s._iwH.v === s.visit) return s._iwH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const IRON = 0x34383c, IRONL = 0x5a6066, GLOW = 0xf08a3a, HOT = 0xfcd27a, WOOD = 0x8a6038;
+  return (s._iwH = { v: s.visit,
+    /* a horseshoe in the hand, its toe down: the two branches and the toe, short bars round the U */
+    shoe: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
+      for(let k = 0; k < 7; k++){ const t0 = Math.PI*(0.05 + k/7*0.9), t1 = Math.PI*(0.05 + (k + 1)/7*0.9);
+        hull(g, at, [[x + Math.cos(t0)*4.4, f, h + 5 - Math.sin(t0)*5.4], [x + Math.cos(t1)*4.4, f, h + 5 - Math.sin(t1)*5.4], [x + Math.cos(t0)*4.4, f + 1.2, h + 5 - Math.sin(t0)*5.4], [x + Math.cos(t1)*4.4, f + 1.2, h + 5 - Math.sin(t1)*5.4],
+          [x + Math.cos(t0)*2.6, f, h + 5 - Math.sin(t0)*3.4], [x + Math.cos(t1)*2.6, f, h + 5 - Math.sin(t1)*3.4]], k % 2 ? IRON : IRONL); } },
+    /* a poker from the fire irons, held by its twisted handle, the rod down by their leg */
+    poker: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
+      hull(g, at, box(x - 0.6, x + 0.6, f - 0.6, f + 0.6, h - 34, h), IRON); hull(g, at, box(x - 1.6, x + 1.6, f - 0.7, f + 0.7, h, h + 6), IRONL);
+      hull(g, at, box(x - 0.5, x + 0.5, f - 0.5, f + 2.4, h - 34, h - 32), IRON); },
+    /* a bar of three coat hooks in both hands before them */
+    hooks: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
+      hull(g, at, box(-9, 9, f, f + 1.2, h, h + 2.4), IRON);
+      for(const x of [-6, 0, 6]){ hull(g, at, box(x - 0.6, x + 0.6, f + 1, f + 4, h - 0.5, h + 0.7), IRONL); hull(g, at, box(x - 0.6, x + 0.6, f + 3.4, f + 4.4, h + 0.4, h + 3.2), IRONL); } },
+    /* Jack's hammer: the ash handle, the head across its end */
+    hammer: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.7, x + 0.7, f - 1, f + 9, h - 0.7, h + 0.7), WOOD); hull(g, at, box(x - 1.8, x + 1.8, f + 8, f + 11, h - 1.8, h + 2.6), IRON); },
+    /* the tongs, the bar in their jaws, its end glowing */
+    tongs: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.5, x + 0.5, f - 1, f + 14, h - 0.6, h + 0.2), IRON); hull(g, at, box(x - 0.5, x + 0.5, f - 1, f + 14, h + 0.6, h + 1.4), IRONL);
+      hull(g, at, box(x - 0.8, x + 0.8, f + 14, f + 22, h - 0.4, h + 1.2), GLOW); hull(g, at, box(x - 0.7, x + 0.7, f + 19, f + 23, h - 0.3, h + 1.1), HOT); },
+    /* Kit's length of bar over his shoulder */
+    bar: (g, p, K, at) => { if(!at) return; const x = at.a*0.9, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.9, x + 0.9, f - 22, f + 18, h + 1, h + 2.8), IRONL); } });
+}
+function iwBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && IW_BUY[m.look] && !m.path && !m.buy && iwSeed(s) % 5) m.buy = IW_BUY[m.look];                    // (one taken from the first -- or only looked)
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !(m.n === 2 && m.buy && rnd() < 0.55)){ const ids = IW_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 4000 + rnd()*5000; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 3600 + rnd()*2400; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the hooks before them in both hands; the poker and the horseshoe in one hand) */
+function iwCarry(P, m, H){
+  const k = m.buy;
+  if(k === 'hooks'){ P.lift = [0.26, 0.26]; P.bend = [1.1, 1.1]; }
+  else if(k === 'poker'){ P.lift = [0.06, 0.12]; P.bend = [0.2, 0.3]; }
+  else { P.lift = [0.1, 0.3]; P.bend = [0.25, 1.15]; }
+  P.hold = H[k];
+}
+function iwPose(s, m, now, P){
+  const H = iwHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Nell at the counter: both hands on it, now and then writing an order in the book */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0011 + 0.7) > 0.5){ const w = Math.sin(now*0.009); P.lift = [0.28, 0.34 + 0.03*w]; P.bend = [1.0, 0.85]; P.headTilt = 0.35; }
+      return; }
+    /* Jack: at the hearth the tongs in the fire, turning the bar; at the anvil the hammer rising and falling */
+    if(s.id === 'forge' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.002); P.lift = [0.16, 0.34 + 0.04*w]; P.bend = [0.4, 0.7]; P.headTilt = 0.25; P.headTurn = 0; P.hold = H.tongs; return; }
+      const w = Math.sin(now*0.011), up = Math.max(0, w); P.lift = [0.3, 0.32 + 0.5*up]; P.bend = [1.0, 0.6 + 0.7*up]; P.headTilt = 0.35; P.headTurn = 0; P.hold = H.hammer; return; }
+    /* Kit: at the power hammer feeding the bar under the ram with the tongs; at the bench a hammer tapping a scroll; at the racks a reach */
+    if(s.id === 'striker' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.004); P.lift = [0.3, 0.3 + 0.03*w]; P.bend = [1.05, 1.05]; P.headTilt = 0.3; P.headTurn = 0; P.hold = H.tongs; return; }
+      if(ti === 1){ const w = Math.sin(now*0.007), up = Math.max(0, w); P.lift = [0.28, 0.3 + 0.25*up]; P.bend = [1.0, 0.8 + 0.4*up]; P.headTilt = 0.4; P.headTurn = 0; P.hold = H.hammer; return; }
+      if(since < 1800){ const k = Math.sin(Math.PI*since/1800); P.lift = [0.12, 0.2 + (ti === 3 ? 0.75 : 0.4)*k]; P.bend = [0.3, 0.9 - 0.5*k]; P.headTurn = 0; return; }
+      P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; P.headTurn = 0; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at the gate, the fire irons, the window, the forge: a reach toward it once (not at the forge: watched from well back), then a long look */
+  if(m.look && IW_SHOW.includes(m.look) && !m.path){
+    if(since < 1600 && m.look !== 'forge'){ const k = Math.sin(Math.PI*since/1600), low = m.look === 'fire'; P.lift = [0.1, (low ? 0.38 : 0.55)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = low ? 0.4 : 0.05; P.headTurn = 0; return; }
+    P.headTilt = m.look === 'forge' ? 0.05 : 0.2; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(held) iwCarry(P, m, H); return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(held) iwCarry(P, m, H); return; }
+  if(held){ iwCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function iwDrawState(s, m, now, q){
+  if(m.moving){ const H = iwHold(s);
+    /* (out of the door with what they paid for -- back where it was if not; Kit a bar over his shoulder as he goes) */
+    if(s.look === 'visitor'){ if(m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; iwCarry(P, m, H); q.pose = P; } }
+    else if(s.id === 'striker') q.pose = { lift: [0.16, 0.62], bend: [0.3, 2.1], hold: H.bar }; }
+}
+walkinStaff(IW_IN.name, [
+  { id: 'till', role: 'shopkeeper', seed: 0x1a101, lookFn: () => IW_FAMILY.nell, fixed: true, keys: true, posts: [[510, 702, -Math.PI/2, 10000, true], [450, 702, -Math.PI/2, 6000, true]] },
+  { id: 'forge', role: 'smith', seed: 0x1a102, lookFn: () => IW_FAMILY.jack, posts: [[620, 186, -Math.PI/2, 9000, true], [546, 240, 0, 14000, true]] },
+  { id: 'striker', role: 'striker', seed: 0x1a103, lookFn: () => IW_FAMILY.kit, posts: [[160, 196, -Math.PI/2, 10000, true], [350, 290, Math.PI/2, 10000, true], [76, 126, Math.PI, 6000, true], [320, 52, -Math.PI/2, 6000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x1a111, look: 'visitor', life: 'browse', only: IW_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x1a112, look: 'visitor', life: 'browse', only: IW_SHOW },
+]);
+/* (kept: the door's lane, door to west wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(IW_IN.name, { keep: [[0, 2000, 452, 580]], looks: [
+  { id: 'gate', spots: [[84, 660, Math.PI]] },
+  { id: 'fire', spots: [[214, 626, Math.PI/2]] },
+  { id: 'window', spots: [[664, 596, Math.PI/2]] },
+  { id: 'forge', spots: [[452, 206, 0]] },
+  { id: 'till', spots: [[450, 596, Math.PI/2], [560, 596, Math.PI/2]] },
+], browseNext: iwBrowseNext, pose: iwPose, drawState: iwDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -78207,6 +78368,279 @@ function houseCanopy(fn){
 },
 
 {
+  /* INSIDE BREAKWATER IRONWORKS (IW_IN; the walk-in kit's walls, walkinRoom, its door in the east wall -- the front faces east, to the camera,
+     the north wall on the north street's corner: cornerLow; the room runs back west past the smithy's own back into the yard behind it, and
+     what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north-east   THE HEARTH (a 560..680, b 0..120): a brick forge, its fire, the hood and the flue up to the roof's stack (seen through
+                        the bay from the street); the bellows on their frame west of it; a coal bin
+       the north wall   THE TOOL RACK (a 200..420): tongs and hammers hung on a board under the shop's name
+       the middle-east  THE ANVIL on its stump (590, 240), Jack west of it; the quench trough by the front wall (a 630..690, b 290..330)
+       the north-west   THE POWER HAMMER (a 110..210, b 60..150): its column, head, ram and dies, a flywheel; THE BAR RACK on the west wall
+                        (b 30..210): bar stock on its arms
+       the middle       THE BENCH (a 260..440, b 320..370, 86): a steel-topped bench; on it, each its own piece, a vice, a scroll being
+                        formed, a hammer
+       the west-middle  open floor (the delivery drop's, 6a)
+       b 452..580       the door's lane, door to west wall, clear
+       the south        THE COUNTER (a 400..620, b 620..666, 92), Nell behind it (south); on it, each its own piece, the order book, a board of
+                        horseshoes, the cash box; THE WINDOW from inside (a 650..694, b 612..706): its finials and candlesticks on a plinth (W4);
+                        A GATE against the west wall (b 600..720); a fire basket and a stand of fire irons (214, 690)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights (docs/kits/library.md): the counter 92, the
+     bench 86, the hearth 78, the anvil 80 */
+  name:'Breakwater Ironworks Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 700, dd: 729,
+  head:'Inside Breakwater Ironworks: a brick forge under its hood, the anvil, a power hammer, racks of tongs and bar stock, a steel bench, a counter of finished work',
+  tags:['interior','pocket','smithy','blacksmith','forge','hearth','anvil','power hammer','bellows','quench trough','tongs','bar stock','wrought iron','gate'],
+  desc:'The Flats\' smithy, inside: stone flags, lime-washed brick over a tarred dado; a brick forge with its fire under an iron hood and the flue up to the stack, great bellows on their frame beside it and a coal bin; the anvil on its stump with a bar glowing on it, a quench trough; a power hammer; tongs and hammers on a board under the shop\'s name; bar stock on its rack; a steel-topped bench with a vice and a scroll being formed; a counter with the order book, a board of horseshoes and the cash box; finials and candlesticks in the window; a wrought gate against the wall, a fire basket and a stand of fire irons.',
+  draw(p){
+    const pl = (typeof IW_PLAN !== 'undefined' && IW_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 700, D = (pl && pl.D) || 729, H = IW_IN.H, LH = IW_IN.LH, DZ = IW_IN.DOORZ, ra = IW_IN.ra;
+    const door = (pl && pl.door) || { side: 'e', at: 516, half: 52 };
+    const lime = '#d6d0c4', limeS = '#c8c2b4', mortar = '#bcb5a6', tar = '#2e2a26', tarL = '#3c3630', soot = 'rgba(34,28,24,.38)';
+    const brick = '#8a4a34', brickL = '#a05a40', brickD = '#6a3626', brickS = '#5a2c1e', fireB = '#4a2418';
+    const iron = '#3a3e42', ironL = '#5a6066', ironD = '#26292c', ironS = '#30343a', steel = '#8a9096', steelL = '#b4bac0', steelD = '#6a7076';
+    const oak = '#8a6038', oakL = '#a87a4a', oakD = '#6a4628', oakS = '#5a3a20', ash = '#c8a878';
+    const gold = '#c9a24a', goldL = '#e2c46a', goldD = '#9a7a30', glow = '#f08a3a', hot = '#fcd27a', ember = '#c2441e', coal = '#1c1a18';
+    const extW = '#5a6a6e', extT = '#c9a24a';                                                       // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* a ring in a face toward +a (a gate's scroll, a template): its points round (b, z) */
+    const ringS = (a, b, z, r, c, lw, t0, t1) => { const pts = []; const A0 = t0 == null ? 0 : t0, A1 = t1 == null ? Math.PI*2 : t1; for(let k = 0; k <= 16; k++){ const t = A0 + (A1 - A0)*k/16; pts.push(P(a, b + Math.cos(t)*r, z + Math.sin(t)*r)); } poly(pts, null, c, lw || 1.2); };
+    const ringF = (a, b, z, r, c, lw, t0, t1) => { const pts = []; const A0 = t0 == null ? 0 : t0, A1 = t1 == null ? Math.PI*2 : t1; for(let k = 0; k <= 16; k++){ const t = A0 + (A1 - A0)*k/16; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, null, c, lw || 1.2); };
+    /* a scroll in a face toward +a: a spiral of bar, out from its eye */
+    const scrollS = (a, b, z, r, dir, c, lw) => { const pts = []; for(let k = 0; k <= 30; k++){ const t = k/30*Math.PI*3.2, rr = r*(0.18 + 0.82*k/30); pts.push(P(a, b + dir*Math.cos(t)*rr, z + Math.sin(t)*rr)); } poly(pts, null, c, lw || 1.4); };
+
+    /* ---- THE FLOOR: grey stone flags in courses, cinders and scale dark round the hearth and the anvil, the fire's glow on the flags before
+       it; the doormat and the threshold at the door (with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, '#6a665e');
+    for(let b = 0, j = 0; b < D; b += 44, j++) for(let a = (j % 2) ? -30 : 0, i = 0; a < W; a += 60, i++){
+      const a0 = Math.max(0, a), a1 = Math.min(W, a + 60); if(a1 <= a0) continue;
+      T(a0 + 0.6, a1 - 0.6, b + 0.6, Math.min(D, b + 44) - 0.6, 0.05, ['#76726a', '#6e6a62', '#7a766c', '#706c64'][(i*3 + j*5) % 4]); }
+    T(470, W, 0, 380, 0.1, 'rgba(28,24,20,.30)'); T(520, W, 0, 330, 0.12, 'rgba(28,24,20,.22)');
+    T(570, 672, 120, 176, 0.15, 'rgba(240,138,58,.16)'); T(590, 652, 120, 150, 0.17, 'rgba(252,186,90,.14)');
+    T(W - 62, W - 4, door.at - 42, door.at + 42, 0.3, '#3a342e'); T(W - 56, W - 10, door.at - 36, door.at + 36, 0.35, '#4a4238');
+    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#bcb6aa');
+      T(W - 2, W + 2, door.at - door.half, door.at + door.half, 0.6, ironD); } });
+
+    /* ---- THE WALLS (the kit's): lime-washed brick in courses over a tarred dado; soot up the wall behind the hood ---- */
+    const courses = (side, lo, hi) => { for(let z = 108, r = 0; z < H; z += 9, r++){ if(side) S(0.05, lo, hi, z, z + 0.7, shade(mortar, 0.94)); else F(lo, hi, z, z + 0.7, mortar, null, 0, 0.05); } };
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ, cornerLow: true,
+      paintN: () => {
+        F(-30, W + 30, 0, H, lime, null, 0, 0); courses(false, -30, W + 30);
+        F(-30, W + 30, 0, 96, tar, null, 0, 0.1); F(-30, W + 30, 96, 100, tarL, null, 0, 0.12);
+        /* the firebrick behind the hearth, and the soot up the wall over the hood */
+        F(556, 684, 78, 150, fireB, null, 0, 0.15); for(let z = 84; z < 150; z += 10) F(556, 684, z, z + 0.8, brickS, null, 0, 0.18);
+        F(540, 700, 150, H, soot, null, 0, 0.2); F(570, 670, 200, H, soot, null, 0, 0.22);
+        /* THE SHOP'S NAME over the tool rack: a dark board edged in gold, its name in gold; a big horseshoe over the coal bin */
+        F(196, 432, 226, 258, goldD, null, 0, 0.4); F(199, 429, 229, 255, '#24282a', null, 0, 0.45);
+        blockWordIn('BREAKWATER IRONWORKS', 208, 420, 233, 251, 0.6, goldL, null, 3);
+        ringF(462, 0.5, 236, 14, gold, 4, -0.15*Math.PI, 1.15*Math.PI);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(lime, 0.95)); courses(true, -30, D + 30);
+        S(0.1, -30, D + 30, 0, 96, shade(tar, 0.94)); S(0.12, -30, D + 30, 96, 100, shade(tarL, 0.94));
+        /* a blackboard of chalked work over the open floor: a gate's scrolls drawn out, a measure, a customer's sketch */
+        S(0.4, 250, 420, 124, 232, '#5a4a38'); S(0.45, 254, 416, 128, 228, '#2a2e2e');
+        scrollS(0.5, 296, 176, 22, 1, '#e8e6e0', 1); scrollS(0.5, 352, 176, 22, -1, '#e8e6e0', 1); S(0.5, 270, 400, 148, 149, '#e8e6e0'); S(0.5, 270, 271, 140, 214, '#e8e6e0');
+        S(0.5, 380, 404, 206, 207, '#e8e6e0'); S(0.5, 380, 404, 200, 201, '#e8e6e0'); S(0.5, 380, 398, 194, 195, '#e8e6e0');
+        /* scroll templates in bent bar, hung on nails at the lane's end */
+        for(const [tb, tz, tr, dr] of [[474, 186, 16, 1], [512, 170, 12, -1], [548, 190, 18, 1]]){ ball(0.6, tb, tz + tr + 4, 1.4, ironD); scrollS(0.7, tb, tz, tr, dr, ironD, 2.2); }
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the shop's grey and its gold, the bay's glass cut in at its own sill (the exterior's: lab a
+         40..330, z 20, x1.95) -- the counter window's sill is over the low wall; the near walls' outer faces are the building's own */
+      winE: [[ra(IW_IN.BAY[0]), ra(IW_IN.BAY[1]), IW_IN.BZ[0]*1.95]],
+      glass: 'rgba(148,138,122,.36)', frame: shade(extW, 1.25),
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#cfc8b8' });
+
+    /* ---- THE TOOL RACK on the north wall (a 200..420, b 0..14): an oak board on the wall, tongs hung in pairs of reins, hammers hung by their
+       heads, a shelf of swages under it; a run of pieces keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 200, A1 = 420, B0 = 0, B1 = 14, zT = 204;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, 100, 'tool rack')], () => {
+        box(A0, A1, 0, 3, 112, 202, oakL, oak, oakD);
+        for(let a = A0 + 12, i = 0; a < A1 - 8; a += 18, i++){
+          ball(a, 4, 192, 1.6, ironL, steelL);
+          if(i % 3 === 2){ tube(a, 5, 190, a, 5, 142, 1.1, ash); box(a - 6, a + 6, 3, 9, 186, 194, ironL, iron, ironD); }          // (a hammer by its head)
+          else { const w = i % 3 ? 3.4 : 2.2; tube(a, 5, 190, a - w, 6, 128, 0.9, ironS); tube(a, 5, 190, a + w, 6, 128, 0.9, iron); tube(a - 1, 6, 192, a + 1, 6, 192, 1.4, ironD); } }   // (tongs, their reins)
+        box(A0, A1, 0, 14, 96, 100, oakL, oak, oakD);
+        for(let a = A0 + 10; a < A1 - 10; a += 26) box(a, a + 16, 3, 12, 100, 106 + (a % 3)*2, ironL, iron, ironD);                   // (swages and fullers on the shelf)
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE COAL BIN (a 430..480, b 4..54): planked sides, the coal heaped in it, a shovel stood in the heap; its own piece ---- */
+    items.push({ a: 430, b: 54, z: 0, solids: [solid(430, 480, 4, 54, 40, 'coal bin')], draw: () => {
+      box(430, 480, 4, 54, 0, 38, oakL, oak, oakD); for(let z = 8; z < 38; z += 10) F(430, 480, z, z + 0.8, oakS, null, 0, 54.1);
+      T(433, 477, 7, 51, 38.2, coal); for(const [ca, cb, cr] of [[446, 22, 6], [462, 34, 7], [452, 40, 5], [468, 18, 5]]) ball(ca, cb, 40, cr, '#242220', '#3a3634');
+      tube(464, 30, 40, 474, 36, 84, 1.2, ash); box(458, 470, 24, 32, 36, 42, steelL, steel, steelD); } });
+
+    /* ---- THE HEARTH against the north wall (a 560..680, b 0..120): a brick forge, its fire bed in the top -- coals, the fire, the heart of it --
+       the blast pipe in from the bellows; the iron hood over it and the flue up to the roof's stack; its own piece, keyed at its start ---- */
+    items.push({ a: 560, b: 120, z: 0, solids: [solid(560, 680, 0, 120, 160, 'hearth')], draw: () => {
+      box(560, 680, 0, 120, 0, 72, brickL, brick, brickD);
+      for(let z = 8; z < 72; z += 8){ F(560, 680, z, z + 0.7, brickS, null, 0, 120.1); S(680.1, 0, 120, z, z + 0.7, brickS); }
+      for(let z = 0, r = 0; z < 72; z += 8, r++){ for(let a = 560 + (r % 2)*10; a < 680; a += 20) F(a, a + 0.7, z, z + 8, brickS, null, 0, 120.15); for(let b = (r % 2)*10; b < 120; b += 20) S(680.15, b, b + 0.7, z, z + 8, brickS); }
+      box(556, 684, 0, 124, 72, 78, ironL, iron, ironD);
+      T(586, 654, 28, 94, 78.1, '#2a1a12'); plateCircle(620, 60, 78.3, 26, ember); plateCircle(620, 60, 78.4, 17, glow); plateCircle(620, 60, 78.5, 8, hot);
+      for(const [ca, cb] of [[598, 40], [642, 44], [606, 82], [640, 80], [594, 62]]) ball(ca, cb, 79, 4, coal, '#4a2a1e');
+      /* the hood: its two faces the eye sees (south and east), sloping in from its rim to the flue's collar; its rim band */
+      const r0 = [556, 684, 0, 128], r1 = [596, 644, 36, 84], z0 = 150, z1 = 214;
+      poly([P(r0[0], r0[3], z0), P(r0[1], r0[3], z0), P(r1[1], r1[3], z1), P(r1[0], r1[3], z1)], iron, ironD, 0.8);
+      poly([P(r0[1], r0[2], z0), P(r0[1], r0[3], z0), P(r1[1], r1[3], z1), P(r1[1], r1[2], z1)], ironS, ironD, 0.8);
+      F(r0[0], r0[1], z0 - 8, z0, ironL, null, 0, r0[3]); S(r0[1], r0[2], r0[3], z0 - 8, z0, iron);
+      for(const a of [580, 620, 660]) ball(a, r0[3] + 0.4, z0 - 4, 1.4, steelL);
+      cyl(620, 60, z1, H, 18, ironS, iron); cyl(620, 60, z1, z1 + 6, 22, ironL, iron); } });
+
+    /* ---- THE BELLOWS on their frame west of the hearth (a 482..554, b 26..88): the back legs, the bottom board, the leather between the boards,
+       the top board tilted down to the nozzle in the hearth's side, the front legs, the rocking lever and its handle; its own piece ---- */
+    items.push({ a: 482, b: 88, z: 0, solids: [solid(482, 554, 26, 88, 70, 'bellows')], draw: () => {
+      for(const a of [484, 550]) box(a, a + 4, 26, 30, 0, 50, oakL, oak, oakD);
+      box(482, 554, 30, 84, 44, 48, oakL, oak, oakD);
+      poly([P(486, 84, 48), P(552, 84, 48), P(552, 84, 54), P(486, 84, 72)], '#5a3a26', '#3a2416', 0.8);
+      for(const a of [500, 516, 532]){ const z = 72 - (a - 486)*18/66; poly([P(a, 84.2, 48), P(a, 84.2, z)], null, '#3a2416', 0.8); }
+      poly([P(484, 28, 74), P(554, 28, 55), P(554, 86, 55), P(484, 86, 74)], oakL, oakD, 0.8);
+      F(484, 554, 51, 55, oakD, null, 0, 86.1);
+      tube(554, 57, 52, 562, 57, 54, 3.2, ironD);
+      for(const a of [484, 550]) box(a, a + 4, 84, 88, 0, 50, oakL, oak, oakD);
+      tube(520, 57, 66, 520, 57, 112, 1.3, ironD); tube(520, 57, 112, 556, 57, 118, 1.6, oakD); ball(556, 57, 118, 2.6, oakL); } });
+
+    /* ---- THE ANVIL on its elm stump (590, 240), the horn east: the stump, the foot, the waist, the heel (west, first), the body, the horn,
+       and a bar on its face glowing from the fire; its own piece ---- */
+    items.push({ a: 590, b: 240, z: 0, solids: [{ name: 'anvil', c: [592, 240], r: 26, h: 82 }], draw: () => {
+      cyl(590, 240, 0, 40, 20, '#6a5040', '#8a6a50'); plateCircle(590, 240, 40.1, 12, 'rgba(90,64,44,.5)'); plateCircle(590, 240, 40.2, 6, 'rgba(90,64,44,.5)');
+      box(572, 608, 228, 252, 40, 48, ironL, iron, ironD);
+      box(578, 602, 232, 248, 48, 64, ironL, iron, ironD);
+      box(556, 568, 233, 247, 70, 80, ironL, iron, ironD);
+      box(568, 612, 230, 250, 64, 80, steelD, iron, ironD);
+      T(568, 612, 230, 250, 80.05, '#6e747a');
+      poly([P(612, 250, 80), P(640, 240, 76), P(612, 250, 68)], iron, ironD, 0.6);
+      poly([P(612, 230, 80), P(612, 250, 80), P(640, 240, 76)], '#6e747a', ironD, 0.6);
+      box(574, 604, 238, 242, 80.2, 82.4, hot, glow, ember); } });
+
+    /* ---- THE QUENCH TROUGH by the front wall (a 630..690, b 290..330): an iron tank, the water in it; its own piece ---- */
+    items.push({ a: 660, b: 310, z: 0, solids: [solid(630, 690, 290, 330, 44, 'quench trough')], draw: () => {
+      box(630, 690, 290, 330, 0, 44, ironL, iron, ironD); T(633, 687, 293, 327, 44.05, '#2a3e42'); T(640, 670, 300, 312, 44.1, 'rgba(160,190,196,.25)');
+      tube(650, 296, 44, 672, 324, 52, 0.9, ironS); } });
+
+    /* ---- THE POWER HAMMER (a 110..210, b 60..150): its bed, the column at the back, the head housing over, the anvil block, the bottom die,
+       the ram and the top die hanging, the flywheel on its east side with its belt, the treadle; its own piece ---- */
+    items.push({ a: 160, b: 105, z: 0, solids: [solid(110, 210, 60, 150, 210, 'power hammer')], draw: () => {
+      box(110, 210, 60, 150, 0, 18, ironL, iron, ironD);
+      box(128, 192, 60, 92, 18, 148, '#4a6a5a', '#3e5a4c', '#30483c');
+      cyl(160, 112, 18, 58, 20, ironS, ironL);
+      box(149, 171, 100, 124, 58, 64, steelL, steel, steelD);
+      box(147, 173, 101, 125, 80, 88, steelL, steel, steelD); box(150, 170, 104, 122, 88, 148, steelL, steel, steelD);
+      box(128, 192, 60, 134, 148, 202, '#4a6a5a', '#3e5a4c', '#30483c'); T(128, 192, 60, 134, 202.1, '#567868');
+      tube(194, 60, 70, 194, 60, 176, 0.9, '#2a2420'); tube(194, 92, 70, 194, 92, 176, 0.9, '#2a2420');
+      { const pts = []; for(let k = 0; k < 24; k++){ const t = k/24*Math.PI*2; pts.push(P(196, 76 + Math.cos(t)*26, 170 + Math.sin(t)*26)); } poly(pts, '#3e5a4c', '#26362e', 1.2); }
+      { const pts = []; for(let k = 0; k < 24; k++){ const t = k/24*Math.PI*2; pts.push(P(196.3, 76 + Math.cos(t)*20, 170 + Math.sin(t)*20)); } poly(pts, '#30483c'); }
+      for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2; poly([P(196.5, 76, 170), P(196.5, 76 + Math.cos(t)*20, 170 + Math.sin(t)*20)], null, '#4a6a5a', 2.4); }
+      ball(196.6, 76, 170, 4, steelD, steelL);
+      box(140, 182, 150, 156, 4, 8, ironL, iron, ironD); } });
+
+    /* ---- THE BAR RACK on the west wall (a 0..40, b 30..210): its uprights on the wall, three tiers of arms out from them, bar stock -- rounds,
+       squares and flats -- laid on each tier; a run of pieces along b keyed at each stretch's north end ---- */
+    { const A0 = 0, A1 = 40, B0 = 30, B1 = 210, ZS = [36, 82, 128], zT = 146;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'bar rack')], () => {
+        for(const b of [40, 120, 200]) box(2, 8, b - 3, b + 3, 0, 146, ironL, iron, ironD);
+        ZS.forEach((z, r) => {
+          for(const b of [40, 120, 200]) box(8, 38, b - 2, b + 2, z - 4, z, ironL, iron, ironD);
+          for(let k = 0; k < 6; k++){ const a = 11 + k*4.6, c = (k + r) % 3;
+            box(a - 1.6, a + 1.6, B0 + 2, B1 - 2, z, z + (c === 2 ? 1.6 : 3.2), steelL, steel, steelD); }
+          for(const b of [40, 120, 200]) box(34, 38, b - 2, b + 2, z, z + 6, ironL, iron, ironD); });
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE BENCH (a 260..440, b 320..370, 86): a steel-plate top on angle-iron legs, offcuts on its shelf; in runs keyed down its middle (Kit
+       stands on its north side, facing the room); on it, each its own piece: a scroll being formed, a hammer laid down, the vice on its east end.
+       Back to front: the back legs, the shelf and what is on it, the front legs, the top ---- */
+    { const A0 = 260, A1 = 440, B0 = 320, B1 = 370, zT = 86, RUN = 48;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'bench')], () => {
+        const leg = (a, b) => box(a - 2.5, a + 2.5, b - 2.5, b + 2.5, 0, zT - 6, ironL, iron, ironD);
+        leg(A0 + 6, B0 + 5); leg(A1 - 6, B0 + 5);
+        box(A0 + 9, A1 - 9, B0 + 8, B1 - 8, 18, 22, ironL, iron, ironD);
+        for(let a = A0 + 14, i = 0; a < A1 - 30; a += 30, i++) box(a, a + 22, B0 + 10, B1 - 12, 22, 25 + (i % 2)*2, steelL, steel, steelD);
+        leg(A0 + 6, B1 - 5); leg(A1 - 6, B1 - 5);
+        box(A0, A1, B0, B1, zT - 6, zT, '#6e747a', steelD, '#4a5056');
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* a scroll being formed, laid flat on the top: the spiral of bar, its tail running off straight */
+      on(306, [278, 340, 326, 364, zT + 3], () => { const pts = []; for(let k = 0; k <= 30; k++){ const t = k/30*Math.PI*3.2, rr = 18*(0.18 + 0.82*k/30); pts.push(P(300 + Math.cos(t)*rr, 345 + Math.sin(t)*rr, zT + 1.2)); }
+        pts.push(P(338, 362, zT + 1.2)); poly(pts, null, ironD, 2.6); poly(pts, null, ironL, 1); });
+      /* a hammer laid down */
+      on(372, [354, 392, 330, 352, zT + 5], () => { tube(356, 346, zT + 1.6, 384, 336, zT + 1.6, 1.2, ash); box(382, 392, 330, 342, zT, zT + 5, ironL, iron, ironD); });
+      /* the vice on the east end: its body, the jaws, the screw and its tommy bar */
+      on(424, [408, 440, 326, 366, zT + 30], () => { box(412, 436, 330, 348, zT, zT + 6, ironL, iron, ironD);
+        box(414, 434, 332, 340, zT + 6, zT + 26, '#3e5a4c', '#3e5a4c', '#30483c'); box(414, 434, 342, 350, zT + 6, zT + 26, '#4a6a5a', '#3e5a4c', '#30483c');
+        tube(424, 350, zT + 16, 424, 364, zT + 16, 1.4, steelD); tube(416, 364, zT + 16, 432, 364, zT + 16, 0.9, steelL); });
+    }
+
+    /* ---- THE GATE against the west wall (a 0..24, b 600..720): a wrought garden gate, finished, stood on a timber sill -- its stiles, its rails,
+       the bars, a row of scrolls under the arched top rail, a ring of collars; its face to the room (east); a run along b keyed at its north end ---- */
+    { const A0 = 0, A1 = 24, B0 = 600, B1 = 720, zT = 168;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'gate')], () => {
+        box(4, 24, B0, B1, 0, 8, oakL, oak, oakD);
+        const g = 14, top = b => 150 + 18*Math.sin(Math.PI*(b - B0 - 8)/(B1 - B0 - 16));
+        for(let b = B0 + 20; b < B1 - 12; b += 12) S(g, b - 1, b + 1, 12, top(b), ironD);
+        S(g + 0.2, B0 + 8, B1 - 8, 12, 17, iron); S(g + 0.2, B0 + 8, B1 - 8, 96, 101, iron);
+        for(let b = B0 + 26; b < B1 - 16; b += 24) scrollS(g + 0.4, b, 116, 9, (b/24) % 2 ? 1 : -1, ironD, 1.6);
+        { const pts = []; for(let k = 0; k <= 20; k++){ const b = B0 + 8 + (B1 - B0 - 16)*k/20; pts.push(P(g + 0.5, b, top(b))); } poly(pts, null, iron, 3.2); }
+        S(g + 0.6, B0 + 6, B0 + 12, 8, 160, iron); S(g + 0.6, B1 - 12, B1 - 6, 8, 160, iron);
+        ringS(g + 0.7, (B0 + B1)/2, 56, 14, iron, 2.2); ringS(g + 0.7, (B0 + B1)/2, 56, 6, iron, 1.6);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE FIRE BASKET AND THE IRONS (214, 690): a basket on its four legs with logs laid in it (the far legs, the grate, the logs, the near
+       legs, the front bars), and a companion stand (its foot, the post, the poker, tongs, brush and shovel hung on its crossbar); its own piece ---- */
+    items.push({ a: 214, b: 690, z: 0, solids: [solid(156, 272, 668, 712, 90, 'fire irons')], draw: () => {
+      for(const a of [160, 206]) tube(a, 672, 0, a, 672, 30, 1.4, ironD);
+      box(160, 206, 672, 708, 26, 30, ironL, iron, ironD);
+      for(const [la, lz] of [[183, 34], [178, 42], [190, 41]]) { tube(162, 690 - (la - 183), lz, 204, 690 + (la - 183), lz, 4.4, '#6a4a30'); }
+      for(const a of [160, 206]) tube(a, 708, 0, a, 708, 30, 1.4, ironD);
+      for(let a = 164; a < 206; a += 8) tube(a, 708, 30, a, 708, 46, 0.9, iron);
+      tube(160, 708, 46, 206, 708, 46, 1.1, iron);
+      cyl(250, 690, 0, 3, 12, ironD, iron); tube(250, 690, 3, 250, 690, 84, 1.3, iron); tube(238, 690, 82, 262, 690, 82, 1.1, iron); ball(250, 690, 87, 2.6, goldD, gold);
+      for(const [da, kind] of [[-10, 0], [-3, 1], [4, 2], [11, 3]]){ const a = 250 + da;
+        tube(a, 690, 80, a, 692, 20, 0.9, ironD); ball(a, 690, 82, 1.8, gold);
+        if(kind === 1) tube(a + 1.5, 692, 20, a + 1.5, 690, 70, 0.7, ironD);
+        if(kind === 2) box(a - 3, a + 3, 690, 694, 14, 24, '#3a2a1e', '#2a1e14', '#1e140c');
+        if(kind === 3) box(a - 3.6, a + 3.6, 690, 695, 14, 22, ironL, iron, ironD); } } });
+
+    /* ---- THE COUNTER (a 400..620, b 620..666, 92): heavy oak on an iron kick plate, iron straps round its corners, pigeonholes of rolled drawings on
+       Nell's side (south); in runs keyed down its middle; on it, each its own piece: the order book, a board of horseshoes, the cash box ---- */
+    { const A0 = 400, A1 = 620, B0 = 620, B1 = 666, zT = 92, RUN = 48;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, 86, oakL, oak, oakD); F(A0, A1, 0, 8, ironD, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, 0, 8, ironD);
+        for(let a = A0 + 8; a + 30 <= A1 - 6; a += 36){ F(a, a + 30, 34, 76, oakS, null, 0, B1 + 0.15);
+          for(let k = 0; k < 4; k++){ const ca = a + 5 + k*7; F(ca - 2.6, ca + 2.6, 38 + (k % 2)*4, 44 + (k % 2)*4, '#e8dcc0', null, 0, B1 + 0.2); F(ca - 1.2, ca + 1.2, 39 + (k % 2)*4, 43 + (k % 2)*4, '#c8b890', null, 0, B1 + 0.25); } }
+        for(const a of [A0, A1 - 4]) F(a, a + 4, 8, 86, ironS, null, 0, B1 + 0.3);
+        S(A1 + 0.2, B0, B0 + 4, 8, 86, ironS); S(A1 + 0.2, B1 - 4, B1, 8, 86, ironS);
+        box(A0 - 2, A1 + 2, B0 - 2, B1 + 2, 86, zT, '#7a5432', '#5a3a20', '#4a2e18');
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the order book, open, a pencil across it */
+      on(452, [434, 470, 628, 658, zT + 3], () => { box(436, 468, 630, 656, zT, zT + 1.6, '#e8e0c8', '#d8ceb0', '#c8bca0'); T(451.6, 452.4, 630, 656, zT + 1.7, '#8a7a60');
+        for(let b = 634; b < 654; b += 3){ T(439, 449, b, b + 0.5, zT + 1.7, '#9aa4b0'); T(455, 465, b, b + 0.5, zT + 1.7, '#9aa4b0'); } tube(440, 650, zT + 2.2, 462, 638, zT + 2.2, 0.7, '#c9a24a'); });
+      /* a board of horseshoes on its easel, to the room (north) -- seen from behind (its back, its prop) */
+      on(512, [494, 530, 630, 660, zT + 34], () => { tube(512, 656, zT, 512, 642, zT + 30, 0.9, oakD); poly([P(494, 640, zT), P(530, 640, zT), P(530, 644, zT + 32), P(494, 644, zT + 32)], oakD, oakS, 0.8); });
+      /* the cash box: an iron box, its brass handle, the lid's lock */
+      on(584, [568, 600, 628, 658, zT + 18], () => { box(570, 598, 632, 654, zT, zT + 14, ironL, iron, ironD); F(580, 588, zT + 4, zT + 9, gold, null, 0, 654.1);
+        tube(578, 643, zT + 14, 578, 643, zT + 18, 0.8, gold); tube(590, 643, zT + 14, 590, 643, zT + 18, 0.8, gold); tube(578, 643, zT + 18, 590, 643, zT + 18, 0.8, gold); });
+    }
+
+    /* ---- THE WINDOW from inside (a 650..694, b 612..706; the shop's counter window, W4): an oak plinth by the glass, on it the street's own
+       finials on their posts, a pair of candlesticks between; its own piece ---- */
+    items.push({ a: 672, b: 659, z: 0, solids: [solid(650, 694, 612, 706, 100, 'window display')], draw: () => {
+      box(650, 694, 612, 706, 0, 40, oakL, oak, oakD); box(650, 694, 612, 706, 40, 46, steelL, steel, steelD);
+      for(const b of [624, 648, 672, 696]){ tube(676, b, 46, 676, b, 88, 2.2, '#8d979f'); plateHoop(676, b, 96, 9, '#7d858c', 3); ball(676, b, 90, 2.4, '#7d858c'); }
+      for(const b of [636, 684]){ cyl(662, b, 46, 48, 6, ironD, iron); tube(662, b, 48, 662, b, 76, 1.2, ironD); cyl(662, b, 76, 79, 4, ironD, iron); cyl(662, b, 79, 90, 1.8, '#f0e8d6', '#fff8e8'); } } });
+
+    /* (its door is the shop's: the door kit's studded pair, from in here a half door cut to the front wall's height, swung live) */
+    walkinStaffSolids(items, IW_IN.name);
+    depthSort(items);
+  }
+},
+
+{
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
      The tower's footprint less the walls' 30: 1652 x 460 (lab a TA0+30..TA1-30, b TB+30..TF-30), a east, b south, world units, drawn at the floor's
      height (pk.z: ptFloorZ). Sir, 2026-11-17: "all but the top 2 ... floor 11 and 12 will be penthouse ... no hall way ... only 1 elevator door":
@@ -94006,6 +94440,10 @@ function houseCanopy(fn){
 },
 {
   name:'Breakwater Ironworks', xh: 280, base:'Forge', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 420,
+  see: true,   // (a walk-in: its doorway, its bay and its counter window show the smithy's room, IW_IN -- W11)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (IW_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, T2*6.6, -420, 0), h: 280,
+         opens: [{ name: 'doorway', poly: volRect(380, 460, -90, 2), walk: true }] },
   wTodo:'three packing slots',
   head:'Triple-wide smithy: the fire, the hood and the anvil inside an open bay',
   tags:['three packing slots','open smithy bay','hood and stack','glowing hearth','round horseshoe','bare footway'],
@@ -94061,7 +94499,10 @@ function houseCanopy(fn){
        Ninety deep, and the interior is set out on that: at b -d an
        object needs a - d >= 40 and a + d <= 330, so the hearth on 120
        at -50 and the anvil on 240 at -30 both clear their jambs. */
-    reveal(40, 330, 20, 156, 90, inner);
+    /* (2026-12-01, the walk-in: the bay a hole onto the smithy's room, its forge and its anvil seen through the glass -- the painted bay
+       only where no room is drawn under it, W11) */
+    revealOpen(40, 330, 20, 156, 90, inner);
+    if(!SEE){
     ctx.save();
     poly([P(40,0,156),P(330,0,156),P(330,0,20),P(40,0,20)]);
     ctx.clip();
@@ -94098,6 +94539,7 @@ function houseCanopy(fn){
     box(272, 320, -40, -70, 26, 44, '#4a3d2e','#584a38','#3c3126');
     F(276, 316, 40, 44, '#3f6b74', null, 0, -39.4);
     ctx.restore();
+    }
     /* ---- AND THERE IS GLASS IN IT ----
        The bay was a true opening and it read as a hole: a 290-wide
        black rectangle with a fire somewhere in the back of it. A hole
@@ -94109,16 +94551,20 @@ function houseCanopy(fn){
        two transoms, and glass thin enough to see the fire through. It
        still reads as open because the hearth glows through it, and now
        it also reads as a FRONT. */
-    glaze(40, 330, 20, 156, null, 'rgba(148,138,122,.20)');
+    glaze(40, 330, 20, 156, null, SEE ? WALKIN_PANE : 'rgba(148,138,122,.20)');
     for(let k=1;k<5;k++)
       F(40 + 290*k/5 - 4, 40 + 290*k/5 + 4, 20, 156, shade(wall,1.25), null, 0, 0.8);
     for(const tz of [66, 112])
       F(40, 330, tz-4, tz+4, shade(wall,1.25), null, 0, 0.8);
 
-    shopDoor(420, wall, trim, null, WW);                // a 386.88..453.12
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): a pair 80 across (a 380..460) on the old door's place, solid iron-dark leaves set with gold
+       studs, a ring pull on each (studs: the tea house's kind -- the clockmaker round the corner is 'french'); a walk-in's (see), its opening a
+       hole onto the smithy, its leaves live, swinging in */
+    shopDoor(420, wall, '#2f3a3e', null, WW, 0, { w: 80, pair: true, studs: trim });
 
     /* ---- the counter window, for finished work ---- */
-    reveal(486, 572, 40, 130, 30, shade(wall,.7));
+    revealOpen(486, 572, 40, 130, 30, shade(wall,.7));   // (the walk-in's: its finials seen on their plinth inside -- W11)
+    if(!SEE){
     ctx.save();
     poly([P(486,0,130),P(572,0,130),P(572,0,40),P(486,0,40)]);
     ctx.clip();
@@ -94129,7 +94575,8 @@ function houseCanopy(fn){
       plateHoop(ga, -18, 92, 9, '#7d858c', 3);
     }
     ctx.restore();
-    glaze(486, 572, 40, 130, null, 'rgba(140,130,116,.40)');
+    }
+    glaze(486, 572, 40, 130, null, SEE ? WALKIN_PANE : 'rgba(140,130,116,.40)');
 
     /* ---- fascia, and the horseshoe on it ---- */
     slab(0, WW, 176, 216, 4, 0, shade(wall,1.2), null, trim);
