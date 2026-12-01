@@ -121747,12 +121747,15 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
   const gd = R.lurk ? R.lurk.d : 0;   // (the gang out now: its van's own paint, twkVanSeed)
   twkJunkQueue(scene, queuePerson);                                             // (their yard: THE TWEAKERS' YARD)
   twkFrontQueue(scene, queuePerson);                                            // (and its front as the room has it, while he is in it)
-  const parked = (x, y, fd, d) => queuePerson(x, y, g => scene.bcDraw(g, "twkvan|" + (d || 0) + "|" + Math.round(x) + "," + Math.round(y) + "|" + fd, x, y, gg => scene.drawProp(gg, "tweakervan", x, y, 0, fd, 0, 0, twkVanSeed(d))));
+  /* (the gang in it, prowling or parked watching -- Sir, 2026-12-01, "we dont see the tweakers in the van": two of its three up front, through the
+     glass; the third in the back. Gone from it once they are out, cab: false) */
+  const CC = TWK._cabs || (TWK._cabs = {}), cabOf = d => CC[d] || (CC[d] = { cabin: { rider: twkLook(0, d), passenger: twkLook(2, d) } });   // (built once a gang)
+  const parked = (x, y, fd, d, cab) => queuePerson(x, y, g => scene.bcDraw(g, "twkvan|" + (d || 0) + "|" + (cab ? 1 : 0) + "|" + Math.round(x) + "," + Math.round(y) + "|" + fd, x, y, gg => scene.drawProp(gg, "tweakervan", x, y, 0, fd, 0, 0, twkVanSeed(d), cab ? cabOf(d) : null)));
   for(const L of twkLurks(scene)){
     if((L === R.lurk && R.stage !== 'pull') || twkJailed(L)) continue;   // (a jailed gang's van gone from its kerb)
     const c = L.cr && L.cr.ph !== 'park' ? twkCruiseAt(L, now) : null;
-    if(c){ if(scene.visProp("tipseyvan", c.x, c.y, 0)) queuePerson(c.x, c.y, (g, tt) => scene.drawProp(layerFor(c.x, c.y), "tweakervan", c.x, c.y, tt || now, c.fdir, 0, c.wheel, twkVanSeed(L.d))); continue; }   // (on the prowl)
-    const P = L.plan.P; if(scene.visProp("tipseyvan", P.x, P.y, 0)) parked(P.x, P.y, L.plan.fd, L.d);
+    if(c){ if(scene.visProp("tipseyvan", c.x, c.y, 0)){ const dat = cabOf(L.d); queuePerson(c.x, c.y, (g, tt) => scene.drawProp(layerFor(c.x, c.y), "tweakervan", c.x, c.y, tt || now, c.fdir, 0, c.wheel, twkVanSeed(L.d), dat)); } continue; }   // (on the prowl)
+    const P = L.plan.P; if(scene.visProp("tipseyvan", P.x, P.y, 0)) parked(P.x, P.y, L.plan.fd, L.d, true);
   }
   const v = R.plan ? twkVanAt(now) : null;
   { const Gd = R.house && R.house.garage, gu = R.gdoor || 0;
