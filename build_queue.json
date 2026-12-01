@@ -626,9 +626,10 @@
 "title": "Walk-in interior: Marina Tailors",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 7,5 edge 1",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=24358,17324&view=2&hour=11"
 },
 {
 "id": "wi-palmline-motors",

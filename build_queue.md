@@ -143,7 +143,7 @@ graph LR
 - [?] `wi-breakwater-bait-tackle` Walk-in interior: Breakwater Bait & Tackle (block 7,5 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23524,16278&view=2&hour=10) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-pelican-shoe-repair` Walk-in interior: Pelican Shoe Repair (block 7,5 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23778,16278&view=2&hour=10) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-driftwood-antiques` Walk-in interior: Driftwood Antiques (block 7,5 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=24358,16882&view=2&hour=11) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-marina-tailors` Walk-in interior: Marina Tailors (block 7,5 edge 1) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-marina-tailors` Walk-in interior: Marina Tailors (block 7,5 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=24358,17324&view=2&hour=11) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-palmline-motors` Walk-in interior: Palmline Motors (block 7,5 edge 2) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-low-tide-tacos` Walk-in interior: Low Tide Tacos (block 7,5 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-tidewater-wine-merchant` Walk-in interior: Tidewater Wine Merchant (block 7,5 edge 3) [docs/kits/walkin-shop-recipe.md]

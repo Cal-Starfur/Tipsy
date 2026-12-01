@@ -19515,8 +19515,10 @@ function shopDropSpot(pk){
   const fix = G.sol.filter(q => !/wall|edge/i.test(q.name || '')), keep = L.keep || [];
   const looks = L.looks.flatMap(q => q.spots || []);
   let best = null;
+  const NT = pk.notch;                                                           // (an L-shaped room: its notch is not floor, W27 -- Marina Tailors)
   for(let ma = h + 10; ma <= G.W - h - 10; ma += 20) for(let mb = h + 10; mb <= G.D - h - 10; mb += 20){
     if(keep.some(k => ma + h > k[0] && ma - h < k[1] && mb + h > k[2] && mb - h < k[3])) continue;
+    if(NT && ma + Z > NT.a && mb - Z < NT.b) continue;
     if(tills.some(t => Math.hypot(t[0] - ma, t[1] - mb) < SHOP_DROP_TILL)) continue;
     let room = Math.min(ma, G.W - ma, mb, G.D - mb);                             // (the walls count for room: open floor, not a corner)
     for(const q of fix){ const d = walkinSolidDist(q, ma, mb); if(d < room) room = d; if(room < Z) break; }
@@ -19542,7 +19544,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -30018,6 +30020,7 @@ function walkinNightBoxesL(W, D, H, LH, door, N){
     [0, N.a, 0, 0, H, L], [0, Math.max(0, N.a - 200), 0, 0, L],
     [0, 0, 0, D, H, L], [0, 0, 0, Math.max(0, D - 200), L]];
   if(door && door.side === 's') out.push([door.at - door.half + 4, door.at + door.half - 34, D, D, L, 0]);
+  else if(door && door.side === 'e') out.push([W, W, door.at - door.half + 4, door.at + door.half - 34, L, 0]);   // (a door in the leg's east wall: Marina Tailors)
   return out;
 }
 /* W25's check: every room's night boxes, the problems each has (none: ok). A box that reaches over the near walls (a > W or b > D) lights
@@ -30273,8 +30276,9 @@ function walkinGrid(R){
   const pk = R.pk, W = pk.w, D = pk.d, C = WALKIN_CELL, nx = Math.ceil(W/C), ny = Math.ceil(D/C), blk = new Uint8Array(nx*ny), sol = [];
   const items = LIB.collect(pk.name, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1) || [];
   for(const it of items) for(const q of it.solids || []) if(q.name !== 'staff' && !q.prop) sol.push(q);
-  const RR = WALKIN_CLEAR;
-  for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){ const a = (i + 0.5)*C, b = (j + 0.5)*C; if(a < RR || b < RR || a > W - RR || b > D - RR) blk[j*nx + i] = 1; }
+  const RR = WALKIN_CLEAR, NT = pk.notch;
+  for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){ const a = (i + 0.5)*C, b = (j + 0.5)*C; if(a < RR || b < RR || a > W - RR || b > D - RR) blk[j*nx + i] = 1;
+    if(NT && a > NT.a - RR && b < NT.b + RR) blk[j*nx + i] = 1; }                // (an L-shaped room's notch is not its floor: W27)
   for(const q of sol){
     let a0, a1, b0, b1;
     if(q.c){ a0 = q.c[0] - q.r; a1 = q.c[0] + q.r; b0 = q.c[1] - q.r; b1 = q.c[1] + q.r; }
@@ -31262,6 +31266,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Breakwater Bait & Tackle Interior': { by: ['till', 'bench', 'floor'], who: 'Morag', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Pelican Shoe Repair Interior': { by: ['till', 'bench', 'keys'], who: 'Ilona', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Driftwood Antiques Interior':  { by: ['till', 'bench', 'floor'], who: 'Edith', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Marina Tailors Interior':      { by: ['till', 'cutter', 'press'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -40208,6 +40213,167 @@ walkinLife(DA_IN.name, { keep: [[0, 2000, 412, 540]], looks: [
   { id: 'trunks', spots: [[624, 568, Math.PI/2]] },
   { id: 'till', spots: [[410, 570, Math.PI/2], [500, 570, Math.PI/2]] },
 ], browseNext: daBrowseNext, pose: daPose, drawState: daDrawState });
+/* ==================== MARINA TAILORS, WALK-IN (wi-marina-tailors; the room: the LIB entry 'Marina Tailors Interior') ====================
+   The Flats' bespoke tailor on block 7,5's EAST edge, south of Driftwood Antiques with Palmline Motors against its south end (its front faces
+   east, to the camera): a narrow unit, one storey of deep navy with gold trim, a canopied window of two mannequins, the clock on its fascia.
+   Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), Driftwood Antiques' way next door: the exterior unchanged but for its door --
+   its volume with the doorway open through its front wall (vol.opens), the door kit's single leaf 80 across ('six', in a deep navy) at a 62..142
+   where the old door stood (in from the shop's end so the room's south wall stands clear of it), the window and its canopy drawn in to 10..56 for
+   it and its mannequins slimmed; the fascia's clock over the door its own piece after the leaf (signOverDoor); he is taken in in the doorway
+   (glass < 0).
+   BIGGER INSIDE THAN OUT, AN L (W31, W27): the shop is 221 across between Driftwood Antiques and Palmline Motors, so its room is the shop's own
+   front -- a narrow passage in from the door, the length of the antiques shop's depth -- opening at its back into the tailor's room proper, which
+   runs north behind Driftwood Antiques' back and west into the block: 900 x 780 on its own square at x0 1820000, less the notch (the antiques
+   shop's back, the room's north-east, a > 458 and b < 619); what it covers is drawn under it while he is inside.
+   Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east, b south,
+   world units: the front (east) wall a 900; the door b 670..774 in it; the window b 602..659 (the passage's part of it b 619..659) */
+const MT_IN = { name: 'Marina Tailors Interior', x0: 1820000, y0: 400000, WALL: 30/1.3, H: 300, LH: 66,
+  DOOR: [62, 142], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [10, 54], WZ: [22, 116] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+MT_IN.A1 = 170 - MT_IN.WALL; MT_IN.A0 = MT_IN.A1 - 780/1.3; MT_IN.BACK = -MT_IN.WALL - 900/1.3;
+MT_IN.NB = -340 - MT_IN.WALL;                                                 // (the notch's edge: Driftwood Antiques' back wall, lab b -340, less the room's wall)
+MT_IN.ra = la => (la - MT_IN.A0)*1.3;                                         // a lab a (along the frontage) as the room's b
+const MT_PLAN = walkinDefine({ name: MT_IN.name, from: 'Marina Tailors', x0: MT_IN.x0, y0: MT_IN.y0,
+  lab: [MT_IN.A0, MT_IN.A1, MT_IN.BACK, -MT_IN.WALL], notch: [MT_IN.A0 - 200, MT_IN.WALL, MT_IN.NB, 100], body: [[0, 170, -276, 0]],
+  door: { a: (MT_IN.DOOR[0] + MT_IN.DOOR[1])/2, b: 0, half: (MT_IN.DOOR[1] - MT_IN.DOOR[0])/2*1.3 }, H: MT_IN.H, LH: MT_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  night: P => walkinNightBoxesL(P.W, P.D, P.H, MT_IN.LH, P.door, P.notch),
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, north past Driftwood Antiques round the corner or south past
+     Palmline Motors -- the antiques shop's next door) */
+  street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
+  /* (seen through, W11: the open doorway) */
+  openings: [{ lab: [[MT_IN.DOOR[0], 0], [MT_IN.DOOR[1], 0]], z: [0, MT_IN.DZ] }] });
+/* (W31: what it covers -- Driftwood Antiques' back yard, the cobbler's and the bait shop's backs -- and what stands over it on screen: the antiques
+   shop, Palmline Motors south of it, the block's other rows) */
+POCKETS[POCKETS.length - 1].ghosts = ['Driftwood Antiques', 'Palmline Motors', 'Pelican Shoe Repair', 'Breakwater Bait & Tackle', 'Lagoon Kite Co.', 'Seabreeze Fabrics', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Marina Travel', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE CASTELLANOS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's navy and gold, a tailor's waistcoats. Rosa, who keeps the keys,
+   the order book and the till (a silver bob, a cream blouse under a navy waistcoat, her spectacles on their chain); her husband Aurelio, the
+   cutter, at the board and fitting the dummies (a grey quiff, a grey beard, his glasses, a white shirt under a charcoal waistcoat); their son
+   Teo, at the steam press and the shirt cabinet (black hair parted, a pale blue shirt under a mustard waistcoat). The customers are the street's
+   own (look: 'visitor') */
+const MT_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x241e1a, dk: 0x16120e };
+  return {
+    rosa:    { build: PEOPLE_BUILD[1], skin: { c: 0xdcae8a, dk: 0xb88c6a }, hair: H(0xc8c6c2, 'bob'), shirt: C(0xf0e6d2), pants: C(0x23324a), shoe: dark, uniform: { vest: C(0x24385a), glasses: 0xc9a24a, chain: 0xc9a24a, shoeKind: 'flat' } },
+    aurelio: { build: PEOPLE_BUILD[0], skin: { c: 0xd8a27c, dk: 0xb4825e }, hair: H(0x9a9690, 'quiff'), shirt: C(0xf4f2ec), pants: C(0x34363c), shoe: dark, uniform: { vest: C(0x3e4046), beard: 0x9a9690, glasses: 0x2a2420, shoeKind: 'flat' } },
+    teo:     { build: PEOPLE_BUILD[0], skin: { c: 0xe0b08c, dk: 0xbc906c }, hair: H(0x1a1410, 'part'), shirt: C(0xb8cce0), pants: C(0x2a2e38), shoe: dark, uniform: { vest: C(0xc89a30), shoeKind: 'boot' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (a tailor's: a look round, a try in the glass): one or two of its corners -- the ready rail, the shirt cabinet, the three-way
+   mirror, the dummies, the swatch table -- taking one thing from the first (or only looking: one in five); then the counter to pay Rosa; and out with
+   it: a suit in its garment bag, a shirt in its box, a tie in its slim box */
+const MT_SHOW = ['rail', 'shirts', 'mirror', 'dummies', 'swatches'];
+const MT_BUY = { rail: 'suit', shirts: 'shirt', mirror: 'suit', dummies: 'tie', swatches: 'tie' };
+function mtSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a suit in its garment bag hung
+   from its hook; a shirt in its box before them; a tie in its slim box; Aurelio's shears; Teo's clothes brush */
+function mtHold(s){
+  if(s._mtH && s._mtH.v === s.visit) return s._mtH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const NAVY = 0x23324a, NAVYL = 0x34486a, GOLD = 0xc9a24a, WHITE = 0xf4f2ec, CARD = 0xe8dcc0;
+  return (s._mtH = { v: s.visit,
+    /* a suit in its navy garment bag, hung from its hook in one hand at their side: the hook, the bag's shoulders, the bag, its gold label */
+    suit: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h - 4, h + 2), 0x8a8e94);
+      hull(g, at, box(x - 1.6, x + 1.6, f - 9, f + 9, h - 50, h - 4), NAVY); hull(g, at, box(x - 1.7, x + 1.7, f - 7, f + 7, h - 8, h - 4), NAVYL);
+      hull(g, at, box(x - 1.8, x + 1.8, f - 3, f + 3, h - 16, h - 12), GOLD); },
+    /* a shirt in its box before them in both hands: the box, its lid, the navy band round it */
+    shirt: (g, p, K, at) => { if(!at) return; const x = at.a*0.3, f = at.hand[0] + 4, h = at.hand[1];
+      hull(g, at, box(x - 7, x + 7, f - 5, f + 5, h - 1, h + 3), WHITE); hull(g, at, box(x - 7.2, x + 7.2, f - 5.2, f + 5.2, h + 2, h + 3.4), 0xe6e2d8);
+      hull(g, at, box(x - 1.4, x + 1.4, f - 5.3, f + 5.3, h - 1, h + 3.5), NAVY); },
+    /* a tie in its slim box, in one hand before them: the box, the gold lettering's band */
+    tie: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
+      hull(g, at, box(x - 2.4, x + 2.4, f - 8, f + 8, h - 1, h + 2), NAVY); hull(g, at, box(x - 2.5, x + 2.5, f - 2, f + 2, h + 1.6, h + 2.2), GOLD); },
+    /* Aurelio's shears: the blades forward, the bows in his hand */
+    shears: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.5, x + 0.5, f, f + 12, h - 0.6, h + 0.6), 0xb8bcc2); hull(g, at, box(x - 1.6, x + 1.6, f - 3, f + 1, h - 1, h + 1), 0x1e1e22); },
+    /* Teo's clothes brush */
+    brush: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 1, h = at.hand[1];
+      hull(g, at, box(x - 1.6, x + 1.6, f - 4, f + 4, h - 1, h + 1.6), 0x6a4a2a); hull(g, at, box(x - 1.4, x + 1.4, f - 3.6, f + 3.6, h - 3, h - 1), CARD); } });
+}
+function mtBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && MT_BUY[m.look] && !m.path && !m.buy && mtSeed(s) % 5) m.buy = MT_BUY[m.look];                    // (one taken from the first -- or only looked)
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !(m.n === 2 && m.buy && rnd() < 0.55)){ const ids = MT_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 4000 + rnd()*5000; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 3600 + rnd()*2400; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the suit's bag hung at their side; the shirt's box before them in both hands; the tie's box in one) */
+function mtCarry(P, m, H){
+  const k = m.buy;
+  if(k === 'suit'){ P.lift = [0.06, 0.1]; P.bend = [0.2, 0.15]; }
+  else if(k === 'shirt'){ P.lift = [0.3, 0.3]; P.bend = [1.1, 1.1]; }
+  else { P.lift = [0.1, 0.3]; P.bend = [0.25, 1.1]; }
+  P.hold = H[k];
+}
+function mtPose(s, m, now, P){
+  const H = mtHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Rosa at the counter: both hands on it, now and then writing in the order book */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0011 + 0.6) > 0.45){ const w = Math.sin(now*0.009); P.lift = [0.28, 0.34 + 0.03*w]; P.bend = [1.0, 0.85]; P.headTilt = 0.35; }
+      return; }
+    /* Aurelio: at the board, the shears going along the chalk line, the head down; at the dummies, both hands up at the jacket's shoulder,
+       pinning it */
+    if(s.id === 'cutter' && m.work && !m.path){
+      if(ti <= 1){ const w = now*0.005; P.lift = [0.28, 0.3 + 0.03*Math.sin(w*2)]; P.bend = [1.0, 0.9 + 0.1*Math.sin(w)]; P.headTilt = 0.45; P.headTurn = 0; P.hold = H.shears; return; }
+      const w = Math.sin(now*0.003); P.lift = [0.62 + 0.04*w, 0.7 - 0.04*w]; P.bend = [0.7, 0.7]; P.headTilt = -0.05; P.headTurn = 0; return; }
+    if(s.id === 'cutter'){ P.lift = [0.06, 0.12]; P.bend = [0.2, 0.6]; P.hold = H.shears; return; }
+    /* Teo: at the press, both hands on its head's handle, bringing it down and letting it up; at the shirt cabinet, a reach up to the pigeonholes */
+    if(s.id === 'press' && m.work && !m.path){
+      if(ti === 0){ const k = 0.5 + 0.5*Math.sin(now*0.0016); P.lift = [0.32 + 0.12*k, 0.32 + 0.12*k]; P.bend = [0.9, 0.9]; P.headTilt = 0.3; P.headTurn = 0; return; }
+      const w = Math.sin(now*0.004); P.lift = [0.1, 0.85 + 0.05*w]; P.bend = [0.25, 0.6]; P.headTilt = -0.15; P.headTurn = 0; return; }
+    if(s.id === 'press'){ P.lift = [0.06, 0.18]; P.bend = [0.2, 0.9]; P.hold = H.brush; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at a corner: a reach toward it once (a low one at the swatch table), then a long look; at the glass, a turn of the head each way */
+  if(m.look && MT_SHOW.includes(m.look) && !m.path){
+    if(m.look === 'mirror'){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.25]; P.headTurn = 0.4*Math.sin(now*0.0012); P.headTilt = 0.05; if(held) mtCarry(P, m, H); return; }
+    if(since < 1600){ const k = Math.sin(Math.PI*since/1600), low = m.look === 'swatches'; P.lift = [0.1, (low ? 0.32 : 0.55)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = low ? 0.4 : 0.05; P.headTurn = 0; return; }
+    P.headTilt = m.look === 'swatches' ? 0.35 : 0.1; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(held) mtCarry(P, m, H); return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(held) mtCarry(P, m, H); return; }
+  if(held){ mtCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function mtDrawState(s, m, now, q){
+  if(m.moving){ const H = mtHold(s);
+    /* (out of the door with what they paid for -- back where it was if not; Aurelio's shears and Teo's brush in hand as they go) */
+    if(s.look === 'visitor'){ if(m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; mtCarry(P, m, H); q.pose = P; } }
+    else if(s.id === 'cutter') q.pose = { lift: [0.06, 0.12], bend: [0.2, 0.6], hold: H.shears };
+    else if(s.id === 'press') q.pose = { lift: [0.06, 0.18], bend: [0.2, 0.9], hold: H.brush }; }
+}
+walkinStaff(MT_IN.name, [
+  { id: 'till', role: 'keeper', seed: 0xa7101, lookFn: () => MT_FAMILY.rosa, fixed: true, keys: true, posts: [[210, 546, Math.PI/2, 10000, true], [290, 546, Math.PI/2, 6000, true]] },
+  { id: 'cutter', role: 'tailor', seed: 0xa7102, lookFn: () => MT_FAMILY.aurelio, posts: [[180, 226, Math.PI/2, 14000, true], [270, 226, Math.PI/2, 9000, true], [316, 160, 0, 7000, true]] },
+  { id: 'press', role: 'presser', seed: 0xa7103, lookFn: () => MT_FAMILY.teo, posts: [[72, 424, Math.PI/2, 12000, true], [350, 78, -Math.PI/2, 6000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0xa7111, look: 'visitor', life: 'browse', only: MT_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0xa7112, look: 'visitor', life: 'browse', only: MT_SHOW },
+]);
+/* (kept: the door's lane, door to west wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(MT_IN.name, { keep: [[0, 2000, 664, 780]], looks: [
+  { id: 'rail', spots: [[90, 80, -Math.PI/2], [180, 80, -Math.PI/2]] },
+  { id: 'shirts', spots: [[294, 78, -Math.PI/2]] },
+  { id: 'mirror', spots: [[80, 125, Math.PI]] },
+  { id: 'dummies', spots: [[300, 206, 0]] },
+  { id: 'swatches', spots: [[355, 474, -Math.PI/2]] },
+  { id: 'till', spots: [[220, 642, -Math.PI/2], [290, 642, -Math.PI/2]] },
+], browseNext: mtBrowseNext, pose: mtPose, drawState: mtDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -83032,6 +83198,321 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE MARINA TAILORS (MT_IN; the walk-in kit's walls, walkinRoom, an L -- W27: its door in the east wall at the end of the narrow passage
+     in from the shop's front, the tailor's room proper west of it running north behind Driftwood Antiques' back; the notch, a > 458 and b < 619,
+     is the antiques shop. The front faces east, to the camera; what it covers is taken off while he is inside -- pk.displace). Frame a east,
+     b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the passage      (a 458..900, b 619..780) the door's lane in from the street: a runner to the room, nothing standing in it
+       the north wall   THE READY RAIL (a 20..230): suits and jackets side-hung on a brass rail under a shelf of hat boxes; THE SHIRT CABINET
+                        (a 252..382): pigeonholes of folded shirts; framed fashion plates and the shop's name over them
+       the west wall    THE THREE-WAY MIRROR (b 60..190) over its round rug; THE PATTERN RAIL (b 230..400): the cutter's card patterns on hooks;
+                        THE STEAM PRESS (a 24..120, b 446..496), Teo north of it
+       the middle       THE CUTTING BOARD (a 130..330, b 250..316), Aurelio north of it: a length of navy wool under its paper pattern and
+                        chalk lines, the shears and chalk, the square and the tape -- each its own piece; open floor south of it (the
+                        delivery drop's, 6a)
+       the east side    TWO TAILOR'S DUMMIES (352, 160) and (352, 250): a basted jacket, a waistcoat; THE CLUB CHAIR and THE SWATCH TABLE
+       the south        THE COUNTER (a 160..340, b 568..616), Rosa north of it: a glazed case of ties and cufflinks on the customers' side; on
+                        it, each its own piece, the order book, the swatch bunch, the till (its keys to her)
+       b 664..780       the door's lane, door to west wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Nothing within 60 of a low near wall's inside face
+     (W24: the passage, the notch's west edge a 458). Heights: the counter 96, the board 86, the rail 214, the shirt cabinet 206, the mirror 190 */
+  name:'Marina Tailors Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 900, dd: 780,
+  head:'Inside Marina Tailors: a ready rail of suits, a shirt cabinet, a three-way mirror, the cutting board, a steam press, tailor\'s dummies, a counter of ties',
+  tags:['interior','pocket','tailor','bespoke','ready rail','suits','shirt cabinet','three-way mirror','cutting board','steam press','tailor\'s dummy','pattern rail','club chair','swatches','tie case'],
+  desc:'The Flats\' bespoke tailor, inside: a narrow passage from the door opening into the tailor\'s room behind the antiques shop -- walnut basket-weave parquet and a green runner, cream walls over walnut panelling; a ready rail of suits and jackets under hat boxes, a cabinet of folded shirts, framed fashion plates; a three-way mirror over a round rug; the cutter\'s card patterns on their rail; the cutting board with a length of navy wool under its pattern and chalk lines, shears, chalk, a square and a tape; a steam press; two tailor\'s dummies in a basted jacket and a waistcoat; a leather club chair by a table of swatch books; the counter, a glazed case of ties and cufflinks, the order book, the swatch bunch and the till.',
+  draw(p){
+    const pl = (typeof MT_PLAN !== 'undefined' && MT_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 900, D = (pl && pl.D) || 780, H = MT_IN.H, LH = MT_IN.LH, DZ = MT_IN.DOORZ, ra = MT_IN.ra;
+    const NT = (pl && pl.notch) || { a: 458, b: 619 };
+    const door = (pl && pl.door) || { side: 'e', at: 721.6, half: 52 };
+    const wal = '#6a4830', walL = '#82583a', walD = '#523624', walS = '#3e281a';
+    const ash = '#d8c4a0', ashL = '#e6d4b2', ashD = '#bca680';
+    const cream = '#e8dcc0', creamS = '#d4c6a6', gold = '#c9a24a', goldL = '#e2c46a', goldD = '#9a7a30', brass = '#b8923e', brassL = '#d8b45a', brassD = '#8a6a28';
+    const navy = '#23324a', navyL = '#34486a', navyD = '#1a2638', green = '#2e5a44', greenL = '#3e6e56', ox = '#6a2a22', oxL = '#82382e', oxD = '#4e1e18';
+    const steel = '#8a9098', steelL = '#a8aeb6', steelD = '#6a7078', ink = '#1c1e22', paper = '#d8c49a', paperD = '#b8a47a', chalk = '#f2f0e8';
+    const glassF = 'rgba(200,222,228,.30)', glassS = 'rgba(180,206,214,.36)', mirG = 'rgba(196,214,222,.92)', mirL = 'rgba(232,242,246,.6)';
+    const extW = '#2c4a6b', extT = '#d8c48a';                                                       // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a word on a face toward +a (a west wall's face: read from its north end, which is screen-left), blockWordIn's fit */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+    /* a round thing's body by its two rims (a torso, a stand's foot): the hull of the two on screen, its lid when seen from above (the playhouse's) */
+    const frust = (a, b, z0, z1, r0, r1, col, lid) => { const pts = [];
+      for(let k = 0; k < 24; k++){ const t = k/24*Math.PI*2; pts.push(P(a + Math.cos(t)*r0, b + Math.sin(t)*r0, z0), P(a + Math.cos(t)*r1, b + Math.sin(t)*r1, z1)); }
+      pts.sort((p, q) => p.x - q.x || p.y - q.y); const cr = (o, u, v) => (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x), lo = [], hi = [];
+      for(const q of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for(let i = pts.length - 1; i >= 0; i--){ const q = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+      lo.pop(); hi.pop(); poly(lo.concat(hi), col, shade(col, 0.72), 1);
+      if(lid) plateCircle(a, b, z1, r1, lid, shade(lid, 0.8), 1); };
+    /* a gilt frame flat on the north wall (at b) or the west wall (at a), its picture painted by fn */
+    const frameN = (a0, a1, z0, z1, b, fn) => { F(a0 - 4, a1 + 4, z0 - 4, z1 + 4, goldD, null, 0, b); F(a0 - 2.5, a1 + 2.5, z0 - 2.5, z1 + 2.5, gold, null, 0, b + 0.05); F(a0, a1, z0, z1, '#f0e8d4', null, 0, b + 0.1); fn(b + 0.15); };
+    const frameW = (b0, b1, z0, z1, a, fn) => { S(a, b0 - 4, b1 + 4, z0 - 4, z1 + 4, goldD); S(a + 0.05, b0 - 2.5, b1 + 2.5, z0 - 2.5, z1 + 2.5, gold); S(a + 0.1, b0, b1, z0, z1, '#f0e8d4'); fn(a + 0.15); };
+    /* a figure in a fashion plate on the north wall: a gentleman in a suit, his legs, the coat, the lapels, the head and a hat */
+    const plateMan = (a, z, bb, coat) => { F(a - 3, a - 0.6, z, z + 18, ink, null, 0, bb); F(a + 0.6, a + 3, z, z + 18, ink, null, 0, bb);
+      F(a - 6, a + 6, z + 16, z + 34, coat, null, 0, bb + 0.02); poly([P(a - 2, bb + 0.04, z + 34), P(a, bb + 0.04, z + 24), P(a + 2, bb + 0.04, z + 34)], '#f4f0e6');
+      faceCircle(a, bb + 0.03, z + 38, 3.4, '#e0c0a0'); F(a - 3.6, a + 3.6, z + 41, z + 42.4, ink, null, 0, bb + 0.05); F(a - 2.4, a + 2.4, z + 42, z + 47, ink, null, 0, bb + 0.05); };
+
+    /* ---- THE FLOOR: walnut parquet laid in squares of four strips, each square across its neighbours (basket-weave), per leg of the L -- the room
+       west of the notch (a 0..458, full depth), the passage (a 458..900 south of it); a bottle-green runner with gold borders down the door's
+       lane, the door to the west wall; a round rug under the mirror; the doormat and the threshold at the door (with the floor, under everything) ---- */
+    const parquet = (a0, a1, b0, b1) => { T(a0, a1, b0, b1, 0, wal);
+      for(let a = 0; a < W; a += 40) for(let b = 0; b < D; b += 40){
+        if(a + 40 <= a0 || a >= a1 || b + 40 <= b0 || b >= b1) continue;
+        const x0 = Math.max(a0, a), x1 = Math.min(a1, a + 40), y0 = Math.max(b0, b), y1 = Math.min(b1, b + 40), across = ((a/40) + (b/40)) % 2;
+        for(let k = 1; k < 4; k++){ if(across){ const y = b + k*10; if(y > y0 && y < y1) T(x0, x1, y - 0.3, y + 0.3, 0.05, walS); } else { const x = a + k*10; if(x > x0 && x < x1) T(x - 0.3, x + 0.3, y0, y1, 0.05, walS); } }
+        if(a + 40 <= a1 && a >= a0) T(a - 0.4, a + 0.4, y0, y1, 0.06, walD); if(b >= b0 && b + 40 <= b1) T(x0, x1, b - 0.4, b + 0.4, 0.06, walD);
+        if(hsh(a*7 + b) < 0.3) T(x0 + 2, x1 - 2, y0 + 2, y1 - 2, 0.04, 'rgba(255,230,200,.06)'); } };
+    parquet(0, NT.a, 0, D); parquet(NT.a, W, NT.b, D);
+    { const rb0 = door.at - 30, rb1 = door.at + 30;
+      T(30, W - 66, rb0, rb1, 0.2, gold); T(30 + 4, W - 66, rb0 + 4, rb1 - 4, 0.25, green); T(30 + 8, W - 66, rb0 + 8, rb1 - 8, 0.27, greenL); T(30 + 10, W - 66, rb0 + 10, rb1 - 10, 0.29, green); }
+    plateCircle(84, 125, 0.2, 46, '#8a2a2a', '#5a1a1a', 0.6); plateCircle(84, 125, 0.25, 40, '#26324a'); plateCircle(84, 125, 0.3, 30, '#8a2a2a'); plateCircle(84, 125, 0.35, 12, gold);
+    T(W - 62, W - 4, door.at - 42, door.at + 42, 0.35, '#3a342e'); T(W - 56, W - 10, door.at - 36, door.at + 36, 0.4, '#6a5a44');
+    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#cfc8b4');
+      T(W - 2, W + 2, door.at - door.half, door.at + door.half, 0.6, brassD); } });
+
+    /* ---- THE WALLS (the kit's, an L: notch): cream over walnut panelling under a brass rail; a cream cornice. Fashion plates and the shop's name on
+       the north wall; the west wall's certificate over the press and a plate over the mirror ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ, notch: NT,
+      paintN: () => {
+        F(-30, NT.a + 30, 0, H, cream, null, 0, 0);
+        F(-30, NT.a + 30, 0, 110, walD, null, 0, 0.1); for(let a = -24; a < NT.a + 30; a += 48){ F(a + 5, a + 43, 14, 98, wal, null, 0, 0.15); F(a + 5, a + 43, 14, 17, walS, null, 0, 0.18); F(a + 5, a + 7, 17, 98, walL, null, 0, 0.18); }
+        F(-30, NT.a + 30, 0, 6, walS, null, 0, 0.2); F(-30, NT.a + 30, 108, 112, brass, null, 0, 0.22);
+        F(-30, NT.a + 30, H - 12, H, cream, null, 0, 0.3); F(-30, NT.a + 30, H - 14, H - 12, creamS, null, 0, 0.32); F(-30, NT.a + 30, H - 18, H - 16, gold, null, 0, 0.32);
+        /* three fashion plates over the ready rail: gentlemen in a navy, a grey and a brown suit */
+        frameN(34, 76, 232, 286, 0.4, bb => plateMan(55, 236, bb, navy)); frameN(104, 146, 232, 286, 0.4, bb => plateMan(125, 236, bb, '#6a6e74'));
+        frameN(174, 216, 232, 286, 0.4, bb => plateMan(195, 236, bb, '#6a4a2e'));
+        /* the shop's name over the shirt cabinet: a navy board edged in gold, its name in gold */
+        F(256, 380, 226, 266, goldD, null, 0, 0.4); F(259, 377, 229, 263, navy, null, 0, 0.45);
+        blockWordIn('MARINA', 266, 370, 248, 259, 0.5, goldL, null, 1.6); blockWordIn('TAILORS', 266, 370, 233, 244, 0.5, goldL, null, 1.6);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(cream, 0.95));
+        S(0.1, -30, D + 30, 0, 110, shade(walD, 0.95)); for(let b = -24; b < D + 30; b += 48){ S(0.15, b + 5, b + 43, 14, 98, shade(wal, 0.95)); S(0.18, b + 5, b + 43, 14, 17, walS); S(0.18, b + 41, b + 43, 17, 98, walS); }
+        S(0.2, -30, D + 30, 0, 6, walS); S(0.22, -30, D + 30, 108, 112, brass);
+        S(0.3, -30, D + 30, H - 12, H, shade(cream, 0.95)); S(0.32, -30, D + 30, H - 14, H - 12, creamS); S(0.32, -30, D + 30, H - 18, H - 16, gold);
+        /* a fashion plate over the mirror: two gentlemen, a morning coat and a dinner jacket */
+        frameW(100, 150, 216, 270, 0.4, aa => { S(aa, 100, 150, 216, 270, '#ece2cc');
+          for(const [cb, coat] of [[114, '#2a2a30'], [136, ink]]){ S(aa + 0.02, cb - 3, cb - 0.6, 220, 238, ink); S(aa + 0.02, cb + 0.6, cb + 3, 220, 238, ink); S(aa + 0.03, cb - 6, cb + 6, 236, 254, coat);
+            poly([P(aa + 0.05, cb - 2, 254), P(aa + 0.05, cb, 244), P(aa + 0.05, cb + 2, 254)], '#f4f0e6'); S(aa + 0.05, cb - 2.6, cb + 2.6, 256, 262, '#e0c0a0'); } });
+        /* the cutter's certificate over the pattern rail: a parchment in a gilt frame, a seal, its lines */
+        frameW(286, 344, 222, 262, 0.4, aa => { S(aa, 286, 344, 222, 262, '#efe4c4'); for(let q = 0; q < 4; q++) S(aa + 0.03, 294, 336, 248 - q*6, 249 - q*6, '#8a7a5a');
+          S(aa + 0.04, 300, 330, 252, 257, '#3a3a5a'); poly([P(aa + 0.05, 330, 226), P(aa + 0.05, 338, 226), P(aa + 0.05, 334, 232)], '#8a2a2a'); });
+        /* THE SHOP'S NAME over the lane's end (b 676..768, z 214..250): a navy board edged in gold */
+        S(0.4, 676, 768, 212, 250, goldD); S(0.45, 679, 765, 215, 247, navy); sWord('MARINA', 684, 760, 234, 245, 0.5, goldL, 1.6); sWord('TAILORS', 684, 760, 218, 229, 0.5, goldL, 1.6);
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the shop's navy and its gold trim, its window's glass cut in at its own sill (the exterior's: lab
+         z 22, x1.95) where it is the passage's; the near walls' outer faces are the building's own */
+      winE: [[Math.max(NT.b, ra(MT_IN.WIN[0])), Math.min(D, ra(MT_IN.WIN[1])), MT_IN.WZ[0]*1.95]],
+      glass: 'rgba(138,148,168,.36)', frame: shade(extT, 0.9),
+      low: [shade(extW, 1.08), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#cfc8b8' });
+
+    /* ---- THE READY RAIL on the north wall (a 20..230, b 0..46, 214): the west bracket; the rail; the suits and jackets side-hung on it west to east
+       (each its hanger's hook, the shoulders along b, the coat -- its front, the lapel's V and buttons on its east face); the east bracket; the
+       shelf over them and the hat boxes on it. In runs keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 20, A1 = 230, zT = 214, RZ = 170;
+      const coats = ['#23324a', '#3e4046', '#6a6e74', '#6a4a2e', '#c8a878', '#2a2a30', '#4a5a6a', '#7a3a2e', '#23324a', '#5a5e4a', '#3e4046', '#8a8478', '#23324a', '#6a4a2e', '#2a2a30'];
+      runPiece(items, A0, A1, 0, 46, zT, (s0, s1) => [solid(s0, s1, 0, 46, zT, 'ready rail')], () => {
+        box(A0, A0 + 4, 0, 44, 150, 196, walL, wal, walD);
+        tube(A0 + 2, 26, RZ, A1 - 2, 26, RZ, 1.4, brass);
+        for(let a = A0 + 12, i = 0; a < A1 - 8; a += 13.4, i++){ const c = coats[i % coats.length], long = hsh(i*5 + 1) < 0.22, z0 = long ? 70 : 96, stripe = hsh(i*3 + 7) < 0.25;
+          tube(a, 26, RZ + 4, a, 26, RZ - 2, 0.5, steelD); tube(a, 10, RZ - 4, a, 42, RZ - 4, 0.8, walL);
+          box(a - 4, a + 4, 9, 43, z0, RZ - 6, shade(c, 1.12), c, shade(c, 0.86));
+          poly([P(a + 4.1, 9, RZ - 6), P(a + 4.1, 43, RZ - 6), P(a + 4.1, 43, RZ - 10), P(a + 4.1, 9, RZ - 10)], shade(c, 1.04));            // (its shoulders, a lighter roll)
+          if(stripe) for(let b = 12; b < 42; b += 4) S(a + 4.15, b, b + 0.5, z0 + 2, RZ - 10, shade(c, 1.4));                                  // (a chalk stripe)
+          poly([P(a + 4.2, 20, RZ - 10), P(a + 4.2, 26, RZ - 32), P(a + 4.2, 32, RZ - 10)], shade(c, 0.7));                                   // (the lapels' V)
+          poly([P(a + 4.25, 22.4, RZ - 10), P(a + 4.25, 26, RZ - 26), P(a + 4.25, 29.6, RZ - 10)], '#f0ece2');                               // (the shirt)
+          for(const bz of [RZ - 40, RZ - 50]) ball(a + 4.3, 27, bz, 0.7, shade(c, 0.6)); }
+        box(A1 - 4, A1, 0, 44, 150, 196, walL, wal, walD);
+        box(A0 - 2, A1 + 2, 0, 46, 196, 200, walL, wal, walD);
+        for(let a = A0 + 10, i = 0; a < A1 - 24; a += 34, i++){ const c = ['#e8dcc0', '#26324a', '#8a2a2a', '#e8dcc0', '#3e6a4a', '#26324a'][i % 6];
+          if(i % 3 === 1){ cyl(a + 12, 22, 200, 213, 11, c, shade(c, 1.1)); cyl(a + 12, 22, 209, 211, 11.1, gold); }
+          else { box(a, a + 26, 8, 38, 200, 212, shade(c, 1.1), c, shade(c, 0.85)); F(a, a + 26, 205, 207, gold, null, 0, 38.1); } }
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE SHIRT CABINET on the north wall (a 252..382, b 0..44, 206): the plinth, its west side, its pigeonholes row by row bottom up -- the
+       shelf, each cell west to east its divider and its stack of folded shirts (each its collar and placket on the face to the room) -- the east side,
+       the cornice. In runs keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 252, A1 = 382, zT = 206, ROWS = 5, COLS = 3, Z0 = 14, Z1 = 196;
+      const shirts = ['#f4f2ec', '#b8cce0', '#f0e6d2', '#d8a8a8', '#f4f2ec', '#a8c0a0', '#e8e4f0', '#f4f2ec', '#c8d8e8'];
+      runPiece(items, A0, A1, 0, 44, zT, (s0, s1) => [solid(s0, s1, 0, 44, zT, 'shirt cabinet')], () => {
+        box(A0, A1, 0, 44, 0, Z0, walD, walS, walS);
+        F(A0 + 4, A1 - 4, Z0, Z1, walS, null, 0, 1);
+        box(A0, A0 + 4, 0, 44, Z0, Z1, walL, wal, walD);
+        const cw = (A1 - A0 - 8)/COLS, rh = (Z1 - Z0)/ROWS;
+        for(let r = 0; r < ROWS; r++){ const z = Z0 + r*rh;
+          box(A0 + 4, A1 - 4, 0, 42, z, z + 3, walL, wal, walD);
+          for(let c = 0; c < COLS; c++){ const c0 = A0 + 4 + c*cw, c1 = c0 + cw;
+            if(c) box(c0 - 1.5, c0 + 1.5, 0, 42, z + 3, z + rh, walL, wal, walD);
+            const n = 2 + ((r + c) % 2);
+            for(let k = 0; k < n; k++){ const sc = shirts[(r*3 + c*2 + k) % shirts.length], sz = z + 3 + k*7.4;
+              box(c0 + 5, c1 - 5, 6, 38, sz, sz + 7, shade(sc, 1.05), sc, shade(sc, 0.86));
+              const m = (c0 + c1)/2; poly([P(m - 5, 38.1, sz + 7), P(m, 38.1, sz + 3), P(m + 5, 38.1, sz + 7)], shade(sc, 0.8)); F(m - 0.6, m + 0.6, sz + 0.6, sz + 3, shade(sc, 0.78), null, 0, 38.15); } } }
+        box(A0 + 4, A1 - 4, 0, 42, Z1 - 3, Z1, walL, wal, walD);
+        box(A1 - 4, A1, 0, 44, Z0, Z1, walL, wal, walD);
+        box(A0 - 2, A1 + 2, 0, 46, Z1, Z1 + 4, walL, wal, walD); box(A0 - 4, A1 + 4, 0, 48, Z1 + 4, zT, shade(walL, 1.06), walL, wal);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE THREE-WAY MIRROR on the west wall (b 60..190, 190): the north wing (angled out from the wall), the middle glass flat on the wall, the
+       south wing; each its walnut frame, the glass, a gleam. One piece keyed at its middle ---- */
+    items.push({ a: 22, b: 125, z: 0, solids: [solid(0, 34, 60, 190, 190, 'mirror')], draw: () => {
+      const wing = (pA, pB, z0, z1) => { const [a0, b0] = pA, [a1, b1] = pB, ins = (q, t) => [a0 + (a1 - a0)*t, b0 + (b1 - b0)*t];
+        poly([P(a0, b0, z0), P(a1, b1, z0), P(a1, b1, z1), P(a0, b0, z1)], wal, walS, 0.8);
+        const [i0a, i0b] = ins(0, 0.08), [i1a, i1b] = ins(0, 0.92);
+        poly([P(i0a, i0b, z0 + 8), P(i1a, i1b, z0 + 8), P(i1a, i1b, z1 - 8), P(i0a, i0b, z1 - 8)], mirG);
+        const [g0a, g0b] = ins(0, 0.3), [g1a, g1b] = ins(0, 0.5); poly([P(g0a, g0b, z1 - 20), P(g1a, g1b, z1 - 30), P(g1a, g1b, z0 + 40), P(g0a, g0b, z0 + 30)], mirL); };
+      wing([2, 90], [32, 62], 12, 186);
+      box(0, 6, 90, 160, 0, 12, walL, wal, walD); S(6, 90, 160, 12, 190, wal); S(6.1, 94, 156, 18, 184, mirG);
+      poly([P(6.2, 104, 172), P(6.2, 120, 172), P(6.2, 140, 40), P(6.2, 124, 40)], mirL); box(0, 8, 88, 162, 186, 192, walL, wal, walD);
+      wing([2, 160], [32, 188], 12, 186); } });
+
+    /* ---- THE PATTERN RAIL on the west wall (b 230..400, 200): its two brackets and the rail; the cutter's card patterns hung on it north to south,
+       each a little further from the wall -- a coat's front, a back, a sleeve, a trouser leg -- in manila and brown, a hook through each, its name
+       pencilled on. One piece keyed at its middle ---- */
+    items.push({ a: 10, b: 315, z: 0, solids: [solid(0, 18, 230, 400, 200, 'pattern rail')], draw: () => {
+      for(const bb of [234, 396]) box(0, 14, bb - 2, bb + 2, 192, 198, walL, wal, walD);
+      tube(12, 230, 200, 12, 400, 200, 1.2, brass);
+      const shapes = [
+        [[0, 0], [30, 0], [34, -20], [30, -90], [6, -96], [0, -60]],            // (a coat's front)
+        [[0, 0], [36, 0], [38, -86], [-2, -86]],                                 // (a back)
+        [[4, 0], [26, 0], [30, -10], [22, -70], [8, -70], [0, -10]],            // (a sleeve)
+        [[2, 0], [28, 0], [26, -104], [6, -104]] ];                              // (a trouser leg)
+      for(let i = 0, b = 238; b < 380; b += 20, i++){ const sh = shapes[i % 4], aa = 3 + i*0.9, col = i % 2 ? paper : '#c8a878', top = 194 - (i % 3)*4;
+        tube(12, b + 14, 200, aa, b + 14, top + 2, 0.4, steelD);
+        poly(sh.map(([db, dz]) => P(aa, b + db, top + dz)), col, shade(col, 0.72), 0.7);
+        S(aa + 0.05, b + 6, b + 22, top - 30, top - 29, '#5a4a3a'); S(aa + 0.05, b + 8, b + 18, top - 36, top - 35, '#5a4a3a');
+        ball(aa + 0.1, b + 14, top - 3, 1.2, '#2a2420'); } } });
+
+    /* ---- THE STEAM PRESS against the west wall (a 24..120, b 446..496, 130): its treadles on Teo's side (north) first; the cabinet stand, the buck
+       (its padded lower plate) and the trousers laid on it; the head raised on its hinge; the column behind them with its gauge and the steam pipe;
+       one piece keyed at its middle (Teo north of it: its working side his, its column's back to the room) ---- */
+    items.push({ a: 72, b: 471, z: 0, solids: [solid(24, 120, 440, 496, 130, 'steam press')], draw: () => {
+      const pg = '#5e7a72', pgL = '#729088', pgD = '#4a6058';
+      for(const ta of [52, 92]) box(ta - 8, ta + 8, 440, 452, 0, 4, steelL, steel, steelD);
+      box(28, 116, 452, 496, 0, 70, pgL, pg, pgD); F(36, 108, 12, 60, pgD, null, 0, 496.1); faceCircle(72, 496.2, 36, 6, steelL, steelD, 0.6);
+      box(30, 114, 450, 478, 70, 76, steelL, steel, steelD); box(32, 112, 452, 476, 76, 84, '#ece6d8', '#d8d0c0', '#c4bcaa');
+      box(40, 108, 456, 472, 84, 86, '#3e4046', '#2e3036', '#24262a'); F(40, 108, 84, 86, '#3e4046', null, 0, 472.1);   // (the trousers on the buck)
+      poly([P(32, 478, 104), P(112, 478, 104), P(112, 452, 118), P(32, 452, 118)], steelL, steelD, 0.8);
+      poly([P(32, 452, 118), P(112, 452, 118), P(112, 452, 112), P(32, 452, 112)], steel);
+      box(60, 84, 476, 496, 76, 132, pgL, pg, pgD); tube(72, 486, 132, 72, 470, 116, 2.4, steelD);
+      faceCircle(72, 496.2, 112, 7, '#f4f0e6', steelD, 1); poly([P(72, 496.3, 112), P(76, 496.3, 116), P(76.6, 496.3, 115.4)], '#8a2a2a');
+      tube(84, 486, 120, 118, 486, 120, 1.6, steel); tube(118, 486, 120, 118, 486, 70, 1.6, steel); } });
+
+    /* ---- THE CUTTING BOARD (a 130..330, b 250..316, 86): the far legs, the shelf with bolts of suiting lying on it, the near legs, the ash top. In
+       runs keyed down its middle (Aurelio north of it); on it, each its own piece: the navy wool under its paper pattern and chalk lines with its
+       pins, the shears and the chalk, the square and the coiled tape ---- */
+    { const A0 = 130, A1 = 330, B0 = 250, B1 = 316, zT = 86, BM = (B0 + B1)/2, RUN = 40;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'cutting board')], () => {
+        for(const la of [A0 + 4, A1 - 12]) box(la, la + 8, B0 + 4, B0 + 12, 0, zT - 8, ashL, ash, ashD);
+        box(A0 + 4, A1 - 4, B0 + 12, B1 - 12, 16, 20, ashL, ash, ashD);
+        for(let k = 0, a = A0 + 20; a < A1 - 40; a += 36, k++){ const c = ['#23324a', '#6a6e74', '#3e4046', '#6a4a2e', '#4a5a6a'][k % 5];
+          box(a, a + 30, B0 + 16, B0 + 30, 20, 30, shade(c, 1.12), c, shade(c, 0.85)); box(a + 2, a + 32, B0 + 32, B0 + 46, 20, 30, shade(c, 1.2), shade(c, 1.05), shade(c, 0.9)); }
+        for(const la of [A0 + 4, A1 - 12]) box(la, la + 8, B1 - 12, B1 - 4, 0, zT - 8, ashL, ash, ashD);
+        box(A0, A1, B0, B1, zT - 8, zT, ashL, ash, ashD);
+        F(A0 + 10, A1 - 10, zT - 5, zT - 3, brass, null, 0, B1 + 0.1);
+      }, { pad: 5, run: RUN, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the navy wool laid out, its edge; the paper pattern on it (a coat's front), the chalk line round it, the pins */
+      on(200, [144, 256, 256, 310, zT + 2], () => { box(144, 256, 256, 310, zT, zT + 1.2, navyL, navy, navyD);
+        const pat = [[156, 262], [204, 262], [212, 280], [206, 304], [164, 304], [152, 286]];
+        poly(pat.map(([a, b]) => P(a, b, zT + 1.4)), paper, paperD, 0.6);
+        poly([[214, 264], [248, 264], [250, 306], [216, 306]].map(([a, b]) => P(a, b, zT + 1.3)), null, chalk, 0.8);
+        for(const [a, b] of [[160, 266], [200, 266], [208, 290], [168, 300], [230, 270], [240, 300]]) ball(a, b, zT + 2, 0.7, '#c84a3a'); });
+      /* the shears lying open, the tailor's chalk */
+      on(276, [262, 292, 262, 304, zT + 2], () => { poly([P(264, 270, zT + 0.6), P(288, 296, zT + 0.6), P(286, 298, zT + 0.6), P(262, 272, zT + 0.6)], steelL, steelD, 0.6);
+        poly([P(266, 296, zT + 0.8), P(290, 270, zT + 0.8), P(292, 272, zT + 0.8), P(268, 298, zT + 0.8)], steel, steelD, 0.6);
+        plateCircle(264, 298, zT + 1, 3.4, ink); plateCircle(264, 270, zT + 1, 3.4, ink);
+        box(280, 290, 300, 306, zT, zT + 2, '#e8eef4', '#c8d4e0', '#a8b8c8'); });
+      /* the tailor's square and the tape measure coiled */
+      on(312, [298, 326, 258, 308, zT + 3], () => { box(300, 304, 260, 306, zT, zT + 0.8, '#e8d8a8', '#c8b888', '#a89868'); box(300, 324, 302, 306, zT, zT + 0.8, '#e8d8a8', '#c8b888', '#a89868');
+        cyl(314, 276, zT, zT + 2.4, 7, '#d8c070', '#e8d890'); cyl(314, 276, zT + 2.4, zT + 2.6, 3, '#c8b060'); tube(314, 283, zT + 0.6, 322, 296, zT + 0.6, 1.2, '#e8d890'); });
+    }
+
+    /* ---- TWO TAILOR'S DUMMIES at the east side (352, 160) and (352, 250): each its castor base (the far feet first), the turned pole, the torso
+       in what it wears -- a grey jacket only basted, its tacking in white and a chalked pocket, one sleeve not yet set; a navy waistcoat over a
+       shirt's front, brass buttons -- the shoulders, the neck and its knob. Keyed at their middles ---- */
+    const dummy = (a, b, kind) => items.push({ a, b, z: 0, solids: [{ name: 'dummy', c: [a, b], r: 22, h: 150 }], draw: () => {
+      tube(a, b, 8, a - 12, b - 12, 2, 1.6, walD); tube(a, b, 8, a + 14, b - 6, 2, 1.6, walD);
+      cyl(a, b, 2, 10, 4, walD, wal); cyl(a, b, 10, 86, 1.8, brassD, brass);
+      tube(a, b, 8, a - 4, b + 15, 2, 1.6, wal); ball(a - 4, b + 15, 1.6, 2, ink);
+      if(kind === 'jacket'){ const c = '#6a6e74';
+        tube(a - 15, b + 1, 134, a - 18, b + 3, 92, 4.6, shade(c, 0.9));                                                                       // (the west sleeve, set: the far arm before the torso)
+        frust(a, b, 80, 128, 15, 17, c); frust(a, b, 128, 140, 17, 8, c, shade(c, 1.12));
+        poly([P(a - 6, b + 17, 138), P(a, b + 17.6, 108), P(a + 6, b + 17, 138)], '#e8e4da');                                                    // (the lapels' V, open)
+        for(let z = 84; z < 136; z += 5) tube(a + 7, b + 16.4, z, a + 7, b + 16.4, z + 2.4, 0.4, chalk);                                       // (the tacking down its front)
+        for(let t = -0.8; t < 0.9; t += 0.25) tube(a + Math.sin(t)*16.6, b + Math.cos(t)*16.6, 128, a + Math.sin(t + 0.12)*16.6, b + Math.cos(t + 0.12)*16.6, 128, 0.4, chalk);
+        poly([P(a + 4, b + 16.8, 98), P(a + 12, b + 15.2, 98), P(a + 12, b + 15.2, 97), P(a + 4, b + 16.8, 97)], chalk);                       // (a chalked pocket)
+        plateCircle(a + 16, b + 2, 134, 5, shade(c, 0.6)); }                                                                                    // (the east armhole, the sleeve not yet set)
+      else { frust(a, b, 80, 128, 14, 16, '#f4f2ec'); frust(a, b, 128, 140, 16, 7.5, '#f4f2ec', '#ffffff');
+        frust(a, b, 86, 124, 14.6, 16.4, navy); poly([P(a - 7, b + 16.5, 124.4), P(a, b + 15.2, 100), P(a + 7, b + 16.5, 124.4)], '#f4f2ec');
+        for(const z of [92, 99, 106, 113]) ball(a, b + 15.4 + (z - 92)*0.04, z, 0.9, brassL);
+        poly([P(a - 1.6, b + 16.6, 126), P(a + 1.6, b + 16.6, 126), P(a + 1, b + 16, 112), P(a - 1, b + 16, 112)], '#8a2a2a'); }            // (a tie)
+      cyl(a, b, 140, 148, 3.6, '#e8dcc4', '#f2e6d0'); ball(a, b, 151, 3.4, walD); } });
+    dummy(352, 160, 'jacket'); dummy(352, 250, 'waistcoat');
+
+    /* ---- THE CLUB CHAIR (a 320..380, b 320..376, facing south): its back legs, the back, the west arm, the seat and its cushion, the east arm, the
+       front legs; its own piece. THE SWATCH TABLE in front of it (a 330..380, b 396..436, 58): its far legs, the near legs, the top, the swatch
+       books on it -- one shut, one open fanned; its own piece ---- */
+    items.push({ a: 350, b: 376, z: 0, solids: [solid(320, 380, 320, 376, 90, 'club chair')], draw: () => {
+      for(const la of [324, 376]) box(la - 2, la + 2, 322, 326, 0, 10, walL, wal, walD);
+      for(const la of [324, 376]) box(la - 2, la + 2, 370, 374, 0, 10, walL, wal, walD);   // (the front legs under the arms: before them)
+      box(322, 378, 320, 334, 10, 86, oxL, ox, oxD); for(let a = 328; a < 374; a += 8) ball(a, 334.2, 72, 0.9, oxD);
+      box(320, 334, 334, 374, 10, 58, oxL, ox, oxD); box(319, 335, 334, 376, 58, 64, shade(oxL, 1.06), oxL, ox);
+      box(334, 366, 334, 374, 10, 40, oxL, ox, oxD); box(335, 365, 336, 372, 40, 48, shade(oxL, 1.08), oxL, ox);
+      box(366, 380, 334, 374, 10, 58, oxL, ox, oxD); box(365, 381, 334, 376, 58, 64, shade(oxL, 1.06), oxL, ox); } });
+    items.push({ a: 355, b: 436, z: 0, solids: [solid(330, 380, 396, 436, 70, 'swatch table')], draw: () => {
+      for(const la of [334, 376]) box(la - 2, la + 2, 398, 402, 0, 54, walL, wal, walD);
+      for(const la of [334, 376]) box(la - 2, la + 2, 430, 434, 0, 54, walL, wal, walD);
+      box(330, 380, 396, 436, 54, 58, walL, wal, walD);
+      box(336, 356, 402, 430, 58, 64, navyL, navy, navyD); box(337, 355, 403, 429, 64, 65, '#e8e4da', '#d8d4ca', '#c8c4ba');
+      for(let k = 0; k < 6; k++){ const c = ['#23324a', '#6a6e74', '#6a4a2e', '#3e4046', '#4a5a6a', '#8a8478'][k]; box(360 + k*2.4, 372 + k*2.4, 404 + k*3, 418 + k*3, 58 + k*0.8, 59 + k*0.8, shade(c, 1.12), c, shade(c, 0.85)); } } });
+
+    /* ---- THE COUNTER (a 160..340, b 568..616, 96): walnut, its back half solid on Rosa's side (north), a glazed case on the customers' (south) --
+       its velvet back, rolled ties and cufflinks on a felt bed, the glass front and east end, the corner posts -- the top. In runs of 30 keyed down
+       its middle line; on it, each its own piece: the order book, the swatch bunch, the till (its keys to her) ---- */
+    { const A0 = 160, A1 = 340, B0 = 568, B1 = 616, zT = 96, BM = (B0 + B1)/2, RUN = 30;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, 8, walS, walD, walS);
+        box(A0, A1, B0, B0 + 22, 8, zT - 6, walL, wal, walD);
+        box(A0, A1, B0 + 22, B1, 8, 44, walL, wal, walD);
+        for(let a = A0 + 8; a + 30 <= A1 - 6; a += 37){ F(a, a + 30, 14, 38, walL, null, 0, B1 + 0.2); F(a, a + 30, 14, 16, walS, null, 0, B1 + 0.3); }
+        F(A0 + 2, A1 - 2, 44, zT - 6, '#3a2430', null, 0, B0 + 22.1);
+        T(A0 + 2, A1 - 2, B0 + 22, B1 - 2, 44.1, '#2e3e36');
+        for(const [rb, off] of [[B0 + 30, 0], [B0 + 42, 9]]) for(let a = A0 + 12 + off, i = 0; a < A1 - 10; a += 18, i++){ const c = ['#8a2a2a', '#23324a', '#c9a24a', '#3e6a4a', '#6a4a8a', '#a8b8c8'][(i + off) % 6];
+          if((i + (off ? 1 : 0)) % 3 === 2){ ball(a - 2, rb, 45.4, 1.4, goldL); ball(a + 2, rb, 45.4, 1.4, goldL); continue; }
+          cyl(a, rb, 44.1, 49, 4.4, c, shade(c, 1.15)); plateCircle(a, rb, 49, 1.6, shade(c, 0.75)); }
+        F(A0 + 2, A1 - 2, 44, zT - 6, glassF, null, 0, B1); S(A1, B0 + 22, B1, 44, zT - 6, glassS);
+        for(let a = A0 + 20; a < A1; a += 50) poly([P(a, B1 + 0.1, zT - 12), P(a + 12, B1 + 0.1, 50)], null, 'rgba(255,255,255,.35)', 1);
+        tube(A0 + 1, B1 - 1, 44, A0 + 1, B1 - 1, zT - 6, 1.1, walD); tube(A1 - 1, B1 - 1, 44, A1 - 1, B1 - 1, zT - 6, 1.1, walD); tube(A1 - 1, B0 + 23, 44, A1 - 1, B0 + 23, zT - 6, 1.1, walD);
+        box(A0 - 2, A1 + 2, B0 - 2, B1 + 2, zT - 6, zT, walL, wal, walD); T(A0 + 4, A1 - 4, B0 + 26, B1 - 4, zT + 0.05, 'rgba(200,222,228,.30)');
+      }, { pad: 5, run: RUN, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the order book, open: its boards, the pages, the ruled lines, a swatch pinned to one, a pencil */
+      on(196, [178, 214, 578, 606, zT + 4], () => { box(178, 214, 578, 606, zT, zT + 1.4, navyD, navy, '#141e2c'); box(180, 212, 579, 605, zT + 1.4, zT + 2.8, '#f0e8d0', '#e0d6ba', '#d0c4a6'); T(195.6, 196.4, 579, 605, zT + 2.9, '#a89a80');
+        for(let b = 583; b < 603; b += 3) T(182, 194, b, b + 0.4, zT + 2.9, '#9aa4b0'); T(200, 210, 584, 594, zT + 3, '#6a6e74'); ball(205, 585, zT + 3.3, 0.6, '#c84a3a');
+        tube(184, 602, zT + 3.4, 206, 600, zT + 3.4, 0.6, '#d8a830'); });
+      /* the swatch bunch: cloth cards on a ring, fanned */
+      on(246, [230, 262, 578, 606, zT + 8], () => { for(let k = 0; k < 7; k++){ const c = ['#23324a', '#6a6e74', '#3e4046', '#6a4a2e', '#4a5a6a', '#8a8478', '#2a2a30'][k];
+          box(232 + k*2.6, 254 + k*1.2, 580 + k*1.8, 594 + k*1.8, zT + k*1.1, zT + k*1.1 + 1, shade(c, 1.14), c, shade(c, 0.84)); } ball(234, 584, zT + 8, 1.4, brassL); });
+      /* THE TILL: its base, the keys sloping to Rosa (north: we see the back of it), the drawer's front to her, the display over it, the paper roll */
+      on(306, [288, 324, 576, 608, zT + 30], () => { box(290, 322, 578, 606, zT, zT + 10, '#2e3036', '#24262a', '#1a1c20');
+        poly([P(290, 578, zT + 10), P(322, 578, zT + 10), P(322, 594, zT + 20), P(290, 594, zT + 20)], '#3a3c42');
+        box(290, 322, 594, 606, zT + 10, zT + 22, '#2e3036', '#24262a', '#1a1c20'); F(296, 316, zT + 12, zT + 20, '#3a3c42', null, 0, 606.1);
+        box(298, 314, 596, 604, zT + 22, zT + 28, '#2e3036', '#24262a', '#1a1c20'); cyl(318, 600, zT + 22, zT + 28, 3.4, '#f4f2ec', '#ffffff'); });
+    }
+
+    /* (its door is the shop's: the door kit's leaf, from in here a half door cut to the front wall's height, swung live) */
+    walkinStaffSolids(items, MT_IN.name);
+    depthSort(items);
+  }
+},
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -92772,6 +93253,11 @@ function houseCanopy(fn){
 },
 {
   name:'Marina Tailors', xh: 172, base:'Tailor', hood:'The Flats', edited:true, sc:1.3, ww:170, head:'Narrow bay, bracket clock, mannequins',
+  signOverDoor: { a0: 72, a1: 104, b: 4 },   // (the fascia's clock over the doorway queued on its own after the door's leaf: part 'sign')
+  see: true,   // (a walk-in: its door's lights show the tailor's, MT_IN -- W11)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (MT_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 170, -276, 0), h: 172,
+         opens: [{ name: 'doorway', poly: volRect(62, 142, -90, 2), walk: true }] },
   tags:['narrow unit','bracket clock','turned mannequins','half canopy','carved parapet'],
   desc:'The clock face lies in the plane of its own bracket rather than facing the screen, and the mannequins are turned cylinders on stands with rounded heads.',
   draw(p){
@@ -92779,6 +93265,27 @@ function houseCanopy(fn){
        Marina Tailors. Plum goes navy; the gold stays.
        Geometry untouched: every edit is a colour. */
     const wall = '#2c4a6b', trim = '#d8c48a', H = 172, WW = 170;
+    /* THE CLOCK (see below, where the fascia is set out): drawn here as one, so that in the game it is its own piece after the door's live
+       leaf (signOverDoor, part 'sign') -- it hangs over the doorway; the shop's image (part 'body') has the rest */
+    const clock = () => {
+      const clA = 87.6, clB = 1.6, clZ = 133, clR = 12;
+      faceCircle(clA, clB, clZ, clR+2, shade(trim,.55));           // bezel
+      faceCircle(clA, clB+0.4, clZ, clR, '#f2ece0');
+      for(let i=0;i<12;i++){                                       // hour marks
+        const t = i*Math.PI/6, r0 = clR*0.84, r1 = clR*0.97;
+        poly([P(clA+r0*Math.sin(t)-0.7, clB+0.8, clZ+r0*Math.cos(t)),
+              P(clA+r1*Math.sin(t)-0.7, clB+0.8, clZ+r1*Math.cos(t)),
+              P(clA+r1*Math.sin(t)+0.7, clB+0.8, clZ+r1*Math.cos(t)),
+              P(clA+r0*Math.sin(t)+0.7, clB+0.8, clZ+r0*Math.cos(t))], shade(trim,.5));
+      }
+      faceT(clA, clB+1.0, clZ, clR);
+      ctx.strokeStyle='#3a3327'; ctx.lineWidth=2/(clR*K); ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,0.58); ctx.stroke();      // hour hand
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0.44,-0.6); ctx.stroke();   // minute hand
+      ctx.lineCap='butt'; ctx.restore();
+      ball(clA, clB+1.2, clZ, 1.5, shade(trim,.45));               // centre boss
+    };
+    if(state.part === 'sign'){ clock(); return; }
     body(wall, trim, H, WW);
     roofDeck(0, WW, -D, 0, H+0.4, null, null, '#243850');   // Flats roof, over body's trim-coloured plate
     slab(0,WW, H, H+8, -1, -12, shade(wall,.7));
@@ -92795,21 +93302,26 @@ function houseCanopy(fn){
        so the pier on the other side comes out at 4.76 -- the same 4.8
        the grocer and the noodle bar settled on. The two mannequins at
        26 and 66 have far faces on 74, still inside the shorter window. */
-    F(10, 72, 22, 116, '#8a94a8', trim, 3);
+    /* (2026-12-01, the walk-in: the window drawn in to a 10..54 -- the door kit's leaf 80 across (a 62..142) and its frame clear it -- and its two
+       mannequins with it, slimmer, at 21 and 43) */
+    F(10, 54, 22, 116, '#8a94a8', trim, 3);
     if(state.props){
       for(let i=0;i<2;i++){
         /* the window lost 20 units when the door moved for its corner
            pier, and at 26/66 the second mannequin's screen span reached
            78 -- flush with the new window edge, so it read as standing
            on the pier. 24/58 puts its far side on 70, 8 clear. */
-        const ma = 24+i*34, mb = -4;
-        cyl(ma, mb, 26, 34, 4, '#8a8272');                     // stand
-        cyl(ma, mb, 34, 86, 8, ['#d8c48a','#c2807e'][i]);      // torso
-        cyl(ma, mb, 86, 92, 5, ['#d8c48a','#c2807e'][i]);
-        ball(ma, mb, 98, 6, '#e8ddc8');
+        const ma = 21+i*22, mb = -4;
+        cyl(ma, mb, 26, 34, 3.4, '#8a8272');                   // stand
+        cyl(ma, mb, 34, 86, 6.4, ['#d8c48a','#c2807e'][i]);    // torso
+        cyl(ma, mb, 86, 92, 4, ['#d8c48a','#c2807e'][i]);
+        ball(ma, mb, 97, 5, '#e8ddc8');
       }
     }
-    shopDoor(119.88, wall, trim, 'rgba(138,148,168,.6)', WW);
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in a deep navy, 80 across (a 62..142) where the old 66 stood at 86.8..152.9 -- in to
+       142 so the room's south wall (30 inside the shop's end, a 147) stands clear of it -- its face 'six', six small lights over a raised panel,
+       the tailor's room seen through them; a walk-in's (see), its opening a hole onto the room, its leaf live, swinging in */
+    shopDoor(102, wall, '#1e3450', 'rgba(138,148,168,.45)', WW, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,186,206,.40)', look: 'six' });
     /* THE SIGN BAND'S END RETURN WAS ON THE CORNER. It ran 6..164 at
        b -1..-9, and a slab at negative b projects RIGHT on screen by
        its own depth, so its return landed on screen-a 173 against a 170
@@ -92855,9 +93367,10 @@ function houseCanopy(fn){
        74, so it stops 2 clear instead of clipping the clock's lower
        left; the window follows it and the pier to the door goes to
        10.76 */
-    poly([P(8,0,118),P(72,0,118),P(72,24,100),P(8,24,100)], trim);
-    poly([P(8,24,100),P(72,24,100),P(72,24,92),P(8,24,92)], shade(trim,.7));
-    poly([P(72,0,118),P(72,24,100),P(72,24,92),P(72,0,110)], shade(wall,.6));
+    /* (2026-12-01, the walk-in: the awning drawn in with its window to 8..56, clear of the door's frame at 58) */
+    poly([P(8,0,118),P(56,0,118),P(56,24,100),P(8,24,100)], trim);
+    poly([P(8,24,100),P(56,24,100),P(56,24,92),P(8,24,92)], shade(trim,.7));
+    poly([P(56,0,118),P(56,24,100),P(56,24,92),P(56,0,110)], shade(wall,.6));
     /* ================= THE CLOCK =================
        Two faults, and neither was about where it sat.
 
@@ -92876,22 +93389,7 @@ function houseCanopy(fn){
        proud at b 1.6 against a band whose face is at -1, so it reads as
        fixed to the fascia rather than painted on it, and the name runs
        either side of it instead of behind it. */
-    const clA = 87.6, clB = 1.6, clZ = 133, clR = 12;
-    faceCircle(clA, clB, clZ, clR+2, shade(trim,.55));           // bezel
-    faceCircle(clA, clB+0.4, clZ, clR, '#f2ece0');
-    for(let i=0;i<12;i++){                                       // hour marks
-      const t = i*Math.PI/6, r0 = clR*0.84, r1 = clR*0.97;
-      poly([P(clA+r0*Math.sin(t)-0.7, clB+0.8, clZ+r0*Math.cos(t)),
-            P(clA+r1*Math.sin(t)-0.7, clB+0.8, clZ+r1*Math.cos(t)),
-            P(clA+r1*Math.sin(t)+0.7, clB+0.8, clZ+r1*Math.cos(t)),
-            P(clA+r0*Math.sin(t)+0.7, clB+0.8, clZ+r0*Math.cos(t))], shade(trim,.5));
-    }
-    faceT(clA, clB+1.0, clZ, clR);
-    ctx.strokeStyle='#3a3327'; ctx.lineWidth=2/(clR*K); ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,0.58); ctx.stroke();      // hour hand
-    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0.44,-0.6); ctx.stroke();   // minute hand
-    ctx.lineCap='butt'; ctx.restore();
-    ball(clA, clB+1.2, clZ, 1.5, shade(trim,.45));               // centre boss
+    if(state.part !== 'body') clock();   // (over the doorway: its own piece in the game, after the door's leaf -- signOverDoor)
     if(state.roof) box(WW*0.28,WW*0.56,-140,-100,H,H+20,'#9aa0a6','#7d838a','#6a7076');
     kerb(p,'none');
   },
