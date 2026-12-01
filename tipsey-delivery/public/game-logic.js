@@ -2226,7 +2226,10 @@ function gdBuildOf(id){
   return GD_BUILD_OF.get(id);
 }
 function gideonParts(){
-  const P = GD_LIVE || {}, D = GD_DEFAULT, MP = GD_PALETTE[P.frame], pick = k => P[k] == null ? (MP && MP[k] != null ? MP[k] : D[k]) : P[k];   // (a maker's own paint under his picks: GD_PALETTE)
+  /* (a maker's own paint under his picks: GD_PALETTE. Once a shell of his own is on -- a skin, or a Shell pick -- the maker's colours give way to his
+     (joints, hands, ears, band, shoes, screen: a skin's red with Noggin's blue joints clashed -- Sir, 2026-12-01, "can he accept the skins?"); its shapes stay) */
+  const GD_SHAPEKEYS = { earStyle: 1, packStyle: 1, finish: 1, shell2: 1 };
+  const P = GD_LIVE || {}, D = GD_DEFAULT, MP = GD_PALETTE[P.frame], own = P.shell != null, pick = k => P[k] == null ? (MP && MP[k] != null && (!own || GD_SHAPEKEYS[k]) ? MP[k] : D[k]) : P[k];
   const sh = gdHex('shell', pick('shell')), fin = pick('finish');
   let shell = pick('shell') === 'white' ? { c: 0xeef0f2, dk: 0xc9ced3 } : { c: sh, dk: gdDk(sh, 0.82) };
   if(fin === 'matte'){ const c = gdMix(sh, 0x8a8d90, 0.2); shell = { c, dk: gdDk(c, 0.92) }; }                                              // flat: little between its light and its shade
