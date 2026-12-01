@@ -2206,7 +2206,7 @@ const GD_HEAD = {
   barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
 };
 const GD_BODY = {
-  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 1.0, fore: 1.35, knee: 1.15, flare: 1.75 } },   // (thighs flaring wide to the hip from the knee: muscular)
+  ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 0.95, fore: 1.35, knee: 1.15, flare: 1.35, roundTop: true } },   // (thighs flaring wide to the hip from the knee: muscular)
   silkline: { torso: { hip: 0.92, waist: 0.84, chest: 0.98 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.9 } },
   noggin:   { round: true, torso: { hip: 1.06, waist: 1.0, chest: 0.9 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.92 } },
   barrel:   { torso: { hip: 0.7, waist: 0.86, chest: 1.08 },   // (one straight taper, broad shoulders to a narrow bottom, as drawn: no waist and hip flare -- Sir, 2026-12-01)
@@ -140685,7 +140685,8 @@ class WorldScene extends Phaser.Scene {
 
         }
         if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].capsule){ const tb = ext(K, H, -5); ball(aC, tb, kneeW*lsT*0.94, kneeD*lsT*0.94, thighC.c, thighC.dk); limb(aC, tb, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, 1, 0); }   // (its thigh's round end above the knee ring)
-        else limb(aC, thighBot, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, LS && LS.flare ? LS.flare : 1.18, pros || RB ? 0 : 2);   // (LS.flare: a maker's thigh widening to the hip -- Ironclad's)
+        else { limb(aC, thighBot, H, kneeW*lsT, kneeD*lsT, thighC.c, thighC.dk, LS && LS.flare ? LS.flare : 1.18, pros || RB ? 0 : 2);   // (LS.flare: a maker's thigh widening to the hip -- Ironclad's)
+          if(LS && LS.roundTop){ const wt = kneeW*lsT*(LS.flare || 1); ball(aC, H, wt*1.02, kneeD*lsT*(LS.flare || 1)*1.02, thighC.c, thighC.dk); } }   // (its top rounded over -- Sir, 2026-12-01)
         if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].ribs){ const rib = (P0, P1, w) => { for(const u of [0.22, 0.42, 0.62, 0.82]){ const a0 = [P0[0] + (P1[0] - P0[0])*(u - 0.025), P0[1] + (P1[1] - P0[1])*(u - 0.025)], a1 = [P0[0] + (P1[0] - P0[0])*(u + 0.025), P0[1] + (P1[1] - P0[1])*(u + 0.025)];
             limb(aC, a0, a1, w*1.04, w*1.04, _pdk(thighC.c, 0.86), _pdk(thighC.dk, 0.86), 1, 0, false); } };   // (Silkline's knit: ribs round the leg)
           rib(ankle, shinTop, kneeW/1.15*lsS*1.08); rib(thighBot, H, kneeW*lsT*1.08); }   // (its knee end capped, as the shin's)
