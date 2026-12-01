@@ -134336,7 +134336,15 @@ class WorldScene extends Phaser.Scene {
     if(e === undefined){
       /* an x-rayed piece (_bcTint) paints past the budget: it is placed last,
          after the budget is spent, and drawn live it could not be tinted */
-      if(bc.budget <= 0 && this._bcTint == null && !this._bcForce){ bc.live++; return live(g); }
+      /* PAINTED, NOT DRAWN LIVE, ON THE VIEW (2026-12-01, Sir: "the lag is happening when he crosses certain points"): past the
+         budget a piece used to be drawn live -- every frame, as dear as painting it -- until a frame had budget for it; driving into
+         a street of them that was ~100 ms a frame for a second or more (live building draws ~9.7k on a 4,000-unit drive). One on or
+         near the view is painted now whatever the budget: its cost paid once. One further off is drawn live as before (it is about
+         to be skipped as off the view once painted, and the launch's far pieces never pile into one frame) */
+      if(bc.budget <= 0 && this._bcTint == null && !this._bcForce){
+        const m = 300;
+        if(AX < -m || AY < -m || AX > vw + m || AY > vh + m){ bc.live++; return live(g); }
+      }
       const t0 = performance.now();
       e = this.bcPaint(ax, ay, drawFn);
       const dt = performance.now() - t0;
