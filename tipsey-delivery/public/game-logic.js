@@ -148853,7 +148853,7 @@ class WorldScene extends Phaser.Scene {
           const m = Math.max(1, Math.ceil(span/(LOD ? 0.55 : 0.27)));
           for(let i = 0; i < m; i++){
             const u0 = i/m, u1 = (i + 1)/m, A0 = a0 + (a1 - a0)*u0, A1 = a0 + (a1 - a0)*u1, B0 = b0 + (b1 - b0)*u0, B1 = b0 + (b1 - b0)*u1, am = (A0 + A1 + B0 + B1)/4;
-            const th = PI/2 - am, c = Math.cos(th), s2 = Math.sin(th), nrm = a => sees3(Math.cos(PI/2 - a)/ax, Math.sin(PI/2 - a)/bx, 0), vis = seesE(c/ax, s2/bx, 0, o.eps == null ? 0.1 : o.eps) && nrm(A0) && nrm(A1) && nrm(B0) && nrm(B1);   // (all four corners toward the eye: nothing past the limb)
+            const th = PI/2 - am, c = Math.cos(th), s2 = Math.sin(th), nzv = o.nz ? o.nz((za + zb)/2) : 0, nrm = a => sees3(Math.cos(PI/2 - a)/ax, Math.sin(PI/2 - a)/bx, nzv), vis = seesE(c/ax, s2/bx, nzv, o.eps == null ? 0.1 : o.eps) && nrm(A0) && nrm(A1) && nrm(B0) && nrm(B1);   // (all four corners toward the eye: nothing past the limb)
             if(o.inside ? vis : !vis) continue;
             const t = Math.abs(c)/(Math.abs(c) + Math.abs(s2) + 1e-6);
             quad(grow([P(A0, za, lift), P(A1, za, lift), P(B1, zb, lift), P(B0, zb, lift)], 0.4), o.tone != null ? o.tone : Tn.steps[Math.round(t*8)], o.al);
@@ -148927,7 +148927,7 @@ class WorldScene extends Phaser.Scene {
         const disc = (an, z, rad, col, lift, al) => { if(hSeen(an)) patch(hP, ell(an, z, rad/ar, rad, 20, 2), col, lift, al); };
         const ring = (an, z, r0, r1, col, lift) => { if(!hSeen(an)) return; const o = ell(an, z, r1/ar, r1, 24, 2), i = ell(an, z, r0/ar, r0, 24, 2); for(let k = 0; k < 24; k++){ const j = (k + 1) % 24; patch(hP, [o[k], o[j], i[j], i[k]], col, lift); } };
         if(FT === 'shield'){ const W = 0.7, zA = hz0 + (hz1 - hz0)*0.3, zB = hz1, zc = zA + (zB - zA)*0.45, wP = z => z >= zc ? Math.min(1.6, W/Math.max(0.2, hk(z))) : W*Math.pow(Math.max(0, 1 - Math.pow((zc - z)/(zc - zA), 2.3)), 1/2.3);   // (Silkline: a dark shield, rounded at the chin, a narrow band up the face and on over the crown -- Sir, 2026-12-01)
-          hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3 });
+          hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3, nz: z => Math.max(0, -r*(hk(z + 0.2) - hk(z - 0.2))/0.4) });   // (o.nz: the dome's faces tilt up, seen from above past the side's limb -- they had been dropped: Sir, 2026-12-01)
           if(sees3(0, 0, 1)){ const kt = hk(hz1), Wt = Math.min(1.6, W/Math.max(0.2, kt)), pts = [];   // (on over the top of the head: the lid's front edge, back past the middle)
             for(let k = 0; k <= 10; k++){ const q = sp(r*kt*hx + 0.6, r*kt*hy + 0.6, -Wt + 2*Wt*k/10, 0); pts.push(Gf(q[0], q[1], hz1 + 0.3)); }
             const qe = sp(r*kt*hx + 0.6, r*kt*hy + 0.6, Wt, 0); for(let k = 0; k <= 6; k++){ const t = k/6; pts.push(Gf(qe[0]*(1 - 2*t), -r*kt*hy*(0.1 + 0.6*Math.sin(Math.PI*t)), hz1 + 0.3)); }
