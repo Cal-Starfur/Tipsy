@@ -134083,14 +134083,24 @@ class WorldScene extends Phaser.Scene {
       ln([w(fx0, fy0, .5), w(fx1, fy0, .5)], JNT); ln([w(fx0, fy1, .5), w(fx1, fy1, .5)], JNT);
       /* the circle: concentric courses from the island out to the ring's
          channel, each cut into flags about FD long */
-      const IR = 160, P = (rr, t, h) => w(c.x + Math.cos(t)*rr, c.y + Math.sin(t)*rr, h);
+      /* (Sir, 2026-12-01: "why do these tiles look so bad in the round about?" -- each flag was a chord, and the courses' counts
+         differ, so dark wedges of the asphalt under them showed between the courses; and three tones at random read blotchy.
+         Now: the ring laid whole in the stone first, each flag following the curve (its arcs in steps), the tones close, and a
+         joint round every course as well as across each flag) */
+      const IR = 160, P = (rr, t, h) => w(c.x + Math.cos(t)*rr, c.y + Math.sin(t)*rr, h), TAU = 2*Math.PI;
+      const RING = [0xd3bf9b, 0xcfba96, 0xd6c3a0];
+      { const N = 96; for(let j = 0; j < N; j++){ const t0 = j/N*TAU, t1 = (j + 1)/N*TAU;
+          qd([P(IR, t0, .44), P(IR, t1, .44), P(c.r, t1, .44), P(c.r, t0, .44)], RING[0]); } }
+      const arcPts = (rr, t0, t1, m, h) => Array.from({ length: m + 1 }, (_, k) => P(rr, t0 + (t1 - t0)*k/m, h));
       for(let i = 0, r0 = IR; r0 < c.r - 0.5; i++, r0 += 46){
-        const r1 = Math.min(r0 + 46, c.r), n = Math.max(12, Math.round(2*Math.PI*(r0 + r1)/2 / FD)), off = (i & 1) ? 0.5 : 0;
+        const r1 = Math.min(r0 + 46, c.r), n = Math.max(12, Math.round(TAU*(r0 + r1)/2 / FD)), off = (i & 1) ? 0.5 : 0, m = 4;
         for(let j = 0; j < n; j++){
-          const t0 = (j + off)/n*2*Math.PI, t1 = (j + 1 + off)/n*2*Math.PI;
-          qd([P(r0, t0, .45), P(r0, t1, .45), P(r1, t1, .45), P(r1, t0, .45)], FIELD[(i*5 + j*3 + (j >> 2)) % 3]);
-          ln([P(r0, t0, .5), P(r1, t0, .5)], JNT);
+          const t0 = (j + off)/n*TAU, t1 = (j + 1 + off)/n*TAU;
+          const tone = RING[natHash(((i*131 + j*977) ^ 0x5eed) >>> 0) < 0.6 ? 0 : (i + j) % 2 ? 1 : 2];
+          qd(arcPts(r0, t0, t1, m, .45).concat(arcPts(r1, t1, t0, m, .45)), tone);
+          ln([P(r0, t0, .5), P(r1, t0, .5)], JNT);                                     // the joint across it
         }
+        if(i > 0){ const N = Math.max(24, Math.round(TAU*r0/40)); for(let j = 0; j < N; j++) ln([P(r0, j/N*TAU, .5), P(r0, (j + 1)/N*TAU, .5)], JNT); }   // the joint round the course
       }
       /* the island: lawn again, inside a low stone kerb */
       { const N = 28, ring = (rr, h) => Array.from({ length:N }, (_, j) => P(rr, j/N*2*Math.PI, h));
