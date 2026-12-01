@@ -149,7 +149,7 @@ graph LR
 - [?] `wi-tidewater-wine-merchant` Walk-in interior: Tidewater Wine Merchant (block 7,5 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=22482,17626&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-sandpiper-frames` Walk-in interior: Sandpiper Frames (block 7,5 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=22482,17279&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-marina-travel` Walk-in interior: Marina Travel (block 7,5 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=22482,16973&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-low-tide-music` Walk-in interior: Low Tide Music (block 4,7 edge 0) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-low-tide-music` Walk-in interior: Low Tide Music (block 4,7 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=13479,22632&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-marina-office` Walk-in interior: Marina Office (block 4,7 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-cove-locksmith` Walk-in interior: Cove Locksmith (block 4,7 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-tidewater-co` Walk-in interior: Tidewater & Co. (block 4,7 edge 2) [docs/kits/walkin-shop-recipe.md]
