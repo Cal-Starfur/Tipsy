@@ -128410,7 +128410,7 @@ function parkLawnQueue(scene, t, queuePerson, layerFor){
   if(!parkLawnOn()) return;
   const grid = scene.route && scene.route.grid, now = scene.time.now, K = scene.K;
   const person = (gg, p, o) => scene.drawPersonHull(gg, p.x, p.y, 0, p.th - Math.PI/2, p.L.build, p.L.skin, p.L.shirt, p.L.pants, p.L.hair, p.L.shoe, 0, false, 0, 0, null, p.L.uniform, false, Object.assign({ dress: p.L.dress }, o || null));
-  for(const g of parkLawnGroups(grid)){
+  for(const g of scene.nearItems(parkLawnGroups(grid), scene.camBox())){   // (the groups near the view)
     if(!scene.visProp("people", g.x, g.y)) continue;
     const P = parkLawnPeople(g);
     if(g.kind === 'picnic'){
@@ -131552,6 +131552,32 @@ class WorldScene extends Phaser.Scene {
     this.tilt += amt;
   }
 
+  /* THE VIEW'S WORLD BOX (2026-12-01, building the frame's list): an axis box in the world that holds everything that could show --
+     the screen's diamond at heights 0..hMax, padded by pad world units and the bend's reach. A broad phase only: what it lets
+     through is still tested as before (visProp and the rest); what it drops could not have passed. Kept for the frame */
+  camBox(pad = 1200, hMax = 1200){
+    const k = this.camX + "|" + this.camY + "|" + this.camZ + "|" + this.K + "|" + this.vpW() + "|" + this.vpH() + "|" + pad + "|" + hMax;
+    if(this._camBoxK === k) return this._camBox;
+    const K = this.K, gw = this.vpW(), gh = this.vpH(), P = pad + (BEND.on ? BEND.amp*BLOCK*1.5 + 400 : 0);
+    const d0 = (0 - this.cx)/K - P, d1 = (gw - this.cx)/K + P;                                   // x - y about the camera
+    const s0 = 2*((0 - this.cy)/K + (0 - this.camZ)) - P, s1 = 2*((gh - this.cy)/K + (hMax - this.camZ)) + P;   // x + y about it
+    const b = { x0: this.camX + (s0 + d0)/2, x1: this.camX + (s1 + d1)/2, y0: this.camY + (s0 - d1)/2, y1: this.camY + (s1 - d0)/2 };
+    this._camBoxK = k; this._camBox = b;
+    return b;
+  }
+  /* the items of a still list (each with x, y) in the box, by a grid of cells built once per list */
+  nearItems(arr, box, cell = 2048){
+    if(!arr || !arr.length) return [];
+    const W = this._nearIdx || (this._nearIdx = new WeakMap());
+    let ix = W.get(arr);
+    if(!ix || ix.n !== arr.length){ ix = { n: arr.length, m: new Map() };
+      for(const it of arr){ const k = Math.floor(it.x/cell) + "," + Math.floor(it.y/cell); let l = ix.m.get(k); if(!l) ix.m.set(k, l = []); l.push(it); }
+      W.set(arr, ix); }
+    const out = [], i0 = Math.floor(box.x0/cell), i1 = Math.floor(box.x1/cell), j0 = Math.floor(box.y0/cell), j1 = Math.floor(box.y1/cell);
+    if((i1 - i0 + 1)*(j1 - j0 + 1) > ix.m.size) return arr;                                     // (a box over most of the list: all of it)
+    for(let i = i0; i <= i1; i++) for(let j = j0; j <= j1; j++){ const l = ix.m.get(i + "," + j); if(l) for(const it of l) out.push(it); }
+    return out;
+  }
   visProp(kind, wx, wy, wz = 0){                 // wz: standing on raised ground (Sierra Vista's terraces)
     const e = PROP_EXT[kind] || PROP_EXT._default;
     const p = this.W(wx, wy, wz), K = this.K, P = PROP_EXT_PAD, M = PROP_EXT_MIN;
@@ -134765,9 +134791,13 @@ class WorldScene extends Phaser.Scene {
     const list = boardwalkStrollers(grid);
     if(!list.length) return;
     const bx = this.botX, by = this.botY;
+    /* (one far from the view -- past the box by more than they can walk in a second -- is not worked out again for 0.8 s) */
+    const B = this.camBox();
     for(const p of list){
       if(p.knock) continue;                                                        // (knocked down: drawn as they fall, updateKnocks)
+      if(p._bwSkip > now) continue;
       const q = bwAt(p, now, bx, by);
+      if(q.x < B.x0 - 400 || q.x > B.x1 + 400 || q.y < B.y0 - 400 || q.y > B.y1 + 400){ p._bwSkip = now + 800; continue; }
       if(p._gh) q.moving = false;                                                  // (waiting for a garage car)
       if(!this.visProp("people", q.x, q.y, 0)) continue;
       vq.push({ depth: q.x + q.y, fn: (g, tt) => {
@@ -140115,7 +140145,7 @@ class WorldScene extends Phaser.Scene {
        hazards already. Post and head are queued separately so the head
        sorts on the spot it actually hangs over rather than on the pole's,
        a car's width back on the pavement. */
-    for(const sg of (r.signals || [])){
+    for(const sg of this.nearItems(r.signals, this.camBox())){   // (the ones near the view: ~3k tested a frame for 5 on screen, 2026-12-01)
       if(!this.visProp("signalpost", sg.x, sg.y)) continue;
       const sx = sg.x, sy = sg.y, sPost = sg.armF;
       const ad = DIRV[sg.armF];
