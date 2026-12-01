@@ -5478,7 +5478,16 @@ const WHEEL_POLISH = { wall: _pmix(CARC.wheel, CARC.hubFace, 0.3), lip: _pmix(CA
    (an obtuse bend, a raked screen's foot) is left */
 const CHAMFER = { min: 18, k: 0.11, max: 10, bev: 0.85, straight: -0.82 };
 const FLEET_OUTLINE = 0x30343d;   // Tipsey's stock outline, round the autonomous fleet's bodies (vehKit's outline)
-const TRAFFIC_SPRITE = { headings: 48, max: 480, spin: 5 };
+const TRAFFIC_SPRITE = { headings: 48, max: 480, spin: 5,
+  fine: 4, fineBudget: 2 };   // (view 3, through a turn: headings x fine steps round -- under 2 degrees, no tick -- painted within fineBudget ms a frame of its own; PERSON_SPRITE)
+/* PEOPLE AS SPRITES AT VIEW 3 (Sir, 2026-12-01: "view 3 people and cars ... cut down the lag"): measured, each person at view 3 was
+   ~2,250 draw commands live (nine shoppers ~20k, a third of the frame at spawn@3). Under PERSON_DRAW.lodK2 (view 3) a person is drawn
+   from an image, as a moving car is (TRAFFIC_SPRITE): one per look, heading (headings steps round, the bend's turn there folded in) and
+   step of the walk (phases steps of the stride; standing still, one), painted through the building cache's bcPaint the first time it is
+   needed and shared by everyone who looks the same. Live as before: views 1 and 2, a ghost, anything handed a draw of its own (a leash,
+   something held), a kick, a startle, faded or tinted, the cache off or its paint budget spent. ?psprite=0 turns it off */
+const PERSON_SPRITE = { on: new URLSearchParams(location.search).get("psprite") !== "0", headings: 32, phases: 12, max: 1200,
+  budget: 2 };   // ms a frame of painting new images, its own: taken from the building cache's, it starved the buildings into live draws
 /* a turning car's front wheels (see ITS FRONT WHEELS INTO A TURN): how far ahead its turn is read (ms), its wheelbase, gain (the
    true angle on the town's wide corners is ~7 degrees, unseen at its size: shown 2.5x), the most they steer (radians), and which way
    + is in the drawer's frame (+ turns them as the heading turns: checked drawn still, the wheels into the turn) */
@@ -143822,11 +143831,16 @@ class WorldScene extends Phaser.Scene {
       /* (a food truck at its pitch with its hatch at rest, shut or open, is as still as any: a sprite too, the hatch and who is at the
          wheel in its key -- it drew live all day, ~4,300 commands, Sir's iPhone 2026-11-27. Only the hatch moving is live) */
       const vr = p.data && !p.doorAt ? trafficVendRest(p.data, pcs) : null;
-      if(!p.parked && straight && trafficSpriteKind(pk) && (!p.data || vr)){
-        const sd = vr ? p.data : undefined, sk = vr ? vr : null;
+      /* (at view 3 through a turn too, from sprites a step of under 2 degrees apart: TRAFFIC_SPRITE.fine -- ~6,000 commands a car live) */
+      const fine = !straight && PERSON_SPRITE.on && this.K < PERSON_DRAW.lodK2;
+      /* (into a turn its front wheels steer, data.steer: through a turn at view 3 that is in the sprite's key, in 0.05 rad steps) */
+      const stq = fine && !vr && p.data && !p.doorAt && Object.keys(p.data).every(k => k === "cabin" || k === "steer") ? Math.round((p.data.steer || 0)*20)/20 : null;
+      if(!p.parked && (straight || fine) && trafficSpriteKind(pk) && (!p.data || vr || stq !== null)){
+        const sd = vr ? p.data : stq !== null ? Object.assign({}, p.data, { steer: stq }) : undefined,
+              sk = vr ? vr : stq !== null ? "s" + stq + (p.data.cabin ? "|d" + driverVariant(pcs) : "") : null;
         blockVQ.push({ depth: pdep, fn:(g,t)=>{
           { const zc = this.ghostCutAt(pk, pwx, pwy);   // (behind a building: its sprite and its ghost an image each, carGhost -- Sir 2026-12-01)
-            if((zc > 0 ? !pwz : true) && this.trafficSprite(pk, pwx, pwy, pwz, pf, pcs, pwp2, sd, sk)){ if(zc > 0) this.carGhost(pk, pwx, pwy, pwz, pf, pcs, sd, zc); return; } }
+            if((zc > 0 ? !pwz && !fine : true) && this.trafficSprite(pk, pwx, pwy, pwz, pf, pcs, pwp2, sd, sk, fine)){ if(zc > 0) this.carGhost(pk, pwx, pwy, pwz, pf, pcs, sd, zc); return; } }
           this.drawProp(layerFor(pwx,pwy), pk, pwx, pwy, t, pf, pwz, pwp2, pcs, sd || trafficDriverData(pk, pcs)); } });
         continue;
       }
@@ -144179,7 +144193,14 @@ class WorldScene extends Phaser.Scene {
             return W0.call(this, x + nx*(s2 - sd), y + ny*(s2 - sd), Math.max(0, z2)); };
         }
         /* the scooter (alone while they are off it), and them: going over, down, getting up, or lifting it */
-        this.drawScooterRider.call(me, layerFor(rx, ry), rx, ry, at.wp.z || 0, thW, build, sk, sh, pa, ha, so, riderBrand(rd.seed), tt, startle, moving && !roll ? at.trS*0.28 : null, noRider);
+        /* (at view 3, riding or the scooter alone, still: from an image, as the people are -- PERSON_SPRITE; ~2,700 commands each live. A
+           finish that shifts with the clock stays live) */
+        const rbr = riderBrand(rd.seed), rfin = rbr && rbr.tip && rbr.tip.finish;
+        if(!roll && !body && !lifter && !(startle > 0) && rfin !== 'chameleon' && rfin !== 'flake' && this.spriteOK(layerFor(rx, ry))
+           && (() => { const T = Math.PI*2, NP = PERSON_SPRITE.phases, w0 = at.trS*0.28, wi = moving ? Math.floor((((w0 % T) + T) % T)/T*NP) % NP : -1;   // (the wheels', a bike's pedals': in NP steps)
+                return this.spriteAt("rider|" + rd.seed + "|" + (noRider ? 1 : 0) + "|" + wi, rx, ry, at.wp.z || 0, thW,
+                  (gg, th) => this.drawScooterRider(gg, 0, 0, 0, th, build, sk, sh, pa, ha, so, rbr, tt, 0, wi >= 0 ? (wi + 0.5)*T/NP : null, noRider)); })()) return;
+        this.drawScooterRider.call(me, layerFor(rx, ry), rx, ry, at.wp.z || 0, thW, build, sk, sh, pa, ha, so, rbr, tt, startle, moving && !roll ? at.trS*0.28 : null, noRider);
         if(body) this.drawFallenHull(layerFor(rx, ry), rx, ry, at.wp.z || 0, thW, build, sk, sh, pa, ha, so, rd.fallSide || 1, rd.fallImp, body.down, body.off, body.rise, undefined, null, L.dress, rd.seed, body.land);
         if(lifter) this.drawPersonHull(layerFor(lifter.x, lifter.y), lifter.x, lifter.y, 0, lifter.th - Math.PI/2, build, sk, sh, pa, ha, so, 0, false, 0, 0, null, L.uniform, false, L.dress ? { dress: L.dress } : null);
       } });
@@ -152673,6 +152694,77 @@ class WorldScene extends Phaser.Scene {
      cover line ghosted a dog's walker wherever the dog's feet were in that band, whoever was near; and every ghost
      was the body drawn and then drawn again in teal. Now (PERSON_DRAW): culled off screen, hidden by what is drawn,
      ghosted only when they matter, and once */
+  /* ---------- PEOPLE AS SPRITES (PERSON_SPRITE): one person from its image, placed in the world's order; false: draw them live ---------- */
+  /* may what is drawn into g now be an image instead (view 3, the cache on, drawn into the world's own segment, whole and untinted)? */
+  spriteOK(g){
+    return PERSON_SPRITE.on && this._bcActive && !!this._bc && this.K < PERSON_DRAW.lodK2 && g === this.g && !((this._waK || 1) < 0.999) && this._bcAlpha == null && this._bcTint == null
+      && !this._personKick && !this._pTag && this._pLodFix == null && !this._mallKeep && !this._ballShade
+      && !Object.prototype.hasOwnProperty.call(this, "W");                            // (own W: a stand-in that rolls them over -- a rider knocked off)
+  }
+  /* key: what it is, never where; paint(gg, th): it drawn at the world's origin facing th. Turned to one of PERSON_SPRITE.headings with the
+     bend's turn at (ax, ay) folded in, and the ground's slope there in 2% steps (as trafficSprite); false: no image (the budget spent) */
+  spriteAt(key, ax, ay, z, thW, paint){
+    const PS = PERSON_SPRITE, bc = this._bc, T = Math.PI*2;
+    let th = thW, gx = 0, gy = 0;
+    if(BEND.on){ const r = bendTurn(ax, ay, null); th += Math.atan2(r.s, r.c);
+      if(BEND.lift){ const h = 60; gx = Math.round((hillLiftAt(ax + h, ay) - hillLiftAt(ax - h, ay))/(2*h)*50); gy = Math.round((hillLiftAt(ax, ay + h) - hillLiftAt(ax, ay - h))/(2*h)*50); } }
+    const hi = Math.round((((th % T) + T) % T)/T*PS.headings) % PS.headings;
+    const ts = this._psp || (this._psp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
+    if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; ts.budget = PS.budget; }
+    const k = key + "|" + hi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + "|" + gx + "," + gy;
+    let e = ts.map.get(k);
+    if(!e){
+      if(ts.budget <= 0) return false;
+      const t0 = performance.now(), rb = this._bendRigid, ga = _gaitAng;
+      this._bendRigid = BEND.on ? [0, 0, 1, 0, 0, 0, gx/50, gy/50] : rb;
+      let p;
+      try { p = this.bcPaint(0, 0, gg => paint(gg, hi*T/PS.headings)); }
+      finally { this._bendRigid = rb; _gaitAng = ga; }
+      const dt = performance.now() - t0;
+      ts.budget -= dt; ts.painted = (ts.painted || 0) + 1;
+      if(!p || !p.rt) return false;
+      const tk = "__psp" + (ts.n++);
+      p.rt.saveTexture(tk);
+      e = { tk, rt: p.rt, ox: p.ox, oy: p.oy, C: p.C, occ: p.occ, used: bc.frame };
+      ts.map.set(k, e);
+      if(ts.map.size > PS.max){                                                        // past the cap, the least recently used (never one placed this frame)
+        let ok = null, ov = null;
+        for(const [k2, v] of ts.map) if(v.used !== bc.frame && (!ov || v.used < ov.used)){ ok = k2; ov = v; }
+        if(ov){ ov.rt.destroy(); if(this.textures.exists(ov.tk)) this.textures.remove(ov.tk); ts.map.delete(ok); }
+      }
+    }
+    e.used = bc.frame;
+    const A = this.W(ax, ay, z || 0), X = Math.round(A.x + 1e-3), Y = Math.round(A.y + 1e-3);
+    let im = ts.pool[ts.used];
+    if(!im){ im = this.make.image({ x: 0, y: 0, key: e.tk }, false).setOrigin(0, 0); ts.pool.push(im); }
+    ts.used++;
+    if(im.texture.key !== e.tk) im.setTexture(e.tk);
+    im.setPosition(X - e.ox, Y - e.oy);
+    this.worldSegs.list.push(im);
+    if(this._occBox) this.botOccluderImage(e.occ, X - e.C, Y - e.C);                  // in front of him (night)
+    bc.placed++;
+    this.bcNextSeg();
+    this.g = this._segG;
+    return true;
+  }
+  personSprite(g, ax, ay, z, rest){
+    if(!this.spriteOK(g)) return false;
+    const [thW, build, sk, sh, pa, ha, so, wp, mv, st, lt, cb, uni, both, pose] = rest;
+    if(cb || st > 0) return false;                                                     // (a draw of its own between the body and the arm; a startle's flash)
+    let fnIn = false;
+    const look = JSON.stringify([build, sk, sh, pa, ha, so, lt, uni, both, pose], (k, v) => { if(typeof v === "function") fnIn = true;
+      return typeof v === "number" && !Number.isInteger(v) ? Math.round(v*10)/10 : v; });   // (to a tenth: a head turning, a sway -- under a pixel at view 3 -- would make a new image every frame)
+    if(fnIn) return false;                                                             // (something held drawn by its own hand: live)
+    /* the stride's step: the walk's angle (walkSin's, or read from its sin) to one of PERSON_SPRITE.phases, at the step's middle (never 0: no stride) */
+    const T = Math.PI*2, NP = PERSON_SPRITE.phases;
+    let pi = -1, wa = 0;
+    if(mv && wp !== 0){
+      const a0 = Math.abs(Math.sin(_gaitAng) - wp) < 1e-9 ? _gaitAng : Math.asin(Math.max(-1, Math.min(1, wp)));
+      pi = Math.floor((((a0 % T) + T) % T)/T*NP) % NP; wa = (pi + 0.5)*T/NP;
+    }
+    return this.spriteAt("p|" + look + "|" + pi + "|" + (mv ? 1 : 0), ax, ay, z, thW,
+      (gg, th) => this.drawPersonHullBody(gg, 0, 0, 0, th, build, sk, sh, pa, ha, so, pi >= 0 ? walkSin(wa) : 0, mv, 0, lt, null, uni, both, pose));
+  }
   drawPersonHull(g, ax, ay, z, ...rest){
     if(!this._inWorldFlush) return this.drawPersonHullBody(g, ax, ay, z, ...rest);      // (a cache paint, a card, a lab)
     /* (someone of the street where a room bigger than its building stands while he is in it -- pk.displace: not there, as its yard's
@@ -152693,7 +152785,7 @@ class WorldScene extends Phaser.Scene {
     if(vis === 2 && !key && P.hide) return;                                                        // wholly hidden, and nobody he needs: not drawn
     const ghost = key && vis >= 1 && XRAY.propMax > 0;
     /* an outer ghost wrapper (xrayMirror, drawProp's cover line) is taken off: they are drawn once, as decided here */
-    return this.xrayPlain(() => ghost ? this.drawPersonGhost(ax, ay, z, rest) : this.drawPersonHullBody(g, ax, ay, z, ...rest));
+    return this.xrayPlain(() => ghost ? this.drawPersonGhost(ax, ay, z, rest) : (this.personSprite(g, ax, ay, z, rest) || this.drawPersonHullBody(g, ax, ay, z, ...rest)));
   }
   /* drawn ONCE, as the ghost: every face into gXProp in the x-ray's teal (xrayOnly), anything drawn straight into its
      g into a hidden sink */
@@ -162652,12 +162744,13 @@ class WorldScene extends Phaser.Scene {
      spent, or the paint came back empty. The wheels' turning bar is not
      drawn on a sprite (a still image); the hubs are. */
   /* (and see trafficSpriteKind: which kinds may be a sprite) */
-  trafficSprite(kind, x, y, z, fdir, colorSeed, wheelPhase, data, dkey){   // (data, dkey: a still state of its own baked in -- a food truck's hatch at rest, VEND_TRUCK)
+  trafficSprite(kind, x, y, z, fdir, colorSeed, wheelPhase, data, dkey, fine){   // (fine: through a turn at view 3, TRAFFIC_SPRITE.fine)   // (data, dkey: a still state of its own baked in -- a food truck's hatch at rest, VEND_TRUCK)
     const bc = this._bc, TS = TRAFFIC_SPRITE;
     if(!this._bcActive || !bc) return false;
     const ts = this._tsp || (this._tsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
-    if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; }
-    const N = TS.headings, bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N;
+    if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; ts.fb = TS.fineBudget; }
+    if(fine) wheelPhase = null;                                                       // (still wheels: a turn's dozens of headings, not times the spin's)
+    const N = fine ? TS.headings*TS.fine : TS.headings, bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N;
     const PAL = carPalette(kind), ci = PAL ? Math.floor(mulberry32(((colorSeed || 0) ^ 0x9c31) >>> 0)()*PAL.length) : 0;
     /* the wheels turn: the spokes repeat every fifth of a turn, so a few phases of it are baked into the sprite (a still car, 0) */
     const NP = TS.spin, pi = (wheelPhase === null || wheelPhase === undefined) ? 0 : Math.floor((((wheelPhase % (Math.PI*2/5)) + Math.PI*2/5) % (Math.PI*2/5))/(Math.PI*2/5)*NP) % NP;
@@ -162668,10 +162761,10 @@ class WorldScene extends Phaser.Scene {
     let bt = 0, bgx = 0, bgy = 0;
     if(BEND.on){ const r = bendTurn(x, y, bi*2*Math.PI/N); bt = Math.round(Math.atan2(r.s, r.c)*180/Math.PI);
       if(BEND.lift){ const h = 60; bgx = Math.round((hillLiftAt(x + h, y) - hillLiftAt(x - h, y))/(2*h)*50); bgy = Math.round((hillLiftAt(x, y + h) - hillLiftAt(x, y - h))/(2*h)*50); } }
-    const key = kind + "|" + ci + "|" + bi + "|" + pi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "") + (bt || bgx || bgy ? "|b" + bt + "," + bgx + "," + bgy : "");
+    const key = kind + "|" + ci + "|" + bi + "|" + pi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "") + (bt || bgx || bgy ? "|b" + bt + "," + bgx + "," + bgy : "") + (fine ? "|f" : "");
     let e = ts.map.get(key);
     if(!e){
-      if(bc.budget <= 0) return false;
+      if(fine ? ts.fb <= 0 : bc.budget <= 0) return false;
       const t0 = performance.now();
       this._tspPainting = true;
       let p;
@@ -162680,7 +162773,7 @@ class WorldScene extends Phaser.Scene {
       try { p = this.bcPaint(0, 0, gg => this.drawProp(gg, kind, 0, 0, 0, bi*4/N, 0, pi*(Math.PI*2/5)/NP, colorSeed, drv)); }
       finally { this._tspPainting = false; this._bendRigid = rb; }
       const dt = performance.now() - t0;
-      bc.budget -= dt; bc.painted++; bc.paintMs += dt;
+      if(fine) ts.fb -= dt; else { bc.budget -= dt; bc.painted++; bc.paintMs += dt; }
       if(!p || !p.rt) return false;
       const tk = "__tsp" + (ts.n++);
       p.rt.saveTexture(tk);
