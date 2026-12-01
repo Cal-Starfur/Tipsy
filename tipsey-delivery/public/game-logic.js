@@ -2182,7 +2182,7 @@ const GD_FRAMES = {
   silkline: { torsoW: 0.95, torsoD: 1.0, hipW: 0.95, armW: 0.95, legW: 1.0, headR: 0.95, legH: 1.15, torsoH: 0.82 },    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.5, armW: 1.25, legW: 1.12, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
   barrel:   { torsoW: 0.7, torsoD: 0.68, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
-  stilt:    { torsoW: 0.95, torsoD: 1.0, hipW: 1.6, armW: 0.75, legW: 0.7, headR: 1.0, legH: 1.3, torsoH: 0.7 }      // (the walker: a box on bird legs)
+  stilt:    { torsoW: 0.84, torsoD: 0.9, hipW: 1.3, armW: 0.7, legW: 0.6, headR: 0.95, legH: 1.55, torsoH: 0.62 }   // (longer legs, a squarer box -- Sir, 2026-12-01)      // (the walker: a box on bird legs)
 };
 /* THE MAKERS (Sir, 2026-11-30: "none of these are convincing me they are from different companies ... i thought you looked up some different bots";
    the concept sheet he approved: "ok build them into the game"): five robots off five kinds of real humanoid --
@@ -2218,7 +2218,7 @@ const GD_MAKER = {
   silkline: { face: 'shield', body: 'knit', ribs: true, belly: true },
   noggin:   { face: 'eyes', body: 'display', capsule: true },
   barrel:   { head: 'cube', capsule: true, motor: 1.4, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', 1, 5, 0.5, 0.6, 'joint'], ['taper', 5, 'sh', 0.58, 0.74, 'shell']], { depth: 0.72 }) },   // (the trunk raised off the hips -- Sir, 2026-12-01)   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
-  stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', blocks: [['hip', -4, 4, 0.78, 0.75, 'joint'], ['box', 4, 'sh-4', 1.0, 0.82, 'shell'], ['top', 'sh-4', 'sh', 1.0, 0.82, 'joint']] }
+  stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', blocks: [['hip', -3, 3, 0.62, 0.62, 'joint'], ['box', 3, 'sh-2.5', 1.0, 0.82, 'shell'], ['top', 'sh-2.5', 'sh', 1.0, 0.82, 'joint']] }
 };
 const GD_BUILD_OF = new Map();
 function gdBuildOf(id){
