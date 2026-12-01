@@ -111981,7 +111981,7 @@ function msCutTick(scene, ow, now){
   if(C.ph === 'turn'){
     if(C.faced && !C.going){ C.going = true;
       sceneDissolve(scene, MS_CUT.fadeMs, () => { const m = msMastWorld(); C.ph = 'close'; C.t0 = scene.time.now;
-        zoomDepth = 1; zoomApply();                                                     // (the nearest view, for the cut only: not saved)
+        /* (no forced zoom -- Sir, 2026-12-01: the player keeps his own view) */                                                     // (the nearest view, for the cut only: not saved)
         if(m){ scene.camX = m.x; scene.camY = m.y; scene.camZ = BBR.Z + 70; scene._camNext = null; } }); }
     return;
   }
@@ -112047,7 +112047,7 @@ function msFixTick(scene, ow, now){
   if(C.ph === 'turn'){
     if(C.faced && !C.going){ C.going = true;
       sceneDissolve(scene, MS_CUT.fadeMs, () => { const m = msMastWorld(); C.ph = 'close'; C.t0 = scene.time.now;
-        zoomDepth = 1; zoomApply();
+        /* (no forced zoom -- Sir, 2026-12-01: the player keeps his own view) */
         if(m){ scene.camX = m.x - 40; scene.camY = m.y - 30; scene.camZ = BBR.Z + 120; scene._camNext = null; } }); }   /* (the centre up the screen, north-west: the mast whole at its full height, Gideon at its foot) */
     return;
   }
@@ -113024,7 +113024,7 @@ function twkScrapStart(scene){
   R.stage = 'scrap'; R.scrap = { ph: 'in', spot, from, a: Math.atan2(n.y, n.x), z0: zoomDepth, t0: scene.time.now, said: 0 };
   scene.ow.vel = 0; cineBars(true);
   sceneDissolve(scene, TWK_SCRAP.fadeMs, () => { const C = R.scrap; if(!C) return;
-    C.ph = 'cut'; C.c0 = scene.time.now; zoomDepth = 1; zoomApply();
+    C.ph = 'cut'; C.c0 = scene.time.now; /* (no forced zoom -- Sir, 2026-12-01: the player keeps his own view) */
     scene.camX = spot.x; scene.camY = spot.y; scene.camZ = 0; scene._camNext = null;
     R.gdTo = 1;
     /* (two of the gang to carry him, the rest to stand and watch) */
