@@ -173171,14 +173171,17 @@ class WorldScene extends Phaser.Scene {
      eye), back to front: the bracket and struts, the far end plate, the wing, the near end plate */
   spoilerNear(){ const w = this.R(-1, 0, 0); return w.x + w.y > 0; }   // (his back's normal toward the eye, on the ground plane -- as flagNear, roll left out)
   drawSpoiler(bobZ){
-    const z = bobZ || 0, top = SKIN.bodyTop, sideR = SKIN.bodyRight, sideL = SKIN.bodyLeft, red = SKIN.stripe || 0xd0142f, redDk = SKIN.stripeDk || 0x8f0b20;
+    /* the wing and its end plates in his body colour, a white lip on its trailing edge, the bracket and struts dark steel
+       (Sir, 2026-12-01: "the black on the spoiler looks bad") */
+    const z = bobZ || 0, top = SKIN.bodyTop, sideR = SKIN.bodyRight, sideL = SKIN.bodyLeft;
+    const ST = [0x4a4e56, 0x3a3e45, 0x2c2f35], LIP = [SKIN.stripe2 || 0xf6f4ee, SKIN.stripe2Dk || 0xd9d6cc];
     const nearY = (() => { const w = this.R(0, 1, 0); return w.x + w.y + w.z > 0 ? 1 : -1; })();
-    this.drawBox({ hx: 2, hy: 15, z0: 46 + z, z1: 49 + z, ox: -28 }, top, sideR, sideL, true);
-    for(const sy of [-nearY, nearY]) this.drawBox({ hx: 1.3, hy: 1.3, z0: 49 + z, z1: 70 + z, ox: -29, oy: sy*11 }, top, sideR, sideL, true);
-    const plate = sy => this.drawBox({ hx: 5, hy: 0.9, z0: 67 + z, z1: 76 + z, ox: -33, oy: sy*23.5 }, red, top, sideL, true);
+    this.drawBox({ hx: 2, hy: 15, z0: 46 + z, z1: 49 + z, ox: -28 }, ST[0], ST[1], ST[2], true);
+    for(const sy of [-nearY, nearY]) this.drawBox({ hx: 1.3, hy: 1.3, z0: 49 + z, z1: 70 + z, ox: -29, oy: sy*11 }, ST[0], ST[1], ST[2], true);
+    const plate = sy => this.drawBox({ hx: 5, hy: 0.9, z0: 67 + z, z1: 76 + z, ox: -33, oy: sy*23.5 }, top, sideR, sideL, true);
     plate(-nearY);
-    this.drawBox({ hx: 6.5, hy: 23, z0: 70 + z, z1: 73 + z, ox: -32 }, red, sideR, sideL, true);
-    this.drawBox({ hx: 1.4, hy: 23, z0: 73 + z, z1: 75 + z, ox: -37.5 }, top, red, redDk, true);   // (its trailing lip, raked up)
+    this.drawBox({ hx: 6.5, hy: 23, z0: 70 + z, z1: 73 + z, ox: -32 }, top, sideR, sideL, true);
+    this.drawBox({ hx: 1.4, hy: 23, z0: 73 + z, z1: 75 + z, ox: -37.5 }, LIP[0], LIP[0], LIP[1], true);   // (its trailing lip, raked up)
     plate(nearY);
   }
   drawFlag(bobZ){
