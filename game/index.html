@@ -129614,7 +129614,11 @@ function twkCopsCall(scene){
    In the house's own street frame (Hs.e, lab a along the street from its door, lat out from the building line) */
 const TWK_TAPE = { a0: -345, a1: 440, front: 14, back: -160, garage: -94, step: 200, z: 66, h: 5, postH: 80 };
 function twkTapePts(Hs){ Hs = Hs || TWK.house; if(!Hs) return [];
-  const T = TWK_TAPE, P = (a, lat) => edgePt(Hs.e, Hs.al + a, lat), pts = [P(T.a0, T.back), P(T.a0, T.front)];
+  /* (each stake where he can stand to set it: one that fell in a wall or the garage's corner -- the ends tie off on the buildings -- comes out
+     toward the street till it is clear. Sir, 2026-12-01: the last officer "getting stuck in this corner") */
+  const sc = typeof scn === 'function' ? scn() : null;
+  const T = TWK_TAPE, P = (a, lat) => { let q = edgePt(Hs.e, Hs.al + a, lat);
+    for(let k = 0; sc && k < 40 && twkBlocked(sc, q.x, q.y, 16); k++){ lat += 6; q = edgePt(Hs.e, Hs.al + a, lat); } return q; }, pts = [P(T.a0, T.back), P(T.a0, T.front)];
   const n = Math.max(1, Math.round((T.a1 - T.a0)/T.step)); for(let k = 1; k < n; k++) pts.push(P(T.a0 + (T.a1 - T.a0)*k/n, T.front));
   pts.push(P(T.a1, T.front), P(T.a1 - 8, T.garage)); return pts; }   // (tied off at the garage's front corner: run on back along its side it went behind the garage)
 function twkCopsTick(scene, now, dt){
@@ -129672,7 +129676,9 @@ function twkCopWay(from, to){ const Hs = TWK.house; if(!Hs) return [to];
 function twkWayOn(scene, o, key, from, to, v, dt){
   if(!o.way || o.wayK !== key){ o.way = twkCopWay(from, to); o.wayK = key; }
   const W = o.way, q = W.length > 1 ? W[0] : to;
-  if(twkStepOn(scene, o, q.x, q.y, v, dt)){ if(W.length > 1){ W.shift(); return false; } o.way = null; return true; }
+  if(twkStepOn(scene, o, q.x, q.y, v, dt)){ o.wayStuck = 0; if(W.length > 1){ W.shift(); return false; } o.way = null; return true; }
+  /* (held up close by, for good: near enough -- never stood at a wall for ever) */
+  if(!o.mv && Math.hypot(q.x - o.x, q.y - o.y) < 50){ o.wayStuck = (o.wayStuck || 0) + dt; if(o.wayStuck > 1500){ o.wayStuck = 0; if(W.length > 1){ W.shift(); return false; } o.way = null; return true; } }
   return false; }
 function twkCopsQueue(scene, now, queuePerson, layerFor){
   const C = TWK.cops; if(!C) return;
