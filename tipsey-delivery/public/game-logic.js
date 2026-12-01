@@ -139440,7 +139440,7 @@ class WorldScene extends Phaser.Scene {
         for(const sd of (sees3(1, 0, 0) ? [-1, 1] : [1, -1])){ const ha = sd*w*1.05, zc = hipH - 1, bf = build.torsoD/2*0.35;   // (under the trunk's middle, a little forward to its front face)
           const W = w*1.18; ball(ha, [bf, zc], W, W*0.8, jointP.c, jointP.dk); if(MKh.hub && sees3(0, 1, 0)) ball(ha, [bf + W*0.62, zc], W*0.42, W*0.3, 0x9aa1a9, 0x7d848c); } }
       };
-      const motorsLate = () => { if(!(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].capsule)) return; shoulderLate = true; const ca = capAng; for(const sd of [-nearSide, nearSide]){ capAng = 0; shoulderCap(sd); } capAng = ca; shoulderLate = false; };   // (the far one first)
+      const motorsLate = () => { if(!(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].capsule)) return; shoulderLate = true; const ca = capAng; for(const sd of [-nearSide]){ capAng = 0; shoulderCap(sd); } capAng = ca; shoulderLate = false; };   // (the far one first)
       const MKB = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].blocks;
       if(MKB){ const zOf = v => typeof v === 'number' ? hipH + v : v.startsWith('zm') ? zm + (+v.slice(2) || 0) : shoulderH + (+v.slice(2) || 0);
         for(const [nm, f, t, wa, wb, cn] of MKB){ const C = cn === 'joint' ? jointP : cn === 'light' ? { c: _pmix(pSkin.c, 0xffffff, 0.22), dk: pSkin.c } : pSkin, T = hullTones(C);
@@ -139526,7 +139526,7 @@ class WorldScene extends Phaser.Scene {
     const shoulderCap = side => { const P = RB ? jointP : pSleeve;
       /* (a maker's pauldron -- Ironclad's plate in his shell, Barrelworks' round joint, bigger: GD_MAKER -- the same cap on the arm's own line, wider and longer) */
       const MK = RB && GD_MAKER[RB.frame], pw = MK && MK.pauldron ? MK.pauldron : 1, PP = MK && MK.pauldronShell ? { c: pSkin.c, dk: pSkin.dk } : P;
-      if(MK && MK.capsule){ if(!shoulderLate) return;   /* (both shoulder balls go on after the trunk -- torso()'s motorsLate: they stand out at its top corners; drawn with the arms, the far one went in before the trunk and popped behind it as he turned, Sir, 2026-12-01) */
+      if(MK && MK.capsule){ if(side === -nearSide && !shoulderLate) return;   /* (the far shoulder's ball goes on after the trunk -- torso()'s motorsLate: it stands out at its top corner; drawn with the far arm, before the trunk, it popped behind it as he turned. The near one stays with its arm, over the arm's top: drawn before the near arm, the arm's end showed on it -- Sir, 2026-12-01) */
         const w = build.armW*sleeveW*1.22*(MK.motor ? MK.motor*0.85 : 1), P0 = along([0, shoulderZ], capAng, 0.6); ball(side*(build.torsoW/2 - 1), P0, w, w, PP.c, PP.dk);
         if(MK.hub && sees3(side, 0, 0)) ball(side*(build.torsoW/2 - 1 + w*0.8), P0, w*0.3, w*0.48, 0x9aa1a9, 0x7d848c); return; }   // (Bareframe: a silver hub on the shoulder motor's outer face)   // (Noggin: a round shoulder ball, not a cap -- Sir, 2026-12-01, "make the shoulders round too")
       limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -2*pw), build.armW*sleeveW*1.12/1.06*pw, build.armW*sleeveW*1.12/1.06*pw, PP.c, PP.dk, 0.8, 1, false); };
