@@ -17129,6 +17129,10 @@ function shopperAt(p, t){
   const q = shopperAtRaw(p, t);
   if(q && !CROWD_RAW && p._avX !== undefined && !q.hidden){ q.x += p._avX; q.y += p._avY; }   // (riding or walking: CROWD)
   if(q && p._spd !== undefined && p._spd < CROWD.still) q.moving = false;   // waiting for someone: legs still
+  /* (out of a shop's room: turned from the heading the room had them on to the street's over a moment, not snapped -- WALKIN_STREET) */
+  if(q && p._thIn && !q.hidden){ const k = (t - p._thIn.t)/300;
+    if(k >= 1 || k < 0) p._thIn = null;
+    else { let d = q.th - p._thIn.th; d = Math.atan2(Math.sin(d), Math.cos(d)); q.th = p._thIn.th + d*k; } }
   return q;
 }
 function shopperAtRaw(p, t){
@@ -30651,7 +30655,9 @@ function walkinLifeTick(scene, pk){
   if(R.t === now) return R;                                                     // (once a frame: the frame's clock)
   /* (not lived for a while -- nobody near to see it: its day starts again where the hour puts it, walkinDayStep) */
   const fresh = !R.t || now - R.t > WALKIN_DAY.gapMs;
-  const dt = fresh ? 16 : Math.max(0, Math.min(100, now - R.t)); R.t = now;
+  /* (a slow frame walked in full, in steps of 50 at most: cut to 100 a frame, they walked slower than the street's people whenever the
+     frame rate dropped -- a change of pace as one came out of the door and the street, on the clock, had them, Sir, 2026-12-01) */
+  const span = fresh ? 16 : Math.max(0, Math.min(400, now - R.t)), nStep = Math.max(1, Math.ceil(span/50)), dt = span/nStep; R.t = now;
   for(const s of R.people) if(s.with){ const L = R.people.find(q => q.id === s.with); if(L) L._pair = s; }
   /* him, in the room's frame: in it, or out on the street (its street's lines: the view) */
   const ow = scene.ow, v = pk.view && pk.view();
@@ -30659,8 +30665,10 @@ function walkinLifeTick(scene, pk){
   R.scene = scene;
   walkinDayStep(scene, R, now, fresh);
   for(const s of R.people){
-    if(s._gone || s.knock || s._hold) continue;                                  // (knocked down, or walked by the ban's own sequence)
-    walkinStep(R, s, dt, now, bot);
+    for(let k = 0; k < nStep; k++){
+      if(s._gone || s.knock || s._hold) break;                                   // (knocked down, or walked by the ban's own sequence)
+      walkinStep(R, s, dt, now, bot);
+    }
   }
   walkinDayAfter(scene, R, now);
   return R;
@@ -31024,7 +31032,7 @@ function walkinToStreet(R, s, now){
   const L0 = dress(walkinStaffLook(s));
   s._shop = null; s._shopLook = null; s._wear = null;
   if(R.pk.fedBy){ R.pk.fedBy.out(R, s, now, L0); return; }                    // (its own crowd has them back: phFeedOut)
-  if(p){ if(p._held === s){ if(w) p.L0 = L0; p.carry = carry; walkinShopRelease(p, now); } return; }
+  if(p){ if(p._held === s){ if(w) p.L0 = L0; p.carry = carry; walkinShopRelease(p, now); if(s._m) p._thIn = { th: s._m.th, t: now }; } return; }   // (_thIn: turned on from the room's heading, shopperAt)
   /* (one who was in before anyone saw: a new shopper, in their body, away along the pavement one way or the other) */
   const d = walkinFedDoor(R), g = sc && sc.route && sc.route.grid, blk = d && g && g.blockByIJ.get(d.blockKey);
   if(!blk || !sc._shoppers) return;
