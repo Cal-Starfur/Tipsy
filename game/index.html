@@ -10263,10 +10263,10 @@ const MISSION_MAT_SITES = [
   /* lane 3 -- the slalom weaves the whole 0..3 band (SL.rowA/rowB) and
      finishes on a customer's own mat, so its start keeps the doormat
      lane. Unchanged. */
-  /* MOVED INTO THE FLATS (2026-12-01): the run is in the live city now (CS_PLAN), a lap of the park on block 2,4; its rug is the
-     start line on the south pavement, facing west (the old site in Market Dist. is outside the zone he may drive in) */
+  /* MOVED INTO THE FLATS (2026-12-01): the run is in the live city now (CS_PLAN), down Sierra Vista's road; its rug is on the
+     pavement of the road up to the estate's gate, outside it, facing the gate (stopped on it, he is taken to the top) */
   { id:"cone-slalom",  name:"Cone Slalom", style:"rug", lane:3,
-    ax:9450, ay:15134, dv:{ x:-1, y:0 }, rv:{ x:0, y:-1 } },
+    ax:3746, ay:-2000, dv:{ x:0, y:-1 }, rv:{ x:-1, y:0 } },
 ];
 function buildMissionMats(){
   return MISSION_MAT_SITES.map(st => ({
@@ -12024,7 +12024,7 @@ function owTrailer(ow, SV){
 }
 function owStep(scene, dt){
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
-  const ow = scene.ow, FP = fleetPhys(), D = FP.D || OW_D, W = ow.world;   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
+  const ow = scene.ow, FP = fleetPhys(), D = FP.D || (typeof csPhys === "function" && csPhys()) || OW_D, W = ow.world;   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
 
   /* CATCH-ALL, ARMED BEFORE ANYTHING ELSE RUNS. Position at the end of
      the previous step vs. position now: any difference was written by
@@ -171264,7 +171264,7 @@ class WorldScene extends Phaser.Scene {
     const rkey = this.botX + this.botY + (ow && ow.on ? (ow.jumpZ || 0) : 0);
     const VIEW = [1, 1, 1];
     const wl = (o, u, v, z) => this.W(o.x + o.cs*u - o.sn*v, o.y + o.sn*u + o.cs*v, z);
-    const wp = (o, u, v, z) => [o.x + o.cs*u - o.sn*v, o.y + o.sn*u + o.cs*v, z];
+    const wp = (o, u, v, z) => [o.x + o.cs*u - o.sn*v, o.y + o.sn*u + o.cs*v, z + (o.z0 || 0)];   // (z0: the ground it stands on -- the Cone Slalom's, up Sierra Vista's shelves)
     /* a convex solid from world points and faces (point indices, any winding): the faces that turn to the eye, shaded by the light */
     const solid = (g, V, faces, cols) => {
       const c = [0, 0, 0]; for(const q of V){ c[0] += q[0]; c[1] += q[1]; c[2] += q[2]; } c[0] /= V.length; c[1] /= V.length; c[2] /= V.length;
@@ -175014,7 +175014,9 @@ class WorldScene extends Phaser.Scene {
        near if its errand starts or joins near */
     const errNear = tr => { const P0 = tr.errand.path.P[0], J = tr.errand.join;
       return Math.abs(P0.x - px) + Math.abs(P0.y - py) <= R || (J && Math.abs(J.x - px) + Math.abs(J.y - py) <= R); };
+    const csClosed = typeof csShown === "function" && csShown();   // (THE CONE SLALOM: Sierra Vista's road is closed to its residents' cars while the race is up)
     for(const lp of fleet.loops){
+      if(csClosed && lp.walk.outer === "sierra") continue;
       const bb = lp.walk.bbox;
       if(bb){
         const dx = px < bb.x0 ? bb.x0 - px : px > bb.x1 ? px - bb.x1 : 0;
@@ -180863,60 +180865,93 @@ function slalomMapSelectOld(){
    want to make it run in our new world. its the same idea but we have new stearing and we have new ramps we can use") ====================
    The old run (tpSlalomOn, below) swapped the live city for the frozen SL_SEED_DATE route, turned free driving off and ran the lane
    runner. This one is played in the live city, on Tipsey's own steering (owStep), with the jump kit's ramps (JUMP_PRESETS, owJumpTick):
-     the rug    the Cone Slalom's own (MISSION_MAT_SITES), moved into the Flats (the old one, in Market Dist., is past the zone he
-                may drive in): on the south pavement of the park on block 2,4. Stopped on it, he is turned along the pavement and held
-                for 3-2-1-GO
-     the run    round the park by its three pavements: a kicker off the line to warm up, a weave along the south, round the corner
-                and up the west, round again and along the north to the ramp and its cone fence (cleared only in the air), a last
-                weave and the checkered flags. A gate is one cone: a RED band is passed on its road side, a BLUE band on its park
-                side (the old run's rule: the colour names a side of the street, which the player can see). Wrong side or a cone
-                knocked over: +2 s. The clock is the physics' own.
+     the rug    the Cone Slalom's own (MISSION_MAT_SITES): on the pavement of the road up to Sierra Vista's gate, outside it.
+                Stopped on it, he is taken to the top of the estate (the turning circle) and held for 3-2-1-GO; the gate admits him
+                while the run is up (sierraGateAdmits) and the residents' cars keep off the estate's road (trafficNearPoint)
+     the run    down every switchback of the estate's road (Sir's drawing, 2026-12-01), kerb to kerb, at race pace (csPhys:
+                CS_PLAN.vMul): a kicker off the line, gates all the way down -- pairs of slalom flags across the road, red and blue
+                in turn, set alternately off the middle: drive between them -- and on two of the shelves a ramp and its cone fence
+                (cleared only in the air), to the checkered flags just inside the gate. A missed gate or a flag or cone knocked
+                over: +2 s. The clock is the physics' own.
      the end    over the line: the card (time, gates, penalties, the tip -- the old run's rewards, unchanged: slBestMs, the
                 mission, the per-day tip and its server claim). Over par, a tip-over or off the course: the fail card. Run again
                 stands him back on the rug for a new count; Done leaves him where he is, in free play.
    Everything is the live world's: the pavements' people and furniture stay (steer round them). The gates and posts are cached
    (bcDraw, keyed by what and where); a cone only draws live while it falls. */
 const CS_PLAN = {
-  /* round the park on block 2,4 by its three pavements (its east side is the park's own: it runs on into 3,4's), the wide ones
-     (the lot x 6992.., y 13248..14904): each leg is a pavement -- a: the way he runs, r: toward the road, k: its middle line's r
-     coordinate, [from, to]: its run in a's coordinate. A leg's frame: u = p.a (along), v = p.r - k (toward the road) */
-  legs: [
-    { a: { x: -1, y: 0 }, r: { x: 0, y: 1 },  k: 15088,  half: 176, from: -9640,  to: -6624 },   // the south pavement, west
-    { a: { x: 0, y: -1 }, r: { x: -1, y: 0 }, k: -6808,  half: 176, from: -15272, to: -12880 },  // the west pavement, north
-    { a: { x: 1, y: 0 },  r: { x: 0, y: -1 }, k: -13064, half: 176, from: 6624,   to: 9640 }     // the north pavement, east
-  ],
-  start: { x: 9450, y: 15088, yaw: Math.PI },
-  /* the gates: [leg, along, side] -- 'road' a red band (pass it on the road side: the cone stands off the middle toward the park),
-     'park' a blue one */
-  gates: [[0, -8900, 'road'], [0, -8660, 'park'], [0, -8420, 'road'], [0, -8180, 'park'], [0, -7940, 'road'], [0, -7700, 'park'], [0, -7460, 'road'], [0, -7220, 'park'],
-          [1, -14600, 'road'], [1, -14360, 'park'], [1, -14120, 'road'], [1, -13880, 'park'], [1, -13640, 'road'],
-          [2, 8100, 'park'], [2, 8340, 'road'], [2, 8580, 'park'], [2, 8820, 'road']],
-  off: 40,                                                         // a gate cone off the middle line (the kerb's lamps, palms and hydrants stand past the road-side lane)
-  ramps: [{ id: 'cs-k1', type: 'kicker', position: { x: 9260, y: 15088 }, heading: Math.PI },     // off the line: a hop to warm up
-          { id: 'cs-r1', type: 'ramp',   position: { x: 7340, y: 13064 }, heading: 0 }],          // along the north: the big one
-  fence: { leg: 2, along: 7600, lat: [-150, -100, -50, 0, 50, 100, 150] },   // across the pavement past the ramp's lip: jump it
-  finish: { leg: 2, along: 9300 },
-  par: 45, pen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 700
+  /* DOWN SIERRA VISTA (Sir, 2026-12-01: "i want to move it" -- a drawing of the run from the top of the estate's road to its gate,
+     and "we can now let the course go into the street"): on the road itself, kerb to kerb, from the turning circle at the top
+     down every switchback to just inside the gate. path: the road's middle line, corner to corner (sierraGeo's own path,
+     reversed: downhill). Each leg's frame: u = p.a (along), v = p.r - k (across, r the left of a) */
+  path: [{ x: 1500, y: -14628 }, { x: 7636, y: -14628 }, { x: 7636, y: -11132 }, { x: 0, y: -11132 }, { x: 0, y: -7636 },
+         { x: 7636, y: -7636 }, { x: 7636, y: -4692 }, { x: 3128, y: -4692 }, { x: 3128, y: -3700 }],
+  half: 368,                                                       // the road, kerb to kerb
+  start: { x: 1500, y: -14628, yaw: 0 },
+  /* the gates: pairs of flags across the road, the gap GAP between their middles, set alternately off the middle line by
+     `swing`; every `every` along a leg, `lead` in from its start and `tail` short of its end, none within `clear` of a jump */
+  gate: { GAP: 260, swing: 130, every: 560, lead: 520, tail: 520, clear: 420 },
+  ramps: [{ id: 'cs-k1', type: 'kicker', position: { x: 2300, y: -14628 }, heading: 0 },          // off the line, along the top: a hop to warm up
+          { id: 'cs-r1', type: 'ramp',   position: { x: 4300, y: -11132 }, heading: Math.PI },    // across the second shelf, west: the big one
+          { id: 'cs-r2', type: 'ramp',   position: { x: 3400, y: -7636 },  heading: 0 }],         // and the third, east
+  /* a fence of cones across the road past each ramp's lip: jump it */
+  fences: [{ leg: 2, along: -4300 + 96 + 260 }, { leg: 4, along: 3400 + 96 + 260 }],
+  fenceLat: [-330, -275, -220, -165, -110, -55, 0, 55, 110, 165, 220, 275, 330],
+  finishAlong: -3700,                                              // the last leg's end: the line, inside the gate
+  par: 130, pen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 700,
+  vMul: 1.5                                                        // race pace: his top speed and pick-up while the run is live (the old run's was 2x)
 };
+let _csLegs = null;
+function csLegs(){
+  if(_csLegs) return _csLegs;
+  const P = CS_PLAN.path, out = [];
+  for(let i = 0; i + 1 < P.length; i++){
+    const A = P[i], B = P[i + 1], L = Math.hypot(B.x - A.x, B.y - A.y), a = { x: (B.x - A.x)/L, y: (B.y - A.y)/L }, r = { x: -a.y, y: a.x };
+    out.push({ a, r, k: A.x*r.x + A.y*r.y, half: CS_PLAN.half, from: A.x*a.x + A.y*a.y, to: B.x*a.x + B.y*a.y });
+  }
+  return (_csLegs = out);
+}
+/* the ground under a point of the course (the estate's shelves and the ramps between them) */
+function csZ(x, y){ return typeof sierraZ === "function" ? sierraZ(x, y) : 0; }
+/* the gates, laid along each leg */
+function csGatePlan(){
+  const G = CS_PLAN.gate, out = [];
+  let alt = 1;
+  csLegs().forEach((L, k) => {
+    const jumps = CS_PLAN.ramps.map(o => o.position.x*L.a.x + o.position.y*L.a.y).filter((u, j) => { const o = CS_PLAN.ramps[j]; return Math.abs(o.position.x*L.r.x + o.position.y*L.r.y - L.k) < 10; })
+      .concat(CS_PLAN.fences.filter(f => f.leg === k).map(f => f.along));
+    for(let u = L.from + G.lead; u <= L.to - G.tail; u += G.every){
+      if(jumps.some(j => Math.abs(u - j) < G.clear)) continue;
+      out.push({ leg: k, u, vc: alt*G.swing }); alt = -alt;
+    }
+  });
+  return out;
+}
 /* THE GATES ARE SLALOM FLAGS (Sir, 2026-12-01: "update the gates from cones to slalom typ flags"): a ski-race gate -- two poles
    along the run, a cloth panel stretched between them, red or blue; knocked, it goes over sideways (the way he hit it) */
 const CS_FLAG = { red: [0xd8322e, 0xa82420], blue: [0x2f6fd0, 0x22529e], len: 34, H: 78, top: 72, low: 40, pole: 0xf2f2ee, poleDk: 0xc9c9c2, poleR: 1.6 };
 const CS_RED = { ...CONE, band: 7, band_c: 0xe03131 }, CS_BLUE = { ...CONE, band: 7, band_c: 0x2f6fd0 }, CS_FENCE = { ...CONE, band: 7, band_c: 0xf2c230 };
 const CS = { stage: 'idle', t0: 0, el: 0, countT0: 0, endT: 0, pen: 0, faults: 0, cleared: 0, gate: 0, cones: null, fail: '', snooze: false, total: 0, jumped: false };
-function csLeg(k){ return CS_PLAN.legs[k]; }
+function csLeg(k){ return csLegs()[k]; }
 function csAt(k, u, v){ const L = csLeg(k); return { x: L.a.x*u + L.r.x*(v + L.k), y: L.a.y*u + L.r.y*(v + L.k) }; }
 /* where a point is in a leg's frame: { u: along, v: toward the road from the middle line } */
 function csLocal(k, x, y){ const L = csLeg(k); return { u: x*L.a.x + y*L.a.y, v: x*L.r.x + y*L.r.y - L.k }; }
 function csBuild(){
-  const P = CS_PLAN, out = [];
-  P.gates.forEach(([k, u, side], i) => {
-    const v = side === 'road' ? -P.off : P.off, p = csAt(k, u, v);
-    out.push({ i, leg: k, u, v, x: p.x, y: p.y, side, col: side === 'road' ? CS_FLAG.red : CS_FLAG.blue, gate: true, done: false, hit: null });
+  const P = CS_PLAN, G = P.gate, out = [], gates = csGatePlan();
+  gates.forEach((g, gi) => {
+    const col = gi % 2 ? CS_FLAG.blue : CS_FLAG.red;
+    g.done = false; g.i = gi;
+    for(const s of [-1, 1]){ const v = g.vc + s*G.GAP/2, p = csAt(g.leg, g.u, v);
+      out.push({ i: out.length, leg: g.leg, u: g.u, v, x: p.x, y: p.y, z: csZ(p.x, p.y), col, gate: g, hit: null }); }
   });
-  P.fence.lat.forEach((v, j) => { const p = csAt(P.fence.leg, P.fence.along, v);
-    out.push({ i: P.gates.length + j, leg: P.fence.leg, u: P.fence.along, v, x: p.x, y: p.y, pal: CS_FENCE, fence: true, hit: null }); });
+  P.fences.forEach((F, fi) => { F.jumped = false;
+    for(const v of P.fenceLat){ const p = csAt(F.leg, F.along, v);
+      out.push({ i: out.length, leg: F.leg, u: F.along, v, x: p.x, y: p.y, z: csZ(p.x, p.y), pal: CS_FENCE, fence: true, hit: null }); } });
+  CS.gates = gates;
   return out;
 }
+/* race pace: Tipsey's own numbers with his top speed and pick-up raised while the run is live (owStep asks) */
+let _csD = null;
+function csPhys(){ if(CS.stage !== 'live') return null; return _csD || (_csD = Object.assign({}, OW_D, { vMax: OW_D.vMax*CS_PLAN.vMul, accel: OW_D.accel*CS_PLAN.vMul, turnVPeak: OW_D.turnVPeak*CS_PLAN.vMul })); }
 function csOn(){ return CS.stage === 'count' || CS.stage === 'live'; }
 function csShown(){ return CS.stage !== 'idle'; }
 /* the course's ramps, to the jump kit while a run is up (jumpObjects asks) */
@@ -180924,18 +180959,11 @@ let _csJumpObjs = null;
 function csJumpObjects(){
   if(!csShown()) return null;
   if(!_csJumpObjs) _csJumpObjs = CS_PLAN.ramps.map(o => { const yaw = o.heading || 0;
-    return { id: o.id, type: o.type, x: o.position.x, y: o.position.y, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), P: Object.assign({}, JUMP_PRESETS[o.type]), flare: -1e9 }; });
+    return { id: o.id, type: o.type, x: o.position.x, y: o.position.y, z0: csZ(o.position.x, o.position.y), yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), P: Object.assign({}, JUMP_PRESETS[o.type]), flare: -1e9 }; });
   return _csJumpObjs;
 }
 /* the course's line for the map: the start, each corner (two legs' middle lines meet), the finish line's middle */
-function csCoursePath(){
-  const P = CS_PLAN, out = [{ x: P.start.x, y: P.start.y }];
-  for(let k = 0; k + 1 < P.legs.length; k++){ const A = P.legs[k], B = P.legs[k + 1];
-    /* p.rA = kA and p.rB = kB, the r's at right angles and along the axes */
-    out.push({ x: A.r.x ? A.k*A.r.x : B.k*B.r.x, y: A.r.y ? A.k*A.r.y : B.k*B.r.y }); }
-  out.push(csAt(P.finish.leg, P.finish.along, 0));
-  return out;
-}
+function csCoursePath(){ return CS_PLAN.path.map(q => ({ x: q.x, y: q.y })); }
 function csTimeText(s){ return Math.floor(s/60) + ":" + (s % 60).toFixed(1).padStart(4, "0"); }
 /* stopped on the rug (tpSlalomStart): the course goes up and the count runs */
 function csStart(scene){
@@ -180993,40 +181021,39 @@ function csTick(scene, ow){
   if(scene.state === "tipped"){ csEnd(scene, 'tipped over'); return; }
   if(el + CS.pen > P.par){ csEnd(scene, 'ran out of time'); return; }
   let off = Infinity;
-  for(let k = 0; k < P.legs.length; k++){ const q = csLocal(k, ow.px, ow.py), L = csLeg(k); off = Math.min(off, Math.max(Math.abs(q.v) - L.half, q.u - L.to, L.from - q.u, 0)); }
+  for(let k = 0; k < csLegs().length; k++){ const q = csLocal(k, ow.px, ow.py), L = csLeg(k); off = Math.min(off, Math.max(Math.abs(q.v) - L.half, q.u - L.to, L.from - q.u, 0)); }
   if(off > P.away){ csEnd(scene, 'left the course'); return; }
   const pv = CS.prev || { x: ow.px, y: ow.py }, z = ow.jumpZ || 0;
   for(const c of CS.cones){
-    /* a cone touched on the ground goes over */
+    /* a flag or a cone touched on the ground goes over */
+    if(c.hit) continue;
     const L = csLeg(c.leg), du = c.gate ? Math.max(-CS_FLAG.len/2, Math.min(CS_FLAG.len/2, (ow.px - c.x)*L.a.x + (ow.py - c.y)*L.a.y)) : 0;
-    if(!c.hit && z < (c.gate ? CS_FLAG.low : P.coneH) && Math.hypot(ow.px - c.x - L.a.x*du, ow.py - c.y - L.a.y*du) < P.R + (c.gate ? 4 : P.coneR)){
+    if(z < (c.gate ? CS_FLAG.low : P.coneH) && Math.hypot(ow.px - c.x - L.a.x*du, ow.py - c.y - L.a.y*du) < P.R + (c.gate ? 4 : P.coneR)){
       const dx = ow.px - pv.x, dy = ow.py - pv.y, d = Math.hypot(dx, dy) || 1;
-      /* (a flag goes over to the side he came from the other way: away from him across the run) */
-      const side = ((c.x - ow.px)*L.r.x + (c.y - ow.py)*L.r.y) >= 0 ? 1 : -1;
+      const side = ((c.x - ow.px)*L.r.x + (c.y - ow.py)*L.r.y) >= 0 ? 1 : -1;     // (a flag goes over away from him, across the run)
       c.hit = { t0: now, k: 0, psi: Math.atan2(dy/d || Math.sin(ow.yaw), dx/d || Math.cos(ow.yaw)), slide: 26 + 30*Math.min(1, Math.abs(ow.vel)/OW_D.vMax), rest: false, side };
       CS.pen += P.pen; CS.faults++;
       if(typeof sfxThump === "function") sfxThump(0.4);
       csSay(c.fence ? "Knocked the fence! +" + P.pen + "s. Take the ramp." : "Flag down! +" + P.pen + "s");
-      if(c.gate) c.done = true;
-      continue;
-    }
-    /* a gate is judged as he passes it: which side of it he was on */
-    if(c.gate && !c.done){
-      const a = csLocal(c.leg, pv.x, pv.y), b = csLocal(c.leg, ow.px, ow.py);
-      if(a.u < c.u && b.u >= c.u && Math.abs(b.v) < csLeg(c.leg).half + 400){
-        c.done = true;
-        const f = (c.u - a.u)/((b.u - a.u) || 1), vAt = a.v + (b.v - a.v)*f, ok = c.side === 'road' ? vAt > c.v : vAt < c.v;
-        if(ok){ CS.cleared++; if(typeof sfxThump === "function") sfxThump(0.1); }
-        else { CS.pen += P.pen; CS.faults++; csSay("Wrong side! " + (c.side === 'road' ? "Red: the road side." : "Blue: the park side.") + " +" + P.pen + "s"); }
-      }
     }
   }
-  /* the fence, cleared in the air */
-  if(!CS.jumped){ const F = P.fence, a = csLocal(F.leg, pv.x, pv.y), b = csLocal(F.leg, ow.px, ow.py);
-    if(a.u < F.along && b.u >= F.along && Math.abs(b.v) < csLeg(F.leg).half + 60){ CS.jumped = true; if(z >= P.coneH) csSay("Clean jump!"); } }
-  /* the line: round the lap and back over it (every gate passed, or it is not the lap's end yet) */
-  { const F = P.finish, a = csLocal(F.leg, pv.x, pv.y), b = csLocal(F.leg, ow.px, ow.py);
-    if(a.u < F.along && b.u >= F.along && Math.abs(b.v) < csLeg(F.leg).half + 80 && CS.cones.every(c => !c.gate || c.done)){ csEnd(scene, ''); return; } }
+  /* a gate is judged as he crosses its line: between its flags, or a miss */
+  for(const g of CS.gates){
+    if(g.done) continue;
+    const a = csLocal(g.leg, pv.x, pv.y), b = csLocal(g.leg, ow.px, ow.py);
+    if(a.u < g.u && b.u >= g.u && Math.abs(b.v) < P.half + 400){
+      g.done = true;
+      const f = (g.u - a.u)/((b.u - a.u) || 1), vAt = a.v + (b.v - a.v)*f;
+      if(Math.abs(vAt - g.vc) < P.gate.GAP/2){ CS.cleared++; if(typeof sfxThump === "function") sfxThump(0.1); }
+      else { CS.pen += P.pen; CS.faults++; csSay("Missed the gate! Between the flags. +" + P.pen + "s"); }
+    }
+  }
+  /* the fences, cleared in the air */
+  for(const F of P.fences){ if(F.jumped) continue; const a = csLocal(F.leg, pv.x, pv.y), b = csLocal(F.leg, ow.px, ow.py);
+    if(a.u < F.along && b.u >= F.along && Math.abs(b.v) < P.half + 60){ F.jumped = true; if(z >= P.coneH) csSay("Clean jump!"); } }
+  /* the line */
+  { const k = csLegs().length - 1, a = csLocal(k, pv.x, pv.y), b = csLocal(k, ow.px, ow.py);
+    if(a.u < P.finishAlong && b.u >= P.finishAlong && Math.abs(b.v) < P.half + 80){ csEnd(scene, ''); return; } }
   CS.prev = { x: ow.px, y: ow.py };
 }
 function csTimerTick(now){
@@ -181047,7 +181074,7 @@ function csEnd(scene, fail){
   csCard(scene);
 }
 function csCard(scene){
-  const P = CS_PLAN, total = CS.total, won = !CS.fail && total <= P.par, nG = P.gates.length, clean = won && CS.pen === 0;
+  const P = CS_PLAN, total = CS.total, won = !CS.fail && total <= P.par, nG = (CS.gates || []).length, clean = won && CS.pen === 0;
   let tipCents = 0, bonusCents = 0, paidCents = 0, isBest = false;
   if(won){
     try {
@@ -181108,7 +181135,7 @@ function csQuit(scene){
 function csQueue(scene, vq){
   if(!csShown() || !CS.cones) return;
   for(const c of CS.cones){
-    if(!scene.visProp("cone", c.x, c.y)) continue;
+    if(!scene.visProp("cone", c.x, c.y, c.z)) continue;
     if(c.gate){
       const h = c.hit, e = h ? 1 - Math.pow(1 - h.k, 2) : 0, key = "cs|flag|" + c.i + (h && h.rest ? "|down" : "");
       if(!h || h.rest) vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, key, c.x, c.y, gg => csDrawFlag(scene, gg, c, e)) });
@@ -181116,15 +181143,15 @@ function csQueue(scene, vq){
       continue;
     }
     const data = { cone: c.pal };
-    if(!c.hit){ vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "cs|cone|" + c.i, c.x, c.y, gg => scene.drawProp(gg, "cone", c.x, c.y, 0, 0, 0, null, null, data)) }); continue; }
+    if(!c.hit){ vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "cs|cone|" + c.i, c.x, c.y, gg => scene.drawProp(gg, "cone", c.x, c.y, 0, 0, c.z, null, null, data)) }); continue; }
     const h = c.hit, e = 1 - Math.pow(1 - h.k, 2), x = c.x + Math.cos(h.psi)*h.slide*e, y = c.y + Math.sin(h.psi)*h.slide*e, phi = CONE_HIT.phiRest*e;
     const d2 = { cone: c.pal, phi, phase: phi >= Math.PI/2 ? 2 : 1, fallPsi: h.psi };
-    if(h.rest) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "cs|down|" + c.i + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, 0, null, null, d2)) });
-    else vq.push({ depth: x + y, fn: g => scene.drawProp(g, "cone", x, y, 0, 0, 0, null, null, d2) });
+    if(h.rest) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "cs|down|" + c.i + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, c.z, null, null, d2)) });
+    else vq.push({ depth: x + y, fn: g => scene.drawProp(g, "cone", x, y, 0, 0, c.z, null, null, d2) });
   }
-  const F = CS_PLAN.finish, L = csLeg(F.leg);
+  const FL = csLegs().length - 1, L = csLeg(FL);
   for(const s of [-1, 1]){
-    const p = csAt(F.leg, F.along, s*(L.half - 8));
+    const p = csAt(FL, CS_PLAN.finishAlong, s*(L.half + 30));            // (on the pavements either side of the road)
     if(!scene.visProp("cone", p.x, p.y)) continue;
     vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "cs|post|" + s, p.x, p.y, gg => csDrawPost(scene, gg, p.x, p.y, -s)) });
   }
@@ -181132,8 +181159,8 @@ function csQueue(scene, vq){
 /* a slalom gate: two poles along the run, the panel between them; fall 0..1 lays it over sideways (h.side: across the run). Back to
    front: the far pole, the panel (its face the eye sees), the near pole */
 function csDrawFlag(scene, g, c, fall){
-  const F = CS_FLAG, L = csLeg(c.leg), a = L.a, r = L.r, th = fall*Math.PI/2*0.96, sd = c.hit ? c.hit.side : 1;
-  const P = (u, z) => { const lat = Math.sin(th)*z*sd, zz = Math.cos(th)*z; return scene.W(c.x + a.x*u + r.x*lat, c.y + a.y*u + r.y*lat, zz + (fall > 0 ? 0.6 : 0)); };
+  const F = CS_FLAG, L = csLeg(c.leg), a = L.a, r = L.r, th = fall*Math.PI/2*0.96, sd = c.hit ? c.hit.side : 1, z0 = c.z || 0;
+  const P = (u, z) => { const lat = Math.sin(th)*z*sd, zz = Math.cos(th)*z; return scene.W(c.x + a.x*u + r.x*lat, c.y + a.y*u + r.y*lat, z0 + zz + (fall > 0 ? 0.6 : 0)); };
   const ends = [-F.len/2, F.len/2].sort((p, q) => (a.x + a.y)*p - (a.x + a.y)*q);   // far end first
   const pole = u => { const b = P(u, 0), t = P(u, F.H), w = F.poleR*scene.K;
     g.lineStyle(Math.max(1, 2*w), F.poleDk, 1); g.lineBetween(b.x, b.y, t.x, t.y);
@@ -181146,9 +181173,9 @@ function csDrawFlag(scene, g, c, fall){
   scene.quadOn(g, [P(u0, hi), P(u1, hi), P(u1, hi - 6), P(u0, hi - 6)], 0xf4f2ec);
   pole(ends[1]);
 }
-/* a finish post: a white pole and a checkered flag flown off it over the pavement (toward the other post) */
+/* a finish post: a white pole and a checkered flag flown off it over the road (toward the other post) */
 function csDrawPost(scene, g, x, y, inward){
-  const L = csLeg(CS_PLAN.finish.leg), H = 150, w = 3, r = L.r;
+  const L = csLeg(csLegs().length - 1), H = 150, w = 3, r = L.r;
   /* the pole: its two faces the eye sees (south, east) */
   const q = (pts, c) => scene.quadOn(g, pts.map(p => scene.W(p[0], p[1], p[2])), c);
   const pole = () => {
@@ -184978,7 +185005,7 @@ const SV_GATE = { w:0, e:0, leaving:false, g:{ mode:'booth', x:0, y:0, th:Math.P
    and the guard stays in the booth. The first gameplay effect that switch
    has ever had, so the step says so on screen when it lets him in. The
    real rule -- an order for a Sierra Vista address -- goes here later. */
-function sierraGateAdmits(scene){ return !!OW_DBG; }
+function sierraGateAdmits(scene){ return !!OW_DBG || (typeof csShown === "function" && csShown()); }   // (and while the Cone Slalom's run is up: its course ends inside the gate)
 /* (his walk the street's, his run a jog -- the census, 2026-10-30: 0.14 and 0.5, the legs far behind; they keep pace now) */
 const SV_GUARD_R = 26, SV_GUARD_RUN = 0.22, SV_GUARD_WALK = PEOPLE_WALK_V;
 function sierraGateStep(scene, dt){
@@ -191049,7 +191076,7 @@ function drawRouteMap(route){
   }
   const MISSION_ICON = { hydrant: "🧯", cone: "🚧" };
   const _stHid = storiesHidden();                       // something else holds him: no challenges (R17)
-  /* THE CONE SLALOM'S COURSE (Sir, 2026-12-01: "show me the corse on the map"): its line round the park from the rug to the
+  /* THE CONE SLALOM'S COURSE (Sir, 2026-12-01: "show me the corse on the map"): its line down Sierra Vista from the top to the
      flags, the gates as red and blue dots on it, the ramp and the kicker as wedges, the flags a checker */
   if(!_stHid && typeof csCoursePath === "function"){
     const path = csCoursePath();
@@ -191059,12 +191086,12 @@ function drawRouteMap(route){
       ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = lw + 3; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke();
       ctx.strokeStyle = "#ff7a1a"; ctx.lineWidth = lw; ctx.setLineDash([lw*2, lw*1.2]); ctx.stroke(); ctx.setLineDash([]);
       const dr = Math.max(2, lw*0.55);
-      for(const [k, u, side] of CS_PLAN.gates){ const v = side === 'road' ? -CS_PLAN.off : CS_PLAN.off, q = toScreen(csAt(k, u, v));
-        ctx.fillStyle = side === 'road' ? "#e03131" : "#2f6fd0"; ctx.beginPath(); ctx.arc(q.x, q.y, dr, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke(); }
+      csGatePlan().forEach((g, gi) => { const q = toScreen(csAt(g.leg, g.u, g.vc));
+        ctx.fillStyle = gi % 2 ? "#2f6fd0" : "#e03131"; ctx.beginPath(); ctx.arc(q.x, q.y, dr, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke(); });
       for(const o of CS_PLAN.ramps){ const q = toScreen(o.position), q2 = toScreen({ x: o.position.x + Math.cos(o.heading)*JUMP_PRESETS[o.type].L*3, y: o.position.y + Math.sin(o.heading)*JUMP_PRESETS[o.type].L*3 });
         ctx.strokeStyle = "#8f6d3e"; ctx.lineWidth = o.type === 'ramp' ? lw*1.6 : lw; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q2.x, q2.y); ctx.stroke(); }
-      { const F = CS_PLAN.finish, L = csLeg(F.leg), q0 = toScreen(csAt(F.leg, F.along, -L.half)), q1 = toScreen(csAt(F.leg, F.along, L.half)), n = 6;
+      { const FL = csLegs().length - 1, L = csLeg(FL), q0 = toScreen(csAt(FL, CS_PLAN.finishAlong, -L.half)), q1 = toScreen(csAt(FL, CS_PLAN.finishAlong, L.half)), n = 6;
         for(let i = 0; i < n; i++){ const t0 = i/n, t1 = (i + 1)/n;
           ctx.strokeStyle = i % 2 ? "#1c1d22" : "#f6f6f2"; ctx.lineWidth = lw*1.4; ctx.lineCap = "butt"; ctx.beginPath();
           ctx.moveTo(q0.x + (q1.x - q0.x)*t0, q0.y + (q1.y - q0.y)*t0); ctx.lineTo(q0.x + (q1.x - q0.x)*t1, q0.y + (q1.y - q0.y)*t1); ctx.stroke(); } }
@@ -191670,11 +191697,11 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"hydrant-hop", icon:"hydrant", place:"Pelican St at 5th, The Flats",
     note:"Ten jumps on Pelican St. Tap to charge, land the catch ramp." },
   { id:"cone-slalom", name:"Cone Slalom",
-    desc:"Round the park: weave the gates, hop the kicker, jump the ramp over the cone fence. Red: pass on the road side. Blue: the park side.",
-    card:"round the park: weave the gates and jump the ramp",
-    par:"45s par · beat it for Slalom Master",
-    status:"playable", trophyId:"slalom-master", icon:"cone", place:"The park on block 2,4, The Flats",
-    note:"Stop on the rug to start. Wrong side or a cone down: +2s." },
+    desc:"Down Sierra Vista's switchbacks at race pace: drive between each pair of flags, hop the kicker, jump the ramps over the cone fences.",
+    card:"down Sierra Vista: through the gates, over the ramps",
+    par:"Beat par for Slalom Master",
+    status:"playable", trophyId:"slalom-master", icon:"cone", place:"Sierra Vista, The Flats",
+    note:"Stop on the rug by the gate to start. A missed gate or a flag down: +2s." },
   { id:"new-sweater-city", name:"New Sweater City", desc:"", status:"comingSoon" },
   { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
   { id:"challenge-1", name:"???", desc:"Challenge routes are on the way.", status:"comingSoon" },
