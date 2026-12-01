@@ -189062,7 +189062,7 @@ requestTpProfile();
     <div id="grHint">Drag to turn him</div>
     <div id="grTray">
       <div id="grTabs">
-        <button data-t="fleet">Bot</button><button class="on" data-t="paint">Paint</button><button data-t="eyes">Eyes</button>
+        <button class="on" data-t="fleet">Bot</button><button data-t="paint">Paint</button><button data-t="eyes">Eyes</button>
         <button data-t="mouth">Mouth</button><button data-t="wheels">Wheels</button>
         <button data-t="antenna">Antenna</button><button data-t="decals">Decals</button>
         <button data-t="upgrades">Upgrades</button><button data-t="build">Build</button>
@@ -189543,7 +189543,7 @@ requestTpProfile();
     s.camX = s.botX; s.camY = s.botY;
     document.body.classList.add('tpGarage');
     $('grHint').style.opacity = 1;
-    fr.init = false; pv = worn(); syncTabs(); renderTab(); renderBar(); fit(s);
+    fr.init = false; pv = worn(); tab = 'fleet'; syncTabs(); renderTab(); renderBar(); fit(s);
     lastTouch = performance.now(); prevT = 0; vel = 0;
     requestAnimationFrame(loop);
   }
@@ -189607,7 +189607,7 @@ requestTpProfile();
      depot, so the panel opens with its STASH and TAKE */
   $('grItems').addEventListener('click', () => grItemsDock(true));
   $('grEdit').addEventListener('click', () => grItemsDock(false));
-  let tab = 'paint';
+  let tab = 'fleet';   // (the garage opens on Bot: Sir, 2026-12-01)
   const TABS_TIPSEY = $('grTabs').innerHTML;
   $('grTabs').addEventListener('click', e => {   // the tabs, not Buy at their end (delegated: the humanoid has tabs of his own, syncTabs)
     const b = e.target.closest && e.target.closest('button[data-t]'); if (!b) return;
