@@ -2339,6 +2339,14 @@
 "deps": [],
 "status": "blocked",
 "group": "Map to world (natural survey)"
+},
+{
+"id": "space-cats-premiere",
+"title": "A Space Cats movie premiere somewhere in the game (Cal, Rolo and Zara there; details to decide with Sir)",
+"spec": "idea, Sir 2026-12-01",
+"deps": [],
+"status": "blocked",
+"group": "Parked (waiting on Sir)"
 }
 ],
 "meta": {
