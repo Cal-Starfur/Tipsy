@@ -112166,8 +112166,9 @@ function twkTick(scene, ow){
       for(const m of R.gang) twkPostTick(scene, m, now, dt);
       const B = twkSosBay(); if(!B || !scene._inside || scene._inside.name !== BB_IN.name) return;
       if(matHighlightState(scene, B.mat, scene.mode) !== "armed") return;
-      R.stage = 'sosCut'; R.t0 = now; R.ping = 0; R.cutCard = false; ow.vel = 0; cineBars(true);
-      { const pk = B.pocket; R.sosWalk = { x0: ow.px, y0: ow.py, th0: ow.yaw, x1: pk.x0 + 92, y1: pk.y0 + 256 }; }   // (up to the screen, facing it)
+      /* (no cut in -- Sir, 2026-12-01: "we dont need a cut in scene its to quick and we just get the info with out it": no bars, no zoom, no
+         walk to the screen; on the mat the message is his at once, the computer showing the map) */
+      R.stage = 'sosCut'; R.t0 = now; R.ping = 0; R.cutCard = false; ow.vel = 0; R.sosWalk = null;
       if(typeof sfxBeep === "function") sfxBeep();
       return; }
     case 'sosCut': {
@@ -112180,7 +112181,7 @@ function twkTick(scene, ow){
       const k = Math.floor((now - R.t0)/700);
       if(k > (R.ping || 0) && k <= 3){ R.ping = k; if(typeof sfxBeep === "function") sfxBeep(); }
       /* (no screen up big over the room -- Sir, 2026-11-30, "we dont need the big screen": the computer's own screen shows the map and the pin) */
-      if(now - R.t0 > 2300 && !R.cutCard){ R.cutCard = true;
+      if(now - R.t0 > 250 && !R.cutCard){ R.cutCard = true;
         hospSayCard({ who: "Tipsey's SOS", say: "SOS. 962 Marina Way.", btn: "Hang on, Tipsey. I'm coming.", ok: twkSosGo,
           at: () => ({ x: scene.botX, y: scene.botY, h: 150 }) }); }
       return; }
@@ -112601,7 +112602,7 @@ function twkLookDrawn(scene, x, y){
   const p = scene.W(x, y, (scene.botZ || 0) + 60), K = scene.K || 1, sx = (p.x - scene.cx)/K, sy = (p.y - scene.cy)/K;   // (at his ground's height -- botZ, the town's rise -- and their waists, 60 up)
   return { x: scene.camX + (sx + 2*sy)/2, y: scene.camY + (2*sy - sx)/2, z: scene.camZ, k: 1 };
 }
-function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'brawl' ? 1.35 : TWK.stage === 'sosCut' ? 1.6 : TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
+function twkCutK(){ return TWK.stage === 'standoff' || TWK.stage === 'lost' ? 1.7 : TWK.stage === 'brawl' ? 1.35 :  TWK.stage === 'won' || TWK.stage === 'out' || TWK.stage === 'thanks' ? 1.2 : 0; }
 function twkScrapEnd(){
   const scene = scn(), R = TWK; if(!scene) return;
   hospSayCard(null);
