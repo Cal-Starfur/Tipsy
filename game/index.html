@@ -21273,7 +21273,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -32981,6 +32981,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Sea Glass Exchange Interior':  { by: ['till', 'case', 'floor'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Marina Flats Interior':        { by: ['porter', 'caretaker', 'housekeeper'], who: 'Frank', say: "You've knocked a resident over. Out you go, and don't come back in." },
     'Sunfish Arcade Interior':      { by: ['prizes', 'tech', 'floor'], who: 'Grace', say: "You've knocked a player over. Out you go, and don't come back in." },
+    'Cove Butchers Interior':       { by: ['till', 'block', 'mince'], who: 'Jen', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -40926,6 +40927,149 @@ walkinLife(SUN_IN.name, { keep: [[0, 2000, 526, 646]], looks: [
   { id: 'hockey', spots: [[192, 300, 0], [408, 300, Math.PI]] },
   { id: 'till', spots: [[560, 184, -Math.PI/2], [650, 184, -Math.PI/2]] },
 ], browseNext: sunBrowseNext, pose: sunPose, drawState: sunDrawState });
+/* ==================== COVE BUTCHERS, WALK-IN (wi-cove-butchers; the room: the LIB entry 'Cove Butchers Interior') ====================
+   The Flats' butcher on block 7,4's WEST edge, north of Sunfish Arcade (its front faces west, away from the camera: the street sees its back)
+   -- cream with sea-blue trim, cuts hung on a rail in the window, a striped awning. Built by the shop recipe (docs/kits/walkin-shop-recipe.md,
+   W33), the arcade's way next door: the exterior unchanged but for its door -- its volume with the doorway open through its front wall
+   (vol.opens), the door kit's pair 80 across ('six', in the shop's sea blue) at a 110..190 so its frame clears the shop's south wall inside;
+   the window, its rail and the awning narrowed to the window's 12..100 for it (three cuts on the rail, not five; the awning over the window
+   only, so nothing stands out over the leaves); he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its WEST wall, which stands full height (walkinRoom's gapsW, the night's 'w'); from inside the
+   door is the away door's (walkinAwayDoor), whole. Its window faces away too: seen from inside only, painted on the west wall at its place.
+   BIGGER INSIDE THAN OUT (W31): the room runs back east from the front into the block and north over the yard behind it -- 780 x 660, what it
+   covers drawn under it while he is inside (Marina Flats' north-west corner); its south wall on the shop's party wall with the arcade, its west
+   wall on the west pavement line.
+   Lab frame (the shop's, a west-edge shop's: a along the frontage NORTH to south, b west, 0 the wall, negative into the block east). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the west (front) wall a 0; the door b 534..638 in it; the window b 407..521 */
+const CB_IN = { name: 'Cove Butchers Interior', x0: 1700000, y0: 400000, WALL: 30/1.3, A0: -391/1.3, A1: 230, BACK: -810/1.3, H: 300, LH: 66,
+  DOOR: [110, 190], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [12, 100], WZ: [46, 108] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+CB_IN.rb = la => (la - CB_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's b
+const CB_PLAN = walkinDefine({ name: CB_IN.name, from: 'Cove Butchers', x0: CB_IN.x0, y0: CB_IN.y0,
+  lab: [CB_IN.A0, CB_IN.A1 - CB_IN.WALL, CB_IN.BACK, -CB_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (CB_IN.DOOR[0] + CB_IN.DOOR[1])/2, b: 0, half: (CB_IN.DOOR[1] - CB_IN.DOOR[0])/2*1.3, side: 'w', top: CB_IN.DOORZ },
+  H: CB_IN.H, LH: CB_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the west pavement, along it north to the block's corner or south past the
+     arcade round the corner by Marina Flats, and off west -- the arcade's) */
+  street: { to: [-184, 0], routes: [[[-184, -1437], [-1600, -1437]], [[-184, 587], [-1600, 587]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[CB_IN.DOOR[0], 0], [CB_IN.DOOR[1], 0]], z: [0, CB_IN.DZ] }] });
+/* (W31: what it covers -- Marina Flats' north-west corner -- and what stands over it on screen) */
+POCKETS[POCKETS.length - 1].ghosts = ['Marina Flats', 'Sunfish Arcade', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE PENHALES, WHO KEEP IT: their own looks, set by hand (lookFn) -- butchers' whites and the shop's sea blue. Ray, the master butcher, at the
+   block, the band saw and along the counter (a big man, grey buzz cut and beard, a white coat under a navy apron); his daughter Jen, who keeps the
+   book and the keys, at the till and the scales (auburn bob, a sea-blue shirt under a white apron); her brother Owen at the mincer, the sausage
+   filler and the cold room (a white cap with the shop's badge, a white coat under a sea-blue apron). The customers are the street's own */
+const CB_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), boot = { c: 0x2a2a2e, dk: 0x18181c };
+  return {
+    ray:  { build: PEOPLE_HEAVY[0], skin: { c: 0xeab894, dk: 0xc69472 }, hair: H(0x9a9690, 'buzz'), shirt: C(0xf6f4ee), pants: C(0x2a2e36), shoe: boot, uniform: { vest: C(0x1f3a4d), beard: 0x9a9690, shoeKind: 'boot' } },
+    jen:  { build: PEOPLE_BUILD[1], skin: { c: 0xf2ccae, dk: 0xcea88a }, hair: H(0x8a3a22, 'bob'), shirt: C(0x2f5f7a), pants: C(0x2a2e36), shoe: boot, uniform: { vest: C(0xf4f2ec), shoeKind: 'flat' } },
+    owen: { build: PEOPLE_BUILD[0], skin: { c: 0xeec0a0, dk: 0xca9c7e }, hair: H(0x5a3a26, 'crop'), shirt: C(0xf6f4ee), pants: C(0x2c3444), shoe: boot, uniform: { vest: C(0x2f5f7a), cap: { c: 0xf4f4f0, dk: 0xd4d4d0, top: 0xfafaf8, badge: 0x2f5f7a }, shoeKind: 'boot' } },
+  };
+})();
+/* A CUSTOMER'S VISIT: in, now and then the barbecue chiller (a pack of skewers taken out, or only looked at) or the barbecue corner (the grill,
+   the sauces and the charcoal); then the counter a while, choosing -- Ray cuts it and wraps it; then the till to pay; and out with the meat in its
+   paper parcel at their side (the pack of skewers in the other hand if they took one). Some only look and go */
+const CB_SHOW = ['chiller', 'bbq'];
+function cbSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x1b873593)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up -- the hull's), a real size against them: the parcel of meat
+   in white paper, tied with blue-and-white string, at their side; a pack of skewers on its tray under film before them; Ray's cleaver; Owen's
+   steel tray of sausages before him in both hands */
+function cbHold(s){
+  if(s._cbH && s._cbH.v === s.visit) return s._cbH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const big = cbSeed(s) % 3 === 0;
+  return (s._cbH = { v: s.visit,
+    /* the parcel, by its fold at their side: white paper round the meat, the string round it, its folded end */
+    parcel: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1], L = big ? 11 : 8;
+      hull(g, at, box(x - 3, x + 3, f - L, f + L, h - 8, h), 0xf6f4ee); hull(g, at, box(x - 3.1, x + 3.1, f - 0.8, f + 0.8, h - 8.1, h + 0.1), 0x2f5f7a);
+      hull(g, at, box(x - 2.8, x + 2.8, f + L - 0.4, f + L + 0.4, h - 7, h - 1), 0xdcd8cc); },
+    /* the pack of skewers before them in both hands: the black tray, the skewers on it (meat, pepper, onion), the film's sheen */
+    pack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1];
+      hull(g, at, box(-8, 8, f - 5, f + 5, h, h + 2.2), 0x1e1e22);
+      for(let k = 0; k < 3; k++){ const ff = f - 3 + k*3; hull(g, at, box(-6.5, 6.5, ff - 1.1, ff + 1.1, h + 2.2, h + 4.2), [0x9a4a2e, 0xc8502e, 0x8a4228][k]); hull(g, at, box(-2, 0.4, ff - 1.2, ff + 1.2, h + 2.4, h + 4.4), k === 1 ? 0x4a8a3a : 0xe2483d); }
+      hull(g, at, box(-8.2, 8.2, f - 5.2, f + 5.2, h + 4.4, h + 4.8), 0xe8eef0); },
+    /* Ray's cleaver: the wooden handle in his hand, the broad blade on from it */
+    cleaver: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.8, x + 0.8, f - 1, f + 5, h - 1, h + 1), 0x5a3a24); hull(g, at, box(x - 0.4, x + 0.4, f + 5, f + 14, h - 1.5, h + 5), 0xc8ced2); },
+    /* Owen's steel tray of sausages before him: the tray, the links in rows */
+    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 9, h = at.hand[1];
+      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 2.4), 0xa8b0b6);
+      for(let k = 0; k < 4; k++){ const ff = f - 5.4 + k*3.6; hull(g, at, box(-9, 9, ff - 1.3, ff + 1.3, h + 2.4, h + 4.6), k % 2 ? 0xc87a6a : 0xd88a78); } } });
+}
+function cbBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid){ m.parcel = false; m.pack = false; } s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out, the parcel at their side)
+  if(m.look === 'chiller' && !m.path && !m.pack) m.pack = cbSeed(s) % 2 === 0;                                   // (a pack of skewers taken out -- or only looked)
+  if(m.atCounter){ m.atCounter = false; if(cbSeed(s) % 7 === 0 && !m.pack) return leave(); m.parcel = true;     // (cut, weighed and wrapped -- or nothing today)
+    if(look('till')){ m.atTill = true; m.dwell = 3600 + rnd()*2400; return true; } return leave(); }
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1 && rnd() < 0.7){ const ids = CB_SHOW.slice().sort(() => rnd() - 0.5); for(const id of ids) if(look(id)){ m.dwell = 3500 + rnd()*3500; return true; } }
+  if(look('counter')){ m.atCounter = true; m.dwell = 6000 + rnd()*4000; return true; }
+  if(m.n > 6) return leave();
+  return false;
+}
+function cbPose(s, m, now, P){
+  const H = cbHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Jen at the till: her hands on the counter, now and then on the scale or the keys */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.6) > 0.45){ const w = Math.sin(now*0.012); P.lift = [0.28, 0.36 + 0.04*w]; P.bend = [1.0, 0.8]; P.headTilt = 0.32; }
+      return; }
+    /* Ray: at the block, the cleaver up and down on the joint; at the band saw, both hands pushing it through; along the counter, laying out */
+    if(s.id === 'block'){
+      if(m.work && !m.path && ti === 0){ const u = (now*0.0014) % 1, k = u < 0.7 ? u/0.7 : 1 - (u - 0.7)/0.3; P.lift = [0.3, 0.45 + 0.45*k]; P.bend = [1.0, 0.7]; P.headTilt = 0.42; P.headTurn = 0; P.hold = H.cleaver; return; }
+      if(m.work && !m.path && ti === 1){ const w = Math.sin(now*0.002); P.lift = [0.45 + 0.04*w, 0.45 + 0.04*w]; P.bend = [0.8, 0.8]; P.headTilt = 0.35; P.headTurn = 0; return; }
+      if(m.work && !m.path){ const w = Math.sin(now*0.0028 + 0.9); P.lift = [0.3 + 0.05*w, 0.3 - 0.05*w]; P.bend = [1.05, 1.05]; P.headTilt = 0.34; P.headTurn = 0; return; }
+      P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.cleaver; return; }
+    /* Owen at the mincer and the filler: one hand feeding it, the other turning; at the cold room, his tray */
+    if(m.work && !m.path && ti < 2){ const w = Math.sin(now*0.005); P.lift = [0.32 + 0.05*w, 0.4 - 0.05*w]; P.bend = [1.0, 0.9]; P.headTilt = 0.36; P.headTurn = 0; return; }
+    P.lift = [0.26, 0.26]; P.bend = [1.15, 1.2]; P.hold = H.tray; return;
+  }
+  if(m.look === 'chiller' && !m.path && since < 1600){ const k = Math.sin(Math.PI*since/1600); P.lift = [0.1, 0.6*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = 0.1; P.headTurn = 0; return; }
+  if(m.look === 'counter' && !m.path){ P.headTilt = 0.3; P.headTurn = 0; P.lift = [0.08, since % 9000 < 1400 ? 0.42 : 0.1]; P.bend = [0.2, 0.3]; if(m.pack) P.hold = H.pack; return; }   // (pointing at the cut they want, once)
+  if((m.look === 'chiller' || m.look === 'bbq') && !m.path){ P.headTilt = m.look === 'bbq' ? 0.32 : 0.12; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; if(m.pack) P.hold = H.pack; return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(m.pack) P.hold = H.pack; return; }
+  if(m.parcel && m.paid){ cbCarry(P, H); return; }
+  if(m.pack){ P.lift = [0.3, 0.3]; P.bend = [1.15, 1.15]; P.hold = H.pack; return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how the meat goes home: the parcel at their side) */
+function cbCarry(P, H){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.parcel; }
+function cbDrawState(s, m, now, q){
+  if(m.moving){ const H = cbHold(s);
+    /* (out of the door with the parcel they paid for -- the skewers back in the chiller if not; Ray's cleaver and Owen's tray as they go) */
+    if(s.look === 'visitor'){ if(m.parcel && m.paid){ const P = {}; cbCarry(P, H); q.pose = P; } else if(m.pack && s._day !== 'leaving') q.pose = { lift: [0.3, 0.3], bend: [1.15, 1.15], hold: H.pack }; }
+    else if(s.id === 'block') q.pose = { lift: [0.08, 0.1], bend: [0.2, 0.3], hold: H.cleaver };
+    else if(s.id === 'mince') q.pose = { lift: [0.26, 0.26], bend: [1.15, 1.2], hold: H.tray }; }
+}
+walkinStaff(CB_IN.name, [
+  { id: 'till', role: 'butcher', seed: 0xcb101, lookFn: () => CB_FAMILY.jen, fixed: true, keys: true, posts: [[615, 146, Math.PI/2, 9000, true], [670, 146, Math.PI/2, 6000, true]] },
+  { id: 'block', role: 'master butcher', seed: 0xcb102, lookFn: () => CB_FAMILY.ray, posts: [[480, 128, -Math.PI/2, 10000, true], [350, 92, -Math.PI/2, 7000, true], [230, 146, Math.PI/2, 8000, true], [420, 146, Math.PI/2, 7000, true]] },
+  { id: 'mince', role: 'butcher', seed: 0xcb103, lookFn: () => CB_FAMILY.owen, posts: [[96, 84, -Math.PI/2, 10000, true], [214, 84, -Math.PI/2, 9000, true], [728, 146, -Math.PI/2, 4000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0xcb111, look: 'visitor', life: 'browse', only: CB_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0xcb112, look: 'visitor', life: 'browse', only: CB_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0xcb113, look: 'visitor', life: 'browse', only: CB_SHOW },
+]);
+/* (kept: the door's lane, door to east wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(CB_IN.name, { keep: [[0, 2000, 526, 646]], looks: [
+  { id: 'counter', spots: [[190, 292, -Math.PI/2], [300, 292, -Math.PI/2], [410, 292, -Math.PI/2], [510, 292, -Math.PI/2]] },
+  { id: 'till', spots: [[615, 292, -Math.PI/2], [675, 292, -Math.PI/2]] },
+  { id: 'chiller', spots: [[104, 300, Math.PI], [104, 360, Math.PI]] },
+  { id: 'bbq', spots: [[540, 430, 0], [662, 436, 0]] },
+], browseNext: cbBrowseNext, pose: cbPose, drawState: cbDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -81683,6 +81827,344 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE COVE BUTCHERS (CB_IN; the walk-in kit's walls, walkinRoom, its door in the west wall -- the shop's own front). Frame a east, b south,
+     z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north-west   THE BACK BENCH (a 30..300) on the north wall: a white cupboard under a maple top; each its own piece on it: THE MINCER
+                        (its hopper tray, the worm's barrel, the plate and the mince into a tub), THE SAUSAGE FILLER (its cylinder, the crank, the
+                        nozzle) and a tray of coiled sausages; THE HOOK RAIL over it on the tiles: hams, strings of sausages and salamis on
+                        S-hooks; the shop's name over all
+       the north        THE BAND SAW (a 318..388): its cabinet, the table, the blade between, the wheel housing over it; a CHART OF THE CUTS
+                        (a cow, its cuts marked out) on the wall; THE BUTCHER'S BLOCK (a 440..520, b 48..100) on its four legs, a joint on
+                        it and the cleaver stuck in
+       the north-east   THE COLD ROOM (a 600..780, b 0..112): a white panelled box, its heavy steel door with the lever latch, NOW SERVING
+                        over it
+       the middle       THE SERVE-OVER COUNTER (a 110..550, b 180..242): sea blue under a white rim, the cuts on their trays behind curved
+                        glass -- steaks, chops, sausages, mince, chicken, burgers, skewers, a rolled joint, drumsticks -- green grass between,
+                        a price on a pick at each; Ray behind it
+       the north-east   THE TILL COUNTER (a 580..700) beside it, a maple top: the scales, a basket of eggs and the till, each its own piece;
+                        Jen behind it
+       the west wall    THE BARBECUE CHILLER (b 262..382) under its chalkboard: packs of skewers, burgers and ribs behind the glass; THE
+                        WINDOW from inside (b 407..521) and its tiled bed under the rail of cuts (the street's own three)
+       the south-east   THE BARBECUE CORNER: a kettle grill, a table of sauces and rubs, sacks of charcoal on a pallet
+       the middle-south open floor (the delivery drop's, 6a: well away from the till)
+       b 526..646       the door's lane, door to east wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece */
+  name:'Cove Butchers Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 780, dd: 660,
+  head:'Inside Cove Butchers: a serve-over counter of cuts behind curved glass, a butcher\'s block and a band saw, the mincer and sausage filler under a rail of hams, a cold room, a barbecue corner',
+  tags:['interior','pocket','butcher','meat','serve-over counter','butcher\'s block','band saw','mincer','sausages','cold room','barbecue','scales','till'],
+  desc:'The Flats\' butcher, inside: red quarry tiles with sawdust behind the counter, white tiles to the shoulder under a sea-blue chequer band and the cream wall; a serve-over counter of steaks, chops, sausages, mince, chicken, burgers, skewers, a rolled joint and drumsticks on trays behind curved glass; a back bench with the mincer and the sausage filler under a rail of hams, sausages and salamis; a band saw, a chart of the cuts and an end-grain butcher\'s block with a joint and a cleaver in it; the cold room\'s steel door under NOW SERVING; the till counter with its scales, a basket of eggs and the till; a barbecue chiller of skewers and ribs under its chalkboard; the window\'s rail of cuts; a kettle grill, a table of sauces and rubs and sacks of charcoal.',
+  draw(p){
+    const pl = (typeof CB_PLAN !== 'undefined' && CB_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 780, D = (pl && pl.D) || 660, H = CB_IN.H, LH = CB_IN.LH, DZ = CB_IN.DOORZ;
+    const door = (pl && pl.door) || { side: 'w', at: 586, half: 52 };
+    const cream = '#f0ece2', tile = '#f6f6f2', grout = '#d6dad6', sea = '#2f5f7a', seaL = '#4a7c96', seaD = '#224a60', navy = '#1f3a4d';
+    const steel = '#c2cad0', steelS = '#a8b0b6', steelD = '#8a9298', steelL = '#dce2e6', ink = '#1c1e22', white = '#f8f8f6', whiteS = '#eceeec', whiteD = '#d8dcdc';
+    const maple = '#e2c08a', mapleL = '#ecd0a0', mapleD = '#c8a06a', red = '#c23a2e', parsley = '#4e8a3a', grass = '#5aa83a', grassD = '#3e8a2a';
+    const beef = '#a8323a', beefD = '#86242c', beefL = '#c24a4a', fat = '#f2e4d2', pork = '#e8a294', porkD = '#d08a7c', chick = '#f2c4aa', banger = '#c87a6a';
+    const quarry = '#a84a36', quarryL = '#b4563e', quarryD = '#8a3a2a';
+    const extW = '#f0ece2', extT = '#2f5f7a';                                                             // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a flat oval lying at z (a cut on a tray, a patty's top) */
+    const oval = (a, b, z, ra, rb, c, rot) => { const pts = [], cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
+      for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2, x = Math.cos(t)*ra, y = Math.sin(t)*rb; pts.push(P(a + x*cr - y*sr, b + x*sr + y*cr, z)); } poly(pts, c); };
+    /* a word on a face toward +a (an east face: read from its north end, which is screen-left), blockWordIn's fit */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+    /* a ham hung by its shank: the knuckle up top, the body swelling under it, its rind */
+    const ham = (a, b, z, c) => { tube(a, b, z, a, b, z - 10, 2.6, '#e8d8c0'); ball(a, b, z - 14, 6, c); ball(a, b, z - 28, 11, c); ball(a - 3, b + 3, z - 26, 5, shade(c, 1.12)); };
+
+    /* ---- THE FLOOR: red quarry tiles, 40 square, grouted, a few darker; sawdust behind the counter and round the block; the doormat and the
+       threshold in the doorway (with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, quarry);
+    for(let b = 0, j = 0; b < D; b += 40, j++) for(let a = 0, i = 0; a < W; a += 40, i++){ const h = hsh(i*43 + j*107); if(h < 0.35) T(a + 1, Math.min(W, a + 39), b + 1, Math.min(D, b + 39), 0.08, h < 0.15 ? quarryD : quarryL); }
+    for(let b = 40; b < D; b += 40) T(0, W, b - 0.7, b + 0.7, 0.1, '#c8a890');
+    for(let a = 40; a < W; a += 40) T(a - 0.7, a + 0.7, 0, D, 0.1, '#c8a890');
+    for(let i = 0; i < 260; i++){ const a = 20 + hsh(i*5 + 1)*560, b = 50 + hsh(i*5 + 2)*126; T(a, a + 2.4, b, b + 1.6, 0.2, i % 3 ? '#e8d2a8' : '#d8be90'); }
+    T(4, 60, door.at - 44, door.at + 44, 0.4, '#2a2e34'); T(8, 56, door.at - 40, door.at + 40, 0.45, seaD);
+    T(-40, 8, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d8d0c2');
+    T(-4, 0, door.at - door.half, door.at + door.half, 0.6, steelD);
+
+    /* ---- THE WALLS (the kit's): the west wall stands full height with the door in it (gapsW, the door's own) ---- */
+    /* white tiles to 198, a chequer of sea blue and white over them, a navy rule; the cream wall above */
+    const tilesN = () => { F(-30, W + 30, 0, 198, tile, null, 0, 0.1); for(let z = 18; z < 198; z += 18) F(-30, W + 30, z - 0.5, z + 0.5, grout, null, 0, 0.15);
+      for(let a = -12; a < W + 30; a += 24) F(a - 0.5, a + 0.5, 0, 198, grout, null, 0, 0.15);
+      for(let a = -30, i = 0; a < W + 30; a += 12, i++){ F(a, a + 12, 198, 207, i % 2 ? sea : tile, null, 0, 0.2); F(a, a + 12, 207, 216, i % 2 ? tile : sea, null, 0, 0.2); }
+      F(-30, W + 30, 216, 219, navy, null, 0, 0.2); };
+    const tilesW = () => { S(0.1, -30, D + 30, 0, 198, shade(tile, 0.95)); for(let z = 18; z < 198; z += 18) S(0.15, -30, D + 30, z - 0.5, z + 0.5, shade(grout, 0.95));
+      for(let b = -12; b < D + 30; b += 24) S(0.15, b - 0.5, b + 0.5, 0, 198, shade(grout, 0.95));
+      for(let b = -30, i = 0; b < D + 30; b += 12, i++){ S(0.2, b, b + 12, 198, 207, i % 2 ? shade(sea, 0.92) : shade(tile, 0.95)); S(0.2, b, b + 12, 207, 216, i % 2 ? shade(tile, 0.95) : shade(sea, 0.92)); }
+      S(0.2, -30, D + 30, 216, 219, shade(navy, 0.92)); };
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, cream, null, 0, 0); tilesN(); F(-30, W + 30, H - 10, H, sea, null, 0, 0.3);
+        /* THE SHOP'S NAME over the bench: a sea-blue board in a white frame, its name in cream, FAMILY BUTCHERS under it */
+        F(40, 300, 228, 286, white, null, 0, 0.4); F(44, 296, 232, 282, sea, null, 0, 0.45);
+        blockWordIn('COVE BUTCHERS', 58, 282, 254, 276, 0.6, '#f6f0e0', null, 4); blockWordIn('FAMILY BUTCHERS', 100, 240, 238, 248, 0.6, '#cfe0e8', null, 2.4);
+        /* A CHART OF THE CUTS over the block: a cream sheet in a black frame, a cow in profile (its head west), its cuts marked out in dashed
+           lines and coloured, BEEF CUTS over it */
+        { const a0 = 400, a1 = 570, z0 = 224, z1 = 292;
+          F(a0, a1, z0, z1, ink, null, 0, 0.4); F(a0 + 3, a1 - 3, z0 + 3, z1 - 3, '#f2ead6', null, 0, 0.45);
+          blockWordIn('BEEF CUTS', a0 + 40, a1 - 40, z1 - 14, z1 - 6, 0.6, beefD, null, 2);
+          const cz = z0 + 34, cut = [['#c8604a', 430, 452], ['#b84a3a', 452, 476], ['#d07258', 476, 500], ['#a83a30', 500, 522], ['#c8604a', 522, 542]];
+          poly([P(418, 0.5, cz + 4), P(426, 0.5, cz + 14), P(430, 0.5, cz + 18), P(430, 0.5, cz - 8), P(420, 0.5, cz - 4)], '#8a3a2a');             // its head
+          for(const [c, s0, s1] of cut) poly([P(s0, 0.5, cz + 20), P(s1, 0.5, cz + 20), P(s1, 0.5, cz - 12), P(s0, 0.5, cz - 12)], c);
+          poly([P(542, 0.5, cz + 18), P(548, 0.5, cz + 12), P(552, 0.5, cz - 8), P(542, 0.5, cz - 12)], '#b84a3a');                          // the rump
+          tube(550, 0.6, cz + 10, 556, 0.6, cz - 12, 0.8, '#6a2a20');                                                                       // the tail
+          for(const la of [436, 446, 530, 540]) F(la, la + 4, cz - 26, cz - 12, '#7a3226', null, 0, 0.55);                                  // the legs
+          for(const [, s0] of cut.slice(1)) for(let z = cz - 12; z < cz + 20; z += 5) F(s0 - 0.4, s0 + 0.4, z, z + 2.6, '#f2ead6', null, 0, 0.6);
+          F(430, 542, cz + 3.6, cz + 4.4, '#f2ead6', null, 0, 0.6); }
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(cream, 0.95)); tilesW(); S(0.3, -30, D + 30, H - 10, H, shade(sea, 0.92));
+        /* the door's surround (sea blue, a white edge) */
+        S(0.35, door.at - door.half - 9, door.at - door.half, 0, DZ + 9, sea); S(0.35, door.at + door.half, door.at + door.half + 9, 0, DZ + 9, sea);
+        S(0.35, door.at - door.half - 9, door.at + door.half + 9, DZ, DZ + 9, sea); S(0.4, door.at - door.half - 9, door.at + door.half + 9, DZ + 7, DZ + 9, '#ffffff');
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 12..100, sill lab z 46, head 108 -- x1.95): its sea-blue frame, the
+           street's light through it, the glazing bar; the awning's shade along its head */
+        { const w0 = CB_IN.rb(CB_IN.WIN[0]), w1 = CB_IN.rb(CB_IN.WIN[1]), z0 = CB_IN.WZ[0]*1.95, z1 = CB_IN.WZ[1]*1.95;
+          S(0.4, w0 - 8, w1 + 8, z0 - 8, z1 + 8, sea); S(0.5, w0, w1, z0, z1, '#dce8ee');
+          S(0.55, w0, w1, z0, z0 + 40, '#c8ccc8'); S(0.55, w0, w1, z0 + 40, z0 + 44, '#a8aca8');
+          S(0.55, w0, w1, z1 - 22, z1, 'rgba(47,95,122,.35)');
+          S(0.6, (w0 + w1)/2 - 2, (w0 + w1)/2 + 2, z0, z1, sea); }
+        /* the chalkboard over the barbecue chiller: BBQ PACKS, the lines and their prices */
+        { const b0 = 262, b1 = 382;
+          S(0.4, b0, b1, 214, 290, '#6a4a30'); S(0.45, b0 + 4, b1 - 4, 218, 286, '#22282a');
+          sWord('BBQ PACKS', b0 + 12, b1 - 12, 268, 282, 0.6, '#f4f2ec', 3);
+          for(let r = 0; r < 4; r++){ const z = 256 - r*9; S(0.55, b0 + 12, b0 + 50 + hsh(r*7)*34, z, z + 1.8, '#e8e6dc'); S(0.55, b1 - 30, b1 - 12, z, z + 1.8, '#f0d080'); } }
+      },
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e4d8' });
+
+    /* ---- THE BACK BENCH on the north wall (a 30..300, b 0..48, 92): a white cupboard (its doors on its south face), a maple top; THE HOOK RAIL
+       over it on the tiles -- a steel bar on its brackets, S-hooks, hams, strings of sausages and salamis hung from them. A piece per stretch
+       (runPiece), keyed at its start (keyStart: against the wall); what stands on it its own piece ---- */
+    { const A0 = 30, A1 = 300, B0 = 0, B1 = 48, zT = 92, zR = 204;
+      runPiece(items, A0, A1, B0, B1, zR + 3, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'bench')], () => {
+        box(A0, A1, B0, B1, 0, zT - 8, whiteS, white, whiteD);
+        F(A0, A1, 0, 8, ink, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 0, 8, ink);
+        for(let k = 0; k < 5; k++){ const d0 = A0 + 6 + k*(A1 - A0 - 12)/5, d1 = d0 + (A1 - A0 - 12)/5 - 6; F(d0, d1, 14, zT - 16, whiteD, null, 0, B1 + 0.3); F(d0 + 2, d1 - 2, 16, zT - 18, white, null, 0, B1 + 0.4);
+          F(d1 - 10, d1 - 4, zT - 28, zT - 25, steelD, null, 0, B1 + 0.5); }
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 8, zT, mapleL, maple, mapleD);
+        /* the rail: its brackets off the tiles, the bar; the hooks and what hangs on them, west to east */
+        for(const ra of [A0 + 14, (A0 + A1)/2, A1 - 14]) box(ra - 2, ra + 2, 0, 14, zR - 6, zR, steelL, steel, steelS);
+        tube(A0 + 8, 12, zR + 1, A1 - 8, 12, zR + 1, 1.8, steelL);
+        const HANG = ['ham', 'links', 'salami', 'ham', 'links', 'salami', 'ham'];
+        HANG.forEach((k, i) => { const ha = A0 + 30 + i*36, hz = zR - 6;
+          tube(ha, 12, zR + 2, ha, 12, hz, 0.6, steelD);
+          if(k === 'ham') ham(ha, 14, hz, i % 2 ? '#c8705a' : '#b8604a');
+          else if(k === 'salami'){ tube(ha, 13, hz, ha, 13, hz - 4, 0.8, '#e8d8c0'); cyl(ha, 13, hz - 46, hz - 4, 4, '#8a3a32', '#9a4a40'); }
+          else { const L = []; for(let q = 0; q <= 8; q++){ const u = q/8, dz = Math.sin(u*Math.PI)*36; L.push([ha - 10 + u*20, 16, hz - dz]); }
+            for(let q = 0; q < L.length - 1; q++) tube(L[q][0], L[q][1], L[q][2], L[q + 1][0], L[q + 1][1], L[q + 1][2], 2.6, q % 2 ? banger : shade(banger, 1.08)); } });
+      }, { pad: 3, keyStart: true });
+      /* what stands on it, each keyed just south of the bench's front (whoever works at it stands further out), just after the last run it stands on */
+      const on = (oa, fp, fn) => items.push({ a: oa, b: B1 + 1, z: lcOnZ(A0, A1, 50, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* THE MINCER: its steel body, the neck up to the hopper tray with a heap of meat in it, the barrel out to the south and its holed plate,
+         the mince curling down into a white tub; a red switch on its east side */
+      on(92, [66, 118, 6, 48, 134], () => { box(74, 110, 8, 30, zT, zT + 26, steelL, steel, steelS); S(110.2, 14, 20, zT + 14, zT + 20, red);
+        cyl(92, 20, zT + 26, zT + 34, 5, steel, steelL); box(66, 118, 6, 36, zT + 34, zT + 37, steelL, steel, steelS);
+        for(let k = 0; k < 7; k++) ball(78 + (k*7) % 28, 14 + (k*5) % 16, zT + 39, 4, k % 2 ? beef : beefL);
+        cyl(92, 44, zT, zT + 10, 9, whiteS, white); plateCircle(92, 44, zT + 10.1, 7.6, beefL);
+        tube(92, 30, zT + 20, 92, 40, zT + 20, 6, steelS); faceCircle(92, 40.2, zT + 20, 6, steelD); for(let k = 0; k < 6; k++){ const t = k/6*Math.PI*2; faceCircle(92 + Math.cos(t)*3, 40.4, zT + 20 + Math.sin(t)*3, 0.9, beefD); }
+        for(let k = 0; k < 4; k++) tube(90 + k*1.4, 41, zT + 17, 90 + k*1.6, 44, zT + 11, 0.8, beefL); });
+      /* THE SAUSAGE FILLER: its steel cylinder on a foot, the lid, the crank's arm and knob on its east side, the nozzle out to the south with a
+         skin on it */
+      on(196, [180, 216, 6, 48, 152], () => { box(182, 214, 8, 38, zT, zT + 4, steelS, steelD, steelD);
+        cyl(196, 22, zT + 4, zT + 50, 11, steel, steelL); cyl(196, 22, zT + 50, zT + 54, 12, steelD, steelS);
+        tube(207, 22, zT + 46, 214, 22, zT + 46, 1.2, steelD); tube(214, 22, zT + 46, 214, 22, zT + 34, 1.2, steelD); cyl(214, 22, zT + 30, zT + 36, 1.6, ink, '#3a3a3e');
+        tube(196, 33, zT + 12, 196, 46, zT + 10, 2.2, steelL); tube(196, 44, zT + 10, 196, 47, zT + 10, 2.6, '#f0d8c8'); });
+      /* a steel tray of sausages coiled on it, east of the filler */
+      on(262, [230, 294, 6, 46, 100], () => { box(232, 292, 8, 44, zT, zT + 2.4, steelL, steel, steelS);
+        for(let r = 15; r > 2; r -= 4.2){ const pts = []; for(let k = 0; k <= 18; k++){ const t = k/18*Math.PI*2; pts.push([262 + Math.cos(t)*r, 26 + Math.sin(t)*r*0.9]); }
+          pts.sort((u, v) => u[1] - v[1]); for(const [a, b] of pts) ball(a, b, zT + 4.6, 2.4, banger); } });
+    }
+
+    /* ---- THE BAND SAW against the north wall (a 318..388, b 4..62, 180): its white cabinet, the column at its back, the steel table, the blade
+       down through it, the wheel housing over it with its sea-blue stripe, the blade guard. One piece keyed at its middle ---- */
+    items.push({ a: 352, b: 33, z: 0, solids: [solid(318, 388, 4, 62, 180, 'band saw')], draw: () => {
+      box(322, 382, 6, 50, 0, 84, whiteS, white, whiteD); F(328, 376, 10, 74, whiteD, null, 0, 50.2); F(331, 373, 13, 71, white, null, 0, 50.3); F(364, 370, 40, 46, red, null, 0, 50.4);
+      box(342, 362, 6, 18, 84, 176, steelS, steelD, steelD);
+      box(318, 388, 18, 62, 86, 90, steelL, steel, steelS);
+      box(348, 356, 34, 42, 108, 122, steelS, steelD, steelD);
+      box(351, 352.4, 40, 42, 90, 108, steelL, steelL, steelL);
+      box(326, 378, 8, 42, 122, 178, whiteS, white, whiteD); F(326, 378, 146, 152, sea, null, 0, 42.2); S(378.2, 8, 42, 146, 152, seaD);
+      faceCircle(352, 42.3, 164, 4, steelD); } });
+
+    /* ---- THE BUTCHER'S BLOCK (a 440..520, b 48..100, 86): four square legs (the back ones, then the front), the end-grain maple block on them --
+       its top worn in the middle, the grain of its ends on the south and east faces; on it a rolled joint of beef tied with string, the cleaver
+       standing in the wood. One piece keyed at its middle: Ray works it from the south ---- */
+    items.push({ a: 480, b: 74, z: 0, solids: [solid(440, 520, 48, 100, 86, 'block')], draw: () => {
+      for(const la of [446, 508]) box(la, la + 8, 52, 60, 0, 56, mapleD, maple, mapleD);
+      for(const la of [446, 508]) box(la, la + 8, 88, 96, 0, 56, mapleD, maple, mapleD);
+      box(440, 520, 48, 100, 56, 86, mapleL, maple, mapleD);
+      for(let a = 446; a < 520; a += 8) F(a - 0.4, a + 0.4, 56, 86, mapleD, null, 0, 100.2);
+      for(let z = 62; z < 86; z += 8) F(440, 520, z - 0.4, z + 0.4, shade(maple, 0.92), null, 0, 100.2);
+      for(let b = 54; b < 100; b += 8) S(520.2, b - 0.4, b + 0.4, 56, 86, shade(mapleD, 0.92));
+      for(let a = 448; a < 520; a += 8) T(a - 0.3, a + 0.3, 50, 98, 86.05, shade(mapleL, 0.94)); for(let b = 56; b < 100; b += 8) T(442, 518, b - 0.3, b + 0.3, 86.05, shade(mapleL, 0.94));
+      oval(480, 74, 86.1, 24, 16, shade(mapleL, 0.9));
+      /* the joint along a, its strings across it, then the cleaver stuck in east of it (its blade in the a-z plane, its handle up) */
+      tube(456, 70, 93, 490, 70, 93, 7, beef); for(let k = 0; k < 4; k++){ const sa = 461 + k*8; tube(sa, 63.4, 93, sa, 76.6, 93, 0.5, '#f4f0e6'); tube(sa, 70, 100.2, sa, 70, 100.6, 0.5, '#f4f0e6'); }
+      { const end = (r, aa, c) => { const pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(aa, 70 + Math.cos(t)*r, 93 + Math.sin(t)*r)); } poly(pts, c); }; end(7, 490.2, fat); end(5, 490.4, beefL); }
+      poly([P(498, 80, 86), P(514, 80, 86), P(514, 80, 100), P(498, 80, 102)], steelL); poly([P(498, 80, 100), P(514, 80, 100), P(514, 80, 102), P(498, 80, 102)], steel);
+      tube(506, 80, 102, 506, 80, 118, 1.6, '#5a3a24'); } });
+
+    /* ---- THE COLD ROOM in the north-east corner (a 600..780, b 0..112, 230): white insulated panels (their seams), a steel kick; its heavy
+       door on its south face (a 690..760) with the hinges, the lever latch and a strip of rubber round it; a dial thermometer; NOW SERVING over
+       the door in red; its top ---- */
+    items.push({ a: 690, b: 56, z: 0, solids: [solid(600, 780, 0, 112, 230, 'cold room')], draw: () => {
+      box(600, 780, 0, 112, 0, 230, '#eef0ee', white, whiteD);
+      F(600, 780, 0, 10, steelS, null, 0, 112.2); S(780.2, 0, 112, 0, 10, steelD);
+      for(let a = 630; a < 780; a += 30) F(a - 0.5, a + 0.5, 10, 230, whiteD, null, 0, 112.3);
+      for(let b = 30; b < 112; b += 30) S(780.3, b - 0.5, b + 0.5, 10, 230, shade(whiteD, 0.94));
+      F(686, 764, 10, 198, '#4a5054', null, 0, 112.4); F(690, 760, 12, 194, steel, null, 0, 112.5); F(694, 756, 16, 190, steelL, null, 0, 112.6);
+      for(const hz of [40, 160]) F(752, 762, hz, hz + 16, steelD, null, 0, 112.7);
+      F(700, 708, 82, 122, steelD, null, 0, 112.7); F(698, 726, 98, 106, steelS, null, 0, 112.8); F(722, 728, 96, 108, ink, null, 0, 112.9);
+      F(714, 742, 150, 162, sea, null, 0, 112.7); blockWordIn('COLD ROOM', 716, 740, 153, 159, 112.8, '#ffffff', null, 1.5);
+      faceCircle(650, 112.5, 150, 10, steelD); faceCircle(650, 112.6, 150, 8, '#f6f6f2'); tube(650, 112.8, 150, 655, 112.8, 155, 0.6, red);
+      F(616, 684, 174, 206, ink, null, 0, 112.5); blockWordIn('NOW SERVING', 620, 680, 196, 202, 112.6, '#f6f6f2', null, 1.4);
+      blockWordIn('27', 636, 664, 178, 192, 112.6, '#ff3a30', null, 2.4); } });
+
+    /* ---- THE SERVE-OVER COUNTER (a 110..550, b 180..242): a sea-blue base under a white rim, QUALITY MEATS along it; the well behind its curved
+       glass -- the staff's ledge at its back first, then the trays laid on the deck west to east, green grass between, a price on a pick at the
+       front of each; then the glass (its front curving up and back, its top), a light strip over the top; the east end's white panel. In runs
+       shorter than it is deep (30 on 62), keyed down its middle line (Ray north of it, the customers south): what is in the case is inside the
+       case, drawn in its runs ---- */
+    { const A0 = 110, A1 = 550, B0 = 180, B1 = 242, zB = 58, zG = 118, BM = (B0 + B1)/2, gB = 204;
+      /* the glass's profile (b, z) from its foot at the front to its top's back edge */
+      const GL = [[B1, zB + 6], [B1 - 4, zB + 30], [B1 - 12, zB + 48], [B1 - 24, zG - 4], [gB, zG], [B0 + 16, zG]];
+      runPiece(items, A0, A1, B0, B1, zG + 4, (s0, s1) => [solid(s0, s1, B0, B1, zG, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zB, whiteS, sea, seaD);
+        F(A0, A1, 0, 8, ink, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 0, 8, ink);
+        F(A0, A1, 18, 20, '#f6f0e0', null, 0, B1 + 0.3); blockWordIn('QUALITY MEATS', 220, 440, 26, 44, B1 + 0.4, '#f6f0e0', null, 3.2);
+        box(A0, A1, B0, B1, zB, zB + 6, white, white, whiteD);
+        T(A0 + 2, A1 - 2, B0 + 16, B1 - 4, zB + 6.05, steelS);
+        /* (the staff's ledge along the back, before what lies in front of it) */
+        box(A0, A1, B0, B0 + 16, zB + 6, 96, whiteS, white, whiteD);
+        /* the trays, west to east: each a white enamel tray, its cut laid on it, a strip of green grass east of it */
+        const TR = ['steak', 'chop', 'links', 'mince', 'breast', 'burger', 'skewer', 'joint', 'drum', 'steak'];
+        const tw = (A1 - A0 - 8)/TR.length, zt = zB + 8;
+        TR.forEach((k, i) => { const t0 = A0 + 4 + i*tw, t1 = t0 + tw - 3, ma = (t0 + t1)/2, b0 = B0 + 20, b1 = B1 - 8;
+          box(t0, t1, b0, b1, zB + 6, zt, white, whiteS, whiteD);
+          if(k === 'steak'){ for(const [ob, oa] of [[b0 + 8, -6], [b0 + 18, 5], [b0 + 28, -4]]){ oval(ma + oa, ob, zt + 0.2, 11, 6.4, fat, 0.3); oval(ma + oa + 1, ob, zt + 0.5, 9, 5, i ? beefD : beef, 0.3); oval(ma + oa - 2, ob - 1, zt + 0.6, 3, 1.6, '#f2d8c8', 0.3); } }
+          else if(k === 'chop'){ for(let q = 0; q < 4; q++){ const ob = b0 + 6 + q*7.6; oval(ma + 2, ob, zt + 0.3, 8, 4.4, fat); oval(ma + 3, ob, zt + 0.6, 6, 3.2, pork); tube(ma - 6, ob, zt + 0.8, ma - 14, ob - 1, zt + 0.8, 1.2, '#f4eee2'); } }
+          else if(k === 'links'){ for(let q = 0; q < 5; q++){ const ob = b0 + 4 + q*6.2; tube(t0 + 4, ob, zt + 2.2, ma - 1, ob, zt + 2.2, 2.4, banger); tube(ma + 1, ob, zt + 2.2, t1 - 4, ob, zt + 2.2, 2.4, shade(banger, 1.06)); } }
+          else if(k === 'mince'){ const ms = []; for(let q = 0; q < 34; q++){ const t = hsh(q*7 + i)*Math.PI*2, r = Math.sqrt(hsh(q*7 + i + 3))*13; ms.push([ma + Math.cos(t)*r*1.1, (b0 + b1)/2 + Math.sin(t)*r*0.9, 13 - r]); }
+            ms.sort((u, v) => u[1] - v[1]); for(const [a, b, h] of ms) ball(a, b, zt + 1.4 + h*0.35, 2.6, hsh(a*3 + b) < 0.5 ? beefL : '#d05a5a'); }
+          else if(k === 'breast'){ for(const [ob, oa] of [[b0 + 9, -5], [b0 + 17, 5], [b0 + 27, -3]]){ oval(ma + oa, ob, zt + 0.6, 10, 5, chick, 0.4); oval(ma + oa - 2, ob - 1, zt + 0.9, 5, 2.2, '#f8d8c4', 0.4); } }
+          else if(k === 'burger'){ for(let q = 0; q < 6; q++){ const pa = ma - 8 + (q % 2)*16, pb = b0 + 6 + Math.floor(q/2)*10; cyl(pa, pb, zt, zt + 2.4, 6, beefD, beefL); } }
+          else if(k === 'skewer'){ for(let q = 0; q < 4; q++){ const ob = b0 + 5 + q*7.4; tube(t0 + 2, ob, zt + 2, t1 - 2, ob, zt + 2, 0.4, '#d8c49a');
+              for(let c = 0; c < 5; c++) ball(t0 + 7 + c*6.4, ob, zt + 2.6, 2.6, ['#9a4a2e', '#e2483d', '#9a4a2e', parsley, '#f2e0b0'][c]); } }
+          else if(k === 'joint'){ for(const ob of [b0 + 9, b0 + 24]){ tube(t0 + 6, ob, zt + 6, t1 - 6, ob, zt + 6, 6, beef); for(let q = 0; q < 3; q++){ const sa = t0 + 12 + q*8; tube(sa, ob - 6, zt + 6, sa, ob + 6.2, zt + 6, 0.4, '#f4f0e6'); } } }
+          else { for(let q = 0; q < 6; q++){ const da = ma - 9 + (q % 3)*9, db = b0 + 8 + Math.floor(q/3)*14; tube(da, db - 5, zt + 1.4, da, db + 4, zt + 1.4, 0.9, '#f4eee2'); ball(da, db - 6, zt + 3, 4.4, '#e8b48a'); } }
+          /* the grass east of it, a price card on its pick at its front */
+          if(i < TR.length - 1) box(t1, t1 + 3, b0 - 2, b1 + 2, zB + 6, zt + 4, grass, grassD, grassD);
+          tube(ma, b1 - 1, zt, ma, b1 - 1, zt + 10, 0.4, steelD); F(ma - 6, ma + 6, zt + 8, zt + 15, '#ffffff', null, 0, b1 - 0.6); F(ma - 4, ma + 1 + hsh(i)*3, zt + 11.6, zt + 13, ink, null, 0, b1 - 0.5); F(ma - 3, ma + 4, zt + 9, zt + 10.2, red, null, 0, b1 - 0.5);
+        });
+        /* the glass: its curved front (a strip per bend, the eye's faces), its top; its east end's white panel, the light strip over its top */
+        for(let k = 0; k < GL.length - 1; k++){ const [pb0, pz0] = GL[k], [pb1, pz1] = GL[k + 1];
+          poly([P(A0, pb0, pz0), P(A1, pb0, pz0), P(A1, pb1, pz1), P(A0, pb1, pz1)], k < GL.length - 2 ? 'rgba(206,232,238,.24)' : 'rgba(206,232,238,.20)'); }
+        poly([P(A1, B0, zB), P(A1, B1, zB), ...GL.map(([pb, pz]) => P(A1, pb, pz)), P(A1, B0, 96)], whiteD);
+        box(A0, A1, B0 + 10, gB, zG, zG + 4, steelL, steel, steelS); F(A0 + 2, A1 - 2, zG - 1.5, zG, '#fff6d8', null, 0, gB + 0.2);
+      }, { pad: 5, run: 30, extra: { b: BM } });
+    }
+
+    /* ---- THE TILL COUNTER (a 580..700, b 180..242, 92): sea-blue panels on its south face and east end under a maple top; in runs of 30 keyed
+       down its middle line (Jen north of it, the customers south); on it, each its own piece: the scales (their readout to the customers), a wire
+       basket of brown eggs, the till (its screen turned to Jen: from here its back) ---- */
+    { const A0 = 580, A1 = 700, B0 = 180, B1 = 242, zT = 92, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'till counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, whiteS, sea, seaD);
+        F(A0, A1, 0, 8, ink, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 0, 8, ink);
+        for(let k = 0; k < 3; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/3, d1 = d0 + (A1 - A0 - 16)/3 - 8; F(d0, d1, 16, zT - 18, seaD, null, 0, B1 + 0.3); F(d0 + 3, d1 - 3, 19, zT - 21, seaL, null, 0, B1 + 0.4); }
+        S(A1 + 0.3, B0 + 8, B1 - 8, 16, zT - 18, shade(seaD, 0.9)); S(A1 + 0.4, B0 + 11, B1 - 11, 19, zT - 21, sea);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 6, zT, mapleL, maple, mapleD);
+      }, { pad: 5, run: 30, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the scales: the white body, its readout to the customers, the steel pan on top with a parcel in white paper on it */
+      on(606, [590, 622, 204, 240, 124], () => { box(592, 620, 210, 236, zT, zT + 16, '#f4f6f6', '#eef0f0', '#d8dcdc');
+        F(596, 616, zT + 5, zT + 13, ink, null, 0, 236.2); F(598, 614, zT + 7, zT + 11, '#7ae08a', null, 0, 236.3);
+        cyl(606, 222, zT + 16, zT + 19, 3, steelD, steelS); box(590, 622, 208, 236, zT + 19, zT + 21, steelL, steel, steelS);
+        box(596, 616, 214, 230, zT + 21, zT + 26, '#f6f4ee', '#ecead2', '#dcdac8'); F(596, 616, zT + 22, zT + 23.4, sea, null, 0, 230.2); });
+      /* a wire basket of brown eggs: its eggs heaped, the wire round them (a ring of uprights, a rim), FREE RANGE on a card */
+      on(640, [626, 656, 198, 236, 112], () => { const eg = []; for(let k = 0; k < 11; k++) eg.push([632 + (k % 4)*6 + (Math.floor(k/4) % 2)*3, 206 + Math.floor(k/4)*8, zT + 4 + Math.floor(k/8)*3]);
+        eg.sort((u, v) => u[1] - v[1] || u[2] - v[2]); for(const [a, b, z] of eg) ball(a, b, z, 3.4, '#c88a5a', '#d8a074');
+        for(let k = 0; k < 7; k++){ const a = 628 + k*4.4; tube(a, 230, zT, a, 230, zT + 10, 0.3, '#3a3a3e'); } tube(628, 230, zT + 10, 654, 230, zT + 10, 0.4, '#3a3a3e'); tube(654, 200, zT + 10, 654, 230, zT + 10, 0.4, '#3a3a3e');
+        tube(641, 230, zT + 10, 641, 230, zT + 18, 0.3, steelD); F(632, 650, zT + 14, zT + 20, '#f6f0e0', null, 0, 230.3); blockWordIn('EGGS', 634, 648, zT + 15, zT + 19, 230.4, sea, null, 1.2); });
+      /* the till: its drawer, the body, the screen leaning to the north -- from here, its grey back */
+      on(680, [662, 698, 196, 232, 130], () => { box(662, 698, 200, 230, zT, zT + 8, '#3a4044', '#4a5054', '#30363a');
+        box(666, 694, 202, 222, zT + 8, zT + 16, '#4a5054', '#5a6064', '#3a4044');
+        poly([P(668, 210, zT + 16), P(692, 210, zT + 16), P(692, 214, zT + 36), P(668, 214, zT + 36)], '#5a6064'); S(692, 210, 214, zT + 16, zT + 36, '#3a4044');
+        T(668, 692, 210, 214, zT + 36, '#6a7074'); });
+    }
+
+    /* ---- THE BARBECUE CHILLER on the west wall (a 0..58, b 262..382, 196), its glass door to the room: inside it the dark back and three
+       shelves of packs on black trays (skewers, burgers, sticky ribs), the cabinet's south side, the glass front and its frame and handle, the
+       lit header with BBQ on it, its top ---- */
+    items.push({ a: 29, b: 322, z: 0, solids: [solid(0, 58, 262, 382, 196, 'chiller')], draw: () => {
+      const b0 = 262, b1 = 382, aF = 58;
+      S(6, b0, b1, 10, 170, '#2a3036');
+      for(const z of [14, 58, 102]){ T(6, aF - 2, b0 + 4, b1 - 4, z, '#c8ccd0');
+        for(let k = 0, b = b0 + 8; b < b1 - 22; k++, b += 21){ const kind = (k + z) % 3;
+          box(14, 48, b, b + 18, z, z + 2.4, '#1e1e22', '#1e1e22', '#1e1e22');
+          if(kind === 0) for(let q = 0; q < 3; q++){ const qb = b + 4 + q*5; tube(16, qb, z + 3.4, 46, qb, z + 3.4, 0.3, '#d8c49a'); for(let c = 0; c < 4; c++) ball(20 + c*7.4, qb, z + 3.6, 2, ['#9a4a2e', '#e2483d', '#9a4a2e', parsley][c]); }
+          else if(kind === 1) for(let q = 0; q < 4; q++) cyl(22 + (q % 2)*16, b + 5 + Math.floor(q/2)*8, z + 2.4, z + 4.4, 4.4, beefD, beefL);
+          else { box(18, 44, b + 3, b + 15, z + 2.4, z + 5.4, '#6a2a1a', '#7a3220', '#5a2216'); for(let q = 0; q < 5; q++) T(20 + q*5, 21.2 + q*5, b + 3, b + 15, z + 5.5, '#f2e4d2'); }
+          T(14, 48, b, b + 18, z + 6.2, 'rgba(230,240,244,.28)'); } }
+      F(0, aF, 0, 196, whiteD, null, 0, b1);
+      S(aF, b0, b1, 0, 12, ink); S(aF, b0, b0 + 6, 12, 172, '#2a2e34'); S(aF, b1 - 6, b1, 12, 172, '#2a2e34'); S(aF, b0, b1, 166, 172, '#2a2e34');
+      S(aF, b0 + 6, b1 - 6, 12, 166, 'rgba(206,232,238,.30)'); S(aF + 0.1, b0 + 60 - 1, b0 + 60 + 1, 12, 166, '#2a2e34');
+      box(aF, aF + 3, b0 + 52, b0 + 56, 70, 120, steelL, steel, steelS); box(aF, aF + 3, b0 + 64, b0 + 68, 70, 120, steelL, steel, steelS);
+      S(aF, b0, b1, 172, 196, ink); S(aF + 0.2, b0 + 4, b1 - 4, 176, 192, '#e2483d'); sWord('BBQ', b0 + 30, b1 - 30, 177, 191, aF + 0.4, '#fff2c8', 3);
+      T(0, aF, b0, b1, 196, whiteS); } });
+
+    /* ---- THE WINDOW BED inside the window (a 0..34, b 410..518): a white-tiled ledge to the sill, green grass on it; THE RAIL over it on two
+       posts, the street's own three cuts on their hooks (a ham, two joints hung by their strings) ---- */
+    items.push({ a: 17, b: 464, z: 0, solids: [solid(0, 34, 410, 518, 88, 'window bed')], draw: () => {
+      box(0, 34, 410, 518, 0, 86, white, tile, whiteD); for(let z = 18; z < 86; z += 18) F(0, 34, z - 0.4, z + 0.4, grout, null, 0, 518.2);
+      T(1, 33, 411, 517, 86.1, grass); for(let k = 0; k < 18; k++) T(2 + (k*7) % 30, 3 + (k*7) % 30, 412 + k*6, 416 + k*6, 86.2, grassD);
+      box(14, 18, 414, 418, 86, 196, steelL, steel, steelS);
+      tube(16, 416, 192, 16, 512, 192, 1.6, steelL);
+      [[440, '#c2606a'], [464, '#a84a54'], [488, '#c2606a']].forEach(([hb, c], i) => { tube(16, hb, 193, 16, hb, 180, 0.6, steelD);
+        if(i === 1) ham(16, hb, 180, c); else { tube(16, hb, 180, 16, hb, 172, 0.5, '#f4f0e6'); ball(16, hb, 160, 9, c); ball(16, hb, 146, 7, shade(c, 0.9)); } });
+      box(14, 18, 508, 512, 86, 196, steelL, steel, steelS); } });
+
+    /* ---- THE BARBECUE CORNER: a pallet of charcoal sacks by the east wall (a 712..772, b 296..360); a kettle grill on its legs (a 590, b 430);
+       a table of sauces and rubs (a 690..770, b 390..480) -- each one piece keyed at its middle ---- */
+    items.push({ a: 742, b: 328, z: 0, solids: [solid(712, 772, 296, 360, 66, 'charcoal')], draw: () => {
+      box(712, 772, 296, 360, 0, 4, '#b89468', '#a8844e', '#94703e'); F(712, 772, 4, 8, '#7a5a34', null, 0, 360.2); box(712, 772, 296, 360, 8, 12, '#c8a478', '#b89468', '#a8844e');
+      const sack = (a0, a1, b0, b1, z0) => { box(a0, a1, b0, b1, z0, z0 + 18, '#2a2c30', '#3a3e44', '#2e3236'); F(a0 + 4, a1 - 4, z0 + 4, z0 + 14, '#e8a030', null, 0, b1 + 0.2); blockWordIn('CHARCOAL', a0 + 6, a1 - 6, z0 + 7, z0 + 12, b1 + 0.3, ink, null, 1.2); };
+      sack(716, 768, 300, 326, 12); sack(716, 768, 330, 356, 12); sack(718, 766, 302, 328, 30); sack(718, 766, 332, 354, 30); sack(720, 764, 316, 342, 48); } });
+    items.push({ a: 590, b: 430, z: 0, solids: [{ name: 'grill', c: [590, 430], r: 26, h: 90 }], draw: () => {
+      /* its legs (the far one first), the wheels, the ash catcher; the bowl, the lid on it with its handle and vent */
+      tube(590, 414, 36, 590, 404, 4, 1.4, steelD); cyl(590, 404, 0, 4, 3, ink, '#3a3a3e');
+      tube(580, 440, 36, 572, 450, 0, 1.4, steelD); tube(600, 440, 36, 610, 450, 6, 1.4, steelD); cyl(610, 450, 0, 8, 5, ink, '#3a3a3e');
+      cyl(590, 434, 22, 26, 10, steelS, steelL);
+      cyl(590, 430, 32, 40, 14, '#1e1e22', '#2a2a2e'); cyl(590, 430, 40, 50, 20, '#1e1e22', '#2a2a2e'); cyl(590, 430, 50, 66, 24, '#1e1e22', '#2a2a2e');
+      cyl(590, 430, 66, 68, 25, '#2a2a2e', '#34343a');
+      cyl(590, 430, 68, 76, 23, '#1e1e22', '#2a2a2e'); cyl(590, 430, 76, 82, 19, '#222226', '#2e2e32'); cyl(590, 430, 82, 87, 13, '#26262a', '#34343a'); cyl(590, 430, 87, 89, 6, steelS, steelL);
+      tube(590, 452, 82, 590, 456, 76, 1, steelD); tube(584, 456, 76, 596, 456, 76, 1.6, '#3a2a20'); } });
+    items.push({ a: 730, b: 435, z: 0, solids: [solid(690, 770, 390, 480, 76, 'sauce table')], draw: () => {
+      for(const [la, lb] of [[694, 394], [762, 394]]) box(la, la + 4, lb, lb + 4, 0, 72, '#6a4a30', '#7a5a3a', '#5a3a24');
+      box(698, 762, 398, 472, 18, 22, '#8a6a44', '#7a5a3a', '#6a4a30');
+      for(const [la, lb] of [[694, 472], [762, 472]]) box(la, la + 4, lb, lb + 4, 0, 72, '#6a4a30', '#7a5a3a', '#5a3a24');
+      box(690, 770, 390, 480, 72, 76, '#9a7a50', '#8a6a44', '#7a5a3a');
+      /* on it, north to south: rubs in jars, bottles of sauce, a stack of skewer packs */
+      const bottle = (a, b, c) => { cyl(a, b, 76, 94, 4, shade(c, 0.86), c); cyl(a, b, 94, 99, 2.4, shade(c, 0.86), c); cyl(a, b, 99, 102, 2.6, ink, '#3a3a3e'); F(a - 3.4, a + 3.4, 82, 89, '#f6f0e0', null, 0, b + 4); };
+      const jar = (a, b, c) => { cyl(a, b, 76, 86, 4.4, c, shade(c, 1.1)); cyl(a, b, 86, 89, 4.6, red, '#d24a3e'); };
+      for(let k = 0; k < 6; k++) jar(700 + k*12, 400, ['#c8783a', '#8a3a24', '#d8a040', '#6a8a3a', '#c8783a', '#a8502a'][k]);
+      for(let r = 0; r < 2; r++) for(let k = 0; k < 6; k++) bottle(700 + k*12 + r*4, 420 + r*16, ['#5a1a14', '#8a2a1a', '#3a1a10', '#c8582e'][(k + r) % 4]);
+      for(let k = 0; k < 3; k++){ box(702, 758, 456, 474, 76 + k*4, 79 + k*4, '#1e1e22', '#1e1e22', '#1e1e22'); for(let q = 0; q < 3; q++) ball(712 + q*16, 465, 79.6 + k*4, 2.2, ['#9a4a2e', '#e2483d', parsley][q]); T(702, 758, 456, 474, 79.4 + k*4, 'rgba(230,240,244,.28)'); }
+      F(704, 756, 60, 70, '#f6f0e0', null, 0, 480.2); blockWordIn('BBQ', 718, 742, 62, 68, 480.3, red, null, 1.6); } });
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- walkinAwayDoor) */
+    walkinStaffSolids(items, CB_IN.name);
+    depthSort(items);
+  }
+},
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -92806,6 +93288,10 @@ function houseCanopy(fn){
 },
 {
   name:'Cove Butchers', xh: 150, base:'Butcher', hood:'The Flats', edited:true, sc:1.3, head:'Hooks and rail, tiled base, striped awning',
+  see: true,   // (a walk-in: its doorway shows the shop, CB_IN -- W11; its front faces away, west, so only from inside)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (CB_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 230, -276, 0), h: 150,
+         opens: [{ name: 'doorway', poly: volRect(110, 190, -90, 2), walk: true }] },
   tags:['round rail','hooked cuts','white tile','striped awning','no pavement props'],
   desc:'The rail is a tube with the hooks bent over it and the cuts hanging as rounded solids rather than painted shapes. The awning is a folded canopy with a real underside, not a flat stripe on the wall.',
   draw(p){
@@ -92824,9 +93310,11 @@ function houseCanopy(fn){
        against a recess of 6 leaves 2 of pier: screen 9..228, flush
        with the 132..138 band above it. */
     slab(8,W-8, 40, 46, -1, -6, trim);
-    F(12,W*0.64, 46, 108, '#d6e2e4', shade(wall,.62), 3);   // see the door note below
-    tube(16, -6, 98, W*0.62, -6, 98, 2, '#9aa0a6');
-    for(let i=0;i<5;i++){
+    /* (2026-12-01, the walk-in: the window narrowed to 12..100, its rail with it and three cuts on it, not five, for the door kit's 80 pair at
+       110..190 -- see the walk-in's door below) */
+    F(12,100, 46, 108, '#d6e2e4', shade(wall,.62), 3);   // see the door note below
+    tube(16, -6, 98, 96, -6, 98, 2, '#9aa0a6');
+    for(let i=0;i<3;i++){
       const ha = 28+i*26, col = ['#c2606a','#a84a54','#c2606a','#b45560','#a84a54'][i];
       tube(ha, -6, 96, ha, -6, 86, 1.2, '#b9bcc0');
       ball(ha, -6, 74, 9, col);
@@ -92872,16 +93360,21 @@ function houseCanopy(fn){
        out the kit's cool blue, which read as a stray blue wedge under
        the awning against this shop's red and cream; it is tinted from
        the window colour instead so the two pieces of glazing agree. */
-    shopDoor(W*0.83, wall, trim, 'rgba(214,226,228,.55)');
-    const out = 34;
-    for(let i=0;i<8;i++){
-      const x0=4+(W-8)*i/8, x1=4+(W-8)*(i+1)/8;
+    /* (the walk-in's door, W33 / D13-D15: the door kit's pair 80 across, 'six' -- six small lights over a panel -- in the shop's sea blue,
+       moved north to a 110..190 so its frame clears the shop's south wall inside. A walk-in's (see): its opening a hole onto the butcher's,
+       its leaves live, swinging in. The front faces west, away from the camera: the street never sees it, the shop does (walkinAwayDoor)) */
+    shopDoor(150, wall, trim, 'rgba(214,226,228,.55)', W, 0, { w: 80, pair: true, panes: 'rgba(214,226,228,.42)', look: 'six' });
+    /* THE AWNING over the window only, 4..104 (2026-12-01, the walk-in): nothing stands out over the door's live leaves (the canopy rule), the
+       doorway's head clear under the sky */
+    const out = 34, AW = 104;
+    for(let i=0;i<4;i++){
+      const x0=4+(AW-4)*i/4, x1=4+(AW-4)*(i+1)/4;
       poly([P(x0,0,132),P(x1,0,132),P(x1,out,112),P(x0,out,112)], i%2?'#f4f0e6':trim);
     }
-    poly([P(4,0,124),P(W-4,0,124),P(W-4,out,104),P(4,out,104)], shade(trim,.62));
-    poly([P(4,out,112),P(W-4,out,112),P(W-4,out,104),P(4,out,104)], shade(trim,.8));
+    poly([P(4,0,124),P(AW,0,124),P(AW,out,104),P(4,out,104)], shade(trim,.62));
+    poly([P(4,out,112),P(AW,out,112),P(AW,out,104),P(4,out,104)], shade(trim,.8));
     poly([P(4,0,132),P(4,out,112),P(4,out,104),P(4,0,124)], shade(trim,.55));
-    poly([P(W-4,0,132),P(W-4,out,112),P(W-4,out,104),P(W-4,0,124)], shade(trim,.55));
+    poly([P(AW,0,132),P(AW,out,112),P(AW,out,104),P(AW,0,124)], shade(trim,.55));
     /* MARGIN 0 AGAINST A RECESS OF 8 -- the fTodo this shop carried.
        slab(0,W,...,-1,-8) landed screen-a 1..238, eight past the far
        return, because a slab at negative b projects RIGHT by its own
