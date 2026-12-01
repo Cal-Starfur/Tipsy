@@ -148197,11 +148197,16 @@ class WorldScene extends Phaser.Scene {
           if(_le && _le.swingDoors && _hsk > 0.002 && _cut <= 0) _le.swingDoors.forEach((d, i) => {
             const q = fr.toWorld(d.a, d.b), qo = fr.toWorld(d.a, d.b + (d.sense || 0));
             const u = this.shopDoorOpen(_lk + "|sw" + i, qo.x, qo.y, d.also ? near => { const w = d.also(this.time.now); return !!w && near(w.x, w.y); } : null, !d.gate || d.gate(), true);   // (a doorman stands by this one: only who is walking up opens it)
-            if(u < 0.001) return;
+            /* (an entry seen into, `see` -- the Animal Shelter's: its painted door is cut out of the building's piece for the room behind, so
+               shut it is drawn here too, through the cache; it vanished whenever no one was at it, Sir, 2026-12-01: "why is the door kid
+               disapearing") */
+            if(u < 0.001 && !_le.see) return;
             const c0 = fr.toWorld(d.a - 40, d.b), c1 = fr.toWorld(d.a + 40, d.b), it = d._it || (d._it = { _fp: {
               x0: Math.min(c0.x, c1.x) - 4, x1: Math.max(c0.x, c1.x) + 4, y0: Math.min(c0.y, c1.y) - 4, y1: Math.max(c0.y, c1.y) + 4, z1: 170 } });
-            const draw = gg => LIB.drawDoorOpen(_hl, gg, G, this.K, fr.flank, d.a, u);
-            vq.push({ depth: this.lmDepth(q.x + q.y + 0.5, it, draw), fn: (g) => { if(_hsk < 1) this.withAlpha(g, _hsk, () => draw(g)); else draw(g); } });
+            const shut = u < 0.001, draw = gg => LIB.drawDoorOpen(_hl, gg, G, this.K, fr.flank, d.a, shut ? 0 : u);
+            vq.push({ depth: this.lmDepth(q.x + q.y + 0.5, it, draw), fn: (g) => {
+              if(shut){ if(_hsk < 1) this._bcAlpha = _hsk; try { this.bcDraw(g, _lk + "|sw" + i + "|shut", q.x, q.y, draw); } finally { this._bcAlpha = null; } return; }
+              if(_hsk < 1) this.withAlpha(g, _hsk, () => draw(g)); else draw(g); } });
           }); }
         /* AN ENTRY'S MOVING PARTS (Sun Deck Airfield's windsock and beacon):
            small live items, each a hair over its own cached piece; the rest
