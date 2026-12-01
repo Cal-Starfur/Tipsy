@@ -165692,6 +165692,7 @@ class WorldScene extends Phaser.Scene {
          Pose derives from the SAME hz fields the sim writes (cone
          pattern) + this t, so art always matches the state machine. */
       const kz = data || {};
+      if(kz.knock) return;   // (knocked down: drawn where he fell, updateKnocks)
       const kseed = (kz.williamSeed !== undefined) ? kz.williamSeed : 7;
       const kfit = WILLIAM_FITS[kseed % WILLIAM_FITS.length];
       const kst = kz.kst || "patrol";
@@ -174940,12 +174941,27 @@ class WorldScene extends Phaser.Scene {
     const him = () => { const w = hazWorldAt(this.time.now, hz); return w ? { x: w.x, y: w.y, z: 0, h: 175 } : null; };
     const kel = t - hz.kt0;
     hz.kjog = false;
+    /* RUN INTO, HE GOES DOWN AS ANYONE DOES (Sir, 2026-12-01: "if tipsey hits him i want him to fall like a normal person would"): at a
+       knock-down's speed, Tipsey into him -- whatever he is at -- and over he goes (knockDown: the street's fall, the bump Tipsey feels);
+       while he is down the hunt waits; up, he is straight back after him if he is near (return, no cool-down) */
+    if(hz.knock){ hz.kst = "return"; hz.kt0 = t; hz.kdef = null; hz.coolT = 0; return; }
+    if(this.state === "play" && ow && ow.on && !hz.talk && this.speed > STREET_RIDER.knockV && d < 46 && !fleetPhys().fly && !(ow.jump && ow.jump.z > 40)){
+      const LC = this._williamLooks || (this._williamLooks = new Map()), key = (hz.williamSeed !== undefined ? hz.williamSeed : 7) >>> 0;
+      let L = LC.get(key); if(!L){ L = williamLook(key); LC.set(key, L); }
+      if(this.knockDown({ kind: "william", ref: hz, x: p.x, y: p.y, thW: Math.atan2(by - p.y, bx - p.x) - Math.PI/2, noConf: true,
+            look: [L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe], uni: L.uniform || null, dress: L.dress || null })){
+        hz.kst = "return"; hz.kt0 = t; hz.kdef = null; hz.coolT = 0; return; }
+    }
     if(hz.kst === "def"){ defWilliamStep(this, hz, t); return; }   // (smoked, slipped or zapped: TIPSEY'S DEFENCES)
     if(hz.kst === "chase" || hz.kst === "windup" || hz.kst === "kick") this._huntedT = this.time.now;   // (Tipsey runs for it: WILLIAM_HUNT.boost)
     if(hz.kst === "patrol" || hz.kst === "talk" || hz.kst === "intercept" || hz.kst === "block"){
       if(hz.kst === "talk") this.williamTalkEnd(hz, t);
       if(hz.kst !== "patrol"){ hz.kst = "return"; hz.kt0 = t; return; }
-      const ksp = peopleSpotAt(t, hz); hz.ka = ksp.a; hz.kb = ksp.b || 0;
+      const ksp = peopleSpotAt(t, hz);
+      /* (his patrol's next spot on Tipsey -- cooling down, he walks his beat past him: round him, the return's avoiding walk, never through) */
+      { const sx = hz.wx + dv.x*ksp.a + rv.x*(ksp.b || 0), sy = hz.wy + dv.y*ksp.a + rv.y*(ksp.b || 0);
+        if(Math.hypot(sx - bx, sy - by) < 60 && ow && ow.on){ hz.kst = "return"; hz.kt0 = t; return; } }
+      hz.ka = ksp.a; hz.kb = ksp.b || 0;
       if(inReach && d < H.see && t >= (hz.coolT || 0)) lock();
       return;
     }
