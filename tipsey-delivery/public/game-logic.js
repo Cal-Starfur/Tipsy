@@ -147814,8 +147814,8 @@ class WorldScene extends Phaser.Scene {
         if(FT === 'shield'){ const W = 0.7, zA = hz0 + (hz1 - hz0)*0.3, zB = hz1, zc = zA + (zB - zA)*0.45, wP = z => z >= zc ? Math.min(1.6, W/Math.max(0.2, hk(z))) : W*Math.pow(Math.max(0, 1 - Math.pow((zc - z)/(zc - zA), 2.3)), 1/2.3);   // (Silkline: a dark shield, rounded at the chin, a narrow band up the face and on over the crown -- Sir, 2026-12-01)
           hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3 });
           if(sees3(0, 0, 1)){ const kt = hk(hz1), Wt = Math.min(1.6, W/Math.max(0.2, kt)), pts = [];   // (on over the top of the head: the lid's front edge, back past the middle)
-            for(let k = 0; k <= 10; k++){ const q = sp(r*kt*hx*1.0, r*kt*hy*1.0, -Wt + 2*Wt*k/10, 0); pts.push(Gf(q[0], q[1], hz1 + 0.02)); }
-            const qe = sp(r*kt*hx*1.0, r*kt*hy*1.0, Wt, 0); for(let k = 0; k <= 6; k++){ const t = k/6; pts.push(Gf(qe[0]*(1 - 2*t), -r*kt*hy*(0.1 + 0.6*Math.sin(Math.PI*t)), hz1 + 0.02)); }
+            for(let k = 0; k <= 10; k++){ const q = sp(r*kt*hx + 0.6, r*kt*hy + 0.6, -Wt + 2*Wt*k/10, 0); pts.push(Gf(q[0], q[1], hz1 + 0.3)); }
+            const qe = sp(r*kt*hx + 0.6, r*kt*hy + 0.6, Wt, 0); for(let k = 0; k <= 6; k++){ const t = k/6; pts.push(Gf(qe[0]*(1 - 2*t), -r*kt*hy*(0.1 + 0.6*Math.sin(Math.PI*t)), hz1 + 0.3)); }
             quad(pts, RB.screen); }
           if(hSeen(0)){ patch(hP, [[-0.85, zB - 2.5], [-0.55, zB - 2.5], [-0.8, zA + 4], [-0.98, zA + 4]], 0xffffff, 0.45, 0.13); patch(hP, [[-0.32, zB - 3], [-0.22, zB - 3], [-0.38, zA + 6], [-0.46, zA + 6]], 0xffffff, 0.45, 0.07); } }
         else if(FT === 'sensor'){ hSurf(z => -1.15, z => 1.15, ez - 1.6, ez + 1.6, SC, { lift: 0.3 }); band(-0.6, 0.6, ez - 0.35, ez + 0.35, mixc(RB.eye, RB.screen, 0.5), 0.42); }   // (Bareframe: a dark sensor strip, no face)
