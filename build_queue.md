@@ -134,7 +134,7 @@ graph LR
 - [?] `wi-saltwater-sweets` Walk-in interior: Saltwater Sweets (block 7,4 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23126,13150&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-tidewater-clocks` Walk-in interior: Tidewater Clocks (block 7,4 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23381,13150&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-breakwater-ironworks` Walk-in interior: Breakwater Ironworks (block 7,4 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=24388,13794&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-sea-glass-exchange` Walk-in interior: Sea Glass Exchange (block 7,4 edge 1) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-sea-glass-exchange` Walk-in interior: Sea Glass Exchange (block 7,4 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=24388,14210&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-marina-flats` Walk-in interior: Marina Flats (block 7,4 edge 2) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-sunfish-arcade` Walk-in interior: Sunfish Arcade (block 7,4 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-cove-butchers` Walk-in interior: Cove Butchers (block 7,4 edge 3) [docs/kits/walkin-shop-recipe.md]
