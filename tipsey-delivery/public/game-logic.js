@@ -121041,7 +121041,7 @@ function twkTick(scene, ow){
       if(R.slide < 1 || k < 1) return;
       twkGangOut(now); R.stage = 'chase'; R.t0 = now; R.said = now + 200;
       { const DW = carDoorWay('tweakervan', 1.05);
-        { const m1 = R.gang.find(m => m.i === 1), q = twkSideDoorAt(18);   // (the one in the back: out of the doorway he stood in, down to the kerb)
+        { const m1 = R.gang.find(m => m.i === 1), q = twkSideDoorAt(9);   // (the one in the back: out of the doorway he stood in, down to the kerb)
           if(m1 && q){ m1.exit = { pts: [q, { x: R.door.x, y: R.door.y }], t0: now, ms: 450, sg: 0 }; m1.x = q.x; m1.y = q.y; m1.out = now + 450; } }
         if(DW) R.gang.forEach(m => { if(m.i === 1) return; const sg = m.i === 0 ? DRIVER_B : -DRIVER_B, pts = DW.path.map(q => twkDoorPt(sg, q));
           m.exit = { pts, t0: now + (m.i === 2 ? 200 : 0), ms: TWK_BOARD.inMs, sg }; m.x = pts[0].x; m.y = pts[0].y; m.out = m.exit.t0 + m.exit.ms; }); }
@@ -121271,8 +121271,8 @@ function twkSideDoorAt(f){ const D = TWK.door, hw = CARC.wid/2; return D ? { x: 
 function twkSideManIn(scene, g, b){
   const R = TWK; if(R.stage !== 'pop' || !R.door || !R.lurk || !R.plan) return;
   /* (sat on the bench along the far wall -- drawVan's tweakervan bench -- facing the door; as it opens past halfway, up and over to the doorway) */
-  const D = R.door, P = R.plan.P, hl = CARC.len/2, hw = CARC.wid/2, seat = { x: D.ix - D.T.x*20 + D.n.x*(0.35*hw), y: D.iy - D.T.y*20 + D.n.y*(0.35*hw) };   // (the second row -- across the van in the side door's opening -- on the door's side)
-  const q = twkSideDoorAt(18), L = twkLook(1, R.lurk.d), k = Math.max(0, Math.min(1, (R.slide - 0.55)/0.45)), e = k*k*(3 - 2*k), th = k <= 0 ? Math.atan2(D.T.y, D.T.x) : Math.atan2(D.n.y, D.n.x);   // (sat facing forward; up, he turns to the door)
+  const D = R.door, P = R.plan.P, hl = CARC.len/2, hw = CARC.wid/2, seat = { x: D.ix + D.T.x*9 + D.n.x*(0.35*hw), y: D.iy + D.T.y*9 + D.n.y*(0.35*hw) };   // (the second row -- across the van in the side door's opening -- on the door's side)
+  const q = twkSideDoorAt(9), L = twkLook(1, R.lurk.d), k = Math.max(0, Math.min(1, (R.slide - 0.55)/0.45)), e = k*k*(3 - 2*k), th = k <= 0 ? Math.atan2(D.T.y, D.T.x) : Math.atan2(D.n.y, D.n.x);   // (sat facing forward; up, he turns to the door)
   const x = seat.x + (q.x - seat.x)*e, y = seat.y + (q.y - seat.y)*e, sitting = k <= 0;
   scene.drawPersonHull(g, x, y, b.z, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, sitting ? 0 : walkAt(x, y, 1.3), !sitting && k < 1, 0, 0, null, L.uniform, false,
     sitting ? { sit: 30, legs: null, lift: [0.15, 0.15], bend: [0.6, 0.6] } : null);
@@ -121282,7 +121282,7 @@ function twkSideManIn(scene, g, b){
 function twkTail(){
   const R = TWK, D = R.door; if(!R.plan || !D) return null;
   const P = R.plan.P, T = D.T, n = D.n, hl = CARC.len/2, hw = CARC.wid/2, at = (a, b) => ({ x: P.x + T.x*a + n.x*b, y: P.y + T.y*a + n.y*b });
-  return { out: at(-hl - 34, 0), back: at(-hl - 110, 0), in: at(-hl + 70, 0), side: at(-hl - 40, (hw + 46)), T, n, yaw: Math.atan2(T.y, T.x) };
+  return { out: at(-hl - 34, 0), back: at(-hl - 110, 0), in: at(-hl + 38, 0), side: at(-hl - 40, (hw + 46)), T, n, yaw: Math.atan2(T.y, T.x) };
 }
 /* the carriers each side of him across the way he goes, and the way: pts */
 function twkTakeHim(R, two, pts, at){
@@ -153502,7 +153502,7 @@ class WorldScene extends Phaser.Scene {
 /* (THE TWEAKERS' SECOND ROW -- Sir, 2026-12-01, "its a second row behind the driver and passenger": a bench seat across the van just behind
    the front seats, facing forward -- its back, its cushion, the cushion's front -- painted back to front for the way the eye looks; no bulkhead
    behind the cab in theirs. The one in the back sits on it till they pull in) */
-          if(kind === 'tweakervan'){ const sb = aB - 72, sa0 = aB - 66, sa1 = aB - 38, sz = z0 + 30, bA = -nearB*(iw - 4), bB = nearB*(iw - 4), frontSeen = P(ab, 0, sz).y > P(ab - 10, 0, sz).y;
+          if(kind === 'tweakervan'){ const sb = aB - 46, sa0 = aB - 40, sa1 = aB - 12, sz = z0 + 30, bA = -nearB*(iw - 4), bB = nearB*(iw - 4), frontSeen = P(ab, 0, sz).y > P(ab - 10, 0, sz).y;
             const back = () => { QC([P(sb, bB, sz), P(sa0, bB, sz), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)].map((q, i) => q), 0x7f715d);
                                  QC([P(frontSeen ? sa0 : sb, bA, sz), P(frontSeen ? sa0 : sb, bB, sz), P(frontSeen ? sa0 : sb, bB, sz + 40), P(frontSeen ? sa0 : sb, bA, sz + 40)], frontSeen ? 0x96866f : 0x7f715d);
                                  QC([P(sb, bA, sz + 40), P(sa0, bA, sz + 40), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)], 0xa39377); };
@@ -153633,7 +153633,7 @@ class WorldScene extends Phaser.Scene {
 /* (THE TWEAKERS' SECOND ROW -- Sir, 2026-12-01, "its a second row behind the driver and passenger": a bench seat across the van just behind
    the front seats, facing forward -- its back, its cushion, the cushion's front -- painted back to front for the way the eye looks; no bulkhead
    behind the cab in theirs. The one in the back sits on it till they pull in) */
-          if(kind === 'tweakervan'){ const sb = aB - 72, sa0 = aB - 66, sa1 = aB - 38, sz = z0 + 30, bA = -nearB*(iw - 4), bB = nearB*(iw - 4), frontSeen = P(ab, 0, sz).y > P(ab - 10, 0, sz).y;
+          if(kind === 'tweakervan'){ const sb = aB - 46, sa0 = aB - 40, sa1 = aB - 12, sz = z0 + 30, bA = -nearB*(iw - 4), bB = nearB*(iw - 4), frontSeen = P(ab, 0, sz).y > P(ab - 10, 0, sz).y;
             const back = () => { QC([P(sb, bB, sz), P(sa0, bB, sz), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)].map((q, i) => q), 0x7f715d);
                                  QC([P(frontSeen ? sa0 : sb, bA, sz), P(frontSeen ? sa0 : sb, bB, sz), P(frontSeen ? sa0 : sb, bB, sz + 40), P(frontSeen ? sa0 : sb, bA, sz + 40)], frontSeen ? 0x96866f : 0x7f715d);
                                  QC([P(sb, bA, sz + 40), P(sa0, bA, sz + 40), P(sa0, bB, sz + 40), P(sb, bB, sz + 40)], 0xa39377); };
