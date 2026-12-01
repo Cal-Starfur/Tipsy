@@ -164690,6 +164690,7 @@ class WorldScene extends Phaser.Scene {
     if(!npc) this.drawItems();                              // (a pavement robot spills its own, drawn round it by drawProp)
     if(!npc && SKIN.cans) this.drawCans(t, false);          // (Just Married: the cans behind him, those further than him first)
     const STP = this._strip;   // (A ROBOT BEING PARTED OUT: what has come off it is not drawn -- drawNpcRobotBody's o.strip)
+    if(SKIN.spoiler && !this.spoilerNear()) this.drawSpoiler(bobZ);   // (Downhill Racer's spoiler: behind him when his back is turned from the eye)
     if(!this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
 
     /* wheels far -> undercarriage -> body -> details -> wheels near -> flag */
@@ -164913,6 +164914,7 @@ class WorldScene extends Phaser.Scene {
     if(!(STP && STP.wheels === false)) for(const w of wheels) if(w.near) this.drawGearItem(w, G, t, gLift, rolling);
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'after');   // (a build's pieces over the near tyres: the Monster Truck's fenders)
     if(this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
+    if(SKIN.spoiler && this.spoilerNear()) this.drawSpoiler(bobZ);    // (...and over him when his back is to the eye)
     if(!npc && SKIN.cans) this.drawCans(t, true);           // (...and those nearer the eye than him over him)
     return { fn, F, ks, mouthPolys, bobZ, driving, G, gLift };
   }
@@ -172609,8 +172611,25 @@ class WorldScene extends Phaser.Scene {
     g.fillStyle(_pmix(SKIN.flagPole, 0xffffff, 0.45), 1); g.fillCircle(p.x - 0.5*ks, p.y - 0.5*ks, 1.7*ks);
     return pen;
   }
+  /* A REAR SPOILER (SKIN.spoiler -- Downhill Racer's, Sir, 2026-12-01: "this skin should have a spoiler not a flag"): a bracket
+     off his back below the lid line (the flag's place: the lid's hinge never sweeps it), two struts up, the wing across his full
+     width raked up at its trailing edge, an end plate at each tip. Boxes in his own frame (drawBox: only the faces turned to the
+     eye), back to front: the bracket and struts, the far end plate, the wing, the near end plate */
+  spoilerNear(){ const w = this.R(-1, 0, 0); return w.x + w.y > 0; }   // (his back's normal toward the eye, on the ground plane -- as flagNear, roll left out)
+  drawSpoiler(bobZ){
+    const z = bobZ || 0, top = SKIN.bodyTop, sideR = SKIN.bodyRight, sideL = SKIN.bodyLeft, red = SKIN.stripe || 0xd0142f, redDk = SKIN.stripeDk || 0x8f0b20;
+    const nearY = (() => { const w = this.R(0, 1, 0); return w.x + w.y + w.z > 0 ? 1 : -1; })();
+    this.drawBox({ hx: 2, hy: 15, z0: 46 + z, z1: 49 + z, ox: -28 }, top, sideR, sideL, true);
+    for(const sy of [-nearY, nearY]) this.drawBox({ hx: 1.3, hy: 1.3, z0: 49 + z, z1: 70 + z, ox: -29, oy: sy*11 }, top, sideR, sideL, true);
+    const plate = sy => this.drawBox({ hx: 5, hy: 0.9, z0: 67 + z, z1: 76 + z, ox: -33, oy: sy*23.5 }, red, top, sideL, true);
+    plate(-nearY);
+    this.drawBox({ hx: 6.5, hy: 23, z0: 70 + z, z1: 73 + z, ox: -32 }, red, sideR, sideL, true);
+    this.drawBox({ hx: 1.4, hy: 23, z0: 73 + z, z1: 75 + z, ox: -37.5 }, top, red, redDk, true);   // (its trailing lip, raked up)
+    plate(nearY);
+  }
   drawFlag(bobZ){
     if(BODY._noFlag) return;   // (a build without one: the UFO)
+    if(SKIN.spoiler && !SKIN.topper) return;   // (a spoiler in the flag's place -- drawn on its own, by its own side; a topper he has picked still flies)
     const g = this.g;
     const bend = BODY._cagePole ? 0 : this.flagLean*0.5 + this.tipT*0.7*(this.tipDir||1) + this.poleWobble();   // (a cage post doesn't bend)
     const { pts, ks, seg, stroke } = this.drawPole(bobZ, bend);
@@ -177085,7 +177104,8 @@ const SK_GOLD_RUSH = {
    family, with a white-over-black hazard band. */
 /* DOWNHILL RACER (was Cone Dodger's high-viz orange; Sir, 2026-12-01: "it doesn't make sense to be the cone color it should be a racing
    skin"): the Cone Slalom's prize, now a race down Sierra Vista. Gunmetal, a racing-red band, a checkered band round him and over
-   his lid (print 'finish'), red hubs, a chequered flag on his pole. Its id stays 'cone-dodger' (the saves' and the server's) */
+   his lid (print 'finish'), red hubs, and a rear spoiler in his flag's place (SKIN.spoiler: drawSpoiler). Its id stays 'cone-dodger'
+   (the saves' and the server's) */
 const SK_CONE_DODGER = {
   bodyTop:0x343941, bodyRight:0x282c33, bodyLeft:0x1c1f24, outline:0x0c0d10,
   stripe:0xd0142f, stripeDk:0x8f0b20,
@@ -177094,7 +177114,7 @@ const SK_CONE_DODGER = {
   wheelHubFace:0xd0142f, wheelHub:0xf6f4ee,
   eye:0xfff0d0, eyeAlert:0xffffff,
   flag:0xf6f4ee, flagPole:0x0c0d10,
-  print:'finish', skinTop:'checker'
+  print:'finish', spoiler:true
 };
 
 /* PORCH PIRATE -- the package thief, wearing it proudly. Weathered black hull,
@@ -181302,7 +181322,7 @@ function csStart(scene){
   scene.ow.rescue = null; scene.ow.jump = null; scene.ow.jumpZ = 0; scene.ow._ramp = null;
   CS.cones = csBuild(); _csJumpObjs = null; csRivalReset();
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
-  CS.boost = 0; CS.finSpot = null; CS.conf = null; CS.finTalk = false;
+  CS.boost = 0; CS.finSpot = null; CS.conf = null; CS.finTalk = false; csSkinBack();
   CS.stage = 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -181524,6 +181544,7 @@ function csTimerTick(now){
   else if(tm._cs){ tm._cs = false; tm.style.color = ""; tm.classList.add("hidden"); }
 }
 /* the tip-over is the slalom's own while a run is live: no crew, the fail card (owDispatchTipFail asks) */
+function csSkinBack(){ if(typeof tpSkinPreview !== "undefined" && tpSkinPreview){ tpSkinPreview = false; tpApplySkin(tpProfile.equipped); } }
 function csOwnsTip(scene){ return CS.stage === 'live' || CS.stage === 'count' || CS.stage === 'finish'; }
 /* ==================== THE FINISH (Sir, 2026-12-01: "we need a proper finish line and ending to the side mission") ====================
    Over the line: confetti off the FINISH arch and the horn; his time stops; he brakes to a stop past the line. Sprocket finishes
@@ -181538,6 +181559,9 @@ function csFinishBegin(scene, now){
                 c: cols[i % cols.length], a: Math.random()*6.3, w: 3 + Math.random()*3, life: 3.5 + Math.random()*1.5 }); }
   CS.conf = conf;
   const RV = CS.rival, won = !(RV && RV.done && RV.t < CS.total);
+  /* THE WINNER'S PAINT: Downhill Racer shown on him for the finish and the card (a preview: tpSkinPreview, never equipped -- put
+     back on Run again or Done, csSkinBack) */
+  if(won && CS.total <= CS_PLAN.par && typeof tpApplySkin === "function"){ tpSkinPreview = true; tpApplySkin('cone-dodger'); }
   if(typeof sfxVanHorn === "function") sfxVanHorn();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
   csSay(won ? "Over the line first! " + csTimeText(CS.total) : "Over the line. " + csTimeText(CS.total));
@@ -181600,14 +181624,9 @@ function csCard(scene){
       isBest = !tpProfile.slBestMs || total*1000 < tpProfile.slBestMs;
       tpProfile.slBestMs = Math.min(tpProfile.slBestMs || 1e12, Math.round(total*1000));
       const rec = tpCompleteMission('cone-slalom', 1);
-      /* THE PRIZE, WORN (Sir, 2026-12-01: "does it equip when you win?"): the first win puts Downhill Racer on him at once, as a story's
-         skin is (missionComplete's wear): owned, equipped, painted; on Devvit the trophy claimed and the skin equipped on the server,
-         after the mission's record lands */
-      if(!tpProfile.owned.has('cone-dodger')){
-        tpProfile.owned.add('cone-dodger'); tpProfile.equipped = 'cone-dodger'; CS.woreSkin = true;
-        if(typeof tpApplySkin === "function") tpApplySkin('cone-dodger');
-        if(IS_DEVVIT_BUILD) Promise.resolve(rec).catch(() => {}).then(() => tpSubmitClaim('slalom-master')).then(() => tpSubmitEquip('cone-dodger')).catch(() => {});
-      } else CS.woreSkin = false;
+      /* (THE PRIZE ON HIM: Downhill Racer is shown on him from the moment he wins -- csFinishBegin, tpSkinPreview -- not equipped
+         (Sir, 2026-12-01: "it doesn't need to be equipped but it should show on him when he wins"); it is claimed in the Trophy Case) */
+      void rec;
       /* the old run's tip, unchanged: $3 + 75c a second under par + $1.50 clean, the day's high-water only (slPaid), claimed on the server */
       /* THE STAKES (Sir, 2026-12-01: "lets make it $44.10 you get the other robots tips for the week"): beat Sprocket and his week's
          tips are yours -- the old run's sum, $3 + 75c a second under par (+ $1.50 clean), up to the server's day's cap ($60) */
@@ -181629,7 +181648,7 @@ function csCard(scene){
   if(!won && CS.fail === 'beaten'){ msg = CS_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
   if(won && RV){ sub = "You beat " + CS_RIVAL.name + (RV.done ? " by " + (RV.t - total).toFixed(1) + "s" : " to the bottom") + ": his tips for the week are yours." + (sub ? " " + sub : ""); }
   const skin = tpSkinById('cone-dodger');
-  if(won && skin && CS.woreSkin){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase(); sub = "Sprocket's tips and a racing skin. You're wearing it."; }
+  if(won && skin && !tpProfile.owned.has('cone-dodger')){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Sprocket's tips, and the racer's paint. Claim it in your Trophy Case."; }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'csCard';
@@ -181655,6 +181674,7 @@ function csCard(scene){
 }
 /* Done: the course packs away and he is in free play where he stands (on his wheels, if he went over) */
 function csQuit(scene){
+  csSkinBack();
   CS.stage = 'idle'; CS.cones = null; _csJumpObjs = null; CS.goT = 0;
   csCountEl(false); csTimerTick(0); hjChrome(false);
   document.getElementById('csCard')?.remove(); document.body.classList.remove('slFailUp');
