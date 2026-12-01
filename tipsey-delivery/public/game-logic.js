@@ -19596,7 +19596,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31346,6 +31346,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Sandpiper Frames Interior':    { by: ['till', 'framer', 'fitter'], who: 'Ingrid', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Marina Travel Interior':       { by: ['owner', 'agent-1', 'agent-2'], who: 'Graça', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Low Tide Music Interior':      { by: ['till', 'luthier', 'piano'], who: 'Fiona', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Marina Office Interior':       { by: ['counter', 'master', 'runner'], who: 'Isla', say: "You've knocked someone over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -41425,6 +41426,137 @@ walkinLife(LTM_IN.name, { keep: [[143, 259, 0, 2000]], looks: [
   { id: 'grand', spots: [[640, 494, -Math.PI/2], [776, 420, Math.PI]] },
   { id: 'till', spots: [[440, 318, -Math.PI/2], [500, 318, -Math.PI/2]] },
 ], browseNext: ltmBrowseNext, pose: ltmPose, drawState: ltmDrawState });
+/* ==================== MARINA OFFICE, WALK-IN (wi-marina-office; the room: the LIB entry 'Marina Office Interior') ====================
+   The Flats' harbour office on block 4,7's EAST edge, its north end on the street corner (its front faces east, to the camera): three slots of
+   window and door under two floors of office glazing and the cupola lookout, the harbour's records kept here (Sunset Salute's 1952 roll). A tall
+   civic building's walk-in is its ground-floor public room. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), The Tide Gazette's
+   way (the same tier, an east-edge front): the exterior unchanged but for its door -- its volume with the doorway open through its front wall
+   (vol.opens), the door kit's pair 80 across ('lite', in the harbour teal) on the old door's own middle (a 165.12..245.12); its three ground-floor
+   windows holes onto the room (revealOpen) -- the harbour board behind the south one's glass, never seen, left off; he is taken in in the
+   doorway (glass < 0). The Sunset Salute clerk still comes out of the same door (its middle unchanged).
+   BIGGER INSIDE THAN OUT (W31): the room runs back west from the front past the building's 340 into the block's open middle -- 642 x 729 on its
+   own square at x0 1960000, its north wall on the north pavement's line (the building's own north end), its north-east corner on the street
+   corner (cornerLow); what stands over it on screen is ghosted while he is in (displace).
+   Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east,
+   b south, world units: the front (east) wall a 642; the door b 185..289 in it; the windows b 0..165, 308..516, 539..729 */
+const MOF_IN = { name: 'Marina Office Interior', x0: 1960000, y0: 400000, WALL: 30/1.3, ROOM_A0: 0, ROOM_A1: T2*6.6, ROOM_BACK: -540, H: 300, LH: 66,
+  DOOR: [165.12, 245.12], DZ: 107.95, DOORZ: 107.95*1.95, WINS: [[14, 150], [260, 420], [438, 594]], WZ: [32, 128] };   // (the door and the windows, lab a; the windows' sill and head, lab z)
+MOF_IN.ra = la => (la - MOF_IN.ROOM_A0 - MOF_IN.WALL)*1.3;                    // a lab a (along the frontage) as the room's b
+const MOF_PLAN = walkinDefine({ name: MOF_IN.name, from: 'Marina Office', x0: MOF_IN.x0, y0: MOF_IN.y0,
+  lab: [MOF_IN.ROOM_A0 + MOF_IN.WALL, MOF_IN.ROOM_A1 - MOF_IN.WALL, MOF_IN.ROOM_BACK + MOF_IN.WALL, -MOF_IN.WALL], body: [[0, T2*6.6, -340, 0]],
+  door: { a: (MOF_IN.DOOR[0] + MOF_IN.DOOR[1])/2, b: 0, half: (MOF_IN.DOOR[1] - MOF_IN.DOOR[0])/2*1.3 }, H: MOF_IN.H, LH: MOF_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, along it either way) */
+  street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
+  /* (seen through, W11: the open doorway and the three windows) */
+  openings: [{ lab: [[MOF_IN.DOOR[0], 0], [MOF_IN.DOOR[1], 0]], z: [0, MOF_IN.DZ] }].concat(MOF_IN.WINS.map(w => ({ lab: [[w[0], 0], [w[1], 0]], z: MOF_IN.WZ, glass: true }))) });
+/* (W31: what stands over it on screen -- Cove Locksmith south of it on the same edge, Tidewater & Co. along the block's south edge) */
+POCKETS[POCKETS.length - 1].ghosts = ['Cove Locksmith', 'Tidewater & Co.', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+POCKETS[POCKETS.length - 1].cornerLow = true;   // (its north-east corner on the street corner: walkinRoom's cornerLow, and the dim's outline)
+/* THE MACLEODS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the harbour's navy and brass. Isla, the records clerk, who keeps the keys
+   and the public counter (her fair hair in a pony, the harbour clerk's navy blazer over a white shirt -- the Sunset Salute clerk's dress); her
+   father Captain Douglas MacLeod, the harbourmaster, at the chart table and the tide board (a grey crop and a white beard, a navy reefer jacket,
+   the white-topped cap with its gold badge); her cousin Callum, who runs the deed boxes and the charts (a dark crop, a cable-knit fisherman's
+   sweater in oatmeal under a navy work vest). The visitors are the street's own skippers (look: 'visitor') */
+const MOF_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dress = { c: 0x1a1a1e, dk: 0x101012 };
+  return {
+    isla:    { build: PEOPLE_BUILD[1], skin: { c: 0xf2cfb2, dk: 0xceab8e }, hair: H(0xd8b878, 'pony'), shirt: C(0xf2f0ea), pants: C(0x26355a), shoe: dress, uniform: { vest: C(0x26355a), shoeKind: 'flat' } },
+    douglas: { build: PEOPLE_BUILD[0], skin: { c: 0xe8b898, dk: 0xc49476 }, hair: H(0x9a968e, 'crop'), shirt: C(0xf4f2ec), pants: C(0x1f2a44), shoe: dress, uniform: { vest: C(0x1f2a44), beard: 0xe8e6e0, cap: { c: 0x1f2a44, dk: 0x141c30, top: 0xf4f2ec, badge: 0xc9a24a }, shoeKind: 'dress' } },
+    callum:  { build: PEOPLE_BUILD[0], skin: { c: 0xe0b08c, dk: 0xbc8e6c }, hair: H(0x2a201a, 'crop'), shirt: C(0xd8ccb0), pants: C(0x2b2d33), shoe: { c: 0x3a2c1e, dk: 0x2a1f14 }, uniform: { vest: C(0x26355a), shoeKind: 'boot' } },
+  };
+})();
+/* A SKIPPER'S CALL (the grocer's way: reach, then do something with it): one or two stops -- the chart table, the tide board, the telescope at the
+   north window, the old anchor -- then the public counter to pay the mooring, and out with what they came for: the mooring permit, or a chart
+   of the bay rolled under the arm when they looked one over */
+const MOF_SHOW = ['charts', 'tides', 'scope', 'anchor'];
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: the permit folded at their side;
+   a chart rolled at their side; Callum's black deed box before him in both hands */
+function mofHold(s){
+  if(s._mofH && s._mofH.v === s.visit) return s._mofH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  return (s._mofH = { v: s.visit,
+    /* the mooring permit folded in the hand at their side: the paper, the harbour's blue band across its head */
+    permit: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.1, x + 1.1, f - 5, f + 5, h - 12, h + 3), 0xf4f0e4); hull(g, at, box(x - 1.2, x + 1.2, f - 5, f + 5, h - 1, h + 3), 0x2f5a6b); },
+    /* a chart rolled at their side, held at its middle: the cream roll, a blue end and a ribbon round it */
+    chart: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 2.2, x + 2.2, f - 2.2, f + 2.2, h - 22, h + 16), 0xece2c8); hull(g, at, box(x - 2.3, x + 2.3, f - 2.3, f + 2.3, h + 13, h + 16), 0x6a8aa0);
+      hull(g, at, box(x - 2.4, x + 2.4, f - 2.4, f + 2.4, h - 1, h + 1.5), 0xa8322a); },
+    /* a black japanned deed box before him in both hands: the box, its lid's lip, the white number on its end, the brass handle */
+    deed: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 5;
+      hull(g, at, box(-12, 12, f - 7, f + 7, h, h + 12), 0x1e2024); hull(g, at, box(-12.4, 12.4, f - 7.4, f + 7.4, h + 10, h + 12.6), 0x2e3236);
+      hull(g, at, box(-4, 4, f + 7.1, f + 7.4, h + 4, h + 8), 0xe8e4d8); hull(g, at, box(-3, 3, f - 7.6, f - 7.1, h + 12.6, h + 14), 0xc9a24a); } });
+}
+function mofBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  /* (at the counter: the mooring paid -- out with the permit, or the chart they looked over) */
+  if(m.atTill){ m.atTill = false; m.paid = true; m.item = m.want || 'permit'; m.got = true; return leave(); }
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1) m.stops = 1 + Math.floor(rnd()*2);
+  if(m.n <= m.stops){ const k = ['charts', 'charts', 'tides', 'scope', 'anchor'][Math.floor(rnd()*5)];
+    if(look(k)){ if(k === 'charts' && rnd() < 0.6) m.want = 'chart'; m.dwell = 4000 + rnd()*4000; return true; } }
+  if(look('till')){ m.atTill = true; m.dwell = 5000 + rnd()*4000; return true; }
+  if(m.n <= 4) return false;
+  return leave();
+}
+function mofPose(s, m, now, P){
+  const H = mofHold(s);
+  if(s.look !== 'visitor'){
+    if(s.id === 'counter'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;                               // (Isla at the counter: both hands on it,
+      if(m.work && !m.path && Math.sin(now*0.0011 + 2) > 0.4){ const w = Math.sin(now*0.01); P.lift = [0.28, 0.34 + 0.04*w]; P.bend = [1.0, 0.8]; P.headTilt = 0.35; }   //  writing up a permit now and then)
+      return; }
+    /* the captain: at the chart table both hands on it, now and then walking the dividers across the chart; at the tide board a hand up to it,
+       chalking the day's tides. Callum: at the deed boxes or the chart rack a hand up to them; walking, a deed box before him */
+    if(m.work && !m.path){ const w = Math.sin(now*0.004 + (s.seed & 63));
+      if(s.id === 'master'){ if(m.task === 1){ P.lift = [0.12, 0.62 + 0.06*w]; P.bend = [0.3, 0.35]; P.headTilt = -0.1; }
+        else { P.lift = [0.28, 0.3 + 0.05*Math.max(0, w)]; P.bend = [1.0, 0.85]; P.headTilt = 0.4; } }
+      else { P.lift = [0.16, 0.48 + 0.1*w]; P.bend = [0.35, 0.45]; P.headTilt = 0.05; }
+      P.headTurn = 0; return; }
+    if(s.id === 'runner'){ P.lift = [0.26, 0.26]; P.bend = [1.2, 1.2]; P.hold = H.deed; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  if(m.look && !m.path && m.look !== 'till'){ const w = Math.sin(now*0.005 + (s.seed & 63));                         // (looking it over)
+    if(m.look === 'charts'){ P.lift = [0.24, 0.26]; P.bend = [1.0, 0.95]; P.headTilt = 0.4; P.headTurn = 0; return; }   // (both hands on the table, bent over the chart)
+    P.lift = [0.08, m.look === 'tides' ? 0.12 : 0.1 + 0.02*w]; P.bend = [0.2, 0.3]; P.headTilt = m.look === 'tides' ? -0.1 : 0.2; P.headTurn = 0; return; }
+  if(m.look === 'till' && !m.path){ P.headTilt = 0.1; P.headTurn = 0; }
+  if(m.item && m.got){ mofCarry(P, H, m.item); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* (how each goes home: the permit folded at their side, the chart rolled at their side) */
+function mofCarry(P, H, it){ P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; P.hold = it === 'chart' ? H.chart : H.permit; }
+function mofDrawState(s, m, now, q){
+  if(m.moving){ const H = mofHold(s);
+    /* (out of the door with what is paid for, nothing unpaid; Callum's deed box as he goes) */
+    if(s.look === 'visitor'){ if(m.item && m.got && m.paid){ const P = {}; mofCarry(P, H, m.item); q.pose = P; } }
+    else if(s.id === 'runner') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.deed }; }
+}
+walkinStaff(MOF_IN.name, [
+  { id: 'counter', role: 'records clerk', seed: 0x3c001, lookFn: () => MOF_FAMILY.isla, fixed: true, keys: true, posts: [[300, 326, Math.PI/2, 9000, true], [210, 326, Math.PI/2, 6000, true]] },
+  { id: 'master', role: 'harbourmaster', seed: 0x3c002, lookFn: () => MOF_FAMILY.douglas, posts: [[240, 70, Math.PI/2, 11000, true], [500, 62, -Math.PI/2, 7000, true]] },
+  { id: 'runner', role: 'records runner', seed: 0x3c003, lookFn: () => MOF_FAMILY.callum, posts: [[84, 400, Math.PI, 8000, true], [84, 540, Math.PI, 7000, true], [110, 66, -Math.PI/2, 6000, true]] },
+  /* (TWO visitors at most: a working office, not a shop -- the brief's rule for a civic place, the fire station's) */
+  { id: 'skipper-1', role: 'skipper', seed: 0x3c011, look: 'visitor', life: 'browse', only: MOF_SHOW },
+  { id: 'skipper-2', role: 'skipper', seed: 0x3c012, look: 'visitor', life: 'browse', only: MOF_SHOW },
+]);
+/* (kept: the door's lane, door to west wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(MOF_IN.name, { keep: [[0, 2000, 181, 293]], looks: [
+  { id: 'till', spots: [[250, 428, -Math.PI/2], [370, 428, -Math.PI/2]] },
+  { id: 'charts', spots: [[364, 130, Math.PI], [118, 130, 0]] },
+  { id: 'tides', spots: [[420, 112, -Math.PI/2]] },
+  { id: 'scope', spots: [[540, 150, -Math.PI/4]] },
+  { id: 'anchor', spots: [[150, 568, Math.PI/2], [272, 652, Math.PI]] },
+], browseNext: mofBrowseNext, pose: mofPose, drawState: mofDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -86429,6 +86561,243 @@ function houseCanopy(fn){
   }
 },
 
+{
+  /* INSIDE THE MARINA OFFICE: THE PUBLIC OFFICE (MOF_IN; the walk-in kit's walls, walkinRoom, its door in the east wall; the room runs back west
+     past the building's back into the block's open middle). Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones
+     for its size:
+       the north wall   THE CHART RACK (a 24..300): a plan chest of wide drawers under a case of cubbies, the bay's charts rolled in them
+                        end-on; a framed chart of the bay over it; THE TIDE BOARD (a 380..560), the day's tides chalked up, the ship's clock
+                        and the barometer over it
+       the north-east   THE TELESCOPE on its tripod at the north window, looking out over the harbour
+       the middle north THE CHART TABLE (a 150..330, b 100..158): a chart of the bay spread on it, parallel rulers; a brass lamp its own piece
+       b 181..293       the door's lane, door to west wall, clear
+       the west wall    THE DEED BOXES (b 320..580): the harbour's records in black japanned boxes, numbered, on five shelves; an old photograph
+                        of the harbour and a life ring on the wall
+       the middle       THE PUBLIC COUNTER (a 160..440, b 350..392, 80), Isla behind it: a brass bell, a rack of rubber stamps, the
+                        mooring ledger open and an inkstand each their own piece on it
+       the south-west   THE OLD ANCHOR on its stone plinth, its brass plate
+       the east         a coat stand by the front wall, an oilskin and a sou'wester on it; the open floor south-east (the delivery drop's, 6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights: the counter 80, the chart table 84, the rack
+     196, the deed boxes 214 */
+  name:'Marina Office Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 642, dd: 729,
+  head:'Inside the Marina Office: the harbour\'s public office -- a chart rack, the tide board, a telescope at the window, a chart table, deed boxes of the harbour\'s records, the public counter, an old anchor',
+  tags:['interior','pocket','harbour office','charts','tide board','telescope','deed boxes','counter','anchor'],
+  desc:'The Flats\' harbour office\'s public room: sea-grey walls over a harbour-teal dado under a brass rail, honey pine boards; a chart rack of rolled charts over a plan chest under a framed chart of the bay, the tide board chalked up under a ship\'s clock and a barometer, a brass telescope on its tripod at the north window, the chart table with the bay spread on it, black deed boxes of the harbour\'s records on the west wall, the public counter with its bell, stamps, the mooring ledger and an inkstand, and an old anchor on a stone plinth.',
+  draw(p){
+    const pl = (typeof MOF_PLAN !== 'undefined' && MOF_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 642, D = (pl && pl.D) || 729, H = MOF_IN.H, LH = MOF_IN.LH, DZ = MOF_IN.DOORZ;
+    const door = (pl && pl.door) || { side: 'e', at: 237, half: 52 };
+    const plas = '#e2e6e0', teal = '#2f5a6b', tealD = '#234656', tealL = '#43758a', navy = '#26355a', brass = '#c9a24a', brassL = '#e0c060', brassD = '#a8862e';
+    const oak = '#9a7048', oakT = '#b8895a', oakS = '#7e5a38', pine = '#c8a070', pineJ = '#b08a5c', ink = '#1e2024', japan = '#1e2024', japanT = '#2e3236', japanS = '#16181a';
+    const chartP = '#ece2c8', chartS = '#d8ccb0', sea = '#cfe0e6', land = '#e6d8b4', stone = '#c8c2b4', stoneS = '#aca596', stoneT = '#d6d0c2';
+    const extW = '#d8d2c0', extT = '#2f5a6b';                                                              // (the building's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const discN = (a, b, z, r, c) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, c); };
+    const discW = (a, b, z, r, c) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a, b + Math.cos(t)*r, z + Math.sin(t)*r)); } poly(pts, c); };
+
+    /* ---- THE FLOOR: honey pine boards along a, the joints; a navy runner up the lane from the door; the door's mat, the threshold in the doorway
+       (all with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, pine);
+    for(let b = 20; b < D; b += 20) T(0, W, b - 0.5, b + 0.5, 0.1, pineJ);
+    T(0, W, door.at - 38, door.at + 38, 0.3, shade(navy, 0.8)); T(0, W, door.at - 32, door.at + 32, 0.35, navy);
+    T(0, W, door.at - 26, door.at - 24, 0.38, brass); T(0, W, door.at + 24, door.at + 26, 0.38, brass);
+    T(W - 66, W - 4, door.at - 42, door.at + 42, 0.4, '#3a3e44'); T(W - 60, W - 10, door.at - 36, door.at + 36, 0.45, '#4a4e54');
+    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d4cec2');
+      T(W - 2, W + 2, door.at - door.half, door.at + door.half, 0.6, '#b9bec2'); } });
+
+    /* ---- THE WALLS (the kit's) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ, cornerLow: true,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plas, null, 0, 0);
+        F(-30, W + 30, 0, 100, teal, null, 0, 0.15); F(-30, W + 30, 100, 104, brass, null, 0, 0.2); F(-30, W + 30, 0, 8, tealD, null, 0, 0.2);
+        F(-30, W + 30, H - 12, H, teal, null, 0, 0.3);
+        /* A CHART OF THE BAY, framed over the rack: the sea, the coast and the breakwater, soundings, a compass rose */
+        F(44, 280, 208, 284, oakS, null, 0, 0.4); F(48, 276, 212, 280, sea, null, 0, 0.45);
+        poly([P(48, 0.5, 280), P(150, 0.5, 280), P(132, 0.5, 262), P(96, 0.5, 252), P(70, 0.5, 236), P(48, 0.5, 230)], land);
+        poly([P(196, 0.5, 280), P(276, 0.5, 280), P(276, 0.5, 244), P(248, 0.5, 250), P(222, 0.5, 266)], land);
+        F(150, 210, 238, 241, '#8a8478', null, 0, 0.5);
+        for(let k = 0; k < 14; k++){ const x = 70 + (k*37) % 190, z = 218 + (k*13) % 26; F(x, x + 3, z, z + 2, '#7a98a8', null, 0, 0.5); }
+        discN(246, 0.5, 226, 10, '#f4efe2'); poly([P(246, 0.55, 237), P(248, 0.55, 226), P(246, 0.55, 215), P(244, 0.55, 226)], '#a8322a');
+        /* THE TIDE BOARD: a black board in an oak frame, TIDES across its head, the day's high and low waters chalked under it */
+        F(376, 564, 106, 244, oakS, null, 0, 0.4); F(380, 560, 110, 240, '#22282a', null, 0, 0.45);
+        blockWordIn('TIDES', 420, 520, 214, 234, 0.6, '#f0ece0', null, 4);
+        for(let r = 0; r < 5; r++){ const z = 192 - r*18; F(392, 440, z, z + 3, '#d8d4c8', null, 0, 0.55); F(464, 500, z, z + 3, '#d8d4c8', null, 0, 0.55); F(516, 548, z, z + 3, r % 2 ? '#9ac4d8' : '#d8d4c8', null, 0, 0.55); }
+        /* THE SHIP'S CLOCK and THE BAROMETER over it: brass rims, white faces, their hands */
+        for(const [x, k] of [[440, 0], [500, 1]]){ discN(x, 0.4, 270, 17, brassD); discN(x, 0.45, 270, 14.5, brass); discN(x, 0.5, 270, 12, '#f8f4ea');
+          for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; discN(x + Math.cos(t)*9.5, 0.55, 270 + Math.sin(t)*9.5, 0.9, ink); }
+          if(k) poly([P(x - 0.8, 0.6, 270), P(x + 0.8, 0.6, 270), P(x + 7, 0.6, 276), P(x + 6, 0.6, 277)], ink);
+          else { poly([P(x - 0.8, 0.6, 270), P(x + 0.8, 0.6, 270), P(x + 0.8, 0.6, 280), P(x - 0.8, 0.6, 280)], ink); poly([P(x, 0.6, 269), P(x, 0.6, 271), P(x + 7, 0.6, 266), P(x + 7, 0.6, 264)], ink); } }
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plas, 0.95));
+        S(0.15, -30, D + 30, 0, 100, shade(teal, 0.92)); S(0.2, -30, D + 30, 100, 104, shade(brass, 0.92)); S(0.2, -30, D + 30, 0, 8, shade(tealD, 0.92));
+        S(0.3, -30, D + 30, H - 12, H, shade(teal, 0.92));
+        /* AN OLD PHOTOGRAPH OF THE HARBOUR, framed: the sky, the breakwater, a schooner at the quay */
+        S(0.4, 60, 260, 130, 250, oakS); S(0.45, 66, 254, 136, 244, '#d8ccae'); S(0.5, 66, 254, 136, 176, '#a89a7c');
+        S(0.55, 76, 244, 176, 180, '#8a7c60'); S(0.55, 150, 154, 176, 236, '#5a4c38'); S(0.55, 180, 183, 176, 226, '#5a4c38');
+        poly([P(0.55, 130, 178), P(0.55, 210, 178), P(0.55, 202, 168), P(0.55, 136, 168)], '#5a4c38');
+        S(0.4, 120, 200, 112, 122, brass);                                                                  // (its brass label)
+        /* A LIFE RING over the anchor, its red and white quarters, MARINA OFFICE's line round it */
+        for(let q = 0; q < 4; q++){ const pts = []; for(let k = 0; k <= 6; k++){ const t = (q + k/6)*Math.PI/2; pts.push(P(0.5, 650 + Math.cos(t)*30, 200 + Math.sin(t)*30)); }
+          for(let k = 6; k >= 0; k--){ const t = (q + k/6)*Math.PI/2; pts.push(P(0.5, 650 + Math.cos(t)*17, 200 + Math.sin(t)*17)); }
+          poly(pts, q % 2 ? '#f4f0e6' : '#c8382c'); }
+        for(const t of [Math.PI/4, 3*Math.PI/4, 5*Math.PI/4, 7*Math.PI/4]) S(0.6, 650 + Math.cos(t)*30 - 1.5, 650 + Math.cos(t)*30 + 1.5, 200 + Math.sin(t)*30 - 4, 200 + Math.sin(t)*30 + 4, '#d8c8a0');
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the building's cream and its teal trim -- the near walls' outer faces are the building's own.
+         No window cut in it: the windows' sill is the exterior's lab z 32, x1.95 -- 62, a hair under the low wall's 66, so the low wall stands
+         whole under them (as The Tide Gazette's) */
+      low: [shade(extW, 1.04), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#d2ccba' });
+
+    /* ---- THE CHART RACK along the north wall: an oak plan chest of four wide shallow drawers, its top; over it, set back, a case of cubbies
+       three high, the bay's charts rolled in each end-on (a cream disc, its darker roll line). Row by row bottom up, cubby by cubby west to
+       east -- its west divider, then the rolls in it -- the last divider, the cornice; in runs of 45 keyed at each stretch's start ---- */
+    { const A0 = 24, A1 = 300, B0 = 0, B1 = 44, zT = 196, CB = 34, N = 7, ROWS = [[76, 114], [118, 156], [160, 190]];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'chart rack')], () => {
+        box(A0, A1, B0, B1, 0, 66, oakT, oak, oakS);
+        for(let k = 0; k < 4; k++){ const z0 = 6 + k*15; F(A0 + 6, A1 - 6, z0, z0 + 12, oakS, null, 0, B1 + 0.2); F(A0 + 8, A1 - 8, z0 + 1, z0 + 11, oak, null, 0, B1 + 0.3);
+          for(const x of [A0 + 60, A1 - 60]) F(x - 9, x + 9, z0 + 5, z0 + 7, brass, null, 0, B1 + 0.4); }
+        box(A0 - 2, A1 + 2, B0, B1 + 2, 66, 72, oakT, oak, oakS);                                          // (the chest's top)
+        F(A0, A1, 72, zT - 6, shade(oakS, 0.7), null, 0, 1);                                               // (the case's back)
+        const cw = (A1 - A0)/N;
+        ROWS.forEach(([z0, z1], r) => { box(A0, A1, B0, CB, z0 - 4, z0, oakT, oak, oakS);
+          for(let c = 0; c < N; c++){ const x0 = A0 + c*cw;
+            box(x0, x0 + 3, B0, CB, z0, z1, oakT, oak, oakS);
+            const n = 3 + ((c + r*2) % 3);
+            for(let i = 0; i < n; i++){ const rr = 4.2 + ((i + c) % 2)*0.8, cx = x0 + 9 + (i % 3)*((cw - 18)/2), cz = z0 + rr + 1 + Math.floor(i/3)*(2*rr + 1);
+              discN(cx, CB - 2 - (i % 2)*3, cz, rr, (i + c + r) % 4 ? chartP : '#dfe8ec'); discN(cx, CB - 1.9 - (i % 2)*3, cz, rr*0.55, chartS); } }
+          box(A1 - 3, A1, B0, CB, z0, z1, oakT, oak, oakS); });
+        box(A0 - 3, A1 + 3, B0, CB + 3, zT - 6, zT, oakT, oak, oakS);                                    // (the cornice)
+      }, { pad: 3, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE TELESCOPE on its tripod at the north window, looking out east-north-east over the harbour. Back to front: the two far legs, the
+       head, the barrel (the eyepiece, the brass tube, its dew shield), the near leg last ---- */
+    items.push({ a: 600, b: 80, z: 0, solids: [solid(574, 630, 50, 108, 132, 'telescope')], draw: () => {
+      const hd = [600, 78, 104];
+      tube(578, 56, 0, hd[0], hd[1], hd[2], 1.8, oakS); tube(626, 60, 0, hd[0], hd[1], hd[2], 1.8, oakS);
+      ball(hd[0], hd[1], hd[2] + 2, 5, brassD, brass);
+      tube(hd[0], hd[1], hd[2] + 4, hd[0], hd[1], hd[2] + 12, 2.2, brassD);
+      tube(560, 84, 108, 572, 82, 112, 1.6, ink);                                                          // (the eyepiece)
+      tube(572, 82, 112, 620, 72, 126, 4.2, brass);                                                        // (the tube)
+      tube(612, 74, 124, 636, 69, 131, 5.6, brassD); tube(620, 72, 126, 636, 69, 131, 5.2, brass);         // (the dew shield)
+      tube(hd[0], hd[1], hd[2], 600, 104, 0, 1.8, oakS); } });
+
+    /* ---- THE CHART TABLE: four turned legs, an apron, the top with a chart of the bay spread on it (the sea, the coast, soundings, the leading
+       line in red), a pair of parallel rulers on it; in runs of 45 keyed down its middle (the captain north of it, the skippers at its ends);
+       the brass lamp its own piece ---- */
+    { const A0 = 150, A1 = 330, B0 = 100, B1 = 158, zT = 84;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'chart table')], () => {
+        for(const x of [A0 + 4, A1 - 12]) box(x, x + 8, B0 + 4, B0 + 12, 0, zT - 16, oakT, oak, oakS);   // (the far legs)
+        for(const x of [A0 + 4, A1 - 12]){ cyl(x + 4, B1 - 8, 0, 4, 5, oakS, oak); box(x, x + 8, B1 - 12, B1 - 4, 4, zT - 16, oakT, oak, oakS); }   // (the near legs on their turned feet, set in under the apron)
+        box(A0 + 2, A1 - 2, B0 + 2, B1 - 2, zT - 16, zT - 4, oakT, oak, oakS);                               // (the apron, over the legs' heads)
+        F(A0 + 70, A1 - 70, zT - 14, zT - 6, oakS, null, 0, B1 - 1.8); F((A0 + A1)/2 - 5, (A0 + A1)/2 + 5, zT - 11, zT - 9, brass, null, 0, B1 - 1.7);   // (its drawer)
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, oakT, oak, oakS);                                  // (the top)
+        T(A0 + 8, A1 - 8, B0 + 4, B1 - 4, zT + 0.1, sea);
+        poly([P(A0 + 8, B0 + 4, zT + 0.2), P(A0 + 80, B0 + 4, zT + 0.2), P(A0 + 66, B0 + 18, zT + 0.2), P(A0 + 40, B0 + 26, zT + 0.2), P(A0 + 8, B0 + 40, zT + 0.2)], land);
+        poly([P(A1 - 60, B1 - 4, zT + 0.2), P(A1 - 8, B1 - 4, zT + 0.2), P(A1 - 8, B0 + 20, zT + 0.2), P(A1 - 30, B0 + 34, zT + 0.2)], land);
+        T(A0 + 66, A0 + 120, B0 + 22, B0 + 25, zT + 0.25, '#8a8478');                                       // (the breakwater)
+        for(let k = 0; k < 12; k++){ const x = A0 + 30 + (k*29) % 130, y = B0 + 10 + (k*11) % 40; T(x, x + 3, y, y + 2, zT + 0.25, '#7a98a8'); }
+        poly([P(A0 + 40, B1 - 10, zT + 0.3), P(A0 + 42, B1 - 10, zT + 0.3), P(A1 - 40, B0 + 12, zT + 0.3), P(A1 - 42, B0 + 12, zT + 0.3)], '#a8322a');   // (the leading line)
+        T(A0 + 96, A0 + 136, B0 + 34, B0 + 40, zT + 0.6, ink); T(A0 + 100, A0 + 140, B0 + 44, B0 + 50, zT + 0.6, ink);   // (the parallel rulers)
+        T(A0 + 112, A0 + 114, B0 + 40, B0 + 44, zT + 0.7, brass); T(A0 + 126, A0 + 128, B0 + 40, B0 + 44, zT + 0.7, brass);
+      }, { pad: 5, run: 45, extra: { b: (B0 + B1)/2 } });
+      /* the brass chart lamp at its west end: its foot, the stem, the green-lined shade */
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 45, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      on(170, [158, 182, 106, 128, 122], () => { cyl(170, 116, zT, zT + 2, 7, brassD, brass); tube(170, 116, zT + 2, 170, 116, zT + 28, 1.2, brass);
+        cyl(170, 116, zT + 26, zT + 32, 9, brass, '#3f7a54'); });
+    }
+
+    /* ---- THE DEED BOXES along the west wall: an oak case of five shelves, the harbour's records in black japanned boxes end-on to the room, each
+       its white number and a brass handle; in runs along b (alongB) keyed at each stretch's north end (against the wall). The back, the north
+       end, shelf by shelf bottom up with its boxes north to south, the south end, the top ---- */
+    { const A0 = 0, A1 = 46, B0 = 320, B1 = 580, zT = 214, SH = [10, 50, 90, 130, 170];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'deed boxes')], () => {
+        S(A0 + 1, B0, B1, 0, zT - 6, shade(oakS, 0.7));
+        box(A0, A1, B0, B0 + 5, 0, zT - 6, oakT, oak, oakS);
+        SH.forEach((z, r) => { box(A0, A1, B0 + 5, B1 - 5, z - 5, z, oakT, oak, oakS);
+          if(r === 0) F(A0, A1, 0, z - 5, oakS, null, 0, B1 - 5);
+          for(let y = B0 + 9, i = 0; y + 26 <= B1 - 8; y += 30, i++){ if((i*5 + r*3) % 11 === 4) continue;   // (one out, on the counter)
+            box(A0 + 6, A1 - 4, y, y + 26, z, z + 26, japanT, japan, japanS);
+            box(A0 + 5, A1 - 3, y - 0.5, y + 26.5, z + 22, z + 26, japanT, japanT, shade(japanT, 0.85));
+            S(A1 - 3.9, y + 7, y + 19, z + 8, z + 16, '#e8e4d8'); S(A1 - 3.8, y + 9, y + 17, z + 11, z + 13, ink);
+            S(A1 - 3.8, y + 10, y + 16, z + 18, z + 20, brass); } });
+        box(A0, A1, B1 - 5, B1, 0, zT - 6, oakT, oak, oakS);
+        box(A0, A1 + 3, B0 - 2, B1 + 2, zT - 6, zT, oakT, oak, oakS);                                       // (the top)
+      }, { alongB: true, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE PUBLIC COUNTER (80): harbour-teal fielded panels to the room, a brass plate MOORINGS, an oak top; in runs of 40 keyed down its
+       middle; what stands on it its own piece ---- */
+    { const A0 = 160, A1 = 440, B0 = 350, B1 = 392, zT = 80;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'public counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, tealL, teal, tealD);
+        F(A0, A1, 0, 6, tealD, null, 0, B1 + 0.2);
+        for(let k = 0; k < 6; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/6, d1 = d0 + (A1 - A0 - 16)/6 - 8; F(d0, d1, 12, 60, tealD, null, 0, B1 + 0.3); F(d0 + 3, d1 - 3, 15, 57, tealL, null, 0, B1 + 0.4); }
+        F((A0 + A1)/2 - 40, (A0 + A1)/2 + 40, 34, 48, brassD, null, 0, B1 + 0.5); blockWordIn('MOORINGS', (A0 + A1)/2 - 36, (A0 + A1)/2 + 36, 36, 46, B1 + 0.6, '#2a2418', null, 4);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, oakT, oak, oakS);
+      }, { pad: 5, run: 40, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 40, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the mooring ledger open, its two pages ruled, a ribbon */
+      on(300, [276, 324, 358, 386, 86], () => { box(276, 324, 360, 384, zT, zT + 3, '#5a2a22', '#4a2018', '#3a180e');
+        T(278, 299, 361, 383, zT + 3.2, '#f4eedc'); T(301, 322, 361, 383, zT + 3.2, '#f0e8d4'); T(299, 301, 361, 383, zT + 3.3, '#d8ccb0');
+        for(let y = 364; y < 382; y += 3){ T(280, 297, y, y + 0.6, zT + 3.4, '#9aa8b8'); T(303, 320, y, y + 0.6, zT + 3.4, '#9aa8b8'); }
+        T(299.4, 300.6, 383, 388, zT + 3.5, '#a8322a'); F(299.4, 300.6, zT - 4, zT + 3.5, '#a8322a', null, 0, 388); });
+      /* the brass bell */
+      on(410, [402, 418, 362, 380, 92], () => { cyl(410, 371, zT, zT + 2, 6, '#3a2a1c', '#4a3a2c'); cyl(410, 371, zT + 2, zT + 7, 4.6, brass, brassL); ball(410, 371, zT + 8, 1.4, brassL); });
+      /* a rack of rubber stamps: its oak base, the rail, five stamps hung on it, their wooden knobs */
+      on(200, [180, 222, 360, 380, 106], () => { box(182, 220, 362, 378, zT, zT + 3, oakT, oak, oakS);
+        box(184, 187, 368, 372, zT + 3, zT + 24, oakT, oak, oakS);                                          // (its west post, the rail, the stamps hung from it west to east -- each its rubber, its shaft, its knob -- the east post)
+        box(187, 215, 368.5, 371.5, zT + 21, zT + 23, oakT, oak, oakS);
+        for(let k = 0; k < 5; k++){ const x = 190.5 + k*5.4; box(x - 2, x + 2, 368.5, 371.5, zT + 6, zT + 8, '#3a3e44', '#2a2e34', '#1a1e24'); box(x - 1.2, x + 1.2, 369.2, 370.8, zT + 8, zT + 21, ink, ink, '#101214'); ball(x, 370, zT + 23 + 2.4, 2.2, '#a87848', '#c8945e'); }
+        box(215, 218, 368, 372, zT + 3, zT + 24, oakT, oak, oakS); });
+      /* the inkstand: its tray, two bottles, a pen across it */
+      on(250, [238, 262, 360, 378, 94], () => { box(238, 262, 362, 376, zT, zT + 3, brassD, brass, brassD);
+        cyl(245, 369, zT + 3, zT + 10, 4, '#2a3448', '#1a2030'); cyl(255, 369, zT + 3, zT + 10, 4, '#3a2020', '#2a1414');
+        tube(240, 375, zT + 4, 260, 365, zT + 6, 0.8, ink); });
+    }
+
+    /* ---- THE OLD ANCHOR on its stone plinth (the harbour's, raised from the bay): the plinth and its brass plate; the stock's far half, the shank
+       with its crown, arms and flukes, the ring at its head; the stock's near half last (the stock runs through the shank north-south: split
+       by depth) ---- */
+    items.push({ a: 140, b: 650, z: 0, solids: [solid(60, 220, 610, 690, 180, 'anchor')], draw: () => {
+      box(60, 220, 610, 690, 0, 20, stoneT, stone, stoneS); box(66, 214, 616, 684, 20, 26, stoneT, stone, stoneS);
+      F(110, 170, 6, 14, brass, null, 0, 690.2); F(114, 166, 9, 11, brassD, null, 0, 690.3);
+      const iron = '#3a3e44', ironT = '#4e545c', ironS = '#2a2e34', wood = '#6a4a2a', woodT = '#7e5a38', woodS = '#4e3420';
+      box(134, 146, 616, 650, 150, 162, woodT, wood, woodS);                                               // (the stock, its far half)
+      tube(140, 650, 40, 140, 650, 168, 4.2, iron);                                                        // (the shank)
+      tube(140, 650, 40, 100, 650, 62, 3.8, iron); tube(100, 650, 62, 88, 650, 92, 3.4, iron);             // (the arms, curving up)
+      tube(140, 650, 40, 180, 650, 62, 3.8, iron); tube(180, 650, 62, 192, 650, 92, 3.4, iron);
+      ball(140, 650, 38, 5.5, iron, ironT);                                                                // (the crown)
+      for(const [x, s] of [[88, -1], [192, 1]]) poly([P(x - s*2, 650, 84), P(x + s*9, 650, 96), P(x + s*1, 650, 104), P(x - s*5, 650, 94)], ironT, ironS, 1);   // (the flukes)
+      for(let k = 0; k < 16; k++){ const t0 = k/16*Math.PI*2, t1 = (k + 1)/16*Math.PI*2; tube(140 + Math.cos(t0)*9, 650, 180 + Math.sin(t0)*9, 140 + Math.cos(t1)*9, 650, 180 + Math.sin(t1)*9, 1.6, iron); }   // (the ring)
+      box(134, 146, 650, 684, 150, 162, woodT, wood, woodS);                                               // (the stock, its near half)
+      for(const y of [632, 668]) box(133, 147, y - 2, y + 2, 149, 163, '#5a5e64', '#4a4e54', '#3a3e44');  // (its iron bands)
+    } });
+
+    /* ---- A COAT STAND by the front wall south of the door: its feet, the post, the hooks; an oilskin hung on the far hook, a sou'wester on the
+       top ---- */
+    items.push({ a: 596, b: 340, z: 0, solids: [solid(580, 612, 324, 356, 170, 'coat stand')], draw: () => {
+      for(const [x, y] of [[582, 340], [596, 326], [610, 340], [596, 354]]) tube(596, 340, 10, x, y, 0, 1.6, oakS);
+      tube(596, 340, 0, 596, 340, 160, 2.2, oak);
+      for(const [x, y] of [[588, 334], [604, 334]]) tube(596, 340, 150, x, y, 156, 1.2, oakS);
+      /* the oilskin: a yellow coat hung from the north hook, its hem flared, a collar */
+      box(588, 604, 330, 338, 100, 150, '#f0c838', '#e8b828', '#c89a18');                                // (the coat's back, hung flat from the hook)
+      box(586, 606, 336, 344, 94, 146, '#f0c838', '#e8b828', '#c89a18');                                  // (its front, a hair fuller to the hem)
+      F(595.4, 596.6, 100, 144, '#b88a18', null, 0, 344.2); for(const z of [108, 122, 136]) F(593, 595, z, z + 2, '#3a3e44', null, 0, 344.3);   // (its buttoned front)
+      box(588, 604, 334, 342, 146, 152, '#d8a818', '#c89a18', '#a88010');                                // (the collar)
+      tube(596, 340, 160, 596, 340, 166, 2.4, oak);
+      cyl(596, 340, 166, 168, 11, '#e8b828', '#f0c838'); cyl(596, 340, 168, 176, 6, '#e8b828', '#f0c838');   // (the sou'wester: its brim, its crown)
+    } });
+
+    /* (its door is the shop's: the door kit's pair, from in here a half door cut to the front wall's height, swung live) */
+    walkinStaffSolids(items, MOF_IN.name);
+    depthSort(items);
+  }
+},
+
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -107408,6 +107777,10 @@ marinaEntry(),
 },
 {
   name:'Marina Office', xh: 420, base:'Harbour office', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 340,
+  see: true,   // (a walk-in: its doorway and its three ground-floor windows show the public office, MOF_IN -- W11)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the office only once he is in it (MOF_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, T2*6.6, -340, 0), h: 420,
+         opens: [{ name: 'doorway', poly: volRect(165.12, 245.12, -90, 2), walk: true }] },
   wTodo:'three packing slots -- the Fire station tier; the packer emits no wide slot yet',
   head:'Three slots of window and door, cupola lookout over, nothing on the footway',
   tags:['3 slots','glazed cupola','weathervane','harbour board','nothing on the footway'],
@@ -107479,12 +107852,14 @@ marinaEntry(),
 
     /* ---- the ground ---- */
     slab(WIN[0]-6, WIN[1]+6, 24, 32, 4, -1, shade(wall,.92));
-    reveal(WIN[0], WIN[1], 32, 128, 10, shade(wall,.5));
-    glaze(WIN[0], WIN[1], 32, 128, shade(wall,1.08), glassT);
+    revealOpen(WIN[0], WIN[1], 32, 128, 10, shade(wall,.5));                 // (a walk-in's window, W11: a hole onto the room, the room seen through)
+    glaze(WIN[0], WIN[1], 32, 128, shade(wall,1.08), SEE ? WALKIN_PANE : glassT);
     for(let k=1;k<4;k++)
       F(WIN[0]+(WIN[1]-WIN[0])*k/4-2, WIN[0]+(WIN[1]-WIN[0])*k/4+2, 32, 128, shade(wall,1.08), null,0,1);
     slab(WIN[0]-5, WIN[1]+5, 128, 136, 4, -1, shade(wall,1.02));
-    shopDoor(DMID, wall, trim, null, WW);
+    /* THE DOOR IS THE DOOR KIT'S (D12-D15, W33: wi-marina-office): a pair of leaves 80 across ('lite', one big light over a panel, in the
+       harbour teal) on the old door's own middle -- a 165.12..245.12, the name band's ends at DMID -+ 42 still clear of its surround */
+    shopDoor(DMID, wall, trim, 'rgba(143,170,190,.45)', WW, 0, { w: 80, pair: true, panes: 'rgba(176,200,214,.42)', look: 'lite' });
     /* the name band stops either side of the door rather than running
        through it -- the 42nd of these was exactly this band, run 6..224
        straight across a head at 107.95. Both runs are back now that the
@@ -107493,7 +107868,10 @@ marinaEntry(),
     for(const [u0,u1] of [[6, DMID-42], [DMID+42, WW-6]])
       slab(u0, u1, 124, 140, 5, -1, trim, null, shade(trim,1.3));
     for(let k=0;k<5;k++) F(26+k*26, 44+k*26, 128, 137, shade(wall,1.2), null, 0, 5.5);
-    if(state.props){
+    /* the harbour board stood in front of the south window's north end, drawn here before the window -- whose glass paints over it, so it was
+       never seen. As a walk-in (wi-marina-office) the window is a hole onto the room, which would leave a sliver of it at the window's edge:
+       left off, so the street sees the shop exactly as before */
+    if(state.props && !SEE){
       slab(DMID+54, DMID+96, 30, 118, 5, 0, '#f0ece0', trim);      // the harbour board
       for(let i=0;i<9;i++) F(DMID+60, DMID+90, 38+i*8, 40+i*8, trim, null,0, 5.5);
     }
@@ -107509,8 +107887,8 @@ marinaEntry(),
        nothing on this building stands on the footway. */
     for(const [x0,x1] of [[260, 420], [438, 594]]){
       slab(x0-6, x1+6, 24, 32, 4, -1, shade(wall,.92));
-      reveal(x0, x1, 32, 128, 10, shade(wall,.5));
-      glaze(x0, x1, 32, 128, shade(wall,1.08), glassT);
+      revealOpen(x0, x1, 32, 128, 10, shade(wall,.5));                      // (holes onto the room, as the north window: W11)
+      glaze(x0, x1, 32, 128, shade(wall,1.08), SEE ? WALKIN_PANE : glassT);
       for(let k=1;k<4;k++)
         F(x0+(x1-x0)*k/4-2, x0+(x1-x0)*k/4+2, 32, 128, shade(wall,1.08), null,0,1);
       slab(x0-5, x1+5, 128, 136, 4, -1, shade(wall,1.02));
