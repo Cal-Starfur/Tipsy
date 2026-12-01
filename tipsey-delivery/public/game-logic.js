@@ -135124,9 +135124,16 @@ class WorldScene extends Phaser.Scene {
     if(S.court && S.court.x0 !== undefined){
       const c = S.circle, zc = S.z[c.k];
       if(Math.abs(c.x - this.camX) + Math.abs(c.y - this.camY) < tileSpan + 600)
-        bodies.push({ depth: c.x + c.y, fn: (gg) => {
+        bodies.push({ depth: c.x + c.y, fn: (gg, tt) => {
           const N = 28, at = (r, t, h) => this.W(c.x + Math.cos(t)*r, c.y + Math.sin(t)*r, zc + h);
-          const q = (P, col) => { if(onScreen(P)) this.quadOn(gg, P, col); };
+          /* THE WATER, RUNNING (Sir, 2026-12-01: "lets make this fountain active like the hydrant"): live, as the hydrant's jet is,
+             in the hydrant's water colours -- a jet up out of the finial, its crown falling into the small bowl, a sheet spilling
+             off each bowl's lip all the way round, foam where each lands, rings out over the basin. The stone is still and is one
+             cached image (bcDraw); the water round its far side is painted before it, the near side after it (this.g: the
+             image opened a new segment) */
+          const water = (g, near) => csFountainWater(this, g, c, zc, tt || 0, near);
+          let g0 = null;
+          const q = (P, col) => { if(onScreen(P)) this.quadOn(g0, P, col); };
           const cyl = (r, h0, h1, side, top) => {
             for(let i = 0; i < N; i++){
               const t0 = i/N*2*Math.PI, t1 = (i + 1)/N*2*Math.PI, tm = (t0 + t1)/2;
@@ -135136,9 +135143,14 @@ class WorldScene extends Phaser.Scene {
             if(top !== null) q(Array.from({ length:N }, (_, i) => at(r, i/N*2*Math.PI, h1)), top);
           };
           const STN = 0xe2dccc, STN2 = 0xd4ccb8, WAT = 0x5aa7c9;
+          /* two images: the basin and its water, the water's far side and its rings on it, then the pedestal and bowls over them */
+          this.bcDraw(gg, "sv|fountain|basin|" + c.x + "," + c.y, c.x, c.y, (gb) => { g0 = gb;
           cyl(SV_FOUNTAIN_R, 0, 26, STN2, STN);                 // the basin
           q(Array.from({ length:N }, (_, i) => at(SV_FOUNTAIN_R - 12, i/N*2*Math.PI, 22)), WAT);
           q(Array.from({ length:N }, (_, i) => at(SV_FOUNTAIN_R - 40, i/N*2*Math.PI, 22.2)), hillShade(WAT, 1.08));
+          });
+          water(this.g, false);
+          this.bcDraw(this.g, "sv|fountain|upper|" + c.x + "," + c.y, c.x, c.y, (gu) => { g0 = gu;
           cyl(22, 22, 78, STN2, STN);                           // the pedestal
           cyl(64, 78, 90, STN2, STN);                           // the bowl
           q(Array.from({ length:N }, (_, i) => at(56, i/N*2*Math.PI, 88)), WAT);
@@ -135146,6 +135158,8 @@ class WorldScene extends Phaser.Scene {
           cyl(30, 124, 132, STN2, STN);                         // the small bowl
           q(Array.from({ length:N }, (_, i) => at(24, i/N*2*Math.PI, 131)), WAT);
           cyl(6, 132, 150, STN2, STN);                          // the finial
+          });
+          water(this.g, true);
         }});
     }
     /* THE ROAD IN, laid AFTER the city's ground. It runs from the top street
@@ -184169,6 +184183,56 @@ function sierraInside(x, y){
    (the larger axis), which is how the city's bands meet at a corner. */
 /* the fountain's basin radius, on the motor court's island (r 160) */
 const SV_FOUNTAIN_R = 124;
+/* the fountain's water (see THE WATER, RUNNING): near false the half of it round the stone's far side, true the near half and
+   what rises over the stone (the jet, its crown); t the clock. Hydrant water's colours (HYD_ART: water, waterDk), white for foam */
+function csFountainWater(S, g, c, zc, t, near){
+  const K = S.K, WT = 0x5aa7c9, WD = 0x3f86ab, LT = 0xd6eef8, FM = 0xf4fcff, TAU = Math.PI*2;
+  const P = (r, a, h) => S.W(c.x + Math.cos(a)*r, c.y + Math.sin(a)*r, zc + h);
+  const isNear = a => Math.cos(a) + Math.sin(a) > 0;                          // (the eye's side: +x +y)
+  /* a sheet off a lip at r0, h0 falling to r1, h1, all the way round; streaks running down it, foam where it lands */
+  const sheet = (r0, h0, r1, h1, n, ph) => {
+    for(let i = 0; i < n; i++){
+      const a0 = i/n*TAU, a1 = (i + 1)/n*TAU, am = (a0 + a1)/2; if(isNear(am) !== near) continue;
+      const bow = (r1 - r0)*0.35, mid = (h0 + h1)/2;
+      S.quadOn(g, [P(r0, a0, h0), P(r0, a1, h0), P(r0 + bow*1.6, a1, mid), P(r1, a1, h1), P(r1, a0, h1), P(r0 + bow*1.6, a0, mid)], LT, 0.5);
+      /* a streak down it */
+      const p = (t*0.0021 + i*0.37 + ph) % 1, hA = h0 + (h1 - h0)*p, hB = h0 + (h1 - h0)*Math.min(1, p + 0.18);
+      const rA = r0 + (r1 - r0)*p*p, rB = r0 + (r1 - r0)*Math.min(1, (p + 0.18)*(p + 0.18)), q0 = P(rA, am, hA), q1 = P(rB, am, hB);
+      g.lineStyle(Math.max(1, 1.2*K), 0xffffff, 0.7*Math.sin(Math.PI*p)); g.lineBetween(q0.x, q0.y, q1.x, q1.y);
+      /* foam where it lands */
+      const f = 1 + 0.25*Math.sin(t*0.02 + i*1.3);
+      const fq = P(r1, am, h1 + 0.4); g.fillStyle(FM, 0.6); g.fillEllipse(fq.x, fq.y, 7*K*f, 3*K*f);
+    }
+  };
+  if(!near){
+    /* rings out over the basin's water, under everything above it (each its own clock) */
+    for(let k = 0; k < 3; k++){
+      const p = (t*0.0006 + k/3) % 1, rr = 82 + 18*p, pts = [];
+      for(let i = 0; i <= 24; i++) pts.push(P(rr, i/24*TAU, 22.4));
+      g.lineStyle(Math.max(1, 1.1*K), 0xffffff, 0.35*(1 - p));
+      for(let i = 1; i < pts.length; i++) g.lineBetween(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+    }
+  }
+  sheet(64, 89.5, 80, 22.5, 24, 0);                    // off the big bowl into the basin
+  sheet(30, 131.5, 40, 88.5, 16, 0.5);                 // off the small bowl into the big one
+  if(!near) return;
+  /* the jet: a column up out of the finial, bulging as it climbs */
+  const top = 240 + 8*Math.sin(t*0.011) + 4*Math.sin(t*0.027), base = P(0, 0, 150), n = 8;
+  for(const [wk, col, al] of [[1, WD, 0.7], [0.6, WT, 0.85], [0.25, FM, 0.85]]){
+    const L = [], Rr = [];
+    for(let i = 0; i <= n; i++){ const u = i/n, h = 150 + (top - 150)*u, w = (6 + 2*Math.sin(u*7 - t*0.02))*wk*(1 - 0.35*u),
+      q = P(0, 0, h); L.push({ x: q.x - w*K, y: q.y }); Rr.push({ x: q.x + w*K, y: q.y }); }
+    S.quadOn(g, L.concat(Rr.reverse()), col, al);
+  }
+  for(let k = 0; k < 3; k++){ const p = (t*0.003 + k/3) % 1, q = P(0, 0, 152 + (top - 152)*p); g.fillStyle(0xffffff, 0.8*Math.sin(Math.PI*p)); g.fillEllipse(q.x, q.y, 2.4*K, 3.4*K); }
+  /* its crown: drops arcing out off the top and down into the small bowl */
+  for(let i = 0; i < 18; i++){
+    const h1 = (i*0.618034) % 1, p = (t*0.0019 + h1) % 1, a = i/18*TAU + 0.2, r = 4 + 22*p, h = top - 4 + 18*p - (top - 129)*p*p;
+    const q = P(r, a, Math.max(131, h));
+    g.fillStyle(i % 2 ? FM : WT, 0.9*(1 - 0.4*p)); g.fillCircle(q.x, q.y, (2.4 - 0.8*p)*K);
+  }
+  const mq = P(0, 0, top); g.fillStyle(FM, 0.6); g.fillEllipse(mq.x, mq.y, 14*K, 7*K);
+}
 /* the tennis court's measures (see THE TENNIS COURT): world units to the
    metre, and its fence's height */
 const TN = { m: 80, fenceH: 3.05*80 };
