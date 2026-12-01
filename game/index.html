@@ -185390,17 +185390,12 @@ function csHostTick(scene, ow){
   CS.hostTh = d < 600 ? cheat(Math.atan2(dy, dx)) : 0;                         // (he looks at Tipsey when he is near; else down the road)
   if(CS.talk){
     if(!csHostOffered(scene)){ CS.talk = false; hospSayCard(null); return; }
-    ow.vel = 0;
-    /* SIDE BY SIDE ACROSS THE SCREEN (the meeting rule): Tipsey eased to beside him at his depth (x + y the same), the side he came from */
-    const k = Math.min(1, (scene._frameDt || 16)/260), T = CS.talkAt;
-    ow.px += (T.x - ow.px)*k; ow.py += (T.y - ow.py)*k; scene.botX = ow.px; scene.botY = ow.py;
-    const want = cheat(Math.atan2(H.y - ow.py, H.x - ow.px)); ow.yaw += walkinAng(want - ow.yaw)*Math.min(1, (scene._frameDt || 16)/220);   // (face to face)
+    ow.vel = 0;                                                                   // (held where the player stopped him, as he faced: the game never turns or moves him -- Sir, 2026-12-01: "i don't like that the game automatically turns the characters for an interaction")
     return;
   }
   if(CS.hostSnooze && d > H.leave) CS.hostSnooze = false;
   if(!csHostOffered(scene) || CS.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
   CS.talk = true; ow.vel = 0;
-  { const sd = (dx - dy) >= 0 ? 1 : -1; CS.talkAt = { x: H.x + sd*56, y: H.y - sd*56 }; }   // (screen right of him or left: x - y)
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "cone-slalom") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpCsSeen") === "1"; } catch(e){}
   const say = !seen ? "Nice wheels. Race you to the gate? Winner takes the loser's tips for the week. Round the flags: red on your left, blue on your right."
@@ -185556,7 +185551,6 @@ function csFinishTick(scene, ow, now){
   RV.moving = false;
   const cheat = a => { const e = walkinAng(Math.PI/4 - a); return a + Math.sign(e)*Math.min(Math.abs(e), 0.5); };
   RV.th = cheat(Math.atan2(ow.py - RV.y, ow.px - RV.x));
-  ow.yaw += walkinAng(cheat(Math.atan2(RV.y - ow.py, RV.x - ow.px)) - ow.yaw)*Math.min(1, dt/220);
   if(ow.vel === 0) csFinishTalk(scene, ow);
 }
 function csFinishTalk(scene, ow){
