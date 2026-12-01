@@ -136778,10 +136778,14 @@ class WorldScene extends Phaser.Scene {
       finally { LIB.setLivery(0); }
     };
     /* a house drawn in layers is today's address, with the door, mat and
-       customer between them: that one stays live */
+       customer between them: its fore layer stays live; its BODY is as still as any neighbour's and goes through the cache
+       (2026-11-30: drawn live it was ~68k commands a frame by Marina General, the biggest single item on screen) -- the caller
+       draws what comes after it into this.g (the image opens a new segment over the g it was handed) */
+    const key = "lu|" + u.shop.lib + "|" + Math.round(ux) + "," + Math.round(uy) + "|" + (u.pal || 0) + "|" + (u.host ? (u.host.lib || u.host.name || 1) : 0)
+                + "|" + (e.dv.x + e.dv.y > 0 ? 1 : 0) + ((e.rv.x + e.rv.y) < 0 ? 1 : 0);
+    if(layer === 'body'){ this.bcDraw(g, key + "|body", ux, uy, draw); return; }
     if(layer){ draw(g); return; }
-    this.bcDraw(g, "lu|" + u.shop.lib + "|" + Math.round(ux) + "," + Math.round(uy) + "|" + (u.pal || 0) + "|" + (u.host ? (u.host.lib || u.host.name || 1) : 0)
-                + "|" + (e.dv.x + e.dv.y > 0 ? 1 : 0) + ((e.rv.x + e.rv.y) < 0 ? 1 : 0), ux, uy, draw);
+    this.bcDraw(g, key, ux, uy, draw);
   }
   /* authored: the edge's Maritime row (houseEdgeUnits), drawn from the
      house library in place of the packer's slots. Every other edge is the
@@ -136827,7 +136831,7 @@ class WorldScene extends Phaser.Scene {
         const rearDoor = !isGateMode && (e.rv.x + e.rv.y) < 0;
         const addrFn = (g,t) => {
           if(rearDoor){ this.xrayMirror(() => addrFront(g, t)); addrBody(g); }
-          else { addrBody(g); addrFront(g, t); }
+          else { addrBody(g); addrFront(this.g, t); }   // (this.g: over the body's cached image -- addrBody may have laid one)
         };
         const addrFront = (g,t)=>{
           /* its fore layer -- porch, door hood, front fence -- goes over the
