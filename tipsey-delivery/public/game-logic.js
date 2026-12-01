@@ -180790,7 +180790,7 @@ const CS_PLAN = {
      one slalom flag each, set alternately left and right of the middle line by `swing`, and passed on its OUTSIDE -- a RED
      flag (left of the middle) on its left, a BLUE (right of it) on its right -- so he weaves round them; every `every` along a
      leg, `lead` in from its start and `tail` short of its end, none within `clear` of a jump */
-  gate: { swing: 80, every: 700, lead: 520, tail: 520, clear: 420 },
+  gate: { lead: 520, tail: 480, clear: 420 },                     // (the stretches: CS_STRETCH)
   ramps: [{ id: 'cs-k1', type: 'kicker', position: { x: 2300, y: -14628 }, heading: 0 },          // off the line, along the top: a hop to warm up
           { id: 'cs-r1', type: 'ramp',   position: { x: 4300, y: -11132 }, heading: Math.PI },    // across the second shelf, west: the big one
           { id: 'cs-r2', type: 'ramp',   position: { x: 3400, y: -7636 },  heading: 0 }],         // and the third, east
@@ -180799,7 +180799,8 @@ const CS_PLAN = {
   fenceLat: [-330, -275, -220, -165, -110, -55, 0, 55, 110, 165, 220, 275, 330],
   finishAlong: -3700,                                              // the last leg's end: the line, inside the gate
   par: 150, pen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 700,
-  vMul: 1.5                                                        // race pace: his top speed and pick-up while the run is live (the old run's was 2x)
+  vMul: 1.5,                                                       // race pace: his top speed and pick-up while the run is live (the old run's was 2x)
+  slope: { k: 3.6, max: 0.6 }                                      // downhill: top speed x (1 + grade*k), up to +60% (csPhys, CS.boost)
 };
 let _csLegs = null;
 function csLegs(){
@@ -180814,18 +180815,40 @@ function csLegs(){
 /* the ground under a point of the course (the estate's shelves and the ramps between them) */
 function csZ(x, y){ return typeof sierraZ === "function" ? sierraZ(x, y) : 0; }
 /* the gates, laid along each leg */
+/* THE GATES IN STRETCHES (Sir, 2026-12-01: "the course is too standardized all the gates follow a back and forth the same distance
+   and the same side to side of the road"): each leg laid out of stretches -- TIGHT (three or four close, a small swing: quick
+   wrists), FLOW (a rhythm), WIDE (two or three far apart, a big swing: carry speed across the road) -- with a breather between,
+   and the line they weave about drifting across the road from one stretch to the next, so the flags are not always either side
+   of the middle. Each gate: vc where its flag stands, pass the side it is passed on (-1 its left: RED, +1 its right: BLUE),
+   alternating; the flag stands off the line on the side away from the pass, so it is a weave. Seeded per leg: the same course
+   every run, the map's included. */
+const CS_STRETCH = {
+  tight: { n: [3, 4], sp: [360, 430], sw: [55, 80] },
+  flow:  { n: [3, 5], sp: [540, 700], sw: [90, 125] },
+  wide:  { n: [2, 3], sp: [780, 940], sw: [140, 175] }
+};
+let _csGates = null;
 function csGatePlan(){
-  const G = CS_PLAN.gate, out = [];
-  let alt = 1;
+  if(_csGates) return _csGates;
+  const G = CS_PLAN.gate, out = [], lim = CS_PLAN.half - 110;            // (a flag and the way round it inside the kerbs)
+  let pass = 1;
   csLegs().forEach((L, k) => {
-    const jumps = CS_PLAN.ramps.map(o => o.position.x*L.a.x + o.position.y*L.a.y).filter((u, j) => { const o = CS_PLAN.ramps[j]; return Math.abs(o.position.x*L.r.x + o.position.y*L.r.y - L.k) < 10; })
+    const rr = mulberry32(hashStr("cs|gates|" + k)), rin = (a) => a[0] + (a[1] - a[0])*rr();
+    const jumps = CS_PLAN.ramps.filter(o => Math.abs(o.position.x*L.r.x + o.position.y*L.r.y - L.k) < 10).map(o => o.position.x*L.a.x + o.position.y*L.a.y)
       .concat(CS_PLAN.fences.filter(f => f.leg === k).map(f => f.along));
-    for(let u = L.from + G.lead; u <= L.to - G.tail; u += G.every){
-      if(jumps.some(j => Math.abs(u - j) < G.clear)) continue;
-      out.push({ leg: k, u, vc: alt*G.swing }); alt = -alt;
+    let u = L.from + G.lead, base = 0;
+    while(u <= L.to - G.tail){
+      const q = rr(), S = q < 0.3 ? CS_STRETCH.tight : q < 0.68 ? CS_STRETCH.flow : CS_STRETCH.wide;
+      const n = Math.round(rin(S.n)), sw = rin(S.sw);
+      base = Math.max(-(lim - sw), Math.min(lim - sw, base + (rr() - 0.5)*260));   // (the line drifts across the road)
+      for(let i = 0; i < n && u <= L.to - G.tail; i++){
+        if(!jumps.some(j => Math.abs(u - j) < G.clear)){ out.push({ leg: k, u, vc: base - pass*sw, pass }); pass = -pass; }
+        u += rin(S.sp);
+      }
+      u += 120 + rr()*260;                                                   // a breather before the next stretch
     }
   });
-  return out;
+  return (_csGates = out);
 }
 /* THE GATES ARE SLALOM FLAGS (Sir, 2026-12-01: "update the gates from cones to slalom typ flags"): a ski-race gate -- two poles
    along the run, a cloth panel stretched between them, red or blue; knocked, it goes over sideways (the way he hit it) */
@@ -180837,9 +180860,9 @@ function csAt(k, u, v){ const L = csLeg(k); return { x: L.a.x*u + L.r.x*(v + L.k
 /* where a point is in a leg's frame: { u: along, v: toward the road from the middle line } */
 function csLocal(k, x, y){ const L = csLeg(k); return { u: x*L.a.x + y*L.a.y, v: x*L.r.x + y*L.r.y - L.k }; }
 function csBuild(){
-  const P = CS_PLAN, G = P.gate, out = [], gates = csGatePlan();
+  const P = CS_PLAN, out = [], gates = csGatePlan().map(g => Object.assign({}, g));
   gates.forEach((g, gi) => {
-    g.red = g.vc < 0; g.done = false; g.i = gi;                   // (r = (-a.y, a.x) is his RIGHT, y running down: v < 0 the left-hand flags, red)
+    g.red = g.pass < 0; g.done = false; g.i = gi;                 // (red: passed on its left -- r = (-a.y, a.x) is his RIGHT, y running down)
     const p = csAt(g.leg, g.u, g.vc);
     out.push({ i: out.length, leg: g.leg, u: g.u, v: g.vc, x: p.x, y: p.y, z: csZ(p.x, p.y), col: g.red ? CS_FLAG.red : CS_FLAG.blue, gate: g, hit: null });
   });
@@ -180850,8 +180873,16 @@ function csBuild(){
   return out;
 }
 /* race pace: Tipsey's own numbers with his top speed and pick-up raised while the run is live (owStep asks) */
+/* DOWNHILL (Sir, 2026-12-01: "the course needs to give tipsy more speed on the down slope"): on a slope he runs downhill (CS_PLAN.slope)
+   his top speed and pick-up rise with the grade (CS.boost), and it bleeds away slowly after, so the speed carries out onto the next
+   shelf (owStep eases him down to the cap, never snaps) */
 let _csD = null;
-function csPhys(){ if(CS.stage !== 'live') return null; return _csD || (_csD = Object.assign({}, OW_D, { vMax: OW_D.vMax*CS_PLAN.vMul, accel: OW_D.accel*CS_PLAN.vMul, turnVPeak: OW_D.turnVPeak*CS_PLAN.vMul })); }
+function csPhys(){
+  if(CS.stage !== 'live') return null;
+  const D = _csD || (_csD = Object.assign({}, OW_D)), b = CS.boost || 0;
+  D.vMax = OW_D.vMax*CS_PLAN.vMul*(1 + b); D.accel = OW_D.accel*CS_PLAN.vMul*(1 + 1.5*b); D.turnVPeak = OW_D.turnVPeak*CS_PLAN.vMul;
+  return D;
+}
 function csOn(){ return CS.stage === 'count' || CS.stage === 'live'; }
 function csShown(){ return CS.stage !== 'idle'; }
 /* the course's ramps, to the jump kit while a run is up (jumpObjects asks) */
@@ -180880,6 +180911,7 @@ function csStart(scene){
   scene.ow.rescue = null; scene.ow.jump = null; scene.ow.jumpZ = 0; scene.ow._ramp = null;
   CS.cones = csBuild(); _csJumpObjs = null; csRivalReset();
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
+  CS.boost = 0;
   CS.stage = 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -180919,6 +180951,9 @@ function csTick(scene, ow){
   CS.el += Math.min(scene._frameDt || 16, 40)/1000;
   const el = CS.el;
   csRivalTick(scene, ow, Math.min(scene._frameDt || 16, 40));
+  { const dtS = Math.min(scene._frameDt || 16, 40)/1000, gr = ow.vel > 0.02 && typeof sierraSlope === "function" ? sierraSlope(ow.px, ow.py, ow.yaw) : 0;
+    const want = gr < -0.02 ? Math.min(P.slope.max, -gr*P.slope.k) : 0;
+    CS.boost = (CS.boost || 0) + (want - (CS.boost || 0))*Math.min(1, dtS*(want > (CS.boost || 0) ? 1.6 : 0.35)); }
   /* the fails: over, out of time, off the course */
   if(scene.state === "tipped"){ csEnd(scene, 'tipped over'); return; }
   if(el + CS.pen > P.par){ csEnd(scene, 'ran out of time'); return; }
@@ -181004,21 +181039,21 @@ function csHostTick(scene, ow){
 const CS_RIVAL = { name: "Sprocket", v: 330, vCorner: 205, slowR: 520, R: 58, startV: -110, swingK: 2.2 };
 function csRivalPlan(){
   const P = CS_PLAN, legs = csLegs(), pts = [csAt(0, legs[0].from, CS_RIVAL.startV)];
-  const items = csGatePlan().map(g => [g.leg, g.u, g.vc*CS_RIVAL.swingK]);
+  const items = csGatePlan().map(g => [g.leg, g.u, g.vc + g.pass*74, g]);
   for(const o of P.ramps) for(let k = 0; k < legs.length; k++){ const L = legs[k];
     if(Math.abs(o.position.x*L.r.x + o.position.y*L.r.y - L.k) > 10) continue;
     const u = o.position.x*L.a.x + o.position.y*L.a.y, Ln = JUMP_PRESETS[o.type].L; items.push([k, u - 240, 0], [k, u, 0], [k, u + Ln, 0], [k, u + Ln + 260, 0]); }
   items.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   let leg = 0;
   const corner = k => { const C = P.path[k + 1], A = legs[k], B = legs[k + 1]; pts.push({ x: C.x - A.a.x*260, y: C.y - A.a.y*260 }, { x: C.x + B.a.x*260, y: C.y + B.a.y*260 }); };
-  for(const [k, u, v] of items){ while(leg < k){ corner(leg); leg++; } pts.push(csAt(k, u, v)); }
+  for(const [k, u, v, g] of items){ while(leg < k){ corner(leg); leg++; } pts.push(Object.assign(csAt(k, u, v), g ? { gate: g } : {})); }
   while(leg < legs.length - 1){ corner(leg); leg++; }
   pts.push(csAt(legs.length - 1, P.finishAlong + 200, 0));
   /* lengths along it, and each point's pace: slower within slowR of a corner */
   const cs = P.path.slice(1, -1), out = []; let s = 0;
   pts.forEach((q, i) => { if(i) s += Math.hypot(q.x - pts[i - 1].x, q.y - pts[i - 1].y);
     const dc = Math.min(...cs.map(c => Math.hypot(q.x - c.x, q.y - c.y)));
-    out.push({ x: q.x, y: q.y, s, v: dc < CS_RIVAL.slowR ? CS_RIVAL.vCorner + (CS_RIVAL.v - CS_RIVAL.vCorner)*dc/CS_RIVAL.slowR : CS_RIVAL.v }); });
+    out.push({ x: q.x, y: q.y, s, gate: q.gate || null, v: dc < CS_RIVAL.slowR ? CS_RIVAL.vCorner + (CS_RIVAL.v - CS_RIVAL.vCorner)*dc/CS_RIVAL.slowR : CS_RIVAL.v }); });
   return out;
 }
 function csRivalAt(s){
@@ -181040,14 +181075,36 @@ function csRivalJumpZ(x, y, v){
 }
 function csRivalReset(){
   const plan = csRivalPlan();
-  CS.rival = { plan, s: 0, i: 0, done: false, t: 0, wp: 0 };
+  /* this race's Sprocket: his pace, the phases of his drifts, the gates he runs wide at and the ones he clips (a new draw each race) */
+  const rnd = Math.random, miss = new Set(), clip = new Set();
+  for(const g of csGatePlan()){ if(rnd() < 0.2){ miss.add(g.u + "|" + g.leg); if(rnd() < 0.4) clip.add(g.u + "|" + g.leg); } }
+  const q = { pace: 0.96 + rnd()*0.08, ph: [rnd()*6.3, rnd()*6.3, rnd()*6.3, rnd()*6.3], miss, clip, wideSide: rnd() < 0.5 ? -1 : 1 };
+  CS.rival = { plan, s: 0, i: 0, done: false, t: 0, wp: 0, q, boost: 0 };
   const p = csRivalAt(0); Object.assign(CS.rival, { x: p.x, y: p.y, th: p.th, z: 0 });
 }
 function csRivalTick(scene, ow, dt){
   const R = CS.rival; if(!R || R.done) return;
-  const p0 = csRivalAt(R.s), v = p0.v*Math.min(1, 0.25 + CS.el/1.4);           // (off the line it picks up as he does)
-  R.s += v*dt/1000; R.wp += v*dt*0.03/1000*30;
-  const p = csRivalAt(R.s); R.x = p.x; R.y = p.y; R.th = p.th; R.z = csRivalJumpZ(p.x, p.y, v);
+  /* NOT A PERFECT LINE (Sir, 2026-12-01: "the robot im racing keeps the perfect line and it doesn't seem natural at all"): his
+     pace breathes (a personality per race, surges and lulls along the way), he drifts off the line and back, he runs wide at
+     some gates and loses speed there (and now and then clips the flag), he carries speed down the slopes as Tipsey does, and he
+     eases off when he is well ahead and pushes when he is behind */
+  const Q = R.q, p0 = csRivalAt(R.s);
+  let k = Q.pace*(1 + 0.07*Math.sin(R.s/1300 + Q.ph[0]) + 0.04*Math.sin(R.s/470 + Q.ph[1]));
+  const W = R.plan; let mis = 0;
+  for(let j = Math.max(0, R.i - 2); j < Math.min(W.length, R.i + 3); j++){ const w = W[j]; if(!w.gate || !Q.miss.has(w.gate.u + "|" + w.gate.leg)) continue;
+    const ds = R.s - w.s; if(ds > -160 && ds < 340) mis = Math.max(mis, Math.sin(Math.PI*(ds + 160)/500)); }
+  k *= 1 - 0.3*mis;
+  const sc = typeof scn === "function" ? scn() : null, gap = sc ? csProgress(R.x, R.y) - csProgress(sc.botX, sc.botY) : 0;
+  k *= gap > 700 ? 0.92 : gap < -700 ? 1.07 : 1;
+  const gr = typeof sierraSlope === "function" ? sierraSlope(R.x, R.y, R.th) : 0;   // (+ uphill along his way)
+  R.boost += ((gr < -0.02 ? Math.min(CS_PLAN.slope.max, -gr*CS_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(gr < -0.02 ? 1.6 : 0.35));
+  const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + CS.el/1.4);                 // (off the line it picks up as he does)
+  R.s += v*dt/1000;
+  const p = csRivalAt(R.s), off = 34*Math.sin(R.s/610 + Q.ph[2]) + 16*Math.sin(R.s/233 + Q.ph[3]) + 46*mis*Q.wideSide;
+  R.x = p.x - Math.sin(p.th)*off; R.y = p.y + Math.cos(p.th)*off; R.th = p.th + 0.12*Math.cos(R.s/610 + Q.ph[2]); R.z = csRivalJumpZ(R.x, R.y, v);
+  /* a clipped flag: over it goes, as when he hits one */
+  if(mis > 0.6 && CS.cones) for(const c of CS.cones){ if(!c.gate || c.hit || !Q.clip.has(c.gate.u + "|" + c.gate.leg)) continue;
+    if(Math.hypot(c.x - R.x, c.y - R.y) < 50){ c.hit = { t0: scene.time.now, k: 0, psi: R.th, slide: 30, rest: false, side: 1 }; if(typeof sfxThump === "function") sfxThump(0.2); } }
   if(R.s >= R.plan[R.plan.length - 1].s - 200){ R.done = true; R.t = CS.el; csSay(CS_RIVAL.name + " is over the line! " + csTimeText(R.t)); }
   /* solid to him: shoved off it, a touch slower */
   const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
@@ -191176,7 +191233,7 @@ function drawRouteMap(route){
       ctx.strokeStyle = "#ff7a1a"; ctx.lineWidth = lw; ctx.setLineDash([lw*2, lw*1.2]); ctx.stroke(); ctx.setLineDash([]);
       const dr = Math.max(2, lw*0.55);
       csGatePlan().forEach((g, gi) => { const q = toScreen(csAt(g.leg, g.u, g.vc));
-        ctx.fillStyle = g.vc < 0 ? "#e03131" : "#2f6fd0"; ctx.beginPath(); ctx.arc(q.x, q.y, dr, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = g.pass < 0 ? "#e03131" : "#2f6fd0"; ctx.beginPath(); ctx.arc(q.x, q.y, dr, 0, Math.PI*2); ctx.fill();
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke(); });
       for(const o of CS_PLAN.ramps){ const q = toScreen(o.position), q2 = toScreen({ x: o.position.x + Math.cos(o.heading)*JUMP_PRESETS[o.type].L*3, y: o.position.y + Math.sin(o.heading)*JUMP_PRESETS[o.type].L*3 });
         ctx.strokeStyle = "#8f6d3e"; ctx.lineWidth = o.type === 'ramp' ? lw*1.6 : lw; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q2.x, q2.y); ctx.stroke(); }
