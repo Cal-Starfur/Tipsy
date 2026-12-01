@@ -21267,7 +21267,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -33008,6 +33008,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Driftwood Antiques Interior':  { by: ['till', 'bench', 'floor'], who: 'Edith', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Marina Tailors Interior':      { by: ['till', 'cutter', 'press'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Palmline Motors Interior':     { by: ['manager', 'sales', 'detailer'], who: 'Sami', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Low Tide Tacos Interior':      { by: ['till', 'cook', 'tortillas'], who: 'Marisol', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -42259,6 +42260,189 @@ walkinLife(PM_IN.name, { keep: [[377, 477, 0, 2000]], looks: [
   { id: 'desk', spots: [[222, 234, -Math.PI/2]] },
   { id: 'till', spots: [[515, 414, -Math.PI/2], [562, 414, -Math.PI/2]] },
 ], browseNext: pmBrowseNext, pose: pmPose, drawState: pmDrawState });
+/* ==================== LOW TIDE TACOS, WALK-IN (wi-low-tide-tacos; the room: the LIB entry 'Low Tide Tacos Interior') ====================
+   The Flats' taqueria at the south end of block 7,5's WEST edge, on the block's south-west corner (its front faces west, away from the camera:
+   the street sees its back) -- marigold with a teal fascia and awning, papel picado over its counter window, a taco on the fascia. Built by the
+   shop recipe (docs/kits/walkin-shop-recipe.md, W33), Low Tide Barbers' way (the same corner of its own block): the exterior unchanged but for
+   its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's pair 80 across ('lite', in the shop's cream)
+   a little north of the old door's middle (doorA, a 115..195, so its frame clears the room's south wall inside), the window and its awning
+   narrowed to 14..105 for it; he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its WEST wall, which stands full height (walkinRoom's gapsW, the night's 'w'); from inside the
+   door is the away door's (walkinAwayDoor), whole. The window faces away too: seen from inside only, painted on the west wall at its place.
+   BIGGER INSIDE THAN OUT (W31): the room runs back east from the front into the block, over the yard to Palmline Motors' west end, and north
+   over Tidewater Wine Merchant -- 780 x 640 on its own square at x0 1860000, what it covers drawn under it while he is inside; its south wall
+   on the south pavement's line (the block's own edge), its west wall on the west one.
+   Lab frame (the shop's, a west-edge shop's: a along the frontage NORTH to south, b west, 0 the wall, negative into the block east). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the west (front) wall a 0; the door b 520..625 in it; the window b 389..508 */
+const TQ_IN = { name: 'Low Tide Tacos Interior', x0: 1860000, y0: 400000, WALL: 30/1.3, A1: 230, H: 300, LH: 66,
+  DOOR: [115, 195], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [14, 105], WZ: [22, 104] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+TQ_IN.A0 = TQ_IN.A1 - TQ_IN.WALL - 640/1.3; TQ_IN.BACK = -TQ_IN.WALL - 780/1.3;   // (640 north-south, 780 east into the block)
+TQ_IN.rb = la => (la - TQ_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's b
+const TQ_PLAN = walkinDefine({ name: TQ_IN.name, from: 'Low Tide Tacos', x0: TQ_IN.x0, y0: TQ_IN.y0,
+  lab: [TQ_IN.A0, TQ_IN.A1 - TQ_IN.WALL, TQ_IN.BACK, -TQ_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (TQ_IN.DOOR[0] + TQ_IN.DOOR[1])/2, b: 0, half: (TQ_IN.DOOR[1] - TQ_IN.DOOR[0])/2*1.3, side: 'w', top: TQ_IN.DOORZ },
+  H: TQ_IN.H, LH: TQ_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the west pavement, along it north past the wine merchant, the frame shop and the
+     travel agent to the block's corner, or south round its own, and off west -- the barber's on 8,1) */
+  street: { to: [-184, 0], routes: [[[-184, -1096], [-1600, -1096]], [[-184, 282], [-1600, 282]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[TQ_IN.DOOR[0], 0], [TQ_IN.DOOR[1], 0]], z: [0, TQ_IN.DZ] }] });
+/* (W31: what it covers -- Tidewater Wine Merchant, the frame shop's south end, Palmline Motors' west end -- and what stands over it on screen) */
+POCKETS[POCKETS.length - 1].ghosts = ['Tidewater Wine Merchant', 'Sandpiper Frames', 'Marina Travel', 'Palmline Motors', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE NAVARROS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's marigold and teal. Marisol, who keeps the keys and takes the
+   orders at the till (black hair in a bun, a cream shirt under a teal apron); her father Rubén, the taquero, at the plancha, the fryer and the
+   pass (a black crop and beard, a marigold tee under a black apron, the shop's teal cap); his mother Chela, who presses the tortillas by hand and
+   keeps the aguas frescas filled (a white bun, her glasses, a pink blouse under a cream apron). The customers are the street's own
+   (look: 'visitor') */
+const TQ_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x2a1e16, dk: 0x1a120c };
+  return {
+    marisol: { build: PEOPLE_BUILD[1], skin: { c: 0xc89670, dk: 0xa67852 }, hair: H(0x2a1a12, 'bun'), shirt: C(0xf2ead6), pants: C(0x2a3a3a), shoe: dark, uniform: { vest: C(0x2a6b5e), shoeKind: 'sneaker' } },
+    ruben:   { build: PEOPLE_BUILD[0], skin: { c: 0xb8845e, dk: 0x966442 }, hair: H(0x1e1814, 'crop'), shirt: C(0xe2a03a), pants: C(0x2a2a2c), shoe: dark, uniform: { vest: C(0x24221e), cap: { c: 0x2a6b5e, dk: 0x1e4e44, top: 0x3f8a7a, badge: 0xe2a03a }, beard: 0x2a201a, shoeKind: 'boot' } },
+    chela:   { build: PEOPLE_BUILD[1], skin: { c: 0xb07a56, dk: 0x8e5c3c }, hair: H(0xd8d4ce, 'bun'), shirt: C(0xe8607a), pants: C(0x3a2e2a), shoe: dark, uniform: { vest: C(0xfbf1dc), glasses: 0x5a4a3a, shoeKind: 'flat' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (a taqueria's: order at the till, wait at the pass, sit where you like): in, and to the till to order and pay Marisol;
+   then the pass at the counter's east end to wait till Rubén hands over a red basket of tacos; a stop at the salsa bar (one in two) and the
+   aguas frescas (one in three, a cup filled); then sit -- at a picnic table or on a stool at the window ledge -- and eat; and out. One in four
+   takes it away: the basket a paper bag, and straight out with it */
+const TQ_SHOW = ['salsa', 'aguas'];
+/* the picnic tables (a0..a1 each; the top b 360..410 at 74, its benches b 326..346 and 424..444 at 44), two sitting each side; the three stools
+   (48) at the window ledge -- where they stand to sit, where they sit (a hair past the seat's middle, so they sort after it), which way they
+   face, the seat's height. (A bench sitter sits at the middle of its bench's run -- its runs are 40, keyed at their middles -- so no run of it
+   is keyed after them and paints over them) */
+const TQ_TABLES = [[170, 310], [400, 540]];
+const TQ_STOOLS = [416, 448, 480];
+const TQ_SEATS = TQ_TABLES.flatMap(([a0, a1], t) => [a0 + 30, a1 - 30].flatMap((a, k) => [
+    { id: 'n' + t + k, stand: [a, 300, Math.PI/2], at: [a, 339], th: Math.PI/2, z: 41 },
+    { id: 's' + t + k, stand: [a, 482, -Math.PI/2], at: [a, 437], th: -Math.PI/2, z: 41 }]))
+  .concat(TQ_STOOLS.map((b, k) => ({ id: 'w' + k, stand: [100, b, Math.PI], at: [61, b], th: Math.PI, z: 45 })));
+function tqSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d)) >>> 0; }
+/* (one in four takes it away; one in two to the salsas; one in three a cup of agua fresca) */
+function tqAway(s){ return tqSeed(s) % 4 === 0; }
+function tqSalsa(s){ return (tqSeed(s) >>> 3) % 2 === 0; }
+function tqAgua(s){ return (tqSeed(s) >>> 5) % 3 === 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a red basket of tacos on
+   checked paper before them (and a cup of agua fresca beside it, if they filled one); a paper bag by its rolled top at their side; Rubén's
+   spatula; Chela's stack of fresh tortillas in their striped cloth */
+function tqHold(s){
+  if(s._tqH && s._tqH.v === s.visit) return s._tqH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
+  /* a taco lying in the basket, along x: the folded tortilla's far half, the filling and its slaw, its near half */
+  const taco = (g, at, x, f, h, fill) => { hull(g, at, box(x - 3.4, x + 3.4, f + 0.2, f + 1.6, h, h + 3.6), 0xe8c88a); hull(g, at, box(x - 3, x + 3, f - 0.6, f + 0.8, h + 1.6, h + 4.2), fill);
+    hull(g, at, box(x - 2.2, x + 2.2, f - 0.4, f + 0.4, h + 3.6, h + 4.6), 0xb8d88a); hull(g, at, box(x - 3.4, x + 3.4, f - 1.6, f - 0.2, h, h + 3.4), 0xf0d498); };
+  /* the red plastic basket, its checked paper, two tacos (a fish one and one of carne asada) and a lime wedge */
+  const basket = (g, at, x, f, h) => { hull(g, at, box(x - 6.5, x + 6.5, f - 4.8, f + 4.8, h, h + 3.2), 0xd8402e); hull(g, at, box(x - 5.8, x + 5.8, f - 4.1, f + 4.1, h + 3.1, h + 3.3), 0xf4efe2);
+    taco(g, at, x - 0.6, f - 1.8, h + 1.4, 0xe8b04a); taco(g, at, x - 0.6, f + 1.9, h + 1.4, 0x8a4a2a); hull(g, at, box(x + 3.6, x + 5.4, f - 1, f + 1, h + 2.6, h + 4.4), 0x8ac44a); };
+  /* a clear cup of agua fresca, its colour, the straw */
+  const seed = tqSeed(s), AG = [0xf2ead6, 0xa8203a, 0x9a6a3a, 0xf06a7a][(seed >>> 7) % 4];
+  const cup = (g, at, x, f, h) => { hull(g, at, ring(x, f, h - 4, h + 4, 1.9, 2.4), AG); hull(g, at, ring(x, f, h + 4, h + 5.4, 2.4, 2.5), 0xe4eef2);
+    hull(g, at, [[x + 0.6, f, h + 4], [x + 1.2, f, h + 4], [x + 1.6, f + 0.3, h + 10], [x + 2.2, f + 0.3, h + 10]], 0x2a6b5e); };
+  return (s._tqH = { v: s.visit,
+    /* the basket on both hands before them; the cup in the near hand beside it, if they filled one */
+    meal: (g, p, K, at) => { if(!at) return; basket(g, at, 0, at.hand[0] + 4, at.hand[1] - 1); },
+    mealCup: (g, p, K, at) => { if(!at) return; basket(g, at, -2, at.hand[0] + 4, at.hand[1] - 1); cup(g, at, at.a*0.9, at.hand[0] + 2.5, at.hand[1] + 2); },
+    /* a paper bag by its rolled top at their side, the shop's marigold taco stamped on it */
+    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 2.6, x + 2.6, f - 4, f + 4, h - 13, h - 2), 0xc49a64); hull(g, at, box(x - 2.2, x + 2.2, f - 3.8, f + 3.8, h - 2.2, h + 0.6), 0xb08550);
+      hull(g, at, box(x - 2.7, x + 2.7, f - 2.4, f + 2.4, h - 9, h - 5.6), 0xe2a03a); },
+    /* Rubén's spatula, its black handle in his hand, the steel blade out flat before him */
+    spatula: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.7, x + 0.7, f - 1, f + 5, h - 0.7, h + 0.7), 0x24221e); hull(g, at, box(x - 3, x + 3, f + 5, f + 11, h - 1.6, h - 1), 0xd0d4d8); },
+    /* Chela's fresh tortillas in their cloth before her, in both hands: the stack, the striped cloth folded over it */
+    cloth: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] - 1;
+      hull(g, at, ring(0, f, h, h + 4, 6.4, 6.4), 0xf0dca4); hull(g, at, box(-7, 7, f - 7, f + 7, h + 3.6, h + 5), 0xe2a03a);
+      hull(g, at, box(-2, 2, f - 7.1, f + 7.1, h + 3.7, h + 5.1), 0x2a6b5e); } });
+}
+function tqBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  const sit = () => { const fr = TQ_SEATS.filter(q => !R.people.some(o => o !== s && o._m && !o._gone && (o._m.seat === q || o._m.spot === q.id))), st = fr.length ? fr[Math.floor(rnd()*fr.length)] : null;
+    if(st && walkinGo(R, s, m, st.stand, st.stand[2], avoid)){ m.seat = st; m.seatGo = now; m.spot = st.id; m.look = null; m.dwell = 22000 + rnd()*24000; return true; }
+    return false; };
+  /* (the meal over: up, and out -- it was paid for at the till) */
+  if(m.seat){ m.unseat = { seat: m.seat, t: now }; m.seat = null; m.ate = true; return leave(); }
+  if(m.ate) return leave();
+  /* (ordered and paid: to the pass to wait for it) */
+  if(m.atTill){ m.atTill = false; m.paid = true; if(look('pickup')){ m.tqWait = true; m.dwell = 6000 + rnd()*4000; return true; } return leave(); }
+  /* (Rubén hands it over: a bag straight out of the door; or the basket to the salsas, the aguas, and a seat) */
+  if(m.tqWait && m.look === 'pickup' && !m.path){ m.tqWait = false; m.got = true; if(tqAway(s)){ m.took = true; return leave(); } }
+  if(m.got){
+    if(tqSalsa(s) && !m.salsaDone){ m.salsaDone = true; if(look('salsa')){ m.dwell = 2600 + rnd()*2200; return true; } }
+    if(tqAgua(s) && !m.aguaDone){ m.aguaDone = true; if(look('aguas')){ m.agua = true; m.dwell = 3000 + rnd()*2000; return true; } }
+    if(sit()) return true;
+    m.n = (m.n || 0) + 1; if(m.n > 6) return leave(); return false; }
+  if(m.paid) return leave();
+  m.n = (m.n || 0) + 1;
+  if(look('till')){ m.atTill = true; m.dwell = 3600 + rnd()*2600; return true; }
+  if(m.n > 6) return leave();
+  return false;
+}
+function tqPose(s, m, now, P){
+  const H = tqHold(s), sk = lcSeatK(m, now);
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Marisol at the till: both hands on the counter, now and then ringing one up */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.7) > 0.45){ const w = Math.sin(now*0.011); P.lift = [0.28, 0.38 + 0.05*w]; P.bend = [1.0, 0.78]; P.headTilt = 0.3; }
+      return; }
+    /* Rubén: the spatula working the plancha; down at the fryer, the basket lifted and shaken; at the pass, a basket handed over */
+    if(s.id === 'cook' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.008); P.lift = [0.24, 0.38 + 0.1*w]; P.bend = [0.9, 0.7]; P.headTilt = 0.35; P.headTurn = 0; P.hold = H.spatula; return; }
+      if(ti === 1){ const w = Math.sin(now*0.006); P.lift = [0.2, 0.34 + 0.12*Math.max(0, w)]; P.bend = [0.9, 0.8]; P.headTilt = 0.4; P.headTurn = 0; return; }
+      P.lift = [0.28, 0.32]; P.bend = [1.1, 1.2]; P.headTilt = 0.1; P.headTurn = 0; P.hold = H.meal; return; }
+    /* Chela: pressing the tortillas, both hands down on the press's lever in turn; at the aguas, the ladle; at the pass, the tortillas in their cloth */
+    if(s.id === 'tortillas' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.0045); P.lift = [0.22 + 0.06*w, 0.22 + 0.06*w]; P.bend = [0.8, 0.8]; P.headTilt = 0.45; P.headTurn = 0; return; }
+      if(ti === 1){ const w = Math.sin(now*0.004); P.lift = [0.12, 0.5 + 0.1*w]; P.bend = [0.3, 0.6]; P.headTilt = 0.2; P.headTurn = 0; return; }
+      P.lift = [0.28, 0.28]; P.bend = [1.1, 1.15]; P.headTurn = 0; P.hold = H.cloth; return; }
+    if(s.id === 'tortillas'){ P.lift = [0.28, 0.28]; P.bend = [1.1, 1.15]; P.hold = H.cloth; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const meal = m.agua ? H.mealCup : H.meal;
+  /* sat: the basket before them, a taco up now and then (the cup, if they filled one) */
+  if(sk && sk.k > 0.5){ P.sit = sk.seat.z; P.legs = null; P.headTurn = 0; P.headTilt = 0.2;
+    const w = Math.sin(now*0.0014 + (s.seed & 31)); P.lift = [0.26, 0.3 + (w > 0.6 ? 0.12 : 0)]; P.bend = [1.2, 1.35]; P.hold = meal; return; }
+  if((m.look === 'till' || m.look === 'pickup') && !m.path){ P.headTilt = 0.1; P.headTurn = 0; P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; return; }
+  /* at the salsa bar or the aguas with the basket: a reach down to it once, the basket held */
+  if(m.got && !m.took){ P.lift = [0.26, 0.3]; P.bend = [1.2, 1.35]; P.headTilt = m.look ? 0.4 : 0.1; P.hold = meal; if(m.look) P.headTurn = 0; return; }
+  if(m.took){ P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3]; P.hold = H.bag; return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function tqDrawState(s, m, now, q){
+  const sk = lcSeatK(m, now);
+  if(sk){ const A = sk.seat.at; q.a = m.a + (A[0] - m.a)*sk.k; q.b = m.b + (A[1] - m.b)*sk.k; if(sk.k > 0.5) q.th = sk.seat.th; q.moving = false; q.pose = walkinIdlePose(s, m, now, null); }
+  if(m.moving){ const H = tqHold(s);
+    /* (out of the door with the bag they paid for; across the room with the basket; Chela's tortillas as she goes) */
+    if(s.look === 'visitor'){ if(m.took) q.pose = { lift: [0.1, 0.12], bend: [0.2, 0.3], hold: H.bag }; else if(m.got && !m.ate) q.pose = { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: m.agua ? H.mealCup : H.meal }; }
+    else if(s.id === 'tortillas') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.cloth }; }
+}
+walkinStaff(TQ_IN.name, [
+  { id: 'till', role: 'cashier', seed: 0x1d701, lookFn: () => TQ_FAMILY.marisol, fixed: true, keys: true, posts: [[310, 100, Math.PI/2, 10000, true]] },
+  { id: 'cook', role: 'taquero', seed: 0x1d702, lookFn: () => TQ_FAMILY.ruben, posts: [[352, 80, -Math.PI/2, 12000, true], [446, 80, -Math.PI/2, 8000, true], [574, 102, Math.PI/2, 6000, true]] },
+  { id: 'tortillas', role: 'cook', seed: 0x1d703, lookFn: () => TQ_FAMILY.chela, posts: [[712, 90, -Math.PI/2, 14000, true], [122, 72, -Math.PI/2, 6000, true], [540, 102, Math.PI/2, 5000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x1d711, look: 'visitor', life: 'browse', only: TQ_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x1d712, look: 'visitor', life: 'browse', only: TQ_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x1d713, look: 'visitor', life: 'browse', only: TQ_SHOW },
+]);
+/* (kept: the door's lane, door to east wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(TQ_IN.name, { keep: [[0, 2000, 514, 632]], looks: [
+  { id: 'till', spots: [[310, 216, -Math.PI/2], [372, 216, -Math.PI/2]] },
+  { id: 'pickup', spots: [[600, 216, -Math.PI/2]] },
+  { id: 'salsa', spots: [[98, 264, -Math.PI/2], [168, 264, -Math.PI/2]] },
+  { id: 'aguas', spots: [[62, 100, -Math.PI/2], [186, 100, -Math.PI/2]] },
+], browseNext: tqBrowseNext, pose: tqPose, drawState: tqDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -85649,6 +85833,349 @@ function houseCanopy(fn){
   }
 },
 
+{
+  /* INSIDE LOW TIDE TACOS: THE TAQUERIA (TQ_IN; the walk-in kit's walls, walkinRoom, its door in the west wall -- the shop's own front).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north-west   THE AGUAS FRESCAS (a 30..214) on the north wall: a tiled stand, four vitroleros on it -- horchata, jamaica, tamarindo,
+                        sandía -- each its own piece, a stack of cups; the shop's name over it
+       the north        THE KITCHEN LINE (a 290..520): steel cabinets, the plancha with fish and carne asada on it, a cutting board of slaw and
+                        limes; THE FRYER on it its own piece; a steel hood over it; the menu board beside it (a 530..650)
+       the north-east   THE TORTILLA BENCH (a 666..760): a wood table on legs, a sack of masa harina on its shelf; on it, each its own piece:
+                        the bowl of masa, the iron press, the fresh tortillas in their cloth; a longboard on the wall over it
+       the middle north THE ORDER COUNTER (a 280..640, b 130..176, 92): teal planks under a marigold band, a wood top with the taco line's well
+                        of fillings in it; on it, each its own piece: the till, a tip jar, the sneeze guard over the line in runs, the pass
+                        with its RECOGER sign and a basket waiting
+       the west         THE SALSA BAR (a 60..200, b 190..232): a steel cart, its ice well of salsas, limes and radishes; THE WINDOW from inside
+                        (b 389..508) over the WINDOW LEDGE and its three stools (48); a wave painted on the wall north of it
+       the middle       TWO PICNIC TABLES (74) and their benches (44): teal A-frames under wood tops
+       the east         open floor between the tables and the east wall (the delivery drop's, 6a: well away from the till); a palm in a pot
+       b 514..632       the door's lane, door to east wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece */
+  name:'Low Tide Tacos Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 780, dd: 640,
+  head:'Inside Low Tide Tacos: an order counter with the taco line under its sneeze guard, a plancha and a fryer, tortillas pressed by hand, aguas frescas in big glass jars, a salsa bar, picnic tables and a window ledge',
+  tags:['interior','pocket','taqueria','tacos','restaurant','order counter','plancha','fryer','fish tacos','tortilla press','aguas frescas','vitrolero','salsa bar','picnic tables','stools','surf'],
+  desc:'The Flats\' taqueria, inside: polished concrete slabs, cream walls over a teal beadboard dado under a marigold band, papel picado strung along them; a teal plank counter with the taco line\'s fillings under a glass sneeze guard, the till, a tip jar and the pass under its RECOGER sign; a steel kitchen line behind it with the plancha, a fryer and a board of slaw and limes under a hood, the menu board beside it; a tortilla bench with the masa, an iron press and fresh tortillas in a cloth under a longboard; four vitroleros of aguas frescas on a tiled stand under the shop\'s name; a salsa bar in its ice; two teal picnic tables with benches; a window ledge with three stools; a breaking wave painted on the west wall; a palm in a pot.',
+  draw(p){
+    const pl = (typeof TQ_PLAN !== 'undefined' && TQ_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 780, D = (pl && pl.D) || 640, H = TQ_IN.H, LH = TQ_IN.LH, DZ = TQ_IN.DOORZ;
+    const door = (pl && pl.door) || { side: 'w', at: 572, half: 52 };
+    const cream = '#f8efdc', teal = '#2a6b5e', tealL = '#3f8a7a', tealD = '#1e4e44', mari = '#e2a03a', mariD = '#b87a22', mariL = '#f2bc5a';
+    const wood = '#9a6a42', woodL = '#b4825a', woodD = '#74502e', woodK = '#4e341e';
+    const steel = '#c4c9ce', steelD = '#8a9096', steelL = '#dde0e3', ink = '#24221e', lime = '#8ac44a', limeD = '#6aa438', red = '#d8402e', redD = '#a83020';
+    const tile = '#f4efe2', crete = '#cfc8ba';
+    const extW = '#e2a03a', extT = '#fbf1dc';                                                             // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    const FLAGS = ['#e2445a', '#f2a03a', '#2fa0b0', '#8ac44a', '#c45ac8', '#f2d040'];
+    /* (a ring of glass round a jar: only its half to the eye -- the cove's) */
+    const band = (a, b, z0, z1, r, c) => { const N = 14, rim = (t, z) => P(a + r*Math.cos(t), b + r*Math.sin(t), z), sw = plateSweep(a, b, z0), pts = [];
+      for(let i = 0; i <= N; i++) pts.push(rim(sw.ts + sw.dir*Math.PI*i/N, z0)); for(let i = N; i >= 0; i--) pts.push(rim(sw.ts + sw.dir*Math.PI*i/N, z1)); poly(pts, c); };
+    const rimLine = (a, b, z, r, c) => { const pts = []; for(let k = 0; k <= 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a + r*Math.cos(t), b + r*Math.sin(t), z)); } poly(pts, null, c, 1); };
+    /* a bottle standing at (a, b, z): its body, shoulder, neck and cap (the cantina's) */
+    const bottle = (a, b, z, h, r, c, cap) => { cyl(a, b, z, z + h*0.62, r, shade(c, 0.86), c); cyl(a, b, z + h*0.62, z + h*0.72, r*0.7, shade(c, 0.86), c);
+      cyl(a, b, z + h*0.72, z + h*0.95, r*0.38, shade(c, 0.86), c); cyl(a, b, z + h*0.95, z + h, r*0.42, shade(cap, 0.85), cap); };
+    /* a taco lying along a at (a, b, z), its open side up: the tortilla's far half, the filling, the slaw, its near half */
+    const taco = (a, b, z, fill) => { box(a - 7, a + 7, b - 3.4, b - 1.4, z, z + 6, '#f0d498', '#e8c88a', '#d8b87a'); box(a - 6, a + 6, b - 1.6, b + 1.6, z + 2, z + 7, fill, fill, shade(fill, 0.85));
+      for(let k = 0; k < 4; k++) ball(a - 4.5 + k*3, b, z + 7.2, 1.3, '#a8c878', '#c8e098'); box(a - 7, a + 7, b + 1.4, b + 3.4, z, z + 5.6, '#f4dca4', '#f0d498', '#dcc088'); };
+
+    /* ---- THE FLOOR: polished concrete in slabs 80 square, each a touch different, their joints sawn; the doormat in the shop's colours and the
+       threshold in the doorway (with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, crete);
+    for(let b = 0, j = 0; b < D; b += 80, j++) for(let a = 0, i = 0; a < W; a += 80, i++){ const h = hsh(i*31 + j*97); if(h < 0.5) T(a + 1, Math.min(W, a + 79), b + 1, Math.min(D, b + 79), 0.08, h < 0.22 ? '#d6d0c4' : '#c8c1b2'); }
+    for(let b = 80; b < D; b += 80) T(0, W, b - 0.6, b + 0.6, 0.1, '#b4ad9f');
+    for(let a = 80; a < W; a += 80) T(a - 0.6, a + 0.6, 0, D, 0.1, '#b4ad9f');
+    for(let k = 0; k < 60; k++) T(hsh(k*7)*W, hsh(k*7)*W + 2, hsh(k*13)*D, hsh(k*13)*D + 2, 0.12, k % 2 ? '#bcb4a6' : '#ddd6ca');
+    T(4, 60, door.at - 44, door.at + 44, 0.4, '#2e2a24'); T(8, 56, door.at - 40, door.at + 40, 0.45, tealD);
+    for(let k = 0; k < 4; k++) T(12 + k*11, 16 + k*11, door.at - 36, door.at + 36, 0.5, k % 2 ? mari : cream);
+    T(-40, 8, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d8c8aa');
+    T(-4, 0, door.at - door.half, door.at + door.half, 0.6, woodD);
+
+    /* ---- THE WALLS (the kit's): the west wall stands full height with the door in it (gapsW, the door's own) ---- */
+    /* papel picado: a string sagging along the wall, its cut-paper flags hung from it in turn (the cantina's) */
+    const picadoN = (a0, a1, z0, seed) => { const n = Math.floor((a1 - a0)/22);
+      for(let k = 0; k < n; k++){ const a = a0 + 3 + k*22, t = (k + 0.5)/n, z = z0 - 14*Math.sin(Math.PI*t), c = FLAGS[(k + seed) % FLAGS.length];
+        poly([P(a, 0.5, z), P(a + 16, 0.5, z), P(a + 16, 0.5, z - 16), P(a + 12, 0.5, z - 20), P(a + 8, 0.5, z - 16), P(a + 4, 0.5, z - 20), P(a, 0.5, z - 16)], c);
+        F(a + 5, a + 11, z - 11, z - 5, shade(c, 1.25), null, 0, 0.55); }
+      const pts = []; for(let k = 0; k <= 16; k++){ const t = k/16; pts.push(P(a0 + (a1 - a0)*t, 0.6, z0 - 14*Math.sin(Math.PI*t) + 0.6)); } poly(pts, null, '#f4f0e6', 1); };
+    const picadoW = (b0, b1, z0, seed) => { const n = Math.floor((b1 - b0)/22);
+      for(let k = 0; k < n; k++){ const b = b0 + 3 + k*22, t = (k + 0.5)/n, z = z0 - 14*Math.sin(Math.PI*t), c = shade(FLAGS[(k + seed) % FLAGS.length], 0.93);
+        poly([P(0.5, b, z), P(0.5, b + 16, z), P(0.5, b + 16, z - 16), P(0.5, b + 12, z - 20), P(0.5, b + 8, z - 16), P(0.5, b + 4, z - 20), P(0.5, b, z - 16)], c);
+        S(0.55, b + 5, b + 11, z - 11, z - 5, shade(c, 1.25)); }
+      const pts = []; for(let k = 0; k <= 16; k++){ const t = k/16; pts.push(P(0.6, b0 + (b1 - b0)*t, z0 - 14*Math.sin(Math.PI*t) + 0.6)); } poly(pts, null, '#ece8de', 1); };
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        /* cream over a teal beadboard dado (its grooves), a marigold band, a teal band under the ceiling */
+        F(-30, W + 30, 0, H, cream, null, 0, 0); F(-30, W + 30, 0, 96, teal, null, 0, 0.1);
+        for(let a = -24; a < W + 30; a += 12) F(a - 0.5, a + 0.5, 6, 94, tealD, null, 0, 0.15);
+        F(-30, W + 30, 0, 6, tealD, null, 0, 0.2); F(-30, W + 30, 96, 104, mari, null, 0, 0.2); F(-30, W + 30, H - 10, H, teal, null, 0, 0.3);
+        /* THE SHOP'S NAME over the aguas: a marigold board edged in teal, its name in teal; AGUAS FRESCAS under it, in marigold on teal */
+        F(30, 214, 200, 240, tealD, null, 0, 0.4); F(34, 210, 204, 236, mari, null, 0, 0.45);
+        blockWordIn('LOW TIDE TACOS', 42, 202, 210, 230, 0.6, tealD, null, 3);
+        F(54, 190, 160, 182, teal, null, 0, 0.4); blockWordIn('AGUAS FRESCAS', 60, 184, 164, 178, 0.6, mariL, null, 2);
+        /* THE MENU BOARD beside the hood (a 530..650): a black board in a wood frame -- TACOS and its lines and prices in chalk, PESCADO under it */
+        F(528, 652, 128, 262, woodD, null, 0, 0.4); F(532, 648, 132, 258, '#22282a', null, 0, 0.45);
+        blockWordIn('TACOS', 542, 602, 238, 252, 0.6, mari, null, 2);
+        for(let r = 0; r < 5; r++){ const z = 224 - r*11; F(542, 542 + 44 + hsh(r*13)*32, z, z + 2, '#ece8de', null, 0, 0.6); F(622, 640, z, z + 2, mariL, null, 0, 0.6); }
+        blockWordIn('PESCADO', 542, 614, 162, 174, 0.6, mari, null, 2);
+        for(let r = 0; r < 2; r++){ const z = 150 - r*11; F(542, 542 + 50 + hsh(r*29)*26, z, z + 2, '#ece8de', null, 0, 0.6); F(622, 640, z, z + 2, mariL, null, 0, 0.6); }
+        /* A LONGBOARD on the wall over the tortilla bench: its cream deck, a teal stripe down it, its rounded nose west and the fin under its tail */
+        { const z0 = 196, z1 = 220, a0 = 650, a1 = 772, pts = [];
+          for(let k = 0; k <= 10; k++){ const t = Math.PI/2 + Math.PI*k/10; pts.push(P(a0 + 12 + Math.cos(t)*12, 0.4, (z0 + z1)/2 + Math.sin(t)*12)); }
+          pts.push(P(a1 - 6, 0.4, z0), P(a1, 0.4, z0 + 4), P(a1, 0.4, z1 - 4), P(a1 - 6, 0.4, z1));
+          poly(pts, '#f4ecd6');
+          F(a0 + 12, a1 - 4, (z0 + z1)/2 - 2.5, (z0 + z1)/2 + 2.5, teal, null, 0, 0.45);
+          poly([P(a1 - 26, 0.45, z0), P(a1 - 12, 0.45, z0), P(a1 - 18, 0.45, z0 - 12)], tealD);
+          F(696, 726, 182, 192, mari, null, 0, 0.4); blockWordIn('SURF', 700, 722, 184, 190, 0.5, tealD, null, 1); }
+        picadoN(-20, 290, 292, 0); picadoN(290, 520, 292, 2); picadoN(520, W + 20, 292, 4);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(cream, 0.95)); S(0.1, -30, D + 30, 0, 96, shade(teal, 0.92));
+        for(let b = -24; b < D + 30; b += 12) S(0.15, b - 0.5, b + 0.5, 6, 94, shade(tealD, 0.92));
+        S(0.2, -30, D + 30, 0, 6, shade(tealD, 0.92)); S(0.2, -30, D + 30, 96, 104, shade(mari, 0.92)); S(0.3, -30, D + 30, H - 10, H, shade(teal, 0.92));
+        /* the door's surround (teal, a marigold edge) */
+        S(0.35, door.at - door.half - 9, door.at - door.half, 0, DZ + 9, tealD); S(0.35, door.at + door.half, door.at + door.half + 9, 0, DZ + 9, tealD);
+        S(0.35, door.at - door.half - 9, door.at + door.half + 9, DZ, DZ + 9, tealD); S(0.4, door.at - door.half - 9, door.at + door.half + 9, DZ + 7, DZ + 9, mari);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 14..105, z 22..104 x1.95): its teal frame, the glass with the street's light,
+           two mullions; papel picado strung across its head (the street's own: "papel picado over the counter window") */
+        { const w0 = TQ_IN.rb(TQ_IN.WIN[0]), w1 = TQ_IN.rb(TQ_IN.WIN[1]), z0 = TQ_IN.WZ[0]*1.95, z1 = TQ_IN.WZ[1]*1.95;
+          S(0.4, w0 - 7, w1 + 7, z0 - 2, z1 + 7, tealD); S(0.45, w0, w1, z0, z1, '#bcd6de'); S(0.5, w0 + 6, w0 + (w1 - w0)*0.32, z0 + 20, z1 - 20, '#d4e6ea');
+          for(let k = 1; k < 3; k++){ const m = w0 + (w1 - w0)*k/3; S(0.55, m - 2.5, m + 2.5, z0, z1, tealD); }
+          picadoW(w0 - 6, w1 + 6, z1 + 32, 2); }
+        /* A WAVE PAINTED on the wall north of the window (b 40..350, z 118..272): the sky, the sun, the sea, the wave curling over west, its foam */
+        { const b0 = 40, b1 = 350, z0 = 118, z1 = 272;
+          S(0.4, b0 - 6, b1 + 6, z0 - 6, z1 + 6, woodD); S(0.45, b0, b1, z0, z1, '#bfe4ea');
+          { const pts = []; for(let k = 0; k <= 16; k++){ const t = k/16*Math.PI*2; pts.push(P(0.5, 290 + Math.cos(t)*24, 236 + Math.sin(t)*24)); } poly(pts, mariL); }
+          S(0.5, b0, b1, z0, z0 + 58, '#2a8ab0');
+          poly([P(0.55, b0, z0 + 40), P(0.55, b0 + 40, z0 + 96), P(0.55, b0 + 92, z0 + 126), P(0.55, b0 + 150, z0 + 120), P(0.55, b0 + 170, z0 + 100), P(0.55, b0 + 140, z0 + 98),
+                P(0.55, b0 + 122, z0 + 80), P(0.55, b0 + 150, z0 + 58), P(0.55, b1, z0 + 58), P(0.55, b1, z0), P(0.55, b0, z0)], '#1f6e94');
+          poly([P(0.6, b0 + 30, z0 + 70), P(0.6, b0 + 70, z0 + 110), P(0.6, b0 + 110, z0 + 120), P(0.6, b0 + 148, z0 + 116), P(0.6, b0 + 134, z0 + 104), P(0.6, b0 + 104, z0 + 104), P(0.6, b0 + 64, z0 + 84)], '#4aa8c8');
+          poly([P(0.65, b0 + 92, z0 + 126), P(0.65, b0 + 150, z0 + 120), P(0.65, b0 + 170, z0 + 100), P(0.65, b0 + 156, z0 + 108), P(0.65, b0 + 126, z0 + 116)], '#f4f4ee');
+          for(let k = 0; k < 7; k++) S(0.65, b0 + 156 + k*26, b0 + 172 + k*26, z0 + 56, z0 + 60, '#e4f2f4'); }
+        /* a tide clock over the window: its teal rim, the cream face, HIGH and LOW, its one hand */
+        { const cb = 448, cz = 252, ring = (r, a) => { const o = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; o.push(P(a, cb + Math.cos(t)*r, cz + Math.sin(t)*r)); } return o; };
+          poly(ring(17, 0.4), tealD); poly(ring(14.5, 0.5), '#fbf8ee');
+          poly([P(0.6, cb - 0.8, cz), P(0.6, cb + 0.8, cz), P(0.6, cb + 6, cz - 8), P(0.6, cb + 5, cz - 9)], ink); }
+        picadoW(-20, 360, 292, 1);
+      },
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#f2dcae' });
+
+    /* ---- THE AGUAS FRESCAS on the north wall (a 30..214, b 0..44, 80): a stand tiled white with teal diamonds, a wood top; a run of pieces keyed
+       at each stretch's start (against the wall); each jar on it its own piece ---- */
+    { const A0 = 30, A1 = 214, B0 = 0, B1 = 44, zT = 80, RUN = 46;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'agua stand')], () => {
+        box(A0, A1, B0, B1, 0, zT - 5, tile, tile, shade(tile, 0.9));
+        F(A0, A1, 0, 8, tealD, null, 0, B1 + 0.1);
+        for(let a = A0 + 6; a + 16 <= A1 - 4; a += 20) for(const z of [18, 42]){ const ca = a + 8, cz = z + 6;
+          poly([P(ca, B1 + 0.2, cz - 7), P(ca + 7, B1 + 0.2, cz), P(ca, B1 + 0.2, cz + 7), P(ca - 7, B1 + 0.2, cz)], teal);
+          poly([P(ca, B1 + 0.25, cz - 3), P(ca + 3, B1 + 0.25, cz), P(ca, B1 + 0.25, cz + 3), P(ca - 3, B1 + 0.25, cz)], mari); }
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 5, zT, woodL, wood, woodD);
+      }, { pad: 3, keyStart: true, run: RUN });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: B1 + 1, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* a VITROLERO: the agua in it, its slices floating, the glass barrel round it (its half to the eye), its rim, the ladle in it, the spigot out
+         at its foot */
+      const jar = (a, c, fruit) => on(a, [a - 17, a + 17, 4, 42, zT + 58], () => {
+        cyl(a, 22, zT, zT + 2, 15, steelD, steel);
+        cyl(a, 22, zT + 2, zT + 34, 13, shade(c, 0.88), c);
+        for(let k = 0; k < 4; k++){ const t = k*1.7; plateCircle(a + Math.cos(t)*7, 22 + Math.sin(t)*6, zT + 34.2, 3, fruit); }
+        tube(a + 3, 20, zT + 28, a + 9, 14, zT + 52, 0.9, steelD); cyl(a + 3, 20, zT + 26, zT + 30, 3.4, steelD, steel);
+        band(a, 22, zT + 2, zT + 42, 14.5, 'rgba(220,236,240,.40)'); rimLine(a, 22, zT + 42, 14.5, 'rgba(250,252,252,.85)');
+        box(a - 2, a + 2, 36, 41, zT + 6, zT + 10, steelL, steel, steelD); box(a - 1, a + 1, 39, 41, zT + 3, zT + 6, steelL, steel, steelD); });
+      jar(52, '#f2ead6', '#c8925a');       // (horchata, cinnamon on it)
+      jar(94, '#a8203a', '#c84a5a');       // (jamaica)
+      jar(136, '#9a6a3a', '#7a4a24');      // (tamarindo)
+      jar(178, '#f06a7a', '#7ac44a');      // (sandía, its rind)
+      /* the clear cups, a stack upside down by the jars */
+      on(203, [196, 210, 18, 32, zT + 26], () => { cyl(203, 25, zT, zT + 22, 4.6, 'rgba(226,238,242,.75)', '#eef6f8'); for(let z = zT + 3; z < zT + 22; z += 3.4) rimLine(203, 25, z, 4.6, 'rgba(200,216,222,.8)'); });
+    }
+
+    /* ---- THE KITCHEN LINE on the north wall (a 290..520, b 0..46, 88): steel cabinets, their doors to the room; on its top the plancha (a 300..410)
+       with fish fillets and carne asada on it and a heap of onions, and a cutting board (a 476..516) of slaw and limes -- low, drawn with the
+       runs; a piece per stretch keyed at its start (against the wall); the fryer, tall, its own piece ---- */
+    { const A0 = 290, A1 = 520, B0 = 0, B1 = 46, zW = 88, RUN = 46;
+      runPiece(items, A0, A1, B0, B1, zW + 6, (s0, s1) => [solid(s0, s1, B0, B1, zW, 'kitchen line')], () => {
+        box(A0, A1, B0, B1, 0, zW - 4, steelL, steel, steelD);
+        F(A0, A1, 0, 8, '#3a3e42', null, 0, B1 + 0.1);
+        for(let a = A0 + 6; a + 40 <= A1 - 4; a += 46){ F(a, a + 40, 14, zW - 14, '#b4bac0', null, 0, B1 + 0.2); F(a + 30, a + 33, 36, 56, steelD, null, 0, B1 + 0.3); }
+        box(A0 - 1, A1 + 1, B0, B1 + 2, zW - 4, zW, steelL, steel, steelD);
+        /* the plancha: its black plate in a steel rim, the fish and the carne asada, the onions */
+        box(300, 410, 4, 42, zW, zW + 3, '#3a3c40', '#2a2c30', '#24262a'); T(304, 406, 8, 38, zW + 3.1, '#2e3034');
+        for(const [fa, fb] of [[318, 15], [340, 15], [328, 30], [352, 29]]){ box(fa - 8, fa + 8, fb - 4, fb + 4, zW + 3, zW + 5, '#f0dcb4', '#e0c494', '#c8a878'); T(fa - 6, fa + 6, fb - 0.5, fb + 0.5, zW + 5.1, '#b8925a'); }
+        for(let k = 0; k < 14; k++) ball(376 + (k % 5)*6 + (k > 9 ? 3 : 0), 14 + Math.floor(k/5)*8, zW + 4.5, 2.4, '#6a3a1e', '#8a4a24');
+        for(let k = 0; k < 6; k++) ball(392 + (k % 3)*5, 32 + (k > 2 ? 4 : 0), zW + 4.2, 1.8, '#e8d8a8', '#f4ead0');
+        /* the cutting board: shredded cabbage, halved limes */
+        box(476, 516, 8, 40, zW, zW + 2, '#e8d8b8', '#d8c8a4', '#c4b490');
+        for(let k = 0; k < 12; k++) ball(482 + (k % 4)*5, 14 + Math.floor(k/4)*5, zW + 3, 1.6, '#c8dc98', '#e0eeb8');
+        for(const [la, lb] of [[504, 16], [508, 28], [498, 32]]){ plateCircle(la, lb, zW + 2.2, 3.6, limeD); plateCircle(la, lb, zW + 2.3, 2.8, '#d8ec9a'); }
+      }, { pad: 3, keyStart: true, run: RUN });
+      /* THE FRYER on the line (a 420..468): its steel body, the dark front with its dial, the oil, two baskets in it with their black handles out
+         to the room (the basket's rim before its handle) */
+      items.push({ a: 444, b: B1 + 1, z: lcOnZ(A0, A1, RUN, 418, 470, 444), fpLab: { a0: 418, a1: 470, b0: 4, b1: 54, z1: zW + 30 }, solids: [], draw: () => {
+        box(420, 468, 6, 42, zW, zW + 16, steelL, steel, steelD); F(424, 464, zW + 2, zW + 8, '#3a3e42', null, 0, 42.1); ball(454, 42.3, zW + 5, 1.6, mari);
+        T(424, 464, 10, 38, zW + 16.1, '#c8963a'); T(426, 446, 12, 36, zW + 16.2, '#d8a84a');
+        for(const ba of [425, 445]){ box(ba, ba + 16, 14, 34, zW + 14, zW + 18, '#a4aab0', '#8a9096', '#7a8086'); for(let k = 1; k < 4; k++) T(ba + k*4, ba + k*4 + 0.6, 15, 33, zW + 18.1, '#6a7076');
+          tube(ba + 8, 34, zW + 18, ba + 8, 52, zW + 26, 1.2, ink); } } });
+    }
+
+    /* ---- THE HOOD over the line: a steel canopy on the wall, its front and top; the duct up from its top to the ceiling. In runs keyed at each
+       stretch's middle (the fryer under it sorts before it, the cook in front after) ---- */
+    { const A0 = 290, A1 = 520, B0 = 0, B1 = 54, z0 = 196, z1 = 228, zT = 248;
+      runPiece(items, A0, A1, B0, B1, zT, () => [], () => {
+        box(A0, A1, B0, B1, z0, z1, '#d8dcdf', steelL, steel); F(A0, A1, z0, z0 + 3, steelD, null, 0, B1 + 0.1);
+        for(let a = A0 + 20; a < A1 - 20; a += 54) F(a, a + 36, z0 + 12, z0 + 16, steelD, null, 0, B1 + 0.2);
+        box(380, 416, 0, 24, z1, zT, steel, steelL, steel);
+      }, { pad: 3, run: 50 });
+    }
+
+    /* ---- THE TORTILLA BENCH on the north wall in its north-east corner (a 666..760, b 0..50, 80): a wood table -- its back legs, a shelf with a
+       sack of masa harina, its front legs, the top; keyed at each stretch's start (against the wall). On it, each its own piece: the bowl of
+       masa and its balls, the iron press, the tortillas in their cloth ---- */
+    { const A0 = 666, A1 = 760, B0 = 0, B1 = 50, zT = 80, RUN = 47;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'tortilla bench')], () => {
+        for(const a of [A0 + 4, A1 - 10]) box(a, a + 6, B0 + 2, B0 + 8, 0, zT - 4, woodL, wood, woodD);
+        box(A0 + 4, A1 - 4, B0 + 8, B1 - 8, 14, 18, woodL, wood, woodD);
+        box(A0 + 14, A0 + 46, 12, 38, 18, 40, '#ece0c4', '#e0d2b2', '#ccbe9c'); F(A0 + 20, A0 + 40, 24, 32, mari, null, 0, 38.1); box(A0 + 18, A0 + 42, 14, 36, 40, 44, '#e0d2b2', '#d4c4a2', '#c0b08e');
+        box(A0 + 54, A0 + 80, 14, 36, 18, 26, '#e8dcc0', '#dccfb0', '#c8ba98');
+        for(const a of [A0 + 4, A1 - 10]) box(a, a + 6, B1 - 8, B1 - 2, 0, zT - 4, woodL, wood, woodD);
+        box(A0, A1, B0, B1, zT - 4, zT, woodL, wood, woodD);
+      }, { pad: 3, keyStart: true, run: RUN });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: B1 + 1, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the bowl of masa: a clay bowl, the dough in it, the balls rolled and waiting on the board beside it */
+      on(684, [670, 700, 8, 44, zT + 14], () => { cyl(682, 20, zT, zT + 8, 11, '#a8603c', '#c8784e'); plateCircle(682, 20, zT + 8.1, 9.4, '#ecdcac');
+        for(const [ma, mb] of [[676, 36], [684, 37], [692, 36], [680, 42], [688, 42]]) ball(ma, mb, zT + 2.6, 2.8, '#dccb98', '#f0e2b8'); });
+      /* THE PRESS: its iron base, a masa ball flattened in its plastic, the top plate on its hinge at the back, the lever out to her */
+      on(714, [700, 728, 8, 58, zT + 16], () => { box(709, 719, 7, 12, zT, zT + 12, '#3a3c40', '#2e3034', '#24262a');
+        box(702, 726, 12, 38, zT, zT + 3, '#3a3c40', '#2e3034', '#24262a'); plateCircle(714, 25, zT + 3.1, 8, '#ecdcac'); box(702, 726, 12, 38, zT + 6, zT + 9, '#4a4c50', '#3a3c40', '#2e3034');
+        tube(714, 13, zT + 12, 714, 50, zT + 6, 1.4, '#2e3034'); ball(714, 52, zT + 5.6, 2.2, '#24262a', '#3a3c40'); });
+      /* the fresh tortillas in their cloth: the stack, the cloth's marigold and teal stripes folded half over it */
+      on(744, [732, 756, 12, 40, zT + 12], () => { box(732, 756, 14, 38, zT, zT + 1, mari, mari, mariD); for(let b = 17; b < 38; b += 6) T(732, 756, b, b + 2, zT + 1.05, teal);
+        cyl(744, 26, zT + 1, zT + 8, 9, '#e8cc8c', '#f0dca4'); box(732, 756, 14, 26, zT + 8, zT + 9.4, mari, mari, mariD); for(let b = 17; b < 26; b += 6) T(732, 756, b, b + 2, zT + 9.45, teal); });
+    }
+
+    /* ---- THE ORDER COUNTER (92): teal planks between a marigold band and a dark kick, TACOS painted on its face, a wood top with the taco line's
+       well in it -- eight steel pans of fillings, flush; in runs keyed down its middle; what stands on it its own piece: the till, the tip jar,
+       the sneeze guard over the line (in stretches), the pass ---- */
+    { const A0 = 280, A1 = 640, B0 = 130, B1 = 176, zT = 92, RUN = 45;
+      const FILL = [['#a8642e', '#c8803e'], ['#d8682a', '#e88a3a'], ['#e8d8b8', '#f4ead0'], ['#f0a0a0', '#f8c4b8'], ['#5a3a2a', '#7a4e36'], ['#f4f0e2', '#e8c060'], ['#c8342a', '#8ac44a'], ['#3a8a4a', '#6ab86a']];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 5, tealL, teal, tealD);
+        F(A0, A1, 0, 8, woodK, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, 0, 8, woodK);
+        for(let a = A0 + 12; a < A1; a += 12) F(a - 0.5, a + 0.5, 8, 66, tealD, null, 0, B1 + 0.15);
+        for(let b = B0 + 12; b < B1; b += 12) S(A1 + 0.15, b - 0.5, b + 0.5, 8, 66, shade(tealD, 0.9));
+        F(A0, A1, 66, 74, mari, null, 0, B1 + 0.2); S(A1 + 0.1, B0, B1, 66, 74, mariD);
+        F(418, 506, 26, 52, cream, null, 0, B1 + 0.25); blockWordIn('TACOS', 424, 500, 30, 48, B1 + 0.3, teal, null, 3);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 5, zT, woodL, wood, woodD);
+        /* the line's well: its steel frame, eight pans in two rows, each its filling (carnitas, al pastor, pollo, shrimp, beans, rice, pico, nopales) */
+        T(358, 562, 135, 171, zT + 0.1, steelD);
+        for(let r = 0; r < 2; r++) for(let c = 0; c < 4; c++){ const pa = 361 + c*50, pb = 138 + r*16.5, [f0, f1] = FILL[r*4 + c];
+          T(pa, pa + 47, pb, pb + 14.5, zT + 0.2, steelL); T(pa + 2, pa + 45, pb + 2, pb + 12.5, zT + 0.3, f0);
+          for(let k = 0; k < 7; k++) T(pa + 4 + hsh(r*40 + c*8 + k)*36, pa + 7 + hsh(r*40 + c*8 + k)*36, pb + 3 + hsh(k*5 + c)*7, pb + 5.5 + hsh(k*5 + c)*7, zT + 0.35, f1); }
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till: the drawer, the screen on its post (its face to Marisol, its back to the room), the customer's display on the near side */
+      on(306, [290, 324, 134, 172, zT + 40], () => { box(292, 322, 136, 160, zT, zT + 8, '#3a3e44', '#2e3238', '#24282c');
+        box(294, 320, 136, 139, zT + 16, zT + 38, '#3a3e44', '#2e3238', '#24282c');
+        box(304, 310, 139, 144, zT + 8, zT + 22, '#4a4e54', '#3a3e44', '#2e3238');
+        box(310, 320, 164, 168, zT + 8, zT + 20, '#3a3e44', '#2e3238', '#24282c'); F(312, 318, zT + 12, zT + 18, '#7ad0a0', null, 0, 168.1); });
+      /* the tip jar: coins and notes in it, the glass round them, its PROPINAS label */
+      on(340, [330, 350, 150, 170, zT + 20], () => { cyl(340, 160, zT, zT + 6, 6.4, '#c9a24a', '#e2c46a'); box(336, 343, 157, 163, zT + 6, zT + 9, '#7ab07a', '#6aa06a', '#5a905a');
+        band(340, 160, zT, zT + 16, 7, 'rgba(220,236,240,.42)'); rimLine(340, 160, zT + 16, 7, 'rgba(250,252,252,.8)'); F(335, 345, zT + 6, zT + 10, mari, null, 0, 167.1); });
+      /* THE SNEEZE GUARD over the line (a 360..560), in four stretches each its own piece: the posts (at the line's ends and middle), the glass
+         shelf on them, the glass pane slanting down to the room -- a light tint over the fillings, steel edges */
+      for(let k = 0; k < 4; k++){ const g0 = 360 + k*50, g1 = g0 + 50;
+        on(g0 + 25, [g0, g1, 134, 174, zT + 44], () => {
+          for(const pa of [360, 460, 560]) if(pa >= g0 && pa <= g1) box(pa - 1.5, pa + 1.5, 140, 143, zT, zT + 44, steelL, steel, steelD);
+          T(g0, g1, 136, 162, zT + 42, 'rgba(214,232,238,.38)'); F(g0, g1, zT + 42, zT + 44, 'rgba(190,214,222,.6)', null, 0, 162);
+          poly([P(g0, 162, zT + 42), P(g1, 162, zT + 42), P(g1, 172, zT + 24), P(g0, 172, zT + 24)], 'rgba(214,232,238,.32)');
+          poly([P(g0, 172, zT + 24), P(g1, 172, zT + 24), P(g1, 172.4, zT + 22.6), P(g0, 172.4, zT + 22.6)], steelD);
+          if(k === 3) S(g1 + 0.1, 136, 162, zT + 42, zT + 44, steelD); });
+      }
+      /* THE PASS at the counter's east end: two red baskets of tacos waiting on their paper, the RECOGER sign on its post */
+      on(604, [580, 640, 134, 174, zT + 50], () => {
+        tube(630, 142, zT, 630, 142, zT + 36, 1.2, steelD); box(606, 638, 140, 143, zT + 34, zT + 48, mari, mari, mariD); blockWordIn('RECOGER', 609, 635, zT + 36, zT + 46, 143.1, tealD, null, 2);
+        for(const [ba, bb] of [[594, 150], [614, 160]]){ box(ba - 10, ba + 10, bb - 7, bb + 7, zT, zT + 5, red, red, redD); T(ba - 9, ba + 9, bb - 6, bb + 6, zT + 5.05, '#f4efe2');
+          for(let k = 0; k < 4; k++) T(ba - 9 + k*4.5, ba - 7 + k*4.5, bb - 6, bb + 6, zT + 5.1, '#e8b0a8');
+          taco(ba - 1, bb - 2.5, zT + 2, '#e8b04a'); taco(ba - 1, bb + 2.5, zT + 2, '#8a4a2a'); ball(ba + 8, bb, zT + 6, 2, limeD, lime); } });
+    }
+
+    /* ---- THE SALSA BAR (a 60..200, b 190..232, 84): a steel cart -- its far legs, a lower shelf with napkins and a stack of baskets, its near legs,
+       the well's body with a teal band; in its ice, sunk to their rims, six salsas, halved limes and radishes. In runs keyed down its middle ---- */
+    { const A0 = 60, A1 = 200, B0 = 190, B1 = 232, zT = 84, RUN = 47;
+      const SAL = ['#c8342a', '#5a9a3a', '#e86a2a', '#6a2a1e', '#f2eee0', '#c8a03a'];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'salsa bar')], () => {
+        /* (the west legs, far then near; the shelf and what is on it between them; the east legs, far then near -- W37) */
+        for(const b of [B0 + 3, B1 - 9]) box(A0 + 3, A0 + 9, b, b + 6, 0, zT - 12, steelL, steel, steelD);
+        box(A0 + 9, A1 - 9, B0 + 3, B1 - 3, 16, 19, steelL, steel, steelD);
+        for(let k = 0; k < 3; k++) box(A0 + 12, A0 + 36, B0 + 10, B0 + 32, 19 + k*4, 22 + k*4, red, red, redD);
+        for(let k = 0; k < 4; k++) box(A0 + 50 + k*18, A0 + 64 + k*18, B0 + 12, B1 - 12, 19, 30, '#f6f4ee', '#ecebe6', '#d8d6d0');
+        for(const b of [B0 + 3, B1 - 9]) box(A1 - 9, A1 - 3, b, b + 6, 0, zT - 12, steelL, steel, steelD);
+        box(A0, A1, B0, B1, zT - 12, zT, steelL, steel, steelD);
+        F(A0, A1, zT - 10, zT - 5, teal, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, zT - 10, zT - 5, tealD);
+        T(A0 + 5, A1 - 5, B0 + 5, B1 - 5, zT + 0.1, '#e4eef0');
+        for(let k = 0; k < 40; k++) T(A0 + 6 + hsh(k*3)*(A1 - A0 - 14), A0 + 8 + hsh(k*3)*(A1 - A0 - 14), B0 + 6 + hsh(k*11)*28, B0 + 8 + hsh(k*11)*28, zT + 0.15, '#f8fcfc');
+        SAL.forEach((c, k) => { const sa = A0 + 16 + (k % 3)*22, sb = B0 + 12 + Math.floor(k/3)*18; plateCircle(sa, sb, zT + 0.2, 8, '#f4f0e6'); plateCircle(sa, sb, zT + 0.3, 6.6, c);
+          for(let j = 0; j < 4; j++) plateCircle(sa - 3 + (j % 2)*5, sb - 2 + Math.floor(j/2)*4, zT + 0.35, 1, shade(c, 1.3)); });
+        for(const [la, lb] of [[A0 + 88, B0 + 12], [A0 + 98, B0 + 14], [A0 + 92, B0 + 26], [A0 + 104, B0 + 28]]){ plateCircle(la, lb, zT + 0.25, 4, limeD); plateCircle(la, lb, zT + 0.3, 3.2, '#d8ec9a'); }
+        for(const [ra, rb] of [[A0 + 118, B0 + 12], [A0 + 126, B0 + 16], [A0 + 120, B0 + 26], [A0 + 130, B0 + 28]]){ plateCircle(ra, rb, zT + 0.25, 3.4, '#d83a5a'); plateCircle(ra + 0.6, rb - 0.4, zT + 0.3, 1.8, '#f8f0f0'); }
+      }, { pad: 4, run: RUN, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* ---- THE PICNIC TABLES (74) and their benches (44): a bench either side, runs keyed down their middles (the north bench before the table,
+       the south one after it -- the noodle bar's); each table teal A-frames at its ends and a brace between, a top of wood planks; on each, its
+       own piece, a caddy of hot sauces and napkins ---- */
+    for(const [A0, A1] of TQ_TABLES){
+      const bench = (B0, B1) => runPiece(items, A0 + 10, A1 - 10, B0, B1, 44, (s0, s1) => [solid(s0, s1, B0, B1, 44, 'bench')], () => {
+        for(const a of [A0 + 18, A1 - 26]) box(a, a + 8, B0 + 3, B1 - 3, 0, 40, tealL, teal, tealD);
+        box(A0 + 10, A1 - 10, B0, B1, 40, 44, woodL, wood, woodD); T(A0 + 10, A1 - 10, (B0 + B1)/2 - 0.4, (B0 + B1)/2 + 0.4, 44.05, woodD); }, { pad: 5, run: 45, extra: { b: (B0 + B1)/2 } });
+      bench(326, 346);
+      { const B0 = 360, B1 = 410, zT = 74, RUN = 47, BM = (B0 + B1)/2;
+        runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'picnic table')], () => {
+          const frame = a => { tube(a, B0 + 4, 0, a, BM - 2, zT - 4, 2.6, tealD); tube(a, B1 - 4, 0, a, BM + 2, zT - 4, 2.6, teal); };
+          frame(A0 + 16); box(A0 + 19, A1 - 19, BM - 3, BM + 3, 26, 32, tealL, teal, tealD); frame(A1 - 16);
+          box(A0, A1, B0, B1, zT - 4, zT, woodL, wood, woodD);
+          for(const b of [B0 + 12.5, BM, B1 - 12.5]) T(A0, A1, b - 0.4, b + 0.4, zT + 0.05, woodD);
+        }, { pad: 5, run: RUN, extra: { b: BM } });
+        const ca = (A0 + A1)/2;
+        items.push({ a: ca, b: BM, z: lcOnZ(A0, A1, RUN, ca - 12, ca + 12, ca), fpLab: { a0: ca - 12, a1: ca + 12, b0: BM - 10, b1: BM + 10, z1: zT + 22 }, solids: [], draw: () => {
+          box(ca - 11, ca + 11, BM - 8, BM + 8, zT, zT + 2, steelD, steelD, steelD);
+          bottle(ca - 6, BM - 3, zT + 2, 16, 2.4, '#c8342a', '#f4f0e6'); bottle(ca - 1, BM - 3, zT + 2, 16, 2.4, '#5a9a3a', '#f4f0e6');
+          box(ca + 3, ca + 10, BM - 6, BM + 6, zT + 2, zT + 12, '#d8dadc', '#c8cacc', '#a8aaac'); F(ca + 4, ca + 9, zT + 4, zT + 11, '#fbfaf6', null, 0, BM + 6.1);
+          F(ca - 11, ca + 11, zT + 2, zT + 6, steel, null, 0, BM + 8.1); } });
+      }
+      bench(424, 444);
+    }
+
+    /* ---- THE WINDOW LEDGE under the window (a 0..30, b 392..504, 76): a wood board on three brackets, a run of pieces along b keyed at each
+       stretch's north end ---- */
+    { const A0 = 0, A1 = 30, B0 = 392, B1 = 504, zT = 76;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'window ledge')], () => {
+        for(const b of [398, 448, 498]) box(A0, 20, b - 2, b + 2, 52, zT - 4, woodL, wood, woodD);
+        box(A0, A1, B0, B1, zT - 4, zT, woodL, wood, woodD);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+    /* the stools at it (48): the foot, its ring a hoop round the post (its far half, the post, its near half -- never a filled disc), the teal
+       post, a round seat of wood; each its own piece at its middle */
+    TQ_STOOLS.forEach(b => { const a = 58;
+      items.push({ a, b, z: 0, solids: [{ name: 'stool', c: [a, b], r: 12, h: 48 }], draw: () => {
+        const hoop = near => { for(let k = 0; k < 16; k++){ const t0 = k/16*Math.PI*2, t1 = (k + 1)/16*Math.PI*2, m = (t0 + t1)/2;
+          if((Math.cos(m) + Math.sin(m) > 0) !== near) continue;
+          tube(a + Math.cos(t0)*9, b + Math.sin(t0)*9, 19, a + Math.cos(t1)*9, b + Math.sin(t1)*9, 19, 1.1, near ? steel : steelD); } };
+        const spoke = q => tube(a, b, 19, a + Math.cos(q)*9, b + Math.sin(q)*9, 19, 0.6, steelD);
+        cyl(a, b, 0, 3, 10, tealD, teal); hoop(false); spoke(2.4); spoke(3.9); tube(a, b, 3, a, b, 42, 2, tealD);
+        spoke(0.8); spoke(5.5); hoop(true); cyl(a, b, 41, 43, 11.5, woodD, wood); cyl(a, b, 43, 48, 11, wood, woodL); } }); });
+
+    /* ---- A PALM in a pot by the east wall (the shared planter: kitPlanter) ---- */
+    items.push({ a: 744, b: 214, z: 0, solids: [{ name: 'plant', c: [744, 214], r: 18, h: 150 }], draw: () => {
+      kitPlanter(744 - 16, 744 + 16, 214 - 16, 214 + 16, 0, 34, { kind: 'pot', mat: 'terracotta', col: mari, plant: 'palm', trunk: 80, lean: 3, frond: 30, fronds: 7, trunkR: 2.4, trunkCol: '#7a5e3e', leaf: '#4a8050', seed: 5 }); } });
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- whole, in its full-height wall, swung live) */
+    walkinStaffSolids(items, TQ_IN.name);
+    depthSort(items);
+  }
+},
+
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -117261,6 +117788,15 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     flatsShop({ name:'Low Tide Tacos', base:'Taqueria', head:'Papel picado over the counter window, a chalk menu, a taco on the fascia',
       tags:['papel picado','chalk menu','counter window'],
       wall:'#e2a03a', trim:'#fbf1dc', sign:'#2a6b5e', awn:['#2a6b5e','#fbf1dc'], inner:'#5a2a1a',
+      /* A WALK-IN (wi-low-tide-tacos: the room is TQ_IN, the LIB entry 'Low Tide Tacos Interior'): its doorway open through the front wall in its
+         volume (he drives into it, and is taken in only once he is in it: TQ_IN's glass < 0, W32); the door kit's pair 80 across at a 115..195
+         (doorA: a little north of the old door's middle, so its frame clears the room's south wall inside -- the shop is on the block's corner),
+         its face 'lite' -- one big light over a panel -- in the shop's cream; the window and its awning narrowed to 14..105 for it; the band cut
+         round the door and its frame. The front faces west, away from the camera: from inside it is the away door (walkinAwayDoor). The awning
+         stops short of the frame: nothing stands out over the live leaves */
+      see: true, bandCut: [111, 199], doorA: 155, wins: [[14, 105]],
+      doorOpts: { w: 80, pair: true, panes: 'rgba(200,226,236,.42)', look: 'lite' },
+      vol: { foot: volRect(0, 230, -276, 0), h: 160, opens: [{ name: 'doorway', poly: volRect(115, 195, -90, 2), walk: true }] },
       show(WW, a1){
         F(20, a1-8, 46, 96, '#2a2a2a', '#c9b48a', 2, -14);              // the chalk menu
         for(let i=0;i<5;i++) F(26, a1-14 - (i%2)*20, 84 - i*8, 86 - i*8, '#f2ece0', null, 0, -13.6);
