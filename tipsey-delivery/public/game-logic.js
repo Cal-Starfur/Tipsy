@@ -19368,7 +19368,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Brew & Bolt', 'Marina Chandlery'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Brew & Bolt', 'Marina Chandlery'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31041,6 +31041,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Surfside Diner Interior':      { by: ['till', 'grill', 'server'], who: 'Rosa', say: "You've knocked a diner over. Out you go, and don't come back in." },
     'Seabreeze Picture House Interior': { by: ['till', 'usher', 'popcorn'], who: 'Gloria', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'The Flats Fire Station Interior': { by: ['watch', 'engine', 'probie'], who: 'Marco', say: "You've knocked a visitor over. Out you go, and don't come back in." },
+    'Seabreeze Hats Interior':      { by: ['till', 'floor', 'milliner'], who: 'Celeste', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -36910,6 +36911,160 @@ walkinLife(FS_IN.name, { keep: [[0, 2000, 610, 724]], looks: [
   { id: 'gear', spots: [[90, 96, -Math.PI/2], [330, 96, -Math.PI/2]] },
   { id: 'heritage', spots: [[436, 560, -Math.PI/2], [380, 520, 0]] },
 ], browseNext: fsBrowseNext, pose: fsPose, drawState: fsDrawState });
+/* ==================== SEABREEZE HATS, WALK-IN (wi-seabreeze-hats; the room: the LIB entry 'Seabreeze Hats Interior') ====================
+   The Flats' milliner on block 1,6's EAST edge, between the fire station's south bay and Tidewater Press (its front faces east, to the camera):
+   a slim shop, one deep window of hats under its dome awning, a top hat hung on a bracket over the door. Built by the shop recipe
+   (docs/kits/walkin-shop-recipe.md, W33), Marina Optical's way (a slim east-edge front): the exterior unchanged but for its door -- its volume
+   with the doorway open through its front wall (vol.opens), the door kit's single leaf 80 across ('lite', in the shop's cream) where the old
+   door stood (a 104.4..184.4), the hat on its bracket its own piece after the leaf (signOverDoor); he is taken in in the doorway (glass < 0).
+   BIGGER INSIDE THAN OUT (W31): the room runs back west from the front into the block and south behind the press's east end -- 798 x 668,
+   what it covers drawn under it while he is inside; its north wall on the shop's party wall with the fire station.
+   Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east,
+   b south, world units: the front (east) wall a 798; the door b 106..210 in it; the shop's own window b 0..95 */
+const HT_IN = { name: 'Seabreeze Hats Interior', x0: 1440000, y0: 400000, WALL: 30/1.3, ROOM_A0: 0, ROOM_A1: 560, ROOM_BACK: -660, H: 300, LH: 66,
+  DOOR: [104.4, 184.4], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [10, 96, 26] };   // (the door and the window, lab a; the window's sill, lab z -- x1.95 in the world)
+HT_IN.ra = la => (la - HT_IN.ROOM_A0 - HT_IN.WALL)*1.3;                    // a lab a (along the frontage) as the room's b
+const HT_PLAN = walkinDefine({ name: HT_IN.name, from: 'Seabreeze Hats', x0: HT_IN.x0, y0: HT_IN.y0,
+  lab: [HT_IN.ROOM_A0 + HT_IN.WALL, HT_IN.ROOM_A1 - HT_IN.WALL, HT_IN.ROOM_BACK + HT_IN.WALL, -HT_IN.WALL], body: [[0, 190, -276, 0]],
+  door: { a: (HT_IN.DOOR[0] + HT_IN.DOOR[1])/2, b: 0, half: (HT_IN.DOOR[1] - HT_IN.DOOR[0])/2*1.3 }, H: HT_IN.H, LH: HT_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, along it either way) */
+  street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
+  /* (seen through, W11: the open doorway) */
+  openings: [{ lab: [[HT_IN.DOOR[0], 0], [HT_IN.DOOR[1], 0]], z: [0, HT_IN.DZ] }] });
+/* (W31: what it covers -- the press's east end -- and what stands over it on screen: the press before its south and west walls, the fire
+   station up its frontage) */
+POCKETS[POCKETS.length - 1].ghosts = ['Tidewater Press', 'The Flats Fire Station', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE FONTAINES, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's teal-blue, its rose and its cream. Celeste, who keeps the
+   book and the keys, at the counter (an auburn bob, a rose blouse); her mother Odile, the milliner, at the work table blocking felt (her grey
+   hair in a bun, a teal dress under a cream work apron, gold-rimmed glasses); Celeste's son Remy on the floor, dressing the tables and the
+   wall and fetching boxes (a crop, a white shirt under the shop's teal waistcoat, and a bowler, of course). The customers are the street's
+   own (look: 'visitor') */
+const HT_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dress = { c: 0x2a2224, dk: 0x1a1416 };
+  return {
+    celeste: { build: PEOPLE_BUILD[1], skin: { c: 0xe0b090, dk: 0xbc8e6e }, hair: H(0x7a3a22, 'bob'), shirt: C(0xc26a7e), pants: C(0x2a2c36), shoe: dress, uniform: { shoeKind: 'flat' } },
+    odile:   { build: PEOPLE_BUILD[1], skin: { c: 0xe6bc9c, dk: 0xc29a7a }, hair: H(0xc8c2ba, 'bun'), shirt: C(0x4a7a6a), pants: C(0x3a3036), shoe: dress, uniform: { vest: C(0xe8d9c0), glasses: 0x9a7a3a, shoeKind: 'flat' } },
+    remy:    { build: PEOPLE_BUILD[0], skin: { c: 0xd8a882, dk: 0xb48664 }, hair: H(0x3a2618, 'crop'), shirt: C(0xf4efe4), pants: C(0x2e3a48), shoe: dress, uniform: { vest: C(0x3f6f86), hat: { kind: 'bowler', col: 0x2a2624 }, shoeKind: 'dress' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (Marina Optical's way: reach ONCE, then do something with it): at the hat wall, a table or the hat tree they take a hat
+   down once and stand turning it in their hands; then they try it on at a mirror (put on once, and turned round to the room, wearing it),
+   take it to the counter and pay, and go out in it -- or have it boxed and carry the box. Some look a while and go out with nothing.
+   Walkin kit hooks (walkinLife browseNext / pose / drawState); Remy carries hat boxes about */
+const HT_DISPLAYS = ['wall', 'tables', 'tree'];
+/* the hats they choose: the person drawer's own (uniform.hat, the tourists': a bowler, a top hat, a sun bucket, a wide-brimmed felt), in the
+   shop's colours. Worn over their look's own (pose.wear) -- any cap, beanie or hood of theirs off for it */
+const HT_HATS = [[ 'bowler', 0x2a2624 ], [ 'bowler', 0x5a3a24 ], [ 'tophat', 0x1e1c22 ], [ 'bucket', 0xd8c08a ], [ 'bucket', 0xc26a7e ], [ 'cowboy', 0xb08a58 ], [ 'bowler', 0x3f6f86 ], [ 'bucket', 0x4a7a6a ]];
+const HT_WEAR = HT_HATS.map(([kind, col]) => ({ hat: { kind, col }, cap: null, beanie: null, bucket: null, hood: null, partyHat: null }));
+function htHatOf(s){ return HT_HATS[((s.seed >>> 0) + (s.visit || 0)*5) % HT_HATS.length]; }
+function htWearOf(s){ return HT_WEAR[((s.seed >>> 0) + (s.visit || 0)*5) % HT_WEAR.length]; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up -- the hull's), a real size against them: the hat they
+   chose held before them in both hands (its brim, then the crown standing on it); a hat box by its cord at their side (its body, then its
+   lid on top); Remy's two boxes stacked in his arms */
+function htHold(s){
+  if(s._htH && s._htH.v === s.visit) return s._htH;
+  const [kind, col] = htHatOf(s), dk = _pdk(col, 0.78);
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  /* a round body standing up at (x, f): rings of [h, r] */
+  const turn = (rings, x, f) => { const o = []; for(const [h, r] of rings) for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
+  const crown = kind === 'tophat' ? [[0, 4.6], [10, 4.6]] : kind === 'bucket' ? [[0, 5.4], [5, 4.6]] : kind === 'cowboy' ? [[0, 5], [5.5, 4.2]] : [[0, 5], [3.5, 5], [6, 3.6], [7, 1.6]];
+  const brimR = kind === 'bucket' ? 7.6 : kind === 'cowboy' ? 9.4 : kind === 'tophat' ? 7.4 : 7;
+  const hat = (g, at, x, f, h) => { hull(g, at, turn([[h, brimR], [h + 0.9, brimR]], x, f), dk);
+    hull(g, at, turn(crown.map(([dh, r]) => [h + 0.9 + dh, r]), x, f), col); };
+  const box = (g, at, x, f, h0, r, hh, c, lid) => { hull(g, at, turn([[h0, r], [h0 + hh, r]], x, f), c); hull(g, at, turn([[h0 + hh - 1.6, r*1.06], [h0 + hh + 0.4, r*1.06]], x, f), lid); };
+  return (s._htH = { v: s.visit,
+    /* held up before them in both hands, at their chest */
+    hat: (g, p, K, at) => { if(!at) return; hat(g, at, 0, at.hand[0] + 4, at.hand[1] + 2); },
+    /* the hat box by its cord at their side: rose, the gold lid */
+    box: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, [[x - 0.3, f - 0.3, h - 4], [x + 0.3, f + 0.3, h - 4], [x - 0.3, f - 0.3, h + 1], [x + 0.3, f + 0.3, h + 1]], 0x8a6a3a);
+      box(g, at, x, f, h - 17, 7.2, 12, 0xc26a7e, 0xc9a24a); },
+    /* Remy's two boxes, stacked, before him in both hands */
+    stack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 2;
+      box(g, at, 0, f, h, 8.6, 9, 0x4a7a6a, 0xe8d9c0); box(g, at, 0, f, h + 9.6, 7.6, 8, 0xc26a7e, 0xc9a24a); } });
+}
+function htBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  /* (out of the door: in the hat they paid for, or with it boxed -- WALKIN_STREET carries it onto the street, s._wear) */
+  const leave = () => { if(!m.paid){ m.wear = false; m.boxed = false; } s._wear = m.wear ? htWearOf(s) : null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  /* (paid: most go out in it, the rest have it boxed) */
+  if(m.atTill){ m.atTill = false; m.paid = true; if(m.wear && rnd() < 0.3){ m.wear = false; m.boxed = true; } }
+  if(m.paid) return leave();
+  if(m.look && HT_DISPLAYS.includes(m.look) && !m.path && !m.hat && !m.wear){ m.hat = true; m.n = (m.n || 0) + 1; }   // (off the display, in hand)
+  if(m.look === 'mirror' && !m.path && m.hat){ m.hat = false; m.wear = true; }                                  // (tried on: worn)
+  m.k = (m.k || 0) + 1;
+  const r = rnd();
+  if(m.wear){ if(look('till')){ m.atTill = true; m.dwell = 3800 + rnd()*2600; return true; } return m.k > 9 ? leave() : false; }
+  if(!m.hat){ if(m.k > 4 && r < 0.4) return leave(); return false; }                                              // (to a display: the kit's pick -- or out with nothing)
+  if(look('mirror')){ m.dwell = 4600 + rnd()*2000; return true; }
+  return m.k > 8 ? leave() : false;
+}
+function htPose(s, m, now, P){
+  const H = htHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    if(s.fixed){ P.lift = [0.3, 0.32]; P.bend = [1.05, 1.0]; P.headTurn = 0; return; }                         // (Celeste at the counter: her hands on it)
+    if(s.id === 'milliner'){
+      /* Odile at the work table: both hands on the felt on its block, working it down round the crown */
+      if(m.work && !m.path){ const w = Math.sin(now*0.0035 + 1.3); P.lift = [0.3 + 0.05*w, 0.3 - 0.05*w]; P.bend = [1.15, 1.15]; P.headTilt = 0.32; P.headTurn = 0; return; }
+      P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return; }
+    /* Remy: at each post a hat put up or straightened once, then the boxes under his arms again */
+    if(m.work && !m.path && since < 1800){ const k = Math.sin(Math.PI*since/1800); P.lift = [0.12, 0.2 + 0.85*k]; P.bend = [0.3, 1.0 - 0.6*k]; P.headTurn = 0; return; }
+    if(m.work && !m.path){ P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; P.headTurn = 0; return; }
+    P.lift = [0.28, 0.28]; P.bend = [1.1, 1.15]; P.hold = H.stack; return;
+  }
+  if(m.wear && (m.paid || s._day !== 'leaving')) P.wear = htWearOf(s);    // (not paid for and on their way: left on its stand, not worn out)
+  if(m.look && HT_DISPLAYS.includes(m.look) && !m.hat && !m.wear && since < 1700){                                 // (reaching for it, once)
+    const k = Math.sin(Math.PI*since/1700), low = m.look === 'tables';
+    P.lift = [0.12, (low ? 0.55 : 0.95)*Math.min(1, k*1.6)]; P.bend = [0.2, low ? 0.5 : 0.25]; return; }
+  if(m.look && HT_DISPLAYS.includes(m.look) && m.hat && !m.path){ P.lift = [0.3, 0.3]; P.bend = [1.15, 1.15]; P.headTilt = 0.22; P.headTurn = 0; P.hold = H.hat; return; }   // (stood turning it in their hands)
+  if(m.look === 'mirror' && !m.path){
+    /* (putting it on, once: both hands up to the head, then down -- and from then on worn) */
+    if(since < 1500){ const k = Math.sin(Math.PI*since/1500); P.lift = [0.3 + 0.45*k, 0.3 + 0.45*k]; P.bend = [1.15 + 0.9*k, 1.15 + 0.9*k]; P.armsLate = k > 0.4; P.headTurn = 0; P.headTilt = 0;
+      if(since < 750){ if(k < 0.6) P.hold = H.hat; } else P.wear = htWearOf(s); return; }
+    P.wear = htWearOf(s); P.lift = [0.08, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; return; }
+  if(m.look === 'till'){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; return; }                   // (paying: nothing up)
+  if(m.hat){ P.lift = [0.3, 0.3]; P.bend = [1.15, 1.15]; P.hold = H.hat; }                                     // (the hat before them, both hands)
+  else if(m.boxed && m.paid) htCarry(P, H);
+  else if(m.look){ P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; }                                                  // (no arm pumping at a look)
+}
+/* (how a boxed hat goes home: the box by its cord at their side) */
+function htCarry(P, H){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.box; }
+function htDrawState(s, m, now, q){
+  /* (tried on at the mirror and turned round to the room: wearing it, the face to the camera a moment) */
+  if(m.look === 'mirror' && !m.path && m.arrive != null && now - m.arrive > 1700) q.th = m.th + Math.min(1, (now - m.arrive - 1700)/600)*(Math.PI/2 + 0.25 - m.th);
+  if(m.moving){ const H = htHold(s);
+    const wr = m.wear && (m.paid || s._day !== 'leaving');
+    if(s.look === 'visitor'){
+      if(m.boxed && m.paid){ const P = {}; htCarry(P, H); q.pose = P; }
+      else if(m.hat || wr) q.pose = Object.assign({ lift: [0.12, 0.14], bend: [0.25, 0.35] }, m.hat && s._day !== 'leaving' ? { lift: [0.3, 0.3], bend: [1.15, 1.15], hold: H.hat } : null, wr ? { wear: htWearOf(s) } : null); }
+    else if(s.id === 'floor') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.stack }; }
+}
+walkinStaff(HT_IN.name, [
+  { id: 'till', role: 'shopkeeper', seed: 0x4a701, lookFn: () => HT_FAMILY.celeste, fixed: true, keys: true, posts: [[522, 404, 0, 9000, true], [522, 350, 0, 5000, true], [522, 404, Math.PI*0.3, 4000, true]] },
+  { id: 'milliner', role: 'milliner', seed: 0x4a702, lookFn: () => HT_FAMILY.odile, posts: [[130, 522, Math.PI/2, 12000, true], [180, 522, Math.PI/2, 8000, true], [92, 330, Math.PI, 5000, true]] },
+  { id: 'floor', role: 'shop assistant', seed: 0x4a703, lookFn: () => HT_FAMILY.remy, posts: [[300, 64, -Math.PI/2, 7000, true], [460, 384, Math.PI, 6000, true], [92, 280, Math.PI, 5000, true], [190, 404, -Math.PI/2, 5000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x4a711, look: 'visitor', life: 'browse', only: HT_DISPLAYS },
+  { id: 'customer-2', role: 'customer', seed: 0x4a712, look: 'visitor', life: 'browse', only: HT_DISPLAYS },
+  { id: 'customer-3', role: 'customer', seed: 0x4a713, look: 'visitor', life: 'browse', only: HT_DISPLAYS },
+  { id: 'customer-4', role: 'customer', seed: 0x4a714, look: 'visitor', life: 'browse', only: HT_DISPLAYS },
+]);
+/* (kept: the door's lane, door to west wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(HT_IN.name, { keep: [[0, 2000, 98, 218]], looks: [
+  { id: 'till', spots: [[640, 316, Math.PI], [640, 384, Math.PI]] },
+  { id: 'wall', spots: [[110, 64, -Math.PI/2], [260, 64, -Math.PI/2], [420, 64, -Math.PI/2]] },
+  { id: 'tables', spots: [[190, 404, -Math.PI/2], [370, 404, -Math.PI/2], [280, 330, Math.PI], [96, 330, 0]] },
+  { id: 'tree', spots: [[470, 306, -Math.PI/2]] },
+  { id: 'mirror', spots: [[640, 76, -Math.PI/2], [700, 556, -Math.PI/2]] },
+], browseNext: htBrowseNext, pose: htPose, drawState: htDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -73910,6 +74065,285 @@ function houseCanopy(fn){
 },
 
 {
+  /* INSIDE SEABREEZE HATS: THE MILLINER'S (HT_IN; the walk-in kit's walls, walkinRoom, its door in the east wall). Frame a east, b south,
+     z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE HAT WALL (a 40..540): cream cabinets, teal backs, four shelves of hats -- boaters, fedoras, bowlers, cloches,
+                        top hats and wide straws -- each a brim and a real crown; the vanity and its gilt mirror (a 590..690) where hats are
+                        tried on; the shop's name over it
+       the north-east   THE WINDOW from inside (a 746..794, b 8..92): a velvet platform, two hats on turned stands
+       the west wall    THE HAT BOX CUBBIES (b 236..424): striped boxes in pigeonholes; at the lane's end a long gilt mirror
+       the middle       TWO TIERED HAT TABLES (a 190 and 370, b 330) on a rose rug; THE HAT TREE (a 470, b 250)
+       by the door      THE COUNTER (a 560..598, b 270..430, 92), Celeste behind it (west): the ribbon spools, a box tied up, the till,
+                        each their own piece
+       the south-west   ODILE'S WORK TABLE (a 60..220, b 560..604, 86): a felt hood on its block, a bare block, the steam kettle, shears,
+                        each their own piece
+       the south-east   A CHEVAL MIRROR (a 700, b 500); open floor round it for the delivery drop (6a)
+       b 98..218        the door's lane, door to west wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights: the wall 238, the cubbies 228 */
+  name:'Seabreeze Hats Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 798, dd: 668,
+  head:'Inside Seabreeze Hats: a wall of hats, tiered hat tables, a hat tree, striped hat boxes, a gilt vanity and a cheval mirror, the milliner\'s work table',
+  tags:['interior','pocket','milliner','hats','hat boxes','mirror','work table'],
+  desc:'The Flats\' milliner: blush walls over a teal-blue panelled dado, a basket-weave parquet floor; a wall of hats on cream shelves along the north wall (boaters, fedoras, bowlers, cloches, top hats and wide straws, each a brim and a real crown), a gilt vanity mirror for trying them on, two tiered hat tables on a rose rug, a brass hat tree, striped hat boxes in pigeonholes down the west wall, a counter with ribbon spools, a box tied up and a brass till, a cheval mirror, and the milliner\'s work table with a felt hood on its block and the steam kettle.',
+  draw(p){
+    const pl = (typeof HT_PLAN !== 'undefined' && HT_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 798, D = (pl && pl.D) || 668, H = HT_IN.H, LH = HT_IN.LH, DZ = HT_IN.DOORZ;
+    const door = (pl && pl.door) || { side: 'e', at: 158, half: 52 };
+    const blush = '#efe3dc', blushS = '#e6d2ca', teal = '#4f7f94', tealD = '#3f6f86', tealL = '#6a94a6', cream = '#e8d9c0', creamL = '#f4ead8', creamS = '#d4c4a8';
+    const rose = '#c26a7e', roseD = '#9e4e62', roseL = '#d68a9c', gold = '#c9a24a', goldL = '#e0c068', goldD = '#a8862e', ink = '#1c1e22';
+    const oak = '#b88a58', oakL = '#c89a68', oakD = '#9a7048', oakS = '#7e5a38', walnut = '#6a4a32', walnutL = '#7e5a3e', walnutS = '#4e3624';
+    const glassC = 'rgba(206,222,230,.85)', felt = '#5a6e7a';
+    const extW = '#3f6f86', extT = '#e8d9c0';                                                             // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a turned body (a hat's crown, a block, a kettle): the hull of its rings [[z, r], ...] round (a, b) */
+    const hull2 = pts => { pts = pts.slice().sort((p, q) => p.x - q.x || p.y - q.y); const cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+      for(const p of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for(let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+      lo.pop(); hi.pop(); return lo.concat(hi); };
+    const turn = (a, b, rings, c, st) => { const pts = []; for(const [z, r] of rings) for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z)); }
+      poly(hull2(pts), c, st === undefined ? shade(c, 0.74) : st, 0.7); };
+    /* A BAND round a turned body (a ring: only its front half, the faces toward the eye -- Cove Pottery's) */
+    const band = (a, b, r, z0, z1, c) => { const pts = []; for(let k = 0; k <= 10; k++){ const t = -Math.PI/4 + k/10*Math.PI; pts.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z0)); }
+      for(let k = 10; k >= 0; k--){ const t = -Math.PI/4 + k/10*Math.PI; pts.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z1)); } poly(pts, c); };
+    /* A HAT stood on its brim at (a, b, z): the brim, then the crown standing on it, then its band round the crown's front (a ring); s its size.
+       Kinds: a boater (a flat straw crown), a fedora (pinched), a bowler (a dome), a cloche (a bell, no brim but its flare, a silk flower),
+       a top hat, a wide sun straw */
+    const HATS = ['boater', 'fedora', 'bowler', 'cloche', 'top', 'sun'];
+    const HCOL = { boater: ['#e2cc92', '#d8c08a'], fedora: ['#5a4a3e', '#3f4a56', '#7a6a58', '#4a7a6a'], bowler: ['#2a2624', '#5a3a24', '#3f6f86'], cloche: ['#c26a7e', '#8a5a9a', '#4a7a6a', '#d6a64a'],
+      top: ['#2a2628', '#5a2a34'], sun: ['#e8d8a8', '#f0e6c8'] };
+    const RIB = ['#c26a7e', '#2a2a30', '#4a7a6a', '#c9a24a', '#f4ead8', '#3f6f86'];
+    const hat = (a, b, z, kind, c, rib, s) => { s = s || 1; const dk = shade(c, 0.78), lt = shade(c, 1.12);
+      if(kind === 'cloche'){ turn(a, b, [[z, 7.4*s], [z + 1.6*s, 7.2*s], [z + 6.5*s, 6*s], [z + 9.6*s, 3.4*s]], c); band(a, b, 6.85*s, z + 2*s, z + 3.8*s, rib); ball(a + 4.4*s, b + 4.4*s, z + 3.6*s, 1.9*s, shade(rib, 1.15)); return; }
+      const br = (kind === 'sun' ? 12.4 : kind === 'boater' ? 10.2 : kind === 'fedora' ? 9.6 : kind === 'top' ? 8.6 : 8.4)*s;
+      plateCircle(a, b, z, br, kind === 'sun' || kind === 'boater' ? shade(c, 0.94) : dk, shade(c, 0.66), 0.7);
+      if(kind === 'top'){ cyl(a, b, z + 0.4, z + 15*s, 5.2*s, c, lt); band(a, b, 5.5*s, z + 0.6, z + 3.2*s, rib); return; }
+      if(kind === 'boater'){ turn(a, b, [[z + 0.4, 6.2*s], [z + 5.6*s, 6*s]], c); plateCircle(a, b, z + 5.6*s, 6*s, lt); band(a, b, 6.3*s, z + 0.6, z + 3*s, rib); return; }
+      if(kind === 'fedora'){ turn(a, b, [[z + 0.4, 5.8*s], [z + 6.6*s, 5.3*s], [z + 8.4*s, 4.2*s]], c); plateCircle(a, b, z + 8.4*s, 3.2*s, dk); band(a, b, 5.9*s, z + 0.6, z + 2.6*s, rib); return; }
+      if(kind === 'bowler'){ turn(a, b, [[z + 0.4, 5.6*s], [z + 4.4*s, 5.8*s], [z + 7.8*s, 4.6*s], [z + 9.6*s, 2.4*s]], c); band(a, b, 5.75*s, z + 0.6, z + 2.2*s, rib); return; }
+      turn(a, b, [[z + 0.4, 5.6*s], [z + 5.6*s, 5*s], [z + 7.2*s, 3.6*s]], c); band(a, b, 5.7*s, z + 0.6, z + 2.6*s, rib); };   // (the sun straw)
+    const hatPick = (i, only) => { const k = only || HATS[Math.floor(hsh(i)*HATS.length)], cs = HCOL[k]; return [k, cs[Math.floor(hsh(i + 7)*cs.length)], RIB[Math.floor(hsh(i + 13)*RIB.length)]]; };
+    /* A TURNED STAND, a hat on it: its round foot, the stem, the knob the hat sits on */
+    const stand = (a, b, z, hgt, kind, c, rib) => { cyl(a, b, z, z + 2, 6.4, goldD, gold); tube(a, b, z + 2, a, b, z + hgt - 2, 1.1, goldD); ball(a, b, z + hgt - 1.5, 2.4, goldL); hat(a, b, z + hgt, kind, c, rib); };
+
+    /* ---- THE FLOOR: a honey parquet in basket weave (squares of three strips, each turned to the last); a rose rug under the hat tables; a
+       mat and the threshold at the door (all with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, oak);
+    for(let a = 0, i = 0; a < W; a += 36, i++) for(let b = 0, j = 0; b < D; b += 36, j++){
+      const along = (i + j) % 2 === 0;
+      if(hsh(i*97 + j) < 0.35) T(a, Math.min(W, a + 36), b, Math.min(D, b + 36), 0.1, oakL);
+      for(let k = 1; k < 3; k++){ if(along) T(a, Math.min(W, a + 36), b + k*12 - 0.4, b + k*12 + 0.4, 0.2, oakD); else T(a + k*12 - 0.4, a + k*12 + 0.4, b, Math.min(D, b + 36), 0.2, oakD); }
+      T(a - 0.5, a + 0.5, b, Math.min(D, b + 36), 0.25, oakS); T(a, Math.min(W, a + 36), b - 0.5, b + 0.5, 0.25, oakS); }
+    T(120, 440, 262, 400, 0.3, roseD); T(126, 434, 268, 394, 0.35, rose);
+    for(let a = 140; a < 424; a += 24) T(a, a + 10, 272, 276, 0.4, roseL); for(let a = 140; a < 424; a += 24) T(a, a + 10, 386, 390, 0.4, roseL);
+    T(736, W - 4, door.at - 42, door.at + 42, 0.3, '#4a3a3a'); T(742, W - 10, door.at - 36, door.at + 36, 0.35, '#5e4a48');
+    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d8cfc4');
+      T(W - 2, W + 2, door.at - door.half, door.at + door.half, 0.6, goldD); } });
+
+    /* ---- THE WALLS (the kit's) ---- */
+    const dadoN = () => { F(-30, W + 30, 0, 96, teal, null, 0, 0.1); F(-30, W + 30, 96, 101, creamL, null, 0, 0.2); F(-30, W + 30, 0, 7, tealD, null, 0, 0.2);
+      for(let a = 8; a < W; a += 62){ F(a, a + 50, 16, 86, tealD, null, 0, 0.25); F(a + 2, a + 48, 18, 84, teal, null, 0, 0.3); } };
+    const dadoW = () => { S(0.1, -30, D + 30, 0, 96, shade(teal, 0.92)); S(0.2, -30, D + 30, 96, 101, shade(creamL, 0.92)); S(0.2, -30, D + 30, 0, 7, shade(tealD, 0.92));
+      for(let b = 8; b < D; b += 62){ S(0.25, b, b + 50, 16, 86, shade(tealD, 0.92)); S(0.3, b + 2, b + 48, 18, 84, shade(teal, 0.92)); } };
+    /* (an oval in a face toward +b at b, and in a face toward +a at a: a mirror's frame and its glass) */
+    const ovalF = (a, b, z, ra, rz, c) => { const pts = []; for(let k = 0; k < 24; k++){ const t = k/24*Math.PI*2; pts.push(P(a + Math.cos(t)*ra, b, z + Math.sin(t)*rz)); } poly(pts, c); };
+    const ovalS = (a, b, z, rb, rz, c) => { const pts = []; for(let k = 0; k < 24; k++){ const t = k/24*Math.PI*2; pts.push(P(a, b + Math.cos(t)*rb, z + Math.sin(t)*rz)); } poly(pts, c); };
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, blush, null, 0, 0);
+        for(let a = -24; a < W + 30; a += 24) F(a, a + 12, 238, H, blushS, null, 0, 0.05);                  // (the striped paper over the rail)
+        dadoN(); F(-30, W + 30, 236, 240, gold, null, 0, 0.3);                                             // (the picture rail, gilt)
+        /* THE VANITY'S MIRROR, gilt, over it; the shop's name over that on a teal board, in cream */
+        ovalF(640, 0.4, 162, 44, 64, goldD); ovalF(640, 0.5, 162, 40, 60, gold); ovalF(640, 0.6, 162, 36, 56, '#c8d6dc');
+        F(624, 630, 150, 206, 'rgba(255,255,255,.35)', null, 0, 0.7); F(636, 639, 170, 200, 'rgba(255,255,255,.25)', null, 0, 0.7);
+        F(566, 714, 244, 272, tealD, null, 0, 0.4); F(568, 712, 246, 270, teal, null, 0, 0.45); blockWordIn('SEABREEZE HATS', 576, 704, 250, 266, 0.6, creamL, null, 3);
+        /* fashion plates over the hat wall: hats drawn in ink on cream, in thin gilt frames */
+        for(const fa of [90, 230, 370, 500]){ F(fa - 26, fa + 26, 248, 290, goldD, null, 0, 0.4); F(fa - 23, fa + 23, 251, 287, creamL, null, 0, 0.45);
+          F(fa - 12, fa + 12, 262, 264, ink, null, 0, 0.5); F(fa - 6, fa + 6, 264, 276, shade(rose, 0.9), null, 0, 0.5); }
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(blush, 0.95));
+        for(let b = -24; b < D + 30; b += 24) S(0.05, b, b + 12, 238, H, shade(blushS, 0.95));
+        dadoW(); S(0.3, -30, D + 30, 236, 240, shade(gold, 0.92));
+        /* AT THE LANE'S END: a long gilt mirror, floor to rail -- he sees himself coming */
+        S(0.4, 120, 196, 10, 230, goldD); S(0.5, 124, 192, 14, 226, gold); S(0.6, 128, 188, 18, 222, '#c4d2d8');
+        S(0.7, 136, 144, 40, 200, 'rgba(255,255,255,.3)'); S(0.7, 150, 154, 60, 170, 'rgba(255,255,255,.22)');
+        /* by the work table: paper patterns pinned up, a brim and a crown's pieces, and a tape over its nail */
+        S(0.4, 470, 560, 120, 220, '#e8e0cc'); for(const [pb, pz, pw, ph] of [[478, 186, 34, 26], [518, 190, 34, 22], [480, 132, 70, 40]]) S(0.5, pb, pb + pw, pz, pz + ph, '#f6f0e0');
+        ovalS(0.6, 495, 199, 13, 9, '#d8cbb0'); ovalS(0.7, 495, 199, 6, 4, '#f6f0e0'); ovalS(0.6, 515, 152, 28, 14, '#d8cbb0'); ovalS(0.7, 515, 152, 14, 7, '#f6f0e0');
+        S(0.6, 580, 584, 120, 210, '#e8c24a'); S(0.65, 578, 586, 206, 212, '#8a6a3a');
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the shop's teal-blue and its cream trim, and its window cut in at its own sill (the
+         exterior's: lab a 10..96, z 26, x1.95) -- the near walls' outer faces are the building's own */
+      winE: [[Math.max(0, HT_IN.ra(HT_IN.WIN[0])), HT_IN.ra(HT_IN.WIN[1]), HT_IN.WIN[2]*1.95]],
+      glass: 'rgba(150,150,175,.42)', frame: extT,
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e2d6cc' });
+
+    /* ---- THE HAT WALL along the north wall, floor to 238 (a cupboard, four shelves of hats): a piece per bay (runPiece, its own stretch --
+       W28), keyed at the bay's start (keyStart: against the wall, nothing behind it); each bay its teal back, its upright's side behind it,
+       the cupboard, the shelves and the hats on them, its upright, its cornice ---- */
+    { const A0 = 40, A1 = 540, B0 = 0, B1 = 26, ZS = [48, 96, 144, 192], zTop = 232, n = 10;
+      for(let k = 0; k < n; k++){ const s0 = A0 + (A1 - A0)*k/n, s1 = A0 + (A1 - A0)*(k + 1)/n, first = k === 0, last = k === n - 1;
+        runPiece(items, s0, s1, B0, B1, zTop + 6, (q0, q1) => [solid(q0, q1, B0, B1, zTop, 'hat wall')], () => {
+          F(s0, s1, 0, zTop, tealD, null, 0, B0 + 0.6);                                           // its back panel
+          F(s0 + 3, s1 - 1, ZS[0], zTop - 6, teal, null, 0, B0 + 0.8);
+          S(s0 + 3, B0 + 0.6, B1, 0, zTop, creamS);                                               // its upright's side, behind this bay
+          F(s0, s1, 0, ZS[0] - 3, cream, null, 0, B1);                                            // the cupboard under
+          F(s0 + 5, s1 - 3, 6, ZS[0] - 8, creamL, creamS, 0.8, B1 + 0.2); ball(s1 - 9, B1 + 1, ZS[0]*0.5, 1.4, gold);
+          T(s0, s1, B0 + 0.6, B1, ZS[0] - 3, creamS);
+          ZS.forEach((z, r) => {
+            T(s0, s1, B0 + 0.6, B1 - 1, z, creamL); F(s0, s1, z - 2.4, z, creamS, null, 0, B1 - 1); F(s0, s1, z - 2.4, z - 1.6, gold, null, 0, B1 - 0.9);   // a shelf, its gilt lip
+            const m = 2; for(let i = 0; i < m; i++){ const ca = s0 + 3 + (s1 - s0 - 4)*(i + 0.5)/m, [kd, c, rb] = hatPick(k*131 + r*977 + i*7 + 3);
+              if(hsh(k*131 + r*977 + i*7 + 5) < 0.1) continue;
+              hat(ca, (B0 + B1)/2, z, r === 3 && kd === 'top' ? 'bowler' : kd, c, rb, kd === 'sun' ? 0.88 : 1); } });
+          F(s0, s0 + 3, 0, zTop, creamL, null, 0, B1);                                           // its upright, cream
+          if(last){ F(s1 - 3, s1, 0, zTop, creamL, null, 0, B1); S(s1, B0, B1, 0, zTop, creamS); }
+          const e0 = first ? 3 : 0.5, e1 = last ? 3 : 0.5;
+          T(s0 - e0, s1 + e1, B0, B1 + 3, zTop + 6, creamL); F(s0 - e0, s1 + e1, zTop, zTop + 6, gold, null, 0, B1 + 3);   // its cornice
+          if(last) S(s1 + 3, B0, B1 + 3, zTop, zTop + 6, goldD);
+        }, { pad: 3, keyStart: true });
+      } }
+
+    /* ---- THE VANITY under its mirror (78): cream, three drawers with gilt pulls, a walnut top; a head form on it wearing a cloche, a pin
+       cushion -- each inside its own run's stretch; against the wall, keyed at each stretch's start ---- */
+    { const A0 = 590, A1 = 690, B0 = 0, B1 = 30, zT = 78;
+      runPiece(items, A0, A1, B0, B1, zT + 30, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'vanity')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, cream, cream, creamS);
+        for(let k = 0; k < 3; k++){ const d0 = A0 + 6 + k*30, d1 = d0 + 26; F(d0, d1, 44, 66, creamL, creamS, 0.8, B1 + 0.2); ball((d0 + d1)/2, B1 + 1, 55, 1.3, gold); }
+        box(A0 - 3, A1 + 3, B0, B1 + 3, zT - 4, zT, walnutL, walnut, walnutS);
+        /* the head form, a pale wood bust on its neck, a cloche on it */
+        cyl(612, 14, zT, zT + 3, 6, oakD, oak); cyl(612, 14, zT + 3, zT + 10, 3, oak, oakL); ball(612, 14, zT + 16, 7.4, '#e6cfa8'); hat(612, 14, zT + 17, 'cloche', rose, gold, 1.05);
+        /* a pin cushion and a dish of hat pins */
+        cyl(666, 15, zT, zT + 4, 5.4, roseD, rose); ball(666, 15, zT + 5, 4, rose); for(let i = 0; i < 4; i++) tube(664 + i*1.5, 13 + i, zT + 6, 663 + i*2, 12 + i, zT + 12, 0.4, goldL);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE WINDOW from inside: a low velvet platform behind the glass, two hats on turned stands (the north one first) ---- */
+    items.push({ a: 770, b: 50, z: 0, solids: [solid(746, 794, 8, 92, 24, 'window platform')], draw: () => {
+      box(746, 794, 8, 92, 0, 20, rose, roseD, shade(roseD, 0.86)); F(746, 794, 0, 4, walnutS, null, 0, 92.2);
+      stand(770, 32, 20, 54, 'sun', HCOL.sun[0], rose); stand(770, 70, 20, 40, 'fedora', HCOL.fedora[3], cream); } });
+
+    /* ---- THE HAT BOX CUBBIES down the west wall: cream pigeonholes, four across and four high, a striped box in each; per column north to
+       south: its divider (the box north of it behind it), then its boards and boxes bottom up; against the wall, keyed at each stretch's
+       start ---- */
+    { const A0 = 0, A1 = 40, B0 = 236, B1 = 424, zT = 228, ZB = [6, 62, 118, 174], NC = 4, CW = (B1 - B0)/NC;
+      const BOX = [[rose, cream], [teal, cream], ['#e8d8a8', rose], [cream, tealD], ['#2a2628', gold], [roseL, creamL], [tealL, gold]];
+      runPiece(items, A0, A1, B0, B1, zT + 6, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'hat boxes')], () => {
+        S(A0 + 0.6, B0, B1, 0, zT, creamS);                                                     // the back
+        for(let c = 0; c < NC; c++){ const c0 = B0 + c*CW, c1 = c0 + CW, cm = (c0 + c1)/2;
+          F(A0, A1, 0, zT, cream, null, 0, c0 + 2); S(A1, c0, c0 + 2, 0, zT, creamL);           // its divider at the north: its south face, its front edge
+          ZB.forEach((z, r) => { T(A0, A1, c0 + 2, c1, z, creamL); S(A1, c0 + 2, c1, z - 4, z, creamL);   // the board, its front edge
+            if(r === ZB.length - 1 && c % 2) return;
+            const [bc, lc] = BOX[Math.floor(hsh(c*31 + r*7 + 2)*BOX.length)], rr = 15, hb = 26 + Math.floor(hsh(c*31 + r*7 + 9)*8);
+            cyl(20, cm, z, z + hb, rr, bc, shade(bc, 1.08));                                    // the box, its stripes round its front, the lid
+            for(let st = 0; st < 3; st++) band(20, cm, rr + 0.2, z + 5 + st*7, z + 8 + st*7, lc);
+            cyl(20, cm, z + hb - 4, z + hb + 1, rr + 1, lc, shade(lc, 1.1));
+            if(hsh(c*31 + r*7 + 4) < 0.5) cyl(20, cm, z + hb + 1, z + hb + 3, 1.6, shade(lc, 0.8));   // its lid's knob
+          }); }
+        F(A0, A1, 0, zT, cream, null, 0, B1); S(A1, B1 - 2, B1, 0, zT, creamL);                // its south end
+        box(A0, A1 + 3, B0, B1 + 3, zT, zT + 6, creamL, gold, goldD);                          // its top
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- TWO TIERED HAT TABLES on the rug: a walnut pedestal, a round top dressed in rose felt, a second tier on a column; hats round the
+       lower tier, one on the upper. One piece each (round: keyed at its middle), painted back to front -- the far hats round the lower tier,
+       the column, the upper tier and its hat, the near hats ---- */
+    const hatTable = (ca, cb, seed) => items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'hat table', c: [ca, cb], r: 46, h: 120 }], draw: () => {
+      cyl(ca, cb, 0, 4, 20, walnutS, walnut); cyl(ca, cb, 4, 66, 5, walnut, walnutL);
+      cyl(ca, cb, 66, 70, 46, walnut, walnutL); cyl(ca, cb, 70, 72, 45, roseD, rose);
+      const H6 = []; for(let i = 0; i < 6; i++){ const t = i/6*Math.PI*2 + 0.3; H6.push([ca + Math.cos(t)*32, cb + Math.sin(t)*32, Math.cos(t) + Math.sin(t), hatPick(seed + i*17)]); }
+      H6.sort((p, q) => p[2] - q[2]);
+      const far = H6.filter(q => q[2] < 0), near = H6.filter(q => q[2] >= 0);
+      for(const [ha, hb, , [kd, c, rb]] of far) hat(ha, hb, 72, kd === 'sun' ? 'boater' : kd, c, rb);
+      cyl(ca, cb, 72, 104, 6, walnut, walnutL); cyl(ca, cb, 104, 107, 19, walnut, walnutL); cyl(ca, cb, 107, 108, 18, roseD, rose);
+      { const [kd, c, rb] = hatPick(seed + 99, seed % 2 ? 'top' : 'sun'); hat(ca, cb, 108, kd, c, rb); }
+      for(const [ha, hb, , [kd, c, rb]] of near) hat(ha, hb, 72, kd === 'sun' ? 'boater' : kd, c, rb); } });
+    hatTable(190, 330, 41); hatTable(370, 330, 58);
+
+    /* ---- THE HAT TREE: a brass pole on three feet, four arms out at the top with a hat on each and one on the pole's knob -- the far arms
+       first, the pole, the near arms ---- */
+    { const ta = 470, tb = 250;
+      items.push({ a: ta, b: tb, z: 0, solids: [{ name: 'hat tree', c: [ta, tb], r: 18, h: 168 }], draw: () => {
+        for(const t of [Math.PI*1.25, Math.PI*0.6, Math.PI*1.9].sort((p, q) => (Math.cos(p) + Math.sin(p)) - (Math.cos(q) + Math.sin(q)))) tube(ta, tb, 8, ta + Math.cos(t)*18, tb + Math.sin(t)*18, 1, 1.6, goldD);
+        const arms = [0.25, 0.75, 1.25, 1.75].map(k => k*Math.PI).map((t, i) => [t, Math.cos(t) + Math.sin(t), hatPick(700 + i*11)]).sort((p, q) => p[1] - q[1]);
+        const arm = ([t, , [kd, c, rb]]) => { const ea = ta + Math.cos(t)*17, eb = tb + Math.sin(t)*17; tube(ta, tb, 122, ea, eb, 132, 1.4, goldD); ball(ea, eb, 133, 2.2, goldL); hat(ea, eb, 134.5, kd === 'sun' ? 'fedora' : kd, c, rb, 1.05); };
+        arms.filter(q => q[1] < 0).forEach(arm);
+        cyl(ta, tb, 0, 4, 8, goldD, gold); tube(ta, tb, 4, ta, tb, 152, 2.4, goldD); ball(ta, tb, 153, 3.4, goldL);
+        hat(ta, tb, 155.5, 'bowler', HCOL.bowler[1], cream, 1.05);
+        arms.filter(q => q[1] >= 0).forEach(arm); } }); }
+
+    /* ---- THE COUNTER by the door (92): cream panels to the floor with teal insets on its east face and south end, a walnut top; in runs
+       shorter than it is deep (30 on 38), keyed down its middle line (Celeste west of it, the customers east); what stands on it its own
+       piece, keyed on that line just after the last run it stands on ---- */
+    { const A0 = 560, A1 = 598, B0 = 270, B1 = 430, zT = 92, AM = (A0 + A1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 5, cream, cream, creamS);
+        S(A1 + 0.2, B0, B1, 0, 8, tealD); F(A0, A1, 0, 8, tealD, null, 0, B1 + 0.2);
+        for(let k = 0; k < 4; k++){ const d0 = B0 + 8 + k*(B1 - B0 - 16)/4, d1 = d0 + (B1 - B0 - 16)/4 - 8; S(A1 + 0.3, d0, d1, 16, 76, creamS); S(A1 + 0.4, d0 + 3, d1 - 3, 19, 73, teal); }
+        F(A0 + 6, A1 - 6, 16, 76, creamS, null, 0, B1 + 0.3); F(A0 + 9, A1 - 9, 19, 73, teal, null, 0, B1 + 0.4);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 5, zT, walnutL, walnut, walnutS);
+      }, { alongB: true, pad: 5, run: 30, extra: { a: AM } });
+      const on = (ob, fp, fn) => items.push({ a: AM, b: ob, z: lcOnZ(B0, B1, 30, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the ribbon spools on their brass rod, between two posts: the north post, the spools, the south post */
+      on(404, [566, 592, 388, 420, 114], () => { box(568, 590, 390, 418, zT, zT + 2, goldD, goldD, shade(goldD, 0.8));
+        tube(579, 392, zT + 2, 579, 392, zT + 18, 1, goldD); tube(579, 392, zT + 14, 579, 416, zT + 14, 0.7, goldL);
+        ['#c26a7e', '#4a7a6a', '#c9a24a', '#2a2a30', '#f4ead8'].forEach((c, i) => { const sb = 396 + i*4.2, pts = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; pts.push(P(579 + Math.cos(t)*6, sb, zT + 14 + Math.sin(t)*6)); }
+          poly(pts, c, shade(c, 0.72), 0.6); S(585, sb - 3.6, sb, zT + 9, zT + 19, shade(c, 0.85)); });
+        tube(579, 416, zT + 2, 579, 416, zT + 18, 1, goldD); });
+      /* a hat box, tied up for its customer: rose with cream stripes round its front, the lid, the ribbon over it and its bow */
+      on(350, [564, 594, 334, 366, 124], () => { cyl(579, 350, zT, zT + 20, 13, rose, roseL); for(let st = 0; st < 2; st++) band(579, 350, 13.2, zT + 5 + st*7, zT + 8 + st*7, creamL);
+        cyl(579, 350, zT + 18, zT + 23, 14, creamL, cream); T(578, 580, 336, 364, zT + 23.1, gold); T(565, 593, 349, 351, zT + 23.2, gold);
+        ball(577, 350, zT + 25, 2.2, goldL); ball(581, 350, zT + 25, 2.2, goldL); });
+      /* the till: a brass register on the counter, its keys and drawer to Celeste (the far side: not painted -- W37), the sale flag to the customers */
+      on(296, [564, 596, 282, 312, 128], () => { box(566, 594, 284, 310, zT, zT + 8, goldL, gold, goldD); box(568, 588, 286, 308, zT + 8, zT + 22, gold, goldD, shade(goldD, 0.85));
+        box(574, 586, 290, 304, zT + 22, zT + 30, goldD, shade(goldD, 0.9), shade(goldD, 0.8)); S(586.2, 292, 302, zT + 23, zT + 29, creamL);
+        F(574, 586, zT + 23, zT + 29, creamL, null, 0, 304.2); });
+    }
+
+    /* ---- THE CHEVAL MIRROR: two gilt posts on their feet, the oval glass between them on its pivots, facing the room's south (its back to
+       the hat tree is never seen) ---- */
+    items.push({ a: 700, b: 500, z: 0, solids: [solid(672, 728, 490, 510, 172, 'cheval mirror')], draw: () => {
+      box(672, 682, 488, 512, 0, 4, goldL, gold, goldD); box(718, 728, 488, 512, 0, 4, goldL, gold, goldD);
+      box(675, 679, 498, 502, 4, 164, goldL, gold, goldD);
+      ovalF(700, 500, 100, 20, 62, goldD); ovalF(700, 500.3, 100, 17, 59, gold); ovalF(700, 500.6, 100, 14.5, 56, glassC);
+      F(692, 695, 70, 140, 'rgba(255,255,255,.35)', null, 0, 501); ball(678, 501, 100, 2.4, goldL); ball(722, 501, 100, 2.4, goldL);
+      box(721, 725, 498, 502, 4, 164, goldL, gold, goldD); ball(677, 500, 166, 3, goldL); ball(723, 500, 166, 3, goldL); } });
+
+    /* ---- ODILE'S WORK TABLE (86): an oak bench on drawers, its top worn pale; in runs shorter than it is deep (30 on 44), keyed down its
+       middle line (Odile north of it, facing the room); on it, each its own piece: the steam kettle on its ring, a rose felt hood being
+       worked down over a block, a bare block, the shears ---- */
+    { const A0 = 60, A1 = 220, B0 = 560, B1 = 604, zT = 86, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'work table')], () => {
+        box(A0, A1, B0, B1, 0, zT - 5, oak, oak, oakS);
+        F(A0, A1, 0, 6, oakS, null, 0, B1 + 0.2);
+        for(let k = 0; k < 4; k++){ const d0 = A0 + 6 + k*(A1 - A0 - 12)/4, d1 = d0 + (A1 - A0 - 12)/4 - 6; F(d0, d1, 48, 74, oakD, oakS, 0.8, B1 + 0.2); F((d0 + d1)/2 - 5, (d0 + d1)/2 + 5, 60, 63, goldD, null, 0, B1 + 0.4);
+          F(d0, d1, 14, 42, oakD, oakS, 0.8, B1 + 0.2); }
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 5, zT, '#d8c09a', oakL, oakD);
+      }, { pad: 5, run: 30, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the steam kettle, copper, on a gas ring: the ring, the kettle's body, its lid, the spout toward the room, the handle over */
+      on(82, [68, 98, 566, 596, 130], () => { cyl(82, 580, zT, zT + 4, 11, '#3a3e44', '#4a4e54'); turn(82, 580, [[zT + 4, 9], [zT + 10, 10.4], [zT + 18, 8], [zT + 21, 4]], '#b8703a');
+        plateCircle(82, 580, zT + 21, 4, '#d8905a'); ball(82, 580, zT + 22.4, 1.6, '#3a2a1e');
+        tube(88, 586, zT + 10, 95, 593, zT + 17, 1.6, '#a8602e'); tube(76, 574, zT + 18, 88, 586, zT + 18, 0.9, '#3a2a1e'); });
+      /* the felt hood on its block: the block's wooden neck, the hood pulled down over the crown and flared at the brim, a string round it */
+      on(128, [112, 144, 566, 596, 132], () => { cyl(128, 581, zT, zT + 3, 9, oakD, oak); cyl(128, 581, zT + 3, zT + 12, 5, oak, oakL);
+        turn(128, 581, [[zT + 12, 14], [zT + 14, 13], [zT + 16, 8.4], [zT + 26, 8], [zT + 31, 5.4]], rose); band(128, 581, 8.5, zT + 15.6, zT + 16.8, '#f4ead8'); });
+      /* the bare block, its crown's shape in pale wood */
+      on(172, [160, 184, 568, 594, 120], () => { cyl(172, 581, zT, zT + 3, 8, oakD, oak); turn(172, 581, [[zT + 3, 7.4], [zT + 18, 7], [zT + 24, 4.6]], '#e2c89a'); });
+      /* the shears and a card of hat pins */
+      on(204, [194, 216, 570, 592, 92], () => { tube(196, 574, zT + 0.8, 212, 586, zT + 0.8, 0.8, '#9aa0a6'); tube(196, 586, zT + 0.8, 212, 574, zT + 0.8, 0.8, '#9aa0a6');
+        ball(195, 573, zT + 1, 1.6, ink); ball(195, 587, zT + 1, 1.6, ink); box(204, 214, 588, 594, zT, zT + 0.6, creamL, creamL, creamS); });
+    }
+
+    /* (its door is the shop's: the door kit's single leaf, from in here a half door cut to the front wall's height, swung live) */
+    walkinStaffSolids(items, HT_IN.name);
+    depthSort(items);
+  }
+},
+
+{
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
      The tower's footprint less the walls' 30: 1652 x 460 (lab a TA0+30..TA1-30, b TB+30..TF-30), a east, b south, world units, drawn at the floor's
      height (pk.z: ptFloorZ). Sir, 2026-11-17: "all but the top 2 ... floor 11 and 12 will be penthouse ... no hall way ... only 1 elevator door":
@@ -85613,6 +86047,12 @@ function houseCanopy(fn){
 },
 {
   name:'Seabreeze Hats', xh: 176, base:'Milliner', hood:'The Flats', edited:true, sc:1.3, ww:190, head:'Hat sign on a bracket, hats and boxes in one deep window',
+  signOverDoor: { a0: 146, a1: 174, b: 40 },   // (the top hat on its bracket queued on its own after the door's leaf: part 'sign', its reach along the frontage and out)
+  see: true,   // (a walk-in: its doorway shows the milliner's, HT_IN -- W11)
+  /* ITS VOLUME: the building itself with THE DOORWAY OPEN through the wall -- he drives into it, and is taken into the room only once he is
+     in it (HT_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 190, -276, 0), h: 176,
+         opens: [{ name: 'doorway', poly: volRect(104.4, 184.4, -90, 2), walk: true }] },
   tags:['top hat bracket sign','hats on turned stands','striped hat boxes','dome awning','slim unit'],
   desc:'Recognisable as a hat shop from the street: a top hat hanging on a bracket over the door, a wide window with hats on turned stands at two levels, and a stack of striped hat boxes. The hats are built from a disc brim and a real crown rather than painted on.',
   draw(p){
@@ -85645,6 +86085,16 @@ function houseCanopy(fn){
        over the window rather than three little ones. */
     const wall = '#3f6f86', trim = '#e8d9c0', H = 176, WW = 190;
     const inner = shade(wall,1.02), ROSE = '#c26a7e', TEAL = '#4a7a6a', GOLD = '#c9a24a';
+    /* THE HAT ON ITS BRACKET (see below, where the labs draw it): arm, drop, crown, brim, band */
+    const hatSign = () => {
+      tube(160, 2, 152, 160, 26, 152, 2, shade(wall,1.5));      // arm, out over the pavement
+      tube(160, 26, 152, 160, 26, 146, 1.2, shade(wall,1.5));   // drop
+      cyl(160, 26, 124, 146, 8, '#2e2a33');                     // crown
+      plateCircle(160, 26, 146, 8, shade('#2e2a33',1.35));
+      plateCircle(160, 26, 124, 12, '#2e2a33', shade('#2e2a33',1.4), 2);   // brim
+      F(152, 168, 126, 132, ROSE, null,0, 38.2);                // band, proud of the crown
+    };
+    if(state.part === 'sign'){ hatSign(); return; }   // (the hat sign alone: its own piece in the game, signOverDoor)
     body(wall, trim, H, WW);
     roofDeck(0, WW, -D, 0, H+0.4, null, null, '#2f5566');   // Flats roof, over body's trim-coloured plate
     slab(0,WW, H, H+10, -1, -12, shade(wall,.7));
@@ -85710,7 +86160,10 @@ function houseCanopy(fn){
        WW*0.76 = 144.4 against a clamp limit of uw-hw-5 = 151.88, so the
        number written is the number drawn. Surround 107.3..181.5 leaves
        11.3 of pier from the window and 8.5 at the return. */
-    shopDoor(WW*0.76, wall, trim, 'rgba(150,150,175,.55)', WW);
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the shop's cream, 80 across (a 104.4..184.4, its frame 100.4..188.4 -- 4 clear
+       of the window), its face 'lite' (one big light over a panel, under the top light; the fire station's next door is 'french'); a
+       walk-in's (see), its opening a hole onto the milliner's room, its leaf live, swinging in */
+    shopDoor(WW*0.76, wall, trim, 'rgba(150,150,175,.45)', WW, 0, { w: 80, pair: true, single: true, panes: 'rgba(176,184,206,.42)', look: 'lite' });
 
     /* ---- the fascia ----
        Both halves of the old fTodo. The board ran 6..WW-6 at b -1..-9
@@ -85742,12 +86195,10 @@ function houseCanopy(fn){
        the arm is genuinely in front; only call order was wrong. Same
        class as the Photo studio's sawteeth, and the second time today
        that a correct depth lost to a wrong order. */
-    tube(160, 2, 152, 160, 26, 152, 2, shade(wall,1.5));      // arm, out over the pavement
-    tube(160, 26, 152, 160, 26, 146, 1.2, shade(wall,1.5));   // drop
-    cyl(160, 26, 124, 146, 8, '#2e2a33');                     // crown
-    plateCircle(160, 26, 146, 8, shade('#2e2a33',1.35));
-    plateCircle(160, 26, 124, 12, '#2e2a33', shade('#2e2a33',1.4), 2);   // brim
-    F(152, 168, 126, 132, ROSE, null,0, 38.2);                // band, proud of the crown
+    /* (ITS OWN PIECE IN THE GAME, signOverDoor: it hangs out over the doorway, and the door's live leaf, queued after the shop's image,
+       swung over it. The shop loop draws the body without it (part 'body') and it alone (part 'sign') keyed at its nearest corner, after
+       the door; the labs draw it whole, here) */
+    if(state.part !== 'body') hatSign();
 
 
     if(state.roof) box(WW*0.26,WW*0.52,-140,-100,H,H+20,'#8f969d','#787f86','#697077');
