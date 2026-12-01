@@ -134979,6 +134979,18 @@ class WorldScene extends Phaser.Scene {
   }
   /* _bcTint: a colour the placed image is tinted (the mall's x-ray under the
      gallery, MALL_XRAY_UNDER); null places it as painted */
+  /* OFF SCREEN BEFORE IT IS QUEUED (2026-12-01, the frame's list): a cached piece whose painted box is known and lies off the view
+     would be turned away by bcDraw (off(bx)) without drawing, placing or marking anything -- so it need not be queued, sorted and
+     called at all. Asked while the list is built, before bcFrameBegin: the cache is on this frame when the zoom is the last one's.
+     false whenever unsure (never painted, the cache off): queued as before */
+  bcOffView(key, ax, ay){
+    const bc = this._bc;
+    if(!bc || !BUILDING_CACHE.on || bc.lastK !== this.K) return false;
+    const bx = bc.box.get(key + "|" + this.K + "|" + (isNightNow() ? 1 : 0));
+    if(!bx) return false;
+    const A = this.W(ax, ay, 0), x0 = Math.round(A.x + 1e-3) - bx.ox, y0 = Math.round(A.y + 1e-3) - bx.oy, M = 8;
+    return x0 > this.vpW() + M || y0 > this.vpH() + M || x0 + bx.w < -M || y0 + bx.h < -M;
+  }
   bcTintOf(rt){
     if(this._bcTint != null) rt.setTintFill(this._bcTint);   // a flat silhouette in it, as the x-ray's ghosts are
     else if(rt.isTinted || rt.tintFill) rt.clearTint();
@@ -144810,6 +144822,7 @@ class WorldScene extends Phaser.Scene {
             items.forEach((it, n) => {
               if(it.shell && _hsk < 0.002) return;
               const q = toW(it.a || 0, it.b);
+              if(!it.shell && this.bcOffView("hi|" + _lk + "|" + n, q.x, q.y)) return;   // (off the view: bcOffView)
               const dr = gg => LIB.drawItem(lib, gg, G, this.K, it, flank, true);
               const fade = it.shell && _hsk < 1;
               (it.shell && _hp ? this.walkinShellQ(vq, _hp) : vq).push({ depth: this.lmDepth(q.x + q.y + (it.z || 0), it, dr), fn: fade
@@ -147172,6 +147185,7 @@ class WorldScene extends Phaser.Scene {
           const _gk = it.ghostLib ? shellGhostK(this, it.ghostLib) : 1;   // (a neighbour over the room, ghosted while he is in it: pk.ghosts)
           const _fu = _gk < 1 ? _gk : it.fadeUnder && !_ct && !(this.ow && this.ow.deck) && this.botX > it.fadeUnder[0] && this.botX < it.fadeUnder[1] && this.botY > it.fadeUnder[2] && this.botY < it.fadeUnder[3] ? 0.3 : 1;   // (him under it: see-through)
           const q = fr.toWorld(it.a || 0, it.b);
+          if(!it.shell && !it.wardFront && !it.liftTower && !it.deckAB && this.bcOffView(_lk + _dk + "|" + n + (_ct ? "|cut" + Math.round(_cut) : ""), q.x, q.y)) return;   // (off the view: bcOffView)
           if(_dsp && displacedAt(this, q.x, q.y, 120)) return;   // (under a room that displaces it, inside its outline: not drawn at all -- the silos stood up over the hall's back wall)
           if(_ovr && this.overRoomOnScreen(q.x, q.y, 300)) return;   // (the factory's own pieces standing over its hall on screen -- the fulfilment centre's roof over the charging pads -- off while he is in it: W26)
           /* (cut: the tiles under the tower go before the whole room; the podium's wings beside it sort by their own
