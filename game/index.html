@@ -140908,8 +140908,9 @@ class WorldScene extends Phaser.Scene {
       if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].hipMotors){ const MKh = GD_MAKER[RB.frame], w = build.armW*sleeveW*1.22*(MKh.motor ? MKh.motor*0.85 : 1), zh = hipH - 2.5;
         /* (Bareframe: its hip motors as its shoulder ones -- the same round motor, a silver hub on the outer face -- at the sides of the pelvis, drawn
            over the trunk so they show, the far one first: Sir, 2026-12-01, "the hip motors can be like the shoulder ones") */
-        for(const sd of (sees3(1, 0, 0) ? [-1, 1] : [1, -1])){ const ha = sd*(ra*kH*0.9 + w*0.35);
-          ball(ha, [0, zh], w, w, jointP.c, jointP.dk); if(MKh.hub && sees3(sd, 0, 0)) ball(ha + sd*w*0.8, [0, zh], w*0.3, w*0.48, 0x9aa1a9, 0x7d848c); } }
+        /* (as drawn: two big discs side by side at the tops of the legs, just under the waist, their hubs to the front) */
+        for(const sd of (sees3(1, 0, 0) ? [-1, 1] : [1, -1])){ const ha = sd*w*1.15, zc = hipH - 6.5;
+          const W = w*1.18; ball(ha, [0, zc], W, W*0.8, jointP.c, jointP.dk); if(MKh.hub && sees3(0, 1, 0)) ball(ha, [W*0.62, zc], W*0.42, W*0.3, 0x9aa1a9, 0x7d848c); } }
       if(RB){
         if(RB.band != null){ const zA = zm + build.torsoH*0.1, zB = zm + build.torsoH*0.22, kAt = z => kW + (kC - kW)*(z - zm)/(shoulderH - zm), k0 = TS ? kAt(zA)*1.03 : 0.95, k1 = TS ? kAt(zB)*1.03 : 0.95;   // (on a maker's trunk, round it at its own girth)
           if(GD_MAKER[RB.frame] && GD_MAKER[RB.frame].bandHigh){ const zA2 = shoulderH - 5.5, zB2 = shoulderH - 3.5, a0 = kAt(zA2)*1.03, a1 = kAt(zB2)*1.03; prism(0, 0, ra*a0, rb*a0, zA2, zB2, { c: RB.band, dk: _pdk(RB.band, 0.8) }, { noTop: true, n: 12, ring: true, top: a1/a0 }); }   // (Bareframe: its stripe high across the chest)
