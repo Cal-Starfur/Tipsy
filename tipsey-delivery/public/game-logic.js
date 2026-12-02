@@ -188995,7 +188995,7 @@ function blTurnYaw(){
     let f = null;
     if(v && c && c.classList.contains("blVid") && v.duration > 0) f = (v.currentTime % v.duration)/v.duration;
     else { const sh = document.getElementById("blSheet"), an = sh && sh.getAnimations ? sh.getAnimations()[0] : null;
-      if(an && an.currentTime != null){ const T = 3500; f = Math.floor(((an.currentTime % T)/T)*48)/48; } }
+      if(an && an.currentTime != null){ const T = 2750; f = Math.floor(((an.currentTime % T)/T)*48)/48; } }
     return f == null ? null : Math.PI/4 + f*Math.PI*2;
   } catch(e){ return null; }
 }
@@ -189004,7 +189004,7 @@ function _bootLoaderFade(){
   if(!el) return;
   /* SEAMLESS INTO THE GARAGE (Sir, 2026-11-27: "the speed doesn't match and when the garage loads he's always facing forward
      and not in motion"): the turntable takes him at the loader's angle, turning at its speed (both 14 s a turn) */
-  { const y = blTurnYaw(); if(y != null && typeof window.garageSpinAt === "function") window.garageSpinAt(y, Math.PI*2/3.5); }   // (at the loader's 3.5 s a turn)
+  { const y = blTurnYaw(); if(y != null && typeof window.garageSpinAt === "function") window.garageSpinAt(y, Math.PI*2/2.75); }   // (at the loader's 2.75 s a turn)
   el.classList.add("done");
   blVidPlay(false);
   /* NOT el.remove() anymore (2026-08-10): this used to destroy the
