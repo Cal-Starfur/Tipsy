@@ -161,7 +161,7 @@ graph LR
 - [?] `wi-driftwood-comics` Walk-in interior: Driftwood Comics (block 2,8 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=7231,25700&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-cove-pizza` Walk-in interior: Cove Pizza (block 2,8 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=7563,25700&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-palmline-dry-cleaners` Walk-in interior: Palmline Dry Cleaners (block 2,8 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=7896,25700&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-seawall-deli` Walk-in interior: Seawall Deli (block 2,8 edge 0) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-seawall-deli` Walk-in interior: Seawall Deli (block 2,8 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8229,25700&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seawall-chambers` Walk-in interior: Seawall Chambers (block 2,8 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-driftwood-lofts` Walk-in interior: Driftwood Lofts (block 2,8 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seabreeze-library` Walk-in interior: Seabreeze Library (block 2,8 edge 1) [docs/kits/walkin-shop-recipe.md]
