@@ -1479,7 +1479,7 @@
   /* (the coin flip above is gone: the card is a window on the garage turn's frames, a step a frame -- he draws his own shadow) */
   #blRobotCard{position:absolute;inset:0;overflow:hidden;}
   #blSheet{display:block;width:88px;height:4848px;will-change:transform;
-    animation:blTurn 5s steps(48) infinite;}   /* (5 s a turn, the video's too at BL_TURN_RATE: Sir, 2026-12-02, "the slow spin makes it seem like a drag on the time"; the garage takes him at this speed and eases to its own idle spin) */
+    animation:blTurn 8s steps(48) infinite;}   /* (8 s a turn, the video's too at BL_TURN_RATE: Sir, 2026-12-02, "the slow spin makes it seem like a drag on the time"; the garage takes him at this speed and eases to its own idle spin) */
   #blVid{position:absolute;left:0;top:0;width:88px;height:101px;opacity:0;pointer-events:none;background:transparent;}
   #blVid::-webkit-media-controls, #blVid::-webkit-media-controls-start-playback-button{display:none !important;-webkit-appearance:none;}
   #blRobotCard.blVid #blVid{opacity:1;}
@@ -1713,7 +1713,7 @@
 
 <script>
 (function(){ var v = document.getElementById("blVid"), c = document.getElementById("blRobotCard"); if(!v || !c) return;
-  var rate = function(){ try { v.defaultPlaybackRate = v.playbackRate = 2.8; } catch(e){} };   /* (the 14 s turn played at 5 s: BL_TURN_RATE) */
+  var rate = function(){ try { v.defaultPlaybackRate = v.playbackRate = 1.75; } catch(e){} };   /* (the 14 s turn played at 8 s: BL_TURN_RATE) */
   rate(); v.addEventListener("loadedmetadata", rate); v.addEventListener("play", rate);
   v.addEventListener("playing", function(){ c.classList.add("blVid"); });
   v.addEventListener("pause", function(){ c.classList.remove("blVid"); });
@@ -189632,7 +189632,7 @@ function blTurnYaw(){
     let f = null;
     if(v && c && c.classList.contains("blVid") && v.duration > 0) f = (v.currentTime % v.duration)/v.duration;
     else { const sh = document.getElementById("blSheet"), an = sh && sh.getAnimations ? sh.getAnimations()[0] : null;
-      if(an && an.currentTime != null){ const T = 5000; f = Math.floor(((an.currentTime % T)/T)*48)/48; } }
+      if(an && an.currentTime != null){ const T = 8000; f = Math.floor(((an.currentTime % T)/T)*48)/48; } }
     return f == null ? null : Math.PI/4 + f*Math.PI*2;
   } catch(e){ return null; }
 }
@@ -189641,7 +189641,7 @@ function _bootLoaderFade(){
   if(!el) return;
   /* SEAMLESS INTO THE GARAGE (Sir, 2026-11-27: "the speed doesn't match and when the garage loads he's always facing forward
      and not in motion"): the turntable takes him at the loader's angle, turning at its speed (both 14 s a turn) */
-  { const y = blTurnYaw(); if(y != null && typeof window.garageSpinAt === "function") window.garageSpinAt(y, Math.PI*2/5); }   // (at the loader's 5 s a turn)
+  { const y = blTurnYaw(); if(y != null && typeof window.garageSpinAt === "function") window.garageSpinAt(y, Math.PI*2/8); }   // (at the loader's 8 s a turn)
   el.classList.add("done");
   blVidPlay(false);
   /* NOT el.remove() anymore (2026-08-10): this used to destroy the
