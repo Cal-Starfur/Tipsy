@@ -114718,6 +114718,10 @@ marinaEntry(),
       F(0, LEN, z0, z1, dark, null, 0, BF - 250);                  // the dark inside, seen through the gap
       F(0, LEN, z1 - 16, z1, '#2e3136', null, 0, BF - 249);         // the soffit's shadow
       mallLevelDeck(k);                                             // the deck the cars stand on, seen over the parapet: worn concrete (the garage pass)
+      /* THE WEST END'S PARAPET (Sir, 2026-12-02, from beside Palmline Tower: "this parking garage is missing walls on the end of
+         it"): the far end, a = 0, was open at every deck -- the cars stood at the edge with nothing round them. Its wall, as the
+         front's, at each deck (the ground floor's the low kerb wall): only its top and inner face show, before the cars inside it */
+      box(0, 12, BB, BF - 12, z0 - (k ? 12 : 0), z0 + (k ? 34 : 30), concL, conc, concD);
       /* the front row of stalls, nose to the parapet, which hides their bumpers */
       stalls.forEach((a, i) => {
         if(k === 0 && a > LANE0 - 70 && a < LANE1 + 70) return;   // the lanes
@@ -114800,6 +114804,7 @@ marinaEntry(),
       const ac = (GP.CAR0 + GP.CAR1)/2;
       for(const bc of [b0 + 40, b0 + 85]) poly([P(ac - 50, bc, z + 0.2), P(ac, bc + 30, z + 0.2), P(ac + 50, bc, z + 0.2), P(ac + 50, bc + 14, z + 0.2), P(ac, bc + 44, z + 0.2), P(ac - 50, bc + 14, z + 0.2)], y); }
     box(0, LEN, BB - 12, BB, ROOF, ROOF + 34, concL, conc, concD);   // the far parapet, behind the cars
+    box(0, 12, BB, BF - 12, ROOF, ROOF + 34, concL, conc, concD);    // and the west end's (it was open: see the levels)
     const roofItems = rf.cars.map(c => ({ a: c.a, b: c.b, draw: () => car(c.a, c.b, ROOF, c.n, c.fd) }));
     if(deckDraw) deckItems.push(...roofItems);
     else depthSort(roofItems.filter(it => inView(it.a - 60, it.a + 60, it.b - 120, it.b + 120, ROOF, ROOF + 180)));
