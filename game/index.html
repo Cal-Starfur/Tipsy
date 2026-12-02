@@ -187338,8 +187338,9 @@ let _csBales = null;
 function csBales(){
   if(_csBales) return _csBales;
   const S = sierraGeo(), B = CS_BALE, out = [], Ls = csLegs();
-  const clearOf = (x, y) => !S.pads.some(p => Math.hypot(p.x - x, p.y - y) < 2.2*T2) && !sierraDriveAt(x, y) &&
-    typeof sierraSurface === "function" && sierraSurface(x, y) === 'sidewalk';
+  /* (across the driveways too -- Sir, 2026-12-02: "no drive way gaps in the hay please"; only a crossing's ramp is left open) */
+  const clearOf = (x, y) => !S.pads.some(p => Math.hypot(p.x - x, p.y - y) < 1.4*T2) &&
+    (sierraDriveAt(x, y) || (typeof sierraSurface === "function" && sierraSurface(x, y) === 'sidewalk'));
   Ls.forEach((L, k) => {
     const u0 = k === 0 ? L.from + CS_KERB.startIn + 200 : L.from + 700, u1 = k === Ls.length - 1 ? L.to - 300 : L.to - 700;
     for(const sd of [-1, 1]){
@@ -187362,7 +187363,7 @@ function csDrawBale(scene, g, b){
   const B = CS_BALE, KH = KERB_STONE.h, H = B.h, hl = B.len/2, hd = B.dep/2;
   const cx = b.cx + (b.ox || 0), cy = b.cy + (b.oy || 0), a0 = b.along === 'x' ? 0 : Math.PI/2, th = a0 + (b.rot || 0);
   const ua = { x: Math.cos(th), y: Math.sin(th) }, ub = { x: -ua.y, y: ua.x };
-  const zf = (x, y) => csZ(x, y) + (typeof sierraSurface === "function" && sierraSurface(x, y) === 'road' ? 0 : KH);   // (on the sidewalk: the kerb's height up; knocked into the road, down on it)
+  const zf = (x, y) => csZ(x, y) + (typeof sierraSurface === "function" && sierraSurface(x, y) === 'road' && !sierraDriveAt(x, y) ? 0 : KH);   // (on the sidewalk: the kerb's height up; knocked into the road, down on it)
   const zc = zf(cx, cy);
   const at = (a, d) => ({ x: cx + ua.x*a + ub.x*d, y: cy + ua.y*a + ub.y*d });
   const P = (a, d, h) => { const q = at(a, d); return scene.W(q.x, q.y, zc + h); };
