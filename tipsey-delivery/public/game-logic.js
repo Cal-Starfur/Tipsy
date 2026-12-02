@@ -127824,6 +127824,7 @@ function twkFallPick(scene, x, y, th, d){
 function twkLieClear(scene, x, y, a){ const ca = Math.cos(a), sa = Math.sin(a); for(let k = 30; k <= 150; k += 30) if(twkBlocked(scene, x + ca*k, y + sa*k, 12)) return false; return true; }
 function twkFoeHurt(scene, m, dmg, from, now, back){
   const F = m.f; if(!F || F.hp <= 0) return;
+  m.def = null;   // (hit out of a defence's stun: DEF_BRAWL)
   F.hp = Math.max(0, F.hp - dmg); if(typeof sfxThump === "function") sfxThump(F.hp ? 0.22 : 0.4);
   const a = Math.atan2(m.y - from.y, m.x - from.x); m.th = a + Math.PI;
   if(F.st === 'hug' || F.st === 'drill' || F.st === 'drillIn' || F.st === 'grabIn') twkHugEnd(scene, now, F.st === 'hug' ? m : null);
@@ -127904,6 +127905,12 @@ function twkBrawlTick(scene, ow, now, dt){
       if(now - F.t1 > T.floorMs){ F.st = 'rise'; F.act = twkAct('getup', now); } continue; }
     if(F.st === 'rise'){ m.mv = false; const k = twkActU(F.act, now); m.fp = fightPose('getup', k, gear); if(k >= 1){ F.st = 'circle'; F.act = null; } continue; }
     if(F.st === 'hit'){ m.mv = false; const k = twkActU(F.act, now); m.fp = fightPose('hit', k, gear); if(k >= 1){ F.st = 'circle'; F.act = null; } continue; }
+    if(F.st === 'def'){ m.mv = false; const D = m.def; if(!D){ F.st = 'circle'; continue; }   // (stunned by one of Gideon's defences: DEF_BRAWL)
+      m.fp = defPose(D, now); if(D.kind === 'smoke') m.th += Math.sin(now/260 + F.seed)*0.02;
+      if(now - D.t0 >= (D.ms || defLen(D))){ m.def = null; m.fp = null; F.st = 'circle'; F.act = null; }
+      continue; }
+    if((F.st === 'circle' || F.st === 'in' || F.st === 'grabIn' || F.st === 'atk' || F.st === 'grab') && DEF_RT.marbles.length && defMarbleHit(m.x, m.y, now, m)){
+      defBrawlStun(scene, m, 'slip', now, DEF_BRAWL.slipDmg); twkSay(scene, m, DEF_SAY.slip, 1600); continue; }   // (in the marbles: DEF_BRAWL)
     if(F.act && (F.act.id === 'stow' || F.act.id === 'draw') && F.st === 'circle'){ m.mv = false; faceG(); const k = twkActU(F.act, now); m.fp = fightPose(F.act.id, k, gear); if(k >= 1) F.act = null; continue; }
     if(!free && F.st !== 'hug' && F.st !== 'drill' && F.st !== 'drillIn'){ F.st = F.st === 'in' || F.st === 'atk' ? 'circle' : F.st; if(F.st === 'circle') F.act = null; }
     if(F.st === 'circle'){ const P = ringAt(m), at = twkStepOn(scene, m, P.x, P.y, T.foeV, dt);
@@ -127915,11 +127922,12 @@ function twkBrawlTick(scene, ow, now, dt){
       else { m.mv = false; faceG(); F.st = F.st === 'grabIn' ? 'grab' : 'atk'; F.act = twkAct(id, now); }
       continue; }
     if(F.st === 'atk'){ faceG(); const u = twkActU(F.act, now); m.fp = fightPose(F.act.id, u, gear);
-      if(!F.act.landed && u >= F.act.hit){ F.act.landed = true; const M = T.foe[F.act.id], d = Math.hypot(G.x - m.x, G.y - m.y); if(d <= M[0] + 10) twkGidHurt(scene, M[1], m, now, F.act.id === 'tackle'); }
+      if(!F.act.landed && u >= F.act.hit){ F.act.landed = true; const M = T.foe[F.act.id], d = Math.hypot(G.x - m.x, G.y - m.y); if(d <= M[0] + 10 && B.hp > 0 && !defBrawlZap(scene, m, now)) twkGidHurt(scene, M[1], m, now, F.act.id === 'tackle'); if(F.st === 'def') continue; }
       if(u >= 1){ F.st = 'circle'; F.act = null; if(B.tok === m) B.tok = null; B.nextTok = now + T.turnMs[0] + Math.random()*(T.turnMs[1] - T.turnMs[0]); }
       continue; }
     if(F.st === 'grab'){ faceG(); const u = twkActU(F.act, now); m.fp = fightPose('grab', u, gear);
       if(u >= F.act.hit){ const d = Math.hypot(G.x - m.x, G.y - m.y);
+        if(d <= 56 && free && !B.carry && defBrawlZap(scene, m, now)) continue;   // (the taser: the grab blocked -- DEF_BRAWL)
         if(d <= 56 && free && !B.carry){ /* GOT HIM: from behind, 24 back, both facing the way he faces -- he is turned away from the grabber; the driller comes round in front */
           /* (the three in a line across the screen -- grabber, Gideon, driller -- turned from the grabber's side: up the screen or down it, the
              driller stood between him and the eye and hid the hug and the drill) */
@@ -127942,7 +127950,7 @@ function twkBrawlTick(scene, ow, now, dt){
   }
   /* (not through each other: two of them held apart, and off him) */
   const lying = f => ['down', 'floor', 'carried', 'flying'].includes(f.st);
-  for(let i = 0; i < R.gang.length; i++){ const a = R.gang[i]; if(!a.f || lying(a.f) || a.f.st === 'rise' || a.f.st === 'hug' || a.f.st === 'drill' || a.f.st === 'drillIn') continue;   // (the driller going in is never pushed off his way: the others give way to him)
+  for(let i = 0; i < R.gang.length; i++){ const a = R.gang[i]; if(!a.f || lying(a.f) || a.f.st === 'def' || a.f.st === 'rise' || a.f.st === 'hug' || a.f.st === 'drill' || a.f.st === 'drillIn') continue;   // (the driller going in is never pushed off his way: the others give way to him)
     for(const b of R.gang.concat([{ x: G.x, y: G.y, me: true }])){ if(b === a || (b.f && (lying(b.f) || b.f.st === 'hug'))) continue; if(a.f.st === 'drill' && b.me) continue;
       const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy), r = b.me ? 38 : 50; if(d < r && d > 0.01){ a.x = b.x + dx/d*r; a.y = b.y + dy/d*r; } } }
   twkFightUiTick(B, now);
@@ -127987,7 +127995,7 @@ function twkFightUiTick(B, now){
    "Okay, okay! Take your toaster."; the garage door rolls up on their van, its side door slides open, and Tipsey rolls out of the garage, down the
    drive to Gideon (meetWalk: face to face) -- then the thanks as before (twkFinish), and the three pick themselves up and limp back into the house */
 /* out of the brawl (won, lost, or the run let go): his pose back to his own, the screen's buttons and bars put away */
-function twkBrawlEnd(scene){ const R = TWK; R.brawl = null; if(scene && scene.ow) scene.ow.fightPose = null; for(const m of R.gang){ m.hug = null; m.z = 0; m.keyAt = null; } twkFightUi(false); }
+function twkBrawlEnd(scene){ const R = TWK; R.brawl = null; if(scene && scene.ow) scene.ow.fightPose = null; for(const m of R.gang){ m.hug = null; m.z = 0; m.keyAt = null; m.def = null; } twkFightUi(false); }
 const TWK_WIN = { goAt: 1900, reachMs: 500, throwBack: 55, kdGap: 260, sayAt: 1100, doorAt: 1500, slideAt: 2500, tipAt: 3200, limpV: 0.05 };
 function twkWin(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow) return;
@@ -128614,6 +128622,7 @@ function defHeld(kind){ return tpCollect.carried.filter(id => { const c = collec
 function defChased(scene){
   if(!scene || scene.state !== "play") return false;
   if(TWK.stage === 'chase' && !TWK.quitT) return true;
+  if(TWK.stage === 'brawl' && TWK.brawl && TWK.brawl.hp > 0) return true;   // (Gideon in the Tweakers' brawl: DEF_BRAWL)
   return scene._huntedT !== undefined && scene.time.now - scene._huntedT < DEF.chasedMs && defHunters(scene).length > 0;
 }
 /* the Williams after him (in the props' loop wherever their chase has taken them: scene._hunters) */
@@ -128731,6 +128740,7 @@ function defMarbleHit(x, y, now, who){
 function defFire(scene, kind){
   if(!scene || !scene.ow || !defChased(scene) || !defSpend(kind)) return false;
   const now = scene.time.now, ow = scene.ow;
+  if(TWK.stage === 'brawl'){ defBrawlFire(scene, kind, now); defSyncUi(scene, true); return true; }   // (Gideon's: DEF_BRAWL)
   if(kind === 'smoke'){
     DEF_RT.smokes.push({ x: ow.px, y: ow.py, t0: now, seed: (now*7919) >>> 0 });
     for(const hz of defHunters(scene)) defWilliam(scene, hz, 'smoke');
@@ -128743,6 +128753,42 @@ function defFire(scene, kind){
     if(typeof sfxThump === "function") sfxThump(0.2);
   }
   defSyncUi(scene, true);
+  return true;
+}
+/* GIDEON'S DEFENCES IN THE BRAWL (DEF_BRAWL; Sir, 2026-12-02: "Gideon need to be able to access the defensive gifts"): the same bag and the
+   same bar (defSyncUi, up out of the fight buttons' way), but the Tweakers here do not give up -- each one stuns, and Gideon finishes them.
+   SMOKE    a cloud round him: the hug broken, all three stand coughing and looking about for smokeMs, no turns -- free hits.
+   MARBLES  spilled round where he stands (the ring they circle on is outside them): whoever comes in for a blow or a grab goes over
+            (DEF_SLIP's pratfall), slipDmg off, then up and back in the ring.
+   TASER    fires itself on the next blow or grab that would land (twkBrawlTick's atk and grab): blocked, the one it hits zapped and down
+            (defPose 'zap'), zapDmg off. A stun never puts one out (hp kept at 1 or more): that is Gideon's job.
+   Each in the foe's own state 'def' (m.def drawn by twkQueue as in the chase: x-ray, dust and stars, the lift). Console: ?twk=fight&def=1 */
+const DEF_BRAWL = { slipDmg: 10, zapDmg: 15 };
+function defBrawlStun(scene, m, kind, now, dmg){
+  const B = TWK.brawl, F = m.f; if(!B || !F || F.hp <= 0) return;
+  if(F.st === 'hug' || F.st === 'drill' || F.st === 'drillIn') twkHugEnd(scene, now, null);
+  if(dmg) F.hp = Math.max(1, F.hp - dmg);
+  F.st = 'def'; F.act = null; F.kb = null; F.drawn = false; m.hug = null; m.mv = false;
+  m.def = { kind, t0: now, ms: kind === 'smoke' ? DEF.smokeMs : 0 };
+  if(B.tok === m) B.tok = null;
+}
+function defBrawlFire(scene, kind, now){
+  const ow = scene.ow, live = twkAlive().filter(m => m.f.st !== 'down');
+  if(kind === 'smoke'){
+    DEF_RT.smokes.push({ x: ow.px, y: ow.py, t0: now, seed: (now*7919) >>> 0 });
+    for(const m of live) if(m.f.st !== 'carried' && m.f.st !== 'flying') defBrawlStun(scene, m, 'smoke', now, 0);
+    const m = live[0]; if(m) twkSay(scene, m, DEF_SAY.twkSmoke, 1800);
+    if(typeof sfxThump === "function") sfxThump(0.35);
+  } else if(kind === 'marbles'){
+    DEF_RT.marbles.push({ x: ow.px, y: ow.py, t0: now, seed: (now*104729) >>> 0 });
+    if(typeof sfxThump === "function") sfxThump(0.2);
+  }
+}
+/* the taser on a blow or grab about to land on Gideon: true if it fired (the blow is blocked) */
+function defBrawlZap(scene, m, now){
+  if(!defTaserFire(scene, null)) return false;
+  defBrawlStun(scene, m, 'zap', now, DEF_BRAWL.zapDmg); twkSay(scene, m, DEF_SAY.zap, 1500);
+  const o = TWK.gang.find(q => q !== m && q.f && q.f.hp > 0); if(o) setTimeout(() => twkSay(scene, o, DEF_SAY.twkZap, 1800), 700);
   return true;
 }
 /* THE TASER (williamHuntStep's contact, twkTick's grab): carried, it fires -- true if it did, and the blow is blocked */
@@ -128788,6 +128834,7 @@ function defSyncUi(scene, force){
     const css = document.createElement("style");
     css.textContent = "#defBar{position:fixed;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:14px;align-items:center;}"
       + "#defBar.hidden{display:none;}"
+      + "#defBar.brawl{top:max(160px,calc(env(safe-area-inset-top) + 150px));transform:none;}"
       + "#defBar button{position:relative;width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,.92);background:rgba(28,32,40,.82);box-shadow:0 4px 12px rgba(0,0,0,.45);"
       + "display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;animation:defPulse 1s ease-in-out infinite alternate;}"
       + "#defBar button span{font:900 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;color:#fff;margin-top:-2px;}"
@@ -128813,6 +128860,7 @@ function defSyncUi(scene, force){
   if(n.taser){ const a = document.createElement("div"); a.className = "defAuto"; a.appendChild(collectIcon(defHeld('taser')[0], 40));
     const sp = document.createElement("span"); sp.textContent = "AUTO"; a.appendChild(sp);
     const c = document.createElement("b"); c.textContent = n.taser; a.appendChild(c); el.appendChild(a); }
+  el.classList.toggle("brawl", TWK.stage === 'brawl');   // (Gideon's fight: above the fight buttons -- DEF_BRAWL)
   el.classList.remove("hidden");
 }
 /* THE X-RAY (the taser's hit): the one it hits stood stiff, arms flung up and out, lit blue through -- his body a dark glow and his bones
