@@ -121888,8 +121888,10 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     this.vigas(c, 60, 280, 138, -76, 1);
     houseArch(166, -76, houseDoorDims(CITY_HOUSE_SC).h, 42, 12, shade(c.wall,.9), 1);
     houseDoorway(166, -76, CITY_HOUSE_SC, c.trim, c.leaf, 1);
-    houseWin(208, 256, 108, 128, -76, c.trim, shade(c.wall,.86), 1, { plain:true });
-    for(let k = 0; k < 8; k++) ball(264 + (k%2)*2, -74, 110 - k*6, 3.2, k % 3 ? '#c8352a' : '#a82a22');
+    /* the front window clear of the door (Sir, 2026-12-02: "this window seems misplaced" -- its frame ran into the door's casing,
+       jammed up under the vigas): in the wall's own stretch east of the door, at the house's window height; the ristra between them */
+    houseWin(234, 284, 36, 84, -76, c.trim, shade(c.wall,.86), 1);
+    for(let k = 0; k < 8; k++) ball(217 + (k%2)*2, -74, 104 - k*6, 3.2, k % 3 ? '#c8352a' : '#a82a22');
     houseMass(300, 428, -96, -512, 110, shade(c.wall,.97), 1);
     houseSideWins(300, 428, -96, -512, [[36,84]], c.trim);
     houseParapetRoof(300, 428, -96, -512, 110, 10, 8, shade(c.wall,.97));
