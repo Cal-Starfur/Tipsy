@@ -233,3 +233,6 @@ Stage 'brawl', between the standoff and the endings, in front of the house where
 - **Test**: the harness (tools/review/harness.js) with `tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; TWK.next = 0`,
   Tipsey near a lurk (`twkLurks(scn())`), then the garage, the SOS bay (`twkSosBay()`), #docReply, the house bay (`twkHouseBay()`), the cards;
   frame-step with `game.loop.sleep(); game.step(T += 33.3, 33.3)` and drive him with `ow.keyv` and `twkFightBtn(k, down)`.
+- **The house's three are brought out** (Sir, 2026-12-01: "they need to be brought out by the police. it can be all of them to 1 police"): one officer
+  (the cruiser's) walks up the path and in at the door (`twkHouseRun`), a few seconds inside, then leads them out in a line to the wagon's open back,
+  hands behind their backs, himself behind the last; then he tapes the yard. The room is empty from when he goes in (twkJailed 'house').

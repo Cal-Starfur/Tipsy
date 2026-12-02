@@ -129605,10 +129605,12 @@ function twkCopsCall(scene){
   const T0 = cars[0].plan.T, ord = cars.slice().sort((a, b) => (b.plan.P.x*T0.x + b.plan.P.y*T0.y) - (a.plan.P.x*T0.x + a.plan.P.y*T0.y));
   ord.forEach((c, j) => { c.ts = now + j*CP.stagger; });
   /* one queue for all three officers: those down nearest the wagon's tail first, the house's last */
-  const W = cars[0], queue = R.gang.slice().sort((a, b) => Math.hypot(a.x - W.tail.x, a.y - W.tail.y) - Math.hypot(b.x - W.tail.x, b.y - W.tail.y)).concat(res);
+  const W = cars[0], queue = R.gang.slice().sort((a, b) => Math.hypot(a.x - W.tail.x, a.y - W.tail.y) - Math.hypot(b.x - W.tail.x, b.y - W.tail.y));   // (the house's three are not in it: one officer goes in for them, twkHouseRun)
   /* the tape round the yard (laid by the cruiser's officer once they are all in): none if it is up already */
   const tape = twkTapePts(), tapeUp = twkHouseGone();
-  R.cops = { cars, res, queue, tape, tapeN: tapeUp ? tape.length : 0, tapeDone: tapeUp, resT: now + Math.min(...cars.map(c => c.ts - now)) + W.parkedAt + CP.resAt };
+  /* (who goes in for them: the cruiser's officer, else the wagon's second) */
+  const cr = cars.find(c => !c.wagon), houseOff = res.length ? (cr ? cr.offs[0] : W.offs[1] || W.offs[0]) : null;
+  R.cops = { cars, res, queue, tape, tapeN: tapeUp ? tape.length : 0, tapeDone: tapeUp, houseOff };
   R.gang.forEach(m => { m.fp = fightPose('down', 0); m.runIn = false; m.run = null; });
 }
 /* POLICE TAPE ROUND THE YARD (Sir, 2026-12-01: "the final police man in his car should put police tape around the scene of the crime"): stakes along
@@ -129625,17 +129627,13 @@ function twkTapePts(Hs){ Hs = Hs || TWK.house; if(!Hs) return [];
   pts.push(P(T.a1, T.front), P(T.a1 - 8, T.garage)); return pts; }   // (tied off at the garage's front corner: run on back along its side it went behind the garage)
 function twkCopsTick(scene, now, dt){
   const R = TWK, C = R.cops, V = TWK_COPS.v, CUFF = { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] };
-  /* the house's three out of the door, one after another */
-  if(C.res.length && now >= C.resT){ R.resOut = true;
-    if(tpProfile){ const J = tpProfile.twkJailed || (tpProfile.twkJailed = []); if(!J.includes('house')){ J.push('house'); tpSaveProfile(); } }
-    C.res.forEach((m, k) => { m.pending = false; m.fp = CUFF; m.run = { pts: m.pts, t0: now + k*TWK_COPS.resGap, v: 0.08, th0: m.th, faceTh: Math.atan2(Hs_n(R).y, Hs_n(R).x) }; R.gang.push(m); });
-    C.res = []; }
-  const Wg = C.cars.find(c => c.wagon), busy = () => C.queue.length > 0 || C.cars.some(c => c.offs.some(o => o.job && o.job.m));
+  const Wg = C.cars.find(c => c.wagon), busy = () => C.queue.length > 0 || C.res.length > 0 || C.cars.some(c => c.offs.some(o => o.job && o.job.m));
   for(const c of C.cars){
     const u = rescueClock(c, now); if(u < c.parkedAt) continue;
     for(const o of c.offs){
       if(!o.out){ if(u > c.parkedAt + 200 + o.i*500) o.out = true; else continue; }
       if(o.inCar) continue;
+      if(!o.job && o === C.houseOff && C.res.length && Wg) o.job = { ph: 'house' };
       if(!o.job){ const m = C.queue[0];
         if(m && Wg){ if(m.pending || (m.res && m.mv)) o.mv = false; else { C.queue.shift(); o.job = { m, ph: 'to' }; if(!m.res) m.fp = fightPose('down', 0); } }
         else if(!busy()) o.job = !c.wagon && !C.tapeDone ? { ph: 'tape' } : { ph: 'home' };
@@ -129652,6 +129650,7 @@ function twkCopsTick(scene, now, dt){
         const bx = m.x - Math.cos(m.th)*26, by = m.y - Math.sin(m.th)*26; o.x = bx; o.y = by; o.th = m.th; o.mv = m.mv;
         if(at){ J.ph = 'in'; J.t0 = now; } }
       else if(J.ph === 'in'){ if(now - J.t0 > TWK_COPS.inMs && Wg.rear > 0.95){ J.m.gone = true; Wg.back.push(J.m.L); o.job = null; if(typeof sfxThump === "function") sfxThump(0.15); } }
+      else if(J.ph === 'house' || J.ph === 'inside' || J.ph === 'lead'){ twkHouseRun(scene, o, J, C, Wg, now, dt, CUFF); }
       else if(J.ph === 'tape'){
         /* (along the stakes from the nearer end, a stake set at each, the tape run out behind him from the last) */
         if(J.dir == null){ const T = C.tape, d0 = Math.hypot(T[0].x - o.x, T[0].y - o.y), d1 = Math.hypot(T[T.length - 1].x - o.x, T[T.length - 1].y - o.y); J.dir = d0 <= d1 ? 1 : -1; C.tapeDir = J.dir; }
@@ -129669,6 +129668,31 @@ function twkCopsTick(scene, now, dt){
   if(!C.cars.length) R.cops = null;
 }
 function Hs_n(R){ return R.house ? R.house.n : { x: 0, y: 1 }; }
+/* THE HOUSE'S THREE BROUGHT OUT (Sir, 2026-12-01: "the three inside tweakers come out on their own that is wrong they need to be brought out by the
+   police. it can be all of them to 1 police"): one officer walks up the path and in at the front door; a few seconds inside; then out they come in
+   a line, hands behind their backs -- the first making for the wagon's open back, each of the others a step behind the one in front, the officer
+   behind the last -- and in, one by one; then he is free (for the tape). From when he goes in, the room is empty for good (twkJailed 'house') */
+function twkHouseRun(scene, o, J, C, Wg, now, dt, CUFF){
+  const R = TWK, Hs = R.house, V = TWK_COPS.v, inside = Hs.inside;
+  if(J.ph === 'house'){ if(twkWayOn(scene, o, 'house', o, inside, V*1.3, dt)){ o.mv = false; o.hide = true; J.ph = 'inside'; J.t0 = now;
+      R.resOut = true; if(tpProfile){ const L = tpProfile.twkJailed || (tpProfile.twkJailed = []); if(!L.includes('house')){ L.push('house'); tpSaveProfile(); } } }
+    return; }
+  if(J.ph === 'inside'){ if(now - J.t0 > 2600){ J.ph = 'lead'; J.li = 0; for(const m of C.res){ m.pending = true; m.x = inside.x; m.y = inside.y; m.fp = CUFF; m.run = null; m.mv = false; } } return; }
+  /* lead: out one at a time (each once the one before is clear of the door), in a line to the wagon */
+  const L = C.res; if(!L.length){ o.job = null; o.hide = false; return; }
+  for(let i = 0; i < L.length; i++){ const m = L[i], prev = i ? L[i - 1] : null;
+    if(m.pending){ if(prev && (prev.pending || Math.hypot(prev.x - inside.x, prev.y - inside.y) < 44)) break;
+      m.pending = false; m.on = true; m.x = inside.x; m.y = inside.y; m.th = Math.atan2(Hs.n.y, Hs.n.x); R.gang.push(m); }
+    m.fp = CUFF;
+    if(i === 0){ const at = twkWayOn(scene, m, 'lead', m, Wg.tail, V, dt); m.mv = !at;
+      if(at){ m.mv = false; if(!m.atT) m.atT = now; if(now - m.atT > TWK_COPS.inMs && Wg.rear > 0.95){ m.gone = true; Wg.back.push(m.L); L.shift(); if(typeof sfxThump === "function") sfxThump(0.15); return; } } }
+    else { const d = Math.hypot(prev.x - m.x, prev.y - m.y); if(d > 38) twkStepOn(scene, m, prev.x, prev.y, V*1.1, dt); else m.mv = false; }
+  }
+  /* (the officer: out after the last, a step behind him) */
+  const last = L[L.length - 1];
+  if(o.hide){ if(!last.pending && Math.hypot(last.x - inside.x, last.y - inside.y) > 44){ o.hide = false; o.x = inside.x; o.y = inside.y; } else return; }
+  const d = Math.hypot(last.x - o.x, last.y - o.y); if(d > 34){ twkStepOn(scene, o, last.x, last.y, V*1.1, dt); } else { o.mv = false; o.th = Math.atan2(last.y - o.y, last.x - o.x); }
+}
 /* (the way between the yard and a cruiser's door: out to the middle of the pavement, along it, and on -- walked straight across the yard they caught
    on the bins and the house's corners and went round and round them) */
 function twkCopWay(from, to){ const Hs = TWK.house; if(!Hs) return [to];
@@ -129692,7 +129716,7 @@ function twkCopsQueue(scene, now, queuePerson, layerFor){
       else cab.back = c.back;
       const data = c.wagon ? { strobe: 0, cabin: cab, rearOpen: c.rear, rearInside: c.rear > 0.001 ? (gc, b) => twkWagonIn(scene, gc, b, c, v) : null } : { strobe: 0, cabin: cab };
       queuePerson(v.x, v.y, (g, tt) => scene.drawProp(layerFor(v.x, v.y), c.kind, v.x, v.y, tt || now, v.fdir, v.z || 0, v.wheel, null, data)); }
-    for(const o of out) if(scene.visProp("officer", o.x, o.y, 0))
+    for(const o of out) if(!o.hide && scene.visProp("officer", o.x, o.y, 0))
       queuePerson(o.x, o.y, (g, tt) => scene.drawOfficer(layerFor(o.x, o.y), o.x, o.y, 0, o.th - Math.PI/2, "post", o.seed, tt || now, { liftT: 0, walk: o.mv }));
   }
 }
