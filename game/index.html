@@ -156840,6 +156840,7 @@ class WorldScene extends Phaser.Scene {
     this.queueHillPlanting(vq);
     this.queueHillRoad(vq);
     this.queueSvGardens(vq);                  // SIERRA VISTA'S GARDENS
+    this.queueSvDriveCars(vq);                // and its driveway cars
   }
   queueHillPlanting(vq){
     const G = flyHillsGeo(), P = this.hillCache().P;
@@ -157134,11 +157135,40 @@ class WorldScene extends Phaser.Scene {
     for(let k = 0; k < 7; k++){ const i = 2 + Math.floor(rr()*(N - 4)), f = 0.35 + rr()*0.5, p = L[i], q = Rt[i];
       g.fillEllipse(p.x + (q.x - p.x)*f, p.y + (q.y - p.y)*f + rr()*6*K, (q.x - p.x)*0.22, 5*K); }
   }
+  /* SIERRA VISTA'S DRIVEWAY CARS (Sir, 2026-12-02: "lets have some cars in the drive ways not every one but randomly"): about half
+     the drives have the household's car standing on them before the garage door, nosed in or backed in, an upscale kind in the
+     rolled paints -- each picked off its drive's place (never time), so the same drive always has the same car or none. Each a
+     cached image (drawCar, still) keyed at its middle: in front of its garage, behind or before the house beside it as the drive
+     is. Solid as a parked car is (VEH_SOLID), through svGardenSolidAt. */
+  svDriveCars(){
+    const C = this.hillCache();
+    if(C.svCars) return C.svCars;
+    const out = [];
+    if(!WORLDGEN_COAST) return (C.svCars = out);
+    const KINDS = ["suv", "car", "wagon", "suvsmall", "coupe", "sedan" in CAR_KINDS ? "sedan" : "car", "sportscar", "minivan", "hatch", "suv"];
+    for(const d of sierraGeo().drives){
+      const x = Math.round((d.x0 + d.x1)/2), sg = Math.sign(d.yK - d.yEnd) || 1, y = Math.round(d.yEnd + sg*140);
+      if(parkPlantHash(x, y, 0xca51) > 0.55) continue;
+      const kind = KINDS[Math.floor(parkPlantHash(x, y, 0xca52)*KINDS.length)], nose = parkPlantHash(x, y, 0xca53) < 0.6;
+      out.push({ x, y, z: d.z, kind, fdir: nose ? (sg > 0 ? 3 : 1) : (sg > 0 ? 1 : 3), seed: (x*7919 ^ y*104729) >>> 0 });
+    }
+    return (C.svCars = out);
+  }
+  queueSvDriveCars(vq){
+    if(!WORLDGEN_COAST) return;
+    for(const c of this.svDriveCars()){
+      if(!this.visWorldPt(c.x, c.y, 140, 200 + c.z)) continue;
+      vq.push({ depth: c.x + c.y, fn: (g) => this.bcDraw(g, "svcar|" + c.x + "," + c.y, c.x, c.y, gg => {
+        const sv = this._paintIdx; this._paintIdx = null;
+        try { this.drawCar(gg, c.kind, c.x, c.y, c.z, 0, c.fdir, null, c.seed, null); } finally { this._paintIdx = sv; } }) });
+    }
+  }
   /* (solidAt) the gardens' trunks */
   svGardenSolidAt(x, y, R){
     if(!WORLDGEN_COAST) return null;
     const G = this.svGardens(), bb = G.box;
     if(x < bb.x0 - R - 40 || x > bb.x1 + R + 40 || y < bb.y0 - R - 40 || y > bb.y1 + R + 40) return null;
+    for(const c of this.svDriveCars()){ const v = VEH_SOLID.car; if(Math.abs(x - c.x) < v[0] + R && Math.abs(y - c.y) < v[1] + R) return G.blk; }   // (the driveway cars)
     for(const p of G.list){
       if(p.kind === "shrub" || p.kind === "bed") continue;
       if(Math.abs(p.x - x) < R + 40 && Math.abs(p.y - y) < R + 40 && fmBodyHits(x, y, R, { c: [p.x, p.y], r: p.kind === "cypress" ? 22 : 14 })) return G.blk;
