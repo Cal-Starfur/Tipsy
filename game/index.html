@@ -14109,7 +14109,13 @@ function owDispatchTipFail(scene){
   }
   let keep = [];
   if(!saved){ collectLose(); keep = missionTipOver(scene); }   // (each mission's item: spill, keep or crewReturns -- MISSIONS, R5)
-  owSendCrew(scene, false);
+  /* WITH A CREW PASS the crew lift him where he fell and he carries on from
+     there (owRescue). WITHOUT one he is towed in for repairs, to the depot's
+     charging pad, as a dead battery is (owSendCrew's tow) -- the orders are
+     lost. Two cases keep the old set-back: a dock tip (he is fished out,
+     see FISHED OUT) and the humanoid, who gets up himself (owSelfUp). */
+  const humanoid = typeof fleetCur === "function" && fleetCur() === 'humanoid';
+  owSendCrew(scene, !saved && !humanoid && !(scene.ow && scene.ow.splash));
   if(saved && scene.ow && scene.ow.rescue) scene.ow.rescue.saved = true;
   if(keep.length && scene.ow && scene.ow.rescue) scene.ow.rescue.keep = keep;
 }
