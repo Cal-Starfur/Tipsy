@@ -155409,13 +155409,21 @@ class WorldScene extends Phaser.Scene {
        filled silhouette (it laid a flat lid over the arm it wraps, people_depth's 'lid under nearArm') -- closed only at its top, the end
        up at the shoulder, past the arm's own end. One for people and the humanoid alike, turned with the arm (capAng): the robot's in its
        joint colour, where it had been an upright block that never moved ("his shoulders don't ever move") */
-    let shoulderLate = false;
+    let shoulderLate = false; let farCap = null, trunkDone = false;
+    const farCapLate = () => { trunkDone = true; if(!farCap) return; const ca = capAng, lo = LX.on, l0 = { a0: LX.a0, h0: LX.h0, c: LX.c, s: LX.s }; capAng = farCap.ang;
+      if(farCap.lx){ Object.assign(LX, farCap.lx); LX.on = true; } shoulderLate = true; try { shoulderCap(-nearSide); } finally { shoulderLate = false; capAng = ca; Object.assign(LX, l0); LX.on = lo; farCap = null; } };
     const shoulderCap = side => { const P = RB ? jointP : pSleeve; if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].noCaps) return;   // (Silkline: no shoulder caps)
       /* (a maker's pauldron -- Ironclad's plate in his shell, Barrelworks' round joint, bigger: GD_MAKER -- the same cap on the arm's own line, wider and longer) */
       const MK = RB && GD_MAKER[RB.frame], pw = MK && MK.pauldron ? MK.pauldron : 1, PP = MK && MK.jointCol != null ? { c: MK.jointCol, dk: _pdk(MK.jointCol, 0.75) } : MK && MK.pauldronShell ? { c: pSkin.c, dk: pSkin.dk } : P;
       if(MK && (MK.capsule || MK.roundShoulder)){ if(side === -nearSide && !shoulderLate) return;   /* (the far shoulder's ball goes on after the trunk -- torso()'s motorsLate: it stands out at its top corner; drawn with the far arm, before the trunk, it popped behind it as he turned. The near one stays with its arm, over the arm's top: drawn before the near arm, the arm's end showed on it -- Sir, 2026-12-01) */
         const w = build.armW*sleeveW*1.22*(MK.motor ? MK.motor*0.85 : 1), P0 = along([0, shoulderZ], capAng, 0.6); ball(side*(build.torsoW/2 - 1), P0, w, w, PP.c, PP.dk);
         if(MK.hub && sees3(side, 0, 0)) ball(side*(build.torsoW/2 - 1 + w*0.8), P0, w*0.3, w*0.48, 0x9aa1a9, 0x7d848c); return; }   // (Bareframe: a silver hub on the shoulder motor's outer face)   // (Noggin: a round shoulder ball, not a cap -- Sir, 2026-12-01, "make the shoulders round too")
+      /* (A ROBOT'S FAR SHOULDER CAP, ITS TOP AGAIN AFTER THE TRUNK: drawn only with the far arm, before the trunk, the trunk's top cut the cap's top away
+         while the near one, drawn after, stood whole -- so as he turned through front or back the two swapped and the shoulders visibly changed shape
+         (Sir, 2026-12-01, the garage turntable: "all the draw orders shift"). What of it stands above the trunk's top (shoulderH) nothing of the trunk
+         can cover, so that part is laid again after it (farCapLate), as the arm left it; what is below stays behind the trunk, where it is) */
+      if(RB && side === -nearSide && !shoulderLate && !trunkDone) farCap = { ang: capAng, lx: LX.on ? { a0: LX.a0, h0: LX.h0, c: LX.c, s: LX.s } : null };
+      if(shoulderLate){ limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, Math.abs(aDir.x + aDir.y)/Math.SQRT2 < 0.35 ? 3.5*pw : shoulderZ - shoulderH), along([0, shoulderZ], capAng, -2*pw), build.armW*sleeveW*1.12/1.06*pw, build.armW*sleeveW*1.12/1.06*pw, PP.c, PP.dk, 0.8, 1, false); return; }
       limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -2*pw), build.armW*sleeveW*1.12/1.06*pw, build.armW*sleeveW*1.12/1.06*pw, PP.c, PP.dk, 0.8, 1, false); };
     const handP = RB ? { c: RB.hand, dk: _pdk(RB.hand, 0.8) } : pSkin, hingeP = RB ? jointP : pSkin;   // (a robot's: dark hands, its joints)
     const elbowZ = shoulderZ - sleeveLen;
@@ -156138,6 +156146,7 @@ class WorldScene extends Phaser.Scene {
     if(pose && pose.behind) pose.behind(g, hipArgs());   // (what is held behind the body from here: after the far arm when it is behind, before the torso -- the humanoid's load, his back to the eye)
     PT && PT('torso');
     torso();
+    farCapLate();
     /* A MAKER'S BODYWORK (GD_MAKER body; Sir, 2026-11-30: "lets do that upgrades" -- their own bodywork, front and back, as the real ones differ): on his
        shell, under what he wears -- the front while he faces the eye, the back while it is turned to it. Ironclad's armour (a chest plate, stacked belly plates,
        a back plate), Silkline's panel seams and light strip, Noggin's chest display and back hatch, Barrelworks' vents, Longstride's bare frame (a recess, its
@@ -156233,7 +156242,7 @@ class WorldScene extends Phaser.Scene {
     /* GIDEON'S DECALS (RB.decal, RB.decalCol: gd4d): racing stripes down the front, a chevron, a star, bolt or heart, or a race number, on the chest, in a colour of
        their own; drawn on the torso's front surface at each height (its own taper), only while he faces the eye */
     if(RB && RB.decal && RB.decal !== 'none' && faceB > 0 && !decalDone) GS.decal(RB);
-    if(RB && RB.packStyle && RB.packStyle !== 'none' && RB.apron !== 'poncho') GS.straps(RB, RB.packStyle, faceB > 0);   // (under a poncho they are under the cloth: on his chest, inside it, they were painted over it)   // (the pack's straps over his shoulders and down his chest)
+    if(RB && RB.packStyle && RB.packStyle !== 'none' && RB.apron !== 'poncho') GS.straps(RB, RB.packStyle, true);   // (front: always -- each strap piece on the chest is held to the surface it lies on (tSeen), so it goes round out of sight with him; gated on faceB the chest straps vanished at once as he turned side on -- Sir, 2026-12-01, the garage turntable)   // (under a poncho they are under the cloth: on his chest, inside it, they were painted over it)   // (the pack's straps over his shoulders and down his chest)
     if(pose && pose.hip && !pose.hipLate) pose.hip(g, hipArgs());   // (on his belt at the near side: over the torso, under the near arm -- FIGHT_HIP)
     if(drapeArm && RB.apron === 'cape') earlyArm();   // (his back to the eye in a cape: the arm under it)
     if(RB && faceB < 0) robotPack();   // (his back to the eye: the pack goes on over what he wears on his back -- the apron's straps, the vest, the sash -- and under his arms)
