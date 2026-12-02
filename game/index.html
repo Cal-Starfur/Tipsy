@@ -31913,6 +31913,9 @@ function walkinOpeningBox(o){
 }
 /* a depth just under the shell's piece (shD), in the room's own order (k: the room's depth less its origin's) */
 function walkinUnderShell(shD, k){ return shD - 3e-3 + Math.max(0, Math.min(2500, k))*1e-6; }
+/* SEEN FROM THE STREET (walkinThrough): true while a room's pieces are painted through its openings, false inside it -- what is cut down for
+   the inside view only (a half door, D13) stands whole from the street (Sir, 2026-12-02, the Tweakers' open door: "why do we get a half door here?") */
+let WALKIN_THRU = false;
 function walkinOpenings(pk){
   if(pk._ops) return pk._ops;
   const o = typeof pk.openings === 'function' ? pk.openings() : pk.openings;
@@ -72490,10 +72493,12 @@ function houseCanopy(fn){
     wreckAt('courierbot', 600, 760, { fdir: 2, roll: -Math.PI/2 }); wreckAt('humanoid', 870, 470, { fdir: 1, look: 'fac-parcel' }); wreckAt('patrolbot', 720, 230, { fdir: 1, roll: -Math.PI/2, build: 'pdog', bSkin: 'pdog:mail' });
     /* THE FRONT DOOR (H3, doors D13): it stands open -- their door, never shut -- its leaf swung right in against the front wall's inside on its
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
+    /* (from the street, through the doorway, the leaf whole -- its full height in the opening: WALKIN_THRU) */
     items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
-      box(DA0, DA0 + 4, D - 90, D, 0, LH, '#8a6a4a', '#7a5a3c', '#6e5034');
-      for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]) S(DA0 + 4.2, b0, b1, 10, LH - 10, '#86664a', '#5e4430', 1);
-      S(DA0 + 4.4, D - 86, D - 84, 30, 34, '#c8b070'); } });                                                            // (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit)
+      const op = WALKIN_THRU && pl && pl.openings && pl.openings[0], LZ = op ? op.z[1] - 1 : LH;
+      box(DA0, DA0 + 4, D - 90, D, 0, LZ, '#8a6a4a', '#7a5a3c', '#6e5034');
+      for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]) S(DA0 + 4.2, b0, b1, 10, LZ - 10, '#86664a', '#5e4430', 1);
+      S(DA0 + 4.4, D - 86, D - 84, op ? LZ*0.48 : 30, op ? LZ*0.48 + 4 : 34, '#c8b070'); } });                                                            // (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit)
     items.push({ a: GA1/2, b: 960, z: 0, solids: [solid(GA1/2 - 45, GA1/2 + 45, 847, 1073, 140, 'van')], draw: () => {}, fx: { car: { kind: 'tweakervan', prop: true, a: GA1/2, b: 960, fdir: -1, seed: 0x7e3e } } });
     runPiece(items, 6, 30, 432, 522, 76, (s0, s1) => [solid(6, 30, s0, s1, 76, 'workbench')], () => {
       for(const b of [436, 518]) box(8, 12, b - 2, b + 2, 0, 71, '#4a4e54', '#3a3e44', '#2e3236');
@@ -142382,6 +142387,7 @@ class WorldScene extends Phaser.Scene {
     const _bc = pk.displace ? walkinBodyClip(pk, X0, Y0) : null;
     this.queueFramePieces(tmp, pk.name, X0, Y0, 1, "pkx|" + pk.name, -1e9, it => { const a = it.a || 0, b = it.b; return a < W - 5 && b < D - 5 && vis(a, b, 170, 440) && (!_bc || (a > _bc[0] - 20 && a < _bc[1] + 20 && b > _bc[2] - 20 && b < _bc[3] + 20)); }, 0);
     tmp.shift();                                                                  // (its ground, apron and all: in its place, the floor inside its walls)
+    for(const e of tmp){ const f = e.fn; e.fn = (g, tt) => { const s0 = WALKIN_THRU; WALKIN_THRU = true; try { return f(g, tt); } finally { WALKIN_THRU = s0; } }; }   // (seen from the street: WALKIN_THRU)
     const R = walkinLifeTick(this, pk), now = this.time.now;
     /* (IN ITS DOORWAY, WITH THE DOOR -- Sir, 2026-11-18: "the door kit is drawing over the people coming and going from the shop": seen through
        the hole they were drawn under the shop's image, and its live leaf, swung in beside them, over them. Whoever of the room is in the
