@@ -37460,6 +37460,86 @@ walkinLife(PIC_IN.name, { keep: [[640, 770, 0, 2000]], looks: [
   { id: 'posters', spots: [[806, 338, -Math.PI/2], [806, 508, -Math.PI/2]] },
   { id: 'claw', spots: [[806, 646, -Math.PI/2]] },
 ], browseNext: picBrowseNext, pose: picPose, drawState: picDrawState });
+/* ==================== SEABREEZE PICTURE HOUSE, THE AUDITORIUM AND SCREEN (cb-picture-house-screen; the room: the LIB entry 'Seabreeze Picture
+   House Auditorium') ====================
+   A custom build (Sir, 2026-12-01): the picture house's second room, behind its foyer -- raked seating, the screen with a film running, the
+   projection beam from the box. Not by the shop recipe (it is no shop), but by the walk-in kit's rules, built the Playhouse auditorium's way
+   (cb-playhouse-stage): the room-to-room door kit (door.link, pocketLinkGo, roomLinkDoorItems), shellOf, displace.
+   BIGGER INSIDE THAN OUT, BACK INTO THE BLOCK (W31): the foyer runs south from the street door, and the auditorium on south from the foyer's
+   back wall into block 1,6 -- 698 x 790, lab a -330..207, b (the foyer's back wall's far face) .. 790 on (the Picture House's own frame; the
+   street never sees it) to the block's south edge short of the pavement, over the Tidewater Press and the backs of the west edge's shops,
+   which are taken off while he is in it (displace).
+   ONE DOOR BETWEEN THE TWO ROOMS: the screen doors, a gap in the foyer's south (near) wall in line with its street door and the same gap in
+   the auditorium's north (far) wall. Its pair of padded red leaves is ONE door system (PIC_SCREEN_DOORS), drawn in both rooms -- full height
+   with see-through vision panels and the foyer beyond them from the auditorium, a half door cut to the near wall from the foyer (doors D13)
+   -- each leaf at its own side (D12), swung north into the foyer (the way out).
+   Room frame a east, b south, world units: the screen doors a 510..614 in its north wall. Its zones: THE SCREEN on the west wall (b 150..650,
+   z 84..268), its stage under it (a 0..40) and the curtains drawn back either side; the front cross-aisle (a 40..149); SEVEN ROWS of seats
+   (b 160..680) facing the screen, each on its own step of the rake (9 a row), each row a run of a seat a piece (runPiece); the north aisle
+   from the doors (b 0..150: wide, so the rake's north ends hide no more than his wheels), the rear aisle behind the rake (a 583..698); THE PROJECTION BOX up on its posts over the rear aisle's south end,
+   its beam across the house to the screen */
+const PCA_IN = { name: 'Seabreeze Picture House Auditorium', x0: 2420000, y0: 400000, H: 340, LH: 66,
+  ROWS: 7, R0: 160, RP: 62, RZ: 9, SB: [160, 680], SEAT: 40, SCR: [150, 650, 84, 268], STAGE: 40,
+  BOX: [664, 698, 668, 762, 226, 280], PORT: [664, 714, 250] };
+PCA_IN.LAB = [-330, 207, PIC_IN.BACK - PIC_IN.WALL - 790/1.3, PIC_IN.BACK - PIC_IN.WALL];   // (its north wall's inner face the foyer's south wall's far face)
+PCA_IN.ra = k => PCA_IN.R0 + PCA_IN.RP*k;                                    // a row's front (its seats' west edge), room a
+PCA_IN.rz = k => PCA_IN.RZ*k;                                                 // its step's height
+const PCA_PLAN = walkinDefine({ name: PCA_IN.name, from: 'Seabreeze Picture House', x0: PCA_IN.x0, y0: PCA_IN.y0,
+  lab: PCA_IN.LAB, body: [[PCA_IN.LAB[0] - PIC_IN.WALL, PCA_IN.LAB[1] + PIC_IN.WALL, PCA_IN.LAB[2] - PIC_IN.WALL, PCA_IN.LAB[3] + PIC_IN.WALL]],
+  door: { a: (PIC_IN.DOOR[0] + PIC_IN.DOOR[1])/2, b: PCA_IN.LAB[3], half: 52, side: 'n', top: 176 }, H: PCA_IN.H, LH: PCA_IN.LH, out: 60, glass: -1e9,   // (never taken in from the street: its door is the screen doors')
+  street: { to: [0, -184], routes: [[[-1500, -184], [-3600, -184]], [[1500, -184], [3600, -184]]] } });   // (the foyer's: the room's day plans a way, nobody of it walks it)
+/* THE SCREEN DOORS, ONE DOOR SYSTEM: how far open (eased, 0 shut .. 1 open) -- open while he is near them on either side, swung north into the
+   foyer (380 ms open, 650 to shut: the shop doors' timing). In line with the foyer's street door (its lane, kept clear, runs on to them) */
+const PIC_SCREEN_DOORS = { half: 52, h: 176, k: 0, t: 0 };
+function picScreenDoorsU(){
+  const S = PIC_SCREEN_DOORS, now = performance.now(), dt = S.t ? Math.min(100, now - S.t) : 0; S.t = now;
+  const sc = typeof scn === 'function' ? scn() : null, ow = sc && sc.ow, pk = sc && sc._inside;
+  let want = false;
+  if(ow && pk && pk.name === PIC_IN.name && PIC_PLAN.door){ const a = ow.px - pk.x0, b = ow.py - pk.y0; want = Math.abs(a - PIC_PLAN.door.at) < 130 && b > PIC_PLAN.D - 170; }
+  else if(ow && pk && pk.name === PCA_IN.name && PCA_PLAN.door){ const a = ow.px - pk.x0, b = ow.py - pk.y0; want = Math.abs(a - PCA_PLAN.door.at) < 130 && b < 160; }
+  S.k = want ? Math.min(1, S.k + dt/380) : Math.max(0, S.k - dt/650);
+  return S.k*S.k*(3 - 2*S.k);
+}
+(() => {
+  const pk = POCKETS[POCKETS.length - 1], fy = POCKETS.find(q => q.name === PIC_IN.name);
+  /* its one door is the screen doors, into the foyer: never the street's (no world point of its own; asked for its way out it answers with the
+     foyer's front door, pocketOutsideDoor) */
+  const dr = pk.doors[0]; delete dr.world; dr._out = undefined;
+  Object.assign(dr, { id: 'screen', link: PIC_IN.name, out: (a, b) => b < -18 && Math.abs(a - PCA_PLAN.door.at) < PIC_SCREEN_DOORS.half + 10 });
+  Object.assign(pk, { hidesToo: true, shellOf: PIC_IN.name, displace: true, place: 'Seabreeze Picture House',
+    /* (W31: what it covers -- the Tidewater Press, the backs of the west edge's shops -- and what stands over it on screen, the hat shop and the
+       fire station east of it) */
+    ghosts: ['Tidewater Press', 'Pelican Cantina', 'Cove Fish Co.', 'Sandpiper Guest House', 'Seabreeze Hats', 'The Flats Fire Station', 'Charge depot'],
+    /* (never shut on him: the picture runs on while he is in it) */
+    late: () => { const sc = typeof scn === 'function' ? scn() : null; return !!(sc && sc._inside === pk); } });
+  /* ...and the foyer's way in to it: past the screen doors' plane, in the foyer's frame */
+  fy.doors.push({ id: 'screen', link: PCA_IN.name, side: 's', seamless: true, half: PIC_SCREEN_DOORS.half,
+    get at(){ return PIC_PLAN.door ? PIC_PLAN.door.at : 703.3; },
+    out: (a, b) => b > PIC_PLAN.D + 18 && PIC_PLAN.door && Math.abs(a - PIC_PLAN.door.at) < PIC_SCREEN_DOORS.half + 10 });
+})();
+/* THE AUDIENCE AT THE AFTERNOON SHOWING: four of the town in their own clothes (the street's looks, streetLook), sat in the rake facing the
+   screen -- a couple in row 3, one with a tub of popcorn in row 5, one on their own near the back -- [row, seat] (the seats north to south) */
+const PCA_AUD = [
+  { id: 'aud-1', seed: 0x9b011, row: 2, seat: 5, hold: null },
+  { id: 'aud-2', seed: 0x9b012, row: 2, seat: 6, hold: 'tub' },
+  { id: 'aud-3', seed: 0x9b013, row: 4, seat: 9, hold: 'tub' },
+  { id: 'aud-4', seed: 0x9b014, row: 5, seat: 3, hold: null },
+].map(q => Object.assign(q, { a: PCA_IN.ra(q.row) + 13, b: PCA_IN.SB[0] + PCA_IN.SEAT*(q.seat + 0.5), z: PCA_IN.rz(q.row) }));
+/* their pose (walkinLife's pose hook): sat (the seat 40 over their step), looking up at the screen, hands in the lap or one going to the tub;
+   a laugh now and then (the head back), the couple turning to each other at the funny bits */
+function pcaPose(s, m, now, P){
+  const q = PCA_AUD.find(o => o.id === s.id); if(!q) return;
+  const sd = s.seed & 63, w = Math.sin(now*0.0022 + sd), laugh = ((now + sd*311) % 11000) < 1400;
+  P.sit = 40; P.legs = null; P.headTilt = laugh ? -0.28 + 0.06*Math.sin(now*0.03) : -0.12; P.headTurn = 0;
+  if(q.row === 2 && ((now/9000) % 1) > 0.82) P.headTurn = q.seat === 5 ? 0.5 : -0.5;                 // (the couple, to each other)
+  if(q.hold === 'tub'){ P.lift = [0.24, 0.28 + 0.06*w]; P.bend = [1.2, 1.25]; P.hold = picHold(s).tub; return; }
+  P.lift = [0.12, 0.14]; P.bend = [0.5, 0.55];
+}
+/* drawn up on their step of the rake (q.z), sat, facing the screen */
+function pcaDrawState(s, m, now, q){ const o = PCA_AUD.find(p => p.id === s.id); if(o){ q.z = o.z; q.moving = false; q.th = Math.PI; } }
+walkinStaff(PCA_IN.name, PCA_AUD.map(q => ({ id: q.id, role: 'audience', seed: q.seed, lookFn: () => streetLook(q.seed, { adult: true, aid: 'none' }),
+  posts: [[q.a, q.b, Math.PI, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: PCA_IN.x0 + q.a, y: PCA_IN.y0 + q.b, th: Math.PI, moving: false }) })));
+walkinLife(PCA_IN.name, { keep: [[0, 698, 0, 150]], looks: [], pose: pcaPose, drawState: pcaDrawState });
 /* ==================== THE FLATS FIRE STATION, WALK-IN (wi-the-flats-fire-station; the room: the LIB entry 'The Flats Fire Station Interior') ====================
    The Flats' fire station on block 1,6's EAST edge, its north end on the street corner (its front faces east, to the camera): three appliance
    bays, the crew door in the drill tower's bay. A tall civic building's walk-in is its ground-floor public room, and a fire station's is its
@@ -63037,48 +63117,121 @@ function walkinRoom(items, R){
    frame round the light, the light a pale tint), seen through the gap only (clipped to it on the wall's face, face), and behind them the way
    through (D11: the threshold, the vestibule's wall, the house's dark at the far end with the backs of the rows in the stage's light); from
    the auditorium they are a half door cut to the near wall (D13: top LH, no glass under it) */
-function sphStallsItems(items, M, B, top, face, foyer){
-  const half = SPH_STALLS.half, A0 = M - half, A1 = M + half, LB = B + 2;
-  const burg = '#7c2038', burgD = '#5a1628', burgL = '#9a3048', gold = '#c9a24a', goldD = '#a8862e';
+function sphStallsItems(items, M, B, top, face, foyer){ roomLinkDoorItems(items, SPH_STALLS_KIT, M, B, top, face, foyer); }
+/* THE ROOM-TO-ROOM DOOR KIT (door.link: a pair of leaves between two rooms of one building, one door system drawn in both -- the Playhouse's
+   stalls doors first, the Picture House's screen doors). roomLinkDoorItems(items, kit, M, B, top, face, far): a pair, kit.sys.half each, hung
+   on the wall's NORTH face (B, in the room's frame) at the jambs of the gap a M - half .. M + half, swinging north as kit.u() (0 shut .. 1
+   open, eased) says. Each leaf its own item at its own side of the doorway (doors D12), live (fx.kit), cached shut and open. far: the room
+   that sees the door in its far (north) wall -- full height (top), a vision panel of glass in each leaf (D17: a frame round the light, the
+   light a pale tint), seen through the gap only (clipped to it on the wall's face, face), and behind them the way through (kit.through(A0,
+   A1, B, face, top), drawn clipped to the opening: D11); else the room that sees it in its near (south) wall: a half door cut to the wall
+   (D13: top LH, no glass under it). kit.col: the leaves' { leaf, leafD, leafL, trim, trimD, sill } */
+const SPH_STALLS_KIT = { sys: SPH_STALLS, u: () => sphStallsU(),
+  col: { leaf: '#7c2038', leafD: '#5a1628', leafL: '#9a3048', trim: '#c9a24a', trimD: '#a8862e', sill: '#3a1018' },
+  /* (from the foyer: the threshold, the vestibule's wall, the house's dark at the far end with the backs of the rows in the stage's light) */
+  through: (A0, A1, B, face, top) => {
+    const BF = B - 120;
+    T(A0 - 60, A1 + 60, BF, face, 0, '#3e1220');                                                   // the carpet on through, darker
+    F(A0 - 60, A1 + 60, 0, top + 60, '#16101a', null, 0, BF);                                       // the house's dark at the far end
+    F(A0 - 60, A1 + 60, 92, 150, 'rgba(255,196,120,.16)', null, 0, BF + 0.2);                        // the stage's light, over the rows
+    for(let a = A0 - 56, i = 0; a < A1 + 56; a += 21, i++){ F(a, a + 17, 30, 66, i % 2 ? '#4a1826' : '#521a2a', null, 0, BF + 0.4); F(a, a + 17, 64, 68, '#5a3020', null, 0, BF + 0.5); }   // (the backs of the last row)
+    S(A0, BF, B, 0, top + 60, '#2a1c22');                                                          // the vestibule's west wall
+    T(A0, A1, B, face, 0.3, '#6a1a2e');                                                            // the threshold, in the wall
+  } };
+function roomLinkDoorItems(items, kit, M, B, top, face, far){
+  const half = kit.sys.half, A0 = M - half, A1 = M + half, LB = B + 2, C = kit.col;
   const opening = () => [P(A0, face, 0), P(A1, face, 0), P(A1, face, top), P(A0, face, top)];
-  if(foyer) items.push({ a: A0, b: B - 100, z: 0, solids: [], draw: () => {
+  if(far && kit.through) items.push({ a: A0, b: B - 100, z: 0, solids: [], draw: () => {
     ctx.save(); poly(opening()); ctx.clip();
-    try {
-      const BF = B - 120;
-      T(A0 - 60, A1 + 60, BF, face, 0, '#3e1220');                                                   // the carpet on through, darker
-      F(A0 - 60, A1 + 60, 0, top + 60, '#16101a', null, 0, BF);                                       // the house's dark at the far end
-      F(A0 - 60, A1 + 60, 92, 150, 'rgba(255,196,120,.16)', null, 0, BF + 0.2);                        // the stage's light, over the rows
-      for(let a = A0 - 56, i = 0; a < A1 + 56; a += 21, i++){ F(a, a + 17, 30, 66, i % 2 ? '#4a1826' : '#521a2a', null, 0, BF + 0.4); F(a, a + 17, 64, 68, '#5a3020', null, 0, BF + 0.5); }   // (the backs of the last row)
-      S(A0, BF, B, 0, top + 60, '#2a1c22');                                                          // the vestibule's west wall
-      T(A0, A1, B, face, 0.3, '#6a1a2e');                                                            // the threshold, in the wall
-    } finally { ctx.restore(); }
+    try { kit.through(A0, A1, B, face, top); } finally { ctx.restore(); }
   } });
   const leaf = (ha, sg, u) => {
     const L = half, t = u*Math.PI/2*0.92, ea = ha + sg*L*Math.cos(t), eb = LB - L*Math.sin(t);
     const at = (x, z) => P(ha + (ea - ha)*x/L, LB + (eb - LB)*x/L, z), rect = (u0, u1, z0, z1, col) => poly([at(u0, z0), at(u1, z0), at(u1, z1), at(u0, z1)], col);
-    if(foyer){ ctx.save(); poly(opening()); ctx.clip(); }
+    if(far){ ctx.save(); poly(opening()); ctx.clip(); }
     try {
       const holes = top > 120 ? [[L/2 - 8, L/2 + 8, top*0.6, top*0.84]] : [];
       for(const h of holes) rect(h[0], h[1], h[2], h[3], 'rgba(176,206,218,.32)');                  // the vision panel's glass (what is behind shows through)
-      shopDoorRing(rect, 0, L, 0, top, holes, burgD);                                                // the leaf's edge, round its light
-      shopDoorRing(rect, 4, L - 4, 6, top - 6, holes.map(h => [h[0] - 3, h[1] + 3, h[2] - 3, h[3] + 3]), u > 0.5 ? burg : burgL);   // its padded face
-      for(const h of holes) shopDoorRing(rect, h[0] - 3, h[1] + 3, h[2] - 3, h[3] + 3, [h], gold);    // the light's brass frame
+      shopDoorRing(rect, 0, L, 0, top, holes, C.leafD);                                              // the leaf's edge, round its light
+      shopDoorRing(rect, 4, L - 4, 6, top - 6, holes.map(h => [h[0] - 3, h[1] + 3, h[2] - 3, h[3] + 3]), u > 0.5 ? C.leaf : C.leafL);   // its padded face
+      for(const h of holes) shopDoorRing(rect, h[0] - 3, h[1] + 3, h[2] - 3, h[3] + 3, [h], C.trim);  // the light's brass frame
       for(let z = 20; z < top - 10; z += 22) for(let x = 9; x < L - 5; x += 11){
         if(holes.some(h => x > h[0] - 6 && x < h[1] + 6 && z > h[2] - 6 && z < h[3] + 6)) continue;
-        rect(x - 1, x + 1, z - 1, z + 1, goldD); }                                                   // its studs
-      if(top > 120) rect(L - 11, L - 5, top*0.4, top*0.55, gold);                                    // the push plate, by the meeting stile
-      else rect(0, L, top - 3, top, burgL);                                                          // (the half door's cut top)
-      rect(0, L, 0, 1.2, '#3a1018');
-    } finally { if(foyer) ctx.restore(); }
+        rect(x - 1, x + 1, z - 1, z + 1, C.trimD); }                                                 // its studs
+      if(top > 120) rect(L - 11, L - 5, top*0.4, top*0.55, C.trim);                                  // the push plate, by the meeting stile
+      else rect(0, L, top - 3, top, C.leafL);                                                        // (the half door's cut top)
+      rect(0, L, 0, 1.2, C.sill);
+    } finally { if(far) ctx.restore(); }
   };
   for(const side of [-1, 1]){
     const ha = side < 0 ? A0 : A1;
-    /* (keyed at its own side: from the foyer the west leaf just after the wall's piece with the gap's west jamb, the east one back past the
-       wall, before him in the doorway; from inside, either side of the doorway on the room's side) */
-    const k = foyer ? (side < 0 ? [A0 + 2, LB] : [A1 - 2, B - 50]) : [side < 0 ? A0 + 2 : A1 - 2, B - 26];
+    /* (keyed at its own side: from the far side the west leaf just after the wall's piece with the gap's west jamb, the east one back past the
+       wall, before him in the doorway; from the near side, either side of the doorway on the room's side) */
+    const k = far ? (side < 0 ? [A0 + 2, LB] : [A1 - 2, B - 50]) : [side < 0 ? A0 + 2 : A1 - 2, B - 26];
     items.push({ a: k[0], b: k[1], z: 0, solids: [], draw: () => {},
-      fx: { kit: () => leaf(ha, -side, sphStallsU()), state: () => { const u = sphStallsU(); return u <= 0.001 ? 's' : u >= 0.999 ? 'o' : null; } } });
+      fx: { kit: () => leaf(ha, -side, kit.u()), state: () => { const u = kit.u(); return u <= 0.001 ? 's' : u >= 0.999 ? 'o' : null; } } });
   }
+}
+/* (THE PICTURE HOUSE'S SCREEN DOORS, cb-picture-house-screen: PIC_SCREEN_DOORS, the kit's pair between its foyer and its auditorium) */
+/* the door kit's pair in the picture house's red and gold; seen from the auditorium, through them, the foyer: its patterned carpet, the
+   teal wall far off over its red dado, its light */
+const PIC_SCREEN_KIT = { sys: PIC_SCREEN_DOORS, u: () => picScreenDoorsU(),
+  col: { leaf: '#8a2a30', leafD: '#6a1f24', leafL: '#a8383e', trim: '#e8b23a', trimD: '#b88a24', sill: '#3a1418' },
+  through: (A0, A1, B, face, top) => {
+    const BF = B - 170;
+    T(A0 - 60, A1 + 60, BF, face, 0, '#6e1f2a');                                                   // the foyer's carpet on through
+    for(let a = A0 - 30; a < A1 + 40; a += 60) for(let b = BF + 30; b < B; b += 60){ poly([P(a, b - 14, 0.1), P(a + 14, b, 0.1), P(a, b + 14, 0.1), P(a - 14, b, 0.1)], '#5e1a24'); poly([P(a, b - 3, 0.2), P(a + 3, b, 0.2), P(a, b + 3, 0.2), P(a - 3, b, 0.2)], '#b8902e'); }
+    F(A0 - 60, A1 + 60, 0, top + 60, '#24566a', null, 0, BF);                                       // its far wall, teal
+    F(A0 - 60, A1 + 60, 0, 96, '#8a2a30', null, 0, BF + 0.2); F(A0 - 60, A1 + 60, 96, 102, '#e8b23a', null, 0, BF + 0.3);   // (its red dado, the gold rail)
+    F(A0 - 60, A1 + 60, 0, top + 60, 'rgba(255,232,180,.12)', null, 0, BF + 0.4);                   // the foyer's light
+    S(A0, BF, B, 0, top + 60, '#3a2026');                                                          // the vestibule's west wall
+    T(A0, A1, B, face, 0.3, '#5a1a22');                                                            // the threshold, in the wall
+  } };
+/* THE PICTURE (the film's live part, its own small item over the screen: everything else in the room is cached). The week's picture, SURF'S
+   UP, on a loop of three shots: the ride (a wave rolling in, its curl and spray, the surfer on it crossing the screen), the beach at sundown
+   (the sun going down behind the palms, the sea glittering), the title (the house's teal, a gold wave and its sun). In the screen's plane
+   (a: its face), b along it, z up; the lamp's flicker over it */
+function picFilm(t, a, b0, b1, z0, z1){
+  const L = b1 - b0, Hh = z1 - z0, T0 = t % 15000, bb = u => b0 + L*u, zz = v => z0 + Hh*v;
+  const rect = (u0, u1, v0, v1, c) => S(a, bb(u0), bb(u1), zz(v0), zz(v1), c);
+  const shape = (pts, c) => poly(pts.map(([u, v]) => P(a + 0.05, bb(u), zz(v))), c);
+  if(T0 < 7000){
+    const k = T0/7000;
+    rect(0, 1, 0.62, 1, '#7ec4e0'); rect(0, 1, 0.48, 0.62, '#a8dcec'); rect(0, 1, 0, 0.48, '#2a7aa0');
+    shape([[0.80, 0.9], [0.86, 0.84], [0.80, 0.78], [0.74, 0.84]], '#fff4c0');                       // the sun
+    /* the wave rolling in: its face, the curl over, the foam along its lip, moving across */
+    const sh = (k*0.3) % 0.3, crest = [];
+    for(let i = 0; i <= 12; i++){ const u = i/12; crest.push([u, 0.30 + 0.14*Math.sin(u*6.2 + k*5) + 0.18*Math.max(0, 1 - Math.abs(u - 0.35 - sh)*3)]); }
+    shape([[0, 0]].concat(crest).concat([[1, 0]]), '#1f5f86');
+    shape(crest.map(([u, v]) => [u, v]).concat(crest.slice().reverse().map(([u, v]) => [u, v - 0.04])), '#e8f4f6');
+    for(let i = 0; i < 6; i++){ const u = (i*0.17 + k*0.5) % 1; shape([[u, 0.12], [u + 0.05, 0.12], [u + 0.04, 0.135], [u + 0.01, 0.135]], '#6aaed0'); }
+    /* the surfer, crossing it: the board, the legs, the body, the arms out */
+    const su = 0.1 + 0.75*k, sv = 0.34 + 0.12*Math.max(0, 1 - Math.abs(su - 0.35 - sh)*3) + 0.02*Math.sin(t*0.008);
+    shape([[su - 0.05, sv], [su + 0.05, sv + 0.01], [su + 0.04, sv + 0.025], [su - 0.05, sv + 0.015]], '#f2c43a');
+    shape([[su - 0.012, sv + 0.02], [su + 0.012, sv + 0.02], [su + 0.006, sv + 0.13], [su - 0.006, sv + 0.13]], '#2a2a2e');
+    shape([[su - 0.04, sv + 0.13], [su + 0.04, sv + 0.15], [su + 0.04, sv + 0.16], [su - 0.04, sv + 0.14]], '#e0a070');
+    shape([[su - 0.008, sv + 0.13], [su + 0.008, sv + 0.13], [su + 0.008, sv + 0.2], [su - 0.008, sv + 0.2]], '#c8323a');
+    shape([[su - 0.01, sv + 0.2], [su + 0.01, sv + 0.2], [su + 0.01, sv + 0.23], [su - 0.01, sv + 0.23]], '#e0a070');
+  } else if(T0 < 12000){
+    const k = (T0 - 7000)/5000;
+    rect(0, 1, 0.7, 1, '#4e5590'); rect(0, 1, 0.52, 0.7, '#a8648c'); rect(0, 1, 0.42, 0.52, '#e48e5e'); rect(0, 1, 0.36, 0.42, '#f6c070');
+    const sv = 0.44 - 0.1*k; shape([[0.58, sv - 0.07], [0.65, sv], [0.58, sv + 0.07], [0.51, sv]], '#ffe08a');                   // the sun going down
+    rect(0, 1, 0, 0.36, '#2a5a7a');
+    for(let i = 0; i < 9; i++){ const u = 0.5 + 0.12*Math.sin(i*2.1 + t*0.004), v = 0.06 + i*0.033; rect(u, u + 0.06, v, v + 0.008, 'rgba(255,214,140,.8)'); }   // its road on the sea, glittering
+    rect(0, 0.4, 0, 0.1, '#c8a870');                                                                 // the sand
+    for(const [pu, ph] of [[0.12, 0.62], [0.26, 0.5]]){ shape([[pu - 0.008, 0.08], [pu + 0.008, 0.08], [pu + 0.02, ph], [pu + 0.008, ph]], '#1c1414');
+      for(const [du, dv] of [[-0.1, -0.08], [-0.06, 0.03], [0.02, 0.06], [0.09, 0.02], [0.11, -0.07]]) shape([[pu + 0.014, ph], [pu + 0.014 + du*0.5, ph + dv*0.5 + 0.03], [pu + 0.014 + du, ph + dv], [pu + 0.014 + du*0.6, ph + dv*0.4 - 0.01]], '#1c1414'); }
+  } else {
+    const k = (T0 - 12000)/3000;
+    rect(0, 1, 0, 1, '#1f4a5e');
+    shape([[0.62, 0.62], [0.7, 0.7], [0.62, 0.78], [0.54, 0.7]], '#f2c43a');                        // its sun
+    const pts = []; for(let i = 0; i <= 16; i++){ const u = 0.18 + 0.64*i/16; pts.push([u, 0.42 + 0.14*Math.sin(i/16*Math.PI*2 + k*2)]); }
+    shape([[0.18, 0.26]].concat(pts).concat([[0.82, 0.26]]), '#e8b23a');                              // a gold wave
+    rect(0.18, 0.82, 0.22, 0.26, '#e8b23a');
+    for(let i = 0; i < 7; i++) rect(0.24 + i*0.08, 0.29 + i*0.08, 0.1, 0.16, '#f6f4ee');            // (its title's letters, a line of them)
+  }
+  const fl = 0.04 + 0.03*Math.sin(t*0.031)*Math.sin(t*0.017);
+  rect(0, 1, 0, 1, 'rgba(255,250,230,' + fl.toFixed(3) + ')');                                       // the lamp's flicker
 }
 /* THE SOAPBOX KART (the kit's: the derby's karts at Tidewater Green and the Tidewater Kart Works' -- one kart, never a
    lookalike; it was the park entry's own). A ROUND WHEEL (Sir: "the wheels on the cars are no good they arent even
@@ -82115,7 +82268,8 @@ function houseCanopy(fn){
      Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
        the north wall   THE CANDY COUNTER'S BACK BAR (a 40..600): the drinks fountain, the hot-dog roller under its glass, the cheese warmer,
                         the cups, a pretzel case and the stacked tubs, under three lit menu boxes; THE DOOR (a 651..755), EXIT over it
-       a 640..770       the door's lane, door to south wall, clear
+       a 640..770       the door's lane, door to south wall, clear -- on through the SCREEN DOORS in the south wall to the auditorium
+                        (cb-picture-house-screen: the room-to-room door kit's pair, a half door from in here)
        the north-west   THE CANDY COUNTER (a 60..580, b 120..166, 92): a glass case of sweets in boxes under a walnut top, the popcorn machine on
                         its west end, the straws and a jar of liquorice, Gloria's till at its east end -- each its own piece; Sal between it
                         and the back bar
@@ -82196,7 +82350,12 @@ function houseCanopy(fn){
         for(const [c0, c1, col] of [[60, 140, '#c8443a'], [604, 684, '#3b6e75']]){ S(0.4, c0 - 4, c1 + 4, 116, 252, goldD); S(0.45, c0, c1, 120, 248, col);
           S(0.5, c0 + 8, c1 - 8, 212, 236, cream); S(0.5, c0 + 14, c1 - 14, 140, 196, shade(col, 0.7)); }
       },
-      low: [shade(extW, 1.25), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#3a6a7e' });
+      low: [shade(extW, 1.25), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#3a6a7e',
+      /* (THE SCREEN DOORS in the south wall, in line with the street door, through to the auditorium -- cb-picture-house-screen: the door kit's
+         pair, PIC_SCREEN_DOORS, a half door cut to the near wall from in here, swung north into the foyer) */
+      gapsS: [[door.at - PIC_SCREEN_DOORS.half, door.at + PIC_SCREEN_DOORS.half]] });
+    roomLinkDoorItems(items, PIC_SCREEN_KIT, door.at, D, LH, D + 30, false);
+    items.push({ a: door.at, b: D - 6, z: 0, solids: [], draw: () => T(door.at - PIC_SCREEN_DOORS.half, door.at + PIC_SCREEN_DOORS.half, D - 0.5, D + 31, 0.5, '#5e1a24') });   // (the carpet on through them)
 
     /* ---- THE BACK BAR on the north wall (a 40..600, 90): a walnut cabinet on its plinth, its doors' lines to the room, a cream top; on it, left to
        right, each back to front: the drinks fountain, the hot-dog roller under its glass, the cheese warmer, the cups and lids, a pretzel case,
@@ -82337,6 +82496,152 @@ function houseCanopy(fn){
 
     /* (its door is the shop's: the door kit's pair, from in here the away door's -- whole, in its full-height wall, swung live) */
     walkinStaffSolids(items, PIC_IN.name);
+    depthSort(items);
+  }
+},
+
+{
+  /* INSIDE THE SEABREEZE PICTURE HOUSE: THE AUDITORIUM AND SCREEN (PCA_IN, cb-picture-house-screen; the walk-in kit's walls, walkinRoom, its
+     one door the screen doors in its north wall -- through them, the foyer: door.link). Frame a east, b south, z up, world units. A custom
+     build, in zones:
+       the west wall  THE SCREEN (b 150..650, z 84..268) in its black masking, the house curtain drawn back either side in folds under a swagged
+                      valance; the picture on it is its own live item (picFilm); a low stage under it (a 0..40, 22)
+       a 40..149      the front cross-aisle
+       a 149..583     THE RAKE: seven rows of red velvet seats (b 160..680) facing the screen, the front one on the floor and each after it a step
+                      of 9 up (rows at a 160 + 62k): each row three runs of a seat a piece (runPiece along b) -- its step, the seats (the
+                      cushions and the arms between, the north end's standard), the backs and their caps (the south end's standard, its
+                      number) -- so whoever sits in it sorts between the seat and the back (the seat kit's way, chairPieces)
+       b 0..150       the north aisle from the screen doors to the front; a 583..698 the rear aisle behind the rake
+       the south-east THE PROJECTION BOX up on its four posts (z 226..280) over the rear aisle's south end, its port toward the screen; THE BEAM
+                      from it across the house to the screen, a haze in stretches of 50 along a (each its own piece at the beam's south
+                      edge there, a slice of the cone)
+     Heights: the steps 9 a row, the seats' backs 86 over their step, the walls 340 */
+  name:'Seabreeze Picture House Auditorium', xh: 340, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 698, dd: 790,
+  head:'Inside the Seabreeze Picture House: the auditorium -- the screen with the week\'s picture running, seven raked rows of red seats, the projection box and its beam',
+  tags:['interior','pocket','cinema','picture house','auditorium','screen','film','projector','beam','seats','rake'],
+  desc:'The picture house\'s auditorium behind its foyer: teal walls over a red dado under a gold rail, deco sconces, a dark red carpet; the screen in its black masking on the west wall, the red house curtain drawn back either side under a swagged valance, the week\'s picture -- SURF\'S UP -- running on it; seven rows of red velvet seats on a rake rising away from it, walnut arms and standards; the projection box up on its posts at the back, its beam across the house to the screen.',
+  draw(p){
+    const pl = (typeof PCA_PLAN !== 'undefined' && PCA_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 698, D = (pl && pl.D) || 790, H = PCA_IN.H, LH = PCA_IN.LH, DZ = PIC_SCREEN_DOORS.h;
+    const door = (pl && pl.door) || { side: 'n', at: 561.6, half: 52 };
+    const teal = '#24566a', tealD = '#1a4252', gold = '#e8b23a', goldD = '#b88a24', goldL = '#f4cc62', red = '#8a2a30', redD = '#6a1f24', redL = '#a8383e';
+    const vel = '#a02a34', velL = '#b8343e', velD = '#7a1e26', wal = '#5a3424', walD = '#46281a', walL = '#6e4430', blk = '#141216', blkD = '#0e0c10';
+    const carpet = '#4a161c', carpetL = '#5a1c24', stepT = '#52181f', stepF = '#3a1016', stepS = '#300e12';
+    const extW = '#1f4a5e', extT = '#e8b23a';                                                         // (the house's own walls, outside: W4)
+    const [SB0, SB1] = PCA_IN.SB, SW = PCA_IN.SEAT, NR = PCA_IN.ROWS, RA = PCA_IN.ra, RZ = PCA_IN.rz, NS = Math.round((SB1 - SB0)/SW);
+    const [C0, C1, CZ0, CZ1] = PCA_IN.SCR, SA = PCA_IN.STAGE, RR = RA(NR - 1) + 51;              // (the screen; the stage's front; the rake's back)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+
+    /* ---- THE FLOOR: the house's dark red carpet, its aisles a shade lighter (all with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, carpet);
+    T(0, W, 0, SB0 - 10, 0.1, carpetL); T(SA, RA(0) - 11, 0, D, 0.1, carpetL); T(RR, W, 0, D, 0.1, carpetL); T(0, W, SB1 + 10, D, 0.1, carpetL);
+    T(SA, 150, C0, C1, 0.15, 'rgba(180,214,236,.07)');                                                 // (the screen's light on the floor before it)
+
+    /* ---- THE WALLS (the kit's): the north wall full height with the screen doors in it (its gap the door's, to the leaves' head); the west the
+       screen's; the near walls' outer faces the house's own deep blue (W4) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, teal, null, 0, 0);
+        F(-30, W + 30, 0, 96, red, null, 0, 0.15); F(-30, W + 30, 96, 102, gold, null, 0, 0.2); F(-30, W + 30, 0, 8, redD, null, 0, 0.2);
+        F(-30, W + 30, H - 16, H, gold, null, 0, 0.3); F(-30, W + 30, H - 22, H - 16, goldD, null, 0, 0.35);
+        /* deco sconces, a fan of gold over a lit shell, their glow on the wall first */
+        for(const a of [150, 330]){ F(a - 34, a + 34, 150, 250, 'rgba(255,214,150,.10)', null, 0, 0.3); F(a - 3, a + 3, 160, 196, goldD, null, 0, 0.4);
+          poly([P(a - 16, 0.45, 196), P(a + 16, 0.45, 196), P(a + 10, 0.45, 222), P(a - 10, 0.45, 222)], '#f6e2b0'); F(a - 16, a + 16, 194, 197, gold, null, 0, 0.5); }
+        /* the doors' surround, gold; EXIT lit green over them */
+        F(door.at - door.half - 6, door.at - door.half, 0, DZ + 6, goldD, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 6, 0, DZ + 6, goldD, null, 0, 0.35);
+        F(door.at - door.half - 6, door.at + door.half + 6, DZ, DZ + 6, goldD, null, 0, 0.35);
+        F(door.at - 28, door.at + 28, DZ + 26, DZ + 50, '#1c2a20', null, 0, 0.4); blockWordIn('EXIT', door.at - 22, door.at + 22, DZ + 30, DZ + 46, 0.5, '#5af08a', null, 4);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(teal, 0.92));
+        S(0.15, -30, D + 30, 0, 96, shade(red, 0.92)); S(0.2, -30, D + 30, 96, 102, shade(gold, 0.92)); S(0.2, -30, D + 30, 0, 8, shade(redD, 0.92));
+        S(0.3, -30, D + 30, H - 16, H, shade(gold, 0.92)); S(0.35, -30, D + 30, H - 22, H - 16, shade(goldD, 0.92));
+        /* THE SCREEN in its black masking (the picture is its own live item over it) */
+        S(0.4, C0 - 30, C1 + 30, CZ0 - 20, CZ1 + 18, blk); S(0.5, C0, C1, CZ0, CZ1, '#e4e8ea');
+        /* THE HOUSE CURTAIN drawn back either side of it, in folds, its gold tie-backs; the valance over in swags, a gold fringe */
+        for(const [e, dir] of [[C0 - 26, -1], [C1 + 26, 1]]){
+          for(let i = 0; i < 8; i++){ const f0 = e + dir*i*11, f1 = e + dir*(i + 1)*11; S(0.6, Math.min(f0, f1), Math.max(f0, f1), 22, CZ1 + 34, [red, redL, red, redD][i % 4]); }
+          S(0.7, Math.min(e, e + dir*90), Math.max(e, e + dir*90), 128, 136, gold); }
+        S(0.6, C0 - 120, C1 + 120, CZ1 + 26, CZ1 + 52, red);
+        for(let k = 0; k < 8; k++){ const b0 = C0 - 120 + k*(C1 - C0 + 240)/8, w = (C1 - C0 + 240)/8, pts = [];
+          for(let i = 0; i <= 10; i++){ const u = i/10; pts.push(P(0.7, b0 + w*u, CZ1 + 26 - 14*Math.sin(Math.PI*u))); }
+          pts.push(P(0.7, b0 + w, CZ1 + 30), P(0.7, b0, CZ1 + 30)); poly(pts, k % 2 ? redL : red);
+          for(let i = 1; i < 10; i += 2){ const u = i/10; S(0.8, b0 + w*u - 1.2, b0 + w*u + 1.2, CZ1 + 20 - 14*Math.sin(Math.PI*u), CZ1 + 26 - 14*Math.sin(Math.PI*u), goldL); } }
+        /* deco sconces either side, clear of the curtain */
+        for(const b of [40, 750]){ S(0.3, b - 30, b + 30, 150, 250, 'rgba(255,214,150,.10)'); S(0.4, b - 3, b + 3, 160, 196, goldD); S(0.45, b - 14, b + 14, 196, 220, '#f6e2b0'); S(0.5, b - 14, b + 14, 194, 197, gold); }
+      },
+      low: [shade(extW, 1.25), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#3a6a7e' });
+    /* (the screen doors, from in here: the door kit's pair full height in the far wall, the foyer through them -- one system with the foyer's) */
+    roomLinkDoorItems(items, PIC_SCREEN_KIT, door.at, -30, DZ, 0, true);
+
+    /* ---- THE PICTURE on the screen: its own small live item, just after the west wall (picFilm) ---- */
+    items.push({ a: 1, b: 600, z: 0, solids: [], draw: () => {}, fx: { state: () => null, kit: t => {
+      ctx.save(); poly([P(0.9, C0, CZ0), P(0.9, C1, CZ0), P(0.9, C1, CZ1), P(0.9, C0, CZ1)]); ctx.clip();
+      try { picFilm(t, 0.9, C0, C1, CZ0, CZ1); } finally { ctx.restore(); } } } });
+
+    /* ---- THE STAGE under the screen (22): black, a gold nosing; in runs along b keyed at each stretch's north end (against the far wall) ---- */
+    runPiece(items, 0, SA, SB0 - 10, SB1 + 10, 22, (s0, s1) => [solid(0, SA, s0, s1, 22, 'stage')], () => {
+      box(0, SA, SB0 - 10, SB1 + 10, 0, 22, '#2a2226', blk, '#1c181c'); T(SA - 3, SA, SB0 - 10, SB1 + 10, 22.1, goldD);
+    }, { alongB: true, keyStart: true, run: 50 });
+
+    /* ---- THE RAKE: each row's step (from the second on), then its seats, then their backs -- three runs of a seat a piece along b, the step
+       keyed at its west edge, the seats a hair into the row, the backs behind the sitter (whoever sits in it, a + 13, comes between) ---- */
+    const step = k => { const a0 = RA(k) - 11, a1 = RA(k) + 51, z = RZ(k);
+      box(a0, a1, SB0 - 10, SB1 + 10, 0, z, stepT, stepF, stepS); T(a0, a0 + 3, SB0 - 10, SB1 + 10, z + 0.1, goldD);
+      F(a0 + 8, a0 + 14, z - 7, z - 4, '#ffd86a', null, 0, SB1 + 10.1);                            // its aisle light
+      if(k === NR - 1){ for(let b = SB0 - 6; b <= SB1 + 6; b += 96) tube(a1 - 4, b, z, a1 - 4, b, z + 34, 1.4, goldD);   // (the rake's back: a brass rail)
+        tube(a1 - 4, SB0 - 8, z + 34, a1 - 4, SB1 + 8, z + 34, 1.8, gold); } };
+    const seats = k => { const a = RA(k), z = RZ(k);
+      box(a, a + 38, SB0 - 4, SB0, z, z + 62, walL, wal, walD);                                         // the north end's standard
+      for(let i = 0; i < NS; i++){ const b0 = SB0 + i*SW, b1 = b0 + SW;
+        box(a + 11, a + 21, b0 + 13, b1 - 13, z, z + 30, '#2a2226', '#1c181c', '#141014');               // its foot
+        box(a + 4, a + 26, b0 + 2.5, b1 - 2.5, z + 30, z + 40, velL, vel, velD);                         // the seat, down
+        if(i < NS - 1){ box(a + 8, a + 12, b1 - 2, b1 + 2, z, z + 50, walL, wal, walD); box(a + 6, a + 28, b1 - 2.5, b1 + 2.5, z + 50, z + 54, walL, wal, walD); } } };   // (the arm between: its post, its rest)
+    const backs = k => { const a = RA(k), z = RZ(k);
+      for(let i = 0; i < NS; i++){ const b0 = SB0 + i*SW, b1 = b0 + SW;
+        box(a + 28, a + 36, b0 + 1.5, b1 - 1.5, z + 26, z + 82, velL, vel, velD); box(a + 27, a + 37, b0 + 1, b1 - 1, z + 82, z + 86, walL, wal, walD); }
+      box(a, a + 38, SB1, SB1 + 4, z, z + 62, walL, wal, walD); F(a + 14, a + 26, z + 40, z + 50, gold, null, 0, SB1 + 4.1); };   // the south end's standard, its brass plate
+    for(let k = 0; k < NR; k++){ const a = RA(k), z = RZ(k), end = (s0, s1) => [s0 <= SB0 + 1 ? SB0 - 10 : s0, s1 >= SB1 - 1 ? SB1 + 10 : s1];
+      if(k) runPiece(items, a - 11, a + 51, SB0, SB1, k === NR - 1 ? z + 36 : z, (s0, s1) => { const [e0, e1] = end(s0, s1); return [solid(a - 11, a + 51, e0, e1, z, 'step')]; }, () => step(k),
+        { alongB: true, run: SW, extra: { a: a - 11 } });
+      runPiece(items, a, a + 38, SB0, SB1, z + 62, (s0, s1) => { const [e0, e1] = end(s0, s1); return [solid(a, a + 38, e0, e1, z + 86, 'seats')]; }, () => seats(k),
+        { alongB: true, run: SW, extra: { a: a + 4 } });
+      runPiece(items, a + 26, a + 38, SB0, SB1, z + 86, null, () => backs(k), { alongB: true, run: SW, extra: { a: a + 30 } }); }
+
+    /* ---- THE PROJECTION BOX up on its posts over the rear aisle's south end: the posts under it, then the box (walnut, a lit window to the
+       projector on its near face, a gold band) ---- */
+    { const [A0, A1, B0, B1, Z0, Z1] = PCA_IN.BOX, posts = [[A0 + 5, B0 + 5], [A0 + 5, B1 - 5], [A1 - 5, B0 + 5], [A1 - 5, B1 - 5]].sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+      const post = ([a, b]) => box(a - 3, a + 3, b - 3, b + 3, 0, Z0, '#3a3e44', '#2e3238', '#24282c');
+      items.push({ a: (A0 + A1)/2, b: (B0 + B1)/2, z: 0, solids: posts.map(([a, b]) => ({ name: 'post', c: [a, b], r: 6, h: Z0 })), draw: () => {
+        for(const q of posts) post(q);                                                                   // (its posts, under it: before it)
+        box(A0, A1, B0, B1, Z0, Z1, walL, wal, walD);
+        F(A0, A1, Z1 - 14, Z1 - 10, gold, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, Z1 - 14, Z1 - 10, gold);
+        F(A0 + 6, A0 + 26, Z0 + 18, Z0 + 38, '#1a1614', null, 0, B1 + 0.2); F(A0 + 8, A0 + 24, Z0 + 20, Z0 + 36, '#f2c870', null, 0, B1 + 0.3);   // its window, the lamp's light in it
+        S(A1 + 0.2, B0 + 24, B1 - 24, Z0 + 6, Z0 + 46, walD);                                         // (its hatch, from the building behind)
+        } });
+    }
+
+    /* ---- THE BEAM from the box's port to the screen: a cone of haze, in stretches of 50 along a -- each the slice of the cone between its two
+       ends, its corners' hull filled faint, keyed at its south edge there, so the west wall under its end is painted first (no clip: a slice seen through the one before it is denser, as
+       haze is). The port's glow at its apex, with the first ---- */
+    { const [PA, PB, PZ] = PCA_IN.PORT, AE = 2, n = Math.ceil((PA - AE)/50);
+      const cut = a => { const u = (PA - a)/(PA - AE); return [PB + (C0 - PB)*u, PB + (C1 - PB)*u, PZ + (CZ0 + 6 - PZ)*u, PZ + (CZ1 - 6 - PZ)*u]; };
+      const hullFill = (pts3, col) => { const pts = pts3.map(([a, b, z]) => P(a, b, z)).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, p, q) => (p.x - o.x)*(q.y - o.y) - (p.y - o.y)*(q.x - o.x), lo = [], hi = [];
+        for(const p of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+        for(let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+        lo.pop(); hi.pop(); poly(lo.concat(hi), col); };
+      for(let k = 0; k < n; k++){ const s0 = AE + (PA - AE)*k/n, s1 = AE + (PA - AE)*(k + 1)/n, c0 = cut(s0), c1 = cut(s1), am = (s0 + s1)/2;
+        const corners = (a, c, sh) => { const bm = (c[0] + c[1])/2, zm = (c[2] + c[3])/2; return [[c[0], c[2]], [c[1], c[2]], [c[1], c[3]], [c[0], c[3]]].map(([b, z]) => [a, bm + (b - bm)*sh, zm + (z - zm)*sh]); };
+        items.push({ a: am, b: Math.max(c0[1], c1[1]), z: 0, solids: [], draw: () => {
+          hullFill(corners(s0, c0, 1).concat(corners(s1, c1, 1)), 'rgba(255,246,214,.035)');
+          hullFill(corners(s0, c0, 0.45).concat(corners(s1, c1, 0.45)), 'rgba(255,248,226,.045)');
+          if(k === n - 1){ ball(PA - 2, PB, PZ, 7, 'rgba(255,240,200,.35)'); ball(PA - 1, PB, PZ, 3.4, '#fff8e0'); } } });
+      }
+    }
+    walkinStaffSolids(items, PCA_IN.name);
     depthSort(items);
   }
 },

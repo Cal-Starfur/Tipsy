@@ -392,7 +392,7 @@ graph LR
 
 ## Custom builds
 - [?] `cb-playhouse-stage` Custom build: Seabreeze Playhouse auditorium and stage (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer through its stalls doors -- rows of seats, the stage with its curtain and a lit set, a rehearsal on; not by the shop recipe]
-- [ ] `cb-picture-house-screen` Custom build: Seabreeze Picture House auditorium and screen (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer -- raked seating, the screen with a film running, the projection beam from the booth; not by the shop recipe]
+- [?] `cb-picture-house-screen` Custom build: Seabreeze Picture House auditorium and screen (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer -- raked seating, the screen with a film running, the projection beam from the booth; not by the shop recipe]
 - [ ] `cb-grand-pelican` Custom build: The Grand Pelican beyond the lobby (after the walk-in queue) [custom (Sir, 2026-12-02): the hotel is a big building (about 1050 x 620, tall) and its walk-in is only the lobby; build more of it off the lobby -- details to agree with Sir before starting; not by the shop recipe]
 
 ## Robot races
