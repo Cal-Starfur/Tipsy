@@ -32136,8 +32136,23 @@ function walkinStaffLook(s){
 function walkinStaffView(scene, pk){
   if(POCKET_VIEW && POCKET_VIEW.pk === pk) return POCKET_VIEW;
   if(!scene._inside && pk.hides && pk.view && pocketShellK(scene, pk) < 1) return pk.view();
-  return null;
+  return pocketLinkedView(scene, pk);
 }
+/* THE ROOM NEXT DOOR, SEEN FROM THE ONE HE IS IN (door.link: two rooms of one building through a door between them -- the Playhouse's foyer
+   from its auditorium; Sir, 2026-12-02: "the foyer's area shows as dark ground"). The building's shell is off while he is in either room
+   (pocketShellK, shellOf), so where the other room stands the street showed its bare ground: it is drawn there, on the street's lines (its
+   view), as what the room he is in covers is (W31) -- whole in its own order, but UNDER everything (pocketLinkedDepth: its queue entries and
+   its people sorted to the back, POCKET_LINK_UNDER, above the displaced buildings at -1e8), so the room he is in covers it wherever they
+   overlap on screen (its shared wall stands full height on the other side) and it shows only round it, under the dark (roomDimDraw).
+   Only while that room's own shell is cut (pocketShellK < 1): a linked room whose building still stands there (the auditorium from the
+   foyer, in the block behind) is never drawn over the street (W31: the exterior is never rearranged for a room) */
+const POCKET_LINK_UNDER = -5e7;
+function pocketLinkedView(scene, pk){
+  const r = scene && scene._inside;
+  if(!r || r === pk || !pk.view || !pk.hides || !r.doors || !r.doors.some(d => d.link === pk.name)) return null;
+  return pocketShellK(scene, pk) < 1 ? pk.view() : null;
+}
+function pocketLinkedDepth(d, X0, Y0){ return POCKET_LINK_UNDER + (d - X0 - Y0)*1e-3; }
 /* how much of a room's shell is still there (pocketShellK), for what of the room stands nearer than its middle: 0 once
    he is in and it has gone, 1 out and it is whole */
 function walkinShellK(scene, pk){ return pk && pk.hides && pk.view ? pocketShellK(scene, pk) : 0; }
@@ -156453,8 +156468,9 @@ class WorldScene extends Phaser.Scene {
     for(const pk of POCKETS){
       /* the mall, seen from the street's side: laid where the building stands */
       /* (and just out of one, while its shell fades back in round him: the room under it, pocketShellK) */
+      const lv = pocketLinkedView(this, pk);      // (the room next door through a door between them, under the one he is in: pocketLinkedView)
       const v = POCKET_VIEW && POCKET_VIEW.pk === pk ? POCKET_VIEW
-              : !this._inside && pk.hides && pk.view && pocketShellK(this, pk) < 1 ? pk.view() : null;
+              : !this._inside && pk.hides && pk.view && pocketShellK(this, pk) < 1 ? pk.view() : lv;
       const x0 = pk.x0 + (v ? v.dx : 0), y0 = pk.y0 + (v ? v.dy : 0);
       /* (along its whole width: the mall's anchors stand 2000 either side of
          its middle, and close in from one of them the middle was out of reach
@@ -156472,7 +156488,8 @@ class WorldScene extends Phaser.Scene {
            near half painted crisp over the still-opaque front -- the shell is one entry, keyed at its middle, and every
            piece of the room nearer than that was drawn after it). While the shell is there at all (pocketShellK), the
            room's pieces nearer than its middle come in as it goes (and go as it comes back): eased 1 - k */
-        const sk = v && pk.hides ? walkinShellK(this, pk) : 0;
+        if(lv && v === lv) for(let q = n0; q < blockVQ.length; q++) blockVQ[q].depth = pocketLinkedDepth(blockVQ[q].depth, x0, y0);
+        const sk = v && pk.hides && v !== lv ? walkinShellK(this, pk) : 0;
         if(sk > 0.002){
           const thr = x0 + y0 + (pk.w + pk.d)/2, al = 1 - sk;
           /* (...but what its openings show stays whole, just under the shell -- seen through them before the fade and
@@ -158330,6 +158347,12 @@ class WorldScene extends Phaser.Scene {
          through nothing: no x-ray ghost of them behind the shell coming back, _seenThrough -- but out on the street,
          past its door, they are the street's own: whole) */
       let sk = pk.hides && !walkinOnStreet(s) ? walkinShellK(this, pk) : 0, al = sk > 0.002 ? 1 - sk : 1, dep = x + y;
+      if(vIn && this._inside && this._inside !== pk && !walkinOnStreet(s)){
+        /* (the room next door's: with its room, under the one he is in, seen through nothing -- and not at all where their figure falls on the
+           room he is in on screen: under it they lost their heads to its floor, over it they would stand on its set; Sir's rule for a room's
+           outsiders) */
+        if(this.overRoomOnScreen(x, y, 180)) continue;
+        dep = pocketLinkedDepth(dep, pk.x0 + v.dx, pk.y0 + v.dy); al = 0.9999; }
       /* (where its openings show them, whole, under the shell: seen through them before and after the fade -- W11) */
       if(sk > 0.002 && walkinSeenThrough(pk, q.a, q.b, 24, 170)){ const sh = this._wkShell && this._wkShell.get(pk.name);
         if(sh && sh.fr === this._wkFr){ dep = walkinUnderShell(sh.e.depth, q.a + q.b); al = 0.9999; } }
