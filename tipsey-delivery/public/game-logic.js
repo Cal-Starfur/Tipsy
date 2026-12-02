@@ -70758,10 +70758,12 @@ function houseCanopy(fn){
        hinge (the doorway's west jamb), from inside a half door: cut to the front wall's height, its panels on the face the eye sees (east) */
     /* (from the street, through the doorway, the leaf whole -- its full height in the opening: WALKIN_THRU) */
     items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
-      const op = WALKIN_THRU && pl && pl.openings && pl.openings[0], LZ = op ? op.z[1] - 1 : LH;
-      box(DA0, DA0 + 4, D - 90, D, 0, LZ, '#8a6a4a', '#7a5a3c', '#6e5034');
-      for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]) S(DA0 + 4.2, b0, b1, 10, LZ - 10, '#86664a', '#5e4430', 1);
-      S(DA0 + 4.4, D - 86, D - 84, op ? LZ*0.48 : 30, op ? LZ*0.48 + 4 : 34, '#c8b070'); } });                                                            // (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit)
+      /* (...and hung at the wall's outer face, its near edge flush with it: hung at the inner face, the street saw the bare jamb, the front
+         wall's thickness, between the casing and the leaf -- Sir, 2026-12-02: "whys this gap in the door ?") */
+      const op = WALKIN_THRU && pl && pl.openings && pl.openings[0], LZ = op ? op.z[1] - 1 : LH, E = op ? WALKIN_WALL : 0;
+      box(DA0, DA0 + 4, D - 90 + E, D + E, 0, LZ, '#8a6a4a', '#7a5a3c', '#6e5034');
+      for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]) S(DA0 + 4.2, b0 + E, b1 + E, 10, LZ - 10, '#86664a', '#5e4430', 1);
+      S(DA0 + 4.4, D - 86 + E, D - 84 + E, op ? LZ*0.48 : 30, op ? LZ*0.48 + 4 : 34, '#c8b070'); } });                                                            // (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit)
     items.push({ a: GA1/2, b: 960, z: 0, solids: [solid(GA1/2 - 45, GA1/2 + 45, 847, 1073, 140, 'van')], draw: () => {}, fx: { car: { kind: 'tweakervan', prop: true, a: GA1/2, b: 960, fdir: -1, seed: 0x7e3e } } });
     runPiece(items, 6, 30, 432, 522, 76, (s0, s1) => [solid(6, 30, s0, s1, 76, 'workbench')], () => {
       for(const b of [436, 518]) box(8, 12, b - 2, b + 2, 0, 71, '#4a4e54', '#3a3e44', '#2e3236');
