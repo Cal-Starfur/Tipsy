@@ -139942,7 +139942,11 @@ function spScreenBox(k){
 }
 const SP_IN = walkinDefine({ name: SP_PLAN.room, from: SP_PLAN.name, x0: 490000, y0: 430000,
   rise: SP_PLAN.Z,
-  lab: [8990, 9370, -6390, -6090], body: [[SP_PLAN.POST.x0, SP_PLAN.POST.x1, SP_PLAN.POST.y0, SP_PLAN.POST.y1]], door: { a: 9090, b: -6060, half: 50 }, H: 200, out: 40, apron: 30, glass: 45,
+  lab: [8990, 9370, -6390, -6090], body: [[SP_PLAN.POST.x0, SP_PLAN.POST.x1, SP_PLAN.POST.y0, SP_PLAN.POST.y1]], door: { a: 9090, b: -6060, half: 50 }, H: 200, out: 40, apron: 30,
+  /* (glass -14, W32: taken in in the doorway, 14 past the door bay's face (the doorway open 60 deep: spSolids). It was 45, measured from the
+     bay's face, which stands 30 out from the room's wall: he was set down 75 past the wall, out past the way out (out + 15 = 55), and let
+     straight back out the frame he came in) */
+  glass: -14,
   /* (seen through, W11: the door bay, the arched window on the south face, the one on the east face) */
   openings: [{ lab: [[9040, -6059.4], [9140, -6059.4]], z: [0, 112] }, { lab: [[9205, -6059.4], [9335, -6059.4]], z: [34, 104], glass: true },
              { lab: [[9400.6, -6360], [9400.6, -6170]], z: [34, 104], glass: true }] });
