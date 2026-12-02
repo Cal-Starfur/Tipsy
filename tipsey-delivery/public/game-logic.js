@@ -19645,7 +19645,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31409,6 +31409,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Cove Locksmith Interior':      { by: ['counter', 'bench', 'fitter'], who: 'Marek', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Tidewater & Co. Interior':     { by: ['till', 'perfume', 'jewels'], who: 'Eleanor', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Cove Rugs Interior':           { by: ['till', 'piles', 'loom'], who: 'Parisa', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Palmline Surf Co. Interior':   { by: ['till', 'floor', 'shaper'], who: 'Leilani', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -42087,6 +42088,156 @@ walkinLife(CR_IN.name, { keep: [[143, 259, 0, 2000]], looks: [
   { id: 'loom', spots: [[122, 640, Math.PI]] },
   { id: 'till', spots: [[306, 500, -Math.PI/2], [360, 500, -Math.PI/2]] },
 ], browseNext: crBrowseNext, pose: crPose, drawState: crDrawState });
+/* ==================== PALMLINE SURF CO., WALK-IN (wi-palmline-surf-co; the room: the LIB entry 'Palmline Surf Co. Interior') ====================
+   The Flats' surf shop on block 0,7's SOUTH edge at its west end on the street corner, west of the Grand Pelican (its front faces south, to the
+   camera) -- aqua and sand, a shop on a lot: the building mid-plot (lab a 96..300) with its yard wrapping three sides. Built by the shop recipe
+   (docs/kits/walkin-shop-recipe.md, W33): the exterior unchanged but for its door and its window -- its volume (the building) with the doorway
+   open through its front wall (vol.opens), the door kit's pair 80 across ('french', in a sun-faded coral) on the old door's middle (a 210..290),
+   the shopfront band cut round it; the board window a hole onto the room (the room's own boards on their stand seen through the glass, where the
+   painted boards stood); he is taken in in the doorway (glass < 0).
+   BIGGER INSIDE THAN OUT (W31): the room runs back north from the front into the block's open middle -- 545 x 720 on its own square at x0
+   2040000, its west wall on the west pavement's line (the street corner), its south wall on the south one across the yard's arms, its east wall
+   short of the Grand Pelican's lot (x 1343), its north wall short of Cove Rugs' room; what it covers is drawn under it while he is inside.
+   Lab frame (the shop's, a south-edge shop's: a east along the frontage from its west end, b south, 0 the front wall, negative into the block).
+   Its lab z is x1.95 in the world. Room frame a east, b south, world units: room a = (lab a - A0)*1.3, room b = (lab b - BACK)*1.3; the south
+   (front) wall b 720; the door a 243..347 in it; the window a 108..230 */
+const PSC_IN = { name: 'Palmline Surf Co. Interior', x0: 2040000, y0: 400000, WALL: 30/1.3, BACK: -30/1.3 - 720/1.3, H: 300, LH: 66,
+  DOOR: [210, 290], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [106, 200], WZ: [18, 112] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+PSC_IN.A0 = PSC_IN.WALL; PSC_IN.A1 = PSC_IN.A0 + 545/1.3;
+PSC_IN.ra = la => (la - PSC_IN.A0)*1.3;                                       // a lab a (along the frontage) as the room's a
+const PSC_PLAN = walkinDefine({ name: PSC_IN.name, from: 'Palmline Surf Co.', x0: PSC_IN.x0, y0: PSC_IN.y0,
+  lab: [PSC_IN.A0, PSC_IN.A1, PSC_IN.BACK, -PSC_IN.WALL], body: [[96, 300, -296, 0]],
+  door: { a: (PSC_IN.DOOR[0] + PSC_IN.DOOR[1])/2, b: 0, half: (PSC_IN.DOOR[1] - PSC_IN.DOOR[0])/2*1.3 }, H: PSC_IN.H, LH: PSC_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the south pavement, along it either way) */
+  street: { to: [0, 184], routes: [[[-1500, 184], [-3600, 184]], [[1500, 184], [3600, 184]]] },
+  /* (seen through, W11: the open doorway, and the board window -- the room's stand of boards behind the glass, clipped to the shop's own body) */
+  openings: [{ lab: [[PSC_IN.DOOR[0], 0], [PSC_IN.DOOR[1], 0]], z: [0, PSC_IN.DZ] }, { lab: [[PSC_IN.WIN[0], 0], [PSC_IN.WIN[1], 0]], z: PSC_IN.WZ, glass: true }] });
+/* (W31: what it covers -- the block's open middle and the west row's parking -- and what stands over it on screen: the Grand Pelican east of it) */
+POCKETS[POCKETS.length - 1].ghosts = ['The Grand Pelican'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE KEALOHAS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's aqua tee (its clerk Kai's at the beach stand, SURF_KAI_UNIFORM),
+   board shorts and sandals. Leilani, who keeps the keys and the counter (dark hair in a pony, the aqua tee, sunglasses pushed up -- her glasses);
+   her husband Makoa at the shaping stands planing a blank (a black crop and a beard, a sand-grey tee floured with foam dust, board shorts); their
+   daughter Malia on the floor -- the board wall, the window's stand, the wax (dark hair in a bun, the aqua tee over coral shorts). The customers
+   are the street's own (look: 'visitor') */
+const PSC_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), S = c => ({ c, dk: _pdk(c, 0.78), shorts: true });
+  const sandal = { c: 0x3a2e24, dk: 0x2a2018 }, AQUA = 0x48c2c0;
+  return {
+    leilani: { build: PEOPLE_BUILD[1], skin: { c: 0xc89468, dk: 0xa4744c }, hair: H(0x1e1814, 'pony'), shirt: C(AQUA), pants: S(0x2b3a4a), shoe: sandal, uniform: { glasses: 0x2a2a2e, shoeKind: 'sandal' } },
+    makoa:   { build: PEOPLE_BUILD[0], skin: { c: 0xb88458, dk: 0x94663e }, hair: H(0x1a1410, 'crop'), shirt: C(0xcfc8ba), pants: S(0x2f5f6b), shoe: sandal, uniform: { beard: 0x1a1410, shoeKind: 'sandal' } },
+    malia:   { build: PEOPLE_BUILD[1], skin: { c: 0xc28e62, dk: 0x9e6e46 }, hair: H(0x221a14, 'bun'), shirt: C(AQUA), pants: S(0xe8705a), shoe: sandal, uniform: { shoeKind: 'sandal' } },
+  };
+})();
+/* A CUSTOMER'S CALL (a surf shop's: a look round, then the counter): one or two of the board wall, the wetsuits, the wax and fins, the window's
+   boards and Makoa at his shaping -- taking one from the first where there is one to take (or only looking: one in four); then the counter to pay
+   Leilani; and out with it: a board under the arm, a wetsuit folded before them in both hands, or a bar of wax in the hand */
+const PSC_SHOW = ['boards', 'suits', 'wax', 'window', 'shaping'];
+const PSC_BUY = { boards: 'board', window: 'board', suits: 'suit', wax: 'wax' };
+function pscSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x45d9f3b)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a shortboard under the arm on its
+   rail, its nose forward (its deck, the stripe across it, the stringer); a folded wetsuit held before them, its coloured panel; a bar of wax */
+function pscHold(s){
+  if(s._pscH && s._pscH.v === s.visit) return s._pscH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = pscSeed(s), BRD = SURF_BOARD_COLS[seed % SURF_BOARD_COLS.length], ACC = [0x2fa8c8, 0xe8705a, 0xf2c14e, 0x1e2a4a][(seed >>> 3) % 4];
+  const SUIT = [[0x1a1a1e, 0x48c2c0], [0x1a1a1e, 0xe8705a], [0x22303a, 0xf2c14e]][(seed >>> 5) % 3];
+  /* a board's outline on its rail, f along it (tail -30 to nose +34), z across it (its width, 14) */
+  const OUT = [[-30, 1], [-30, 9], [-20, 12], [8, 13], [26, 10], [34, 6], [26, 1.5], [8, -0.5], [-20, -0.5]];
+  return (s._pscH = { v: s.visit,
+    /* a shortboard under the arm: the board on its rail along their stride, its nose forward; the stripe across it, the stringer down it */
+    board: (g, p, K, at) => { if(!at) return; const x = at.a*0.95, f = at.hand[0], h = at.hand[1] - 3, O = (dx, sh) => OUT.map(([u, w]) => [x + dx, f + u, h + w*sh]);
+      hull(g, at, O(-1.4, 1).concat(O(1.4, 1)), BRD);
+      hull(g, at, [[x - 1.5, f - 2, h - 0.5], [x + 1.5, f - 2, h - 0.5], [x - 1.5, f + 3, h - 0.5], [x + 1.5, f + 3, h - 0.5], [x - 1.5, f - 2, h + 13], [x + 1.5, f - 2, h + 13], [x - 1.5, f + 3, h + 13], [x + 1.5, f + 3, h + 13]], ACC);
+      hull(g, at, [[x - 1.5, f - 30, h + 5.6], [x + 1.5, f - 30, h + 5.6], [x - 1.5, f + 34, h + 5.6], [x + 1.5, f + 34, h + 5.6], [x - 1.5, f - 30, h + 6.4], [x + 1.5, f - 30, h + 6.4], [x - 1.5, f + 34, h + 6.4], [x + 1.5, f + 34, h + 6.4]], 0xe8e2d4); },
+    /* a wetsuit folded before them: the black fold, its coloured chest panel, the zip's tab */
+    suit: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
+      hull(g, at, box(-8, 8, f, f + 7, h - 3, h + 8), SUIT[0]); hull(g, at, box(-8.2, 8.2, f + 7, f + 7.6, h + 2, h + 5), SUIT[1]);
+      hull(g, at, box(-1, 1, f + 7.6, f + 8, h - 2, h + 1), 0xc9ced2); },
+    /* a bar of wax in the hand: its paper wrap, the label */
+    wax: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.8, x + 1.8, f - 3.5, f + 3.5, h - 2, h + 2), 0xf4ecd6); hull(g, at, box(x - 1.9, x + 1.9, f - 1.5, f + 1.5, h - 2.1, h + 2.1), ACC); } });
+}
+function pscBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && PSC_BUY[m.look] && !m.path && !m.buy && pscSeed(s) % 4) m.buy = PSC_BUY[m.look];                  // (one taken from the first -- or only looked)
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !(m.n === 2 && m.buy && rnd() < 0.5)){ const ids = PSC_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 5000 + rnd()*5000; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 4000 + rnd()*3000; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the board under the arm, the wax in the hand at their side; the folded wetsuit before them at the chest) */
+function pscCarry(P, m, H){
+  const k = m.buy;
+  if(k === 'suit'){ P.lift = [0.26, 0.26]; P.bend = [1.1, 1.1]; }
+  else if(k === 'board'){ P.lift = [0.08, 0.3]; P.bend = [0.2, 1.2]; }
+  else { P.lift = [0.08, 0.14]; P.bend = [0.2, 0.5]; }
+  P.hold = H[k];
+}
+function pscPose(s, m, now, P){
+  const H = pscHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Makoa at the stands: both hands on the planer, pushed down the blank and drawn back, his head down with the work */
+    if(s.id === 'shaper'){ const w = Math.sin(now*0.0032), v = Math.sin(now*0.0011);
+      P.lift = [0.34 + 0.1*w, 0.34 + 0.1*w]; P.bend = [0.75 - 0.25*w, 0.75 - 0.25*w]; P.headTilt = 0.35 + 0.05*v; P.headTurn = 0; return; }
+    /* Leilani at the counter: both hands on it, now and then ringing one up; at the wetsuits (task 1) a hand up, straightening one */
+    if(s.id === 'till'){
+      if(m.work && !m.path && ti === 1){ const w = Math.sin(now*0.0024); P.lift = [0.12, 0.62 + 0.06*w]; P.bend = [0.3, 0.4]; P.headTilt = -0.1; P.headTurn = 0; return; }
+      P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.9) > 0.45){ const w = Math.sin(now*0.011); P.lift = [0.28, 0.38 + 0.05*w]; P.bend = [1.0, 0.78]; P.headTilt = 0.3; }
+      return; }
+    /* Malia on the floor: at the board wall a hand up squaring a board in its slot; at the window's stand both hands at one; at the wax, stocking it */
+    if(s.id === 'floor' && m.work && !m.path){ const w = Math.sin(now*0.0021 + ti);
+      if(ti === 0){ P.lift = [0.1, 0.66 + 0.06*w]; P.bend = [0.25, 0.35]; P.headTilt = -0.15; P.headTurn = 0; return; }
+      if(ti === 1){ P.lift = [0.42 + 0.06*w, 0.42 - 0.06*w]; P.bend = [0.6, 0.6]; P.headTilt = 0.05; P.headTurn = 0; return; }
+      P.lift = [0.1, 0.36 + 0.1*Math.max(0, w)]; P.bend = [0.25, 0.6]; P.headTilt = 0.25; P.headTurn = 0; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at the board wall, the wetsuits, the wax, the window's boards: a reach toward it once (up to a board's rail, down to the wax -- not with a
+     board already under the arm), then a long look */
+  if(m.look && PSC_SHOW.includes(m.look) && !m.path){
+    if(since < 1600 && m.look !== 'shaping' && !held){ const k = Math.sin(Math.PI*since/1600), low = m.look === 'wax'; P.lift = [0.1, (low ? 0.36 : 0.6)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = low ? 0.3 : -0.05; P.headTurn = 0; return; }
+    P.headTilt = m.look === 'boards' ? -0.12 : m.look === 'shaping' ? 0.3 : 0.15; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(held) pscCarry(P, m, H); return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(held) pscCarry(P, m, H); return; }
+  if(held){ pscCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function pscDrawState(s, m, now, q){
+  if(m.moving && s.look === 'visitor' && m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; pscCarry(P, m, pscHold(s)); q.pose = P; }   // (out of the door with what they paid for)
+}
+walkinStaff(PSC_IN.name, [
+  { id: 'till', role: 'surf shop keeper', seed: 0x5c901, lookFn: () => PSC_FAMILY.leilani, fixed: true, keys: true, posts: [[420, 396, Math.PI/2, 12000, true], [62, 230, Math.PI, 6000, true]] },
+  { id: 'shaper', role: 'board shaper', seed: 0x5c902, lookFn: () => PSC_FAMILY.makoa, fixed: true, posts: [[390, 225, 0, 0, true]] },
+  { id: 'floor', role: 'surf shop assistant', seed: 0x5c903, lookFn: () => PSC_FAMILY.malia, posts: [[150, 72, -Math.PI/2, 9000, true], [192, 580, Math.PI/2, 8000, true], [66, 470, Math.PI, 7000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x5c911, look: 'visitor', life: 'browse', only: PSC_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x5c912, look: 'visitor', life: 'browse', only: PSC_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x5c913, look: 'visitor', life: 'browse', only: PSC_SHOW },
+]);
+/* (kept: the door's lane, door to north wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(PSC_IN.name, { keep: [[238, 352, 0, 2000]], looks: [
+  { id: 'boards', spots: [[86, 72, -Math.PI/2], [420, 72, -Math.PI/2]] },
+  { id: 'suits', spots: [[62, 130, Math.PI], [62, 290, Math.PI]] },
+  { id: 'wax', spots: [[66, 410, Math.PI]] },
+  { id: 'window', spots: [[140, 578, Math.PI/2]] },
+  { id: 'shaping', spots: [[492, 225, Math.PI]] },
+  { id: 'till', spots: [[396, 500, -Math.PI/2], [452, 500, -Math.PI/2]] },
+], browseNext: pscBrowseNext, pose: pscPose, drawState: pscDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -88260,6 +88411,249 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE PALMLINE SURF CO.: THE SURF SHOP (PSC_IN; the walk-in kit's walls, walkinRoom, its door in the SOUTH wall -- the front faces the camera;
+     the room runs back north into the block's open middle, and what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE BOARD WALL: longboards on end in a slotted trough under a rail, two runs (a 20..226, a 366..486) either side of the
+                        lane; the shop's name and the surf report's chalkboard at the lane's end
+       a 238..352       the door's lane, door to north wall, clear
+       the west wall    THE WETSUITS (b 80..310): five hung face out on a rail; THE WAX AND FINS (b 360..520): a shelf unit -- fin boxes,
+                        bars of wax stacked, coiled leashes; a framed photograph of a big wave by the window
+       the middle-east  THE SHAPING STANDS (a 416..444, b 140..310): two padded stands, a foam blank on them half shaped, foam dust round them;
+                        Makoa west of it. THE COUNTER (a 360..480, b 420..466, 92): driftwood over aqua slats; on it, each its own piece, the
+                        till and a tray of wax; Leilani north of it
+       the south-west   A POTTED PALM (a 94, b 640) and THE WINDOW'S STAND (a 120..206, b 600..650): shortboards on end in two rows on a
+                        plinth -- seen from the street, the palm through the window, the boards through the door's glass (W11: a thing behind
+                        the window is seen through it as far west as it is deep)
+       the south-east   AN OLD LONGBOARD MADE A BENCH on two blocks, magazines on it (low: W24)
+       the open floor   a 90..236, b 300..540 -- the delivery drop's (6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Nothing tall within 60 of the low near walls (W24).
+     Heights (docs/kits/library.md): the counter 92, the bench 40 */
+  name:'Palmline Surf Co. Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 545, dd: 720,
+  head:'Inside Palmline Surf Co.: a wall of longboards on end, wetsuits hung face out, wax and fins, a blank on the shaping stands, shortboards in the window',
+  tags:['interior','pocket','surf shop','surfboards','longboards','shortboards','board rack','wetsuits','wax','fins','leashes','shaping stands','foam blank','counter','bench'],
+  desc:'The Flats\' surf shop, inside: a polished concrete floor, white-washed planks over an aqua beadboard dado under a sand rail, a wave along the frieze; a wall of longboards standing on end in a slotted trough either side of the lane, the shop\'s name and the surf report chalked at its end; five wetsuits hung face out on a rail; a shelf of fin boxes, wax and coiled leashes; two padded shaping stands with a foam blank on them; a driftwood counter with the till and a tray of wax; shortboards on end on a plinth in the window; an old longboard made a bench.',
+  draw(p){
+    const pl = (typeof PSC_PLAN !== 'undefined' && PSC_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 545, D = (pl && pl.D) || 720, H = PSC_IN.H, LH = PSC_IN.LH, DZ = PSC_IN.DOORZ, ra = PSC_IN.ra;
+    const door = (pl && pl.door) || { side: 's', at: 295, half: 52 };
+    const aqua = '#5fbcc4', aquaL = '#7ed0d6', aquaD = '#3f9aa2', teal = '#2e7a80', plank = '#f4efe4', plankS = '#e2dbcc', sand = '#d9c7a0', sandD = '#b8a47c';
+    const drift = '#b09a7a', driftL = '#c8b494', driftD = '#8a7658', ink = '#1e2226', chalk = '#f2efe4', coral = '#e2748c';
+    const BRD = ['#f2c14e', '#4fb3d9', '#e8705a', '#7fcf8a', '#f08ab8', '#f4f2ec', '#5f8fe0', '#ffa64a'], ACC = ['#1e2a4a', '#f4f2ec', '#2fa8c8', '#e8705a'];
+    const extW = '#5fbcc4', extT = '#f4ecd6';                                                       // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* a word on a face toward +a (a west wall's face: read from its north end, which is screen-left), blockWordIn's fit (Tidewater & Co.'s) */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+    /* A SURFBOARD's plan: its half-width along its length (0 the tail, 1 the nose) -- a shortboard's pointed nose, a longboard's round one */
+    const PLAN = { s: [[0, 0.5], [0.05, 0.8], [0.2, 0.96], [0.45, 1], [0.7, 0.9], [0.85, 0.62], [0.94, 0.32], [1, 0]],
+                   l: [[0, 0.62], [0.04, 0.86], [0.15, 0.97], [0.5, 1], [0.82, 0.94], [0.93, 0.72], [0.98, 0.42], [1, 0]] };
+    const hwAt = (pl, u) => { for(let i = 1; i < pl.length; i++) if(u <= pl[i][0]){ const [u0, f0] = pl[i - 1], [u1, f1] = pl[i]; return f0 + (f1 - f0)*(u - u0)/(u1 - u0); } return 0; };
+    /* A BOARD STANDING ON ITS TAIL, its deck toward +b at b: the rail (the same outline 2.4 back, darker: only its top and east edge show), the
+       deck, the stringer up it, a stripe across it and a little logo */
+    const boardN = (a, b, z0, h, w, col, acc, kind) => { const pl = PLAN[kind], hw = w/2;
+      const out = bb => { const R = pl.map(([u, f]) => P(a + f*hw, bb, z0 + u*h)), L = pl.slice().reverse().map(([u, f]) => P(a - f*hw, bb, z0 + u*h)); return R.concat(L); };
+      poly(out(b - 2.4), shade(col, 0.7)); poly(out(b), col);
+      const u0 = 0.56, u1 = 0.62, h0 = hwAt(pl, u0)*hw, h1 = hwAt(pl, u1)*hw;
+      poly([P(a - h0, b + 0.05, z0 + u0*h), P(a + h0, b + 0.05, z0 + u0*h), P(a + h1, b + 0.05, z0 + u1*h), P(a - h1, b + 0.05, z0 + u1*h)], acc);
+      poly([P(a - 0.5, b + 0.08, z0 + 0.02*h), P(a + 0.5, b + 0.08, z0 + 0.02*h), P(a + 0.5, b + 0.08, z0 + 0.97*h), P(a - 0.5, b + 0.08, z0 + 0.97*h)], shade(col, 0.84));
+      const lz = z0 + 0.3*h; poly([P(a, b + 0.1, lz + 4), P(a + 3, b + 0.1, lz), P(a, b + 0.1, lz - 4), P(a - 3, b + 0.1, lz)], acc); };
+    /* A BOARD LYING FLAT (the blank on the stands, the bench's top), along b or a: its rail below (the same outline 3 down, darker: its south and
+       east edges show), the deck at z */
+    const boardT = (c0, c1, mid, z, w, col, alongA, kind) => { const pl = PLAN[kind], hw = w/2, L = c1 - c0;
+      const at = (u, f, zz) => alongA ? P(c0 + u*L, mid + f*hw, zz) : P(mid + f*hw, c0 + u*L, zz);
+      const out = zz => pl.map(([u, f]) => at(u, f, zz)).concat(pl.slice().reverse().map(([u, f]) => at(u, -f, zz)));
+      poly(out(z - 3), shade(col, 0.72)); poly(out(z), col); };
+
+    /* ---- THE FLOOR: polished concrete, its saw-cut joints; a doormat and the threshold at the door (with the floor, under everything); the foam
+       dust round the shaping stands ---- */
+    T(0, W, 0, D, 0, '#d4cdbf');
+    for(let a = 120; a < W; a += 120) T(a - 0.5, a + 0.5, 0, D, 0.05, '#bcb4a4');
+    for(let b = 120; b < D; b += 120) T(0, W, b - 0.5, b + 0.5, 0.05, '#bcb4a4');
+    for(const [a, b, r] of [[404, 180, 16], [456, 248, 18], [402, 292, 13], [460, 150, 11], [408, 238, 9], [470, 296, 8]]){ const q = [];
+      for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2, w = 1 + 0.18*Math.sin(t*3 + a); q.push(P(a + Math.cos(t)*r*w, b + Math.sin(t)*r*0.8*w, 0.12)); }
+      poly(q, 'rgba(250,248,242,.55)'); }                                                                      // (the foam dust off the planer)
+    T(door.at - 46, door.at + 46, D - 62, D - 4, 0.35, '#2a2e34'); T(door.at - 40, door.at + 40, D - 56, D - 10, 0.4, aquaD); T(door.at - 32, door.at + 32, D - 48, D - 18, 0.45, teal);
+    items.push({ a: door.at, b: D - 6, z: 0, solids: [], draw: () => { T(door.at - door.half - 6, door.at + door.half + 6, D - 10, D + 40, 0.55, '#d8d2c4');
+      T(door.at - door.half, door.at + door.half, D - 2, D + 2, 0.6, sandD); } });
+
+    /* ---- THE WALLS (the kit's): white-washed planks over an aqua beadboard dado under a sand rail, a wave along the frieze; the shop's name and the
+       surf report at the lane's end; on the west wall the wetsuits' board, the wax's, and a photograph of a big wave ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plank, null, 0, 0); for(let z = 114; z < H - 30; z += 14) F(-30, W + 30, z, z + 0.8, plankS, null, 0, 0.05);
+        F(-30, W + 30, 0, 100, aqua, null, 0, 0.1); for(let a = -28; a < W + 30; a += 9) F(a, a + 0.8, 6, 100, aquaD, null, 0, 0.12);
+        F(-30, W + 30, 0, 6, aquaD, null, 0, 0.15); F(-30, W + 30, 100, 105, sand, null, 0, 0.15);
+        /* THE WAVE along the frieze: a deep teal swell, its aqua face, the white of its lip curling west to east */
+        { const N = 40, wv = t => 278 + 9*Math.sin(t*0.05) + 4*Math.sin(t*0.13);
+          const top = []; for(let i = 0; i <= N; i++){ const a = -30 + (W + 60)*i/N; top.push(P(a, 0.2, wv(a))); }
+          poly([P(-30, 0.2, H - 34)].concat(top).concat([P(W + 30, 0.2, H - 34)]), teal);
+          const lip = []; for(let i = 0; i <= N; i++){ const a = -30 + (W + 60)*i/N; lip.push(P(a, 0.25, wv(a))); }
+          for(let i = N; i >= 0; i--){ const a = -30 + (W + 60)*i/N; lip.push(P(a, 0.25, wv(a) - 4)); }
+          poly(lip, aquaL);
+          for(let a = 10; a < W; a += 90) poly([P(a, 0.3, wv(a) + 1), P(a + 14, 0.3, wv(a + 14) + 6), P(a + 22, 0.3, wv(a + 22) + 1), P(a + 12, 0.3, wv(a + 12) - 2)], '#ffffff'); }
+        F(-30, W + 30, H - 34, H - 30, sand, null, 0, 0.3); F(-30, W + 30, H - 6, H, sandD, null, 0, 0.3);
+        /* THE SHOP'S NAME at the lane's end: a cream board edged in teal, its name in teal */
+        F(204, 386, 218, 256, teal, null, 0, 0.4); F(207, 383, 221, 253, extT, null, 0, 0.45);
+        blockWordIn('PALMLINE SURF CO.', 214, 376, 228, 246, 0.5, teal, null, 3.2);
+        /* THE SURF REPORT: a chalkboard in a driftwood frame, chalked -- SURF, the swell, the tide, the wind */
+        F(256, 334, 116, 204, driftD, null, 0, 0.4); F(260, 330, 120, 200, '#2a3430', null, 0, 0.45);
+        blockWordIn('SURF', 266, 324, 184, 196, 0.5, chalk, null, 2.4);
+        blockWordIn('3-4 FT', 266, 324, 166, 176, 0.5, '#f2c14e', null, 1.8);
+        blockWordIn('LOW 2PM', 266, 324, 150, 160, 0.5, chalk, null, 1.6);
+        blockWordIn('OFFSHORE', 266, 324, 134, 144, 0.5, '#7ed0d6', null, 1.6);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plank, 0.95)); for(let z = 114; z < H - 30; z += 14) S(0.05, -30, D + 30, z, z + 0.8, shade(plankS, 0.95));
+        S(0.1, -30, D + 30, 0, 100, shade(aqua, 0.92)); for(let b = -28; b < D + 30; b += 9) S(0.12, b, b + 0.8, 6, 100, shade(aquaD, 0.92));
+        S(0.15, -30, D + 30, 0, 6, aquaD); S(0.15, -30, D + 30, 100, 105, shade(sand, 0.94));
+        S(0.2, -30, D + 30, H - 34, H - 6, shade(teal, 0.94)); S(0.3, -30, D + 30, H - 34, H - 30, sand); S(0.3, -30, D + 30, H - 6, H, sandD);
+        /* the wetsuits' board over their rail, the wax's over its shelf */
+        S(0.4, 110, 280, 212, 238, teal); S(0.45, 113, 277, 215, 235, extT); sWord('WETSUITS', 120, 270, 219, 231, 0.5, teal, 2.4);
+        S(0.4, 372, 508, 124, 146, teal); S(0.45, 375, 505, 127, 143, extT); sWord('WAX & FINS', 382, 498, 130, 140, 0.5, teal, 1.8);
+        /* A PHOTOGRAPH OF A BIG WAVE in a driftwood frame: the sky, the sea, the wave's face, its white lip, a surfer on it */
+        S(0.4, 556, 690, 116, 208, driftD); S(0.45, 561, 685, 121, 203, '#bfe2ea');
+        S(0.5, 561, 685, 121, 150, '#2f6f8a');
+        poly([P(0.55, 685, 121), P(0.55, 685, 190), P(0.55, 668, 196), P(0.55, 640, 186), P(0.55, 610, 160), P(0.55, 585, 140), P(0.55, 561, 132), P(0.55, 561, 121)], '#2a8aa0');
+        poly([P(0.6, 685, 190), P(0.6, 668, 196), P(0.6, 640, 186), P(0.6, 644, 182), P(0.6, 668, 190), P(0.6, 685, 184)], '#f4f2ec');
+        poly([P(0.62, 612, 160), P(0.62, 618, 160), P(0.62, 617, 168), P(0.62, 613, 168)], ink); poly([P(0.62, 606, 157), P(0.62, 624, 158), P(0.62, 624, 156), P(0.62, 606, 155)], '#f2c14e');
+      },
+      /* THE FRONT WALL AS THE STREET SEES IT (W4): the shop's aqua, the board window cut in at its real sill (the exterior's: lab z 18, x1.95) */
+      winS: [[ra(PSC_IN.WIN[0]), ra(PSC_IN.WIN[1]), PSC_IN.WZ[0]*1.95]],
+      glass: 'rgba(160,206,212,.30)', frame: shade(extT, 0.82),
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e0cc' });
+
+    /* ---- THE BOARD WALL against the north wall, two runs either side of the lane (a 20..226, a 366..486, b 0..40): a rail on the wall behind them,
+       a slotted trough on the floor -- its back lip, the boards standing in it west to east (longboards mostly, a few shortboards), the dividers
+       between them, its front lip over their tails. A run of pieces keyed at each stretch's start (against the wall) ---- */
+    for(const [A0, A1, seed] of [[20, 226, 0], [366, 486, 3]]){
+      const B0 = 0, B1 = 40, bds = [];
+      for(let a = A0 + 14, i = 0; a < A1 - 10; a += 26, i++){ const k = (i + seed)*37; bds.push([a, i % 2 ? 18 : 22, 200 + (k % 50), BRD[(i + seed) % BRD.length], ACC[(k >> 2) % ACC.length], (i + seed) % 4 === 3 ? 's' : 'l']); }
+      const zT = Math.max(...bds.map(q => 6 + q[2]));
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'board wall')], () => {
+        box(A0, A1, 0, 4, 168, 176, driftL, drift, driftD);
+        box(A0, A1, 4, 10, 0, 14, driftL, drift, driftD); T(A0, A1, 10, 32, 2, '#3a3430');
+        for(const [a, b, h, c, acc, kind] of bds) boardN(a, b, 6, h, 22, c, acc, kind);
+        for(const [a] of bds) if(a + 13 < A1) box(a + 12, a + 14, 10, 32, 2, 14, driftL, drift, driftD);
+        box(A0, A1, 32, 38, 0, 16, driftL, drift, driftD);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE WETSUITS on the west wall (a 0..22, b 80..310): the rail on its two brackets, then five suits hung face out north to south -- each
+       its hanger, the arms either side, the body, the legs, the chest panel and the collar. In runs along b keyed at each stretch's north end ---- */
+    { const A0 = 0, A1 = 22, B0 = 80, B1 = 310, zT = 196, SUITS = [['#1a1a1e', '#48c2c0'], ['#22303a', '#f2c14e'], ['#1a1a1e', '#e8705a'], ['#2a2a30', '#7fcf8a'], ['#1a1a1e', '#f08ab8']];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'wetsuits')], () => {
+        for(const b of [84, 306]) box(0, 10, b - 2, b + 2, 190, 196, driftL, drift, driftD);
+        tube(8, 84, 194, 8, 306, 194, 1.6, '#9aa0a6');
+        SUITS.forEach(([c, acc], i) => { const b = 106 + i*46, zt = 184, a = 9, Q = pts => poly(pts.map(([bb, zz]) => P(a, b + bb, zt + zz)), c, shade(c, 0.7), 0.6);
+          tube(8, b, 194, a, b, zt + 6, 0.8, '#9aa0a6'); tube(a, b, zt + 6, a, b - 13, zt, 0.7, '#9aa0a6'); tube(a, b, zt + 6, a, b + 13, zt, 0.7, '#9aa0a6');
+          poly([[-19, -4], [-13, -2], [-13, -64], [-18, -66]].map(([bb, zz]) => P(a - 0.1, b + bb, zt + zz)), shade(c, 0.85));
+          poly([[13, -2], [19, -4], [18, -66], [13, -64]].map(([bb, zz]) => P(a - 0.1, b + bb, zt + zz)), shade(c, 0.85));
+          Q([[-14, 0], [14, 0], [13, -62], [-13, -62]]);
+          Q([[-13, -60], [-1, -60], [-2, -130], [-11, -130]]); Q([[1, -60], [13, -60], [11, -130], [2, -130]]);
+          poly([[-14, -14], [14, -14], [14, -24], [-14, -24]].map(([bb, zz]) => P(a + 0.1, b + bb, zt + zz)), acc);
+          poly([[-18.5, -30], [-13.5, -30], [-13.5, -36], [-18.5, -36]].map(([bb, zz]) => P(a + 0.1, b + bb, zt + zz)), acc);
+          poly([[13.5, -30], [18.5, -30], [18.5, -36], [13.5, -36]].map(([bb, zz]) => P(a + 0.1, b + bb, zt + zz)), acc);
+          poly([[-5, 2], [5, 2], [4, -4], [-4, -4]].map(([bb, zz]) => P(a + 0.15, b + bb, zt + zz)), acc); });
+      }, { alongB: true, keyStart: true, pad: 3, run: 46 });
+    }
+
+    /* ---- THE WAX AND FINS against the west wall (a 0..40, b 360..520, 110): its north end, shelf by shelf bottom up -- fin boxes on end, bars of
+       wax in stacks, coiled leashes -- each shelf's things north to south and west to east; its top between its ends, its south end. In runs along b keyed at each
+       stretch's north end (against the wall) ---- */
+    { const A0 = 0, A1 = 40, B0 = 360, B1 = 520, zT = 110, WAX = ['#f4ecd6', '#e8705a', '#4fb3d9', '#f2c14e', '#7fcf8a', '#f08ab8'];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'wax shelf')], () => {
+        box(A0, A1, B0, B0 + 4, 0, zT, driftL, drift, driftD);
+        box(A0, A1, B0 + 4, B1 - 4, 0, 6, driftL, drift, driftD);
+        for(let b = B0 + 8, i = 0; b < B1 - 12; b += 9, i++) box(6, 34, b, b + 5, 6, 30, ['#1e2a4a', '#2fa8c8', '#e8705a', '#2a2a30'][i % 4], shade(['#1e2a4a', '#2fa8c8', '#e8705a', '#2a2a30'][i % 4], 1.15), shade(['#1e2a4a', '#2fa8c8', '#e8705a', '#2a2a30'][i % 4], 0.8));
+        box(A0, A1, B0 + 4, B1 - 4, 38, 41, driftL, drift, driftD);
+        for(let b = B0 + 10, i = 0; b < B1 - 16; b += 15, i++) for(const a of [8, 22]){ const c = WAX[(i*2 + (a > 10 ? 1 : 0)) % WAX.length];
+          for(let k = 0; k < 3; k++){ box(a, a + 10, b, b + 7, 41 + k*3.2, 44 + k*3.2, '#f4ecd6', '#e8e0cc', '#d8d0bc'); F(a + 2, a + 8, 41.6 + k*3.2, 43.4 + k*3.2, c, null, 0, b + 7.05); } }
+        box(A0, A1, B0 + 4, B1 - 4, 74, 77, driftL, drift, driftD);
+        for(let b = B0 + 16, i = 0; b < B1 - 12; b += 20, i++){ const c = ['#2fa8c8', '#e8705a', '#f2c14e', '#1e2a4a', '#7fcf8a'][i % 5];
+          cyl(20, b, 77, 81, 9, shade(c, 0.85), c); plateCircle(20, b, 81.05, 4.5, '#5a5048'); }
+        box(A0, A1, B0 + 4, B1 - 4, zT - 4, zT, driftL, drift, driftD);
+        box(A0, A1, B1 - 4, B1, 0, zT, driftL, drift, driftD);
+      }, { alongB: true, keyStart: true, pad: 3, run: 45 });
+    }
+
+    /* ---- THE SHAPING STANDS (a 416..444, b 140..310): two padded stands -- each its cross foot, its post, its pad -- the far one first, then the
+       foam blank lying on them along b, half shaped (its deck, the wooden stringer down it, a pencil line round its outline). In runs along b keyed
+       down its middle (Makoa west of it, planing) ---- */
+    { const A0 = 416, A1 = 444, B0 = 140, B1 = 310, zT = 92;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'shaping stands')], () => {
+        for(const b of [176, 276]){ box(427, 433, b - 14, b + 14, 0, 5, '#4a4a50', '#3a3a40', '#2a2a30'); box(418, 442, b - 3, b + 3, 0, 5, '#4a4a50', '#3a3a40', '#2a2a30');
+          box(427, 433, b - 3, b + 3, 5, 80, '#5a5a62', '#4a4a52', '#3a3a42'); box(420, 440, b - 6, b + 6, 80, 88, '#3a3a40', '#2e2e34', '#222228'); }
+        boardT(B0 + 4, B1 - 4, 430, 92, 26, '#f6f4ee', false, 's');
+        T(429.4, 430.6, B0 + 8, B1 - 10, 92.05, '#c8a878');
+        { const pl = PLAN.s, L = B1 - B0 - 8; poly(pl.map(([u, f]) => P(430 + f*10.4, B0 + 4 + u*L, 92.1)).concat(pl.slice().reverse().map(([u, f]) => P(430 - f*10.4, B0 + 4 + u*L, 92.1))), null, '#9a9aa4', 0.5); }
+      }, { alongB: true, pad: 3, run: 50 });
+    }
+
+    /* ---- THE COUNTER (a 360..480, b 420..466, 92): aqua slats under a driftwood top, a sand kick; in runs keyed down its middle; what stands on it
+       its own piece: the till (west, clear of Leilani's face), a tray of wax ---- */
+    { const A0 = 360, A1 = 480, B0 = 420, B1 = 466, zT = 92, RUN = 40;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, aquaL, aqua, aquaD); F(A0, A1, 0, 6, sandD, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, 0, 6, sandD);
+        for(let a = A0 + 6; a < A1 - 2; a += 8) F(a, a + 0.9, 8, zT - 8, aquaD, null, 0, B1 + 0.15);
+        for(let b = B0 + 6; b < B1 - 2; b += 8) S(A1 + 0.15, b, b + 0.9, 8, zT - 8, aquaD);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 6, zT, driftL, drift, driftD);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till: the drawer, the screen on its post (its face to Leilani, its back to the room), the card reader on the near side */
+      on(384, [368, 402, 424, 462, zT + 40], () => { box(370, 400, 426, 450, zT, zT + 8, '#2a2622', '#3a3430', '#1e1a18');
+        box(372, 398, 426, 429, zT + 16, zT + 38, '#2a2622', '#3a3430', '#1e1a18');
+        box(382, 388, 429, 434, zT + 8, zT + 22, '#3a3430', '#2a2622', '#1e1a18');
+        box(388, 398, 454, 458, zT + 8, zT + 20, '#2a2622', '#3a3430', '#1e1a18'); F(390, 396, zT + 12, zT + 18, '#7ad0a0', null, 0, 458.1); });
+      /* A TRAY OF WAX: a shallow driftwood tray, the bars in it in rows north to south, west to east, a little card on a stick */
+      on(452, [434, 470, 428, 460, zT + 22], () => { box(436, 468, 430, 458, zT, zT + 4, driftL, drift, driftD);
+        for(let b = 432, j = 0; b < 455; b += 8, j++) for(let a = 438, i = 0; a < 465; a += 9, i++){ box(a, a + 7, b, b + 6, zT + 1, zT + 4.5, '#f4ecd6', '#e8e0cc', '#d8d0bc'); F(a + 1.5, a + 5.5, zT + 1.8, zT + 3.6, BRD[(i + j*3) % BRD.length], null, 0, b + 6.05); }
+        tube(466, 444, zT + 4, 466, 444, zT + 14, 0.4, driftD); F(461, 471, zT + 12, zT + 20, extT, null, 0, 444.5); F(463, 469, zT + 15, zT + 17, coral, null, 0, 444.6); });
+    }
+
+    /* ---- THE WINDOW'S STAND (a 8..120, b 600..650): a sand plinth, shortboards on end in two rows -- the back row, then the front (lower), each
+       its deck to the street; a slotted rail over their tails. In runs keyed down its middle. The street sees it through the glass and the door
+       (W11): the window is a 108..230 in the front wall, and a thing 110 behind that wall is seen through it 110 further west -- so what stands
+       in the window is the palm at the shop's west end, the boards through the door's glass (the street sees only what is in the shop's body,
+       a 95 on: walkinBodyClip) ---- */
+    { const A0 = 120, A1 = 206, B0 = 600, B1 = 650, RUN = 43;
+      const back = [[132, 612, 176, 2], [158, 612, 186, 6], [184, 612, 170, 1]], front = [[145, 634, 150, 0], [171, 634, 158, 7], [197, 634, 146, 3]];
+      const zT = 10 + 186;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'window stand')], () => {
+        box(A0, A1, B0 + 4, B1 - 2, 0, 10, sand, shade(sand, 0.9), sandD);
+        for(const [a, b, h, i] of back) boardN(a, b, 10, h, 20, BRD[i], ACC[i % 4], 's');
+        box(A0 + 2, A1 - 2, 616, 620, 10, 22, driftL, drift, driftD);
+        for(const [a, b, h, i] of front) boardN(a, b, 10, h, 20, BRD[i], ACC[(i + 1) % 4], 's');
+        box(A0 + 2, A1 - 2, 638, 644, 10, 22, driftL, drift, driftD);
+      }, { pad: 3, run: RUN, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* A POTTED PALM at the shop's west end, in the window from the street: a terracotta pot, its palm (the shared planter, kitPlanter) */
+    items.push({ a: 94, b: 640, z: 0, solids: [solid(80, 108, 626, 654, 150, 'palm')], draw: () => {
+      kitPlanter(80, 108, 626, 654, 0, 30, { kind: 'pot', mat: 'terracotta', col: '#b86a48', plant: 'palm', trunk: 110, lean: 2, frond: 34, fronds: 8, trunkR: 2.2, trunkCol: '#7a5e3e', leaf: '#4e8a52' }); } });
+
+    /* ---- AN OLD LONGBOARD MADE A BENCH (a 384..500, b 612..640, 40): two blocks of driftwood, the board on them along a, a stack of surf magazines
+       on its east end. In runs keyed down its middle ---- */
+    { const A0 = 384, A1 = 500, B0 = 612, B1 = 640, zT = 46;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, 40, 'bench')], () => {
+        for(const a of [396, 476]) box(a - 7, a + 7, B0 + 3, B1 - 3, 0, 36, driftL, drift, driftD);
+        boardT(A0, A1, 626, 40, 28, '#f2c14e', true, 'l');
+        T(A0 + 4, A1 - 4, 625.5, 626.5, 40.05, '#c89a34');
+        for(let k = 0; k < 3; k++){ const c = ['#e8705a', '#4fb3d9', '#f4f2ec'][k]; box(462 + k, 482 + k, 618 - k, 634 - k, 40 + k*1.6, 41.6 + k*1.6, c, shade(c, 0.9), shade(c, 0.8)); }
+      }, { pad: 3, run: 40, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* (its door is the shop's: the door kit's pair, from in here a half door -- the kit's) */
+    walkinStaffSolids(items, PSC_IN.name);
+    depthSort(items);
+  }
+},
+
 
 
 {
@@ -103993,6 +104387,11 @@ function houseCanopy(fn){
 },
 {
   name:'Palmline Surf Co.', xh: 180, base:'Surf shop', hood:'The Flats', edited:true, sc:1.3, place:'waterfront', ww: T2*4.4, dd: 440,
+  see: true,   // (a walk-in: its doorway and its board window show the surf shop's room, PSC_IN -- W11)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (PSC_IN's glass < 0, W32).
+     Its volume the building itself, mid-plot (a 96..300, b -296..0); the yard round it open, as the tea house's */
+  vol: { foot: volRect(96, 300, -296, 0), h: 180,
+         opens: [{ name: 'doorway', poly: volRect(210, 290, -90, 2), walk: true }] },
   wTodo:'two packing slots',
   pTodo:'waterfront only -- the shore, boardwalk and pier exist in game/index.html; the chooser still places by block type',
   head:'Two slots: an open frontage of boards, with the yard wrapping three sides',
@@ -104100,7 +104499,14 @@ function houseCanopy(fn){
        The clip is in SCREEN-a, not in a: a board of half-width 11 sits
        on a - b and has to stay inside 106..200, so the run has 72 of
        screen and eight boards is a step of 9, half a board's width. */
-    slab(BA0, BA1, 0, 130, FB+6, FB, shade(wall,1.12), null, trim);
+    /* (2026-12-02, the walk-in: the band cut round the door kit's pair and its frame, a 206..294 -- either side full height, over it only above
+       the frame's head, so the doorway is a hole through the wall) */
+    { const dzc = SHOP_DOOR_H/ZSCALE + 7;
+      slab(BA0, 206, 0, 130, FB+6, FB, shade(wall,1.12), null, trim); slab(206, 294, dzc, 130, FB+6, FB, shade(wall,1.12), null, trim); slab(294, BA1, 0, 130, FB+6, FB, shade(wall,1.12), null, trim); }
+    /* (a walk-in's window, W11: a hole onto the room, glazed light -- the room's own stand of shortboards seen through it, where the painted
+       boards stood; the painted ones only where no room is drawn under it) */
+    if(SEE){ revealOpen(106, 200, 18, 112, 6, inner); glaze(106, 200, 18, 112, null, WALKIN_PANE); }
+    else {
     reveal(106, 200, 18, 112, 92, inner);
     ctx.save();
     poly([P(106,FB,112),P(200,FB,112),P(200,FB,18),P(106,FB,18)]);
@@ -104116,7 +104522,10 @@ function houseCanopy(fn){
       poly(qq([[9,60],[13,60],[13,74],[9,74]]), shade(col,.72));
     }
     ctx.restore();
-    shopDoor(250, wall, trim, null, WW);                    // a 216.88..283.12
+    }
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): a pair 80 across (a 210..290) in a sun-faded coral, its face 'french' -- two tall lights over a
+       low panel (Cove Rugs' is 'panel'); a walk-in's (see), its opening a hole onto the shop, its leaves live, swinging in */
+    shopDoor(250, wall, '#e2748c', null, WW, 0, { w: 80, pair: true, panes: 'rgba(206,232,236,.42)', look: 'french' });
     slab(BA0, BA1, 136, 164, FB+6, FB, shade(wall,1.2), null, trim);
     F(BA0+18, BA1-18, 142, 158, trim, null,0, FB+6.6);
 
