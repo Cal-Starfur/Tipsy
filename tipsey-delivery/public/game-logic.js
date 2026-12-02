@@ -187893,7 +187893,7 @@ function blTurnYaw(){
     let f = null;
     if(v && c && c.classList.contains("blVid") && v.duration > 0) f = (v.currentTime % v.duration)/v.duration;
     else { const sh = document.getElementById("blSheet"), an = sh && sh.getAnimations ? sh.getAnimations()[0] : null;
-      if(an && an.currentTime != null){ const T = 14000; f = Math.floor(((an.currentTime % T)/T)*48)/48; } }
+      if(an && an.currentTime != null){ const T = 5000; f = Math.floor(((an.currentTime % T)/T)*48)/48; } }
     return f == null ? null : Math.PI/4 + f*Math.PI*2;
   } catch(e){ return null; }
 }
@@ -187902,7 +187902,7 @@ function _bootLoaderFade(){
   if(!el) return;
   /* SEAMLESS INTO THE GARAGE (Sir, 2026-11-27: "the speed doesn't match and when the garage loads he's always facing forward
      and not in motion"): the turntable takes him at the loader's angle, turning at its speed (both 14 s a turn) */
-  { const y = blTurnYaw(); if(y != null && typeof window.garageSpinAt === "function") window.garageSpinAt(y); }
+  { const y = blTurnYaw(); if(y != null && typeof window.garageSpinAt === "function") window.garageSpinAt(y, Math.PI*2/5); }   // (at the loader's 5 s a turn)
   el.classList.add("done");
   blVidPlay(false);
   /* NOT el.remove() anymore (2026-08-10): this used to destroy the
@@ -199191,7 +199191,7 @@ requestTpProfile();
   const setYaw = y => { const s = scn(); if (s && s.ow) { s.ow.yaw = y; s.ow.vel = 0; } };   // (a fleet vehicle turns on its showroom's turntable)
 
   spinEl.addEventListener('pointerdown', e => {
-    dragging = true; lastX = e.clientX; vel = 0; lastTouch = performance.now();
+    dragging = true; lastX = e.clientX; vel = 0; spinW = 0; lastTouch = performance.now();
     spinEl.setPointerCapture(e.pointerId); $('grHint').style.opacity = 0;
   });
   spinEl.addEventListener('pointermove', e => {
@@ -199204,12 +199204,17 @@ requestTpProfile();
   spinEl.addEventListener('pointerup', up);
   spinEl.addEventListener('pointercancel', up);
 
+  let spinW = 0;   // (the turntable's spin when handed over faster: garageSpinAt)
   const loop = t => {
     if (!open) return;
     const dt = prevT ? Math.min(50, t - prevT) : 16; prevT = t;
     if (!dragging) {
       if (!focusNow() && Math.abs(vel) > 0.0004) { setYaw(yawOf() + vel); vel *= G.friction; }
-      else if (!focusNow() && t - lastTouch > G.idleAfter) setYaw(yawOf() + G.idleSpin * dt / 1000);
+      else if (!focusNow() && t - lastTouch > G.idleAfter) {
+        /* (handed over from the loader turning faster: spinW eases down to the idle spin over a second or so) */
+        if (spinW > G.idleSpin) spinW = Math.max(G.idleSpin, spinW + (G.idleSpin - spinW) * Math.min(1, dt / 700) - 0.0002 * dt);
+        setYaw(yawOf() + Math.max(spinW, G.idleSpin) * dt / 1000);
+      }
     }
     const s = scn(); if (s && s.ow) s.ow.vel = 0;   // he never drives off mid-garage
     const f = focusNow();
@@ -201252,7 +201257,7 @@ requestTpProfile();
   };
 
   /* turning already, from this heading (the boot loader hands over its own turn: blTurnYaw) -- not facing the door, still */
-  window.garageSpinAt = y => { if (!open) return; setYaw(y); vel = 0; lastTouch = -1e9; };
+  window.garageSpinAt = (y, w) => { if (!open) return; setYaw(y); vel = 0; lastTouch = -1e9; if (w) spinW = w; };
   window.garageOpen = () => garageOpen(scn());
   window.garageClose = garageClose;
 })();
