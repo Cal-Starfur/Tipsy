@@ -2908,6 +2908,8 @@ const WILLIAM_HUNT = { see: 650, lose: 900, leash: 2600, walkV: 0.075, jogV: 0.1
    and walk back to where they stood. */
 const CONF_HUNT = { near: 130, lose: 1000, maxMs: 30000, walkV: 0.075, jogV: 0.12, jogD: 260, fleeV: 0.09 };
 const COP_HUNT = { near: 110, lose: 2400, maxMs: 60000, walkV: 0.11, jogV: 0.17, jogD: 150, fleeV: 0.05 };
+/* WILLIAM KNOCKED DOWN SWEARS (Sir, 2026-12-01: "have him yell an expletive but have it *&^% instead of letters"): a grawlix, never the word */
+const WILLIAM_CURSE = ["#$%&!!", "*&^%$#!", "@#$%&*!!", "%$#@ ROBOT!", "You little *&^%!"];
 const WILLIAM_TALK = { r: 340, minR: 60, stillMs: 900, vStill: 0.02, againMs: 30000, beep: 2300, dig: 3900, bye: 6500 };
 const WILLIAM_ACT = {
   blockTrig: 180,   // he sees you coming: steps out into your lane
@@ -174948,7 +174950,7 @@ class WorldScene extends Phaser.Scene {
     if(this.state === "play" && ow && ow.on && !hz.talk && this.speed > STREET_RIDER.knockV && d < 46 && !fleetPhys().fly && !(ow.jump && ow.jump.z > 40)){
       const LC = this._williamLooks || (this._williamLooks = new Map()), key = (hz.williamSeed !== undefined ? hz.williamSeed : 7) >>> 0;
       let L = LC.get(key); if(!L){ L = williamLook(key); LC.set(key, L); }
-      if(this.knockDown({ kind: "william", ref: hz, x: p.x, y: p.y, thW: Math.atan2(by - p.y, bx - p.x) - Math.PI/2, noConf: true,
+      if(this.knockDown({ kind: "william", ref: hz, x: p.x, y: p.y, thW: Math.atan2(by - p.y, bx - p.x) - Math.PI/2, noConf: true, sayDown: WILLIAM_CURSE,
             look: [L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe], uni: L.uniform || null, dress: L.dress || null })){
         hz.kst = "return"; hz.kt0 = t; hz.kdef = null; hz.coolT = 0; return; }
     }
@@ -175433,7 +175435,7 @@ class WorldScene extends Phaser.Scene {
     if(KNOCK_CHAIR[ak] && !K.z && K.kind !== "mall" && K.kind !== "staff" && K.kind !== "cast" && rescueSendForAid(this, K)){ K.van = this._rescueVan; K.wait = true; }
     const md = o.mood;
     if(o.chair) this.npcSay(K, null, sayPick(md === 'polite' ? SAY.chairBumpKind : SAY.chairBumpMad), 2200, md === 'polite' ? undefined : "mad", 160);
-    else this.npcSay(K, null, sayPick(o.friend ? GDW_SAY.down : o.scoot ? (K.brand && K.brand.bike ? SAY.riderDownBike : SAY.riderDown) : md === 'young' ? SAY.youngDown : md === 'polite' ? SAY.politeDown : SAY.walkDown), 2200, md === 'polite' ? undefined : "mad", 110);
+    else this.npcSay(K, null, sayPick(o.sayDown ? o.sayDown : o.friend ? GDW_SAY.down : o.scoot ? (K.brand && K.brand.bike ? SAY.riderDownBike : SAY.riderDown) : md === 'young' ? SAY.youngDown : md === 'polite' ? SAY.politeDown : SAY.walkDown), 2200, md === 'polite' ? undefined : "mad", 110);
     if(o.chair && typeof sfxThump === "function") sfxThump(0.25);               // (a fall's thump comes as they land: updateKnocks)
     /* the bump he feels, as a rider's */
     if(!o.noBump){                                     // (a route walker's bump is the hazard pass's own)
