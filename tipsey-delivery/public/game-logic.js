@@ -57995,6 +57995,9 @@ function volBlockedAt(v, a, b, R, props){
    lot but outside the mass (a chamfer's pavement), else a height in the
    entry's own z units. */
 function volBuiltHeight(v, a, b, view, props){
+  /* THE TALLEST SOLID HERE, not the first (Sir, 2026-12-01: "palmline isnt giving me x ray"): Palmline Tower's podium is listed
+     before the tower that stands on it, so the first hit answered the podium's 196 and the tower's 1240 never covered him */
+  let top = null;
   for(const s of v.solids){
     if(s.prop && !props) continue;
     /* bounding box first (game-side, 2026-09-26): the x-ray asks this
@@ -58006,8 +58009,9 @@ function volBuiltHeight(v, a, b, view, props){
              s._bb = [Math.min(...as), Math.max(...as), Math.min(...bs), Math.max(...bs)]; }
     }
     if(a < s._bb[0] || a > s._bb[1] || b < s._bb[2] || b > s._bb[3]) continue;
-    if(volInShape(s, a, b)) return s.h || 0;
+    if(volInShape(s, a, b) && (top === null || (s.h || 0) > top)) top = s.h || 0;
   }
+  if(top !== null) return top;
   const L = v.lot;
   if(a < L.a0 || a > L.a1 || b < L.b0 || b > L.b1) return null;
   if(!volPip(v.foot, a, b)) return 0;
