@@ -9597,18 +9597,14 @@ function FP_FLY(){ const fp = fleetPhys(); return !!(fp && fp.fly); }
    dropPitch / dropJolt, all zero when no drop is running */
 /* UP THE KERB, AND HE KNOWS IT (Sir, 2026-12-01: "there should be an acknowledgement that he is mounting the kerb not just going smooth
    over it"): a kerb climber (kerbClimber) off the road onto the pavement away from a ramp -- the drop's bounce run the other way: the front
-   wheels lift him, nose up (owDropTick, dr.up), he comes down onto the pavement and settles; the screen jolts, a thump, he loses speed, a
-   puff of grit off the stone (KERB_DUST, drawn with the defences' smoke: defQueue) */
-const KERB_MOUNT = { scrub: 0.35, amp: 2.4, pitch: 2.6, dustMs: 800 };
-const KERB_DUST = [];
+   wheels lift him, nose up (owDropTick, dr.up), he comes down onto the pavement and settles; the screen jolts, a thump, he loses speed (no dust: Sir, "no dust animation i didnt ask for that") */
+const KERB_MOUNT = { scrub: 0.35, amp: 2.4, pitch: 2.6 };
 function owCurbMount(scene, ow, W){
   const D = OW_D, v01 = Math.min(1, Math.abs(ow.vel) / D.vMax);
   const n = owKerbNormal(W, ow.px, ow.py), hx = Math.cos(ow.yaw)*Math.sign(ow.vel || 1), hy = Math.sin(ow.yaw)*Math.sign(ow.vel || 1);
   const sq = n ? Math.min(1, Math.abs(hx*n.x + hy*n.y)) : 1;
   ow.vel *= 1 - KERB_MOUNT.scrub*(0.4 + 0.6*v01);
   ow.drop = { t: 0, v01: Math.max(0.35, v01), sq: Math.max(0.5, sq), up: true };
-  KERB_DUST.push({ x: ow.px + hx*10, y: ow.py + hy*10 + 30, t0: scene.time.now, seed: (scene.time.now*7919) >>> 0 });
-  if(KERB_DUST.length > 6) KERB_DUST.shift();
   if(typeof sfxThump === "function") sfxThump(0.35 + 0.5*v01);
 }
 function owDropTick(scene, ow, dt){
@@ -128885,12 +128881,6 @@ function defDrawArc(scene, g, to, t){
 function defQueue(scene, t, queuePerson, layerFor){
   const now = scene.time.now, K = scene.K || 1;
   defSyncUi(scene);   // (and the bar off the moment the run stops: a tip, a card)
-  /* (the grit off the kerb as a climber mounts it: owCurbMount) */
-  for(let i = KERB_DUST.length - 1; i >= 0; i--){ const Q = KERB_DUST[i], el0 = now - Q.t0; if(el0 > KERB_MOUNT.dustMs){ KERB_DUST.splice(i, 1); continue; }
-    if(!scene.visProp("people", Q.x, Q.y)) continue;
-    queuePerson(Q.x + 20, Q.y + 20, (g0, tt) => { const g = layerFor(Q.x, Q.y), el = (tt || now) - Q.t0, u = Math.min(1, el/KERB_MOUNT.dustMs), rng = mulberry32(Q.seed);
-      for(let k = 0; k < 14; k++){ const a = rng()*Math.PI*2, d = 14 + 55*u*(0.5 + rng()), c = scene.W(Q.x + Math.cos(a)*d, Q.y + Math.sin(a)*d, 4 + 24*u*rng());
-        g.fillStyle(0xb8ae9a, 0.75*(1 - u)); g.fillCircle(c.x + 1.5*K, c.y + 2*K, (7 + 12*u)*K); g.fillStyle(0xddd5c4, 0.8*(1 - u)); g.fillCircle(c.x, c.y, (6 + 11*u)*K); } }); }
   for(const S of DEF_RT.smokes){
     if(!scene.visProp("people", S.x, S.y)) continue;
     queuePerson(S.x + 60, S.y + 60, (g0, tt) => {
