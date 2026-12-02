@@ -126197,7 +126197,7 @@ function twkVanSeed(d){
   return (C[d] = sd);
 }
 const TWK_VLEN = 265;   // (their van's length: VAN_KINDS.tweakervan.len)
-function twkJailed(L){ return !!(L && typeof tpProfile !== 'undefined' && tpProfile && (tpProfile.twkJailed || []).includes(L.d)); }
+function twkJailed(L){ return !!(L && !TWK.linkAny && typeof tpProfile !== 'undefined' && tpProfile && (tpProfile.twkJailed || []).includes(L.d)); }   // (linkAny: the test links -- the first district's gang, jailed or not: the next one's district may be shut to him)
 function twkGideonOn(){ return typeof msDone === "function" && msDone(); }
 /* the run under way (the mission's busy): from the grab to Tipsey free */
 function twkTaken(){ return ['grab', 'load', 'away', 'held', 'garage', 'sos', 'sosCut', 'rescue', 'standoff', 'lost', 'won', 'face', 'out', 'thanks', 'late', 'scrap'].includes(TWK.stage); }
@@ -127191,7 +127191,7 @@ function twkBrawl(){
       if(!set){ if(s.state !== 'play') return; set = true;
         tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; R.next = 0;
         if(q !== 'lurk') R.cruiseOff = true;   // (the fight's links: the gang at its spot, to be taken straight off)
-        const L = twkLurks(s).find(q => !twkJailed(q));   // (a gang still out: one jailed is gone for good)
+        TWK.linkAny = true; const L = twkLurks(s)[0];   // (the first district's gang, the one by his own streets -- Sir, 2026-12-01: with it jailed the link took him to the next district's, out of bounds)
         /* (the lurk: along the pavement from the van's door, past where they see him, facing it -- his own to drive in) */
         /* (the van parked where it stands -- mid-drive it is set down at the kerb it was making for -- and held there till he comes to it: the gangs
            prowl the whole district now, so the link holds this one for him, TWK.lurkHold) */
