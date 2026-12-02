@@ -10623,6 +10623,8 @@ function owStep(scene, dt){
   if(_full === OW_CURB_BLOCK && !FP.fly && !SAIL) owSplashCheck(scene, ow, D);
   if(!_full){
     ow.px += stepX; ow.py += stepY;
+  } else if(_full === OW_CURB_BLOCK && typeof csGlance === "function" && csGlance(ow, stepX, stepY, blockAt, _pR)){
+    hitNormal = 3;   /* (THE CONE SLALOM: the kerb glances him off along it, csGlance; 3 keeps inContact up while he scrapes) */
   } else {
     if(OW_DBG){
       const _b = _full;
@@ -184499,6 +184501,30 @@ function csPhys(){
   D.vMax = OW_D.vMax*CS_PLAN.vMul*(1 + b); D.accel = OW_D.accel*CS_PLAN.vMul*(1 + 1.5*b); D.turnVPeak = OW_D.turnVPeak*CS_PLAN.vMul;
   D.leanGain = OW_D.leanGain*0.6;                                              // (at race pace he leans less into a turn: he drifts instead of going over)
   return D;
+}
+/* THE KERB GLANCES HIM OFF in the race (Sir, 2026-12-02: "i dont like how we get caught up on the curb ... make it have less friction").
+   The city's kerb resolve tries x alone and y alone and takes clipLoss (.55) off him every frame he touches: down Sierra Vista's
+   bends, whose kerbs run at every angle, a brush on one bled him to a crawl or stopped him dead. Racing, the step is turned along the
+   kerb instead -- the smallest turn either way that is clear -- his nose eased round with it, and he keeps all but a scrub of his
+   speed (a graze nothing, a steep hit a little). Square on, he bounces off at a third of his pace. Returns true when it handled it. */
+function csGlance(ow, sx, sy, blockAt, pR){
+  if(CS.stage !== 'live' || !(ow.vel > 0)) return false;
+  for(let deg = 10; deg <= 80; deg += 10) for(const sg of [1, -1]){
+    const r = sg*deg*Math.PI/180, c = Math.cos(r), sn = Math.sin(r);
+    const tx = (sx*c - sy*sn)*c, ty = (sx*sn + sy*c)*c;
+    if(tx*tx + ty*ty > 1e-9 && !blockAt(ow.px + tx, ow.py + ty, Math.sign(tx)*pR, Math.sign(ty)*pR)){
+      ow.px += tx; ow.py += ty;
+      ow.yaw = owWrapAngle(ow.yaw + r*0.45);                 // (eased round onto the kerb's line, not snapped)
+      ow.vel *= 1 - 0.12*(1 - c);                          // (the scrub: 10 degrees ~0.2% a frame, 60 degrees 6%)
+      if(!ow.inContact && deg >= 40 && typeof sfxThump === "function") sfxThump(0.15);
+      ow.inContact = true;
+      return true;
+    }
+  }
+  ow.vel *= 0.33;                                          // (square on: a bump, not a dead stop)
+  if(!ow.inContact && typeof sfxThump === "function") sfxThump(0.3);
+  ow.inContact = true;
+  return true;
 }
 function csOn(){ return CS.stage === 'count' || CS.stage === 'live' || CS.stage === 'lineup'; }
 function csShown(){ return CS.stage !== 'idle'; }
