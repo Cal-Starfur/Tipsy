@@ -64493,11 +64493,14 @@ function labTree(ta, tb, o){
   if(o.form === 'olive') for(const q of Q) if(lit(q) > 0.98) for(let k = 0; k < 3; k++){ const a = rnd()*Math.PI*2, d = rnd()*q.r*0.55;
     disc(q.x - q.r*0.2 + Math.cos(a)*d, q.y - q.r*0.25 + Math.sin(a)*d*0.8, Math.max(0.8, q.r*0.07), '#c4ccae'); }
 }
-/* a saguaro */
-function houseCactus(a, b, h, col){
-  cyl(a, b, 0, h, 6, col, shade(col,1.15)); ball(a, b, h, 6, shade(col,1.1));
-  cyl(a-14, b, h*0.45, h*0.75, 4.5, col, shade(col,1.15)); F(a-14, a, h*0.43, h*0.5, col, null, 0, b);
-  cyl(a+13, b, h*0.55, h*0.85, 4.5, col, shade(col,1.15)); F(a, a+13, h*0.53, h*0.6, col, null, 0, b);
+/* a saguaro, standing on z0 (the ground, or a pot's soil: Sir, 2026-12-02, Oaxaca's potted cacti stood on the
+   ground through the pot's front). Back to front (W37): the west arm is the far one (a + b less), so it and its
+   elbow go before the trunk; the east arm, the near one, after it. */
+function houseCactus(a, b, h, col, z0){
+  const z = z0 || 0, H = z + h, lid = shade(col,1.15);
+  cyl(a-14, b, z + h*0.45, z + h*0.75, 4.5, col, lid); F(a-14, a, z + h*0.43, z + h*0.5, col, null, 0, b);
+  cyl(a, b, z, H, 6, col, lid); ball(a, b, H, 6, shade(col,1.1));
+  F(a, a+13, z + h*0.53, z + h*0.6, col, null, 0, b); cyl(a+13, b, z + h*0.55, z + h*0.85, 4.5, col, lid);
 }
 
 
@@ -121865,13 +121868,16 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
-    this.lowwall(c);
+    /* the low wall stands at the yard's street edge (b -10..-2), the saguaro, olla and ladder behind it (Sir, 2026-12-02: the
+       saguaro painted over the wall): from the street the wall goes last; from the back (the yard seen past the house) first */
+    if(state.back) this.lowwall(c);
     houseProp('saguaro', () => houseCactus(380, -40, 90, '#5f8a4f'));
     houseProp('olla', () => { ball(60, -40, 12, 11, '#b86a4a'); cyl(60, -40, 18, 24, 5, '#a55a3c'); });
     houseProp('ladder', () => {
       for(const aa of [345, 363]) tube(aa, -82, 0, aa, -100, 130, 2, c.viga);
       for(let t = 0.12; t < 1; t += 0.14) tube(345, -82 - 18*t, 130*t, 363, -82 - 18*t, 130*t, 1.5, c.viga);
     });
+    if(!state.back) this.lowwall(c);
     if(!state.back) houseYardFence(this, this.liv[state.pal % this.liv.length], 'near');
   },
   draw(p){
@@ -122043,7 +122049,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     for(const aa of [20, 440]) cyl(aa, -40, 0, 140, 3, '#8a6848');
     this.flags();
     for(const [nm, aa] of [['cactus L', 90], ['cactus R', 370]])
-      houseProp(nm, () => { kitPlanter(aa - 12, aa + 12, -90 - 12, -90 + 12, 0, 18, { kind: 'pot', col: '#b86a4a', group: 'house pots', plant: 'none' }); houseCactus(aa, -90, 44, '#5f8a4f'); });
+      houseProp(nm, () => { kitPlanter(aa - 12, aa + 12, -90 - 12, -90 + 12, 0, 18, { kind: 'pot', col: '#b86a4a', group: 'house pots', plant: 'none' }); houseCactus(aa, -90, 40, '#5f8a4f', 15.5); });   /* on the pot's soil (its rim 18, the soil sunk 2.5) */
   },
   draw(p){
     const c = this.liv[state.pal % this.liv.length];
