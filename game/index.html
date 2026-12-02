@@ -12262,6 +12262,7 @@ function owStep(scene, dt){
      what makes a speed-dependent clip behave the way it should: driving
      parallel to a wall and brushing it is nearly free, while going
      straight into it at pace puts you down. */
+  if(typeof csDrift === "function" && !SV) slip += csDrift(scene, ow, D, dt, err, mag);   // (THE CONE SLALOM's drift: his way of travel lagging his nose through a hard turn at speed)
   let stepX = Math.cos(ow.yaw + slip) * ow.vel * dt;
   let stepY = Math.sin(ow.yaw + slip) * ow.vel * dt;
   let hitNormal = 0;                       // 0 none, 1 x-face, 2 y-face, 3 hazard disc
@@ -186118,8 +186119,9 @@ const CS_PLAN = {
   fenceLat: [-330, -275, -220, -165, -110, -55, 0, 55, 110, 165, 220, 275, 330],
   finishAlong: -3700,                                              // the last leg's end: the line, inside the gate
   par: 170, pen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 700,
-  vMul: 1.5,                                                       // race pace: his top speed and pick-up while the run is live (the old run's was 2x)
-  slope: { k: 3.6, max: 0.6 }                                      // downhill: top speed x (1 + grade*k), up to +60% (csPhys, CS.boost)
+  vMul: 1.8,                                                       // race pace: his top speed and pick-up while the run is live (the old run's was 2x; Sir, 2026-12-01: "increase tipsey's speed for this": 1.5 -> 1.8)
+  slope: { k: 6, max: 1.0 },                                       // downhill: top speed x (1 + grade*k), up to double (csPhys, CS.boost) -- "i want it to be more": was 3.6, +60%
+  drift: { minV: 0.5, errDeg: 40, gripOn: 0.0015, gripOff: 0.02, spin: 0.003, scrub: 0.00022, max: 1.1 }   // (csDrift)
 };
 let _csLegs = null;
 function csLegs(){
@@ -186192,6 +186194,26 @@ function csBuild(){
   return out;
 }
 /* race pace: Tipsey's own numbers with his top speed and pick-up raised while the run is live (owStep asks) */
+/* THE DRIFT (Sir, 2026-12-01: "can we let him drift if he makes a hard turn"): at race pace, a hard turn (the stick well off his nose,
+   him over minV of his top speed) breaks his back end loose -- his way of travel (ow.drift.dir) follows his nose only slowly
+   (gripOn) while the nose comes round quicker than he could steer it (spin), so he slides sideways through the turn, scrubbing a
+   little speed, the tyres smoking (CS.smoke); ease off and the grip comes back (gripOff) and he straightens. Returned as the slip
+   owStep moves him by (his step along yaw + slip). Live runs only, Tipsey only (not a steered fleet vehicle), never in the air */
+function csDrift(scene, ow, D, dt, err, mag){
+  if(CS.stage !== 'live' || ow.jump){ if(ow.drift) ow.drift = null; return 0; }
+  const P = CS_PLAN.drift, fr = Math.abs(ow.vel)/D.vMax, errDeg = Math.abs(err)*180/Math.PI;
+  const dr = ow.drift || (ow.drift = { dir: ow.yaw, on: false, slip: 0 });
+  if(mag > 0.5 && errDeg > P.errDeg && fr > P.minV && ow.vel > 0) dr.on = true;
+  else if(fr < 0.25 || (Math.abs(walkinAng(dr.dir - ow.yaw)) < 0.06 && errDeg < 20)) dr.on = false;
+  if(dr.on && mag > 0) ow.yaw = owWrapAngle(ow.yaw + Math.sign(err)*Math.min(Math.abs(err), P.spin*dt));   // (the tail comes round)
+  const e = walkinAng(ow.yaw - dr.dir), g = (dr.on ? P.gripOn : P.gripOff)*(0.5 + fr);
+  dr.dir = owWrapAngle(dr.dir + Math.sign(e)*Math.min(Math.abs(e), g*dt));
+  const sl = Math.max(-P.max, Math.min(P.max, walkinAng(dr.dir - ow.yaw)));
+  if(Math.abs(walkinAng(dr.dir - ow.yaw)) > P.max) dr.dir = owWrapAngle(ow.yaw + sl);
+  dr.slip = sl;
+  if(dr.on) ow.vel *= 1 - P.scrub*dt*Math.abs(sl);
+  return sl;
+}
 /* DOWNHILL (Sir, 2026-12-01: "the course needs to give tipsy more speed on the down slope"): on a slope he runs downhill (CS_PLAN.slope)
    his top speed and pick-up rise with the grade (CS.boost), and it bleeds away slowly after, so the speed carries out onto the next
    shelf (owStep eases him down to the cap, never snaps) */
@@ -186200,6 +186222,7 @@ function csPhys(){
   if(CS.stage !== 'live') return null;
   const D = _csD || (_csD = Object.assign({}, OW_D)), b = CS.boost || 0;
   D.vMax = OW_D.vMax*CS_PLAN.vMul*(1 + b); D.accel = OW_D.accel*CS_PLAN.vMul*(1 + 1.5*b); D.turnVPeak = OW_D.turnVPeak*CS_PLAN.vMul;
+  D.leanGain = OW_D.leanGain*0.6;                                              // (at race pace he leans less into a turn: he drifts instead of going over)
   return D;
 }
 function csOn(){ return CS.stage === 'count' || CS.stage === 'live' || CS.stage === 'lineup'; }
@@ -186238,7 +186261,7 @@ function csStart(scene, drive){
                 r: { x: H.x, y: H.y, yaw: CS.hostTh || 0, via: [{ x: RV.x + 420, y: RV.y - 30 }], to: { x: RV.x, y: RV.y, yaw: RV.th }, done: false } };   // (his own way round, along the far lane: never through Tipsey)
     RV.x = H.x; RV.y = H.y; RV.th = CS.hostTh || 0; }
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
-  CS.boost = 0; CS.finSpot = null; CS.conf = null; CS.finTalk = false; csSkinBack();
+  CS.boost = 0; CS.smoke = []; CS.finSpot = null; CS.conf = null; CS.finTalk = false; csSkinBack();
   CS.stage = drive ? 'lineup' : 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -186298,6 +186321,13 @@ function csTick(scene, ow){
   CS.el += Math.min(scene._frameDt || 16, 40)/1000;
   const el = CS.el;
   csRivalTick(scene, ow, Math.min(scene._frameDt || 16, 40));
+  /* tyre smoke off his back wheels while he slides */
+  { const dtS = Math.min(scene._frameDt || 16, 40)/1000, sm = CS.smoke || (CS.smoke = []), dr = ow.drift;
+    if(dr && dr.on && Math.abs(dr.slip) > 0.18 && (CS.smokeT = (CS.smokeT || 0) + dtS) > 0.045){ CS.smokeT = 0;
+      const c = Math.cos(ow.yaw), sn = Math.sin(ow.yaw);
+      for(const sd of [-1, 1]) sm.push({ x: ow.px - c*24 - sn*sd*16, y: ow.py - sn*24 + c*sd*16, z: 4, r: 6, life: 0.9, l0: 0.9 }); }
+    for(const p of sm){ p.life -= dtS; p.z += 22*dtS; p.r += 26*dtS; }
+    if(sm.length > 80 || (sm.length && sm[0].life <= 0)) CS.smoke = sm.filter(p => p.life > 0); }
   { const dtS = Math.min(scene._frameDt || 16, 40)/1000, gr = ow.vel > 0.02 && typeof sierraSlope === "function" ? sierraSlope(ow.px, ow.py, ow.yaw) : 0;
     const want = gr < -0.02 ? Math.min(P.slope.max, -gr*P.slope.k) : 0;
     CS.boost = (CS.boost || 0) + (want - (CS.boost || 0))*Math.min(1, dtS*(want > (CS.boost || 0) ? 1.6 : 0.35)); }
@@ -186380,7 +186410,7 @@ function csHostTick(scene, ow){
    and racing the same course: round every flag on its outside, over the kicker and the ramps (its jumps the jump kit's arc, its
    presets), the corners taken slower. It runs on the physics' clock as his does (CS.el), so a slow frame costs neither. First to the
    checkered flags wins; he still has to finish inside par. It is solid to him: run into it and he is shoved off, a little slower. */
-const CS_RIVAL = { name: "Sprocket", v: 285, vCorner: 165,   /* (Sir, 2026-12-01: "he is way too fast and accurate for a player to beat": was 330 / 205) */ slowR: 520, R: 58, startV: -110, swingK: 2.2 };
+const CS_RIVAL = { name: "Sprocket", v: 305, vCorner: 170,   /* (Sir, 2026-12-01: "he is way too fast and accurate for a player to beat": was 330 / 205) */ slowR: 520, R: 58, startV: -110, swingK: 2.2 };
 function csRivalPlan(){
   const P = CS_PLAN, legs = csLegs(), pts = [csAt(0, legs[0].from, CS_RIVAL.startV)];
   const items = csGatePlan().map(g => [g.leg, g.u, g.vc + g.pass*74, g]);
@@ -186648,6 +186678,10 @@ function csQueue(scene, vq){
       ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) });
   }
   csQueueFinish(scene, vq);
+  /* the drift's tyre smoke: soft grey puffs, rising and spreading as they fade (live) */
+  if(CS.smoke && CS.smoke.length) for(const p of CS.smoke){ if(p.life <= 0) continue;
+    vq.push({ depth: p.x + p.y + 2, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z), a = 0.38*(p.life/p.l0);
+      g.fillStyle(0xd9d9d4, a); g.fillCircle(q.x, q.y, p.r*scene.K); g.fillStyle(0xf4f4f0, a*0.7); g.fillCircle(q.x - p.r*0.25*scene.K, q.y - p.r*0.25*scene.K, p.r*0.55*scene.K); } }); }
 }
 /* THE FINISH LINE: a checkered stripe across the road (flat: keyed at its nearest corner, so all that stands on it draws after),
    an arch over it -- a post at each kerb and a checkered FINISH banner between, in pieces each keyed where it hangs (the road
