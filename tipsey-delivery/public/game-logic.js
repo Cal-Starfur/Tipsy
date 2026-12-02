@@ -147563,8 +147563,13 @@ class WorldScene extends Phaser.Scene {
     const pk = this._inside; if(!pk || !pk.displace || !POCKET_VIEW || POCKET_VIEW.pk !== pk) return false;
     const X = pk.x0 + POCKET_VIEW.dx, Y = pk.y0 + POCKET_VIEW.dy, W = pk.w, D = pk.d;
     if(x >= X + W + 30 || y >= Y + D + 30) return false;                          // (out in front or beside the door: the street, seen)
-    const fr = this.game.loop.frame;
-    if(this._rsFr !== fr){ this._rsFr = fr; const pts = [];
+    /* (the room's box on screen, once a frame -- AND once a camera: the ground cache paints its chunks round their own anchor in the same frame,
+       drawProp asking here as it lays a still prop, and a box measured in a chunk's frame was kept for the rest of the frame, so for that frame a
+       passer-by behind the room tested against a box off somewhere else and stood over it: Palmline Dry Cleaners, someone at Cove Pizza's door
+       through its north wall, 2026-12-02. Keyed by what W reads, never by the frame alone) */
+    const fr = this.game.loop.frame, rg = this._bendRigid || null;
+    if(this._rsFr !== fr || this._rsCx !== this.camX || this._rsCy !== this.camY || this._rsCz !== this.camZ || this._rsSx !== this.cx || this._rsSy !== this.cy || this._rsK !== this.K || this._rsRg !== rg){
+      this._rsFr = fr; this._rsCx = this.camX; this._rsCy = this.camY; this._rsCz = this.camZ; this._rsSx = this.cx; this._rsSy = this.cy; this._rsK = this.K; this._rsRg = rg; const pts = [];
       for(const a of [-30, W + 30]) for(const b of [-30, D + 30]) for(const z of [0, pk.h || 240]){ const q = this.W(X + a, Y + b, z); pts.push(q); }
       this._rsBox = [Math.min(...pts.map(q => q.x)), Math.max(...pts.map(q => q.x)), Math.min(...pts.map(q => q.y)), Math.max(...pts.map(q => q.y))]; }
     const B = this._rsBox, p0 = this.W(x, y, 0), p1 = this.W(x, y, 170);
