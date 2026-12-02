@@ -185288,7 +185288,7 @@ function csPhys(){
   D.vMax = OW_D.vMax*CS_PLAN.vMul*(1 + b); D.accel = OW_D.accel*CS_PLAN.vMul*(1 + 1.5*b); D.turnVPeak = OW_D.turnVPeak*CS_PLAN.vMul;
   return D;
 }
-function csOn(){ return CS.stage === 'count' || CS.stage === 'live'; }
+function csOn(){ return CS.stage === 'count' || CS.stage === 'live' || CS.stage === 'lineup'; }
 function csShown(){ return CS.stage !== 'idle'; }
 /* the course's ramps, to the jump kit while a run is up (jumpObjects asks) */
 let _csJumpObjs = null;
@@ -185302,7 +185302,7 @@ function csJumpObjects(){
 function csCoursePath(){ return CS_PLAN.path.map(q => ({ x: q.x, y: q.y })); }
 function csTimeText(s){ return Math.floor(s/60) + ":" + (s % 60).toFixed(1).padStart(4, "0"); }
 /* stopped on the rug (tpSlalomStart): the course goes up and the count runs */
-function csStart(scene){
+function csStart(scene, drive){
   scene = scene || scn();
   if(!scene || !scene.ow || !scene.ow.on || csOn()) return;
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
@@ -185311,16 +185311,42 @@ function csStart(scene){
   document.getElementById('csCard')?.remove(); document.body.classList.remove('slFailUp');
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "cone-slalom") gpsNavClear();
   if(scene.mode !== "freeroam") scene.mode = "freeroam";
-  const S = CS_PLAN.start;
-  owStandUpAt(scene, S.x, S.y, S.yaw);
-  scene.ow.rescue = null; scene.ow.jump = null; scene.ow.jumpZ = 0; scene.ow._ramp = null;
+  const S = CS_PLAN.start, ow = scene.ow;
+  /* "You're on!" from where they stand: no cut -- both roll over to the line (CS 'lineup', csLineupTick), then the count (Sir, 2026-12-01:
+     "when i select yes can we just be driving over to the starting spot and no cut at all?"). Run again from the bottom of the hill is
+     still taken to the top */
+  const from = drive ? { x: ow.px, y: ow.py, yaw: ow.yaw } : null;
+  if(!drive) owStandUpAt(scene, S.x, S.y, S.yaw);
+  ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   CS.cones = csBuild(); _csJumpObjs = null; csRivalReset();
+  if(drive){ const RV = CS.rival, H = CS_HOST;
+    CS.line = { t: { x: from.x, y: from.y, yaw: from.yaw, to: { x: S.x, y: S.y, yaw: S.yaw }, done: false },
+                r: { x: H.x, y: H.y, yaw: CS.hostTh || 0, via: [{ x: RV.x + 420, y: RV.y - 30 }], to: { x: RV.x, y: RV.y, yaw: RV.th }, done: false } };   // (his own way round, along the far lane: never through Tipsey)
+    RV.x = H.x; RV.y = H.y; RV.th = CS.hostTh || 0; }
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
   CS.boost = 0; CS.finSpot = null; CS.conf = null; CS.finTalk = false; csSkinBack();
-  CS.stage = 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
+  CS.stage = drive ? 'lineup' : 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
   csCountEl(true);
+}
+/* both to the line at a gentle roll: along the straight to it, turned the way they go, then square to the course; the count once both are there */
+function csLineupTick(scene, ow, now){
+  const dt = Math.min(scene._frameDt || 16, 40)/1000, RV = CS.rival, L = CS.line;
+  const roll = (m, set) => {
+    if(m.done) return;
+    const tgt = m.via && m.via.length ? m.via[0] : m.to;
+    if(m.via && m.via.length && Math.hypot(tgt.x - m.x, tgt.y - m.y) < 20){ m.via.shift(); return; }
+    const dx = tgt.x - m.x, dy = tgt.y - m.y, d = Math.hypot(dx, dy);
+    if(d > 3 || tgt !== m.to){ const st = Math.min(d, 170*dt), want = Math.atan2(dy, dx); m.yaw += walkinAng(want - m.yaw)*Math.min(1, dt*6);
+      const go = Math.cos(walkinAng(want - m.yaw)) > 0.3 ? st : st*0.3; m.x += dx/d*go; m.y += dy/d*go; m.moving = true; }
+    else { m.x = m.to.x; m.y = m.to.y; m.yaw += walkinAng(m.to.yaw - m.yaw)*Math.min(1, dt*5); m.moving = false;
+      if(Math.abs(walkinAng(m.to.yaw - m.yaw)) < 0.03){ m.yaw = m.to.yaw; m.done = true; } }
+    set(m);
+  };
+  roll(L.t, m => { ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? 0.06 : 0; scene.botX = m.x; scene.botY = m.y; });
+  if(now - CS.countT0 > 900) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; });   // (Sprocket lets him go first, a beat behind)
+  if(L.t.done && L.r.done){ RV.moving = false; CS.stage = 'count'; CS.countT0 = now; ow.vel = 0; }
 }
 function csCountEl(on){
   let el = document.getElementById("csCount");
@@ -185340,6 +185366,7 @@ function csTick(scene, ow){
   /* knocked cones fall on their own clock */
   for(const c of CS.cones || []) if(c.hit && !c.hit.rest){ const k = Math.min(1, (now - c.hit.t0)/420); c.hit.k = k; if(k >= 1) c.hit.rest = true; }
   const cnt = document.getElementById("csCount");
+  if(CS.stage === 'lineup'){ csLineupTick(scene, ow, now); CS.prev = { x: ow.px, y: ow.py }; return; }
   if(CS.stage === 'count'){
     const S = P.start; ow.px = S.x; ow.py = S.y; ow.yaw = S.yaw; ow.vel = 0; scene.botX = S.x; scene.botY = S.y;
     const left = P.countMs - (now - CS.countT0);
@@ -185430,7 +185457,7 @@ function csHostTick(scene, ow){
             : CS.lastWon ? "Rematch? I've had my bearings greased." : "Again? Same rules. Top to the gate.";
   hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: csZ(H.x, H.y) - 95 }),
-    ok: () => { hospSayCard(null); CS.talk = false; csStart(scn()); },
+    ok: () => { hospSayCard(null); CS.talk = false; csStart(scn(), true); },
     no: { btn: "Not now", ok: () => { hospSayCard(null); CS.talk = false; CS.hostSnooze = true; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
