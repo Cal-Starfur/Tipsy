@@ -37474,17 +37474,17 @@ walkinLife(PIC_IN.name, { keep: [[640, 770, 0, 2000]], looks: [
    with see-through vision panels and the foyer beyond them from the auditorium, a half door cut to the near wall from the foyer (doors D13)
    -- each leaf at its own side (D12), swung north into the foyer (the way out).
    Room frame a east, b south, world units: the screen doors a 510..614 in its north wall. Its zones: THE SCREEN on the west wall (b 150..650,
-   z 84..268), its stage under it (a 0..40) and the curtains drawn back either side; the front cross-aisle (a 40..139); SEVEN ROWS of seats
+   z 84..268), its stage under it (a 0..128, out to the front row's feet: no cross-aisle on the rake's far side, below) and the curtains drawn back either side; SEVEN ROWS of seats
    (b 40..680, from the north wall) facing the screen, each on its own step of the rake (9 a row, rows 50 apart), each row a run of a seat a
    piece (runPiece); THE AISLES ON THE RAKE'S NEAR SIDES ONLY: the rear aisle behind the rake (a 489..698, the screen doors opening into it)
-   and the south aisle (b 690..790) down to the cross-aisle. (Sir, 2026-12-02: his wheels dipped behind the back rows' north ends in a north
+   and the south aisle (b 690..790) down to the stage. (Sir, 2026-12-02: his wheels dipped behind the back rows' north ends in a north
    aisle. Not a sort fault -- the rake rises toward the camera, so a row east and south of someone stands nearer the eye than they do and,
    up its steps, taller: any walkway on the rake's far side (north or west of a high row) is truly behind it. So no walkway is: the rows run
    to the north wall, the back row ends short of the doors (their a 510..614), and the ways round are east and south of every row, where
    nothing of the rake stands nearer than he does.) THE PROJECTION BOX up on its posts over the rear aisle's south end, clear of the rows on
    screen, its beam across the house to the screen */
 const PCA_IN = { name: 'Seabreeze Picture House Auditorium', x0: 2420000, y0: 400000, H: 340, LH: 66,
-  ROWS: 7, R0: 150, RP: 50, RZ: 9, SB: [40, 680], SEAT: 40, SCR: [150, 650, 84, 268], STAGE: 40,
+  ROWS: 7, R0: 150, RP: 50, RZ: 9, SB: [40, 680], SEAT: 40, SCR: [150, 650, 84, 268], STAGE: 128,
   BOX: [664, 698, 668, 762, 226, 280], PORT: [664, 714, 250] };
 PCA_IN.LAB = [-330, 207, PIC_IN.BACK - PIC_IN.WALL - 790/1.3, PIC_IN.BACK - PIC_IN.WALL];   // (its north wall's inner face the foyer's south wall's far face)
 PCA_IN.ra = k => PCA_IN.R0 + PCA_IN.RP*k;                                    // a row's front (its seats' west edge), room a
@@ -82510,8 +82510,9 @@ function houseCanopy(fn){
      one door the screen doors in its north wall -- through them, the foyer: door.link). Frame a east, b south, z up, world units. A custom
      build, in zones:
        the west wall  THE SCREEN (b 150..650, z 84..268) in its black masking, the house curtain drawn back either side in folds under a swagged
-                      valance; the picture on it is its own live item (picFilm); a low stage under it (a 0..40, 22)
-       a 40..139      the front cross-aisle
+                      valance; the picture on it is its own live item (picFilm); a low stage under it (a 0..128, 22), its
+                      boards to the front row's feet -- no front cross-aisle: a walkway west of the front row was the rake's far side, the
+                      row nearer the eye than him and over his wheels (Sir, 2026-12-02); the way to the front is the south aisle
        a 139..489     THE RAKE: seven rows of red velvet seats (b 40..680, from the north wall) facing the screen, the front one on the floor and
                       each after it a step of 9 up (rows at a 150 + 50k): each row three runs of a seat a piece (runPiece along b) -- its step, the seats (the
                       cushions and the arms between, the north end's standard), the backs and their caps (the south end's standard, its
@@ -82544,7 +82545,6 @@ function houseCanopy(fn){
     /* ---- THE FLOOR: the house's dark red carpet, its aisles a shade lighter (all with the floor, under everything) ---- */
     T(0, W, 0, D, 0, carpet);
     T(SA, RA(0) - 11, 0, D, 0.1, carpetL); T(RR, W, 0, D, 0.1, carpetL); T(0, W, SB1 + 10, D, 0.1, carpetL);
-    T(SA, 150, C0, C1, 0.15, 'rgba(180,214,236,.07)');                                                 // (the screen's light on the floor before it)
 
     /* ---- THE WALLS (the kit's): the north wall full height with the screen doors in it (its gap the door's, to the leaves' head); the west the
        screen's; the near walls' outer faces the house's own deep blue (W4) ---- */
@@ -82590,7 +82590,8 @@ function houseCanopy(fn){
 
     /* ---- THE STAGE under the screen (22): black, a gold nosing; in runs along b keyed at each stretch's north end (against the far wall) ---- */
     runPiece(items, 0, SA, SB0 - 10, SB1 + 10, 22, (s0, s1) => [solid(0, SA, s0, s1, 22, 'stage')], () => {
-      box(0, SA, SB0 - 10, SB1 + 10, 0, 22, '#2a2226', blk, '#1c181c'); T(SA - 3, SA, SB0 - 10, SB1 + 10, 22.1, goldD);
+      box(0, SA, SB0 - 10, SB1 + 10, 0, 22, '#3a2a26', blk, '#1c181c'); for(let a = 16; a < SA - 3; a += 16) T(a, a + 0.8, SB0 - 10, SB1 + 10, 22.05, '#30221e');   // (its boards)
+      T(0, SA - 3, C0, C1, 22.08, 'rgba(180,214,236,.07)'); T(SA - 3, SA, SB0 - 10, SB1 + 10, 22.1, goldD);          // (the screen's light on it; its gold nosing)
     }, { alongB: true, keyStart: true, run: 50 });
 
     /* ---- THE RAKE: each row's step (from the second on), then its seats, then their backs -- three runs of a seat a piece along b, the step
@@ -155548,9 +155549,15 @@ class WorldScene extends Phaser.Scene {
         queuePerson(m.x, m.y, (g, tt) => this.drawCakePerson(layerFor(m.x, m.y), m, tt || t, w.U, w.seed, null, w.L || null));
       }
     for(const d of sDoors){
+      /* (A DISPLACED SHOP'S DOOR GOES WITH ITS BUILDING -- Sir, 2026-12-02, the Picture House auditorium: the Tidewater Press's front door, out on
+         the block's south edge just past the room's outline, kept its own depth while its building was sorted under everything, so its ghost
+         stood over him in the south aisle through the low near wall. Whatever of it is drawn is sorted to the back with the building (-1e8, after
+         its pieces, its own parts in their order), so the room covers it wherever they overlap on screen) */
+      const _dsn0 = blockVQ.length, _dsp = displacedLib(this, d.lib);
+      try {
       /* (a shop the room he is in DISPLACES, its door under the room's outline -- Marina Optical's on the roastery's east wall: not there at all,
          as its building is not; its leaf stood solid in the wall and its ghost over the bar, Lagoon Coffee Roasters 2026-11-19) */
-      if(displacedLib(this, d.lib) && displacedAt(this, d.x, d.y, 10)) continue;
+      if(_dsp && displacedAt(this, d.x, d.y, 10)) continue;
       /* A SHOP WITH ITS ROOM IN IT (pocketHiding: Seabreeze Trophies): its door is the shell's, going with it as he
          goes in (the review, 2026-10-30: its open leaf and dark box stood on in the doorway with him inside, and him
          hidden behind them -- he was its user, shifted onto the street) */
@@ -155606,7 +155613,7 @@ class WorldScene extends Phaser.Scene {
         for(const L of _lk) blockVQ.push({ depth: L.depth, fn: (g) => this.withAlpha(g, _dk, () => { LIB.setLeafPick(L.pick);
           try { LIB.drawDoorOpen(d.lib, g, G, this.K, d.flank, d.labA, k, null, true); } finally { LIB.setLeafPick(null); } }) });
       }
-
+      } finally { if(_dsp) for(let q = _dsn0; q < blockVQ.length; q++) blockVQ[q].depth = -1e8 + 1e4 + (blockVQ[q].depth - d.x - d.y); }
     }
     /* HOUSE DOORS OPEN FOR THEM (Sir, 2026-10-17: "the door on the houses
        arent opening for the people"): a house's door is painted into its
