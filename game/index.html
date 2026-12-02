@@ -121839,7 +121839,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   head:'Pueblo revival: stepped flat roofs, parapets, vigas, turquoise door',
   desc:'Two stepped adobe blocks with soft parapets and projecting vigas, a deep-set turquoise door under an arched surround with a chile ristra beside it, a low adobe wall, a saguaro, an olla and a ladder; a horno in the back yard.',
   tags:['single','adobe','flat roof','southwest'],
-  yardFence:{ style:'wall', h:24, col:'wall', balls:true },
+  yardFence:{ style:'wall', h:24, col:'wall', balls:true, front:-10, join:{ b:-6, far:100, near:232, t:4 } },   // (join: the low front wall and the yard wall one piece round each corner -- pathRun; Sir, 2026-12-02)
   door:[166, -76],
   liv:[ { wall:'#d4a07a', trim:'#3fa3a0', leaf:'#3fa3a0', viga:'#8a6a4a', grav:'#e2cfb0' },
         { wall:'#e0b890', trim:'#2e6f9a', leaf:'#2e6f9a', viga:'#7a5a3e', grav:'#e6d6ba' },
@@ -121857,11 +121857,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   yard(c){
     for(let b = -70; b < -8; b += 14) T(149, 183, b, b+10, 0.7, '#b89a78');
   },
+  /* the low front wall's balls (the wall itself is the yard run's, joined round the corners: houseYardFence's join) */
   lowwall(c){
-    for(const [a0, a1] of [[12, 100], [232, 448]]){
-      box(a0, a1, -10, -2, 0, 24, shade(c.wall,1.04), c.wall, shade(c.wall,.8));
-      for(let a = a0 + 6; a < a1; a += 12) ball(a, -6, 24, 4.2, c.wall);
-    }
+    for(const [a0, a1] of [[7, 100], [232, 453]]) for(let a = a0 + 6; a < a1; a += 12) ball(a, -6, 24, 4.2, c.wall);
   },
   vigas(c, a0, a1, z, b, d){
     for(let a = a0; a <= a1; a += 22){ tube(a, b, z, a, b + 10*d, z, 4.5, c.viga); faceCircle(a, b + 10*d, z, 4.5, shade(c.viga,1.2), shade(c.viga,.7), 1); }
@@ -121869,7 +121867,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
     /* the low wall stands at the yard's street edge (b -10..-2), the saguaro, olla and ladder behind it (Sir, 2026-12-02: the
-       saguaro painted over the wall): from the street the wall goes last; from the back (the yard seen past the house) first */
+       saguaro painted over the wall): from the street the wall (the yard run's near part) goes last; from the back (the yard seen
+       past the house, the front wall in the far part) first */
     if(state.back) this.lowwall(c);
     houseProp('saguaro', () => houseCactus(380, -40, 90, '#5f8a4f'));
     houseProp('olla', () => { ball(60, -40, 12, 11, '#b86a4a'); cyl(60, -40, 18, 24, 5, '#a55a3c'); });
@@ -121877,8 +121876,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       for(const aa of [345, 363]) tube(aa, -82, 0, aa, -100, 130, 2, c.viga);
       for(let t = 0.12; t < 1; t += 0.14) tube(345, -82 - 18*t, 130*t, 363, -82 - 18*t, 130*t, 1.5, c.viga);
     });
-    if(!state.back) this.lowwall(c);
-    if(!state.back) houseYardFence(this, this.liv[state.pal % this.liv.length], 'near');
+    if(!state.back){ houseYardFence(this, c, 'near'); this.lowwall(c); }
   },
   draw(p){
     const c = this.liv[state.pal % this.liv.length];
