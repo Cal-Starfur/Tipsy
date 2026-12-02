@@ -2406,6 +2406,17 @@
 "group": "Custom builds"
 },
 {
+"id": "cb-grand-pelican",
+"title": "Custom build: The Grand Pelican beyond the lobby",
+"spec": "custom (Sir, 2026-12-02): the hotel is a big building (about 1050 x 620, tall) and its walk-in is only the lobby; build more of it off the lobby -- details to agree with Sir before starting; not by the shop recipe",
+"deps": [
+"wi-the-grand-pelican"
+],
+"status": "pending",
+"note": "after the walk-in queue",
+"group": "Custom builds"
+},
+{
 "id": "wi-brenta-palladian-estate",
 "title": "Walk-in interior: Brenta Palladian Estate (Vittoria Brenta's home at the top of Sierra Vista; by the house recipe -- its garage wings are already built either side of it)",
 "spec": "docs/kits/walkin-house-recipe.md",
