@@ -587,6 +587,7 @@ function hoodLockAllows(x, y){
      think that its fine"): the letters' park on the rim lot east of Tide Pool Elementary, its pavement and the hill behind
      it stand past the Flats' line, x 28560, and are played from the Flats */
   if(x > CPL_ANNEX.x0 && x < CPL_ANNEX.x1 && y < CPL_ANNEX.y1) return true;
+  if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
   if(x < CPL_ANNEX.run && typeof CPL !== "undefined" && CPL.stage !== 'idle' && FLEET_LOAN === 'dronelift') return true;   // (LETTERS ON THE HILL's flight up from the hangar)
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
   const pk = typeof pocketAt === "function" ? pocketAt(x, y) : null;
@@ -7113,6 +7114,7 @@ function owBuildWorld(route){
   const surfaceK = (x, y, kerb) => {
     if(pocketAt(x, y)) return 'sidewalk';                        // an interior's floor (see POCKETS)
     { const ms = miradorSurface(g2, x, y); if(ms) return ms; }   // MIRADOR HEIGHTS' road up the hills, its drives and pads (miradorSurface)
+    if(y < -1500){ const ft = fhTrailSurface(x, y); if(ft) return ft; }   // THE FOOTHILL TRAILS, behind the mall and the school (fhTrailSurface)
     /* (asked as the wall, these three answer as the city's street does: their stone 'kerb', their road ending at its face) */
     { const sr = sierraRoundSurface(x, y, kerb); if(sr) return sr; }   // the estate's gate round, which straddles the wall
     { const hr = harborRoundSurface(x, y, kerb); if(hr) return hr; }   // PELICAN HARBOR's turning circle, at the road's end
@@ -10377,7 +10379,7 @@ function owTrailer(ow, SV){
 }
 function owStep(scene, dt){
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
-  const ow = scene.ow, FP = fleetPhys(), D = FP.D || (typeof csPhys === "function" && csPhys()) || OW_D, W = ow.world;   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
+  const ow = scene.ow, FP = fleetPhys(), D = FP.D || (typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || OW_D, W = ow.world;   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
 
   /* CATCH-ALL, ARMED BEFORE ANYTHING ELSE RUNS. Position at the end of
      the previous step vs. position now: any difference was written by
@@ -12353,6 +12355,7 @@ function rescueChainCrew(scene, v, fx, fy, yaw){
 }
 function owDispatchTipFail(scene){
   if(scene.mode !== "delivery" && scene.mode !== "freeroam") return;
+  if(typeof fsOwnsTip === "function" && fsOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; fsEnd(scene, 'tipped over'); return; }   // (the Foothill Scramble's: the same)
   if(typeof csOwnsTip === "function" && csOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; csEnd(scene, 'tipped over'); return; }   // (the Cone Slalom's run: its own fail card, no crew, no pad -- csTick does not run while he is down)
   /* knocked off a scooter: it stands where he went over, and he falls as he does on foot (the rider's draw has no fall: he had
      stayed up on it, frozen) */
@@ -157507,7 +157510,7 @@ class WorldScene extends Phaser.Scene {
        off the frame's own stash (see update) -- drawWorld is handed t
        only, and drawRobot needs both. */
     this.queuePlacedObjects(worldVQ);                                            // (a route's ramps, kickers and rings of fire: owJumpTick)
-    csQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
+    csQueue(this, worldVQ); fsQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
     worldVQ.push({ depth: hospInGlass(this.ow) ? hospGlassDepth() + (this.ow.py < HOSP_LOWER.cars[1][2] ? 0.35 : 0.5)   // in the hospital's glass lift: in his car, either side of the partition
                         : hospOnBridge(this.ow) ? HOSP.skybridge.x1 + HOSP.skybridge.y0 + HOSP.skybridge.z0 - 0.5   // on the skybridge: after the podium roof under it, behind its glass
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
@@ -161929,6 +161932,7 @@ class WorldScene extends Phaser.Scene {
     const G = flyHillsGeo(), S = sierraGeo(), P = SP_PLAN;
     if(x < G.X0 + m || x > this.hillXMax() - m || y > G.Y0 - 40 - m) return true;
     if(this.route && this.route.grid && miradorClaims(this.route.grid, x, y, m)) return true;   // MIRADOR HEIGHTS: its road, drives, pads and houses
+    if(WORLDGEN_COAST && fhClaims(x, y, m)) return true;                                       // THE FOOTHILL TRAILS
     if(WORLDGEN_COAST && riverHillClaims(x, y, m)) return true;                                // THE PALMA RIVER's falls, Lake Palma and its creek
     if(WORLDGEN_COAST && creekClaims(x, y, m)) return true;                                    // MIRADOR CREEK
     if(WORLDGEN_COAST && tarnClash(x - m, x + m, y - m, y + m)) return true;                  // THE HIGH TARNS
@@ -188882,7 +188886,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); fsTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -194369,7 +194373,7 @@ function tpGrantUpgrade(id){
 /* DRIFTING: in a race always; anywhere else once the Race Slicks are on him -- Tipsey's own wheels only (a fleet vehicle, a steered
    one, a deck or a room keeps its own grip) */
 function driftAllowed(ow){
-  if(CS.stage === 'live') return true;
+  if(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live')) return true;
   if(!tpHasUpgrade('slicks')) return false;
   return !(typeof fleetCur === "function" && fleetCur()) && !ow.deck && !(typeof pocketAt === "function" && pocketAt(ow.px, ow.py));
 }
@@ -194437,7 +194441,8 @@ function csPhys(){
    kerb instead -- the smallest turn either way that is clear -- his nose eased round with it, and he keeps all but a scrub of his
    speed (a graze nothing, a steep hit a little). Square on, he bounces off at a third of his pace. Returns true when it handled it. */
 function csGlance(ow, sx, sy, blockAt, pR){
-  if(CS.stage !== 'live' || !(ow.vel > 0)) return false;
+  /* (racing; and on the foothill trails any time -- their edges are the hill's, not a kerb: FH_TRAIL) */
+  if(!(ow.vel > 0) || !(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (ow.py < -1500 && fhTrailSurface(ow.px, ow.py)))) return false;
   for(let deg = 10; deg <= 80; deg += 10) for(const sg of [1, -1]){
     const r = sg*deg*Math.PI/180, c = Math.cos(r), sn = Math.sin(r);
     const tx = (sx*c - sy*sn)*c, ty = (sx*sn + sy*c)*c;
@@ -194600,7 +194605,7 @@ function csTick(scene, ow){
    Drive up to him and stop, and he turns to face him and asks (hospSayCard): "You're on!" lines them both up for 3-2-1-GO, "Not now"
    and he lets it be till Tipsey has driven off. Solid, as in the race. */
 const CS_HOST = { x: 2050, y: -14120, near: 170, leave: 320 };   // (on the pavement south of the road out of the turning circle: off the residents' way)
-function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !csShown(); }
+function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !csShown() && !(typeof fsShown === "function" && fsShown()); }
 function csHostTick(scene, ow){
   const H = CS_HOST, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
   if(d > 2500 && !CS.talk) return;
@@ -195184,6 +195189,366 @@ function csDrawPost(scene, g, x, y, inward){
     } };
   /* back to front: a flag flown away from the eye before its pole, one flown toward it after */
   if((r.x + r.y)*inward < 0){ flag(); pole(); } else { pole(); flag(); }
+}
+/* ==================== THE FOOTHILL SCRAMBLE (Robot races 2: rr-mirador; Sir, 2026-12-02: "make this entrance to these trials at the
+   park just past the school where the las palmas sign is"; "There needs to be other trials that this course is made of and I think it
+   should finish in the park too"; "Let's not start and finish on the same path") ====================
+   ATLAS, a Tipsey-model robot on tank treads, waits in the Las Palmas park at the foot of the Foothill Path. Race him over the foothill
+   trails (FH_TRAIL): up the Foothill Path, west along the Mall Bench, up to the Middle Bench and on west, up the climbs behind the mall
+   to the Ridge Run, east along the top, and down the East Descent into the park's east side. First one home wins; beat him inside par
+   and the HILL MOTOR is fitted: Tipsey climbs the trails at full speed from then on.
+     THE HILLS   off-road, uphill bleeds his speed (fsPhys: the steeper the slower) while Atlas's treads hardly notice; downhill he
+                 carries speed as down Sierra Vista (SCR.boost). The trails' edges glance him off (csGlance) rather than catch him.
+     THE COURSE  the race line along the trails (fsPlan), marked by orange course flags at its edges while the race is up, a painted
+                 start line, the finish's posts and checkered banner in the park. Off the line by `away`: left the course.
+     THE END     over the line, he brakes; Atlas comes over beside him and has his word; then the card. */
+const SCR_PLAN = { vMul: 1.8, away: 520, startY: -1420, finY: -1470, lane: 46, countMs: 3000,
+  slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
+  flagEvery: 900, flagOut: 18 };
+const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29370, y: -1300, near: 170, leave: 320 },
+  loadout: { rig: 'tank', bodyTop: 0xc9a465, bodyRight: 0xa8864a, bodyLeft: 0x7d6233, outline: 0x2e2414, stripe: 0x2b2e33, stripeDk: 0x1a1c20,
+             stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xc9a465, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
+             eye: 0xffe2a0, flag: 0xe8742a, flagPole: 0x2b2e33 } };
+RACE_RIVALS.atlas = { name: ATLAS.name, race: 'foothill-scramble', upgrade: 'hillmotor', loadout: ATLAS.loadout };
+RACE_UPGRADES.hillmotor.from = 'foothill-scramble'; RACE_UPGRADES.hillmotor.blurb = "Climbs the foothill trails at full speed.";
+const SCR = { stage: 'idle', el: 0, countT0: 0, boost: 0, climb: 1, ti: 0, rival: null, talk: false, hostSnooze: false, snooze: false, lastWon: false };
+let _fsPlan = null;
+/* THE RACE LINE: the trails it runs, joined, each corner rounded, sampled every 40 at the ground's height; each sample its distance
+   along (s), its heading, its grade and Atlas's pace there (slower round the bends, his treads steady up the climbs) */
+function fsPlan(){
+  if(_fsPlan) return _fsPlan;
+  const F = FH_TRAIL, step = 300, Y = fhShelfY;
+  const along = (k, xa, xb) => { const n = Math.max(1, Math.round(Math.abs(xb - xa)/step)), p = []; for(let i = 0; i <= n; i++){ const x = xa + (xb - xa)*i/n; p.push([x, Y(k, x)]); } return p; };
+  const raw = [[F.IN_X, F.park], [F.IN_X, -1800], [29640, -2420], [29640, -2960], [29380, Y(2, 29380)]]
+    .concat(along(2, 29080, 19400)).concat([[18800, Y(3, 18800)]]).concat(along(3, 18500, 16000))
+    .concat([[16700, Y(4, 16700)], [17400, Y(5, 17400)]]).concat(along(5, 17700, 31900))
+    .concat([[32300, Y(4, 32300)], [31950, Y(3, 31950)], [32300, Y(2, 32300)], [31950, Y(1, 31950)], [31650, Y(0, 31650)]])
+    .concat(along(0, 31350, F.OUT_X + 150)).concat([[F.OUT_X, -1700], [F.OUT_X, F.park]]);
+  const pts = raw.filter((q, i) => !i || Math.hypot(q[0] - raw[i - 1][0], q[1] - raw[i - 1][1]) > 1);
+  const ss = mirSample(mirFillet(pts, 220), 40);
+  let acc = 0;
+  ss.forEach((q, i) => { if(i) acc += Math.hypot(q.x - ss[i - 1].x, q.y - ss[i - 1].y); q.s = acc; q.z = miradorGroundZ(q.x, q.y); q.th = Math.atan2(-q.nx, q.ny); });
+  const n = ss.length;
+  ss.forEach((q, i) => {
+    const a = ss[Math.max(0, i - 5)], b = ss[Math.min(n - 1, i + 5)], turn = Math.abs(walkinAng(b.th - a.th));
+    const c = ss[Math.max(0, i - 3)], d = ss[Math.min(n - 1, i + 3)], gr = (d.z - c.z)/Math.max(1, d.s - c.s);
+    q.gr = gr;
+    q.v = ATLAS.v*(1 - 0.45*Math.min(1, turn/1.2))*(gr > 0 ? 1 - 0.12*Math.min(1, gr/0.4) : 1 + 0.25*Math.min(1, -gr/0.4));
+  });
+  const near = (x, y) => ss.reduce((b, q) => Math.hypot(q.x - x, q.y - y) < Math.hypot(b.x - x, b.y - y) ? q : b, ss[0]);
+  const st = near(F.IN_X, SCR_PLAN.startY), fin = near(F.OUT_X, SCR_PLAN.finY);
+  const L = fin.s - st.s, par = Math.round(L/(OW_D.vMax*1000*SCR_PLAN.vMul)*1.5/5)*5;
+  /* the course flags, both edges, every flagEvery between the line and the finish (none on the park's lawn) */
+  const flags = [];
+  for(let sx = st.s + 500; sx < fin.s - 300; sx += SCR_PLAN.flagEvery){ const q = fsAtS(ss, sx);
+    if(q.y > -1650) continue;
+    for(const sd of [-1, 1]){ const o = sd*(F.hw + SCR_PLAN.flagOut), x = Math.round(q.x + q.nx*o), y = Math.round(q.y + q.ny*o); flags.push({ x, y, z: miradorGroundZ(x, y), th: q.th, i: flags.length }); } }
+  return (_fsPlan = { ss, st, fin, L, par, flags });
+}
+/* the line at distance s along it: { x, y, z, th, nx, ny, v } */
+function fsAtS(ss, s, hint){
+  let i = Math.max(0, Math.min(ss.length - 2, hint || 0));
+  while(i > 0 && ss[i].s > s) i--;
+  while(i < ss.length - 2 && ss[i + 1].s < s) i++;
+  const a = ss[i], b = ss[i + 1], f = b.s > a.s ? Math.max(0, Math.min(1, (s - a.s)/(b.s - a.s))) : 0;
+  return { x: a.x + (b.x - a.x)*f, y: a.y + (b.y - a.y)*f, z: a.z + (b.z - a.z)*f, th: Math.atan2(b.y - a.y, b.x - a.x), nx: a.nx, ny: a.ny, v: a.v + (b.v - a.v)*f, gr: a.gr, i };
+}
+/* how far along the line a point is (searched near the last answer, `hint`): { s, d (off the line), i } */
+function fsNearest(x, y, hint){
+  const ss = fsPlan().ss, n = ss.length;
+  let lo = 0, hi = n - 1;
+  if(hint != null){ lo = Math.max(0, hint - 80); hi = Math.min(n - 1, hint + 80); }
+  let bi = lo, bd = Infinity;
+  for(let i = lo; i <= hi; i++){ const dx = ss[i].x - x, dy = ss[i].y - y, d = dx*dx + dy*dy; if(d < bd){ bd = d; bi = i; } }
+  if(hint != null && Math.sqrt(bd) > 600) return fsNearest(x, y, null);
+  return { s: ss[bi].s, d: Math.sqrt(bd), i: bi };
+}
+function fsShown(){ return SCR.stage !== 'idle'; }
+function fsOwnsTip(){ return SCR.stage === 'live' || SCR.stage === 'count' || SCR.stage === 'finish'; }
+/* THE HILL'S PULL ON HIM (owStep asks, as csPhys): on a trail, uphill his top speed falls with the grade -- unless the Hill Motor is
+   fitted -- and while the race is live, race pace and the downhill carry. null when nothing changes his numbers */
+let _fsD = null;
+function fsPhys(ow){
+  if(!WORLDGEN_COAST || !ow) return null;
+  const live = SCR.stage === 'live', C = SCR_PLAN.climb;
+  let want = 1;
+  if(ow.on && !ow.fly && ow.py < -1500 && fhTrailSurface(ow.px, ow.py)){
+    const gr = Math.abs(ow.vel) > 0.02 ? sierraSlope(ow.px, ow.py, ow.vel < 0 ? ow.yaw + Math.PI : ow.yaw) : 0;
+    if(gr > 0.03) want = tpHasUpgrade('hillmotor') ? Math.max(C.minM, 1 - gr*C.kM) : Math.max(C.min, 1 - gr*C.k);
+  }
+  SCR.climb += (want - SCR.climb)*(want < SCR.climb ? 0.06 : 0.03);
+  if(!live && SCR.climb > 0.995){ SCR.climb = 1; return null; }
+  const D = _fsD || (_fsD = Object.assign({}, OW_D)), m = live ? SCR_PLAN.vMul : 1, b = live ? SCR.boost || 0 : 0;
+  D.vMax = OW_D.vMax*m*(1 + b)*SCR.climb; D.accel = OW_D.accel*m*(1 + 1.5*b); D.turnVPeak = OW_D.turnVPeak*m; D.leanGain = OW_D.leanGain*(live ? 0.6 : 1);
+  return D;
+}
+/* ATLAS AT THE TRAILHEAD: stop beside him and he asks */
+function fsHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !fsShown() && !csShown()
+  && !(typeof fleetCur === "function" && fleetCur()); }
+function fsHostTick(scene, ow){
+  const H = ATLAS.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
+  if(d > 2500 && !SCR.talk) return;
+  if(d < ATLAS.R && d > 0.01){ const k = ATLAS.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  if(SCR.talk){
+    if(!fsHostOffered(scene)){ SCR.talk = false; hospSayCard(null); return; }
+    const T = SCR.talkPose; ow.vel = 0; if(T){ ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; }
+    return;
+  }
+  if(SCR.hostSnooze && d > H.leave) SCR.hostSnooze = false;
+  if(!fsHostOffered(scene) || SCR.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
+  SCR.talk = true; ow.vel = 0; SCR.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  const say = SCR.lastWon ? "Rematch? My treads are warmed up." : SCR.raced ? "Again? Up to the ridge, back to the park." : "Race you up the trails? Ridge and back. First one home wins.";
+  hospSayCard({ who: ATLAS.name + " · trail robot", btn: "You're on!", say,
+    at: () => ({ x: H.x, y: H.y, z: -95 }),
+    ok: () => { hospSayCard(null); SCR.talk = false; fsStart(scn(), true); },
+    no: { btn: "Not now", ok: () => { hospSayCard(null); SCR.talk = false; SCR.hostSnooze = true; } } });
+  if(typeof sfxThump === "function") sfxThump(0.15);
+}
+/* the two places on the line: Tipsey on its left lane, Atlas its right, both facing up the path */
+function fsGrid(){ const P = fsPlan(), q = P.st, th = q.th, L = SCR_PLAN.lane;
+  return { t: { x: q.x + q.nx*L, y: q.y + q.ny*L, yaw: th }, r: { x: q.x - q.nx*L, y: q.y - q.ny*L, yaw: th } }; }
+function fsStart(scene, drive){
+  scene = scene || scn();
+  if(!scene || !scene.ow || !scene.ow.on || fsShown() && SCR.stage !== 'done') return;
+  tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
+  if(scene.attractStop) scene.attractStop();
+  hide("failOverlay"); hide("winOverlay"); hide("titleOverlay");
+  document.getElementById('fsCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(SCR.talk){ SCR.talk = false; hospSayCard(null); }
+  if(scene.mode !== "freeroam") scene.mode = "freeroam";
+  const ow = scene.ow, G = fsGrid(), P = fsPlan();
+  ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
+  const rr = Math.random;
+  SCR.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 0.94 + rr()*0.08, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, boost: 0, x: ATLAS.host.x, y: ATLAS.host.y, th: Math.PI*1.5, moving: false };
+  if(drive){ SCR.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, to: G.t, done: false }, r: { x: ATLAS.host.x, y: ATLAS.host.y, yaw: Math.PI*1.5, to: G.r, done: false } }; }
+  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(SCR.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); SCR.line = null; }
+  SCR.boost = 0; SCR.el = 0; SCR.ti = P.st.i || 0; SCR.myS = P.st.s; SCR.conf = null; SCR.finTalk = false; SCR.finSpot = null; SCR.fail = ''; SCR.total = 0; SCR.raced = true;
+  DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
+  SCR.stage = drive ? 'lineup' : 'count'; SCR.countT0 = scene.time.now;
+  hjChrome(true);
+}
+function fsLineupTick(scene, ow, now){
+  const dt = Math.min(scene._frameDt || 16, 40)/1000, RV = SCR.rival, L = SCR.line;
+  const roll = (m, set) => {
+    if(m.done) return;
+    const dx = m.to.x - m.x, dy = m.to.y - m.y, d = Math.hypot(dx, dy);
+    if(d > 3){ const st = Math.min(d, 170*dt), want = Math.atan2(dy, dx); m.yaw += walkinAng(want - m.yaw)*Math.min(1, dt*6);
+      const go = Math.cos(walkinAng(want - m.yaw)) > 0.3 ? st : st*0.3; m.x += dx/d*go; m.y += dy/d*go; m.moving = true; }
+    else { m.x = m.to.x; m.y = m.to.y; m.yaw += walkinAng(m.to.yaw - m.yaw)*Math.min(1, dt*5); m.moving = false;
+      if(Math.abs(walkinAng(m.to.yaw - m.yaw)) < 0.03){ m.yaw = m.to.yaw; m.done = true; } }
+    set(m);
+  };
+  roll(L.t, m => { ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? 0.06 : 0; scene.botX = m.x; scene.botY = m.y; });
+  if(now - SCR.countT0 > 700) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; });
+  if(L.t.done && L.r.done){ RV.moving = false; SCR.stage = 'count'; SCR.countT0 = now; ow.vel = 0; }
+}
+function fsTimerTick(){
+  const tm = document.getElementById("lhTimer");
+  if(!tm) return;
+  if(SCR.stage === 'live'){ const P = fsPlan(), left = Math.max(0, P.par - SCR.el), R0 = SCR.rival;
+    const lead = R0 ? (R0.done ? "  ·  " + ATLAS.name + " finished" : SCR.myS >= R0.s ? "  ·  1st" : "  ·  2nd") : "";
+    const txt = "Foothill Scramble " + csTimeText(SCR.el) + lead + "  ·  " + Math.ceil(left) + "s left";
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._fs = true; }
+  else if(tm._fs){ tm._fs = false; tm.style.color = ""; tm.classList.add("hidden"); }
+}
+function fsRivalTick(scene, ow, dt){
+  const R = SCR.rival, P = fsPlan(); if(!R || R.done) return;
+  const Q = R.q, p0 = fsAtS(P.ss, R.s, R.i);
+  let k = Q.pace*(1 + 0.06*Math.sin(R.s/1500 + Q.ph[0]) + 0.035*Math.sin(R.s/520 + Q.ph[1]));
+  const gap = R.s - (SCR.myS || 0);
+  k *= gap > 500 ? 0.84 : gap < -1100 ? 1.05 : 1;
+  k *= R.hurry || 1;
+  R.boost += ((p0.gr < -0.03 ? 0.5*Math.min(SCR_PLAN.slope.max, -p0.gr*SCR_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(p0.gr < -0.03 ? 1.6 : 0.35));
+  const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + SCR.el/1.4);
+  R.s += v*dt/1000;
+  const p = fsAtS(P.ss, R.s, R.i), off = 26*Math.sin(R.s/640 + Q.ph[2]);
+  R.i = p.i; R.x = p.x + p.nx*(off - SCR_PLAN.lane*Math.max(0, 1 - (R.s - P.st.s)/600)); R.y = p.y + p.ny*(off - SCR_PLAN.lane*Math.max(0, 1 - (R.s - P.st.s)/600)); R.th = p.th;
+  if(R.s >= P.fin.s){ R.done = true; R.t = SCR.el; csSay(ATLAS.name + " is home! " + csTimeText(R.t)); }
+  const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
+  if(d < ATLAS.R && d > 0.01 && (ow.jumpZ || 0) < 30){
+    const kk = ATLAS.R - d; ow.px += dx/d*kk; ow.py += dy/d*kk; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.9;
+    if(!R.bumpT || SCR.el - R.bumpT > 1.2){ R.bumpT = SCR.el; if(typeof sfxThump === "function") sfxThump(0.25); }
+  }
+}
+/* every frame, after owStep */
+function fsTick(scene, ow){
+  if(!WORLDGEN_COAST) return;
+  if(!fsShown()){ if(ow && ow.on) fsHostTick(scene, ow); return; }
+  if(!ow || !ow.on) return;
+  const now = scene.time.now, P = fsPlan(), dt = Math.min(scene._frameDt || 16, 40), cnt = document.getElementById("csCount");
+  fsTimerTick();
+  if(SCR.stage === 'lineup'){ fsLineupTick(scene, ow, now); return; }
+  if(SCR.stage === 'count'){
+    const G = fsGrid(); ow.px = G.t.x; ow.py = G.t.y; ow.yaw = G.t.yaw; ow.vel = 0; scene.botX = G.t.x; scene.botY = G.t.y;
+    const el = csCountEl(true), left = SCR_PLAN.countMs - (now - SCR.countT0);
+    if(el){ el.style.display = "block"; el.style.color = "#ff7a1a"; el.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ SCR.stage = 'live'; SCR.el = 0; SCR.goT = now; if(typeof sfxThump === "function") sfxThump(0.35); if(el){ el.textContent = "GO"; el.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== SCR.lastN){ SCR.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    return;
+  }
+  if(cnt && SCR.goT && now - SCR.goT > 700) csCountEl(false);
+  if(SCR.stage === 'finish'){ fsFinishTick(scene, ow, now, dt); return; }
+  if(SCR.stage !== 'live') return;
+  SCR.el += dt/1000;
+  const me = fsNearest(ow.px, ow.py, SCR.ti); SCR.ti = me.i; SCR.myS = Math.max(SCR.myS || 0, me.s);
+  fsRivalTick(scene, ow, dt);
+  { const gr = ow.vel > 0.02 ? sierraSlope(ow.px, ow.py, ow.yaw) : 0, want = gr < -0.03 ? Math.min(SCR_PLAN.slope.max, -gr*SCR_PLAN.slope.k) : 0;
+    SCR.boost += (want - SCR.boost)*Math.min(1, dt/1000*(want > SCR.boost ? 1.6 : 0.35)); }
+  if(scene.state === "tipped"){ fsEnd(scene, 'tipped over'); return; }
+  if(SCR.el > P.par){ fsEnd(scene, 'ran out of time'); return; }
+  if(me.d > SCR_PLAN.away){ fsEnd(scene, 'left the course'); return; }
+  if(me.s >= P.fin.s && Math.abs(me.s - SCR.myS) < 400) fsFinishBegin(scene, now);
+}
+function fsFinishBegin(scene, now){
+  SCR.total = SCR.el; SCR.stage = 'finish'; SCR.finT = now; SCR.finTalk = false; csCountEl(false); fsTimerTick();
+  const q = fsPlan().fin, conf = [], cols = [0xe03131, 0x2f6fd0, 0xf2c230, 0x3fae5a, 0xf4f2ec, 0xff7a1a];
+  for(let i = 0; i < 70; i++){ const v = (Math.random()*2 - 1)*(FH_TRAIL.hw + 30);
+    conf.push({ x: q.x + q.nx*v, y: q.y + q.ny*v, z: 200 + Math.random()*20, vx: (Math.random() - 0.5)*120, vy: (Math.random() - 0.5)*120, vz: 60 + Math.random()*140,
+                c: cols[i % cols.length], a: Math.random()*6.3, w: 3 + Math.random()*3, life: 3.5 + Math.random()*1.5 }); }
+  SCR.conf = conf;
+  const RV = SCR.rival, won = !(RV && RV.done && RV.t < SCR.total);
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  csSay(won ? "Home first! " + csTimeText(SCR.total) : "Home. " + csTimeText(SCR.total));
+}
+function fsFinishTick(scene, ow, now, dt){
+  const dtS = dt/1000, RV = SCR.rival;
+  ow.vel *= Math.max(0, 1 - dt*0.004); if(Math.abs(ow.vel) < 0.004) ow.vel = 0;
+  for(const c of SCR.conf || []){ if(c.life <= 0) continue; c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -60);
+    c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
+  if(!RV.done){ RV.hurry = 1.5; if(now - SCR.finT > 6000) RV.s = Math.max(RV.s, fsPlan().fin.s - 1100); SCR.el += dtS; fsRivalTick(scene, ow, dt); return; }
+  /* he comes over beside him, side by side across the screen (x - y apart, x + y the same) */
+  const T = SCR.finSpot || (SCR.finSpot = { x: ow.px + 56, y: ow.py - 56 });
+  const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
+  if(d > 6){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; return; }
+  RV.moving = false;
+  if(ow.vel === 0) fsFinishTalk(scene, ow);
+}
+function fsFinishTalk(scene, ow){
+  if(SCR.finTalk){ const T = SCR.finPose; if(T){ ow.vel = 0; ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; } return; }
+  SCR.finTalk = true; SCR.finPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  const RV = SCR.rival, beaten = !!(RV && RV.done && RV.t < SCR.total), over = SCR.total > fsPlan().par, gap = RV ? Math.abs(SCR.total - RV.t) : 0;
+  const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
+  const say = beaten ? "Treads win the hills. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! Take the motor, you earned it.";
+  hospSayCard({ who: ATLAS.name + " · trail robot", btn: beaten ? "Next time!" : "Good race!", say,
+    at: () => RV ? { x: RV.x, y: RV.y, z: sierraZ(RV.x, RV.y) - 95 } : null,
+    ok: () => { hospSayCard(null); SCR.stage = 'done'; fsCard(scn()); } });
+}
+function fsEnd(scene, fail){
+  SCR.fail = fail; SCR.total = SCR.el; SCR.stage = 'done'; SCR.lastWon = false;
+  csCountEl(false); fsTimerTick();
+  fsCard(scene);
+}
+function fsCard(scene){
+  const RV = SCR.rival, P = fsPlan(), beaten = !!(RV && RV.done && RV.t < SCR.total);
+  if(!SCR.fail && beaten) SCR.fail = 'beaten';
+  const total = SCR.total, won = !SCR.fail && total <= P.par;
+  SCR.lastWon = won;
+  let isBest = false;
+  if(won){ try { isBest = !tpProfile.fsBestMs || total*1000 < tpProfile.fsBestMs; tpProfile.fsBestMs = Math.min(tpProfile.fsBestMs || 1e12, Math.round(total*1000)); tpSaveProfile(); } catch(_){} }
+  let msg, sub;
+  if(won){ msg = "You beat " + ATLAS.name + "."; sub = RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s." : "Home well ahead."; }
+  else if(SCR.fail === 'beaten'){ msg = ATLAS.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
+  else if(SCR.fail === 'left the course'){ msg = "Off the course."; sub = "Follow the orange flags."; }
+  else if(SCR.fail === 'tipped over'){ msg = "Over you go."; sub = "Ease off on the way down."; }
+  else { msg = "Out of time."; sub = "Par is " + P.par + "s."; }
+  const newMotor = won && tpGrantUpgrade(RACE_RIVALS.atlas.upgrade);
+  if(newMotor){ msg = "\u{1F3C1} HILL MOTOR FITTED"; sub = "Full speed up the trails from now on."; }
+  const col = !won ? '#ff6b6b' : '#7fe08a';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'fsCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px)">${sub}</p>
+     <div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="fsAgain" class="slRetryBtn" style="position:static;transform:none">${won ? 'Race again' : 'Retry'}</button>
+       <button id="fsDone" class="slRetryBtn" style="position:static;transform:none;background:#f0ece0;color:#2e3138;box-shadow:0 4px 0 #b9b3a3">Done</button>
+     </div>
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Foothill Scramble')}
+       ${row(`time&nbsp;<b style="color:#b5540e">${SCR.fail && SCR.fail !== 'ran out of time' && SCR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>`)}
+       ${RV ? row(`<span style="color:#6b6558;font-weight:600">${ATLAS.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the trails'}</span>`) : ''}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.fsBestMs/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  document.getElementById('fsAgain').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); SCR.stage = 'idle'; fsStart(sc); };
+  document.getElementById('fsDone').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); fsQuit(scn()); };
+}
+function fsQuit(scene){
+  SCR.stage = 'idle'; SCR.rival = null; SCR.conf = null; SCR.goT = 0;
+  csCountEl(false); fsTimerTick(); hjChrome(false);
+  document.getElementById('fsCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(scene && scene.ow && scene.state !== "play") owStandUpAt(scene, scene.ow.px, scene.ow.py, scene.ow.yaw);
+}
+/* a course flag: an orange pennant on a thin pole at the trail's edge, flown off the line */
+function fsDrawFlag(scene, g, f){
+  const W = (x, y, z) => scene.W(x, y, z), H = 64, K = scene.K, b = W(f.x, f.y, f.z), t = W(f.x, f.y, f.z + H);
+  g.lineStyle(Math.max(1, 2.2*K), 0x3a3d42, 1); g.lineBetween(b.x, b.y, t.x, t.y);
+  const ax = Math.cos(f.th), ay = Math.sin(f.th);
+  scene.quadOn(g, [W(f.x, f.y, f.z + H), W(f.x - ax*30, f.y - ay*30, f.z + H - 9), W(f.x, f.y, f.z + H - 18), W(f.x, f.y, f.z + H - 18)], 0xf27a1e);
+}
+/* the finish across the line in the park: a checkered stripe on the ground, two white posts and a checkered banner between them */
+function fsFinishPieces(){
+  const P = fsPlan(), q = P.fin, half = FH_TRAIL.hw + 20, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x };
+  const at = (u, v) => ({ x: q.x + a.x*u + r.x*v, y: q.y + a.y*u + r.y*v });
+  return { q, half, a, r, at };
+}
+function fsQueue(scene, vq){
+  if(!WORLDGEN_COAST) return;
+  if(!fsShown()){
+    const H = ATLAS.host, z = 0;
+    if(!scene.visProp("cone", H.x, H.y, z)) return;
+    const fwd = { x: 0, y: -1 };
+    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
+    if(scene.mode === "freeroam" && !storiesHidden() && !SCR.talk)
+      vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, "racing", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: H.x, shY: H.y, sz: z }) });
+    return;
+  }
+  const P = fsPlan();
+  for(const f of P.flags){ if(!scene.visProp("cone", f.x, f.y, f.z)) continue;
+    vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "fs|flag|" + f.i, f.x, f.y, gg => fsDrawFlag(scene, gg, f)) }); }
+  /* the start line: a white stripe across the path */
+  { const q = P.st, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x }, hw = FH_TRAIL.hw;
+    if(scene.visProp("cone", q.x, q.y, 0)){
+      const c = [[-8, -hw], [8, -hw], [8, hw], [-8, hw]].map(([u, v]) => ({ x: q.x + a.x*u + r.x*v, y: q.y + a.y*u + r.y*v }));
+      vq.push({ depth: Math.min(...c.map(p => p.x + p.y)) - 1, fn: g => scene.bcDraw(g, "fs|start", q.x, q.y, gg => scene.quadOn(gg, c.map(p => scene.W(p.x, p.y, 1)), 0xf6f4ee)) }); } }
+  /* the finish */
+  const F = fsFinishPieces(), q = F.q;
+  if(scene.visProp("chargestation", q.x, q.y, 0)){
+    const cells = 8, rows = 2, sw = 2*F.half/cells, sd = 26;
+    const corners = [[-sd*rows, -F.half], [0, -F.half], [0, F.half], [-sd*rows, F.half]].map(([u, v]) => F.at(u, v));
+    vq.push({ depth: Math.min(...corners.map(p => p.x + p.y)) - 1, fn: g => scene.bcDraw(g, "fs|finline", q.x, q.y, gg => {
+      for(let i = 0; i < cells; i++) for(let k = 0; k < rows; k++){ const v0 = -F.half + i*sw, v1 = v0 + sw, u1 = -k*sd, u0 = u1 - sd;
+        scene.quadOn(gg, [F.at(u0, v0), F.at(u1, v0), F.at(u1, v1), F.at(u0, v1)].map(p => scene.W(p.x, p.y, 1.2)), (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) });
+    const BH = 210, B0 = 170, posts = [-1, 1].map(sd2 => F.at(0, sd2*(F.half + 30)));
+    posts.forEach((p, k) => vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "fs|finpost|" + k, p.x, p.y, gg => {
+      const w = 5, Q = (pts, c) => scene.quadOn(gg, pts.map(a => scene.W(a[0], a[1], a[2])), c);
+      Q([[p.x - w, p.y + w, 0], [p.x + w, p.y + w, 0], [p.x + w, p.y + w, BH], [p.x - w, p.y + w, BH]], 0xd9d9d4);
+      Q([[p.x + w, p.y - w, 0], [p.x + w, p.y + w, 0], [p.x + w, p.y + w, BH], [p.x + w, p.y - w, BH]], 0xf4f4f0);
+      Q([[p.x - w, p.y - w, BH], [p.x + w, p.y - w, BH], [p.x + w, p.y + w, BH], [p.x - w, p.y + w, BH]], 0xffffff); }) }));
+    /* the banner in pieces across the way, each keyed at its own stretch */
+    const np = 4, V0 = -(F.half + 30), V1 = F.half + 30;
+    for(let i = 0; i < np; i++){ const va = V0 + i*(V1 - V0)/np, vb = va + (V1 - V0)/np, pc = F.at(0, (va + vb)/2);
+      vq.push({ depth: pc.x + pc.y + 1, fn: g => scene.bcDraw(g, "fs|finban|" + i, pc.x, pc.y, gg => {
+        const W2 = (v, h) => { const p = F.at(0, v); return scene.W(p.x, p.y, h); };
+        const n = 4, hm = (B0 + BH - 8)/2;
+        scene.quadOn(gg, [W2(va, BH - 8), W2(vb, BH - 8), W2(vb, BH), W2(va, BH)], 0xe8742a);
+        for(let k = 0; k < n; k++){ const c0 = va + (vb - va)*k/n, c1 = va + (vb - va)*(k + 1)/n;
+          for(const [h0, h1, rr] of [[B0, hm, 0], [hm, BH - 8, 1]]) scene.quadOn(gg, [W2(c0, h0), W2(c1, h0), W2(c1, h1), W2(c0, h1)], (k + rr + i*n) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) }); }
+    if(SCR.conf && SCR.conf.some(c => c.life > 0))
+      vq.push({ depth: q.x + q.y + 400, fn: g => { const K = scene.K;
+        for(const c of SCR.conf){ if(c.life <= 0) continue; const p = scene.W(c.x, c.y, c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a));
+          g.fillStyle(c.c, Math.min(1, c.life)); g.fillRect(p.x - w/2, p.y - w*s2/2, w, Math.max(1, w*s2)); } } });
+  }
+  /* Atlas: live (he moves), at his place and the ground's height */
+  const RV = SCR.rival;
+  if(RV){ const z = sierraZ(RV.x, RV.y);
+    if(scene.visProp("cone", RV.x, RV.y, z)){
+      const fwd = { x: Math.cos(RV.th), y: Math.sin(RV.th) }, moving = ((SCR.stage === 'live' || SCR.stage === 'finish') && !RV.done) || !!RV.moving;
+      vq.push({ depth: RV.x + RV.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
+        ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) }); } }
 }
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
@@ -199013,6 +199378,7 @@ function sierraDriveAt(x, y){
 function sierraZ(x, y){
   if(!WORLDGEN_COAST) return 0;
   { const mz = miradorZ(x, y); if(mz !== null) return mz; }      // (MIRADOR HEIGHTS' road up the hills: the hill's own height under it)
+  { const fz = fhTrailZ(x, y); if(fz !== null) return fz; }       // (THE FOOTHILL TRAILS: the hill's own height under them)
   { const pz = spGroundZ(x, y); if(pz !== null) return pz; }      // (the security post's lawn, level with the first terrace, and its drive's climb)
   const S = sierraGeo();
   if(x > S.xe + 12 && y < S.e[1] && y > S.e[4]) return 0;   // (outside the east wall past the lawn it is the bench, at the ground, not the terrace's height)
@@ -199589,6 +199955,7 @@ function eastTrailGround(S, g, onScreen, G){
 function eastGroundLate(S, g, onScreen){
   if(!WORLDGEN_COAST || !S.route || !S.route.grid) return;
   miradorGround(S, g, onScreen);                                  // MIRADOR HEIGHTS' road up the hills, its drives and pads
+  fhGround(S, g, onScreen);                                       // THE FOOTHILL TRAILS
   const G = eastGeo(S.route.grid), H = G.head, span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 800;
   if(Math.abs(H.x0 - S.camX) + Math.abs(G.ty - S.camY) > span) return;
   const GRAV = 0xc9b994, GRAV_E = 0x9a8866, xs = (S.route.grid.cols - 1)*G.B + ROAD_HALF + SIDEWALK_W - 2;   // (the pavement's outer edge)
@@ -199762,6 +200129,7 @@ function eastSolidAt(grid, x, y, R){
 function eastMapTrail(grid, toScreen, ctx, roadCol){
   const G = eastGeo(grid), T = G.tr;
   miradorMap(grid, toScreen, ctx, roadCol);
+  fhMap(toScreen, ctx);                                           // THE FOOTHILL TRAILS
   ctx.save(); ctx.strokeStyle = "#bfa676"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
   for(let i = 0; i < T.x.length; i += 4){ const p = toScreen({ x: T.x[i], y: T.y[i] }); if(i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
   ctx.stroke();
@@ -200174,6 +200542,118 @@ function miradorMap(grid, toScreen, ctx, roadCol){
   { const c = toScreen(P.end), e = toScreen({ x: P.end.x + P.end.r, y: P.end.y }); ctx.fillStyle = roadCol || "#6a6d72"; ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(2, Math.abs(e.x - c.x)), 0, Math.PI*2); ctx.fill(); }
   ctx.fillStyle = "#b07a52";
   for(const h of P.houses){ const a = toScreen({ x: h.x0, y: h.yBack }), b = toScreen({ x: h.x1, y: h.oy }); ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)); }
+  ctx.restore();
+}
+/* ==================== THE FOOTHILL TRAILS (Sir, 2026-12-02: "What about off road in these hills?"; "make this entrance to these
+   trials at the park just past the school where the las palmas sign is"; "open any time") ====================
+   Dirt trails on the Flats' own foothills behind the mall and the school, drivable any time. One along each shelf of the
+   terraces (WG_HILLS), at the shelf's middle so it winds as the shelf does, and climbs cut slantwise up the risers between
+   them, each point at the hill's own height (miradorGroundZ), so it ramps up a riser as Mirador's road does. The way in is
+   the Foothill Path from the Las Palmas park (by the ranger's kiosk), up the risers through the gap between COSTA and PALMA
+   onto the Mall Bench; the way down is the East Descent, switchbacking down the risers east of PALMA and
+   back along the toe into the park's east side. The letters, their floods and the stair are kept clear.
+     DRIVING   the trails answer surfaceAt ('lot', fhTrailSurface: open ground, no kerb onto the park) and sierraZ (fhTrailZ: the ground there); off them the
+               hills are nobody's ground and stop him as before (owNorthEdgeBlocks), so a trail's edge is its wall.
+     DRAWN     in the ground pass (eastGroundLate): a dark shoulder, the dirt, two wheel ruts, each draped on the slope.
+     MAP       the trails in their dirt on the minimap (eastMapTrail).
+   The hillside planting keeps off them (fhClaims). Fixed numbers and the ground: never time. */
+const FH_TRAIL = { hw: 90, sh: 22, ds: 40, R: 260, CELL: 300, park: -1330,
+  /* the shelf trails: [name, shelf, x0, x1] (shelf 0 is the toe strip under the first riser) */
+  SHELVES: [['Schoolyard Bench', 1, 12500, 26300], ['Mall Bench', 2, 14000, 29400], ['Middle Bench', 3, 12500, 31950],
+            ['High Bench', 4, 15500, 32300], ['Ridge Run', 5, 12500, 31900]],
+  /* the climbs: [up to shelf k, from x on the shelf below, dx along to its top] */
+  CLIMBS: [[2, 13500, 700], [3, 16500, 600], [4, 16000, 700], [5, 16700, 700], [4, 27000, 700], [5, 27500, 700], [3, 19400, -600],
+           [5, 24000, -600], [4, 23400, -600], [3, 22800, -600], [2, 22200, -600], [2, 25900, -600], [3, 28700, 600]],
+  IN_X: 29200, OUT_X: 30800 };
+let _fhPlan = null;
+/* the middle of shelf k at x (0: the toe strip between the city's edge and the first riser; the top: a way back from its lip) */
+function fhShelfY(k, x){
+  if(k === 0) return (-WG_COAST.EXT*BLOCK + mirEdge(0, x))/2;
+  const lip = mirLip(k - 1, x);
+  return k >= flyHillsGeo().n ? lip - 420 : (lip + mirEdge(k, x))/2;
+}
+function fhPlan(){
+  if(_fhPlan) return _fhPlan;
+  const F = FH_TRAIL, out = [], step = 300;
+  const along = (k, xa, xb) => { const n = Math.max(1, Math.round(Math.abs(xb - xa)/step)), p = [];
+    for(let i = 0; i <= n; i++){ const x = xa + (xb - xa)*i/n; p.push([x, fhShelfY(k, x)]); } return p; };
+  const add = (name, pts, kind) => { const ss = mirSample(pts.length > 2 ? mirFillet(pts, F.R) : pts, F.ds); ss.forEach(q => { q.z = miradorGroundZ(q.x, q.y); }); out.push({ name, kind, ss }); };
+  for(const [name, k, a, b] of F.SHELVES) add(name, along(k, a, b), 'shelf');
+  for(const [k, x, dx] of F.CLIMBS) add('climb', [[x, fhShelfY(k - 1, x)], [x + dx, fhShelfY(k, x + dx)]], 'climb');
+  /* THE FOOTHILL PATH: in from the park's cross path (between the kiosk's trees), north to the toe, up the first riser east of
+     COSTA, across the letters' gravel path, and up the second riser west of PALMA onto the Mall Bench */
+  add('Foothill Path', [[F.IN_X, F.park], [F.IN_X, -1800], [29640, -2420], [29640, -2960], [29380, fhShelfY(2, 29380)]], 'path');
+  const y0 = x => fhShelfY(0, x);
+  /* THE EAST DESCENT: off the Ridge Run's east end, switchbacking down the risers east of PALMA, west along the toe into the park */
+  add('East Descent', [[31900, fhShelfY(5, 31900)], [32300, fhShelfY(4, 32300)], [31950, fhShelfY(3, 31950)], [32300, fhShelfY(2, 32300)],
+                       [31950, fhShelfY(1, 31950)], [31650, y0(31650)], ...along(0, 31350, F.OUT_X + 150), [F.OUT_X, -1700], [F.OUT_X, F.park]], 'path');
+  const bucket = new Map(); let x0 = Infinity, x1 = -Infinity, ya = Infinity, yb = -Infinity;
+  const hw = F.hw + F.sh;
+  for(const t of out) for(const q of t.ss){
+    const key = Math.floor(q.x/F.CELL) + "," + Math.floor(q.y/F.CELL);
+    if(!bucket.has(key)) bucket.set(key, []); bucket.get(key).push([q.x, q.y, hw]);
+    x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); ya = Math.min(ya, q.y); yb = Math.max(yb, q.y);
+  }
+  return (_fhPlan = { trails: out, bucket, box: { x0: x0 - hw, x1: x1 + hw, y0: ya - hw, y1: yb + hw } });
+}
+/* is (x, y) on a trail: 'lot' (open ground, as a park's: no kerb where a trail meets the park's lawn), else null */
+function fhTrailSurface(x, y){
+  if(!WORLDGEN_COAST) return null;
+  const P = fhPlan(), B = P.box;
+  if(x < B.x0 || x > B.x1 || y < B.y0 || y > B.y1) return null;
+  const C = FH_TRAIL.CELL, ci = Math.floor(x/C), cj = Math.floor(y/C);
+  for(let i = ci - 1; i <= ci + 1; i++) for(let j = cj - 1; j <= cj + 1; j++){
+    const l = P.bucket.get(i + "," + j);
+    if(l) for(const s of l){ const dx = s[0] - x, dy = s[1] - y; if(dx*dx + dy*dy <= s[2]*s[2]) return 'lot'; }
+  }
+  return null;
+}
+/* the ground's height under him on a trail (sierraZ asks): the hill's own; else null */
+function fhTrailZ(x, y){ return y < -1500 && fhTrailSurface(x, y) ? miradorGroundZ(x, y) : null; }
+/* the hillside planting keeps off a trail and its verge */
+function fhClaims(x, y, m){
+  if(!WORLDGEN_COAST) return false;
+  const P = fhPlan(), B = P.box, r = 70 + m;
+  if(x < B.x0 - r || x > B.x1 + r || y < B.y0 - r || y > B.y1 + r) return false;
+  const C = FH_TRAIL.CELL, ci = Math.floor(x/C), cj = Math.floor(y/C), R = Math.ceil((r + 130)/C);
+  for(let i = ci - R; i <= ci + R; i++) for(let j = cj - R; j <= cj + R; j++){
+    const l = P.bucket.get(i + "," + j);
+    if(l) for(const s of l) if(Math.hypot(s[0] - x, s[1] - y) < s[2] + r) return true;
+  }
+  return false;
+}
+/* THE GROUND (eastGroundLate): each trail near the view, its shoulder, its dirt, its two ruts, draped on the slope */
+function fhGround(S, g, onScreen){
+  if(!WORLDGEN_COAST) return;
+  const P = fhPlan(), F = FH_TRAIL, span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 1600, bx = P.box;
+  if(Math.abs(Math.max(bx.x0, Math.min(bx.x1, S.camX)) - S.camX) + Math.abs(Math.max(bx.y0, Math.min(bx.y1, S.camY)) - S.camY) > span) return;
+  const near = q => Math.abs(q.x - S.camX) + Math.abs(q.y - S.camY) < span;
+  const vis = ss => { const out = []; let i = 0;
+    while(i < ss.length){ while(i < ss.length && !near(ss[i])) i++; if(i >= ss.length) break;
+      const a = Math.max(0, i - 1); while(i < ss.length && near(ss[i])) i++; out.push(ss.slice(a, Math.min(ss.length, i + 1))); }
+    return out; };
+  const runs = []; for(const t of P.trails) for(const r of vis(t.ss)) runs.push(r);
+  const EDGE = 0x8f7856, DIRT = 0xbca27a, RUT = 0xa48a64;
+  /* each trail's two ends rounded off (a disc the trail's width, draped) */
+  const caps = []; for(const t of P.trails) for(const q of [t.ss[0], t.ss[t.ss.length - 1]]) if(near(q) && q.y < -1500) caps.push(q);
+  const disc = (q, r, col, lift) => { const Q = Array.from({ length: 20 }, (_, k) => { const a = k/20*Math.PI*2, x = q.x + Math.cos(a)*r, y = q.y + Math.sin(a)*r; return S.W(x, y, miradorGroundZ(x, y) + lift); });
+    if(onScreen(Q)) S.quadOn(g, Q, col); };
+  for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw + F.sh, EDGE, 0.5);
+  for(const q of caps) disc(q, F.hw + F.sh, EDGE, 0.5);
+  for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw, DIRT, 0.7);
+  for(const q of caps) disc(q, F.hw, DIRT, 0.7);
+  for(const r of runs) for(const side of [-1, 1]){
+    const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny }));
+    mirRibbon(S, g, onScreen, L, 9, RUT, 0.9);
+  }
+}
+/* the minimap (eastMapTrail): the trails in their dirt */
+function fhMap(toScreen, ctx){
+  if(!WORLDGEN_COAST) return;
+  const P = fhPlan();
+  ctx.save(); ctx.strokeStyle = "#b39a70"; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  const a = toScreen({ x: 0, y: 0 }), b = toScreen({ x: 2*FH_TRAIL.hw, y: 0 }); ctx.lineWidth = Math.max(1.5, Math.abs(b.x - a.x));
+  for(const t of P.trails){ ctx.beginPath(); t.ss.forEach((q, i) => { if(i % 3 && i !== t.ss.length - 1) return; const p = toScreen(q); if(i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke(); }
   ctx.restore();
 }
 function northHillPolys(o){
