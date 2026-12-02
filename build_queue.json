@@ -2407,7 +2407,7 @@
 "deps": [
 "wi-seabreeze-playhouse"
 ],
-"status": "pending",
+"status": "built",
 "note": "after the walk-in queue",
 "group": "Custom builds"
 },

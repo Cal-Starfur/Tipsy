@@ -21298,6 +21298,8 @@ function pocketAt(x, y){
 function pocketOutsideDoor(pk, door){
   door = door || pk.doors[0];
   if(!door) return pk.outside ? pk.outside() : null;      // a room with no door of its own (BASE: its sidewalk lift)
+  /* (a door into another room of the building -- door.link, the Playhouse's stalls doors: its way out to the street is that room's front door) */
+  if(door.link){ const q = POCKETS.find(p => p.name === door.link); return q && q.doors[0] && !q.doors[0].link ? pocketOutsideDoor(q, q.doors[0]) : null; }
   if(door._out !== undefined) return door._out;
   if(door.world) return (door._out = door.world());      // a door of its own (the mall's: a rim site, and a garage floor)
   let out = null;
@@ -21369,7 +21371,8 @@ function pocketDoorStep(scene){
                 : door.side === 's' ? b > pk.d + 10 && Math.abs(a - door.at) < (door.half ? door.half + 20 : 90)
                 : door.side === 'w' ? a < (pk.ax0 || 0) - 10 && Math.abs(b - door.at) < 90
                                     : a > (pk.ax1 != null ? pk.ax1 : pk.w) + 10 && Math.abs(b - door.at) < 90;
-      if(out){ if(door.auto) pocketAutoOut(scene, pk, door); else if(door.seamless) pocketHandOff(scene, pk, door, false); else pocketGo(scene, pk, door, false); return; }
+      if(out){ if(door.link){ if(pocketLinkGo(scene, pk, door)) return; continue; }   // (a door into another room of the same building: pocketLinkGo)
+               if(door.auto) pocketAutoOut(scene, pk, door); else if(door.seamless) pocketHandOff(scene, pk, door, false); else pocketGo(scene, pk, door, false); return; }
     }
     return;
   }
@@ -21379,6 +21382,7 @@ function pocketDoorStep(scene){
      skids it goes in as he does */
   if(flyAirborne(ow)) return;
   for(const q of POCKETS) for(const door of q.doors){
+    if(door.link) continue;                                 // (a door between two rooms: never taken from the street -- pocketLinkGo)
     const d = pocketOutsideDoor(q, door);
     if(!d) continue;
     const dist = Math.hypot(ow.px - d.x, ow.py - d.y);
@@ -21546,6 +21550,24 @@ function pocketAutoOut(scene, pk, door){
   scene._inside = null; pk._entering = false;
   if(typeof GOTH !== "undefined" && GOTH.auto) GOTH.auto = null;      // (a drive aimed in the room's coordinates ends at the door)
   if(typeof document !== "undefined") document.body.classList.remove("tpInside");
+}
+/* A DOOR BETWEEN TWO ROOMS OF ONE BUILDING (door.link: the name of the room it opens into; Sir, 2026-12-01, the Seabreeze Playhouse's stalls
+   doors from its foyer to its auditorium). Both rooms are drawn on the street's lines (their views), so he is carried by the difference of the
+   two views alone -- the camera with him, the street holding still on the screen -- and the frame crossfades from the one room to the other
+   as the street's doors do (viewCrossfade). The door it lands him by rests (door.rest: ms) so a jiggle in the doorway does not bounce him
+   straight back. door.out(a, b): past its plane, in the room he is leaving's frame. false: not now (resting) */
+function pocketLinkGo(scene, pk, door){
+  const to = POCKETS.find(q => q.name === door.link), now = performance.now();
+  if(!to || !scene.ow || now < (door._restTo || 0)) return false;
+  const v0 = pk.view && pk.view(), v1 = to.view && to.view();
+  if(!v0 || !v1) return false;
+  viewCrossfade(scene);
+  pocketShift(scene, v0.dx + (v0.rise || 0) - v1.dx - (v1.rise || 0), v0.dy + (v0.rise || 0) - v1.dy - (v1.rise || 0));
+  for(const d of to.doors) if(d.link === pk.name) d._restTo = now + 450;
+  scene._inside = to; to._entering = false;
+  if(typeof GOTH !== "undefined" && GOTH.auto) GOTH.auto = null;      // (a drive aimed in the room's coordinates ends at the door)
+  pocketInsideChanged(scene);
+  return true;
 }
 function pocketGo(scene, pk, door, enter){
   scene._pocketFade = { pk, door, enter, t0: performance.now() };
@@ -28357,7 +28379,9 @@ function pocketHiding(lib){
   return POCKET_BY_HIDES.get(lib) || null;
 }
 function pocketShellK(scene, pk){
-  const want = scene && scene._inside === pk ? 0 : 1, now = performance.now();
+  /* (pk.shellOf: a second room of the same building, reached from the first through a door between them (door.link) -- the Playhouse's
+     auditorium behind its foyer: while he is in it the building's shell stays off as for the first) */
+  const want = scene && (scene._inside === pk || (scene._inside && scene._inside.shellOf === pk.name)) ? 0 : 1, now = performance.now();
   let c = POCKET_SHELL[pk.name];
   if(!c) c = POCKET_SHELL[pk.name] = { want, from: want, t0: now - MALL_CUT_MS };
   const u = Math.max(0, Math.min(1, (now - c.t0)/MALL_CUT_MS)), e = u*u*(3 - 2*u), cur = c.from + (c.want - c.from)*e;
@@ -36128,6 +36152,164 @@ walkinLife(SPH_IN.name, { keep: [[300, 405, 0, 2000]], looks: [
   { id: 'costume', spots: [[190, 474, -Math.PI/2], [272, 390, Math.PI]] },
   { id: 'model', spots: [[620, 432, -Math.PI/2], [512, 336, 0]] },
 ], browseNext: sphBrowseNext, pose: sphPose, drawState: sphDrawState });
+/* ==================== SEABREEZE PLAYHOUSE, THE AUDITORIUM AND STAGE (cb-playhouse-stage; the room: the LIB entry 'Seabreeze Playhouse
+   Auditorium') ====================
+   A custom build (Sir, 2026-12-01): the playhouse's second room, behind its foyer, through the foyer's STALLS DOORS -- rows of seats, the stage
+   with its curtain and a lit set, and a rehearsal on: three of the summer panto's cast on the stage, the stage manager at the prompt corner, the
+   director in the stalls calling it from the top. Not built by the shop recipe (it is no shop), but by the walk-in kit's rules.
+   BIGGER INSIDE THAN OUT, BACK INTO THE BLOCK (W31): the foyer is the building's whole ground floor, so the auditorium runs on north from the
+   foyer's back wall into block 8,1 -- 928 x 830, lab a 60..988, b -1450..-620 (the Playhouse's own frame; the street never sees it) -- over
+   the yard and the backs of the Gazette, the Hardware and the Grocer, which are taken off while he is in it (displace).
+   ONE DOOR BETWEEN THE TWO ROOMS (door.link, pocketLinkGo): the stalls doors are a gap in the foyer's north wall and the same gap in the
+   auditorium's south (near) wall -- the same wall, lab b -620..-590. Driven through, he is carried from the one room to the other by the
+   difference of their views (the street holding still on the screen), the frame crossfading. Its pair of padded leaves is ONE door system
+   (SPH_STALLS: hung on the wall's north face, swinging into the auditorium), drawn in both rooms -- full height from the foyer, from inside
+   the auditorium a half door cut to the near wall (doors D13) -- each leaf queued at its own side (D12).
+   Room frame a east, b south, world units: room a = lab a - 60, room b = lab b + 1450; the stalls doors a 370.4..474.4 in its south wall.
+   Its zones: the STAGE across the north (b 0..330, 54 up), the proscenium wall over it at b 80..110 with its opening a 140..788 to z 250, the
+   set behind it; the front cross-aisle (b 330..410) with the director's table; six ROWS of seats (b 410..740) either side of the centre aisle
+   (a 362..482, the doors' lane); the back cross-aisle to the doors */
+const SPA_IN = { name: 'Seabreeze Playhouse Auditorium', x0: 2400000, y0: 400000, LAB: [60, 988, -1450, -620], H: 340, LH: 66,
+  STZ: 54, STB: 330, ARCH: [80, 110], OPEN: [140, 788], OPZ: 250 };
+const SPA_PLAN = walkinDefine({ name: SPA_IN.name, from: 'Seabreeze Playhouse', x0: SPA_IN.x0, y0: SPA_IN.y0,
+  lab: SPA_IN.LAB, body: [[SPA_IN.LAB[0] - 30, SPA_IN.LAB[1] + 30, SPA_IN.LAB[2] - 30, SPA_IN.LAB[3] + 30]],
+  door: { a: 482.4, b: -620, half: 52 }, H: SPA_IN.H, LH: SPA_IN.LH, out: 60, glass: -1e9,     // (never taken in from the street: its door is the stalls doors')
+  street: { to: [0, 184], routes: [[[-1500, 184], [-3600, 184]], [[1500, 184], [3600, 184]]] } });   // (the foyer's: the room's day plans a way, nobody of it walks it)
+/* THE STALLS DOORS, ONE DOOR SYSTEM: how far open (eased, 0 shut .. 1 open) -- open while he is near them on either side, swung into the
+   auditorium (380 ms open, 650 to shut: the shop doors' timing) */
+const SPH_STALLS = { half: 52, h: 172, k: 0, t: 0 };
+function sphStallsU(){
+  const S = SPH_STALLS, now = performance.now(), dt = S.t ? Math.min(100, now - S.t) : 0; S.t = now;
+  const sc = typeof scn === 'function' ? scn() : null, ow = sc && sc.ow, pk = sc && sc._inside;
+  let want = false;
+  if(ow && pk && pk.name === SPH_IN.name && SPH_PLAN.door){ const a = ow.px - pk.x0, b = ow.py - pk.y0; want = Math.abs(a - SPH_PLAN.door.at) < 130 && b < 160; }
+  else if(ow && pk && pk.name === SPA_IN.name && SPA_PLAN.door){ const a = ow.px - pk.x0, b = ow.py - pk.y0; want = Math.abs(a - SPA_PLAN.door.at) < 130 && b > SPA_PLAN.D - 170; }
+  S.k = want ? Math.min(1, S.k + dt/380) : Math.max(0, S.k - dt/650);
+  return S.k*S.k*(3 - 2*S.k);
+}
+(() => {
+  const pk = POCKETS[POCKETS.length - 1], fy = POCKETS.find(q => q.name === SPH_IN.name);
+  /* its one door is the stalls doors, into the foyer: never the street's (no world point of its own; asked for its way out -- the GPS, the
+     hoods -- it answers with the foyer's front door, pocketOutsideDoor) */
+  const dr = pk.doors[0]; delete dr.world; dr._out = undefined;
+  Object.assign(dr, { id: 'stalls', link: SPH_IN.name, out: (a, b) => b > SPA_PLAN.D + 18 && Math.abs(a - SPA_PLAN.door.at) < SPH_STALLS.half + 10 });
+  Object.assign(pk, { hidesToo: true, shellOf: SPH_IN.name, displace: true, place: 'Seabreeze Playhouse',
+    /* (W31: what it covers -- the yard, the Gazette's, the Hardware's and the Grocer's backs -- and the pharmacy at its south-west corner) */
+    ghosts: ['The Tide Gazette', 'Breakwater Hardware', 'Seabreeze Grocer', 'Marina Pharmacy'],
+    /* (never shut on him: it keeps the playhouse's hours, and the rehearsal runs on while he is in it) */
+    late: () => { const sc = typeof scn === 'function' ? scn() : null; return !!(sc && sc._inside === pk); } });
+  /* ...and the foyer's way in to it: past the stalls doors' plane, in the foyer's frame */
+  fy.doors.push({ id: 'stalls', link: SPA_IN.name, side: 'n', seamless: true, half: SPH_STALLS.half,
+    get at(){ return SPH_PLAN.door ? SPH_PLAN.door.at : 352.4; },
+    out: (a, b) => b < -18 && SPH_PLAN.door && Math.abs(a - SPH_PLAN.door.at) < SPH_STALLS.half + 10 });
+})();
+/* THE COMPANY AT THE REHEARSAL: their own looks, set by hand (lookFn, the Fairweathers' way) -- the summer panto, TREASURE ISLAND. On the
+   stage, in rehearsal costume: Hal, the pirate captain (a burgundy coat over a white shirt, a gold chain, a black wide-brimmed hat, boots);
+   Jess, Polly the heroine (a long sea-blue dress); Bernard, the Dame (the heavy build in a pink dress and a big pink sunhat); and Priya the
+   stage manager in her blacks, a clipboard. In the stalls, Desmond the director (grey, glasses, a black roll-neck, the script) */
+const SPA_CAST = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dress = { c: 0x1c1a1a, dk: 0x100e0e };
+  return {
+    captain:  { build: PEOPLE_BUILD[0], skin: { c: 0xe0b08a, dk: 0xbc8e6a }, hair: H(0x1e1a18, 'curls'), shirt: C(0xf6f4ee), pants: C(0x1e1e22), shoe: dress,
+                uniform: { vest: C(0x7c2038), chain: 0xc9a24a, hat: { kind: 'cowboy', col: 0x1c1a1a }, shoeKind: 'boot' } },
+    polly:    { build: PEOPLE_BUILD[1], skin: { c: 0xf4d0b4, dk: 0xd2ae92 }, hair: H(0xc8a060, 'long'), shirt: C(0x2f7f9e), pants: C(0x2f7f9e), shoe: dress,
+                dress: { c: 0x2f7f9e, dk: 0x22617a, long: true }, uniform: { shoeKind: 'flat' } },
+    dame:     { build: PEOPLE_HEAVY[0], skin: { c: 0xf0c8a8, dk: 0xcea486 }, hair: H(0xd06a3a, 'crop'), shirt: C(0xe86a9a), pants: C(0xe86a9a), shoe: dress,
+                dress: { c: 0xe86a9a, dk: 0xb84e78, long: true }, uniform: { hat: { kind: 'sunhat', col: 0xf2a0c0 }, shoeKind: 'boot' } },
+    sm:       { build: PEOPLE_BUILD[1], skin: { c: 0xb07a52, dk: 0x8e5e3e }, hair: H(0x1a1412, 'bun'), shirt: C(0x1e1e22), pants: C(0x1e1e22), shoe: dress, uniform: { shoeKind: 'sneaker' } },
+    director: { build: PEOPLE_BUILD[0], skin: { c: 0xe8bc98, dk: 0xc49a78 }, hair: H(0xb4aea6, 'part'), shirt: C(0x1c1c20), pants: C(0x3a3a40), shoe: dress,
+                uniform: { glasses: 0x2a2a2a, shoeKind: 'dress' } },
+  };
+})();
+/* THE REHEARSAL, A SCENE ON A LOOP (the room's own clock: the game's time): each of them a list of steps -- [a, b] walk there (at the people's
+   pace, PEOPLE_WALK_V, so the legs match the ground), or { ms, th, act } stand there that long facing th doing act ('talk' a line, 'listen',
+   'wave' the Dame's entrance, 'bow' the finale, 'call' the director's "from the top", 'note' writing in the script) -- laid end to end, and
+   every list held to one length so the scene comes round together. The stage's marks: the captain stage left, Polly stage right, the Dame in
+   from down left; after the finale and the call, back to their first marks. Room frame, the stage's floor at STZ */
+const SPA_SCENE = (() => {
+  const E = 0, Wst = Math.PI, N = -Math.PI/2, Sth = Math.PI/2;
+  const lists = {
+    captain: [[300, 212], { ms: 900, th: E }, [430, 216], { ms: 4400, th: E, act: 'talk' }, { ms: 5200, th: E, act: 'listen' }, { ms: 2600, th: 0.5, act: 'listen' }, { ms: 2600, th: -0.4, act: 'listen' },
+              { ms: 700, th: Sth }, { ms: 3200, th: Sth, act: 'bow' }, { ms: 2400, th: Sth, act: 'listen' }, [300, 212]],
+    polly:   [[640, 222], { ms: 900, th: Wst }, { ms: 2500, th: Wst }, { ms: 4400, th: Wst, act: 'listen' }, [520, 232], { ms: 3200, th: Wst, act: 'talk' }, { ms: 2600, th: Math.PI - 0.4, act: 'listen' }, { ms: 2600, th: Math.PI - 0.2, act: 'listen' },
+              { ms: 700, th: Sth }, { ms: 3200, th: Sth, act: 'bow' }, { ms: 2400, th: Sth, act: 'listen' }, [640, 222]],
+    dame:    [[220, 282], { ms: 900, th: E }, { ms: 11000, th: -0.3, act: 'listen' }, [345, 290], { ms: 2600, th: -0.3, act: 'wave' }, { ms: 2600, th: -0.1, act: 'talk' },
+              { ms: 700, th: Sth }, { ms: 3200, th: Sth, act: 'bow' }, { ms: 2400, th: Sth, act: 'listen' }, [220, 282]],
+    sm:      [[170, 196], { ms: 26000, th: E, act: 'clip' }],
+    director:[[300, 392], { ms: 900, th: N, act: 'note' }, { ms: 21000, th: N, act: 'watch' }, [430, 380], { ms: 2600, th: N, act: 'call' }, [300, 392]],
+  };
+  const out = {}, mk = L => { const segs = []; let t = 0, at = L[0], th = 0;
+    for(let i = 1; i < L.length; i++){ const q = L[i];
+      if(Array.isArray(q)){ const d = Math.hypot(q[0] - at[0], q[1] - at[1]); if(d < 1) continue; const ms = d/PEOPLE_WALK_V, h = Math.atan2(q[1] - at[1], q[0] - at[0]);
+        segs.push({ t0: t, t1: t + ms, from: at, to: q, th0: th, th: h, walk: true }); t += ms; at = q; th = h; }
+      else { segs.push({ t0: t, t1: t + q.ms, from: at, to: at, th0: th, th: q.th, act: q.act || null }); t += q.ms; th = q.th; } }
+    return { segs, len: t, home: L[0] }; };
+  for(const k in lists) out[k] = mk(lists[k]);
+  const T = Math.max(...Object.values(out).map(o => o.len)) + 800;
+  for(const k in out){ const o = out[k], last = o.segs[o.segs.length - 1]; o.segs.push({ t0: o.len, t1: T, from: last.to, to: last.to, th0: last.th, th: last.th, act: null }); }
+  return { T, who: out };
+})();
+/* where one of them is in the scene now: { a, b, th, moving, act, k (how far through the step) } -- turning eased (a half turn in about 400) */
+function spaCue(id, now){
+  const S = SPA_SCENE, o = S.who[id]; if(!o) return null;
+  const t = ((now % S.T) + S.T) % S.T, sg = o.segs.find(q => t >= q.t0 && t < q.t1) || o.segs[o.segs.length - 1];
+  const u = Math.max(0, Math.min(1, (t - sg.t0)/Math.max(1, sg.t1 - sg.t0))), turn = Math.min(1, (t - sg.t0)/400);
+  let d = sg.th - sg.th0; while(d > Math.PI) d -= 2*Math.PI; while(d < -Math.PI) d += 2*Math.PI;
+  return { a: sg.from[0] + (sg.to[0] - sg.from[0])*u, b: sg.from[1] + (sg.to[1] - sg.from[1])*u, th: sg.th0 + d*(turn*turn*(3 - 2*turn)), moving: !!sg.walk, act: sg.act, k: u, since: t - sg.t0 };
+}
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), the Fairweathers' way (sphHold): the director's script (a
+   black ring binder open on its pages) in the hand at his side or held up before him; Priya's clipboard before her in both hands */
+function spaHold(){
+  if(spaHold._h) return spaHold._h;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  return (spaHold._h = {
+    /* the script at his side, closed: its black cover, the pages' edge */
+    script: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 1.6, x + 1.6, f - 6, f + 6, h - 16, h + 1), 0x1c1c20); hull(g, at, box(x - 1.7, x + 1.7, f - 5, f + 5.4, h - 15, h - 0.5), 0xf2ead8); },
+    /* the script held open before him, reading it: the binder's two halves, the pages on them */
+    read: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 2;
+      hull(g, at, box(-9, 9, f - 6, f + 6, h, h + 1.6), 0x1c1c20); hull(g, at, box(-8.2, 8.2, f - 5.2, f + 5.2, h + 1.6, h + 2.4), 0xf6f2e6);
+      hull(g, at, box(-0.4, 0.4, f - 5.2, f + 5.2, h + 2.4, h + 2.8), 0x8a8478); },
+    /* Priya's clipboard: the board, the sheets, the clip */
+    clip: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 1;
+      hull(g, at, box(-6.5, 6.5, f - 5, f + 5, h, h + 1.4), 0x8a6446); hull(g, at, box(-5.8, 5.8, f - 4.4, f + 4.2, h + 1.4, h + 2), 0xf6f4ee);
+      hull(g, at, box(-2.4, 2.4, f + 3, f + 4.8, h + 2, h + 3.2), 0xc8ccd0); } });
+}
+/* their pose (walkinLife's pose hook): what each act looks like -- the arms (lift / bend: the far arm, the near), the head */
+function spaPose(s, m, now, P){
+  const c = spaCue(s.id, now), Hd = spaHold(), sd = s.seed & 63; if(!c) return;
+  const w = Math.sin(now*0.006 + sd), w2 = Math.sin(now*0.0045 + sd*0.7);
+  if(s.id === 'director'){
+    if(c.act === 'call'){ P.lift = [0.12, 1.25 + 0.12*w]; P.bend = [0.2, 0.35 + 0.1*w2]; P.headTilt = -0.15; P.headTurn = 0; P.hold = Hd.script; return; }   // (one arm up to the stage: "from the top")
+    if(c.act === 'note' || (c.act === 'watch' && ((now/7000) % 1) < 0.35)){ P.lift = [0.34, 0.34]; P.bend = [1.15, 1.15]; P.headTilt = 0.35; P.headTurn = 0; P.hold = Hd.read; return; }   // (reading the script, now and then)
+    P.lift = [0.06, 0.1]; P.bend = [0.2, 0.3]; P.headTilt = -0.12; P.hold = Hd.script; return; }   // (watching the stage, the script at his side)
+  if(s.id === 'sm'){ P.lift = [0.3, 0.3]; P.bend = [1.15, 1.15]; P.hold = Hd.clip; P.headTilt = ((now/5200) % 1) < 0.4 ? 0.35 : -0.05; return; }   // (following in the book, looking up at the stage)
+  if(c.act === 'talk'){ P.lift = [0.1 + 0.05*w2, 0.55 + 0.3*w]; P.bend = [0.25, 0.9 - 0.3*w]; P.headTilt = -0.05; P.headTurn = 0.15*w2; return; }
+  if(c.act === 'wave'){ P.lift = [1.25 + 0.2*w, 1.25 - 0.2*w]; P.bend = [0.3, 0.3]; P.headTilt = -0.1; P.headTurn = 0.2*w2; return; }
+  if(c.act === 'bow'){ const k = Math.min(1, c.since/500); P.lift = [0.95*k, 0.95*k]; P.bend = [0.15, 0.15]; P.headTilt = -0.12*k; P.headTurn = 0; return; }   // (the finale: arms out to the house)
+  P.lift = [0.06, 0.1]; P.bend = [0.2, 0.3];
+}
+/* drawn where the scene has them: on the stage at its floor's height (q.z); walking, the director with his script */
+function spaDrawState(s, m, now, q){
+  if(s.id !== 'director') q.z = SPA_IN.STZ;
+  if(q.moving && s.id === 'director') q.pose = { lift: [0.06, 0.1], bend: [0.2, 0.3], hold: spaHold().script };
+  if(q.moving && s.id === 'sm') q.pose = { lift: [0.3, 0.3], bend: [1.15, 1.15], hold: spaHold().clip };
+}
+/* walkinStaff's away / awayAt: the scene has every one of them, always (their room's life only draws them where it puts them) */
+const spaHook = id => ({ away: () => true, awayDrawn: true,
+  awayAt: now => { const c = spaCue(id, now); return c ? { x: SPA_IN.x0 + c.a, y: SPA_IN.y0 + c.b, th: c.th, moving: c.moving } : null; } });
+walkinStaff(SPA_IN.name, [
+  { id: 'captain', role: 'actor', seed: 0x5fa01, lookFn: () => SPA_CAST.captain, posts: [[300, 212, 0, 9000]], ...spaHook('captain') },
+  { id: 'polly', role: 'actor', seed: 0x5fa02, lookFn: () => SPA_CAST.polly, posts: [[640, 222, Math.PI, 9000]], ...spaHook('polly') },
+  { id: 'dame', role: 'actor', seed: 0x5fa03, lookFn: () => SPA_CAST.dame, posts: [[220, 282, 0, 9000]], ...spaHook('dame') },
+  { id: 'sm', role: 'stage manager', seed: 0x5fa04, lookFn: () => SPA_CAST.sm, posts: [[170, 196, 0, 9000]], ...spaHook('sm') },
+  { id: 'director', role: 'director', seed: 0x5fa05, lookFn: () => SPA_CAST.director, posts: [[300, 392, -Math.PI/2, 9000]], ...spaHook('director') },
+]);
+walkinLife(SPA_IN.name, { keep: [[362, 482, 330, 830]], looks: [], pose: spaPose, drawState: spaDrawState });
 /* ==================== LOW TIDE BARBERS, WALK-IN (wi-low-tide-barbers; the room: the LIB entry 'Low Tide Barbers Interior') ====================
    The Flats' barber at the south end of block 8,1's WEST edge (its front faces west, away from the camera: the street sees its back), on the
    block's south-west corner. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), the juice bar's way (a west-edge front): the
@@ -62833,6 +63015,56 @@ function walkinRoom(items, R){
   if(NT){ wallRun(NT.a, NT.a + 30, 0, NT.b - 30, null, true, true);                              // (its west edge, from the north wall to the corner)
           wallRun(NT.a, W + 30, NT.b - 30, NT.b, null, true, true); }                           // (its south edge, from the corner to the east wall)
 }
+/* THE PLAYHOUSE'S STALLS DOORS (cb-playhouse-stage; SPH_STALLS, one door system drawn in both rooms it joins): a pair of padded burgundy leaves,
+   SPH_STALLS.half each, hung on the wall's north face (B: that face, in the room's frame) at the jambs of the gap a M - half .. M + half, swinging
+   north into the auditorium as he comes near (sphStallsU). Each leaf its own item at its own side of the doorway (doors D12), live (fx.kit),
+   cached shut and open. From the foyer (foyer: true) the leaves are full height (top: SPH_STALLS.h), a vision panel of glass in each (D17: a
+   frame round the light, the light a pale tint), seen through the gap only (clipped to it on the wall's face, face), and behind them the way
+   through (D11: the threshold, the vestibule's wall, the house's dark at the far end with the backs of the rows in the stage's light); from
+   the auditorium they are a half door cut to the near wall (D13: top LH, no glass under it) */
+function sphStallsItems(items, M, B, top, face, foyer){
+  const half = SPH_STALLS.half, A0 = M - half, A1 = M + half, LB = B + 2;
+  const burg = '#7c2038', burgD = '#5a1628', burgL = '#9a3048', gold = '#c9a24a', goldD = '#a8862e';
+  const opening = () => [P(A0, face, 0), P(A1, face, 0), P(A1, face, top), P(A0, face, top)];
+  if(foyer) items.push({ a: A0, b: B - 100, z: 0, solids: [], draw: () => {
+    ctx.save(); poly(opening()); ctx.clip();
+    try {
+      const BF = B - 120;
+      T(A0 - 60, A1 + 60, BF, face, 0, '#3e1220');                                                   // the carpet on through, darker
+      F(A0 - 60, A1 + 60, 0, top + 60, '#16101a', null, 0, BF);                                       // the house's dark at the far end
+      F(A0 - 60, A1 + 60, 92, 150, 'rgba(255,196,120,.16)', null, 0, BF + 0.2);                        // the stage's light, over the rows
+      for(let a = A0 - 56, i = 0; a < A1 + 56; a += 21, i++){ F(a, a + 17, 30, 66, i % 2 ? '#4a1826' : '#521a2a', null, 0, BF + 0.4); F(a, a + 17, 64, 68, '#5a3020', null, 0, BF + 0.5); }   // (the backs of the last row)
+      S(A0, BF, B, 0, top + 60, '#2a1c22');                                                          // the vestibule's west wall
+      T(A0, A1, B, face, 0.3, '#6a1a2e');                                                            // the threshold, in the wall
+    } finally { ctx.restore(); }
+  } });
+  const leaf = (ha, sg, u) => {
+    const L = half, t = u*Math.PI/2*0.92, ea = ha + sg*L*Math.cos(t), eb = LB - L*Math.sin(t);
+    const at = (x, z) => P(ha + (ea - ha)*x/L, LB + (eb - LB)*x/L, z), rect = (u0, u1, z0, z1, col) => poly([at(u0, z0), at(u1, z0), at(u1, z1), at(u0, z1)], col);
+    if(foyer){ ctx.save(); poly(opening()); ctx.clip(); }
+    try {
+      const holes = top > 120 ? [[L/2 - 8, L/2 + 8, top*0.6, top*0.84]] : [];
+      for(const h of holes) rect(h[0], h[1], h[2], h[3], 'rgba(176,206,218,.32)');                  // the vision panel's glass (what is behind shows through)
+      shopDoorRing(rect, 0, L, 0, top, holes, burgD);                                                // the leaf's edge, round its light
+      shopDoorRing(rect, 4, L - 4, 6, top - 6, holes.map(h => [h[0] - 3, h[1] + 3, h[2] - 3, h[3] + 3]), u > 0.5 ? burg : burgL);   // its padded face
+      for(const h of holes) shopDoorRing(rect, h[0] - 3, h[1] + 3, h[2] - 3, h[3] + 3, [h], gold);    // the light's brass frame
+      for(let z = 20; z < top - 10; z += 22) for(let x = 9; x < L - 5; x += 11){
+        if(holes.some(h => x > h[0] - 6 && x < h[1] + 6 && z > h[2] - 6 && z < h[3] + 6)) continue;
+        rect(x - 1, x + 1, z - 1, z + 1, goldD); }                                                   // its studs
+      if(top > 120) rect(L - 11, L - 5, top*0.4, top*0.55, gold);                                    // the push plate, by the meeting stile
+      else rect(0, L, top - 3, top, burgL);                                                          // (the half door's cut top)
+      rect(0, L, 0, 1.2, '#3a1018');
+    } finally { if(foyer) ctx.restore(); }
+  };
+  for(const side of [-1, 1]){
+    const ha = side < 0 ? A0 : A1;
+    /* (keyed at its own side: from the foyer the west leaf just after the wall's piece with the gap's west jamb, the east one back past the
+       wall, before him in the doorway; from inside, either side of the doorway on the room's side) */
+    const k = foyer ? (side < 0 ? [A0 + 2, LB] : [A1 - 2, B - 50]) : [side < 0 ? A0 + 2 : A1 - 2, B - 26];
+    items.push({ a: k[0], b: k[1], z: 0, solids: [], draw: () => {},
+      fx: { kit: () => leaf(ha, -side, sphStallsU()), state: () => { const u = sphStallsU(); return u <= 0.001 ? 's' : u >= 0.999 ? 'o' : null; } } });
+  }
+}
 /* THE SOAPBOX KART (the kit's: the derby's karts at Tidewater Green and the Tidewater Kart Works' -- one kart, never a
    lookalike; it was the park entry's own). A ROUND WHEEL (Sir: "the wheels on the cars are no good they arent even
    round"): a tyre of radius 11 standing on the ground, its axle along a (axis 'a') or b ('b'), built as discs stacked
@@ -80045,16 +80277,10 @@ function houseCanopy(fn){
         F(-30, W + 30, H - 22, H, burg, null, 0, 0.3); F(-30, W + 30, H - 25, H - 22, gold, null, 0, 0.35);
         /* THE BOX OFFICE's board over its rack: black, its name in gold */
         F(30, 220, 192, 226, ink, null, 0, 0.4); F(30, 220, 188, 192, gold, null, 0, 0.45); blockWordIn('BOX OFFICE', 42, 208, 198, 220, 0.6, goldL, null, 4);
-        /* THE STALLS DOORS at the lane's end: the architrave, two padded burgundy leaves with their studs, round portholes, brass push plates;
-           the lit sign over them */
+        /* THE STALLS DOORS at the lane's end, the way through to the auditorium (cb-playhouse-stage): the architrave round the opening (the
+           wall's gap, gapsN: its leaves are the door kit's live pair, SPH_STALLS), the lit sign over it */
         const A0 = door.at - 52, A1 = door.at + 52, M = door.at;
         F(A0 - 10, A1 + 10, 0, 184, cream, null, 0, 0.4); F(A0 - 4, A1 + 4, 0, 178, goldD, null, 0, 0.45);
-        for(const [l0, l1] of [[A0, M - 1], [M + 1, A1]]){
-          F(l0, l1, 0, 172, burg, null, 0, 0.5); F(l0 + 5, l1 - 5, 8, 164, burgL, null, 0, 0.55);
-          for(let z = 24; z < 160; z += 22) for(let a = l0 + 10; a < l1 - 6; a += 12) F(a - 1, a + 1, z - 1, z + 1, gold, null, 0, 0.6);
-          const pa = (l0 + l1)/2; { const pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(pa + Math.cos(t)*12, 0.62, 132 + Math.sin(t)*12)); } poly(pts, goldD); }
-          { const pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(pa + Math.cos(t)*9.5, 0.65, 132 + Math.sin(t)*9.5)); } poly(pts, '#3a2a30'); }
-          F(l0 < M ? l1 - 10 : l0 + 4, l0 < M ? l1 - 4 : l0 + 10, 70, 100, gold, null, 0, 0.7); }
         F(M - 50, M + 50, 194, 222, ink, null, 0, 0.5); F(M - 47, M + 47, 197, 219, '#2a1a1e', null, 0, 0.55); blockWordIn('STALLS', M - 40, M + 40, 200, 216, 0.6, '#ffe8a8', null, 4);
         /* wall lights either side of the doors: gold brackets, their shades lit */
         for(const la of [A0 - 34, A1 + 34]){ F(la - 2, la + 2, 196, 214, goldD, null, 0, 0.5); F(la - 9, la + 9, 214, 232, '#f6e2b0', null, 0, 0.6); F(la - 9, la + 9, 212, 214, gold, null, 0, 0.65); }
@@ -80073,7 +80299,10 @@ function houseCanopy(fn){
       },
       /* THE FRONT WALL AS THE STREET SEES IT (W4): the theatre's deep sea blue and its cream trim -- the near walls' outer faces are the
          building's own. No window cut in it: the front's only glass at this height is its doors' */
-      low: [shade(extW, 1.08), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e2d6bf' });
+      low: [shade(extW, 1.08), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e2d6bf',
+      /* (the stalls doors' opening in the north wall, to the leaves' head: the wall either side full height, over it only, no solid in it) */
+      gapsN: [[door.at - SPH_STALLS.half, door.at + SPH_STALLS.half, SPH_STALLS.h]] });
+    sphStallsItems(items, door.at, -30, SPH_STALLS.h, 0, true);
 
     /* ---- THE TICKET RACK along the north wall behind the box office: a mahogany case, a cupboard below, over it rows of pigeonholes, the
        tickets for each night in them; in runs of 45 keyed at each stretch's start (against the wall). The west end panel, the cupboard, the
@@ -80208,6 +80437,206 @@ function houseCanopy(fn){
 
     /* (its door is the theatre's: the door kit's pair, from in here a half door cut to the front wall's height, swung live) */
     walkinStaffSolids(items, SPH_IN.name);
+    depthSort(items);
+  }
+},
+
+{
+  /* INSIDE THE SEABREEZE PLAYHOUSE: THE AUDITORIUM AND STAGE (SPA_IN, cb-playhouse-stage; the walk-in kit's walls, walkinRoom, its one door the
+     stalls doors in its south wall -- through them, the foyer: door.link). Frame a east, b south, z up, world units. A custom build, in zones:
+       the north      THE STAGE across the room (b 0..330, its floor at 54): boards, pools of light at the actors' marks, footlights along
+                      its edge; steps up to it at the east aisle's front
+       b 80..110      THE PROSCENIUM over it: its wings to the side walls, the gilded opening a 140..788 to z 250, the header and its crest;
+                      the house curtain open, gathered either side behind it, the pelmet's swags along the header's face
+       behind it      THE SET, lit: the backcloth on the back wall (a sunset at sea, an island, a ship), a ground row of waves, a palm and a
+                      ship's bow cut out, and a treasure chest down on the stage
+       b 330..410     the front cross-aisle: THE DIRECTOR'S TABLE west of the centre aisle (a lamp, the script, a mug)
+       b 410..740     SIX ROWS OF SEATS either side of the centre aisle (a 362..482: the doors' lane), each row a run of pieces (runPiece, W28)
+       b 740..830     the back cross-aisle to the doors; the lighting desk in its west corner
+     Heights: the stage 54, the seats' backs 86, the table 72, the walls 340 */
+  name:'Seabreeze Playhouse Auditorium', xh: 340, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 928, dd: 830,
+  head:'Inside the Seabreeze Playhouse: the auditorium -- the stage and its proscenium, the curtain open on a lit set, six rows of red seats, the director\'s table, a rehearsal on',
+  tags:['interior','pocket','theatre','auditorium','stage','proscenium','curtain','seats','rehearsal'],
+  desc:'The playhouse\'s auditorium behind its foyer: deep sea-blue walls over a burgundy dado, gold pilasters and lit sconces, a dark burgundy carpet; six rows of burgundy velvet seats either side of the centre aisle, their mahogany ends and caps; the stage across the north, its boards lit in warm pools, footlights along its black front; a cream and gold proscenium, the red house curtain gathered open, the pelmet\'s swags; the set for the summer panto, Treasure Island -- a sunset at sea on the backcloth, waves, a palm and a ship\'s bow, a treasure chest; the director\'s table in the front aisle, the lighting desk at the back',
+  draw(p){
+    const pl = (typeof SPA_PLAN !== 'undefined' && SPA_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 928, D = (pl && pl.D) || 830, H = SPA_IN.H, LH = SPA_IN.LH, Z = SPA_IN.STZ, SB = SPA_IN.STB;
+    const door = (pl && pl.door) || { side: 's', at: 422.4, half: 52 };
+    const [PB0, PB1] = SPA_IN.ARCH, [OA0, OA1] = SPA_IN.OPEN, OZ = SPA_IN.OPZ;
+    const gold = '#c9a24a', goldL = '#e0c068', goldD = '#a8862e', cream = '#e6d8b8', creamL = '#f0e6cc', creamD = '#c8b894';
+    const sea = '#2c5a75', wallC = '#1f3346', wallL = '#2a4a62', blk = '#141216', blkD = '#0e0c10';
+    const vel = '#7c2038', velL = '#9a3048', velD = '#5a1628', mah = '#6a3424', mahT = '#84432e', mahS = '#4e2418';
+    const carpet = '#4a1422', carpetL = '#5a1a2a', board = '#9a7450', boardD = '#86643f';
+    const tab = '#8e1c2c', tabD = '#6a1422', tabL = '#a8283c';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* a pool of light on a floor at z: soft, two rings of it */
+    const pool = (a, b, z, r, al) => { for(const [k, x] of [[1, al], [0.6, al*0.9]]){ const pts = []; for(let i = 0; i < 28; i++){ const t = i/28*Math.PI*2; pts.push(P(a + Math.cos(t)*r*k, b + Math.sin(t)*r*k*0.8, z)); } poly(pts, 'rgba(255,226,160,' + x + ')'); } };
+
+    /* ---- THE FLOOR: the house's dark burgundy carpet, its aisles a shade lighter with a gold edge; under the stage, black (all with the
+       floor, under everything) ---- */
+    T(0, W, 0, D, 0, carpet);
+    T(0, W, SB, 410, 0.1, carpetL); T(0, W, 740, D, 0.1, carpetL); T(door.at - 60, door.at + 60, 410, 740, 0.1, carpetL);
+    T(0, 70, 410, 740, 0.1, carpetL); T(858, W, 410, 740, 0.1, carpetL);
+    for(const [a0, a1] of [[door.at - 60, door.at - 57], [door.at + 57, door.at + 60]]) T(a0, a1, 410, 740, 0.15, goldD);
+    T(0, W, 0, SB, 0.2, blk);
+    items.push({ a: door.at, b: D - 6, z: 0, solids: [], draw: () => T(door.at - door.half, door.at + door.half, D - 0.5, D + 31, 0.5, carpetL) });   // (the floor on through the stalls doors)
+
+    /* ---- THE WALLS (the kit's): the back wall is the set's backcloth over the stage; the west wall the house's, backstage black behind the
+       proscenium; the near walls' outer faces are the foyer's sea-blue dado (south) and the building's own sea blue (east, W4) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: SPH_STALLS.h,
+      paintN: () => {
+        F(-30, W + 30, 0, H, blk, null, 0, 0);
+        /* THE BACKCLOTH, lit: a sunset at sea -- the sky in bands down to the sun on the horizon, its stars, the sea and the sun's road on it,
+           an island with its palms west, a ship under sail east; the black border over it */
+        const c0 = 120, c1 = 808, hz = Z + 74;
+        [[hz + 92, 300, '#2c3e6e'], [hz + 58, hz + 92, '#4e5590'], [hz + 34, hz + 58, '#a8648c'], [hz + 14, hz + 34, '#e48e5e'], [hz, hz + 14, '#f6c070']].forEach(([z0, z1, c], i) => F(c0, c1, z0, z1, c, null, 0, 0.2 + i*0.01));
+        for(let k = 0; k < 14; k++){ const a = c0 + 20 + (k*97) % (c1 - c0 - 40), z = hz + 104 + (k*37) % 80; F(a - 1, a + 1, z - 1, z + 1, '#f6f0d8', null, 0, 0.3); }
+        { const pts = []; for(let i = 0; i <= 16; i++){ const t = i/16*Math.PI; pts.push(P(560 + Math.cos(t)*28, 0.32, hz + Math.sin(t)*28)); } poly(pts, '#ffe08a'); }
+        F(c0, c1, Z, hz, '#2a6a8a', null, 0, 0.35);
+        for(let k = 0; k < 22; k++){ const a = c0 + 12 + (k*61) % (c1 - c0 - 50), z = Z + 8 + (k*23) % (hz - Z - 14); F(a, a + 26, z, z + 1.6, '#6aa4c0', null, 0, 0.4); }
+        F(548, 572, Z + 18, hz - 2, 'rgba(255,220,140,.42)', null, 0, 0.42);
+        poly([P(160, 0.45, hz), P(196, 0.45, hz + 18), P(262, 0.45, hz + 26), P(330, 0.45, hz + 16), P(380, 0.45, hz)], '#c8a870');
+        for(const [pa, ph, lean] of [[228, 82, -10], [290, 66, 12]]){ const top = [pa + lean, hz + 18 + ph];
+          poly([P(pa - 3, 0.5, hz + 18), P(pa + 3, 0.5, hz + 18), P(top[0] + 2, 0.5, top[1]), P(top[0] - 2, 0.5, top[1])], '#3a2a1e');
+          for(const [dx, dz] of [[-30, -14], [-22, 6], [0, 12], [22, 6], [30, -14]]) poly([P(top[0], 0.52, top[1] + 2), P(top[0] + dx*0.55, 0.52, top[1] + dz*0.6 + 6), P(top[0] + dx, 0.52, top[1] + dz), P(top[0] + dx*0.5, 0.52, top[1] + dz*0.4 - 2)], '#24402e'); }
+        poly([P(650, 0.5, hz + 4), P(728, 0.5, hz + 4), P(740, 0.5, hz + 16), P(640, 0.5, hz + 16)], '#2a1c14');
+        F(686, 689, hz + 16, hz + 84, '#2a1c14', null, 0, 0.5);
+        poly([P(664, 0.52, hz + 24), P(684, 0.52, hz + 24), P(684, 0.52, hz + 78), P(670, 0.52, hz + 70)], '#f2e6cc'); poly([P(692, 0.52, hz + 24), P(722, 0.52, hz + 26), P(692, 0.52, hz + 76)], '#e8dcc0');
+        F(-30, W + 30, 300, H, blkD, null, 0, 0.6);                                                            // (the border over it)
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, wallC);
+        S(0.1, -30, PB1 + 2, 0, H, blk);                                                                       // (backstage: behind the proscenium)
+        S(0.15, PB1 + 2, D + 30, 0, 96, '#4a1626'); S(0.2, PB1 + 2, D + 30, 96, 101, gold); S(0.2, PB1 + 2, D + 30, 0, 8, '#2a0e16');
+        S(0.3, PB1 + 2, D + 30, H - 24, H, '#4a1626'); S(0.35, PB1 + 2, D + 30, H - 27, H - 24, gold);
+        /* gold-capped pilasters, and between them the lit sconces, their glow on the wall first */
+        for(const b of [200, 360, 520, 680]){ S(0.3, b - 12, b + 12, 101, H - 27, wallL); S(0.35, b - 9, b + 9, 104, H - 30, '#335a74'); S(0.4, b - 14, b + 14, H - 42, H - 30, gold); }
+        for(const b of [280, 440, 600]){ S(0.38, b - 28, b + 28, 172, 244, 'rgba(255,214,150,.12)'); S(0.42, b - 3, b + 3, 168, 196, goldD); S(0.45, b - 10, b + 10, 196, 220, '#f6e2b0'); S(0.46, b - 10, b + 10, 194, 196, gold); }
+      },
+      low: [shade(sea, 1.08), sea, shade(sea, 0.86)], cap: ['#efe4cf', shade('#efe4cf', 0.94), shade('#efe4cf', 0.84)], ftop: '#2a2228' });
+    /* (the stalls doors, from in here: the door kit's pair as a half door cut to the near wall, swung live -- one system with the foyer's) */
+    sphStallsItems(items, door.at, D, LH, D + 30, false);
+
+    /* ---- THE STAGE across the room's north (54): its black front with a gold line, the boards, the pools of light on the actors' marks and
+       their spike tape, the footlights' glow, then the footlights' hoods along its edge; in runs of 50 keyed at each stretch's start against
+       the back wall -- whoever stands on it (the cast, at 54) comes after every stretch under them ---- */
+    runPiece(items, 0, W, 0, SB, Z + 5, (s0, s1) => [solid(s0, s1, 0, SB, Z, 'stage')], () => {   // (its top: the footlights' hoods, 5 over the boards
+      F(0, W, 0, Z, '#1c1a1e', null, 0, SB); F(0, W, Z - 8, Z - 5, gold, null, 0, SB + 0.1); F(0, W, 0, 5, blkD, null, 0, SB + 0.1);
+      T(0, W, 0, SB, Z, board);
+      for(let b = 14; b < SB; b += 16) T(0, W, b - 0.5, b + 0.5, Z + 0.05, boardD);
+      for(const [pa, pb, r] of [[300, 214, 96], [600, 226, 104], [380, 288, 74]]) pool(pa, pb, Z + 0.1, r, 0.2);
+      for(const [ma, mb, c] of [[300, 212, '#e8d24a'], [430, 216, '#e8d24a'], [640, 222, '#4f9ad8'], [520, 232, '#4f9ad8'], [220, 282, '#e86a9a'], [345, 290, '#e86a9a']]){
+        T(ma - 6, ma + 6, mb - 1, mb + 1, Z + 0.2, c); T(ma - 1, ma + 1, mb - 6, mb + 6, Z + 0.2, c); }        // (the marks' spike tape)
+      for(let a = 40; a < W - 20; a += 44) pool(a, SB - 22, Z + 0.15, 16, 0.24);
+      for(let a = 40; a < W - 20; a += 44){ box(a - 7, a + 7, SB - 12, SB - 3, Z, Z + 5, '#2a2a2e', '#1a1a1e', '#141416'); F(a - 5, a + 5, Z + 1.5, Z + 3, '#3a3020', null, 0, SB - 2.9); }
+    }, { keyStart: true, run: 50, pad: 3, extra: { b: 0 } });
+    /* THE STEPS UP TO IT, at the east aisle's front: the top tread first, each a gold nosing */
+    items.push({ a: 890, b: SB + 30, z: 0, solids: [solid(862, 918, SB, SB + 60, Z, 'steps')], draw: () => {
+      for(const [b0, z1] of [[SB, Z], [SB + 20, Z*2/3], [SB + 40, Z/3]]){ box(862, 918, b0, b0 + 20, 0, z1, '#2a2628', '#1c1a1e', '#161416'); T(862, 918, b0 + 17, b0 + 20, z1 + 0.1, gold); }
+    } });
+
+    /* ---- THE SET, behind the opening (on the stage, back to front): the palm cut out west, the ship's bow east with its mast and sail, the
+       ground row of waves across in front of them ---- */
+    items.push({ a: 235, b: 40, z: 0, solids: [], draw: () => {
+      const b = 40; poly([P(226, b, Z), P(240, b, Z), P(252, b, Z + 150), P(244, b, Z + 152)], '#7a5a3a');
+      for(let k = 0; k < 6; k++){ const z = Z + 18 + k*22; F(228 + k*2.2, 241 + k*2.2, z, z + 2, '#5a4028', null, 0, b + 0.1); }
+      for(const [dx, dz] of [[-62, -34], [-46, 6], [-10, 24], [30, 18], [60, -26], [40, -46]]) poly([P(248, b + 0.2, Z + 152), P(248 + dx*0.5, b + 0.2, Z + 152 + dz*0.5 + 10), P(248 + dx, b + 0.2, Z + 152 + dz), P(248 + dx*0.6, b + 0.2, Z + 152 + dz*0.5 - 4)], '#3f7f45');
+      ball(246, b + 1, Z + 146, 4, '#5a3a1e'); ball(252, b + 1, Z + 144, 4, '#6a4626');
+    } });
+    items.push({ a: 685, b: 30, z: 0, solids: [], draw: () => {
+      const b = 30; tube(700, b - 2, Z + 70, 700, b - 2, Z + 250, 2.4, '#5a3a22');
+      poly([P(704, b - 1, Z + 96), P(760, b - 1, Z + 104), P(752, b - 1, Z + 200), P(704, b - 1, Z + 236)], '#f2e6cc');
+      poly([P(700, b - 1, Z + 250), P(724, b - 1, Z + 244), P(700, b - 1, Z + 238)], '#c8283a');
+      poly([P(610, b, Z), P(780, b, Z), P(790, b, Z + 76), P(600, b, Z + 90), P(588, b, Z + 104)], '#5a3a22');
+      poly([P(596, b + 0.1, Z + 78), P(786, b + 0.1, Z + 66), P(787, b + 0.1, Z + 72), P(594, b + 0.1, Z + 86)], gold);
+      for(let a = 640; a < 770; a += 32) F(a, a + 12, Z + 36, Z + 48, '#2a1c14', null, 0, b + 0.2);
+      tube(592, b + 2, Z + 96, 540, b + 2, Z + 130, 1.8, '#5a3a22');
+    } });
+    runPiece(items, OA0 + 10, OA1 - 10, 62, 70, Z + 32, null, () => {
+      const pts = [P(OA0 + 10, 70, Z)]; for(let a = OA0 + 10; a <= OA1 - 10; a += 8) pts.push(P(a, 70, Z + 24 + 8*Math.sin(a*0.07))); pts.push(P(OA1 - 10, 70, Z)); poly(pts, '#2a6a8a');
+      for(let a = OA0 + 20; a < OA1 - 20; a += 45){ const z = Z + 24 + 8*Math.sin(a*0.07); poly([P(a - 8, 70.2, z - 2), P(a + 8, 70.2, z - 2), P(a, 70.2, z + 1)], '#e8f0f2'); }
+    }, { keyStart: true, run: 50, pad: 3, extra: { b: 62 } });
+    /* a treasure chest down on the stage, stage right: the chest, its lid's curve, the gold banding, the lock */
+    items.push({ a: 590, b: 172, z: 0, solids: [], draw: () => {
+      box(574, 606, 162, 182, Z, Z + 18, '#8a5a32', '#6a4424', '#583a1e');
+      for(let k = 0; k < 5; k++){ const t0 = k/5*Math.PI, t1 = (k + 1)/5*Math.PI; box(574, 606, 172 - Math.cos(t0)*10, 172 - Math.cos(t1)*10, Z + 18 + Math.sin(Math.min(t0, t1) + 0.3)*0, Z + 18 + 7*Math.sin((t0 + t1)/2), '#9a6a3c', '#7a4e2a', '#5a3a1e'); }
+      F(574, 606, Z + 8, Z + 10, gold, null, 0, 182.1); F(587, 593, Z + 10, Z + 17, goldL, null, 0, 182.2);
+    } });
+
+    /* ---- THE PROSCENIUM over the stage (b 80..110, from the stage up): its west wing to the west wall and its east to the east wall, full
+       height, cream with a gilded border round the opening and a gilt pilaster each side; the header across over the opening, its gold
+       moulding and the playhouse's name; each wing at its middle, the header in runs of 50 keyed at their start against the set ---- */
+    const wingFace = (a0, a1, near) => { const e = near ? a0 : a1;
+      F(a0, a1, Z, H, cream, null, 0, PB1);
+      F(e === a1 ? a1 - 46 : a0 + 24, e === a1 ? a1 - 24 : a0 + 46, Z + 6, H - 40, creamL, null, 0, PB1 + 0.2);
+      F(e === a1 ? a1 - 44 : a0 + 26, e === a1 ? a1 - 26 : a0 + 44, Z + 10, H - 44, creamD, null, 0, PB1 + 0.25);
+      F(e === a1 ? a1 - 48 : a0 + 22, e === a1 ? a1 - 22 : a0 + 48, H - 52, H - 40, gold, null, 0, PB1 + 0.3);
+      F(e === a1 ? a1 - 12 : a0 + 4, e === a1 ? a1 - 4 : a0 + 12, Z, OZ + 8, gold, null, 0, PB1 + 0.3); };
+    items.push({ a: OA0/2, b: (PB0 + PB1)/2, z: 0, solids: [solid(0, OA0, PB0, PB1, H, 'proscenium')], draw: () => {
+      T(0, OA0, PB0, PB1, H, creamD); S(OA0, PB0, PB1, Z, H, creamD); S(OA0 + 0.1, PB0, PB1, Z, OZ, '#b8a47c'); wingFace(0, OA0, false); } });
+    items.push({ a: (OA1 + W)/2, b: (PB0 + PB1)/2, z: 0, solids: [solid(OA1, W, PB0, PB1, H, 'proscenium')], draw: () => {
+      T(OA1, W, PB0, PB1, H, creamD); S(W, PB0, PB1, Z, H, creamD); wingFace(OA1, W, true); } });
+    runPiece(items, OA0, OA1, PB0, PB1, H, null, () => {
+      T(OA0, OA1, PB0, PB1, H, creamD); F(OA0, OA1, OZ, H, cream, null, 0, PB1);
+      F(OA0, OA1, OZ, OZ + 8, gold, null, 0, PB1 + 0.2); F(OA0, OA1, H - 10, H - 6, gold, null, 0, PB1 + 0.2);
+      F(OA0 + 150, OA1 - 150, OZ + 24, OZ + 72, creamL, null, 0, PB1 + 0.25); F(OA0 + 150, OA1 - 150, OZ + 22, OZ + 24, gold, null, 0, PB1 + 0.3); F(OA0 + 150, OA1 - 150, OZ + 72, OZ + 74, gold, null, 0, PB1 + 0.3);
+      blockWordIn('SEABREEZE PLAYHOUSE', OA0 + 166, OA1 - 166, OZ + 34, OZ + 62, PB1 + 0.4, goldD, null, 4);
+    }, { keyStart: true, run: 50, pad: 3, extra: { b: PB0 } });
+
+    /* ---- THE HOUSE CURTAIN, open: each half gathered to its side behind the opening -- hung from the header, drawn in to its gold tie-back,
+       falling full to the stage -- in folds, the far ones first; each its own piece at its middle ---- */
+    const tabHalf = (edge, dir) => { const B = PB0 - 6, N = 9, wz = z => z > 132 ? 18 + (z - 132)/(OZ - 4 - 132)*64 : 18 + (132 - z)/(132 - Z)*30;
+      for(let i = 0; i < N; i++){ const f0 = i/N, f1 = (i + 1)/N, pts = [];
+        for(const z of [Z, 96, 132, 180, OZ - 4]) pts.push(P(edge + dir*f0*wz(z), B, z));
+        for(const z of [OZ - 4, 180, 132, 96, Z]) pts.push(P(edge + dir*f1*wz(z), B, z));
+        poly(pts, [tab, tabL, tab, tabD][i % 4]); }
+      const w = wz(132); poly([P(edge, B + 0.2, 128), P(edge + dir*(w + 3), B + 0.2, 128), P(edge + dir*(w + 3), B + 0.2, 136), P(edge, B + 0.2, 136)], gold);
+      tube(edge + dir*(w + 2), B + 0.4, 130, edge + dir*(w + 4), B + 0.4, 104, 1.6, goldL); };
+    items.push({ a: OA0 + 30, b: PB0 - 6, z: 0, solids: [], draw: () => tabHalf(OA0, 1) });
+    items.push({ a: OA1 - 30, b: PB0 - 6, z: 0, solids: [], draw: () => tabHalf(OA1, -1) });
+    /* THE PELMET along the header's face: its swags in the curtain's red, a gold fringe under each (in runs of 50 keyed at their start) */
+    runPiece(items, OA0, OA1, PB1, PB1 + 6, OZ + 6, null, () => {
+      const n = 8, w = (OA1 - OA0)/n;
+      for(let k = 0; k < n; k++){ const a0 = OA0 + k*w, a1 = a0 + w, pts = [P(a0, PB1 + 3, OZ + 6)];
+        for(let i = 0; i <= 10; i++){ const t = i/10; pts.push(P(a0 + w*t, PB1 + 3, OZ - 18*Math.sin(Math.PI*t) - 4)); } pts.push(P(a1, PB1 + 3, OZ + 6)); poly(pts, k % 2 ? tab : tabL);
+        for(let i = 0; i < 10; i++){ const t = (i + 0.5)/10; F(a0 + w*t - 1.2, a0 + w*t + 1.2, OZ - 18*Math.sin(Math.PI*t) - 10, OZ - 18*Math.sin(Math.PI*t) - 4, goldL, null, 0, PB1 + 3.2); } }
+    }, { keyStart: true, run: 50, pad: 3, extra: { b: PB1 } });
+
+    /* ---- THE STALLS: six rows of burgundy velvet seats either side of the centre aisle, facing the stage. A row, back to front: the west end's
+       mahogany standard, each seat (tipped down) and the arm east of it, west to east; then each seat's back and its wooden cap, west to east;
+       the east end's standard, its brass row plate. In runs of 50 (runPiece), keyed down each stretch's near edge ---- */
+    const rowDraw = (A0, A1, b0) => { const n = Math.max(1, Math.round((A1 - A0 - 10)/37)), w = (A1 - A0 - 10)/n, x0 = A0 + 5;
+      box(A0, A0 + 5, b0 + 4, b0 + 38, 0, 62, mahT, mah, mahS);
+      for(let i = 0; i < n; i++){ const a = x0 + i*w; box(a + 2.5, a + w - 2.5, b0 + 4, b0 + 26, 30, 40, velL, vel, velD);
+        if(i < n - 1) box(a + w - 2.5, a + w + 2.5, b0 + 6, b0 + 28, 0, 56, mahT, mah, mahS); }
+      for(let i = 0; i < n; i++){ const a = x0 + i*w; box(a + 1.5, a + w - 1.5, b0 + 28, b0 + 36, 26, 82, velL, vel, velD); box(a + 1.5, a + w - 1.5, b0 + 27, b0 + 37, 82, 86, mahT, mah, mahS); }
+      box(A1 - 5, A1, b0 + 4, b0 + 38, 0, 62, mahT, mah, mahS); S(A1 + 0.1, b0 + 14, b0 + 26, 40, 52, gold); };
+    for(let k = 0; k < 6; k++){ const b0 = 410 + 55*k;
+      for(const [A0, A1] of [[70, 362], [482, 858]])
+        runPiece(items, A0, A1, b0, b0 + 40, 86, (s0, s1) => [solid(s0, s1, b0 + 2, b0 + 40, 86, 'seats')], () => rowDraw(A0, A1, b0), { run: 50, pad: 3 }); }
+
+    /* ---- THE DIRECTOR'S TABLE in the front aisle: a trestle table -- its far legs, the top, the near legs; on it the lamp lit over the script,
+       a mug, a pencil; each a part of the one piece at its middle ---- */
+    items.push({ a: 290, b: 358, z: 0, solids: [solid(240, 340, 344, 372, 76, 'table')], draw: () => {
+      for(const a of [248, 332]) tube(a, 348, 0, a, 348, 68, 1.6, '#3a3e44');
+      box(240, 340, 344, 372, 68, 72, '#6a5040', '#584232', '#4a3628');
+      for(const a of [248, 332]) tube(a, 368, 0, a, 368, 68, 1.6, '#4a4e54');
+      pool(296, 358, 72.1, 20, 0.3);
+      box(282, 310, 352, 366, 72, 73.5, '#f6f2e6', '#e4dece', '#d4cebe'); T(295.6, 296.4, 352, 366, 73.6, '#8a8478');
+      box(318, 326, 350, 356, 72, 74, '#2a2e34', '#1c1f23', '#141618'); tube(322, 353, 74, 320, 356, 96, 0.9, '#2a2e34'); box(312, 326, 354, 364, 92, 100, '#2a2e34', '#1c1f23', '#141618'); F(313, 325, 92, 94, '#ffe8a8', null, 0, 364.1);
+      cyl(260, 362, 72, 80, 3.6, '#f2ead8', '#e4dccb'); tube(270, 356, 72.6, 280, 352, 72.6, 0.5, '#e8b04b');
+    } });
+    /* ---- THE LIGHTING DESK at the back, west: a table, the board on it with its faders and its little screen lit ---- */
+    items.push({ a: 85, b: 791, z: 0, solids: [solid(30, 140, 776, 806, 84, 'desk')], draw: () => {
+      box(30, 140, 776, 806, 0, 72, '#2a2628', '#1c1a1e', '#161416');
+      box(40, 130, 780, 800, 72, 78, '#3a3e44', '#2a2e34', '#1a1e24');
+      for(let a = 46; a < 126; a += 7) T(a - 1, a + 1, 784, 794, 78.1, a % 3 ? '#c8ccd0' : '#e8b04b');
+      box(96, 126, 778, 784, 78, 92, '#1a1e24', '#2a2e34', '#101214'); F(98, 124, 80, 90, '#6ab0d0', null, 0, 784.1);
+    } });
+    walkinStaffSolids(items, SPA_IN.name);
     depthSort(items);
   }
 },
@@ -156158,7 +156587,7 @@ class WorldScene extends Phaser.Scene {
       const q = walkinDrawState(s, now, bot); if(!q) continue;
       const x = pk.x0 + q.a + v.dx, y = pk.y0 + q.b + v.dy;
       if(!this.visProp("chargestation", x, y)) continue;
-      const d = { x, y, th: q.th, moving: q.moving, gait: q.gait, pose: q.pose };
+      const d = { x, y, z: q.z || 0, th: q.th, moving: q.moving, gait: q.gait, pose: q.pose };   // (q.z: stood up on something -- the Playhouse's stage, a room's drawState)
       /* (while the shell is there at all they come and go with the room, eased as it is, walkinShellK -- and are seen
          through nothing: no x-ray ghost of them behind the shell coming back, _seenThrough -- but out on the street,
          past its door, they are the street's own: whole) */
@@ -167104,7 +167533,7 @@ class WorldScene extends Phaser.Scene {
     const L = walkinStaffLook(s), thW = d.th - Math.PI/2, rp0 = this._roomPerson; this._roomPerson = !!(this._inside && s.room === this._inside.name);   // (only the room he is in: another room's people -- the bank's, walking to work behind the tea house -- are the street's)
     /* (pose.wear: something worn for now over their look's uniform -- a pair of frames tried on at Marina Optical, worn home) */
     const wr = d.pose && d.pose.wear, U = wr ? (s._wearU && s._wearU.w === wr && s._wearU.u === L.uniform ? s._wearU.U : (s._wearU = { w: wr, u: L.uniform, U: Object.assign({}, L.uniform || null, wr) }).U) : L.uniform || null;
-    try { this.drawPersonHull(g, d.x, d.y, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+    try { this.drawPersonHull(g, d.x, d.y, d.z || 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
       d.moving ? walkSin(d.gait) : 0, d.moving, 0, 0, null, U, false,
       Object.assign({ dress: L.dress }, d.pose || null)); } finally { this._roomPerson = rp0; }
   }
