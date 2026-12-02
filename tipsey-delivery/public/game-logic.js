@@ -155431,7 +155431,7 @@ class WorldScene extends Phaser.Scene {
   /* THE FLATS' DRIVEWAY CARS (Sir, 2026-12-02: "can we do the cars occasionally in the driveways of the flats too?"). About one
      house drive in three in the city (a housing block's front drives and North Sunset Shore's, hoodDrivewaysOf) has the
      household's car on it. The Flats' drives are short -- garage door to the lot front is half a car -- so it stands as cars
-     there really do (Sir chose it): its nose a little short of the garage door, its tail out over the sidewalk's apron. The
+     there really do (Sir chose it): its nose 70 short of the garage door, its tail out over the sidewalk's apron. The
      garage door is found off the house's own footprint and solids at the drive's middle (the nearest face across it); a
      two-car drive takes it in one bay. Picked off the drive's place, never time; a cached still drawCar keyed at its middle;
      solid as a parked car (VEH_SOLID). */
@@ -155453,7 +155453,7 @@ class WorldScene extends Phaser.Scene {
       const ox = e.ox + e.dv.x*al, oy = e.oy + e.dv.y*al;
       if(parkPlantHash(ox, oy, 0xf1a7) > 0.32) continue;
       const bay = wide ? (parkPlantHash(ox, oy, 0xf1a8) < 0.5 ? -1 : 1)*Math.abs(d.al1 - d.al0)/4 : 0;
-      const lat = front*d.SC + 14 + 112;                         // (lat: out of the lot along rv; its nose 14 short of the door)
+      const lat = front*d.SC + 70 + 112;                         // (lat: out of the lot along rv; its nose 70 short of the door, clear of it: Sir, "give it a nudge back")
       const x = Math.round(ox + e.dv.x*bay + e.rv.x*lat), y = Math.round(oy + e.dv.y*bay + e.rv.y*lat);
       const kind = KINDS[Math.floor(parkPlantHash(x, y, 0xf1a9)*KINDS.length)], nose = parkPlantHash(x, y, 0xf1aa) < 0.65;
       const fIn = DIRV.findIndex(q => q.x === -e.rv.x && q.y === -e.rv.y), fOut = DIRV.findIndex(q => q.x === e.rv.x && q.y === e.rv.y);
