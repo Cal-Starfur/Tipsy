@@ -2501,8 +2501,8 @@
 },
 {
 "id": "rr-mirador",
-"title": "Mirador Hill Climb vs Atlas (tank-tread rig): UP Mirador Heights' road -- speed earned on the climb, the bends taken tight. Mod: HILL MOTOR -- keeps his top speed up a grade and holds him on a slope when stopped",
-"spec": "Sir, 2026-12-02: \"These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins\"",
+"title": "Foothill Scramble vs Atlas (tank-tread rig): off road UP the terraced foothills behind the Flats (the Flats' own stretch, north of the Mall and Tide Pool Elementary; the shelves the Letters on the Hill drone flies over) -- a dirt trail cut up the risers shelf by shelf, jumps off the shelf lips, heights from the terraces' own (flyHillsZ). Today the north edge stops anything with wheels there (owNorthEdgeBlocks): the race opens its trail to him. Mod: HILL MOTOR -- keeps his top speed up a grade and holds him on a slope when stopped",
+"spec": "Sir, 2026-12-02 (on the map, circling the foothills behind the Mall): \"What about off road in these hills?\" -- Mirador Heights is not in the Flats",
 "deps": [
 "rr-kit"
 ],
