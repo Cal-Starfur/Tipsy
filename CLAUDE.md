@@ -16,7 +16,9 @@
    rerun. Tell me the result either way. Only refresh the baseline
    (`--update`) when I've agreed the new cost is worth it, and commit
    `tools/perf_baseline.json` with that change.
-4. Publish the full `game/index.html` as an Artifact so I can play it on my iPad.
+4. Publish the BUILT page as an Artifact so I can play it on my iPad (Sir, 2026-12-02: "the built page will be our standard
+   preview"; `game/index.html` is past the 16 MB artifact limit): page `tipsey-delivery/public/game.html`, with `files`
+   `game-logic.js`, `phaser.min.js` and `viewport-fix.js` from `tipsey-delivery/public/`. Rebuild first.
    Keep ONE preview per session: republish to the same artifact after changes.
 ## Splitting work across agents
 - Parallel agents (side by side, each in its own worktree) are the default for speed -- when each has its own area of code: its
