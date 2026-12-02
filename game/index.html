@@ -64493,14 +64493,152 @@ function labTree(ta, tb, o){
   if(o.form === 'olive') for(const q of Q) if(lit(q) > 0.98) for(let k = 0; k < 3; k++){ const a = rnd()*Math.PI*2, d = rnd()*q.r*0.55;
     disc(q.x - q.r*0.2 + Math.cos(a)*d, q.y - q.r*0.25 + Math.sin(a)*d*0.8, Math.max(0.8, q.r*0.07), '#c4ccae'); }
 }
-/* a saguaro, standing on z0 (the ground, or a pot's soil: Sir, 2026-12-02, Oaxaca's potted cacti stood on the
-   ground through the pot's front). Back to front (W37): the west arm is the far one (a + b less), so it and its
-   elbow go before the trunk; the east arm, the near one, after it. */
-function houseCactus(a, b, h, col, z0){
-  const z = z0 || 0, H = z + h, lid = shade(col,1.15);
-  cyl(a-14, b, z + h*0.45, z + h*0.75, 4.5, col, lid); F(a-14, a, z + h*0.43, z + h*0.5, col, null, 0, b);
-  cyl(a, b, z, H, 6, col, lid); ball(a, b, H, 6, shade(col,1.1));
-  F(a, a+13, z + h*0.53, z + h*0.6, col, null, 0, b); cyl(a+13, b, z + h*0.55, z + h*0.85, 4.5, col, lid);
+/* ================= THE CACTUS KIT (houseCactus) =================
+   (Sir, 2026-12-02: "the catus themselves could use an improvement pass so if we use them elsewhere they are up to par with our
+   other trees") Built off the house kit's tree (the crown in three coats: the whole mass in shade, each part's body, its lit face),
+   in the kit's own frame (P, ctx, K), so it sits in a cached piece as the trees do. Lit on the screen-left (SP13), toned off one
+   green, every part a convex solid (the ctx2phaser clip is exact only for convex), seeded off its own place, never time.
+     houseCactus(a, b, h, col, z0, o)   standing at (a, b) on z0 (the ground, or a pot's soil -- Oaxaca's pots), h tall
+       o.kind  'saguaro' (default: a ribbed column, its arms seeded -- how many, which way, how high -- far arms before the
+               trunk, near ones after, W37), 'barrel' (a clump of ribbed globes, hooked spines, a crown of yellow), 'pear' (prickly
+               pear: paddle pads on pads, far to near, areoles, magenta fruit along the top rims)
+       o.arms  a saguaro's arms (0..3; default off the seed), o.bloom its white crown of blossom, o.seed another plant at that spot
+   Each column: the silhouette in shade, its body over the near two thirds, the lit face and its highlight down the left, ribs
+   (dark grooves, each with a lit edge) running up and over the crown to its tip, pale spine tufts along them, an outline. */
+function cactusCol(a, b, z0, z1, r, col, rng, o){
+  o = o || {};
+  if(CUT !== null && z0 > CUT) return;
+  const p0 = P(a, b, z0), pa = P(a + 1, b, z0), pb = P(a, b + 1, z0), u = Math.hypot(pa.x - p0.x, pb.x - p0.x) || 1;
+  const zs = Math.max(0.01, p0.y - P(a, b, z0 + 1).y);
+  const c0 = p0, c1 = P(a, b, z1), w = r*u, ry = w*0.5, dh = Math.max(ry, r*zs*0.85), by = o.roundFoot ? dh : ry;
+  const sil = () => { ctx.beginPath(); ctx.ellipse(c0.x, c0.y, w, by, 0, Math.PI, 0, true); ctx.lineTo(c1.x + w, c1.y);
+    ctx.ellipse(c1.x, c1.y, w, dh, 0, 0, Math.PI, true); ctx.closePath(); };
+  const top = c1.y - dh, bot = c0.y + by;
+  const band = (x0, x1, fill) => { ctx.beginPath(); ctx.moveTo(x0, top - 2); ctx.lineTo(x1, top - 2); ctx.lineTo(x1, bot + 2); ctx.lineTo(x0, bot + 2); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+  sil(); ctx.fillStyle = shade(col, 0.62); ctx.fill();
+  ctx.save(); sil(); ctx.clip();
+  const x = c0.x;
+  band(x - w*1.1, x + w*0.52, col);
+  band(x - w*0.82, x - w*0.08, shade(col, 1.14));
+  band(x - w*0.6, x - w*0.38, shade(col, 1.3));
+  /* the ribs: grooves at even angles across the face the eye sees, up the side and over the crown to its tip */
+  const n = o.ribs || (w > 5 ? 7 : 5), gw = Math.max(0.6, 0.55*K), sp = 'rgba(244,236,206,.5)';
+  for(let k = 0; k < n; k++){ const th = -Math.PI/2 + (k + 0.5)/n*Math.PI, sx = Math.sin(th), rx = x + w*sx, lit = sx < 0.1;
+    const yb = c0.y + by*Math.cos(th), yt = c1.y;
+    for(const [dx, cl] of [[0, shade(col, lit ? 0.72 : 0.5)], [lit ? -gw*0.9 : gw*0.9, shade(col, lit ? 1.34 : 0.86)]]){
+      ctx.beginPath(); ctx.moveTo(rx + dx, yb); ctx.lineTo(rx + dx, yt); ctx.quadraticCurveTo(rx + dx, yt - dh*Math.cos(th)*0.9, x + dx*0.3, top + 0.5);
+      ctx.strokeStyle = cl; ctx.lineWidth = gw; ctx.stroke(); }
+    /* spine tufts down the rib */
+    if(Math.abs(sx) < 0.8){ ctx.fillStyle = sp;
+      const st = Math.max(5, 7.5*K); for(let yy = yt + (k % 2 ? st*0.5 : 0) + rng()*st*0.3; yy < yb - st*0.4; yy += st){ const d = Math.max(0.45, 0.3*K);
+        ctx.beginPath(); ctx.ellipse(rx + (lit ? 0.3 : -0.3)*gw, yy, d, d, 0, 0, Math.PI*2); ctx.fill(); } } }
+  ctx.restore();
+  sil(); ctx.strokeStyle = shade(col, 0.42); ctx.lineWidth = Math.max(0.6, 0.6*K); ctx.stroke();
+  return { x, top, w, dh, c1 };
+}
+/* an arm's elbow run: a horizontal column from the trunk's side out to where the arm turns up -- a convex quad on screen, in the
+   same three coats, its lit face along the top (the light is above as well as left) */
+function cactusRun(a0, b0, a1, b1, z, r, col){
+  if(CUT !== null && z > CUT) return;
+  const A = P(a0, b0, z), B = P(a1, b1, z), pa = P(a0 + 1, b0, z), pb = P(a0, b0 + 1, z), u = Math.hypot(pa.x - A.x, pb.x - A.x) || 1, w = r*u;
+  const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy/L, ny = dx/L, up = ny > 0 ? -1 : 1;   // (the normal toward the top of the screen)
+  const q = (o0, o1) => [{ x: A.x + nx*up*w*o0, y: A.y + ny*up*w*o0 }, { x: B.x + nx*up*w*o0, y: B.y + ny*up*w*o0 }, { x: B.x + nx*up*w*o1, y: B.y + ny*up*w*o1 }, { x: A.x + nx*up*w*o1, y: A.y + ny*up*w*o1 }];
+  poly(q(1, -1), shade(col, 0.62));
+  poly(q(1, -0.45), col);
+  poly(q(0.86, 0.25), shade(col, 1.16));
+  poly(q(1, -1), null, shade(col, 0.42), Math.max(0.6, 0.6*K));
+}
+function houseCactus(a, b, h, col, z0, o){
+  o = o || {};
+  const z = z0 || 0, kind = o.kind || 'saguaro';
+  if(CUT !== null && z > CUT) return;
+  const rng = mulberry32((Math.round(a*7) * 73856093 ^ Math.round(b*7) * 19349663 ^ (o.seed || 0) * 83492791) >>> 0);
+  const g0 = P(a, b, z), gu = Math.hypot(P(a + 1, b, z).x - g0.x, P(a, b + 1, z).x - g0.x) || 1;
+  /* the foot's shadow on what it stands on (ground or soil), cast a touch down-right */
+  /* (on the ground only: in a pot the soil is its own dark) */
+  const shadow = R => { if(z) return; ctx.beginPath(); ctx.ellipse(g0.x + R*gu*0.25, g0.y + R*gu*0.12, R*gu*1.0, R*gu*0.45, 0, 0, Math.PI*2); ctx.fillStyle = 'rgba(30,40,24,.16)'; ctx.fill(); };
+  if(kind === 'barrel'){
+    /* a clump: the globes far to near (a + b), each a ribbed ellipsoid in three coats, red-gold hooked spines, a yellow crown */
+    const n = o.n || (1 + Math.floor(rng()*3)), Rm = h*0.55, G = [];
+    for(let k = 0; k < n; k++){ const t = rng()*Math.PI*2, d = k ? Rm*(0.9 + rng()*0.5) : 0, R = Rm*(k ? 0.55 + rng()*0.3 : 1);
+      G.push({ a: a + Math.cos(t)*d, b: b + Math.sin(t)*d, R, H: R*(1.5 + rng()*0.4) }); }
+    G.sort((p, q) => (p.a + p.b) - (q.a + q.b));
+    shadow(Rm*1.05);
+    for(const q of G){ const c = P(q.a, q.b, z + q.H*0.5), pc = P(q.a, q.b, z), uu = Math.hypot(P(q.a + 1, q.b, z).x - pc.x, P(q.a, q.b + 1, z).x - pc.x) || 1;
+      const rx = q.R*uu, ryy = (pc.y - P(q.a, q.b, z + q.H).y)*0.5 + rx*0.12;
+      const el = (s, ox, oy) => { ctx.beginPath(); ctx.ellipse(c.x + ox, c.y + oy, rx*s, ryy*s, 0, 0, Math.PI*2); };
+      el(1, 0, 0); ctx.fillStyle = shade(col, 0.62); ctx.fill();
+      ctx.save(); el(1, 0, 0); ctx.clip();
+      el(0.92, -rx*0.1, -ryy*0.06); ctx.fillStyle = col; ctx.fill();
+      el(0.58, -rx*0.34, -ryy*0.2); ctx.fillStyle = shade(col, 1.15); ctx.fill();
+      el(0.24, -rx*0.46, -ryy*0.42); ctx.fillStyle = shade(col, 1.32); ctx.fill();
+      const nr = 9, gw = Math.max(0.6, 0.5*K);
+      for(let k = 1; k < nr; k++){ const sx = Math.cos(Math.PI*k/nr), lit = sx > -0.1;
+        ctx.beginPath(); ctx.ellipse(c.x, c.y, Math.abs(sx)*rx + 0.3, ryy, 0, -Math.PI/2, Math.PI/2, sx > 0); ctx.strokeStyle = shade(col, lit ? 0.66 : 0.5); ctx.lineWidth = gw; ctx.stroke();
+        /* the spines: a tuft on the rib every so often, red-gold, the hooked one standing proud */
+        ctx.strokeStyle = '#d9a24a'; ctx.lineWidth = Math.max(0.5, 0.35*K);
+        for(let m = 1; m < 5; m++){ const t = -Math.PI/2 + m/5*Math.PI, px = c.x + (sx > 0 ? -1 : 1)*Math.abs(sx)*rx*Math.cos(t), py = c.y + ryy*Math.sin(t), L = Math.max(1, 1.6*K);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - L*0.6, py - L); ctx.moveTo(px, py); ctx.lineTo(px + L*0.7, py - L*0.8); ctx.stroke(); } }
+      ctx.restore();
+      el(1, 0, 0); ctx.strokeStyle = shade(col, 0.42); ctx.lineWidth = Math.max(0.6, 0.6*K); ctx.stroke();
+      /* the crown: a ring of yellow fruit and flowers round the top */
+      for(let k = 0; k < 5; k++){ const t = Math.PI + (k + 0.5)/5*Math.PI, fx = c.x + Math.cos(t)*rx*0.32, fy = c.y - ryy*0.86 + Math.sin(t)*ryy*0.12, fr = Math.max(0.9, rx*0.14);
+        ctx.beginPath(); ctx.ellipse(fx, fy, fr, fr*0.8, 0, 0, Math.PI*2); ctx.fillStyle = k % 2 ? '#e8b030' : '#f6d45a'; ctx.fill(); } }
+    return;
+  }
+  if(kind === 'pear'){
+    /* the pads: one or two stood on the ground, each with one to three on its top rim, far to near, low to high */
+    const pads = [], W0 = h*0.32;
+    const grow = (pa, pb, pz, w, depth, lean) => { const hh = w*1.35, face = rng()*Math.PI;
+      pads.push({ a: pa, b: pb, z: pz, w, hh, face, lean, top: depth >= 2 || rng() < 0.3 });
+      if(depth >= 2) return; const m = depth ? 1 + Math.floor(rng()*2) : 2 + Math.floor(rng()*2);
+      for(let k = 0; k < m; k++){ const t = m > 1 ? k/(m - 1) - 0.5 : (rng() - 0.5)*0.6, L = lean*0.6 + t*1.5 + (rng() - 0.5)*0.25;
+        /* set on the parent's rim where it leans to: out along the pad's face, a little lower than its crown */
+        grow(pa + Math.cos(face)*t*w*1.25, pb + Math.sin(face)*t*w*1.25, pz + hh*(0.72 - Math.abs(t)*0.25), w*(0.74 + rng()*0.1), depth + 1, L); } };
+    grow(a, b, z, W0, 0, 0);
+    if(rng() < 0.6) grow(a + W0*0.9, b + W0*0.6, z, W0*0.8, 1, 0.35);
+    pads.sort((p, q) => ((p.a + p.b) - (q.a + q.b)) || (p.z - q.z));
+    shadow(W0*0.75);
+    for(const q of pads){ const pc = P(q.a, q.b, q.z), uu = Math.hypot(P(q.a + 1, q.b, q.z).x - pc.x, P(q.a, q.b + 1, q.z).x - pc.x) || 1;
+      const zs = pc.y - P(q.a, q.b, q.z + 1).y, ext = 0.35 + 0.65*Math.abs(Math.cos(q.face - Math.PI/4));   // (a pad turned edge-on to the eye is narrow)
+      const rx = q.w*0.5*uu*ext, ryy = q.hh*0.5*zs, cx = pc.x + Math.sin(q.lean)*ryy, cy = pc.y - ryy*Math.cos(q.lean);
+      const el = (s, ox, oy, fill) => { ctx.beginPath(); ctx.ellipse(cx + ox, cy + oy, rx*s, ryy*s, q.lean, 0, Math.PI*2); if(fill){ ctx.fillStyle = fill; ctx.fill(); } };
+      el(1, 0, 0, shade(col, 0.66));
+      ctx.save(); el(1, 0, 0); ctx.clip();
+      el(0.9, -rx*0.1, -ryy*0.05, shade(col, 1.04)); el(0.5, -rx*0.32, -ryy*0.28, shade(col, 1.2));
+      /* the areoles: a scatter of pale tufts with a dark eye */
+      for(let k = 0; k < 9; k++){ const t = k*2.39996 + q.face, rr = 0.22 + (k % 3)*0.24, ax = cx + Math.cos(t)*rx*rr, ay = cy + Math.sin(t)*ryy*rr*0.9, d = Math.max(0.6, 0.5*K);
+        ctx.beginPath(); ctx.ellipse(ax, ay, d, d, 0, 0, Math.PI*2); ctx.fillStyle = '#e8e0bc'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(ax + d*0.3, ay + d*0.3, d*0.45, d*0.45, 0, 0, Math.PI*2); ctx.fillStyle = shade(col, 0.45); ctx.fill(); }
+      ctx.restore();
+      el(1, 0, 0); ctx.strokeStyle = shade(col, 0.44); ctx.lineWidth = Math.max(0.6, 0.6*K); ctx.stroke();
+      /* the fruit: magenta tunas stood on the top rim of an outer pad */
+      if(q.top) for(let k = 0; k < 3; k++){ const t = -Math.PI/2 + (k - 1)*0.55 + q.lean, fx = cx + Math.cos(t)*rx*0.95, fy = cy + Math.sin(t)*ryy*0.95, fr = Math.max(1, rx*0.2);
+        ctx.beginPath(); ctx.ellipse(fx, fy - fr*0.6, fr, fr*1.3, 0, 0, Math.PI*2); ctx.fillStyle = '#a8285a'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(fx - fr*0.35, fy - fr*0.95, fr*0.45, fr*0.6, 0, 0, Math.PI*2); ctx.fillStyle = '#e0508a'; ctx.fill(); } }
+    return;
+  }
+  /* THE SAGUARO: the trunk's radius off its height, its arms seeded; each arm a run out from the trunk and a column turned up,
+     sorted with the trunk by depth (a + b): the far ones first */
+  const r = Math.max(3.2, Math.min(7, h*0.068)), na = o.arms != null ? o.arms : (h < 50 ? 1 + Math.floor(rng()*2) : 1 + Math.floor(rng()*3));
+  /* the arms reach out to the screen's sides (along a - b), where they read against the sky, not hidden behind the trunk or over
+     its face: the first to one side, the second the other, a third off the first's side again, each turned a little */
+  const parts = [], side0 = rng() < 0.5 ? -Math.PI/4 : 3*Math.PI/4;
+  for(let k = 0; k < na; k++){ const ang = side0 + (k % 2)*Math.PI + (rng() - 0.5)*0.6 + (k > 1 ? 0.5 : 0);
+    const zA = z + h*(0.32 + rng()*0.22 + k*0.06), out = Math.min(14, r*(2.1 + rng()*0.4)), ra = r*(0.66 + rng()*0.1), zT = Math.min(z + h*0.9, zA + h*(0.26 + rng()*0.2));
+    const ea = a + Math.cos(ang)*out, eb = b + Math.sin(ang)*out;
+    parts.push({ d: Math.cos(ang) + Math.sin(ang), fn: () => {
+      const near = Math.cos(ang) + Math.sin(ang) > 0;
+      const run = () => cactusRun(a + Math.cos(ang)*r*0.5, b + Math.sin(ang)*r*0.5, ea, eb, zA, ra, col);
+      const up = () => cactusCol(ea, eb, zA, zT, ra, col, rng, { roundFoot: true, ribs: 5 });
+      if(near){ run(); up(); } else { up(); run(); } } }); }
+  parts.push({ d: 0, trunk: true, fn: () => { const T = cactusCol(a, b, z, z + h, r, col, rng);
+    if(T && o.bloom) for(let k = 0; k < 4; k++){ const t = Math.PI + (k + 0.5)/4*Math.PI, fx = T.x + Math.cos(t)*T.w*0.5, fy = T.top + T.dh*0.35 + Math.sin(t)*T.dh*0.3, fr = Math.max(1, T.w*0.24);
+      ctx.beginPath(); ctx.ellipse(fx, fy, fr, fr*0.8, 0, 0, Math.PI*2); ctx.fillStyle = '#fbf6e6'; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(fx, fy, fr*0.4, fr*0.35, 0, 0, Math.PI*2); ctx.fillStyle = '#f2c84a'; ctx.fill(); } } });
+  parts.sort((p, q) => (p.d - q.d) || (p.trunk ? -1 : 1));
+  if(!z) shadow(r*1.6);
+  for(const p of parts) p.fn();
 }
 
 
@@ -121870,7 +122008,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        saguaro painted over the wall): from the street the wall (the yard run's near part) goes last; from the back (the yard seen
        past the house, the front wall in the far part) first */
     if(state.back) this.lowwall(c);
-    houseProp('saguaro', () => houseCactus(380, -40, 90, '#5f8a4f'));
+    houseProp('saguaro', () => houseCactus(380, -40, 90, '#5f8a4f', 0, { arms: 3 }));
     houseProp('olla', () => { ball(60, -40, 12, 11, '#b86a4a'); cyl(60, -40, 18, 24, 5, '#a55a3c'); });
     houseProp('ladder', () => {
       for(const aa of [345, 363]) tube(aa, -82, 0, aa, -100, 130, 2, c.viga);
