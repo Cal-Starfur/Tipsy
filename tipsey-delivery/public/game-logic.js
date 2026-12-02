@@ -10534,7 +10534,7 @@ function owStep(scene, dt){
                             (derbyKartBlocks(x, y, D.botR) || kwBlocks(x, y, D.botR) || rlBlocks(x, y, D.botR) || ssBlocks(x, y, D.botR) || surfBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // the soapbox karts, wherever they are in the race (and number 4's: NUMBER 4 BUILDS A WINNER)
                             (semiParkBlocks(x, y, D.botR) || bbRackBlocks(x, y, D.botR) || amrLoadBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // a trailer left standing; Brew & Bolt's scooter rack (BB_RACK)
                             (!FP.fly && gwBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) || CITY_PEOPLE.blockAt('world', x, y, D.botR, FP.fly) ||   // THE GETAWAY's charter; the people who are solid (CITY_PEOPLE.blocks: the derby's, Sun Deck Motor Lodge's)
-                            (!FP.fly && !FP.step && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
+                            (!FP.fly && !FP.step && !kerbClimber() && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
                             (sierraBlocks(x, y, D.botR) || sierraCrosses(ow.px, ow.py, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // SIERRA VISTA walls
                             (harborBlocks(x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // PELICAN HARBOR: the water and the harbor building (flying: over the water)
                             (nssBlocked(W.grid, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // NORTH SUNSET SHORE's houses
@@ -19703,6 +19703,16 @@ const DUNE_X0 = -3640;                         // the band's sea edge (the board
 const DUNE_PATH_HW = 70, DUNE_PATH_X1 = -3720;  // path half-width, and where it comes down to the sand
 const DUNE_PATH_T = 9, DUNE_ROPE_DY = 34;      // deck height; rope line out from the deck edge
 let _duneGrid = null, _dune = null;
+/* KERB CLIMBERS (Sir, 2026-12-01: "lets do all of those so they mount the kerb"): Tipsey on gear that takes a step -- the monster truck,
+   tank treads, walker and hover pads rigs; knobby or all-terrain tyres; big or chunky tyres; the Moon Rover, Tank, Dune Buggy and Monster
+   Truck builds -- goes up the kerb off the road anywhere, not only at a ramp (owStep: owCurbBlocks skipped). The climb is felt: the kerb's
+   lean kick and its drop are kept (a walker's step skips them; these do not), so up it fast and the jolt can tip him. Tipsey's own only:
+   a fleet vehicle has its own rules (FLEET phys) */
+const KERB_CLIMB = { rig: ['monster', 'tank', 'walker', 'hover'], tyre: ['knobby', 'allterrain'], tyreSize: ['big', 'chunky'], build: ['rover', 'tank', 'buggy', 'monster'] };
+function kerbClimber(){
+  if(typeof SKIN === "undefined" || (typeof fleetCur === "function" && fleetCur())) return false;
+  const K = KERB_CLIMB; return K.rig.includes(SKIN.rig) || K.tyre.includes(SKIN.tyre) || K.tyreSize.includes(SKIN.tyreSize) || K.build.includes(SKIN.build);
+}
 function duneTyres(){
   return typeof SKIN !== "undefined" && (SKIN.rig === 'monster' || SKIN.tyre === 'knobby' || SKIN.tyre === 'allterrain');
 }
