@@ -134025,14 +134025,18 @@ function defTaserFire(scene, victim){
 }
 /* every frame (after twkTick): the old smoke and marbles let go, the Williams in the marbles, the bar */
 /* THE TEST LINK (Sir, 2026-12-01: "i need a link to test this that brings me into the game with all 3"): ?def=1 puts 3 of each in the bag
-   on load; ?twk=1 also brings the nearest Tweakers' van out at him a moment after he is on the street (twkSummon) */
+   on load (?def=smoke,marbles: just those); ?twk=1 also brings the nearest Tweakers' van out at him a moment after he is on the street (twkSummon) */
 function defLinkTick(scene){
   const L = defLinkTick; if(L.done) return;
   let p = null; try { p = new URLSearchParams(location.search); } catch(e){ L.done = true; return; }
   if(scene.state !== "play" || !scene.ow || !scene.ow.on) return;
-  if(L.t0 == null){ L.t0 = scene.time.now; if(p.get('def') === '1') for(const k of DEF_KINDS) defGive(k, 3); }
+  /* (?def=smoke,marbles: only the ones named -- Sir, 2026-12-02: "i dont want any lighning defence") */
+  if(L.t0 == null){ L.t0 = scene.time.now; const dq = p.get('def'); if(dq) for(const k of dq === '1' ? DEF_KINDS : dq.split(',').filter(k => DEF_KINDS.includes(k))) defGive(k, 3); }
   if(p.get('twk') !== '1'){ L.done = true; return; }
-  if(scene.time.now - L.t0 > 2500){ L.done = true; TWK.cruiseOff = true; if(TWK.stage === 'idle') twkSummon(); }
+  /* (stood across the street from the nearest van first: summoned from where he spawned it was out of its reach, and they gave up at once) */
+  if(!L.at && scene.time.now - L.t0 > 1500){ L.at = true; const s = scene, Lk = twkLurks(s).slice().sort((a, b) => Math.hypot(a.door.x - s.ow.px, a.door.y - s.ow.py) - Math.hypot(b.door.x - s.ow.px, b.door.y - s.ow.py))[0];
+    if(Lk) owStandUpAt(s, Lk.door.x + Lk.door.n.x*260 + Lk.door.T.x*200, Lk.door.y + Lk.door.n.y*260 + Lk.door.T.y*200, 0); }
+  if(scene.time.now - L.t0 > 3000){ L.done = true; TWK.cruiseOff = true; if(TWK.stage === 'idle') twkSummon(); }
 }
 function defTick(scene){
   if(!scene || !scene.time) return;
