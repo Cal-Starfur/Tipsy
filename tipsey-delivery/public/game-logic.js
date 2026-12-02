@@ -19674,7 +19674,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31443,6 +31443,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Cove Rugs Interior':           { by: ['till', 'piles', 'loom'], who: 'Parisa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Palmline Surf Co. Interior':   { by: ['till', 'floor', 'shaper'], who: 'Leilani', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'The Grand Pelican Interior':   { by: ['desk', 'concierge', 'bell'], who: 'Evelyn', say: "You've knocked a guest over. Out you go, and don't come back in." },
+    'Driftwood Comics Interior':    { by: ['till', 'floor', 'artist'], who: 'Declan', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -42444,6 +42445,159 @@ walkinLife(GP_IN.name, { keep: [[374, 475, 0, 2000]], looks: [
   { id: 'desk', spots: [[116, 190, -Math.PI/2], [222, 190, -Math.PI/2]] },
   { id: 'concierge', spots: [[640, 184, -Math.PI/2], [706, 184, -Math.PI/2]] },
 ], browseNext: gpBrowseNext, pose: gpPose, drawState: gpDrawState });
+/* ==================== DRIFTWOOD COMICS, WALK-IN (wi-driftwood-comics; the room: the LIB entry 'Driftwood Comics Interior') ====================
+   The Flats' comic shop on block 2,8's NORTH edge at its west end on the street corner, Cove Pizza next door east (its front faces north, away
+   from the camera: the street sees its back) -- comic-book blue with cream trim, a red-striped awning over covers face-out in the window, a
+   speech bubble on the fascia. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), Lagoon Kite Co.'s way (the same flatsShop front
+   on a north edge): the exterior unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door
+   kit's pair 80 across ('french', in the shop's cream) on the old door's middle at a 143.5..223.5, the band cut round it (flatsShop's bandCut);
+   he is taken in in the doorway (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, which stands full height (walkinRoom's gapsN); from inside the door is the away
+   door's (walkinAwayDoor), whole. Its window faces away too: seen from inside at its own place on the north wall.
+   BIGGER INSIDE THAN OUT (W31): the room runs back south from the front into the block, east over Cove Pizza and the dry cleaner's west end and
+   south over Surfside Yoga and the north end of Lagoon Thrift on the west edge -- 820 x 680 on its own square at x0 2080000, its west wall on
+   the west pavement's line (the shop's own west end, the street corner), its north wall on the north one; what it covers is drawn under it while
+   he is inside.
+   Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 156.5..260.6 in it; the window a 4..137 */
+const DC_IN = { name: 'Driftwood Comics Interior', x0: 2080000, y0: 400000, WALL: 30/1.3, BACK: -30/1.3 - 680/1.3, H: 300, LH: 66,
+  DOOR: [143.5, 223.5], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [14, 129], WZ: [22, 104] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+DC_IN.A0 = DC_IN.WALL; DC_IN.A1 = DC_IN.WALL + 820/1.3;
+DC_IN.ra = la => (la - DC_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's a
+const DC_PLAN = walkinDefine({ name: DC_IN.name, from: 'Driftwood Comics', x0: DC_IN.x0, y0: DC_IN.y0,
+  lab: [DC_IN.A0, DC_IN.A1, DC_IN.BACK, -DC_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (DC_IN.DOOR[0] + DC_IN.DOOR[1])/2, b: 0, half: (DC_IN.DOOR[1] - DC_IN.DOOR[0])/2*1.3, side: 'n', top: DC_IN.DOORZ },
+  H: DC_IN.H, LH: DC_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the north pavement, along it east past the pizzeria, or west to the
+     corner and round it, south down the west pavement -- Cove Rugs' on its own corner) */
+  street: { to: [0, -184], routes: [[[-415, -184], [-415, 1600], [-415, 3700]], [[1600, -184], [3700, -184]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[DC_IN.DOOR[0], 0], [DC_IN.DOOR[1], 0]], z: [0, DC_IN.DZ] }] });
+/* (W31: what it covers -- the pizzeria, the dry cleaner's west end, the yoga studio and the thrift shop's north end -- and what stands over it on
+   screen: the rest of the block, the tall east edge's chambers, lofts, library and police station, the south edge's row and the charge depot) */
+POCKETS[POCKETS.length - 1].ghosts = ['Cove Pizza', 'Palmline Dry Cleaners', 'Seawall Deli', 'Surfside Yoga', 'Lagoon Thrift', 'Seabreeze Stationers', 'Seawall Chambers',
+  'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE BRENNANS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's comic-book blue, its red and its yellow. Declan, who keeps the
+   keys and the till (a ginger crop and a ginger beard, black-rimmed glasses, a black tee under a red flannel overshirt); his daughter Maeve on
+   the floor -- the new releases, the back-issue boxes, the figure case (violet hair in a bob, a yellow tee under a comic-blue tabard); his father
+   Seamus, who drew the strips for the Gazette for forty years, sat at the drawing table in the south-west corner inking a page (white hair in a
+   crop and a white beard, a cream shirt under a moss-green cardigan, his glasses). The customers are the street's own (look: 'visitor') */
+const DC_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x26221e, dk: 0x18140f };
+  return {
+    declan: { build: PEOPLE_BUILD[0], skin: { c: 0xecc2a0, dk: 0xcaa080 }, hair: H(0xb05a2a, 'crop'), shirt: C(0x1e1e22), pants: C(0x34405a), shoe: dark, uniform: { vest: C(0xc23a32), beard: 0xb05a2a, glasses: 0x141414, shoeKind: 'boot' } },
+    maeve:  { build: PEOPLE_BUILD[1], skin: { c: 0xf0c8a8, dk: 0xcca686 }, hair: H(0x7a4ab0, 'bob'), shirt: C(0xf2c33a), pants: C(0x26282e), shoe: { c: 0xe2453a, dk: 0xb8342a }, uniform: { vest: C(0x3f6fb0), shoeKind: 'sneaker' } },
+    seamus: { build: PEOPLE_BUILD[0], skin: { c: 0xe6bc9a, dk: 0xc49a7a }, hair: H(0xeceae4, 'crop'), shirt: C(0xf2ead6), pants: C(0x4a4640), shoe: dark, uniform: { vest: C(0x5a6a3a), beard: 0xeceae4, glasses: 0x5a4a3a, shoeKind: 'dress' } },
+  };
+})();
+/* A CUSTOMER'S CALL (a comic shop's: a browse, then the till): one or two of the new-release wall, the back-issue boxes, the spinner, the graphic
+   novels, the figure case, the standee and the artist at his table -- taking one from the first where there is one to take (or only looking: one
+   in four); then the till to pay Declan; and out with it: a comic bagged and boarded in a paper bag at their side, a graphic novel under the arm,
+   or a boxed figure before them in both hands */
+const DC_SHOW = ['releases', 'boxes', 'spinner', 'novels', 'figures', 'standee', 'artist'];
+const DC_BUY = { releases: 'bag', boxes: 'bag', spinner: 'bag', novels: 'book', figures: 'figure' };
+function dcSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a paper bag at their side by its
+   top, the comic's board showing at its mouth; a graphic novel under the arm along their stride; a boxed figure before them, its window to the front */
+function dcHold(s){
+  if(s._dcH && s._dcH.v === s.visit) return s._dcH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = dcSeed(s), COV = [0xe2453a, 0xf2c33a, 0x4aa8c4, 0x7ac48a, 0xe2748c, 0x8a5ac4][seed % 6];
+  return (s._dcH = { v: s.visit,
+    /* a paper bag at their side by its top: the bag (the shop's blue), its folded lip, the comic's board at its mouth */
+    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.8, x + 0.8, f - 7, f + 7, h - 18, h), 0x3f6fb0); hull(g, at, box(x - 0.9, x + 0.9, f - 7, f + 7, h - 2.5, h), 0x2c5488);
+      hull(g, at, box(x - 0.5, x + 0.5, f - 5.5, f + 5.5, h, h + 2.5), 0xf6f2e8); },
+    /* a graphic novel under the arm along their stride: the cover, the pages' edge, a band of colour on the spine */
+    book: (g, p, K, at) => { if(!at) return; const x = at.a*0.85, f = at.hand[0], h = at.hand[1] + 6;
+      hull(g, at, box(x - 1.4, x + 1.4, f - 8, f + 8, h - 11, h + 1), COV); hull(g, at, box(x - 1.5, x + 1.5, f + 6.6, f + 8.1, h - 10, h), 0xf6f2e8);
+      hull(g, at, box(x - 1.5, x + 1.5, f - 8.1, f - 6.6, h - 11, h + 1), _pdk(COV, 0.7)); },
+    /* a boxed figure before them in both hands: the box, its window, the figure's head and chest in it */
+    figure: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
+      hull(g, at, box(-6, 6, f, f + 5, h - 4, h + 14), COV); hull(g, at, box(-4.2, 4.2, f + 5, f + 5.3, h - 1, h + 10), 0xd8e8f0);
+      hull(g, at, box(-1.8, 1.8, f + 5.3, f + 5.6, h + 4, h + 8), 0xe8b48a); hull(g, at, box(-2.6, 2.6, f + 5.3, f + 5.6, h - 0.5, h + 4), 0x2c5488); } });
+}
+function dcBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && DC_BUY[m.look] && !m.path && !m.buy && dcSeed(s) % 4) m.buy = DC_BUY[m.look];                     // (one taken from the first -- or only looked)
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !(m.n === 2 && m.buy && rnd() < 0.5)){ const ids = DC_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 5000 + rnd()*5000; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 4000 + rnd()*3000; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the bag at their side, the book under the arm; the boxed figure before them at the chest) */
+function dcCarry(P, m, H){
+  const k = m.buy;
+  if(k === 'figure'){ P.lift = [0.26, 0.26]; P.bend = [1.1, 1.1]; }
+  else if(k === 'book'){ P.lift = [0.08, 0.3]; P.bend = [0.2, 1.2]; }
+  else { P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; }
+  P.hold = H[k];
+}
+function dcPose(s, m, now, P){
+  const H = dcHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    /* Seamus at the drawing table, sat: his pen hand at the page in short strokes, the other steadying it, his head down to the work */
+    if(s.sit != null){ const w = Math.sin(now*0.006 + (s.seed & 31)), v = Math.sin(now*0.0013);
+      P.lift = [0.36, 0.42 + 0.05*w]; P.bend = [1.0, 0.9 + 0.12*w]; P.headTilt = 0.32 + 0.05*v; P.headTurn = 0; return; }
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Declan at the till: both hands on the counter, now and then bagging and boarding one up */
+    if(s.id === 'till'){
+      P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.9) > 0.45){ const w = Math.sin(now*0.011); P.lift = [0.3, 0.36 + 0.05*w]; P.bend = [1.0, 0.8]; P.headTilt = 0.3; }
+      return; }
+    /* Maeve: at the new-release wall and the figure case a hand up, setting one face-out; at the back-issue boxes bent, filing one in */
+    if(s.id === 'floor' && m.work && !m.path){
+      if(ti === 3){ const w = Math.max(0, Math.sin(now*0.0024)); P.lift = [0.2 + 0.12*w, 0.24 + 0.12*w]; P.bend = [0.9, 0.9]; P.headTilt = 0.4; P.headTurn = 0; return; }
+      if(ti <= 2 || ti === 4){ const w = Math.sin(now*0.0022 + ti); P.lift = [0.1, 0.56 + 0.08*w]; P.bend = [0.2, 0.4]; P.headTilt = -0.08; P.headTurn = 0; return; } }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at the wall, the boxes, the spinner, the shelves, the case: a reach toward it once (down into a box, up to a cover), then a long look */
+  if(m.look && DC_SHOW.includes(m.look) && !m.path){
+    if(since < 1600 && m.look !== 'artist' && m.look !== 'standee'){ const k = Math.sin(Math.PI*since/1600), low = m.look === 'boxes'; P.lift = [0.1, (low ? 0.32 : 0.52)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = low ? 0.4 : 0.05; P.headTurn = 0; return; }
+    P.headTilt = m.look === 'boxes' || m.look === 'artist' ? 0.3 : (m.look === 'standee' ? -0.1 : 0.1); P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(m.look === 'boxes' && !held){ const w = Math.max(0, Math.sin(now*0.003 + (s.seed & 7))); P.lift = [0.1, 0.26 + 0.06*w]; P.bend = [0.2, 0.7]; }   // (flipping through the box)
+    if(held) dcCarry(P, m, H); return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(held) dcCarry(P, m, H); return; }
+  if(held){ dcCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function dcDrawState(s, m, now, q){
+  if(m.moving && s.look === 'visitor' && m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; dcCarry(P, m, dcHold(s)); q.pose = P; }   // (out of the door with what they paid for)
+}
+walkinStaff(DC_IN.name, [
+  { id: 'till', role: 'comic shop owner', seed: 0x2dc01, lookFn: () => DC_FAMILY.declan, fixed: true, keys: true, posts: [[62, 150, Math.PI/2, 9000, true], [108, 150, Math.PI/2, 6000, true]] },
+  { id: 'floor', role: 'shop assistant', seed: 0x2dc02, lookFn: () => DC_FAMILY.maeve, posts: [[380, 92, -Math.PI/2, 8000, true], [530, 92, -Math.PI/2, 7000, true], [724, 98, -Math.PI/2, 6000, true], [450, 334, -Math.PI/2, 9000, true], [96, 470, Math.PI, 6000, true]] },
+  { id: 'artist', role: 'comic artist', seed: 0x2dc03, lookFn: () => DC_FAMILY.seamus, fixed: true, sit: 35, posts: [[110, 648, -Math.PI/2, 0, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x2dc11, look: 'visitor', life: 'browse', only: DC_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x2dc12, look: 'visitor', life: 'browse', only: DC_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x2dc13, look: 'visitor', life: 'browse', only: DC_SHOW },
+]);
+/* (kept: the door's lane, door to south wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(DC_IN.name, { keep: [[146, 272, 0, 2000]], looks: [
+  { id: 'releases', spots: [[330, 96, -Math.PI/2], [450, 96, -Math.PI/2], [570, 96, -Math.PI/2]] },
+  { id: 'boxes', spots: [[370, 334, -Math.PI/2], [520, 334, -Math.PI/2], [440, 208, Math.PI/2]] },
+  { id: 'spinner', spots: [[670, 384, -Math.PI/2]] },
+  { id: 'novels', spots: [[92, 370, Math.PI], [92, 480, Math.PI]] },
+  { id: 'figures', spots: [[680, 104, -Math.PI/2], [770, 104, -Math.PI/2]] },
+  { id: 'standee', spots: [[744, 540, -Math.PI/2]] },
+  { id: 'artist', spots: [[110, 560, Math.PI/2]] },
+  { id: 'till', spots: [[60, 288, -Math.PI/2], [112, 288, -Math.PI/2]] },
+], browseNext: dcBrowseNext, pose: dcPose, drawState: dcDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -89179,6 +89333,326 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE DRIFTWOOD COMICS: THE COMIC SHOP (DC_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away
+     from the camera, so the door is in a far wall, full height round it, as Lagoon Kite Co.'s; the room runs back south into the block, east over
+     the pizzeria and south over the yoga studio, and what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE WINDOW from inside (a 4..137) over its display: covers on little easels turned to the street (from here their backs);
+                        THE DOOR (a 157..261); THE NEW RELEASES WALL (a 290..610): five tiers of comics face-out over a cupboard, the shop's
+                        name over it; THE FIGURE CASE (a 640..800): a glass-fronted case of figures on glass shelves; a strip of comic panels
+                        along the wall's head
+       a 146..272       the door's lane, door to south wall, clear
+       the north-west   THE TILL COUNTER (a 20..136, b 190..246, 92): a showcase counter, cards and slabbed comics behind its glass; on it, each
+                        its own piece: the till, a stack of bags and boards, a bobblehead. Declan behind it, slabbed comics framed on the wall
+       the west wall    THE GRAPHIC NOVELS (a 0..44, b 330..560): a bookcase of four shelves, spines to the room
+       the middle       THE BACK-ISSUE TABLE (a 320..560, b 240..300, 62): longboxes on a shelf under it and in a row on it, each its own piece
+       the east         A SPINNER of comics (660, 330); a STANDEE of Captain Tide (a 760, b 470) with his speech bubble
+       the south-west   THE DRAWING TABLE (a 40..180, b 586..626): a tilted board with a page half inked, a lamp over it; a taboret of inks by it;
+                        Seamus sat at it on a stool (facing north)
+       the south        open floor round a starburst set in the floor (the delivery drop's, 6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece */
+  name:'Driftwood Comics Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 680,
+  head:'Inside Driftwood Comics: a wall of new releases, back-issue longboxes on a table, a spinner, graphic novels, a figure case, a standee and an artist at his drawing table',
+  tags:['interior','pocket','comic shop','comics','new releases','longboxes','back issues','spinner rack','graphic novels','figures','showcase','standee','drawing table','artist'],
+  desc:'The Flats\' comic shop, inside: slate and grey vinyl tiles round a starburst, cream walls over a comic-blue dado under a red rail, a strip of comic panels along the head of the north wall; five tiers of new comics face-out under the shop\'s name; a glass case of figures; a showcase counter with cards and slabbed comics behind its glass, the till, bags and boards and a bobblehead on it, more slabs framed on the wall; a bookcase of graphic novels; white longboxes of back issues on a table and under it; a spinner of comics; a cardboard standee of Captain Tide; an old artist\'s drawing table with a page half inked under a lamp, a taboret of inks.',
+  draw(p){
+    const pl = (typeof DC_PLAN !== 'undefined' && DC_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 680, H = DC_IN.H, LH = DC_IN.LH, DZ = DC_IN.DOORZ, ra = DC_IN.ra;
+    const door = (pl && pl.door) || { side: 'n', at: 208.6, half: 52 };
+    const blue = '#3f6fb0', blueD = '#2c5488', blueL = '#5a8ac8', cream = '#f6e9c8', creamT = '#fbf2dc', creamS = '#e2d4b0';
+    const red = '#e2453a', redD = '#b8342a', yel = '#f2c33a', yelD = '#c89a20', ink = '#1e1e22', paper = '#f8f6f0';
+    const wood = '#8a6a4a', woodL = '#a4825e', woodD = '#6a4e34', steel = '#c2cad0', steelL = '#dce2e6', steelD = '#8a9298';
+    const COV = ['#e2453a', '#f2c33a', '#4aa8c4', '#7ac48a', '#e2748c', '#8a5ac4', '#3f6fb0', '#f08a3a', '#2a2a2e', '#5ac4b4'];
+    const extW = '#3f6fb0', extT = '#f6e9c8';                                                                 // (the shop's own walls, outside: W4)
+    const glass = 'rgba(210,230,240,.24)';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a word on a face toward +a (an east face: read from its north end, which is screen-left), blockWordIn's fit (the kite shop's) */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+    /* a comic stood leaning back on a north wall's tier (its cover to the room, +b): its foot at (bB, z0), its top at (bT, z1) -- the cover, its
+       masthead band, the hero on it (a round head over a body), a burst in its corner */
+    const lean = (a0, a1, z0, z1, bB, bT, c, k) => { const at = z => bB + (bT - bB)*(z - z0)/(z1 - z0), q = (x0, x1, y0, y1, cc) => poly([P(x0, at(y0), y0), P(x1, at(y0), y0), P(x1, at(y1), y1), P(x0, at(y1), y1)], cc);
+      const w = a1 - a0, h = z1 - z0, m = (a0 + a1)/2;
+      q(a0, a1, z0, z1, c); q(a0, a1, z1 - h*0.2, z1, k % 3 ? paper : ink); q(a0 + w*0.12, a1 - w*0.12, z1 - h*0.17, z1 - h*0.05, k % 3 ? COV[(k + 3) % COV.length] : yel);
+      q(m - w*0.2, m + w*0.2, z0 + h*0.12, z0 + h*0.5, COV[(k + 5) % COV.length]); q(m - w*0.12, m + w*0.12, z0 + h*0.52, z0 + h*0.72, '#f0c8a0');
+      if(k % 2) q(a1 - w*0.34, a1 - w*0.06, z0 + h*0.06, z0 + h*0.26, yel); };
+    /* a panel of the strip on the north wall: its ink border, a field of colour, then fill() paints what is in it */
+    const panelN = (a0, a1, z0, z1, bg, fill) => { F(a0, a1, z0, z1, ink, null, 0, 0.5); F(a0 + 3, a1 - 3, z0 + 3, z1 - 3, bg, null, 0, 0.55); if(fill) fill(a0 + 3, a1 - 3, z0 + 3, z1 - 3); };
+    /* a speech bubble flat on the north wall (an oval and its tail), its words in it */
+    const bubbleN = (ca, cz, rw, rh, bb, txt, tailA) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(ca + Math.cos(t)*rw, bb, cz + Math.sin(t)*rh)); }
+      poly([P(ca + tailA*rw*0.2, bb, cz - rh*0.6), P(ca + tailA*rw*0.6, bb, cz - rh*1.5), P(ca + tailA*rw*0.5, bb, cz - rh*0.5)], paper, ink, 1);
+      poly(pts, paper, ink, 1.2); blockWordIn(txt, ca - rw*0.78, ca + rw*0.78, cz - rh*0.5, cz + rh*0.5, bb + 0.05, ink, null, 2); };
+    /* a burst (a star of points) flat on the north wall */
+    const burstN = (ca, cz, r1, r2, n, bb, c, edge) => { const pts = []; for(let k = 0; k < n*2; k++){ const t = k/(n*2)*Math.PI*2 + 0.2, r = k % 2 ? r2 : r1; pts.push(P(ca + Math.cos(t)*r, bb, cz + Math.sin(t)*r)); } poly(pts, c, edge || null, edge ? 1 : 0); };
+
+    /* ---- THE FLOOR: slate and grey vinyl tiles in a check; a starburst set in it, yellow round red; the doormat and the threshold in the doorway
+       (with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, '#9aa2ac');
+    for(let a = 0, i = 0; a < W; a += 50, i++) for(let b = 0, j = 0; b < D; b += 50, j++) if((i + j) % 2) T(a + 0.5, Math.min(W, a + 49.5), b + 0.5, Math.min(D, b + 49.5), 0.05, '#6e7884');
+    { const ca = 450, cb = 500, star = (r1, r2, n, rot, z, c) => { const pts = []; for(let k = 0; k < n*2; k++){ const t = rot + k/(n*2)*Math.PI*2, r = k % 2 ? r2 : r1; pts.push(P(ca + Math.cos(t)*r, cb + Math.sin(t)*r, z)); } poly(pts, c); };
+      star(96, 60, 12, 0.1, 0.2, ink); star(90, 56, 12, 0.1, 0.25, yel); star(62, 40, 10, 0.3, 0.3, red); star(36, 24, 8, 0.1, 0.35, paper); }
+    T(door.at - 44, door.at + 44, 4, 60, 0.35, ink); T(door.at - 40, door.at + 40, 8, 56, 0.4, red);
+    T(door.at - 30, door.at + 30, 24, 40, 0.45, yel);
+    T(door.at - door.half - 6, door.at + door.half + 6, -40, 8, 0.55, '#d8d0c2');
+    T(door.at - door.half, door.at + door.half, -4, 0, 0.6, woodD);
+
+    /* ---- THE WALLS (the kit's): the north wall stands full height with the door in it (gapsN, the door's own). Cream over a comic-blue dado
+       under a red rail; along the north wall's head a strip of comic panels; the shop's name over the new releases ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, cream, null, 0, 0); F(-30, W + 30, 0, 90, blue, null, 0, 0.1); F(-30, W + 30, 90, 96, red, null, 0, 0.15); F(-30, W + 30, 0, 6, blueD, null, 0, 0.2);
+        for(let a = -24; a < W + 30; a += 6) for(let z = 104; z < 218; z += 6) if(((a + z) & 7) < 3) F(a, a + 1.2, z, z + 1.2, '#eedcb0', null, 0, 0.12);   // (the halftone dots of the cream)
+        F(-30, W + 30, H - 8, H, ink, null, 0, 0.3);
+        /* THE STRIP along the head (z 226..290): a run of panels -- a wave breaking, Captain Tide flying, a burst with POW!, a speech bubble -- over
+           the window and the door, and east of the name board */
+        panelN(-26, 70, 228, 288, '#8ad0ea', (a0, a1, z0, z1) => { F(a0, a1, z0, z0 + 22, '#2a7ab0', null, 0, 0.6); for(let k = 0; k < 4; k++){ const wa = a0 + 6 + k*22; poly([P(wa, 0.65, z0 + 22), P(wa + 10, 0.65, z0 + 34), P(wa + 20, 0.65, z0 + 22)], paper); } });
+        panelN(74, 160, 228, 288, yel, (a0, a1, z0, z1) => { burstN((a0 + a1)/2, (z0 + z1)/2, 34, 20, 10, 0.6, red, ink); blockWordIn('POW!', a0 + 14, a1 - 14, z0 + 18, z1 - 18, 0.7, paper, null, 2.6); });
+        panelN(164, 270, 228, 288, '#e8f4fa', (a0, a1, z0, z1) => { const ca = (a0 + a1)/2, cz = (z0 + z1)/2;
+          poly([P(ca - 30, 0.6, cz + 6), P(ca + 6, 0.6, cz + 14), P(ca + 4, 0.6, cz - 2), P(ca - 32, 0.6, cz - 8)], red);                       // (the cape out behind him)
+          F(ca - 6, ca + 24, cz - 4, cz + 8, blue, null, 0, 0.65); faceCircle(ca + 30, 0.7, cz + 4, 6, '#f0c8a0'); F(ca + 26, ca + 36, cz + 4, cz + 7, ink, null, 0, 0.75);
+          F(ca - 14, ca - 6, cz - 2, cz + 4, red, null, 0, 0.7); for(let k = 0; k < 3; k++) F(ca - 46 + k*4, ca - 36 + k*4, cz - 6 + k*5, cz - 5 + k*5, '#9ab8c8', null, 0, 0.6); });
+        panelN(620, 718, 228, 288, '#f6d0d8', (a0, a1, z0, z1) => bubbleN((a0 + a1)/2, (z0 + z1)/2 + 6, 36, 16, 0.6, 'WOW!', -1));
+        panelN(722, 846, 228, 288, '#c8e6c8', (a0, a1, z0, z1) => { burstN(a0 + 34, (z0 + z1)/2, 22, 14, 8, 0.6, yel, ink); F(a0 + 66, a0 + 76, z0 + 4, z0 + 34, blue, null, 0, 0.65); faceCircle(a0 + 71, 0.7, z0 + 40, 6, '#f0c8a0'); });
+        /* THE SHOP'S NAME over the new releases: a yellow board in a black frame, its name in red, a speech bubble's tail under it */
+        F(296, 604, 214, 262, ink, null, 0, 0.4); F(300, 600, 218, 258, yel, null, 0, 0.45);
+        blockWordIn('DRIFTWOOD COMICS', 312, 588, 230, 252, 0.6, red, null, 3.6); blockWordIn('NEW THIS WEEK', 380, 520, 220, 228, 0.6, ink, null, 1.3);
+        poly([P(320, 0.42, 214), P(344, 0.42, 214), P(318, 0.42, 202)], ink); poly([P(323, 0.47, 216), P(340, 0.47, 216), P(321, 0.47, 207)], yel);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 14..129, sill lab z 22, head 104 -- x1.95): its cream frame, the street's light
+           through it, its glazing bars; the awning's red along its head */
+        { const w0 = Math.max(4, ra(DC_IN.WIN[0])), w1 = ra(DC_IN.WIN[1]), z0 = DC_IN.WZ[0]*1.95, z1 = DC_IN.WZ[1]*1.95;
+          F(w0 - 4, w1 + 7, z0 - 8, z1 + 8, cream, null, 0, 0.4); F(w0, w1, z0, z1, '#d6e8f0', null, 0, 0.45); F(w0 + 6, w0 + (w1 - w0)*0.4, z0 + 30, z1 - 24, '#e6f2f6', null, 0, 0.5);
+          F(w0, w1, z1 - 34, z1, 'rgba(226,69,58,.24)', null, 0, 0.55);
+          for(let k = 1; k < 3; k++){ const m = ra(DC_IN.WIN[0] + (DC_IN.WIN[1] - DC_IN.WIN[0])*k/3); F(m - 2.4, m + 2.4, z0, z1, creamS, null, 0, 0.6); }
+          F(w0 - 6, w1 + 9, z0 - 12, z0 - 6, creamT, null, 0, 0.65); }
+        /* the door's surround, cream with a red line; a speech bubble over it: COME IN! */
+        F(door.at - door.half - 8, door.at - door.half, 0, DZ + 8, cream, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 8, 0, DZ + 8, cream, null, 0, 0.35);
+        F(door.at - door.half - 8, door.at + door.half + 8, DZ, DZ + 8, cream, null, 0, 0.35); F(door.at - door.half - 8, door.at + door.half + 8, DZ + 6, DZ + 8, red, null, 0, 0.4);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(cream, 0.95)); S(0.1, -30, D + 30, 0, 90, shade(blue, 0.94)); S(0.15, -30, D + 30, 90, 96, shade(red, 0.94)); S(0.2, -30, D + 30, 0, 6, shade(blueD, 0.94));
+        S(0.3, -30, D + 30, H - 8, H, ink);
+        /* SLABBED COMICS framed behind the till (b 40..176, z 118..226): two rows of three, each its clear case -- the grade's label band, the cover */
+        for(let r = 0; r < 2; r++) for(let k = 0; k < 3; k++){ const b0 = 46 + k*44, z0 = 122 + r*54, c = COV[(r*3 + k*2) % COV.length];
+          S(0.4, b0, b0 + 36, z0, z0 + 48, '#e8eef2'); S(0.45, b0 + 3, b0 + 33, z0 + 38, z0 + 45, k === 1 ? yel : '#4a8ac4'); S(0.5, b0 + 4, b0 + 32, z0 + 3, z0 + 35, c);
+          S(0.55, b0 + 4, b0 + 32, z0 + 28, z0 + 35, r ? paper : ink); S(0.55, b0 + 12, b0 + 24, z0 + 8, z0 + 22, COV[(r + k + 4) % COV.length]); }
+        sWord('KEY ISSUES', 54, 166, 230, 242, 0.5, redD, 2);
+        /* GRAPHIC NOVELS over the bookcase on a yellow board; a poster of Captain Tide beside it */
+        S(0.4, 360, 530, 206, 232, ink); S(0.45, 363, 527, 209, 229, yel); sWord('GRAPHIC NOVELS', 368, 522, 211, 227, 0.5, ink, 2.2);
+        { const b0 = 200, b1 = 290, z0 = 120, z1 = 250; S(0.4, b0 - 3, b1 + 3, z0 - 3, z1 + 3, ink); S(0.45, b0, b1, z0, z1, '#2a7ab0');
+          for(let k = 0; k < 5; k++) S(0.5, b0 + k*18, b0 + k*18 + 9, z0, z0 + 40, '#3a8ac0');
+          S(0.5, 232, 258, z0 + 30, z0 + 92, blue); S(0.55, 238, 252, z0 + 92, z0 + 110, '#f0c8a0'); S(0.6, 238, 252, z0 + 101, z0 + 104, ink);
+          S(0.5, 226, 232, z0 + 40, z0 + 96, red); S(0.55, 232, 258, z0 + 56, z0 + 60, yel); sWord('CAPTAIN TIDE', b0 + 6, b1 - 6, z1 - 22, z1 - 6, 0.6, yel, 1.8); }
+      },
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e0d0' });
+
+    /* ---- THE WINDOW'S DISPLAY inside the glass (a 6..134, b 0..40): a low cream platform with a red top, three comics on little easels on it
+       turned to the street -- from here their backs, white boards leaning away from the glass, each easel's leg on this side. One piece keyed
+       at its middle ---- */
+    items.push({ a: 70, b: 20, z: 0, solids: [solid(6, 134, 0, 40, 60, 'window display')], draw: () => {
+      box(6, 134, 0, 40, 0, 40, creamT, cream, creamS); F(6, 134, 0, 6, blueD, null, 0, 40.2); S(134.2, 0, 40, 0, 6, blueD);
+      T(8, 132, 2, 38, 40.05, red);
+      for(const [ea, k] of [[30, 0], [70, 1], [110, 2]]){ const z0 = 40, z1 = 82, bB = 12, bT = 18;
+        poly([P(ea - 15, bB, z0), P(ea + 15, bB, z0), P(ea + 15, bT, z1), P(ea - 15, bT, z1)], '#ece8de');
+        F(ea - 12, ea + 12, z1 - 9, z1 - 6, COV[k*3 % COV.length], null, 0, (bB + bT)/2 + 3.4);
+        tube(ea, bT + 1, z1 - 12, ea, bT + 12, z0, 0.9, woodD); } } });
+
+    /* ---- THE NEW RELEASES WALL on the north wall (a 290..610, b 0..36, 200): a comic-blue cupboard; its back board; five tiers of slanted shelves
+       bottom up, each its shelf, the comics leaning back in it west to east, the clear lip before them; the cornice. A run of pieces keyed at each
+       stretch's start (against the wall) ---- */
+    { const A0 = 290, A1 = 610, zT = 200;
+      runPiece(items, A0, A1, 0, 36, zT, (s0, s1) => [solid(s0, s1, 0, 36, zT, 'new releases wall')], () => {
+        box(A0, A1, 0, 36, 0, 62, blueL, blue, blueD);
+        for(let k = 0; k < 4; k++){ const d0 = A0 + 6 + k*(A1 - A0 - 12)/4, d1 = d0 + (A1 - A0 - 12)/4 - 5;
+          F(d0, d1, 8, 56, shade(blue, 1.06), null, 0, 36.1); F(k % 2 ? d0 + 5 : d1 - 9, k % 2 ? d0 + 9 : d1 - 5, 28, 36, steelL, null, 0, 36.2); }
+        box(A0 - 2, A1 + 2, 0, 38, 62, 66, red, redD, shade(redD, 0.9));
+        box(A0, A1, 0, 4, 66, 194, '#fbfaf6', '#eceae4', '#d8d6d0');
+        for(let r = 0; r < 5; r++){ const z = 72 + r*24;
+          box(A0, A1, 4, 26, z - 3, z, '#e8e6e0', '#d8d6d0', '#c4c2bc');
+          for(let a = A0 + 4, i = 0; a + 20 <= A1 - 2; a += 23.4, i++){ const k = Math.floor(hsh(r*53 + i*11)*97); lean(a, a + 20, z, z + 20, 20, 9, COV[k % COV.length], k); }
+          box(A0, A1, 22, 25, z, z + 6, '#dfeaf0', '#cfe0e8', '#bcd0da'); }
+        box(A0 - 3, A1 + 3, 0, 8, 194, zT, blueL, blue, blueD);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE FIGURE CASE on the north wall (a 640..800, b 0..44, 190): a walnut base; the case's dark lit back; its west upright; three glass
+       shelves bottom up, each its figures west to east (a hero's legs, body, cape, head; a robot; a little statue on its plinth); the east upright;
+       the front: the glass (a light tint), its rails and a mullion; the top. A run of pieces keyed at each stretch's start ---- */
+    { const A0 = 640, A1 = 800, B0 = 0, B1 = 44, zT = 190, zB = 50;
+      const fig = (fa, fb, z, k) => { const c = COV[k % COV.length], c2 = COV[(k + 4) % COV.length];
+        if(k % 3 === 0){ box(fa - 5, fa + 5, fb - 3, fb + 3, z, z + 3, ink, ink, ink); box(fa - 3, fa + 3, fb - 2, fb + 2, z + 3, z + 14, c, shade(c, 0.85), shade(c, 0.75));
+          poly([P(fa - 4, fb - 2.4, z + 26), P(fa + 4, fb - 2.4, z + 26), P(fa + 5, fb - 2.4, z + 8), P(fa - 5, fb - 2.4, z + 8)], c2);
+          box(fa - 3.6, fa + 3.6, fb - 2, fb + 2, z + 14, z + 26, c, shade(c, 0.85), shade(c, 0.75)); F(fa - 3.6, fa + 3.6, z + 18, z + 20, yel, null, 0, fb + 2.05); ball(fa, fb, z + 30, 3.4, '#f0c8a0'); }
+        else if(k % 3 === 1){ box(fa - 5, fa + 5, fb - 4, fb + 4, z, z + 4, steelD, steelD, shade(steelD, 0.8)); box(fa - 4, fa + 4, fb - 3, fb + 3, z + 4, z + 22, steelL, steel, steelD);
+          F(fa - 2.6, fa + 2.6, z + 12, z + 18, '#5ac4e8', null, 0, fb + 3.05); box(fa - 3, fa + 3, fb - 3, fb + 3, z + 22, z + 29, steelL, steel, steelD); F(fa - 2, fa + 2, z + 24.5, z + 26, red, null, 0, fb + 3.05); }
+        else { box(fa - 6, fa + 6, fb - 5, fb + 5, z, z + 6, ink, '#2e2e34', '#26262a'); cyl(fa, fb, z + 6, z + 22, 3.4, c, shade(c, 1.15)); ball(fa, fb, z + 26, 4, c);
+          poly([P(fa - 7, fb, z + 16), P(fa - 3, fb, z + 20), P(fa - 3, fb, z + 14)], shade(c, 0.9)); } };
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'figure case')], () => {
+        box(A0, A1, B0, B1, 0, zB, woodL, wood, woodD);
+        for(let k = 0; k < 2; k++){ const d0 = A0 + 6 + k*74, d1 = d0 + 70; F(d0, d1, 8, zB - 8, shade(wood, 1.08), null, 0, B1 + 0.1); F((d0 + d1)/2 - 5, (d0 + d1)/2 + 5, zB - 18, zB - 15, steelL, null, 0, B1 + 0.2); }
+        F(A0, A1, zB, zT - 6, '#1e2a3c', null, 0, 1); T(A0, A1, B0, B1, zB + 0.05, '#2a3a52');
+        box(A0, A0 + 4, B0, B1, zB, zT - 6, woodL, wood, woodD);
+        for(const [r, z] of [[0, zB], [1, 94], [2, 138]]){
+          if(r){ T(A0 + 4, A1 - 4, B0 + 2, B1 - 2, z, 'rgba(220,236,244,.5)'); F(A0 + 4, A1 - 4, z - 1.2, z, 'rgba(200,226,236,.6)', null, 0, B1 - 2); }
+          for(let i = 0; i < 6; i++) fig(A0 + 18 + i*25, 22, z + 0.2, r*5 + i); }
+        box(A1 - 4, A1, B0, B1, zB, zT - 6, woodL, wood, woodD);
+        F(A0 + 4, A1 - 4, zB, zT - 6, glass, null, 0, B1);
+        F(A0 + 4, A1 - 4, zB, zB + 3, woodD, null, 0, B1 + 0.1); F((A0 + A1)/2 - 1.5, (A0 + A1)/2 + 1.5, zB, zT - 6, woodD, null, 0, B1 + 0.1);
+        F(A0 + 10, A0 + 30, zB + 12, zT - 20, 'rgba(255,255,255,.14)', null, 0, B1 + 0.15);
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 6, zT, woodL, wood, woodD);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE TILL COUNTER (a 20..136, b 190..246, 92): a showcase -- a comic-blue plinth; the case on it: its dark back, the felt floor with
+       cards and slabbed comics laid in it, the glass on the south face and the east end, its corner posts; a cream top. In runs of 30 keyed down
+       its middle line (Declan north of it, the customers south); on it, each its own piece: the till (its screen turned to Declan: from here its
+       back), a stack of bags and boards, a bobblehead ---- */
+    { const A0 = 20, A1 = 136, B0 = 190, B1 = 246, zT = 92, BM = (B0 + B1)/2, zC = 30;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'till counter')], () => {
+        box(A0, A1, B0, B1, 0, zC, blueL, blue, blueD); F(A0, A1, 0, 5, ink, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, 0, 5, ink);
+        F(A0, A1, zC, zT - 6, '#1c2430', null, 0, B0 + 3);
+        box(A0, A0 + 3, B0, B1, zC, zT - 6, woodL, wood, woodD);
+        T(A0 + 3, A1, B0 + 3, B1, zC + 0.1, '#24345a');
+        for(let k = 0; k < 6; k++){ const ca = A0 + 10 + k*18, c = COV[(k*3 + 1) % COV.length];
+          T(ca, ca + 12, B0 + 10, B0 + 26, zC + 0.3, '#e8eef2'); T(ca + 1.5, ca + 10.5, B0 + 12, B0 + 24, zC + 0.4, c); T(ca + 1.5, ca + 10.5, B0 + 12, B0 + 15, zC + 0.45, paper);
+          T(ca + 2, ca + 10, B0 + 34, B0 + 46, zC + 0.3, k % 2 ? yel : '#c8d8e8'); T(ca + 3.5, ca + 8.5, B0 + 36, B0 + 42, zC + 0.35, COV[(k + 6) % COV.length]); }
+        for(const pa of [A1 - 3]) box(pa, pa + 3, B0, B0 + 3, zC, zT - 6, woodL, wood, woodD);
+        F(A0 + 3, A1, zC, zT - 6, glass, null, 0, B1); S(A1, B0, B1, zC, zT - 6, glass);
+        box(A0, A0 + 3, B1 - 3, B1, zC, zT - 6, woodL, wood, woodD); box(A1 - 3, A1, B1 - 3, B1, zC, zT - 6, woodL, wood, woodD);
+        F(A0 + 8, A0 + 26, zC + 8, zT - 14, 'rgba(255,255,255,.14)', null, 0, B1 + 0.1);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 6, zT, creamT, cream, creamS);
+      }, { pad: 5, run: 30, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* a stack of bags and boards: the white boards, the clear bags on them */
+      on(36, [24, 48, 204, 232, 104], () => { for(let k = 0; k < 5; k++){ const z = zT + k*2.2; box(26 + (k % 2), 46 - (k % 2), 206, 230, z, z + 2, paper, '#e6e2d8', '#d2cec4'); }
+        T(27, 45, 207, 229, zT + 11.1, 'rgba(220,236,244,.45)'); });
+      /* a bobblehead of Captain Tide: his base, his little body, the big head on its spring */
+      on(70, [62, 78, 210, 226, 128], () => { cyl(70, 218, zT, zT + 3, 6, ink, '#2e2e34'); box(66, 74, 216, 220, zT + 3, zT + 13, blue, blueD, shade(blueD, 0.85));
+        F(66, 74, zT + 7, zT + 9, yel, null, 0, 220.05); tube(70, 218, zT + 13, 70, 218, zT + 16, 0.6, steelD); ball(70, 218, zT + 21, 6.4, '#f0c8a0'); F(66, 74, zT + 21, zT + 23.5, blue, null, 0, 224.1); });
+      /* the till: its drawer, the body, the screen leaning to the north -- from here, its back */
+      on(110, [94, 128, 202, 230, 128], () => { box(94, 126, 204, 228, zT, zT + 8, '#3a4044', '#4a5054', '#30363a');
+        box(98, 122, 206, 224, zT + 8, zT + 16, '#4a5054', '#5a6064', '#3a4044');
+        poly([P(100, 212, zT + 16), P(120, 212, zT + 16), P(120, 216, zT + 34), P(100, 216, zT + 34)], '#5a6064'); S(120, 212, 216, zT + 16, zT + 34, '#3a4044');
+        T(100, 120, 212, 216, zT + 34, '#6a7074'); });
+    }
+
+    /* ---- THE GRAPHIC NOVELS on the west wall (a 0..44, b 330..560, 196): its back; the north end; four shelves bottom up, each its books north to
+       south, spines to the room (their east faces) with a band and a title mark; the south end; the top. A run of pieces along b keyed at each
+       stretch's north end (against the wall) ---- */
+    { const B0 = 330, B1 = 560, A1 = 44, zT = 196;
+      runPiece(items, 0, A1, B0, B1, zT, (s0, s1) => [solid(0, A1, s0, s1, zT, 'bookcase')], () => {
+        S(1, B0, B1, 0, zT, woodD);
+        box(0, A1, B0, B0 + 4, 0, zT - 4, woodL, wood, woodD);
+        box(0, A1, B0 + 4, B1 - 4, 0, 8, woodD, shade(woodD, 0.9), shade(woodD, 0.8));
+        for(let r = 0; r < 4; r++){ const z = 8 + r*46;
+          box(0, A1, B0 + 4, B1 - 4, z, z + 3, woodL, wood, woodD);
+          for(let b = B0 + 6, i = 0; b < B1 - 8; i++){ const w = 5 + Math.floor(hsh(r*71 + i*13)*5), h = 30 + Math.floor(hsh(r*31 + i*7)*11), dp = 26 + Math.floor(hsh(i*5 + r)*8), c = COV[Math.floor(hsh(r*17 + i*29)*97) % COV.length];
+            if(b + w > B1 - 6) break;
+            box(4, 4 + dp, b, b + w, z + 3, z + 3 + h, '#f2eee4', shade(c, 0.85), c);
+            S(4 + dp + 0.05, b + 0.6, b + w - 0.6, z + h - 6, z + h - 3, (i % 3) ? paper : yel); S(4 + dp + 0.05, b + 1, b + w - 1, z + 8, z + 10, shade(c, 0.7));
+            b += w + 0.4; } }
+        box(0, A1, B1 - 4, B1, 0, zT - 4, woodL, wood, woodD);
+        box(0, A1 + 2, B0, B1, zT - 4, zT, woodL, wood, woodD);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE BACK-ISSUE TABLE (a 320..560, b 240..300, 62): a pine table -- its far legs, the shelf low between them with a row of longboxes on
+       it, the near legs, the top; in runs of 48 keyed down its middle; on it a row of eight longboxes, each its own piece: the white box, the dark
+       of its open top, the comics' tops on end in it north to south, a divider card or two standing up out of them ---- */
+    { const A0 = 320, A1 = 560, B0 = 240, B1 = 300, zT = 62, RUN = 48, BM = (B0 + B1)/2, pine = '#d8b888', pineL = '#e6c89a', pineD = '#b89868';
+      const lbox = (a0, a1, b0, b1, z, h, k) => { box(a0, a1, b0, b1, z, z + h, '#f4f2ec', '#e6e4dc', '#d2d0c8');
+        T(a0 + 1.2, a1 - 1.2, b0 + 1.2, b1 - 1.2, z + h + 0.05, '#3a3a40');
+        F(a0 + 3, a1 - 3, z + h*0.35, z + h*0.65, '#d2d0c8', null, 0, b1 + 0.05);
+        for(let b = b0 + 2, i = 0; b < b1 - 2; b += 1.6, i++){ T(a0 + 2, a1 - 2, b, b + 1.1, z + h + 0.1, COV[Math.floor(hsh(k*97 + i)*97) % COV.length]);
+          if(i === 9 || i === 22) F(a0 + 3, a1 - 3, z + h, z + h + 5, i === 9 ? yel : '#7ac4e8', null, 0, b + 1.15); } };
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'back-issue table')], () => {
+        for(const a of [A0 + 4, A1 - 8]) box(a, a + 4, B0 + 4, B0 + 8, 0, zT - 4, pineL, pine, pineD);
+        box(A0 + 8, A1 - 8, B0 + 6, B1 - 6, 8, 11, pineL, pine, pineD);
+        for(let k = 0; k < 7; k++){ const a0 = A0 + 12 + k*31; lbox(a0, a0 + 27, B0 + 7, B1 - 7, 11, 16, 40 + k); }
+        for(const a of [A0 + 4, A1 - 8]) box(a, a + 4, B1 - 8, B1 - 4, 0, zT - 4, pineL, pine, pineD);
+        box(A0, A1, B0, B1, zT - 4, zT, pineL, pine, pineD);
+        F(A0 + 70, A1 - 70, zT - 16, zT - 6, red, null, 0, B1 + 0.1); blockWordIn('BACK ISSUES', A0 + 74, A1 - 74, zT - 15, zT - 7, B1 + 0.15, paper, null, 1.4);
+      }, { pad: 5, run: RUN, extra: { b: BM } });
+      for(let k = 0; k < 8; k++){ const a0 = A0 + 4 + k*29.5, a1 = a0 + 27;
+        items.push({ a: (a0 + a1)/2, b: BM, z: lcOnZ(A0, A1, RUN, a0, a1, (a0 + a1)/2), fpLab: { a0, a1, b0: B0 + 4, b1: B1 - 4, z1: zT + 21 }, solids: [], draw: () => lbox(a0, a1, B0 + 4, B1 - 4, zT, 16, k) }); }
+    }
+
+    /* ---- THE SPINNER OF COMICS (660, 330): one piece at its middle -- the round foot, the post, tier by tier bottom up its wire tray and the
+       comics on the two faces the eye sees (south, then east) leaning out from the post; its cap with COMICS on it (Marina Travel's spinner) ---- */
+    items.push({ a: 660, b: 336, z: 0, solids: [{ name: 'spinner', c: [660, 330], r: 22, h: 168 }], draw: () => { const ca = 660, cb = 330;
+      cyl(ca, cb, 0, 4, 18, '#5a6068', '#6a7078'); cyl(ca, cb, 4, 150, 2, steelD);
+      for(let r = 0; r < 4; r++){ const z = 34 + r*28;
+        box(ca - 16, ca + 16, cb - 16, cb + 16, z - 2, z, '#9aa0a6', '#8a9096', '#7a8086');
+        for(let i = 0; i < 3; i++){ const c = COV[(r*3 + i) % COV.length], a0 = ca - 15 + i*10.4; poly([P(a0, cb + 15, z), P(a0 + 9.4, cb + 15, z), P(a0 + 9.4, cb + 10, z + 22), P(a0, cb + 10, z + 22)], c);
+          poly([P(a0, cb + 11.2, z + 17), P(a0 + 9.4, cb + 11.2, z + 17), P(a0 + 9.4, cb + 10, z + 22), P(a0, cb + 10, z + 22)], (r + i) % 3 ? paper : yel);
+          poly([P(a0 + 3, cb + 13.4, z + 6), P(a0 + 6.4, cb + 13.4, z + 6), P(a0 + 6.4, cb + 12.2, z + 13), P(a0 + 3, cb + 12.2, z + 13)], COV[(r + i + 5) % COV.length]); }
+        for(let i = 0; i < 3; i++){ const c = COV[(r*3 + i + 4) % COV.length], b0 = cb - 15 + i*10.4; poly([P(ca + 15, b0, z), P(ca + 15, b0 + 9.4, z), P(ca + 10, b0 + 9.4, z + 22), P(ca + 10, b0, z + 22)], shade(c, 0.9));
+          poly([P(ca + 11.2, b0, z + 17), P(ca + 11.2, b0 + 9.4, z + 17), P(ca + 10, b0 + 9.4, z + 22), P(ca + 10, b0, z + 22)], (r + i) % 3 ? '#eceae4' : yelD); }
+        pathRun([[ca - 16, cb + 15], [ca + 15, cb + 15], [ca + 15, cb - 16]], 1, z, z + 4, '#b4bac0', '#9aa0a6', '#8a9096'); }   // (the tray's lip round its corner: one piece)
+      box(ca - 14, ca + 14, cb - 14, cb + 14, 150, 168, red, redD, shade(redD, 0.9)); blockWordIn('COMICS', ca - 12, ca + 12, 153, 165, cb + 14.1, paper, null, 2); } });
+
+    /* ---- THE STANDEE OF CAPTAIN TIDE (a 730..790, b 470): a cardboard cut-out facing the room -- its strut behind it, the board's white edge, his
+       red cape, boots, legs, body and belt, the wave on his chest, his arms, the head and its mask, his speech bubble on its own stalk; a little
+       foot under it. One piece keyed at its middle ---- */
+    items.push({ a: 760, b: 470, z: 0, solids: [solid(728, 792, 452, 474, 150, 'standee')], draw: () => { const ca = 760, bb = 470, Q = (pts, c, e) => poly(pts.map(([a, z]) => P(ca + a, bb, z)), c, e || null, e ? 1 : 0);
+      tube(ca, bb - 1, 96, ca, bb - 18, 0, 1.2, '#b89a6a');
+      Q([[-26, 2], [26, 2], [30, 60], [34, 104], [24, 128], [14, 150], [-14, 150], [-24, 128], [-34, 104], [-30, 60]], paper, ink);
+      Q([[-14, 104], [14, 104], [24, 20], [-24, 20]], red);
+      Q([[-12, 4], [-3, 4], [-3, 22], [-12, 22]], redD); Q([[3, 4], [12, 4], [12, 22], [3, 22]], redD);
+      Q([[-11, 22], [-2, 22], [-1, 62], [-12, 62]], blue); Q([[2, 22], [11, 22], [12, 62], [1, 62]], blue);
+      Q([[-13, 62], [13, 62], [14, 106], [-14, 106]], blue); Q([[-13, 62], [13, 62], [13, 68], [-13, 68]], yel);
+      Q([[-8, 82], [-2, 90], [4, 82], [8, 90], [8, 94], [-8, 94]], yel);
+      Q([[-14, 104], [-26, 84], [-22, 80], [-11, 96]], blue); Q([[14, 104], [24, 126], [20, 130], [11, 108]], blue);
+      faceCircle(ca + 23, bb + 0.1, 130, 4, '#f0c8a0'); faceCircle(ca - 25, bb + 0.1, 81, 4, '#f0c8a0');
+      Q([[-7, 106], [7, 106], [8, 120], [5, 126], [-5, 126], [-8, 120]], '#f0c8a0'); Q([[-8, 114], [8, 114], [8, 119], [-8, 119]], ink); Q([[-8, 122], [8, 122], [6, 128], [-6, 128]], '#4a2a1a');
+      Q([[-4, 116], [-1, 116], [-1, 117.6], [-4, 117.6]], paper); Q([[1, 116], [4, 116], [4, 117.6], [1, 117.6]], paper);
+      { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push([-28 + Math.cos(t)*22, 158 + Math.sin(t)*11]); } Q([[-18, 150], [-8, 140], [-14, 152]], paper, ink); Q(pts, paper, ink);
+        blockWordIn("TIDE'S IN!", ca - 46, ca - 10, 152, 164, bb + 0.1, ink, null, 1.6); }
+      box(ca - 28, ca + 28, bb - 4, bb + 4, 0, 3, ink, '#2e2e34', '#26262a'); } });
+
+    /* ---- THE DRAWING TABLE in the south-west corner (a 40..180, b 586..626): its far legs, its near legs, the tilted board (low edge south, by
+       Seamus) with a page on it -- its panels pencilled, the first two inked --, the pencil trough; the lamp clamped at its north-west corner, its
+       arm and shade over the page. One piece keyed at its middle. THE TABORET by it (a 4..36): a little cabinet, ink pots and a jar of brushes on
+       it. SEAMUS'S STOOL (110, 648): three legs and a round seat at 38, keyed before him (the seat kit's base, no back) ---- */
+    items.push({ a: 110, b: 606, z: 0, solids: [solid(40, 180, 586, 626, 92, 'drawing table')], draw: () => { const A0 = 40, A1 = 180, B0 = 586, B1 = 626, zN = 94, zS = 72;
+      const Bz = b => zS + (zN - zS)*(B1 - b)/(B1 - B0), Pp = (a, b, dz) => P(a, b, Bz(b) + (dz || 0));
+      box(A0 + 4, A0 + 12, B0 - 6, B0, zN - 6, zN + 2, '#2a2a2e', '#1e1e22', '#141418');   // (the lamp's clamp on the board's north-west corner, behind its leg)
+      for(const a of [A0 + 6, A1 - 10]) box(a, a + 4, B0 + 2, B0 + 6, 0, zN - 2, woodL, wood, woodD);
+      box(A0 + 6, A0 + 10, B1 - 6, B1 - 2, 0, zS - 2, woodL, wood, woodD);
+      box(A0 + 10, A1 - 10, B1 - 6, B1 - 4, 14, 18, woodL, wood, woodD);                       // (the foot rail between the near legs, meeting them face to face)
+      box(A1 - 10, A1 - 6, B1 - 6, B1 - 2, 0, zS - 2, woodL, wood, woodD);
+      poly([Pp(A0, B0), Pp(A1, B0), Pp(A1, B1), Pp(A0, B1)], '#e8e2d2'); poly([P(A0, B1, zS), P(A1, B1, zS), P(A1, B1, zS - 3), P(A0, B1, zS - 3)], woodD);
+      S(A1, B0, B1, zS - 3, zN, woodD); poly([P(A1, B0, zN), P(A1, B1, zS), P(A1, B1, zS - 3), P(A1, B0, zN - 3)], woodD);
+      const p0 = 66, p1 = 152, q0 = 592, q1 = 620; poly([Pp(p0, q0, 0.1), Pp(p1, q0, 0.1), Pp(p1, q1, 0.1), Pp(p0, q1, 0.1)], paper);
+      const cell = (a0, a1, b0, b1, inked) => { const c = inked ? ink : '#a8a8b0', w = inked ? 1.2 : 0.7; poly([Pp(a0, b0, 0.2), Pp(a1, b0, 0.2), Pp(a1, b1, 0.2), Pp(a0, b1, 0.2)], null, c, w); };
+      cell(p0 + 3, (p0 + p1)/2 - 1.5, q0 + 2, (q0 + q1)/2 - 1, true); cell((p0 + p1)/2 + 1.5, p1 - 3, q0 + 2, (q0 + q1)/2 - 1, true); cell(p0 + 3, p1 - 3, (q0 + q1)/2 + 1, q1 - 2, false);
+      poly([Pp(p0 + 14, q0 + 9, 0.3), Pp(p0 + 22, q0 + 5, 0.3), Pp(p0 + 26, q0 + 10, 0.3), Pp(p0 + 18, q0 + 12, 0.3)], ink);
+      poly([Pp(p1 - 30, q0 + 4, 0.3), Pp(p1 - 10, q0 + 4, 0.3), Pp(p1 - 12, q0 + 9, 0.3), Pp(p1 - 28, q0 + 9, 0.3)], null, ink, 1);
+      box(A0 + 6, A1 - 6, B1, B1 + 3, zS - 2, zS + 1, woodL, wood, woodD); tube(A0 + 30, B1 + 1.5, zS + 1.6, A0 + 52, B1 + 1.5, zS + 1.6, 0.7, yelD);
+      /* the lamp: its two arms up from the clamp, the shade over the page, its light on the paper */
+      tube(A0 + 8, B0 - 3, zN + 2, A0 + 30, B0 + 4, zN + 44, 1, '#3a3a40'); tube(A0 + 30, B0 + 4, zN + 44, A0 + 58, B0 + 14, zN + 34, 1, '#3a3a40');
+      poly([P(A0 + 52, B0 + 10, zN + 38), P(A0 + 66, B0 + 18, zN + 34), P(A0 + 68, B0 + 22, zN + 22), P(A0 + 50, B0 + 14, zN + 22)], '#2f6a4a');
+      poly([P(A0 + 50, B0 + 14, zN + 22), P(A0 + 68, B0 + 22, zN + 22), P(A0 + 64, B0 + 20, zN + 20), P(A0 + 53, B0 + 15, zN + 20)], '#fff4c8'); } });
+    items.push({ a: 20, b: 608, z: 0, solids: [solid(4, 36, 590, 626, 60, 'taboret')], draw: () => {
+      box(4, 36, 590, 626, 0, 56, '#4a4e56', '#3a3e46', '#2e3238'); for(const z of [14, 30, 44]) F(7, 33, z, z + 1, '#26282e', null, 0, 626.05);
+      for(const z of [22, 38, 50]) F(17, 23, z, z + 2, steelL, null, 0, 626.1);
+      cyl(14, 600, 56, 64, 4, ink, '#3a3a40'); cyl(14, 600, 64, 66, 1.6, '#8a6a4a'); cyl(26, 604, 56, 62, 3.4, '#2a4a8a', '#3a5a9a');
+      cyl(18, 616, 56, 70, 4.4, 'rgba(210,232,240,.5)', 'rgba(220,240,246,.35)');
+      for(const [da, db, h] of [[-1.5, -1, 18], [1.5, 0.5, 15], [0, 1.5, 20]]) tube(18 + da, 616 + db, 58, 18 + da*2, 616 + db*2, 58 + h, 0.6, '#b8885a'); } });
+    chairPieces(items, 110, 648, -Math.PI/2, () => { const ca = 110, cb = 648;
+      for(const t of [-Math.PI/2, Math.PI/2 + 1.05, Math.PI/2 - 1.05]) tube(ca + Math.cos(t)*4, cb + Math.sin(t)*4, 36, ca + Math.cos(t)*12, cb + Math.sin(t)*12, 0, 1.2, t < 0 ? woodD : wood);   // (the far leg, then the near two)
+      cyl(ca, cb, 34, 38, 11, wood, woodL); }, null, []);
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- walkinAwayDoor) */
+    walkinStaffSolids(items, DC_IN.name);
+    depthSort(items);
+  }
+},
 
 
 
@@ -121017,6 +121491,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     flatsShop({ name:'Driftwood Comics', base:'Comic shop', head:'Covers face-out in the window, a speech bubble on the fascia',
       tags:['comic covers','speech bubble sign'],
       wall:'#3f6fb0', trim:'#f6e9c8', sign:'#f2c33a', awn:['#e2453a','#f6e9c8'],
+      /* A WALK-IN (wi-driftwood-comics: the room is DC_IN, the LIB entry 'Driftwood Comics Interior'): its doorway open through the front wall in
+         its volume (he drives into it, and is taken in only once he is in it: DC_IN's glass < 0, W32); the door kit's pair 80 across on the old
+         door's middle (a 143.5..223.5), its face 'french' -- two tall lights over a low panel -- in the shop's cream; the band cut round it and its
+         frame. The front faces north, away from the camera: from inside it is the away door (walkinAwayDoor). The awning (over the window, to a
+         133) stops short of the frame: nothing stands out over the live leaves */
+      see: true, bandCut: [139.5, 227.5],
+      doorOpts: { w: 80, pair: true, panes: 'rgba(200,226,236,.42)', look: 'french' },
+      vol: { foot: volRect(0, 230, -276, 0), h: 160, opens: [{ name: 'doorway', poly: volRect(143.5, 223.5, -90, 2), walk: true }] },
       show(WW, a1){
         const cov = ['#e2453a','#f2c33a','#4aa8c4','#7ac48a','#e2748c','#8a5ac4'];
         for(let r=0;r<2;r++) for(let c=0;c<4;c++){
