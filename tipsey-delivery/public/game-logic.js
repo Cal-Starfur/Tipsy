@@ -185484,6 +185484,11 @@ function csQueue(scene, vq){
     return;
   }
   if(!CS.cones) return;
+  /* the race kerbs (csKerbPieces): flat on the stone, each piece keyed at its nearest end so all that stands on it draws after */
+  for(const pc of csKerbPieces()){
+    if(!scene.visProp("chargestation", pc.cx, pc.cy, pc.z)) continue;
+    vq.push({ depth: pc.depth, fn: g => scene.bcDraw(g, pc.key, pc.cx, pc.cy, gg => csDrawKerb(scene, gg, pc)) });
+  }
   for(const c of CS.cones){
     if(!scene.visProp("cone", c.x, c.y, c.z)) continue;
     if(c.gate){
@@ -185516,6 +185521,78 @@ function csQueue(scene, vq){
     vq.push({ depth: Math.min(m.x0 + m.y0, m.x1 + m.y1) - 2, fn: g => {
       const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, nx = -dy/L*3.2, ny = dx/L*3.2, z0 = csZ(m.x0, m.y0) + 0.7, z1 = csZ(m.x1, m.y1) + 0.7;
       scene.quadOn(g, [scene.W(m.x0 + nx, m.y0 + ny, z0), scene.W(m.x1 + nx, m.y1 + ny, z1), scene.W(m.x1 - nx, m.y1 - ny, z1), scene.W(m.x0 - nx, m.y0 - ny, z0)], 0x16171a, 0.42*m.a*Math.min(1, m.life/2)); } }); }
+}
+/* RACE KERBS (Sir, 2026-12-02: "can we put race type borders over the curb like the red and white cornering type?"): while the
+   race is on, the kerb stones down both sides of the course are painted in red and white blocks, a circuit's kerbs -- round the
+   inside of every bend on its arc, round the outside on its fillet (sierraKerbGeo's shapes: the stone KW wide, its road face at
+   RH - KW, KERB_ARC_R inside a bend, OUT_R outside). Each side is one line along the way he travels, so its road is always on
+   the same hand; laid in blocks of CS_KERB.blk, a piece every CS_KERB.per of them. Only the stone itself is painted: where the
+   kerb drops (a crossing's ramp, a driveway) the line skips (sierraSurface asked as the wall: 'kerb'). Built once. */
+const CS_KERB = { blk: 46, per: 3, red: 0xd3242b, redF: 0xa91c22, white: 0xf3f1eb, whiteF: 0xd2cfc6, startIn: 760 };
+let _csKerb = null;
+function csKerbPieces(){
+  if(_csKerb) return _csKerb;
+  const Ls = csLegs(), RH = CS_PLAN.half, KW = KERB_STONE.w, KR = KERB_ARC_R, C = RH + KR, OR = T2, out = [];
+  for(const sd of [-1, 1]){
+    const line = [];                                              // the stone's middle, along the way he travels
+    const add = (x, y) => { const q = line[line.length - 1]; if(!q || Math.hypot(x - q.x, y - q.y) > 2) line.push({ x, y }); };
+    Ls.forEach((L, k) => {
+      const N = Ls[k + 1], P0 = Ls[k - 1];
+      const turn = (A, B) => Math.sign(A.a.x*B.a.y - A.a.y*B.a.x);   // +1: toward r
+      const cut = (M, sgn) => sgn === 0 ? 0 : sgn === sd ? C : -(RH - OR);   // inside a bend: back to the arc; outside: on to the fillet
+      const u0 = P0 ? L.from + cut(L, turn(P0, L)) + (turn(P0, L) === sd ? 10 : 0) : L.from + CS_KERB.startIn, u1 = N ? L.to - cut(L, turn(L, N)) - (turn(L, N) === sd ? 10 : 0) : L.to;
+      for(let u = u0; u <= u1; u += 23){ const p = csAt(k, u, sd*(RH - KW/2)); add(p.x, p.y); }
+      { const p = csAt(k, u1, sd*(RH - KW/2)); add(p.x, p.y); }
+      if(!N) return;
+      const t = turn(L, N), B = { x: L.a.x*L.to + L.r.x*L.k, y: L.a.y*L.to + L.r.y*L.k }, a = L.a, a2 = N.a;
+      if(t === sd) line.push(null);                               // inside: the corner's own round nose is left its stone (crossings close either side)
+      else {                                                    // outside: round its fillet
+        const Cq = { x: B.x + (a.x - a2.x)*RH, y: B.y + (a.y - a2.y)*RH }, O = { x: Cq.x - (a.x - a2.x)*OR, y: Cq.y - (a.y - a2.y)*OR }, rr = OR - KW/2;
+        for(let i = 1; i < 6; i++){ const th = i/6*Math.PI/2; add(O.x + (-a2.x*Math.cos(th) + a.x*Math.sin(th))*rr, O.y + (-a2.y*Math.cos(th) + a.y*Math.sin(th))*rr); }
+      }
+    });
+    /* walk it in blocks: each block a run of points, its colour by its count; the road is on the -sd hand of travel */
+    const S = sierraGeo(), RHf = TILE + 12;                       // (a crossing's ramp breaks the stone TILE each side of its pad: drawSierra's cuts)
+    const isStone = (x, y) => typeof sierraSurface === "function" && sierraSurface(x, y, true) === 'kerb' && !sierraDriveAt(x, y) &&
+      !S.pads.some(p => (Math.abs(p.x - x) < RHf && Math.abs(p.y - y) < 110) || (Math.abs(p.y - y) < RHf && Math.abs(p.x - x) < 110));
+    let acc = 0, blk = [], n = 0, piece = [], pi = 0;
+    const flush = () => { if(!piece.length) return; let dmin = Infinity, sx = 0, sy = 0, m = 0;
+      for(const b of piece) for(const q of b.pts){ dmin = Math.min(dmin, q.x + q.y); sx += q.x; sy += q.y; m++; }
+      out.push({ key: "cs|kerb|" + sd + "|" + pi++, blocks: piece, sd, cx: sx/m, cy: sy/m, z: csZ(sx/m, sy/m), depth: dmin - 3 }); piece = []; };
+    for(let i = 0; i < line.length; i++){
+      const p = line[i];
+      if(!p){ flush(); blk = []; acc = 0; continue; }
+      if(blk.length){ const q = blk[blk.length - 1]; acc += Math.hypot(p.x - q.x, p.y - q.y); }
+      blk.push(p);
+      if(acc >= CS_KERB.blk || i === line.length - 1 || !line[i + 1]){
+        const mid = blk[blk.length >> 1];
+        if(blk.length > 1 && isStone(mid.x, mid.y)) piece.push({ pts: blk, red: n % 2 === 0 });
+        else flush();
+        n++; blk = [p]; acc = 0;
+        if(piece.length >= CS_KERB.per) flush();
+      }
+    }
+    flush();
+  }
+  return (_csKerb = out);
+}
+function csDrawKerb(scene, g, pc){
+  const KW = KERB_STONE.w, KH = KERB_STONE.h, sd = pc.sd;
+  for(const b of pc.blocks){
+    const P = b.pts, inn = [], outr = [];
+    for(let i = 0; i < P.length; i++){
+      const a = P[Math.max(0, i - 1)], c = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(c.x - a.x, c.y - a.y) || 1;
+      const rx = -(c.y - a.y)/L, ry = (c.x - a.x)/L;                                  // right of travel
+      const z = csZ(P[i].x - sd*rx*(KW/2 + 6), P[i].y - sd*ry*(KW/2 + 6)) + KH + 0.4;   // (the road's height beside it, up the stone)
+      inn.push({ x: P[i].x - sd*rx*KW/2, y: P[i].y - sd*ry*KW/2, z, nx: -sd*rx, ny: -sd*ry });   // its road face's edge
+      outr.push({ x: P[i].x + sd*rx*KW/2, y: P[i].y + sd*ry*KW/2, z });
+    }
+    /* the road face (where it faces the eye), then the top over it */
+    for(let i = 0; i + 1 < inn.length; i++){ const p = inn[i], q = inn[i + 1];
+      if(p.nx + p.ny > 0.05) scene.quadOn(g, [scene.W(p.x, p.y, p.z - KH), scene.W(q.x, q.y, q.z - KH), scene.W(q.x, q.y, q.z), scene.W(p.x, p.y, p.z)], b.red ? CS_KERB.redF : CS_KERB.whiteF); }
+    for(let i = 0; i + 1 < inn.length; i++)
+      scene.quadOn(g, [scene.W(inn[i].x, inn[i].y, inn[i].z), scene.W(inn[i + 1].x, inn[i + 1].y, inn[i + 1].z), scene.W(outr[i + 1].x, outr[i + 1].y, outr[i + 1].z), scene.W(outr[i].x, outr[i].y, outr[i].z)], b.red ? CS_KERB.red : CS_KERB.white);
+  }
 }
 /* THE FINISH LINE: a checkered stripe across the road (flat: keyed at its nearest corner, so all that stands on it draws after),
    an arch over it -- a post at each kerb and a checkered FINISH banner between, in pieces each keyed where it hangs (the road
