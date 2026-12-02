@@ -915,16 +915,18 @@
 "title": "Walk-in interior: Seabreeze Fuel",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
-"group": "Walk-in interiors: Flats shops"
+"status": "dead",
+"group": "Walk-in interiors: Flats shops",
+"note": "not on the map: its site was given to Low Tide Juice Bar (HOOD_SHOP_SITES 2,0 edge 3, 2026-09-29); its entry is only in the shop catalogue"
 },
 {
 "id": "wi-seabreeze-ballroom",
 "title": "Walk-in interior: Seabreeze Ballroom",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
-"group": "Walk-in interiors: Flats shops"
+"status": "dead",
+"group": "Walk-in interiors: Flats shops",
+"note": "already walked into: Seabreeze Ballroom Interior and Basement (POCKETS, the Cake Run)"
 },
 {
 "id": "fp-cargobot",
@@ -2436,9 +2438,10 @@
 "title": "Walk-in interior: Brenta Palladian Estate (Vittoria Brenta's home at the top of Sierra Vista; by the house recipe -- its garage wings are already built either side of it)",
 "spec": "docs/kits/walkin-house-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "Sierra Vista top shelf, x -1014..200, y -15519..-13738 (turned: front faces east onto the motor court); deliveries already come to its door (estateAddress)",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=60,-14628&view=2&hour=12"
 },
 {
 "id": "estate-pickup",
