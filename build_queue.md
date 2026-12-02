@@ -164,7 +164,7 @@ graph LR
 - [?] `wi-seawall-deli` Walk-in interior: Seawall Deli (block 2,8 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8229,25700&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-seawall-chambers` Walk-in interior: Seawall Chambers (block 2,8 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8710,25989&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-driftwood-lofts` Walk-in interior: Driftwood Lofts (block 2,8 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8710,26322&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-seabreeze-library` Walk-in interior: Seabreeze Library (block 2,8 edge 1) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-seabreeze-library` Walk-in interior: Seabreeze Library (block 2,8 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8710,26575&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-the-flats-police` Walk-in interior: The Flats Police (block 2,8 edge 1) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-gull-loft` Walk-in interior: Gull Loft (block 2,8 edge 2) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seabreeze-dance` Walk-in interior: Seabreeze Dance (block 2,8 edge 2) [docs/kits/walkin-shop-recipe.md]
