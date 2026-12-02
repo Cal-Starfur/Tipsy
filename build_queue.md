@@ -170,7 +170,7 @@ graph LR
 - [?] `wi-seabreeze-dance` Walk-in interior: Seabreeze Dance (block 2,8 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=7920,27478&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-kelp-ink` Walk-in interior: Kelp & Ink (block 2,8 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=7571,27478&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-sandcastle-models` Walk-in interior: Sandcastle Models (block 2,8 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=7227,27478&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-seabreeze-stationers` Walk-in interior: Seabreeze Stationers (block 2,8 edge 3) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-seabreeze-stationers` Walk-in interior: Seabreeze Stationers (block 2,8 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=6930,26985&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-lagoon-thrift` Walk-in interior: Lagoon Thrift (block 2,8 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-surfside-yoga` Walk-in interior: Surfside Yoga (block 2,8 edge 3) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seabreeze-fuel` Walk-in interior: Seabreeze Fuel [docs/kits/walkin-shop-recipe.md]
