@@ -49274,6 +49274,9 @@ function galaPassMigrate(){
 }
 function collectItem(id){ return COLLECT_ALL.find(c => c.id === id) || giftWorldItem(id) || lostItemOf(id) || null; }   // (a world gift by its id: GIFT_WORLD; a lost thing: LOST_ITEMS)
 const COLLECT_KEY = 'tp_collect1', COLLECT_R = 70;
+/* STARTING CREW PASSES (Sir, 2026-12-02: "every page load will keep the game fun"): each load
+   tops him up to this many crew passes he carries, never past the hold (GIFT_HOLD.crew) */
+const GIFT_START = { crew: 3 };
 const tpCollect = (() => {
   let st = { carried: [], stashed: [] };
   try { const v = JSON.parse(localStorage.getItem(COLLECT_KEY) || 'null');
@@ -49284,8 +49287,14 @@ const tpCollect = (() => {
   const gs = st.stashed.filter(id => /^g\d/.test(id));
   if(gs.length){ st.stashed = st.stashed.filter(id => !gs.includes(id)); for(const id of gs) if(!st.carried.includes(id)) st.carried.push(id); }
   st.crew = +st.crew || 0;                     // crew passes used and waiting for a tip-over
+  st.starts = +st.starts || 0;                 // starting crew passes granted so far (GIFT_START)
   if(!st.lostMeta || typeof st.lostMeta !== 'object') st.lostMeta = {};   // the lost things he carries: whose, and the tag's address (LOST_ITEMS)
   st.returned = +st.returned || 0;             // lost things returned to their owners (LOST_ITEMS: the Good Samaritan trophy)
+  for(let have = st.carried.filter(id => { const c = giftWorldItem(id); return c && c.kind === 'crew'; }).length;
+      have < Math.min(GIFT_START.crew, GIFT_HOLD.crew); have++){
+    st.starts += 1; st.carried.push('gs' + st.starts);
+  }
+  try { localStorage.setItem(COLLECT_KEY, JSON.stringify(st)); } catch(e){}
   return st;
 })();
 /* THE CARD: what he picked up (or stashed), in its own colours -- the
@@ -49462,6 +49471,8 @@ const GIFT_WORLD = {
 /* the day's ids: 'w' + YYYYMMDD + '.' + hood + '.' + kind + n (n counts that kind in the hood's set) */
 const GIFT_WORLD_RE = /^w(\d{8})\.(\d{1,2})\.([a-z]+)(\d{1,2})$/;
 function giftWorldItem(id){
+  /* a starting crew pass (GIFT_START): 'gs' + its number, granted on each page load */
+  if(typeof id === "string" && /^gs\d+$/.test(id)) return { id, kind: 'crew', gift: true, name: GIFT_KINDS.crew.name, icon: GIFT_KINDS.crew.icon, where: 'From the Tipsy Crew' };
   const m = typeof id === "string" && GIFT_WORLD_RE.exec(id), K = m && GIFT_KINDS[m[3]];
   if(!K) return null;
   const h = HOODS[+m[2]];
