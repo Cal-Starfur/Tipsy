@@ -15418,9 +15418,6 @@ const STORE_DEPTH = T2 * 3; // matches houses
 const XRAY = {
   col:   0x8fe3d0,   // teal -- the robot's own accent
   max:   0.55,       // silhouette alpha at full coverage
-  rimCol: 0x0c2630,  // his ghost's dark outline (gBotXRim): reads on glass, stone and pale floor bands alike
-  rimPx: 2.5,        // its width, screen pixels
-  rimA:  1.5,        // its alpha over the ghost's (capped at 1)
   rise:  0.14,       // lerp in
   fall:  0.09,       // slower out, so a clipped corner does not strobe
   probe: 24,         // world units to the first sample along a ray
@@ -137014,13 +137011,8 @@ class WorldScene extends Phaser.Scene {
        wall trace), cut by a mask to the part of the screen a building stands over him in (xrayCoverCols): a sliver of him behind
        a corner ghosts that sliver, and what is in the open is never tinted. The mask is the whole screen while the x-ray is on
        for another reason (the lift, the hospital, the mall's gallery). */
-    this.gBotXMask = this.make.graphics({ x: 0, y: 0, add: false });
-    /* ITS DARK RIM (Sir, 2026-12-02, behind Palmline Tower: "the color of the buildings glass and floors make it hard to see the
-       xray"): the teal ghost on sea-green glass and pale floor bands was lost, so his silhouette is laid first in a dark ink, nudged
-       a few pixels each way (XRAY.rimCol, rimPx), on its own layer just under the ghost -- an outline round him on any wall */
-    this.gBotXRim = this.add.graphics();
-    this.gBotXRim.setMask(this.gBotXMask.createGeometryMask());
     this.gBotX = this.add.graphics();
+    this.gBotXMask = this.make.graphics({ x: 0, y: 0, add: false });
     this.gBotX.setMask(this.gBotXMask.createGeometryMask());
     /* the hidden kerb + curb ramps (XRAY.xR). Its own layer: they show
        whenever he is driving, not only while HE is hidden, so they
@@ -137097,7 +137089,7 @@ class WorldScene extends Phaser.Scene {
        frame that were fragmenting Phaser's batches. Applied to every
        Graphics this scene draws into, including the ones with their own
        alpha and blend mode, since the memo is per instance. */
-    [this.gSky, this.gWorld, this.gFade, this.gBotXRim, this.gBotX, this.gXProp, this.g, this.gGlowLo, this.gBotGlow, this.gFront,
+    [this.gSky, this.gWorld, this.gFade, this.gBotX, this.gXProp, this.g, this.gGlowLo, this.gBotGlow, this.gFront,
      this.gNight, this.gNightIn, this.gGlow, this.hud].forEach(memoGraphicsStyles);
     this.qtext = this.add.text(0, 0, "?!", { fontSize:"30px", fontStyle:"bold", color:"#ffb04d" })
       .setOrigin(0.5).setDepth(4).setVisible(false);
@@ -149945,7 +149937,6 @@ class WorldScene extends Phaser.Scene {
        This is also what gFade was declared for and never used to do. */
     this.gFade.clear();
     if(this.gBotX) this.gBotX.clear();
-    if(this.gBotXRim) this.gBotXRim.clear();
     this.gXProp.clear();
     if(this.gXPropImgs) this.gXPropImgs.list.length = 0;
     /* stashed for drawProp, which is called from a dozen queue sites
@@ -149991,7 +149982,6 @@ class WorldScene extends Phaser.Scene {
     if(this.xrayA < 0.004 || this._garage) this.xrayA = 0;
     this.gFade.setAlpha(this.xrayA);
     if(this.gBotX) this.gBotX.setAlpha(this.xrayA);
-    if(this.gBotXRim) this.gBotXRim.setAlpha(Math.min(1, this.xrayA*XRAY.rimA));
     if(this.xrayA > 0) this.inRoomCoords(() => this.xrayWall());    // the wall he is against, under his own ghost (the lift car's, the roof's, or the street's)
     /* the hidden way up, whenever he is out driving -- not just while he
        is ghosted (Sir, on-device: "its not showing up" -- he was in the
@@ -150015,16 +150005,12 @@ class WorldScene extends Phaser.Scene {
          garage's preview) -- by day there is no glow to cover */
       if(item.isRobot && !_occ && this.isNightLit()){ this.botOccluderCapture(true); _occ = true; }
       if(item.isRobot && this.xrayA > 0){
-        const qp = this.quadOn, rg = this.gBotXRim, rp = XRAY.rimPx;
-        const rd = [[-rp, 0], [rp, 0], [0, -rp], [0, rp], [-rp*0.7, -rp*0.7], [rp*0.7, -rp*0.7], [-rp*0.7, rp*0.7], [rp*0.7, rp*0.7]];
+        const qp = this.quadOn;
         /* own property shadowing the prototype method; deleted rather
            than reassigned so the class method is the one that survives */
         this.quadOn = (gg, pts, col, a) => {
           qp.call(this, gg, pts, col, a);
-          if(!this._xraySkip){
-            qp.call(this, this.gBotX, pts, XRAY.col, 1);
-            if(rg) for(const [dx, dy] of rd) qp.call(this, rg, pts.map(p => ({ x: p.x + dx, y: p.y + dy })), XRAY.rimCol, 1);
-          }
+          if(!this._xraySkip) qp.call(this, this.gBotX, pts, XRAY.col, 1);
         };
         this._xrayCap = true;   // read by drawFlag, which bypasses quadOn
         this._occSkip = true;
