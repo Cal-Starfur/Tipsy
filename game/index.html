@@ -158116,7 +158116,7 @@ class WorldScene extends Phaser.Scene {
        off the frame's own stash (see update) -- drawWorld is handed t
        only, and drawRobot needs both. */
     this.queuePlacedObjects(worldVQ);                                            // (a route's ramps, kickers and rings of fire: owJumpTick)
-    csQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
+    csQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
     worldVQ.push({ depth: hospInGlass(this.ow) ? hospGlassDepth() + (this.ow.py < HOSP_LOWER.cars[1][2] ? 0.35 : 0.5)   // in the hospital's glass lift: in his car, either side of the partition
                         : hospOnBridge(this.ow) ? HOSP.skybridge.x1 + HOSP.skybridge.y0 + HOSP.skybridge.z0 - 0.5   // on the skybridge: after the podium roof under it, behind its glass
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
@@ -178602,7 +178602,7 @@ class WorldScene extends Phaser.Scene {
                     '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip']) keep[k] = S[k];
     const skin = Object.assign({}, SKIN);
     for(const k of Object.keys(SKIN)) delete SKIN[k];
-    Object.assign(SKIN, SKIN_BASE, (o.skin && SKIN_PALETTES[o.skin]) || ROBOT_NPC);   // (o.skin: one of Tipsey's own skins -- the Tweakers' haul, each its own)
+    Object.assign(SKIN, SKIN_BASE, (o.skin && SKIN_PALETTES[o.skin]) || ROBOT_NPC, o.loadout || {});   // (o.skin: one of Tipsey's own skins -- the Tweakers' haul, each its own; o.loadout: a race rival's own build over it, RACE_RIVALS)
     const m = Math.sign(o.fwd.x*o.side.y - o.fwd.y*o.side.x) || 1;
     const U = { a: o.ku.a || 0, b: o.ku.a ? 0 : -(o.ku.b || 0)*m };           // (tipDir +1 is a fall to his -y; the robot's +b is his +y*m)
     S.g = g; S.botX = o.x; S.botY = o.y; S.botZ = o.z || 0; S.drawAngle = Math.atan2(o.fwd.y, o.fwd.x); S.yaw = 0;
@@ -189491,7 +189491,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -194947,8 +194947,75 @@ function csBuild(){
    (gripOn) while the nose comes round quicker than he could steer it (spin), so he slides sideways through the turn, scrubbing a
    little speed, his back tyres marking the road (CS.skid); ease off and the grip comes back (gripOff) and he straightens. Returned as the slip
    owStep moves him by (his step along yaw + slip). Live runs only, Tipsey only (not a steered fleet vehicle), never in the air */
+/* ===== THE RACE KIT: UPGRADES (Sir, 2026-12-02: the Robot races -- "it's a way to earn upgrades not just skins"; "update it so
+   slicks unlock drifting everywhere"). A race lends Tipsey its mod for the run; a win fits it for good. Each upgrade is a real change
+   to how he drives, read where that is decided (driftAllowed for the slicks). Kept on the profile (tpProfile.upgrades, saved with it).
+   from: the race that gives it. Only the slicks are wired so far; the rest arrive with their races (build_queue rr-*). ===== */
+/* THE RIVALS: every one a Tipsey-model delivery robot in its own upgraded build, drawn by his own drawer (drawNpcRobotBody, its
+   loadout laid over the street robots' blue). race: where he is met; upgrade: what beating him fits. Sprocket first: the street
+   robot's paint with a race spoiler in his flag's place. */
+const RACE_RIVALS = {
+  sprocket: { name: "Sprocket", race: 'cone-slalom', upgrade: 'slicks', loadout: { spoiler: true } },
+};
+const RACE_UPGRADES = {
+  slicks:     { name: "Race Slicks",         from: 'cone-slalom', blurb: "Hard turns at speed drift, anywhere in town." },
+  light:      { name: "Lightweight Chassis", from: 'rr-boardwalk' },
+  steer:      { name: "Power Steering",      from: 'rr-mall' },
+  bullbar:    { name: "Bull Bar",            from: 'rr-harbor' },
+  nitro:      { name: "Nitro",               from: 'rr-airfield' },
+  hillmotor:  { name: "Hill Motor",          from: 'rr-mirador' },
+  allterrain: { name: "All-Terrain Kit",     from: 'rr-dunes' },
+  drifttune:  { name: "Drift Tune",          from: 'rr-streets' },
+  gps:        { name: "Smart GPS",           from: 'rr-duel' },
+  champion:   { name: "Champion Tune",       from: 'rr-league' },
+};
+function tpHasUpgrade(id){ return !!(typeof tpProfile !== "undefined" && tpProfile && Array.isArray(tpProfile.upgrades) && tpProfile.upgrades.includes(id)); }
+function tpGrantUpgrade(id){
+  if(!RACE_UPGRADES[id] || tpHasUpgrade(id)) return false;
+  if(!Array.isArray(tpProfile.upgrades)) tpProfile.upgrades = [];
+  tpProfile.upgrades.push(id); tpSaveProfile(); return true;
+}
+/* DRIFTING: in a race always; anywhere else once the Race Slicks are on him -- Tipsey's own wheels only (a fleet vehicle, a steered
+   one, a deck or a room keeps its own grip) */
+function driftAllowed(ow){
+  if(CS.stage === 'live') return true;
+  if(!tpHasUpgrade('slicks')) return false;
+  return !(typeof fleetCur === "function" && fleetCur()) && !ow.deck && !(typeof pocketAt === "function" && pocketAt(ow.px, ow.py));
+}
+/* THE DRIFT'S MARKS AND SMOKE, wherever he drifts (were the Cone Slalom's own, CS.skid / CS.smoke). TYRE MARKS (Sir, 2026-12-01: "it
+   shouldn't be smoke if anything its a tire mark on the road"): a dark streak behind each back wheel while he slides, a segment at a
+   time, fading over a few seconds; and the SMOKE off them ("lets do both i like the smoke you had too"). Ticked every frame; drawn live. */
+const DRIFT_FX = { skid: [], smoke: [], last: null, smokeT: 0 };
+function driftFxTick(scene, ow){
+  const F = DRIFT_FX, sk = F.skid, sm = F.smoke;
+  if(!ow || !ow.on || (!sk.length && !sm.length && !(ow.drift && ow.drift.on))) return;
+  const dtS = Math.min(scene._frameDt || 16, 40)/1000, dr = ow.drift, c = Math.cos(ow.yaw), sn = Math.sin(ow.yaw);
+  const wheels = [-1, 1].map(sd => ({ x: ow.px - c*22 - sn*sd*15, y: ow.py - sn*22 + c*sd*15 }));
+  if(dr && dr.on && Math.abs(dr.slip) > 0.15 && (ow.jumpZ || 0) < 1){
+    if(F.last) wheels.forEach((w, i) => { const a = F.last[i]; if(Math.hypot(w.x - a.x, w.y - a.y) > 6){ sk.push({ x0: a.x, y0: a.y, x1: w.x, y1: w.y, a: Math.min(1, Math.abs(dr.slip)*1.6), life: 6, l0: 6 }); F.last[i] = w; } });
+    else F.last = wheels;
+  } else F.last = null;
+  for(const m of sk) m.life -= dtS;
+  if(sk.length > 260 || (sk.length && sk[0].life <= 0)) F.skid = sk.filter(m => m.life > 0).slice(-260);
+  if(dr && dr.on && Math.abs(dr.slip) > 0.18 && (F.smokeT += dtS) > 0.045){ F.smokeT = 0;
+    for(const w of wheels) F.smoke.push({ x: w.x, y: w.y, z: 4, r: 6, life: 0.9, l0: 0.9 }); }
+  for(const q of F.smoke){ q.life -= dtS; q.z += 22*dtS; q.r += 26*dtS; }
+  if(F.smoke.length > 80 || (F.smoke.length && F.smoke[0].life <= 0)) F.smoke = F.smoke.filter(q => q.life > 0);
+}
+function driftFxQueue(scene, vq){
+  const F = DRIFT_FX;
+  /* the smoke: soft grey puffs, rising and spreading as they fade */
+  for(const p of F.smoke){ if(p.life <= 0) continue;
+    vq.push({ depth: p.x + p.y + 2, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z), a = 0.38*(p.life/p.l0);
+      g.fillStyle(0xd9d9d4, a); g.fillCircle(q.x, q.y, p.r*scene.K); g.fillStyle(0xf4f4f0, a*0.7); g.fillCircle(q.x - p.r*0.25*scene.K, q.y - p.r*0.25*scene.K, p.r*0.55*scene.K); } }); }
+  /* the marks: flat on the road, each keyed at its nearest end so all that stands on it draws after */
+  for(const m of F.skid){ if(m.life <= 0) continue;
+    vq.push({ depth: Math.min(m.x0 + m.y0, m.x1 + m.y1) - 2, fn: g => {
+      const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, nx = -dy/L*3.2, ny = dx/L*3.2, z0 = csZ(m.x0, m.y0) + 0.7, z1 = csZ(m.x1, m.y1) + 0.7;
+      scene.quadOn(g, [scene.W(m.x0 + nx, m.y0 + ny, z0), scene.W(m.x1 + nx, m.y1 + ny, z1), scene.W(m.x1 - nx, m.y1 - ny, z1), scene.W(m.x0 - nx, m.y0 - ny, z0)], 0x16171a, 0.42*m.a*Math.min(1, m.life/2)); } }); }
+}
 function csDrift(scene, ow, D, dt, err, mag){
-  if(CS.stage !== 'live' || ow.jump){ if(ow.drift) ow.drift = null; return 0; }
+  if(!driftAllowed(ow) || ow.jump){ if(ow.drift) ow.drift = null; return 0; }
   const P = CS_PLAN.drift, fr = Math.abs(ow.vel)/D.vMax, errDeg = Math.abs(err)*180/Math.PI;
   const dr = ow.drift || (ow.drift = { dir: ow.yaw, on: false, slip: 0 });
   if(mag > 0.5 && errDeg > P.errDeg && fr > P.minV && ow.vel > 0) dr.on = true;
@@ -195033,7 +195100,7 @@ function csStart(scene, drive){
                 r: { x: H.x, y: H.y, yaw: CS.hostTh || 0, via: [{ x: RV.x + 420, y: RV.y - 30 }], to: { x: RV.x, y: RV.y, yaw: RV.th }, done: false } };   // (his own way round, along the far lane: never through Tipsey)
     RV.x = H.x; RV.y = H.y; RV.th = CS.hostTh || 0; }
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
-  CS.boost = 0; CS.skid = []; CS.skidLast = null; CS.smoke = []; CS.finSpot = null; csBalesReset(); CS.conf = null; CS.finTalk = false; csSkinBack();
+  CS.boost = 0; DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = []; CS.finSpot = null; csBalesReset(); CS.conf = null; CS.finTalk = false; csSkinBack();
   CS.stage = drive ? 'lineup' : 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -195094,23 +195161,6 @@ function csTick(scene, ow){
   CS.el += Math.min(scene._frameDt || 16, 40)/1000;
   const el = CS.el;
   csRivalTick(scene, ow, Math.min(scene._frameDt || 16, 40));
-  /* TYRE MARKS where his back wheels slide (Sir, 2026-12-01: "it shouldn't be smoke if anything its a tire mark on the road"): a dark
-     streak laid behind each back wheel while he drifts, a segment at a time, fading out over a few seconds */
-  { const dtS = Math.min(scene._frameDt || 16, 40)/1000, sk = CS.skid || (CS.skid = []), dr = ow.drift;
-    const c = Math.cos(ow.yaw), sn = Math.sin(ow.yaw);
-    const wheels = [-1, 1].map(sd => ({ x: ow.px - c*22 - sn*sd*15, y: ow.py - sn*22 + c*sd*15 }));
-    if(dr && dr.on && Math.abs(dr.slip) > 0.15 && (ow.jumpZ || 0) < 1){
-      if(CS.skidLast) wheels.forEach((w, i) => { const a = CS.skidLast[i]; if(Math.hypot(w.x - a.x, w.y - a.y) > 6){ sk.push({ x0: a.x, y0: a.y, x1: w.x, y1: w.y, a: Math.min(1, Math.abs(dr.slip)*1.6), life: 6, l0: 6 }); CS.skidLast[i] = w; } });
-      else CS.skidLast = wheels;
-    } else CS.skidLast = null;
-    for(const m of sk) m.life -= dtS;
-    if(sk.length > 260 || (sk.length && sk[0].life <= 0)) CS.skid = sk.filter(m => m.life > 0).slice(-260);
-    /* ...and the tyre smoke off them as well (Sir, 2026-12-01: "lets do both i like the smoke you had too") */
-    const sm = CS.smoke || (CS.smoke = []);
-    if(dr && dr.on && Math.abs(dr.slip) > 0.18 && (CS.smokeT = (CS.smokeT || 0) + dtS) > 0.045){ CS.smokeT = 0;
-      for(const w of wheels) sm.push({ x: w.x, y: w.y, z: 4, r: 6, life: 0.9, l0: 0.9 }); }
-    for(const q of sm){ q.life -= dtS; q.z += 22*dtS; q.r += 26*dtS; }
-    if(sm.length > 80 || (sm.length && sm[0].life <= 0)) CS.smoke = sm.filter(q => q.life > 0); }
   { const dtS = Math.min(scene._frameDt || 16, 40)/1000, gr = ow.vel > 0.02 && typeof sierraSlope === "function" ? sierraSlope(ow.px, ow.py, ow.yaw) : 0;
     const want = gr < -0.02 ? Math.min(P.slope.max, -gr*P.slope.k) : 0;
     CS.boost = (CS.boost || 0) + (want - (CS.boost || 0))*Math.min(1, dtS*(want > (CS.boost || 0) ? 1.6 : 0.35)); }
@@ -195391,7 +195441,10 @@ function csCard(scene){
   if(!won && CS.fail === 'beaten'){ msg = CS_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
   if(won && RV){ sub = "You beat " + CS_RIVAL.name + (RV.done ? " by " + (RV.t - total).toFixed(1) + "s" : " to the bottom") + ": his tips for the week are yours." + (sub ? " " + sub : ""); }
   const skin = tpSkinById('cone-dodger');
-  if(won && skin && !tpProfile.owned.has('cone-dodger')){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Sprocket's tips, and the racer's paint. Claim it in your Trophy Case."; }
+  const newSkin = won && skin && !tpProfile.owned.has('cone-dodger'), newSlicks = won && tpGrantUpgrade(RACE_RIVALS.sprocket.upgrade);   // (THE RACE KIT: the win fits his upgrade)
+  if(newSkin){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Sprocket's tips, and the racer's paint. Claim it in your Trophy Case."; }
+  if(newSlicks){ msg = newSkin ? "\u{1F3C6} " + skin.displayName.toUpperCase() + " + RACE SLICKS" : "\u{1F3C1} RACE SLICKS FITTED";
+    sub = "Slicks on: hard turns at speed drift anywhere now." + (newSkin ? " Claim the paint in your Trophy Case." : ""); }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'csCard';
@@ -195432,7 +195485,7 @@ function csQueue(scene, vq){
     const H = CS_HOST, z = csZ(H.x, H.y);
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const th = CS.hostTh || 0, fwd = { x: Math.cos(th), y: Math.sin(th) };
-    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
+    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
     if(scene.mode === "freeroam" && !storiesHidden() && !CS.talk)
       vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, "racing", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: H.x, shY: H.y, sz: z }) });
     return;
@@ -195470,19 +195523,10 @@ function csQueue(scene, vq){
   const RV = CS.rival;
   if(RV && scene.visProp("cone", RV.x, RV.y, csZ(RV.x, RV.y))){
     const fwd = { x: Math.cos(RV.th), y: Math.sin(RV.th) }, moving = ((CS.stage === 'live' || CS.stage === 'finish') && !RV.done) || !!RV.moving;
-    vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z, fwd, side: { x: -fwd.y, y: fwd.x },
+    vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z, fwd, side: { x: -fwd.y, y: fwd.x },
       ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) });
   }
   csQueueFinish(scene, vq);
-  /* the drift's tyre smoke: soft grey puffs, rising and spreading as they fade (live) */
-  if(CS.smoke && CS.smoke.length) for(const p of CS.smoke){ if(p.life <= 0) continue;
-    vq.push({ depth: p.x + p.y + 2, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z), a = 0.38*(p.life/p.l0);
-      g.fillStyle(0xd9d9d4, a); g.fillCircle(q.x, q.y, p.r*scene.K); g.fillStyle(0xf4f4f0, a*0.7); g.fillCircle(q.x - p.r*0.25*scene.K, q.y - p.r*0.25*scene.K, p.r*0.55*scene.K); } }); }
-  /* the tyre marks: flat on the road, each keyed at its nearest end so all that stands on it draws after (live: they fade) */
-  if(CS.skid && CS.skid.length) for(const m of CS.skid){ if(m.life <= 0) continue;
-    vq.push({ depth: Math.min(m.x0 + m.y0, m.x1 + m.y1) - 2, fn: g => {
-      const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, nx = -dy/L*3.2, ny = dx/L*3.2, z0 = csZ(m.x0, m.y0) + 0.7, z1 = csZ(m.x1, m.y1) + 0.7;
-      scene.quadOn(g, [scene.W(m.x0 + nx, m.y0 + ny, z0), scene.W(m.x1 + nx, m.y1 + ny, z1), scene.W(m.x1 - nx, m.y1 - ny, z1), scene.W(m.x0 - nx, m.y0 - ny, z0)], 0x16171a, 0.42*m.a*Math.min(1, m.life/2)); } }); }
 }
 /* RACE KERBS (Sir, 2026-12-02: "can we put race type borders over the curb like the red and white cornering type?"): while the
    race is on, the kerb stones down both sides of the course are painted in red and white blocks, a circuit's kerbs -- round the
@@ -206694,6 +206738,7 @@ function tpLoadProfile(){
        ({dateStr: cents}) behind the slalom tip's anti-farming rule. */
     slBestMs: (raw && raw.slBestMs) || 0,
     slPaid:   (raw && raw.slPaid)   || {},
+    upgrades: (raw && Array.isArray(raw.upgrades)) ? raw.upgrades.filter(u => typeof u === "string") : [],   // the race kit's upgrades (RACE_UPGRADES)
     /* LADDER POSITION. Stored WITH the day it belongs to rather than as
        a bare number, because the reset is the whole point: a rung only
        means anything paired with its date, and a lone counter would
@@ -206787,6 +206832,7 @@ function tpSaveProfile(){
       hjBest: tpProfile.hjBest,
       slBestMs: tpProfile.slBestMs,      // slalom best — see tpLoadProfile note
       slPaid: tpProfile.slPaid,          // slalom daily payout high-water
+      upgrades: tpProfile.upgrades || [],   // the race kit's upgrades he has won (RACE_UPGRADES)
       runDay: tpProfile.runDay,          // ladder position — see tpLoadProfile note
       runIndex: tpProfile.runIndex,
       dayTipCents: tpProfile.dayTipCents,
