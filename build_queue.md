@@ -166,7 +166,7 @@ graph LR
 - [?] `wi-driftwood-lofts` Walk-in interior: Driftwood Lofts (block 2,8 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8710,26322&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-seabreeze-library` Walk-in interior: Seabreeze Library (block 2,8 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8710,26575&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-the-flats-police` Walk-in interior: The Flats Police (block 2,8 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8710,26908&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [ ] `wi-gull-loft` Walk-in interior: Gull Loft (block 2,8 edge 2) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-gull-loft` Walk-in interior: Gull Loft (block 2,8 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=8269,27478&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-seabreeze-dance` Walk-in interior: Seabreeze Dance (block 2,8 edge 2) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-kelp-ink` Walk-in interior: Kelp & Ink (block 2,8 edge 2) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-sandcastle-models` Walk-in interior: Sandcastle Models (block 2,8 edge 2) [docs/kits/walkin-shop-recipe.md]
