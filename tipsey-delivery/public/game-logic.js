@@ -9514,6 +9514,24 @@ function routeJumpObjects(scene){
     return { id: o.id, type: o.type, x: o.position.x, y: o.position.y, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), P: Object.assign({}, base, P), flare: -1e9 };
   }));
 }
+/* HE TILTS BACK UP A JUMP (Sir, 2026-12-02: "when he goes up the jump he doesnt tilt back at all when on the ramp like he should"):
+   the wedge lifted him (jumpZ) but never pitched him. On it, his nose comes up to its face's angle (by how square he rides it); off
+   the lip it follows the arc -- up as he leaves, level at the top, nose down coming in -- and on the ground it settles to level.
+   Eased, so the foot of the wedge and the landing rock him rather than snap. Positive is nose up (the drawer's pitch). */
+const JUMP_PITCH = { max: 0.5, rampMs: 70, airMs: 140, flatMs: 90, arcK: 0.85 };
+function owJumpPitch(ow, dt){
+  const J = JUMP_PITCH, j = ow.jump, r = ow._ramp;
+  let target = 0, ms = J.flatMs;
+  if(j && j.type !== 'fall'){
+    const h = Math.max(1, Math.abs(j.vel)*1000);
+    target = Math.atan2(j.vz, h)*J.arcK; ms = J.airMs;
+  } else if(r && r.P && r.P.angle){
+    target = r.P.angle*Math.PI/180 * Math.cos(ow.yaw - r.yaw); ms = J.rampMs;
+  }
+  target = Math.max(-J.max, Math.min(J.max, target));
+  ow.jumpPitch = (ow.jumpPitch || 0) + (target - (ow.jumpPitch || 0))*Math.min(1, dt/ms);
+  if(!target && Math.abs(ow.jumpPitch) < 1e-3) ow.jumpPitch = 0;
+}
 function jumpLocal(o, x, y){ const dx = x - o.x, dy = y - o.y; return { u: dx*o.cs + dy*o.sn, v: -dx*o.sn + dy*o.cs }; }
 function jumpLip(o){ return o.P.L * Math.tan(o.P.angle*Math.PI/180); }
 function owJumpTick(scene, ow, dt){
@@ -11053,7 +11071,7 @@ function owStep(scene, dt){
     ow.sfcCommit = sfcK;
   }
   if(sfcK === 'sidewalk' || sfcK === 'curb' || sfcK === 'kerb') ow._lastOff = { x:ow.px, y:ow.py };   // the last bit of pavement (or stone) he stood on
-  if(!FP.fly){ owDropTick(scene, ow, dt); if(FP.step){ ow.slopeLean = 0; ow.rampPitch = 0; ow.padJitter = 0; } else owRampFeel(scene, ow, W, dt); owJumpTick(scene, ow, dt); }
+  if(!FP.fly){ owDropTick(scene, ow, dt); if(FP.step){ ow.slopeLean = 0; ow.rampPitch = 0; ow.padJitter = 0; } else owRampFeel(scene, ow, W, dt); owJumpTick(scene, ow, dt); owJumpPitch(ow, dt); }
   else { ow.slopeLean = 0; ow.rampPitch = 0; ow.padJitter = 0; }
   /* the jolt rides on the screen centre layout() set */
   if(scene._cyBase === undefined) scene._cyBase = scene.cy;
@@ -171622,6 +171640,7 @@ class WorldScene extends Phaser.Scene {
                              : Math.atan(Phaser.Math.Clamp((_hd ? 0 : this.groundSlope(this.botS)) + (this.crossSlope || 0), -MAX_GRADE, MAX_GRADE));
       if(this.ow && this.ow.on && this.ow.dropPitch) this.pitch += this.ow.dropPitch;   // the kerb drop's nod
       if(this.ow && this.ow.on && this.ow.rampPitch) this.pitch += this.ow.rampPitch;   // down or up a crossing's slope
+      if(this.ow && this.ow.on && this.ow.jumpPitch) this.pitch += this.ow.jumpPitch;   // up a jump's wedge, and through the air off it (owJumpPitch)
     }
 
     /* camera reframe: at f=3 the worker/customer's walk-out direction
