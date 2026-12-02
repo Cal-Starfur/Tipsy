@@ -13774,6 +13774,12 @@ const XRAY = {
      (own layer, gXWay), not only while he is ghosted. xR 0 switches it
      off. */
   xR:       750,     // world units around him, kerb and ramps alike
+  /* ...AS FAR AS WHAT HIDES HIM IS TALL (Sir, 2026-12-02, behind Palmline Tower: "where is the rest of the xray from the streets that
+     are behind the building?"): a mass h tall hides the ground out to about h behind it, and the tower is 1860, so at 750 the streets
+     behind it stopped in mid-air. While he is covered the circle grows to the tallest mass over him (xrayCoverCols' top), up to xRMax,
+     eased so the kerb grows out as it does at the circle's edge; a kerb cell's first hidden-or-not answer is rationed (xRNew a frame) */
+  xRMax:    1800,
+  xRNew:    220,
   wayA:     0.5,     // gXWay layer alpha (his own ghost eases on gFade)
   curbCell: 23,      // kerb sample pitch: divides ROAD_HALF and BLOCK, so a cell IS the 22 stone
   curbA:    1,       // kerb fill alpha inside gXWay (strength is wayA, on the layer: no seams)
@@ -137999,7 +138005,7 @@ class WorldScene extends Phaser.Scene {
     const key = Math.round(bx/4) + ',' + Math.round(by/4) + ',' + Math.round(zb) + ',' + (blocks ? blocks.length : 0);
     if(this._xrayColsKey === key) return this._xrayColsVal;
     const fan = XRAY.coverFan, c = new Array(fan.length);
-    let any = false;
+    let any = false, top = 0;
     /* the march's samples on an 8-unit grid, kept between frames (moving, he asks nearly the same cells again): cleared
        when what builtHeightAt reads changes -- up a deck, in a room, the garage -- and every second anyway (a roof that
        opens as he goes under it) */
@@ -138020,12 +138026,13 @@ class WorldScene extends Phaser.Scene {
           let lo = s - XRAY.step, hi = s;
           if(lo >= XRAY.probe) while(hi - lo > 1){ const m = (lo + hi) >> 1; if(this.builtHeightAt(bx + m + u, by + m - u, blocks, lots) >= hh) hi = m; else lo = m; }
           best = Math.max(hh - zb - s, hh - zb - hi);
+          if(best >= XRAY.coverMin) top = Math.max(top, hh);
         }
       }
       c[i] = best >= XRAY.coverMin ? best : 0;
       if(c[i] > 0) any = true;
     }
-    const out = { bx, by, zb, c, any };
+    const out = { bx, by, zb, c, any, top };
     this._xrayColsKey = key; this._xrayColsVal = out;
     return out;
   }
@@ -138067,6 +138074,25 @@ class WorldScene extends Phaser.Scene {
     this._xrayInProp = true; this._xrayMode = 'only';
     try { return fn(); } finally { delete this.quadOn; delete this.edgeOn; this._xrayInProp = false; this._xrayMode = md; }
   }
+  /* A BODY THAT IS NO PROP, GHOSTED AS ONE (Sir, 2026-12-02, Sierra Vista's gate seen behind Palmline Tower: "the xray isnt showing the
+     stand and the guard and the mechanical arms"): fn() drawn as itself, and what of it is under the cover line at (x, y) -- found as a
+     prop's is (xrayPropCut, by kind) -- mirrored into the prop ghost layer in the teal, as drawProp's own wrapper does */
+  xrayBodyCut(kind, x, y, z, fn){
+    if(!(XRAY.propMax > 0) || this._xrayCap || this._xrayInProp || this._tspPainting || !this._visBlocks) return fn();
+    let zCut = this.xrayPropCut(kind, x, y);
+    if(zCut > 0 && (z || 0) >= zCut) zCut = 0;
+    if(zCut > 0 && this._inside && this._inside.displace && this.behindRoomSet(x, y)) zCut = 0;
+    if(!(zCut > 0)) return fn();
+    const qp = this.quadOn, yCut = this.W(x, y, Math.max(z || 0, zCut)).y, md = this._xrayMode;
+    const below = [{ x: -1e6, y: yCut }, { x: 1e6, y: yCut }, { x: 1e6, y: 1e6 }, { x: -1e6, y: 1e6 }];
+    this.quadOn = (gg, pts, col, aa) => {
+      qp.call(this, gg, pts, col, aa);
+      const cp = clipConvex(pts, below);
+      if(cp) qp.call(this, this.gXProp, cp, XRAY.col, XRAY.propMax);
+    };
+    this._xrayInProp = true; this._xrayCutY = yCut; this._xrayMode = 'cut';
+    try { return fn(); } finally { delete this.quadOn; this._xrayInProp = false; this._xrayCutY = null; this._xrayMode = md; }
+  }
   xrayMirror(fn){
     if(!(XRAY.propMax > 0) || this._xrayCap || this._xrayInProp) return fn();
     const qp = this.quadOn, md = this._xrayMode;
@@ -138083,6 +138109,9 @@ class WorldScene extends Phaser.Scene {
      neither does the camera's angle). */
   xrayWayUp(){
     if(!(XRAY.xR > 0) || !this._visBlocks) return;
+    { const cols = this._xrayCols, want = this.xrayA > 0 && cols && cols.any ? Math.min(XRAY.xRMax, Math.max(XRAY.xR, cols.top || 0)) : XRAY.xR;
+      const r = this._xrR || XRAY.xR;
+      this._xrR = Math.abs(want - r) < 2 ? want : r + (want - r)*(want > r ? 0.06 : 0.08); }
     this.xrayCurbs();
     this.xrayRamps();
   }
@@ -138521,7 +138550,8 @@ class WorldScene extends Phaser.Scene {
   xrayCurbs(){
     const wd = this.ow && this.ow.world;
     if(!wd || !wd.surfaceAt) return;
-    const S = XRAY.curbCell, R = XRAY.xR, R2 = R*R, bx = this.botX, by = this.botY, KZ = 8;
+    const S = XRAY.curbCell, R = this._xrR || XRAY.xR, R2 = R*R, bx = this.botX, by = this.botY, KZ = 8;
+    let budget = XRAY.xRNew;
     const cls = this._xrayCurbCache || (this._xrayCurbCache = new Map());
     const hidC = this._xrayStoneCache || (this._xrayStoneCache = new Map());
     if(cls.size > 200000){ cls.clear(); hidC.clear(); }   // a long drive; refills around him
@@ -138555,6 +138585,7 @@ class WorldScene extends Phaser.Scene {
         const k = key(ix, iy);
         let h = hidC.get(k);
         if(h === undefined){
+          if(budget-- <= 0) continue;            // asked on a later frame
           h = this.xrayCoverageAt(cx, cy, KZ, this._visBlocks, this._visLots, false) > 0;
           hidC.set(k, h);
         }
@@ -138618,8 +138649,8 @@ class WorldScene extends Phaser.Scene {
        edge. Now any ramp reaching the circle is drawn, cut to that same
        circle (the ground ellipse, through drawClip), so it sweeps in from
        both axes as the kerb does. RAMP_R: the art's own reach (PROP_EXT). */
-    const RAMP_R = 240, RG2 = (XRAY.xR + RAMP_R)*(XRAY.xR + RAMP_R), NC = 48, clip = [];
-    for(let i = 0; i < NC; i++){ const a = i/NC*Math.PI*2; clip.push(this.W(bx + Math.cos(a)*XRAY.xR, by + Math.sin(a)*XRAY.xR, 4)); }
+    const XR = this._xrR || XRAY.xR, RAMP_R = 240, RG2 = (XR + RAMP_R)*(XR + RAMP_R), NC = 48, clip = [];
+    for(let i = 0; i < NC; i++){ const a = i/NC*Math.PI*2; clip.push(this.W(bx + Math.cos(a)*XR, by + Math.sin(a)*XR, 4)); }
     for(const cr of r.curbRamps){
       const dx = cr.x - bx, dy = cr.y - by;
       if(dx*dx + dy*dy > RG2) continue;
@@ -138648,7 +138679,7 @@ class WorldScene extends Phaser.Scene {
       this.quadOn = (gg, pts, col, a) => qp.call(this, gf, pts, XRAY.col, 1);
       this._xrayInProp = true;
       /* wholly inside: no cut but the hidden squares' */
-      const inside = dx*dx + dy*dy < (XRAY.xR - RAMP_R)*(XRAY.xR - RAMP_R);
+      const inside = dx*dx + dy*dy < (XR - RAMP_R)*(XR - RAMP_R);
       const clip0 = this.drawClip;
       try { for(const [x0, x1, y0, y1] of blocks){
           let bc = [this.W(x0, y0, 4), this.W(x1, y0, 4), this.W(x1, y1, 4), this.W(x0, y1, 4)];
@@ -139890,7 +139921,7 @@ class WorldScene extends Phaser.Scene {
        faces the camera sees -- the guard looks down both lanes. */
     const ISL = 8;                                                     // the island's ground, at kerb height
     const bx = gx, by = yw;
-    bodies.push({ depth: bx + by, fn: (gg) => this.drawGuardBooth(gg, bx, by, ISL) });
+    bodies.push({ depth: bx + by, fn: (gg) => this.xrayBodyCut('svBooth', bx, by, 0, () => this.drawGuardBooth(gg, bx, by, ISL)) });   // (ghosted where a building hides it: xrayBodyCut)
     /* TWO GATES, EACH FROM THE ISLAND (Sir: "each side will have its own
        gate", "pivot from the island"). A post on the island's edge each side
        of the booth, on the old gate line, and a boom from it across that
@@ -139902,7 +139933,7 @@ class WorldScene extends Phaser.Scene {
     for(const sd of [-1, 1]){
       const key = sd < 0 ? 'w' : 'e';
       const ang = arms[key] * Math.PI * 0.45, pvx = gx + sd*POST, PZ = ISL + 104;
-      bodies.push({ depth: pvx + sd*L*0.5 + yw + 2, fn: (gg) => {
+      bodies.push({ depth: pvx + sd*L*0.5 + yw + 2, fn: (gg) => this.xrayBodyCut('svBoom', pvx + sd*L*0.5, yw, 0, () => {
         boxW(gg, pvx - 16, pvx + 16, yw - 16, yw + 16, ISL, PZ + 18, 0xf2efe6, 0xcfc9b8, 0xe6e1d4);                   // the post
         boxW(gg, pvx - 20, pvx + 20, yw - 20, yw + 20, PZ - 14, PZ + 6, 0xd9352a, 0xa82a22, 0xc2302a);                 // its motor housing
         const Qg = (pts, col) => { const P = pts.map(p => this.W(p[0], p[1], p[2])); if(onScreen(P)) this.quadOn(gg, P, col); };
@@ -139912,7 +139943,7 @@ class WorldScene extends Phaser.Scene {
           const a0 = pvx + (tipX - pvx)*t, z0 = PZ - 6 + (tipZ - PZ)*t;
           Qg([[a0, yw + 22, z0],[a0 + sd*Math.cos(ang)*40, yw + 22, z0 + Math.sin(ang)*40],[a0 + sd*Math.cos(ang)*40, yw + 22, z0 + Math.sin(ang)*40 + 12],[a0, yw + 22, z0 + 12]], 0xd9352a);
         }
-      }});
+      }) });
     }
     /* THE GUARD, out of his booth (see THE GATE, RUN): the police
        officer's hull in SECURITY_UNIFORM, running when he runs, the stop
@@ -139927,9 +139958,9 @@ class WorldScene extends Phaser.Scene {
         const tt = t || this.time.now;
         const gb = rosterBody(0x5e7a), { build, skin, hair } = gb, GU = withAid(SECURITY_UNIFORM, gb);   // (off the roster)
         const walk = mv ? walkAt(px, py) : 0;   // (legs at his pace)
-        this.drawPersonHull(gg, px, py, gz, pth, build, skin,
+        this.keyPerson(() => this.drawPersonHull(gg, px, py, gz, pth, build, skin,   // (he keeps his ghost when a building hides him, as the gate does)
           SECURITY_UNIFORM.shirt, SECURITY_UNIFORM.pants, hair, SECURITY_UNIFORM.shoe,
-          walk, mv, 0, !bth && gd.posted ? 0.92 : 0, null, GU);
+          walk, mv, 0, !bth && gd.posted ? 0.92 : 0, null, GU));
       }});
     }
   }
