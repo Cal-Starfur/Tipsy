@@ -39212,12 +39212,17 @@ walkinLife(PIC_IN.name, { keep: [[640, 770, 0, 2000]], looks: [
    with see-through vision panels and the foyer beyond them from the auditorium, a half door cut to the near wall from the foyer (doors D13)
    -- each leaf at its own side (D12), swung north into the foyer (the way out).
    Room frame a east, b south, world units: the screen doors a 510..614 in its north wall. Its zones: THE SCREEN on the west wall (b 150..650,
-   z 84..268), its stage under it (a 0..40) and the curtains drawn back either side; the front cross-aisle (a 40..149); SEVEN ROWS of seats
-   (b 160..680) facing the screen, each on its own step of the rake (9 a row), each row a run of a seat a piece (runPiece); the north aisle
-   from the doors (b 0..150: wide, so the rake's north ends hide no more than his wheels), the rear aisle behind the rake (a 583..698); THE PROJECTION BOX up on its posts over the rear aisle's south end,
-   its beam across the house to the screen */
+   z 84..268), its stage under it (a 0..40) and the curtains drawn back either side; the front cross-aisle (a 40..139); SEVEN ROWS of seats
+   (b 40..680, from the north wall) facing the screen, each on its own step of the rake (9 a row, rows 50 apart), each row a run of a seat a
+   piece (runPiece); THE AISLES ON THE RAKE'S NEAR SIDES ONLY: the rear aisle behind the rake (a 489..698, the screen doors opening into it)
+   and the south aisle (b 690..790) down to the cross-aisle. (Sir, 2026-12-02: his wheels dipped behind the back rows' north ends in a north
+   aisle. Not a sort fault -- the rake rises toward the camera, so a row east and south of someone stands nearer the eye than they do and,
+   up its steps, taller: any walkway on the rake's far side (north or west of a high row) is truly behind it. So no walkway is: the rows run
+   to the north wall, the back row ends short of the doors (their a 510..614), and the ways round are east and south of every row, where
+   nothing of the rake stands nearer than he does.) THE PROJECTION BOX up on its posts over the rear aisle's south end, clear of the rows on
+   screen, its beam across the house to the screen */
 const PCA_IN = { name: 'Seabreeze Picture House Auditorium', x0: 2420000, y0: 400000, H: 340, LH: 66,
-  ROWS: 7, R0: 160, RP: 62, RZ: 9, SB: [160, 680], SEAT: 40, SCR: [150, 650, 84, 268], STAGE: 40,
+  ROWS: 7, R0: 150, RP: 50, RZ: 9, SB: [40, 680], SEAT: 40, SCR: [150, 650, 84, 268], STAGE: 40,
   BOX: [664, 698, 668, 762, 226, 280], PORT: [664, 714, 250] };
 PCA_IN.LAB = [-330, 207, PIC_IN.BACK - PIC_IN.WALL - 790/1.3, PIC_IN.BACK - PIC_IN.WALL];   // (its north wall's inner face the foyer's south wall's far face)
 PCA_IN.ra = k => PCA_IN.R0 + PCA_IN.RP*k;                                    // a row's front (its seats' west edge), room a
@@ -39258,10 +39263,10 @@ function picScreenDoorsU(){
 /* THE AUDIENCE AT THE AFTERNOON SHOWING: four of the town in their own clothes (the street's looks, streetLook), sat in the rake facing the
    screen -- a couple in row 3, one with a tub of popcorn in row 5, one on their own near the back -- [row, seat] (the seats north to south) */
 const PCA_AUD = [
-  { id: 'aud-1', seed: 0x9b011, row: 2, seat: 5, hold: null },
-  { id: 'aud-2', seed: 0x9b012, row: 2, seat: 6, hold: 'tub' },
-  { id: 'aud-3', seed: 0x9b013, row: 4, seat: 9, hold: 'tub' },
-  { id: 'aud-4', seed: 0x9b014, row: 5, seat: 3, hold: null },
+  { id: 'aud-1', seed: 0x9b011, row: 2, seat: 8, hold: null },
+  { id: 'aud-2', seed: 0x9b012, row: 2, seat: 9, hold: 'tub' },
+  { id: 'aud-3', seed: 0x9b013, row: 4, seat: 12, hold: 'tub' },
+  { id: 'aud-4', seed: 0x9b014, row: 5, seat: 6, hold: null },
 ].map(q => Object.assign(q, { a: PCA_IN.ra(q.row) + 13, b: PCA_IN.SB[0] + PCA_IN.SEAT*(q.seat + 0.5), z: PCA_IN.rz(q.row) }));
 /* their pose (walkinLife's pose hook): sat (the seat 40 over their step), looking up at the screen, hands in the lap or one going to the tub;
    a laugh now and then (the head back), the couple turning to each other at the funny bits */
@@ -39269,7 +39274,7 @@ function pcaPose(s, m, now, P){
   const q = PCA_AUD.find(o => o.id === s.id); if(!q) return;
   const sd = s.seed & 63, w = Math.sin(now*0.0022 + sd), laugh = ((now + sd*311) % 11000) < 1400;
   P.sit = 40; P.legs = null; P.headTilt = laugh ? -0.28 + 0.06*Math.sin(now*0.03) : -0.12; P.headTurn = 0;
-  if(q.row === 2 && ((now/9000) % 1) > 0.82) P.headTurn = q.seat === 5 ? 0.5 : -0.5;                 // (the couple, to each other)
+  if(q.row === 2 && ((now/9000) % 1) > 0.82) P.headTurn = q.seat === 8 ? 0.5 : -0.5;                 // (the couple, to each other)
   if(q.hold === 'tub'){ P.lift = [0.24, 0.28 + 0.06*w]; P.bend = [1.2, 1.25]; P.hold = picHold(s).tub; return; }
   P.lift = [0.12, 0.14]; P.bend = [0.5, 0.55];
 }
@@ -39277,7 +39282,7 @@ function pcaPose(s, m, now, P){
 function pcaDrawState(s, m, now, q){ const o = PCA_AUD.find(p => p.id === s.id); if(o){ q.z = o.z; q.moving = false; q.th = Math.PI; } }
 walkinStaff(PCA_IN.name, PCA_AUD.map(q => ({ id: q.id, role: 'audience', seed: q.seed, lookFn: () => streetLook(q.seed, { adult: true, aid: 'none' }),
   posts: [[q.a, q.b, Math.PI, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: PCA_IN.x0 + q.a, y: PCA_IN.y0 + q.b, th: Math.PI, moving: false }) })));
-walkinLife(PCA_IN.name, { keep: [[0, 698, 0, 150]], looks: [], pose: pcaPose, drawState: pcaDrawState });
+walkinLife(PCA_IN.name, { keep: [[PCA_IN.ra(PCA_IN.ROWS - 1) + PCA_IN.RP - 11, 698, 0, 790], [0, 698, PCA_IN.SB[1] + 10, 790]], looks: [], pose: pcaPose, drawState: pcaDrawState });   // (the aisles, the near sides' walkways)
 /* ==================== THE FLATS FIRE STATION, WALK-IN (wi-the-flats-fire-station; the room: the LIB entry 'The Flats Fire Station Interior') ====================
    The Flats' fire station on block 1,6's EAST edge, its north end on the street corner (its front faces east, to the camera): three appliance
    bays, the crew door in the drill tower's bay. A tall civic building's walk-in is its ground-floor public room, and a fire station's is its
@@ -84244,12 +84249,13 @@ function houseCanopy(fn){
      build, in zones:
        the west wall  THE SCREEN (b 150..650, z 84..268) in its black masking, the house curtain drawn back either side in folds under a swagged
                       valance; the picture on it is its own live item (picFilm); a low stage under it (a 0..40, 22)
-       a 40..149      the front cross-aisle
-       a 149..583     THE RAKE: seven rows of red velvet seats (b 160..680) facing the screen, the front one on the floor and each after it a step
-                      of 9 up (rows at a 160 + 62k): each row three runs of a seat a piece (runPiece along b) -- its step, the seats (the
+       a 40..139      the front cross-aisle
+       a 139..489     THE RAKE: seven rows of red velvet seats (b 40..680, from the north wall) facing the screen, the front one on the floor and
+                      each after it a step of 9 up (rows at a 150 + 50k): each row three runs of a seat a piece (runPiece along b) -- its step, the seats (the
                       cushions and the arms between, the north end's standard), the backs and their caps (the south end's standard, its
                       number) -- so whoever sits in it sorts between the seat and the back (the seat kit's way, chairPieces)
-       b 0..150       the north aisle from the screen doors to the front; a 583..698 the rear aisle behind the rake
+       a 489..698     the rear aisle behind the rake, the screen doors opening into it; b 690..790 the south aisle to the front -- the aisles
+                      only on the rake's NEAR sides: rising toward the eye, a row stands nearer than anyone north or west of it, and taller
        the south-east THE PROJECTION BOX up on its four posts (z 226..280) over the rear aisle's south end, its port toward the screen; THE BEAM
                       from it across the house to the screen, a haze in stretches of 50 along a (each its own piece at the beam's south
                       edge there, a slice of the cone)
@@ -84269,13 +84275,13 @@ function houseCanopy(fn){
     const carpet = '#4a161c', carpetL = '#5a1c24', stepT = '#52181f', stepF = '#3a1016', stepS = '#300e12';
     const extW = '#1f4a5e', extT = '#e8b23a';                                                         // (the house's own walls, outside: W4)
     const [SB0, SB1] = PCA_IN.SB, SW = PCA_IN.SEAT, NR = PCA_IN.ROWS, RA = PCA_IN.ra, RZ = PCA_IN.rz, NS = Math.round((SB1 - SB0)/SW);
-    const [C0, C1, CZ0, CZ1] = PCA_IN.SCR, SA = PCA_IN.STAGE, RR = RA(NR - 1) + 51;              // (the screen; the stage's front; the rake's back)
+    const [C0, C1, CZ0, CZ1] = PCA_IN.SCR, SA = PCA_IN.STAGE, RR = RA(NR - 1) + PCA_IN.RP - 11;  // (the screen; the stage's front; the rake's back)
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
 
     /* ---- THE FLOOR: the house's dark red carpet, its aisles a shade lighter (all with the floor, under everything) ---- */
     T(0, W, 0, D, 0, carpet);
-    T(0, W, 0, SB0 - 10, 0.1, carpetL); T(SA, RA(0) - 11, 0, D, 0.1, carpetL); T(RR, W, 0, D, 0.1, carpetL); T(0, W, SB1 + 10, D, 0.1, carpetL);
+    T(SA, RA(0) - 11, 0, D, 0.1, carpetL); T(RR, W, 0, D, 0.1, carpetL); T(0, W, SB1 + 10, D, 0.1, carpetL);
     T(SA, 150, C0, C1, 0.15, 'rgba(180,214,236,.07)');                                                 // (the screen's light on the floor before it)
 
     /* ---- THE WALLS (the kit's): the north wall full height with the screen doors in it (its gap the door's, to the leaves' head); the west the
@@ -84327,7 +84333,7 @@ function houseCanopy(fn){
 
     /* ---- THE RAKE: each row's step (from the second on), then its seats, then their backs -- three runs of a seat a piece along b, the step
        keyed at its west edge, the seats a hair into the row, the backs behind the sitter (whoever sits in it, a + 13, comes between) ---- */
-    const step = k => { const a0 = RA(k) - 11, a1 = RA(k) + 51, z = RZ(k);
+    const step = k => { const a0 = RA(k) - 11, a1 = RA(k) + PCA_IN.RP - 11, z = RZ(k);
       box(a0, a1, SB0 - 10, SB1 + 10, 0, z, stepT, stepF, stepS); T(a0, a0 + 3, SB0 - 10, SB1 + 10, z + 0.1, goldD);
       F(a0 + 8, a0 + 14, z - 7, z - 4, '#ffd86a', null, 0, SB1 + 10.1);                            // its aisle light
       if(k === NR - 1){ for(let b = SB0 - 6; b <= SB1 + 6; b += 96) tube(a1 - 4, b, z, a1 - 4, b, z + 34, 1.4, goldD);   // (the rake's back: a brass rail)
@@ -84343,7 +84349,7 @@ function houseCanopy(fn){
         box(a + 28, a + 36, b0 + 1.5, b1 - 1.5, z + 26, z + 82, velL, vel, velD); box(a + 27, a + 37, b0 + 1, b1 - 1, z + 82, z + 86, walL, wal, walD); }
       box(a, a + 38, SB1, SB1 + 4, z, z + 62, walL, wal, walD); F(a + 14, a + 26, z + 40, z + 50, gold, null, 0, SB1 + 4.1); };   // the south end's standard, its brass plate
     for(let k = 0; k < NR; k++){ const a = RA(k), z = RZ(k), end = (s0, s1) => [s0 <= SB0 + 1 ? SB0 - 10 : s0, s1 >= SB1 - 1 ? SB1 + 10 : s1];
-      if(k) runPiece(items, a - 11, a + 51, SB0, SB1, k === NR - 1 ? z + 36 : z, (s0, s1) => { const [e0, e1] = end(s0, s1); return [solid(a - 11, a + 51, e0, e1, z, 'step')]; }, () => step(k),
+      if(k) runPiece(items, a - 11, a + PCA_IN.RP - 11, SB0, SB1, k === NR - 1 ? z + 36 : z, (s0, s1) => { const [e0, e1] = end(s0, s1); return [solid(a - 11, a + PCA_IN.RP - 11, e0, e1, z, 'step')]; }, () => step(k),
         { alongB: true, run: SW, extra: { a: a - 11 } });
       runPiece(items, a, a + 38, SB0, SB1, z + 62, (s0, s1) => { const [e0, e1] = end(s0, s1); return [solid(a, a + 38, e0, e1, z + 86, 'seats')]; }, () => seats(k),
         { alongB: true, run: SW, extra: { a: a + 4 } });
