@@ -32882,11 +32882,14 @@ const LC_FAMILY = (() => {
    (its z) it takes, keyed at (a, the middle line), to sort just after the last run its footprint [f0, f1] lies on -- and no further, so
    whoever stands beside the fixture past it still sorts by their own place (W28; the order audit, 2026-11-19).
    start: the runs are keyed at their stretch's START (runPiece's keyStart), not its middle -- keyed past the middle, the thing sorted half a run
-   too late, after whoever works at the fixture (Cove Locksmith's engraver over Petra's head, 2026-12-01) */
+   too late, after whoever works at the fixture (Cove Locksmith's engraver over Petra's head, 2026-12-01).
+   The z is negative when the thing is keyed past that last run (keyed at its far end, past the run's key): it is taken back to just after
+   the run, never left at its own key -- clamped at 0, it sorted at its own key, after whoever works at the fixture in front of it
+   (Seawall Deli's rye loaf over Tomek's head, 2026-12-02) */
 function lcOnZ(A0, A1, RUN, f0, f1, a, start){
   const n = Math.max(1, Math.ceil((A1 - A0)/RUN - 1e-9)); let m = -1e9;
   for(let k = 0; k < n; k++){ const s0 = A0 + (A1 - A0)*k/n, s1 = A0 + (A1 - A0)*(k + 1)/n; if(s1 > f0 && s0 < f1) m = Math.max(m, start ? s0 : (s0 + s1)/2); }
-  return Math.max(0, m - a) + 1;
+  return m - a + 1;
 }
 const LC_SHELVES = ['beans', 'retail'];
 /* the table chairs: where they stand to sit (stand, clear of the chair's solid), where they sit (at: a hair forward of its middle, so they
