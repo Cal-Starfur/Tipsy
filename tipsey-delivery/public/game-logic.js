@@ -130157,6 +130157,23 @@ function twkGrab(scene, ow, first){
 const TWK_BOARD = { openMs: 450, inMs: 750, shutMs: 450 };
 function twkDoorPt(sg, q){ const R = TWK, P = R.plan.P, fd = R.plan.fd*Math.PI/2, ch = Math.cos(fd), sh = Math.sin(fd);
   return { x: P.x + q[0]*ch - sg*q[1]*sh, y: P.y + q[0]*sh + sg*q[1]*ch }; }
+/* RUN DOWN AS THEY GO (Sir, 2026-12-02: "when the tweakers are retreating i cant run them over? i want to be able to"): walking back to the van
+   after giving up, one Tipsey drives into fast enough to knock anyone down (STREET_RIDER.knockV, as a William: not flying, not in the air off a
+   ramp) goes over backward (the fighters' knockdown, down, getup: defPose), says so, and then gets up and carries on to the van; Tipsey feels
+   the bump. Each can be knocked down again once up */
+const TWK_RUNOVER = { r: 46 };
+function twkRunOver(scene, m, now){
+  if(m.def || scene.state !== "play" || !scene.ow || !scene.ow.on || scene._inside) return false;
+  const ow = scene.ow;
+  if(!(scene.speed > STREET_RIDER.knockV) || fleetPhys().fly || (ow.jump && ow.jump.z > 40)) return false;
+  if(Math.hypot(m.x - scene.botX, m.y - scene.botY) > TWK_RUNOVER.r) return false;
+  m.th = Math.atan2(scene.botY - m.y, scene.botX - m.x); m.mv = false;   // (facing him: over backward, away from him)
+  m.def = { kind: 'run', t0: now };
+  twkSay(scene, m, typeof WILLIAM_CURSE !== "undefined" ? WILLIAM_CURSE : DEF_SAY.slip, 1600);
+  if(typeof sfxThump === "function") sfxThump(0.5);
+  const kick = scene.speed*4*(Math.random() < 0.5 ? 1 : -1); scene.tilt += kick*TILT_SENS;   // (the bump he feels: half knockDown's -- a full one could tip him, and while he is over the gang stands frozen)
+  return true;
+}
 function twkBoard(scene, now, dt){
   const R = TWK, DW = carDoorWay('tweakervan', 1.05), D = R.door, Tl = twkTail(); if(!DW || !R.plan || !Tl) return twkGangIn(scene, dt);
   if(!R.board){ const left = R.gang.filter(m => m.on);
@@ -130176,6 +130193,9 @@ function twkBoard(scene, now, dt){
   for(const r of B.roles){ const m = r.m;
     if(r.ph === 'in'){ if(r.sg && now - r.t < TWK_BOARD.shutMs) done = false; continue; }
     done = false;
+    /* (run down on his way to the van: over, down, up, then on -- TWK_RUNOVER) */
+    if(r.ph === 'walk' && TWK.stage === 'giveup') twkRunOver(scene, m, now);
+    if(m.def){ if(!r.sg) rearIn = false; m.mv = false; m.fp = defPose(m.def, now); if(now - m.def.t0 >= defLen(m.def)){ m.def = null; m.fp = null; r.via = null; } continue; }
     if(!r.sg){   // (in at the rear doors, after Tipsey: up to the doorway, a step in)
       rearIn = false;
       /* (round its corner, not along its side: a step off the tail's corner on his own side first, then up to the doors -- the doors' spot is
@@ -132025,6 +132045,7 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(!m.on && !m.run) continue;
     if(!scene.visProp("people", m.x, m.y)) continue;
     const L = m.L, x = m.x, y = m.y, th = m.th, mv = !!m.mv, rc = m.reach;
+    if(m.def && m.def.kind === 'run') m.fp = defPose(m.def, now);   // (run down: the fall plays out even while twkTick is held -- TWK_RUNOVER)
     const lz = (m.def ? defLiftZ(m.def, now) : 0) + (m.z || 0);   // (up in the air off the marbles: DEF_SLIP; or held overhead and thrown: the brawl's grab, m.z)
     const draw = (g, pose) => scene.drawPersonHull(layerFor(x, y), x, y, lz, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
       mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, rc ? 0.9 : 0, null, L.uniform, !!rc, rc ? { reach: rc } : (pose || null));   // (m.fp: a fighter's pose -- the standoff, the brawl)
