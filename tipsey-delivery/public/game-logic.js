@@ -19678,7 +19678,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics', 'Cove Pizza', 'Palmline Dry Cleaners', 'Seawall Deli', 'Seawall Chambers', 'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Seabreeze Stationers', 'Lagoon Thrift'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics', 'Cove Pizza', 'Palmline Dry Cleaners', 'Seawall Deli', 'Seawall Chambers', 'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Seabreeze Stationers', 'Lagoon Thrift', 'Surfside Yoga'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31461,6 +31461,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Sandcastle Models Interior':   { by: ['counter', 'trains', 'bench'], who: 'Maggie', say: "Not in here, mind the models. Out you go, and don't come back in." },
     'Seabreeze Stationers Interior': { by: ['counter', 'stock', 'print'], who: 'Priya', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Lagoon Thrift Interior':       { by: ['till', 'rails', 'sort'], who: 'Maureen', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Surfside Yoga Interior':       { by: ['desk', 'teacher', 'props'], who: 'Noelani', say: "Not in here, there's a class on. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -44524,6 +44525,201 @@ walkinLife(LGT_IN.name, { keep: [[0, 2000, 376, 492]], looks: [
   { id: 'window', spots: [[100, 290, Math.PI]] },
   { id: 'till', spots: [[740, 264, -Math.PI/2]] },
 ], browseNext: lgtBrowseNext, pose: lgtPose, drawState: lgtDrawState });
+/* ==================== SURFSIDE YOGA, WALK-IN (wi-surfside-yoga; the room: the LIB entry 'Surfside Yoga Interior') ====================
+   The Flats' yoga studio at the north end of block 2,8's WEST edge, Lagoon Thrift to its south, the back of Driftwood Comics to its north (its
+   front faces west, away from the camera: the street sees its back) -- warm white with a sage trim, rolled mats and a fern in its window, a
+   lotus on the fascia, the studio upstairs. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), the thrift shop's way next door (a
+   west-edge shop): the exterior unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door
+   kit's pair 80 across ('french', in the studio's cream) its middle moved in to 150 (a 110..190: the old door's frame ran past the shop's south
+   end) and the window drawn to 100 to clear it, the band cut round it; he is taken in in the doorway (glass < 0). Its walk-in is its
+   ground-floor room: the front desk and the practice floor behind it.
+   A DOOR IN THE FAR WALL: the room's door is in its WEST wall, which stands full height (walkinRoom's gapsW); from inside the door is the away
+   door's (walkinAwayDoor), whole. The window faces away too: seen from inside only, painted on the west wall at its place.
+   BIGGER INSIDE THAN OUT (W31): the room runs back east from the front into the block, north under the back of Driftwood Comics and south over
+   the thrift shop's front -- 820 x 700 on its own square at x0 2360000, what it covers drawn under it while he is inside; its west wall on the
+   west pavement line.
+   Lab frame (the shop's, a west-edge shop's: a along the frontage NORTH to south, b west, 0 the wall, negative into the block east). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the west (front) wall a 0; the door b 416..520 in it; the window b 291..403 */
+const SY_IN = { name: 'Surfside Yoga Interior', x0: 2360000, y0: 400000, WALL: 30/1.3, A0: -210, A1: -210 + 700/1.3, BACK: -30/1.3 - 820/1.3, H: 300, LH: 66,
+  DOOR: [110, 190], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [14, 100], WZ: [22, 104] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+SY_IN.rb = la => (la - SY_IN.A0)*1.3;                                        // a lab a (along the frontage) as the room's b
+const SY_PLAN = walkinDefine({ name: SY_IN.name, from: 'Surfside Yoga', x0: SY_IN.x0, y0: SY_IN.y0,
+  lab: [SY_IN.A0, SY_IN.A1, SY_IN.BACK, -SY_IN.WALL], body: [[0, 200, -276, 0]],
+  door: { a: (SY_IN.DOOR[0] + SY_IN.DOOR[1])/2, b: 0, half: (SY_IN.DOOR[1] - SY_IN.DOOR[0])/2*1.3, side: 'w', top: SY_IN.DOORZ },
+  H: SY_IN.H, LH: SY_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the west pavement, along it north to the corner, or south past the thrift shop and
+     the stationer's) */
+  street: { to: [-150, 0], routes: [[[-150, -1500], [-150, -3600]], [[-150, 1500], [-150, 3600]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[SY_IN.DOOR[0], 0], [SY_IN.DOOR[1], 0]], z: [0, SY_IN.DZ] }] });
+/* (W31: what it covers -- the back of Driftwood Comics, the thrift shop's front, the backs of the north edge's shops -- and what stands over it on
+   screen: the rest of the block) */
+POCKETS[POCKETS.length - 1].ghosts = ['Lagoon Thrift', 'Driftwood Comics', 'Cove Pizza', 'Palmline Dry Cleaners', 'Seabreeze Stationers', 'Sandcastle Models', 'Kelp & Ink',
+  'Seabreeze Dance', 'Gull Loft', 'The Flats Police', 'Seabreeze Library', 'Driftwood Lofts', 'Seawall Chambers', 'Seawall Deli', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE KAHALES, WHO KEEP IT: their own looks, set by hand (lookFn) -- the studio's sage and cream, barefoot on the floor (their shoes the colour of
+   their skin, flat). Noelani, who keeps the keys and the front desk (a silver bun, her glasses, a lilac wrap cardigan over a cream top); her
+   daughter Leilani, who teaches (a long dark ponytail, a sage tank, charcoal leggings); her son Kai, who sees to the props and the tea (dark hair
+   cut short, a sage tee, grey joggers). THE CLASS, four of the morning regulars on their mats in their own kit. The people who come in are the
+   street's own (look: 'visitor') */
+const SY_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), T = c => ({ c, dk: _pdk(c, 0.78), tank: true });
+  const bare = sk => ({ c: sk.c, dk: sk.dk });
+  const who = (build, skin, hair, shirt, pants, uniform) => ({ build, skin, hair, shirt, pants, shoe: bare(skin), uniform: Object.assign({ shoeKind: 'flat' }, uniform || null) });
+  return {
+    noelani: who(PEOPLE_BUILD[1], { c: 0xc89470, dk: 0xa47454 }, H(0xd0ccc4, 'bun'), C(0xf2ece0), C(0x5a5248), { vest: C(0x9a86b8), glasses: 0x4a3a30 }),
+    leilani: who(PEOPLE_BUILD[1], { c: 0xc08a64, dk: 0x9c6c4a }, H(0x1e1612, 'pony'), T(0x8fae9a), C(0x34343a)),
+    kai:     who(PEOPLE_BUILD[0], { c: 0xb88260, dk: 0x946446 }, H(0x1a1410, 'short'), C(0x7a9a86), C(0x8a8c90)),
+    grace:   who(PEOPLE_BUILD[1], { c: 0xf2d4bc, dk: 0xcead96 }, H(0xa8502a, 'pony'), T(0xe2745a), C(0x1e1e24)),
+    tomas:   who(PEOPLE_BUILD[0], { c: 0xdcae86, dk: 0xb88a64 }, H(0x2a1e16, 'short'), C(0x2a3a5a), C(0x3a3a40)),
+    amara:   who(PEOPLE_BUILD[1], { c: 0x7a4a30, dk: 0x5c3420 }, H(0x16100c, 'curls'), T(0x9a7ac4), C(0x4a2a4e)),
+    wen:     who(PEOPLE_BUILD[1], { c: 0xf0d2b0, dk: 0xccac8c }, H(0x16120e, 'bun'), T(0x3a8a8a), C(0x5a5e66)),
+  };
+})();
+/* THE CLASS (drawn, never stored): Leilani's sequence on SY_CYCLE, everyone on it together -- sat to settle (sat on the mat, hands on the
+   knees), arms swept up overhead, a forward fold, warrior (a wide stance, the knees bent, the arms out level), tree (the near foot drawn up to
+   the other knee, the arms overhead), sat again folding forward over the knees, then rest on their backs (pitched back, the arms by their
+   sides) -- and round again; each pose eased into the next over SY_EASE (what cannot be eased -- sitting down, lying back -- turns over at its
+   middle). Leilani, at the front facing them, does it with them, sat for their rest */
+const SY_CYCLE = 42000, SY_EASE = 1400;
+const SY_POSES = [
+  { at: 0.00, id: 'sit',     P: { sit: 9, lift: [0.3, 0.3], bend: [0.55, 0.55], headTilt: 0.15 } },
+  { at: 0.14, id: 'reach',   P: { lift: [0.1, 0.1], bend: [0.08, 0.08], armOut: [2.85, 2.85], headTilt: -0.2, legOut: [0.05, 0.05] } },
+  { at: 0.26, id: 'fold',    P: { waist: 1.2, lift: [0.25, 0.25], bend: [0.1, 0.1], headTilt: 0.3 } },
+  { at: 0.38, id: 'warrior', P: { drop: 9, legOut: [0.42, 0.42], armOut: [1.5, 1.5], lift: [0.05, 0.05], bend: [0.04, 0.04], headTurn: 0.5 } },
+  { at: 0.54, id: 'tree',    P: { legs: [[0, 0], [0.95, 1.9]], legOut: [0, 0.7], armOut: [2.9, 2.9], lift: [0.1, 0.1], bend: [0.1, 0.1], headTilt: -0.1 } },
+  { at: 0.68, id: 'sitfold', P: { sit: 9, waist: 0.75, lift: [0.9, 0.9], bend: [0.1, 0.1], headTilt: 0.25 } },
+  { at: 0.80, id: 'rest',    P: { pitch: -Math.PI/2, pitchLift: 10.5, lift: [0, 0], bend: [0.05, 0.08], armOut: [0.22, 0.2], headTilt: 0.5, noShadow: true } },
+];
+const SY_NUM = ['drop', 'waist', 'headTilt', 'headTurn'], SY_PAIR = ['lift', 'bend', 'armOut', 'legOut'];
+function syClassPose(now, sd, teacher){
+  const t = (now + (sd & 3)*140) % SY_CYCLE, u = t/SY_CYCLE;
+  let i = SY_POSES.length - 1; while(i > 0 && SY_POSES[i].at > u) i--;
+  const into = t - SY_POSES[i].at*SY_CYCLE, prev = SY_POSES[(i + SY_POSES.length - 1) % SY_POSES.length];
+  const tp = p => teacher && p.id === 'rest' ? SY_POSES[0] : p;                 // (the teacher sat for their rest, watching over them)
+  const A = tp(prev).P, B = tp(SY_POSES[i]).P, k0 = Math.min(1, into/SY_EASE), k = k0*k0*(3 - 2*k0);
+  const out = {}, src = k < 0.5 ? A : B;
+  for(const f of SY_NUM) out[f] = (A[f] || 0) + ((B[f] || 0) - (A[f] || 0))*k;
+  for(const f of SY_PAIR){ const a = A[f] || [0, 0], b = B[f] || [0, 0]; out[f] = [a[0] + (b[0] - a[0])*k, a[1] + (b[1] - a[1])*k]; }
+  for(const f of ['sit', 'pitch', 'pitchLift', 'legs', 'noShadow']) if(src[f] != null) out[f] = src[f];
+  if(out.sit != null) out.legs = null;
+  if(teacher && B === SY_POSES[0].P && k > 0.5){ out.headTilt = 0.05; out.headTurn = 0.35*Math.sin(now*0.0004); }
+  return out;
+}
+/* A VISITOR'S VISIT: they read the timetable by the cubbies, look over the shop table (a mat rolled, a water bottle, a folded tee -- one taken
+   down), pour a cup of the studio's tea, watch the class a while from the edge of the floor; what they took is paid for at the desk and goes
+   out with them; a cup of tea stays in the studio */
+const SY_SHOW = ['board', 'shop', 'tea', 'watch', 'window'];
+const SY_TAKE = { shop: ['mat', 'bottle', 'tee'], tea: ['cup'] };
+const SY_TINT = [0x8fae9a, 0xe2748c, 0x9a7ac4, 0xf2c33a, 0x3a8a8a, 0xe2745a];
+function sySeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x27d4eb2f)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a mat rolled, carried under the
+   arm along their stride; a water bottle; a folded tee before them; a cup of tea on its saucer; Kai's stack of cork blocks */
+function syHold(s){
+  if(s._syH && s._syH.v === s.visit) return s._syH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const roll = (x, f0, f1, h, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; for(const f of [f0, f1]) o.push([x + Math.cos(t)*r, f, h + Math.sin(t)*r]); } return o; };
+  const seed = sySeed(s), c = SY_TINT[(seed >>> 5) % SY_TINT.length];
+  return (s._syH = { v: s.visit,
+    /* the mat rolled, under the arm at their side along their stride: its roll, the spiral's end on the near side */
+    mat: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1] + 4;
+      hull(g, at, roll(x, f - 14, f + 14, h, 4.2), c); hull(g, at, roll(x, f + 14, f + 14.4, h, 4.2), _pdk(c, 0.8)); hull(g, at, roll(x, f + 14.4, f + 14.6, h, 1.4), _pdk(c, 0.6)); },
+    /* a water bottle in the hand: the body, the cap */
+    bottle: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0] + 1, h = at.hand[1] - 4;
+      hull(g, at, box(x - 1.8, x + 1.8, f - 1.8, f + 1.8, h, h + 13), c); hull(g, at, box(x - 1.3, x + 1.3, f - 1.3, f + 1.3, h + 13, h + 16), 0xe8e8e4); },
+    /* a folded tee before them in both hands */
+    tee: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 1;
+      hull(g, at, box(-6, 6, f - 4.5, f + 4.5, h, h + 2.6), c); hull(g, at, box(-5.6, 5.6, f + 4.5, f + 4.7, h + 0.4, h + 2.2), _pdk(c, 0.82)); },
+    /* a cup of tea on its saucer before them */
+    cup: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
+      hull(g, at, box(-3.6, 3.6, f - 3.6, f + 3.6, h, h + 0.8), 0xf4f0e6); hull(g, at, box(-2, 2, f - 2, f + 2, h + 0.8, h + 4.4), 0xf8f6f0); hull(g, at, box(-1.6, 1.6, f - 1.6, f + 1.6, h + 2, h + 3.4), 0xb89a5a); },
+    /* Kai's cork blocks, three stacked before him */
+    blocks: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
+      for(let j = 0; j < 3; j++) hull(g, at, box(-7, 7, f - 4.5, f + 4.5, h + j*3.6, h + j*3.6 + 3.4), j % 2 ? 0xc8a070 : 0xd4ae7e); } });
+}
+function syBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                                 // (paid: out with it)
+  if(m.look && SY_TAKE[m.look] && m.item && !m.got) m.got = true;                                                // (in their hands)
+  if(m.got && m.item === 'cup' && m.look !== 'tea' && m.look !== 'watch' && m.look !== 'window'){ m.got = false; m.item = null; }   // (the cup put down)
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1){ const id = ['board', 'shop', 'shop', 'tea', 'watch'][Math.floor(rnd()*5)];
+    if(look(id)){ const T = SY_TAKE[id]; m.item = T && rnd() < 0.75 ? T[Math.floor(rnd()*T.length)] : null; m.dwell = 6000 + rnd()*5000; return true; } return false; }
+  /* (a look round: the class from the edge of the floor, the window seat, the timetable, the tea) */
+  if(!m.more){ m.more = true; const ids = m.got && m.item !== 'cup' ? ['watch', 'board', 'window', 'tea'] : ['watch', 'watch', 'window', 'shop'];
+    const id = ids[Math.floor(rnd()*4)];
+    if(rnd() < 0.7 && look(id)){ const T = !m.got && SY_TAKE[id]; if(T && rnd() < 0.6) m.item = T[Math.floor(rnd()*T.length)]; m.dwell = 6000 + rnd()*6000; return true; } }
+  if(m.got && m.item !== 'cup'){ if(rnd() < 0.9 && look('till')){ m.atTill = true; m.dwell = 5000 + rnd()*3000; return true; } return leave(); }   // (bought -- or put back)
+  if(m.n <= 2 && rnd() < 0.5 && look('till')){ m.atTill = true; m.dwell = 5000 + rnd()*3000; return true; }       // (signing up for a class)
+  return leave();
+}
+/* (a mat rolled under the arm at their side; the rest before them) */
+const SY_CARRY = { lift: [0.22, 0.22], bend: [1.1, 1.15] }, SY_SIDE = { lift: [0.08, 0.12], bend: [0.25, 0.35] };
+const syCarry = it => it === 'mat' || it === 'bottle' ? SY_SIDE : SY_CARRY;
+function syPose(s, m, now, P){
+  const sd = s.seed >>> 0, w = Math.sin(now*0.004 + (sd & 63));
+  if(s.look !== 'visitor'){
+    /* the class and Leilani: the sequence, on their mats (only once there) */
+    if(s.role === 'yoga student' || s.id === 'teacher'){ if(m.work && !m.path) Object.assign(P, syClassPose(now, sd, s.id === 'teacher'), s.id === 'teacher' ? {} : { headTurn: 0 }); return; }
+    /* Noelani at the desk: hands on it, now and then writing in the book */
+    if(s.id === 'desk'){ P.lift = [0.32, 0.34]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0009 + 1) > 0.3){ const v = Math.sin(now*0.012); P.lift = [0.3, 0.36 + 0.03*v]; P.bend = [1.0, 0.85]; P.headTilt = 0.35; }
+      return; }
+    /* Kai: at the prop shelves squaring the blocks, at the tea table pouring, at the shop table folding */
+    if(s.id === 'props' && m.work && !m.path){
+      if(m.task === 0){ P.lift = [0.55, 0.55 + 0.06*w]; P.bend = [0.6, 0.6]; P.headTilt = 0.05; P.headTurn = 0; return; }
+      if(m.task === 1){ P.lift = [0.3, 0.5 + 0.06*w]; P.bend = [1.0, 0.7]; P.headTilt = 0.3; P.headTurn = 0; return; }
+      P.lift = [0.3 + 0.04*w, 0.32 - 0.04*w]; P.bend = [0.95, 0.95]; P.headTilt = 0.35; P.headTurn = 0; return; }
+    if(s.id === 'props' && m.path){ Object.assign(P, SY_CARRY); P.hold = syHold(s).blocks; return; }
+    return;
+  }
+  const H = syHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  const take = m.look && SY_TAKE[m.look];
+  if(take && !m.path && m.item && !m.got){                                                                       // (taken, once)
+    if(since < 1600){ const k = Math.sin(Math.PI*since/1600); P.lift = [0.1, 0.4 + 0.25*Math.min(1, k*1.6)]; P.bend = [0.2, 0.6]; P.headTilt = 0.3; return; }
+    Object.assign(P, syCarry(m.item)); P.hold = H[m.item]; P.headTilt = 0.2; return; }
+  if(m.got && !m.paid){ Object.assign(P, syCarry(m.item)); P.hold = H[m.item]; P.headTilt = m.look === 'watch' ? 0 : 0.2; P.headTurn = 0; return; }
+  if(m.look === 'watch' && !m.path){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.25]; P.headTurn = 0; return; }
+  if(m.look && !m.path){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.25]; P.headTilt = m.look === 'shop' ? 0.3 : 0.08; P.headTurn = 0; return; }
+}
+function syDrawState(s, m, now, q){
+  if(!m.moving) return;
+  const H = syHold(s);
+  /* (out of the door with what they paid for; what they took carried about the studio, never out of it) */
+  if(s.look === 'visitor'){ if(m.got && m.item && (m.paid || s._day !== 'leaving')) q.pose = Object.assign({ hold: H[m.item] }, syCarry(m.item)); }
+}
+/* (the class's mats: two rows of four along the floor, the two rows staggered -- each stands at the north end of their mat facing the front,
+   so lying back they lie along it) */
+const SY_MAT_A = [300, 420, 540, 660], SY_MAT_B = [[96, 232], [252, 388]];
+const syStudent = (i, who, a, row, seed) => ({ id: 'student-' + (i + 1), role: 'yoga student', seed, lookFn: () => SY_FAMILY[who], fixed: true,
+  posts: [[a, SY_MAT_B[row][0] + 10, -Math.PI/2, 0, true]] });
+walkinStaff(SY_IN.name, [
+  { id: 'desk', role: 'receptionist', seed: 0x5f101, lookFn: () => SY_FAMILY.noelani, fixed: true, keys: true, posts: [[66, 205, 0, 9000, true]] },
+  { id: 'teacher', role: 'yoga teacher', seed: 0x5f102, lookFn: () => SY_FAMILY.leilani, fixed: true, posts: [[480, 58, Math.PI/2, 0, true]] },
+  { id: 'props', role: 'studio assistant', seed: 0x5f103, lookFn: () => SY_FAMILY.kai, posts: [[210, 74, -Math.PI/2, 9000, true], [680, 616, Math.PI/2, 9000, true], [320, 662, -Math.PI/2, 7000, true]] },
+  syStudent(0, 'grace', SY_MAT_A[0], 0, 0x5f104), syStudent(1, 'tomas', SY_MAT_A[2], 0, 0x5f105), syStudent(2, 'amara', SY_MAT_A[1], 1, 0x5f106), syStudent(3, 'wen', SY_MAT_A[3], 1, 0x5f107),
+  { id: 'visitor-1', role: 'visitor', seed: 0x5f111, look: 'visitor', life: 'browse', only: SY_SHOW },
+  { id: 'visitor-2', role: 'visitor', seed: 0x5f112, look: 'visitor', life: 'browse', only: SY_SHOW },
+]);
+/* (kept: the door's lane, door to east wall, and the practice floor -- no one stops in them, nor on the drop's mat) */
+walkinLife(SY_IN.name, { keep: [[0, 2000, 409, 527], [236, 760, 74, 400]], looks: [
+  { id: 'board', spots: [[80, 600, Math.PI]] },
+  { id: 'shop', spots: [[300, 554, Math.PI/2], [350, 554, Math.PI/2]] },
+  { id: 'tea', spots: [[628, 612, Math.PI/2]] },
+  { id: 'watch', spots: [[196, 330, 0], [196, 372, 0]] },
+  { id: 'window', spots: [[96, 350, Math.PI]] },
+  { id: 'till', spots: [[90, 306, -Math.PI/2], [158, 306, -Math.PI/2]] },
+], browseNext: syBrowseNext, pose: syPose, drawState: syDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -95832,6 +96028,338 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE SURFSIDE YOGA: THE STUDIO (SY_IN; the walk-in kit's walls, walkinRoom, its door in the west wall -- the studio's own front).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the west (far)   THE RETAIL SHELF (b 40..210): rolled mats, water bottles, candles and folded tees; THE WINDOW from inside (b 291..403)
+                        over the WINDOW SEAT, its cushions; THE SHOE CUBBIES (b 548..690) under the TIMETABLE
+       the north-west   a fiddle-leaf fig; THE FRONT DESK (a 40..200, b 236..280, 92): sage panels under a pale oak top; on it, each its own
+                        piece: the booking tablet on its stand (its screen to Noelani), a bowl of sea glass, an orchid. Noelani behind it
+       the north        THE PROP CUBBIES (a 180..400): bolsters, cork blocks and straps, folded blankets, mats rolled on top; THE ALTAR (a 430..530):
+                        a low teak table under the painted sunrise, on it, each its own piece, a singing bowl on its cushion, three candles, an
+                        incense holder, a salt lamp; THE ROPE WALL (a 590..800): two rails, the ropes looped from their hooks
+       the middle       THE PRACTICE FLOOR: two rows of four mats, staggered (the class on four of them); the teacher's mat at the front
+       the east (near)  THE BLANKET CHEST (b 100..360), low against the near wall, blankets folded on its lid
+       the south        THE SHOE BENCH (a 60..200) against the south wall; THE SHOP TABLE (a 250..390, b 582..630, 74): on it, each its own
+                        piece, a basket of rolled mats, a stack of tees, water bottles, cork blocks and a strap; THE TEA TABLE (a 600..760,
+                        b 646..692, 80): on it, each its own piece, the hot water urn, a teapot and cups, honey and the tea tins; a snake plant
+       open floor      (the delivery drop's, 6a)
+       b 416..520       the door's lane, door to east wall, clear
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece (lcOnZ, keyed as its runs) */
+  name:'Surfside Yoga Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 700,
+  head:'Inside Surfside Yoga: a practice floor of mats, a teak altar under a painted sunrise, a rope wall, prop cubbies, a front desk, a tea table',
+  tags:['interior','pocket','yoga studio','studio','yoga mats','bolsters','blocks','rope wall','altar','singing bowl','shoe cubbies','tea','front desk'],
+  desc:'The Flats\' yoga studio, inside: pale maple boards, warm white walls over a sage dado; two rows of mats on the practice floor and the class on them going through Leilani\'s sequence; a low teak altar with a singing bowl, candles and a salt lamp under a sunrise painted on the north wall; a rope wall; cubbies of bolsters, blocks, straps and blankets; a front desk; shoe cubbies by the door under the timetable; a shop table of mats, tees and bottles; and a tea table with an urn and cups.',
+  draw(p){
+    const pl = (typeof SY_PLAN !== 'undefined' && SY_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 700, H = SY_IN.H, LH = SY_IN.LH, DZ = SY_IN.DOORZ;
+    const door = (pl && pl.door) || { side: 'w', at: 468, half: 52 };
+    const cream = '#f6f1e8', creamD = '#e6dfd2', sage = '#8fae9a', sageL = '#a8c4b0', sageD = '#6e8e7a', trim = '#4a8a7a', trimD = '#3a6e62';
+    const oak = '#d8b888', oakL = '#e6caa0', oakD = '#b8986a', teak = '#8a5a34', teakL = '#a06c40', teakD = '#6a4426', cork = '#c8a070', corkL = '#d8b484', corkD = '#a8804e';
+    const steel = '#c4c9ce', steelD = '#8a9096', steelL = '#dde0e3', brass = '#c9a24a', china = '#f4f0e6', wick = '#c49a5a', wickL = '#d8b070', wickD = '#a8804a';
+    const MAT = ['#8fae9a', '#e2748c', '#9a7ac4', '#f2c33a', '#3a8a8a', '#4a7ac4', '#e2745a', '#6a6e74'];
+    const extW = '#f2ede4', extT = '#4a8a7a';                                                             // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    const wordS = (txt, a, b0, b1, z0, z1, col, maxPx) => {          // blockWordIn on a wall facing +a (reading toward -b)
+      txt = String(txt).toUpperCase();
+      let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7);
+      if(maxPx) px = Math.min(px, maxPx);
+      if(px*K < 0.7) return;
+      const pz = px/ZSCALE, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2, zTop = (z0 + z1)/2 + 3.5*pz;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i]))
+        S(a, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col);
+    };
+    /* a cone's frustum (Lagoon Thrift's: a lamp's shade, a bowl): its outline round, its lid if asked */
+    const frust = (a, b, z0, z1, r0, r1, col, lid) => { const pts = [];
+      for(let k = 0; k < 24; k++){ const t = k/24*Math.PI*2; pts.push(P(a + Math.cos(t)*r0, b + Math.sin(t)*r0, z0), P(a + Math.cos(t)*r1, b + Math.sin(t)*r1, z1)); }
+      pts.sort((p, q) => p.x - q.x || p.y - q.y); const cr = (o, u, v) => (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x), lo = [], hi = [];
+      for(const q of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for(let i = pts.length - 1; i >= 0; i--){ const q = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+      lo.pop(); hi.pop(); poly(lo.concat(hi), col, shade(col, 0.72), 1);
+      if(lid) plateCircle(a, b, z1, r1, lid, shade(lid, 0.8), 1); };
+    /* a mat ROLLED, lying along b (its end, a disc with the spiral, on its south face) / standing up (a cylinder, its spiral on top) */
+    const rollB = (a, b0, b1, z, r, c) => { const pts = [];
+      for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; for(const b of [b0, b1]) pts.push(P(a + Math.cos(t)*r, b, z + r + Math.sin(t)*r)); }
+      pts.sort((p, q) => p.x - q.x || p.y - q.y); const cr = (o, u, v) => (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x), lo = [], hi = [];
+      for(const q of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for(let i = pts.length - 1; i >= 0; i--){ const q = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+      lo.pop(); hi.pop(); poly(lo.concat(hi), c, shade(c, 0.7), 0.8);
+      const end = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; end.push(P(a + Math.cos(t)*r, b1 + 0.05, z + r + Math.sin(t)*r)); } poly(end, shade(c, 0.86), shade(c, 0.66), 0.6);
+      const sp = []; for(let k = 0; k <= 24; k++){ const t = k/24*Math.PI*4, rr = r*0.85*(k/24); sp.push(P(a + Math.cos(t)*rr, b1 + 0.1, z + r + Math.sin(t)*rr)); } poly(sp, null, shade(c, 0.6), 0.6); };
+    const rollUp = (a, b, z, h, r, c) => { cyl(a, b, z, z + h, r, c, shade(c, 1.08)); const sp = []; for(let k = 0; k <= 20; k++){ const t = k/20*Math.PI*4, rr = r*0.85*(k/20); sp.push(P(a + Math.cos(t)*rr, b + Math.sin(t)*rr, z + h + 0.05)); } poly(sp, null, shade(c, 0.66), 0.6); };
+
+    /* ---- THE FLOOR: pale maple boards running east-west, their joints staggered; the mats on the practice floor (each a thin pad: its top, its
+       south and east edges; a folded blanket at the head of the class's, a pair of cork blocks beside); the teacher's mat; the doormat and
+       threshold ---- */
+    T(0, W, 0, D, 0, '#e2caa0');
+    for(let b = 0, j = 0; b < D; b += 16, j++){ T(0, W, b + 15.5, b + 16, 0.05, '#c8ae84'); if(j % 4 === 2) T(0, W, b + 2, b + 14, 0.03, '#e8d2aa');
+      for(let a = (j*151) % 180; a < W; a += 180) T(a - 0.4, a + 0.4, b, b + 15.5, 0.06, '#c8ae84'); }
+    const mat = (a, b0, b1, c, w) => { const h = (w || 46)/2; box(a - h, a + h, b0, b1, 0, 0.9, c, shade(c, 0.8), shade(c, 0.88)); T(a - h + 2, a + h - 2, b0 + 2, b0 + 3, 0.95, shade(c, 1.12)); };
+    const taken = { '300,0': 1, '540,0': 1, '420,1': 1, '660,1': 1 };
+    SY_MAT_A.forEach((a, i) => SY_MAT_B.forEach(([b0, b1], r) => { mat(a, b0, b1, MAT[(i*3 + r*5) % MAT.length]);
+      if(taken[a + ',' + r]){ box(a - 11, a + 11, b1 - 28, b1 - 6, 0.9, 2.6, '#f4ece0', '#dcd2c2', '#e8decc'); box(a + 27, a + 37, b1 - 30, b1 - 14, 0, 6, corkL, cork, corkD); box(a + 27, a + 37, b1 - 12, b1 + 4, 0, 6, corkL, cork, corkD); } }));
+    mat(480, 38, 118, '#4a8a7a', 52);
+    T(4, 60, door.at - 44, door.at + 44, 0.4, '#8a7a66'); T(8, 56, door.at - 40, door.at + 40, 0.45, '#a8987e');
+    T(-40, 8, door.at - door.half - 6, door.at + door.half + 6, 0.55, '#d8d0c0');
+    T(-4, 0, door.at - door.half, door.at + door.half, 0.6, trimD);
+
+    /* ---- THE WALLS (the kit's): the west wall stands full height with the door in it (gapsW, the door's own) ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        /* warm white over a sage dado, an oak rail; a timber skirting; a sage frieze under the ceiling */
+        F(-30, W + 30, 0, H, cream, null, 0, 0); F(-30, W + 30, 0, 70, sage, null, 0, 0.1); F(-30, W + 30, 70, 74, oak, null, 0, 0.15); F(-30, W + 30, 0, 7, teakD, null, 0, 0.2);
+        F(-30, W + 30, H - 12, H, sage, null, 0, 0.25);
+        /* THE STUDIO'S NAME over the prop cubbies: a lotus in sage, the name under it */
+        { const m = 290; poly([P(m, 0.3, 236), P(m + 6, 0.3, 222), P(m, 0.3, 210), P(m - 6, 0.3, 222)], sageD);
+          poly([P(m - 20, 0.3, 226), P(m - 6, 0.3, 222), P(m, 0.3, 210), P(m - 13, 0.3, 214)], sage); poly([P(m + 20, 0.3, 226), P(m + 6, 0.3, 222), P(m, 0.3, 210), P(m + 13, 0.3, 214)], sage);
+          blockWordIn('SURFSIDE YOGA', 196, 384, 186, 202, 0.35, trimD, null, 2.2); }
+        /* THE SUNRISE painted over the altar: the sun's rings, its rays, the sea's bands under it */
+        { const ca = 480, cz = 150;
+          for(const [r, c] of [[78, '#f8e4c4'], [62, '#f6d4a0'], [46, '#f2b878'], [32, '#ec9a5a']]){ const pts = []; for(let k = 0; k <= 24; k++){ const t = Math.PI*k/24; pts.push(P(ca + Math.cos(t)*r, 0.3, cz + Math.sin(t)*r*ZSCALE*0.62)); } poly(pts, c); }
+          for(let k = 0; k < 7; k++){ const t = Math.PI*(k + 0.5)/7; poly([P(ca + Math.cos(t)*86, 0.32, cz + Math.sin(t)*86*ZSCALE*0.62), P(ca + Math.cos(t - 0.05)*104, 0.32, cz + Math.sin(t - 0.05)*104*ZSCALE*0.62), P(ca + Math.cos(t + 0.05)*104, 0.32, cz + Math.sin(t + 0.05)*104*ZSCALE*0.62)], '#f2c48a'); }
+          for(const [z0, z1, c] of [[cz - 12, cz, '#7ab4b4'], [cz - 26, cz - 12, '#5a9aa4'], [cz - 42, cz - 26, '#4a8a94']]) F(ca - 96, ca + 96, z0, z1, c, null, 0, 0.32);
+          for(let k = 0; k < 5; k++) F(ca - 84 + k*38, ca - 62 + k*38, cz - 8, cz - 6, '#d8ecec', null, 0, 0.34); }
+        /* THE ROPE WALL's two rails and their hooks (the ropes are its piece) */
+        for(const z of [64, 196]){ F(588, 802, z, z + 8, oakD, null, 0, 0.3); F(588, 802, z + 6, z + 8, oak, null, 0, 0.32); }
+        /* a speaker high in the corner, BREATHE over the rope wall */
+        F(608, 784, 236, 252, sage, null, 0, 0.3); blockWordIn('BREATHE', 616, 776, 239, 249, 0.35, cream, null, 2);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(cream, 0.95)); S(0.1, -30, D + 30, 0, 70, shade(sage, 0.94)); S(0.15, -30, D + 30, 70, 74, shade(oak, 0.92)); S(0.2, -30, D + 30, 0, 7, shade(teakD, 0.92));
+        S(0.25, -30, D + 30, H - 12, H, shade(sage, 0.92));
+        /* the door's surround (sage) */
+        S(0.35, door.at - door.half - 9, door.at - door.half, 0, DZ + 9, trim); S(0.35, door.at + door.half, door.at + door.half + 9, 0, DZ + 9, trim);
+        S(0.35, door.at - door.half - 9, door.at + door.half + 9, DZ, DZ + 9, trim);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 14..100, z 22..104 x1.95): its sage frame, the glass with the street's light,
+           two mullions */
+        { const w0 = SY_IN.rb(SY_IN.WIN[0]), w1 = SY_IN.rb(SY_IN.WIN[1]), z0 = SY_IN.WZ[0]*1.95, z1 = SY_IN.WZ[1]*1.95;
+          S(0.4, w0 - 7, w1 + 7, z0 - 2, z1 + 7, trim); S(0.45, w0, w1, z0, z1, '#c8d8d4'); S(0.5, w0 + 6, w0 + (w1 - w0)*0.32, z0 + 20, z1 - 20, '#dae8e4');
+          for(let k = 1; k < 3; k++){ const m = w0 + (w1 - w0)*k/3; S(0.55, m - 2.5, m + 2.5, z0, z1, trim); } }
+        /* THE TIMETABLE over the cubbies: a sage board, the days across, the classes in their slots */
+        { const b0 = 552, b1 = 688, z0 = 132, z1 = 236; S(0.4, b0, b1, z0, z1, trimD); S(0.45, b0 + 3, b1 - 3, z0 + 3, z1 - 3, cream);
+          wordS('TIMETABLE', 0.5, b0 + 14, b1 - 14, z1 - 22, z1 - 8, trimD, 1.6);
+          for(let d = 0; d < 5; d++) for(let r = 0; r < 4; r++){ const c = MAT[(d*2 + r*3) % MAT.length], bb = b1 - 10 - (d + 1)*24;
+            if(hsh(d*7 + r) < 0.8) S(0.5, bb + 2, bb + 21, z0 + 10 + r*20, z0 + 26 + r*20, c); } }
+        /* SHOES OFF by the cubbies, PLEASE */
+        S(0.4, 552, 688, 108, 124, sage); wordS('SHOES OFF PLEASE', 0.5, 560, 680, 110, 122, cream, 1.4);
+      },
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e0d2' });
+
+    /* ---- THE RETAIL SHELF on the west wall (a 0..34, b 40..210, 170): a sage back board, its north side; four shelves bottom up -- rolled mats
+       standing, water bottles, candles in jars, folded tees -- its south side, the cornice. A run of pieces along b keyed at each stretch's north
+       end (against the wall) ---- */
+    { const B0 = 40, B1 = 210, zT = 170;
+      runPiece(items, 0, 34, B0, B1, zT, (s0, s1) => [solid(0, 34, s0, s1, zT, 'retail shelf')], () => {
+        box(0, 4, B0, B1, 0, 164, sageL, sage, sageD);
+        box(4, 32, B0, B0 + 3, 0, 164, oakL, oak, oakD);
+        box(4, 32, B0 + 3, B1 - 3, 0, 6, oakL, oak, oakD);
+        for(let r = 0; r < 4; r++){ const z = 6 + r*40;
+          if(r) box(4, 32, B0 + 3, B1 - 3, z - 3, z, oakL, oak, oakD);
+          if(r === 0) for(let b = B0 + 12, i = 0; b < B1 - 8; b += 13, i++) rollUp(18, b, z, 30, 5.6, MAT[i % MAT.length]);
+          else if(r === 1) for(let b = B0 + 10, i = 0; b < B1 - 6; b += 9, i++){ const c = MAT[(i*3 + 1) % MAT.length]; cyl(18, b, z, z + 16, 3.2, c, shade(c, 1.1)); cyl(18, b, z + 16, z + 19, 2.2, steelL, steelL); }
+          else if(r === 2) for(let b = B0 + 12, i = 0; b < B1 - 8; b += 14, i++){ cyl(18, b, z, z + 12, 5, 'rgba(220,230,226,.7)', '#f4f0e6'); cyl(18, b, z + 1, z + 9, 4.2, ['#f2e6c8', '#e8c8d0', '#d0e0d4'][i % 3], ['#f6ecd4', '#eed4da', '#dceae0'][i % 3]); }
+          else for(let b = B0 + 8, i = 0; b + 24 < B1 - 4; b += 30, i++) for(let j = 0; j < 4; j++){ const c = MAT[(i*2 + j) % MAT.length], zz = z + j*4.2; box(6 + (j % 2), 30 - (j % 2), b, b + 24, zz, zz + 4, shade(c, 1.1), c, shade(c, 0.84)); } }
+        box(4, 32, B1 - 3, B1, 0, 164, oakL, oak, oakD);
+        box(0, 34, B0, B1, 164, zT, sageL, sage, sageD);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE WINDOW SEAT under the window (a 0..40, b 296..398, 44): an oak box, a sage cushion along it, two cushions against the wall. A run
+       of pieces along b keyed at each stretch's north end ---- */
+    { const B0 = 296, B1 = 398, zT = 62;
+      runPiece(items, 0, 40, B0, B1, zT, (s0, s1) => [solid(0, 40, s0, s1, 40, 'window seat')], () => {
+        box(0, 40, B0, B1, 0, 32, oakL, oak, oakD);
+        box(1, 39, B0 + 1, B1 - 1, 32, 40, sageL, sage, sageD);
+        for(const [mb, c] of [[B0 + 22, '#e2748c'], [B1 - 22, '#f2c33a']]) box(2, 12, mb - 14, mb + 14, 40, 62, shade(c, 1.1), c, shade(c, 0.84));
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE SHOE CUBBIES on the west wall (a 0..34, b 548..690, 96): a white unit, row by row bottom up -- the shelf, then north to south each
+       cell's divider and what is in it (sandals, sneakers, a pair of flats, a bag) -- the last divider, the top. A run of pieces along b keyed at
+       each stretch's north end ---- */
+    { const B0 = 548, B1 = 690, zT = 96, wh = '#f4f2ec', whD = '#d8d4ca', whS = '#e6e2d8';
+      runPiece(items, 0, 34, B0, B1, zT, (s0, s1) => [solid(0, 34, s0, s1, zT, 'shoe cubbies')], () => {
+        box(0, 3, B0, B1, 0, 92, whS, whS, whD);
+        const N = 5, cw = (B1 - B0)/N;
+        for(let r = 0; r < 3; r++){ const z = r*30;
+          box(3, 34, B0, B1, z, z + 3, wh, whS, whD);
+          for(let c = 0; c < N; c++){ const b0 = B0 + c*cw; box(3, 34, b0, b0 + 2, z + 3, z + 30, wh, whS, whD);
+            const k = hsh(r*13 + c*7), col = MAT[Math.floor(hsh(r*5 + c*11 + 2)*MAT.length)];
+            if(k < 0.25) continue;
+            if(k < 0.5){ for(const o of [6, 14]) { box(8, 30, b0 + o, b0 + o + 6, z + 3, z + 4.2, '#5a3a2a', '#4a2e20', '#3e2418'); box(14, 28, b0 + o + 0.6, b0 + o + 5.4, z + 4.2, z + 5.2, col, shade(col, 0.8), shade(col, 0.9)); } }
+            else if(k < 0.8){ for(const o of [5, 14]){ box(8, 30, b0 + o, b0 + o + 7, z + 3, z + 5, '#f4f2ec', '#dcd8ce', '#e8e4da'); box(10, 29, b0 + o + 0.5, b0 + o + 6.5, z + 5, z + 10, col, shade(col, 0.8), shade(col, 0.9)); T(13, 20, b0 + o + 1.5, b0 + o + 5.5, z + 10.05, shade(col, 0.6)); } }
+            else { box(8, 30, b0 + 5, b0 + cw - 5, z + 3, z + 22, shade(col, 1.1), col, shade(col, 0.84)); tube(19, b0 + 8, z + 22, 19, b0 + cw - 8, z + 22, 0.8, shade(col, 0.6)); } }
+          box(3, 34, B1 - 2, B1, z + 3, z + 30, wh, whS, whD); }
+        box(0, 34, B0, B1, 90, zT, wh, whS, whD);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- A FIDDLE-LEAF FIG in a woven basket in the north-west corner ---- */
+    items.push({ a: 110, b: 34, z: 0, solids: [{ name: 'plant', c: [110, 32], r: 20, h: 170 }], draw: () => {
+      kitPlanter(110 - 18, 110 + 18, 32 - 18, 32 + 18, 0, 34, { kind: 'pot', mat: 'timber', col: wick, plant: 'leafy', top: 168, spread: 30, leafR: 9, leaf: '#3f6f42' }); } });   // (the shared planter, a room plant: kitPlanter)
+
+    /* ---- THE PROP CUBBIES on the north wall (a 180..400, b 0..44, 156): a sage plinth, the back; four bays -- bottom row bolsters lying along b,
+       then cork blocks stacked and straps coiled, then folded blankets; on top, mats rolled lying along b; each bay's west divider then what is in
+       it, the last divider, the top. In runs keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 180, A1 = 400, zT = 156, NB = 4, bw = (A1 - A0)/NB;
+      runPiece(items, A0, A1, 0, 44, zT, (s0, s1) => [solid(s0, s1, 0, 44, zT, 'prop cubbies')], () => {
+        box(A0, A1, 0, 44, 0, 6, sageL, sage, sageD);
+        box(A0, A1, 0, 3, 6, 134, oakD, oakD, oakD);
+        for(let r = 0; r < 3; r++){ const z = 6 + r*42;
+          if(r) box(A0, A1, 3, 44, z - 3, z, oakL, oak, oakD);
+          for(let k = 0; k < NB; k++){ const a0 = A0 + k*bw; box(a0, a0 + 3, 3, 44, z, z + 39, oakL, oak, oakD);
+            if(r === 0) for(const [o, c] of [[14, MAT[k*2 % MAT.length]], [36, MAT[(k*2 + 3) % MAT.length]]]) rollB(a0 + o, 4, 43, z, 10, c);
+            else if(r === 1){ for(let j = 0; j < 4; j++) box(a0 + 6, a0 + 26, 8, 40, z + j*6, z + j*6 + 5.6, corkL, cork, corkD);
+              for(const [o, c] of [[38, '#4a7ac4'], [44, '#e2745a']]) { cyl(a0 + o - 3, 30, z, z + 9, 5.6, c, shade(c, 1.1)); plateCircle(a0 + o - 3, 30, z + 9.05, 2, shade(c, 0.7), null, 0); } }
+            else for(let j = 0; j < 5; j++){ const c = j % 2 ? '#f2e8d8' : MAT[(k + j) % MAT.length], zz = z + j*6.4; box(a0 + 6 + (j % 2), a0 + bw - 4 - (j % 2), 6, 42, zz, zz + 6, shade(c, 1.08), c, shade(c, 0.86));
+              F(a0 + 7, a0 + bw - 5, zz + 2, zz + 3, shade(c, 0.7), null, 0, 42.05); } }
+          box(A1 - 3, A1, 3, 44, z, z + 39, oakL, oak, oakD); }
+        box(A0 - 1, A1 + 1, 0, 45, 129, 134, oakL, oak, oakD);
+        for(let k = 0; k < 9; k++) rollB(A0 + 14 + k*23.4, 6, 40, 134, 10.5, MAT[(k*5 + 2) % MAT.length]);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE ALTAR on the north wall (a 430..530, b 4..34, 30): a low teak table on four short legs (the far legs, the shelf, the near legs, the
+       top); in runs keyed at each stretch's start; on it, each its own piece (lcOnZ start, keyed as its runs): a singing bowl on its cushion with
+       its striker, three pillar candles, an incense holder and its wisp, a salt lamp ---- */
+    { const A0 = 430, A1 = 530, B0 = 4, B1 = 34, zT = 30, RUN = 50;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'altar')], () => {
+        for(const la of [A0 + 3, A1 - 9]) box(la, la + 6, B0 + 2, B0 + 8, 0, zT - 5, teakL, teak, teakD);
+        box(A0 + 8, A1 - 8, B0 + 8, B1 - 8, 6, 9, teakL, teak, teakD);
+        for(const la of [A0 + 3, A1 - 9]) box(la, la + 6, B1 - 8, B1 - 2, 0, zT - 5, teakL, teak, teakD);
+        box(A0, A1, B0, B1, zT - 5, zT, teakL, teak, teakD);
+      }, { pad: 5, keyStart: true, run: RUN });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: B1, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa, true), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the salt lamp at the west end: its wooden foot, the pink rock glowing */
+      on(444, [436, 452, 10, 30, zT + 22], () => { box(437, 451, 12, 28, zT, zT + 3, teakL, teak, teakD); frust(444, 20, zT + 3, zT + 13, 7, 6, '#f2a88a'); frust(444, 20, zT + 13, zT + 21, 6, 2.5, '#f6b898'); });
+      /* three pillar candles, far to near, each its flame */
+      on(466, [456, 478, 8, 32, zT + 24], () => { for(const [ca, cb, h] of [[462, 14, 18], [472, 18, 12], [462, 26, 8]]){ cyl(ca, cb, zT, zT + h, 3.4, '#f6f0e2', '#fbf8f0'); tube(ca, cb, zT + h, ca, cb, zT + h + 1.4, 0.3, '#2a2a2a'); ball(ca, cb, zT + h + 3, 1.3, '#f6c45a', '#fff2c0'); } });
+      /* the singing bowl on its red cushion, the striker leaning on it */
+      on(496, [484, 510, 8, 32, zT + 16], () => { cyl(496, 20, zT, zT + 4, 10, '#b83a3a', '#c84a48'); frust(496, 20, zT + 4, zT + 13, 6, 10, '#b8903a', '#d0b060'); tube(506, 24, zT + 4, 512, 28, zT, 1, teakD); });
+      /* the incense holder, a stick in it and its smoke */
+      on(520, [514, 528, 12, 28, zT + 30], () => { box(515, 527, 17, 23, zT, zT + 2, teakL, teak, teakD); tube(518, 20, zT + 2, 523, 20, zT + 20, 0.4, '#6a3a2a');
+        poly([P(523, 20, zT + 20), P(521, 20, zT + 24), P(524, 20, zT + 27), P(522, 20, zT + 30)], null, 'rgba(220,220,220,.5)', 0.8); });
+    }
+
+    /* ---- THE ROPE WALL on the north wall (a 590..800, b 0..12, 230): four stations, each two pairs of hooks on the rails (z 64 and 196) and the
+       ropes looped from them -- the upper rope hung down to a loop at 120 with its padded belt, the lower rope's loop near the floor. In runs keyed at
+       each stretch's start ---- */
+    { const A0 = 590, A1 = 800, zT = 206;
+      runPiece(items, A0, A1, 0, 12, zT, (s0, s1) => [solid(s0, s1, 0, 12, 40, 'rope wall')], () => {
+        for(let k = 0; k < 4; k++){ const ca = A0 + 26 + k*52, rope = '#e8dcc0', ropeD = '#c8b898';
+          for(const z of [200, 68]) for(const o of [-10, 10]){ box(ca + o - 2, ca + o + 2, 0, 7, z - 1, z + 3, steelL, steel, steelD); }
+          for(const o of [-10, 10]) tube(ca + o, 6, 199, ca + o*0.3, 9, 124, 1.3, rope);
+          box(ca - 6, ca + 6, 7, 11, 116, 126, '#3a3a40', '#2e2e34', '#222226');
+          for(const o of [-10, 10]) tube(ca + o, 6, 67, ca + o*0.4, 10, 24, 1.3, ropeD);
+          tube(ca - 4, 10, 24, ca + 4, 10, 24, 1.3, ropeD); }
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE BLANKET CHEST low against the east wall (a 776..812, b 100..360, 46): a teak chest, its lid; on it blankets folded in stacks (cream,
+       striped). A run of pieces along b keyed down each stretch's middle ---- */
+    { const B0 = 100, B1 = 360, zT = 67;
+      runPiece(items, 776, 814, B0, B1, zT, (s0, s1) => [solid(776, 814, s0, s1, 46, 'blanket chest')], () => {
+        box(776, 812, B0, B1, 0, 42, teakL, teak, teakD); box(775, 813, B0 - 1, B1 + 1, 42, 46, teakL, teak, teakD);
+        for(let b = B0 + 10; b < B1 - 20; b += 65) S(812.05, b, b + 55, 10, 32, shade(teak, 1.1));
+        for(let b = B0 + 8, i = 0; b + 50 <= B1 - 4; b += 62, i++) for(let j = 0; j < 4; j++){ const c = j % 2 ? '#f2e8d8' : MAT[(i*3 + j) % MAT.length], z = 46 + j*5.2;
+          box(780 + (j % 2), 808 - (j % 2), b, b + 50, z, z + 5, shade(c, 1.08), c, shade(c, 0.86)); }
+      }, { alongB: true, pad: 3 });
+    }
+
+    /* ---- THE FRONT DESK (a 40..200, b 236..280, 92): a sage body on a teak plinth with oak slats on its front, an oak top. In runs keyed down its
+       middle; on it, each its own piece (lcOnZ, keyed as its runs): the booking tablet on its stand (its screen to Noelani), a bowl of sea glass,
+       an orchid in its pot ---- */
+    { const A0 = 40, A1 = 200, B0 = 236, B1 = 280, zT = 92, RUN = 50;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'front desk')], () => {
+        box(A0 + 3, A1 - 3, B0 + 3, B1 - 3, 0, 6, teakD, teakD, teakD);
+        box(A0, A1, B0, B1, 6, 86, sageL, sage, sageD);
+        for(let a = A0 + 8; a < A1 - 4; a += 9) F(a, a + 5, 12, 80, oakL, null, 0, B1 + 0.1);
+        box(A0 - 2, A1 + 2, B0 - 2, B1 + 2, 86, zT, oakL, oak, oakD);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* an orchid in its white pot: the pot, the leaves, the stem and its blooms */
+      on(62, [50, 76, 244, 272, zT + 40], () => { cyl(62, 258, zT, zT + 10, 6, '#f4f2ec', '#fbfaf6'); for(const o of [-1, 1]) tube(62, 258, zT + 10, 62 + o*9, 258 + 3, zT + 12, 2, '#4a7a4a');
+        tube(62, 258, zT + 10, 64, 256, zT + 36, 0.6, '#5a7a4a'); for(let k = 0; k < 4; k++) ball(64 + k*2.4, 257 + k*1.6, zT + 36 - k*3, 2.2, '#f4e8f2', '#fff8fc'); });
+      /* a bowl of sea glass */
+      on(112, [100, 124, 246, 270, zT + 8], () => { frust(112, 258, zT, zT + 6, 5, 9, '#e8e0d0'); for(const [oa, ob, c] of [[-3, -2, '#7ac4b4'], [2, -3, '#a8d8c8'], [0, 2, '#6aa4c4'], [4, 1, '#c8e8d8']]) ball(112 + oa, 258 + ob, zT + 6.2, 2.2, c); });
+      /* the booking tablet on its stand at the east end, its screen turned to Noelani (north) -- its back to the room */
+      on(160, [146, 176, 244, 272, zT + 22], () => { box(154, 166, 256, 264, zT, zT + 2, steelL, steel, steelD); tube(160, 260, zT + 2, 160, 258, zT + 10, 1.2, steelD);
+        poly([P(146, 262, zT + 8), P(174, 262, zT + 8), P(174, 256, zT + 22), P(146, 256, zT + 22)], '#3a3a40', '#222226', 0.8); });
+    }
+
+    /* ---- THE SHOE BENCH against the south wall (a 60..200, b 664..690, 40): slatted oak on two teak ends, a pair of sandals left under it. In runs
+       keyed down its middle ---- */
+    { const A0 = 60, A1 = 200, B0 = 664, B1 = 690, zT = 40;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'shoe bench')], () => {
+        box(A0, A0 + 6, B0, B1, 0, 36, teakL, teak, teakD);
+        box(110, 128, B0 + 4, B0 + 10, 0, 1.4, '#7a5236', '#64432c', '#523724'); box(110, 128, B0 + 13, B0 + 19, 0, 1.4, '#7a5236', '#64432c', '#523724');
+        box(A1 - 6, A1, B0, B1, 0, 36, teakL, teak, teakD);
+        for(let b = B0; b < B1; b += 6.5) box(A0 - 2, A1 + 2, b, b + 5.5, 36, 40, oakL, oak, oakD);
+      }, { pad: 5, run: 50, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* ---- THE SHOP TABLE (a 250..390, b 582..630, 74): oak on four legs, a shelf of cork blocks between them (the far legs, the shelf and its
+       blocks, the near legs, the top); in runs keyed down its middle; on it, each its own piece (lcOnZ, keyed as its runs): a wicker basket of
+       rolled mats standing up, a stack of folded tees, a row of water bottles, cork blocks and a strap ---- */
+    { const A0 = 250, A1 = 390, B0 = 582, B1 = 630, zT = 74, RUN = 50;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'shop table')], () => {
+        for(const la of [A0 + 4, A1 - 10]) box(la, la + 6, B0 + 4, B0 + 10, 0, zT - 5, oakL, oak, oakD);
+        box(A0 + 10, A1 - 10, B0 + 10, B1 - 10, 14, 17, oakL, oak, oakD);
+        for(let a = A0 + 16; a + 18 < A1 - 12; a += 24) for(let j = 0; j < 2; j++) box(a, a + 18, B0 + 14, B1 - 14, 17 + j*7, 23.6 + j*7, corkL, cork, corkD);
+        for(const la of [A0 + 4, A1 - 10]) box(la, la + 6, B1 - 10, B1 - 4, 0, zT - 5, oakL, oak, oakD);
+        box(A0, A1, B0, B1, zT - 5, zT, oakL, oak, oakD);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the basket of mats: its far wall, the mats standing in it far to near, its near walls and rim */
+      on(276, [258, 294, 588, 624, zT + 54], () => { cyl(276, 606, zT, zT + 18, 15, wickD, wickD);
+        for(const [oa, ob, k] of [[-6, -6, 0], [5, -7, 1], [-8, 4, 2], [3, 3, 3], [8, 8, 4]]) rollUp(276 + oa, 606 + ob, zT + 2, 46 - k*2, 4.6, MAT[(k*3 + 1) % MAT.length]);
+        frust(276, 606, zT, zT + 18, 15, 15.5, wick); for(const z of [zT + 6, zT + 12]){ const pts = []; for(let k = 0; k <= 12; k++){ const t = -Math.PI/4 + k/12*Math.PI; pts.push(P(276 + Math.cos(t)*15.3, 606 + Math.sin(t)*15.3, z)); } poly(pts, null, wickL, 0.8); } });
+      /* a stack of folded tees, the studio's lotus on the top one */
+      on(318, [304, 332, 590, 622, zT + 18], () => { for(let k = 0; k < 5; k++){ const c = MAT[(k*3 + 4) % MAT.length], z = zT + k*3.2; box(306 + (k % 2), 330 - (k % 2), 592, 620, z, z + 3, shade(c, 1.1), c, shade(c, 0.84)); }
+        poly([P(318, 606, zT + 16.1), P(321, 612, zT + 16.1), P(318, 616, zT + 16.1), P(315, 612, zT + 16.1)], cream); });
+      /* water bottles in a row, far to near */
+      on(352, [340, 366, 588, 624, zT + 20], () => { for(const [ca, cb, c] of [[346, 596, MAT[0]], [358, 600, MAT[4]], [346, 612, MAT[2]], [358, 616, MAT[6]]]){ cyl(ca, cb, zT, zT + 15, 3.4, c, shade(c, 1.1)); cyl(ca, cb, zT + 15, zT + 18, 2.4, steelL, steelL); } });
+      /* two cork blocks and a strap coiled on them */
+      on(378, [368, 388, 590, 622, zT + 14], () => { box(370, 386, 594, 618, zT, zT + 5, corkL, cork, corkD); box(371, 385, 597, 615, zT + 5, zT + 10, corkL, cork, corkD); cyl(378, 606, zT + 10, zT + 13, 5.4, '#4a7ac4', '#5a8ad4'); plateCircle(378, 606, zT + 13.05, 2, '#3a5a94', null, 0); });
+    }
+
+    /* ---- THE TEA TABLE against the south wall (a 600..760, b 646..692, 80): teak on four legs (far legs, near legs, the top); in runs keyed down
+       its middle; on it, each its own piece (lcOnZ, keyed as its runs): the steel hot water urn and its tap, a teapot, a tray of cups, a jar of
+       honey and the tea tins ---- */
+    { const A0 = 600, A1 = 760, B0 = 646, B1 = 692, zT = 80, RUN = 50;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'tea table')], () => {
+        for(const la of [A0 + 4, A1 - 10]) box(la, la + 6, B0 + 4, B0 + 10, 0, zT - 5, teakL, teak, teakD);
+        box(A0 + 10, A1 - 10, B0 + 10, B1 - 10, 14, 17, teakL, teak, teakD);
+        for(let a = A0 + 20; a + 12 < A1 - 14; a += 18) cyl(a + 6, (B0 + B1)/2, 17, 31, 6, china, '#fbf8f0');
+        for(const la of [A0 + 4, A1 - 10]) box(la, la + 6, B1 - 10, B1 - 4, 0, zT - 5, teakL, teak, teakD);
+        box(A0, A1, B0, B1, zT - 5, zT, teakL, teak, teakD);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the urn: its foot, the steel drum, the lid and knob, the tap on its north face (to whoever pours), the gauge on its east */
+      on(620, [606, 636, 652, 686, zT + 44], () => { cyl(621, 670, zT, zT + 4, 10, steelD, steel); tube(621, 660, zT + 12, 621, 655, zT + 10, 1.4, '#2a2a2e');
+        cyl(621, 670, zT + 4, zT + 38, 11, steel, steelL); cyl(621, 670, zT + 38, zT + 41, 9, steelD, steelL); ball(621, 670, zT + 43, 2.2, '#2a2a2e'); tube(632, 670, zT + 12, 632, 670, zT + 32, 1, 'rgba(200,220,230,.6)'); });
+      /* a teapot (its handle west, before the body; the spout east), the cups on their saucers */
+      on(664, [646, 690, 652, 686, zT + 22], () => { tube(650, 664, zT + 9, 646, 664, zT + 11, 1.6, '#e8dcc0');
+        cyl(658, 664, zT, zT + 14, 8, '#e8dcc0', '#f2e8d4'); tube(665, 664, zT + 6, 672, 664, zT + 14, 1.6, '#e8dcc0'); cyl(658, 664, zT + 14, zT + 16, 4.4, '#e8dcc0', '#f2e8d4'); ball(658, 664, zT + 18, 1.4, '#e8dcc0');
+        for(const [ca, cb] of [[676, 676], [686, 668]]){ cyl(ca, cb, zT, zT + 1, 5, china, '#fbf8f0'); cyl(ca, cb, zT + 1, zT + 6, 3.2, china, '#fbf8f0'); cyl(ca, cb, zT + 5.6, zT + 6, 2.6, '#b89a5a', '#b89a5a'); } });
+      /* the honey jar and the tea tins, far to near */
+      on(724, [702, 748, 652, 686, zT + 22], () => { for(const [ca, cb, c, h] of [[712, 660, '#4a8a7a', 18], [728, 660, '#c2452e', 16], [742, 664, '#e8c35a', 14]]){ cyl(ca, cb, zT, zT + h, 5, c, shade(c, 1.1)); cyl(ca, cb, zT + h, zT + h + 1.4, 5.2, shade(c, 0.8), shade(c, 0.95)); }
+        cyl(716, 678, zT, zT + 10, 5, 'rgba(232,170,60,.85)', '#f0c060'); cyl(716, 678, zT + 10, zT + 13, 5.2, '#f4f0e6', '#fbf8f0'); });
+    }
+
+    /* ---- A SNAKE PLANT in a terracotta pot by the tea table ---- */
+    items.push({ a: 792, b: 572, z: 0, solids: [{ name: 'plant', c: [792, 568], r: 14, h: 90 }], draw: () => {
+      kitPlanter(792 - 13, 792 + 13, 568 - 13, 568 + 13, 0, 24, { kind: 'pot', mat: 'terracotta', col: '#b86a3a', plant: 'snake', top: 84, leaf: '#4a7a4a' }); } });   // (the shared planter, a room plant: kitPlanter)
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- whole, in its full-height wall, swung live) */
+    walkinStaffSolids(items, SY_IN.name);
+    depthSort(items);
+  }
+},
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -127918,6 +128446,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     flatsShop({ name:'Surfside Yoga', base:'Yoga studio', ww:200, H:184, head:'Rolled mats and a fern in the window, a lotus on the fascia, studio upstairs',
       tags:['rolled mats','fern','lotus sign','upper floor'],
       wall:'#f2ede4', trim:'#4a8a7a', sign:'#4a8a7a', glass:'rgba(150,180,170,.24)', inner:'#d8cfc0',
+      /* A WALK-IN (wi-surfside-yoga: the room is SY_IN, the LIB entry 'Surfside Yoga Interior'): its doorway open through the front wall in its
+         volume (he drives into it, and is taken in only once he is in it: SY_IN's glass < 0, W32); the door kit's pair 80 across, its face
+         'french' -- two tall lights over a low panel (the thrift shop next door is 'lite') -- in the studio's cream, its middle moved in to 150
+         (a 110..190: the old door's 160 put the frame past the shop's south end) and the window drawn to 100 to clear it; the band cut round it
+         and its frame. The front faces west, away from the camera: from inside it is the away door (walkinAwayDoor) */
+      see: true, bandCut: [106, 194], doorA: 150, wins: [[14, 100]],
+      doorOpts: { w: 80, pair: true, panes: 'rgba(200,226,236,.42)', look: 'french' },
+      vol: { foot: volRect(0, 200, -276, 0), h: 184, opens: [{ name: 'doorway', poly: volRect(110, 190, -90, 2), walk: true }] },
       show(WW, a1){
         const mc = ['#4a8a7a','#e2748c','#8a5ac4','#f2c33a'];
         for(let i=0;i<4;i++) tube(24 + i*12, -14, 24, 24 + i*12, -14, 64 + (i%2)*8, 5, mc[i]);

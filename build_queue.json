@@ -905,9 +905,10 @@
 "title": "Walk-in interior: Surfside Yoga",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "block 2,8 edge 3",
-"group": "Walk-in interiors: Flats shops"
+"group": "Walk-in interiors: Flats shops",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=6930,26314&view=2&hour=12"
 },
 {
 "id": "wi-seabreeze-fuel",
