@@ -156,7 +156,7 @@ graph LR
 - [?] `wi-cove-rugs` Walk-in interior: Cove Rugs (block 0,7 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=967,22632&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-palmline-surf-co` Walk-in interior: Palmline Surf Co. (block 0,7 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=1061,24288&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [-] `wi-marina-chandlery` Walk-in interior: Marina Chandlery (already a walk-in (CHAND_IN, Marina Chandlery Interior)) [docs/state/walkin_recipe.md]
-- [ ] `wi-the-grand-pelican` Walk-in interior: The Grand Pelican (block 0,7 edge 2) [docs/kits/walkin-shop-recipe.md]
+- [?] `wi-the-grand-pelican` Walk-in interior: The Grand Pelican (block 0,7 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=1868,24288&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-driftwood-comics` Walk-in interior: Driftwood Comics (block 2,8 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-cove-pizza` Walk-in interior: Cove Pizza (block 2,8 edge 0) [docs/kits/walkin-shop-recipe.md]
 - [ ] `wi-palmline-dry-cleaners` Walk-in interior: Palmline Dry Cleaners (block 2,8 edge 0) [docs/kits/walkin-shop-recipe.md]
