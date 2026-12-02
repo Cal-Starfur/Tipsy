@@ -112720,8 +112720,9 @@ marinaEntry(),
     const NF = 12, FH = 80, TOP = PH + NF*FH, CROWN = TOP + 90;
     const stone = '#e3d9c4', stoneD = '#c9bea7', stoneL = '#efe7d6', teal = '#2a5c5c';
     /* the glass deep (Sir, 2026-12-02: "the color of the buildings glass and floors make it hard to see the xray" -- "Darker glass"):
-       his teal ghost was lost on the pale sea-green, so the curtain wall is a deep blue-green it reads against */
-    const glass = '#2f5263', glassL = '#466c7c', glassD = '#223e4b', mull = '#e6ebec', spand = '#d6d0c0';
+       his teal ghost was lost on the pale sea-green, so the curtain wall is a deep blue-green it reads against; and the floors' bands
+       a dark slate ("probably need darker floors too the grey is to close to the xray color") */
+    const glass = '#2f5263', glassL = '#466c7c', glassD = '#223e4b', mull = '#e6ebec', spand = '#4c5458';
     const pave = '#d8d2c4';
     const items = [];
 
