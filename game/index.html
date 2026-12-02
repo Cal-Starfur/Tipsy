@@ -8791,6 +8791,8 @@ function owBuildWorld(route){
     { const bv = WorldScene.prototype.beachVergeSolidAt(x, y, R); if(bv) return bv; }
     /* THE EAST EDGE: its trunks, boulders and the trail's furniture (eastSolidAt) */
     { const es = eastSolidAt(g2, x, y, R); if(es) return es; }
+    /* THE FLATS' DRIVEWAY CARS (flatsDriveCarSolidAt) */
+    { const fc = WorldScene.prototype.flatsDriveCarSolidAt(g2, x, y, R); if(fc) return fc; }
     const i = Math.round(x / BLOCK), j = Math.round(y / BLOCK);
     for(let a = -1; a <= 1; a++) for(let c = -1; c <= 1; c++){
       const list = bucket.get((i + a) + ',' + (j + c));
@@ -22465,7 +22467,7 @@ function hoodDrivewaysOf(grid){
                         blockKey: blk.i + "," + blk.j, edge: ei };
           if(dr.side === "front"){
             const m0 = mir ? sh.ww - dr.to : dr.from, m1 = mir ? sh.ww - dr.from : dr.to;
-            Object.assign(rec, { e, al0: u.start + m0*SC, al1: u.start + m1*SC });
+            Object.assign(rec, { e, al0: u.start + m0*SC, al1: u.start + m1*SC, lib: u.shop.lib, aLab: (dr.from + dr.to)/2, SC, housing });   // (lib, aLab, SC: THE FLATS' DRIVEWAY CARS)
           } else if(dr.side === "back"){
             /* the lot's far edge, lab b = -dd: along it is lab a, out is -rv */
             const O = toW(0, -sh.dd), A = toW(1, -sh.dd), av = { x: A.x - O.x, y: A.y - O.y }, al = Math.hypot(av.x, av.y);
@@ -22497,7 +22499,7 @@ function hoodDrivewaysOf(grid){
       for(const dr of sh.drive) if(dr.side === "front"){
         const m0 = mir ? sh.ww - dr.to : dr.from, m1 = mir ? sh.ww - dr.from : dr.to;
         out.push({ col: dr.col, lines: !!dr.lines, arrows: dr.arrows || "in", blockKey: "nss" + row.j, edge: -1,
-                   e: row.e, al0: u.start + m0*SC, al1: u.start + m1*SC });
+                   e: row.e, al0: u.start + m0*SC, al1: u.start + m1*SC, lib: u.shop.lib, aLab: (dr.from + dr.to)/2, SC, housing: true });
       }
     }
   /* ...and a landmark's drive declared in the world (Marina General's ER,
@@ -150367,6 +150369,7 @@ class WorldScene extends Phaser.Scene {
     cplQueueStory(this, blockVQ);           // LETTERS ON THE HILL: the panel lowered onto its pegs; Tipsey parked while he flies
     cplQueuePark(this, blockVQ);            // THE LETTERS' PARK: its plants, lamps and their light
     this.queueHillside(blockVQ);            // THE CITY CARRIED UP INTO THE NORTH HILLS: the hillside planting, the street up to Sierra Vista
+    this.queueFlatsDriveCars(blockVQ);      // THE FLATS' DRIVEWAY CARS
     this.queueBeachVerge(blockVQ);          // THE BEACHFRONT VERGE: its lamps, benches, palms, shrubs and beach grass (queueBeachVerge)
     eastQueue(this, blockVQ);               // THE EAST EDGE: its planting, the trail's benches and markers (eastQueue)
     /* THE KART WORKS' YARD and its barn's roll-up (queueKartYard) */
@@ -157162,6 +157165,58 @@ class WorldScene extends Phaser.Scene {
         const sv = this._paintIdx; this._paintIdx = null;
         try { this.drawCar(gg, c.kind, c.x, c.y, c.z, 0, c.fdir, null, c.seed, null); } finally { this._paintIdx = sv; } }) });
     }
+  }
+  /* THE FLATS' DRIVEWAY CARS (Sir, 2026-12-02: "can we do the cars occasionally in the driveways of the flats too?"). About one
+     house drive in three in the city (a housing block's front drives and North Sunset Shore's, hoodDrivewaysOf) has the
+     household's car on it. The Flats' drives are short -- garage door to the lot front is half a car -- so it stands as cars
+     there really do (Sir chose it): its nose a little short of the garage door, its tail out over the sidewalk's apron. The
+     garage door is found off the house's own footprint and solids at the drive's middle (the nearest face across it); a
+     two-car drive takes it in one bay. Picked off the drive's place, never time; a cached still drawCar keyed at its middle;
+     solid as a parked car (VEH_SOLID). */
+  flatsDriveCars(grid){
+    if(grid._flatsCars) return grid._flatsCars;
+    const out = [], KINDS = ["car", "car", "hatch", "wagon", "suvsmall", "suv", "minivan", "truck", "coupe", "car"];
+    for(const d of hoodDrivewaysOf(grid)){
+      if(!d.housing || !d.lib || !d.e) continue;
+      const sh = LIB.get(d.lib), v = LIB.vol(d.lib); if(!sh || !v) continue;
+      /* the garage door (or the wall across the carport): the nearest face across the drive's middle, lab b */
+      let front = -Infinity;
+      const across = (pts) => { for(let i = 0; i < pts.length; i++){ const p0 = pts[i], p1 = pts[(i + 1) % pts.length];
+        if(Math.abs(p1[0] - p0[0]) < 1e-6 || d.aLab < Math.min(p0[0], p1[0]) || d.aLab > Math.max(p0[0], p1[0])) continue;
+        front = Math.max(front, p0[1] + (p1[1] - p0[1])*(d.aLab - p0[0])/(p1[0] - p0[0])); } };
+      across(v.foot);
+      for(const so of v.solids || []) if(so.poly && !so.prop && (so.h || 0) >= 60) across(so.poly);
+      if(!isFinite(front) || front > -40) continue;
+      const e = d.e, al = (d.al0 + d.al1)/2, wide = Math.abs(d.al1 - d.al0) > 260;
+      const ox = e.ox + e.dv.x*al, oy = e.oy + e.dv.y*al;
+      if(parkPlantHash(ox, oy, 0xf1a7) > 0.32) continue;
+      const bay = wide ? (parkPlantHash(ox, oy, 0xf1a8) < 0.5 ? -1 : 1)*Math.abs(d.al1 - d.al0)/4 : 0;
+      const lat = front*d.SC + 14 + 112;                         // (lat: out of the lot along rv; its nose 14 short of the door)
+      const x = Math.round(ox + e.dv.x*bay + e.rv.x*lat), y = Math.round(oy + e.dv.y*bay + e.rv.y*lat);
+      const kind = KINDS[Math.floor(parkPlantHash(x, y, 0xf1a9)*KINDS.length)], nose = parkPlantHash(x, y, 0xf1aa) < 0.65;
+      const fIn = DIRV.findIndex(q => q.x === -e.rv.x && q.y === -e.rv.y), fOut = DIRV.findIndex(q => q.x === e.rv.x && q.y === e.rv.y);
+      if(fIn < 0 || fOut < 0) continue;
+      out.push({ x, y, kind, fdir: nose ? fIn : fOut, seed: (x*7919 ^ y*104729) >>> 0, along: e.rv.x !== 0 ? "x" : "y" });
+    }
+    return (grid._flatsCars = out);
+  }
+  queueFlatsDriveCars(vq){
+    if(!this.route || !this.route.grid || typeof hoodDrivewaysOf !== "function") return;
+    for(const c of this.flatsDriveCars(this.route.grid)){
+      if(!this.visWorldPt(c.x, c.y, 140, 200)) continue;
+      vq.push({ depth: c.x + c.y, fn: (g) => this.bcDraw(g, "flcar|" + c.x + "," + c.y, c.x, c.y, gg => {
+        const sv = this._paintIdx; this._paintIdx = null;
+        try { this.drawCar(gg, c.kind, c.x, c.y, 0, 0, c.fdir, null, c.seed, null); } finally { this._paintIdx = sv; } }) });
+    }
+  }
+  flatsDriveCarSolidAt(grid, x, y, R){
+    if(!grid || !grid._flatsCars) return null;                   // (built by the first draw)
+    const v = VEH_SOLID.car;
+    for(const c of grid._flatsCars){
+      const hx = c.along === "x" ? v[1] : v[0], hy = c.along === "x" ? v[0] : v[1];
+      if(Math.abs(x - c.x) < hx + R && Math.abs(y - c.y) < hy + R) return grid._flatsBlk || (grid._flatsBlk = { x0: c.x, x1: c.x, y0: c.y, y1: c.y, cx: c.x, cy: c.y, i: 0, j: 0, type: "park" });
+    }
+    return null;
   }
   /* (solidAt) the gardens' trunks */
   svGardenSolidAt(x, y, R){
