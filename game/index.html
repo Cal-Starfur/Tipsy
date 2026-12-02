@@ -142991,6 +142991,7 @@ class WorldScene extends Phaser.Scene {
           const c = gc.chunks.get(i + "," + j);
           if(!c || !c.ok) ahead.push([i, j]);
         }
+        gc.ahead = ahead.length;   // (the ring still to paint: the boot loader waits for it, blWarmThen)
         if(ahead.length){ ahead.sort(byNear); this.groundCacheJobStart(ahead[0][0], ahead[0][1]); }
       }
       if(gc.job && this.groundCacheJobRun(GC.stepMs)) n++;
@@ -188767,6 +188768,7 @@ function mapTopoLines(ctx, proj, TO, view){
    labels and pins. Its slopes are gentle beside the hills', so its shade is drawn stronger (K) to read. Laid once, a few rows a frame. */
 const MAP_TOPO = { res: 100, K: 0.05, shade: 0.75, crinkle: 34, tint: 2.2, line: "rgba(40,56,40,0.30)", lw: [0.7, 1.4] };
 let _mapTopo = null;
+const MAP_RASTER = { ms: 6 };   // (the map's terrain rasters' time a step, between frames; raised while the boot loader is up: blWarmThen)
 function mapTopoOverlay(grid){
   const key = grid.cols + "x" + grid.rows;
   if(_mapTopo && _mapTopo.key === key) return _mapTopo.done ? _mapTopo.out : null;
@@ -188842,7 +188844,7 @@ function mapTopoOverlay(grid){
         const inTown = x > tX0 && x < tX1 && y > tY0 && y < tY1, base = inTown ? topoZ(x, y) : outZ(x, y, u, v);
         z[row*W + i] = base > 0 || inTown ? base + M.crinkle*(inTown ? 0.25 + topoHill(u, v) : base < 10 ? 0.3 : 0.6)*(k*k*0.8 + 0.35*k2)*(inTown ? 1 : Math.min(1, base/20)) : 0; }
       row++;
-      if(performance.now() - t0 > 6){ setTimeout(step, 0); return; }
+      if(performance.now() - t0 > MAP_RASTER.ms){ setTimeout(step, 0); return; }
     }
     T.out = paint(); T.done = true;
     if(typeof tpMapRedraw === "function") tpMapRedraw();
@@ -189101,7 +189103,7 @@ function mapTerrain(grid){
       const y = J.R.y0 + (J.row + 0.5)*J.R.res;
       for(let i = 0; i < J.W; i++) J.z[J.row*J.W + i] = zAt(J.R.x0 + (i + 0.5)*J.R.res, y, J.R.north);
       J.row++;
-      if(performance.now() - t0 > 6){ setTimeout(step, 0); return; }
+      if(performance.now() - t0 > MAP_RASTER.ms){ setTimeout(step, 0); return; }
     }
     T.out = jobs.map(paint); T.done = true;
     if(typeof tpMapRedraw === "function") tpMapRedraw();
@@ -189587,18 +189589,30 @@ function _bootLoaderDismiss(){
      budgets raised while nobody is watching, and leaves then (or at maxMs, whatever is left). */
   blWarmThen(_bootLoaderFade);
 }
-const BL_WARM = { maxMs: 8000, quiet: 3, gcMs: 10, bcMs: 10 };   // (10 ms a cache a frame, not 60: the loader turns between frames, and 120 ms frames turned it in jerks -- Sir, 2026-11-27)
+const BL_WARM = { maxMs: 12000, quiet: 3, gcMs: 10, bcMs: 10, stepMs: 10, giftMs: 10, mapMs: 12 };   // (10 ms a cache a frame, not 60: the loader turns between frames, and 120 ms frames turned it in jerks -- Sir, 2026-11-27)
+/* WHAT ELSE IS STILL BEING BUILT (Sir, 2026-12-02: "im in the garage but the game still isnt even loaded"): the quiet test alone let
+   the loader go while the day's work still ran a few ms a frame behind the garage for ~15 s more -- the ground's ring of tiles round
+   the view (gc.ahead, gc.job), the day's gift survey (GW.job, a hood unsurveyed) and the map's two terrain rasters (_mapTopo,
+   _mapTer). Now it waits for those too, their budgets raised while nobody is watching */
+function blBusy(s){
+  const gc = s._gc;
+  if(gc && (gc.job || gc.ahead)) return true;
+  if(typeof GIFT_WORLD !== "undefined" && GIFT_WORLD.on && s.ow && s.ow.on && s.ow.world
+     && (GW.job || [...HOOD_LOCK.owned].some(hi => !GW.sets.has(hi)))) return true;
+  if((_mapTopo && !_mapTopo.done) || (_mapTer && !_mapTer.done)) return true;
+  return false;
+}
 function blWarmThen(done){
   const s = (typeof scn === "function") ? scn() : null;
   if(!s || ATTRACT_BARE){ done(); return; }
-  const t0 = performance.now(), gc0 = GROUND_CACHE.budgetMs, bc0 = BUILDING_CACHE.budgetMs;
-  GROUND_CACHE.budgetMs = BL_WARM.gcMs; BUILDING_CACHE.budgetMs = BL_WARM.bcMs;
+  const t0 = performance.now(), gc0 = GROUND_CACHE.budgetMs, bc0 = BUILDING_CACHE.budgetMs, st0 = GROUND_CACHE.stepMs, gf0 = GIFT_WORLD.budgetMs;
+  GROUND_CACHE.budgetMs = BL_WARM.gcMs; BUILDING_CACHE.budgetMs = BL_WARM.bcMs; GROUND_CACHE.stepMs = BL_WARM.stepMs; GIFT_WORLD.budgetMs = BL_WARM.giftMs; const mr0 = MAP_RASTER.ms; MAP_RASTER.ms = BL_WARM.mapMs;
   let last = null, quiet = 0;
-  const finish = () => { GROUND_CACHE.budgetMs = gc0; BUILDING_CACHE.budgetMs = bc0; done(); };
+  const finish = () => { GROUND_CACHE.budgetMs = gc0; BUILDING_CACHE.budgetMs = bc0; GROUND_CACHE.stepMs = st0; GIFT_WORLD.budgetMs = gf0; MAP_RASTER.ms = mr0; done(); };
   const tick = () => {
     const gc = s._gc, bc = s._bc;
     const now = gc && bc ? gc.live + "|" + bc.live + "|" + bc.painted + "|" + gc.painted : null;
-    quiet = now !== null && now === last ? quiet + 1 : 0; last = now;
+    quiet = now !== null && now === last && !blBusy(s) ? quiet + 1 : 0; last = now;
     if(quiet >= BL_WARM.quiet || performance.now() - t0 > BL_WARM.maxMs){ finish(); return; }
     requestAnimationFrame(tick);
   };
