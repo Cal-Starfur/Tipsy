@@ -120271,12 +120271,16 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        saguaro painted over the wall): from the street the wall (the yard run's near part) goes last; from the back (the yard seen
        past the house, the front wall in the far part) first */
     if(state.back) this.lowwall(c);
-    houseProp('saguaro', () => houseCactus(380, -40, 90, '#5f8a4f', 0, { arms: 3 }));
-    houseProp('olla', () => { ball(60, -40, 12, 11, '#b86a4a'); cyl(60, -40, 18, 24, 5, '#a55a3c'); });
-    houseProp('ladder', () => {
+    /* the ladder leans on the wall (b -82..-100), behind the saguaro (b -40) from the street: it goes first there, last from the
+       back (Sir, 2026-12-02: "the ladder is out of order") */
+    const ladder = () => houseProp('ladder', () => {
       for(const aa of [345, 363]) tube(aa, -82, 0, aa, -100, 130, 2, c.viga);
       for(let t = 0.12; t < 1; t += 0.14) tube(345, -82 - 18*t, 130*t, 363, -82 - 18*t, 130*t, 1.5, c.viga);
     });
+    if(!state.back) ladder();
+    houseProp('saguaro', () => houseCactus(380, -40, 90, '#5f8a4f', 0, { arms: 3 }));
+    houseProp('olla', () => { ball(60, -40, 12, 11, '#b86a4a'); cyl(60, -40, 18, 24, 5, '#a55a3c'); });
+    if(state.back) ladder();
     if(!state.back){ houseYardFence(this, c, 'near'); this.lowwall(c); }
   },
   draw(p){
