@@ -114,6 +114,8 @@ const ADD = html => { const out = ADD0(html), src = process.env.REV ? null : req
       const nFound0 = found.length;
       if(name === 'Sandpiper Bakery Interior' || 1){ const pk = POCKETS.find(p => p.name === name); if(pk && pk.view) pk.view(); }
       let items = []; try { items = LIB.collect(name, GT, 1, MIR ? false : undefined, MIR ? true : undefined) || []; } catch(e){ found.push({ room: name, kind: 'error', at: [0, 0], what: 'collect: ' + String(e).slice(0, 80) }); }
+      /* (a live-only piece -- no still drawing, only its liveFn: the hung Tweaker in the Tweakers' house -- moves, and is not this check's) */
+      items = items.filter(it => typeof it.draw === 'function');
       let whole = false; if(!items.length && EVERY){ whole = true; items = [{ a: 0, b: 0, z: 0, draw: null }]; }
       const runs = new Map(), entryP = [], sortRec = [];
       items.forEach((it, i) => {
