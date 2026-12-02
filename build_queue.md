@@ -76,6 +76,22 @@ graph LR
   wi-seabreeze-playhouse --> cb-playhouse-stage
   wi-seabreeze-picture-house --> cb-picture-house-screen
   wi-the-grand-pelican --> cb-grand-pelican
+  rr-kit --> rr-boardwalk
+  rr-kit --> rr-mall
+  rr-kit --> rr-harbor
+  rr-kit --> rr-airfield
+  rr-kit --> rr-mirador
+  rr-kit --> rr-dunes
+  rr-kit --> rr-streets
+  rr-kit --> rr-duel
+  rr-boardwalk --> rr-league
+  rr-mall --> rr-league
+  rr-harbor --> rr-league
+  rr-airfield --> rr-league
+  rr-mirador --> rr-league
+  rr-dunes --> rr-league
+  rr-streets --> rr-league
+  rr-duel --> rr-league
 ```
 
 ## Palmline Tower interior
@@ -378,3 +394,15 @@ graph LR
 - [ ] `cb-playhouse-stage` Custom build: Seabreeze Playhouse auditorium and stage (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer through its stalls doors -- rows of seats, the stage with its curtain and a lit set, a rehearsal on; not by the shop recipe]
 - [ ] `cb-picture-house-screen` Custom build: Seabreeze Picture House auditorium and screen (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer -- raked seating, the screen with a film running, the projection beam from the booth; not by the shop recipe]
 - [ ] `cb-grand-pelican` Custom build: The Grand Pelican beyond the lobby (after the walk-in queue) [custom (Sir, 2026-12-02): the hotel is a big building (about 1050 x 620, tall) and its walk-in is only the lobby; build more of it off the lobby -- details to agree with Sir before starting; not by the shop recipe]
+
+## Robot races
+- [ ] `rr-kit` Race kit: lift the Cone Slalom's parts into one reusable kit -- meet the rival and talk (meetWalk/meetTick), drive to the start line with no cut, countdown, rival driver (pace, drift lines, mistakes, rubber band), race handling (vMul speed, drift, smoke and tyre marks, kerb glance and kerb bump), race kerbs, hay bales that get knocked, finish arch and confetti, the rival's tips paid out, a skin shown on a win, a beacon and a map course. A new race is then a course, a rival and a twist. Check each venue is inside the Flats geofence (HOOD_LOCK) [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-boardwalk` Boardwalk Dash vs Dash the courier bot: along The Boardwalk's planks and out Sunset Pier to the end and back, weaving round the people walking there (a person hit costs time); skin: a beach-cruiser look [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-mall` Maritime Mall Rooftop Spiral vs Officer Bolt the patrol bot: up Maritime Mall Parking's ramps deck to deck to the roof and back down, tight turns round the pillars, parked cars as obstacles; skin: police-stripe livery [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-harbor` Harbor Quay Sprint vs Barnacle the cargo bot: along Pelican Harbor's quays past the Fish Market's crates and stalls, the water's edge railed only in places (over the side is out); skin: a sea-salt / rope-trim look [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-airfield` Runway Drag vs Taxi the robotaxi: a straight drag race down Sun Deck Airfield's runway -- a launch on the light (a good start gives a boost), a plane coming in overhead, best of three; skin: flame decals [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-mirador` Mirador Hill Climb vs Atlas the warehouse robot: UP Mirador Heights' road -- the Cone Slalom in reverse, speed has to be earned on the climb and the bends taken tight; Atlas is slow uphill but never misses; skin: a mountain-goat look [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-dunes` Dune Scramble vs Sandy the beach cleaner bot: off-road across Driftwood Beach's sand and over the dunes, kickers over the crests, the sand slowing anyone off the hard line (knobby tyres help); skin: dune-buggy look [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-streets` Flats Street Circuit vs Neon the street racer: laps round a few Flats blocks (Palmline Ave, Pelican St, Marina Way) with the town's traffic still running, checkpoints at each corner; at night with Neon's underglow; skin: underglow [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-duel` Delivery Duel: a Sprocket rematch with no course -- both given the same order, first to the customer's door wins, any route (GPS shows his, not Sprocket's); skin: a gold delivery box lid [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]
+- [ ] `rr-league` Flats Racing League: the races as a season -- a standings board (in the Trophy Case), each rival met in turn, Sprocket as champion; the final run once every race is won, with the champion's skin as the prize [Sir, 2026-12-02: "I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats"]

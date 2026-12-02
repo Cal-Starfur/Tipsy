@@ -2450,6 +2450,111 @@
 "deps": [],
 "status": "pending",
 "group": "Fleet and missions"
+},
+{
+"id": "rr-kit",
+"title": "Race kit: lift the Cone Slalom's parts into one reusable kit -- meet the rival and talk (meetWalk/meetTick), drive to the start line with no cut, countdown, rival driver (pace, drift lines, mistakes, rubber band), race handling (vMul speed, drift, smoke and tyre marks, kerb glance and kerb bump), race kerbs, hay bales that get knocked, finish arch and confetti, the rival's tips paid out, a skin shown on a win, a beacon and a map course. A new race is then a course, a rival and a twist. Check each venue is inside the Flats geofence (HOOD_LOCK)",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-boardwalk",
+"title": "Boardwalk Dash vs Dash the courier bot: along The Boardwalk's planks and out Sunset Pier to the end and back, weaving round the people walking there (a person hit costs time); skin: a beach-cruiser look",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-kit"
+],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-mall",
+"title": "Maritime Mall Rooftop Spiral vs Officer Bolt the patrol bot: up Maritime Mall Parking's ramps deck to deck to the roof and back down, tight turns round the pillars, parked cars as obstacles; skin: police-stripe livery",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-kit"
+],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-harbor",
+"title": "Harbor Quay Sprint vs Barnacle the cargo bot: along Pelican Harbor's quays past the Fish Market's crates and stalls, the water's edge railed only in places (over the side is out); skin: a sea-salt / rope-trim look",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-kit"
+],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-airfield",
+"title": "Runway Drag vs Taxi the robotaxi: a straight drag race down Sun Deck Airfield's runway -- a launch on the light (a good start gives a boost), a plane coming in overhead, best of three; skin: flame decals",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-kit"
+],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-mirador",
+"title": "Mirador Hill Climb vs Atlas the warehouse robot: UP Mirador Heights' road -- the Cone Slalom in reverse, speed has to be earned on the climb and the bends taken tight; Atlas is slow uphill but never misses; skin: a mountain-goat look",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-kit"
+],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-dunes",
+"title": "Dune Scramble vs Sandy the beach cleaner bot: off-road across Driftwood Beach's sand and over the dunes, kickers over the crests, the sand slowing anyone off the hard line (knobby tyres help); skin: dune-buggy look",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-kit"
+],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-streets",
+"title": "Flats Street Circuit vs Neon the street racer: laps round a few Flats blocks (Palmline Ave, Pelican St, Marina Way) with the town's traffic still running, checkpoints at each corner; at night with Neon's underglow; skin: underglow",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-kit"
+],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-duel",
+"title": "Delivery Duel: a Sprocket rematch with no course -- both given the same order, first to the customer's door wins, any route (GPS shows his, not Sprocket's); skin: a gold delivery box lid",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-kit"
+],
+"status": "pending",
+"group": "Robot races"
+},
+{
+"id": "rr-league",
+"title": "Flats Racing League: the races as a season -- a standings board (in the Trophy Case), each rival met in turn, Sprocket as champion; the final run once every race is won, with the champion's skin as the prize",
+"spec": "Sir, 2026-12-02: \"I really like this side mission and I want more like this. Tipsey meets a robot and races them. I like the racing speed and handling let's create a build queue for missions like this in the Flats\"",
+"deps": [
+"rr-boardwalk",
+"rr-mall",
+"rr-harbor",
+"rr-airfield",
+"rr-mirador",
+"rr-dunes",
+"rr-streets",
+"rr-duel"
+],
+"status": "pending",
+"group": "Robot races"
 }
 ],
 "meta": {
