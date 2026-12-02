@@ -184460,7 +184460,7 @@ function csBuild(){
 /* THE DRIFT (Sir, 2026-12-01: "can we let him drift if he makes a hard turn"): at race pace, a hard turn (the stick well off his nose,
    him over minV of his top speed) breaks his back end loose -- his way of travel (ow.drift.dir) follows his nose only slowly
    (gripOn) while the nose comes round quicker than he could steer it (spin), so he slides sideways through the turn, scrubbing a
-   little speed, the tyres smoking (CS.smoke); ease off and the grip comes back (gripOff) and he straightens. Returned as the slip
+   little speed, his back tyres marking the road (CS.skid); ease off and the grip comes back (gripOff) and he straightens. Returned as the slip
    owStep moves him by (his step along yaw + slip). Live runs only, Tipsey only (not a steered fleet vehicle), never in the air */
 function csDrift(scene, ow, D, dt, err, mag){
   if(CS.stage !== 'live' || ow.jump){ if(ow.drift) ow.drift = null; return 0; }
@@ -184524,7 +184524,7 @@ function csStart(scene, drive){
                 r: { x: H.x, y: H.y, yaw: CS.hostTh || 0, via: [{ x: RV.x + 420, y: RV.y - 30 }], to: { x: RV.x, y: RV.y, yaw: RV.th }, done: false } };   // (his own way round, along the far lane: never through Tipsey)
     RV.x = H.x; RV.y = H.y; RV.th = CS.hostTh || 0; }
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
-  CS.boost = 0; CS.smoke = []; CS.finSpot = null; CS.conf = null; CS.finTalk = false; csSkinBack();
+  CS.boost = 0; CS.skid = []; CS.skidLast = null; CS.finSpot = null; CS.conf = null; CS.finTalk = false; csSkinBack();
   CS.stage = drive ? 'lineup' : 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -184584,13 +184584,17 @@ function csTick(scene, ow){
   CS.el += Math.min(scene._frameDt || 16, 40)/1000;
   const el = CS.el;
   csRivalTick(scene, ow, Math.min(scene._frameDt || 16, 40));
-  /* tyre smoke off his back wheels while he slides */
-  { const dtS = Math.min(scene._frameDt || 16, 40)/1000, sm = CS.smoke || (CS.smoke = []), dr = ow.drift;
-    if(dr && dr.on && Math.abs(dr.slip) > 0.18 && (CS.smokeT = (CS.smokeT || 0) + dtS) > 0.045){ CS.smokeT = 0;
-      const c = Math.cos(ow.yaw), sn = Math.sin(ow.yaw);
-      for(const sd of [-1, 1]) sm.push({ x: ow.px - c*24 - sn*sd*16, y: ow.py - sn*24 + c*sd*16, z: 4, r: 6, life: 0.9, l0: 0.9 }); }
-    for(const p of sm){ p.life -= dtS; p.z += 22*dtS; p.r += 26*dtS; }
-    if(sm.length > 80 || (sm.length && sm[0].life <= 0)) CS.smoke = sm.filter(p => p.life > 0); }
+  /* TYRE MARKS where his back wheels slide (Sir, 2026-12-01: "it shouldn't be smoke if anything its a tire mark on the road"): a dark
+     streak laid behind each back wheel while he drifts, a segment at a time, fading out over a few seconds */
+  { const dtS = Math.min(scene._frameDt || 16, 40)/1000, sk = CS.skid || (CS.skid = []), dr = ow.drift;
+    const c = Math.cos(ow.yaw), sn = Math.sin(ow.yaw);
+    const wheels = [-1, 1].map(sd => ({ x: ow.px - c*22 - sn*sd*15, y: ow.py - sn*22 + c*sd*15 }));
+    if(dr && dr.on && Math.abs(dr.slip) > 0.15 && (ow.jumpZ || 0) < 1){
+      if(CS.skidLast) wheels.forEach((w, i) => { const a = CS.skidLast[i]; if(Math.hypot(w.x - a.x, w.y - a.y) > 6){ sk.push({ x0: a.x, y0: a.y, x1: w.x, y1: w.y, a: Math.min(1, Math.abs(dr.slip)*1.6), life: 6, l0: 6 }); CS.skidLast[i] = w; } });
+      else CS.skidLast = wheels;
+    } else CS.skidLast = null;
+    for(const m of sk) m.life -= dtS;
+    if(sk.length > 260 || (sk.length && sk[0].life <= 0)) CS.skid = sk.filter(m => m.life > 0).slice(-260); }
   { const dtS = Math.min(scene._frameDt || 16, 40)/1000, gr = ow.vel > 0.02 && typeof sierraSlope === "function" ? sierraSlope(ow.px, ow.py, ow.yaw) : 0;
     const want = gr < -0.02 ? Math.min(P.slope.max, -gr*P.slope.k) : 0;
     CS.boost = (CS.boost || 0) + (want - (CS.boost || 0))*Math.min(1, dtS*(want > (CS.boost || 0) ? 1.6 : 0.35)); }
@@ -184941,10 +184945,11 @@ function csQueue(scene, vq){
       ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) });
   }
   csQueueFinish(scene, vq);
-  /* the drift's tyre smoke: soft grey puffs, rising and spreading as they fade (live) */
-  if(CS.smoke && CS.smoke.length) for(const p of CS.smoke){ if(p.life <= 0) continue;
-    vq.push({ depth: p.x + p.y + 2, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z), a = 0.38*(p.life/p.l0);
-      g.fillStyle(0xd9d9d4, a); g.fillCircle(q.x, q.y, p.r*scene.K); g.fillStyle(0xf4f4f0, a*0.7); g.fillCircle(q.x - p.r*0.25*scene.K, q.y - p.r*0.25*scene.K, p.r*0.55*scene.K); } }); }
+  /* the tyre marks: flat on the road, each keyed at its nearest end so all that stands on it draws after (live: they fade) */
+  if(CS.skid && CS.skid.length) for(const m of CS.skid){ if(m.life <= 0) continue;
+    vq.push({ depth: Math.min(m.x0 + m.y0, m.x1 + m.y1) - 2, fn: g => {
+      const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, nx = -dy/L*3.2, ny = dx/L*3.2, z0 = csZ(m.x0, m.y0) + 0.7, z1 = csZ(m.x1, m.y1) + 0.7;
+      scene.quadOn(g, [scene.W(m.x0 + nx, m.y0 + ny, z0), scene.W(m.x1 + nx, m.y1 + ny, z1), scene.W(m.x1 - nx, m.y1 - ny, z1), scene.W(m.x0 - nx, m.y0 - ny, z0)], 0x16171a, 0.42*m.a*Math.min(1, m.life/2)); } }); }
 }
 /* THE FINISH LINE: a checkered stripe across the road (flat: keyed at its nearest corner, so all that stands on it draws after),
    an arch over it -- a post at each kerb and a checkered FINISH banner between, in pieces each keyed where it hangs (the road
