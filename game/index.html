@@ -12341,7 +12341,7 @@ function owStep(scene, dt){
                             (harborBlocks(x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // PELICAN HARBOR: the water and the harbor building (flying: over the water)
                             (nssBlocked(W.grid, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // NORTH SUNSET SHORE's houses
                             (beachBlocks(ow, W.grid, x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // the beach: the sea, the pier's rails, the dunes, the lifeguard stations
-                            (!(FP.fly && flyFoothillCorridor(x, y)) && owNorthEdgeBlocks(W, x + (ox||0), y + (oy||0)) ? OW_CURB_BLOCK : null);   // the foothills past the north rim (a flyer: over the Flats' stretch of them, flyFoothillCorridor)
+                            (!(FP.fly && flyFoothillCorridor(x, y)) && (owNorthEdgeBlocks(W, x + (ox||0), y + (oy||0)) || owNorthEdgeBlocks(W, x, y)) ? OW_CURB_BLOCK : null);   // the foothills past the north rim (his centre too: on a slanted trail edge the corner probe alone let him slip off onto the hill's foot -- Sir, 2026-12-02: "if I go off trail sometimes it jumps my position") (a flyer: over the Flats' stretch of them, flyFoothillCorridor)
   /* A STEERED VEHICLE'S BODY (fleetBody): the capsule along its centre line, a disc of its half-width at every point of it */
   const _fb = SV || (FLEET[fleetCur()] && FLEET[fleetCur()].cls === "walk") ? fleetBody() : null, _tr = SV && SV.trail && !SEMT.bob ? owTrailer(ow, SV) : null;
   const blockAtB = SV && SV.trail && SEMT.bob ? (x, y, ox, oy) => {
