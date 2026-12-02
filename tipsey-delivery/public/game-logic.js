@@ -6789,10 +6789,10 @@ function hazWorldAt(tms, hz){
        targeting off world coordinates is its own later step.
    ====================================================================== */
 const OW_D = {
-  accel:      0.00042,   // units/ms² forward — matches the game's own gas curve
+  accel:      0.00048,   // units/ms² forward (0.00042 -> 0.00048 with the vMax raise, so he reaches it as briskly)
   brake:      0.00075,   // stronger than accel, same asymmetry the rail model uses
   drag:       0.00016,   // coast-down; the reason releasing the stick settles
-  vMax:       0.225,     // the game's established top speed — do not raise here
+  vMax:       0.255,     // top speed (0.225 -> 0.255, Sir 2026-12-02: "tipsey needs a bit more speed"); cars 0.26+ and riders still outpace him
   vRev:       0.070,     // reverse cap. Deliberately slow: an unwedging gear,
                          // not a driving mode.
   revEnter:   0.012,     // roll below this with the stick pulled back and reverse engages
@@ -53714,7 +53714,7 @@ function rollTrafficKind(tr){
 /* the street's green bike lanes (BIKE LANES, road pass): their half-width about STREET_RIDER.lane, the white edge lines' width, how far
    short of a junction's mouth they stop, the shortest run worth painting, a stencil every so far, its wheels' radius and line */
 const BIKE_LANE = { half: 34, line: 5, end: 60, min: 240, every: 900, wheel: 9, stroke: 2.2, green: 0x3e9a5c };
-const STREET_RIDER = { lane: 222, speed: 0.27, spacing: 12000,   // was 7000: fewer on the street (see RIDER.share)
+const STREET_RIDER = { lane: 222, speed: 0.30, spacing: 12000,   // was 7000: fewer on the street (see RIDER.share)
   activeR: 5000, stopBot: 190, gap: 150, hitR: 30, hitMs: 2500,
   /* KNOCKED OFF (Sir, 2026-10-12: "they don't get knocked down if I hit
      them"): over on the side away from him, down a while, then up again */
