@@ -19674,7 +19674,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics', 'Cove Pizza'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -31444,6 +31444,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Palmline Surf Co. Interior':   { by: ['till', 'floor', 'shaper'], who: 'Leilani', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'The Grand Pelican Interior':   { by: ['desk', 'concierge', 'bell'], who: 'Evelyn', say: "You've knocked a guest over. Out you go, and don't come back in." },
     'Driftwood Comics Interior':    { by: ['till', 'floor', 'artist'], who: 'Declan', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Cove Pizza Interior':          { by: ['till', 'oven', 'dough'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -42598,6 +42599,192 @@ walkinLife(DC_IN.name, { keep: [[146, 272, 0, 2000]], looks: [
   { id: 'artist', spots: [[110, 560, Math.PI/2]] },
   { id: 'till', spots: [[60, 288, -Math.PI/2], [112, 288, -Math.PI/2]] },
 ], browseNext: dcBrowseNext, pose: dcPose, drawState: dcDrawState });
+/* ==================== COVE PIZZA, WALK-IN (wi-cove-pizza; the room: the LIB entry 'Cove Pizza Interior') ====================
+   The Flats' pizzeria on block 2,8's NORTH edge, second from its west corner, between Driftwood Comics and Palmline Dry Cleaners (its front faces
+   north, away from the camera: the street sees its back) -- brick red with cream trim, a green-and-cream awning, a slice on the fascia. Built by
+   the shop recipe (docs/kits/walkin-shop-recipe.md, W33), Driftwood Comics' way next door (the same flatsShop front on a north edge): the exterior
+   unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's pair 80 across ('panel', in
+   the shop's cream) on the old door's middle at a 143.5..223.5, the band cut round it (flatsShop's bandCut); he is taken in in the doorway
+   (glass < 0).
+   A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, which stands full height (walkinRoom's gapsN); from inside the door is the away
+   door's (walkinAwayDoor), whole. Its window faces away too: seen from inside at its own place on the north wall.
+   BIGGER INSIDE THAN OUT (W31): the room runs back south from the front into the block, its west wall on the shop's own west end, east over the
+   dry cleaner and the deli's west end, south over the west edge's thrift shop -- 820 x 680 on its own square at x0 2100000 (lab a 0..631; the
+   edge's shops stand 333 apart: the comic shop at lab -256..-26, short of the room's wall at -23; the dry cleaner at 256..486); its oven in the
+   middle of the north wall, where the view at 2 shows it whole; what it covers is drawn under it while he is inside.
+   Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 186.6..290.6 in it; the window a 18..168 */
+const PZ_IN = { name: 'Cove Pizza Interior', x0: 2100000, y0: 400000, WALL: 30/1.3, A0: 0, BACK: -30/1.3 - 680/1.3, H: 300, LH: 66,
+  DOOR: [143.5, 223.5], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [14, 129], WZ: [22, 104] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+PZ_IN.A1 = PZ_IN.A0 + 820/1.3;
+PZ_IN.ra = la => (la - PZ_IN.A0)*1.3;                                      // a lab a (along the frontage) as the room's a
+const PZ_PLAN = walkinDefine({ name: PZ_IN.name, from: 'Cove Pizza', x0: PZ_IN.x0, y0: PZ_IN.y0,
+  lab: [PZ_IN.A0, PZ_IN.A1, PZ_IN.BACK, -PZ_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (PZ_IN.DOOR[0] + PZ_IN.DOOR[1])/2, b: 0, half: (PZ_IN.DOOR[1] - PZ_IN.DOOR[0])/2*1.3, side: 'n', top: PZ_IN.DOORZ },
+  H: PZ_IN.H, LH: PZ_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the north pavement, along it east past the dry cleaner and the deli,
+     or west past the comic shop to the corner and round it, south down the west pavement -- the comic shop's) */
+  street: { to: [0, -184], routes: [[[-748, -184], [-748, 1600], [-748, 3700]], [[1600, -184], [3700, -184]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[PZ_IN.DOOR[0], 0], [PZ_IN.DOOR[1], 0]], z: [0, PZ_IN.DZ] }] });
+/* (W31: what it covers -- the comic shop's east end, the dry cleaner, the yoga studio and the thrift shop's north end -- and what stands over it
+   on screen: the rest of the block, the tall east edge's chambers, lofts, library and police station, the south edge's row and the charge depot) */
+POCKETS[POCKETS.length - 1].ghosts = ['Driftwood Comics', 'Palmline Dry Cleaners', 'Seawall Deli', 'Surfside Yoga', 'Lagoon Thrift', 'Seabreeze Stationers', 'Seawall Chambers',
+  'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Charge depot'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE ESPOSITOS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's brick red, its cream and its green. Rosa, who keeps the keys
+   and the till (black hair in a bun, a cream blouse under a green apron, her glasses); her husband Enzo, the pizzaiolo, at the wood oven with
+   his peel and down to the flour for another sack (a dark crop going grey and a moustache's beard, a white tee under a brick-red apron, a white
+   cap); their son Luca at the make line stretching the dough and topping it, and out on the floor with the pies (a black crop, a green tee under
+   a white apron). The customers are the street's own (look: 'visitor') */
+const PZ_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x26201c, dk: 0x18130f };
+  return {
+    rosa: { build: PEOPLE_BUILD[1], skin: { c: 0xe2b28c, dk: 0xc0906c }, hair: H(0x241814, 'bun'), shirt: C(0xf4ead2), pants: C(0x2a2a2e), shoe: dark, uniform: { vest: C(0x2f6b3a), glasses: 0x3a2a22, shoeKind: 'flat' } },
+    enzo: { build: PEOPLE_BUILD[0], skin: { c: 0xd8a47e, dk: 0xb68460 }, hair: H(0x4a4440, 'crop'), shirt: C(0xf6f4ee), pants: C(0x3a3a3e), shoe: dark, uniform: { vest: C(0xb8463a), cap: { c: 0xf6f4ee, dk: 0xd6d2ca, top: 0xffffff, badge: 0x2f6b3a }, beard: 0x3a322c, shoeKind: 'boot' } },
+    luca: { build: PEOPLE_BUILD[0], skin: { c: 0xe2b28c, dk: 0xc0906c }, hair: H(0x1c1612, 'crop'), shirt: C(0x2f6b3a), pants: C(0x26282e), shoe: { c: 0xf2f0ea, dk: 0xcfcbc2 }, uniform: { vest: C(0xf6f4ee), shoeKind: 'sneaker' } },
+  };
+})();
+/* A CUSTOMER'S VISIT (a pizzeria's, the taqueria's way: order at the till, wait at the pass, sit where you like): in, and a look at the slices in
+   the hot case (one in two) or a bottle from the drinks fridge (one in three); to the till to order and pay Rosa; then along the counter to the
+   pass to wait till Luca hands a pie over on its tray; then sit -- on the banquette, at a table or in the window -- and eat it a slice at a time;
+   and out. One in four takes it away: a box flat on both hands, and straight out with it */
+const PZ_SHOW = ['case', 'fridge'];
+/* the seats: where they stand to sit (stand), where they sit (at: a hair forward of the seat's middle, so they sort after it), which way they
+   face, the seat's height -- the banquette's three and the chairs across their tables, the two middle tables' four, the window table's two */
+const PZ_BQ = [232, 392, 552], PZ_MID = [[400, 462], [400, 602]], PZ_WIN = [93, 62];
+const PZ_SEATS = (() => { const o = [], ch = (id, a, b, th, sa, sb) => o.push({ id, stand: [sa, sb, th], at: [a + Math.cos(th)*3, b + Math.sin(th)*3], th, z: 35 });
+  PZ_BQ.forEach((b, i) => { ch('bq' + i, 24, b, 0, 70, b + 50); ch('bc' + i, 126, b, Math.PI, 160, b + 44); });
+  PZ_MID.forEach(([a, b], i) => { ch('mw' + i, a - 40, b, 0, a - 40, b + 44); ch('me' + i, a + 40, b, Math.PI, a + 40, b + 44); });
+  ch('ww', PZ_WIN[0] - 40, PZ_WIN[1], 0, PZ_WIN[0] - 40, PZ_WIN[1] + 44); ch('we', PZ_WIN[0] + 40, PZ_WIN[1], Math.PI, PZ_WIN[0] + 40, PZ_WIN[1] + 44);
+  return o; })();
+function pzSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d)) >>> 0; }
+/* (one in four takes it away; one in three a bottle from the fridge; one in two a look at the slices first) */
+function pzAway(s){ return pzSeed(s) % 4 === 0; }
+function pzSoda(s){ return (pzSeed(s) >>> 3) % 3 === 0; }
+function pzCase(s){ return (pzSeed(s) >>> 6) % 2 === 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a pie on its round steel tray
+   before them in both hands; a slice up in one hand (sat, eating); a pizza box flat on both hands; a bottle of soda at their side; Enzo's peel,
+   its long handle forward and a pie on its blade */
+function pzHold(s){
+  if(s._pzH && s._pzH.v === s.visit) return s._pzH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
+  /* a pie lying flat: its crust, the sauce and cheese, slices of salami and a leaf or two of basil */
+  const pie = (g, at, x, f, h, r) => { hull(g, at, ring(x, f, h, h + 1.2, r, r), 0xd89a58); hull(g, at, ring(x, f, h + 1.2, h + 1.4, r*0.84, r*0.84), 0xc8452e);
+    hull(g, at, ring(x - r*0.1, f + r*0.05, h + 1.4, h + 1.6, r*0.62, r*0.62), 0xf4dc9a);
+    for(const [dx, df, c] of [[-0.4, -0.3, 0xa82a22], [0.35, -0.25, 0xa82a22], [0.05, 0.4, 0xa82a22], [-0.2, 0.15, 0x3f8a3a], [0.4, 0.25, 0x3f8a3a]]) hull(g, at, ring(x + dx*r, f + df*r, h + 1.6, h + 1.8, r*0.15, r*0.15), c); };
+  const seed = pzSeed(s), SODA = [0xc8452e, 0xe8a23a, 0x3f8a3a, 0x6a3a22][(seed >>> 7) % 4];
+  return (s._pzH = { v: s.visit,
+    /* the pie on its round steel tray before them, in both hands */
+    pie: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 1;
+      hull(g, at, ring(0, f, h, h + 0.8, 10.5, 10.5), 0xb4bac0); pie(g, at, 0, f, h + 0.8, 9.2); },
+    /* a slice up in the near hand, its point toward them: the crust's edge, the cheese, a slice of salami */
+    slice: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0], h = at.hand[1] + 1;
+      hull(g, at, [[x - 3.4, f + 6, h], [x + 3.4, f + 6, h], [x - 3.4, f + 6, h + 1.4], [x + 3.4, f + 6, h + 1.4], [x, f - 1, h], [x, f - 1, h + 1]], 0xd89a58);
+      hull(g, at, [[x - 2.6, f + 5, h + 1], [x + 2.6, f + 5, h + 1], [x, f, h + 1], [x, f, h + 1.4], [x - 2.6, f + 5, h + 1.5], [x + 2.6, f + 5, h + 1.5]], 0xf4dc9a);
+      hull(g, at, ring(x, f + 3.4, h + 1.5, h + 1.7, 0.9, 0.9), 0xa82a22); },
+    /* a pizza box flat on both hands: the box, its lid's red print */
+    box: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 1;
+      hull(g, at, box(-9.5, 9.5, f, f + 19, h, h + 3), 0xf0e4c8); hull(g, at, box(-9.5, 9.5, f, f + 19, h + 2.6, h + 3), 0xf8f0dc);
+      hull(g, at, box(-4, 4, f + 5.5, f + 13.5, h + 3, h + 3.2), 0xb8463a); hull(g, at, box(-2.4, 2.4, f + 7.1, f + 11.9, h + 3.2, h + 3.4), 0xf4dc9a); },
+    /* a bottle of soda by its neck at their side */
+    soda: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, ring(x, f, h - 12, h - 3, 1.9, 1.9), SODA); hull(g, at, ring(x, f, h - 3, h + 1, 1.9, 0.8), SODA); hull(g, at, ring(x, f, h - 9, h - 5, 2, 2), 0xf4ead2); },
+    /* Enzo's peel: its long ash handle out before him, the blade and a pie on it */
+    peel: (g, p, K, at) => { if(!at) return; const f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(-0.8, 0.8, f - 4, f + 24, h - 0.6, h + 0.6), 0xc8a06a); hull(g, at, ring(0, f + 33, h - 0.6, h, 10, 10), 0xd8b47a); pie(g, at, 0, f + 33, h, 8.4); } });
+}
+/* (how far into their seat they are drawn: Lagoon Coffee Roasters' lcSeatK) */
+function pzBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  const sit = () => { const fr = PZ_SEATS.filter(q => !R.people.some(o => o !== s && o._m && !o._gone && (o._m.seat === q || o._m.spot === q.id))), st = fr.length ? fr[Math.floor(rnd()*fr.length)] : null;
+    if(st && walkinGo(R, s, m, st.stand, st.stand[2], avoid)){ m.seat = st; m.seatGo = now; m.spot = st.id; m.look = null; m.dwell = 24000 + rnd()*26000; return true; }
+    return false; };
+  /* (eaten: up, and out -- it was paid for at the till) */
+  if(m.seat){ m.unseat = { seat: m.seat, t: now }; m.seat = null; m.ate = true; m.soda = false; return leave(); }
+  if(m.ate) return leave();
+  /* (ordered and paid: along to the pass to wait for it) */
+  if(m.atTill){ m.atTill = false; m.paid = true; if(look('pickup')){ m.pzWait = true; m.dwell = 7000 + rnd()*5000; return true; } return leave(); }
+  /* (Luca hands it over: a box straight out of the door; or the pie on its tray to a seat) */
+  if(m.pzWait && m.look === 'pickup' && !m.path){ m.pzWait = false; m.got = true; if(pzAway(s)){ m.took = true; return leave(); } }
+  if(m.got){ if(sit()) return true; m.n = (m.n || 0) + 1; if(m.n > 6) return leave(); return false; }
+  if(m.paid) return leave();
+  m.n = (m.n || 0) + 1;
+  if(m.n === 1 && pzSoda(s)){ if(look('fridge')){ m.soda = true; m.dwell = 2600 + rnd()*2000; return true; } }
+  else if(m.n === 1 && pzCase(s)){ if(look('case')){ m.dwell = 3000 + rnd()*3000; return true; } }
+  if(look('till')){ m.atTill = true; m.dwell = 3600 + rnd()*2600; return true; }
+  if(m.n > 6) return leave();
+  return false;
+}
+function pzPose(s, m, now, P){
+  const H = pzHold(s), sk = lcSeatK(m, now), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Rosa at the till: both hands on the counter, now and then ringing one up */
+    if(s.id === 'till'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.4) > 0.45){ const w = Math.sin(now*0.011); P.lift = [0.28, 0.38 + 0.05*w]; P.bend = [1.0, 0.78]; P.headTilt = 0.3; }
+      return; }
+    /* Enzo: at the oven's mouth the peel in and out; down at the flour sacks, bent to them */
+    if(s.id === 'oven' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.0022); P.lift = [0.3, 0.32 + 0.04*w]; P.bend = [0.75 + 0.15*w, 0.75 + 0.15*w]; P.headTilt = 0.15; P.headTurn = 0; P.hold = H.peel; return; }
+      const w = Math.max(0, Math.sin(now*0.0025)); P.lift = [0.16 + 0.08*w, 0.16 + 0.08*w]; P.bend = [0.9, 0.9]; P.headTilt = 0.45; P.headTurn = 0; return; }
+    /* Luca: at the make line both hands stretching the dough round; at the pass a pie on its tray held out */
+    if(s.id === 'dough' && m.work && !m.path){
+      if(ti === 0){ const w = Math.sin(now*0.006); P.lift = [0.3 + 0.05*w, 0.3 - 0.05*w]; P.bend = [0.85, 0.85]; P.headTilt = 0.38; P.headTurn = 0; return; }
+      if(ti === 1){ P.lift = [0.3, 0.32]; P.bend = [1.1, 1.2]; P.headTilt = 0.1; P.headTurn = 0; P.hold = H.pie; return; } }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  /* sat: a slice up to the mouth now and then, down between */
+  if(sk && sk.k > 0.5){ P.sit = sk.seat.z; P.legs = null; P.headTurn = 0;
+    const T = 4600 + (s.seed & 511), u = ((now + (s.seed & 4095)) % T)/T, up = u < 0.3 ? Math.sin(Math.PI*u/0.3) : 0;
+    P.lift = [0.16, 0.24 + 0.5*up]; P.bend = [0.6, 1.25 + 0.35*up]; P.headTilt = 0.05 - 0.1*up; P.hold = H.slice; P.holdRaised = true; return; }
+  /* at the fridge: the door pulled and a bottle taken, once */
+  if(m.look === 'fridge' && !m.path && since < 1800){ const k = Math.sin(Math.PI*since/1800); P.lift = [0.1, 0.2 + 0.5*k]; P.bend = [0.2, 0.4]; P.headTilt = 0.05; P.headTurn = 0; return; }
+  if((m.look === 'till' || m.look === 'pickup' || m.look === 'case' || m.look === 'fridge') && !m.path && !m.got){ P.headTilt = m.look === 'case' ? 0.3 : 0.1; P.headTurn = 0; P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; if(m.soda) pzCarry(P, m, H); return; }
+  pzCarry(P, m, H);
+}
+/* (what they carry and how: the pie or the box before them in both hands; a bottle at their side) */
+function pzCarry(P, m, H){
+  if(m.took){ P.lift = [0.28, 0.28]; P.bend = [1.1, 1.15]; P.hold = H.box; return; }
+  if(m.got && !m.ate){ P.lift = [0.28, 0.3]; P.bend = [1.1, 1.2]; P.hold = H.pie; return; }
+  if(m.soda){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; P.hold = H.soda; return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function pzDrawState(s, m, now, q){
+  const sk = lcSeatK(m, now);
+  if(sk){ const A = sk.seat.at; q.a = m.a + (A[0] - m.a)*sk.k; q.b = m.b + (A[1] - m.b)*sk.k; if(sk.k > 0.5) q.th = sk.seat.th; q.moving = false; q.pose = walkinIdlePose(s, m, now, null); }
+  if(m.moving){ const H = pzHold(s);
+    /* (out of the door with the box they paid for; across the room with the pie or a bottle -- never out with a bottle unpaid; Luca with a pie
+       on his way out to the floor) */
+    if(s.look === 'visitor'){ if(m.took || (m.got && !m.ate) || (m.soda && (m.paid || s._day !== 'leaving'))){ const P = {}; pzCarry(P, m, H); q.pose = P; } }
+    else if(s.id === 'dough' && m.task === 2) q.pose = { lift: [0.28, 0.3], bend: [1.1, 1.2], hold: H.pie }; }
+}
+walkinStaff(PZ_IN.name, [
+  { id: 'till', role: 'cashier', seed: 0x2cf01, lookFn: () => PZ_FAMILY.rosa, fixed: true, keys: true, posts: [[326, 212, Math.PI/2, 10000, true]] },
+  { id: 'oven', role: 'pizzaiolo', seed: 0x2cf02, lookFn: () => PZ_FAMILY.enzo, posts: [[420, 182, -Math.PI/2, 14000, true], [569, 98, -Math.PI/2, 5000, true]] },
+  { id: 'dough', role: 'pizza maker', seed: 0x2cf03, lookFn: () => PZ_FAMILY.luca, posts: [[502, 214, Math.PI/2, 12000, true], [552, 214, Math.PI/2, 6000, true], [492, 532, Math.PI, 4000, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x2cf11, look: 'visitor', life: 'browse', only: PZ_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x2cf12, look: 'visitor', life: 'browse', only: PZ_SHOW },
+  { id: 'customer-3', role: 'customer', seed: 0x2cf13, look: 'visitor', life: 'browse', only: PZ_SHOW },
+]);
+/* (kept: the door's lane, door to south wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(PZ_IN.name, { keep: [[176, 302, 0, 2000]], looks: [
+  { id: 'till', spots: [[326, 346, -Math.PI/2]] },
+  { id: 'case', spots: [[426, 346, -Math.PI/2]] },
+  { id: 'pickup', spots: [[510, 346, -Math.PI/2], [566, 346, -Math.PI/2]] },
+  { id: 'fridge', spots: [[671, 104, -Math.PI/2]] },
+], browseNext: pzBrowseNext, pose: pzPose, drawState: pzDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -89794,6 +89981,301 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE COVE PIZZA: THE PIZZERIA (PZ_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away from
+     the camera, so the door is in a far wall, full height round it, as Driftwood Comics' next door; the room runs back south into the block, east
+     over the dry cleaner and the deli's west end, and what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE WINDOW from inside (a 18..168) and a table for two in it; THE DOOR (a 187..291), the shop's name over it; THE
+                        WOOD OVEN (a 320..520) in the middle of the wall: a tiled base with its logs in an arched niche, the brick dome, its
+                        mouth to the room with the fire in it, a copper hood and flue; the flour sacks on their pallet (a 534..604) under the
+                        peels hung on the wall; THE DRINKS FRIDGE (a 614..736): glass-fronted, bottles on its shelves, a chalkboard menu over it
+       a 176..302       the door's lane, door to south wall, clear
+       the kitchen      between the oven and THE COUNTER (a 300..580, b 250..306, 94): green tiles under a marble top; on it, each its own
+                        piece: the till, a stack of boxes, the hot case of slices, a pie being topped on its board, the toppings rail. Rosa at
+                        the till, Enzo at the oven's mouth, Luca at the make line
+       the west wall    A GREEN BANQUETTE (b 170..610), its three tables with their checked cloths and a chair across each
+       the middle       two more tables (a 400), a chair each side
+       the east         open floor (the delivery drop's, 6a)
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece; the chairs through the seat kit (chairPieces) */
+  name:'Cove Pizza Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 820, dd: 680,
+  head:'Inside Cove Pizza: a brick wood-fired oven with its fire, a counter with the hot slices, a till and the make line, a green banquette and checked tables, a drinks fridge',
+  tags:['interior','pocket','pizzeria','pizza','wood oven','pizza oven','peel','slice case','make line','toppings','banquette','checked tablecloths','chianti bottle','drinks fridge','chalkboard menu','flour sacks'],
+  desc:'The Flats\' pizzeria, inside: terracotta tiles, cream plaster over a brick-red dado under a green rail, a band of green, white and red along the head of the walls; a brick dome oven on a tiled base, logs in its arched niche, the fire in its mouth, a copper hood and flue to the ceiling; peels hung on the wall over flour sacks on a pallet; a counter in green tiles under marble with the till, a stack of boxes, a hot case of slices, a pie being topped on its board and a rail of toppings; a glass-fronted drinks fridge under a chalkboard menu; a green banquette and checked tables with a candle in a straw-bottomed bottle on each, bentwood chairs, a table for two in the window; pictures of the bay of Naples on the wall.',
+  draw(p){
+    const pl = (typeof PZ_PLAN !== 'undefined' && PZ_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 820, D = (pl && pl.D) || 680, H = PZ_IN.H, LH = PZ_IN.LH, DZ = PZ_IN.DOORZ, ra = PZ_IN.ra;
+    const door = (pl && pl.door) || { side: 'n', at: 238.6, half: 52 };
+    const red = '#b8463a', redD = '#8f3328', redL = '#d06050', cream = '#f4ead2', creamT = '#fbf4e2', creamS = '#e0d4b6';
+    const green = '#2f6b3a', greenD = '#22502b', greenL = '#4a8a54', ink = '#26221e', paper = '#f8f6f0', chalk = '#2a302c';
+    const brick = '#b0553a', brickD = '#8a3e2a', brickL = '#c86a4a', copper = '#c07a40', copperL = '#e0a060', copperD = '#8a5228';
+    const wood = '#7a5232', woodL = '#9a6c46', woodD = '#5a3a22', steel = '#c2cad0', steelL = '#dce2e6', steelD = '#8a9298';
+    const marble = '#f2eee6', marbleS = '#dcd6ca', tileW = '#f4f2ec', tileB = '#3f6fa0';
+    const extW = '#b8463a', extT = '#f4ead2';                                                                 // (the shop's own walls, outside: W4)
+    const glass = 'rgba(210,230,240,.26)';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const hsh = i => { let x = Math.imul((i | 0) ^ 0x9e3779b9, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0)/4294967296; };
+    /* a word on a face toward +a (an east face: read from its north end, which is screen-left), blockWordIn's fit (the kite shop's) */
+    const sWord = (txt, b0, b1, z0, z1, aa, col, maxPx) => { txt = String(txt).toUpperCase(); let px = Math.min((b1 - b0)/(txt.length*6 - 1), (z1 - z0)*ZSCALE/7); if(maxPx) px = Math.min(px, maxPx);
+      const pz = px/ZSCALE, zTop = (z0 + z1)/2 + 3.5*pz, bS = (b0 + b1)/2 + (txt.length*6 - 1)*px/2;
+      for(let i = 0; i < txt.length; i++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[i])) S(aa, bS - (i*6 + c1)*px, bS - (i*6 + c0)*px, zTop - r1*pz, zTop - r0*pz, col); };
+    /* an ellipse flat on a south face (the plane b = bb): a log's end, a round sign */
+    const discF = (a, bb, z, r, c, st, lw) => { const pts = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; pts.push(P(a + Math.cos(t)*r, bb, z + Math.sin(t)*r*0.82)); } poly(pts, c, st || null, st ? (lw || 1) : 0); };
+    /* an ellipse flat on the north wall (paint) or a west wall: the peels' blades, a plate */
+    const ovalN = (a, z, rw, rh, bb, c, st) => { const pts = []; for(let k = 0; k < 18; k++){ const t = k/18*Math.PI*2; pts.push(P(a + Math.cos(t)*rw, bb, z + Math.sin(t)*rh)); } poly(pts, c, st || null, st ? 1 : 0); };
+    /* an arch on a south face: its jambs up from z0 to the spring zs, the half circle over (a0..a1) */
+    const archF = (a0, a1, z0, zs, bb, c, st, lw) => { const r = (a1 - a0)/2, m = (a0 + a1)/2, pts = [P(a0, bb, z0)]; for(let k = 0; k <= 12; k++){ const t = Math.PI - Math.PI*k/12; pts.push(P(m + Math.cos(t)*r, bb, zs + Math.sin(t)*r)); } pts.push(P(a1, bb, z0)); poly(pts, c, st || null, st ? (lw || 1) : 0); };
+    /* a pie lying flat at (a, b, z), r across: the crust's side and top, the sauce, the cheese, salami and basil */
+    const pieT = (a, b, z, r, k) => { cyl(a, b, z, z + 1.6, r, '#c88a48', '#e0a868'); plateCircle(a, b, z + 1.65, r*0.86, '#c8452e', null, 0);
+      plateCircle(a, b, z + 1.7, r*0.7, '#f4dc9a', null, 0);
+      for(let i = 0; i < 6; i++){ const t = i/6*Math.PI*2 + k, d = r*(i % 2 ? 0.42 : 0.6); plateCircle(a + Math.cos(t)*d, b + Math.sin(t)*d, z + 1.75, r*0.12, i % 3 === 2 ? '#3f8a3a' : '#a82a22', null, 0); } };
+
+    /* ---- THE FLOOR: terracotta tiles in a check, little dark diamonds where four meet; the doormat and the threshold in the doorway (with the
+       floor, under everything) ---- */
+    T(0, W, 0, D, 0, '#c47c52');
+    for(let a = 0, i = 0; a < W; a += 40, i++) for(let b = 0, j = 0; b < D; b += 40, j++){ if((i + j) % 2) T(a + 0.6, Math.min(W, a + 39.4), b + 0.6, Math.min(D, b + 39.4), 0.05, '#b06a44');
+      if(a && b) poly([P(a - 4, b, 0.1), P(a, b - 4, 0.1), P(a + 4, b, 0.1), P(a, b + 4, 0.1)], '#5a3424'); }
+    T(door.at - 44, door.at + 44, 4, 60, 0.35, greenD); T(door.at - 40, door.at + 40, 8, 56, 0.4, green);
+    blockWordIn('COVE', door.at - 22, door.at + 22, 24, 40, 0.45, cream, null, 2);
+    T(door.at - door.half - 6, door.at + door.half + 6, -40, 8, 0.55, '#d8d0c2');
+    T(door.at - door.half, door.at + door.half, -4, 0, 0.6, woodD);
+
+    /* ---- THE WALLS (the kit's): the north wall stands full height with the door in it (gapsN, the door's own). Cream plaster over a brick-red
+       dado under a green rail; a band of green, white and red along the head; a chalkboard menu over the fridge, the shop's name over the door,
+       the peels hung over the flour ---- */
+    const band = (paint) => { paint(H - 26, H - 18, green); paint(H - 18, H - 10, paper); paint(H - 10, H - 2, red); };
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, cream, null, 0, 0); F(-30, W + 30, 0, 92, red, null, 0, 0.1); F(-30, W + 30, 92, 99, green, null, 0, 0.15); F(-30, W + 30, 0, 6, redD, null, 0, 0.2);
+        for(let a = -24; a < W + 30; a += 22) F(a, a + 0.8, 6, 92, redD, null, 0, 0.12);                          // (the dado's boards)
+        band((z0, z1, c) => F(-30, W + 30, z0, z1, c, null, 0, 0.3)); F(-30, W + 30, H - 2, H, ink, null, 0, 0.32);
+        /* THE CHALKBOARD MENU over the fridge (a 604..776, z 208..270): its wooden frame, the board, the pies and their prices in chalk */
+        { const M0 = 604, M1 = 776; F(M0, M1, 206, 272, woodD, null, 0, 0.4); F(M0 + 4, M1 - 4, 210, 268, chalk, null, 0, 0.45);
+          blockWordIn('PIZZE', M0 + 50, M1 - 50, 254, 265, 0.5, '#f4dc9a', null, 2);
+          const MENU = [['MARGHERITA', '9'], ['DIAVOLA', '11'], ['CAPRICCIOSA', '12'], ['4 FORMAGGI', '12']];
+          MENU.forEach(([n, c], k) => { const z = 244 - k*9; blockWordIn(n, M0 + 10, M0 + 96, z, z + 6, 0.5, '#ecebe4', null, 1); blockWordIn(c, M1 - 26, M1 - 10, z, z + 6, 0.5, '#f4dc9a', null, 1); F(M0 + 102, M1 - 32, z + 2.6, z + 3.2, '#8a908a', null, 0, 0.5); }); }
+        /* THE SHOP'S NAME over the door: a green board in a cream frame, COVE PIZZA in cream, a slice in a roundel at each end */
+        F(162, 316, 222, 266, creamS, null, 0, 0.4); F(166, 312, 226, 262, green, null, 0, 0.45);
+        blockWordIn('COVE PIZZA', 188, 290, 236, 252, 0.6, cream, null, 3);
+        for(const ca of [177, 301]){ ovalN(ca, 244, 9, 9, 0.55, cream); poly([P(ca - 5, 0.6, 249), P(ca + 5, 0.6, 249), P(ca, 0.6, 237)], '#f2c35a'); F(ca - 5, ca + 5, 248, 250, '#c98a4a', null, 0, 0.62); }
+        /* THE PEELS hung on the wall over the flour (a 538..600): three on their pegs, blade up -- the handle, its blade, a steel one between */
+        for(const [pa, c, sq] of [[548, '#d8b47a', false], [570, steelL, true], [592, '#c8a06a', false]]){
+          F(pa - 1.3, pa + 1.3, 104, 196, '#c8a06a', null, 0, 0.5); F(pa - 3, pa + 3, 196, 199, woodD, null, 0, 0.55);
+          if(sq) F(pa - 11, pa + 11, 198, 236, c, steelD, 1, 0.55); else ovalN(pa, 218, 11, 20, 0.55, c, woodD); }
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 14..129, sill lab z 22, head 104 -- x1.95): its cream frame, the street's
+           light through it, its glazing bars; the awning's green along its head */
+        { const w0 = Math.max(4, ra(PZ_IN.WIN[0])), w1 = ra(PZ_IN.WIN[1]), z0 = PZ_IN.WZ[0]*1.95, z1 = PZ_IN.WZ[1]*1.95;
+          F(w0 - 4, w1 + 7, z0 - 8, z1 + 8, cream, null, 0, 0.4); F(w0, w1, z0, z1, '#d6e8f0', null, 0, 0.45); F(w0 + 6, w0 + (w1 - w0)*0.4, z0 + 30, z1 - 24, '#e6f2f6', null, 0, 0.5);
+          F(w0, w1, z1 - 34, z1, 'rgba(47,107,58,.26)', null, 0, 0.55);
+          for(let k = 1; k < 3; k++){ const m = ra(PZ_IN.WIN[0] + (PZ_IN.WIN[1] - PZ_IN.WIN[0])*k/3); F(m - 2.4, m + 2.4, z0, z1, creamS, null, 0, 0.6); }
+          F(w0 - 6, w1 + 9, z0 - 12, z0 - 6, creamT, null, 0, 0.65); }
+        /* the door's surround, cream with a green line */
+        F(door.at - door.half - 8, door.at - door.half, 0, DZ + 8, cream, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 8, 0, DZ + 8, cream, null, 0, 0.35);
+        F(door.at - door.half - 8, door.at + door.half + 8, DZ, DZ + 8, cream, null, 0, 0.35); F(door.at - door.half - 8, door.at + door.half + 8, DZ + 6, DZ + 8, green, null, 0, 0.4);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(cream, 0.95)); S(0.1, -30, D + 30, 0, 92, shade(red, 0.94)); S(0.15, -30, D + 30, 92, 99, shade(green, 0.94)); S(0.2, -30, D + 30, 0, 6, shade(redD, 0.94));
+        for(let b = -24; b < D + 30; b += 22) S(0.12, b, b + 0.8, 6, 92, shade(redD, 0.94));
+        band((z0, z1, c) => S(0.3, -30, D + 30, z0, z1, shade(c, 0.95))); S(0.32, -30, D + 30, H - 2, H, ink);
+        /* PICTURES OF THE BAY over the banquette (z 140..230): in gilt frames -- Vesuvius over the bay, a fishing boat, the old town's lanes --
+           and an Italian flag between */
+        const pic = (b0, b1, z0, z1, fill) => { S(0.4, b0 - 4, b1 + 4, z0 - 4, z1 + 4, '#b8903a'); S(0.45, b0, b1, z0, z1, '#cfe4ee'); fill(b0, b1, z0, z1); };
+        pic(200, 300, 146, 220, (b0, b1, z0, z1) => { S(0.5, b0, b1, z0, z0 + 24, '#3f7ab0'); const m = (b0 + b1)/2;
+          for(let k = 0; k < 14; k++){ const u = k/13, bb = b0 + 10 + u*(b1 - b0 - 20), h = Math.max(0, 30 - Math.abs(bb - m)*0.7); S(0.55, bb, bb + (b1 - b0 - 20)/13 + 0.5, z0 + 24, z0 + 24 + h, '#7a6a72'); }
+          S(0.6, m - 4, m + 4, z0 + 52, z0 + 64, 'rgba(240,240,240,.8)'); S(0.6, b0, b1, z0 + 18, z0 + 24, '#e6c88a'); });
+        pic(330, 400, 150, 214, (b0, b1, z0, z1) => { S(0.5, b0, b1, z0, z0 + 26, '#2f6aa0'); S(0.55, b0 + 16, b1 - 16, z0 + 18, z0 + 28, '#e6e0d0'); S(0.55, b0 + 18, b1 - 18, z0 + 22, z0 + 24, '#3f8acc');
+          S(0.6, (b0 + b1)/2 - 1, (b0 + b1)/2 + 1, z0 + 28, z0 + 54, woodD); S(0.6, (b0 + b1)/2 + 1, (b0 + b1)/2 + 18, z0 + 32, z0 + 50, '#f4ead2'); });
+        { const b0 = 430, z0 = 166; S(0.45, b0, b0 + 16, z0, z0 + 34, '#2f8a3a'); S(0.45, b0 + 16, b0 + 32, z0, z0 + 34, paper); S(0.45, b0 + 32, b0 + 48, z0, z0 + 34, '#c8352e'); }
+        pic(500, 590, 146, 220, (b0, b1, z0, z1) => { S(0.5, b0, b1, z0, z1, '#e8d2a8');
+          for(let k = 0; k < 4; k++){ const bb = b0 + 6 + k*21; S(0.55, bb, bb + 16, z0 + 8, z0 + 40 + (k % 2)*14, ['#d8925a', '#e6b47a', '#c87a4a', '#f0c890'][k]); S(0.6, bb + 5, bb + 10, z0 + 20, z0 + 30, '#5a7a9a'); }
+          S(0.6, b0, b1, z0, z0 + 6, '#a89070'); });
+        sWord('DAL 1962', 290, 420, 244, 256, 0.5, greenD, 2.2);
+      },
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e0d0' });
+
+    /* ---- THE DRINKS FRIDGE on the north wall (a 614..736, b 0..50, 190): its plinth; the dark lit back; its west upright; four shelves bottom
+       up, each its bottles west to east (the body, the label, the neck and the cap); the east upright; the glass doors (a light tint), their
+       frames and handles; the lit header with its name. A run of pieces keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 614, A1 = 736, B0 = 0, B1 = 50, zT = 190, zB = 16, SODA = ['#c8452e', '#e8a23a', '#3f8a3a', '#6a3a22', '#e8d24a', '#4a7ac0'];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'drinks fridge')], () => {
+        box(A0, A1, B0, B1, 0, zB, '#3a3e44', '#2e3238', '#24282c');
+        F(A0, A1, zB, zT - 18, '#e8f0f2', null, 0, 1); T(A0, A1, B0, B1, zB + 0.05, '#cfd8dc');
+        box(A0, A0 + 5, B0, B1, zB, zT - 18, redL, red, redD);
+        for(let r = 0; r < 4; r++){ const z = zB + 2 + r*38;
+          if(r) T(A0 + 5, A1 - 5, B0 + 2, B1 - 2, z, '#b4bcc2');
+          for(let i = 0; i < 9; i++){ const a = A0 + 13 + i*12.2, c = SODA[(r*2 + i) % SODA.length], bb = 26;
+            cyl(a, bb, z, z + 17, 3.6, c, shade(c, 1.1)); cyl(a, bb, z + 7, z + 12, 3.7, '#f4ead2', '#f4ead2'); cyl(a, bb, z + 17, z + 24, 1.5, c, shade(c, 1.1)); cyl(a, bb, z + 24, z + 25.5, 1.8, '#d8d8d0', '#ecece6'); } }
+        box(A1 - 5, A1, B0, B1, zB, zT - 18, redL, red, redD);
+        F(A0 + 5, A1 - 5, zB, zT - 18, glass, null, 0, B1);
+        const m = (A0 + A1)/2; F(m - 2, m + 2, zB, zT - 18, red, null, 0, B1 + 0.1); F(A0 + 5, A1 - 5, zB, zB + 3, red, null, 0, B1 + 0.1);
+        for(const ha of [m - 7, m + 4]) F(ha, ha + 3, 80, 120, steelL, null, 0, B1 + 0.2);
+        F(A0 + 12, A0 + 26, zB + 14, zT - 34, 'rgba(255,255,255,.18)', null, 0, B1 + 0.15);
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 18, zT, redL, red, redD);
+        blockWordIn('BIBITE FREDDE', A0 + 10, A1 - 10, zT - 14, zT - 4, B1 + 2.1, cream, null, 1.8);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE FLOUR SACKS on their pallet against the north wall (a 534..604, b 4..54): the pallet (its bottom boards, the bearers, the top
+       boards), then the sacks two on two, each a rounded white sack with its blue print, the far ones first. One piece keyed at its south-east
+       corner: the oven's last run, west of it, is keyed later than its middle ---- */
+    items.push({ a: 600, b: 50, z: 0, solids: [solid(534, 604, 4, 54, 64, 'flour sacks')], draw: () => {
+      const pine = '#c8a878', pineD = '#a8885a';
+      box(534, 604, 4, 54, 0, 3, pine, pineD, shade(pineD, 0.9)); for(const b of [6, 27, 48]) box(534, 604, b, b + 4, 3, 9, pine, pineD, shade(pineD, 0.9));
+      for(let a = 534; a < 604; a += 11.6) box(a, a + 9.6, 4, 54, 9, 12, pine, pineD, shade(pineD, 0.9));
+      const sack = (a0, a1, b0, b1, z0, z1) => { box(a0, a1, b0, b1, z0, z1 - 4, '#f2eee4', '#e6e0d2', '#d4cebe'); box(a0 + 2, a1 - 2, b0 + 2, b1 - 2, z1 - 4, z1, '#f8f4ea', '#ece6d8', '#dcd6c6');
+        F(a0 + 6, a1 - 6, z0 + 8, z1 - 12, '#3f6fa0', null, 0, b1 + 0.05); blockWordIn('00', a0 + 9, a1 - 9, z0 + 11, z1 - 15, b1 + 0.1, paper, null, 2.2); };
+      sack(536, 568, 6, 28, 12, 38); sack(570, 602, 6, 28, 12, 38); sack(536, 568, 30, 52, 12, 38); sack(570, 602, 30, 52, 12, 38);
+      sack(542, 574, 18, 42, 38, 62); } });
+
+    /* ---- THE WOOD OVEN on the north wall (a 320..520, b 0..140): a tiled base (white tiles with a blue figure, a green band at its top), its
+       arched niche of split logs on its south face; the brick dome on it in courses bottom up; the mouth's brick arch out to the room with the
+       fire in it, its stone sill; the copper hood over the mouth and its flue up to the ceiling. A run of pieces keyed at each stretch's start
+       (against the wall) ---- */
+    { const A0 = 320, A1 = 520, B0 = 0, B1 = 140, zB = 96, CA = 420, CB = 64, R = 62, zT = H;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, 160, 'pizza oven')], () => {
+        box(A0, A1, B0, B1, 0, zB, tileW, '#e8e6e0', '#d8d6d0');
+        for(let a = A0 + 20; a < A1; a += 20) F(a - 0.4, a + 0.4, 6, zB - 8, '#cfcdc6', null, 0, B1 + 0.05);
+        for(let z = 26; z < zB - 8; z += 20) F(A0, A1, z - 0.4, z + 0.4, '#cfcdc6', null, 0, B1 + 0.05);
+        for(let a = A0 + 10; a < A1; a += 40) for(const z of [16, 76]) poly([P(a, B1 + 0.1, z - 5), P(a + 5, B1 + 0.1, z), P(a, B1 + 0.1, z + 5), P(a - 5, B1 + 0.1, z)], tileB);
+        for(let b = B0 + 20; b < B1; b += 20) S(A1 + 0.05, b - 0.4, b + 0.4, 6, zB - 8, '#c2c0b8');
+        F(A0, A1, zB - 8, zB, green, null, 0, B1 + 0.08); S(A1 + 0.08, B0, B1, zB - 8, zB, greenD); F(A0, A1, 0, 6, greenD, null, 0, B1 + 0.08); S(A1 + 0.08, B0, B1, 0, 6, shade(greenD, 0.9));
+        /* the log niche: its dark arch, the logs on end in it bottom up, the brick ring round it */
+        archF(374, 466, 6, 32, B1 + 0.15, '#2a1a12');
+        for(let r = 0; r < 5; r++){ const z = 13 + r*12, a0 = 382 + (r % 2)*6.5, half = r < 3 ? 40 : (r === 3 ? 34 : 22);
+          for(let a = a0; a <= 458; a += 13){ if(Math.abs(a - 420) > half) continue; discF(a, B1 + 0.2, z, 6.2, '#a8784a', '#6a4426', 0.8); discF(a, B1 + 0.25, z, 2.6, '#c89a68'); } }
+        archF(371, 469, 6, 32, B1 + 0.3, null, brickD, 3);
+        /* the dome in courses: each a ring of brick a shade off the one under it, a little narrower, its top lit */
+        const N = 16;
+        for(let k = 0; k < N; k++){ const f0 = k/N*Math.PI/2, f1 = (k + 1)/N*Math.PI/2, z0 = zB + R*Math.sin(f0)*0.9, z1 = zB + R*Math.sin(f1)*0.9, r = R*Math.cos((f0 + f1)/2);
+          const c = k % 2 ? brick : shade(brick, 0.95); cyl(CA, CB, z0, z1 + 0.2, Math.max(4, r), c, shade(c, 1.06)); }
+        cyl(CA, CB, zB + R*0.9, zB + R*0.9 + 3, 8, brickD, brickL);
+        /* the mouth: its brick arch out to the room, the dark of the oven in it, the fire at its back and the embers, the arch's ring; the
+           stone sill before it */
+        box(384, 456, 104, B1, zB, zB + 58, brickL, brick, brickD);
+        for(let z = zB + 8; z < zB + 58; z += 8) F(384, 456, z - 0.5, z + 0.5, brickD, null, 0, B1 + 0.05);
+        archF(400, 440, zB + 2, zB + 26, B1 + 0.1, '#1a0c06');
+        poly([P(404, B1 + 0.15, zB + 2), P(408, B1 + 0.15, zB + 22), P(414, B1 + 0.15, zB + 14), P(420, B1 + 0.15, zB + 30), P(426, B1 + 0.15, zB + 12), P(432, B1 + 0.15, zB + 20), P(436, B1 + 0.15, zB + 2)], '#e86a2a');
+        poly([P(410, B1 + 0.2, zB + 2), P(414, B1 + 0.2, zB + 12), P(420, B1 + 0.2, zB + 20), P(426, B1 + 0.2, zB + 10), P(430, B1 + 0.2, zB + 2)], '#ffc84a');
+        for(const [ea, ez] of [[406, 4], [413, 3], [427, 4], [434, 3]]) discF(ea, B1 + 0.25, zB + ez, 2, '#ffe08a');
+        archF(396, 444, zB + 2, zB + 26, B1 + 0.3, null, brickL, 2.4);
+        box(388, 452, B1, B1 + 6, zB - 4, zB + 2, '#d8d2c6', '#c8c2b6', '#b4aea2');
+        /* the copper hood over the mouth, its flue up to the ceiling */
+        box(392, 448, 108, 138, zB + 58, zB + 74, copperL, copper, copperD); F(392, 448, zB + 58, zB + 61, copperD, null, 0, 138.1);
+        cyl(CA, 123, zB + 74, zT, 9, copper, copperL); for(const z of [zB + 110, zB + 160]) cyl(CA, 123, z, z + 3, 9.8, copperD, copperL);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE COUNTER (a 300..580, b 250..306, 94): green tiles on a dark kick, a cream band, the marble top. In runs of 30 keyed down its middle
+       line (the staff north of it, the customers south); on it, each its own piece: the till (its screen turned to Rosa: from here its back),
+       a stack of boxes, the hot case of slices, a pie being topped on its board, the toppings rail ---- */
+    { const A0 = 300, A1 = 580, B0 = 250, B1 = 306, zT = 94, BM = (B0 + B1)/2;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, greenL, green, greenD);
+        for(let a = A0 + 14; a < A1; a += 14) F(a - 0.4, a + 0.4, 6, zT - 16, greenD, null, 0, B1 + 0.05);
+        for(let z = 20; z < zT - 16; z += 14) F(A0, A1, z - 0.4, z + 0.4, greenD, null, 0, B1 + 0.05);
+        for(let b = B0 + 14; b < B1; b += 14) S(A1 + 0.05, b - 0.4, b + 0.4, 6, zT - 16, shade(greenD, 0.9));
+        F(A0, A1, 0, 6, ink, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, 0, 6, ink);
+        F(A0, A1, zT - 16, zT - 6, cream, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, zT - 16, zT - 6, creamS);
+        blockWordIn('PIZZA AL TAGLIO', 380, 500, zT - 14.5, zT - 7.5, B1 + 0.15, red, null, 1.3);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 6, zT, marble, marbleS, shade(marbleS, 0.92));
+      }, { pad: 5, run: 30, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the till: its drawer, the body, the screen leaning to the north -- from here, its back */
+      on(322, [308, 338, 260, 290, 128], () => { box(308, 336, 262, 288, zT, zT + 8, '#3a4044', '#4a5054', '#30363a');
+        box(312, 332, 264, 284, zT + 8, zT + 16, '#4a5054', '#5a6064', '#3a4044');
+        poly([P(314, 270, zT + 16), P(330, 270, zT + 16), P(330, 274, zT + 34), P(314, 274, zT + 34)], '#5a6064'); S(330, 270, 274, zT + 16, zT + 34, '#3a4044');
+        T(314, 330, 270, 274, zT + 34, '#6a7074'); });
+      /* a stack of boxes ready to fold up: six flat, each a hair off the one under, the red print on the top one */
+      on(358, [344, 374, 262, 294, 112], () => { for(let k = 0; k < 6; k++){ const z = zT + k*3, d = (k % 2)*1.2; box(345 + d, 373 - 1.2 + d, 263, 292, z, z + 2.8, '#f8f0dc', '#ece2c8', '#dcd0b2'); }
+        plateCircle(359, 277.5, zT + 18.05, 7, red, null, 0); plateCircle(359, 277.5, zT + 18.1, 3.6, '#f4dc9a', null, 0); });
+      /* THE HOT CASE OF SLICES (a 384..464): its steel base, three trays of pizza al taglio north to south, the east end's glass, the sloped
+         front glass, the glass top, its steel posts */
+      on(424, [382, 466, 256, 302, 134], () => { const a0 = 384, a1 = 464, b0 = 258, b1 = 300, z0 = zT + 6, z1 = zT + 38;
+        box(a0, a1, b0, b1, zT, z0, steelL, steel, steelD); T(a0 + 2, a1 - 2, b0 + 2, b1 - 2, z0 + 0.05, '#8a9298');
+        box(a0, a0 + 2, b1 - 12, b1 - 10, z0, z1, steelL, steel, steelD);                                       // (its west post, behind the trays)
+        for(let t = 0; t < 3; t++){ const tb0 = b0 + 3 + t*13, tz = z0 + 0.5 + (2 - t)*2;
+          box(a0 + 4, a1 - 4, tb0, tb0 + 11, tz, tz + 2, steelD, steel, steelD);
+          const TOP = [['#f4dc9a', '#a82a22'], ['#c8452e', '#f4dc9a'], ['#f0e4b8', '#3f8a3a']][t];
+          for(let i = 0; i < 4; i++){ const pa = a0 + 6 + i*18.5; box(pa, pa + 17, tb0 + 1, tb0 + 10, tz + 2, tz + 4, '#d8a060', '#c88a48', '#b07438'); T(pa + 1, pa + 16, tb0 + 2, tb0 + 9, tz + 4.05, TOP[0]);
+            for(let d = 0; d < 3; d++) plateCircle(pa + 4 + d*4.5, tb0 + 4 + (d % 2)*2.4, tz + 4.1, 1.4, TOP[1], null, 0); } }
+        S(a1, b0, b1, z0, z1, 'rgba(210,230,240,.3)');
+        poly([P(a0, b1, z0), P(a1, b1, z0), P(a1, b1 - 10, z1), P(a0, b1 - 10, z1)], 'rgba(210,230,240,.3)', 'rgba(170,190,200,.6)', 0.8);
+        T(a0, a1, b0, b1 - 10, z1, 'rgba(220,236,244,.34)');
+        box(a1 - 2, a1, b1 - 12, b1 - 10, z0, z1, steelL, steel, steelD);
+        box(a0, a1, b0, b1 - 10, z1, z1 + 1.5, steelL, steel, steelD); });
+      /* A PIE BEING TOPPED on its board (a 474..526): the board dusted with flour, the stretched dough with its sauce, half its cheese and basil
+         on, a ladle of sauce lying by it */
+      on(500, [472, 528, 258, 300, 100], () => { box(474, 526, 260, 298, zT, zT + 2.4, '#c8a06a', '#b08a58', '#94744a');
+        T(476, 524, 262, 296, zT + 2.45, '#efe6d2'); cyl(500, 279, zT + 2.5, zT + 3.6, 16, '#e8cc98', '#f0d8a8');
+        plateCircle(500, 279, zT + 3.65, 13.6, '#c8452e', null, 0);
+        for(let i = 0; i < 5; i++){ const t = i/5*Math.PI*2 + 0.3, d = i % 2 ? 5 : 8.5; plateCircle(500 + Math.cos(t)*d, 279 + Math.sin(t)*d, zT + 3.7, 3, '#f8f2dc', null, 0); }
+        for(const [da, db] of [[-4, -3], [5, 4]]) plateCircle(500 + da, 279 + db, zT + 3.75, 1.6, '#3f8a3a', null, 0);
+        tube(517, 292, zT + 3, 524, 296, zT + 3, 0.7, steelD); plateCircle(515, 290, zT + 3.2, 2.4, steel, steelD, 0.5); });
+      /* THE TOPPINGS RAIL (a 532..578): a steel well on the marble, its bins of tomato, mozzarella, basil, olives, salami and peppers, the
+         dividers between */
+      on(555, [530, 580, 256, 302, 104], () => { const a0 = 532, a1 = 578, b0 = 258, b1 = 300, z1 = zT + 9;
+        box(a0, a1, b0, b1, zT, z1, steelL, steel, steelD);
+        const BIN = ['#c8452e', '#f8f2dc', '#3f8a3a', '#2a2a26', '#a82a22', '#e8a23a'];
+        for(let r = 0; r < 2; r++) for(let c = 0; c < 3; c++){ const ba0 = b0 + 2 + r*20, aa0 = a0 + 2 + c*14.6;
+          T(aa0, aa0 + 13, ba0, ba0 + 18, z1 - 2, BIN[r*3 + c]);
+          for(let i = 0; i < 4; i++) plateCircle(aa0 + 3 + (i % 2)*6.5, ba0 + 4 + (i >> 1)*9, z1 - 1.9, 1.5, shade(BIN[r*3 + c], 0.84), null, 0); }
+        for(let c = 1; c < 3; c++) T(a0 + 1 + c*14.6, a0 + 2.4 + c*14.6, b0, b1, z1 + 0.05, steelL); T(a0, a1, b0 + 20.5, b0 + 22, z1 + 0.05, steelL); });
+    }
+
+    /* ---- THE GREEN BANQUETTE along the west wall (a 0..44, b 170..610): a green leather seat (38) the length of it, its buttoned back against
+       the wall, its cream piping; in runs of 50 keyed at their start (against the wall) ---- */
+    { const A0 = 0, A1 = 44, B0 = 170, B1 = 610, zS = 38, zB = 88;
+      runPiece(items, A0, A1, B0, B1, zB, (s0, s1) => [solid(A0, A1, s0, s1, zB, 'banquette')], () => {
+        box(A0, A1, B0, B1, 0, 8, woodD, woodD, shade(woodD, 0.85));
+        box(A0, A1, B0, B1, 8, zS, greenL, green, greenD); S(A1 + 0.1, B0, B1, zS - 3, zS - 1.6, cream);
+        box(A0, 12, B0, B1, zS, zB, greenL, green, greenD); S(12.1, B0, B1, zB - 3, zB - 1.6, cream);
+        for(let b = B0 + 16; b < B1 - 8; b += 20) for(const z of [52, 70]){ const pts = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; pts.push(P(12.1, b + (z === 70 ? 10 : 0) + Math.cos(t)*1.6, z + Math.sin(t)*1.4)); } poly(pts, greenD); }
+        F(A0, A1, 8, zS, greenD, null, 0, B1 + 0.05);
+      }, { alongB: true, pad: 3, keyStart: true, extra: { a: A0 } });   // (keyed at the wall: whoever sits on it, a step in from its front, sorts after it)
+    }
+
+    /* ---- A TABLE (44 across, 66 -- the cafe tables' size): its iron foot, the stem, a square top under a red-and-white checked cloth, the cloth
+       hanging on the faces the eye sees (south, east); on it a candle in a straw-bottomed bottle, salt, the chilli flakes and the oregano. Keyed a
+       little toward the back (they sit round it) ---- */
+    const TZ = 66;
+    const table = (ta, tb, k) => items.push({ a: ta - 4, b: tb - 4, z: 0, solids: [{ name: 'table', c: [ta, tb], r: 22, h: TZ }], draw: () => {
+      plateCircle(ta, tb, 0.5, 13, '#2a2a2a', '#1a1a1a', 0.8); tube(ta, tb, 1, ta, tb, TZ - 4, 2.2, '#2e2e2e');
+      const a0 = ta - 22, a1 = ta + 22, b0 = tb - 22, b1 = tb + 22;
+      T(a0, a1, b0, b1, TZ, paper);
+      for(let i = 0; i < 8; i++) for(let j = 0; j < 8; j++) if((i + j) % 2 === 0) T(a0 + i*5.5, a0 + (i + 1)*5.5, b0 + j*5.5, b0 + (j + 1)*5.5, TZ + 0.05, '#c8352e');
+      F(a0, a1, TZ - 13, TZ, paper, null, 0, b1); for(let i = 0; i < 8; i += 2) F(a0 + i*5.5, a0 + (i + 1)*5.5, TZ - 13, TZ, '#c8352e', null, 0, b1 + 0.05);
+      S(a1, b0, b1, TZ - 13, TZ, shade(paper, 0.92)); for(let j = 0; j < 8; j += 2) S(a1 + 0.05, b0 + j*5.5, b0 + (j + 1)*5.5, TZ - 13, TZ, shade('#c8352e', 0.9));
+      /* the candle in its bottle: the straw-wrapped belly, the green glass neck, the candle and its drips, its flame */
+      { const ca = ta - 7, cb = tb - 6; cyl(ca, cb, TZ, TZ + 9, 5, '#c8a060', '#d8b878'); for(let z = TZ + 2; z < TZ + 9; z += 2.4) cyl(ca, cb, z, z + 0.6, 5.1, '#a8844a', '#a8844a');
+        cyl(ca, cb, TZ + 9, TZ + 12, 3.2, '#2f6a3a', '#3f8a4a'); cyl(ca, cb, TZ + 12, TZ + 20, 1.6, '#2f6a3a', '#3f8a4a');
+        cyl(ca, cb, TZ + 20, TZ + 26, 1.5, '#f4efe2', '#fbf8ee'); tube(ca + 1.2, cb + 1, TZ + 25, ca + 1.6, cb + 1.4, TZ + 21, 0.5, '#f4efe2');
+        ball(ca, cb, TZ + 28, 1.1, '#ffd25a'); }
+      for(const [sa, sb, c] of [[ta + 6, tb - 9, '#f8f6f0'], [ta + 11, tb - 9, '#c8452e'], [ta + 16, tb - 9, '#6a8a3a']]){ cyl(sa, sb, TZ, TZ + 7, 1.9, 'rgba(230,240,244,.75)', c); cyl(sa, sb, TZ + 7, TZ + 9, 1.9, steelD, steelL); }
+      if(k % 2 === 0){ plateCircle(ta + 6, tb + 8, TZ + 0.3, 7, '#f8f6f0', '#d8d4cc', 0.6); plateCircle(ta + 6, tb + 8, TZ + 0.4, 4.6, '#efe9dc', null, 0); } } });
+    /* A BENTWOOD CHAIR (its seat 38, 24 across -- the cafe chairs' size), through the seat kit: its legs and the round seat, then its back (the
+       hoop and its two rails) on the side away from where it faces */
+    const chair = (ca, cb, th) => { const ba = ca - Math.cos(th)*11, bb = cb - Math.sin(th)*11;
+      const back = () => { for(const s of [-1, 1]){ const pa = ba - Math.sin(th)*9*s, pb = bb + Math.cos(th)*9*s; tube(pa, pb, 36, pa, pb, 66, 1.1, woodD); }
+        const pts = []; for(let k = 0; k <= 10; k++){ const u = Math.PI*k/10, sd = Math.cos(u)*9; pts.push([ba - Math.sin(th)*sd, bb + Math.cos(th)*sd, 66 + Math.sin(u)*8]); }
+        for(let k = 0; k < 10; k++) tube(pts[k][0], pts[k][1], pts[k][2], pts[k + 1][0], pts[k + 1][1], pts[k + 1][2], 1.3, woodD);
+        tube(ba - Math.sin(th)*9, bb + Math.cos(th)*9, 52, ba + Math.sin(th)*9, bb - Math.cos(th)*9, 52, 0.9, wood); };
+      const seat = () => { const L = [[-8, -8], [8, -8], [-8, 8], [8, 8]].sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+        for(const [la, lb] of L) tube(ca + la*1.15, cb + lb*1.15, 0, ca + la*0.85, cb + lb*0.85, 34, 1, woodD);
+        cyl(ca, cb, 33, 35.5, 12, woodD, wood); cyl(ca, cb, 35.5, 38, 11.4, woodD, woodL); };
+      chairPieces(items, ca, cb, th, seat, back, [{ name: 'chair', c: [ca, cb], r: 13, h: 38 }]); };
+    /* the banquette's tables (a chair across each), the middle ones, the window's */
+    PZ_BQ.forEach((b, i) => { table(82, b, i); chair(126, b, Math.PI); });
+    PZ_MID.forEach(([a, b], i) => { table(a, b, i + 3); chair(a - 40, b, 0); chair(a + 40, b, Math.PI); });
+    table(PZ_WIN[0], PZ_WIN[1], 6); chair(PZ_WIN[0] - 40, PZ_WIN[1], 0); chair(PZ_WIN[0] + 40, PZ_WIN[1], Math.PI);
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- walkinAwayDoor) */
+    walkinStaffSolids(items, PZ_IN.name);
+    depthSort(items);
+  }
+},
 
 
 
@@ -121662,6 +122144,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     flatsShop({ name:'Cove Pizza', base:'Pizzeria', head:'A glowing oven behind the glass, a slice on the fascia, boxes stacked out back',
       tags:['wood oven','pizza slice sign','box stack'],
       wall:'#b8463a', trim:'#f4ead2', sign:'#2f6b3a', awn:['#2f6b3a','#f4ead2'], inner:'#2a1810',
+      /* A WALK-IN (wi-cove-pizza: the room is PZ_IN, the LIB entry 'Cove Pizza Interior'): its doorway open through the front wall in its volume
+         (he drives into it, and is taken in only once he is in it: PZ_IN's glass < 0, W32); the door kit's pair 80 across on the old door's
+         middle (a 143.5..223.5), its face 'panel' -- two raised panels under a top light (the comic shop next door is 'french') -- in the shop's
+         cream; the band cut round it and its frame. The front faces north, away from the camera: from inside it is the away door
+         (walkinAwayDoor). The awning (over the window, to a 133) stops short of the frame: nothing stands out over the live leaves */
+      see: true, bandCut: [139.5, 227.5],
+      doorOpts: { w: 80, pair: true, panes: 'rgba(200,226,236,.42)', look: 'panel' },
+      vol: { foot: volRect(0, 230, -276, 0), h: 160, opens: [{ name: 'doorway', poly: volRect(143.5, 223.5, -90, 2), walk: true }] },
       show(WW, a1){
         const m = (14 + a1)/2;
         box(m-34, m+34, -24, -10, 22, 50, '#d8c8a8', '#c4b490', '#b09c78');       // the oven's base
