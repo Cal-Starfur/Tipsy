@@ -156536,7 +156536,7 @@ class WorldScene extends Phaser.Scene {
       const Tn = S.tennis; if(x > Tn.x0 - r - 70 && x < Tn.x1 + r + 70 && y > Tn.y0 - r - 70 && y < Tn.y1 + r + 70) return false;
       if(Math.hypot(x - S.circle.x, y - S.circle.y) < S.circle.r + S.SW + r + 40) return false;
       if(Math.hypot(x - S.round.x, y - S.round.y) < S.round.out + r + 60) return false;
-      for(const q of out){ const need = (big(kind) || big(q.kind) ? 0.75 : 0.9)*(r + reach(q)); if(Math.abs(q.x - x) < need && Math.abs(q.y - y) < need && Math.hypot(q.x - x, q.y - y) < need) return false; }
+      for(const q of out){ const need = (big(kind) || big(q.kind) ? 0.65 : 0.72)*(r + reach(q)); if(Math.abs(q.x - x) < need && Math.abs(q.y - y) < need && Math.hypot(q.x - x, q.y - y) < need) return false; }
       return true;
     };
     const h = (x, y, s) => parkPlantHash(x, y, s);
@@ -156594,7 +156594,7 @@ class WorldScene extends Phaser.Scene {
         for(let s = ST + 120; s < len - ST - 60; ){
           const n = 3 + Math.floor(rr()*3), sk = SHRUBS[Math.floor(rr()*SHRUBS.length)];
           for(let k = 0; k < n && s < len - ST - 60; k++, s += 62 + rr()*12){ const q = at(s, ST + 70 + rr()*14); put("shrub", q.x, q.y, { sk }); }
-          s += 110 + rr()*140;
+          s += 40 + rr()*60;
         }
         /* the avenue: a tree, a pair of cypress, a tree... 280 in from the sidewalk */
         let n = 0;
@@ -156606,18 +156606,27 @@ class WorldScene extends Phaser.Scene {
         /* a looser second row behind it, half a step along: shade trees and the odd palm */
         for(let s = ST + 350 + rr()*80; s < len - ST - 100; s += 330 + rr()*60){ const q = at(s, ST + 560 + rr()*60); put(rr() < 0.15 ? "palm" : "tree", q.x, q.y); }
         /* beds, set back behind the avenue */
-        for(let s = ST + 420 + rr()*200; s < len - ST - 300; s += 700 + rr()*300){ const q = at(s, ST + 520 + rr()*40); put("bed", q.x, q.y); }
+        for(let s = ST + 420 + rr()*200; s < len - ST - 300; s += 420 + rr()*200){ const q = at(s, ST + 470 + rr()*40); put("bed", q.x, q.y); }
       }
     }
     /* 3. THE OPEN LAWNS: a jittered grid, a clump's worth at each slot it keeps */
-    const STEP = 300;
+    const STEP = 220;
     for(let y = S.e[4] + 200; y < S.wallY - 200; y += STEP) for(let x = S.xw + 300; x < S.xe - 300; x += STEP){
       const cx = x + (rr() - 0.5)*STEP*0.6, cy = y + (rr() - 0.5)*STEP*0.6, roll = rr(), kr = rr();
-      if(roll > 0.8) continue;
+      if(roll > 0.92) continue;
       const lead = kr < 0.5 ? "tree" : kr < 0.64 ? "cypress" : kr < 0.71 ? "palm" : kr < 0.8 ? "bed" : "shrub";
       if(!put(lead, cx, cy)) continue;
-      const n = 2 + Math.floor(rr()*4), sk = SHRUBS[Math.floor(rr()*SHRUBS.length)];
+      const n = 3 + Math.floor(rr()*5), sk = SHRUBS[Math.floor(rr()*SHRUBS.length)];
       for(let k = 0; k < n; k++){ const a = rr()*Math.PI*2, d = (lead === "tree" ? 150 : 80) + rr()*60; put("shrub", cx + Math.cos(a)*d, cy + Math.sin(a)*d*0.8, { sk }); }
+    }
+    /* 4. THE INFILL (Sir, 2026-12-02: "double the amount of landscaping"): a finer grid over what is left, a drift of low
+       planting or a tree at each slot it keeps, so the lawns read as gardens edge to edge */
+    for(let y = S.e[4] + 130; y < S.wallY - 130; y += 170) for(let x = S.xw + 280; x < S.xe - 280; x += 170){
+      const cx = x + (rr() - 0.5)*110, cy = y + (rr() - 0.5)*110, kr = rr();
+      if(rr() > 0.7) continue;
+      const kind = kr < 0.12 ? "tree" : kr < 0.2 ? "cypress" : kr < 0.27 ? "bed" : "shrub", sk = SHRUBS[Math.floor(rr()*SHRUBS.length)];
+      if(!put(kind, cx, cy, kind === "shrub" ? { sk } : undefined) || kind !== "shrub") continue;
+      for(let k = 0; k < 2; k++){ const a = rr()*Math.PI*2, d = 55 + rr()*25; put("shrub", cx + Math.cos(a)*d, cy + Math.sin(a)*d*0.8, { sk }); }
     }
     /* each plant's key: its foot, but never between a house and the side of it it stands on */
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
