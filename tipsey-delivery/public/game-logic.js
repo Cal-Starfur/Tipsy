@@ -44194,7 +44194,7 @@ walkinStaff(SM_IN.name, [
   { id: 'customer-3', role: 'customer', seed: 0x5c313, look: 'visitor', life: 'browse', only: SM_SHOW },
 ]);
 /* (kept: the door's lane, door to back wall -- no one stops in it, nor on the drop's mat) */
-walkinLife(SM_IN.name, { keep: [[148, 262, 0, 2000], [300, 420, 300, 340]], looks: [   // (and the layout's near edge: no one stops right against its line)
+walkinLife(SM_IN.name, { keep: [[148, 262, 0, 2000]], looks: [
   { id: 'kits', spots: [[82, 170, Math.PI], [82, 340, Math.PI], [82, 490, Math.PI]] },
   { id: 'paints', spots: [[300, 72, -Math.PI/2]] },
   { id: 'models', spots: [[76, 94, -Math.PI/2]] },
@@ -94695,7 +94695,7 @@ function houseCanopy(fn){
        frame and its blue skirt with a brass plate; on the board (back to front): the harbour's water and its quay with a boat, the lighthouse on
        its rock, two cottages, trees, the road, the station and its platform behind the line, the line itself (ballast, sleepers, rails) along
        the front, the west hill with its tunnel's portal to the room and the east hill the line runs into, the controller on the north-west
-       corner. In runs of 40, shorter than it is deep, keyed along its back edge (the train after them all, and before anyone south of the table). THE TRAIN is its live part
+       corner. In runs of 40, shorter than it is deep, keyed along its back edge (the train's pieces among them, and before anyone south of the table). THE TRAIN is its live part
        (below) ---- */
     /* (drawn in its own frame -- a 330..570, b 300..410 -- and stood in the room at a 300..540, b 190..300: AOFF/BOFF moved by DA/DB) */
     const LY = { A0: 330, A1: 570, B0: 300, B1: 410, zT: 76, TB: 394, TA0: 362, TA1: 540, RUN: 40, DA: -30, DB: -110 };
@@ -94743,11 +94743,15 @@ function houseCanopy(fn){
           poly([P(h1 + 0.1, TB + 8, zT + 0.5), P(h1 + 0.1, TB + 8, zT + 12)].concat(arch).concat([P(h1 + 0.1, TB - 8, zT + 0.5)]), '#1a1a1c'); }
         /* the east hill (a 540..568) the line runs into: its bore faces west, away from the eye -- the line simply goes in under it */
         { const h0 = LY.TA1, h1 = A1 - 2; box(h0, h1, B0 + 20, B1 - 2, zT, zT + 30, grass, rock, rockT); box(h0 + 4, h1 - 3, B0 + 28, B1 - 10, zT + 30, zT + 38, grassL, rock, rockT); }
-      }), { run: LY.RUN, extra: { b: B0 + DB } });   // (keyed at its back edge: the train, keyed just after the last run, still sorts before whoever stands south of it)
+      }), { run: LY.RUN, extra: { b: B0 + DB } });   // (keyed at its back edge: the train's pieces, each keyed just after a run, still sort before whoever stands south of the table)
       /* THE TRAIN (the layout's live part, fx.kit: drawn each frame, the table cached still): a tank engine and two coaches, east along the front
-         line -- out of the west tunnel, past the station, into the east one, and round again (under the board, unseen). Drawn as one piece
-         keyed just after the table's last run, clipped to the open line between the portals (not a run at a time: a run's clip reaches over the stretch before it (its board repainted there), so a car drawn between two runs was
-         cut by the next); nothing on the board stands in front of the line but the east hill, and the train stops at its bore */
+         line -- out of the west tunnel, past the station, into the east one, and round again (under the board, unseen). SORTED BY WHERE IT IS ON
+         THE LAYOUT, as runPiece is: one piece per stretch of the table's runs, each drawing the cars on its own stretch of line, clipped to it
+         (the line's box there, between the portals) -- not one piece keyed after the whole table, which sorted after anyone stood against the
+         layout's south edge west of its east end and painted the train over them (Theo, 2026-12-02). A run's clip reaches two stretches back
+         over the line (its board repainted there: measured, runs k+1 and k+2 cover stretch k's line), so stretch k's piece is keyed just after
+         run k+2 (or the last), still before anyone stood south of the table in front of it (who sorts at least ~30 later); nothing on the
+         board stands in front of the line but the east hill, and the train stops at its bore */
       const n = Math.max(1, Math.ceil((A1 - A0)/LY.RUN - 1e-9)), span = LY.TA1 - LY.TA0, LOOP = span + 110, CARS = [[0, 24, 'coach', '#8a2a22'], [27, 51, 'coach', '#e8dcc0'], [54, 80, 'loco', '#2a5a3a']];
       const car = (x0, x1, kind, c) => {
         const z = zT + 0.6, b0 = TB - 5, b1 = TB + 5;
@@ -94763,8 +94767,10 @@ function houseCanopy(fn){
           box(x1 - 1.4, x1, b0, b1, z + 1.4, z + 4, red, redD, redD); }
         for(const wa of kind === 'loco' ? [x0 + 5, x0 + 13, x0 + 20] : [x0 + 4, x1 - 4]) discF(wa, b1 + 0.15, z + 2.2, 2.2, '#1a1a1e', 10);
       };
-      { const s0 = A0 + (A1 - A0)*(n - 1)/n, c0 = LY.TA0, c1 = LY.TA1;
-        items.push({ a: (s0 + A1)/2 + DA, b: B0 + DB + 1, z: 0, solids: [], draw: () => {}, fx: { state: () => null, kit: t => lyAt(() => {
+      for(let k = 0; k < n; k++){ const sk = A0 + (A1 - A0)*k/n, sk1 = A0 + (A1 - A0)*(k + 1)/n, c0 = Math.max(LY.TA0, sk), c1 = Math.min(LY.TA1, sk1);
+        if(c1 <= c0) continue;
+        const j = Math.min(n - 1, k + 2), kj = A0 + (A1 - A0)*(j + 0.5)/n;   // (keyed just after run j: its middle, a hair behind its back edge's key)
+        items.push({ a: kj + DA, b: B0 + DB + 1, z: 0, solids: [], draw: () => {}, fx: { state: () => null, kit: t => lyAt(() => {
           const head = LY.TA0 + ((t*0.03) % LOOP), tail = head - 80;
           if(head < c0 || tail > c1) return;
           const cs = []; for(const a of [c0, c1]) for(const b of [TB - 8, TB + 8]) for(const z of [zT, zT + 24]) cs.push(P(a, b, z));
