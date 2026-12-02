@@ -7047,6 +7047,8 @@ function owBuildWorld(route){
     { const cp = cplSolidAt(x, y, R); if(cp) return cp; }
     /* THE STREET UP TO SIERRA VISTA: its lamp posts and palm trunks (hillRoadSolidAt) */
     { const hr = WorldScene.prototype.hillRoadSolidAt(x, y, R); if(hr) return hr; }
+    /* SIERRA VISTA'S GARDENS: the trunks of its trees, cypress and palms (svGardenSolidAt) */
+    { const sg = WorldScene.prototype.svGardenSolidAt(x, y, R); if(sg) return sg; }
     /* THE BEACHFRONT VERGE: its lamp posts, palm trunks, benches and bins (beachVergeSolidAt) */
     { const bv = WorldScene.prototype.beachVergeSolidAt(x, y, R); if(bv) return bv; }
     /* THE EAST EDGE: its trunks, boulders and the trail's furniture (eastSolidAt) */
@@ -154645,6 +154647,7 @@ class WorldScene extends Phaser.Scene {
     if(!WORLDGEN_COAST || !this.route || !this.route.grid) return;
     this.queueHillPlanting(vq);
     this.queueHillRoad(vq);
+    this.queueSvGardens(vq);                  // SIERRA VISTA'S GARDENS
   }
   queueHillPlanting(vq){
     const G = flyHillsGeo(), P = this.hillCache().P;
@@ -154742,6 +154745,203 @@ class WorldScene extends Phaser.Scene {
     const L = this.hillRoadFurn(), C = this.hillCache(), bb = C.roadBox;
     if(x < bb.x0 - R - 40 || x > bb.x1 + R + 40 || y < bb.y0 - R - 40 || y > bb.y1 + R + 40) return null;
     for(const p of L) if(Math.abs(p.x - x) < R + 40 && Math.abs(p.y - y) < R + 40 && fmBodyHits(x, y, R, { c: [p.x, p.y], r: p.kind === "lamp" ? 10 : 14 })) return C.roadBlk;
+    return null;
+  }
+  /* ==================== SIERRA VISTA'S GARDENS (Sir, 2026-12-02: "the estates on sierra vista need alot more landscaping") ====================
+     The shelves were bare lawn from wall to wall: the houses, their drives and the street's palms on plain green. Now the estate
+     is planted as a Mediterranean hill town's gardens are, from the park and hillside kits (no new kinds but one):
+     - THE STREET VERGES: on the open side of every level street (the lawn between its sidewalk and the terrace's crest, and
+       either side of the climbing runs) an avenue -- olives and pepper trees with a pair of Italian cypress between -- and a
+       border of lavender, rosemary and clipped box in drifts just behind the sidewalk, flower beds set back among the trees.
+     - THE HOUSES: Italian cypress in a row along each back garden (the hill town's skyline over the roofs), a clipped ball
+       or a cone at each corner of a house's front lawn (its front walk left clear).
+     - THE OPEN LAWNS (the west ends over the harbour, the east end past the ramps, the grand estate's grounds): drifts of
+       shrubs, beds, olives, pepper trees and the odd palm, scattered on a jittered grid, seeded off the spot.
+     Everything stays on lawn ('lot' to sierraSurface, at its whole reach), on one level (no plant on a crest or a riser),
+     clear of lots, drives, the forecourt, the tennis court and each house's front walk, and 260 in from the side walls.
+     Built once (sierraGeo never moves), each plant its own cached image keyed at its foot (bcDraw), at its shelf's height
+     (hillLift), culled to the view. A plant square in front of or behind a house (or garage) in plan sorts after or before
+     that house's own key, never between (the lot is one piece keyed at its middle). Trunks are solid (svGardenSolidAt). */
+  svGardens(){
+    const C = this.hillCache();
+    if(C.svg) return C.svg;
+    const out = [];
+    if(!WORLDGEN_COAST) return (C.svg = { list: out, box: { x0: 0, x1: -1, y0: 0, y1: -1 } });
+    const S = sierraGeo(), rr = mulberry32(0x5f6a7d), ST = S.STREET;
+    const SIDE = 260;
+    const big = k => k === "tree" || k === "cypress" || k === "palm" || k === "palmDwarf";
+    const reach = p => p.kind === "tree" ? 120 : p.kind === "cypress" ? 40 : p.kind === "palm" || p.kind === "palmDwarf" ? 60 : p.kind === "bed" ? p.len + 20 : p.r || 30;
+    const lotBox = S.lots.map(l => ({ l, x0: l.x0, x1: l.x1, y0: l.yB, y1: l.yF, d: (l.x0 + l.x1)/2 + (l.yF + l.yB)/2 }));
+    /* is (x, y) free for a plant of reach r? */
+    const ok = (x, y, r, kind, own) => {
+      if(x < S.xw + SIDE || x > S.xe - SIDE || y > S.wallY - SIDE || y < S.e[4] + 80) return false;
+      const z0 = sierraZ(x, y);
+      for(let i = 0; i < 9; i++){
+        const a = i/8*Math.PI*2, px = i ? x + Math.cos(a)*r : x, py = i ? y + Math.sin(a)*r : y;
+        if(sierraSurface(px, py) !== "lot" || Math.abs(sierraZ(px, py) - z0) > 0.5) return false;
+        if(i && Math.abs(sierraZ(x + Math.cos(a)*(r + 70), y + Math.sin(a)*(r + 70)) - z0) > 0.5) return false;   // (off the crest)
+      }
+      const m = big(kind) ? 70 : 24;
+      for(const b of lotBox){
+        if(b.l === own) continue;
+        if(x > b.x0 - r - m && x < b.x1 + r + m && y > b.y0 - r - m && y < b.y1 + r + m) return false;
+        /* its front walk: the middle of the lawn before it, to the sidewalk */
+        if(!b.l.garage && !b.l.rot && x > b.x0 + 150 - r && x < b.x1 - 150 + r && y > b.y1 - 10 && y < b.y1 + 340 + r) return false;
+      }
+      for(const d of S.drives) if(x > d.x0 - r - 40 && x < d.x1 + r + 40 && y > Math.min(d.yEnd, d.ySw) - r - 40 && y < Math.max(d.yEnd, d.ySw) + r + 40) return false;
+      const Ct = S.court; if(Ct && x > Ct.x0 - r - 60 && x < Ct.x1 + r + 60 && y > Ct.y0 - r - 60 && y < Ct.y1 + r + 60) return false;
+      const Tn = S.tennis; if(x > Tn.x0 - r - 70 && x < Tn.x1 + r + 70 && y > Tn.y0 - r - 70 && y < Tn.y1 + r + 70) return false;
+      if(Math.hypot(x - S.circle.x, y - S.circle.y) < S.circle.r + S.SW + r + 40) return false;
+      if(Math.hypot(x - S.round.x, y - S.round.y) < S.round.out + r + 60) return false;
+      for(const q of out){ const need = (big(kind) || big(q.kind) ? 0.75 : 0.9)*(r + reach(q)); if(Math.abs(q.x - x) < need && Math.abs(q.y - y) < need && Math.hypot(q.x - x, q.y - y) < need) return false; }
+      return true;
+    };
+    const h = (x, y, s) => parkPlantHash(x, y, s);
+    const SHRUBS = ["lavender", "rosemary", "lavender", "ball", "bougainvillea", "rosemary", "agave", "hydrangea"];
+    const mk = (kind, x, y, o = {}) => {
+      x = Math.round(x); y = Math.round(y);
+      let p;
+      if(kind === "tree"){
+        const r0 = h(x, y, 0x5e1);
+        p = { kind, x, y, h: 0.85 + h(x, y, 0x5e2)*0.3, col: [0x5d7d3e, 0x4f8440, 0x667f45][Math.floor(h(x, y, 0x5e3)*3)],
+              sp: o.sp !== undefined ? o.sp : r0 < 0.55 ? "olive" : r0 < 0.75 ? "pepper" : r0 < 0.88 ? "citrus" : "jacaranda",
+              sz: o.sz || (h(x, y, 0x5e4) < 0.25 ? "young" : "mature") };
+      } else if(kind === "cypress") p = { kind, x, y, h: o.h || 0.85 + h(x, y, 0x5e5)*0.35 };
+      else if(kind === "palm") p = { kind: h(x, y, 0x5e6) < 0.3 ? "palmDwarf" : "palm", x, y };
+      else if(kind === "shrub"){
+        const sk = o.sk || SHRUBS[Math.floor(h(x, y, 0x5e7)*SHRUBS.length)];
+        p = { kind, x, y, r: o.r || 24 + h(x, y, 0x5e8)*12, col: sk === "ball" ? 0x46743f : [0x6f8a4a, 0x5a7d45, 0x7d8f55][Math.floor(h(x, y, 0x5e9)*3)], bloom: null, sk };
+      } else {
+        const BL = [0xd9534f, 0xf0c94a, 0xb07aff, 0xf2a6c8, 0xffffff, 0xf08a3c];
+        p = { kind: "bed", x, y, r: 90, ax: 1, ay: 0, len: o.len || 120 + h(x, y, 0x5ea)*50,
+              bloom: BL[Math.floor(h(x, y, 0x5eb)*BL.length)], bloom2: BL[Math.floor(h(x, y, 0x5ec)*BL.length)],
+              bs: ["rose", "drift", "cottage", "succulent"][Math.floor(h(x, y, 0x5ed)*4)], shape: ["oval", "kidney", "round"][Math.floor(h(x, y, 0x5ee)*3)], edge: "brick" };
+      }
+      return p;
+    };
+    const put = (kind, x, y, o) => { const p = mk(kind, x, y, o); if(!ok(p.x, p.y, reach(p), p.kind, o && o.own)) return null; p.z = sierraZ(p.x, p.y); if(o && o.own) p.own = o.own; out.push(p); return p; };
+    /* 1. THE HOUSES: cypress along each back garden, a clipped ball or cone at the front lawn's corners */
+    for(const b of lotBox){
+      const l = b.l; if(l.garage || l.rot) continue;
+      for(let x = l.x0 + 90; x <= l.x1 - 60; x += 210) put("cypress", x + (h(x, l.yB, 0x5f1) - 0.5)*30, l.yB - 150, { h: 1.05 + h(x, l.yB, 0x5f2)*0.3 });
+      const sk = h(l.x0, l.yF, 0x5f3) < 0.5 ? "ball" : "cone";
+      for(const x of [l.x0 + 60, l.x1 - 60]) put("shrub", x, l.yF + 70, { sk, r: 26 });
+      /* the foundation planting: a bed of shrubs along the house's front wall, in its lot's own front yard, on the outer
+         thirds (the door and its walk are in the middle; the casita's garage wing is its west third) -- each sorts just
+         after its house (own) */
+      const fv = LIB.vol(l.name); if(!fv) continue;
+      const frontAt = a => { let best = -Infinity; const F = fv.foot;
+        for(let i = 0; i < F.length; i++){ const p0 = F[i], p1 = F[(i + 1) % F.length];
+          if(Math.abs(p1[0] - p0[0]) < 1e-6 || a < Math.min(p0[0], p1[0]) || a > Math.max(p0[0], p1[0])) continue;
+          best = Math.max(best, p0[1] + (p1[1] - p0[1])*(a - p0[0])/(p1[0] - p0[0])); }
+        return best; };
+      const fsk = SHRUBS[Math.floor(h(l.x0, l.yF, 0x5f4)*SHRUBS.length)], fsk2 = h(l.x0, l.yF, 0x5f5) < 0.5 ? "ball" : "hydrangea";
+      for(const [a0, a1] of [[l.name === "Palmline Casita" ? 330 : 80, 250], [560, 735]])
+        for(let a = a0, n = 0; a <= a1; a += 42, n++){
+          const fb = frontAt(a); if(!isFinite(fb)) continue;
+          put("shrub", l.x0 + a*l.sc, l.yF + (fb + 26)*l.sc, { own: l, sk: n % 3 === 1 ? fsk2 : fsk, r: 24 + h(a, l.yF, 0x5f6)*8 });
+        }
+    }
+    /* 2. THE STREET VERGES: along each run's open sides, an avenue and a border */
+    for(const rn of S.runs){
+      const dv = DIRV[rn.f], nv = { x: -dv.y, y: dv.x }, len = rn.len;
+      for(const sd of [-1, 1]){
+        const at = (s, o) => ({ x: rn.a.x + dv.x*s + nv.x*sd*o, y: rn.a.y + dv.y*s + nv.y*sd*o });
+        /* the border: drifts of three to five behind the sidewalk */
+        for(let s = ST + 120; s < len - ST - 60; ){
+          const n = 3 + Math.floor(rr()*3), sk = SHRUBS[Math.floor(rr()*SHRUBS.length)];
+          for(let k = 0; k < n && s < len - ST - 60; k++, s += 62 + rr()*12){ const q = at(s, ST + 70 + rr()*14); put("shrub", q.x, q.y, { sk }); }
+          s += 110 + rr()*140;
+        }
+        /* the avenue: a tree, a pair of cypress, a tree... 280 in from the sidewalk */
+        let n = 0;
+        for(let s = ST + 200 + rr()*80; s < len - ST - 100; s += 300 + rr()*40, n++){
+          const q = at(s, ST + 290);
+          if(n % 2 === 0) put("tree", q.x, q.y);
+          else { const a = at(s - 50, ST + 290), b = at(s + 50, ST + 290); put("cypress", a.x, a.y); put("cypress", b.x, b.y); }
+        }
+        /* a looser second row behind it, half a step along: shade trees and the odd palm */
+        for(let s = ST + 350 + rr()*80; s < len - ST - 100; s += 330 + rr()*60){ const q = at(s, ST + 560 + rr()*60); put(rr() < 0.15 ? "palm" : "tree", q.x, q.y); }
+        /* beds, set back behind the avenue */
+        for(let s = ST + 420 + rr()*200; s < len - ST - 300; s += 700 + rr()*300){ const q = at(s, ST + 520 + rr()*40); put("bed", q.x, q.y); }
+      }
+    }
+    /* 3. THE OPEN LAWNS: a jittered grid, a clump's worth at each slot it keeps */
+    const STEP = 300;
+    for(let y = S.e[4] + 200; y < S.wallY - 200; y += STEP) for(let x = S.xw + 300; x < S.xe - 300; x += STEP){
+      const cx = x + (rr() - 0.5)*STEP*0.6, cy = y + (rr() - 0.5)*STEP*0.6, roll = rr(), kr = rr();
+      if(roll > 0.8) continue;
+      const lead = kr < 0.5 ? "tree" : kr < 0.64 ? "cypress" : kr < 0.71 ? "palm" : kr < 0.8 ? "bed" : "shrub";
+      if(!put(lead, cx, cy)) continue;
+      const n = 2 + Math.floor(rr()*4), sk = SHRUBS[Math.floor(rr()*SHRUBS.length)];
+      for(let k = 0; k < n; k++){ const a = rr()*Math.PI*2, d = (lead === "tree" ? 150 : 80) + rr()*60; put("shrub", cx + Math.cos(a)*d, cy + Math.sin(a)*d*0.8, { sk }); }
+    }
+    /* each plant's key: its foot, but never between a house and the side of it it stands on */
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for(const p of out){
+      let d = p.x + p.y, lo = -Infinity, hi = Infinity;
+      if(p.own){ const b = lotBox.find(q => q.l === p.own); p.depth = b.d + 1 + (p.x - b.x0)*1e-3; continue; }
+      for(const b of lotBox){
+        if(Math.abs(p.x - (b.x0 + b.x1)/2) > 1400 || Math.abs(p.y - (b.y0 + b.y1)/2) > 1400) continue;
+        const inX = p.x > b.x0 - 200 && p.x < b.x1 + 200, inY = p.y > b.y0 - 200 && p.y < b.y1 + 200;
+        if((inX && p.y > b.y1) || (inY && p.x > b.x1)) lo = Math.max(lo, b.d + 1);   // in front of it
+        else if((inX && p.y < b.y0) || (inY && p.x < b.x0)) hi = Math.min(hi, b.d - 1);   // behind it
+      }
+      if(d < lo) d = lo; if(d > hi) d = hi;
+      p.depth = d;
+      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+    }
+    const box = { x0, x1, y0, y1 };
+    return (C.svg = { list: out, box, blk: { x0, x1, y0, y1, cx: (x0 + x1)/2, cy: (y0 + y1)/2, i: 0, j: 0, type: "park" } });
+  }
+  queueSvGardens(vq){
+    if(!WORLDGEN_COAST) return;
+    const G = this.svGardens(), K = this.K, gw = this.vpW(), gh = this.vpH();
+    for(const p of G.list){
+      const s = this.W(p.x, p.y, p.z), sz = p.kind === "tree" ? [200, 380] : p.kind === "cypress" ? [40, 380] : p.kind === "palm" ? [270, 640] : p.kind === "palmDwarf" ? [110, 180] : p.kind === "bed" ? [220, 90] : [60, 80];
+      if(s.x + sz[0]*K < 0 || s.x - sz[0]*K > gw || s.y + 40*K < 0 || s.y - sz[1]*K > gh) continue;
+      vq.push({ depth: p.depth, fn: (g) => this.bcDraw(g, "svg|" + p.kind + "|" + p.x + "," + p.y, p.x, p.y, gg => this.hillLift(p.z, () => {
+        const rr = mulberry32(((p.x*7919) ^ (p.y*104729)) >>> 0);
+        if(p.kind === "tree") this.drawShadeTree(gg, p.x, p.y, p.h*(PARK_TREE_SIZE[p.sz] || 1), p.col, rr, p.sp);
+        else if(p.kind === "cypress") this.drawItalianCypress(gg, p);
+        else if(p.kind === "palm" || p.kind === "palmDwarf") this.drawProp(gg, p.kind, p.x, p.y, 0);
+        else if(p.kind === "shrub") this.drawParkShrub(gg, p, rr);
+        else this.drawParkBed(gg, p, rr);
+      })) });
+    }
+  }
+  /* AN ITALIAN CYPRESS (the Tuscan villa's pair, houseCypress, out in the gardens): a short trunk under a tall narrow spindle
+     of dark foliage, fattest a third of the way up, to a soft point. Round, so drawn as its outline: each ring's screen
+     extremes, the whole in shade, the lit (screen-left) two thirds over it, a few darker tufts down it. c: { x, y, h } */
+  drawItalianCypress(g, c){
+    const K = this.K, H = 300*c.h, R = 30*Math.min(1.2, c.h), N = 12, L = [], Rt = [];
+    const prof = u => u < 0.12 ? 0.55 + u*3.5 : Math.pow(Math.sin(Math.PI*Math.min(1, 0.35 + 0.65*(u - 0.12)/0.88*1.05)), 0.8);
+    for(let i = 0; i <= N; i++){
+      const u = i/N, z = 16 + (H - 16)*u, r = Math.max(1.5, R*prof(u)*(i === N ? 0.15 : 1));
+      const a = this.W(c.x - r*0.707, c.y + r*0.707, z), b = this.W(c.x + r*0.707, c.y - r*0.707, z);
+      L.push(a.x < b.x ? a : b); Rt.push(a.x < b.x ? b : a);
+    }
+    const t0 = this.W(c.x - 4, c.y, 0), t1 = this.W(c.x + 4, c.y, 0), t2 = this.W(c.x + 4, c.y, 24), t3 = this.W(c.x - 4, c.y, 24);
+    this.quadOn(g, [t0, t1, t2, t3], 0x6b5038);
+    this.quadOn(g, L.concat(Rt.slice().reverse()), 0x22382a);
+    const M = L.map((p, i) => ({ x: p.x + (Rt[i].x - p.x)*0.62, y: p.y + (Rt[i].y - p.y)*0.62 }));
+    this.quadOn(g, L.concat(M.slice().reverse()), 0x2f4a2e);
+    const M2 = L.map((p, i) => ({ x: p.x + (Rt[i].x - p.x)*0.3, y: p.y + (Rt[i].y - p.y)*0.3 }));
+    this.quadOn(g, L.slice(2, N - 1).concat(M2.slice(2, N - 1).reverse()), 0x3f5f3a);
+    const rr = mulberry32(((Math.round(c.x)*7919) ^ (Math.round(c.y)*104729) ^ 0xc1) >>> 0);
+    g.fillStyle(0x1d3024, 1);
+    for(let k = 0; k < 7; k++){ const i = 2 + Math.floor(rr()*(N - 4)), f = 0.35 + rr()*0.5, p = L[i], q = Rt[i];
+      g.fillEllipse(p.x + (q.x - p.x)*f, p.y + (q.y - p.y)*f + rr()*6*K, (q.x - p.x)*0.22, 5*K); }
+  }
+  /* (solidAt) the gardens' trunks */
+  svGardenSolidAt(x, y, R){
+    if(!WORLDGEN_COAST) return null;
+    const G = this.svGardens(), bb = G.box;
+    if(x < bb.x0 - R - 40 || x > bb.x1 + R + 40 || y < bb.y0 - R - 40 || y > bb.y1 + R + 40) return null;
+    for(const p of G.list){
+      if(p.kind === "shrub" || p.kind === "bed") continue;
+      if(Math.abs(p.x - x) < R + 40 && Math.abs(p.y - y) < R + 40 && fmBodyHits(x, y, R, { c: [p.x, p.y], r: p.kind === "cypress" ? 22 : 14 })) return G.blk;
+    }
     return null;
   }
   /* ==================== THE BEACHFRONT VERGE (Sir, 2026-11-25: "unify the map") ====================
