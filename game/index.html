@@ -21344,7 +21344,7 @@ function shopDropSpot(pk){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -33097,6 +33097,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Marina Office Interior':       { by: ['counter', 'master', 'runner'], who: 'Isla', say: "You've knocked someone over. Out you go, and don't come back in." },
     'Cove Locksmith Interior':      { by: ['counter', 'bench', 'fitter'], who: 'Marek', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Tidewater & Co. Interior':     { by: ['till', 'perfume', 'jewels'], who: 'Eleanor', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Cove Rugs Interior':           { by: ['till', 'piles', 'loom'], who: 'Parisa', say: "You've knocked a customer over. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
     'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
     'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
@@ -43627,6 +43628,154 @@ walkinLife(TDC_IN.name, { keep: [[374, 475, 0, 2000]], looks: [
   { id: 'jewels', spots: [[640, 322, -Math.PI/2], [720, 322, -Math.PI/2]] },
   { id: 'till', spots: [[280, 298, -Math.PI/2], [326, 298, -Math.PI/2]] },
 ], browseNext: tdcBrowseNext, pose: tdcPose, drawState: tdcDrawState });
+/* ==================== COVE RUGS, WALK-IN (wi-cove-rugs; the room: the LIB entry 'Cove Rugs Interior') ====================
+   The Flats' carpet shop alone on block 0,7's NORTH edge at its west end on the street corner (its front faces north, away from the camera: the
+   street sees its back) -- teal-blue and gold, four rugs hung on a rail over the footway, rolled stock behind the glass. Built by the shop recipe
+   (docs/kits/walkin-shop-recipe.md, W33), Low Tide Music's way (the same hand-drawn north-edge front on a corner): the exterior unchanged but for
+   its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's pair 80 across ('panel', in a deep madder) on
+   the old door's middle (a 138..218), the band cut round it, the window narrowed to 28..118 and its rolls with it; he is taken in in the doorway
+   (glass < 0). The rail and its rugs hang over the doorway on the far side: a rear-drawn edge, no signOverDoor (the Picture House's way).
+   A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, which stands full height (walkinRoom's gapsN); from inside the door is the away
+   door's (walkinAwayDoor), whole. Its window faces away too: seen from inside at its own place on the north wall.
+   BIGGER INSIDE THAN OUT (W31): the room runs back south from the front into the block's open middle -- 496 x 840 on its own square at x0
+   2020000, its west wall on the west pavement's line (the shop's own west end, the street corner), its north wall on the north one, its east wall
+   short of the Fleet's drone hangar (x 1292); what it covers is drawn under it while he is inside.
+   Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is
+   x1.95 in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 149..253 in it; the window a 6..123 */
+const CR_IN = { name: 'Cove Rugs Interior', x0: 2020000, y0: 400000, WALL: 30/1.3, BACK: -30/1.3 - 840/1.3, H: 300, LH: 66,
+  DOOR: [138, 218], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [28, 118], WZ: [24, 106] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
+CR_IN.A0 = CR_IN.WALL; CR_IN.A1 = CR_IN.A0 + 496/1.3;
+CR_IN.ra = la => (la - CR_IN.A0)*1.3;                                        // a lab a (along the frontage) as the room's a
+const CR_PLAN = walkinDefine({ name: CR_IN.name, from: 'Cove Rugs', x0: CR_IN.x0, y0: CR_IN.y0,
+  lab: [CR_IN.A0, CR_IN.A1, CR_IN.BACK, -CR_IN.WALL], body: [[0, 230, -276, 0]],
+  door: { a: (CR_IN.DOOR[0] + CR_IN.DOOR[1])/2, b: 0, half: (CR_IN.DOOR[1] - CR_IN.DOOR[0])/2*1.3, side: 'n', top: CR_IN.DOORZ },
+  H: CR_IN.H, LH: CR_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door onto the north pavement, along it east past the hangar, or west to the
+     corner and round it, south down the west pavement) */
+  street: { to: [0, -184], routes: [[[-415, -184], [-415, 1600], [-415, 3700]], [[1600, -184], [3700, -184]]] },
+  /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
+  openings: [{ lab: [[CR_IN.DOOR[0], 0], [CR_IN.DOOR[1], 0]], z: [0, CR_IN.DZ] }] });
+/* (W31: what it covers -- the block's open middle and the west row's parking -- and what stands over it on screen: the south frontage's Surf Co.
+   and the Grand Pelican, and the Fleet's drone hangar east of it, ghosted and laid under the room as a building is -- queueFleetBays) */
+POCKETS[POCKETS.length - 1].ghosts = ['Palmline Surf Co.', 'The Grand Pelican', 'Tipsey Fleet Drone Hangar'];
+POCKETS[POCKETS.length - 1].displace = true;
+/* THE DARVISHES, WHO KEEP IT: their own looks, set by hand (lookFn) -- a rug dealer's madder, indigo and saffron. Parisa, who keeps the keys and
+   the counter (dark hair in a bun, a cream blouse under a madder-red cardigan, gold-rimmed glasses); her son Kian, who turns the piles for the
+   customers -- rug after rug laid back till the one they want shows (a black crop and a beard, an indigo shirt, khaki trousers); his grandmother
+   Mahin at the loom by the west wall, sat weaving a runner (grey hair in a bun, a saffron blouse under a deep green waistcoat). The customers are
+   the street's own (look: 'visitor') */
+const CR_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x2a2420, dk: 0x1a1612 };
+  return {
+    parisa: { build: PEOPLE_BUILD[1], skin: { c: 0xe2b08c, dk: 0xbe8e6c }, hair: H(0x241a16, 'bun'), shirt: C(0xf2e8d4), pants: C(0x2b2d33), shoe: dark, uniform: { vest: C(0x8a2e2a), glasses: 0xc9a24a, shoeKind: 'flat' } },
+    kian:   { build: PEOPLE_BUILD[0], skin: { c: 0xdcaa84, dk: 0xb88a66 }, hair: H(0x1e1814, 'crop'), shirt: C(0x2e3a5a), pants: C(0x9a8a6a), shoe: { c: 0x3a2c1e, dk: 0x2a1f14 }, uniform: { beard: 0x1e1814, shoeKind: 'boot' } },
+    mahin:  { build: PEOPLE_BUILD[1], skin: { c: 0xd8a682, dk: 0xb48664 }, hair: H(0xb8b4ae, 'bun'), shirt: C(0xd8a040), pants: C(0x3a3036), shoe: dark, uniform: { vest: C(0x2e4a3a), shoeKind: 'flat' } },
+  };
+})();
+/* A CUSTOMER'S CALL (a rug dealer's: a long look, then the counter): one or two of the rolls, the pile by the west wall, the hung rugs, the piles
+   by the south wall and the loom -- taking one from the first where there is one to take (or only looking: one in four); then the counter to pay
+   Parisa; and out with it: a rolled rug under the arm, a folded rug before them in both hands, or a little woven mat at their side */
+const CR_SHOW = ['rolls', 'pile', 'wall', 'piles', 'loom'];
+const CR_BUY = { rolls: 'roll', wall: 'roll', pile: 'folded', piles: 'folded', loom: 'mat' };
+function crSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)) >>> 0; }
+/* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a rolled rug under the arm along
+   their stride, its spiralled end forward; a folded rug held before them, its fringe hanging; a little woven mat at their side */
+function crHold(s){
+  if(s._crH && s._crH.v === s.visit) return s._crH;
+  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const seed = crSeed(s), RUG = [0xa83a3a, 0x2f5f6b, 0xc9922f, 0x6b4a7a, 0x3f6b4a, 0x7a2e2a][seed % 6], RUG2 = [0xe8d8b0, 0x1e2a4a, 0xc9922f, 0xf2e8d4][(seed >>> 3) % 4];
+  const disc = (x, f, z, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r]); } return o; };
+  return (s._crH = { v: s.visit,
+    /* a rolled rug under the arm: the roll along their stride (its back behind them, its end forward), the spiral of its end, a tie round it */
+    roll: (g, p, K, at) => { if(!at) return; const x = at.a*0.85, f = at.hand[0], h = at.hand[1] + 7;
+      hull(g, at, disc(x, f - 30, h, 5.6).concat(disc(x, f + 24, h, 5.6)), RUG);
+      hull(g, at, disc(x, f - 4, h, 5.8).concat(disc(x, f - 1, h, 5.8)), RUG2);
+      hull(g, at, disc(x, f + 24.2, h, 5.4), _pdk(RUG, 0.78)); hull(g, at, disc(x, f + 24.4, h, 2.4), RUG2); },
+    /* a folded rug held before them: the fold's face, a border band, the fringe hanging under it */
+    folded: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
+      hull(g, at, box(-9, 9, f, f + 7, h - 3, h + 9), RUG); hull(g, at, box(-9.2, 9.2, f + 7, f + 7.6, h + 1, h + 5), RUG2);
+      hull(g, at, box(-8, 8, f + 2, f + 5, h - 7, h - 3), 0xefe6d0); },
+    /* a little woven mat at their side by its edge: the mat, its stripe, the fringe at its foot */
+    mat: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
+      hull(g, at, box(x - 0.6, x + 0.6, f - 9, f + 9, h - 16, h + 1), RUG); hull(g, at, box(x - 0.8, x + 0.8, f - 9, f + 9, h - 9, h - 6), RUG2);
+      hull(g, at, box(x - 0.6, x + 0.6, f - 8, f + 8, h - 19, h - 16), 0xefe6d0); } });
+}
+function crBrowseNext(R, s, m, now, bot){
+  if(s.look !== 'visitor') return false;
+  const rnd = m.rnd, avoid = walkinAvoid(R, s, bot);
+  const leave = () => { if(!m.paid) m.buy = null; s._visitEnd = now; m.spot = null; m.look = null; m.until = now + 4000; return true; };   // (THE ROOM'S DAY walks them out)
+  const look = id => { const T = R.looks.find(q => q.id === id), taken = new Set(R.people.filter(o => o !== s && o._m && !o._gone).map(o => o._m.spot));
+    const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
+    if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
+    return false; };
+  if(m.atTill){ m.atTill = false; m.paid = true; return leave(); }                                               // (paid: out with it)
+  if(m.look && CR_BUY[m.look] && !m.path && !m.buy && crSeed(s) % 4) m.buy = CR_BUY[m.look];                     // (one taken from the first -- or only looked)
+  m.n = (m.n || 0) + 1;
+  if(m.n <= 2 && !(m.n === 2 && m.buy && rnd() < 0.5)){ const ids = CR_SHOW.filter(id => id !== m.look).sort(() => rnd() - 0.5);
+    for(const id of ids) if(look(id)){ m.dwell = 5000 + rnd()*5000; return true; } }
+  if(m.buy && look('till')){ m.atTill = true; m.dwell = 4000 + rnd()*3000; return true; }
+  if(!m.buy || m.n > 5) return leave();
+  return false;
+}
+/* (what they carry and how: the roll under the arm, the mat at their side; the folded rug before them at the chest) */
+function crCarry(P, m, H){
+  const k = m.buy;
+  if(k === 'folded'){ P.lift = [0.26, 0.26]; P.bend = [1.1, 1.1]; }
+  else if(k === 'roll'){ P.lift = [0.08, 0.3]; P.bend = [0.2, 1.2]; }
+  else { P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3]; }
+  P.hold = H[k];
+}
+function crPose(s, m, now, P){
+  const H = crHold(s), since = m.arrive != null ? now - m.arrive : 1e9;
+  if(s.look !== 'visitor'){
+    /* Mahin at the loom, sat: both hands up at the warp, the weft passed through and beaten down, her head with the work */
+    if(s.sit != null){ const w = Math.sin(now*0.004 + (s.seed & 31)), v = Math.sin(now*0.0017);
+      P.lift = [0.5 + 0.08*w, 0.5 - 0.08*w]; P.bend = [0.9 + 0.1*v, 0.9 - 0.1*v]; P.headTilt = 0.1 + 0.06*v; P.headTurn = 0; return; }
+    const ti = m.task == null || m.task < 0 ? 0 : m.task;
+    /* Parisa at the counter: both hands on it, now and then writing one up; at the hung rugs (task 1) a hand up, straightening one */
+    if(s.id === 'till'){
+      if(m.work && !m.path && ti === 1){ const w = Math.sin(now*0.0024); P.lift = [0.12, 0.6 + 0.06*w]; P.bend = [0.3, 0.4]; P.headTilt = -0.15; P.headTurn = 0; return; }
+      P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+      if(m.work && !m.path && Math.sin(now*0.0012 + 0.9) > 0.45){ const w = Math.sin(now*0.011); P.lift = [0.28, 0.38 + 0.05*w]; P.bend = [1.0, 0.78]; P.headTilt = 0.3; }
+      return; }
+    /* Kian at a pile: bent to it, both hands lifting a rug's corner and laying it back, over and over */
+    if(s.id === 'piles' && m.work && !m.path){ const w = Math.max(0, Math.sin(now*0.0021 + ti));
+      P.lift = [0.18 + 0.3*w, 0.18 + 0.3*w]; P.bend = [0.9 - 0.3*w, 0.9 - 0.3*w]; P.headTilt = 0.4 - 0.2*w; P.headTurn = 0; return; }
+    P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
+  }
+  const held = m.buy ? H[m.buy] : null;
+  /* at the rolls, the piles, the hung rugs, the loom: a reach toward it once (down to a pile's corner, up to a roll's end), then a long look */
+  if(m.look && CR_SHOW.includes(m.look) && !m.path){
+    if(since < 1600 && m.look !== 'loom'){ const k = Math.sin(Math.PI*since/1600), low = m.look === 'pile' || m.look === 'piles'; P.lift = [0.1, (low ? 0.3 : 0.55)*Math.min(1, k*1.6)]; P.bend = [0.2, 0.4]; P.headTilt = low ? 0.4 : 0.05; P.headTurn = 0; return; }
+    P.headTilt = m.look === 'wall' ? -0.1 : 0.25; P.headTurn = 0; P.lift = [0.1, 0.12]; P.bend = [0.2, 0.3];
+    if(held) crCarry(P, m, H); return; }
+  if(m.look === 'till' && !m.path){ P.lift = [0.1, 0.1]; P.bend = [0.2, 0.2]; P.headTurn = 0; if(held) crCarry(P, m, H); return; }
+  if(held){ crCarry(P, m, H); return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function crDrawState(s, m, now, q){
+  if(m.moving && s.look === 'visitor' && m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; crCarry(P, m, crHold(s)); q.pose = P; }   // (out of the door with what they paid for)
+}
+walkinStaff(CR_IN.name, [
+  { id: 'till', role: 'rug dealer', seed: 0x1c901, lookFn: () => CR_FAMILY.parisa, fixed: true, keys: true, posts: [[392, 396, Math.PI/2, 12000, true], [400, 74, -Math.PI/2, 6000, true]] },
+  { id: 'piles', role: 'rug dealer', seed: 0x1c902, lookFn: () => CR_FAMILY.kian, posts: [[110, 506, Math.PI, 11000, true], [392, 562, Math.PI/2, 11000, true]] },
+  { id: 'loom', role: 'weaver', seed: 0x1c903, lookFn: () => CR_FAMILY.mahin, fixed: true, sit: 42, posts: [[72, 696, Math.PI, 0, true]] },
+  { id: 'customer-1', role: 'customer', seed: 0x1c911, look: 'visitor', life: 'browse', only: CR_SHOW },
+  { id: 'customer-2', role: 'customer', seed: 0x1c912, look: 'visitor', life: 'browse', only: CR_SHOW },
+]);
+/* (kept: the door's lane, door to south wall -- no one stops in it, nor on the drop's mat) */
+walkinLife(CR_IN.name, { keep: [[143, 259, 0, 2000]], looks: [
+  { id: 'rolls', spots: [[88, 150, Math.PI], [88, 250, Math.PI]] },
+  { id: 'pile', spots: [[118, 380, Math.PI]] },
+  { id: 'wall', spots: [[316, 92, -Math.PI/2]] },
+  { id: 'piles', spots: [[318, 562, Math.PI/2]] },
+  { id: 'loom', spots: [[122, 640, Math.PI]] },
+  { id: 'till', spots: [[306, 500, -Math.PI/2], [360, 500, -Math.PI/2]] },
+], browseNext: crBrowseNext, pose: crPose, drawState: crDrawState });
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -89563,6 +89712,244 @@ function houseCanopy(fn){
   }
 },
 
+{
+  /* INSIDE COVE RUGS: THE CARPET SHOP (CR_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away from
+     the camera, so the door is in a far wall, full height round it, as Low Tide Music's; the room runs back south into the block's open middle,
+     and what it covers is taken off while he is inside -- pk.displace).
+     Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones for its size:
+       the north wall   THE WINDOW (a 6..123) from inside: its rolls standing on the window bed and a stack of folded rugs (W4); the shop's
+                        name over it and the door; THE DOOR (a 149..253); THE HUNG RUGS (a 280..440): two rugs on a brass rail
+       a 143..259       the door's lane, door to south wall, clear
+       the west wall    THE ROLLS (b 84..300): rolled rugs standing on end in a crib, two deep; THE PILE (b 340..520): a stack of rugs on a
+                        low plinth, turned back one by one for the customers; THE LOOM (b 606..786): an upright loom, a runner half woven
+                        on it, Mahin's bench before it and a basket of yarn by her
+       the middle-east  A SHOW RUG laid on the floor (a 286..446, b 120..340) -- open floor, the delivery drop's (6a)
+                        THE COUNTER (a 290..430, b 420..466, 92): walnut over teal-blue panels; on it, each its own piece, the till,
+                        a stand of sample corners and a tape measure; Parisa north of it
+       the south-east   THE PILES (a 290..430, b 600..716): two stacks on one plinth, Kian north of them
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Nothing tall within 60 of the low near walls (W24).
+     Heights (docs/kits/library.md): the counter 92, the bench 42 */
+  name:'Cove Rugs Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 496, dd: 840,
+  head:'Inside Cove Rugs: rolled rugs on end, a pile turned back rug by rug, two rugs hung on a rail, a show rug on the floor, a loom with a runner half woven',
+  tags:['interior','pocket','rug shop','carpet shop','rugs','rolled rugs','rug pile','hung rugs','loom','weaver','yarn','counter'],
+  desc:'The Flats\' carpet shop, inside: dark oak boards under a show rug, cream walls over a teal-blue dado under a gold rail; the window\'s rolls and folded stock from behind; rolled rugs standing on end in a crib two deep; a pile of rugs on a low plinth, turned back one by one; two rugs hung on a brass rail; a walnut counter with a stand of sample corners, a tape measure and the till; two more stacks on a plinth by the south wall; an upright loom with a runner half woven on it, the weaver\'s bench and a basket of yarn.',
+  draw(p){
+    const pl = (typeof CR_PLAN !== 'undefined' && CR_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 496, D = (pl && pl.D) || 840, H = CR_IN.H, LH = CR_IN.LH, DZ = CR_IN.DOORZ, ra = CR_IN.ra;
+    const door = (pl && pl.door) || { side: 'n', at: 201.4, half: 52 };
+    const blue = '#2f5566', blueL = '#3f6f86', blueD = '#22404c', plaster = '#efe4cc', plasterS = '#dfd2b6', gold = '#e0c88a', goldD = '#b8a060', goldL = '#f0dca0';
+    const wal = '#5a3f2e', walL = '#74543e', walD = '#3c281d', ink = '#1e1c1a', ivory = '#efe6d0', brass = '#c9a24a', brassD = '#9a7a30';
+    const MAD = '#a83a3a', IND = '#2a3a6a', TEA = '#2f5f6b', SAF = '#c9922f', PLU = '#6b4a7a', GRN = '#3f6b4a', CRM = '#e8d8b0', NAV = '#1e2a4a', RUS = '#8a4a2a';
+    const RUGS = [[MAD, NAV, SAF], [IND, CRM, MAD], [TEA, CRM, SAF], [SAF, MAD, NAV], [PLU, CRM, GRN], [GRN, SAF, CRM], [CRM, MAD, IND], [RUS, NAV, CRM]];
+    const extW = '#3f6f86', extT = '#e0c88a';                                                       // (the shop's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* a rug's face lying flat at z: its border, the field, a fine line inside the border, a medallion and its corner pieces */
+    const rugTop = (a0, a1, b0, b1, z, K) => { const [fld, bor, acc] = K, w = Math.min(a1 - a0, b1 - b0), e = Math.max(2, w*0.1);
+      T(a0, a1, b0, b1, z, bor); T(a0 + e, a1 - e, b0 + e, b1 - e, z + 0.01, fld);
+      poly([P(a0 + e*1.4, b0 + e*1.4, z + 0.02), P(a1 - e*1.4, b0 + e*1.4, z + 0.02), P(a1 - e*1.4, b1 - e*1.4, z + 0.02), P(a0 + e*1.4, b1 - e*1.4, z + 0.02), P(a0 + e*1.4, b0 + e*1.4, z + 0.02)], null, acc, 0.7);
+      const ca = (a0 + a1)/2, cb = (b0 + b1)/2, ma = (a1 - a0)*0.24, mb = (b1 - b0)*0.24;
+      poly([P(ca, cb - mb, z + 0.03), P(ca + ma, cb, z + 0.03), P(ca, cb + mb, z + 0.03), P(ca - ma, cb, z + 0.03)], bor);
+      poly([P(ca, cb - mb*0.55, z + 0.04), P(ca + ma*0.55, cb, z + 0.04), P(ca, cb + mb*0.55, z + 0.04), P(ca - ma*0.55, cb, z + 0.04)], acc);
+      for(const [qa, qb] of [[a0 + e*2.2, b0 + e*2.2], [a1 - e*2.2, b0 + e*2.2], [a0 + e*2.2, b1 - e*2.2], [a1 - e*2.2, b1 - e*2.2]]) T(qa - e*0.5, qa + e*0.5, qb - e*0.5, qb + e*0.5, z + 0.03, bor); };
+    /* a rug hung flat on a face toward +b at b: border, field, the line, a medallion, the fringe along its foot */
+    const rugN = (a0, a1, z0, z1, b, K) => { const [fld, bor, acc] = K, e = 7;
+      F(a0, a1, z0, z1, bor, null, 0, b); F(a0 + e, a1 - e, z0 + e, z1 - e, fld, null, 0, b + 0.05);
+      poly([P(a0 + e*1.5, b + 0.1, z0 + e*1.5), P(a1 - e*1.5, b + 0.1, z0 + e*1.5), P(a1 - e*1.5, b + 0.1, z1 - e*1.5), P(a0 + e*1.5, b + 0.1, z1 - e*1.5), P(a0 + e*1.5, b + 0.1, z0 + e*1.5)], null, acc, 0.8);
+      const ca = (a0 + a1)/2, cz = (z0 + z1)/2, ma = (a1 - a0)*0.26, mz = (z1 - z0)*0.24;
+      poly([P(ca, b + 0.15, cz + mz), P(ca + ma, b + 0.15, cz), P(ca, b + 0.15, cz - mz), P(ca - ma, b + 0.15, cz)], bor);
+      poly([P(ca, b + 0.2, cz + mz*0.5), P(ca + ma*0.5, b + 0.2, cz), P(ca, b + 0.2, cz - mz*0.5), P(ca - ma*0.5, b + 0.2, cz)], acc);
+      for(let a = a0 + 2; a < a1 - 1; a += 3) F(a, a + 1.2, z0 - 6, z0, ivory, null, 0, b + 0.1);
+      S(a1, b - 1.2, b, z0, z1, shade(bor, 0.7)); };
+    /* a stack of rugs on a plinth, each a little off the one under it, long along b (fringe at its north and south ends -- the south one seen);
+       the top one's face; returns the stack's top */
+    const stack = (a0, a1, b0, b1, z, n, seed) => { let zz = z;
+      for(let i = 0; i < n; i++){ const K = RUGS[(i + seed) % RUGS.length], ja = ((i*37 + seed*11) % 5) - 2, jb = ((i*53 + seed*7) % 7) - 3;
+        box(a0 + ja, a1 + ja, b0 + jb, b1 + jb, zz, zz + 3.4, shade(K[0], 1.08), K[0], shade(K[0], 0.8));
+        F(a0 + ja + 1, a1 + ja - 1, zz + 0.6, zz + 2.8, K[1], null, 0, b1 + jb + 0.05);
+        for(let a = a0 + ja + 4; a < a1 + ja - 4; a += 3) T(a, a + 1.2, b1 + jb, b1 + jb + 3.2, zz + 1.4, ivory);
+        zz += 3.4; }
+      const K = RUGS[(n - 1 + seed) % RUGS.length], ja = (((n - 1)*37 + seed*11) % 5) - 2, jb = (((n - 1)*53 + seed*7) % 7) - 3;
+      rugTop(a0 + ja, a1 + ja, b0 + jb, b1 + jb, zz + 0.05, K);
+      return zz; };
+
+    /* ---- THE FLOOR: dark oak boards running from the door to the back; the show rug laid in the open floor east of the lane; the doormat and the
+       threshold in the doorway (with the floor, under everything) ---- */
+    T(0, W, 0, D, 0, '#5a3f2a');
+    for(let a = 0, i = 0; a < W; a += 22, i++){ T(a, Math.min(W, a + 21.4), 0, D, 0.05, ['#64462e', '#5c4029', '#6a4c33', '#604430'][i % 4]);
+      for(let b = ((i*157) % 230) - 230; b < D; b += 230) if(b > 0) T(a, Math.min(W, a + 21.4), b, b + 0.8, 0.08, '#4a3220'); }
+    rugTop(286, 446, 120, 340, 0.3, [MAD, NAV, SAF]);
+    for(let a = 290; a < 443; a += 3.2){ T(a, a + 1.3, 114, 120, 0.28, ivory); T(a, a + 1.3, 340, 346, 0.28, ivory); }
+    T(door.at - 44, door.at + 44, 4, 60, 0.35, '#2a2622'); T(door.at - 40, door.at + 40, 8, 56, 0.4, blueD); T(door.at - 32, door.at + 32, 14, 50, 0.45, RUS);
+    T(door.at - door.half - 6, door.at + door.half + 6, -40, 8, 0.55, '#c8c0ae');
+    T(door.at - door.half, door.at + door.half, -4, 0, 0.6, walD);
+
+    /* ---- THE WALLS (the kit's): the north wall stands full height with the door in it (gapsN, the door's own). Cream plaster over a teal-blue dado
+       of boards under a gold rail, a cream frieze ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: DZ,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plaster, null, 0, 0);
+        F(-30, W + 30, 0, 96, blue, null, 0, 0.1); for(let a = -28; a < W + 30; a += 10) F(a, a + 0.9, 6, 96, blueD, null, 0, 0.12);
+        F(-30, W + 30, 0, 6, blueD, null, 0, 0.15); F(-30, W + 30, 96, 100, gold, null, 0, 0.15);
+        F(-30, W + 30, H - 24, H, plasterS, null, 0, 0.3); F(-30, W + 30, H - 26, H - 24, goldD, null, 0, 0.32);
+        /* THE WINDOW from inside, at its own place (the shop's: lab a 28..118, z 24..106 x1.95): its frame, the glass with the street's light,
+           its two glazing bars where the street's are; its rolls and folded stock stand in it (a piece of their own) */
+        { const w0 = ra(CR_IN.WIN[0]), w1 = ra(CR_IN.WIN[1]), z0 = CR_IN.WZ[0]*1.95, z1 = CR_IN.WZ[1]*1.95;
+          F(w0 - 6, w1 + 7, z0 - 6, z1 + 7, blueD, null, 0, 0.4); F(w0, w1, z0, z1, '#b8ccd0', null, 0, 0.45); F(w0 + 4, w0 + (w1 - w0)*0.3, z0 + 16, z1 - 16, '#cadcde', null, 0, 0.5);
+          for(let k = 1; k < 3; k++){ const m = w0 + (w1 - w0)*k/3; F(m - 3, m + 3, z0, z1, blueD, null, 0, 0.55); } }
+        /* the door's surround (teal-blue, a gold edge) and a bell on its spring over it */
+        F(door.at - door.half - 9, door.at - door.half, 0, DZ + 9, blueD, null, 0, 0.35); F(door.at + door.half, door.at + door.half + 9, 0, DZ + 9, blueD, null, 0, 0.35);
+        F(door.at - door.half - 9, door.at + door.half + 9, DZ, DZ + 9, blueD, null, 0, 0.35); F(door.at - door.half - 9, door.at + door.half + 9, DZ + 7, DZ + 9, gold, null, 0, 0.4);
+        F(door.at + door.half - 16, door.at + door.half - 4, DZ + 14, DZ + 16, brassD, null, 0, 0.45); F(door.at + door.half - 6, door.at + door.half - 5, DZ + 6, DZ + 15, brassD, null, 0, 0.5);
+        poly([P(door.at + door.half - 10, 0.55, DZ + 6), P(door.at + door.half - 1, 0.55, DZ + 6), P(door.at + door.half - 3, 0.55, DZ - 2), P(door.at + door.half - 8, 0.55, DZ - 2)], brass, brassD, 1);
+        /* THE SHOP'S NAME over the window and the door: a teal-blue board edged in gold, its name in gold */
+        F(16, 272, 238, 268, goldD, null, 0, 0.4); F(19, 269, 241, 265, blueD, null, 0, 0.45);
+        blockWordIn('COVE RUGS', 34, 254, 244, 262, 0.6, goldL, null, 3);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(plaster, 0.95));
+        S(0.1, -30, D + 30, 0, 96, shade(blue, 0.92)); for(let b = -28; b < D + 30; b += 10) S(0.12, b, b + 0.9, 6, 96, shade(blueD, 0.92));
+        S(0.15, -30, D + 30, 0, 6, blueD); S(0.15, -30, D + 30, 96, 100, shade(gold, 0.94));
+        S(0.3, -30, D + 30, H - 24, H, shade(plasterS, 0.94)); S(0.32, -30, D + 30, H - 26, H - 24, goldD);
+        /* an old kilim fragment framed over the pile: a walnut frame, the fragment's bands and its hooked diamonds */
+        S(0.4, 372, 488, 118, 206, walD); S(0.45, 377, 483, 123, 201, '#d8c8a0');
+        [[128, 142, MAD], [142, 150, NAV], [150, 172, SAF], [172, 180, NAV], [180, 196, MAD]].forEach(([z0, z1, c]) => S(0.5, 382, 478, z0, z1, c));
+        for(let k = 0; k < 5; k++){ const cb = 392 + k*19; poly([P(0.55, cb, 154), P(0.55, cb + 7, 161), P(0.55, cb, 168), P(0.55, cb - 7, 161)], k % 2 ? MAD : IND); }
+        /* the shop's clock over the rolls: a gold rim, a cream face, its hands */
+        { const cb = 190, cz = 246, disc = (r, c) => { const q = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; q.push(P(0.4, cb + Math.cos(t)*r, cz + Math.sin(t)*r)); } poly(q, c); };
+          disc(15, goldD); disc(12.5, '#f8f4ea');
+          poly([P(0.5, cb - 0.8, cz), P(0.5, cb + 0.8, cz), P(0.5, cb + 0.8, cz + 9), P(0.5, cb - 0.8, cz + 9)], ink); poly([P(0.5, cb, cz - 0.8), P(0.5, cb, cz + 0.8), P(0.5, cb + 6, cz - 4), P(0.5, cb + 6, cz - 5.6)], ink); }
+      },
+      low: [shade(extW, 1.0), extW, shade(extW, 0.86)], cap: [extT, shade(extT, 0.94), shade(extT, 0.84)], ftop: '#e8e0cc' });
+
+    /* ---- THE WINDOW BED from inside (the shop's: lab a 30..114, the street's own display, W4): the bed, the rolls standing on end on it west to
+       east, the stack of folded rugs before them; a run of pieces keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 4, A1 = 130, B0 = 0, B1 = 38, zB = 56, zT = 188;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zB, 'window bed')], () => {
+        box(A0, A1, B0, B1, 0, zB, blueL, blue, blueD); F(A0, A1, 0, 6, blueD, null, 0, B1 + 0.1);
+        T(A0 + 2, A1 - 2, B0, B1 - 2, zB + 0.05, '#d8ccb0');
+        [[ra(49), 160, 0], [ra(63), 182, 1], [ra(77), 172, 2], [ra(91), 188, 3]].forEach(([a, top, i]) => { const K = RUGS[i];
+          cyl(a, 12, zB, top, 8, K[0], K[1]); cyl(a, 12, top - 5, top, 8, ivory, K[1]); plateCircle(a, 12, top + 0.05, 5, K[0], K[2], 1); plateCircle(a, 12, top + 0.1, 1.6, K[2]); });
+        stack(ra(76), ra(110), 22, 36, zB, 4, 3);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE HUNG RUGS on the north wall (a 280..440, b 0..12): two gilt brackets and a brass rail, two rugs hung from it, each with its fringe at
+       its foot. A run of pieces keyed at each stretch's start (against the wall) ---- */
+    { const A0 = 280, A1 = 440, B0 = 0, B1 = 12, zT = 252;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, 100, 'hung rugs')], () => {
+        rugN(284, 356, 124, 244, 5, [IND, CRM, MAD]);
+        rugN(364, 434, 140, 244, 5, [GRN, SAF, CRM]);
+        for(const a of [282, 438]){ box(a - 2, a + 2, 0, 10, 246, 252, gold, goldD, goldD); }
+        tube(280, 8, 250, 440, 8, 250, 1.8, brass); ball(279, 8, 250, 2.6, goldL); ball(441, 8, 250, 2.6, goldL);
+        for(let a = 290; a < 434; a += 12) if(a < 352 || a > 368) tube(a, 8, 250, a, 5.4, 244.5, 0.5, brassD);
+      }, { pad: 3, keyStart: true, run: 50 });
+    }
+
+    /* ---- THE ROLLS against the west wall (a 0..56, b 84..300): a low walnut crib, rolled rugs standing on end in it two deep -- each its colour, a
+       band of fringe at its top end, the spiral of its end -- nearest last; the crib's near rail and its south end over their feet. In runs along
+       b keyed at each stretch's north end (against the wall) ---- */
+    { const A0 = 0, A1 = 56, B0 = 84, B1 = 300;
+      const rolls = [];
+      for(let b = 98, i = 0; b < 292; b += 24, i++) rolls.push([15, b, 11, 150 + ((i*41) % 50), i]);
+      for(let b = 110, i = 0; b < 290; b += 24, i++) rolls.push([40, b, 10, 112 + ((i*29) % 34), i + 3]);
+      rolls.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+      const zT = Math.max(...rolls.map(r => r[3]));
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'rolls')], () => {
+        box(A0, A1, B0, B1, 0, 10, walL, wal, walD);
+        box(A0, A1, B0, B0 + 5, 10, 34, walL, wal, walD);
+        for(const [a, b, r, top, i] of rolls){ const K = RUGS[i % RUGS.length];
+          cyl(a, b, 10, top, r, K[0], K[1]); cyl(a, b, top - 6, top, r, ivory, K[1]);
+          plateCircle(a, b, top + 0.05, r*0.7, shade(K[0], 0.9), K[2], 1); plateCircle(a, b, top + 0.1, r*0.3, K[2]); }
+        box(A1 - 6, A1, B0 + 5, B1 - 5, 10, 34, walL, wal, walD);
+        box(A0, A1, B1 - 5, B1, 10, 34, walL, wal, walD);
+      }, { alongB: true, keyStart: true, run: 45 });
+    }
+
+    /* ---- THE PILE against the west wall (a 0..92, b 340..520): a low walnut plinth, rugs stacked on it each a little off the one under it, the top
+       one's face showing; in runs along b keyed at each stretch's north end (against the wall) ---- */
+    { const A0 = 0, A1 = 92, B0 = 340, B1 = 520, N = 12, zT = 12 + N*3.4 + 0.1;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'pile')], () => {
+        box(A0, A1, B0, B1, 0, 12, walL, wal, walD);
+        stack(A0 + 4, A1 - 6, B0 + 6, B1 - 8, 12, N, 0);
+      }, { alongB: true, keyStart: true, pad: 3, run: 45 });
+    }
+
+    /* ---- THE LOOM against the west wall (a 0..44, b 606..786): its north foot and post, the cloth beam, the warp in its plane (a 30), the runner
+       woven up it -- bands and hooked diamonds --, the beater before the warp, the top beam, the south foot and post on it; one piece keyed at its east
+       face's north end ---- */
+    items.push({ a: 44, b: 606, z: 0, solids: [solid(0, 44, 606, 786, 240, 'loom')], draw: () => {
+      box(0, 44, 606, 616, 0, 8, walL, wal, walD);
+      box(22, 32, 606, 616, 8, 240, walL, wal, walD);
+      box(22, 36, 616, 776, 18, 30, walL, wal, walD);
+      for(let b = 620; b < 773; b += 4.6) S(30, b, b + 0.9, 30, 212, ivory);
+      S(30.2, 620, 772, 30, 116, MAD);
+      [[30, 38, NAV], [44, 48, SAF], [96, 100, SAF], [106, 114, NAV]].forEach(([z0, z1, c]) => S(30.3, 620, 772, z0, z1, c));
+      for(let k = 0; k < 4; k++){ const cb = 640 + k*38; poly([P(30.4, cb, 60), P(30.4, cb + 12, 72), P(30.4, cb, 84), P(30.4, cb - 12, 72)], CRM); poly([P(30.5, cb, 66), P(30.5, cb + 6, 72), P(30.5, cb, 78), P(30.5, cb - 6, 72)], IND); }
+      S(30.4, 620, 772, 115, 117, ivory);
+      box(34, 40, 616, 776, 120, 128, walL, wal, walD);
+      for(const b of [620, 772]) box(34, 38, b - 2, b + 2, 128, 212, walL, wal, walD);
+      box(22, 36, 616, 776, 212, 224, walL, wal, walD);
+      for(let k = 0; k < 4; k++) cyl(29, 650 + k*36, 224, 232, 4, [MAD, SAF, IND, GRN][k], shade([MAD, SAF, IND, GRN][k], 1.2));
+      box(0, 44, 776, 786, 0, 8, walL, wal, walD);
+      box(22, 32, 776, 786, 8, 240, walL, wal, walD);
+    } });
+    /* MAHIN'S BENCH before the loom: its back legs, its near legs, the top (she is sat on it) */
+    items.push({ a: 62, b: 696, z: 0, solids: [solid(58, 86, 670, 722, 42, 'loom bench')], draw: () => {
+      for(const [la, lb] of [[61, 673], [61, 719], [83, 673], [83, 719]]) box(la - 2, la + 2, lb - 2, lb + 2, 0, 38, walL, wal, walD);
+      box(58, 86, 670, 722, 38, 42, walL, wal, walD); } });
+    /* a basket of yarn by her: the wicker basket, its rim, the balls of wool heaped in it */
+    items.push({ a: 108, b: 758, z: 0, solids: [solid(94, 122, 744, 772, 34, 'yarn basket')], draw: () => {
+      cyl(108, 758, 0, 26, 14, '#b89060', '#8a6a40'); for(let z = 4; z < 26; z += 5) cyl(108, 758, z, z + 1, 14.2, '#a07a4c', '#8a6a40');
+      cyl(108, 758, 26, 28, 14.6, '#c8a070', '#9a7a4c');
+      for(const [da, db, c] of [[-6, -5, MAD], [5, -6, SAF], [-4, 5, IND], [6, 4, GRN], [0, 0, CRM]]) ball(108 + da, 758 + db, 28 + (da === 0 ? 4 : 1), 5.4, c); } });
+
+    /* ---- THE COUNTER (a 290..430, b 420..466, 92): walnut over teal-blue panels, a gold kick rail; in runs keyed down its middle; what stands on
+       it its own piece: the till (west, clear of Parisa's face), a stand of sample corners, a tape measure ---- */
+    { const A0 = 290, A1 = 430, B0 = 420, B1 = 466, zT = 92, RUN = 48;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'counter')], () => {
+        box(A0, A1, B0, B1, 0, zT - 6, blueL, blue, blueD); F(A0, A1, 0, 6, blueD, null, 0, B1 + 0.1); S(A1 + 0.1, B0, B1, 0, 6, blueD);
+        for(let a = A0 + 6; a + 40 <= A1 - 4; a += 44){ F(a, a + 38, 12, zT - 14, blueL, null, 0, B1 + 0.15); F(a + 4, a + 34, 16, zT - 18, blue, null, 0, B1 + 0.2); }
+        S(A1 + 0.15, B0 + 6, B1 - 6, 12, zT - 14, blueL); S(A1 + 0.2, B0 + 10, B1 - 10, 16, zT - 18, blue);
+        F(A0, A1, 6, 8, gold, null, 0, B1 + 0.25);
+        box(A0 - 2, A1 + 2, B0 - 2, B1 + 2, zT - 6, zT, walL, wal, walD);
+      }, { pad: 5, run: RUN, extra: { b: (B0 + B1)/2 } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* A STAND OF SAMPLE CORNERS: its foot, two posts, the bar across, five corners of rug hung from it to the room, the far post first */
+      on(360, [342, 378, 428, 458, zT + 48], () => { box(344, 376, 430, 446, zT, zT + 3, walL, wal, walD);
+        box(345, 349, 436, 440, zT + 3, zT + 46, walL, wal, walD);
+        tube(347, 438, zT + 44, 373, 438, zT + 44, 1.2, brass);
+        for(let k = 0; k < 5; k++){ const a = 350 + k*4.8, K = RUGS[(k + 2) % RUGS.length]; F(a, a + 4, zT + 22, zT + 43, K[0], null, 0, 439 + k*0.2); F(a + 0.6, a + 3.4, zT + 22, zT + 26, K[1], null, 0, 439.1 + k*0.2); }
+        box(371, 375, 436, 440, zT + 3, zT + 46, walL, wal, walD); });
+      /* A TAPE MEASURE: its yellow case on its side, the tape run out across the counter, its hook */
+      on(406, [396, 428, 434, 452, zT + 8], () => { T(402, 424, 442, 444.4, zT + 0.2, '#e8c838'); for(let a = 404; a < 424; a += 3) T(a, a + 0.4, 442, 443.4, zT + 0.25, ink);
+        box(422, 425, 441, 445.4, zT, zT + 2, '#9aa0a8', '#8a9098', '#6a7078');
+        cyl(400, 443, zT, zT + 5, 6, '#e8c838', '#f0d850'); plateCircle(400, 443, zT + 5.1, 2.4, '#2a2a2e'); });
+      /* the till: the drawer, the screen on its post (its face to Parisa, its back to the room), the customer's display on the near side */
+      on(312, [296, 330, 424, 462, zT + 40], () => { box(298, 328, 426, 450, zT, zT + 8, '#2a2622', '#3a3430', '#1e1a18');
+        box(300, 326, 426, 429, zT + 16, zT + 38, '#2a2622', '#3a3430', '#1e1a18');
+        box(310, 316, 429, 434, zT + 8, zT + 22, '#3a3430', '#2a2622', '#1e1a18');
+        box(316, 326, 454, 458, zT + 8, zT + 20, '#2a2622', '#3a3430', '#1e1a18'); F(318, 324, zT + 12, zT + 18, '#7ad0a0', null, 0, 458.1); });
+    }
+
+    /* ---- THE PILES by the south wall (a 290..430, b 600..716): one low walnut plinth, two stacks on it -- the west one, then the east (nearer);
+       in runs keyed down its middle (Kian north of it, turning them back) ---- */
+    { const A0 = 290, A1 = 430, B0 = 600, B1 = 716, RUN = 48, zT = 10 + 10*3.4 + 0.1;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'piles')], () => {
+        box(A0, A1, B0, B1, 0, 10, walL, wal, walD);
+        stack(296, 356, 608, 708, 10, 10, 4);
+        stack(364, 424, 608, 708, 10, 8, 1);
+      }, { pad: 3, run: RUN, extra: { b: (B0 + B1)/2 } });
+    }
+
+    /* (its door is the shop's: the door kit's pair, from in here the away door's -- whole, in its full-height wall, swung live) */
+    walkinStaffSolids(items, CR_IN.name);
+    depthSort(items);
+  }
+},
+
 
 {
   /* ==================== PALMLINE TOWER'S FLOORS (pt3/pt4/pt4b: one pocket, PT_FLOORS, every floor of the tower over the podium) ====================
@@ -105678,6 +106065,10 @@ function houseCanopy(fn){
 },
 {
   name:'Cove Rugs', xh: 216, base:'Carpet shop', hood:'The Flats', edited:true, sc:1.3, head:'Rugs on a rail above head height, rolled stock behind the glass',
+  see: true,   // (a walk-in: its doorway shows the carpet shop's room, CR_IN -- W11; its front faces away, north, so only from inside)
+  /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (CR_IN's glass < 0, W32) */
+  vol: { foot: volRect(0, 230, -276, 0), h: 216,
+         opens: [{ name: 'doorway', poly: volRect(138, 218, -90, 2), walk: true }] },
   tags:['hanging rugs','round rail','rolled stock in the window','deep colour','bare footway'],
   desc:'The rail runs the full frontage on turned brackets with five rugs over it, hung high enough for a robot to pass under, and the rolled stock stands inside the window instead of on the paving.',
   draw(p){
@@ -105732,13 +106123,17 @@ function houseCanopy(fn){
     roofDeck(0, W, -D, 0, H+0.4, null, null, '#2f5566');                   // roof, over body's pale plate
     slab(0, W, H, H+10, 4, 0, shade(wall,.7));          // cornice
 
-    /* ---- one shopfront band, both openings cut out of it ---- */
-    slab(0, W, 0, 120, 4, 0, shade(wall,1.12), null, trim);
-    reveal(14, 118, 24, 106, 30, inner);
+    /* ---- one shopfront band, both openings cut out of it ----
+       (2026-12-01, the walk-in: the band cut round the door kit's pair and its frame, a 134..222 -- either side full height, over it only above
+       the frame's head, so the doorway is a hole through the wall; the window narrowed to 28..118 so the room's west wall inside (lab a 23)
+       clears it -- CR_IN.WIN; the rolls and the folded stack stood clear of the old west end already) */
+    { const dzc = SHOP_DOOR_H/ZSCALE + 7;
+      slab(0, 134, 0, 120, 4, 0, shade(wall,1.12), null, trim); slab(134, 222, dzc, 120, 4, 0, shade(wall,1.12), null, trim); slab(222, W, 0, 120, 4, 0, shade(wall,1.12), null, trim); }
+    reveal(28, 118, 24, 106, 30, inner);
     ctx.save();
-    poly([P(14,0,106),P(118,0,106),P(118,0,24),P(14,0,24)]);
+    poly([P(28,0,106),P(118,0,106),P(118,0,24),P(28,0,24)]);
     ctx.clip();
-    slab(18, 114, 24, 30, -8, -28, shade(wall,.86), null, shade(wall,1.0));
+    slab(30, 114, 24, 30, -8, -28, shade(wall,.86), null, shade(wall,1.0));
     /* the rolled stock, leaning against the back. At b -20 a roll of
        r 9 needs a between 43 and 89 inside an opening of 14..118, which
        is the Pottery's rule: the opening minus twice the depth of what
@@ -105753,10 +106148,14 @@ function houseCanopy(fn){
       box(76, 110, -14, -26, fz, fz+9, shade(col,1.15), col, shade(col,.75));
     }
     ctx.restore();
-    glaze(14, 118, 24, 106, null, 'rgba(140,110,124,.34)');
-    for(let k=1;k<3;k++) F(14 + 104*k/3 - 3, 14 + 104*k/3 + 3, 24, 106, shade(wall,1.2), null,0, 0.8);
+    glaze(28, 118, 24, 106, null, 'rgba(140,110,124,.34)');
+    for(let k=1;k<3;k++) F(28 + 90*k/3 - 3, 28 + 90*k/3 + 3, 24, 106, shade(wall,1.2), null,0, 0.8);
 
-    shopDoor(178, wall, trim);                          // a 144.88..211.12
+    /* THE DOOR IS THE DOOR KIT'S (D13-D15, W33): a pair 80 across (a 138..218) in a deep madder, its face 'panel' -- two raised panels under a
+       top light of three panes (the music shop's is 'six'); a walk-in's (see), its opening a hole onto the shop, its leaves live, swinging in. The
+       front faces north, away from the camera: the street never sees it, the shop does (walkinAwayDoor); the rail and its rugs over it are never
+       drawn over a live leaf in the game (a rear-drawn edge: no signOverDoor, the Picture House's way) */
+    shopDoor(178, wall, '#7a2e2a', null, W, 0, { w: 80, pair: true, panes: 'rgba(206,222,226,.42)', look: 'panel' });
 
     /* ---- the rail, and the rugs over it ----
        Brackets on 12, 115 and 218, and the rail from a 4 to W-4 at
@@ -143425,6 +143824,7 @@ class WorldScene extends Phaser.Scene {
     for(const Hh of fleetHalls()){
       const cx = (Hh.x0 + Hh.x1)/2, cy = (Hh.y0 + Hh.y1)/2;
       if(Math.abs(cx - this.camX) + Math.abs(cy - this.camY) > span + (Hh.x1 - Hh.x0) + (Hh.y1 - Hh.y0)) continue;
+      const _hv0 = vq.length;   // (its items, for a room that displaces it: below)
       const cut = !!gk && Hh.lanes.some(L => L.key === gk);
       const G = (a, b, h) => { const q = Hh.toWorld(a, b); return this.W(q.x, q.y, h); };
       /* the sign's frame: a' left to right on the face (u, or against it), b' outward */
@@ -143481,6 +143881,11 @@ class WorldScene extends Phaser.Scene {
           }) });
         }
       }
+      /* (under a room that DISPLACES it -- pk.displace, its name in pk.ghosts: Cove Rugs' room beside the drone hangar -- off while he is in
+         it, eased as a ghost is, and laid under everything so the room's floor and walls cover it: the Charge depot's way) */
+      { const dk = shellGhostK(this, Hh.name);
+        if(dk < 1) for(let k = _hv0; k < vq.length; k++){ const f = vq[k].fn; vq[k].fn = dk < 0.002 ? () => {} : (g, t) => this.withFade(g, dk, () => f(g, t)); }
+        if(displacedLib(this, Hh.name)) for(let k = _hv0; k < vq.length; k++) vq[k].depth = -1e8 + k*1e-3; }
     }
   }
   /* a fleet vehicle standing still on a pad (the garage's other lanes):
@@ -146642,8 +147047,11 @@ class WorldScene extends Phaser.Scene {
           const prow = this.parkingRowOf(e, eseed, isCrime ? CRIME_STALLS : 0);
           if(prow){
             const pk = "prow|" + Math.round(e.ox) + "," + Math.round(e.oy) + "|" + Math.round(e.dv.x) + "," + Math.round(e.dv.y);
-            blockVQ.push({ depth: ecx+ecy, fn:(g)=>this.bcDraw(g, pk + "|s", ecx, ecy, gg => this.drawParkingStripes(gg, e, prow.row)) });
-            for(const c of prow.cars) topLayer.push({ x: c.x, y: c.y, fdir: c.fdir, kind: c.kind, key: pk + "|" + Math.round(c.x) + "," + Math.round(c.y) });
+            /* (under a room that displaces what stands there -- pk.displace, displacedAt: Cove Rugs' room over block 0,7's west row -- its
+               cars are not there at all, and its stripes are laid under everything, so the room's floor covers them) */
+            const _pdsp = prow.row.stalls.some(st => displacedAt(this, st.x, st.y, 0));
+            blockVQ.push({ depth: _pdsp ? -1e8 : ecx+ecy, fn:(g)=>this.bcDraw(g, pk + "|s", ecx, ecy, gg => this.drawParkingStripes(gg, e, prow.row)) });
+            for(const c of prow.cars) if(!displacedAt(this, c.x, c.y, 30)) topLayer.push({ x: c.x, y: c.y, fdir: c.fdir, kind: c.kind, key: pk + "|" + Math.round(c.x) + "," + Math.round(c.y) });
           }
         } else {
           /* sliced (stage 1): per-strip keys AND per-strip layerFor —
