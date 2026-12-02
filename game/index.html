@@ -119430,7 +119430,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   prof:[[-160,150],[-315,220],[-470,150]],
   yard(c){
-    T(370, 440, -160, 0, 0.6, '#c9a07a');
+    T(370, 440, -160, this._walk || 0, 0.6, '#c9a07a');                 // (on to the sidewalk where the estate fronts a street: _walk)
   },
   parapet(c){
     const L = [[105,150],[105,190],[90,206],[96,224],[70,240],[70,262],[40,262],[40,282]];
@@ -119518,7 +119518,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     if(!this._paved){                                          // unless the estate has laid its drive to the door
       lotDrivePaint({ P, poly, shade }, 36, 280, -60, 0, { col: '#b3aea3', seed: this.name, pal: state.pal });   // driveway (LOT DRIVES)
     }
-    T(430, 570, -60, 0, 0.7, '#c9a07a');                       // terracotta path
+    T(430, 570, -60, this._walk || 0, 0.7, '#c9a07a');         // terracotta path (on to the sidewalk: _walk)
     for(let b = -54; b < 0; b += 11) poly([P(430,b,0.8), P(570,b,0.8)], null, '#a8825f', 1);
   },
   gwall(c){                                                    // low stucco garden wall, tile cap
@@ -119618,7 +119618,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     T(60, 750, -150, -84, 1.2, c.floor);
     for(let a = 72; a < 750; a += 16) poly([P(a,-150,1.3), P(a,-84,1.3)], null, shade(c.floor,.82), 1);
     for(let b = -140; b < -84; b += 16) poly([P(60,b,1.3), P(750,b,1.3)], null, shade(c.floor,.82), 1);
-    T(370, 440, -84, 0, 0.6, '#c9a07a');
+    T(370, 440, -84, this._walk || 0, 0.6, '#c9a07a');                  // (on to the sidewalk: _walk)
   },
   back_wall(c, d){
     houseMass(60, 750, -150, -470, 140, c.wall, d);
@@ -119697,7 +119697,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     marks:{ door:[340,-140], mat:[340,-140+35.4] }
   },
   yard(c){
-    T(305, 375, -94, 0, 0.6, '#c9c1b0');
+    T(305, 375, -94, this._walk || 0, 0.6, '#c9c1b0');                  // (on to the sidewalk: _walk)
   },
   /* (the porch deck stands in front of the wall: after the wall from the street -- W37 back -- before it from behind) */
   porchDeck(c){
@@ -119777,7 +119777,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     marks:{ door:[405,-150], mat:[405,-150+35.4] }
   },
   yard(c){
-    for(let a = 370; a < 440; a += 14) for(let b = -144; b < -4; b += 14) T(a, a+12, b, b+12, 0.6, (a/14 + b/14) & 1 ? c.tile1 : c.tile2);
+    for(let a = 370; a < 440; a += 14) for(let b = -144; b < (this._walk || 0) - 4; b += 14) T(a, a+12, b, Math.min(b+12, this._walk || -4), 0.6, (a/14 + b/14) & 1 ? c.tile1 : c.tile2);
   },
   horseshoe(a, b, h, r, col, d){
     const pts = [P(a - r*0.86, b, 0)];
@@ -119857,7 +119857,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     marks:{ door:[310,-150], mat:[310,-150+35.4] }
   },
   yard(c){
-    T(275, 345, -150, 0, 0.6, c.stone);
+    T(275, 345, -150, this._walk || 0, 0.6, c.stone);                   // (on to the sidewalk: _walk)
   },
   main(c, d){
     houseMass(60, 560, -150, -480, 230, c.wall, d);
@@ -192670,7 +192670,7 @@ function sierraGeo(){
     const gap = (xb - xa - 3*HW) / 4;
     plan[k-1].forEach(([name, liv], n) => {
       const x0 = xa + gap + (n + (k === 3 ? 1 : 0))*(HW + gap);   // the top terrace keeps its west end for the estate
-      lots.push({ name, liv, x0, x1:x0 + HW, yF, yB:yF - HD, k, z:z[k], sc:SIERRA_HOUSE_SC });
+      lots.push({ name, liv, x0, x1:x0 + HW, yF, yB:yF - HD, k, z:z[k], sc:SIERRA_HOUSE_SC, walk:120/SIERRA_HOUSE_SC });   // (its front path on to the sidewalk: the 120 of lawn before the lot)
     });
   }
   /* FILLING THE ESTATE (Sir, 2026-09-23: "there are alot of empty places
@@ -192697,7 +192697,7 @@ function sierraGeo(){
                        [3, 3, 'Rancho Hacienda', 1]];   // terrace 3's first column is the estate's grounds now
     for(const [k, n, name, liv] of onTerrace){
       const x0 = col(n), yF = road[k] - STREET - 120;
-      lots.push({ name, liv, x0, x1:x0 + HW, yF, yB:yF - HD, k, z:z[k], sc:SIERRA_HOUSE_SC });
+      lots.push({ name, liv, x0, x1:x0 + HW, yF, yB:yF - HD, k, z:z[k], sc:SIERRA_HOUSE_SC, walk:120/SIERRA_HOUSE_SC });   // (its front path on to the sidewalk: the 120 of lawn before the lot)
     }
     /* the split-level row: the court's drive leaves its north sidewalk at
        road[0] - STREET from x = its west corner's sidewalk to ramp 1's bay;
