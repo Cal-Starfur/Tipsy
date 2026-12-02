@@ -127674,13 +127674,13 @@ function twkLostPose(now){
   const L = TWK.lostG; if(!L || L.ph === 'rack') return null;
   const u = now - L.t0;
   if(L.ph === 'down') return { x: L.x, y: L.y, th: L.th, pose: u < TWK_LOST.fallMs ? fightPose('knockdownSide', u/TWK_LOST.fallMs) : FIGHT_DOWN_SIDE };   // (on his side, as he went down in the brawl)
-  if(L.ph === 'grip'){ const h = L.lift0 ? Math.max(0, Math.min(1, (now - L.lift0)/TWK_LOST.liftMs)) : 0; const e = h*h*(3 - 2*h); return { x: L.x, y: L.y, th: L.th, mv: L.th + Math.PI, pose: Object.assign(twkPoseMix(FIGHT_DOWN_SIDE, FIGHT_DOWN, e), { hover: e*TWK_LOST.lift }) }; }   // (rolled onto his back as they lift him)
+  if(L.ph === 'grip'){ const h = L.lift0 ? Math.max(0, Math.min(1, (now - L.lift0)/TWK_LOST.liftMs)) : 0; const e = h*h*(3 - 2*h); return { x: L.x, y: L.y, th: L.th, mv: L.th + Math.PI, pose: Object.assign({}, FIGHT_DOWN_SIDE, { hover: e*TWK_LOST.lift }) }; }   // (lifted as he lies, on his side -- one pose the whole way in: Sir, 2026-12-01)
   const P = L.path, d = Math.min(P.len, (now - L.d0)*TWK_LOST.dragV); let k = 0, acc = 0;
   while(k < P.pts.length - 2 && acc + P.seg[k] < d){ acc += P.seg[k]; k++; }
   const A = P.pts[k], B = P.pts[k + 1], f = P.seg[k] ? (d - acc)/P.seg[k] : 1, mv = Math.atan2(B.y - A.y, B.x - A.x);
   /* (he swings round from how he lay to the way they go over the first of it, carried: th his facing, mv the way his head points) */
   const w = Math.min(1, (now - L.d0)/TWK_LOST.turnMs), ew = w*w*(3 - 2*w), dTh = Math.atan2(Math.sin(mv + Math.PI - L.th), Math.cos(mv + Math.PI - L.th)), th = L.th + dTh*ew;
-  return { x: A.x + (B.x - A.x)*f, y: A.y + (B.y - A.y)*f, th, mv: th + Math.PI, pose: Object.assign({}, FIGHT_DOWN, { hover: TWK_LOST.lift }), there: d >= P.len };   // (his feet trailing: he faces back the way he is dragged)
+  return { x: A.x + (B.x - A.x)*f, y: A.y + (B.y - A.y)*f, th, mv: th + Math.PI, pose: Object.assign({}, FIGHT_DOWN_SIDE, { hover: TWK_LOST.lift }), there: d >= P.len };   // (his feet trailing: he faces back the way he is dragged)
 }
 function twkLostTick(scene, ow, now, dt){
   const R = TWK, L = R.lostG; if(!L) return;
