@@ -44361,6 +44361,7 @@ walkinLife(PSC_IN.name, { keep: [[238, 352, 0, 2000]], looks: [
 const GP_IN = { name: 'The Grand Pelican Interior', x0: 2060000, y0: 400000, WALL: 30, A0: 100, A1: 950, BACK: -590, H: 300, LH: 66,
   DOOR: [484.4, 564.4], DZ: 107.95, DOORZ: 107.95*1.5, WZ: [26, 104],                 // (the door, lab a; its head and the windows' sill and head, lab z -- x1.5 in the world)
   WINS: [[343.6, 480.4], [568.4, 705.2]] };                                              // (the two ground windows either side of the door that look into the room, lab a)
+const GP_CONC_DA = 40;   // (the concierge's desk and map moved east of where they were drawn, for the dining doors -- cb-grand-pelican)
 const GP_PLAN = walkinDefine({ name: GP_IN.name, from: 'The Grand Pelican', x0: GP_IN.x0, y0: GP_IN.y0,
   lab: [GP_IN.A0, GP_IN.A1, GP_IN.BACK, -GP_IN.WALL], body: [[0, 1048.8, -620, 0]],
   door: { a: (GP_IN.DOOR[0] + GP_IN.DOOR[1])/2, b: 0, half: (GP_IN.DOOR[1] - GP_IN.DOOR[0])/2 }, H: GP_IN.H, LH: GP_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
@@ -44506,18 +44507,117 @@ function gpDrawState(s, m, now, q){
 walkinStaff(GP_IN.name, [
   { id: 'desk', role: 'hotel manager', seed: 0x96e01, lookFn: () => GP_FAMILY.evelyn, fixed: true, keys: true, posts: [[110, 80, Math.PI/2, 12000, true], [150, 48, -Math.PI/2, 6000, true]] },
   { id: 'clerk', role: 'receptionist', seed: 0x96e02, lookFn: () => GP_FAMILY.rupert, posts: [[232, 80, Math.PI/2, 11000, true], [250, 48, -Math.PI/2, 6000, true]] },
-  { id: 'concierge', role: 'concierge', seed: 0x96e03, lookFn: () => GP_FAMILY.bernard, fixed: true, posts: [[670, 80, Math.PI/2, 12000, true], [706, 50, -Math.PI/2, 5000, true]] },
+  { id: 'concierge', role: 'concierge', seed: 0x96e03, lookFn: () => GP_FAMILY.bernard, fixed: true, posts: [[710, 80, Math.PI/2, 12000, true], [746, 50, -Math.PI/2, 5000, true]] },
   { id: 'bell', role: 'bellboy', seed: 0x96e04, lookFn: () => GP_FAMILY.freddie, posts: [[574, 506, Math.PI, 9000, true], [512, 44, -Math.PI/2, 6000, true], [700, 360, Math.PI/2, 6000], [330, 210, Math.PI/2, 5000]] },
   { id: 'guest-1', role: 'guest', seed: 0x96e11, look: 'visitor', life: 'browse', only: GP_SHOW },
   { id: 'guest-2', role: 'guest', seed: 0x96e12, look: 'visitor', life: 'browse', only: GP_SHOW },
   { id: 'guest-3', role: 'guest', seed: 0x96e13, look: 'visitor', life: 'browse', only: GP_SHOW },
 ]);
-/* (kept: the door's lane, door to the lifts on the north wall -- no one stops in it, nor on the drop's mat) */
-walkinLife(GP_IN.name, { keep: [[374, 475, 0, 2000]], looks: [
+/* (kept: the door's lane, door to the lifts on the north wall, and the dining doors' -- no one stops in them, nor on the drop's mat) */
+walkinLife(GP_IN.name, { keep: [[374, 475, 0, 2000], [558, 634, 0, 200]], looks: [
   { id: 'statue', spots: [[282, 430, Math.PI/2], [226, 478, 0]] },
   { id: 'desk', spots: [[116, 190, -Math.PI/2], [222, 190, -Math.PI/2]] },
-  { id: 'concierge', spots: [[640, 184, -Math.PI/2], [706, 184, -Math.PI/2]] },
+  { id: 'concierge', spots: [[680, 184, -Math.PI/2], [746, 184, -Math.PI/2]] },
 ], browseNext: gpBrowseNext, pose: gpPose, drawState: gpDrawState });
+/* ==================== THE GRAND PELICAN, THE PELICAN ROOM (cb-grand-pelican; the room: the LIB entry 'The Grand Pelican Dining Room') ====================
+   A custom build (Sir, 2026-12-02: "a restaurant / bar"): the hotel's restaurant and bar behind its lobby. Not by the shop recipe (it is no shop),
+   but by the walk-in kit's rules, built the Picture House auditorium's way (cb-picture-house-screen): the room-to-room door kit (door.link,
+   pocketLinkGo, roomLinkDoorItems), shellOf, displace.
+   BIGGER INSIDE THAN OUT, BACK INTO THE BLOCK (W31): the lobby fills the hotel's ground floor under its front; the dining room runs on north from
+   the lobby's back wall into block 0,7 -- 850 x 560, lab a 100..950 (the lobby's), b -1180..-620 (the hotel's back wall's far face) -- over the
+   south end of the Fleet's drone hangar and the back of the Marina Chandlery, which are taken off while he is in it (displace). Never toward a
+   street: the block runs on 476 north of it and 69 east.
+   ONE DOOR BETWEEN THE TWO ROOMS: the dining doors, a gap in the lobby's north (far) wall between its east lift and the concierge, and the same gap in the dining room's
+   south (near) wall. Its pair of mahogany leaves is ONE door system (GP_DINING_DOORS), drawn in both -- full height with glass vision panels and
+   the dining room beyond them from the lobby, a half door cut to the near wall from the dining room (doors D13) -- each leaf at its own side
+   (D12), swung north into the dining room.
+   Room frame a east, b south, world units (room a = lab a - 100, room b = lab b + 1180): the dining doors a 560..632 in its south wall. Its zones:
+   THE BAR along the north wall (the back bar a 40..520, the counter a 40..520, b 120..160, 72), Dominic between them; five bar stools before it
+   (b 186); THE SERVICE SIDEBOARD on the north wall (a 600..730) at the end of the doors' lane (a 556..636, clear); SIX TABLES in two rows (a 150,
+   400 west of the lane, 740 east of it; b 300, 450) in white cloths, two chairs at each (north and south); palms in the north-east and south-west
+   corners */
+const GPR_IN = { name: 'The Grand Pelican Dining Room', x0: 2440000, y0: 400000, H: 300, LH: 66, DOOR: 696, HALF: 36, DZ: 176,
+  BAR: [40, 520, 120, 160, 72], STOOLS: [92, 176, 260, 344, 428], SB: 186,
+  TABLES: [[150, 300], [400, 300], [740, 300], [150, 450], [400, 450], [740, 450]] };
+GPR_IN.LAB = [GP_IN.A0, GP_IN.A1, GP_IN.BACK - GP_IN.WALL - 560, GP_IN.BACK - GP_IN.WALL];   // (its south wall's inner face the lobby's north wall's far face)
+const GPR_PLAN = walkinDefine({ name: GPR_IN.name, from: 'The Grand Pelican', x0: GPR_IN.x0, y0: GPR_IN.y0,
+  lab: GPR_IN.LAB, body: [[GPR_IN.LAB[0] - GP_IN.WALL, GPR_IN.LAB[1] + GP_IN.WALL, GPR_IN.LAB[2] - GP_IN.WALL, GPR_IN.LAB[3] + GP_IN.WALL]],
+  door: { a: GPR_IN.DOOR, b: GPR_IN.LAB[3], half: GPR_IN.HALF, top: GPR_IN.DZ }, H: GPR_IN.H, LH: GPR_IN.LH, out: 60, glass: -1e9,   // (never taken in from the street: its door is the dining doors')
+  street: { to: [0, 184], routes: [[[-1500, 184], [-3600, 184]], [[1500, 184], [3600, 184]]] } });   // (the lobby's: the room's day plans a way, nobody of it walks it -- the hotel never shuts)
+/* THE DINING DOORS, ONE DOOR SYSTEM: how far open (eased, 0 shut .. 1 open) -- open while he is near them on either side, swung north into the
+   dining room (380 ms open, 650 to shut: the shop doors' timing) */
+const GP_DINING_DOORS = { half: GPR_IN.HALF, h: GPR_IN.DZ, k: 0, t: 0 };
+function gpDiningDoorsU(){
+  const S = GP_DINING_DOORS, now = performance.now(), dt = S.t ? Math.min(100, now - S.t) : 0; S.t = now;
+  const sc = typeof scn === 'function' ? scn() : null, ow = sc && sc.ow, pk = sc && sc._inside, at = GPR_IN.DOOR - GP_IN.A0;
+  let want = false;
+  if(ow && pk && pk.name === GP_IN.name){ const a = ow.px - pk.x0, b = ow.py - pk.y0; want = Math.abs(a - at) < 130 && b < 170; }
+  else if(ow && pk && pk.name === GPR_IN.name && GPR_PLAN.door){ const a = ow.px - pk.x0, b = ow.py - pk.y0; want = Math.abs(a - GPR_PLAN.door.at) < 130 && b > GPR_PLAN.D - 170; }
+  S.k = want ? Math.min(1, S.k + dt/380) : Math.max(0, S.k - dt/650);
+  return S.k*S.k*(3 - 2*S.k);
+}
+/* (its door kit, GP_DINING_KIT, is the room-to-room kit's: with PIC_SCREEN_KIT, where the drawing helpers are) */
+(() => {
+  const pk = POCKETS[POCKETS.length - 1], lb = POCKETS.find(q => q.name === GP_IN.name), at = GPR_IN.DOOR - GP_IN.A0;
+  /* its one door is the dining doors, into the lobby: never the street's (no world point of its own; asked for its way out it answers with the
+     lobby's front door, pocketOutsideDoor) */
+  const dr = pk.doors[0]; delete dr.world; dr._out = undefined;
+  Object.assign(dr, { id: 'dining', link: GP_IN.name, out: (a, b) => b > GPR_PLAN.D + 18 && Math.abs(a - GPR_PLAN.door.at) < GP_DINING_DOORS.half + 10 });
+  Object.assign(pk, { hidesToo: true, shellOf: GP_IN.name, displace: true, place: 'The Grand Pelican',
+    /* (W31: what it covers -- the drone hangar's south end, the Chandlery's back -- and what stands over it on screen: the surf shop south-west
+       of it, a depot over the road) */
+    ghosts: ['Tipsey Fleet Drone Hangar', 'Marina Chandlery', 'Palmline Surf Co.', 'Charge depot'] });
+  /* ...and the lobby's way in to it: past the dining doors' plane, in the lobby's frame */
+  lb.doors.push({ id: 'dining', link: GPR_IN.name, side: 'n', seamless: true, half: GP_DINING_DOORS.half, at,
+    out: (a, b) => b < -18 && Math.abs(a - at) < GP_DINING_DOORS.half + 10 });
+})();
+/* THE PELICAN ROOM'S PEOPLE: Dominic behind the bar (a black waistcoat over white, his dark hair parted, a moustache -- the hotel's barman's) and
+   Lucia who waits the tables (the hotel's sea-blue waistcoat over white, her hair up), going from table to table and back to the sideboard and
+   the bar's end with her tray; the diners are the town dressed for dinner (partyLook's), sat at their tables -- a couple at the west table of
+   each row, one on her own at the east table of the back row -- and one at the bar */
+const GPR_FAMILY = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x1a1a1e, dk: 0x101012 };
+  return {
+    dominic: { build: PEOPLE_BUILD[0], skin: { c: 0xd8a882, dk: 0xb48662 }, hair: H(0x2a201a, 'part'), shirt: C(0xf6f6f2), pants: C(0x1a1a1e), shoe: dark, uniform: { vest: C(0x1f2026), beard: 0x2a201a, shoeKind: 'dress' } },
+    lucia:   { build: PEOPLE_BUILD[1], skin: { c: 0xe6b896, dk: 0xc29474 }, hair: H(0x5a3a24, 'pony'), shirt: C(0xf6f6f2), pants: C(0x1a1a1e), shoe: dark, uniform: { vest: C(0x1f5f7a), shoeKind: 'flat' } },
+  };
+})();
+/* the diners: [table, side ('n' sits north of it facing south, 's' south of it facing north), kind (partyLook's), what they hold] -- and the bar */
+const GPR_DINERS = [
+  { id: 'diner-1', seed: 0xa7101, t: 0, side: 'n', kind: 'woman' }, { id: 'diner-2', seed: 0xa7102, t: 0, side: 's', kind: 'tux' },
+  { id: 'diner-3', seed: 0xa7103, t: 2, side: 'n', kind: 'woman' },
+  { id: 'diner-4', seed: 0xa7104, t: 4, side: 'n', kind: 'tux' }, { id: 'diner-5', seed: 0xa7105, t: 4, side: 's', kind: 'woman' },
+].map(q => { const [ta, tb] = GPR_IN.TABLES[q.t], n = q.side === 'n';
+  return Object.assign(q, { a: ta, b: n ? tb - 43 : tb + 43, th: n ? Math.PI/2 : -Math.PI/2, z: 35 }); })
+  .concat([{ id: 'bar-guest', seed: 0xa7111, bar: true, kind: 'tux', a: GPR_IN.STOOLS[1], b: GPR_IN.SB + 3, th: -Math.PI/2, z: 45 }]);
+/* their pose (walkinLife's pose hook): Dominic at the bar, both hands on it, now and then the shaker up; Lucia with her tray, at a table bent a
+   little to it; the diners sat, eating (both hands to the table), the glass up now and then, a turn of the head to each other */
+function gprPose(s, m, now, P){
+  const q = GPR_DINERS.find(o => o.id === s.id);
+  if(q){ const sd = s.seed & 63, w = Math.sin(now*0.0017 + sd), sip = Math.sin(now*0.0009 + sd*0.7) > 0.55;
+    P.sit = q.z; P.legs = null; P.headTurn = 0; P.headTilt = 0.18;
+    if(q.bar){ P.lift = [0.2, 0.36 + 0.06*w]; P.bend = [1.0, 1.25]; P.hold = PARTY_HOLD.wine; P.headTilt = 0.05; return; }
+    if(sip){ P.lift = [0.24, 0.38 + 0.08*w]; P.bend = [1.2, 1.3]; P.hold = PARTY_HOLD.wine; P.headTilt = 0.02; return; }
+    P.lift = [0.26 + 0.02*w, 0.28 - 0.02*w]; P.bend = [1.25, 1.3]; return; }
+  if(s.id === 'barman'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+    if(m.work && !m.path && Math.sin(now*0.0011 + 1.4) > 0.5){ const w = Math.sin(now*0.02); P.lift = [0.3, 0.62 + 0.08*w]; P.bend = [1.1, 0.6]; P.hold = PARTY_HOLD.shaker; P.headTilt = 0.1; }
+    return; }
+  if(s.id === 'waiter'){ P.lift = [0.06, 0.95]; P.bend = [0.2, 0.55]; P.hold = PARTY_HOLD.tray; P.holdRaised = true; if(m.work && !m.path){ P.headTilt = 0.25; P.headTurn = 0; } return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* sat where they sit, facing their table (or the bar); the waiter's tray as she goes */
+function gprDrawState(s, m, now, q){
+  const o = GPR_DINERS.find(p => p.id === s.id); if(o){ q.z = 0; q.moving = false; q.th = o.th; return; }
+  if(s.id === 'waiter' && m.moving) q.pose = { lift: [0.06, 0.95], bend: [0.2, 0.55], hold: PARTY_HOLD.tray, holdRaised: true };   // (holdRaised: the tray stays up on the raised hand)
+}
+walkinStaff(GPR_IN.name, [
+  { id: 'barman', role: 'barman', seed: 0xa7001, lookFn: () => GPR_FAMILY.dominic, fixed: true, posts: [[150, 82, Math.PI/2, 9000, true], [300, 82, Math.PI/2, 7000, true], [450, 82, Math.PI/2, 6000, true]] },
+  { id: 'waiter', role: 'waitress', seed: 0xa7002, lookFn: () => GPR_FAMILY.lucia, pace: 1.1,
+    posts: [[664, 76, -Math.PI/2, 5000, true], [205, 300, Math.PI, 4500, true], [540, 196, -Math.PI/2, 3500, true], [455, 450, Math.PI, 4500, true], [685, 300, 0, 4000, true], [205, 450, Math.PI, 4000, true]] },
+].concat(GPR_DINERS.map(q => ({ id: q.id, role: q.bar ? 'guest' : 'diner', seed: q.seed, lookFn: () => partyLook(q.seed, q.kind),
+  posts: [[q.a, q.b, q.th, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: GPR_IN.x0 + q.a, y: GPR_IN.y0 + q.b, th: q.th, moving: false }) }))));
+/* (kept: the dining doors' lane, from the doors to the sideboard -- no one stops in it) */
+walkinLife(GPR_IN.name, { keep: [[556, 636, 120, 560]], looks: [], pose: gprPose, drawState: gprDrawState });
 /* ==================== DRIFTWOOD COMICS, WALK-IN (wi-driftwood-comics; the room: the LIB entry 'Driftwood Comics Interior') ====================
    The Flats' comic shop on block 2,8's NORTH edge at its west end on the street corner, Cove Pizza next door east (its front faces north, away
    from the camera: the street sees its back) -- comic-book blue with cream trim, a red-striped awning over covers face-out in the window, a
@@ -64929,6 +65029,24 @@ const PIC_SCREEN_KIT = { sys: PIC_SCREEN_DOORS, u: () => picScreenDoorsU(),
     F(A0 - 60, A1 + 60, 0, top + 60, 'rgba(255,232,180,.12)', null, 0, BF + 0.4);                   // the foyer's light
     S(A0, BF, B, 0, top + 60, '#3a2026');                                                          // the vestibule's west wall
     T(A0, A1, B, face, 0.3, '#5a1a22');                                                            // the threshold, in the wall
+  } };
+/* (THE GRAND PELICAN'S DINING DOORS, cb-grand-pelican: GP_DINING_DOORS, the kit's pair between its lobby and the Pelican Room) */
+/* the door kit's pair in the hotel's mahogany and gold; seen from the lobby, through them, the dining room: its sea-blue carpet, a table in its
+   white cloth and its lamp, the far wall's stripes over the dado, the room's warm light */
+const GP_DINING_KIT = { sys: GP_DINING_DOORS, u: () => gpDiningDoorsU(),
+  col: { leaf: '#6a3424', leafD: '#56281a', leafL: '#84462e', trim: '#c9a24a', trimD: '#a8862e', sill: '#401c12' },
+  through: (A0, A1, B, face, top) => {
+    const BF = B - 240;
+    T(A0 - 60, A1 + 60, BF, face, 0, '#1f4a5e');                                                   // the dining room's carpet on through
+    for(let a = A0 - 40; a < A1 + 60; a += 40) for(let b = BF + 20; b < B; b += 40) poly([P(a, b - 5, 0.1), P(a + 5, b, 0.1), P(a, b + 5, 0.1), P(a - 5, b, 0.1)], '#c9a24a');
+    F(A0 - 60, A1 + 60, 0, top + 60, '#efe6d2', null, 0, BF);                                       // its far wall: the stripes over the dado
+    for(let a = A0 - 56; a < A1 + 60; a += 24) F(a, a + 10, 100, top + 60, '#cfe0d4', null, 0, BF + 0.1);
+    F(A0 - 60, A1 + 60, 0, 96, '#6a3424', null, 0, BF + 0.2); F(A0 - 60, A1 + 60, 96, 100, '#c9a24a', null, 0, BF + 0.3);
+    { const ta = (A0 + A1)/2 - 6, tb = BF + 110;                                                     // (a table in its cloth, its lamp lit)
+      box(ta - 30, ta + 30, tb - 30, tb + 30, 12, 64, '#f6f2ea', '#ece6da', '#dcd4c4'); cyl(ta, tb, 64, 72, 2.4, '#a8862e', '#c9a24a'); ball(ta, tb, 76, 4.4, '#f6d890', '#fff4d0'); }
+    F(A0 - 60, A1 + 60, 0, top + 60, 'rgba(255,226,170,.12)', null, 0, BF + 0.4);                   // the room's warm light
+    S(A0, BF, B, 0, top + 60, '#4a2a20');                                                          // the vestibule's west wall
+    T(A0, A1, B, face, 0.3, '#2a5468');                                                            // the threshold, in the wall
   } };
 /* THE PICTURE (the film's live part, its own small item over the screen: everything else in the room is cached). The week's picture, SURF'S
    UP, on a loop of three shots: the ride (a wave rolling in, its curl and spray, the surfer on it crossing the screen), the beach at sundown
@@ -93900,13 +94018,16 @@ function houseCanopy(fn){
                         brass fob or a letter in each -- and four WORLD CLOCKS over it; the desk before it (a 50..300, b 112..152), marble
                         over fluted mahogany; on it, each its own piece, a brass bell, the register open, a key-card reader, an urn of
                         birds of paradise
-       the north-east   THE CONCIERGE: his desk (a 600..740, b 110..148) under a gilt-framed MAP of Costa Palma on the wall; on it a lamp,
+       the north-east   THE CONCIERGE: his desk (a 640..780, b 110..148) under a gilt-framed MAP of Costa Palma on the wall; on it a lamp,
                         a telephone and a stand of brochures
        the west         THE LOUNGE: a CHESTERFIELD along the west wall under a painting of the bay, a low table before it, a wing ARMCHAIR at
                         the table's north end, on a rug
        the windows      THE BRONZE PELICAN on its plinth behind the west window, the brass BELL CART with its luggage behind the east one:
                         what the street sees through the glass
        the east         two palms; open floor between the concierge and the east window (the delivery drop's, 6a)
+       the north wall   THE DINING DOORS (a 560..632) between the east lift and the concierge, through to the Pelican Room (cb-grand-pelican),
+                        their lane clear; the concierge moved 40 east for them (the camera holds the screen inside the room, so a door by the
+                        north-east corner was never in view)
      Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece; its seats through the seat kit (chairPieces) */
   name:'The Grand Pelican Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 850, dd: 560,
@@ -93917,7 +94038,7 @@ function houseCanopy(fn){
     const pl = (typeof GP_PLAN !== 'undefined' && GP_PLAN) || null;
     if(pl) pl.view();
     const W = (pl && pl.W) || 850, D = (pl && pl.D) || 560, H = GP_IN.H, LH = GP_IN.LH, DZ = GP_IN.DOORZ;
-    const door = (pl && pl.door) || { side: 's', at: 424.4, half: 40 };
+    const door = (pl && pl.door) || { side: 's', at: 424.4, half: 40 }, DGA = GPR_IN.DOOR - GP_IN.A0;   // (the dining doors' middle, cb-grand-pelican)
     const cream = '#efe6d2', stripe = '#cfe0d4', creamS = '#e2d8c2', sea = '#1f5f7a', seaL = '#2f7590', seaD = '#154458';
     const gold = '#c9a24a', goldL = '#e0c060', goldD = '#a8862e', marble = '#f2ede2', marbleS = '#e0d9ca', marbleD = '#ccc4b2', ink = '#1e2226';
     const mah = '#6a3424', mahL = '#84462e', mahS = '#56281a', mahD = '#401c12', leather = '#7a2e2a', leatherL = '#8e3a34', leatherD = '#5e2220';
@@ -93984,6 +94105,7 @@ function houseCanopy(fn){
           discF(a, 0.65, z, 1.2, goldD, 8);
           F(a - 24, a + 24, 254, 266, sea, null, 0, 0.4); blockWordIn(nm, a - 21, a + 21, 257, 263, 0.5, goldL, null, 1.2); });
         /* THE MAP OF COSTA PALMA over the concierge: a gilt frame, the sea, the sand coast and the bay, the roads, a red pin on the hotel */
+{ const a00 = AOFF; AOFF = a00 + GP_CONC_DA; try {   // (40 east for the dining doors, cb-grand-pelican)
         F(608, 732, 146, 226, goldD, null, 0, 0.4); F(612, 728, 150, 222, '#f2ead8', null, 0, 0.45);
         poly([P(612, 0.5, 150), P(728, 0.5, 150), P(728, 0.5, 168), P(690, 0.5, 176), P(660, 0.5, 166), P(630, 0.5, 178), P(612, 0.5, 172)], '#6aa6c0');
         poly([P(612, 0.52, 172), P(630, 0.52, 178), P(660, 0.52, 166), P(690, 0.52, 176), P(728, 0.52, 168), P(728, 0.52, 172), P(690, 0.52, 180), P(660, 0.52, 170), P(630, 0.52, 182), P(612, 0.52, 176)], '#e8d090');
@@ -93991,6 +94113,12 @@ function houseCanopy(fn){
         for(const a of [636, 664, 692, 716]) F(a - 0.6, a + 0.6, 180, 220, '#c8b898', null, 0, 0.55);
         F(640, 700, 205, 207, '#d07050', null, 0, 0.58); discF(676, 0.6, 196, 2.4, '#c8322a', 10); discF(676, 0.62, 196, 1, '#f6f0e0', 6);
         F(632, 708, 230, 240, sea, null, 0, 0.4); blockWordIn('CONCIERGE', 636, 704, 232, 238, 0.5, goldL, null, 1.4);
+        } finally { AOFF = a00; } }
+        /* THE DINING DOORS' SURROUND (cb-grand-pelican): a gilt frame round the gap, THE PELICAN ROOM on a sea-blue board over it */
+        { const g0 = DGA - GP_DINING_DOORS.half, g1 = DGA + GP_DINING_DOORS.half, DH = GP_DINING_DOORS.h;
+          F(g0 - 6, g0, 0, DH + 6, goldD, null, 0, 0.35); F(g1, g1 + 6, 0, DH + 6, goldD, null, 0, 0.35); F(g0 - 6, g1 + 6, DH, DH + 6, goldD, null, 0, 0.35);
+          F(g0 - 4, g1 + 4, DH + 22, DH + 50, goldD, null, 0, 0.4); F(g0 - 1, g1 + 1, DH + 25, DH + 47, sea, null, 0, 0.45);
+          blockWordIn('THE PELICAN ROOM', g0 + 2, g1 - 2, DH + 30, DH + 42, 0.5, goldL, null, 2); }
       },
       paintW: () => {
         S(0, -30, D + 30, 0, H, shade(cream, 0.95));
@@ -94010,7 +94138,11 @@ function houseCanopy(fn){
          exterior's: lab z 26, x1.5 in the world) -- the near walls' outer faces are the building's own */
       winS: GP_IN.WINS.map(([a0, a1]) => [a0 - GP_IN.A0, a1 - GP_IN.A0, GP_IN.WZ[0]*1.5]),
       glass: 'rgba(160,190,206,.30)', frame: shade(extW, 0.8),
-      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [shade(extW, 1.04), shade(extW, 0.94), shade(extW, 0.84)], ftop: '#e4ddcc' });
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [shade(extW, 1.04), shade(extW, 0.94), shade(extW, 0.84)], ftop: '#e4ddcc',
+      /* (THE DINING DOORS in the north wall between the east lift and the concierge, through to the Pelican Room -- cb-grand-pelican: the door kit's pair, GP_DINING_DOORS,
+         full height in this far wall, the dining room seen through them, swung north into it) */
+      gapsN: [[DGA - GP_DINING_DOORS.half, DGA + GP_DINING_DOORS.half, GP_DINING_DOORS.h]] });
+    roomLinkDoorItems(items, GP_DINING_KIT, DGA, -30, GP_DINING_DOORS.h, 0, true);
 
     /* ---- THE KEY RACK against the north wall (a 50..290, b 0..26, 196): a mahogany cupboard of six doors under a marble ledge; the pigeonholes
        over it -- their dark back, then column by column west to east its upright, then hole by hole bottom up its floor and what is in it (a key
@@ -94072,6 +94204,7 @@ function houseCanopy(fn){
 
     /* ---- THE CONCIERGE'S DESK (a 600..740, b 110..148, 72): mahogany panels, a brass plate with his crossed keys on its face, a marble top; in
        runs of 50 keyed down its middle line; what stands on it its own piece ---- */
+    const concN0 = items.length;   // (its pieces moved 40 east after, for the dining doors -- cb-grand-pelican)
     { const A0 = 600, A1 = 740, B0 = 110, B1 = 148, zT = 72, BM = (B0 + B1)/2, RUN = 50;
       runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'concierge desk')], () => {
         box(A0, A1, B0, B1, 0, zT - 4, mahL, mah, mahS);
@@ -94104,6 +94237,12 @@ function houseCanopy(fn){
           for(let k = 0; k < 3; k++){ const a = 711 + k*8; box(a, a + 6.4, b + 1, b + 3, z + 2, z + 14 - r*2, shade(BR[(r*3 + k) % 6], 1.1), BR[(r*3 + k) % 6], shade(BR[(r*3 + k) % 6], 0.8)); }
           box(709, 735, b + 5, b + 6, z + 2, z + 5, goldL, gold, goldD); } });
     }
+    /* (THE CONCIERGE 40 EAST, cb-grand-pelican: the dining doors stand between the east lift and his desk. His desk and what is on it moved
+       whole -- each piece's key, footprint and solids, and its drawing through AOFF -- so their numbers stay as drawn) */
+    for(let i = concN0; i < items.length; i++){ const it = items[i], DA = GP_CONC_DA;
+      items[i] = Object.assign({}, it, { a: it.a + DA, fpLab: it.fpLab && Object.assign({}, it.fpLab, { a0: it.fpLab.a0 + DA, a1: it.fpLab.a1 + DA }),
+        solids: it.solids && it.solids.map(q => q.poly ? Object.assign({}, q, { poly: q.poly.map(([a, b]) => [a + DA, b]) }) : q.c ? Object.assign({}, q, { c: [q.c[0] + DA, q.c[1]] }) : q),
+        draw: () => { const a00 = AOFF; AOFF = a00 + DA; try { it.draw(); } finally { AOFF = a00; } } }); }
 
     /* ---- THE CHESTERFIELD along the west wall (a 0..60, b 270..390): its buttoned back against the wall, the north arm (its roll a line under its top),
        the base and its two cushions, the south arm, its buttons on the faces seen; in runs of 50 down b, keyed at the wall (its sitters, on the
@@ -94201,6 +94340,226 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+{
+  /* INSIDE THE GRAND PELICAN: THE PELICAN ROOM (GPR_IN, cb-grand-pelican; the walk-in kit's walls, walkinRoom, its one door the dining doors in
+     its south wall -- through them, the lobby: door.link). Frame a east, b south, z up, world units. A custom build, in zones:
+       the north wall   THE BACK BAR (a 40..520): a mahogany cabinet under a marble ledge, a mirror in a gilt arch over it, three glass shelves
+                        of bottles before the mirror, the name board over all: THE PELICAN BAR
+       a 40..520        THE BAR (b 120..160, 72): fluted mahogany on a brass kick, a marble top, a brass foot rail along its front; on it, each
+                        its own piece: a bowl of lemons and limes, a row of coupes, the champagne in its silver bucket, a cocktail shaker; Dominic
+                        between it and the back bar; FIVE BAR STOOLS before it (b 186, 48), a guest on one
+       the north-east   THE SERVICE SIDEBOARD (a 600..730, b 0..40, 84): mahogany, a marble top; on it the plates stacked, the silver coffee urn,
+                        the menus; a palm in the corner east of it
+       the floor        SIX TABLES (a 150, 400, 740 by b 300, 450; 64 square, 64 high) in white cloths to the floor's hem, a lamp, the gold-
+                        rimmed plates and the glasses on each, two mahogany chairs at each (north and south, a sea-blue velvet seat, 38)
+       a 556..636       the dining doors' lane, doors to the sideboard, clear; a palm in the south-west corner
+     Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece, low (nothing on the bar or a table over anyone's head);
+     its seats through the seat kit (chairPieces). Heights: the bar 72, the tables 64, the back bar 210, the walls 300 */
+  name:'The Grand Pelican Dining Room', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 850, dd: 560,
+  head:'Inside the Grand Pelican: the Pelican Room -- a long mahogany bar before a mirrored back bar of bottles, a barman, six tables in white cloths with diners, a waitress with her tray',
+  tags:['interior','pocket','hotel','restaurant','dining room','bar','back bar','bottles','mirror','bar stools','tables','tablecloths','diners','waitress','barman','sideboard','palms'],
+  desc:'The Grand Pelican\'s restaurant and bar behind its lobby: the lobby\'s sea-green striped paper over a mahogany dado under a gold rail, a sea-blue carpet set with gold, gilt mirrors and sconces on the west wall; a long mahogany bar with a marble top and a brass foot rail before a mirrored back bar of bottles under THE PELICAN BAR, its barman shaking a cocktail; five bar stools; six tables in white cloths with their lamps, gold-rimmed plates and glasses, mahogany chairs in sea-blue velvet, the town dressed for dinner at them; a waitress going between them with her tray; a sideboard of plates and a silver urn; palms in the corners.',
+  draw(p){
+    const pl = (typeof GPR_PLAN !== 'undefined' && GPR_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 850, D = (pl && pl.D) || 560, H = GPR_IN.H, LH = GPR_IN.LH;
+    const door = (pl && pl.door) || { side: 's', at: 795, half: 38 };
+    const cream = '#efe6d2', stripe = '#cfe0d4', creamS = '#e2d8c2', sea = '#1f5f7a', seaL = '#2f7590', seaD = '#154458';
+    const gold = '#c9a24a', goldL = '#e0c060', goldD = '#a8862e', marble = '#f2ede2', marbleS = '#e0d9ca', marbleD = '#ccc4b2', ink = '#1e2226';
+    const mah = '#6a3424', mahL = '#84462e', mahS = '#56281a', mahD = '#401c12', velvet = '#2f6f8c', velvetL = '#3c82a0', velvetD = '#245870';
+    const cloth = '#f6f2ea', clothS = '#ece6da', clothD = '#dcd4c4', carpet = '#1f4a5e', silver = '#c8ccd0', silverL = '#e4e8ec', silverD = '#9aa0a6';
+    const extW = '#f2ede2';                                                                  // (the building's own walls, outside: W4)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* a disc standing in a face toward +b (a plate on the sideboard's rail), and one lying flat */
+    const discF = (a, b, z, r, c, n) => { const pts = []; for(let k = 0; k < (n || 20); k++){ const t = k/(n || 20)*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, c); };
+    const discT = (a, b, z, r, c, n) => { const pts = []; for(let k = 0; k < (n || 24); k++){ const t = k/(n || 24)*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z)); } poly(pts, c); };
+    /* a band round a round thing (the bucket's, a glass's bowl): A RING -- only its front half, the arc the eye sees (plateSweep), never a disc */
+    const band = (a, b, z0, z1, r0, r1, col) => { const { ts, dir } = plateSweep(a, b, z0), N = 14, lo = [], hi = [];
+      for(let i = 0; i <= N; i++){ const t = ts + dir*Math.PI*i/N; lo.push(P(a + Math.cos(t)*r0, b + Math.sin(t)*r0, z0)); hi.push(P(a + Math.cos(t)*r1, b + Math.sin(t)*r1, z1)); }
+      poly(lo.concat(hi.reverse()), col); };
+    /* a glass stood on a top at z: its foot, the stem, the bowl (a coupe's wide and shallow, a wine glass's tulip), a light tint */
+    const coupe = (a, b, z) => { discT(a, b, z + 0.1, 2.4, 'rgba(220,232,238,.7)', 10); tube(a, b, z, a, b, z + 5, 0.4, '#dfe8ee'); cyl(a, b, z + 5, z + 7, 3.4, 'rgba(220,232,238,.55)', 'rgba(240,214,140,.7)'); };
+    const wine = (a, b, z, fill) => { discT(a, b, z + 0.1, 2, 'rgba(220,232,238,.7)', 10); tube(a, b, z, a, b, z + 4.5, 0.4, '#dfe8ee'); cyl(a, b, z + 4.5, z + 10, 2.4, 'rgba(220,232,238,.5)', fill || 'rgba(232,238,242,.6)'); };
+
+    /* ---- THE FLOOR: a sea-blue carpet, a gold lattice on it, a border of deeper blue and gold round the room; the threshold at the doors ---- */
+    T(0, W, 0, D, 0, carpet);
+    T(14, W - 14, 14, D - 14, 0.05, goldD); T(20, W - 20, 20, D - 20, 0.08, carpet);
+    for(let a = 50; a < W - 20; a += 50) for(let b = 50; b < D - 20; b += 50){
+      poly([P(a - 6, b, 0.1), P(a, b - 6, 0.1), P(a + 6, b, 0.1), P(a, b + 6, 0.1)], goldD); discT(a, b, 0.12, 1.6, gold, 8); }
+    for(const [ta, tb] of GPR_IN.TABLES) T(ta - 58, ta + 58, tb - 70, tb + 70, 0.15, '#1a4254');     // (a rug of deeper blue under each table and its chairs)
+    items.push({ a: door.at, b: D - 6, z: 0, solids: [], draw: () => T(door.at - GP_DINING_DOORS.half, door.at + GP_DINING_DOORS.half, D - 0.5, D + 31, 0.5, '#2a5468') });   // (the carpet on through the doors)
+
+    /* ---- THE WALLS (the kit's): the lobby's paper -- sea-green stripes on cream over a mahogany dado of fielded panels under a gold rail, a
+       cream cornice; on the north wall the bar's name board over the back bar, a pair of sconces over the sideboard; on the west wall two
+       gilt mirrors between three sconces. The dining doors in the south wall (the door's own gap); the near walls' outer faces the hotel's
+       cream stone (W4) ---- */
+    walkinRoom(items, { W, D, H, LH, door,
+      paintN: () => {
+        F(-30, W + 30, 0, H, cream, null, 0, 0);
+        for(let a = -24; a < W + 30; a += 24) F(a, a + 10, 100, H - 18, stripe, null, 0, 0.05);
+        F(-30, W + 30, 0, 96, mah, null, 0, 0.1); for(let a = -24; a < W + 30; a += 60){ F(a + 6, a + 54, 12, 84, mahL, null, 0, 0.15); F(a + 6, a + 54, 12, 14, mahD, null, 0, 0.18); }
+        F(-30, W + 30, 0, 6, mahD, null, 0, 0.2); F(-30, W + 30, 96, 100, gold, null, 0, 0.22);
+        F(-30, W + 30, H - 18, H, creamS, null, 0, 0.3); F(-30, W + 30, H - 20, H - 18, gold, null, 0, 0.32);
+        /* THE PELICAN BAR: a sea-blue board in gold over the back bar, the name in gold, a gold pelican either end */
+        F(150, 410, 232, 274, goldD, null, 0, 0.4); F(154, 406, 236, 270, sea, null, 0, 0.45);
+        blockWordIn('THE PELICAN BAR', 170, 390, 246, 260, 0.5, goldL, null, 4);
+        for(const a of [136, 424]){ poly([P(a - 8, 0.45, 244), P(a + 6, 0.45, 250), P(a + 10, 0.45, 262), P(a + 2, 0.45, 258), P(a - 6, 0.45, 252)], gold);
+          poly([P(a + 6, 0.48, 258), P(a + 16, 0.48, 252), P(a + 6, 0.48, 255)], goldL); }
+        /* two sconces over the sideboard: their glow on the paper, a gold arm, a cream shade */
+        for(const a of [612, 718]){ F(a - 26, a + 26, 150, 230, 'rgba(255,220,160,.12)', null, 0, 0.35); F(a - 2, a + 2, 160, 186, goldD, null, 0, 0.4);
+          poly([P(a - 10, 0.45, 186), P(a + 10, 0.45, 186), P(a + 7, 0.45, 202), P(a - 7, 0.45, 202)], '#f6e8c8'); F(a - 10, a + 10, 184, 187, gold, null, 0, 0.5); }
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(cream, 0.95));
+        for(let b = -24; b < D + 30; b += 24) S(0.05, b, b + 10, 100, H - 18, shade(stripe, 0.95));
+        S(0.1, -30, D + 30, 0, 96, shade(mah, 0.95)); for(let b = -24; b < D + 30; b += 60){ S(0.15, b + 6, b + 54, 12, 84, shade(mahL, 0.95)); S(0.18, b + 6, b + 54, 12, 14, mahD); }
+        S(0.2, -30, D + 30, 0, 6, mahD); S(0.22, -30, D + 30, 96, 100, gold);
+        S(0.3, -30, D + 30, H - 18, H, shade(creamS, 0.95)); S(0.32, -30, D + 30, H - 20, H - 18, gold);
+        /* TWO GILT MIRRORS over the dado (b 230..350, 400..520), arched heads; the room's light in them */
+        for(const [b0, b1] of [[230, 350], [400, 520]]){ const m = (b1 - b0)/2, arc = (r, z0, x) => { const pts = [P(x, b0 + m - r, 104)]; for(let k = 0; k <= 16; k++){ const t = Math.PI*k/16; pts.push(P(x, b0 + m - Math.cos(t)*r, z0 + Math.sin(t)*r*0.6)); } pts.push(P(x, b0 + m + r, 104)); return pts; };
+          poly(arc(m, 230, 0.4), goldD); poly(arc(m - 5, 230, 0.45), gold); poly(arc(m - 9, 230, 0.5), '#c6d6dc');
+          S(0.55, b0 + 18, b0 + 34, 112, 236, 'rgba(255,255,255,.28)'); S(0.55, b0 + 40, b0 + 46, 112, 236, 'rgba(255,255,255,.2)'); }
+        /* THREE SCONCES between and either side of them */
+        for(const b of [190, 375, 560]){ S(0.3, b - 26, b + 26, 150, 230, 'rgba(255,220,160,.12)'); S(0.4, b - 2, b + 2, 160, 186, goldD);
+          poly([P(0.45, b - 10, 186), P(0.45, b + 10, 186), P(0.45, b + 7, 202), P(0.45, b - 7, 202)], '#f6e8c8'); S(0.5, b - 10, b + 10, 184, 187, gold); }
+      },
+      low: [shade(extW, 1.02), extW, shade(extW, 0.86)], cap: [shade(extW, 1.04), shade(extW, 0.94), shade(extW, 0.84)], ftop: '#e4ddcc' });
+    /* (the dining doors, from in here: the door kit's pair, a half door cut to the near wall -- one system with the lobby's) */
+    roomLinkDoorItems(items, GP_DINING_KIT, door.at, D, LH, D + 30, false);
+
+    /* ---- THE BACK BAR against the north wall (a 40..520, b 0..30, 210): a mahogany cabinet of doors under a marble ledge (84); over it, against
+       the wall, the mirror in its gilt arch (a face of the wall, the cabinet's back); before the mirror three glass shelves on brass brackets,
+       each shelf bottom up its glass, then its bottles west to east; the gilt cornice over all. In runs keyed at each stretch's start (against
+       the wall) ---- */
+    { const [A0, A1] = GPR_IN.BAR, B0 = 0, B1 = 30, zT = 210, BOT = ['#3a6a3a', '#b87a2a', '#e8dcc0', '#6a2430', '#2a4a6a', '#c8a040', '#f2ead8', '#4a2a1a'];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'back bar')], () => {
+        box(A0, A1, B0, B1, 0, 80, mahL, mah, mahS);
+        for(let k = 0; k < 8; k++){ const d0 = A0 + 4 + k*(A1 - A0 - 8)/8, d1 = d0 + (A1 - A0 - 8)/8 - 4;
+          F(d0, d1, 8, 74, mahD, null, 0, B1 + 0.2); F(d0 + 3, d1 - 3, 11, 71, mahL, null, 0, B1 + 0.3); discT(k % 2 ? d0 + 5 : d1 - 5, B1 + 0.4, 40, 1.2, gold, 6); }
+        F(A0, A1, 0, 5, mahD, null, 0, B1 + 0.35);
+        box(A0 - 2, A1 + 2, B0, B1 + 2, 80, 84, marble, marbleS, marbleD);
+        /* the mirror on the wall's face behind the shelves, in its gilt arch (its posts at the ends, the arch over) */
+        F(A0, A1, 84, 196, goldD, null, 0, B0 + 0.5); F(A0 + 6, A1 - 6, 88, 192, '#b8ccd4', null, 0, B0 + 0.6);
+        for(let a = A0 + 30; a < A1 - 20; a += 70) F(a, a + 14, 92, 188, 'rgba(255,255,255,.22)', null, 0, B0 + 0.7);
+        for(let s = 0; s < 3; s++){ const z = 100 + s*32;
+          for(let a = A0 + 20; a < A1 - 10; a += 80) box(a - 1, a + 1, B0 + 1, B0 + 14, z - 6, z, goldL, gold, goldD);        // (its brackets)
+          box(A0 + 6, A1 - 6, B0 + 1, B0 + 16, z, z + 1.5, 'rgba(220,234,240,.8)', 'rgba(200,220,228,.8)', 'rgba(190,210,220,.8)');
+          for(let a = A0 + 12, i = 0; a < A1 - 10; a += 11, i++){ const c = BOT[(i*3 + s*5) % BOT.length], tall = (i + s) % 3 === 0;
+            cyl(a, B0 + 8, z + 1.5, z + (tall ? 18 : 14), 3, shade(c, 0.85), c); cyl(a, B0 + 8, z + (tall ? 18 : 14), z + (tall ? 25 : 20), 1.1, shade(c, 0.85), c);
+            F(a - 2.4, a + 2.4, z + 6, z + 11, i % 2 ? '#f2ead8' : '#e8d090', null, 0, B0 + 11.1); } }
+        box(A0 - 4, A1 + 4, B0, B1 + 4, 196, zT, mahL, mah, mahS); F(A0 - 4, A1 + 4, zT - 6, zT - 4, gold, null, 0, B1 + 4.2); S(A1 + 4.2, B0, B1 + 4, zT - 6, zT - 4, goldD);
+      }, { pad: 3, keyStart: true });
+    }
+
+    /* ---- THE BAR (a 40..520, b 120..160, 72): fluted mahogany on a brass kick, a sea-blue panel every few flutes, a marble top; the brass foot
+       rail along its front on its brackets. In runs of 50 keyed down its middle line; what stands on it its own piece, each low ---- */
+    { const [A0, A1, B0, B1, zT] = GPR_IN.BAR, BM = (B0 + B1)/2, RUN = 50;
+      runPiece(items, A0, A1, B0, B1 + 10, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'bar')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, mahL, mah, mahS);
+        for(let a = A0 + 6; a < A1 - 3; a += 7) F(a - 0.7, a + 0.7, 10, zT - 10, mahD, null, 0, B1 + 0.2);
+        for(let b = B0 + 6; b < B1 - 3; b += 7) S(A1 + 0.2, b - 0.7, b + 0.7, 10, zT - 10, mahD);
+        for(let a = A0 + 40; a < A1 - 30; a += 120){ F(a, a + 40, 22, 50, goldD, null, 0, B1 + 0.3); F(a + 2, a + 38, 24, 48, sea, null, 0, B1 + 0.4); discF(a + 20, B1 + 0.5, 36, 6, gold, 14); }
+        F(A0, A1, 0, 6, goldD, null, 0, B1 + 0.3); S(A1 + 0.3, B0, B1, 0, 6, shade(goldD, 0.9));
+        F(A0, A1, zT - 10, zT - 8, gold, null, 0, B1 + 0.3); S(A1 + 0.3, B0, B1, zT - 10, zT - 8, goldD);
+        box(A0 - 3, A1 + 3, B0 - 3, B1 + 4, zT - 4, zT, marble, marbleS, marbleD);
+        for(let a = A0 + 20; a < A1; a += 80) tube(a, B1, 8, a, B1 + 7, 11, 0.9, goldD);                                    // (the foot rail's brackets, then the rail)
+        tube(A0 + 4, B1 + 7, 11, A1 - 4, B1 + 7, 11, 1.6, gold);
+      }, { pad: 5, run: RUN, extra: { b: BM } });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: BM, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* a silver bowl of lemons and limes */
+      on(84, [74, 94, 130, 150, zT + 12], () => { cyl(84, 140, zT, zT + 2, 4, silverD, silver); cyl(84, 140, zT + 2, zT + 7, 9, silverD, silverL);
+        for(const [a, b, c] of [[80, 137, '#e8d040'], [88, 138, '#7ab04a'], [83, 143, '#7ab04a'], [86, 141, '#e8d040'], [84, 139, '#e8d040']]) ball(a, b, zT + 8.5, 3, shade(c, 0.85), c); });
+      /* a row of coupes, ready */
+      on(200, [184, 216, 132, 150, zT + 8], () => { for(const b of [134, 146]) for(let a = 186; a <= 214; a += 9) coupe(a, b, zT); });
+      /* the champagne in its silver bucket: the bucket (its rim a ring), the ice, the bottle's neck out of it, its foil */
+      on(300, [288, 312, 128, 152, zT + 26], () => { cyl(300, 140, zT, zT + 14, 8, silverD, silver); band(300, 140, zT + 13, zT + 15, 8.4, 8.4, silverL);
+        plateCircle(300, 140, zT + 14.1, 7.4, '#e8f0f2'); tube(300, 140, zT + 6, 303, 138, zT + 24, 2.6, '#2a4a2a'); tube(303, 138, zT + 20, 304, 137.5, zT + 26, 1.4, gold); });
+      /* the cocktail shaker and its strainer, a little jigger by it */
+      on(408, [400, 420, 132, 148, zT + 18], () => { cyl(410, 140, zT, zT + 13, 3.4, silverD, silverL); cyl(410, 140, zT + 13, zT + 17, 2.4, silverD, silver); cyl(417, 143, zT, zT + 4, 1.6, silverD, silver); });
+      /* (the brass bell at the service end, where Lucia picks up) */
+      on(500, [492, 508, 132, 148, zT + 9], () => { cyl(500, 140, zT, zT + 1.4, 5, goldD, gold); ball(500, 140, zT + 2.8, 3.8, gold, goldL); ball(500, 140, zT + 7.2, 1, ink); });
+    }
+
+    /* ---- FIVE BAR STOOLS before the bar (48): the foot, its ring a hoop round the post (its far half, the post, its near half -- never a
+       filled disc), the brass post, a round sea-blue velvet seat on a mahogany rim; each its own piece at its middle ---- */
+    for(const a of GPR_IN.STOOLS){ const b = GPR_IN.SB;
+      items.push({ a, b, z: 0, solids: [{ name: 'stool', c: [a, b], r: 12, h: 48 }], draw: () => {
+        const hoop = near => { for(let k = 0; k < 16; k++){ const t0 = k/16*Math.PI*2, t1 = (k + 1)/16*Math.PI*2, m = (t0 + t1)/2;
+          if((Math.cos(m) + Math.sin(m) > 0) !== near) continue;
+          tube(a + Math.cos(t0)*9, b + Math.sin(t0)*9, 19, a + Math.cos(t1)*9, b + Math.sin(t1)*9, 19, 1.1, near ? gold : goldD); } };
+        const spoke = q => tube(a, b, 19, a + Math.cos(q)*9, b + Math.sin(q)*9, 19, 0.6, goldD);
+        cyl(a, b, 0, 3, 10, mahS, mah); hoop(false); spoke(2.4); spoke(3.9); tube(a, b, 3, a, b, 42, 2, goldD);
+        spoke(0.8); spoke(5.5); hoop(true); cyl(a, b, 41, 43, 11.5, mahS, mah); cyl(a, b, 43, 48, 11, velvetD, velvet); } }); }
+
+    /* ---- THE SERVICE SIDEBOARD on the north wall (a 600..730, b 0..40, 84): mahogany doors under a marble top; on it, each its own piece, the
+       plates stacked (gold-rimmed), the silver coffee urn, the menus in their leather covers ---- */
+    { const A0 = 600, A1 = 730, B0 = 0, B1 = 40, zT = 84;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'sideboard')], () => {
+        box(A0, A1, B0, B1, 0, zT - 4, mahL, mah, mahS);
+        for(let k = 0; k < 3; k++){ const d0 = A0 + 4 + k*(A1 - A0 - 8)/3, d1 = d0 + (A1 - A0 - 8)/3 - 4; F(d0, d1, 10, zT - 14, mahD, null, 0, B1 + 0.2); F(d0 + 3, d1 - 3, 13, zT - 17, mahL, null, 0, B1 + 0.3); }
+        S(A1 + 0.2, B0 + 6, B1 - 6, 10, zT - 14, mahD); F(A0, A1, 0, 5, mahD, null, 0, B1 + 0.35);
+        box(A0 - 2, A1 + 2, B0, B1 + 2, zT - 4, zT, marble, marbleS, marbleD);
+      }, { pad: 3, keyStart: true });
+      const on = (oa, ob, fp, fn) => items.push({ a: oa, b: ob, z: zT, fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      on(622, 20, [610, 634, 8, 32, zT + 14], () => { for(let k = 0; k < 8; k++){ cyl(622, 20, zT + k*1.6, zT + k*1.6 + 1.4, 10, '#e8e4dc', '#fbf8f2'); } band(622, 20, zT + 12.4, zT + 12.8, 10.1, 10.1, gold); plateCircle(622, 20, zT + 12.9, 6, '#f2eee6'); });
+      on(668, 18, [656, 680, 6, 30, zT + 40], () => { cyl(668, 18, zT, zT + 3, 9, silverD, silver); cyl(668, 18, zT + 3, zT + 30, 8, silverD, silverL); band(668, 18, zT + 16, zT + 18, 8.2, 8.2, gold);
+        cyl(668, 18, zT + 30, zT + 34, 5, silverD, silver); ball(668, 18, zT + 36, 2.6, gold, goldL); tube(668, 26, zT + 10, 668, 30, zT + 9, 1, goldD); });
+      on(710, 22, [700, 722, 12, 32, zT + 8], () => { for(let k = 0; k < 4; k++) box(702 - k, 720 - k, 14 + k*1.5, 30 + k*1.5, zT + k*1.6, zT + k*1.6 + 1.4, '#7a2e2a', '#6a2620', '#561e1a'); F(706, 714, zT + 5.2, zT + 6.4, gold, null, 0, 34.6); });
+    }
+
+    /* ---- THE TABLES (64): a white cloth to a hem 14 off the floor over a mahogany pedestal's foot (the foot first, then the cloth's box --
+       its top and the two faces the eye sees, a fold line down each, the hem's shadow); in runs of 32 keyed down its middle line. On each, its
+       own piece, all low: the lamp (a brass column, a small cream shade), the two places -- a gold-rimmed plate, the cutlery, a wine glass ---- */
+    const table = (ta, tb, k) => {
+      runPiece(items, ta - 32, ta + 32, tb - 32, tb + 32, 64, (s0, s1) => [solid(s0, s1, tb - 32, tb + 32, 64, 'table')], () => {
+        cyl(ta, tb, 0, 3, 16, mahS, mah); tube(ta, tb, 3, ta, tb, 14, 3, mahD);
+        box(ta - 32, ta + 32, tb - 32, tb + 32, 14, 64, cloth, clothS, clothD);
+        for(const u of [-16, 0, 16]){ F(ta + u - 0.5, ta + u + 0.5, 15, 58, clothD, null, 0, tb + 32.1); S(ta + 32.1, tb + u - 0.5, tb + u + 0.5, 15, 58, shade(clothD, 0.94)); }
+        F(ta - 32, ta + 32, 14, 15.5, shade(clothD, 0.9), null, 0, tb + 32.2); S(ta + 32.2, tb - 32, tb + 32, 14, 15.5, shade(clothD, 0.86));
+      }, { pad: 4, run: 32, extra: { b: tb } });
+      items.push({ a: ta, b: tb, z: lcOnZ(ta - 32, ta + 32, 32, ta - 24, ta + 24, ta), fpLab: { a0: ta - 24, a1: ta + 24, b0: tb - 26, b1: tb + 26, z1: 80 }, solids: [], draw: () => {
+        /* the far place first, the lamp, the near place */
+        const place = (pb, dir) => { discT(ta, pb, 64.1, 9.6, goldD, 20); discT(ta, pb, 64.2, 8.6, '#fbf8f2', 20); discT(ta, pb, 64.3, 5, '#f2eee6', 16);
+          tube(ta - 12.5, pb - 6, 64.4, ta - 12.5, pb + 6, 64.4, 0.5, silver); tube(ta + 12.5, pb - 6, 64.4, ta + 12.5, pb + 6, 64.4, 0.5, silver);
+          wine(ta + 12, pb + dir*10, 64, k % 2 ? 'rgba(150,40,60,.75)' : 'rgba(240,226,170,.7)'); };
+        place(tb - 18, 1);
+        cyl(ta, tb, 64, 65.5, 3.4, goldD, gold); tube(ta, tb, 65.5, ta, tb, 72, 0.8, goldD);
+        const sh = []; for(let q = 0; q < 16; q++){ const t = q/16*Math.PI*2; sh.push(P(ta + Math.cos(t)*5, tb + Math.sin(t)*5, 72), P(ta + Math.cos(t)*3, tb + Math.sin(t)*3, 78)); }
+        sh.sort((p, q) => p.x - q.x || p.y - q.y); { const cr = (o, u, v) => (u.x - o.x)*(v.y - o.y) - (u.y - o.y)*(v.x - o.x), lo = [], hi = [];
+          for(const q of sh){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+          for(let i = sh.length - 1; i >= 0; i--){ const q = sh[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+          lo.pop(); hi.pop(); poly(lo.concat(hi), '#f6e2b0', '#d8c08a', 0.6); }
+        plateCircle(ta, tb, 78, 3, '#fff4d8');
+        place(tb + 18, -1); } });
+    };
+    /* a chair keyed at its middle (the diner sat in it a hair forward of it, toward the table) -- mahogany, a sea-blue velvet seat, its back a
+       carved top rail over a velvet panel; the back first when it is the far side, after the sitter when the near (the seat kit, W37 inside) */
+    const chair = (ca, cb, south) => {
+      const b0 = south ? cb - 15 : cb + 11, b1 = b0 + 4;                                          // (the back's depth, on the sitter's far or near side)
+      const back = () => {
+        box(ca - 13, ca - 10, b0, b1, 33, 78, mahL, mah, mahS); box(ca - 10, ca + 10, b0 + 0.5, b1 - 0.5, 44, 78, velvetL, velvet, velvetD); box(ca + 10, ca + 13, b0, b1, 33, 78, mahL, mah, mahS);
+        box(ca - 14, ca + 14, b0 - 0.5, b1 + 0.5, 78, 86, mahL, mah, mahS); };
+      /* (the legs and the seat's frame under the back, the back's posts on the frame; the cushion stops at the back's face: W37 4, 6) */
+      chairPieces(items, ca, cb, south ? Math.PI/2 : -Math.PI/2,
+        () => box(ca - 13, ca + 13, south ? b1 : cb - 13, south ? cb + 13 : b0, 33, 38, velvetL, velvet, velvetD),
+        back, [{ name: 'chair', c: [ca, cb], r: 16, h: 86 }], { under: () => {
+          for(const [la, lb] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) tube(ca + la, cb + lb, 0, ca + la, cb + lb, 30, 1.4, mahD);
+          box(ca - 14, ca + 14, cb - 14, cb + 14, 30, 33, mahL, mah, mahS); } }); };
+    GPR_IN.TABLES.forEach(([ta, tb], k) => { table(ta, tb, k); chair(ta, tb - 46, true); chair(ta, tb + 46, false); });
+
+    /* ---- TWO PALMS: one in the north-east corner past the sideboard, one in the south-west corner ---- */
+    items.push({ a: 790, b: 44, z: 0, solids: [solid(770, 810, 24, 64, 160, 'palm')], draw: () =>
+      kitPlanter(770, 810, 24, 64, 0, 34, { kind: 'pot', mat: 'stone', col: marbleS, plant: 'palm', trunk: 96, lean: -3, frond: 32, fronds: 7, trunkR: 2.4, trunkCol: '#7a5e3e', leaf: '#4a8050', seed: 31 }) });
+    items.push({ a: 44, b: 516, z: 0, solids: [solid(24, 64, 496, 536, 160, 'palm')], draw: () =>
+      kitPlanter(24, 64, 496, 536, 0, 34, { kind: 'pot', mat: 'stone', col: marbleS, plant: 'palm', trunk: 90, lean: 3, frond: 30, fronds: 7, trunkR: 2.4, trunkCol: '#7a5e3e', leaf: '#4a8050', seed: 37 }) });
+
+    walkinStaffSolids(items, GPR_IN.name);
+    depthSort(items);
+  }
+},
+
 {
   /* INSIDE DRIFTWOOD COMICS: THE COMIC SHOP (DC_IN; the walk-in kit's walls, walkinRoom, its door in the NORTH wall -- the front faces north, away
      from the camera, so the door is in a far wall, full height round it, as Lagoon Kite Co.'s; the room runs back south into the block, east over
