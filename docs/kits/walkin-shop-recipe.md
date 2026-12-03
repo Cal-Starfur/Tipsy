@@ -81,6 +81,12 @@ Reference the object library first (`docs/kits/library.md`, L0): people, animals
   whoever comes up (7b), and a story's cards and steps use it ("Gerald, the engraver"). Guests have none: `look: 'visitor'`, `look: 'kid'`,
   or `guest: true` for anyone else who only comes to the room (diners, an audience, a class). A worker without a name, or two in a room
   with the same one, is a page error at boot (`WALKIN_NAMES`, `walkinStaffNameCheck`).
+- A shop's pickup worker is its named staff (Sir, 2026-12-03): whoever brings an order out to Tipsey is one of the room's own people,
+  drawn as they look inside, and the pickup says their name ("Hugh brings it out"). `pickupWorker(shop)` is the one lookup (the walk,
+  the hand-over, the camera, CITY_PEOPLE, the toasts and order card): a SHOP_STAFF person first (matched to the room's member by seed),
+  else `PICKUP_STAFF_PICK`'s name (a restaurant's server), else the keyholder. While they are out they are not drawn in the room too
+  (`walkinDrawState`). A pickup shop with no walk-in has its name in `PICKUP_STAFF_OWN`. A new walk-in shop needs nothing more; pick its
+  `PICKUP_STAFF_PICK` entry if the keyholder is the wrong one to bring an order out.
 - One per counter or station, posts on the working side of their station (W19), plus a server who moves and visitors who browse.
 - Check they all walk in at opening: nobody stuck at the door.
 

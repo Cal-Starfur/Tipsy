@@ -10559,7 +10559,7 @@ function tpCarryAdd(scene, shop){
      detour (if this was one) is over: GO's record is the delivery again */
   gpsNavTo(scene, "dropoff", back.address, back.x, back.y, back.floor);
   if(typeof tpGoneKey !== "undefined") tpGoneKey = "delivery";
-  tpToast("Picking up the order from " + shop + "\u2026");
+  tpToast(pickupWorker(shop).name + " brings out " + shop + "'s order\u2026");   // (the shop's own worker, by name: pickupWorker)
   return true;
 }
 /* every delivery frame: hold for the worker, then hand the driven order back */
@@ -18052,7 +18052,7 @@ function tpPickupHere(scene, shop){
      owAtDoor, untouched. */
   const am = scene.route.addressMat;
   if(am && Number.isFinite(am.x)) gpsNavTo(scene, "dropoff", scene.route.address, am.x, am.y, am.floor);
-  tpToast("Order picked up \u2014 deliver to " + scene.route.address + ".");
+  tpToast((scene.route.pickupShopName ? pickupWorker(scene.route.pickupShopName).name + " brings it out" : "Order picked up") + " \u2014 deliver to " + scene.route.address + ".");   // (the shop's own worker, by name: pickupWorker)
   return true;
 }
 if(typeof window !== "undefined") window.tpPickupHere = tpPickupHere;
@@ -23369,8 +23369,56 @@ function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && s
    (drawPickupUnit) -- his build, skin and hair from one seed (staffLook) */
 const BAKER_SEED = 0xb4ce;
 function staffLook(seed){ return rosterBody(seed); }   // (off the roster: rosterBody)
-const SHOP_STAFF = { [CAKE_SHOP]: { U: BAKER_UNIFORM, seed: BAKER_SEED } };
+const SHOP_STAFF = { [CAKE_SHOP]: { U: BAKER_UNIFORM, seed: BAKER_SEED, name: 'Hugh' } };   // (name: who the pickup says brought it out -- pickupWorker)
 /* (ADOPTION DAY's printer and pet shop clerk are their shops' own: SHOP_STAFF['Pelican Photo'], ['Pelican Pets'], set beside them) */
+/* A SHOP'S PICKUP WORKER IS ITS OWN NAMED PERSON (Sir, 2026-12-03: "when tipsey does a pick up at any shop a specific named person, that shop's
+   own worker, brings the goods out"). One lookup, pickupWorker(shop), is who walks out with the order everywhere the pickup picks a body (the
+   walk and the hand-over, drawPickupUnit; the camera's arm target; CITY_PEOPLE 'pickup worker') and whose name the pickup says (its toasts,
+   the order card). In order:
+     SHOP_STAFF   a shop whose missions have their own person keeps them (Hugh the baker, the printer, the pet shop clerk, the hardware
+                  clerk); where that person is one of the walk-in's staff (the same seed: Hugh) it is that member, drawn as inside
+     walk-in      a shop with a room (its pocket's place, or "<shop> Interior": the towers' cafes): one of its named staff, as they look
+                  inside (walkinStaffLook) -- PICKUP_STAFF_PICK's by name where another fits better (a restaurant's server), else the
+                  keyholder (keys), else the first of them. While they are out at the pickup they are not drawn in the room as well
+                  (walkinDrawState)
+     no room      PICKUP_STAFF_OWN: a name and a sex, the body off the roster (custLook's, seeded by the shop's name)
+   Fixed per shop, never per order (kept in PICKUP_WORKERS). */
+const PICKUP_STAFF_PICK = { 'Pelican Cantina': 'Mateo', 'The Sandpiper Arms': 'Kerry', 'Lagoon Noodle Bar': 'Jade', 'Surfside Diner': 'Lucy' };
+const PICKUP_STAFF_OWN = {
+  'Tide Pool Tacos': 'Paco m', 'Carousel Creamery': 'Lottie f', 'Salt Air Surf Shop': 'Bodhi m', 'Founders Hardware': 'Wes m', 'Lantern Books': 'Mabel f',
+  'Cobblestone Bakery': 'Elsie f', 'Volt Bike Co.': 'Abe m', 'Kickstand Cafe': 'Pip f', 'Charger Depot': 'Arjun m', 'Quad Coffee': 'Anika f',
+  'Provost Pizza': 'Gianni m', 'Scholars Stationery': 'Winifred f', 'Freight Diner': 'Cyril m', 'Dockside Hardware': 'Duke m', 'Pallet Coffee Co.': 'Juno f',
+  'Golden Hour Bakery': 'Clementine f', 'Vista Market': 'Karl m', 'Terrace Coffee': 'Marisa f', 'Crestline Cafe': 'Beth f', 'Overlook Market': 'Vikram m',
+  'Switchback Coffee': 'Greta f', 'Summit Bakery': 'Otto m', 'Cable Car Diner': 'Noreen f', 'Highline Market': 'Rufus m', "Grocer's Corner": 'Farah f',
+  'Barrel & Stall Deli': 'Herb m', "Peddler's Pantry": 'Ruth f', 'Anchor Diner': 'Sully m', 'Gull Point Bakery': 'Hattie f', 'Wharfside Coffee': 'Lyle m',
+  'Frond Cafe': 'Talia f', 'Coconut Grove Deli': 'Moe m', 'Shade Market': 'Yara f',
+  /* (the mall's stores: its two anchors' branches are stores of their own, not the walk-ins in town) */
+  'Tidewater & Co. (Mall)': 'Vivian f', 'Dune Home & Garden (Mall)': 'Wendy f', 'Obscura': 'Silas m', 'American Gothic': 'Lilith f', 'Swell & Sons': 'Koa m',
+  'Gelateria Onda': 'Chiara f', 'Casa Marea': 'Diego m', 'Caffe Riva': 'Paolo m', 'Tidepool Tacos': 'Lola f', 'Grove Market': 'Ramon m',
+  'Kelp & Co. Books': 'Imogen f', 'Pier Records': 'Lenny m', "Gull's Toys": 'Tilly f', 'Cove Cycles': 'Mason m', 'Sandbar Gelato': 'Bianca f',
+  'Sun Hat Co.': 'Peggy f', 'Cove Hardware': 'Roy m', 'Grove Bakery': 'Ada f', 'Cove Pizza Co.': 'Tony m' };
+const PICKUP_STAFF_SPARE = ['Ash m', 'Kim f', 'Gil m', 'Jo f', 'Abner m', 'Viv f'];   // (a shop added later and not yet in the table still sends somebody named)
+const PICKUP_WORKERS = new Map();
+function pickupWorker(shop){
+  shop = shop || '';
+  let W = PICKUP_WORKERS.get(shop);
+  if(W) return W;
+  const pk = typeof POCKETS !== 'undefined' ? POCKETS.find(p => p.walkin && (walkinPlaceName(p) === shop || p.name === shop + ' Interior')) : null;
+  const crew = pk ? WALKIN_STAFF.filter(s => s.room === pk.name && !walkinStaffGuest(s) && s.name) : [];
+  const st = SHOP_STAFF[shop];
+  let s = st ? crew.find(q => q.seed === st.seed) : null;
+  if(st && !s){ const b = staffLook(st.seed), U = withAid(st.U, b);
+    W = { shop, name: st.name, staff: null, L: { build: b.build, skin: b.skin, hair: b.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U } }; }
+  else {
+    s = s || crew.find(q => q.name === PICKUP_STAFF_PICK[shop]) || crew.find(q => q.keys) || crew[0] || null;
+    if(s) W = { shop, name: s.name, staff: s, L: walkinStaffLook(s) };
+    else { const h = hashStr(shop), [name, sex] = (PICKUP_STAFF_OWN[shop] || PICKUP_STAFF_SPARE[h % PICKUP_STAFF_SPARE.length]).split(' ');
+      const L = streetLook((h ^ 0x77b1) >>> 0, { adult: true, aid: 'legs', sex }); L.uniform = L.uniform && L.uniform.aid ? { aid: L.uniform.aid } : null;   // (custLook's, of the sex the name is)
+      W = { shop, name, staff: null, L }; }
+  }
+  PICKUP_WORKERS.set(shop, W);
+  return W;
+}
 /* OUT OF HIS OWN SHOP'S DOOR (Sir, 2026-10-18: "the baker isn't coming out
    of the door or going back into a door"). He started on the pavement two
    tiles out (the pickup rug's line) and vanished there. Now: from just
@@ -32688,6 +32736,9 @@ function walkinDrawState(s, now, bot){
   /* (A DELIVERY TO A SHOP: the keyholder is drawn by the handover itself while it plays -- not twice) */
   if(s.keys){ const sc = typeof scn === 'function' ? scn() : null, tw = sc && sc.route && sc.route.addressTower;
     if(tw && tw.shopDrop && tw.room === s.room && (sc.state === 'won' || sc.wonTail) && (sc.wonWalk || 0) < 0.999) return null; }
+  /* (and the shop's pickup worker while they are out at the pickup, drawn there by drawPickupUnit: not in the room too -- pickupWorker) */
+  { const sc = typeof scn === 'function' ? scn() : null, pw = sc && sc._pickupWorkerAt;
+    if(pw && pw.staff === s && sc.time.now - pw.t < 250) return null; }
   const q = { a: m.a, b: m.b, th: m.th, moving: m.moving, gait: m.dist*(PEOPLE_ART.walkSpeed/PEOPLE_WALK_V) + (s.seed & 15), pose: m.moving ? null : walkinIdlePose(s, m, now, bot) };
   /* (the room's own: walkinLife's drawState(s, m, now, q) -- a reader drawn in the armchair from where they stood by it, a book carried) */
   const sp = s._R && s._R.spec; if(sp && sp.drawState) sp.drawState(s, m, now, q);
@@ -136808,8 +136859,8 @@ const PETSHOP_UNIFORM = { shirt: { c:0xf2c14b, dk:0xc99a32 }, pants: { c:0x3a5a7
   vest: { c:0x2f7f86, dk:0x24666c }, shoeKind: 'sneaker' };                              // the pet shop's yellow polo, its teal apron
 const PRINTER_SEED = 0x9e55, PETSHOP_SEED = 0x7e75;
 /* the shops' own people (R11): the same printer and clerk whether they bring out the story's things or an order */
-SHOP_STAFF['Pelican Photo'] = { U: PRINTER_UNIFORM, seed: PRINTER_SEED };
-SHOP_STAFF['Pelican Pets'] = { U: PETSHOP_UNIFORM, seed: PETSHOP_SEED };
+SHOP_STAFF['Pelican Photo'] = { U: PRINTER_UNIFORM, seed: PRINTER_SEED, name: 'Femi' };
+SHOP_STAFF['Pelican Pets'] = { U: PETSHOP_UNIFORM, seed: PETSHOP_SEED, name: 'Jarek' };
 /* the bay (and beacon) the story shows now (R7), or null */
 function adBayNow(scene){
   const R = ADOPT, ow = scene.ow;
@@ -137050,11 +137101,11 @@ function ppTick(scene, ow){
       return;
     }
     case 'pressGive':
-      if(R.giver && R.giver.leave == null) meet(R.giver, () => hospSayCard({ who: "Pelican Photo", btn: "I'll take it!", ok: adTake, at: adGiverAt,
+      if(R.giver && R.giver.leave == null) meet(R.giver, () => hospSayCard({ who: "Femi · Pelican Photo", btn: "I'll take it!", ok: adTake, at: adGiverAt,
         say: "The shelter's banner! ADOPTION DAY, three feet of it, still smelling of ink. I ran it off on the big printer this morning and nobody came for it. Mind you keep it rolled: the ink on the paws is still drying." }));
       return;
     case 'petsGive':
-      if(R.giver && R.giver.leave == null) meet(R.giver, () => hospSayCard({ who: "Pelican Pets", btn: "Got them!", ok: adTake, at: adGiverAt,
+      if(R.giver && R.giver.leave == null) meet(R.giver, () => hospSayCard({ who: "Jarek · Pelican Pets", btn: "Got them!", ok: adTake, at: adGiverAt,
         say: "The adoption day treats! Peanut butter biscuits, a whole bag, and I tucked in a squeaky toy for whoever goes home first. Tell Maeve they're on the house." }));
       return;
     case 'back':
@@ -137590,7 +137641,7 @@ function msDoorWalkers(now){
 const MS_HW = 'Breakwater Hardware', MS_CLERK_SEED = 0xb4ea1;
 const MS_CLERK_UNIFORM = { shirt: { c:0x8a6a2a, dk:0x6a501e }, pants: { c:0x3a3f46, dk:0x2a2e34 }, shoe: { c:0x2a2018, dk:0x1a140e },
   vest: { c:0xb8651e, dk:0x8e4c14 }, shoeKind: 'boot' };                                  // a mustard work shirt, the shop's rust-orange apron
-SHOP_STAFF[MS_HW] = { U: MS_CLERK_UNIFORM, seed: MS_CLERK_SEED };
+SHOP_STAFF[MS_HW] = { U: MS_CLERK_UNIFORM, seed: MS_CLERK_SEED, name: 'Bjorn' };
 function msHw(scene){ return MS._hw || (MS._hw = adShopBay(scene, MS_HW)); }
 function msClerkAt(now){
   const M = MS.clerk; if(!M) return null;
@@ -138155,7 +138206,7 @@ function msTick(scene, ow){
       if(typeof sfxThump === "function") sfxThump(0.2);
       return; }
     case 'partsGive':
-      if(R.clerk && R.clerk.leave == null) meet(R.clerk, () => hospSayCard({ who: "Breakwater Hardware", btn: "That's the lot!", ok: msTake, at: msClerkAt,
+      if(R.clerk && R.clerk.leave == null) meet(R.clerk, () => hospSayCard({ who: "Bjorn · Breakwater Hardware", btn: "That's the lot!", ok: msTake, at: msClerkAt,
         say: "Brew & Bolt's antenna again? Bracket and connector, in the bag." }));
       return;
     case 'return':
@@ -145490,7 +145541,7 @@ CITY_PEOPLE.add({ name: 'pickup worker', where: 'the pickup shop\'s door', solid
   each(scene, t, fn){
     const w = scene._pickupWorkerAt;
     if(!w || w.th === undefined || scene.time.now - w.t > 250) return;               // (drawn this frame or just now: drawPickupUnit sets it)
-    fn(cpEntry(this, { x: w.x, y: w.y, th: w.th, moving: !!w.moving, kind: 'worker', look: w._cpLook || (w._cpLook = custLook(w.seed)), ref: w }));
+    fn(cpEntry(this, { x: w.x, y: w.y, th: w.th, moving: !!w.moving, kind: 'worker', look: w.look, ref: w }));   // (the same body as drawn: pickupWorker)
   } });
 CITY_PEOPLE.add({ name: 'drop-off customer', where: 'the address door', solid: true,
   each(scene, t, fn){
@@ -161293,7 +161344,6 @@ class WorldScene extends Phaser.Scene {
     if(!this.route.pickupSpot) return;
     this.pickupDoorDV = dv; this.pickupDoorRV = rv;
     this.pickupDoorUX = ox; this.pickupDoorUY = oy; this.pickupDoorCenterX = doorCenterX;
-    this.pickupWorkerSeed = (seed ^ 0x77b1) >>> 0;
     const walkT = this.pickupWalk;
     const dz = this.groundZ(this.route.pickupS);
 
@@ -161317,11 +161367,9 @@ class WorldScene extends Phaser.Scene {
        door was still wide open. */
     if(walkT <= 0.001 && this.doorSwing <= 0.02){ drawDoor(); return; }
 
-    const WL = custLook((seed ^ 0x77b1) >>> 0);                                                   // a shop's worker: one of our people, off the roster
-    let wBuild = WL.build, wSkin = WL.skin, wShirt = WL.shirt, wPants = WL.pants, wHair = WL.hair, wShoe = WL.shoe, wU = WL.uniform;
-    /* a shop with its own staff (SHOP_STAFF): the one the missions know, in his whites */
-    const staff = SHOP_STAFF[this.route.pickupShopName];
-    if(staff){ const b = staffLook(staff.seed); wBuild = b.build; wSkin = b.skin; wHair = b.hair; wU = withAid(staff.U, b); wShirt = wU.shirt; wPants = wU.pants; wShoe = wU.shoe; }
+    /* the shop's own named worker (pickupWorker): its walk-in's member as they look inside, the missions' person, or the table's */
+    const PW = pickupWorker(this.route.pickupShopName), WL = PW.L;
+    const wBuild = WL.build, wSkin = WL.skin, wShirt = WL.shirt, wPants = WL.pants, wHair = WL.hair, wShoe = WL.shoe, wU = WL.uniform;
 
     const wu = 1 - Math.pow(1 - walkT, 2);
     /* MEET POINT, the dropoff treatment mirrored: the worker stands at
@@ -161343,7 +161391,7 @@ class WorldScene extends Phaser.Scene {
     const backX = doorPx - rv.x*30, backY = doorPy - rv.y*30;   // walk-back ends past the door plane
     const workerX = Phaser.Math.Linear(backX, meetX, wu), workerY = Phaser.Math.Linear(backY, meetY, wu);
     const dy = (workerX - doorPx)*rv.x + (workerY - doorPy)*rv.y;  // signed door-plane side (draw order below)
-    this._pickupWorkerAt = { x: workerX, y: workerY, t: this.time.now };   // (the live sliding doors open for him too: shopDoorOpen)
+    this._pickupWorkerAt = { x: workerX, y: workerY, t: this.time.now, staff: PW.staff };   // (the live sliding doors open for him too: shopDoorOpen; staff: kept out of his room meanwhile, walkinDrawState)
     const facingRobot = Math.atan2(mvy, mvx) - Math.PI/2;          // faces the BIN along the true approach
     /* flip to face the shop only once the WALK phase has actually
        begun (loadDone), not just state==="play" broadly — that raw
@@ -161356,7 +161404,7 @@ class WorldScene extends Phaser.Scene {
     // (cos,sin), hence the -PI/2 on the base term.
 
     const moving = walkT > 0.02 && walkT < 0.98;
-    Object.assign(this._pickupWorkerAt, { th: thW + Math.PI/2, moving, seed: this.pickupWorkerSeed });   // (CITY_PEOPLE 'pickup worker')
+    Object.assign(this._pickupWorkerAt, { th: thW + Math.PI/2, moving, look: WL, name: PW.name });   // (CITY_PEOPLE 'pickup worker')
     const walkPhase = moving ? walkSin(t*PEOPLE_ART.walkSpeed) : 0;
     const liftT = this.pickupLiftT || 0, released = !!this.pickupReleased, loadFrac = this.pickupLoadFrac || 0;
 
@@ -182813,8 +182861,7 @@ class WorldScene extends Phaser.Scene {
         workerFarY = this.route.pickupSpot.y - cvy*12;
         facingRobot = Math.atan2(cvy, cvx) - Math.PI/2;
       }
-      const st2 = SHOP_STAFF[this.route.pickupShopName];
-      const wBuild2 = st2 ? staffLook(st2.seed).build : custLook(this.pickupWorkerSeed).build;   // (the same body as drawn)
+      const wBuild2 = pickupWorker(this.route.pickupShopName).L.build;   // (the same body as drawn)
       const armReach2 = this.handWorldPos(workerFarX, workerFarY, facingRobot, wBuild2, 1);
       camTargetX = (doorX3 + this.botX + workerFarX + armReach2.x) / 4;
       camTargetY = (doorY3 + this.botY + workerFarY + armReach2.y) / 4;
@@ -208627,7 +208674,7 @@ function tpSyncOrderCardBody(s){
   const _more = (s.mode === "delivery" && typeof tpCarry !== "undefined" && tpCarry.length)
     ? ` · then ${tpCarry.map(o => `<b>${o.address}</b>`).join(", ")}` : "";
   card.innerHTML = tag("ORDER") + (s.route.pickupShopName
-    ? `<b>${s.route.hood.n}</b> — pickup at <b>${s.route.pickupShopName}</b>, deliver to <b>${s.route.address}</b>${_area}${_more}`
+    ? `<b>${s.route.hood.n}</b> — pickup from ${pickupWorker(s.route.pickupShopName).name} at <b>${s.route.pickupShopName}</b>, deliver to <b>${s.route.address}</b>${_area}${_more}`
     : `<b>${s.route.hood.n}</b> — deliver to <b>${s.route.address}</b>${_area}${_more}`);
   /* NOTHING CHOSEN SAYS SO (Sir, 2026-08-26: "the bottom rocker should
      just say pick up ready"). The order total is a fact about a run
