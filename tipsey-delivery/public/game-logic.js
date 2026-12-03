@@ -182631,13 +182631,23 @@ class WorldScene extends Phaser.Scene {
       if(EXH === 'side'){ if(part === 'pre'){ sideExh(false); if(frontSeen) sideExh(true); } if(part === 'mid' && !frontSeen) sideExh(true); }
       /* a light bar set down on the cab's face goes where that face is: over the cab when his front is to the eye, before it (under the cab and
          the stacks) when his back is */
-      /* A SPARE (TP_BUILDS trim.spare, Atlas's trophy truck): a knobby laid flat on the deck behind the cab, strapped down -- behind the cab from
-         the front ('mid', under it), in front of it from the back ('near', over it) */
-      if(TR.spare && ((part === 'mid' && frontSeen) || (part === 'near' && !frontSeen))){ const sx2 = (LID.ox || 0) - LID.hx - 9.5, zt = BODY.z1;
-        box(9, 9, sx2, 0, zt, zt + 5, [0x2e3138, 0x24262c, 0x1a1c21], 3.7);                                // (the tyre)
-        box(4.8, 4.8, sx2, 0, zt + 5, zt + 5.4, [0x8a919c, 0x6f757b, 0x4a4f57], 1.7);                     // (its rim)
-        box(1.4, 1.4, sx2, 0, zt + 5.4, zt + 5.8, [0x3b4048, 0x2e3138, 0x23262c], 0.5);                   // (its hub)
-        for(const y of [-3.6, 3.6]) box(10, 0.6, sx2, y, zt + 5, zt + 5.5, [0xe8742a, 0xc65e1e, 0x9a4816], 0.1); }   // (its straps)
+      /* A SPARE ON ITS ROLL BARS (TP_BUILDS trim.spare, Atlas's trophy truck -- Sir, 2026-12-03: "roll bars from the lid to the rear body like an
+         off road truck would and mount our spare tire to that and give it the same tire as he is using to ride on"): a tube each side from the
+         cab roof's back corner down to his tail's corner, a cross tube between them just behind the cab, and the spare stood up in the bed
+         against it, its face to the rear -- his own tyre (drawWheel with his gear, turned a quarter: its axle along him, not across). Behind
+         the cab from the front ('mid', under it), in front of it from the back ('near', over it); the far tube, the spare, the near tube */
+      if(TR.spare && ((part === 'mid' && frontSeen) || (part === 'near' && !frontSeen))){
+        const cb = (LID.ox || 0) - LID.hx, tl = -BODY.hx + 2.5, zr = LID.z1 - 1.5, zt = BODY.z1, RB = 0x3b4048;
+        const zAt = x => zr + (zt + 0.5 - zr)*(cb - 1 - x)/(cb - 1 - tl), ySp = x => (LID.hy - 2) + (BODY.hy - 3 - (LID.hy - 2))*(cb - 1 - x)/(cb - 1 - tl);
+        const tube = sb => { pipe([cb - 1, sb*(LID.hy - 2), zr], [tl, sb*(BODY.hy - 3), zt + 0.5], 3.2, RB); pipe([tl, sb*(BODY.hy - 3), zt + 0.5], [tl, sb*(BODY.hy - 3), zt - 0.5], 3.2, RB); };
+        const Gs = { ...(BODY._gear || { r: 14, W2: 12 }), kind: 'wheels' }, sx = cb - 2 - Gs.W2/2 - 1.5, sz = zt + Gs.r - 8, xc = cb - 2.5;
+        const cross = () => { pipe([xc, -ySp(xc), zAt(xc)], [xc, ySp(xc), zAt(xc)], 3.2, RB);
+          for(const y of [-Gs.r*0.55, Gs.r*0.55]) box(Math.abs(sx - xc)/2 + 0.6, 1.1, (sx + xc)/2, y, zAt(xc) - 1, zAt(xc) + 1, [0xe8742a, 0xc65e1e, 0x9a4816], 0.2); };   // (its clamps)
+        const spare = () => { const P0 = this.P, R0 = this.R, D0 = this.depth, wp = this.wheelPhase;
+          this.P = (x, y, z) => P0.call(this, sx + y, x, z); this.R = (a, b, c) => R0.call(this, b, a, c); this.depth = (x, y, z) => D0.call(this, sx + y, x, z); this.wheelPhase = 0;
+          try { this.drawWheel({ x: 0, y: 0, z: sz + bobZ }, -1, Gs, false); }
+          finally { this.P = P0; this.R = R0; this.depth = D0; this.wheelPhase = wp; } };
+        tube(-nearSide); if(!frontSeen) cross(); spare(); if(frontSeen) cross(); tube(nearSide); }
       const lbLowBack = !!TR.lbLow && !frontSeen;
       if(lbLowBack && part === 'mid') lightBar.call(this);
       if(longLid){ if(part === 'mid') stacks('far'); if(part === 'near') stacks('near'); }   // (beside his cab: the far one under it, the near over it)
