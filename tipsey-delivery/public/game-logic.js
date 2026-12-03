@@ -19816,7 +19816,7 @@ let _duneGrid = null, _dune = null;
    Truck builds -- goes up the kerb off the road anywhere, not only at a ramp (owStep: owCurbBlocks skipped). The climb is felt: the kerb's
    lean kick and its drop are kept (a walker's step skips them; these do not), so up it fast and the jolt can tip him. Tipsey's own only:
    a fleet vehicle has its own rules (FLEET phys) */
-const KERB_CLIMB = { rig: ['monster', 'tank', 'walker', 'hover'], tyre: ['knobby', 'allterrain'], tyreSize: ['big', 'chunky'], build: ['rover', 'tank', 'buggy', 'monster'] };
+const KERB_CLIMB = { rig: ['monster', 'tank', 'walker', 'hover'], tyre: ['knobby', 'allterrain'], tyreSize: ['big', 'chunky'], build: ['rover', 'tank', 'buggy', 'monster', 'atlas'] };
 function kerbClimber(){
   if(typeof SKIN === "undefined" || (typeof fleetCur === "function" && fleetCur())) return false;
   const K = KERB_CLIMB; return K.rig.includes(SKIN.rig) || K.tyre.includes(SKIN.tyre) || K.tyreSize.includes(SKIN.tyreSize) || K.build.includes(SKIN.build);
@@ -60653,6 +60653,14 @@ const TP_BUILDS = {
     /* (first art pass -- Sir, 2026-11-16): bigger tyres, the body up over them on its own chassis -- solid axles with their diffs, links up
        to a tube frame, two coil-overs at each wheel, black flares over the tyres, push bars front and back */
     GEAR: { kind: 'wheels', r: 17, W2: 13, xs: [-22, 22], side: 28, lift: 29, tread: 'knobby', style: 'tri' }, kit: 'monster' },   // (lifted clear of the tyres: the whole tyre shows under its fender)
+  /* ATLAS'S RIDE (Sir, 2026-12-03: "we don't have a custom atlas build that looks like a dirt racing truck so we will need to edit atlas"): a
+     desert trophy truck off the Monster Truck (its relative: the same chassis kit) -- longer and lower, the cab set back on it, wide on
+     long-travel coil-overs over knobbies with the body down near their tops, no stacks (its pipes out under its tail), a whip flag off its
+     back corner. Won off Atlas (TP_BUILD win); he races on it */
+  atlas: { BODY: { hx: 34, hy: 20, z0: 14, z1: 27, ch: 7, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 16, z0: 27, z1: 39, ch: 4, bev: 3, bevIn: 2, ox: -4 },
+    STRIPE: { z0: 18, z1: 21 }, FLAGB: { x: -31, y: 14 }, FLAGZ: [27.5, 78], zmap: z => 14 + (z - 14)*0.325, noBracket: true, noTray: true,
+    GEAR: { kind: 'wheels', r: 14, W2: 12, xs: [-23, 25], side: 30, lift: 21, tread: 'knobby', style: 'tri' }, kit: 'monster',
+    trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true } },
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
@@ -177834,7 +177842,7 @@ class WorldScene extends Phaser.Scene {
      draw those take the build's (TP_BUILDS), and are put back after: nothing else in the game (his bumps, the camera, the robots on the
      pavement) sees them. The Racer: long, low and wide, a big chamfered nose, a cockpit lid, four big wheels at its corners, a slit visor */
   drawBotBody(t, dt, npc){
-    const B = (!npc || SKIN.build === 'racer') && TP_BUILDS[SKIN.build] && (SKIN.build !== 'ufo' || this._asDrone) ? TP_BUILDS[SKIN.build] : null;   // (the UFO only as a drone's build: drawDroneUfo)
+    const B = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && (SKIN.build !== 'ufo' || this._asDrone) ? TP_BUILDS[SKIN.build] : null;   // (the UFO only as a drone's build: drawDroneUfo)
     if(!B) return this.drawBotBodyRaw(t, dt, npc);
     const keep = [{ ...BODY }, { ...LID }, { ...STRIPE }, { ...FLAG.base }, FLAG.z0, FLAG.z1];
     Object.assign(BODY, B.BODY); Object.assign(LID, B.LID); Object.assign(STRIPE, B.STRIPE); Object.assign(FLAG.base, B.FLAGB); FLAG.z0 = B.FLAGZ[0]; FLAG.z1 = B.FLAGZ[1];
@@ -177850,10 +177858,10 @@ class WorldScene extends Phaser.Scene {
     BODY._bskin = BS || null;
     if(BS && BS.shape){ const SH = BS.shape; if(SH.BODY) Object.assign(BODY, SH.BODY); if(SH.LID) Object.assign(LID, SH.LID); if(SH.STRIPE) Object.assign(STRIPE, SH.STRIPE); if(SH.FLAGB) Object.assign(FLAG.base, SH.FLAGB); if(SH.FLAGZ){ FLAG.z0 = SH.FLAGZ[0]; FLAG.z1 = SH.FLAGZ[1]; } }   // (a skin's own silhouette: the Apollo's open frame)
     if(BS && BS.lid) Object.assign(LID, BS.lid);   // (a skin's own lid: the Graveyard's, run to his back)
-    BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
+    BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
     if(BS && BS.noSolar) BODY._solarLid = false; if(BS && BS.lidCol) BODY._lidCol = BS.lidCol; if(BS && BS.noDish) BODY._dishFlag = false; if(BS && BS.noFlag) BODY._noFlag = true; BODY._ringFlag = !!(BS && BS.ringFlag); BODY._starFlag = !!(BS && BS.starFlag); BODY._mastFlag = !!(BS && BS.mastFlag);   // (a rover skin's own top: Sir, 2026-11-17)
     try { return this.drawBotBodyRaw(t, dt, npc); }
-    finally { for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
+    finally { for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
       Object.assign(BODY, keep[0]); Object.assign(LID, keep[1]); Object.assign(STRIPE, keep[2]); Object.assign(FLAG.base, keep[3]); FLAG.z0 = keep[4]; FLAG.z1 = keep[5]; }
   }
   drawBotBodyRaw(t, dt, npc){
@@ -177963,7 +177971,7 @@ class WorldScene extends Phaser.Scene {
        front-to-back order at every angle instead of just at the ones
        where the fixed order happened to already match. */
     wheels.sort((a,b) => a.d - b.d);
-    { const k0 = !npc && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit;   // (a build's pieces that lie beyond its far tyres: before them)
+    { const k0 = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit;   // (a build's pieces that lie beyond its far tyres: before them)
       if(k0) this.buildKit(k0, bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'prewheel'); }
     if(!(STP && STP.wheels === false)) for(const w of wheels) if(!w.near) this.drawGearItem(w, G, t, gLift, rolling);
 
@@ -177989,7 +177997,7 @@ class WorldScene extends Phaser.Scene {
     if(tuk && !frontSeen) this.tukKit(bobZ, BP, 'front');
     if(rover) this.roverKit(bobZ, BP, 'far');
     if(buggy) this.buggyKit(bobZ, frontSeen, 'pre');
-    const bKit = !npc && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit;
+    const bKit = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit;   // (a rival's build: he drives it, TP_BUILD_GEAR)
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'pre');
     /* A TAPERED BUILD (BODY._taper: the Racer's): every height above his floor scaled down along him, full at his tail to that fraction at his
        nose -- his body, his stripe and his lid alike (drawLid reads the same) */
@@ -182407,7 +182415,7 @@ class WorldScene extends Phaser.Scene {
       const W = BODY._gear || { r: 17, W2: 13, xs: [-22, 22], side: 28 }, hz = W.r + 2 - bobZ, yi = W.side - W.W2/2 - 0.5, zb = BODY.z0;
       /* A SKIN'S TRIM (Sir, 2026-11-16: "get all the concept colours on the other details"): its coil springs, push bars, light bar housing,
          stacks and their heat shields in the skin's own colours (TP_BSKIN trim), the factory's otherwise */
-      const sh3 = c => [c, _pmix(c, 0x000000, 0.18), _pmix(c, 0x000000, 0.4)], TR = (BODY._bskin && BODY._bskin.trim) || {};
+      const sh3 = c => [c, _pmix(c, 0x000000, 0.18), _pmix(c, 0x000000, 0.4)], TR = (BODY._bskin && BODY._bskin.trim) || BODY._trim || {};   // (or the build's own: Atlas's)
       const COIL = TR.coil != null ? TR.coil : 0xe8a23a, BUMP = TR.bumper != null ? sh3(TR.bumper) : DARK, LBAR = TR.bar != null ? sh3(TR.bar) : [0x4a5057, 0x3b4048, 0x23262c];
       const STK = TR.stack != null ? [_pmix(TR.stack, 0xffffff, 0.35), TR.stack, _pmix(TR.stack, 0x000000, 0.3)] : [0xeef1f4, 0xc9ced4, 0x8d959c], HEAT = TR.heat != null ? sh3(TR.heat) : [0x3b4048, 0x2e3138, 0x1c1e22];
       const coil = (a, b) => { const A = P(...a), B = P(...b); g.lineStyle(Math.max(1, 3*K), 0x3b4048, 1); g.lineBetween(A.x, A.y, B.x, B.y);
@@ -182623,6 +182631,13 @@ class WorldScene extends Phaser.Scene {
       if(EXH === 'side'){ if(part === 'pre'){ sideExh(false); if(frontSeen) sideExh(true); } if(part === 'mid' && !frontSeen) sideExh(true); }
       /* a light bar set down on the cab's face goes where that face is: over the cab when his front is to the eye, before it (under the cab and
          the stacks) when his back is */
+      /* A SPARE (TP_BUILDS trim.spare, Atlas's trophy truck): a knobby laid flat on the deck behind the cab, strapped down -- behind the cab from
+         the front ('mid', under it), in front of it from the back ('near', over it) */
+      if(TR.spare && ((part === 'mid' && frontSeen) || (part === 'near' && !frontSeen))){ const sx2 = (LID.ox || 0) - LID.hx - 9.5, zt = BODY.z1;
+        box(9, 9, sx2, 0, zt, zt + 5, [0x2e3138, 0x24262c, 0x1a1c21], 3.7);                                // (the tyre)
+        box(4.8, 4.8, sx2, 0, zt + 5, zt + 5.4, [0x8a919c, 0x6f757b, 0x4a4f57], 1.7);                     // (its rim)
+        box(1.4, 1.4, sx2, 0, zt + 5.4, zt + 5.8, [0x3b4048, 0x2e3138, 0x23262c], 0.5);                   // (its hub)
+        for(const y of [-3.6, 3.6]) box(10, 0.6, sx2, y, zt + 5, zt + 5.5, [0xe8742a, 0xc65e1e, 0x9a4816], 0.1); }   // (its straps)
       const lbLowBack = !!TR.lbLow && !frontSeen;
       if(lbLowBack && part === 'mid') lightBar.call(this);
       if(longLid){ if(part === 'mid') stacks('far'); if(part === 'near') stacks('near'); }   // (beside his cab: the far one under it, the near over it)
@@ -190508,8 +190523,7 @@ const SK_TRAILBLAZER = {                                         // a desert rac
   wheelHubFace:0x16171b, wheelHub:0xc8141a,
   eye:0xffe2a0, eyeAlert:0xffffff,
   flag:0xc8141a, flagPole:0x16171b,
-  print:'orTrail',
-  rig:'monster', tyre:'knobby'                                   // Atlas's big wheels: the trail's own skin rides on them
+  print:'orTrail'                                                // (paint only: he races it on Atlas's build, raceSkinOn)
 };
 /* PINK SLIPS (Sir, 2026-12-03: "they are racing for pink slips ... it's like you are playing as them"; "the other skin you should still
    get that too as a Tipsey variant"): a win takes the rival's own ride as well as the race's Tipsey skin -- Sprocket's racing blue with
@@ -190529,11 +190543,11 @@ const SK_ATLAS = {
    rival's ride is built on is a build in the garage, and his paint is the skin above, so either can go on Tipsey without the other.
    Sprocket's is the Racer, absorbed (Sir, 2026-12-03: "replace racer with sprocket ... give sprocket all the build's attributes"): the
    Racer's long low wedge, wing and own skins on red-line slicks, its id still 'racer' so saved looks and its skins carry over; Atlas's
-   is his monster rig on knobbies (gear only, his body stock). Won, never bought: the build comes with the pink slip (tpProfile.owned
+   is the trophy truck (TP_BUILDS.atlas). Won, never bought: the build comes with the pink slip (tpProfile.owned
    has the rival's ride; a Racer bought before keeps it). A rival wears both: his loadout is his skin with his build over it */
 const TP_BUILD_GEAR = {
   racer: { build: 'racer' },
-  atlas: { rig: 'monster', tyre: 'knobby' }
+  atlas: { build: 'atlas' }
 };
 const SK_COSTA_PALMA = {
   bodyTop:0xf7f6f0, bodyRight:0xc9bf94, bodyLeft:0xa89b7f, outline:0x3a3326,
@@ -194826,7 +194840,7 @@ function csStart(scene, drive){
                 r: { x: H.x, y: H.y, yaw: CS.hostTh || 0, via: [{ x: RV.x + 420, y: RV.y - 30 }], to: { x: RV.x, y: RV.y, yaw: RV.th }, done: false } };   // (his own way round, along the far lane: never through Tipsey)
     RV.x = H.x; RV.y = H.y; RV.th = CS.hostTh || 0; }
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
-  CS.boost = 0; DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = []; CS.finSpot = null; csBalesReset(); CS.conf = null; CS.finTalk = false; raceSkinOn('cone-dodger');
+  CS.boost = 0; DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = []; CS.finSpot = null; csBalesReset(); CS.conf = null; CS.finTalk = false; raceSkinOn('cone-dodger', 'racer');
   CS.stage = drive ? 'lineup' : 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -195206,7 +195220,8 @@ function csTimerTick(now){
 /* HE RACES IN THE PRIZE (Sir, 2026-12-03: "we want Tipsey to race in the skin he could win too"): from the challenge accepted to the race
    packed up, he wears the race's own Tipsey skin -- the Slalom's Downhill Racer, the Scramble's Trailblazer -- as a preview (tpSkinPreview,
    never equipped, his own put back by csSkinBack), so he lines up looking the part against his rival */
-function raceSkinOn(id){ if(typeof tpApplySkin !== "function" || !tpSkinById(id)) return; tpSkinPreview = true; tpApplySkin(id); }
+function raceSkinOn(id, build){ if(typeof tpApplySkin !== "function" || !tpSkinById(id)) return; tpSkinPreview = true; tpApplySkin(id);
+  if(build){ Object.assign(SKIN, TP_BUILD_GEAR[build] || { build }); for(const k of ['spoiler', 'tyreSize', 'rig']) delete SKIN[k]; } }   // (the skin's own running gear off: the build's wheels)   // (and on the race's build, the rival's ride: Sir, 2026-12-03 -- the build's own wing, not the skin's spoiler too)
 function csSkinBack(){ if(typeof tpSkinPreview !== "undefined" && tpSkinPreview){ tpSkinPreview = false; tpApplySkin(tpProfile.equipped); } }
 function csOwnsTip(scene){ return CS.stage === 'live' || CS.stage === 'count' || CS.stage === 'finish'; }
 /* ==================== THE FINISH (Sir, 2026-12-01: "we need a proper finish line and ending to the side mission") ====================
@@ -195315,7 +195330,7 @@ function csCard(scene){
   if(newSkin){ tpProfile.owned.add('cone-dodger'); tpSaveProfile(); if(typeof tpRender === "function") tpRender();
     if(IS_DEVVIT_BUILD) Promise.resolve(CS.rec).catch(() => {}).then(() => tpSubmitClaim('slalom-master')).catch(() => {});
     msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Sprocket's tips, his ride and the racer's paint. They're in your garage, under Skins."; }
-  else if(newRide){ msg = "\u{1F3C6} SPROCKET'S RIDE IS YOURS"; sub = "His tips, and his ride. It's in your garage, under Skins."; }
+  else if(newRide){ msg = "\u{1F3C6} SPROCKET'S RIDE IS YOURS"; sub = "His tips, and his ride. It's in your garage: his skin under Skins, his build under Build."; }
   if(newSlicks){ msg = newSkin || newRide ? "\u{1F3C6} " + [newRide && "SPROCKET", newSkin && skin.displayName.toUpperCase()].filter(Boolean).join(" + ") + " + RACE SLICKS" : "\u{1F3C1} RACE SLICKS FITTED";
     sub = "Slicks on: hard turns at speed drift anywhere now." + (newSkin || newRide ? " His ride" + (newSkin ? " and the paint are" : " is") + " in your garage, under Skins." : ""); }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
@@ -195819,7 +195834,7 @@ function fsStart(scene, drive){
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(SCR.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); SCR.line = null; }
   SCR.boost = 0; SCR.el = 0; SCR.ti = P.st.i || 0; SCR.myS = P.st.s; SCR.conf = null; SCR.finTalk = false; SCR.finSpot = null; SCR.runOut = null; SCR.runDone = false; SCR.fail = ''; SCR.total = 0; SCR.raced = true;
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
-  raceSkinOn('trailblazer');                                                    // (he races in the prize: raceSkinOn)
+  raceSkinOn('trailblazer', 'atlas');                                                    // (he races in the prize: raceSkinOn)
   SCR.stage = drive ? 'lineup' : 'count'; SCR.countT0 = scene.time.now;
   hjChrome(true);
 }
@@ -195987,7 +196002,7 @@ function fsCard(scene){
   if(newSkin){ tpProfile.owned.add('trailblazer'); tpSaveProfile(); if(typeof tpRender === "function") tpRender();
     if(IS_DEVVIT_BUILD) Promise.resolve(SCR.rec).catch(() => {}).then(() => tpSubmitClaim('trail-boss')).catch(() => {});
     msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Atlas's tips, his ride and the trail racer's paint. They're in your garage, under Skins."; }
-  else if(newRide){ msg = "\u{1F3C6} ATLAS'S RIDE IS YOURS"; sub = "His tips, and his ride. It's in your garage, under Skins."; }
+  else if(newRide){ msg = "\u{1F3C6} ATLAS'S RIDE IS YOURS"; sub = "His tips, and his ride. It's in your garage: his skin under Skins, his build under Build."; }
   if(newSus){ msg = newSkin || newRide ? "\u{1F3C6} " + [newRide && "ATLAS", newSkin && skin.displayName.toUpperCase()].filter(Boolean).join(" + ") + " + OFF-ROAD SUSPENSION" : "\u{1F3C1} OFF-ROAD SUSPENSION FITTED";
     sub = newSkin || newRide ? "His tips are yours; his ride" + (newSkin ? " and the paint are" : " is") + " in your garage, under Skins." : "His tips are yours."; }
   const col = !won ? '#ff6b6b' : '#7fe08a';
