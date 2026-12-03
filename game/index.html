@@ -197028,7 +197028,8 @@ function fsPhys(ow){
   const live = SCR.stage === 'live', C = SCR_PLAN.climb;
   let want = 1;
   if(ow.on && !ow.fly && ow.py < -1500 && fhTrailSurface(ow.px, ow.py)){
-    const gr = Math.abs(ow.vel) > 0.02 ? sierraSlope(ow.px, ow.py, ow.vel < 0 ? ow.yaw + Math.PI : ow.yaw) : 0;
+    const gr = Math.abs(ow.vel) > 0.02 ? fhGrade(ow.px, ow.py, ow.vel < 0 ? ow.yaw + Math.PI : ow.yaw) : 0;
+    fhCarve(ow, Math.min(scn()._frameDt || 16, 40));
     if(gr > 0.03) want = tpHasUpgrade('hillmotor') ? Math.max(C.minM, 1 - gr*C.kM) : Math.max(C.min, 1 - gr*C.k);
   }
   SCR.climb += (want - SCR.climb)*(want < SCR.climb ? 0.06 : 0.03);
@@ -197147,7 +197148,7 @@ function fsTick(scene, ow){
   SCR.el += dt/1000;
   const me = fsNearest(ow.px, ow.py, SCR.ti); SCR.ti = me.i; SCR.myS = Math.max(SCR.myS || 0, me.s);
   fsRivalTick(scene, ow, dt);
-  { const gr = ow.vel > 0.02 ? sierraSlope(ow.px, ow.py, ow.yaw) : 0, want = gr < -0.03 ? Math.min(SCR_PLAN.slope.max, -gr*SCR_PLAN.slope.k) : 0;
+  { const gr = ow.vel > 0.02 ? fhGrade(ow.px, ow.py, ow.yaw) : 0, want = gr < -0.03 ? Math.min(SCR_PLAN.slope.max, -gr*SCR_PLAN.slope.k) : 0;
     SCR.boost += (want - SCR.boost)*Math.min(1, dt/1000*(want > SCR.boost ? 1.6 : 0.35)); }
   if(scene.state === "tipped"){ fsEnd(scene, 'tipped over'); return; }
   if(SCR.el > P.par){ fsEnd(scene, 'ran out of time'); return; }
@@ -202312,6 +202313,9 @@ function miradorMap(grid, toScreen, ctx, roadCol){
      DRAWN     in the ground pass (eastGroundLate): a dark shoulder, the dirt, two wheel ruts, each draped on the slope.
      MAP       the trails in their dirt on the minimap (eastMapTrail).
    The hillside planting keeps off them (fhClaims). Fixed numbers and the ground: never time. */
+/* THE BERM (Sir, 2026-12-02: "Let's put a berm"): a banked dirt lip up both edges, from the dirt's edge (in) to its crest (top),
+   built up on the outside of every bend (bend more), open where another trail joins; ridden up it lifts him and carves him round */
+const FH_BERM = { in: 62, top: 104, base: 20, bend: 30, carve: 0.0016, crestCol: 0xd2b98d, faceCol: 0x9c825c, backCol: 0x7c6647, lipCol: 0xe6d3ac };
 const FH_TRAIL = { hw: 90, sh: 22, ds: 40, R: 260, CELL: 300, park: -1330,
   /* the shelf trails: [name, shelf, x0, x1] (shelf 0 is the toe strip under the first riser) */
   SHELVES: [['Schoolyard Bench', 1, 12500, 26300], ['Mall Bench', 2, 14000, 29400], ['Middle Bench', 3, 12500, 31950],
@@ -202343,11 +202347,33 @@ function fhPlan(){
   add('East Descent', [[31900, fhShelfY(5, 31900)], [32300, fhShelfY(4, 32300)], [31950, fhShelfY(3, 31950)], [32300, fhShelfY(2, 32300)],
                        [31950, fhShelfY(1, 31950)], [31650, y0(31650)], ...along(0, 31350, F.OUT_X + 150), [F.OUT_X, -1700], [F.OUT_X, F.park]], 'path');
   const bucket = new Map(); let x0 = Infinity, x1 = -Infinity, ya = Infinity, yb = -Infinity;
-  const hw = F.hw + F.sh;
+  const hw = F.hw + F.sh, BM = FH_BERM;
   for(const t of out) for(const q of t.ss){
     const key = Math.floor(q.x/F.CELL) + "," + Math.floor(q.y/F.CELL);
-    if(!bucket.has(key)) bucket.set(key, []); bucket.get(key).push([q.x, q.y, hw]);
+    if(!bucket.has(key)) bucket.set(key, []); bucket.get(key).push([q.x, q.y, hw, q]);
     x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); ya = Math.min(ya, q.y); yb = Math.max(yb, q.y);
+  }
+  /* THE BERM's height each side of each sample (bL on its left normal's side, bR the other): the base, more on a bend's outside
+     (turning toward n puts the outside on -n), none where its crest would stand inside another trail (a junction stays open) */
+  out.forEach((t, ti) => t.ss.forEach((q, i) => { q.ti = ti; q.ii = i; }));
+  const nearOther = (x, y, me) => { const ci = Math.floor(x/F.CELL), cj = Math.floor(y/F.CELL);
+    for(let i = ci - 1; i <= ci + 1; i++) for(let j = cj - 1; j <= cj + 1; j++){ const l = bucket.get(i + "," + j);
+      if(l) for(const e of l){ const o = e[3]; if(o.ti === me.ti && Math.abs(o.ii - me.ii) < 14) continue;   // (its own stretch of trail is not a junction)
+        if(Math.hypot(e[0] - x, e[1] - y) < hw + 40) return true; } }
+    return false; };
+  for(const t of out){ const ss = t.ss, n = ss.length;
+    ss.forEach((q, i) => {
+      const a = ss[Math.max(0, i - 4)], b = ss[Math.min(n - 1, i + 4)], A = ss[Math.max(0, i - 3)], B2 = ss[Math.min(n - 1, i + 3)];
+      const ax = q.x - a.x, ay = q.y - a.y, bx = b.x - q.x, by = b.y - q.y, la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1;
+      const cr = (ax*by - ay*bx)/(la*lb), mag = Math.min(1, Math.abs(Math.asin(Math.max(-1, Math.min(1, cr))))/0.5);
+      void A; void B2;
+      q.bL = nearOther(q.x + q.nx*BM.top, q.y + q.ny*BM.top, q) ? 0 : BM.base + (cr < 0 ? BM.bend*mag : 0);
+      q.bR = nearOther(q.x - q.nx*BM.top, q.y - q.ny*BM.top, q) ? 0 : BM.base + (cr > 0 ? BM.bend*mag : 0);
+    });
+    /* eased along, so a bend's bank builds and falls away over a few samples */
+    for(const k of ['bL', 'bR']){ const v = ss.map(q => q[k]); ss.forEach((q, i) => { if(!v[i]) return; let sm = 0, w = 0;
+      for(let j = -3; j <= 3; j++){ const vv = v[Math.max(0, Math.min(n - 1, i + j))]; if(!vv) continue; sm += vv; w++; } q[k] = sm/w; }); }
+    if(ss[0].y > -1600) for(const q of ss) if(q.y > -1650){ q.bL = q.bR = 0; }   // (none down on the park's lawn)
   }
   return (_fhPlan = { trails: out, bucket, box: { x0: x0 - hw, x1: x1 + hw, y0: ya - hw, y1: yb + hw } });
 }
@@ -202363,8 +202389,47 @@ function fhTrailSurface(x, y){
   }
   return null;
 }
-/* the ground's height under him on a trail (sierraZ asks): the hill's own; else null */
-function fhTrailZ(x, y){ return y < -1500 && fhTrailSurface(x, y) ? miradorGroundZ(x, y) : null; }
+/* the nearest centreline sample to (x, y) on the trails: { q, d, side (+1 its left normal's side) }, or null off them */
+function fhNearest(x, y){
+  const P = fhPlan(), B = P.box;
+  if(x < B.x0 || x > B.x1 || y < B.y0 || y > B.y1) return null;
+  const C = FH_TRAIL.CELL, ci = Math.floor(x/C), cj = Math.floor(y/C);
+  let best = null, bd = Infinity;
+  for(let i = ci - 1; i <= ci + 1; i++) for(let j = cj - 1; j <= cj + 1; j++){
+    const l = P.bucket.get(i + "," + j);
+    if(l) for(const e of l){ const dx = x - e[0], dy = y - e[1], d = dx*dx + dy*dy; if(d < bd){ bd = d; best = e; } }
+  }
+  if(!best || bd > best[2]*best[2]) return null;
+  const q = best[3], side = (x - q.x)*q.nx + (y - q.y)*q.ny >= 0 ? 1 : -1;
+  return { q, d: Math.sqrt(bd), side };
+}
+/* the berm's height at (x, y): 0 on the dirt, rising up its bank to its crest (and the crest out to the trail's edge) */
+function fhBermZ(x, y){
+  const N = fhNearest(x, y);
+  if(!N) return 0;
+  const BM = FH_BERM, h = N.side > 0 ? N.q.bL : N.q.bR;
+  if(!h || N.d <= BM.in) return 0;
+  const t = Math.min(1, (N.d - BM.in)/(BM.top - BM.in));
+  return h*t*t*(3 - 2*t);
+}
+/* the ground's height under him on a trail (sierraZ asks): the hill's own, and the berm up its edges; else null */
+function fhTrailZ(x, y){ return y < -1500 && fhTrailSurface(x, y) ? miradorGroundZ(x, y) + fhBermZ(x, y) : null; }
+/* the hill's own grade along a heading on a trail (no berm in it): what his climbing and the downhill carry read */
+function fhGrade(x, y, yaw){ const c = Math.cos(yaw), s2 = Math.sin(yaw); return (miradorGroundZ(x + c*24, y + s2*24) - miradorGroundZ(x - c*24, y - s2*24))/48; }
+/* THE CARVE: up the berm and heading out, his nose is turned back along the trail -- the more the higher he rides it -- and he keeps
+   his speed (the bank turns him; the edge does not catch him). owStep asks each step, through fsPhys */
+function fhCarve(ow, dt){
+  if(!ow || !(ow.vel > 0.05) || ow.fly || ow.jump) return;
+  const N = fhNearest(ow.px, ow.py), BM = FH_BERM;
+  if(!N || N.d <= BM.in) return;
+  const h = N.side > 0 ? N.q.bL : N.q.bR;
+  if(!h) return;
+  const ox = N.q.nx*N.side, oy = N.q.ny*N.side, out = Math.cos(ow.yaw)*ox + Math.sin(ow.yaw)*oy;
+  if(out <= 0.02) return;
+  const t = Math.min(1, (N.d - BM.in)/(BM.top - BM.in)), tx = -N.q.ny, ty = N.q.nx, fw = Math.cos(ow.yaw)*tx + Math.sin(ow.yaw)*ty >= 0 ? 1 : -1;
+  const want = Math.atan2(ty*fw, tx*fw), e = walkinAng(want - ow.yaw), k = BM.carve*dt*(0.5 + t)*(h/(BM.base + BM.bend))*(0.6 + Math.abs(ow.vel)*2);
+  ow.yaw = owWrapAngle(ow.yaw + Math.sign(e)*Math.min(Math.abs(e), k));
+}
 /* the hillside planting keeps off a trail and its verge */
 function fhClaims(x, y, m){
   if(!WORLDGEN_COAST) return false;
@@ -202400,6 +202465,33 @@ function fhGround(S, g, onScreen){
   for(const r of runs) for(const side of [-1, 1]){
     const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny }));
     mirRibbon(S, g, onScreen, L, 9, RUT, 0.9);
+  }
+  /* THE BERM, each side, a segment at a time: its bank up from the dirt to the crest, and its back down to the hill past the edge --
+     the face turned from the eye first (on the far side the back, on the near side the bank), so the one he sees is laid over it */
+  const BM = FH_BERM, BACK = F.hw + F.sh + 6;
+  const P3 = (q, o, h) => { const x = q.x + q.nx*o, y = q.y + q.ny*o; return S.W(x, y, miradorGroundZ(x, y) + h + 0.8); };
+  for(const r of runs) for(const side of [1, -1]){
+    const hk = side > 0 ? 'bL' : 'bR';
+    for(let i = 0; i < r.length - 1; i++){
+      const a = r[i], b = r[i + 1], ha = a[hk] || 0, hb = b[hk] || 0;
+      if(!ha && !hb) continue;
+      const bank = [P3(a, side*BM.in, 0), P3(b, side*BM.in, 0), P3(b, side*BM.top, hb), P3(a, side*BM.top, ha)];
+      const back = [P3(a, side*BM.top, ha), P3(b, side*BM.top, hb), P3(b, side*BACK, 0), P3(a, side*BACK, 0)];
+      if(!onScreen(bank) && !onScreen(back)) continue;
+      const nearSide = (a.nx + a.ny)*side > 0;                                  // (its outward side faces the eye: the bank is turned away)
+      if(nearSide){ S.quadOn(g, bank, BM.faceCol); S.quadOn(g, back, BM.backCol); }
+      else { S.quadOn(g, back, BM.backCol); S.quadOn(g, bank, BM.crestCol); }
+    }
+  }
+  /* the crests' lips, packed pale, over all of it (a pass of their own: laid with the banks, the next segment's back cut each one into teeth) */
+  for(const r of runs) for(const side of [1, -1]){
+    const hk = side > 0 ? 'bL' : 'bR';
+    for(let i = 0; i < r.length - 1; i++){
+      const a = r[i], b = r[i + 1], ha = a[hk] || 0, hb = b[hk] || 0;
+      if(!ha || !hb) continue;
+      const Q = [P3(a, side*(BM.top - 5), ha), P3(b, side*(BM.top - 5), hb), P3(b, side*(BM.top + 3), hb), P3(a, side*(BM.top + 3), ha)];
+      if(onScreen(Q)) S.quadOn(g, Q, BM.lipCol);
+    }
   }
 }
 /* the minimap (eastMapTrail): the trails in their dirt */
