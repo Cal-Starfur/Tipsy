@@ -196557,7 +196557,7 @@ function csHostTick(scene, ow){
             : CS.lastWon ? "Rematch? I've had my bearings greased." : "Again? Same rules. Top to the gate.";
   hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: csZ(H.x, H.y) - 95 }),
-    ok: () => { hospSayCard(null); CS.talk = false; csStart(scn(), true); },
+    ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply();   /* (the race seen at view 3 -- Sir, 2026-12-03) */ CS.talk = false; csStart(scn(), true); },
     no: { btn: "Not now", ok: () => { hospSayCard(null); CS.talk = false; CS.hostSnooze = true; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
@@ -197295,7 +197295,7 @@ function fsHostTick(scene, ow){
   const say = SCR.lastWon ? "Rematch? My treads are warmed up." : SCR.raced ? "Again? Up to the ridge, back to the park." : "Race you up the trails? Ridge and back. First one home wins.";
   hospSayCard({ who: ATLAS.name + " · trail robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: -95 }),
-    ok: () => { hospSayCard(null); SCR.talk = false; fsStart(scn(), true); },
+    ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply();   /* (the race seen at view 3 -- Sir, 2026-12-03) */ SCR.talk = false; fsStart(scn(), true); },
     no: { btn: "Not now", ok: () => { hospSayCard(null); SCR.talk = false; SCR.hostSnooze = true; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
