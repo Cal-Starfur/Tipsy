@@ -189706,22 +189706,23 @@ const _prDigitsTop = (L, text, NC) => {   /* (straight on his paint, no white pa
   const DG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcfgd' };
   [...text].forEach((ch, i) => { const g0 = -tot/2 + i*(gw + gap); for(const sg of DG[ch] || ''){ const [x0, y0, x1, y1] = SEG[sg]; L.top.push({ c: NC || BK, pts: _prRect(-(g0 + x1*gw), -gh/2 + y0*gh, -(g0 + x0*gw), -gh/2 + y1*gh) }); } }); };
 /* the off-road racers' print (HULL_PRINTS' orTrail, orAtlas): see there */
-function orPrint(id, num, SL, SL2){
+function orPrint(id, num, SL, SL2, clean){   /* (clean: a road racer's -- the livery without the trail's mud) */
   return { id, seed: 0x0f4 + num.charCodeAt(0), build(L){
     const WH = [0xd9dde2, 0xffffff], BK = [0x16171b, 0x2a2d33], MD = [0x3e2a1a, 0x523824], MD2 = [0x6e4c2c, 0x84603a];
     const spat = (arr, x0, w, h0, h1, n, keep) => { for(let i = 0; i < n; i++){ const x = x0 + L.rng()*w, y = h0 + (h1 - h0)*L.rng()*L.rng(), r = 0.5 + L.rng()*L.rng()*2.4, o = [];
       if(keep && keep(x, y)) continue;
       for(let j = 0; j < 7; j++){ const t = j/7*Math.PI*2, rr = r*(0.7 + L.rng()*0.6); o.push([x + Math.cos(t)*rr*1.3, y + Math.sin(t)*rr]); } arr.push({ c: i % 3 ? MD : MD2, pts: o }); } };
-    if(L.part === 'lid'){ spat(L.side, 0, L.per, 0, L.H*0.8, 22); return; }
+    if(L.part === 'lid'){ if(!clean) spat(L.side, 0, L.per, 0, L.H*0.8, 22); return; }
     const plates = [];
     for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, X = d => x0 + dir*d, len = b - a, H = L.H;
       L.side.push({ c: SL, pts: [[X(-1), H*0.98], [X(len*0.3), H*0.98], [X(len*0.12), H*0.22], [X(-1), H*0.22]] });                     // (the slashes, swept back from his nose)
       L.side.push({ c: SL2, pts: [[X(len*0.35), H*0.98], [X(len*0.44), H*0.98], [X(len*0.26), H*0.22], [X(len*0.17), H*0.22]] });
       plates.push({ k, m: X(len*0.7), u: (X(len*0.7) - a)/len, h: H*0.58, r: H*0.2 }); }   // (back along his flank, behind the slashes)
     const onPlate = (x, y) => plates.some(P => ((x - P.m)/(P.r*1.25 + 2))**2 + ((y - P.h)/(P.r + 2))**2 < 1);
+    if(!clean){
     L.side.push({ c: MD, pts: _prRect(-1, 0, L.per + 1, L.H*0.2) });                                                                    // (caked along his bottom)
     for(let x = 0; x < L.per; x += 2 + L.rng()*2.5){ const w = 2 + L.rng()*3, h = L.H*(0.22 + L.rng()*0.16); L.side.push({ c: MD, pts: [[x, L.H*0.19], [x + w, L.H*0.19], [x + w*0.55, h]] }); }   // (its ragged top edge)
-    spat(L.side, 0, L.per, L.H*0.15, L.H*0.95, 170, onPlate);                                                                             // (flung up from the wheels; the plates wiped clean)
+    spat(L.side, 0, L.per, L.H*0.15, L.H*0.95, 170, onPlate); }                                                                             // (flung up from the wheels; the plates wiped clean)
     for(const P of plates){ const o = []; for(let i = 0; i < 20; i++){ const q = i/20*Math.PI*2; o.push([P.m + Math.cos(q)*P.r*1.25, P.h + Math.sin(q)*P.r]); }
       L.side.push({ c: WH, pts: o }); _prDigits(L, L.side, P.k, P.u, P.h - P.r*0.62, P.r*1.24, num, BK, -1); }
   } };
@@ -189803,6 +189804,7 @@ const HULL_PRINTS = {
      band along his bottom and spatter flung up from the wheels, thickest low, flecks on the lid's flanks. orPrint(id, number, slash, slash2) */
   orTrail: orPrint('orTrail', '1', [0x16171b, 0x2a2d33], [0xc8141a, 0xe8262a]),
   orAtlas: orPrint('orAtlas', '4', [0x16171b, 0x2a2d33], [0xd85a14, 0xf2741e]),
+  rdSprocket: orPrint('rdSprocket', '2', [0xd9dde2, 0xffffff], [0xd8a41a, 0xffd34a], true),   // (Sprocket, the Cone Slalom's: a road racer's, clean)
   bgFlower: { id: 'bgFlower', seed: 0xf10, build(L){ const WH = [0xe8e8e0, 0xffffff], PK = [0xd83a8a, 0xff5ab0], YE = [0xd8a41a, 0xffe14a];
       const daisy = (arr, cx, cz, r, pc) => { for(let i = 0; i < 6; i++){ const q = i/6*Math.PI*2, o = []; for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; o.push([cx + Math.cos(q)*r*0.6 + Math.cos(t)*r*0.38, cz + Math.sin(q)*r*0.6 + Math.sin(t)*r*0.38]); } arr.push({ c: pc, pts: o }); }
         const e = []; for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; e.push([cx + Math.cos(t)*r*0.3, cz + Math.sin(t)*r*0.3]); } arr.push({ c: YE, pts: e }); };
@@ -190388,7 +190390,8 @@ const SK_CONE_DODGER = {
   wheelHubFace:0xf6f4ee, wheelHub:0xd8202e,
   eye:0xfff0d0, eyeAlert:0xffffff,
   flag:0xf6f4ee, flagPole:0x0c0d10,
-  print:'finish', spoiler:true
+  print:'finish', spoiler:true,
+  tyre:'slick', tyreSize:'low', wall:'redline'                   // (Sprocket's race slicks, lowered: the road race's own look on him)
 };
 
 /* PORCH PIRATE -- the package thief, wearing it proudly. Weathered black hull,
@@ -194586,7 +194589,11 @@ function csBuild(){
    loadout laid over the street robots' blue). race: where he is met; upgrade: what beating him fits. Sprocket first: the street
    robot's paint with a race spoiler in his flag's place. */
 const RACE_RIVALS = {
-  sprocket: { name: "Sprocket", race: 'cone-slalom', upgrade: 'slicks', loadout: { spoiler: true } },
+  /* (his race paint and his slicks, Sir, 2026-12-03: "we gave Atlas a paint job and suspension, let's do the same for all the rivals":
+     racing blue, white and gold slashes, number 2; lowered on low-profile slicks with red lines -- the Race Slicks he gives up) */
+  sprocket: { name: "Sprocket", race: 'cone-slalom', upgrade: 'slicks', loadout: { spoiler: true, print: 'rdSprocket', tyre: 'slick', tyreSize: 'low', wall: 'redline',
+    bodyTop: 0x1f4fa8, bodyRight: 0x1a4290, bodyLeft: 0x13316c, outline: 0x0b1a38, stripe: 0xf6f4ee, stripeDk: 0xd9d6cc, lidInner: 0x13316c, belly: 0x0b1a38,
+    wheelHubFace: 0xd9dde2, wheelHub: 0xd8a41a, flag: 0xd8a41a, flagPole: 0x16171b } },
 };
 const RACE_UPGRADES = {
   slicks:     { name: "Race Slicks",         from: 'cone-slalom', blurb: "Hard turns at speed drift, anywhere in town." },
