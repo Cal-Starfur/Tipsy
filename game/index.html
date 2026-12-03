@@ -183114,7 +183114,12 @@ class WorldScene extends Phaser.Scene {
            "this front row of cars is moving as i drive by them" -- the pool
            lay on the street 450 below, and the beam down to it swept across
            the front row and the levels as he drove) */
-        return sierraZ(this.botX + fwd*hx2 + side*lx, this.botY + fwd*hy2 + side*ly) + beachZ(this.route.grid, this.botX + fwd*hx2 + side*lx, this.botY + fwd*hy2 + side*ly)
+        /* ON THE HILLS (Sir, 2026-12-03: "our head lights are doing some weird things"): off a trail or road the hillside is nobody's
+           ground to sierraZ (0), so the pool ahead of him past a trail's edge lay on the plain hundreds below and the beams ran down to
+           it; there the hill's own height (miradorGroundZ) is the ground */
+        const gx = this.botX + fwd*hx2 + side*lx, gy = this.botY + fwd*hy2 + side*ly, sz = sierraZ(gx, gy);
+        const hz = !sz && WORLDGEN_COAST && gy < -1500 ? miradorGroundZ(gx, gy) : 0;
+        return sz + hz + beachZ(this.route.grid, this.botX + fwd*hx2 + side*lx, this.botY + fwd*hy2 + side*ly)
              + coveZ(this.botX + fwd*hx2 + side*lx, this.botY + fwd*hy2 + side*ly) + owLiftZ(this.ow);
       };
       /* ground pool: three stacked world-space ellipses, long axis along
