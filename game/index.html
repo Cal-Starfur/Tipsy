@@ -11244,7 +11244,9 @@ const JUMP_MID = 30;
 function groundHeightAt(x, y){ return 0; }                              // flat today; a heightmap later changes only this
 function jumpObjects(scene){
   const cs = typeof csJumpObjects === "function" ? csJumpObjects() : null;   // (the Cone Slalom's ramps while its run is up)
-  const base = routeJumpObjects(scene);
+  let base = routeJumpObjects(scene);
+  const fh = typeof fhJumpObjects === "function" ? fhJumpObjects() : null;   // (the foothill trails' dirt mounds, any time: FH_DIRT)
+  if(fh) base = base ? base.concat(fh) : fh;
   return cs ? (base ? base.concat(cs) : cs) : base;
 }
 function routeJumpObjects(scene){
@@ -11306,9 +11308,10 @@ function owJumpTick(scene, ow, dt){
     const s = dt/1000;
     j.z += j.vz*s; j.vz -= j.g*s;
     ow.yaw = j.yaw; ow.vel = j.vel;
-    if(j.z <= groundHeightAt(ow.px, ow.py)){                             // LANDING
+    const M = fhMoundZ(objs, ow.px, ow.py);                              // (a dirt mound under him: he lands on its face, FH_DIRT)
+    if(j.z <= groundHeightAt(ow.px, ow.py) + M.z){                       // LANDING
       const hit = !!(ow.world && ow.world.solidAt(ow.px, ow.py, OW_D.botR*0.9));
-      ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
+      ow.jump = null; ow.jumpZ = M.z; ow._ramp = M.o;
       if(hit){                                                           // a bad landing: onto something solid
         if(typeof scene.damage === "number") scene.damage = Math.min(95, scene.damage + 15);
         owTip(scene, (Math.random() < 0.5 ? 1 : -1)); sfxThump(0.8);
@@ -11329,7 +11332,7 @@ function owJumpTick(scene, ow, dt){
   }
   if(on){
     if(ow._ramp !== on){                                                 // getting on: by the low end only
-      if(loc.u > 0.35*on.P.L){                                           // in from the side or the back: it is a wall -- turned away
+      if(on.type !== 'dirt' && loc.u > 0.35*on.P.L){                     // in from the side or the back: it is a wall -- turned away (a dirt mound is ridden over from anywhere)
         ow.px = pv.x; ow.py = pv.y; ow.vel *= -0.2; owLeanKick(scene, ow, 0.18); sfxThump(0.3);
         ow._jpPrev = { x: ow.px, y: ow.py }; return;
       }
@@ -11345,7 +11348,7 @@ function owJumpTick(scene, ow, dt){
         ow.jump = { z: jumpLip(on), vz: v0, g: on.P.g, yaw: ow.yaw, vel: ow.vel, type: on.type };
         ow._ramp = null; ow.jumpZ = ow.jump.z;
         sfxThump(0.2);
-      } else { ow.px = pv.x; ow.py = pv.y; ow.vel = 0; sfxThump(0.15); }   // too slow at the lip: a bump, not a launch
+      } else if(on.type !== 'dirt'){ ow.px = pv.x; ow.py = pv.y; ow.vel = 0; sfxThump(0.15); }   // too slow at the lip: a bump, not a launch (over a dirt mound's crest he rolls on down its back)
     }
   } else if(ow._ramp){                                                   // off the side or the low end: down, a step from the ground
     const z = ow.jumpZ || 0; ow._ramp = null;
@@ -186361,6 +186364,13 @@ class WorldScene extends Phaser.Scene {
         vq.push({ depth: nearK, fn: (g) => { arc(g, 1); post(g, side); } });
         continue;
       }
+      if(o.type === 'dirt'){                                             // A DIRT MOUND (the foothill trails: FH_DIRT): drawn once for its pair, cached
+        if(!o.fwd) continue;
+        const cx2 = o.x + o.cs*o.P.L, cy2 = o.y + o.sn*o.P.L, onIt = ow && ((ow._ramp && ow._ramp.pair === o.pair && ow._ramp.type === 'dirt') || (ow.jump && Math.abs(this.botX - cx2) + Math.abs(this.botY - cy2) < 200));
+        const key = cx2 + cy2;
+        vq.push({ depth: onIt ? Math.min(key, rkey - 0.3) : key, fn: (g) => this.bcDraw(g, "fhjump|" + o.id, cx2, cy2, gg => fhDrawMound(this, gg, o, wp, solid)) });
+        continue;
+      }
       const L = o.P.L, Wd = o.P.W/2, H = jumpLip(o), isRamp = o.type === 'ramp';
       const V = [wp(o, 0, -Wd, 0), wp(o, L, -Wd, 0), wp(o, L, Wd, 0), wp(o, 0, Wd, 0), wp(o, L, -Wd, H), wp(o, L, Wd, H)];
       const cols = isRamp ? [0xc9a15e, 0xa9824a, 0x8f6d3e, 0x8f6d3e] : [0xb9b4a6, 0x9d988a, 0x86816f, 0x86816f];
@@ -196135,34 +196145,54 @@ function driftAllowed(ow){
 /* THE DRIFT'S MARKS AND SMOKE, wherever he drifts (were the Cone Slalom's own, CS.skid / CS.smoke). TYRE MARKS (Sir, 2026-12-01: "it
    shouldn't be smoke if anything its a tire mark on the road"): a dark streak behind each back wheel while he slides, a segment at a
    time, fading over a few seconds; and the SMOKE off them ("lets do both i like the smoke you had too"). Ticked every frame; drawn live. */
-const DRIFT_FX = { skid: [], smoke: [], last: null, smokeT: 0 };
+const DRIFT_FX = { skid: [], smoke: [], spray: [], last: null, smokeT: 0, dustT: 0 };
+/* DIRT, NOT SMOKE, OFF ROAD (Sir, 2026-12-03: "instead of smoking tires it's dirt"): on the foothill trails the marks are brown ruts
+   dug in the dirt and the puffs are tan dust, and at speed a light dust trail rolls off the back wheels even when he is not sliding;
+   through the mud the ruts are dark and wet and the wheels throw up brown spray (FH_DIRT) */
 function driftFxTick(scene, ow){
   const F = DRIFT_FX, sk = F.skid, sm = F.smoke;
-  if(!ow || !ow.on || (!sk.length && !sm.length && !(ow.drift && ow.drift.on))) return;
+  if(!ow || !ow.on) return;
+  const off = ow.py < -1500 && WORLDGEN_COAST && !!fhTrailSurface(ow.px, ow.py), air = (ow.jumpZ || 0) >= 1;
+  const mud = off && !air ? fhMudAt(ow.px, ow.py) : 0, fast = Math.abs(ow.vel)/OW_D.vMax;
+  const drifting = !!(ow.drift && ow.drift.on);
+  if(!sk.length && !sm.length && !F.spray.length && !drifting && !mud && !(off && fast > 0.6)){ F.last = null; return; }
   const dtS = Math.min(scene._frameDt || 16, 40)/1000, dr = ow.drift, c = Math.cos(ow.yaw), sn = Math.sin(ow.yaw);
   const wheels = [-1, 1].map(sd => ({ x: ow.px - c*22 - sn*sd*15, y: ow.py - sn*22 + c*sd*15 }));
-  if(dr && dr.on && Math.abs(dr.slip) > 0.15 && (ow.jumpZ || 0) < 1){
-    if(F.last) wheels.forEach((w, i) => { const a = F.last[i]; if(Math.hypot(w.x - a.x, w.y - a.y) > 6){ sk.push({ x0: a.x, y0: a.y, x1: w.x, y1: w.y, a: Math.min(1, Math.abs(dr.slip)*1.6), life: 6, l0: 6 }); F.last[i] = w; } });
+  const sliding = dr && dr.on && Math.abs(dr.slip) > 0.15;
+  const col = mud ? FH_DIRT.wetMark : off ? FH_DIRT.mark : 0x16171a;
+  if((sliding || (mud && fast > 0.08)) && !air){
+    const a = mud ? 0.9 : Math.min(1, Math.abs(dr.slip)*1.6);
+    if(F.last) wheels.forEach((w, i) => { const l = F.last[i]; if(Math.hypot(w.x - l.x, w.y - l.y) > 6){ sk.push({ x0: l.x, y0: l.y, x1: w.x, y1: w.y, a, col, life: 6, l0: 6 }); F.last[i] = w; } });
     else F.last = wheels;
   } else F.last = null;
   for(const m of sk) m.life -= dtS;
   if(sk.length > 260 || (sk.length && sk[0].life <= 0)) F.skid = sk.filter(m => m.life > 0).slice(-260);
-  if(dr && dr.on && Math.abs(dr.slip) > 0.18 && (F.smokeT += dtS) > 0.045){ F.smokeT = 0;
-    for(const w of wheels) F.smoke.push({ x: w.x, y: w.y, z: 4, r: 6, life: 0.9, l0: 0.9 }); }
-  for(const q of F.smoke){ q.life -= dtS; q.z += 22*dtS; q.r += 26*dtS; }
-  if(F.smoke.length > 80 || (F.smoke.length && F.smoke[0].life <= 0)) F.smoke = F.smoke.filter(q => q.life > 0);
+  if(dr && dr.on && Math.abs(dr.slip) > 0.18 && !mud && (F.smokeT += dtS) > 0.045){ F.smokeT = 0;
+    for(const w of wheels) F.smoke.push({ x: w.x, y: w.y, z: 4, r: off ? 8 : 6, life: off ? 1.1 : 0.9, l0: off ? 1.1 : 0.9, dust: off }); }
+  else if(off && !air && !mud && fast > 0.6 && (F.dustT += dtS) > 0.09){ F.dustT = 0;      // (the dust trail at speed)
+    for(const w of wheels) F.smoke.push({ x: w.x, y: w.y, z: 3, r: 5, life: 0.7, l0: 0.7, dust: true, faint: true }); }
+  if(mud && fast > 0.08){ const n = Math.min(3, 1 + Math.floor(fast*3));               // (the mud's spray, flung back and up off the wheels)
+    for(let i = 0; i < n; i++){ const w = wheels[i & 1], sp = 60 + fast*160, ang = ow.yaw + Math.PI + (Math.random() - 0.5)*1.1;
+      F.spray.push({ x: w.x, y: w.y, z: 2, vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp, vz: 70 + Math.random()*90*(0.5 + fast), r: 1.6 + Math.random()*2.2, life: 0.8 }); } }
+  for(const q of F.smoke){ q.life -= dtS; q.z += (q.dust ? 14 : 22)*dtS; q.r += (q.dust ? 30 : 26)*dtS; }
+  if(F.smoke.length > 90 || (F.smoke.length && F.smoke[0].life <= 0)) F.smoke = F.smoke.filter(q => q.life > 0).slice(-90);
+  for(const q of F.spray){ q.life -= dtS; q.x += q.vx*dtS; q.y += q.vy*dtS; q.vz -= 420*dtS; q.z = Math.max(0, q.z + q.vz*dtS); if(q.z <= 0 && q.vz < 0) q.life = Math.min(q.life, 0.05); }
+  if(F.spray.length > 120 || (F.spray.length && F.spray[0].life <= 0)) F.spray = F.spray.filter(q => q.life > 0).slice(-120);
 }
 function driftFxQueue(scene, vq){
-  const F = DRIFT_FX;
-  /* the smoke: soft grey puffs, rising and spreading as they fade */
+  const F = DRIFT_FX, D = FH_DIRT;
+  /* the smoke: soft grey puffs, rising and spreading as they fade (on the trails, tan dust, lower and broader) */
   for(const p of F.smoke){ if(p.life <= 0) continue;
-    vq.push({ depth: p.x + p.y + 2, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z), a = 0.38*(p.life/p.l0);
-      g.fillStyle(0xd9d9d4, a); g.fillCircle(q.x, q.y, p.r*scene.K); g.fillStyle(0xf4f4f0, a*0.7); g.fillCircle(q.x - p.r*0.25*scene.K, q.y - p.r*0.25*scene.K, p.r*0.55*scene.K); } }); }
+    vq.push({ depth: p.x + p.y + 2, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z), a = (p.dust ? (p.faint ? 0.22 : 0.42) : 0.38)*(p.life/p.l0);
+      g.fillStyle(p.dust ? D.dust : 0xd9d9d4, a); g.fillCircle(q.x, q.y, p.r*scene.K); g.fillStyle(p.dust ? D.dustHi : 0xf4f4f0, a*0.7); g.fillCircle(q.x - p.r*0.25*scene.K, q.y - p.r*0.25*scene.K, p.r*0.55*scene.K); } }); }
+  /* the mud's spray: dark brown flecks */
+  for(const p of F.spray){ if(p.life <= 0) continue;
+    vq.push({ depth: p.x + p.y + 1, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z); g.fillStyle(D.spray, Math.min(1, p.life*2)); g.fillCircle(q.x, q.y, p.r*scene.K); } }); }
   /* the marks: flat on the road, each keyed at its nearest end so all that stands on it draws after */
   for(const m of F.skid){ if(m.life <= 0) continue;
     vq.push({ depth: Math.min(m.x0 + m.y0, m.x1 + m.y1) - 2, fn: g => {
-      const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, nx = -dy/L*3.2, ny = dx/L*3.2, z0 = csZ(m.x0, m.y0) + 0.7, z1 = csZ(m.x1, m.y1) + 0.7;
-      scene.quadOn(g, [scene.W(m.x0 + nx, m.y0 + ny, z0), scene.W(m.x1 + nx, m.y1 + ny, z1), scene.W(m.x1 - nx, m.y1 - ny, z1), scene.W(m.x0 - nx, m.y0 - ny, z0)], 0x16171a, 0.42*m.a*Math.min(1, m.life/2)); } }); }
+      const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, w = m.col === 0x16171a ? 3.2 : 4.2, nx = -dy/L*w, ny = dx/L*w, z0 = csZ(m.x0, m.y0) + 0.7, z1 = csZ(m.x1, m.y1) + 0.7;
+      scene.quadOn(g, [scene.W(m.x0 + nx, m.y0 + ny, z0), scene.W(m.x1 + nx, m.y1 + ny, z1), scene.W(m.x1 - nx, m.y1 - ny, z1), scene.W(m.x0 - nx, m.y0 - ny, z0)], m.col || 0x16171a, (m.col === 0x16171a || !m.col ? 0.42 : 0.55)*m.a*Math.min(1, m.life/2)); } }); }
 }
 function csDrift(scene, ow, D, dt, err, mag){
   if(!driftAllowed(ow) || ow.jump){ if(ow.drift) ow.drift = null; return 0; }
@@ -197031,6 +197061,8 @@ function fsPhys(ow){
     const gr = Math.abs(ow.vel) > 0.02 ? fhGrade(ow.px, ow.py, ow.vel < 0 ? ow.yaw + Math.PI : ow.yaw) : 0;
     fhCarve(ow, Math.min(scn()._frameDt || 16, 40));
     if(gr > 0.03) want = tpHasUpgrade('hillmotor') ? Math.max(C.minM, 1 - gr*C.kM) : Math.max(C.min, 1 - gr*C.k);
+    const mud = (ow.jumpZ || 0) < 2 ? fhMudAt(ow.px, ow.py) : 0;                // (in the mud: bogged down, FH_DIRT)
+    if(mud) want *= 1 - (1 - FH_DIRT.mud.slow)*Math.min(1, mud*1.5);
   }
   SCR.climb += (want - SCR.climb)*(want < SCR.climb ? 0.06 : 0.03);
   if(!live && SCR.climb > 0.995){ SCR.climb = 1; return null; }
@@ -197115,10 +197147,11 @@ function fsRivalTick(scene, ow, dt){
   k *= gap > 500 ? 0.84 : gap < -1100 ? 1.05 : 1;
   k *= R.hurry || 1;
   R.boost += ((p0.gr < -0.03 ? 0.5*Math.min(SCR_PLAN.slope.max, -p0.gr*SCR_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(p0.gr < -0.03 ? 1.6 : 0.35));
-  const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + SCR.el/1.4);
+  const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + SCR.el/1.4)*(R.mud ? FH_DIRT.mud.atlas : 1);
   R.s += v*dt/1000;
   const p = fsAtS(P.ss, R.s, R.i), off = 26*Math.sin(R.s/640 + Q.ph[2]);
   R.i = p.i; R.x = p.x + p.nx*(off - SCR_PLAN.lane*Math.max(0, 1 - (R.s - P.st.s)/600)); R.y = p.y + p.ny*(off - SCR_PLAN.lane*Math.max(0, 1 - (R.s - P.st.s)/600)); R.th = p.th;
+  R.z = fhRivalJumpZ(R.x, R.y, v); R.mud = fhMudAt(R.x, R.y);                    // (over the dirt mounds, through the mud: FH_DIRT)
   if(R.s >= P.fin.s){ R.done = true; R.t = SCR.el; csSay(ATLAS.name + " is home! " + csTimeText(R.t)); }
   const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
   if(d < ATLAS.R && d > 0.01 && (ow.jumpZ || 0) < 30){
@@ -197300,7 +197333,7 @@ function fsQueue(scene, vq){
   }
   /* Atlas: live (he moves), at his place and the ground's height */
   const RV = SCR.rival;
-  if(RV){ const z = sierraZ(RV.x, RV.y);
+  if(RV){ const z = sierraZ(RV.x, RV.y) + (RV.z || 0);
     if(scene.visProp("cone", RV.x, RV.y, z)){
       const fwd = { x: Math.cos(RV.th), y: Math.sin(RV.th) }, moving = ((SCR.stage === 'live' || SCR.stage === 'finish') && !RV.done) || !!RV.moving;
       vq.push({ depth: RV.x + RV.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
@@ -202442,6 +202475,99 @@ function fhClaims(x, y, m){
   }
   return false;
 }
+/* DIRT JUMPS AND MUD ON THE TRAILS (Sir, 2026-12-03: "I think the jumps a mud pulled are what's missing and instead of smoking tires it's
+   dirt"): along the race line's straight, level stretches, a packed dirt mound across the trail every so often -- up its face and off the
+   crest he flies (the jump kit's arc, type 'dirt': a pair of wedges back to back, so it rides either way, from the side too, and a slow
+   run rolls over it instead of stopping at the top) -- and between them, mud: a dark wet patch that bogs him down while he is in it and
+   throws up spray. Open any time; Atlas rides the same mounds and wades the same mud. Fixed by the line: never time. */
+const FH_DIRT = { jump: { angle: 22, g: 400, L: 68, W: 124, minSpeed: 40 }, gap: 1300, mud: { rx: 120, ry: 58, slow: 0.55, atlas: 0.75 },
+  cols: { face: 0xb09066, back: 0x8a6e4b, side: 0x9c7f58, crest: 0xd9c39a, rut: 0x8f7450, mud: 0x4f3b27, wet: 0x5f4930, sheen: 0x8b7a62, rim: 0x7a6142 },
+  mark: 0x6b5232, wetMark: 0x3e2e1e, dust: 0xc8ae86, dustHi: 0xe4d2ae, spray: 0x5a4329 };
+let _fhDirt = null;
+function fhDirtPlan(){
+  if(_fhDirt) return _fhDirt;
+  const P = fsPlan(), ss = P.ss, J = FH_DIRT.jump, D = FH_DIRT, jumps = [], muds = [], objs = [];
+  const span = 2*J.L;
+  const ok = (s0, s1) => { const a = fsAtS(ss, s0), b = fsAtS(ss, s1);
+    if(Math.abs(b.z - a.z)/(s1 - s0) > 0.03 || Math.abs(walkinAng(b.th - a.th)) > 0.1) return false;
+    for(let s = s0; s <= s1; s += 40){ const q = fsAtS(ss, s), N = fhNearest(q.x, q.y); if(q.y > -1750 || !N || !N.q.bL || !N.q.bR) return false; }
+    return true; };
+  let last = -1e9, n = 0;
+  for(let s = P.st.s + 1600; s < P.fin.s - 1400; s += 100){
+    if(s - last < D.gap) continue;
+    const isMud = n % 3 === 2, len = isMud ? 2*D.mud.rx : span;
+    if(!ok(s - 200, s + len + 200)) continue;
+    const q = fsAtS(ss, s), c = Math.cos(q.th), sn = Math.sin(q.th);
+    if(isMud){ const x = q.x + c*D.mud.rx, y = q.y + sn*D.mud.rx;
+      muds.push({ x, y, th: q.th, c, sn, rx: D.mud.rx, ry: D.mud.ry, seed: muds.length*7.31 + 1.7 }); }
+    else {
+      const i = jumps.length, z0 = miradorGroundZ(q.x + c*J.L, q.y + sn*J.L);
+      const mk = (x, y, yaw, fwd) => ({ id: 'fhj' + i + (fwd ? 'a' : 'b'), type: 'dirt', x, y, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), z0, P: Object.assign({}, J), flare: -1e9, pair: i, fwd });
+      const a = mk(q.x, q.y, q.th, true), b = mk(q.x + c*span, q.y + sn*span, q.th + Math.PI, false);
+      jumps.push({ i, s, a, b }); objs.push(a, b);
+    }
+    last = s + len; n++;
+  }
+  return (_fhDirt = { jumps, muds, objs });
+}
+/* the jump kit's dirt mounds (jumpObjects asks) */
+function fhJumpObjects(){ return WORLDGEN_COAST ? fhDirtPlan().objs : null; }
+/* the mound's height under (x, y): either face of a pair (owJumpTick lands on it; Atlas rides it) */
+function fhMoundZ(objs, x, y){
+  let best = 0, on = null;
+  for(const o of objs){ if(o.type !== 'dirt') continue;
+    const l = jumpLocal(o, x, y); if(l.u < 0 || l.u > o.P.L || Math.abs(l.v) > o.P.W/2) continue;
+    const z = l.u*Math.tan(o.P.angle*Math.PI/180); if(z >= best){ best = z; on = o; } }
+  return { z: best, o: on };
+}
+/* Atlas's height off the trail: up a mound, then off its crest on the jump kit's arc at his speed */
+function fhRivalJumpZ(x, y, v){
+  if(!WORLDGEN_COAST) return 0;
+  const objs = fhDirtPlan().objs;
+  let z = fhMoundZ(objs, x, y).z;
+  for(const o of objs){ if(!o.fwd) continue;
+    const l = jumpLocal(o, x, y); if(Math.abs(l.v) > o.P.W/2 + 20 || l.u < o.P.L) continue;
+    const tn = Math.tan(o.P.angle*Math.PI/180), t = (l.u - o.P.L)/Math.max(1, v), za = o.P.L*tn + v*tn*t - o.P.g*t*t/2;
+    if(za > z) z = za; }
+  return z;
+}
+/* is (x, y) in mud: 0 out, up to 1 in its middle */
+function fhMudAt(x, y){
+  if(!WORLDGEN_COAST || y > -1500) return 0;
+  for(const m of fhDirtPlan().muds){ const dx = x - m.x, dy = y - m.y; if(Math.abs(dx) + Math.abs(dy) > m.rx + m.ry) continue;
+    const u = (dx*m.c + dy*m.sn)/m.rx, v = (-dx*m.sn + dy*m.c)/m.ry, r = u*u + v*v; if(r < 1) return Math.min(1, (1 - r)*2.5); }
+  return 0;
+}
+/* a mud patch's outline: an ellipse with a ragged edge, seeded (fixed) */
+function fhMudRing(m, k, N){
+  return Array.from({ length: N }, (_, i) => { const a = i/N*Math.PI*2, w = 1 + 0.12*Math.sin(a*3 + m.seed) + 0.08*Math.sin(a*5 + m.seed*2.3);
+    const u = Math.cos(a)*m.rx*k*w, v = Math.sin(a)*m.ry*k*w; return { x: m.x + u*m.c - v*m.sn, y: m.y + u*m.sn + v*m.c }; });
+}
+/* the mud in the ground pass (fhGround): a darker rim, the wet, a sheen, a few ruts through it */
+function fhMudGround(S, g, onScreen, near){
+  const C = FH_DIRT.cols;
+  for(const m of fhDirtPlan().muds){ if(!near(m)) continue;
+    const lay = (k, col, lift, a) => { const Q = fhMudRing(m, k, 22).map(p => S.W(p.x, p.y, miradorGroundZ(p.x, p.y) + lift)); if(onScreen(Q)) S.quadOn(g, Q, col, a); };
+    lay(1.12, C.rim, 0.95, 1); lay(1, C.mud, 1.0, 1); lay(0.72, C.wet, 1.05, 1);
+    for(const sd of [-1, 1]){ const off = sd*m.ry*0.45, Q = [];
+      for(const [uu, w] of [[-0.8, 3], [0.8, 3], [0.8, -3], [-0.8, -3]]){ const u = uu*m.rx, v = off + w, x = m.x + u*m.c - v*m.sn, y = m.y + u*m.sn + v*m.c; Q.push(S.W(x, y, miradorGroundZ(x, y) + 1.1)); }
+      if(onScreen(Q)) S.quadOn(g, Q, C.rim, 0.8); }
+    { const sm = { x: m.x - m.c*m.rx*0.2 - m.sn*m.ry*0.15, y: m.y - m.sn*m.rx*0.2 + m.c*m.ry*0.15, c: m.c, sn: m.sn, rx: m.rx*0.35, ry: m.ry*0.22, seed: m.seed + 3 };
+      const Q = fhMudRing(sm, 1, 14).map(p => S.W(p.x, p.y, miradorGroundZ(p.x, p.y) + 1.15)); if(onScreen(Q)) S.quadOn(g, Q, C.sheen, 0.55); }
+  }
+}
+/* a dirt mound, drawn (queuePlacedObjects, through the building cache): its far faces first, the crest's packed lip, ruts over the near face */
+function fhDrawMound(scene, g, o, wp, solid){
+  const C = FH_DIRT.cols, L = o.P.L, Wd = o.P.W/2, H = jumpLip(o), L2 = 2*L;
+  const V = [wp(o, 0, -Wd, 0), wp(o, 0, Wd, 0), wp(o, L, Wd, H), wp(o, L, -Wd, H), wp(o, L2, Wd, 0), wp(o, L2, -Wd, 0)];
+  solid(g, V, [[0, 1, 2, 3], [3, 2, 4, 5], [0, 3, 5], [1, 2, 4]], [C.face, C.back, C.side, C.side]);
+  const Wq = q => scene.W(q[0], q[1], q[2] + 0.5), tn = H/L;
+  for(const vv of [-Wd*0.42, Wd*0.42]){
+    for(const [ua, ub, up] of [[0, L, 1], [L, L2, -1]]){
+      const za = up > 0 ? 0 : H, zb = up > 0 ? H : 0;
+      scene.quadOn(g, [wp(o, ua, vv - 5, za), wp(o, ub, vv - 5, zb), wp(o, ub, vv + 5, zb), wp(o, ua, vv + 5, za)].map(Wq), C.rut, 0.55); } }
+  scene.quadOn(g, [wp(o, L - 6, -Wd, H - 6*tn), wp(o, L, -Wd, H), wp(o, L + 6, -Wd, H - 6*tn), wp(o, L + 6, Wd, H - 6*tn), wp(o, L, Wd, H), wp(o, L - 6, Wd, H - 6*tn)].map(Wq), C.crest, 0.9);
+}
 /* THE GROUND (eastGroundLate): each trail near the view, its shoulder, its dirt, its two ruts, draped on the slope */
 function fhGround(S, g, onScreen){
   if(!WORLDGEN_COAST) return;
@@ -202466,6 +202592,7 @@ function fhGround(S, g, onScreen){
     const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny }));
     mirRibbon(S, g, onScreen, L, 9, RUT, 0.9);
   }
+  fhMudGround(S, g, onScreen, near);                              // (the mud patches: FH_DIRT)
   /* THE BERM, each side, a segment at a time: its bank up from the dirt to the crest, and its back down to the hill past the edge --
      the face turned from the eye first (on the far side the back, on the near side the bank), so the one he sees is laid over it */
   const BM = FH_BERM, BACK = F.hw + F.sh + 6;
