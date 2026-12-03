@@ -160,7 +160,9 @@ export type CompleteMissionRsp = {
  *  improvement over the day's previous payout is ever credited, keyed
  *  on the SERVER's todayUTC() so a webview can't pad an arbitrary
  *  day's tally. */
-export type ClaimSlalomTipReq = {cents: number}
+/** race: which rival's tips (Sir, 2026-12-03: "they should have tips on the line too") -- 'slalom' (Sprocket, the default)
+ *  or 'scramble' (Atlas); each race keeps its own day's high-water and cap. */
+export type ClaimSlalomTipReq = {cents: number; race?: 'slalom' | 'scramble'}
 /** credited is the delta actually paid this call (0 on a repeat run
  *  that didn't beat the day's payout high-water); walletCents is the
  *  post-call balance so the client can update its wallet without a

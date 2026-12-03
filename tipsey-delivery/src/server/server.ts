@@ -445,7 +445,8 @@ async function routeClaimSlalomTip(
   const user = await getCurrentUserRetrying()
   const username = user?.username ?? 'anonymous'
   const cents = typeof req.cents === 'number' ? req.cents : 0
-  return await dbClaimSlalomTip(username, todayUTC(), cents)
+  const race = req.race === 'scramble' ? 'scramble' : 'slalom'
+  return await dbClaimSlalomTip(username, todayUTC(), cents, race)
 }
 
 /** Pays one hospital tip envelope. The amount is the server's
@@ -605,6 +606,8 @@ const SKIN_LABELS: {[skinId: string]: string} = {
   'fire-chief': 'Fire Chief',
   'cone-dodger': 'Downhill Racer',
   trailblazer: 'Trailblazer',
+  sprocket: 'Sprocket',
+  atlas: 'Atlas',
   'porch-pirate': 'Porch Pirate',
   medic: 'Medic',
   neighbourly: 'Neighbourly',

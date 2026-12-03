@@ -192249,6 +192249,20 @@ const SK_TRAILBLAZER = {                                         // a desert rac
   print:'orTrail',
   rig:'monster', tyre:'knobby'                                   // Atlas's big wheels: the trail's own skin rides on them
 };
+/* PINK SLIPS (Sir, 2026-12-03: "they are racing for pink slips ... it's like you are playing as them"; "the other skin you should still
+   get that too as a Tipsey variant"): a win takes the rival's own ride as well as the race's Tipsey skin -- Sprocket's racing blue with
+   his 22 on slicks, Atlas's trophy-truck white with his 4 and the mud on the monster rig. Each IS the rival's loadout (RACE_RIVALS):
+   one ride, on him or on Tipsey */
+const SK_SPROCKET = {
+  bodyTop: 0x1f4fa8, bodyRight: 0x1a4290, bodyLeft: 0x13316c, outline: 0x0b1a38, stripe: 0xf6f4ee, stripeDk: 0xd9d6cc, lidInner: 0x13316c, belly: 0x0b1a38,
+  wheelHubFace: 0xd9dde2, wheelHub: 0xd8a41a, flag: 0xd8a41a, flagPole: 0x16171b,
+  print: 'rdSprocket', spoiler: true, tyre: 'slick', tyreSize: 'low', wall: 'redline'
+};
+const SK_ATLAS = {
+  rig: 'monster', tyre: 'knobby', print: 'orAtlas', bodyTop: 0xeeebe3, bodyRight: 0xd2cec4, bodyLeft: 0xaeaa9f, outline: 0x2e2a22, stripe: 0x2b2e33, stripeDk: 0x1a1c20,
+  stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xaeaa9f, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
+  eye: 0xffe2a0, flag: 0xe8742a, flagPole: 0x2b2e33
+};
 const SK_COSTA_PALMA = {
   bodyTop:0xf7f6f0, bodyRight:0xc9bf94, bodyLeft:0xa89b7f, outline:0x3a3326,
   stripe:0xf08a3c, stripeDk:0xc46a26,
@@ -192933,6 +192947,8 @@ const SKIN_PALETTES = {
   "engine-red":     SK_ENGINE_RED,
   "costa-palma":    SK_COSTA_PALMA,
   "trailblazer":    SK_TRAILBLAZER,
+  "sprocket":       SK_SPROCKET,
+  "atlas":          SK_ATLAS,
   "tiger-shark":      SK_TIGER_SHARK,
   "invasion-stripes": SK_INVASION,
   "nose-art":         SK_NOSE_ART,
@@ -196367,9 +196383,7 @@ function csBuild(){
 const RACE_RIVALS = {
   /* (his race paint and his slicks, Sir, 2026-12-03: "we gave Atlas a paint job and suspension, let's do the same for all the rivals":
      racing blue, white and gold slashes, number 2; lowered on low-profile slicks with red lines -- the Race Slicks he gives up) */
-  sprocket: { name: "Sprocket", race: 'cone-slalom', upgrade: 'slicks', loadout: { spoiler: true, print: 'rdSprocket', tyre: 'slick', tyreSize: 'low', wall: 'redline',
-    bodyTop: 0x1f4fa8, bodyRight: 0x1a4290, bodyLeft: 0x13316c, outline: 0x0b1a38, stripe: 0xf6f4ee, stripeDk: 0xd9d6cc, lidInner: 0x13316c, belly: 0x0b1a38,
-    wheelHubFace: 0xd9dde2, wheelHub: 0xd8a41a, flag: 0xd8a41a, flagPole: 0x16171b } },
+  sprocket: { name: "Sprocket", race: 'cone-slalom', upgrade: 'slicks', loadout: SK_SPROCKET, ride: 'sprocket' },   // (his ride, won off him: PINK SLIPS)
 };
 const RACE_UPGRADES = {
   slicks:     { name: "Race Slicks",         from: 'cone-slalom', blurb: "Hard turns at speed drift, anywhere in town." },
@@ -196965,7 +196979,7 @@ function csFinishTalk(scene, ow){
   const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
   const say = beaten ? "Ha! By " + by + ". I'll be at the top if you want another go."
             : over ? "You beat me, but the clock beat you. Again?"
-            : "Rats! By " + by + ". There go my tips for the week.";
+            : "Rats! By " + by + ". There go my tips, and my ride.";
   const at = () => RV ? { x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) - 95 } : null;
   hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: beaten ? "Next time!" : "Good race!", say, at,
     ok: () => { hospSayCard(null); CS.stage = 'done'; csCard(scn()); } });
@@ -197016,11 +197030,14 @@ function csCard(scene){
   const skin = tpSkinById('cone-dodger');
   const newSkin = won && skin && !tpProfile.owned.has('cone-dodger'), newSlicks = won && tpGrantUpgrade(RACE_RIVALS.sprocket.upgrade);   // (THE RACE KIT: the win fits his upgrade)
   /* THE PAINT STRAIGHT TO THE GARAGE (the race kit's RK9): owned on the win, the Slalom Master claimed for him on Reddit */
+  const newRide = won && !tpProfile.owned.has('sprocket');                        // (PINK SLIPS: his own ride too)
+  if(newRide){ tpProfile.owned.add('sprocket'); tpSaveProfile(); if(typeof tpRender === "function") tpRender(); }
   if(newSkin){ tpProfile.owned.add('cone-dodger'); tpSaveProfile(); if(typeof tpRender === "function") tpRender();
     if(IS_DEVVIT_BUILD) Promise.resolve(CS.rec).catch(() => {}).then(() => tpSubmitClaim('slalom-master')).catch(() => {});
-    msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Sprocket's tips, and the racer's paint. It's in your garage, under Skins."; }
-  if(newSlicks){ msg = newSkin ? "\u{1F3C6} " + skin.displayName.toUpperCase() + " + RACE SLICKS" : "\u{1F3C1} RACE SLICKS FITTED";
-    sub = "Slicks on: hard turns at speed drift anywhere now." + (newSkin ? " The paint's in your garage, under Skins." : ""); }
+    msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Sprocket's tips, his ride and the racer's paint. They're in your garage, under Skins."; }
+  else if(newRide){ msg = "\u{1F3C6} SPROCKET'S RIDE IS YOURS"; sub = "His tips, and his ride. It's in your garage, under Skins."; }
+  if(newSlicks){ msg = newSkin || newRide ? "\u{1F3C6} " + [newRide && "SPROCKET", newSkin && skin.displayName.toUpperCase()].filter(Boolean).join(" + ") + " + RACE SLICKS" : "\u{1F3C1} RACE SLICKS FITTED";
+    sub = "Slicks on: hard turns at speed drift anywhere now." + (newSkin || newRide ? " His ride" + (newSkin ? " and the paint are" : " is") + " in your garage, under Skins." : ""); }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'csCard';
@@ -197403,10 +197420,8 @@ const SCR_PLAN = { vMul: 1.8, runOut: 380, away: 520, startY: -1420, finY: -1470
   slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
   flagEvery: 900, flagOut: 18 };
 const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29000, y: -980, near: 170, leave: 320 },
-  loadout: { rig: 'monster', tyre: 'knobby', print: 'orAtlas', bodyTop: 0xeeebe3, bodyRight: 0xd2cec4, bodyLeft: 0xaeaa9f, outline: 0x2e2a22,   /* a trophy truck's white, so the mud shows */ stripe: 0x2b2e33, stripeDk: 0x1a1c20,
-             stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xaeaa9f, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
-             eye: 0xffe2a0, flag: 0xe8742a, flagPole: 0x2b2e33 } };
-RACE_RIVALS.atlas = { name: ATLAS.name, race: 'foothill-scramble', upgrade: 'suspension', loadout: ATLAS.loadout };
+  loadout: SK_ATLAS };                                           // (his ride, won off him: PINK SLIPS)
+RACE_RIVALS.atlas = { name: ATLAS.name, race: 'foothill-scramble', upgrade: 'suspension', loadout: ATLAS.loadout, ride: 'atlas' };
 const SCR = { stage: 'idle', el: 0, countT0: 0, boost: 0, climb: 1, ti: 0, rival: null, talk: false, hostSnooze: false, snooze: false, lastWon: false };
 let _fsPlan = null;
 /* THE RACE LINE: the trails it runs, joined, each corner rounded, sampled every 40 at the ground's height; each sample its distance
@@ -197644,7 +197659,7 @@ function fsFinishTalk(scene, ow){
   SCR.finTalk = true; SCR.finPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
   const RV = SCR.rival, beaten = !!(RV && RV.done && RV.t < SCR.total), over = SCR.total > fsPlan().par, gap = RV ? Math.abs(SCR.total - RV.t) : 0;
   const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
-  const say = beaten ? "Suspension wins the hills. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! Fit my suspension, you earned it.";
+  const say = beaten ? "Suspension wins the hills. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! My tips and my ride. Fair and square.";
   hospSayCard({ who: ATLAS.name + " · trail robot", btn: beaten ? "Next time!" : "Good race!", say,
     at: () => RV ? { x: RV.x, y: RV.y, z: sierraZ(RV.x, RV.y) - 95 } : null,
     ok: () => { hospSayCard(null); SCR.stage = 'done'; fsCard(scn()); } });
@@ -197662,8 +197677,22 @@ function fsCard(scene){
   let isBest = false;
   if(won){ try { isBest = !tpProfile.fsBestMs || total*1000 < tpProfile.fsBestMs; tpProfile.fsBestMs = Math.min(tpProfile.fsBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
     SCR.rec = tpCompleteMission('foothill-scramble', 1); } catch(_){} }       // (the Trail Boss trophy reads it)
+  /* ATLAS'S TIPS ON THE LINE (Sir, 2026-12-03: "they are racing for pink slips ... they should have tips on the line too"): beat him and
+     his week's tips are yours, as Sprocket's are (csCard): $3 + 75c a second under par, the day's high-water only (fsPaid), claimed on
+     the server (the slalom's claim, race 'scramble': its own day's tally and cap) */
+  let tipCents = 0, paidCents = 0;
+  if(won){ try {
+    tipCents = Math.min(6000, 300 + Math.round(Math.max(0, P.par - total)*75));
+    const day = clientTodayUTC();
+    if(!tpProfile.fsPaid || typeof tpProfile.fsPaid !== 'object') tpProfile.fsPaid = {};
+    const already = tpProfile.fsPaid[day] || 0;
+    paidCents = Math.max(0, tipCents - already); tpProfile.walletCents += paidCents; tpProfile.fsPaid[day] = Math.max(already, tipCents);
+    tpSaveProfile(); tpRender();
+    if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents: tipCents, race: 'scramble' }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => {});
+  } catch(_){} }
   let msg, sub;
-  if(won){ msg = "You beat " + ATLAS.name + "."; sub = RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s." : "Home well ahead."; }
+  if(won){ msg = "You beat " + ATLAS.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + ": his tips for the week are yours."; }
   else if(SCR.fail === 'beaten'){ msg = ATLAS.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
   else if(SCR.fail === 'left the course'){ msg = "Off the course."; sub = "Follow the orange flags."; }
   else if(SCR.fail === 'tipped over'){ msg = "Over you go."; sub = "Ease off on the way down."; }
@@ -197672,11 +197701,14 @@ function fsCard(scene){
   const newSkin = won && skin && !tpProfile.owned.has('trailblazer'), newSus = won && tpGrantUpgrade(RACE_RIVALS.atlas.upgrade);
   /* THE PAINT STRAIGHT TO THE GARAGE (Sir, 2026-12-03: "change the message to say it's in the garage"): owned on the win, as a mission's
      skins are (missionComplete) -- no stop at the Trophy Case -- and on Reddit the Trail Boss claimed for him (which grants it there) */
+  const newRide = won && !tpProfile.owned.has('atlas');                           // (PINK SLIPS: his own ride too)
+  if(newRide){ tpProfile.owned.add('atlas'); tpSaveProfile(); if(typeof tpRender === "function") tpRender(); }
   if(newSkin){ tpProfile.owned.add('trailblazer'); tpSaveProfile(); if(typeof tpRender === "function") tpRender();
     if(IS_DEVVIT_BUILD) Promise.resolve(SCR.rec).catch(() => {}).then(() => tpSubmitClaim('trail-boss')).catch(() => {});
-    msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "The trail racer's paint. It's in your garage, under Skins."; }
-  if(newSus){ msg = newSkin ? "\u{1F3C6} " + skin.displayName.toUpperCase() + " + OFF-ROAD SUSPENSION" : "\u{1F3C1} OFF-ROAD SUSPENSION FITTED";
-    sub = newSkin ? "The paint's in your garage, under Skins." : ""; }
+    msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Atlas's tips, his ride and the trail racer's paint. They're in your garage, under Skins."; }
+  else if(newRide){ msg = "\u{1F3C6} ATLAS'S RIDE IS YOURS"; sub = "His tips, and his ride. It's in your garage, under Skins."; }
+  if(newSus){ msg = newSkin || newRide ? "\u{1F3C6} " + [newRide && "ATLAS", newSkin && skin.displayName.toUpperCase()].filter(Boolean).join(" + ") + " + OFF-ROAD SUSPENSION" : "\u{1F3C1} OFF-ROAD SUSPENSION FITTED";
+    sub = newSkin || newRide ? "His tips are yours; his ride" + (newSkin ? " and the paint are" : " is") + " in your garage, under Skins." : "His tips are yours."; }
   const col = !won ? '#ff6b6b' : '#7fe08a';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'fsCard';
@@ -197689,7 +197721,7 @@ function fsCard(scene){
      </div>`}
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
        ${row('Foothill Scramble')}
-       ${row(`time&nbsp;<b style="color:#b5540e">${SCR.fail && SCR.fail !== 'ran out of time' && SCR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>`)}
+       ${row(`time&nbsp;<b style="color:#b5540e">${SCR.fail && SCR.fail !== 'ran out of time' && SCR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${ATLAS.name}'s tips&nbsp;<b style="color:#b5540e">${tpMoney(paidCents)}</b>` : ''))}
        ${RV ? row(`<span style="color:#6b6558;font-weight:600">${ATLAS.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the trails'}</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.fsBestMs/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
@@ -208643,6 +208675,10 @@ const TP_SKINS = [
     filter:"none", desc:"Shelter teal and a trail of paw prints, for walking Biscuit home to her family on adoption day." },
   { skinId:"trailblazer",    displayName:"Trailblazer",    unlockType:"achievement",  trophyId:"trail-boss",
     filter:"sepia(0.5) saturate(1.3) hue-rotate(20deg)", desc:"Beat Atlas over the foothill trails. Trail olive, an orange band and the dust still on it." },
+  { skinId:"sprocket",       displayName:"Sprocket",       unlockType:"achievement",  trophyId:"slalom-master",
+    filter:"hue-rotate(190deg) saturate(1.3)", desc:"Won off Sprocket down Sierra Vista: his own ride. Racing blue, white stripes, his 22 and the spoiler, on red-line slicks." },
+  { skinId:"atlas",          displayName:"Atlas",          unlockType:"achievement",  trophyId:"trail-boss",
+    filter:"grayscale(0.5) brightness(1.15)", desc:"Won off Atlas over the foothill trails: his own ride. Trophy-truck white, his 4, the mud and the big wheels." },
   { skinId:"costa-palma",    displayName:"Costa Palma",    unlockType:"achievement",  trophyId:"letters-on-hill",
     filter:"none", desc:"Hillside white over the terraces' tan and a sunset band, for flying the A back up the hill on the town's birthday." },
   { skinId:"engine-red",     displayName:"Engine Red",     unlockType:"achievement",  trophyId:"open-house",
@@ -209238,6 +209274,7 @@ function tpLoadProfile(){
        ({dateStr: cents}) behind the slalom tip's anti-farming rule. */
     slBestMs: (raw && raw.slBestMs) || 0,
     slPaid:   (raw && raw.slPaid)   || {},
+    fsPaid:   (raw && raw.fsPaid)   || {},                  // (the Scramble's: Atlas's tips, the same way)
     upgrades: (raw && Array.isArray(raw.upgrades)) ? raw.upgrades.filter(u => typeof u === "string") : [],   // the race kit's upgrades (RACE_UPGRADES)
     /* LADDER POSITION. Stored WITH the day it belongs to rather than as
        a bare number, because the reset is the whole point: a rung only
@@ -209332,6 +209369,7 @@ function tpSaveProfile(){
       hjBest: tpProfile.hjBest,
       slBestMs: tpProfile.slBestMs,      // slalom best — see tpLoadProfile note
       slPaid: tpProfile.slPaid,          // slalom daily payout high-water
+      fsPaid: tpProfile.fsPaid,          // the Scramble's (Atlas's tips)
       upgrades: tpProfile.upgrades || [],   // the race kit's upgrades he has won (RACE_UPGRADES)
       runDay: tpProfile.runDay,          // ladder position — see tpLoadProfile note
       runIndex: tpProfile.runIndex,

@@ -54,6 +54,9 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   'costa-palma': {priceCents: 0, unlockType: 'achievement'},
   /* the Foothill Scramble's reward (the Trail Boss trophy, 'trail-boss') */
   trailblazer: {priceCents: 0, unlockType: 'achievement'},
+  /* PINK SLIPS: the rivals' own rides, won with the races' trophies (alsoSkinIds) */
+  sprocket: {priceCents: 0, unlockType: 'achievement'},
+  atlas: {priceCents: 0, unlockType: 'achievement'},
   /* the robotaxi's own, a free one (game/index.html TP_SKINS 'yellow-cab', fleet: worn only as the robotaxi) */
   'yellow-cab': {priceCents: 0, unlockType: 'free'},
   'tokyo-taxi': {priceCents: 0, unlockType: 'free'},
@@ -264,6 +267,8 @@ export const TS_CLAIMABLE_TROPHIES: Record<
   string,
   {
     rewardSkinId: string
+    /** further skins the same claim grants (a race's rival's own ride) */
+    alsoSkinIds?: string[]
     check: (
       history: readonly TsHistoryEntry[],
       allTimeTotal: number,
@@ -285,11 +290,13 @@ export const TS_CLAIMABLE_TROPHIES: Record<
   },
   'slalom-master': {
     rewardSkinId: 'cone-dodger',
+    alsoSkinIds: ['sprocket'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'cone-slalom'),
   },
   /* the Foothill Scramble's trophy (Trail Boss), the same way */
   'trail-boss': {
     rewardSkinId: 'trailblazer',
+    alsoSkinIds: ['atlas'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'foothill-scramble'),
   },
   /* the heart run's trophy (Lifeline), on the same client-reported

@@ -379,8 +379,10 @@ export async function dbGetTpProfile(username: string): Promise<TpProfileRsp> {
  *  Sibling of tpMissionsKey and shares its lifetime reasoning: no TTL,
  *  because a year of daily fields is ~365 tiny entries -- not worth a
  *  dated-key TTL scheme like the daily boards use. */
-function tpSlalomTipKey(username: string): string {
-  return `tipsy:global:tpsltip:${username}`
+function tpSlalomTipKey(username: string, race = 'slalom'): string {
+  return race === 'scramble'
+    ? `tipsy:global:tpfstip:${username}`
+    : `tipsy:global:tpsltip:${username}`
 }
 
 /** Slalom tip claim: pays the improvement over the day's payout
@@ -403,13 +405,14 @@ export async function dbClaimSlalomTip(
   username: string,
   dateStr: string,
   claimCents: number,
+  race: 'slalom' | 'scramble' = 'slalom',
 ): Promise<{credited: number; walletCents: number}> {
   const raw =
     typeof claimCents === 'number' ? Math.floor(claimCents) : Number.NaN
   const claim = Number.isFinite(raw)
     ? Math.min(SLALOM_TIP_DAILY_MAX_CENTS, Math.max(0, raw))
     : 0
-  const key = tpSlalomTipKey(username)
+  const key = tpSlalomTipKey(username, race)
   const prev = parseInt((await redis.hGet(key, dateStr)) ?? '0', 10) || 0
   const credited = Math.max(0, claim - prev)
   if (credited > 0) await redis.hSet(key, {[dateStr]: String(claim)})
@@ -922,7 +925,9 @@ export async function dbClaimTrophyReward(
   if (!trophy.check(history, allTimeTotal, missions)) {
     return {ok: false, error: `${trophyId} not yet earned`}
   }
-  await redis.hSet(tpOwnedKey(username), {[trophy.rewardSkinId]: '1'})
+  const grant: Record<string, string> = {[trophy.rewardSkinId]: '1'}
+  for (const id of trophy.alsoSkinIds ?? []) grant[id] = '1'
+  await redis.hSet(tpOwnedKey(username), grant)
   return {
     ok: true,
     profile: await dbGetTpProfile(username),
