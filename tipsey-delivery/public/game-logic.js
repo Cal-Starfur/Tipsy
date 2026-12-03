@@ -189805,7 +189805,7 @@ const HULL_PRINTS = {
   orTrail: orPrint('orTrail', '1', [0x16171b, 0x2a2d33], [0xc8141a, 0xe8262a]),
   orAtlas: orPrint('orAtlas', '4', [0x16171b, 0x2a2d33], [0xd85a14, 0xf2741e]),
   /* SPROCKET'S OWN (Sir, 2026-12-03: "make Sprocket's design look different, it shouldn't be the same as the Atlas skin"): a GT racer's --
-     twin white stripes nose to tail over the lid, the deck and down his front and back, a gold pinstripe along each flank, and his 2 on a
+     twin white stripes nose to tail over the lid, the deck and down his front and back, a gold pinstripe along each flank, and his 22 on a
      square white plate mid-flank */
   rdSprocket: { id: 'rdSprocket', seed: 0x5b2, build(L){
     const WH = [0xd9d6cc, 0xf6f4ee], GD = [0xb8901a, 0xe0b42a], BK = [0x16171b, 0x2a2d33], hw = 4.6, gp = 1.4;
@@ -189816,7 +189816,7 @@ const HULL_PRINTS = {
     for(const k of [2, 6]){ const [a, b] = L.face(k), len = b - a, H = L.H, m = a + len/2;
       L.side.push({ c: GD, pts: _prRect(a, H*0.8, b, H*0.86) });
       const w = H*0.2; L.side.push({ c: BK, pts: _prRect(m - w - 0.8, H*0.5 - w - 0.8, m + w + 0.8, H*0.5 + w + 0.8) }, { c: WH, pts: _prRect(m - w, H*0.5 - w, m + w, H*0.5 + w) });
-      _prDigits(L, L.side, k, 0.5, H*0.5 - w*0.68, w*1.36, '2', BK, -1); }
+      _prDigits(L, L.side, k, 0.5, H*0.5 - w*0.62, w*1.24, '22', BK, -1); }   // (his 22, on the same plate: Sir, 2026-12-03)
   } },
   bgFlower: { id: 'bgFlower', seed: 0xf10, build(L){ const WH = [0xe8e8e0, 0xffffff], PK = [0xd83a8a, 0xff5ab0], YE = [0xd8a41a, 0xffe14a];
       const daisy = (arr, cx, cz, r, pc) => { for(let i = 0; i < 6; i++){ const q = i/6*Math.PI*2, o = []; for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; o.push([cx + Math.cos(q)*r*0.6 + Math.cos(t)*r*0.38, cz + Math.sin(q)*r*0.6 + Math.sin(t)*r*0.38]); } arr.push({ c: pc, pts: o }); }
