@@ -23402,7 +23402,7 @@ const PICKUP_WORKERS = new Map();
 function pickupWorker(shop){
   shop = shop || '';
   let W = PICKUP_WORKERS.get(shop);
-  if(W) return W;
+  if(W) return pickupWorkerCover(W);
   const pk = typeof POCKETS !== 'undefined' ? POCKETS.find(p => p.walkin && (walkinPlaceName(p) === shop || p.name === shop + ' Interior')) : null;
   const crew = pk ? WALKIN_STAFF.filter(s => s.room === pk.name && !walkinStaffGuest(s) && s.name) : [];
   const st = SHOP_STAFF[shop];
@@ -23417,7 +23417,25 @@ function pickupWorker(shop){
       W = { shop, name, staff: null, L }; }
   }
   PICKUP_WORKERS.set(shop, W);
-  return W;
+  return pickupWorkerCover(W);
+}
+/* WHEN THEIR WORKER IS AWAY (Sir, 2026-12-03: driving the humanoid at Brew & Bolt, Gideon must not appear twice): a staff member who is out of
+   the room just now (their own away(): Gideon while he is the player, or MINDING THE SHOP has him) does not bring the order out -- another of
+   the shop's named crew does, or its cover (PICKUP_STAFF_COVER: a name, the body off the roster, as a shop with no room) */
+const PICKUP_STAFF_COVER = { 'Brew & Bolt': 'Nell f' };
+function pickupWorkerCover(W){
+  const s = W.staff;
+  if(!s || typeof s.away !== 'function' || !s.away()) return W;
+  const key = W.shop + '|cover';
+  let C = PICKUP_WORKERS.get(key);
+  if(C) return C;
+  const o = WALKIN_STAFF.find(q => q.room === s.room && q !== s && q.name && !walkinStaffGuest(q) && !(typeof q.away === 'function' && q.away()));
+  if(o) return { shop: W.shop, name: o.name, staff: o, L: walkinStaffLook(o) };   // (not kept: whether they are in is asked each time)
+  const h = hashStr(W.shop + '|cover'), [name, sex] = (PICKUP_STAFF_COVER[W.shop] || PICKUP_STAFF_SPARE[h % PICKUP_STAFF_SPARE.length]).split(' ');
+  const L = streetLook((h ^ 0x77b1) >>> 0, { adult: true, aid: 'legs', sex }); L.uniform = L.uniform && L.uniform.aid ? { aid: L.uniform.aid } : null;
+  C = { shop: W.shop, name, staff: null, L, cover: true };
+  PICKUP_WORKERS.set(key, C);
+  return C;
 }
 /* THE WORKER SAYS SOMETHING (Sir, 2026-12-03: "let's have the person say something to tipsy. We want these people to be tied into the system for
    if he is doing good or bad"). One short line in a bubble over them as the bag goes in (npcSay: no card, play does not stop), by how he stands
