@@ -52,6 +52,8 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   'engine-red': {priceCents: 0, unlockType: 'achievement'},
   /* Letters on the Hill's reward (the Letters on the Hill trophy, 'letters-on-hill') */
   'costa-palma': {priceCents: 0, unlockType: 'achievement'},
+  /* the Foothill Scramble's reward (the Trail Boss trophy, 'trail-boss') */
+  trailblazer: {priceCents: 0, unlockType: 'achievement'},
   /* the robotaxi's own, a free one (game/index.html TP_SKINS 'yellow-cab', fleet: worn only as the robotaxi) */
   'yellow-cab': {priceCents: 0, unlockType: 'free'},
   'tokyo-taxi': {priceCents: 0, unlockType: 'free'},
@@ -123,6 +125,8 @@ export type TsMissionDef = {
 export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'jump-hydrant': {bestMax: 10, completeAt: 10},
   'cone-slalom': {bestMax: 1, completeAt: 1},
+  /* the Foothill Scramble: beat Atlas over the foothill trails, pass/fail */
+  'foothill-scramble': {bestMax: 1, completeAt: 1},
   /* the heart run at Marina General: pass/fail, reported once the donor
      heart is on the ER's mat */
   'heart-run': {bestMax: 1, completeAt: 1},
@@ -282,6 +286,11 @@ export const TS_CLAIMABLE_TROPHIES: Record<
   'slalom-master': {
     rewardSkinId: 'cone-dodger',
     check: (_h, _t, missions) => tsMissionComplete(missions, 'cone-slalom'),
+  },
+  /* the Foothill Scramble's trophy (Trail Boss), the same way */
+  'trail-boss': {
+    rewardSkinId: 'trailblazer',
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'foothill-scramble'),
   },
   /* the heart run's trophy (Lifeline), on the same client-reported
      completion as the two above */

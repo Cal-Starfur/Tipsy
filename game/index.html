@@ -192023,6 +192023,18 @@ const SK_FISHMONGER = {
    band round him as the engines carry, chrome hubs and a white pennant (no print: the colour is the thing) */
 /* COSTA PALMA -- LETTERS ON THE HILL's reward (the hill ranger's thanks): the hillside letters' white over the terraces'
    tan, a sunset-orange band, and the sunset print the Sunset Cruiser wears (HULL_PRINTS 'sunset': reused, not redrawn) */
+/* TRAILBLAZER (Sir, 2026-12-03: "I don't get a skin"): the Foothill Scramble's prize -- trail olive with Atlas's orange band and a
+   charcoal one, weathered as if it came down the hill in the dust */
+const SK_TRAILBLAZER = {
+  bodyTop:0x8a8f4e, bodyRight:0x6f7440, bodyLeft:0x535830, outline:0x1f2112,
+  stripe:0xe8742a, stripeDk:0xb55a1e,
+  stripe2:0x2b2e33, stripe2Dk:0x1a1c20,
+  lidInner:0x535830, belly:0x1f2112,
+  wheelHubFace:0x2b2e33, wheelHub:0xe8742a,
+  eye:0xffe2a0, eyeAlert:0xffffff,
+  flag:0xe8742a, flagPole:0x2b2e33,
+  print:'weathered'
+};
 const SK_COSTA_PALMA = {
   bodyTop:0xf7f6f0, bodyRight:0xc9bf94, bodyLeft:0xa89b7f, outline:0x3a3326,
   stripe:0xf08a3c, stripeDk:0xc46a26,
@@ -192706,6 +192718,7 @@ const SKIN_PALETTES = {
   "board-shorts":   SK_BOARDSHORTS,
   "engine-red":     SK_ENGINE_RED,
   "costa-palma":    SK_COSTA_PALMA,
+  "trailblazer":    SK_TRAILBLAZER,
   "tiger-shark":      SK_TIGER_SHARK,
   "invasion-stripes": SK_INVASION,
   "nose-art":         SK_NOSE_ART,
@@ -196151,6 +196164,7 @@ const RACE_UPGRADES = {
   drifttune:  { name: "Drift Tune",          from: 'rr-streets' },
   gps:        { name: "Smart GPS",           from: 'rr-duel' },
   champion:   { name: "Champion Tune",       from: 'rr-league' },
+  suspension: { name: "Off-Road Suspension", from: 'foothill-scramble', blurb: "Soaks up the trails: full speed up the climbs, smooth over the washboard, through the mud." },
 };
 function tpHasUpgrade(id){ return !!(typeof tpProfile !== "undefined" && tpProfile && Array.isArray(tpProfile.upgrades) && tpProfile.upgrades.includes(id)); }
 function tpGrantUpgrade(id){
@@ -197014,15 +197028,14 @@ const SCR_PLAN = { vMul: 1.8, away: 520, startY: -1420, finY: -1470, lane: 46, c
   slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
   flagEvery: 900, flagOut: 18 };
 const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29370, y: -1300, near: 170, leave: 320 },
-  loadout: { rig: 'tank', bodyTop: 0xc9a465, bodyRight: 0xa8864a, bodyLeft: 0x7d6233, outline: 0x2e2414, stripe: 0x2b2e33, stripeDk: 0x1a1c20,
+  loadout: { rig: 'monster', bodyTop: 0xc9a465, bodyRight: 0xa8864a, bodyLeft: 0x7d6233, outline: 0x2e2414, stripe: 0x2b2e33, stripeDk: 0x1a1c20,
              stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xc9a465, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
              eye: 0xffe2a0, flag: 0xe8742a, flagPole: 0x2b2e33 } };
-RACE_RIVALS.atlas = { name: ATLAS.name, race: 'foothill-scramble', upgrade: 'hillmotor', loadout: ATLAS.loadout };
-RACE_UPGRADES.hillmotor.from = 'foothill-scramble'; RACE_UPGRADES.hillmotor.blurb = "Climbs the foothill trails at full speed.";
+RACE_RIVALS.atlas = { name: ATLAS.name, race: 'foothill-scramble', upgrade: 'suspension', loadout: ATLAS.loadout };
 const SCR = { stage: 'idle', el: 0, countT0: 0, boost: 0, climb: 1, ti: 0, rival: null, talk: false, hostSnooze: false, snooze: false, lastWon: false };
 let _fsPlan = null;
 /* THE RACE LINE: the trails it runs, joined, each corner rounded, sampled every 40 at the ground's height; each sample its distance
-   along (s), its heading, its grade and Atlas's pace there (slower round the bends, his treads steady up the climbs) */
+   along (s), its heading, its grade and Atlas's pace there (slower round the bends, his suspension steady up the climbs) */
 function fsPlan(){
   if(_fsPlan) return _fsPlan;
   const F = FH_TRAIL, step = 300, Y = fhShelfY;
@@ -197083,9 +197096,9 @@ function fsPhys(ow){
   if(ow.on && !ow.fly && ow.py < -1500 && fhTrailSurface(ow.px, ow.py)){
     const gr = Math.abs(ow.vel) > 0.02 ? fhGrade(ow.px, ow.py, ow.vel < 0 ? ow.yaw + Math.PI : ow.yaw) : 0;
     fhCarve(ow, Math.min(scn()._frameDt || 16, 40));
-    if(gr > 0.03) want = tpHasUpgrade('hillmotor') ? Math.max(C.minM, 1 - gr*C.kM) : Math.max(C.min, 1 - gr*C.k);
+    if(gr > 0.03) want = tpHasUpgrade('suspension') ? Math.max(C.minM, 1 - gr*C.kM) : Math.max(C.min, 1 - gr*C.k);
     const mud = (ow.jumpZ || 0) < 2 ? fhMudAt(ow.px, ow.py) : 0;                // (in the mud: bogged down, FH_DIRT)
-    if(mud) want *= 1 - (1 - FH_DIRT.mud.slow)*Math.min(1, mud*1.5);
+    if(mud) want *= 1 - (1 - FH_DIRT.mud.slow)*(tpHasUpgrade('suspension') ? 0.35 : 1)*Math.min(1, mud*1.5);
   }
   SCR.climb += (want - SCR.climb)*(want < SCR.climb ? 0.06 : 0.03);
   if(!live && SCR.climb > 0.995){ SCR.climb = 1; return null; }
@@ -197219,6 +197232,8 @@ function fsFinishBegin(scene, now){
                 c: cols[i % cols.length], a: Math.random()*6.3, w: 3 + Math.random()*3, life: 3.5 + Math.random()*1.5 }); }
   SCR.conf = conf;
   const RV = SCR.rival, won = !(RV && RV.done && RV.t < SCR.total);
+  /* THE WINNER'S PAINT, as the Cone Slalom's: Trailblazer shown on him for the finish and the card (a preview, put back on Race again or Done) */
+  if(won && SCR.total <= fsPlan().par && typeof tpApplySkin === "function"){ tpSkinPreview = true; tpApplySkin('trailblazer'); }
   if(typeof sfxVanHorn === "function") sfxVanHorn();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
   csSay(won ? "Home first! " + csTimeText(SCR.total) : "Home. " + csTimeText(SCR.total));
@@ -197241,7 +197256,7 @@ function fsFinishTalk(scene, ow){
   SCR.finTalk = true; SCR.finPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
   const RV = SCR.rival, beaten = !!(RV && RV.done && RV.t < SCR.total), over = SCR.total > fsPlan().par, gap = RV ? Math.abs(SCR.total - RV.t) : 0;
   const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
-  const say = beaten ? "Treads win the hills. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! Take the motor, you earned it.";
+  const say = beaten ? "Suspension wins the hills. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! Fit my suspension, you earned it.";
   hospSayCard({ who: ATLAS.name + " · trail robot", btn: beaten ? "Next time!" : "Good race!", say,
     at: () => RV ? { x: RV.x, y: RV.y, z: sierraZ(RV.x, RV.y) - 95 } : null,
     ok: () => { hospSayCard(null); SCR.stage = 'done'; fsCard(scn()); } });
@@ -197257,15 +197272,19 @@ function fsCard(scene){
   const total = SCR.total, won = !SCR.fail && total <= P.par;
   SCR.lastWon = won;
   let isBest = false;
-  if(won){ try { isBest = !tpProfile.fsBestMs || total*1000 < tpProfile.fsBestMs; tpProfile.fsBestMs = Math.min(tpProfile.fsBestMs || 1e12, Math.round(total*1000)); tpSaveProfile(); } catch(_){} }
+  if(won){ try { isBest = !tpProfile.fsBestMs || total*1000 < tpProfile.fsBestMs; tpProfile.fsBestMs = Math.min(tpProfile.fsBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
+    tpCompleteMission('foothill-scramble', 1); } catch(_){} }                   // (the Trail Boss trophy reads it: Trailblazer, claimed in the Trophy Case)
   let msg, sub;
   if(won){ msg = "You beat " + ATLAS.name + "."; sub = RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s." : "Home well ahead."; }
   else if(SCR.fail === 'beaten'){ msg = ATLAS.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
   else if(SCR.fail === 'left the course'){ msg = "Off the course."; sub = "Follow the orange flags."; }
   else if(SCR.fail === 'tipped over'){ msg = "Over you go."; sub = "Ease off on the way down."; }
   else { msg = "Out of time."; sub = "Par is " + P.par + "s."; }
-  const newMotor = won && tpGrantUpgrade(RACE_RIVALS.atlas.upgrade);
-  if(newMotor){ msg = "\u{1F3C1} HILL MOTOR FITTED"; sub = "Full speed up the trails from now on."; }
+  const skin = tpSkinById('trailblazer');
+  const newSkin = won && skin && !tpProfile.owned.has('trailblazer'), newSus = won && tpGrantUpgrade(RACE_RIVALS.atlas.upgrade);
+  if(newSkin){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "The trail racer's paint. Claim it in your Trophy Case."; }
+  if(newSus){ msg = newSkin ? "\u{1F3C6} " + skin.displayName.toUpperCase() + " + OFF-ROAD SUSPENSION" : "\u{1F3C1} OFF-ROAD SUSPENSION FITTED";
+    sub = "Full speed up the climbs, smooth over the washboard, through the mud." + (newSkin ? " Claim the paint in your Trophy Case." : ""); }
   const col = !won ? '#ff6b6b' : '#7fe08a';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'fsCard';
@@ -197285,10 +197304,11 @@ function fsCard(scene){
      </div>`;
   document.body.appendChild(card);
   document.body.classList.add('slFailUp');
-  document.getElementById('fsAgain').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); SCR.stage = 'idle'; fsStart(sc); };
+  document.getElementById('fsAgain').onclick = () => { card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); SCR.stage = 'idle'; fsStart(sc); };
   document.getElementById('fsDone').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); fsQuit(scn()); };
 }
 function fsQuit(scene){
+  csSkinBack();
   SCR.stage = 'idle'; SCR.rival = null; SCR.conf = null; SCR.goT = 0;
   csCountEl(false); fsTimerTick(); hjChrome(false);
   document.getElementById('fsCard')?.remove(); document.body.classList.remove('slFailUp');
@@ -202670,10 +202690,10 @@ function fhWashAt(x, y){
 function fhWashTick(scene, ow, dt){
   const W = FH_DIRT.wash, A = (ow.jumpZ || 0) < 1 && !ow.jump ? fhWashAt(ow.px, ow.py) : null, f = Math.min(1, Math.abs(ow.vel)/OW_D.vMax);
   if(!A || f < 0.05){ ow._washK = null; return; }
-  const k = Math.floor(A.u/W.gap);
-  ow.dropZ = (ow.dropZ || 0) + W.z*(0.4 + f)*Math.abs(Math.sin(Math.PI*A.ph));
-  ow.padJitter = (ow.padJitter || 0) + (Math.random() - 0.5)*W.roll*(0.4 + f);
-  ow.vel *= 1 - W.scrub*dt*f;
+  const k = Math.floor(A.u/W.gap), sus = tpHasUpgrade('suspension') ? 0.3 : 1;   // (the Off-Road Suspension soaks most of it up)
+  ow.dropZ = (ow.dropZ || 0) + W.z*sus*(0.4 + f)*Math.abs(Math.sin(Math.PI*A.ph));
+  ow.padJitter = (ow.padJitter || 0) + (Math.random() - 0.5)*W.roll*sus*(0.4 + f);
+  if(sus === 1) ow.vel *= 1 - W.scrub*dt*f;
   if(ow._washK !== k){ if(ow._washK != null && (k & 1) && typeof sfxThump === "function") sfxThump(0.05 + 0.07*f); ow._washK = k; }
 }
 /* the ridges in the ground pass (fhGround): each a shadowed trough and a pale crest across the dirt */
@@ -208152,6 +208172,8 @@ const TP_SKINS = [
     filter:"none", desc:"Porch-light cream and a friendly blue with hearts on the band, for making six friends in town." },
   { skinId:"pawprint",       displayName:"Paw Print",      unlockType:"achievement",  trophyId:"adoption-day",
     filter:"none", desc:"Shelter teal and a trail of paw prints, for walking Biscuit home to her family on adoption day." },
+  { skinId:"trailblazer",    displayName:"Trailblazer",    unlockType:"achievement",  trophyId:"trail-boss",
+    filter:"sepia(0.5) saturate(1.3) hue-rotate(20deg)", desc:"Beat Atlas over the foothill trails. Trail olive, an orange band and the dust still on it." },
   { skinId:"costa-palma",    displayName:"Costa Palma",    unlockType:"achievement",  trophyId:"letters-on-hill",
     filter:"none", desc:"Hillside white over the terraces' tan and a sunset band, for flying the A back up the hill on the town's birthday." },
   { skinId:"engine-red",     displayName:"Engine Red",     unlockType:"achievement",  trophyId:"open-house",
@@ -208333,6 +208355,8 @@ const TP_TROPHIES = [
      server-kept completion ('the-getaway') */
   { id:"wheels-up", name:"Wheels Up", desc:"Get the Holloways' passports from Sun Deck Motor Lodge to the terminal before check-in closes.", tier:"silver", reward:"just-married",
     progress:(h,t,missions)=>({current: (missions && missions.has("the-getaway")) ? 1 : 0, target:1}) },
+  { id:"trail-boss", name:"Trail Boss", desc:"Beat Atlas over the foothill trails in the Foothill Scramble.", tier:"silver", reward:"trailblazer",
+    progress:(h,t,missions)=>({current: (missions && missions.has("foothill-scramble")) ? 1 : 0, target:1}) },
   { id:"letters-on-hill", name:"Letters on the Hill", desc:"Fly the new A up the hill on the Fleet's heavy-lift drone and see COSTA PALMA lit for the town's birthday.", tier:"silver", reward:"costa-palma",
     progress:(h,t,missions)=>({current: (missions && missions.has("letters-on-hill")) ? 1 : 0, target:1}) },
   { id:"open-house", name:"Open House", desc:"Bring your Fire helmet to the training yard, run the hose drill against the clock, and see a junior firefighter crowned.", tier:"silver", reward:"engine-red",

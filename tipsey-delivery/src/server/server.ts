@@ -604,6 +604,7 @@ const SKIN_LABELS: {[skinId: string]: string} = {
   'gold-rush': 'Gold Rush',
   'fire-chief': 'Fire Chief',
   'cone-dodger': 'Downhill Racer',
+  trailblazer: 'Trailblazer',
   'porch-pirate': 'Porch Pirate',
   medic: 'Medic',
   neighbourly: 'Neighbourly',
@@ -616,6 +617,7 @@ const SKIN_LABELS: {[skinId: string]: string} = {
 const MISSION_LABELS: {[missionId: string]: string} = {
   'jump-hydrant': 'Hydrant Challenge',
   'cone-slalom': 'Cone Slalom Challenge',
+  'foothill-scramble': 'Foothill Scramble',
   'heart-run': 'Heart Run',
   'cake-run': 'The Cake Run',
   'mall-password': "Gus's Anniversary",
