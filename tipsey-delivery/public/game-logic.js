@@ -194571,7 +194571,7 @@ function driftFxQueue(scene, vq){
       g.fillStyle(p.dust ? D.dust : 0xd9d9d4, a); g.fillCircle(q.x, q.y, p.r*scene.K); g.fillStyle(p.dust ? D.dustHi : 0xf4f4f0, a*0.7); g.fillCircle(q.x - p.r*0.25*scene.K, q.y - p.r*0.25*scene.K, p.r*0.55*scene.K); } }); }
   /* the mud's spray: dark brown flecks */
   for(const p of F.spray){ if(p.life <= 0) continue;
-    vq.push({ depth: p.x + p.y + 1, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z); g.fillStyle(D.spray, Math.min(1, p.life*2)); g.fillCircle(q.x, q.y, p.r*scene.K); } }); }
+    vq.push({ depth: p.x + p.y + 1, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z); g.fillStyle(p.col || D.spray, Math.min(1, p.life*2)); g.fillCircle(q.x, q.y, p.r*scene.K); } }); }   // (p.col: a bump's sparks, RACE_BUMP)
   /* the marks: flat on the road, each keyed at its nearest end so all that stands on it draws after */
   for(const m of F.skid){ if(m.life <= 0) continue;
     vq.push({ depth: Math.min(m.x0 + m.y0, m.x1 + m.y1) - 2, fn: g => {
@@ -194854,6 +194854,61 @@ function csRivalReset(){
   CS.rival = { plan, s: 0, i: 0, done: false, t: 0, wp: 0, q, boost: 0 };
   const p = csRivalAt(0); Object.assign(CS.rival, { x: p.x, y: p.y, th: p.th, z: 0 });
 }
+/* RUBBING IS RACING (Sir, 2026-12-03: "when I make contact with the other robot and vice versa should bump each other"): Tipsey and his
+   rival are two bodies. Where they meet each is pushed out of the other by its share, and a hit (their closing speed along the line
+   between them, whoever hit whom) knocks both apart -- Tipsey a shove off the rival and a twitch of his nose, a share of his pace gone;
+   the rival thrown off his line (a sprung offset that settles back into his lane), a wobble of his nose, a hop, and slowed a moment --
+   with a thump as hard as the hit, a burst of dust (on the trails) or grey grit (on the paving) and sparks where they met, and now and
+   then a word from him. Each frame from the rival's tick, after his place on the line is worked out (R.x, R.y are moved by his offset) */
+const RACE_BUMP = { share: 0.55, minC: 0.02, cool: 300, ref: 0.32, knockT: 0.12, knockS: 0.34, rivT: 0.1, rivS: 0.3, keep: 0.28, yaw: 0.28, spring: 0.00004, damp: 0.012, maxOff: 80,
+  slowMs: 900, slow: 0.4, wobMs: 700, wob: 0.32, hop: 16,
+  lines: ["Hey! Eyes on the road!", "Rubbing's racing!", "Watch the paint!", "Oof! That's how it is?", "Back in your lane!", "Nice try!"] };
+function raceBump(scene, ow, R, Rad, el, dtMs, name){
+  const B = RACE_BUMP, dt = Math.max(1, dtMs), now = el*1000;
+  const bo = R.bo || (R.bo = { x: 0, y: 0, vx: 0, vy: 0 });
+  /* the rival's knock: a spring back to his line */
+  bo.vx += (-B.spring*bo.x - B.damp*bo.vx)*dt; bo.vy += (-B.spring*bo.y - B.damp*bo.vy)*dt;
+  bo.x += bo.vx*dt; bo.y += bo.vy*dt;
+  const bl = Math.hypot(bo.x, bo.y); if(bl > B.maxOff){ bo.x *= B.maxOff/bl; bo.y *= B.maxOff/bl; }
+  R.x += bo.x; R.y += bo.y;
+  const wu = R.wobT != null ? (now - R.wobT)/B.wobMs : 1;
+  R.thOff = wu < 1 ? B.wob*R.wobS*Math.sin(wu*Math.PI*3)*(1 - wu) : 0;
+  R.hopZ = wu < 1 ? B.hop*R.wobS*Math.sin(Math.min(1, wu*2)*Math.PI) : 0;
+  /* Tipsey's knock: a shove that dies away */
+  const k = ow._bk; if(k){ ow.px += k.vx*dt; ow.py += k.vy*dt; scene.botX = ow.px; scene.botY = ow.py; const f = Math.exp(-dt/140); k.vx *= f; k.vy *= f; if(Math.hypot(k.vx, k.vy) < 0.004) ow._bk = null; }
+  /* their speeds from where each was last frame */
+  const tp = R._tp, rp = R._rp, tvx = tp ? (ow.px - tp[0])/dt : 0, tvy = tp ? (ow.py - tp[1])/dt : 0, rvx = rp ? (R.x - rp[0])/dt : 0, rvy = rp ? (R.y - rp[1])/dt : 0;
+  const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
+  if(d < Rad && d > 0.01 && (ow.jumpZ || 0) < 30 && (R.z || 0) < 30){
+    const nx = dx/d, ny = dy/d, ov = Rad - d;
+    ow.px += nx*ov*B.share; ow.py += ny*ov*B.share; scene.botX = ow.px; scene.botY = ow.py;
+    bo.x -= nx*ov*(1 - B.share); bo.y -= ny*ov*(1 - B.share); R.x -= nx*ov*(1 - B.share); R.y -= ny*ov*(1 - B.share);
+    const c = -((tvx - rvx)*nx + (tvy - rvy)*ny);                              // (closing speed, units a ms)
+    if(c > B.minC && !(R.bumpT2 > now - B.cool)){
+      R.bumpT2 = now; const sK = Math.min(1, c/B.ref);
+      ow._bk = { vx: nx*(B.knockT + B.knockS*sK)*0.6, vy: ny*(B.knockT + B.knockS*sK)*0.6 };
+      bo.vx -= nx*(B.rivT + B.rivS*sK); bo.vy -= ny*(B.rivT + B.rivS*sK);
+      ow.vel *= 1 - B.keep*sK;
+      const side = Math.sign(Math.cos(ow.yaw)*ny - Math.sin(ow.yaw)*nx) || 1;   // (his nose twitched away from the side he was hit on)
+      ow.yaw = owWrapAngle(ow.yaw + side*B.yaw*sK);
+      R.slowT = now; R.slowS = sK; R.wobT = now; R.wobS = 0.4 + 0.6*sK;
+      if(typeof sfxThump === "function") sfxThump(0.3 + 0.6*sK);
+      raceBumpFx(ow.px - nx*Rad/2, ow.py - ny*Rad/2, nx, ny, sK);
+      if(sK > 0.25 && !(R.talkT > now - 8000) && Math.random() < 0.65){ R.talkT = now; csSay(name + ": " + B.lines[Math.floor(Math.random()*B.lines.length)]); }
+    }
+  }
+  R._tp = [ow.px, ow.py]; R._rp = [R.x, R.y];
+}
+/* how much the rival is slowed by a knock just now (1: not at all) */
+function raceBumpSlow(R, el){ const u = R.slowT != null ? (el*1000 - R.slowT)/RACE_BUMP.slowMs : 1; return u < 1 ? 1 - RACE_BUMP.slow*R.slowS*(1 - u) : 1; }
+/* the burst where they met: dust or grit, and sparks flung out along the hit (DRIFT_FX's puffs and flecks) */
+function raceBumpFx(x, y, nx, ny, sK){
+  const F = DRIFT_FX, off = WORLDGEN_COAST && y < -1500 && typeof fhTrailSurface === "function" && !!fhTrailSurface(x, y);
+  for(let i = 0; i < 5 + Math.round(5*sK); i++){ const a = Math.random()*Math.PI*2, r = 6 + Math.random()*14;
+    F.smoke.push({ x: x + Math.cos(a)*r, y: y + Math.sin(a)*r, z: 6 + Math.random()*10, r: 6 + Math.random()*5, life: 0.8, l0: 0.8, dust: off }); }
+  for(let i = 0; i < 6 + Math.round(8*sK); i++){ const a = Math.atan2(ny, nx) + Math.PI/2*(Math.random() < 0.5 ? 1 : -1) + (Math.random() - 0.5)*1.2, sp = 90 + Math.random()*180*(0.5 + sK);
+    F.spray.push({ x, y, z: 16 + Math.random()*10, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, vz: 60 + Math.random()*120, r: 1.2 + Math.random()*1.2, life: 0.45, col: Math.random() < 0.5 ? 0xffd25a : 0xfff2b0, glow: true }); }
+}
 function csRivalTick(scene, ow, dt){
   const R = CS.rival; if(!R || R.done) return;
   /* NOT A PERFECT LINE (Sir, 2026-12-01: "the robot im racing keeps the perfect line and it doesn't seem natural at all"): his
@@ -194869,6 +194924,7 @@ function csRivalTick(scene, ow, dt){
   const sc = typeof scn === "function" ? scn() : null, gap = sc ? csProgress(R.x, R.y) - csProgress(sc.botX, sc.botY) : 0;
   k *= gap > 400 ? 0.82 : gap < -900 ? 1.04 : 1;                                // (well ahead he eases right off; behind, only a little push)
   k *= R.hurry || 1;                                                            // (after he has crossed and Sprocket has not: hurried along -- csFinishTick)
+  k *= raceBumpSlow(R, CS.el);                                                 // (knocked just now: RACE_BUMP)
   const gr = typeof sierraSlope === "function" ? sierraSlope(R.x, R.y, R.th) : 0;   // (+ uphill along his way)
   R.boost += ((gr < -0.02 ? 0.6*Math.min(CS_PLAN.slope.max, -gr*CS_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(gr < -0.02 ? 1.6 : 0.35));
   const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + CS.el/1.4);                 // (off the line it picks up as he does)
@@ -194879,12 +194935,8 @@ function csRivalTick(scene, ow, dt){
   if(mis > 0.6 && CS.cones) for(const c of CS.cones){ if(!c.gate || c.hit || !Q.clip.has(c.gate.u + "|" + c.gate.leg)) continue;
     if(Math.hypot(c.x - R.x, c.y - R.y) < 50){ c.hit = { t0: scene.time.now, k: 0, psi: R.th, slide: 30, rest: false, side: 1 }; if(typeof sfxThump === "function") sfxThump(0.2); } }
   if(R.s >= R.plan[R.plan.length - 1].s - 200){ R.done = true; R.t = CS.el; csSay(CS_RIVAL.name + " is over the line! " + csTimeText(R.t)); }
-  /* solid to him: shoved off it, a touch slower */
-  const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
-  if(d < CS_RIVAL.R && d > 0.01 && (ow.jumpZ || 0) < 30 && R.z < 30){
-    const k = CS_RIVAL.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.9;
-    if(!R.bumpT || CS.el - R.bumpT > 1.2){ R.bumpT = CS.el; if(typeof sfxThump === "function") sfxThump(0.25); }
-  }
+  /* solid to him, and a bump knocks them both (RACE_BUMP) */
+  raceBump(scene, ow, R, CS_RIVAL.R, CS.el, dt, CS_RIVAL.name);
 }
 /* how far down the course a point is (the legs' lengths before its own, and its way along that one): who leads */
 function csProgress(x, y){
@@ -195087,8 +195139,8 @@ function csQueue(scene, vq){
   /* the rival: live (it moves), at its own place and its own height */
   const RV = CS.rival;
   if(RV && scene.visProp("cone", RV.x, RV.y, csZ(RV.x, RV.y))){
-    const fwd = { x: Math.cos(RV.th), y: Math.sin(RV.th) }, moving = ((CS.stage === 'live' || CS.stage === 'finish') && !RV.done) || !!RV.moving;
-    vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z, fwd, side: { x: -fwd.y, y: fwd.x },
+    const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((CS.stage === 'live' || CS.stage === 'finish') && !RV.done) || !!RV.moving;   // (thOff, hopZ: a bump's wobble and hop, RACE_BUMP)
+    vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z + (RV.hopZ || 0), fwd, side: { x: -fwd.y, y: fwd.x },
       ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) });
   }
   csQueueFinish(scene, vq);
@@ -195544,6 +195596,7 @@ function fsRivalTick(scene, ow, dt){
   const gap = R.s - (SCR.myS || 0);
   k *= gap > 500 ? 0.84 : gap < -1100 ? 1.05 : 1;
   k *= R.hurry || 1;
+  k *= raceBumpSlow(R, SCR.el);                                                // (knocked just now: RACE_BUMP)
   R.boost += ((p0.gr < -0.03 ? 0.5*Math.min(SCR_PLAN.slope.max, -p0.gr*SCR_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(p0.gr < -0.03 ? 1.6 : 0.35));
   const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + SCR.el/1.4)*(R.mud ? FH_DIRT.mud.atlas : 1);
   R.s += v*dt/1000;
@@ -195553,11 +195606,7 @@ function fsRivalTick(scene, ow, dt){
   R.i = p.i; R.x = p.x + p.nx*off; R.y = p.y + p.ny*off; R.th = p.th;
   { const wa = fhWashAt(R.x, R.y); R.z = fhRivalJumpZ(R.x, R.y, v) + (wa ? FH_DIRT.wash.atlasZ*Math.abs(Math.sin(Math.PI*wa.ph)) : 0); } R.mud = fhMudAt(R.x, R.y);                    // (over the dirt mounds, through the mud: FH_DIRT)
   if(R.s >= P.fin.s){ R.done = true; R.t = SCR.el; csSay(ATLAS.name + " is home! " + csTimeText(R.t)); }
-  const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
-  if(d < ATLAS.R && d > 0.01 && (ow.jumpZ || 0) < 30){
-    const kk = ATLAS.R - d; ow.px += dx/d*kk; ow.py += dy/d*kk; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.9;
-    if(!R.bumpT || SCR.el - R.bumpT > 1.2){ R.bumpT = SCR.el; if(typeof sfxThump === "function") sfxThump(0.25); }
-  }
+  raceBump(scene, ow, R, ATLAS.R, SCR.el, dt, ATLAS.name);                    // (solid to him, and a bump knocks them both: RACE_BUMP)
 }
 /* every frame, after owStep */
 function fsTick(scene, ow){
@@ -195842,9 +195891,9 @@ function fsQueue(scene, vq){
   }
   /* Atlas: live (he moves), at his place and the ground's height */
   const RV = SCR.rival;
-  if(RV){ const z = sierraZ(RV.x, RV.y) + (RV.z || 0);
+  if(RV){ const z = sierraZ(RV.x, RV.y) + (RV.z || 0) + (RV.hopZ || 0);   // (thOff, hopZ: a bump's wobble and hop, RACE_BUMP)
     if(scene.visProp("cone", RV.x, RV.y, z)){
-      const fwd = { x: Math.cos(RV.th), y: Math.sin(RV.th) }, moving = ((SCR.stage === 'live' || SCR.stage === 'finish') && !RV.done) || !!RV.moving;
+      const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((SCR.stage === 'live' || SCR.stage === 'finish') && !RV.done) || !!RV.moving;
       vq.push({ depth: RV.x + RV.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
         ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) }); } }
 }
