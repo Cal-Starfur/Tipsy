@@ -197480,7 +197480,7 @@ function fsCard(scene){
   const newSkin = won && skin && !tpProfile.owned.has('trailblazer'), newSus = won && tpGrantUpgrade(RACE_RIVALS.atlas.upgrade);
   if(newSkin){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "The trail racer's paint. Claim it in your Trophy Case."; }
   if(newSus){ msg = newSkin ? "\u{1F3C6} " + skin.displayName.toUpperCase() + " + OFF-ROAD SUSPENSION" : "\u{1F3C1} OFF-ROAD SUSPENSION FITTED";
-    sub = "Full speed up the climbs, smooth over the washboard, through the mud." + (newSkin ? " Claim the paint in your Trophy Case." : ""); }
+    sub = newSkin ? "Claim the paint in your Trophy Case." : ""; }
   const col = !won ? '#ff6b6b' : '#7fe08a';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'fsCard';
@@ -197488,10 +197488,9 @@ function fsCard(scene){
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
      <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px)">${sub}</p>
-     <div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
-       <button id="fsAgain" class="slRetryBtn" style="position:static;transform:none">${won ? 'Race again' : 'Retry'}</button>
-       <button id="fsDone" class="slRetryBtn" style="position:static;transform:none;background:#f0ece0;color:#2e3138;box-shadow:0 4px 0 #b9b3a3">Done</button>
-     </div>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="fsAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>`}
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
        ${row('Foothill Scramble')}
        ${row(`time&nbsp;<b style="color:#b5540e">${SCR.fail && SCR.fail !== 'ran out of time' && SCR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>`)}
@@ -197500,8 +197499,13 @@ function fsCard(scene){
      </div>`;
   document.body.appendChild(card);
   document.body.classList.add('slFailUp');
-  document.getElementById('fsAgain').onclick = () => { card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); SCR.stage = 'idle'; fsStart(sc); };
-  document.getElementById('fsDone').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); fsQuit(scn()); };
+  /* NO RACE AGAIN, NO DONE (Sir, 2026-12-03: "it should be there without the race again or done. We should only get try again from
+     losing"): a win's result stays up a few seconds and goes (or a tap puts it away); a loss offers Try again, and a tap anywhere
+     else puts it away */
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); fsQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'fsAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('fsAgain').onclick = () => { gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); SCR.stage = 'idle'; fsStart(sc); };
 }
 function fsQuit(scene){
   csSkinBack();
