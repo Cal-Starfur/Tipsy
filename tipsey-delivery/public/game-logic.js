@@ -195227,13 +195227,27 @@ function csKerbBump(scene, ow, W, up){
   if(typeof sfxThump === "function") sfxThump(0.25 + 0.35*v01);
 }
 let _csBaleIdx = null;
+/* A BALE'S OWN FOOTPRINT (Sir, 2026-12-03: "I get stuck in the hay"): the bale as it lies now -- its length along its line (a0, or the
+   slalom's along), turned by its knock (rot), where its slide has put it (ox, oy) -- never the box round where it first stood (on a slanted
+   trail that box reaches well past the bale, and a turned bale's corners leave it). And a bale he is already inside never holds him: a
+   bale slid into him, or one he was pushed against, lets him drive out of it */
+function baleOver(b, x, y, R){
+  const a = (b.a0 != null ? b.a0 : b.along === 'y' ? Math.PI/2 : 0) + (b.rot || 0), c = Math.cos(a), s = Math.sin(a);
+  const dx = x - (b.cx + b.ox), dy = y - (b.cy + b.oy);
+  return Math.abs(dx*c + dy*s) < CS_BALE.len/2 + R && Math.abs(-dx*s + dy*c) < CS_BALE.dep/2 + R;
+}
+function baleHolds(b, x, y, R){
+  if(!baleOver(b, x, y, R)) return false;
+  const sc = typeof scn === "function" ? scn() : null, ow = sc && sc.ow;
+  return !(ow && baleOver(b, ow.px, ow.py, R*0.9));
+}
 function csBaleBlocks(x, y, R){
   if(!csShown() || !CS.cones) return false;
   if(!_csBaleIdx){ _csBaleIdx = new Map();
     for(const b of csBales()) for(let i = Math.floor((b.x0 - 400)/400); i <= Math.floor((b.x1 + 400)/400); i++) for(let j = Math.floor((b.y0 - 400)/400); j <= Math.floor((b.y1 + 400)/400); j++){
       const k = i + "," + j; if(!_csBaleIdx.has(k)) _csBaleIdx.set(k, []); _csBaleIdx.get(k).push(b); } }
   const L = _csBaleIdx.get(Math.floor(x/400) + "," + Math.floor(y/400));
-  if(L) for(const b of L) if(x > b.x0 + b.ox - R && x < b.x1 + b.ox + R && y > b.y0 + b.oy - R && y < b.y1 + b.oy + R){ CS.baleTouch = b; return true; }
+  if(L) for(const b of L) if(baleHolds(b, x, y, R)){ CS.baleTouch = b; return true; }
   return false;
 }
 /* A BALE HIT MOVES (Sir, 2026-12-02: "if you hit the hay it needs a collision it should move"): the one he runs into is shoved the
@@ -195698,7 +195712,7 @@ function fsBaleBlocks(x, y, R){
     for(const b of fsBales()) for(let i = Math.floor((b.x0 - 400)/400); i <= Math.floor((b.x1 + 400)/400); i++) for(let j = Math.floor((b.y0 - 400)/400); j <= Math.floor((b.y1 + 400)/400); j++){
       const k = i + "," + j; if(!_fsBaleIdx.has(k)) _fsBaleIdx.set(k, []); _fsBaleIdx.get(k).push(b); } }
   const L = _fsBaleIdx.get(Math.floor(x/400) + "," + Math.floor(y/400));
-  if(L) for(const b of L) if(x > b.x0 + b.ox - R && x < b.x1 + b.ox + R && y > b.y0 + b.oy - R && y < b.y1 + b.oy + R){ SCR.baleTouch = b; return true; }
+  if(L) for(const b of L) if(baleHolds(b, x, y, R)){ SCR.baleTouch = b; return true; }
   return false;
 }
 /* a knocked bale slides, and knocks the next (the slalom's CS_BALE_HIT) */
