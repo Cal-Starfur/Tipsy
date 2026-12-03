@@ -195977,7 +195977,7 @@ function fsQuit(scene){
    Scramble is shown, a row of the Cone Slalom's straw bales (CS_BALE, csDrawBale) across the mouth of every trail that leaves the race
    line, just past the line's own road, so the course reads closed that way. Solid and glanced off (csGlance); hit one and it moves,
    as the slalom's do. Built once from the plans; each bale a still piece (bcDraw) until knocked. */
-const SCR_BALE = { out: 70, gap: 4 };
+const SCR_BALE = { out: 70, gap: 4, clear: 24 };
 let _fsBales = null, _fsBaleIdx = null;
 function fsBales(){
   if(_fsBales) return _fsBales;
@@ -195987,13 +195987,19 @@ function fsBales(){
     for(let i = 1; i < ss.length; i++){
       const a = ss[i - 1], b = ss[i], fa = far(a), fb = far(b);
       if(fa === fb) continue;
-      const q = fa ? a : b, inner = fa ? b : a;                     // (q: the first sample off the race road, going out)
+      let q = fa ? a : b, inner = fa ? b : a;                       // (q: the first sample off the race road, going out)
       if(q.y > -1700) continue;
-      const dx = q.x - inner.x, dy = q.y - inner.y, L = Math.hypot(dx, dy) || 1, tx = dx/L, ty = dy/L, nx = -ty, ny = tx;
-      const n = Math.max(1, Math.round(2*F.hw/(B.len + SCR_BALE.gap))), pitch = 2*F.hw/n;
-      for(let k = 0; k < n; k++){ const v = -F.hw + pitch*(k + 0.5), cx = q.x + nx*v, cy = q.y + ny*v;
-        const a0 = Math.atan2(ny, nx), ca = Math.cos(a0), sa = Math.sin(a0), hl = B.len/2, hd = B.dep/2;
-        const xs = [-1, 1].flatMap(su => [-1, 1].map(sd => cx + ca*hl*su - sa*hd*sd)), ys = [-1, 1].flatMap(su => [-1, 1].map(sd => cy + sa*hl*su + ca*hd*sd));
+      /* CLEAR OF THE COURSE (Sir, 2026-12-03: "some of the hay bales protrude into the course"): the row is laid across the side trail, so
+         where that trail meets the course at a slant, or on a bend, its near end reached back over the course -- so the row walks on out
+         along the side trail until every bale's every corner is clear of the race road (SCR_BALE.clear past its edge) */
+      const n = Math.max(1, Math.round(2*F.hw/(B.len + SCR_BALE.gap))), pitch = 2*F.hw/n, hl = B.len/2, hd = B.dep/2;
+      const rowAt = (qq, ii) => { const dx = qq.x - ii.x, dy = qq.y - ii.y, L = Math.hypot(dx, dy) || 1, nx = -dy/L, ny = dx/L, a0 = Math.atan2(ny, nx), ca = Math.cos(a0), sa = Math.sin(a0);
+        return Array.from({ length: n }, (_, k) => { const v = -F.hw + pitch*(k + 0.5), cx = qq.x + nx*v, cy = qq.y + ny*v;
+          const xs = [-1, 1].flatMap(su => [-1, 1].map(sd => cx + ca*hl*su - sa*hd*sd)), ys = [-1, 1].flatMap(su => [-1, 1].map(sd => cy + sa*hl*su + ca*hd*sd));
+          return { cx, cy, a0, xs, ys }; }); };
+      const step = fa ? -1 : 1; let j = fa ? i - 1 : i, row = rowAt(q, inner);
+      while(row.some(r => r.xs.some((x, m) => fsNearest(x, r.ys[m]).d < F.hw + SCR_BALE.clear)) && ss[j + step]){ inner = q; j += step; q = ss[j]; row = rowAt(q, inner); }
+      for(let k = 0; k < n; k++){ const { cx, cy, a0, xs, ys } = row[k];
         out.push({ key: "fs|bale|" + ti + "|" + i + "|" + k, cx, cy, z: miradorGroundZ(cx, cy), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys),
                    a0, ground: true, tone: (hashStr("fsbale" + ti + i + k) % 7)/100 - 0.03, ox: 0, oy: 0, rot: 0, vx: 0, vy: 0, spin: 0, moving: false }); }
     }
