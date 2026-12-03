@@ -197774,7 +197774,7 @@ function fsBales(){
       const step = fa ? -1 : 1; let j = fa ? i - 1 : i, row = rowAt(q, inner);
       while(row.some(r => r.xs.some((x, m) => fsNearest(x, r.ys[m]).d < F.hw + SCR_BALE.clear)) && ss[j + step]){ inner = q; j += step; q = ss[j]; row = rowAt(q, inner); }
       for(let k = 0; k < n; k++){ const { cx, cy, a0, xs, ys } = row[k];
-        out.push({ key: "fs|bale|" + ti + "|" + i + "|" + k, cx, cy, z: miradorGroundZ(cx, cy), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys),
+        out.push({ key: "fs|bale|" + ti + "|" + i + "|" + k, cx, cy, z: fhBedZ(cx, cy), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys),
                    a0, ground: true, tone: (hashStr("fsbale" + ti + i + k) % 7)/100 - 0.03, ox: 0, oy: 0, rot: 0, vx: 0, vy: 0, spin: 0, moving: false }); }
     }
   });
@@ -202766,12 +202766,12 @@ function miradorClaims(grid, x, y, m){
   return false;
 }
 /* a draped ribbon: samples s (x, y, nx, ny), its half width hw (+ add), each edge point at the ground's own height */
-function mirRibbon(S, g, onScreen, ss, hw, col, lift){
-  const zA = (x, y) => miradorGroundZ(x, y) + (lift || 0);
+function mirRibbon(S, g, onScreen, ss, hw, col, lift, zF){
+  const zA = (x, y, q) => (zF === 'level' ? q.z : miradorGroundZ(x, y)) + (lift || 0);   // ('level': a trail's bed, level across at its centreline's height -- fhBedZ)
   for(let i = 0; i < ss.length - 1; i++){
     const a = ss[i], b = ss[i + 1];
-    const P = [S.W(a.x + a.nx*hw, a.y + a.ny*hw, zA(a.x + a.nx*hw, a.y + a.ny*hw)), S.W(b.x + b.nx*hw, b.y + b.ny*hw, zA(b.x + b.nx*hw, b.y + b.ny*hw)),
-               S.W(b.x - b.nx*hw, b.y - b.ny*hw, zA(b.x - b.nx*hw, b.y - b.ny*hw)), S.W(a.x - a.nx*hw, a.y - a.ny*hw, zA(a.x - a.nx*hw, a.y - a.ny*hw))];
+    const P = [S.W(a.x + a.nx*hw, a.y + a.ny*hw, zA(a.x + a.nx*hw, a.y + a.ny*hw, a)), S.W(b.x + b.nx*hw, b.y + b.ny*hw, zA(b.x + b.nx*hw, b.y + b.ny*hw, b)),
+               S.W(b.x - b.nx*hw, b.y - b.ny*hw, zA(b.x - b.nx*hw, b.y - b.ny*hw, b)), S.W(a.x - a.nx*hw, a.y - a.ny*hw, zA(a.x - a.nx*hw, a.y - a.ny*hw, a))];
     if(onScreen(P)) S.quadOn(g, P, col);
   }
 }
@@ -203029,7 +203029,18 @@ function fhBermZ(x, y){
   return h*t*t*(3 - 2*t);
 }
 /* the ground's height under him on a trail (sierraZ asks): the hill's own, and the berm up its edges; else null */
-function fhTrailZ(x, y){ return y < -1500 && fhTrailSurface(x, y) ? miradorGroundZ(x, y) + fhBermZ(x, y) : null; }
+/* THE TRAIL'S BED, LEVEL ACROSS (Sir, 2026-12-03: "this section is still very thin and narrow, how can we make it look and feel better?"):
+   draped on the hill point by point, a climb slanting up a riser took the riser's fall across it too -- its uphill edge a storey above
+   its downhill one -- and seen from the camera the two edges closed up, a thin cramped strip. A trail is cut into the hill as a real
+   one is: its bed level from side to side at its centreline's height (rising only along it), the hill cut back above its uphill edge and
+   built out below its downhill one (the berm's back, FH_BERM, runs from the crest down -- or up -- to the hill's own ground) */
+function fhBedZ(x, y){
+  const N = fhNearest(x, y); if(!N) return miradorGroundZ(x, y);
+  const q = N.q, ss = fhPlan().trails[q.ti].ss, a = ss[Math.max(0, q.ii - 1)], b = ss[Math.min(ss.length - 1, q.ii + 1)];
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, u = ((x - q.x)*(b.x - a.x) + (y - q.y)*(b.y - a.y))/L;
+  return q.z + (b.z - a.z)/L*u;
+}
+function fhTrailZ(x, y){ return y < -1500 && fhTrailSurface(x, y) ? fhBedZ(x, y) + fhBermZ(x, y) : null; }
 /* the hill's own grade along a heading on a trail (no berm in it): what his climbing and the downhill carry read */
 function fhGrade(x, y, yaw){ const c = Math.cos(yaw), s2 = Math.sin(yaw); return (miradorGroundZ(x + c*24, y + s2*24) - miradorGroundZ(x - c*24, y - s2*24))/48; }
 /* THE CARVE: up the berm and heading out, his nose is turned back along the trail -- the more the higher he rides it -- and he keeps
@@ -203087,7 +203098,7 @@ function fhVerge(){
 }
 /* the dirt churned (fhGround, over the dirt, under the ruts): streaks along the trail with a little swing, and grit */
 function fhTexGround(S, g, onScreen, runs){
-  const T = FH_TEX, hw = FH_TRAIL.hw - 8, Z = (x, y, l) => S.W(x, y, miradorGroundZ(x, y) + l);
+  const T = FH_TEX, hw = FH_TRAIL.hw - 8, Z = (x, y, l) => S.W(x, y, fhBedZ(x, y) + l);
   for(const r of runs) for(const q of r){
     if(q.y > -1650) continue;
     const tx = -q.ny, ty = q.nx;
@@ -203203,7 +203214,7 @@ function fhWashTick(scene, ow, dt){
 }
 /* the ridges in the ground pass (fhGround): each a shadowed trough and a pale crest across the dirt */
 function fhWashGround(S, g, onScreen, near){
-  const W = FH_DIRT.wash, Z = (x, y, l) => S.W(x, y, miradorGroundZ(x, y) + l);
+  const W = FH_DIRT.wash, Z = (x, y, l) => S.W(x, y, fhBedZ(x, y) + l);
   for(const b of fhDirtPlan().washes){ if(!near({ x: b.x + b.c*b.len/2, y: b.y + b.sn*b.len/2 })) continue;
     const at = (u, v, l) => Z(b.x + b.c*u - b.sn*v, b.y + b.sn*u + b.c*v, l);
     for(let u = W.gap/2; u < b.len; u += W.gap){
@@ -203231,13 +203242,13 @@ function fhMudRing(m, k, N){
 function fhMudGround(S, g, onScreen, near){
   const C = FH_DIRT.cols;
   for(const m of fhDirtPlan().muds){ if(!near(m)) continue;
-    const lay = (k, col, lift, a) => { const Q = fhMudRing(m, k, 22).map(p => S.W(p.x, p.y, miradorGroundZ(p.x, p.y) + lift)); if(onScreen(Q)) S.quadOn(g, Q, col, a); };
+    const lay = (k, col, lift, a) => { const Q = fhMudRing(m, k, 22).map(p => S.W(p.x, p.y, fhBedZ(p.x, p.y) + lift)); if(onScreen(Q)) S.quadOn(g, Q, col, a); };
     lay(1.12, C.rim, 0.95, 1); lay(1, C.mud, 1.0, 1); lay(0.72, C.wet, 1.05, 1);
     for(const sd of [-1, 1]){ const off = sd*m.ry*0.45, Q = [];
-      for(const [uu, w] of [[-0.8, 3], [0.8, 3], [0.8, -3], [-0.8, -3]]){ const u = uu*m.rx, v = off + w, x = m.x + u*m.c - v*m.sn, y = m.y + u*m.sn + v*m.c; Q.push(S.W(x, y, miradorGroundZ(x, y) + 1.1)); }
+      for(const [uu, w] of [[-0.8, 3], [0.8, 3], [0.8, -3], [-0.8, -3]]){ const u = uu*m.rx, v = off + w, x = m.x + u*m.c - v*m.sn, y = m.y + u*m.sn + v*m.c; Q.push(S.W(x, y, fhBedZ(x, y) + 1.1)); }
       if(onScreen(Q)) S.quadOn(g, Q, C.rim, 0.8); }
     { const sm = { x: m.x - m.c*m.rx*0.2 - m.sn*m.ry*0.15, y: m.y - m.sn*m.rx*0.2 + m.c*m.ry*0.15, c: m.c, sn: m.sn, rx: m.rx*0.35, ry: m.ry*0.22, seed: m.seed + 3 };
-      const Q = fhMudRing(sm, 1, 14).map(p => S.W(p.x, p.y, miradorGroundZ(p.x, p.y) + 1.15)); if(onScreen(Q)) S.quadOn(g, Q, C.sheen, 0.55); }
+      const Q = fhMudRing(sm, 1, 14).map(p => S.W(p.x, p.y, fhBedZ(p.x, p.y) + 1.15)); if(onScreen(Q)) S.quadOn(g, Q, C.sheen, 0.55); }
   }
 }
 /* a dirt mound, drawn (queuePlacedObjects, through the building cache): its far faces first, the crest's packed lip, ruts over the near face */
@@ -203266,16 +203277,16 @@ function fhGround(S, g, onScreen){
   const EDGE = 0x8f7856, DIRT = 0xbca27a, RUT = 0xa48a64;
   /* each trail's two ends rounded off (a disc the trail's width, draped) */
   const caps = []; for(const t of P.trails) for(const q of [t.ss[0], t.ss[t.ss.length - 1]]) if(near(q) && q.y < -1500) caps.push(q);
-  const disc = (q, r, col, lift) => { const Q = Array.from({ length: 20 }, (_, k) => { const a = k/20*Math.PI*2, x = q.x + Math.cos(a)*r, y = q.y + Math.sin(a)*r; return S.W(x, y, miradorGroundZ(x, y) + lift); });
+  const disc = (q, r, col, lift) => { const Q = Array.from({ length: 20 }, (_, k) => { const a = k/20*Math.PI*2, x = q.x + Math.cos(a)*r, y = q.y + Math.sin(a)*r; return S.W(x, y, q.z + lift); });
     if(onScreen(Q)) S.quadOn(g, Q, col); };
-  for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw + F.sh, EDGE, 0.5);
+  for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw + F.sh, EDGE, 0.5, 'level');
   for(const q of caps) disc(q, F.hw + F.sh, EDGE, 0.5);
-  for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw, DIRT, 0.7);
+  for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw, DIRT, 0.7, 'level');
   for(const q of caps) disc(q, F.hw, DIRT, 0.7);
   fhTexGround(S, g, onScreen, runs);                              // (the dirt churned: FH_TEX)
   for(const r of runs) for(const side of [-1, 1]){
-    const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny }));
-    mirRibbon(S, g, onScreen, L, 9, RUT, 0.9);
+    const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny, z: q.z }));
+    mirRibbon(S, g, onScreen, L, 9, RUT, 0.9, 'level');
   }
   fhWashGround(S, g, onScreen, near);                             // (the washboards before the jumps: FH_DIRT)
   fhVergeGround(S, g, onScreen, near);                            // (the verge's lumps and rocks: FH_TEX)
@@ -203283,7 +203294,7 @@ function fhGround(S, g, onScreen){
   /* THE BERM, each side, a segment at a time: its bank up from the dirt to the crest, and its back down to the hill past the edge --
      the face turned from the eye first (on the far side the back, on the near side the bank), so the one he sees is laid over it */
   const BM = FH_BERM, BACK = F.hw + F.sh + 6;
-  const P3 = (q, o, h) => { const x = q.x + q.nx*o, y = q.y + q.ny*o; return S.W(x, y, miradorGroundZ(x, y) + h + 0.8); };
+  const P3 = (q, o, h) => { const x = q.x + q.nx*o, y = q.y + q.ny*o; return S.W(x, y, (Math.abs(o) >= BACK ? miradorGroundZ(x, y) : q.z) + h + 0.8); };   // (the back's foot on the hill's own ground: the cut, or the fill)
   for(const r of runs) for(const side of [1, -1]){
     const hk = side > 0 ? 'bL' : 'bR';
     for(let i = 0; i < r.length - 1; i++){
