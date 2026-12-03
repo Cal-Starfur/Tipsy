@@ -21383,6 +21383,7 @@ try { if(new URLSearchParams(location.search).get("shopdrop") === "1") SHOP_DROP
 const SHOP_DROP_CLEAR = 24, SHOP_DROP_TILL = 220;
 function shopDropSpot(pk){
   if(pk._drop !== undefined) return pk._drop;
+  if(!(pk.w > 1 && pk.d > 1)) return null;                                       // (its room is not measured yet: decide later, and keep nothing)
   pk._drop = null;
   const L = WALKIN_LIFE.get(pk.name), keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
   if(!L || !keeper) return null;
@@ -32374,7 +32375,9 @@ function walkinRoomLife(pk){
 /* THE ROOM'S GRID, built once: its solids (the interior entry's, as he collides with them, less the people's own),
    each grown by a body's clearance, and the room's edge (its walls stand outside its floor) */
 function walkinGrid(R){
-  if(R.grid) return R.grid;
+  /* (pk.w is a getter that measures the room, and reads 1 until its landmark is laid out: a grid built then must not be kept -- it is
+     a 1x1 room for good, and every shop's drop search finds no floor, Palmline Garage first, 2026-12-03) */
+  if(R.grid && R.grid.W > 1) return R.grid;
   const pk = R.pk, W = pk.w, D = pk.d, C = WALKIN_CELL, nx = Math.ceil(W/C), ny = Math.ceil(D/C), blk = new Uint8Array(nx*ny), sol = [];
   const items = LIB.collect(pk.name, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1) || [];
   for(const it of items) for(const q of it.solids || []) if(q.name !== 'staff' && !q.prop) sol.push(q);
