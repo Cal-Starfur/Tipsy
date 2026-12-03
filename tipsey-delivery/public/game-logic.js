@@ -133739,8 +133739,7 @@ MISSIONS['open-house'] = { name: 'Open House', giver: 'Captain Dana Brennan, The
      THE FLOODS    at night, for each lit letter, its light on the letter's face and its pool (the lamp kit's glow) --
                    the one live piece, at night only. Before the story the floods are OFF (the birthday lights are the
                    story's); from its set piece on, every letter is lit every night.
-     THE STAIR     a steel service stair zigzagging up the first riser from the school's east corner (three flights, four
-                   landings), a gravel path from its head along the first shelf to the letters (scenery: not walkable)
+     THE STAIR     a concrete service stair straight up the first riser behind the park (cheek walls, a rail each side), a gravel path from its head along the first shelf to the letters (scenery: not walkable)
      THE KIOSK     the ranger's kiosk on the school's rim lot, east of the east wing, inside the railing: the kit's guard
                    booth (drawGuardBooth, Sierra Vista's)
      ITS PEOPLE    the hill ranger at the kiosk (a post; the park's own uniform, VM_CARETAKER_UNIFORM) and a maintenance
@@ -133751,9 +133750,10 @@ const CPL_PLAN = {
   MISSING: [2, 6, 9],                                           // the Santa Ana's: COSTA's S and both A's of PALMA (indices into the ten)
   KIOSK: { x: 29350, y: -1060 },                                // the ranger's booth (drawGuardBooth's middle), in the letters' park
   RANGER: { x: 29360, y: -1022 },                               // her post: inside the booth at its front window, facing out over it (R19: the working side)
-  STAIR: [[28700, -1560, 0], [28700, -1900, 0], [28450, -2130, 50], [28700, -2360, 100], [28450, -2590, 150]],   // (from the park's back)
+  STAIR_X: 28700,                                               // the service stair's line up the first riser (its foot and head: the riser's toe and lip there)
   PATH: { x0: 27400, x1: 31800, y0: -2625, y1: -2555 },         // the gravel path along the first shelf (its z: the shelf's)
-  WALK: { x0: 28660, x1: 28740, y0: -1900, y1: -1320 },         // the gravel from the park's cross path to the stair's foot
+  WALK: { x0: 28660, x1: 28740, y0: -2120, y1: -1320 },         // the gravel from the park's cross path to the stair's foot
+  TOPWALK: { x0: 28660, x1: 28740, y0: -2600, y1: -2360 },      // the gravel from the stair's head to the shelf path
   YARD: { x: 23700, y: -900 }                                   // the playground's middle (the kids cheer there: LETTERS ON THE HILL)
 };
 /* the shelf's height (flyHillsGeo's: 150, then 340) */
@@ -133835,34 +133835,46 @@ function cplDrawLetter(scene, g, L, up){
     box(x - 26, x + 26, y - 18, y + 12, z + 18, z + 44, 0x30373c);
     q([W(x - 22, y - 18.5, z + 22), W(x + 22, y - 18.5, z + 22), W(x + 22, y - 18.5, z + 40), W(x - 22, y - 18.5, z + 40)], 0xd9d4c4); }
 }
-/* the service stair, one flight (or a landing) at a time: concrete treads on steel stringers, a handrail on the open side */
-function cplDrawFlight(scene, g, a, b){
-  const K = scene.K, W = (x, y, z) => scene.W(x, y, z), hw = 40;
-  const q = (pts, col) => { if(scene.ptsOnScreen(pts)){ g.fillStyle(col, 1); g.fillPoints(pts, true); } };
-  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy/L*hw, ny = dx/L*hw, n = Math.max(1, Math.round((b[2] - a[2])/18));
-  /* the stringers */
-  g.lineStyle(Math.max(1, 5*K), 0x5f666c, 1);
-  for(const s of [-1, 1]){ const p = W(a[0] + s*nx, a[1] + s*ny, a[2] - 6), r = W(b[0] + s*nx, b[1] + s*ny, b[2] - 6); g.lineBetween(p.x, p.y, r.x, r.y); }
-  /* the treads, each a slab at its own height */
-  for(let i = 0; i < n; i++){
-    const u0 = i/n, u1 = (i + 1)/n, z = a[2] + (b[2] - a[2])*(i + 1)/n;
-    const x0 = a[0] + dx*u0, y0 = a[1] + dy*u0, x1 = a[0] + dx*u1, y1 = a[1] + dy*u1;
-    q([W(x0 + nx, y0 + ny, z), W(x1 + nx, y1 + ny, z), W(x1 - nx, y1 - ny, z), W(x0 - nx, y0 - ny, z)], 0xc9c3b4);
-    q([W(x0 + nx, y0 + ny, z), W(x0 - nx, y0 - ny, z), W(x0 - nx, y0 - ny, z - 6), W(x0 + nx, y0 + ny, z - 6)], 0x9f998b);
-  }
-  /* the handrail and its posts */
-  const side = (nx + ny) > 0 ? 1 : -1;
-  g.lineStyle(Math.max(1, 3*K), 0x8d949a, 1);
-  const r0 = W(a[0] + side*nx, a[1] + side*ny, a[2] + 90), r1 = W(b[0] + side*nx, b[1] + side*ny, b[2] + 90); g.lineBetween(r0.x, r0.y, r1.x, r1.y);
-  for(let i = 0; i <= 3; i++){ const u = i/3, x = a[0] + dx*u + side*nx, y = a[1] + dy*u + side*ny, z = a[2] + (b[2] - a[2])*u;
-    const p = W(x, y, z), t = W(x, y, z + 90); g.lineBetween(p.x, p.y, t.x, t.y); }
+/* the service stair: one straight concrete flight cut into the first riser, its foot at the riser's toe and its head at the
+   lip (so its treads follow the slope and sit on it, never buried or floating), cheek walls each side on the slope, a steel
+   handrail on each wall. One piece, painted back to front: the west wall's inner face, the steps (riser then tread, bottom
+   up), the east wall (top, outer face, foot end), the rails. */
+function cplStairGeo(){
+  if(CPL_PLAN._stair) return CPL_PLAN._stair;
+  const x = CPL_PLAN.STAIR_X, y0 = mirEdge(0, x), y1 = mirLip(0, x), z1 = cplShelfZ(1), n = Math.max(4, Math.round(z1/15));
+  return (CPL_PLAN._stair = { x, y0, y1, z1, n, hw: 42, wt: 12, wh: 16 });
 }
-function cplDrawLanding(scene, g, p){
-  const W = (x, y, z) => scene.W(x, y, z), r = 60, z = p[2];
+function cplDrawStair(scene, g){
+  const S = cplStairGeo(), W = (x, y, z) => scene.W(x, y, z), K = scene.K;
   const q = (pts, col) => { if(scene.ptsOnScreen(pts)){ g.fillStyle(col, 1); g.fillPoints(pts, true); } };
-  q([W(p[0] - r, p[1] - r, z), W(p[0] + r, p[1] - r, z), W(p[0] + r, p[1] + r, z), W(p[0] - r, p[1] + r, z)], 0xc9c3b4);
-  q([W(p[0] - r, p[1] + r, z), W(p[0] + r, p[1] + r, z), W(p[0] + r, p[1] + r, z - 8), W(p[0] - r, p[1] + r, z - 8)], 0x9f998b);
-  if(z > 0){ const a = W(p[0], p[1] + r - 6, 0), b = W(p[0], p[1] + r - 6, z - 8); g.lineStyle(Math.max(1, 6*scene.K), 0x6f777e, 1); g.lineBetween(a.x, a.y, b.x, b.y); }
+  const { x, y0, y1, z1, n, hw, wt, wh } = S, run = (y0 - y1)/n, rise = z1/n;
+  const gz = (y) => Math.max(0, Math.min(z1, z1*(y0 - y)/(y0 - y1)));      // the slope under it
+  const xw0 = x - hw, xe0 = x + hw, xe1 = xe0 + wt, xw1 = xw0 - wt;
+  const C = { tread: 0xcfc9ba, nose: 0xe2ddd0, riser: 0x9c968a, wallT: 0xbdb7a9, wallE: 0x958f83, wallS: 0xa8a295, wallIn: 0xa39d90, rail: 0x7d858c, post: 0x6b7379 };
+  const ya = y0 + 14, yb = y1 - 14;                                        // the walls run a touch past each end
+  /* the west wall: its top, then its inner (east) face from the steps up to its top */
+  q([W(xw1, ya, gz(ya) + wh), W(xw0, ya, gz(ya) + wh), W(xw0, yb, z1 + wh), W(xw1, yb, z1 + wh)], C.wallT);
+  q([W(xw0, ya, 0), W(xw0, ya, gz(ya) + wh), W(xw0, yb, z1 + wh), W(xw0, yb, z1)], C.wallIn);
+  /* the steps, bottom up: each riser's face (toward the street), then its tread with a pale nosing */
+  for(let i = 0; i < n; i++){
+    const ys = y0 - i*run, yn = ys - run, zb = i*rise, zt = (i + 1)*rise;
+    q([W(xw0, ys, zb), W(xe0, ys, zb), W(xe0, ys, zt), W(xw0, ys, zt)], C.riser);
+    q([W(xw0, ys, zt), W(xe0, ys, zt), W(xe0, yn, zt), W(xw0, yn, zt)], C.tread);
+    q([W(xw0, ys, zt), W(xe0, ys, zt), W(xe0, ys - 4, zt), W(xw0, ys - 4, zt)], C.nose);
+  }
+  /* the east wall: its top, its outer face down to the slope, its foot end */
+  q([W(xe0, ya, gz(ya) + wh), W(xe1, ya, gz(ya) + wh), W(xe1, yb, z1 + wh), W(xe0, yb, z1 + wh)], C.wallT);
+  q([W(xe1, ya, 0), W(xe1, ya, gz(ya) + wh), W(xe1, yb, z1 + wh), W(xe1, yb, z1), W(xe1, y1, z1), W(xe1, y0, 0)], C.wallE);
+  q([W(xe0, ya, 0), W(xe1, ya, 0), W(xe1, ya, wh), W(xe0, ya, wh)], C.wallS);
+  /* the rails: posts on each wall's top and a sloped rail over them, flat at the head */
+  const railOn = (xr) => {
+    g.lineStyle(Math.max(1, 3*K), C.post, 1);
+    for(let k = 0; k <= 4; k++){ const y = ya - (ya - y1)*k/4, z = gz(y) + wh, p = W(xr, y, z), t = W(xr, y, z + 72); g.lineBetween(p.x, p.y, t.x, t.y); }
+    g.lineStyle(Math.max(1, 3.5*K), C.rail, 1);
+    const r0 = W(xr, ya, gz(ya) + wh + 72), r1 = W(xr, y1, z1 + wh + 72), r2 = W(xr, yb, z1 + wh + 72);
+    g.lineBetween(r0.x, r0.y, r1.x, r1.y); g.lineBetween(r1.x, r1.y, r2.x, r2.y);
+  };
+  railOn(x - hw - wt/2); railOn(x + hw + wt/2);
 }
 /* THE STILL PIECES and the floods' light (from the scene's world queue, beside the security post's) */
 function cplQueueStatic(scene, vq){
@@ -133887,14 +133899,9 @@ function cplQueueStatic(scene, vq){
         const f = scene.W(L.xc, L.yf + 112, L.z0 + 32); gg.fillStyle(0xfff4da, 0.7*nl*k); gg.fillCircle(f.x, f.y, 7*scene.K);   // the lamp's lens
       } });
   }
-  /* the stair: each flight keyed at its north end (whoever is on it is drawn over it), each landing */
-  const S = P.STAIR;
-  if(scene.visWorldPt(28580, -2100, 700, 300)){
-    for(let i = 1; i < S.length; i++){ const a = S[i - 1], b = S[i], d = Math.min(a[0] + a[1], b[0] + b[1]) - 2;
-      vq.push({ depth: d, fn: (g) => scene.bcDraw(g, "cpl|fl|" + i, b[0], b[1], gg => cplDrawFlight(scene, gg, a, b)) }); }
-    for(let i = 1; i < S.length; i++){ const p = S[i]; if(i === 1) continue;
-      vq.push({ depth: p[0] + p[1] - 70, fn: (g) => scene.bcDraw(g, "cpl|ld|" + i, p[0], p[1], gg => cplDrawLanding(scene, gg, p)) }); }
-  }
+  /* the stair: one piece keyed at its head's west corner (whoever is on it is drawn over it) */
+  if(scene.visWorldPt(28700, -2240, 400, 260)){ const T = cplStairGeo();
+    vq.push({ depth: T.x - T.hw - T.wt + T.y1 - 16, fn: (g) => scene.bcDraw(g, "cpl|stair", T.x, T.y1, gg => cplDrawStair(scene, gg)) }); }
   /* the ranger's kiosk: the kit's guard booth */
   { const B = P.KIOSK;
     if(scene.visWorldPt(B.x, B.y, 220, 260)) vq.push({ depth: B.x + B.y + 90, fn: (g) => scene.bcDraw(g, "cpl|kiosk|glass", B.x, B.y, gg => scene.drawGuardBooth(gg, B.x, B.y, 0, true)) }); }   // (its front's depth: she is drawn first, inside)
@@ -133969,14 +133976,15 @@ function cplFillGround(scene, g){
   for(const r of [Q.ENTRY, Q.CROSS, Q.KPATH, Q.TPATH]){ rect(r, 0xd2cec2, 0.7, 0); scene.slabRect(g, r.x0, r.y0, r.x1, r.y1, scene.d, 0.7); }   // (concrete: the sidewalk's slabs)
   rect(Q.TERRACE, 0xb3aea2, 0.7, 8); rect(Q.TERRACE, 0xd8d3c6, 0.8, 0); scene.slabRect(g, Q.TERRACE.x0, Q.TERRACE.y0, Q.TERRACE.x1, Q.TERRACE.y1, scene.d, 0.8);
   rect(P.PATH, 0xa59c86, z1 + 0.5, 6); rect(P.PATH, 0xc4bba4, z1 + 0.6, 0);
+  rect(P.TOPWALK, 0xa59c86, z1 + 0.5, 6); rect(P.TOPWALK, 0xc4bba4, z1 + 0.6, 0);
 }
 /* ITS PEOPLE: the ranger at her kiosk (a post: she glances about), the maintenance hand walking the stair and the shelf
    path, there and back, a breath at each end */
 const CPL_HAND = { pts: null, v: PEOPLE_WALK_V*0.8, rest: 5000 };
 function cplHandPath(){
   if(CPL_HAND.pts) return CPL_HAND.pts;
-  const S = CPL_PLAN.STAIR, z1 = cplShelfZ(1), pts = S.map(p => ({ x: p[0], y: p[1], z: p[2] }));
-  pts.push({ x: 28450, y: -2590, z: z1 }, { x: 30600, y: -2590, z: z1 });
+  const T = cplStairGeo(), z1 = cplShelfZ(1);
+  const pts = [{ x: T.x, y: -1560, z: 0 }, { x: T.x, y: T.y0, z: 0 }, { x: T.x, y: T.y1, z: z1 }, { x: T.x, y: -2590, z: z1 }, { x: 30600, y: -2590, z: z1 }];
   return (CPL_HAND.pts = pts);
 }
 /* at dusk while the new A waits in the yard (LETTERS ON THE HILL), his place is by it (moved only while unseen: cplTick);
