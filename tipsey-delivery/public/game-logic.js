@@ -159603,38 +159603,10 @@ class WorldScene extends Phaser.Scene {
       return below ? clipConvex(o, below) : o; };
     return fn;
   }
-  drawPickupUnit(g, ox, oy, dv, rv, doorCenterX, seed, t, noDoor=false, xrayWhenHid=false){
-    if(!this.route.pickupSpot) return;
-    this.pickupDoorDV = dv; this.pickupDoorRV = rv;
-    this.pickupDoorUX = ox; this.pickupDoorUY = oy; this.pickupDoorCenterX = doorCenterX;
-    const walkT = this.pickupWalk;
-    const dz = this.groundZ(this.route.pickupS);
-
-    /* door draws every frame regardless of worker visibility — it has
-       its own idle-closed resting state (doorSwing eases back to 0
-       whenever state !== "play", same as normal storefronts look).
-       Deferred to a callback now instead of drawing here immediately:
-       once he's walking back in (dy goes negative — past the door
-       plane), he needs to draw BEHIND the door, not always under it. */
-    const unitW = doorCenterX*2;
-    const doorW = Math.min(DOOR_W*0.72, unitW*0.3);
-    const dZ1 = DOOR_H*0.88;
-    const drawDoor = typeof noDoor === "function"
-      ? () => { if(this.doorSwing > 0.004) noDoor(this.doorSwing / SHOPDOOR_ART.openAngle); }
-      : noDoor ? () => {}
-      : () => this.drawShopDoor(g, ox, oy, dv, rv, doorCenterX, doorW, dZ1, dz, this.doorSwing);
-
-    /* stay visible until he's both arrived (walkT===0) AND the door has
-       actually swung shut behind him — previously this cut him at
-       walkT<=0.02 regardless of the door, so he could vanish while the
-       door was still wide open. */
-    if(walkT <= 0.001 && this.doorSwing <= 0.02){ drawDoor(); return; }
-
-    /* the shop's own named worker (pickupWorker): its walk-in's member as they look inside, the missions' person, or the table's */
-    const PW = pickupWorker(this.route.pickupShopName), WL = PW.L;
-    const wBuild = WL.build, wSkin = WL.skin, wShirt = WL.shirt, wPants = WL.pants, wHair = WL.hair, wShoe = WL.shoe, wU = WL.uniform;
-
-    const wu = 1 - Math.pow(1 - walkT, 2);
+  /* where the pickup worker stands now (drawPickupUnit's walk, out of the door at doorCenterX along the unit to the bin and back): also asked
+     at queue time, so a shop whose real door is live (shopDoorsOf) is handed him while he is in its doorway (_doorWho) -- one door, its own */
+  pickupWorkerPos(ox, oy, dv, rv, doorCenterX){
+    const wu = 1 - Math.pow(1 - (this.pickupWalk || 0), 2);
     /* MEET POINT, the dropoff treatment mirrored: the worker stands at
        the real door->robot line stopped 35 units short of the bin — not
        the old fixed dy (T2*2.1-50), which left an air gap the bag had
@@ -159654,6 +159626,41 @@ class WorldScene extends Phaser.Scene {
     const backX = doorPx - rv.x*30, backY = doorPy - rv.y*30;   // walk-back ends past the door plane
     const workerX = Phaser.Math.Linear(backX, meetX, wu), workerY = Phaser.Math.Linear(backY, meetY, wu);
     const dy = (workerX - doorPx)*rv.x + (workerY - doorPy)*rv.y;  // signed door-plane side (draw order below)
+    return { x: workerX, y: workerY, dy, mvx, mvy };
+  }
+  drawPickupUnit(g, ox, oy, dv, rv, doorCenterX, seed, t, noDoor=false, xrayWhenHid=false){
+    if(!this.route.pickupSpot) return;
+    this.pickupDoorDV = dv; this.pickupDoorRV = rv;
+    this.pickupDoorUX = ox; this.pickupDoorUY = oy; this.pickupDoorCenterX = doorCenterX;
+    const walkT = this.pickupWalk;
+    const dz = this.groundZ(this.route.pickupS);
+
+    /* door draws every frame regardless of worker visibility — it has
+       its own idle-closed resting state (doorSwing eases back to 0
+       whenever state !== "play", same as normal storefronts look).
+       Deferred to a callback now instead of drawing here immediately:
+       once he's walking back in (dy goes negative — past the door
+       plane), he needs to draw BEHIND the door, not always under it. */
+    const unitW = doorCenterX*2;
+    const doorW = Math.min(DOOR_W*0.72, unitW*0.3);
+    const dZ1 = DOOR_H*0.88;
+    const drawDoor = noDoor === 'live' ? () => {}
+      : typeof noDoor === "function"
+      ? () => { if(this.doorSwing > 0.004) noDoor(this.doorSwing / SHOPDOOR_ART.openAngle); }
+      : noDoor ? () => {}
+      : () => this.drawShopDoor(g, ox, oy, dv, rv, doorCenterX, doorW, dZ1, dz, this.doorSwing);
+
+    /* stay visible until he's both arrived (walkT===0) AND the door has
+       actually swung shut behind him — previously this cut him at
+       walkT<=0.02 regardless of the door, so he could vanish while the
+       door was still wide open. */
+    if(walkT <= 0.001 && this.doorSwing <= 0.02){ drawDoor(); return; }
+
+    /* the shop's own named worker (pickupWorker): its walk-in's member as they look inside, the missions' person, or the table's */
+    const PW = pickupWorker(this.route.pickupShopName), WL = PW.L;
+    const wBuild = WL.build, wSkin = WL.skin, wShirt = WL.shirt, wPants = WL.pants, wHair = WL.hair, wShoe = WL.shoe, wU = WL.uniform;
+
+    const { x: workerX, y: workerY, dy, mvx, mvy } = this.pickupWorkerPos(ox, oy, dv, rv, doorCenterX);
     this._pickupWorkerAt = { x: workerX, y: workerY, t: this.time.now, staff: PW.staff };   // (the live sliding doors open for him too: shopDoorOpen; staff: kept out of his room meanwhile, walkinDrawState)
     const facingRobot = Math.atan2(mvy, mvx) - Math.PI/2;          // faces the BIN along the true approach
     /* flip to face the shop only once the WALK phase has actually
@@ -159746,6 +159753,7 @@ class WorldScene extends Phaser.Scene {
        glass line he is drawn between the shop's lit doorway and its
        swung leaf, clipped to the opening -- so he walks in through the
        door and out of it, never past the wall around it. */
+    if(noDoor === 'live'){ drawWorker(); return; }                   // (the shop's own door is live and draws itself: ONE DOOR, at the queue site)
     if(typeof noDoor === "function"){
       if(dy >= 0){
         drawDoor(); drawWorker();
@@ -160564,6 +160572,18 @@ class WorldScene extends Phaser.Scene {
             fn.leaves = (k) => LIB.doorLeaves(lib, Gw, flank, labAOf(), k);
             return fn;
           };
+          /* ONE DOOR, THE SHOP'S OWN (Sir, 2026-12-03: "it looks like we are getting two doors on pick up"). A front shop's door is live
+             already (shopDoorsOf, drawn with the street's doors: it swings for whoever is at it, the worker too -- CITY_PEOPLE 'pickup
+             worker'), so a second copy of it here, at this.doorSwing, stood over it at another angle. Where it is live he is only the
+             worker: in its doorway he is handed to it (_doorWho), drawn between its room and its leaf as the shoppers are; out of it, here */
+          const sd = !rearShop && (this._sDoorsNear || []).find(d => d.key === u.shop.name);
+          if(sd && this._doorWho){
+            const wp = this.pickupWorkerPos(ux, uy, e.dv, e.rv, da), wdx = wp.x - sd.x, wdy = wp.y - sd.y;
+            const lat = wdx*sd.e.rv.x + wdy*sd.e.rv.y, al = wdx*sd.e.dv.x + wdy*sd.e.dv.y;
+            const fn = (g, t) => this.drawPickupUnit(g, ux, uy, e.dv, e.rv, da, hseed, t || this.time.now, 'live');
+            if(lat < 4 && lat > -120 && Math.abs(al) < 60){ if(!this._doorWho.has(sd)) this._doorWho.set(sd, []); this._doorWho.get(sd).push(fn); }
+            else vq.push({ depth: qx + qy, fn });
+          } else
           vq.push({ depth: qx + qy, fn: (g, t) => rearShop
             ? this.drawPickupUnit(g, ux, uy, e.dv, e.rv, da, hseed, t, true, true)
             : this.drawPickupUnit(g, ux, uy, e.dv, e.rv, da, hseed, t, door(g)) });
