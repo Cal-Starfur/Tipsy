@@ -146944,6 +146944,9 @@ class WorldScene extends Phaser.Scene {
        own render uses, so this cannot drift from where the walls are. */
     if(lots) for(const l of lots){
       if(l.type === "park") continue;
+      /* (the top street's housing rim lots -- THE LETTERS' PARK's and the lawn east of it, under the foothills -- have no houses on
+         them: open lawn, nothing to ghost him behind. Sir, 2026-12-03: "what is causing me to be a xray here by the park?") */
+      if(WORLDGEN_COAST && l.type === "housing" && l.oy < 0 && Math.abs(l.dv.y) < 0.5) continue;
       const r = l._xrR || (l._xrR = lotRect(l.ox, l.oy, l.dv, l.rv, l.len, HOUSE_DEPTH));   // (still: kept on the lot)
       if(x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return XRAY.minH;
     }
