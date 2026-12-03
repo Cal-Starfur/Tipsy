@@ -189628,7 +189628,7 @@ function orPrint(id, num, SL, SL2){
     for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, X = d => x0 + dir*d, len = b - a, H = L.H;
       L.side.push({ c: SL, pts: [[X(-1), H*0.98], [X(len*0.3), H*0.98], [X(len*0.12), H*0.22], [X(-1), H*0.22]] });                     // (the slashes, swept back from his nose)
       L.side.push({ c: SL2, pts: [[X(len*0.35), H*0.98], [X(len*0.44), H*0.98], [X(len*0.26), H*0.22], [X(len*0.17), H*0.22]] });
-      plates.push({ k, m: a + len*0.66, h: H*0.6, r: H*0.3 }); }
+      plates.push({ k, m: a + len*0.66, h: H*0.58, r: H*0.2 }); }
     const onPlate = (x, y) => plates.some(P => ((x - P.m)/(P.r*1.25 + 2))**2 + ((y - P.h)/(P.r + 2))**2 < 1);
     L.side.push({ c: MD, pts: _prRect(-1, 0, L.per + 1, L.H*0.2) });                                                                    // (caked along his bottom)
     for(let x = 0; x < L.per; x += 2 + L.rng()*2.5){ const w = 2 + L.rng()*3, h = L.H*(0.22 + L.rng()*0.16); L.side.push({ c: MD, pts: [[x, L.H*0.19], [x + w, L.H*0.19], [x + w*0.55, h]] }); }   // (its ragged top edge)
