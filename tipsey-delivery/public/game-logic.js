@@ -194970,7 +194970,7 @@ function csRivalReset(){
   /* this race's Sprocket: his pace, the phases of his drifts, the gates he runs wide at and the ones he clips (a new draw each race) */
   const rnd = Math.random, miss = new Set(), clip = new Set();
   for(const g of csGatePlan()){ if(rnd() < 0.35){ miss.add(g.u + "|" + g.leg); if(rnd() < 0.45) clip.add(g.u + "|" + g.leg); } }
-  const q = { pace: 1.04 + rnd()*0.06, ph: [rnd()*6.3, rnd()*6.3, rnd()*6.3, rnd()*6.3], miss, clip, wideSide: rnd() < 0.5 ? -1 : 1 };
+  const q = { pace: 1.08 + rnd()*0.06, ph: [rnd()*6.3, rnd()*6.3, rnd()*6.3, rnd()*6.3], miss, clip, wideSide: rnd() < 0.5 ? -1 : 1 };
   CS.rival = { plan, s: 0, i: 0, done: false, t: 0, wp: 0, q, boost: 0 };
   const p = csRivalAt(0); Object.assign(CS.rival, { x: p.x, y: p.y, th: p.th, z: 0 });
 }
@@ -194983,37 +194983,41 @@ function csRivalReset(){
    read back from where he has got to, so who leads and who finishes is his real place. What he leaves is Tipsey's too: tyre marks and
    smoke in a drift (dirt and dust on a trail), dust off his wheels at speed on the trails, mud spray (rivalFx). Each race supplies atS
    (his line, his lane in it, at a distance along) and near (his distance along, from a point) */
-const RIVAL_DRIVE = { look: 110, lookV: 520, brakeErr: 0.6, bendLen: 300 };
+const RIVAL_DRIVE = { look: 110, lookV: 520, brakeErr: 0.6, bendLen: 300,
+  /* (Sir, 2026-12-03: "make the rivals use the drift more because it's very sensitive for the player"): he throws it sideways into
+     any real bend at pace -- dBend ahead, over dMinV of his top speed -- nose aimed `over` past the way out, as a player does, and
+     holds it till the bend opens out (exitK of dBend) */
+  dBend: 24, dMinV: 0.36, over: 0.5, exitK: 0.4, slipIn: 0.0035, slipOut: 0.0022, drTurn: 1.25, wide: 70, scrubK: 0.5 };   // (his path holds his lane: the slide is his nose, swung out round it)
 function rivalPhys(vMul){
   return Object.assign({}, OW_D, { vMax: OW_D.vMax*vMul, accel: OW_D.accel*vMul, turnVPeak: OW_D.turnVPeak*vMul, leanGain: OW_D.leanGain*0.6 });
 }
 function rivalDrive(R, atS, near, vWant, dt, D, air){
-  const C = R.car || (R.car = { x: R.x, y: R.y, yaw: R.th, dir: R.th, vel: 0, lean: 0, dist: R.s || 0, dr: false, slip: 0, kvx: 0, kvy: 0 });
+  const C = R.car || (R.car = { x: R.x, y: R.y, yaw: R.th, dir: R.th, vel: 0, lean: 0, dist: R.s || 0, dr: false, drS: 0, slip: 0, kvx: 0, kvy: 0 });
   const RD = RIVAL_DRIVE, P = CS_PLAN.drift, t = atS(R.s + RD.look + C.vel*RD.lookV);
-  /* a hard bend ahead is what a player yanks the stick round for: he aims his nose out of it (and it breaks loose, below) */
-  const b0 = atS(R.s + RD.look + 40), b1 = atS(R.s + RD.look + RD.bendLen), bend = walkinAng(Math.atan2(b1.y - b0.y, b1.x - b0.x) - C.yaw);
-  const pur = walkinAng(Math.atan2(t.y - C.y, t.x - C.x) - C.yaw);
-  const err = C.dr || Math.abs(bend) > P.errDeg*Math.PI/180 && C.vel/D.vMax > P.minV ? (Math.abs(bend) > Math.abs(pur) && Math.sign(bend) === Math.sign(pur || bend) ? bend : pur) : pur, errDeg = Math.abs(err)*180/Math.PI;
-  /* his turn: Tipsey's curve */
+  /* a hard bend ahead is what a player yanks the stick round for (measured against his way of travel: in a drift his nose is already round) */
+  const b0 = atS(R.s + RD.look + 40), b1 = atS(R.s + RD.look + RD.bendLen), bend = walkinAng(Math.atan2(b1.y - b0.y, b1.x - b0.x) - C.dir);
+  const err = walkinAng(Math.atan2(t.y - C.y, t.x - C.x) - C.dir), errDeg = Math.abs(err)*180/Math.PI;
+  const fr = C.vel/D.vMax, dB = RD.dBend*Math.PI/180;
   let dYaw = 0;
   if(!air){
+    /* his way of travel turns on Tipsey's curve (a little quicker sideways in a drift, as Tipsey's swings round) */
     const sp = C.vel, t01 = Math.min(1, sp/D.turnVPeak), rise = D.turnCreep + (1 - D.turnCreep)*t01;
     const fall = sp > D.turnVPeak ? 1 - (1 - D.turnVWash)*Math.min(1, (sp - D.turnVPeak)/(D.vMax - D.turnVPeak)) : 1;
-    dYaw = Math.sign(err)*Math.min(Math.abs(err), D.turnMax*rise*fall*Math.min(1, errDeg/90)*dt);
-    C.yaw = owWrapAngle(C.yaw + dYaw);
-    /* the drift: Tipsey's (csDrift) */
-    const fr = C.vel/D.vMax;
-    if(errDeg > P.errDeg && fr > P.minV) C.dr = true;
-    else if(fr < 0.25 || (Math.abs(walkinAng(C.dir - C.yaw)) < 0.06 && errDeg < 20)) C.dr = false;
-    if(C.dr){ const sp2 = Math.sign(err)*Math.min(Math.abs(err), P.spin*dt); C.yaw = owWrapAngle(C.yaw + sp2); dYaw += sp2; }
-    const e = walkinAng(C.yaw - C.dir), g = (C.dr ? P.gripOn : P.gripOff)*(0.5 + fr);
-    C.dir = owWrapAngle(C.dir + Math.sign(e)*Math.min(Math.abs(e), g*dt));
-    const sl = Math.max(-P.max, Math.min(P.max, walkinAng(C.dir - C.yaw))); C.dir = owWrapAngle(C.yaw + sl); C.slip = sl;
-    if(C.dr) C.vel *= 1 - P.scrub*dt*Math.abs(sl);
+    dYaw = Math.sign(err)*Math.min(Math.abs(err), D.turnMax*rise*fall*(C.dr ? RD.drTurn : 1)*Math.min(1, errDeg/90)*dt);
+    C.dir = owWrapAngle(C.dir + dYaw);
+    /* the drift: into a real bend at pace his back end steps out -- the nose swung `over` into the bend past where he is going,
+       scrubbing speed as Tipsey's does (CS_PLAN.drift.scrub) -- and he catches it as the bend opens out */
+    const ln = atS(R.s), wide = Math.hypot(ln.x - C.x, ln.y - C.y) > RD.wide;    // (run wide of his lane: he catches the slide and gets back to it)
+    if(!C.dr && !wide && Math.abs(bend) > dB && fr > RD.dMinV){ C.dr = true; C.drS = Math.sign(bend); }
+    else if(C.dr && (wide || fr < 0.22 || Math.abs(bend) < dB*RD.exitK || Math.sign(bend) !== C.drS)) C.dr = false;
+    const want = C.dr ? -C.drS*Math.min(P.max, RD.over*(0.6 + 0.4*Math.min(1, Math.abs(bend)/(2*dB)))) : 0;
+    C.slip += Math.sign(want - C.slip)*Math.min(Math.abs(want - C.slip), (C.dr ? RD.slipIn : RD.slipOut)*dt);
+    if(C.dr) C.vel *= 1 - P.scrub*RD.scrubK*dt*Math.abs(C.slip);
     /* his pace: toward what his line asks, easing off into a turn */
-    const want = Math.min(vWant, D.vMax*1.8)*(1 - Math.min(0.45, Math.max(0, Math.abs(err) - 0.25)*RD.brakeErr));
-    C.vel += Math.max(-D.brake*dt, Math.min(D.accel*dt, want - C.vel));
+    const wv = Math.min(vWant, D.vMax*1.8)*(1 - Math.min(0.45, Math.max(0, Math.abs(err) - 0.25)*RD.brakeErr));
+    C.vel += Math.max(-D.brake*dt, Math.min(D.accel*dt, wv - C.vel));
   }
+  C.yaw = owWrapAngle(C.dir - C.slip);                                          // (his nose: his way of travel, less the slide)
   C.x += Math.cos(C.dir)*C.vel*dt + C.kvx*dt; C.y += Math.sin(C.dir)*C.vel*dt + C.kvy*dt;
   { const f = Math.exp(-dt/140); C.kvx *= f; C.kvy *= f; }
   C.dist += C.vel*dt;
@@ -195077,7 +195081,7 @@ function raceBump(scene, ow, R, Rad, el, dtMs, name){
       R.bumpT2 = now; const sK = Math.min(1, c/B.ref);
       ow._bk = { vx: nx*(B.knockT + B.knockS*sK)*0.6, vy: ny*(B.knockT + B.knockS*sK)*0.6 };
       if(car){ car.kvx -= nx*(B.rivT + B.rivS*sK)*0.6; car.kvy -= ny*(B.rivT + B.rivS*sK)*0.6; car.vel *= 1 - 0.3*sK;
-        const rs = Math.sign(Math.cos(car.yaw)*ny - Math.sin(car.yaw)*nx) || 1; car.yaw = owWrapAngle(car.yaw - rs*B.yaw*sK); car.dir = owWrapAngle(car.dir - rs*B.yaw*sK*0.5); }
+        const rs = Math.sign(Math.cos(car.yaw)*ny - Math.sin(car.yaw)*nx) || 1; car.dir = owWrapAngle(car.dir - rs*B.yaw*sK*0.5); car.slip += rs*B.yaw*sK*0.5; }   // (his nose twitches the whole of it: nose = way of travel less the slide)
       else { bo.vx -= nx*(B.rivT + B.rivS*sK); bo.vy -= ny*(B.rivT + B.rivS*sK); }
       ow.vel *= 1 - B.keep*sK;
       const side = Math.sign(Math.cos(ow.yaw)*ny - Math.sin(ow.yaw)*nx) || 1;   // (his nose twitched away from the side he was hit on)
@@ -195757,7 +195761,7 @@ function fsStart(scene, drive){
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   const rr = Math.random;
   fsBalesReset();
-  SCR.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.05 + rr()*0.06, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, boost: 0, x: ATLAS.host.x, y: ATLAS.host.y, th: Math.PI*0.5, moving: false };
+  SCR.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.11 + rr()*0.06, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, boost: 0, x: ATLAS.host.x, y: ATLAS.host.y, th: Math.PI*0.5, moving: false };
   if(drive){ SCR.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, to: G.t, done: false }, r: { x: ATLAS.host.x, y: ATLAS.host.y, yaw: Math.PI*0.5, to: G.r, done: false } }; }
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(SCR.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); SCR.line = null; }
   SCR.boost = 0; SCR.el = 0; SCR.ti = P.st.i || 0; SCR.myS = P.st.s; SCR.conf = null; SCR.finTalk = false; SCR.finSpot = null; SCR.fail = ''; SCR.total = 0; SCR.raced = true;
