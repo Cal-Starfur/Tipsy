@@ -191361,7 +191361,7 @@ function orPrint(id, num, SL, SL2){
     const spat = (arr, x0, w, h0, h1, n, keep) => { for(let i = 0; i < n; i++){ const x = x0 + L.rng()*w, y = h0 + (h1 - h0)*L.rng()*L.rng(), r = 0.5 + L.rng()*L.rng()*2.4, o = [];
       if(keep && keep(x, y)) continue;
       for(let j = 0; j < 7; j++){ const t = j/7*Math.PI*2, rr = r*(0.7 + L.rng()*0.6); o.push([x + Math.cos(t)*rr*1.3, y + Math.sin(t)*rr]); } arr.push({ c: i % 3 ? MD : MD2, pts: o }); } };
-    if(L.part === 'lid'){ spat(L.side, 0, L.per, 0, L.H*0.8, 22); _prDigitsTop(L, num, BK); return; }
+    if(L.part === 'lid'){ spat(L.side, 0, L.per, 0, L.H*0.8, 22); return; }
     const plates = [];
     for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, X = d => x0 + dir*d, len = b - a, H = L.H;
       L.side.push({ c: SL, pts: [[X(-1), H*0.98], [X(len*0.3), H*0.98], [X(len*0.12), H*0.22], [X(-1), H*0.22]] });                     // (the slashes, swept back from his nose)
@@ -191448,7 +191448,7 @@ const HULL_PRINTS = {
       for(let i = 0; i < 60; i++){ const x = L.rng()*L.per, y = L.H*(0.12 + L.rng()*L.rng()*0.6), r = 1 + L.rng()*2.6, o = [];   // (mud splattered up from his wheels, thickest low)
         for(let j = 0; j < 7; j++){ const t = j/7*Math.PI*2, rr = r*(0.7 + L.rng()*0.6); o.push([x + Math.cos(t)*rr*1.3, y + Math.sin(t)*rr]); } L.side.push({ c: i % 2 ? MD : MD2, pts: o }); } } },
   /* THE OFF-ROAD RACERS (Sir, 2026-12-03: Atlas's and the Trailblazer "don't feel like off-road racing"): a desert racer's livery -- two
-     bold slashes swept back from the nose, a white number plate on each flank, the number on the roof -- under the trail's mud: a caked
+     bold slashes swept back from the nose, a white number plate on each flank -- under the trail's mud: a caked
      band along his bottom and spatter flung up from the wheels, thickest low, flecks on the lid's flanks. orPrint(id, number, slash, slash2) */
   orTrail: orPrint('orTrail', '1', [0x16171b, 0x2a2d33], [0xc8141a, 0xe8262a]),
   orAtlas: orPrint('orAtlas', '4', [0x16171b, 0x2a2d33], [0xd85a14, 0xf2741e]),
