@@ -179922,7 +179922,7 @@ class WorldScene extends Phaser.Scene {
     S.g = g; S.botX = o.x; S.botY = o.y; S.botZ = o.z || 0; S.drawAngle = Math.atan2(o.fwd.y, o.fwd.x); S.yaw = 0;
     S._strip = o.strip || null;   // (A ROBOT BEING PARTED OUT, the Tweakers': { wheels: false, lid: false, flag: false, guts } -- drawBotBodyRaw leaves those off)
     S.tipT = o.tipT; S.tipDir = U.b || 1; S.tipU = U; S.tipStartRoll = 0;
-    S.roll = U.a ? 0 : U.b*(Math.PI/2)*o.tipT; S.pitch = U.a ? -U.a*(Math.PI/2)*o.tipT : 0; S.pitchPivot = U.a ? BODY.hx*U.a : 0;
+    S.roll = (U.a ? 0 : U.b*(Math.PI/2)*o.tipT) + (o.roll || 0); S.pitch = U.a ? -U.a*(Math.PI/2)*o.tipT : 0; S.pitchPivot = U.a ? BODY.hx*U.a : 0;
     S.lidAng = o.lidAng; S.lidHingeFlip = false; S.state = o.knocked ? "tipped" : "play";
     S.speed = o.moving ? 0.1 : 0; S.wheelPhase = o.wheelPhase; S.flagLean = o.moving ? -0.2 : 0;
     S.tilt = 0; S.stuckAmt = 0; S.slide = false; S.hjFace = false; S.rightT = 0; S._landMs = 1e9; S._land = null; S._xraySkip = true;
@@ -196677,6 +196677,13 @@ function csRivalPlan(){
     out.push({ x: q.x, y: q.y, s, gate: q.gate || null, v: dc < CS_RIVAL.slowR ? CS_RIVAL.vCorner + (CS_RIVAL.v - CS_RIVAL.vCorner)*dc/CS_RIVAL.slowR : CS_RIVAL.v }); });
   return out;
 }
+/* his line at a distance along it, without moving his index (the driver looks ahead and searches round where he is: rivalDrive) */
+function csPlanAt(s){
+  const W = CS.rival.plan; let lo = 0, hi = W.length - 1;
+  while(hi - lo > 1){ const m = (lo + hi) >> 1; if(W[m].s <= s) lo = m; else hi = m; }
+  const a = W[lo], b = W[Math.min(lo + 1, W.length - 1)], f = b.s > a.s ? Math.max(0, Math.min(1, (s - a.s)/(b.s - a.s))) : 1;
+  return { x: a.x + (b.x - a.x)*f, y: a.y + (b.y - a.y)*f, th: Math.atan2(b.y - a.y, b.x - a.x) };
+}
 function csRivalAt(s){
   const W = CS.rival.plan; let i = CS.rival.i || 0;
   while(i < W.length - 2 && W[i + 1].s < s) i++;
@@ -196703,6 +196710,74 @@ function csRivalReset(){
   CS.rival = { plan, s: 0, i: 0, done: false, t: 0, wp: 0, q, boost: 0 };
   const p = csRivalAt(0); Object.assign(CS.rival, { x: p.x, y: p.y, th: p.th, z: 0 });
 }
+/* THE RIVALS DRIVE AS TIPSEY DOES (Sir, 2026-12-03: "they should drive and look the same while doing it"): a rival is no longer slid
+   along his line -- he is a robot on wheels with Tipsey's own driving: his nose turns toward a point ahead on his line (further ahead the
+   faster he goes) at Tipsey's speed-sensitive turn rate (OW_D's creep, peak and wash-out, gentle for a small correction), he picks up
+   and brakes at Tipsey's race pace (OW_D x the race's vMul) toward the pace his line asks for, easing off into a turn; a hard turn at
+   speed breaks his back end loose exactly as Tipsey's does (CS_PLAN.drift: his way of travel lags his nose, scrubbing speed); he leans
+   into a turn as Tipsey does (leanGain, leanTrack, at race pace's 0.6); in the air he cannot steer. Where he is on his line (R.s) is
+   read back from where he has got to, so who leads and who finishes is his real place. What he leaves is Tipsey's too: tyre marks and
+   smoke in a drift (dirt and dust on a trail), dust off his wheels at speed on the trails, mud spray (rivalFx). Each race supplies atS
+   (his line, his lane in it, at a distance along) and near (his distance along, from a point) */
+const RIVAL_DRIVE = { look: 110, lookV: 520, brakeErr: 0.6, bendLen: 300 };
+function rivalPhys(vMul){
+  return Object.assign({}, OW_D, { vMax: OW_D.vMax*vMul, accel: OW_D.accel*vMul, turnVPeak: OW_D.turnVPeak*vMul, leanGain: OW_D.leanGain*0.6 });
+}
+function rivalDrive(R, atS, near, vWant, dt, D, air){
+  const C = R.car || (R.car = { x: R.x, y: R.y, yaw: R.th, dir: R.th, vel: 0, lean: 0, dist: R.s || 0, dr: false, slip: 0, kvx: 0, kvy: 0 });
+  const RD = RIVAL_DRIVE, P = CS_PLAN.drift, t = atS(R.s + RD.look + C.vel*RD.lookV);
+  /* a hard bend ahead is what a player yanks the stick round for: he aims his nose out of it (and it breaks loose, below) */
+  const b0 = atS(R.s + RD.look + 40), b1 = atS(R.s + RD.look + RD.bendLen), bend = walkinAng(Math.atan2(b1.y - b0.y, b1.x - b0.x) - C.yaw);
+  const pur = walkinAng(Math.atan2(t.y - C.y, t.x - C.x) - C.yaw);
+  const err = C.dr || Math.abs(bend) > P.errDeg*Math.PI/180 && C.vel/D.vMax > P.minV ? (Math.abs(bend) > Math.abs(pur) && Math.sign(bend) === Math.sign(pur || bend) ? bend : pur) : pur, errDeg = Math.abs(err)*180/Math.PI;
+  /* his turn: Tipsey's curve */
+  let dYaw = 0;
+  if(!air){
+    const sp = C.vel, t01 = Math.min(1, sp/D.turnVPeak), rise = D.turnCreep + (1 - D.turnCreep)*t01;
+    const fall = sp > D.turnVPeak ? 1 - (1 - D.turnVWash)*Math.min(1, (sp - D.turnVPeak)/(D.vMax - D.turnVPeak)) : 1;
+    dYaw = Math.sign(err)*Math.min(Math.abs(err), D.turnMax*rise*fall*Math.min(1, errDeg/90)*dt);
+    C.yaw = owWrapAngle(C.yaw + dYaw);
+    /* the drift: Tipsey's (csDrift) */
+    const fr = C.vel/D.vMax;
+    if(errDeg > P.errDeg && fr > P.minV) C.dr = true;
+    else if(fr < 0.25 || (Math.abs(walkinAng(C.dir - C.yaw)) < 0.06 && errDeg < 20)) C.dr = false;
+    if(C.dr){ const sp2 = Math.sign(err)*Math.min(Math.abs(err), P.spin*dt); C.yaw = owWrapAngle(C.yaw + sp2); dYaw += sp2; }
+    const e = walkinAng(C.yaw - C.dir), g = (C.dr ? P.gripOn : P.gripOff)*(0.5 + fr);
+    C.dir = owWrapAngle(C.dir + Math.sign(e)*Math.min(Math.abs(e), g*dt));
+    const sl = Math.max(-P.max, Math.min(P.max, walkinAng(C.dir - C.yaw))); C.dir = owWrapAngle(C.yaw + sl); C.slip = sl;
+    if(C.dr) C.vel *= 1 - P.scrub*dt*Math.abs(sl);
+    /* his pace: toward what his line asks, easing off into a turn */
+    const want = Math.min(vWant, D.vMax*1.8)*(1 - Math.min(0.45, Math.max(0, Math.abs(err) - 0.25)*RD.brakeErr));
+    C.vel += Math.max(-D.brake*dt, Math.min(D.accel*dt, want - C.vel));
+  }
+  C.x += Math.cos(C.dir)*C.vel*dt + C.kvx*dt; C.y += Math.sin(C.dir)*C.vel*dt + C.kvy*dt;
+  { const f = Math.exp(-dt/140); C.kvx *= f; C.kvy *= f; }
+  C.dist += C.vel*dt;
+  /* his lean, Tipsey's */
+  const lt = dt > 0 ? D.leanGain*(dYaw/dt)*(C.vel/D.vMax) : 0; C.lean += (lt - C.lean)*Math.min(1, D.leanTrack*dt);
+  R.x = C.x; R.y = C.y; R.th = C.yaw; R.roll = Math.max(-1, Math.min(1, C.lean))*0.5; R.wp = C.dist*0.03; R.vel = C.vel;
+  const n = near(C.x, C.y, R.s); if(n > R.s - 60) R.s = n;
+  return C;
+}
+/* what his wheels leave (DRIFT_FX's marks, puffs and spray, from his own wheels) */
+function rivalFx(R, dt, off, mud, D){
+  const C = R.car, F = DRIFT_FX; if(!C || (R.z || 0) > 1){ if(C) C.fxLast = null; return; }
+  const dtS = dt/1000, c = Math.cos(C.yaw), sn = Math.sin(C.yaw), fast = C.vel/D.vMax;
+  const wheels = [-1, 1].map(sd => ({ x: C.x - c*22 - sn*sd*15, y: C.y - sn*22 + c*sd*15 }));
+  const sliding = C.dr && Math.abs(C.slip) > 0.15, col = mud ? FH_DIRT.wetMark : off ? FH_DIRT.mark : 0x16171a;
+  if(sliding || (mud && fast > 0.08)){
+    const a = mud ? 0.9 : Math.min(1, Math.abs(C.slip)*1.6);
+    if(C.fxLast) wheels.forEach((w, i) => { const l = C.fxLast[i]; if(Math.hypot(w.x - l.x, w.y - l.y) > 6){ F.skid.push({ x0: l.x, y0: l.y, x1: w.x, y1: w.y, a, col, life: 6, l0: 6 }); C.fxLast[i] = w; } });
+    else C.fxLast = wheels;
+  } else C.fxLast = null;
+  C.smokeT = (C.smokeT || 0) + dtS;
+  if(C.dr && Math.abs(C.slip) > 0.18 && !mud && C.smokeT > 0.045){ C.smokeT = 0;
+    for(const w of wheels) F.smoke.push({ x: w.x, y: w.y, z: 4, r: off ? 8 : 6, life: off ? 1.1 : 0.9, l0: off ? 1.1 : 0.9, dust: off }); }
+  else if(off && !mud && fast > 0.6 && C.smokeT > 0.09){ C.smokeT = 0;
+    for(const w of wheels) F.smoke.push({ x: w.x, y: w.y, z: 3, r: 5, life: 0.7, l0: 0.7, dust: true, faint: true }); }
+  if(mud && fast > 0.08) for(let i = 0; i < 2; i++){ const w = wheels[i], sp = 60 + fast*160, ang = C.yaw + Math.PI + (Math.random() - 0.5)*1.1;
+    F.spray.push({ x: w.x, y: w.y, z: 2, vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp, vz: 70 + Math.random()*90*(0.5 + fast), r: 1.6 + Math.random()*2.2, life: 0.8 }); }
+}
 /* RUBBING IS RACING (Sir, 2026-12-03: "when I make contact with the other robot and vice versa should bump each other"): Tipsey and his
    rival are two bodies. Where they meet each is pushed out of the other by its share, and a hit (their closing speed along the line
    between them, whoever hit whom) knocks both apart -- Tipsey a shove off the rival and a twitch of his nose, a share of his pace gone;
@@ -196714,14 +196789,14 @@ const RACE_BUMP = { share: 0.55, minC: 0.02, cool: 300, ref: 0.32, knockT: 0.12,
   lines: ["Hey! Eyes on the road!", "Rubbing's racing!", "Watch the paint!", "Oof! That's how it is?", "Back in your lane!", "Nice try!"] };
 function raceBump(scene, ow, R, Rad, el, dtMs, name){
   const B = RACE_BUMP, dt = Math.max(1, dtMs), now = el*1000;
-  const bo = R.bo || (R.bo = { x: 0, y: 0, vx: 0, vy: 0 });
+  const bo = R.bo || (R.bo = { x: 0, y: 0, vx: 0, vy: 0 }), car = R.car;   // (a rival who drives (rivalDrive) is knocked for real: his car moves, no sprung offset)
   /* the rival's knock: a spring back to his line */
   bo.vx += (-B.spring*bo.x - B.damp*bo.vx)*dt; bo.vy += (-B.spring*bo.y - B.damp*bo.vy)*dt;
   bo.x += bo.vx*dt; bo.y += bo.vy*dt;
   const bl = Math.hypot(bo.x, bo.y); if(bl > B.maxOff){ bo.x *= B.maxOff/bl; bo.y *= B.maxOff/bl; }
-  R.x += bo.x; R.y += bo.y;
+  if(car){ bo.x = bo.y = bo.vx = bo.vy = 0; } else { R.x += bo.x; R.y += bo.y; }
   const wu = R.wobT != null ? (now - R.wobT)/B.wobMs : 1;
-  R.thOff = wu < 1 ? B.wob*R.wobS*Math.sin(wu*Math.PI*3)*(1 - wu) : 0;
+  R.thOff = wu < 1 && !car ? B.wob*R.wobS*Math.sin(wu*Math.PI*3)*(1 - wu) : 0;   // (a driven rival's knock turns his real nose instead)
   R.hopZ = wu < 1 ? B.hop*R.wobS*Math.sin(Math.min(1, wu*2)*Math.PI) : 0;
   /* Tipsey's knock: a shove that dies away */
   const k = ow._bk; if(k){ ow.px += k.vx*dt; ow.py += k.vy*dt; scene.botX = ow.px; scene.botY = ow.py; const f = Math.exp(-dt/140); k.vx *= f; k.vy *= f; if(Math.hypot(k.vx, k.vy) < 0.004) ow._bk = null; }
@@ -196731,12 +196806,15 @@ function raceBump(scene, ow, R, Rad, el, dtMs, name){
   if(d < Rad && d > 0.01 && (ow.jumpZ || 0) < 30 && (R.z || 0) < 30){
     const nx = dx/d, ny = dy/d, ov = Rad - d;
     ow.px += nx*ov*B.share; ow.py += ny*ov*B.share; scene.botX = ow.px; scene.botY = ow.py;
-    bo.x -= nx*ov*(1 - B.share); bo.y -= ny*ov*(1 - B.share); R.x -= nx*ov*(1 - B.share); R.y -= ny*ov*(1 - B.share);
+    if(car){ car.x -= nx*ov*(1 - B.share); car.y -= ny*ov*(1 - B.share); } else { bo.x -= nx*ov*(1 - B.share); bo.y -= ny*ov*(1 - B.share); }
+    R.x -= nx*ov*(1 - B.share); R.y -= ny*ov*(1 - B.share);
     const c = -((tvx - rvx)*nx + (tvy - rvy)*ny);                              // (closing speed, units a ms)
     if(c > B.minC && !(R.bumpT2 > now - B.cool)){
       R.bumpT2 = now; const sK = Math.min(1, c/B.ref);
       ow._bk = { vx: nx*(B.knockT + B.knockS*sK)*0.6, vy: ny*(B.knockT + B.knockS*sK)*0.6 };
-      bo.vx -= nx*(B.rivT + B.rivS*sK); bo.vy -= ny*(B.rivT + B.rivS*sK);
+      if(car){ car.kvx -= nx*(B.rivT + B.rivS*sK)*0.6; car.kvy -= ny*(B.rivT + B.rivS*sK)*0.6; car.vel *= 1 - 0.3*sK;
+        const rs = Math.sign(Math.cos(car.yaw)*ny - Math.sin(car.yaw)*nx) || 1; car.yaw = owWrapAngle(car.yaw - rs*B.yaw*sK); car.dir = owWrapAngle(car.dir - rs*B.yaw*sK*0.5); }
+      else { bo.vx -= nx*(B.rivT + B.rivS*sK); bo.vy -= ny*(B.rivT + B.rivS*sK); }
       ow.vel *= 1 - B.keep*sK;
       const side = Math.sign(Math.cos(ow.yaw)*ny - Math.sin(ow.yaw)*nx) || 1;   // (his nose twitched away from the side he was hit on)
       ow.yaw = owWrapAngle(ow.yaw + side*B.yaw*sK);
@@ -196776,10 +196854,14 @@ function csRivalTick(scene, ow, dt){
   k *= raceBumpSlow(R, CS.el);                                                 // (knocked just now: RACE_BUMP)
   const gr = typeof sierraSlope === "function" ? sierraSlope(R.x, R.y, R.th) : 0;   // (+ uphill along his way)
   R.boost += ((gr < -0.02 ? 0.6*Math.min(CS_PLAN.slope.max, -gr*CS_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(gr < -0.02 ? 1.6 : 0.35));
-  const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + CS.el/1.4);                 // (off the line it picks up as he does)
-  R.s += v*dt/1000;
-  const p = csRivalAt(R.s), off = 48*Math.sin(R.s/610 + Q.ph[2]) + 22*Math.sin(R.s/233 + Q.ph[3]) + 70*mis*Q.wideSide;
-  R.x = p.x - Math.sin(p.th)*off; R.y = p.y + Math.cos(p.th)*off; R.th = p.th + 0.12*Math.cos(R.s/610 + Q.ph[2]); R.z = csRivalJumpZ(R.x, R.y, v);
+  const v = p0.v*k*(1 + R.boost);                                               // (the pace his line asks for: he picks it up as Tipsey does -- rivalDrive)
+  /* he drives it (RIVAL DRIVE): his line, his lane in it (wandering, wide at a gate he misses), his place read back from where he is */
+  const atS = s2 => { const p = csPlanAt(s2), off = 48*Math.sin(s2/610 + Q.ph[2]) + 22*Math.sin(s2/233 + Q.ph[3]) + 70*mis*Q.wideSide; return { x: p.x - Math.sin(p.th)*off, y: p.y + Math.cos(p.th)*off }; };
+  const near = (x, y, s0) => { let bs = s0, bd = Infinity; for(let s2 = s0 - 120; s2 <= s0 + 420; s2 += 10){ const p = csPlanAt(s2), d = (p.x - x)**2 + (p.y - y)**2; if(d < bd){ bd = d; bs = s2; } } return Math.max(0, bs); };
+  rivalDrive(R, atS, near, v/1000, dt, R.D || (R.D = rivalPhys(CS_PLAN.vMul)), (R.z || 0) > 2);
+  csRivalAt(R.s);                                                               // (keeps his plan's index, R.i, at his place)
+  R.z = csRivalJumpZ(R.x, R.y, Math.max(1, (R.vel || 0)*1000));
+  rivalFx(R, dt, false, false, R.D);
   /* a clipped flag: over it goes, as when he hits one */
   if(mis > 0.6 && CS.cones) for(const c of CS.cones){ if(!c.gate || c.hit || !Q.clip.has(c.gate.u + "|" + c.gate.leg)) continue;
     if(Math.hypot(c.x - R.x, c.y - R.y) < 50){ c.hit = { t0: scene.time.now, k: 0, psi: R.th, slide: 30, rest: false, side: 1 }; if(typeof sfxThump === "function") sfxThump(0.2); } }
@@ -196995,7 +197077,7 @@ function csQueue(scene, vq){
   if(RV && scene.visProp("cone", RV.x, RV.y, csZ(RV.x, RV.y))){
     const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((CS.stage === 'live' || CS.stage === 'finish') && !RV.done) || !!RV.moving;   // (thOff, hopZ: a bump's wobble and hop, RACE_BUMP)
     vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z + (RV.hopZ || 0), fwd, side: { x: -fwd.y, y: fwd.x },
-      ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) });
+      ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0 }) });
   }
   csQueueFinish(scene, vq);
 }
@@ -197452,13 +197534,15 @@ function fsRivalTick(scene, ow, dt){
   k *= R.hurry || 1;
   k *= raceBumpSlow(R, SCR.el);                                                // (knocked just now: RACE_BUMP)
   R.boost += ((p0.gr < -0.03 ? 0.5*Math.min(SCR_PLAN.slope.max, -p0.gr*SCR_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(p0.gr < -0.03 ? 1.6 : 0.35));
-  const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + SCR.el/1.4)*(R.mud ? FH_DIRT.mud.atlas : 1);
-  R.s += v*dt/1000;
+  const v = p0.v*k*(1 + R.boost)*(R.mud ? FH_DIRT.mud.atlas : 1);              // (the pace his line asks for: he picks it up as Tipsey does -- rivalDrive)
   /* HIS OWN LANE (Sir, 2026-12-03: "not enough room for both racers"): the trail is two lanes wide now, and Atlas keeps to his, the one
-     he lined up in, breathing a little across it -- the other is Tipsey's */
-  const p = fsAtS(P.ss, R.s, R.i), off = 18*Math.sin(R.s/640 + Q.ph[2]) - SCR_PLAN.lane;
-  R.i = p.i; R.x = p.x + p.nx*off; R.y = p.y + p.ny*off; R.th = p.th;
-  { const wa = fhWashAt(R.x, R.y); R.z = fhRivalJumpZ(R.x, R.y, v) + (wa ? FH_DIRT.wash.atlasZ*Math.abs(Math.sin(Math.PI*wa.ph)) : 0); } R.mud = fhMudAt(R.x, R.y);                    // (over the dirt mounds, through the mud: FH_DIRT)
+     he lined up in, breathing a little across it -- the other is Tipsey's. He drives it (RIVAL DRIVE) */
+  const atS = s2 => { const p = fsAtS(P.ss, s2, R.i), off = 18*Math.sin(s2/640 + Q.ph[2]) - SCR_PLAN.lane; return { x: p.x + p.nx*off, y: p.y + p.ny*off }; };
+  const near = (x, y) => { const n = fsNearest(x, y, R.i); R.i = n.i; return n.s; };
+  rivalDrive(R, atS, near, v/1000, dt, R.D || (R.D = rivalPhys(SCR_PLAN.vMul)), (R.z || 0) > 2);
+  const vNow = Math.max(1, (R.vel || 0)*1000);
+  { const wa = fhWashAt(R.x, R.y); R.z = fhRivalJumpZ(R.x, R.y, vNow) + (wa ? FH_DIRT.wash.atlasZ*Math.abs(Math.sin(Math.PI*wa.ph)) : 0); } R.mud = fhMudAt(R.x, R.y);                    // (over the dirt mounds, through the mud: FH_DIRT)
+  rivalFx(R, dt, !!fhTrailSurface(R.x, R.y), R.mud, R.D);
   if(R.s >= P.fin.s){ R.done = true; R.t = SCR.el; csSay(ATLAS.name + " is home! " + csTimeText(R.t)); }
   raceBump(scene, ow, R, ATLAS.R, SCR.el, dt, ATLAS.name);                    // (solid to him, and a bump knocks them both: RACE_BUMP)
 }
@@ -197757,7 +197841,7 @@ function fsQueue(scene, vq){
     if(scene.visProp("cone", RV.x, RV.y, z)){
       const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((SCR.stage === 'live' || SCR.stage === 'finish') && !RV.done) || !!RV.moving;
       vq.push({ depth: RV.x + RV.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
-        ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.s*0.03, moving }) }); } }
+        ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0 }) }); } }
 }
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
