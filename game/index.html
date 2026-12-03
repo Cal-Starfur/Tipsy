@@ -196859,10 +196859,9 @@ function csCard(scene){
     try {
       isBest = !tpProfile.slBestMs || total*1000 < tpProfile.slBestMs;
       tpProfile.slBestMs = Math.min(tpProfile.slBestMs || 1e12, Math.round(total*1000));
-      const rec = tpCompleteMission('cone-slalom', 1);
+      CS.rec = tpCompleteMission('cone-slalom', 1);
       /* (THE PRIZE ON HIM: Downhill Racer is shown on him from the moment he wins -- csFinishBegin, tpSkinPreview -- not equipped
-         (Sir, 2026-12-01: "it doesn't need to be equipped but it should show on him when he wins"); it is claimed in the Trophy Case) */
-      void rec;
+         (Sir, 2026-12-01: "it doesn't need to be equipped but it should show on him when he wins"); it goes straight to the garage: below) */
       /* the old run's tip, unchanged: $3 + 75c a second under par + $1.50 clean, the day's high-water only (slPaid), claimed on the server */
       /* THE STAKES (Sir, 2026-12-01: "lets make it $44.10 you get the other robots tips for the week"): beat Sprocket and his week's
          tips are yours -- the old run's sum, $3 + 75c a second under par (+ $1.50 clean), up to the server's day's cap ($60) */
@@ -196885,9 +196884,12 @@ function csCard(scene){
   if(won && RV){ sub = "You beat " + CS_RIVAL.name + (RV.done ? " by " + (RV.t - total).toFixed(1) + "s" : " to the bottom") + ": his tips for the week are yours." + (sub ? " " + sub : ""); }
   const skin = tpSkinById('cone-dodger');
   const newSkin = won && skin && !tpProfile.owned.has('cone-dodger'), newSlicks = won && tpGrantUpgrade(RACE_RIVALS.sprocket.upgrade);   // (THE RACE KIT: the win fits his upgrade)
-  if(newSkin){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Sprocket's tips, and the racer's paint. Claim it in your Trophy Case."; }
+  /* THE PAINT STRAIGHT TO THE GARAGE (the race kit's RK9): owned on the win, the Slalom Master claimed for him on Reddit */
+  if(newSkin){ tpProfile.owned.add('cone-dodger'); tpSaveProfile(); if(typeof tpRender === "function") tpRender();
+    if(IS_DEVVIT_BUILD) Promise.resolve(CS.rec).catch(() => {}).then(() => tpSubmitClaim('slalom-master')).catch(() => {});
+    msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Sprocket's tips, and the racer's paint. It's in your garage, under Skins."; }
   if(newSlicks){ msg = newSkin ? "\u{1F3C6} " + skin.displayName.toUpperCase() + " + RACE SLICKS" : "\u{1F3C1} RACE SLICKS FITTED";
-    sub = "Slicks on: hard turns at speed drift anywhere now." + (newSkin ? " Claim the paint in your Trophy Case." : ""); }
+    sub = "Slicks on: hard turns at speed drift anywhere now." + (newSkin ? " The paint's in your garage, under Skins." : ""); }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'csCard';
@@ -196895,10 +196897,9 @@ function csCard(scene){
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
      <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px)">${sub}</p>
-     <div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
-       <button id="csAgain" class="slRetryBtn" style="position:static;transform:none">${won ? 'Run again' : 'Retry'}</button>
-       <button id="csDone" class="slRetryBtn" style="position:static;transform:none;background:#f0ece0;color:#2e3138;box-shadow:0 4px 0 #b9b3a3">Done</button>
-     </div>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="csAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>`}
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
        ${row('Cone Slalom')}
        ${row(`time&nbsp;<b style="color:#b5540e">${CS.fail && CS.fail !== 'ran out of time' && CS.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;gates&nbsp;<b style="color:#b5540e">${CS.cleared}/${nG}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${CS_RIVAL.name}'s tips&nbsp;<b style="color:#b5540e">${tpMoney(paidCents)}</b>` : ''))}
@@ -196908,8 +196909,12 @@ function csCard(scene){
      </div>`;
   document.body.appendChild(card);
   document.body.classList.add('slFailUp');
-  document.getElementById('csAgain').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); csStart(scn()); };
-  document.getElementById('csDone').onclick = () => { card.remove(); document.body.classList.remove('slFailUp'); csQuit(scn()); };
+  /* the race kit's RK8: no Run again, no Done -- a win's result stays a few seconds and goes (a tap puts it away sooner); a loss offers
+     Try again, a tap anywhere else puts it away */
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); csQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'csAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('csAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); csStart(scn()); };
 }
 /* Done: the course packs away and he is in free play where he stands (on his wheels, if he went over) */
 function csQuit(scene){

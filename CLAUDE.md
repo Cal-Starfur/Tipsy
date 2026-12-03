@@ -150,6 +150,11 @@
   (`shopDropSpot`), the keyholder coming over to meet him side by side. Nothing stands within the mat and 24 more round it
   (`SHOP_DROP_CLEAR`); a shop in `SHOP_DROP_SHOPS` that loses its clear drop is a page error at boot. Leave open floor in a new shop.
   Walk-in shop recipe 6a.
+- Robot races (Sir, 2026-12-03: "take the past two builds and make some rules for them for future builds"): every race against a rival
+  robot is built by `docs/kits/races.md` (RK1-RK11; the Cone Slalom and the Foothill Scramble are the exemplars): the rival a Tipsey-model
+  robot in his race's livery, waiting out front facing the street; accepting puts view 3 on; two lanes; racers bump (`raceBump`); bales
+  never trap him; the finish card without Race again or Done (Try again only on a loss); a win fits the upgrade and puts the skin
+  straight in the garage.
 - Changes that depend on saved state: say so, and give a console line to seed it
   (the artifact boots with empty localStorage).
 - No secondary grass: a house, shop or landmark never paints its own lawn over the
