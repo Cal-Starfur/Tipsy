@@ -196013,7 +196013,7 @@ function fsQuit(scene){
    Scramble is shown, a row of the Cone Slalom's straw bales (CS_BALE, csDrawBale) across the mouth of every trail that leaves the race
    line, just past the line's own road, so the course reads closed that way. Solid and glanced off (csGlance); hit one and it moves,
    as the slalom's do. Built once from the plans; each bale a still piece (bcDraw) until knocked. */
-const SCR_BALE = { out: 70, gap: 4, clear: 24 };
+const SCR_BALE = { out: 70, gap: 4, clear: 100 };   // (clear: 100 past the race road's edge, Sir 2026-12-03: "push these bales back a bit, they are too close to the path")
 let _fsBales = null, _fsBaleIdx = null;
 function fsBales(){
   if(_fsBales) return _fsBales;
