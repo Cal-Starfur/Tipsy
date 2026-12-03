@@ -21443,7 +21443,9 @@ function shopDropClearCheck(){
   }
   return out;
 }
-setTimeout(() => { let v = []; try { v = shopDropClearCheck(); } catch(e){}
+/* (under automation only -- the headless boot: a player's load does not pay its ~13 s of search, which froze the loader's video; a
+   shop's drop is still found when a delivery needs it, shopDropAddress) */
+if(navigator.webdriver) setTimeout(() => { let v = []; try { v = shopDropClearCheck(); } catch(e){}
   if(v.length) setTimeout(() => { throw new Error("SHOP_DROP: " + v.join('; ')); }, 0); }, 7000);
 function shopDropAddress(dateStr, runIndex, shop, from){
   if(!from || typeof POCKETS === 'undefined' || typeof WALKIN_STAFF === 'undefined') return null;
