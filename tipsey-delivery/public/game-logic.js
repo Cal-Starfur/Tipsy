@@ -195286,7 +195286,7 @@ function csDrawPost(scene, g, x, y, inward){
      THE COURSE  the race line along the trails (fsPlan), marked by orange course flags at its edges while the race is up, a painted
                  start line, the finish's posts and checkered banner in the park. Off the line by `away`: left the course.
      THE END     over the line, he brakes; Atlas comes over beside him and has his word; then the card. */
-const SCR_PLAN = { vMul: 1.8, away: 520, startY: -1420, finY: -1470, lane: 46, countMs: 3000,
+const SCR_PLAN = { vMul: 1.8, away: 520, startY: -1420, finY: -1470, lane: 60, countMs: 3000,
   slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
   flagEvery: 900, flagOut: 18 };
 const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29370, y: -1300, near: 170, leave: 320 },
@@ -195447,8 +195447,10 @@ function fsRivalTick(scene, ow, dt){
   R.boost += ((p0.gr < -0.03 ? 0.5*Math.min(SCR_PLAN.slope.max, -p0.gr*SCR_PLAN.slope.k) : 0) - R.boost)*Math.min(1, dt/1000*(p0.gr < -0.03 ? 1.6 : 0.35));
   const v = p0.v*k*(1 + R.boost)*Math.min(1, 0.25 + SCR.el/1.4)*(R.mud ? FH_DIRT.mud.atlas : 1);
   R.s += v*dt/1000;
-  const p = fsAtS(P.ss, R.s, R.i), off = 26*Math.sin(R.s/640 + Q.ph[2]);
-  R.i = p.i; R.x = p.x + p.nx*(off - SCR_PLAN.lane*Math.max(0, 1 - (R.s - P.st.s)/600)); R.y = p.y + p.ny*(off - SCR_PLAN.lane*Math.max(0, 1 - (R.s - P.st.s)/600)); R.th = p.th;
+  /* HIS OWN LANE (Sir, 2026-12-03: "not enough room for both racers"): the trail is two lanes wide now, and Atlas keeps to his, the one
+     he lined up in, breathing a little across it -- the other is Tipsey's */
+  const p = fsAtS(P.ss, R.s, R.i), off = 18*Math.sin(R.s/640 + Q.ph[2]) - SCR_PLAN.lane;
+  R.i = p.i; R.x = p.x + p.nx*off; R.y = p.y + p.ny*off; R.th = p.th;
   { const wa = fhWashAt(R.x, R.y); R.z = fhRivalJumpZ(R.x, R.y, v) + (wa ? FH_DIRT.wash.atlasZ*Math.abs(Math.sin(Math.PI*wa.ph)) : 0); } R.mud = fhMudAt(R.x, R.y);                    // (over the dirt mounds, through the mud: FH_DIRT)
   if(R.s >= P.fin.s){ R.done = true; R.t = SCR.el; csSay(ATLAS.name + " is home! " + csTimeText(R.t)); }
   const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
@@ -195580,7 +195582,7 @@ function fsQuit(scene){
 /* RACE-DAY TAPE (Sir, 2026-12-03: "Yes" -- the course taped off for the Scramble): short charcoal stakes along both berm crests with a
    tape between them, Atlas's orange and charcoal in bands, gapped where another trail joins. Up while the race is shown. Each span
    between two stakes is its own piece, keyed at its middle, through the building cache (fixed: what and where) */
-const SCR_TAPE = { every: 4, out: 104, h0: 13, h1: 19, post: 24, band: 36, cols: [0xe8742a, 0x2b2e33], postCol: 0x2b2e33 };
+const SCR_TAPE = { every: 4, out: 144, h0: 13, h1: 19, post: 24, band: 36, cols: [0xe8742a, 0x2b2e33], postCol: 0x2b2e33 };
 let _fsTape = null;
 function fsTape(){
   if(_fsTape) return _fsTape;
@@ -200688,8 +200690,8 @@ function miradorMap(grid, toScreen, ctx, roadCol){
    The hillside planting keeps off them (fhClaims). Fixed numbers and the ground: never time. */
 /* THE BERM (Sir, 2026-12-02: "Let's put a berm"): a banked dirt lip up both edges, from the dirt's edge (in) to its crest (top),
    built up on the outside of every bend (bend more), open where another trail joins; ridden up it lifts him and carves him round */
-const FH_BERM = { in: 62, top: 104, base: 20, bend: 30, carve: 0.0016, crestCol: 0xd2b98d, faceCol: 0x9c825c, backCol: 0x7c6647, lipCol: 0xe6d3ac };
-const FH_TRAIL = { hw: 90, sh: 22, ds: 40, R: 260, CELL: 300, park: -1330,
+const FH_BERM = { in: 102, top: 144, base: 20, bend: 30, carve: 0.0016, crestCol: 0xd2b98d, faceCol: 0x9c825c, backCol: 0x7c6647, lipCol: 0xe6d3ac };
+const FH_TRAIL = { hw: 130, sh: 22, ds: 40, R: 260, CELL: 300, park: -1330,
   /* the shelf trails: [name, shelf, x0, x1] (shelf 0 is the toe strip under the first riser) */
   SHELVES: [['Schoolyard Bench', 1, 12500, 26300], ['Mall Bench', 2, 14000, 29400], ['Middle Bench', 3, 12500, 31950],
             ['High Bench', 4, 15500, 32300], ['Ridge Run', 5, 12500, 31900]],
@@ -200819,7 +200821,7 @@ function fhClaims(x, y, m){
    "Yes" to churned dirt, lumps on the verge and race-day tape): the dirt is churned -- short tyre-scuffed streaks, darker and paler, and
    a speckle of grit -- and past the edge the hillside is lumpy, low dirt humps and a few rock clusters. All of it in the ground pass
    (cached), seeded by place: never time. */
-const FH_TEX = { streaks: 3, specks: 4, dark: 0xa88e67, pale: 0xcdb58e, grit: 0x8e7653, lump: { every: 0.16, d0: 128, d1: 176 },
+const FH_TEX = { streaks: 3, specks: 4, dark: 0xa88e67, pale: 0xcdb58e, grit: 0x8e7653, lump: { every: 0.16, d0: 168, d1: 216 },
   lumpCols: [0x8f7552, 0xa2865f, 0xb99d74], rockCols: [0x8a8679, 0x9f9b8d, 0xb7b3a4] };
 function fhHash(x, y, k){ const v = Math.sin(x*12.9898 + y*78.233 + k*37.719)*43758.5453; return v - Math.floor(v); }
 let _fhVerge = null;
@@ -200886,7 +200888,7 @@ function fhVergeGround(S, g, onScreen, near){
    crest he flies (the jump kit's arc, type 'dirt': a pair of wedges back to back, so it rides either way, from the side too, and a slow
    run rolls over it instead of stopping at the top) -- and between them, mud: a dark wet patch that bogs him down while he is in it and
    throws up spray. Open any time; Atlas rides the same mounds and wades the same mud. Fixed by the line: never time. */
-const FH_DIRT = { jump: { angle: 22, g: 400, L: 68, W: 124, minSpeed: 40 }, wash: { len: 150, lead: 30, gap: 15, hw: 84, z: 1.6, roll: 0.07, scrub: 0.00025, atlasZ: 1.2 }, gap: 1300, mud: { rx: 120, ry: 58, slow: 0.55, atlas: 0.75 },
+const FH_DIRT = { jump: { angle: 22, g: 400, L: 68, W: 210, minSpeed: 40 }, wash: { len: 150, lead: 30, gap: 15, hw: 122, z: 1.6, roll: 0.07, scrub: 0.00025, atlasZ: 1.2 }, gap: 1300, mud: { rx: 120, ry: 84, slow: 0.55, atlas: 0.75 },
   cols: { face: 0xb09066, back: 0x8a6e4b, side: 0x9c7f58, crest: 0xd9c39a, rut: 0x8f7450, mud: 0x4f3b27, wet: 0x5f4930, sheen: 0x8b7a62, rim: 0x7a6142 },
   mark: 0x6b5232, wetMark: 0x3e2e1e, dust: 0xc8ae86, dustHi: 0xe4d2ae, spray: 0x5a4329 };
 let _fhDirt = null;
