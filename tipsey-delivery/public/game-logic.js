@@ -195299,7 +195299,7 @@ function csDrawPost(scene, g, x, y, inward){
 const SCR_PLAN = { vMul: 1.8, away: 520, startY: -1420, finY: -1470, lane: 60, countMs: 3000,
   slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
   flagEvery: 900, flagOut: 18 };
-const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29370, y: -1300, near: 170, leave: 320 },
+const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29000, y: -980, near: 170, leave: 320 },
   loadout: { rig: 'monster', bodyTop: 0xc9a465, bodyRight: 0xa8864a, bodyLeft: 0x7d6233, outline: 0x2e2414, stripe: 0x2b2e33, stripeDk: 0x1a1c20,
              stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xc9a465, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
              eye: 0xffe2a0, flag: 0xe8742a, flagPole: 0x2b2e33 } };
