@@ -197512,7 +197512,7 @@ function fsCard(scene){
   SCR.lastWon = won;
   let isBest = false;
   if(won){ try { isBest = !tpProfile.fsBestMs || total*1000 < tpProfile.fsBestMs; tpProfile.fsBestMs = Math.min(tpProfile.fsBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
-    tpCompleteMission('foothill-scramble', 1); } catch(_){} }                   // (the Trail Boss trophy reads it: Trailblazer, claimed in the Trophy Case)
+    SCR.rec = tpCompleteMission('foothill-scramble', 1); } catch(_){} }       // (the Trail Boss trophy reads it)
   let msg, sub;
   if(won){ msg = "You beat " + ATLAS.name + "."; sub = RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s." : "Home well ahead."; }
   else if(SCR.fail === 'beaten'){ msg = ATLAS.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
@@ -197521,9 +197521,13 @@ function fsCard(scene){
   else { msg = "Out of time."; sub = "Par is " + P.par + "s."; }
   const skin = tpSkinById('trailblazer');
   const newSkin = won && skin && !tpProfile.owned.has('trailblazer'), newSus = won && tpGrantUpgrade(RACE_RIVALS.atlas.upgrade);
-  if(newSkin){ msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "The trail racer's paint. Claim it in your Trophy Case."; }
+  /* THE PAINT STRAIGHT TO THE GARAGE (Sir, 2026-12-03: "change the message to say it's in the garage"): owned on the win, as a mission's
+     skins are (missionComplete) -- no stop at the Trophy Case -- and on Reddit the Trail Boss claimed for him (which grants it there) */
+  if(newSkin){ tpProfile.owned.add('trailblazer'); tpSaveProfile(); if(typeof tpRender === "function") tpRender();
+    if(IS_DEVVIT_BUILD) Promise.resolve(SCR.rec).catch(() => {}).then(() => tpSubmitClaim('trail-boss')).catch(() => {});
+    msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "The trail racer's paint. It's in your garage, under Skins."; }
   if(newSus){ msg = newSkin ? "\u{1F3C6} " + skin.displayName.toUpperCase() + " + OFF-ROAD SUSPENSION" : "\u{1F3C1} OFF-ROAD SUSPENSION FITTED";
-    sub = newSkin ? "Claim the paint in your Trophy Case." : ""; }
+    sub = newSkin ? "The paint's in your garage, under Skins." : ""; }
   const col = !won ? '#ff6b6b' : '#7fe08a';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'fsCard';
