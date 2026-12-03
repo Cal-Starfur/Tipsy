@@ -190305,7 +190305,8 @@ const SK_TRAILBLAZER = {
   wheelHubFace:0x2b2e33, wheelHub:0xe8742a,
   eye:0xffe2a0, eyeAlert:0xffffff,
   flag:0xe8742a, flagPole:0x2b2e33,
-  print:'weathered'
+  print:'weathered',
+  rig:'monster', tyre:'knobby'                                   // Atlas's big wheels: the trail's own skin rides on them
 };
 const SK_COSTA_PALMA = {
   bodyTop:0xf7f6f0, bodyRight:0xc9bf94, bodyLeft:0xa89b7f, outline:0x3a3326,
