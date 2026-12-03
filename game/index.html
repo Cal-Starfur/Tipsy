@@ -196554,7 +196554,7 @@ function csStart(scene, drive){
                 r: { x: H.x, y: H.y, yaw: CS.hostTh || 0, via: [{ x: RV.x + 420, y: RV.y - 30 }], to: { x: RV.x, y: RV.y, yaw: RV.th }, done: false } };   // (his own way round, along the far lane: never through Tipsey)
     RV.x = H.x; RV.y = H.y; RV.th = CS.hostTh || 0; }
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
-  CS.boost = 0; DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = []; CS.finSpot = null; csBalesReset(); CS.conf = null; CS.finTalk = false; csSkinBack();
+  CS.boost = 0; DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = []; CS.finSpot = null; csBalesReset(); CS.conf = null; CS.finTalk = false; raceSkinOn('cone-dodger');
   CS.stage = drive ? 'lineup' : 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -196931,6 +196931,10 @@ function csTimerTick(now){
   else if(tm._cs){ tm._cs = false; tm.style.color = ""; tm.classList.add("hidden"); }
 }
 /* the tip-over is the slalom's own while a run is live: no crew, the fail card (owDispatchTipFail asks) */
+/* HE RACES IN THE PRIZE (Sir, 2026-12-03: "we want Tipsey to race in the skin he could win too"): from the challenge accepted to the race
+   packed up, he wears the race's own Tipsey skin -- the Slalom's Downhill Racer, the Scramble's Trailblazer -- as a preview (tpSkinPreview,
+   never equipped, his own put back by csSkinBack), so he lines up looking the part against his rival */
+function raceSkinOn(id){ if(typeof tpApplySkin !== "function" || !tpSkinById(id)) return; tpSkinPreview = true; tpApplySkin(id); }
 function csSkinBack(){ if(typeof tpSkinPreview !== "undefined" && tpSkinPreview){ tpSkinPreview = false; tpApplySkin(tpProfile.equipped); } }
 function csOwnsTip(scene){ return CS.stage === 'live' || CS.stage === 'count' || CS.stage === 'finish'; }
 /* ==================== THE FINISH (Sir, 2026-12-01: "we need a proper finish line and ending to the side mission") ====================
@@ -197543,6 +197547,7 @@ function fsStart(scene, drive){
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(SCR.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); SCR.line = null; }
   SCR.boost = 0; SCR.el = 0; SCR.ti = P.st.i || 0; SCR.myS = P.st.s; SCR.conf = null; SCR.finTalk = false; SCR.finSpot = null; SCR.runOut = null; SCR.runDone = false; SCR.fail = ''; SCR.total = 0; SCR.raced = true;
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
+  raceSkinOn('trailblazer');                                                    // (he races in the prize: raceSkinOn)
   SCR.stage = drive ? 'lineup' : 'count'; SCR.countT0 = scene.time.now;
   hjChrome(true);
 }
