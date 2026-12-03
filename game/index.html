@@ -197027,7 +197027,7 @@ function fsPlan(){
   const flags = [];
   for(let sx = st.s + 500; sx < fin.s - 300; sx += SCR_PLAN.flagEvery){ const q = fsAtS(ss, sx);
     if(q.y > -1650) continue;
-    for(const sd of [-1, 1]){ const o = sd*(F.hw + SCR_PLAN.flagOut), x = Math.round(q.x + q.nx*o), y = Math.round(q.y + q.ny*o); flags.push({ x, y, z: miradorGroundZ(x, y), th: q.th, i: flags.length }); } }
+    for(const sd of [-1, 1]){ const o = sd*(F.hw + SCR_PLAN.flagOut), x = Math.round(q.x + q.nx*o), y = Math.round(q.y + q.ny*o); flags.push({ x, y, z: miradorGroundZ(x, y) + fhBermZ(x, y), th: q.th, i: flags.length }); } }
   return (_fsPlan = { ss, st, fin, L, par, flags });
 }
 /* the line at distance s along it: { x, y, z, th, nx, ny, v } */
@@ -197272,6 +197272,39 @@ function fsQuit(scene){
   if(scene && scene.ow && scene.state !== "play") owStandUpAt(scene, scene.ow.px, scene.ow.py, scene.ow.yaw);
 }
 /* a course flag: an orange pennant on a thin pole at the trail's edge, flown off the line */
+/* RACE-DAY TAPE (Sir, 2026-12-03: "Yes" -- the course taped off for the Scramble): short charcoal stakes along both berm crests with a
+   tape between them, Atlas's orange and charcoal in bands, gapped where another trail joins. Up while the race is shown. Each span
+   between two stakes is its own piece, keyed at its middle, through the building cache (fixed: what and where) */
+const SCR_TAPE = { every: 4, out: 104, h0: 13, h1: 19, post: 24, band: 36, cols: [0xe8742a, 0x2b2e33], postCol: 0x2b2e33 };
+let _fsTape = null;
+function fsTape(){
+  if(_fsTape) return _fsTape;
+  const P = fsPlan(), ss = P.ss, T = SCR_TAPE, spans = [];
+  for(const sd of [-1, 1]){
+    let prev = null;
+    for(let i = 0; i < ss.length; i += T.every){
+      const q = ss[i];
+      let post = null;
+      if(q.s > P.st.s + 150 && q.s < P.fin.s - 150 && q.y < -1650){
+        const x = q.x + q.nx*T.out*sd, y = q.y + q.ny*T.out*sd, N = fhNearest(x, y);
+        if(N && (N.side > 0 ? N.q.bL : N.q.bR)) post = { x, y, z: sierraZ(x, y) };
+      }
+      if(post && prev && Math.hypot(post.x - prev.x, post.y - prev.y) < 260) spans.push({ a: prev, b: post, id: spans.length, mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2 });
+      prev = post;
+    }
+  }
+  return (_fsTape = spans);
+}
+function fsDrawTape(scene, g, sp){
+  const T = SCR_TAPE, a = sp.a, b = sp.b, L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.round(L/T.band)), K = scene.K;
+  const at = (f, h) => scene.W(a.x + (b.x - a.x)*f, a.y + (b.y - a.y)*f, a.z + (b.z - a.z)*f + h);
+  const stake = p => { const s0 = scene.W(p.x, p.y, p.z), s1 = scene.W(p.x, p.y, p.z + T.post); g.lineStyle(Math.max(1, 2*K), T.postCol, 1); g.lineBetween(s0.x, s0.y, s1.x, s1.y); };
+  const far = a.x + a.y < b.x + b.y ? a : b, nearP = far === a ? b : a;
+  stake(far);
+  for(let i = 0; i < n; i++){ const f0 = i/n, f1 = (i + 1)/n, sag = h => h - 1.5*Math.sin(Math.PI*(f0 + f1)/2);
+    scene.quadOn(g, [at(f0, sag(T.h1)), at(f1, sag(T.h1)), at(f1, sag(T.h0)), at(f0, sag(T.h0))], T.cols[i & 1]); }
+  stake(nearP);
+}
 function fsDrawFlag(scene, g, f){
   const W = (x, y, z) => scene.W(x, y, z), H = 64, K = scene.K, b = W(f.x, f.y, f.z), t = W(f.x, f.y, f.z + H);
   g.lineStyle(Math.max(1, 2.2*K), 0x3a3d42, 1); g.lineBetween(b.x, b.y, t.x, t.y);
@@ -197298,6 +197331,8 @@ function fsQueue(scene, vq){
   const P = fsPlan();
   for(const f of P.flags){ if(!scene.visProp("cone", f.x, f.y, f.z)) continue;
     vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "fs|flag|" + f.i, f.x, f.y, gg => fsDrawFlag(scene, gg, f)) }); }
+  for(const sp of fsTape()){ if(!scene.visProp("cone", sp.mx, sp.my, sp.a.z)) continue;      // (the tape: SCR_TAPE)
+    vq.push({ depth: sp.mx + sp.my, fn: g => scene.bcDraw(g, "fs|tape|" + sp.id, sp.mx, sp.my, gg => fsDrawTape(scene, gg, sp)) }); }
   /* the start line: a white stripe across the path */
   { const q = P.st, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x }, hw = FH_TRAIL.hw;
     if(scene.visProp("cone", q.x, q.y, 0)){
@@ -202475,6 +202510,72 @@ function fhClaims(x, y, m){
   }
   return false;
 }
+/* THE DIRT'S TEXTURE AND THE VERGE (Sir, 2026-12-03, off a dirt-track racer's track art: "don't copy but what inspiration can we use?" --
+   "Yes" to churned dirt, lumps on the verge and race-day tape): the dirt is churned -- short tyre-scuffed streaks, darker and paler, and
+   a speckle of grit -- and past the edge the hillside is lumpy, low dirt humps and a few rock clusters. All of it in the ground pass
+   (cached), seeded by place: never time. */
+const FH_TEX = { streaks: 3, specks: 4, dark: 0xa88e67, pale: 0xcdb58e, grit: 0x8e7653, lump: { every: 0.16, d0: 128, d1: 176 },
+  lumpCols: [0x8f7552, 0xa2865f, 0xb99d74], rockCols: [0x8a8679, 0x9f9b8d, 0xb7b3a4] };
+function fhHash(x, y, k){ const v = Math.sin(x*12.9898 + y*78.233 + k*37.719)*43758.5453; return v - Math.floor(v); }
+let _fhVerge = null;
+/* the verge's lumps and rocks, built once: beside every trail, clear of the other trails, the letters, the water */
+function fhVerge(){
+  if(_fhVerge) return _fhVerge;
+  const T = FH_TEX, out = [], CP = CPL_PLAN;
+  const cx0 = Math.min(...CP.ROWS.map(r => r.x0)) - 300, cx1 = Math.max(...CP.ROWS.map(r => r.x0 + r.word.length*CP.PITCH)) + 600, cyf = Math.min(...CP.ROWS.map(r => r.yf)) - 300;
+  for(const t of fhPlan().trails) for(const q of t.ss){
+    if(q.y > -1750) continue;
+    for(const sd of [-1, 1]){
+      const h = fhHash(q.x, q.y, sd + 5); if(h > T.lump.every) continue;
+      const d = T.lump.d0 + (T.lump.d1 - T.lump.d0)*fhHash(q.x, q.y, sd + 9), x = q.x + q.nx*d*sd, y = q.y + q.ny*d*sd;
+      const rock = fhHash(q.x, q.y, sd + 13) < 0.3, r = rock ? 9 + 7*fhHash(x, y, 2) : 16 + 14*fhHash(x, y, 3);
+      if(fhTrailSurface(x, y) || fhTrailSurface(x + q.nx*sd*(r + 6) * -1, y + q.ny*sd*(r + 6) * -1)) continue;
+      if(x > cx0 && x < cx1 && y > cyf) continue;
+      if((typeof riverHillClaims === "function" && riverHillClaims(x, y, r)) || (typeof creekClaims === "function" && creekClaims(x, y, r)) || (typeof tarnClash === "function" && tarnClash(x - r, x + r, y - r, y + r))) continue;
+      out.push({ x, y, r, rock, seed: h*97 + q.x*0.001, th: fhHash(x, y, 4)*Math.PI });
+    }
+  }
+  return (_fhVerge = out);
+}
+/* the dirt churned (fhGround, over the dirt, under the ruts): streaks along the trail with a little swing, and grit */
+function fhTexGround(S, g, onScreen, runs){
+  const T = FH_TEX, hw = FH_TRAIL.hw - 8, Z = (x, y, l) => S.W(x, y, miradorGroundZ(x, y) + l);
+  for(const r of runs) for(const q of r){
+    if(q.y > -1650) continue;
+    const tx = -q.ny, ty = q.nx;
+    for(let k = 0; k < T.streaks; k++){
+      const v = (fhHash(q.x, q.y, k) - 0.5)*2*hw*0.9, u = (fhHash(q.x, q.y, k + 20) - 0.5)*40, L = 16 + 26*fhHash(q.x, q.y, k + 40), sw = (fhHash(q.x, q.y, k + 60) - 0.5)*0.5;
+      const c = Math.cos(sw), s = Math.sin(sw), ax = tx*c - ty*s, ay = tx*s + ty*c, w = 1.6 + 1.8*fhHash(q.x, q.y, k + 80);
+      const x0 = q.x + q.nx*v + tx*u, y0 = q.y + q.ny*v + ty*u, x1 = x0 + ax*L, y1 = y0 + ay*L, mx = (x0 + x1)/2 - ay*3, my = (y0 + y1)/2 + ax*3;
+      const Q = [Z(x0, y0, 0.78), Z(mx - ay*w, my + ax*w, 0.78), Z(x1, y1, 0.78), Z(mx + ay*w*0.4, my - ax*w*0.4, 0.78)];
+      if(onScreen(Q)) S.quadOn(g, Q, k & 1 ? T.pale : T.dark, 0.7);
+    }
+    for(let k = 0; k < T.specks; k++){
+      const v = (fhHash(q.x, q.y, k + 100) - 0.5)*2*hw, u = (fhHash(q.x, q.y, k + 120) - 0.5)*40, x = q.x + q.nx*v + tx*u, y = q.y + q.ny*v + ty*u, e = 1.6 + 1.4*fhHash(x, y, 7);
+      const Q = [Z(x - e, y, 0.8), Z(x, y - e, 0.8), Z(x + e, y, 0.8), Z(x, y + e, 0.8)];
+      if(onScreen(Q)) S.quadOn(g, Q, k & 1 ? T.grit : T.pale, 0.8);
+    }
+  }
+}
+/* the verge's lumps and rocks (fhGround, after the trails): low humps, a shadow to the south-east, a lit cap to the north-west */
+function fhVergeGround(S, g, onScreen, near){
+  const T = FH_TEX, Z = (x, y, l) => S.W(x, y, miradorGroundZ(x, y) + l);
+  const blob = (x, y, rx, ry, th, seed, lift, N) => { const c = Math.cos(th), s = Math.sin(th);
+    return Array.from({ length: N }, (_, i) => { const a = i/N*Math.PI*2, w = 1 + 0.16*Math.sin(a*3 + seed) + 0.1*Math.sin(a*2 + seed*1.7), u = Math.cos(a)*rx*w, v = Math.sin(a)*ry*w;
+      return Z(x + u*c - v*s, y + u*s + v*c, lift); }); };
+  for(const L of fhVerge()){ if(!near(L)) continue;
+    const C = L.rock ? T.rockCols : T.lumpCols, n = L.rock ? 3 : 1;
+    for(let k = 0; k < n; k++){
+      const ox = k ? (fhHash(L.x, L.y, k + 30) - 0.5)*L.r*2.2 : 0, oy = k ? (fhHash(L.x, L.y, k + 31) - 0.5)*L.r*2.2 : 0, r = L.r*(k ? 0.55 : 1), x = L.x + ox, y = L.y + oy, hgt = L.rock ? r*0.9 : r*0.35;
+      const sh = blob(x + r*0.25, y + r*0.35, r*1.1, r*0.8, L.th, L.seed + k, 0.6, 12);
+      if(!onScreen(sh)) continue;
+      S.quadOn(g, sh, 0x000000, 0.12);
+      S.quadOn(g, blob(x, y, r, r*0.75, L.th, L.seed + k, hgt*0.3, 12), C[0]);
+      S.quadOn(g, blob(x - r*0.08, y - r*0.08, r*0.72, r*0.55, L.th, L.seed + k + 1, hgt*0.75, 10), C[1]);
+      S.quadOn(g, blob(x - r*0.2, y - r*0.2, r*0.38, r*0.3, L.th, L.seed + k + 2, hgt, 8), C[2]);
+    }
+  }
+}
 /* DIRT JUMPS AND MUD ON THE TRAILS (Sir, 2026-12-03: "I think the jumps a mud pulled are what's missing and instead of smoking tires it's
    dirt"): along the race line's straight, level stretches, a packed dirt mound across the trail every so often -- up its face and off the
    crest he flies (the jump kit's arc, type 'dirt': a pair of wedges back to back, so it rides either way, from the side too, and a slow
@@ -202588,10 +202689,12 @@ function fhGround(S, g, onScreen){
   for(const q of caps) disc(q, F.hw + F.sh, EDGE, 0.5);
   for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw, DIRT, 0.7);
   for(const q of caps) disc(q, F.hw, DIRT, 0.7);
+  fhTexGround(S, g, onScreen, runs);                              // (the dirt churned: FH_TEX)
   for(const r of runs) for(const side of [-1, 1]){
     const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny }));
     mirRibbon(S, g, onScreen, L, 9, RUT, 0.9);
   }
+  fhVergeGround(S, g, onScreen, near);                            // (the verge's lumps and rocks: FH_TEX)
   fhMudGround(S, g, onScreen, near);                              // (the mud patches: FH_DIRT)
   /* THE BERM, each side, a segment at a time: its bank up from the dirt to the crest, and its back down to the hill past the edge --
      the face turned from the eye first (on the far side the back, on the near side the bank), so the one he sees is laid over it */
