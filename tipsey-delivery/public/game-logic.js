@@ -195846,9 +195846,12 @@ function fsTick(scene, ow){
 function fsFinishBegin(scene, now){
   SCR.total = SCR.el; SCR.stage = 'finish'; SCR.finT = now; SCR.finTalk = false; csCountEl(false); fsTimerTick();
   const q = fsPlan().fin, conf = [], cols = [0xe03131, 0x2f6fd0, 0xf2c230, 0x3fae5a, 0xf4f2ec, 0xff7a1a];
-  for(let i = 0; i < 70; i++){ const v = (Math.random()*2 - 1)*(FH_TRAIL.hw + 30);
-    conf.push({ x: q.x + q.nx*v, y: q.y + q.ny*v, z: 200 + Math.random()*20, vx: (Math.random() - 0.5)*120, vy: (Math.random() - 0.5)*120, vz: 60 + Math.random()*140,
-                c: cols[i % cols.length], a: Math.random()*6.3, w: 3 + Math.random()*3, life: 3.5 + Math.random()*1.5 }); }
+  /* (Sir, 2026-12-03: "I'm still not seeing a win with confetti on the scramble like I see on the slalom"): seen from the race's
+     view 3, a sprinkle off the banner read as nothing -- so it is a real burst: three volleys off the banner (d: a volley's delay, s),
+     bigger pieces, out over the line and floating down slowly */
+  for(let i = 0; i < 180; i++){ const v = (Math.random()*2 - 1)*(FH_TRAIL.hw + 30), ang = Math.random()*6.3, sp = 60 + Math.random()*170;
+    conf.push({ x: q.x + q.nx*v, y: q.y + q.ny*v, z: 200 + Math.random()*20, vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp, vz: 90 + Math.random()*190,
+                c: cols[i % cols.length], a: Math.random()*6.3, w: 5 + Math.random()*4, life: 5 + Math.random()*2, d: (i % 3)*0.45 }); }
   SCR.conf = conf;
   const RV = SCR.rival, won = !(RV && RV.done && RV.t < SCR.total);
   /* THE WINNER'S PAINT, as the Cone Slalom's: Trailblazer shown on him for the finish and the card (a preview, put back on Race again or Done) */
@@ -195860,7 +195863,7 @@ function fsFinishBegin(scene, now){
 function fsFinishTick(scene, ow, now, dt){
   const dtS = dt/1000, RV = SCR.rival;
   ow.vel *= Math.max(0, 1 - dt*0.004); if(Math.abs(ow.vel) < 0.004) ow.vel = 0;
-  for(const c of SCR.conf || []){ if(c.life <= 0) continue; c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -60);
+  for(const c of SCR.conf || []){ if(c.life <= 0) continue; if(c.d > 0){ c.d -= dtS; continue; } c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -42);
     c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
   if(!RV.done){ RV.hurry = 1.5; if(now - SCR.finT > 6000) RV.s = Math.max(RV.s, fsPlan().fin.s - 1100); SCR.el += dtS; fsRivalTick(scene, ow, dt); return; }
   /* he comes over beside him, side by side across the screen (x - y apart, x + y the same) */
@@ -196100,7 +196103,7 @@ function fsQueue(scene, vq){
           for(const [h0, h1, rr] of [[B0, hm, 0], [hm, BH - 8, 1]]) scene.quadOn(gg, [W2(c0, h0), W2(c1, h0), W2(c1, h1), W2(c0, h1)], (k + rr + i*n) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) }); }
     if(SCR.conf && SCR.conf.some(c => c.life > 0))
       vq.push({ depth: q.x + q.y + 400, fn: g => { const K = scene.K;
-        for(const c of SCR.conf){ if(c.life <= 0) continue; const p = scene.W(c.x, c.y, c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a));
+        for(const c of SCR.conf){ if(c.life <= 0 || c.d > 0) continue; const p = scene.W(c.x, c.y, c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a));
           g.fillStyle(c.c, Math.min(1, c.life)); g.fillRect(p.x - w/2, p.y - w*s2/2, w, Math.max(1, w*s2)); } } });
   }
   /* Atlas: live (he moves), at his place and the ground's height */
