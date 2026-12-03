@@ -6967,12 +6967,8 @@ function owBuildWorld(route){
       }
     }
   }
-  /* and an interior's (see POCKETS), in its frame b south */
-  for(const pk of POCKETS)
-    for(const t of parkLandmarkVol(pk.name) || []){
-      const x0 = pk.x0 + t.box.a0, x1 = pk.x0 + t.box.a1, y0 = pk.y0 + t.box.b0, y1 = pk.y0 + t.box.b1;
-      blocks.push({ x0, x1, y0, y1, cx: (x0 + x1)/2, cy: (y0 + y1)/2, type:"park", pl: { v: t.v, vL: t.vL, vF: t.vF, ox: pk.x0, oy: pk.y0, sb: 1, pk } });
-    }
+  /* (an interior's volumes are NOT here: they are built the first time a collision test reaches its cells -- see pkCells below,
+     so a boot does not build all 116 rooms it will never walk into) */
   /* THE KART WORKS' YARD (KW_YARD): its pieces' solids, in its frame (block 1,4's north-west corner, b south) */
   { const yb = g2.blockByIJ && g2.blockByIJ.get(KW_YARD.ij);
     if(yb) for(const t of parkLandmarkVol(KW_YARD.name) || []){
@@ -7011,8 +7007,7 @@ function owBuildWorld(route){
   }
   /* bucketed by grid cell so a test is a handful of rect checks rather
      than a scan of ~900 blocks every frame */
-  const bucket = new Map();
-  for(const b of blocks){
+  const fileBlock = (b, bucket) => {
     /* a rim run three lots long is filed under every cell it spans: under
        its centre alone, the search's +/-1 never reached the mall's west end */
     const i0 = (b.rim || b.pl) ? Math.round(b.x0 / BLOCK) : Math.round(b.cx / BLOCK);
@@ -7023,6 +7018,27 @@ function owBuildWorld(route){
       const key = i + ',' + j;
       if(!bucket.has(key)) bucket.set(key, []);
       bucket.get(key).push(b);
+    }
+  };
+  const bucket = new Map();
+  for(const b of blocks) fileBlock(b, bucket);
+  /* AN INTERIOR'S VOLUMES LOAD ON ENTRY: each room (POCKETS) is registered under the cells it may stand in (its place, with its
+     walls and a margin -- far off the city, so nothing outside ever reaches it), and the first collision test that touches one of those
+     cells files the room's volumes into the bucket, as the boot used to file all of them (same blocks, same cells). */
+  const pkCells = new Map(), pkDone = new Set();
+  const expandPocket = pk => {
+    if(pkDone.has(pk)) return; pkDone.add(pk);
+    for(const t of parkLandmarkVol(pk.name) || []){
+      const x0 = pk.x0 + t.box.a0, x1 = pk.x0 + t.box.a1, y0 = pk.y0 + t.box.b0, y1 = pk.y0 + t.box.b1;
+      fileBlock({ x0, x1, y0, y1, cx: (x0 + x1)/2, cy: (y0 + y1)/2, type:"park", pl: { v: t.v, vL: t.vL, vF: t.vF, ox: pk.x0, oy: pk.y0, sb: 1, pk } }, bucket);
+    }
+  };
+  if(typeof POCKETS !== 'undefined') for(const pk of POCKETS){
+    const i0 = Math.round((pk.x0 - 400)/BLOCK), i1 = Math.round((pk.x0 + 2800)/BLOCK), j0 = Math.round((pk.y0 - 400)/BLOCK), j1 = Math.round((pk.y0 + 1400)/BLOCK);
+    for(let i = i0; i <= i1; i++) for(let j = j0; j <= j1; j++){
+      const key = i + ',' + j;
+      if(!pkCells.has(key)) pkCells.set(key, []);
+      pkCells.get(key).push(pk);
     }
   }
   /* circle-vs-rect by inflating the rect: exact on faces, marginally
@@ -7057,6 +7073,10 @@ function owBuildWorld(route){
     /* THE FLATS' DRIVEWAY CARS (flatsDriveCarSolidAt) */
     { const fc = WorldScene.prototype.flatsDriveCarSolidAt(g2, x, y, R); if(fc) return fc; }
     const i = Math.round(x / BLOCK), j = Math.round(y / BLOCK);
+    if(pkCells.size) for(let a = -1; a <= 1; a++) for(let c = -1; c <= 1; c++){
+      const rooms = pkCells.get((i + a) + ',' + (j + c));
+      if(rooms) for(const pk of rooms) expandPocket(pk);
+    }
     for(let a = -1; a <= 1; a++) for(let c = -1; c <= 1; c++){
       const list = bucket.get((i + a) + ',' + (j + c));
       if(!list) continue;
