@@ -184378,14 +184378,19 @@ class WorldScene extends Phaser.Scene {
         const cb = (LID.ox || 0) - LID.hx, tl = -BODY.hx + 2.5, zr = LID.z1 - 1.5, zt = BODY.z1, RB = 0x3b4048;
         const zAt = x => zr + (zt + 0.5 - zr)*(cb - 1 - x)/(cb - 1 - tl), ySp = x => (LID.hy - 2) + (BODY.hy - 3 - (LID.hy - 2))*(cb - 1 - x)/(cb - 1 - tl);
         const tube = sb => { pipe([cb - 1, sb*(LID.hy - 2), zr], [tl, sb*(BODY.hy - 3), zt + 0.5], 3.2, RB); pipe([tl, sb*(BODY.hy - 3), zt + 0.5], [tl, sb*(BODY.hy - 3), zt - 0.5], 3.2, RB); };
-        const Gs = { ...(BODY._gear || { r: 14, W2: 12 }), kind: 'wheels' }, sx = cb - 2 - Gs.W2/2 - 1.5, sz = zt + Gs.r - 8, xc = cb - 2.5;
-        const cross = () => { pipe([xc, -ySp(xc), zAt(xc)], [xc, ySp(xc), zAt(xc)], 3.2, RB);
-          for(const y of [-Gs.r*0.55, Gs.r*0.55]) box(Math.abs(sx - xc)/2 + 0.6, 1.1, (sx + xc)/2, y, zAt(xc) - 1, zAt(xc) + 1, [0xe8742a, 0xc65e1e, 0x9a4816], 0.2); };   // (its clamps)
-        const spare = () => { const P0 = this.P, R0 = this.R, D0 = this.depth, wp = this.wheelPhase;
-          this.P = (x, y, z) => P0.call(this, sx + y, x, z); this.R = (a, b, c) => R0.call(this, b, a, c); this.depth = (x, y, z) => D0.call(this, sx + y, x, z); this.wheelPhase = 0;
-          try { this.drawWheel({ x: 0, y: 0, z: sz + bobZ }, -1, Gs, false); }
+        /* the spare laid along the tubes (Sir, 2026-12-03: "tilted to follow the roll cage ... thin it down by 50%"): its face up the slope, resting
+           on them -- his tyre at half its width, its frame turned so its axle stands off the tubes' slope and its disc runs along it */
+        const Gs = { ...(BODY._gear || { r: 14, W2: 12 }), kind: 'wheels' }; Gs.W2 *= 0.5;
+        const bx = (cb - 1) - tl, bz = zr - (zt + 0.5), bl = Math.hypot(bx, bz), vx = bx/bl, vz = bz/bl, ax = vz, az = -vx;   // (v up the slope, a its axle)
+        const off = Gs.W2/2 + 1.8, cx = ((cb - 1) + tl)/2 - ax*off, cz = (zr + zt + 0.5)/2 - az*off;
+        const cross = () => pipe([tl + 0.5, -(BODY.hy - 3), zt + 0.5], [tl + 0.5, BODY.hy - 3, zt + 0.5], 3.2, RB);   // (the cage's tail tube)
+        const spare = () => { const P0 = this.P, R0 = this.R, D0 = this.depth, wp = this.wheelPhase, Z0 = cz + bobZ;
+          const map = (x, y, z) => [cx + y*ax + (z - Z0)*vx, x, Z0 + y*az + (z - Z0)*vz];
+          this.P = (x, y, z) => P0.call(this, ...map(x, y, z)); this.depth = (x, y, z) => D0.call(this, ...map(x, y, z));
+          this.R = (a, b, c) => R0.call(this, b*ax + c*vx, a, b*az + c*vz); this.wheelPhase = 0;
+          try { this.drawWheel({ x: 0, y: 0, z: Z0 }, -1, Gs, false); }
           finally { this.P = P0; this.R = R0; this.depth = D0; this.wheelPhase = wp; } };
-        tube(-nearSide); if(!frontSeen) cross(); spare(); if(frontSeen) cross(); tube(nearSide); }
+        tube(-nearSide); cross(); spare(); tube(nearSide); }
       const lbLowBack = !!TR.lbLow && !frontSeen;
       if(lbLowBack && part === 'mid') lightBar.call(this);
       if(longLid){ if(part === 'mid') stacks('far'); if(part === 'near') stacks('near'); }   // (beside his cab: the far one under it, the near over it)
