@@ -191354,6 +191354,27 @@ const _prDigitsTop = (L, text, NC) => {   /* (straight on his paint, no white pa
   const SEG = { a: [0, 1 - t/gh, 1, 1], b: [1 - t/gw, 0.5, 1, 1], c: [1 - t/gw, 0, 1, 0.5], d: [0, 0, 1, t/gh], e: [0, 0, t/gw, 0.5], f: [0, 0.5, t/gw, 1], g: [0, 0.5 - t/gh/2, 1, 0.5 + t/gh/2] };
   const DG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcfgd' };
   [...text].forEach((ch, i) => { const g0 = -tot/2 + i*(gw + gap); for(const sg of DG[ch] || ''){ const [x0, y0, x1, y1] = SEG[sg]; L.top.push({ c: NC || BK, pts: _prRect(-(g0 + x1*gw), -gh/2 + y0*gh, -(g0 + x0*gw), -gh/2 + y1*gh) }); } }); };
+/* the off-road racers' print (HULL_PRINTS' orTrail, orAtlas): see there */
+function orPrint(id, num, SL, SL2){
+  return { id, seed: 0x0f4 + num.charCodeAt(0), build(L){
+    const WH = [0xd9dde2, 0xffffff], BK = [0x16171b, 0x2a2d33], MD = [0x3e2a1a, 0x523824], MD2 = [0x6e4c2c, 0x84603a];
+    const spat = (arr, x0, w, h0, h1, n, keep) => { for(let i = 0; i < n; i++){ const x = x0 + L.rng()*w, y = h0 + (h1 - h0)*L.rng()*L.rng(), r = 0.5 + L.rng()*L.rng()*2.4, o = [];
+      if(keep && keep(x, y)) continue;
+      for(let j = 0; j < 7; j++){ const t = j/7*Math.PI*2, rr = r*(0.7 + L.rng()*0.6); o.push([x + Math.cos(t)*rr*1.3, y + Math.sin(t)*rr]); } arr.push({ c: i % 3 ? MD : MD2, pts: o }); } };
+    if(L.part === 'lid'){ spat(L.side, 0, L.per, 0, L.H*0.8, 22); _prDigitsTop(L, num, BK); return; }
+    const plates = [];
+    for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, X = d => x0 + dir*d, len = b - a, H = L.H;
+      L.side.push({ c: SL, pts: [[X(-1), H*0.98], [X(len*0.3), H*0.98], [X(len*0.12), H*0.22], [X(-1), H*0.22]] });                     // (the slashes, swept back from his nose)
+      L.side.push({ c: SL2, pts: [[X(len*0.35), H*0.98], [X(len*0.44), H*0.98], [X(len*0.26), H*0.22], [X(len*0.17), H*0.22]] });
+      plates.push({ k, m: a + len*0.66, h: H*0.6, r: H*0.3 }); }
+    const onPlate = (x, y) => plates.some(P => ((x - P.m)/(P.r*1.25 + 2))**2 + ((y - P.h)/(P.r + 2))**2 < 1);
+    L.side.push({ c: MD, pts: _prRect(-1, 0, L.per + 1, L.H*0.2) });                                                                    // (caked along his bottom)
+    for(let x = 0; x < L.per; x += 2 + L.rng()*2.5){ const w = 2 + L.rng()*3, h = L.H*(0.22 + L.rng()*0.16); L.side.push({ c: MD, pts: [[x, L.H*0.19], [x + w, L.H*0.19], [x + w*0.55, h]] }); }   // (its ragged top edge)
+    spat(L.side, 0, L.per, L.H*0.15, L.H*0.95, 170, onPlate);                                                                             // (flung up from the wheels; the plates wiped clean)
+    for(const P of plates){ const o = []; for(let i = 0; i < 20; i++){ const q = i/20*Math.PI*2; o.push([P.m + Math.cos(q)*P.r*1.25, P.h + Math.sin(q)*P.r]); }
+      L.side.push({ c: WH, pts: o }); _prDigits(L, L.side, P.k, 0.66, P.h - P.r*0.62, P.r*1.24, num, BK, -1); }
+  } };
+}
 const HULL_PRINTS = {
   /* THE RACER'S SKINS (Sir, 2026-11-16: "speed racer, nascar and indycar type styles"): a 60s cartoon racer, two stock cars, two open-wheelers */
   /* (the second series -- Sir, 2026-11-17: "let's do all of these") */
@@ -191426,6 +191447,11 @@ const HULL_PRINTS = {
       L.side.push({ c: MD, pts: _prRect(-1, 0, L.per + 1, L.H*0.18) });   // (a caked band along his bottom)
       for(let i = 0; i < 60; i++){ const x = L.rng()*L.per, y = L.H*(0.12 + L.rng()*L.rng()*0.6), r = 1 + L.rng()*2.6, o = [];   // (mud splattered up from his wheels, thickest low)
         for(let j = 0; j < 7; j++){ const t = j/7*Math.PI*2, rr = r*(0.7 + L.rng()*0.6); o.push([x + Math.cos(t)*rr*1.3, y + Math.sin(t)*rr]); } L.side.push({ c: i % 2 ? MD : MD2, pts: o }); } } },
+  /* THE OFF-ROAD RACERS (Sir, 2026-12-03: Atlas's and the Trailblazer "don't feel like off-road racing"): a desert racer's livery -- two
+     bold slashes swept back from the nose, a white number plate on each flank, the number on the roof -- under the trail's mud: a caked
+     band along his bottom and spatter flung up from the wheels, thickest low, flecks on the lid's flanks. orPrint(id, number, slash, slash2) */
+  orTrail: orPrint('orTrail', '1', [0x16171b, 0x2a2d33], [0xc8141a, 0xe8262a]),
+  orAtlas: orPrint('orAtlas', '4', [0x16171b, 0x2a2d33], [0xd85a14, 0xf2741e]),
   bgFlower: { id: 'bgFlower', seed: 0xf10, build(L){ const WH = [0xe8e8e0, 0xffffff], PK = [0xd83a8a, 0xff5ab0], YE = [0xd8a41a, 0xffe14a];
       const daisy = (arr, cx, cz, r, pc) => { for(let i = 0; i < 6; i++){ const q = i/6*Math.PI*2, o = []; for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; o.push([cx + Math.cos(q)*r*0.6 + Math.cos(t)*r*0.38, cz + Math.sin(q)*r*0.6 + Math.sin(t)*r*0.38]); } arr.push({ c: pc, pts: o }); }
         const e = []; for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; e.push([cx + Math.cos(t)*r*0.3, cz + Math.sin(t)*r*0.3]); } arr.push({ c: YE, pts: e }); };
@@ -192082,15 +192108,15 @@ const SK_FISHMONGER = {
    tan, a sunset-orange band, and the sunset print the Sunset Cruiser wears (HULL_PRINTS 'sunset': reused, not redrawn) */
 /* TRAILBLAZER (Sir, 2026-12-03: "I don't get a skin"): the Foothill Scramble's prize -- trail olive with Atlas's orange band and a
    charcoal one, weathered as if it came down the hill in the dust */
-const SK_TRAILBLAZER = {
-  bodyTop:0x8a8f4e, bodyRight:0x6f7440, bodyLeft:0x535830, outline:0x1f2112,
-  stripe:0xe8742a, stripeDk:0xb55a1e,
-  stripe2:0x2b2e33, stripe2Dk:0x1a1c20,
-  lidInner:0x535830, belly:0x1f2112,
-  wheelHubFace:0x2b2e33, wheelHub:0xe8742a,
+const SK_TRAILBLAZER = {                                         // a desert racer: race yellow, black and red, its number 1, under the trail's mud
+  bodyTop:0xf2c21e, bodyRight:0xd6a812, bodyLeft:0xa8820c, outline:0x3a2c08,
+  stripe:0x16171b, stripeDk:0x0e0f12,
+  stripe2:0xc8141a, stripe2Dk:0x8e0e12,
+  lidInner:0xa8820c, belly:0x1f2112,
+  wheelHubFace:0x16171b, wheelHub:0xc8141a,
   eye:0xffe2a0, eyeAlert:0xffffff,
-  flag:0xe8742a, flagPole:0x2b2e33,
-  print:'weathered',
+  flag:0xc8141a, flagPole:0x16171b,
+  print:'orTrail',
   rig:'monster', tyre:'knobby'                                   // Atlas's big wheels: the trail's own skin rides on them
 };
 const SK_COSTA_PALMA = {
@@ -197086,8 +197112,8 @@ const SCR_PLAN = { vMul: 1.8, away: 520, startY: -1420, finY: -1470, lane: 60, c
   slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
   flagEvery: 900, flagOut: 18 };
 const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29000, y: -980, near: 170, leave: 320 },
-  loadout: { rig: 'monster', bodyTop: 0xc9a465, bodyRight: 0xa8864a, bodyLeft: 0x7d6233, outline: 0x2e2414, stripe: 0x2b2e33, stripeDk: 0x1a1c20,
-             stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xc9a465, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
+  loadout: { rig: 'monster', tyre: 'knobby', print: 'orAtlas', bodyTop: 0xeeebe3, bodyRight: 0xd2cec4, bodyLeft: 0xaeaa9f, outline: 0x2e2a22,   /* a trophy truck's white, so the mud shows */ stripe: 0x2b2e33, stripeDk: 0x1a1c20,
+             stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xaeaa9f, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
              eye: 0xffe2a0, flag: 0xe8742a, flagPole: 0x2b2e33 } };
 RACE_RIVALS.atlas = { name: ATLAS.name, race: 'foothill-scramble', upgrade: 'suspension', loadout: ATLAS.loadout };
 const SCR = { stage: 'idle', el: 0, countT0: 0, boost: 0, climb: 1, ti: 0, rival: null, talk: false, hostSnooze: false, snooze: false, lastWon: false };
