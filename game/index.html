@@ -197154,8 +197154,8 @@ function fsStart(scene, drive){
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   const rr = Math.random;
   fsBalesReset();
-  SCR.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 0.94 + rr()*0.08, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, boost: 0, x: ATLAS.host.x, y: ATLAS.host.y, th: Math.PI*1.5, moving: false };
-  if(drive){ SCR.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, to: G.t, done: false }, r: { x: ATLAS.host.x, y: ATLAS.host.y, yaw: Math.PI*1.5, to: G.r, done: false } }; }
+  SCR.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 0.94 + rr()*0.08, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, boost: 0, x: ATLAS.host.x, y: ATLAS.host.y, th: Math.PI*0.5, moving: false };
+  if(drive){ SCR.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, to: G.t, done: false }, r: { x: ATLAS.host.x, y: ATLAS.host.y, yaw: Math.PI*0.5, to: G.r, done: false } }; }
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(SCR.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); SCR.line = null; }
   SCR.boost = 0; SCR.el = 0; SCR.ti = P.st.i || 0; SCR.myS = P.st.s; SCR.conf = null; SCR.finTalk = false; SCR.finSpot = null; SCR.fail = ''; SCR.total = 0; SCR.raced = true;
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
@@ -197440,7 +197440,7 @@ function fsQueue(scene, vq){
   if(!fsShown()){
     const H = ATLAS.host, z = 0;
     if(!scene.visProp("cone", H.x, H.y, z)) return;
-    const fwd = { x: 0, y: -1 };
+    const fwd = { x: 0, y: 1 };                                   // waiting out front, facing the street
     vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
     if(scene.mode === "freeroam" && !storiesHidden() && !SCR.talk)
       vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, "racing", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: H.x, shY: H.y, sz: z }) });
