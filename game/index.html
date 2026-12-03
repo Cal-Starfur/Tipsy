@@ -23419,6 +23419,23 @@ function pickupWorker(shop){
   PICKUP_WORKERS.set(shop, W);
   return W;
 }
+/* THE WORKER SAYS SOMETHING (Sir, 2026-12-03: "let's have the person say something to tipsy"). One short line in a bubble over them as they
+   come up to the bin with the bag (npcSay: no card, play does not stop). {g} is the goods (the order's one thing, else "order"). Never the same
+   line twice running from the same worker (PICKUP_SAID) */
+const PICKUP_SAY = {
+  plain: ["Here's the {g}.", "Your {g}, ready to go.", "All yours. Thanks!", "Here you go. Mind the curb."]
+};
+const PICKUP_SAID = new Map();
+function pickupSayMood(shop){ return 'plain'; }
+function pickupSayLine(shop, order){
+  const W = pickupWorker(shop), pool = PICKUP_SAY[pickupSayMood(shop)];
+  const L = order && order.lines, g = L && L.length === 1 && L[0].qty === 1 ? L[0].name : 'order';
+  const prev = PICKUP_SAID.get(W.name), opts = pool.filter(q => q !== prev);
+  const line = sayPick(opts.length ? opts : pool);
+  PICKUP_SAID.set(W.name, line);
+  const t = line.replace(/\{g\}/g, g);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 /* OUT OF HIS OWN SHOP'S DOOR (Sir, 2026-10-18: "the baker isn't coming out
    of the door or going back into a door"). He started on the pavement two
    tiles out (the pickup rug's line) and vanished there. Now: from just
@@ -148226,6 +148243,7 @@ class WorldScene extends Phaser.Scene {
        also zeroes runT, which is the clock the hold is measured against. */
     this.openHold = true; this.openAdopted = false; this.openT0 = null; this.peelReset();
     this.pickupOut = 0; this.pickupOutAt = null; this.pickupOutMs = null;   // phase 0 replays per run
+    { const sy = this._says && this._says.get("pickupWorker"); if(sy) sy.until = 0; }   // (the last pickup's worker's word goes with it: PICKUP_SAY)
     this.tipCause = null;
     this.roll = 0; this.tipT = 0; this.tipStartRoll = 0; this.postSpillMs = 0; this.lidAng = 0; this.items = []; this.spilled = false;
     this.wonT = 0; this.wonFrac = 0; this.wonLiftT = 0; this.wonLidClosing = false; this.wonWalkAt = null; this.wonWalk = 0; this.wonOutT = 0; this.wonOutFrac = 0; this.wonMeet = null; this.wonTail = false;
@@ -179998,6 +180016,13 @@ class WorldScene extends Phaser.Scene {
          -- see PICKUP_ART.loadLead. Still a lazy latch, so the beat is
          frame-rate independent exactly as it was. */
       if(this.openT0 == null && performance.now() - this.pickupOutAt >= outMs - PICKUP_ART.loadBefore) this.openT0 = performance.now();
+      /* the worker's word as they come up to the bin with the bag, once a pickup (PICKUP_SAY): over them while they are drawn */
+      if(outFrac >= 0.85 && (this.pickupWalk || 0) >= 0.5 && this._pickupSaid !== this.pickupOutAt && this.mode === "delivery" && this.route.pickupShopName){
+        this._pickupSaid = this.pickupOutAt;
+        const dz = this.groundZ(this.route.pickupS);
+        this.npcSay("pickupWorker", () => { const w = this._pickupWorkerAt; return w && this.time.now - w.t < 300 ? { x: w.x, y: w.y, z: dz, h: 150 } : null; },
+          pickupSayLine(this.route.pickupShopName, this.route.order), 3400, 'say');
+      }
       const loadT = this.openT0 == null ? 0 : performance.now() - this.openT0;
       loadFrac = Phaser.Math.Clamp(loadT / LOAD_ART.ms, 0, 1);
       this.loadDone = this.openT0 != null && loadT >= LOAD_ART.ms;
