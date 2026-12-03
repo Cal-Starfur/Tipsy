@@ -194710,19 +194710,23 @@ function driftFxTick(scene, ow){
   for(const q of F.spray){ q.life -= dtS; q.x += q.vx*dtS; q.y += q.vy*dtS; q.vz -= 420*dtS; q.z = Math.max(0, q.z + q.vz*dtS); if(q.z <= 0 && q.vz < 0) q.life = Math.min(q.life, 0.05); }
   if(F.spray.length > 120 || (F.spray.length && F.spray[0].life <= 0)) F.spray = F.spray.filter(q => q.life > 0).slice(-120);
 }
+/* THE GROUND THE MARKS LIE ON (Sir, 2026-12-03: "same issue we had with the headlight we have with the tire marks"): off a trail or road
+   the hillside is nobody's ground to sierraZ (0), so a mark, a puff or a fleck past a trail's edge lay on the plain hundreds below and
+   the mark ran down to it; there the hill's own height (miradorGroundZ) is the ground -- as the headlights' pool (gzAt) */
+function fxGZ(x, y){ const sz = csZ(x, y); return sz || (WORLDGEN_COAST && y < -1500 && typeof miradorGroundZ === "function" ? miradorGroundZ(x, y) : 0); }
 function driftFxQueue(scene, vq){
   const F = DRIFT_FX, D = FH_DIRT;
   /* the smoke: soft grey puffs, rising and spreading as they fade (on the trails, tan dust, lower and broader) */
   for(const p of F.smoke){ if(p.life <= 0) continue;
-    vq.push({ depth: p.x + p.y + 2, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z), a = (p.dust ? (p.faint ? 0.22 : 0.42) : 0.38)*(p.life/p.l0);
+    vq.push({ depth: p.x + p.y + 2, fn: g => { const q = scene.W(p.x, p.y, fxGZ(p.x, p.y) + p.z), a = (p.dust ? (p.faint ? 0.22 : 0.42) : 0.38)*(p.life/p.l0);
       g.fillStyle(p.dust ? D.dust : 0xd9d9d4, a); g.fillCircle(q.x, q.y, p.r*scene.K); g.fillStyle(p.dust ? D.dustHi : 0xf4f4f0, a*0.7); g.fillCircle(q.x - p.r*0.25*scene.K, q.y - p.r*0.25*scene.K, p.r*0.55*scene.K); } }); }
   /* the mud's spray: dark brown flecks */
   for(const p of F.spray){ if(p.life <= 0) continue;
-    vq.push({ depth: p.x + p.y + 1, fn: g => { const q = scene.W(p.x, p.y, csZ(p.x, p.y) + p.z); g.fillStyle(p.col || D.spray, Math.min(1, p.life*2)); g.fillCircle(q.x, q.y, p.r*scene.K); } }); }   // (p.col: a bump's sparks, RACE_BUMP)
+    vq.push({ depth: p.x + p.y + 1, fn: g => { const q = scene.W(p.x, p.y, fxGZ(p.x, p.y) + p.z); g.fillStyle(p.col || D.spray, Math.min(1, p.life*2)); g.fillCircle(q.x, q.y, p.r*scene.K); } }); }   // (p.col: a bump's sparks, RACE_BUMP)
   /* the marks: flat on the road, each keyed at its nearest end so all that stands on it draws after */
   for(const m of F.skid){ if(m.life <= 0) continue;
     vq.push({ depth: Math.min(m.x0 + m.y0, m.x1 + m.y1) - 2, fn: g => {
-      const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, w = m.col === 0x16171a ? 3.2 : 4.2, nx = -dy/L*w, ny = dx/L*w, z0 = csZ(m.x0, m.y0) + 0.7, z1 = csZ(m.x1, m.y1) + 0.7;
+      const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, w = m.col === 0x16171a ? 3.2 : 4.2, nx = -dy/L*w, ny = dx/L*w, z0 = fxGZ(m.x0, m.y0) + 0.7, z1 = fxGZ(m.x1, m.y1) + 0.7;
       scene.quadOn(g, [scene.W(m.x0 + nx, m.y0 + ny, z0), scene.W(m.x1 + nx, m.y1 + ny, z1), scene.W(m.x1 - nx, m.y1 - ny, z1), scene.W(m.x0 - nx, m.y0 - ny, z0)], m.col || 0x16171a, (m.col === 0x16171a || !m.col ? 0.42 : 0.55)*m.a*Math.min(1, m.life/2)); } }); }
 }
 function csDrift(scene, ow, D, dt, err, mag){
