@@ -12339,7 +12339,8 @@ function owStep(scene, dt){
                             (semiParkBlocks(x, y, D.botR) || bbRackBlocks(x, y, D.botR) || amrLoadBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // a trailer left standing; Brew & Bolt's scooter rack (BB_RACK)
                             (!FP.fly && gwBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) || CITY_PEOPLE.blockAt('world', x, y, D.botR, FP.fly) ||   // THE GETAWAY's charter; the people who are solid (CITY_PEOPLE.blocks: the derby's, Sun Deck Motor Lodge's)
                             (!FP.fly && !FP.step && !kerbClimber() && !csKerbOver() && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
-                            (csBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // THE CONE SLALOM's hay bales (glanced off: csGlance)
+                            (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // (and the Foothill Scramble's at its junctions: SCR_BALE)
+                               // THE CONE SLALOM's hay bales (glanced off: csGlance)
                             (sierraBlocks(x, y, D.botR) || sierraCrosses(ow.px, ow.py, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // SIERRA VISTA walls
                             (harborBlocks(x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // PELICAN HARBOR: the water and the harbor building (flying: over the water)
                             (nssBlocked(W.grid, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // NORTH SUNSET SHORE's houses
@@ -196832,9 +196833,9 @@ function csBales(){
 function csDrawBale(scene, g, b){
   /* a box about its middle, turned by b.rot when knocked: the faces toward the eye (outward normal toward +x+y), then its top */
   const B = CS_BALE, KH = KERB_STONE.h, H = B.h, hl = B.len/2, hd = B.dep/2;
-  const cx = b.cx + (b.ox || 0), cy = b.cy + (b.oy || 0), a0 = b.along === 'x' ? 0 : Math.PI/2, th = a0 + (b.rot || 0);
+  const cx = b.cx + (b.ox || 0), cy = b.cy + (b.oy || 0), a0 = b.a0 != null ? b.a0 : b.along === 'x' ? 0 : Math.PI/2, th = a0 + (b.rot || 0);   // (a0: a bale laid at any angle -- the Scramble's, SCR_BALE)
   const ua = { x: Math.cos(th), y: Math.sin(th) }, ub = { x: -ua.y, y: ua.x };
-  const zf = (x, y) => csZ(x, y) + (typeof sierraSurface === "function" && sierraSurface(x, y) === 'road' && !sierraDriveAt(x, y) ? 0 : KH);   // (on the sidewalk: the kerb's height up; knocked into the road, down on it)
+  const zf = b.ground ? ((x, y) => csZ(x, y)) : (x, y) => csZ(x, y) + (typeof sierraSurface === "function" && sierraSurface(x, y) === 'road' && !sierraDriveAt(x, y) ? 0 : KH);   // (on the sidewalk: the kerb's height up; knocked into the road, down on it)
   const zc = zf(cx, cy);
   const at = (a, d) => ({ x: cx + ua.x*a + ub.x*d, y: cy + ua.y*a + ub.y*d });
   const P = (a, d, h) => { const q = at(a, d); return scene.W(q.x, q.y, zc + h); };
@@ -197143,6 +197144,7 @@ function fsStart(scene, drive){
   const ow = scene.ow, G = fsGrid(), P = fsPlan();
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   const rr = Math.random;
+  fsBalesReset();
   SCR.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 0.94 + rr()*0.08, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, boost: 0, x: ATLAS.host.x, y: ATLAS.host.y, th: Math.PI*1.5, moving: false };
   if(drive){ SCR.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, to: G.t, done: false }, r: { x: ATLAS.host.x, y: ATLAS.host.y, yaw: Math.PI*1.5, to: G.r, done: false } }; }
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(SCR.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); SCR.line = null; }
@@ -197218,7 +197220,7 @@ function fsTick(scene, ow){
   if(SCR.stage !== 'live') return;
   SCR.el += dt/1000;
   const me = fsNearest(ow.px, ow.py, SCR.ti); SCR.ti = me.i; SCR.myS = Math.max(SCR.myS || 0, me.s);
-  fsRivalTick(scene, ow, dt);
+  fsRivalTick(scene, ow, dt); fsBalesTick(scene, ow, dt);
   { const gr = ow.vel > 0.02 ? fhGrade(ow.px, ow.py, ow.yaw) : 0, want = gr < -0.03 ? Math.min(SCR_PLAN.slope.max, -gr*SCR_PLAN.slope.k) : 0;
     SCR.boost += (want - SCR.boost)*Math.min(1, dt/1000*(want > SCR.boost ? 1.6 : 0.35)); }
   if(scene.state === "tipped"){ fsEnd(scene, 'tipped over'); return; }
@@ -197317,6 +197319,68 @@ function fsQuit(scene){
   if(scene && scene.ow && scene.state !== "play") owStandUpAt(scene, scene.ow.px, scene.ow.py, scene.ow.yaw);
 }
 /* a course flag: an orange pennant on a thin pole at the trail's edge, flown off the line */
+/* HAY BALES AT THE JUNCTIONS (Sir, 2026-12-03: "Let's do hay bails at the intersection like we used on the other course"): while the
+   Scramble is shown, a row of the Cone Slalom's straw bales (CS_BALE, csDrawBale) across the mouth of every trail that leaves the race
+   line, just past the line's own road, so the course reads closed that way. Solid and glanced off (csGlance); hit one and it moves,
+   as the slalom's do. Built once from the plans; each bale a still piece (bcDraw) until knocked. */
+const SCR_BALE = { out: 70, gap: 4 };
+let _fsBales = null, _fsBaleIdx = null;
+function fsBales(){
+  if(_fsBales) return _fsBales;
+  const P = fsPlan(), F = FH_TRAIL, B = CS_BALE, out = [], D = F.hw + SCR_BALE.out;
+  const far = q => { const n = fsNearest(q.x, q.y); return n.d > D; };
+  fhPlan().trails.forEach((t, ti) => { const ss = t.ss;
+    for(let i = 1; i < ss.length; i++){
+      const a = ss[i - 1], b = ss[i], fa = far(a), fb = far(b);
+      if(fa === fb) continue;
+      const q = fa ? a : b, inner = fa ? b : a;                     // (q: the first sample off the race road, going out)
+      if(q.y > -1700) continue;
+      const dx = q.x - inner.x, dy = q.y - inner.y, L = Math.hypot(dx, dy) || 1, tx = dx/L, ty = dy/L, nx = -ty, ny = tx;
+      const n = Math.max(1, Math.round(2*F.hw/(B.len + SCR_BALE.gap))), pitch = 2*F.hw/n;
+      for(let k = 0; k < n; k++){ const v = -F.hw + pitch*(k + 0.5), cx = q.x + nx*v, cy = q.y + ny*v;
+        const a0 = Math.atan2(ny, nx), ca = Math.cos(a0), sa = Math.sin(a0), hl = B.len/2, hd = B.dep/2;
+        const xs = [-1, 1].flatMap(su => [-1, 1].map(sd => cx + ca*hl*su - sa*hd*sd)), ys = [-1, 1].flatMap(su => [-1, 1].map(sd => cy + sa*hl*su + ca*hd*sd));
+        out.push({ key: "fs|bale|" + ti + "|" + i + "|" + k, cx, cy, z: miradorGroundZ(cx, cy), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys),
+                   a0, ground: true, tone: (hashStr("fsbale" + ti + i + k) % 7)/100 - 0.03, ox: 0, oy: 0, rot: 0, vx: 0, vy: 0, spin: 0, moving: false }); }
+    }
+  });
+  return (_fsBales = out);
+}
+function fsBaleBlocks(x, y, R){
+  if(!fsShown() || y > -1600) return false;
+  if(!_fsBaleIdx){ _fsBaleIdx = new Map();
+    for(const b of fsBales()) for(let i = Math.floor((b.x0 - 400)/400); i <= Math.floor((b.x1 + 400)/400); i++) for(let j = Math.floor((b.y0 - 400)/400); j <= Math.floor((b.y1 + 400)/400); j++){
+      const k = i + "," + j; if(!_fsBaleIdx.has(k)) _fsBaleIdx.set(k, []); _fsBaleIdx.get(k).push(b); } }
+  const L = _fsBaleIdx.get(Math.floor(x/400) + "," + Math.floor(y/400));
+  if(L) for(const b of L) if(x > b.x0 + b.ox - R && x < b.x1 + b.ox + R && y > b.y0 + b.oy - R && y < b.y1 + b.oy + R){ SCR.baleTouch = b; return true; }
+  return false;
+}
+/* a knocked bale slides, and knocks the next (the slalom's CS_BALE_HIT) */
+function fsBalesTick(scene, ow, dtMs){
+  const H = CS_BALE_HIT, bt = SCR.baleTouch; SCR.baleTouch = null;
+  if(bt && SCR.stage === 'live' && ow.vel > 0.05){
+    const hx = Math.cos(ow.yaw), hy = Math.sin(ow.yaw), sp = ow.vel*H.push;
+    if(bt.vx*hx + bt.vy*hy < sp*0.7){
+      const rx = bt.cx + bt.ox - ow.px, ry = bt.cy + bt.oy - ow.py;
+      bt.vx = hx*sp; bt.vy = hy*sp; bt.spin = Math.sign(hx*ry - hy*rx || 1)*H.spin*(0.5 + ow.vel/0.4); bt.moving = true;
+      ow.vel *= H.keep;
+      if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*Math.min(1, ow.vel/0.4));
+    }
+  }
+  for(const b of fsBales()){
+    if(!b.moving) continue;
+    const f = Math.exp(-dtMs/H.fric);
+    b.ox += b.vx*dtMs; b.oy += b.vy*dtMs; b.rot += b.spin*dtMs; b.vx *= f; b.vy *= f; b.spin *= f;
+    const L = _fsBaleIdx && _fsBaleIdx.get(Math.floor((b.cx + b.ox)/400) + "," + Math.floor((b.cy + b.oy)/400));
+    if(L) for(const o of L){ if(o === b) continue;
+      if(Math.hypot((b.cx + b.ox) - (o.cx + o.ox), (b.cy + b.oy) - (o.cy + o.oy)) < CS_BALE.len*0.55){
+        const v = Math.hypot(b.vx, b.vy); if(v < H.minV) continue;
+        if(o.vx*b.vx + o.vy*b.vy < v*v*H.pass*0.9){ o.vx = b.vx*H.pass; o.vy = b.vy*H.pass; o.spin = -b.spin*0.6 + (Math.random() - 0.5)*H.spin; o.moving = true; }
+        b.ox -= b.vx*dtMs; b.oy -= b.vy*dtMs; b.vx *= 0.3; b.vy *= 0.3; } }
+    if(Math.hypot(b.vx, b.vy) < H.minV){ b.vx = b.vy = b.spin = 0; b.moving = false; }
+  }
+}
+function fsBalesReset(){ for(const b of fsBales()){ b.ox = b.oy = b.rot = b.vx = b.vy = b.spin = 0; b.moving = false; } }
 /* RACE-DAY TAPE (Sir, 2026-12-03: "Yes" -- the course taped off for the Scramble): short charcoal stakes along both berm crests with a
    tape between them, Atlas's orange and charcoal in bands, gapped where another trail joins. Up while the race is shown. Each span
    between two stakes is its own piece, keyed at its middle, through the building cache (fixed: what and where) */
@@ -197376,6 +197440,11 @@ function fsQueue(scene, vq){
   const P = fsPlan();
   for(const f of P.flags){ if(!scene.visProp("cone", f.x, f.y, f.z)) continue;
     vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "fs|flag|" + f.i, f.x, f.y, gg => fsDrawFlag(scene, gg, f)) }); }
+  for(const b of fsBales()){ const x = b.cx + b.ox, y = b.cy + b.oy;      // (the hay at the junctions: SCR_BALE)
+    if(!scene.visProp("cone", x, y, b.z)) continue;
+    if(b.moving){ vq.push({ depth: x + y, fn: g => csDrawBale(scene, g, b) }); continue; }
+    const key = b.ox || b.oy || b.rot ? b.key + "|" + Math.round(b.ox) + "," + Math.round(b.oy) + "," + Math.round(b.rot*100) : b.key;
+    vq.push({ depth: x + y, fn: g => scene.bcDraw(g, key, x, y, gg => csDrawBale(scene, gg, b)) }); }
   for(const sp of fsTape()){ if(!scene.visProp("cone", sp.mx, sp.my, sp.a.z)) continue;      // (the tape: SCR_TAPE)
     vq.push({ depth: sp.mx + sp.my, fn: g => scene.bcDraw(g, "fs|tape|" + sp.id, sp.mx, sp.my, gg => fsDrawTape(scene, gg, sp)) }); }
   /* the start line: a white stripe across the path */
