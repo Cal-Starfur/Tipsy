@@ -82,6 +82,9 @@ house"; "can we make both of them bigger with out haveing the house wrapp behind
 ## H11. Its people
 - Shop recipe 7 and 7b: the residents are its own people (`walkinStaff`, a `lookFn` off `streetLook`), posts at their stations; one
   knock-down and he is out (`ban`, `banBy`, `banSay` on the pocket, one short line).
+- Everyone who lives or works in it has a name (`name` on each `walkinStaff` entry; shop recipe 7, Sir 2026-12-03): the Tweakers are Rusty,
+  Skeeter and Vince, Brenta's are Vittoria, Alfredo and Rosa. Guests (`look: 'visitor'`, `look: 'kid'`, `guest: true`) have none. A worker
+  without one is a page error at boot (`WALKIN_NAMES`).
 
 ## H12. The checks, every time
 - `node tools/review/w37.js '<room>'` exits 0; then the gates: `w37.js --every --gate`, `props_depth.js`, `stale_seg.js --rooms` (0 sites).

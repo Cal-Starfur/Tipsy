@@ -75,6 +75,12 @@ Reference the object library first (`docs/kits/library.md`, L0): people, animals
 ## 7. The people
 - Staff are the shop's own people, with their own looks set by hand (`lookFn`) and their own dress, fitting the shop -- the tea house's
   are the Morita family. Visitors stay random (`look: 'visitor'`).
+- Every worker has a name (Sir, 2026-12-03: "take a note from the tea house and give every shop person that works in them a name"):
+  each staff entry carries `name` (`{ id: 'till', name: 'Rosa', role: 'shopkeeper', ... }`), fitting the shop and its people, no two the
+  same in one room, never one another character in the game already has. It is what the game calls them: the ban's card shows the name of
+  whoever comes up (7b), and a story's cards and steps use it ("Gerald, the engraver"). Guests have none: `look: 'visitor'`, `look: 'kid'`,
+  or `guest: true` for anyone else who only comes to the room (diners, an audience, a class). A worker without a name, or two in a room
+  with the same one, is a page error at boot (`WALKIN_NAMES`, `walkinStaffNameCheck`).
 - One per counter or station, posts on the working side of their station (W19), plus a server who moves and visitors who browse.
 - Check they all walk in at opening: nobody stuck at the door.
 
@@ -84,8 +90,8 @@ Reference the object library first (`docs/kits/library.md`, L0): people, animals
   paid customer their purchase there (a book at their side, the new glasses on), and nothing unpaid. The kit carries it onto the street.
 
 ## 7b. One knock-down and he is out (W34)
-- Every shop walk-in is listed in `WALKIN_SHOP_BAN` (by: its staff ids, who sees him out first; who and say: one short line, the
-  mission-talk rule; story: when a story has the room) -- or carries its own on its pocket (`ban`, `banBy`, `banSay`). Its people can be knocked down as he reaches them (the 'walk-in staff' knock spec, reach 'seat');
+- Every shop walk-in is listed in `WALKIN_SHOP_BAN` (by: its staff ids, who sees him out first; say: one short line, the
+  mission-talk rule; who: the first of them's name -- the card shows the name of whoever comes up (7); story: when a story has the room) -- or carries its own on its pocket (`ban`, `banBy`, `banSay`). Its people can be knocked down as he reaches them (the 'walk-in staff' knock spec, reach 'seat');
   once the one he ran into is up, the keeper walks up face to face, says the line, and sees him out through the door (any wall); the
   door stays locked to him (WALKIN_BAN), and the ban is KEPT (SHOP GOODWILL, `shopGwBan`: Sir, 2026-11-30): the shop's orders come off the
   board till it is due (the next day, or three deliveries for anyone else), then it offers one make-up order, and once he has delivered

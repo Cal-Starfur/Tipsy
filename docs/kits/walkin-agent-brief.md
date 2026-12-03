@@ -20,6 +20,7 @@ Extra notes (from the user's feedback this session):
 - Run the full `w37 --every --gate` once more after your last change, before committing.
 - queue.py has no `done` command: mark the node `built` with a `test` link in build_queue.json (written with indent=0, as queue.py writes it), the way 7d6bfa3c did.
 - If `queue.py next` hands you a `cb-*` custom build, stop and report instead of building it.
+- Name every worker (shop recipe 7): each staff entry gets `name: '...'`, a name that fits the shop and isn't already someone in the game (grep it), none twice in a room, and use it where they speak or are named (their ban card is automatic; a story's cards and steps by hand). Guests are `look: 'visitor'` / `'kid'` or `guest: true`. A worker without a name is a page error at boot (WALKIN_NAMES).
 - Visitors: the count is how many visitor entries the room declares in walkinStaff. A working or civic place is mostly staff, 2 visitors at most (the user found 4 too many in the fire station); a busy shop may have a few more.
 - Bar stools: a footrest ring is a hoop (far half, post, near half), never a filled disc (it painted over the diner's counter). See the stool note in docs/kits/library.md.
 - A theatre/cinema/hall's walk-in is its foyer; its auditorium is a separate custom build later.

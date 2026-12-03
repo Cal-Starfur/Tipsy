@@ -22050,7 +22050,7 @@ function cakeRunTick(scene, ow){
     meetTick(scene, ow, M);
     if(M && !M.card && now - M.t0 > M.walkMs){
       M.card = true;
-      hospSayCard({ who: "Sandpiper Bakery", btn: "Got it!", ok: cakeTake, no: { btn: "Not now", ok: cakeDecline }, at: cakeBakerAt,   // the baker: no name needed (Sir)
+      hospSayCard({ who: "Hugh · Sandpiper Bakery", btn: "Got it!", ok: cakeTake, no: { btn: "Not now", ok: cakeDecline }, at: cakeBakerAt,   // the baker, by his name (WALKIN_NAMES: Sir, 2026-12-03, every shop's worker has one)
         say: "Tipsey, thank goodness you're here! The caterers dropped the top tier of the Holloway wedding cake on the way into the Seabreeze Ballroom, bride and groom and all. I've baked a new one and found another topper, but the reception starts any minute. Get it to the wedding planner, and smooth and steady: there's no time to bake a third!" });
     }
     return;
@@ -22360,9 +22360,9 @@ function annivTick(scene, ow){
   }
   if(!owTripMode(scene.mode)) return;
   if(R.stage === 'flowers')
-    annivBay(scene, ow, now, annivFlorist(scene), "Seabreeze Florist", "Ten red roses for the Delgado order! One for every year, he said. And he made me promise to tuck in a sprig of lavender, because that's what she carried down the aisle. Mind the petals, sweetheart.", "Got them!", annivTake, 'giver', 'flowers', FLORIST_UNIFORM);
+    annivBay(scene, ow, now, annivFlorist(scene), "Hazel · Seabreeze Florist", "Ten red roses for the Delgado order! One for every year, he said. And he made me promise to tuck in a sprig of lavender, because that's what she carried down the aisle. Mind the petals, sweetheart.", "Got them!", annivTake, 'giver', 'flowers', FLORIST_UNIFORM);
   else if(R.stage === 'cake')
-    annivBay(scene, ow, now, cakeBakery(scene), "Sandpiper Bakery", "Gus's cake, all boxed! Lemon with raspberry, Rosa's favourite, and I iced the little 10 on top myself. Here, give me those roses: I'll tie them on the box with the ribbon, so it's all one and nothing gets squashed. He's been planning this for weeks, you know. Go on, she'll be waiting.", "Got it!", annivTake, 'giver', 'cake', BAKER_UNIFORM);
+    annivBay(scene, ow, now, cakeBakery(scene), "Hugh · Sandpiper Bakery", "Gus's cake, all boxed! Lemon with raspberry, Rosa's favourite, and I iced the little 10 on top myself. Here, give me those roses: I'll tie them on the box with the ribbon, so it's all one and nothing gets squashed. He's been planning this for weeks, you know. Go on, she'll be waiting.", "Got it!", annivTake, 'giver', 'cake', BAKER_UNIFORM);
   else if(R.stage === 'deliver')
     annivBay(scene, ow, now, annivHome(scene), "Rosa", "Roses? And lemon cake... Oh, he remembered. Ten years. He's stuck at that door again, isn't he? Of course he is. Silly man. Wait right there, Tipsey. Give him this for me, and tell him I'll save him the biggest slice.", "I'll bring it to him!", annivRosaDone, 'rosa', 'note', 'rosa');
 }
@@ -30388,10 +30388,28 @@ function walkinCoverage(){
      how     with life (W16, PEOPLE WITH LIFE below: life 'post' / 'patrol' / 'browse', with, route), a working pose
              (arms busy) at a post marked work; nobody comes or goes, they are there when the room is (no pop, no fade)
      listed  every one in CITY_PEOPLE ('walk-in staff') with the same position and look the draw uses
-   walkinStaff(room, [{ id, role, seed, U | look:'visitor', posts: [[a, b, heading, holdMs, work?], ...], life?, route?,
-                        with?, fixed?, pace?, away?(), awayAt?(now, m) -> { x, y, th, moving?, work? }, awayDrawn? }]) */
+   walkinStaff(room, [{ id, name, role, seed, U | look:'visitor', posts: [[a, b, heading, holdMs, work?], ...], life?, route?,
+                        with?, fixed?, pace?, away?(), awayAt?(now, m) -> { x, y, th, moving?, work? }, awayDrawn?, guest? }]) */
 const WALKIN_STAFF = [];
 function walkinStaff(room, list){ for(const s of list) WALKIN_STAFF.push(Object.assign({ room }, s)); }
+/* EVERY WORKER HAS A NAME (Sir, 2026-12-03: "take a note from the tea house and give every shop person that works in them a name"): each
+   member of a room's staff -- anyone who works there or keeps it, a house's own people too -- carries `name`, and it is what the game calls
+   them where they speak (the ban's word, walkinBanTick; a story's cards). The room's guests have none: a visitor (look 'visitor'), a child
+   of the place (look 'kid'), or anyone else who comes to it (guest: true -- the diners, an audience, a class's pupils, a courier). A worker
+   without a name, or two of one room's workers with the same one, is a page error at boot (walkinStaffNameCheck) */
+function walkinStaffGuest(s){ return s.look === 'visitor' || s.look === 'kid' || !!s.guest; }
+function walkinStaffNameCheck(){
+  const out = [], seen = new Map();
+  for(const s of WALKIN_STAFF){
+    if(walkinStaffGuest(s)) continue;
+    if(typeof s.name !== 'string' || !s.name.trim()){ out.push(s.room + ': ' + s.id + ' (' + s.role + ') has no name'); continue; }
+    const k = s.room + '|' + s.name;
+    if(seen.has(k)) out.push(s.room + ': ' + s.id + ' and ' + seen.get(k) + ' are both ' + s.name); else seen.set(k, s.id);
+  }
+  return out;
+}
+setTimeout(() => { let v = []; try { v = walkinStaffNameCheck(); } catch(e){ v = ['the check failed: ' + e]; }
+  if(v.length) setTimeout(() => { throw new Error("WALKIN_NAMES: " + v.join('; ')); }, 0); }, 7000);
 /* the pocket a member stands in, found once */
 function walkinStaffPocket(s){ return s._pk || (s._pk = POCKETS.find(p => p.name === s.room) || null); }
 /* one look, made once (the roster body in its uniform; a visitor in their own clothes) */
@@ -31451,19 +31469,19 @@ const WALKIN_SHOP_BAN = (() => {
   const line = n => "You've knocked a " + n + " flat. I'll see you out, and you're not to come back in.";
   const st = (v, k) => () => { try { const o = typeof v === 'function' ? v() : null; return !!(o && o[k || 'stage'] !== 'idle'); } catch(e){ return false; } };
   return {
-    'Seabreeze Trophies Interior':  { by: ['clerk', 'engraver'], who: 'Trophy Clerk', say: line('customer'), story: st(() => FOURTH) },
-    'Pelican Drug Interior':        { by: ['cashier', 'pharmacist'], who: 'Cashier', say: line('customer') },
-    'Dune Home & Garden Interior':  { by: ['cashier', 'associate', 'paint'], who: 'Store Associate', say: line('customer') },
-    'Saltwater Brewing Interior':   { by: ['bar', 'brewer'], who: 'Bartender', say: line('customer') },
-    'Palmline Nursery Interior':    { by: ['counter', 'bench'], who: 'Nursery Clerk', say: line('customer') },
-    'Lagoon Market Hall Interior':  { by: ['fish', 'chowder', 'greens', 'baker', 'cheese'], who: 'Stallholder', say: line('shopper') },
-    'Seaglass Coffee Interior':     { by: ['counter'], who: 'Barista', say: line('customer') },
+    'Seabreeze Trophies Interior':  { by: ['clerk', 'engraver'], who: 'Dex', say: line('customer'), story: st(() => FOURTH) },
+    'Pelican Drug Interior':        { by: ['cashier', 'pharmacist'], who: 'Tasha', say: line('customer') },
+    'Dune Home & Garden Interior':  { by: ['cashier', 'associate', 'paint'], who: 'Deb', say: line('customer') },
+    'Saltwater Brewing Interior':   { by: ['bar', 'brewer'], who: 'Hamish', say: line('customer') },
+    'Palmline Nursery Interior':    { by: ['counter', 'bench'], who: 'Fern', say: line('customer') },
+    'Lagoon Market Hall Interior':  { by: ['fish', 'chowder', 'greens', 'baker', 'cheese'], who: 'Duncan', say: line('shopper') },
+    'Seaglass Coffee Interior':     { by: ['counter'], who: 'Noah', say: line('customer') },
     'Palmline Garage Interior':     { by: ['mechanic', 'counter', 'mechanic-2'], who: 'Hank', say: "You've knocked a customer flat. Out you go, and don't come back in." },
     'Palmline Savings Interior':    { by: ['guard', 'teller-1'], who: 'Frank', say: "You've knocked a customer flat. Out you go, and don't come back in." },
-    'Coral Cafe Interior':          { by: ['barista', 'roaster'], who: 'Barista', say: line('customer') },
-    'Marina Deli Interior':         { by: ['clerk', 'cashier'], who: 'Deli Clerk', say: line('customer') },
-    'Tidewater Kart Works Interior':{ by: ['clerk', 'mechanic'], who: 'Kart Works Clerk', say: line('customer'), story: st(() => KW) },
-    'Marina Chandlery Interior':    { by: ['clerk'], who: 'Chandlery Clerk', say: line('customer'), story: st(() => LH) },
+    'Coral Cafe Interior':          { by: ['barista', 'roaster'], who: 'Chloe', say: line('customer') },
+    'Marina Deli Interior':         { by: ['clerk', 'cashier'], who: 'Vito', say: line('customer') },
+    'Tidewater Kart Works Interior':{ by: ['clerk', 'mechanic'], who: 'Dale', say: line('customer'), story: st(() => KW) },
+    'Marina Chandlery Interior':    { by: ['clerk'], who: 'Sylvie', say: line('customer'), story: st(() => LH) },
     'Brew & Bolt Interior':         { by: ['gideon'], who: 'Gideon', say: line('customer'), story: st(() => MS) },
     'Marina Optical Interior':      { by: ['reception', 'dispenser', 'optometrist'], who: 'Priya', say: "You've knocked a customer flat. I'll see you out, and you're not to come back in." },
     'Lagoon Coffee Roasters Interior': { by: ['barista', 'roaster', 'server'], who: 'Ana', say: "You've knocked a customer flat. Out you go, and don't come back in." },
@@ -31546,18 +31564,18 @@ const WALKIN_SHOP_BAN = (() => {
     'Lagoon Thrift Interior':       { by: ['till', 'rails', 'sort'], who: 'Maureen', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Surfside Yoga Interior':       { by: ['desk', 'teacher', 'props'], who: 'Noelani', say: "Not in here, there's a class on. Out you go, and don't come back in." },
     /* (and every other room he can drive into -- Sir, 2026-11-18: "include the places you left out") */
-    'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Receptionist', say: line('visitor'), story: st(() => ADOPT) },
-    'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Attendant', say: line('bather') },
-    'Driftwood Chapel Interior':    { by: ['verger', 'lectern'], who: 'Verger', say: line('worshipper') },
-    'Ferris Taylor Cottage Interior': { by: ['resident'], who: 'Resident', say: "You've knocked someone flat in my home. Out you go, and don't come back." },
-    'Palmline Tower Lobby':         { by: ['guard', 'reception'], who: 'Security Guard', say: line('tenant') },
+    'Costa Palma Animal Shelter Interior': { by: ['reception', 'kennel-hand'], who: 'Omar', say: line('visitor'), story: st(() => ADOPT) },
+    'Lagoon Baths Interior':        { by: ['desk', 'pool'], who: 'Yusuf', say: line('bather') },
+    'Driftwood Chapel Interior':    { by: ['verger', 'lectern'], who: 'Agnes', say: line('worshipper') },
+    'Ferris Taylor Cottage Interior': { by: ['resident'], who: 'Albert', say: "You've knocked someone flat in my home. Out you go, and don't come back." },
+    'Palmline Tower Lobby':         { by: ['guard', 'reception'], who: 'Lionel', say: line('tenant') },
     'Tide Pool Elementary Interior':{ by: [], who: 'Teacher',   // (no first choice: a big building -- whoever of the staff is nearest)
       say: "You've knocked someone flat in my school. I'll see you out, and you're not to come back in." },
-    'Sun Deck Motor Lodge Office':  { by: ['clerk', 'night-manager'], who: 'Desk Clerk', say: line('guest'), story: st(() => GETAWAY) },
-    'KTDE 98.1 The Tide Studios':   { by: ['receptionist', 'producer'], who: 'Receptionist', say: line('visitor'), story: st(() => RL) },
-    'Sun Deck Airfield Terminal Interior': { by: ['checkin', 'cafe'], who: 'Check-in Agent', say: line('traveller'), story: st(() => GETAWAY) },
-    'Vista Ridge Security Post Monitor Room': { by: ['day', 'night'], who: 'Security Guard', say: line('guard'), story: st(() => NW) },
-    'Pelican Port Office Interior': { by: ['port-clerk', 'harbour-master'], who: 'Port Clerk', say: line('visitor'), story: st(() => LH) },
+    'Sun Deck Motor Lodge Office':  { by: ['clerk', 'night-manager'], who: 'Darlene', say: line('guest'), story: st(() => GETAWAY) },
+    'KTDE 98.1 The Tide Studios':   { by: ['receptionist', 'producer'], who: 'Tina', say: line('visitor'), story: st(() => RL) },
+    'Sun Deck Airfield Terminal Interior': { by: ['checkin', 'cafe'], who: 'Carmen', say: line('traveller'), story: st(() => GETAWAY) },
+    'Vista Ridge Security Post Monitor Room': { by: ['day', 'night'], who: 'Wendell', say: line('guard'), story: st(() => NW) },
+    'Pelican Port Office Interior': { by: ['port-clerk', 'harbour-master'], who: 'Tobias', say: line('visitor'), story: st(() => LH) },
   };
 })();
 /* the room's rule (its pocket's own, else the shops'), or null */
@@ -31602,7 +31620,7 @@ function walkinBanTick(scene, ow){
     const pk = B.pend; if(!pk) return;
     if(scene._knockMeet || (scene._knocks || []).some(K => K.kind === 'walkin')) return;           // (they are up, and have said their piece)
     const R = pk._life, here = scene._inside === pk;
-    const cand = R ? R.people.filter(s => !s._gone && s._m && !s.knock && !s._hold && !s._m.trip && s.look !== 'visitor') : [];
+    const cand = R ? R.people.filter(s => !s._gone && s._m && !s.knock && !s._hold && !s._m.trip && !walkinStaffGuest(s)) : [];   // (a worker, never a guest: WALKIN_NAMES)
     if(!here || !cand.length){ walkinBanMark(pk); B.pend = null; B.down = null; if(typeof tpToast === 'function') tpToast(shopGwNotWelcome(walkinPlaceName(pk))); return; }
     if(ow.deck || ow.lift) return;
     const bot = { a: ow.px - pk.x0, b: ow.py - pk.y0 };
@@ -31646,8 +31664,9 @@ function walkinBanTick(scene, ow){
     walkinBanMove(s, B.Q, (t - B.t)*PEOPLE_WALK_V, B.face);
     if((t - B.t)*PEOPLE_WALK_V < B.Q.len) return;
     B.st = 'told';
-    /* (pk.banSay: the room's own words -- who says them, and the line; the museum's by default) */
-    const BR = walkinBanRule(pk), BS = BR && BR.say ? BR : null, who = BS ? (typeof BS.who === 'function' ? BS.who(s) : BS.who) : s.id === 'desk' ? 'Museum Attendant' : 'Museum Guard';
+    /* (pk.banSay: the room's own words -- the line, and who says them: the worker who has come up, by their name -- WALKIN_NAMES; the rule's
+       `who` only for one without; the museum's by default) */
+    const BR = walkinBanRule(pk), BS = BR && BR.say ? BR : null, who = s.name || (BS ? (typeof BS.who === 'function' ? BS.who(s) : BS.who) : s.id === 'desk' ? 'Museum Attendant' : 'Museum Guard');
     hospSayCard({ who, say: BS ? BS.say : "Excuse me! You've just knocked a person flat in my museum. I'm sorry, but I'll have to see you out, and I can't have you back in.", btn: "...Okay.", at, ok: () => {
       hospSayCard(null);
       /* (out through its door whichever wall it is in: the museum's is in its south wall, a shop's on the street in its east) */
@@ -31708,9 +31727,9 @@ const MUSEUM_GUARD_UNIFORM = { shirt: { c:0x2c3546, dk:0x1f2633 }, pants: { c:0x
 const TROPHY_SHOP_UNIFORM = { shirt: { c:0x24476b, dk:0x16304b }, pants: { c:0xc9b48a, dk:0xa8946c }, shoe: { c:0x2a2018, dk:0x1a140e },
   shoeKind: 'dress' };                                                                   // the shop's navy polo, khakis
 walkinStaff('Seabreeze Trophies Interior', [
-  { id: 'clerk', role: 'trophy shop clerk', seed: 0x7e1c3, U: TROPHY_SHOP_UNIFORM, fixed: true,
+  { id: 'clerk', name: 'Dex', role: 'trophy shop clerk', seed: 0x7e1c3, U: TROPHY_SHOP_UNIFORM, fixed: true,
     posts: [[195, 94, Math.PI/2, 7000, true], [112, 90, Math.PI*0.42, 4200, true]] },
-  { id: 'engraver', role: 'engraver', seed: 0x7e04, posts: [[TROPHY_IN.idle[0], TROPHY_IN.idle[1], 0.15, 0, true], [TROPHY_IN.bench[0], TROPHY_IN.bench[1], 0, 6000, true]],
+  { id: 'engraver', name: 'Gerald', role: 'engraver', seed: 0x7e04, posts: [[TROPHY_IN.idle[0], TROPHY_IN.idle[1], 0.15, 0, true], [TROPHY_IN.bench[0], TROPHY_IN.bench[1], 0, 6000, true]],
     awayAt: now => fourthEngAt(now),
     lookFn: () => { const L = partyLook(0x7e04, 'dad'), U = FOURTH_ENGRAVER; return { build: L.build, skin: L.skin, hair: L.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U }; },
     away: () => typeof FOURTH !== 'undefined' && !!FOURTH.eng },
@@ -31750,9 +31769,9 @@ const SHELTER_IN = walkinDefine({ name: 'Costa Palma Animal Shelter Interior', f
 const SHELTER_STAFF_UNIFORM = { shirt: { c:0x2f8a8a, dk:0x226a6a }, pants: { c:0x3a3e46, dk:0x2a2d33 }, shoe: { c:0x2a2018, dk:0x1a140e },
   shoeKind: 'sneaker' };                                                                  // the shelter's teal polo, dark trousers (as the pavilion volunteer's, SHELTER_UNIFORM, further on)
 walkinStaff(SHELTER_IN.name, [
-  { id: 'reception', role: 'receptionist', seed: 0x5e17a, U: SHELTER_STAFF_UNIFORM, fixed: true, keys: true,
+  { id: 'reception', name: 'Omar', role: 'receptionist', seed: 0x5e17a, U: SHELTER_STAFF_UNIFORM, fixed: true, keys: true,
     posts: [[630, 496, Math.PI/2, 7000, true], [590, 494, Math.PI/2, 4000, true]] },
-  { id: 'kennel-hand', role: 'kennel hand', seed: 0x5e28b, U: SHELTER_STAFF_UNIFORM,
+  { id: 'kennel-hand', name: 'Bethany', role: 'kennel hand', seed: 0x5e28b, U: SHELTER_STAFF_UNIFORM,
     posts: [[185, 132, -Math.PI/2, 6000, true], [625, 132, -Math.PI/2, 5000, true], [318, 300, 0, 3000, false]] },
   { id: 'visitor-1', role: 'visitor', seed: 0x5e39c, look: 'visitor', life: 'browse' },
   { id: 'visitor-2', role: 'visitor', seed: 0x5e4ad, look: 'visitor', life: 'browse' },
@@ -31781,9 +31800,9 @@ const PELICAN_IN = walkinDefine({ name: 'Pelican Drug Interior', from: 'Pelican 
    facing the store, at the drive-through's hatch facing the window, at the shelves; the cashier inside her checkout,
    facing its counter -- every post in a station of its own, none in a lane) */
 walkinStaff('Pelican Drug Interior', [
-  { id: 'pharmacist', role: 'pharmacist', seed: 0x9e1a1, U: PHARMACIST_UNIFORM, fixed: true,
+  { id: 'pharmacist', name: 'Helen', role: 'pharmacist', seed: 0x9e1a1, U: PHARMACIST_UNIFORM, fixed: true,
     posts: [[482, 188, Math.PI/2, 5200, true], [490, 168, 0, 4400, true], [480, 96, Math.PI, 2600, true]] },
-  { id: 'cashier', role: 'cashier', seed: 0x9e1c2, U: DRUGSTORE_UNIFORM, fixed: true,
+  { id: 'cashier', name: 'Tasha', role: 'cashier', seed: 0x9e1c2, U: DRUGSTORE_UNIFORM, fixed: true,
     posts: [[272, 322, 0, 6400, true], [271, 317, -Math.PI*0.3, 3000, true]] },
   /* (W16: two shoppers, going along the shelves and to the till -- a shop of 194,400 takes them where its aisles are
      off the door's lane: a 73..153 from the door to the back kept clear) */
@@ -31814,11 +31833,11 @@ const DUNE_UNIFORM = { shirt: { c:0xd9772b, dk:0xa95a1f }, pants: { c:0x2b2d33, 
 /* its staff: the paint desk's clerk between her rack and counter, the cashier behind the checkout (keys), an associate on the floor
    (the gondolas, the showroom); one shopper, a floor of 367,000 */
 walkinStaff('Dune Home & Garden Interior', [
-  { id: 'paint', role: 'paint clerk', seed: 0xd0a11, U: DUNE_UNIFORM, fixed: true,
+  { id: 'paint', name: 'Curtis', role: 'paint clerk', seed: 0xd0a11, U: DUNE_UNIFORM, fixed: true,
     posts: [[67, 150, 0, 7000, true], [67, 120, 0, 3600, true]] },
-  { id: 'cashier', role: 'cashier', seed: 0xd0a22, U: DUNE_UNIFORM, fixed: true, keys: true,
+  { id: 'cashier', name: 'Deb', role: 'cashier', seed: 0xd0a22, U: DUNE_UNIFORM, fixed: true, keys: true,
     posts: [[538, 385, 0, 7000, true], [538, 350, 0, 3600, true]] },
-  { id: 'associate', role: 'floor associate', seed: 0xd0a33, U: DUNE_UNIFORM,
+  { id: 'associate', name: 'Brent', role: 'floor associate', seed: 0xd0a33, U: DUNE_UNIFORM,
     posts: [[285, 300, Math.PI, 5000, false], [200, 300, Math.PI, 3000, false], [610, 300, Math.PI, 3000, false]] },
   { id: 'shopper-1', role: 'shopper', seed: 0xd0a44, look: 'visitor', life: 'browse' },
 ]);
@@ -31848,9 +31867,9 @@ const SALT_BREWER = { shirt: { c:0x3f6272, dk:0x2f4b58 }, pants: { c:0x4a4640, d
 /* its staff: the barman behind the bar (keys), the brewer between the kettles and the tanks; two tasters on the stools (a floor of
    235,000: staff and two visitors). Heading 0 faces east: each stands west of the work and faces it */
 walkinStaff('Saltwater Brewing Interior', [
-  { id: 'bar', role: 'barman', seed: 0x5a1701, U: SALT_BARMAN, fixed: true, keys: true,
+  { id: 'bar', name: 'Hamish', role: 'barman', seed: 0x5a1701, U: SALT_BARMAN, fixed: true, keys: true,
     posts: [[40, 355, 0, 7000, true], [40, 320, 0, 3600, true]] },
-  { id: 'brewer', role: 'brewer', seed: 0x5a1702, U: SALT_BREWER,
+  { id: 'brewer', name: 'Gunnar', role: 'brewer', seed: 0x5a1702, U: SALT_BREWER,
     posts: [[50, 40, 0, 6000, true], [50, 140, 0, 5000, true], [294, 132, 0, 4000, true]] },
   { id: 'taster-1', role: 'taster', seed: 0x5a1703, look: 'visitor', life: 'browse' },
   { id: 'taster-2', role: 'taster', seed: 0x5a1704, look: 'visitor', life: 'browse' },
@@ -31876,9 +31895,9 @@ const BATHS_GUARD = { shirt: { c:0xc9503a, dk:0x9e3b2a }, pants: { c:0x2b3a52, d
 /* its staff: the attendant behind the ticket desk by the door (keys), the pool attendant walking the west and east aisles; two bathers
    (a floor of 531,000: staff and two visitors). Heading 0 faces east, PI/2 south */
 walkinStaff('Lagoon Baths Interior', [
-  { id: 'desk', role: 'attendant', seed: 0x1a6001, U: BATHS_ATTENDANT, fixed: true, keys: true,
+  { id: 'desk', name: 'Yusuf', role: 'attendant', seed: 0x1a6001, U: BATHS_ATTENDANT, fixed: true, keys: true,
     posts: [[540, 585, Math.PI/2, 7000, true], [520, 585, Math.PI/2, 3600, true]] },
-  { id: 'pool', role: 'pool attendant', seed: 0x1a6002, U: BATHS_GUARD,
+  { id: 'pool', name: 'Skye', role: 'pool attendant', seed: 0x1a6002, U: BATHS_GUARD,
     posts: [[70, 215, 0, 6000, false], [70, 420, 0, 5000, false], [640, 300, Math.PI, 4000, false]] },
   { id: 'bather-1', role: 'bather', seed: 0x1a6003, look: 'visitor', life: 'browse' },
   { id: 'bather-2', role: 'bather', seed: 0x1a6004, look: 'visitor', life: 'browse' },
@@ -31905,9 +31924,9 @@ const CHAPEL_VERGER = { shirt: { c:0x7a2f3c, dk:0x5c222d }, pants: { c:0x3a3e46,
 /* its staff: the minister behind the lectern (keys), the verger seeing to the font, the candles and the welcome table; one worshipper
    (a floor of 162,000: staff and one visitor). Heading 0 faces east, PI/2 south, -PI/2 north */
 walkinStaff('Driftwood Chapel Interior', [
-  { id: 'lectern', role: 'minister', seed: 0xc4a901, U: CHAPEL_MINISTER, fixed: true, keys: true,
+  { id: 'lectern', name: 'Elias', role: 'minister', seed: 0xc4a901, U: CHAPEL_MINISTER, fixed: true, keys: true,
     posts: [[198, 30, Math.PI/2, 8000, true], [198, 34, Math.PI/2, 4000, true]] },
-  { id: 'verger', role: 'verger', seed: 0xc4a902, U: CHAPEL_VERGER,
+  { id: 'verger', name: 'Agnes', role: 'verger', seed: 0xc4a902, U: CHAPEL_VERGER,
     posts: [[70, 505, Math.PI, 6000, false], [62, 140, Math.PI/2, 5000, false], [200, 480, Math.PI/2, 4000, false]] },
   { id: 'worshipper', role: 'worshipper', seed: 0xc4a903, look: 'visitor', life: 'browse' },
 ]);
@@ -31935,9 +31954,9 @@ const NURSERY_POTTER = { shirt: { c:0xc9a877, dk:0xa98a5c }, pants: { c:0x4a5a6a
 /* its staff: the clerk behind the counter (keys), the potter at the bench (a floor of 61,600: staff only). Heading 0 faces east, PI/2
    south, PI west: the clerk stands north of the counter and faces us, the potter east of the bench and faces it */
 walkinStaff('Palmline Nursery Interior', [
-  { id: 'counter', role: 'clerk', seed: 0x9a1701, U: NURSERY_CLERK, fixed: true, keys: true,
+  { id: 'counter', name: 'Fern', role: 'clerk', seed: 0x9a1701, U: NURSERY_CLERK, fixed: true, keys: true,
     posts: [[140, 28, Math.PI/2, 8000, true], [96, 28, Math.PI/2, 4000, true]] },
-  { id: 'bench', role: 'potter', seed: 0x9a1702, U: NURSERY_POTTER,
+  { id: 'bench', name: 'Basil', role: 'potter', seed: 0x9a1702, U: NURSERY_POTTER,
     posts: [[74, 124, Math.PI, 7000, true], [74, 148, Math.PI, 5000, true], [74, 110, Math.PI, 3000, true]] },
 ]);
 walkinLife('Palmline Nursery Interior', { keep: [[100, 180, 0, 220]], looks: [] });
@@ -31959,15 +31978,15 @@ const HALL_APRON = v => ({ shirt: { c: 0xf1ece0, dk: 0xd2cbb9 }, pants: { c: 0x4
 /* its staff, a stallholder behind each counter (heading PI/2: south, facing us and the aisle) and the cook at the chowder stall (Amara, who keeps
    the keys: the mission's chef). A floor of 412,000 square: staff and three browsers */
 walkinStaff('Lagoon Market Hall Interior', [
-  { id: 'chowder', role: 'cook', seed: 0x4a6d01, U: HALL_APRON(0x2f7f86), fixed: true, keys: true,
+  { id: 'chowder', name: 'Amara', role: 'cook', seed: 0x4a6d01, U: HALL_APRON(0x2f7f86), fixed: true, keys: true,
     posts: [[129, 56, Math.PI/2, 8000, true], [100, 56, Math.PI/2, 4000, true], [158, 56, Math.PI/2, 4000, true]] },
-  { id: 'fish', role: 'fishmonger', seed: 0x4a6d02, U: HALL_APRON(0x4a7aa8), fixed: true,
+  { id: 'fish', name: 'Duncan', role: 'fishmonger', seed: 0x4a6d02, U: HALL_APRON(0x4a7aa8), fixed: true,
     posts: [[49, 466, Math.PI/2, 7000, true], [36, 466, Math.PI/2, 4000, true]] },
-  { id: 'greens', role: 'greengrocer', seed: 0x4a6d03, U: HALL_APRON(0x3f8f5a), fixed: true,
+  { id: 'greens', name: 'Pedro', role: 'greengrocer', seed: 0x4a6d03, U: HALL_APRON(0x3f8f5a), fixed: true,
     posts: [[49, 936, Math.PI/2, 7000, true], [62, 936, Math.PI/2, 4000, true]] },
-  { id: 'baker', role: 'baker', seed: 0x4a6d04, U: HALL_APRON(0xc9a24a), fixed: true,
+  { id: 'baker', name: 'Ezra', role: 'baker', seed: 0x4a6d04, U: HALL_APRON(0xc9a24a), fixed: true,
     posts: [[209, 466, Math.PI/2, 7000, true], [222, 466, Math.PI/2, 4000, true]] },
-  { id: 'cheese', role: 'cheesemonger', seed: 0x4a6d05, U: HALL_APRON(0xc2452e), fixed: true,
+  { id: 'cheese', name: 'Lars', role: 'cheesemonger', seed: 0x4a6d05, U: HALL_APRON(0xc2452e), fixed: true,
     posts: [[209, 936, Math.PI/2, 7000, true], [196, 936, Math.PI/2, 4000, true]] },
   { id: 'shopper-1', role: 'visitor', seed: 0x4a6d11, look: 'visitor', life: 'browse' },
   { id: 'shopper-2', role: 'visitor', seed: 0x4a6d12, look: 'visitor', life: 'browse' },
@@ -32009,7 +32028,7 @@ const CTG_RESIDENT = { shirt: { c:0x8a6a8e, dk:0x6f5473 }, pants: { c:0x4a4f58, 
 /* its resident, at the hearth (facing it, north: we see her back and the fire in front of her) and the dresser, now and then; the almshouses are
    home: open all hours (TP_PLACE_COPY 'Almshouses' 0..24). A floor of 49,776 square: one person, no visitors */
 walkinStaff('Ferris Taylor Cottage Interior', [
-  { id: 'resident', role: 'resident', seed: 0xfe5401, U: CTG_RESIDENT, keys: true,
+  { id: 'resident', name: 'Albert', role: 'resident', seed: 0xfe5401, U: CTG_RESIDENT, keys: true,
     posts: [[150 + CTG_OA, 44 + CTG_OB, -Math.PI/2, 9000, true], [60 + CTG_OA, 52 + CTG_OB, -Math.PI/2, 6000, true]] },   // (the hearth is the east one now, the dresser the west)
 ]);
 walkinLife('Ferris Taylor Cottage Interior', { keep: [[30 + CTG_OA, 93 + CTG_OA, 70 + CTG_OB, 204 + CTG_OB]], looks: [] });
@@ -32079,17 +32098,17 @@ const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_
 Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Tweakers House', 'Tweakers Garage'], displace: true, ...houseWingDim(TW_WING),
   ghosts: ['Solstice Eco House', 'Starlite Googie', 'Glass Pavilion', 'Street Garage'] });
 /* (ONE KNOCK-DOWN AND HE IS OUT, W34: the resident sees him to the door and will not have him back) */
-Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['tweaker', 'tweaker2', 'tweaker3'], banSay: { who: 'Tweaker', say: "Whoa, whoa! Get out of my house, toaster." } });
+Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['tweaker', 'tweaker2', 'tweaker3'], banSay: { who: 'Rusty', say: "Whoa, whoa! Get out of my house, toaster." } });
 /* ITS PEOPLE: the Tweakers at home -- gang members' looks (streetLook 'tweaker'): one at the bench picking at the copper and now and then at the
    kitchen run; two at the robots, stripping them. No visitors */
 walkinStaff(TW_IN.name, [
-  { id: 'tweaker', role: 'resident (a Tweaker)', seed: 0x7e3ed, keys: true, lookFn: () => streetLook(0x7e3ed, { adult: true, aid: 'none', type: 'tweaker', sex: 'm' }),
+  { id: 'tweaker', name: 'Rusty', role: 'resident (a Tweaker)', seed: 0x7e3ed, keys: true, lookFn: () => streetLook(0x7e3ed, { adult: true, aid: 'none', type: 'tweaker', sex: 'm' }),
     posts: [[582, 115, Math.PI, 9000, true], [1292, 72, -Math.PI/2, 6000, true]] },
   /* (and two of the gang at it, taking robots apart -- Sir, 2026-11-29: "we are missing two of the tweekers they should be doing some disasembly":
      the gang's own looks (TWK_SEEDS), each at a robot with its lid off, its hands in it, and now and then over at a pile with what came out) */
-  { id: 'tweaker2', role: 'a Tweaker, stripping a robot', seed: 0x7e3e2, lookFn: () => streetLook(0x7e3e2, { adult: true, aid: 'none', type: 'tweaker' }),
+  { id: 'tweaker2', name: 'Skeeter', role: 'a Tweaker, stripping a robot', seed: 0x7e3e2, lookFn: () => streetLook(0x7e3e2, { adult: true, aid: 'none', type: 'tweaker' }),
     posts: [[700, 440, -Math.PI/2, 9000, true], [1300, 800, -Math.PI/2, 5000, true]] },
-  { id: 'tweaker3', role: 'a Tweaker, stripping a robot', seed: 0x7e3e5, lookFn: () => streetLook(0x7e3e5, { adult: true, aid: 'none', type: 'tweaker' }),
+  { id: 'tweaker3', name: 'Vince', role: 'a Tweaker, stripping a robot', seed: 0x7e3e5, lookFn: () => streetLook(0x7e3e5, { adult: true, aid: 'none', type: 'tweaker' }),
     posts: [[980, 342, -Math.PI/2, 9000, true], [940, 940, -Math.PI/2, 5000, true]] },
 ]);
 walkinLife(TW_IN.name, { keep: [[1105, 1197, 0, 1360]], looks: [] });
@@ -32115,7 +32134,7 @@ const CVC_BARISTA = { shirt: { c:0x2f6f73, dk:0x235357 }, pants: { c:0x3a3e46, d
 /* its barista, behind the counter (north of it, facing south: we see her face and the machine's and the till's backs, their working faces turned to her), now and
    then at the back bar (facing it, north); a floor of 181,500 square: one person, no visitors */
 walkinStaff('Seaglass Coffee Interior', [
-  { id: 'counter', role: 'barista', seed: 0x5ea601, U: CVC_BARISTA, keys: true,
+  { id: 'counter', name: 'Noah', role: 'barista', seed: 0x5ea601, U: CVC_BARISTA, keys: true,
     posts: [[100, 66, Math.PI/2, 9000, true], [172, 66, Math.PI/2, 6000, true], [120, 48, -Math.PI/2, 4000, true]] },
 ]);
 walkinLife('Seaglass Coffee Interior', { keep: [[225, 325, 0, 330]], looks: [] });
@@ -32348,14 +32367,14 @@ function pgCrewHook(id){
 /* the room's clock for it (the game's time, as the room's people) */
 function pgSvcNow(){ const sc = (typeof game !== 'undefined' && game.scene) ? game.scene.getScene('world') : null; return sc ? sc.time.now : 0; }
 walkinStaff(PG_IN.name, [
-  { id: 'mechanic', role: 'mechanic', seed: 0x6a01, lookFn: () => PG_FAMILY.hank, keys: true,
+  { id: 'mechanic', name: 'Hank', role: 'mechanic', seed: 0x6a01, lookFn: () => PG_FAMILY.hank, keys: true,
     posts: [[84, 270, -Math.PI/2, 9000, true], [160, 200, Math.PI, 4200, true], [160, 60, Math.PI, 3600, true]],
     /* (his way along the car's flank crosses its door's swing: while it is open he stays where he is -- the owner's, round it) */
     away: () => { const c = pgSvc(pgSvcNow()).car; return !!(c && c.doorOpen > 0) || pgCrewHook('mechanic').away(); },
     awayAt: (now, m) => pgCrewHook('mechanic').awayAt(now, m), awayDrawn: true },
-  { id: 'mechanic-2', role: 'tyre fitter', seed: 0x6a02, lookFn: () => PG_FAMILY.danny,
+  { id: 'mechanic-2', name: 'Danny', role: 'tyre fitter', seed: 0x6a02, lookFn: () => PG_FAMILY.danny,
     posts: [[90, 366, Math.PI/2, 8000, true], [175, 366, Math.PI/2, 6000, true], [384, 66, -Math.PI/2, 4000, true]], ...pgCrewHook('mechanic-2'), awayDrawn: true },
-  { id: 'counter', role: 'service clerk', seed: 0x6a03, lookFn: () => PG_FAMILY.mel, fixed: true,
+  { id: 'counter', name: 'Mel', role: 'service clerk', seed: 0x6a03, lookFn: () => PG_FAMILY.mel, fixed: true,
     posts: [[606, 410, Math.PI, 9000, true], [606, 490, Math.PI, 4000, true]] },
   /* (ONE customer at a time -- Sir, 2026-11-20: "its a come in drop off your car and leave and wait in a caffe type of shop. there probably
      should be 1 customer in there at a time max"): the car's owner, the service cycle's (pgSvc), drawn with it -- no other visitors */
@@ -32480,12 +32499,12 @@ function psDrawState(s, m, now, q){
     else if(m.env) q.pose = { lift: [0.12, 0.14], bend: [0.25, 0.35], hold: H.env }; }
 }
 walkinStaff(PS_IN.name, [
-  { id: 'teller-1', role: 'bank teller', seed: 0x5a01, lookFn: () => PS_FAMILY.june, fixed: true, posts: [[84, 70, 0, 9000, true], [70, 96, -0.4, 3000, true]] },
-  { id: 'teller-2', role: 'bank teller', seed: 0x5a02, lookFn: () => PS_FAMILY.ravi, fixed: true, posts: [[84, 150, 0, 8000, true], [70, 124, 0.4, 2600, true]] },
-  { id: 'teller-3', role: 'bank teller', seed: 0x5a05, lookFn: () => PS_FAMILY.tess, fixed: true, posts: [[84, 230, 0, 8600, true], [70, 256, -0.3, 2800, true]] },
-  { id: 'officer', role: 'bank manager', seed: 0x5a03, lookFn: () => PS_FAMILY.eleanor, fixed: true, posts: [[575 + PS_IN.DX, 40, Math.PI/2, 9000, true]] },
-  { id: 'officer-2', role: 'loan officer', seed: 0x5a06, lookFn: () => PS_FAMILY.marcus, fixed: true, posts: [[575 + PS_IN.DX, 210, Math.PI/2, 9000, true]] },
-  { id: 'guard', role: 'bank guard', seed: 0x5a04, lookFn: () => PS_FAMILY.frank, keys: true, posts: [[460, 30, Math.PI/2, 9000, true], [360, 520, -Math.PI/4, 5000, true]] },
+  { id: 'teller-1', name: 'June', role: 'bank teller', seed: 0x5a01, lookFn: () => PS_FAMILY.june, fixed: true, posts: [[84, 70, 0, 9000, true], [70, 96, -0.4, 3000, true]] },
+  { id: 'teller-2', name: 'Ravi', role: 'bank teller', seed: 0x5a02, lookFn: () => PS_FAMILY.ravi, fixed: true, posts: [[84, 150, 0, 8000, true], [70, 124, 0.4, 2600, true]] },
+  { id: 'teller-3', name: 'Tess', role: 'bank teller', seed: 0x5a05, lookFn: () => PS_FAMILY.tess, fixed: true, posts: [[84, 230, 0, 8600, true], [70, 256, -0.3, 2800, true]] },
+  { id: 'officer', name: 'Eleanor', role: 'bank manager', seed: 0x5a03, lookFn: () => PS_FAMILY.eleanor, fixed: true, posts: [[575 + PS_IN.DX, 40, Math.PI/2, 9000, true]] },
+  { id: 'officer-2', name: 'Marcus', role: 'loan officer', seed: 0x5a06, lookFn: () => PS_FAMILY.marcus, fixed: true, posts: [[575 + PS_IN.DX, 210, Math.PI/2, 9000, true]] },
+  { id: 'guard', name: 'Frank', role: 'bank guard', seed: 0x5a04, lookFn: () => PS_FAMILY.frank, keys: true, posts: [[460, 30, Math.PI/2, 9000, true], [360, 520, -Math.PI/4, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5a11, look: 'visitor', life: 'browse', only: ['window'] },
   { id: 'customer-2', role: 'customer', seed: 0x5a12, look: 'visitor', life: 'browse', only: ['window'] },
   { id: 'customer-3', role: 'customer', seed: 0x5a13, look: 'visitor', life: 'browse', only: ['window'] },
@@ -32546,11 +32565,11 @@ const TH_FAMILY = (() => {
   };
 })();
 walkinStaff(TH_IN.name, [
-  { id: 'master', role: 'tea master', seed: 0x7e01, lookFn: () => TH_FAMILY.hana, fixed: true, keys: true, posts: [[440, 38, Math.PI/2, 9000, true], [360, 38, Math.PI*0.6, 3600, true], [520, 38, Math.PI*0.4, 3000, true]] },
-  { id: 'barista', role: 'tea server', seed: 0x7e05, lookFn: () => TH_FAMILY.kenji, fixed: true, posts: [[660, 38, Math.PI/2, 7000, true], [580, 38, Math.PI*0.45, 3800, true]] },
-  { id: 'brewer', role: 'tea brewer', seed: 0x7e03, lookFn: () => TH_FAMILY.yumi, fixed: true, posts: [[140, 38, Math.PI/2, 8000, true], [70, 38, Math.PI*0.7, 4200, true], [210, 38, Math.PI*0.3, 3600, true]] },
-  { id: 'server', role: 'tea server', seed: 0x7e02, lookFn: () => TH_FAMILY.ren, posts: [[410, 440, Math.PI/2, 6000, true], [410, 300, Math.PI/2, 4200, true], [250, 460, Math.PI, 3600, true], [600, 440, 0, 3000, true]] },
-  { id: 'clerk', role: 'tea shop clerk', seed: 0x7e04, lookFn: () => TH_FAMILY.aiko, posts: [[760, 445, Math.PI, 8000, true], [610, 370, 0, 3000, true]] },
+  { id: 'master', name: 'Hana', role: 'tea master', seed: 0x7e01, lookFn: () => TH_FAMILY.hana, fixed: true, keys: true, posts: [[440, 38, Math.PI/2, 9000, true], [360, 38, Math.PI*0.6, 3600, true], [520, 38, Math.PI*0.4, 3000, true]] },
+  { id: 'barista', name: 'Kenji', role: 'tea server', seed: 0x7e05, lookFn: () => TH_FAMILY.kenji, fixed: true, posts: [[660, 38, Math.PI/2, 7000, true], [580, 38, Math.PI*0.45, 3800, true]] },
+  { id: 'brewer', name: 'Yumi', role: 'tea brewer', seed: 0x7e03, lookFn: () => TH_FAMILY.yumi, fixed: true, posts: [[140, 38, Math.PI/2, 8000, true], [70, 38, Math.PI*0.7, 4200, true], [210, 38, Math.PI*0.3, 3600, true]] },
+  { id: 'server', name: 'Ren', role: 'tea server', seed: 0x7e02, lookFn: () => TH_FAMILY.ren, posts: [[410, 440, Math.PI/2, 6000, true], [410, 300, Math.PI/2, 4200, true], [250, 460, Math.PI, 3600, true], [600, 440, 0, 3000, true]] },
+  { id: 'clerk', name: 'Aiko', role: 'tea shop clerk', seed: 0x7e04, lookFn: () => TH_FAMILY.aiko, posts: [[760, 445, Math.PI, 8000, true], [610, 370, 0, 3000, true]] },
   { id: 'guest-1', role: 'guest', seed: 0x7e11, look: 'visitor', life: 'browse' },
   { id: 'guest-2', role: 'guest', seed: 0x7e12, look: 'visitor', life: 'browse' },
   { id: 'guest-3', role: 'guest', seed: 0x7e13, look: 'visitor', life: 'browse' },
@@ -32719,9 +32738,9 @@ function bkDrawState(s, m, now, q){
     q.pose = s.look === 'visitor' ? { lift: [0.12, 0.14], bend: [0.25, 0.35], hold: H.shut } : { lift: [0.12, 0.28], bend: [0.25, 1.2], hold: H.stack }; }
 }
 walkinStaff(BK_IN.name, [
-  { id: 'owner', role: 'bookseller', seed: 0x6b01, lookFn: () => BK_FAMILY.walter, fixed: true, keys: true, posts: [[740, 50, Math.PI/2, 9000, true], [690, 50, Math.PI*0.6, 3600, true], [790, 48, Math.PI*0.4, 3000, true]] },
-  { id: 'shelver', role: 'bookseller', seed: 0x6b02, lookFn: () => BK_FAMILY.edie, posts: [[150, 62, -Math.PI/2, 7000, true], [450, 62, -Math.PI/2, 6000, true], [62, 200, Math.PI, 5000, true]] },
-  { id: 'assistant', role: 'shop assistant', seed: 0x6b03, lookFn: () => BK_FAMILY.sam, posts: [[700, 412, Math.PI/2, 7000, true], [610, 600, 0, 6000, true], [300, 420, Math.PI, 4000, true]] },
+  { id: 'owner', name: 'Walter', role: 'bookseller', seed: 0x6b01, lookFn: () => BK_FAMILY.walter, fixed: true, keys: true, posts: [[740, 50, Math.PI/2, 9000, true], [690, 50, Math.PI*0.6, 3600, true], [790, 48, Math.PI*0.4, 3000, true]] },
+  { id: 'shelver', name: 'Edie', role: 'bookseller', seed: 0x6b02, lookFn: () => BK_FAMILY.edie, posts: [[150, 62, -Math.PI/2, 7000, true], [450, 62, -Math.PI/2, 6000, true], [62, 200, Math.PI, 5000, true]] },
+  { id: 'assistant', name: 'Sam', role: 'shop assistant', seed: 0x6b03, lookFn: () => BK_FAMILY.sam, posts: [[700, 412, Math.PI/2, 7000, true], [610, 600, 0, 6000, true], [300, 420, Math.PI, 4000, true]] },
   { id: 'browser-1', role: 'browser', seed: 0x6b11, look: 'visitor', life: 'browse', only: BK_SHELVES },
   { id: 'browser-2', role: 'browser', seed: 0x6b12, look: 'visitor', life: 'browse', only: BK_SHELVES },
   { id: 'browser-3', role: 'browser', seed: 0x6b13, look: 'visitor', life: 'browse', only: BK_SHELVES },
@@ -32911,9 +32930,9 @@ function moDrawState(s, m, now, q){
     else if(s.id === 'dispenser') q.pose = { lift: [0.12, 0.28], bend: [0.25, 1.2], hold: H.tray }; }
 }
 walkinStaff(MO_IN.name, [
-  { id: 'reception', role: 'receptionist', seed: 0x6c01, lookFn: () => MO_FAMILY.priya, fixed: true, keys: true, posts: [[690, 50, Math.PI/2, 9000, true], [640, 52, Math.PI*0.6, 3600, true], [745, 50, Math.PI*0.4, 3000, true]] },
-  { id: 'optometrist', role: 'optometrist', seed: 0x6c02, lookFn: () => MO_FAMILY.dev, posts: [[214, 532, Math.PI/2, 9000, true], [64, 652, Math.PI, 5000, true], [150, 478, -Math.PI/2, 4000, true]] },
-  { id: 'dispenser', role: 'dispensing optician', seed: 0x6c03, lookFn: () => MO_FAMILY.arun, posts: [[648, 412, Math.PI/2, 8000, true], [64, 140, Math.PI, 6000, true], [380, 62, -Math.PI/2, 4000, true]] },
+  { id: 'reception', name: 'Priya', role: 'receptionist', seed: 0x6c01, lookFn: () => MO_FAMILY.priya, fixed: true, keys: true, posts: [[690, 50, Math.PI/2, 9000, true], [640, 52, Math.PI*0.6, 3600, true], [745, 50, Math.PI*0.4, 3000, true]] },
+  { id: 'optometrist', name: 'Dev', role: 'optometrist', seed: 0x6c02, lookFn: () => MO_FAMILY.dev, posts: [[214, 532, Math.PI/2, 9000, true], [64, 652, Math.PI, 5000, true], [150, 478, -Math.PI/2, 4000, true]] },
+  { id: 'dispenser', name: 'Arun', role: 'dispensing optician', seed: 0x6c03, lookFn: () => MO_FAMILY.arun, posts: [[648, 412, Math.PI/2, 8000, true], [64, 140, Math.PI, 6000, true], [380, 62, -Math.PI/2, 4000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x6c11, look: 'visitor', life: 'browse', only: MO_DISPLAYS },
   { id: 'customer-2', role: 'customer', seed: 0x6c12, look: 'visitor', life: 'browse', only: MO_DISPLAYS },
   { id: 'customer-3', role: 'customer', seed: 0x6c13, look: 'visitor', life: 'browse', only: MO_DISPLAYS },
@@ -33092,9 +33111,9 @@ function lcDrawState(s, m, now, q){
     else if(s.id === 'server') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.tray }; }
 }
 walkinStaff(LC_IN.name, [
-  { id: 'barista', role: 'barista', seed: 0x6d01, lookFn: () => LC_FAMILY.ana, fixed: true, keys: true, posts: [[660, 100, Math.PI/2, 9000, true], [716, 98, Math.PI/2, 3600, true], [790, 100, Math.PI/2, 3000, true]] },
-  { id: 'roaster', role: 'roaster', seed: 0x6d02, lookFn: () => LC_FAMILY.rui, posts: [[222, 205, Math.PI, 9000, true], [330, 262, Math.PI/2, 7000, true], [132, 520, Math.PI, 5000, true]] },
-  { id: 'server', role: 'server', seed: 0x6d03, lookFn: () => LC_FAMILY.tiago, posts: [[720, 332, Math.PI/2, 7000, true], [325, 462, Math.PI/2, 6000, true], [580, 520, Math.PI*0.25, 5000, true]] },
+  { id: 'barista', name: 'Ana', role: 'barista', seed: 0x6d01, lookFn: () => LC_FAMILY.ana, fixed: true, keys: true, posts: [[660, 100, Math.PI/2, 9000, true], [716, 98, Math.PI/2, 3600, true], [790, 100, Math.PI/2, 3000, true]] },
+  { id: 'roaster', name: 'Rui', role: 'roaster', seed: 0x6d02, lookFn: () => LC_FAMILY.rui, posts: [[222, 205, Math.PI, 9000, true], [330, 262, Math.PI/2, 7000, true], [132, 520, Math.PI, 5000, true]] },
+  { id: 'server', name: 'Tiago', role: 'server', seed: 0x6d03, lookFn: () => LC_FAMILY.tiago, posts: [[720, 332, Math.PI/2, 7000, true], [325, 462, Math.PI/2, 6000, true], [580, 520, Math.PI*0.25, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x6d11, look: 'visitor', life: 'browse', only: LC_SHELVES },
   { id: 'customer-2', role: 'customer', seed: 0x6d12, look: 'visitor', life: 'browse', only: LC_SHELVES },
   { id: 'customer-3', role: 'customer', seed: 0x6d13, look: 'visitor', life: 'browse', only: LC_SHELVES },
@@ -33257,10 +33276,10 @@ function sbDrawState(s, m, now, q){
     else if(s.id === 'helper') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.tray }; }
 }
 walkinStaff(SB_IN.name, [
-  { id: 'counter', role: 'shop assistant', seed: 0x5b01, lookFn: () => SB_FAMILY.maggie, fixed: true, keys: true, posts: [[420, 200, Math.PI/2, 9000, true], [560, 200, Math.PI/2, 4000, true], [680, 200, Math.PI/2, 3000, true]] },
-  { id: 'baker', role: 'baker', seed: BAKER_SEED, lookFn: () => SB_FAMILY.baker, away: sbBakerAway,
+  { id: 'counter', name: 'Maggie', role: 'shop assistant', seed: 0x5b01, lookFn: () => SB_FAMILY.maggie, fixed: true, keys: true, posts: [[420, 200, Math.PI/2, 9000, true], [560, 200, Math.PI/2, 4000, true], [680, 200, Math.PI/2, 3000, true]] },
+  { id: 'baker', name: 'Hugh', role: 'baker', seed: BAKER_SEED, lookFn: () => SB_FAMILY.baker, away: sbBakerAway,
     posts: [[90, 192, Math.PI/2, 9000, true], [84, 132, -Math.PI/2, 6000, true], [92, 372, Math.PI, 5000, true]] },
-  { id: 'helper', role: 'baker\'s assistant', seed: 0x5b03, lookFn: () => SB_FAMILY.wren, posts: [[520, 62, -Math.PI/2, 7000, true], [462, 483, Math.PI, 6000, true], [640, 520, Math.PI*0.25, 5000, true]] },
+  { id: 'helper', name: 'Wren', role: 'baker\'s assistant', seed: 0x5b03, lookFn: () => SB_FAMILY.wren, posts: [[520, 62, -Math.PI/2, 7000, true], [462, 483, Math.PI, 6000, true], [640, 520, Math.PI*0.25, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5b11, look: 'visitor', life: 'browse', only: SB_SHELVES },
   { id: 'customer-2', role: 'customer', seed: 0x5b12, look: 'visitor', life: 'browse', only: SB_SHELVES },
   { id: 'customer-3', role: 'customer', seed: 0x5b13, look: 'visitor', life: 'browse', only: SB_SHELVES },
@@ -33407,10 +33426,10 @@ function flDrawState(s, m, now, q){
   else if(s.id === 'helper') q.pose = { lift: [0.26, 0.26], bend: [1.15, 1.2], hold: H.bucket };
 }
 walkinStaff(FL_IN.name, [
-  { id: 'counter', role: 'shop assistant', seed: 0xf1a01, lookFn: () => FL_FAMILY.iris, fixed: true, keys: true, posts: [[730, 266, Math.PI/2, 9000, true], [680, 266, Math.PI/2, 4000, true], [780, 266, Math.PI/2, 3000, true]] },
-  { id: 'florist', role: 'florist', seed: FL_SEED, lookFn: () => FL_FAMILY.florist, away: flFloristAway,
+  { id: 'counter', name: 'Iris', role: 'shop assistant', seed: 0xf1a01, lookFn: () => FL_FAMILY.iris, fixed: true, keys: true, posts: [[730, 266, Math.PI/2, 9000, true], [680, 266, Math.PI/2, 4000, true], [780, 266, Math.PI/2, 3000, true]] },
+  { id: 'florist', name: 'Hazel', role: 'florist', seed: FL_SEED, lookFn: () => FL_FAMILY.florist, away: flFloristAway,
     posts: [[80, 216, Math.PI/2, 9000, true], [400, 108, -Math.PI/2, 6000, true], [520, 108, -Math.PI/2, 5000, true]] },
-  { id: 'helper', role: 'florist\'s assistant', seed: 0xf1a03, lookFn: () => FL_FAMILY.rowan, posts: [[460, 108, -Math.PI/2, 7000, true], [385, 266, Math.PI/2, 6000, true], [762, 530, 0, 5000, true]] },
+  { id: 'helper', name: 'Rowan', role: 'florist\'s assistant', seed: 0xf1a03, lookFn: () => FL_FAMILY.rowan, posts: [[460, 108, -Math.PI/2, 7000, true], [385, 266, Math.PI/2, 6000, true], [762, 530, 0, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0xf1a11, look: 'visitor', life: 'browse', only: FL_SHELVES },
   { id: 'customer-2', role: 'customer', seed: 0xf1a12, look: 'visitor', life: 'browse', only: FL_SHELVES },
   { id: 'customer-3', role: 'customer', seed: 0xf1a13, look: 'visitor', life: 'browse', only: FL_SHELVES },
@@ -33573,10 +33592,10 @@ function ltDrawState(s, m, now, q){
     else if(s.id === 'helper') q.pose = { lift: [0.26, 0.26], bend: [1.15, 1.2], hold: H.crate }; }
 }
 walkinStaff(LT_IN.name, [
-  { id: 'counter', role: 'shop assistant', seed: 0x17a01, lookFn: () => LT_FAMILY.leilani, fixed: true, keys: true, posts: [[760, 112, Math.PI/2, 9000, true], [700, 112, Math.PI/2, 4000, true]] },
-  { id: 'juicer', role: 'juice maker', seed: 0x17a02, lookFn: () => LT_FAMILY.nalu,
+  { id: 'counter', name: 'Leilani', role: 'shop assistant', seed: 0x17a01, lookFn: () => LT_FAMILY.leilani, fixed: true, keys: true, posts: [[760, 112, Math.PI/2, 9000, true], [700, 112, Math.PI/2, 4000, true]] },
+  { id: 'juicer', name: 'Nalu', role: 'juice maker', seed: 0x17a02, lookFn: () => LT_FAMILY.nalu,
     posts: [[480, 74, -Math.PI/2, 8000, true], [620, 74, -Math.PI/2, 6000, true], [410, 112, Math.PI/2, 5000, true]] },
-  { id: 'helper', role: 'juice bar assistant', seed: 0x17a03, lookFn: () => LT_FAMILY.kai, posts: [[104, 250, Math.PI, 7000, true], [560, 112, Math.PI/2, 5000, true], [180, 112, -Math.PI/2, 5000, true]] },
+  { id: 'helper', name: 'Kai', role: 'juice bar assistant', seed: 0x17a03, lookFn: () => LT_FAMILY.kai, posts: [[104, 250, Math.PI, 7000, true], [560, 112, Math.PI/2, 5000, true], [180, 112, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x17a11, look: 'visitor', life: 'browse', only: LT_SHELVES },
   { id: 'customer-2', role: 'customer', seed: 0x17a12, look: 'visitor', life: 'browse', only: LT_SHELVES },
   { id: 'customer-3', role: 'customer', seed: 0x17a13, look: 'visitor', life: 'browse', only: LT_SHELVES },
@@ -33789,10 +33808,10 @@ function sfDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.26, 0.26], bend: [1.15, 1.2], hold: H.stack }; }
 }
 walkinStaff(SF_IN.name, [
-  { id: 'desk', role: 'front desk', seed: 0x5f401, lookFn: () => SF_FAMILY.marisol, fixed: true, keys: true, posts: [[250, 140, Math.PI/2, 9000, true], [196, 140, Math.PI/2, 4000, true]] },
-  { id: 'trainer', role: 'personal trainer', seed: 0x5f402, lookFn: () => SF_FAMILY.dante,
+  { id: 'desk', name: 'Marisol', role: 'front desk', seed: 0x5f401, lookFn: () => SF_FAMILY.marisol, fixed: true, keys: true, posts: [[250, 140, Math.PI/2, 9000, true], [196, 140, Math.PI/2, 4000, true]] },
+  { id: 'trainer', name: 'Dante', role: 'personal trainer', seed: 0x5f402, lookFn: () => SF_FAMILY.dante,
     posts: [[630, 424, Math.PI/2, 9000], [200, 600, 0, 7000], [812, 210, Math.PI, 6000]] },
-  { id: 'floor', role: 'gym attendant', seed: 0x5f403, lookFn: () => SF_FAMILY.teo, posts: [[250, 66, -Math.PI/2, 7000, true], [112, 520, Math.PI, 5000, true], [812, 140, -Math.PI/2, 5000, true]] },
+  { id: 'floor', name: 'Teo', role: 'gym attendant', seed: 0x5f403, lookFn: () => SF_FAMILY.teo, posts: [[250, 66, -Math.PI/2, 7000, true], [112, 520, Math.PI, 5000, true], [812, 140, -Math.PI/2, 5000, true]] },
   { id: 'member-1', role: 'gym member', seed: 0x5f411, look: 'visitor', life: 'browse', only: SF_SHELVES },
   { id: 'member-2', role: 'gym member', seed: 0x5f412, look: 'visitor', life: 'browse', only: SF_SHELVES },
   { id: 'member-3', role: 'gym member', seed: 0x5f413, look: 'visitor', life: 'browse', only: SF_SHELVES },
@@ -33960,10 +33979,10 @@ function dfDrawState(s, m, now, q){
     else if(s.id === 'stock') q.pose = { lift: [0.26, 0.26], bend: [1.15, 1.2], hold: H.stack }; }
 }
 walkinStaff(DF_IN.name, [
-  { id: 'desk', role: 'sales desk', seed: 0x0df01, lookFn: () => DF_FAMILY.june, fixed: true, keys: true, posts: [[372, 102, Math.PI/2, 9000, true], [428, 102, Math.PI/2, 4000, true]] },
-  { id: 'sales', role: 'furniture salesman', seed: 0x0df02, lookFn: () => DF_FAMILY.owen,
+  { id: 'desk', name: 'June', role: 'sales desk', seed: 0x0df01, lookFn: () => DF_FAMILY.june, fixed: true, keys: true, posts: [[372, 102, Math.PI/2, 9000, true], [428, 102, Math.PI/2, 4000, true]] },
+  { id: 'sales', name: 'Owen', role: 'furniture salesman', seed: 0x0df02, lookFn: () => DF_FAMILY.owen,
     posts: [[590, 256, Math.PI, 8000], [316, 470, 0, 7000], [160, 492, -Math.PI/2, 6000]] },
-  { id: 'stock', role: 'shop assistant', seed: 0x0df03, lookFn: () => DF_FAMILY.tess, posts: [[566, 76, -Math.PI/2, 7000, true], [740, 360, -Math.PI/2, 6000, true], [150, 100, -Math.PI/2, 5000, true]] },
+  { id: 'stock', name: 'Tess', role: 'shop assistant', seed: 0x0df03, lookFn: () => DF_FAMILY.tess, posts: [[566, 76, -Math.PI/2, 7000, true], [740, 360, -Math.PI/2, 6000, true], [150, 100, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0df11, look: 'visitor', life: 'browse', only: DF_SHELVES },
   { id: 'customer-2', role: 'customer', seed: 0x0df12, look: 'visitor', life: 'browse', only: DF_SHELVES },
   { id: 'customer-3', role: 'customer', seed: 0x0df13, look: 'visitor', life: 'browse', only: DF_SHELVES },
@@ -34287,9 +34306,9 @@ function ssDrawState(s, m, now, q){
     else if(s.id === 'stock') q.pose = { lift: [0.22, 0.22], bend: [1.1, 1.15], hold: H.show }; }
 }
 walkinStaff(SS_IN.name, [
-  { id: 'counter', role: 'cashier', seed: 0x05501, lookFn: () => SS_FAMILY.dana, fixed: true, keys: true, posts: [[480, 202, Math.PI/2, 9000, true], [560, 202, Math.PI/2, 4000, true]] },
-  { id: 'fitter', role: 'shoe fitter', seed: 0x05502, lookFn: () => SS_FAMILY.malik, posts: [[172, 86, -Math.PI/2, 9000, true], [436, 142, -Math.PI/2, 7000], [514, 142, -Math.PI/2, 7000]] },
-  { id: 'stock', role: 'sales assistant', seed: 0x05503, lookFn: () => SS_FAMILY.kai, posts: [[80, 202, Math.PI, 7000, true], [80, 342, Math.PI, 6000, true], [80, 482, Math.PI, 6000, true]] },
+  { id: 'counter', name: 'Dana', role: 'cashier', seed: 0x05501, lookFn: () => SS_FAMILY.dana, fixed: true, keys: true, posts: [[480, 202, Math.PI/2, 9000, true], [560, 202, Math.PI/2, 4000, true]] },
+  { id: 'fitter', name: 'Malik', role: 'shoe fitter', seed: 0x05502, lookFn: () => SS_FAMILY.malik, posts: [[172, 86, -Math.PI/2, 9000, true], [436, 142, -Math.PI/2, 7000], [514, 142, -Math.PI/2, 7000]] },
+  { id: 'stock', name: 'Kai', role: 'sales assistant', seed: 0x05503, lookFn: () => SS_FAMILY.kai, posts: [[80, 202, Math.PI, 7000, true], [80, 342, Math.PI, 6000, true], [80, 482, Math.PI, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x05511, look: 'visitor', life: 'browse', only: SS_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x05512, look: 'visitor', life: 'browse', only: SS_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x05513, look: 'visitor', life: 'browse', only: SS_SHOW },
@@ -34438,9 +34457,9 @@ function ttDrawState(s, m, now, q){
     else if(s.id === 'stock') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.stack }; }
 }
 walkinStaff(TT_IN.name, [
-  { id: 'counter', role: 'cashier', seed: 0x07701, lookFn: () => TT_FAMILY.ingrid, fixed: true, keys: true, posts: [[520, 66, Math.PI/2, 9000, true], [580, 66, Math.PI/2, 4000, true]] },
-  { id: 'demo', role: 'toy demonstrator', seed: 0x07702, lookFn: () => TT_FAMILY.erik, posts: [[136, 400, 0, 12000, true], [536, 445, Math.PI, 6000, true], [320, 706, Math.PI/2, 5000, true]] },
-  { id: 'stock', role: 'sales assistant', seed: 0x07703, lookFn: () => TT_FAMILY.freya, posts: [[230, 82, -Math.PI/2, 7000, true], [82, 420, Math.PI, 6000, true], [82, 560, Math.PI, 6000, true]] },
+  { id: 'counter', name: 'Ingrid', role: 'cashier', seed: 0x07701, lookFn: () => TT_FAMILY.ingrid, fixed: true, keys: true, posts: [[520, 66, Math.PI/2, 9000, true], [580, 66, Math.PI/2, 4000, true]] },
+  { id: 'demo', name: 'Erik', role: 'toy demonstrator', seed: 0x07702, lookFn: () => TT_FAMILY.erik, posts: [[136, 400, 0, 12000, true], [536, 445, Math.PI, 6000, true], [320, 706, Math.PI/2, 5000, true]] },
+  { id: 'stock', name: 'Freya', role: 'sales assistant', seed: 0x07703, lookFn: () => TT_FAMILY.freya, posts: [[230, 82, -Math.PI/2, 7000, true], [82, 420, Math.PI, 6000, true], [82, 560, Math.PI, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x07711, look: 'visitor', life: 'browse', only: TT_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x07712, look: 'visitor', life: 'browse', only: TT_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x07713, look: 'visitor', life: 'browse', only: TT_SHOW },
@@ -34583,10 +34602,10 @@ function cpDrawState(s, m, now, q){
     else if(s.id === 'kiln') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.board }; }
 }
 walkinStaff(CP_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x0c701, lookFn: () => CP_FAMILY.rosa, fixed: true, keys: true, posts: [[560, 300, Math.PI/2, 9000, true], [612, 300, Math.PI/2, 4000, true]] },
-  { id: 'potter', role: 'potter', seed: 0x0c702, lookFn: () => CP_FAMILY.teo, fixed: true, sit: 35, posts: [[642, 18, Math.PI/4, 0, true]] },
-  { id: 'thrower', role: 'potter', seed: 0x0c703, lookFn: () => CP_FAMILY.lena, fixed: true, sit: 35, posts: [[334, 310, Math.PI/4, 0, true]] },
-  { id: 'kiln', role: 'studio assistant', seed: 0x0c704, lookFn: () => CP_FAMILY.nico,
+  { id: 'counter', name: 'Rosa', role: 'shopkeeper', seed: 0x0c701, lookFn: () => CP_FAMILY.rosa, fixed: true, keys: true, posts: [[560, 300, Math.PI/2, 9000, true], [612, 300, Math.PI/2, 4000, true]] },
+  { id: 'potter', name: 'Teo', role: 'potter', seed: 0x0c702, lookFn: () => CP_FAMILY.teo, fixed: true, sit: 35, posts: [[642, 18, Math.PI/4, 0, true]] },
+  { id: 'thrower', name: 'Lena', role: 'potter', seed: 0x0c703, lookFn: () => CP_FAMILY.lena, fixed: true, sit: 35, posts: [[334, 310, Math.PI/4, 0, true]] },
+  { id: 'kiln', name: 'Nico', role: 'studio assistant', seed: 0x0c704, lookFn: () => CP_FAMILY.nico,
     posts: [[210, 284, Math.PI/2, 9000, true], [110, 350, Math.PI, 6000, true], [132, 544, Math.PI, 6000, true], [300, 86, -Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0c711, look: 'visitor', life: 'browse', only: CP_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0c712, look: 'visitor', life: 'browse', only: CP_SHOW },
@@ -34731,9 +34750,9 @@ function peDrawState(s, m, now, q){
     else if(s.id === 'stock') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.sack }; }
 }
 walkinStaff(PE_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x0e701, lookFn: () => PE_FAMILY.marta, fixed: true, keys: true, posts: [[550, 492, Math.PI/2, 9000, true], [610, 492, Math.PI/2, 4000, true]] },
-  { id: 'fish', role: 'aquarist', seed: 0x0e702, lookFn: () => PE_FAMILY.pavel, posts: [[300, 92, -Math.PI/2, 9000, true], [140, 92, -Math.PI/2, 6000, true], [566, 250, 0, 6000, true]] },
-  { id: 'stock', role: 'shop assistant', seed: 0x0e703, lookFn: () => PE_FAMILY.kasia, posts: [[92, 580, Math.PI, 8000, true], [92, 214, Math.PI, 6000, true], [244, 236, 0, 5000, true]] },
+  { id: 'counter', name: 'Marta', role: 'shopkeeper', seed: 0x0e701, lookFn: () => PE_FAMILY.marta, fixed: true, keys: true, posts: [[550, 492, Math.PI/2, 9000, true], [610, 492, Math.PI/2, 4000, true]] },
+  { id: 'fish', name: 'Pavel', role: 'aquarist', seed: 0x0e702, lookFn: () => PE_FAMILY.pavel, posts: [[300, 92, -Math.PI/2, 9000, true], [140, 92, -Math.PI/2, 6000, true], [566, 250, 0, 6000, true]] },
+  { id: 'stock', name: 'Kasia', role: 'shop assistant', seed: 0x0e703, lookFn: () => PE_FAMILY.kasia, posts: [[92, 580, Math.PI, 8000, true], [92, 214, Math.PI, 6000, true], [244, 236, 0, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0e711, look: 'visitor', life: 'browse', only: PE_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0e712, look: 'visitor', life: 'browse', only: PE_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0e713, look: 'visitor', life: 'browse', only: PE_SHOW },
@@ -34890,9 +34909,9 @@ function ccDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.tray }; }
 }
 walkinStaff(CC_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x0cc01, lookFn: () => CC_FAMILY.sofia, fixed: true, keys: true, posts: [[652, 72, Math.PI/2, 9000, true], [626, 72, Math.PI/2, 4000, true]] },
-  { id: 'scoop', role: 'scooper', seed: 0x0cc02, lookFn: () => CC_FAMILY.gino, posts: [[420, 72, Math.PI/2, 9000, true], [520, 72, Math.PI/2, 7000, true], [370, 72, Math.PI/2, 5000, true]] },
-  { id: 'floor', role: 'server', seed: 0x0cc03, lookFn: () => CC_FAMILY.marco, posts: [[470, 70, -Math.PI/2, 8000, true], [210, 470, Math.PI*0.25, 4000, true], [420, 560, -Math.PI*0.25, 4000, true], [560, 70, -Math.PI/2, 5000, true]] },
+  { id: 'counter', name: 'Sofia', role: 'shopkeeper', seed: 0x0cc01, lookFn: () => CC_FAMILY.sofia, fixed: true, keys: true, posts: [[652, 72, Math.PI/2, 9000, true], [626, 72, Math.PI/2, 4000, true]] },
+  { id: 'scoop', name: 'Gino', role: 'scooper', seed: 0x0cc02, lookFn: () => CC_FAMILY.gino, posts: [[420, 72, Math.PI/2, 9000, true], [520, 72, Math.PI/2, 7000, true], [370, 72, Math.PI/2, 5000, true]] },
+  { id: 'floor', name: 'Marco', role: 'server', seed: 0x0cc03, lookFn: () => CC_FAMILY.marco, posts: [[470, 70, -Math.PI/2, 8000, true], [210, 470, Math.PI*0.25, 4000, true], [420, 560, -Math.PI*0.25, 4000, true], [560, 70, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0cc11, look: 'visitor', life: 'browse', only: ['order', 'pints'] },
   { id: 'customer-2', role: 'customer', seed: 0x0cc12, look: 'visitor', life: 'browse', only: ['order', 'pints'] },
   { id: 'customer-3', role: 'customer', seed: 0x0cc13, look: 'visitor', life: 'browse', only: ['order', 'pints'] },
@@ -35030,9 +35049,9 @@ function pbDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.wheel }; }
 }
 walkinStaff(PB_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x0b701, lookFn: () => PB_FAMILY.rita, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
-  { id: 'mechanic', role: 'bike mechanic', seed: 0x0b702, lookFn: () => PB_FAMILY.dario, posts: [[300, 566, Math.PI/2, 12000, true], [76, 540, Math.PI, 6000, true], [76, 620, Math.PI, 5000, true]] },
-  { id: 'floor', role: 'sales assistant', seed: 0x0b703, lookFn: () => PB_FAMILY.leo, posts: [[146, 280, -Math.PI/2, 6000, true], [600, 370, -Math.PI/2, 6000, true], [640, 610, -Math.PI*0.25, 5000, true], [330, 96, -Math.PI/2, 5000, true]] },
+  { id: 'counter', name: 'Rita', role: 'shopkeeper', seed: 0x0b701, lookFn: () => PB_FAMILY.rita, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
+  { id: 'mechanic', name: 'Dario', role: 'bike mechanic', seed: 0x0b702, lookFn: () => PB_FAMILY.dario, posts: [[300, 566, Math.PI/2, 12000, true], [76, 540, Math.PI, 6000, true], [76, 620, Math.PI, 5000, true]] },
+  { id: 'floor', name: 'Leo', role: 'sales assistant', seed: 0x0b703, lookFn: () => PB_FAMILY.leo, posts: [[146, 280, -Math.PI/2, 6000, true], [600, 370, -Math.PI/2, 6000, true], [640, 610, -Math.PI*0.25, 5000, true], [330, 96, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0b711, look: 'visitor', life: 'browse', only: PB_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0b712, look: 'visitor', life: 'browse', only: PB_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0b713, look: 'visitor', life: 'browse', only: PB_SHOW },
@@ -35166,9 +35185,9 @@ function poDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.15], hold: H.portrait }; }
 }
 walkinStaff(PO_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x0b801, lookFn: () => PO_FAMILY.ngozi, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
-  { id: 'photographer', role: 'photographer', seed: 0x0b802, lookFn: () => PO_FAMILY.emeka, posts: [[220, 372, -Math.PI/2, 12000, true], [130, 236, -Math.PI*0.75, 5000, true], [312, 236, -Math.PI*0.25, 5000, true]] },
-  { id: 'floor', role: 'sales assistant', seed: 0x0b803, lookFn: () => PO_FAMILY.tunde, posts: [[300, 596, Math.PI/2, 6000, true], [690, 420, Math.PI/2, 6000, true], [560, 475, 0, 5000, true], [640, 560, Math.PI/2, 5000, true]] },
+  { id: 'counter', name: 'Ngozi', role: 'shopkeeper', seed: 0x0b801, lookFn: () => PO_FAMILY.ngozi, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
+  { id: 'photographer', name: 'Emeka', role: 'photographer', seed: 0x0b802, lookFn: () => PO_FAMILY.emeka, posts: [[220, 372, -Math.PI/2, 12000, true], [130, 236, -Math.PI*0.75, 5000, true], [312, 236, -Math.PI*0.25, 5000, true]] },
+  { id: 'floor', name: 'Tunde', role: 'sales assistant', seed: 0x0b803, lookFn: () => PO_FAMILY.tunde, posts: [[300, 596, Math.PI/2, 6000, true], [690, 420, Math.PI/2, 6000, true], [560, 475, 0, 5000, true], [640, 560, Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0b811, look: 'visitor', life: 'browse', only: PO_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0b812, look: 'visitor', life: 'browse', only: PO_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0b813, look: 'visitor', life: 'browse', only: PO_SHOW },
@@ -35362,9 +35381,9 @@ function lrDrawState(s, m, now, q){
     else if(s.id === 'player') q.pose = { lift: [0.22, 0.05], bend: [0.9, 1.25], armOut: [0.45, 0], hip: H.guitar, hipLate: true, behind: H.guitarBack }; }
 }
 walkinStaff(LR_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
-  { id: 'floor', role: 'sales assistant', seed: 0x0b902, lookFn: () => LR_FAMILY.jade, posts: [[150, 226, Math.PI/2, 6000, true], [300, 386, Math.PI/2, 6000, true], [220, 80, -Math.PI/2, 5000, true], [640, 80, -Math.PI/2, 4000, true]] },
-  { id: 'player', role: 'musician', seed: 0x0b903, lookFn: () => LR_FAMILY.otis, posts: [[646, 560, Math.PI*0.4, 16000, true], [664, 566, -Math.PI/2, 12000, true]]   /* (one place at the mic, Sir 2026-11-30: "he can turn like this towards us but when he sings he should sing into the microphone": turned to us to play, a half step and a turn to the mic to sing) */ },
+  { id: 'counter', name: 'Marcus', role: 'shopkeeper', seed: 0x0b901, lookFn: () => LR_FAMILY.marcus, fixed: true, keys: true, posts: [[660, 90, Math.PI/2, 9000, true], [716, 90, Math.PI/2, 4000, true]] },
+  { id: 'floor', name: 'Jade', role: 'sales assistant', seed: 0x0b902, lookFn: () => LR_FAMILY.jade, posts: [[150, 226, Math.PI/2, 6000, true], [300, 386, Math.PI/2, 6000, true], [220, 80, -Math.PI/2, 5000, true], [640, 80, -Math.PI/2, 4000, true]] },
+  { id: 'player', name: 'Otis', role: 'musician', seed: 0x0b903, lookFn: () => LR_FAMILY.otis, posts: [[646, 560, Math.PI*0.4, 16000, true], [664, 566, -Math.PI/2, 12000, true]]   /* (one place at the mic, Sir 2026-11-30: "he can turn like this towards us but when he sings he should sing into the microphone": turned to us to play, a half step and a turn to the mic to sing) */ },
   { id: 'customer-1', role: 'customer', seed: 0x0b911, look: 'visitor', life: 'browse', only: LR_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0b912, look: 'visitor', life: 'browse', only: LR_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0b913, look: 'visitor', life: 'browse', only: LR_SHOW },
@@ -35489,9 +35508,9 @@ function suDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.empty }; }
 }
 walkinStaff(SU_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x0ba01, lookFn: () => SU_FAMILY.linh, fixed: true, keys: true, posts: [[660, 230, Math.PI/2, 9000, true], [716, 230, Math.PI/2, 4000, true]] },
-  { id: 'folder', role: 'laundry attendant', seed: 0x0ba02, lookFn: () => SU_FAMILY.bao, posts: [[300, 460, Math.PI/2, 14000, true], [420, 460, Math.PI/2, 8000, true]] },
-  { id: 'floor', role: 'laundry attendant', seed: 0x0ba03, lookFn: () => SU_FAMILY.mai, posts: [[260, 90, -Math.PI/2, 6000, true], [640, 96, -Math.PI/2, 6000, true], [360, 430, -Math.PI/2, 5000, true], [200, 600, Math.PI*0.5, 5000, true]] },
+  { id: 'counter', name: 'Linh', role: 'shopkeeper', seed: 0x0ba01, lookFn: () => SU_FAMILY.linh, fixed: true, keys: true, posts: [[660, 230, Math.PI/2, 9000, true], [716, 230, Math.PI/2, 4000, true]] },
+  { id: 'folder', name: 'Bao', role: 'laundry attendant', seed: 0x0ba02, lookFn: () => SU_FAMILY.bao, posts: [[300, 460, Math.PI/2, 14000, true], [420, 460, Math.PI/2, 8000, true]] },
+  { id: 'floor', name: 'Mai', role: 'laundry attendant', seed: 0x0ba03, lookFn: () => SU_FAMILY.mai, posts: [[260, 90, -Math.PI/2, 6000, true], [640, 96, -Math.PI/2, 6000, true], [360, 430, -Math.PI/2, 5000, true], [200, 600, Math.PI*0.5, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0ba11, look: 'visitor', life: 'browse', only: SU_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0ba12, look: 'visitor', life: 'browse', only: SU_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0ba13, look: 'visitor', life: 'browse', only: SU_SHOW },
@@ -35635,9 +35654,9 @@ function foDrawState(s, m, now, q){
     else if(s.id === 'sorter') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.parcel }; }
 }
 walkinStaff(FO_IN.name, [
-  { id: 'counter', role: 'postmistress', seed: 0x0f001, lookFn: () => FO_FAMILY.rosa, fixed: true, keys: true, posts: [[520, 228, Math.PI/2, 9000, true], [560, 228, Math.PI/2, 4000, true]] },
-  { id: 'clerk', role: 'counter clerk', seed: 0x0f002, lookFn: () => FO_FAMILY.tomas, posts: [[700, 228, Math.PI/2, 12000, true], [660, 228, Math.PI/2, 6000, true], [720, 100, -Math.PI/2, 4000, true]] },
-  { id: 'sorter', role: 'postal sorter', seed: 0x0f003, lookFn: () => FO_FAMILY.ines, posts: [[480, 80, -Math.PI/2, 7000, true], [580, 80, -Math.PI/2, 7000, true], [720, 104, -Math.PI/2, 4000, true], [740, 170, 0, 4000, true]] },
+  { id: 'counter', name: 'Rosa', role: 'postmistress', seed: 0x0f001, lookFn: () => FO_FAMILY.rosa, fixed: true, keys: true, posts: [[520, 228, Math.PI/2, 9000, true], [560, 228, Math.PI/2, 4000, true]] },
+  { id: 'clerk', name: 'Tomas', role: 'counter clerk', seed: 0x0f002, lookFn: () => FO_FAMILY.tomas, posts: [[700, 228, Math.PI/2, 12000, true], [660, 228, Math.PI/2, 6000, true], [720, 100, -Math.PI/2, 4000, true]] },
+  { id: 'sorter', name: 'Ines', role: 'postal sorter', seed: 0x0f003, lookFn: () => FO_FAMILY.ines, posts: [[480, 80, -Math.PI/2, 7000, true], [580, 80, -Math.PI/2, 7000, true], [720, 104, -Math.PI/2, 4000, true], [740, 170, 0, 4000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x0f011, look: 'visitor', life: 'browse', only: FO_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x0f012, look: 'visitor', life: 'browse', only: FO_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x0f013, look: 'visitor', life: 'browse', only: FO_SHOW },
@@ -35761,9 +35780,9 @@ function grDrawState(s, m, now, q){
     else if(s.id === 'stocker' || s.id === 'shelver') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.crate }; }
 }
 walkinStaff(GR_IN.name, [
-  { id: 'counter', role: 'grocer', seed: 0x6a001, lookFn: () => GR_FAMILY.samir, fixed: true, keys: true, posts: [[380, 104, Math.PI/2, 9000, true], [340, 104, Math.PI/2, 4000, true]] },
-  { id: 'stocker', role: 'produce', seed: 0x6a002, lookFn: () => GR_FAMILY.leila, posts: [[140, 250, Math.PI, 7000, true], [140, 480, Math.PI, 7000, true], [505, 340, Math.PI, 5000, true]] },
-  { id: 'shelver', role: 'shelf stacker', seed: 0x6a003, lookFn: () => GR_FAMILY.karim, posts: [[680, 340, -Math.PI/2, 7000, true], [680, 488, -Math.PI/2, 7000, true], [620, 108, -Math.PI/2, 5000, true]] },
+  { id: 'counter', name: 'Samir', role: 'grocer', seed: 0x6a001, lookFn: () => GR_FAMILY.samir, fixed: true, keys: true, posts: [[380, 104, Math.PI/2, 9000, true], [340, 104, Math.PI/2, 4000, true]] },
+  { id: 'stocker', name: 'Leila', role: 'produce', seed: 0x6a002, lookFn: () => GR_FAMILY.leila, posts: [[140, 250, Math.PI, 7000, true], [140, 480, Math.PI, 7000, true], [505, 340, Math.PI, 5000, true]] },
+  { id: 'shelver', name: 'Karim', role: 'shelf stacker', seed: 0x6a003, lookFn: () => GR_FAMILY.karim, posts: [[680, 340, -Math.PI/2, 7000, true], [680, 488, -Math.PI/2, 7000, true], [620, 108, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x6a011, look: 'visitor', life: 'browse', only: GR_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x6a012, look: 'visitor', life: 'browse', only: GR_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x6a013, look: 'visitor', life: 'browse', only: GR_SHOW },
@@ -35890,9 +35909,9 @@ function bhDrawState(s, m, now, q){
     else if(s.id === 'stock') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.carton }; }
 }
 walkinStaff(BH_IN.name, [
-  { id: 'counter', role: 'ironmonger', seed: 0x6b001, lookFn: () => BH_FAMILY.nils, fixed: true, keys: true, posts: [[440, 104, Math.PI/2, 9000, true], [375, 70, -Math.PI/2, 5000, true]] },
-  { id: 'paint', role: 'paint counter', seed: 0x6b002, lookFn: () => BH_FAMILY.astrid, posts: [[96, 560, Math.PI, 7000, true], [92, 220, Math.PI, 7000, true], [92, 400, Math.PI, 5000, true]] },
-  { id: 'stock', role: 'stock hand', seed: 0x6b003, lookFn: () => BH_FAMILY.erik, posts: [[280, 512, -Math.PI/2, 7000, true], [300, 372, -Math.PI/2, 7000, true], [760, 250, 0, 5000, true]] },
+  { id: 'counter', name: 'Nils', role: 'ironmonger', seed: 0x6b001, lookFn: () => BH_FAMILY.nils, fixed: true, keys: true, posts: [[440, 104, Math.PI/2, 9000, true], [375, 70, -Math.PI/2, 5000, true]] },
+  { id: 'paint', name: 'Astrid', role: 'paint counter', seed: 0x6b002, lookFn: () => BH_FAMILY.astrid, posts: [[96, 560, Math.PI, 7000, true], [92, 220, Math.PI, 7000, true], [92, 400, Math.PI, 5000, true]] },
+  { id: 'stock', name: 'Erik', role: 'stock hand', seed: 0x6b003, lookFn: () => BH_FAMILY.erik, posts: [[280, 512, -Math.PI/2, 7000, true], [300, 372, -Math.PI/2, 7000, true], [760, 250, 0, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x6b011, look: 'visitor', life: 'browse', only: BH_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x6b012, look: 'visitor', life: 'browse', only: BH_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x6b013, look: 'visitor', life: 'browse', only: BH_SHOW },
@@ -36018,9 +36037,9 @@ function tgDrawState(s, m, now, q){
     else if(s.id === 'dispatch') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.bundle }; }
 }
 walkinStaff(TG_IN.name, [
-  { id: 'counter', role: 'publisher', seed: 0x7a001, lookFn: () => TG_FAMILY.ngozi, fixed: true, keys: true, posts: [[300, 306, Math.PI/2, 9000, true], [370, 306, Math.PI/2, 5000, true]] },
-  { id: 'editor', role: 'editor', seed: 0x7a002, lookFn: () => TG_FAMILY.emeka, posts: [[120, 302, Math.PI/2, 9000, true], [135, 92, -Math.PI/2, 6000, true]] },
-  { id: 'dispatch', role: 'dispatch hand', seed: 0x7a003, lookFn: () => TG_FAMILY.tunde, posts: [[480, 432, -Math.PI/2, 7000, true], [435, 92, -Math.PI/2, 6000, true]] },
+  { id: 'counter', name: 'Ngozi', role: 'publisher', seed: 0x7a001, lookFn: () => TG_FAMILY.ngozi, fixed: true, keys: true, posts: [[300, 306, Math.PI/2, 9000, true], [370, 306, Math.PI/2, 5000, true]] },
+  { id: 'editor', name: 'Emeka', role: 'editor', seed: 0x7a002, lookFn: () => TG_FAMILY.emeka, posts: [[120, 302, Math.PI/2, 9000, true], [135, 92, -Math.PI/2, 6000, true]] },
+  { id: 'dispatch', name: 'Tunde', role: 'dispatch hand', seed: 0x7a003, lookFn: () => TG_FAMILY.tunde, posts: [[480, 432, -Math.PI/2, 7000, true], [435, 92, -Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x7a011, look: 'visitor', life: 'browse', only: TG_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x7a012, look: 'visitor', life: 'browse', only: TG_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x7a013, look: 'visitor', life: 'browse', only: TG_SHOW },
@@ -36165,9 +36184,9 @@ function sphDrawState(s, m, now, q){
     else if(s.id === 'usher') q.pose = { lift: [0.28, 0.28], bend: [1.15, 1.15], hold: H.progs }; }
 }
 walkinStaff(SPH_IN.name, [
-  { id: 'boxoffice', role: 'theatre manager', seed: 0x5f001, lookFn: () => SPH_FAMILY.margot, fixed: true, keys: true, posts: [[110, 72, Math.PI/2, 9000, true], [180, 72, Math.PI/2, 6000, true]] },
-  { id: 'bar', role: 'barman', seed: 0x5f002, lookFn: () => SPH_FAMILY.julian, posts: [[560, 70, Math.PI/2, 9000, true], [680, 70, Math.PI/2, 7000, true], [620, 62, -Math.PI/2, 5000, true]] },
-  { id: 'usher', role: 'usher', seed: 0x5f003, lookFn: () => SPH_FAMILY.rosie, posts: [[440, 52, Math.PI/2, 9000, true], [250, 300, 0, 6000, true], [270, 500, 0, 6000, true]] },
+  { id: 'boxoffice', name: 'Margot', role: 'theatre manager', seed: 0x5f001, lookFn: () => SPH_FAMILY.margot, fixed: true, keys: true, posts: [[110, 72, Math.PI/2, 9000, true], [180, 72, Math.PI/2, 6000, true]] },
+  { id: 'bar', name: 'Julian', role: 'barman', seed: 0x5f002, lookFn: () => SPH_FAMILY.julian, posts: [[560, 70, Math.PI/2, 9000, true], [680, 70, Math.PI/2, 7000, true], [620, 62, -Math.PI/2, 5000, true]] },
+  { id: 'usher', name: 'Rosie', role: 'usher', seed: 0x5f003, lookFn: () => SPH_FAMILY.rosie, posts: [[440, 52, Math.PI/2, 9000, true], [250, 300, 0, 6000, true], [270, 500, 0, 6000, true]] },
   { id: 'patron-1', role: 'patron', seed: 0x5f011, look: 'visitor', life: 'browse', only: SPH_SHOW },
   { id: 'patron-2', role: 'patron', seed: 0x5f012, look: 'visitor', life: 'browse', only: SPH_SHOW },
   { id: 'patron-3', role: 'patron', seed: 0x5f013, look: 'visitor', life: 'browse', only: SPH_SHOW },
@@ -36330,11 +36349,11 @@ function spaDrawState(s, m, now, q){
 const spaHook = id => ({ away: () => true, awayDrawn: true,
   awayAt: now => { const c = spaCue(id, now); return c ? { x: SPA_IN.x0 + c.a, y: SPA_IN.y0 + c.b, th: c.th, moving: c.moving } : null; } });
 walkinStaff(SPA_IN.name, [
-  { id: 'captain', role: 'actor', seed: 0x5fa01, lookFn: () => SPA_CAST.captain, posts: [[300, 212, 0, 9000]], ...spaHook('captain') },
-  { id: 'polly', role: 'actor', seed: 0x5fa02, lookFn: () => SPA_CAST.polly, posts: [[640, 222, Math.PI, 9000]], ...spaHook('polly') },
-  { id: 'dame', role: 'actor', seed: 0x5fa03, lookFn: () => SPA_CAST.dame, posts: [[220, 282, 0, 9000]], ...spaHook('dame') },
-  { id: 'sm', role: 'stage manager', seed: 0x5fa04, lookFn: () => SPA_CAST.sm, posts: [[170, 196, 0, 9000]], ...spaHook('sm') },
-  { id: 'director', role: 'director', seed: 0x5fa05, lookFn: () => SPA_CAST.director, posts: [[300, 392, -Math.PI/2, 9000]], ...spaHook('director') },
+  { id: 'captain', name: 'Hal', role: 'actor', seed: 0x5fa01, lookFn: () => SPA_CAST.captain, posts: [[300, 212, 0, 9000]], ...spaHook('captain') },
+  { id: 'polly', name: 'Jess', role: 'actor', seed: 0x5fa02, lookFn: () => SPA_CAST.polly, posts: [[640, 222, Math.PI, 9000]], ...spaHook('polly') },
+  { id: 'dame', name: 'Bernard', role: 'actor', seed: 0x5fa03, lookFn: () => SPA_CAST.dame, posts: [[220, 282, 0, 9000]], ...spaHook('dame') },
+  { id: 'sm', name: 'Priya', role: 'stage manager', seed: 0x5fa04, lookFn: () => SPA_CAST.sm, posts: [[170, 196, 0, 9000]], ...spaHook('sm') },
+  { id: 'director', name: 'Desmond', role: 'director', seed: 0x5fa05, lookFn: () => SPA_CAST.director, posts: [[300, 392, -Math.PI/2, 9000]], ...spaHook('director') },
 ]);
 walkinLife(SPA_IN.name, { keep: [[362, 482, 330, 830]], looks: [], pose: spaPose, drawState: spaDrawState });
 /* ==================== LOW TIDE BARBERS, WALK-IN (wi-low-tide-barbers; the room: the LIB entry 'Low Tide Barbers Interior') ====================
@@ -36484,9 +36503,9 @@ function lbDrawState(s, m, now, q){
     else if(s.id === 'second' && m.task === 2) q.pose = { lift: [0.16, 0.2], bend: [0.6, 0.6], hold: H.broom }; }
 }
 walkinStaff(LB_IN.name, [
-  { id: 'counter', role: 'shop keeper', seed: 0x1b801, lookFn: () => LB_FAMILY.lucia, fixed: true, keys: true, posts: [[490, 392, Math.PI/2, 9000, true], [425, 392, Math.PI/2, 5000, true]] },
-  { id: 'barber', role: 'barber', seed: 0x1b802, lookFn: () => LB_FAMILY.enzo, posts: [[110, 70, Math.PI/2, 16000, true], [482, 62, -Math.PI/2, 5000, true]] },
-  { id: 'second', role: 'barber', seed: 0x1b803, lookFn: () => LB_FAMILY.matteo, posts: [[270, 70, Math.PI/2, 14000, true], [430, 70, Math.PI/2, 9000, true], [250, 250, Math.PI/2, 6000, true]] },
+  { id: 'counter', name: 'Lucia', role: 'shop keeper', seed: 0x1b801, lookFn: () => LB_FAMILY.lucia, fixed: true, keys: true, posts: [[490, 392, Math.PI/2, 9000, true], [425, 392, Math.PI/2, 5000, true]] },
+  { id: 'barber', name: 'Enzo', role: 'barber', seed: 0x1b802, lookFn: () => LB_FAMILY.enzo, posts: [[110, 70, Math.PI/2, 16000, true], [482, 62, -Math.PI/2, 5000, true]] },
+  { id: 'second', name: 'Matteo', role: 'barber', seed: 0x1b803, lookFn: () => LB_FAMILY.matteo, posts: [[270, 70, Math.PI/2, 14000, true], [430, 70, Math.PI/2, 9000, true], [250, 250, Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1b811, look: 'visitor', life: 'browse', only: LB_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1b812, look: 'visitor', life: 'browse', only: LB_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1b813, look: 'visitor', life: 'browse', only: LB_SHOW },
@@ -36633,9 +36652,9 @@ function caDrawState(s, m, now, q){
     else if(m.tin && s._day !== 'leaving') q.pose = { lift: [0.1, 0.3], bend: [0.2, 1.1], hold: H.tin }; }
 }
 walkinStaff(CA_IN.name, [
-  { id: 'till', role: 'shop keeper', seed: 0x1ca01, lookFn: () => CA_FAMILY.tomas, fixed: true, keys: true, posts: [[476, 440, Math.PI, 9000, true], [476, 400, Math.PI, 4000, true]] },
-  { id: 'pharmacist', role: 'pharmacist', seed: 0x1ca02, lookFn: () => CA_FAMILY.rosa, posts: [[302, 62, Math.PI/2, 14000, true], [404, 60, -Math.PI/2, 6000, true], [250, 62, Math.PI/2, 9000, true]] },
-  { id: 'assistant', role: 'assistant', seed: 0x1ca03, lookFn: () => CA_FAMILY.ines, posts: [[160, 62, Math.PI/2, 14000, true], [82, 140, Math.PI, 7000, true], [82, 360, Math.PI, 6000, true]] },
+  { id: 'till', name: 'Tomas', role: 'shop keeper', seed: 0x1ca01, lookFn: () => CA_FAMILY.tomas, fixed: true, keys: true, posts: [[476, 440, Math.PI, 9000, true], [476, 400, Math.PI, 4000, true]] },
+  { id: 'pharmacist', name: 'Rosa', role: 'pharmacist', seed: 0x1ca02, lookFn: () => CA_FAMILY.rosa, posts: [[302, 62, Math.PI/2, 14000, true], [404, 60, -Math.PI/2, 6000, true], [250, 62, Math.PI/2, 9000, true]] },
+  { id: 'assistant', name: 'Ines', role: 'assistant', seed: 0x1ca03, lookFn: () => CA_FAMILY.ines, posts: [[160, 62, Math.PI/2, 14000, true], [82, 140, Math.PI, 7000, true], [82, 360, Math.PI, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1ca11, look: 'visitor', life: 'browse', only: CA_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1ca12, look: 'visitor', life: 'browse', only: CA_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1ca13, look: 'visitor', life: 'browse', only: CA_SHOW },
@@ -36785,9 +36804,9 @@ function mpDrawState(s, m, now, q){
     else if(m.item && s._day !== 'leaving') q.pose = { lift: [0.1, 0.3], bend: [0.2, 1.1], hold: H[m.item] }; }
 }
 walkinStaff(MP_IN.name, [
-  { id: 'till', role: 'shop keeper', seed: 0x1b901, lookFn: () => MP_FAMILY.samir, fixed: true, keys: true, posts: [[210, 426, Math.PI/2, 9000, true], [240, 426, Math.PI/2, 4000, true]] },
-  { id: 'pharmacist', role: 'pharmacist', seed: 0x1b902, lookFn: () => MP_FAMILY.leila, posts: [[370, 66, Math.PI/2, 14000, true], [500, 66, Math.PI/2, 8000, true], [436, 54, -Math.PI/2, 7000, true]] },
-  { id: 'assistant', role: 'assistant', seed: 0x1b903, lookFn: () => MP_FAMILY.karim, posts: [[72, 140, Math.PI, 12000, true], [300, 288, -Math.PI/2, 8000, true], [72, 340, Math.PI, 9000, true]] },
+  { id: 'till', name: 'Samir', role: 'shop keeper', seed: 0x1b901, lookFn: () => MP_FAMILY.samir, fixed: true, keys: true, posts: [[210, 426, Math.PI/2, 9000, true], [240, 426, Math.PI/2, 4000, true]] },
+  { id: 'pharmacist', name: 'Leila', role: 'pharmacist', seed: 0x1b902, lookFn: () => MP_FAMILY.leila, posts: [[370, 66, Math.PI/2, 14000, true], [500, 66, Math.PI/2, 8000, true], [436, 54, -Math.PI/2, 7000, true]] },
+  { id: 'assistant', name: 'Karim', role: 'assistant', seed: 0x1b903, lookFn: () => MP_FAMILY.karim, posts: [[72, 140, Math.PI, 12000, true], [300, 288, -Math.PI/2, 8000, true], [72, 340, Math.PI, 9000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1b911, look: 'visitor', life: 'browse', only: MP_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1b912, look: 'visitor', life: 'browse', only: MP_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1b913, look: 'visitor', life: 'browse', only: MP_SHOW },
@@ -36956,10 +36975,10 @@ function nbDrawState(s, m, now, q){
     else if(s.id === 'server') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.tray }; }
 }
 walkinStaff(NB_IN.name, [
-  { id: 'till', role: 'shop keeper', seed: 0x1d401, lookFn: () => NB_FAMILY.mei, fixed: true, keys: true, posts: [[120, 196, Math.PI/2, 10000, true], [42, 224, Math.PI, 5000, true]] },
-  { id: 'noodles', role: 'noodle maker', seed: 0x1d402, lookFn: () => NB_FAMILY.wei, posts: [[232, 74, Math.PI/2, 16000, true], [236, 74, Math.PI/2, 9000, true], [196, 72, -Math.PI/2, 6000, true]] },
-  { id: 'cook', role: 'cook', seed: 0x1d403, lookFn: () => NB_FAMILY.danny, posts: [[486, 70, -Math.PI/2, 12000, true], [338, 70, -Math.PI/2, 10000, true]] },
-  { id: 'server', role: 'server', seed: 0x1d404, lookFn: () => NB_FAMILY.jade, posts: [[664, 150, Math.PI, 7000, true], [172, 555, 0, 6000, true], [640, 610, Math.PI, 5000, true]] },
+  { id: 'till', name: 'Mei', role: 'shop keeper', seed: 0x1d401, lookFn: () => NB_FAMILY.mei, fixed: true, keys: true, posts: [[120, 196, Math.PI/2, 10000, true], [42, 224, Math.PI, 5000, true]] },
+  { id: 'noodles', name: 'Wei', role: 'noodle maker', seed: 0x1d402, lookFn: () => NB_FAMILY.wei, posts: [[232, 74, Math.PI/2, 16000, true], [236, 74, Math.PI/2, 9000, true], [196, 72, -Math.PI/2, 6000, true]] },
+  { id: 'cook', name: 'Danny', role: 'cook', seed: 0x1d403, lookFn: () => NB_FAMILY.danny, posts: [[486, 70, -Math.PI/2, 12000, true], [338, 70, -Math.PI/2, 10000, true]] },
+  { id: 'server', name: 'Jade', role: 'server', seed: 0x1d404, lookFn: () => NB_FAMILY.jade, posts: [[664, 150, Math.PI, 7000, true], [172, 555, 0, 6000, true], [640, 610, Math.PI, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1d411, look: 'visitor', life: 'browse', only: NB_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1d412, look: 'visitor', life: 'browse', only: NB_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1d413, look: 'visitor', life: 'browse', only: NB_SHOW },
@@ -37110,9 +37129,9 @@ function tvDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.tvbox }; }
 }
 walkinStaff(TV_IN.name, [
-  { id: 'counter', role: 'shop keeper', seed: 0x7e001, lookFn: () => TV_FAMILY.irena, fixed: true, keys: true, posts: [[630, 196, Math.PI/2, 9000, true], [720, 196, Math.PI/2, 5000, true]] },
-  { id: 'repair', role: 'repairman', seed: 0x7e002, lookFn: () => TV_FAMILY.stan, posts: [[680, 84, -Math.PI/2, 14000, true], [760, 84, -Math.PI/2, 7000, true]] },
-  { id: 'floor', role: 'shop hand', seed: 0x7e003, lookFn: () => TV_FAMILY.kuba, posts: [[420, 92, -Math.PI/2, 7000, true], [548, 425, Math.PI, 5000, true], [100, 530, Math.PI/2, 4000, true]] },
+  { id: 'counter', name: 'Irena', role: 'shop keeper', seed: 0x7e001, lookFn: () => TV_FAMILY.irena, fixed: true, keys: true, posts: [[630, 196, Math.PI/2, 9000, true], [720, 196, Math.PI/2, 5000, true]] },
+  { id: 'repair', name: 'Stan', role: 'repairman', seed: 0x7e002, lookFn: () => TV_FAMILY.stan, posts: [[680, 84, -Math.PI/2, 14000, true], [760, 84, -Math.PI/2, 7000, true]] },
+  { id: 'floor', name: 'Kuba', role: 'shop hand', seed: 0x7e003, lookFn: () => TV_FAMILY.kuba, posts: [[420, 92, -Math.PI/2, 7000, true], [548, 425, Math.PI, 5000, true], [100, 530, Math.PI/2, 4000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x7e011, look: 'visitor', life: 'browse', only: TV_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x7e012, look: 'visitor', life: 'browse', only: TV_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x7e013, look: 'visitor', life: 'browse', only: TV_SHOW },
@@ -37299,9 +37318,9 @@ function sdDrawState(s, m, now, q){
     else if(s.id === 'server') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.plates }; }
 }
 walkinStaff(SD_IN.name, [
-  { id: 'till', role: 'shop keeper', seed: 0x5d001, lookFn: () => SD_FAMILY.rosa, fixed: true, keys: true, posts: [[790, 116, Math.PI/2, 10000, true], [764, 116, Math.PI/2, 6000, true]] },
-  { id: 'grill', role: 'cook', seed: 0x5d002, lookFn: () => SD_FAMILY.frank, posts: [[470, 82, -Math.PI/2, 14000, true], [568, 82, -Math.PI/2, 8000, true]] },
-  { id: 'server', role: 'server', seed: 0x5d003, lookFn: () => SD_FAMILY.lucy, posts: [[650, 98, -Math.PI/2, 5000, true], [760, 82, -Math.PI/2, 4000, true], [150, 222, Math.PI, 6000, true], [150, 518, Math.PI, 5000, true], [500, 352, -Math.PI/2, 5000, true]] },
+  { id: 'till', name: 'Rosa', role: 'shop keeper', seed: 0x5d001, lookFn: () => SD_FAMILY.rosa, fixed: true, keys: true, posts: [[790, 116, Math.PI/2, 10000, true], [764, 116, Math.PI/2, 6000, true]] },
+  { id: 'grill', name: 'Frank', role: 'cook', seed: 0x5d002, lookFn: () => SD_FAMILY.frank, posts: [[470, 82, -Math.PI/2, 14000, true], [568, 82, -Math.PI/2, 8000, true]] },
+  { id: 'server', name: 'Lucy', role: 'server', seed: 0x5d003, lookFn: () => SD_FAMILY.lucy, posts: [[650, 98, -Math.PI/2, 5000, true], [760, 82, -Math.PI/2, 4000, true], [150, 222, Math.PI, 6000, true], [150, 518, Math.PI, 5000, true], [500, 352, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5d011, look: 'visitor', life: 'browse', only: SD_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5d012, look: 'visitor', life: 'browse', only: SD_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x5d013, look: 'visitor', life: 'browse', only: SD_SHOW },
@@ -37455,9 +37474,9 @@ function picDrawState(s, m, now, q){
     else if(s.id === 'usher') q.pose = { lift: [0.08, 0.16], bend: [0.2, 0.6], hold: H.torch }; }
 }
 walkinStaff(PIC_IN.name, [
-  { id: 'till', role: 'shop keeper', seed: 0x9a001, lookFn: () => PIC_FAMILY.gloria, fixed: true, keys: true, posts: [[520, 92, Math.PI/2, 10000, true], [470, 92, Math.PI/2, 6000, true]] },
-  { id: 'popcorn', role: 'concession', seed: 0x9a002, lookFn: () => PIC_FAMILY.sal, posts: [[124, 92, Math.PI/2, 12000, true], [104, 66, -Math.PI/2, 7000, true], [212, 66, -Math.PI/2, 7000, true]] },
-  { id: 'usher', role: 'usher', seed: 0x9a003, lookFn: () => PIC_FAMILY.nico, posts: [[106, 404, 0, 14000, true], [76, 292, Math.PI, 5000, true], [76, 520, Math.PI, 5000, true]] },
+  { id: 'till', name: 'Gloria', role: 'shop keeper', seed: 0x9a001, lookFn: () => PIC_FAMILY.gloria, fixed: true, keys: true, posts: [[520, 92, Math.PI/2, 10000, true], [470, 92, Math.PI/2, 6000, true]] },
+  { id: 'popcorn', name: 'Sal', role: 'concession', seed: 0x9a002, lookFn: () => PIC_FAMILY.sal, posts: [[124, 92, Math.PI/2, 12000, true], [104, 66, -Math.PI/2, 7000, true], [212, 66, -Math.PI/2, 7000, true]] },
+  { id: 'usher', name: 'Nico', role: 'usher', seed: 0x9a003, lookFn: () => PIC_FAMILY.nico, posts: [[106, 404, 0, 14000, true], [76, 292, Math.PI, 5000, true], [76, 520, Math.PI, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x9a011, look: 'visitor', life: 'browse', only: ['counter'] },
   { id: 'customer-2', role: 'customer', seed: 0x9a012, look: 'visitor', life: 'browse', only: ['counter'] },
   { id: 'customer-3', role: 'customer', seed: 0x9a013, look: 'visitor', life: 'browse', only: ['counter'] },
@@ -37554,7 +37573,7 @@ function pcaPose(s, m, now, P){
 }
 /* drawn up on their step of the rake (q.z), sat, facing the screen */
 function pcaDrawState(s, m, now, q){ const o = PCA_AUD.find(p => p.id === s.id); if(o){ q.z = o.z; q.moving = false; q.th = Math.PI; } }
-walkinStaff(PCA_IN.name, PCA_AUD.map(q => ({ id: q.id, role: 'audience', seed: q.seed, lookFn: () => streetLook(q.seed, { adult: true, aid: 'none' }),
+walkinStaff(PCA_IN.name, PCA_AUD.map(q => ({ id: q.id, role: 'audience', guest: true, seed: q.seed, lookFn: () => streetLook(q.seed, { adult: true, aid: 'none' }),
   posts: [[q.a, q.b, Math.PI, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: PCA_IN.x0 + q.a, y: PCA_IN.y0 + q.b, th: Math.PI, moving: false }) })));
 walkinLife(PCA_IN.name, { keep: [[PCA_IN.ra(PCA_IN.ROWS - 1) + PCA_IN.RP - 11, 698, 0, 790], [0, 698, PCA_IN.SB[1] + 10, 790]], looks: [], pose: pcaPose, drawState: pcaDrawState });   // (the aisles, the near sides' walkways)
 /* ==================== THE FLATS FIRE STATION, WALK-IN (wi-the-flats-fire-station; the room: the LIB entry 'The Flats Fire Station Interior') ====================
@@ -37662,9 +37681,9 @@ function fsDrawState(s, m, now, q){
     else if(s.id === 'probie') q.pose = { lift: [0.06, 0.1], bend: [0.2, 0.3], hold: H.chamois }; }
 }
 walkinStaff(FS_IN.name, [
-  { id: 'watch', role: 'fire lieutenant', seed: 0xf5001, lookFn: () => FS_FAMILY.marco, fixed: true, keys: true, posts: [[30, 480, 0, 10000, true], [30, 545, 0, 6000, true]] },
-  { id: 'engine', role: 'firefighter', seed: 0xf5002, lookFn: () => FS_FAMILY.ana, posts: [[400, 96, -Math.PI/2, 8000, true], [210, 392, -Math.PI/2, 7000, true], [260, 96, -Math.PI/2, 6000, true]] },
-  { id: 'probie', role: 'probationary firefighter', seed: 0xf5003, lookFn: () => FS_FAMILY.teo, posts: [[250, 214, Math.PI/2, 9000, true], [420, 392, -Math.PI/2, 8000, true], [120, 214, Math.PI/2, 6000, true]] },
+  { id: 'watch', name: 'Marco', role: 'fire lieutenant', seed: 0xf5001, lookFn: () => FS_FAMILY.marco, fixed: true, keys: true, posts: [[30, 480, 0, 10000, true], [30, 545, 0, 6000, true]] },
+  { id: 'engine', name: 'Ana', role: 'firefighter', seed: 0xf5002, lookFn: () => FS_FAMILY.ana, posts: [[400, 96, -Math.PI/2, 8000, true], [210, 392, -Math.PI/2, 7000, true], [260, 96, -Math.PI/2, 6000, true]] },
+  { id: 'probie', name: 'Teo', role: 'probationary firefighter', seed: 0xf5003, lookFn: () => FS_FAMILY.teo, posts: [[250, 214, Math.PI/2, 9000, true], [420, 392, -Math.PI/2, 8000, true], [120, 214, Math.PI/2, 6000, true]] },
   { id: 'visitor-1', role: 'visitor', seed: 0xf5011, look: 'visitor', life: 'browse', only: FS_SHOW },
   /* (TWO visitors at most, Sir, 2026-12-01: "too many random people in the fire station" -- a working engine bay, not a shop: the crew at
      work and a visitor or two looking over the engine. The kit's knob is how many visitor entries a room declares: walkinVisitorsWant's
@@ -37848,9 +37867,9 @@ function htDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.stack }; }
 }
 walkinStaff(HT_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x4a701, lookFn: () => HT_FAMILY.celeste, fixed: true, keys: true, posts: [[522, 404, 0, 9000, true], [522, 350, 0, 5000, true], [522, 404, Math.PI*0.3, 4000, true]] },
-  { id: 'milliner', role: 'milliner', seed: 0x4a702, lookFn: () => HT_FAMILY.odile, posts: [[130, 522, Math.PI/2, 12000, true], [180, 522, Math.PI/2, 8000, true], [92, 330, Math.PI, 5000, true]] },
-  { id: 'floor', role: 'shop assistant', seed: 0x4a703, lookFn: () => HT_FAMILY.remy, posts: [[300, 64, -Math.PI/2, 7000, true], [460, 384, Math.PI, 6000, true], [92, 280, Math.PI, 5000, true], [190, 404, -Math.PI/2, 5000, true]] },
+  { id: 'till', name: 'Celeste', role: 'shopkeeper', seed: 0x4a701, lookFn: () => HT_FAMILY.celeste, fixed: true, keys: true, posts: [[522, 404, 0, 9000, true], [522, 350, 0, 5000, true], [522, 404, Math.PI*0.3, 4000, true]] },
+  { id: 'milliner', name: 'Odile', role: 'milliner', seed: 0x4a702, lookFn: () => HT_FAMILY.odile, posts: [[130, 522, Math.PI/2, 12000, true], [180, 522, Math.PI/2, 8000, true], [92, 330, Math.PI, 5000, true]] },
+  { id: 'floor', name: 'Remy', role: 'shop assistant', seed: 0x4a703, lookFn: () => HT_FAMILY.remy, posts: [[300, 64, -Math.PI/2, 7000, true], [460, 384, Math.PI, 6000, true], [92, 280, Math.PI, 5000, true], [190, 404, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x4a711, look: 'visitor', life: 'browse', only: HT_DISPLAYS },
   { id: 'customer-2', role: 'customer', seed: 0x4a712, look: 'visitor', life: 'browse', only: HT_DISPLAYS },
   { id: 'customer-3', role: 'customer', seed: 0x4a713, look: 'visitor', life: 'browse', only: HT_DISPLAYS },
@@ -37980,10 +37999,10 @@ function twpDrawState(s, m, now, q){
     else if(s.id === 'apprentice') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.ream }; }
 }
 walkinStaff(TWP_IN.name, [
-  { id: 'counter', role: 'print office manager', seed: 0x7e001, lookFn: () => TWP_FAMILY.ingrid, fixed: true, keys: true, posts: [[244, 300, Math.PI, 9000, true], [244, 372, Math.PI, 6000, true]] },
-  { id: 'press', role: 'pressman', seed: 0x7e002, lookFn: () => TWP_FAMILY.sven, posts: [[500, 412, Math.PI/2, 9000, true], [740, 412, Math.PI/2, 8000, true], [620, 412, Math.PI/2, 6000, true]] },
-  { id: 'compositor', role: 'compositor', seed: 0x7e003, lookFn: () => TWP_FAMILY.nils, posts: [[230, 80, -Math.PI/2, 10000, true], [380, 80, -Math.PI/2, 8000, true], [420, 214, Math.PI/2, 7000, true]] },
-  { id: 'apprentice', role: 'apprentice printer', seed: 0x7e004, lookFn: () => TWP_FAMILY.pia, posts: [[300, 418, Math.PI/2, 9000, true], [570, 76, -Math.PI/2, 5000, true], [752, 228, 0, 6000, true]] },
+  { id: 'counter', name: 'Ingrid', role: 'print office manager', seed: 0x7e001, lookFn: () => TWP_FAMILY.ingrid, fixed: true, keys: true, posts: [[244, 300, Math.PI, 9000, true], [244, 372, Math.PI, 6000, true]] },
+  { id: 'press', name: 'Sven', role: 'pressman', seed: 0x7e002, lookFn: () => TWP_FAMILY.sven, posts: [[500, 412, Math.PI/2, 9000, true], [740, 412, Math.PI/2, 8000, true], [620, 412, Math.PI/2, 6000, true]] },
+  { id: 'compositor', name: 'Nils', role: 'compositor', seed: 0x7e003, lookFn: () => TWP_FAMILY.nils, posts: [[230, 80, -Math.PI/2, 10000, true], [380, 80, -Math.PI/2, 8000, true], [420, 214, Math.PI/2, 7000, true]] },
+  { id: 'apprentice', name: 'Pia', role: 'apprentice printer', seed: 0x7e004, lookFn: () => TWP_FAMILY.pia, posts: [[300, 418, Math.PI/2, 9000, true], [570, 76, -Math.PI/2, 5000, true], [752, 228, 0, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x7e011, look: 'visitor', life: 'browse', only: TWP_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x7e012, look: 'visitor', life: 'browse', only: TWP_SHOW },
 ]);
@@ -38151,9 +38170,9 @@ function ghDrawState(s, m, now, q){
     else if(s.id === 'house') q.pose = { lift: [0.26, 0.26], bend: [1.15, 1.2], hold: H.towels }; }
 }
 walkinStaff(GH_IN.name, [
-  { id: 'desk', role: 'guest house keeper', seed: 0x9a601, lookFn: () => GH_FAMILY.bridget, fixed: true, keys: true, posts: [[120, 76, Math.PI/2, 9000, true], [200, 76, Math.PI/2, 6000, true], [160, 64, -Math.PI/2, 4000, true]] },
-  { id: 'breakfast', role: 'cook', seed: 0x9a602, lookFn: () => GH_FAMILY.nora, posts: [[310, 86, -Math.PI/2, 10000, true], [370, 86, -Math.PI/2, 7000, true], [400, 230, Math.PI/2, 6000, true], [400, 372, -Math.PI/2, 5000, true]] },
-  { id: 'house', role: 'porter', seed: 0x9a603, lookFn: () => GH_FAMILY.liam, posts: [[744, 96, Math.PI, 8000, true], [690, 196, -Math.PI/2, 6000, true], [62, 214, Math.PI, 5000, true], [600, 470, 0, 5000, true]] },
+  { id: 'desk', name: 'Bridget', role: 'guest house keeper', seed: 0x9a601, lookFn: () => GH_FAMILY.bridget, fixed: true, keys: true, posts: [[120, 76, Math.PI/2, 9000, true], [200, 76, Math.PI/2, 6000, true], [160, 64, -Math.PI/2, 4000, true]] },
+  { id: 'breakfast', name: 'Nora', role: 'cook', seed: 0x9a602, lookFn: () => GH_FAMILY.nora, posts: [[310, 86, -Math.PI/2, 10000, true], [370, 86, -Math.PI/2, 7000, true], [400, 230, Math.PI/2, 6000, true], [400, 372, -Math.PI/2, 5000, true]] },
+  { id: 'house', name: 'Liam', role: 'porter', seed: 0x9a603, lookFn: () => GH_FAMILY.liam, posts: [[744, 96, Math.PI, 8000, true], [690, 196, -Math.PI/2, 6000, true], [62, 214, Math.PI, 5000, true], [600, 470, 0, 5000, true]] },
   { id: 'guest-1', role: 'guest', seed: 0x9a611, look: 'visitor', life: 'browse', only: GH_SHOW },
   { id: 'guest-2', role: 'guest', seed: 0x9a612, look: 'visitor', life: 'browse', only: GH_SHOW },
 ]);
@@ -38290,9 +38309,9 @@ function cfDrawState(s, m, now, q){
     else if(s.id === 'till') q.pose = { lift: [0.24, 0.24], bend: [1.1, 1.1], hold: H.roll }; }
 }
 walkinStaff(CF_IN.name, [
-  { id: 'till', role: 'fishmonger', seed: 0xcf101, lookFn: () => CF_FAMILY.tamsin, fixed: true, keys: true, posts: [[640, 150, Math.PI/2, 9000, true], [690, 150, Math.PI/2, 6000, true], [664, 104, -Math.PI/2, 4000, true]] },
-  { id: 'slab', role: 'fishmonger', seed: 0xcf102, lookFn: () => CF_FAMILY.jack, posts: [[250, 150, Math.PI/2, 9000, true], [380, 150, Math.PI/2, 8000, true], [500, 150, Math.PI/2, 7000, true], [664, 104, -Math.PI/2, 4000, true]] },
-  { id: 'fillet', role: 'fish filleter', seed: 0xcf103, lookFn: () => CF_FAMILY.morwenna, posts: [[200, 92, -Math.PI/2, 12000, true], [120, 92, -Math.PI/2, 8000, true], [486, 100, -Math.PI/2, 5000, true]] },
+  { id: 'till', name: 'Tamsin', role: 'fishmonger', seed: 0xcf101, lookFn: () => CF_FAMILY.tamsin, fixed: true, keys: true, posts: [[640, 150, Math.PI/2, 9000, true], [690, 150, Math.PI/2, 6000, true], [664, 104, -Math.PI/2, 4000, true]] },
+  { id: 'slab', name: 'Jack', role: 'fishmonger', seed: 0xcf102, lookFn: () => CF_FAMILY.jack, posts: [[250, 150, Math.PI/2, 9000, true], [380, 150, Math.PI/2, 8000, true], [500, 150, Math.PI/2, 7000, true], [664, 104, -Math.PI/2, 4000, true]] },
+  { id: 'fillet', name: 'Morwenna', role: 'fish filleter', seed: 0xcf103, lookFn: () => CF_FAMILY.morwenna, posts: [[200, 92, -Math.PI/2, 12000, true], [120, 92, -Math.PI/2, 8000, true], [486, 100, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0xcf111, look: 'visitor', life: 'browse', only: CF_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0xcf112, look: 'visitor', life: 'browse', only: CF_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0xcf113, look: 'visitor', life: 'browse', only: CF_SHOW },
@@ -38466,9 +38485,9 @@ function pcDrawState(s, m, now, q){
     else if(s.id === 'server') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.tray }; }
 }
 walkinStaff(PC_IN.name, [
-  { id: 'bar', role: 'bartender', seed: 0x9c001, lookFn: () => PC_FAMILY.lupe, fixed: true, keys: true, posts: [[322, 80, Math.PI/2, 10000, true], [450, 80, Math.PI/2, 7000, true], [560, 80, Math.PI/2, 6000, true]] },
-  { id: 'cook', role: 'cook', seed: 0x9c002, lookFn: () => PC_FAMILY.tomas, posts: [[74, 86, -Math.PI/2, 14000, true], [166, 86, -Math.PI/2, 9000, true]] },
-  { id: 'server', role: 'server', seed: 0x9c003, lookFn: () => PC_FAMILY.mateo, posts: [[250, 96, -Math.PI/2, 5000, true], [206, 348, Math.PI, 6000, true], [318, 440, -Math.PI/2, 5000, true], [690, 430, -Math.PI/2, 5000, true], [640, 240, -Math.PI/2, 4000, true]] },
+  { id: 'bar', name: 'Lupe', role: 'bartender', seed: 0x9c001, lookFn: () => PC_FAMILY.lupe, fixed: true, keys: true, posts: [[322, 80, Math.PI/2, 10000, true], [450, 80, Math.PI/2, 7000, true], [560, 80, Math.PI/2, 6000, true]] },
+  { id: 'cook', name: 'Tomas', role: 'cook', seed: 0x9c002, lookFn: () => PC_FAMILY.tomas, posts: [[74, 86, -Math.PI/2, 14000, true], [166, 86, -Math.PI/2, 9000, true]] },
+  { id: 'server', name: 'Mateo', role: 'server', seed: 0x9c003, lookFn: () => PC_FAMILY.mateo, posts: [[250, 96, -Math.PI/2, 5000, true], [206, 348, Math.PI, 6000, true], [318, 440, -Math.PI/2, 5000, true], [690, 430, -Math.PI/2, 5000, true], [640, 240, -Math.PI/2, 4000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x9c011, look: 'visitor', life: 'browse', only: PC_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x9c012, look: 'visitor', life: 'browse', only: PC_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x9c013, look: 'visitor', life: 'browse', only: PC_SHOW },
@@ -38633,9 +38652,9 @@ function tnDrawState(s, m, now, q){
     else if(s.id === 'stock') q.pose = { lift: [0.28, 0.28], bend: [1.15, 1.15], hold: H.carton }; }
 }
 walkinStaff(TN_IN.name, [
-  { id: 'till', role: 'newsagent', seed: 0x7e101, lookFn: () => TN_FAMILY.maureen, fixed: true, keys: true, posts: [[516, 68, Math.PI/2, 10000, true], [600, 68, Math.PI/2, 7000, true], [690, 68, Math.PI/2, 5000, true]] },
-  { id: 'papers', role: 'newsagent', seed: 0x7e102, lookFn: () => TN_FAMILY.frank, posts: [[300, 224, -Math.PI/2, 9000, true], [112, 398, Math.PI, 7000, true], [250, 84, -Math.PI/2, 7000, true], [380, 84, -Math.PI/2, 5000, true]] },
-  { id: 'stock', role: 'shop assistant', seed: 0x7e103, lookFn: () => TN_FAMILY.kieran, posts: [[630, 64, -Math.PI/2, 8000, true], [350, 410, Math.PI/2, 7000, true], [600, 510, Math.PI/2, 5000, true], [720, 64, -Math.PI/2, 6000, true]] },
+  { id: 'till', name: 'Maureen', role: 'newsagent', seed: 0x7e101, lookFn: () => TN_FAMILY.maureen, fixed: true, keys: true, posts: [[516, 68, Math.PI/2, 10000, true], [600, 68, Math.PI/2, 7000, true], [690, 68, Math.PI/2, 5000, true]] },
+  { id: 'papers', name: 'Frank', role: 'newsagent', seed: 0x7e102, lookFn: () => TN_FAMILY.frank, posts: [[300, 224, -Math.PI/2, 9000, true], [112, 398, Math.PI, 7000, true], [250, 84, -Math.PI/2, 7000, true], [380, 84, -Math.PI/2, 5000, true]] },
+  { id: 'stock', name: 'Kieran', role: 'shop assistant', seed: 0x7e103, lookFn: () => TN_FAMILY.kieran, posts: [[630, 64, -Math.PI/2, 8000, true], [350, 410, Math.PI/2, 7000, true], [600, 510, Math.PI/2, 5000, true], [720, 64, -Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x7e111, look: 'visitor', life: 'browse', only: TN_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x7e112, look: 'visitor', life: 'browse', only: TN_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x7e113, look: 'visitor', life: 'browse', only: TN_SHOW },
@@ -38797,9 +38816,9 @@ function saDrawState(s, m, now, q){
     else if(s.id === 'glasses') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.tray }; }
 }
 walkinStaff(SA_IN.name, [
-  { id: 'till', role: 'landlord', seed: 0x5a101, lookFn: () => SA_FAMILY.bill, fixed: true, keys: true, posts: [[690, 80, Math.PI/2, 10000, true], [620, 80, Math.PI/2, 6000, true]] },
-  { id: 'pumps', role: 'bartender', seed: 0x5a102, lookFn: () => SA_FAMILY.moira, posts: [[470, 80, Math.PI/2, 12000, true], [540, 80, Math.PI/2, 7000, true], [380, 80, Math.PI/2, 6000, true]] },
-  { id: 'glasses', role: 'server', seed: 0x5a103, lookFn: () => SA_FAMILY.kerry, posts: [[385, 330, Math.PI, 5000, true], [395, 520, Math.PI, 5000, true], [560, 80, Math.PI/2, 5000, true], [600, 460, -Math.PI/2, 4000, true]] },
+  { id: 'till', name: 'Bill', role: 'landlord', seed: 0x5a101, lookFn: () => SA_FAMILY.bill, fixed: true, keys: true, posts: [[690, 80, Math.PI/2, 10000, true], [620, 80, Math.PI/2, 6000, true]] },
+  { id: 'pumps', name: 'Moira', role: 'bartender', seed: 0x5a102, lookFn: () => SA_FAMILY.moira, posts: [[470, 80, Math.PI/2, 12000, true], [540, 80, Math.PI/2, 7000, true], [380, 80, Math.PI/2, 6000, true]] },
+  { id: 'glasses', name: 'Kerry', role: 'server', seed: 0x5a103, lookFn: () => SA_FAMILY.kerry, posts: [[385, 330, Math.PI, 5000, true], [395, 520, Math.PI, 5000, true], [560, 80, Math.PI/2, 5000, true], [600, 460, -Math.PI/2, 4000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5a111, look: 'visitor', life: 'browse', only: SA_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5a112, look: 'visitor', life: 'browse', only: SA_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x5a113, look: 'visitor', life: 'browse', only: SA_SHOW },
@@ -38966,9 +38985,9 @@ function swDrawState(s, m, now, q){
     else if(s.id === 'jars') q.pose = { lift: [0.2, 0.34], bend: [0.6, 1.0], hold: H.scoop }; }
 }
 walkinStaff(SW_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x5e101, lookFn: () => SW_FAMILY.dot, fixed: true, keys: true, posts: [[700, 70, Math.PI/2, 10000, true], [620, 70, Math.PI/2, 6000, true]] },
-  { id: 'sugar', role: 'sugar boiler', seed: 0x5e102, lookFn: () => SW_FAMILY.wilf, posts: [[646, 262, Math.PI/2, 14000, true], [748, 262, Math.PI/2, 12000, true]] },
-  { id: 'jars', role: 'shop assistant', seed: 0x5e103, lookFn: () => SW_FAMILY.poppy, posts: [[420, 70, -Math.PI/2, 7000, true], [390, 70, Math.PI/2, 6000, true], [540, 70, -Math.PI/2, 6000, true], [636, 325, Math.PI, 6000, true]] },
+  { id: 'till', name: 'Dot', role: 'shopkeeper', seed: 0x5e101, lookFn: () => SW_FAMILY.dot, fixed: true, keys: true, posts: [[700, 70, Math.PI/2, 10000, true], [620, 70, Math.PI/2, 6000, true]] },
+  { id: 'sugar', name: 'Wilf', role: 'sugar boiler', seed: 0x5e102, lookFn: () => SW_FAMILY.wilf, posts: [[646, 262, Math.PI/2, 14000, true], [748, 262, Math.PI/2, 12000, true]] },
+  { id: 'jars', name: 'Poppy', role: 'shop assistant', seed: 0x5e103, lookFn: () => SW_FAMILY.poppy, posts: [[420, 70, -Math.PI/2, 7000, true], [390, 70, Math.PI/2, 6000, true], [540, 70, -Math.PI/2, 6000, true], [636, 325, Math.PI, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5e111, look: 'visitor', life: 'browse', only: SW_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5e112, look: 'visitor', life: 'browse', only: SW_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x5e113, look: 'visitor', life: 'browse', only: SW_SHOW },
@@ -39123,9 +39142,9 @@ function tcDrawState(s, m, now, q){
     else if(s.id === 'winder') q.pose = { lift: [0.16, 0.3], bend: [0.3, 1.0], hold: H.key }; }
 }
 walkinStaff(TC_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x7c101, lookFn: () => TC_FAMILY.margaret, fixed: true, keys: true, posts: [[700, 78, Math.PI/2, 10000, true], [640, 78, Math.PI/2, 6000, true]] },
-  { id: 'bench', role: 'clockmaker', seed: 0x7c102, lookFn: () => TC_FAMILY.edwin, posts: [[196, 256, Math.PI/2, 16000, true], [276, 256, Math.PI/2, 12000, true], [200, 560, Math.PI, 9000, true]] },
-  { id: 'winder', role: 'clock winder', seed: 0x7c103, lookFn: () => TC_FAMILY.tom, posts: [[96, 66, -Math.PI/2, 7000, true], [206, 66, -Math.PI/2, 7000, true], [76, 280, Math.PI, 7000, true], [690, 70, -Math.PI/2, 6000, true]] },
+  { id: 'till', name: 'Margaret', role: 'shopkeeper', seed: 0x7c101, lookFn: () => TC_FAMILY.margaret, fixed: true, keys: true, posts: [[700, 78, Math.PI/2, 10000, true], [640, 78, Math.PI/2, 6000, true]] },
+  { id: 'bench', name: 'Edwin', role: 'clockmaker', seed: 0x7c102, lookFn: () => TC_FAMILY.edwin, posts: [[196, 256, Math.PI/2, 16000, true], [276, 256, Math.PI/2, 12000, true], [200, 560, Math.PI, 9000, true]] },
+  { id: 'winder', name: 'Tom', role: 'clock winder', seed: 0x7c103, lookFn: () => TC_FAMILY.tom, posts: [[96, 66, -Math.PI/2, 7000, true], [206, 66, -Math.PI/2, 7000, true], [76, 280, Math.PI, 7000, true], [690, 70, -Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x7c111, look: 'visitor', life: 'browse', only: TC_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x7c112, look: 'visitor', life: 'browse', only: TC_SHOW },
 ]);
@@ -39284,9 +39303,9 @@ function iwDrawState(s, m, now, q){
     else if(s.id === 'striker') q.pose = { lift: [0.16, 0.62], bend: [0.3, 2.1], hold: H.bar }; }
 }
 walkinStaff(IW_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x1a101, lookFn: () => IW_FAMILY.nell, fixed: true, keys: true, posts: [[510, 702, -Math.PI/2, 10000, true], [450, 702, -Math.PI/2, 6000, true]] },
-  { id: 'forge', role: 'smith', seed: 0x1a102, lookFn: () => IW_FAMILY.jack, posts: [[620, 186, -Math.PI/2, 9000, true], [546, 240, 0, 14000, true]] },
-  { id: 'striker', role: 'striker', seed: 0x1a103, lookFn: () => IW_FAMILY.kit, posts: [[160, 196, -Math.PI/2, 10000, true], [350, 290, Math.PI/2, 10000, true], [76, 126, Math.PI, 6000, true], [320, 52, -Math.PI/2, 6000, true]] },
+  { id: 'till', name: 'Nell', role: 'shopkeeper', seed: 0x1a101, lookFn: () => IW_FAMILY.nell, fixed: true, keys: true, posts: [[510, 702, -Math.PI/2, 10000, true], [450, 702, -Math.PI/2, 6000, true]] },
+  { id: 'forge', name: 'Jack', role: 'smith', seed: 0x1a102, lookFn: () => IW_FAMILY.jack, posts: [[620, 186, -Math.PI/2, 9000, true], [546, 240, 0, 14000, true]] },
+  { id: 'striker', name: 'Kit', role: 'striker', seed: 0x1a103, lookFn: () => IW_FAMILY.kit, posts: [[160, 196, -Math.PI/2, 10000, true], [350, 290, Math.PI/2, 10000, true], [76, 126, Math.PI, 6000, true], [320, 52, -Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1a111, look: 'visitor', life: 'browse', only: IW_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1a112, look: 'visitor', life: 'browse', only: IW_SHOW },
 ]);
@@ -39442,9 +39461,9 @@ function sgDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.06, 0.2], bend: [0.2, 0.9], hold: H.tagger }; }
 }
 walkinStaff(SG_IN.name, [
-  { id: 'till', role: 'pawnbroker', seed: 0x1b101, lookFn: () => SG_FAMILY.rosa, fixed: true, keys: true, posts: [[440, 642, -Math.PI/2, 10000, true], [580, 642, -Math.PI/2, 6000, true]] },
-  { id: 'case', role: 'appraiser', seed: 0x1b102, lookFn: () => SG_FAMILY.manny, posts: [[420, 386, -Math.PI/2, 14000, true], [132, 630, Math.PI, 6000, true]] },
-  { id: 'floor', role: 'assistant', seed: 0x1b103, lookFn: () => SG_FAMILY.luis, posts: [[200, 64, -Math.PI/2, 9000, true], [84, 400, Math.PI, 9000, true], [652, 300, 0, 7000, true]] },
+  { id: 'till', name: 'Rosa', role: 'pawnbroker', seed: 0x1b101, lookFn: () => SG_FAMILY.rosa, fixed: true, keys: true, posts: [[440, 642, -Math.PI/2, 10000, true], [580, 642, -Math.PI/2, 6000, true]] },
+  { id: 'case', name: 'Manny', role: 'appraiser', seed: 0x1b102, lookFn: () => SG_FAMILY.manny, posts: [[420, 386, -Math.PI/2, 14000, true], [132, 630, Math.PI, 6000, true]] },
+  { id: 'floor', name: 'Luis', role: 'assistant', seed: 0x1b103, lookFn: () => SG_FAMILY.luis, posts: [[200, 64, -Math.PI/2, 9000, true], [84, 400, Math.PI, 9000, true], [652, 300, 0, 7000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1b111, look: 'visitor', life: 'browse', only: SG_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1b112, look: 'visitor', life: 'browse', only: SG_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1b113, look: 'visitor', life: 'browse', only: SG_SHOW },
@@ -39577,9 +39596,9 @@ function mfDrawState(s, m, now, q){
     else if(s.id === 'housekeeper') q.pose = { lift: [0.24, 0.28], bend: [0.9, 0.9], hold: H.mop }; }
 }
 walkinStaff(MF_IN.name, [
-  { id: 'porter', role: 'hall porter', seed: 0x3f101, lookFn: () => MF_FAMILY.frank, fixed: true, keys: true, posts: [[725, 112, Math.PI/2, 10000, true], [690, 70, -Math.PI/2, 6000, true]] },
-  { id: 'housekeeper', role: 'housekeeper', seed: 0x3f102, lookFn: () => MF_FAMILY.lena, posts: [[260, 140, 0, 9000, true], [590, 330, Math.PI, 9000, true], [560, 470, 0, 7000, true]] },
-  { id: 'caretaker', role: 'caretaker', seed: 0x3f103, lookFn: () => MF_FAMILY.theo, posts: [[72, 262, Math.PI, 9000, true], [230, 74, -Math.PI/2, 8000, true], [568, 66, Math.PI, 6000, true]] },
+  { id: 'porter', name: 'Frank', role: 'hall porter', seed: 0x3f101, lookFn: () => MF_FAMILY.frank, fixed: true, keys: true, posts: [[725, 112, Math.PI/2, 10000, true], [690, 70, -Math.PI/2, 6000, true]] },
+  { id: 'housekeeper', name: 'Lena', role: 'housekeeper', seed: 0x3f102, lookFn: () => MF_FAMILY.lena, posts: [[260, 140, 0, 9000, true], [590, 330, Math.PI, 9000, true], [560, 470, 0, 7000, true]] },
+  { id: 'caretaker', name: 'Theo', role: 'caretaker', seed: 0x3f103, lookFn: () => MF_FAMILY.theo, posts: [[72, 262, Math.PI, 9000, true], [230, 74, -Math.PI/2, 8000, true], [568, 66, Math.PI, 6000, true]] },
   { id: 'resident-1', role: 'resident', seed: 0x3f111, look: 'visitor', life: 'browse', only: MF_SHOW },
   { id: 'resident-2', role: 'resident', seed: 0x3f112, look: 'visitor', life: 'browse', only: MF_SHOW },
 ]);
@@ -39726,9 +39745,9 @@ function sunDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.08, 0.1], bend: [0.2, 0.3], hold: H.bucket }; }
 }
 walkinStaff(SUN_IN.name, [
-  { id: 'prizes', role: 'arcade keeper', seed: 0x5f101, lookFn: () => SUN_FAMILY.grace, fixed: true, keys: true, posts: [[560, 66, Math.PI/2, 10000, true], [650, 66, Math.PI/2, 7000, true], [610, 58, -Math.PI/2, 5000, true]] },
-  { id: 'tech', role: 'arcade technician', seed: 0x5f102, lookFn: () => SUN_FAMILY.danny, posts: [[160, 124, -Math.PI/2, 9000, true], [400, 124, -Math.PI/2, 7000, true], [92, 470, -2.4, 6000, true]] },
-  { id: 'floor', role: 'arcade attendant', seed: 0x5f103, lookFn: () => SUN_FAMILY.leo, posts: [[122, 262, Math.PI, 9000, true], [300, 378, -Math.PI/2, 6000, true], [700, 226, Math.PI/2, 6000, true]] },
+  { id: 'prizes', name: 'Grace', role: 'arcade keeper', seed: 0x5f101, lookFn: () => SUN_FAMILY.grace, fixed: true, keys: true, posts: [[560, 66, Math.PI/2, 10000, true], [650, 66, Math.PI/2, 7000, true], [610, 58, -Math.PI/2, 5000, true]] },
+  { id: 'tech', name: 'Danny', role: 'arcade technician', seed: 0x5f102, lookFn: () => SUN_FAMILY.danny, posts: [[160, 124, -Math.PI/2, 9000, true], [400, 124, -Math.PI/2, 7000, true], [92, 470, -2.4, 6000, true]] },
+  { id: 'floor', name: 'Leo', role: 'arcade attendant', seed: 0x5f103, lookFn: () => SUN_FAMILY.leo, posts: [[122, 262, Math.PI, 9000, true], [300, 378, -Math.PI/2, 6000, true], [700, 226, Math.PI/2, 6000, true]] },
   { id: 'player-1', role: 'player', seed: 0x5f111, look: 'visitor', life: 'browse', only: SUN_GAMES },
   { id: 'player-2', role: 'player', seed: 0x5f112, look: 'visitor', life: 'browse', only: SUN_GAMES },
   { id: 'player-3', role: 'player', seed: 0x5f113, look: 'visitor', life: 'browse', only: SUN_GAMES },
@@ -39871,9 +39890,9 @@ function cbDrawState(s, m, now, q){
     else if(s.id === 'mince') q.pose = { lift: [0.26, 0.26], bend: [1.15, 1.2], hold: H.tray }; }
 }
 walkinStaff(CB_IN.name, [
-  { id: 'till', role: 'butcher', seed: 0xcb101, lookFn: () => CB_FAMILY.jen, fixed: true, keys: true, posts: [[615, 146, Math.PI/2, 9000, true], [670, 146, Math.PI/2, 6000, true]] },
-  { id: 'block', role: 'master butcher', seed: 0xcb102, lookFn: () => CB_FAMILY.ray, posts: [[480, 128, -Math.PI/2, 10000, true], [350, 92, -Math.PI/2, 7000, true], [230, 146, Math.PI/2, 8000, true], [420, 146, Math.PI/2, 7000, true]] },
-  { id: 'mince', role: 'butcher', seed: 0xcb103, lookFn: () => CB_FAMILY.owen, posts: [[96, 84, -Math.PI/2, 10000, true], [214, 84, -Math.PI/2, 9000, true], [728, 146, -Math.PI/2, 4000, true]] },
+  { id: 'till', name: 'Jen', role: 'butcher', seed: 0xcb101, lookFn: () => CB_FAMILY.jen, fixed: true, keys: true, posts: [[615, 146, Math.PI/2, 9000, true], [670, 146, Math.PI/2, 6000, true]] },
+  { id: 'block', name: 'Ray', role: 'master butcher', seed: 0xcb102, lookFn: () => CB_FAMILY.ray, posts: [[480, 128, -Math.PI/2, 10000, true], [350, 92, -Math.PI/2, 7000, true], [230, 146, Math.PI/2, 8000, true], [420, 146, Math.PI/2, 7000, true]] },
+  { id: 'mince', name: 'Owen', role: 'butcher', seed: 0xcb103, lookFn: () => CB_FAMILY.owen, posts: [[96, 84, -Math.PI/2, 10000, true], [214, 84, -Math.PI/2, 9000, true], [728, 146, -Math.PI/2, 4000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0xcb111, look: 'visitor', life: 'browse', only: CB_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0xcb112, look: 'visitor', life: 'browse', only: CB_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0xcb113, look: 'visitor', life: 'browse', only: CB_SHOW },
@@ -40038,9 +40057,9 @@ function fbDrawState(s, m, now, q){
     else if(s.id === 'bolts') q.pose = { lift: [0.3, 0.3], bend: [1.15, 1.15], hold: H.bolt }; }
 }
 walkinStaff(FB_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x5f101, lookFn: () => FB_FAMILY.maeve, fixed: true, keys: true, posts: [[680, 140, Math.PI/2, 9000, true], [740, 140, Math.PI/2, 6000, true]] },
-  { id: 'cut', role: 'cutter', seed: 0x5f102, lookFn: () => FB_FAMILY.nora, posts: [[440, 140, Math.PI/2, 12000, true], [360, 140, Math.PI/2, 9000, true], [500, 86, -Math.PI/2, 5000, true]] },
-  { id: 'bolts', role: 'shop assistant', seed: 0x5f103, lookFn: () => FB_FAMILY.liam, posts: [[330, 86, -Math.PI/2, 7000, true], [560, 86, -Math.PI/2, 7000, true], [720, 96, -Math.PI/2, 6000, true], [380, 350, Math.PI/2, 7000, true]] },
+  { id: 'till', name: 'Maeve', role: 'shopkeeper', seed: 0x5f101, lookFn: () => FB_FAMILY.maeve, fixed: true, keys: true, posts: [[680, 140, Math.PI/2, 9000, true], [740, 140, Math.PI/2, 6000, true]] },
+  { id: 'cut', name: 'Nora', role: 'cutter', seed: 0x5f102, lookFn: () => FB_FAMILY.nora, posts: [[440, 140, Math.PI/2, 12000, true], [360, 140, Math.PI/2, 9000, true], [500, 86, -Math.PI/2, 5000, true]] },
+  { id: 'bolts', name: 'Liam', role: 'shop assistant', seed: 0x5f103, lookFn: () => FB_FAMILY.liam, posts: [[330, 86, -Math.PI/2, 7000, true], [560, 86, -Math.PI/2, 7000, true], [720, 96, -Math.PI/2, 6000, true], [380, 350, Math.PI/2, 7000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5f111, look: 'visitor', life: 'browse', only: FB_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5f112, look: 'visitor', life: 'browse', only: FB_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x5f113, look: 'visitor', life: 'browse', only: FB_SHOW },
@@ -40209,9 +40228,9 @@ function lkDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.1], hold: H.bkite }; }
 }
 walkinStaff(LK_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x1c701, lookFn: () => LK_FAMILY.ana, fixed: true, keys: true, posts: [[60, 150, Math.PI/2, 9000, true], [104, 150, Math.PI/2, 6000, true]] },
-  { id: 'bench', role: 'kite maker', seed: 0x1c702, lookFn: () => LK_FAMILY.rui, posts: [[390, 436, Math.PI/2, 14000, true], [490, 436, Math.PI/2, 10000, true], [420, 332, -Math.PI/2, 5000, true]] },
-  { id: 'floor', role: 'shop assistant', seed: 0x1c703, lookFn: () => LK_FAMILY.bea, posts: [[360, 90, -Math.PI/2, 7000, true], [540, 90, -Math.PI/2, 7000, true], [700, 104, -Math.PI/2, 6000, true], [660, 330, 0, 7000, true]] },
+  { id: 'till', name: 'Ana', role: 'shopkeeper', seed: 0x1c701, lookFn: () => LK_FAMILY.ana, fixed: true, keys: true, posts: [[60, 150, Math.PI/2, 9000, true], [104, 150, Math.PI/2, 6000, true]] },
+  { id: 'bench', name: 'Rui', role: 'kite maker', seed: 0x1c702, lookFn: () => LK_FAMILY.rui, posts: [[390, 436, Math.PI/2, 14000, true], [490, 436, Math.PI/2, 10000, true], [420, 332, -Math.PI/2, 5000, true]] },
+  { id: 'floor', name: 'Bea', role: 'shop assistant', seed: 0x1c703, lookFn: () => LK_FAMILY.bea, posts: [[360, 90, -Math.PI/2, 7000, true], [540, 90, -Math.PI/2, 7000, true], [700, 104, -Math.PI/2, 6000, true], [660, 330, 0, 7000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1c711, look: 'visitor', life: 'browse', only: LK_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1c712, look: 'visitor', life: 'browse', only: LK_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1c713, look: 'visitor', life: 'browse', only: LK_SHOW },
@@ -40395,9 +40414,9 @@ function bwtDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.08, 0.1], bend: [0.2, 0.3], hold: H.bucket }; }
 }
 walkinStaff(BWT_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x1b701, lookFn: () => BWT_FAMILY.morag, fixed: true, keys: true, posts: [[210, 146, Math.PI/2, 9000, true], [290, 146, Math.PI/2, 6000, true]] },
-  { id: 'bench', role: 'reel and rod man', seed: 0x1b702, lookFn: () => BWT_FAMILY.angus, posts: [[200, 504, Math.PI/2, 14000, true], [320, 504, Math.PI/2, 10000, true], [280, 290, Math.PI/2, 5000, true]] },
-  { id: 'floor', role: 'shop assistant', seed: 0x1b703, lookFn: () => BWT_FAMILY.callum, posts: [[690, 194, Math.PI/2, 9000, true], [680, 96, -Math.PI/2, 7000, true], [110, 96, -Math.PI/2, 6000, true], [112, 486, Math.PI, 6000, true]] },
+  { id: 'till', name: 'Morag', role: 'shopkeeper', seed: 0x1b701, lookFn: () => BWT_FAMILY.morag, fixed: true, keys: true, posts: [[210, 146, Math.PI/2, 9000, true], [290, 146, Math.PI/2, 6000, true]] },
+  { id: 'bench', name: 'Angus', role: 'reel and rod man', seed: 0x1b702, lookFn: () => BWT_FAMILY.angus, posts: [[200, 504, Math.PI/2, 14000, true], [320, 504, Math.PI/2, 10000, true], [280, 290, Math.PI/2, 5000, true]] },
+  { id: 'floor', name: 'Callum', role: 'shop assistant', seed: 0x1b703, lookFn: () => BWT_FAMILY.callum, posts: [[690, 194, Math.PI/2, 9000, true], [680, 96, -Math.PI/2, 7000, true], [110, 96, -Math.PI/2, 6000, true], [112, 486, Math.PI, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1b711, look: 'visitor', life: 'browse', only: BWT_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1b712, look: 'visitor', life: 'browse', only: BWT_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1b713, look: 'visitor', life: 'browse', only: BWT_SHOW },
@@ -40563,9 +40582,9 @@ function psrDrawState(s, m, now, q){
     else if(s.id === 'keys') q.pose = { lift: [0.08, 0.1], bend: [0.2, 0.3], hold: H.boot }; }
 }
 walkinStaff(PSR_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x5e701, lookFn: () => PSR_FAMILY.ilona, fixed: true, keys: true, posts: [[400, 146, Math.PI/2, 9000, true], [490, 146, Math.PI/2, 6000, true]] },
-  { id: 'bench', role: 'cobbler', seed: 0x5e702, lookFn: () => PSR_FAMILY.tibor, posts: [[200, 372, Math.PI/2, 14000, true], [290, 372, Math.PI/2, 10000, true], [180, 552, Math.PI/2, 9000, true], [300, 552, Math.PI/2, 7000, true]] },
-  { id: 'keys', role: 'key cutter', seed: 0x5e703, lookFn: () => PSR_FAMILY.bence, posts: [[426, 80, -Math.PI/2, 9000, true], [500, 80, -Math.PI/2, 6000, true], [116, 490, Math.PI, 10000, true], [84, 280, Math.PI, 5000, true]] },
+  { id: 'till', name: 'Ilona', role: 'shopkeeper', seed: 0x5e701, lookFn: () => PSR_FAMILY.ilona, fixed: true, keys: true, posts: [[400, 146, Math.PI/2, 9000, true], [490, 146, Math.PI/2, 6000, true]] },
+  { id: 'bench', name: 'Tibor', role: 'cobbler', seed: 0x5e702, lookFn: () => PSR_FAMILY.tibor, posts: [[200, 372, Math.PI/2, 14000, true], [290, 372, Math.PI/2, 10000, true], [180, 552, Math.PI/2, 9000, true], [300, 552, Math.PI/2, 7000, true]] },
+  { id: 'keys', name: 'Bence', role: 'key cutter', seed: 0x5e703, lookFn: () => PSR_FAMILY.bence, posts: [[426, 80, -Math.PI/2, 9000, true], [500, 80, -Math.PI/2, 6000, true], [116, 490, Math.PI, 10000, true], [84, 280, Math.PI, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5e711, look: 'visitor', life: 'browse', only: PSR_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5e712, look: 'visitor', life: 'browse', only: PSR_SHOW },
 ]);
@@ -40726,9 +40745,9 @@ function daDrawState(s, m, now, q){
     else if(s.id === 'floor') q.pose = { lift: [0.06, 0.18], bend: [0.2, 0.9], hold: H.duster }; }
 }
 walkinStaff(DA_IN.name, [
-  { id: 'till', role: 'dealer', seed: 0xda101, lookFn: () => DA_FAMILY.edith, fixed: true, keys: true, posts: [[410, 690, -Math.PI/2, 10000, true], [500, 690, -Math.PI/2, 6000, true]] },
-  { id: 'bench', role: 'restorer', seed: 0xda102, lookFn: () => DA_FAMILY.jasper, posts: [[140, 690, -Math.PI/2, 14000, true], [210, 690, -Math.PI/2, 9000, true], [342, 70, -Math.PI/2, 6000, true]] },
-  { id: 'floor', role: 'assistant', seed: 0xda103, lookFn: () => DA_FAMILY.pippa, posts: [[170, 84, -Math.PI/2, 9000, true], [360, 268, Math.PI/2, 8000, true]] },
+  { id: 'till', name: 'Edith', role: 'dealer', seed: 0xda101, lookFn: () => DA_FAMILY.edith, fixed: true, keys: true, posts: [[410, 690, -Math.PI/2, 10000, true], [500, 690, -Math.PI/2, 6000, true]] },
+  { id: 'bench', name: 'Jasper', role: 'restorer', seed: 0xda102, lookFn: () => DA_FAMILY.jasper, posts: [[140, 690, -Math.PI/2, 14000, true], [210, 690, -Math.PI/2, 9000, true], [342, 70, -Math.PI/2, 6000, true]] },
+  { id: 'floor', name: 'Pippa', role: 'assistant', seed: 0xda103, lookFn: () => DA_FAMILY.pippa, posts: [[170, 84, -Math.PI/2, 9000, true], [360, 268, Math.PI/2, 8000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0xda111, look: 'visitor', life: 'browse', only: DA_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0xda112, look: 'visitor', life: 'browse', only: DA_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0xda113, look: 'visitor', life: 'browse', only: DA_SHOW },
@@ -40889,9 +40908,9 @@ function mtDrawState(s, m, now, q){
     else if(s.id === 'press') q.pose = { lift: [0.06, 0.18], bend: [0.2, 0.9], hold: H.brush }; }
 }
 walkinStaff(MT_IN.name, [
-  { id: 'till', role: 'keeper', seed: 0xa7101, lookFn: () => MT_FAMILY.rosa, fixed: true, keys: true, posts: [[210, 546, Math.PI/2, 10000, true], [290, 546, Math.PI/2, 6000, true]] },
-  { id: 'cutter', role: 'tailor', seed: 0xa7102, lookFn: () => MT_FAMILY.aurelio, posts: [[180, 226, Math.PI/2, 14000, true], [270, 226, Math.PI/2, 9000, true], [316, 160, 0, 7000, true]] },
-  { id: 'press', role: 'presser', seed: 0xa7103, lookFn: () => MT_FAMILY.teo, posts: [[72, 424, Math.PI/2, 12000, true], [350, 78, -Math.PI/2, 6000, true]] },
+  { id: 'till', name: 'Rosa', role: 'keeper', seed: 0xa7101, lookFn: () => MT_FAMILY.rosa, fixed: true, keys: true, posts: [[210, 546, Math.PI/2, 10000, true], [290, 546, Math.PI/2, 6000, true]] },
+  { id: 'cutter', name: 'Aurelio', role: 'tailor', seed: 0xa7102, lookFn: () => MT_FAMILY.aurelio, posts: [[180, 226, Math.PI/2, 14000, true], [270, 226, Math.PI/2, 9000, true], [316, 160, 0, 7000, true]] },
+  { id: 'press', name: 'Teo', role: 'presser', seed: 0xa7103, lookFn: () => MT_FAMILY.teo, posts: [[72, 424, Math.PI/2, 12000, true], [350, 78, -Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0xa7111, look: 'visitor', life: 'browse', only: MT_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0xa7112, look: 'visitor', life: 'browse', only: MT_SHOW },
 ]);
@@ -41032,9 +41051,9 @@ function pmDrawState(s, m, now, q){
     else if(s.id === 'detailer') q.pose = { lift: [0.06, 0.1], bend: [0.2, 0.4], hold: H.cloth }; }
 }
 walkinStaff(PM_IN.name, [
-  { id: 'manager', role: 'dealer', seed: 0xb7101, lookFn: () => PM_FAMILY.sami, fixed: true, keys: true, posts: [[540, 316, Math.PI/2, 12000, true], [500, 250, 0.4, 5000, true]] },
-  { id: 'sales', role: 'saleswoman', seed: 0xb7102, lookFn: () => PM_FAMILY.leila, posts: [[166, 124, Math.PI/2, 12000, true], [300, 445, Math.PI, 7000, true], [520, 110, 0.5, 6000, true]] },
-  { id: 'detailer', role: 'detailer', seed: 0xb7103, lookFn: () => PM_FAMILY.karim, posts: [[150, 402, Math.PI/2, 10000, true], [770, 310, -2.3, 9000, true], [700, 402, Math.PI/2, 9000, true]] },
+  { id: 'manager', name: 'Sami', role: 'dealer', seed: 0xb7101, lookFn: () => PM_FAMILY.sami, fixed: true, keys: true, posts: [[540, 316, Math.PI/2, 12000, true], [500, 250, 0.4, 5000, true]] },
+  { id: 'sales', name: 'Leila', role: 'saleswoman', seed: 0xb7102, lookFn: () => PM_FAMILY.leila, posts: [[166, 124, Math.PI/2, 12000, true], [300, 445, Math.PI, 7000, true], [520, 110, 0.5, 6000, true]] },
+  { id: 'detailer', name: 'Karim', role: 'detailer', seed: 0xb7103, lookFn: () => PM_FAMILY.karim, posts: [[150, 402, Math.PI/2, 10000, true], [770, 310, -2.3, 9000, true], [700, 402, Math.PI/2, 9000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0xb7111, look: 'visitor', life: 'browse', only: PM_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0xb7112, look: 'visitor', life: 'browse', only: PM_SHOW },
 ]);
@@ -41217,9 +41236,9 @@ function tqDrawState(s, m, now, q){
     else if(s.id === 'tortillas') q.pose = { lift: [0.28, 0.28], bend: [1.1, 1.15], hold: H.cloth }; }
 }
 walkinStaff(TQ_IN.name, [
-  { id: 'till', role: 'cashier', seed: 0x1d701, lookFn: () => TQ_FAMILY.marisol, fixed: true, keys: true, posts: [[310, 100, Math.PI/2, 10000, true]] },
-  { id: 'cook', role: 'taquero', seed: 0x1d702, lookFn: () => TQ_FAMILY.ruben, posts: [[352, 80, -Math.PI/2, 12000, true], [446, 80, -Math.PI/2, 8000, true], [574, 102, Math.PI/2, 6000, true]] },
-  { id: 'tortillas', role: 'cook', seed: 0x1d703, lookFn: () => TQ_FAMILY.chela, posts: [[712, 90, -Math.PI/2, 14000, true], [122, 72, -Math.PI/2, 6000, true], [540, 102, Math.PI/2, 5000, true]] },
+  { id: 'till', name: 'Marisol', role: 'cashier', seed: 0x1d701, lookFn: () => TQ_FAMILY.marisol, fixed: true, keys: true, posts: [[310, 100, Math.PI/2, 10000, true]] },
+  { id: 'cook', name: 'Ruben', role: 'taquero', seed: 0x1d702, lookFn: () => TQ_FAMILY.ruben, posts: [[352, 80, -Math.PI/2, 12000, true], [446, 80, -Math.PI/2, 8000, true], [574, 102, Math.PI/2, 6000, true]] },
+  { id: 'tortillas', name: 'Chela', role: 'cook', seed: 0x1d703, lookFn: () => TQ_FAMILY.chela, posts: [[712, 90, -Math.PI/2, 14000, true], [122, 72, -Math.PI/2, 6000, true], [540, 102, Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1d711, look: 'visitor', life: 'browse', only: TQ_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1d712, look: 'visitor', life: 'browse', only: TQ_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1d713, look: 'visitor', life: 'browse', only: TQ_SHOW },
@@ -41376,9 +41395,9 @@ function wnDrawState(s, m, now, q){
     else if(s.id === 'cellar' && m.task === 2) q.pose = { lift: [0.28, 0.28], bend: [1.15, 1.15], hold: H.case }; }
 }
 walkinStaff(WN_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x1e701, lookFn: () => WN_FAMILY.claire, fixed: true, keys: true, posts: [[300, 120, Math.PI/2, 10000, true]] },
-  { id: 'pour', role: 'wine merchant', seed: 0x1e702, lookFn: () => WN_FAMILY.henri, posts: [[470, 118, Math.PI/2, 12000, true], [420, 78, -Math.PI/2, 5000, true], [676, 80, -Math.PI/2, 6000, true]] },
-  { id: 'cellar', role: 'cellarman', seed: 0x1e703, lookFn: () => WN_FAMILY.luc, posts: [[745, 252, -Math.PI/2, 9000, true], [230, 80, -Math.PI/2, 7000, true], [420, 448, -Math.PI/2, 7000, true], [86, 170, Math.PI, 6000, true]] },
+  { id: 'till', name: 'Claire', role: 'shopkeeper', seed: 0x1e701, lookFn: () => WN_FAMILY.claire, fixed: true, keys: true, posts: [[300, 120, Math.PI/2, 10000, true]] },
+  { id: 'pour', name: 'Henri', role: 'wine merchant', seed: 0x1e702, lookFn: () => WN_FAMILY.henri, posts: [[470, 118, Math.PI/2, 12000, true], [420, 78, -Math.PI/2, 5000, true], [676, 80, -Math.PI/2, 6000, true]] },
+  { id: 'cellar', name: 'Luc', role: 'cellarman', seed: 0x1e703, lookFn: () => WN_FAMILY.luc, posts: [[745, 252, -Math.PI/2, 9000, true], [230, 80, -Math.PI/2, 7000, true], [420, 448, -Math.PI/2, 7000, true], [86, 170, Math.PI, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1e711, look: 'visitor', life: 'browse', only: WN_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1e712, look: 'visitor', life: 'browse', only: WN_SHOW },
 ]);
@@ -41532,9 +41551,9 @@ function spfDrawState(s, m, now, q){
     else if(s.id === 'framer' && m.task === 1) q.pose = { lift: [0.3, 0.3], bend: [1.2, 1.2], hold: H.mat }; }
 }
 walkinStaff(SPF_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x5f701, lookFn: () => SPF_FAMILY.ingrid, fixed: true, keys: true, posts: [[470, 132, Math.PI/2, 10000, true]] },
-  { id: 'framer', role: 'picture framer', seed: 0x5f702, lookFn: () => SPF_FAMILY.per, posts: [[735, 276, -Math.PI/2, 12000, true], [728, 446, -Math.PI/2, 10000, true]] },
-  { id: 'fitter', role: 'frame fitter', seed: 0x5f703, lookFn: () => SPF_FAMILY.saga, posts: [[700, 92, -Math.PI/2, 7000, true], [86, 250, Math.PI, 7000, true], [560, 470, 0, 7000, true]] },
+  { id: 'till', name: 'Ingrid', role: 'shopkeeper', seed: 0x5f701, lookFn: () => SPF_FAMILY.ingrid, fixed: true, keys: true, posts: [[470, 132, Math.PI/2, 10000, true]] },
+  { id: 'framer', name: 'Per', role: 'picture framer', seed: 0x5f702, lookFn: () => SPF_FAMILY.per, posts: [[735, 276, -Math.PI/2, 12000, true], [728, 446, -Math.PI/2, 10000, true]] },
+  { id: 'fitter', name: 'Saga', role: 'frame fitter', seed: 0x5f703, lookFn: () => SPF_FAMILY.saga, posts: [[700, 92, -Math.PI/2, 7000, true], [86, 250, Math.PI, 7000, true], [560, 470, 0, 7000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5f711, look: 'visitor', life: 'browse', only: SPF_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5f712, look: 'visitor', life: 'browse', only: SPF_SHOW },
 ]);
@@ -41683,9 +41702,9 @@ function mtvDrawState(s, m, now, q){
     else if(s.id === 'owner' && m.task === 1) q.pose = { lift: [0.28, 0.28], bend: [1.2, 1.2], hold: H.stack }; }
 }
 walkinStaff(MTV_IN.name, [
-  { id: 'owner', role: 'travel agent', seed: 0x7a701, lookFn: () => MTV_FAMILY.graca, keys: true, posts: [[262, 64, -Math.PI/2, 9000, true], [66, 300, Math.PI, 7000, true], [668, 292, 0, 6000, true]] },
-  { id: 'agent-1', role: 'travel agent', seed: 0x7a702, lookFn: () => MTV_FAMILY.duarte, fixed: true, sit: 35, posts: [[370, 116, Math.PI/2, 0, true]] },
-  { id: 'agent-2', role: 'travel agent', seed: 0x7a703, lookFn: () => MTV_FAMILY.leonor, fixed: true, sit: 35, posts: [[590, 116, Math.PI/2, 0, true]] },
+  { id: 'owner', name: 'Graça', role: 'travel agent', seed: 0x7a701, lookFn: () => MTV_FAMILY.graca, keys: true, posts: [[262, 64, -Math.PI/2, 9000, true], [66, 300, Math.PI, 7000, true], [668, 292, 0, 6000, true]] },
+  { id: 'agent-1', name: 'Duarte', role: 'travel agent', seed: 0x7a702, lookFn: () => MTV_FAMILY.duarte, fixed: true, sit: 35, posts: [[370, 116, Math.PI/2, 0, true]] },
+  { id: 'agent-2', name: 'Leonor', role: 'travel agent', seed: 0x7a703, lookFn: () => MTV_FAMILY.leonor, fixed: true, sit: 35, posts: [[590, 116, Math.PI/2, 0, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x7a711, look: 'visitor', life: 'browse', only: MTV_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x7a712, look: 'visitor', life: 'browse', only: MTV_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x7a713, look: 'visitor', life: 'browse', only: MTV_SHOW },
@@ -41856,9 +41875,9 @@ function ltmDrawState(s, m, now, q){
     else if(s.id === 'luthier') q.pose = { lift: [0.1, 0.3], bend: [0.25, 1.0], hold: H.winder }; }
 }
 walkinStaff(LTM_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x17e01, lookFn: () => LTM_FAMILY.fiona, fixed: true, keys: true, posts: [[470, 200, Math.PI/2, 10000, true], [370, 200, Math.PI/2, 7000, true]] },
-  { id: 'luthier', role: 'luthier', seed: 0x17e02, lookFn: () => LTM_FAMILY.rory, posts: [[62, 604, Math.PI/2, 16000, true], [106, 604, Math.PI/2, 12000, true], [720, 74, -Math.PI/2, 7000, true]] },
-  { id: 'piano', role: 'pianist', seed: 0x17e03, lookFn: () => LTM_FAMILY.niamh, fixed: true, sit: 42, posts: [[540, 380, 0, 0, true]] },
+  { id: 'till', name: 'Fiona', role: 'shopkeeper', seed: 0x17e01, lookFn: () => LTM_FAMILY.fiona, fixed: true, keys: true, posts: [[470, 200, Math.PI/2, 10000, true], [370, 200, Math.PI/2, 7000, true]] },
+  { id: 'luthier', name: 'Rory', role: 'luthier', seed: 0x17e02, lookFn: () => LTM_FAMILY.rory, posts: [[62, 604, Math.PI/2, 16000, true], [106, 604, Math.PI/2, 12000, true], [720, 74, -Math.PI/2, 7000, true]] },
+  { id: 'piano', name: 'Niamh', role: 'pianist', seed: 0x17e03, lookFn: () => LTM_FAMILY.niamh, fixed: true, sit: 42, posts: [[540, 380, 0, 0, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x17e11, look: 'visitor', life: 'browse', only: LTM_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x17e12, look: 'visitor', life: 'browse', only: LTM_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x17e13, look: 'visitor', life: 'browse', only: LTM_SHOW },
@@ -41988,9 +42007,9 @@ function mofDrawState(s, m, now, q){
     else if(s.id === 'runner') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.deed }; }
 }
 walkinStaff(MOF_IN.name, [
-  { id: 'counter', role: 'records clerk', seed: 0x3c001, lookFn: () => MOF_FAMILY.isla, fixed: true, keys: true, posts: [[300, 326, Math.PI/2, 9000, true], [210, 326, Math.PI/2, 6000, true]] },
-  { id: 'master', role: 'harbourmaster', seed: 0x3c002, lookFn: () => MOF_FAMILY.douglas, posts: [[240, 70, Math.PI/2, 11000, true], [500, 62, -Math.PI/2, 7000, true]] },
-  { id: 'runner', role: 'records runner', seed: 0x3c003, lookFn: () => MOF_FAMILY.callum, posts: [[84, 400, Math.PI, 8000, true], [84, 540, Math.PI, 7000, true], [110, 66, -Math.PI/2, 6000, true]] },
+  { id: 'counter', name: 'Isla', role: 'records clerk', seed: 0x3c001, lookFn: () => MOF_FAMILY.isla, fixed: true, keys: true, posts: [[300, 326, Math.PI/2, 9000, true], [210, 326, Math.PI/2, 6000, true]] },
+  { id: 'master', name: 'Douglas', role: 'harbourmaster', seed: 0x3c002, lookFn: () => MOF_FAMILY.douglas, posts: [[240, 70, Math.PI/2, 11000, true], [500, 62, -Math.PI/2, 7000, true]] },
+  { id: 'runner', name: 'Callum', role: 'records runner', seed: 0x3c003, lookFn: () => MOF_FAMILY.callum, posts: [[84, 400, Math.PI, 8000, true], [84, 540, Math.PI, 7000, true], [110, 66, -Math.PI/2, 6000, true]] },
   /* (TWO visitors at most: a working office, not a shop -- the brief's rule for a civic place, the fire station's) */
   { id: 'skipper-1', role: 'skipper', seed: 0x3c011, look: 'visitor', life: 'browse', only: MOF_SHOW },
   { id: 'skipper-2', role: 'skipper', seed: 0x3c012, look: 'visitor', life: 'browse', only: MOF_SHOW },
@@ -42146,9 +42165,9 @@ function clDrawState(s, m, now, q){
     else if(s.id === 'bench') q.pose = { lift: [0.28, 0.1], bend: [1.0, 0.25], hold: H.plate }; }
 }
 walkinStaff(CL_IN.name, [
-  { id: 'counter', role: 'locksmith', seed: 0x3d001, lookFn: () => CL_FAMILY.marek, fixed: true, keys: true, posts: [[76, 200, 0, 10000, true], [76, 150, Math.PI, 7000, true]] },
-  { id: 'bench', role: 'lock fitter', seed: 0x3d002, lookFn: () => CL_FAMILY.petra, posts: [[76, 460, Math.PI, 14000, true], [76, 262, Math.PI, 8000, true]] },
-  { id: 'fitter', role: 'call-out fitter', seed: 0x3d003, lookFn: () => CL_FAMILY.tomas, posts: [[60, 70, -Math.PI/2, 9000, true], [258, 70, -Math.PI/2, 9000, true]] },
+  { id: 'counter', name: 'Marek', role: 'locksmith', seed: 0x3d001, lookFn: () => CL_FAMILY.marek, fixed: true, keys: true, posts: [[76, 200, 0, 10000, true], [76, 150, Math.PI, 7000, true]] },
+  { id: 'bench', name: 'Petra', role: 'lock fitter', seed: 0x3d002, lookFn: () => CL_FAMILY.petra, posts: [[76, 460, Math.PI, 14000, true], [76, 262, Math.PI, 8000, true]] },
+  { id: 'fitter', name: 'Tomas', role: 'call-out fitter', seed: 0x3d003, lookFn: () => CL_FAMILY.tomas, posts: [[60, 70, -Math.PI/2, 9000, true], [258, 70, -Math.PI/2, 9000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x3d011, look: 'visitor', life: 'browse', only: CL_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x3d012, look: 'visitor', life: 'browse', only: CL_SHOW },
 ]);
@@ -42304,10 +42323,10 @@ function tdcDrawState(s, m, now, q){
     else if(s.id === 'florist') q.pose = { lift: [0.08, 0.4], bend: [0.2, 1.4], hold: H.stems }; }
 }
 walkinStaff(TDC_IN.name, [
-  { id: 'till', role: 'proprietor', seed: 0x7dc01, lookFn: () => TDC_FAMILY.eleanor, fixed: true, keys: true, posts: [[300, 202, Math.PI/2, 12000, true], [275, 432, Math.PI/2, 7000, true]] },
-  { id: 'perfume', role: 'perfumer', seed: 0x7dc02, lookFn: () => TDC_FAMILY.hugo, posts: [[110, 80, Math.PI/2, 10000, true], [190, 62, -Math.PI/2, 7000, true], [240, 80, Math.PI/2, 8000, true]] },
-  { id: 'jewels', role: 'jeweller', seed: 0x7dc03, lookFn: () => TDC_FAMILY.clara, posts: [[650, 226, Math.PI/2, 12000, true], [720, 226, Math.PI/2, 9000, true]] },
-  { id: 'florist', role: 'florist', seed: 0x7dc04, lookFn: () => TDC_FAMILY.rosa, posts: [[650, 82, Math.PI/2, 12000, true], [760, 66, -Math.PI/2, 7000, true]] },
+  { id: 'till', name: 'Eleanor', role: 'proprietor', seed: 0x7dc01, lookFn: () => TDC_FAMILY.eleanor, fixed: true, keys: true, posts: [[300, 202, Math.PI/2, 12000, true], [275, 432, Math.PI/2, 7000, true]] },
+  { id: 'perfume', name: 'Hugo', role: 'perfumer', seed: 0x7dc02, lookFn: () => TDC_FAMILY.hugo, posts: [[110, 80, Math.PI/2, 10000, true], [190, 62, -Math.PI/2, 7000, true], [240, 80, Math.PI/2, 8000, true]] },
+  { id: 'jewels', name: 'Clara', role: 'jeweller', seed: 0x7dc03, lookFn: () => TDC_FAMILY.clara, posts: [[650, 226, Math.PI/2, 12000, true], [720, 226, Math.PI/2, 9000, true]] },
+  { id: 'florist', name: 'Rosa', role: 'florist', seed: 0x7dc04, lookFn: () => TDC_FAMILY.rosa, posts: [[650, 82, Math.PI/2, 12000, true], [760, 66, -Math.PI/2, 7000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x7dc11, look: 'visitor', life: 'browse', only: TDC_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x7dc12, look: 'visitor', life: 'browse', only: TDC_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x7dc13, look: 'visitor', life: 'browse', only: TDC_SHOW },
@@ -42454,9 +42473,9 @@ function crDrawState(s, m, now, q){
   if(m.moving && s.look === 'visitor' && m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; crCarry(P, m, crHold(s)); q.pose = P; }   // (out of the door with what they paid for)
 }
 walkinStaff(CR_IN.name, [
-  { id: 'till', role: 'rug dealer', seed: 0x1c901, lookFn: () => CR_FAMILY.parisa, fixed: true, keys: true, posts: [[392, 396, Math.PI/2, 12000, true], [400, 74, -Math.PI/2, 6000, true]] },
-  { id: 'piles', role: 'rug dealer', seed: 0x1c902, lookFn: () => CR_FAMILY.kian, posts: [[110, 506, Math.PI, 11000, true], [392, 562, Math.PI/2, 11000, true]] },
-  { id: 'loom', role: 'weaver', seed: 0x1c903, lookFn: () => CR_FAMILY.mahin, fixed: true, sit: 42, posts: [[72, 696, Math.PI, 0, true]] },
+  { id: 'till', name: 'Parisa', role: 'rug dealer', seed: 0x1c901, lookFn: () => CR_FAMILY.parisa, fixed: true, keys: true, posts: [[392, 396, Math.PI/2, 12000, true], [400, 74, -Math.PI/2, 6000, true]] },
+  { id: 'piles', name: 'Kian', role: 'rug dealer', seed: 0x1c902, lookFn: () => CR_FAMILY.kian, posts: [[110, 506, Math.PI, 11000, true], [392, 562, Math.PI/2, 11000, true]] },
+  { id: 'loom', name: 'Mahin', role: 'weaver', seed: 0x1c903, lookFn: () => CR_FAMILY.mahin, fixed: true, sit: 42, posts: [[72, 696, Math.PI, 0, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1c911, look: 'visitor', life: 'browse', only: CR_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1c912, look: 'visitor', life: 'browse', only: CR_SHOW },
 ]);
@@ -42603,9 +42622,9 @@ function pscDrawState(s, m, now, q){
   if(m.moving && s.look === 'visitor' && m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; pscCarry(P, m, pscHold(s)); q.pose = P; }   // (out of the door with what they paid for)
 }
 walkinStaff(PSC_IN.name, [
-  { id: 'till', role: 'surf shop keeper', seed: 0x5c901, lookFn: () => PSC_FAMILY.leilani, fixed: true, keys: true, posts: [[420, 396, Math.PI/2, 12000, true], [62, 230, Math.PI, 6000, true]] },
-  { id: 'shaper', role: 'board shaper', seed: 0x5c902, lookFn: () => PSC_FAMILY.makoa, fixed: true, posts: [[390, 225, 0, 0, true]] },
-  { id: 'floor', role: 'surf shop assistant', seed: 0x5c903, lookFn: () => PSC_FAMILY.malia, posts: [[150, 72, -Math.PI/2, 9000, true], [192, 580, Math.PI/2, 8000, true], [66, 470, Math.PI, 7000, true]] },
+  { id: 'till', name: 'Leilani', role: 'surf shop keeper', seed: 0x5c901, lookFn: () => PSC_FAMILY.leilani, fixed: true, keys: true, posts: [[420, 396, Math.PI/2, 12000, true], [62, 230, Math.PI, 6000, true]] },
+  { id: 'shaper', name: 'Makoa', role: 'board shaper', seed: 0x5c902, lookFn: () => PSC_FAMILY.makoa, fixed: true, posts: [[390, 225, 0, 0, true]] },
+  { id: 'floor', name: 'Malia', role: 'surf shop assistant', seed: 0x5c903, lookFn: () => PSC_FAMILY.malia, posts: [[150, 72, -Math.PI/2, 9000, true], [192, 580, Math.PI/2, 8000, true], [66, 470, Math.PI, 7000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5c911, look: 'visitor', life: 'browse', only: PSC_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5c912, look: 'visitor', life: 'browse', only: PSC_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x5c913, look: 'visitor', life: 'browse', only: PSC_SHOW },
@@ -42779,10 +42798,10 @@ function gpDrawState(s, m, now, q){
     else if(s.id === 'bell') q.pose = { lift: [0.08, 0.1], bend: [0.2, 0.3], hold: H.case }; }
 }
 walkinStaff(GP_IN.name, [
-  { id: 'desk', role: 'hotel manager', seed: 0x96e01, lookFn: () => GP_FAMILY.evelyn, fixed: true, keys: true, posts: [[110, 80, Math.PI/2, 12000, true], [150, 48, -Math.PI/2, 6000, true]] },
-  { id: 'clerk', role: 'receptionist', seed: 0x96e02, lookFn: () => GP_FAMILY.rupert, posts: [[232, 80, Math.PI/2, 11000, true], [250, 48, -Math.PI/2, 6000, true]] },
-  { id: 'concierge', role: 'concierge', seed: 0x96e03, lookFn: () => GP_FAMILY.bernard, fixed: true, posts: [[710, 80, Math.PI/2, 12000, true], [746, 50, -Math.PI/2, 5000, true]] },
-  { id: 'bell', role: 'bellboy', seed: 0x96e04, lookFn: () => GP_FAMILY.freddie, posts: [[574, 506, Math.PI, 9000, true], [512, 44, -Math.PI/2, 6000, true], [700, 360, Math.PI/2, 6000], [330, 210, Math.PI/2, 5000]] },
+  { id: 'desk', name: 'Evelyn', role: 'hotel manager', seed: 0x96e01, lookFn: () => GP_FAMILY.evelyn, fixed: true, keys: true, posts: [[110, 80, Math.PI/2, 12000, true], [150, 48, -Math.PI/2, 6000, true]] },
+  { id: 'clerk', name: 'Rupert', role: 'receptionist', seed: 0x96e02, lookFn: () => GP_FAMILY.rupert, posts: [[232, 80, Math.PI/2, 11000, true], [250, 48, -Math.PI/2, 6000, true]] },
+  { id: 'concierge', name: 'Bernard', role: 'concierge', seed: 0x96e03, lookFn: () => GP_FAMILY.bernard, fixed: true, posts: [[710, 80, Math.PI/2, 12000, true], [746, 50, -Math.PI/2, 5000, true]] },
+  { id: 'bell', name: 'Freddie', role: 'bellboy', seed: 0x96e04, lookFn: () => GP_FAMILY.freddie, posts: [[574, 506, Math.PI, 9000, true], [512, 44, -Math.PI/2, 6000, true], [700, 360, Math.PI/2, 6000], [330, 210, Math.PI/2, 5000]] },
   { id: 'guest-1', role: 'guest', seed: 0x96e11, look: 'visitor', life: 'browse', only: GP_SHOW },
   { id: 'guest-2', role: 'guest', seed: 0x96e12, look: 'visitor', life: 'browse', only: GP_SHOW },
   { id: 'guest-3', role: 'guest', seed: 0x96e13, look: 'visitor', life: 'browse', only: GP_SHOW },
@@ -42885,10 +42904,10 @@ function gprDrawState(s, m, now, q){
   if(s.id === 'waiter' && m.moving) q.pose = { lift: [0.06, 0.95], bend: [0.2, 0.55], hold: PARTY_HOLD.tray, holdRaised: true };   // (holdRaised: the tray stays up on the raised hand)
 }
 walkinStaff(GPR_IN.name, [
-  { id: 'barman', role: 'barman', seed: 0xa7001, lookFn: () => GPR_FAMILY.dominic, fixed: true, posts: [[150, 82, Math.PI/2, 9000, true], [300, 82, Math.PI/2, 7000, true], [450, 82, Math.PI/2, 6000, true]] },
-  { id: 'waiter', role: 'waitress', seed: 0xa7002, lookFn: () => GPR_FAMILY.lucia, pace: 1.1,
+  { id: 'barman', name: 'Dominic', role: 'barman', seed: 0xa7001, lookFn: () => GPR_FAMILY.dominic, fixed: true, posts: [[150, 82, Math.PI/2, 9000, true], [300, 82, Math.PI/2, 7000, true], [450, 82, Math.PI/2, 6000, true]] },
+  { id: 'waiter', name: 'Lucia', role: 'waitress', seed: 0xa7002, lookFn: () => GPR_FAMILY.lucia, pace: 1.1,
     posts: [[664, 76, -Math.PI/2, 5000, true], [205, 300, Math.PI, 4500, true], [540, 196, -Math.PI/2, 3500, true], [455, 450, Math.PI, 4500, true], [685, 300, 0, 4000, true], [205, 450, Math.PI, 4000, true]] },
-].concat(GPR_DINERS.map(q => ({ id: q.id, role: q.bar ? 'guest' : 'diner', seed: q.seed, lookFn: () => partyLook(q.seed, q.kind),
+].concat(GPR_DINERS.map(q => ({ id: q.id, role: q.bar ? 'guest' : 'diner', guest: true, seed: q.seed, lookFn: () => partyLook(q.seed, q.kind),
   posts: [[q.a, q.b, q.th, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: GPR_IN.x0 + q.a, y: GPR_IN.y0 + q.b, th: q.th, moving: false }) }))));
 /* (kept: the dining doors' lane, from the doors to the sideboard -- no one stops in it) */
 walkinLife(GPR_IN.name, { keep: [[556, 636, 120, 560]], looks: [], pose: gprPose, drawState: gprDrawState });
@@ -43027,9 +43046,9 @@ function dcDrawState(s, m, now, q){
   if(m.moving && s.look === 'visitor' && m.buy && (m.paid || s._day !== 'leaving')){ const P = {}; dcCarry(P, m, dcHold(s)); q.pose = P; }   // (out of the door with what they paid for)
 }
 walkinStaff(DC_IN.name, [
-  { id: 'till', role: 'comic shop owner', seed: 0x2dc01, lookFn: () => DC_FAMILY.declan, fixed: true, keys: true, posts: [[62, 150, Math.PI/2, 9000, true], [108, 150, Math.PI/2, 6000, true]] },
-  { id: 'floor', role: 'shop assistant', seed: 0x2dc02, lookFn: () => DC_FAMILY.maeve, posts: [[380, 92, -Math.PI/2, 8000, true], [530, 92, -Math.PI/2, 7000, true], [724, 98, -Math.PI/2, 6000, true], [450, 334, -Math.PI/2, 9000, true], [96, 470, Math.PI, 6000, true]] },
-  { id: 'artist', role: 'comic artist', seed: 0x2dc03, lookFn: () => DC_FAMILY.seamus, fixed: true, sit: 35, posts: [[110, 648, -Math.PI/2, 0, true]] },
+  { id: 'till', name: 'Declan', role: 'comic shop owner', seed: 0x2dc01, lookFn: () => DC_FAMILY.declan, fixed: true, keys: true, posts: [[62, 150, Math.PI/2, 9000, true], [108, 150, Math.PI/2, 6000, true]] },
+  { id: 'floor', name: 'Maeve', role: 'shop assistant', seed: 0x2dc02, lookFn: () => DC_FAMILY.maeve, posts: [[380, 92, -Math.PI/2, 8000, true], [530, 92, -Math.PI/2, 7000, true], [724, 98, -Math.PI/2, 6000, true], [450, 334, -Math.PI/2, 9000, true], [96, 470, Math.PI, 6000, true]] },
+  { id: 'artist', name: 'Seamus', role: 'comic artist', seed: 0x2dc03, lookFn: () => DC_FAMILY.seamus, fixed: true, sit: 35, posts: [[110, 648, -Math.PI/2, 0, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x2dc11, look: 'visitor', life: 'browse', only: DC_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x2dc12, look: 'visitor', life: 'browse', only: DC_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x2dc13, look: 'visitor', life: 'browse', only: DC_SHOW },
@@ -43217,9 +43236,9 @@ function pzDrawState(s, m, now, q){
     else if(s.id === 'dough' && m.task === 2) q.pose = { lift: [0.28, 0.3], bend: [1.1, 1.2], hold: H.pie }; }
 }
 walkinStaff(PZ_IN.name, [
-  { id: 'till', role: 'cashier', seed: 0x2cf01, lookFn: () => PZ_FAMILY.rosa, fixed: true, keys: true, posts: [[326, 212, Math.PI/2, 10000, true]] },
-  { id: 'oven', role: 'pizzaiolo', seed: 0x2cf02, lookFn: () => PZ_FAMILY.enzo, posts: [[420, 182, -Math.PI/2, 14000, true], [569, 98, -Math.PI/2, 5000, true]] },
-  { id: 'dough', role: 'pizza maker', seed: 0x2cf03, lookFn: () => PZ_FAMILY.luca, posts: [[502, 214, Math.PI/2, 12000, true], [552, 214, Math.PI/2, 6000, true], [492, 532, Math.PI, 4000, true]] },
+  { id: 'till', name: 'Rosa', role: 'cashier', seed: 0x2cf01, lookFn: () => PZ_FAMILY.rosa, fixed: true, keys: true, posts: [[326, 212, Math.PI/2, 10000, true]] },
+  { id: 'oven', name: 'Enzo', role: 'pizzaiolo', seed: 0x2cf02, lookFn: () => PZ_FAMILY.enzo, posts: [[420, 182, -Math.PI/2, 14000, true], [569, 98, -Math.PI/2, 5000, true]] },
+  { id: 'dough', name: 'Luca', role: 'pizza maker', seed: 0x2cf03, lookFn: () => PZ_FAMILY.luca, posts: [[502, 214, Math.PI/2, 12000, true], [552, 214, Math.PI/2, 6000, true], [492, 532, Math.PI, 4000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x2cf11, look: 'visitor', life: 'browse', only: PZ_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x2cf12, look: 'visitor', life: 'browse', only: PZ_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x2cf13, look: 'visitor', life: 'browse', only: PZ_SHOW },
@@ -43371,9 +43390,9 @@ function pdcDrawState(s, m, now, q){
   if(m.moving && s.look === 'visitor'){ const P = {}; if(pdcCarry(P, m, s, now, pdcHold(s))) q.pose = P; }
 }
 walkinStaff(PDC_IN.name, [
-  { id: 'counter', role: 'dry cleaner', seed: 0x2dd01, lookFn: () => PDC_FAMILY.mai, keys: true, posts: [[96, 310, 0, 10000, true], [92, 200, Math.PI, 5000, true], [92, 440, Math.PI, 5000, true]] },
-  { id: 'press', role: 'presser', seed: 0x2dd02, lookFn: () => PDC_FAMILY.bao, posts: [[548, 222, Math.PI/2, 14000, true], [570, 132, -Math.PI/2, 6000, true], [764, 96, -Math.PI/2, 6000, true]] },
-  { id: 'tailor', role: 'seamstress', seed: 0x2dd03, lookFn: () => PDC_FAMILY.lan, fixed: true, sit: 35, posts: [[742, 306, Math.PI/2, 0, true]] },
+  { id: 'counter', name: 'Mai', role: 'dry cleaner', seed: 0x2dd01, lookFn: () => PDC_FAMILY.mai, keys: true, posts: [[96, 310, 0, 10000, true], [92, 200, Math.PI, 5000, true], [92, 440, Math.PI, 5000, true]] },
+  { id: 'press', name: 'Bao', role: 'presser', seed: 0x2dd02, lookFn: () => PDC_FAMILY.bao, posts: [[548, 222, Math.PI/2, 14000, true], [570, 132, -Math.PI/2, 6000, true], [764, 96, -Math.PI/2, 6000, true]] },
+  { id: 'tailor', name: 'Lan', role: 'seamstress', seed: 0x2dd03, lookFn: () => PDC_FAMILY.lan, fixed: true, sit: 35, posts: [[742, 306, Math.PI/2, 0, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x2dd11, look: 'visitor', life: 'browse', only: PDC_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x2dd12, look: 'visitor', life: 'browse', only: PDC_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x2dd13, look: 'visitor', life: 'browse', only: PDC_SHOW },
@@ -43533,9 +43552,9 @@ function swdDrawState(s, m, now, q){
   if(m.moving && s.look === 'visitor'){ const P = {}; if(swdCarry(P, m, s, swdHold(s)) && (m.paid || s._day !== 'leaving')) q.pose = P; }
 }
 walkinStaff(SWD_IN.name, [
-  { id: 'till', role: 'cashier', seed: 0x2de01, lookFn: () => SWD_FAMILY.ewa, keys: true, posts: [[588, 206, Math.PI/2, 12000, true], [500, 206, Math.PI/2, 5000, true]] },
-  { id: 'slicer', role: 'butcher', seed: 0x2de02, lookFn: () => SWD_FAMILY.marek, posts: [[124, 96, -Math.PI/2, 12000, true], [300, 206, Math.PI/2, 7000, true]] },
-  { id: 'sandwich', role: 'sandwich maker', seed: 0x2de03, lookFn: () => SWD_FAMILY.tomek, posts: [[352, 96, -Math.PI/2, 12000, true], [410, 206, Math.PI/2, 6000, true], [98, 520, Math.PI, 4000, true]] },
+  { id: 'till', name: 'Ewa', role: 'cashier', seed: 0x2de01, lookFn: () => SWD_FAMILY.ewa, keys: true, posts: [[588, 206, Math.PI/2, 12000, true], [500, 206, Math.PI/2, 5000, true]] },
+  { id: 'slicer', name: 'Marek', role: 'butcher', seed: 0x2de02, lookFn: () => SWD_FAMILY.marek, posts: [[124, 96, -Math.PI/2, 12000, true], [300, 206, Math.PI/2, 7000, true]] },
+  { id: 'sandwich', name: 'Tomek', role: 'sandwich maker', seed: 0x2de03, lookFn: () => SWD_FAMILY.tomek, posts: [[352, 96, -Math.PI/2, 12000, true], [410, 206, Math.PI/2, 6000, true], [98, 520, Math.PI, 4000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x2de11, look: 'visitor', life: 'browse', only: SWD_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x2de12, look: 'visitor', life: 'browse', only: SWD_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x2de13, look: 'visitor', life: 'browse', only: SWD_SHOW },
@@ -43659,9 +43678,9 @@ function swcDrawState(s, m, now, q){
     else if(s.id === 'junior'){ const P = {}; swcCarry(P, H, 'brief'); q.pose = P; } }
 }
 walkinStaff(SWC_IN.name, [
-  { id: 'clerk', role: 'senior clerk', seed: 0x3d001, lookFn: () => SWC_FAMILY.harriet, fixed: true, keys: true, posts: [[400, 276, Math.PI/2, 9000, true], [480, 276, Math.PI/2, 6000, true]] },
-  { id: 'head', role: 'head of chambers', seed: 0x3d002, lookFn: () => SWC_FAMILY.edmund, posts: [[640, 448, Math.PI/2, 12000, true], [300, 86, -Math.PI/2, 6000, true]] },
-  { id: 'junior', role: 'junior clerk', seed: 0x3d003, lookFn: () => SWC_FAMILY.owen, posts: [[80, 92, Math.PI, 8000, true], [200, 86, -Math.PI/2, 6000, true], [560, 276, Math.PI/2, 5000, true]] },
+  { id: 'clerk', name: 'Harriet', role: 'senior clerk', seed: 0x3d001, lookFn: () => SWC_FAMILY.harriet, fixed: true, keys: true, posts: [[400, 276, Math.PI/2, 9000, true], [480, 276, Math.PI/2, 6000, true]] },
+  { id: 'head', name: 'Edmund', role: 'head of chambers', seed: 0x3d002, lookFn: () => SWC_FAMILY.edmund, posts: [[640, 448, Math.PI/2, 12000, true], [300, 86, -Math.PI/2, 6000, true]] },
+  { id: 'junior', name: 'Owen', role: 'junior clerk', seed: 0x3d003, lookFn: () => SWC_FAMILY.owen, posts: [[80, 92, Math.PI, 8000, true], [200, 86, -Math.PI/2, 6000, true], [560, 276, Math.PI/2, 5000, true]] },
   /* (TWO visitors at most: a working office, not a shop -- the brief's rule for a civic place, the fire station's) */
   { id: 'client-1', role: 'client', seed: 0x3d011, look: 'visitor', life: 'browse', only: SWC_SHOW },
   { id: 'client-2', role: 'client', seed: 0x3d012, look: 'visitor', life: 'browse', only: SWC_SHOW },
@@ -43792,9 +43811,9 @@ function dwlDrawState(s, m, now, q){
     else if(s.id === 'porter'){ const P = {}; dwlCarry(P, H, 'parcel'); q.pose = P; } }
 }
 walkinStaff(DWL_IN.name, [
-  { id: 'manager', role: 'building manager', seed: 0x3e001, lookFn: () => DWL_FAMILY.nadia, fixed: true, keys: true, posts: [[440, 276, Math.PI/2, 9000, true], [540, 276, Math.PI/2, 6000, true]] },
-  { id: 'super', role: 'super', seed: 0x3e002, lookFn: () => DWL_FAMILY.gus, posts: [[390, 64, -Math.PI/2, 9000, true], [600, 56, -Math.PI/2, 7000, true], [80, 330, Math.PI, 8000, true]] },
-  { id: 'porter', role: 'parcels', seed: 0x3e003, lookFn: () => DWL_FAMILY.jojo, posts: [[680, 452, Math.PI/2, 7000, true], [185, 76, -Math.PI/2, 6000, true], [620, 276, Math.PI/2, 5000, true]] },
+  { id: 'manager', name: 'Nadia', role: 'building manager', seed: 0x3e001, lookFn: () => DWL_FAMILY.nadia, fixed: true, keys: true, posts: [[440, 276, Math.PI/2, 9000, true], [540, 276, Math.PI/2, 6000, true]] },
+  { id: 'super', name: 'Gus', role: 'super', seed: 0x3e002, lookFn: () => DWL_FAMILY.gus, posts: [[390, 64, -Math.PI/2, 9000, true], [600, 56, -Math.PI/2, 7000, true], [80, 330, Math.PI, 8000, true]] },
+  { id: 'porter', name: 'Jojo', role: 'parcels', seed: 0x3e003, lookFn: () => DWL_FAMILY.jojo, posts: [[680, 452, Math.PI/2, 7000, true], [185, 76, -Math.PI/2, 6000, true], [620, 276, Math.PI/2, 5000, true]] },
   /* (TWO visitors at most: a residents' lobby, mostly its own people -- the brief's rule for a working place) */
   { id: 'resident-1', role: 'resident', seed: 0x3e011, look: 'visitor', life: 'browse', only: DWL_SHOW },
   { id: 'resident-2', role: 'resident', seed: 0x3e012, look: 'visitor', life: 'browse', only: DWL_SHOW },
@@ -43923,9 +43942,9 @@ function sblDrawState(s, m, now, q){
     else if(s.id === 'shelver') q.pose = { lift: [0.12, 0.28], bend: [0.25, 1.2], hold: H.stack }; }
 }
 walkinStaff(SBL_IN.name, [
-  { id: 'librarian', role: 'head librarian', seed: 0x3f001, lookFn: () => SBL_FAMILY.margit, fixed: true, keys: true, posts: [[624, 274, Math.PI/2, 9000, true], [690, 274, Math.PI/2, 6000, true]] },
-  { id: 'shelver', role: 'library assistant', seed: 0x3f002, lookFn: () => SBL_FAMILY.anders, posts: [[240, 64, -Math.PI/2, 7000, true], [350, 64, -Math.PI/2, 6000, true], [66, 170, Math.PI, 6000, true], [66, 290, Math.PI, 5000, true], [272, 568, Math.PI, 5000, true]] },
-  { id: 'children', role: "children's librarian", seed: 0x3f003, lookFn: () => SBL_FAMILY.freya, posts: [[600, 74, -Math.PI/2, 6000, true], [722, 74, -Math.PI/2, 6000, true], [655, 126, Math.PI/2, 10000, true]] },
+  { id: 'librarian', name: 'Margit', role: 'head librarian', seed: 0x3f001, lookFn: () => SBL_FAMILY.margit, fixed: true, keys: true, posts: [[624, 274, Math.PI/2, 9000, true], [690, 274, Math.PI/2, 6000, true]] },
+  { id: 'shelver', name: 'Anders', role: 'library assistant', seed: 0x3f002, lookFn: () => SBL_FAMILY.anders, posts: [[240, 64, -Math.PI/2, 7000, true], [350, 64, -Math.PI/2, 6000, true], [66, 170, Math.PI, 6000, true], [66, 290, Math.PI, 5000, true], [272, 568, Math.PI, 5000, true]] },
+  { id: 'children', name: 'Freya', role: "children's librarian", seed: 0x3f003, lookFn: () => SBL_FAMILY.freya, posts: [[600, 74, -Math.PI/2, 6000, true], [722, 74, -Math.PI/2, 6000, true], [655, 126, Math.PI/2, 10000, true]] },
   /* (TWO visitors at most: a public library, mostly its own people -- the brief's rule for a civic place) */
   { id: 'reader-1', role: 'reader', seed: 0x3f011, look: 'visitor', life: 'browse', only: SBL_LOOKS },
   { id: 'reader-2', role: 'reader', seed: 0x3f012, look: 'visitor', life: 'browse', only: SBL_LOOKS },
@@ -44062,9 +44081,9 @@ function fpsDrawState(s, m, now, q){
       q.pose = P; } }
 }
 walkinStaff(FPS_IN.name, [
-  { id: 'sergeant', role: 'desk sergeant', seed: 0x3f101, lookFn: () => FPS_FAMILY.rosa, fixed: true, keys: true, posts: [[384, 120, 0, 9000, true], [384, 240, 0, 7000, true]] },
-  { id: 'constable', role: 'police constable', seed: 0x3f102, lookFn: () => FPS_FAMILY.mateo, posts: [[FPS_DESK.stand[0], FPS_DESK.stand[1], Math.PI/2, 16000, true], [110, 62, -Math.PI/2, 6000, true]] },
-  { id: 'pcso', role: 'community support officer', seed: 0x3f103, lookFn: () => FPS_FAMILY.lucia, posts: [[64, 250, Math.PI, 6000, true], [64, 350, Math.PI, 6000, true], [300, 62, -Math.PI/2, 7000, true]] },
+  { id: 'sergeant', name: 'Rosa', role: 'desk sergeant', seed: 0x3f101, lookFn: () => FPS_FAMILY.rosa, fixed: true, keys: true, posts: [[384, 120, 0, 9000, true], [384, 240, 0, 7000, true]] },
+  { id: 'constable', name: 'Mateo', role: 'police constable', seed: 0x3f102, lookFn: () => FPS_FAMILY.mateo, posts: [[FPS_DESK.stand[0], FPS_DESK.stand[1], Math.PI/2, 16000, true], [110, 62, -Math.PI/2, 6000, true]] },
+  { id: 'pcso', name: 'Lucia', role: 'community support officer', seed: 0x3f103, lookFn: () => FPS_FAMILY.lucia, posts: [[64, 250, Math.PI, 6000, true], [64, 350, Math.PI, 6000, true], [300, 62, -Math.PI/2, 7000, true]] },
   /* (TWO callers at most: a police station, mostly its own people -- the brief's rule for a civic place) */
   { id: 'caller-1', role: 'caller', seed: 0x3f111, look: 'visitor', life: 'browse', only: FPS_LOOKS },
   { id: 'caller-2', role: 'caller', seed: 0x3f112, look: 'visitor', life: 'browse', only: FPS_LOOKS },
@@ -44198,9 +44217,9 @@ function glDrawState(s, m, now, q){
   else if(s.id === 'yard') q.pose = Object.assign({ hold: H.big }, GL_CARRY);
 }
 walkinStaff(GL_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x6a101, lookFn: () => GL_FAMILY.bridget, fixed: true, keys: true, posts: [[262, 82, Math.PI/2, 9000, true], [176, 82, Math.PI/2, 6000, true]] },
-  { id: 'loft', role: 'pigeon fancier', seed: 0x6a102, lookFn: () => GL_FAMILY.walter, posts: [[214, 286, Math.PI/2, 8000, true], [670, 296, 0, 7000, true], [78, 600, Math.PI, 7000, true]] },
-  { id: 'yard', role: 'yard hand', seed: 0x6a103, lookFn: () => GL_FAMILY.ned, posts: [[640, 168, -Math.PI/2, 7000, true], [64, 84, -Math.PI/2, 6000, true]] },
+  { id: 'counter', name: 'Bridget', role: 'shopkeeper', seed: 0x6a101, lookFn: () => GL_FAMILY.bridget, fixed: true, keys: true, posts: [[262, 82, Math.PI/2, 9000, true], [176, 82, Math.PI/2, 6000, true]] },
+  { id: 'loft', name: 'Walter', role: 'pigeon fancier', seed: 0x6a102, lookFn: () => GL_FAMILY.walter, posts: [[214, 286, Math.PI/2, 8000, true], [670, 296, 0, 7000, true], [78, 600, Math.PI, 7000, true]] },
+  { id: 'yard', name: 'Ned', role: 'yard hand', seed: 0x6a103, lookFn: () => GL_FAMILY.ned, posts: [[640, 168, -Math.PI/2, 7000, true], [64, 84, -Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x6a111, look: 'visitor', life: 'browse', only: GL_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x6a112, look: 'visitor', life: 'browse', only: GL_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x6a113, look: 'visitor', life: 'browse', only: GL_SHOW },
@@ -44334,12 +44353,12 @@ function sbdDrawState(s, m, now, q){
 }
 /* (the class's places: the west barre their home, the north barre and the centre the teacher's exercises -- posts [a, b, facing, ms, work]) */
 const SBD_WB = [[44, 236], [44, 326], [44, 416], [44, 506]], SBD_NB = [[150, 46], [256, 46], [362, 46], [468, 46]], SBD_CT = [[170, 290], [290, 290], [230, 410], [350, 410]];
-const sbdPupil = (i, who, seed) => ({ id: 'pupil-' + (i + 1), role: 'dance pupil', seed, lookFn: () => SBD_FAMILY[who], pace: 0.9,
+const sbdPupil = (i, who, seed) => ({ id: 'pupil-' + (i + 1), role: 'dance pupil', guest: true, seed, lookFn: () => SBD_FAMILY[who], pace: 0.9,
   posts: [[SBD_WB[i][0], SBD_WB[i][1], Math.PI/2, 9000, true], [SBD_NB[i][0], SBD_NB[i][1], 0, 9000, true], [SBD_CT[i][0], SBD_CT[i][1], Math.PI/2, 9000, true]] });
 walkinStaff(SBD_IN.name, [
-  { id: 'desk', role: 'receptionist', seed: 0x5d101, lookFn: () => SBD_FAMILY.mia, fixed: true, keys: true, posts: [[612, 158, Math.PI/2, 9000, true]] },
-  { id: 'teacher', role: 'dance teacher', seed: 0x5d102, lookFn: () => SBD_FAMILY.ilona, posts: [[470, 300, Math.PI, 10000, true], [300, 150, Math.PI/2, 7000, true], [150, 600, -Math.PI/4, 7000, true]] },
-  { id: 'piano', role: 'accompanist', seed: 0x5d103, lookFn: () => SBD_FAMILY.laszlo, fixed: true, sit: 47, posts: [[86, 94, Math.PI, 0, true]] },
+  { id: 'desk', name: 'Mia', role: 'receptionist', seed: 0x5d101, lookFn: () => SBD_FAMILY.mia, fixed: true, keys: true, posts: [[612, 158, Math.PI/2, 9000, true]] },
+  { id: 'teacher', name: 'Ilona', role: 'dance teacher', seed: 0x5d102, lookFn: () => SBD_FAMILY.ilona, posts: [[470, 300, Math.PI, 10000, true], [300, 150, Math.PI/2, 7000, true], [150, 600, -Math.PI/4, 7000, true]] },
+  { id: 'piano', name: 'Laszlo', role: 'accompanist', seed: 0x5d103, lookFn: () => SBD_FAMILY.laszlo, fixed: true, sit: 47, posts: [[86, 94, Math.PI, 0, true]] },
   sbdPupil(0, 'june', 0x5d104), sbdPupil(1, 'priya', 0x5d105), sbdPupil(2, 'theo', 0x5d106), sbdPupil(3, 'rosa', 0x5d107),
   { id: 'parent-1', role: 'parent', seed: 0x5d111, look: 'visitor', life: 'browse', only: SBD_SHOW },
   { id: 'parent-2', role: 'parent', seed: 0x5d112, look: 'visitor', life: 'browse', only: SBD_SHOW },
@@ -44484,9 +44503,9 @@ function kiDrawState(s, m, now, q){
   if(m.moving && s.look === 'visitor' && m.paid) q.pose = { lift: [0.1, 0.12], bend: [0.2, 0.3], hold: kiHold(s).bag };
 }
 walkinStaff(KI_IN.name, [
-  { id: 'desk', role: 'receptionist', seed: 0x41e01, lookFn: () => KI_FAMILY.rae, fixed: true, keys: true, posts: [[370, 440, Math.PI/2, 9000, true]] },
-  { id: 'nell', role: 'tattoo artist', seed: 0x41e02, lookFn: () => KI_FAMILY.nell, fixed: true, sit: 44, posts: [[92, 158, 0, 0, true]] },
-  { id: 'finn', role: 'tattoo artist', seed: 0x41e03, lookFn: () => KI_FAMILY.finn, posts: [[96, 420, 0, 16000, true], [356, 70, -Math.PI/2, 7000, true], [76, 286, Math.PI, 6000, true]] },
+  { id: 'desk', name: 'Rae', role: 'receptionist', seed: 0x41e01, lookFn: () => KI_FAMILY.rae, fixed: true, keys: true, posts: [[370, 440, Math.PI/2, 9000, true]] },
+  { id: 'nell', name: 'Nell', role: 'tattoo artist', seed: 0x41e02, lookFn: () => KI_FAMILY.nell, fixed: true, sit: 44, posts: [[92, 158, 0, 0, true]] },
+  { id: 'finn', name: 'Finn', role: 'tattoo artist', seed: 0x41e03, lookFn: () => KI_FAMILY.finn, posts: [[96, 420, 0, 16000, true], [356, 70, -Math.PI/2, 7000, true], [76, 286, Math.PI, 6000, true]] },
   { id: 'client-1', role: 'client', seed: 0x41e11, look: 'visitor', life: 'browse', only: KI_SHOW },
   { id: 'client-2', role: 'client', seed: 0x41e12, look: 'visitor', life: 'browse', only: KI_SHOW },
 ]);
@@ -44615,9 +44634,9 @@ function smDrawState(s, m, now, q){
   if(s.look === 'visitor'){ if(m.got && m.item && (m.paid || s._day !== 'leaving')) q.pose = Object.assign({ hold: H[m.item] }, SM_CARRY); }
 }
 walkinStaff(SM_IN.name, [
-  { id: 'counter', role: 'shopkeeper', seed: 0x5c301, lookFn: () => SM_FAMILY.maggie, fixed: true, keys: true, posts: [[390, 528, Math.PI/2, 9000, true]] },
-  { id: 'bench', role: 'modeller', seed: 0x5c302, lookFn: () => SM_FAMILY.arthur, fixed: true, sit: 44, posts: [[560, 506, Math.PI/2, 0, true]] },
-  { id: 'trains', role: 'shop assistant', seed: 0x5c303, lookFn: () => SM_FAMILY.theo, posts: [[316, 160, Math.PI/2, 12000, true], [84, 250, Math.PI, 7000, true], [372, 70, -Math.PI/2, 6000, true]] },
+  { id: 'counter', name: 'Maggie', role: 'shopkeeper', seed: 0x5c301, lookFn: () => SM_FAMILY.maggie, fixed: true, keys: true, posts: [[390, 528, Math.PI/2, 9000, true]] },
+  { id: 'bench', name: 'Arthur', role: 'modeller', seed: 0x5c302, lookFn: () => SM_FAMILY.arthur, fixed: true, sit: 44, posts: [[560, 506, Math.PI/2, 0, true]] },
+  { id: 'trains', name: 'Theo', role: 'shop assistant', seed: 0x5c303, lookFn: () => SM_FAMILY.theo, posts: [[316, 160, Math.PI/2, 12000, true], [84, 250, Math.PI, 7000, true], [372, 70, -Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5c311, look: 'visitor', life: 'browse', only: SM_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5c312, look: 'visitor', life: 'browse', only: SM_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x5c313, look: 'visitor', life: 'browse', only: SM_SHOW },
@@ -44767,9 +44786,9 @@ function sbsDrawState(s, m, now, q){
   if(s.look === 'visitor'){ if(m.got && m.item && (m.paid || s._day !== 'leaving')) q.pose = Object.assign({ hold: H[m.item] }, sbsCarry(m.item)); }
 }
 walkinStaff(SBS_IN.name, [
-  { id: 'counter', role: 'stationer', seed: 0x5b501, lookFn: () => SBS_FAMILY.priya, fixed: true, keys: true, posts: [[470, 112, Math.PI/2, 9000, true]] },
-  { id: 'print', role: 'printer', seed: 0x5b502, lookFn: () => SBS_FAMILY.ravi, fixed: true, posts: [[268, 570, Math.PI/2, 0, true]] },
-  { id: 'stock', role: 'shop assistant', seed: 0x5b503, lookFn: () => SBS_FAMILY.asha, posts: [[240, 76, -Math.PI/2, 12000, true], [84, 140, Math.PI, 7000, true], [520, 276, Math.PI/2, 6000, true]] },
+  { id: 'counter', name: 'Priya', role: 'stationer', seed: 0x5b501, lookFn: () => SBS_FAMILY.priya, fixed: true, keys: true, posts: [[470, 112, Math.PI/2, 9000, true]] },
+  { id: 'print', name: 'Ravi', role: 'printer', seed: 0x5b502, lookFn: () => SBS_FAMILY.ravi, fixed: true, posts: [[268, 570, Math.PI/2, 0, true]] },
+  { id: 'stock', name: 'Asha', role: 'shop assistant', seed: 0x5b503, lookFn: () => SBS_FAMILY.asha, posts: [[240, 76, -Math.PI/2, 12000, true], [84, 140, Math.PI, 7000, true], [520, 276, Math.PI/2, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x5b511, look: 'visitor', life: 'browse', only: SBS_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x5b512, look: 'visitor', life: 'browse', only: SBS_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x5b513, look: 'visitor', life: 'browse', only: SBS_SHOW },
@@ -44932,9 +44951,9 @@ function lgtDrawState(s, m, now, q){
   if(s.look === 'visitor'){ if(m.got && m.item && (m.paid || s._day !== 'leaving')) q.pose = Object.assign({ hold: H[m.item] }, lgtCarry(m.item)); }
 }
 walkinStaff(LGT_IN.name, [
-  { id: 'till', role: 'shopkeeper', seed: 0x1a701, lookFn: () => LGT_FAMILY.maureen, fixed: true, keys: true, posts: [[690, 166, Math.PI/2, 9000, true]] },
-  { id: 'sort', role: 'sorter', seed: 0x1a702, lookFn: () => LGT_FAMILY.des, fixed: true, posts: [[170, 588, Math.PI/2, 0, true]] },
-  { id: 'rails', role: 'shop assistant', seed: 0x1a703, lookFn: () => LGT_FAMILY.jade, posts: [[180, 74, -Math.PI/2, 12000, true], [190, 284, -Math.PI/2, 8000, true], [72, 110, Math.PI, 6000, true], [742, 300, 0, 6000, true]] },
+  { id: 'till', name: 'Maureen', role: 'shopkeeper', seed: 0x1a701, lookFn: () => LGT_FAMILY.maureen, fixed: true, keys: true, posts: [[690, 166, Math.PI/2, 9000, true]] },
+  { id: 'sort', name: 'Des', role: 'sorter', seed: 0x1a702, lookFn: () => LGT_FAMILY.des, fixed: true, posts: [[170, 588, Math.PI/2, 0, true]] },
+  { id: 'rails', name: 'Jade', role: 'shop assistant', seed: 0x1a703, lookFn: () => LGT_FAMILY.jade, posts: [[180, 74, -Math.PI/2, 12000, true], [190, 284, -Math.PI/2, 8000, true], [72, 110, Math.PI, 6000, true], [742, 300, 0, 6000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x1a711, look: 'visitor', life: 'browse', only: LGT_SHOW },
   { id: 'customer-2', role: 'customer', seed: 0x1a712, look: 'visitor', life: 'browse', only: LGT_SHOW },
   { id: 'customer-3', role: 'customer', seed: 0x1a713, look: 'visitor', life: 'browse', only: LGT_SHOW },
@@ -45127,12 +45146,12 @@ function syDrawState(s, m, now, q){
 /* (the class's mats: two rows of four along the floor, the two rows staggered -- each stands at the north end of their mat facing the front,
    so lying back they lie along it) */
 const SY_MAT_A = [300, 420, 540, 660], SY_MAT_B = [[96, 232], [252, 388]];
-const syStudent = (i, who, a, row, seed) => ({ id: 'student-' + (i + 1), role: 'yoga student', seed, lookFn: () => SY_FAMILY[who], fixed: true,
+const syStudent = (i, who, a, row, seed) => ({ id: 'student-' + (i + 1), role: 'yoga student', guest: true, seed, lookFn: () => SY_FAMILY[who], fixed: true,
   posts: [[a, SY_MAT_B[row][0] + 10, -Math.PI/2, 0, true]] });
 walkinStaff(SY_IN.name, [
-  { id: 'desk', role: 'receptionist', seed: 0x5f101, lookFn: () => SY_FAMILY.noelani, fixed: true, keys: true, posts: [[66, 205, 0, 9000, true]] },
-  { id: 'teacher', role: 'yoga teacher', seed: 0x5f102, lookFn: () => SY_FAMILY.leilani, fixed: true, posts: [[480, 58, Math.PI/2, 0, true]] },
-  { id: 'props', role: 'studio assistant', seed: 0x5f103, lookFn: () => SY_FAMILY.kai, posts: [[210, 74, -Math.PI/2, 9000, true], [680, 616, Math.PI/2, 9000, true], [320, 662, -Math.PI/2, 7000, true]] },
+  { id: 'desk', name: 'Noelani', role: 'receptionist', seed: 0x5f101, lookFn: () => SY_FAMILY.noelani, fixed: true, keys: true, posts: [[66, 205, 0, 9000, true]] },
+  { id: 'teacher', name: 'Leilani', role: 'yoga teacher', seed: 0x5f102, lookFn: () => SY_FAMILY.leilani, fixed: true, posts: [[480, 58, Math.PI/2, 0, true]] },
+  { id: 'props', name: 'Kai', role: 'studio assistant', seed: 0x5f103, lookFn: () => SY_FAMILY.kai, posts: [[210, 74, -Math.PI/2, 9000, true], [680, 616, Math.PI/2, 9000, true], [320, 662, -Math.PI/2, 7000, true]] },
   syStudent(0, 'grace', SY_MAT_A[0], 0, 0x5f104), syStudent(1, 'tomas', SY_MAT_A[2], 0, 0x5f105), syStudent(2, 'amara', SY_MAT_A[1], 1, 0x5f106), syStudent(3, 'wen', SY_MAT_A[3], 1, 0x5f107),
   { id: 'visitor-1', role: 'visitor', seed: 0x5f111, look: 'visitor', life: 'browse', only: SY_SHOW },
   { id: 'visitor-2', role: 'visitor', seed: 0x5f112, look: 'visitor', life: 'browse', only: SY_SHOW },
@@ -45211,11 +45230,11 @@ function bpePose(s, m, now, P){
     P.lift = [0.2, 0.9 + 0.12*w]; P.bend = [0.3, 0.4]; P.headTilt = -0.05; P.headTurn = 0; }
 }
 walkinStaff(BPE_IN.name, [
-  { id: 'vittoria', role: 'resident (Vittoria Brenta)', seed: 997794, keys: true, lookFn: () => BPE_FAMILY.vittoria, away: bpeVittoriaOut,
+  { id: 'vittoria', name: 'Vittoria', role: 'resident (Vittoria Brenta)', seed: 997794, keys: true, lookFn: () => BPE_FAMILY.vittoria, away: bpeVittoriaOut,
     posts: [[470, 1240, Math.PI/2, 12000, true], [92, 1072, Math.PI, 7000, false]] },
-  { id: 'butler', role: 'butler', seed: 0xb9e01, lookFn: () => BPE_FAMILY.alfredo,
+  { id: 'butler', name: 'Alfredo', role: 'butler', seed: 0xb9e01, lookFn: () => BPE_FAMILY.alfredo,
     posts: [[598, 628, Math.PI/2, 10000, false], [74, 250, Math.PI, 8000, true]] },
-  { id: 'housekeeper', role: 'housekeeper', seed: 0xb9e02, lookFn: () => BPE_FAMILY.rosa,
+  { id: 'housekeeper', name: 'Rosa', role: 'housekeeper', seed: 0xb9e02, lookFn: () => BPE_FAMILY.rosa,
     posts: [[280, 84, Math.PI/2, 9000, true], [76, 1350, Math.PI, 7000, true]] },
 ]);
 /* (kept: the door's lane, door to the French doors on the back wall) */
@@ -45269,9 +45288,9 @@ const CORAL_BARISTA_UNIFORM = { shirt: { c:0xf4efe4, dk:0xd8d1c3 }, pants: { c:0
 const MARINA_DELI_UNIFORM = { shirt: { c:0xf6f7f4, dk:0xd8dad4 }, pants: { c:0x3a3e46, dk:0x2a2d33 }, shoe: { c:0x2a2c30, dk:0x1a1c20 },
   vest: { c:0x3f6b4a, dk:0x2f5238 }, shoeKind: 'sneaker' };                                // whites under the deli's green apron
 walkinStaff('Coral Cafe Interior', [
-  { id: 'barista', role: 'barista', seed: 0xc0a101, U: CORAL_BARISTA_UNIFORM, fixed: true, keys: true,
+  { id: 'barista', name: 'Chloe', role: 'barista', seed: 0xc0a101, U: CORAL_BARISTA_UNIFORM, fixed: true, keys: true,
     posts: [[600, 272, Math.PI/2, 9000, true], [720, 272, Math.PI/2, 6000, true], [660, 64, -Math.PI/2, 4000, true]] },
-  { id: 'roaster', role: 'roaster', seed: 0xc0a112, U: CORAL_BARISTA_UNIFORM,
+  { id: 'roaster', name: 'Inga', role: 'roaster', seed: 0xc0a112, U: CORAL_BARISTA_UNIFORM,
     posts: [[180, 120, Math.PI, 8000, true], [250, 60, -Math.PI/2, 5000, true]] },
   { id: 'guest-1', role: 'customer', seed: 0xc0a123, look: 'visitor', life: 'browse' },
   { id: 'guest-2', role: 'customer', seed: 0xc0a134, look: 'visitor', life: 'browse' },
@@ -45283,9 +45302,9 @@ walkinLife('Coral Cafe Interior', { keep: [[370, 476, 0, 810]], looks: [
   { id: 'menu', spots: [[640, 190, -Math.PI/2]] },
 ] });
 walkinStaff('Marina Deli Interior', [
-  { id: 'clerk', role: 'deli clerk', seed: 0xde1101, U: MARINA_DELI_UNIFORM, fixed: true, keys: true,
+  { id: 'clerk', name: 'Vito', role: 'deli clerk', seed: 0xde1101, U: MARINA_DELI_UNIFORM, fixed: true, keys: true,
     posts: [[600, 268, Math.PI/2, 9000, true], [720, 268, Math.PI/2, 6000, true], [660, 66, -Math.PI/2, 4000, true]] },
-  { id: 'cashier', role: 'cashier', seed: 0xde1112, U: MARINA_DELI_UNIFORM, fixed: true,
+  { id: 'cashier', name: 'Benny', role: 'cashier', seed: 0xde1112, U: MARINA_DELI_UNIFORM, fixed: true,
     posts: [[560, 506, Math.PI/2, 9000, true]] },
   { id: 'shopper-1', role: 'shopper', seed: 0xde1123, look: 'visitor', life: 'browse' },
   { id: 'shopper-2', role: 'shopper', seed: 0xde1134, look: 'visitor', life: 'browse' },
@@ -45304,13 +45323,13 @@ const PALMLINE_DESK_UNIFORM = { shirt: { c:0xf4f2ec, dk:0xd6d3ca }, pants: { c:0
 const PALMLINE_COURIER_UNIFORM = { shirt: { c:0xd9822b, dk:0xb36a22 }, pants: { c:0x3a3e46, dk:0x2a2d33 }, shoe: { c:0x2a2c30, dk:0x1a1c20 },
   cap: { c:0x2a2c30, dk:0x1a1c20, top:0x3a3e46, badge:0xd9822b }, shoeKind: 'sneaker' };   // a courier's orange polo and a dark cap
 walkinStaff('Palmline Tower Lobby', [
-  { id: 'reception', role: 'receptionist', seed: 0x9a1e01, U: PALMLINE_DESK_UNIFORM, fixed: true,
+  { id: 'reception', name: 'Adrian', role: 'receptionist', seed: 0x9a1e01, U: PALMLINE_DESK_UNIFORM, fixed: true,
     posts: [[200, 306, Math.PI/2, 9000, true], [158, 306, Math.PI/2, 5000, true], [244, 304, Math.PI/2, 4000, true]] },
-  { id: 'guard', role: 'lobby security', seed: 0x9a1e12, U: SECURITY_UNIFORM, keys: true,
+  { id: 'guard', name: 'Lionel', role: 'lobby security', seed: 0x9a1e12, U: SECURITY_UNIFORM, keys: true,
     posts: [[200, 560, Math.PI/2, 9000, true], [166, 560, Math.PI/2, 5000, true], [150, 735, Math.PI/2, 4000, false]] },
   { id: 'tenant-1', role: 'tenant', seed: 0x9a1e23, look: 'visitor', life: 'browse' },
   { id: 'tenant-2', role: 'tenant', seed: 0x9a1e34, look: 'visitor', life: 'browse' },
-  { id: 'courier', role: 'courier', seed: 0x9a1e45, U: PALMLINE_COURIER_UNIFORM, life: 'browse' },
+  { id: 'courier', role: 'courier', guest: true, seed: 0x9a1e45, U: PALMLINE_COURIER_UNIFORM, life: 'browse' },
 ]);
 /* ==================== PALMLINE TOWER'S FLOORS AND LIFTS (pt3, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Floors') ====================
    The tower over the podium is one pocket of many floors (the walk-in kit's floors: pocketFloorNow, pocketSetFloor, pk.z, pk.cut): 1-10 flats,
@@ -45559,7 +45578,11 @@ const SCHOOL_ART_UNIFORM = { shirt: { c:0xf2eadf, dk:0xd6cdbf }, pants: { c:0x4a
   const R = TPE_IN.R, PB = TPE_IN.PB, H2 = Math.PI/2;
   const staff = [];
   const kid = (id, seed, posts, o) => staff.push(Object.assign({ id, role: 'pupil', seed: Math.imul(seed ^ 0x2f6c, 0x9e3779b1) >>> 0, look: 'kid', posts }, o || null));   // (a seed spread over the palette: the roster's looks go by it)
-  const grown = (id, role, seed, U, posts, o) => staff.push(Object.assign({ id, role, seed, U, posts }, o || null));
+  /* (every grown-up of the school has a name, as every walk-in's worker -- WALKIN_NAMES) */
+  const NAME = { 'teacher-A': 'Paul', 'teacher-B': 'Andre', librarian: 'Felix', duty: 'Gareth', 'cook-1': 'Bev', 'cook-2': 'Shirley', server: 'Pam',
+    secretary: 'Carol', principal: 'Victor', nurse: 'Joy', 'pe-teacher': 'Kelly', 'art-teacher': 'Jonah', janitor: 'Gwen', drama: 'Oscar',
+    'lab-teacher': 'Raj', 'music-teacher': 'Lorna', 'teacher-C': 'Sarah', 'teacher-D': 'Megan', gardener: 'Clem', 'science-teacher': 'Bruce' };
+  const grown = (id, role, seed, U, posts, o) => staff.push(Object.assign({ id, name: NAME[id], role, seed, U, posts }, o || null));
   /* THE CLASSROOMS: a teacher at the whiteboard (their desk, the rows between), a pupil to a desk but two empty ones */
   [['A', R.classA, SCHOOL_TEACHER_UNIFORM, 0x5c01], ['B', R.classB, SCHOOL_TEACHER2_UNIFORM, 0x5c02]].forEach(([k, r, U, sd]) => {
     const c = (r.a0 + r.a1)/2, aisle = (r.doors[0][0] + r.doors[0][1])/2;
@@ -45740,11 +45763,11 @@ function motelShiftNow(){
   return S.v;
 }
 walkinStaff('Sun Deck Motor Lodge Office', [
-  { id: 'clerk', role: 'motel desk clerk', seed: MOTOR_LODGE.look.clerk, U: MOTEL_DESK_UNIFORM, fixed: true, keys: true,
+  { id: 'clerk', name: 'Darlene', role: 'motel desk clerk', seed: MOTOR_LODGE.look.clerk, U: MOTEL_DESK_UNIFORM, fixed: true, keys: true,
     posts: [[328, 76, 2.2, 7000, true], [366, 40, -Math.PI/2, 3600, true], [306, 92, 2.0, 4200, true]],
     away: () => motelShiftNow() !== 'day' || (typeof GETAWAY !== 'undefined' && !!GETAWAY.clerk),
     awayAt: now => (typeof gwClerkAt === 'function' ? gwClerkAt(now) : null) },
-  { id: 'night-manager', role: 'motel night manager', seed: MOTOR_LODGE.look.night, U: MOTEL_DESK_UNIFORM, fixed: true,
+  { id: 'night-manager', name: 'Earl', role: 'motel night manager', seed: MOTOR_LODGE.look.night, U: MOTEL_DESK_UNIFORM, fixed: true,
     posts: [[160, 40, Math.PI/2, 9000, true], [150, 46, 1.2, 5000, true]],
     away: () => motelShiftNow() !== 'night' },
 ]);
@@ -45881,17 +45904,17 @@ const KTDE_ENG_UNIFORM = { shirt: { c:0x5a6a7a, dk:0x46535f }, pants: { c:0x2b2d
 const KTDE_NEWS_UNIFORM = { shirt: { c:0xf4f1e8, dk:0xd8d3c4 }, pants: { c:0x2b2d33, dk:0x1e2024 }, shoe: { c:0x2a2018, dk:0x1a140e },
   vest: { c:0x24405e, dk:0x1a2f45 }, shoeKind: 'dress' };                                    // a navy blazer
 walkinStaff('KTDE 98.1 The Tide Studios', [
-  { id: 'receptionist', role: 'station receptionist', seed: KTDE.look.recep, U: KTDE_FRONT_UNIFORM, fixed: true,
+  { id: 'receptionist', name: 'Tina', role: 'station receptionist', seed: KTDE.look.recep, U: KTDE_FRONT_UNIFORM, fixed: true,
     posts: [[210, 1195, Math.PI/2, 9000, true], [180, 1200, 1.9, 4000, true]],
     away: () => typeof RL !== 'undefined' && !!RL.recep, awayAt: now => (typeof rlRecepAt === 'function' ? rlRecepAt(now) : null) },
-  { id: 'dj', role: 'on-air DJ', seed: KTDE.look.dj, U: KTDE_DJ_UNIFORM, fixed: true,
+  { id: 'dj', name: 'Roxy', role: 'on-air DJ', seed: KTDE.look.dj, U: KTDE_DJ_UNIFORM, fixed: true,
     posts: [[940, 1405, Math.PI/2, 9000, true], [905, 1408, 1.75, 5000, true]],
     away: () => typeof RL !== 'undefined' && !!RL.dj, awayAt: now => (typeof rlDjAt === 'function' ? rlDjAt(now) : null) },
-  { id: 'producer', role: 'station producer', seed: KTDE.look.prod, U: KTDE_PROD_UNIFORM,
+  { id: 'producer', name: 'Gail', role: 'station producer', seed: KTDE.look.prod, U: KTDE_PROD_UNIFORM,
     posts: [[1170, 1070, Math.PI/2, 8000, true], [860, 1075, -Math.PI/2, 6000, true], [940, 1075, -Math.PI/2, 4000, true]] },
-  { id: 'engineer', role: 'station engineer', seed: 0x9e4e1, U: KTDE_ENG_UNIFORM, fixed: true,
+  { id: 'engineer', name: 'Noor', role: 'station engineer', seed: 0x9e4e1, U: KTDE_ENG_UNIFORM, fixed: true,
     posts: [[750, 310, Math.PI/2, 9000, true], [700, 312, 1.8, 5000, true]] },
-  { id: 'newsreader', role: 'newsreader', seed: 0x9e5f2, U: KTDE_NEWS_UNIFORM, fixed: true,
+  { id: 'newsreader', name: 'Clive', role: 'newsreader', seed: 0x9e5f2, U: KTDE_NEWS_UNIFORM, fixed: true,
     posts: [[1140, 210, Math.PI/2, 9000, true], [1170, 212, 1.3, 5000, true]] },
 ]);
 walkinLife('KTDE 98.1 The Tide Studios', { keep: [[495, 575, 1300, 1516], [680, 730, 1030, 1170], [540, 680, 960, 1040]], looks: [] });
@@ -45986,10 +46009,10 @@ const KW_MECH_UNIFORM = { shirt: { c:0x3d5a7a, dk:0x2b4259 }, pants: { c:0x3d5a7
 const KW_CLUB_UNIFORM = { shirt: { c:0x2c6a4f, dk:0x1f4d39 }, pants: { c:0xc9b48a, dk:0xa8946c }, shoe: { c:0x2a2018, dk:0x1a140e },
   shoeKind: 'sneaker' };                                                                               // the club's green polo, khakis
 walkinStaff(KW_IN.name, [
-  { id: 'mechanic', role: 'kart club mechanic', seed: 0x4b01, U: KW_MECH_UNIFORM, keys: true,
+  { id: 'mechanic', name: 'Rocco', role: 'kart club mechanic', seed: 0x4b01, U: KW_MECH_UNIFORM, keys: true,
     posts: [[96, 160, Math.PI, 9000, true], [200, 66, -Math.PI/2, 3800, true], [320, 510, Math.PI/2, 5200, true]],
     away: () => kwMechAway(), awayAt: now => kwMechAt(now) },
-  { id: 'clerk', role: 'kart club parts clerk', seed: 0x4b02, U: KW_CLUB_UNIFORM, fixed: true,
+  { id: 'clerk', name: 'Dale', role: 'kart club parts clerk', seed: 0x4b02, U: KW_CLUB_UNIFORM, fixed: true,
     posts: [[470, 96, Math.PI/2, 7000, true], [422, 94, Math.PI*0.62, 3200, true]] },
   { id: 'kid-a', role: 'kart club kid', seed: 0x4b05, look: 'kid', posts: [[224, 618, 0, 9000, true], [226, 572, 0.45, 3200, true]] },
   { id: 'kid-b', role: 'kart club kid', seed: 0x4b06, look: 'kid', with: 'kid-a', posts: [[416, 646, Math.PI, 0, true]] },
@@ -46038,7 +46061,7 @@ POCKETS.push({ name: BBR.name, from: 'Brew & Bolt', x0: BBR.x0, y0: BBR.y0, w: B
 const GIDEON_UNIFORM = { shirt: { c:0x6b4a32, dk:0x4f3624 }, pants: { c:0x2a2e34, dk:0x1c1f23 }, shoe: { c:0x1c1f23, dk:0x101214 },
   vest: { c:0xd9892b, dk:0xb06f20 }, shoeKind: 'dress' };
 walkinStaff(BB_IN.name, [
-  { id: 'gideon', role: 'owner (a humanoid robot)', seed: 0x61de0, U: GIDEON_UNIFORM, keys: true, pace: 0.85,
+  { id: 'gideon', name: 'Gideon', role: 'owner (a humanoid robot)', seed: 0x61de0, U: GIDEON_UNIFORM, keys: true, pace: 0.85,
     /* (THE COUNTER, 2026-11-06: home behind it at the till, a hand on the machine now and then, back to his dock and the roaster) */
     away: () => (typeof MS !== "undefined" && (MS.stage !== 'idle' || !!MS.gid)) || (typeof fleetCur === "function" && fleetCur() === 'humanoid'), awayAt: () => ({ x: -90000, y: -90000, th: 0 }),   // (MINDING THE SHOP has him: out in the street, or he is the player)
     posts: [[522, 340, 0, 16000, true], [522, 120, 0, 9000, true], [522, 230, 0, 7000, true], [124, 266, Math.PI/2, 8000, true], [90, 150, -Math.PI/2, 9000, true]],
@@ -46129,10 +46152,10 @@ POCKETS.push({ name: MUS_IN.name, from: 'Tidewater Museum', x0: MUS_IN.x0, y0: M
    their gallery, the visitors going round the exhibits, two of them together; every look point off the door's lane,
    a 660..800 from the door to the back wall) */
 walkinStaff(MUS_IN.name, [
-  { id: 'desk', role: 'front desk', seed: 0x3d5e1, U: MUSEUM_DESK_UNIFORM, posts: [[552, 345, 0.85, 8000, true], [550, 300, 0.2, 4200, true], [552, 420, 1.15, 5000]] },
-  { id: 'guard-egypt', role: 'gallery guard', seed: 0x3d6a2, U: MUSEUM_GUARD_UNIFORM, life: 'patrol', pace: 0.92,
+  { id: 'desk', name: 'Simon', role: 'front desk', seed: 0x3d5e1, U: MUSEUM_DESK_UNIFORM, posts: [[552, 345, 0.85, 8000, true], [550, 300, 0.2, 4200, true], [552, 420, 1.15, 5000]] },
+  { id: 'guard-egypt', name: 'Dolores', role: 'gallery guard', seed: 0x3d6a2, U: MUSEUM_GUARD_UNIFORM, life: 'patrol', pace: 0.92,
     route: [[470, 205, Math.PI*0.75, 5200], [110, 205, 0.9, 4600], [110, 690, -0.6, 5000], [520, 735, -2.3, 4200]] },
-  { id: 'guard-dino', role: 'gallery guard', seed: 0x3d6b3, U: MUSEUM_GUARD_UNIFORM, life: 'patrol', pace: 0.92,
+  { id: 'guard-dino', name: 'Barry', role: 'gallery guard', seed: 0x3d6b3, U: MUSEUM_GUARD_UNIFORM, life: 'patrol', pace: 0.92,
     route: [[990, 165, 0.6, 5000], [990, 650, -0.6, 4600], [1398, 745, -2.4, 5200], [1398, 165, 2.4, 4400]] },
   { id: 'visitor-egypt', role: 'visitor', seed: 0x3d7c4, look: 'visitor', life: 'browse' },
   { id: 'visitor-ship', role: 'visitor', seed: 0x3d7e6, look: 'visitor', life: 'browse' },
@@ -47049,7 +47072,7 @@ function fourthEngTake(){
   FOURTH.engT = now + Math.hypot(B.x - p.x, B.y - p.y)/FOURTH_V + TROPHY_IN.workMs;
   FOURTH.stage = 'engrave';
   if(typeof sfxThump === "function") sfxThump(0.25);
-  if(typeof tpToast === "function") tpToast("The engraver takes it to the engraving bench. Tipsey waits...");
+  if(typeof tpToast === "function") tpToast("Gerald takes it to the engraving bench. Tipsey waits...");
 }
 function fourthEngGive(){
   const scene = (typeof scn === "function") ? scn() : null;
@@ -47196,12 +47219,12 @@ function fourthTick(scene, ow){
           else if(M.card === 'ask' && now - M.saidT > 3200) next('who', 'tipsey', "It's for the kid who came fourth at the derby.");
           else if(M.card === 'who' && now - M.saidT > 3200){
             M.card = true;
-            hospSayCard({ who: "The engraver", btn: "Thank you!", ok: fourthEngTake, at: fourthEngAt,
+            hospSayCard({ who: "Gerald, the engraver", btn: "Thank you!", ok: fourthEngTake, at: fourthEngAt,
               say: "Ooh, a gold one. First Delivery, huh? Fourth place, for the kid at the soapbox derby... Oh, that's lovely. Give me a minute, I'll do it right now." });
           }
         } else if(!M.card){
           M.card = true;
-          hospSayCard({ who: "The engraver", btn: "You're the best!", ok: fourthEngGive, at: fourthEngAt,
+          hospSayCard({ who: "Gerald, the engraver", btn: "You're the best!", ok: fourthEngGive, at: fourthEngAt,
             say: "Here you go. FOURTH PLACE, Tidewater Green Soapbox Derby. And underneath I put 'First off the ramp.' He earned that. No charge, little guy." });
         }
       }
@@ -47603,9 +47626,9 @@ const TERM_BARISTA = { shirt: { c:0xc8352e, dk:0x9a2823 }, pants: { c:0x3a3e46, 
 /* the check-in agent behind the desk (north of it, facing south), the barista behind the cafe counter in the north-east; a floor of 856,800 square: two
    travellers waiting in the lounge */
 walkinStaff('Sun Deck Airfield Terminal Interior', [
-  { id: 'checkin', role: 'check-in agent', seed: 0x7e1001, U: TERM_AGENT, fixed: true, keys: true,
+  { id: 'checkin', name: 'Carmen', role: 'check-in agent', seed: 0x7e1001, U: TERM_AGENT, fixed: true, keys: true,
     posts: [[170, 98, Math.PI/2, 9000, true], [250, 98, Math.PI/2, 6000, true], [210, 82, -Math.PI/2, 4000, true]] },
-  { id: 'cafe', role: 'barista', seed: 0x7e1002, U: TERM_BARISTA, fixed: true,
+  { id: 'cafe', name: 'Kiko', role: 'barista', seed: 0x7e1002, U: TERM_BARISTA, fixed: true,
     posts: [[1040, 70, Math.PI/2, 8000, true], [1110, 70, Math.PI/2, 5000, true]] },
   { id: 'traveller-1', role: 'visitor', seed: 0x7e1011, look: 'visitor', life: 'browse' },
   { id: 'traveller-2', role: 'visitor', seed: 0x7e1012, look: 'visitor', life: 'browse' },
@@ -50999,12 +51022,12 @@ const MISSIONS = {
     item: () => HOSP_RUN.live ? { id: 'heart', name: 'donor heart', tip: 'spill', drop: hospHeartDrop } : null,
     next: () => ({ brief: 'Hear Dr. Okafor out', airport: 'The airfield: the gate code, then the plane', handoff: 'The flight medic has the heart', carry: "The ER on the ground floor: Dr. Okafor's waiting", thanks: 'Dr. Okafor has it' })[HOSP_RUN.stage] || "Stop on the heart's bay outside Marina General",
     start: () => ({ x: HOSP_HEART.x, y: HOSP_HEART.y, name: 'Marina General' }) },
-  'cake-run': { name: 'The Cake Run', giver: "Sandpiper Bakery's baker", window: 'evening', places: ['Sandpiper Bakery', 'Seabreeze Ballroom'],
+  'cake-run': { name: 'The Cake Run', giver: "Hugh, Sandpiper Bakery's baker", window: 'evening', places: ['Sandpiper Bakery', 'Seabreeze Ballroom'],
     steps: ["Stop on the bakery's bay", 'The top tier to the Seabreeze Ballroom', 'Round the back: the sidewalk lift', 'Margot in the kitchen'],
     reward: { item: 'galapass' },
     busy: () => ['brief', 'carry', 'back'].includes(CAKE_RUN.stage),
     item: () => cakeCarrying() ? { id: 'cake', name: 'top tier', tip: 'spill', drop: cakeRunDrop } : null,
-    next: () => ({ brief: 'Hear the baker out', carry: 'The Seabreeze Ballroom, and Walter at the door', back: "The sidewalk lift round the ballroom's east side" })[CAKE_RUN.stage] || "Stop on Sandpiper Bakery's bay",
+    next: () => ({ brief: 'Hear Hugh out', carry: 'The Seabreeze Ballroom, and Walter at the door', back: "The sidewalk lift round the ballroom's east side" })[CAKE_RUN.stage] || "Stop on Sandpiper Bakery's bay",
     start: scene => { const b = cakeBakery(scene); return b && { x: b.x, y: b.y, name: CAKE_SHOP }; } },
   'mall-password': { name: "Gus's Anniversary", giver: 'Gus, Maritime Mall security', window: 'evening', places: ['Maritime Mall', 'Seabreeze Florist', 'Sandpiper Bakery', 'Hollyhock Lane'],
     steps: ["Stop on the mall's front mats", 'The roses at Seabreeze Florist', 'The cake at Sandpiper Bakery (the roses go on its box)', 'Rosa on Hollyhock Lane', "Rosa's note back to Gus"],
@@ -51033,7 +51056,7 @@ const MISSIONS = {
     reward: { cents: 5000, payId: 'lighthouse', item: 'brasskey', fleet: 'dronequad' },
     busy: () => LH.stage !== 'idle',
     item: () => LH.stage === 'drive' ? { id: 'lamp', name: 'lamp', tip: 'crewReturns' } : null,   // (in the drone it never tips)
-    next: () => ({ clerk: 'The clerk at the counter', fetch: 'The clerk is fetching the lamp', hand: 'The clerk has the lamp', drive: "The pickup spot on the plaza: the Fleet's drone meets him", out: 'The drone is coming in', grab: 'Set the drone down on Tipsey', fly: 'Out to the pad on the breakwater', keeper: 'Ines has it' })[LH.stage] || "The Marina Chandlery: the harbour master's order",
+    next: () => ({ clerk: 'Sylvie at the counter', fetch: 'Sylvie is fetching the lamp', hand: 'Sylvie has the lamp', drive: "The pickup spot on the plaza: the Fleet's drone meets him", out: 'The drone is coming in', grab: 'Set the drone down on Tipsey', fly: 'Out to the pad on the breakwater', keeper: 'Ines has it' })[LH.stage] || "The Marina Chandlery: the harbour master's order",
     start: () => { const d = lhChandDoor(); return { x: d.x, y: d.y, name: 'Marina Chandlery' }; } },
   /* CATCH OF THE DAY (THE PELICAN FISH MARKET): Nell's three kitchens, run in the market's delivery pod */
   'catch-of-the-day': { name: 'Catch of the Day', giver: 'Nell, Pelican Fish Market', window: 'any', places: ['Pelican Fish Market', 'Saltwater Brewing', 'Lagoon Market Hall', 'The Grand Pelican'],
@@ -51063,26 +51086,26 @@ const MISSIONS = {
     reward: { cents: 5000, payId: 'getaway', trophy: 'wheels-up', skin: 'just-married', fleet: 'robotaxi' },
     busy: () => gwBusy(),
     item: () => ['race', 'missed'].includes(GETAWAY.stage) ? { id: 'pouch', name: 'passport pouch', tip: 'crewReturns' } : null,
-    next: () => ({ ask: 'Hear Mrs. Holloway out', motel: "Sun Deck Motor Lodge's office: the desk", desk: 'The desk clerk', pass: 'The desk clerk', safe: 'The clerk is at the safe',
-                   hand: 'The clerk has the passports', race: "Back to the terminal's doors, before check-in closes", thanks: 'The Holloways', tip: 'The Holloways', card: 'The Holloways',
+    next: () => ({ ask: 'Hear Mrs. Holloway out', motel: "Sun Deck Motor Lodge's office: the desk", desk: 'Darlene, the desk clerk', pass: 'Darlene, the desk clerk', safe: 'Darlene is at the safe',
+                   hand: 'Darlene has the passports', race: "Back to the terminal's doors, before check-in closes", thanks: 'The Holloways', tip: 'The Holloways', card: 'The Holloways',
                    missed: "Back to the terminal's doors", sorry: 'Mrs. Holloway' })[GETAWAY.stage] || "Stop on the bay by Sun Deck Airfield's terminal doors",
     start: () => ({ x: GW_RUN.term.x, y: GW_RUN.term.y, name: 'Sun Deck Airfield' }) },
   'kart-winner': { name: 'Number 4 Builds a Winner', giver: "Number 4, by the derby's course", window: 'shops', needs: 'fourth-place',
     places: ['Tidewater Green', 'Tidewater Kart Works', 'Palmline Nursery', 'Dune Home & Garden'],
-    steps: ["Number 4, by his bale at the derby's course", 'The mechanic at the Tidewater Kart Works', 'A wheel set from Palmline Nursery', 'A tin of racing red from Dune Home & Garden',
+    steps: ["Number 4, by his bale at the derby's course", 'Rocco, the mechanic at the Tidewater Kart Works', 'A wheel set from Palmline Nursery', 'A tin of racing red from Dune Home & Garden',
             'Back to the Kart Works: the build', 'The test run down the derby\'s ramp'],
     reward: { trophy: 'pit-crew', skin: 'racing-stripe', wear: true, item: 'bib4' },
     busy: () => KW.stage !== 'idle',
     item: () => ['paint', 'garden'].includes(KW.stage) ? { id: 'wheels', name: 'wheel set', tip: 'crewReturns' }
               : ['back', 'mech2'].includes(KW.stage) ? { id: 'parts', name: 'wheel set and racing red', tip: 'crewReturns' } : null,
-    next: () => ({ ask: 'Hear number 4 out', shop: 'The Tidewater Kart Works: in through its roll-up', mech: 'The mechanic', wheels: 'Palmline Nursery: the wheel set',
+    next: () => ({ ask: 'Hear number 4 out', shop: 'The Tidewater Kart Works: in through its roll-up', mech: 'Rocco', wheels: 'Palmline Nursery: the wheel set',
                    nursery: 'Palmline Nursery has them', paint: 'Dune Home & Garden: the racing red', garden: 'The racing red', back: 'Back to the Tidewater Kart Works',
-                   mech2: 'The mechanic', build: 'The build', built: 'The mechanic', ramp: "Up the derby's ramp to number 4", ready: 'Number 4, in his new kart',
+                   mech2: 'Rocco', build: 'The build', built: 'Rocco', ramp: "Up the derby's ramp to number 4", ready: 'Number 4, in his new kart',
                    count: 'The test run', run: 'The test run', thanks: 'Number 4' })[KW.stage] || "Number 4, by the derby's course on Tidewater Green",
     start: () => { const B = kwKidBay(); return B && { x: B.x, y: B.y, name: 'Tidewater Green' }; } },
   /* REQUEST LINE (KTDE 98.1 THE TIDE): Ollie's song for Maya on the request show */
   'request-line': { name: 'Request Line', giver: 'Ollie, outside Tidewater & Co.', window: 'any', places: ['Tidewater & Co.', 'Low Tide Music', 'KTDE 98.1 The Tide', "Maya's house"],
-    steps: ['Ollie, outside Tidewater & Co.', "Low Tide Music's clerk: the record", "KTDE: the receptionist buzzes you through", 'The DJ, in the studio', "Ollie's note to Maya before the song ends", "Maya's note back to Ollie"],
+    steps: ['Ollie, outside Tidewater & Co.', "Low Tide Music's clerk: the record", "KTDE: Tina buzzes you through", 'Roxy, in the studio', "Ollie's note to Maya before the song ends", "Maya's note back to Ollie"],
     reward: { cents: 4000, payId: 'requestline', item: 'ktdesticker' },
     busy: () => RL.stage !== 'idle',
     item: () => ['music', 'clerk'].includes(RL.stage) ? { id: 'note', name: "Ollie's note", tip: 'crewReturns' }
@@ -51090,7 +51113,7 @@ const MISSIONS = {
               : ['song', 'maya'].includes(RL.stage) ? { id: 'note', name: "Ollie's note", tip: 'crewReturns' }
               : ['back', 'thanks'].includes(RL.stage) ? { id: 'note2', name: "Maya's note", tip: 'crewReturns' } : null,
     next: () => ({ ask: 'Hear Ollie out', music: "Low Tide Music: its clerk on the corner", clerk: "Low Tide Music's clerk", station: 'KTDE 98.1: in through the lobby',
-                   recep: "KTDE's receptionist", studio: 'The studio: the DJ', dj: "KTDE's DJ", song: "Ollie's note to Maya, before the song ends", maya: 'Maya',
+                   recep: "Tina, KTDE's receptionist", studio: 'The studio: Roxy', dj: "Roxy, KTDE's DJ", song: "Ollie's note to Maya, before the song ends", maya: 'Maya',
                    back: 'Back to Ollie outside Tidewater & Co.', thanks: 'Ollie' })[RL.stage] || 'Ollie, outside Tidewater & Co.',
     start: () => { const s = scn(), K = s && rlKidSpot(s); return K && { x: K.bay.x, y: K.bay.y, name: 'Tidewater & Co.' }; } },
   /* SUNSET SALUTE (THE VETERANS MEMORIAL): Walt's friend's name back on the wall, at sundown */
@@ -51117,11 +51140,11 @@ const MISSIONS = {
                    toWater: "The water's edge", set: 'The sunset session', thanks: 'Mele', sorryBack: 'Back to Mele', sorry: 'Mele' })[SSN.stage] || "Mele, by the surf school's walk off the boardwalk (at dusk)",
     start: () => ({ x: SURF_BAYS.ask.x, y: SURF_BAYS.ask.y, name: 'Sunset Shore Surf School' }) },
   'fourth-place': { name: 'Fourth Place', giver: 'the derby judges', window: 'any', places: ['the soapbox derby', 'The Flats Charging 4', 'Seabreeze Trophies'],
-    steps: ["Overhear the judges under their tent", 'Your First Delivery trophy, off the garage wall', 'Seabreeze Trophies: the engraver', 'Back to the judge'],
+    steps: ["Overhear the judges under their tent", 'Your First Delivery trophy, off the garage wall', 'Seabreeze Trophies: Gerald, the engraver', 'Back to the judge'],
     reward: { gives: 'first-run trophy' },
     busy: () => fourthBusy() && FOURTH.stage !== 'ask' && FOURTH.stage !== 'idea' && FOURTH.stage !== 'need',
     item: () => FOURTH.taken && fourthBusy() ? { id: 'trophy', name: 'trophy', tip: 'crewReturns' } : null,
-    next: () => ({ garage: 'The Flats Charging 4: the trophy off the wall', shop: 'Seabreeze Trophies', engrave: 'The engraver is at it', engraved: 'Back to the judge', deliver: 'Back to the judge' })[FOURTH.stage] || "The judges' tent at the derby",
+    next: () => ({ garage: 'The Flats Charging 4: the trophy off the wall', shop: 'Seabreeze Trophies', engrave: 'Gerald is at it', engraved: 'Back to the judge', deliver: 'Back to the judge' })[FOURTH.stage] || "The judges' tent at the derby",
     start: () => null }
 };
 /* A PLACE KEPT OPEN LATE FOR A STORY (its place card says so: R4, every place a story uses is open then) -- Sunset
@@ -131681,7 +131704,7 @@ function lhTick(scene, ow){
       if(scene._inside === lhChandPk() && !lhChandPk()._entering && !GOTH.auto) lhBeginClerk(scene, ow, now);
       return;
     case 'clerk':
-      if(R.M) meet(R.M, () => hospSayCard({ who: "Chandlery clerk", btn: "Thank you!", ok: lhToShelf, at: lhClerkSayAt,
+      if(R.M) meet(R.M, () => hospSayCard({ who: "Sylvie, Marina Chandlery", btn: "Thank you!", ok: lhToShelf, at: lhClerkSayAt,
         say: "The harbour master's lamp? Right here." }));
       return;
     case 'fetch': {
@@ -131700,7 +131723,7 @@ function lhTick(scene, ow){
       return;
     }
     case 'hand':
-      if(R.M) meet(R.M, () => hospSayCard({ who: "Chandlery clerk", btn: "On my way!", ok: lhGotLamp, at: lhClerkSayAt,
+      if(R.M) meet(R.M, () => hospSayCard({ who: "Sylvie, Marina Chandlery", btn: "On my way!", ok: lhGotLamp, at: lhClerkSayAt,
         say: "Here she is. Careful, she's heavy." }));
       return;
     case 'drive':
@@ -139363,10 +139386,10 @@ function spShiftNow(){
   return S.v;
 }
 walkinStaff(SP_PLAN.room, [
-  { id: 'night', role: 'security post night guard', seed: SP_GUARD_SEED.night, U: SECURITY_UNIFORM, fixed: true, keys: true,
+  { id: 'night', name: 'Ray', role: 'security post night guard', seed: SP_GUARD_SEED.night, U: SECURITY_UNIFORM, fixed: true, keys: true,
     posts: [[SP_ROOM.guard[0], SP_ROOM.guard[1], SP_ROOM.guard[2], 9000, true], [SP_ROOM.guard2[0], SP_ROOM.guard2[1], SP_ROOM.guard2[2], 5000, false]],
     away: () => spShiftNow() !== 'night' || (typeof NW !== 'undefined' && !!NW.guard), awayAt: now => (typeof nwGuardRoomAt === 'function' ? nwGuardRoomAt(now) : null) },
-  { id: 'day', role: 'security post day guard', seed: SP_GUARD_SEED.day, U: SECURITY_UNIFORM, fixed: true,
+  { id: 'day', name: 'Wendell', role: 'security post day guard', seed: SP_GUARD_SEED.day, U: SECURITY_UNIFORM, fixed: true,
     posts: [[SP_ROOM.guard[0], SP_ROOM.guard[1], SP_ROOM.guard[2], 9000, true], [SP_ROOM.guard2[0], SP_ROOM.guard2[1], SP_ROOM.guard2[2], 5000, false]],
     away: () => spShiftNow() !== 'day' }
 ]);
@@ -140239,7 +140262,7 @@ function kwTick(scene, ow){
       }
       return;
     case 'mech':
-      if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "The Kart Works' mechanic", btn: "On it!", ok: kwMechOk, at: kwMechAt,
+      if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "On it!", ok: kwMechOk, at: kwMechAt,
         say: "Number 4's kart? I watched that run-out. A bent axle is the end of that old tub, but we'll build him a new one: I've a chassis on the stand right there. What I haven't got is a wheel set, Palmline Nursery up the street sells good stout barrow wheels, or paint: he'll want racing red, and Dune Home & Garden mixes it. Bring me both and we'll build it." }));
       return;
     case 'wheels': case 'paint': {
@@ -140266,7 +140289,7 @@ function kwTick(scene, ow){
         say: "You're the one fetching for the Kart Works? Racing red, one tin, mixed and shaken this morning: the same red the derby winners wear. Tell the mechanic two thin coats, not one thick one!" }));
       return;
     case 'mech2':
-      if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "The Kart Works' mechanic", btn: "Let's build!", ok: kwBuildStart, at: kwMechAt,
+      if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "Let's build!", ok: kwBuildStart, at: kwMechAt,
         say: "Wheels and racing red! Right then. Kids, give me a hand with the axle. Tipsey, stand back by the door and watch how a winner gets built." }));
       return;
     case 'build':
@@ -140274,7 +140297,7 @@ function kwTick(scene, ow){
       kwBuildTick(scene, now);
       return;
     case 'built':
-      if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "The Kart Works' mechanic", btn: "To the ramp!", ok: kwBuilt, at: kwMechAt,
+      if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "To the ramp!", ok: kwBuilt, at: kwMechAt,
         say: "There she is: racing red, a white stripe, number 4 on her side. We'll roll her over to the derby's course for him. Go and find number 4 at the top of the ramp, and ride down beside him on her first run." }));
       return;
     case 'ramp':
@@ -140677,7 +140700,7 @@ function rlcTick(scene, ow, now){
   RLC.live = true; RLC.t0 = now; KTDE_VAN.go = true;
   rlNav(scene, B, c.who);
   if(typeof sfxThump === "function") sfxThump(0.2);
-  if(typeof tpToast === "function") tpToast("On the radio, KTDE's DJ: " + c.line);
+  if(typeof tpToast === "function") tpToast("On the radio, KTDE's Roxy: " + c.line);
 }
 /* every frame (after owStep) */
 function rlTick(scene, ow){
@@ -140731,7 +140754,7 @@ function rlTick(scene, ow){
       }
       return;
     case 'recep':
-      if(RL.recep) meet(RL.recep, () => hospSayCard({ who: "KTDE's receptionist", btn: "Going through!", ok: rlBuzzed, at: rlRecepAt,
+      if(RL.recep) meet(RL.recep, () => hospSayCard({ who: "Tina, KTDE's receptionist", btn: "Going through!", ok: rlBuzzed, at: rlRecepAt,
         say: "A request in person? With the record? Oh, he'll love that. Go on through, I'll buzz you in: the studio's round the back of the glass. Quietly, he's on the air." }));
       return;
     case 'studio':
@@ -140743,7 +140766,7 @@ function rlTick(scene, ow){
       }
       return;
     case 'dj':
-      if(RL.dj) meet(RL.dj, () => hospSayCard({ who: "KTDE's DJ", btn: "Play it!", ok: rlOnAir, at: rlDjAt,
+      if(RL.dj) meet(RL.dj, () => hospSayCard({ who: "Roxy, KTDE's DJ", btn: "Play it!", ok: rlOnAir, at: rlDjAt,
         say: "Well look at this: \"" + RL_RUN.song + "\" on a '59 seven-inch. A request from Ollie, for Maya, who moves away tomorrow? Kid, that's what this show is for. It goes on right after this one. Better get his note over to her before it ends." }));
       return;
     case 'song': {
@@ -143088,14 +143111,14 @@ function gwTick(scene, ow){
     }
     case 'desk':
       if(R.M) meet(R.M, () => { const again = !keyItemHeld('galapass') && tpCollect.used.includes('galapass');   // (shown before: she has it with their bill)
-        hospSayCard({ who: "The desk clerk", btn: again ? "Thank you!" : "Show the Gala Pass", ok: gwShowPass, at: gwClerkSayAt,
+        hospSayCard({ who: "Darlene, the desk clerk", btn: again ? "Thank you!" : "Show the Gala Pass", ok: gwShowPass, at: gwClerkSayAt,
           say: again ? "You again! The Holloways' passports, for the next flight? I've still got Margot's pass with their bill. Just a moment."
                      : "The Holloways' passports? Oh, honey, I'm sorry. I can't open a guest's safe for just anybody, and you're a robot. Unless you're with the wedding party?" }); });
       return;
     case 'pass':
       if(R.passT && now - R.passT > 300 && !R.passCard){ R.passCard = true;
         if(R.again){ R.passCard = false; gwToSafe(); return; }
-        hospSayCard({ who: "The desk clerk", btn: "Thank you!", ok: () => { R.passCard = false; gwToSafe(); }, at: gwClerkSayAt,
+        hospSayCard({ who: "Darlene, the desk clerk", btn: "Thank you!", ok: () => { R.passCard = false; gwToSafe(); }, at: gwClerkSayAt,
           say: "Well, would you look at that: Margot's Gala Pass, signed and all. You're with the Holloway wedding! I'll keep this with their bill. Their passports are in the safe in the back. One moment." }); }
       return;
     case 'safe': {
@@ -143112,7 +143135,7 @@ function gwTick(scene, ow){
     }
     case 'hand': {
       if(R.M && R.M.leave == null) meet(R.M, () => { const close = new Date(Date.now() + gwLeft(now)), hh = close.getHours(), mm = close.getMinutes();
-        hospSayCard({ who: "The desk clerk", btn: "Got them!", ok: gwGotPouch, at: gwClerkSayAt,
+        hospSayCard({ who: "Darlene, the desk clerk", btn: "Got them!", ok: gwGotPouch, at: gwClerkSayAt,
           say: "Here they are: both passports, safe in their pouch. Check-in closes at " + ((hh + 11) % 12 + 1) + ":" + String(mm).padStart(2, "0") + ", so scoot! And give the newlyweds our love." }); });
       return;
     }
@@ -201378,7 +201401,7 @@ const CHAND_IN = walkinDefine({ name: 'Marina Chandlery Interior', from: 'Pelica
   street: { to: [0, 140], routes: [[[160, 480], [670, 1380], [750, 1780], [870, 2130], [1056, 2330], [1056, 4780]]] },
   late: () => typeof LH !== 'undefined' && (LH.stage === 'clerk' || LH.stage === 'fetch' || LH.stage === 'hand') });
 walkinStaff('Marina Chandlery Interior', [
-  { id: 'clerk', role: 'chandlery clerk', seed: 0xc4a3, U: CHANDLERY_UNIFORM, fixed: true, keys: true, lookFn: () => lhLooks().clerk,
+  { id: 'clerk', name: 'Sylvie', role: 'chandlery clerk', seed: 0xc4a3, U: CHANDLERY_UNIFORM, fixed: true, keys: true, lookFn: () => lhLooks().clerk,
     posts: [CHAND_ROOM.clerk, [585, 524, Math.PI/2 + 0.5, 4000, true], [470, 526, Math.PI/2 - 0.4, 3600, true]],
     away: () => !!LH.clerk, awayAt: now => lhClerkAt(now) },
   /* (its customers, the street's own -- the shop recipe's pass, 2026-11-30: it had only its clerk) */
@@ -201428,9 +201451,9 @@ POCKETS.find(q => q.name === PORT_IN.name).hides = PH_HALL_NAME;       // (its o
 const PORT_CLERK_UNIFORM = { shirt: { c:0xf2f2ee, dk:0xd4d4ce }, pants: { c:0x1f2a40, dk:0x151d2d }, shoe: { c:0x16181b, dk:0x0d0e10 },
   vest: { c:0x1f3a4d, dk:0x142a38 }, shoeKind: 'dress' };                                // the harbour's navy waistcoat over a white shirt
 walkinStaff('Pelican Port Office Interior', [
-  { id: 'port-clerk', role: 'port clerk', seed: 0x7a1c5, U: PORT_CLERK_UNIFORM, fixed: true, keys: true,
+  { id: 'port-clerk', name: 'Tobias', role: 'port clerk', seed: 0x7a1c5, U: PORT_CLERK_UNIFORM, fixed: true, keys: true,
     posts: [PORT_ROOM.clerk, [2040, 382, Math.PI/2 - 0.3, 4200, true], [1560, 384, Math.PI/2 + 0.3, 3600, true]] },
-  { id: 'harbour-master', role: 'harbour master', seed: 0x7a2d6, U: HARBOUR_WATCH_UNIFORM, fixed: true,
+  { id: 'harbour-master', name: 'Fergus', role: 'harbour master', seed: 0x7a2d6, U: HARBOUR_WATCH_UNIFORM, fixed: true,
     posts: [PORT_ROOM.master, [330, 100, Math.PI/2 + 0.4, 4600, true], [520, 98, Math.PI/2 - 0.4, 3800, true]] },
   { id: 'visitor-1', role: 'visitor', seed: 0x7a3e7, look: 'visitor', life: 'browse' },
   { id: 'visitor-2', role: 'visitor', seed: 0x7a4f8, look: 'visitor', life: 'browse' },
