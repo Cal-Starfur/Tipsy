@@ -133828,12 +133828,6 @@ function cplDrawLetter(scene, g, L, up){
     g.lineStyle(Math.max(1, 7*K), 0x8d949a, 1);
     for(const u of [70, P.W - 70]){ const a = W(L.x0 + u, L.yf - 10, L.z0), b = W(L.x0 + u, L.yf - 10, L.z0 + 44); g.lineBetween(a.x, a.y, b.x, b.y); }
   }
-  /* the flood at its foot: a dark lamp box on a short stand, tilted up at the face */
-  { const x = L.xc, y = L.yf + 130, z = L.z0;
-    const box = (x0, x1, y0, y1, z0, z1, c) => { q([W(x1, y0, z0), W(x1, y1, z0), W(x1, y1, z1), W(x1, y0, z1)], shadeN(c, 0.78)); q([W(x0, y1, z0), W(x1, y1, z0), W(x1, y1, z1), W(x0, y1, z1)], shadeN(c, 0.9)); q([W(x0, y0, z1), W(x1, y0, z1), W(x1, y1, z1), W(x0, y1, z1)], c); };
-    box(x - 6, x + 6, y - 6, y + 6, z, z + 18, 0x3a4044);
-    box(x - 26, x + 26, y - 18, y + 12, z + 18, z + 44, 0x30373c);
-    q([W(x - 22, y - 18.5, z + 22), W(x + 22, y - 18.5, z + 22), W(x + 22, y - 18.5, z + 40), W(x - 22, y - 18.5, z + 40)], 0xd9d4c4); }
 }
 /* the service stair: one straight concrete flight cut into the first riser, its foot at the riser's toe and its head at the
    lip (so its treads follow the slope and sit on it, never buried or floating), cheek walls each side on the slope, a steel
@@ -133896,7 +133890,6 @@ function cplQueueStatic(scene, vq){
         const gg = scene.gGlow;
         gg.fillStyle(0xffe6b8, 0.5*nl*k);
         for(const s of cplGlyph(L.ch)){ const pts = s.map(([u, v]) => scene.W(L.x0 + u, L.yf + 0.5, L.z0 + v)); if(scene.ptsOnScreen(pts)) gg.fillPoints(pts, true); }
-        const f = scene.W(L.xc, L.yf + 112, L.z0 + 32); gg.fillStyle(0xfff4da, 0.7*nl*k); gg.fillCircle(f.x, f.y, 7*scene.K);   // the lamp's lens
       } });
   }
   /* the stair: one piece keyed at its head's west corner (whoever is on it is drawn over it) */
