@@ -191542,7 +191542,20 @@ const HULL_PRINTS = {
      band along his bottom and spatter flung up from the wheels, thickest low, flecks on the lid's flanks. orPrint(id, number, slash, slash2) */
   orTrail: orPrint('orTrail', '1', [0x16171b, 0x2a2d33], [0xc8141a, 0xe8262a]),
   orAtlas: orPrint('orAtlas', '4', [0x16171b, 0x2a2d33], [0xd85a14, 0xf2741e]),
-  rdSprocket: orPrint('rdSprocket', '2', [0xd9dde2, 0xffffff], [0xd8a41a, 0xffd34a], true),   // (Sprocket, the Cone Slalom's: a road racer's, clean)
+  /* SPROCKET'S OWN (Sir, 2026-12-03: "make Sprocket's design look different, it shouldn't be the same as the Atlas skin"): a GT racer's --
+     twin white stripes nose to tail over the lid, the deck and down his front and back, a gold pinstripe along each flank, and his 2 on a
+     square white plate mid-flank */
+  rdSprocket: { id: 'rdSprocket', seed: 0x5b2, build(L){
+    const WH = [0xd9d6cc, 0xf6f4ee], GD = [0xb8901a, 0xe0b42a], BK = [0x16171b, 0x2a2d33], hw = 4.6, gp = 1.4;
+    const twin = (x0, x1) => { for(const sd of [-1, 1]) L.top.push({ c: WH, pts: _prRect(x0, sd > 0 ? gp : -gp - hw, x1, sd > 0 ? gp + hw : -gp) }); };
+    twin(L.x0 - 1, L.x1 + 1);
+    for(const k of [0, 4]){ const [a, b] = L.face(k), m = (a + b)/2; for(const sd of [-1, 1]) L.side.push({ c: WH, pts: _prRect(sd > 0 ? m + gp : m - gp - hw, -1, sd > 0 ? m + gp + hw : m - gp, L.H + 1) }); }
+    if(L.part === 'lid') return;
+    for(const k of [2, 6]){ const [a, b] = L.face(k), len = b - a, H = L.H, m = a + len/2;
+      L.side.push({ c: GD, pts: _prRect(a, H*0.8, b, H*0.86) });
+      const w = H*0.2; L.side.push({ c: BK, pts: _prRect(m - w - 0.8, H*0.5 - w - 0.8, m + w + 0.8, H*0.5 + w + 0.8) }, { c: WH, pts: _prRect(m - w, H*0.5 - w, m + w, H*0.5 + w) });
+      _prDigits(L, L.side, k, 0.5, H*0.5 - w*0.68, w*1.36, '2', BK, -1); }
+  } },
   bgFlower: { id: 'bgFlower', seed: 0xf10, build(L){ const WH = [0xe8e8e0, 0xffffff], PK = [0xd83a8a, 0xff5ab0], YE = [0xd8a41a, 0xffe14a];
       const daisy = (arr, cx, cz, r, pc) => { for(let i = 0; i < 6; i++){ const q = i/6*Math.PI*2, o = []; for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; o.push([cx + Math.cos(q)*r*0.6 + Math.cos(t)*r*0.38, cz + Math.sin(q)*r*0.6 + Math.sin(t)*r*0.38]); } arr.push({ c: pc, pts: o }); }
         const e = []; for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; e.push([cx + Math.cos(t)*r*0.3, cz + Math.sin(t)*r*0.3]); } arr.push({ c: YE, pts: e }); };
