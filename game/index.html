@@ -192256,12 +192256,20 @@ const SK_TRAILBLAZER = {                                         // a desert rac
 const SK_SPROCKET = {
   bodyTop: 0x1f4fa8, bodyRight: 0x1a4290, bodyLeft: 0x13316c, outline: 0x0b1a38, stripe: 0xf6f4ee, stripeDk: 0xd9d6cc, lidInner: 0x13316c, belly: 0x0b1a38,
   wheelHubFace: 0xd9dde2, wheelHub: 0xd8a41a, flag: 0xd8a41a, flagPole: 0x16171b,
-  print: 'rdSprocket', spoiler: true, tyre: 'slick', tyreSize: 'low', wall: 'redline'
+  print: 'rdSprocket'
 };
 const SK_ATLAS = {
-  rig: 'monster', tyre: 'knobby', print: 'orAtlas', bodyTop: 0xeeebe3, bodyRight: 0xd2cec4, bodyLeft: 0xaeaa9f, outline: 0x2e2a22, stripe: 0x2b2e33, stripeDk: 0x1a1c20,
+  print: 'orAtlas', bodyTop: 0xeeebe3, bodyRight: 0xd2cec4, bodyLeft: 0xaeaa9f, outline: 0x2e2a22, stripe: 0x2b2e33, stripeDk: 0x1a1c20,
   stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xaeaa9f, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
   eye: 0xffe2a0, flag: 0xe8742a, flagPole: 0x2b2e33
+};
+/* THE RIVALS' BUILDS (Sir, 2026-12-03: "put the rivals in the garage as builds for tipsey and his skin he wears as skins"): what each
+   rival's ride stands on is a build in the garage -- Sprocket's spoiler and low red-line slicks, Atlas's monster rig on knobbies --
+   and his paint is the skin above, so either can go on Tipsey without the other. Won, never bought: the build comes with the pink
+   slip (tpProfile.owned has the rival's ride). A rival wears both: his loadout is his skin with his build's gear over it */
+const TP_BUILD_GEAR = {
+  sprocket: { spoiler: true, tyre: 'slick', tyreSize: 'low', wall: 'redline' },
+  atlas: { rig: 'monster', tyre: 'knobby' }
 };
 const SK_COSTA_PALMA = {
   bodyTop:0xf7f6f0, bodyRight:0xc9bf94, bodyLeft:0xa89b7f, outline:0x3a3326,
@@ -196383,7 +196391,7 @@ function csBuild(){
 const RACE_RIVALS = {
   /* (his race paint and his slicks, Sir, 2026-12-03: "we gave Atlas a paint job and suspension, let's do the same for all the rivals":
      racing blue, white and gold slashes, number 2; lowered on low-profile slicks with red lines -- the Race Slicks he gives up) */
-  sprocket: { name: "Sprocket", race: 'cone-slalom', upgrade: 'slicks', loadout: SK_SPROCKET, ride: 'sprocket' },   // (his ride, won off him: PINK SLIPS)
+  sprocket: { name: "Sprocket", race: 'cone-slalom', upgrade: 'slicks', loadout: Object.assign({}, SK_SPROCKET, TP_BUILD_GEAR.sprocket), ride: 'sprocket' },   // (his ride, won off him: PINK SLIPS)
 };
 const RACE_UPGRADES = {
   slicks:     { name: "Race Slicks",         from: 'cone-slalom', blurb: "Hard turns at speed drift, anywhere in town." },
@@ -197428,7 +197436,7 @@ const SCR_PLAN = { vMul: 1.8, runOut: 380, away: 520, startY: -1420, finY: -1470
   slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
   flagEvery: 900, flagOut: 18 };
 const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29000, y: -980, near: 170, leave: 320 },
-  loadout: SK_ATLAS };                                           // (his ride, won off him: PINK SLIPS)
+  loadout: Object.assign({}, SK_ATLAS, TP_BUILD_GEAR.atlas) };                                           // (his ride, won off him: PINK SLIPS)
 RACE_RIVALS.atlas = { name: ATLAS.name, race: 'foothill-scramble', upgrade: 'suspension', loadout: ATLAS.loadout, ride: 'atlas' };
 const SCR = { stage: 'idle', el: 0, countT0: 0, boost: 0, climb: 1, ti: 0, rival: null, talk: false, hostSnooze: false, snooze: false, lastWon: false };
 let _fsPlan = null;
@@ -211879,7 +211887,8 @@ requestTpProfile();
   const PATROL_BUILD = [{ id: 'stock', name: 'Patrol bot', cents: 0 }, { id: 'pdog', name: 'Robot Dog', cents: 2000 }];   /* (the patrol robot's builds -- Sir, 2026-11-18) */
   const CARGO_BUILD = [{ id: 'stock', name: 'Cargo bot', cents: 0 }, { id: 'cg1900', name: '1900s Wagon', cents: 1600 }, { id: 'cg1920', name: '1920s Model-T', cents: 1600 },
     { id: 'cg1950', name: '1950s Panel Van', cents: 1600 }, { id: 'cgcard', name: 'Cardboard Baler', cents: 1800 }, { id: 'cgfilm', name: 'Plastic Baler', cents: 1800 }, { id: 'cg1970', name: '1970s Box Van', cents: 1600 }, { id: 'cg1980', name: '1980s Retro-Future', cents: 1800 }, { id: 'cg2100', name: '2100s Hover Freighter', cents: 2200 }];
-  const TP_BUILD = [{ id: 'stock', name: 'Classic', cents: 0 }, { id: 'racer', name: 'Racer', cents: 1500 }, { id: 'rover', name: 'Moon Rover', cents: 1800 }, { id: 'tank', name: 'Tank', cents: 1800 }, { id: 'buggy', name: 'Dune Buggy', cents: 1600 }, { id: 'monster', name: 'Monster Truck', cents: 1800 }, { id: 'hotrod', name: 'Night Cruiser', cents: 1600 }];   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
+  const TP_BUILD = [{ id: 'stock', name: 'Classic', cents: 0 }, { id: 'racer', name: 'Racer', cents: 1500 }, { id: 'rover', name: 'Moon Rover', cents: 1800 }, { id: 'tank', name: 'Tank', cents: 1800 }, { id: 'buggy', name: 'Dune Buggy', cents: 1600 }, { id: 'monster', name: 'Monster Truck', cents: 1800 }, { id: 'hotrod', name: 'Night Cruiser', cents: 1600 },
+    { id: 'sprocket', name: 'Sprocket', cents: 0, win: 'sprocket', lock: 'Beat Sprocket' }, { id: 'atlas', name: 'Atlas', cents: 0, win: 'atlas', lock: 'Beat Atlas' }];   // (the rivals' rides, won off them: TP_BUILD_GEAR)   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
   const TP_UP_MOTOR = UP1('Speed Motor', 1200), TP_UP_BATT = UP1('Battery', 900), TP_UP_LIGHT = UP1('Headlight', 600), TP_UP_BELL = UP1('Bell', 400);
   const TP_UP_GLOW = [{ id: 'stock', name: 'None', cents: 0 }].concat(['cyan', 'pink', 'purple', 'green', 'orange', 'red', 'white'].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), cents: 700 })));
   const WHEEL_LIST = [
@@ -212106,6 +212115,7 @@ requestTpProfile();
   const FRESH = new Set(['body', 'body2', 'stripe', 'finish', 'gShell']);   // (Gideon's shell coat is fresh paint too)
   const ownsPaint = (kind, id) => { const c = itemOf(kind, id);
     if (FRESH.has(kind)) return !c || c.cents === 0 || look[kind] === id;
+    if (kind === 'build' && c && c.win) return tpProfile.owned.has(c.win);   // (a rival's build: his pink slip, never sold)
     if (kind === 'topper' && id === 'pirate' && tpProfile.owned.has('porch-pirate')) return true;   // the skin's flag, kept
     if (kind === 'decal' && id === 'skull' && tpProfile.owned.has('porch-pirate')) return true;     // the skin's skull, kept
     if (kind === 'band' && id === 'stars' && tpProfile.owned.has('daredevil')) return true;         // the skin's stars, kept
@@ -212128,6 +212138,7 @@ requestTpProfile();
     if (mc && mc.id === 'glow') SKIN.mouthGlow = true; else if (mc) SKIN.mouthCol = mc.hex;
     const wh = byId(WHEEL_LIST, L.wheel), ty = byId(TYRE_LIST, L.tyre), rc = itemOf('rimCol', L.rimCol);
     for (const k of ['upMotor', 'upBatt', 'upLight', 'upBell', 'upGlow', 'build', 'bSkin']) if (L[k] && L[k] !== 'stock') SKIN[k] = L[k] === 'on' ? true : L[k];   // (his upgrades: TP_UP_*)
+    if (TP_BUILD_GEAR[L.build]) Object.assign(SKIN, TP_BUILD_GEAR[L.build]);   // (a rival's build: his running gear, under any tyre he picks after)
     if (wh && wh.id !== 'stock') SKIN.wheelStyle = wh.id;
     if (ty && ty.id !== 'stock') SKIN.tyre = ty.id;
     const wl = byId(WALL_LIST, L.wall), sz = byId(SIZE_LIST, L.tyreSize), rg = byId(RIG_LIST, L.rig);
@@ -212404,6 +212415,7 @@ requestTpProfile();
       return '<i class="own">' + (ownLabel != null ? ownLabel : 'Owned') + '</i>';
     }
     if (kind === 'skin') { const k = tpSkinById(id); if (k && k.unlockType === 'achievement') return '<i class="lock">' + (k.lockText || 'Trophy') + '</i>'; }
+    if (kind === 'build') { const k = itemOf('build', id); if (k && k.win) return '<i class="lock">' + k.lock + '</i>'; }
     const price = tpMoney(priceOf(kind, id));
     if (!sel) return '<i>' + price + '</i>';
     if (cart.has(kind + ':' + id)) return '<i class="inc">In cart</i>';
@@ -212775,7 +212787,7 @@ requestTpProfile();
     if (tab === 'wheels') { renderWheels(P); return; }
     if (tab === 'upgrades') { renderUpgrades(P); return; }
     if (tab === 'build') { const L = pv || worn(), cur = L.build || 'stock', drone = !!DRONES[fleetCur()], cargo = fleetCur() === 'cargobot', courier = fleetCur() === 'courierbot', patrol = fleetCur() === 'patrolbot', amr = fleetCur() === 'amr', BL = amr ? AMR_BUILD : drone ? DRONE_BUILD : cargo ? CARGO_BUILD : courier ? [{ id: 'stock', name: 'Courier bot', cents: 0 }] : patrol ? PATROL_BUILD : TP_BUILD;
-      const ic = id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="${id === 'racer' ? 9 : 11}" y="6" width="18" height="12" rx="1.5" fill="#eceef1"/><rect x="${id === 'racer' ? 9 : 11}" y="13" width="18" height="2" fill="#c2452e"/>${id === 'racer' ? '<path d="M27 13l8 4v2h-8z" fill="#eceef1"/><path d="M5 4h6v1.5H5z" fill="#c2452e"/><path d="M9 5.5l2 2" stroke="#2e3138" stroke-width="1"/>' : ''}${id === 'ufo' ? '<ellipse cx="20" cy="5" rx="5" ry="3" fill="#a9dcec"/><ellipse cx="20" cy="9" rx="15" ry="3" fill="#cfd3d8"/><circle cx="10" cy="9" r="1" fill="#ff5a4a"/><circle cx="20" cy="11" r="1" fill="#5ae8ff"/><circle cx="30" cy="9" r="1" fill="#ffd34a"/>' : ''}${id === 'monster' ? '<circle cx="9" cy="20" r="5" fill="#24262c"/><circle cx="31" cy="20" r="5" fill="#24262c"/><rect x="15" y="2" width="10" height="1.6" fill="#fff2c4"/>' : ''}${id === 'hotrod' ? '<ellipse cx="20" cy="6" rx="5" ry="2.6" fill="#9cc9dc"/><path d="M11 7L5 1H3l2 6z" fill="#eceef1" stroke="#2e3138" stroke-width=".6"/><path d="M24 14l-3 4M27 14l-3 4" stroke="#b9bec4" stroke-width="1.2"/>' : ''}${id === 'buggy' ? '<path d="M12 6V2h12l6 4" fill="none" stroke="#2e3138" stroke-width="1.4"/><rect x="4" y="9" width="5" height="6" fill="#5d646c"/>' : ''}${id === 'tank' ? '<rect x="14" y="2" width="11" height="5" rx="1.5" fill="#eceef1"/><rect x="25" y="3.6" width="10" height="1.8" fill="#5d646c"/><rect x="7" y="16" width="26" height="6" rx="3" fill="#2a2f36"/>' : ''}${id === 'rover' ? '<rect x="7" y="4" width="8" height="3" fill="#1f3b73"/><rect x="25" y="4" width="8" height="3" fill="#1f3b73"/><rect x="13" y="13" width="14" height="3" fill="#d8b04a"/><path d="M14 16l-3 4M26 16l3 4M20 16v4" stroke="#9aa0a6" stroke-width="1"/>' : ''}${id === 'tuktuk' ? '<rect x="9" y="3" width="22" height="3" rx="1.5" fill="#eceef1"/><rect x="13" y="8" width="9" height="5" fill="#2a2d34"/><path d="M29 14l4 5" stroke="#3a3d45" stroke-width="1.4"/><path d="M30.5 17.5a3 3 0 0 1 5 0" fill="#c2452e"/>' : ''}<circle cx="14" cy="20" r="2.6" fill="#2a2f36"/><circle cx="20" cy="20" r="2.6" fill="#2a2f36"/><circle cx="26" cy="20" r="2.6" fill="#2a2f36"/></svg>`;
+      const ic = id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="${id === 'racer' ? 9 : 11}" y="6" width="18" height="12" rx="1.5" fill="#eceef1"/><rect x="${id === 'racer' ? 9 : 11}" y="13" width="18" height="2" fill="#c2452e"/>${id === 'racer' ? '<path d="M27 13l8 4v2h-8z" fill="#eceef1"/><path d="M5 4h6v1.5H5z" fill="#c2452e"/><path d="M9 5.5l2 2" stroke="#2e3138" stroke-width="1"/>' : ''}${id === 'ufo' ? '<ellipse cx="20" cy="5" rx="5" ry="3" fill="#a9dcec"/><ellipse cx="20" cy="9" rx="15" ry="3" fill="#cfd3d8"/><circle cx="10" cy="9" r="1" fill="#ff5a4a"/><circle cx="20" cy="11" r="1" fill="#5ae8ff"/><circle cx="30" cy="9" r="1" fill="#ffd34a"/>' : ''}${id === 'monster' ? '<circle cx="9" cy="20" r="5" fill="#24262c"/><circle cx="31" cy="20" r="5" fill="#24262c"/><rect x="15" y="2" width="10" height="1.6" fill="#fff2c4"/>' : ''}${id === 'sprocket' ? '<path d="M5 3.5h9v1.8H5z" fill="#1f4fa8"/><path d="M9 5.3l1.5 1.4" stroke="#2e3138" stroke-width="1"/><circle cx="12" cy="20" r="3.6" fill="#24262c" stroke="#c8141a" stroke-width=".8"/><circle cx="28" cy="20" r="3.6" fill="#24262c" stroke="#c8141a" stroke-width=".8"/>' : ''}${id === 'atlas' ? '<circle cx="11" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><circle cx="29" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><rect x="11" y="15.4" width="18" height="1.6" fill="#e8742a"/>' : ''}${id === 'hotrod' ? '<ellipse cx="20" cy="6" rx="5" ry="2.6" fill="#9cc9dc"/><path d="M11 7L5 1H3l2 6z" fill="#eceef1" stroke="#2e3138" stroke-width=".6"/><path d="M24 14l-3 4M27 14l-3 4" stroke="#b9bec4" stroke-width="1.2"/>' : ''}${id === 'buggy' ? '<path d="M12 6V2h12l6 4" fill="none" stroke="#2e3138" stroke-width="1.4"/><rect x="4" y="9" width="5" height="6" fill="#5d646c"/>' : ''}${id === 'tank' ? '<rect x="14" y="2" width="11" height="5" rx="1.5" fill="#eceef1"/><rect x="25" y="3.6" width="10" height="1.8" fill="#5d646c"/><rect x="7" y="16" width="26" height="6" rx="3" fill="#2a2f36"/>' : ''}${id === 'rover' ? '<rect x="7" y="4" width="8" height="3" fill="#1f3b73"/><rect x="25" y="4" width="8" height="3" fill="#1f3b73"/><rect x="13" y="13" width="14" height="3" fill="#d8b04a"/><path d="M14 16l-3 4M26 16l3 4M20 16v4" stroke="#9aa0a6" stroke-width="1"/>' : ''}${id === 'tuktuk' ? '<rect x="9" y="3" width="22" height="3" rx="1.5" fill="#eceef1"/><rect x="13" y="8" width="9" height="5" fill="#2a2d34"/><path d="M29 14l4 5" stroke="#3a3d45" stroke-width="1.4"/><path d="M30.5 17.5a3 3 0 0 1 5 0" fill="#c2452e"/>' : ''}<circle cx="14" cy="20" r="2.6" fill="#2a2f36"/><circle cx="20" cy="20" r="2.6" fill="#2a2f36"/><circle cx="26" cy="20" r="2.6" fill="#2a2f36"/></svg>`;
       P.className = 'grList';
       P.innerHTML = '<div class="grSec">BUILD — ' + (drone ? 'THE DRONE\'S SHAPE' : cargo ? 'ITS ERA' : courier ? 'COSTUMES BELOW' : patrol ? 'HIS SHAPE (COSTUMES ON THE PATROL BOT)' : 'HIS BODY\'S SHAPE') + '</div><div class="grRow">' + BL.map(c => `<button class="grSkin${cur === c.id ? ' sel' : ''}" data-build="${c.id}">${ic(c.id)}<span>${c.name}</span>${tagOf('build', c.id, cur === c.id)}</button>`).join('') + '</div>';
       /* this build's own skins (TP_BSKIN), under the builds */
