@@ -134069,15 +134069,16 @@ function cplRangerAt(now){
 function cplQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
   if(!WORLDGEN_COAST || !scene.visWorldPt(28500, -1800, 4200, 600)) return;
   const now = scene.time.now;
-  const person = (p, Lk, pose, q) => {
+  const person = (p, Lk, pose, q, glass) => {
     if(!p || !scene.visProp("people", p.x, p.y)) return;
     const x = p.x, y = p.y, z = p.z || 0, th = p.th, mv = !!p.moving;
     (q || queuePerson)(x, y, (g, tt) => {
-      scene.drawPersonHull(layerFor(x, y), x, y, z, th - Math.PI/2, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y) : 0, mv, 0,
-        0, null, Lk.uniform, false, Object.assign({ dress: Lk.dress }, pose || null));
+      const st0 = scene._seenThrough; if(glass) scene._seenThrough = true;   // (in her kiosk: seen through its glass, never x-rayed)
+      try { scene.drawPersonHull(layerFor(x, y), x, y, z, th - Math.PI/2, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y) : 0, mv, 0,
+        0, null, Lk.uniform, false, Object.assign({ dress: Lk.dress }, pose || null)); } finally { scene._seenThrough = st0; }
     });
   };
-  person(cplRangerAt(now), cplLook('ranger'), null, CPL.rw ? keyQueue : queuePerson);   // (at her kiosk, inside behind its glass: not the story's ghost)
+  { const r = cplRangerAt(now); person(r, cplLook('ranger'), null, CPL.rw ? keyQueue : queuePerson, !CPL.rw && r && !r.moving); }   // (at her kiosk, inside behind its glass: not the story's ghost)
   person(cplHandAt(now), cplLook('hand'));
   if(typeof cplKidAt === "function") for(let k = 0; k < 6; k++){ const p = cplKidAt(k, now);
     if(p){ const b = Math.abs(Math.sin(now/260 + k*1.3)); person(p, cplLook('kid' + k), p.cheer ? { lift: [1.6 + 0.3*b, 1.6 + 0.3*(1 - b)], bend: [0.2, 0.2] } : null); } }
