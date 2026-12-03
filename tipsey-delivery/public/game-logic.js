@@ -201556,12 +201556,12 @@ function fhGround(S, g, onScreen){
   /* THE BERM, each side, a segment at a time: its bank up from the dirt to the crest, and its back down to the hill past the edge --
      the face turned from the eye first (on the far side the back, on the near side the bank), so the one he sees is laid over it */
   const BM = FH_BERM, BACK = F.hw + F.sh + 6;
-  const P3 = (q, o, h) => { const x = q.x + q.nx*o, y = q.y + q.ny*o; return S.W(x, y, (Math.abs(o) >= BACK ? miradorGroundZ(x, y) : q.z) + h + 0.8); };   // (the back's foot on the hill's own ground: the cut, or the fill)
+  const P3 = (q, o, h) => { const x = q.x + q.nx*o, y = q.y + q.ny*o; return S.W(x, y, (Math.abs(o) >= BACK ? Math.min(miradorGroundZ(x, y), q.z) : q.z) + h + 0.8); };   // (the back down to the hill where the bed is built out over it -- the fill; never up a cut, whose wall stood as a slab at every berm's end)   // (the back's foot on the hill's own ground: the cut, or the fill)
   for(const r of runs) for(const side of [1, -1]){
     const hk = side > 0 ? 'bL' : 'bR';
     for(let i = 0; i < r.length - 1; i++){
       const a = r[i], b = r[i + 1], ha = a[hk] || 0, hb = b[hk] || 0;
-      if(!ha && !hb) continue;
+      if(!ha || !hb) continue;                                                  // (Sir, 2026-12-03: "still thin here" -- a berm's last piece, ramped down to nothing, ran on into a junction and pinched the way through: a berm stops where it stops)
       const bank = [P3(a, side*BM.in, 0), P3(b, side*BM.in, 0), P3(b, side*BM.top, hb), P3(a, side*BM.top, ha)];
       const back = [P3(a, side*BM.top, ha), P3(b, side*BM.top, hb), P3(b, side*BACK, 0), P3(a, side*BACK, 0)];
       if(!onScreen(bank) && !onScreen(back)) continue;
