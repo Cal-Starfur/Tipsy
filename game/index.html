@@ -62395,7 +62395,7 @@ const TP_BUILDS = {
      desert trophy truck off the Monster Truck (its relative: the same chassis kit) -- longer and lower, the cab set back on it, wide on
      long-travel coil-overs over knobbies with the body down near their tops, no stacks (its pipes out under its tail), a whip flag off its
      back corner. Won off Atlas (TP_BUILD win); he races on it */
-  atlas: { BODY: { hx: 34, hy: 21, z0: 14, z1: 30, ch: 7, bev: 3.5, bevIn: 3 }, LID: { hx: 11, hy: 16, z0: 30, z1: 42, ch: 4, bev: 3, bevIn: 2, ox: 2 },   /* (fuller -- Sir, 2026-12-03) */   /* (forward a bit -- Sir, 2026-12-03) */
+  atlas: { BODY: { hx: 34, hy: 21, z0: 14, z1: 30, ch: 7, bev: 3.5, bevIn: 3 }, LID: { hx: 12, hy: 17, z0: 30, z1: 44, ch: 4, bev: 3, bevIn: 2, ox: 2 }, cab: true,   /* (fuller; its lid a truck cab, drawTruckCab -- Sir, 2026-12-03) */   /* (forward a bit -- Sir, 2026-12-03) */
     STRIPE: { z0: 19, z1: 23 }, FLAGB: { x: -31, y: 15 }, FLAGZ: [30.5, 80], zmap: z => 14 + (z - 14)*0.4, noBracket: true, noTray: true,
     GEAR: { kind: 'wheels', r: 14, W2: 12, xs: [-23, 25], side: 30, lift: 21, tread: 'knobby', style: 'tri' }, kit: 'monster',
     trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true, lb: 'none' } },   /* (no light bar on the lid -- Sir, 2026-12-03) */
@@ -179596,10 +179596,10 @@ class WorldScene extends Phaser.Scene {
     BODY._bskin = BS || null;
     if(BS && BS.shape){ const SH = BS.shape; if(SH.BODY) Object.assign(BODY, SH.BODY); if(SH.LID) Object.assign(LID, SH.LID); if(SH.STRIPE) Object.assign(STRIPE, SH.STRIPE); if(SH.FLAGB) Object.assign(FLAG.base, SH.FLAGB); if(SH.FLAGZ){ FLAG.z0 = SH.FLAGZ[0]; FLAG.z1 = SH.FLAGZ[1]; } }   // (a skin's own silhouette: the Apollo's open frame)
     if(BS && BS.lid) Object.assign(LID, BS.lid);   // (a skin's own lid: the Graveyard's, run to his back)
-    BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
+    BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._cab = !!B.cab; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
     if(BS && BS.noSolar) BODY._solarLid = false; if(BS && BS.lidCol) BODY._lidCol = BS.lidCol; if(BS && BS.noDish) BODY._dishFlag = false; if(BS && BS.noFlag) BODY._noFlag = true; BODY._ringFlag = !!(BS && BS.ringFlag); BODY._starFlag = !!(BS && BS.starFlag); BODY._mastFlag = !!(BS && BS.mastFlag);   // (a rover skin's own top: Sir, 2026-11-17)
     try { return this.drawBotBodyRaw(t, dt, npc); }
-    finally { for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
+    finally { for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._cab; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
       Object.assign(BODY, keep[0]); Object.assign(LID, keep[1]); Object.assign(STRIPE, keep[2]); Object.assign(FLAG.base, keep[3]); FLAG.z0 = keep[4]; FLAG.z1 = keep[5]; }
   }
   drawBotBodyRaw(t, dt, npc){
@@ -183495,6 +183495,31 @@ class WorldScene extends Phaser.Scene {
     { const w = HN(1, 0, 0); if(w.x + w.y + w.z > 0){ const y0 = -(hy - c)*0.55, y1 = -(hy - c)*0.15;   // (the windscreen's glint)
       this.quadOn(g, [Hw(hx + 0.05, y0, z0 + 1.6), Hw(hx + 0.05, y0 + 1.6, z0 + 1.6), Hw(hx + 0.05, y1 + 1.6, zs - 0.5), Hw(hx + 0.05, y1, zs - 0.5)], 0xffffff, 0.45); } }
   }
+  /* A TRUCK CAB for his lid (BODY._cab: Atlas's trophy truck -- Sir, 2026-12-03: "make this look more like an off-road truck, I don't think lid
+     is the right shape"): a flat roof pulled in a little at its sides, its windscreen raked back, its back near upright; glass in it -- the
+     windscreen, a window each side, a small one at the back -- dark tinted, a glint across each. One convex solid through the lid's hinge
+     (H, HN), so it still opens: only the faces toward the eye, toned as his hull's, each face's glass over it */
+  drawTruckCab(hx, hy, z0, z1, H, HN, BP){
+    const g = this.g, rk = Math.min(8, hx*0.6), th = 1.8, bk = 1.2, steps = hullSteps(BP.dk, BP.lt);
+    const litOf = w => { const m = Math.hypot(w.x, w.y) || 1; return 0.5 + 0.5*Math.max(-1, Math.min(1, (w.x - w.y)/m)); };
+    const bfl = [hx, -hy, z0], bfr = [hx, hy, z0], bbl = [-hx, -hy, z0], bbr = [-hx, hy, z0];
+    const tfl = [hx - rk, -(hy - th), z1], tfr = [hx - rk, hy - th, z1], tbl = [-hx + bk, -(hy - th), z1], tbr = [-hx + bk, hy - th, z1];
+    const GL = [0x3e5361, 0x2c3c47], zc = (z0 + z1)/2;
+    /* each face: its corners bottom edge first (a, b) then the top (c over b, d over a), and where its glass sits on it (u along, v up) */
+    const F = [{ q: [bfl, bfr, tfr, tfl], gl: [0.1, 0.9, 0.14, 0.9] }, { q: [bbr, bbl, tbl, tbr], gl: [0.22, 0.78, 0.5, 0.88] },
+               { q: [bbl, bfl, tfl, tbl], gl: [0.3, 0.86, 0.46, 0.9] }, { q: [bfr, bbr, tbr, tfr], gl: [0.14, 0.7, 0.46, 0.9] }, { q: [tfl, tfr, tbr, tbl], roof: true }];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    for(const f of F){ const [a, b, , d] = f.q, u = sub(b, a), v = sub(d, a); let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]];
+      const m = Math.hypot(...n) || 1; n = n.map(k => k/m); const fc = f.q.reduce((s, p) => [s[0] + p[0]/4, s[1] + p[1]/4, s[2] + p[2]/4], [0, 0, 0]);
+      if(n[0]*fc[0] + n[1]*fc[1] + n[2]*(fc[2] - zc) < 0) n = n.map(k => -k);   // (outward)
+      const w = HN(n[0], n[1], n[2]); if(w.x + w.y + w.z <= 0) continue;
+      const Q = f.q.map(p => H(...p)); this.quadOn(g, Q, f.roof ? BP.top : steps[Math.round(litOf(w)*8)]);
+      g.lineStyle(Math.max(1, 0.8*this.kScale()), SKIN.outline, 0.55); g.strokePoints(Q.map(p => new Phaser.Geom.Point(p.x, p.y)), true);   // (its edges, crisp)
+      if(!f.gl) continue;
+      const [u0, u1, v0, v1] = f.gl, at = (s, t) => { const B0 = f.q[0].map((k, i) => k + (f.q[1][i] - k)*s), T0 = f.q[3].map((k, i) => k + (f.q[2][i] - k)*s); return H(...B0.map((k, i) => k + (T0[i] - k)*t)); };
+      this.quadOn(g, [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], GL[f === F[0] ? 0 : 1]);
+      this.quadOn(g, [at(u0 + (u1 - u0)*0.18, v0 + (v1 - v0)*0.15), at(u0 + (u1 - u0)*0.3, v0 + (v1 - v0)*0.15), at(u0 + (u1 - u0)*0.5, v1 - (v1 - v0)*0.12), at(u0 + (u1 - u0)*0.38, v1 - (v1 - v0)*0.12)], 0xffffff, 0.22); }   // (its glint)
+  }
   drawLid(b){
     const {hx, hy, z0, z1} = b;
     /* A SLIDING CANOPY (Sir, 2026-11-16: the Night Cruiser's): it doesn't swing on its hinge -- it slides straight back along his top, lifted
@@ -183526,7 +183551,8 @@ class WorldScene extends Phaser.Scene {
     /* THE POLISHED HULL: the lid is the same chamfered, bevelled, ramp-shaded prism as the body, through its hinge */
     const BP = this.bodyPaint();
     const SL = BODY._solarLid ? [0x23458a, 0x2b51a0, 0x172f60] : BODY._lidCol;   // (the Moon Rover's: the whole lid the solar panel's blues; the UFO's glass dome)
-    if(BODY._windshield) this.drawSplitCanopy(hx, hy, z0, z1, H, HN, BP);
+    if(BODY._cab) this.drawTruckCab(hx, hy, z0, z1, H, HN, BP);
+    else if(BODY._windshield) this.drawSplitCanopy(hx, hy, z0, z1, H, HN, BP);
     else this.drawHullPrism({hx, hy, z0, z1, ch:LID.ch, bev:LID.bev, bevIn:LID.bevIn, pt:H, nrm:HN,
                         cTop: SL ? SL[0] : BP.top, cLt: SL ? SL[1] : BP.lt, cDk: SL ? SL[2] : BP.dk, cBottom:SKIN.lidInner, fin: SL ? null : BP.fin, print: SL ? null : BP.print, printPart: 'lid'});
     /* the Moon Rover's lid is its solar panel, all of it (Sir, 2026-11-16: "fit it exactly to his lid ... all of its geometry"): the whole
