@@ -197399,7 +197399,7 @@ function csDrawPost(scene, g, x, y, inward){
      THE COURSE  the race line along the trails (fsPlan), marked by orange course flags at its edges while the race is up, a painted
                  start line, the finish's posts and checkered banner in the park. Off the line by `away`: left the course.
      THE END     over the line, he brakes; Atlas comes over beside him and has his word; then the card. */
-const SCR_PLAN = { vMul: 1.8, away: 520, startY: -1420, finY: -1470, lane: 60, countMs: 3000,
+const SCR_PLAN = { vMul: 1.8, runOut: 380, away: 520, startY: -1420, finY: -1470, lane: 60, countMs: 3000,
   slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
   flagEvery: 900, flagOut: 18 };
 const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29000, y: -980, near: 170, leave: 320 },
@@ -197522,7 +197522,7 @@ function fsStart(scene, drive){
   SCR.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.11 + rr()*0.06, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, boost: 0, x: ATLAS.host.x, y: ATLAS.host.y, th: Math.PI*0.5, moving: false };
   if(drive){ SCR.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, to: G.t, done: false }, r: { x: ATLAS.host.x, y: ATLAS.host.y, yaw: Math.PI*0.5, to: G.r, done: false } }; }
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(SCR.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); SCR.line = null; }
-  SCR.boost = 0; SCR.el = 0; SCR.ti = P.st.i || 0; SCR.myS = P.st.s; SCR.conf = null; SCR.finTalk = false; SCR.finSpot = null; SCR.fail = ''; SCR.total = 0; SCR.raced = true;
+  SCR.boost = 0; SCR.el = 0; SCR.ti = P.st.i || 0; SCR.myS = P.st.s; SCR.conf = null; SCR.finTalk = false; SCR.finSpot = null; SCR.runOut = null; SCR.runDone = false; SCR.fail = ''; SCR.total = 0; SCR.raced = true;
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
   SCR.stage = drive ? 'lineup' : 'count'; SCR.countT0 = scene.time.now;
   hjChrome(true);
@@ -197620,12 +197620,20 @@ function fsFinishBegin(scene, now){
 }
 function fsFinishTick(scene, ow, now, dt){
   const dtS = dt/1000, RV = SCR.rival;
-  ow.vel *= Math.max(0, 1 - dt*0.004); if(Math.abs(ow.vel) < 0.004) ow.vel = 0;
+  /* THE RUN-OUT (Sir, 2026-12-03: "forcing the stop to close to the finish line"): over the line he rolls on, straight out past it onto
+     the open grass, easing down to a stop there (SCR_PLAN.runOut) -- not stood on the line -- and Atlas comes over to him there */
+  { const q = fsPlan().fin, RO = SCR.runOut || (SCR.runOut = { x: q.x + Math.cos(q.th)*SCR_PLAN.runOut, y: q.y + Math.sin(q.th)*SCR_PLAN.runOut });
+    const dx = RO.x - ow.px, dy = RO.y - ow.py, d = Math.hypot(dx, dy);
+    if(d > 10 && ow.vel > 0.004 && !SCR.runDone){
+      const e = walkinAng(Math.atan2(dy, dx) - ow.yaw); ow.yaw = owWrapAngle(ow.yaw + Math.sign(e)*Math.min(Math.abs(e), 0.004*dt));
+      ow.vel = Math.max(0.02, Math.min(ow.vel*(1 - dt*0.0006), d*0.0022));
+    } else { SCR.runDone = true; ow.vel *= Math.max(0, 1 - dt*0.008); if(Math.abs(ow.vel) < 0.004) ow.vel = 0; } }
   for(const c of SCR.conf || []){ if(c.life <= 0) continue; if(c.d > 0){ c.d -= dtS; continue; } c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -42);
     c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
   if(!RV.done){ RV.hurry = 1.5; if(now - SCR.finT > 6000) RV.s = Math.max(RV.s, fsPlan().fin.s - 1100); SCR.el += dtS; fsRivalTick(scene, ow, dt); return; }
   /* he comes over beside him, side by side across the screen (x - y apart, x + y the same) */
-  const T = SCR.finSpot || (SCR.finSpot = { x: ow.px + 56, y: ow.py - 56 });
+  const B = ow.vel > 0 && SCR.runOut ? SCR.runOut : { x: ow.px, y: ow.py };   // (still rolling out: where he will stop)
+  const T = SCR.finSpot || (SCR.finSpot = { x: B.x + 56, y: B.y - 56 });
   const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
   if(d > 6){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; return; }
   RV.moving = false;
