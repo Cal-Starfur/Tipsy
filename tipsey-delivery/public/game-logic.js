@@ -11080,7 +11080,7 @@ function owStep(scene, dt){
     ow.sfcCommit = sfcK;
   }
   if(sfcK === 'sidewalk' || sfcK === 'curb' || sfcK === 'kerb') ow._lastOff = { x:ow.px, y:ow.py };   // the last bit of pavement (or stone) he stood on
-  if(!FP.fly){ owDropTick(scene, ow, dt); if(FP.step){ ow.slopeLean = 0; ow.rampPitch = 0; ow.padJitter = 0; } else owRampFeel(scene, ow, W, dt); owJumpTick(scene, ow, dt); owJumpPitch(ow, dt); }
+  if(!FP.fly){ owDropTick(scene, ow, dt); if(FP.step){ ow.slopeLean = 0; ow.rampPitch = 0; ow.padJitter = 0; } else owRampFeel(scene, ow, W, dt); owJumpTick(scene, ow, dt); owJumpPitch(ow, dt); if(WORLDGEN_COAST && ow.py < -1500) fhWashTick(scene, ow, dt); }
   else { ow.slopeLean = 0; ow.rampPitch = 0; ow.padJitter = 0; }
   /* the jolt rides on the screen centre layout() set */
   if(scene._cyBase === undefined) scene._cyBase = scene.cy;
@@ -195436,7 +195436,7 @@ function fsRivalTick(scene, ow, dt){
   R.s += v*dt/1000;
   const p = fsAtS(P.ss, R.s, R.i), off = 26*Math.sin(R.s/640 + Q.ph[2]);
   R.i = p.i; R.x = p.x + p.nx*(off - SCR_PLAN.lane*Math.max(0, 1 - (R.s - P.st.s)/600)); R.y = p.y + p.ny*(off - SCR_PLAN.lane*Math.max(0, 1 - (R.s - P.st.s)/600)); R.th = p.th;
-  R.z = fhRivalJumpZ(R.x, R.y, v); R.mud = fhMudAt(R.x, R.y);                    // (over the dirt mounds, through the mud: FH_DIRT)
+  { const wa = fhWashAt(R.x, R.y); R.z = fhRivalJumpZ(R.x, R.y, v) + (wa ? FH_DIRT.wash.atlasZ*Math.abs(Math.sin(Math.PI*wa.ph)) : 0); } R.mud = fhMudAt(R.x, R.y);                    // (over the dirt mounds, through the mud: FH_DIRT)
   if(R.s >= P.fin.s){ R.done = true; R.t = SCR.el; csSay(ATLAS.name + " is home! " + csTimeText(R.t)); }
   const dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
   if(d < ATLAS.R && d > 0.01 && (ow.jumpZ || 0) < 30){
@@ -200866,13 +200866,13 @@ function fhVergeGround(S, g, onScreen, near){
    crest he flies (the jump kit's arc, type 'dirt': a pair of wedges back to back, so it rides either way, from the side too, and a slow
    run rolls over it instead of stopping at the top) -- and between them, mud: a dark wet patch that bogs him down while he is in it and
    throws up spray. Open any time; Atlas rides the same mounds and wades the same mud. Fixed by the line: never time. */
-const FH_DIRT = { jump: { angle: 22, g: 400, L: 68, W: 124, minSpeed: 40 }, gap: 1300, mud: { rx: 120, ry: 58, slow: 0.55, atlas: 0.75 },
+const FH_DIRT = { jump: { angle: 22, g: 400, L: 68, W: 124, minSpeed: 40 }, wash: { len: 150, lead: 30, gap: 15, hw: 84, z: 1.6, roll: 0.07, scrub: 0.00025, atlasZ: 1.2 }, gap: 1300, mud: { rx: 120, ry: 58, slow: 0.55, atlas: 0.75 },
   cols: { face: 0xb09066, back: 0x8a6e4b, side: 0x9c7f58, crest: 0xd9c39a, rut: 0x8f7450, mud: 0x4f3b27, wet: 0x5f4930, sheen: 0x8b7a62, rim: 0x7a6142 },
   mark: 0x6b5232, wetMark: 0x3e2e1e, dust: 0xc8ae86, dustHi: 0xe4d2ae, spray: 0x5a4329 };
 let _fhDirt = null;
 function fhDirtPlan(){
   if(_fhDirt) return _fhDirt;
-  const P = fsPlan(), ss = P.ss, J = FH_DIRT.jump, D = FH_DIRT, jumps = [], muds = [], objs = [];
+  const P = fsPlan(), ss = P.ss, J = FH_DIRT.jump, D = FH_DIRT, jumps = [], muds = [], objs = [], washes = [];
   const span = 2*J.L;
   const ok = (s0, s1) => { const a = fsAtS(ss, s0), b = fsAtS(ss, s1);
     if(Math.abs(b.z - a.z)/(s1 - s0) > 0.03 || Math.abs(walkinAng(b.th - a.th)) > 0.1) return false;
@@ -200891,10 +200891,11 @@ function fhDirtPlan(){
       const mk = (x, y, yaw, fwd) => ({ id: 'fhj' + i + (fwd ? 'a' : 'b'), type: 'dirt', x, y, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), z0, P: Object.assign({}, J), flare: -1e9, pair: i, fwd });
       const a = mk(q.x, q.y, q.th, true), b = mk(q.x + c*span, q.y + sn*span, q.th + Math.PI, false);
       jumps.push({ i, s, a, b }); objs.push(a, b);
+      { const W = D.wash, u0 = -(W.lead + W.len); washes.push({ x: q.x + c*u0, y: q.y + sn*u0, c, sn, len: W.len, i }); }   // (the washboard just before it)
     }
     last = s + len; n++;
   }
-  return (_fhDirt = { jumps, muds, objs });
+  return (_fhDirt = { jumps, muds, objs, washes });
 }
 /* the jump kit's dirt mounds (jumpObjects asks) */
 function fhJumpObjects(){ return WORLDGEN_COAST ? fhDirtPlan().objs : null; }
@@ -200916,6 +200917,40 @@ function fhRivalJumpZ(x, y, v){
     const tn = Math.tan(o.P.angle*Math.PI/180), t = (l.u - o.P.L)/Math.max(1, v), za = o.P.L*tn + v*tn*t - o.P.g*t*t/2;
     if(za > z) z = za; }
   return z;
+}
+/* WASHBOARD (Sir, 2026-12-03: "Add the washboard ruts before the jumps"): a stretch of ridges across the dirt just before each mound;
+   over it he rattles -- a quick bounce on every ridge, a shake side to side, a little speed scrubbed, a tick of the ridges underneath.
+   (x, y)'s place on one: { w, ph (the ridge's phase, 0..1 between two) } or null */
+function fhWashAt(x, y){
+  if(!WORLDGEN_COAST || y > -1500) return null;
+  const W = FH_DIRT.wash;
+  for(const b of fhDirtPlan().washes){ const dx = x - b.x, dy = y - b.y; if(Math.abs(dx) + Math.abs(dy) > b.len + W.hw + 20) continue;
+    const u = dx*b.c + dy*b.sn, v = -dx*b.sn + dy*b.c; if(u >= 0 && u <= b.len && Math.abs(v) <= W.hw) return { w: b, u, ph: (u/W.gap) % 1 }; }
+  return null;
+}
+/* the rattle, each step after the jump kit (owStep): on the ground over a washboard, by his speed */
+function fhWashTick(scene, ow, dt){
+  const W = FH_DIRT.wash, A = (ow.jumpZ || 0) < 1 && !ow.jump ? fhWashAt(ow.px, ow.py) : null, f = Math.min(1, Math.abs(ow.vel)/OW_D.vMax);
+  if(!A || f < 0.05){ ow._washK = null; return; }
+  const k = Math.floor(A.u/W.gap);
+  ow.dropZ = (ow.dropZ || 0) + W.z*(0.4 + f)*Math.abs(Math.sin(Math.PI*A.ph));
+  ow.padJitter = (ow.padJitter || 0) + (Math.random() - 0.5)*W.roll*(0.4 + f);
+  ow.vel *= 1 - W.scrub*dt*f;
+  if(ow._washK !== k){ if(ow._washK != null && (k & 1) && typeof sfxThump === "function") sfxThump(0.05 + 0.07*f); ow._washK = k; }
+}
+/* the ridges in the ground pass (fhGround): each a shadowed trough and a pale crest across the dirt */
+function fhWashGround(S, g, onScreen, near){
+  const W = FH_DIRT.wash, Z = (x, y, l) => S.W(x, y, miradorGroundZ(x, y) + l);
+  for(const b of fhDirtPlan().washes){ if(!near({ x: b.x + b.c*b.len/2, y: b.y + b.sn*b.len/2 })) continue;
+    const at = (u, v, l) => Z(b.x + b.c*u - b.sn*v, b.y + b.sn*u + b.c*v, l);
+    for(let u = W.gap/2; u < b.len; u += W.gap){
+      const fade = Math.min(1, u/30, (b.len - u)/30), hw = W.hw*(0.85 + 0.15*Math.sin(u*0.37));
+      const tr = [at(u - 5, -hw, 0.82), at(u - 5, hw, 0.82), at(u + 1, hw, 0.82), at(u + 1, -hw, 0.82)];
+      if(!onScreen(tr)) continue;
+      S.quadOn(g, tr, FH_DIRT.cols.rut, 0.6*fade);
+      S.quadOn(g, [at(u + 1, -hw, 0.84), at(u + 1, hw, 0.84), at(u + 4, hw, 0.84), at(u + 4, -hw, 0.84)], 0xdcc7a0, 0.6*fade);
+    }
+  }
 }
 /* is (x, y) in mud: 0 out, up to 1 in its middle */
 function fhMudAt(x, y){
@@ -200979,6 +201014,7 @@ function fhGround(S, g, onScreen){
     const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny }));
     mirRibbon(S, g, onScreen, L, 9, RUT, 0.9);
   }
+  fhWashGround(S, g, onScreen, near);                             // (the washboards before the jumps: FH_DIRT)
   fhVergeGround(S, g, onScreen, near);                            // (the verge's lumps and rocks: FH_TEX)
   fhMudGround(S, g, onScreen, near);                              // (the mud patches: FH_DIRT)
   /* THE BERM, each side, a segment at a time: its bank up from the dirt to the crest, and its back down to the hill past the edge --
