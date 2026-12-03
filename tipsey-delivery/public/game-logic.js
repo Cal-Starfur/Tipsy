@@ -21681,14 +21681,38 @@ function pickupWorker(shop){
   PICKUP_WORKERS.set(shop, W);
   return W;
 }
-/* THE WORKER SAYS SOMETHING (Sir, 2026-12-03: "let's have the person say something to tipsy"). One short line in a bubble over them as they
-   come up to the bin with the bag (npcSay: no card, play does not stop). {g} is the goods (the order's one thing, else "order"). Never the same
-   line twice running from the same worker (PICKUP_SAID) */
+/* THE WORKER SAYS SOMETHING (Sir, 2026-12-03: "let's have the person say something to tipsy. We want these people to be tied into the system for
+   if he is doing good or bad"). One short line in a bubble over them as the bag goes in (npcSay: no card, play does not stop), by how he stands
+   with the shop -- SHOP GOODWILL (shopGwOf: its points and tier, its ban, and how his last delivery for it went, r.last) -- and with the town
+   where the shop does not know him yet (gdwLevel). {g} is the goods (the order's one thing, else "order"). Never the same line twice running
+   from the same worker (PICKUP_SAID). Seed from the console: shopGwSet('Pelican Pets', 9) (warm), shopGwSet('Pelican Pets', -2) (wary),
+   shopGwSet('Pelican Pets', 0, true) (banned, its make-up order due), shopGwRec('Pelican Pets').last = 'late' (or 'dmg', 'lost') */
 const PICKUP_SAY = {
+  ban:   ["This one's to make it right.", "Last chance. Go gently.", "We haven't forgotten. Careful.", "Make it right and we're square."],
+  lost:  ["You lost the last one. Not this.", "Keep this one upright.", "Last one ended up on the road. Not again."],
+  dmg:   ["Gently with the {g} this time.", "Last one came back a mess. Easy.", "Try to get it there in one piece."],
+  late:  ["Quicker than last time, yeah?", "Don't keep them waiting this time.", "They waited ages last time. Hustle."],
+  wary:  ["Hm. Here. Don't tip it.", "Careful with this one.", "Straight there, no detours."],
+  made:  ["Good to have you back. Here.", "We're square. Here's the {g}.", "Welcome back. Easy does it."],
+  fav:   ["My favourite robot! Here's the {g}.", "Hey you! {g}'s all ready.", "Always glad it's you. Off you go!", "Saved you the good one. Go!"],
+  warm:  ["Hey, good to see you. Here.", "Here's the {g}. Thanks, as ever.", "Right on time. Here you go.", "You again! Nice. Here."],
+  known: ["Heard good things. Here's the {g}.", "Word is you're good. Here.", "So you're the robot. Here you go."],
   plain: ["Here's the {g}.", "Your {g}, ready to go.", "All yours. Thanks!", "Here you go. Mind the curb."]
 };
 const PICKUP_SAID = new Map();
-function pickupSayMood(shop){ return 'plain'; }
+/* which pool: the shop's standing first, then how his last run for it went, then the town's */
+function pickupSayMood(shop){
+  const r = typeof shopGwOf === 'function' ? shopGwOf(shop) : null;
+  if(r && r.ban) return 'ban';
+  const last = r && r.last, tier = r ? shopGwTier(shop) : 'Neutral';
+  if(last === 'lost' || last === 'dmg' || last === 'late') return last;
+  if(tier === 'Wary') return 'wary';
+  if(tier === 'Favourite') return 'fav';
+  if(tier === 'Regular') return 'warm';
+  if(last === 'made') return 'made';
+  if(!r && typeof gdwLevel === 'function' && gdwLevel() >= 2) return 'known';
+  return 'plain';
+}
 function pickupSayLine(shop, order){
   const W = pickupWorker(shop), pool = PICKUP_SAY[pickupSayMood(shop)];
   const L = order && order.lines, g = L && L.length === 1 && L[0].qty === 1 ? L[0].name : 'order';
@@ -21696,7 +21720,7 @@ function pickupSayLine(shop, order){
   const line = sayPick(opts.length ? opts : pool);
   PICKUP_SAID.set(W.name, line);
   const t = line.replace(/\{g\}/g, g);
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  return t.replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase());   // (a sentence's first letter, the goods dropped in there too)
 }
 /* OUT OF HIS OWN SHOP'S DOOR (Sir, 2026-10-18: "the baker isn't coming out
    of the door or going back into a door"). He started on the pavement two
@@ -50610,11 +50634,12 @@ function shopGwLift(name, quiet){ const r = shopGwOf(name); if(!r || !r.ban) ret
 /* the walk-in's door, shut to him: the toast (walkinLockedToast) */
 function shopGwNotWelcome(name){ return "You're not welcome at " + name + "." + (shopGwGivesOrders(name) ? (shopGwDue(name) ? " They have a delivery for you: make it right and they'll let you back in." : " They won't give you deliveries for a while.") : " Give it a while."); }
 /* a delivery from this shop, delivered (showWin): the make-up order lifts the ban; points, the tier's word, a thank-you */
-function shopGwDelivered(name){
+/* (how: how the run went -- { late, dmg } off the tip engine's own cuts, showWin -- kept as r.last, what its worker says next time: PICKUP_SAY) */
+function shopGwDelivered(name, how){
   if(!name) return;
-  if(shopGwBanned(name)){ shopGwLift(name); return; }
+  if(shopGwBanned(name)){ shopGwLift(name); const rb = shopGwOf(name); if(rb){ rb.last = 'made'; collectSave(); } return; }
   const r = shopGwRec(name), t0 = shopGwTier(name), L0 = gdwLevel(gdwScore());
-  r.p = Math.min(SHOP_GW.pMax, r.p + 1); collectSave();
+  r.p = Math.min(SHOP_GW.pMax, r.p + 1); r.last = how && how.dmg ? 'dmg' : how && how.late ? 'late' : 'ok'; collectSave();
   const t1 = shopGwTier(name), L1 = gdwLevel(gdwScore());
   let msg = t1 !== t0 && (t1 === 'Regular' || t1 === 'Favourite') ? (t1 === 'Regular' ? name + " counts you a regular now." : name + " says you're their favourite robot.") : null;
   /* the thank-you: one a day from each shop, after its trade */
@@ -50629,7 +50654,7 @@ function shopGwDelivered(name){
   if(msg) setTimeout(() => { if(typeof tpToast === "function") tpToast(msg); }, 3600);
 }
 /* its order lost to a tip-over (owRescue) */
-function shopGwLost(name){ if(!name || shopGwBanned(name)) return; const r = shopGwRec(name); r.p = Math.max(SHOP_GW.pMin, r.p - 1); collectSave(); }
+function shopGwLost(name){ if(!name || shopGwBanned(name)) return; const r = shopGwRec(name); r.p = Math.max(SHOP_GW.pMin, r.p - 1); r.last = 'lost'; collectSave(); }
 /* what the shops add to the town's goodwill */
 function shopGwCredit(){ let c = 0; for(const [n, r] of Object.entries(shopGwAll())){ if(r.ban){ c -= 1; continue; } c += r.p >= SHOP_GW.favAt ? 2 : r.p >= SHOP_GW.regAt ? 1 : 0; } return c; }
 /* the Trophy Case's line under the Goodwill meter */
@@ -178283,7 +178308,7 @@ class WorldScene extends Phaser.Scene {
         this._pickupSaid = this.pickupOutAt;
         const dz = this.groundZ(this.route.pickupS);
         this.npcSay("pickupWorker", () => { const w = this._pickupWorkerAt; return w && this.time.now - w.t < 300 ? { x: w.x, y: w.y, z: dz, h: 150 } : null; },
-          pickupSayLine(this.route.pickupShopName, this.route.order), 3400, 'say');
+          pickupSayLine(this.route.pickupShopName, this.route.order), 3400, pickupSayMood(this.route.pickupShopName) === 'ban' ? 'mad' : 'say');
       }
       const loadT = this.openT0 == null ? 0 : performance.now() - this.openT0;
       loadFrac = Phaser.Math.Clamp(loadT / LOAD_ART.ms, 0, 1);
@@ -208659,7 +208684,7 @@ function showWin(s, opts){
          banner, exactly the narrow job the old comment here warned it
          was the only correct use for. */
       tpBankDayTip(payout);
-      shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName));   // (that shop's standing: SHOP GOODWILL)
+      shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName), { late: latePen >= 1, dmg: s.damage >= 20 });   // (that shop's standing: SHOP GOODWILL; how it went, for its worker's next word: PICKUP_SAY)
       if(s.route && s.route.addressTower && s.route.addressTower.shopDrop) shopGwDelivered(s.route.addressTower.shopName);   // (and the shop it went to: A DELIVERY TO A SHOP)
       const dayTotal = tpProfile.dayTipCents / 100;
       const better = !prev || dayTotal > prev.tip;
