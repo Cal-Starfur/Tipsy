@@ -18732,11 +18732,14 @@ const CROWD_WORLD = { epoch: undefined, slotMs: 150000, startSpread: 30000, visi
 /* (cap, screenCap: THE CROWD'S CEILING -- Sir, 2026-12-04, "dial in the passers-by to not get that high": at the spawn at view 3 the
    24 let in put 15 on the screen, ~21 k commands of a 63 k frame, over the budget. A party, a shop's or a house's, is let in only while
    all of them stay within cap and those on the screen within screenCap: crowdRoom) */
-/* THE NIGHT'S VISITORS (Sir, 2026-12-04: "since most of the shops are closed at night there are no people walking around at night ... maybe some new types"):
-   after dark a street shop's party comes only while its card's hours are open (shopHoursOpenNow), on its own slots and odds (NIGHT_CROWD);
-   each person is rolled one night type (nightTypeOf: the going-out crowd, the late walker, the night shift, the odd goth or punk) */
-const NIGHT_CROWD = { slotMs: 150000, spread: 30000, visitP: 0.5, types: [['nightOut', 40], ['nightWalker', 25], ['scrubs', 15], ['worker', 10], ['goth', 5], ['punk', 5]] };
-function nightTypeOf(seed){ let x = mulberry32((seed ^ 0x9e1d7) >>> 0)() * 100; for(const [k, w] of NIGHT_CROWD.types){ x -= w; if(x < 0) return k; } return 'nightOut'; }
+/* AFTER DARK (Sir, 2026-12-04: "No shop visits. I think I'm wanting to introduce the homeless/ street people and night out people at a bar"):
+   no shop is visited after dark except the bars (BAR_BASES) while they are open by their card's hours: a bar's party comes on its own
+   slots and odds (NIGHT_CROWD), each person a night-out look (nightTypeOf). Closed shops' doorways get the street people (LOITER). */
+const BAR_BASES = ['Public house', 'Cantina', 'Brewery tap'];
+const NIGHT_CROWD = { slotMs: 150000, spread: 30000, visitP: 0.5, types: [['nightOut', 70], ['punk', 15], ['goth', 15]] };
+const LOITER = { slotMs: 240000, spread: 120000, visitP: 0.35, stayMs: [150000, 300000] };
+function nightTypeOf(seed, types){ let x = mulberry32((seed ^ 0x9e1d7) >>> 0)() * 100; for(const [k, w] of (types || NIGHT_CROWD.types)){ x -= w; if(x < 0) return k; } return 'nightOut'; }
+function isBarDoor(d){ const e = LIB.get(d.lib), c = e && typeof TP_PLACE_COPY !== 'undefined' ? TP_PLACE_COPY[e.base] : null; return !!(e && BAR_BASES.includes(e.base) && c); }
 function shopHoursOpenNow(d){
   const e = LIB.get(d.lib), c = e && typeof TP_PLACE_COPY !== 'undefined' ? TP_PLACE_COPY[e.base] : null, o = (c && c.hours) || [9, 18], h = walkinClockHour();
   return (o[0] === 0 && o[1] >= 24) || (h >= o[0] && h < o[1]);
@@ -145553,7 +145556,7 @@ function streetLook(seed, opts){
   const skin = pick(PEOPLE_SKIN), shirt = pick(PEOPLE_SHIRT), pants = pick(PEOPLE_PANTS), hair = pick(PEOPLE_HAIR), shoe = pick(PEOPLE_SHOE);
   const hp = (c, style) => ({ c, dk: _pdk(c, 0.8), style }), sk = (c, kind2) => Object.assign({}, c, { kind: kind2 });
   if(kind === 'kid') return Object.assign({ kind }, partyLook(seed, 'kid'));
-  const EITHER = ['jogger', 'tourist', 'business', 'punk', 'surfer', 'scrubs', 'barista', 'cyclist', 'lifeguard', 'postie', 'sailor', 'nightOut', 'nightWalker'].concat(AID_TYPES, TEEN_TYPES);
+  const EITHER = ['jogger', 'tourist', 'business', 'punk', 'surfer', 'scrubs', 'barista', 'cyclist', 'lifeguard', 'postie', 'sailor', 'nightOut', 'nightWalker', 'homeless'].concat(AID_TYPES, TEEN_TYPES);
   const herRoll = EITHER.includes(kind) && pr() < 0.5;                                               // (rolled whatever the sex asked: the rolls after it stay put)
   const her = sex ? sex === 'f' : kind === 'woman' || kind === 'elderWoman' || kind === 'yoga' || herRoll;
   /* the build: a fifth of adults heavier (its own roll off the seed, so no look already rolled changes), always on a mobility scooter */
@@ -145625,6 +145628,10 @@ function streetLook(seed, opts){
     case 'nightWalker': { const hd = pick([_pcol(0x3a4a5a), _pcol(0x6b2a2a), _pcol(0x2f5a4a), _pcol(0x4a4e58), _pcol(0x8a7a5a)]);   // a late stroll in a hoodie
                        L.shirt = { c: hd.c, dk: hd.dk }; L.uniform = { beanie: pr() < 0.5 ? _pcol(0x1a1a1e) : null };
                        L.pants = pick([_pcol(0x2b3a4a), _pcol(0x3a4658), _pcol(0x1a1a1e)]); L.shoe = sk(_pcol(0xf6f6f2), 'sneaker'); break; }
+    /* THE STREET PEOPLE (Sir, 2026-12-04: "homeless/street people"): asked for by type only, on the night's loiterers (scheduleNightLoiterers) */
+    case 'homeless': { const g = pick([_pcol(0x6e6a5e), _pcol(0x5a5f4a), _pcol(0x7a6a58), _pcol(0x4a4e58)]);
+                       L.shirt = g; L.uniform = { beanie: pr() < 0.6 ? _pcol(0x2a2a2e) : null }; L.pants = pick([_pcol(0x5a5e66), _pcol(0x3a3f2e)]);
+                       L.shoe = sk(_pcol(0x5c4530), 'boot'); L.hair = hp(pick([0x3a2e24, 0x6a5a3a, 0x2a2420]), her ? 'long' : 'crop'); break; }
     default: break;    // man, teen: street clothes as rolled
   }
   /* SEABREEZE HATS' STOCK IN THE STREETS (Sir, 2026-12-01: "put those hats in rotation for people in the world to be wearing"): one in six
@@ -189422,6 +189429,7 @@ class WorldScene extends Phaser.Scene {
     if(this.state !== "play") return;
     this.scheduleHomeVisits(t, grid, list, kc);          // the houses' people, off the same clock (HOME_SCHED)
     this.scheduleShopVisits(t, grid, list, kc);          // the shops' people, off the world clock and the daily seed (CROWD_WORLD)
+    if(isNightNow()) this.scheduleNightLoiterers(t, grid, list);   // after dark: the street people at the closed shops' doorways (LOITER)
   }
   /* THE SHOPS' VISITS OFF THE SEEDED SCHEDULE (docs/seeded-crowd.md, sc1): every shop door has a visit slot
      (CROWD_WORLD.slotMs of the world clock); slot k of a door rolls from mulberry32(seed | door | k) -- whether a
@@ -189443,9 +189451,9 @@ class WorldScene extends Phaser.Scene {
       /* (a shop with its room in it: while it is open, its customers are the street's -- the room takes them at its door, WALKIN_STREET) */
       const _rp = pocketHiding(d.lib);
       if(!near(d) || (_rp && !(_rp.walkin && _rp.street && walkinOpenNow(_rp) && !walkinShut(this, _rp)))) continue;
-      const night = isNightNow();                        // (after dark only a shop open by its card's hours; a street shop's night party is NIGHT_CROWD's, a room keeps its own slots)
-      if(night && !shopHoursOpenNow(d)) continue;
-      const NIGHT = night && !_rp;
+      const night = isNightNow();                        // (after dark: no shop visits but a bar's party, while the bar is open -- NIGHT_CROWD)
+      if(night && (!isBarDoor(d) || !shopHoursOpenNow(d))) continue;
+      const NIGHT = night;
       const S = NIGHT ? NIGHT_CROWD : _rp ? W.walkin : null, j0 = S ? Math.floor(worldMs(t)/S.slotMs) : k0;
       for(let k = j0; k <= j0 + 1; k++){
         const key = d.key + (NIGHT ? "|n|" : _rp ? "|w" : "|") + k;
@@ -189458,7 +189466,7 @@ class WorldScene extends Phaser.Scene {
         if(!party || t > t0 + party.dur){ vis.set(key, true); continue; }   // too long for its slot, or over before he came
         if(!party.seek && !this.crowdRoom(list, party.members.length, t, d)) continue;   // (THE CROWD'S CEILING)
         if(party.car) party.car.claim = key;
-        if(night) for(const m of party.members) m.nt = nightTypeOf(m.seed != null ? m.seed : plan.seeds[0]);
+        if(night) for(const m of party.members) m.nt = nightTypeOf(m.seed != null ? m.seed : plan.seeds[0], NIGHT_CROWD.types);
         for(const m of party.members) (party.seek ? (this._seekers || (this._seekers = [])) : list).push(m);   // (by scooter: a seeker's record)
         vis.set(key, party.members);
       }
@@ -189484,6 +189492,35 @@ class WorldScene extends Phaser.Scene {
     if(this._crowdOn + n > W.screenCap) return false;
     this._crowdOn += n;
     return true;
+  /* THE STREET PEOPLE (LOITER): after dark, at a closed shop's doorway near him, now and then someone comes along the pavement and
+     stops there for a while -- one person, the homeless look, on the same seeded clock as the visits, never in a bar's doorway */
+  scheduleNightLoiterers(t, grid, list){
+    const W = CROWD_WORLD, SH = SHOPPERS, LO = LOITER, seed = routeSeedStr(this.route.dateStr, this.route.runIndex), vis = this._visits || (this._visits = new Map());
+    if(W.epoch === undefined) return;
+    const rf = this.crowdRef(), k0 = Math.floor(worldMs(t)/LO.slotMs);
+    for(const d of shopDoorsOf(grid)){
+      if(isBarDoor(d) || shopHoursOpenNow(d) || Math.abs(d.x - rf.x) + Math.abs(d.y - rf.y) > SH.R*1.4 || Math.hypot(d.x - rf.x, d.y - rf.y) > SH.R) continue;
+      for(let k = k0; k <= k0 + 1; k++){
+        const key = d.key + "|hl|" + k;
+        if(vis.has(key)) continue;
+        const r = mulberry32(hashStr(seed + "|hl|" + d.key + "|" + k));
+        if(r() > LO.visitP){ vis.set(key, true); continue; }
+        const t0 = k*LO.slotMs + r()*LO.spread - W.epoch, stay = LO.stayMs[0] + r()*(LO.stayMs[1] - LO.stayMs[0]), sd = (r()*4294967296) >>> 0;
+        if(t < t0 - W.leadMs) continue;
+        const m = this.buildLoiterer(d, t0, grid, stay, sd, key);
+        if(!m || list.length >= W.cap){ vis.set(key, true); continue; }
+        m.nt = 'homeless';
+        list.push(m);
+        vis.set(key, [m]);
+      }
+    }
+  }
+  buildLoiterer(d, t0, grid, stay, seed, vkey){
+    const blk = grid.blockByIJ && grid.blockByIJ.get(d.blockKey);
+    if(!blk) return null;
+    const e = d.e, off = (d.lat0 || 0) + 70, a = Math.max(0, d.along - 170), b = Math.max(0, d.along - 50);
+    const pts = [edgePt(e, a, off), edgePt(e, b, off), { ...edgePt(e, d.along, off), wait: stay }];
+    return { door: d, seed, t0, pts, grp: null, gk: 0, vkey, car: null, depart: false };
   }
   buildShopVisit(plan, d, t0, vkey, grid, kc, room){
     const W = CROWD_WORLD, SH = SHOPPERS, e = d.e;
