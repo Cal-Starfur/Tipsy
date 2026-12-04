@@ -181816,12 +181816,12 @@ class WorldScene extends Phaser.Scene {
     const edge = Q => { g.lineStyle(Math.max(1, 0.7*K), SKIN.outline, 0.4); g.strokePoints(Q.map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
     for(let i = 0; i < 8; i++){ const k = (i + 1) % 8;
       { const q = [R0[i], R0[k], R1[k], R1[i]], n = nOf(q), w = HN(...n); if(w.x + w.y + w.z > 0){ const Q = q.map(p => H(...p)); this.quadOn(g, Q, steps[Math.round(litOf(w)*8)]); edge(Q);
-          if(MUD) mud(q, i, 26);
+          if(MUD) mud(q, i, 13);
           const G = GLASS[i]; if(G){ const [u0, u1, v0, v1] = G, at = (s, t) => { const B = q[0].map((v, j) => v + (q[1][j] - v)*s), T = q[3].map((v, j) => v + (q[2][j] - v)*s); return H(...B.map((v, j) => v + (T[j] - v)*t)); };
             this.quadOn(g, [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], GL[i === 0 ? 0 : 1]);
             this.quadOn(g, [at(u0 + (u1 - u0)*0.18, v0 + (v1 - v0)*0.15), at(u0 + (u1 - u0)*0.3, v0 + (v1 - v0)*0.15), at(u0 + (u1 - u0)*0.5, v1 - (v1 - v0)*0.12), at(u0 + (u1 - u0)*0.38, v1 - (v1 - v0)*0.12)], 0xffffff, 0.22); } } }   // (its glint)
       if(bev > 0){ const q = [R1[i], R1[k], R2[k], R2[i]], n = nOf(q), w = HN(...n); if(w.x + w.y + w.z > 0) this.quadOn(g, q.map(p => H(...p)), _pmix(BP.top, steps[Math.round(litOf(w)*8)], 0.5)); } }   // (the bevel)
-    { const w = HN(0, 0, 1); if(w.x + w.y + w.z > 0){ const Q = R2.map(p => H(...p)); this.quadOn(g, Q, BP.top); edge(Q); if(MUD) mud([R2[6], R2[7], R2[2], R2[3]], 9, 40); } }   // (the roof, its mud)
+    { const w = HN(0, 0, 1); if(w.x + w.y + w.z > 0){ const Q = R2.map(p => H(...p)); this.quadOn(g, Q, BP.top); edge(Q); if(MUD) mud([R2[6], R2[7], R2[2], R2[3]], 9, 20); } }   // (the roof, its mud)
   }
   drawLid(b){
     const {hx, hy, z0, z1} = b;
@@ -189889,8 +189889,8 @@ function orPrint(id, num, SL, SL2, clean){   /* (clean: a road racer's -- the li
        toward his tail and his sides */
     const topMud = n => { for(let i = 0; i < n; i++){ const u = L.rng(), v = L.rng(), x = L.x0 + (L.x1 - L.x0)*Math.pow(u, 1.6), y = L.y0 + (L.y1 - L.y0)*(v < 0.5 ? 0.5*Math.pow(2*v, 0.6) : 1 - 0.5*Math.pow(2 - 2*v, 0.6)), r = 0.5 + L.rng()*L.rng()*2.6, o = [];
         for(let j = 0; j < 7; j++){ const t = j/7*Math.PI*2, rr = r*(0.7 + L.rng()*0.6); o.push([x + Math.cos(t)*rr*1.2, y + Math.sin(t)*rr]); } L.top.push({ c: i % 3 ? MD : MD2, pts: o }); } };
-    if(L.part === 'lid'){ if(!clean){ spat(L.side, 0, L.per, 0, L.H*0.8, 22); topMud(Math.round((L.x1 - L.x0)*(L.y1 - L.y0)/14)); } return; }
-    if(!clean && L.part !== 'decals') topMud(Math.round((L.x1 - L.x0)*(L.y1 - L.y0)/12));
+    if(L.part === 'lid'){ if(!clean){ spat(L.side, 0, L.per, 0, L.H*0.8, 22); topMud(Math.round((L.x1 - L.x0)*(L.y1 - L.y0)/26)); } return; }   // (dialled back -- Sir, 2026-12-04)
+    if(!clean && L.part !== 'decals') topMud(Math.round((L.x1 - L.x0)*(L.y1 - L.y0)/24));
     const plates = [];
     for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, X = d => x0 + dir*d, len = b - a, H = L.H;
       L.side.push({ c: SL, pts: [[X(-1), H*0.98], [X(len*0.3), H*0.98], [X(len*0.12), H*0.22], [X(-1), H*0.22]] });                     // (the slashes, swept back from his nose)
