@@ -180011,7 +180011,7 @@ class WorldScene extends Phaser.Scene {
     S.g = g; S.botX = o.x; S.botY = o.y; S.botZ = o.z || 0; S.drawAngle = Math.atan2(o.fwd.y, o.fwd.x); S.yaw = 0;
     S._strip = o.strip || null;   // (A ROBOT BEING PARTED OUT, the Tweakers': { wheels: false, lid: false, flag: false, guts } -- drawBotBodyRaw leaves those off)
     S.tipT = o.tipT; S.tipDir = U.b || 1; S.tipU = U; S.tipStartRoll = 0;
-    S.roll = (U.a ? 0 : U.b*(Math.PI/2)*o.tipT) + (o.roll || 0); S.pitch = U.a ? -U.a*(Math.PI/2)*o.tipT : 0; S.pitchPivot = U.a ? BODY.hx*U.a : 0;
+    S.roll = (U.a ? 0 : U.b*(Math.PI/2)*o.tipT) + (o.roll || 0); S.pitch = U.a ? -U.a*(Math.PI/2)*o.tipT : (o.pitch || 0);   // (o.pitch: a rival's nose up or down the hill -- rivalPitch) S.pitchPivot = U.a ? BODY.hx*U.a : 0;
     S.lidAng = o.lidAng; S.lidHingeFlip = false; S.state = o.knocked ? "tipped" : "play";
     S.speed = o.moving ? 0.1 : 0; S.wheelPhase = o.wheelPhase; S.flagLean = o.moving ? -0.2 : 0;
     S.tilt = 0; S.stuckAmt = 0; S.slide = false; S.hjFace = false; S.rightT = 0; S._landMs = 1e9; S._land = null; S._xraySkip = true;
@@ -182973,7 +182973,12 @@ class WorldScene extends Phaser.Scene {
          virtual one MAX_GRADE caps, so on a ramp the nose follows it */
       const _hd = this.ow && this.ow.on && BEND.on && BEND.lift;   // (THE HILLS DRAWN: W already lays each of his points on the rise, so the town's grade is in his drawing; pitching for it too tipped him twice over)
       const _sv = (this.ow && this.ow.on) ? sierraSlope(this.botX, this.botY, this.ow.yaw) + coveSlope(this.botX, this.botY, this.ow.yaw) : 0;
-      this.pitch = _sv !== 0 ? Math.atan(Phaser.Math.Clamp(_sv, -0.2, 0.2))
+      /* (the foothill trails climb at up to ~0.9: the old 0.2 cap -- Sierra Vista's 18% ramps -- held him near level up a steep climb; now
+         the nose follows the real grade, eased so the foot of a climb rocks him rather than snaps -- RACE_PITCH, Sir, 2026-12-04) */
+      if(_sv !== 0 || this._hillP){ const want = Math.atan(Phaser.Math.Clamp(_sv, -RACE_PITCH.max, RACE_PITCH.max));
+        this._hillP = this._hillP == null ? want : this._hillP + (want - this._hillP)*Math.min(1, Math.min(this._frameDt || 16, 40)/RACE_PITCH.easeMs);
+        if(Math.abs(this._hillP) < 1e-4 && !_sv) this._hillP = 0; }
+      this.pitch = _sv !== 0 || this._hillP ? this._hillP
                              : Math.atan(Phaser.Math.Clamp((_hd ? 0 : this.groundSlope(this.botS)) + (this.crossSlope || 0), -MAX_GRADE, MAX_GRADE));
       if(this.ow && this.ow.on && this.ow.dropPitch) this.pitch += this.ow.dropPitch;   // the kerb drop's nod
       if(this.ow && this.ow.on && this.ow.rampPitch) this.pitch += this.ow.rampPitch;   // down or up a crossing's slope
@@ -196508,6 +196513,20 @@ function csLegs(){
   return (_csLegs = out);
 }
 /* the ground under a point of the course (the estate's shelves and the ramps between them) */
+/* A RIVAL'S PITCH (Sir, 2026-12-04: "the build isn't giving the proper tilt up or tilt down going up and down hill"): his nose follows the
+   hill under him along his heading, and his own rise off it (a mound's face, a jump's arc: RV.z over the ground he has covered), eased */
+function rivalPitch(scene, RV, th, zf){
+  const c = Math.cos(th), s = Math.sin(th), D = RACE_PITCH.span;
+  let g = (zf(RV.x + c*D, RV.y + s*D) - zf(RV.x - c*D, RV.y - s*D))/(2*D);
+  const z = RV.z || 0, d = RV._px == null ? 0 : Math.hypot(RV.x - RV._px, RV.y - RV._py);
+  if(RV._px == null || d > 60){ RV._px = RV.x; RV._py = RV.y; RV._pz = z; RV._dz = 0; }
+  else if(d > 4){ RV._dz = (z - RV._pz)/d; RV._px = RV.x; RV._py = RV.y; RV._pz = z; }
+  if(z < 0.5) RV._dz = 0;
+  const want = Math.atan(Math.max(-RACE_PITCH.max, Math.min(RACE_PITCH.max, g + (RV._dz || 0)))), dt = Math.min(scene._frameDt || 16, 40);
+  RV._pitch = RV._pitch == null ? want : RV._pitch + (want - RV._pitch)*Math.min(1, dt/RACE_PITCH.easeMs);
+  return RV._pitch;
+}
+const RACE_PITCH = { span: 24, max: 1.2, easeMs: 90 };   // (and Tipsey's own on the hill: max, easeMs)
 function csZ(x, y){ return typeof sierraZ === "function" ? sierraZ(x, y) : 0; }
 /* the gates, laid along each leg */
 /* THE GATES IN STRETCHES (Sir, 2026-12-01: "the course is too standardized all the gates follow a back and forth the same distance
@@ -197338,7 +197357,7 @@ function csQueue(scene, vq){
   if(RV && scene.visProp("cone", RV.x, RV.y, csZ(RV.x, RV.y))){
     const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((CS.stage === 'live' || CS.stage === 'finish') && !RV.done) || !!RV.moving;   // (thOff, hopZ: a bump's wobble and hop, RACE_BUMP)
     vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z + (RV.hopZ || 0), fwd, side: { x: -fwd.y, y: fwd.x },
-      ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0 }) });
+      ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch: rivalPitch(scene, RV, th, csZ) }) });
   }
   csQueueFinish(scene, vq);
 }
@@ -198144,8 +198163,9 @@ function fsQueue(scene, vq){
   if(RV){ const z = sierraZ(RV.x, RV.y) + (RV.z || 0) + (RV.hopZ || 0);   // (thOff, hopZ: a bump's wobble and hop, RACE_BUMP)
     if(scene.visProp("cone", RV.x, RV.y, z)){
       const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((SCR.stage === 'live' || SCR.stage === 'finish') && !RV.done) || !!RV.moving;
+      const pitch = rivalPitch(scene, RV, th, sierraZ);
       vq.push({ depth: RV.x + RV.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
-        ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0 }) }); } }
+        ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch }) }); } }
 }
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
