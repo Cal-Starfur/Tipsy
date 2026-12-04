@@ -10403,6 +10403,8 @@ if(new URLSearchParams(location.search).get("verifyMats") === "1")
    Finishing one moves the rung on, so the whole board turns over.
    Cached per date and rung: three routes the first time, nothing after. */
 let _tpOffersCache = null;
+let tpDestSalt = Math.random().toString(36).slice(2, 8);   // (THE PICKUP'S DESTINATION ROLL: see tpAdvanceRun)
+function tpRerollDest(){ tpDestSalt = Math.random().toString(36).slice(2, 8); }
 /* SPREAD THE BOARD (Sir, 2026-10-05: "all of the pick ups are to
    concentrated ... they can be close but not this many this close").
    With the mall's eighteen stores in the pool, 21 shops offered at once
@@ -10465,7 +10467,7 @@ function tpPickupOffers(scene){
   const pool = tpPickupSpread(own.length ? own : all, today, rung);
   /* (a shop he is banned from, its make-up order due: on the board whatever the day's spread -- SHOP GOODWILL) */
   for(const sh of all) if(shopGwBanned(sh.name) && !pool.includes(sh)) pool.push(sh);
-  const key = today + "|" + rung + "|" + pool.map(sh => sh.name).join(",");
+  const key = today + "|" + rung + "|" + tpDestSalt + "|" + pool.map(sh => sh.name).join(",");
   if(_tpOffersCache && _tpOffersCache.key === key) return _tpOffersCache.list;
   const list = [];
   for(const sh of pool){
@@ -10565,12 +10567,12 @@ function tpCarryAdd(scene, shop){
   const r = generateRoute(clientTodayUTC(), { runIndex: rung, pickupShop: shop });
   if(!r || !r.addressMat || !Number.isFinite(r.addressMat.x)) return false;
   const R0 = scene.route, am0 = R0.addressMat;
-  const back = { shop: R0.pickupShopReq || R0.pickupShopName, runIndex: R0.runIndex,
+  const back = { shop: R0.pickupShopReq || R0.pickupShopName, runIndex: R0.runIndex, destSalt: R0.destSalt || "",
                  address: R0.address, area: R0.addressArea || null,
                  x: am0.x, y: am0.y, floor: am0.floor, parMs: R0.parMs, t: scene.runT, dmg: scene.damage, driven: true };
   tpCarry.push(back);
-  tpStopLoad = { back, shop, rung };
-  scene.loadRoute(clientTodayUTC(), { runIndex: rung, pickupShop: shop, keepPose: true });
+  tpStopLoad = { back, shop, rung, destSalt: r.destSalt || "" };
+  scene.loadRoute(clientTodayUTC(), { runIndex: rung, pickupShop: shop, destSalt: r.destSalt || "", keepPose: true });
   scene.state = "play";
   scene.openAdopted = true;                // a thumb already on the stick is not gas here (no burnout)
   if(!scene.ow) owInstall(scene);          // loadRoute took open world down mid-frame; the rest of it drives
@@ -10592,12 +10594,12 @@ function tpStopLoadTick(scene){
   }
   tpStopLoad = null;
   const R = scene.route, am = R.addressMat;
-  const added = { shop: L.shop, runIndex: L.rung, address: R.address, area: R.addressArea || null,
+  const added = { shop: L.shop, runIndex: L.rung, destSalt: L.destSalt, address: R.address, area: R.addressArea || null,
                   x: am.x, y: am.y, floor: am.floor, parMs: R.parMs, t: scene.runT, dmg: scene.damage };
   const back = L.back;
   tpCarry = tpCarry.filter(o => o !== back);
   tpCarry.push(added);
-  scene.loadRoute(clientTodayUTC(), { runIndex: back.runIndex, pickupShop: back.shop, keepPose: true, aboard: true });
+  scene.loadRoute(clientTodayUTC(), { runIndex: back.runIndex, pickupShop: back.shop, destSalt: back.destSalt, keepPose: true, aboard: true });
   if(!scene.ow) owInstall(scene);
   scene.runT = back.t;
   scene.damage = Math.min(back.dmg, 94);
@@ -10626,7 +10628,7 @@ function tpCarryActivate(s){
   if(!s || !tpCarry.length) return false;
   const o = tpCarry.shift();
   s.mode = "delivery";
-  s.loadRoute(clientTodayUTC(), { runIndex: o.runIndex, pickupShop: o.shop, keepPose: true, aboard: true });
+  s.loadRoute(clientTodayUTC(), { runIndex: o.runIndex, pickupShop: o.shop, destSalt: o.destSalt, keepPose: true, aboard: true });
   if(!s.ow) owInstall(s);
   s.runT = o.t;
   s.damage = Math.min(o.dmg, 94);
@@ -60443,11 +60445,17 @@ function generateRoute(dateStr, opts){
 }
 function _generateRouteCached(dateStr, opts){
   const runIndex = (opts && opts.runIndex) || 1;
+  /* A NEW DESTINATION EVERY PICKUP (Sir, 2026-12-04: "make each pickup pick a random destination every time"):
+     today's shop orders take the current tpDestSalt unless the caller carries its own (an order in the bag) */
+  if(opts && opts.pickupShop && opts.destSalt === undefined && !opts.challenge && !opts.unanchoredStart
+     && opts.hoodIndex == null && typeof clientTodayUTC === "function" && dateStr === clientTodayUTC())
+    opts = Object.assign({}, opts, { destSalt: tpDestSalt });
   const key = dateStr + "|" + (opts && opts.hoodIndex != null ? opts.hoodIndex : "")
             + "|" + !!(opts && opts.classic) + "|" + !!(opts && opts.challenge)
             + "|" + !!(opts && opts.unanchoredStart)
             + "|r" + runIndex    // or every rung would serve rung one from cache
-            + "|s" + ((opts && opts.pickupShop) || "");   // one route per offered shop (tpPickupOffers)
+            + "|s" + ((opts && opts.pickupShop) || "")   // one route per offered shop (tpPickupOffers)
+            + "|d" + ((opts && opts.destSalt) || "");     // and per pickup (tpDestSalt)
   let cached = _routeGenCache.get(key);
   if(!cached){
     cached = _generateRouteFresh(dateStr, opts);
@@ -60466,6 +60474,8 @@ function _generateRouteFresh(dateStr, opts){
 let _oneCityGrid = null;
 function _generateRouteBody(dateStr, opts){
   const runIndex = (opts && opts.runIndex) || 1;
+  const destSalt = (opts && opts.destSalt) || "";
+  const destRun = destSalt ? runIndex + "~" + destSalt : runIndex;   // what the address rolls hash (boat, lifeguard, estate, tower, shop drop)
   /* an ordinary delivery or free roam's own route: one world, the city's
      (see ONE CITY below). The frozen courses are the exceptions. */
   const _oneWorld = !(opts && (opts.challenge || opts.unanchoredStart || opts.hoodIndex != null));
@@ -60700,8 +60710,8 @@ function _generateRouteBody(dateStr, opts){
      that is NOT the day's own pick draws from a stream of its own, so
      each shop's order goes somewhere different. The day's own shop keeps
      the day's stream untouched. */
-  if(_named && _named !== _dayPool[seed % _dayPool.length])
-    rng = mulberry32(hashStr(routeSeedStr(dateStr, runIndex) + "|" + _named.name));
+  if(_named && (destSalt || _named !== _dayPool[seed % _dayPool.length]))
+    rng = mulberry32(hashStr(routeSeedStr(dateStr, runIndex) + "|" + _named.name + (destSalt ? "|" + destSalt : "")));
   const startAnchor = useOldStart ? districtStart : todaysShop.startNode;
   const startHeading = useOldStart ? undefined : todaysShop.f;
   let walk = buildWalk(_lockG, rng, startAnchor, undefined, TURN_R, startHeading);
@@ -62253,7 +62263,7 @@ function _generateRouteBody(dateStr, opts){
      order always goes to the same boat. */
   let addressBoat = null, boatAddress = null, boatPar = 0;
   if(WORLDGEN_COAST && !(opts && opts.challenge) && pickupSpot){
-    const hb = harborBoatAddress(dateStr, runIndex, pickupShopName, pickupSpot);
+    const hb = harborBoatAddress(dateStr, destRun, pickupShopName, pickupSpot);
     if(hb){
       addressBoat = hb;
       addressMat = hb.mat;
@@ -62277,7 +62287,7 @@ function _generateRouteBody(dateStr, opts){
      no boat has the order: par the same way, plus the walk and the sand */
   let addressLifeguard = null, lgPar = 0;
   if(WORLDGEN_COAST && !addressBoat && !(opts && opts.challenge) && pickupSpot){
-    const lg = lifeguardAddress(dateStr, runIndex, pickupShopName, pickupSpot, grid) || estateAddress(dateStr, runIndex, pickupShopName, pickupSpot);   // (or the Brenta Palladian Estate, up Sierra Vista: estateAddress)
+    const lg = lifeguardAddress(dateStr, destRun, pickupShopName, pickupSpot, grid) || estateAddress(dateStr, destRun, pickupShopName, pickupSpot);   // (or the Brenta Palladian Estate, up Sierra Vista: estateAddress)
     if(lg){
       addressLifeguard = lg;
       addressMat = lg.mat;
@@ -62300,7 +62310,7 @@ function _generateRouteBody(dateStr, opts){
   /* ...OR A FLAT IN PALMLINE TOWER (towerAddress): par as the GPS drives to the lobby, plus the lift and the corridor */
   let addressTower = null, twPar = 0;
   if(!addressBoat && !addressLifeguard && !(opts && opts.challenge) && pickupSpot){
-    const tw = towerAddress(dateStr, runIndex, pickupShopName, pickupSpot) || shopDropAddress(dateStr, runIndex, pickupShopName, pickupSpot);   // (or a walk-in shop's counter: A DELIVERY TO A SHOP)
+    const tw = towerAddress(dateStr, destRun, pickupShopName, pickupSpot) || shopDropAddress(dateStr, destRun, pickupShopName, pickupSpot);   // (or a walk-in shop's counter: A DELIVERY TO A SHOP)
     if(tw){
       addressTower = tw; addressMat = tw.mat; addressUnitIdx = -1;
       const lift = tw.shopDrop ? 9000 : 9000 + 1200 + 240*tw.floor + 7000;            // (a shop's: in at its door and through its people to the counter)                                // (to the lifts, the ride, out to the door)
@@ -62334,7 +62344,7 @@ function _generateRouteBody(dateStr, opts){
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
            addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? (addressLifeguard.area || "Sunset Shore") : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order,
            parMs: addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs, dateStr, runIndex,
-           pickupShopReq: (_named && _named.name) || null  });
+           pickupShopReq: (_named && _named.name) || null, destSalt  });
 }
 
 /* ---------- robot palette (approved in sprite lab) ---------- */
@@ -148246,7 +148256,7 @@ class WorldScene extends Phaser.Scene {
     if(opts.pickupShop === undefined && this.mode === "delivery" && this.route
        && this.route.pickupShopReq && this.route.dateStr === dateStr
        && this.route.runIndex === opts.runIndex)
-      opts = Object.assign({}, opts, { pickupShop: this.route.pickupShopReq });
+      opts = Object.assign({}, opts, { pickupShop: this.route.pickupShopReq, destSalt: this.route.destSalt || "" });
     /* A route load is the certain end of any lap in progress -- leaving
        'victory' behind would spawn the next delivery in a state the
        play-gated sim refuses to drive. */
@@ -206115,6 +206125,7 @@ if(typeof window !== "undefined") window.tpEnsureFreeroam = tpEnsureFreeroam;
    the old behaviour exactly. */
 function tpFreePlay(fromX, fromY){
   if(typeof tpCarryDrop === "function") tpCarryDrop();   // the run ended: orders aboard are lost
+  tpRerollDest();                                          // and the next pickup goes somewhere new
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
   hide("failOverlay"); hide("winOverlay"); hide("titleOverlay");
   collapseSheet();
@@ -209556,7 +209567,10 @@ function tpBankDayTip(payout){
 /* Called when a delivery is banked (tdReleaseToFreePlay). Kept separate
    from the win itself so that wiring can change without touching the
    ladder. */
+/* THE PICKUP'S DESTINATION ROLL: fresh each pickup. Held still while an order is offered and run (so the place sheet, the
+   route and a retry agree), rolled again when the run ends (tpAdvanceRun) or he goes back to free roam (tpFreePlay). */
 function tpAdvanceRun(){
+  tpRerollDest();
   tpRunIndex();                    // rolls the day over first if needed
   tpProfile.runIndex += 1;
   tpSaveProfile();
