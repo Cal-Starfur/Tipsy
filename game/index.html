@@ -18678,7 +18678,7 @@ function residentName(d, who){
 /* a household member's look, kept (the same person whichever way they go) */
 function folkLook(who){ return who.L || (who.L = streetLook(who.seed, HOME_FOLK.look)); }
 /* the look of one of the shoppers' or seekers' list: a resident's own, else from the entry's seed */
-function crowdLook(p, xor, opts){ return p.L0 || (p.who ? folkLook(p.who) : streetLook(p.seed ^ xor, opts)); }   // (p.L0: a body given -- a shop's room's customer walking on as one of the street's, WALKIN_STREET)
+function crowdLook(p, xor, opts){ if(p.nt && !p.L0 && !p.who) opts = Object.assign({}, opts, { adult: true, type: p.nt }); return p.L0 || (p.who ? folkLook(p.who) : streetLook(p.seed ^ xor, opts)); }   // (p.nt: a night visitor's type, nightTypeOf)   // (p.L0: a body given -- a shop's room's customer walking on as one of the street's, WALKIN_STREET)
 /* A DELIVERY'S HOUSE AND A RESCUED DOG'S HOME ARE QUIET (Sir, 2026-10-26:
    "when I'm making a delivery to a house or dropping off a rescued dog there
    shouldn't be a bunch of people coming and going from that address. It
@@ -18732,6 +18732,15 @@ const CROWD_WORLD = { epoch: undefined, slotMs: 150000, startSpread: 30000, visi
 /* (cap, screenCap: THE CROWD'S CEILING -- Sir, 2026-12-04, "dial in the passers-by to not get that high": at the spawn at view 3 the
    24 let in put 15 on the screen, ~21 k commands of a 63 k frame, over the budget. A party, a shop's or a house's, is let in only while
    all of them stay within cap and those on the screen within screenCap: crowdRoom) */
+/* THE NIGHT'S VISITORS (Sir, 2026-12-04: "since most of the shops are closed at night there are no people walking around at night ... maybe some new types"):
+   after dark a street shop's party comes only while its card's hours are open (shopHoursOpenNow), on its own slots and odds (NIGHT_CROWD);
+   each person is rolled one night type (nightTypeOf: the going-out crowd, the late walker, the night shift, the odd goth or punk) */
+const NIGHT_CROWD = { slotMs: 150000, spread: 30000, visitP: 0.5, types: [['nightOut', 40], ['nightWalker', 25], ['scrubs', 15], ['worker', 10], ['goth', 5], ['punk', 5]] };
+function nightTypeOf(seed){ let x = mulberry32((seed ^ 0x9e1d7) >>> 0)() * 100; for(const [k, w] of NIGHT_CROWD.types){ x -= w; if(x < 0) return k; } return 'nightOut'; }
+function shopHoursOpenNow(d){
+  const e = LIB.get(d.lib), c = e && typeof TP_PLACE_COPY !== 'undefined' ? TP_PLACE_COPY[e.base] : null, o = (c && c.hours) || [9, 18], h = walkinClockHour();
+  return (o[0] === 0 && o[1] >= 24) || (h >= o[0] && h < o[1]);
+}
 /* A HOUSEHOLD PERSON'S CYCLE (scheduleHomeVisits): every period they may go out once (goP), at a time in its first outFrac, and are
    away awayMs; keepMs how long after setting out a walk is still looked for (a scooter home stays in 10 min) */
 const HOME_SCHED = { period: [1200000, 2400000], goP: 0.85, outFrac: 0.4, awayMs: [120000, 540000], keepMs: 780000 };
@@ -145544,7 +145553,7 @@ function streetLook(seed, opts){
   const skin = pick(PEOPLE_SKIN), shirt = pick(PEOPLE_SHIRT), pants = pick(PEOPLE_PANTS), hair = pick(PEOPLE_HAIR), shoe = pick(PEOPLE_SHOE);
   const hp = (c, style) => ({ c, dk: _pdk(c, 0.8), style }), sk = (c, kind2) => Object.assign({}, c, { kind: kind2 });
   if(kind === 'kid') return Object.assign({ kind }, partyLook(seed, 'kid'));
-  const EITHER = ['jogger', 'tourist', 'business', 'punk', 'surfer', 'scrubs', 'barista', 'cyclist', 'lifeguard', 'postie', 'sailor'].concat(AID_TYPES, TEEN_TYPES);
+  const EITHER = ['jogger', 'tourist', 'business', 'punk', 'surfer', 'scrubs', 'barista', 'cyclist', 'lifeguard', 'postie', 'sailor', 'nightOut', 'nightWalker'].concat(AID_TYPES, TEEN_TYPES);
   const herRoll = EITHER.includes(kind) && pr() < 0.5;                                               // (rolled whatever the sex asked: the rolls after it stay put)
   const her = sex ? sex === 'f' : kind === 'woman' || kind === 'elderWoman' || kind === 'yoga' || herRoll;
   /* the build: a fifth of adults heavier (its own roll off the seed, so no look already rolled changes), always on a mobility scooter */
@@ -145607,6 +145616,15 @@ function streetLook(seed, opts){
                        if(pr() < 0.5) L.uniform.beanie = pick([_pcol(0x2a2a2e), _pcol(0x5a3a2a), _pcol(0x3a4a3a)]);
                        L.pants = pick([_pcol(0x5a5e66), _pcol(0x3a3f2e), _pcol(0x6b5a44)]); L.shoe = sk(_pcol(0xb8b4a8), 'sneaker');
                        L.hair = hp(pick([0x3a2e24, 0x6a5a3a, 0x2a2420]), her ? 'long' : pick(['crop', 'buzz', 'long'])); L.skin = pick([PEOPLE_SKIN[1], PEOPLE_SKIN[0]]); break; }
+    /* THE NIGHT'S TYPES (Sir, 2026-12-04: "most of the shops are closed at night ... we might need to add some people"): asked for by type only
+       on the night's visits (nightTypeOf, NIGHT_CROWD) -- never rolled on the street, so no look already in the game changes */
+    case 'nightOut': { const pc = pick(PARTY_SUIT);                                                       // dressed up for the bar or the pictures
+                       if(her){ L.dress = Object.assign({}, pc, { long: pr() < 0.4 }); L.shirt = pc; L.pants = pc; L.shoe = sk(_pcol(0x1a1a1e), 'heel'); }
+                       else { L.shirt = { c: 0xf6f6f2, dk: 0xd6d3ca }; L.pants = pc; L.uniform = { vest: { c: pc.c, dk: pc.dk } }; L.shoe = sk(_pcol(0x1a1a1e), 'dress'); }
+                       L.hair = hp(hair, her ? 'bun' : 'part'); break; }
+    case 'nightWalker': { const hd = pick([_pcol(0x3a4a5a), _pcol(0x6b2a2a), _pcol(0x2f5a4a), _pcol(0x4a4e58), _pcol(0x8a7a5a)]);   // a late stroll in a hoodie
+                       L.shirt = { c: hd.c, dk: hd.dk }; L.uniform = { beanie: pr() < 0.5 ? _pcol(0x1a1a1e) : null };
+                       L.pants = pick([_pcol(0x2b3a4a), _pcol(0x3a4658), _pcol(0x1a1a1e)]); L.shoe = sk(_pcol(0xf6f6f2), 'sneaker'); break; }
     default: break;    // man, teen: street clothes as rolled
   }
   /* SEABREEZE HATS' STOCK IN THE STREETS (Sir, 2026-12-01: "put those hats in rotation for people in the world to be wearing"): one in six
@@ -189425,18 +189443,22 @@ class WorldScene extends Phaser.Scene {
       /* (a shop with its room in it: while it is open, its customers are the street's -- the room takes them at its door, WALKIN_STREET) */
       const _rp = pocketHiding(d.lib);
       if(!near(d) || (_rp && !(_rp.walkin && _rp.street && walkinOpenNow(_rp) && !walkinShut(this, _rp)))) continue;
-      const S = _rp ? W.walkin : null, j0 = S ? Math.floor(worldMs(t)/S.slotMs) : k0;
+      const night = isNightNow();                        // (after dark only a shop open by its card's hours; a street shop's night party is NIGHT_CROWD's, a room keeps its own slots)
+      if(night && !shopHoursOpenNow(d)) continue;
+      const NIGHT = night && !_rp;
+      const S = NIGHT ? NIGHT_CROWD : _rp ? W.walkin : null, j0 = S ? Math.floor(worldMs(t)/S.slotMs) : k0;
       for(let k = j0; k <= j0 + 1; k++){
-        const key = d.key + (S ? "|w" : "|") + k;
+        const key = d.key + (NIGHT ? "|n|" : _rp ? "|w" : "|") + k;
         if(vis.has(key)) continue;
-        const plan = shopVisitPlan(seed, d.key + (S ? "|w" : ""), k, S);
+        const plan = shopVisitPlan(seed, d.key + (NIGHT ? "|n" : _rp ? "|w" : ""), k, S);
         if(!plan){ vis.set(key, true); continue; }
         const t0 = plan.start - W.epoch;
         if(t < t0 - W.leadMs) continue;                   // not yet
-        const party = this.buildShopVisit(plan, d, t0, key, grid, kc, !!S);
+        const party = this.buildShopVisit(plan, d, t0, key, grid, kc, !!_rp);
         if(!party || t > t0 + party.dur){ vis.set(key, true); continue; }   // too long for its slot, or over before he came
         if(!party.seek && !this.crowdRoom(list, party.members.length, t, d)) continue;   // (THE CROWD'S CEILING)
         if(party.car) party.car.claim = key;
+        if(night) for(const m of party.members) m.nt = nightTypeOf(m.seed != null ? m.seed : plan.seeds[0]);
         for(const m of party.members) (party.seek ? (this._seekers || (this._seekers = [])) : list).push(m);   // (by scooter: a seeker's record)
         vis.set(key, party.members);
       }

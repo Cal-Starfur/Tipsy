@@ -30,7 +30,8 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
   /* (Gideon dressed: his wardrobe's hats, packs, aprons and neck pieces, round six of him -- the hats are the tourists' too) */
   ['gideonA', 0, { hat: 'cap', packStyle: 'jet', apron: 'vest', neck: 'scarf' }], ['gideonB', 0, { hat: 'cowboy', packStyle: 'satchel', apron: 'cape', neck: 'chain' }],
   ['gideonC', 0, { hat: 'tophat', packStyle: 'wings', apron: 'coat', neck: 'bandana' }], ['gideonD', 0, { hat: 'hardhat', packStyle: 'solar', apron: 'toolbelt', neck: 'collar' }],
-  ['gideonE', 0, { hat: 'bucket', packStyle: 'backpack', apron: 'poncho', neck: 'lanyard' }], ['gideonF', 0, { hat: 'crown', packStyle: 'dish', apron: 'harness', neck: 'ascot' }]].filter(l => !ONLY || l[0] === ONLY);
+  ['gideonE', 0, { hat: 'bucket', packStyle: 'backpack', apron: 'poncho', neck: 'lanyard' }], ['gideonF', 0, { hat: 'crown', packStyle: 'dish', apron: 'harness', neck: 'ascot' }],
+  ['nightOut', 23, { type: 'nightOut' }], ['nightWalker', 24, { type: 'nightWalker' }]].filter(l => !ONLY || l[0] === ONLY);
 (async () => {
   const h = await H.open({ rev: REV || null }); await h.boot();
   const res = await h.page.evaluate(async ({ LOOKS, png, S, LOD, DBG }) => {
