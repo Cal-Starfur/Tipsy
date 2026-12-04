@@ -12391,9 +12391,10 @@ function owDispatchTipFail(scene){
      tip spends it; an older save's armed pass (tpCollect.crew, from the
      USE button there was) still counts, and goes first */
   const saved = tpCollect.crew > 0 || !!collectCrewPass();
+  let spentId = null;   // the pass that was spent (its art shows in the card, owRescue)
   if(saved){
     if(tpCollect.crew > 0) tpCollect.crew -= 1;
-    else { const id = collectCrewPass(); tpCollect.carried.splice(tpCollect.carried.indexOf(id), 1); if(!tpCollect.used.includes(id)) tpCollect.used.push(id); }
+    else { const id = collectCrewPass(); spentId = id; tpCollect.carried.splice(tpCollect.carried.indexOf(id), 1); if(!tpCollect.used.includes(id)) tpCollect.used.push(id); }
     collectSave();
   }
   let keep = [];
@@ -12405,7 +12406,7 @@ function owDispatchTipFail(scene){
      see FISHED OUT) and the humanoid, who gets up himself (owSelfUp). */
   const humanoid = typeof fleetCur === "function" && fleetCur() === 'humanoid';
   owSendCrew(scene, !saved && !humanoid && !(scene.ow && scene.ow.splash));
-  if(saved && scene.ow && scene.ow.rescue) scene.ow.rescue.saved = true;
+  if(saved && scene.ow && scene.ow.rescue){ scene.ow.rescue.saved = true; scene.ow.rescue.passId = spentId; }
   if(keep.length && scene.ow && scene.ow.rescue) scene.ow.rescue.keep = keep;
 }
 /* SEND THE CREW: the tip's and the dead battery's one owner. Records the
@@ -12568,7 +12569,10 @@ function owRescue(scene){
     tpToast((rc.tow ? "Towed to a charger. " : "")
             + (n > 1 ? "All " + n + " orders were lost." : "The order was lost.")
             + (label ? " " + label + " has it ready again." : ""));
-  } else if(rc.saved) tpToast("Crew pass used: the crew saved everything you were carrying.");
+  } else if(rc.saved){
+    const msg = "Crew pass used: the crew saved everything you were carrying.";
+    if(rc.passId) collectCard([rc.passId], msg); else tpToast(msg);   // the pass's own art, as a pickup card shows it
+  }
   else if(rc.tow) tpToast("Towed to the nearest charger, and charged.");
 }
 /* what the crew say as they lift him (stage 5) */
