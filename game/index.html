@@ -175311,10 +175311,16 @@ class WorldScene extends Phaser.Scene {
       }});
     } else if(RG.body === "recycle"){
       const a0 = -hl + 4, a1 = aBk - 6, aH = a1 - 92, H = 198, fs = nearB*(hw + 0.6);
-      parts.push({ d: V.depth((a0 + a1)/2, 0, 100), draw: () => {
+      parts.push({ d: V.depth((a0 + aH)/2, 0, 100), draw: () => {
         solid(prismB([[a0, cz + 14], [aH, cz + 14], [aH, H], [a0, H]], -hw, hw), col.box, (i, n) => n[2] > 0.5 ? shadeC(col.box, 0.95) : col.box);
+      }});
+      /* THE OPEN HOPPER is its own run, keyed at its own middle (Sir, the recycle truck: one piece keyed at the box's middle let the
+         box's near side paint over the hopper's top and walls) */
+      parts.push({ d: V.depth((aH + a1)/2, 0, 100), draw: () => {
         solid(prismB([[aH, cz + 14], [a1, cz + 14], [a1, H - 6], [aH, H - 6]], -hw, hw), col.box, (i, n) => n[2] > 0.5 ? 0x22262b : col.box);   // the open hopper
         line([aH + 46, -hw + 3, H - 5.6], [aH + 46, hw - 3, H - 5.6], STEEL, 2);
+      }});
+      parts.push({ d: V.depth((a0 + aH)/2, 0, 100), draw: () => {
         for(let a = a0 + 24; a < aH - 10; a += 46) quad(a, a + 5, cz + 22, H - 8, fs, shadeC(col.box, 0.84));
         tape(a0 + 4, a1 - 4, cz + 18, fs*1.002);
         for(const wa of W.slice(1)) arch(wa, fs*1.001);
