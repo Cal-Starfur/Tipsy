@@ -194992,7 +194992,7 @@ function csStart(scene, drive){
                 r: { x: H.x, y: H.y, yaw: CS.hostTh || 0, via: [{ x: RV.x + 420, y: RV.y - 30 }], to: { x: RV.x, y: RV.y, yaw: RV.th }, done: false } };   // (his own way round, along the far lane: never through Tipsey)
     RV.x = H.x; RV.y = H.y; RV.th = CS.hostTh || 0; }
   try { localStorage.setItem("tpCsSeen", "1"); } catch(e){}          // (found: the gate lets him back up to it from now on -- sierraGateAdmits)
-  CS.boost = 0; DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = []; CS.finSpot = null; csBalesReset(); CS.conf = null; CS.finTalk = false; raceSkinOn('cone-dodger', 'racer');
+  CS.boost = 0; DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = []; CS.finSpot = null; csBalesReset(); CS.conf = null; CS.finTalk = false; if(!drive) raceSkinOn('cone-dodger', 'racer');   // (driven up: he changes in a spin at the line -- lineSpin)
   CS.stage = drive ? 'lineup' : 'count'; CS.countT0 = scene.time.now; CS.t0 = 0; CS.pen = 0; CS.faults = 0; CS.cleared = 0; CS.gate = 0; CS.fail = ''; CS.total = 0; CS.jumped = false;
   CS.prev = null;
   hjChrome(true);
@@ -195014,7 +195014,7 @@ function csLineupTick(scene, ow, now){
   };
   roll(L.t, m => { ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? 0.06 : 0; scene.botX = m.x; scene.botY = m.y; });
   if(now - CS.countT0 > 900) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; });   // (Sprocket lets him go first, a beat behind)
-  if(L.t.done && L.r.done){ RV.moving = false; CS.stage = 'count'; CS.countT0 = now; ow.vel = 0; }
+  if(L.t.done && L.r.done){ RV.moving = false; ow.vel = 0; if(lineSpin(scene, ow, L, now, ['cone-dodger', 'racer'])){ CS.stage = 'count'; CS.countT0 = now; } }
 }
 function csCountEl(on){
   let el = document.getElementById("csCount");
@@ -195986,7 +195986,7 @@ function fsStart(scene, drive){
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(SCR.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); SCR.line = null; }
   SCR.boost = 0; SCR.el = 0; SCR.ti = P.st.i || 0; SCR.myS = P.st.s; SCR.conf = null; SCR.finTalk = false; SCR.finSpot = null; SCR.runOut = null; SCR.runDone = false; SCR.fail = ''; SCR.total = 0; SCR.raced = true;
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
-  raceSkinOn('trailblazer', 'atlas');                                                    // (he races in the prize: raceSkinOn)
+  if(!drive) raceSkinOn('trailblazer', 'atlas');                                        // (he races in the prize: raceSkinOn; driven up, he changes in a spin at the line -- lineSpin)
   SCR.stage = drive ? 'lineup' : 'count'; SCR.countT0 = scene.time.now;
   hjChrome(true);
 }
@@ -196003,7 +196003,17 @@ function fsLineupTick(scene, ow, now){
   };
   roll(L.t, m => { ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? 0.06 : 0; scene.botX = m.x; scene.botY = m.y; });
   if(now - SCR.countT0 > 700) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; });
-  if(L.t.done && L.r.done){ RV.moving = false; SCR.stage = 'count'; SCR.countT0 = now; ow.vel = 0; }
+  if(L.t.done && L.r.done){ RV.moving = false; ow.vel = 0; if(lineSpin(scene, ow, L, now, ['trailblazer', 'atlas'])){ SCR.stage = 'count'; SCR.countT0 = now; } }
+}
+/* at the line, a quick spin on the spot, and halfway round he is in his race look (Sir, 2026-12-04: "have them drive to the starting line then
+   tipsey does a quick spin and in the spin switches to the build for the race"); true once he is square to the line again */
+function lineSpin(scene, ow, L, now, look){
+  const S = L.spin || (L.spin = { t0: now, base: ow.yaw, swapped: false }), D = 650, p = Math.min(1, (now - S.t0)/D);
+  const e = p < 0.5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2)/2;
+  ow.yaw = S.base + e*Math.PI*2;
+  if(p >= 0.5 && !S.swapped){ S.swapped = true; raceSkinOn(look[0], look[1]); }
+  if(p >= 1){ ow.yaw = S.base; return true; }
+  return false;
 }
 function fsTimerTick(){
   const tm = document.getElementById("lhTimer");
