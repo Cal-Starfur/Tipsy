@@ -16938,7 +16938,7 @@ const SHOPPERS = { max: 8, everyMs: 1300, spawnP: 0.6, R: 1500, fromCarP: 0.3, d
    at the first look, as Date.now() less the scene's own clock; window.CROWD_EPOCH pins it for the headless double run). A door's
    visits are slots of slotMs; slot k's party starts startSpread-wide into it and has to be over by the slot's end. */
 /* (walkin: a shop with a room in it is busier -- its customers stay minutes, not seconds: its own slots, WALKIN_STREET) */
-const CROWD_WORLD = { epoch: undefined, slotMs: 150000, startSpread: 30000, visitP: 0.5, walkin: { slotMs: 45000, spread: 20000, visitP: 0.7 }, leadMs: 4000, farR: 2600, everyMs: 600, cap: 24, keep: 3, letGoR: 5200 };
+const CROWD_WORLD = { epoch: undefined, slotMs: 150000, startSpread: 30000, visitP: 0.25, walkin: { slotMs: 45000, spread: 20000, visitP: 0.7 }, leadMs: 4000, farR: 2600, everyMs: 600, cap: 24, keep: 3, letGoR: 5200 };
 /* A HOUSEHOLD PERSON'S CYCLE (scheduleHomeVisits): every period they may go out once (goP), at a time in its first outFrac, and are
    away awayMs; keepMs how long after setting out a walk is still looked for (a scooter home stays in 10 min) */
 const HOME_SCHED = { period: [1200000, 2400000], goP: 0.85, outFrac: 0.4, awayMs: [120000, 540000], keepMs: 780000 };
