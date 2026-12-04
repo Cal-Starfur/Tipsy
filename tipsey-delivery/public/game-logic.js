@@ -178105,8 +178105,10 @@ class WorldScene extends Phaser.Scene {
        corners, so they hug the body as the stripe does: Sir, 2026-11-16 -- TP_BUILDS) */
     /* (no -- Sir, 2026-11-16, "that looks bad": wrapped round the corners it sprawled. Its face is fitted to the flat of its front instead:
        widths scaled to it, heights mapped onto it) */
-    const fW = BODY.hy - BODY.ch, fK = Math.min(1, (fW - 0.5)/15), F = BODY._zmap ? (y, z) => this.P(BODY.hx + 0.8, y*fK, BODY._zmap(z) + bobZ)
-                                               : (y, z) => this.P(BODY.hx + 0.8, y, z + bobZ);
+    /* (its build's shape held here: F is also called by the night's glow after his draw, when a build's BODY has been put back -- Sir, 2026-12-04:
+       "game froze when I accepted the challenge", at night in the race's build) */
+    const fW = BODY.hy - BODY.ch, fK = Math.min(1, (fW - 0.5)/15), ZM = BODY._zmap, FX = BODY.hx + 0.8;
+    const F = ZM ? (y, z) => this.P(FX, y*fK, ZM(z) + bobZ) : (y, z) => this.P(FX, y, z + bobZ);
     const FP = pts => pts.map(([y, z]) => F(y, z));   // (a face shape's (y, z) pairs, through F)
     const ks = this.kScale();
     let mouthPolys = null;              // this frame's mouth, for the night glow below
