@@ -11887,7 +11887,15 @@ function rescueCrewPlan(plan, fx, fy, yaw, tow, via = null, wet = null){
   /* a walk found round what is in the way (OFF THE GRID): the shared way,
      past the van's side and short of him; each goes on to their own spot */
   const mid = !via && plan.walk ? plan.walk.slice(1, -1) : null;
-  const pathOut = [0, 1].map(i => { const l = lane(i); const q = l ? [doors[i], l[0], l[1], spots[i]] : mid ? [doors[i], ...mid, spots[i]] : [doors[i], spots[i]]; return farDoor(i) ? roundNose(q) : q; });
+  /* THE VAN'S OWN BODY (Sir: "the crew is walking through their own van"): a straight walk from a door to its spot that
+     crosses the van is taken round the nose, as the far door's is. Sampled along the walk, in the van's own axes. */
+  const hl = CARC.len/2 + 20, hw = CARC.wid/2 + 20;
+  const inVan = q => Math.abs((q.x - P.x)*T.x + (q.y - P.y)*T.y) < hl && Math.abs((q.x - P.x)*n.x + (q.y - P.y)*n.y) < hw;
+  const crossesVan = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y), k = Math.max(1, Math.ceil(L / 10));
+    for(let j = 1; j < k; j++) if(inVan({ x: a.x + (b.x - a.x)*j/k, y: a.y + (b.y - a.y)*j/k })) return true; return false; };
+  const pathOut = [0, 1].map(i => { const l = lane(i); let q = l ? [doors[i], l[0], l[1], spots[i]] : mid ? [doors[i], ...mid, spots[i]] : [doors[i], spots[i]];
+    if(!l && !mid && crossesVan(doors[i], spots[i])) q = roundNose(q);
+    return farDoor(i) ? roundNose(q) : q; });
   const far = Math.max(polyLen(pathOut[0]), polyLen(pathOut[1]));
   /* the cap is for open ground; the walk round through an alley, or a
      found one, is paced to its real length -- jogged when it is long */
