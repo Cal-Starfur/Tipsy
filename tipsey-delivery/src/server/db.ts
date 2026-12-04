@@ -533,7 +533,7 @@ function tpGiftTipKey(username: string): string {
  *  owns (The Flats always; the rest from tpHoodsKey). So the most a
  *  webview can forge in a day is WORLD_TIP_SLOTS envelopes a hood owned.
  *  Keep WORLD_TIP_SLOTS in step with GIFT_WORLD.tipMax. */
-export const WORLD_TIP_SLOTS = 14
+export const WORLD_TIP_SLOTS = 28
 const WORLD_TIP_TTL_SECONDS = 3 * 24 * 60 * 60
 const WORLD_TIP_RE = /^w(\d{1,2})\.(\d{1,2})$/
 function tpWorldTipKey(username: string, dateStr: string): string {

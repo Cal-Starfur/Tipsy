@@ -51744,10 +51744,10 @@ function giftPayTip(id){
    once a day a hood, never per frame. */
 const GIFT_WORLD = {
   on: true,
-  perBlocks: 2.5,     // one gift for every this many blocks of ground he can reach in a hood
-  apart: 1.5,         // never two closer than this many blocks
+  perBlocks: 1.25,    // one gift for every this many blocks of ground he can reach in a hood (doubled from 2.5 -- Sir, 2026-12-04: "Let's double all of them")
+  apart: 1.05,        // never two closer than this many blocks (1.5 / sqrt 2: room for twice as many)
   mix: { tips: 36, charge: 30, time: 20, crew: 14, smoke: 10, marbles: 10, taser: 8 },   // how the kinds are drawn (weights): tips commonest; the defences (DEF) about one in five
-  tipMax: 14,         // envelopes a hood a day at most: the server's slots (db.ts WORLD_TIP_SLOTS)
+  tipMax: 28,         // envelopes a hood a day at most: the server's slots (db.ts WORLD_TIP_SLOTS)
   seed: 0x9f17,       // with the day: the day's scatter
   /* how much a spot is worth, by what it is: alleys and car parks behind the shops, the parks and their trails,
      the boardwalk, the quay, behind a landmark, the beach, rather than a pavement */
