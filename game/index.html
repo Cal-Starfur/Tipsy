@@ -62398,7 +62398,7 @@ const TP_BUILDS = {
   atlas: { BODY: { hx: 34, hy: 21, z0: 14, z1: 30, ch: 7, bev: 3.5, bevIn: 3 }, LID: { hx: 12, hy: 17, z0: 30, z1: 44, ch: 4, bev: 3, bevIn: 2, ox: 2 }, cab: true,   /* (fuller; its lid a truck cab, drawTruckCab -- Sir, 2026-12-03) */   /* (forward a bit -- Sir, 2026-12-03) */
     STRIPE: { z0: 19, z1: 23 }, FLAGB: { x: -31, y: 15 }, FLAGZ: [30.5, 80], zmap: z => 14 + (z - 14)*0.4, noBracket: true, noTray: true,
     GEAR: { kind: 'wheels', r: 14, W2: 12, xs: [-23, 25], side: 30, lift: 21, tread: 'knobby', style: 'tri' }, kit: 'monster',
-    trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true, lb: 'none', roll: 0xe8742a } },   /* (no light bar on the lid -- Sir, 2026-12-03) */
+    trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true, lb: 'none', roll: 0xe8742a, exhLen: 5 } },   /* (no light bar on the lid -- Sir, 2026-12-03) */
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
@@ -184340,10 +184340,11 @@ class WorldScene extends Phaser.Scene {
       const EXH = TR.exh || 'stack';
       /* (under him, only their ends out past his tail -- Sir, 2026-11-16): the run under his belly goes before his body; the part out past his
          tail before it when his front is to the eye, after it when his back is; the bore only when the end faces the eye, not in profile */
+      const EL = TR.exhLen || 10;   // (how far the side pipes run out past his tail -- the build's own: Atlas's half length, Sir 2026-12-04)
       const sideExh = (out) => { for(const sb of [-nearSide, nearSide]){ const y = sb*(BODY.hy - 4), zA = BODY.z0 + 2.5, zB = BODY.z0 + 1.5, xm = -BODY.hx - 0.5, zm = zA + (zB - zA)*(6.5/16);
           if(!out){ pipe([-BODY.hx + 6, y, zA], [xm, y, zm], 7, STK[1]); continue; }
-          pipe([xm, y, zm], [-BODY.hx - 10, y, zB], 7, STK[1]);   // (big: Sir, 2026-11-16)
-          const wv = this.R(-1, 0, 0); if(wv.x + wv.y + wv.z > 0.35){ const e = P(-BODY.hx - 10.2, y, BODY.z0 + 1.5); g.fillStyle(STK[2], 1); g.fillCircle(e.x, e.y, 3.8*K); g.fillStyle(0x16171b, 1); g.fillCircle(e.x, e.y, 2.5*K); } } };
+          pipe([xm, y, zm], [-BODY.hx - EL, y, zB], 7, STK[1]);   // (big: Sir, 2026-11-16)
+          const wv = this.R(-1, 0, 0); if(wv.x + wv.y + wv.z > 0.35){ const e = P(-BODY.hx - EL - 0.2, y, BODY.z0 + 1.5); g.fillStyle(STK[2], 1); g.fillCircle(e.x, e.y, 3.8*K); g.fillStyle(0x16171b, 1); g.fillCircle(e.x, e.y, 2.5*K); } } };
       const zoomies = () => { const t = this.time ? this.time.now : 0;
         for(const sb of [-nearSide, nearSide]) for(let k = 0; k < 3; k++){ const x = -LID.hx - 2 - k*5.5, a = [x, sb*(BODY.hy - 2.5), BODY.z1 - 0.5], b = [x - 9, sb*(BODY.hy + 4), BODY.z1 + 12];
           pipe(a, b, 4.8, STK[1]); const e = P(...b), f = 0.7 + 0.3*Math.sin(t*0.02 + k*2 + sb);
