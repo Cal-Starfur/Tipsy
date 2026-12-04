@@ -50851,7 +50851,7 @@ function collectPanelOpen(tab){
       if(stacked.has(c.kind)) continue;
       stacked.add(c.kind);
       const n = giftHeld(c.kind), title = c.name + (n > 1 ? " \u00d7" + n : "");
-      if(c.kind === 'crew') row(id, title, n > 1 ? "Automatic: covers your next " + n + " tip-overs" : "Automatic: covers your next tip-over", list, null);   // nothing to press: carried, it works
+      if(c.kind === 'crew') row(id, title, n > 1 ? "Covers your next " + n + " tip-overs" : "Covers your next tip-over", list, null);   // nothing to press: carried, it works
       else if(defKindOf(c) && inDepot) row(id, title, GIFT_KINDS[c.kind].does, list, "STASH", () => collectStash([id]), "ipPut");   // (a defence: on the shelf, one at a time -- DEF)
       else if(c.kind === 'taser') row(id, title, "Automatic: " + GIFT_KINDS[c.kind].does + " \u00b7 holds " + GIFT_HOLD[c.kind], list, null);
       else row(id, title, GIFT_KINDS[c.kind].does + (GIFT_HOLD[c.kind] ? " \u00b7 holds " + GIFT_HOLD[c.kind] : ""), list, "USE", () => collectUse(id));
