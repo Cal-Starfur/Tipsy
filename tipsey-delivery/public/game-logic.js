@@ -182692,12 +182692,15 @@ class WorldScene extends Phaser.Scene {
         const cross = () => pipe([tl, -yt, zT], [tl, yt, zT], TW, RB);   // (the tail tube)
         /* the spare laid along the tubes (Sir, 2026-12-03: "tilted to follow the roll cage ... thin it down by 50%"): its face up the slope, resting
            on them -- his tyre at half its width, its frame turned so its axle stands off the tubes' slope and its disc runs along it */
-        const Gs = { ...(BODY._gear || { r: 14, W2: 12 }), kind: 'wheels', rimSide: 1 }; Gs.W2 *= 0.5;   // (rimSide: its rim face-down on the tubes, his +y here)
+        const Gs = { ...(BODY._gear || { r: 14, W2: 12 }), kind: 'wheels' }; Gs.W2 *= 0.5;
         const bx = xh - tl, bz = zr - zT, bl = Math.hypot(bx, bz), vx = bx/bl, vz = bz/bl, ax = vz, az = -vx;   // (v up the slope, a its axle)
         const off = Gs.W2/2 + TW/2 + 0.4, cx = (xh + tl)/2 - ax*off, cz = (zr + zT)/2 - az*off;
         const spare = () => { const P0 = this.P, R0 = this.R, D0 = this.depth, wp = this.wheelPhase, Z0 = cz + bobZ;
           const map = (x, y, z) => [cx + y*ax + (z - Z0)*vx, x, Z0 + y*az + (z - Z0)*vz];
-          const up = (w => w.x + w.y + w.z > 0 ? 1 : -1)(R0.call(this, ax, 0, az));   // (which of its faces is toward the eye, by where it faces -- a tilted disc's nearer face by depth is not always the one seen)
+          const up = (w => w.x + w.y + w.z > 0 ? 1 : -1)(R0.call(this, ax, 0, az));
+          /* its rim up the slope, shown only where that face is well toward the eye -- from behind and the sides; from the front it lies too
+             near edge-on over the cab (Sir, 2026-12-04: "we shouldn't see the rim from this angle"), so there its back shows */
+          Gs.rimSide = (w => w.x + w.y + w.z > 0.7 ? -1 : 1)(R0.call(this, -ax, 0, -az));   // (which of its faces is toward the eye, by where it faces -- a tilted disc's nearer face by depth is not always the one seen)
           this.P = (x, y, z) => P0.call(this, ...map(x, y, z)); this.depth = (x, y, z) => y*up;
           this.R = (a, b, c) => R0.call(this, b*ax + c*vx, a, b*az + c*vz); this.wheelPhase = 0;
           try { this.drawWheel({ x: 0, y: 0, z: Z0 }, -1, Gs, false); }
