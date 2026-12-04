@@ -60672,7 +60672,7 @@ const TP_BUILDS = {
   atlas: { BODY: { hx: 34, hy: 21, z0: 11.5, z1: 30, ch: 7, bev: 3.5, bevIn: 3 }, LID: { hx: 12, hy: 17, z0: 30, z1: 44, ch: 4, bev: 3, bevIn: 2, ox: 2 }, cab: true,   /* (fuller; its lid a truck cab, drawTruckCab -- Sir, 2026-12-03) */   /* (forward a bit -- Sir, 2026-12-03) */
     STRIPE: { z0: 19, z1: 23 }, FLAGB: { x: -31, y: 15 }, FLAGZ: [30.5, 80], zmap: z => 14 + (z - 14)*0.4, noBracket: true, noTray: true,
     GEAR: { kind: 'wheels', r: 14, W2: 12, xs: [-23, 25], side: 30, lift: 21, tread: 'knobby', style: 'tri' }, kit: 'monster',
-    trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true, lb: 'none', roll: 0xe8742a, exhLen: 5 } },   /* (no light bar on the lid -- Sir, 2026-12-03) */
+    trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true, lb: 'none', roll: 0xe8742a, exhLen: 5 }, printOver: true },   /* (no light bar on the lid -- Sir, 2026-12-03) */
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
@@ -178017,6 +178017,7 @@ class WorldScene extends Phaser.Scene {
        nose low on his front and a wing on struts off his back. Each piece drawn before the body when it is on the far side of him, after
        it when it faces the eye (racerKit) */
     const tuk = !npc && SKIN.build === 'tuktuk', rover = !npc && SKIN.build === 'rover', tank = !npc && SKIN.build === 'tank', buggy = !npc && SKIN.build === 'buggy';
+    const B_printOver = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].printOver;   // (a build whose skin's print lies over its stripe: Atlas's)
     const racer = SKIN.build === 'racer', frontSeen = (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })();
     if(racer && frontSeen) this.racerKit(bobZ, BP, 'back');   // (the wing, on the far side of him)
     if(tuk && !frontSeen) this.tukKit(bobZ, BP, 'front');
@@ -178033,6 +178034,7 @@ class WorldScene extends Phaser.Scene {
                         split: BP.split ? { ...BP.split, z: BP.split.z + bobZ } : null, print: BP.print, printPart: 'body'});
     if(!(BODY._bskin && BODY._bskin.noStripe)) this.drawHullPrism({hx:BODY.hx+0.6, hy:BODY.hy+0.6, ch:BODY.ch, z0:STRIPE.z0+bobZ, z1:STRIPE.z1+bobZ, band:true, cLt:SKIN.stripe, cDk:SKIN.stripeDk, pt: tpt});   // (a build skin that paints its own stripe: the Taxi's checks)
     if(racer && frontSeen) this.racerKit(bobZ, BP, 'nose', tpz);   // (a build skin that paints its own stripe: the Taxi's checks)
+    if(B_printOver && BP.print) this.drawHullPrism({...BODY, z0:BODY.z0+bobZ, z1:BODY.z1+bobZ, cTop:BP.top, cLt:BP.lt, cDk:BP.dk, pt: tpt, print: BP.print, printPart: 'body', printOnly: true});   // (its print over the stripe: Atlas's)
     /* ---- SKIN EXTRAS ----
        The Daredevil is white leather with a BLUE band carrying WHITE
        STARS and a RED band beneath it. The palette ported across but
@@ -184804,7 +184806,10 @@ class WorldScene extends Phaser.Scene {
     const steps2 = b.split ? hullSteps(b.split.cDk, b.split.cLt) : null, sideTone2 = w => steps2[Math.round(litOf(w)*8)];
     let sil = null;
     const prLay = b.print && !b.band ? this.printLayout(b.print, ring, zs - z0, b.printPart || 'body') : null;
-    if(!b.band){
+    /* b.printOnly (a build that lays its skin's print over its stripe: Atlas's -- Sir, 2026-12-04: "I want atlas's decals and number to be over
+       everything else"): the same prism's print and nothing else, laid again after the stripe */
+    const PO = !!b.printOnly;
+    if(!b.band && !PO){
       const all = B.concat(T); if(S) for(const p of S) all.push(p);
       sil = convexHull(all);
       this.quadOn(g, sil, cham ? this.chamTone(nrm(1, 0, 0)) : steps[4], b.alpha);
@@ -184828,16 +184833,17 @@ class WorldScene extends Phaser.Scene {
       const w = nrm(nx, ny, 0);
       if(w.x + w.y + w.z > 0){
         const U = S || T;
-        if(cham) chamStrips(i, j, B, U, sideTone);
+        if(PO){}
+        else if(cham) chamStrips(i, j, B, U, sideTone);
         else if(b.split){   // two-tone: the face in two, the lower half in the second paint
           const M0 = at(q0, b.split.z), M1 = at(q1, b.split.z);
           this.quadOn(g, [B[i], B[j], M1, M0], sideTone2(w), b.alpha);
           this.quadOn(g, [M0, M1, U[j], U[i]], sideTone(w), b.alpha);
         } else this.quadOn(g, [B[i], B[j], U[j], U[i]], sideTone(w), b.alpha);
         if(prLay) this.printSide(g, b.print, prLay, i, [B[i], B[j], U[j], U[i]], litOf(w), zs - z0, b.alpha, b.printPart || 'body');
-        if(b.fin) this.hullFinish(g, b.fin, [B[i], B[j], U[j], U[i]], litOf(w), i);
+        if(b.fin && !PO) this.hullFinish(g, b.fin, [B[i], B[j], U[j], U[i]], litOf(w), i);
       }
-      if(S){   // the bevel: the side's tone lifted toward the top's by how much it faces up
+      if(S && !PO){   // the bevel: the side's tone lifted toward the top's by how much it faces up
         const bl = Math.hypot(bev, bevIn) || 1, wb = nrm(nx*bev/bl, ny*bev/bl, bevIn/bl);
         if(wb.x + wb.y + wb.z > 0){
           const k = Math.max(0, Math.min(1, wb.z*1.3));
@@ -184848,17 +184854,18 @@ class WorldScene extends Phaser.Scene {
     }
     if(!b.band){
       const wt = nrm(0, 0, 1);
-      if(wt.x + wt.y + wt.z > 0){ this.quadOn(g, T, cham ? this.chamTone(wt) : b.cTop, b.alpha);
+      if(wt.x + wt.y + wt.z > 0){ if(!PO) this.quadOn(g, T, cham ? this.chamTone(wt) : b.cTop, b.alpha);
         if(prLay) this.printTop(g, b.print, prLay, ring.map(q => [q[0]*kx, q[1]*ky]), (x, y, dz = 0) => pt(ox + x, oy + y, z1 + dz), b.alpha, b.printPart || 'body');
-        if(b.fin === 'gloss'){   // a sheen on the top, toward the light
+        if(PO){}
+        else if(b.fin === 'gloss'){   // a sheen on the top, toward the light
           let mx = 0, my = 0; for(const o of T){ mx += o.x; my += o.y; } mx /= T.length; my /= T.length;
           const k = this.kw(2.5);
           g.fillStyle(0xffffff, 0.12); g.fillPoints(T.map(o => new Phaser.Geom.Point(mx + (o.x - mx)*0.55 - k, my + (o.y - my)*0.55 - k)), true);
         } else if(b.fin === 'flake' && T.length >= 3) for(let k = 0; k < 3; k++) this.hullFinish(g, 'flake', [T[(k*2) % T.length], T[(k*2 + 1) % T.length], T[(k*2 + 2) % T.length], T[(k*2 + 3) % T.length]], 1, 40 + k);
-        if(b.topEdge !== false) this.edgeOn(g, T, hullSteps(b.cTop, b.cDk)[3], this.kw(1)); }
+        if(b.topEdge !== false && !PO) this.edgeOn(g, T, hullSteps(b.cTop, b.cDk)[3], this.kw(1)); }
       const wb = nrm(0, 0, -1);
-      if(b.cBottom != null && wb.x + wb.y + wb.z > 0) this.quadOn(g, B, b.cBottom, b.alpha);
-      if(b.outline !== false) this.edgeOn(g, sil, b.outlineCol || SKIN.outline, this.kw(2));
+      if(b.cBottom != null && !PO && wb.x + wb.y + wb.z > 0) this.quadOn(g, B, b.cBottom, b.alpha);
+      if(b.outline !== false && sil) this.edgeOn(g, sil, b.outlineCol || SKIN.outline, this.kw(2));
     }
   }
 
@@ -189873,7 +189880,7 @@ function orPrint(id, num, SL, SL2, clean){   /* (clean: a road racer's -- the li
     for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, X = d => x0 + dir*d, len = b - a, H = L.H;
       L.side.push({ c: SL, pts: [[X(-1), H*0.98], [X(len*0.3), H*0.98], [X(len*0.12), H*0.22], [X(-1), H*0.22]] });                     // (the slashes, swept back from his nose)
       L.side.push({ c: SL2, pts: [[X(len*0.35), H*0.98], [X(len*0.44), H*0.98], [X(len*0.26), H*0.22], [X(len*0.17), H*0.22]] });
-      plates.push({ k, m: X(len*0.7), u: (X(len*0.7) - a)/len, h: H*0.58, r: H*0.2 }); }   // (back along his flank, behind the slashes)
+      const pr = Math.max(H*0.2, Math.min(6.5, H*0.36)); plates.push({ k, m: X(len*0.7), u: (X(len*0.7) - a)/len, h: Math.max(H*0.58, pr + 1.5), r: pr }); }   // (never too small to read on a low body: Atlas's build)   // (back along his flank, behind the slashes)
     const onPlate = (x, y) => plates.some(P => ((x - P.m)/(P.r*1.25 + 2))**2 + ((y - P.h)/(P.r + 2))**2 < 1);
     if(!clean){
     L.side.push({ c: MD, pts: _prRect(-1, 0, L.per + 1, L.H*0.2) });                                                                    // (caked along his bottom)
