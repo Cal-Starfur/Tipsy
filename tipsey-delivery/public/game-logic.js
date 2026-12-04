@@ -160697,6 +160697,10 @@ class WorldScene extends Phaser.Scene {
              worker'), so a second copy of it here, at this.doorSwing, stood over it at another angle. Where it is live he is only the
              worker: in its doorway he is handed to it (_doorWho), drawn between its room and its leaf as the shoppers are; out of it, here */
           const sd = !rearShop && (this._sDoorsNear || []).find(d => d.key === u.shop.name);
+          /* AT REST NOTHING IS HERE (Sir, 2026-12-04: "this shop door is stuck open"): with no pickup under way (pickupWalk 0, the leaf shut)
+             the worker is not out, so he is no one in the doorway -- registering him there held the live door open for good (Lagoon Coffee
+             Roasters, free roam), and the closed copy would stand over the shop's own door. Only the live door draws, as it does for anyone else */
+          if(sd && !((this.pickupWalk || 0) > 0.001 || this.doorSwing > 0.02)) return;
           if(sd && this._doorWho){
             const wp = this.pickupWorkerPos(ux, uy, e.dv, e.rv, da), wdx = wp.x - sd.x, wdy = wp.y - sd.y;
             const lat = wdx*sd.e.rv.x + wdy*sd.e.rv.y, al = wdx*sd.e.dv.x + wdy*sd.e.dv.y;
