@@ -18,7 +18,7 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
   ['heavyWoman', 14, { type: 'woman', heavy: true }], ['business', 15, { type: 'business' }], ['jogger', 16, { type: 'jogger' }],
   ['skater', 17, { type: 'skater' }], ['worker', 18, { type: 'worker' }], ['elderWoman', 19, { type: 'elderWoman' }],
   ['teen', 20, { type: 'teen' }], ['kid', 21, { type: 'kid' }], ['cane', 22, { type: 'cane' }],
-  ['nightOut', 23, { type: 'nightOut' }], ['nightWalker', 24, { type: 'nightWalker' }]].filter(l => !ONLY || l[0] === ONLY);
+  ['nightOut', 23, { type: 'nightOut' }], ['nightWalker', 24, { type: 'nightWalker' }], ['homeless', 25, { type: 'homeless' }]].filter(l => !ONLY || l[0] === ONLY);
 (async () => {
   const h = await H.open(); await h.boot();
   const res = await h.page.evaluate(async ({ LOOKS, png, SC, LODS }) => {
