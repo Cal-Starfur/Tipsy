@@ -136862,6 +136862,19 @@ function twkSlideTick(dt){ const R = TWK, s = dt/TWK_CFG.slideMs; R.slide = R.sl
 /* WHAT A TWEAKER CAN'T WALK THROUGH (Sir, 2026-12-01: "these tweekrs walk through to much stuff they walk through props and through vehicles
    their own included"): the city's solids (buildings, their own vans and yard junk: twkSolidAt through W.solidAt), the street's hazards and
    furniture (lamps, bins, hydrants, benches, planters...), signal and other posts, and the cars parked at the kerb */
+/* WILLIAM AND THE CARS (Sir, 2026-12-04: "william can go through cars"): true if a body of radius r at (x, y) is in a car -- one parked
+   at the kerb, or traffic on the road (its capsule, carAxisPoint, as Tipsey's contact and the Tweakers' walls use) */
+function wmCarBlocked(scene, x, y, r){
+  const grid = scene.route && scene.route.grid, W = scene.ow && scene.ow.world, t = scene.time.now;
+  if(grid && W) for(const c of kerbCarsNear(grid, W, x, y)){
+    if(Math.abs(c.x - x) + Math.abs(c.y - y) > CARC.len + r + 40) continue;
+    const ap = carAxisPoint(c, c.fdir, x, y); if(Math.hypot(x - ap.x, y - ap.y) < CARC.wid/2 + r) return true; }
+  if(scene.trafficActive) for(const tr of scene.trafficActive(t) || []){
+    if(tr.errand || tr.knock) continue;
+    const a = trafficWorldAt(tr, t); if(a.hidden || Math.abs(a.wp.x - x) + Math.abs(a.wp.y - y) > CARC.len + r + 40) continue;
+    const ap = carAxisPoint(a.wp, a.fc, x, y, tr.len); if(Math.hypot(x - ap.x, y - ap.y) < CARC.wid/2 + r) return true; }
+  return false;
+}
 const TWK_BUMP_SKIP = new Set(['people', 'dog', 'robot', 'william', 'scooter']);
 function twkBlocked(scene, x, y, r){
   const W = scene.ow && scene.ow.world; if(!W) return false;
@@ -186056,7 +186069,7 @@ class WorldScene extends Phaser.Scene {
       const avoid = hz.kst !== "chase" && hz.kst !== "windup" && hz.kst !== "kick", B0 = Math.hypot(p.x - this.botX, p.y - this.botY), BR = 60;
       for(const r of [0, 0.5, -0.5, 1.1, -1.1, 1.6, -1.6, 2.1, -2.1]){ const c = Math.cos(r), sn = Math.sin(r), nx = p.x + (ux*c - uy*sn)*s, ny = p.y + (ux*sn + uy*c)*s;
         if(avoid){ const Bd = Math.hypot(nx - this.botX, ny - this.botY); if(Bd < BR && Bd < B0) continue; }
-        if(!W || !W.solidAt || !W.solidAt(nx, ny, H.r)){ set(nx, ny); return; } } };
+        if((!W || !W.solidAt || !W.solidAt(nx, ny, H.r)) && !wmCarBlocked(this, nx, ny, H.r)){ set(nx, ny); return; } } };
     const p = at(), bx = this.botX, by = this.botY, d = Math.hypot(bx - p.x, by - p.y);
     /* Tipsey's own going, a moment ahead: where the boot has to be */
     const bvx = hz._pbx === undefined ? 0 : (bx - hz._pbx)/Math.max(1, dt), bvy = hz._pby === undefined ? 0 : (by - hz._pby)/Math.max(1, dt);
@@ -186924,20 +186937,37 @@ class WorldScene extends Phaser.Scene {
       this._crowdStat = { t, cell, bk };
     }
     const S = this._crowdStat;
-    const carsOnErrand = [];
+    const carsInWay = [];
     for(const tr of (this.trafficActive(t) || [])){
       if(!tr.errand) continue;
       const a = errandWorldAt(tr, t);
       if(!a || a.hidden || !(a.v > 0.01)) continue;   // (only while it moves: a parked one's own driver walks off its flank)
       const hl = (tr.len || vehLen(tr.kind))/2, h = a.fc*Math.PI/2, cx = Math.cos(h), cy = Math.sin(h);
-      for(const k of [-0.6, 0, 0.6]) carsOnErrand.push({ x: a.wp.x + cx*hl*k, y: a.wp.y + cy*hl*k, r: 62 });
+      for(const k of [-0.6, 0, 0.6]) carsInWay.push({ x: a.wp.x + cx*hl*k, y: a.wp.y + cy*hl*k, r: 62 });
+    }
+    /* THE CARS ON THE STREET, ALL OF THEM (Sir, 2026-12-04: "william can go through cars"): the kerb's parked cars and the
+       traffic on the road near him are in the way of anyone on foot, as the errand car is -- rounds along each (five, so the
+       body is walled off its length), and they step round and slow for it. */
+    const CAR_ROUNDS = [-0.8, -0.4, 0, 0.4, 0.8], CAR_ROUND_R = CARC.wid/2 + C.bodyR + C.pad - 6;
+    const carRounds = (x, y, fc, len) => { const hl = len/2, h = fc*Math.PI/2, cx = Math.cos(h), cy = Math.sin(h);
+      for(const k of CAR_ROUNDS) carsInWay.push({ x: x + cx*hl*k, y: y + cy*hl*k, r: CAR_ROUND_R }); };
+    if(grid){ const seenK = new Set();
+      for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++) for(const c of kerbCarsNear(grid, W, bx + a*BLOCK, by + b*BLOCK)){
+        if(seenK.has(c)) continue; seenK.add(c);
+        if(Math.abs(c.x - bx) + Math.abs(c.y - by) > C.R + CARC.len) continue;
+        carRounds(c.x, c.y, c.fdir, CARC.len); } }
+    for(const tr of (this.trafficActive(t) || [])){
+      if(tr.errand || tr.knock) continue;                         // (errands above; a knocked car is down)
+      const a = trafficWorldAt(tr, t);
+      if(!a || a.hidden || Math.abs(a.wp.x - bx) + Math.abs(a.wp.y - by) > C.R + CARC.len) continue;
+      carRounds(a.wp.x, a.wp.y, a.fc, tr.len || CARC.len);
     }
     const statNear = (x, y, out) => {
       const i = Math.floor(x/S.cell), j = Math.floor(y/S.cell);
       for(let a = -1; a <= 1; a++) for(let c = -1; c <= 1; c++){ const l = S.bk.get((i + a) + "," + (j + c)); if(l) for(const o of l) out.push(o); }
       /* a car on an errand (backing out of a garage across the pavement) is in their way: the walkers step round it and slow for it
          as for a post, as three rounds along its length (they were blind to it and walked into its tail) */
-      for(const c of carsOnErrand) if(Math.abs(c.x - x) < 520 && Math.abs(c.y - y) < 520) out.push(c);
+      for(const c of carsInWay) if(Math.abs(c.x - x) < 520 && Math.abs(c.y - y) < 520) out.push(c);
       for(const o of W.sgNear(x, y)) out.push({ x: o.x, y: o.y, r: OW_HZ_R.signalpost });
       for(const o of W.poNear(x, y)){ const r = OW_HZ_R[o.kind] || OW_HZ_R.column; out.push({ x: o.x, y: o.y, r }); }
       /* BREW & BOLT'S SCOOTER RACK (BB_RACK): a row of rounds along it, as the posts are, so the pavement steps round it */
@@ -186984,6 +187014,8 @@ class WorldScene extends Phaser.Scene {
       const peds = [];
       for(const h of (this.route.hazards || [])) if((h.type === "people" || h.type === "william") && h.wx !== undefined && near(h.wx, h.wy)) peds.push(h);
       for(const cp of (this._crowdCity || [])) if(cp.type === "people") peds.push(cp);
+      /* the roaming William of the district (WILLIAM_ROAM): not on his frontage's furniture, so he is walked here as the rest are */
+      if(grid){ wmRoamEnsure(grid, bx, by); for(const cp of (grid._wmRoam ? grid._wmRoam.values() : [])) if(cp && !cp.taken) peds.push(cp); }
       for(const h of peds){
         if(h.hitT !== undefined || h.knocked || (h.type === "william" && h.kst && h.kst !== "patrol")) continue;   // fleeing, down, or busy with him
         const p0 = hazWorldAt(t, h), p1 = p0 && hazWorldAt(t + 80, h);
@@ -188419,6 +188451,14 @@ class WorldScene extends Phaser.Scene {
       pos.push({ tr, x: wp.x, y: wp.y, dx: Math.cos(th), dy: Math.sin(th), inBox, len: tr.len || CARC.len, trS });
     }
     this.updateTipAround(t, hDt, pos);
+    /* WILLIAM IN THE ROAD (Sir, 2026-12-04: "cars can't drive through him either"): where he is now, the route's and the roaming
+       ones; a car with him ahead in its own lane stops for him and is never let go through him (see the spacing pass below) */
+    const wmRoadPts = [];
+    if(this.route){
+      for(const h of this.route.hazards || []) if(h.type === "william"){ const p = hazWorldAt(t, h); if(p && !p.hidden) wmRoadPts.push(p); }
+      const gr = this.route.grid;
+      if(gr && gr._wmRoam) for(const cp of gr._wmRoam.values()) if(cp && !cp.taken){ const p = wmRoamAt(cp, t); if(p && !p.hidden) wmRoadPts.push(p); }
+    }
     /* (a car at the kerb that is not traffic -- a hospital patient's ride home, HOSP_CAST_CAR -- is in the way as an
        errand's car is: traffic waits behind it rather than drive through it) */
     for(const c of hospCastCarsWorld(t)) pos.push({ tr: { errand: true }, x: c.x, y: c.y, dx: c.dx, dy: c.dy, inBox: false, len: c.len || CARC.len });   // (an ambulance as long as it is)
@@ -188528,6 +188568,11 @@ class WorldScene extends Phaser.Scene {
         if(a.inBox !== b.inBox){ if(b.inBox) yieldTo = true; }
         else if(j < i) yieldTo = true;
         if(yieldTo){ blocked = true; if(d < CARC.len) hard = true; }
+      }
+      for(const q of wmRoadPts){
+        const rx = q.x - a.x, ry = q.y - a.y, al = rx*a.dx + ry*a.dy;
+        if(al < -CARC.len/2 || al > a.len/2 + TRAF_BRAKE_D + 60) continue;
+        if(Math.abs(rx*a.dy - ry*a.dx) < CARC.wid/2 + CROWD.bodyR + CROWD.pad){ blocked = true; hard = true; break; }
       }
       if(blocked && (hard || (a.tr.yieldMs || 0) < MAX_YIELD)){
         a.tr.yieldMs = (a.tr.yieldMs || 0) + hDt;
