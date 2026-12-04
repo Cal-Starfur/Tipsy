@@ -60657,7 +60657,7 @@ const TP_BUILDS = {
      desert trophy truck off the Monster Truck (its relative: the same chassis kit) -- longer and lower, the cab set back on it, wide on
      long-travel coil-overs over knobbies with the body down near their tops, no stacks (its pipes out under its tail), a whip flag off its
      back corner. Won off Atlas (TP_BUILD win); he races on it */
-  atlas: { BODY: { hx: 34, hy: 21, z0: 14, z1: 30, ch: 7, bev: 3.5, bevIn: 3 }, LID: { hx: 12, hy: 17, z0: 30, z1: 44, ch: 4, bev: 3, bevIn: 2, ox: 2 }, cab: true,   /* (fuller; its lid a truck cab, drawTruckCab -- Sir, 2026-12-03) */   /* (forward a bit -- Sir, 2026-12-03) */
+  atlas: { BODY: { hx: 34, hy: 21, z0: 11.5, z1: 30, ch: 7, bev: 3.5, bevIn: 3 }, LID: { hx: 12, hy: 17, z0: 30, z1: 44, ch: 4, bev: 3, bevIn: 2, ox: 2 }, cab: true,   /* (fuller; its lid a truck cab, drawTruckCab -- Sir, 2026-12-03) */   /* (forward a bit -- Sir, 2026-12-03) */
     STRIPE: { z0: 19, z1: 23 }, FLAGB: { x: -31, y: 15 }, FLAGZ: [30.5, 80], zmap: z => 14 + (z - 14)*0.4, noBracket: true, noTray: true,
     GEAR: { kind: 'wheels', r: 14, W2: 12, xs: [-23, 25], side: 30, lift: 21, tread: 'knobby', style: 'tri' }, kit: 'monster',
     trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true, lb: 'none', roll: 0xe8742a, exhLen: 5 } },   /* (no light bar on the lid -- Sir, 2026-12-03) */
