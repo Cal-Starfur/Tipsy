@@ -197128,6 +197128,15 @@ function csTimerTick(now){
    never equipped, his own put back by csSkinBack), so he lines up looking the part against his rival */
 function raceSkinOn(id, build){ if(typeof tpApplySkin !== "function" || !tpSkinById(id)) return; tpSkinPreview = true; tpApplySkin(id);
   if(build){ Object.assign(SKIN, TP_BUILD_GEAR[build] || { build }); for(const k of ['spoiler', 'tyreSize', 'rig']) delete SKIN[k]; } }   // (the skin's own running gear off: the build's wheels)   // (and on the race's build, the rival's ride: Sir, 2026-12-03 -- the build's own wing, not the skin's spoiler too)
+/* after the race, the same quick spin back into his own look (Sir, 2026-12-04: "he should stay the truck build until the conversation then he
+   needs to spin to return to his normal self"); then() once he is square again. No race look on: straight to then() */
+function raceSpinBack(scene, then){
+  const ow = scene && scene.ow;
+  if(!ow || typeof tpSkinPreview === "undefined" || !tpSkinPreview || raceSpinBack.on){ if(!raceSpinBack.on) csSkinBack(); if(then) then(); return; }
+  const L = {}; raceSpinBack.on = true;
+  const f = () => { if(lineSpin(scene, ow, L, scene.time.now, csSkinBack)){ scene.events.off('update', f); raceSpinBack.on = false; ow.vel = 0; if(then) then(); } };
+  scene.events.on('update', f);
+}
 function csSkinBack(){ if(typeof tpSkinPreview !== "undefined" && tpSkinPreview){ tpSkinPreview = false; tpApplySkin(tpProfile.equipped); } }
 function csOwnsTip(scene){ return CS.stage === 'live' || CS.stage === 'count' || CS.stage === 'finish'; }
 /* ==================== THE FINISH (Sir, 2026-12-01: "we need a proper finish line and ending to the side mission") ====================
@@ -197145,7 +197154,7 @@ function csFinishBegin(scene, now){
   const RV = CS.rival, won = !(RV && RV.done && RV.t < CS.total);
   /* THE WINNER'S PAINT: Downhill Racer shown on him for the finish and the card (a preview: tpSkinPreview, never equipped -- put
      back on Run again or Done, csSkinBack) */
-  if(won && CS.total <= CS_PLAN.par && typeof tpApplySkin === "function"){ tpSkinPreview = true; tpApplySkin('cone-dodger'); }
+  /* (he is in the race look already -- raceSkinOn at the line -- and stays in it, build and all, through Sprocket's word: raceSpinBack) */
   if(typeof sfxVanHorn === "function") sfxVanHorn();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
   csSay(won ? "Over the line first! " + csTimeText(CS.total) : "Over the line. " + csTimeText(CS.total));
@@ -197183,7 +197192,7 @@ function csFinishTalk(scene, ow){
             : "Rats! By " + by + ". There go my tips, and my ride.";
   const at = () => RV ? { x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) - 95 } : null;
   hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: beaten ? "Next time!" : "Good race!", say, at,
-    ok: () => { hospSayCard(null); CS.stage = 'done'; csCard(scn()); } });
+    ok: () => { hospSayCard(null); CS.stage = 'done'; raceSpinBack(scn(), () => csCard(scn())); } });
 }
 function csEnd(scene, fail){
   const now = scene.time.now;
@@ -197267,7 +197276,7 @@ function csCard(scene){
 }
 /* Done: the course packs away and he is in free play where he stands (on his wheels, if he went over) */
 function csQuit(scene){
-  csSkinBack();
+  raceSpinBack(scene);
   CS.stage = 'idle'; CS.cones = null; _csJumpObjs = null; CS.goT = 0;
   csCountEl(false); csTimerTick(0); hjChrome(false);
   document.getElementById('csCard')?.remove(); document.body.classList.remove('slFailUp');
@@ -197765,7 +197774,7 @@ function lineSpin(scene, ow, L, now, look){
   const S = L.spin || (L.spin = { t0: now, base: ow.yaw, swapped: false }), D = 650, p = Math.min(1, (now - S.t0)/D);
   const e = p < 0.5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2)/2;
   ow.yaw = S.base + e*Math.PI*2;
-  if(p >= 0.5 && !S.swapped){ S.swapped = true; raceSkinOn(look[0], look[1]); }
+  if(p >= 0.5 && !S.swapped){ S.swapped = true; if(typeof look === 'function') look(); else raceSkinOn(look[0], look[1]); }
   if(p >= 1){ ow.yaw = S.base; return true; }
   return false;
 }
@@ -197840,7 +197849,7 @@ function fsFinishBegin(scene, now){
   SCR.conf = conf;
   const RV = SCR.rival, won = !(RV && RV.done && RV.t < SCR.total);
   /* THE WINNER'S PAINT, as the Cone Slalom's: Trailblazer shown on him for the finish and the card (a preview, put back on Race again or Done) */
-  if(won && SCR.total <= fsPlan().par && typeof tpApplySkin === "function"){ tpSkinPreview = true; tpApplySkin('trailblazer'); }
+  /* (in the race look from the line on, through Atlas's word: raceSpinBack) */
   if(typeof sfxVanHorn === "function") sfxVanHorn();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
   csSay(won ? "Home first! " + csTimeText(SCR.total) : "Home. " + csTimeText(SCR.total));
@@ -197874,7 +197883,7 @@ function fsFinishTalk(scene, ow){
   const say = beaten ? "Suspension wins the hills. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! My tips and my ride. Fair and square.";
   hospSayCard({ who: ATLAS.name + " · trail robot", btn: beaten ? "Next time!" : "Good race!", say,
     at: () => RV ? { x: RV.x, y: RV.y, z: sierraZ(RV.x, RV.y) - 95 } : null,
-    ok: () => { hospSayCard(null); SCR.stage = 'done'; fsCard(scn()); } });
+    ok: () => { hospSayCard(null); SCR.stage = 'done'; raceSpinBack(scn(), () => fsCard(scn())); } });
 }
 function fsEnd(scene, fail){
   SCR.fail = fail; SCR.total = SCR.el; SCR.stage = 'done'; SCR.lastWon = false;
@@ -197948,7 +197957,7 @@ function fsCard(scene){
   else document.getElementById('fsAgain').onclick = () => { gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); SCR.stage = 'idle'; fsStart(sc); };
 }
 function fsQuit(scene){
-  csSkinBack();
+  raceSpinBack(scene);
   SCR.stage = 'idle'; SCR.rival = null; SCR.conf = null; SCR.goT = 0;
   csCountEl(false); fsTimerTick(); hjChrome(false);
   document.getElementById('fsCard')?.remove(); document.body.classList.remove('slFailUp');
