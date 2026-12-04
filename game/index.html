@@ -162648,11 +162648,18 @@ class WorldScene extends Phaser.Scene {
          rolls, the room has the pad and the trophy shelf in it. */
       const wallImg = (g, part, extra) => {
         const cut = !!(this._garage && this._garage.key === _lot.key), a = depotWorld(cu, 0, 0), d = doorOf();
+        /* THE ROOM CACHES WHILE THE DOOR ROLLS, at 1/32 steps of its travel (the key carries the step, so it is stable): drawn live,
+           its shelves and floor sorted one way on one frame and another on the next, which flashed as the door went up */
+        if(part === 'room' && d !== 0 && d !== 1){
+          const dq = Math.round(d * 32) / 32;
+          this.bcDraw(g, "depot|" + _lot.key + "|room|" + (cut ? 1 : 0) + "|r" + dq + (extra ? "|" + extra : ""), a.x, a.y, gg => LIBDRAW(gg, { part }, dq));
+          return;
+        }
         if(d !== 0 && d !== 1) return LIBDRAW(g, { part });           // the door rolling: live till it stops
         this.bcDraw(g, "depot|" + _lot.key + "|" + part + "|" + (cut ? 1 : 0) + "|" + d + (extra ? "|" + extra : ""), a.x, a.y, gg => LIBDRAW(gg, { part }));
       };
-      const LIBDRAW = (g, part) => {
-        LIB.setDoor(doorOf());
+      const LIBDRAW = (g, part, dAt) => {
+        LIB.setDoor(dAt !== undefined ? dAt : doorOf());
         /* THE GARAGE (Sir, 2026-09-23): with the robot button tapped on
            this depot's pad, its street walls, door and roof are lifted
            away and the room is drawn whole, so we are standing in it */
