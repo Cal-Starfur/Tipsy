@@ -183500,25 +183500,27 @@ class WorldScene extends Phaser.Scene {
      windscreen, a window each side, a small one at the back -- dark tinted, a glint across each. One convex solid through the lid's hinge
      (H, HN), so it still opens: only the faces toward the eye, toned as his hull's, each face's glass over it */
   drawTruckCab(hx, hy, z0, z1, H, HN, BP){
-    const g = this.g, rk = Math.min(8, hx*0.6), th = 1.8, bk = 1.2, steps = hullSteps(BP.dk, BP.lt);
+    /* (chamfered to match his body -- Sir, 2026-12-04: "give it chamfers to make it match the body"): its plan cut at the corners (LID.ch) and
+       its roof edge bevelled (LID.bev, bevIn) as his hull's are -- three rings, the base, the shoulder under the bevel, the roof -- the rake
+       and the pull-in running through all three */
+    const g = this.g, rk = Math.min(8, hx*0.6), th = 1.8, bk = 1.2, steps = hullSteps(BP.dk, BP.lt), K = this.kScale();
+    const c = Math.min(LID.ch, hx - 1, hy - 1), bev = LID.bev || 0, bin = LID.bevIn || 0, zs = z1 - bev;
     const litOf = w => { const m = Math.hypot(w.x, w.y) || 1; return 0.5 + 0.5*Math.max(-1, Math.min(1, (w.x - w.y)/m)); };
-    const bfl = [hx, -hy, z0], bfr = [hx, hy, z0], bbl = [-hx, -hy, z0], bbr = [-hx, hy, z0];
-    const tfl = [hx - rk, -(hy - th), z1], tfr = [hx - rk, hy - th, z1], tbl = [-hx + bk, -(hy - th), z1], tbr = [-hx + bk, hy - th, z1];
-    const GL = [0x3e5361, 0x2c3c47], zc = (z0 + z1)/2;
-    /* each face: its corners bottom edge first (a, b) then the top (c over b, d over a), and where its glass sits on it (u along, v up) */
-    const F = [{ q: [bfl, bfr, tfr, tfl], gl: [0.1, 0.9, 0.14, 0.9] }, { q: [bbr, bbl, tbl, tbr], gl: [0.22, 0.78, 0.5, 0.88] },
-               { q: [bbl, bfl, tfl, tbl], gl: [0.3, 0.86, 0.46, 0.9] }, { q: [bfr, bbr, tbr, tfr], gl: [0.14, 0.7, 0.46, 0.9] }, { q: [tfl, tfr, tbr, tbl], roof: true }];
+    const ring = (z, ins) => { const f = (z - z0)/(z1 - z0), xf = hx - rk*f - ins, xb = -hx + bk*f + ins, yh = hy - th*f - ins, cc = Math.max(0.5, c - ins*0.5);
+      return [[xf, -(yh - cc), z], [xf, yh - cc, z], [xf - cc, yh, z], [xb + cc, yh, z], [xb, yh - cc, z], [xb, -(yh - cc), z], [xb + cc, -yh, z], [xf - cc, -yh, z]]; };
+    const R0 = ring(z0, 0), R1 = ring(zs, 0), R2 = ring(z1, bin), GL = [0x3e5361, 0x2c3c47], zc = (z0 + z1)/2;
+    const GLASS = { 0: [0.1, 0.9, 0.14, 0.9], 4: [0.22, 0.78, 0.5, 0.88], 2: [0.14, 0.7, 0.46, 0.9], 6: [0.3, 0.86, 0.46, 0.9] };   // (the windscreen, the back, each side: u along, v up)
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    for(const f of F){ const [a, b, , d] = f.q, u = sub(b, a), v = sub(d, a); let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]];
-      const m = Math.hypot(...n) || 1; n = n.map(k => k/m); const fc = f.q.reduce((s, p) => [s[0] + p[0]/4, s[1] + p[1]/4, s[2] + p[2]/4], [0, 0, 0]);
-      if(n[0]*fc[0] + n[1]*fc[1] + n[2]*(fc[2] - zc) < 0) n = n.map(k => -k);   // (outward)
-      const w = HN(n[0], n[1], n[2]); if(w.x + w.y + w.z <= 0) continue;
-      const Q = f.q.map(p => H(...p)); this.quadOn(g, Q, f.roof ? BP.top : steps[Math.round(litOf(w)*8)]);
-      g.lineStyle(Math.max(1, 0.8*this.kScale()), SKIN.outline, 0.55); g.strokePoints(Q.map(p => new Phaser.Geom.Point(p.x, p.y)), true);   // (its edges, crisp)
-      if(!f.gl) continue;
-      const [u0, u1, v0, v1] = f.gl, at = (s, t) => { const B0 = f.q[0].map((k, i) => k + (f.q[1][i] - k)*s), T0 = f.q[3].map((k, i) => k + (f.q[2][i] - k)*s); return H(...B0.map((k, i) => k + (T0[i] - k)*t)); };
-      this.quadOn(g, [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], GL[f === F[0] ? 0 : 1]);
-      this.quadOn(g, [at(u0 + (u1 - u0)*0.18, v0 + (v1 - v0)*0.15), at(u0 + (u1 - u0)*0.3, v0 + (v1 - v0)*0.15), at(u0 + (u1 - u0)*0.5, v1 - (v1 - v0)*0.12), at(u0 + (u1 - u0)*0.38, v1 - (v1 - v0)*0.12)], 0xffffff, 0.22); }   // (its glint)
+    const nOf = q => { const u = sub(q[1], q[0]), v = sub(q[3], q[0]); let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; const m = Math.hypot(...n) || 1; n = n.map(k => k/m);
+      const fc = q.reduce((s, p) => [s[0] + p[0]/4, s[1] + p[1]/4, s[2] + p[2]/4], [0, 0, 0]); return n[0]*fc[0] + n[1]*fc[1] + n[2]*(fc[2] - zc) < 0 ? n.map(k => -k) : n; };
+    const edge = Q => { g.lineStyle(Math.max(1, 0.7*K), SKIN.outline, 0.4); g.strokePoints(Q.map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+    for(let i = 0; i < 8; i++){ const k = (i + 1) % 8;
+      { const q = [R0[i], R0[k], R1[k], R1[i]], n = nOf(q), w = HN(...n); if(w.x + w.y + w.z > 0){ const Q = q.map(p => H(...p)); this.quadOn(g, Q, steps[Math.round(litOf(w)*8)]); edge(Q);
+          const G = GLASS[i]; if(G){ const [u0, u1, v0, v1] = G, at = (s, t) => { const B = q[0].map((v, j) => v + (q[1][j] - v)*s), T = q[3].map((v, j) => v + (q[2][j] - v)*s); return H(...B.map((v, j) => v + (T[j] - v)*t)); };
+            this.quadOn(g, [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], GL[i === 0 ? 0 : 1]);
+            this.quadOn(g, [at(u0 + (u1 - u0)*0.18, v0 + (v1 - v0)*0.15), at(u0 + (u1 - u0)*0.3, v0 + (v1 - v0)*0.15), at(u0 + (u1 - u0)*0.5, v1 - (v1 - v0)*0.12), at(u0 + (u1 - u0)*0.38, v1 - (v1 - v0)*0.12)], 0xffffff, 0.22); } } }   // (its glint)
+      if(bev > 0){ const q = [R1[i], R1[k], R2[k], R2[i]], n = nOf(q), w = HN(...n); if(w.x + w.y + w.z > 0) this.quadOn(g, q.map(p => H(...p)), _pmix(BP.top, steps[Math.round(litOf(w)*8)], 0.5)); } }   // (the bevel)
+    { const w = HN(0, 0, 1); if(w.x + w.y + w.z > 0){ const Q = R2.map(p => H(...p)); this.quadOn(g, Q, BP.top); edge(Q); } }   // (the roof)
   }
   drawLid(b){
     const {hx, hy, z0, z1} = b;
