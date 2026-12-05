@@ -129588,13 +129588,13 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   desc:'An old airfield hangar turned dive: a corrugated steel shell whose half-round roof runs back from the street on its arch, a big sliding hangar door with a small pass door beside it, a sign board over the door and a windsock on a pole by the pavement.',
   tags:['single','quonset','half-round roof','hangar door','airport'],
   ownGarage: true,   // (a dive, not a house: no Street Garage beside it)
-  door:[90, -40],
+  door:[230, -40],
   liv:[ { shell:'#b9bec4', rib:'#8f969d', roof:'#9aa3ab', door:'#8f969d', sign:'#23405e', leaf:'#2a2a2e', sock:'#f2784b' },
         { shell:'#c9c4b4', rib:'#9c9686', roof:'#8c8478', door:'#a9a39a', sign:'#7a2f2a', leaf:'#c94f3a', sock:'#2f5f9e' } ],
   vol:{
     foot:[[50,-40],[410,-40],[410,-500],[50,-500]], h:222,
     solids:[ { name:'windsock pole', c:[440,-14], r:5, h:150, prop:true } ],
-    marks:{ door:[90,-40], mat:[90,-40+35.4] }
+    marks:{ door:[230,-40], mat:[230,-40+35.4] }
   },
   arc(b){
     const pts = [];
@@ -129623,12 +129623,13 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   front(c){
     const face = this.arc(-40).concat([P(410, -40, 0), P(50, -40, 0)]);
     poly(face, c.shell, shade(c.shell, 0.7), 0.6);
-    F(110, 350, 0, 118, c.door, null, 0, -40.3);                              // the hangar door, a leaf each side of the seam
-    for(const a of [170, 230, 290]) F(a - 1, a + 1, 0, 118, c.rib, null, 0, -40.4);
+    /* THE DOOR KIT CENTRED (Sir, 2026-12-05): the pass door sits on the Hanger's middle, the hangar door's two leaves either side of it */
+    F(110, 196, 0, 118, c.door, null, 0, -40.3); F(264, 350, 0, 118, c.door, null, 0, -40.3);   // the hangar door, a leaf each side of the pass door
+    for(const a of [153, 307]) F(a - 1, a + 1, 0, 118, c.rib, null, 0, -40.4);
     F(120, 340, 96, 104, 'rgba(170,205,220,.28)', null, 0, -40.4);           // the hangar door's glass band
     F(112, 348, 126, 148, c.sign, null, 0, -40.5);                             // the sign board over the door
     blockWordIn('THE HANGER', 120, 340, 128, 146, -40.6, '#fbf7ee', null);
-    houseDoorway(90, -40, CITY_HOUSE_SC, '#2a2a2e', c.leaf, 1);              // the pass door
+    houseDoorway(230, -40, CITY_HOUSE_SC, '#2a2a2e', c.leaf, 1);             // the pass door, centred
   },
   draw(p){
     const c = this.liv[state.pal % this.liv.length];
