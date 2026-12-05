@@ -201873,7 +201873,7 @@ function fhVergeGround(S, g, onScreen, near){
    run rolls over it instead of stopping at the top) -- and between them, mud: a dark wet patch that bogs him down while he is in it and
    throws up spray. Open any time; Atlas rides the same mounds and wades the same mud. Fixed by the line: never time. */
 const FH_DIRT = { strips: 4, jump: { angle: 22, g: 400, L: 68, W: 210, minSpeed: 40 },
-  kick: { back: 12, catchUp: 16, catchL: 260, v: 450, at: 0.35, every: 2 },   // (KICKER AND CATCH: a kicker's steep back, the catch ramp's steep front and long landing, the speed it is laid for, where down its landing that speed comes down; every 2nd jump)
+  kick: { back: 12, catchUp: 12, catchL: 68, v: 0, at: 0.3, every: 2 },   // (KICKER AND CATCH: a kicker's steep back, the catch ramp's steep front and long landing, the speed it is laid for, where down its landing that speed comes down; every 2nd jump)
   wash: { len: 150, lead: 30, gap: 15, hw: 122, z: 1.6, roll: 0.07, scrub: 0.00025, atlasZ: 1.2 }, gap: 1300, mud: { rx: 120, ry: 84, slow: 0.55, atlas: 0.75 },
   cols: { face: 0xb09066, back: 0x8a6e4b, side: 0x9c7f58, crest: 0xd9c39a, rut: 0x8f7450, mud: 0x4f3b27, wet: 0x5f4930, sheen: 0x8b7a62, rim: 0x7a6142 },
   mark: 0x6b5232, wetMark: 0x3e2e1e, dust: 0xc8ae86, dustHi: 0xe4d2ae, spray: 0x5a4329 };
@@ -201889,7 +201889,7 @@ function fhDirtPlan(){
   let last = -1e9, n = 0, nj = 0;
   for(let s = P.st.s + 1600; s < P.fin.s - 1400; s += 100){
     if(s - last < D.gap) continue;
-    const isMud = n % 3 === 2, isKick = !isMud && nj % D.kick.every === 1, len = isMud ? 2*D.mud.rx : isKick ? 760 : span;
+    const isMud = n % 3 === 2, isKick = !isMud && nj % D.kick.every === 1, len = isMud ? 2*D.mud.rx : isKick ? 600 : span;
     if(!ok(s - 200, s + len + 200)) continue;
     const q = fsAtS(ss, s), c = Math.cos(q.th), sn = Math.sin(q.th);
     if(isMud){ const x = q.x + c*D.mud.rx, y = q.y + sn*D.mud.rx;
@@ -201905,15 +201905,20 @@ function fhDirtPlan(){
            catch ramp there"): the kicker's face and a steep back; the gap; the catch ramp, a steep front up to the crest and a long
            landing down from it, laid so that at race pace (K.v) he comes down K.at of the way down its landing -- his arc off the lip
            (owJumpTick: up at v*tan, under g) falls to the landing's height there. Too slow and he drops short into the gap */
-        const K = D.kick, tn = Math.tan(J.angle*Math.PI/180), k = J.g/(2*K.v*K.v), dz = (1 - K.at)*H;
-        const xl = (tn + Math.sqrt(tn*tn + 4*k*(H - dz)))/(2*k), Dc = Math.round(xl - K.at*K.catchL);   // (the crest's distance past the lip)
-        const zk = miradorGroundZ(q.x + c*J.L, q.y + sn*J.L), zc = miradorGroundZ(q.x + c*(J.L + Dc), q.y + sn*(J.L + Dc)), steep = { launchPower: 0 };
-        const a = mk('a', 0, J.L, true, i, zk, { Lb: K.back }), b = mk('b', J.L + K.back, K.back, false, i, zk, { P: null });
+        const K = Object.assign({}, D.kick, { v: D.kick.v || OW_D.vMax*SCR_PLAN.vMul*1000 }), tn = Math.tan(J.angle*Math.PI/180), dz = (1 - K.at)*H;   // (laid for his race top speed, flat out: the catch is the kicker's own shape, so only a narrow band of speeds lands on its face)
+        const zk = fhBedZ(q.x + c*J.L, q.y + sn*J.L), steep = { launchPower: 0 };
+        let Dc = 300, zc = zk;
+        for(let it = 0; it < 4; it++){   // (the landing's ground is higher or lower than the lip's on a grade: worked round a few times)
+          const ul = J.L + Dc + K.at*K.catchL, zl = fhBedZ(q.x + c*ul, q.y + sn*ul) - zk + dz;
+          let z = H, vz = K.v*tn, xl = 0; while(z > zl && xl < 2000){ xl += K.v/60; z += vz/60; vz -= J.g/60; }   // (stepped as owJumpTick steps it, a frame at a time: nearly parallel to the landing there, the closed form's arc missed it)
+          Dc = Math.round(xl - K.at*K.catchL); }   // (the crest's distance past the lip)
+        zc = miradorGroundZ(q.x + c*(J.L + Dc), q.y + sn*(J.L + Dc));
+        const zk0 = miradorGroundZ(q.x + c*J.L, q.y + sn*J.L), a = mk('a', 0, J.L, true, i, zk0, { Lb: K.back }), b = mk('b', J.L + K.back, K.back, false, i, zk0, { P: null });
         b.P = Object.assign({}, J, { L: K.back, angle: Math.atan2(H, K.back)*180/Math.PI }, steep);
         const cu = mk('c', J.L + Dc - K.catchUp, K.catchUp, true, i + 'c', zc, { Lb: K.catchL, caught: Dc });
         Object.assign(cu.P, steep);
         const dn = mk('d', J.L + Dc + K.catchL, K.catchL, false, i + 'c', zc);
-        jumps.push({ i, s, a, b, kick: true, c: cu, d: dn }); objs.push(a, b, cu, dn);
+        a.kickV = K.v; jumps.push({ i, s, a, b, kick: true, c: cu, d: dn }); objs.push(a, b, cu, dn);
       } else {
         const z0 = miradorGroundZ(q.x + c*J.L, q.y + sn*J.L);
         const a = mk('a', 0, J.L, true, i, z0), b = mk('b', span, J.L, false, i, z0);
@@ -201941,9 +201946,9 @@ function fhRivalJumpZ(x, y, v){
   if(!WORLDGEN_COAST) return 0;
   const objs = fhDirtPlan().objs;
   let z = fhMoundZ(objs, x, y).z;
-  for(const o of objs){ if(!o.fwd) continue;
+  for(const o of objs){ if(!o.fwd || o.P.launchPower === 0) continue;   // (a catch's steep front throws nothing: down its landing he rides its face)
     const l = jumpLocal(o, x, y); if(Math.abs(l.v) > o.P.W/2 + 20 || l.u < o.P.L) continue;
-    const tn = o.P.launchPower === 0 ? 0 : Math.tan(o.P.angle*Math.PI/180), t = (l.u - o.P.L)/Math.max(1, v), za = jumpLip(o) + v*tn*t - o.P.g*t*t/2;   // (off a steep face -- a catch's front -- no throw: he only rolls over)
+    const vv = o.kickV || v, tn = o.P.launchPower === 0 ? 0 : Math.tan(o.P.angle*Math.PI/180), t = (l.u - o.P.L)/Math.max(1, vv), za = jumpLip(o) + vv*tn*t - o.P.g*t*t/2;   // (off a kicker at the speed its catch is laid for: he lands it)   // (off a steep face -- a catch's front -- no throw: he only rolls over)
     if(za > z) z = za; }
   return z;
 }
