@@ -60683,7 +60683,7 @@ const TP_BUILDS = {
     STRIPE: { z0: 15, z1: 19 }, STRIPE2: { z0: 12.5, z1: 15 },   /* (low on him, as on his own body -- Sir, 2026-12-04: "the orange strip still needs to be lower") */
     FLAGB: { x: -31, y: 15 }, FLAGZ: [30.5, 80], zmap: z => 14 + (z - 14)*0.4, noBracket: true, noTray: true,
     GEAR: { kind: 'wheels', r: 14, W2: 12, xs: [-23, 25], side: 30, lift: 21, tread: 'knobby', style: 'tri' }, kit: 'monster',
-    trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true, lb: 'none', roll: 0xe8742a, exhLen: 5 }, printOver: true },   /* (no light bar on the lid -- Sir, 2026-12-03) */
+    trim: { exh: 'side', coil: 0xe8742a, bumper: 0x2b2e33, bar: 0x2b2e33, spare: true, lb: 'none', roll: 0xe8742a, exhLen: 5, shocks: 'side' }, printOver: true },   /* (no light bar on the lid -- Sir, 2026-12-03) */
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
@@ -177935,7 +177935,7 @@ class WorldScene extends Phaser.Scene {
     if(G.bob && !_calm) gLift += Math.sin(t*0.003) * 1.8;
     /* ...and the suspension takes the landing: a dip, and a damped bounce back up (see owRescue's _land) */
     const landZ = this._landMs < 900 ? -3.2*Math.exp(-this._landMs/260)*Math.cos(this._landMs/75) : 0;
-    const susZ = npc ? (this._npcSus || 0) : (this._sus && this.ow && this.ow.on ? this._sus.s : 0);   // (THE SHOCKS: susStep)
+    const susZ = susShow(this, npc ? (this._npcSus || 0) : (this._sus && this.ow && this.ow.on ? (this._sus.s || 0) : 0), G.lift || 0);   // (THE SHOCKS: susStep)
     const bobZ = gLift + landZ + susZ + (_calm ? 0
                : (driving ? Math.sin(t*0.012)*1.1 : Math.sin(t*0.0022)*1.4));
     const leanTarget = driving ? -0.3*(this.speed/0.15) : Math.sin(t*0.0022)*0.08;
@@ -181247,7 +181247,8 @@ class WorldScene extends Phaser.Scene {
       if(this.ow && this.ow.on && this.ow.dropPitch) this.pitch += this.ow.dropPitch;   // the kerb drop's nod
       if(this.ow && this.ow.on && this.ow.rampPitch) this.pitch += this.ow.rampPitch;   // down or up a crossing's slope
       if(this.ow && this.ow.on && this.ow.jumpPitch) this.pitch += this.ow.jumpPitch;   // up a jump's wedge, and through the air off it (owJumpPitch)
-      if(this.ow && this.ow.on) susStep(this._sus || (this._sus = {}), sierraZ(this.botX, this.botY) + (this.ow.jumpZ || 0), this._frameDt || 16, { lift: susLift(SKIN.build) }, this.time.now);   // (THE SHOCKS)
+      if(this.ow && this.ow.on){ const S = susStep(this._sus || (this._sus = {}), sierraZ, this.botX, this.botY, this.ow.yaw, this.ow.jumpZ || 0, this._frameDt || 16, { lift: susLift(SKIN.build) }, this.time.now);   // (THE SHOCKS)
+        this.pitch += (S.p || 0)*susEx(this); }
       else this._sus = null;
     }
 
@@ -182529,6 +182530,24 @@ class WorldScene extends Phaser.Scene {
           g.lineBetween(cx - nx/nl*q, cy - ny/nl*q, cx + nx/nl*q, cy + ny/nl*q); }
         g.fillStyle(0x9aa0a6, 1); g.fillCircle(B.x, B.y, 1.4*K); };
       const bar = (a, b, w = 2.8, c = 0x2e3138) => { const A = P(...a), B = P(...b); g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(A.x, A.y, B.x, B.y); };
+      /* THE SHOCKS OUT ON HIS FLANKS (Sir, 2026-12-04: "the shocks aren't visible from view 3"): a long-travel coil-over at each wheel -- its
+         foot on the axle by the hub (fixed to the ground: hz carries -bobZ), its top on a bracket high on his flank, leaning in toward his
+         middle -- so as the body drops on its springs (THE SHOCKS: susStep) they squash, coils closing, and stretch as it lifts. A dark
+         damper body at the top, the chrome shaft below, the coil round it in the trim colour. */
+      const sideShocks = sb => {
+        for(const x of W.xs){ const dx = -Math.sign(x)*13, top = [x + dx, sb*(BODY.hy + 1.6), zb + 13], foot = [x - Math.sign(x)*2, sb*(yi - 0.5), hz + 2];
+          const A = P(...top), B = P(...foot), mx = A.x + (B.x - A.x)*0.5, my = A.y + (B.y - A.y)*0.5;
+          box(2.2, 1.4, top[0], top[1] - sb*0.6, top[2] - 3, top[2] + 3, DARK, 0.4);                       // (its bracket on his flank)
+          g.lineStyle(Math.max(1, 6*K), 0x16171b, 1); g.lineBetween(A.x, A.y, B.x, B.y);                   // (an outline the length of it: it reads off his dark band too)
+          g.lineStyle(Math.max(1, 4.4*K), 0xb9bec4, 1); g.lineBetween(A.x, A.y, mx, my);                  // (the damper body, bright alloy)
+          g.lineStyle(Math.max(1, 1.4*K), 0xf2f4f6, 1); g.lineBetween(A.x - 0.9*K, A.y - 0.9*K, mx - 0.9*K, my - 0.9*K);
+          g.lineStyle(Math.max(1, 2.2*K), 0xe8ecf0, 1); g.lineBetween(mx, my, B.x, B.y);                  // (the shaft, chrome)
+          const nx = -(B.y - A.y), ny = B.x - A.x, nl = Math.hypot(nx, ny) || 1, q = 3.8*K, N = 7;
+          g.lineStyle(Math.max(1, 2.4*K), COIL, 1);
+          for(let k = 0; k <= N; k++){ const u = 0.08 + k/N*0.74, cx = A.x + (B.x - A.x)*u, cy = A.y + (B.y - A.y)*u; g.lineBetween(cx - nx/nl*q, cy - ny/nl*q, cx + nx/nl*q, cy + ny/nl*q); }
+          g.lineStyle(Math.max(1, 0.8*K), _pmix(COIL, 0x000000, 0.35), 1);
+          for(let k = 0; k <= N; k++){ const u = 0.08 + k/N*0.74 + 0.02, cx = A.x + (B.x - A.x)*u, cy = A.y + (B.y - A.y)*u; g.lineBetween(cx - nx/nl*q, cy - ny/nl*q, cx + nx/nl*q, cy + ny/nl*q); }
+          g.fillStyle(0x8d959c, 1); g.fillCircle(B.x, B.y, 1.6*K); g.fillCircle(A.x, A.y, 1.6*K); } };
       /* THE FENDERS (Sir, 2026-11-16: "not sure what this black frame is on the sides"): a black arched flare over each tyre -- a curved
          band following the tyre's top from under his side out past its outer wall, a lip down its outer edge -- the far side's before his
          body, the near side's after the near tyres */
@@ -182551,6 +182570,7 @@ class WorldScene extends Phaser.Scene {
             bar([x, sb*7, hz], [x*0.45, sb*9, zb - 3], 2.4);                                            // (a link up to the frame)
             for(const dx of [-3.5, 3.5]) coil([x + dx, sb*(yi - 2.5), hz + 1], [x + dx*1.6, sb*(BODY.hy - 3), zb]); } }
         /* (no fenders -- Sir, 2026-11-16) */
+        if(TR.shocks === 'side') sideShocks(-nearSide);                                               // (the far side's, behind him)
         for(const fx of [BODY.hx + 2.5, -BODY.hx - 2.5]) if((fx > 0) !== frontSeen){ box(2.2, BODY.hy - 3, fx, 0, zb - 2, zb + 5, BUMP, 1.2); } }   // (the push bar on his far end)
       if(part === 'mid'){
         for(const fx of [BODY.hx + 2.5, -BODY.hx - 2.5]) if((fx > 0) === frontSeen){ box(2.2, BODY.hy - 3, fx, 0, zb - 2, zb + 5, BUMP, 1.2);   // (the push bar on his near end, its tow hooks red)
@@ -182561,6 +182581,7 @@ class WorldScene extends Phaser.Scene {
       /* A MONSTER SKIN'S PARTS on him (TP_BSKIN part): the bull's horns out of his cab's sides, the mutt's floppy ears and its tongue
          hanging out under his face, the shark's fin up off his roof, the dino's spikes down his spine, the graveyard's lit green eyes'
          glow; over the lid ('near'), the tongue over his face ('after') */
+      if(part === 'near' && TR.shocks === 'side') sideShocks(nearSide);   // (the near side's, on his flank over his bands and decals, the near tyres over their feet)
       const SKP = BODY._bskin && BODY._bskin.part;
       if(SKP && part === 'near'){ const BPk = this.bodyPaint(), zt = LID.z1, lx = LID.hx, ly = LID.hy;
         if(SKP === 'horns') for(const sb of [-nearSide, nearSide]){ const pts = []; for(let k = 0; k <= 8; k++){ const u = k/8; pts.push([lx - 4 + u*1.5, sb*(ly - 0.3 + 6.5*Math.sin(u*Math.PI*0.5)), zt - 2.5 + 11*u*u, 2.8*(1 - u*0.8)]); }   /* (out of his cab's side at its top, out then sweeping up to the tip -- Sir, 2026-11-16) */
@@ -194798,27 +194819,39 @@ function rivalPitch(scene, RV, th, zf){
    damped; over a crest or off a lip the wheels drop away and they stretch. st.s: the body's offset over its wheels (down, compressed,
    is negative), added to the body's lift in drawBotBodyRaw; the travel scales with the build's lift (a monster truck's long shocks,
    Tipsey's own short ones) */
-const SUS = { w: 0.026, damp: 0.32, comp: [1.5, 0.45, 10], ext: 4, jump: 160 };
-function susStep(st, zW, dt, G, now){
-  if(now != null){ if(st.t === now) return st.s || 0; st.t = now; }       // (once a frame, however often it is asked)
-  dt = Math.max(1, Math.min(dt, 200));
-  if(st.z == null || Math.abs(zW - st.z) > SUS.jump){ st.z = zW; st.vz = 0; st.s = st.s || 0; st.v = 0; return st.s; }
+const SUS = { w: 0.026, damp: 0.3, gain: 1.5, comp: [2, 0.5, 11], ext: 5, jump: 160, half: 24, exK: 0.6, exMax: 1.8 };
+/* one spring: a wheel pair's shock (st: z, vz, s, v) */
+function susSpring(st, zW, dt, lo, hi){
+  if(st.z == null || Math.abs(zW - st.z) > SUS.jump){ st.z = zW; st.vz = 0; st.s = st.s || 0; st.v = 0; return; }
   const vz = (zW - st.z)/dt, dv = vz - (st.vz || 0);
   st.z = zW; st.vz = vz;
-  st.v = (st.v || 0) - dv;                                                 // (the wheels pushed up: the body left behind)
+  st.v = (st.v || 0) - dv*SUS.gain;                                        // (the wheels pushed up: the body left behind)
   const w = SUS.w, k = w*w, c = 2*SUS.damp*w;
   for(let left = dt; left > 0; left -= 16){ const h = Math.min(16, left); st.v += (-k*st.s - c*st.v)*h; st.s += st.v*h; }
-  const lo = -Math.min(SUS.comp[2], SUS.comp[0] + SUS.comp[1]*((G && G.lift) || 0)), hi = SUS.ext;
   if(st.s < lo){ st.s = lo; if(st.v < 0) st.v = 0; } else if(st.s > hi){ st.s = hi; if(st.v > 0) st.v = 0; }
-  return st.s;
 }
+/* the front axle's shocks and the rear's, each over its own ground (zf at the axle, plus his rise), so the foot of a climb squats the nose
+   first and then the tail, and a nose-first landing nods him: st.s the body's drop (their mean), st.p its pitch from them (Sir, 2026-12-04:
+   "the shocks aren't visible from view 3": the travel is long and the rocking reads from far) */
+function susStep(st, zf, x, y, th, rise, dt, G, now){
+  if(now != null){ if(st.t === now) return st; st.t = now; }              // (once a frame, however often it is asked)
+  dt = Math.max(1, Math.min(dt, 200));
+  const lo = -Math.min(SUS.comp[2], SUS.comp[0] + SUS.comp[1]*((G && G.lift) || 0)), hi = SUS.ext, c = Math.cos(th), sn = Math.sin(th), H = SUS.half;
+  susSpring(st.f || (st.f = {}), zf(x + c*H, y + sn*H) + rise, dt, lo, hi);
+  susSpring(st.r || (st.r = {}), zf(x - c*H, y - sn*H) + rise, dt, lo, hi);
+  st.s = (st.f.s + st.r.s)/2; st.p = Math.atan((st.f.s - st.r.s)/(2*H));
+  return st;
+}
+/* drawn, the travel grows as the view pulls back (view 3: a fifth the size of view 1), so the squat still reads -- never past the body
+   sitting down on its tyres (Sir, 2026-12-04: "the shocks aren't visible from view 3") */
+function susEx(scene){ const k = scene.kScale ? scene.kScale() : 1; return Math.max(1, Math.min(SUS.exMax, SUS.exK/Math.max(0.05, k))); }
+function susShow(scene, s, lift){ const v = s*susEx(scene); return Math.max(-Math.max(2, lift*0.85), Math.min(SUS.ext*1.5, v)); }
 /* a rival's shocks, as Tipsey's: his wheels over the hill and his own rise (RV.z) */
 function susLift(build){ const B = build && TP_BUILDS[build];
   if(B && B.GEAR && B.GEAR.lift != null) return B.GEAR.lift;
   try { return gearSpec().lift || 0; } catch(_){ return 0; } }
-function rivalSus(scene, RV, zf, build){
-  const st = RV._sus || (RV._sus = {}), G = { lift: susLift(build) };
-  return susStep(st, zf(RV.x, RV.y) + (RV.z || 0), scene._frameDt || 16, G, scene.time.now);
+function rivalSus(scene, RV, zf, build, th){
+  return susStep(RV._sus || (RV._sus = {}), zf, RV.x, RV.y, th, RV.z || 0, scene._frameDt || 16, { lift: susLift(build) }, scene.time.now);
 }
 const RACE_PITCH = { span: 24, max: 1.2, easeMs: 90 };   // (and Tipsey's own on the hill: max, easeMs)
 function csZ(x, y){ return typeof sierraZ === "function" ? sierraZ(x, y) : 0; }
@@ -195651,7 +195684,7 @@ function csQueue(scene, vq){
   if(RV && scene.visProp("cone", RV.x, RV.y, csZ(RV.x, RV.y))){
     const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((CS.stage === 'live' || CS.stage === 'finish') && !RV.done) || !!RV.moving;   // (thOff, hopZ: a bump's wobble and hop, RACE_BUMP)
     vq.push({ depth: RV.x + RV.y + RV.z, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: RV.x, y: RV.y, z: csZ(RV.x, RV.y) + RV.z + (RV.hopZ || 0), fwd, side: { x: -fwd.y, y: fwd.x },
-      ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch: rivalPitch(scene, RV, th, csZ), sus: rivalSus(scene, RV, csZ, RACE_RIVALS.sprocket.loadout.build) }) });
+      ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, ...(S => ({ pitch: rivalPitch(scene, RV, th, csZ) + (S.p || 0)*susEx(scene), sus: S.s }))(rivalSus(scene, RV, csZ, RACE_RIVALS.sprocket.loadout.build, th)) }) });
   }
   csQueueFinish(scene, vq);
 }
@@ -196457,7 +196490,7 @@ function fsQueue(scene, vq){
   if(RV){ const z = sierraZ(RV.x, RV.y) + (RV.z || 0) + (RV.hopZ || 0);   // (thOff, hopZ: a bump's wobble and hop, RACE_BUMP)
     if(scene.visProp("cone", RV.x, RV.y, z)){
       const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((SCR.stage === 'live' || SCR.stage === 'finish') && !RV.done) || !!RV.moving;
-      const pitch = rivalPitch(scene, RV, th, sierraZ), sus = rivalSus(scene, RV, sierraZ, ATLAS.loadout.build);
+      const S = rivalSus(scene, RV, sierraZ, ATLAS.loadout.build, th), pitch = rivalPitch(scene, RV, th, sierraZ) + (S.p || 0)*susEx(scene), sus = S.s;
       vq.push({ depth: RV.x + RV.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
         ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch, sus }) }); } }
 }
