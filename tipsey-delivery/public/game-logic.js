@@ -221988,6 +221988,7 @@ function fsTape(){
           const x = m.x + m.nx*T.out*sm, y = m.y + m.ny*T.out*sm;
           if(sm > 0 ? m.bL : m.bR) post = { x, y, z: sierraZ(x, y) };
           else { const N2 = fhNearest(x, y); if(N2 && N2.d > FH_TRAIL.hw - 4) post = { x, y, z: fhBedZ(x, y) }; } } }   // (no berm on this side -- two trails run side by side up a riser: the tape still runs its edge, gapped only where it would cross another lane)
+      if(post && typeof CPL_PLAN !== "undefined"){ const R = CPL_PLAN.PATH; if(post.x > R.x0 && post.x < R.x1 && post.y > R.y0 - 20 && post.y < R.y1 + 20) post = null; }   // (a break over the letters' path)
       if(!post){ prev = null; continue; }
       if(prev){ const d = Math.hypot(post.x - prev.x, post.y - prev.y);
         if(d < T.gap) continue;                                                   // (not yet a stake's spacing along)
@@ -227092,7 +227093,7 @@ function miradorMap(grid, toScreen, ctx, roadCol){
    The hillside planting keeps off them (fhClaims). Fixed numbers and the ground: never time. */
 /* THE BERM (Sir, 2026-12-02: "Let's put a berm"): a banked dirt lip up both edges, from the dirt's edge (in) to its crest (top),
    built up on the outside of every bend (bend more), open where another trail joins; ridden up it lifts him and carves him round */
-const FH_BERM = { in: 102, top: 144, base: 20, bend: 30, r0: 60, rLen: 560, carve: 0.0016, crestCol: 0xd2b98d, faceCol: 0x9c825c, backCol: 0x7c6647, lipCol: 0xe6d3ac };
+const FH_BERM = { in: 102, top: 144, base: 20, bend: 30, r0: 60, rLen: 560, pathGap: 30, carve: 0.0016, crestCol: 0xd2b98d, faceCol: 0x9c825c, backCol: 0x7c6647, lipCol: 0xe6d3ac };
 const FH_TRAIL = { hw: 130, sh: 22, ds: 40, R: 260, CELL: 300, park: -1330,
   /* the shelf trails: [name, shelf, x0, x1] (shelf 0 is the toe strip under the first riser) */
   SHELVES: [['Schoolyard Bench', 1, 12500, 26300], ['Mall Bench', 2, 14000, 29400], ['Middle Bench', 3, 12500, 31950],
@@ -227159,6 +227160,9 @@ function fhPlan(){
       const u = Math.max(0, Math.min(1, (d - BM.r0)/BM.rLen)); if(u >= 1) break; const f = u*u*(3 - 2*u); ss[i].bL *= f; ss[i].bR *= f; } };
     if(ss[0].y > -1600) ramp(0, 1);
     if(ss[n - 1].y > -1600) ramp(n - 1, -1);
+    /* (Sir, 2026-12-05: "get rid of the berm that goes over the path too so there will need to be a break in it on both sides"): where the
+       letters' gravel path crosses (fhPathCross), no berm either side over it and a little past its edges */
+    if(typeof CPL_PLAN !== "undefined"){ const R = CPL_PLAN.PATH; for(const q of ss) if(q.x >= R.x0 - BM.top && q.x <= R.x1 + BM.top && q.y > R.y0 - FH_BERM.pathGap && q.y < R.y1 + FH_BERM.pathGap) q.bL = q.bR = 0; }
   }
   return (_fhPlan = { trails: out, bucket, box: { x0: x0 - hw, x1: x1 + hw, y0: ya - hw, y1: yb + hw } });
 }
@@ -227479,7 +227483,7 @@ function fhDrawMound(scene, g, o, wp, solid, va, vb){   // (va..vb: the strip ac
    trail's bed, edge and gravel as the shelf's, between its berms (up to FH_BERM.in) -- a crossing, the course over it */
 function fhPathCross(S, g, onScreen, near){
   if(typeof CPL_PLAN === "undefined") return;
-  const R = CPL_PLAN.PATH, w = FH_BERM.in;
+  const R = CPL_PLAN.PATH, w = FH_TRAIL.hw + FH_TRAIL.sh;   // (out to the trail's edge: the berm is broken for it, FH_BERM.pathGap)
   for(const t of fhPlan().trails){ const ss = t.ss;
     const at = yy => { for(let i = 1; i < ss.length; i++){ const a = ss[i - 1], b = ss[i]; if((a.y - yy)*(b.y - yy) > 0 || a.y === b.y) continue;
       const f = (yy - a.y)/(b.y - a.y); return { x: a.x + (b.x - a.x)*f, y: yy, nx: a.nx }; } return null; };
