@@ -45604,7 +45604,7 @@ walkinLife(ROM_IN.name, { keep: [[840, 948, 0, 1358]], looks: [] });
    Romeros' room's line) and its south line, the front the house's own: lab a 44.2..928.8 x b -1227.7..-99.1 -- 1150 x 1467 in the world, over its
    own garage, the pair's other garage, the west end of its neighbour and the south row's house and garage (ghosted). THE GARAGE WING TURNED ROUND
    (H5-H8 with the front at the far side): the house on the west, the garage on the east as the street's stands, its big door in the far wall (a
-   roll-up seen whole from inside, the far wall's), the yard between them open to the street behind a picket gate and on round behind the garage;
+   roll-up seen whole from inside, the far wall's), the yard between them open to the sky, its front open (an invisible edge), and on round behind the garage, its near sides open too;
    the garage's own walls and the hall's low (the near side), the house's front wall and the garage's full height (the far side). Room frame (a east,
    b south, world units):
      a 0..600                THE HOUSE: b 0..330 the parlour (the brick chimney and its hearth, two wingbacks, the tea table, Riley's spinning wheel,
@@ -45612,9 +45612,9 @@ walkinLife(ROM_IN.name, { keep: [[840, 948, 0, 1358]], looks: [] });
                              cookstove, a soapstone sink), the red pantry and the fridge, the harvest table and its Windsor chairs; b 1140..1460 the
                              four-poster, the blanket chest, Riley's floor loom and the yarn cubbies
      a 600..630              the house's east wall, low, its side door b 300..420
-     a 630..750              THE YARD between (the picket gate at its front, the outdoor shower, hydrangeas, the shell path) and the HALL of half walls
+     a 630..750              THE YARD between (dirt and dead grass, its front open, the outdoor shower, hydrangeas) and the HALL of half walls
      a 750..1150, b 0..810   THE GARAGE: their wagon nose in, Emery's bench of duck decoys being carved, bikes, the beach cart, a shelf of decoys
-     a 630..1150, b 810..1467 THE YARD behind it: lawn, a fire pit and Adirondack chairs, raised beds of tomatoes, a birdbath
+     a 630..1150, b 810..1467 THE YARD behind it, open on its near sides: dirt and dead grass, a fire pit and Adirondack chairs, raised beds of tomatoes, a birdbath
    the door's lane (a 190..295) clear from the door to the back wall */
 const OKF_G = { HA1: 600, GW: 30, GA0: 780, GB1: 780, GDR: [300, 420], GD: [860, 1110] };   // (the house's floor a 0..HA1, its east wall to HA1 + GW; the garage's floor a GA0..W x b 0..GB1, its walls GW; the side doors b GDR; the big door a GD in the far wall)
 const OKF_IN = { name: 'Okafor House Interior', x0: 2480000, y0: 400000, A0: 57.5/1.3, A1: 1207.5/1.3, B0: -1227.7, B1: -76 - 30/1.3, DOOR: 230, H: 250, LH: 78,
@@ -45627,7 +45627,9 @@ const OKF_PLAN = walkinDefine({ name: OKF_IN.name, from: 'Okafor House', x0: OKF
 /* (it hides the cape and its garage; it displaces what it covers -- the pair's other garage, the west end of the house beside it, the south row's house
    and garage, by their own names or the walk-in entries the table makes of them -- W31; the far walls that stand: the garage's from a 750 (n0), the
    house's front wall (tall); one knock-down and Riley sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Okafor House', 'Okafor Garage'], displace: true, n0: OKF_G.GA0 - OKF_G.GW, tall: [[-30, OKF_G.HA1 + OKF_G.GW, -30, 0]],
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Okafor House', 'Okafor Garage'], displace: true,
+  seenBody: [[32, 428, -512, -76]],   // (seen from the street through its door: the cape's own body, never the lot between it and its garage -- walkinBodyClip)
+  n0: OKF_G.GA0 - OKF_G.GW, tall: [[-30, OKF_G.HA1 + OKF_G.GW, -30, 0]],
   ghosts: ['Cranberry Saltbox', 'Street Garage', "Point Loma Keeper's Cottage"].concat(...HOUSE_WALKINS.filter(w => (w.site === '4,0/0' || w.site === '4,0/2') && w.name !== 'Okafor House').map(w => [w.name, w.garage].filter(Boolean))),
   ban: true, banBy: ['riley', 'emery'], banSay: { who: 'Riley', say: "Mind the loom! Out you go." } });
 /* ITS PEOPLE: the Okafors at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Riley at the spinning wheel, the stove
@@ -75092,7 +75094,7 @@ function houseCanopy(fn){
   /* ==================== INSIDE THE OKAFORS' HOUSE (OKF_IN, OKF_PLAN, OKF_G: the walk-in kit, the house recipe; wih-maritime-4-0-0-0) ====================
      Nantucket Cape, Maritime 4,0's north row: the Okafors' home, bigger inside than out (W31) -- 1150 x 1467 to the block's edge, the garage wing
      turned round for a house that faces away (its front, door and big garage door in the far north wall): the house on the west, the garage on the
-     east, the yard open between them behind a picket gate and on behind the garage, the hall of half walls across it. The cape as a spinner and
+     east, the yard open to the sky between them (its front open, an invisible edge) and on behind the garage, its near walls open too, the hall of half walls across it. The cape as a spinner and
      weaver and a decoy carver keep it: wide oak boards, butter-yellow plaster over white board wainscot and a barn-red chair rail; a brick chimney
      and hearth with a whaling ship over the mantel, two oxblood wingbacks at a tea table, a spinning wheel, a deacon's bench and a tall clock by the
      door, an upright piano, a sage kitchen run with a black cookstove and a soapstone sink, a red pantry, a harvest table and Windsor chairs, a
@@ -75103,7 +75105,7 @@ function houseCanopy(fn){
   ww: 1150, dd: 1467,
   head:'Inside the Okafors\' Cape Cod house: a brick hearth, a spinning wheel and a floor loom, a harvest table, a four-poster; their wagon and a bench of carved decoys in the garage',
   tags:['interior','pocket','house','cape cod','weaving','garage'],
-  desc:'The Okafors\' Cape Cod house on Maritime\'s 4,0: wide oak boards, butter-yellow plaster over white board wainscot and a barn-red chair rail; a brick centre chimney with its hearth, a fire laid and burning, brass candlesticks and a carved decoy on the mantel, a whaling ship over it; two oxblood wingback chairs at a tea table with a brown teapot, a spinning wheel, a hooked rug; a deacon\'s bench under the front window and a tall clock by the door; an upright piano with its music open; a sage-green kitchen run down the west wall with a black cookstove and its pipe, a soapstone sink under the garden window, copper pots and yellowware on the shelves, jars of beach-plum jam; a barn-red pantry, the fridge; a harvest table with six Windsor chairs, a pie and a jug of blue hydrangeas on it; a four-poster bed under a white candlewick spread, a painted blanket chest at its foot; a floor loom with a striped runner on it, cubbies of yarn; the cat on the hearth rug -- and across the yard (a picket gate, a cedar outdoor shower, hydrangeas, a shell path, a fire pit ringed by Adirondack chairs, raised beds of tomatoes, a birdbath) the garage: their wagon nose in, a bench of duck decoys being carved, two bikes, a beach cart, a shelf of finished decoys.',
+  desc:'The Okafors\' Cape Cod house on Maritime\'s 4,0: wide oak boards, butter-yellow plaster over white board wainscot and a barn-red chair rail; a brick centre chimney with its hearth, a fire laid and burning, brass candlesticks and a carved decoy on the mantel, a whaling ship over it; two oxblood wingback chairs at a tea table with a brown teapot, a spinning wheel, a hooked rug; a deacon\'s bench under the front window and a tall clock by the door; an upright piano with its music open; a sage-green kitchen run down the west wall with a black cookstove and its pipe, a soapstone sink under the garden window, copper pots and yellowware on the shelves, jars of beach-plum jam; a barn-red pantry, the fridge; a harvest table with six Windsor chairs, a pie and a jug of blue hydrangeas on it; a four-poster bed under a white candlewick spread, a painted blanket chest at its foot; a floor loom with a striped runner on it, cubbies of yarn; the cat on the hearth rug -- and across the yard of dirt and dead grass, open to the sky (a cedar outdoor shower, hydrangeas, a fire pit ringed by Adirondack chairs, raised beds of tomatoes, a birdbath) the garage: their wagon nose in, a bench of duck decoys being carved, two bikes, a beach cart, a shelf of finished decoys.',
   draw(p){
     const pl = (typeof OKF_PLAN !== 'undefined' && OKF_PLAN) || null;
     if(pl) pl.view();
@@ -75126,10 +75128,10 @@ function houseCanopy(fn){
     const decoy = (a, b, z, body, head) => { ball(a - 4, b, z + 6, 6, body); ball(a + 3, b, z + 6, 6.5, body); ball(a + 3, b + 2, z + 8, 3, shade(body, 1.15));
       ball(a + 9, b, z + 14, 4, head); tube(a + 12, b, z + 14, a + 16, b, z + 13, 1.3, '#d8b04a'); };
 
-    /* ---- THE FLOOR: the yard's lawn under all; the house's wide oak boards (their joints along b), the garage's concrete, the hall's boards through
-       both doorways, the shell path, the hearth's brick, the rugs (flat, laid as the floor) ---- */
-    T(0, W, 0, D, 0, '#86a85e');
-    for(const [a0, a1, b0, b1] of [[650, 740, 520, 640], [840, 960, 880, 960], [1040, 1140, 1240, 1330], [660, 760, 1300, 1380]]) T(a0, a1, b0, b1, 0.1, '#93b468');
+    /* ---- THE FLOOR: the yard's dirt and dead grass under all (H5, as the Tweakers'); the house's wide oak boards (their joints along b), the garage's concrete, the hall's boards through
+       both doorways, the hearth's brick, the rugs (flat, laid as the floor) ---- */
+    T(0, W, 0, D, 0, '#8b7b55');
+    for(const [a0, a1, b0, b1] of [[650, 740, 520, 640], [840, 960, 880, 960], [1040, 1140, 1240, 1330], [660, 760, 1300, 1380], [640, 700, 140, 260], [780, 860, 1000, 1060], [980, 1080, 1380, 1440], [1060, 1140, 900, 980]]) T(a0, a1, b0, b1, 0.1, '#7d8a52');
     T(0, HE, 0, D, 0.3, oak);
     for(let a = 22; a < HA1; a += 22) T(a, a + 0.8, 0, D, 0.4, oakJ);
     for(let a = 0, k = 0; a < HA1; a += 22, k++) for(let b = (k*137) % 260; b < D; b += 260) T(a, a + 22, b, b + 0.8, 0.4, oakJ);
@@ -75137,9 +75139,6 @@ function houseCanopy(fn){
     for(const b of [260, 520]) T(GA0, W, b, b + 0.8, 0.4, '#8c877c');
     plateCircle(1000, 500, 0.45, 26, '#8f8a80', null, 0); plateCircle(1012, 620, 0.45, 14, '#958f85', null, 0);
     T(HA1 - 2, GA0 + 2, GDR[0], GDR[1], 0.5, oak); for(let a = HA1 + 20; a < GA0; a += 22) T(a, a + 0.8, GDR[0], GDR[1], 0.6, oakJ);
-    /* (the shell path: from the gate down the yard between, round behind the garage to the fire pit; crushed shell, a speckle of grey) */
-    for(const [a0, a1, b0, b1] of [[664, 716, 0, GDR[0] - 30], [664, 716, GDR[1] + 30, 1110], [716, 880, 1060, 1110]]){ T(a0, a1, b0, b1, 0.5, '#e6dfd0');
-      for(let a = a0 + 6, k = 0; a < a1 - 4; a += 9, k++) for(let b = b0 + 5 + (k % 3)*3; b < b1 - 3; b += 11) T(a, a + 2, b, b + 2, 0.6, k % 2 ? '#c9c1b0' : '#f4efe4'); }
     T(476, 600, 40, 80, 0.7, brick); for(let b = 48; b < 80; b += 8) T(476, 600, b, b + 0.6, 0.8, brickD); for(let a = 492; a < 600; a += 16) T(a, a + 0.6, 40, 80, 0.8, brickD);
     T(DA0, DA1, -4, 4, 0.7, '#8a8070');
     /* (the hooked rug in the parlour: its border, its field, a ring of roses and leaves) */
@@ -75382,7 +75381,7 @@ function houseCanopy(fn){
       S(DA0 + 4.4, 80, 84, 88, 94, '#c8a050'); } });
 
     /* ======== THE WING: the house's front wall (far, full height, its doorway), the house's east wall and the garage's west and back walls low, the hall
-       of half walls, the picket gate across the yard's front, the backing behind the far walls ======== */
+       of half walls, the yard's open edges, the backing behind the far walls ======== */
     items.push({ a: -31, b: -32, z: 0, draw: () => { F(-30, HE, 0, H, yel, null, 0, 0); } });
     items.push({ a: -32, b: -31, z: 0, draw: () => { S(0, -30, D, 0, H, yel); } });
     items.push({ a: GW0 - 1, b: -31, z: 0, draw: () => { F(GW0, W, 0, H, block, null, 0, 0); } });
@@ -75443,13 +75442,9 @@ function houseCanopy(fn){
     runPiece(items, GA0, W, GB1, GBK, LH, (s0, s1) => [solid(s0, s1, GB1, GBK, LH, 'wall')], () => low(GA0, W, GB1, GBK), { pad: 2 });
     for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
       runPiece(items, HE, GW0, b0, b1, LH, (s0, s1) => [solid(s0, s1, b0, b1, LH, 'wall')], () => low(HE, GW0, b0, b1), { keyStart: true, pad: 2 });
-    /* (the picket gate across the yard's front, in the far wall's line: its rails, the pickets, the gate's frame and latch -- the yard's edge) */
-    runPiece(items, HE, GW0, -16, -10, 64, (s0, s1) => [solid(s0, s1, -30, 0, 64, 'gate')], () => {
-      box(HE + 2, HE + 7, -16, -10, 0, 64, trim, '#e8e6de', '#cfcbc0');
-      box(HE + 7, GW0 - 7, -15, -12, 14, 18, trim, '#e8e6de', '#cfcbc0'); box(HE + 7, GW0 - 7, -15, -12, 44, 48, trim, '#e8e6de', '#cfcbc0');
-      for(let a = HE + 10; a < GW0 - 12; a += 9){ box(a, a + 5, -12, -10, 2, 56, trim, '#f2f0ea', '#d8d4ca'); poly([P(a, -10, 56), P(a + 2.5, -10, 62), P(a + 5, -10, 56)], '#f2f0ea', '#d8d4ca', 0.6); }
-      box(GW0 - 7, GW0 - 2, -16, -10, 0, 64, trim, '#e8e6de', '#cfcbc0');
-      F(686, 694, 30, 34, '#3a3a3a', null, 0, -9.8); }, { keyStart: true, pad: 2 });
+    /* (the yard's edges, open (H5): no gate, no wall -- its front between the house and the garage, and its near sides behind the garage, where the
+       room's south and east walls are left open (gapsS / gapsE); nothing out past them) */
+    items.push({ a: HE, b: -15, z: 0, solids: [solid(HE, GW0, -30, 0, 60, 'edge'), solid(HE, W + 30, D, D + 30, 60, 'edge'), solid(W, W + 30, GBK, D + 30, 60, 'edge')], draw: () => {} });
 
     /* ======== THE GARAGE ======== */
     /* ---- the shelf west of the big door (a 784..852, b 4..36): its back legs, the shelves and the finished decoys and paint, its front legs ---- */
@@ -75562,7 +75557,8 @@ function houseCanopy(fn){
     /* ---- THE WALLS (the kit's): the west wall the house's (butter-yellow over the wainscot: the coat pegs, the kitchen's shelves and copper, the garden
        window over the sink, hanging skeins over the cubbies), the garage's north wall from a 750 (n0) with its big door; the south and east low, the
        cape's own sailcloth shingle and a white cap ---- */
-    const WR = { W, D, H, LH, door, low: ['#f2ead6', '#e9dfc8', '#d3c9b1'], cap: ['#fbf9f3', '#f0ede4', '#dcd8cc'], ftop, frame: kelp, n0: GW0 };
+    const WR = { W, D, H, LH, door, low: ['#f2ead6', '#e9dfc8', '#d3c9b1'], cap: ['#fbf9f3', '#f0ede4', '#dcd8cc'], ftop, frame: kelp, n0: GW0,
+      gapsS: [[HE, W + 30]], gapsE: [[GBK, D + 30]] };   // (the yard behind the garage open on its near sides: H5)
     WR.paintN = paintN;
     WR.paintW = () => {
       S(0, -30, D + 30, 0, H, yel);
