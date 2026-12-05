@@ -161318,6 +161318,7 @@ function cplHandAt(now){
     if(CPL.hw){ const w = hospWalkAt(CPL.hw, now); if(w) return w; }
   }
   const pts = cplHandPath(), L = walkPathLen({ pts }), T = L/CPL_HAND.v, per = 2*(T + CPL_HAND.rest);
+  if(typeof fsShown === "function" && fsShown()){ const p = walkPathPoint(pts, 0); return { x: p.x, y: p.y, z: p.z, th: Math.PI/2, moving: false }; }   // (Sir, 2026-12-05: "when the race is on there should not be this person walking on it": the Scramble's course crosses his shelf path -- he waits at the stair's foot till it is packed up)
   let t = now % per, d, back = false, moving = true;
   if(t < CPL_HAND.rest){ d = 0; moving = false; }
   else if(t < CPL_HAND.rest + T) d = (t - CPL_HAND.rest)*CPL_HAND.v;
@@ -229109,6 +229110,7 @@ function fhDirtPlan(){
       for(let s = s0; s <= s1; s += 40){ const q = fsAtS(ss, s); if(q.y > -1750 || !fhNearest(q.x, q.y)) return false; } return true; };
     let lastW = -1e9;
     for(let s = P.st.s + 1200; s < P.fin.s - 1000; s += 100){
+      if(typeof CPL_PLAN !== "undefined"){ const a = fsAtS(ss, s - 120), b = fsAtS(ss, s + L + 120), R = CPL_PLAN.PATH; if(Math.min(a.y, b.y) < R.y1 && Math.max(a.y, b.y) > R.y0) continue; }   // (never over the letters' path where it crosses)
       if(s - lastW < W.soloGap || used.some(([a, b]) => s + L > a - W.soloClear && s < b + W.soloClear) || !straight(s - 40, s + L + 40)) continue;
       const q = fsAtS(ss, s); washes.push({ x: q.x, y: q.y, c: Math.cos(q.th), sn: Math.sin(q.th), len: L, i: -1 }); lastW = s; used.push([s, s + L]);
     } }
@@ -229210,6 +229212,23 @@ function fhDrawMound(scene, g, o, wp, solid, va, vb){   // (va..vb: the strip ac
   const ea = Math.min(6, L/2), eb = Math.min(6, Lb/2), tb = H/Lb;
   scene.quadOn(g, [wp(o, L - ea, v0, H - ea*tn), wp(o, L, v0, H), wp(o, L + eb, v0, H - eb*tb), wp(o, L + eb, v1, H - eb*tb), wp(o, L, v1, H), wp(o, L - ea, v1, H - ea*tn)].map(Wq), C.crest, 0.9);
 }
+/* THE LETTERS' PATH THROUGH THE COURSE (Sir, 2026-12-05: "this trail is an issue it needs to go through the course"): the gravel path
+   along the first shelf (CPL_PLAN.PATH, cplFillGround) went under the trails' dirt and stopped at each edge; it is laid on across each
+   trail's bed, edge and gravel as the shelf's, between its berms (up to FH_BERM.in) -- a crossing, the course over it */
+function fhPathCross(S, g, onScreen, near){
+  if(typeof CPL_PLAN === "undefined") return;
+  const R = CPL_PLAN.PATH, w = FH_BERM.in;
+  for(const t of fhPlan().trails){ const ss = t.ss;
+    const at = yy => { for(let i = 1; i < ss.length; i++){ const a = ss[i - 1], b = ss[i]; if((a.y - yy)*(b.y - yy) > 0 || a.y === b.y) continue;
+      const f = (yy - a.y)/(b.y - a.y); return { x: a.x + (b.x - a.x)*f, y: yy, nx: a.nx }; } return null; };
+    for(const [y0, y1, col, l] of [[R.y0 - 6, R.y1 + 6, 0xa59c86, 0.93], [R.y0, R.y1, 0xc4bba4, 0.95]]){
+      const p0 = at(y0), p1 = at(y1); if(!p0 || !p1 || !near(p0) || p0.x < R.x0 || p0.x > R.x1) continue;
+      const ex = q => w/Math.max(0.3, Math.abs(q.nx));                  // (the half width along the path's own line, x)
+      const Q = [[p0.x - ex(p0), y0], [p0.x + ex(p0), y0], [p1.x + ex(p1), y1], [p1.x - ex(p1), y1]].map(([x, y]) => S.W(x, y, fhBedZ(x, y) + l));
+      if(onScreen(Q)) S.quadOn(g, Q, col);
+    }
+  }
+}
 /* THE GROUND (eastGroundLate): each trail near the view, its shoulder, its dirt, its two ruts, draped on the slope */
 function fhGround(S, g, onScreen){
   if(!WORLDGEN_COAST) return;
@@ -229235,6 +229254,7 @@ function fhGround(S, g, onScreen){
     const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny, z: q.z }));
     mirRibbon(S, g, onScreen, L, 9, RUT, 0.9, 'level');
   }
+  fhPathCross(S, g, onScreen, near);                              // (the letters' gravel path on across the trail: CPL_PLAN.PATH)
   fhWashGround(S, g, onScreen, near);                             // (the washboards before the jumps: FH_DIRT)
   fhVergeGround(S, g, onScreen, near);                            // (the verge's lumps and rocks: FH_TEX)
   fhMudGround(S, g, onScreen, near);                              // (the mud patches: FH_DIRT)
