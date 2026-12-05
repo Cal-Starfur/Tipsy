@@ -77723,8 +77723,8 @@ function houseCanopy(fn){
         for(let a = A0 + 6; a < A1; a += 8) T(a, a + 0.6, B0 - 2, B1 + 2, zT + 0.05, plankD);
         for(let b = B0 + 20; b < B1; b += 80) tube(A1 - 1, b, 8, A1 + 7, b, 11, 0.9, brassD);                                    // (the foot rail's brackets, then the rail)
         tube(A1 + 7, B0 + 4, 11, A1 + 7, B1 - 4, 11, 1.6, brass);
-      }, { alongB: true, run: RUN, padB: 10 });   // (padB 10: the foot rail and no further -- at 30 each run's redraw reached over the stool before the stretch north of it)
-      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, RUN, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      }, { alongB: true, run: RUN, padB: 10, keyStart: true });   // (padB 10: the foot rail and no further -- at 30 each run's redraw reached over the stool before the stretch north of it)
+      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, RUN, fp[2], fp[3], ob, true), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
       /* the beer taps: the tower, its cross bar, three handles (red, black, the Hanger's blue) and the drip tray */
       on(300, [86, 104, 286, 314, zT + 36], () => { box(88, 102, 288, 312, zT, zT + 1.5, steelD, steel, steelD); tube(92, 300, zT, 92, 300, zT + 22, 2.4, chr);
         tube(92, 290, zT + 22, 92, 310, zT + 22, 2.2, chr);
