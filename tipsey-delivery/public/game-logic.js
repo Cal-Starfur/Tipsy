@@ -150646,6 +150646,13 @@ class WorldScene extends Phaser.Scene {
     tmp.shift();                                                                  // (its ground: the building's own roof is the street's)
     tmp.forEach((e, i) => vq.push({ depth: sh.hi + 1e-3 + i*1e-4, fn: e.fn }));
   }
+  /* opaque glass in an opening's quad (pts: its top far, top near, foot near, foot far -- walkinOpeningBox's corners on screen) */
+  walkinShutGlass(g, P){
+    const pt = q => new Phaser.Geom.Point(q.x, q.y), L = (p, q, t) => ({ x: p.x + (q.x - p.x)*t, y: p.y + (q.y - p.y)*t });
+    g.fillStyle(0x1e2832, 1); g.fillPoints(P.map(pt), true);
+    g.fillStyle(0x2c3a46, 1); g.fillPoints([P[0], P[1], L(P[1], P[2], 0.45), L(P[0], P[3], 0.45)].map(pt), true);   // (the upper glass catching the sky)
+    g.fillStyle(0x8fa6b8, 0.22); g.fillPoints([L(P[0], P[1], 0.2), L(P[0], P[1], 0.36), L(P[3], P[2], 0.16), L(P[3], P[2], 0.02)].map(pt), true);   // (a pale sheen across it)
+  }
   walkinThrough(vq, pk){
     /* (and from inside another room drawn on the street's own lines -- Brew & Bolt -- its neighbours' doorways still show their rooms:
        Sir, 2026-11-15, the Kart Works' roll-up from Gideon's shop, "is it missing a door or is it just open?" -- it showed the pavement) */
@@ -150669,11 +150676,16 @@ class WorldScene extends Phaser.Scene {
     }
     if(!seen.length) return;
     pk._thru = fr;
-    const vis = (a, b, R, h) => walkinSeenThrough(pk, a, b, R, h, seen);
+    /* SHUT, THE GLASS GOES OPAQUE (Sir, 2026-12-05: "at night when the shops are closed we dont need to see the interior it should go back to
+       opaque glass"): locked (THE ROOM'S DAY), none of the room is drawn through its openings -- dark glass with a pale sheen in each, under the
+       shell, its door's live leaves over it. Its day still goes on (walkinLifeTick), so the keyholder comes and unlocks it; whoever is in its
+       doorway is drawn with the door as when open */
+    const shut = walkinShut(this, pk);
+    const vis = shut ? () => false : (a, b, R, h) => walkinSeenThrough(pk, a, b, R, h, seen);
     const G = (a, b, h) => this.W(X0 + a, Y0 + b, h), tmp = [];
     const _rz = v.rise || 0, _bc = pk.displace ? walkinBodyClip(pk, X0 + _rz, Y0 + _rz) : null;   // (the body where the building stands: a room up on a shelf is drawn -rise from it)
-    this.queueFramePieces(tmp, pk.name, X0, Y0, 1, "pkx|" + pk.name, -1e9, it => { const a = it.a || 0, b = it.b; return a < W - 5 && b < D - 5 && vis(a, b, 170, 440) && (!_bc || (a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20)); }, 0);   // (-40: a far wall standing on the body's own back line, keyed at its outer face -30 -- the estate's hall, seen through its door)
-    tmp.shift();                                                                  // (its ground, apron and all: in its place, the floor inside its walls)
+    if(!shut) this.queueFramePieces(tmp, pk.name, X0, Y0, 1, "pkx|" + pk.name, -1e9, it => { const a = it.a || 0, b = it.b; return a < W - 5 && b < D - 5 && vis(a, b, 170, 440) && (!_bc || (a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20)); }, 0);   // (-40: a far wall standing on the body's own back line, keyed at its outer face -30 -- the estate's hall, seen through its door)
+    if(!shut) tmp.shift();                                                        // (its ground, apron and all: in its place, the floor inside its walls)
     for(const e of tmp){ const f = e.fn; e.fn = (g, tt) => { const s0 = WALKIN_THRU; WALKIN_THRU = true; try { return f(g, tt); } finally { WALKIN_THRU = s0; } }; }   // (seen from the street: WALKIN_THRU)
     const R = walkinLifeTick(this, pk), now = this.time.now;
     /* (IN ITS DOORWAY, WITH THE DOOR -- Sir, 2026-11-18: "the door kit is drawing over the people coming and going from the shop": seen through
@@ -150698,15 +150710,14 @@ class WorldScene extends Phaser.Scene {
     for(const o of ops){ const [[a0, b0], [a1, b1]] = o.p;
       if(Math.min(b0, b1) > D + 1) clips.push([Math.min(a0, a1), Math.max(a0, a1), D - 1, Math.min(b0, b1)]);
       else if(Math.min(a0, a1) > W + 1) clips.push([W - 1, Math.min(a0, a1), Math.min(b0, b1), Math.max(b0, b1)]); }
-    tmp.unshift({ fn: g => this.bcDraw(g, "pkx|" + pk.name + "|floor", X0, Y0, gg => { for(const c of clips) LIB.ground(pk.name, gg, G, this.K, undefined, undefined, c); }) });
+    if(!shut) tmp.unshift({ fn: g => this.bcDraw(g, "pkx|" + pk.name + "|floor", X0, Y0, gg => { for(const c of clips) LIB.ground(pk.name, gg, G, this.K, undefined, undefined, c); }) });
     /* its light through them at night, open: a glow in the world's order (glowInWorld), over the room, under the shell */
     const nl = nightLevel();
     if(nl > 0.02 && !walkinShut(this, pk)) tmp.push({ fn: () => this.glowInWorld((gl, fill) => {
       for(const B of seen){ fill(gl, 0xffb45a, 0.22*nl);   // (the room's warm light over the night's navy: WALKIN_NIGHT.lit's, near enough)
         gl.fillPoints(B.pts.map(p => new Phaser.Geom.Point(p.x, p.y)), true); } }) });
     /* ...and shut (locked: THE ROOM'S DAY), its lights off: dark behind the glass, day or night */
-    else if(walkinShut(this, pk)) tmp.push({ fn: g => { g.fillStyle(0x0d1117, 0.4*(1 - 0.5*nl));
-      for(const B of seen) g.fillPoints(B.pts.map(p => new Phaser.Geom.Point(p.x, p.y)), true); } });
+    else if(shut) tmp.push({ fn: g => { for(const B of seen) this.walkinShutGlass(g, B.pts); } });
     const wr = this._wkRest, top = Math.min(r.e.depth, wr && wr.fr === fr && pk.from === 'Pelican Harbor' ? wr.d : Infinity), n = tmp.length;
     tmp.forEach((e, i) => vq.push({ depth: top - 2e-3 + i*(1.5e-3/n), fn: e.fn }));
   }
