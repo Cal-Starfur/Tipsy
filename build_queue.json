@@ -3925,8 +3925,9 @@
 "spec": "docs/kits/walkin-shop-recipe.md",
 "group": "Walk-in interiors: new dives",
 "deps": [],
-"status": "pending",
-"note": "exterior built 2026-12-05 (pass door centred, no street garage); walk-in not decided yet"
+"status": "built",
+"note": "exterior built 2026-12-05 (pass door centred, no street garage); walk-in not decided yet",
+"test": "https://claude.ai/artifact/5PPpVL8QxKkiuGbVPLXaZk"
 },
 {
 "id": "wi-bar-nikles",

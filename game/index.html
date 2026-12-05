@@ -20222,6 +20222,7 @@ const HOUSE_WALKINS = [
   { site: '1,5/2', idx: 0, lib: 'Ubud Bali Villa', name: 'Wijaya House', garage: 'Wijaya Garage', room: 'Wijaya House Interior' },
   { site: '8,4/2', idx: 0, lib: 'Heron Tudor', name: 'Medina House', garage: 'Medina Garage', room: 'Medina House Interior' },
   { site: '8,4/0', idx: 0, lib: 'Gambrel Dutch Colonial', name: 'Young House', garage: 'Young Garage', room: 'Young House Interior' },
+  { site: '8,7/2', idx: 1, lib: 'The Hanger', name: 'The Hanger', garage: null, room: 'The Hanger Interior' },   // (a dive, not a house: one of its kind, so its kit entry is its own -- no clone, no garage)
 ];
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
@@ -47405,6 +47406,97 @@ walkinStaff(BPE_IN.name, [
 ]);
 /* (kept: the door's lane, door to the French doors on the back wall) */
 walkinLife(BPE_IN.name, { keep: [[0, 2000, 668, 790]], looks: [], pose: bpePose });
+/* ==================== THE HANGER, WALK-IN (wi-the-hanger; the room: the LIB entry 'The Hanger Interior') ====================
+   The Quonset dive on Sunset Terrace's block 8,7, the SOUTH row (site 8,7/2, the row's west end: Sunset Ranch east of it), its kit entry 'The
+   Hanger' its own (one of its kind: no clone; HOUSE_WALKINS lists it with garage null -- it has none). Built by the house recipe without the
+   garage wing (H1-H4, H9-H12; the shop recipe where that is silent): the street face never changes, its pass door stands open (a hole onto the
+   room: houseDoorway on a SEE entry), he is taken in once he is in the doorway (glass < 0: W32); a dive, open all hours (late).
+   Its lab is its unit's frame (landmarkLabWorld's house branch: a along the lot, mirrored, x1.3 to the world, a east; b out to the street): the
+   shell a 50..410 x b -500..-40, the pass door a 230 on its front.
+   BIGGER INSIDE THAN OUT, BACK INTO THE BLOCK (W31, H2): the walls' outer faces on the shell's sides and front (a 50..410, b -40) -- its west wall
+   68 in from the block's west line -- and back past the shell's own back to the block's middle (b -640, the north row's lots start past it):
+   lab a 73.1..386.9 x b -616.9..-63.1, 408 x 720 in the world, never toward the street. From the street it is seen only inside the shell (body).
+   Room frame (a east, b south):
+     a 0..26,    b 100..480   THE BACK BAR on the west wall: a cabinet, a mirror, three shelves of bottles, an old aviation clock
+     a 80..118,  b 120..460   THE BAR: riveted aluminium panels (a fuselage skin) on a steel kick, a plank top, a brass foot rail; the taps, a
+                              tip jar, a basket of peanuts on it; Dutch between the two (a 26..80)
+     a 142,      b 180..450   five bar stools before it
+     a 180..228, b 6..46      THE JUKEBOX at the end of the door's lane, the propeller over it on the north wall
+     a 300..400, b 0..200     THE DART LANE: the board on the north wall at a 350, the oche at b 190
+     a 320,      b 330 / 500  TWO OIL-DRUM TABLES and their stools
+     a 0..60,    b 520..700   oil drums stacked on the west wall, a windsock on its bracket over them
+     a 350..404, b 630..710   crates of empties in the south-east corner (low: the near side)
+   the door's lane (a 160..248) clear from the door to the jukebox, a yellow taxi line painted down it */
+const HGR_IN = { name: 'The Hanger Interior', x0: 4400000, y0: 400000, A0: 50 + 30/1.3, A1: 410 - 30/1.3, B0: -640 + 30/1.3, B1: -40 - 30/1.3, DOOR: 230, H: 250, LH: 80,
+  BAR: [80, 118, 120, 460, 76], BACK: [0, 26, 100, 480, 204], STOOLS: [180, 250, 320, 390, 450], SA: 142, DRUMS: [[320, 330], [320, 500]], DART: 350 };
+const HGR_PLAN = walkinDefine({ name: HGR_IN.name, from: 'The Hanger', x0: HGR_IN.x0, y0: HGR_IN.y0,
+  lab: [HGR_IN.A0, HGR_IN.A1, HGR_IN.B0, HGR_IN.B1],
+  body: [[50, 410, -500, -40]],                                              // (the Quonset's shell: the room past its back is never seen from the street)
+  door: { a: HGR_IN.DOOR, b: -40, half: 46 }, H: HGR_IN.H, LH: HGR_IN.LH, out: 60, glass: -14, late: () => true,
+  openings: [{ lab: [[HGR_IN.DOOR - 35.4, -40], [HGR_IN.DOOR + 35.4, -40]], z: [0, 94] }] });
+/* (it hides the Hanger; it displaces what it stands over -- its own back yard only, no neighbour's lot -- and Sunset Ranch, east of it, whose
+   west end stands over its east wall on screen (whatever its own entry is called by now: ghostListed) -- W31; one knock-down and Dutch sees him
+   out, W34) */
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['The Hanger'], displace: true,
+  ghosts: ['Sunset Ranch'],
+  ban: true, banBy: ['dutch', 'rudy'], banSay: { who: 'Dutch', say: "That's it, flyboy. You're grounded." } });
+/* ITS PEOPLE: Dutch, who owns it and keeps the bar (an old flight mechanic: grey crop and beard, an olive work shirt under a worn brown leather
+   vest, jeans, boots); Rudy, the barback (a red bandana, a black tee, cargo trousers), going the rounds of the tables, the jukebox and the crates;
+   and the night's regulars, the street's own looks (streetLook): a punk, a woman dressed for a night out and an old drifter at the bar, a goth and
+   a hooded night walker at the first drum, a pair at the second, a woman at the dart board */
+const HGR_STAFF = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), M = PEOPLE_BUILD[0];
+  return {
+    dutch: { build: PEOPLE_HEAVY[0], skin: { c: 0xd8a882, dk: 0xb48662 }, hair: H(0xb9b9b4, 'crop'), shirt: C(0x5e6b3e), pants: C(0x34465e),
+             shoe: { c: 0x4a3626, dk: 0x2e2218, kind: 'boot' }, uniform: { vest: C(0x6b4a2e), beard: 0xb9b9b4, shoeKind: 'boot' } },
+    rudy:  { build: M, skin: { c: 0xc89670, dk: 0xa47552 }, hair: H(0x1e1a18, 'crop'), shirt: C(0x1c1c20), pants: C(0x6a6450),
+             shoe: { c: 0x2a2a2e, dk: 0x1a1a1e, kind: 'sneaker' }, uniform: { band: C(0xb8282e), shoeKind: 'sneaker' } },
+  };
+})();
+/* the regulars: where each sits (a, b), which way they face, the seat's height, their type (streetLook's) -- the dart thrower stands */
+const HGR_GUESTS = [
+  { id: 'reg-punk',   seed: 0x46a101, type: 'punk',        a: HGR_IN.SA, b: 180, th: Math.PI, z: 44 },
+  { id: 'reg-out',    seed: 0x46a102, type: 'nightOut',    a: HGR_IN.SA, b: 320, th: Math.PI, z: 44 },
+  { id: 'reg-old',    seed: 0x46a103, type: 'homeless',    a: HGR_IN.SA, b: 450, th: Math.PI, z: 44 },
+  { id: 'reg-goth',   seed: 0x46a104, type: 'goth',        a: 284, b: 330, th: 0, z: 42 },
+  { id: 'reg-hood',   seed: 0x46a105, type: 'nightWalker', a: 356, b: 330, th: Math.PI, z: 42 },
+  { id: 'reg-man',    seed: 0x46a106, type: 'man',         a: 320, b: 464, th: Math.PI/2, z: 42 },
+  { id: 'reg-woman',  seed: 0x46a107, type: 'woman',       a: 320, b: 536, th: -Math.PI/2, z: 42 },
+];
+/* their pose (walkinLife's pose hook): Dutch at the bar, hands on it, now and then a glass he dries; Rudy with the empties' tray; the regulars sat,
+   a bottle up now and then; the dart thrower's arm back and forward at the oche */
+function hgrPose(s, m, now, P){
+  const q = HGR_GUESTS.find(o => o.id === s.id);
+  if(q){ const sd = s.seed & 63, w = Math.sin(now*0.0016 + sd), sip = Math.sin(now*0.0008 + sd*0.7) > 0.5;
+    P.sit = q.z; P.legs = null; P.headTurn = 0; P.headTilt = 0.15;
+    if(sip){ P.lift = [0.22, 0.4 + 0.08*w]; P.bend = [1.15, 1.3]; P.hold = PARTY_HOLD.beer; P.headTilt = 0.02; return; }
+    P.lift = [0.26 + 0.02*w, 0.28 - 0.02*w]; P.bend = [1.2, 1.25]; P.hold = PARTY_HOLD.beer; return; }
+  if(s.id === 'darts'){ P.lift = [0.08, 0.1]; P.bend = [0.2, 0.3];
+    if(m.work && !m.path){ const u = (now*0.0009 + (s.seed & 63)) % 1, k = u < 0.6 ? u/0.6 : 1 - (u - 0.6)/0.4; P.lift = [0.1, 0.55 + 0.35*k]; P.bend = [0.3, 1.4 - 1.1*k]; P.headTilt = -0.05; P.headTurn = 0; }
+    return; }
+  if(s.id === 'dutch'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+    if(m.work && !m.path && Math.sin(now*0.0012 + 0.8) > 0.4){ const w = Math.sin(now*0.012); P.lift = [0.32, 0.5 + 0.06*w]; P.bend = [1.2, 0.9]; P.hold = PARTY_HOLD.glass; P.headTilt = 0.12; }
+    return; }
+  if(s.id === 'rudy'){ P.lift = [0.06, 0.9]; P.bend = [0.2, 0.55]; P.hold = PARTY_HOLD.trayEmpty; P.holdRaised = true; return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+/* sat where they sit, facing their drum (or the bar); Rudy's tray as he goes */
+function hgrDrawState(s, m, now, q){
+  const o = HGR_GUESTS.find(p => p.id === s.id); if(o){ q.z = 0; q.moving = false; q.th = o.th; return; }
+  if(s.id === 'rudy' && m.moving) q.pose = { lift: [0.06, 0.9], bend: [0.2, 0.55], hold: PARTY_HOLD.trayEmpty, holdRaised: true };
+}
+walkinStaff(HGR_IN.name, [
+  { id: 'dutch', name: 'Dutch', role: 'owner and bartender', seed: 0x46a001, lookFn: () => HGR_STAFF.dutch, fixed: true, keys: true,
+    posts: [[52, 300, 0, 9000, true], [52, 200, 0, 6000, true], [52, 410, 0, 6000, true]] },
+  { id: 'rudy', name: 'Rudy', role: 'barback', seed: 0x46a002, lookFn: () => HGR_STAFF.rudy, pace: 1.05,
+    posts: [[270, 410, 0, 4000, true], [150, 500, Math.PI, 4500, true], [376, 600, Math.PI/2, 4000, true], [270, 130, -Math.PI/2, 3500, true]],
+    life: 'patrol', route: [[270, 410, 0, 3500], [150, 500, Math.PI, 4000], [376, 600, Math.PI/2, 3500], [270, 230, -Math.PI/2, 3000], [270, 130, -Math.PI/2, 3000]] },
+  { id: 'darts', role: 'regular (at the dart board)', guest: true, seed: 0x46a108, lookFn: () => streetLook(0x46a108, { type: 'nightOut', sex: 'f' }),
+    posts: [[HGR_IN.DART, 192, -Math.PI/2, 7000, true], [HGR_IN.DART + 14, 64, -Math.PI/2, 2500, false]] },
+].concat(HGR_GUESTS.map(q => ({ id: q.id, role: 'regular', guest: true, seed: q.seed, lookFn: () => streetLook(q.seed, { type: q.type, adult: true }),
+  posts: [[q.a, q.b, q.th, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: HGR_IN.x0 + q.a, y: HGR_IN.y0 + q.b, th: q.th, moving: false }) }))));
+/* (kept: the door's lane, door to the jukebox -- no one stops in it) */
+walkinLife(HGR_IN.name, { keep: [[160, 248, 60, 720]], looks: [], pose: hgrPose, drawState: hgrDrawState });
 /* ==== HOUSE WALK-INS (docs/kits/walkin-house-agent-brief.md) ====
    Every placed house gets a walk-in by docs/kits/walkin-house-recipe.md, the Tweakers' house (TW_IN, above) the exemplar; one agent a house, side
    by side, each writing ONLY under its own two markers: its slot here (its constants with a prefix of its own, its walkinDefine, its pocket's
@@ -79138,6 +79230,230 @@ function houseCanopy(fn){
     };
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Tweakers House Interior');
+    depthSort(items);
+  }
+},
+{
+  /* ==================== INSIDE THE HANGER (HGR_IN, HGR_PLAN: the walk-in kit, the house recipe without the garage wing; wi-the-hanger) ====================
+     The Quonset dive on Sunset Terrace's 8,7: bigger inside than out (W31) -- 408 x 720, back from its front to the block's middle. Its shell from
+     inside: corrugated steel, the half-round roof's arch on the end wall (the corners past it the roof's underside going over), its ribs up the
+     side wall, a plywood dado; a hangar's concrete floor with its joints, oil stains, and a yellow taxi line down the door's lane to the jukebox.
+     The back bar on the west wall (a mirror, three shelves of bottles), the bar before it in riveted aluminium (a fuselage's skin) under a plank
+     top, five red stools; a wooden propeller on the end wall over a jukebox, a panel of old cockpit gauges and the name board; the dart board in its
+     cabinet with the chalked scores and the oche; two oil drums for tables, their stools; more drums stacked on the west wall under a windsock on
+     its bracket; crates of empties by the door. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
+  name:'The Hanger Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 408, dd: 720,
+  head:'Inside the Hanger: a Quonset dive -- a riveted aluminium bar, a propeller over the jukebox, a dart board, oil-drum tables and a windsock',
+  tags:['interior','pocket','bar','dive','quonset','hangar','airfield','propeller','jukebox','dart board','oil drums','windsock','bar stools','back bar','bottles'],
+  desc:'The Hanger, inside: an old Quonset hut -- corrugated steel under the half-round roof, its arch over the end wall and its ribs up the side, a plywood dado; a hangar\'s concrete floor with its joints and oil stains and a yellow taxi line painted down to the jukebox; a back bar on the west wall with a mirror and three shelves of bottles, before it a bar faced in riveted aluminium like a fuselage under a plank top, a brass foot rail, the beer taps, a tip jar and a basket of peanuts, five red vinyl stools; a wooden propeller on the end wall over a glowing jukebox, a panel of old cockpit gauges and THE HANGER on its board; a dart board in its cabinet with the scores in chalk and the oche on the floor; two oil drums for tables with their stools; more drums stacked on the west wall under a windsock on its bracket; crates of empties by the door.',
+  draw(p){
+    const pl = (typeof HGR_PLAN !== 'undefined' && HGR_PLAN) || null;
+    if(pl) pl.view();
+    const W = pl && pl.W > 1 ? pl.W : 408, D = pl && pl.D > 1 ? pl.D : 720, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = HGR_IN.LH;
+    const door = (pl && pl.door) || { side: 's', at: 204, half: 46 };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half;
+    const hg = LIB.get('The Hanger'), c = (hg && hg.liv[state.pal % hg.liv.length]) || { shell:'#b9bec4', rib:'#8f969d', roof:'#9aa3ab', leaf:'#2a2a2e' };   // (the Quonset's own livery: W4)
+    const steel = '#aeb4ba', steelL = '#c4c9ce', steelD = '#8a9198', under = '#6e767e', underD = '#5e666e', rib = '#5a6168';
+    const ply = '#b48a5a', plyD = '#946e44', conc = '#9e9b94', concD = '#8a8780', yellow = '#e2b82e', ink = '#24262a';
+    const alu = '#c4c9ce', aluS = '#b2b8be', aluD = '#9aa1a8', plank = '#7a5232', plankL = '#8e6440', plankD = '#5e3e24', brass = '#c9a24a', brassD = '#a8862e';
+    const vinyl = '#b8322a', vinylL = '#cc4236', vinylD = '#8e261e', chr = '#c8ccd0', chrL = '#e4e8ec', chrD = '#9aa0a6';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* (a disc standing in the plane b = bb, facing south; one in the plane a = aa, facing east) */
+    const discF = (ca, bb, cz, r, fill, stroke, lw) => { const q = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; q.push(P(ca + r*Math.cos(t), bb, cz + r*Math.sin(t))); } poly(q, fill, stroke, lw); };
+    const discS = (aa, cb, cz, r, fill, stroke, lw) => { const q = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; q.push(P(aa, cb + r*Math.cos(t), cz + r*Math.sin(t))); } poly(q, fill, stroke, lw); };
+    /* a band round a round thing (a drum's rolling hoops): A RING -- only its front half, the arc the eye sees (plateSweep), never a disc */
+    const band = (a, b, z0, z1, r, col) => { const { ts, dir } = plateSweep(a, b, z0), N = 14, lo = [], hi = [];
+      for(let i = 0; i <= N; i++){ const t = ts + dir*Math.PI*i/N; lo.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z0)); hi.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z1)); }
+      poly(lo.concat(hi.reverse()), col); };
+    /* an oil drum (a 55-gallon steel drum): its side, the two rolling hoops and the chimes top and bottom (rings), the lid, its bung */
+    const drum = (a, b, r, h, col) => { cyl(a, b, 0, h, r, shade(col, 0.82), shade(col, 1.08));
+      for(const z of [2, h*0.33, h*0.66, h - 2]) band(a, b, z - 1.2, z + 1.2, r + 0.4, shade(col, 0.66));
+      plateCircle(a, b, h + 0.1, r - 2.2, shade(col, 0.96)); plateCircle(a + r*0.45, b - r*0.3, h + 0.2, 2.2, shade(col, 0.6)); };
+    /* a bar stool (the library's: the Pelican Room's) -- its foot, the foot ring a hoop round the post (its far half, the post, its near half -- never
+       a filled disc), the chrome post, a round red vinyl seat on its rim -- under whoever sits on it (the seat kit: chairPieces, no back) */
+    const stool = (a, b, h) => chairPieces(items, a, b, 0, () => {
+      const hoop = near => { for(let k = 0; k < 16; k++){ const t0 = k/16*Math.PI*2, t1 = (k + 1)/16*Math.PI*2, m = (t0 + t1)/2;
+        if((Math.cos(m) + Math.sin(m) > 0) !== near) continue;
+        tube(a + Math.cos(t0)*9, b + Math.sin(t0)*9, h*0.4, a + Math.cos(t1)*9, b + Math.sin(t1)*9, h*0.4, 1.1, near ? chr : chrD); } };
+      const spoke = q => tube(a, b, h*0.4, a + Math.cos(q)*9, b + Math.sin(q)*9, h*0.4, 0.6, chrD);
+      cyl(a, b, 0, 3, 10, chrD, chr); hoop(false); spoke(2.4); spoke(3.9); tube(a, b, 3, a, b, h - 6, 2, chrD);
+      spoke(0.8); spoke(5.5); hoop(true); cyl(a, b, h - 7, h - 5, 11.5, chrD, chr); cyl(a, b, h - 5, h, 11, vinylD, vinyl); }, null, [{ name: 'stool', c: [a, b], r: 12, h }]);
+
+    /* ---- THE FLOOR: the hangar's concrete, its joints every 120, oil stains; the yellow taxi line down the door's lane with its black edges, the
+       hold-short bars across it before the jukebox; the oche before the dart board; the concrete on through the door ---- */
+    T(0, W, 0, D, 0, conc);
+    for(let a = 120; a < W; a += 120) T(a, a + 0.9, 0, D, 0.1, concD);
+    for(let b = 120; b < D; b += 120) T(0, W, b, b + 0.9, 0.1, concD);
+    for(const [a, b, r] of [[60, 300, 22], [240, 610, 14], [330, 420, 18], [150, 90, 12], [380, 140, 10]]) plateCircle(a, b, 0.15, r, 'rgba(60,56,50,.22)', null, 0);
+    T(door.at - 4.5, door.at + 4.5, 100, D, 0.2, ink); T(door.at - 3, door.at + 3, 100, D, 0.25, yellow);
+    for(const b of [70, 82]) for(let a = door.at - 40; a < door.at + 40; a += 14) T(a, a + 9, b, b + 4, 0.25, yellow);
+    T(HGR_IN.DART - 30, HGR_IN.DART + 30, 194, 197, 0.25, '#e8e4dc');
+    T(DA0, DA1, D, D + AP, 0.3, conc); T(DA0, DA1, D - 3, D + 3, 0.7, steelD);
+
+    /* ---- THE WALLS (the kit's): the end (north) wall the Quonset's -- corrugated steel, the roof's arch across it with its rib, the corners past
+       it the roof's underside going over; a plywood dado; the name board, a panel of cockpit gauges, the dart board in its cabinet and the chalk
+       board. The west wall the shell's side curving over: corrugated, darker as it goes up, its ribs, the dado; an old air-race poster. The near
+       walls low, their outer faces the Quonset's own steel (W4) ---- */
+    const AC = 204, AR = 240, AZ = 60, arcZ = a => AZ + (H - AZ)*Math.sqrt(Math.max(0, 1 - ((a - AC)/AR)*((a - AC)/AR)));
+    const WR = { W, D, H, LH, door, low: [shade(c.shell, 1.04), c.shell, shade(c.shell, 0.86)], cap: [shade(c.rib, 1.1), c.rib, shade(c.rib, 0.86)], ftop: underD, frame: c.rib };
+    WR.paintN = () => {
+      F(-30, W + 30, 0, H, steel, null, 0, 0);
+      for(let a = -26; a < W + 30; a += 8) F(a, a + 1.4, 0, H, steelD, null, 0, 0.05);
+      /* the corners past the arch: the roof's underside, its corrugations running over */
+      for(const [a0, a1] of [[-30, AC], [AC, W + 30]]){ const q = [P(a0, 0.1, H)]; for(let k = 0; k <= 24; k++){ const a = a0 + (a1 - a0)*k/24; q.push(P(a, 0.1, arcZ(a))); } q.push(P(a1, 0.1, H)); poly(q, under); }
+      for(let z = AZ + 12; z < H; z += 10){ const half = AR*Math.sqrt(Math.max(0, 1 - ((z - AZ)/(H - AZ))*((z - AZ)/(H - AZ))));
+        for(const [a0, a1] of [[-30, AC - half], [AC + half, W + 30]]) if(a1 > a0 + 1) F(a0, a1, z, z + 1.2, underD, null, 0, 0.15); }
+      { const q = []; for(let k = 0; k <= 40; k++){ const a = -30 + (W + 60)*k/40; q.push(P(a, 0.2, arcZ(a))); } poly(q, null, rib, 5); }
+      /* the dado: plywood sheets to 70, their seams, a steel angle along the top */
+      F(-30, W + 30, 0, 70, ply, null, 0, 0.3); for(let a = 66; a < W + 30; a += 96) F(a, a + 1, 0, 70, plyD, null, 0, 0.35);
+      F(-30, W + 30, 68, 72, steelD, null, 0, 0.4);
+      /* THE HANGER on its board, and under it a panel of old cockpit gauges (four dials, their needles) */
+      F(12, 112, 186, 212, ink, null, 0, 0.45); F(14, 110, 188, 210, '#23405e', null, 0, 0.5); blockWordIn('THE HANGER', 20, 104, 192, 206, 0.55, '#fbf7ee', null, 4);
+      F(18, 106, 128, 160, '#2a2c30', '#4a4c50', 1, 0.45);
+      for(const [a, col] of [[30, '#f2ead8'], [52, '#f2ead8'], [74, '#e8d090'], [96, '#f2ead8']]){ discF(a, 0.5, 144, 8.5, '#1a1b1e', '#7a7c80', 1); discF(a, 0.55, 144, 7, '#111214');
+        poly([P(a, 0.6, 144), P(a + 5*Math.cos(a), 0.6, 144 + 5*Math.sin(a))], null, col, 1.2); }
+      /* THE DART BOARD in its cabinet, its doors open (the scores in chalk on their insides), the board's rings */
+      { const A = HGR_IN.DART, Z = 124;
+        F(A - 30, A + 30, Z - 32, Z + 32, '#4a3020', '#2a1e14', 1, 0.45); F(A - 54, A - 30, Z - 32, Z + 32, '#1e2a20', '#4a3020', 1, 0.5); F(A + 30, A + 54, Z - 32, Z + 32, '#1e2a20', '#4a3020', 1, 0.5);
+        for(const [r, col] of [[27, '#1a1a1a'], [23, '#e8dcc0'], [19, '#c8342a'], [15, '#1a1a1a'], [11, '#e8dcc0'], [5, '#2a8a4a'], [2.4, '#c8342a']]) discF(A, 0.6, Z, r, col);
+        for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; poly([P(A + 4*Math.cos(t), 0.65, Z + 4*Math.sin(t)), P(A + 23*Math.cos(t), 0.65, Z + 23*Math.sin(t))], null, '#c8c4b8', 0.5); }
+        for(const a of [A - 50, A + 34]) for(let k = 0; k < 5; k++) F(a, a + 10 + (k % 3)*3, Z + 20 - k*9, Z + 21 - k*9, '#e8e4dc', null, 0, 0.55); }
+    };
+    WR.paintW = () => {
+      S(0, -30, D + 30, 0, H, steel);
+      S(0.05, -30, D + 30, 120, 190, shade(steel, 0.9)); S(0.06, -30, D + 30, 190, H, shade(steel, 0.8));   // (going over: the shell darker as it curves)
+      for(let b = -26; b < D + 30; b += 8) S(0.1, b, b + 1.4, 70, H, steelD);
+      for(let b = 30; b < D + 30; b += 120) S(0.2, b - 3, b + 3, 0, H, rib);                                  // (its ribs, an arch each)
+      S(0.3, -30, D + 30, 0, 70, ply); for(let b = 66; b < D + 30; b += 96) S(0.35, b, b + 1, 0, 70, plyD);
+      S(0.4, -30, D + 30, 68, 72, steelD);
+      /* an old air-race poster over the drums: a cream sheet, a red band, a biplane's silhouette, its title */
+      S(0.45, 520, 600, 112, 176, '#efe4c8', '#8a7a5a', 1); S(0.5, 524, 596, 116, 130, '#b8322a');
+      S(0.5, 532, 588, 160, 168, '#23405e');
+      poly([P(0.55, 538, 146), P(0.55, 584, 146), P(0.55, 584, 150), P(0.55, 538, 150)], ink);
+      poly([P(0.55, 544, 140), P(0.55, 578, 140), P(0.55, 578, 143), P(0.55, 544, 143)], ink);
+      poly([P(0.55, 556, 136), P(0.55, 566, 136), P(0.55, 568, 154), P(0.55, 554, 154)], ink);
+    };
+    walkinRoom(items, WR);
+
+    /* ---- THE DOOR, from in here: the pass door's leaf swung in against its west jamb (the door kit's half door, cut to the near wall: D13; seen
+       from the street through its opening, its whole height) ---- */
+    items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
+      const op = WALKIN_THRU && pl && pl.openings && pl.openings[0], LZ = op ? op.z[1] - 1 : LH, E = op ? WALKIN_WALL : 0;
+      box(DA0, DA0 + 4, D - 90 + E, D + E, 0, LZ, shade(c.leaf, 1.1), c.leaf, shade(c.leaf, 0.9));
+      S(DA0 + 4.2, D - 82 + E, D - 8 + E, 10, LZ - 10, shade(c.leaf, 0.86), shade(c.leaf, 0.7), 0.8);
+      S(DA0 + 4.4, D - 86 + E, D - 84 + E, op ? LZ*0.48 : 40, op ? LZ*0.48 + 4 : 44, brass); } });
+
+    /* ---- THE BACK BAR on the west wall (a 0..26, b 100..480, 204): a cabinet of doors under a steel ledge (84); over it, against the wall, the
+       mirror in its frame (the wall's face); before it three shelves on their brackets, each shelf its bottles north to south; the cornice over
+       all. In runs along b keyed at each stretch's north end (against the far wall) ---- */
+    { const [A0, A1, B0, B1, zT] = HGR_IN.BACK, BOT = ['#3a6a3a', '#b87a2a', '#e8dcc0', '#6a2430', '#2a4a6a', '#c8a040', '#7a4a1a', '#4a2a1a'];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'back bar')], () => {
+        box(A0, A1, B0, B1, 0, 80, plankL, plank, plankD);
+        for(let k = 0; k < 8; k++){ const d0 = B0 + 4 + k*(B1 - B0 - 8)/8, d1 = d0 + (B1 - B0 - 8)/8 - 4;
+          S(A1 + 0.2, d0, d1, 8, 74, plankD); S(A1 + 0.3, d0 + 3, d1 - 3, 11, 71, plankL); S(A1 + 0.4, k % 2 ? d0 + 4 : d1 - 6, k % 2 ? d0 + 6 : d1 - 4, 38, 42, chr); }
+        box(A0, A1 + 2, B0 - 2, B1 + 2, 80, 84, steelL, steel, steelD);
+        S(A0 + 0.5, B0, B1, 84, 190, rib); S(A0 + 0.6, B0 + 6, B1 - 6, 88, 186, '#9fb4bc');
+        for(let b = B0 + 30; b < B1 - 20; b += 70) S(A0 + 0.7, b, b + 14, 92, 182, 'rgba(255,255,255,.2)');
+        for(let s = 0; s < 3; s++){ const z = 98 + s*30;
+          for(let b = B0 + 20; b < B1 - 10; b += 80) box(A0 + 1, A0 + 14, b - 1, b + 1, z - 6, z, steelL, steel, steelD);
+          box(A0 + 1, A0 + 16, B0 + 6, B1 - 6, z, z + 1.5, 'rgba(220,234,240,.8)', 'rgba(200,220,228,.8)', 'rgba(190,210,220,.8)');
+          for(let b = B0 + 12, i = 0; b < B1 - 10; b += 11, i++){ const col = BOT[(i*3 + s*5) % BOT.length], tall = (i + s) % 3 === 0;
+            cyl(A0 + 8, b, z + 1.5, z + (tall ? 18 : 14), 3, shade(col, 0.85), col); cyl(A0 + 8, b, z + (tall ? 18 : 14), z + (tall ? 24 : 19), 1.1, shade(col, 0.85), col);
+            S(A0 + 11.1, b - 2.2, b + 2.2, z + 5, z + 10, i % 2 ? '#f2ead8' : '#e8d090'); } }
+        box(A0, A1 + 4, B0 - 4, B1 + 4, 190, zT, steelL, steel, steelD); S(A1 + 4.2, B0 - 4, B1 + 4, zT - 6, zT - 4, brass);
+      }, { alongB: true, keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE BAR (a 80..118, b 120..460, 76): a steel kick, the front in riveted aluminium panels (a fuselage's skin: the seams, rows of rivets),
+       a plank top; the brass foot rail on its brackets along its east face. In runs of 50 along b keyed down its east side; what stands on it
+       its own piece, each low ---- */
+    { const [A0, A1, B0, B1, zT] = HGR_IN.BAR, RUN = 50;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'bar')], () => {
+        box(A0 + 2, A1 - 2, B0 + 2, B1 - 2, 0, 6, steelD, rib, rib);
+        box(A0 + 1, A1 - 1, B0 + 1, B1 - 1, 6, zT - 6, alu, aluS, aluD);
+        for(let b = B0 + 56; b < B1 - 10; b += 56){ S(A1 - 0.8, b - 0.6, b + 0.6, 8, zT - 8, '#7e858c'); for(let z = 12; z < zT - 8; z += 8){ S(A1 - 0.7, b - 3, b - 1.8, z, z + 1.2, '#7e858c'); S(A1 - 0.7, b + 1.8, b + 3, z, z + 1.2, '#7e858c'); } }
+        for(let b = B0 + 6; b < B1 - 4; b += 8){ S(A1 - 0.7, b, b + 1.2, 12, 13.2, '#7e858c'); S(A1 - 0.7, b, b + 1.2, zT - 13, zT - 11.8, '#7e858c'); }
+        for(let a = A0 + 6; a < A1 - 4; a += 8) F(a, a + 1.2, 12, 13.2, '#7e858c', null, 0, B1 - 0.7);
+        box(A0 - 2, A1 + 2, B0 - 2, B1 + 2, zT - 6, zT, plankL, plank, plankD);
+        for(let a = A0 + 6; a < A1; a += 8) T(a, a + 0.6, B0 - 2, B1 + 2, zT + 0.05, plankD);
+        for(let b = B0 + 20; b < B1; b += 80) tube(A1 - 1, b, 8, A1 + 7, b, 11, 0.9, brassD);                                    // (the foot rail's brackets, then the rail)
+        tube(A1 + 7, B0 + 4, 11, A1 + 7, B1 - 4, 11, 1.6, brass);
+      }, { alongB: true, run: RUN });
+      const on = (ob, fp, fn) => items.push({ a: A1, b: ob, z: lcOnZ(B0, B1, RUN, fp[2], fp[3], ob), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the beer taps: the tower, its cross bar, three handles (red, black, the Hanger's blue) and the drip tray */
+      on(300, [86, 104, 286, 314, zT + 36], () => { box(88, 102, 288, 312, zT, zT + 1.5, steelD, steel, steelD); tube(92, 300, zT, 92, 300, zT + 22, 2.4, chr);
+        tube(92, 290, zT + 22, 92, 310, zT + 22, 2.2, chr);
+        for(const [b, col] of [[292, '#b8322a'], [300, '#1a1a1e'], [308, '#23405e']]){ tube(94, b, zT + 21, 96, b, zT + 19, 0.7, chrD); tube(92, b, zT + 23, 92, b, zT + 35, 1.4, col); } });
+      /* the tip jar: a glass jar, notes and coins in it */
+      on(200, [94, 106, 194, 206, zT + 16], () => { cyl(100, 200, zT, zT + 3, 5, '#6a8a5a', '#7a9a6a'); cyl(100, 200, zT + 3, zT + 14, 5, 'rgba(200,220,228,.45)', 'rgba(230,240,244,.5)'); });
+      /* a basket of peanuts */
+      on(392, [92, 108, 384, 400, zT + 8], () => { cyl(100, 392, zT, zT + 5, 7, '#8a6a3a', '#a07a44'); for(const [a, b] of [[97, 390], [102, 393], [99, 395], [101, 389]]) ball(a, b, zT + 6, 1.8, '#b88a50', '#d0a066'); });
+    }
+    /* ---- FIVE BAR STOOLS before the bar (48) ---- */
+    for(const b of HGR_IN.STOOLS) stool(HGR_IN.SA, b, 48);
+
+    /* ---- THE JUKEBOX at the end of the door's lane (a 174..234, b 6..46): the library's (Surfside Diner's) moved here -- its wooden cabinet
+       stepped to its crown, the arch of lights, the window onto the records, the selector buttons and the grille, the bubble tubes ---- */
+    items.push({ a: 204, b: 26, z: 0, solids: [solid(174, 234, 6, 46, 116, 'jukebox')], draw: () => {
+      const a00 = AOFF, b00 = BOFF; AOFF = a00 + 150; BOFF = b00 - 2;
+      try {
+        box(24, 84, 8, 48, 0, 96, '#8a4a2a', '#7a3e22', '#6a3418'); box(28, 80, 10, 46, 96, 108, '#8a4a2a', '#7a3e22', '#6a3418'); box(34, 74, 12, 44, 108, 116, chr, chrD, chrD);
+        { const pts = []; for(let k = 0; k <= 16; k++){ const t = Math.PI*k/16; pts.push(P(54 - Math.cos(t)*26, 48.1, 70 + Math.sin(t)*26)); } pts.push(P(80, 48.1, 70), P(80, 48.1, 60), P(28, 48.1, 60), P(28, 48.1, 70)); poly(pts, '#f2a040'); }
+        { const pts = []; for(let k = 0; k <= 16; k++){ const t = Math.PI*k/16; pts.push(P(54 - Math.cos(t)*20, 48.2, 70 + Math.sin(t)*20)); } poly(pts, '#ffd86a'); }
+        { const pts = []; for(let k = 0; k <= 16; k++){ const t = Math.PI*k/16; pts.push(P(54 - Math.cos(t)*15, 48.3, 70 + Math.sin(t)*15)); } poly(pts, '#2a1e1a'); }
+        { const pts = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; pts.push(P(54 + Math.cos(t)*9, 48.4, 74 + Math.sin(t)*5)); } poly(pts, '#1a1614', '#5a4a40', 1); }
+        for(const a of [29, 76]) F(a, a + 3, 14, 92, ['#e2748c', '#6ad0f0'][a > 50 ? 1 : 0], null, 0, 48.2);
+        F(34, 74, 50, 58, chrL, null, 0, 48.2); for(let k = 0; k < 8; k++) F(36 + k*4.8, 38.6 + k*4.8, 52, 56, k % 2 ? '#f6f4ee' : '#ffd86a', null, 0, 48.3);
+        F(34, 74, 12, 44, '#3a2a20', null, 0, 48.2); for(let k = 0; k < 6; k++) F(36, 72, 16 + k*5, 18 + k*5, '#c9a24a', null, 0, 48.3);
+        S(84.1, 12, 44, 14, 92, '#f2a040');
+      } finally { AOFF = a00; BOFF = b00; } } });
+
+    /* ---- THE PROPELLER on the end wall over the jukebox: a two-blade wooden prop on its boss, laid diagonally, its tips sheathed in brass; the
+       mounting plate behind, the spinner before -- one piece, back to front, against the wall ---- */
+    /* (keyed at its east tip, past the end wall's pieces it lies on -- keyed at its west end, the wall's next piece painted over its upper blade) */
+    items.push({ a: 250, b: 1, z: 0, solids: [], draw: () => {
+      const HA = AC, HZ = 170, ux = 0.5, uz = 0.87, nx = -uz, nz = ux;
+      box(HA - 9, HA + 9, 0, 3, HZ - 9, HZ + 9, steelL, steelD, steelD);
+      for(const s of [-1, 1]){ const at = (t, w) => [HA + s*ux*t + nx*w, HZ + s*uz*t + nz*w];
+        const q = [[0, -6], [22, -9], [56, -7], [78, -4], [80, 0], [78, 4], [56, 7], [22, 8], [0, 6]].map(([t, w]) => { const [a, z] = at(t, w*s); return P(a, 4, z); });
+        poly(q, '#8a5a34', '#5e3c22', 0.8);
+        const L = [[6, 2], [56, 3], [76, 1]].map(([t, w]) => { const [a, z] = at(t, w*s); return P(a, 4.1, z); }); poly(L, null, '#a87444', 1.4);
+        const tip = [[68, -5], [78, -4], [80, 0], [78, 4], [68, 6]].map(([t, w]) => { const [a, z] = at(t, w*s); return P(a, 4.2, z); }); poly(tip, brass, brassD, 0.6); }
+      discF(HA, 4.4, HZ, 9, '#3a3c40', '#2a2c30', 1); discF(HA, 5, HZ, 5, chr, chrD, 0.8); discF(HA - 1.2, 5.2, HZ + 1.2, 1.6, chrL); } });
+
+    /* ---- TWO OIL-DRUM TABLES (a red one and a blue, 70 high), two beers and an ashtray on each lid; their low stools ---- */
+    HGR_IN.DRUMS.forEach(([a, b], k) => {
+      items.push({ a, b, z: 0, solids: [{ name: 'drum table', c: [a, b], r: 19, h: 72 }], draw: () => {
+        drum(a, b, 18, 70, k ? '#2f5a8a' : '#a8362a');
+        cyl(a - 6, b - 4, 70, 72, 4, '#3a3c40', '#4a4c50');
+        for(const [da, db] of [[5, -3], [-2, 6]]){ cyl(a + da, b + db, 70, 82, 2.6, '#5a3a1a', '#6a4a22'); cyl(a + da, b + db, 82, 87, 1, '#5a3a1a', '#6a4a22'); } } });
+    });
+    for(const [a, b] of [[284, 330], [356, 330], [320, 464], [320, 536]]) stool(a, b, 44);
+
+    /* ---- OIL DRUMS stacked on the west wall (b 520..700): three upright in a row, green, yellow and red ---- */
+    for(const [b, col] of [[548, '#3f5a3a'], [602, '#c9a23a'], [656, '#a8362a']])
+      items.push({ a: 26, b, z: 0, solids: [{ name: 'oil drum', c: [26, b], r: 23, h: 84 }], draw: () => drum(26, b, 22, 84, col) });
+
+    /* ---- THE WINDSOCK on its bracket off the west wall over the drums: the bracket, the ring at its end, the sock drooping east in its orange and
+       white bands (the Hanger's own on the street, its colours) ---- */
+    items.push({ a: 40, b: 602, z: 0, solids: [], draw: () => {
+      tube(1, 602, 196, 34, 602, 196, 1.6, rib); tube(1, 602, 176, 20, 602, 196, 1, rib);
+      const segs = 4;
+      for(let k = 0; k < segs; k++){ const a0 = 34 + k*11, a1 = a0 + 11, h0 = 9 - k*1.5, h1 = 9 - (k + 1)*1.5, z0 = 194 - k*k*1.2, z1 = 194 - (k + 1)*(k + 1)*1.2;
+        poly([P(a0, 603, z0 + h0), P(a1, 603, z1 + h1), P(a1, 603, z1 - h1), P(a0, 603, z0 - h0)], k % 2 ? '#fbf7ee' : (c.sock || '#f2784b'), '#a83a28', 0.6); }
+      discS(34, 603, 194, 10, null, rib, 1.4); } });
+
+    /* ---- CRATES OF EMPTIES in the south-east corner (a 350..404, b 632..708): two yellow crates on the floor, one on them, the bottle necks in
+       each -- low, by the near walls ---- */
+    items.push({ a: 377, b: 670, z: 0, solids: [solid(350, 404, 632, 708, 46, 'crates')], draw: () => {
+      const crate = (a0, b0, z0) => { box(a0, a0 + 52, b0, b0 + 36, z0, z0 + 22, '#d8a028', '#c8901e', '#a87818');
+        F(a0 + 6, a0 + 46, z0 + 12, z0 + 18, '#a87818', null, 0, b0 + 36.1);
+        for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++) plateCircle(a0 + 8 + i*12, b0 + 7 + j*11, z0 + 22.1, 3.2, '#3a5a2a', null, 0); };
+      crate(351, 633, 0); crate(351, 671, 0); crate(352, 652, 22); } });
+
+    walkinStaffSolids(items, 'The Hanger Interior');
     depthSort(items);
   }
 },
@@ -156664,12 +156980,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   desc:'An old airfield hangar turned dive: a corrugated steel shell whose half-round roof runs back from the street on its arch, a big sliding hangar door with a small pass door beside it, a sign board over the door and a windsock on a pole by the pavement.',
   tags:['single','quonset','half-round roof','hangar door','airport'],
   ownGarage: true,   // (a dive, not a house: no Street Garage beside it)
+  see: true,         // (A WALK-IN, wi-the-hanger: its pass door stands open, a hole onto its room -- houseDoorway does it; its own entry, one of its kind)
   door:[230, -40],
   liv:[ { shell:'#b9bec4', rib:'#8f969d', roof:'#9aa3ab', door:'#8f969d', sign:'#23405e', leaf:'#2a2a2e', sock:'#f2784b' },
         { shell:'#c9c4b4', rib:'#9c9686', roof:'#8c8478', door:'#a9a39a', sign:'#7a2f2a', leaf:'#c94f3a', sock:'#2f5f9e' } ],
   vol:{
     foot:[[50,-40],[410,-40],[410,-500],[50,-500]], h:222,
     solids:[ { name:'windsock pole', c:[440,-14], r:5, h:150, prop:true } ],
+    opens:[ { name:'doorway', poly:volRect(194, 266, -130, -36), walk:true } ],   // (the pass door's doorway, walked into: W32)
     marks:{ door:[230,-40], mat:[230,-40+35.4] }
   },
   arc(b){
