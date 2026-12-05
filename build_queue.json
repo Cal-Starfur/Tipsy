@@ -2561,7 +2561,7 @@
 "title": "Point Loma Keeper's Cottage (Maritime, site 4,0/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2460000, y0 400000",
 "spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
 "site": "4,0/2",
 "idx": 0,

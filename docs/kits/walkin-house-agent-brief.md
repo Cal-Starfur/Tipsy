@@ -28,7 +28,7 @@ house only adds a line to, so agents working side by side never touch the same c
   (the Tweakers' house its first line). `houseEdgeUnits` swaps the row's unit (and its Street Garage) for these entries from the table
   (today: the `key === '7,7/2'` lines); the LIB clones (today: the `name:'Tweakers House'` / `'Tweakers Garage'` SHOPS pushes, ~line 131658)
   are made from the table; the open front door skip (`d.lib === 'Tweakers House'`, ~line 189794) reads it; the front path and drive while
-  he is in (`twkFrontQueue`) works for any house walk-in from its pocket's wing spec.
+  he is in (`twkFrontQueue`) works for any house walk-in from its pocket's wing spec. (Done by the pilot, wih-maritime-4-0-2-0: see the note at the top of the HOUSE WALK-INS section; `houseWalkinFrontQueue` reads the pocket's `houseWing`.)
 - A house with `ownGarage` (its garage or carport part of its own kit entry) and a house standing alone with a Street Double Garage both
   work: the garage is a building of its own beside the house (H5) either way; where the street shows a carport, the room's garage is open-fronted to match (H1).
 - SLOTS: a section `/* ==== HOUSE WALK-INS (docs/kits/walkin-house-agent-brief.md) ==== */` right after Brenta Palladian Estate's walk-in block,
