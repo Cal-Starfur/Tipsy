@@ -10511,7 +10511,7 @@ function tpPickupOffers(scene){
   if(deliveryHidden()) return [];          // focused on a story: no orders for him (FOCUS, the missions kit)
   const today = clientTodayUTC();
   const rung = (typeof tpRunIndex === "function") ? tpRunIndex() : 1;
-  const all = getPickupShops(grid).filter(sh => shopTakesOrders(sh.name));
+  const all = getPickupShops(grid).filter(sh => shopTakesOrders(sh.name) && shopOpenForOrders(sh.name, s));
   const own = all.filter(sh => hoodOwnsIJ(sh.blockI, sh.blockJ));
   const pool = tpPickupSpread(own.length ? own : all, today, rung);
   /* (a shop he is banned from, its make-up order due: on the board whatever the day's spread -- SHOP GOODWILL) */
@@ -10726,6 +10726,7 @@ function getMissionMats(scene){
   if(r.dateStr === clientTodayUTC()){
     const offers = tpPickupOffers(scene);
     if(offers.length) return courses.concat(offers.map(o => o.mat));
+    if(r.pickupShopName && !shopOpenForOrders(r.pickupShopName, scene)) return courses;   // (every shop shut: no rug at all)
   }
   return courses.concat(r.pickupMat);
 }
@@ -23451,6 +23452,19 @@ function cakeCarrying(){ return CAKE_RUN.stage === 'carry' || CAKE_RUN.stage ===
    offers no orders (tpPickupOffers): its only bay is the cake's. After it,
    its rug is out like any shop's. */
 /* (and while Gus's cake is waiting there, ANNIV: its bay is the same rug) */
+/* SHUT SHOPS GIVE NO ORDERS (Sir, 2026-12-05: "when a shop is closed it shouldnt be giving a pickup"): a walk-in as its door is to him
+   (walkinLocked: from its closing hour till the keyholder has unlocked it), any other shop by its place card's hours */
+let _orderPks = null;
+function shopOpenForOrders(name, scene){
+  if(typeof POCKETS === 'undefined' || typeof walkinShut !== 'function') return true;
+  if(!_orderPks){ _orderPks = new Map(); for(const pk of POCKETS) if(pk.walkin && pk.from && !_orderPks.has(walkinPlaceName(pk))) _orderPks.set(walkinPlaceName(pk), pk); }
+  const pk = _orderPks.get(name), sc = scene || (typeof scn === 'function' ? scn() : null);
+  if(pk) return walkinOpenNow(pk) && !walkinShut(sc, pk);   // (as walkinLocked: shut to him from its closing hour)
+  const e = typeof LIB !== 'undefined' ? LIB.get(name) : null, c = e && typeof TP_PLACE_COPY !== 'undefined' ? TP_PLACE_COPY[e.base] : null;
+  if(!c || !c.hours) return true;
+  const [o, cl] = c.hours, h = walkinClockHour();
+  return (o === 0 && cl >= 24) || (h >= o && h < cl);
+}
 function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && shopGwBlocksOrders(name)) return false; if(name === 'Brew & Bolt') return msDone(); return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
 /* THE BAKER (Sir, 2026-10-18: "is this mission baker the same as a general
    delivery worker from that shop? If not it should be"): one man, in his
