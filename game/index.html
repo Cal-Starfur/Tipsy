@@ -186790,11 +186790,11 @@ class WorldScene extends Phaser.Scene {
       }
       if(o.type === 'dirt'){                                             // A DIRT MOUND (the foothill trails: FH_DIRT): drawn once for its pair, cached
         if(!o.fwd) continue;
-        const cx2 = o.x + o.cs*o.P.L, cy2 = o.y + o.sn*o.P.L, onIt = ow && ((ow._ramp && ow._ramp.pair === o.pair && ow._ramp.type === 'dirt') || (ow.jump && Math.abs(this.botX - cx2) + Math.abs(this.botY - cy2) < 200));
+        const um = (o.P.L + (o.Lb || o.P.L))/2, cx2 = o.x + o.cs*um, cy2 = o.y + o.sn*um, onIt = ow && ((ow._ramp && ow._ramp.pair === o.pair && ow._ramp.type === 'dirt') || (ow.jump && Math.abs(this.botX - cx2) + Math.abs(this.botY - cy2) < 200));
         /* (Sir, 2026-12-04: "the ramps sometimes draw over the player and the NPC when they are on the far side of it"): a mound is wider than
            it is long, so it is laid in strips across the trail, each keyed at its own middle (as runPiece does a counter), and pinned under
            any racer on it or in the air over it -- Tipsey and Atlas alike */
-        const over = (x, y, air) => { const l = jumpLocal(o, x, y); return Math.abs(l.v) < o.P.W/2 + 20 && l.u > -20 && l.u < 2*o.P.L + (air ? 420 : 20); };   // (on it, or up off it: a flight lands well past its back)
+        const over = (x, y, air) => { const l = jumpLocal(o, x, y); return Math.abs(l.v) < o.P.W/2 + 20 && l.u > (air && o.caught ? -o.caught - 40 : -20) && l.u < o.P.L + (o.Lb || o.P.L) + (air ? 420 : 20); };   // (on it, or up off it: a flight lands well past its back; a catch ramp's, from its kicker over the gap)
         let pin = onIt || (ow && over(this.botX, this.botY, (ow.jumpZ || 0) > 2)) ? rkey - 0.3 : Infinity;
         const RVq = typeof SCR !== "undefined" && SCR.rival && typeof fsShown === "function" && fsShown() ? SCR.rival : null;
         if(RVq && over(RVq.x, RVq.y, (RVq.z || 0) > 2)) pin = Math.min(pin, RVq.x + RVq.y - 0.3);
@@ -203548,7 +203548,9 @@ function fhVergeGround(S, g, onScreen, near){
    crest he flies (the jump kit's arc, type 'dirt': a pair of wedges back to back, so it rides either way, from the side too, and a slow
    run rolls over it instead of stopping at the top) -- and between them, mud: a dark wet patch that bogs him down while he is in it and
    throws up spray. Open any time; Atlas rides the same mounds and wades the same mud. Fixed by the line: never time. */
-const FH_DIRT = { strips: 4, jump: { angle: 22, g: 400, L: 68, W: 210, minSpeed: 40 }, wash: { len: 150, lead: 30, gap: 15, hw: 122, z: 1.6, roll: 0.07, scrub: 0.00025, atlasZ: 1.2 }, gap: 1300, mud: { rx: 120, ry: 84, slow: 0.55, atlas: 0.75 },
+const FH_DIRT = { strips: 4, jump: { angle: 22, g: 400, L: 68, W: 210, minSpeed: 40 },
+  kick: { back: 12, catchUp: 16, catchL: 260, v: 450, at: 0.35, every: 2 },   // (KICKER AND CATCH: a kicker's steep back, the catch ramp's steep front and long landing, the speed it is laid for, where down its landing that speed comes down; every 2nd jump)
+  wash: { len: 150, lead: 30, gap: 15, hw: 122, z: 1.6, roll: 0.07, scrub: 0.00025, atlasZ: 1.2 }, gap: 1300, mud: { rx: 120, ry: 84, slow: 0.55, atlas: 0.75 },
   cols: { face: 0xb09066, back: 0x8a6e4b, side: 0x9c7f58, crest: 0xd9c39a, rut: 0x8f7450, mud: 0x4f3b27, wet: 0x5f4930, sheen: 0x8b7a62, rim: 0x7a6142 },
   mark: 0x6b5232, wetMark: 0x3e2e1e, dust: 0xc8ae86, dustHi: 0xe4d2ae, spray: 0x5a4329 };
 let _fhDirt = null;
@@ -203560,20 +203562,41 @@ function fhDirtPlan(){
     if(Math.abs(b.z - a.z)/(s1 - s0) > 0.03 || Math.abs(walkinAng(b.th - a.th)) > 0.1) return false;
     for(let s = s0; s <= s1; s += 40){ const q = fsAtS(ss, s), N = fhNearest(q.x, q.y); if(q.y > -1750 || !N || !N.q.bL || !N.q.bR) return false; }
     return true; };
-  let last = -1e9, n = 0;
+  let last = -1e9, n = 0, nj = 0;
   for(let s = P.st.s + 1600; s < P.fin.s - 1400; s += 100){
     if(s - last < D.gap) continue;
-    const isMud = n % 3 === 2, len = isMud ? 2*D.mud.rx : span;
+    const isMud = n % 3 === 2, isKick = !isMud && nj % D.kick.every === 1, len = isMud ? 2*D.mud.rx : isKick ? 760 : span;
     if(!ok(s - 200, s + len + 200)) continue;
     const q = fsAtS(ss, s), c = Math.cos(q.th), sn = Math.sin(q.th);
     if(isMud){ const x = q.x + c*D.mud.rx, y = q.y + sn*D.mud.rx;
       muds.push({ x, y, th: q.th, c, sn, rx: D.mud.rx, ry: D.mud.ry, seed: muds.length*7.31 + 1.7 }); }
     else {
-      const i = jumps.length, z0 = miradorGroundZ(q.x + c*J.L, q.y + sn*J.L);
-      const mk = (x, y, yaw, fwd) => ({ id: 'fhj' + i + (fwd ? 'a' : 'b'), type: 'dirt', x, y, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), z0, P: Object.assign({}, J), flare: -1e9, pair: i, fwd });
-      const a = mk(q.x, q.y, q.th, true), b = mk(q.x + c*span, q.y + sn*span, q.th + Math.PI, false);
-      jumps.push({ i, s, a, b }); objs.push(a, b);
-      { const W = D.wash, u0 = -(W.lead + W.len); washes.push({ x: q.x + c*u0, y: q.y + sn*u0, c, sn, len: W.len, i }); }   // (the washboard just before it)
+      const i = jumps.length, H = J.L*Math.tan(J.angle*Math.PI/180);
+      /* a face: its low end at u along the trail from q, facing fwd (up the trail) or back; L its run, up to the crest's height H */
+      const mk = (id, u, L, fwd, pair, z0, x2) => { const yaw = fwd ? q.th : q.th + Math.PI;
+        return Object.assign({ id: 'fhj' + i + id, type: 'dirt', x: q.x + c*u, y: q.y + sn*u, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), z0,
+          P: Object.assign({}, J, { L, angle: Math.atan2(H, L)*180/Math.PI }), flare: -1e9, pair, fwd }, x2 || {}); };
+      if(isKick){
+        /* KICKER AND CATCH (Sir, 2026-12-05: "you jump off a ramp you will need to calculate where the truck will be landing and place a
+           catch ramp there"): the kicker's face and a steep back; the gap; the catch ramp, a steep front up to the crest and a long
+           landing down from it, laid so that at race pace (K.v) he comes down K.at of the way down its landing -- his arc off the lip
+           (owJumpTick: up at v*tan, under g) falls to the landing's height there. Too slow and he drops short into the gap */
+        const K = D.kick, tn = Math.tan(J.angle*Math.PI/180), k = J.g/(2*K.v*K.v), dz = (1 - K.at)*H;
+        const xl = (tn + Math.sqrt(tn*tn + 4*k*(H - dz)))/(2*k), Dc = Math.round(xl - K.at*K.catchL);   // (the crest's distance past the lip)
+        const zk = miradorGroundZ(q.x + c*J.L, q.y + sn*J.L), zc = miradorGroundZ(q.x + c*(J.L + Dc), q.y + sn*(J.L + Dc)), steep = { launchPower: 0 };
+        const a = mk('a', 0, J.L, true, i, zk, { Lb: K.back }), b = mk('b', J.L + K.back, K.back, false, i, zk, { P: null });
+        b.P = Object.assign({}, J, { L: K.back, angle: Math.atan2(H, K.back)*180/Math.PI }, steep);
+        const cu = mk('c', J.L + Dc - K.catchUp, K.catchUp, true, i + 'c', zc, { Lb: K.catchL, caught: Dc });
+        Object.assign(cu.P, steep);
+        const dn = mk('d', J.L + Dc + K.catchL, K.catchL, false, i + 'c', zc);
+        jumps.push({ i, s, a, b, kick: true, c: cu, d: dn }); objs.push(a, b, cu, dn);
+      } else {
+        const z0 = miradorGroundZ(q.x + c*J.L, q.y + sn*J.L);
+        const a = mk('a', 0, J.L, true, i, z0), b = mk('b', span, J.L, false, i, z0);
+        jumps.push({ i, s, a, b }); objs.push(a, b);
+        { const W = D.wash, u0 = -(W.lead + W.len); washes.push({ x: q.x + c*u0, y: q.y + sn*u0, c, sn, len: W.len, i }); }   // (the washboard just before it: before a mound only -- Sir, "they dont all need rumble strips")
+      }
+      nj++;
     }
     last = s + len; n++;
   }
@@ -203596,7 +203619,7 @@ function fhRivalJumpZ(x, y, v){
   let z = fhMoundZ(objs, x, y).z;
   for(const o of objs){ if(!o.fwd) continue;
     const l = jumpLocal(o, x, y); if(Math.abs(l.v) > o.P.W/2 + 20 || l.u < o.P.L) continue;
-    const tn = Math.tan(o.P.angle*Math.PI/180), t = (l.u - o.P.L)/Math.max(1, v), za = o.P.L*tn + v*tn*t - o.P.g*t*t/2;
+    const tn = o.P.launchPower === 0 ? 0 : Math.tan(o.P.angle*Math.PI/180), t = (l.u - o.P.L)/Math.max(1, v), za = jumpLip(o) + v*tn*t - o.P.g*t*t/2;   // (off a steep face -- a catch's front -- no throw: he only rolls over)
     if(za > z) z = za; }
   return z;
 }
@@ -203661,7 +203684,7 @@ function fhMudGround(S, g, onScreen, near){
 }
 /* a dirt mound, drawn (queuePlacedObjects, through the building cache): its far faces first, the crest's packed lip, ruts over the near face */
 function fhDrawMound(scene, g, o, wp, solid, va, vb){   // (va..vb: the strip across it to draw -- queuePlacedObjects lays it in strips)
-  const C = FH_DIRT.cols, L = o.P.L, Wd = o.P.W/2, H = jumpLip(o), L2 = 2*L, v0 = va == null ? -Wd : va, v1 = vb == null ? Wd : vb;
+  const C = FH_DIRT.cols, L = o.P.L, Wd = o.P.W/2, H = jumpLip(o), Lb = o.Lb || L, L2 = L + Lb, v0 = va == null ? -Wd : va, v1 = vb == null ? Wd : vb;   // (Lb: its back's run -- a kicker's steep, a catch's long landing)
   const V = [wp(o, 0, v0, 0), wp(o, 0, v1, 0), wp(o, L, v1, H), wp(o, L, v0, H), wp(o, L2, v1, 0), wp(o, L2, v0, 0)];
   const F = [[0, 1, 2, 3], [3, 2, 4, 5]], FC = [C.face, C.back];
   if(v0 <= -Wd + 0.01){ F.push([0, 3, 5]); FC.push(C.side); }      // (its ends only on the strips that reach them)
@@ -203669,10 +203692,11 @@ function fhDrawMound(scene, g, o, wp, solid, va, vb){   // (va..vb: the strip ac
   solid(g, V, F, FC);
   const Wq = q => scene.W(q[0], q[1], q[2] + 0.5), tn = H/L;
   for(const vv of [-Wd*0.42, Wd*0.42]){ if(vv - 5 < v0 || vv + 5 > v1) continue;
-    for(const [ua, ub, up] of [[0, L, 1], [L, L2, -1]]){
+    for(const [ua, ub, up] of [[0, L, 1], [L, L2, -1]]){ if(ub - ua < 30) continue;
       const za = up > 0 ? 0 : H, zb = up > 0 ? H : 0;
       scene.quadOn(g, [wp(o, ua, vv - 5, za), wp(o, ub, vv - 5, zb), wp(o, ub, vv + 5, zb), wp(o, ua, vv + 5, za)].map(Wq), C.rut, 0.55); } }
-  scene.quadOn(g, [wp(o, L - 6, v0, H - 6*tn), wp(o, L, v0, H), wp(o, L + 6, v0, H - 6*tn), wp(o, L + 6, v1, H - 6*tn), wp(o, L, v1, H), wp(o, L - 6, v1, H - 6*tn)].map(Wq), C.crest, 0.9);
+  const ea = Math.min(6, L/2), eb = Math.min(6, Lb/2), tb = H/Lb;
+  scene.quadOn(g, [wp(o, L - ea, v0, H - ea*tn), wp(o, L, v0, H), wp(o, L + eb, v0, H - eb*tb), wp(o, L + eb, v1, H - eb*tb), wp(o, L, v1, H), wp(o, L - ea, v1, H - ea*tn)].map(Wq), C.crest, 0.9);
 }
 /* THE GROUND (eastGroundLate): each trail near the view, its shoulder, its dirt, its two ruts, draped on the slope */
 function fhGround(S, g, onScreen){
