@@ -7,11 +7,11 @@
    Usage:
      node tools/spot_shot.js --block 6,6 --edge 2 --along 1354 --out shot.png   (a spot out from a block's edge, street side)
      node tools/spot_shot.js --xy 22782,13248 --out shot.png                       (a world point)
-     options: --hour 12 (the clock; default 12), --out (default /tmp/spot_shot.png) */
+     options: --hour 12 (the clock; default 12), --view 3 (the camera: 1 close, 3 widest; default 3), --out (default /tmp/spot_shot.png) */
 const path = require('path'), fs = require('fs'), http = require('http');
 const ROOT = path.resolve(__dirname, '../tipsey-delivery/public');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-const HOUR = arg('--hour') || '12', OUT = arg('--out') || '/tmp/spot_shot.png';
+const HOUR = arg('--hour') || '12', OUT = arg('--out') || '/tmp/spot_shot.png', VIEW = +(arg('--view') || 3);
 const BLOCK = arg('--block'), EDGE = arg('--edge'), ALONG = arg('--along') || '1354', XY = arg('--xy');
 if(!BLOCK && !XY){ console.error('give --block i,j --edge e --along a, or --xy x,y'); process.exit(2); }
 const types = { '.html':'text/html', '.js':'application/javascript', '.json':'application/json', '.png':'image/png', '.css':'text/css' };
@@ -31,14 +31,15 @@ const srv = http.createServer((req, res) => { const f = path.join(ROOT, decodeUR
   await p.waitForFunction(() => { const s = game.scene.getScene('world'); return s.state === 'play' && s.time.now > 20000; }, null, { timeout: 180000, polling: 500 });
   await p.waitForTimeout(3000);
   await p.mouse.click(590, 410);
-  await p.evaluate(({ BLOCK, EDGE, ALONG, XY }) => {
+  await p.evaluate(({ BLOCK, EDGE, ALONG, XY, VIEW }) => {
     const s = game.scene.getScene('world'); let q;
     if(BLOCK){ const [i, j] = BLOCK.split(',').map(Number), g = s.route.grid, blk = g.blockByIJ.get(i + ',' + j), e = blockEdgesOf(blk)[+EDGE];
       q = edgePt(e, +ALONG, 70); }
     else { const [x, y] = XY.split(',').map(Number); q = { x, y }; }
     if(typeof window.garageClose === 'function') window.garageClose();
+    zoomSet(VIEW);
     owStandUpAt(s, q.x, q.y, Math.PI);
-  }, { BLOCK, EDGE, ALONG, XY });
+  }, { BLOCK, EDGE, ALONG, XY, VIEW });
   await p.waitForTimeout(10000);
   await p.screenshot({ path: OUT });
   console.log('saved', OUT);
