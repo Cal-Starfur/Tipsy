@@ -43,6 +43,9 @@ house only adds a line to, so agents working side by side never touch the same c
 - The room to its block's edge, never onto the pavement (H2), back into the block and along it; `displace: true`, `ghosts` every house and
   garage it covers (a neighbour in its row included). The garage a building of its own on the side its street garage stands, the yard open
   between and behind, the hall of half walls, the big door a half door (H5-H8); mirror the Tweakers' layout when the garage is on the east.
+- NEVER THE HOUSE BEHIND THE GARAGE (H5; Okafor and Cho got it wrong, Reyes and Romero are right): the house's room is one strip
+  beside the garage's strip, both running from the front to the back of the room; the line between them runs straight front to back, the
+  yard lies in it between them, and nothing of the house's floor lies past the garage's back wall. Check it on inside.png before you push.
 - Furnish it as the people of THIS house would live (H10): the style says who they are (a Gingerbread Victorian's parlour, an adobe's kiva
   fireplace and tiles, a container house's industrial loft, a Googie's boomerang table and conversation pit, a beach cottage's surfboards).
   Kitchen, living room, bedrooms, the garage's car (the game's own) and bench. Never a copy of another house's room: grep the house walk-ins
