@@ -196089,7 +196089,13 @@ function fsPlan(){
   const flags = [];
   for(let sx = st.s + 500; sx < fin.s - 300; sx += SCR_PLAN.flagEvery){ const q = fsAtS(ss, sx);
     if(q.y > -1650) continue;
-    for(const sd of [-1, 1]){ const o = sd*(F.hw + SCR_PLAN.flagOut), x = Math.round(q.x + q.nx*o), y = Math.round(q.y + q.ny*o); flags.push({ x, y, z: miradorGroundZ(x, y) + fhBermZ(x, y), th: q.th, i: flags.length }); } }
+    /* (Sir, 2026-12-05: "we have flags that are in the lane and not to the side") where the course's edge opens onto another trail -- a
+       junction, a closed-off branch -- the flag stood out in that trail's lane: it slides along the edge to the nearest spot clear of
+       every lane, or is left out */
+    for(const sd of [-1, 1]) for(const ds of [0, 120, -120, 240, -240, 360, -360]){
+      const r = fsAtS(ss, sx + ds), o = sd*(F.hw + SCR_PLAN.flagOut), x = Math.round(r.x + r.nx*o), y = Math.round(r.y + r.ny*o), N = fhNearest(x, y);
+      if(N && N.d < F.hw + 12) continue;
+      flags.push({ x, y, z: miradorGroundZ(x, y) + fhBermZ(x, y), th: r.th, i: flags.length }); break; } }
   return (_fsPlan = { ss, st, fin, L, par, flags });
 }
 /* the line at distance s along it: { x, y, z, th, nx, ny, v } */
