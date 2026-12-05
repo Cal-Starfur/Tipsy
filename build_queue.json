@@ -3918,6 +3918,24 @@
 "lib": "Streamline Moderne",
 "hood": "Sunset Terrace",
 "x0": 4260000
+},
+{
+"id": "wi-the-hanger",
+"title": "Walk-in interior: The Hanger (block 8,7 edge 2, the Quonset dive beside Sunset Ranch): a hangar room under the half-round roof, the sign's bar, stools and tables, a hangar door opening onto the room",
+"spec": "docs/kits/walkin-shop-recipe.md",
+"group": "Walk-in interiors: new dives",
+"deps": [],
+"status": "pending",
+"note": "exterior built 2026-12-05 (pass door centred, no street garage); walk-in not decided yet"
+},
+{
+"id": "wi-bar-nikles",
+"title": "Walk-in interior: Bar Nikles (block 5,7 edge 2, the sea-shanty dive beside Maple Split-Level): a clapboard bar room with a ship's wheel, a bar, booths, casks, life rings on the walls",
+"spec": "docs/kits/walkin-shop-recipe.md",
+"group": "Walk-in interiors: new dives",
+"deps": [],
+"status": "pending",
+"note": "exterior built 2026-12-05 (ship's wheel, life rings, no street garage); walk-in not decided yet"
 }
 ],
 "meta": {
