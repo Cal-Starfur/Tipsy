@@ -229048,7 +229048,7 @@ function fhVergeGround(S, g, onScreen, near){
    throws up spray. Open any time; Atlas rides the same mounds and wades the same mud. Fixed by the line: never time. */
 const FH_DIRT = { strips: 4, jump: { angle: 22, g: 400, L: 68, W: 210, minSpeed: 40 },
   kick: { back: 12, catchUp: 12, catchL: 68, v: 0, at: 0.3, every: 2 },   // (KICKER AND CATCH: a kicker's steep back, the catch ramp's steep front and long landing, the speed it is laid for, where down its landing that speed comes down; every 2nd jump)
-  wash: { len: 150, lead: 30, gap: 15, hw: 122, z: 1.6, roll: 0.07, scrub: 0.00025, atlasZ: 1.2 }, gap: 1300, mud: { rx: 120, ry: 84, slow: 0.55, atlas: 0.75 },
+  wash: { len: 150, solo: 200, soloGap: 2200, soloClear: 450, lead: 30, gap: 15, hw: 122, z: 1.6, roll: 0.07, scrub: 0.00025, atlasZ: 1.2 }, gap: 1300, mud: { rx: 120, ry: 84, slow: 0.55, atlas: 0.75 },
   cols: { face: 0xb09066, back: 0x8a6e4b, side: 0x9c7f58, crest: 0xd9c39a, rut: 0x8f7450, mud: 0x4f3b27, wet: 0x5f4930, sheen: 0x8b7a62, rim: 0x7a6142 },
   mark: 0x6b5232, wetMark: 0x3e2e1e, dust: 0xc8ae86, dustHi: 0xe4d2ae, spray: 0x5a4329 };
 let _fhDirt = null;
@@ -229060,7 +229060,7 @@ function fhDirtPlan(){
     if(Math.abs(b.z - a.z)/(s1 - s0) > 0.03 || Math.abs(walkinAng(b.th - a.th)) > 0.1) return false;
     for(let s = s0; s <= s1; s += 40){ const q = fsAtS(ss, s), N = fhNearest(q.x, q.y); if(q.y > -1750 || !N || !N.q.bL || !N.q.bR) return false; }
     return true; };
-  let last = -1e9, n = 0, nj = 0;
+  let last = -1e9, n = 0, nj = 0; const used = [];
   for(let s = P.st.s + 1600; s < P.fin.s - 1400; s += 100){
     if(s - last < D.gap) continue;
     const isMud = n % 3 === 2, isKick = !isMud && nj % D.kick.every === 1, len = isMud ? 2*D.mud.rx : isKick ? 600 : span;
@@ -229101,8 +229101,17 @@ function fhDirtPlan(){
       }
       nj++;
     }
-    last = s + len; n++;
+    last = s + len; n++; used.push([s - 250, s + len]);
   }
+  /* WASHBOARDS OUT ON THEIR OWN (Sir, 2026-12-05: "we can put rumble mounds in other places, not just in front of kickers"): a stretch of
+     ridges on a straight, well away from every jump and mud patch, every so often down the course -- on the level or up a climb */
+  { const W = D.wash, L = W.solo, straight = (s0, s1) => { const a = fsAtS(ss, s0), b = fsAtS(ss, s1); if(Math.abs(walkinAng(b.th - a.th)) > 0.06) return false;
+      for(let s = s0; s <= s1; s += 40){ const q = fsAtS(ss, s); if(q.y > -1750 || !fhNearest(q.x, q.y)) return false; } return true; };
+    let lastW = -1e9;
+    for(let s = P.st.s + 1200; s < P.fin.s - 1000; s += 100){
+      if(s - lastW < W.soloGap || used.some(([a, b]) => s + L > a - W.soloClear && s < b + W.soloClear) || !straight(s - 40, s + L + 40)) continue;
+      const q = fsAtS(ss, s); washes.push({ x: q.x, y: q.y, c: Math.cos(q.th), sn: Math.sin(q.th), len: L, i: -1 }); lastW = s; used.push([s, s + L]);
+    } }
   return (_fhDirt = { jumps, muds, objs, washes });
 }
 /* the jump kit's dirt mounds (jumpObjects asks) */
