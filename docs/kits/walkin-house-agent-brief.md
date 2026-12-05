@@ -46,6 +46,10 @@ house only adds a line to, so agents working side by side never touch the same c
 - NEVER THE HOUSE BEHIND THE GARAGE (H5; Okafor and Cho got it wrong, Reyes and Romero are right): the house's room is one strip
   beside the garage's strip, both running from the front to the back of the room; the line between them runs straight front to back, the
   yard lies in it between them, and nothing of the house's floor lies past the garage's back wall. Check it on inside.png before you push.
+  THE NUMBER CHECK (several builders reported "side by side" with the kitchen or living room round behind or under the garage): take the
+  garage's span ACROSS the street front (its a-range when the front is along a, its b-range when the front is along b) and the house floor's
+  span across it. They must not overlap at all -- not a kitchen corner, not a living room reaching round under the yard. Print both spans in
+  your reply. If they overlap, re-lay before you push.
 - Furnish it as the people of THIS house would live (H10): the style says who they are (a Gingerbread Victorian's parlour, an adobe's kiva
   fireplace and tiles, a container house's industrial loft, a Googie's boomerang table and conversation pit, a beach cottage's surfboards).
   Kitchen, living room, bedrooms, the garage's car (the game's own) and bench. Never a copy of another house's room: grep the house walk-ins
