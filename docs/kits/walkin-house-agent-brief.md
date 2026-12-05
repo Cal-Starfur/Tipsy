@@ -56,6 +56,11 @@ house only adds a line to, so agents working side by side never touch the same c
   fireplace and tiles, a container house's industrial loft, a Googie's boomerang table and conversation pit, a beach cottage's surfboards).
   Kitchen, living room, bedrooms, the garage's car (the game's own) and bench. Never a copy of another house's room: grep the house walk-ins
   built so far and make yours differ. `runPiece` anything long; W37 inside every piece.
+- Its name is its family's: every house in the city has its OWN family name, never shared (HOUSE_FAMILY, Sir 2026-12-05: "add more family
+  names so each house is unique"). Take the surname `residentName(...)` gives its door (a north-facing row's door key built as homeDoorsOf
+  builds one, 'home i,j/e along') and name it '<Family> House' / '<Family> Garage' / '<Family> House Interior' -- no style suffix, never
+  named apart from another house (HOUSE_FAMILY reads the walk-in's name back as that house's family; two walk-ins named for one family warn
+  at boot). A mission that sends someone to the house uses this family too.
 - Its people are the house's own household: `householdOf(...)` / `residentName(...)` already give this home a family name and people (they
   meet him at deliveries); use them (names and looks) for `walkinStaff`, 1-4 residents at home doing what people do at home (cooking, the
   TV, homework, a hobby in the garage), maybe a pet from the library; no visitors unless a kid's friend fits. Every resident `name`d

@@ -16823,6 +16823,7 @@ function homeDoorsOf(grid){
                  x: e.ox + e.dv.x*along, y: e.oy + e.dv.y*along });
     }
   }
+  houseFamilies(grid);   // (every house's family, dealt once: HOUSE_FAMILY)
   return (grid._homeDoors = out);
 }
 /* a point off a block edge: `al` along it, `lat` out from its building line */
@@ -16928,17 +16929,84 @@ function householdOf(d){
    First names that suit any look (the roll's builds, hair and dresses are not tied to them) */
 const RES_FIRST = ["Alex", "Sam", "Jordan", "Casey", "Riley", "Morgan", "Jamie", "Taylor", "Robin", "Quinn", "Avery", "Charlie",
   "Frankie", "Drew", "Dana", "Rowan", "Sage", "Reese", "Jesse", "Kai", "Remy", "Lou", "Parker", "Emery", "Blair", "Shay", "Toni", "Ari"];
-const RES_LAST = ["Alvarez", "Okafor", "Nguyen", "Marsh", "Delgado", "Brennan", "Kowalski", "Reyes", "Haddad", "Lindqvist", "Moreau",
-  "Castillo", "Tanaka", "Abbott", "Fischer", "Osei", "Romero", "Whitlock", "Park", "Sullivan", "Varga", "Mendes", "Cho", "Quinlan"];
+/* THE FAMILY NAMES (Sir, 2026-12-05: "add more family names so each house is unique"): the first RES_LAST_OLD are the names the
+   houses were first dealt by hash (kept where they still can be), then the rest, varied and from everywhere. Comfortably more than the city's
+   houses (HOUSE_FAMILY deals each its own, never two alike) */
+const RES_LAST = [
+  "Alvarez", "Okafor", "Nguyen", "Marsh", "Delgado", "Brennan", "Kowalski", "Reyes", "Haddad", "Lindqvist", "Moreau", "Castillo", "Tanaka", "Abbott",
+  "Fischer", "Osei", "Romero", "Whitlock", "Park", "Sullivan", "Varga", "Mendes", "Cho", "Quinlan", "Abara", "Achterberg", "Adeyemi", "Agarwal",
+  "Ahlberg", "Aguilar", "Albescu", "Amari", "Andersen", "Antonelli", "Aoki", "Arslan", "Asante", "Ashworth", "Bakshi", "Balogun", "Banerjee",
+  "Barros", "Bauer", "Becerra", "Bergstrom", "Bianchi", "Bjornsen", "Blackwood", "Bondarenko", "Bouchard", "Byrne", "Calloway", "Campos", "Carvalho",
+  "Chaudhry", "Chen", "Ciftci", "Costa", "Dahl", "Dang", "Darko", "Desai", "Dimitrov", "Dubois", "Duarte", "Eklund", "Esposito", "Fairweather",
+  "Falconer", "Farouk", "Ferreira", "Fitzgerald", "Fonseca", "Fujimoto", "Gallagher", "Garza", "Ghosh", "Goldberg", "Grabowski", "Gunnarsson",
+  "Halvorsen", "Hartley", "Hashemi", "Hayashi", "Hernandez", "Holloway", "Horvath", "Ibarra", "Ishikawa", "Iwu", "Wijaya", "Jensen", "Juarez",
+  "Kahale", "Kalani", "Kapoor", "Karimi", "Kaur", "Keane", "Kenyatta", "Kim", "Kovac", "Kristiansen", "Kumar", "Laine", "Larkin", "Lefebvre",
+  "Leong", "Lombardi", "Lopes", "MacLeod", "Mahoney", "Makoa", "Malik", "Mancini", "Marchetti", "Mbeki", "Medina", "Mehta", "Mensah", "Molina",
+  "Morales", "Moreno", "Murakami", "Nakamura", "Navarro", "Ndiaye", "Nielsen", "Novak", "Nwosu", "Oduya", "Ogawa", "Okonjo", "Oliveira", "Ortega",
+  "Ostrowski", "Owusu", "Pacheco", "Palakiko", "Papadakis", "Patel", "Pereira", "Petrov", "Pham", "Pires", "Popescu", "Prakash", "Quintero",
+  "Rahman", "Ramos", "Rasmussen", "Reddy", "Renner", "Rinaldi", "Rocha", "Rossi", "Saito", "Salazar", "Santos", "Sato", "Schmidt", "Serrano", "Shah",
+  "Silva", "Sokolov", "Solberg", "Soto", "Stavros", "Strand", "Suarez", "Szabo", "Takahashi", "Thorne", "Tran", "Trujillo", "Usman", "Valdez",
+  "Vasquez", "Vega", "Vidal", "Volkov", "Wainwright", "Walcott", "Watanabe", "Weiss", "Wojcik", "Yamada", "Yilmaz", "Young", "Zamora", "Zielinski"];
+const RES_LAST_OLD = 24;
+/* EVERY HOUSE ITS OWN FAMILY (Sir, 2026-12-05): no two houses in the city share a family name. Dealt once over every house of every row of
+   HOUSE_SITES (both rows: an edge-0 row's doors face away, so homeDoorsOf lists none, but its key is built as homeDoorsOf's, 'home i,j/e along',
+   the key the house walk-ins' builders take a north-facing house's household from), in that order, never by a hash mod that can collide:
+     1  a house walk-in keeps the family its own entry's name gives ('<Family> House', HOUSE_WALKINS) -- its room, people and tag say it
+     2  every other house keeps the family the old hash gave it (RES_LAST's first RES_LAST_OLD), if no house before it has it
+     3  the rest: the first free name of the whole list from its hash on, stepping by its hash (RES_LAST's length is kept prime, 191, so
+        every step visits every name; names added re-deal only the houses without a walk-in)
+   So a builder of a new house walk-in just names it after the family residentName gives its door. Kept for the session (HOUSE_FAMILY.map): the
+   same in every boot and both builds (the city's grid and the list are fixed). Two walk-ins named after one family is a warning at boot. */
+const HOUSE_FAMILY = { map: null };
+const _famHash = k => { let v = 0x5a17; for(const ch of k) v = Math.imul(v ^ ch.charCodeAt(0), 0x85ebca6b) >>> 0; return v; };
+function houseFamilyKeys(grid){
+  const out = [], seen = new Set();
+  for(const [i, j, ei] of HOUSE_SITES){
+    const key = i + "," + j, blk = grid.blockByIJ.get(key), k2 = key + "/" + ei;
+    if(!blk || seen.has(k2)) continue;
+    seen.add(k2);
+    const e = blockEdgesOf(blk)[ei];
+    if(!e) continue;
+    for(const u of houseEdgeUnits(grid, blk, ei) || []) if(u.house) out.push({ key: "home " + k2 + " " + Math.round(u.start + houseDoorOf(e, u).al), lib: u.shop.lib });
+  }
+  return out;
+}
+function houseFamilies(grid){
+  if(HOUSE_FAMILY.map) return HOUSE_FAMILY.map;
+  if(!grid){ const s = (typeof game !== "undefined" && game.scene) ? game.scene.getScene("world") : null; grid = s && s.ow && s.ow.world && s.ow.world.grid; }
+  if(!grid || !grid.blockByIJ || typeof HOUSE_SITES === "undefined") return null;
+  const L = RES_LAST, keys = houseFamilyKeys(grid), map = new Map(), taken = new Set();
+  if(!keys.length) return null;
+  if(keys.length > L.length) throw new Error("HOUSE_FAMILY: " + keys.length + " houses, " + L.length + " family names: add names to RES_LAST");
+  const give = (h, f) => { map.set(h.key, f); taken.add(f); };
+  for(const h of keys){
+    const w = houseWalkinOf(h.lib), m = w && /^(.+) House$/.exec(w.name);
+    if(!m || !L.includes(m[1])) continue;
+    if(taken.has(m[1])){ try { console.warn("HOUSE_FAMILY: two house walk-ins named for the " + m[1] + "s: " + w.name + " (" + h.key + ") is dealt another"); } catch(e){} continue; }
+    give(h, m[1]);
+  }
+  for(const h of keys){ if(map.has(h.key)) continue; const f = L[(_famHash(h.key) >>> 7) % RES_LAST_OLD]; if(!taken.has(f)) give(h, f); }
+  for(const h of keys){ if(map.has(h.key)) continue; const hv = _famHash(h.key), st = 1 + (hv >>> 11) % (L.length - 1); let i = hv % L.length; while(taken.has(L[i])) i = (i + st) % L.length; give(h, L[i]); }   // (L.length prime: every step visits them all)
+  return (HOUSE_FAMILY.map = map);
+}
+/* a house's family by its door's key (null for a key that is no house's) */
+function houseFamilyOf(key){ const m = key && houseFamilies(); return (m && m.get(key)) || null; }
 function residentName(d, who){
   if(who && who.nm) return who.nm;
   let v = 0x5a17; for(const ch of (d && d.key) || "") v = Math.imul(v ^ ch.charCodeAt(0), 0x85ebca6b) >>> 0;
-  const nm = RES_FIRST[(((who && who.seed) || v) >>> 5) % RES_FIRST.length] + " " + RES_LAST[(v >>> 7) % RES_LAST.length];
+  const as = who && houseFolkAs(d && d.key, who.seed);
+  const nm = (as ? as.first : RES_FIRST[(((who && who.seed) || v) >>> 5) % RES_FIRST.length]) + " " + (houseFamilyOf(d && d.key) || RES_LAST[(v >>> 7) % RES_LAST_OLD]);
   if(who) who.nm = nm;
   return nm;
 }
+/* A HOUSEHOLD MEMBER WHO IS SOMEONE ALREADY (Sir, 2026-12-05: the mission and the household agree): by house key and member seed, the
+   first name and look a mission gave them -- Rosa of Gus's anniversary (drawAnnivRosa's look) is the Mahoneys' (6,3/2), so a delivery
+   there, her room and the mission show one woman */
+const HOUSE_FOLK_AS = { 'home 6,3/2 1374': { 143558588: { first: 'Rosa', look: () => partyLook(0x7051, 'woman') } } };
+function houseFolkAs(key, seed){ const h = HOUSE_FOLK_AS[key]; return (h && h[seed]) || null; }
+function houseFolkAsLook(key, seed){ const a = houseFolkAs(key, seed); return a ? a.look() : streetLook(seed, HOME_FOLK.look); }
 /* a household member's look, kept (the same person whichever way they go) */
-function folkLook(who){ return who.L || (who.L = streetLook(who.seed, HOME_FOLK.look)); }
+function folkLook(who){ return who.L || (who.L = houseFolkAsLook(who.hk, who.seed)); }
 /* the look of one of the shoppers' or seekers' list: a resident's own, else from the entry's seed */
 function crowdLook(p, xor, opts){ if(p.nt && !p.L0 && !p.who) opts = Object.assign({}, opts, { adult: true, type: p.nt }); return p.L0 || (p.who ? folkLook(p.who) : streetLook(p.seed ^ xor, opts)); }   // (p.nt: a night visitor's type, nightTypeOf)   // (p.L0: a body given -- a shop's room's customer walking on as one of the street's, WALKIN_STREET)
 /* A DELIVERY'S HOUSE AND A RESCUED DOG'S HOME ARE QUIET (Sir, 2026-10-26:
@@ -18377,7 +18445,7 @@ const HOUSE_WALKINS = [
   { site: '5,0/0', idx: 1, lib: 'Driftwood Craftsman', name: 'Mendes House', garage: 'Mendes Garage', room: 'Mendes House Interior' },
   { site: '6,0/2', idx: 0, lib: 'Watch Hill Shingle Cottage', name: 'Haddad House', garage: 'Haddad Garage', room: 'Haddad House Interior' },
   { site: '6,0/0', idx: 1, lib: 'Nantucket Cape', name: 'Fischer House', garage: 'Fischer Garage', room: 'Fischer House Interior' },
-  { site: '7,0/0', idx: 0, lib: 'Streamline Moderne', name: 'Okafor Moderne House', garage: 'Okafor Moderne Garage', room: 'Okafor Moderne House Interior' },
+  { site: '7,0/0', idx: 0, lib: 'Streamline Moderne', name: 'Andersen House', garage: 'Andersen Garage', room: 'Andersen House Interior' },
   { site: '7,0/2', idx: 0, lib: 'Palm Springs Modern', name: 'Park House', garage: null, room: 'Park House Interior' },
   { site: '6,0/0', idx: 0, lib: 'Seabreeze Bungalow', name: 'Whitlock House', garage: 'Whitlock Garage', room: 'Whitlock House Interior' },
   { site: '2,1/2', idx: 0, lib: 'Pelican Stilt House', name: 'Marsh House', garage: 'Marsh Garage', room: 'Marsh House Interior' },
@@ -18385,37 +18453,37 @@ const HOUSE_WALKINS = [
   { site: '2,1/2', idx: 1, lib: 'Flats Lifeguard Lookout', name: 'Tanaka House', garage: 'Tanaka Garage', room: 'Tanaka House Interior' },
   { site: '0,1/2', idx: 0, lib: 'Seabreeze Bungalow', name: 'Osei House', garage: 'Osei Garage', room: 'Osei House Interior' },
   { site: '2,1/0', idx: 1, lib: 'Cranberry Saltbox', name: 'Castillo House', garage: 'Castillo Garage', room: 'Castillo House Interior' },
-  { site: '0,1/2', idx: 1, lib: 'Nantucket Cape', name: 'Nguyen Cape House', garage: 'Nguyen Cape Garage', room: 'Nguyen Cape House Interior' },
-  { site: '2,1/0', idx: 0, lib: 'Coastline Modern', name: 'Cho Coastline House', garage: 'Cho Coastline Garage', room: 'Cho Coastline House Interior' },
-  { site: '0,1/0', idx: 0, lib: 'Watch Hill Shingle Cottage', name: 'Osei Shingle House', garage: 'Osei Shingle Garage', room: 'Osei Shingle House Interior' },
-  { site: '4,2/2', idx: 0, lib: 'Elmhurst Foursquare', name: 'Osei Foursquare House', garage: 'Osei Foursquare Garage', room: 'Osei Foursquare House Interior' },
+  { site: '0,1/2', idx: 1, lib: 'Nantucket Cape', name: 'Juarez House', garage: 'Juarez Garage', room: 'Juarez House Interior' },
+  { site: '2,1/0', idx: 0, lib: 'Coastline Modern', name: 'Volkov House', garage: 'Volkov Garage', room: 'Volkov House Interior' },
+  { site: '0,1/0', idx: 0, lib: 'Watch Hill Shingle Cottage', name: 'Leong House', garage: 'Leong Garage', room: 'Leong House Interior' },
+  { site: '4,2/2', idx: 0, lib: 'Elmhurst Foursquare', name: 'Kenyatta House', garage: 'Kenyatta Garage', room: 'Kenyatta House Interior' },
   { site: '4,2/2', idx: 1, lib: 'Gambrel Dutch Colonial', name: 'Kowalski House', garage: 'Kowalski Garage', room: 'Kowalski House Interior' },
-  { site: '4,2/0', idx: 0, lib: 'Gingerbread Victorian', name: 'Kowalski Victorian House', garage: 'Kowalski Victorian Garage', room: 'Kowalski Victorian House Interior' },
-  { site: '6,2/2', idx: 0, lib: 'Beacon Hill Georgian', name: 'Haddad Georgian House', garage: 'Haddad Georgian Garage', room: 'Haddad Georgian House Interior' },
-  { site: '4,2/0', idx: 1, lib: 'Wickham Gothic Cottage', name: 'Reyes Gothic House', garage: 'Reyes Gothic Garage', room: 'Reyes Gothic House Interior' },
+  { site: '4,2/0', idx: 0, lib: 'Gingerbread Victorian', name: 'Stavros House', garage: 'Stavros Garage', room: 'Stavros House Interior' },
+  { site: '6,2/2', idx: 0, lib: 'Beacon Hill Georgian', name: 'Thorne House', garage: 'Thorne Garage', room: 'Thorne House Interior' },
+  { site: '4,2/0', idx: 1, lib: 'Wickham Gothic Cottage', name: 'Usman House', garage: 'Usman Garage', room: 'Usman House Interior' },
   { site: '6,2/0', idx: 0, lib: 'Hollyhock Storybook', name: 'Moreau House', garage: 'Moreau Garage', room: 'Moreau House Interior' },
   { site: '6,2/0', idx: 1, lib: 'Elmhurst Foursquare', name: 'Alvarez House', garage: 'Alvarez Garage', room: 'Alvarez House Interior' },
-  { site: '7,2/2', idx: 0, lib: 'Rosewood Queen Anne', name: 'Haddad Queen Anne House', garage: 'Haddad Queen Anne Garage', room: 'Haddad Queen Anne House Interior' },
-  { site: '7,2/2', idx: 1, lib: 'Gingerbread Victorian', name: 'Fischer Gingerbread House', garage: 'Fischer Gingerbread Garage', room: 'Fischer Gingerbread House Interior' },
-  { site: '7,2/0', idx: 0, lib: 'Oakpark Prairie', name: 'Fischer Prairie House', garage: 'Fischer Prairie Garage', room: 'Fischer Prairie House Interior' },
+  { site: '7,2/2', idx: 0, lib: 'Rosewood Queen Anne', name: 'Oduya House', garage: 'Oduya Garage', room: 'Oduya House Interior' },
+  { site: '7,2/2', idx: 1, lib: 'Gingerbread Victorian', name: 'Ndiaye House', garage: 'Ndiaye Garage', room: 'Ndiaye House Interior' },
+  { site: '7,2/0', idx: 0, lib: 'Oakpark Prairie', name: 'Albescu House', garage: 'Albescu Garage', room: 'Albescu House Interior' },
   { site: '4,3/2', idx: 0, lib: 'Pasadena Airplane Bungalow', name: 'Sullivan House', garage: 'Sullivan Garage', room: 'Sullivan House Interior' },
-  { site: '4,3/0', idx: 1, lib: 'Bywater Shotgun', name: 'Sullivan Shotgun House', garage: 'Sullivan Shotgun Garage', room: 'Sullivan Shotgun House Interior' },
-  { site: '4,3/0', idx: 0, lib: 'Marigny Creole Cottage', name: 'Reyes Creole House', garage: 'Reyes Creole Garage', room: 'Reyes Creole House Interior' },
-  { site: '5,3/2', idx: 0, lib: 'Magnolia Greek Revival', name: 'Osei Revival House', garage: 'Osei Revival Garage', room: 'Osei Revival House Interior' },
-  { site: '5,3/0', idx: 0, lib: 'Gambrel Dutch Colonial', name: 'Castillo Gambrel House', garage: 'Castillo Gambrel Garage', room: 'Castillo Gambrel House Interior' },
-  { site: '5,3/0', idx: 1, lib: 'Rosewood Queen Anne', name: 'Marsh Rosewood House', garage: 'Marsh Rosewood Garage', room: 'Marsh Rosewood House Interior' },
-  { site: '6,3/0', idx: 0, lib: 'Harvest Farmhouse', name: 'Castillo Farm House', garage: 'Castillo Farm House Garage', room: 'Castillo Farm House Interior' },
-  { site: '6,3/2', idx: 0, lib: 'Wickham Gothic Cottage', name: 'Castillo Gothic House', garage: 'Castillo Gothic Garage', room: 'Castillo Gothic House Interior' },
-  { site: '6,3/2', idx: 1, lib: 'Hollyhock Storybook', name: 'Sullivan Storybook House', garage: 'Sullivan Storybook Garage', room: 'Sullivan Storybook House Interior' },
-  { site: '7,3/2', idx: 0, lib: 'Lafayette Second Empire', name: 'Quinlan Mansard House', garage: 'Quinlan Mansard Garage', room: 'Quinlan Mansard House Interior' },
+  { site: '4,3/0', idx: 1, lib: 'Bywater Shotgun', name: 'Rahman House', garage: 'Rahman Garage', room: 'Rahman House Interior' },
+  { site: '4,3/0', idx: 0, lib: 'Marigny Creole Cottage', name: 'Amari House', garage: 'Amari Garage', room: 'Amari House Interior' },
+  { site: '5,3/2', idx: 0, lib: 'Magnolia Greek Revival', name: 'Byrne House', garage: 'Byrne Garage', room: 'Byrne House Interior' },
+  { site: '5,3/0', idx: 0, lib: 'Gambrel Dutch Colonial', name: 'Weiss House', garage: 'Weiss Garage', room: 'Weiss House Interior' },
+  { site: '5,3/0', idx: 1, lib: 'Rosewood Queen Anne', name: 'Saito House', garage: 'Saito Garage', room: 'Saito House Interior' },
+  { site: '6,3/0', idx: 0, lib: 'Harvest Farmhouse', name: 'Schmidt House', garage: 'Schmidt Garage', room: 'Schmidt House Interior' },
+  { site: '6,3/2', idx: 0, lib: 'Wickham Gothic Cottage', name: 'Rasmussen House', garage: 'Rasmussen Garage', room: 'Rasmussen House Interior' },
+  { site: '6,3/2', idx: 1, lib: 'Hollyhock Storybook', name: 'Mahoney House', garage: 'Mahoney Garage', room: 'Mahoney House Interior' },
+  { site: '7,3/2', idx: 0, lib: 'Lafayette Second Empire', name: 'Calloway House', garage: 'Calloway Garage', room: 'Calloway House Interior' },
   { site: '7,3/0', idx: 1, lib: 'Gingerbread Victorian', name: 'Delgado House', garage: 'Delgado Garage', room: 'Delgado House Interior' },
   { site: '4,4/2', idx: 0, lib: 'Oakpark Prairie', name: 'Brennan House', garage: 'Brennan Garage', room: 'Brennan House Interior' },
-  { site: '4,4/0', idx: 0, lib: 'Bywater Shotgun', name: 'Castillo Shotgun House', garage: 'Castillo Shotgun Garage', room: 'Castillo Shotgun House Interior' },
-  { site: '7,3/0', idx: 0, lib: 'Elmhurst Foursquare', name: 'Reyes Foursquare House', garage: 'Reyes Foursquare Garage', room: 'Reyes Foursquare House Interior' },
-  { site: '4,4/0', idx: 1, lib: 'Marigny Creole Cottage', name: 'Alvarez Creole House', garage: 'Alvarez Creole Garage', room: 'Alvarez Creole House Interior' },
-  { site: '1,5/2', idx: 0, lib: 'Ubud Bali Villa', name: 'Nguyen Bali Villa', garage: 'Nguyen Bali Villa Garage', room: 'Nguyen Bali Villa Interior' },
-  { site: '8,4/2', idx: 0, lib: 'Heron Tudor', name: 'Varga Tudor House', garage: 'Varga Tudor Garage', room: 'Varga Tudor House Interior' },
-  { site: '8,4/0', idx: 0, lib: 'Gambrel Dutch Colonial', name: 'Sullivan Dutch Colonial House', garage: 'Sullivan Dutch Colonial Garage', room: 'Sullivan Dutch Colonial House Interior' },
+  { site: '4,4/0', idx: 0, lib: 'Bywater Shotgun', name: 'Strand House', garage: 'Strand Garage', room: 'Strand House Interior' },
+  { site: '7,3/0', idx: 0, lib: 'Elmhurst Foursquare', name: 'Dubois House', garage: 'Dubois Garage', room: 'Dubois House Interior' },
+  { site: '4,4/0', idx: 1, lib: 'Marigny Creole Cottage', name: 'Hashemi House', garage: 'Hashemi Garage', room: 'Hashemi House Interior' },
+  { site: '1,5/2', idx: 0, lib: 'Ubud Bali Villa', name: 'Wijaya House', garage: 'Wijaya Garage', room: 'Wijaya House Interior' },
+  { site: '8,4/2', idx: 0, lib: 'Heron Tudor', name: 'Medina House', garage: 'Medina Garage', room: 'Medina House Interior' },
+  { site: '8,4/0', idx: 0, lib: 'Gambrel Dutch Colonial', name: 'Young House', garage: 'Young Garage', room: 'Young House Interior' },
 ];
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
@@ -22487,7 +22555,8 @@ function cakeRunDrop(scene){
               the roses he ordered
      cake     Sandpiper Bakery, next door: the baker brings a little cake
      deliver  Rosa's: the Hollyhock Storybook cottage in Ferris Taylor, its
-              front to the camera (block 6,3, its south edge)
+              front to the camera (block 6,3, its south edge) -- Mahoney House,
+              Gus and Rosa Mahoney's (HOUSE_FAMILY; Rosa at home, HOUSE_FOLK_AS)
               (ANNIV_HOME). Stop on the mat by her gate and she comes out,
               dressed for the dinner he couldn't make, and sends a note back
      note     back to the mall: Gus walks up, reads it, and has to wipe
@@ -22659,7 +22728,7 @@ function annivTick(scene, ow){
   }
   if(!owTripMode(scene.mode)) return;
   if(R.stage === 'flowers')
-    annivBay(scene, ow, now, annivFlorist(scene), "Hazel · Seabreeze Florist", "Ten red roses for the Delgado order! One for every year, he said. And he made me promise to tuck in a sprig of lavender, because that's what she carried down the aisle. Mind the petals, sweetheart.", "Got them!", annivTake, 'giver', 'flowers', FLORIST_UNIFORM);
+    annivBay(scene, ow, now, annivFlorist(scene), "Hazel · Seabreeze Florist", "Ten red roses for the Mahoney order! One for every year, he said. And he made me promise to tuck in a sprig of lavender, because that's what she carried down the aisle. Mind the petals, sweetheart.", "Got them!", annivTake, 'giver', 'flowers', FLORIST_UNIFORM);
   else if(R.stage === 'cake')
     annivBay(scene, ow, now, cakeBakery(scene), "Hugh · Sandpiper Bakery", "Gus's cake, all boxed! Lemon with raspberry, Rosa's favourite, and I iced the little 10 on top myself. Here, give me those roses: I'll tie them on the box with the ribbon, so it's all one and nothing gets squashed. He's been planning this for weeks, you know. Go on, she'll be waiting.", "Got it!", annivTake, 'giver', 'cake', BAKER_UNIFORM);
   else if(R.stage === 'deliver')
@@ -28755,8 +28824,8 @@ function displacedAt(scene, x, y, pad){
 function shellGhostK(scene, lib){
   /* (a room that DISPLACES its neighbours -- bigger inside than out, pk.displace: Sir, 2026-11-17, "we dont want to see the ghosted
      buildings we are displacing" -- takes them right off, not to a ghost) */
-  /* (A HOUSE WALK-IN TAKES WHAT IT COVERS RIGHT OFF, to 0, never to the ghost -- Sir's house walk-ins, 2026-12-05: the Sullivans' shotgun and the
-     Reyeses' Gothic cottage showed a see-through patch past the yard's open front, a neighbour ghosted there. A displaced building is laid under
+  /* (A HOUSE WALK-IN TAKES WHAT IT COVERS RIGHT OFF, to 0, never to the ghost -- Sir's house walk-ins, 2026-12-05: the Rahmans' shotgun and the
+     Usmans' Gothic cottage showed a see-through patch past the yard's open front, a neighbour ghosted there. A displaced building is laid under
      everything and its ghost left to the room's floor and walls to cover; a house's room covers its block to the edge, so all of what it ghosts
      stands inside it, but a tall neighbour's upper storeys, roof and garage fall on screen past the room's far side, and where a house walk-in
      has no tall wall there -- the yard's front between the garage and the house, open, on a front that faces away from the camera -- nothing
@@ -46204,11 +46273,11 @@ walkinStaff(PRK_IN.name, [
 ]);
 walkinLife(PRK_IN.name, { keep: [[600, 700, 0, 1468]], looks: [] });
 /* -- slot wih-maritime-7-0-0-0 -- */
-/* ==================== THE OKAFORS' MODERNE, WALK-IN (wih-maritime-7-0-0-0, by the house recipe; the room: the LIB entry 'Okafor Moderne House Interior') ====================
+/* ==================== THE ANDERSENS' MODERNE, WALK-IN (wih-maritime-7-0-0-0, by the house recipe; the room: the LIB entry 'Andersen House Interior') ====================
    Streamline Moderne on Maritime's block 7,0, its NORTH row (site 7,0/0, the first of its pair: the block's west end, its Street Garage just east of
-   it), its own entry 'Okafor Moderne House' (HOUSE_WALKINS) -- the Okafors' home: Ari and Sage (householdOf / residentName of the door the row would
-   give it, 'home 7,0/0 198': an edge-0 row's doors face away, so homeDoorsOf lists none). Not 'Okafor House': the Okafors of 4,0 (Riley and Emery)
-   have that name; these are the other Okafors, in the Moderne. No dog; a budgie of their own.
+   it), its own entry 'Andersen House' (HOUSE_WALKINS) -- the Andersens' home: Ari and Sage (householdOf / residentName of the door the row would
+   give it, 'home 7,0/0 198': an edge-0 row's doors face away, so homeDoorsOf lists none). The street's own family for this house
+   (HOUSE_FAMILY: every house its own). No dog; a budgie of their own.
    A HOUSE THAT FACES AWAY (edge 0), laid out as the Chos' is (wih-maritime-5-0-0-0, the same unit on its block): the door in the room's FAR north wall
    (door.side 'n'), full height, standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0: W32); open all hours, a home
    (late). Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3 to the world, b out to the street north; its front
@@ -46233,8 +46302,8 @@ walkinLife(PRK_IN.name, { keep: [[600, 700, 0, 1468]], looks: [] });
      a 830..1522, b 910..1423 THE YARD behind it: Ari's lattice antenna mast, two chaises, a round lily pond, an agave
    the door's lane (a 70..175) clear from the door to the back wall */
 const OKM_G = { HA1: 800, GW: 30, GA0: 1120, GB1: 880, GDR: [520, 640], GD: [1230, 1450] };   // (the house's floor a 0..HA1, its east wall to HA1 + GW; the garage's floor a GA0..W x b 0..GB1, its walls GW; the side doors b GDR; the big door a GD in the far wall)
-const OKM_IN = { name: 'Okafor Moderne House Interior', x0: 2680000, y0: 400000, A0: 32 + 30/1.3, A1: (1596 - 2.5)/1.3, B0: -1228, B1: -110 - 30/1.3, DOOR: 150, H: 250, LH: 78 };
-const OKM_PLAN = walkinDefine({ name: OKM_IN.name, from: 'Okafor Moderne House', x0: OKM_IN.x0, y0: OKM_IN.y0,
+const OKM_IN = { name: 'Andersen House Interior', x0: 2680000, y0: 400000, A0: 32 + 30/1.3, A1: (1596 - 2.5)/1.3, B0: -1228, B1: -110 - 30/1.3, DOOR: 150, H: 250, LH: 78 };
+const OKM_PLAN = walkinDefine({ name: OKM_IN.name, from: 'Andersen House', x0: OKM_IN.x0, y0: OKM_IN.y0,
   lab: [OKM_IN.A0, OKM_IN.A1, OKM_IN.B0, OKM_IN.B1],
   body: [[40, 420, -500, -110], [470, 625, -300, -70]],                      // (the Moderne, and its garage: each its own clip from the street, c29aa84)
   door: { a: OKM_IN.DOOR, b: -110, half: 46, side: 'n', top: 184 }, H: OKM_IN.H, LH: OKM_IN.LH, out: 60, glass: -14, late: () => true,
@@ -46242,10 +46311,10 @@ const OKM_PLAN = walkinDefine({ name: OKM_IN.name, from: 'Okafor Moderne House',
 /* (it hides the Moderne and its garage; it displaces what it covers -- the pair's other garage and house, the south row's house and lot, by their own
    names or the walk-in entries the table makes of them -- W31; the far walls that stand: the garage's from a 1090 (n0), the house's front wall (tall)
    and the west wall; one knock-down and Ari sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Okafor Moderne House', 'Okafor Moderne Garage'], displace: true, n0: OKM_G.GA0 - OKM_G.GW, tall: [[-30, OKM_G.HA1 + OKM_G.GW, -30, 0]],
-  ghosts: ['Miami Deco Tower House', 'Street Garage', 'Palm Springs Modern', 'Lot For Sale'].concat(...HOUSE_WALKINS.filter(w => (w.site === '7,0/0' || w.site === '7,0/2') && w.name !== 'Okafor Moderne House').map(w => [w.name, w.garage].filter(Boolean))),
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Andersen House', 'Andersen Garage'], displace: true, n0: OKM_G.GA0 - OKM_G.GW, tall: [[-30, OKM_G.HA1 + OKM_G.GW, -30, 0]],
+  ghosts: ['Miami Deco Tower House', 'Street Garage', 'Palm Springs Modern', 'Lot For Sale'].concat(...HOUSE_WALKINS.filter(w => (w.site === '7,0/0' || w.site === '7,0/2') && w.name !== 'Andersen House').map(w => [w.name, w.garage].filter(Boolean))),
   ban: true, banBy: ['ari', 'sage'], banSay: { who: 'Ari', say: "Whoa, whoa! Out the door, please." } });
-/* ITS PEOPLE: the Okafors at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Ari on the ham radio, at the range and
+/* ITS PEOPLE: the Andersens at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Ari on the ham radio, at the range and
    the bar cart (a round); Sage restoring the old car in the garage, at the bench, the car's side and the tool chest (a round) -- each keeps to one
    building, the rounds' short pauses keep someone on the move */
 const OKM_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -46433,12 +46502,12 @@ walkinStaff(TAN_IN.name, [
 ]);
 walkinLife(TAN_IN.name, { keep: [[150, 270, 330, 1371], [430, 510, 990, 1130]], looks: [] });
 /* -- slot wih-maritime-2-1-0-0 -- */
-/* ==================== THE CHOS' COASTLINE MODERN, WALK-IN (wih-maritime-2-1-0-0, by the house recipe; the room: the LIB entry 'Cho Coastline House Interior') ====================
+/* ==================== THE VOLKOVS' COASTLINE MODERN, WALK-IN (wih-maritime-2-1-0-0, by the house recipe; the room: the LIB entry 'Volkov House Interior') ====================
    Coastline Modern on Maritime's block 2,1, its NORTH row (site 2,1/0, the first of its pair: the block's west end, its Street Garage just east of
-   it), its own entry 'Cho Coastline House' (HOUSE_WALKINS) -- the Chos' home: Quinn and Marlo (householdOf / residentName of the door the row would
-   give it, 'home 2,1/0 185': both at home come out "Quinn Cho", so the second is Marlo). Not 'Cho House': the Chos of 5,0 (Reese and Lou) have that
-   name; these are the other Chos, in the Coastline Modern. Quinn an underwater photographer and freediver, Marlo an architect working from home.
-   A HOUSE THAT FACES AWAY (edge 0), laid out as the Okafors' Moderne is (wih-maritime-7-0-0-0, the same unit on its block 7,0): the door in the room's
+   it), its own entry 'Volkov House' (HOUSE_WALKINS) -- the Volkovs' home: Quinn and Marlo (householdOf / residentName of the door the row would
+   give it, 'home 2,1/0 185': both at home come out "Quinn Volkov", so the second is Marlo; HOUSE_FAMILY: every house its own family).
+   Quinn an underwater photographer and freediver, Marlo an architect working from home.
+   A HOUSE THAT FACES AWAY (edge 0), laid out as the Andersens' Moderne is (wih-maritime-7-0-0-0, the same unit on its block 7,0): the door in the room's
    FAR north wall (door.side 'n'), full height, standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0: W32); open
    all hours, a home (late). Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3 to the world, b out to the
    street north; its front b -84, the mass a 40..428 x b -84..-506, its door a 140, the glass wall a 240..420 x z 4..110; its garage lab a 470..625 x
@@ -46465,8 +46534,8 @@ walkinLife(TAN_IN.name, { keep: [[150, 270, 330, 1371], [430, 510, 990, 1130]], 
                              sling chairs, an olive in a corten planter, dune grass
    the door's lane (a 58..162) clear from the door to the back wall */
 const CCL_G = { HA1: 800, GW: 30, GA0: 1120, GB1: 880, GDR: [520, 640], GD: [1230, 1450] };   // (the house's floor a 0..HA1, its east wall to HA1 + GW; the garage's floor a GA0..W x b 0..GB1, its walls GW; the side doors b GDR; the big door a GD in the far wall)
-const CCL_IN = { name: 'Cho Coastline House Interior', x0: 2760000, y0: 400000, A0: 32 + 30/1.3, A1: (1596 - 2.5)/1.3, B0: -1228, B1: -84 - 30/1.3, DOOR: 140, H: 250, LH: 78 };
-const CCL_PLAN = walkinDefine({ name: CCL_IN.name, from: 'Cho Coastline House', x0: CCL_IN.x0, y0: CCL_IN.y0,
+const CCL_IN = { name: 'Volkov House Interior', x0: 2760000, y0: 400000, A0: 32 + 30/1.3, A1: (1596 - 2.5)/1.3, B0: -1228, B1: -84 - 30/1.3, DOOR: 140, H: 250, LH: 78 };
+const CCL_PLAN = walkinDefine({ name: CCL_IN.name, from: 'Volkov House', x0: CCL_IN.x0, y0: CCL_IN.y0,
   lab: [CCL_IN.A0, CCL_IN.A1, CCL_IN.B0, CCL_IN.B1],
   body: [[40, 428, -506, -84], [470, 625, -300, -70]],                       // (the house, and its garage: each its own clip from the street, walkinBodyClips)
   door: { a: CCL_IN.DOOR, b: -84, half: 46, side: 'n', top: 184 }, H: CCL_IN.H, LH: CCL_IN.LH, out: 60, glass: -14, late: () => true,
@@ -46474,10 +46543,10 @@ const CCL_PLAN = walkinDefine({ name: CCL_IN.name, from: 'Cho Coastline House', 
 /* (it hides the house and its garage; it displaces what it covers -- the pair's other garage and house, the south row's houses and garages, by their
    own names or the walk-in entries the table makes of them -- W31; the far walls that stand: the garage's from a 1090 (n0), the house's front wall
    (tall) and the west wall; one knock-down and Marlo sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Cho Coastline House', 'Cho Coastline Garage'], displace: true, n0: CCL_G.GA0 - CCL_G.GW, tall: [[-30, CCL_G.HA1 + CCL_G.GW, -30, 0]],
-  ghosts: ['Cranberry Saltbox', 'Street Garage', 'Pelican Stilt House', 'Flats Lifeguard Lookout'].concat(...HOUSE_WALKINS.filter(w => (w.site === '2,1/0' || w.site === '2,1/2') && w.name !== 'Cho Coastline House').map(w => [w.name, w.garage].filter(Boolean))),
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Volkov House', 'Volkov Garage'], displace: true, n0: CCL_G.GA0 - CCL_G.GW, tall: [[-30, CCL_G.HA1 + CCL_G.GW, -30, 0]],
+  ghosts: ['Cranberry Saltbox', 'Street Garage', 'Pelican Stilt House', 'Flats Lifeguard Lookout'].concat(...HOUSE_WALKINS.filter(w => (w.site === '2,1/0' || w.site === '2,1/2') && w.name !== 'Volkov House').map(w => [w.name, w.garage].filter(Boolean))),
   ban: true, banBy: ['marlo', 'quinn'], banSay: { who: 'Marlo', say: "Hey, hey! Out you go, buddy." } });
-/* ITS PEOPLE: the Chos at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Marlo at the drafting table, the model
+/* ITS PEOPLE: the Volkovs at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Marlo at the drafting table, the model
    table and the island (a round); Quinn in the garage at the camera bench, the dive tanks, the fins and the rinse tub (a round) -- each keeps to one
    building, the rounds' short pauses keep someone on the move */
 const CCL_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -46592,10 +46661,10 @@ walkinStaff(OSE_IN.name, [
 ]);
 walkinLife(OSE_IN.name, { keep: [[880, 1000, 0, 1462]], looks: [] });
 /* -- slot wih-maritime-0-1-2-1 -- */
-/* ==================== THE NGUYENS' CAPE, WALK-IN (wih-maritime-0-1-2-1, by the house recipe; the room: the LIB entry 'Nguyen Cape House Interior') ====================
+/* ==================== THE JUAREZES' CAPE, WALK-IN (wih-maritime-0-1-2-1, by the house recipe; the room: the LIB entry 'Juarez House Interior') ====================
    Nantucket Cape on Maritime's block 0,1 (site 0,1/2, the west house of its row: the Seabreeze Bungalow east of it, the two Street Garages between),
-   its own entry 'Nguyen Cape House' (HOUSE_WALKINS; the family is the Nguyens as the street deals them, the house named apart from 7,0's Nguyen
-   House) -- the Nguyens' home: Alex, Ari and Rowan at home (householdOf / residentName of its door, 'home 0,1/2 1355'; Dana and Remy out; no pet).
+   its own entry 'Juarez House' (HOUSE_WALKINS; the family is the Juarezes as the street deals them, HOUSE_FAMILY: every house its own
+   House) -- the Juarezes' home: Alex, Ari and Rowan at home (householdOf / residentName of its door, 'home 0,1/2 1355'; Dana and Remy out; no pet).
    Its lab is its unit's frame (landmarkLabWorld's house branch: a along the lot, mirrored, x1.3 to the world, a east; b out to the street, its front
    b -76, the mass a 32..428 x b -512..-76, its door a 230, its garage's lab a 470..625 x b -300..-70: EAST of the house -- laid out as the Vargas'
    5,0/2, the same row five blocks east). Its way in: the front door, standing open (a hole onto the room: W11), taken in once he is in the doorway
@@ -46614,12 +46683,12 @@ walkinLife(OSE_IN.name, { keep: [[880, 1000, 0, 1462]], looks: [] });
      the rest                 THE YARD, open: a bamboo trellis of bitter melon over the beds, herbs in pots, a drying rack, a charcoal grill
                               and low stools, a big glazed water jar
    the door's lane (a 175..280) clear from the door to the back wall */
-const NGC_IN = { name: 'Nguyen Cape House Interior', x0: 2820000, y0: 400000, A0: 32 + 30/1.3, A1: 810, B0: -1228, B1: -76 - 30/1.3, DOOR: 230, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the cape's sashes show at their real sill, 58: H4)
+const NGC_IN = { name: 'Juarez House Interior', x0: 2820000, y0: 400000, A0: 32 + 30/1.3, A1: 810, B0: -1228, B1: -76 - 30/1.3, DOOR: 230, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the cape's sashes show at their real sill, 58: H4)
 const NGC_W = (NGC_IN.A1 - NGC_IN.A0)*1.3, NGC_D = (NGC_IN.B1 - NGC_IN.B0)*1.3;   // (981 x 1468)
 /* (THE WING, MIRRORED: the house a 0..HE0 (its east wall HE0..HE1), its back wall b HB0 - GW..HB0; the garage a GA0..W (its west wall GA0 - GW..GA0),
    b GB0..D; the side doors b GDR. GA0 / GA1 and front for houseWalkinFrontQueue: the drive the garage's full width, the lot on to the pavement) */
 const NGC_WING = { GA0: 630, GA1: NGC_W, GB0: 640, GW: 30, GDR: [760, 880], HE0: 490, HE1: 520, HB0: 330, front: 76*1.3 + 30 };
-const NGC_PLAN = walkinDefine({ name: NGC_IN.name, from: 'Nguyen Cape House', x0: NGC_IN.x0, y0: NGC_IN.y0,
+const NGC_PLAN = walkinDefine({ name: NGC_IN.name, from: 'Juarez House', x0: NGC_IN.x0, y0: NGC_IN.y0,
   lab: [NGC_IN.A0, NGC_IN.A1, NGC_IN.B0, NGC_IN.B1],
   body: [[32, 428, -512, -76], [470, 625, -300, -70]],                       // (the cape, and its garage)
   door: { a: NGC_IN.DOOR, b: -76, half: 46 }, H: NGC_IN.H, LH: NGC_IN.LH, out: 60, glass: -14, late: () => true,
@@ -46627,13 +46696,13 @@ const NGC_PLAN = walkinDefine({ name: NGC_IN.name, from: 'Nguyen Cape House', x0
 /* (it hides the cape and its garage; it displaces what it covers -- the north row's Watch Hill Shingle Cottage and the garages, whatever their own
    entries are called by now (a neighbour with a walk-in of its own is its HOUSE_WALKINS name) -- W31; the far walls that stand: the house's back
    wall and the garage's, full height, no north wall over the yard (n0 past the room); one knock-down and Alex sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Nguyen Cape House', 'Nguyen Cape Garage'], displace: true, houseWing: NGC_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Juarez House', 'Juarez Garage'], displace: true, houseWing: NGC_WING,
   n0: NGC_W + 31, w0: NGC_WING.HB0 - NGC_WING.GW,
   tall: [[-30, NGC_WING.HE1, NGC_WING.HB0 - NGC_WING.GW, NGC_WING.HB0], [NGC_WING.GA0 - NGC_WING.GW, NGC_W + 30, NGC_WING.GB0 - NGC_WING.GW, NGC_WING.GB0]],
   ghosts: ['Watch Hill Shingle Cottage', 'Seabreeze Bungalow', 'Street Garage', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '0,1/2' || w.site === '0,1/0') && w.name !== 'Nguyen Cape House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '0,1/2' || w.site === '0,1/0') && w.name !== 'Juarez House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['alex', 'ari', 'rowan'], banSay: { who: 'Alex', say: "Hey! Shoes off -- and out you go." } });
-/* ITS PEOPLE: the Nguyens at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Alex at the wok and the altar, Ari
+/* ITS PEOPLE: the Juarezes at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Alex at the wok and the altar, Ari
    on the motorbike in the garage and at the bench, Rowan at the desk and the karaoke (Alex and Ari go the rounds of their stations: life 'patrol') */
 const NGC_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(NGC_IN.name, [
@@ -46648,11 +46717,11 @@ walkinStaff(NGC_IN.name, [
 ]);
 walkinLife(NGC_IN.name, { keep: [[170, 285, 330, NGC_D], [430, 520, 750, 890]], looks: [] });
 /* -- slot wih-maritime-0-1-0-0 -- */
-/* ==================== THE OSEIS' SHINGLE HOUSE, WALK-IN (wih-maritime-0-1-0-0, by the house recipe; the room: the LIB entry 'Osei Shingle House Interior') ====================
+/* ==================== THE LEONGS' SHINGLE HOUSE, WALK-IN (wih-maritime-0-1-0-0, by the house recipe; the room: the LIB entry 'Leong House Interior') ====================
    Watch Hill Shingle Cottage on Maritime's block 0,1, the NORTH row (site 0,1/0: alone in its row on the north shore's west end, its Street Double
-   Garage just east of it), its own entry 'Osei Shingle House' (HOUSE_WALKINS: 'Osei House' is the other Oseis' bungalow across the block, 0,1/2). Edge 0 faces away from the camera: the street sees the cottage's back, its
+   Garage just east of it), its own entry 'Leong House' (HOUSE_WALKINS). Edge 0 faces away from the camera: the street sees the cottage's back, its
    front door is on its north face. No street door is dealt on a north edge (homeDoorsOf), so the household is dealt here as the street deals one,
-   off the key its door would have ('home 0,1/0 325': householdOf / residentName) -- the Oseis: Riley, who bakes, and Frankie, a potter (no dog;
+   off the key its door would have ('home 0,1/0 325': householdOf / residentName) -- the Leongs: Riley, who bakes, and Frankie, a potter (no dog;
    their cat). Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out
    to the street, its front b -150, the mass a 60..640 x b -470..-150, the half-round bay a 490..630 on the front, its door a 250, its garage lab
    a 822.7..1102.7 x b -300..-70: EAST of the house). Its way in: the front door, standing open (a hole onto the room, W11), taken in once he is
@@ -46679,21 +46748,21 @@ walkinLife(NGC_IN.name, { keep: [[170, 285, 330, NGC_D], [430, 520, 750, 890]], 
                              Adirondack chairs at a fire bowl, a potting bench, a rain barrel
    the door's lane (a 221..314) clear from the door to the back wall */
 const OSS_WING = { HE0: 770, HE1: 800, GA0: 1010, GW: 30, GB1: 900, GDR: [380, 500] };
-const OSS_IN = { name: 'Osei Shingle House Interior', x0: 2840000, y0: 400000, A0: 44.2, A1: 44.2 + 1536/1.3, B0: -1227.7, B1: -150 - 30/1.3, DOOR: 250, H: 250, LH: 78,
+const OSS_IN = { name: 'Leong House Interior', x0: 2840000, y0: 400000, A0: 44.2, A1: 44.2 + 1536/1.3, B0: -1227.7, B1: -150 - 30/1.3, DOOR: 250, H: 250, LH: 78,
   DZ: 184, W: 1536, D: 1371 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's; LH: the near walls cut at the cottage's sill, 40 x1.95: H4)
-const OSS_PLAN = walkinDefine({ name: OSS_IN.name, from: 'Osei Shingle House', x0: OSS_IN.x0, y0: OSS_IN.y0,
+const OSS_PLAN = walkinDefine({ name: OSS_IN.name, from: 'Leong House', x0: OSS_IN.x0, y0: OSS_IN.y0,
   lab: [OSS_IN.A0, OSS_IN.A1, OSS_IN.B0, OSS_IN.B1],
   body: [[60, 640, -470, -150], [822.7, 1102.7, -300, -70]],                  // (the cottage, and its garage: each its own clip from the street, walkinBodyClips)
   door: { a: OSS_IN.DOOR, b: -150, half: 46, side: 'n', top: OSS_IN.DZ }, H: OSS_IN.H, LH: OSS_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[OSS_IN.DOOR - 35.4, -150], [OSS_IN.DOOR + 35.4, -150]], z: [0, 94] }] });
 /* (it hides the cottage and its garage; it displaces what it covers, W31; its dim to the walls that stand: the north wall over the house and over
    the garage, the west wall, nothing over the yard; one knock-down and Riley sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Osei Shingle House', 'Osei Shingle Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Leong House', 'Leong Garage'], displace: true,
   n0: OSS_IN.W + 31, tall: [[-30, OSS_WING.HE1, -30, 0], [OSS_WING.GA0 - OSS_WING.GW, OSS_IN.W + 30, -30, 0]],
   ghosts: ['Seabreeze Bungalow', 'Nantucket Cape', 'Street Garage', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '0,1/0' || w.site === '0,1/2') && w.name !== 'Osei Shingle House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '0,1/0' || w.site === '0,1/2') && w.name !== 'Leong House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['riley', 'frankie'], banSay: { who: 'Riley', say: "Easy there! Out you go." } });
-/* ITS PEOPLE: the Oseis at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Riley at the sink, the range and the
+/* ITS PEOPLE: the Leongs at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Riley at the sink, the range and the
    trestle table; Frankie in the garage at the wheel, the wedging table and the kiln (each keeps to one building, going the rounds of their
    stations: life 'patrol') */
 const OSS_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -46707,11 +46776,10 @@ walkinStaff(OSS_IN.name, [
 ]);
 walkinLife(OSS_IN.name, { keep: [[221, 314, 0, 1371]], looks: [] });
 /* -- slot wih-ferris-taylor-4-2-2-0 -- */
-/* ==================== THE OSEIS' FOURSQUARE, WALK-IN (wih-ferris-taylor-4-2-2-0, by the house recipe; the room: the LIB entry 'Osei Foursquare House Interior') ====================
+/* ==================== THE KENYATTAS' FOURSQUARE, WALK-IN (wih-ferris-taylor-4-2-2-0, by the house recipe; the room: the LIB entry 'Kenyatta House Interior') ====================
    Elmhurst Foursquare on Ferris Taylor's block 4,2 (site 4,2/2: the east house of its pair, its Street Garage just west of it, then the Gambrel
    Dutch Colonial's garage and the Colonial -- the same row and unit as the Maritime Oseis' 0,1/2 and the Marshes' 2,1/2, so the same frame), its
-   own entry 'Osei Foursquare House' (HOUSE_WALKINS; the household is the Oseis, as householdOf deals it, and 'Osei House' is already the Maritime
-   Oseis' bungalow, so this one goes by its style) -- three men of one family: Reese Osei, a retired barber, and his grown sons Quinn and Taylor
+   own entry 'Kenyatta House' (HOUSE_WALKINS; the household is the Kenyattas, as householdOf and HOUSE_FAMILY deal it) -- three men of one family: Reese Kenyatta, a retired barber, and his grown sons Quinn and Taylor
    (householdOf / residentName of its door, 'home 4,2/2 302'), in the livery the street deals it there (blue-grey clapboard, a red door).
    Its lab is its unit's frame (a along the lot, mirrored, x1.3 to the world, a east; b out to the street): the mass a 60..400 x b -480..-160, its
    door a 230 b -160 under the full porch (b -96..-160: outside, the street's; inside, the lot past the room's front is the path's), its garage lab
@@ -46736,8 +46804,8 @@ walkinLife(OSS_IN.name, { keep: [[221, 314, 0, 1371]], looks: [] });
                              coffee table; the radiator under the front window, a fern on its stand
    the door's lane (a 970..1090) clear from the door to the back wall */
 const OFS_WING = { GA1: 420, GB0: 360, GW: 30, GDR: [720, 840], HA0: 540, westTall: 360, front: 160*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the house's lab b -160 to 0 and the wall)
-const OFS_IN = { name: 'Osei Foursquare House Interior', x0: 2860000, y0: 400000, A0: -562, A1: 436, B0: -1228, B1: -160 - 30/1.3, DOOR: 230, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the Foursquare's sashes show at their real sill, 66: H4)
-const OFS_PLAN = walkinDefine({ name: OFS_IN.name, from: 'Osei Foursquare House', x0: OFS_IN.x0, y0: OFS_IN.y0,
+const OFS_IN = { name: 'Kenyatta House Interior', x0: 2860000, y0: 400000, A0: -562, A1: 436, B0: -1228, B1: -160 - 30/1.3, DOOR: 230, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the Foursquare's sashes show at their real sill, 66: H4)
+const OFS_PLAN = walkinDefine({ name: OFS_IN.name, from: 'Kenyatta House', x0: OFS_IN.x0, y0: OFS_IN.y0,
   lab: [OFS_IN.A0, OFS_IN.A1, OFS_IN.B0, OFS_IN.B1],
   body: [[60, 400, -480, -160], [-165, -10, -300, -70]],                     // (the Foursquare's mass, and its garage: one clip each from the street)
   door: { a: OFS_IN.DOOR, b: -160, half: 46 }, H: OFS_IN.H, LH: OFS_IN.LH, out: 60, glass: -14, late: () => true,
@@ -46745,10 +46813,10 @@ const OFS_PLAN = walkinDefine({ name: OFS_IN.name, from: 'Osei Foursquare House'
 /* (it hides the Foursquare and its garage; it displaces what it covers -- the Gambrel Dutch Colonial beside it and its garage (its walk-in
    entries too, by ghostListed), the north row's Wickham Gothic Cottage, the Gingerbread Victorian and their garages -- W31; one knock-down and
    Reese sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Osei Foursquare House', 'Osei Foursquare Garage'], displace: true, ...houseWingDim(OFS_WING), houseWing: OFS_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Kenyatta House', 'Kenyatta Garage'], displace: true, ...houseWingDim(OFS_WING), houseWing: OFS_WING,
   ghosts: ['Gambrel Dutch Colonial', 'Wickham Gothic Cottage', 'Gingerbread Victorian', 'Street Garage'],
   ban: true, banBy: ['reese', 'quinn', 'taylor'], banSay: { who: 'Reese', say: "Easy there, son. Out you go." } });
-/* ITS PEOPLE: the Oseis at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Reese at his barber chair, the
+/* ITS PEOPLE: the Kenyattas at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Reese at his barber chair, the
    kitchen table and his recliner; Quinn at the range, the smoker in the yard and the billiard table; Taylor at the bench press in the garage,
    his chest and the sofa */
 const OFS_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -46823,12 +46891,12 @@ walkinStaff(KOW_IN.name, [
 ]);
 walkinLife(KOW_IN.name, { keep: [[160, 275, 330, 1423], [300, 510, 1000, 1120]], looks: [] });
 /* -- slot wih-ferris-taylor-4-2-0-0 -- */
-/* ==================== THE KOWALSKIS' VICTORIAN, WALK-IN (wih-ferris-taylor-4-2-0-0, by the house recipe; the room: the LIB entry 'Kowalski Victorian House Interior') ====================
+/* ==================== THE STAVROSES' VICTORIAN, WALK-IN (wih-ferris-taylor-4-2-0-0, by the house recipe; the room: the LIB entry 'Stavros House Interior') ====================
    Gingerbread Victorian on Ferris Taylor's block 4,2, the NORTH row (site 4,2/0, house #0: the row's west end, its Street Garage just east of it, then
-   the pair's other garage and the Wickham Gothic Cottage), its own entry 'Kowalski Victorian House' (HOUSE_WALKINS: the household is the Kowalskis,
-   and the south row's Gambrel is dealt Kowalskis too, so the house carries its style in its name). Edge 0 faces away from the camera: the street sees
+   the pair's other garage and the Wickham Gothic Cottage), its own entry 'Stavros House' (HOUSE_WALKINS: the household is the Stavroses,
+   as HOUSE_FAMILY deals it). Edge 0 faces away from the camera: the street sees
    the Victorian's back, its front door is on its north face. No street door is dealt on a north edge (homeDoorsOf), so the household is dealt here as
-   the street deals one, off the key its door would have ('home 4,2/0 393': householdOf / residentName) -- the Kowalskis: Shay, Jordan, Rowan (the
+   the street deals one, off the key its door would have ('home 4,2/0 393': householdOf / residentName) -- the Stavroses: Shay, Jordan, Rowan (the
    grandmother) and Avery at home.
    Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street, its
    front b -80, the mass a 60..400 x b -520..-80, its door a 300, its garage lab a 470..625 x b -300..-70: EAST of the house). The block and its row are
@@ -46854,9 +46922,9 @@ walkinLife(KOW_IN.name, { keep: [[160, 275, 330, 1423], [300, 510, 1000, 1120]],
                              painted lady, a lilac, the bins
    the door's lane (a 287..378) clear from the door to the back wall */
 const KWV_WING = { HE0: 560, HE1: 590, GA0: 880, GW: 30, GB1: 900, GDR: [380, 500] };
-const KWV_IN = { name: 'Kowalski Victorian House Interior', x0: 2900000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -80 - 30/1.3, DOOR: 300, H: 250,
+const KWV_IN = { name: 'Stavros House Interior', x0: 2900000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -80 - 30/1.3, DOOR: 300, H: 250,
   LH: 78, DZ: 184, W: 1300, D: 1462 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const KWV_PLAN = walkinDefine({ name: KWV_IN.name, from: 'Kowalski Victorian House', x0: KWV_IN.x0, y0: KWV_IN.y0,
+const KWV_PLAN = walkinDefine({ name: KWV_IN.name, from: 'Stavros House', x0: KWV_IN.x0, y0: KWV_IN.y0,
   lab: [KWV_IN.A0, KWV_IN.A1, KWV_IN.B0, KWV_IN.B1],
   body: [[60, 400, -520, -80], [470, 625, -300, -70]],                        // (the Victorian, and its garage: each its own clip from the street)
   door: { a: KWV_IN.DOOR, b: -80, half: 46, side: 'n', top: KWV_IN.DZ }, H: KWV_IN.H, LH: KWV_IN.LH, out: 60, glass: -14, late: () => true,
@@ -46864,12 +46932,12 @@ const KWV_PLAN = walkinDefine({ name: KWV_IN.name, from: 'Kowalski Victorian Hou
 /* (it hides the Victorian and its garage; it displaces what it covers, W31 -- a neighbour with a walk-in of its own by its HOUSE_WALKINS name; its dim
    to the walls that stand: the north wall over the house and over the garage, the west wall, nothing over the yard; one knock-down and Shay sees him
    out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Kowalski Victorian House', 'Kowalski Victorian Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Stavros House', 'Stavros Garage'], displace: true,
   n0: KWV_IN.W + 31, tall: [[-30, KWV_WING.HE1, -30, 0], [KWV_WING.GA0 - KWV_WING.GW, KWV_IN.W + 30, -30, 0]],
   ghosts: ['Wickham Gothic Cottage', 'Street Garage', 'Gambrel Dutch Colonial', 'Elmhurst Foursquare']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '4,2/0' || w.site === '4,2/2') && w.name !== 'Kowalski Victorian House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '4,2/0' || w.site === '4,2/2') && w.name !== 'Stavros House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['shay', 'rowan', 'jordan', 'avery'], banSay: { who: 'Shay', say: "Mind the rugs! Out you go." } });
-/* ITS PEOPLE: the Kowalskis at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Shay at the cookstove and the baking
+/* ITS PEOPLE: the Stavroses at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Shay at the cookstove and the baking
    table, Rowan in the parlour at the canary and the tea table and in her rocking chair's corner, Avery at the washstand and the daybed, Jordan in the
    garage at the lathe and the brackets (each keeps to one building: no walk through a wall's side door) */
 const KWV_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -46886,12 +46954,12 @@ walkinStaff(KWV_IN.name, [
 ]);
 walkinLife(KWV_IN.name, { keep: [[287, 378, 0, 1462]], looks: [] });
 /* -- slot wih-ferris-taylor-4-2-0-1 -- */
-/* ==================== THE REYESES' GOTHIC COTTAGE, WALK-IN (wih-ferris-taylor-4-2-0-1, by the house recipe; the room: the LIB entry 'Reyes Gothic House Interior') ====================
+/* ==================== THE USMANS' GOTHIC COTTAGE, WALK-IN (wih-ferris-taylor-4-2-0-1, by the house recipe; the room: the LIB entry 'Usman House Interior') ====================
    Wickham Gothic Cottage on Ferris Taylor's block 4,2, the NORTH row (site 4,2/0, house #1: the row's east end, its Street Garage just west of it), its own
-   entry 'Reyes Gothic House' (HOUSE_WALKINS), in the row's second livery (buff board-and-batten, cream trim, a slate-green roof, a navy door). Edge 0 faces
+   entry 'Usman House' (HOUSE_WALKINS), in the row's second livery (buff board-and-batten, cream trim, a slate-green roof, a navy door). Edge 0 faces
    away from the camera: the street sees the cottage's back, its front door is on its north face. The household is the one the street deals off the key its
-   door would have ('home 4,2/0 1355': householdOf / residentName): the Reyeses, Parker, a beekeeper, and Sage, who makes stained glass. Not 'Reyes House':
-   the Reyeses of Maritime's 5,0 have that name; these are the other Reyeses, in the Gothic cottage. No dog.
+   door would have ('home 4,2/0 1355': householdOf / residentName): the Usmans, Parker, a beekeeper, and Sage, who makes stained glass. 
+   No dog.
    The row is laid out as Maritime's 6,0 and 7,0 north rows, so the frame is the Fischers' (FSH_IN) with the Nguyens' front (the same kit numbers: its front
    b -130, its door a 230): lab a -765.8..415.8 x b -1227.7..-153.1 (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge;
    b north out to the street). Its way in is the front door, standing open (a hole onto the room, W11), taken in once he is in the doorway (glass < 0: W32).
@@ -46918,9 +46986,9 @@ walkinLife(KWV_IN.name, { keep: [[287, 378, 0, 1462]], looks: [] });
                              fern on its stand, a low bookcase of pointed arches, a basket of wool
    the door's lane (a 1236..1354) clear from the door to the back wall */
 const RGC_WING = { GA1: 420, GB1: 860, GW: 30, GDR: [360, 480], HA0: 640 };
-const RGC_IN = { name: 'Reyes Gothic House Interior', x0: 2920000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -130 - 30/1.3, DOOR: 230, H: 250, LH: 70,
+const RGC_IN = { name: 'Usman House Interior', x0: 2920000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -130 - 30/1.3, DOOR: 230, H: 250, LH: 70,
   DZ: 184, D: 1397 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const RGC_PLAN = walkinDefine({ name: RGC_IN.name, from: 'Reyes Gothic House', x0: RGC_IN.x0, y0: RGC_IN.y0,
+const RGC_PLAN = walkinDefine({ name: RGC_IN.name, from: 'Usman House', x0: RGC_IN.x0, y0: RGC_IN.y0,
   lab: [RGC_IN.A0, RGC_IN.A1, RGC_IN.B0, RGC_IN.B1],
   body: [[50, 410, -480, -130], [-165, -10, -300, -70]],                      // (the cottage, and its garage: each its own clip from the street, walkinBodyClips)
   door: { a: RGC_IN.DOOR, b: -130, half: 46, side: 'n', top: RGC_IN.DZ }, H: RGC_IN.H, LH: RGC_IN.LH, out: 60, glass: -14, late: () => true,
@@ -46928,11 +46996,11 @@ const RGC_PLAN = walkinDefine({ name: RGC_IN.name, from: 'Reyes Gothic House', x
 /* (it hides the cottage and its garage; it displaces what it covers, W31 -- by their kit names, and the walk-in entries the table makes of them; its dim
    to the walls that stand: the house's north wall from its west wall, the garage's north and west walls, nothing over the yard; one knock-down and
    Sage sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Reyes Gothic House', 'Reyes Gothic Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Usman House', 'Usman Garage'], displace: true,
   n0: RGC_WING.HA0, w0: RGC_IN.D, tall: [[-30, RGC_WING.GA1 + RGC_WING.GW, -30, 0], [-30, 0, -30, RGC_WING.GB1 + RGC_WING.GW]],
-  ghosts: ['Gingerbread Victorian', 'Street Garage', 'Elmhurst Foursquare', 'Gambrel Dutch Colonial'].concat(...HOUSE_WALKINS.filter(w => (w.site === '4,2/0' || w.site === '4,2/2') && w.name !== 'Reyes Gothic House').map(w => [w.name, w.garage].filter(Boolean))),
+  ghosts: ['Gingerbread Victorian', 'Street Garage', 'Elmhurst Foursquare', 'Gambrel Dutch Colonial'].concat(...HOUSE_WALKINS.filter(w => (w.site === '4,2/0' || w.site === '4,2/2') && w.name !== 'Usman House').map(w => [w.name, w.garage].filter(Boolean))),
   ban: true, banBy: ['sage', 'parker'], banSay: { who: 'Sage', say: "Oh! Mind the glass. Out you go." } });
-/* ITS PEOPLE: the Reyeses at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Sage at her light table, the cookstove and
+/* ITS PEOPLE: the Usmans at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Sage at her light table, the cookstove and
    the organ; Parker spinning honey in the garage, at the jar rack, the uncapping tank and the bench (a round) */
 const RGC_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(RGC_IN.name, [
@@ -46944,10 +47012,10 @@ walkinStaff(RGC_IN.name, [
 ]);
 walkinLife(RGC_IN.name, { keep: [[1236, 1354, 0, 1397]], looks: [] });
 /* -- slot wih-ferris-taylor-6-2-2-0 -- */
-/* ==================== THE HADDADS' GEORGIAN, WALK-IN (wih-ferris-taylor-6-2-2-0, by the house recipe; the room: the LIB entry 'Haddad Georgian House Interior') ====================
+/* ==================== THE THORNES' GEORGIAN, WALK-IN (wih-ferris-taylor-6-2-2-0, by the house recipe; the room: the LIB entry 'Thorne House Interior') ====================
    Beacon Hill Georgian on Ferris Taylor's block 6,2 (site 6,2/2: alone in its row, its Street Double Garage just west of it -- laid out as the
-   Haddads' cottage on Maritime's 6,0/2 and the Romeros' 4,0/2, the same unit and the same frame), its own entry 'Haddad Georgian House'
-   (HOUSE_WALKINS; the street deals this home to another branch of the Haddads, so the house is named apart from 6,0's Haddad House, and kept
+   Haddads' cottage on Maritime's 6,0/2 and the Romeros' 4,0/2, the same unit and the same frame), its own entry 'Thorne House'
+   (HOUSE_WALKINS; the street deals this home to the Thornes, HOUSE_FAMILY, and it is kept
    unlike it: no piano, no easel, no surfboards) -- Morgan, Casey and Blair at home (householdOf / residentName of its door, 'home 6,2/2 526';
    Emery out; no pet). Its lab is its unit's frame (landmarkLabWorld's house branch: a along the lot, mirrored, x1.3 to the world, a east; b out
    to the street, its front b -120, the brick mass a 60..750 x b -480..-120, the portico in front of it, its door a 405, its garage lab a
@@ -46971,19 +47039,19 @@ walkinLife(RGC_IN.name, { keep: [[1236, 1354, 0, 1397]], looks: [] });
                              marble floor down the hall from the door
    the door's lane (a 1016..1124) clear from the door to the back wall */
 const HDG_WING = { GA1: 480, GB0: 360, GW: 30, GDR: [720, 840], HA0: 600, westTall: 360, front: 120*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the house's lab b -120 to 0 and the wall)
-const HDG_IN = { name: 'Haddad Georgian House Interior', x0: 2940000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -120 - 30/1.3, DOOR: 405, H: 250, LH: 84 };   // (LH: the front wall cut at 84, so the Georgian's sashes show at their real sill, 70: H4)
-const HDG_PLAN = walkinDefine({ name: HDG_IN.name, from: 'Haddad Georgian House', x0: HDG_IN.x0, y0: HDG_IN.y0,
+const HDG_IN = { name: 'Thorne House Interior', x0: 2940000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -120 - 30/1.3, DOOR: 405, H: 250, LH: 84 };   // (LH: the front wall cut at 84, so the Georgian's sashes show at their real sill, 70: H4)
+const HDG_PLAN = walkinDefine({ name: HDG_IN.name, from: 'Thorne House', x0: HDG_IN.x0, y0: HDG_IN.y0,
   lab: [HDG_IN.A0, HDG_IN.A1, HDG_IN.B0, HDG_IN.B1],
   body: [[60, 750, -480, -120], [-293.1, -13.1, -300, -70]],                  // (the Georgian, and its garage)
   door: { a: HDG_IN.DOOR, b: -120, half: 46 }, H: HDG_IN.H, LH: HDG_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[HDG_IN.DOOR - 35.4, -120], [HDG_IN.DOOR + 35.4, -120]], z: [0, 94] }] });
 /* (it hides the Georgian and its garage; it displaces what it covers -- the north row's Hollyhock Storybook and Elmhurst Foursquare and their
    garages, by their own names or the walk-in entries the table makes of them (ghostListed) -- W31; one knock-down and Morgan sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Haddad Georgian House', 'Haddad Georgian Garage'], displace: true, ...houseWingDim(HDG_WING), houseWing: HDG_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Thorne House', 'Thorne Garage'], displace: true, ...houseWingDim(HDG_WING), houseWing: HDG_WING,
   ghosts: ['Hollyhock Storybook', 'Elmhurst Foursquare', 'Street Garage']
     .concat(...HOUSE_WALKINS.filter(w => w.site === '6,2/0').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['morgan', 'casey', 'blair'], banSay: { who: 'Morgan', say: "Mind the silver! Out you go." } });
-/* ITS PEOPLE: the Haddads at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Morgan at the range, the work table
+/* ITS PEOPLE: the Thornes at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Morgan at the range, the work table
    and the pantry; Casey at the partner's desk and by the tea table; Blair, who keeps the bees, at the extractor and the bench in the garage and
    at the desk in the house (Morgan and Blair go the rounds of their stations: life 'patrol', the walk-in kit's) */
 const HDG_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47073,7 +47141,7 @@ walkinLife(MOR_IN.name, { keep: [[170, 274, 0, 1449]], looks: [] });
    The row is laid out as Maritime 2,1's (the same block size, the same units at the same starts), so the frame is the Castillos' (CST_IN) with the
    Foursquare's front: lab a -765.8..415.8 x b -1227.7..-183 (a along the lot x1.3 to the world, a east; b out to the street), its door a 230 b -160.
    Its way in is the front door, standing open (a hole onto the room, W11), taken in once he is in the doorway (glass < 0: W32). Open all hours: a
-   home (late). The Oseis' Foursquare (4,2/2) is the same house kept by other people: theirs is oak, sage and billiards, a barber chair and a gym;
+   home (late). The Kenyattas' Foursquare (4,2/2) is the same house kept by other people: theirs is oak, sage and billiards, a barber chair and a gym;
    this one is a Mexican-American family's -- saltillo tile, warm plaster, talavera, painted chairs, a piano, an easel, a luthier's shop.
    A FRONT ON THE FAR SIDE (as the Castillos'): the door is in the room's tall NORTH wall, the garage's big door whole in its own tall north wall;
    the near walls (the garage's back and east, the house's west, the hall, the room's south and east) are the low ones. The garage wing the kit's
@@ -47126,17 +47194,16 @@ walkinStaff(ALV_IN.name, [
 ]);
 walkinLife(ALV_IN.name, { keep: [[1236, 1354, 0, 1358]], looks: [] });
 /* -- slot wih-ferris-taylor-7-2-2-0 -- */
-/* ==================== THE HADDADS' QUEEN ANNE, WALK-IN (wih-ferris-taylor-7-2-2-0, by the house recipe; the room: the LIB entry 'Haddad Queen Anne House Interior') ====================
+/* ==================== THE ODUYAS' QUEEN ANNE, WALK-IN (wih-ferris-taylor-7-2-2-0, by the house recipe; the room: the LIB entry 'Oduya House Interior') ====================
    Rosewood Queen Anne on Ferris Taylor's block 7,2 (site 7,2/2: the east house of its pair, its Street Garage just west of it, then the Gingerbread
-   Victorian's garage and the Victorian -- the same block size, row and unit as the Oseis' Foursquare on 4,2/2, so the same frame), its own entry
-   'Haddad Queen Anne House' (HOUSE_WALKINS: householdOf deals it the Haddads, and 'Haddad House' is already Maritime 6,0's summer cottage, so this
-   one goes by its style; its people and rooms are nothing like the cottage's -- no piano, no easel, no surfboards, no ping-pong) -- three women
-   of a Lebanese-American family (householdOf / residentName of its door, 'home 7,2/2 250'): Jesse Haddad, who mends clocks, her mother Sage, who
+   Victorian's garage and the Victorian -- the same block size, row and unit as the Kenyattas' Foursquare on 4,2/2, so the same frame), its own entry
+   'Oduya House' (HOUSE_WALKINS: householdOf deals it the Oduyas; its people and rooms are nothing like the cottage's -- no piano, no easel, no surfboards, no ping-pong) -- three women
+   of a Lebanese-American family (householdOf / residentName of its door, 'home 7,2/2 250'): Jesse Oduya, who mends clocks, her mother Sage, who
    keeps the grapevine and plays tawla, and Drew, a punk, who screen-prints shirts in the garage and skates the ramp in the yard; in the livery the
    street deals it there (teal clapboard, a red door, a peach fish-scale gable).
    Its lab is its unit's frame (a along the lot, mirrored, x1.3 to the world, a east; b out to the street): the main mass a 30..400 x b -500..-110,
    its door a 270 b -110 under the spindle porch; the cross-gabled wing (a 40..210 to b -70) and the turret (at a 380) stand out past the door's line
-   and are the street's (the room's front is the door's wall, as the Kowalskis' Victorian's bay), its garage lab a -165..-10 x b -300..-70. Its
+   and are the street's (the room's front is the door's wall, as the Stavroses' Victorian's bay), its garage lab a -165..-10 x b -300..-70. Its
    way in: the front door, standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0: W32); open all hours (late).
    BIGGER INSIDE THAN OUT (W31, H2): to the block's edge on the east (its east wall's outer face on the block line) and the north (60 in from it),
    west along its row over the two garages and the Victorian's east end: lab a -562..436 x b -1228..-133 -- 1297 x 1423 in the world, over the
@@ -47156,8 +47223,8 @@ walkinLife(ALV_IN.name, { keep: [[1236, 1354, 0, 1358]], looks: [] });
                              street, a curio cabinet of brass coffee pots, a carved armchair, a palm
    the door's lane (a 1020..1145) clear from the door to the back wall */
 const HQA_WING = { GA1: 420, GB0: 360, GW: 30, GDR: [720, 840], HA0: 540, westTall: 360, front: 110*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the house's lab b -110 to 0 and the wall)
-const HQA_IN = { name: 'Haddad Queen Anne House Interior', x0: 3000000, y0: 400000, A0: -562, A1: 436, B0: -1228, B1: -110 - 30/1.3, DOOR: 270, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the wing's sash shows at its real sill, 66: H4)
-const HQA_PLAN = walkinDefine({ name: HQA_IN.name, from: 'Haddad Queen Anne House', x0: HQA_IN.x0, y0: HQA_IN.y0,
+const HQA_IN = { name: 'Oduya House Interior', x0: 3000000, y0: 400000, A0: -562, A1: 436, B0: -1228, B1: -110 - 30/1.3, DOOR: 270, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the wing's sash shows at its real sill, 66: H4)
+const HQA_PLAN = walkinDefine({ name: HQA_IN.name, from: 'Oduya House', x0: HQA_IN.x0, y0: HQA_IN.y0,
   lab: [HQA_IN.A0, HQA_IN.A1, HQA_IN.B0, HQA_IN.B1],
   body: [[30, 400, -500, -110], [-165, -10, -300, -70]],                     // (the Queen Anne's mass, and its garage: one clip each from the street)
   door: { a: HQA_IN.DOOR, b: -110, half: 46 }, H: HQA_IN.H, LH: HQA_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47165,11 +47232,11 @@ const HQA_PLAN = walkinDefine({ name: HQA_IN.name, from: 'Haddad Queen Anne Hous
 /* (it hides the Queen Anne and its garage; it displaces what it covers -- the Gingerbread Victorian beside it and the garages, the north row's
    Oakpark Prairie and its Street Double Garage, and any of them with a walk-in entry of its own by its HOUSE_WALKINS name -- W31; one knock-down and
    Jesse sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Haddad Queen Anne House', 'Haddad Queen Anne Garage'], displace: true, ...houseWingDim(HQA_WING), houseWing: HQA_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Oduya House', 'Oduya Garage'], displace: true, ...houseWingDim(HQA_WING), houseWing: HQA_WING,
   ghosts: ['Gingerbread Victorian', 'Street Garage', 'Oakpark Prairie', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '7,2/2' || w.site === '7,2/0') && w.name !== 'Haddad Queen Anne House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '7,2/2' || w.site === '7,2/0') && w.name !== 'Oduya House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['jesse', 'sage', 'drew'], banSay: { who: 'Jesse', say: "Mind the clocks! Out you go." } });
-/* ITS PEOPLE: the Haddads at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Jesse at the range, her clock bench
+/* ITS PEOPLE: the Oduyas at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Jesse at the range, her clock bench
    and the sofa; Sage at the dining table rolling grape leaves, under her arbour and at the tawla board; Drew at the print carousel, the ramp and
    his bed */
 const HQA_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47186,13 +47253,13 @@ walkinStaff(HQA_IN.name, [
 ]);
 walkinLife(HQA_IN.name, { keep: [[1020, 1145, 0, 1423]], looks: [] });
 /* -- slot wih-ferris-taylor-7-2-2-1 -- */
-/* ==================== THE FISCHERS' GINGERBREAD VICTORIAN, WALK-IN (wih-ferris-taylor-7-2-2-1, by the house recipe; the room: the LIB entry 'Fischer Gingerbread House Interior') ====================
+/* ==================== THE NDIAYES' GINGERBREAD VICTORIAN, WALK-IN (wih-ferris-taylor-7-2-2-1, by the house recipe; the room: the LIB entry 'Ndiaye House Interior') ====================
    Gingerbread Victorian on Ferris Taylor's block 7,2 (site 7,2/2, house #1: the row's west end, its Street Garage just east of it, then the Rosewood
-   Queen Anne's garage and the Queen Anne), its own entry 'Fischer Gingerbread House' (HOUSE_WALKINS: the street deals this home to Fischers, and
-   Maritime 6,0's cape is already 'Fischer House', so this one carries its style in its name) -- Charlie and Ari Fischer and their dog (householdOf /
+   Queen Anne's garage and the Queen Anne), its own entry 'Ndiaye House' (HOUSE_WALKINS: the street deals this home to the
+   Ndiayes, HOUSE_FAMILY) -- Charlie and Ari Ndiaye and their dog (householdOf /
    residentName of its door, 'home 7,2/2 1264'). WHO THEY ARE: a musician and a glass artist in a sage painted lady -- Charlie plays the pedal harp in
    the front room, Ari makes stained glass in the garage (the light table, the glass rack, the kiln) and their panels hang all through the house.
-   So inside (and unlike the Kowalskis' Victorian on 4,2: no fireplace, no settee, no clock or canary): peacock-teal paper over a dark walnut
+   So inside (and unlike the Stavroses' Victorian on 4,2: no fireplace, no settee, no clock or canary): peacock-teal paper over a dark walnut
    wainscot, encaustic tiles down the hall, a gilt pedal HARP, a velvet CHAISE LONGUE, a TIFFANY LAMP, an etagere of curios, a carved FOUR-POSTER under
    its canopy, a cheval glass, an oak ICEBOX and a HOOSIER cabinet, a forest-green kitchen run with a red enamel range.
    Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored; b south out to the street, its front b -80,
@@ -47213,14 +47280,14 @@ walkinLife(HQA_IN.name, { keep: [[1020, 1145, 0, 1423]], looks: [] });
      the rest                 THE YARD, open: hydrangeas behind the garage, a gazing ball and two iron urns down the strip between, stepping
                               stones behind the house
    the door's lane (a 280..385) clear from the door to the back wall */
-const FGV_IN = { name: 'Fischer Gingerbread House Interior', x0: 3020000, y0: 400000, A0: 44.2, A1: 810, B0: -1227.7, B1: -80 - 30/1.3, DOOR: 300, H: 250, LH: 78,
+const FGV_IN = { name: 'Ndiaye House Interior', x0: 3020000, y0: 400000, A0: 44.2, A1: 810, B0: -1227.7, B1: -80 - 30/1.3, DOOR: 300, H: 250, LH: 78,
   dog: 1770411501 };   // (LH: the front wall cut at 78, so the bay's sash shows at its real sill, 58.5: H4; dog: the household's own, householdOf)
 const FGV_W = (FGV_IN.A1 - FGV_IN.A0)*1.3, FGV_D = (FGV_IN.B1 - FGV_IN.B0)*1.3;   // (996 x 1462)
 /* (THE WING, MIRRORED as the Vargas': the house a 0..HE0 (its east wall HE0..HE1), its back wall b HB0 - GW..HB0; the garage a GA0..W (its west
    wall GA0 - GW..GA0), b GB0..D; the side doors b GDR. GA0 / GA1 and front for houseWalkinFrontQueue: the drive the garage's full width, the lot
    on to the pavement past the house's front) */
 const FGV_WING = { GA0: 690, GA1: FGV_W, GB0: 720, GW: 30, GDR: [1080, 1200], HE0: 540, HE1: 570, HB0: 330, front: 80*1.3 + 30 };
-const FGV_PLAN = walkinDefine({ name: FGV_IN.name, from: 'Fischer Gingerbread House', x0: FGV_IN.x0, y0: FGV_IN.y0,
+const FGV_PLAN = walkinDefine({ name: FGV_IN.name, from: 'Ndiaye House', x0: FGV_IN.x0, y0: FGV_IN.y0,
   lab: [FGV_IN.A0, FGV_IN.A1, FGV_IN.B0, FGV_IN.B1],
   body: [[60, 400, -520, -80], [470, 625, -300, -70]],                      // (the Victorian, and its garage: each its own clip from the street)
   door: { a: FGV_IN.DOOR, b: -80, half: 46 }, H: FGV_IN.H, LH: FGV_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47229,13 +47296,13 @@ const FGV_PLAN = walkinDefine({ name: FGV_IN.name, from: 'Fischer Gingerbread Ho
    garage and the Queen Anne's edge, whatever their own entries are called by now (a neighbour with a walk-in of its own by its HOUSE_WALKINS
    name) -- W31; the far walls that stand: the house's back wall and the garage's, full height, no north wall over the yard (n0 past the room);
    one knock-down and Ari sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Fischer Gingerbread House', 'Fischer Gingerbread Garage'], displace: true, houseWing: FGV_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Ndiaye House', 'Ndiaye Garage'], displace: true, houseWing: FGV_WING,
   n0: FGV_W + 31, w0: FGV_WING.HB0 - FGV_WING.GW,
   tall: [[-30, FGV_WING.HE1, FGV_WING.HB0 - FGV_WING.GW, FGV_WING.HB0], [FGV_WING.GA0 - FGV_WING.GW, FGV_W + 30, FGV_WING.GB0 - FGV_WING.GW, FGV_WING.GB0]],
   ghosts: ['Oakpark Prairie', 'Street Double Garage', 'Street Garage', 'Rosewood Queen Anne']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '7,2/2' || w.site === '7,2/0') && w.name !== 'Fischer Gingerbread House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '7,2/2' || w.site === '7,2/0') && w.name !== 'Ndiaye House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['ari', 'charlie'], banSay: { who: 'Ari', say: "Mind the glass! Out you go." } });
-/* ITS PEOPLE: the Fischers at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Charlie at the harp, the range and
+/* ITS PEOPLE: the Ndiayes at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Charlie at the harp, the range and
    the dresser; Ari in the garage at the light table, the glass rack and the kiln (each keeps to one building) */
 const FGV_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(FGV_IN.name, [
@@ -47246,13 +47313,13 @@ walkinStaff(FGV_IN.name, [
 ]);
 walkinLife(FGV_IN.name, { keep: [[280, 385, 330, 1462], [378, 570, 1080, 1200]], looks: [] });
 /* -- slot wih-ferris-taylor-7-2-0-0 -- */
-/* ==================== THE FISCHERS' PRAIRIE HOUSE, WALK-IN (wih-ferris-taylor-7-2-0-0, by the house recipe; the room: the LIB entry 'Fischer Prairie House Interior') ====================
+/* ==================== THE ALBESCUS' PRAIRIE HOUSE, WALK-IN (wih-ferris-taylor-7-2-0-0, by the house recipe; the room: the LIB entry 'Albescu House Interior') ====================
    Oakpark Prairie on Ferris Taylor's block 7,2, the NORTH row (site 7,2/0, house #0: alone in its row, at the block's west corner, its Street Double Garage
-   just east of it), its own entry 'Fischer Prairie House' (HOUSE_WALKINS), in the livery the street deals it (its third: cream walls, oxblood timber bands,
+   just east of it), its own entry 'Albescu House' (HOUSE_WALKINS), in the livery the street deals it (its third: cream walls, oxblood timber bands,
    a slate roof). Edge 0 faces away from the camera: the street sees the house's back, its front door is on its north face. The household is the one the
-   street deals off the key its door would have ('home 7,2/0 527': householdOf / residentName): the Fischers -- Morgan (the grandfather, a letterpress
-   printer), Blair (the grandmother, a cellist), Casey and Toni (who prints her band's gig posters on Morgan's press). Not 'Fischer House': the Fischers of
-   Maritime's 6,0 have that name; these are the other Fischers, in the Prairie house. No dog.
+   street deals off the key its door would have ('home 7,2/0 527': householdOf / residentName): the Albescus -- Morgan (the grandfather, a letterpress
+   printer), Blair (the grandmother, a cellist), Casey and Toni (who prints her band's gig posters on Morgan's press). 
+   No dog.
    Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street): the
    house a 50..760 x b -470..-120, its door a 405 on b -120; its garage a 822.7..1102.7 x b -300..-70 (EAST of the house). Laid out as the Kowalskis'
    Victorian (KWV_IN: north front, garage east). Its way in: the front door, standing open (a hole onto the room, W11), taken in once he is in the
@@ -47277,9 +47344,9 @@ walkinLife(FGV_IN.name, { keep: [[280, 385, 330, 1462], [378, 570, 1080, 1200]],
      the rest                THE YARD, open: a prairie garden of coneflowers and tall grass, a sundial, a stone urn, a bench, the bins
    the door's lane (a 423..515) clear from the door to the back wall */
 const FPR_WING = { HE0: 930, HE1: 960, GA0: 1180, GW: 30, GB1: 900, GDR: [380, 500] };
-const FPR_IN = { name: 'Fischer Prairie House Interior', x0: 3040000, y0: 400000, A0: 44.2, A1: 1229.6, B0: -1227.7, B1: -120 - 30/1.3, DOOR: 405, H: 250,
+const FPR_IN = { name: 'Albescu House Interior', x0: 3040000, y0: 400000, A0: 44.2, A1: 1229.6, B0: -1227.7, B1: -120 - 30/1.3, DOOR: 405, H: 250,
   LH: 78, DZ: 184, W: 1541, D: 1410 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const FPR_PLAN = walkinDefine({ name: FPR_IN.name, from: 'Fischer Prairie House', x0: FPR_IN.x0, y0: FPR_IN.y0,
+const FPR_PLAN = walkinDefine({ name: FPR_IN.name, from: 'Albescu House', x0: FPR_IN.x0, y0: FPR_IN.y0,
   lab: [FPR_IN.A0, FPR_IN.A1, FPR_IN.B0, FPR_IN.B1],
   body: [[50, 760, -470, -120], [822.7, 1102.7, -300, -70]],                 // (the house, and its garage: each its own clip from the street)
   door: { a: FPR_IN.DOOR, b: -120, half: 46, side: 'n', top: FPR_IN.DZ }, H: FPR_IN.H, LH: FPR_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47287,12 +47354,12 @@ const FPR_PLAN = walkinDefine({ name: FPR_IN.name, from: 'Fischer Prairie House'
 /* (it hides the house and its garage; it displaces what it covers, W31 -- a neighbour with a walk-in of its own by its HOUSE_WALKINS name; its dim to
    the walls that stand: the north wall over the house and over the garage, the west wall, nothing over the yard; one knock-down and Blair sees him
    out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Fischer Prairie House', 'Fischer Prairie Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Albescu House', 'Albescu Garage'], displace: true,
   n0: FPR_IN.W + 31, tall: [[-30, FPR_WING.HE1, -30, 0], [FPR_WING.GA0 - FPR_WING.GW, FPR_IN.W + 30, -30, 0]],
   ghosts: ['Street Double Garage', 'Street Garage', 'Gingerbread Victorian', 'Rosewood Queen Anne']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '7,2/0' || w.site === '7,2/2') && w.name !== 'Fischer Prairie House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '7,2/0' || w.site === '7,2/2') && w.name !== 'Albescu House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['blair', 'casey', 'morgan', 'toni'], banSay: { who: 'Blair', say: "Not near the cello! Out you go." } });
-/* ITS PEOPLE: the Fischers at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Casey at the range and the island,
+/* ITS PEOPLE: the Albescus at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Casey at the range and the island,
    Blair at her cello and the dining table, Toni at the puzzle, her drums and her bed, Morgan in the garage at the press, the type cabinet and the
    drying line (each keeps to one building: no walk through a wall's side door) */
 const FPR_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47311,7 +47378,7 @@ walkinLife(FPR_IN.name, { keep: [[423, 515, 0, 1410]], looks: [] });
 /* -- slot wih-ferris-taylor-4-3-2-0 -- */
 /* ==================== THE SULLIVANS' AIRPLANE BUNGALOW, WALK-IN (wih-ferris-taylor-4-3-2-0, by the house recipe; the room: the LIB entry 'Sullivan House Interior') ====================
    Pasadena Airplane Bungalow on Ferris Taylor's block 4,3 (site 4,3/2: alone in its row, its Street Double Garage just west of it -- the same
-   unit and frame as the Haddads' Georgian on 6,2/2, so laid out as it is), its own entry 'Sullivan House' (HOUSE_WALKINS) -- Taylor, Lou, Sage and
+   unit and frame as the Thornes' Georgian on 6,2/2, so laid out as it is), its own entry 'Sullivan House' (HOUSE_WALKINS) -- Taylor, Lou, Sage and
    Reese at home (householdOf / residentName of its door, 'home 4,3/2 649'; no pet). Its lab is its unit's frame (landmarkLabWorld's house branch: a
    along the lot, mirrored, x1.3 to the world, a east; b out to the street, its front b -150, the bungalow a 60..750 x b -470..-150, the porch in
    front of it, its door a 310, its garage lab a -293..-13 x b -300..-70). Its way in: the front door, standing open (a hole onto the room: W11),
@@ -47366,16 +47433,16 @@ walkinStaff(SLV_IN.name, [
 ]);
 walkinLife(SLV_IN.name, { keep: [[892, 1000, 0, 1371]], looks: [] });
 /* -- slot wih-ferris-taylor-4-3-0-0 -- */
-/* ==================== THE REYESES' CREOLE COTTAGE, WALK-IN (wih-ferris-taylor-4-3-0-0, by the house recipe; the room: the LIB entry 'Reyes Creole House Interior') ====================
+/* ==================== THE AMARIS' CREOLE COTTAGE, WALK-IN (wih-ferris-taylor-4-3-0-0, by the house recipe; the room: the LIB entry 'Amari House Interior') ====================
    Marigny Creole Cottage on Ferris Taylor's block 4,3, the NORTH row (site 4,3/0, house #0: the row's west end, its Street Garage just east of it, then
-   the pair's other garage and the Bywater Shotgun), its own entry 'Reyes Creole House' (HOUSE_WALKINS: the household is dealt Reyeses, and Maritime's
-   Seabreeze Bungalow and Ferris Taylor 4,2's Gothic cottage are Reyes houses already, so this one carries its style in its name). Edge 0 faces away
+   the pair's other garage and the Bywater Shotgun), its own entry 'Amari House' (HOUSE_WALKINS: the household is dealt Amaris,
+   HOUSE_FAMILY). Edge 0 faces away
    from the camera: the street sees the cottage's back, its front door (under the gallery) on its north face. No street door is dealt on a north edge
    (homeDoorsOf), so the household is dealt here as the street deals one, off the key its door would have ('home 4,3/0 237': householdOf /
-   residentName) -- the Reyeses: Frankie, who cooks (the gumbo is always on), Jordan, who builds carnival costumes and a float head in the garage, and
+   residentName) -- the Amaris: Frankie, who cooks (the gumbo is always on), Jordan, who builds carnival costumes and a float head in the garage, and
    Robin, their teenager, who plays the trumpet; and their dog (Alex out).
    Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street).
-   The row's units are Ferris Taylor 4,2's north row to the inch (the same widths), so the frame is the Kowalskis' Victorian's (KWV_IN), the front
+   The row's units are Ferris Taylor 4,2's north row to the inch (the same widths), so the frame is the Stavroses' Victorian's (KWV_IN), the front
    set back to the cottage's own wall (b -140, its gallery out in front of it to b -60): the mass a 30..430 x b -500..-140, its door a 180, its
    garage lab a 470..625 x b -300..-70, EAST of the house. Its way in: the front door, standing open (a hole onto the room, W11), taken in once he is
    in the doorway (glass < 0: W32); open all hours, a home (late).
@@ -47400,9 +47467,9 @@ walkinLife(SLV_IN.name, { keep: [[892, 1000, 0, 1371]], looks: [] });
                              crawfish boil (the burner and its pot, a table spread with newspaper and two benches), a bistro table, the bins
    the door's lane (a 131..222) clear from the door to the back wall */
 const CRC_WING = { HE0: 560, HE1: 590, GA0: 880, GW: 30, GB1: 900, GDR: [380, 500] };
-const CRC_IN = { name: 'Reyes Creole House Interior', x0: 3080000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -140 - 30/1.3, DOOR: 180, H: 250,
+const CRC_IN = { name: 'Amari House Interior', x0: 3080000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -140 - 30/1.3, DOOR: 180, H: 250,
   LH: 78, DZ: 184, W: 1300, D: 1384, dog: 771014537 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's; dog: the household's, householdOf's seed)
-const CRC_PLAN = walkinDefine({ name: CRC_IN.name, from: 'Reyes Creole House', x0: CRC_IN.x0, y0: CRC_IN.y0,
+const CRC_PLAN = walkinDefine({ name: CRC_IN.name, from: 'Amari House', x0: CRC_IN.x0, y0: CRC_IN.y0,
   lab: [CRC_IN.A0, CRC_IN.A1, CRC_IN.B0, CRC_IN.B1],
   body: [[30, 430, -500, -140], [470, 625, -300, -70]],                       // (the cottage, and its garage: each its own clip from the street)
   door: { a: CRC_IN.DOOR, b: -140, half: 46, side: 'n', top: CRC_IN.DZ }, H: CRC_IN.H, LH: CRC_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47410,12 +47477,12 @@ const CRC_PLAN = walkinDefine({ name: CRC_IN.name, from: 'Reyes Creole House', x
 /* (it hides the cottage and its garage; it displaces what it covers, W31 -- a neighbour with a walk-in of its own by its HOUSE_WALKINS name; its dim
    to the walls that stand: the north wall over the house and over the garage, the west wall, nothing over the yard; one knock-down and Frankie sees
    him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Reyes Creole House', 'Reyes Creole Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Amari House', 'Amari Garage'], displace: true,
   n0: CRC_IN.W + 31, tall: [[-30, CRC_WING.HE1, -30, 0], [CRC_WING.GA0 - CRC_WING.GW, CRC_IN.W + 30, -30, 0]],
   ghosts: ['Bywater Shotgun', 'Street Garage', 'Pasadena Airplane Bungalow', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '4,3/0' || w.site === '4,3/2') && w.name !== 'Reyes Creole House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '4,3/0' || w.site === '4,3/2') && w.name !== 'Amari House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['frankie', 'jordan', 'robin'], banSay: { who: 'Frankie', say: "Not near my gumbo! Out you go." } });
-/* ITS PEOPLE: the Reyeses at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Frankie at the range, the baker's rack
+/* ITS PEOPLE: the Amaris at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Frankie at the range, the baker's rack
    and the table; Robin at the music stand, the sofa and the desk; Jordan in the garage at the beading table, the king's head and the capes (each keeps
    to one building: no walk through a wall's side door); the dog lies by the grate */
 const CRC_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47430,13 +47497,13 @@ walkinStaff(CRC_IN.name, [
 ]);
 walkinLife(CRC_IN.name, { keep: [[131, 222, 0, 1384]], looks: [] });
 /* -- slot wih-ferris-taylor-4-3-0-1 -- */
-/* ==================== THE SULLIVANS' SHOTGUN, WALK-IN (wih-ferris-taylor-4-3-0-1, by the house recipe; the room: the LIB entry 'Sullivan Shotgun House Interior') ====================
+/* ==================== THE RAHMANS' SHOTGUN, WALK-IN (wih-ferris-taylor-4-3-0-1, by the house recipe; the room: the LIB entry 'Rahman House Interior') ====================
    Bywater Shotgun on Ferris Taylor's block 4,3, the NORTH row (site 4,3/0, house #1: the row's east end, its Street Garage just west of it), its own entry
-   'Sullivan Shotgun House' (HOUSE_WALKINS), in the row's second livery (teal boards, white trim, a red-orange door and gable). Edge 0 faces away from the camera: its
+   'Rahman House' (HOUSE_WALKINS), in the row's second livery (teal boards, white trim, a red-orange door and gable). Edge 0 faces away from the camera: its
    front door is on its north face. The household is the one the street deals off the key its door would have ('home 4,3/0 1309': householdOf /
-   residentName): the Sullivans -- Taylor, who plays sousaphone in a brass band; Frankie, who builds papier-mache heads for the parade floats in the garage;
-   Alex, who cooks; Rowan. No dog. Not 'Sullivan House': the Sullivans of the south row's Airplane Bungalow (4,3/2) have that name; these go by the shotgun.
-   The row is laid out as 4,2's north row (the same block size and units), so the frame is the Reyeses' Gothic cottage's (RGC_IN) with the shotgun's front
+   residentName): the Rahmans -- Taylor, who plays sousaphone in a brass band; Frankie, who builds papier-mache heads for the parade floats in the garage;
+   Alex, who cooks; Rowan. No dog.
+   The row is laid out as 4,2's north row (the same block size and units), so the frame is the Usmans' Gothic cottage's (RGC_IN) with the shotgun's front
    (lab b -120, its door a 195): lab a -765.8..415.8 x b -1227.7..-143.1 (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north
    edge; b north out to the street). Its way in is the front door, standing open (a hole onto the room, W11), taken in once he is in the doorway (glass < 0).
    Open all hours: a home (late).
@@ -47457,9 +47524,9 @@ walkinLife(CRC_IN.name, { keep: [[131, 222, 0, 1384]], looks: [] });
      a 970..1536             THE SHOTGUN: b 0..340 the parlour, b 354..700 the music room, b 714..1040 the bedroom, b 1054..1410 the kitchen
    the door's lane (a 1190..1310) clear from the door to the back wall */
 const BWS_WING = { GA1: 480, GB1: 860, GW: 30, GDR: [420, 540], HA0: 940, PB: [[340, 354], [700, 714], [1040, 1054]], PG: [1180, 1320] };
-const BWS_IN = { name: 'Sullivan Shotgun House Interior', x0: 3100000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -120 - 30/1.3, DOOR: 195, H: 250, LH: 70,
+const BWS_IN = { name: 'Rahman House Interior', x0: 3100000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -120 - 30/1.3, DOOR: 195, H: 250, LH: 70,
   DZ: 184, D: 1410 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const BWS_PLAN = walkinDefine({ name: BWS_IN.name, from: 'Sullivan Shotgun House', x0: BWS_IN.x0, y0: BWS_IN.y0,
+const BWS_PLAN = walkinDefine({ name: BWS_IN.name, from: 'Rahman House', x0: BWS_IN.x0, y0: BWS_IN.y0,
   lab: [BWS_IN.A0, BWS_IN.A1, BWS_IN.B0, BWS_IN.B1],
   body: [[150, 310, -520, -120], [-165, -10, -300, -70]],                     // (the shotgun, and its garage: each its own clip from the street, walkinBodyClips)
   door: { a: BWS_IN.DOOR, b: -120, half: 46, side: 'n', top: BWS_IN.DZ }, H: BWS_IN.H, LH: BWS_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47467,11 +47534,11 @@ const BWS_PLAN = walkinDefine({ name: BWS_IN.name, from: 'Sullivan Shotgun House
 /* (it hides the shotgun and its garage; it displaces what it covers, W31 -- by their kit names, and the walk-in entries the table makes of them; its dim
    to the walls that stand: the house's north wall from its west wall, the garage's north and west walls, nothing over the yard; one knock-down and
    Alex sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Sullivan Shotgun House', 'Sullivan Shotgun Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Rahman House', 'Rahman Garage'], displace: true,
   n0: BWS_WING.HA0, w0: BWS_IN.D, tall: [[-30, BWS_WING.GA1 + BWS_WING.GW, -30, 0], [-30, 0, -30, BWS_WING.GB1 + BWS_WING.GW]],
-  ghosts: ['Marigny Creole Cottage', 'Street Garage', 'Pasadena Airplane Bungalow', 'Street Double Garage'].concat(...HOUSE_WALKINS.filter(w => (w.site === '4,3/0' || w.site === '4,3/2') && w.name !== 'Sullivan Shotgun House').map(w => [w.name, w.garage].filter(Boolean))),
+  ghosts: ['Marigny Creole Cottage', 'Street Garage', 'Pasadena Airplane Bungalow', 'Street Double Garage'].concat(...HOUSE_WALKINS.filter(w => (w.site === '4,3/0' || w.site === '4,3/2') && w.name !== 'Rahman House').map(w => [w.name, w.garage].filter(Boolean))),
   ban: true, banBy: ['alex', 'taylor'], banSay: { who: 'Alex', say: "Whoa, cher! Out the front with you." } });
-/* ITS PEOPLE: the Sullivans at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Alex at the stove and the kitchen table;
+/* ITS PEOPLE: the Rahmans at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Alex at the stove and the kitchen table;
    Taylor at his sousaphone, the dining table and the parlour; Frankie at the king's head, the paste bench and the boil; Rowan in the parlour and the bedroom */
 const BWS_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(BWS_IN.name, [
@@ -47487,10 +47554,10 @@ walkinStaff(BWS_IN.name, [
 ]);
 walkinLife(BWS_IN.name, { keep: [[1190, 1310, 0, 1410]], looks: [] });
 /* -- slot wih-ferris-taylor-5-3-2-0 -- */
-/* ==================== THE OSEIS' GREEK REVIVAL, WALK-IN (wih-ferris-taylor-5-3-2-0, by the house recipe; the room: the LIB entry 'Osei Revival House Interior') ====================
+/* ==================== THE BYRNES' GREEK REVIVAL, WALK-IN (wih-ferris-taylor-5-3-2-0, by the house recipe; the room: the LIB entry 'Byrne House Interior') ====================
    Magnolia Greek Revival on Ferris Taylor's block 5,3 (site 5,3/2: alone in its row, its Street Double Garage just west of it -- laid out as the
-   Haddads' Georgian on 6,2/2, the same unit and the same frame), its own entry 'Osei Revival House' (HOUSE_WALKINS; the street deals this home
-   to another branch of the Oseis, so the house goes by its style, apart from Maritime's Osei House and Osei Shingle House and 4,2's Osei
+   Thornes' Georgian on 6,2/2, the same unit and the same frame), its own entry 'Byrne House' (HOUSE_WALKINS; the street deals this home
+   to the Byrnes, HOUSE_FAMILY; furnished unlike Maritime's Osei House and Leong House and 4,2's Kenyatta
    Foursquare, and is kept unlike them: no pots, no kiln, no china cabinet, no barber's chair) -- Avery, Jamie, Dana and Robin at home
    (householdOf / residentName of its door, 'home 5,3/2 526'; Sam out; no pet). Its lab is its unit's frame (a along the lot, mirrored, x1.3 to
    the world, a east; b out to the street, its front b -170, the white mass a 60..750 x b -490..-170, the temple portico in front of it, its door
@@ -47516,19 +47583,19 @@ walkinLife(BWS_IN.name, { keep: [[1190, 1310, 0, 1410]], looks: [] });
                              runner down the hall from the door
    the door's lane (a 1016..1124) clear from the door to the back wall */
 const ORV_WING = { GA1: 480, GB0: 360, GW: 30, GDR: [720, 840], HA0: 600, westTall: 360, front: 170*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the house's lab b -170 to 0 and the wall)
-const ORV_IN = { name: 'Osei Revival House Interior', x0: 3120000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -170 - 30/1.3, DOOR: 405, H: 250, LH: 84 };   // (LH: the front wall cut at 84, so the Greek Revival's sashes show at their real sill, 70: H4)
-const ORV_PLAN = walkinDefine({ name: ORV_IN.name, from: 'Osei Revival House', x0: ORV_IN.x0, y0: ORV_IN.y0,
+const ORV_IN = { name: 'Byrne House Interior', x0: 3120000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -170 - 30/1.3, DOOR: 405, H: 250, LH: 84 };   // (LH: the front wall cut at 84, so the Greek Revival's sashes show at their real sill, 70: H4)
+const ORV_PLAN = walkinDefine({ name: ORV_IN.name, from: 'Byrne House', x0: ORV_IN.x0, y0: ORV_IN.y0,
   lab: [ORV_IN.A0, ORV_IN.A1, ORV_IN.B0, ORV_IN.B1],
   body: [[60, 750, -490, -170], [-293.1, -13.1, -300, -70]],                  // (the Greek Revival, and its garage)
   door: { a: ORV_IN.DOOR, b: -170, half: 46 }, H: ORV_IN.H, LH: ORV_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[ORV_IN.DOOR - 35.4, -170], [ORV_IN.DOOR + 35.4, -170]], z: [0, 94] }] });
 /* (it hides the Greek Revival and its garage; it displaces what it covers -- the north row's Gambrel Dutch Colonial and Rosewood Queen Anne and
    their garages, by their own names or the walk-in entries the table makes of them (ghostListed) -- W31; one knock-down and Avery sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Osei Revival House', 'Osei Revival Garage'], displace: true, ...houseWingDim(ORV_WING), houseWing: ORV_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Byrne House', 'Byrne Garage'], displace: true, ...houseWingDim(ORV_WING), houseWing: ORV_WING,
   ghosts: ['Gambrel Dutch Colonial', 'Rosewood Queen Anne', 'Street Garage']
     .concat(...HOUSE_WALKINS.filter(w => w.site === '5,3/0').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['avery', 'jamie', 'dana', 'robin'], banSay: { who: 'Avery', say: "Not on my heart pine. Out." } });
-/* ITS PEOPLE: the Oseis at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Avery at the range, the island and the
+/* ITS PEOPLE: the Byrnes at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Avery at the range, the island and the
    breakfast table; Jamie, who prints, at the press and the composing bench in the garage and out by the tomatoes (both go the rounds of their
    stations: life 'patrol', the walk-in kit's); Dana at the cello and the music cabinet; Robin by the doll's house and on the sofa at the TV */
 const ORV_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47546,16 +47613,16 @@ walkinStaff(ORV_IN.name, [
 ]);
 walkinLife(ORV_IN.name, { keep: [[1016, 1124, 0, 1345]], looks: [] });
 /* -- slot wih-ferris-taylor-5-3-0-0 -- */
-/* ==================== THE CASTILLOS' GAMBREL, WALK-IN (wih-ferris-taylor-5-3-0-0, by the house recipe; the room: the LIB entry 'Castillo Gambrel House Interior') ====================
+/* ==================== THE WEISSES' GAMBREL, WALK-IN (wih-ferris-taylor-5-3-0-0, by the house recipe; the room: the LIB entry 'Weiss House Interior') ====================
    Gambrel Dutch Colonial on Ferris Taylor's block 5,3, the NORTH row (site 5,3/0, house #0: the row's west end, its Street Garage just east of it, then
-   the pair's other garage and the Rosewood Queen Anne), its own entry 'Castillo Gambrel House' (HOUSE_WALKINS), in the livery the street deals it (its
+   the pair's other garage and the Rosewood Queen Anne), its own entry 'Weiss House' (HOUSE_WALKINS), in the livery the street deals it (its
    second: blue-grey clapboard, white trim, the red door). Edge 0 faces away from the camera: the street sees the gambrel's back, its front door is on its
-   north face. The household is the one the street deals off the key its door would have ('home 5,3/0 302': householdOf / residentName): the Castillos --
+   north face. The household is the one the street deals off the key its door would have ('home 5,3/0 302': householdOf / residentName): the Weisses --
    Riley (who cooks), Remy (who brews beer in the garage), Ari (a punk, on the electric guitar) and Drew (a teen: foosball, the console, a skateboard). Not
-   'Castillo House': the Castillos of Maritime's 2,1/0 have that name; these are the other Castillos, in the gambrel. No dog.
+   No dog.
    Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street): the
    house a 40..420 x b -500..-110, its door a 230 on b -110, its two front windows a 80..140 and 320..380; its garage a 470..625 x b -300..-70 (EAST of the
-   house). The row is Ferris Taylor 4,2/0's to the inch, so the frame is the Kowalskis' Victorian's (KWV_IN: north front, garage east). Its way in: the
+   house). The row is Ferris Taylor 4,2/0's to the inch, so the frame is the Stavroses' Victorian's (KWV_IN: north front, garage east). Its way in: the
    front door, standing open (a hole onto the room, W11), taken in once he is in the doorway (glass < 0: W32); open all hours, a home (late).
    A FRONT ON THE FAR SIDE AND THE GARAGE EAST: the door is in the room's tall NORTH wall, which stands only over the house (a -30..HE1) and over the
    garage (a GA0 - GW..W + 30, its roll-up whole in it: a far wall's); none over the yard between. The house on the west, the garage on the east, SIDE BY
@@ -47577,9 +47644,9 @@ walkinLife(ORV_IN.name, { keep: [[1016, 1124, 0, 1345]], looks: [] });
                              compost bin, a rain barrel, the bins
    the door's lane (a 195..288) clear from the door to the back wall */
 const CGB_WING = { HE0: 620, HE1: 650, GA0: 900, GW: 30, GB1: 900, GDR: [380, 500] };
-const CGB_IN = { name: 'Castillo Gambrel House Interior', x0: 3140000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -110 - 30/1.3, DOOR: 230, H: 250,
+const CGB_IN = { name: 'Weiss House Interior', x0: 3140000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -110 - 30/1.3, DOOR: 230, H: 250,
   LH: 78, DZ: 184, W: 1300, D: 1423 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const CGB_PLAN = walkinDefine({ name: CGB_IN.name, from: 'Castillo Gambrel House', x0: CGB_IN.x0, y0: CGB_IN.y0,
+const CGB_PLAN = walkinDefine({ name: CGB_IN.name, from: 'Weiss House', x0: CGB_IN.x0, y0: CGB_IN.y0,
   lab: [CGB_IN.A0, CGB_IN.A1, CGB_IN.B0, CGB_IN.B1],
   body: [[40, 420, -500, -110], [470, 625, -300, -70]],                       // (the gambrel, and its garage: each its own clip from the street)
   door: { a: CGB_IN.DOOR, b: -110, half: 46, side: 'n', top: CGB_IN.DZ }, H: CGB_IN.H, LH: CGB_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47587,12 +47654,12 @@ const CGB_PLAN = walkinDefine({ name: CGB_IN.name, from: 'Castillo Gambrel House
 /* (it hides the gambrel and its garage; it displaces what it covers, W31 -- a neighbour with a walk-in of its own by its HOUSE_WALKINS name; its dim to
    the walls that stand: the north wall over the house and over the garage, the west wall, nothing over the yard; one knock-down and Riley sees him
    out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Castillo Gambrel House', 'Castillo Gambrel Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Weiss House', 'Weiss Garage'], displace: true,
   n0: CGB_IN.W + 31, tall: [[-30, CGB_WING.HE1, -30, 0], [CGB_WING.GA0 - CGB_WING.GW, CGB_IN.W + 30, -30, 0]],
   ghosts: ['Rosewood Queen Anne', 'Street Garage', 'Magnolia Greek Revival', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '5,3/0' || w.site === '5,3/2') && w.name !== 'Castillo Gambrel House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '5,3/0' || w.site === '5,3/2') && w.name !== 'Weiss House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['riley', 'remy', 'ari', 'drew'], banSay: { who: 'Riley', say: "Not through my kitchen! Out you go." } });
-/* ITS PEOPLE: the Castillos at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Riley at the range, the sink and the
+/* ITS PEOPLE: the Weisses at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Riley at the range, the sink and the
    island, Ari at the guitar, the harvest table and the bed, Drew at the foosball table, his desk and the sofa, Remy in the garage at the brew stand, the
    carboys and the kegerator (each keeps to one building: no walk through a wall's side door) */
 const CGB_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47609,20 +47676,20 @@ walkinStaff(CGB_IN.name, [
 ]);
 walkinLife(CGB_IN.name, { keep: [[195, 288, 0, 1423]], looks: [] });
 /* -- slot wih-ferris-taylor-5-3-0-1 -- */
-/* ==================== THE MARSHES' ROSEWOOD QUEEN ANNE, WALK-IN (wih-ferris-taylor-5-3-0-1, by the house recipe; the room: the LIB entry 'Marsh Rosewood House Interior') ====================
+/* ==================== THE SAITOS' ROSEWOOD QUEEN ANNE, WALK-IN (wih-ferris-taylor-5-3-0-1, by the house recipe; the room: the LIB entry 'Saito House Interior') ====================
    Rosewood Queen Anne on Ferris Taylor's block 5,3, the NORTH row (site 5,3/0, house #1: the row's east end, its Street Garage just west of it, then
-   the Gambrel Dutch Colonial's garage and the Colonial), its own entry 'Marsh Rosewood House' (HOUSE_WALKINS: householdOf deals it the Marshes, and
-   'Marsh House' is already Maritime 2,1's stilt house, so this one goes by its name, Rosewood). Edge 0 faces away from the camera: the street sees
+   the Gambrel Dutch Colonial's garage and the Colonial), its own entry 'Saito House' (HOUSE_WALKINS: householdOf deals it the Saitos,
+   HOUSE_FAMILY). Edge 0 faces away from the camera: the street sees
    the Queen Anne's back, its door, porch, cross wing and turret on its north face. The household is the one the street deals off its door's key
-   ('home 5,3/0 1407': householdOf / residentName): two grown siblings in their grandmother's house -- Sage Marsh, a goth who plays the violin and
-   keeps a Victorian fernery (Wardian cases, fern stands, bell jars of moths), and Jordan Marsh, a sneakerhead whose garage is his sneaker
+   ('home 5,3/0 1407': householdOf / residentName): two grown siblings in their grandmother's house -- Sage Saito, a goth who plays the violin and
+   keeps a Victorian fernery (Wardian cases, fern stands, bell jars of moths), and Jordan Saito, a sneakerhead whose garage is his sneaker
    customising studio (a paint bench of shoes on lasts, an airbrush and its spray booth, a wall of boxes, a photo light box for his sales) -- and
    their black cat. In the livery the street deals it there (plum clapboard, a teal door).
    The row is laid out as 6,2/0's (the same block size, the same units at the same starts), so the frame is the Alvarezes' (ALV_IN) with the Queen
    Anne's front: lab a -765.8..415.8 x b -1227.7..-133 (a along the lot x1.3 to the world, a east; b out to the street), its door a 270 b -110.
    The cross wing and the turret stand out past the door's line and are the street's (the room's front is the door's wall, as the Haddads' Queen
    Anne). Its way in is the front door, standing open (a hole onto the room, W11), taken in once he is in the doorway (glass < 0: W32); open all
-   hours (late). The Haddads' Queen Anne (7,2/2) is the same house kept by other people: theirs is plum damask, clocks and mezze; this one is charcoal
+   hours (late). The Oduyas' Queen Anne (7,2/2) is the same house kept by other people: theirs is plum damask, clocks and mezze; this one is charcoal
    and oxblood, ferns under glass, a violin, a cabinet of curiosities, a tarot table and a sneaker studio.
    A FRONT ON THE FAR SIDE (as the Alvarezes'): the door is in the room's tall NORTH wall, the garage's big door whole in its own tall north wall;
    the near walls (the garage's back and east, the house's west, the hall, the room's south and east) are the low ones. SIDE BY SIDE (H5): the
@@ -47644,9 +47711,9 @@ walkinLife(CGB_IN.name, { keep: [[195, 288, 0, 1423]], looks: [] });
                              bookcase; east of the lane: Sage's iron bed and nightstand, Jordan's platform bed, a dresser, a fern
    the door's lane (a 1288..1406) clear from the door to the back wall */
 const MRQ_WING = { GA1: 420, GB1: 900, GW: 30, GDR: [560, 680], HA0: 640 };
-const MRQ_IN = { name: 'Marsh Rosewood House Interior', x0: 3160000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -110 - 30/1.3, DOOR: 270, H: 250, LH: 70,
+const MRQ_IN = { name: 'Saito House Interior', x0: 3160000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -110 - 30/1.3, DOOR: 270, H: 250, LH: 70,
   DZ: 184, cat: 0xb1ac8 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's; cat: a black one, CAT_COATS[1])
-const MRQ_PLAN = walkinDefine({ name: MRQ_IN.name, from: 'Marsh Rosewood House', x0: MRQ_IN.x0, y0: MRQ_IN.y0,
+const MRQ_PLAN = walkinDefine({ name: MRQ_IN.name, from: 'Saito House', x0: MRQ_IN.x0, y0: MRQ_IN.y0,
   lab: [MRQ_IN.A0, MRQ_IN.A1, MRQ_IN.B0, MRQ_IN.B1],
   body: [[30, 400, -500, -110], [-165, -10, -300, -70]],                     // (the Queen Anne's mass, and its garage: each its own clip from the street, walkinBodyClips)
   door: { a: MRQ_IN.DOOR, b: -110, half: 46, side: 'n', top: MRQ_IN.DZ }, H: MRQ_IN.H, LH: MRQ_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47654,11 +47721,11 @@ const MRQ_PLAN = walkinDefine({ name: MRQ_IN.name, from: 'Marsh Rosewood House',
 /* (it hides the Queen Anne and its garage; it displaces what it covers, W31 -- by their kit names, and the walk-in entries the table makes of them;
    its dim to the walls that stand: the house's north wall from its west wall, the garage's north and west walls, nothing over the yard; one
    knock-down and Sage sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Marsh Rosewood House', 'Marsh Rosewood Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Saito House', 'Saito Garage'], displace: true,
   n0: MRQ_WING.HA0, w0: 1423, tall: [[-30, MRQ_WING.GA1 + MRQ_WING.GW, -30, 0], [-30, 0, -30, MRQ_WING.GB1 + MRQ_WING.GW]],
-  ghosts: ['Gambrel Dutch Colonial', 'Street Garage', 'Magnolia Greek Revival', 'Street Double Garage'].concat(...HOUSE_WALKINS.filter(w => (w.site === '5,3/0' || w.site === '5,3/2') && w.name !== 'Marsh Rosewood House').map(w => [w.name, w.garage].filter(Boolean))),
+  ghosts: ['Gambrel Dutch Colonial', 'Street Garage', 'Magnolia Greek Revival', 'Street Double Garage'].concat(...HOUSE_WALKINS.filter(w => (w.site === '5,3/0' || w.site === '5,3/2') && w.name !== 'Saito House').map(w => [w.name, w.garage].filter(Boolean))),
   ban: true, banBy: ['sage', 'jordan'], banSay: { who: 'Sage', say: "Not the ferns! Out you go." } });
-/* ITS PEOPLE: the Marshes at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Sage at her violin, misting the
+/* ITS PEOPLE: the Saitos at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Sage at her violin, misting the
    Wardian case and at the tarot table; Jordan in his studio at the bench, the light box and the spray booth (each keeps to one building: no walk
    through a wall's side door) */
 const MRQ_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47670,12 +47737,12 @@ walkinStaff(MRQ_IN.name, [
 ]);
 walkinLife(MRQ_IN.name, { keep: [[1288, 1406, 0, 1423]], looks: [] });
 /* -- slot wih-ferris-taylor-6-3-2-0 -- */
-/* ==================== THE CASTILLOS' GOTHIC COTTAGE, WALK-IN (wih-ferris-taylor-6-3-2-0, by the house recipe; the room: the LIB entry 'Castillo Gothic House Interior') ====================
+/* ==================== THE RASMUSSENS' GOTHIC COTTAGE, WALK-IN (wih-ferris-taylor-6-3-2-0, by the house recipe; the room: the LIB entry 'Rasmussen House Interior') ====================
    Wickham Gothic Cottage on Ferris Taylor's block 6,3 (site 6,3/2: the east house of its pair, its Street Garage just west of it, then the Hollyhock
-   Storybook's garage and the Storybook -- the same row and unit as the Oseis' Foursquare on 4,2/2, so the same frame), its own entry 'Castillo Gothic
-   House' (HOUSE_WALKINS; the street deals this home to the Castillos, and 'Castillo House' and 'Castillo Gambrel House' are already theirs elsewhere, so
-   this one goes by its style) -- Jamie, Lou and Robin Castillo (householdOf / residentName of its door, 'home 6,3/2 302'; no pet), in the livery the
-   street deals it there (lilac board-and-batten, cream trim, a green door). Kept unlike the Reyeses' Gothic cottage on 4,2/0 (no cookstove, organ,
+   Storybook's garage and the Storybook -- the same row and unit as the Kenyattas' Foursquare on 4,2/2, so the same frame), its own entry 'Rasmussen
+   House' (HOUSE_WALKINS; the street deals this home to the Rasmussens,
+   HOUSE_FAMILY) -- Jamie, Lou and Robin Rasmussen (householdOf / residentName of its door, 'home 6,3/2 302'; no pet), in the livery the
+   street deals it there (lilac board-and-batten, cream trim, a green door). Kept unlike the Usmans' Gothic cottage on 4,2/0 (no cookstove, organ,
    stained glass or bees): a bookbinder's, a chess player's and fern grower's, an archer's.
    Its lab is its unit's frame (a along the lot, mirrored, x1.3 to the world, a east; b out to the street): the cottage a 50..410 x b -480..-130, its door
    a 230 b -130, its garage lab a -165..-10 x b -300..-70. Its way in: the front door, standing open (a hole onto the room: W11), taken in once he is in
@@ -47697,8 +47764,8 @@ walkinLife(MRQ_IN.name, { keep: [[1288, 1406, 0, 1423]], looks: [] });
                              a tufted ottoman, a tall lamp, a log basket
    the door's lane (a 970..1090) clear from the door to the back wall */
 const CGO_WING = { GA1: 420, GB0: 360, GW: 30, GDR: [720, 840], HA0: 540, westTall: 360, front: 130*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the house's lab b -130 to 0 and the wall)
-const CGO_IN = { name: 'Castillo Gothic House Interior', x0: 3180000, y0: 400000, A0: -562, A1: 436, B0: -1228, B1: -130 - 30/1.3, DOOR: 230, H: 250, LH: 70 };   // (LH: the front wall cut at 70, so the cottage's hooded sashes show at their real sill, 58: H4)
-const CGO_PLAN = walkinDefine({ name: CGO_IN.name, from: 'Castillo Gothic House', x0: CGO_IN.x0, y0: CGO_IN.y0,
+const CGO_IN = { name: 'Rasmussen House Interior', x0: 3180000, y0: 400000, A0: -562, A1: 436, B0: -1228, B1: -130 - 30/1.3, DOOR: 230, H: 250, LH: 70 };   // (LH: the front wall cut at 70, so the cottage's hooded sashes show at their real sill, 58: H4)
+const CGO_PLAN = walkinDefine({ name: CGO_IN.name, from: 'Rasmussen House', x0: CGO_IN.x0, y0: CGO_IN.y0,
   lab: [CGO_IN.A0, CGO_IN.A1, CGO_IN.B0, CGO_IN.B1],
   body: [[50, 410, -480, -130], [-165, -10, -300, -70]],                     // (the cottage, and its garage: one clip each from the street)
   door: { a: CGO_IN.DOOR, b: -130, half: 46 }, H: CGO_IN.H, LH: CGO_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47706,11 +47773,11 @@ const CGO_PLAN = walkinDefine({ name: CGO_IN.name, from: 'Castillo Gothic House'
 /* (it hides the cottage and its garage; it displaces what it covers -- the Hollyhock Storybook beside it and the garages, the north row's Harvest
    Farmhouse and its double garage, by their kit names or the walk-in entries the table makes of them (ghostListed) -- W31; one knock-down and
    Jamie sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Castillo Gothic House', 'Castillo Gothic Garage'], displace: true, ...houseWingDim(CGO_WING), houseWing: CGO_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Rasmussen House', 'Rasmussen Garage'], displace: true, ...houseWingDim(CGO_WING), houseWing: CGO_WING,
   ghosts: ['Hollyhock Storybook', 'Street Garage', 'Harvest Farmhouse', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '6,3/0' || w.site === '6,3/2') && w.name !== 'Castillo Gothic House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '6,3/0' || w.site === '6,3/2') && w.name !== 'Rasmussen House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['jamie', 'lou', 'robin'], banSay: { who: 'Jamie', say: "Not near the press! Out you go." } });
-/* ITS PEOPLE: the Castillos at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Jamie, the bookbinder, at the press,
+/* ITS PEOPLE: the Rasmussens at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Jamie, the bookbinder, at the press,
    the sewing frame and the board shear in the garage; Lou at the range, the Wardian case and the chess table; Robin, the archer, at the butt in the yard,
    the trestle table and the chaise */
 const CGO_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47727,15 +47794,15 @@ walkinStaff(CGO_IN.name, [
 ]);
 walkinLife(CGO_IN.name, { keep: [[970, 1090, 0, 1397]], looks: [] });
 /* -- slot wih-ferris-taylor-6-3-2-1 -- */
-/* ==================== THE SULLIVANS' STORYBOOK COTTAGE, WALK-IN (wih-ferris-taylor-6-3-2-1, by the house recipe; the room: the LIB entry 'Sullivan Storybook House Interior') ====================
+/* ==================== THE MAHONEYS' STORYBOOK COTTAGE, WALK-IN (wih-ferris-taylor-6-3-2-1, by the house recipe; the room: the LIB entry 'Mahoney House Interior') ====================
    Hollyhock Storybook on Ferris Taylor's block 6,3, the SOUTH row (site 6,3/2, house #1: the row's west end, its Street Garage just east of it, then
-   the Wickham Gothic Cottage's garage and the Wickham), its own entry 'Sullivan Storybook House' (HOUSE_WALKINS; the family is the Sullivans as the
-   street deals them, the house named apart from 4,3's Sullivan House and Sullivan Shotgun House) -- the Sullivans' home: Sam, a blacksmith who keeps
-   his forge in the garage, and Reese, who writes and paints storybooks and binds them herself (householdOf / residentName of its door,
+   the Wickham Gothic Cottage's garage and the Wickham), its own entry 'Mahoney House' (HOUSE_WALKINS; the family is the Mahoneys as the
+   street deals them, HOUSE_FAMILY) -- the Mahoneys' home: Rosa Mahoney (Gus's wife: he is at the mall's door), who writes and paints
+   storybooks and binds them herself, and her brother Sam, a blacksmith who keeps his forge in the garage (householdOf / residentName of its door,
    'home 6,3/2 1374'; no pet). It is Rosa's cottage in Gus's anniversary (ANNIV_HOME finds it by the kit entry it is a clone of).
    Its lab is its unit's frame (landmarkLabWorld's house branch: a along the lot, mirrored, x1.3 to the world, a east; b out to the street), the
    storybook's mass a 40..400 x b -480..-120, its entry gable a 140..290 out to b -90, its arched door a 215 in it; its garage's lab a 470..625 x
-   b -300..-70: EAST of the house -- laid out as the Nguyens' cape on Maritime 0,1/2 (the same row units, mirrored). Its way in: the front door,
+   b -300..-70: EAST of the house -- laid out as the Juarezes' cape on Maritime 0,1/2 (the same row units, mirrored). Its way in: the front door,
    standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0: W32); open all hours, a home (late).
    BIGGER INSIDE THAN OUT (W31, H2): to the block's edge, 60 in from its west and north lines, never onto the pavement, east along the row over its
    garage and the Wickham's to the Wickham's lot: lab a 44.2..810 x b -1227.7..-113.1 -- 996 x 1449 in the world, over the north row's Harvest
@@ -47745,7 +47812,7 @@ walkinLife(CGO_IN.name, { keep: [[970, 1090, 0, 1397]], looks: [] });
      a 0..480,   b 300..1449  THE COTTAGE, oak boards (the kitchen red quarry tiles): b 300..620 the kitchen -- a black iron range in the run under
                               a blue-and-white tiled back, a Welsh dresser of willow plates, a scrubbed table and two benches, a flour barrel and a
                               butter churn; a half wall; b 634..900 the bedroom -- a four-poster under a patchwork quilt, a nightstand, a blanket
-                              chest, a painted wardrobe; a half wall; b 914..1180 Reese's studio -- her bookbinding bench and its nipping press
+                              chest, a painted wardrobe; a half wall; b 914..1180 Rosa's studio -- her bookbinding bench and its nipping press
                               down the west wall, a tilted drawing table and its stool, a bookcase of the storybooks she has made; a half wall;
                               b 1194..1449 the front room -- a potbelly stove and a reading chair, the TV on a carved cabinet, a chintz sofa, a
                               trunk for a table
@@ -47755,12 +47822,12 @@ walkinLife(CGO_IN.name, { keep: [[970, 1090, 0, 1397]], looks: [] });
      the rest                 THE YARD, open: an apple tree, a wooden cider press and a basket of apples, a dovecote on its pole, a woodpile down
                               the west edge, raised vegetable beds, a garden bench and a wheelbarrow down the strip between
    the door's lane (a 176..268) clear from the door to the back wall */
-const SST_IN = { name: 'Sullivan Storybook House Interior', x0: 3200000, y0: 400000, A0: 44.2, A1: 810, B0: -1227.7, B1: -90 - 30/1.3, DOOR: 215, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the storybook's casements show at their real sill, 58: H4)
+const SST_IN = { name: 'Mahoney House Interior', x0: 3200000, y0: 400000, A0: 44.2, A1: 810, B0: -1227.7, B1: -90 - 30/1.3, DOOR: 215, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the storybook's casements show at their real sill, 58: H4)
 const SST_W = (SST_IN.A1 - SST_IN.A0)*1.3, SST_D = (SST_IN.B1 - SST_IN.B0)*1.3;   // (996 x 1449)
 /* (THE WING, MIRRORED: the house a 0..HE0 (its east wall HE0..HE1), its back wall b HB0 - GW..HB0; the garage a GA0..W (its west wall GA0 - GW..GA0),
    b GB0..D; the side doors b GDR. GA0 / GA1 and front for houseWalkinFrontQueue: the drive the garage's full width, the lot on to the pavement) */
 const SST_WING = { GA0: 650, GA1: SST_W, GB0: 600, GW: 30, GDR: [780, 900], HE0: 480, HE1: 510, HB0: 300, front: 90*1.3 + 30 };
-const SST_PLAN = walkinDefine({ name: SST_IN.name, from: 'Sullivan Storybook House', x0: SST_IN.x0, y0: SST_IN.y0,
+const SST_PLAN = walkinDefine({ name: SST_IN.name, from: 'Mahoney House', x0: SST_IN.x0, y0: SST_IN.y0,
   lab: [SST_IN.A0, SST_IN.A1, SST_IN.B0, SST_IN.B1],
   body: [[40, 400, -480, -120], [140, 290, -120, -90], [470, 625, -300, -70]],   // (the cottage, its entry gable, and its garage: one clip each)
   door: { a: SST_IN.DOOR, b: -90, half: 46 }, H: SST_IN.H, LH: SST_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47768,35 +47835,35 @@ const SST_PLAN = walkinDefine({ name: SST_IN.name, from: 'Sullivan Storybook Hou
 /* (it hides the cottage and its garage; it displaces what it covers -- the north row's Harvest Farmhouse and the row's two Street Garages -- and
    the two that stand just past its east wall but over it on screen, the Wickham's gables over its garage and the farmhouse's double garage over
    the yard's corner (headless, 2026-12-05: with them standing, the Wickham hid the garage), whatever their own entries are called by now -- W31; the far walls that stand: the house's back
-   wall and the garage's, full height, no north wall over the yard (n0 past the room); one knock-down and Reese sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Sullivan Storybook House', 'Sullivan Storybook Garage'], displace: true, houseWing: SST_WING,
+   wall and the garage's, full height, no north wall over the yard (n0 past the room); one knock-down and Rosa sees him out, W34) */
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Mahoney House', 'Mahoney Garage'], displace: true, houseWing: SST_WING,
   n0: SST_W + 31, w0: SST_WING.HB0 - SST_WING.GW,
   tall: [[-30, SST_WING.HE1, SST_WING.HB0 - SST_WING.GW, SST_WING.HB0], [SST_WING.GA0 - SST_WING.GW, SST_W + 30, SST_WING.GB0 - SST_WING.GW, SST_WING.GB0]],
   ghosts: ['Harvest Farmhouse', 'Wickham Gothic Cottage', 'Street Garage', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '6,3/2' || w.site === '6,3/0') && w.name !== 'Sullivan Storybook House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
-  ban: true, banBy: ['reese', 'sam'], banSay: { who: 'Reese', say: "Not near my books, dear. Off you go." } });
-/* ITS PEOPLE: the Sullivans at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Reese at the range, the drawing
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '6,3/2' || w.site === '6,3/0') && w.name !== 'Mahoney House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+  ban: true, banBy: ['rosa', 'sam'], banSay: { who: 'Rosa', say: "Not near my books, dear. Off you go." } });
+/* ITS PEOPLE: the Mahoneys at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them; Rosa her own, HOUSE_FOLK_AS): Rosa at the range, the drawing
    table and the binding bench (she goes the rounds of them); Sam in the smithy at the forge, the anvil and the vise (each keeps to one building) */
 const SST_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(SST_IN.name, [
-  { id: 'reese', name: 'Reese', role: 'resident (writes, paints and binds storybooks)', seed: 143558588, keys: true, lookFn: SST_LOOK(143558588),
+  { id: 'rosa', name: 'Rosa', role: 'resident (Gus\'s wife: writes, paints and binds storybooks)', seed: 143558588, keys: true, lookFn: () => houseFolkAsLook('home 6,3/2 1374', 143558588),
     posts: [[146, 372, -Math.PI/2, 6000, true], [375, 1086, -Math.PI/2, 7000, true], [84, 1040, Math.PI, 6000, true]],
     life: 'patrol', route: [[146, 372, -Math.PI/2, 5000], [375, 1086, -Math.PI/2, 6500], [84, 1040, Math.PI, 5000], [112, 1266, Math.PI, 4000]] },
-  { id: 'sam', name: 'Sam', role: 'resident (a blacksmith, at his forge in the garage)', seed: 936224180, lookFn: SST_LOOK(936224180),
+  { id: 'sam', name: 'Sam', role: 'resident (Rosa\'s brother, a blacksmith, at his forge in the garage)', seed: 936224180, lookFn: SST_LOOK(936224180),
     posts: [[820, 690, -Math.PI/2, 6000, true], [800, 836, -Math.PI/2, 6000, true], [920, 790, 0, 5000, true]],
     life: 'patrol', route: [[820, 690, -Math.PI/2, 5500], [800, 836, -Math.PI/2, 6000], [920, 790, 0, 4500]] },
 ]);
 walkinLife(SST_IN.name, { keep: [[176, 268, 300, SST_D], [420, 510, 770, 910]], looks: [] });
 /* -- slot wih-ferris-taylor-6-3-0-0 -- */
-/* ==================== THE CASTILLOS' FARMHOUSE, WALK-IN (wih-ferris-taylor-6-3-0-0, by the house recipe; the room: the LIB entry 'Castillo Farm House Interior') ====================
+/* ==================== THE SCHMIDTS' FARMHOUSE, WALK-IN (wih-ferris-taylor-6-3-0-0, by the house recipe; the room: the LIB entry 'Schmidt House Interior') ====================
    Harvest Farmhouse on Ferris Taylor's block 6,3, the NORTH row (site 6,3/0, house #0: alone in its row, at the block's west corner, its Street Double
-   Garage just east of it), its own entry 'Castillo Farm House' (HOUSE_WALKINS), in the livery the street deals it (its first: white board-and-batten, a
+   Garage just east of it), its own entry 'Schmidt House' (HOUSE_WALKINS), in the livery the street deals it (its first: white board-and-batten, a
    grey standing-seam roof, the door and shutters navy). Edge 0 faces away from the camera: the street sees the house's back, its front door is on its
-   north face. The household is the one the street deals off the key its door would have ('home 6,3/0 527': householdOf / residentName): the Castillos --
+   north face. The household is the one the street deals off the key its door would have ('home 6,3/0 527': householdOf / residentName): the Schmidts --
    Taylor (who puts up the harvest: jars of everything), Avery (a blacksmith, at his forge in the garage) and Charlie (a teen: the banjo and model rockets),
-   and their hens in the yard. Not 'Castillo House' (Maritime 2,1/0) nor 'Castillo Gambrel House' (5,3/0): these are the farmhouse Castillos.
+   and their hens in the yard. 
    Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street): the
-   house a 30..780 x b -500..-150, its door a 405 on b -150; its garage a 822.7..1102.7 x b -300..-70 (EAST of the house). The frame the Fischers' Prairie
+   house a 30..780 x b -500..-150, its door a 405 on b -150; its garage a 822.7..1102.7 x b -300..-70 (EAST of the house). The frame the Albescus' Prairie
    house (FPR_IN, 7,2/0: the same row and units) is laid out on: north front, garage east. Its way in: the front door, standing open (a hole onto the
    room, W11), taken in once he is in the doorway (glass < 0: W32); open all hours, a home (late).
    THE FRONT ON THE FAR SIDE AND THE GARAGE EAST: the door is in the room's tall NORTH wall, which stands only over the house (a -30..HE1) and over the
@@ -47820,9 +47887,9 @@ walkinLife(SST_IN.name, { keep: [[176, 268, 300, SST_D], [420, 510, 770, 910]], 
      the rest                THE YARD, open: a pumpkin patch, the hen house and its run, a cider press, a stock tank of herbs, the bins
    the door's lane (a 423..515) clear from the door to the back wall */
 const CFH_WING = { HE0: 930, HE1: 960, GA0: 1180, GW: 30, GB1: 900, GDR: [380, 500] };
-const CFH_IN = { name: 'Castillo Farm House Interior', x0: 3220000, y0: 400000, A0: 44.2, A1: 1229.6, B0: -1227.7, B1: -150 - 30/1.3, DOOR: 405, H: 250,
+const CFH_IN = { name: 'Schmidt House Interior', x0: 3220000, y0: 400000, A0: 44.2, A1: 1229.6, B0: -1227.7, B1: -150 - 30/1.3, DOOR: 405, H: 250,
   LH: 78, DZ: 184, W: 1541, D: 1371 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const CFH_PLAN = walkinDefine({ name: CFH_IN.name, from: 'Castillo Farm House', x0: CFH_IN.x0, y0: CFH_IN.y0,
+const CFH_PLAN = walkinDefine({ name: CFH_IN.name, from: 'Schmidt House', x0: CFH_IN.x0, y0: CFH_IN.y0,
   lab: [CFH_IN.A0, CFH_IN.A1, CFH_IN.B0, CFH_IN.B1],
   body: [[30, 780, -500, -150], [822.7, 1102.7, -300, -70]],                 // (the house, and its garage: each its own clip from the street)
   door: { a: CFH_IN.DOOR, b: -150, half: 46, side: 'n', top: CFH_IN.DZ }, H: CFH_IN.H, LH: CFH_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47830,12 +47897,12 @@ const CFH_PLAN = walkinDefine({ name: CFH_IN.name, from: 'Castillo Farm House', 
 /* (it hides the house and its garage; it displaces what it covers, W31 -- a neighbour with a walk-in of its own by its HOUSE_WALKINS name; its dim to
    the walls that stand: the north wall over the house and over the garage, the west wall, nothing over the yard; one knock-down and Taylor sees him
    out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Castillo Farm House', 'Castillo Farm House Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Schmidt House', 'Schmidt Garage'], displace: true,
   n0: CFH_IN.W + 31, tall: [[-30, CFH_WING.HE1, -30, 0], [CFH_WING.GA0 - CFH_WING.GW, CFH_IN.W + 30, -30, 0]],
   ghosts: ['Street Double Garage', 'Street Garage', 'Wickham Gothic Cottage', 'Hollyhock Storybook']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '6,3/0' || w.site === '6,3/2') && w.name !== 'Castillo Farm House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '6,3/0' || w.site === '6,3/2') && w.name !== 'Schmidt House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['taylor', 'avery', 'charlie'], banSay: { who: 'Taylor', say: "Mind my jars! Out you go." } });
-/* ITS PEOPLE: the Castillos at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Taylor at the range, the canning
+/* ITS PEOPLE: the Schmidts at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Taylor at the range, the canning
    table and the jar pantry; Avery in the garage at the forge, the anvil and the vise; Charlie at his banjo, his rocket desk and his bed (each keeps to
    one building: no walk through a wall's side door) */
 const CFH_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47850,10 +47917,10 @@ walkinStaff(CFH_IN.name, [
 ]);
 walkinLife(CFH_IN.name, { keep: [[423, 515, 0, 1371]], looks: [] });
 /* -- slot wih-ferris-taylor-7-3-2-0 -- */
-/* ==================== THE QUINLANS' SECOND EMPIRE, WALK-IN (wih-ferris-taylor-7-3-2-0, by the house recipe; the room: the LIB entry 'Quinlan Mansard House Interior') ====================
+/* ==================== THE CALLOWAYS' SECOND EMPIRE, WALK-IN (wih-ferris-taylor-7-3-2-0, by the house recipe; the room: the LIB entry 'Calloway House Interior') ====================
    Lafayette Second Empire on Ferris Taylor's block 7,3 (site 7,3/2: alone in its row, its Street Double Garage just west of it -- the same unit
-   and frame as the Oseis' Greek Revival on 5,3/2), its own entry 'Quinlan Mansard House' (HOUSE_WALKINS; the street deals this home to the
-   Quinlans, whose name Maritime's saltbox already carries, so the house goes by its mansard) -- Avery, Kai, Riley and Jesse at home, and their dog
+   and frame as the Byrnes' Greek Revival on 5,3/2), its own entry 'Calloway House' (HOUSE_WALKINS; the street deals this home to the
+   Calloways, HOUSE_FAMILY) -- Avery, Kai, Riley and Jesse at home, and their dog
    (householdOf / residentName of its door, 'home 7,3/2 526'). Its lab is its unit's frame (a along the lot, x1.3 to the world, a east; b out to the
    street: the mansarded mass a 50..760 x b -480..-130, the centre pavilion standing forward to b -100 with the door in it at a 405, its garage lab
    a -293..-13 x b -300..-70). Its way in: the front door, standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0:
@@ -47878,19 +47945,19 @@ walkinLife(CFH_IN.name, { keep: [[423, 515, 0, 1371]], looks: [] });
                              middle with a palm on top, a bureau plat by the window, a bergere); a Versailles parquet throughout
    the door's lane (a 1016..1124) clear from the door to the back wall */
 const QMS_WING = { GA1: 480, GB0: 360, GW: 30, GDR: [720, 840], HA0: 600, westTall: 360, front: 100*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the pavilion's lab b -100 to 0 and the wall)
-const QMS_IN = { name: 'Quinlan Mansard House Interior', x0: 3240000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -100 - 30/1.3, DOOR: 405, H: 250, LH: 84, dog: 1327171290 };   // (LH: the front wall cut at 84, so the hooded windows show at their real sill, 70: H4)
-const QMS_PLAN = walkinDefine({ name: QMS_IN.name, from: 'Quinlan Mansard House', x0: QMS_IN.x0, y0: QMS_IN.y0,
+const QMS_IN = { name: 'Calloway House Interior', x0: 3240000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -100 - 30/1.3, DOOR: 405, H: 250, LH: 84, dog: 1327171290 };   // (LH: the front wall cut at 84, so the hooded windows show at their real sill, 70: H4)
+const QMS_PLAN = walkinDefine({ name: QMS_IN.name, from: 'Calloway House', x0: QMS_IN.x0, y0: QMS_IN.y0,
   lab: [QMS_IN.A0, QMS_IN.A1, QMS_IN.B0, QMS_IN.B1],
   body: [[50, 760, -480, -130], [330, 480, -130, -100], [-293.1, -13.1, -300, -70]],     // (the mansarded mass, its pavilion, and its garage)
   door: { a: QMS_IN.DOOR, b: -100, half: 46 }, H: QMS_IN.H, LH: QMS_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[QMS_IN.DOOR - 35.4, -100], [QMS_IN.DOOR + 35.4, -100]], z: [0, 94] }] });
 /* (it hides the Second Empire and its garage; it displaces what it covers -- the north row's Elmhurst Foursquare and Gingerbread Victorian and
    their garages, by their own names or the walk-in entries the table makes of them (ghostListed) -- W31; one knock-down and Avery sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Quinlan Mansard House', 'Quinlan Mansard Garage'], displace: true, ...houseWingDim(QMS_WING), houseWing: QMS_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Calloway House', 'Calloway Garage'], displace: true, ...houseWingDim(QMS_WING), houseWing: QMS_WING,
   ghosts: ['Elmhurst Foursquare', 'Gingerbread Victorian', 'Street Garage']
     .concat(...HOUSE_WALKINS.filter(w => w.site === '7,3/0').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['avery', 'kai', 'riley', 'jesse'], banSay: { who: 'Avery', say: "Not on my parquet. Out you go." } });
-/* ITS PEOPLE: the Quinlans at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Avery at the range, the pastry
+/* ITS PEOPLE: the Calloways at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Avery at the range, the pastry
    table and the bistro table; Kai, who fences, on the piste at the target and at the armourer's bench, and out in the yard (both go the rounds of
    their stations: life 'patrol', the walk-in kit's); Riley at the perfume organ and the mineral case; Jesse at the magic table and the TV */
 const QMS_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47908,15 +47975,15 @@ walkinStaff(QMS_IN.name, [
 ]);
 walkinLife(QMS_IN.name, { keep: [[1016, 1124, 0, 1436]], looks: [] });
 /* -- slot wih-ferris-taylor-7-3-0-0 -- */
-/* ==================== THE REYESES' FOURSQUARE, WALK-IN (wih-ferris-taylor-7-3-0-0, by the house recipe; the room: the LIB entry 'Reyes Foursquare House Interior') ====================
+/* ==================== THE DUBOIS' FOURSQUARE, WALK-IN (wih-ferris-taylor-7-3-0-0, by the house recipe; the room: the LIB entry 'Dubois House Interior') ====================
    Elmhurst Foursquare on Ferris Taylor's block 7,3, the NORTH row (site 7,3/0, house #0: the row's west end, its Street Garage just east of it, then
-   the Gingerbread Victorian's garage and the Victorian), its own entry 'Reyes Foursquare House' (HOUSE_WALKINS), in the livery the street deals it (its
+   the Gingerbread Victorian's garage and the Victorian), its own entry 'Dubois House' (HOUSE_WALKINS), in the livery the street deals it (its
    third: butter clapboard, brown shingle above, the navy door). Edge 0 faces away from the camera: the street sees the Foursquare's back, its front door
    and porch on its north face. The household is the one the street deals off the key its door would have ('home 7,3/0 302': householdOf /
-   residentName): the Reyeses -- Remy, who cooks; Parker, who plays a modular synthesizer; Reese, who restores pinball machines (the garage is the
-   shop); and Taylor, who folds origami. Not 'Reyes House' (Maritime 5,0/2's bungalow) nor the Gothic or the Creole cottage: these Reyeses
-   go by their Foursquare, and nothing in it is the Oseis' Foursquare (billiards, a barber's chair) or the Alvarezes' (talavera, a piano, a luthier).
-   The row is Ferris Taylor 5,3/0's to the inch (the same block size, the same units at the same starts), so the frame is the Castillos' gambrel's
+   residentName): the Dubois -- Remy, who cooks; Parker, who plays a modular synthesizer; Reese, who restores pinball machines (the garage is the
+   shop); and Taylor, who folds origami. Not 'Reyes House' (Maritime 5,0/2's bungalow) nor the Gothic or the Creole cottage: these Dubois
+   go by their Foursquare, and nothing in it is the Kenyattas' Foursquare (billiards, a barber's chair) or the Alvarezes' (talavera, a piano, a luthier).
+   The row is Ferris Taylor 5,3/0's to the inch (the same block size, the same units at the same starts), so the frame is the Weisses' gambrel's
    (CGB_IN: north front, garage east) with the Foursquare's front: lab a 44.2..1044.2 x b -1227.7..-183 (a along the lot x1.3, b out to the street),
    its door a 230 on b -160, its two ground-floor sashes a 90..150 and 310..370 (their sill 66). Its way in: the front door, standing open (a hole onto
    the room, W11), taken in once he is in the doorway (glass < 0: W32); open all hours, a home (late).
@@ -47940,9 +48007,9 @@ walkinLife(QMS_IN.name, { keep: [[1016, 1124, 0, 1436]], looks: [] });
      the rest                THE YARD, open: a rooster WEATHERVANE on its post, a TETHERBALL pole, a picnic table, the bins
    the door's lane (a 195..288) clear from the door to the back wall */
 const RFS_WING = { HE0: 620, HE1: 650, GA0: 900, GW: 30, GB1: 900, GDR: [380, 500] };
-const RFS_IN = { name: 'Reyes Foursquare House Interior', x0: 3260000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -160 - 30/1.3, DOOR: 230, H: 250,
+const RFS_IN = { name: 'Dubois House Interior', x0: 3260000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -160 - 30/1.3, DOOR: 230, H: 250,
   LH: 78, DZ: 184, W: 1300, D: 1358 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const RFS_PLAN = walkinDefine({ name: RFS_IN.name, from: 'Reyes Foursquare House', x0: RFS_IN.x0, y0: RFS_IN.y0,
+const RFS_PLAN = walkinDefine({ name: RFS_IN.name, from: 'Dubois House', x0: RFS_IN.x0, y0: RFS_IN.y0,
   lab: [RFS_IN.A0, RFS_IN.A1, RFS_IN.B0, RFS_IN.B1],
   body: [[60, 400, -480, -160], [470, 625, -300, -70]],                       // (the Foursquare's mass, and its garage: each its own clip from the street)
   door: { a: RFS_IN.DOOR, b: -160, half: 46, side: 'n', top: RFS_IN.DZ }, H: RFS_IN.H, LH: RFS_IN.LH, out: 60, glass: -14, late: () => true,
@@ -47950,12 +48017,12 @@ const RFS_PLAN = walkinDefine({ name: RFS_IN.name, from: 'Reyes Foursquare House
 /* (it hides the Foursquare and its garage; it displaces what it covers, W31 -- a neighbour with a walk-in of its own by its HOUSE_WALKINS name; its dim to
    the walls that stand: the north wall over the house and over the garage, the west wall, nothing over the yard; one knock-down and Remy sees him
    out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Reyes Foursquare House', 'Reyes Foursquare Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Dubois House', 'Dubois Garage'], displace: true,
   n0: RFS_IN.W + 31, tall: [[-30, RFS_WING.HE1, -30, 0], [RFS_WING.GA0 - RFS_WING.GW, RFS_IN.W + 30, -30, 0]],
   ghosts: ['Gingerbread Victorian', 'Street Garage', 'Lafayette Second Empire', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '7,3/0' || w.site === '7,3/2') && w.name !== 'Reyes Foursquare House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '7,3/0' || w.site === '7,3/2') && w.name !== 'Dubois House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['remy', 'parker', 'taylor', 'reese'], banSay: { who: 'Remy', say: "Mind the stove! Out you go." } });
-/* ITS PEOPLE: the Reyeses at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Remy at the range, the sink and the work
+/* ITS PEOPLE: the Dubois at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Remy at the range, the sink and the work
    table; Parker at his synth, the sofa and the bookcase; Taylor at her origami table (facing the room), her desk and the pinball
    machine; Reese in the garage at the open machine, the test machine and the bench (each keeps to one building: no walk through a wall's side door) */
 const RFS_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -47980,7 +48047,7 @@ walkinLife(RFS_IN.name, { keep: [[195, 288, 0, 1358]], looks: [] });
    Avery, a baker whose gingerbread houses fill the kitchen (a gingerbread copy of this very house on the island), and Blair, an office worker by day
    who collects and mends antique music boxes (an upright disc player, a mending table, a vitrine of small ones). In the livery the street deals it there
    (dusty pink, cream trim, a navy door).
-   The row is laid out as 5,3/0's (the same block size, the same units at the same starts: the Marshes' Queen Anne), so the frame is theirs (MRQ_IN)
+   The row is laid out as 5,3/0's (the same block size, the same units at the same starts: the Saitos' Queen Anne), so the frame is theirs (MRQ_IN)
    with the Victorian's front: lab a -765.8..415.8 x b -1227.7..-103.1 (a along the lot x1.3 to the world, a east; b out to the street), its door
    a 300 b -80, the bay a 80..200 standing out past the door's line (the street's). Its way in is the front door, standing open (a hole onto the
    room, W11), taken in once he is in the doorway (glass < 0: W32); open all hours (late). The Kowalskis' (4,2/0) and the Fischers' (7,2/2) are
@@ -48037,9 +48104,9 @@ walkinLife(DGV_IN.name, { keep: [[1332, 1440, 0, 1462]], looks: [] });
 /* -- slot wih-ferris-taylor-4-4-2-0 -- */
 /* ==================== THE BRENNANS' PRAIRIE HOUSE, WALK-IN (wih-ferris-taylor-4-4-2-0, by the house recipe; the room: the LIB entry 'Brennan House Interior') ====================
    Oakpark Prairie on Ferris Taylor's block 4,4 (site 4,4/2: alone in its row, its Street Double Garage just west of it -- the same unit and frame
-   as the Sullivans' bungalow on 4,3/2 and the Oseis' Greek Revival on 5,3/2, so laid out as they are), its own entry 'Brennan House' (HOUSE_WALKINS)
+   as the Sullivans' bungalow on 4,3/2 and the Byrnes' Greek Revival on 5,3/2, so laid out as they are), its own entry 'Brennan House' (HOUSE_WALKINS)
    -- Riley and Parker Brennan at home (householdOf / residentName of its door, 'home 4,4/2 526'; Morgan out; no pet), in the livery the street
-   deals it there (its second: tan walls, dark green timber bands). Kept unlike the Fischers' Prairie house on 7,2/0 (no hearth, settle, letterpress,
+   deals it there (its second: tan walls, dark green timber bands). Kept unlike the Albescus' Prairie house on 7,2/0 (no hearth, settle, letterpress,
    cello or drums): a rockhound's and a terrarium keeper's, a synth player's, a pinball and badminton house.
    Its lab is its unit's frame (landmarkLabWorld's house branch: a along the lot, mirrored, x1.3 to the world, a east; b out to the street): the
    house a 50..760 x b -470..-120, its door a 405 on b -120, its garage lab a -293.1..-13.1 x b -300..-70 (WEST of it). Its way in: the front door,
@@ -48089,19 +48156,19 @@ walkinStaff(BRN_IN.name, [
 ]);
 walkinLife(BRN_IN.name, { keep: [[1016, 1124, 0, 1410]], looks: [] });
 /* -- slot wih-ferris-taylor-4-4-0-0 -- */
-/* ==================== THE CASTILLOS' SHOTGUN, WALK-IN (wih-ferris-taylor-4-4-0-0, by the house recipe; the room: the LIB entry 'Castillo Shotgun House Interior') ====================
+/* ==================== THE STRANDS' SHOTGUN, WALK-IN (wih-ferris-taylor-4-4-0-0, by the house recipe; the room: the LIB entry 'Strand House Interior') ====================
    Bywater Shotgun on Ferris Taylor's block 4,4, the NORTH row (site 4,4/0, house #0: the row's west end, its Street Garage just east of it, then the pair's
-   other garage and the Marigny Creole Cottage), its own entry 'Castillo Shotgun House' (HOUSE_WALKINS: the household is dealt Castillos, and Maritime 2,1's
-   saltbox and Ferris Taylor's gambrel, Gothic cottage and farmhouse are Castillo houses already, so this one goes by its style), in the row's third livery
+   other garage and the Marigny Creole Cottage), its own entry 'Strand House' (HOUSE_WALKINS: the household is dealt Strands,
+   HOUSE_FAMILY), in the row's third livery
    (pink boards, white trim, a green door and gable). Edge 0 faces away from the camera: its front door is on its north face. The household is the one
-   the street deals off the key its door would have ('home 4,4/0 256': householdOf / residentName): the Castillos -- Avery, who is building a cypress
+   the street deals off the key its door would have ('home 4,4/0 256': householdOf / residentName): the Strands -- Avery, who is building a cypress
    pirogue in the garage; Jordan, who ties fishing flies; Jamie, who cooks and bottles the house pepper sauce; Quinn, their teenager, on the pinball
    machine. A parrot, Pico, on his perch in the parlour. No dog.
-   The row's units are 4,3's north row mirrored to the inch (the shotgun stands in the Reyeses' Creole cottage's unit: start 2.5, 598 wide), so the frame
+   The row's units are 4,3's north row mirrored to the inch (the shotgun stands in the Amaris' Creole cottage's unit: start 2.5, 598 wide), so the frame
    is the Reyeses' (CRC_IN) with the shotgun's front (lab b -120, its door a 195): lab a 44.2..1044.2 x b -1227.7..-143.1 (landmarkLabWorld's house
    branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street). Its way in is the front door, standing open (a hole onto
    the room, W11), taken in once he is in the doorway (glass < 0). Open all hours: a home (late).
-   A FRONT ON THE FAR SIDE AND THE GARAGE EAST (the Reyeses' Creole wing): the door in the room's tall NORTH wall, which stands only over the house (a
+   A FRONT ON THE FAR SIDE AND THE GARAGE EAST (the Amaris' Creole wing): the door in the room's tall NORTH wall, which stands only over the house (a
    -30..490) and over the garage (a 830..1330, its roll-up whole in it); none over the yard between. SIDE BY SIDE (H5; the number check): the house's
    floor a 0..460 (its east wall to 490) the room's WHOLE depth, the garage a 860..1300 (its walls 830..1330) x b 0..900 -- no overlap across the front;
    nothing of the house lies behind the garage. The yard open between them and on behind the garage; the hall of half walls across it.
@@ -48119,9 +48186,9 @@ walkinLife(BRN_IN.name, { keep: [[1016, 1124, 0, 1410]], looks: [] });
                              drying rack, a cable-spool table and folding chairs, the bins
    the door's lane (a 150..242) clear from the door to the back wall */
 const CSG_WING = { HE0: 460, HE1: 490, GA0: 860, GW: 30, GB1: 900, GDR: [400, 520], PB: [[330, 344], [720, 734], [1060, 1074]], PG: [150, 242] };
-const CSG_IN = { name: 'Castillo Shotgun House Interior', x0: 3320000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -120 - 30/1.3, DOOR: 195, H: 250,
+const CSG_IN = { name: 'Strand House Interior', x0: 3320000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -120 - 30/1.3, DOOR: 195, H: 250,
   LH: 78, DZ: 184, W: 1300, D: 1410 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const CSG_PLAN = walkinDefine({ name: CSG_IN.name, from: 'Castillo Shotgun House', x0: CSG_IN.x0, y0: CSG_IN.y0,
+const CSG_PLAN = walkinDefine({ name: CSG_IN.name, from: 'Strand House', x0: CSG_IN.x0, y0: CSG_IN.y0,
   lab: [CSG_IN.A0, CSG_IN.A1, CSG_IN.B0, CSG_IN.B1],
   body: [[150, 310, -520, -120], [470, 625, -300, -70]],                      // (the shotgun, and its garage: each its own clip from the street, walkinBodyClips)
   door: { a: CSG_IN.DOOR, b: -120, half: 46, side: 'n', top: CSG_IN.DZ }, H: CSG_IN.H, LH: CSG_IN.LH, out: 60, glass: -14, late: () => true,
@@ -48129,12 +48196,12 @@ const CSG_PLAN = walkinDefine({ name: CSG_IN.name, from: 'Castillo Shotgun House
 /* (it hides the shotgun and its garage; it displaces what it covers, W31 -- a neighbour with a walk-in of its own by its HOUSE_WALKINS name; its dim
    to the walls that stand: the north wall over the house and over the garage, the west wall, nothing over the yard; one knock-down and Jamie sees
    him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Castillo Shotgun House', 'Castillo Shotgun Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Strand House', 'Strand Garage'], displace: true,
   n0: CSG_IN.W + 31, tall: [[-30, CSG_WING.HE1, -30, 0], [CSG_WING.GA0 - CSG_WING.GW, CSG_IN.W + 30, -30, 0]],
   ghosts: ['Marigny Creole Cottage', 'Street Garage', 'Oakpark Prairie', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '4,4/0' || w.site === '4,4/2') && w.name !== 'Castillo Shotgun House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '4,4/0' || w.site === '4,4/2') && w.name !== 'Strand House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['jamie', 'avery', 'jordan'], banSay: { who: 'Jamie', say: "Hot pan, cher! Out the front, go on." } });
-/* ITS PEOPLE: the Castillos at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them), each keeping to one building: Jamie at
+/* ITS PEOPLE: the Strands at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them), each keeping to one building: Jamie at
    the range, the sauce bench and the table; Jordan at the fly-tying desk, the settee and the bed; Quinn at the pinball machine, the floor rocker and the
    desk; Avery in the garage at the pirogue, the bench and the planks */
 const CSG_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -48152,14 +48219,14 @@ walkinStaff(CSG_IN.name, [
 ]);
 walkinLife(CSG_IN.name, { keep: [[150, 242, 0, 1410]], looks: [] });
 /* -- slot wih-ferris-taylor-4-4-0-1 -- */
-/* ==================== THE ALVAREZES' CREOLE COTTAGE, WALK-IN (wih-ferris-taylor-4-4-0-1, by the house recipe; the room: the LIB entry 'Alvarez Creole House Interior') ====================
+/* ==================== THE HASHEMIS' CREOLE COTTAGE, WALK-IN (wih-ferris-taylor-4-4-0-1, by the house recipe; the room: the LIB entry 'Hashemi House Interior') ====================
    Marigny Creole Cottage on Ferris Taylor's block 4,4, the NORTH row (site 4,4/0, house #1: the row's east end, its Street Garage just west of it, then the
-   pair's other garage and the Bywater Shotgun), its own entry 'Alvarez Creole House' (HOUSE_WALKINS: the household is dealt Alvarezes, and 6,2's Foursquare
-   is 'Alvarez House' already, so this one goes by its style), in the row's second livery (mint boards, white trim, a red door, blue shutters). Edge 0 faces
+   pair's other garage and the Bywater Shotgun), its own entry 'Hashemi House' (HOUSE_WALKINS: the household is dealt Hashemis,
+   HOUSE_FAMILY), in the row's second livery (mint boards, white trim, a red door, blue shutters). Edge 0 faces
    away from the camera: its front door, under the gallery, is on its north face. The household is the one the street deals off the key its door would have
-   ('home 4,4/0 1290': householdOf / residentName): the Alvarezes -- Parker, who roasts coffee in the garage; Charlie, who plays the ti-fer in a zydeco
+   ('home 4,4/0 1290': householdOf / residentName): the Hashemis -- Parker, who roasts coffee in the garage; Charlie, who plays the ti-fer in a zydeco
    band, builds model riverboats and keeps the jambalaya on; Casey, at the air hockey table; Riley, the juggler with the unicycle; and their dog (Taylor out).
-   The row is 4,3's north row with its two houses swapped (the same block, the same unit widths): this unit stands where the Sullivans' shotgun stands on
+   The row is 4,3's north row with its two houses swapped (the same block, the same unit widths): this unit stands where the Rahmans' shotgun stands on
    4,3, so the frame is theirs (BWS_IN) with the cottage's own front (lab b -140, its gallery out to -60): the mass a 30..430 x b -500..-140, its door a 180,
    its garage lab a -175..0, WEST of the house (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the
    street). Its way in: the front door, standing open (a hole onto the room, W11), taken in once he is in the doorway (glass < 0: W32); open all hours (late).
@@ -48180,9 +48247,9 @@ walkinLife(CSG_IN.name, { keep: [[150, 242, 0, 1410]], looks: [] });
                              half wall; b 914..1384 the bedrooms (a cypress spool bed, Riley's bed, desk and unicycle)
    the door's lane (a 1180..1280) clear from the door to the back wall */
 const ACC_WING = { GA1: 480, GB1: 860, GW: 30, GDR: [380, 500], HA0: 700, PB: [[340, 354], [900, 914]], PG: [1180, 1280] };
-const ACC_IN = { name: 'Alvarez Creole House Interior', x0: 3340000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -140 - 30/1.3, DOOR: 180, H: 250, LH: 78,
+const ACC_IN = { name: 'Hashemi House Interior', x0: 3340000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -140 - 30/1.3, DOOR: 180, H: 250, LH: 78,
   DZ: 184, D: 1384, dog: 3067668488 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's; dog: the household's, householdOf's seed)
-const ACC_PLAN = walkinDefine({ name: ACC_IN.name, from: 'Alvarez Creole House', x0: ACC_IN.x0, y0: ACC_IN.y0,
+const ACC_PLAN = walkinDefine({ name: ACC_IN.name, from: 'Hashemi House', x0: ACC_IN.x0, y0: ACC_IN.y0,
   lab: [ACC_IN.A0, ACC_IN.A1, ACC_IN.B0, ACC_IN.B1],
   body: [[30, 430, -500, -140], [-165, -10, -300, -70]],                       // (the cottage, and its garage: each its own clip from the street, walkinBodyClips)
   door: { a: ACC_IN.DOOR, b: -140, half: 46, side: 'n', top: ACC_IN.DZ }, H: ACC_IN.H, LH: ACC_IN.LH, out: 60, glass: -14, late: () => true,
@@ -48190,11 +48257,11 @@ const ACC_PLAN = walkinDefine({ name: ACC_IN.name, from: 'Alvarez Creole House',
 /* (it hides the cottage and its garage; it displaces what it covers, W31 -- by their kit names, and the walk-in entries the table makes of them (the
    Bywater Shotgun beside it is being given one too); its dim to the walls that stand: the house's north wall from its west wall, the garage's north and
    west walls, nothing over the yard; one knock-down and Charlie sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Alvarez Creole House', 'Alvarez Creole Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Hashemi House', 'Hashemi Garage'], displace: true,
   n0: ACC_WING.HA0, w0: ACC_IN.D, tall: [[-30, ACC_WING.GA1 + ACC_WING.GW, -30, 0], [-30, 0, -30, ACC_WING.GB1 + ACC_WING.GW]],
-  ghosts: ['Bywater Shotgun', 'Street Garage', 'Oakpark Prairie', 'Street Double Garage'].concat(...HOUSE_WALKINS.filter(w => (w.site === '4,4/0' || w.site === '4,4/2') && w.name !== 'Alvarez Creole House').map(w => [w.name, w.garage].filter(Boolean))),
+  ghosts: ['Bywater Shotgun', 'Street Garage', 'Oakpark Prairie', 'Street Double Garage'].concat(...HOUSE_WALKINS.filter(w => (w.site === '4,4/0' || w.site === '4,4/2') && w.name !== 'Hashemi House').map(w => [w.name, w.garage].filter(Boolean))),
   ban: true, banBy: ['charlie', 'parker'], banSay: { who: 'Charlie', say: "Hey now! Out the front -- mind the dog." } });
-/* ITS PEOPLE: the Alvarezes at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Charlie at the range, the zydeco corner and
+/* ITS PEOPLE: the Hashemis at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Charlie at the range, the zydeco corner and
    the table; Parker round the roastery (the roaster, the cupping table, the shelf) and out to the okra beds; Casey at the air hockey table and the
    sofa; Riley at the unicycle and the desk; the dog lies by the rattan chairs */
 const ACC_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -48212,10 +48279,10 @@ walkinStaff(ACC_IN.name, [
 ]);
 walkinLife(ACC_IN.name, { keep: [[1180, 1280, 0, 1384], [730, 1180, 380, 500]], looks: [] });
 /* -- slot wih-ferris-taylor-8-4-2-0 -- */
-/* ==================== THE VARGAS' TUDOR, WALK-IN (wih-ferris-taylor-8-4-2-0, by the house recipe; the room: the LIB entry 'Varga Tudor House Interior') ====================
+/* ==================== THE MEDINAS' TUDOR, WALK-IN (wih-ferris-taylor-8-4-2-0, by the house recipe; the room: the LIB entry 'Medina House Interior') ====================
    Heron Tudor on Ferris Taylor's block 8,4 (site 8,4/2: alone in its row, its Street Double Garage just west of it -- the same unit and frame as
-   the Quinlans' Second Empire on 7,3/2), its own entry 'Varga Tudor House' (HOUSE_WALKINS; the street deals this home to the Vargas, whose name
-   Maritime's Craftsman already carries, so the house goes by its style) -- Ari, Shay and Remy at home, and their dog (householdOf / residentName
+   the Calloways' Second Empire on 7,3/2), its own entry 'Medina House' (HOUSE_WALKINS; the street deals this home to the Medinas,
+   HOUSE_FAMILY) -- Ari, Shay and Remy at home, and their dog (householdOf / residentName
    of its door, 'home 8,4/2 688'). Its lab is its unit's frame (a along the lot, x1.3 to the world, a east; b out to the street: the brick and
    half-timbered mass a 28..784 x b -512..-80, the cross wing standing forward to b -54 at a 560..784, the arched door at a 280 on b -80, its
    garage lab a -293..-13 x b -300..-70). Its way in: the front door, standing open (a hole onto the room: W11), taken in once he is in the
@@ -48243,19 +48310,19 @@ walkinLife(ACC_IN.name, { keep: [[1180, 1280, 0, 1384], [730, 1180, 380, 500]], 
                              a tea trolley, a Jacobean chest under the window, an umbrella stand with a cricket bat by the door)
    the door's lane (a 853..961) clear from the door to the back wall */
 const VTD_WING = { GA1: 480, GB0: 360, GW: 30, GDR: [720, 840], HA0: 600, westTall: 360, front: 80*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the main front's lab b -80 to 0 and the wall)
-const VTD_IN = { name: 'Varga Tudor House Interior', x0: 3360000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -80 - 30/1.3, DOOR: 280, H: 250, LH: 80, dog: 735903128 };   // (LH: the front wall cut at 80, so the leaded windows show at their real sill, 66: H4)
-const VTD_PLAN = walkinDefine({ name: VTD_IN.name, from: 'Varga Tudor House', x0: VTD_IN.x0, y0: VTD_IN.y0,
+const VTD_IN = { name: 'Medina House Interior', x0: 3360000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -80 - 30/1.3, DOOR: 280, H: 250, LH: 80, dog: 735903128 };   // (LH: the front wall cut at 80, so the leaded windows show at their real sill, 66: H4)
+const VTD_PLAN = walkinDefine({ name: VTD_IN.name, from: 'Medina House', x0: VTD_IN.x0, y0: VTD_IN.y0,
   lab: [VTD_IN.A0, VTD_IN.A1, VTD_IN.B0, VTD_IN.B1],
   body: [[28, 784, -512, -80], [-293.1, -13.1, -300, -70]],     // (the Tudor's mass and its garage: each its own clip from the street, walkinBodyClips)
   door: { a: VTD_IN.DOOR, b: -80, half: 46 }, H: VTD_IN.H, LH: VTD_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[VTD_IN.DOOR - 35.4, -80], [VTD_IN.DOOR + 35.4, -80]], z: [0, 94] }] });
 /* (it hides the Tudor and its garage; it displaces what it covers -- the north row's Gambrel Dutch Colonial and Hollyhock Storybook and their
    garages, by their own names or the walk-in entries the table makes of them -- W31; one knock-down and Ari sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Varga Tudor House', 'Varga Tudor Garage'], displace: true, ...houseWingDim(VTD_WING), houseWing: VTD_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Medina House', 'Medina Garage'], displace: true, ...houseWingDim(VTD_WING), houseWing: VTD_WING,
   ghosts: ['Gambrel Dutch Colonial', 'Hollyhock Storybook', 'Street Garage']
     .concat(...HOUSE_WALKINS.filter(w => w.site === '8,4/0').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['ari', 'shay', 'remy'], banSay: { who: 'Ari', say: "Not near my cheeses. Out you go." } });
-/* ITS PEOPLE: the Vargas at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Ari at the stove, the cheese press
+/* ITS PEOPLE: the Medinas at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Ari at the stove, the cheese press
    and the cheese safe; Shay at the harpsichord and the handbell table; Remy, who rows, at the scull and the rigging bench in the garage (each keeps
    to one building: no walk through a wall's side door) */
 const VTD_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -48269,16 +48336,16 @@ walkinStaff(VTD_IN.name, [
 ]);
 walkinLife(VTD_IN.name, { keep: [[853, 961, 0, 1462]], looks: [] });
 /* -- slot wih-ferris-taylor-8-4-0-0 -- */
-/* ==================== THE SULLIVANS' DUTCH COLONIAL, WALK-IN (wih-ferris-taylor-8-4-0-0, by the house recipe; the room: the LIB entry 'Sullivan Dutch Colonial House Interior') ====================
+/* ==================== THE YOUNGS' DUTCH COLONIAL, WALK-IN (wih-ferris-taylor-8-4-0-0, by the house recipe; the room: the LIB entry 'Young House Interior') ====================
    Gambrel Dutch Colonial on Ferris Taylor's block 8,4, the NORTH row (site 8,4/0, house #0: the row's west end, its Street Garage just east of it, then
-   the pair's other garage and the Hollyhock Storybook), its own entry 'Sullivan Dutch Colonial House' (HOUSE_WALKINS), in the livery the street deals it
+   the pair's other garage and the Hollyhock Storybook), its own entry 'Young House' (HOUSE_WALKINS), in the livery the street deals it
    (its second: blue-grey clapboard, white trim, the red door). Edge 0 faces away from the camera: the street sees the gambrel's back, its front door is on
    its north face. The household is the one the street deals off the key its door would have ('home 8,4/0 302': householdOf / residentName): the
-   Sullivans -- Robin (who bakes sourdough and plays the marimba), Reese (who builds steel bicycle frames in the garage) and Jamie (who teaches yoga).
-   Not 'Sullivan House' (4,3/2), 'Sullivan Shotgun House' (4,3/0) nor 'Sullivan Storybook House' (6,3/2): these are the Sullivans in the gambrel. No dog.
+   Youngs -- Robin (who bakes sourdough and plays the marimba), Reese (who builds steel bicycle frames in the garage) and Jamie (who teaches yoga).
+   No dog.
    Its lab is its unit's frame (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street): the
    house a 40..420 x b -500..-110, its door a 230 on b -110, its two front windows a 80..140 and 320..380; its garage a 470..625 x b -300..-70 (EAST of the
-   house). The row is Ferris Taylor 5,3/0's to the inch (the same block, the same units at the same starts), so the frame is the Castillos' gambrel's
+   house). The row is Ferris Taylor 5,3/0's to the inch (the same block, the same units at the same starts), so the frame is the Weisses' gambrel's
    (CGB_IN: north front, garage east). Its way in: the front door, standing open (a hole onto the room, W11), taken in once he is in the doorway (glass < 0:
    W32); open all hours, a home (late).
    A FRONT ON THE FAR SIDE AND THE GARAGE EAST: the door is in the room's tall NORTH wall, which stands only over the house (a -30..HE1) and over the
@@ -48302,9 +48369,9 @@ walkinLife(VTD_IN.name, { keep: [[853, 961, 0, 1462]], looks: [] });
                              deck, raised beds, the bins
    the door's lane (a 195..288) clear from the door to the back wall */
 const SDC_WING = { HE0: 620, HE1: 650, GA0: 900, GW: 30, GB1: 900, GDR: [380, 500] };
-const SDC_IN = { name: 'Sullivan Dutch Colonial House Interior', x0: 3380000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -110 - 30/1.3, DOOR: 230, H: 250,
+const SDC_IN = { name: 'Young House Interior', x0: 3380000, y0: 400000, A0: 44.2, A1: 1044.2, B0: -1227.7, B1: -110 - 30/1.3, DOOR: 230, H: 250,
   LH: 78, DZ: 184, W: 1300, D: 1423 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's)
-const SDC_PLAN = walkinDefine({ name: SDC_IN.name, from: 'Sullivan Dutch Colonial House', x0: SDC_IN.x0, y0: SDC_IN.y0,
+const SDC_PLAN = walkinDefine({ name: SDC_IN.name, from: 'Young House', x0: SDC_IN.x0, y0: SDC_IN.y0,
   lab: [SDC_IN.A0, SDC_IN.A1, SDC_IN.B0, SDC_IN.B1],
   body: [[40, 420, -500, -110], [470, 625, -300, -70]],                       // (the gambrel, and its garage: each its own clip from the street)
   door: { a: SDC_IN.DOOR, b: -110, half: 46, side: 'n', top: SDC_IN.DZ }, H: SDC_IN.H, LH: SDC_IN.LH, out: 60, glass: -14, late: () => true,
@@ -48312,12 +48379,12 @@ const SDC_PLAN = walkinDefine({ name: SDC_IN.name, from: 'Sullivan Dutch Colonia
 /* (it hides the gambrel and its garage; it displaces what it covers, W31 -- a neighbour with a walk-in of its own by its HOUSE_WALKINS name; its dim to
    the walls that stand: the north wall over the house and over the garage, the west wall, nothing over the yard; one knock-down and Robin sees him
    out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Sullivan Dutch Colonial House', 'Sullivan Dutch Colonial Garage'], displace: true,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Young House', 'Young Garage'], displace: true,
   n0: SDC_IN.W + 31, tall: [[-30, SDC_WING.HE1, -30, 0], [SDC_WING.GA0 - SDC_WING.GW, SDC_IN.W + 30, -30, 0]],
   ghosts: ['Hollyhock Storybook', 'Street Garage', 'Heron Tudor', 'Street Double Garage']
-    .concat(...HOUSE_WALKINS.filter(w => (w.site === '8,4/0' || w.site === '8,4/2') && w.name !== 'Sullivan Dutch Colonial House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+    .concat(...HOUSE_WALKINS.filter(w => (w.site === '8,4/0' || w.site === '8,4/2') && w.name !== 'Young House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['robin', 'reese', 'jamie'], banSay: { who: 'Robin', say: "Mind my starter! Out you go." } });
-/* ITS PEOPLE: the Sullivans at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Robin at the baker's bench, the range
+/* ITS PEOPLE: the Youngs at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Robin at the baker's bench, the range
    and the marimba; Jamie on the yoga mats, at the futon and on the sofa; Reese in the garage at the frame jig, the brazing cart and the truing stand
    (each keeps to one building: no walk through a wall's side door) */
 const SDC_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
@@ -48334,10 +48401,10 @@ walkinStaff(SDC_IN.name, [
 walkinLife(SDC_IN.name, { keep: [[195, 288, 0, 1423]], looks: [] });
 /* -- slot wih-ferris-taylor-8-4-0-1 -- */
 /* -- slot wih-lanai-row-1-5-2-0 -- */
-/* ==================== THE NGUYENS' BALI VILLA, WALK-IN (wih-lanai-row-1-5-2-0, by the house recipe; the room: the LIB entry 'Nguyen Bali Villa Interior') ====================
+/* ==================== THE WIJAYAS' BALI VILLA, WALK-IN (wih-lanai-row-1-5-2-0, by the house recipe; the room: the LIB entry 'Wijaya House Interior') ====================
    Ubud Bali Villa on Lanai Row's block 1,5 (site 1,5/2: alone in its row, its Street Double Garage just west of it -- the same unit and frame as
-   the Brennans' Prairie house on 4,4/2, so laid out as it is), its own entry 'Nguyen Bali Villa' (HOUSE_WALKINS; named apart from the other Nguyen
-   houses) -- Ari, Shay and Jordan Nguyen at home (householdOf / residentName of its door, 'home 1,5/2 610') and their dog. The first house of
+   the Brennans' Prairie house on 4,4/2, so laid out as it is), its own entry 'Wijaya House' (HOUSE_WALKINS; its family
+   HOUSE_FAMILY's) -- Ari, Shay and Jordan Wijaya at home (householdOf / residentName of its door, 'home 1,5/2 610') and their dog. The first house of
    Lanai Row, kept Balinese: carved teak, an open bale, the family shrine, frangipani and a stone bath.
    Its lab is its unit's frame (landmarkLabWorld's house branch: a along the lot, mirrored, x1.3 to the world, a east; b out to the street): the
    villa a 120..560 x b -440..-170, its door a 340 on b -170, its bale a 596..764 x b -284..-116, its garage lab a -293.1..-13.1 x b -300..-70 (WEST
@@ -48361,20 +48428,20 @@ walkinLife(SDC_IN.name, { keep: [[195, 288, 0, 1423]], looks: [] });
                              and chairs round a carved table, a Garuda, a lotus jar) and the open bale in the front east corner (cushions, offerings)
    the door's lane (a 932..1040) clear from the door to the back wall */
 const NBV_WING = { GA1: 480, GB0: 360, GW: 30, GDR: [720, 840], HA0: 600, westTall: 360, front: 170*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the villa's lab b -170 to 0 and the wall)
-const NBV_IN = { name: 'Nguyen Bali Villa Interior', x0: 3420000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -170 - 30/1.3, DOOR: 340, H: 250, LH: 84,
+const NBV_IN = { name: 'Wijaya House Interior', x0: 3420000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -170 - 30/1.3, DOOR: 340, H: 250, LH: 84,
   dog: 3335347614 };   // (LH: the front wall cut at 84, over the carved teak panels of the villa's front; dog: the household's own, householdOf)
-const NBV_PLAN = walkinDefine({ name: NBV_IN.name, from: 'Nguyen Bali Villa', x0: NBV_IN.x0, y0: NBV_IN.y0,
+const NBV_PLAN = walkinDefine({ name: NBV_IN.name, from: 'Wijaya House', x0: NBV_IN.x0, y0: NBV_IN.y0,
   lab: [NBV_IN.A0, NBV_IN.A1, NBV_IN.B0, NBV_IN.B1],
   body: [[120, 560, -440, -170], [-293.1, -13.1, -300, -70]],                 // (the villa, and its garage: one clip each from the street)
   door: { a: NBV_IN.DOOR, b: -170, half: 46 }, H: NBV_IN.H, LH: NBV_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[NBV_IN.DOOR - 35.4, -170], [NBV_IN.DOOR + 35.4, -170]], z: [0, 94] }] });
 /* (it hides the villa and its garage; it displaces what it covers -- the north row's Bridgetown Chattel House and Sandpiper A-Frame and their
    garages, by their own names or the walk-in entries the table makes of them (ghostListed) -- W31; one knock-down and Ari sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Nguyen Bali Villa', 'Nguyen Bali Villa Garage'], displace: true, ...houseWingDim(NBV_WING), houseWing: NBV_WING,
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Wijaya House', 'Wijaya Garage'], displace: true, ...houseWingDim(NBV_WING), houseWing: NBV_WING,
   ghosts: ['Bridgetown Chattel House', 'Sandpiper A-Frame', 'Street Garage']
     .concat(...HOUSE_WALKINS.filter(w => w.site === '1,5/0').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['ari', 'shay', 'jordan'], banSay: { who: 'Ari', say: "Mind the offerings! Out you go." } });
-/* ITS PEOPLE: the Nguyens at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Ari at the gamelan and the stove
+/* ITS PEOPLE: the Wijayas at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Ari at the gamelan and the stove
    (life 'patrol': the rounds of them); Shay at the batik frame, the wax pot and the settee; Jordan at the kite in the garage and the shrine */
 const NBV_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(NBV_IN.name, [
@@ -81694,8 +81761,8 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-maritime-7-0-0-0 -- */
 {
-  /* ==================== INSIDE THE OKAFORS' MODERNE (OKM_IN, OKM_PLAN, OKM_G: the walk-in kit, the house recipe; wih-maritime-7-0-0-0) ====================
-     Streamline Moderne, Maritime 7,0's north row: the other Okafors' home, bigger inside than out (W31) -- 1522 x 1423 to the block's edges, the
+  /* ==================== INSIDE THE ANDERSENS' MODERNE (OKM_IN, OKM_PLAN, OKM_G: the walk-in kit, the house recipe; wih-maritime-7-0-0-0) ====================
+     Streamline Moderne, Maritime 7,0's north row: the other Andersens' home, bigger inside than out (W31) -- 1522 x 1423 to the block's edges, the
      garage wing turned round for a house that faces away as the Chos' is (its front door and the big garage door in the far north wall): the house
      on the west the room's whole depth, the garage on the east, the yard open between them behind a chrome pipe-rail gate and on behind the garage,
      the hall of half walls across it -- never the house behind the garage (H5).
@@ -81706,11 +81773,11 @@ function houseCanopy(fn){
      radio-phonograph, a navy mohair sofa, a glass cocktail table on chrome, two club chairs, a bar cart, the budgie in its cage, a torchiere; the
      garage Sage's '50s two-tone, an old petrol pump, the tool chest under the hubcaps, the bench and vise, whitewalls; the yard Ari's lattice antenna
      mast, two chaises, a lily pond, an agave. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Okafor Moderne House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Andersen House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1522, dd: 1423,
-  head:'Inside the Okafors\' Streamline Moderne: terrazzo, speed lines and glass block, a ham radio desk, a chrome dinette, a waterfall bed; a \'50s two-tone and a petrol pump in the garage, an antenna mast out back',
+  head:'Inside the Andersens\' Streamline Moderne: terrazzo, speed lines and glass block, a ham radio desk, a chrome dinette, a waterfall bed; a \'50s two-tone and a petrol pump in the garage, an antenna mast out back',
   tags:['interior','pocket','house','moderne','art deco','radio','garage','classic car'],
-  desc:'The Okafors\' Streamline Moderne on Maritime\'s 7,0: a terrazzo floor with brass strips, sailcloth walls under three harbour-red speed lines, a glass-block panel by the open red door and a ribbon window in the front wall; Ari\'s ham radio desk in walnut, a receiver and transmitter with their dials lit, a microphone and a Morse key, under a wall of QSL cards and a clock; a cream kitchen run under red linoleum with chrome edges and strip handles, the sink under the window, a cream range with a percolator and a pot on it, a chrome toaster, a round-shouldered fridge, a sunburst clock; a chrome dinette with a red top and four red vinyl chairs; a waterfall bed in walnut under a cream chevron cover, two round nightstands and their lamps, a vanity with a round mirror and its stool, a cedar chest at the foot; a glass-block half wall; the living room: a walnut radio-phonograph, a navy mohair sofa, a round glass cocktail table on a chrome base, two club chairs, a chrome bar cart of decanters and a shaker, a budgie in a brass cage on its stand, a torchiere, a round rug; a bookcase of radio manuals and ship models and a low cabinet with an ocean liner model on the west wall under a porthole mirror -- and across the yard (a chrome pipe-rail gate, bins) the garage: Sage\'s two-tone \'50s car nose in, an old red petrol pump with its globe, a red rolling tool chest under a row of hubcaps, a workbench with a vise, a stack of whitewall tyres, a creeper; behind it Ari\'s lattice antenna mast with its beam, two chaises, a round lily pond, an agave in a concrete bowl.',
+  desc:'The Andersens\' Streamline Moderne on Maritime\'s 7,0: a terrazzo floor with brass strips, sailcloth walls under three harbour-red speed lines, a glass-block panel by the open red door and a ribbon window in the front wall; Ari\'s ham radio desk in walnut, a receiver and transmitter with their dials lit, a microphone and a Morse key, under a wall of QSL cards and a clock; a cream kitchen run under red linoleum with chrome edges and strip handles, the sink under the window, a cream range with a percolator and a pot on it, a chrome toaster, a round-shouldered fridge, a sunburst clock; a chrome dinette with a red top and four red vinyl chairs; a waterfall bed in walnut under a cream chevron cover, two round nightstands and their lamps, a vanity with a round mirror and its stool, a cedar chest at the foot; a glass-block half wall; the living room: a walnut radio-phonograph, a navy mohair sofa, a round glass cocktail table on a chrome base, two club chairs, a chrome bar cart of decanters and a shaker, a budgie in a brass cage on its stand, a torchiere, a round rug; a bookcase of radio manuals and ship models and a low cabinet with an ocean liner model on the west wall under a porthole mirror -- and across the yard (a chrome pipe-rail gate, bins) the garage: Sage\'s two-tone \'50s car nose in, an old red petrol pump with its globe, a red rolling tool chest under a row of hubcaps, a workbench with a vise, a stack of whitewall tyres, a creeper; behind it Ari\'s lattice antenna mast with its beam, two chaises, a round lily pond, an agave in a concrete bowl.',
   draw(p){
     const pl = (typeof OKM_PLAN !== 'undefined' && OKM_PLAN) || null;
     if(pl) pl.view();
@@ -82119,7 +82186,7 @@ function houseCanopy(fn){
       poly([P(0.7, 396, 182), P(0.7, 468, 182), P(0.7, 462, 188), P(0.7, 400, 188)], '#1e2a3a'); for(const b of [420, 436, 452]) S(0.75, b, b + 6, 188, 194, red);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Okafor Moderne House Interior');
+    walkinStaffSolids(items, 'Andersen House Interior');
     depthSort(items);
   }
 },
@@ -83297,9 +83364,9 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-maritime-2-1-0-0 -- */
 {
-  /* ==================== INSIDE THE CHOS' COASTLINE MODERN (CCL_IN, CCL_PLAN, CCL_G: the walk-in kit, the house recipe; wih-maritime-2-1-0-0) ====================
-     Coastline Modern, Maritime 2,1's north row: the other Chos' home, bigger inside than out (W31) -- 1522 x 1457 to the block's edges, the garage
-     wing turned round for a house that faces away as the Okafors' Moderne is (its front door and the big garage door in the far north wall): the house
+  /* ==================== INSIDE THE VOLKOVS' COASTLINE MODERN (CCL_IN, CCL_PLAN, CCL_G: the walk-in kit, the house recipe; wih-maritime-2-1-0-0) ====================
+     Coastline Modern, Maritime 2,1's north row: the other Volkovs' home, bigger inside than out (W31) -- 1522 x 1457 to the block's edges, the garage
+     wing turned round for a house that faces away as the Andersens' Moderne is (its front door and the big garage door in the far north wall): the house
      on the west the room's whole depth, the garage on the east, the yard open between them behind a cedar slat gate and on behind the garage, the
      hall of half walls across it -- never the house behind the garage (H5).
      The house as an architect and an underwater photographer keep it (the house's own livery as its row deals it, its second: navy, weathered cedar,
@@ -83311,11 +83378,11 @@ function houseCanopy(fn){
      platform bed, oak cubes, a dresser under Quinn's ocean prints, the photo desk); the garage their EV hatch on its charger, Quinn's camera bench, dive
      tanks, long freediving fins, a rinse tub, a paddleboard; the yard a cedar hot tub, a fire table and sling chairs, an olive in corten, dune grass.
      W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Cho Coastline House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Volkov House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1522, dd: 1457,
-  head:'Inside the Chos\' Coastline Modern: polished concrete, a glass wall, a floating oak stair, a linear fireplace, an architect\'s studio; an EV, dive tanks and freediving fins in the garage, a cedar hot tub out back',
+  head:'Inside the Volkovs\' Coastline Modern: polished concrete, a glass wall, a floating oak stair, a linear fireplace, an architect\'s studio; an EV, dive tanks and freediving fins in the garage, a cedar hot tub out back',
   tags:['interior','pocket','house','modern','architect','photographer','freediving','garage','hot tub'],
-  desc:'The Chos\' Coastline Modern on Maritime\'s 2,1: a polished concrete floor with its saw-cut joints, fog-white plaster over a navy skirting, the outside\'s tall glass wall in the front wall with the front yard\'s olive through it, the white front door standing open; a white-oak dining table and its two benches at the glass, a vase of dried grass; a navy kitchen run with a white quartz top under navy tile and cedar battens, an induction hob, a steel coffee machine, a column fridge in white oak; a waterfall island in white quartz, a bowl of lemons, three oak stools; a floating oak stair up the west wall, its treads out of the wall, a stack of firewood under it; a board-formed concrete fireplace with a linear fire in its face, a travertine block table, a long low linen sofa with navy cushions on a cream rug, a walnut lounge chair and its ottoman, a fiddle-leaf fig; Marlo\'s studio: a plan chest, a steel drafting table with a drawing taped to it, a model table with a white card model of this very house and its little olive, a cork pin-up board of sketches; a cedar slat screen; the bedroom: a low oak platform bed under white linen and a navy throw, a navy headboard, two oak cubes with a lamp and a book, a low dresser under three of Quinn\'s ocean prints (a manta, a diver, a kelp forest), Quinn\'s photo desk with a monitor, a camera in its underwater housing and a chair, a monstera -- and across the yard (a cedar slat gate, bins) the garage: their EV hatch nose in, its wall charger and cable, Quinn\'s camera bench (housings, strobes, an O-ring tin), a rack of dive tanks, a stand of long freediving fins, a blue rinse tub with a wetsuit over it, a paddleboard on its trestles; behind it beach-stone gravel and stepping pads, a cedar hot tub and its step, a concrete fire table and two teak sling chairs, an olive in a corten planter, tufts of dune grass.',
+  desc:'The Volkovs\' Coastline Modern on Maritime\'s 2,1: a polished concrete floor with its saw-cut joints, fog-white plaster over a navy skirting, the outside\'s tall glass wall in the front wall with the front yard\'s olive through it, the white front door standing open; a white-oak dining table and its two benches at the glass, a vase of dried grass; a navy kitchen run with a white quartz top under navy tile and cedar battens, an induction hob, a steel coffee machine, a column fridge in white oak; a waterfall island in white quartz, a bowl of lemons, three oak stools; a floating oak stair up the west wall, its treads out of the wall, a stack of firewood under it; a board-formed concrete fireplace with a linear fire in its face, a travertine block table, a long low linen sofa with navy cushions on a cream rug, a walnut lounge chair and its ottoman, a fiddle-leaf fig; Marlo\'s studio: a plan chest, a steel drafting table with a drawing taped to it, a model table with a white card model of this very house and its little olive, a cork pin-up board of sketches; a cedar slat screen; the bedroom: a low oak platform bed under white linen and a navy throw, a navy headboard, two oak cubes with a lamp and a book, a low dresser under three of Quinn\'s ocean prints (a manta, a diver, a kelp forest), Quinn\'s photo desk with a monitor, a camera in its underwater housing and a chair, a monstera -- and across the yard (a cedar slat gate, bins) the garage: their EV hatch nose in, its wall charger and cable, Quinn\'s camera bench (housings, strobes, an O-ring tin), a rack of dive tanks, a stand of long freediving fins, a blue rinse tub with a wetsuit over it, a paddleboard on its trestles; behind it beach-stone gravel and stepping pads, a cedar hot tub and its step, a concrete fire table and two teak sling chairs, an olive in a corten planter, tufts of dune grass.',
   draw(p){
     const pl = (typeof CCL_PLAN !== 'undefined' && CCL_PLAN) || null;
     if(pl) pl.view();
@@ -83732,7 +83799,7 @@ function houseCanopy(fn){
         if(kind === 2) for(let k = 0; k < 5; k++){ const b = b0 + 12 + k*12; poly([P(0.6, b, 108), P(0.6, b + 4, 150), P(0.6, b - 2, 184), P(0.6, b + 2, 184), P(0.6, b + 7, 150), P(0.6, b + 3, 108)], '#5a7a3a'); } }
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Cho Coastline House Interior');
+    walkinStaffSolids(items, 'Volkov House Interior');
     depthSort(items);
   }
 },
@@ -84572,8 +84639,8 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-maritime-0-1-2-1 -- */
 {
-  /* ==================== INSIDE THE NGUYENS' CAPE (NGC_IN, NGC_PLAN, NGC_WING: the walk-in kit, the house recipe; wih-maritime-0-1-2-1) ====================
-     Nantucket Cape, Maritime 0,1: the Nguyens' home, bigger inside than out (W31) -- 981 x 1468 to the block's edge. The garage wing MIRRORED as the
+  /* ==================== INSIDE THE JUAREZES' CAPE (NGC_IN, NGC_PLAN, NGC_WING: the walk-in kit, the house recipe; wih-maritime-0-1-2-1) ====================
+     Nantucket Cape, Maritime 0,1: the Juarezes' home, bigger inside than out (W31) -- 981 x 1468 to the block's edge. The garage wing MIRRORED as the
      Vargas' is (H5-H8: the street's garage stands east of the house, so here too): the house a 0..490 (its back wall full height, its east wall low
      with its side door), the yard open behind both and between them, the hall of half walls across it, the garage a 630..981 (its back wall full
      height, its west wall low, its big white door a half door). The cape as a Vietnamese-American family keeps it: maple boards and terracotta tiles,
@@ -84584,11 +84651,11 @@ function houseCanopy(fn){
      the garage Ari's motorbike on its paddock stand, the red tool chest, the bench, tyres, their hatchback nose in; in the yard a bamboo trellis of
      bitter melon over the beds, herb pots, a drying rack, a charcoal grill and low stools, a glazed water jar. W37 in every piece: back to front,
      only the faces the eye sees (box() does it). */
-  name:'Nguyen Cape House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Juarez House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 981, dd: 1468,
-  head:'Inside the Nguyens\' cape: a wok range and a red-lacquer altar, a mahjong table and karaoke, a motorbike being rebuilt in the garage',
+  head:'Inside the Juarezes\' cape: a wok range and a red-lacquer altar, a mahjong table and karaoke, a motorbike being rebuilt in the garage',
   tags:['interior','pocket','house','cape cod','family','garage','workshop','garden'],
-  desc:'The Nguyens\' Cape Cod on Maritime\'s 0,1: maple floorboards and a kitchen of terracotta tiles, pale jade plaster over a white beadboard wainscot under a teak rail; a white kitchen run with a wok on its gas range under a steel hood, a rice cooker and a kettle, a tall fridge hung with drawings, a pantry shelf of jars, rice and fish sauce; a red-lacquer family altar with its framed photos, a plate of oranges and incense; a round table with a lazy Susan and four stools; Rowan\'s bed under a blue quilt and a standing desk with a laptop, Alex\'s sewing table with a bolt of red silk; in the front room the TV between two karaoke speakers, a grey sofa, a mahjong table with its tiles and four stools, a bonsai on its stand under the front window, a shoe rack by the door and a glazed pot of lucky bamboo -- and across the yard (a bamboo trellis of bitter melon over the beds, herbs in pots, a drying rack of laundry, a charcoal grill and low plastic stools, a big glazed water jar) the garage: Ari\'s old motorbike up on its paddock stand, its tank off, a red rolling tool chest, the bench under a pegboard, a stack of tyres, and their hatchback nose in.',
+  desc:'The Juarezes\' Cape Cod on Maritime\'s 0,1: maple floorboards and a kitchen of terracotta tiles, pale jade plaster over a white beadboard wainscot under a teak rail; a white kitchen run with a wok on its gas range under a steel hood, a rice cooker and a kettle, a tall fridge hung with drawings, a pantry shelf of jars, rice and fish sauce; a red-lacquer family altar with its framed photos, a plate of oranges and incense; a round table with a lazy Susan and four stools; Rowan\'s bed under a blue quilt and a standing desk with a laptop, Alex\'s sewing table with a bolt of red silk; in the front room the TV between two karaoke speakers, a grey sofa, a mahjong table with its tiles and four stools, a bonsai on its stand under the front window, a shoe rack by the door and a glazed pot of lucky bamboo -- and across the yard (a bamboo trellis of bitter melon over the beds, herbs in pots, a drying rack of laundry, a charcoal grill and low plastic stools, a big glazed water jar) the garage: Ari\'s old motorbike up on its paddock stand, its tank off, a red rolling tool chest, the bench under a pegboard, a stack of tyres, and their hatchback nose in.',
   draw(p){
     const pl = (typeof NGC_PLAN !== 'undefined' && NGC_PLAN) || null;
     if(pl) pl.view();
@@ -85022,14 +85089,14 @@ function houseCanopy(fn){
       { const q = [P(0.6, 980, 150)]; for(let k = 0; k <= 10; k++){ const t = Math.PI*(0.15 + 0.7*k/10); q.push(P(0.6, 980 + 40*Math.cos(t), 150 + 40*Math.sin(t))); } poly(q, red, lacD, 1); }
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Nguyen Cape House Interior');
+    walkinStaffSolids(items, 'Juarez House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-maritime-0-1-0-0 -- */
 {
-  /* ==================== INSIDE THE OSEIS' SHINGLE HOUSE (OSS_IN, OSS_PLAN: the walk-in kit, the house recipe; wih-maritime-0-1-0-0) ====================
-     Watch Hill Shingle Cottage, Maritime 0,1's north row: the Oseis' home, bigger inside than out (W31) -- 1536 x 1371 to the block's edge. Its front
+  /* ==================== INSIDE THE LEONGS' SHINGLE HOUSE (OSS_IN, OSS_PLAN: the walk-in kit, the house recipe; wih-maritime-0-1-0-0) ====================
+     Watch Hill Shingle Cottage, Maritime 0,1's north row: the Leongs' home, bigger inside than out (W31) -- 1536 x 1371 to the block's edge. Its front
      faces north (away from the camera) and its double garage stands east of it, so the wing is the kit's turned both ways, as the Whitlocks'
      (OSS_WING; the slot's note): the cottage a 0..770 the whole depth, its tall north wall round the front door, the three front windows and the
      bay, and the west wall; the yard open between (a 800..980) and on behind the garage; the garage a 1010..1536 x b 0..900, its two roll-ups seen
@@ -85040,11 +85107,11 @@ function houseCanopy(fn){
      a kente throw, a clawfoot tub, an armoire, a chaise, a roll-top desk, a guest daybed -- and across the yard (a woodpile, a brick bread oven, a
      herb bed, Adirondack chairs at a fire bowl) Frankie's pottery in the garage: the wheel, a wedging table, a ware rack of drying pots, the kiln,
      clay on a pallet, glaze buckets, and their SUV. W37 in every piece: back to front, only the faces the eye sees. */
-  name:'Osei Shingle House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Leong House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1371,
-  head:'Inside the Oseis\' shingle cottage: a woodstove and a Chesterfield, a baker\'s kitchen with a range cooker and a trestle table, a sleigh bed and a clawfoot tub, a pottery in the garage',
+  head:'Inside the Leongs\' shingle cottage: a woodstove and a Chesterfield, a baker\'s kitchen with a range cooker and a trestle table, a sleigh bed and a clawfoot tub, a pottery in the garage',
   tags:['interior','pocket','house','cottage','shingle style','bakery','pottery','garage'],
-  desc:'The Oseis\' Watch Hill Shingle Cottage on Maritime\'s 0,1: honey pine floorboards, warm limewash over a forest-green board wainscot; a cast-iron woodstove on a slate hearth with a log basket and a tufted oxblood Chesterfield facing it, a deacon\'s bench under the front window, a tall case clock by the door, a low cabinet of Frankie\'s pots, two wingback chairs at a round tea table on a kilim, a window seat with cushions in the bay; Riley\'s kitchen -- a sage run down the west wall with a white farmhouse sink and a cream range cooker under a rail of copper pans, terracotta tiles, a marble pastry table with dough rising and loaves cooling, the panelled fridge, a long trestle table with a bench either side, a loaf on its board and a jug of wildflowers; a half wall; a sleigh bed under an indigo quilt with a kente throw at its foot, a cedar chest, a clawfoot tub, an armoire, a velvet chaise, a roll-top desk, a white iron daybed -- and across the yard (a woodpile and its chopping block, a brick bread oven, a raised herb bed, two Adirondack chairs at a fire bowl, a potting bench, a rain barrel) the double garage as Frankie\'s pottery: a kick wheel with a pot on it, a canvas wedging table, a ware rack of drying pots, an electric kiln and its shelves, bags of clay on a pallet, glaze buckets, shelves of finished ware, and their SUV nose in.',
+  desc:'The Leongs\' Watch Hill Shingle Cottage on Maritime\'s 0,1: honey pine floorboards, warm limewash over a forest-green board wainscot; a cast-iron woodstove on a slate hearth with a log basket and a tufted oxblood Chesterfield facing it, a deacon\'s bench under the front window, a tall case clock by the door, a low cabinet of Frankie\'s pots, two wingback chairs at a round tea table on a kilim, a window seat with cushions in the bay; Riley\'s kitchen -- a sage run down the west wall with a white farmhouse sink and a cream range cooker under a rail of copper pans, terracotta tiles, a marble pastry table with dough rising and loaves cooling, the panelled fridge, a long trestle table with a bench either side, a loaf on its board and a jug of wildflowers; a half wall; a sleigh bed under an indigo quilt with a kente throw at its foot, a cedar chest, a clawfoot tub, an armoire, a velvet chaise, a roll-top desk, a white iron daybed -- and across the yard (a woodpile and its chopping block, a brick bread oven, a raised herb bed, two Adirondack chairs at a fire bowl, a potting bench, a rain barrel) the double garage as Frankie\'s pottery: a kick wheel with a pot on it, a canvas wedging table, a ware rack of drying pots, an electric kiln and its shelves, bags of clay on a pallet, glaze buckets, shelves of finished ware, and their SUV nose in.',
   draw(p){
     const pl = (typeof OSS_PLAN !== 'undefined' && OSS_PLAN) || null;
     if(pl) pl.view();
@@ -85525,14 +85592,14 @@ function houseCanopy(fn){
       S(0.4, 960, 1050, 130, 190, walL, walD, 1); S(0.5, 966, 1044, 136, 184, '#d8c8a8'); for(let k = 0; k < 5; k++) S(0.55, 976 + k*14, 986 + k*14, 146, 174, ['#b8463a', '#2e3e66', '#e8b830', '#2e7a3a', '#5e2a26'][k]);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Osei Shingle House Interior');
+    walkinStaffSolids(items, 'Leong House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-4-2-2-0 -- */
 {
-  /* ==================== INSIDE THE OSEIS' FOURSQUARE (OFS_IN, OFS_PLAN, OFS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-2-2-0) ====================
-     Elmhurst Foursquare, Ferris Taylor 4,2: the Oseis' home -- Reese, a retired barber, and his grown sons Quinn and Taylor -- bigger inside than
+  /* ==================== INSIDE THE KENYATTAS' FOURSQUARE (OFS_IN, OFS_PLAN, OFS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-2-2-0) ====================
+     Elmhurst Foursquare, Ferris Taylor 4,2: the Kenyattas' home -- Reese, a retired barber, and his grown sons Quinn and Taylor -- bigger inside than
      out (W31), 1297 x 1358 to the block's edge, the garage wing the kit's (H5-H8): the garage a 0..420 x b 360..1358 is the boys' gym (their pickup
      nose in, a bench press in its rack, a dumbbell rack, a heavy bag on its stand, the red tool chest, a beer fridge, a dartboard; the big door a
      half door at the front); the yard behind and beside it (Quinn's offset smoker, a horseshoe pit, two webbed lawn chairs, tomato cages); the hall
@@ -85542,11 +85609,11 @@ function houseCanopy(fn){
      back bar and mirror, a barber pole; the bowling-trophy shelf; the front room: a console TV facing the front, a Mission coffee table, a brown
      leather sofa with its back to the street, Reese's recliner, a Morris chair, a low bookcase, a radiator under the front window, a fern on its
      stand. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Osei Foursquare House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Kenyatta House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1358,
-  head:'Inside the Oseis\' Foursquare: a billiard table, a retired barber\'s chair and back bar, a red range in a yellow kitchen, a console TV and a recliner; a home gym and their pickup in the garage, a smoker in the yard',
+  head:'Inside the Kenyattas\' Foursquare: a billiard table, a retired barber\'s chair and back bar, a red range in a yellow kitchen, a console TV and a recliner; a home gym and their pickup in the garage, a smoker in the yard',
   tags:['interior','pocket','house','foursquare','barber','billiards','gym','garage'],
-  desc:'The Oseis\' Elmhurst Foursquare in Ferris Taylor: quarter-sawn oak boards, sage walls over a dark oak plate rail with plates on it, a rack of cues and pennants on the wall; an oak china cabinet with plates behind its glass; a butter-yellow kitchen run under a butcher-block top with a red enamel range in it and a percolator on it, a round-shouldered white fridge on a black-and-white checker floor, an enamel-top kitchen table with chrome legs and two red chairs; a mahogany billiard table, its balls racked and a cue across it; Reese\'s sleigh bed under a maroon quilt and his nightstand, Quinn\'s bed under a navy blanket, Taylor\'s under buffalo check and his dresser with a ball cap on it; Reese\'s old barber chair, red leather and chrome, on a checker mat, his back bar with clippers and a jar of blue disinfectant under a mirror, a barber pole on its stand; an open shelf of bowling trophies and a bowling ball; a console TV with rabbit ears facing a brown leather sofa, a Mission coffee table, Reese\'s recliner, a Morris chair, a low bookcase, a cast-iron radiator under the front window, a fern on its stand -- and across the yard (Quinn\'s offset smoker, a horseshoe pit, two webbed lawn chairs, tomato cages) the garage, the boys\' gym: their pickup nose in, a bench press in its rack, a dumbbell rack, a heavy bag on its stand, the red tool chest, a beer fridge and a dartboard.',
+  desc:'The Kenyattas\' Elmhurst Foursquare in Ferris Taylor: quarter-sawn oak boards, sage walls over a dark oak plate rail with plates on it, a rack of cues and pennants on the wall; an oak china cabinet with plates behind its glass; a butter-yellow kitchen run under a butcher-block top with a red enamel range in it and a percolator on it, a round-shouldered white fridge on a black-and-white checker floor, an enamel-top kitchen table with chrome legs and two red chairs; a mahogany billiard table, its balls racked and a cue across it; Reese\'s sleigh bed under a maroon quilt and his nightstand, Quinn\'s bed under a navy blanket, Taylor\'s under buffalo check and his dresser with a ball cap on it; Reese\'s old barber chair, red leather and chrome, on a checker mat, his back bar with clippers and a jar of blue disinfectant under a mirror, a barber pole on its stand; an open shelf of bowling trophies and a bowling ball; a console TV with rabbit ears facing a brown leather sofa, a Mission coffee table, Reese\'s recliner, a Morris chair, a low bookcase, a cast-iron radiator under the front window, a fern on its stand -- and across the yard (Quinn\'s offset smoker, a horseshoe pit, two webbed lawn chairs, tomato cages) the garage, the boys\' gym: their pickup nose in, a bench press in its rack, a dumbbell rack, a heavy bag on its stand, the red tool chest, a beer fridge and a dartboard.',
   draw(p){
     const pl = (typeof OFS_PLAN !== 'undefined' && OFS_PLAN) || null;
     if(pl) pl.view();
@@ -85948,7 +86015,7 @@ function houseCanopy(fn){
       S(0.8, 1240, 1290, 120, 180, '#f4f2ec', '#c8c4ba', 1); S(0.85, 1244, 1286, 168, 178, '#c8342a');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Osei Foursquare House Interior');
+    walkinStaffSolids(items, 'Kenyatta House Interior');
     depthSort(items);
   }
 },
@@ -86349,8 +86416,8 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-ferris-taylor-4-2-0-0 -- */
 {
-  /* ==================== INSIDE THE KOWALSKIS' VICTORIAN (KWV_IN, KWV_PLAN: the walk-in kit, the house recipe; wih-ferris-taylor-4-2-0-0) ====================
-     Gingerbread Victorian, Ferris Taylor 4,2's north row: the Kowalskis' home, bigger inside than out (W31) -- 1300 x 1462 to the block's edge. Its
+  /* ==================== INSIDE THE STAVROSES' VICTORIAN (KWV_IN, KWV_PLAN: the walk-in kit, the house recipe; wih-ferris-taylor-4-2-0-0) ====================
+     Gingerbread Victorian, Ferris Taylor 4,2's north row: the Stavroses' home, bigger inside than out (W31) -- 1300 x 1462 to the block's edge. Its
      front faces north (away from the camera) and its garage stands east of it, so the wing is the kit's turned both ways (KWV_WING, the Whitlocks'
      frame; the slot's note): the Victorian a 0..560 the whole depth, its tall north wall round the front door and the bay, and the west wall; the yard
      open between (a 590..850) and on behind the garage; the garage a 880..1300 x b 0..900, its roll-up seen whole in its own tall north wall, its west,
@@ -86361,11 +86428,11 @@ function houseCanopy(fn){
      wall; a brass bed, a marble-top washstand with its jug and basin, a walnut armoire, a steamer trunk, Rowan's rocker and knitting, a dress form, an
      iron daybed -- and in the garage Jordan's lathe turning new porch spindles, a rack of them, gingerbread brackets on sawhorses being painted, a
      workbench and its scroll saw, their sedan. W37 in every piece: back to front, only the faces the eye sees. */
-  name:'Kowalski Victorian House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Stavros House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1462,
-  head:'Inside the Kowalskis\' painted lady: a marble fireplace and a camelback settee, a canary and a gramophone, a cast-iron cookstove, a brass bed; a lathe turning porch spindles in the garage',
+  head:'Inside the Stavroses\' painted lady: a marble fireplace and a camelback settee, a canary and a gramophone, a cast-iron cookstove, a brass bed; a lathe turning porch spindles in the garage',
   tags:['interior','pocket','house','victorian','garage','lathe'],
-  desc:'The Kowalskis\' Gingerbread Victorian on Ferris Taylor\'s 4,2: oak floorboards, sage damask paper over a walnut wainscot under a picture rail; the parlour -- a window seat in the bay with its velvet cushion, a white marble fireplace with a fire in it and a gilt overmantel mirror, a burgundy camelback settee facing it across a Persian rug, a round tea table under a lace cloth with the teapot out, a green tufted wingback, a gramophone with its brass horn, the grandfather clock, a canary in a domed cage on its stand, a fern on a tall stand; the kitchen on black-and-white tiles -- a black cast-iron cookstove and its pipe, a cream cupboard run with butcher-block tops and an apron sink, plates along the rail above, a round pedestal table with a lamp and four balloon-back chairs, a baking table with a pie and a rolling pin; a half wall; the bedroom -- a brass bed under a white chenille spread, a marble-top washstand with its jug and basin, a walnut armoire, a steamer trunk at the bed\'s foot, Rowan\'s rocking chair and her knitting basket, a dress form, an iron daybed -- and across the yard (a rose arbour, a croquet lawn, a cast-iron bench, a birdhouse that is a little painted lady, a lilac, the bins) the garage: their sedan nose in, Jordan\'s lathe with a porch spindle half turned on it and shavings under it, a rack of new spindles, gingerbread brackets on sawhorses being painted, a workbench with its scroll saw, shelves of paint.',
+  desc:'The Stavroses\' Gingerbread Victorian on Ferris Taylor\'s 4,2: oak floorboards, sage damask paper over a walnut wainscot under a picture rail; the parlour -- a window seat in the bay with its velvet cushion, a white marble fireplace with a fire in it and a gilt overmantel mirror, a burgundy camelback settee facing it across a Persian rug, a round tea table under a lace cloth with the teapot out, a green tufted wingback, a gramophone with its brass horn, the grandfather clock, a canary in a domed cage on its stand, a fern on a tall stand; the kitchen on black-and-white tiles -- a black cast-iron cookstove and its pipe, a cream cupboard run with butcher-block tops and an apron sink, plates along the rail above, a round pedestal table with a lamp and four balloon-back chairs, a baking table with a pie and a rolling pin; a half wall; the bedroom -- a brass bed under a white chenille spread, a marble-top washstand with its jug and basin, a walnut armoire, a steamer trunk at the bed\'s foot, Rowan\'s rocking chair and her knitting basket, a dress form, an iron daybed -- and across the yard (a rose arbour, a croquet lawn, a cast-iron bench, a birdhouse that is a little painted lady, a lilac, the bins) the garage: their sedan nose in, Jordan\'s lathe with a porch spindle half turned on it and shavings under it, a rack of new spindles, gingerbread brackets on sawhorses being painted, a workbench with its scroll saw, shelves of paint.',
   draw(p){
     const pl = (typeof KWV_PLAN !== 'undefined' && KWV_PLAN) || null;
     if(pl) pl.view();
@@ -86873,14 +86940,14 @@ function houseCanopy(fn){
       S(0.4, 1380, 1440, 110, 170, brass, brassD, 1); S(0.5, 1386, 1434, 116, 164, '#c8d0b8'); S(0.55, 1392, 1428, 120, 140, '#7a9a6a');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Kowalski Victorian House Interior');
+    walkinStaffSolids(items, 'Stavros House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-4-2-0-1 -- */
 {
-  /* ==================== INSIDE THE REYESES' GOTHIC COTTAGE (RGC_IN, RGC_PLAN, RGC_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-2-0-1) ====================
-     Wickham Gothic Cottage, Ferris Taylor 4,2's north row: the Reyeses' home, bigger inside than out (W31), 1536 x 1397 to the block's edge. Its front faces
+  /* ==================== INSIDE THE USMANS' GOTHIC COTTAGE (RGC_IN, RGC_PLAN, RGC_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-2-0-1) ====================
+     Wickham Gothic Cottage, Ferris Taylor 4,2's north row: the Usmans' home, bigger inside than out (W31), 1536 x 1397 to the block's edge. Its front faces
      north (away from the camera), so the wing is the kit's mirrored front to back, as the Fischers' (the slot's note): the garage a 0..420 x b 0..860, its
      big door in its tall north wall, its back and east walls low; the yard behind it (south) and beside it; the hall of half walls; the cottage from a 640,
      side by side with the garage, the room's whole depth. Carpenter Gothic inside, kept by a beekeeper and a stained-glass maker: wide pine boards, buff
@@ -86889,11 +86956,11 @@ function houseCanopy(fn){
      Sage's light table, its glass and lead; a walnut bed with a pointed headboard under a crazy quilt; the parlour: a Turkey rug, an oxblood camelback
      settee, a marble-topped parlour table and its oil lamp, two balloon-back chairs, a fern on its stand, a bookcase of pointed arches. The garage is
      Parker's honey house; the yard his hives. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Reyes Gothic House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Usman House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1397,
-  head:'Inside the Reyeses\' Gothic cottage: a cast-iron cookstove and a Gothic hutch, a pump organ, a stained-glass light table, a walnut bed with a pointed headboard; a honey house in the garage and beehives out back',
+  head:'Inside the Usmans\' Gothic cottage: a cast-iron cookstove and a Gothic hutch, a pump organ, a stained-glass light table, a walnut bed with a pointed headboard; a honey house in the garage and beehives out back',
   tags:['interior','pocket','house','gothic revival','stained glass','beekeeping','garage'],
-  desc:'The Reyeses\' Carpenter Gothic cottage on Ferris Taylor\'s 4,2: wide pine boards, buff board-and-batten walls over a forest-green dado under a cream picture rail, two front sashes with lace half curtains; a black cast-iron cookstove with its nickel rail, its warming closet and its pipe up the wall, a kettle on the hob; a walnut hutch crested with pointed arches, its shelves of blue-and-white plates; a forest-green kitchen run under a butcher-block top, a white farmhouse sink under the window, a crock of spoons, a loaf, a pie and a jar of their own honey; a dry sink under the east window with its jug, a row of coat pegs and a sampler; an oval drop-leaf table under a runner and four lancet-back chairs; a walnut pump organ with its stops and its stool; Sage\'s light table glowing under a lancet window being leaded, her glass in a rack and a finished rose roundel; a walnut bed with a pointed headboard under a crazy quilt, a nightstand and its candle, a blanket chest at its foot; the parlour: a red Turkey rug, an oxblood camelback settee, a marble-topped parlour table with an oil lamp, two balloon-back chairs, a fern on its stand, a low bookcase of pointed arches, a basket of wool -- and across the yard (three white beehives on cinder blocks, the stove\'s woodpile, lavender, a birdbath, an iron bench, a wheelbarrow) the garage, Parker\'s honey house: their pickup nose in, a steel honey extractor with its crank and a bucket under its tap, an uncapping tank of frames, a rack of honey jars, a bench under the bee suit and veil, stacks of spare hive boxes.',
+  desc:'The Usmans\' Carpenter Gothic cottage on Ferris Taylor\'s 4,2: wide pine boards, buff board-and-batten walls over a forest-green dado under a cream picture rail, two front sashes with lace half curtains; a black cast-iron cookstove with its nickel rail, its warming closet and its pipe up the wall, a kettle on the hob; a walnut hutch crested with pointed arches, its shelves of blue-and-white plates; a forest-green kitchen run under a butcher-block top, a white farmhouse sink under the window, a crock of spoons, a loaf, a pie and a jar of their own honey; a dry sink under the east window with its jug, a row of coat pegs and a sampler; an oval drop-leaf table under a runner and four lancet-back chairs; a walnut pump organ with its stops and its stool; Sage\'s light table glowing under a lancet window being leaded, her glass in a rack and a finished rose roundel; a walnut bed with a pointed headboard under a crazy quilt, a nightstand and its candle, a blanket chest at its foot; the parlour: a red Turkey rug, an oxblood camelback settee, a marble-topped parlour table with an oil lamp, two balloon-back chairs, a fern on its stand, a low bookcase of pointed arches, a basket of wool -- and across the yard (three white beehives on cinder blocks, the stove\'s woodpile, lavender, a birdbath, an iron bench, a wheelbarrow) the garage, Parker\'s honey house: their pickup nose in, a steel honey extractor with its crank and a bucket under its tap, an uncapping tank of frames, a rack of honey jars, a bench under the bee suit and veil, stacks of spare hive boxes.',
   draw(p){
     const pl = (typeof RGC_PLAN !== 'undefined' && RGC_PLAN) || null;
     if(pl) pl.view();
@@ -87192,7 +87259,7 @@ function houseCanopy(fn){
     };
     const paintGW = () => {
       S(0, 0, GB1 + GW, 0, H, block); for(let z = 18; z < H; z += 18) S(0.1, 0, GB1 + GW, z, z + 0.8, blockD); S(0.15, 0, GB1 + GW, 0, 10, '#8f8676');
-      /* (the painted sign over the jar rack, b 380..560: REYES HONEY on a hex ground) */
+      /* (the painted sign over the jar rack, b 380..560: USMAN HONEY on a hex ground) */
       S(0.5, 384, 556, 150, 186, honey, honeyD, 1); for(let b = 392; b < 552; b += 14) for(const z of [156, 172]){ const q = []; for(let i = 0; i < 6; i++){ const t = i/6*Math.PI*2; q.push(P(0.6, b + (z === 172 ? 7 : 0) + 5*Math.cos(t), z + 5*Math.sin(t))); } poly(q, null, honeyL, 0.6); }
       S(0.7, 414, 526, 162, 176, '#3a2410');
       /* (the bee suit on its peg and the veiled hat over it, b 600..680; the hive tools, a bee brush and a frame grip on a board, b 700..780) */
@@ -87346,14 +87413,14 @@ function houseCanopy(fn){
       lancetF(1010, 1050, 120, 150, 0.6, walL, walD, 1); lancetF(1014, 1046, 124, 150, 0.7, '#d8e4e8', null, 0); lancetF(1018, 1030, 126, 150, 0.75, 'rgba(255,255,255,.45)', null, 0);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Reyes Gothic House Interior');
+    walkinStaffSolids(items, 'Usman House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-6-2-2-0 -- */
 {
-  /* ==================== INSIDE THE HADDADS' GEORGIAN (HDG_IN, HDG_PLAN, HDG_WING: the walk-in kit, the house recipe; wih-ferris-taylor-6-2-2-0) ====================
-     Beacon Hill Georgian, Ferris Taylor 6,2: the Haddads' town house, bigger inside than out (W31) -- 1535 x 1410 to the block's edge. The garage
+  /* ==================== INSIDE THE THORNES' GEORGIAN (HDG_IN, HDG_PLAN, HDG_WING: the walk-in kit, the house recipe; wih-ferris-taylor-6-2-2-0) ====================
+     Beacon Hill Georgian, Ferris Taylor 6,2: the Thornes' town house, bigger inside than out (W31) -- 1535 x 1410 to the block's edge. The garage
      wing the kit's (H5-H8), SIDE BY SIDE: the double garage a 0..480 x b 360..1410 on the west, Blair's honey house (their sedan nose in, the
      honey extractor, stacked hive boxes, a bench of frames, jars and the smoker, shelves of honey, the bee suit on its peg; the big white door a
      half door at the front); the yard of dirt and dead grass behind it and down beside it (three white beehives on their stands, a lavender bed,
@@ -87363,11 +87430,11 @@ function houseCanopy(fn){
      sideboard of silver under a gilt mirror; Blair's bed and desk, a mahogany sleigh bed, a chest of drawers, a cedar chest; Casey's study (a
      partner's desk, a globe, low glazed bookcases, a leather club chair) and the parlour (two camelback sofas across a tea table, a fern on its
      stand). W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Haddad Georgian House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Thorne House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1410,
-  head:'Inside the Haddads\' Georgian: a mahogany dining table under a gilt mirror, a partner\'s desk and a globe, camelback sofas at a tea table, a honey house in the garage',
+  head:'Inside the Thornes\' Georgian: a mahogany dining table under a gilt mirror, a partner\'s desk and a globe, camelback sofas at a tea table, a honey house in the garage',
   tags:['interior','pocket','house','georgian','town house','beekeeping','honey','garage'],
-  desc:'The Haddads\' Beacon Hill Georgian on Ferris Taylor\'s 6,2: oak floorboards and a black-and-white marble hall from the front door, duck-egg walls over white raised-panel wainscot under a chair rail and a cornice; a flagstone kitchen with a sage-green run, a green enamel range under a copper hood, copper pans on a rail, a tall pantry press and a marble-topped work table with a copper jug and a bowl of lemons; a dining room with a long mahogany table and six upholstered chairs under a silver candelabrum, a mahogany sideboard of silver under a gilt mirror and two portraits; Blair\'s bed under a honeycomb quilt and a desk with a laptop and a book on bees; a mahogany sleigh bed under a navy coverlet, a chest of drawers, a cedar chest; Casey\'s study with a partner\'s desk, a green banker\'s lamp and an inkstand, a globe on its stand, low glazed bookcases and a leather club chair; the parlour\'s two camelback sofas facing across a tea table set for tea, a fern on its stand -- and across the yard (three white beehives on their stands, a lavender bed, a stone birdbath, an iron garden bench) the double garage, Blair\'s honey house: the sedan nose in, a steel honey extractor with a bucket under its gate, stacked hive boxes, a bench of frames, jars and the smoker, shelves of amber honey, the bee suit and veil on their peg.',
+  desc:'The Thornes\' Beacon Hill Georgian on Ferris Taylor\'s 6,2: oak floorboards and a black-and-white marble hall from the front door, duck-egg walls over white raised-panel wainscot under a chair rail and a cornice; a flagstone kitchen with a sage-green run, a green enamel range under a copper hood, copper pans on a rail, a tall pantry press and a marble-topped work table with a copper jug and a bowl of lemons; a dining room with a long mahogany table and six upholstered chairs under a silver candelabrum, a mahogany sideboard of silver under a gilt mirror and two portraits; Blair\'s bed under a honeycomb quilt and a desk with a laptop and a book on bees; a mahogany sleigh bed under a navy coverlet, a chest of drawers, a cedar chest; Casey\'s study with a partner\'s desk, a green banker\'s lamp and an inkstand, a globe on its stand, low glazed bookcases and a leather club chair; the parlour\'s two camelback sofas facing across a tea table set for tea, a fern on its stand -- and across the yard (three white beehives on their stands, a lavender bed, a stone birdbath, an iron garden bench) the double garage, Blair\'s honey house: the sedan nose in, a steel honey extractor with a bucket under its gate, stacked hive boxes, a bench of frames, jars and the smoker, shelves of amber honey, the bee suit and veil on their peg.',
   draw(p){
     const pl = (typeof HDG_PLAN !== 'undefined' && HDG_PLAN) || null;
     if(pl) pl.view();
@@ -87733,7 +87800,7 @@ function houseCanopy(fn){
       S(0.6, 1120, 1176, 140, 146, '#8a6a42'); for(const [b, h, col] of [[1126, 30, '#d84a2a'], [1140, 26, silverD], [1152, 34, '#3a3a3c'], [1166, 22, '#d8b060']]) S(0.7, b, b + 4, 146 - h, 146, col);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Haddad Georgian House Interior');
+    walkinStaffSolids(items, 'Thorne House Interior');
     depthSort(items);
   }
 },
@@ -88718,8 +88785,8 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-ferris-taylor-7-2-2-0 -- */
 {
-  /* ==================== INSIDE THE HADDADS' QUEEN ANNE (HQA_IN, HQA_PLAN, HQA_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-2-2-0) ====================
-     Rosewood Queen Anne, Ferris Taylor 7,2: the Haddads' home -- Jesse, who mends clocks, her mother Sage and Drew, a punk who prints shirts --
+  /* ==================== INSIDE THE ODUYAS' QUEEN ANNE (HQA_IN, HQA_PLAN, HQA_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-2-2-0) ====================
+     Rosewood Queen Anne, Ferris Taylor 7,2: the Oduyas' home -- Jesse, who mends clocks, her mother Sage and Drew, a punk who prints shirts --
      bigger inside than out (W31), 1297 x 1423 to the block's edge, the garage wing the kit's (H5-H8): the garage a 0..420 x b 360..1423 is Drew's
      print shop (the minivan nose in, a four-arm screen-printing carousel, the ink bench under a rack of screens, a rolling rack of drying shirts, a
      flash dryer, boxes of tees, skate decks on the block wall; the big door a half door at the front); the yard behind and beside it (Sage's grape
@@ -88729,11 +88796,11 @@ function houseCanopy(fn){
      clock shelf and her bench (a clock open on it, a loupe lamp); Jesse's four-poster, Sage's divan bed, Drew's low bed and his records; a plum
      velvet chaise, a lemon tree, a painted armoire; the front room: a TV on a carved console, a brass tray table with the tawla board, a rose velvet
      sofa with its back to the street, a curio cabinet of brass coffee pots, a carved armchair, a palm. W37 in every piece. */
-  name:'Haddad Queen Anne House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Oduya House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1423,
-  head:'Inside the Haddads\' Queen Anne: a clock-mender\'s bench, a Damascene cabinet, a table of mezze, the tawla board on a brass tray; a screen-printing shop in the garage, a grape arbour and a quarter-pipe in the yard',
+  head:'Inside the Oduyas\' Queen Anne: a clock-mender\'s bench, a Damascene cabinet, a table of mezze, the tawla board on a brass tray; a screen-printing shop in the garage, a grape arbour and a quarter-pipe in the yard',
   tags:['interior','pocket','house','queen anne','clocks','screen printing','skate','garage'],
-  desc:'The Haddads\' Rosewood Queen Anne in Ferris Taylor: walnut boards, plum damask over a walnut wainscot, green-and-cream cement tiles in the kitchen; a green kitchen run under white marble with a black range, a brass coffee pot and a bowl of lemons, a cream fridge, a walnut Damascene cabinet inlaid with mother-of-pearl; a carved dining table laid with hummus, tabbouleh, olives and a bowl of grape leaves Sage is rolling, four carved chairs; Jesse\'s clock shelf of mantel clocks and her bench with a clock open on it, a loupe lamp and her stool, a wall of clocks over them; Jesse\'s four-poster under a damask cover, Sage\'s carved divan bed with its bolsters, Drew\'s low bed on pallets under red plaid and a crate of records; a plum velvet chaise, a lemon tree in a glazed pot, a painted armoire; the front room: a TV on a carved console, a brass tray table on its folding stand with the tawla board open on it and two leather poufs, a rose velvet sofa, a curio cabinet of brass coffee pots and tea glasses, a carved armchair, a palm -- and across the yard (Sage\'s grape arbour over a stone table, a fig tree, Drew\'s quarter-pipe, pots of mint and za\'atar) the garage, Drew\'s print shop: their minivan nose in, a four-arm screen-printing carousel, the ink bench under a rack of screens, a rolling rack of drying shirts, a flash dryer, boxes of blank tees and skate decks on the block wall.',
+  desc:'The Oduyas\' Rosewood Queen Anne in Ferris Taylor: walnut boards, plum damask over a walnut wainscot, green-and-cream cement tiles in the kitchen; a green kitchen run under white marble with a black range, a brass coffee pot and a bowl of lemons, a cream fridge, a walnut Damascene cabinet inlaid with mother-of-pearl; a carved dining table laid with hummus, tabbouleh, olives and a bowl of grape leaves Sage is rolling, four carved chairs; Jesse\'s clock shelf of mantel clocks and her bench with a clock open on it, a loupe lamp and her stool, a wall of clocks over them; Jesse\'s four-poster under a damask cover, Sage\'s carved divan bed with its bolsters, Drew\'s low bed on pallets under red plaid and a crate of records; a plum velvet chaise, a lemon tree in a glazed pot, a painted armoire; the front room: a TV on a carved console, a brass tray table on its folding stand with the tawla board open on it and two leather poufs, a rose velvet sofa, a curio cabinet of brass coffee pots and tea glasses, a carved armchair, a palm -- and across the yard (Sage\'s grape arbour over a stone table, a fig tree, Drew\'s quarter-pipe, pots of mint and za\'atar) the garage, Drew\'s print shop: their minivan nose in, a four-arm screen-printing carousel, the ink bench under a rack of screens, a rolling rack of drying shirts, a flash dryer, boxes of blank tees and skate decks on the block wall.',
   draw(p){
     const pl = (typeof HQA_PLAN !== 'undefined' && HQA_PLAN) || null;
     if(pl) pl.view();
@@ -89149,17 +89216,17 @@ function houseCanopy(fn){
       S(0.8, 1240, 1290, 120, 180, '#f4f2ec', '#c8c4ba', 1); S(0.85, 1244, 1286, 168, 178, '#c8342a');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Haddad Queen Anne House Interior');
+    walkinStaffSolids(items, 'Oduya House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-7-2-2-1 -- */
 {
-  /* ==================== INSIDE THE FISCHERS' GINGERBREAD VICTORIAN (FGV_IN, FGV_PLAN, FGV_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-2-2-1) ====================
+  /* ==================== INSIDE THE NDIAYES' GINGERBREAD VICTORIAN (FGV_IN, FGV_PLAN, FGV_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-2-2-1) ====================
      Gingerbread Victorian, Ferris Taylor 7,2: a harpist's and a glass artist's painted lady, bigger inside than out (W31) -- 996 x 1462 to the block's
      edge. The garage wing MIRRORED as the Vargas' (H5-H8: the street's garage stands east of the house): the house a 0..540 (its back wall full
      height, its east wall low with its side door), the yard open behind both and down between them, the hall of half walls across it, the garage a
-     690..996 (its back wall full height, its west wall low, its big door a half door). The house as the Fischers keep it: dark walnut boards, a
+     690..996 (its back wall full height, its west wall low, its big door a half door). The house as the Ndiayes keep it: dark walnut boards, a
      walnut wainscot under peacock-teal paper with a gilt motif, encaustic tiles down the hall from the door, stained-glass panels hung on the walls;
      the kitchen -- an oak icebox, a forest-green run under a soapstone top with a copper sink and a red enamel range in it, white tile with a green
      band, a Hoosier cabinet, a drop-leaf table and two Windsor chairs, a walnut sideboard; the bedroom -- a carved four-poster under its canopy, a
@@ -89167,11 +89234,11 @@ function houseCanopy(fn){
      curios, a palm in a jardiniere in the bay, the dog's bed. In the garage, Ari's glass studio: their hatchback nose in, the light table with a
      panel half leaded, a rack of coloured sheet glass, the kiln, finished panels glowing on the back wall. In the yard hydrangeas, a gazing ball,
      two iron urns of geraniums, stepping stones. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Fischer Gingerbread House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Ndiaye House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 996, dd: 1462,
-  head:'Inside the Fischers\' Gingerbread Victorian: a gilt pedal harp, a velvet chaise, a Tiffany lamp, a four-poster, and Ari\'s stained-glass studio in the garage',
+  head:'Inside the Ndiayes\' Gingerbread Victorian: a gilt pedal harp, a velvet chaise, a Tiffany lamp, a four-poster, and Ari\'s stained-glass studio in the garage',
   tags:['interior','pocket','house','victorian','music','harp','garage','stained glass'],
-  desc:'The Fischers\' Gingerbread Victorian on Ferris Taylor\'s 7,2: dark walnut floorboards, a walnut wainscot under peacock-teal paper with a gilt motif, a runner of encaustic tiles from the door to the back, stained-glass panels hung on the walls; the kitchen -- an oak icebox with brass latches, a forest-green run under a soapstone top with a copper sink and a red enamel range, white tile with a green band behind it, a Hoosier cabinet with its flour bin, a drop-leaf table with peonies and two Windsor chairs, a walnut sideboard with a fruit bowl; a half wall; the bedroom -- a carved four-poster under a damask canopy, a cheval glass, a marble-topped dresser with a jewel box; a half wall; the music room -- a gilt pedal harp, a velvet chaise longue along the wall, a Tiffany lamp glowing on a round table, an etagere of curios, a palm in a jardiniere in the bay, the dog on its bed -- and across the yard (hydrangeas behind the garage, a gazing ball and two cast-iron urns of geraniums down the strip between, stepping stones) the garage, Ari\'s glass studio: their hatchback nose in, a light table with a panel half leaded, a rack of coloured sheet glass, the kiln, finished panels glowing on the back wall.',
+  desc:'The Ndiayes\' Gingerbread Victorian on Ferris Taylor\'s 7,2: dark walnut floorboards, a walnut wainscot under peacock-teal paper with a gilt motif, a runner of encaustic tiles from the door to the back, stained-glass panels hung on the walls; the kitchen -- an oak icebox with brass latches, a forest-green run under a soapstone top with a copper sink and a red enamel range, white tile with a green band behind it, a Hoosier cabinet with its flour bin, a drop-leaf table with peonies and two Windsor chairs, a walnut sideboard with a fruit bowl; a half wall; the bedroom -- a carved four-poster under a damask canopy, a cheval glass, a marble-topped dresser with a jewel box; a half wall; the music room -- a gilt pedal harp, a velvet chaise longue along the wall, a Tiffany lamp glowing on a round table, an etagere of curios, a palm in a jardiniere in the bay, the dog on its bed -- and across the yard (hydrangeas behind the garage, a gazing ball and two cast-iron urns of geraniums down the strip between, stepping stones) the garage, Ari\'s glass studio: their hatchback nose in, a light table with a panel half leaded, a rack of coloured sheet glass, the kiln, finished panels glowing on the back wall.',
   draw(p){
     const pl = (typeof FGV_PLAN !== 'undefined' && FGV_PLAN) || null;
     if(pl) pl.view();
@@ -89549,15 +89616,15 @@ function houseCanopy(fn){
       { const q = []; for(let k = 0; k < 10; k++){ const t = Math.PI*(0.1 + k*0.09); q.push(P(0.9, 1236 + 30*Math.cos(t), 150 + 40*Math.sin(t))); } q.push(P(0.9, 1236, 150)); poly(q, null, '#3a3a3e', 1); }
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Fischer Gingerbread House Interior');
+    walkinStaffSolids(items, 'Ndiaye House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-7-2-0-0 -- */
 {
-  /* ==================== INSIDE THE FISCHERS' PRAIRIE HOUSE (FPR_IN, FPR_PLAN, FPR_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-2-0-0) ====================
-     Oakpark Prairie, Ferris Taylor 7,2's north row: the Fischers' home, bigger inside than out (W31) -- 1541 x 1410 to the block's edge. Its front faces
-     north (away from the camera) and its garage stands east of it, so the wing is the kit's turned both ways as the Kowalskis' Victorian (the slot's note):
+  /* ==================== INSIDE THE ALBESCUS' PRAIRIE HOUSE (FPR_IN, FPR_PLAN, FPR_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-2-0-0) ====================
+     Oakpark Prairie, Ferris Taylor 7,2's north row: the Albescus' home, bigger inside than out (W31) -- 1541 x 1410 to the block's edge. Its front faces
+     north (away from the camera) and its garage stands east of it, so the wing is the kit's turned both ways as the Stavroses' Victorian (the slot's note):
      the house a 0..930 the whole depth, its tall north wall round the front door and its two ribbons of windows, and the west wall; the yard open between
      (a 960..1150) and on behind the garage; the garage a 1180..1541 x b 0..900, its roll-up seen whole in its own tall north wall, its west, east and back
      walls low; the hall of half walls across the yard. The house as a Prairie family keeps it: quarter-sawn oak boards, sand plaster banded in oak at the
@@ -89567,11 +89634,11 @@ function houseCanopy(fn){
      a low bookcase; a half wall; a low oak bed under a geometric blanket, a dresser; Toni's bed, her drum kit and a beanbag -- and in the garage Morgan's
      print shop: a platen press, a type cabinet, the imposing stone, a paper cutter, a line of gig posters drying, their wagon. W37 in every piece: back to
      front, only the faces the eye sees. */
-  name:'Fischer Prairie House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Albescu House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1541, dd: 1410,
-  head:'Inside the Fischers\' Prairie house: a Roman-brick hearth, an oak settle and a Morris chair, a dining table with lantern posts, a cello and a half-done jigsaw, a drum kit; a letterpress print shop in the garage',
+  head:'Inside the Albescus\' Prairie house: a Roman-brick hearth, an oak settle and a Morris chair, a dining table with lantern posts, a cello and a half-done jigsaw, a drum kit; a letterpress print shop in the garage',
   tags:['interior','pocket','house','prairie','letterpress','cello','garage'],
-  desc:'The Fischers\' Oakpark Prairie on Ferris Taylor\'s 7,2: quarter-sawn oak boards, sand plaster banded in oak at the door\'s head under a sage frieze, two ribbons of art-glass windows across the front; the living room -- a long, low Roman-brick hearth on the west wall with a fire in it under a long oak mantel (a pottery vase, a pair of candlesticks), a built-in oak window bench with rust cushions under the ribbon, an oak settle with slatted arms and brown leather cushions, a Morris chair with its back let down, an oak library table with an art-glass lamp and books, a geometric rug; the dining room -- a long oak table with a lantern post at each corner and six high-back spindle chairs, a built-in sideboard under the east ribbon with a bowl of pears and a vase of dried grasses; the kitchen -- an oak run with a white sink down the west wall, a white enamel range under a copper hood, a tall fridge, an oak island with a board of vegetables and a bowl of apples; Blair\'s cello on its stand by her music stand and chair; a jigsaw puzzle half done on a card table, its box lid by it; a low oak bookcase; a half wall; Morgan and Blair\'s low oak bed under a rust-and-sage blanket of squares, its nightstands and lamps, an oak dresser; Toni\'s bed, her drum kit (a bass drum, a snare, toms, the hi-hat and cymbals, her stool), a beanbag -- and across the yard (a prairie garden of coneflowers and tall grass, a sundial, a stone urn, a concrete bench, the bins, a bicycle) the garage, Morgan\'s print shop: their wagon nose in, a black platen press with its flywheel, ink disc and treadle, a type cabinet of shallow drawers, the imposing stone with a forme locked up in its chase, a paper cutter, shelves of card stock, and a line of Toni\'s gig posters drying.',
+  desc:'The Albescus\' Oakpark Prairie on Ferris Taylor\'s 7,2: quarter-sawn oak boards, sand plaster banded in oak at the door\'s head under a sage frieze, two ribbons of art-glass windows across the front; the living room -- a long, low Roman-brick hearth on the west wall with a fire in it under a long oak mantel (a pottery vase, a pair of candlesticks), a built-in oak window bench with rust cushions under the ribbon, an oak settle with slatted arms and brown leather cushions, a Morris chair with its back let down, an oak library table with an art-glass lamp and books, a geometric rug; the dining room -- a long oak table with a lantern post at each corner and six high-back spindle chairs, a built-in sideboard under the east ribbon with a bowl of pears and a vase of dried grasses; the kitchen -- an oak run with a white sink down the west wall, a white enamel range under a copper hood, a tall fridge, an oak island with a board of vegetables and a bowl of apples; Blair\'s cello on its stand by her music stand and chair; a jigsaw puzzle half done on a card table, its box lid by it; a low oak bookcase; a half wall; Morgan and Blair\'s low oak bed under a rust-and-sage blanket of squares, its nightstands and lamps, an oak dresser; Toni\'s bed, her drum kit (a bass drum, a snare, toms, the hi-hat and cymbals, her stool), a beanbag -- and across the yard (a prairie garden of coneflowers and tall grass, a sundial, a stone urn, a concrete bench, the bins, a bicycle) the garage, Morgan\'s print shop: their wagon nose in, a black platen press with its flywheel, ink disc and treadle, a type cabinet of shallow drawers, the imposing stone with a forme locked up in its chase, a paper cutter, shelves of card stock, and a line of Toni\'s gig posters drying.',
   draw(p){
     const pl = (typeof FPR_PLAN !== 'undefined' && FPR_PLAN) || null;
     if(pl) pl.view();
@@ -90185,7 +90252,7 @@ function houseCanopy(fn){
       S(0.4, 830, 862, 120, 160, cream, '#c8bca0', 0.8); S(0.5, 834, 858, 150, 156, rust);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Fischer Prairie House Interior');
+    walkinStaffSolids(items, 'Albescu House Interior');
     depthSort(items);
   }
 },
@@ -90752,8 +90819,8 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-ferris-taylor-4-3-0-0 -- */
 {
-  /* ==================== INSIDE THE REYESES' CREOLE COTTAGE (CRC_IN, CRC_PLAN: the walk-in kit, the house recipe; wih-ferris-taylor-4-3-0-0) ====================
-     Marigny Creole Cottage, Ferris Taylor 4,3's north row: the Reyeses' home, bigger inside than out (W31) -- 1300 x 1384 to the block's edge. Its
+  /* ==================== INSIDE THE AMARIS' CREOLE COTTAGE (CRC_IN, CRC_PLAN: the walk-in kit, the house recipe; wih-ferris-taylor-4-3-0-0) ====================
+     Marigny Creole Cottage, Ferris Taylor 4,3's north row: the Amaris' home, bigger inside than out (W31) -- 1300 x 1384 to the block's edge. Its
      front faces north (away from the camera) and its garage stands east of it, so the wing is the kit's turned both ways (CRC_WING, the Kowalskis'
      Victorian's frame; the slot's note): the cottage a 0..560 the whole depth, its tall north wall round the front door and the three tall glazed
      doors of its front, and the west wall; the yard open between (a 590..850) and on behind the garage; the garage a 880..1300 x b 0..900, its
@@ -90765,11 +90832,11 @@ function houseCanopy(fn){
      nightstand, Robin's bed and desk, a chifforobe -- in the garage Jordan's carnival workshop: a beading table and its sequinned panel, a
      papier-mache king's head for a float, a rail of feathered capes, crates of beads, the workbench, their car; in the yard a cypress cistern, a fig,
      a cast-iron fountain, a crawfish boil and a bistro table; the dog by the grate. W37 in every piece: back to front, only the faces the eye sees. */
-  name:'Reyes Creole House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Amari House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1384,
-  head:'Inside the Reyeses\' Creole cottage: a sousaphone and a trumpet, a gumbo pot on the range, a half-tester bed; a carnival float\'s king\'s head in the garage',
+  head:'Inside the Amaris\' Creole cottage: a sousaphone and a trumpet, a gumbo pot on the range, a half-tester bed; a carnival float\'s king\'s head in the garage',
   tags:['interior','pocket','house','creole','garage','carnival','brass band','crawfish'],
-  desc:'The Reyeses\' Marigny Creole Cottage on Ferris Taylor\'s 4,3: heart-pine boards, ochre plaster over a cypress dado; the front room -- three tall glazed doors of the front onto the gallery, a little coal grate under a cypress mantel with a jazz poster over it, a striped slipper chair, a drop-front secretary; Robin\'s brass corner, a sousaphone on its stand, a trumpet, a snare drum and a music stand with the parts on it; a green velvet sofa, a cypress coffee table with the beads in a bowl, the TV on its cabinet; the kitchen on terracotta tiles -- a cupboard run with its six-burner range and the gumbo pot on it, the sink, a pot of chicory coffee, the fridge, a wrought-iron baker\'s rack of herbs and praline tins, a long cypress table and mismatched painted chairs; a half wall; the bedrooms -- a mahogany half-tester bed under its mosquito bar, a nightstand and its lamp, Robin\'s bed under a black-and-gold quilt, a desk and its lamp, a chifforobe -- and across the yard (a brick patio, a cypress cistern on its piers, a fig tree, a cast-iron fountain, a crawfish boil -- the burner and its pot, a table spread with newspaper and crawfish, two benches -- a bistro table, the bins) the garage: their car nose in, Jordan\'s beading table with a sequinned panel on its frame, a papier-mache king\'s head on its dolly for the float, a rail of feathered capes, crates of beads in purple, green and gold, the workbench.',
+  desc:'The Amaris\' Marigny Creole Cottage on Ferris Taylor\'s 4,3: heart-pine boards, ochre plaster over a cypress dado; the front room -- three tall glazed doors of the front onto the gallery, a little coal grate under a cypress mantel with a jazz poster over it, a striped slipper chair, a drop-front secretary; Robin\'s brass corner, a sousaphone on its stand, a trumpet, a snare drum and a music stand with the parts on it; a green velvet sofa, a cypress coffee table with the beads in a bowl, the TV on its cabinet; the kitchen on terracotta tiles -- a cupboard run with its six-burner range and the gumbo pot on it, the sink, a pot of chicory coffee, the fridge, a wrought-iron baker\'s rack of herbs and praline tins, a long cypress table and mismatched painted chairs; a half wall; the bedrooms -- a mahogany half-tester bed under its mosquito bar, a nightstand and its lamp, Robin\'s bed under a black-and-gold quilt, a desk and its lamp, a chifforobe -- and across the yard (a brick patio, a cypress cistern on its piers, a fig tree, a cast-iron fountain, a crawfish boil -- the burner and its pot, a table spread with newspaper and crawfish, two benches -- a bistro table, the bins) the garage: their car nose in, Jordan\'s beading table with a sequinned panel on its frame, a papier-mache king\'s head on its dolly for the float, a rail of feathered capes, crates of beads in purple, green and gold, the workbench.',
   draw(p){
     const pl = (typeof CRC_PLAN !== 'undefined' && CRC_PLAN) || null;
     if(pl) pl.view();
@@ -91286,15 +91353,15 @@ function houseCanopy(fn){
       S(0.4, 1250, 1320, 206, 236, wal, walD, 1);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Reyes Creole House Interior');
+    walkinStaffSolids(items, 'Amari House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-4-3-0-1 -- */
 {
-  /* ==================== INSIDE THE SULLIVANS' SHOTGUN (BWS_IN, BWS_PLAN, BWS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-3-0-1) ====================
-     Bywater Shotgun, Ferris Taylor 4,3's north row: the Sullivans' home, bigger inside than out (W31), 1536 x 1410 to the block's edge. Its front faces
-     north (away from the camera), so the wing is the kit's mirrored front to back, as the Reyeses' Gothic cottage on 4,2 (the same row): the garage a
+  /* ==================== INSIDE THE RAHMANS' SHOTGUN (BWS_IN, BWS_PLAN, BWS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-3-0-1) ====================
+     Bywater Shotgun, Ferris Taylor 4,3's north row: the Rahmans' home, bigger inside than out (W31), 1536 x 1410 to the block's edge. Its front faces
+     north (away from the camera), so the wing is the kit's mirrored front to back, as the Usmans' Gothic cottage on 4,2 (the same row): the garage a
      0..480 x b 0..860, its big door in its tall north wall, its back and east walls low; the side yard beside it and behind it; the hall of half walls; the
      shotgun from a 940, side by side with the garage, the room's whole depth and one room wide -- LONG AND NARROW as the house is: four rooms one behind
      another (the parlour, the music room, the bedroom, the kitchen at the back) split by half walls, their doorways in one line down the door's lane.
@@ -91302,11 +91369,11 @@ function houseCanopy(fn){
      transom over the door; Taylor's sousaphone on its stand and a trombone, a king cake on the table; a brass bed; a yellow kitchen with a white range and
      a pot of red beans, a checked-oilcloth table. The garage is Frankie's float shop (papier-mache parade heads); the yard the crawfish boil, banana plants
      and a bottle tree. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Sullivan Shotgun House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Rahman House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1410,
-  head:'Inside the Sullivans\' shotgun: four rooms in a row front to back -- a parlour, a music room with a sousaphone and a king cake, a brass bed, a yellow kitchen with red beans on -- a parade-float shop in the garage and a crawfish boil in the side yard',
+  head:'Inside the Rahmans\' shotgun: four rooms in a row front to back -- a parlour, a music room with a sousaphone and a king cake, a brass bed, a yellow kitchen with red beans on -- a parade-float shop in the garage and a crawfish boil in the side yard',
   tags:['interior','pocket','house','shotgun','brass band','mardi gras','papier mache','crawfish boil','garage'],
-  desc:'The Sullivans\' Bywater shotgun on Ferris Taylor\'s 4,3, one room wide and the whole lot deep, its rooms one behind another and their doorways in a line from the front door to the back: heart-pine boards laid front to back, the front wall in the outside\'s teal boards with white trim, a transom over the door, the tall front window; the parlour: a TV on a low console, a green velvet sofa with its back to the room, a coffee table with a stack of records and a Jazz Fest poster on the wall, a wing chair and a floor lamp hung with Mardi Gras beads; the music room: Taylor\'s brass sousaphone on its stand with its bell up, a trombone on a stand, a music stand, a square table by the hall\'s door with a purple, green and gold king cake on it and three spindle chairs; the bedroom: a brass bed under a patchwork quilt, a tall armoire with a mirror in its door, a dresser, a daybed; the kitchen at the back: a white round-shouldered fridge, a yellow cabinet run with a white enamel range in it, a pot of red beans and a black skillet on it, a coffee pot and a tin of chicory coffee, a white sink, a table under red-checked oilcloth with a bottle of hot sauce and three chairs -- and across the side yard (banana plants, the crawfish boil on its propane burner with its paddle, a picnic table spread with newspaper and a heap of crawfish, corn and potatoes, an ice chest, a bottle tree of blue bottles, a float in the making on its trailer -- a plywood fleur-de-lis in gold and two giant beads -- the bins) the garage, Frankie\'s float shop: their hatchback nose in, a giant papier-mache king\'s head with a gold crown on a rolling platform, a second head in newspaper strips on its stool, the paste bench, crates of throws spilling beads, a shelf of purple, green and gold paint, a jester mask and strings of beads on the wall.',
+  desc:'The Rahmans\' Bywater shotgun on Ferris Taylor\'s 4,3, one room wide and the whole lot deep, its rooms one behind another and their doorways in a line from the front door to the back: heart-pine boards laid front to back, the front wall in the outside\'s teal boards with white trim, a transom over the door, the tall front window; the parlour: a TV on a low console, a green velvet sofa with its back to the room, a coffee table with a stack of records and a Jazz Fest poster on the wall, a wing chair and a floor lamp hung with Mardi Gras beads; the music room: Taylor\'s brass sousaphone on its stand with its bell up, a trombone on a stand, a music stand, a square table by the hall\'s door with a purple, green and gold king cake on it and three spindle chairs; the bedroom: a brass bed under a patchwork quilt, a tall armoire with a mirror in its door, a dresser, a daybed; the kitchen at the back: a white round-shouldered fridge, a yellow cabinet run with a white enamel range in it, a pot of red beans and a black skillet on it, a coffee pot and a tin of chicory coffee, a white sink, a table under red-checked oilcloth with a bottle of hot sauce and three chairs -- and across the side yard (banana plants, the crawfish boil on its propane burner with its paddle, a picnic table spread with newspaper and a heap of crawfish, corn and potatoes, an ice chest, a bottle tree of blue bottles, a float in the making on its trailer -- a plywood fleur-de-lis in gold and two giant beads -- the bins) the garage, Frankie\'s float shop: their hatchback nose in, a giant papier-mache king\'s head with a gold crown on a rolling platform, a second head in newspaper strips on its stool, the paste bench, crates of throws spilling beads, a shelf of purple, green and gold paint, a jester mask and strings of beads on the wall.',
   draw(p){
     const pl = (typeof BWS_PLAN !== 'undefined' && BWS_PLAN) || null;
     if(pl) pl.view();
@@ -91704,14 +91771,14 @@ function houseCanopy(fn){
       for(let a = 1422; a < 1504; a += 14){ F(a, a + 8, 150, 170, '#3a3a3e', null, 0, 0.72); faceCircle(a + 4, 0.75, 156, 3, brass, null, 0); }
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Sullivan Shotgun House Interior');
+    walkinStaffSolids(items, 'Rahman House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-5-3-2-0 -- */
 {
-  /* ==================== INSIDE THE OSEIS' GREEK REVIVAL (ORV_IN, ORV_PLAN, ORV_WING: the walk-in kit, the house recipe; wih-ferris-taylor-5-3-2-0) ====================
-     Magnolia Greek Revival, Ferris Taylor 5,3: the Oseis' Southern house, bigger inside than out (W31) -- 1535 x 1345 to the block's edge. The
+  /* ==================== INSIDE THE BYRNES' GREEK REVIVAL (ORV_IN, ORV_PLAN, ORV_WING: the walk-in kit, the house recipe; wih-ferris-taylor-5-3-2-0) ====================
+     Magnolia Greek Revival, Ferris Taylor 5,3: the Byrnes' Southern house, bigger inside than out (W31) -- 1535 x 1345 to the block's edge. The
      garage wing the kit's (H5-H8), SIDE BY SIDE: the double garage a 0..480 x b 360..1345 on the west, Jamie's print shop (their sedan nose in, a
      cast-iron platen press with its flywheel and treadle, a type cabinet of shallow drawers under a sloped case, a composing bench with its ink
      slab, brayer and a locked-up chase, reams of paper on a pallet, prints pinned along the block wall; the big white door a half door at the
@@ -91724,11 +91791,11 @@ function houseCanopy(fn){
      mirror and stool, a quilt rack; Dana's music room (a cello on its stand, the music stand, a cabinet of music with a metronome, a slipper
      chair) and the parlour (a green velvet sofa facing a TV on a low console, a coffee table with sweet tea, a potted palm). W37 in every piece:
      back to front, only the faces the eye sees (box() does it). */
-  name:'Osei Revival House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Byrne House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1345,
-  head:'Inside the Oseis\' Greek Revival: a pecan pie and sweet tea in a brick-floored kitchen, a cello on its stand, a doll\'s house of the house, a letterpress print shop in the garage',
+  head:'Inside the Byrnes\' Greek Revival: a pecan pie and sweet tea in a brick-floored kitchen, a cello on its stand, a doll\'s house of the house, a letterpress print shop in the garage',
   tags:['interior','pocket','house','greek revival','southern','letterpress','printing','cello','garage'],
-  desc:'The Oseis\' Magnolia Greek Revival on Ferris Taylor\'s 5,3: heart-pine floorboards and a long red runner from the front door, pale cream walls over white beadboard wainscot under a chair rail; a brick-floored kitchen with a white run under a soapstone top, a black range under a white plaster hood with a cast-iron skillet of cornbread on it, a farmhouse sink, a tall white fridge, and a butcher\'s island with a pecan pie, a glass jar of sweet tea and a bowl of peaches; a breakfast room with a drop-leaf table and four ladder-back chairs on a braided rug, a punched-tin pie safe with a cake under its dome, a magnolia print; Robin\'s daybed under a patchwork coverlet and a doll\'s house of the house itself, portico, columns and pediment; a white iron bedstead with brass knobs under a wedding-ring quilt, a vanity with a triple mirror and its stool, a quilt rack; Dana\'s music room with a cello on its stand, a music stand of open music, a cabinet of music with a metronome, a rose slipper chair and a lamp table; the parlour\'s green velvet sofa facing a TV on a low console, a coffee table with two glasses of sweet tea and a magnolia in a vase, a potted palm -- and across the yard (an A-frame swing bench, a sundial, a raised bed of tomatoes in wire cages, gardenias in pots) the double garage, Jamie\'s print shop: the sedan nose in, a cast-iron platen press with its ink disc, flywheel and treadle, a type cabinet of drawers under a sloped case of type, a composing bench with an ink slab, a brayer and a chase of type, reams of paper on a pallet, prints pinned up along the block wall.',
+  desc:'The Byrnes\' Magnolia Greek Revival on Ferris Taylor\'s 5,3: heart-pine floorboards and a long red runner from the front door, pale cream walls over white beadboard wainscot under a chair rail; a brick-floored kitchen with a white run under a soapstone top, a black range under a white plaster hood with a cast-iron skillet of cornbread on it, a farmhouse sink, a tall white fridge, and a butcher\'s island with a pecan pie, a glass jar of sweet tea and a bowl of peaches; a breakfast room with a drop-leaf table and four ladder-back chairs on a braided rug, a punched-tin pie safe with a cake under its dome, a magnolia print; Robin\'s daybed under a patchwork coverlet and a doll\'s house of the house itself, portico, columns and pediment; a white iron bedstead with brass knobs under a wedding-ring quilt, a vanity with a triple mirror and its stool, a quilt rack; Dana\'s music room with a cello on its stand, a music stand of open music, a cabinet of music with a metronome, a rose slipper chair and a lamp table; the parlour\'s green velvet sofa facing a TV on a low console, a coffee table with two glasses of sweet tea and a magnolia in a vase, a potted palm -- and across the yard (an A-frame swing bench, a sundial, a raised bed of tomatoes in wire cages, gardenias in pots) the double garage, Jamie\'s print shop: the sedan nose in, a cast-iron platen press with its ink disc, flywheel and treadle, a type cabinet of drawers under a sloped case of type, a composing bench with an ink slab, a brayer and a chase of type, reams of paper on a pallet, prints pinned up along the block wall.',
   draw(p){
     const pl = (typeof ORV_PLAN !== 'undefined' && ORV_PLAN) || null;
     if(pl) pl.view();
@@ -92166,15 +92233,15 @@ function houseCanopy(fn){
       S(0.6, 600, 660, 120, 190, '#f6f2e6', '#c8c2b0', 0.8); S(0.7, 606, 654, 150, 184, '#c83a2e'); S(0.75, 612, 648, 126, 144, '#2a3a8a');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Osei Revival House Interior');
+    walkinStaffSolids(items, 'Byrne House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-5-3-0-0 -- */
 {
-  /* ==================== INSIDE THE CASTILLOS' GAMBREL (CGB_IN, CGB_PLAN, CGB_WING: the walk-in kit, the house recipe; wih-ferris-taylor-5-3-0-0) ====================
-     Gambrel Dutch Colonial, Ferris Taylor 5,3's north row: the Castillos' home, bigger inside than out (W31) -- 1300 x 1423 to the block's edge. Its front
-     faces north (away from the camera) and its garage stands east of it, so the wing is turned both ways as the Kowalskis' Victorian and the Fischers'
+  /* ==================== INSIDE THE WEISSES' GAMBREL (CGB_IN, CGB_PLAN, CGB_WING: the walk-in kit, the house recipe; wih-ferris-taylor-5-3-0-0) ====================
+     Gambrel Dutch Colonial, Ferris Taylor 5,3's north row: the Weisses' home, bigger inside than out (W31) -- 1300 x 1423 to the block's edge. Its front
+     faces north (away from the camera) and its garage stands east of it, so the wing is turned both ways as the Stavroses' Victorian and the Fischers'
      Prairie (the slot's note): the house a 0..650 the whole depth, its tall north wall round the front door and its two windows, and the west wall; the
      yard open between (a 650..870) and on behind the garage; the garage a 870..1330 x b 0..930, its roll-up seen whole in its own tall north wall, its
      west, east and back walls low; the hall of half walls across the yard. Kept unlike the Kowalskis' Gambrel on 4,2 (their paper cuts and Boleslawiec):
@@ -92186,11 +92253,11 @@ function houseCanopy(fn){
      garage Remy's HOME BREWERY: a three-vessel brew stand on its burners, glass carboys under airlocks, a steel conical fermenter, a kegerator, sacks of
      malt, crates of bottles, the batch chalkboard, their hatchback; the yard's HOP TRELLIS and Drew's skate QUARTER PIPE. W37 in every piece: back to
      front, only the faces the eye sees. */
-  name:'Castillo Gambrel House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Weiss House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1423,
-  head:'Inside the Castillos\' gambrel: a Delft-tiled fireplace and a painted kast, an electric guitar and its amp, a foosball table, a harvest table; a home brewery in the garage, a hop trellis and a skate quarter pipe in the yard',
+  head:'Inside the Weisses\' gambrel: a Delft-tiled fireplace and a painted kast, an electric guitar and its amp, a foosball table, a harvest table; a home brewery in the garage, a hop trellis and a skate quarter pipe in the yard',
   tags:['interior','pocket','house','dutch colonial','gambrel','brewery','foosball','guitar','skateboard','garage'],
-  desc:'The Castillos\' Gambrel Dutch Colonial on Ferris Taylor\'s 5,3: wide pine boards, cream plaster over a slate-blue beadboard wainscot and a white chair rail, two six-over-six windows and the fanlit front door at their real places; the front room -- a fireplace on the west wall in a surround of blue-and-white DELFT TILES with a fire in it, a white mantel (a ginger jar, brass candlesticks) under a painting of a windmill, a painted walnut Dutch KAST with raised panels and a heavy cornice, two oxblood leather club chairs either side of a tilt-top tea table with a Delft teapot, on a braided rag rug; Ari\'s corner -- a red electric guitar on its stand, a combo amp, a pedalboard of coloured pedals and the cables between; a grey sofa with a blue throw facing the TV on its low console (a games console by it), a coffee table with a controller and a bowl of chips; a rack of Delft plates and a gig poster on the wall; the kitchen -- a Delft-blue enamel range under a white plaster hood, a white run with a butcher-block top and a sink under subway tile with blue accent tiles and a shelf of plates, a steel fridge hung with a drawing, a blue island with a board of limes; a long pine harvest table on a black base with painted chairs (red, blue, mustard, green), a growler and glasses on it; Drew\'s FOOSBALL table (its rods, players and handles); a half wall; Riley and Remy\'s white bed under a blue-and-white quilt, a nightstand, a red PAINTED BLANKET CHEST with tulips, a white dresser under its mirror; Drew\'s desk with a monitor and keyboard against the half wall, his bed under an orange blanket, a skateboard and helmet on the floor; Ari\'s mattress on a frame of pallets under a black blanket; across the yard (dirt and dead grass, a HOP TRELLIS of poles, a top wire and strings with the bines and their cones, a skate QUARTER PIPE with a board on its deck, a spent-grain compost bin, a rain barrel, the bins) the garage, Remy\'s HOME BREWERY: a steel three-vessel brew stand on its burners (the hot-liquor tank, the mash tun, the boil kettle steaming, their valves and hoses), four glass carboys of beer under airlocks, a steel conical fermenter on its legs, a kegerator with three taps, sacks of malt, crates of capped bottles, the batch chalkboard by the roll-up, their hatchback nose in.',
+  desc:'The Weisses\' Gambrel Dutch Colonial on Ferris Taylor\'s 5,3: wide pine boards, cream plaster over a slate-blue beadboard wainscot and a white chair rail, two six-over-six windows and the fanlit front door at their real places; the front room -- a fireplace on the west wall in a surround of blue-and-white DELFT TILES with a fire in it, a white mantel (a ginger jar, brass candlesticks) under a painting of a windmill, a painted walnut Dutch KAST with raised panels and a heavy cornice, two oxblood leather club chairs either side of a tilt-top tea table with a Delft teapot, on a braided rag rug; Ari\'s corner -- a red electric guitar on its stand, a combo amp, a pedalboard of coloured pedals and the cables between; a grey sofa with a blue throw facing the TV on its low console (a games console by it), a coffee table with a controller and a bowl of chips; a rack of Delft plates and a gig poster on the wall; the kitchen -- a Delft-blue enamel range under a white plaster hood, a white run with a butcher-block top and a sink under subway tile with blue accent tiles and a shelf of plates, a steel fridge hung with a drawing, a blue island with a board of limes; a long pine harvest table on a black base with painted chairs (red, blue, mustard, green), a growler and glasses on it; Drew\'s FOOSBALL table (its rods, players and handles); a half wall; Riley and Remy\'s white bed under a blue-and-white quilt, a nightstand, a red PAINTED BLANKET CHEST with tulips, a white dresser under its mirror; Drew\'s desk with a monitor and keyboard against the half wall, his bed under an orange blanket, a skateboard and helmet on the floor; Ari\'s mattress on a frame of pallets under a black blanket; across the yard (dirt and dead grass, a HOP TRELLIS of poles, a top wire and strings with the bines and their cones, a skate QUARTER PIPE with a board on its deck, a spent-grain compost bin, a rain barrel, the bins) the garage, Remy\'s HOME BREWERY: a steel three-vessel brew stand on its burners (the hot-liquor tank, the mash tun, the boil kettle steaming, their valves and hoses), four glass carboys of beer under airlocks, a steel conical fermenter on its legs, a kegerator with three taps, sacks of malt, crates of capped bottles, the batch chalkboard by the roll-up, their hatchback nose in.',
   draw(p){
     const pl = (typeof CGB_PLAN !== 'undefined' && CGB_PLAN) || null;
     if(pl) pl.view();
@@ -92748,14 +92815,14 @@ function houseCanopy(fn){
       S(0.4, 834, 862, 160, 196, cream, '#c8bca0', 0.8); S(0.5, 838, 858, 186, 192, '#9a3a2e');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Castillo Gambrel House Interior');
+    walkinStaffSolids(items, 'Weiss House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-5-3-0-1 -- */
 {
-  /* ==================== INSIDE THE MARSHES' QUEEN ANNE (MRQ_IN, MRQ_PLAN, MRQ_WING: the walk-in kit, the house recipe; wih-ferris-taylor-5-3-0-1) ====================
-     Rosewood Queen Anne, Ferris Taylor 5,3's north row: Sage and Jordan Marsh's home, bigger inside than out (W31), 1536 x 1423 to the block's edges.
+  /* ==================== INSIDE THE SAITOS' QUEEN ANNE (MRQ_IN, MRQ_PLAN, MRQ_WING: the walk-in kit, the house recipe; wih-ferris-taylor-5-3-0-1) ====================
+     Rosewood Queen Anne, Ferris Taylor 5,3's north row: Sage and Jordan Saito's home, bigger inside than out (W31), 1536 x 1423 to the block's edges.
      Its front faces north (away from the camera), so the wing is the kit's mirrored front to back, as the Alvarezes' (the slot's note): the garage
      a 0..420 x b 0..900, its big door in its tall north wall, its back and east walls low; the yard behind it (south) and beside it; the hall of half
      walls; the Queen Anne from a 640, side by side with the garage, never behind it. A goth's Victorian and a sneakerhead's studio: dark oak boards,
@@ -92763,11 +92830,11 @@ function houseCanopy(fn){
      marble fireplace, a claw-foot table and bentwood chairs, wingbacks and a tufted chesterfield, Sage's violin, a Wardian case and fern stands, a
      cabinet of curiosities, a dress form and a treadle machine, a tarot table, a gramophone; Jordan's sneaker cabinet, TV and beanbags; the garage
      his sneaker studio. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Marsh Rosewood House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Saito House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1423,
-  head:'Inside the Marshes\' Queen Anne: charcoal and oxblood, a black marble fireplace, ferns under glass, a violin, a cabinet of curiosities and a tarot table; a sneaker customising studio in the garage, a dark rose garden out back',
+  head:'Inside the Saitos\' Queen Anne: charcoal and oxblood, a black marble fireplace, ferns under glass, a violin, a cabinet of curiosities and a tarot table; a sneaker customising studio in the garage, a dark rose garden out back',
   tags:['interior','pocket','house','queen anne','goth','fernery','wardian case','violin','tarot','curiosities','sneakers','airbrush','garage'],
-  desc:'Sage and Jordan Marsh\'s Rosewood Queen Anne in Ferris Taylor, their grandmother\'s house: dark oak boards, a black-and-white checkered kitchen floor, charcoal walls stencilled in silver over a black wainscot; a black round-shouldered fridge, a black kitchen run under white veined marble with an oxblood enamel range and its brass rail, a fireclay sink, copper pans hung over the range and a shelf of apothecary jars; a black marble fireplace with a glowing grate, a gilt mirror over it, candles and a bell jar on the mantel, a hall tree by the door with a lace parasol; a round claw-foot table under a black candelabra and four bentwood chairs; two oxblood wingbacks and a black tufted chesterfield round the fire on a Persian rug, the black cat on the hearth; Sage\'s violin on its stand, a music stand and its sheet music, a velvet stool, a Wardian case of ferns on its iron stand, three fern stands; Jordan\'s glass sneaker cabinet lit shelf by shelf, a low TV console and two beanbags; a cabinet of curiosities (bell jars of moths and butterflies, a nautilus, a raven, a crystal ball), a dress form in a black gown, a treadle sewing machine; a round tarot table with its spread of cards and a candle between two spoon-back chairs, a horned gramophone, a low bookcase; Sage\'s black iron bed under an oxblood coverlet and her nightstand, Jordan\'s platform bed under a grey duvet, a dresser, a fern -- and across the yard (a wrought-iron rose arch of dark roses, a stone angel on its plinth, an iron bench, an urn of black petunias, beds of dark dahlias, the bins) the garage, Jordan\'s sneaker studio: their hatch nose in, a spray booth with its extractor, his customising bench of shoes on lasts, paints and an airbrush under a wall of shoe boxes, a rolling shoe rack, a photo light box between two lamps, a stack of shipping boxes.',
+  desc:'Sage and Jordan Saito\'s Rosewood Queen Anne in Ferris Taylor, their grandmother\'s house: dark oak boards, a black-and-white checkered kitchen floor, charcoal walls stencilled in silver over a black wainscot; a black round-shouldered fridge, a black kitchen run under white veined marble with an oxblood enamel range and its brass rail, a fireclay sink, copper pans hung over the range and a shelf of apothecary jars; a black marble fireplace with a glowing grate, a gilt mirror over it, candles and a bell jar on the mantel, a hall tree by the door with a lace parasol; a round claw-foot table under a black candelabra and four bentwood chairs; two oxblood wingbacks and a black tufted chesterfield round the fire on a Persian rug, the black cat on the hearth; Sage\'s violin on its stand, a music stand and its sheet music, a velvet stool, a Wardian case of ferns on its iron stand, three fern stands; Jordan\'s glass sneaker cabinet lit shelf by shelf, a low TV console and two beanbags; a cabinet of curiosities (bell jars of moths and butterflies, a nautilus, a raven, a crystal ball), a dress form in a black gown, a treadle sewing machine; a round tarot table with its spread of cards and a candle between two spoon-back chairs, a horned gramophone, a low bookcase; Sage\'s black iron bed under an oxblood coverlet and her nightstand, Jordan\'s platform bed under a grey duvet, a dresser, a fern -- and across the yard (a wrought-iron rose arch of dark roses, a stone angel on its plinth, an iron bench, an urn of black petunias, beds of dark dahlias, the bins) the garage, Jordan\'s sneaker studio: their hatch nose in, a spray booth with its extractor, his customising bench of shoes on lasts, paints and an airbrush under a wall of shoe boxes, a rolling shoe rack, a photo light box between two lamps, a stack of shipping boxes.',
   draw(p){
     const pl = (typeof MRQ_PLAN !== 'undefined' && MRQ_PLAN) || null;
     if(pl) pl.view();
@@ -93239,25 +93306,25 @@ function houseCanopy(fn){
       F(DA0 - 8, DA0, 0, DZ + 8, oakL, oakD, 0.8, 0.9); F(DA1, DA1 + 8, 0, DZ + 8, oakL, oakD, 0.8, 0.9); F(DA0 - 8, DA1 + 8, DZ, DZ + 10, oakL, oakD, 0.8, 0.9);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Marsh Rosewood House Interior');
+    walkinStaffSolids(items, 'Saito House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-6-3-2-0 -- */
 {
-  /* THE CASTILLOS' GOTHIC COTTAGE, INSIDE (wih-ferris-taylor-6-3-2-0, the house recipe; its pocket, plan and people under the slot of the same name):
-     the Oseis' Foursquare frame on 4,2/2 (the same row and unit), the garage wing the kit's, garage west, SIDE BY SIDE -- the garage a 0..420 x b
+  /* THE RASMUSSENS' GOTHIC COTTAGE, INSIDE (wih-ferris-taylor-6-3-2-0, the house recipe; its pocket, plan and people under the slot of the same name):
+     the Kenyattas' Foursquare frame on 4,2/2 (the same row and unit), the garage wing the kit's, garage west, SIDE BY SIDE -- the garage a 0..420 x b
      360..1397 (Jamie's bindery), the yard behind it and down beside it (Robin's archery butt, a stone angel, a fire ring), the hall of half walls
      across it, the cottage a 570..1297 the room's whole depth: dark walnut boards, slate flags in the kitchen, teal leaf-print paper over a walnut
      wainscot; an aubergine kitchen run under soapstone with a cream range in it, a pantry press and the fridge; a refectory trestle table and its
      benches; Lou's fern corner: a Wardian case of ferns and the chess table between two Gothic chairs, Lou's writing desk; the four-poster under its
      canopy rails, a nightstand, a wardrobe with a pointed crest; the front parlour: a TV on a low cabinet facing a plum velvet chaise, a tufted
      ottoman, a Gothic wing chair and its book table, a floor lamp, a log basket. W37 in every piece: back to front, only the faces the eye sees. */
-  name:'Castillo Gothic House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Rasmussen House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1397,
-  head:'Inside the Castillos\' Gothic cottage: a Wardian case of ferns and a chess table, a four-poster, a plum velvet chaise; a bookbinder\'s bindery in the garage, an archery butt in the yard',
+  head:'Inside the Rasmussens\' Gothic cottage: a Wardian case of ferns and a chess table, a four-poster, a plum velvet chaise; a bookbinder\'s bindery in the garage, an archery butt in the yard',
   tags:['interior','pocket','house','gothic revival','bookbinding','ferns','chess','archery','garage'],
-  desc:'The Castillos\' Carpenter Gothic cottage on Ferris Taylor\'s 6,3: dark walnut boards and slate flags in the kitchen, teal leaf-print paper over a walnut wainscot under a picture rail; an aubergine kitchen run under a soapstone top with brass knobs, a cream enamel range in it with a copper kettle, a deep sink, a plate rack and a row of copper pans on the wall; a tall aubergine pantry press and the fridge; a refectory trestle table with a runner and three candles, a bench either side; Lou\'s fern corner: a Wardian case of ferns, its glass on an iron stand, a chess table with a game half played between two pointed-back Gothic chairs, Lou\'s writing desk with a green-shaded lamp and a stack of books; a four-poster under a burgundy coverlet, its canopy rails, a nightstand and its candle, a walnut wardrobe crested with a pointed arch; the front parlour: a TV on a low cabinet facing a plum velvet chaise with a scrolled head, a tufted ottoman, a Gothic wing chair and a table of books, a floor lamp, a log basket, a teal rug -- and across the yard (Robin\'s straw archery butt on its stand with arrows in it, a weathered stone angel on a plinth, a fire ring and two log stools) the garage, Jamie\'s bindery: their hatchback nose in, a cast-iron standing press with its wheel, a board shear, a sewing frame on the bench and stacks of book blocks, a glue pot, hides hung on the block wall and shelves of finished books.',
+  desc:'The Rasmussens\' Carpenter Gothic cottage on Ferris Taylor\'s 6,3: dark walnut boards and slate flags in the kitchen, teal leaf-print paper over a walnut wainscot under a picture rail; an aubergine kitchen run under a soapstone top with brass knobs, a cream enamel range in it with a copper kettle, a deep sink, a plate rack and a row of copper pans on the wall; a tall aubergine pantry press and the fridge; a refectory trestle table with a runner and three candles, a bench either side; Lou\'s fern corner: a Wardian case of ferns, its glass on an iron stand, a chess table with a game half played between two pointed-back Gothic chairs, Lou\'s writing desk with a green-shaded lamp and a stack of books; a four-poster under a burgundy coverlet, its canopy rails, a nightstand and its candle, a walnut wardrobe crested with a pointed arch; the front parlour: a TV on a low cabinet facing a plum velvet chaise with a scrolled head, a tufted ottoman, a Gothic wing chair and a table of books, a floor lamp, a log basket, a teal rug -- and across the yard (Robin\'s straw archery butt on its stand with arrows in it, a weathered stone angel on a plinth, a fire ring and two log stools) the garage, Jamie\'s bindery: their hatchback nose in, a cast-iron standing press with its wheel, a board shear, a sewing frame on the bench and stacks of book blocks, a glue pot, hides hung on the block wall and shelves of finished books.',
   draw(p){
     const pl = (typeof CGO_PLAN !== 'undefined' && CGO_PLAN) || null;
     if(pl) pl.view();
@@ -93650,30 +93717,30 @@ function houseCanopy(fn){
       S(0.7, 1260, 1310, 120, 176, '#f4f2ec', '#c8c4ba', 1); S(0.75, 1264, 1306, 164, 174, '#3f5a4a');   // (a calendar)
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Castillo Gothic House Interior');
+    walkinStaffSolids(items, 'Rasmussen House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-6-3-2-1 -- */
 {
-  /* ==================== INSIDE THE SULLIVANS' STORYBOOK COTTAGE (SST_IN, SST_PLAN, SST_WING: the walk-in kit, the house recipe; wih-ferris-taylor-6-3-2-1) ====================
-     Hollyhock Storybook, Ferris Taylor 6,3's south row: the Sullivans' home, bigger inside than out (W31) -- 996 x 1449 to the block's edge. The garage
-     wing MIRRORED as the Nguyens' cape's is (H5-H8: the street's garage stands east of the house, so here too): the house a 0..480 (its back wall full
+  /* ==================== INSIDE THE MAHONEYS' STORYBOOK COTTAGE (SST_IN, SST_PLAN, SST_WING: the walk-in kit, the house recipe; wih-ferris-taylor-6-3-2-1) ====================
+     Hollyhock Storybook, Ferris Taylor 6,3's south row: the Mahoneys' home, bigger inside than out (W31) -- 996 x 1449 to the block's edge. The garage
+     wing MIRRORED as the Juarezes' cape's is (H5-H8: the street's garage stands east of the house, so here too): the house a 0..480 (its back wall full
      height, its east wall low with its side door), the yard open behind both and down the strip between them, the hall of half walls across it, the
-     garage a 650..996 (its back wall full height, its west wall low, its big door a half door). The cottage as an old couple keeps it -- Reese, who
-     writes and paints storybooks and binds them herself, and Sam, a blacksmith: oak boards and a kitchen of red quarry tiles, dusky rose plaster over
+     garage a 650..996 (its back wall full height, its west wall low, its big door a half door). The cottage as Rosa keeps it -- Gus's wife, who
+     writes and paints storybooks and binds them herself -- and her brother Sam, a blacksmith: oak boards and a kitchen of red quarry tiles, dusky rose plaster over
      a sage board dado under a cream rail, a frieze of painted birds; a black iron range in a duck-egg kitchen run under blue-and-white tiles, a Welsh
      dresser of willow plates, a scrubbed table between two benches, a flour barrel and a butter churn; a four-poster under a patchwork quilt, a
-     painted wardrobe, a blanket chest; Reese's binding bench (a nipping press, folded signatures, a sewing frame), her tilted drawing table, a
+     painted wardrobe, a blanket chest; Rosa's binding bench (a nipping press, folded signatures, a sewing frame), her tilted drawing table, a
      bookcase of her storybooks, a plan chest; a potbelly stove and a reading chair, the TV on a carved cabinet, a chintz sofa, a steamer trunk for a
      table. The garage is Sam's smithy: a brick forge under its hood, the bellows, a coal bin, the anvil on its stump, the slack tub, a stock rack of
      bar iron, a bench and post vise, their old off-roader nose in; the yard an apple tree, a cider press, a dovecote, a woodpile, pumpkin beds, a
      bench and a wheelbarrow. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Sullivan Storybook House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Mahoney House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 996, dd: 1449,
-  head:'Inside the Sullivans\' storybook cottage: a Welsh dresser and an iron range, a bookbinding bench and drawing table, a smithy with a forge and anvil in the garage',
+  head:'Inside the Mahoneys\' storybook cottage: a Welsh dresser and an iron range, a bookbinding bench and drawing table, a smithy with a forge and anvil in the garage',
   tags:['interior','pocket','house','storybook','family','garage','workshop','smithy','garden'],
-  desc:'The Sullivans\' Hollyhock Storybook on Ferris Taylor\'s 6,3: oak floorboards and a kitchen of red quarry tiles, dusky rose plaster over a sage board dado under a cream rail and a frieze of painted birds; a duck-egg kitchen run with a butler sink and a black iron range under blue-and-white tiles and hanging copper pans, a copper kettle on the hob, a Welsh dresser of willow-pattern plates and jugs, a scrubbed pine table between two benches with a loaf on its board, a flour barrel and a butter churn; a half wall; a four-poster bed under a patchwork quilt, a nightstand with a candlestick lamp, a blue blanket chest painted with flowers, a cream wardrobe painted with roses; a half wall; Reese\'s studio -- her bookbinding bench with a cast-iron nipping press, stacks of folded signatures, a glue pot and a sewing frame, a tilted drawing table with a half-painted page, a jar of brushes and a paint box, a bookcase of the storybooks she has written and bound, a plan chest of drawings; a half wall; the front room with a potbelly stove on a slate hearth and a log basket, a mustard reading chair and a fringed standard lamp, the TV on a carved oak cabinet, a chintz sofa and a steamer trunk for a table -- and across the yard (an apple tree, a wooden cider press with a tub of juice and a basket of apples, a dovecote on its pole, a woodpile down the west edge, raised beds of pumpkins, a garden bench and a wheelbarrow of logs) the garage, Sam\'s smithy: a brick forge under its iron hood with the coals glowing, a leather bellows, a coal bin, the anvil on its stump, the slack tub, a rack of bar iron, a bench with a post vise, tongs and hammers on the wall, and their old off-roader nose in.',
+  desc:'The Mahoneys\' Hollyhock Storybook on Ferris Taylor\'s 6,3: oak floorboards and a kitchen of red quarry tiles, dusky rose plaster over a sage board dado under a cream rail and a frieze of painted birds; a duck-egg kitchen run with a butler sink and a black iron range under blue-and-white tiles and hanging copper pans, a copper kettle on the hob, a Welsh dresser of willow-pattern plates and jugs, a scrubbed pine table between two benches with a loaf on its board, a flour barrel and a butter churn; a half wall; a four-poster bed under a patchwork quilt, a nightstand with a candlestick lamp, a blue blanket chest painted with flowers, a cream wardrobe painted with roses; a half wall; Rosa\'s studio -- her bookbinding bench with a cast-iron nipping press, stacks of folded signatures, a glue pot and a sewing frame, a tilted drawing table with a half-painted page, a jar of brushes and a paint box, a bookcase of the storybooks she has written and bound, a plan chest of drawings; a half wall; the front room with a potbelly stove on a slate hearth and a log basket, a mustard reading chair and a fringed standard lamp, the TV on a carved oak cabinet, a chintz sofa and a steamer trunk for a table -- and across the yard (an apple tree, a wooden cider press with a tub of juice and a basket of apples, a dovecote on its pole, a woodpile down the west edge, raised beds of pumpkins, a garden bench and a wheelbarrow of logs) the garage, Sam\'s smithy: a brick forge under its iron hood with the coals glowing, a leather bellows, a coal bin, the anvil on its stump, the slack tub, a rack of bar iron, a bench with a post vise, tongs and hammers on the wall, and their old off-roader nose in.',
   draw(p){
     const pl = (typeof SST_PLAN !== 'undefined' && SST_PLAN) || null;
     if(pl) pl.view();
@@ -93718,7 +93785,7 @@ function houseCanopy(fn){
     for(let a = 330; a < 440; a += 22) T(a, a + 8, 1268, 1308, 0.55, '#d8b060');
     T(60, 110, 950, 1140, 0.4, '#6a7a8a'); for(let b = 958; b < 1136; b += 12) T(60, 110, b, b + 5, 0.45, ['#c8a050', '#a8382e', '#e8e0cc'][Math.floor(b/12) % 3]);
 
-    /* ======== THE WING, MIRRORED (H5-H8: the kit's pieces, turned for a garage on the east -- as the Nguyens' cape) ======== */
+    /* ======== THE WING, MIRRORED (H5-H8: the kit's pieces, turned for a garage on the east -- as the Juarezes' cape) ======== */
     /* the house's back wall, full height, a far wall (runs, keyed at their starts): its face the room's -- the sage board dado to the cream rail, the
        rose over it; the kitchen's blue-and-white tiles, the copper pans on their rail, a bunch of drying herbs -- its end over the east wall in render */
     runPiece(items, -30, HE1, HB0 - GW, HB0, H, (s0, s1) => [solid(s0, s1, HB0 - GW, HB0, H, 'wall')], () => {
@@ -94171,7 +94238,7 @@ function houseCanopy(fn){
       tube(600, 1060, 30, 596, 990, 30, 1.6, oakL); tube(600, 1050, 0, 598, 1040, 22, 1.4, '#3a3a3e'); } });
 
     /* ---- THE WALLS (walkinRoom): no north wall (the yard is open behind: n0 past the room), the west wall from the house's back -- the sage dado,
-       the rose, the birds' frieze; Reese's framed pages over her bench, an oval glass over the bed, a shelf of teacups in the kitchen, a sampler of
+       the rose, the birds' frieze; Rosa's framed pages over her bench, an oval glass over the bed, a shelf of teacups in the kitchen, a sampler of
        keys by the door; the front and the east low, the storybook's render and its timber cap, open over the yard's front and behind the garage ---- */
     const WR = { W, D, H, LH, door, low: [trim, ext, extD], cap: [trim, trim, trimD], ftop: trimD, frame: trim,
       gapsS: [[DA0, DA1], [HE1, GA0 - GW], [GA0, W]], gapsE: [[0, GB0]], n0: W + 31, w0: HB0 - GW,
@@ -94184,7 +94251,7 @@ function houseCanopy(fn){
       S(0.3, HB0, D, 0, 100, sage); for(let b = HB0 + 10; b < D; b += 10) S(0.4, b, b + 0.8, 4, 96, sageD);
       S(0.4, HB0, D, 0, 7, oakD); S(0.5, HB0, D, 98, 104, cream, creamD, 0.8); S(0.4, HB0, D, H - 12, H, cream);
       for(let b = HB0 + 20; b < D; b += 46){ poly([P(0.6, b, 226), P(0.6, b + 8, 232), P(0.6, b + 16, 226), P(0.6, b + 8, 229)], '#6a7a8a'); ball(0.7, b + 18, 229, 2.2, '#c88a5a'); }
-      /* (a shelf of teacups over the barrel; an oval glass over the bed; Reese's three framed pages over her bench -- a moon, a fox, a little boat;
+      /* (a shelf of teacups over the barrel; an oval glass over the bed; Rosa's three framed pages over her bench -- a moon, a fox, a little boat;
          a sampler of keys by the stove) */
       S(0.6, 410, 520, 150, 154, oakL, oakD, 0.6); for(let b = 418; b < 516; b += 16){ S(0.8, b, b + 9, 154, 162, ['#f4f4f0', '#c86a7a', '#3a5a9a'][(b/16|0) % 3]); }
       { const q = []; for(let k = 0; k < 18; k++){ const t = k/18*Math.PI*2; q.push(P(0.6, 758 + 30*Math.cos(t), 186 + 22*Math.sin(t))); } poly(q, '#c8d4d8', brass, 2.4); S(0.7, 744, 752, 176, 198, 'rgba(255,255,255,.35)'); }
@@ -94195,15 +94262,15 @@ function houseCanopy(fn){
       S(0.6, 1330, 1380, 120, 160, oakD); S(0.7, 1333, 1377, 123, 157, '#f0e6d0'); for(let b = 1340; b < 1372; b += 9) S(0.8, b, b + 2, 130, 150, '#7a3a3a');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Sullivan Storybook House Interior');
+    walkinStaffSolids(items, 'Mahoney House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-6-3-0-0 -- */
 {
-  /* ==================== INSIDE THE CASTILLOS' FARMHOUSE (CFH_IN, CFH_PLAN, CFH_WING: the walk-in kit, the house recipe; wih-ferris-taylor-6-3-0-0) ====================
-     Harvest Farmhouse, Ferris Taylor 6,3's north row: the Castillos' home, bigger inside than out (W31) -- 1541 x 1371 to the block's edge. Its front faces
-     north (away from the camera) and its garage stands east of it, so the wing is the kit's turned both ways as the Fischers' Prairie house (the slot's
+  /* ==================== INSIDE THE SCHMIDTS' FARMHOUSE (CFH_IN, CFH_PLAN, CFH_WING: the walk-in kit, the house recipe; wih-ferris-taylor-6-3-0-0) ====================
+     Harvest Farmhouse, Ferris Taylor 6,3's north row: the Schmidts' home, bigger inside than out (W31) -- 1541 x 1371 to the block's edge. Its front faces
+     north (away from the camera) and its garage stands east of it, so the wing is the kit's turned both ways as the Albescus' Prairie house (the slot's
      note): the house a 0..930 the whole depth, its tall north wall round the front door and its four sashes, and the west wall; the yard open between
      (a 960..1150) and on behind the garage; the garage a 1180..1541 x b 0..900, its roll-up seen whole in its own tall north wall, its west, east and back
      walls low; the hall of half walls across the yard. The house as a working farm family keeps it: wide pine boards, white board-and-batten walls; a
@@ -94212,11 +94279,11 @@ function houseCanopy(fn){
      her jar pantry; a half wall; a white iron bed, a wardrobe, a cedar chest; Charlie's bed, his rockets and his desk -- and in the garage Avery's smithy:
      a gas forge, the anvil, a quench tub, a leg-vise bench, a tong rack, a belt grinder, bar stock, their pickup. W37 in every piece: back to front, only
      the faces the eye sees. */
-  name:'Castillo Farm House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Schmidt House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1541, dd: 1371,
-  head:'Inside the Castillos\' farmhouse: a potbelly stove, a round table of press-back chairs, a banjo, a canning room and its jar pantry, a shelf of model rockets; a blacksmith\'s forge in the garage, hens out back',
+  head:'Inside the Schmidts\' farmhouse: a potbelly stove, a round table of press-back chairs, a banjo, a canning room and its jar pantry, a shelf of model rockets; a blacksmith\'s forge in the garage, hens out back',
   tags:['interior','pocket','house','farmhouse','canning','blacksmith','banjo','hens','garage'],
-  desc:'The Castillos\' Harvest Farmhouse on Ferris Taylor\'s 6,3: wide pine boards, white board-and-batten walls under a Shaker peg rail, four six-over-six sashes across the front; the parlour -- a black potbelly stove on a brick pad, its pipe up the wall, a galvanized tub of firewood, a red-and-green plaid sofa facing it, an apple-crate table on a painted checkerboard floorcloth, a rocker with a folded throw, a seed cabinet of little labelled drawers with a lantern on it, a wooden butter churn, the barn coat and boots by the door; the dining room -- a round oak pedestal table with six press-back chairs, a pie and a jug of sunflowers on it, a red painted hutch of blue-and-white plates, Charlie\'s banjo on its stand; the kitchen -- a cream-and-green enamel range with a speckled blue canner and a stock pot on it, a butter-yellow run under a butcher-block top with a white drainboard sink, a tin backsplash and a shelf of crocks, a white fridge, a chopping-block table of cucumbers, dill and a bowl of tomatoes; Taylor\'s canning room -- a work table of jars cooling on a towel, the funnel and the jar lifter, bushels of apples and tomatoes, a sack of sugar, and down the east wall her pantry of mason jars (peaches, tomatoes, pickles, beans, beets, jam), her blue ribbons framed on the wall; a half wall; Taylor and Avery\'s white iron bed under a striped wool blanket, its nightstand and lamp, a pine wardrobe, a cedar chest at its foot; Charlie\'s bed under a starry navy blanket, a low shelf of model rockets standing on their fins, his desk with a rocket half built, glue and a launch box -- and across the yard (a pumpkin patch, the hen house on its legs and its wire run with four hens, a cider press and a bushel of apples, a stock tank of herbs, the bins) the garage, Avery\'s smithy: their pickup nose in, a gas forge glowing on its stand by its propane tank, the anvil on its stump, a half-barrel quench tub, a heavy bench with a leg vise and his hammers, a rack of tongs, a belt grinder, a rack of bar stock, and his ironwork -- hooks, a gate latch, horseshoes -- hung on the wall.',
+  desc:'The Schmidts\' Harvest Farmhouse on Ferris Taylor\'s 6,3: wide pine boards, white board-and-batten walls under a Shaker peg rail, four six-over-six sashes across the front; the parlour -- a black potbelly stove on a brick pad, its pipe up the wall, a galvanized tub of firewood, a red-and-green plaid sofa facing it, an apple-crate table on a painted checkerboard floorcloth, a rocker with a folded throw, a seed cabinet of little labelled drawers with a lantern on it, a wooden butter churn, the barn coat and boots by the door; the dining room -- a round oak pedestal table with six press-back chairs, a pie and a jug of sunflowers on it, a red painted hutch of blue-and-white plates, Charlie\'s banjo on its stand; the kitchen -- a cream-and-green enamel range with a speckled blue canner and a stock pot on it, a butter-yellow run under a butcher-block top with a white drainboard sink, a tin backsplash and a shelf of crocks, a white fridge, a chopping-block table of cucumbers, dill and a bowl of tomatoes; Taylor\'s canning room -- a work table of jars cooling on a towel, the funnel and the jar lifter, bushels of apples and tomatoes, a sack of sugar, and down the east wall her pantry of mason jars (peaches, tomatoes, pickles, beans, beets, jam), her blue ribbons framed on the wall; a half wall; Taylor and Avery\'s white iron bed under a striped wool blanket, its nightstand and lamp, a pine wardrobe, a cedar chest at its foot; Charlie\'s bed under a starry navy blanket, a low shelf of model rockets standing on their fins, his desk with a rocket half built, glue and a launch box -- and across the yard (a pumpkin patch, the hen house on its legs and its wire run with four hens, a cider press and a bushel of apples, a stock tank of herbs, the bins) the garage, Avery\'s smithy: their pickup nose in, a gas forge glowing on its stand by its propane tank, the anvil on its stump, a half-barrel quench tub, a heavy bench with a leg vise and his hammers, a rack of tongs, a belt grinder, a rack of bar stock, and his ironwork -- hooks, a gate latch, horseshoes -- hung on the wall.',
   draw(p){
     const pl = (typeof CFH_PLAN !== 'undefined' && CFH_PLAN) || null;
     if(pl) pl.view();
@@ -94804,14 +94871,14 @@ function houseCanopy(fn){
       S(0.4, 830, 862, 120, 160, cream, '#c8bca0', 0.8); S(0.5, 834, 858, 140, 156, '#4a7a3a'); for(let b = 836; b < 858; b += 5) S(0.55, b, b + 3, 124, 136, '#a8a49a');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Castillo Farm House Interior');
+    walkinStaffSolids(items, 'Schmidt House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-7-3-2-0 -- */
 {
-  /* ==================== INSIDE THE QUINLANS' SECOND EMPIRE (QMS_IN, QMS_PLAN, QMS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-3-2-0) ====================
-     Lafayette Second Empire, Ferris Taylor 7,3: the Quinlans' mansard house, bigger inside than out (W31) -- 1535 x 1436 to the block's edge. The
+  /* ==================== INSIDE THE CALLOWAYS' SECOND EMPIRE (QMS_IN, QMS_PLAN, QMS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-3-2-0) ====================
+     Lafayette Second Empire, Ferris Taylor 7,3: the Calloways' mansard house, bigger inside than out (W31) -- 1535 x 1436 to the block's edge. The
      garage wing the kit's (H5-H8), SIDE BY SIDE: the double garage a 0..480 x b 360..1436 on the west, Kai's fencing salle (a piste down its
      length, a lunge target at its head, a rack of foils and masks on the block wall, an armourer's bench with a blade in the vice and a tester box,
      a scoring box on its stool by the piste, their coupe nose in; the big door a half door at the front); the yard of dirt and dead grass behind it
@@ -94824,11 +94891,11 @@ function houseCanopy(fn){
      tiered amber vials, a gilt stand of striped hatboxes); the little salon (a plum settee facing the TV, a glazed bookcase of leather spines, a mineral
      case of geodes and crystals) and the grand salon (the borne in its middle, a round buttoned seat with a palm on top; a bureau plat by the window and its
      bergere; a gueridon with a lamp). W37 in every piece: back to front, only the faces the eye sees (box() does it). */
-  name:'Quinlan Mansard House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Calloway House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1436,
-  head:'Inside the Quinlans\' Second Empire: a borne with a palm in the grand salon, a perfume organ, a magic table with a top hat and a rabbit, a mineral case of geodes; a fencing salle in the garage',
+  head:'Inside the Calloways\' Second Empire: a borne with a palm in the grand salon, a perfume organ, a magic table with a top hat and a rabbit, a mineral case of geodes; a fencing salle in the garage',
   tags:['interior','pocket','house','second empire','mansard','fencing','perfume','magic','minerals','garage'],
-  desc:'The Quinlans\' Lafayette Second Empire on Ferris Taylor\'s 7,3: a Versailles parquet, Empire-green walls over a white panelled dado under a gilt picture rail; a black-and-white marble kitchen floor, a cream kitchen run with a marble top, an oxblood range with a brass rail under a cream hood with a brass band, copper pans hung on a rail, a panelled fridge, and a marble pastry table with a tower of pastel macarons, a copper bowl and a baguette on its board; the bistro corner\'s round marble table on a cast-iron foot with four cane-backed cafe chairs, a walnut buffet under a marble top with a silver coffee service and a bowl of lemons; Jesse\'s cabin bed with its drawers and a magic table under a red velvet drape with a gold fringe -- a top hat with a white rabbit looking out, a fan of cards, a wand and three linking rings; a teal velvet bed with a tall buttoned headboard, Riley\'s perfume organ -- a walnut desk stepped with tiers of amber vials -- and a gilt stand of striped hatboxes; the little salon\'s plum settee facing the TV on its console, a glazed bookcase of leather spines, the family\'s mineral case on an iron stand -- amethyst geodes, quartz points and pyrite under glass; the grand salon\'s borne -- a round buttoned seat in plum velvet with a palm in a jardiniere on its top -- a bureau plat with a green leather top, a lamp and an inkstand by the front window, its bergere, a gueridon with a lamp -- and across the yard (four clipped box squares round a stone urn, an iron bistro table and two chairs, bay cones in pots, the dog) the double garage, Kai\'s fencing salle: a piste marked down its length, a lunge target on its post at the head, a rack of foils and masks on the block wall, an armourer\'s bench with a blade in the vice and a tester box, a scoring box with its red and green lamps on a stool, their coupe nose in.',
+  desc:'The Calloways\' Lafayette Second Empire on Ferris Taylor\'s 7,3: a Versailles parquet, Empire-green walls over a white panelled dado under a gilt picture rail; a black-and-white marble kitchen floor, a cream kitchen run with a marble top, an oxblood range with a brass rail under a cream hood with a brass band, copper pans hung on a rail, a panelled fridge, and a marble pastry table with a tower of pastel macarons, a copper bowl and a baguette on its board; the bistro corner\'s round marble table on a cast-iron foot with four cane-backed cafe chairs, a walnut buffet under a marble top with a silver coffee service and a bowl of lemons; Jesse\'s cabin bed with its drawers and a magic table under a red velvet drape with a gold fringe -- a top hat with a white rabbit looking out, a fan of cards, a wand and three linking rings; a teal velvet bed with a tall buttoned headboard, Riley\'s perfume organ -- a walnut desk stepped with tiers of amber vials -- and a gilt stand of striped hatboxes; the little salon\'s plum settee facing the TV on its console, a glazed bookcase of leather spines, the family\'s mineral case on an iron stand -- amethyst geodes, quartz points and pyrite under glass; the grand salon\'s borne -- a round buttoned seat in plum velvet with a palm in a jardiniere on its top -- a bureau plat with a green leather top, a lamp and an inkstand by the front window, its bergere, a gueridon with a lamp -- and across the yard (four clipped box squares round a stone urn, an iron bistro table and two chairs, bay cones in pots, the dog) the double garage, Kai\'s fencing salle: a piste marked down its length, a lunge target on its post at the head, a rack of foils and masks on the block wall, an armourer\'s bench with a blade in the vice and a tester box, a scoring box with its red and green lamps on a stool, their coupe nose in.',
   draw(p){
     const pl = (typeof QMS_PLAN !== 'undefined' && QMS_PLAN) || null;
     if(pl) pl.view();
@@ -95237,18 +95304,18 @@ function houseCanopy(fn){
       S(0.7, 1290, 1340, 140, 196, '#2a3a6a', '#c8a040', 1); poly([P(0.8, 1294, 150), P(0.8, 1336, 190)], null, '#c8ccd0', 1.4); poly([P(0.8, 1336, 150), P(0.8, 1294, 190)], null, '#c8ccd0', 1.4);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Quinlan Mansard House Interior');
+    walkinStaffSolids(items, 'Calloway House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-7-3-0-0 -- */
 {
-  /* ==================== INSIDE THE REYESES' FOURSQUARE (RFS_IN, RFS_PLAN, RFS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-3-0-0) ====================
-     Elmhurst Foursquare, Ferris Taylor 7,3's north row: the Reyeses' home, bigger inside than out (W31) -- 1300 x 1358 to the block's edge. Its front faces
-     north (away from the camera) and its garage stands east of it, so the wing is the Castillos' gambrel's on 5,3 (the slot's note): the house a 0..650 the
+  /* ==================== INSIDE THE DUBOIS' FOURSQUARE (RFS_IN, RFS_PLAN, RFS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-7-3-0-0) ====================
+     Elmhurst Foursquare, Ferris Taylor 7,3's north row: the Dubois' home, bigger inside than out (W31) -- 1300 x 1358 to the block's edge. Its front faces
+     north (away from the camera) and its garage stands east of it, so the wing is the Weisses' gambrel's on 5,3 (the slot's note): the house a 0..650 the
      whole depth, its tall north wall round the front door and its two sashes, and the west wall; the yard open between (a 650..870) and on behind the
      garage; the garage a 870..1330 x b 0..930, its roll-up seen whole in its own tall north wall, its west, east and back walls low; the hall of half walls
-     across the yard. Kept unlike the Oseis' Foursquare (oak, sage, billiards) and the Alvarezes' (talavera, a piano, a luthier): red fir boards and a
+     across the yard. Kept unlike the Kenyattas' Foursquare (oak, sage, billiards) and the Alvarezes' (talavera, a piano, a luthier): red fir boards and a
      green-and-cream linoleum kitchen, robin's-egg plaster over a dark fir board-and-batten wainscot; Parker's MODULAR SYNTH on its desk (the rack of modules
      and patch cables, monitors, the keyboard) with a corduroy armchair at it, a glass-front bookcase, a hall tree; a PINBALL MACHINE; a corduroy sofa facing
      the TV, a coffee table; a cream-and-green range on legs, a sage run with a double-drainboard sink, a round-shouldered fridge, a white enamel work table;
@@ -95257,11 +95324,11 @@ function houseCanopy(fn){
      futon -- and in the garage Reese's PINBALL SHOP: a machine open on sawhorse trestles with its playfield raised, its backbox standing by, a restored
      machine lit on test, a workbench with a vise, a soldering station and a multimeter, a rack of backglasses, a red parts cart, a pegboard and a lit
      marquee; the yard's rooster WEATHERVANE and a TETHERBALL pole. W37 in every piece: back to front, only the faces the eye sees. */
-  name:'Reyes Foursquare House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Dubois House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1358,
-  head:'Inside the Reyeses\' Foursquare: a modular synth, a pinball machine, an origami table of paper cranes, a gingham table; a pinball restoration shop in the garage, a tetherball and a weathervane in the yard',
+  head:'Inside the Dubois\' Foursquare: a modular synth, a pinball machine, an origami table of paper cranes, a gingham table; a pinball restoration shop in the garage, a tetherball and a weathervane in the yard',
   tags:['interior','pocket','house','foursquare','pinball','synthesizer','origami','garage'],
-  desc:'The Reyeses\' Elmhurst Foursquare on Ferris Taylor\'s 7,3: red fir boards, robin\'s-egg plaster over a dark fir board-and-batten wainscot under a cream cap rail, its two one-over-one sashes and the front door at their real places; the front room -- Parker\'s MODULAR SYNTH on an oak desk against the west wall (a rack of modules with their knobs and jacks and coloured PATCH CABLES drooping between them, two monitor speakers, a keyboard synth before it with its knobs, headphones) under a framed waveform print, a camel CORDUROY ARMCHAIR at it on a striped rag rug; a glass-front oak BOOKCASE (the books behind the light glass, the frame round its lights); an oak hall tree with coats by the door; a PINBALL MACHINE against the north wall (its backbox and lit backglass, the sloped playfield under glass with its bumpers and flippers, the side art, the coin door, chrome legs) under a framed flyer; a corduroy sofa with a red afghan facing the TV on its console, a coffee table with a pinball manual and a mug; the kitchen -- a green-and-cream checked linoleum, a cream-and-green enamel RANGE on legs with its high back, clock and shelf, a percolator and a skillet of eggs on it, a sage run with a red linoleum top and a white DOUBLE-DRAINBOARD SINK, a bread box, a round-shouldered white FRIDGE with its lever handle, a white enamel WORK TABLE with a red stripe, a cast-iron press, a bowl of dough and rounds on a cloth; past the lane Taylor\'s round maple ORIGAMI TABLE (a green cutting mat, a stack of coloured paper squares, a bone folder, a square half folded, three PAPER CRANES) and her pale blue PAPER CHEST with a white crane painted on it and a tray of cranes on its lid; a GINGHAM-cloth table with four oak LADDERBACK chairs and rush seats, a pitcher and a bowl of lemons; a half wall; Remy and Parker\'s Mission oak BED under a red-and-black BUFFALO PLAID, a nightstand with an alarm clock, an oak WARDROBE with a mirror door; Taylor\'s desk against the half wall (a stack of origami books, a box of paper, a cutting mat with a paper FROG, a square being folded and two cranes, a desk lamp) and her maple captain\'s bed under a navy STAR QUILT; Reese\'s FUTON under a grey blanket and a milk crate of coils; across the yard (dirt and dead grass, a rooster WEATHERVANE on its post, a TETHERBALL pole with its ball swung out, a picnic table, the bins) the garage, Reese\'s PINBALL RESTORATION SHOP: a machine OPEN ON SAWHORSE TRESTLES, its playfield raised to show the coils and wiring under it, its backbox off and standing by with its legs laid out, a restored machine back on its legs and lit on test, a workbench with a VISE, screwdrivers, a MULTIMETER, a SOLDERING STATION and a coil of wire, boxed parts on its shelf, a rack of BACKGLASSES, a red PARTS CART of flippers and rubbers, a pegboard of drivers and flipper assemblies and a lit MARQUEE on the block wall, their SUV nose in.',
+  desc:'The Dubois\' Elmhurst Foursquare on Ferris Taylor\'s 7,3: red fir boards, robin\'s-egg plaster over a dark fir board-and-batten wainscot under a cream cap rail, its two one-over-one sashes and the front door at their real places; the front room -- Parker\'s MODULAR SYNTH on an oak desk against the west wall (a rack of modules with their knobs and jacks and coloured PATCH CABLES drooping between them, two monitor speakers, a keyboard synth before it with its knobs, headphones) under a framed waveform print, a camel CORDUROY ARMCHAIR at it on a striped rag rug; a glass-front oak BOOKCASE (the books behind the light glass, the frame round its lights); an oak hall tree with coats by the door; a PINBALL MACHINE against the north wall (its backbox and lit backglass, the sloped playfield under glass with its bumpers and flippers, the side art, the coin door, chrome legs) under a framed flyer; a corduroy sofa with a red afghan facing the TV on its console, a coffee table with a pinball manual and a mug; the kitchen -- a green-and-cream checked linoleum, a cream-and-green enamel RANGE on legs with its high back, clock and shelf, a percolator and a skillet of eggs on it, a sage run with a red linoleum top and a white DOUBLE-DRAINBOARD SINK, a bread box, a round-shouldered white FRIDGE with its lever handle, a white enamel WORK TABLE with a red stripe, a cast-iron press, a bowl of dough and rounds on a cloth; past the lane Taylor\'s round maple ORIGAMI TABLE (a green cutting mat, a stack of coloured paper squares, a bone folder, a square half folded, three PAPER CRANES) and her pale blue PAPER CHEST with a white crane painted on it and a tray of cranes on its lid; a GINGHAM-cloth table with four oak LADDERBACK chairs and rush seats, a pitcher and a bowl of lemons; a half wall; Remy and Parker\'s Mission oak BED under a red-and-black BUFFALO PLAID, a nightstand with an alarm clock, an oak WARDROBE with a mirror door; Taylor\'s desk against the half wall (a stack of origami books, a box of paper, a cutting mat with a paper FROG, a square being folded and two cranes, a desk lamp) and her maple captain\'s bed under a navy STAR QUILT; Reese\'s FUTON under a grey blanket and a milk crate of coils; across the yard (dirt and dead grass, a rooster WEATHERVANE on its post, a TETHERBALL pole with its ball swung out, a picnic table, the bins) the garage, Reese\'s PINBALL RESTORATION SHOP: a machine OPEN ON SAWHORSE TRESTLES, its playfield raised to show the coils and wiring under it, its backbox off and standing by with its legs laid out, a restored machine back on its legs and lit on test, a workbench with a VISE, screwdrivers, a MULTIMETER, a SOLDERING STATION and a coil of wire, boxed parts on its shelf, a rack of BACKGLASSES, a red PARTS CART of flippers and rubbers, a pegboard of drivers and flipper assemblies and a lit MARQUEE on the block wall, their SUV nose in.',
   draw(p){
     const pl = (typeof RFS_PLAN !== 'undefined' && RFS_PLAN) || null;
     if(pl) pl.view();
@@ -95840,7 +95907,7 @@ function houseCanopy(fn){
       S(0.4, 1190, 1212, 130, 180, oak, oakD, 0.8); S(0.5, 1193, 1209, 134, 176, '#c8dce4');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Reyes Foursquare House Interior');
+    walkinStaffSolids(items, 'Dubois House Interior');
     depthSort(items);
   }
 },
@@ -96910,9 +96977,9 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-ferris-taylor-4-4-0-0 -- */
 {
-  /* ==================== INSIDE THE CASTILLOS' SHOTGUN (CSG_IN, CSG_PLAN, CSG_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-4-0-0) ====================
-     Bywater Shotgun, Ferris Taylor 4,4's north row: the Castillos' home, bigger inside than out (W31) -- 1300 x 1410 to the block's edge. Its front faces
-     north (away from the camera) and its garage stands east of it, so the wing is the Reyeses' Creole cottage's (the same unit, 4,3 mirrored): the shotgun
+  /* ==================== INSIDE THE STRANDS' SHOTGUN (CSG_IN, CSG_PLAN, CSG_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-4-0-0) ====================
+     Bywater Shotgun, Ferris Taylor 4,4's north row: the Strands' home, bigger inside than out (W31) -- 1300 x 1410 to the block's edge. Its front faces
+     north (away from the camera) and its garage stands east of it, so the wing is the Amaris' Creole cottage's (the same unit, 4,3 mirrored): the shotgun
      a 0..460 the room's whole depth and ONE ROOM WIDE, its four rooms one behind another split by half walls and their doorways in one line down the
      door's lane (the parlour, the kitchen, the bedroom, Quinn's room); the yard open between (a 490..830) and on behind the garage; the garage a
      860..1300 x b 0..900, its roll-up seen whole in its own tall north wall, its west, east and back walls low; the hall of half walls across the yard.
@@ -96920,11 +96987,11 @@ function houseCanopy(fn){
      a transom over the door; Quinn's pinball machine and Pico the parrot on his perch; a pepper-sauce bench of bottles by the kitchen run; an iron bed and
      Jordan's fly-tying desk; in the garage Avery's cypress pirogue on its sawhorses; in the yard crab traps, a cast net drying, a satsuma tree, the pepper
      bed and a pepper-drying rack. W37 in every piece: back to front, only the faces the eye sees. */
-  name:'Castillo Shotgun House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Strand House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1410,
-  head:'Inside the Castillos\' shotgun: a pinball machine and a parrot on his perch, a pepper-sauce bench of bottles, a fly-tying desk; a cypress pirogue on sawhorses in the garage, crab traps and a cast net in the yard',
+  head:'Inside the Strands\' shotgun: a pinball machine and a parrot on his perch, a pepper-sauce bench of bottles, a fly-tying desk; a cypress pirogue on sawhorses in the garage, crab traps and a cast net in the yard',
   tags:['interior','pocket','house','shotgun','bayou','pinball','parrot','pepper sauce','fly tying','pirogue','boatbuilding','crab traps','cast net','garage'],
-  desc:'The Castillos\' Bywater shotgun on Ferris Taylor\'s 4,4, one room wide and the whole lot deep, its rooms one behind another and their doorways in a line from the front door to the back: cypress boards and a cypress wainscot under haint-blue plaster, the front wall in the outside\'s pink boards and white trim, a transom over the door, the tall front window; the parlour: Quinn\'s pinball machine against the wall (a fishing-themed playfield, its backglass lit), Pico the green parrot on his T-perch with his seed cup, a wicker rocker under the window, the TV on a low stand, a cypress coffee table with a tackle catalogue, a wicker settee with a fish-print cushion, a braided rug; the kitchen on green-and-cream checked linoleum: a cream cupboard run with a black range and a pot of peppers on it, a sink, a mint round-shouldered fridge, Jamie\'s pepper-sauce bench -- a row of filled bottles with their red caps, a stoneware crock fermenting, a funnel, a bowl of red and orange peppers, crates of peppers on the shelf under -- a ristra of dried peppers on the wall, a table under a yellow cloth and two chairs; the bedroom: a white iron bed under a blue chenille spread, a dresser and its mirror, a cedar chest, Jordan\'s fly-tying desk (the vise, a magnifier lamp, spools of thread, a jar of feathers, a box of finished flies) under a shelf of fly boxes; Quinn\'s room at the back: a bed under a teal and orange quilt, a gaming floor rocker at the game console and a little TV, a desk and a lava lamp, a pinball poster, a wardrobe -- and across the yard (stacked crab traps, a fish-cleaning table with a redfish on its board and a coiled hose, a cast net drying on its line between two posts, a satsuma tree hung with fruit, a raised bed of pepper plants, a drying rack of peppers in the sun, a cable-spool table with a cooler and two striped folding chairs on oyster shell, a drying line of waders and fishing shirts, a galvanized washtub of herbs, a red wagon of oyster shell, the bins) the garage, Avery\'s boat shop: their car nose in, a cypress pirogue on two sawhorses with a thwart across it, the workbench with a hand plane, a drawknife and clamps, cans of varnish on its shelf, a stack of cypress planks along the back wall, shavings on the floor, two paddles, fishing rods and a mounted redfish on the wall.',
+  desc:'The Strands\' Bywater shotgun on Ferris Taylor\'s 4,4, one room wide and the whole lot deep, its rooms one behind another and their doorways in a line from the front door to the back: cypress boards and a cypress wainscot under haint-blue plaster, the front wall in the outside\'s pink boards and white trim, a transom over the door, the tall front window; the parlour: Quinn\'s pinball machine against the wall (a fishing-themed playfield, its backglass lit), Pico the green parrot on his T-perch with his seed cup, a wicker rocker under the window, the TV on a low stand, a cypress coffee table with a tackle catalogue, a wicker settee with a fish-print cushion, a braided rug; the kitchen on green-and-cream checked linoleum: a cream cupboard run with a black range and a pot of peppers on it, a sink, a mint round-shouldered fridge, Jamie\'s pepper-sauce bench -- a row of filled bottles with their red caps, a stoneware crock fermenting, a funnel, a bowl of red and orange peppers, crates of peppers on the shelf under -- a ristra of dried peppers on the wall, a table under a yellow cloth and two chairs; the bedroom: a white iron bed under a blue chenille spread, a dresser and its mirror, a cedar chest, Jordan\'s fly-tying desk (the vise, a magnifier lamp, spools of thread, a jar of feathers, a box of finished flies) under a shelf of fly boxes; Quinn\'s room at the back: a bed under a teal and orange quilt, a gaming floor rocker at the game console and a little TV, a desk and a lava lamp, a pinball poster, a wardrobe -- and across the yard (stacked crab traps, a fish-cleaning table with a redfish on its board and a coiled hose, a cast net drying on its line between two posts, a satsuma tree hung with fruit, a raised bed of pepper plants, a drying rack of peppers in the sun, a cable-spool table with a cooler and two striped folding chairs on oyster shell, a drying line of waders and fishing shirts, a galvanized washtub of herbs, a red wagon of oyster shell, the bins) the garage, Avery\'s boat shop: their car nose in, a cypress pirogue on two sawhorses with a thwart across it, the workbench with a hand plane, a drawknife and clamps, cans of varnish on its shelf, a stack of cypress planks along the back wall, shavings on the floor, two paddles, fishing rods and a mounted redfish on the wall.',
   draw(p){
     const pl = (typeof CSG_PLAN !== 'undefined' && CSG_PLAN) || null;
     if(pl) pl.view();
@@ -97458,15 +97525,15 @@ function houseCanopy(fn){
       S(0.4, 1300, 1380, 120, 210, '#1a1a2e'); S(0.45, 1304, 1376, 124, 206, '#d84a8a'); faceCircle(0.5, 1340, 176, 16, '#f2d23a', null, 0); S(0.55, 1310, 1370, 132, 144, '#3a9ad8');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Castillo Shotgun House Interior');
+    walkinStaffSolids(items, 'Strand House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-4-4-0-1 -- */
 {
-  /* ==================== INSIDE THE ALVAREZES' CREOLE COTTAGE (ACC_IN, ACC_PLAN, ACC_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-4-0-1) ====================
-     Marigny Creole Cottage, Ferris Taylor 4,4's north row: the Alvarezes' home, bigger inside than out (W31), 1536 x 1384 to the block's edge. Its front
-     faces north (away from the camera), so the wing is the kit's mirrored front to back, as the Sullivans' shotgun on 4,3 (this unit's twin in its row):
+  /* ==================== INSIDE THE HASHEMIS' CREOLE COTTAGE (ACC_IN, ACC_PLAN, ACC_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-4-0-1) ====================
+     Marigny Creole Cottage, Ferris Taylor 4,4's north row: the Hashemis' home, bigger inside than out (W31), 1536 x 1384 to the block's edge. Its front
+     faces north (away from the camera), so the wing is the kit's mirrored front to back, as the Rahmans' shotgun on 4,3 (this unit's twin in its row):
      the garage a 0..480 x b 0..860, its big door in its tall north wall, its back and east walls low; the yard beside it and behind it; the hall of half
      walls; the cottage from a 700, side by side with the garage, the room's whole depth -- its front room, its middle (the kitchen and the TV) and its
      bedrooms split by half walls, their doorways on the door's lane. A Creole family's, zydeco and coffee: cypress boards, the front room's floor
@@ -97477,11 +97544,11 @@ function houseCanopy(fn){
      under a white matelasse spread, nightstands, a blue painted linen press, a caned bench, an ironing board, Charlie's model sternwheeler on its table;
      Riley's star-quilted bed, a desk with a sketchbook, juggling clubs, a unicycle on its stand, a shelf of chapter books and a model of Saturn, a beanbag.
      The garage is Parker's coffee roastery; the yard a bocce court, okra and collard beds, a crape myrtle, a string of cafe lights. W37 in every piece: back to front, only the faces the eye sees. */
-  name:'Alvarez Creole House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Hashemi House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1384,
-  head:'Inside the Alvarezes\' Creole cottage: a ti-fer and a rubboard, an air hockey table, beignets and jambalaya, a model sternwheeler, a unicycle; a coffee roastery in the garage and a bocce court in the yard',
+  head:'Inside the Hashemis\' Creole cottage: a ti-fer and a rubboard, an air hockey table, beignets and jambalaya, a model sternwheeler, a unicycle; a coffee roastery in the garage and a bocce court in the yard',
   tags:['interior','pocket','house','creole','zydeco','air hockey','sternwheeler','unicycle','coffee roastery','bocce','garage'],
-  desc:'The Alvarezes\' Marigny Creole cottage on Ferris Taylor\'s 4,4: cypress floorboards, the front room\'s floor painted in a grey-and-cream check, rose lime plaster over a blue-grey painted dado; the front room -- three tall glazed doors of the front onto the gallery, Charlie\'s zydeco corner (a steel triangle, the ti-fer, hung on its stool, a rubboard and spoons on the wall, a little amp, a crate of records and a caned chair), a hat rack, Casey\'s air hockey table with its puck and mallets, two rattan armchairs and a rattan settee round a coffee table with a pot of cafe au lait and a plate of madeleines, a potted palm, an elephant ear in a glazed pot and a zydeco festival poster; the kitchen down the west wall: a tall fridge, a sage-green run with a black range and a pot of jambalaya on it, a white sink, a string of garlic; a cypress table with a plate of beignets under powdered sugar, cafe au lait cups and a bottle of cane syrup, four ladder-back chairs; a domino table; the TV on a console against the half wall and a red sofa facing it on a woven rug; a cypress spool bed under a white matelasse spread, two nightstands with lamps, a blue painted linen press, a caned bench at the bed\'s foot and an ironing board; Charlie\'s table with a model sternwheeler being built, its red paddlewheel at the stern; Riley\'s bed under a navy quilt of stars, a desk with a sketchbook and a lamp, a chest of drawers with three juggling clubs, a unicycle on its stand, a low shelf of chapter books with a model of Saturn on it, a beanbag -- and across the yard (a bocce court of crushed shell behind the garage, raised beds of okra and collards, a crape myrtle in pink bloom, a blue rain barrel, a string of cafe lights, an old slipper bath of marigolds, an iron bistro set, the bins) the garage, Parker\'s coffee roastery: their minivan nose in, a steel shelf of kraft bags of coffee, a black drum roaster with its hopper, flue and burner window, a cooling tray of fresh beans, a steel cupping table with a scale, a burr grinder, a gooseneck kettle and a row of cups, big tins of roasted beans, burlap sacks of green coffee on a pallet and a hand truck.',
+  desc:'The Hashemis\' Marigny Creole cottage on Ferris Taylor\'s 4,4: cypress floorboards, the front room\'s floor painted in a grey-and-cream check, rose lime plaster over a blue-grey painted dado; the front room -- three tall glazed doors of the front onto the gallery, Charlie\'s zydeco corner (a steel triangle, the ti-fer, hung on its stool, a rubboard and spoons on the wall, a little amp, a crate of records and a caned chair), a hat rack, Casey\'s air hockey table with its puck and mallets, two rattan armchairs and a rattan settee round a coffee table with a pot of cafe au lait and a plate of madeleines, a potted palm, an elephant ear in a glazed pot and a zydeco festival poster; the kitchen down the west wall: a tall fridge, a sage-green run with a black range and a pot of jambalaya on it, a white sink, a string of garlic; a cypress table with a plate of beignets under powdered sugar, cafe au lait cups and a bottle of cane syrup, four ladder-back chairs; a domino table; the TV on a console against the half wall and a red sofa facing it on a woven rug; a cypress spool bed under a white matelasse spread, two nightstands with lamps, a blue painted linen press, a caned bench at the bed\'s foot and an ironing board; Charlie\'s table with a model sternwheeler being built, its red paddlewheel at the stern; Riley\'s bed under a navy quilt of stars, a desk with a sketchbook and a lamp, a chest of drawers with three juggling clubs, a unicycle on its stand, a low shelf of chapter books with a model of Saturn on it, a beanbag -- and across the yard (a bocce court of crushed shell behind the garage, raised beds of okra and collards, a crape myrtle in pink bloom, a blue rain barrel, a string of cafe lights, an old slipper bath of marigolds, an iron bistro set, the bins) the garage, Parker\'s coffee roastery: their minivan nose in, a steel shelf of kraft bags of coffee, a black drum roaster with its hopper, flue and burner window, a cooling tray of fresh beans, a steel cupping table with a scale, a burr grinder, a gooseneck kettle and a row of cups, big tins of roasted beans, burlap sacks of green coffee on a pallet and a hand truck.',
   draw(p){
     const pl = (typeof ACC_PLAN !== 'undefined' && ACC_PLAN) || null;
     if(pl) pl.view();
@@ -97998,14 +98065,14 @@ function houseCanopy(fn){
       for(let a = 922; a < 1000; a += 10) F(a, a + 6, 120, 130, '#fbfaf5', null, 0, 0.66);
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Alvarez Creole House Interior');
+    walkinStaffSolids(items, 'Hashemi House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-8-4-2-0 -- */
 {
-  /* ==================== INSIDE THE VARGAS' TUDOR (VTD_IN, VTD_PLAN, VTD_WING: the walk-in kit, the house recipe; wih-ferris-taylor-8-4-2-0) ====================
-     Heron Tudor, Ferris Taylor 8,4: the Vargas' Tudor revival, bigger inside than out (W31) -- 1535 x 1462 to the block's edge. The garage wing
+  /* ==================== INSIDE THE MEDINAS' TUDOR (VTD_IN, VTD_PLAN, VTD_WING: the walk-in kit, the house recipe; wih-ferris-taylor-8-4-2-0) ====================
+     Heron Tudor, Ferris Taylor 8,4: the Medinas' Tudor revival, bigger inside than out (W31) -- 1535 x 1462 to the block's edge. The garage wing
      the kit's (H5-H8), SIDE BY SIDE: the double garage a 0..480 x b 360..1436 on the west, Remy's rowing shed (a cedar-strip racing scull on two
      sling stands down its length, its riggers out, its oars on the block wall, a rigging bench with a spare slide seat, spanners, a pitch gauge and a
      tin of hull wax, their hatchback nose in; the big door a half door at the front); the yard of dirt and dead grass behind it and down beside it (a
@@ -98019,11 +98086,11 @@ function houseCanopy(fn){
      (Shay's harpsichord with its painted lid up, a recorder on a music stand, a lectern with a choir book, two wainscot chairs at a tea table, a suit of armour, a tea
      trolley, a Jacobean chest under the window, an umbrella stand with a cricket bat by the door). W37 in every piece: back to front, only the
      faces the eye sees (box() does it). */
-  name:'Varga Tudor House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Medina House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1462,
-  head:'Inside the Vargas\' Tudor: a harpsichord with its painted lid up, a handbell table, a cheese press and a cheese safe of ripening wheels, a suit of armour; a racing scull rigged in the garage',
+  head:'Inside the Medinas\' Tudor: a harpsichord with its painted lid up, a handbell table, a cheese press and a cheese safe of ripening wheels, a suit of armour; a racing scull rigged in the garage',
   tags:['interior','pocket','house','tudor','half-timber','harpsichord','handbells','cheesemaking','rowing','scull','armour','garage'],
-  desc:'The Vargas\' Heron Tudor on Ferris Taylor\'s 8,4: wide oak boards, limewashed plaster between dark oak close studding over linenfold oak panelling under a moulded rail; a flagstoned kitchen -- a tall oak larder, an oak run with a slate top and a black iron stove set under a brick arch and its oak beam, a copper stockpot on the hob, a stone sink on the west wall with a brass tap, Ari\'s cheese safe of mesh-fronted shelves of ripening wheels, and an oak prep table with a screw cheese press, a cut wheel, a crock of milk and a cheese wire; the dining room\'s oval gateleg table on turned legs with four barley-twist chairs, a carved court cupboard with a row of lustre jugs on its top under a hunting tapestry of a stag in a green wood; Remy\'s narrow oak bed under a red tartan rug, a shelf of silver rowing cups, a model rowing eight in a glass case on a chest of drawers; the main bedroom\'s oak bed with a linenfold headboard under a cream crewelwork spread of red and green vines, an oak blanket chest at its foot, a dressing table with a swing glass; Shay\'s handbell table in its middle, a navy padded cover to the floor and eight bronze handbells in a row by size with their leather handles, a music folder open; the snug\'s Knole sofa in crimson velvet, its drop arms tied with gold tassels, facing the TV on an oak cabinet, a joint stool with the tea tray, a bookcase of cloth spines; the great hall\'s harpsichord, its case green with a gilt band, its lid up and painted inside with a landscape, its soundboard painted with flowers and a gilt rose, on six turned legs; a recorder on a music stand, an oak lectern with a choir book open on it, two carved wainscot chairs at a round tea table with a brown teapot and cups, a suit of armour on its plinth, a tea trolley with a cake under a dome, a Jacobean chest under the front window, an umbrella stand by the door with a cricket bat and two umbrellas, a pair of wellingtons -- and across the yard (a cold frame of lettuces under its glass lid, runner beans on cane wigwams, two bell cloches, a bird table with a robin, a teak bench, the dog) the double garage, Remy\'s rowing shed: a cedar-strip racing single on two sling stands down its length with its sliding seat, foot stretcher and riggers out, a pair of oars on the block wall, a rigging bench with a spare slide seat, spanners, a pitch gauge and a tin of hull wax, a rowing club\'s pennant and a crew photograph, their hatchback nose in.',
+  desc:'The Medinas\' Heron Tudor on Ferris Taylor\'s 8,4: wide oak boards, limewashed plaster between dark oak close studding over linenfold oak panelling under a moulded rail; a flagstoned kitchen -- a tall oak larder, an oak run with a slate top and a black iron stove set under a brick arch and its oak beam, a copper stockpot on the hob, a stone sink on the west wall with a brass tap, Ari\'s cheese safe of mesh-fronted shelves of ripening wheels, and an oak prep table with a screw cheese press, a cut wheel, a crock of milk and a cheese wire; the dining room\'s oval gateleg table on turned legs with four barley-twist chairs, a carved court cupboard with a row of lustre jugs on its top under a hunting tapestry of a stag in a green wood; Remy\'s narrow oak bed under a red tartan rug, a shelf of silver rowing cups, a model rowing eight in a glass case on a chest of drawers; the main bedroom\'s oak bed with a linenfold headboard under a cream crewelwork spread of red and green vines, an oak blanket chest at its foot, a dressing table with a swing glass; Shay\'s handbell table in its middle, a navy padded cover to the floor and eight bronze handbells in a row by size with their leather handles, a music folder open; the snug\'s Knole sofa in crimson velvet, its drop arms tied with gold tassels, facing the TV on an oak cabinet, a joint stool with the tea tray, a bookcase of cloth spines; the great hall\'s harpsichord, its case green with a gilt band, its lid up and painted inside with a landscape, its soundboard painted with flowers and a gilt rose, on six turned legs; a recorder on a music stand, an oak lectern with a choir book open on it, two carved wainscot chairs at a round tea table with a brown teapot and cups, a suit of armour on its plinth, a tea trolley with a cake under a dome, a Jacobean chest under the front window, an umbrella stand by the door with a cricket bat and two umbrellas, a pair of wellingtons -- and across the yard (a cold frame of lettuces under its glass lid, runner beans on cane wigwams, two bell cloches, a bird table with a robin, a teak bench, the dog) the double garage, Remy\'s rowing shed: a cedar-strip racing single on two sling stands down its length with its sliding seat, foot stretcher and riggers out, a pair of oars on the block wall, a rigging bench with a spare slide seat, spanners, a pitch gauge and a tin of hull wax, a rowing club\'s pennant and a crew photograph, their hatchback nose in.',
   draw(p){
     const pl = (typeof VTD_PLAN !== 'undefined' && VTD_PLAN) || null;
     if(pl) pl.view();
@@ -98497,15 +98564,15 @@ function houseCanopy(fn){
       S(0.6, 700, 790, 150, 204, '#3a2a1e'); S(0.7, 706, 784, 156, 198, '#a8b0b8'); for(let b = 712; b < 780; b += 9){ S(0.8, b, b + 6, 160, 176, '#2a3a5a'); S(0.8, b + 1.5, b + 4.5, 177, 182, '#d8b898'); }
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Varga Tudor House Interior');
+    walkinStaffSolids(items, 'Medina House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-8-4-0-0 -- */
 {
-  /* ==================== INSIDE THE SULLIVANS' DUTCH COLONIAL (SDC_IN, SDC_PLAN, SDC_WING: the walk-in kit, the house recipe; wih-ferris-taylor-8-4-0-0) ====================
-     Gambrel Dutch Colonial, Ferris Taylor 8,4's north row: the Sullivans' home, bigger inside than out (W31) -- 1300 x 1423 to the block's edge. Its front
-     faces north (away from the camera) and its garage stands east of it, so the wing is turned both ways as the Castillos' gambrel on 5,3 (the slot's
+  /* ==================== INSIDE THE YOUNGS' DUTCH COLONIAL (SDC_IN, SDC_PLAN, SDC_WING: the walk-in kit, the house recipe; wih-ferris-taylor-8-4-0-0) ====================
+     Gambrel Dutch Colonial, Ferris Taylor 8,4's north row: the Youngs' home, bigger inside than out (W31) -- 1300 x 1423 to the block's edge. Its front
+     faces north (away from the camera) and its garage stands east of it, so the wing is turned both ways as the Weisses' gambrel on 5,3 (the slot's
      note): the house a 0..650 the whole depth, its tall north wall round the front door and its two windows, and the west wall; the yard open between
      (a 650..870) and on behind the garage; the garage a 870..1330 x b 0..930, its roll-up seen whole in its own tall north wall, its west, east and back
      walls low; the hall of half walls across the yard. Kept unlike the Castillos' (their Delft fireplace, kast, guitar, foosball, home brewery) and the
@@ -98517,11 +98584,11 @@ function houseCanopy(fn){
      meditation cushion, a low futon, a fiddle-leaf fig) -- and in the garage Reese's FRAME SHOP: a rack of steel tubing, a frame jig with a frame in it,
      a brazing cart, a workbench and a truing stand, a finished bike up in a repair stand, their compact SUV; the yard's WOOD-FIRED PIZZA OVEN, BARREL
      SAUNA, woodpile and picnic table. W37 in every piece: back to front, only the faces the eye sees. */
-  name:'Sullivan Dutch Colonial House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Young House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1423,
-  head:'Inside the Sullivans\' Dutch Colonial: a sourdough kitchen by the front door, a marimba, a canopy bed and a yoga room; a bicycle frame shop in the garage, a pizza oven and a barrel sauna in the yard',
+  head:'Inside the Youngs\' Dutch Colonial: a sourdough kitchen by the front door, a marimba, a canopy bed and a yoga room; a bicycle frame shop in the garage, a pizza oven and a barrel sauna in the yard',
   tags:['interior','pocket','house','dutch colonial','gambrel','sourdough','marimba','yoga','bicycle','frame building','pizza oven','sauna','garage'],
-  desc:'The Sullivans\' Gambrel Dutch Colonial on Ferris Taylor\'s 8,4: honey oak boards, ivory plaster over a sage raised-panel wainscot under a cream chair rail, two six-over-six windows and the fanlit front door at their real places; the KITCHEN by the front door on a floor of old brick -- a black cast-iron range under a hammered COPPER HOOD, a cream run under a black soapstone top with a deep sink and a brass tap, a beadboard splash and a shelf of stoneware crocks, copper pans on a rail, a cream fridge hung with a bread schedule; Robin\'s SOURDOUGH: a crock of starter with its cloth, a bag of flour, a baker\'s bench on turned legs with four cane PROOFING BASKETS of rising dough, a bench scraper and a wire COOLING RACK of scored loaves; the dining end -- a tall pine DRESSER of pewter plates and jugs, a round pedestal table with a jug of tulips and a loaf on a board, four black WINDSOR chairs; Robin\'s MARIMBA by the west wall (rosewood bars on a walnut frame over graduated brass resonator tubes, mallets on it, a music stand); the living room round a free-standing pine TV CABINET (the TV, a basket of throws), a rust CAMEL-BACK SOFA facing it, a black Windsor ROCKER, a painted BLANKET CHEST for a coffee table with a tray, a hooked RUG of roses; a half wall; Robin and Reese\'s CANOPY BED (turned posts, a white tester, a white coverlet and a red-and-white quilt), a cherry HIGHBOY on its cabriole legs with a china lamp on it, a cedar chest, a basket of laundry; Jamie\'s room -- two YOGA MATS rolled out, cork BLOCKS and a striped BOLSTER, a strap, a round MEDITATION CUSHION by a low table with a pot of succulents, a low FUTON under a grey throw, a FIDDLE-LEAF FIG and a monstera; across the yard (dirt and dead grass, raised beds of herbs and kale, Jamie\'s cedar YOGA DECK, a WOOD-FIRED PIZZA OVEN -- its block stand, a brick arch and a dome, the chimney, a peel -- a stacked WOODPILE, a cedar BARREL SAUNA on its cradle with a little glazed door and its stovepipe, a picnic table, the bins) the garage, Reese\'s FRAME SHOP: a cantilever RACK of steel tubing, a FRAME JIG on its pillar with a raw steel frame clamped in it, a BRAZING CART (green oxygen, red acetylene, the hoses and the torch), a WORKBENCH with a vise, a TRUING STAND with a wheel in it and a tool cart, a finished teal bike up in a REPAIR STAND, wheels hung on the wall and a frame drawing pinned by the roll-up, their compact SUV nose in.',
+  desc:'The Youngs\' Gambrel Dutch Colonial on Ferris Taylor\'s 8,4: honey oak boards, ivory plaster over a sage raised-panel wainscot under a cream chair rail, two six-over-six windows and the fanlit front door at their real places; the KITCHEN by the front door on a floor of old brick -- a black cast-iron range under a hammered COPPER HOOD, a cream run under a black soapstone top with a deep sink and a brass tap, a beadboard splash and a shelf of stoneware crocks, copper pans on a rail, a cream fridge hung with a bread schedule; Robin\'s SOURDOUGH: a crock of starter with its cloth, a bag of flour, a baker\'s bench on turned legs with four cane PROOFING BASKETS of rising dough, a bench scraper and a wire COOLING RACK of scored loaves; the dining end -- a tall pine DRESSER of pewter plates and jugs, a round pedestal table with a jug of tulips and a loaf on a board, four black WINDSOR chairs; Robin\'s MARIMBA by the west wall (rosewood bars on a walnut frame over graduated brass resonator tubes, mallets on it, a music stand); the living room round a free-standing pine TV CABINET (the TV, a basket of throws), a rust CAMEL-BACK SOFA facing it, a black Windsor ROCKER, a painted BLANKET CHEST for a coffee table with a tray, a hooked RUG of roses; a half wall; Robin and Reese\'s CANOPY BED (turned posts, a white tester, a white coverlet and a red-and-white quilt), a cherry HIGHBOY on its cabriole legs with a china lamp on it, a cedar chest, a basket of laundry; Jamie\'s room -- two YOGA MATS rolled out, cork BLOCKS and a striped BOLSTER, a strap, a round MEDITATION CUSHION by a low table with a pot of succulents, a low FUTON under a grey throw, a FIDDLE-LEAF FIG and a monstera; across the yard (dirt and dead grass, raised beds of herbs and kale, Jamie\'s cedar YOGA DECK, a WOOD-FIRED PIZZA OVEN -- its block stand, a brick arch and a dome, the chimney, a peel -- a stacked WOODPILE, a cedar BARREL SAUNA on its cradle with a little glazed door and its stovepipe, a picnic table, the bins) the garage, Reese\'s FRAME SHOP: a cantilever RACK of steel tubing, a FRAME JIG on its pillar with a raw steel frame clamped in it, a BRAZING CART (green oxygen, red acetylene, the hoses and the torch), a WORKBENCH with a vise, a TRUING STAND with a wheel in it and a tool cart, a finished teal bike up in a REPAIR STAND, wheels hung on the wall and a frame drawing pinned by the roll-up, their compact SUV nose in.',
   draw(p){
     const pl = (typeof SDC_PLAN !== 'undefined' && SDC_PLAN) || null;
     if(pl) pl.view();
@@ -99092,15 +99159,15 @@ function houseCanopy(fn){
       S(0.4, 1010, 1100, 170, 230, cherry, cherryD, 1); for(let b = 1016, i = 0; b < 1094; b += 13, i++) for(let z = 176, j = 0; z < 224; z += 12, j++) S(0.5, b, b + 12, z, z + 11, (i + j) % 2 ? '#c43a3a' : '#fbf4ea');
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Sullivan Dutch Colonial House Interior');
+    walkinStaffSolids(items, 'Young House Interior');
     depthSort(items);
   }
 },
 /* -- lib slot wih-ferris-taylor-8-4-0-1 -- */
 /* -- lib slot wih-lanai-row-1-5-2-0 -- */
 {
-  /* ==================== INSIDE THE NGUYENS' BALI VILLA (NBV_IN, NBV_PLAN, NBV_WING: the walk-in kit, the house recipe; wih-lanai-row-1-5-2-0) ====================
-     Ubud Bali Villa, Lanai Row 1,5: the Nguyens' home, bigger inside than out (W31) -- 1535 x 1345 to the block's edge. The garage wing the kit's
+  /* ==================== INSIDE THE WIJAYAS' BALI VILLA (NBV_IN, NBV_PLAN, NBV_WING: the walk-in kit, the house recipe; wih-lanai-row-1-5-2-0) ====================
+     Ubud Bali Villa, Lanai Row 1,5: the Wijayas' home, bigger inside than out (W31) -- 1535 x 1345 to the block's edge. The garage wing the kit's
      (H5-H8), SIDE BY SIDE: the double garage a 0..480 x b 360..1345 on the west, Jordan's kite shop (their hatchback nose in, a great bebean fish
      kite on two trestles, a bench of split bamboo, a rack of bamboo poles, the line reel on its stand); the yard of dirt and dead grass behind it
      and down beside it (the family shrine on its stepped stone plinth, a frangipani, the stone bath under its carved spout, stepping stones); the
@@ -99110,11 +99177,11 @@ function houseCanopy(fn){
      on its little stove, indigo and soga vats) and bed; a carved teak bed under a mosquito net; a rattan settee and chairs round a carved table, a
      Garuda, a lotus jar; the open bale in the front east corner with its cushions and the day's offerings. W37 in every piece: back to front,
      only the faces the eye sees. */
-  name:'Nguyen Bali Villa Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Wijaya House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1345,
-  head:'Inside the Nguyens\' Bali villa: a gamelan, a batik frame, an open bale with offerings; a kite shop in the garage, a family shrine and a stone bath in the yard',
+  head:'Inside the Wijayas\' Bali villa: a gamelan, a batik frame, an open bale with offerings; a kite shop in the garage, a family shrine and a stone bath in the yard',
   tags:['interior','pocket','house','balinese','bali','teak','gamelan','gong','batik','bale','shrine','offerings','frangipani','stone bath','kite','mosquito net','garage'],
-  desc:'The Nguyens\' Ubud Bali Villa on Lanai Row\'s 1,5: pale sandstone tiles, lime plaster over a red brick dado under a carved stone frieze, teak beams; a kitchen of carved teak cupboards under a black stone top, a two-ring burner with a rice steamer\'s woven cone on its pot, a stone mortar and pestle with chillies, a rice cooker, a steel fridge, a shelf of spice jars; a low teak dining table on pandan mats, cushions round it, a bowl of rice and a plate of fruit; Ari\'s gamelan: two gangsa on carved red-and-gold frames, their bronze keys in a row, a great bronze gong hung in its carved stand, a kendang drum on its side, mallets on a rack; Shay\'s batik: a cloth half waxed on its gawangan frame, the wax pot on a little clay stove, a tjanting by it, vats of indigo and soga brown, finished cloths hung on the wall; Shay\'s bed under an ikat throw; a carved teak bed under a white mosquito net, a carved chest at its foot, a chest of drawers with a little carved Ganesha; a rattan settee and two rattan chairs round a carved teak table, a Garuda carved in wood on its plinth, a glazed jar of lotus; the open bale in the front east corner, four carved posts and a beam ring over a raised platform of cushions, a low table, the day\'s canang offerings and incense; the dog on its mat -- and across the yard (the family shrine on a stepped stone plinth under its black thatch, wrapped in a checked poleng cloth, offerings on its ledge; a frangipani in flower; the stone bath under a carved spout, stepping stones through the dirt) the double garage, Jordan\'s kite shop: their hatchback nose in, a great bebean fish kite on two trestles, a bench of split bamboo, string and glue, a rack of bamboo poles, the line reel on its stand, bolts of cloth and a kite tail on the block wall.',
+  desc:'The Wijayas\' Ubud Bali Villa on Lanai Row\'s 1,5: pale sandstone tiles, lime plaster over a red brick dado under a carved stone frieze, teak beams; a kitchen of carved teak cupboards under a black stone top, a two-ring burner with a rice steamer\'s woven cone on its pot, a stone mortar and pestle with chillies, a rice cooker, a steel fridge, a shelf of spice jars; a low teak dining table on pandan mats, cushions round it, a bowl of rice and a plate of fruit; Ari\'s gamelan: two gangsa on carved red-and-gold frames, their bronze keys in a row, a great bronze gong hung in its carved stand, a kendang drum on its side, mallets on a rack; Shay\'s batik: a cloth half waxed on its gawangan frame, the wax pot on a little clay stove, a tjanting by it, vats of indigo and soga brown, finished cloths hung on the wall; Shay\'s bed under an ikat throw; a carved teak bed under a white mosquito net, a carved chest at its foot, a chest of drawers with a little carved Ganesha; a rattan settee and two rattan chairs round a carved teak table, a Garuda carved in wood on its plinth, a glazed jar of lotus; the open bale in the front east corner, four carved posts and a beam ring over a raised platform of cushions, a low table, the day\'s canang offerings and incense; the dog on its mat -- and across the yard (the family shrine on a stepped stone plinth under its black thatch, wrapped in a checked poleng cloth, offerings on its ledge; a frangipani in flower; the stone bath under a carved spout, stepping stones through the dirt) the double garage, Jordan\'s kite shop: their hatchback nose in, a great bebean fish kite on two trestles, a bench of split bamboo, string and glue, a rack of bamboo poles, the line reel on its stand, bolts of cloth and a kite tail on the block wall.',
   draw(p){
     const pl = (typeof NBV_PLAN !== 'undefined' && NBV_PLAN) || null;
     if(pl) pl.view();
@@ -99507,7 +99574,7 @@ function houseCanopy(fn){
       for(const [b, col] of [[1110, '#c8302a'], [1220, '#2e3a6a']]){ const q = [[b, 140], [b + 30, 175], [b, 210], [b - 30, 175]]; poly(q.map(([bb, z]) => P(0.7, bb, z)), col, '#d8c08a', 1); }
     };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Nguyen Bali Villa Interior');
+    walkinStaffSolids(items, 'Wijaya House Interior');
     depthSort(items);
   }
 },
@@ -175885,7 +175952,7 @@ class WorldScene extends Phaser.Scene {
     if(!shut) tmp.shift();                                                        // (its ground, apron and all: in its place, the floor inside its walls)
     /* (EACH PIECE CLIPPED TO THE BODY RECT IT STANDS IN, as the floor is -- its box up to the room's height, out over the far walls' 30 where the
        rect meets the room's own edge: a far wall runs the room's whole length, and keyed inside the body it stood its full length out past the
-       building, on the lot -- Okafor Moderne's west wall from the street, 2026-12-05. LIB's ITEM_CLIP) */
+       building, on the lot -- Andersen's west wall from the street, 2026-12-05. LIB's ITEM_CLIP) */
     const _clipOf = it => { if(!_bcs || !it) return null; const a = it.a || 0, b = it.b;
       const c = _bcs.find(_bc => a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20); if(!c) return null;
       return [c[0] < 1 ? c[0] - 31 : c[0], c[1] + 1, c[2] < 1 ? c[2] - 31 : c[2], c[3] + 1, (pk.h || 300) + 40]; };
