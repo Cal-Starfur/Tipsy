@@ -50,6 +50,8 @@ house only adds a line to, so agents working side by side never touch the same c
   garage's span ACROSS the street front (its a-range when the front is along a, its b-range when the front is along b) and the house floor's
   span across it. They must not overlap at all -- not a kitchen corner, not a living room reaching round under the yard. Print both spans in
   your reply. If they overlap, re-lay before you push.
+- What the room ghosts goes right off while he is in it, to 0 (shellGhostK: `houseWalkinRoom`, 2026-12-05 -- a tall neighbour ghosted at the old
+  0.14 showed through the yard's open front on a north-facing house). List in `ghosts` every house and garage it covers; never cover a ghost by hand.
 - Furnish it as the people of THIS house would live (H10): the style says who they are (a Gingerbread Victorian's parlour, an adobe's kiva
   fireplace and tiles, a container house's industrial loft, a Googie's boomerang table and conversation pit, a beach cottage's surfboards).
   Kitchen, living room, bedrooms, the garage's car (the game's own) and bench. Never a copy of another house's room: grep the house walk-ins

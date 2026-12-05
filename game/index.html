@@ -30458,6 +30458,12 @@ function ghostListed(list, lib){
   if(!hw.has(lib)) return false;
   const e = LIB.get(lib); return !!(e && e.seedName && list.indexOf(e.seedName) >= 0);
 }
+/* (a house walk-in's room: a room HOUSE_WALKINS names, displacing what it covers) */
+function houseWalkinRoom(pk){
+  if(!pk || !pk.displace) return false;
+  const s = houseWalkinRoom.rooms || (houseWalkinRoom.rooms = new Set(HOUSE_WALKINS.map(w => w.room)));
+  return s.has(pk.name);
+}
 function displacedLib(scene, lib){
   const pk = scene && (scene._inside || scene._dimPk);
   return !!(pk && pk.displace && ghostListed(pk.ghosts, lib));
@@ -30473,7 +30479,13 @@ function displacedAt(scene, x, y, pad){
 function shellGhostK(scene, lib){
   /* (a room that DISPLACES its neighbours -- bigger inside than out, pk.displace: Sir, 2026-11-17, "we dont want to see the ghosted
      buildings we are displacing" -- takes them right off, not to a ghost) */
-  const pk = scene && scene._inside, want = pk && ghostListed(pk.ghosts, lib) ? SHELL_GHOST : 1;
+  /* (A HOUSE WALK-IN TAKES WHAT IT COVERS RIGHT OFF, to 0, never to the ghost -- Sir's house walk-ins, 2026-12-05: the Sullivans' shotgun and the
+     Reyeses' Gothic cottage showed a see-through patch past the yard's open front, a neighbour ghosted there. A displaced building is laid under
+     everything and its ghost left to the room's floor and walls to cover; a house's room covers its block to the edge, so all of what it ghosts
+     stands inside it, but a tall neighbour's upper storeys, roof and garage fall on screen past the room's far side, and where a house walk-in
+     has no tall wall there -- the yard's front between the garage and the house, open, on a front that faces away from the camera -- nothing
+     covered them. What the room displaces is gone: houseWalkinRoom) */
+  const pk = scene && scene._inside, want = pk && ghostListed(pk.ghosts, lib) ? (houseWalkinRoom(pk) ? 0 : SHELL_GHOST) : 1;
   let c = GHOST_K[lib];
   if(!c){ if(want === 1) return 1; c = GHOST_K[lib] = { want: 1, from: 1, t0: performance.now() - MALL_CUT_MS }; }
   const now = performance.now(), u = Math.max(0, Math.min(1, (now - c.t0)/MALL_CUT_MS)), e = u*u*(3 - 2*u), cur = c.from + (c.want - c.from)*e;
