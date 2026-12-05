@@ -20223,6 +20223,7 @@ const HOUSE_WALKINS = [
   { site: '8,4/2', idx: 0, lib: 'Heron Tudor', name: 'Medina House', garage: 'Medina Garage', room: 'Medina House Interior' },
   { site: '8,4/0', idx: 0, lib: 'Gambrel Dutch Colonial', name: 'Young House', garage: 'Young Garage', room: 'Young House Interior' },
   { site: '8,7/2', idx: 1, lib: 'The Hanger', name: 'The Hanger', garage: null, room: 'The Hanger Interior' },   // (a dive, not a house: one of its kind, so its kit entry is its own -- no clone, no garage)
+  { site: '5,7/2', idx: 1, lib: 'Bar Nikles', name: 'Bar Nikles', garage: null, room: 'Bar Nikles Interior' },   // (a dive as the Hanger is: its kit entry its own -- no clone, no garage)
 ];
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
@@ -47497,6 +47498,85 @@ walkinStaff(HGR_IN.name, [
   posts: [[q.a, q.b, q.th, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: HGR_IN.x0 + q.a, y: HGR_IN.y0 + q.b, th: q.th, moving: false }) }))));
 /* (kept: the door's lane, door to the jukebox -- no one stops in it) */
 walkinLife(HGR_IN.name, { keep: [[160, 248, 60, 720]], looks: [], pose: hgrPose, drawState: hgrDrawState });
+/* ==================== BAR NIKLES, WALK-IN (wi-bar-nikles; the room: the LIB entry 'Bar Nikles Interior') ====================
+   The sea-shanty dive on Sunset Terrace's block 5,7, the SOUTH row (site 5,7/2, the row's west end: Maple Split-Level east of it), its kit entry
+   'Bar Nikles' its own (one of its kind: no clone; HOUSE_WALKINS lists it with garage null). Built as the Hanger is (wi-the-hanger: the house
+   recipe without the garage wing): the street face never changes, its door stands open (a hole onto the room: houseDoorway on a SEE entry), he
+   is taken in once he is in the doorway (glass < 0: W32); a dive, open all hours (late).
+   Its lab is its unit's frame (a along the lot, mirrored, x1.3, a east; b out to the street): the clapboard body a 40..420 x b -500..-40, the
+   door a 230 on its front.
+   BIGGER INSIDE THAN OUT, BACK INTO THE BLOCK (W31, H2): the walls' outer faces on the body's sides and front (a 40..420, b -40) -- its west wall
+   on the block's west line plus the body's own set-in -- and back past the body's back to the block's middle (b -640): lab a 63.1..396.9 x
+   b -616.9..-63.1, 434 x 720 in the world, never toward the street. From the street it is seen only inside the body.
+   Room frame (a east, b south):
+     a 0..112,   b 120..640   THREE BOOTHS down the west wall (tables at b 190, 370, 550; high-backed benches north and south of each),
+                              portholes and a fishing net with its floats on the wall over them
+     a 280..434, b 0..26      THE BACK BAR on the north wall: casks on their cradle, a shelf of rum and bottles, the ship's bell
+     a 280..434, b 84..122    THE BAR, planked like a hull, a rope along its top edge, a brass rail; Mairead behind it (b 52); three stools
+     a 217                    THE SHIP'S WHEEL on the north wall at the end of the door's lane
+     a 340,      b 330 / 500  TWO CASK TABLES (barrels on end) and their stools
+     a 340..424, b 620..710   casks lying in their chocks in the south-east corner (low: the near side)
+   the door's lane (a 175..259) clear from the door to the wheel */
+const BNK_IN = { name: 'Bar Nikles Interior', x0: 4420000, y0: 400000, A0: 40 + 30/1.3, A1: 420 - 30/1.3, B0: -640 + 30/1.3, B1: -40 - 30/1.3, DOOR: 230, H: 250, LH: 80,
+  BAR: [280, 434, 84, 122, 76], BACK: [280, 434, 0, 26, 196], STOOLS: [312, 362, 412], SB: 146, BOOTHS: [190, 370, 550], CASKS: [[340, 330], [340, 500]] };
+const BNK_PLAN = walkinDefine({ name: BNK_IN.name, from: 'Bar Nikles', x0: BNK_IN.x0, y0: BNK_IN.y0,
+  lab: [BNK_IN.A0, BNK_IN.A1, BNK_IN.B0, BNK_IN.B1],
+  body: [[40, 420, -500, -40]],                                              // (the clapboard body: the room past its back is never seen from the street)
+  door: { a: BNK_IN.DOOR, b: -40, half: 46 }, H: BNK_IN.H, LH: BNK_IN.LH, out: 60, glass: -14, late: () => true,
+  openings: [{ lab: [[BNK_IN.DOOR - 35.4, -40], [BNK_IN.DOOR + 35.4, -40]], z: [0, 94] }] });
+/* (it hides Bar Nikles; it displaces what it stands over -- its own back yard only -- and Maple Split-Level, east of it, whose west end stands
+   over its east wall on screen (ghostListed) -- W31; one knock-down and Mairead sees him out, W34) */
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Bar Nikles'], displace: true,
+  ghosts: ['Maple Split-Level'],
+  ban: true, banBy: ['mairead', 'ossie'], banSay: { who: 'Mairead', say: "Man overboard. Out you go, matey." } });
+/* ITS PEOPLE: Mairead, who keeps the bar (red hair up, a cream shirt under a navy waistcoat, dark trousers); Ossie, who waits the booths and
+   fetches from the casks (a grey beard, a knitted watch cap, a slate-blue jumper); the regulars, the street's own looks: a sailor and a fisher in
+   the booths with the night's types, a pair at the casks */
+const BNK_STAFF = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) });
+  return {
+    mairead: { build: PEOPLE_BUILD[1], skin: { c: 0xf2cfab, dk: 0xd0ac88 }, hair: H(0xa8452a, 'bun'), shirt: C(0xf2ead8), pants: C(0x2a2e3a),
+               shoe: { c: 0x2b2722, dk: 0x1c1915, kind: 'flat' }, uniform: { vest: C(0x23405e), shoeKind: 'flat' } },
+    ossie:   { build: PEOPLE_BUILD[0], skin: { c: 0xd8a882, dk: 0xb48662 }, hair: H(0x9a948c, 'crop'), shirt: C(0x4a5a72), pants: C(0x3a3f2e),
+               shoe: { c: 0x3a2e24, dk: 0x261e18, kind: 'boot' }, uniform: { beanie: C(0x2a3a4a), beard: 0x9a948c, shoeKind: 'boot' } },
+  };
+})();
+/* the regulars: where each sits (a, b), which way they face, the seat's height, their type (streetLook's) */
+const BNK_GUESTS = [
+  { id: 'reg-sailor', seed: 0x5b1101, type: 'sailor',      a: 30, b: 143, th: Math.PI/2, z: 40 },
+  { id: 'reg-fisher', seed: 0x5b1102, type: 'fisher',      a: 82, b: 143, th: Math.PI/2, z: 40 },
+  { id: 'reg-goth',   seed: 0x5b1103, type: 'goth',        a: 30, b: 323, th: Math.PI/2, z: 40 },
+  { id: 'reg-punk',   seed: 0x5b1104, type: 'punk',        a: 82, b: 323, th: Math.PI/2, z: 40 },
+  { id: 'reg-old',    seed: 0x5b1105, type: 'homeless',    a: 30, b: 503, th: Math.PI/2, z: 40 },
+  { id: 'reg-out',    seed: 0x5b1106, type: 'nightOut',    a: BNK_IN.STOOLS[1], b: BNK_IN.SB - 3, th: -Math.PI/2, z: 44 },
+  { id: 'reg-hood',   seed: 0x5b1107, type: 'nightWalker', a: 307, b: 500, th: 0, z: 42 },
+  { id: 'reg-woman',  seed: 0x5b1108, type: 'woman',       a: 373, b: 500, th: Math.PI, z: 42 },
+];
+function bnkPose(s, m, now, P){
+  const q = BNK_GUESTS.find(o => o.id === s.id);
+  if(q){ const sd = s.seed & 63, w = Math.sin(now*0.0015 + sd), sip = Math.sin(now*0.0008 + sd*0.9) > 0.5;
+    P.sit = q.z; P.legs = null; P.headTurn = 0; P.headTilt = 0.15; P.hold = PARTY_HOLD.beer;
+    if(sip){ P.lift = [0.22, 0.4 + 0.08*w]; P.bend = [1.15, 1.3]; P.headTilt = 0.02; return; }
+    P.lift = [0.26 + 0.02*w, 0.28 - 0.02*w]; P.bend = [1.2, 1.25]; return; }
+  if(s.id === 'mairead'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+    if(m.work && !m.path && Math.sin(now*0.0011 + 2.1) > 0.4){ const w = Math.sin(now*0.012); P.lift = [0.32, 0.5 + 0.06*w]; P.bend = [1.2, 0.9]; P.hold = PARTY_HOLD.glass; P.headTilt = 0.12; }
+    return; }
+  if(s.id === 'ossie'){ P.lift = [0.06, 0.9]; P.bend = [0.2, 0.55]; P.hold = PARTY_HOLD.tray; P.holdRaised = true; return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function bnkDrawState(s, m, now, q){
+  const o = BNK_GUESTS.find(p => p.id === s.id); if(o){ q.z = 0; q.moving = false; q.th = o.th; return; }
+  if(s.id === 'ossie' && m.moving) q.pose = { lift: [0.06, 0.9], bend: [0.2, 0.55], hold: PARTY_HOLD.tray, holdRaised: true };
+}
+walkinStaff(BNK_IN.name, [
+  { id: 'mairead', name: 'Mairead', role: 'keeps the bar', seed: 0x5b1001, lookFn: () => BNK_STAFF.mairead, fixed: true, keys: true,
+    posts: [[360, 52, Math.PI/2, 9000, true], [310, 52, Math.PI/2, 6000, true], [410, 52, Math.PI/2, 6000, true]] },
+  { id: 'ossie', name: 'Ossie', role: 'waits the booths', seed: 0x5b1002, lookFn: () => BNK_STAFF.ossie, pace: 0.95,
+    posts: [[150, 260, Math.PI, 4000, true], [150, 450, Math.PI, 4000, true], [290, 410, 0, 3500, true], [300, 640, 0, 3500, true]],
+    life: 'patrol', route: [[150, 260, Math.PI, 3500], [270, 170, -Math.PI/2, 3000], [150, 450, Math.PI, 3500], [290, 410, 0, 3000], [300, 640, 0, 3000], [150, 600, Math.PI, 3000]] },
+].concat(BNK_GUESTS.map(q => ({ id: q.id, role: 'regular', guest: true, seed: q.seed, lookFn: () => streetLook(q.seed, { type: q.type, adult: true }),
+  posts: [[q.a, q.b, q.th, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: BNK_IN.x0 + q.a, y: BNK_IN.y0 + q.b, th: q.th, moving: false }) }))));
+walkinLife(BNK_IN.name, { keep: [[175, 259, 60, 720]], looks: [], pose: bnkPose, drawState: bnkDrawState });
 /* ==== HOUSE WALK-INS (docs/kits/walkin-house-agent-brief.md) ====
    Every placed house gets a walk-in by docs/kits/walkin-house-recipe.md, the Tweakers' house (TW_IN, above) the exemplar; one agent a house, side
    by side, each writing ONLY under its own two markers: its slot here (its constants with a prefix of its own, its walkinDefine, its pocket's
@@ -79454,6 +79534,225 @@ function houseCanopy(fn){
       crate(351, 633, 0); crate(351, 671, 0); crate(352, 652, 22); } });
 
     walkinStaffSolids(items, 'The Hanger Interior');
+    depthSort(items);
+  }
+},
+{
+  /* ==================== INSIDE BAR NIKLES (BNK_IN, BNK_PLAN: the walk-in kit, the house recipe without the garage wing; wi-bar-nikles) ====================
+     The sea-shanty dive on Sunset Terrace's 5,7: bigger inside than out (W31) -- 434 x 720, back from its front to the block's middle. Honey pine
+     clapboard inside over a navy wainscot (the outside's own trim), a ship's deck for a floor; three high-backed booths down the west wall under
+     portholes and a fishing net hung with its floats; the bar in the north-east corner planked like a hull with a rope along its edge and a
+     brass rail, the back bar's shelves of rum and bottles and two casks on it; a ship's wheel on the end wall at the end of the door's lane over
+     a sea chest, a ship's bell and a life ring; two casks for tables with their stools; casks lying in their chocks in the south-east corner.
+     W37 in every piece: back to front, only the faces the eye sees (box() does it). */
+  name:'Bar Nikles Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 434, dd: 720,
+  head:'Inside Bar Nikles: a sea-shanty dive -- three booths under portholes, a hull-planked bar, a ship\'s wheel, a bell and cask tables',
+  tags:['interior','pocket','bar','dive','nautical','sea shanty','ship\'s wheel','ship\'s bell','life ring','portholes','fishing net','casks','booths','bar stools','back bar','bottles'],
+  desc:'Bar Nikles, inside: honey pine clapboard over a navy wainscot and a white rail, a ship\'s deck of planks underfoot; three high-backed booths in navy and red down the west wall, each its table, under brass portholes and a fishing net hung with its glass floats and a lantern; the bar in the north-east corner planked like a hull, a rope along its top edge and a brass foot rail, the taps, a tip jar and a bowl of pretzels, three stools; behind it the back bar with two casks and shelves of rum and bottles; a big ship\'s wheel on the end wall over a sea chest at the end of the door\'s lane, a ship\'s bell and a life ring beside it and BAR NIKLES on its board; two casks for tables with their stools; casks lying in their chocks in the south-east corner.',
+  draw(p){
+    const pl = (typeof BNK_PLAN !== 'undefined' && BNK_PLAN) || null;
+    if(pl) pl.view();
+    const W = pl && pl.W > 1 ? pl.W : 434, D = pl && pl.D > 1 ? pl.D : 720, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = BNK_IN.LH;
+    const door = (pl && pl.door) || { side: 's', at: 217, half: 46 };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half;
+    const bn = LIB.get('Bar Nikles'), c = (bn && bn.liv[state.pal % bn.liv.length]) || { wall:'#e9e4d8', board:'#d6d0c0', roof:'#4e5a64', trim:'#2c4a6b', sign:'#23405e', leaf:'#2c4a6b', ring:'#e8553d' };   // (its own livery: W4)
+    const pine = '#c8955a', pineL = '#d6a66a', pineD = '#a87844', navy = c.trim || '#2c4a6b', navyD = shade(navy, 0.78), cream = '#ece4cc';
+    const deck = '#9a7148', deckD = '#6e4e30', oak = '#7a5232', oakL = '#8e6440', oakD = '#5e3e24', brass = '#c9a24a', brassD = '#a8862e';
+    const red = '#a8362a', redL = '#bc4434', redD = '#842a20', rope = '#c9b083', ropeD = '#9a845a', iron = '#3a3c40', ink = '#24262a';
+    const chr = '#c8ccd0', chrD = '#9aa0a6';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const discF = (ca, bb, cz, r, fill, stroke, lw) => { const q = []; for(let k = 0; k < 18; k++){ const t = k/18*Math.PI*2; q.push(P(ca + r*Math.cos(t), bb, cz + r*Math.sin(t))); } poly(q, fill, stroke, lw); };
+    const discS = (aa, cb, cz, r, fill, stroke, lw) => { const q = []; for(let k = 0; k < 18; k++){ const t = k/18*Math.PI*2; q.push(P(aa, cb + r*Math.cos(t), cz + r*Math.sin(t))); } poly(q, fill, stroke, lw); };
+    /* a band round a round thing (a cask's hoops): A RING -- only its front half, the arc the eye sees (plateSweep), never a disc */
+    const band = (a, b, z0, z1, r, col) => { const { ts, dir } = plateSweep(a, b, z0), N = 14, lo = [], hi = [];
+      for(let i = 0; i <= N; i++){ const t = ts + dir*Math.PI*i/N; lo.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z0)); hi.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z1)); }
+      poly(lo.concat(hi.reverse()), col); };
+    /* a cask on end (the Hanger's oil drum's relative, in oak): its staves' side, two iron hoops a side (rings), the head with its boards */
+    const cask = (a, b, r, h, col) => { cyl(a, b, 0, h, r, shade(col, 0.82), shade(col, 1.06));
+      for(const z of [5, h*0.28, h*0.72, h - 5]) band(a, b, z - 1.6, z + 1.6, r + 0.5, iron);
+      plateCircle(a, b, h + 0.1, r - 1.5, shade(col, 1.1));
+      for(const d of [-r*0.4, 0, r*0.4]) T(a + d - 0.4, a + d + 0.4, b - r*0.85, b + r*0.85, h + 0.2, shade(col, 0.8)); };
+    /* a bar stool: the Hanger's (the library's Pelican Room stool), its seat in oak -- the seat kit (chairPieces, no back) */
+    const stool = (a, b, h) => chairPieces(items, a, b, 0, () => {
+      const hoop = near => { for(let k = 0; k < 16; k++){ const t0 = k/16*Math.PI*2, t1 = (k + 1)/16*Math.PI*2, m = (t0 + t1)/2;
+        if((Math.cos(m) + Math.sin(m) > 0) !== near) continue;
+        tube(a + Math.cos(t0)*9, b + Math.sin(t0)*9, h*0.4, a + Math.cos(t1)*9, b + Math.sin(t1)*9, h*0.4, 1.1, near ? brass : brassD); } };
+      const spoke = q => tube(a, b, h*0.4, a + Math.cos(q)*9, b + Math.sin(q)*9, h*0.4, 0.6, iron);
+      cyl(a, b, 0, 3, 10, iron, '#4a4c50'); hoop(false); spoke(2.4); spoke(3.9); tube(a, b, 3, a, b, h - 6, 2, iron);
+      spoke(0.8); spoke(5.5); hoop(true); cyl(a, b, h - 7, h - 5, 10.5, iron, '#4a4c50'); cyl(a, b, h - 5, h, 11, oakD, oakL); }, null, [{ name: 'stool', c: [a, b], r: 12, h }]);
+
+    /* ---- THE FLOOR: a ship's deck -- planks 16 wide running north-south, their seams, the butt joints staggered, the nail heads; on through the door ---- */
+    T(0, W, 0, D, 0, deck);
+    for(let a = 16, i = 0; a < W; a += 16, i++){ T(a, a + 0.8, 0, D, 0.1, deckD); for(let b = (i % 3)*80 + 40; b < D; b += 240) T(a - 16, a, b, b + 0.8, 0.1, deckD); }
+    for(const [a, b] of [[120, 200], [300, 260], [200, 520], [380, 600], [60, 660]]) plateCircle(a, b, 0.15, 14, 'rgba(60,40,20,.16)', null, 0);
+    T(DA0, DA1, D, D + AP, 0.3, deck); T(DA0, DA1, D - 3, D + 3, 0.7, oakD);
+
+    /* ---- THE WALLS (the kit's): honey pine clapboard (a lap every 12, its shadow), a navy wainscot to 72 under a cream rail. The end wall: BAR
+       NIKLES on its board, the ship's bell on its bracket, a life ring in the Nikles red; the west wall: three brass portholes over the booths, a
+       fishing net between them hung with glass floats, a lantern. The near walls low, their outer faces the clapboard's own (W4) ---- */
+    const WR = { W, D, H, LH, door, low: [shade(c.wall, 1.02), c.wall, shade(c.wall, 0.86)], cap: [shade(navy, 1.15), navy, shade(navy, 0.86)], ftop: navyD, frame: navy };
+    const lifeRing = (face, u, z, r) => { for(let k = 0; k < 4; k++){ const q = [];
+        for(let j = 0; j <= 6; j++){ const t = (k + j/6)*Math.PI/2; q.push(face(u + r*Math.cos(t), z + r*Math.sin(t))); }
+        for(let j = 6; j >= 0; j--){ const t = (k + j/6)*Math.PI/2; q.push(face(u + r*0.58*Math.cos(t), z + r*0.58*Math.sin(t))); }
+        poly(q, k % 2 ? '#fbf7ee' : (c.ring || red), shade(c.ring || red, 0.7), 0.6); } };
+    WR.paintN = () => {
+      F(-30, W + 30, 0, H, pine, null, 0, 0);
+      for(let z = 84; z < H; z += 12){ F(-30, W + 30, z, z + 1.6, pineD, null, 0, 0.05); F(-30, W + 30, z + 1.6, z + 2.6, pineL, null, 0, 0.05); }
+      F(-30, W + 30, 0, 72, navy, null, 0, 0.1); for(let a = 6; a < W + 30; a += 14) F(a, a + 0.9, 0, 72, navyD, null, 0, 0.15);
+      F(-30, W + 30, 70, 76, cream, null, 0, 0.2); F(-30, W + 30, 0, 5, navyD, null, 0, 0.2);
+      /* BAR NIKLES on its board, a rope along its edge */
+      F(14, 146, 194, 224, ropeD, null, 0, 0.3); F(16, 144, 196, 222, c.sign || navy, null, 0, 0.35); blockWordIn('BAR NIKLES', 22, 138, 200, 218, 0.4, '#fbf7ee', null, 4);
+      /* the ship's bell on its bracket, its rope */
+      { const A = 112, Z = 150; F(A - 3, A + 3, Z + 14, Z + 34, oakD, null, 0, 0.3); F(A - 14, A + 14, Z + 30, Z + 34, oakD, null, 0, 0.35);
+        const q = [[-5, 14], [5, 14], [7, 6], [8, -6], [12, -12], [-12, -12], [-8, -6], [-7, 6]].map(([u, w]) => P(A + u, 0.4, Z + w)); poly(q, brass, brassD, 1);
+        F(A - 12, A + 12, Z - 12, Z - 10, brassD, null, 0, 0.45); F(A - 4, A - 2, Z - 2, Z + 10, 'rgba(255,240,200,.5)', null, 0, 0.45);
+        F(A - 0.8, A + 0.8, Z - 30, Z - 12, rope, null, 0, 0.45); F(A - 2, A + 2, Z - 34, Z - 28, ropeD, null, 0, 0.45); }
+      lifeRing((u, z) => P(u, 0.4, z), 52, 136, 20);
+      blockWordIn('NIKLES', 38, 66, 133, 139, 0.5, ink, null, 1);
+    };
+    WR.paintW = () => {
+      S(0, -30, D + 30, 0, H, pine);
+      for(let z = 84; z < H; z += 12){ S(0.05, -30, D + 30, z, z + 1.6, pineD); S(0.05, -30, D + 30, z + 1.6, z + 2.6, pineL); }
+      S(0.1, -30, D + 30, 0, 72, navy); for(let b = 6; b < D + 30; b += 14) S(0.15, b, b + 0.9, 0, 72, navyD);
+      S(0.2, -30, D + 30, 70, 76, cream); S(0.2, -30, D + 30, 0, 5, navyD);
+      /* the portholes over the booths: a brass ring, its bolts, the dark glass with a glint */
+      for(const b of BNK_IN.BOOTHS){ discS(0.3, b, 150, 21, brass, brassD, 1); discS(0.35, b, 150, 15, '#1e3446', brassD, 1);
+        discS(0.4, b - 5, 155, 4, 'rgba(220,236,244,.35)');
+        for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; discS(0.4, b + 18*Math.cos(t), 150 + 18*Math.sin(t), 1.2, brassD); } }
+      /* the fishing net between them, hung from two pegs, its mesh and glass floats; the lantern on its hook */
+      for(const [b0, b1] of [[222, 338], [402, 518]]){ const top = 200, bot = 120, sag = (b, t) => t - 8*Math.sin(Math.PI*(b - b0)/(b1 - b0));
+        for(let b = b0; b <= b1 + 0.1; b += 12){ poly([P(0.45, b, sag(b, top)), P(0.45, b + 18, bot)], null, ropeD, 0.7); poly([P(0.45, b, sag(b, top)), P(0.45, b - 18, bot)], null, ropeD, 0.7); }
+        poly(Array.from({ length: 13 }, (_, k) => { const b = b0 + (b1 - b0)*k/12; return P(0.5, b, sag(b, top)); }), null, rope, 1.6);
+        for(const [f, z, col] of [[0.25, 160, '#4a9a8a'], [0.55, 140, '#6aa0c0'], [0.8, 168, '#4a9a8a']]){ const b = b0 + (b1 - b0)*f; discS(0.55, b, z, 6, col, shade(col, 0.7), 0.8); discS(0.6, b - 2, z + 2, 1.6, 'rgba(255,255,255,.55)'); } }
+      { const B = 640; S(0.45, B - 1, B + 1, 176, 196, iron); S(0.5, B - 8, B + 8, 150, 176, iron); S(0.55, B - 6, B + 6, 154, 172, '#f2c860'); S(0.6, B - 9, B + 9, 146, 150, iron); }
+    };
+    walkinRoom(items, WR);
+
+    /* ---- THE DOOR, from in here: its navy leaf swung in against its west jamb (the door kit's half door, cut to the near wall: D13) ---- */
+    items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
+      const op = WALKIN_THRU && pl && pl.openings && pl.openings[0], LZ = op ? op.z[1] - 1 : LH, E = op ? WALKIN_WALL : 0;
+      box(DA0, DA0 + 4, D - 90 + E, D + E, 0, LZ, shade(c.leaf, 1.1), c.leaf, shade(c.leaf, 0.9));
+      S(DA0 + 4.2, D - 82 + E, D - 8 + E, 10, LZ - 10, shade(c.leaf, 0.86), shade(c.leaf, 0.7), 0.8);
+      S(DA0 + 4.4, D - 86 + E, D - 84 + E, op ? LZ*0.48 : 40, op ? LZ*0.48 + 4 : 44, brass); } });
+
+    /* ---- THE BACK BAR on the north wall (a 280..434, b 0..26, 196): an oak cabinet of doors to 80, its ledge; on it two casks on their cradles,
+       their brass taps; over them three shelves of rum and bottles on brackets against the wall; the cornice. In runs along a keyed at each
+       stretch's start (against the far wall) ---- */
+    { const [A0, A1, B0, B1, zT] = BNK_IN.BACK, BOT = ['#6a3a1a', '#c8a040', '#2a4a3a', '#8a2a1e', '#e8dcc0', '#3a2a1a', '#b8762a', '#2a3a5a'];
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'back bar')], () => {
+        box(A0, A1, B0, B1, 0, 80, oakL, oak, oakD);
+        for(let k = 0; k < 4; k++){ const d0 = A0 + 4 + k*(A1 - A0 - 8)/4, d1 = d0 + (A1 - A0 - 8)/4 - 4;
+          F(d0, d1, 8, 74, oakD, null, 0, B1 + 0.2); F(d0 + 3, d1 - 3, 11, 71, oakL, null, 0, B1 + 0.3); F(k % 2 ? d0 + 4 : d1 - 6, k % 2 ? d0 + 6 : d1 - 4, 38, 42, brass, null, 0, B1 + 0.4); }
+        box(A0 - 2, A1, B0, B1 + 2, 80, 84, oakL, oak, oakD);
+        F(A0, A1, 84, 190, oakD, null, 0, B0 + 0.5);
+        for(let s = 0; s < 2; s++){ const z = 128 + s*30;
+          for(let a = A0 + 20; a < A1 - 10; a += 70) box(a - 1, a + 1, B0 + 1, B0 + 14, z - 6, z, oakL, oak, oakD);
+          box(A0 + 6, A1 - 6, B0 + 1, B0 + 16, z, z + 2, oakL, oak, oakD);
+          for(let a = A0 + 12, i = 0; a < A1 - 10; a += 11, i++){ const col = BOT[(i*3 + s*5) % BOT.length], tall = (i + s) % 3 === 0;
+            cyl(a, B0 + 8, z + 2, z + (tall ? 18 : 14), 3, shade(col, 0.85), col); cyl(a, B0 + 8, z + (tall ? 18 : 14), z + (tall ? 24 : 19), 1.1, shade(col, 0.85), col);
+            F(a - 2.2, a + 2.2, z + 6, z + 11, i % 2 ? '#f2ead8' : '#e8d090', null, 0, B0 + 11.1); } }
+        /* the two casks lying on the ledge in their cradles, heads to the south, brass taps */
+        for(const a of [A0 + 30, A0 + 112]){ box(a - 14, a - 10, B0 + 2, B1 - 2, 84, 92, oakD, oakD, oakD); box(a + 10, a + 14, B0 + 2, B1 - 2, 84, 92, oakD, oakD, oakD);
+          { const r = 12, N = 10, fac = (t0, t1, y0, y1, col) => poly([P(a + r*Math.cos(t0), y0, 104 + r*Math.sin(t0)), P(a + r*Math.cos(t0), y1, 104 + r*Math.sin(t0)), P(a + r*Math.cos(t1), y1, 104 + r*Math.sin(t1)), P(a + r*Math.cos(t1), y0, 104 + r*Math.sin(t1))], col);
+            for(let k = N; k > 0; k--){ const t1 = -Math.PI/2 + 1.5*Math.PI*k/N, t0 = -Math.PI/2 + 1.5*Math.PI*(k - 1)/N, m = (t0 + t1)/2, lit = 0.78 + 0.3*Math.max(0, Math.sin(m)) + 0.08*Math.cos(m);
+              fac(t0, t1, B0 + 2, B1 - 1, shade(oak, lit)); for(const y of [B0 + 5, B1 - 7]) fac(t0, t1, y, y + 2.5, shade(iron, lit)); } }
+          discF(a, B1 - 0.8, 104, 12, oakL, iron, 1.2); discF(a, B1 - 0.6, 104, 3, oakD);
+          tube(a, B1, 98, a, B1 + 5, 98, 1.2, brass); tube(a, B1 + 5, 98, a, B1 + 5, 94, 1, brassD); }
+        box(A0 - 4, A1, B0, B1 + 4, 190, zT, oakL, oak, oakD); F(A0 - 4, A1, zT - 6, zT - 4, brass, null, 0, B1 + 4.2);
+      }, { keyStart: true, pad: 3 });
+    }
+
+    /* ---- THE BAR (a 280..434, b 84..122, 76) along the bar's corner to the east wall: a dark kick, its front planked like a hull (the strakes'
+       seams, a row of trenails), a thick oak top with a rope laid along its front edge; the brass foot rail on its brackets. In runs of 50 along
+       a keyed at their middles down its south face; what stands on it its own piece ---- */
+    { const [A0, A1, B0, B1, zT] = BNK_IN.BAR, RUN = 50;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'bar')], () => {
+        box(A0 + 2, A1, B0 + 2, B1 - 2, 0, 6, oakD, '#3a2818', '#3a2818');
+        box(A0 + 1, A1, B0 + 1, B1 - 1, 6, zT - 6, redL, red, redD);
+        for(let z = 14; z < zT - 8; z += 10){ F(A0 + 1, A1, z, z + 0.9, redD, null, 0, B1 - 0.7); S(A0 + 0.7, B0 + 1, B1 - 1, z, z + 0.9, redD); }
+        for(let a = A0 + 30; a < A1 - 4; a += 30) for(let z = 18; z < zT - 8; z += 20) F(a - 0.9, a + 0.9, z - 0.9, z + 0.9, '#d8b088', null, 0, B1 - 0.6);
+        F(A0 + 1, A1, 6, 9, cream, null, 0, B1 - 0.6);
+        box(A0 - 2, A1, B0 - 2, B1 + 2, zT - 6, zT, oakL, oak, oakD);
+        for(let b = B0 + 6; b < B1; b += 9) T(A0 - 2, A1, b, b + 0.6, zT + 0.05, oakD);
+        tube(A0 - 2, B1 + 2.4, zT - 4, A1, B1 + 2.4, zT - 4, 2.4, rope); for(let a = A0 + 2; a < A1; a += 6) tube(a, B1 + 2.6, zT - 6, a + 3, B1 + 2.6, zT - 2, 0.5, ropeD);
+        for(let a = A0 + 24; a < A1; a += 60) tube(a, B1 - 1, 8, a, B1 + 7, 11, 0.9, brassD);
+        tube(A0 + 4, B1 + 7, 11, A1 - 2, B1 + 7, 11, 1.6, brass);
+      }, { run: RUN });
+      const on = (oa, fp, fn) => items.push({ a: oa, b: B1, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      /* the beer taps: a brass tower, three handles (red, navy, oak) and the drip tray */
+      on(372, [358, 386, 90, 108, zT + 36], () => { box(360, 384, 92, 106, zT, zT + 1.5, oakD, iron, iron); tube(372, 96, zT, 372, 96, zT + 22, 2.4, brass);
+        tube(362, 96, zT + 22, 382, 96, zT + 22, 2.2, brass);
+        for(const [a, col] of [[364, red], [372, navy], [380, oakL]]){ tube(a, 98, zT + 21, a, 100, zT + 19, 0.7, brassD); tube(a, 96, zT + 23, a, 96, zT + 35, 1.4, col); } });
+      /* the tip jar */
+      on(310, [304, 316, 98, 110, zT + 16], () => { cyl(310, 104, zT, zT + 3, 5, '#6a8a5a', '#7a9a6a'); cyl(310, 104, zT + 3, zT + 14, 5, 'rgba(200,220,228,.45)', 'rgba(230,240,244,.5)'); });
+      /* a bowl of pretzels */
+      on(414, [406, 422, 96, 112, zT + 8], () => { cyl(414, 104, zT, zT + 5, 7, navy, shade(navy, 1.2)); for(const [a, b] of [[411, 102], [416, 105], [413, 107], [415, 101]]) ball(a, b, zT + 6, 1.8, '#a8703a', '#c0844a'); });
+    }
+    /* ---- THREE BAR STOOLS before the bar (48) ---- */
+    for(const a of BNK_IN.STOOLS) stool(a, BNK_IN.SB, 48);
+
+    /* ---- THE THREE BOOTHS down the west wall: each its table (an oak top on a cast-iron pedestal, against the wall) and two high-backed benches,
+       north and south of it, in navy with red cushions -- each bench two seats, each seat the seat kit's (chairPieces): its sitter after its
+       cushion, a near back (the south bench's) its own piece after them ---- */
+    const seat = (a, b, th) => { const s = Math.sin(th) > 0 ? -1 : 1, bk0 = b + s*14, bk1 = b + s*22, sb0 = Math.min(b - s*16, b + s*14), sb1 = Math.max(b - s*16, b + s*14);
+      chairPieces(items, a, b, th, () => {
+        box(a - 25, a + 25, sb0, sb1, 0, 34, navy, navy, navyD);
+        box(a - 25, a + 25, sb0, sb1, 34, 42, redL, red, redD); },
+      () => { box(a - 25, a + 25, Math.min(bk0, bk1), Math.max(bk0, bk1), 0, 108, shade(navy, 1.1), navy, navyD);
+        box(a - 25, a + 25, Math.min(bk0, bk1) - 1, Math.max(bk0, bk1) + 1, 108, 112, oakL, oak, oakD); },
+      [solid(a - 25, a + 25, sb0, sb1, 112, 'booth')], { off: 18 }); };
+    for(const Tb of BNK_IN.BOOTHS){
+      for(const a of [30, 82]){ seat(a, Tb - 50, Math.PI/2); seat(a, Tb + 50, -Math.PI/2); }
+      items.push({ a: 56, b: Tb, z: 0, solids: [solid(0, 100, Tb - 24, Tb + 24, 72, 'booth table')], draw: () => {
+        cyl(56, Tb, 0, 3, 14, iron, '#4a4c50'); tube(56, Tb, 3, 56, Tb, 66, 3, iron);
+        box(0, 100, Tb - 24, Tb + 24, 66, 72, oakL, oak, oakD);
+        cyl(44, Tb - 6, 72, 84, 2.6, '#5a3a1a', '#6a4a22'); cyl(70, Tb + 8, 72, 80, 3.2, 'rgba(230,200,120,.7)', 'rgba(250,236,200,.8)');
+        cyl(84, Tb - 10, 72, 76, 3.8, '#b88a50', '#e8c890'); } });
+    }
+
+    /* ---- THE SEA CHEST at the end of the door's lane, under the wheel (a 182..252, b 6..40): iron-strapped oak, its domed lid, a hasp ---- */
+    items.push({ a: 217, b: 23, z: 0, solids: [solid(182, 252, 6, 40, 46, 'sea chest')], draw: () => {
+      box(182, 252, 6, 40, 0, 36, oakL, oak, oakD); box(181, 253, 5, 41, 36, 42, oakL, oak, oakD); box(184, 250, 8, 38, 42, 46, oakL, oak, oakD);
+      for(const a of [190, 244]){ F(a - 2, a + 2, 0, 42, iron, null, 0, 40.2); T(a - 2, a + 2, 5, 41, 46.1, iron); S(252.2, 8, 38, 30, 32, iron); }
+      F(214, 220, 26, 38, brass, null, 0, 41.3); F(216, 218, 22, 26, brassD, null, 0, 41.4); } });
+
+    /* ---- THE SHIP'S WHEEL on the end wall over the chest: its spokes, the rim and its handles, the hub -- one piece, back to front (the rim's
+       far half, the spokes, the hub), standing off the wall on its axle. Keyed at its east edge, past the wall's pieces it lies on (as the
+       Hanger's propeller) ---- */
+    items.push({ a: 262, b: 1, z: 0, solids: [], draw: () => {
+      const HA = 217, HZ = 158, R = 34, Y = 6;
+      box(HA - 4, HA + 4, 0, Y - 1, HZ - 4, HZ + 4, iron, iron, iron);
+      for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2 + Math.PI/8, ca = Math.cos(t), cz = Math.sin(t);
+        poly([P(HA + ca*6 - cz*2, Y, HZ + cz*6 + ca*2), P(HA + ca*(R + 14) - cz*1.4, Y, HZ + cz*(R + 14) + ca*1.4), P(HA + ca*(R + 14) + cz*1.4, Y, HZ + cz*(R + 14) - ca*1.4), P(HA + ca*6 + cz*2, Y, HZ + cz*6 - ca*2)], oak, oakD, 0.6);
+        discF(HA + ca*(R + 14), Y + 0.1, HZ + cz*(R + 14), 3.2, oakL, oakD, 0.6); }
+      { const q = [], r = []; for(let k = 0; k <= 36; k++){ const t = k/36*Math.PI*2; q.push(P(HA + R*Math.cos(t), Y + 0.2, HZ + R*Math.sin(t))); r.push(P(HA + (R - 5)*Math.cos(t), Y + 0.2, HZ + (R - 5)*Math.sin(t))); }
+        poly(q.concat(r.reverse()), oakL, oakD, 0.8); }
+      discF(HA, Y + 0.4, HZ, 9, oakL, oakD, 1); discF(HA, Y + 0.6, HZ, 4, brass, brassD, 0.8); } });
+
+    /* ---- TWO CASK TABLES (oak casks on end, 72 high), drinks on their heads; their stools ---- */
+    BNK_IN.CASKS.forEach(([a, b], k) => {
+      items.push({ a, b, z: 0, solids: [{ name: 'cask table', c: [a, b], r: 21, h: 74 }], draw: () => {
+        cask(a, b, 20, 72, k ? '#8a5a30' : '#7a4e2a');
+        for(const [da, db] of [[5, -3], [-4, 6]]){ cyl(a + da, b + db, 72, 82, 2.6, '#5a3a1a', '#6a4a22'); cyl(a + da, b + db, 82, 87, 1, '#5a3a1a', '#6a4a22'); }
+        cyl(a - 7, b - 5, 72, 74, 4, iron, '#4a4c50'); } });
+      for(const da of [-36, 36]) stool(a + da, b, 44);
+    });
+
+    /* ---- CASKS LYING IN THEIR CHOCKS in the south-east corner (a 340..424, b 620..710): two below, their heads east, one racked on them -- low,
+       by the near walls ---- */
+    items.push({ a: 382, b: 665, z: 0, solids: [solid(340, 424, 620, 710, 58, 'casks')], draw: () => {
+      /* (a cask on its side: its staves as facets round the axis, only those the eye sees -- the top over to the south, back to front -- the
+         iron hoops the same facets, darker; the east head last) */
+      const lying = (b, z) => { const a0 = 344, a1 = 420, r = 18, zc = z + r, N = 10, fac = (t0, t1, x0, x1, col) => poly([P(x0, b + r*Math.cos(t0), zc + r*Math.sin(t0)), P(x1, b + r*Math.cos(t0), zc + r*Math.sin(t0)), P(x1, b + r*Math.cos(t1), zc + r*Math.sin(t1)), P(x0, b + r*Math.cos(t1), zc + r*Math.sin(t1))], col);
+        for(let k = N; k > 0; k--){ const t1 = -Math.PI/2 + 1.5*Math.PI*k/N, t0 = -Math.PI/2 + 1.5*Math.PI*(k - 1)/N, m = (t0 + t1)/2, lit = 0.78 + 0.3*Math.max(0, Math.sin(m)) + 0.08*Math.cos(m);
+          fac(t0, t1, a0, a1, shade(oak, lit)); for(const a of [a0 + 7, a0 + 22, a1 - 24, a1 - 9]) fac(t0, t1, a, a + 3, shade(iron, lit)); }
+        discS(a1, b, zc, r, oakL, iron, 1.4); discS(a1 + 0.2, b, zc, 3, oakD); };
+      box(350, 356, 622, 708, 0, 8, oakD, oakD, oakD); box(406, 412, 622, 708, 0, 8, oakD, oakD, oakD);   // (the chocks, west then east)
+      lying(642, 2); lying(688, 2); lying(665, 33); } });
+
+    walkinStaffSolids(items, 'Bar Nikles Interior');
     depthSort(items);
   }
 },
@@ -157044,11 +157343,13 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   desc:'A clapboard bar under a steep gable, its fascia in navy with the name in gold, a ship\'s wheel above the door, life rings on the front wall and a stack of casks in the yard.',
   tags:['single','clapboard','gable','ship\'s wheel','life rings','nautical'],
   ownGarage: true,   // (a dive, not a house: no Street Garage beside it)
+  see: true,         // (its walk-in: the room behind its open door -- wi-bar-nikles)
   door:[230, -40],
   liv:[ { wall:'#e9e4d8', board:'#d6d0c0', roof:'#4e5a64', trim:'#2c4a6b', sign:'#23405e', leaf:'#2c4a6b', ring:'#e8553d' },
         { wall:'#c9d6d6', board:'#b6c4c4', roof:'#3e4448', trim:'#7a2f2a', sign:'#2a2a2e', leaf:'#7a2f2a', ring:'#f2c94c' } ],
   vol:{
     foot:[[40,-40],[420,-40],[420,-500],[40,-500]], h:232,
+    opens:[ { name:'doorway', poly:volRect(194, 266, -130, -36), walk:true } ],
     solids:[ { name:'cask', c:[440,-120], r:14, h:44, prop:true }, { name:'cask', c:[440,-150], r:14, h:44, prop:true } ],
     marks:{ door:[230,-40], mat:[230,-40+35.4] }
   },
