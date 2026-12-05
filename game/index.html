@@ -197924,7 +197924,8 @@ function fsPlan(){
     for(const sd of [-1, 1]) for(const ds of [0, 120, -120, 240, -240, 360, -360]){
       const r = fsAtS(ss, sx + ds), o = sd*(F.hw + SCR_PLAN.flagOut), x = Math.round(r.x + r.nx*o), y = Math.round(r.y + r.ny*o), N = fhNearest(x, y);
       if(N && N.d < F.hw + 12) continue;
-      flags.push({ x, y, z: miradorGroundZ(x, y) + fhBermZ(x, y), th: r.th, i: flags.length }); break; } }
+      if(![0, 1, 2, 3, 4, 5, 6, 7].some(k => !fhTrailSurface(x + Math.cos(k*Math.PI/4)*36, y + Math.sin(k*Math.PI/4)*36))) continue;   // (on an edge: open ground just past it -- never a lone flag out in the dirt where two trails part)
+      flags.push({ x, y, z: fhBedZ(x, y) + fhBermZ(x, y), th: r.th, i: flags.length }); break; } }
   return (_fsPlan = { ss, st, fin, L, par, flags });
 }
 /* the line at distance s along it: { x, y, z, th, nx, ny, v } */
