@@ -230644,8 +230644,12 @@ function drawPierPylons(scn, g, A, o) {
   /* bents across the straight run */
   const nBent = Math.max(1, Math.round((x1 - (x0 + ringR)) / d.bentGap));
   const perBent = Math.max(2, d.pilesPerBent);
+  /* PILES ONLY OVER THE WATER (Sir, 2026-12-05, the Boardwalk Dash's pier mouth: "remove these pilings"): over the sand the deck
+     sits on the beach, so a bent there is buried -- drawn, its piles hung down through the ground and stood up over the boardwalk */
+  const grid = scn.route && scn.route.grid;
   for (let b = 0; b <= nBent; b++) {
     const px = (x0 + ringR) + ((x1 - (x0 + ringR)) * b) / nBent;
+    if (grid && typeof seaPast === "function" && !seaPast(grid, px, A.pierY)) continue;
     const bent = [];
     for (let i = 0; i < perBent; i++) {
       const py = A.pierY - half + (2 * half * i) / (perBent - 1);
