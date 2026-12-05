@@ -2954,6 +2954,22 @@ function nightLevel(){
   return _nightL;
 }
 function isNightNow(){ return nightLevel() >= 0.5; }
+/* NIGHT PARKING (Sir, 2026-12-05: "at night ... there would be fewer parked cars on the streets and in closed lots and parking
+   garages"). Every parked car keeps its day place; at night a share of them has gone home. Each car's stay is a roll seeded off
+   its own number (n, unique per place: lots 1000s and 2000s, the garages 3000s up), so the same cars stay every night and the
+   day's cars are never reshuffled. The dial is the share that STAYS: the shops' lots shut (lot), the garages nearly empty
+   (garage), the hospital's open all night (hosp), the Flats' kerbs thinner (kerb). The Motor Lodge keeps its guests' cars.
+   A gone car is not drawn and not solid (vehicleSolid's `night` tag, volGone); the building cache starts over when night
+   turns (bcFrameBegin), so no cached lot holds the other time's cars. NIGHT_PARK.off = true turns it off (every car stays). */
+const NIGHT_PARK = { kerb: 0.5, lot: 0.25, garage: 0.3, hosp: 0.6, off: false };
+function parkGone(kind, n){
+  if(NIGHT_PARK.off || !isNightNow()) return false;
+  return garageHash(((n*7919) ^ 0x6e17a) >>> 0) >= (NIGHT_PARK[kind] != null ? NIGHT_PARK[kind] : 1);
+}
+/* a kerb car gone home for the night (a derby day's cars never: that is the day's) */
+function kerbNightGone(c){ return !c.derby && c.nh != null && parkGone('kerb', c.nh); }
+/* a volume's solid that is a parked car gone home for the night */
+function volGone(s){ return !!s.night && parkGone(s.night[0], s.night[1]); }
 const NIGHT_MULT = (() => {   // NAVY 0x5a6aa8 at depth 0.65, precomputed
   const c = 0x5a6aa8, d = 0.65;
   const ch = v => Math.round(255 + (v - 255)*d);
@@ -7780,10 +7796,11 @@ const KERB_ARC_R = 24;
    `rect` is the caller's own box-maker: R(a0, a1, b0, b1), or rectLab([...]) with `arr` true. The car stands along b; its half
    width and half length come from VEH_SOLID by kind, so a van or SUV is one line here, not eleven. */
 const VEH_SOLID = { car: [48, 112], pickup: [48, 112] };
-function vehicleSolid(rect, a, b, kind, prop, arr){
+function vehicleSolid(rect, a, b, kind, prop, arr, night){
   const v = VEH_SOLID[kind] || VEH_SOLID.car, box = [a - v[0], a + v[0], b - v[1], b + v[1]];
   const o = { name: 'parked car', poly: arr ? rect(box) : rect(...box), h: 80 };
   if(prop) o.prop = true;
+  if(night) o.night = night;   // ([kind, n]: gone home at night when parkGone says so -- NIGHT PARKING)
   return o;
 }
 /* THE KERB STONE, hoisted out of drawWorld (2026-10-06) so a parked car
@@ -19498,7 +19515,7 @@ function kerbCarsOf(grid, W){
         if(!filled){ free.push({ key: "kerb|" + key0 + "|" + ei + "|" + k, x, y, fdir: ei, e, al, blockKey: key0 }); continue; }
         let r = rng(), kind = KERB_PARK.kinds[0][0];
         for(const [kd, p] of KERB_PARK.kinds){ if(r < p){ kind = kd; break; } r -= p; }
-        const car = { key: "kerb|" + key0 + "|" + ei + "|" + k, x, y, fdir: ei, kind, e, al,
+        const car = { key: "kerb|" + key0 + "|" + ei + "|" + k, x, y, fdir: ei, kind, e, al, nh: hashStr("kerbnight|" + key0 + "|" + ei + "|" + k),
                       kerbFront: (e.rv.x + e.rv.y) < 0,
                       colorSeed: Math.floor(rng()*0xffffffff) >>> 0 };
         list.push(car); all.push(car);
@@ -19513,7 +19530,7 @@ function kerbCarsNear(grid, W, x, y){
   const kc = kerbCarsOf(grid, W), ci = Math.floor(x / BLOCK), cj = Math.floor(y / BLOCK), out = [];
   for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++){
     const l = kc.byCell.get((ci + a) + "," + (cj + b));
-    if(l) for(const c of l) if(!c.gone) out.push(c);   // (one driven off is not there: KERB DEPARTURES)
+    if(l) for(const c of l) if(!c.gone && !kerbNightGone(c)) out.push(c);   // (one driven off is not there: KERB DEPARTURES; nor one gone home for the night: NIGHT PARKING)
   }
   return out;
 }
@@ -50147,7 +50164,7 @@ function garageVol(){
               { name: 'garage wall', poly: R(LANE1, G.LEN, G.BF - 12, G.BF), h: 30 });
   for(let a = 390; a < G.LEN; a += 390) solids.push({ name: 'garage column', c: [a, G.BF - 14], r: 16, h: G.LH });
   for(const c of MG.cols) solids.push({ name: 'garage column', c: [c.a, c.b], r: 18, h: G.LH });
-  for(const st of MG.stalls) if(st.car) solids.push(vehicleSolid(R, st.a, st.b, 'car', true));
+  for(const st of MG.stalls) if(st.car) solids.push(vehicleSolid(R, st.a, st.b, 'car', true, false, ['garage', 3000 + st.n]));
   return { foot, h: G.ROOF + 34, opens: [{ name: 'lift car', poly: R(G.CAR0, G.CAR1, G.CARB, G.cb1 + 2), walk: true, see: 'always', h: 0 },   // he is in plain sight through its doorway
                                          { name: 'ground floor', poly: R(14, G.LEN - 14, G.BB, G.BF), walk: true, see: 'never' }],   // walked, never seen through: the decks are over him
            solids, marks: {} };
@@ -50165,7 +50182,7 @@ function mallGarageDeckVol(){
             /* the car as deep as at ground (garageVol): he boards at cb1 - 35,
                so a shallower car left him arriving inside its wall, stuck */
             { name: 'lift car', poly: R(G.CAR0, G.CAR1, G.CARB, G.cb1 + 2) }],
-    solids: rf.cars.map(c => (vehicleSolid(R, c.a, c.b, 'car'))) };
+    solids: rf.cars.map(c => (vehicleSolid(R, c.a, c.b, 'car', false, false, ['garage', 4000 + c.n]))) };
   return (_garageDeckVol = volOf({ vol: src, ww: G.LEN, dd: 940 }, null, { W: G.LEN, D: 940 }));
 }
 /* ON LEVEL 2 (ow.deck.mid): the open floor inside the walls, the lift's
@@ -50180,7 +50197,7 @@ function mallGarageMidVol(){
     if(a > G.CORE0 - 70 && a < G.CORE1 + 70) continue;
     if(a > G.CORE1 + 70) continue;                                    // the way out to the skybridge (the draw's too)
     if(garageHash(i*7 + 1*131 + 3) < 0.28) continue;   // (the draw's own hash for its deck: level index 1)
-    solids.push(vehicleSolid(R, a, G.BF - 128, 'car'));
+    solids.push(vehicleSolid(R, a, G.BF - 128, 'car', false, false, ['garage', 11000 + i*13 + 1*17 + 1]));
   }
   for(let a = 390; a < G.LEN; a += 390) solids.push({ name: 'garage column', c: [a, G.BF - 14], r: 16, h: G.LH });
   const src = { foot: R(-400, G.LEN + 400, -1300, 300), h: 0,
@@ -54338,12 +54355,12 @@ function marinaGarageRoof(){
 let _marinaGarageDeckVol = null;
 function marinaGarageDeckVol(){
   if(_marinaGarageDeckVol) return _marinaGarageDeckVol;
-  const G = MARINA_GARAGE_PLAN, R = volRect, rf = marinaGarageRoof(), D = -G.BB + 40;
+  const G = MARINA_GARAGE_PLAN, R = volRect, rf = marinaGarageRoof(), D = -G.BB + 40, NG = c => ['garage', 8000 + c.n];
   const src = { foot: R(-400, G.LEN + 400, G.BB - 400, 300), h: 0,
     opens: [{ name: 'deck', poly: R(14, G.LEN - 14, G.BB + 14, G.BF - 12) },
             { name: 'lift gap', poly: R(G.CAR0, G.CAR1, G.BF - 14, G.CARB + 2) },
             { name: 'lift car', poly: R(G.CAR0, G.CAR1, G.CARB, G.cb1 + 2) }],
-    solids: rf.cars.map(c => (vehicleSolid(R, c.a, c.b, 'car'))) };
+    solids: rf.cars.map(c => (vehicleSolid(R, c.a, c.b, 'car', false, false, NG(c)))) };
   return (_marinaGarageDeckVol = volOf({ vol: src, ww: G.LEN + 400, dd: D }, null, { W: G.LEN + 400, D }));
 }
 /* (the mall garage's drive is mallGarageDrives; Marina Parking's is MARINA.drives) */
@@ -54385,7 +54402,7 @@ function hospGarageDeckVol(){
             /* (the ward and the glass lift are the interior's now, HOSP_IN: from the
                deck the tower is solid, the skybridge's end its door) */
             { name: 'entrance', poly: WR(HW.inside) }, { name: 'doorway', poly: WR(d) }, { name: 'skybridge', poly: WR(HW.bridge) }],
-    solids: [...rf.cars.map(c => (vehicleSolid(R, c.a, c.b, 'car'))),
+    solids: [...rf.cars.map(c => (vehicleSolid(R, c.a, c.b, 'car', false, false, ['hosp', 6000 + c.n]))),
              ...hospPeopleSolids(HOSP_PEOPLE.ward, WR), ...hospHazSolids(4, WR),
              /* the entrance's walls, the doorway left open in its south one */
              ...[[e[0], e[0] + 20, e[2], e[3]], [e[0], e[1], e[2], e[2] + 20], [e[0], d[0], d[2], d[3]], [d[1], e[1], d[2], d[3]]]
@@ -62819,13 +62836,14 @@ function volOf(shop, measured, dflt){
     measured: measured || null
   };
   v.bound = volBoundary(v);
+  v.hasNight = v.solids.some(s => s.night);   // (parked cars that go home at night: its night boundary, v.boundN, made when first asked -- NIGHT PARKING)
   return v;
 }
 
 /* is (a,b) inside SOLID mass? props: whether kerb props count */
 function volSolidAt(v, a, b, props){
   for(const s of v.solids){
-    if((s.prop && !props) || s.see) continue;            // see: for the x-ray only, never a wall
+    if((s.prop && !props) || s.see || (s.night && volGone(s))) continue;            // see: for the x-ray only, never a wall; a car gone home for the night (NIGHT PARKING)
     if(volInShape(s, a, b)) return true;
   }
   if(!volPip(v.foot, a, b)) return false;
@@ -62835,9 +62853,10 @@ function volSolidAt(v, a, b, props){
 
 /* the derived collision boundary: [a0,b0,a1,b1] segments between solid
    and free. Circles are kept analytic, so props are not in here. */
-function volBoundary(v){
+function volBoundary(v, night){
+  const keep = s => s.poly && !s.see && !(night && volGone(s));   // (night: without the parked cars gone home -- NIGHT PARKING)
   const polys = [v.foot, ...v.opens.filter(o => o.walk).map(o => o.poly),
-                 ...v.solids.filter(s => s.poly && !s.see).map(s => s.poly)];
+                 ...v.solids.filter(keep).map(s => s.poly)];
   const out = [];
   const EPS = 0.6;
   /* BUCKETED (2026-10-27, Sir: "the load screen is holding for it longer
@@ -62847,7 +62866,7 @@ function volBoundary(v){
      filed under the cells its box covers and a probe asks its own cell
      only -- the same answer, since a point outside a solid's box is never
      inside it. */
-  const SP = v.solids.filter(s => s.poly && !s.see), CS = 48, cells = new Map();
+  const SP = v.solids.filter(keep), CS = 48, cells = new Map();
   for(const s of SP){
     let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
     for(const q of s.poly){ if(q[0] < a0) a0 = q[0]; if(q[0] > a1) a1 = q[0]; if(q[1] < b0) b0 = q[1]; if(q[1] > b1) b1 = q[1]; }
@@ -62900,7 +62919,8 @@ function volBoundary(v){
    toward the centre. The one query collision and the tip test both need. */
 function volNearest(v, a, b, props){
   let best = { d: Infinity, na: 0, nb: 0, what: null };
-  for(const s of v.bound){
+  const bound = v.hasNight && isNightNow() && !NIGHT_PARK.off ? (v.boundN || (v.boundN = volBoundary(v, true))) : v.bound;
+  for(const s of bound){
     const q = volSegDist(a, b, s);
     if(q.d < best.d) best = { d: q.d, qa: q.qa, qb: q.qb, what: 'wall' };
   }
@@ -62935,7 +62955,7 @@ function volBuiltHeight(v, a, b, view, props){
      before the tower that stands on it, so the first hit answered the podium's 196 and the tower's 1240 never covered him */
   let top = null;
   for(const s of v.solids){
-    if(s.prop && !props) continue;
+    if((s.prop && !props) || (s.night && volGone(s))) continue;
     /* bounding box first (game-side, 2026-09-26): the x-ray asks this
        dozens of times a frame, and a whole-block landmark declares a
        hundred-odd solids */
@@ -68715,7 +68735,7 @@ function houseCanopy(fn){
         for(let x = G_.x0 + 364; x < G_.x1; x += 364) solids.push({ name: 'garage column', c: [A(x), B(G_.y1 - 14)], r: 16, h: G_.LH });
         for(let y = G_.y1 - 324; y > G_.y0; y -= 324) solids.push({ name: 'garage column', c: [A(G_.x1 - 14), B(y)], r: 16, h: G_.LH });
         for(const c of GG.cols) solids.push({ name: 'garage column', c: [A(c.x), B(c.y)], r: 18, h: G_.LH });
-        for(const st of GG.stalls) if(st.car) solids.push(vehicleSolid(rectLab, st.x, st.y, 'car', true, true)); }
+        for(const st of GG.stalls) if(st.car) solids.push(vehicleSolid(rectLab, st.x, st.y, 'car', true, true, ['hosp', 5000 + st.n])); }
       /* the lift tower's two side walls; the car between them is open from its front door (see LIFT_SITES) */
       const GP = HOSP_GARAGE_PLAN, X0 = GP.X0, Y0 = GP.Y0;
       for(const [a0, a1] of [[GP.CORE0, GP.CAR0], [GP.CAR1, GP.CORE1]]) solids.push({ name: 'lift tower', poly: rectLab([X0 + a0, X0 + a1, Y0 + GP.cb0, Y0 + GP.cb1]), h: GP.CH + 160 });
@@ -68923,7 +68943,7 @@ function houseCanopy(fn){
           const LX = la => A(la + GP.X0), LY = lb => B(lb + GP.Y0);          // the lift's frame (see LIFT_SITES) to this entry's
           const roofCars = () => {
             const rc = rf.cars.slice().sort((p, q) => (p.a + p.b) - (q.a + q.b));
-            for(const c of rc) car(LX(c.a), LY(c.b), ROOF, c.n, c.fd);
+            for(const c of rc) if(!parkGone('hosp', 6000 + c.n)) car(LX(c.a), LY(c.b), ROOF, c.n, c.fd);
           };
           const nearParapets = () => {
             const g0 = LX(GP.CAR0), g1 = LX(GP.CAR1);                     // the front one broken where the lift opens onto the deck
@@ -69021,7 +69041,7 @@ function houseCanopy(fn){
               /* the bay's lines, then the car if one is parked in it */
               items.push({ a: A(st.x), b: B(st.y), z: 0, depth: hospGroundDepth(st.x, st.y) - 0.5, draw: () => {
                 for(const dx of [-60, 60]) T(A(st.x + dx - 2), A(st.x + dx + 2), B(st.y + 120), B(st.y - 120), 0.7, '#d9d5c6'); }});
-              if(st.car) items.push({ a: A(st.x), b: B(st.y), z: 0, depth: hospGroundDepth(st.x, st.y), draw: () => car(A(st.x), B(st.y), 0, st.n*7 + 3, 1) });
+              if(st.car) items.push({ a: A(st.x), b: B(st.y), z: 0, depth: hospGroundDepth(st.x, st.y), draw: () => { if(!parkGone('hosp', 5000 + st.n)) car(A(st.x), B(st.y), 0, st.n*7 + 3, 1); } });
             }
             for(const c of GG.cols) items.push({ a: A(c.x), b: B(c.y), z: 0, depth: hospGroundDepth(c.x, c.y), draw: () =>
               box(A(c.x) - 16, A(c.x) + 16, B(c.y) - 16, B(c.y) + 16, 0, LH, concL, conc, concD) });
@@ -69058,7 +69078,7 @@ function houseCanopy(fn){
               for(let b = bS + IN + 70, i = 0; b < bN - 60; b += 140, i++)
                 if(hash(i*11 + k*97 + 5) >= 0.28) row.push({ a: ax1 - 128, b, n: i*19 + k*23 + 401 });
               row.sort((p, q) => (q.b - p.b) + (p.a - q.a) > 0 ? 1 : -1);
-              for(const c of row) car(c.a, c.b, z0, c.n, 1);
+              for(const c of row) if(!parkGone('hosp', 9000 + c.n)) car(c.a, c.b, z0, c.n, 1);   // (fewer at night: NIGHT PARKING)
               /* columns, banded in the level's colour, then the floor edge */
               for(let a = ax0; a <= ax1; a += 364){ const c0 = Math.min(Math.max(a - 14, ax0), ax1 - 28);
                 fq(gS, c0, c0 + 28, z0, z1, concD, 0.4); fq(gS, c0, c0 + 28, z0 + 52, z0 + 66, LVL[k], 0.8); }
@@ -69087,7 +69107,7 @@ function houseCanopy(fn){
             if(!deckDraw){ roofCars(); entranceBack(); entrance(); nearParapets(); }
           }});
           if(deckDraw){
-            for(const c of rf.cars) items.push({ a: LX(c.a), b: LY(c.b), z: 0, deckAB: [c.a, c.b], draw: () => car(LX(c.a), LY(c.b), ROOF, c.n, c.fd) });
+            for(const c of rf.cars) items.push({ a: LX(c.a), b: LY(c.b), z: 0, deckAB: [c.a, c.b], draw: () => { if(!parkGone('hosp', 6000 + c.n)) car(LX(c.a), LY(c.b), ROOF, c.n, c.fd); } });
             items.push({ a: ax1, b: bS, z: 0, deckAB: [GP.LEN, GP.BF], draw: nearParapets });
             { const E = HOSP_WARD.entry; items.push({ a: A(E[0]), b: B(E[2]), z: 0, deckAB: [E[0] - GP.X0, E[2] - GP.Y0], draw: entranceBack });
               items.push({ a: A(E[0]), b: B(E[3]), z: 0, deckAB: [E[0] - GP.X0, E[3] - GP.Y0], wardFront: true, draw: entrance }); }   // over him while he is in it (see queueParkBlock)
@@ -69457,7 +69477,7 @@ function houseCanopy(fn){
       for(let x = G_.x0 + 364; x < G_.x1; x += 364) solids.push({ name: 'garage column', c: [A(x), B(G_.y1 - 14)], r: 16, h: G_.LH });
       for(let y = G_.y1 - 324; y > G_.y0; y -= 324) solids.push({ name: 'garage column', c: [A(G_.x1 - 14), B(y)], r: 16, h: G_.LH });
       for(const c of GG.cols) solids.push({ name: 'garage column', c: [A(c.x), B(c.y)], r: 18, h: G_.LH });
-      for(const st of GG.stalls) if(st.car) solids.push(vehicleSolid(rectLab, st.x, st.y, 'car', true, true)); }
+      for(const st of GG.stalls) if(st.car) solids.push(vehicleSolid(rectLab, st.x, st.y, 'car', true, true, ['garage', 7000 + st.n])); }
     /* the lift tower's two side walls; the car between them is open from its front door (see LIFT_SITES) */
     for(const [a0, a1] of [[GP.CORE0, GP.CAR0], [GP.CAR1, GP.CORE1]]) solids.push({ name: 'lift tower', poly: rectLab([GP.X0 + a0, GP.X0 + a1, GP.Y0 + GP.cb0, GP.Y0 + GP.cb1]), h: GP.CH + 160 });
     solids.push({ name: 'lift tower', poly: rectLab([GP.X0 + GP.CAR0, GP.X0 + GP.CAR1, GP.Y0 + GP.cb0, GP.Y0 + GP.CARB]), h: GP.CH + 160 });   // the car's back wall at ground
@@ -69558,7 +69578,7 @@ function houseCanopy(fn){
         const LX = la => A(la + GP.X0), LY = lb => B(lb + GP.Y0);
         const roofCars = () => {
           const rc = rf.cars.slice().sort((p, q) => (p.a + p.b) - (q.a + q.b));
-          for(const c of rc) car(LX(c.a), LY(c.b), ROOF, c.n, c.fd);
+          for(const c of rc) if(!parkGone('garage', 8000 + c.n)) car(LX(c.a), LY(c.b), ROOF, c.n, c.fd);
         };
         const nearParapets = () => {
           const g0 = LX(GP.CAR0), g1 = LX(GP.CAR1);                     // the front one broken where the lift opens onto the deck
@@ -69587,7 +69607,7 @@ function houseCanopy(fn){
           for(const st of GG.stalls){
             items.push({ a: A(st.x), b: B(st.y), z: 0, depth: marinaGroundDepth(st.x, st.y) - 0.5, draw: () => {
               for(const dx of [-60, 60]) T(A(st.x + dx - 2), A(st.x + dx + 2), B(st.y + 120), B(st.y - 120), 0.7, '#d9d5c6'); }});
-            if(st.car) items.push({ a: A(st.x), b: B(st.y), z: 0, depth: marinaGroundDepth(st.x, st.y), draw: () => car(A(st.x), B(st.y), 0, st.n*7 + 5, 1) });
+            if(st.car) items.push({ a: A(st.x), b: B(st.y), z: 0, depth: marinaGroundDepth(st.x, st.y), draw: () => { if(!parkGone('garage', 7000 + st.n)) car(A(st.x), B(st.y), 0, st.n*7 + 5, 1); } });
           }
           for(const c of GG.cols) items.push({ a: A(c.x), b: B(c.y), z: 0, depth: marinaGroundDepth(c.x, c.y), draw: () =>
             box(A(c.x) - 16, A(c.x) + 16, B(c.y) - 16, B(c.y) + 16, 0, LH, concL, conc, concD) });
@@ -69622,7 +69642,7 @@ function houseCanopy(fn){
             for(let b = bS + IN + 70, i = 0; b < bN - 60; b += 140, i++)
               if(hash(i*11 + k*97 + 13) >= 0.28) row.push({ a: ax1 - 128, b, n: i*19 + k*23 + 409 });
             row.sort((p, q) => (q.b - p.b) + (p.a - q.a) > 0 ? 1 : -1);
-            for(const c of row) car(c.a, c.b, z0, c.n, 1);
+            for(const c of row) if(!parkGone('garage', 10000 + c.n)) car(c.a, c.b, z0, c.n, 1);   // (fewer at night: NIGHT PARKING)
             for(let a = ax0; a <= ax1; a += 364){ const c0 = Math.min(Math.max(a - 14, ax0), ax1 - 28);
               fq(gS, c0, c0 + 28, z0, z1, concD, 0.4); fq(gS, c0, c0 + 28, z0 + 52, z0 + 66, LVL[k], 0.8); }
             for(let b = bS; b <= bN; b += 324){ const c0 = Math.min(Math.max(b - 14, bS), bN - 28);
@@ -69650,7 +69670,7 @@ function houseCanopy(fn){
           if(!deckDraw){ roofCars(); nearParapets(); }
         }});
         if(deckDraw){
-          for(const c of rf.cars) items.push({ a: LX(c.a), b: LY(c.b), z: 0, deckAB: [c.a, c.b], draw: () => car(LX(c.a), LY(c.b), ROOF, c.n, c.fd) });
+          for(const c of rf.cars) items.push({ a: LX(c.a), b: LY(c.b), z: 0, deckAB: [c.a, c.b], draw: () => { if(!parkGone('garage', 8000 + c.n)) car(LX(c.a), LY(c.b), ROOF, c.n, c.fd); } });
           items.push({ a: ax1, b: bS, z: 0, deckAB: [GP.LEN, GP.BF], draw: nearParapets });
         }
         /* the lanes: ENTER over the west one, EXIT over the east, a ticket post each (the arms are live) */
@@ -117004,7 +117024,7 @@ function houseCanopy(fn){
       bed(40, SA0-60, SB0-30, SB1+30), bed(GA1+60, LOT-60, SB0-30, SB1+30),
       bed(40, 180, R2+BD, R2), bed(1520, LOT-40, R2+BD, R2), bed(40, 180, R1, R1-BD), bed(1540, LOT-40, R1, R1-BD),
       bed(DR0-8, DR0-2, R1, R1-BD), bed(DR1+2, DR1+8, R1, R1-BD),
-      ...duneLotCars().filter(q => q.car).map(q => (vehicleSolid(R, q.a, q.b, 'car', true))),   // its parked cars
+      ...duneLotCars().filter(q => q.car).map(q => (vehicleSolid(R, q.a, q.b, 'car', true, false, ['lot', 2000 + q.n]))),   // its parked cars
     ];
     for(let i=0;i<9;i++){ const ba = SA0 + 30 + i*110; if(!(ba > EA0-30 && ba < EA1+30)) solids.push({ c: [ba, SB0+48], r: 7, h: 30, prop: true }); }
     /* (the tower open across its sliding pair, between its piers (30 each): he drives in under it to the pair, where the room takes him -- DUNE_IN) */
@@ -117364,7 +117384,7 @@ function houseCanopy(fn){
     hedgeA(0, DR0-20, -15); hedgeA(DR1+20, LOT, -15);
     hedgeB(-40, -LOT+40, LOT-15);
     /* its parked cars (duneLotCars), each a piece of its own */
-    for(const q of duneLotCars()) if(q.car)
+    for(const q of duneLotCars()) if(q.car && !parkGone('lot', 2000 + q.n))   // (fewer at night: NIGHT PARKING)
       items.push({ a: q.a, b: q.b, draw: () => gameCar(q.a, q.b, 0, q.fd, (q.n*2654435761) >>> 0, q.kind) });
     depthSort(items);
   },
@@ -117408,7 +117428,7 @@ function houseCanopy(fn){
       bed(40, PK0-10, R1, R1-BD), bed(40, PK0-10, R2+BD, R2), bed(PK1+10, LA0-20, R1, R1-BD), bed(PK1+10, LA0-20, R2+BD, R2),
       bed(40, SA0-60, SB0-30, SB1+30), bed(LA1+60, LOT-60, -40, RA0-20),
       { poly: R(BA0+40, BA0+180, BB1-92, BB1-16), h: 74 },                  // bin store
-      ...pelicanLotCars().filter(q => q.car).map(q => (vehicleSolid(R, q.a, q.b, 'car', true))),   // its parked cars
+      ...pelicanLotCars().filter(q => q.car).map(q => (vehicleSolid(R, q.a, q.b, 'car', true, false, ['lot', 1000 + q.n]))),   // its parked cars
     ];
     for(let i=0;i<5;i++){ const ba = 250 + OA + i*118; if(!(ba > EA0-16 && ba < EA1+16)) solids.push({ c: [ba, EB+4], r: 7, h: 30, prop: true }); }
     /* (the tower open across its sliding pair, between its piers (20 each): he drives in under it to the pair, where
@@ -117800,7 +117820,7 @@ function houseCanopy(fn){
     hedgeA(0, LA0-20, -15); hedgeA(LA1+20, LOT, -15);
     for(const [r0, r1] of [[-40, RA0-10], [RA1+10, -LOT+40]]) hedgeB(r0, r1, LOT-15);
     /* its parked cars (pelicanLotCars), each a piece of its own */
-    for(const q of pelicanLotCars()) if(q.car)
+    for(const q of pelicanLotCars()) if(q.car && !parkGone('lot', 1000 + q.n))   // (fewer at night: NIGHT PARKING)
       items.push({ a: q.a, b: q.b, draw: () => gameCar(q.a, q.b, 0, q.fd, (q.n*2654435761) >>> 0, q.kind) });
     depthSort(items);
   },
@@ -123720,6 +123740,7 @@ marinaEntry(),
     for(const st of MG.stalls){
       out.push({ a: st.a, b: st.b, inside: true, d: -0.5, draw: () => { for(const da of [-70, 70]) T(st.a + da - 2, st.a + da + 2, st.b - 120, st.b + 120, 0.7, '#d9d5c6'); } });
       if(st.car) out.push({ a: st.a, b: st.b, inside: true, draw: () => {
+        if(parkGone('garage', 3000 + st.n)) return;   // (gone home for the night: NIGHT PARKING)
         if(!inView(st.a - 50, st.a + 50, st.b - 116, st.b + 116, 0, 80)) return;
         gameCar(st.a, st.b, 0, st.row === "F" ? 1 : 3, (st.n*2654435761) >>> 0, garageHash(st.n + 0.5) < 0.75 ? 'car' : 'truck'); } });
     }
@@ -123839,6 +123860,7 @@ marinaEntry(),
         if(a > CORE0 - 70 && a < CORE1 + 70) return;                 // the core stands there
         if(k === 1 && a > CORE1 + 70) return;                        // level 2: the way out to the skybridge, kept clear
         if(hash(i*7 + k*131 + 3) < 0.28) return;                     // an empty bay
+        if(parkGone('garage', 11000 + i*13 + k*17 + 1)) return;      // gone home for the night (NIGHT PARKING; its level 2 solid, mallGarageMidVol, the same roll)
         car(a, BF - 128, z0, i*13 + k*17 + 1, 1);
       });
       /* columns, each banded in the level's colour */
@@ -123916,7 +123938,7 @@ marinaEntry(),
       for(const bc of [b0 + 40, b0 + 85]) poly([P(ac - 50, bc, z + 0.2), P(ac, bc + 30, z + 0.2), P(ac + 50, bc, z + 0.2), P(ac + 50, bc + 14, z + 0.2), P(ac, bc + 44, z + 0.2), P(ac - 50, bc + 14, z + 0.2)], y); }
     box(0, LEN, BB - 12, BB, ROOF, ROOF + 34, concL, conc, concD);   // the far parapet, behind the cars
     box(0, 12, BB, BF - 12, ROOF, ROOF + 34, concL, conc, concD);    // and the west end's (it was open: see the levels)
-    const roofItems = rf.cars.map(c => ({ a: c.a, b: c.b, draw: () => car(c.a, c.b, ROOF, c.n, c.fd) }));
+    const roofItems = rf.cars.map(c => ({ a: c.a, b: c.b, draw: () => { if(!parkGone('garage', 4000 + c.n)) car(c.a, c.b, ROOF, c.n, c.fd); } }));   // (fewer at night: NIGHT PARKING)
     if(deckDraw) deckItems.push(...roofItems);
     else depthSort(roofItems.filter(it => inView(it.a - 60, it.a + 60, it.b - 120, it.b + 120, ROOF, ROOF + 180)));
     /* the near parapets: the front, broken where the lift opens onto the
@@ -151851,6 +151873,8 @@ class WorldScene extends Phaser.Scene {
     const BC = BUILDING_CACHE;
     const bc = this._bc || (this._bc = { cache: new Map(), box: new Map(), px: 0, frame: 0, painted: 0, paintMs: 0, placed: 0, live: 0 });
     bc.frame++; bc.budget = BC.budgetMs; bc.pxNow = 0;
+    /* night turned: the lots and garages hold other cars now (NIGHT PARKING), so the cache starts over -- twice a day */
+    { const pn = isNightNow() && !NIGHT_PARK.off; if(bc.parkN !== pn){ if(bc.parkN !== undefined) this.bcClear(); bc.parkN = pn; } }
     /* the container is only a draw list, filled by hand: its own
        add/remove hand children to and from the scene's display list (a
        removed child lands back on top of the whole scene) and hang a
@@ -165848,7 +165872,7 @@ class WorldScene extends Phaser.Scene {
     const list = kerbCarsOf(g0, this.ow && this.ow.world).byCell.get(blk.i + "," + blk.j);
     if(!list) return;
     for(const c of list){
-      if(c.gone || !this.visProp(c.kind, c.x, c.y)) continue;
+      if(c.gone || kerbNightGone(c) || !this.visProp(c.kind, c.x, c.y)) continue;
       vq.push({ depth: c.x + c.y, fn: (g) => this.bcDraw(g, c.key, c.x, c.y, gg => {
         this.drawProp(gg, c.kind, c.x, c.y, 0, c.fdir, 0, null, c.colorSeed);
         if(c.kerbFront) this.drawKerbStoneOver(gg, c.e, c.al - CARC.len/2 - 4, c.al + CARC.len/2 + 4);
@@ -189396,7 +189420,7 @@ class WorldScene extends Phaser.Scene {
     const far = q => Math.hypot(q.x - d.x, q.y - d.y) > W.farR;
     const sgCar = plan.sgCar < 0.5 ? -1 : 1, dir = plan.dir < 0.5 ? -1 : 1;
     const all = kc.byCell.get(d.blockKey) || [], c0 = all.length ? all[Math.floor(plan.carPick*all.length)] : null;
-    const car0 = c0 && !c0.gone && !c0.claim ? c0 : null;
+    const car0 = c0 && !c0.gone && !c0.claim && !kerbNightGone(c0) ? c0 : null;
     /* to car c along the pavement at la: the driver (k 0) round through the gap to the road-side door; a passenger
        (k 1, 2) to a kerb-side door, the front or the back one (see SHOPPING TOGETHER) */
     const toCar = (c, la, k) => {
@@ -189520,7 +189544,7 @@ class WorldScene extends Phaser.Scene {
     const inside = edgePt(e, d.along, d.bDoor - 40), step = edgePt(e, d.along, d.bDoor + 22), gate = edgePt(e, d.along, 18), housePath = [step, gate];
     const sg = ev.sg < 0.5 ? -1 : 1, dir = ev.dir < 0.5 ? -1 : 1;
     const all = kc.byCell.get(d.blockKey) || [], c0 = all.length ? all[Math.floor(ev.carPick*all.length)] : null;
-    const car = c0 && !c0.gone && !c0.claim && ev.byCar < RS.carP ? c0 : null;
+    const car = c0 && !c0.gone && !c0.claim && !kerbNightGone(c0) && ev.byCar < RS.carP ? c0 : null;
     const mk = (pts, extra) => ({ door: d, who, seed: who.seed, t0, pts, grp: null, gk: 0, vkey, car: null, depart: false, ...extra });
     let m;
     if(car){
