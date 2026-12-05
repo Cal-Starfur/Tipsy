@@ -18388,6 +18388,7 @@ const HOUSE_WALKINS = [
   { site: '0,1/2', idx: 1, lib: 'Nantucket Cape', name: 'Nguyen Cape House', garage: 'Nguyen Cape Garage', room: 'Nguyen Cape House Interior' },
   { site: '2,1/0', idx: 0, lib: 'Coastline Modern', name: 'Cho Coastline House', garage: 'Cho Coastline Garage', room: 'Cho Coastline House Interior' },
   { site: '0,1/0', idx: 0, lib: 'Watch Hill Shingle Cottage', name: 'Osei Shingle House', garage: 'Osei Shingle Garage', room: 'Osei Shingle House Interior' },
+  { site: '4,2/2', idx: 0, lib: 'Elmhurst Foursquare', name: 'Osei Foursquare House', garage: 'Osei Foursquare Garage', room: 'Osei Foursquare House Interior' },
 ];
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
@@ -46666,6 +46667,63 @@ walkinStaff(OSS_IN.name, [
 ]);
 walkinLife(OSS_IN.name, { keep: [[221, 314, 0, 1371]], looks: [] });
 /* -- slot wih-ferris-taylor-4-2-2-0 -- */
+/* ==================== THE OSEIS' FOURSQUARE, WALK-IN (wih-ferris-taylor-4-2-2-0, by the house recipe; the room: the LIB entry 'Osei Foursquare House Interior') ====================
+   Elmhurst Foursquare on Ferris Taylor's block 4,2 (site 4,2/2: the east house of its pair, its Street Garage just west of it, then the Gambrel
+   Dutch Colonial's garage and the Colonial -- the same row and unit as the Maritime Oseis' 0,1/2 and the Marshes' 2,1/2, so the same frame), its
+   own entry 'Osei Foursquare House' (HOUSE_WALKINS; the household is the Oseis, as householdOf deals it, and 'Osei House' is already the Maritime
+   Oseis' bungalow, so this one goes by its style) -- three men of one family: Reese Osei, a retired barber, and his grown sons Quinn and Taylor
+   (householdOf / residentName of its door, 'home 4,2/2 302'), in the livery the street deals it there (blue-grey clapboard, a red door).
+   Its lab is its unit's frame (a along the lot, mirrored, x1.3 to the world, a east; b out to the street): the mass a 60..400 x b -480..-160, its
+   door a 230 b -160 under the full porch (b -96..-160: outside, the street's; inside, the lot past the room's front is the path's), its garage lab
+   a -165..-10 x b -300..-70. Its way in: the front door, standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0:
+   W32); open all hours, a home (late).
+   BIGGER INSIDE THAN OUT (W31, H2): to the block's edge on the east (its east wall's outer face on the block line, never onto the pavement) and
+   the north (60 in from it), west along its row over the two garages and most of the Colonial: lab a -562..436 x b -1228..-183 -- 1297 x 1358 in
+   the world, over the north row's Wickham Gothic Cottage, its garage, the Gingerbread Victorian's garage and the Victorian's east end (all
+   ghosted). The garage wing the kit's (H5-H8), the garage on the west as the street's stands, SIDE BY SIDE with the house -- the house strip
+   a 540..1297 and the garage strip a 0..420 both run from the front to the back; nothing of the house lies past the garage's back wall. Room
+   frame (a east, b south):
+     a 0..420, b 360..1358   THE GARAGE, the boys' gym: their pickup nose in, a bench press in its rack, plates on their tree, a dumbbell rack,
+                             a heavy bag on its stand, the red tool chest, a beer fridge, a dartboard on the block wall
+     a 0..540, b 0..330      THE YARD behind it, and a 450..540 down beside it: dirt and dead grass, Quinn's offset smoker, a horseshoe pit,
+                             two webbed lawn chairs, a row of tomato cages
+     a 450..540, b 720..840  THE HALL of half walls, the garage's side door to the house's
+     a 570..1297             THE FOURSQUARE: b 4..48 the oak china cabinet (west), the butter-yellow kitchen run, its red range and the
+                             round-shouldered fridge (east); b 120..300 the billiard table (west), the enamel kitchen table and two chairs (east);
+                             b 380..600 Reese's sleigh bed and his nightstand (west), Taylor's bed and his chest (east); b 680..900 REESE'S OLD
+                             BARBER CHAIR on its mat and his mirror stand (west), the bowling-trophy bookcase (east); b 980..1330 the front room:
+                             the console TV facing the front, a brown leather sofa with its back to the street, Reese's recliner, a Mission
+                             coffee table; the radiator under the front window, a fern on its stand
+   the door's lane (a 970..1090) clear from the door to the back wall */
+const OFS_WING = { GA1: 420, GB0: 360, GW: 30, GDR: [720, 840], HA0: 540, westTall: 360, front: 160*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the house's lab b -160 to 0 and the wall)
+const OFS_IN = { name: 'Osei Foursquare House Interior', x0: 2860000, y0: 400000, A0: -562, A1: 436, B0: -1228, B1: -160 - 30/1.3, DOOR: 230, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the Foursquare's sashes show at their real sill, 66: H4)
+const OFS_PLAN = walkinDefine({ name: OFS_IN.name, from: 'Osei Foursquare House', x0: OFS_IN.x0, y0: OFS_IN.y0,
+  lab: [OFS_IN.A0, OFS_IN.A1, OFS_IN.B0, OFS_IN.B1],
+  body: [[60, 400, -480, -160], [-165, -10, -300, -70]],                     // (the Foursquare's mass, and its garage: one clip each from the street)
+  door: { a: OFS_IN.DOOR, b: -160, half: 46 }, H: OFS_IN.H, LH: OFS_IN.LH, out: 60, glass: -14, late: () => true,
+  openings: [{ lab: [[OFS_IN.DOOR - 35.4, -160], [OFS_IN.DOOR + 35.4, -160]], z: [0, 94] }] });
+/* (it hides the Foursquare and its garage; it displaces what it covers -- the Gambrel Dutch Colonial beside it and its garage (its walk-in
+   entries too, by ghostListed), the north row's Wickham Gothic Cottage, the Gingerbread Victorian and their garages -- W31; one knock-down and
+   Reese sees him out, W34) */
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Osei Foursquare House', 'Osei Foursquare Garage'], displace: true, ...houseWingDim(OFS_WING), houseWing: OFS_WING,
+  ghosts: ['Gambrel Dutch Colonial', 'Wickham Gothic Cottage', 'Gingerbread Victorian', 'Street Garage'],
+  ban: true, banBy: ['reese', 'quinn', 'taylor'], banSay: { who: 'Reese', say: "Easy there, son. Out you go." } });
+/* ITS PEOPLE: the Oseis at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Reese at his barber chair, the
+   kitchen table and his recliner; Quinn at the range, the smoker in the yard and the billiard table; Taylor at the bench press in the garage,
+   his chest and the sofa */
+const OFS_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
+walkinStaff(OFS_IN.name, [
+  { id: 'reese', name: 'Reese', role: 'resident (a retired barber)', seed: 1025471655, keys: true, lookFn: OFS_LOOK(1025471655),
+    posts: [[760, 800, Math.PI, 6000, true], [900, 1140, -Math.PI/2, 6000, true]],
+    life: 'patrol', route: [[760, 800, Math.PI, 6000], [1170, 270, -Math.PI/2, 4500], [900, 1140, -Math.PI/2, 6000]] },
+  { id: 'quinn', name: 'Quinn', role: 'resident (cooking, the smoker)', seed: 1364917417, lookFn: OFS_LOOK(1364917417),
+    posts: [[1160, 80, -Math.PI/2, 5000, true], [770, 316, -Math.PI/2, 4500, true]],
+    life: 'patrol', route: [[1160, 80, -Math.PI/2, 4500], [190, 252, -Math.PI/2, 5000], [770, 316, -Math.PI/2, 4500]] },
+  { id: 'taylor', name: 'Taylor', role: 'resident (lifting in the garage)', seed: 797005684, lookFn: OFS_LOOK(797005684),
+    posts: [[136, 796, -Math.PI/2, 6000, true], [1130, 650, -Math.PI/2, 5000, true]],
+    life: 'patrol', route: [[136, 796, -Math.PI/2, 5500], [1130, 650, -Math.PI/2, 4000], [760, 1210, -Math.PI/2, 4500]] },
+]);
+walkinLife(OFS_IN.name, { keep: [[970, 1090, 0, 1358]], looks: [] });
 /* -- slot wih-ferris-taylor-4-2-2-1 -- */
 /* -- slot wih-ferris-taylor-4-2-0-0 -- */
 /* -- slot wih-ferris-taylor-4-2-0-1 -- */
@@ -83835,6 +83893,428 @@ function houseCanopy(fn){
   }
 },
 /* -- lib slot wih-ferris-taylor-4-2-2-0 -- */
+{
+  /* ==================== INSIDE THE OSEIS' FOURSQUARE (OFS_IN, OFS_PLAN, OFS_WING: the walk-in kit, the house recipe; wih-ferris-taylor-4-2-2-0) ====================
+     Elmhurst Foursquare, Ferris Taylor 4,2: the Oseis' home -- Reese, a retired barber, and his grown sons Quinn and Taylor -- bigger inside than
+     out (W31), 1297 x 1358 to the block's edge, the garage wing the kit's (H5-H8): the garage a 0..420 x b 360..1358 is the boys' gym (their pickup
+     nose in, a bench press in its rack, a dumbbell rack, a heavy bag on its stand, the red tool chest, a beer fridge, a dartboard; the big door a
+     half door at the front); the yard behind and beside it (Quinn's offset smoker, a horseshoe pit, two webbed lawn chairs, tomato cages); the hall
+     of half walls across it; the Foursquare a 570..1297: quarter-sawn oak boards, sage walls over a dark oak plate rail; the oak china cabinet,
+     a butter-yellow kitchen run with a red range in it, the round-shouldered fridge on a checker floor, an enamel kitchen table and two chairs; the
+     billiard table; Reese's sleigh bed and nightstand, Quinn's bed, Taylor's bed and his dresser; REESE'S OLD BARBER CHAIR on its checker mat, his
+     back bar and mirror, a barber pole; the bowling-trophy shelf; the front room: a console TV facing the front, a Mission coffee table, a brown
+     leather sofa with its back to the street, Reese's recliner, a Morris chair, a low bookcase, a radiator under the front window, a fern on its
+     stand. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
+  name:'Osei Foursquare House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 1297, dd: 1358,
+  head:'Inside the Oseis\' Foursquare: a billiard table, a retired barber\'s chair and back bar, a red range in a yellow kitchen, a console TV and a recliner; a home gym and their pickup in the garage, a smoker in the yard',
+  tags:['interior','pocket','house','foursquare','barber','billiards','gym','garage'],
+  desc:'The Oseis\' Elmhurst Foursquare in Ferris Taylor: quarter-sawn oak boards, sage walls over a dark oak plate rail with plates on it, a rack of cues and pennants on the wall; an oak china cabinet with plates behind its glass; a butter-yellow kitchen run under a butcher-block top with a red enamel range in it and a percolator on it, a round-shouldered white fridge on a black-and-white checker floor, an enamel-top kitchen table with chrome legs and two red chairs; a mahogany billiard table, its balls racked and a cue across it; Reese\'s sleigh bed under a maroon quilt and his nightstand, Quinn\'s bed under a navy blanket, Taylor\'s under buffalo check and his dresser with a ball cap on it; Reese\'s old barber chair, red leather and chrome, on a checker mat, his back bar with clippers and a jar of blue disinfectant under a mirror, a barber pole on its stand; an open shelf of bowling trophies and a bowling ball; a console TV with rabbit ears facing a brown leather sofa, a Mission coffee table, Reese\'s recliner, a Morris chair, a low bookcase, a cast-iron radiator under the front window, a fern on its stand -- and across the yard (Quinn\'s offset smoker, a horseshoe pit, two webbed lawn chairs, tomato cages) the garage, the boys\' gym: their pickup nose in, a bench press in its rack, a dumbbell rack, a heavy bag on its stand, the red tool chest, a beer fridge and a dartboard.',
+  draw(p){
+    const pl = (typeof OFS_PLAN !== 'undefined' && OFS_PLAN) || null;
+    if(pl) pl.view();
+    const W = pl && pl.W > 1 ? pl.W : 1297, D = pl && pl.D > 1 ? pl.D : 1358, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = OFS_IN.LH;
+    const door = (pl && pl.door) || { side: 's', at: 1030, half: 46 };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half;
+    const { GA1, GB0, GW, GDR, HA0 } = OFS_WING;
+    const HW = HA0 + GW;                                                                    // (the house's floor from its west wall's inner face)
+    /* (the Foursquare's own livery as the street deals it here: blue-grey clapboard, white trim, a red door) */
+    const clap = '#b8c4cc', clapD = '#9aa6ae', trim = '#f7f4ec', trimD = '#d8d4c8', red = '#8a2f2f', redD = '#6a2222', gdoor = '#f2efe6', block = '#cbc5b4';
+    const sage = '#9aa886', oak = '#a87a4a', oakL = '#bc8e5c', oakD = '#82593a', mah = '#6a3424', mahL = '#82442e', mahD = '#4e2418';
+    const yel = '#e8d38a', yelD = '#c8b46a', rng = '#b8342a', rngL = '#d04a3c', rngD = '#8a2620', chrome = '#c8ccd0', chromeD = '#9aa0a6';
+    const leath = '#7a4a2a', leathL = '#8e5a36', leathD = '#5e3820', felt = '#2f6a44', feltD = '#245636';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* (a disc standing in the plane b, its face to the south: a plate, a weight plate) */
+    const discB = (a, b, z, r, fill, stroke) => { const q = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; q.push(P(a + r*Math.cos(t), b, z + r*Math.sin(t))); } poly(q, fill, stroke || null, stroke ? 0.8 : 0); };
+    /* (a disc standing in the plane a, its face to the east) */
+    const discA = (a, b, z, r, fill, stroke) => { const q = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; q.push(P(a, b + r*Math.cos(t), z + r*Math.sin(t))); } poly(q, fill, stroke || null, stroke ? 0.8 : 0); };
+
+    /* ---- THE FLOOR: quarter-sawn oak boards (their joints along a), a black-and-white checker in the kitchen, a threshold at the door; the
+       garage's concrete, the yard's dirt and dead grass, the hall's boards (the kit) ---- */
+    T(0, W, 0, D, 0, oak);
+    for(let b = 18; b < D; b += 18) T(HW, W, b, b + 0.7, 0.2, oakD);
+    for(let b = 0, k = 0; b < D; b += 18, k++) for(let a = HW + 40 + (k % 4)*70; a < W; a += 300) T(a, a + 0.8, b, b + 18, 0.25, oakD);   // (the boards' butt joints, staggered)
+    for(let a = 1092, i = 0; a < W; a += 24, i++) for(let b = 0, j = 0; b < 330; b += 24, j++) T(a, Math.min(W, a + 24), b, b + 24, 0.3, (i + j) % 2 ? '#2a2a2c' : '#ece8de');
+    const low = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 8, clap, clap, clapD); box(a0, a1, b0, b1, LH - 8, LH, '#fbf9f2', trim, trimD); };
+    const WG = Object.assign({ W, D, H, LH, low, solid, wallN: sage, door: gdoor, block, yard: '#9c8a62', hall: oak, ftop: '#e4e0d4', concrete: '#a39e94',
+      grass: [[20, 120, 60, 120], [300, 420, 20, 70], [GA1 + GW + 6, HA0 - 6, 400, 520], [GA1 + GW + 6, HA0 - 6, 980, 1120], [60, 200, 270, 310]] }, OFS_WING);
+    houseWingFloor(WG);
+    for(const b of [620, 880, 1140]) T(0, GA1, b, b + 0.8, 0.7, '#8c877c');
+    plateCircle(290, 900, 0.8, 30, '#8a857a', null, 0);                                    // (an oil stain under the pickup's engine)
+    T(40, 230, 600, 830, 0.75, '#3a3c40'); for(let b = 610; b < 830; b += 30) T(40, 230, b, b + 0.8, 0.8, '#2a2c30');   // (the gym's rubber mats)
+    T(DA0, DA1, D, D + AP, 0.3, '#c8bea8'); T(DA0, DA1, D - 3, D + 3, 0.7, redD);
+    /* (the horseshoe pit: two boxes of sand, the shoes lying in them) */
+    for(const a0 of [40, 330]){ T(a0, a0 + 60, 250, 300, 0.7, '#d8c89a'); T(a0, a0 + 60, 250, 252, 0.75, '#8a6a4a'); T(a0, a0 + 60, 298, 300, 0.75, '#8a6a4a'); }
+    for(const [a, b] of [[350, 268], [372, 284], [64, 280]]){ const q = []; for(let i = 0; i <= 8; i++){ const t = Math.PI*0.15 + Math.PI*1.7*i/8; q.push(P(a + 7*Math.cos(t), b + 7*Math.sin(t), 0.9)); } poly(q, null, '#6a6e74', 1.6); }
+    /* (the rugs: a red Persian in the front room, a checker mat under the barber chair, a rag runner by the beds) */
+    T(640, 900, 1070, 1220, 0.4, '#8a2a2a'); T(652, 888, 1082, 1208, 0.45, '#2a3a5a'); T(664, 876, 1094, 1196, 0.5, '#a83a32');
+    for(let a = 690; a < 860; a += 34) for(let b = 1112; b < 1180; b += 34) T(a, a + 14, b, b + 14, 0.55, '#d8b46a');
+    for(let a = 640, i = 0; a < 780; a += 20, i++) for(let b = 730, j = 0; b < 870; b += 20, j++) T(a, a + 20, b, b + 20, 0.4, (i + j) % 2 ? '#1e1e20' : '#eceae4');
+    T(1100, 1140, 410, 590, 0.4, '#7a8aa0'); for(let b = 420; b < 590; b += 12) T(1100, 1140, b, b + 4, 0.45, '#c8a87a');
+
+    /* ======== THE FOURSQUARE ======== */
+    /* ---- THE OAK CHINA CABINET on the back wall (a 600..720, b 4..44: runs) -- its base cupboard, then the glazed upper: the dark inside, its
+       shelves and the plates stood on them, its east side, the frame round its lights, the glass a light tint (D17), its cornice ---- */
+    const CCA0 = 600, CCA1 = 720;
+    runPiece(items, CCA0, CCA1, 4, 44, 176, (s0, s1) => [solid(s0, s1, 4, 44, 176, 'china cabinet')], () => {
+      box(CCA0, CCA1, 4, 44, 0, 78, oakL, oak, oakD);
+      for(const a of [CCA0 + 6, CCA0 + 62]){ F(a, a + 52, 10, 70, shade(oak, 1.06), oakD, 1, 44.2); F(a + 22, a + 30, 42, 46, '#c8a040', null, 0, 44.4); }
+      box(CCA0 - 2, CCA1 + 2, 4, 46, 78, 82, oakL, oakD, oakD);
+      F(CCA0 + 4, CCA1 - 4, 82, 168, '#3a281c', null, 0, 8);                              // (the inside's back)
+      for(const z of [110, 138]) box(CCA0 + 4, CCA1 - 4, 8, 36, z - 2, z, oakL, oakD, oakD);
+      for(const z of [82, 110, 138]) for(let a = CCA0 + 16, k = 0; a < CCA1 - 10; a += 22, k++) discB(a, 12, z + 13, 11, k % 2 ? '#f2eee4' : '#e8eef4', '#7a8aa0');
+      S(CCA1, 4, 38, 82, 170, oak, oakD, 1);                                              // (its east side)
+      for(const [a0, a1] of [[CCA0, CCA0 + 5], [CCA0 + 57, CCA0 + 63], [CCA1 - 5, CCA1]]) F(a0, a1, 82, 170, oakL, oakD, 0.8, 38);
+      for(const [z0, z1] of [[82, 86], [124, 127], [165, 170]]) F(CCA0, CCA1, z0, z1, oakL, oakD, 0.8, 38);
+      for(const [a0, a1] of [[CCA0 + 5, CCA0 + 57], [CCA0 + 63, CCA1 - 5]]) F(a0, a1, 86, 165, 'rgba(190,215,225,.32)', null, 0, 38.2);
+      box(CCA0 - 3, CCA1 + 3, 2, 42, 170, 176, oakL, oak, oakD);
+    }, { keyStart: true, pad: 3 });
+    /* ---- THE KITCHEN RUN (a 1100..1240, b 4..44, top 74: runs) -- butter-yellow cabinets, the red enamel range in it (a 1160..1210), the
+       sink, a butcher-block top; the round-shouldered fridge; on the counter, each its own piece: a skillet on the range, a percolator, a bread box ---- */
+    const KA0 = 1100, KA1 = 1240, KB0 = 4, KB1 = 44, KZ = 74, RA0 = 1160, RA1 = 1210;
+    runPiece(items, KA0, KA1, KB0, KB1, KZ + 3, (s0, s1) => [solid(s0, s1, KB0, KB1, KZ, 'kitchen')], () => {
+      box(KA0, KA1, KB0, KB1 - 3, 0, 6, '#2a2620', '#2a2620', '#201c18');
+      box(KA0, RA0, KB0, KB1 - 3, 6, KZ - 5, '#f0dc98', yel, yelD); box(RA1, KA1, KB0, KB1 - 3, 6, KZ - 5, '#f0dc98', yel, yelD);
+      for(const [a0, a1] of [[KA0 + 4, KA0 + 28], [KA0 + 32, RA0 - 4], [RA1 + 4, KA1 - 4]]){ F(a0, a1, 10, KZ - 12, shade(yel, 1.05), yelD, 1, KB1 - 2.8); F((a0 + a1)/2 - 3, (a0 + a1)/2 + 3, KZ - 22, KZ - 19, chrome, null, 0, KB1 - 2.6); }
+      box(KA0 - 2, RA0, KB0, KB1, KZ - 5, KZ, '#d8b07a', '#c49a64', '#a8804e');           // (the butcher-block top west of the range, before it)
+      for(let a = KA0 + 6; a < RA0; a += 8) T(a, a + 0.5, KB0, KB1, KZ + 0.05, '#b48a58');
+      T(1112, 1150, 12, 38, KZ + 0.1, '#c8ccd0'); T(1115, 1147, 15, 35, KZ + 0.2, '#9aa0a6');   // (the sink)
+      box(RA0, RA1, KB0, KB1 - 1, 6, KZ + 2, rngL, rng, rngD);                            // (the red range, a hair proud of the run)
+      F(RA0 + 6, RA1 - 6, 14, KZ - 24, '#2a2420', chrome, 1.4, KB1 - 0.8); F(RA0 + 10, RA1 - 10, 18, KZ - 28, '#4a3a34', null, 0, KB1 - 0.6);
+      tube(RA0 + 8, KB1 - 0.4, KZ - 18, RA1 - 8, KB1 - 0.4, KZ - 18, 1.2, chrome);
+      for(let k = 0; k < 4; k++) cyl(RA0 + 9 + k*11, KB1 - 0.4, KZ - 8, KZ - 7, 2.2, '#f2eee4');
+      T(RA0 + 2, RA1 - 2, KB0 + 4, KB1 - 4, KZ + 2.1, '#2a2620'); for(const [a, b] of [[RA0 + 13, 16], [RA1 - 13, 16], [RA0 + 13, 32], [RA1 - 13, 32]]) plateCircle(a, b, KZ + 2.2, 7, null, chromeD, 1.2);
+      box(RA1, KA1 + 2, KB0, KB1, KZ - 5, KZ, '#d8b07a', '#c49a64', '#a8804e');           // (the top east of it)
+    }, { keyStart: true, pad: 3 });
+    items.push({ a: 1131, b: KB1 + 1, z: 0, draw: () => { tube(1131, 9, KZ, 1131, 9, KZ + 16, 1.4, chrome); tube(1131, 9, KZ + 16, 1131, 19, KZ + 14, 1.2, chrome); } });   // (the tap, its own piece over the sink)
+    items.push({ a: 1220, b: KB1 + 3, z: 0, draw: () => {
+      cyl(RA0 + 13, 16, KZ + 2.2, KZ + 6, 10, '#2a2a2c'); tube(RA0 + 23, 16, KZ + 5, RA0 + 36, 12, KZ + 6, 1.6, '#2a2a2c');   // (the skillet)
+      cyl(1224, 22, KZ, KZ + 22, 6, chrome); plateCircle(1224, 22, KZ + 22, 4, '#3a2a20', null, 0); tube(1230, 22, KZ + 18, 1234, 24, KZ + 8, 1.2, '#2a2a2c');   // (the percolator)
+      box(1104, 1124, 10, 34, KZ, KZ + 16, '#e8e4dc', '#c8342a', '#a02a22'); } });   // (the bread box)
+    items.push({ a: 1270, b: 6, z: 0, solids: [solid(1246, 1292, 4, 46, 150, 'fridge')], draw: () => {
+      box(1246, 1292, 4, 46, 0, 136, '#f4f2ec', '#ecebe4', '#d4d2ca');
+      box(1248, 1290, 6, 44, 136, 146, '#f6f4ee', '#ecebe4', '#d4d2ca');                   // (its round shoulder, stepped in)
+      F(1248, 1290, 92, 93, '#bab8b0', null, 0, 46.2); box(1282, 1286, 46, 50, 98, 120, chrome, chrome, chromeD); box(1282, 1286, 46, 50, 60, 84, chrome, chrome, chromeD);
+      F(1258, 1278, 124, 128, chrome, null, 0, 46.3);
+      for(const [a, z, col] of [[1254, 104, '#c8342a'], [1262, 70, '#2a4a7a']]) F(a, a + 8, z, z + 8, col, null, 0, 46.4); } });   // (a magnet, a ball-game schedule)
+
+    /* ---- THE BILLIARD TABLE (a 640..900, b 140..280, its rail at 62: runs) -- its four turned legs, the far pair first, the mahogany apron, the
+       rail and the green cloth, the pockets; on it its own piece: the balls racked, the cue ball, a cue across it ---- */
+    const PA0 = 640, PA1 = 900, PB0 = 140, PB1 = 280, PZ = 62;
+    runPiece(items, PA0, PA1, PB0, PB1, PZ, (s0, s1) => [solid(s0, s1, PB0, PB1, PZ, 'billiard table')], () => {
+      for(const [a, b] of [[PA0 + 14, PB0 + 14], [PA1 - 14, PB0 + 14], [PA0 + 14, PB1 - 14], [PA1 - 14, PB1 - 14]]){ cyl(a, b, 0, 8, 9, mahD); cyl(a, b, 8, 30, 6, mah); cyl(a, b, 30, 42, 8, mahL); }
+      box(PA0 + 4, PA1 - 4, PB0 + 4, PB1 - 4, 40, 54, mahL, mah, mahD);
+      for(let a = PA0 + 30; a < PA1 - 20; a += 56) F(a, a + 36, 44, 50, mahD, null, 0, PB1 - 3.8);
+      box(PA0, PA1, PB0, PB1, 54, PZ, mahL, mahL, mah);
+      T(PA0 + 12, PA1 - 12, PB0 + 12, PB1 - 12, PZ + 0.05, felt); T(PA0 + 12, PA1 - 12, PB0 + 12, PB0 + 15, PZ + 0.1, feltD); T(PA0 + 12, PA0 + 15, PB0 + 12, PB1 - 12, PZ + 0.1, feltD);
+      for(const [a, b] of [[PA0 + 12, PB0 + 12], [(PA0 + PA1)/2, PB0 + 10], [PA1 - 12, PB0 + 12], [PA0 + 12, PB1 - 12], [(PA0 + PA1)/2, PB1 - 10], [PA1 - 12, PB1 - 12]]) plateCircle(a, b, PZ + 0.15, 6, '#141414', null, 0);
+      for(const a of [PA0 + 65, PA0 + 130, PA0 + 195]) T(a - 1, a + 1, PB0 + 1, PB0 + 4, PZ + 0.1, '#f2eee4');   // (the sights on the rail)
+    }, { pad: 4 });
+    items.push({ a: PA1 - 20, b: PB1 + 1, z: 0, draw: () => {
+      const cols = ['#e8c030', '#2a4aa0', '#c8342a', '#5a2a7a', '#e8782a', '#2a7a44', '#7a2a2a', '#1a1a1a', '#e8c030', '#2a4aa0'];
+      let k = 0; for(let r = 0; r < 4; r++) for(let j = 0; j <= r; j++){ ball(820 - r*7, 210 - r*4 + j*8, PZ + 3.5, 3.5, cols[k++ % cols.length]); }
+      ball(700, 214, PZ + 3.5, 3.5, '#f6f4ee');
+      tube(668, 180, PZ + 2, 790, 250, PZ + 2, 1.2, '#d8b07a'); tube(668, 180, PZ + 2, 684, 189, PZ + 2, 1.3, '#2a2420'); } });
+
+    /* ---- THE KITCHEN TABLE (a 1130..1220, b 170..240): its chrome legs, the far pair first, the white enamel top with its red band; two red
+       chairs -- the north one (its back first, then its seat) and the east one (its seat, then its back on its east side) ---- */
+    items.push({ a: 1175, b: 160, z: 0, solids: [solid(1150, 1200, 140, 162, 40, 'chair')], draw: () => {
+      box(1154, 1157, 140, 143, 0, 80, chrome, chrome, chromeD); box(1157, 1196, 140, 143, 58, 78, '#d8463a', '#c83a2e', '#a02e24'); box(1196, 1199, 140, 143, 0, 80, chrome, chrome, chromeD);
+      for(const [a, b] of [[1155, 144], [1195, 144], [1155, 158], [1195, 158]]) box(a - 1.5, a + 1.5, b - 1.5, b + 1.5, 0, 38, chrome, chrome, chromeD);
+      box(1150, 1200, 142, 162, 38, 44, '#d8463a', '#c83a2e', '#a02e24'); } });
+    items.push({ a: 1175, b: 205, z: 0, solids: [solid(1130, 1220, 170, 240, 50, 'table')], draw: () => {
+      for(const [a, b] of [[1136, 176], [1214, 176], [1136, 234], [1214, 234]]) box(a - 2, a + 2, b - 2, b + 2, 0, 46, chrome, chrome, chromeD);
+      box(1130, 1220, 170, 240, 46, 50, '#f4f2ec', chrome, chromeD);
+      T(1134, 1216, 174, 236, 50.05, '#f8f6f0'); for(const d of [6, 9]) { T(1134 + d, 1216 - d, 174 + d, 175 + d, 50.1, '#c8342a'); T(1134 + d, 1216 - d, 235 - d, 236 - d, 50.1, '#c8342a'); }
+    } });
+    items.push({ a: 1206, b: 241, z: 0, draw: () => { cyl(1160, 200, 50, 60, 5, '#f4f2ec'); plateCircle(1160, 200, 60, 5, '#4a3020', null, 0); cyl(1186, 214, 50, 54, 9, '#e8e4dc'); for(const [a, b] of [[1183, 212], [1189, 216]]) ball(a, b, 57, 3, '#c8402a'); } });   // (a coffee mug, a bowl of apples)
+    items.push({ a: 1240, b: 205, z: 0, solids: [solid(1224, 1246, 180, 230, 40, 'chair')], draw: () => {
+      for(const [a, b] of [[1227, 183], [1227, 227], [1243, 183], [1243, 227]]) box(a - 1.5, a + 1.5, b - 1.5, b + 1.5, 0, 38, chrome, chrome, chromeD);
+      box(1224, 1246, 180, 230, 38, 44, '#d8463a', '#c83a2e', '#a02e24');
+      box(1243, 1246, 184, 187, 44, 80, chrome, chrome, chromeD); box(1243, 1246, 187, 224, 58, 78, '#d8463a', '#c83a2e', '#a02e24'); box(1243, 1246, 224, 227, 44, 80, chrome, chrome, chromeD); } });
+
+    /* ---- THE BEDS, each runs along b: REESE'S SLEIGH BED (a 600..740, b 400..600) -- its scrolled headboard at the far end, the rails, the
+       mattress, the pillows, a maroon quilt, the low scrolled footboard last; his NIGHTSTAND, its lamp and clock its own piece; QUINN'S BED (a
+       800..900); TAYLOR'S (a 1150..1260) under buffalo check; Taylor's DRESSER, freestanding, its drawers to the south ---- */
+    const sleigh = (a0, a1, b0, b1, hz) => { const q = []; for(let i = 0; i <= 12; i++){ const t = i/12; q.push(P(a0 + (a1 - a0)*t, b0, hz + 8*Math.sin(Math.PI*t))); } q.push(P(a1, b0, 0)); q.push(P(a0, b0, 0)); return q; };
+    const RB0 = 600, RB1 = 740, RBB0 = 400, RBB1 = 600;
+    runPiece(items, RB0, RB1, RBB0, RBB1, 80, (s0, s1) => [solid(RB0, RB1, s0, s1, 30, 'bed')], () => {
+      poly(sleigh(RB0, RB1, RBB0, RBB1, 72), mahL, mahD, 1); box(RB0, RB1, RBB0, RBB0 + 8, 0, 70, mahL, mah, mahD);
+      box(RB0, RB1, RBB0 + 8, RBB1 - 8, 0, 14, mahL, mah, mahD);
+      box(RB0 + 4, RB1 - 4, RBB0 + 8, RBB1 - 10, 14, 26, '#f4f1ea', '#e6e2d8', '#d4d0c4');
+      for(const a of [RB0 + 10, RB0 + 72]) box(a, a + 58, RBB0 + 12, RBB0 + 36, 26, 34, '#fbf9f4', '#ebe7dc', '#d8d4c8');
+      box(RB0 + 2, RB1 - 2, RBB0 + 44, RBB1 - 10, 26, 29, '#8a2a3a', '#7a2232', '#621a28');
+      for(let b = RBB0 + 60; b < RBB1 - 14; b += 24) T(RB0 + 2, RB1 - 2, b, b + 2, 29.1, '#c8a040');
+      F(RB0 + 2, RB1 - 2, 14, 28, '#7a2232', null, 0, RBB1 - 9.8);
+      box(RB0, RB1, RBB1 - 8, RBB1, 0, 40, mahL, mah, mahD); poly(sleigh(RB0, RB1, RBB1, RBB1, 40), mahL, mahD, 1);
+    }, { alongB: true, pad: 3 });
+    items.push({ a: 790, b: 440, z: 0, solids: [solid(750, 790, 400, 440, 56, 'nightstand')], draw: () => {
+      box(750, 790, 400, 440, 0, 52, mahL, mah, mahD); F(754, 786, 30, 46, mahL, mahD, 0.8, 440.2); F(766, 774, 37, 39, '#c8a040', null, 0, 440.4);
+      box(748, 792, 398, 442, 52, 56, mahL, mah, mahD); } });
+    items.push({ a: 792, b: 441, z: 0, draw: () => { cyl(762, 416, 56, 60, 6, '#3a3430'); tube(762, 416, 60, 762, 416, 84, 1.2, '#c8a040');
+      for(let i = 0; i < 4; i++) cyl(762, 416, 84 + i*4, 88 + i*4, 12 - i*2, i % 2 ? '#e8d8a8' : '#f0e2b4');
+      box(776, 786, 418, 426, 56, 66, '#2a2a2c', '#3a3a3c', '#1e1e20'); F(777, 785, 57, 65, '#f2eee4', null, 0, 426.2); } });   // (his lamp, his alarm clock)
+    const bedB = (a0, a1, b0, b1, cover, coverD, stripe) => () => {
+      box(a0, a1, b0, b0 + 6, 0, 58, oakL, oak, oakD);
+      box(a0, a1, b0 + 6, b1, 0, 12, oakL, oak, oakD);
+      box(a0 + 3, a1 - 3, b0 + 6, b1 - 3, 12, 24, '#f4f1ea', '#e6e2d8', '#d4d0c4');
+      box(a0 + 14, a1 - 14, b0 + 10, b0 + 34, 24, 31, '#fbf9f4', '#ebe7dc', '#d8d4c8');
+      box(a0 + 1, a1 - 1, b0 + 46, b1 - 1, 24, 27, cover, cover, coverD);
+      stripe(a0, a1, b0, b1);
+      F(a0 + 1, a1 - 1, 12, 26, coverD, null, 0, b1 - 0.8);
+    };
+    runPiece(items, 800, 900, 410, 600, 58, (s0, s1) => [solid(800, 900, s0, s1, 30, 'bed')], bedB(800, 900, 410, 600, '#2f4560', '#243549', (a0, a1, b0, b1) => { T(a0 + 1, a1 - 1, b0 + 70, b0 + 78, 27.1, '#e8e4dc'); }), { alongB: true, pad: 3 });
+    runPiece(items, 1150, 1260, 410, 600, 58, (s0, s1) => [solid(1150, 1260, s0, s1, 30, 'bed')], bedB(1150, 1260, 410, 600, '#b8342a', '#8a2620', (a0, a1, b0, b1) => {
+      for(let a = a0 + 9; a < a1 - 4; a += 18) T(a, a + 9, b0 + 46, b1 - 1, 27.1, '#2a2a2c');
+      for(let b = b0 + 55; b < b1 - 4; b += 18) T(a0 + 1, a1 - 1, b, b + 9, 27.2, 'rgba(30,30,32,.55)'); }), { alongB: true, pad: 3 });
+    items.push({ a: 1250, b: 650, z: 0, solids: [solid(1160, 1250, 620, 660, 74, 'dresser')], draw: () => {
+      box(1160, 1250, 620, 660, 0, 70, oakL, oak, oakD);
+      for(const [z0, z1] of [[6, 24], [28, 46], [50, 66]]){ F(1164, 1246, z0, z1, shade(oak, 1.06), oakD, 0.8, 660.2); for(const a of [1184, 1226]) F(a - 3, a + 3, (z0 + z1)/2 - 1, (z0 + z1)/2 + 1, '#2a2a2c', null, 0, 660.4); }
+      box(1158, 1252, 618, 662, 70, 74, oakL, oak, oakD); } });
+    items.push({ a: 1252, b: 661, z: 0, draw: () => {
+      cyl(1180, 638, 74, 82, 9, '#2a4a7a'); box(1180, 1190, 640, 650, 74, 75.5, '#2a4a7a', '#22406a', '#1a3050');   // (his ball cap)
+      for(let k = 0; k < 3; k++) box(1210 + k*10, 1216 + k*10, 630, 636, 74, 98 + k*6, '#2a2a2c', '#3a3a3c', '#1e1e20'); } });   // (three bottles of cologne)
+
+    /* ---- REESE'S BARBER CHAIR (at 710, 800, facing east, on its checker mat) -- the chrome base, its column, the back and headrest (west), the
+       north arm, the red leather seat, the south arm, the footrest last; his BACK BAR on the house's west wall (a 576..610, b 750..870: runs), its
+       mirror over it, the jar of blue disinfectant and the clippers its own piece; a BARBER POLE on its stand ---- */
+    items.push({ a: 745, b: 800, z: 0, solids: [solid(670, 745, 770, 830, 60, 'barber chair')], draw: () => {
+      plateCircle(710, 800, 1, 24, chrome, chromeD, 1.2); cyl(710, 800, 1, 4, 24, chromeD); cyl(710, 800, 4, 30, 8, chrome);
+      box(694, 728, 782, 818, 30, 36, '#2a2a2c', '#2a2a2c', '#1e1e20');
+      box(684, 694, 784, 816, 36, 100, '#c8342a', '#b02a22', '#8a2018'); box(686, 694, 790, 810, 100, 116, '#c8342a', '#b02a22', '#8a2018');   // (the back, the headrest)
+      box(694, 732, 778, 784, 36, 58, chrome, chrome, chromeD); box(694, 732, 776, 786, 58, 62, '#c8342a', '#b02a22', '#8a2018');             // (the north arm)
+      box(694, 730, 784, 816, 36, 46, '#d8463a', '#c83a2e', '#a02e24');                                                                    // (the seat)
+      box(694, 732, 816, 822, 36, 58, chrome, chrome, chromeD); box(694, 732, 814, 824, 58, 62, '#c8342a', '#b02a22', '#8a2018');             // (the south arm)
+      tube(728, 800, 30, 742, 800, 14, 1.6, chrome); box(734, 748, 788, 812, 12, 15, chrome, chrome, chromeD); for(let b = 792; b < 810; b += 4) T(734, 748, b, b + 1.5, 15.1, chromeD);   // (the footrest)
+    } });
+    runPiece(items, 576, 610, 750, 870, 176, (s0, s1) => [solid(576, 610, s0, s1, 80, 'back bar')], () => {
+      box(576, 610, 750, 870, 0, 76, mahL, mah, mahD);
+      for(const [b0, b1] of [[756, 806], [814, 864]]){ S(610.2, b0, b1, 8, 68, shade(mah, 1.08), mahD, 1); S(610.4, (b0 + b1)/2 - 1, (b0 + b1)/2 + 1, 36, 44, '#c8a040'); }
+      box(574, 612, 748, 872, 76, 80, '#e8e4dc', '#d8d4cc', '#c4c0b6');                                                                     // (a marble top)
+      box(578, 584, 762, 858, 80, 176, mahL, mah, mahD); S(584.2, 768, 852, 88, 170, '#c8d4dc', '#9aa6ae', 1); S(584.3, 770, 790, 140, 166, 'rgba(255,255,255,.35)');   // (the mirror)
+    }, { alongB: true, keyStart: true, pad: 3 });
+    items.push({ a: 612, b: 871, z: 0, draw: () => {
+      cyl(596, 770, 80, 104, 7, 'rgba(60,140,210,.75)'); plateCircle(596, 770, 104, 7.4, '#2a2a2c', null, 0);   // (the jar of blue disinfectant, its combs in it)
+      for(const [b, col] of [[796, '#2a2a2c'], [812, '#c8ccd0']]){ box(590, 600, b, b + 8, 80, 84, col, col, shade(col, .8)); tube(595, b + 8, 82, 600, b + 18, 81, 0.8, '#2a2a2c'); }   // (two clippers, their leads)
+      box(588, 604, 830, 846, 80, 92, '#f2eee4', '#e8e4dc', '#c8c4ba'); } });   // (a can of talc)
+    items.push({ a: 612, b: 900, z: 0, solids: [solid(586, 612, 888, 914, 120, 'barber pole')], draw: () => {
+      plateCircle(599, 901, 1, 12, chromeD, null, 0); cyl(599, 901, 1, 14, 4, chrome);
+      cyl(599, 901, 14, 22, 9, chrome);
+      for(let k = 0; k < 10; k++) cyl(599, 901, 22 + k*8, 30 + k*8, 7, ['#c8342a', '#f4f2ec', '#2a4aa0', '#f4f2ec'][k % 4]);
+      cyl(599, 901, 102, 108, 9, chrome); ball(599, 901, 114, 7, chrome, '#e8ecf0'); } });
+
+    /* ---- THE BOWLING-TROPHY SHELF (a 1130..1260, b 760..796, freestanding, its open face to the south: runs) -- the back, the far end, the
+       shelves and the trophies stood on them, the near (east) end; a bowling ball and its bag beside it ---- */
+    const TSA0 = 1130, TSA1 = 1260, TSB0 = 760, TSB1 = 796;
+    runPiece(items, TSA0, TSA1, TSB0, TSB1, 150, (s0, s1) => [solid(s0, s1, TSB0, TSB1, 150, 'trophy shelf')], () => {
+      box(TSA0, TSA1, TSB0, TSB0 + 4, 0, 150, oakL, oakD, oakD);
+      for(const [z, n] of [[4, 0], [52, 1], [100, 2], [146, -1]]){ box(TSA0, TSA1, TSB0 + 4, TSB1, z, z + 4, oakL, oak, oakD);
+        if(n < 0) continue;
+        for(let a = TSA0 + 16, k = 0; a < TSA1 - 10; a += 24, k++){ const h = 22 + ((k + n) % 3)*8, gold = (k + n) % 4 ? '#d8b040' : '#c8ccd0';
+          box(a - 6, a + 6, 772, 784, z + 4, z + 10, '#2a2420', '#3a3430', '#1e1a16'); cyl(a, 778, z + 10, z + h - 8, 2.2, gold);
+          box(a - 4, a + 4, 775, 781, z + h - 8, z + h, gold, gold, shade(gold, .8)); ball(a, 778, z + h + 3, 3, gold); } }
+      box(TSA1 - 4, TSA1, TSB0, TSB1, 0, 150, oakL, oak, oakD);
+    }, { pad: 3 });
+    items.push({ a: 1112, b: 784, z: 0, solids: [solid(1096, 1126, 770, 800, 26, 'bowling bag')], draw: () => {
+      box(1096, 1126, 772, 798, 0, 20, '#2a2a2c', '#3a3a3c', '#1e1e20'); F(1100, 1122, 8, 12, '#c8342a', null, 0, 798.2); tube(1104, 785, 20, 1118, 785, 20, 1.6, '#2a2a2c');
+      ball(1111, 785, 31, 10, '#2a4aa0', '#5a7ad0'); } });
+
+    /* ======== THE FRONT ROOM ======== */
+    /* ---- THE CONSOLE TV (a 660..820, b 1000..1040, its screen to the south) -- its legs, the cabinet, the grille, the screen, the knobs; the
+       rabbit ears its own piece on top ---- */
+    items.push({ a: 820, b: 1040, z: 0, solids: [solid(660, 820, 1000, 1040, 80, 'tv')], draw: () => {
+      for(const [a, b] of [[668, 1004], [812, 1004], [668, 1036], [812, 1036]]) box(a - 2, a + 2, b - 2, b + 2, 0, 12, mahD, mahD, shade(mahD, .8));
+      box(660, 820, 1000, 1040, 12, 80, mahL, mah, mahD);
+      F(668, 760, 20, 72, '#1a1c1e', '#3a3430', 1.6, 1040.2); F(674, 754, 26, 66, '#3a4a52', null, 0, 1040.4); F(680, 716, 50, 62, 'rgba(160,190,200,.35)', null, 0, 1040.5);   // (the screen, a sheen)
+      F(768, 812, 20, 72, '#c8b48a', mahD, 1, 1040.2); for(let z = 24; z < 70; z += 5) F(770, 810, z, z + 1, '#a89468', null, 0, 1040.3);   // (the grille)
+      for(const z of [30, 46]) cyl(790, 1040.6, z, z + 0.8, 3, '#d8c890');
+    } });
+    items.push({ a: 821, b: 1041, z: 0, draw: () => { cyl(740, 1020, 80, 86, 8, '#2a2a2c'); tube(740, 1020, 86, 712, 1010, 126, 0.7, chrome); tube(740, 1020, 86, 772, 1012, 124, 0.7, chrome); } });
+    /* ---- THE MISSION COFFEE TABLE (a 690..800, b 1110..1160): its legs, the slatted ends, the top; a newspaper and a remote its own piece ---- */
+    items.push({ a: 800, b: 1160, z: 0, solids: [solid(690, 800, 1110, 1160, 36, 'coffee table')], draw: () => {
+      for(const [a, b] of [[694, 1114], [796, 1114]]) box(a - 3, a + 3, b - 3, b + 3, 0, 32, oakL, oak, oakD);
+      for(const a of [694, 796]) for(let b = 1120; b < 1152; b += 8) box(a - 1, a + 1, b, b + 3, 8, 30, oak, oak, oakD);   // (the slatted ends)
+      for(const [a, b] of [[694, 1156], [796, 1156]]) box(a - 3, a + 3, b - 3, b + 3, 0, 32, oakL, oak, oakD);
+      box(688, 802, 1108, 1162, 32, 36, oakL, oak, oakD); } });
+    items.push({ a: 801, b: 1161, z: 0, draw: () => { box(710, 744, 1120, 1146, 36, 37.5, '#e8e4d8', '#d8d4c8', '#c8c4b8'); for(let b = 1124; b < 1144; b += 4) T(714, 740, b, b + 1, 37.6, '#9a968c');
+      box(760, 766, 1128, 1146, 36, 39, '#2a2a2c', '#3a3a3c', '#1e1e20'); cyl(784, 1124, 36, 44, 4, '#f4f2ec'); } });
+    /* ---- THE LEATHER SOFA (a 620..860, b 1240..1304, facing north, its back to the street: runs) -- its feet, the base, the west arm, the
+       seat cushions, the back on its near side, the east arm last ---- */
+    const SA0 = 620, SA1 = 860, SB0 = 1240, SB1 = 1304;
+    runPiece(items, SA0, SA1, SB0, SB1, 72, (s0, s1) => [solid(s0, s1, SB0, SB1, 40, 'sofa')], () => {
+      for(const [a, b] of [[SA0 + 6, SB0 + 4], [SA1 - 6, SB0 + 4], [SA0 + 6, SB1 - 4], [SA1 - 6, SB1 - 4]]) box(a - 3, a + 3, b - 3, b + 3, 0, 8, mahD, mahD, shade(mahD, .8));
+      box(SA0, SA1, SB0, SB1, 8, 26, leathL, leath, leathD);
+      box(SA0, SA0 + 20, SB0, SB1, 26, 52, leathL, leath, leathD);
+      for(let a = SA0 + 20, k = 0; k < 3; a += (SA1 - SA0 - 40)/3, k++){ box(a + 1, a + (SA1 - SA0 - 40)/3 - 1, SB0 + 2, SB1 - 18, 26, 38, leathL, leath, leathD); }
+      box(SA0 + 20, SA1 - 20, SB1 - 18, SB1, 26, 72, leathL, leath, leathD);
+      for(let a = SA0 + 26; a < SA1 - 26; a += 14) F(a, a + 1, 30, 68, leathD, null, 0, SB1 + 0.2);   // (its tufting lines)
+      box(SA1 - 20, SA1, SB0, SB1, 26, 52, leathL, leath, leathD);
+    }, { pad: 3 });
+    /* ---- REESE'S RECLINER (a 890..950, b 1160..1226, facing north): feet, the base, the west arm, the seat, the back on its near side, the
+       east arm, a lace doily on the back ---- */
+    items.push({ a: 950, b: 1226, z: 0, solids: [solid(890, 950, 1160, 1226, 44, 'recliner')], draw: () => {
+      box(892, 948, 1162, 1224, 0, 8, '#4a3a2a', '#4a3a2a', '#3a2a1e');
+      box(890, 950, 1160, 1226, 8, 28, '#8a6a4a', '#7a5a3c', '#5e442c');
+      box(890, 904, 1160, 1226, 28, 52, '#8a6a4a', '#7a5a3c', '#5e442c');
+      box(904, 936, 1164, 1206, 28, 40, '#9a7a56', '#8a6a4a', '#6a5034');
+      box(904, 936, 1204, 1226, 28, 90, '#8a6a4a', '#7a5a3c', '#5e442c'); F(910, 930, 78, 88, '#f4f0e4', '#d8d0bc', 0.8, 1226.2);
+      box(936, 950, 1160, 1226, 28, 52, '#8a6a4a', '#7a5a3c', '#5e442c'); tube(950.2, 1176, 40, 950.2, 1180, 32, 1.2, chromeD); } });
+    /* (a floor lamp with a Mission shade by the sofa's end) */
+    items.push({ a: 880, b: 1290, z: 0, solids: [solid(868, 892, 1278, 1302, 140, 'lamp')], draw: () => {
+      plateCircle(880, 1290, 1, 11, '#2a2420', null, 0); cyl(880, 1290, 1, 4, 11, '#3a3430'); tube(880, 1290, 4, 880, 1290, 120, 1.2, '#3a3430');
+      box(866, 894, 1276, 1304, 118, 140, '#d8b46a', '#c8a050', '#a8843c'); for(const a of [872, 880, 888]) F(a, a + 1, 118, 140, '#5a3a22', null, 0, 1304.2); } });
+    /* ---- A LOW MISSION BOOKCASE on the house's west wall (a 576..606, b 1000..1200, its spines to the east: runs along b) ---- */
+    runPiece(items, 576, 606, 1000, 1200, 64, (s0, s1) => [solid(576, 606, s0, s1, 64, 'bookcase')], () => {
+      box(576, 606, 1000, 1004, 0, 64, oakL, oak, oakD);
+      for(const z of [2, 32]){ box(576, 606, 1004, 1196, z, z + 3, oakL, oak, oakD);
+        for(let b = 1008, k = 0; b < 1192; b += 7, k++){ const h = 18 + (k*7) % 9, col = ['#6a2a2a', '#2a4a3a', '#2a3a5a', '#8a6a2a', '#4a3a2a'][k % 5]; box(580, 600, b, b + 6, z + 3, z + 3 + h, shade(col, 1.1), col, shade(col, 1.15)); } }
+      box(576, 606, 1004, 1196, 60, 64, oakL, oak, oakD);
+      box(576, 606, 1196, 1200, 0, 64, oakL, oak, oakD);
+    }, { alongB: true, keyStart: true, pad: 3 });
+    items.push({ a: 607, b: 1201, z: 0, draw: () => { for(const [b, h] of [[1030, 22], [1150, 18]]){ box(586, 598, b, b + 20, 64, 66, '#c8a040', '#b89030', '#9a7a28'); S(592, b + 1, b + 19, 66, 66 + h, '#c8a040', '#9a7a28', 0.8); S(592.2, b + 3, b + 17, 68, 64 + h, '#8a7a64'); }   // (two framed photos, their faces to the room)
+      cyl(591, 1090, 64, 76, 8, '#2a5a3a'); for(let k = 0; k < 6; k++){ const t = k*1.05; tube(591, 1090, 76, 591 + 14*Math.cos(t), 1090 + 14*Math.sin(t), 88 + (k % 2)*6, 1.4, '#4a8a4a'); } } });
+    /* ---- THE MORRIS CHAIR (a 1140..1200, b 1060..1120, facing south: its back first) and a side table; THE RADIATOR under the front window
+       (a 1130..1216, b D-30..D-14: its columns); THE FERN on its stand ---- */
+    items.push({ a: 1200, b: 1120, z: 0, solids: [solid(1140, 1200, 1060, 1120, 40, 'morris chair')], draw: () => {
+      for(const [a, b] of [[1144, 1064], [1196, 1064], [1144, 1116], [1196, 1116]]) box(a - 3, a + 3, b - 3, b + 3, 0, 26, oakL, oak, oakD);   // (its legs, under the arms)
+      box(1140, 1150, 1060, 1120, 26, 52, oakL, oak, oakD); for(let b = 1072; b < 1116; b += 10) S(1150.2, b, b + 4, 30, 48, oakD);   // (the west arm)
+      box(1150, 1190, 1060, 1070, 26, 96, '#7a5a3a', '#6a4a2e', '#5a3e24'); box(1150, 1190, 1070, 1078, 38, 90, '#3a5a3a', '#2f4f30', '#244024');   // (the back between the arms, its cushion)
+      box(1150, 1190, 1078, 1118, 26, 38, '#4a6a4a', '#3a5a3a', '#2f4f30');
+      box(1190, 1200, 1060, 1120, 26, 52, oakL, oak, oakD); for(let b = 1072; b < 1116; b += 10) S(1200.2, b, b + 4, 30, 48, oakD); } });
+    items.push({ a: 1250, b: 1110, z: 0, solids: [solid(1220, 1250, 1080, 1110, 56, 'side table')], draw: () => {
+      for(const [a, b] of [[1223, 1083], [1247, 1083], [1223, 1107], [1247, 1107]]) box(a - 2, a + 2, b - 2, b + 2, 0, 50, oakL, oak, oakD);
+      box(1220, 1250, 1080, 1110, 50, 54, oakL, oak, oakD); cyl(1235, 1095, 54, 60, 6, '#f4f2ec'); plateCircle(1235, 1095, 60, 6, '#4a3020', null, 0); } });
+    items.push({ a: 1130, b: D - 30, z: 0, solids: [solid(1130, 1216, D - 30, D - 14, 52, 'radiator')], draw: () => {   // (keyed at its far corner: it stands just behind the front wall)
+      for(const a of [1134, 1210]) box(a - 2, a + 2, D - 24, D - 20, 0, 4, '#a8a8a0', '#98988f', '#88887f');
+      for(let a = 1132; a < 1214; a += 7) box(a, a + 5, D - 30, D - 14, 4, 50, '#d8d8d0', '#c8c8c0', '#a8a8a0'); } });
+    items.push({ a: 1262, b: 1262, z: 0, solids: [solid(1244, 1276, 1244, 1276, 110, 'fern')], draw: () => {
+      for(const [a, b] of [[1250, 1250], [1270, 1250], [1250, 1270], [1270, 1270]]) tube(a, b, 0, 1260, 1260, 60, 1.4, '#3a3430');
+      box(1246, 1274, 1246, 1274, 60, 64, '#4a3a2a', '#3a2a1e', '#2a1e14'); cyl(1260, 1260, 64, 80, 11, '#b8643a');
+      for(let k = 0; k < 9; k++){ const t = k/9*Math.PI*2, la = 1260 + 28*Math.cos(t), lb = 1260 + 22*Math.sin(t);
+        poly([P(1260, 1260, 82), P((1260 + la)/2 + 4*Math.sin(t), (1260 + lb)/2, 104), P(la, lb, 74), P((1260 + la)/2 - 4*Math.sin(t), (1260 + lb)/2, 96)], k % 2 ? '#5a9a4a' : '#4a8a3e', '#3a6a2e', 0.6); } } });
+
+    /* ======== THE GARAGE, THE BOYS' GYM ======== */
+    /* (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit) */
+    houseWingItems(items, WG);
+    /* ---- their pickup nose in (the game's own, fx.car), clear of the door and the gym ---- */
+    items.push({ a: 300, b: 980, z: 0, solids: [solid(257, 343, 846, 1114, 140, 'car')], draw: () => {}, fx: { car: { kind: 'truck', a: 300, b: 980, fdir: 3, seed: 0x05f4 } } });
+    /* ---- THE RED TOOL CHEST on the back wall (a 40..140, b 362..394): its castors first, the cabinet's drawers, the top box ---- */
+    items.push({ a: 140, b: GB0 + 2, z: 0, solids: [solid(40, 140, GB0, GB0 + 34, 100, 'tool chest')], draw: () => {
+      for(const a of [46, 134]) cyl(a, GB0 + 30, 0, 6, 4, '#2a2a2c');
+      box(40, 140, GB0 + 2, GB0 + 34, 6, 62, '#d03a2e', '#c0342a', '#9a2a22'); for(let z = 12; z < 60; z += 9){ F(44, 136, z, z + 7, '#c83a2e', '#8a2018', 0.6, GB0 + 34.2); F(80, 100, z + 3, z + 4, chrome, null, 0, GB0 + 34.4); }
+      box(42, 138, GB0 + 2, GB0 + 30, 62, 96, '#d03a2e', '#c0342a', '#9a2a22'); for(let z = 68; z < 92; z += 8) F(46, 134, z, z + 6, '#c83a2e', '#8a2018', 0.6, GB0 + 30.2); } });
+    /* ---- THE BEER FRIDGE (a 360..410, b 364..404) and the stickers on it ---- */
+    items.push({ a: 410, b: GB0 + 4, z: 0, solids: [solid(360, 410, GB0 + 2, GB0 + 44, 84, 'beer fridge')], draw: () => {
+      box(360, 410, GB0 + 2, GB0 + 44, 0, 84, '#f2f0ea', '#e8e6e0', '#ccc9c0'); box(400, 404, GB0 + 44, GB0 + 47, 40, 70, chrome, chrome, chromeD);
+      for(const [a, z, col] of [[368, 60, '#2a4aa0'], [380, 30, '#c8342a'], [370, 18, '#e8c030']]) F(a, a + 14, z, z + 10, col, null, 0, GB0 + 44.2); } });
+    /* ---- THE BENCH PRESS (a 100..170, b 620..770): the rack's uprights at its north end, its feet; the bench along b (its legs, the pad); the bar
+       across the rack, its plates each a disc in the plane a ---- */
+    items.push({ a: 170, b: 700, z: 0, solids: [solid(96, 174, 616, 770, 112, 'bench press')], draw: () => {
+      for(const a of [100, 166]){ box(a - 4, a + 4, 618, 640, 0, 4, '#2a2a2c', '#2a2a2c', '#1e1e20'); box(a - 3, a + 3, 626, 632, 4, 108, '#3a3a3c', '#2a2a2c', '#1e1e20'); box(a + 3, a + 7, 626, 632, 92, 96, '#3a3a3c', '#2a2a2c', '#1e1e20'); }
+      for(const b of [648, 756]) box(124, 142, b - 3, b + 3, 0, 32, '#3a3a3c', '#2a2a2c', '#1e1e20');
+      box(122, 144, 640, 766, 32, 40, '#c8342a', '#b02a22', '#8a2018');
+      tube(66, 629, 100, 200, 629, 100, 1.4, chrome);
+      for(const a of [78, 84]) discA(a, 629, 100, 20, '#2a2a2c', '#1a1a1c');
+      for(const a of [182, 188]) discA(a, 629, 100, 20, '#2a2a2c', '#4a4a4c');
+      discA(188.2, 629, 100, 4, chromeD); } });
+    /* ---- THE DUMBBELL RACK on the west wall (a 4..44, b 880..1000: runs along b) -- its far end, the two tiers and the bells on them, the near end ---- */
+    runPiece(items, 4, 44, 880, 1000, 56, (s0, s1) => [solid(4, 44, s0, s1, 56, 'dumbbell rack')], () => {
+      box(4, 44, 880, 884, 0, 46, '#3a3a3c', '#2a2a2c', '#1e1e20');
+      for(const [z, a] of [[20, 14], [42, 30]]){ box(4, 44, 884, 996, z - 3, z, '#3a3a3c', '#2a2a2c', '#1e1e20');
+        for(let b = 892, k = 0; b < 990; b += 18, k++){ const r = 4 + (k % 3); box(a - r, a + r, b, b + 3, z, z + 2*r, '#2a2a2c', '#3a3a3c', '#4a4a4c'); box(a - 1.5, a + 1.5, b + 3, b + 9, z + r - 1.5, z + r + 1.5, chrome, chrome, chromeD); box(a - r, a + r, b + 9, b + 12, z, z + 2*r, '#2a2a2c', '#3a3a3c', '#4a4a4c'); } }
+      box(4, 44, 996, 1000, 0, 46, '#3a3a3c', '#2a2a2c', '#1e1e20');
+    }, { alongB: true, keyStart: true, pad: 3 });
+    /* ---- THE HEAVY BAG on its stand (at 110, 1200): the stand's post and its feet (west), the arm out east, the chain, the bag ---- */
+    items.push({ a: 130, b: 1214, z: 0, solids: [solid(60, 130, 1176, 1224, 170, 'heavy bag')], draw: () => {
+      box(60, 90, 1180, 1220, 0, 4, '#2a2a2c', '#2a2a2c', '#1e1e20'); box(70, 78, 1196, 1204, 4, 176, '#3a3a3c', '#2a2a2c', '#1e1e20');
+      box(70, 112, 1196, 1204, 168, 176, '#3a3a3c', '#2a2a2c', '#1e1e20');
+      tube(110, 1200, 168, 110, 1200, 146, 0.6, chromeD);
+      cyl(110, 1200, 40, 146, 15, '#c8342a', '#b02a22'); cyl(110, 1200, 40, 46, 15.2, '#2a2a2c'); cyl(110, 1200, 136, 140, 15.2, '#2a2a2c'); } });
+
+    /* ======== THE YARD (open to the sky: dirt and dead grass, Quinn's offset smoker, the horseshoe stakes, two webbed lawn chairs, tomato
+       cages; the pieces behind the garage keyed before its back wall, dk) ======== */
+    /* ---- THE OFFSET SMOKER (a 130..300, b 178..222): its legs, the barrel lying along a (its top and south half in strips, its east end), the
+       firebox on its east end, the stack on its west end, the wheel and the side shelf ---- */
+    items.push({ a: 300, b: 222, z: 0, dk: 300, solids: [solid(126, 304, 174, 226, 90, 'smoker')], draw: () => {
+      for(const [a, b] of [[140, 184], [240, 184]]) box(a - 2, a + 2, b - 2, b + 2, 0, 42, '#2a2a2c', '#2a2a2c', '#1e1e20');
+      box(142, 238, 186, 214, 14, 16, '#3a3a3c', '#2a2a2c', '#1e1e20');                                                       // (its log rack, between the legs)
+      for(let k = 0; k < 3; k++) box(150 + k*28, 174 + k*28, 188, 212, 16, 22, '#7a5a3a', '#6a4a2e', '#5a3e24');
+      for(const [a, b] of [[140, 216], [240, 216]]) box(a - 2, a + 2, b - 2, b + 2, 0, 42, '#2a2a2c', '#2a2a2c', '#1e1e20');
+      const R = 22, ZC = 64, B = 200, N = 12;
+      for(let i = 0; i < N; i++){ const t0 = -Math.PI/2 + 1.5*Math.PI*i/N, t1 = -Math.PI/2 + 1.5*Math.PI*(i + 1)/N;   // (the north flank over the top to the underside: far strips first)
+        poly([P(130, B + R*Math.sin(t0), ZC + R*Math.cos(t0)), P(240, B + R*Math.sin(t0), ZC + R*Math.cos(t0)), P(240, B + R*Math.sin(t1), ZC + R*Math.cos(t1)), P(130, B + R*Math.sin(t1), ZC + R*Math.cos(t1))], shade('#3a3a3c', 1.1 - i*0.05), '#1a1a1c', 0.6); }
+      { const q = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; q.push(P(240, B + R*Math.cos(t), ZC + R*Math.sin(t))); } poly(q, '#3a3a3c', '#1a1a1c', 0.8); }
+      tube(170, B + R + 1, ZC + 4, 210, B + R + 1, ZC + 4, 1.2, chrome);                                                    // (the lid's handle)
+      cyl(196, B, ZC + R - 2, ZC + R + 2, 5, '#c8ccd0'); plateCircle(196, B, ZC + R + 2.1, 3, '#f4f2ec', null, 0);           // (its thermometer)
+      box(240, 296, 180, 220, 40, 84, '#3a3a3c', '#2e2e30', '#262628'); F(252, 284, 46, 70, '#1e1e20', '#4a4a4c', 0.8, 220.2);
+      S(296.2, 188, 212, 50, 74, '#2a2a2c', '#4a4a4c', 0.8);
+      cyl(138, B, ZC + 14, 150, 6, '#2e2e30'); cyl(138, B, 150, 154, 7, '#3a3a3c');                                           // (the stack, on its west end)
+    } });
+    for(const [a0, b0] of [[60, 275], [350, 275]]) items.push({ a: a0 + 2, b: b0 + 2, z: 0, dk: 200 + a0/10, solids: [solid(a0 - 3, a0 + 3, b0 - 3, b0 + 3, 16, 'stake')], draw: () => { cyl(a0, b0, 0, 14, 1.4, '#6a6e74'); } });
+    /* (two webbed lawn chairs, facing south: the back's frame and webbing first, then the seat, the arms) */
+    const lawnChair = (a, b) => () => {
+      for(const da of [-16, 16]) tube(a + da, b - 14, 0, a + da, b - 18, 60, 1, chrome);
+      for(let z = 30; z < 60; z += 6) poly([P(a - 16, b - 15 - (z - 30)*0.12, z), P(a + 16, b - 15 - (z - 30)*0.12, z), P(a + 16, b - 15 - (z - 30)*0.12, z + 4), P(a - 16, b - 15 - (z - 30)*0.12, z + 4)], (z/6) % 2 ? '#3a8a4a' : '#f2eee4');
+      for(const da of [-16, 16]){ tube(a + da, b - 14, 28, a + da, b + 14, 28, 1, chrome); tube(a + da, b + 14, 0, a + da, b + 14, 40, 1, chrome); }
+      for(let k = 0; k < 5; k++) T(a - 16, a + 16, b - 12 + k*5.5, b - 9 + k*5.5, 28.5, k % 2 ? '#3a8a4a' : '#f2eee4');
+      for(const da of [-16, 16]) tube(a + da, b - 14, 40, a + da, b + 14, 40, 1.4, chrome); };
+    items.push({ a: 382, b: 124, z: 0, dk: 290, solids: [solid(344, 380, 92, 124, 60, 'lawn chair')], draw: lawnChair(362, 108) });
+    items.push({ a: 440, b: 154, z: 0, dk: 295, solids: [solid(402, 438, 122, 154, 60, 'lawn chair')], draw: lawnChair(420, 138) });
+    items.push({ a: 412, b: 160, z: 0, dk: 296, solids: [solid(394, 422, 150, 172, 40, 'cooler')], draw: () => { box(394, 422, 150, 172, 0, 22, '#f4f2ec', '#2a4aa0', '#22408a'); box(394, 422, 150, 172, 22, 26, '#f4f2ec', '#f4f2ec', '#d8d4cc'); } });
+    /* (tomato cages down the strip beside the garage, behind the hall: a wire cone of rings, the vines, the red fruit) */
+    for(const b of [400, 470, 540, 610]) items.push({ a: 512, b: b + 14, z: 0, solids: [solid(486, 514, b - 14, b + 14, 90, 'tomatoes')], draw: () => {
+      for(let k = 0; k < 9; k++){ const t = k*2.1, r = 10 + (k % 3)*2; poly([P(500, b, 0), P(500 + r*Math.cos(t), b + r*Math.sin(t), 40 + k*5), P(500 + (r - 4)*Math.cos(t + 0.6), b + (r - 4)*Math.sin(t + 0.6), 60 + k*3)], k % 2 ? '#4a8a3e' : '#3a7a34', '#2a5a26', 0.6); }
+      for(const z of [30, 60, 88]){ const q = []; for(let i = 0; i < 14; i++){ const t = i/14*Math.PI*2, r = 6 + z*0.08; q.push(P(500 + r*Math.cos(t), b + r*Math.sin(t), z)); } poly(q, null, '#9aa0a6', 0.8); }
+      for(const [da, db, z] of [[6, 8, 46], [-5, 9, 62], [8, -2, 74], [2, 10, 30]]) ball(500 + da, b + db, z, 3.4, '#c8342a'); } });
+
+    /* ---- THE FRONT DOOR (H3, doors D13): it stands open, swung in against the front wall's inside on its hinge (the doorway's west jamb), from
+       inside a half door cut to the front wall's height, its panels on the face the eye sees (east); from the street, through the doorway, the
+       leaf whole (WALKIN_THRU), hung at the wall's outer face ---- */
+    items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
+      const op = WALKIN_THRU && pl && pl.openings && pl.openings[0], LZ = op ? op.z[1] - 1 : LH, E = op ? WALKIN_WALL : 0;
+      box(DA0, DA0 + 4, D - 90 + E, D + E, 0, LZ, '#a03a3a', red, redD);
+      for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]) S(DA0 + 4.2, b0 + E, b1 + E, 10, LZ - 10, '#7a2828', redD, 1);
+      S(DA0 + 4.4, D - 86 + E, D - 84 + E, op ? LZ*0.48 : 30, op ? LZ*0.48 + 4 : 34, '#d8c28a'); } });
+
+    /* ---- THE WALLS (the kit's): the north wall sage over a dark oak plate rail with plates on it, a rack of cues, pennants, a mounted fish;
+       the west the garage's block with a dartboard; the south and east low, blue-grey clapboard and a white cap, as the Foursquare's own ---- */
+    const WR = { W, D, H, LH, door, low: [clap, clap, clapD], cap: ['#fbf9f2', trim, trimD], ftop: '#e4e0d4', frame: trim,
+      ...houseWingWR(WG, [DA0, DA1]),
+      /* (H4: the front wall's windows where they are outside -- the Foursquare's two ground-floor sashes, lab a 90..150 and 310..370, their sill
+         at 34 (x1.95) -- the glass a light tint, the room behind) */
+      winS: [[848, 926, 66, 'rgba(150,200,206,.42)'], [1134, 1212, 66, 'rgba(150,200,206,.42)']] };
+    WR.paintN = () => {
+      F(-30, W + 30, 0, H, sage, null, 0, 0);
+      F(-30, W + 30, 0, 10, oakD, null, 0, 0.4); F(-30, W + 30, H - 12, H, '#e8e4d4', null, 0, 0.4);
+      F(HW, W, 0, 96, '#c8b48a', null, 0, 0.3); for(let a = HW + 8; a < W; a += 12) F(a, a + 1, 10, 94, '#a8946a', null, 0, 0.35);   // (a beadboard wainscot)
+      F(HW, W, 94, 100, oakD, null, 0, 0.5); F(HW, W, 186, 190, oakD, null, 0, 0.5);                                                   // (the chair rail; the plate rail)
+      for(let a = HW + 40, k = 0; a < W - 30; a += 64, k++){ if(a > 1080 && a < 1260) continue; discB(a, 0.6, 204, 13, k % 2 ? '#f2eee4' : '#e8eef4', '#2a4a7a'); discB(a, 0.7, 204, 8, null, '#2a4a7a'); }
+      /* (the cue rack over the billiard table: its board, six cues, a triangle) */
+      F(730, 810, 110, 180, mahL, mahD, 1, 0.6); for(let k = 0; k < 6; k++){ const a = 740 + k*12; F(a, a + 2, 112, 178, '#d8b07a', null, 0, 0.7); F(a, a + 2, 112, 128, '#2a2420', null, 0, 0.75); }
+      poly([P(830, 0.7, 130), P(860, 0.7, 130), P(845, 0.7, 156)], null, mahD, 2);
+      /* (pennants over the beds: the home team's, red and navy; a mounted bass over Taylor's bed) */
+      for(const [a, col] of [[620, '#c8342a'], [680, '#2a3a6a'], [820, '#c8342a']]) poly([P(a, 0.7, 150), P(a + 50, 0.7, 140), P(a, 0.7, 130)], col, shade(col, .7), 0.8);
+      poly([P(1160, 0.7, 140), P(1200, 0.7, 148), P(1236, 0.7, 140), P(1250, 0.7, 152), P(1250, 0.7, 128), P(1236, 0.7, 140), P(1200, 0.7, 132)], '#6a7a4a', '#4a5a34', 1);
+      F(1150, 1260, 124, 126, mahL, null, 0, 0.6);
+      /* (a framed photo of Reese's barbershop over his bed) */
+      F(620, 700, 110, 166, '#4a3020', null, 0, 0.6); F(626, 694, 116, 160, '#d8d0bc', null, 0, 0.7); F(636, 684, 120, 140, '#8a7a64', null, 0, 0.8);
+    };
+    WR.paintW = () => {
+      S(0, -30, D + 30, 0, H, sage); S(0.5, GB0 - GW, D, 0, H, block); for(let z = 18; z < H; z += 18) S(0.55, GB0 - GW, D, z, z + 0.8, '#b8b2a0');   // (the garage's block wall)
+      /* (the dartboard in its cabinet, its doors open, the scores in chalk) */
+      S(0.7, 1036, 1104, 100, 168, '#4a3020', '#2a1e14', 1); S(0.75, 1010, 1036, 100, 168, '#1e2a20', '#4a3020', 1); S(0.75, 1104, 1130, 100, 168, '#1e2a20', '#4a3020', 1);
+      for(const [r, col] of [[28, '#1a1a1a'], [24, '#e8dcc0'], [20, '#c8342a'], [16, '#1a1a1a'], [12, '#e8dcc0'], [6, '#2a8a4a'], [3, '#c8342a']]){ const q = []; for(let i = 0; i < 20; i++){ const t = i/20*Math.PI*2; q.push(P(0.8, 1070 + r*Math.cos(t), 134 + r*Math.sin(t))); } poly(q, col); }
+      for(const b of [1016, 1110]) for(let k = 0; k < 5; k++) S(0.8, b, b + 10 + (k % 3)*3, 150 - k*10, 151 - k*10, '#e8e4dc');
+      /* (a weight-plate tree's worth of plates hung on pegs, a jump rope, a calendar) */
+      for(const [b, r] of [[700, 18], [744, 14], [780, 10]]){ const q = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; q.push(P(0.8, b + r*Math.cos(t), 150 + r*Math.sin(t))); } poly(q, '#2a2a2c', '#4a4a4c', 1); }
+      S(0.8, 1240, 1290, 120, 180, '#f4f2ec', '#c8c4ba', 1); S(0.85, 1244, 1286, 168, 178, '#c8342a');
+    };
+    walkinRoom(items, WR);
+    walkinStaffSolids(items, 'Osei Foursquare House Interior');
+    depthSort(items);
+  }
+},
 /* -- lib slot wih-ferris-taylor-4-2-2-1 -- */
 /* -- lib slot wih-ferris-taylor-4-2-0-0 -- */
 /* -- lib slot wih-ferris-taylor-4-2-0-1 -- */
