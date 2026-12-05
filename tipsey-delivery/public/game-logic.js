@@ -1228,7 +1228,10 @@ function isNightNow(){ return nightLevel() >= 0.5; }
    keeps only NIGHT_PARK.shut of its cars -- a stray one or two -- from its closing hour to its opening, day or night; open
    after dark it is `lot`'s share. The hours are its place card's (TP_PLACE_COPY), the mall's its own. Same roll, so a car
    that stays when shut stays at night too. */
-const NIGHT_PARK = { kerb: 0.5, lot: 0.25, garage: 0.3, hosp: 0.6, shut: 0.06, off: false,
+/* FEWER RIDERS AFTER DARK (Sir, same day: "now bikers and scooters need to be less"): `ride` is the share of the bike and
+   scooter riders still out at night -- the bike lanes' (ridersActive), the pavement's (who ride walk instead: their hz.ride reads
+   rideNightGone) and the shoppers' scooter trips (SCOOT_TRIP.scootP scaled). Each rider's own seed decides, the same every night. */
+const NIGHT_PARK = { kerb: 0.5, lot: 0.25, garage: 0.3, hosp: 0.6, shut: 0.06, ride: 0.3, off: false,
   shops: { pelican: 'Drugstore', dune: 'Home store', mall: [10, 21] } };
 function parkShopShut(kind){
   const H = NIGHT_PARK.shops[kind]; if(!H) return false;
@@ -1255,6 +1258,8 @@ function parkGone(kind, n){
   const share = shop && parkShopShut(kind) ? NIGHT_PARK.shut : !isNightNow() ? 1 : shop ? NIGHT_PARK.lot : (NIGHT_PARK[kind] != null ? NIGHT_PARK[kind] : 1);
   return share < 1 && garageHash(((n*7919) ^ 0x6e17a) >>> 0) >= share;
 }
+/* a bike or scooter rider not out tonight (NIGHT_PARK.ride), told from their own seed */
+function rideNightGone(seed){ return !NIGHT_PARK.off && isNightNow() && garageHash(((seed >>> 0) ^ 0x71de5) >>> 0) >= NIGHT_PARK.ride; }
 /* a kerb car gone home for the night (a derby day's cars never: that is the day's) */
 function kerbNightGone(c){ return !c.derby && c.nh != null && parkGone('kerb', c.nh); }
 /* a volume's solid that is a parked car gone home for the night */
@@ -58557,7 +58562,11 @@ function propSpawnState(type, hzObj, R, walkRange){
        from their own seed, not a fresh draw from R, so no other prop in the
        city moves. */
     const rr = (Math.imul(hzObj.peopleSeed ^ 0x51d3, 2654435761) >>> 0) / 4294967296;
-    if(rr < RIDER.share && hzObj.walkS0 !== undefined && hzObj.walkS1 - hzObj.walkS0 >= 800) hzObj.ride = true;
+    if(rr < RIDER.share && hzObj.walkS0 !== undefined && hzObj.walkS1 - hzObj.walkS0 >= 800){
+      /* (after dark most of them walk it instead: FEWER RIDERS AFTER DARK -- read live, so it turns with the night) */
+      const sd = hzObj.peopleSeed;
+      Object.defineProperty(hzObj, 'ride', { get: () => !rideNightGone(sd), set(){}, enumerable: true, configurable: true });
+    }
   }
   if(type === "cone"){
     const preKnocked = R() < 0.4;
@@ -186677,6 +186686,7 @@ class WorldScene extends Phaser.Scene {
         if(dx + dy > R) continue;
       }
       for(const rd of lp.riders){
+        if(rideNightGone(rd.seed)) continue;   // (not out tonight: FEWER RIDERS AFTER DARK)
         const at = trafficWorldAt(rd, t);
         if(Math.abs(at.wp.x - px) + Math.abs(at.wp.y - py) > R) continue;
         rd._at = at; out.push(rd);
@@ -187827,7 +187837,7 @@ class WorldScene extends Phaser.Scene {
     const BE = blockEdgesOf(blk), la = 130 + (i % 3)*45 + ev.la*40;
     const far = q => Math.hypot(q.x - d.x, q.y - d.y) > W.farR;
     const dur = pts => { let s = 0; for(let k = 0; k < pts.length; k++){ if(k) s += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y)/(pts[k].v || SH.walkV); s += pts[k].wait || 0; } return s; };
-    if(ev.m < SCOOT_TRIP.scootP){                      // by scooter
+    if(ev.m < SCOOT_TRIP.scootP*(isNightNow() && !NIGHT_PARK.off ? NIGHT_PARK.ride : 1)){   // by scooter (fewer after dark: FEWER RIDERS AFTER DARK)
       const rec = this.scootTrip(t0, d, who, out, { rnd: mulberry32(ev.srnd), t0, far, vkey });
       if(rec) return { members: [rec], seek: true, dur: dur(rec.pts), car: null };
     }
