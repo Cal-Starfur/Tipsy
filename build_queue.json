@@ -2555,6 +2555,1369 @@
 ],
 "status": "pending",
 "group": "Robot races"
+},
+{
+"id": "wih-maritime-4-0-2-0",
+"title": "Point Loma Keeper's Cottage (Maritime, site 4,0/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2460000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,0/2",
+"idx": 0,
+"lib": "Point Loma Keeper's Cottage",
+"hood": "Maritime",
+"x0": 2460000
+},
+{
+"id": "wih-maritime-4-0-0-0",
+"title": "Nantucket Cape (Maritime, site 4,0/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2480000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,0/0",
+"idx": 0,
+"lib": "Nantucket Cape",
+"hood": "Maritime",
+"x0": 2480000
+},
+{
+"id": "wih-maritime-4-0-0-1",
+"title": "Cranberry Saltbox (Maritime, site 4,0/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2500000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,0/0",
+"idx": 1,
+"lib": "Cranberry Saltbox",
+"hood": "Maritime",
+"x0": 2500000
+},
+{
+"id": "wih-maritime-5-0-2-0",
+"title": "Seabreeze Bungalow (Maritime, site 5,0/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2520000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,0/2",
+"idx": 0,
+"lib": "Seabreeze Bungalow",
+"hood": "Maritime",
+"x0": 2520000
+},
+{
+"id": "wih-maritime-5-0-2-1",
+"title": "Driftwood Craftsman (Maritime, site 5,0/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2540000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,0/2",
+"idx": 1,
+"lib": "Driftwood Craftsman",
+"hood": "Maritime",
+"x0": 2540000
+},
+{
+"id": "wih-maritime-5-0-0-0",
+"title": "Kauai Plantation Cottage (Maritime, site 5,0/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2560000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,0/0",
+"idx": 0,
+"lib": "Kauai Plantation Cottage",
+"hood": "Maritime",
+"x0": 2560000
+},
+{
+"id": "wih-maritime-5-0-0-1",
+"title": "Driftwood Craftsman (Maritime, site 5,0/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2580000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,0/0",
+"idx": 1,
+"lib": "Driftwood Craftsman",
+"hood": "Maritime",
+"x0": 2580000
+},
+{
+"id": "wih-maritime-6-0-2-0",
+"title": "Watch Hill Shingle Cottage (Maritime, site 6,0/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2600000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,0/2",
+"idx": 0,
+"lib": "Watch Hill Shingle Cottage",
+"hood": "Maritime",
+"x0": 2600000
+},
+{
+"id": "wih-maritime-6-0-0-0",
+"title": "Seabreeze Bungalow (Maritime, site 6,0/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2620000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,0/0",
+"idx": 0,
+"lib": "Seabreeze Bungalow",
+"hood": "Maritime",
+"x0": 2620000
+},
+{
+"id": "wih-maritime-6-0-0-1",
+"title": "Nantucket Cape (Maritime, site 6,0/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2640000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,0/0",
+"idx": 1,
+"lib": "Nantucket Cape",
+"hood": "Maritime",
+"x0": 2640000
+},
+{
+"id": "wih-maritime-7-0-2-0",
+"title": "Palm Springs Modern (Maritime, site 7,0/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2660000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,0/2",
+"idx": 0,
+"lib": "Palm Springs Modern",
+"hood": "Maritime",
+"x0": 2660000
+},
+{
+"id": "wih-maritime-7-0-0-0",
+"title": "Streamline Moderne (Maritime, site 7,0/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2680000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,0/0",
+"idx": 0,
+"lib": "Streamline Moderne",
+"hood": "Maritime",
+"x0": 2680000
+},
+{
+"id": "wih-maritime-7-0-0-1",
+"title": "Miami Deco Tower House (Maritime, site 7,0/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2700000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,0/0",
+"idx": 1,
+"lib": "Miami Deco Tower House",
+"hood": "Maritime",
+"x0": 2700000
+},
+{
+"id": "wih-maritime-2-1-2-0",
+"title": "Pelican Stilt House (Maritime, site 2,1/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2720000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,1/2",
+"idx": 0,
+"lib": "Pelican Stilt House",
+"hood": "Maritime",
+"x0": 2720000
+},
+{
+"id": "wih-maritime-2-1-2-1",
+"title": "Flats Lifeguard Lookout (Maritime, site 2,1/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2740000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,1/2",
+"idx": 1,
+"lib": "Flats Lifeguard Lookout",
+"hood": "Maritime",
+"x0": 2740000
+},
+{
+"id": "wih-maritime-2-1-0-0",
+"title": "Coastline Modern (Maritime, site 2,1/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2760000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,1/0",
+"idx": 0,
+"lib": "Coastline Modern",
+"hood": "Maritime",
+"x0": 2760000
+},
+{
+"id": "wih-maritime-2-1-0-1",
+"title": "Cranberry Saltbox (Maritime, site 2,1/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2780000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,1/0",
+"idx": 1,
+"lib": "Cranberry Saltbox",
+"hood": "Maritime",
+"x0": 2780000
+},
+{
+"id": "wih-maritime-0-1-2-0",
+"title": "Seabreeze Bungalow (Maritime, site 0,1/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2800000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "0,1/2",
+"idx": 0,
+"lib": "Seabreeze Bungalow",
+"hood": "Maritime",
+"x0": 2800000
+},
+{
+"id": "wih-maritime-0-1-2-1",
+"title": "Nantucket Cape (Maritime, site 0,1/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2820000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "0,1/2",
+"idx": 1,
+"lib": "Nantucket Cape",
+"hood": "Maritime",
+"x0": 2820000
+},
+{
+"id": "wih-maritime-0-1-0-0",
+"title": "Watch Hill Shingle Cottage (Maritime, site 0,1/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2840000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "0,1/0",
+"idx": 0,
+"lib": "Watch Hill Shingle Cottage",
+"hood": "Maritime",
+"x0": 2840000
+},
+{
+"id": "wih-ferris-taylor-4-2-2-0",
+"title": "Elmhurst Foursquare (Ferris Taylor, site 4,2/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2860000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,2/2",
+"idx": 0,
+"lib": "Elmhurst Foursquare",
+"hood": "Ferris Taylor",
+"x0": 2860000
+},
+{
+"id": "wih-ferris-taylor-4-2-2-1",
+"title": "Gambrel Dutch Colonial (Ferris Taylor, site 4,2/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2880000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,2/2",
+"idx": 1,
+"lib": "Gambrel Dutch Colonial",
+"hood": "Ferris Taylor",
+"x0": 2880000
+},
+{
+"id": "wih-ferris-taylor-4-2-0-0",
+"title": "Gingerbread Victorian (Ferris Taylor, site 4,2/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2900000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,2/0",
+"idx": 0,
+"lib": "Gingerbread Victorian",
+"hood": "Ferris Taylor",
+"x0": 2900000
+},
+{
+"id": "wih-ferris-taylor-4-2-0-1",
+"title": "Wickham Gothic Cottage (Ferris Taylor, site 4,2/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2920000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,2/0",
+"idx": 1,
+"lib": "Wickham Gothic Cottage",
+"hood": "Ferris Taylor",
+"x0": 2920000
+},
+{
+"id": "wih-ferris-taylor-6-2-2-0",
+"title": "Beacon Hill Georgian (Ferris Taylor, site 6,2/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2940000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,2/2",
+"idx": 0,
+"lib": "Beacon Hill Georgian",
+"hood": "Ferris Taylor",
+"x0": 2940000
+},
+{
+"id": "wih-ferris-taylor-6-2-0-0",
+"title": "Hollyhock Storybook (Ferris Taylor, site 6,2/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2960000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,2/0",
+"idx": 0,
+"lib": "Hollyhock Storybook",
+"hood": "Ferris Taylor",
+"x0": 2960000
+},
+{
+"id": "wih-ferris-taylor-6-2-0-1",
+"title": "Elmhurst Foursquare (Ferris Taylor, site 6,2/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2980000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,2/0",
+"idx": 1,
+"lib": "Elmhurst Foursquare",
+"hood": "Ferris Taylor",
+"x0": 2980000
+},
+{
+"id": "wih-ferris-taylor-7-2-2-0",
+"title": "Rosewood Queen Anne (Ferris Taylor, site 7,2/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3000000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,2/2",
+"idx": 0,
+"lib": "Rosewood Queen Anne",
+"hood": "Ferris Taylor",
+"x0": 3000000
+},
+{
+"id": "wih-ferris-taylor-7-2-2-1",
+"title": "Gingerbread Victorian (Ferris Taylor, site 7,2/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3020000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,2/2",
+"idx": 1,
+"lib": "Gingerbread Victorian",
+"hood": "Ferris Taylor",
+"x0": 3020000
+},
+{
+"id": "wih-ferris-taylor-7-2-0-0",
+"title": "Oakpark Prairie (Ferris Taylor, site 7,2/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3040000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,2/0",
+"idx": 0,
+"lib": "Oakpark Prairie",
+"hood": "Ferris Taylor",
+"x0": 3040000
+},
+{
+"id": "wih-ferris-taylor-4-3-2-0",
+"title": "Pasadena Airplane Bungalow (Ferris Taylor, site 4,3/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3060000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,3/2",
+"idx": 0,
+"lib": "Pasadena Airplane Bungalow",
+"hood": "Ferris Taylor",
+"x0": 3060000
+},
+{
+"id": "wih-ferris-taylor-4-3-0-0",
+"title": "Marigny Creole Cottage (Ferris Taylor, site 4,3/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3080000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,3/0",
+"idx": 0,
+"lib": "Marigny Creole Cottage",
+"hood": "Ferris Taylor",
+"x0": 3080000
+},
+{
+"id": "wih-ferris-taylor-4-3-0-1",
+"title": "Bywater Shotgun (Ferris Taylor, site 4,3/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3100000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,3/0",
+"idx": 1,
+"lib": "Bywater Shotgun",
+"hood": "Ferris Taylor",
+"x0": 3100000
+},
+{
+"id": "wih-ferris-taylor-5-3-2-0",
+"title": "Magnolia Greek Revival (Ferris Taylor, site 5,3/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3120000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,3/2",
+"idx": 0,
+"lib": "Magnolia Greek Revival",
+"hood": "Ferris Taylor",
+"x0": 3120000
+},
+{
+"id": "wih-ferris-taylor-5-3-0-0",
+"title": "Gambrel Dutch Colonial (Ferris Taylor, site 5,3/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3140000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,3/0",
+"idx": 0,
+"lib": "Gambrel Dutch Colonial",
+"hood": "Ferris Taylor",
+"x0": 3140000
+},
+{
+"id": "wih-ferris-taylor-5-3-0-1",
+"title": "Rosewood Queen Anne (Ferris Taylor, site 5,3/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3160000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,3/0",
+"idx": 1,
+"lib": "Rosewood Queen Anne",
+"hood": "Ferris Taylor",
+"x0": 3160000
+},
+{
+"id": "wih-ferris-taylor-6-3-2-0",
+"title": "Wickham Gothic Cottage (Ferris Taylor, site 6,3/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3180000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,3/2",
+"idx": 0,
+"lib": "Wickham Gothic Cottage",
+"hood": "Ferris Taylor",
+"x0": 3180000
+},
+{
+"id": "wih-ferris-taylor-6-3-2-1",
+"title": "Hollyhock Storybook (Ferris Taylor, site 6,3/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3200000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,3/2",
+"idx": 1,
+"lib": "Hollyhock Storybook",
+"hood": "Ferris Taylor",
+"x0": 3200000
+},
+{
+"id": "wih-ferris-taylor-6-3-0-0",
+"title": "Harvest Farmhouse (Ferris Taylor, site 6,3/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3220000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,3/0",
+"idx": 0,
+"lib": "Harvest Farmhouse",
+"hood": "Ferris Taylor",
+"x0": 3220000
+},
+{
+"id": "wih-ferris-taylor-7-3-2-0",
+"title": "Lafayette Second Empire (Ferris Taylor, site 7,3/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3240000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,3/2",
+"idx": 0,
+"lib": "Lafayette Second Empire",
+"hood": "Ferris Taylor",
+"x0": 3240000
+},
+{
+"id": "wih-ferris-taylor-7-3-0-0",
+"title": "Elmhurst Foursquare (Ferris Taylor, site 7,3/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3260000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,3/0",
+"idx": 0,
+"lib": "Elmhurst Foursquare",
+"hood": "Ferris Taylor",
+"x0": 3260000
+},
+{
+"id": "wih-ferris-taylor-7-3-0-1",
+"title": "Gingerbread Victorian (Ferris Taylor, site 7,3/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3280000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,3/0",
+"idx": 1,
+"lib": "Gingerbread Victorian",
+"hood": "Ferris Taylor",
+"x0": 3280000
+},
+{
+"id": "wih-ferris-taylor-4-4-2-0",
+"title": "Oakpark Prairie (Ferris Taylor, site 4,4/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3300000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,4/2",
+"idx": 0,
+"lib": "Oakpark Prairie",
+"hood": "Ferris Taylor",
+"x0": 3300000
+},
+{
+"id": "wih-ferris-taylor-4-4-0-0",
+"title": "Bywater Shotgun (Ferris Taylor, site 4,4/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3320000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,4/0",
+"idx": 0,
+"lib": "Bywater Shotgun",
+"hood": "Ferris Taylor",
+"x0": 3320000
+},
+{
+"id": "wih-ferris-taylor-4-4-0-1",
+"title": "Marigny Creole Cottage (Ferris Taylor, site 4,4/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3340000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,4/0",
+"idx": 1,
+"lib": "Marigny Creole Cottage",
+"hood": "Ferris Taylor",
+"x0": 3340000
+},
+{
+"id": "wih-ferris-taylor-8-4-2-0",
+"title": "Heron Tudor (Ferris Taylor, site 8,4/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3360000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "8,4/2",
+"idx": 0,
+"lib": "Heron Tudor",
+"hood": "Ferris Taylor",
+"x0": 3360000
+},
+{
+"id": "wih-ferris-taylor-8-4-0-0",
+"title": "Gambrel Dutch Colonial (Ferris Taylor, site 8,4/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3380000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "8,4/0",
+"idx": 0,
+"lib": "Gambrel Dutch Colonial",
+"hood": "Ferris Taylor",
+"x0": 3380000
+},
+{
+"id": "wih-ferris-taylor-8-4-0-1",
+"title": "Hollyhock Storybook (Ferris Taylor, site 8,4/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3400000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "8,4/0",
+"idx": 1,
+"lib": "Hollyhock Storybook",
+"hood": "Ferris Taylor",
+"x0": 3400000
+},
+{
+"id": "wih-lanai-row-1-5-2-0",
+"title": "Ubud Bali Villa (Lanai Row, site 1,5/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3420000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "1,5/2",
+"idx": 0,
+"lib": "Ubud Bali Villa",
+"hood": "Lanai Row",
+"x0": 3420000
+},
+{
+"id": "wih-lanai-row-1-5-0-0",
+"title": "Bridgetown Chattel House (Lanai Row, site 1,5/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3440000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "1,5/0",
+"idx": 0,
+"lib": "Bridgetown Chattel House",
+"hood": "Lanai Row",
+"x0": 3440000
+},
+{
+"id": "wih-lanai-row-1-5-0-1",
+"title": "Sandpiper A-Frame (Lanai Row, site 1,5/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3460000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "1,5/0",
+"idx": 1,
+"lib": "Sandpiper A-Frame",
+"hood": "Lanai Row",
+"x0": 3460000
+},
+{
+"id": "wih-lanai-row-2-5-2-0",
+"title": "Kauai Plantation Cottage (Lanai Row, site 2,5/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3480000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,5/2",
+"idx": 0,
+"lib": "Kauai Plantation Cottage",
+"hood": "Lanai Row",
+"x0": 3480000
+},
+{
+"id": "wih-lanai-row-2-5-2-1",
+"title": "Lanai Tiki Bungalow (Lanai Row, site 2,5/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3500000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,5/2",
+"idx": 1,
+"lib": "Lanai Tiki Bungalow",
+"hood": "Lanai Row",
+"x0": 3500000
+},
+{
+"id": "wih-lanai-row-2-5-0-0",
+"title": "Sandpiper A-Frame (Lanai Row, site 2,5/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3520000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,5/0",
+"idx": 0,
+"lib": "Sandpiper A-Frame",
+"hood": "Lanai Row",
+"x0": 3520000
+},
+{
+"id": "wih-lanai-row-2-5-0-1",
+"title": "Bridgetown Chattel House (Lanai Row, site 2,5/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3540000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,5/0",
+"idx": 1,
+"lib": "Bridgetown Chattel House",
+"hood": "Lanai Row",
+"x0": 3540000
+},
+{
+"id": "wih-las-palmas-4-6-2-0",
+"title": "Monterey Colonial (Las Palmas, site 4,6/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3560000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,6/2",
+"idx": 0,
+"lib": "Monterey Colonial",
+"hood": "Las Palmas",
+"x0": 3560000
+},
+{
+"id": "wih-las-palmas-4-6-0-0",
+"title": "Oaxaca Casa de Colores (Las Palmas, site 4,6/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3580000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,6/0",
+"idx": 0,
+"lib": "Oaxaca Casa de Colores",
+"hood": "Las Palmas",
+"x0": 3580000
+},
+{
+"id": "wih-las-palmas-4-6-0-1",
+"title": "Oia Cycladic House (Las Palmas, site 4,6/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3600000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,6/0",
+"idx": 1,
+"lib": "Oia Cycladic House",
+"hood": "Las Palmas",
+"x0": 3600000
+},
+{
+"id": "wih-las-palmas-2-7-2-0",
+"title": "Mesa Adobe (Las Palmas, site 2,7/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3620000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,7/2",
+"idx": 0,
+"lib": "Mesa Adobe",
+"hood": "Las Palmas",
+"x0": 3620000
+},
+{
+"id": "wih-las-palmas-2-7-2-1",
+"title": "Oaxaca Casa de Colores (Las Palmas, site 2,7/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3640000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,7/2",
+"idx": 1,
+"lib": "Oaxaca Casa de Colores",
+"hood": "Las Palmas",
+"x0": 3640000
+},
+{
+"id": "wih-las-palmas-2-7-0-0",
+"title": "Taos Earthship (Las Palmas, site 2,7/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3660000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,7/0",
+"idx": 0,
+"lib": "Taos Earthship",
+"hood": "Las Palmas",
+"x0": 3660000
+},
+{
+"id": "wih-las-palmas-2-7-0-1",
+"title": "Mesa Adobe (Las Palmas, site 2,7/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3680000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "2,7/0",
+"idx": 1,
+"lib": "Mesa Adobe",
+"hood": "Las Palmas",
+"x0": 3680000
+},
+{
+"id": "wih-las-palmas-3-7-2-0",
+"title": "Oia Cycladic House (Las Palmas, site 3,7/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3700000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "3,7/2",
+"idx": 0,
+"lib": "Oia Cycladic House",
+"hood": "Las Palmas",
+"x0": 3700000
+},
+{
+"id": "wih-las-palmas-3-7-2-1",
+"title": "Mesa Adobe (Las Palmas, site 3,7/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3720000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "3,7/2",
+"idx": 1,
+"lib": "Mesa Adobe",
+"hood": "Las Palmas",
+"x0": 3720000
+},
+{
+"id": "wih-las-palmas-3-7-0-0",
+"title": "Monterey Colonial (Las Palmas, site 3,7/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3740000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "3,7/0",
+"idx": 0,
+"lib": "Monterey Colonial",
+"hood": "Las Palmas",
+"x0": 3740000
+},
+{
+"id": "wih-las-palmas-4-8-2-0",
+"title": "Oia Cycladic House (Las Palmas, site 4,8/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3760000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,8/2",
+"idx": 0,
+"lib": "Oia Cycladic House",
+"hood": "Las Palmas",
+"x0": 3760000
+},
+{
+"id": "wih-las-palmas-4-8-2-1",
+"title": "Oaxaca Casa de Colores (Las Palmas, site 4,8/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3780000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,8/2",
+"idx": 1,
+"lib": "Oaxaca Casa de Colores",
+"hood": "Las Palmas",
+"x0": 3780000
+},
+{
+"id": "wih-las-palmas-4-8-0-0",
+"title": "Taos Earthship (Las Palmas, site 4,8/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3800000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,8/0",
+"idx": 0,
+"lib": "Taos Earthship",
+"hood": "Las Palmas",
+"x0": 3800000
+},
+{
+"id": "wih-las-palmas-4-8-0-1",
+"title": "Mesa Adobe (Las Palmas, site 4,8/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3820000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "4,8/0",
+"idx": 1,
+"lib": "Mesa Adobe",
+"hood": "Las Palmas",
+"x0": 3820000
+},
+{
+"id": "wih-sunset-terrace-6-6-2-0",
+"title": "Sunset Ranch (Sunset Terrace, site 6,6/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3840000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,6/2",
+"idx": 0,
+"lib": "Sunset Ranch",
+"hood": "Sunset Terrace",
+"x0": 3840000
+},
+{
+"id": "wih-sunset-terrace-6-6-0-0",
+"title": "Starlite Googie (Sunset Terrace, site 6,6/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3860000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,6/0",
+"idx": 0,
+"lib": "Starlite Googie",
+"hood": "Sunset Terrace",
+"x0": 3860000
+},
+{
+"id": "wih-sunset-terrace-6-6-0-1",
+"title": "Glass Pavilion (Sunset Terrace, site 6,6/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3880000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,6/0",
+"idx": 1,
+"lib": "Glass Pavilion",
+"hood": "Sunset Terrace",
+"x0": 3880000
+},
+{
+"id": "wih-sunset-terrace-5-7-2-0",
+"title": "Maple Split-Level (Sunset Terrace, site 5,7/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3900000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,7/2",
+"idx": 0,
+"lib": "Maple Split-Level",
+"hood": "Sunset Terrace",
+"x0": 3900000
+},
+{
+"id": "wih-sunset-terrace-5-7-0-0",
+"title": "Butterfly Modern (Sunset Terrace, site 5,7/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3920000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,7/0",
+"idx": 0,
+"lib": "Butterfly Modern",
+"hood": "Sunset Terrace",
+"x0": 3920000
+},
+{
+"id": "wih-sunset-terrace-5-7-0-1",
+"title": "Dockside Container House (Sunset Terrace, site 5,7/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 3940000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "5,7/0",
+"idx": 1,
+"lib": "Dockside Container House",
+"hood": "Sunset Terrace",
+"x0": 3940000
+},
+{
+"id": "wih-sunset-terrace-6-7-2-0",
+"title": "Palm Springs Modern (Sunset Terrace, site 6,7/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3960000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,7/2",
+"idx": 0,
+"lib": "Palm Springs Modern",
+"hood": "Sunset Terrace",
+"x0": 3960000
+},
+{
+"id": "wih-sunset-terrace-6-7-0-0",
+"title": "Glass Pavilion (Sunset Terrace, site 6,7/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 3980000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,7/0",
+"idx": 0,
+"lib": "Glass Pavilion",
+"hood": "Sunset Terrace",
+"x0": 3980000
+},
+{
+"id": "wih-sunset-terrace-6-7-0-1",
+"title": "Streamline Moderne (Sunset Terrace, site 6,7/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 4000000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,7/0",
+"idx": 1,
+"lib": "Streamline Moderne",
+"hood": "Sunset Terrace",
+"x0": 4000000
+},
+{
+"id": "wih-sunset-terrace-7-7-2-1",
+"title": "Glass Pavilion (Sunset Terrace, site 7,7/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 4020000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,7/2",
+"idx": 1,
+"lib": "Glass Pavilion",
+"hood": "Sunset Terrace",
+"x0": 4020000
+},
+{
+"id": "wih-sunset-terrace-7-7-0-0",
+"title": "Starlite Googie (Sunset Terrace, site 7,7/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 4040000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,7/0",
+"idx": 0,
+"lib": "Starlite Googie",
+"hood": "Sunset Terrace",
+"x0": 4040000
+},
+{
+"id": "wih-sunset-terrace-7-7-0-1",
+"title": "Solstice Eco House (Sunset Terrace, site 7,7/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 4060000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,7/0",
+"idx": 1,
+"lib": "Solstice Eco House",
+"hood": "Sunset Terrace",
+"x0": 4060000
+},
+{
+"id": "wih-sunset-terrace-8-7-2-0",
+"title": "Sunset Ranch (Sunset Terrace, site 8,7/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 4080000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "8,7/2",
+"idx": 0,
+"lib": "Sunset Ranch",
+"hood": "Sunset Terrace",
+"x0": 4080000
+},
+{
+"id": "wih-sunset-terrace-8-7-0-0",
+"title": "Dockside Container House (Sunset Terrace, site 8,7/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 4100000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "8,7/0",
+"idx": 0,
+"lib": "Dockside Container House",
+"hood": "Sunset Terrace",
+"x0": 4100000
+},
+{
+"id": "wih-sunset-terrace-8-7-0-1",
+"title": "Butterfly Modern (Sunset Terrace, site 8,7/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 4120000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "8,7/0",
+"idx": 1,
+"lib": "Butterfly Modern",
+"hood": "Sunset Terrace",
+"x0": 4120000
+},
+{
+"id": "wih-sunset-terrace-6-8-2-0",
+"title": "Maple Split-Level (Sunset Terrace, site 6,8/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 4140000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,8/2",
+"idx": 0,
+"lib": "Maple Split-Level",
+"hood": "Sunset Terrace",
+"x0": 4140000
+},
+{
+"id": "wih-sunset-terrace-6-8-0-0",
+"title": "Solstice Eco House (Sunset Terrace, site 6,8/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 4160000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,8/0",
+"idx": 0,
+"lib": "Solstice Eco House",
+"hood": "Sunset Terrace",
+"x0": 4160000
+},
+{
+"id": "wih-sunset-terrace-6-8-0-1",
+"title": "Starlite Googie (Sunset Terrace, site 6,8/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 4180000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "6,8/0",
+"idx": 1,
+"lib": "Starlite Googie",
+"hood": "Sunset Terrace",
+"x0": 4180000
+},
+{
+"id": "wih-sunset-terrace-7-8-2-0",
+"title": "Starlite Googie (Sunset Terrace, site 7,8/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 4200000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,8/2",
+"idx": 0,
+"lib": "Starlite Googie",
+"hood": "Sunset Terrace",
+"x0": 4200000
+},
+{
+"id": "wih-sunset-terrace-7-8-2-1",
+"title": "Glass Pavilion (Sunset Terrace, site 7,8/2, house #1 in its row): a walk-in by the house recipe, its room on the square x0 4220000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,8/2",
+"idx": 1,
+"lib": "Glass Pavilion",
+"hood": "Sunset Terrace",
+"x0": 4220000
+},
+{
+"id": "wih-sunset-terrace-7-8-0-0",
+"title": "Dockside Container House (Sunset Terrace, site 7,8/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 4240000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,8/0",
+"idx": 0,
+"lib": "Dockside Container House",
+"hood": "Sunset Terrace",
+"x0": 4240000
+},
+{
+"id": "wih-sunset-terrace-7-8-0-1",
+"title": "Streamline Moderne (Sunset Terrace, site 7,8/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 4260000, y0 400000",
+"spec": "Sir, 2026-12-05: \"take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them\"",
+"deps": [
+"wih-maritime-4-0-2-0"
+],
+"status": "pending",
+"group": "House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)",
+"site": "7,8/0",
+"idx": 1,
+"lib": "Streamline Moderne",
+"hood": "Sunset Terrace",
+"x0": 4260000
 }
 ],
 "meta": {
