@@ -196544,21 +196544,30 @@ function fsBalesReset(){ for(const b of fsBales()){ b.ox = b.oy = b.rot = b.vx =
 /* RACE-DAY TAPE (Sir, 2026-12-03: "Yes" -- the course taped off for the Scramble): short charcoal stakes along both berm crests with a
    tape between them, Atlas's orange and charcoal in bands, gapped where another trail joins. Up while the race is shown. Each span
    between two stakes is its own piece, keyed at its middle, through the building cache (fixed: what and where) */
-const SCR_TAPE = { every: 4, out: 144, h0: 13, h1: 19, post: 24, band: 36, cols: [0xe8742a, 0x2b2e33], postCol: 0x2b2e33 };
+const SCR_TAPE = { gap: 110, out: 144, h0: 13, h1: 19, post: 24, band: 36, cols: [0xe8742a, 0x2b2e33], postCol: 0x2b2e33 };
 let _fsTape = null;
 function fsTape(){
   if(_fsTape) return _fsTape;
+  /* (Sir, 2026-12-05: "this corner looks bad it should follow the berm"): the stakes stood off the race line's own normal, which at a
+     bend is not the trail's -- the tape cut the berm's curve with long chords and wandered off its crest up the climbs. Each stake now
+     stands ON the crest: the trail sample nearest the race line, out along that sample's own normal to the crest, every T.gap along it */
   const P = fsPlan(), ss = P.ss, T = SCR_TAPE, spans = [];
   for(const sd of [-1, 1]){
     let prev = null;
-    for(let i = 0; i < ss.length; i += T.every){
+    for(let i = 0; i < ss.length; i++){
       const q = ss[i];
       let post = null;
       if(q.s > P.st.s + 150 && q.s < P.fin.s - 150 && q.y < -1650){
-        const x = q.x + q.nx*T.out*sd, y = q.y + q.ny*T.out*sd, N = fhNearest(x, y);
-        if(N && (N.side > 0 ? N.q.bL : N.q.bR)) post = { x, y, z: sierraZ(x, y) };
-      }
-      if(post && prev && Math.hypot(post.x - prev.x, post.y - prev.y) < 260) spans.push({ a: prev, b: post, id: spans.length, mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2 });
+        const N = fhNearest(q.x, q.y);
+        if(N){ const m = N.q, sm = (q.nx*m.nx + q.ny*m.ny) >= 0 ? sd : -sd;
+          const x = m.x + m.nx*T.out*sm, y = m.y + m.ny*T.out*sm;
+          if(sm > 0 ? m.bL : m.bR) post = { x, y, z: sierraZ(x, y) };
+          else { const N2 = fhNearest(x, y); if(N2 && N2.d > FH_TRAIL.hw - 4) post = { x, y, z: fhBedZ(x, y) }; } } }   // (no berm on this side -- two trails run side by side up a riser: the tape still runs its edge, gapped only where it would cross another lane)
+      if(!post){ prev = null; continue; }
+      if(prev){ const d = Math.hypot(post.x - prev.x, post.y - prev.y);
+        if(d < T.gap) continue;                                                   // (not yet a stake's spacing along)
+        const mx = (prev.x + post.x)/2, my = (prev.y + post.y)/2, Nm = fhNearest(mx, my);
+        if(d < T.gap*2.2 && Math.abs(post.z - prev.z) < 0.3*d && Nm && Nm.d > FH_TRAIL.hw - 10) spans.push({ a: prev, b: post, id: spans.length, mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2 }); }
       prev = post;
     }
   }
