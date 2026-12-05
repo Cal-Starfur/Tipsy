@@ -223726,12 +223726,12 @@ function fsTape(){
           const x = m.x + m.nx*T.out*sm, y = m.y + m.ny*T.out*sm;
           if(sm > 0 ? m.bL : m.bR) post = { x, y, z: sierraZ(x, y) };
           else { const N2 = fhNearest(x, y); if(N2 && N2.d > FH_TRAIL.hw - 4) post = { x, y, z: fhBedZ(x, y) }; } } }   // (no berm on this side -- two trails run side by side up a riser: the tape still runs its edge, gapped only where it would cross another lane)
-      if(post && typeof CPL_PLAN !== "undefined"){ const R = CPL_PLAN.PATH; if(post.x > R.x0 && post.x < R.x1 && post.y > R.y0 - 20 && post.y < R.y1 + 20) post = null; }   // (a break over the letters' path)
       if(!post){ prev = null; continue; }
       if(prev){ const d = Math.hypot(post.x - prev.x, post.y - prev.y);
         if(d < T.gap) continue;                                                   // (not yet a stake's spacing along)
         const mx = (prev.x + post.x)/2, my = (prev.y + post.y)/2, Nm = fhNearest(mx, my);
-        if(d < T.gap*2.2 && Math.abs(post.z - prev.z) < 0.3*d && Nm && Nm.d > FH_TRAIL.hw - 10) spans.push({ a: prev, b: post, id: spans.length, mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2 }); }
+        if(d < T.gap*2.2 && Math.abs(sierraZ(mx, my) - (post.z + prev.z)/2) < 45 && Nm && Nm.d > FH_TRAIL.hw - 10) spans.push({   // (off a ledge: the ground under its middle far from its ends' -- a climb's rise along it is fine, Sir 2026-12-05: "we still want the tape to go across")
+          a: prev, b: post, id: spans.length, mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2 }); }
       prev = post;
     }
   }
