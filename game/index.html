@@ -4084,7 +4084,7 @@ const HAIR_M = ['crop', 'part', 'quiff', 'buzz', 'curls'], HAIR_W = ['long', 'bo
 const SHOES_M = ['sneaker', 'dress', 'boot', 'sandal', 'sneaker'], SHOES_W = ['sneaker', 'flat', 'heel', 'boot', 'sandal'];
 const SHOES_K = ['sneaker', 'sandal', 'sneaker', 'boot', 'sneaker'];   // (a child's: no heels)
 const SHOES_SHOP = ['hightop', 'runner', 'slipon'];
-const PEOPLE_SHOP_SHOE = { sneaker: 'low', hightop: 'high', runner: 'runner', slipon: 'slip', chelsea: 'boot', sandal: 'sandal' };   // (the person drawer's shoe kinds drawn by the shoe shop's own drawer, ssShoeDraw -- the same shapes as on its shelves)   // (the shoe shop's, on their own roll: Sandpiper Shoes' SS_PARTS, in the person drawer's own build)
+const PEOPLE_SHOP_SHOE = { sneaker: 'low', hightop: 'high', runner: 'runner', slipon: 'slip', chelsea: 'boot', boot: 'boot', sandal: 'sandal' };   // (boot: every boot -- a uniform's shoeKind, a pair's own kind, the tables' -- in the new shape; Sir, 2026-12-05: "stop using these style and use the new ones", the old built boot only far off, the LOD)   // (the person drawer's shoe kinds drawn by the shoe shop's own drawer, ssShoeDraw -- the same shapes as on its shelves)   // (the shoe shop's, on their own roll: Sandpiper Shoes' SS_PARTS, in the person drawer's own build)
 const PLASTER = { c: 0xf4f2ec, dk: 0xd2cec4 };   // (a leg in plaster: aid.cast, HOSP_FOLK)
 const PEOPLE_SHOE  = [{c:0x1c1c1c,dk:0x121212},{c:0x5c4530,dk:0x483623},{c:0xf2f0e8,dk:0xc4c2ba}];
 
@@ -193549,18 +193549,18 @@ class WorldScene extends Phaser.Scene {
          collar's mouth (the shin comes up out of it) and whichever end of the shoe is behind the shin -- the heel's faces facing the eye, the toe's
          with his back to it; after it (mode 2) the other end and the sides, which wrap the shin's foot. Far off (the LOD), the plain build */
       const shopK = PEOPLE_SHOP_SHOE[K];
-      if(shopK && !far && !this._pLod){
+      if(shopK && !far && (!this._pLod || (this._pLod === 1 && shopK === 'boot'))){   // (boots in the new shape at view 2's fused level too -- Sir, 2026-12-05: the old built boot showed there)
         const HW = legW*1.12, zs = shoeH*1.05/12;
         /* COLOURWAYS (Sir, 2026-11-24: "make sure we get multiple color ways available for all the styles"), on their own roll (P20: the look's
            hash, its own salt -- nothing else about anyone changes): the upper the person's own or one of the shop's brights (a chelsea's, one of
            its leathers; a sandal's straps, any of the shop's colours); the sole white, gum, black or cream; an accent that stands off the upper */
         const cr = mulberry32((hairHash ^ 0x5c0105) >>> 0), r1 = cr(), r2 = cr(), r3 = cr(), r4 = cr(), PAL = SS_SHOE;
-        const up = K === 'chelsea' ? (r1 < 0.35 ? S.c : SS_BOOTC[Math.floor(r2*SS_BOOTC.length)]) : K === 'sandal' ? (r1 < 0.3 ? S.c : PAL[Math.floor(r2*PAL.length)])
+        const up = K === 'boot' ? S.c : K === 'chelsea' ? (r1 < 0.35 ? S.c : SS_BOOTC[Math.floor(r2*SS_BOOTC.length)]) : K === 'sandal' ? (r1 < 0.3 ? S.c : PAL[Math.floor(r2*PAL.length)])
                  : (r1 < 0.45 ? S.c : PAL[Math.floor(r2*PAL.length)]);
-        const sole = r3 < 0.55 ? 0xf2f0ec : r3 < 0.72 ? 0xb8875a : r3 < 0.88 ? 0x2a2a2e : 0xe8dcc0, acI = Math.floor(r4*PAL.length);
+        const sole = K === 'boot' ? (r3 < 0.6 ? 0x2a2a2e : 0x4a3424) : r3 < 0.55 ? 0xf2f0ec : r3 < 0.72 ? 0xb8875a : r3 < 0.88 ? 0x2a2a2e : 0xe8dcc0, acI = Math.floor(r4*PAL.length);
         const ac = PAL[acI] === up ? PAL[(acI + 3) % PAL.length] : PAL[acI];
-        const C = { up, sl: sole, dk: K === 'chelsea' || K === 'sandal' ? 0x2a2826 : 0x2a2a2e, mid: sole === 0x2a2a2e ? 0xf2f0ec : sole, gum: 0xb8875a, cork: 0xc9a877,
-                    ac: K === 'chelsea' ? _pdk(up, 0.6) : K === 'runner' && r4 < 0.3 ? pShirt.c : ac, skin: pSkin.c };
+        const C = { up, sl: sole, dk: K === 'chelsea' || K === 'boot' || K === 'sandal' ? 0x2a2826 : 0x2a2a2e, mid: sole === 0x2a2a2e ? 0xf2f0ec : sole, gum: 0xb8875a, cork: 0xc9a877,
+                    ac: K === 'chelsea' || K === 'boot' ? _pdk(up, 0.6) : K === 'runner' && r4 < 0.3 ? pShirt.c : ac, skin: pSkin.c };
         /* (u along the shoe as b, in two stretches: the heel to the collar's front wraps the shin -- the collar as wide as the leg going into it --
            and the forefoot runs on from there to the toe; the shop's own profile, its opening fitted to the leg) */
         const top = SS_PARTS[shopK].find(q => q[0] === 'top'), cf = top ? top[2] : -2.6, tz = top ? top[3] : shopK === 'sandal' ? 6.8 : 12, Rb = legD*1.08, FF = legD*1.1;
