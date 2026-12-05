@@ -64436,6 +64436,11 @@ const LIB = (function(){
      only up to the floor he stands on (Marina General from inside, HOSP_IN:
      LIB.setCut). Null: whole, as always. */
   let CUT = null;
+  /* ITEM_CLIP -- [a0, a1, b0, b1, z1] in the entry's frame: drawItem clips the piece to that box's outline on screen (its floor rect up
+     to z1), the next piece let go of it. A displacing walk-in's room seen from the street through its door, one body rect a piece
+     (walkinThrough): its far walls run the room's whole length and stood their full height out past the building, on its lot -- Okafor
+     Moderne's west wall, a white wall along the lot next door (2026-12-05). Null: whole, as always. */
+  let ITEM_CLIP = null;
   /* SEEN THROUGH (the walk-in kit, docs/kits/walkin.md W11): an entry marked `see` is a walk-in's shell, its room
      drawn live under it (walkinThrough). HOLE(pts) -- screen points from P() -- takes everything painted so far in that
      outline out of the piece's cached image (bcPaint: the commands up to here drawn, the outline erased, the rest
@@ -142614,9 +142619,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       if(!ctx) ctx = makeCtx2Phaser();
       this._enter(shop, G, k, flank, edge);
       ctx.__bind(g);
-      try { if(item.zfit) zFit(item.zfit[0], item.zfit[1], () => item.draw()); else item.draw(); } finally { SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; }
+      if(ITEM_CLIP){ const [a0, a1, b0, b1, z1] = ITEM_CLIP, q = [];
+        for(const a of [a0, a1]) for(const b of [b0, b1]) for(const z of [0, z1]){ const p = P(a, b, z); q.push({ x: p.x, y: p.y }); }
+        ctx.__clipTo(convexHull(q)); }
+      try { if(item.zfit) zFit(item.zfit[0], item.zfit[1], () => item.draw()); else item.draw(); } finally { SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; if(ITEM_CLIP) ctx.__clipTo(null); }
       return true;
     },
+    /* (the clip drawItem lays round each piece: ITEM_CLIP; null lets go) */
+    setItemClip(c){ ITEM_CLIP = c || null; },
     /* clip: [a0, a1, b0, b1] in the entry's frame -- only the ground inside it (a walk-in's floor seen from the
        street, inside its walls: its apron out past them is the street's own paving, walkinThrough) */
     ground(name, g, G, k, flank, edge, clip){
@@ -161962,7 +161972,14 @@ class WorldScene extends Phaser.Scene {
     const _rz = v.rise || 0, _bcs = pk.displace ? walkinBodyClips(pk, X0 + _rz, Y0 + _rz) : null;   // (the body where the building stands: a room up on a shelf is drawn -rise from it)
     if(!shut) this.queueFramePieces(tmp, pk.name, X0, Y0, 1, "pkx|" + pk.name, -1e9, it => { const a = it.a || 0, b = it.b; return a < W - 5 && b < D - 5 && vis(a, b, 170, 440) && (!_bcs || _bcs.some(_bc => a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20)); }, 0);   // (-40: a far wall standing on the body's own back line, keyed at its outer face -30 -- the estate's hall, seen through its door)
     if(!shut) tmp.shift();                                                        // (its ground, apron and all: in its place, the floor inside its walls)
-    for(const e of tmp){ const f = e.fn; e.fn = (g, tt) => { const s0 = WALKIN_THRU; WALKIN_THRU = true; try { return f(g, tt); } finally { WALKIN_THRU = s0; } }; }   // (seen from the street: WALKIN_THRU)
+    /* (EACH PIECE CLIPPED TO THE BODY RECT IT STANDS IN, as the floor is -- its box up to the room's height, out over the far walls' 30 where the
+       rect meets the room's own edge: a far wall runs the room's whole length, and keyed inside the body it stood its full length out past the
+       building, on the lot -- Okafor Moderne's west wall from the street, 2026-12-05. LIB's ITEM_CLIP) */
+    const _clipOf = it => { if(!_bcs || !it) return null; const a = it.a || 0, b = it.b;
+      const c = _bcs.find(_bc => a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20); if(!c) return null;
+      return [c[0] < 1 ? c[0] - 31 : c[0], c[1] + 1, c[2] < 1 ? c[2] - 31 : c[2], c[3] + 1, (pk.h || 300) + 40]; };
+    for(const e of tmp){ const f = e.fn, ic = _clipOf(e._it); e.fn = (g, tt) => { const s0 = WALKIN_THRU; WALKIN_THRU = true; if(ic) LIB.setItemClip(ic);
+      try { return f(g, tt); } finally { WALKIN_THRU = s0; if(ic) LIB.setItemClip(null); } }; }   // (seen from the street: WALKIN_THRU)
     const R = walkinLifeTick(this, pk), now = this.time.now;
     /* (IN ITS DOORWAY, WITH THE DOOR -- Sir, 2026-11-18: "the door kit is drawing over the people coming and going from the shop": seen through
        the hole they were drawn under the shop's image, and its live leaf, swung in beside them, over them. Whoever of the room is in the
