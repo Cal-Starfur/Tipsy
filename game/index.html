@@ -32778,6 +32778,14 @@ function walkinStep(R, s, dt, now, bot){
   turnTo(face + walkinSway(s, now));
   if(now >= m.until && !m.trip) walkinNext(R, s, m, now, bot);
 }
+/* an idle pose held still, for an image of them (drawWalkinPerson, STILL PEOPLE): what moves of itself let go (the glance, the weight
+   from foot to foot) and every number to the nearest tenth, so the key only changes when the pose does; what is in their hands kept */
+function walkinHeldPose(P){
+  const o = {};
+  const r = v => typeof v === 'number' ? Math.round(v*10)/10 : Array.isArray(v) ? v.map(r) : v;
+  for(const k in P){ if(k === 'headTurn' || k === 'legs') continue; const v = P[k]; if(typeof v === 'function') return null; o[k] = v && typeof v === 'object' && !Array.isArray(v) ? v : r(v); }
+  return o;
+}
 /* a slow sway of the body about where they face (a few degrees: alive, not fidgeting) */
 function walkinSway(s, now){ return 0.07*Math.sin(now/3300 + (s.seed & 255)); }
 /* THE IDLE POSE of one standing (drawn, never stored): the head glancing (now and then, eased), the weight on one leg
@@ -170255,6 +170263,19 @@ class WorldScene extends Phaser.Scene {
      busy hands at a post that is work (the engraver's pose) */
   /* (W16: walking, the legs from the distance walked, d.gait; standing, their idle pose -- walkinIdlePose) */
   drawWalkinPerson(g, d, t, s){
+    /* STILL PEOPLE, CACHED (Sir, 2026-12-04: "cache the staff when they're standing still"): seen from the street (he in no room), one
+       standing is an image (stillPerson) in their pose held -- its glance, sway and weight shift let go, its hands to the nearest tenth --
+       so it is painted again only when they change what they are doing; in their room, or within reach of him, drawn live as ever */
+    if(!d.moving && !this._inside && this._inWorldFlush && !this._wpHeld){
+      const P = d.pose ? walkinHeldPose(d.pose) : null, th = Math.round(d.th*5)/5;   // (heading to a fifth of a radian: turning to talk repaints it a few times, not every frame)
+      let pk = "";
+      try { pk = P ? JSON.stringify(P) : ""; } catch(e){ pk = null; }               // (something in their hands that is not plain data: live)
+      if(pk !== null && pk.length < 600 && (P || !d.pose)){
+      const key = "wkp|" + s.room + "|" + (s.id != null ? s.id : s.seed) + "|" + Math.round(d.x) + "," + Math.round(d.y) + "," + Math.round((d.z || 0)) + "|" + th + "|" + pk + "|" + (this._seenThrough ? 1 : 0);
+      const dd = Object.assign({}, d, { th, pose: P });
+      return this.stillPerson(g, key, d.x, d.y, !!this._seenThrough, gg => { this._wpHeld = true; try { this.drawWalkinPerson(gg, dd, t, s); } finally { this._wpHeld = false; } });
+    }
+    }
     const L = walkinStaffLook(s), thW = d.th - Math.PI/2, rp0 = this._roomPerson; this._roomPerson = !!(this._inside && s.room === this._inside.name);   // (only the room he is in: another room's people -- the bank's, walking to work behind the tea house -- are the street's)
     /* (pose.wear: something worn for now over their look's uniform -- a pair of frames tried on at Marina Optical, worn home) */
     const wr = d.pose && d.pose.wear, U = wr ? (s._wearU && s._wearU.w === wr && s._wearU.u === L.uniform ? s._wearU.U : (s._wearU = { w: wr, u: L.uniform, U: Object.assign({}, L.uniform || null, wr) }).U) : L.uniform || null;
@@ -189353,6 +189374,7 @@ class WorldScene extends Phaser.Scene {
       for(const p of list){ const m = shopperAt(p, t);
         if((m && !m.hidden && on(m.x, m.y)) || (p.door && on(p.door.x, p.door.y))) this._crowdOn++; }
     }
+    if(this._crowdOn >= W.screenCap) return false;       // (the screen full: nobody let in, wherever their door -- they walked on from a street away)
     if(!d || !on(d.x, d.y)) return true;                 // (its door off the screen: not where the screen's crowd is)
     if(this._crowdOn + n > W.screenCap) return false;
     this._crowdOn += n;
