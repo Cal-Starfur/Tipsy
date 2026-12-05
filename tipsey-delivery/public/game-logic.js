@@ -181272,15 +181272,23 @@ class WorldScene extends Phaser.Scene {
              Split at post spacing so each span sorts on its own midpoint.
              That is finer than the lamp spacing, so nothing standing on
              the deck can fall between two chunks and sort wrongly. */
+          /* THE THROAT (Sir, 2026-12-05: "the railing at the mouth of the pier needs to follow the mouth opening"): each rail runs
+             the run and then turns out along the throat's side to the boardwalk (pierHalfAt), one path round its corner -- the chunk
+             holding the corner carries it as its middle point (a corner is one piece) */
+          const xT = A.pierX1 - WG_COAST.FLARE_LEN*BLOCK;
           for(const s of [-1, 1]){
             const y = A.pierY + s*A.pierHalf;
             const span = RH_D.railPost;
-            const n = Math.max(1, Math.ceil((A.pierX1 - meetX) / span));
+            const path = [{ x: meetX, y }, { x: xT, y }, { x: A.pierX1, y: A.pierY + s*pierHalfAt(_sh, A.pierX1) }];
+            const L1 = xT - meetX, L2 = Math.hypot(path[2].x - xT, path[2].y - y), L = L1 + L2;
+            const at = d => d <= L1 ? { x: meetX + d, y } : { x: xT + (path[2].x - xT)*(d - L1)/L2, y: y + (path[2].y - y)*(d - L1)/L2 };
+            const n = Math.max(1, Math.ceil(L / span));
             for(let k = 0; k < n; k++){
-              const xa = A.pierX1 + (meetX - A.pierX1) * (k / n);
-              const xb = A.pierX1 + (meetX - A.pierX1) * ((k + 1) / n);
-              Q((xa + xb)/2 + y, (g) => this.bcDraw(g, "pier|rail|" + Math.round(xa) + "," + y, xa, y, gg =>
-                drawPierRail(this, gg, Wr, { x:xa, y }, { x:xb, y }, {})));
+              const d0 = L*k/n, d1 = L*(k + 1)/n, a = at(d0), b = at(d1);
+              const pts = d0 < L1 && d1 > L1 ? [a, { x: xT, y }, b] : [a, b];
+              const m = at((d0 + d1)/2);
+              Q(m.x + m.y, (g) => this.bcDraw(g, "pier|rail|" + Math.round(a.x) + "," + Math.round(a.y), a.x, a.y, gg =>
+                drawRailPath(this, gg, Wr, pts, {})));
             }
           }
           if(R > 0) Q(A.cx + A.cy + 1, (g) => this.bcDraw(g, "pier|arc", A.cx, A.cy, gg => deckRailArc(this, gg, Wr, A, {})));
@@ -228812,7 +228820,15 @@ function classifyShore(sh, x, y){
     const perp  = rx*-uy + ry*ux;
     if(along >= 0 && along <= L && Math.abs(perp) <= r.half) return r.kind;
   }
+  if(sh.pierX1 != null && x <= sh.pierX1 && Math.abs(y - sh.pierY) <= pierHalfAt(sh, x)) return "pier";   // (the throat: pierHalfAt)
   return null;
+}
+/* THE PIER'S HALF-WIDTH AT x (Sir, 2026-12-05: "the railing at the mouth of the pier needs to follow the mouth opening"): the run's
+   half, widening over the throat (drawWorld's trapezoid, FLARE_LEN long) to FLARE_HALF where it meets the boardwalk. The rails,
+   the classifier (so the sand keeps off it, beachBlocks) and the end lamps all read it */
+function pierHalfAt(sh, x){
+  const B = BLOCK, PW2 = sh.PIER_W/2, FL = WG_COAST.FLARE_LEN*B, FH = WG_COAST.FLARE_HALF*B, x0 = sh.pierX1 - FL;
+  return x <= x0 ? PW2 : PW2 + (FH - PW2)*Math.min(1, (x - x0)/FL);
 }
 
 /* ---------- the ROUNDHOUSE AQUARIUM ----------
@@ -229423,7 +229439,7 @@ function pierFurnitureOf(sh){
   const R = ring.rOuter * 0.97;
   const meetX = R > 0 ? ring.cx + Math.sqrt(Math.max(0, R*R - pierHalf*pierHalf))
                       : sh.pierX0;
-  const px0 = sh.pierX0 + ring.rOuter, px1 = sh.pierX1;
+  const px0 = sh.pierX0 + ring.rOuter, px1 = sh.pierX1 - WG_COAST.FLARE_LEN*BLOCK;   // (to where the throat starts: its rails turn out there)
   const nLamp = Math.max(1, Math.floor((px1 - px0) / RH_D.lampSpacing));
   const lampAt = k => px0 + (px1 - px0) * (k / nLamp);
 
@@ -229432,6 +229448,8 @@ function pierFurnitureOf(sh){
     const x = lampAt(k);
     for(const s of [-1, 1]) lamps.push({ x, y: sh.pierY + s*(pierHalf - 40), s });
   }
+  /* and a pair at the mouth, at the throat rails' ends on the boardwalk's edge */
+  for(const s of [-1, 1]) lamps.push({ x: sh.pierX1 - 40, y: sh.pierY + s*(pierHalfAt(sh, sh.pierX1 - 40) - 44), s });
   const every = Math.max(1, Math.round(RH_D.benchEvery));
   for(let k = 0; k + 1 <= nLamp; k += every){
     const x = (lampAt(k) + lampAt(k+1)) / 2;
