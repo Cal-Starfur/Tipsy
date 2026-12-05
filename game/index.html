@@ -33342,10 +33342,13 @@ function walkinDayStep(scene, R, now, fresh){
   const D = R.day || (R.day = { locked: !open, open, closing: !open });
   const plan = walkinStreetPlan(scene, R), ins = scene._inside === pk, away = s => !!(s.away && s.away());
   const inRoom = s => !s._gone && s._m && walkinBeyond(R, s._m.a, s._m.b) <= 0;
-  if(fresh || !plan){
+  /* (A ROOM WITH NO WAY TO THE STREET -- no pk.street, a home: nobody of it comes or goes, so it is put where the hour puts it once, and again
+     only when its hours turn, and its people live on in it. It was put there EVERY frame: walkinLifeInit set each of them back at their
+     first post before they took a step, and every house walk-in's people stood frozen -- the Tweakers', Romero's, Varga's...) */
+  if(fresh || (!plan && D.noWay !== open)){
     /* WHERE THE HOUR PUTS IT (nobody saw it get there): open, everyone at their post and its visitors for the hour about
        the exhibits; shut, the door locked and nobody in */
-    D.locked = !open; D.open = open; D.closing = !open;
+    D.locked = !open; D.open = open; D.closing = !open; D.noWay = plan ? undefined : open;
     for(const s of vis) if(s._shop || s._ph){ s._shop = null; s._ph = null; s._shopLook = null; s._L = null; }   // (whoever it had of the street's is let go: updateShoppers, phTick)
     for(const s of staff){ s._day = open ? 'in' : 'out'; s._gone = !open && !away(s); s._wait = false; s._m = null; if(open || away(s)) walkinLifeInit(R, s, now); }
     let want = open ? walkinVisitorsWant(pk, vis.length) : 0;
@@ -33355,6 +33358,7 @@ function walkinDayStep(scene, R, now, fresh){
     for(const s of vis) if(!s._gone && s.with) walkinLifeInit(R, s, now);
     return;
   }
+  if(!plan) return;                                                              // (no way to the street: they only live in it)
   if(open !== D.open){
     D.open = open;
     if(!open){ D.closing = true; if(ins && typeof tpToast === 'function') tpToast(walkinPlaceName(pk) + " is closing. Time to head out."); }
@@ -47461,8 +47465,8 @@ const REY_PLAN = walkinDefine({ name: REY_IN.name, from: 'Reyes House', x0: REY_
   body: [[24, 436, -516, -80], [-165, -10, -300, -70]],                     // (the bungalow, and its garage)
   door: { a: REY_IN.DOOR, b: -80, half: 46 }, H: REY_IN.H, LH: REY_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[REY_IN.DOOR - 35.4, -80], [REY_IN.DOOR + 35.4, -80]], z: [0, 94] }],
-  /* (its way to and from the street, THE ROOM'S DAY: down the front path to the pavement, and along it round either corner. Without it the
-     room has no street plan and walkinDayStep starts its day again every frame -- its people stood frozen at their first posts) */
+  /* (its way to and from the street, THE ROOM'S DAY: down the front path to the pavement, and along it round either corner. Not needed for its
+     people to move -- a room with no street lives on in it since walkinDayStep's fix -- but a way out if its day ever sends one off) */
   street: { to: [0, 160], routes: [[[470, 160], [470, -3600]], [[-1300, 160], [-1300, -3600]]] } });
 /* (it hides the bungalow and its garage; it displaces what it covers -- the Driftwood Craftsman beside it and its garage (the Vargas' house if
    theirs is a walk-in too), the north row's Kauai Plantation Cottage and Driftwood Craftsman and their garages -- W31; one knock-down and Blair

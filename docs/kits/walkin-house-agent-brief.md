@@ -52,6 +52,7 @@ house only adds a line to, so agents working side by side never touch the same c
   TV, homework, a hobby in the garage), maybe a pet from the library; no visitors unless a kid's friend fits. Every resident `name`d
   (WALKIN_NAMES). One knock-down and one of them sees him out (`ban`, `banBy`, `banSay`, one short line).
 - Its interior's LIB entry ('<X> House Interior': head, desc) under its lib slot, and a line in docs/kits/library.md.
+- No `street` needed on a house's pocket for its people to move: a room with no way to the street is put where the hour puts it once (and again only when its hours turn), then lives (walkinDayStep; it used to re-seat everyone at their first post every frame, so every house's residents stood frozen).
 
 ## 4. Checks (all must pass; recipe H12 + shop recipe 8 + CLAUDE.md)
 Headless boot, no page errors; `node tools/review/w37.js "<X> House Interior"` exits 0; `node tools/review/w37.js --every --gate`
