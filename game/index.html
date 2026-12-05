@@ -184557,8 +184557,8 @@ class WorldScene extends Phaser.Scene {
           try { this.drawWheel({ x: 0, y: 0, z: Z0 }, -1, Gs, false); }
           finally { this.P = P0; this.R = R0; this.depth = D0; this.wheelPhase = wp; } };
         if(frontSeen){
-          if(part === 'mid'){ run(-nearSide, rb); cross(); spare(); run(nearSide, rb); }
-          else { hoop(); for(const sb of [-nearSide, nearSide]) pipe([xm, sb*ym, zR], at(sb, rb), TW, RB); } }
+          if(part === 'mid'){ run(-nearSide, rb); cross(); run(nearSide, rb); }
+          else { hoop(); for(const sb of [-nearSide, nearSide]) pipe([xm, sb*ym, zR], at(sb, rb), TW, RB); spare(); } }   // (the spare after the cab: it rides at the roof's height and over its back edge -- Sir, 2026-12-05: the cab cut into it)
         else if(part === 'near'){ run(-nearSide); cross(); hoop(); spare(); run(nearSide); } }
       const lbLowBack = !!TR.lbLow && !frontSeen;
       if(lbLowBack && part === 'mid') lightBar.call(this);
