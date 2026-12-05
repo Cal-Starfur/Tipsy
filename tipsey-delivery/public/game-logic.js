@@ -182764,33 +182764,40 @@ class WorldScene extends Phaser.Scene {
          cab roof's back corner down to his tail's corner, a cross tube between them just behind the cab, and the spare stood up in the bed
          against it, its face to the rear -- his own tyre (drawWheel with his gear, turned a quarter: its axle along him, not across). Behind
          the cab from the front ('mid', under it), in front of it from the back ('near', over it); the far tube, the spare, the near tube */
-      if(TR.spare && ((part === 'mid' && frontSeen) || (part === 'near' && !frontSeen))){
-        /* THE CAGE (a second pass -- Sir, 2026-12-04: "another pass on the roll bars and make them orange"): a main hoop standing just behind
-           the cab (two posts up off the deck to the roof's height, a tube across their tops), a tube each side from the hoop's top corner back
-           down to a short post at his tail's corner, a tube across the tail posts, each foot on a plate; round tubes in Atlas's orange */
-        const cb = (LID.ox || 0) - LID.hx, tl = -BODY.hx + 2.5, zr = LID.z1 - 1.5, zt = BODY.z1, RB = TR.roll != null ? TR.roll : 0xe8742a, TW = 3.6;
-        const xh = cb - 1.8, yh = LID.hy - 3, yt = BODY.hy - 3, zT = zt + 6;
-        const foot = (x, y) => box(1.9, 1.9, x, y, zt, zt + 0.8, DARK, 0.5);
-        const tube = sb => { foot(xh, sb*yh); foot(tl, sb*yt);
-          pipe([xh, sb*yh, zt + 0.8], [xh, sb*yh, zr], TW, RB);                 // (the hoop's post)
-          pipe([xh, sb*yh, zr], [tl, sb*yt, zT], TW, RB);                      // (back down to the tail)
-          pipe([tl, sb*yt, zT], [tl, sb*yt, zt + 0.8], TW, RB); };             // (the tail post)
-        const hoopTop = () => pipe([xh, -yh, zr], [xh, yh, zr], TW, RB);
+      if(TR.spare && (part === 'mid' || part === 'near')){
+        /* THE CAGE (a third pass -- Sir, 2026-12-04: "it doesn't land on the body in the back and the front should be mounted to the lid"): a
+           hoop bolted to the cab's roof -- a plate at each back corner of the roof, a short post up off each, a tube across their tops -- a tube
+           each side from the hoop's top back down to a post on his deck, set in from his tail's chamfered corner and its bevel so its foot
+           stands on the deck, a tube across the tail posts; round tubes in Atlas's orange. From the front the run behind the cab goes under
+           it ('mid') and the hoop on its roof, with each tube's first stretch over the roof, after it ('near'); from the back all of it over
+           the cab ('near') */
+        const C = TR.cage || {}, tl = -BODY.hx + (C.tailIn || 9), yt = BODY.hy - (C.sideIn || 5), zt = BODY.z1, zT = zt + 6, RB = TR.roll != null ? TR.roll : 0xe8742a, TW = 3.6;
+        const rb = (LID.ox || 0) - LID.hx + 1.2 + (LID.bevIn || 0), xm = rb + 2.5, ym = LID.hy - 1.8 - (LID.bevIn || 0) - 3, zr = LID.z1, zR = zr + 3;   // (the roof's back edge, the plates just in from it)
+        const at = (sb, x) => { const t = (xm - x)/(xm - tl); return [x, sb*(ym + (yt - ym)*t), zR + (zT - zR)*t]; };   // (a side tube's point over x)
+        const foot = (x, y, z) => box(1.9, 1.9, x, y, z, z + 0.8, DARK, 0.5);
+        const hoop = () => { for(const sb of [-nearSide, nearSide]){ foot(xm, sb*ym, zr); pipe([xm, sb*ym, zr + 0.8], [xm, sb*ym, zR], TW, RB); }
+          pipe([xm, -ym, zR], [xm, ym, zR], TW, RB); };
+        const run = (sb, from) => { foot(tl, sb*yt, zt);
+          pipe(from ? at(sb, from) : [xm, sb*ym, zR], [tl, sb*yt, zT], TW, RB);   // (back down to the tail)
+          pipe([tl, sb*yt, zT], [tl, sb*yt, zt + 0.8], TW, RB); };              // (the tail post)
         const cross = () => pipe([tl, -yt, zT], [tl, yt, zT], TW, RB);   // (the tail tube)
         /* the spare laid along the tubes (Sir, 2026-12-03: "tilted to follow the roll cage ... thin it down by 50%"): its face up the slope, resting
            on them -- his tyre at half its width, its frame turned so its axle stands off the tubes' slope and its disc runs along it */
         const Gs = { ...(BODY._gear || { r: 14, W2: 12 }), kind: 'wheels' }; Gs.W2 *= 0.5;
-        const bx = xh - tl, bz = zr - zT, bl = Math.hypot(bx, bz), vx = bx/bl, vz = bz/bl, ax = vz, az = -vx;   // (v up the slope, a its axle)
-        const off = Gs.W2/2 + TW/2 + 0.4, cx = (xh + tl)/2 - ax*off, cz = (zr + zT)/2 - az*off;
+        const bx = xm - tl, bz = zR - zT, bl = Math.hypot(bx, bz), vx = bx/bl, vz = bz/bl, ax = vz, az = -vx;   // (v up the slope, a its axle)
+        const off = Gs.W2/2 + TW/2 + 0.4, cx = (xm + tl)/2 - ax*off, cz = (zR + zT)/2 - az*off;
         const spare = () => { const P0 = this.P, R0 = this.R, D0 = this.depth, wp = this.wheelPhase, Z0 = cz + bobZ;
           const map = (x, y, z) => [cx + y*ax + (z - Z0)*vx, x, Z0 + y*az + (z - Z0)*vz];
           const up = (w => w.x + w.y + w.z > 0 ? 1 : -1)(R0.call(this, ax, 0, az));
-          Gs.rimSide = -1;   // (its rim up the slope, seen from every side above -- Sir, 2026-12-04; its back only from beneath)   // (which of its faces is toward the eye, by where it faces -- a tilted disc's nearer face by depth is not always the one seen)
+          Gs.rimSide = -1;   // (its rim up the slope, seen from every side above -- Sir, 2026-12-04; its back only from beneath)
           this.P = (x, y, z) => P0.call(this, ...map(x, y, z)); this.depth = (x, y, z) => y*up;
           this.R = (a, b, c) => R0.call(this, b*ax + c*vx, a, b*az + c*vz); this.wheelPhase = 0;
           try { this.drawWheel({ x: 0, y: 0, z: Z0 }, -1, Gs, false); }
           finally { this.P = P0; this.R = R0; this.depth = D0; this.wheelPhase = wp; } };
-        tube(-nearSide); cross(); if(!frontSeen) hoopTop(); spare(); if(frontSeen) hoopTop(); tube(nearSide); }
+        if(frontSeen){
+          if(part === 'mid'){ run(-nearSide, rb); cross(); spare(); run(nearSide, rb); }
+          else { hoop(); for(const sb of [-nearSide, nearSide]) pipe([xm, sb*ym, zR], at(sb, rb), TW, RB); } }
+        else if(part === 'near'){ run(-nearSide); cross(); hoop(); spare(); run(nearSide); } }
       const lbLowBack = !!TR.lbLow && !frontSeen;
       if(lbLowBack && part === 'mid') lightBar.call(this);
       if(longLid){ if(part === 'mid') stacks('far'); if(part === 'near') stacks('near'); }   // (beside his cab: the far one under it, the near over it)
