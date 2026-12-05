@@ -203313,7 +203313,7 @@ function miradorMap(grid, toScreen, ctx, roadCol){
    The hillside planting keeps off them (fhClaims). Fixed numbers and the ground: never time. */
 /* THE BERM (Sir, 2026-12-02: "Let's put a berm"): a banked dirt lip up both edges, from the dirt's edge (in) to its crest (top),
    built up on the outside of every bend (bend more), open where another trail joins; ridden up it lifts him and carves him round */
-const FH_BERM = { in: 102, top: 144, base: 20, bend: 30, carve: 0.0016, crestCol: 0xd2b98d, faceCol: 0x9c825c, backCol: 0x7c6647, lipCol: 0xe6d3ac };
+const FH_BERM = { in: 102, top: 144, base: 20, bend: 30, r0: 60, rLen: 560, carve: 0.0016, crestCol: 0xd2b98d, faceCol: 0x9c825c, backCol: 0x7c6647, lipCol: 0xe6d3ac };
 const FH_TRAIL = { hw: 130, sh: 22, ds: 40, R: 260, CELL: 300, park: -1330,
   /* the shelf trails: [name, shelf, x0, x1] (shelf 0 is the toe strip under the first riser) */
   SHELVES: [['Schoolyard Bench', 1, 12500, 26300], ['Mall Bench', 2, 14000, 29400], ['Middle Bench', 3, 12500, 31950],
@@ -203371,7 +203371,12 @@ function fhPlan(){
     /* eased along, so a bend's bank builds and falls away over a few samples */
     for(const k of ['bL', 'bR']){ const v = ss.map(q => q[k]); ss.forEach((q, i) => { if(!v[i]) return; let sm = 0, w = 0;
       for(let j = -3; j <= 3; j++){ const vv = v[Math.max(0, Math.min(n - 1, i + j))]; if(!vv) continue; sm += vv; w++; } q[k] = sm/w; }); }
-    if(ss[0].y > -1600) for(const q of ss) if(q.y > -1650){ q.bL = q.bR = 0; }   // (none down on the park's lawn)
+    /* (Sir, 2026-12-05: "extend the berm to the beginning of the course and give it a smooth transition into a berm from flat") an end
+       down in the park rises out of the flat: nothing for its first stretch off the cross path, then eased up to the full berm */
+    const ramp = (i0, di) => { let d = 0; for(let i = i0; i >= 0 && i < n; i += di){ if(i !== i0) d += Math.hypot(ss[i].x - ss[i - di].x, ss[i].y - ss[i - di].y);
+      const u = Math.max(0, Math.min(1, (d - BM.r0)/BM.rLen)); if(u >= 1) break; const f = u*u*(3 - 2*u); ss[i].bL *= f; ss[i].bR *= f; } };
+    if(ss[0].y > -1600) ramp(0, 1);
+    if(ss[n - 1].y > -1600) ramp(n - 1, -1);
   }
   return (_fhPlan = { trails: out, bucket, box: { x0: x0 - hw, x1: x1 + hw, y0: ya - hw, y1: yb + hw } });
 }
@@ -203422,7 +203427,7 @@ function fhBedZ(x, y){
   const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, u = ((x - q.x)*(b.x - a.x) + (y - q.y)*(b.y - a.y))/L;
   return q.z + (b.z - a.z)/L*u;
 }
-function fhTrailZ(x, y){ return y < -1500 && fhTrailSurface(x, y) ? fhBedZ(x, y) + fhBermZ(x, y) : null; }
+function fhTrailZ(x, y){ if(!fhTrailSurface(x, y)) return null; if(y < -1500) return fhBedZ(x, y) + fhBermZ(x, y); const b = fhBermZ(x, y); return b > 0 ? fhBedZ(x, y) + b : null; }   // (in the park only up its berm's ramp)
 /* the hill's own grade along a heading on a trail (no berm in it): what his climbing and the downhill carry read */
 function fhGrade(x, y, yaw){ const c = Math.cos(yaw), s2 = Math.sin(yaw); return (miradorGroundZ(x + c*24, y + s2*24) - miradorGroundZ(x - c*24, y - s2*24))/48; }
 /* THE CARVE: up the berm and heading out, his nose is turned back along the trail -- the more the higher he rides it -- and he keeps
