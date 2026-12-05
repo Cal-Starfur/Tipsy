@@ -2988,7 +2988,7 @@ function parkPhase(){
   _parkPh.t = now; _parkPh.h = ck;
   if(NIGHT_PARK.off) return (_parkPh.v = '');
   const n = isNightNow(), shut = Object.keys(NIGHT_PARK.shops).filter(parkShopShut);
-  return (_parkPh.v = (n ? 'n' : '') + (shut.length ? '|' + shut.join(',') : ''));
+  return (_parkPh.v = (n ? 'n' : '') + (shut.length ? '|' + shut.join(',') : '') + (typeof ltPatioShut === 'function' && ltPatioShut() ? '|lt' : ''));
 }
 function parkGone(kind, n){
   const ph = parkPhase(); if(!ph) return false;
@@ -23455,6 +23455,9 @@ function pocketGo(scene, pk, door, enter){
    him away: it's a private event. */
 const CAKE_RUN = { stage: 'idle', armed: true, baker: null, door: null, doorArmed: true, planner: null, spill: null };
 const CAKE_SHOP = "Sandpiper Bakery";
+/* THE CAKE'S BAY IS OUT ONLY WHILE IT CAN START (Sir, 2026-12-05, at the shut bakery: "im still seing a pick up"): in its window (dusk) and with
+   the bakery open (shopOpenForOrders) -- otherwise no bay, no beacon */
+function cakeBayOut(scene){ return missionWindowOpen('cake-run') && shopOpenForOrders(CAKE_SHOP, scene); }
 function cakePassOwned(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('cake-run')); }
 function cakeCarrying(){ return CAKE_RUN.stage === 'carry' || CAKE_RUN.stage === 'back'; }
 /* THE CAKE FIRST, THEN ITS ORDERS (Sir, 2026-10-18: "There is currently a
@@ -23472,6 +23475,10 @@ function shopOpenForOrders(name, scene){
   if(!_orderPks){ _orderPks = new Map(); for(const pk of POCKETS) if(pk.walkin && pk.from && !_orderPks.has(walkinPlaceName(pk))) _orderPks.set(walkinPlaceName(pk), pk); }
   const pk = _orderPks.get(name), sc = scene || (typeof scn === 'function' ? scn() : null);
   if(pk) return walkinOpenNow(pk) && !walkinShut(sc, pk);   // (as walkinLocked: shut to him from its closing hour)
+  return shopHoursOpen(name);
+}
+/* open by its place card's hours now (TP_PLACE_COPY, through its library entry); true when it has none */
+function shopHoursOpen(name){
   const e = typeof LIB !== 'undefined' ? LIB.get(name) : null, c = e && typeof TP_PLACE_COPY !== 'undefined' ? TP_PLACE_COPY[e.base] : null;
   if(!c || !c.hours) return true;
   const [o, cl] = c.hours, h = walkinClockHour();
@@ -35507,7 +35514,11 @@ function ltHold(s){
 /* the patio's customers (the kiosk's LIB entry, patioSets): who sits at each of its four tables -- side -1 the stool at b - 24, +1 at b + 24 --
    the street's own adults (streetLook), each with a smoothie from the bar on the table before them, made once */
 const LT_PATIO = [[-1, 1], [-1], [1], [-1, 1]];
+/* THE PATIO EMPTIES WHEN IT SHUTS (Sir, 2026-12-05: "i dont want the juice bar to have customers when its closed sitting out here"): by its
+   hours, nobody at the tables and no cups left; the building cache starts over when it turns (parkPhase's '|lt') */
+function ltPatioShut(){ return typeof LIB !== 'undefined' && !shopHoursOpen('Low Tide Juice Bar'); }
 function ltPatioSitters(i){
+  if(ltPatioShut()) return [];
   const C = ltPatioSitters._c || (ltPatioSitters._c = []);
   if(C[i]) return C[i];
   return (C[i] = (LT_PATIO[i] || []).map(side => { const seed = (0x17b00 + i*16 + (side + 1)) >>> 0, s = { seed, visit: 0 };
@@ -110595,7 +110606,7 @@ function houseCanopy(fn){
       plateCircle(a, b, 28, 16, top, shade(top,.7), 1);
       /* each customer's smoothie on the table before them, a hand on it: its juice, the clear cup over it, the dome, the straw (held at the
          chest the cup was lost behind their own arms and the table top); at an empty table a glass left behind */
-      if(!who.length) ball(a - 5, b + 3, 32, 3.5, i % 2 ? '#f29b3a' : '#9ccf4a');
+      if(!who.length && !(typeof ltPatioShut === 'function' && ltPatioShut())) ball(a - 5, b + 3, 32, 3.5, i % 2 ? '#f29b3a' : '#9ccf4a');
       for(const st of who.slice().sort((p, q) => P(a, b + p.side*9, 0).y - P(a, b + q.side*9, 0).y)){ const cb = b + st.side*9, ca = a + 4, c = st.juice;
         cyl(ca, cb, 28.4, 34.5, 2.4, c, shade(c, 1.12)); cyl(ca, cb, 28.4, 35, 2.6, 'rgba(220,236,240,.35)', 'rgba(236,246,248,.5)');
         cyl(ca, cb, 35, 36.2, 2.6, '#f4f6f6', '#ffffff'); tube(ca + 0.6, cb, 36, ca + 1.2, cb - st.side*0.6, 40, 0.5, '#8cc63f'); }
@@ -159552,7 +159563,7 @@ class WorldScene extends Phaser.Scene {
        the kitchen the planner, and the cake on its table once it is there */
     if(this.ow && this.ow.on){
       const now = this.time.now, R = CAKE_RUN, B = cakeBallroom();
-      const bk = R.stage === 'idle' && !cakePassOwned() && !storiesHidden('cake-run') && owTripMode(this.mode) ? cakeBakery(this) : null;
+      const bk = R.stage === 'idle' && !cakePassOwned() && !storiesHidden('cake-run') && owTripMode(this.mode) && cakeBayOut(this) ? cakeBakery(this) : null;
       if(bk && this.visProp("chargestation", bk.x, bk.y)){
         const hl = matHighlightState(this, bk.mat, this.mode);
         hazVQ.push({ depth: bk.x + bk.y - T2, fn: (gg, tt) => {
