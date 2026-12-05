@@ -28665,10 +28665,21 @@ const SHELL_GHOST = 0.14, GHOST_K = {};
 /* the room's part inside its own building, in the room's frame [a0, a1, b0, b1] (its declared body, walkinBody), or null */
 /* (pk.seenBody: the part of the body the room is seen in from the street, when that is less than its bounding box -- the Brenta Palladian
    Estate's centre block, its wings standing back from its front: the room's floor showed out on the forecourt in front of them) */
+/* (ONE CLIP PER PIECE OF THE BODY, never their bounding box -- Sir's house walk-ins, 2026-12-05: a house and its garage declared as two rects
+   (the Quinlans' saltbox) showed the room's floor on the lot between them, under nothing; each rect of the body (or of seenBody) is its own
+   clip, so the street sees the room only where a building of it stands. walkinBodyClips: the list (null when none is declared);
+   walkinBodyClip: their bounding box, for whoever needs one rect) */
+function walkinBodyClips(pk, X0, Y0){
+  const list = pk.seenBody || pk.body, one = pts => { if(!pts || !pts.length) return null;
+    const xs = pts.map(q => q.x - X0), ys = pts.map(q => q.y - Y0);
+    return [Math.max(0, Math.min(...xs)), Math.max(...xs), Math.max(0, Math.min(...ys)), Math.max(...ys)]; };
+  if(!list) { const c = one(walkinBody(pk)); return c ? [c] : null; }
+  const out = []; for(const it of list){ const c = one(walkinBody({ from: pk.from, body: [it] })); if(!c) return null; out.push(c); }
+  return out.length ? out : null;
+}
 function walkinBodyClip(pk, X0, Y0){
-  const pts = pk.seenBody ? walkinBody({ from: pk.from, body: pk.seenBody }) : walkinBody(pk); if(!pts || !pts.length) return null;
-  const xs = pts.map(q => q.x - X0), ys = pts.map(q => q.y - Y0);
-  return [Math.max(0, Math.min(...xs)), Math.max(...xs), Math.max(0, Math.min(...ys)), Math.max(...ys)];
+  const cs = walkinBodyClips(pk, X0, Y0); if(!cs) return null;
+  return [Math.min(...cs.map(c => c[0])), Math.max(...cs.map(c => c[1])), Math.min(...cs.map(c => c[2])), Math.max(...cs.map(c => c[3]))];
 }
 /* (a room's ghosts by name -- and A HOUSE WALK-IN's own entry, or its garage's, by the kit entry it is a clone of (HOUSE_WALKINS; its seedName): a
    room that ghosts 'Nantucket Cape' ghosts the Okafors' house built from it, so a house walk-in never comes back over its neighbour's room) */
@@ -153125,8 +153136,8 @@ class WorldScene extends Phaser.Scene {
     const shut = walkinShut(this, pk);
     const vis = shut ? () => false : (a, b, R, h) => walkinSeenThrough(pk, a, b, R, h, seen);
     const G = (a, b, h) => this.W(X0 + a, Y0 + b, h), tmp = [];
-    const _rz = v.rise || 0, _bc = pk.displace ? walkinBodyClip(pk, X0 + _rz, Y0 + _rz) : null;   // (the body where the building stands: a room up on a shelf is drawn -rise from it)
-    if(!shut) this.queueFramePieces(tmp, pk.name, X0, Y0, 1, "pkx|" + pk.name, -1e9, it => { const a = it.a || 0, b = it.b; return a < W - 5 && b < D - 5 && vis(a, b, 170, 440) && (!_bc || (a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20)); }, 0);   // (-40: a far wall standing on the body's own back line, keyed at its outer face -30 -- the estate's hall, seen through its door)
+    const _rz = v.rise || 0, _bcs = pk.displace ? walkinBodyClips(pk, X0 + _rz, Y0 + _rz) : null;   // (the body where the building stands: a room up on a shelf is drawn -rise from it)
+    if(!shut) this.queueFramePieces(tmp, pk.name, X0, Y0, 1, "pkx|" + pk.name, -1e9, it => { const a = it.a || 0, b = it.b; return a < W - 5 && b < D - 5 && vis(a, b, 170, 440) && (!_bcs || _bcs.some(_bc => a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20)); }, 0);   // (-40: a far wall standing on the body's own back line, keyed at its outer face -30 -- the estate's hall, seen through its door)
     if(!shut) tmp.shift();                                                        // (its ground, apron and all: in its place, the floor inside its walls)
     for(const e of tmp){ const f = e.fn; e.fn = (g, tt) => { const s0 = WALKIN_THRU; WALKIN_THRU = true; try { return f(g, tt); } finally { WALKIN_THRU = s0; } }; }   // (seen from the street: WALKIN_THRU)
     const R = walkinLifeTick(this, pk), now = this.time.now;
@@ -153148,7 +153159,7 @@ class WorldScene extends Phaser.Scene {
     /* (and under an opening that stands out past its walls -- Pelican's entrance tower -- the floor out to it, as wide as it) */
     /* (a room bigger than its building -- pk.displace, W31: from the street only the part inside the building's own body is drawn through its
        openings; the rest lies under its neighbours and the yard -- Sir, 2026-11-17: "i can see the interior drawing before i go in") */
-    const clips = [pk.displace ? walkinBodyClip(pk, X0 + _rz, Y0 + _rz) || [0, W, 0, D] : [0, W, 0, D]];
+    const clips = (pk.displace && _bcs) ? _bcs.slice() : [[0, W, 0, D]];
     for(const o of ops){ const [[a0, b0], [a1, b1]] = o.p;
       if(Math.min(b0, b1) > D + 1) clips.push([Math.min(a0, a1), Math.max(a0, a1), D - 1, Math.min(b0, b1)]);
       else if(Math.min(a0, a1) > W + 1) clips.push([W - 1, Math.min(a0, a1), Math.min(b0, b1), Math.max(b0, b1)]); }
