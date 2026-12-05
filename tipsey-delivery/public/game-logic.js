@@ -213365,7 +213365,7 @@ function csDrawPost(scene, g, x, y, inward){
                  start line, the finish's posts and checkered banner in the park. Off the line by `away`: left the course.
      THE END     over the line, he brakes; Atlas comes over beside him and has his word; then the card. */
 const SCR_PLAN = { vMul: 1.8, runOut: 380, away: 520, startY: -1420, finY: -1470, lane: 60, countMs: 3000,
-  slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9 },
+  slope: { k: 5, max: 0.8 }, climb: { k: 1.3, min: 0.5, kM: 0.25, minM: 0.9, kT: 0.3, minT: 0.88, kTM: 0.12, minTM: 0.95 },   // (kT/minT: the monster truck build up a grade; kTM/minTM: with the Hill Motor too)
   flagEvery: 900, flagOut: 18 };
 const ATLAS = { name: "Atlas", v: 420, R: 58, host: { x: 29000, y: -980, near: 170, leave: 320 },
   loadout: Object.assign({}, SK_ATLAS, TP_BUILD_GEAR.atlas) };                                           // (his ride, won off him: PINK SLIPS)
@@ -213441,7 +213441,8 @@ function fsPhys(ow){
   if(ow.on && !ow.fly && ow.py < -1500 && fhTrailSurface(ow.px, ow.py)){
     const gr = Math.abs(ow.vel) > 0.02 ? fhGrade(ow.px, ow.py, ow.vel < 0 ? ow.yaw + Math.PI : ow.yaw) : 0;
     fhCarve(ow, Math.min(scn()._frameDt || 16, 40));
-    if(gr > 0.03) want = tpHasUpgrade('suspension') ? Math.max(C.minM, 1 - gr*C.kM) : Math.max(C.min, 1 - gr*C.k);
+    const truck = typeof SKIN !== "undefined" && SKIN.build === 'atlas', hm = tpHasUpgrade('suspension');   // (Sir, 2026-12-05: "give the scrambler more uphill speed since thats what its built for": the monster truck build climbs as Atlas does)
+    if(gr > 0.03) want = truck ? Math.max(hm ? C.minTM : C.minT, 1 - gr*(hm ? C.kTM : C.kT)) : hm ? Math.max(C.minM, 1 - gr*C.kM) : Math.max(C.min, 1 - gr*C.k);
     const mud = (ow.jumpZ || 0) < 2 ? fhMudAt(ow.px, ow.py) : 0;                // (in the mud: bogged down, FH_DIRT)
     if(mud) want *= 1 - (1 - FH_DIRT.mud.slow)*(tpHasUpgrade('suspension') ? 0.35 : 1)*Math.min(1, mud*1.5);
   }
