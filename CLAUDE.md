@@ -101,6 +101,9 @@
 - A long fixture in a room (a counter, a shelf run, a bar, a bookcase against a wall) is never one piece keyed at its middle: people
   behind its far end and walls behind it sort wrong. Build it with `runPiece` (runs of ~50, each keyed at its own stretch, the
   whole drawn clipped per run), as the kit's walls are.
+  What stands in front of it (stools, chairs, a seat) must never be painted over by its runs (walk-in kit W38; Sir, 2026-12-05, the
+  Hanger's and Bar Nikles' stools): key the runs at their starts (`keyStart`) and cut their clip to what the fixture really sticks out
+  (`pad` along a, `padB` along b -- never the default 30); screenshot each stool at it empty, at view 2.
 - A walk-in's room may be bigger than its building (walk-in kit W31): it runs back into the block, never toward the street; its door, front
   wall and street face match the outside; what it covers is drawn under it, faint, while he is inside, and the world round it dims. The
   exterior is never rearranged for a room. Its door is the door kit's: a half door from inside (doors D13), and he is taken in only once
