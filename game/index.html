@@ -189620,6 +189620,7 @@ class WorldScene extends Phaser.Scene {
     if(this._crowdOn + n > W.screenCap) return false;
     this._crowdOn += n;
     return true;
+  }
   /* THE STREET PEOPLE (LOITER): after dark, at a closed shop's doorway near him, now and then someone comes along the pavement and
      stops there for a while -- one person, the homeless look, on the same seeded clock as the visits, never in a bar's doorway */
   scheduleNightLoiterers(t, grid, list){
