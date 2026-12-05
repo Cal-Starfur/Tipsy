@@ -77941,8 +77941,8 @@ function houseCanopy(fn){
         tube(A0 - 2, B1 + 2.4, zT - 4, A1, B1 + 2.4, zT - 4, 2.4, rope); for(let a = A0 + 2; a < A1; a += 6) tube(a, B1 + 2.6, zT - 6, a + 3, B1 + 2.6, zT - 2, 0.5, ropeD);
         for(let a = A0 + 24; a < A1; a += 60) tube(a, B1 - 1, 8, a, B1 + 7, 11, 0.9, brassD);
         tube(A0 + 4, B1 + 7, 11, A1 - 2, B1 + 7, 11, 1.6, brass);
-      }, { run: RUN });
-      const on = (oa, fp, fn) => items.push({ a: oa, b: B1, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
+      }, { run: RUN, keyStart: true });   // (keyed at each stretch's start: at its middle, the run behind the west stool sorted after it and its front painted over it)
+      const on = (oa, fp, fn) => items.push({ a: oa, b: B1, z: lcOnZ(A0, A1, RUN, fp[0], fp[1], oa, true), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
       /* the beer taps: a brass tower, three handles (red, navy, oak) and the drip tray */
       on(372, [358, 386, 90, 108, zT + 36], () => { box(360, 384, 92, 106, zT, zT + 1.5, oakD, iron, iron); tube(372, 96, zT, 372, 96, zT + 22, 2.4, brass);
         tube(362, 96, zT + 22, 382, 96, zT + 22, 2.2, brass);
