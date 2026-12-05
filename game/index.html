@@ -198500,7 +198500,12 @@ function fsTape(){
       let post = null;
       if(q.s > P.st.s + 150 && q.s < P.fin.s - 150 && q.y < -1650){
         const N = fhNearest(q.x, q.y);
-        if(N){ const m = N.q, sm = (q.nx*m.nx + q.ny*m.ny) >= 0 ? sd : -sd;
+        if(N){ let m = N.q;
+          if(Math.abs(q.nx*m.nx + q.ny*m.ny) < 0.95 || !(m.bL || m.bR)){   // (at a trail's end on the course -- a climb come up onto it -- the trail the course runs ALONG, not the end's)
+            const C = FH_TRAIL.CELL, ci = Math.floor(q.x/C), cj = Math.floor(q.y/C); let bd = 70;
+            for(let a = ci - 1; a <= ci + 1; a++) for(let b2 = cj - 1; b2 <= cj + 1; b2++){ const l = fhPlan().bucket.get(a + "," + b2);
+              if(l) for(const e of l){ const o = e[3], d = Math.hypot(o.x - q.x, o.y - q.y); if(d < bd && Math.abs(q.nx*o.nx + q.ny*o.ny) > 0.95){ bd = d; m = o; } } } }
+          const sm = (q.nx*m.nx + q.ny*m.ny) >= 0 ? sd : -sd;
           const x = m.x + m.nx*T.out*sm, y = m.y + m.ny*T.out*sm;
           if(sm > 0 ? m.bL : m.bR) post = { x, y, z: sierraZ(x, y) };
           else { const N2 = fhNearest(x, y); if(N2 && N2.d > FH_TRAIL.hw - 4) post = { x, y, z: fhBedZ(x, y) }; } } }   // (no berm on this side -- two trails run side by side up a riser: the tape still runs its edge, gapped only where it would cross another lane)
@@ -203652,6 +203657,9 @@ function fhPlan(){
   const nearOther = (x, y, me) => { const ci = Math.floor(x/F.CELL), cj = Math.floor(y/F.CELL);
     for(let i = ci - 1; i <= ci + 1; i++) for(let j = cj - 1; j <= cj + 1; j++){ const l = bucket.get(i + "," + j);
       if(l) for(const e of l){ const o = e[3]; if(o.ti === me.ti && Math.abs(o.ii - me.ii) < 14) continue;   // (its own stretch of trail is not a junction)
+        { const ts = out[o.ti].ss, lastI = ts.length - 1, ei = o.ii <= 6 ? 0 : lastI - o.ii <= 6 ? lastI : -1;   // (a trail's END reaches no further than its end: past it, across the trail it ends on, is no junction --
+          if(ei >= 0 && ts.length > 2){ const E = ts[ei], nb = ts[ei === 0 ? 1 : lastI - 1];                       //  Sir, 2026-12-05: "openings like this need hay bails" -- the far side's berm stood open opposite every climb that ended on the course)
+            if((x - E.x)*(E.x - nb.x) + (y - E.y)*(E.y - nb.y) > 0) continue; } }
         if(Math.hypot(e[0] - x, e[1] - y) < hw + 40) return true; } }
     return false; };
   for(const t of out){ const ss = t.ss, n = ss.length;
