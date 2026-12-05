@@ -230659,6 +230659,7 @@ const RH_D = {
   benchBack: 168, benchSlab: 26, benchEnd: 34,
   benchScale: 0.62,
   benchEvery: 2,     // one bench per this many lamp gaps
+  benchGap: 70,      // from the seat's front to the rail: room for their feet (Sir, 2026-12-05: "these benches are too tight to the railing"; was ~30)
   gullSize: 46,
   gullEvery: 3,      // one gull per this many rail posts
 };
@@ -231195,7 +231196,7 @@ function pierFurnitureOf(sh){
       /* inset from the rail by the bench's own depth plus a walking gap,
          and facing THAT rail -- s is both the side and the seat's
          direction, which is what stops both rows facing the same way */
-      benches.push({ x, y: sh.pierY + s*(pierHalf - RH_D.benchDepth*RH_D.benchScale*0.9),
+      benches.push({ x, y: sh.pierY + s*(pierHalf - RH_D.benchGap - RH_D.benchDepth*RH_D.benchScale*0.5),   // (benchGap: room for feet between the seat and the rail)
                      facing: s });
     }
   }
