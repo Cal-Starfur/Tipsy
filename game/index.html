@@ -18678,7 +18678,10 @@ const SHOPPERS = { max: 8, everyMs: 1300, spawnP: 0.6, R: 1500, fromCarP: 0.3, d
    at the first look, as Date.now() less the scene's own clock; window.CROWD_EPOCH pins it for the headless double run). A door's
    visits are slots of slotMs; slot k's party starts startSpread-wide into it and has to be over by the slot's end. */
 /* (walkin: a shop with a room in it is busier -- its customers stay minutes, not seconds: its own slots, WALKIN_STREET) */
-const CROWD_WORLD = { epoch: undefined, slotMs: 150000, startSpread: 30000, visitP: 0.25, walkin: { slotMs: 45000, spread: 20000, visitP: 0.7 }, leadMs: 4000, farR: 2600, everyMs: 600, cap: 24, keep: 3, letGoR: 5200 };
+const CROWD_WORLD = { epoch: undefined, slotMs: 150000, startSpread: 30000, visitP: 0.25, walkin: { slotMs: 45000, spread: 20000, visitP: 0.7 }, leadMs: 4000, farR: 2600, everyMs: 600, cap: 16, screenCap: 8, keep: 3, letGoR: 5200 };
+/* (cap, screenCap: THE CROWD'S CEILING -- Sir, 2026-12-04, "dial in the passers-by to not get that high": at the spawn at view 3 the
+   24 let in put 15 on the screen, ~21 k commands of a 63 k frame, over the budget. A party, a shop's or a house's, is let in only while
+   all of them stay within cap and those on the screen within screenCap: crowdRoom) */
 /* A HOUSEHOLD PERSON'S CYCLE (scheduleHomeVisits): every period they may go out once (goP), at a time in its first outFrac, and are
    away awayMs; keepMs how long after setting out a walk is still looked for (a scooter home stays in 10 min) */
 const HOME_SCHED = { period: [1200000, 2400000], goP: 0.85, outFrac: 0.4, awayMs: [120000, 540000], keepMs: 780000 };
@@ -30446,7 +30449,9 @@ function mallEscStep(scene, dt){
    (queueMallCrowd), and their bubbles (npcSay) are placed by the room's
    camera, so both land right when the frame is drawn from the street's
    side (MALL_VIEW). */
-const MALL_CROWD = { S: 30, R: 15, walkV: 0.07, shopMax: 6, spawnMs: 4200, chatMs: 2300, chatGap: [10000, 24000],
+/* (outMax: THE CROWD'S CEILING out front -- Sir, 2026-12-04, "dial in the passers-by": at view 3 the plaza and pavement had 17 walking
+   at once, ~37 k commands; a party sets off from the street only while those out front, and it, stay within outMax) */
+const MALL_CROWD = { S: 30, R: 15, walkV: 0.07, shopMax: 6, spawnMs: 4200, outMax: 8, chatMs: 2300, chatGap: [10000, 24000],
                      walkChatP: 0.15, botR: 260, stopR: 62,
                      /* the crowd's awareness (mallCrowdStep): pass behind someone within passR,
                         passW either side of the line; give way at most giveMs; a sidestep of up
@@ -31076,12 +31081,17 @@ function mallCrowdStep(scene, t, dt){
   }
   /* each shop's quota: short, a party sets off for it from the street (one at a time a shop) */
   S.qT = S.qT || {};
+  /* (out front now: on the plaza or the pavement, or setting off from the street to come in -- THE CROWD'S CEILING, C.outMax) */
+  let outN = 0;
+  for(const G of S.groups) for(const m of G.mem){ const q = m.p && mallWalkerAt(m, t); if(q && !q.hidden && q.L === 0 && q.b > M.D - 20) outN++; }
   for(const id in MALL_QUOTA){
     if(t - (S.qT[id] || -1e9) < MALL_QUOTA_GAP) continue;
     const short = MALL_QUOTA[id] - mallQuotaCount(S, id, t);
     if(short <= 0) continue;
+    if(outN + 3 > C.outMax) break;                       // (no room out front: tried again next frame)
     S.qT[id] = t;
     const G = mallNewGroup('shopper', (rng()*4294967296) >>> 0, Math.min(short, 1 + Math.floor(rng()*rng()*3)));
+    outN += G.mem.length;
     const gate = mallQuotaGate(id, rng);
     mallPlanArrive(G, gate, t, onScr);
     G.mem.forEach(m => { const e = m.p.pts[m.p.pts.length - 1]; m.a = e.a; m.b = e.b; m.L = e.L; });
@@ -31090,7 +31100,7 @@ function mallCrowdStep(scene, t, dt){
   }
   /* shoppers coming in */
   const shoppers = S.groups.filter(g => g.kind === 'shopper' && !g.exit).length;
-  if(shoppers < C.shopMax && t - S.spawnT > C.spawnMs){
+  if(shoppers < C.shopMax && t - S.spawnT > C.spawnMs && outN + 3 <= C.outMax){
     S.spawnT = t;
     const G = mallNewGroup('shopper', (rng()*4294967296) >>> 0, 1 + Math.floor(rng()*rng()*3));
     const gate = sp.IN[Math.floor(rng()*sp.IN.length)];
@@ -152034,8 +152044,10 @@ class WorldScene extends Phaser.Scene {
       const wx = X0 + a, wy = Y0 + b;
       if(!this.visProp("people", wx, wy, 0)) continue;
       const L = m.look, mv = q.moving && !m.held;
-      const draw = (g, tt) => { this._seenThrough = !out; try { this.drawPersonHull(g, wx, wy, 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+      const body = (g, tt) => { this._seenThrough = !out; try { this.drawPersonHull(g, wx, wy, 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
         mv ? walkAt(wx, wy, 1, m.ph) : 0, mv, 0, 0, null, L.uni, false, L.dress ? { dress: L.dress } : null); } finally { this._seenThrough = false; } };   // (seen through the glass: not x-rayed)
+      /* (standing still -- at a window, waiting on a friend: an image, stillPerson; only those walking are drawn live -- Sir, 2026-12-04) */
+      const draw = mv ? body : g => this.stillPerson(g, "mallp|" + m.seed + "|" + Math.round(wx) + "," + Math.round(wy) + "|" + Math.round(q.th*40) + "|" + (out ? 1 : 0), wx, wy, !out, gg => body(gg));
       const fd = mallFrontDk(a, b);                                             // (before a front, or in its doorway: over its piece)
       (out || fd !== null ? vq : tmp).push({ depth: fd !== null ? Math.max(wx + wy, X0 + Y0 + fd) : wx + wy, fn: draw });
     }
@@ -166907,6 +166919,18 @@ class WorldScene extends Phaser.Scene {
      cover line ghosted a dog's walker wherever the dog's feet were in that band, whoever was near; and every ghost
      was the body drawn and then drawn again in teal. Now (PERSON_DRAW): culled off screen, hidden by what is drawn,
      ghosted only when they matter, and once */
+  /* STILL PEOPLE, CACHED (Sir, 2026-12-04: "the people that dont walk around can be cached"): someone standing still, with nothing
+     in their hands that moves, is as still as a prop -- an image through bcDraw, keyed by who, where and which way (never time), so
+     only those walking are drawn live; a person was ~2-7 k commands a frame at the mall. What drawPersonHull decides in the world's
+     pass is decided here first, as it would be: not there where a room displaces the street, not drawn when wholly hidden; and
+     within PERSON_DRAW.keyR of him, where they may need their ghost, drawn live as before. seen: seen through glass (_seenThrough) */
+  stillPerson(g, key, x, y, seen, draw){
+    const P = PERSON_DRAW;
+    if(!this._inWorldFlush || this._keyP > 0 || this._xrayMode || Math.abs(x - this.botX) + Math.abs(y - this.botY) < P.keyR) return draw(g);
+    if(!this._roomPerson && (displacedAt(this, x, y, 0) || this.behindRoomSet(x, y))) return;
+    if(!seen && P.hide && this.personVis(x, y, 0, null) === 2) return;
+    this.bcDraw(g, key, x, y, draw);
+  }
   drawPersonHull(g, ax, ay, z, ...rest){
     if(!this._inWorldFlush) return this.drawPersonHullBody(g, ax, ay, z, ...rest);      // (a cache paint, a card, a lab)
     /* (someone of the street where a room bigger than its building stands while he is in it -- pk.displace: not there, as its yard's
@@ -189309,12 +189333,30 @@ class WorldScene extends Phaser.Scene {
         if(t < t0 - W.leadMs) continue;                   // not yet
         const party = this.buildShopVisit(plan, d, t0, key, grid, kc, !!S);
         if(!party || t > t0 + party.dur){ vis.set(key, true); continue; }   // too long for its slot, or over before he came
-        if(list.length + party.members.length > W.cap) continue;
+        if(!party.seek && !this.crowdRoom(list, party.members.length, t, d)) continue;   // (THE CROWD'S CEILING)
         if(party.car) party.car.claim = key;
         for(const m of party.members) (party.seek ? (this._seekers || (this._seekers = [])) : list).push(m);   // (by scooter: a seeker's record)
         vis.set(key, party.members);
       }
     }
+  }
+  /* THE CROWD'S CEILING (CROWD_WORLD.cap, screenCap): room for a party of n at door d? A party starts and ends at its door, so
+     one whose door is on the screen is on it for most of its visit (counted at its place, they were let in a street away and
+     walked on). Counted once a round (t): those on the screen now or with their door on it; each party let in adds to it */
+  crowdRoom(list, n, t, d){
+    const W = CROWD_WORLD;
+    if(list.length + n > W.cap) return false;
+    const vw = this.vpW(), vh = this.vpH(), M = 160;
+    const on = (x, y) => { const w = this.W(x, y, 0); return w.x > -M && w.x < vw + M && w.y > -M && w.y < vh + M + 160; };
+    if(this._crowdOnT !== t){
+      this._crowdOnT = t; this._crowdOn = 0;
+      for(const p of list){ const m = shopperAt(p, t);
+        if((m && !m.hidden && on(m.x, m.y)) || (p.door && on(p.door.x, p.door.y))) this._crowdOn++; }
+    }
+    if(!d || !on(d.x, d.y)) return true;                 // (its door off the screen: not where the screen's crowd is)
+    if(this._crowdOn + n > W.screenCap) return false;
+    this._crowdOn += n;
+    return true;
   }
   buildShopVisit(plan, d, t0, vkey, grid, kc, room){
     const W = CROWD_WORLD, SH = SHOPPERS, e = d.e;
@@ -189426,6 +189468,7 @@ class WorldScene extends Phaser.Scene {
             if(vis.has(key) || t < t0 - W.leadMs || t > t0 + HS.keepMs) continue;
             const party = this.buildHomeEvent(E, out, d, H, i, t0, key, grid, kc);
             if(!party || t > t0 + party.dur){ vis.set(key, true); continue; }
+            if(!party.seek && !this.crowdRoom(list, party.members.length, t, d)) continue;   // (THE CROWD'S CEILING: tried again next round)
             if(party.car) party.car.claim = key;
             for(const m of party.members) (party.seek ? seekers : list).push(m);
             vis.set(key, party.members);
