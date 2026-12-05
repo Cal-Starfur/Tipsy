@@ -163764,6 +163764,11 @@ class WorldScene extends Phaser.Scene {
   }
   breakwaterSpray(g, t, pts, front){
     const B = BW_CRASH, now = t*0.001, K = this.K, sc = K*3.3;
+    /* (off the screen, nothing: queueHarbor's reach is the whole harbour at view 3, and its chunks out of sight drew ~26 k a frame at
+       harbor@3 -- 2026-12-05. Its points, with room round them for the spray thrown up and out) */
+    { const vw = this.vpW(), vh = this.vpH(), M = 80 + 420*K; let on = false;
+      for(const p of pts){ const q = this.W(p.x, p.y, 0); if(q.x > -M && q.x < vw + M && q.y > -M && q.y < vh + M){ on = true; break; } }
+      if(!on) return; }
     for(const p of pts){
       const u = bwCyc(p, now), r = (u - B.hit + 1) % 1; if(r > 0.4) continue;
       const h = bwHard(p, now)*(front ? 1 : 0.9), k = r/0.4, up = Math.sin(Math.PI*Math.min(1, k*1.25))*B.spray*h;
@@ -187629,8 +187634,10 @@ class WorldScene extends Phaser.Scene {
   crowdRoom(list, n, t, d){
     const W = CROWD_WORLD;
     if(list.length + n > W.cap) return false;
-    const vw = this.vpW(), vh = this.vpH(), M = 160;
-    const on = (x, y) => { const w = this.W(x, y, 0); return w.x > -M && w.x < vw + M && w.y > -M && w.y < vh + M + 160; };
+    /* (on the screen as it is at the widest view, ZOOM_K's last: let in while he was zoomed in, the whole street of them showed the
+       moment he zoomed out -- gate@3 drew 16, 66 k, tools/perf_check.js 2026-12-05) */
+    const vw = this.vpW(), vh = this.vpH(), M = 160, k = Math.min(1, ZOOM_K[ZOOM_K.length - 1]/this.K);
+    const on = (x, y) => { const w = this.W(x, y, 0), sx = this.cx + (w.x - this.cx)*k, sy = this.cy + (w.y - this.cy)*k; return sx > -M && sx < vw + M && sy > -M && sy < vh + M + 160; };
     if(this._crowdOnT !== t){
       this._crowdOnT = t; this._crowdOn = 0;
       for(const p of list){ const m = shopperAt(p, t);
@@ -191796,6 +191803,14 @@ const HJ_SLABC = { top: 0xc4bdae, topDk: 0x9d9687, gap: 0x4a4238,
 
 
 
+/* ELLIPSES BY THEIR SIZE ON SCREEN (2026-12-05, Sir: "what else is drawing too much"): Phaser lays every ellipse as a 32-sided
+   polygon, ~100 commands, however small it is -- the breakwaters' spray alone was ~17 k a frame at harbor@3. Left to the default,
+   an ellipse gets the sides its size needs (3 per root of its larger axis in px, 8 to 32): a flat side never stands off the true
+   curve by more than about a quarter of a pixel. A smoothness the caller names is kept. */
+{ const GP = Phaser.GameObjects.Graphics.prototype, fe = GP.fillEllipse, se = GP.strokeEllipse;
+  const sides = (w, h) => Math.max(8, Math.min(32, Math.round(3*Math.sqrt(Math.max(Math.abs(w), Math.abs(h)) || 0))));
+  GP.fillEllipse = function(x, y, w, h, sm){ return fe.call(this, x, y, w, h, sm == null ? sides(w, h) : sm); };
+  GP.strokeEllipse = function(x, y, w, h, sm){ return se.call(this, x, y, w, h, sm == null ? sides(w, h) : sm); }; }
 const game = new Phaser.Game({
   type: Phaser.AUTO, parent: "game",
   scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
