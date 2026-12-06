@@ -91982,13 +91982,14 @@ function houseCanopy(fn){
       box(TA0, TA1, TB0, TB1, 44, TZ, walL, walL, wal);
       T(TA0 + 10, TA1 - 10, 190, 220, TZ + 0.05, '#f2ead4'); T(TA0 + 10, TA1 - 10, 192, 194, TZ + 0.1, '#2a4a8a'); T(TA0 + 10, TA1 - 10, 216, 218, TZ + 0.1, '#2a4a8a');
     }, { pad: 4 });
-    /* (each dish its own piece, keyed just east of itself on the table's near edge: after the table's run under it, before whoever stands south) */
-    const onT = (a1, fn) => items.push({ a: a1 + 1, b: TB1 + 1, z: 0, draw: fn });
+    /* (each dish its own piece, keyed just east of itself on the table's near edge: after the table's run under it, before whoever stands south --
+       after the LAST run under it (lcOnZ): one straddling two runs was painted over by the second's top, W37 sort) */
+    const onT = (a1, fn, a0) => items.push({ a: a1 + 1, b: TB1 + 1, z: lcOnZ(TA0, TA1, 50, a0, a1, a1 + 1), draw: fn });
     for(const [a, b, c, top] of [[680, 205, '#f4f2ec', '#e8d8a8'], [740, 200, '#2a5a8a', '#5a9a3a'], [800, 208, '#f4f2ec', '#3a3a2a'], [860, 204, '#b8643a', '#c8342a']])   // (hummus, tabbouleh, olives, muhammara)
-      onT(a + 14, () => { cyl(a, b, TZ, TZ + 3, 14, c); plateCircle(a, b, TZ + 3.1, 10, top, null, 0); if(top === '#3a3a2a') for(const [oa, ob] of [[796, 202], [803, 210], [800, 200], [806, 205]]) ball(oa, ob, TZ + 4.5, 1.6, '#2a2a1e'); });
-    onT(782, () => { cyl(770, 236, TZ, TZ + 8, 12, '#e8e4dc'); for(let k = 0; k < 6; k++) ball(764 + (k % 3)*6, 232 + Math.floor(k/3)*7, TZ + 9, 3, '#5a7a3a'); });   // (Sage's grape leaves)
-    onT(750, () => { box(720, 750, 226, 244, TZ, TZ + 3, '#e8e4dc', '#d8d4cc', '#c8c4ba'); for(let k = 0; k < 4; k++) tube(723 + k*7, 230, TZ + 5, 723 + k*7, 240, TZ + 5, 2.4, '#4a6a2e'); });   // (the rolled ones in a dish)
-    for(const a of [700, 830]) onT(a + 3, () => cyl(a, 180, TZ, TZ + 8, 3, 'rgba(200,120,60,.75)'));   // (two tea glasses)
+      onT(a + 14, () => { cyl(a, b, TZ, TZ + 3, 14, c); plateCircle(a, b, TZ + 3.1, 10, top, null, 0); if(top === '#3a3a2a') for(const [oa, ob] of [[796, 202], [803, 210], [800, 200], [806, 205]]) ball(oa, ob, TZ + 4.5, 1.6, '#2a2a1e'); }, a - 14);
+    onT(782, () => { cyl(770, 236, TZ, TZ + 8, 12, '#e8e4dc'); for(let k = 0; k < 6; k++) ball(764 + (k % 3)*6, 232 + Math.floor(k/3)*7, TZ + 9, 3, '#5a7a3a'); }, 758);   // (Sage's grape leaves)
+    onT(750, () => { box(720, 750, 226, 244, TZ, TZ + 3, '#e8e4dc', '#d8d4cc', '#c8c4ba'); for(let k = 0; k < 4; k++) tube(723 + k*7, 230, TZ + 5, 723 + k*7, 240, TZ + 5, 2.4, '#4a6a2e'); }, 720);   // (the rolled ones in a dish)
+    for(const a of [700, 830]) onT(a + 3, () => cyl(a, 180, TZ, TZ + 8, 3, 'rgba(200,120,60,.75)'), a - 3);   // (two tea glasses)
     for(const a of [700, 840]) chairPieces(items, a, 278, -Math.PI/2,
       () => { for(const [da, db] of [[-15, 262], [15, 262], [-15, 290], [15, 290]]) box(a + da - 2, a + da + 2, db - 2, db + 2, 0, 38, wal, wal, walD); box(a - 18, a + 18, 258, 292, 38, 44, plumVL, plumV, plumVD); },
       () => { box(a - 18, a + 18, 290, 294, 44, 96, walL, wal, walD); for(let z = 54; z < 90; z += 12) F(a - 12, a + 12, z, z + 6, walD, null, 0, 294.2); },
