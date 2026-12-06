@@ -50910,6 +50910,38 @@ walkinLife(LMC_IN.name, { keep: [[976, 1164, 0, 1345], [510, 1164, 680, 880]], l
 /* -- slot wih-sunset-terrace-7-8-2-1 -- */
 /* -- slot wih-sunset-terrace-7-8-0-0 -- */
 /* -- slot wih-sunset-terrace-7-8-0-1 -- */
+/* THE WAYS IN KEPT CLEAR (Sir, 2026-12-06, the Nielsens' hikie'e: "this is blocking the entrance from the garage"; the house walk-in brief section 3):
+   every house walk-in probed for furniture in the doorway from the garage's hall into the house, or in the lane straight in from it (the
+   doorway's width, 40 more either side, 220 in); each found moved whole, the nearest clear floor in the house (roomMove: R the pieces' rect,
+   oa/ob the slide), its residents' posts at it moved with it */
+const HOUSE_WAYS_CLEAR = {
+  "Tweakers House Interior": { R: [540, 690, 722, 930], oa: 50, ob: 100 },   // (mattress, robot)
+  "Varga House Interior": { R: [278, 437, 964, 1168], oa: -160, ob: 20 },   // (coffee table, dog, settle)
+  "Reyes House Interior": { R: [594, 646, 894, 946], oa: 0, ob: 60 },   // (plant)
+  "Mendes House Interior": { R: [660, 724, 268, 452], oa: 20, ob: -100 },   // (dresser)
+  "Fischer House Interior": { R: [791, 929, 400, 600], oa: 90, ob: 0 },   // (chair, table)
+  "Whitlock House Interior": { R: [228, 472, 368, 452], oa: -120, ob: 0 },   // (sofa)
+  "Tanaka House Interior": { R: [312, 408, 1028, 1124], oa: -140, ob: 0 },   // (spool table)
+  "Osei House Interior": { R: [592, 674, 832, 916], oa: 20, ob: 120 },   // (basket)
+  "Castillo House Interior": { R: [708, 992, 392, 568], oa: 170, ob: -40 },   // (bench, table)
+  "Leong House Interior": { R: [368, 672, 428, 632], oa: 0, ob: 100 },   // (bench, table)
+  "Kenyatta House Interior": { R: [564, 757, 738, 926], oa: 220, ob: 0 },   // (back bar, barber chair, barber pole)
+  "Stavros House Interior": { R: [494, 546, 374, 426], oa: 0, ob: -80 },   // (plant)
+  "Usman House Interior": { R: [664, 984, 244, 416], oa: 20, ob: -90 },   // (chair, pump organ, stool, table)
+  "Alvarez House Interior": { R: [748, 1092, 280, 450], oa: 130, ob: 0 },   // (chair, table)
+  "Oduya House Interior": { R: [708, 912, 748, 842], oa: 70, ob: 20 },   // (chaise)
+  "Albescu House Interior": { R: [608, 926, 394, 518], oa: -210, ob: 0 },   // (chair, desk, urn)
+  "Sullivan House Interior": { R: [620, 878, 388, 870], oa: 220, ob: 80 },   // (bookcase, chair, harp, harp stool, music stand, side table, tea table, wicker chair)
+  "Rahman House Interior": { R: [981, 1179, 513, 678], oa: 200, ob: 0 },   // (chair, table)
+  "Amari House Interior": { R: [464, 542, 218, 424], oa: 0, ob: -80 },   // (sofa)
+  "Rasmussen House Interior": { R: [588, 818, 768, 1012], oa: 190, ob: 0 },   // (bed, nightstand)
+  "Calloway House Interior": { R: [688, 912, 804, 868], oa: 0, ob: 70 },   // (tv console)
+  "Brennan House Interior": { R: [628, 852, 638, 762], oa: 10, ob: -70 },   // (bed)
+  "Wijaya House Interior": { R: [628, 842, 688, 802], oa: 210, ob: -10 },   // (bed)
+  "Medina House Interior": { R: [668, 852, 804, 868], oa: 0, ob: 70 },   // (tv cabinet)
+};
+for(const [room, m] of Object.entries(HOUSE_WAYS_CLEAR)) for(const s of WALKIN_STAFF) if(s.room === room)
+  for(const k of ['posts', 'route']) if(s[k]) s[k] = s[k].map(q => q[0] >= m.R[0] - 18 && q[0] <= m.R[1] + 18 && q[1] >= m.R[2] - 18 && q[1] <= m.R[3] + 18 ? [q[0] + m.oa, q[1] + m.ob, ...q.slice(2)] : q);
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -67478,6 +67510,29 @@ function houseWingItems(items, G){
   items.push({ a: -31, b: GB0 - GW - 1, z: 0, draw: () => { S(0, GB0 - GW, D, 0, H, block); } });
   items.push({ a: HA0 - 1, b: -31, z: 0, draw: () => { F(HA0, W, 0, H, G.wallN, null, 0, 0); } });
 }
+/* MOVING A ROOM'S PIECES WHOLE (Sir, 2026-12-06, the Nielsens' hikie'e across the hall's doorway: "this is blocking the entrance from the
+   garage" -- the house walk-ins' ways in cleared after they were built, docs/kits/walkin-house-agent-brief.md section 3): every piece whose
+   solids stand in rect R [a0, a1, b0, b1] (one with no solids: keyed in it -- what lies on a table, a cushion) slid oa, ob: its key, its
+   solids, a run's own stretch, the game's own art it carries (fx), its draw through the frame's slide (AOFF, BOFF), so its numbers stay as
+   written (the Tweakers' house's `moved`, made the kit's). Called before walkinRoom lays the walls. A rug laid in the floor pass, and a
+   resident's post at the piece, are moved by hand */
+function roomMove(items, R, oa, ob){
+  const inR = (a, b) => a >= R[0] && a <= R[1] && b >= R[2] && b <= R[3];
+  const mid = q => q.c ? q.c : [(Math.min(...q.poly.map(p => p[0])) + Math.max(...q.poly.map(p => p[0])))/2, (Math.min(...q.poly.map(p => p[1])) + Math.max(...q.poly.map(p => p[1])))/2];
+  for(let i = 0; i < items.length; i++){ const it = items[i], sol = it.solids && it.solids.length ? it.solids : null;
+    if(it.liveFn || it.ghost) continue;
+    if(sol ? !sol.some(q => inR(...mid(q))) : !inR(it.a, it.b)) continue;
+    const fx = it.fx && Object.fromEntries(Object.entries(it.fx).map(([k, v]) => [k, v && typeof v === 'object' && v.a != null ? Object.assign({}, v, { a: v.a + oa, b: v.b + ob }) : v]));
+    const d = it.draw;
+    items[i] = Object.assign({}, it, { a: it.a + oa, b: it.b + ob, fx,
+      dk: it.dk != null ? it.dk + oa + ob : it.dk,
+      fpLab: it.fpLab && Object.assign({}, it.fpLab, { a0: it.fpLab.a0 + oa, a1: it.fpLab.a1 + oa, b0: it.fpLab.b0 + ob, b1: it.fpLab.b1 + ob }),
+      solids: it.solids && it.solids.map(q => Object.assign({}, q, q.poly ? { poly: q.poly.map(([a, b]) => [a + oa, b + ob]) } : {}, q.c ? { c: [q.c[0] + oa, q.c[1] + ob] } : {})),
+      draw: d && (() => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { d(); } finally { AOFF = a0; BOFF = b0; } }) });
+  }
+}
+/* (the table's: a house walk-in whose pieces stood in a way in -- HOUSE_WAYS_CLEAR -- has them moved before its walls are laid) */
+function houseWaysClear(items, room){ const m = typeof HOUSE_WAYS_CLEAR !== 'undefined' && HOUSE_WAYS_CLEAR[room]; if(m) roomMove(items, m.R, m.oa, m.ob); }
 function houseWingWR(G, doorGap){ return { gapsS: [doorGap, [0, G.GA1], [G.GA1 + G.GW, G.HA0]], n0: G.HA0, w0: G.GB0 - G.GW }; }
 /* THE SEAT KIT: A CHAIR SOMEONE SITS IN (Sir, 2026-12-01, Marina Travel: "just do a pass on these people not sitting in these chairs
    properly" -- the clients' chairs at the agents' desks were one piece keyed at their middle, and the client, sat a hair forward of it
@@ -79874,6 +79929,7 @@ function houseCanopy(fn){
       S(0.6, 432, 522, 92, 160, '#b8935c', '#8e6c3e', 1); for(let b = 440; b < 518; b += 10) for(let z = 100; z < 156; z += 10) S(0.7, b, b + 1.2, z, z + 1.2, '#6a5032');   // (the pegboard)
       for(const [b, z, w, h, col] of [[442, 120, 6, 30, '#5a5e64'], [458, 112, 18, 6, '#c8352e'], [486, 118, 4, 34, '#8a8e94'], [500, 126, 16, 4, '#3a3e44']]) S(0.8, b, b + w, z, z + h, col);
     };
+    houseWaysClear(items, 'Tweakers House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Tweakers House Interior');
     depthSort(items);
@@ -81870,6 +81926,7 @@ function houseCanopy(fn){
       S(0.7, 1200, 1300, 130, 200, '#3f7f86', tealD, 1); { const q = []; for(let i = 0; i <= 8; i++){ const t = Math.PI*i/8; q.push(P(0.8, 1250 + 30*Math.cos(t), 150 + 30*Math.sin(t))); } poly(q, '#e8b84a'); } S(0.85, 1206, 1294, 146, 150, '#f0a070');
       for(const [b, col] of [[790, '#2a2e34'], [810, '#d9704a'], [830, '#3f7f86']]){ S(0.7, b - 1, b + 1, 160, 164, '#9aa0a6'); S(0.8, b - 0.5, b + 0.5, 110, 160, col); }
     };
+    houseWaysClear(items, 'Reyes House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Reyes House Interior');
     depthSort(items);
@@ -82249,6 +82306,7 @@ function houseCanopy(fn){
       S(0.6, 884, 946, 124, 196, oak); S(0.7, 890, 940, 130, 190, '#c8d4d8'); S(0.8, 896, 912, 150, 184, 'rgba(255,255,255,.35)');
       for(const b of [1110, 1310]){ S(0.6, b - 8, b + 8, 140, 166, '#e8b870', '#b87a38', 0.8); S(0.7, b - 1, b + 1, 140, 166, '#6a4826'); }
     };
+    houseWaysClear(items, 'Varga House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Varga House Interior');
     depthSort(items);
@@ -83056,6 +83114,7 @@ function houseCanopy(fn){
       faceCircle(780, 0.6, 210, 14, '#f4f4f0', teakD, 2); poly([P(780, 0.65, 210), P(780, 0.65, 220)], null, blk, 1.2); poly([P(780, 0.65, 210), P(788, 0.65, 212)], null, blk, 1.2);
       F(1352, 1372, 130, 134, '#8a8e94', null, 0, 0.6); for(const a of [1356, 1364]){ tube(a, 0.7, 130, a, 0.7, 120, 0.6, '#c9a24a'); }
     };
+    houseWaysClear(items, 'Mendes House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Mendes House Interior');
     depthSort(items);
@@ -83861,6 +83920,7 @@ function houseCanopy(fn){
       S(0.4, 988, 1052, 112, 176, wal, walD, 1); S(0.5, 992, 1048, 116, 172, '#c8dce4'); S(0.55, 1000, 1016, 124, 164, 'rgba(255,255,255,.35)');
       S(0.4, 1170, 1260, 104, 164, oak, oakD, 1); S(0.5, 1176, 1254, 110, 158, '#2f4a6a'); for(let k = 0; k < 9; k++){ const b = 1186 + (k*23 % 64), z = 120 + (k*13 % 34); S(0.55, b, b + 2.4, z, z + 2.4, '#f4efe2'); }
     };
+    houseWaysClear(items, 'Whitlock House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Whitlock House Interior');
     depthSort(items);
@@ -84307,6 +84367,7 @@ function houseCanopy(fn){
         const q = []; for(let i = 0; i < 20; i++){ const t = i/20*Math.PI*2; q.push(P(cx + 15*Math.cos(t), 0.75, cz + 15*Math.sin(t))); } poly(q, null, teakL, 3); faceCircle(cx, 0.8, cz, 4, brass, null, 0); }
       F(1180, 1236, 186, 232, teakD, null, 0, 0.5); F(1184, 1232, 190, 228, '#e8dcb8', null, 0, 0.55); poly([P(1190, 0.6, 200), P(1210, 0.6, 214), P(1226, 0.6, 196)], null, '#5a7a8a', 1); faceCircle(1214, 0.6, 204, 5, null, red, 0.8);
     };
+    houseWaysClear(items, 'Fischer House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Fischer House Interior');
     depthSort(items);
@@ -86276,6 +86337,7 @@ function houseCanopy(fn){
       for(const [b, z, w] of [[1040, 138, 40], [1092, 138, 28], [1130, 138, 34]]) S(0.8, b, b + w, z, z + 1.6, '#e8ece8');
       S(0.8, 1028, 1172, 126, 129, '#a07a4c');
     };
+    houseWaysClear(items, 'Tanaka House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Tanaka House Interior');
     depthSort(items);
@@ -87181,6 +87243,7 @@ function houseCanopy(fn){
       for(const [a, c] of [[1384, '#2a4a7a'], [1404, ochre], [1512, berryD]]){ faceCircle(a, 0.7, 152, 2, blk, null, 0);
         poly([P(a - 8, 0.8, 150), P(a + 8, 0.8, 150), P(a + 11, 0.8, 92), P(a - 11, 0.8, 92)], c, shade(c, .75), 0.8); }
     };
+    houseWaysClear(items, 'Castillo House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Castillo House Interior');
     depthSort(items);
@@ -87551,6 +87614,7 @@ function houseCanopy(fn){
       for(const [b, col, h] of [[792, '#8a6444', 30], [806, '#9aa0a6', 34], [820, '#8a6444', 26], [834, '#9aa0a6', 30], [848, '#e8c040', 14], [862, '#e8c040', 14], [878, '#8a6444', 30]]){ S(0.8, b - 1, b + 1, 160, 164, '#5a5e64'); S(0.85, b - 4, b + 4, 160 - h, 160, col); }
       { const b = 960; S(0.7, b - 2, b + 2, 150, 154, '#5a5e64'); poly([P(0.8, b - 16, 148), P(0.8, b + 16, 148), P(0.8, b + 22, 70), P(0.8, b - 22, 70)], '#3a5a6a', '#2a4a5a', 1); poly([P(0.85, b - 8, 128), P(0.85, b + 8, 128), P(0.85, b + 8, 112), P(0.85, b - 8, 112)], null, '#2a4a5a', 0.8); }
     };
+    houseWaysClear(items, 'Osei House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Osei House Interior');
     depthSort(items);
@@ -88510,6 +88574,7 @@ function houseCanopy(fn){
       S(0.4, 200, 256, 92, 100, cream); { const q = []; for(let i = 0; i < 14; i++){ const t = i/14*Math.PI*2; q.push(P(0.5, 228 + 10*Math.cos(t), 206 + 10*Math.sin(t))); } poly(q, '#4a4a4c', iron, 1); }
       S(0.4, 960, 1050, 130, 190, walL, walD, 1); S(0.5, 966, 1044, 136, 184, '#d8c8a8'); for(let k = 0; k < 5; k++) S(0.55, 976 + k*14, 986 + k*14, 146, 174, ['#b8463a', '#2e3e66', '#e8b830', '#2e7a3a', '#5e2a26'][k]);
     };
+    houseWaysClear(items, 'Leong House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Leong House Interior');
     depthSort(items);
@@ -88573,7 +88638,7 @@ function houseCanopy(fn){
     /* (the rugs: a red Persian in the front room, a checker mat under the barber chair, a rag runner by the beds) */
     T(640, 900, 1070, 1220, 0.4, '#8a2a2a'); T(652, 888, 1082, 1208, 0.45, '#2a3a5a'); T(664, 876, 1094, 1196, 0.5, '#a83a32');
     for(let a = 690; a < 860; a += 34) for(let b = 1112; b < 1180; b += 34) T(a, a + 14, b, b + 14, 0.55, '#d8b46a');
-    for(let a = 640, i = 0; a < 780; a += 20, i++) for(let b = 730, j = 0; b < 870; b += 20, j++) T(a, a + 20, b, b + 20, 0.4, (i + j) % 2 ? '#1e1e20' : '#eceae4');
+    for(let a = 860, i = 0; a < 1000; a += 20, i++) for(let b = 730, j = 0; b < 870; b += 20, j++) T(a, a + 20, b, b + 20, 0.4, (i + j) % 2 ? '#1e1e20' : '#eceae4');   // (with the chair, 220 east of the hall's lane: HOUSE_WAYS_CLEAR)
     T(1100, 1140, 410, 590, 0.4, '#7a8aa0'); for(let b = 420; b < 590; b += 12) T(1100, 1140, b, b + 4, 0.45, '#c8a87a');
 
     /* ======== THE FOURSQUARE ======== */
@@ -88933,6 +88998,7 @@ function houseCanopy(fn){
       for(const [b, r] of [[700, 18], [744, 14], [780, 10]]){ const q = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; q.push(P(0.8, b + r*Math.cos(t), 150 + r*Math.sin(t))); } poly(q, '#2a2a2c', '#4a4a4c', 1); }
       S(0.8, 1240, 1290, 120, 180, '#f4f2ec', '#c8c4ba', 1); S(0.85, 1244, 1286, 168, 178, '#c8342a');
     };
+    houseWaysClear(items, 'Kenyatta House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Kenyatta House Interior');
     depthSort(items);
@@ -89858,6 +89924,7 @@ function houseCanopy(fn){
       S(0.4, 1010, 1070, 120, 172, walL, walD, 1); S(0.5, 1014, 1066, 124, 168, '#f4ecd8'); for(let k = 0; k < 4; k++) S(0.55, 1020, 1060, 132 + k*9, 134 + k*9, ['#9c3b34', '#3f6b4a', '#2e4d68', '#9c3b34'][k]);
       S(0.4, 1380, 1440, 110, 170, brass, brassD, 1); S(0.5, 1386, 1434, 116, 164, '#c8d0b8'); S(0.55, 1392, 1428, 120, 140, '#7a9a6a');
     };
+    houseWaysClear(items, 'Stavros House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Stavros House Interior');
     depthSort(items);
@@ -90331,6 +90398,7 @@ function houseCanopy(fn){
       poly([P(908, 0.9, 160), P(908, 0.9, 168)], null, blk, 1.2); poly([P(908, 0.9, 160), P(914, 0.9, 157)], null, blk, 1.2); F(904, 912, 118, 142, 'rgba(220,236,240,.4)', null, 0, 0.8); tube(908, 1, 140, 908, 1, 124, 0.6, brass); faceCircle(908, 1, 122, 3, brass, null, 0);
       lancetF(1010, 1050, 120, 150, 0.6, walL, walD, 1); lancetF(1014, 1046, 124, 150, 0.7, '#d8e4e8', null, 0); lancetF(1018, 1030, 126, 150, 0.75, 'rgba(255,255,255,.45)', null, 0);
     };
+    houseWaysClear(items, 'Usman House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Usman House Interior');
     depthSort(items);
@@ -91697,6 +91765,7 @@ function houseCanopy(fn){
       { const a = 1506; F(a - 2, a + 2, 150, 196, '#3a2418', null, 0, 0.7); const q = []; for(let i = 0; i <= 24; i++){ const t = i/24*Math.PI*2, up = Math.sin(t) > 0; q.push(P(a + (up ? 12 : 15)*Math.cos(t), 0.75, (up ? 128 : 108) + (up ? 12 : 15)*Math.sin(t))); } poly(q, spruce, '#6a4228', 1); faceCircle(a, 0.8, 126, 3.4, '#1a1a1e', null, 0); }
       F(1484, 1530, 200, 236, '#4a3020', null, 0, 0.7); F(1488, 1526, 204, 232, '#d8d0bc', null, 0, 0.75); for(const [a, z] of [[1496, 214], [1506, 216], [1516, 214]]) faceCircle(a, 0.8, z, 3.6, '#8a7a64', null, 0);
     };
+    houseWaysClear(items, 'Alvarez House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Alvarez House Interior');
     depthSort(items);
@@ -92134,6 +92203,7 @@ function houseCanopy(fn){
       /* (a band flyer and a calendar) */
       S(0.8, 1240, 1290, 120, 180, '#f4f2ec', '#c8c4ba', 1); S(0.85, 1244, 1286, 168, 178, '#c8342a');
     };
+    houseWaysClear(items, 'Oduya House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Oduya House Interior');
     depthSort(items);
@@ -93170,6 +93240,7 @@ function houseCanopy(fn){
       S(0.4, 1060, 1120, 110, 170, oakD, null, 0); S(0.5, 1064, 1116, 114, 166, '#ece2c8'); for(const [b, z] of [[1076, 130], [1100, 146]]){ const q = []; for(let i = 0; i < 10; i++){ const t = i/10*Math.PI*2; q.push(P(0.6, b + 8*Math.cos(t), z + 4*Math.sin(t))); } poly(q, '#f4f4f0', '#5a5a5a', 0.6); faceCircle(0.62, b - 4, z + 6, 1.6, '#c4402a', null, 0); }
       S(0.4, 830, 862, 120, 160, cream, '#c8bca0', 0.8); S(0.5, 834, 858, 150, 156, rust);
     };
+    houseWaysClear(items, 'Albescu House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Albescu House Interior');
     depthSort(items);
@@ -93731,6 +93802,7 @@ function houseCanopy(fn){
       for(const b of [1132, 1148]){ const q = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; q.push(P(0.8, b + 6*Math.cos(t), 164 + 5*Math.sin(t))); } poly(q, '#9ab8c0', '#3a3a3c', 1.2); }
       S(0.6, 1180, 1280, 110, 180, '#e8e4d0', '#8a8676', 0.8); for(const [b, z, w, col] of [[1190, 120, 40, '#b8c890'], [1220, 140, 50, '#d8c8a0'], [1196, 160, 30, '#a8c0d8']]) S(0.65, b, b + w, z, z + 14, col); poly([P(0.7, 1186, 130), P(0.7, 1270, 168)], null, '#c83a8a', 1);
     };
+    houseWaysClear(items, 'Sullivan House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Sullivan House Interior');
     depthSort(items);
@@ -94271,6 +94343,7 @@ function houseCanopy(fn){
       poly([P(0.4, 1020, 170), P(0.4, 1090, 160), P(0.4, 1020, 150)], '#26262a', gold, 1); S(0.45, 1024, 1034, 156, 164, gold);
       S(0.4, 1250, 1320, 206, 236, wal, walD, 1);
     };
+    houseWaysClear(items, 'Amari House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Amari House Interior');
     depthSort(items);
@@ -94689,6 +94762,7 @@ function houseCanopy(fn){
       F(1410, 1512, 130, 184, walD, null, 0, 0.6); F(1414, 1508, 134, 180, '#e8e4d8', null, 0, 0.65); F(1414, 1508, 134, 150, '#8a7a5a', null, 0, 0.7);
       for(let a = 1422; a < 1504; a += 14){ F(a, a + 8, 150, 170, '#3a3a3e', null, 0, 0.72); faceCircle(a + 4, 0.75, 156, 3, brass, null, 0); }
     };
+    houseWaysClear(items, 'Rahman House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Rahman House Interior');
     depthSort(items);
@@ -96635,6 +96709,7 @@ function houseCanopy(fn){
         for(let b = 1044, k = 0; b < 1176; k++){ const w = 6 + (k*5 % 4), h = 34 - (k*3 % 8); S(0.7, b, b + w, z, z + h, ['#7a2232', '#2e4d68', '#3f5a4a', '#8a6a2a', '#4a2a42'][k % 5]); S(0.75, b, b + w, z + h - 6, z + h - 5, brass); b += w + 0.6; } }
       S(0.7, 1260, 1310, 120, 176, '#f4f2ec', '#c8c4ba', 1); S(0.75, 1264, 1306, 164, 174, '#3f5a4a');   // (a calendar)
     };
+    houseWaysClear(items, 'Rasmussen House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Rasmussen House Interior');
     depthSort(items);
@@ -98222,6 +98297,7 @@ function houseCanopy(fn){
       for(let b = 866, k = 0; b < 990; b += 24, k++) poly([P(0.7, b, 199), P(0.7, b + 18, 199), P(0.7, b + 9, 176)], ['#2a3a8a', '#f4f2ec', '#c83a2e'][k % 3]);
       S(0.7, 1290, 1340, 140, 196, '#2a3a6a', '#c8a040', 1); poly([P(0.8, 1294, 150), P(0.8, 1336, 190)], null, '#c8ccd0', 1.4); poly([P(0.8, 1336, 150), P(0.8, 1294, 190)], null, '#c8ccd0', 1.4);
     };
+    houseWaysClear(items, 'Calloway House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Calloway House Interior');
     depthSort(items);
@@ -99889,6 +99965,7 @@ function houseCanopy(fn){
       S(0.6, 1120, 1300, 120, 210, '#e8e0c8', '#a89a78', 1); for(const [b0, b1, z0, z1, col] of [[1130, 1200, 130, 170, '#c8d0a0'], [1180, 1290, 150, 200, '#d8c49a'], [1140, 1230, 180, 205, '#a8c0c8']]) S(0.65, b0, b1, z0, z1, col);
       for(const [b, z] of [[1150, 160], [1200, 182], [1250, 170], [1270, 192], [1170, 196]]){ S(0.7, b - 2, b + 2, z - 2, z + 2, '#c8302a'); }
     };
+    houseWaysClear(items, 'Brennan House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Brennan House Interior');
     depthSort(items);
@@ -101482,6 +101559,7 @@ function houseCanopy(fn){
       poly([P(0.6, 520, 200), P(0.6, 640, 190), P(0.6, 520, 170)], '#1e3a7a'); poly([P(0.7, 530, 192), P(0.7, 600, 188), P(0.7, 530, 180)], '#f0eee8');
       S(0.6, 700, 790, 150, 204, '#3a2a1e'); S(0.7, 706, 784, 156, 198, '#a8b0b8'); for(let b = 712; b < 780; b += 9){ S(0.8, b, b + 6, 160, 176, '#2a3a5a'); S(0.8, b + 1.5, b + 4.5, 177, 182, '#d8b898'); }
     };
+    houseWaysClear(items, 'Medina House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Medina House Interior');
     depthSort(items);
@@ -103103,6 +103181,7 @@ function houseCanopy(fn){
       for(let k = 0; k < 9; k++){ const b = 1080 + k*24; S(0.6, b, b + 18, 214 - k*14, 222 - k*14, k % 2 ? '#e8402a' : '#f0c030'); }
       for(const [b, col] of [[1110, '#c8302a'], [1220, '#2e3a6a']]){ const q = [[b, 140], [b + 30, 175], [b, 210], [b - 30, 175]]; poly(q.map(([bb, z]) => P(0.7, bb, z)), col, '#d8c08a', 1); }
     };
+    houseWaysClear(items, 'Wijaya House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
     walkinRoom(items, WR);
     walkinStaffSolids(items, 'Wijaya House Interior');
     depthSort(items);
