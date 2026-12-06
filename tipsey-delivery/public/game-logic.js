@@ -229128,7 +229128,7 @@ function fsQueue(scene, vq){
                  his word; then the card. */
 const BD_PLAN = { vMul: 1.8, runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620,
   clear: { band: 150, y0: 38400, y1: 44700, edge: 186, cuts: [[38550, 39600], [40200, 41130], [43700, 44700]] } };
-const DASH = { name: "Dash", v: 400, R: 58, host: { x: -1450, y: 40664, near: 170, leave: 320 },
+const DASH = { name: "Dash", v: 400, R: 58, host: { x: -4220, y: 36229, near: 170, leave: 320 },   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
   loadout: Object.assign({}, SK_DASH, TP_BUILD_GEAR.dash) };                                             // (his ride, won off him: PINK SLIPS)
 RACE_RIVALS.dash = { name: DASH.name, race: 'boardwalk-dash', upgrade: 'light', loadout: DASH.loadout, ride: 'dash' };
 const BD = { stage: 'idle', el: 0, countT0: 0, ti: 0, rival: null, talk: false, hostSnooze: false, lastWon: false, clearK: 0, raced: false };
@@ -229248,7 +229248,7 @@ function bdClearWalk(r){
   if(Math.abs(Math.cos(r.th)) > 0.5 && r.moving){ out.moving = false; out.th = side > 0 ? Math.PI : 0; }   // (crossing: waits at the edge, facing the racing)
   return out;
 }
-/* DASH ON THE PLAZA: stop beside him and he asks */
+/* DASH BY THE START ON THE BEACH: stop beside him and he asks */
 function bdHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !bdShown() && !csShown()
   && !(typeof fsShown === "function" && fsShown()) && !(typeof fleetCur === "function" && fleetCur()); }
 function bdHostTick(scene, ow){
@@ -229263,7 +229263,7 @@ function bdHostTick(scene, ow){
   if(BD.hostSnooze && d > H.leave) BD.hostSnooze = false;
   if(!bdHostOffered(scene) || BD.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
   BD.talk = true; ow.vel = 0; BD.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
-  const say = BD.lastWon ? "Rematch? I waxed the tyres." : BD.raced ? "Again? Dunes, pier, dunes." : "Race you? Off the beach, round the pier, home over the dunes.";
+  const say = BD.lastWon ? "Rematch? I waxed the tyres." : BD.raced ? "Again? Dunes, pier, dunes." : "Race you? Over the dunes, round the pier, home to the valley.";
   hospSayCard({ who: DASH.name + " · beach robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: -95 }),
     ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply();   /* (the race seen at view 3: RK3) */ BD.talk = false; bdStart(scn(), true); },
@@ -229273,12 +229273,10 @@ function bdHostTick(scene, ow){
 /* the two places on the line: Tipsey on its left lane, Dash its right, both facing along it */
 function bdGrid(){ const P = bdPlan(), q = P.st, th = q.th, L = BD_PLAN.lane;
   return { t: { x: q.x + q.nx*L, y: q.y + q.ny*L, yaw: th }, r: { x: q.x - q.nx*L, y: q.y - q.ny*L, yaw: th } }; }
-/* DRIVEN TO THE LINE (RK2): off the plaza onto the planks, up them and back over the dunes along the course to the start on the beach */
+/* DRIVEN TO THE LINE (RK2): he waits beside the start, so each rolls round behind the line into his lane and up to it */
 function bdLineupPath(to){
-  const R = bdRaw(), pts = [{ x: -1780, y: 40664 }, { x: -1955, y: 40450 }];
-  for(let i = 7; i >= 1; i--) pts.push({ x: R[i][0], y: R[i][1] });
-  pts.push({ x: to.x, y: to.y });
-  return pts;
+  const ax = Math.cos(to.yaw), ay = Math.sin(to.yaw);
+  return [{ x: to.x - ax*220, y: to.y - ay*220 }, { x: to.x - ax*90, y: to.y - ay*90 }, { x: to.x, y: to.y }];
 }
 function bdStart(scene, drive){
   scene = scene || scn();
