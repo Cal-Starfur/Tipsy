@@ -231118,6 +231118,25 @@ function bdLineupPath(to){
   const ax = Math.cos(to.yaw), ay = Math.sin(to.yaw);
   return [{ x: to.x - ax*220, y: to.y - ay*220 }, { x: to.x - ax*90, y: to.y - ay*90 }, { x: to.x, y: to.y }];
 }
+/* A LINK STRAIGHT TO DASH (Sir, 2026-12-06: "make a link that starts tipsy near his rival so i can playtest the race course"): ?race=boardwalk
+   stands him on the beach a little way east of Dash, facing him, the garage shut -- drive up and he asks. Nothing is saved */
+(function(){
+  let q = null; try { q = new URLSearchParams(location.search).get('race'); } catch(e){}
+  if(q !== 'boardwalk') return;
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      const H = DASH.host, x = H.x + 330, y = H.y;
+      if(Math.hypot(s.ow.px - x, s.ow.py - y) > 120) owStandUpAt(s, x, y, Math.PI);
+      if(++n < 8){ setTimeout(tick, 500); return; }   // (held a few beats: the boot's own placing lands after the first)
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 function bdStart(scene, drive){
   scene = scene || scn();
   if(!scene || !scene.ow || !scene.ow.on || bdShown() && BD.stage !== 'done') return;
