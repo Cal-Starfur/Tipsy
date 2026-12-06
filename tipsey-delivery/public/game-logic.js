@@ -180530,11 +180530,16 @@ class WorldScene extends Phaser.Scene {
       else if(pr.kind === 'rack') vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, "hb|rack", x, y, gg => this.drawHarborRack(gg, x, y)) });
       else if(pr.kind === 'picnic') vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, "hb|picnic|" + x + "," + y, x, y, gg => this.drawHarborPicnic(gg, x, y)) });
       else if(pr.kind === 'bin') vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, "hb|bin|" + x + "," + y, x, y, gg => this.drawProp(gg, 'bin', x, y, 0, 0, 0)) });
-      else if(pr.kind === 'palm') vq.push({ depth: x + y, fn: (g, t2) => {
-        this.bcDraw(g, "hb|tub|" + x + "," + y, x, y, gg => {
+      /* (the palm in its tub: one image, still at 0 as every street palm is -- it was drawn live over the tub's image, the only palms in
+         the game that swayed, ~1.6 k a frame each: Sir, 2026-12-05, "lets do that") */
+      else if(pr.kind === 'palm') vq.push({ depth: x + y, fn: (g) => {
+        if(this.xrayPropCut('palm', x, y) > 0){                                 // (he is behind it: the palm live, x-rayed, as a street palm then is)
+          this.bcDraw(g, "hb|tub|" + x + "," + y, x, y, gg => { post(gg, x, y, 54, 0.3, 46, 0xb9b2a4, 0xa39c8e, 0x8f887b); post(gg, x, y, 56, 54, 40, 0x6b5a44, 0x6b5a44, 0x6b5a44); });
+          return this.drawProp(this.g, 'palm', x, y, 0, 0, 56); }              // (into this.g: the segment over the tub's image -- STALE SEGMENT)
+        this.bcDraw(g, "hb|tubpalm|" + x + "," + y, x, y, gg => {
           post(gg, x, y, 54, 0.3, 46, 0xb9b2a4, 0xa39c8e, 0x8f887b);           // the tub
-          post(gg, x, y, 56, 54, 40, 0x6b5a44, 0x6b5a44, 0x6b5a44); });
-        this.drawProp(this.g, 'palm', x, y, t2, 0, 56); } });   // (into this.g: the segment over the tub's image -- STALE SEGMENT, tools/review/stale_seg.js)
+          post(gg, x, y, 56, 54, 40, 0x6b5a44, 0x6b5a44, 0x6b5a44);
+          this.drawProp(gg, 'palm', x, y, 0, 0, 56); }); } });
     }
     /* SEA LION POINT: the statue, its sign, the cypress and the agaves */
     { const pk = hg.park;
