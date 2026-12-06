@@ -66081,7 +66081,7 @@ const TP_BUILDS = {
      'balloon'), white tubes and coral springs. Won off Dash (TP_BUILD win); he races on it, and it rides the dunes (duneTyres) */
   dash: { BODY: { hx: 23, hy: 16, z0: 17, z1: 31, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 10, z0: 31, z1: 35, ch: 4, bev: 2, bevIn: 1.5 },
     STRIPE: { z0: 21, z1: 24 }, FLAGB: { x: -15, y: 12.5 }, FLAGZ: [45, 50], zmap: z => 17 + (z - 14)*0.36, noBracket: true, cagePole: true,
-    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { cage: 'hoop', bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 },
+    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { cage: 'hoop', bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 }, printOver: true,   /* (the wave and his number laid again over the stripe -- Sir, 2026-12-06: "the draw over of the decals by the stripe") */
     WHEELS: { r: 12.5, W2: 13, rF: 11, W2F: 11, xs: [-16, 18], side: 28, tread: 'balloon', rubber: [0x55585e, 0x3a3d42] } },
   /* the UFO (Sir, 2026-11-16): his body a wide octagonal saucer, his lid a glass dome, floating (no wheels), lights chasing round its rim,
      his flag an antenna off the dome's top */
@@ -187159,8 +187159,11 @@ class WorldScene extends Phaser.Scene {
             for(let k = 0; k < n; k++){
               const d0 = L*k/n, d1 = L*(k + 1)/n, a = at(d0), b = at(d1);
               const pts = d0 < L1 && d1 > L1 ? [a, { x: xT, y }, b] : [a, b];
-              const m = at((d0 + d1)/2);
-              Q(m.x + m.y, (g) => this.bcDraw(g, "pier|rail|" + Math.round(a.x) + "," + Math.round(a.y), a.x, a.y, gg =>
+              /* (Sir, 2026-12-06: "the far railing drawing over the lights"): keyed at its midpoint a span sorted after a lamp standing
+                 in front of its west half. The far rail goes behind all on the deck before it -- keyed at its far end, the least a + b
+                 it reaches; the near rail in front of all on the deck behind it -- keyed at its near end, the most */
+              const ends = pts.map(q => q.x + q.y), key = s < 0 ? Math.min(...ends) - 1 : Math.max(...ends) + 1;
+              Q(key, (g) => this.bcDraw(g, "pier|rail|" + Math.round(a.x) + "," + Math.round(a.y), a.x, a.y, gg =>
                 drawRailPath(this, gg, Wr, pts, {})));
             }
           }
@@ -187181,7 +187184,7 @@ class WorldScene extends Phaser.Scene {
           }
           for(const G of _pf.gulls){
             const x = G.x, y = G.y;
-            Q(x + y + 2, (g, t2) => drawSeagull(this, g, Wr, x, y, RH_D.railH + 10, t2, {}));
+            Q(x + y + 2 + (y > A.pierY ? RH_D.railPost + 2 : 0), (g, t2) => drawSeagull(this, g, Wr, x, y, RH_D.railH + 10, t2, {}));   // (on the near rail: after its span, keyed at its near end)
           }
         }
       }
