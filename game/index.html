@@ -108102,7 +108102,7 @@ function houseCanopy(fn){
     /* ---- THE SALA (b 0..330) ---- */
     /* (the built-in benches: along the north wall west of the window, and down the west wall -- apart, never round the corner) */
     runPiece(items, 760, 1060, 4, 66, 84, (s0, s1) => [solid(s0, s1, 4, 66, 50, 'bench')], () => kanapes(760, 1060, 4, 66, false, -1, [white, red, aegL, '#e8b830', white, doorL]), { keyStart: true, pad: 3 });
-    runPiece(items, 734, 796, 100, 300, 84, (s0, s1) => [solid(734, 796, s0, s1, 50, 'bench')], () => kanapes(734, 796, 100, 300, true, -1, [red, white, doorL, white]), { alongB: true, keyStart: true, pad: 3 });
+    runPiece(items, 734, 796, 100, 296, 84, (s0, s1) => [solid(734, 796, s0, s1, 50, 'bench')], () => kanapes(734, 796, 100, 296, true, -1, [red, white, doorL, white]), { alongB: true, keyStart: true, pad: 3 });
     /* (the cat asleep on the north bench) */
     items.push({ a: 990, b: 46, z: 50, draw: () => {}, fx: { dog: { a: 990, b: 44, z: 50, seed: SNT_IN.cat, th: 2.6, sit: 1, cat: true } } });
     /* (THE LOW BLUE TABLE (a 940, b 180): its four legs, the round top; the brass tray on it with the briki, two coffee cups on their saucers, two glasses
@@ -108145,7 +108145,7 @@ function houseCanopy(fn){
       for(const s of [-1, 1]) tube(1431, 30, 162, 1431 + s*5, 30, 166, 0.4, brassD);
     } });
     /* (the bench down the east wall, b 90..320) */
-    runPiece(items, 1472, 1532, 90, 320, 84, (s0, s1) => [solid(1472, 1532, s0, s1, 50, 'bench')], () => kanapes(1472, 1532, 90, 320, true, 1, [aegL, white, red, white]), { alongB: true, keyStart: true, pad: 3 });
+    runPiece(items, 1472, 1532, 90, 296, 84, (s0, s1) => [solid(1472, 1532, s0, s1, 50, 'bench')], () => kanapes(1472, 1532, 90, 296, true, 1, [aegL, white, red, white]), { alongB: true, keyStart: true, pad: 3 });
     /* (a tall storage jar of dried flowers by the east window) */
     items.push({ a: 1314, b: 62, z: 0, solids: [solid(1292, 1336, 18, 62, 120, 'jar')], draw: () => {
       pithos(1314, 40, 92, 22, clay);
@@ -108256,15 +108256,20 @@ function houseCanopy(fn){
       box(KA0 - 2, KA1 + 2, KB0, KB1 + 3, KZ - 6, KZ, '#d8d2c4', '#c8c0b0', '#aea696');
       T(1010, 1060, KB0 + 8, KB1 - 8, KZ + 0.1, '#9aa0a6'); T(1014, 1056, KB0 + 12, KB1 - 12, KZ + 0.2, '#7a8086'); tube(1036, KB0 + 6, KZ, 1036, KB0 + 6, KZ + 18, 1, chrome); tube(1036, KB0 + 6, KZ + 18, 1036, KB0 + 16, KZ + 16, 1, chrome);
     }, { pad: 5 });
-    items.push({ a: 900, b: KB1 + 1, z: KZ, draw: () => {
+    /* (what stands on the counter, each its own piece keyed at its own east side, after the run under it -- W37 sort: one piece keyed at the
+       counter's west end was painted under the half wall and the runs behind its far things) */
+    items.push({ a: 901, b: KB1 + 1, z: KZ, draw: () => {
       box(840, 900, 924, 958, KZ, KZ + 6, '#3a3a3e', '#2e2e32', '#222226'); for(const a of [856, 884]) { oval(a, 941, KZ + 6.2, 9, 7, null, '#5a5a5e', 1.4); }
       cyl(856, 941, KZ + 7, KZ + 16, 4.4, brassD, '#3a2a1a'); tube(860, 941, KZ + 14, 874, 940, KZ + 16, 0.8, woodD);
-      cyl(884, 941, KZ + 7, KZ + 26, 10, steel, steelD); tube(874, 941, KZ + 24, 868, 941, KZ + 26, 1, blk); tube(894, 941, KZ + 24, 900, 941, KZ + 26, 1, blk);
-      cyl(930, 940, KZ, KZ + 16, 6, '#c8dcc8', '#5a6a3a'); for(const [da, db] of [[-2, -1], [2, 1], [0, 2]]) ball(930 + da, 940 + db, KZ + 12, 1.6, '#5a6a3a', '#6a7a4a'); cyl(930, 940, KZ + 16, KZ + 19, 6.4, '#c8a048', null);
-      box(950, 966, 932, 948, KZ, KZ + 30, '#e8c840', '#d8b830', '#b8982a'); F(952, 964, KZ + 8, KZ + 22, aeg, null, 0, 948.1); cyl(962, 936, KZ + 30, KZ + 34, 2.4, steelD, steel);
-      for(let k = 0; k < 7; k++) tube(980 + k*1.4, 934, KZ + 1, 984 + k*2.6, 952, KZ + 3, 0.7, '#6a8a4a'); for(let k = 0; k < 7; k++) ball(984 + k*2.6, 952, KZ + 4, 2.2, '#7a9a5a', '#8aaa6a'); tube(978, 934, KZ + 1, 984, 940, KZ + 1.5, 1.2, '#c8a870');
-      cyl(1076, 940, KZ, KZ + 22, 5, '#4a6a2a', '#5a7a3a'); cyl(1076, 940, KZ + 22, KZ + 30, 2, '#4a6a2a', blk);
-    } });
+      cyl(884, 941, KZ + 7, KZ + 26, 10, steel, steelD); tube(874, 941, KZ + 24, 868, 941, KZ + 26, 1, blk); tube(894, 941, KZ + 24, 900, 941, KZ + 26, 1, blk); } });
+    items.push({ a: 937, b: KB1 + 1, z: KZ, draw: () => {
+      cyl(930, 940, KZ, KZ + 16, 6, '#c8dcc8', '#5a6a3a'); for(const [da, db] of [[-2, -1], [2, 1], [0, 2]]) ball(930 + da, 940 + db, KZ + 12, 1.6, '#5a6a3a', '#6a7a4a'); cyl(930, 940, KZ + 16, KZ + 19, 6.4, '#c8a048', null); } });
+    items.push({ a: 967, b: KB1 + 1, z: KZ, draw: () => {
+      box(950, 966, 932, 948, KZ, KZ + 30, '#e8c840', '#d8b830', '#b8982a'); F(952, 964, KZ + 8, KZ + 22, aeg, null, 0, 948.1); cyl(962, 936, KZ + 30, KZ + 34, 2.4, steelD, steel); } });
+    items.push({ a: 1004, b: KB1 + 1, z: KZ, draw: () => {
+      for(let k = 0; k < 7; k++) tube(980 + k*1.4, 934, KZ + 1, 984 + k*2.6, 952, KZ + 3, 0.7, '#6a8a4a'); for(let k = 0; k < 7; k++) ball(984 + k*2.6, 952, KZ + 4, 2.2, '#7a9a5a', '#8aaa6a'); tube(978, 934, KZ + 1, 984, 940, KZ + 1.5, 1.2, '#c8a870'); } });
+    items.push({ a: 1082, b: KB1 + 1, z: KZ, draw: () => {
+      cyl(1076, 940, KZ, KZ + 22, 5, '#4a6a2a', '#5a7a3a'); cyl(1076, 940, KZ + 22, KZ + 30, 2, '#4a6a2a', blk); } });
     /* (THE KAFENEIO TABLE (a 920, b 1110): its cast-iron foot and stem, the round marble top; on it a frappe with its straw and a plate of rusks; three
        chairs round it) */
     chair(920, 1060, Math.PI/2);
