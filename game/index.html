@@ -108463,7 +108463,9 @@ function houseCanopy(fn){
       const onZ = (f0, f1, b) => { const n = Math.max(1, Math.ceil((B1 - B0)/44 - 1e-9)); let m = -1e9;
         for(let k = 0; k < n; k++){ const s0 = B0 + (B1 - B0)*k/n, s1 = B0 + (B1 - B0)*(k + 1)/n; if(s1 > f0 && s0 < f1) m = Math.max(m, s0); }
         return Math.max(0, m - b) + 1; };
-      for(const tb of [70, 150, 230]) items.push({ a: A1, b: tb, z: onZ(tb - 12, tb + 12, tb), fpLab: { a0: A0 + 4, a1: A0 + 26, b0: tb - 12, b1: tb + 12, z1: 122 }, solids: [], draw: () => {
+      /* (and after the next run south when it starts within 6 of the screen's near edge: that run's clip reaches back on screen over the screen's
+         foot, and keyed before it, the screen at b 230 had the counter's top laid over it -- W37 sort) */
+      for(const tb of [70, 150, 230]) items.push({ a: A1, b: tb, z: onZ(tb - 12, tb + 12 + 6, tb), fpLab: { a0: A0 + 4, a1: A0 + 26, b0: tb - 12, b1: tb + 12, z1: 122 }, solids: [], draw: () => {
         box(A0 + 4, A0 + 26, tb - 12, tb + 12, 104, 122, '#2b3138', '#23282e', '#1c2025'); } }); }
 
     /* ---- TWO LOAN DESKS (moved DX east into the bigger room): dark wood, a banker's lamp and a screen (to the officer), a chair before each ---- */
@@ -109981,7 +109983,9 @@ function houseCanopy(fn){
       }, { pad: 4, run: 34, extra: { b: (B0 + B1)/2 } });
       const n = 5, cw = (A1 - A0)/n;
       for(let i = 0; i < n; i++){ const ca = A0 + cw*(i + 0.5);
-        items.push({ a: ca, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 34, ca - 10, ca + 10, ca), fpLab: { a0: ca - 14, a1: ca + 14, b0: B0, b1: B1, z1: 110 }, solids: [], draw: () => {
+        /* (keyed after the next run east too: its clip, the steps' full height at their near edge, reaches back on screen over the front bucket
+           of this column, and keyed only after its own run, the next run laid the low step's top over that bucket -- W37 sort) */
+        items.push({ a: ca, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 34, ca - 10, ca + 10 + 17, ca), fpLab: { a0: ca - 14, a1: ca + 14, b0: B0, b1: B1, z1: 110 }, solids: [], draw: () => {
           ST.forEach(([b0, b1, z], r) => bucket(ca, (b0 + b1)/2, z, 9, 18, (i + r) % 4 === 3 ? 1 : 0, seed + i*3 + r*7)); } }); }
     };
     stand(300, 470, 300, 360, 11); stand(300, 470, 500, 560, 29);
@@ -110023,7 +110027,9 @@ function houseCanopy(fn){
       runPiece(items, ta - 42, ta + 42, tb - 42, tb + 42, zT, (s0, s1) => [solid(s0, s1, tb - 42, tb + 42, zT, 'plant table')], () => {
         cyl(ta, tb, 0, 4, 18, oakS, oak); tube(ta, tb, 4, ta, tb, zT - 4, 4, oakS); cyl(ta, tb, zT - 4, zT, 42, oak, oakT); }, { pad: 4, run: 28, extra: { b: tb } });
       [[60, 452, 0], [98, 456, 2], [56, 488, 1], [96, 490, 3]].forEach(([pa, pb, kind]) =>
-        items.push({ a: pa, b: pb, z: lcOnZ(ta - 42, ta + 42, 28, pa - 9, pa + 9, pa), fpLab: { a0: pa - 12, a1: pa + 12, b0: pb - 10, b1: pb + 10, z1: zT + 50 }, solids: [], draw: () => pot(pa, pb, zT, 9, kind) }));
+        /* (keyed on the runs' own line, tb, as lcOnZ takes them -- keyed at its own b, 14..18 short of it, a far pot sorted before the run under
+           it and the table's top was laid over its foot: W37 sort; the near pots a hair after the far ones) */
+        items.push({ a: pa, b: tb, z: lcOnZ(ta - 42, ta + 42, 28, pa - 9, pa + 9, pa) + (pb - tb)*0.01, fpLab: { a0: pa - 12, a1: pa + 12, b0: pb - 10, b1: pb + 10, z1: zT + 50 }, solids: [], draw: () => pot(pa, pb, zT, 9, kind) }));
     }
 
     /* ---- BIG POTS by the front: a monstera, an olive ---- */
@@ -110039,7 +110045,9 @@ function houseCanopy(fn){
       runPiece(items, a0, a1, 662, 692, 30, (s0, s1) => [solid(s0, s1, 662, 692, 32, 'window display')], () => {
         box(a0, a1, 662, 692, 0, 30, '#f2ede2', wash, washD); F(a0, a1, 4, 26, sea, null, 0, 692.1); }, { pad: 4, run: 24, extra: { b: 677 } });
       for(let k = 0; k < 3; k++){ const ca = a0 + 18 + k*(a1 - a0 - 36)/2;
-        items.push({ a: ca, b: 692.5, z: 30, fpLab: { a0: ca - 14, a1: ca + 14, b0: 664, b1: 690, z1: 140 }, solids: [], draw: () => {
+        /* (keyed on the runs' line just after the last run under it (lcOnZ): keyed at the display's front edge and lifted 30, it sorted after
+           the shop's front wall behind the glass and painted itself over the wall's sill -- W37 sort) */
+        items.push({ a: ca, b: 677, z: lcOnZ(a0, a1, 24, ca - 10, ca + 10, ca), fpLab: { a0: ca - 14, a1: ca + 14, b0: 664, b1: 690, z1: 140 }, solids: [], draw: () => {
           if(k === 1){ cyl(ca, 677, 30, 56, 10, '#e8e2d6', '#f2ede2'); bucket(ca, 677, 56, 9, 2, 1, 77); return; }
           bucket(ca, 677, 30, 10, 22, k ? 0 : 1, 60 + k*9); } }); } }
 
@@ -130055,7 +130063,8 @@ function houseCanopy(fn){
         cyl(390, 590, zT, zT + 8, 2.4, '#f4f0e6', '#ffffff'); cyl(390, 590, zT + 8, zT + 10, 1, '#e8c34a', '#f2d060'); tube(376, 598, zT + 0.6, 386, 594, zT + 0.6, 0.5, steelL); });
       /* the magnifier lamp clamped at the west end, low over the ship's stern and clear of Arthur's face: the clamp, the post, the arm out, the
          ring head, its lens */
-      on(306, [300, 326, 562, 596, zT + 42], () => { box(300, 308, 562, 570, zT - 8, zT + 4, steelD, steelD, shade(steelD, 0.85)); tube(304, 566, zT + 4, 304, 566, zT + 38, 1, steelL);
+      /* (its clamp from the top up: its jaw under the top is hidden by it, and drawn after the run it laid its face over the top -- W37 sort) */
+      on(306, [300, 326, 562, 596, zT + 42], () => { box(300, 308, 562, 570, zT, zT + 4, steelD, steelD, shade(steelD, 0.85)); tube(304, 566, zT + 4, 304, 566, zT + 38, 1, steelL);
         tube(304, 566, zT + 38, 316, 586, zT + 32, 0.9, steelL); cyl(318, 588, zT + 28, zT + 33, 8, '#f2f2ee', '#ffffff'); plateCircle(318, 588, zT + 28, 6.5, 'rgba(200,230,240,.6)'); });
     }
     { const a = 560, b = 506;
@@ -134244,9 +134253,16 @@ function houseCanopy(fn){
          over them); the rest keyed at its own middle, before the counters down it */
       const WE = 40;
       for(const a of [a0, a1]){ if(a === a1 && M.FRONT.some(o => o !== sh && o.a0 === a1)) continue;
-        const wDraw = () => { box(a - 6, a + 6, bF, bS, 0, DZ, wall, wallD, shade(wallD, 0.9)); T(a - 6, a + 6, bF, bS, DZ + 0.2, shade(col, 0.9)); };
-        for(const [q0, q1] of [[bF, bF + WE], [bF + WE, bS]])
-          runPiece(items, a - 6, a + 6, q0, q1, DZ + 0.2, (s0, s1) => [wallSolid(a - 6, a + 6, s0, s1, DZ, 'wall', 0)], wDraw, { alongB: true, run: 1e4, extra: { lvl: 0 } }); }
+        /* (each stretch draws only its own length -- the near one from a hair into the far one: a single run's clip reaches 60 past both its
+           ends, and the near stretch, drawing the whole wall, painted its far end again over the panels on the mall-side wall beside it -- W37 sort) */
+        const wDraw = (q0, q1) => () => { box(a - 6, a + 6, q0, q1, 0, DZ, wall, wallD, shade(wallD, 0.9)); T(a - 6, a + 6, q0, q1, DZ + 0.2, shade(col, 0.9)); };
+        /* (and the rest split where the concourse's curtain crosses it, at D + 15, a curtain post standing over the wall there (keyed at
+           a + D + 16): both halves keyed as the rest was, on its middle line (D + 10 is within a hair of it), the north half a hair before the
+           post and the south half a hair after -- keyed at their own middles, the south half sorted after the counters down the wall) */
+        const XC = D + 15 > bF + WE + 20 && D + 15 < bS - 20, KB = D + 10;
+        const QX = XC ? [[bF, bF + WE], [bF + WE, D + 15, KB - 0.5], [D + 15, bS, KB + 0.5]] : [[bF, bF + WE], [bF + WE, bS]];
+        for(const [q0, q1, kb] of QX)
+          runPiece(items, a - 6, a + 6, q0, q1, DZ + 0.2, (s0, s1) => [wallSolid(a - 6, a + 6, s0, s1, DZ, 'wall', 0)], wDraw(q0 > bF ? q0 - 0.6 : q0, q1), { alongB: true, run: 1e4, extra: kb != null ? { lvl: 0, b: kb } : { lvl: 0 } }); }
       /* THE STREET WALL AS THE OUTSIDE HAS IT (Sir, 2026-10-21: "the way these
          shop fronts are becoming glass is bad becasue it doesnt match where the
          glass would be from the outside"): the concourse's shopfront for this
@@ -134283,12 +134299,14 @@ function houseCanopy(fn){
       }});
       /* the shopfront on the concourse: glass either side of the open doorway,
          the sign board over it all in the brand's colour */
+      /* (each glass in runs, keyed at its stretch's start on its back line, as the sign board over it: one piece keyed at its middle, it
+         sorted after the panels on the mall-side wall just inside along its west half and laid the glass over them -- W37 sort) */
       for(const [g0, g1] of [[a0 + 6, mid - dw], [mid + dw, a1 - 6]])
-        items.push({ a: (g0 + g1)/2, b: bF, z: 0, lvl: 0, solids: [wallSolid(g0, g1, bF - 6, bF + 6, ZS, 'shopfront', 0)], draw: () => {
+        runPiece(items, g0, g1, bF - 6, bF + 6, ZS, (s0, s1) => [wallSolid(s0, s1, bF - 6, bF + 6, ZS, 'shopfront', 0)], () => {
           F(g0, g1, 0, 14, shade(col, 0.7), null, 0, bF + 6);
           F(g0, g1, 14, ZS, 'rgba(150,196,218,.34)', null, 0, bF + 6);
           for(let a = g0 + (g1 - g0)/3; a < g1 - 4; a += (g1 - g0)/3) F(a - 2, a + 2, 14, ZS, mull, null, 0, bF + 6.2);
-        }});
+        }, { keyStart: true, extra: { lvl: 0, b: bF - 6 } });
       /* (the doorway's posts and the sign board over it all, in runs, each keyed at its own stretch: one piece keyed at the shop's middle and
          lifted by ZS, it sorted after the tall panels on the mall-side wall just inside (a board, 200 high, at bF + 8) and laid the sign's foot
          over their tops -- W37 sort; the posts in the runs too, under the sign before it, as they were) */
@@ -134418,12 +134436,15 @@ function houseCanopy(fn){
         });
         till('goth', 0xc47e);
       } else if(st.base === 'Surf shop'){
-        const boards = (r0, r1) => fit(r0, r1, bF + 8, bF + 40, 170, shade(col, 0.45), shade(col, 0.35), () => {
+        /* (in runs, each keyed at its own stretch, as the panels on that wall are: one piece keyed at its middle, the shopfront glass's runs
+           behind its east end sorted after it and laid the glass over it) */
+        const boards = (r0, r1) => runPiece(items, r0, r1, bF + 8, bF + 40, 170, (s0, s1) => [wallSolid(s0, s1, bF + 8, bF + 40, 170, 'fixture', 0)], () => {
+          box(r0, r1, bF + 8, bF + 40, 0, 170, shade(col, 0.45), shade(col, 0.35), shade(shade(col, 0.35), 0.85));
           const n = Math.floor((r1 - r0 - 10)/34), bc = ['#f2b48a', '#6fc3d6', '#f6f0e4', '#e2483d', '#ffd34a', '#7fd36a', '#b8c7f0'];
           for(let k = 0; k < n; k++){ const ba = r0 + 8 + k*34;
             poly([P(ba, bF + 40.5, 6), P(ba + 26, bF + 40.5, 6), P(ba + 26, bF + 40.5, 140), P(ba + 13, bF + 40.5, 166), P(ba, bF + 40.5, 140)], bc[(k + r0) % bc.length], '#3a3f45', 0.8);
             F(ba + 12, ba + 14, 8, 150, 'rgba(0,0,0,.18)', null, 0, bF + 40.8); }                      // its stringer
-        });
+        }, { extra: { lvl: 0 } });
         boards(L0 + 30, L1); boards(R0, R1);   // (clear of the shared side wall, which cut into the first board: Sir, 2026-10-15)
         fit(L0 + 20, L1 - 10, bF + 240, bF + 256, 112, null, null, () => {                                  // a wetsuit rail
           box(L0 + 20, L0 + 24, bF + 240, bF + 256, 0, 112, '#9aa1a6', '#80878c', '#6f767b');   // (the far upright, the suits, the bar between the uprights, the near upright: W37)
@@ -134469,7 +134490,10 @@ function houseCanopy(fn){
         if(st.base === 'Cantina'){                                                                          // a long table, stools down both sides
           /* (the table one sits at 66, its stools a chair's 38 -- docs/kits/library.md; Sir, 2026-11-23) */
           for(let b = bF + 150; b < bS - 150; b += 70) fit(R0 + 30, R0 + 50, b - 10, b + 10, 38, null, null, () => cyl(R0 + 40, b, 0, 38, 10, '#c0602e', '#e07a44'));
-          fit(R0 + 70, R0 + 140, bF + 120, bS - 120, 66, '#8a5a32', '#6e4a2a');
+          /* (the table in runs down b, each keyed at its own stretch: one piece keyed at its middle sorted after the stools down its east side
+             at its north end and before those down its west side at its south end -- W37 sort) */
+          { const ta0 = R0 + 70, ta1 = R0 + 140, tb0 = bF + 120, tb1 = bS - 120;
+            runPiece(items, ta0, ta1, tb0, tb1, 66, (s0, s1) => [wallSolid(ta0, ta1, s0, s1, 66, 'fixture', 0)], () => box(ta0, ta1, tb0, tb1, 0, 66, '#8a5a32', '#6e4a2a', shade('#6e4a2a', 0.85)), { alongB: true, extra: { lvl: 0 } }); }
           for(let b = bF + 150; b < bS - 150; b += 70) fit(R0 + 160, R0 + 180, b - 10, b + 10, 38, null, null, () => cyl(R0 + 170, b, 0, 38, 10, '#c0602e', '#e07a44'));
         } else for(const [ta, tb] of [[R0 + 60, bF + 150], [R1 - 50, bF + 260], [R0 + 60, bF + 370]]) stoolTable(ta, tb, 2);
       }
@@ -134523,8 +134547,10 @@ function houseCanopy(fn){
       glassRun(c0, p0 - 12); pair(p0, p1); glassRun(p1 + 12, q0 - 12); pair(q0, q1); glassRun(q1 + 12, c1);
       /* the header, the whole curtain's width, its gold edge; the curtain's
          two ends square navy posts as the outside's frame */
-      items.push({ a: (c0 + c1)/2, b: D + 16, z: ZH, draw: () => {
-        for(const a of [c0, c1]) box(a - 10, a + 10, D + 8, D + 22, 0, ZH, navy, shade(navy, 0.8), shade(navy, 1.2));
+      /* (each its own piece, keyed at its own middle on the floor: one piece keyed at the curtain's middle and lifted by ZH, the east post
+         sorted after the counter beside it and the shop wall running on south out of it, and painted its face over them -- W37 sort) */
+      for(const a of [c0, c1]) items.push({ a, b: D + 16, z: 0, draw: () => {
+        box(a - 10, a + 10, D + 8, D + 22, 0, ZH, navy, shade(navy, 0.8), shade(navy, 1.2));
       }});
       /* (the header its own piece, keyed at its nearest corner as what stands over the doors is: at the curtain's middle the east pair's
          jambs, under it, sorted after it and painted their tops over its face) */
@@ -135827,11 +135853,15 @@ function houseCanopy(fn){
         till(6560, 2600, 0, 'woman', 0xd0e1, wal);
         /* UNDER THE TERRACE (seen x-rayed): the kitchen shop -- an island with
            stools, and runs of open shelving with cookware */
-        fit(5400, 5900, 820, 960, 75, 0, z => {
+        /* (the island in runs, each keyed at its own stretch, and the pots and pans out on it each their own piece just after the last run
+           under them: one piece keyed at its middle, it sorted after the stools before its west end and painted its face over them -- W37 sort) */
+        runPiece(items, 5400, 5900, 820, 960, 75, (s0, s1) => [wallSolid(s0, s1, 820, 960, 75, 'fixture', 0)], () => {
+          if(!inView(5380, 5920, 800, 980, 0, 95)) return;
           /* (a kitchen counter's 75, its bar stools 48 -- docs/kits/library.md; Sir, 2026-11-23) */
-          box(5400, 5900, 820, 960, z, z + 69, cream, oatD, oatS); box(5394, 5906, 814, 966, z + 69, z + 75, '#e6e1d6', '#cfc9bd', '#bdb7aa');
-          for(const a of [5450, 5560, 5680, 5800]) cyl(a, 890, z + 75, z + 93, 16, char, '#55585c');   // pots and pans out on it
-        });
+          box(5400, 5900, 820, 960, 0, 69, cream, oatD, oatS); box(5394, 5906, 814, 966, 69, 75, '#e6e1d6', '#cfc9bd', '#bdb7aa');
+        }, { extra: { lvl: 0, xr: false } });
+        for(const a of [5450, 5560, 5680, 5800]) items.push({ a, b: 960, z: lcOnZ(5400, 5900, 50, a - 16, a + 16, a), lvl: 0, xr: false, solids: [], draw: () => {
+          if(inView(a - 36, a + 36, 870, 910, 0, 113)) cyl(a, 890, 75, 93, 16, char, '#55585c'); } });   // pots and pans out on it
         for(const a of [5450, 5580, 5710, 5840]) fit(a - 18, a + 18, 990, 1026, 48, 0, z => { cyl(a, 1008, z, z + 40, 3, brass); cyl(a, 1008, z + 40, z + 48, 18, walD, wal); });
         for(const [s0, s1] of [[5100, 5300], [6100, 6400], [6500, 6800]]) fit(s0, s1, 420, 470, 200, 0, z => {
           box(s0, s0 + 6, 420, 470, z, z + 200, wal, walD, walS);                 // (the far upright, the shelves between the two, the near upright: W37)
@@ -154331,7 +154361,9 @@ marinaEntry(),
         box(s0, s1, 4, 40, 0, 56, '#7a5a3a', '#6a4c30', '#563e26'); F(s0 + 1, s1 - 1, 14, 50, '#6a4c30', null, 0, 40.2);
         box(s0, s1, 4, 40, 56, 60, '#d9b98a', woodL, wood); F(s0, s1, 60, 130, 'rgba(196,224,232,.28)', null, 0, 40); if(first) S(s0, 4, 40, 60, 130, 'rgba(214,236,242,.5)'); if(last) S(s1, 4, 40, 60, 130, 'rgba(214,236,242,.5)');
         box(s0, s1, 4, 40, 130, 136, '#d9b98a', woodL, wood);
-        const c = (s0 + s1)/2; if(Math.abs(c - AT) < 90){ cyl(AT, 22, 60, 64, 8, wood, woodL); }
+        /* (the plinth at AT drawn once, by the last run it stands on (its east end's): drawn by every run within 90 of it, the later runs laid
+           their cabinet and shelf over the copy the earlier ones drew -- W37 sort) */
+        if(AT + 8 > s0 && AT + 8 <= s1){ cyl(AT, 22, 60, 64, 8, wood, woodL); }
         for(let a = Math.ceil(s0/36)*36 + 12; a < s1 - 8; a += 36){ const k = (a/36 | 0) % 3;
           if(k === 0){ cyl(a, 22, 60, 64, 7, '#d9ad3c', '#f1d27a'); cyl(a, 22, 64, 86, 2.4, '#d9ad3c'); cyl(a, 22, 86, 100, 8, '#d9ad3c', '#f1d27a'); }
           else if(k === 1){ box(a - 9, a + 9, 18, 26, 60, 98, '#c7c2b2', '#e8e4d6', '#a9a595'); T(a - 6, a + 6, 19, 25, 98.2, '#d9ad3c'); }
