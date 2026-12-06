@@ -65393,13 +65393,13 @@ const LIB = (function(){
      the lab's a and b turn the other way on screen from the world's x and
      y, the vehicle's y is flipped back and its heading mirrored with it, so
      it stands the way fdir says in the lab, in the world's handedness. */
-  function gameCar(a, b, z, fdir, seed, kind){
+  function gameCar(a, b, z, fdir, seed, kind, data){
     if(!GAME_CAR || !ctx || !ctx.__state.g) return;
     const zs = SC * ZSCALE;
     const p0 = P(a, b, z), pa = P(a + 1, b, z), pb = P(a, b + 1, z);
     const mir = (pa.x - p0.x)*(pb.y - p0.y) - (pa.y - p0.y)*(pb.x - p0.x) < 0;
     const sy = mir ? -1 : 1;
-    GAME_CAR(ctx.__state.g, (x, y, h) => P(a + x/SC, b + sy*y/SC, z + h/zs), kind || 'car', mir ? (4 - fdir) % 4 : fdir, seed);
+    GAME_CAR(ctx.__state.g, (x, y, h) => P(a + x/SC, b + sy*y/SC, z + h/zs), kind || 'car', mir ? (4 - fdir) % 4 : fdir, seed, data);
   }
   /* THE GAME'S OWN PEOPLE, SEATED (Sir, 2026-11-23, Low Tide Juice Bar's patio: "the seating should have customers enjoying a juice they got
      from inside"): the scene hands the kit its person drawer once (LIB.setPersonArt), as it does its car; gamePerson sits one at lab (a, b),
@@ -145582,9 +145582,9 @@ function houseCanopy(fn){
        its forks toward the deck, a pallet of two casks on them -- the yard
        stays open round it for the dray's way to the gate */
     items.push({ a: 1170, b: -380, draw: () => {
-      gameCar(1170, -380, 0, 2, 3, 'forklift');
-      box(1038, 1106, -412, -348, 8, 14, '#a07a4e', '#8a6a44', '#75593a');
-      for(const cb of [-396, -364]) cask(1072, cb, 14); } });
+      gameCar(1170, -380, 0, 2, 3, 'forklift', { load: () => {        // (the pallet and casks drawn with its forks: past the mast from the cab, so under the mast, never over the cab)
+        box(1038, 1106, -412, -348, 8, 14, '#a07a4e', '#8a6a44', '#75593a');
+        for(const cb of [-396, -364]) cask(1072, cb, 14); } }); } });
     items.push({ a: 1290, b: -1014, draw: () => { const da = 1290, db = -1014;
       gameCar(da, db, 0, 1, 0, 'flatbed');
       for(const [ca, cb] of [[da-22,db-110],[da+22,db-110],[da-22,db-50],[da+22,db-50]]) cask(ca, cb, 44); } });
@@ -177292,10 +177292,10 @@ class WorldScene extends Phaser.Scene {
     /* the kit's gameCar() (the mall garage's stalls) draws THIS car:
        drawProp on a stand-in whose W is the entry's own frame. No x-ray
        pass -- the car is part of the building's cached art, not a prop. */
-    LIB.setCarArt((g, Wf, kind, fdir, seed) => {
+    LIB.setCarArt((g, Wf, kind, fdir, seed, data) => {
       const sc = Object.create(this);
       sc.W = Wf; sc._xrayInProp = true;
-      this.drawProp.call(sc, g, kind, 0, 0, 0, fdir, 0, null, seed);
+      this.drawProp.call(sc, g, kind, 0, 0, 0, fdir, 0, null, seed, data || null);
     });
     /* ...and its seated people (gamePerson: a shop's patio customers), the person drawer's body on the entry's frame */
     LIB.setPersonArt((g, Wf, face, spec) => {
@@ -206552,10 +206552,16 @@ class WorldScene extends Phaser.Scene {
         for(let a = -70; a < 40; a += 14) line([a, -hw + 8, 165.3], [a, hw - 8, 165.3], 0x5d646b, 1.4);
       }});
       parts.push({ d: V.depth(70, 0, 60), draw: () => {
+        /* (what it carries -- a pallet and its load, the caller's own drawing -- on the forks' blades, before the mast, carriage and the forks'
+           shanks that stand between it and the cab, and in the machine's own order, so the cab is never under it) */
+        const load = () => { for(const sb of [-1, 1]) box(62, 134, sb*16 - 4, sb*16 + 4, 4, 8, TRIM); if(data && data.load) data.load(); };
+        const away = V.depth(134, 0, 0) < V.depth(48, 0, 0);
+        if(away) load();                                                                                                // (forks away from the eye: behind the mast)
         for(const sb of [-1, 1]) box(48, 56, sb*22 - 4, sb*22 + 4, 6, 196, 0x4a5058);                                   // the mast
         box(48, 56, -26, 26, 188, 196, 0x4a5058);
         box(56, 62, -30, 30, 10, 60, DARK);                                                                             // the carriage
-        for(const sb of [-1, 1]){ box(58, 64, sb*16 - 4, sb*16 + 4, 6, 50, TRIM); box(62, 134, sb*16 - 4, sb*16 + 4, 4, 8, TRIM); }
+        for(const sb of [-1, 1]) box(58, 64, sb*16 - 4, sb*16 + 4, 6, 50, TRIM);
+        if(!away) load();
       }});
     } else if(kind === "roadroller"){
       const drum = (ac, R, c) => { const pr = []; for(let k = 0; k < 16; k++){ const ph = k/16*Math.PI*2; pr.push([ac + Math.cos(ph)*R, R + Math.sin(ph)*R]); }
