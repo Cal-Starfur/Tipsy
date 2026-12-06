@@ -445,7 +445,8 @@ async function routeClaimSlalomTip(
   const user = await getCurrentUserRetrying()
   const username = user?.username ?? 'anonymous'
   const cents = typeof req.cents === 'number' ? req.cents : 0
-  const race = req.race === 'scramble' ? 'scramble' : 'slalom'
+  const race =
+    req.race === 'scramble' || req.race === 'boardwalk' ? req.race : 'slalom'
   return await dbClaimSlalomTip(username, todayUTC(), cents, race)
 }
 
@@ -608,6 +609,8 @@ const SKIN_LABELS: {[skinId: string]: string} = {
   trailblazer: 'Trailblazer',
   sprocket: 'Sprocket',
   atlas: 'Atlas',
+  'surf-racer': 'Surf Racer',
+  dash: 'Dash',
   'porch-pirate': 'Porch Pirate',
   medic: 'Medic',
   neighbourly: 'Neighbourly',
@@ -621,6 +624,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'jump-hydrant': 'Hydrant Challenge',
   'cone-slalom': 'Cone Slalom Challenge',
   'foothill-scramble': 'Foothill Scramble',
+  'boardwalk-dash': 'Boardwalk Dash',
   'heart-run': 'Heart Run',
   'cake-run': 'The Cake Run',
   'mall-password': "Gus's Anniversary",

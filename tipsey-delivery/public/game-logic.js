@@ -10454,7 +10454,7 @@ function owTrailer(ow, SV){
 }
 function owStep(scene, dt){
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
-  const ow = scene.ow, FP = fleetPhys(), D = FP.D || (typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || OW_D, W = ow.world;   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
+  const ow = scene.ow, FP = fleetPhys(), D = FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || OW_D), W = ow.world;   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
 
   /* CATCH-ALL, ARMED BEFORE ANYTHING ELSE RUNS. Position at the end of
      the previous step vs. position now: any difference was written by
@@ -12439,7 +12439,8 @@ function rescueChainCrew(scene, v, fx, fy, yaw){
 }
 function owDispatchTipFail(scene){
   if(scene.mode !== "delivery" && scene.mode !== "freeroam") return;
-  if(typeof fsOwnsTip === "function" && fsOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; fsEnd(scene, 'tipped over'); return; }   // (the Foothill Scramble's: the same)
+  if(typeof fsOwnsTip === "function" && fsOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; fsEnd(scene, 'tipped over'); return; }
+  if(typeof bdOwnsTip === "function" && bdOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; bdEnd(scene, 'tipped over'); return; }   // (the Boardwalk Dash's: the same)   // (the Foothill Scramble's: the same)
   if(typeof csOwnsTip === "function" && csOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; csEnd(scene, 'tipped over'); return; }   // (the Cone Slalom's run: its own fail card, no crew, no pad -- csTick does not run while he is down)
   /* knocked off a scooter: it stands where he went over, and he falls as he does on foot (the rider's draw has no fall: he had
      stayed up on it, frozen) */
@@ -19538,7 +19539,8 @@ function nssResAt(d, t, bx, by){
 }
 function bwAt(p, t, bx, by){
   const tt = trClock(t - (p.dly || 0) - (p._dly || 0)), cx = p._cw ? undefined : bx, cy = p._cw ? undefined : by;   // (the world clock, sc4)
-  return crowdFrom(p, p.R ? bwCrossAt(p, tt, cx, cy) : bwStrollAt(p, tt, cx, cy));
+  const q = crowdFrom(p, p.R ? bwCrossAt(p, tt, cx, cy) : bwStrollAt(p, tt, cx, cy));
+  return typeof BD !== "undefined" && BD.clearK > 0 ? bdClearWalk(q) : q;   // (the Boardwalk Dash: off the racing line while it is up)
 }
 const NSS_RES = { v: 0.075, cycle: [80000, 150000], away: 3200, lane: SIDEWALK_W*0.55, swerveR: 200, swerveW: 120,
                   beachP: 0.35, townP: 0.35, passR: 2600 };   // (townP: over the main street into town, AT THE LIGHTS)   // a trip to the beach through the nearest pass, if one is this near (THROUGH THE PASSES)
@@ -20036,13 +20038,13 @@ let _duneGrid = null, _dune = null;
    Truck builds -- goes up the kerb off the road anywhere, not only at a ramp (owStep: owCurbBlocks skipped). The climb is felt: the kerb's
    lean kick and its drop are kept (a walker's step skips them; these do not), so up it fast and the jolt can tip him. Tipsey's own only:
    a fleet vehicle has its own rules (FLEET phys) */
-const KERB_CLIMB = { rig: ['monster', 'tank', 'walker', 'hover'], tyre: ['knobby', 'allterrain'], tyreSize: ['big', 'chunky'], build: ['rover', 'tank', 'buggy', 'monster', 'atlas'] };
+const KERB_CLIMB = { rig: ['monster', 'tank', 'walker', 'hover'], tyre: ['knobby', 'allterrain'], tyreSize: ['big', 'chunky'], build: ['rover', 'tank', 'buggy', 'monster', 'atlas', 'dash'] };
 function kerbClimber(){
   if(typeof SKIN === "undefined" || (typeof fleetCur === "function" && fleetCur())) return false;
   const K = KERB_CLIMB; return K.rig.includes(SKIN.rig) || K.tyre.includes(SKIN.tyre) || K.tyreSize.includes(SKIN.tyreSize) || K.build.includes(SKIN.build);
 }
 function duneTyres(){
-  return typeof SKIN !== "undefined" && (SKIN.rig === 'monster' || SKIN.tyre === 'knobby' || SKIN.tyre === 'allterrain');
+  return typeof SKIN !== "undefined" && (SKIN.rig === 'monster' || SKIN.tyre === 'knobby' || SKIN.tyre === 'allterrain' || SKIN.build === 'dash');   // (Dash's balloon tyres: the Boardwalk Dash rides over the dunes)
 }
 function duneField(grid){
   if(_duneGrid === grid && _dune) return _dune;
@@ -64133,6 +64135,13 @@ const TP_BUILDS = {
     STRIPE: { z0: 21, z1: 24 }, FLAGB: { x: -17, y: 13.5 }, FLAGZ: [45, 50],   /* (on the hoop's top corner, the cage raked in: Sir, 2026-11-17) */ zmap: z => 16 + (z - 14)*0.4, noBracket: true, cagePole: true,   // (its flag pole is the hoop's post, run on up: Sir, 2026-11-16)
     tray: [0x3f434c, 0x3a3d45, 0x2e3138],
     WHEELS: { r: 11, W2: 9, rF: 8, W2F: 6.5, xs: [-17, 19], side: 27, style: 'mesh', tread: 'paddle', treadF: 'rib', rubber: [0x8d9299, 0x6b7078] } },
+  /* DASH'S RIDE (Sir, 2026-12-05: "lets use beach buggy"): a stripped-down beach buggy off the Dune Buggy (its relative: buggyKit) -- a
+     smaller tub, the cage cut down to a single roll hoop behind his lid (TP_BUILDS trim cage 'hoop'), fat balloon sand tyres (tread
+     'balloon'), white tubes and coral springs. Won off Dash (TP_BUILD win); he races on it, and it rides the dunes (duneTyres) */
+  dash: { BODY: { hx: 23, hy: 16, z0: 17, z1: 31, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 10, z0: 31, z1: 35, ch: 4, bev: 2, bevIn: 1.5 },
+    STRIPE: { z0: 21, z1: 24 }, FLAGB: { x: -15, y: 12.5 }, FLAGZ: [45, 50], zmap: z => 17 + (z - 14)*0.36, noBracket: true, cagePole: true,
+    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { cage: 'hoop', bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 },
+    WHEELS: { r: 12.5, W2: 13, rF: 11, W2F: 11, xs: [-16, 18], side: 28, tread: 'balloon', rubber: [0x55585e, 0x3a3d42] } },
   /* the UFO (Sir, 2026-11-16): his body a wide octagonal saucer, his lid a glass dome, floating (no wheels), lights chasing round its rim,
      his flag an antenna off the dome's top */
   /* (a second pass -- Sir, 2026-11-16, "it doesn't read like a UFO yet"): a real flying saucer -- a wide round lens of silver (a cone up to
@@ -185546,7 +185555,7 @@ class WorldScene extends Phaser.Scene {
        off the frame's own stash (see update) -- drawWorld is handed t
        only, and drawRobot needs both. */
     this.queuePlacedObjects(worldVQ);                                            // (a route's ramps, kickers and rings of fire: owJumpTick)
-    csQueue(this, worldVQ); fsQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
+    csQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
     worldVQ.push({ depth: hospInGlass(this.ow) ? hospGlassDepth() + (this.ow.py < HOSP_LOWER.cars[1][2] ? 0.35 : 0.5)   // in the hospital's glass lift: in his car, either side of the partition
                         : hospOnBridge(this.ow) ? HOSP.skybridge.x1 + HOSP.skybridge.y0 + HOSP.skybridge.z0 - 0.5   // on the skybridge: after the podium roof under it, behind its glass
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
@@ -205883,7 +205892,7 @@ class WorldScene extends Phaser.Scene {
     /* HIS BUILD (Sir, 2026-11-16: builds for Tipsey, "let's try racer"): the Racer keeps his box -- his lid still opens -- and adds a wedge
        nose low on his front and a wing on struts off his back. Each piece drawn before the body when it is on the far side of him, after
        it when it faces the eye (racerKit) */
-    const tuk = !npc && SKIN.build === 'tuktuk', rover = !npc && SKIN.build === 'rover', tank = !npc && SKIN.build === 'tank', buggy = !npc && SKIN.build === 'buggy';
+    const tuk = !npc && SKIN.build === 'tuktuk', rover = !npc && SKIN.build === 'rover', tank = !npc && SKIN.build === 'tank', buggy = (!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash');   // (Dash's beach buggy too, on him as a rival: TP_BUILD_GEAR)
     const B_printOver = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].printOver;   // (a build whose skin's print lies over its stripe: Atlas's)
     const racer = SKIN.build === 'racer', frontSeen = (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })();
     if(racer && frontSeen) this.racerKit(bobZ, BP, 'back');   // (the wing, on the far side of him)
@@ -206039,7 +206048,7 @@ class WorldScene extends Phaser.Scene {
     }
     /* the near wheel row, and the whip when it is nearer than the lid (the far ones went down first) */
     if(!npc && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
-    if(!npc && SKIN.build === 'buggy') this.buggyKit(bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'front');   // (its nudge bar, over his face)
+    if((!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash')) this.buggyKit(bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'front');   // (its nudge bar, over his face)
     if(!(STP && STP.wheels === false)) for(const w of wheels) if(w.near) this.drawGearItem(w, G, t, gLift, rolling);
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'after');   // (a build's pieces over the near tyres: the Monster Truck's fenders)
     if(this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
@@ -209039,6 +209048,7 @@ class WorldScene extends Phaser.Scene {
               + (this.hjAir ? 0 : this.hjSlabZ(this.botS))    // hjAir.z already carries it
               + (this.ow && this.ow.on ? sierraZ(this.botX, this.botY) : 0)    // SIERRA VISTA: the hills are real ground
               + (this.ow && this.ow.on ? beachZ(this.route.grid, this.botX, this.botY) : 0)    // SUNSET SHORE: the path decks, the dunes
+              + (this.ow && this.ow.on ? (this.ow.duneAirZ || 0) : 0)          // off a dune's crest at pace (duneAirTick)
               + (this.ow && this.ow.on ? coveZ(this.botX, this.botY) : 0)                     // COVE GROVE: the raised walk and its ramps
               + (this.ow && this.ow.on ? (this.ow.dropZ || 0) : 0)             // off the kerb: the fall and its bounce
               + (this.ow && this.ow.on ? (this.ow.paveZ || 0) : 0)             // up on a heaved slab, down in a sunk one (PAVE_TILT)
@@ -212259,7 +212269,7 @@ class WorldScene extends Phaser.Scene {
     const g = this.g, K = this.kScale(), P = (x, y, z) => this.P(x, y, z + bobZ), vis = (nx, ny, nz) => { const w = this.R(nx, ny, nz); return w.x + w.y + w.z > 0; };
     const nearSide = vis(0, 1, 0) ? 1 : -1, W = BODY._wheels, TUBE = 0x2e3138;
     /* a skin's cage, springs and lamps in its own colours (TP_BSKIN trim) */
-    const TR = (BODY._bskin && BODY._bskin.trim) || {}, TC = TR.bar != null ? _pmix(TR.bar, 0x000000, 0.12) : 0x23262c, TH = TR.bar != null ? _pmix(TR.bar, 0xffffff, 0.4) : 0x6f757b, COIL = TR.coil != null ? TR.coil : 0xe8a23a, LAMP = TR.lamp != null ? TR.lamp : 0xfff2c4;
+    const TR = (BODY._bskin && BODY._bskin.trim) || BODY._trim || {}, TC = TR.bar != null ? _pmix(TR.bar, 0x000000, 0.12) : 0x23262c, TH = TR.bar != null ? _pmix(TR.bar, 0xffffff, 0.4) : 0x6f757b, COIL = TR.coil != null ? TR.coil : 0xe8a23a, LAMP = TR.lamp != null ? TR.lamp : 0xfff2c4;
     const tube = (a, b, w = 3.2) => { const A = P(...a), B = P(...b);   // (a round tube: dark, with a light line down it)
       g.lineStyle(Math.max(1, w*K), TC, 1); g.lineBetween(A.x, A.y, B.x, B.y);
       g.lineStyle(Math.max(1, w*0.38*K), TH, 1); g.lineBetween(A.x, A.y - w*0.18*K, B.x, B.y - w*0.18*K);
@@ -212332,6 +212342,18 @@ class WorldScene extends Phaser.Scene {
     const rearSide = sb => { tube([hx, sb*yo, zl], [rx, sb*yr, zl]); tube([hx, sb*yo, zb], [rx, sb*yr, zr]); };
     const rearBack = () => { for(const sb of [-1, 1]) tube([rx, sb*yr, zl], [rx, sb*yr, zr]); tube([rx, -yr, zr], [rx, yr, zr]); tube([rx, -yr, zl], [rx, yr, zl]); };
     const rearStays = () => { for(const sb of [-1, 1]) tube([hT, sb*yT, zt], [rx, sb*yr, zr]); };
+    /* STRIPPED DOWN (TR.cage 'hoop': Dash's beach buggy): no cage but the roll hoop behind his lid -- a post up each back corner, raked in
+       to its top bar -- and the nudge bar across his nose; the engine out the back bare */
+    if(TR.cage === 'hoop'){
+      const post = (sb, high) => { const y = sb*yo, ym = sb*(BODY.hy + 0.6);
+        if(!high){ for(const z of [zl, zb - 3]) plate(hx, ym, z); tube([hx, y, zl], [hx, y, zb]); return; }
+        tube([hx, y, zb], [hT, sb*yT, zt]); };
+      if(part === 'pre'){ arms(-nearSide); if(frontSeen) engine(); else nudge(); post(-nearSide, false); }
+      if(part === 'mid'){ arms(nearSide); if(!frontSeen) engine(); post(nearSide, false); }
+      if(part === 'near'){ post(-nearSide, true); tube([hT, -yT, zt], [hT, yT, zt]); post(nearSide, true); }
+      if(part === 'front' && frontSeen) nudge();
+      return;
+    }
     if(part === 'pre'){ arms(-nearSide); if(frontSeen){ engine(); rearBack(); rearStays(); rearSide(-nearSide); rearSide(nearSide); } else rearSide(-nearSide); side(-nearSide, false); }
     if(part === 'mid'){ arms(nearSide); if(!frontSeen){ rearSide(nearSide); rearBack(); engine(); } side(nearSide, false); }
     if(part === 'near'){ if(!frontSeen) rearStays(); side(-nearSide, true); if(frontSeen) roof(); side(nearSide, true); if(!frontSeen) roof(); lamps(); if(BODY._bskin && BODY._bskin.buggyPart === 'surf') board(); }
@@ -212980,6 +213002,15 @@ class WorldScene extends Phaser.Scene {
       const faceRing = ring(face, R);
       this.quadOn(this.g, faceRing, TW);
       this.edgeOn(this.g, faceRing, SKIN.outline, this.kw(2));
+    } else if(tread === 'balloon'){   /* A BALLOON SAND TYRE (Dash's): fat and soft, bulged round its middle -- the tread a hull of its two
+         faces' rings pulled in and the middle's at full size -- its face a ring in from the bulge, a soft shine on its shoulder */
+      this.quadOn(this.g, convexHull(ring(b0, R*0.86).concat(ring(c.y, R)).concat(ring(b1, R*0.86))), TD);
+      const faceRing = ring(face, R*0.88);
+      this.quadOn(this.g, faceRing, TW);
+      this.edgeOn(this.g, faceRing, SKIN.outline, this.kw(2));
+      const hl = []; for(let i = 0; i <= 8; i++){ const q = 0.3*Math.PI + i/8*0.5*Math.PI; hl.push([Math.cos(q)*0.86, Math.sin(q)*0.86]); }
+      for(let i = 8; i >= 0; i--){ const q = 0.3*Math.PI + i/8*0.5*Math.PI; hl.push([Math.cos(q)*0.78, Math.sin(q)*0.78]); }
+      this.quadOn(this.g, onFace(hl, 0), _pmix(TW, 0xffffff, 0.16));
     } else if(lugs){
       const lug = []; for(let i = 0; i < lugs[0]; i++){ const q = i/lugs[0]*Math.PI*2, rr = i % 2 ? 1.0 : lugs[1]; lug.push([Math.cos(q)*rr, Math.sin(q)*rr]); }
       this.quadOn(this.g, onFace(lug, a, face === b1 ? b0 : b1), TD);
@@ -217224,7 +217255,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); fsTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -217874,7 +217905,28 @@ function orPrint(id, num, SL, SL2, clean){   /* (clean: a road racer's -- the li
       L.side.push({ c: WH, pts: o }); _prDigits(L, L.side, P.k, P.u, P.h - P.r*0.62, P.r*1.24, num, BK, -1); }
   } };
 }
+/* the beach racers' print (HULL_PRINTS' svDash, svSurf): a wave breaking along each flank -- its body rising from the stripe into crests
+   that run back from his nose, a line of foam on its top -- and his number on a white plate on the back half of the flank (RK1) */
+function wavePrint(id, num, WV, FM){
+  return { id, seed: 0x5e4 + num.charCodeAt(0), build(L){
+    if(L.part === 'lid') return;
+    const WH = [0xe9e6dc, 0xffffff], BK = [0x16171b, 0x2a2d33];
+    for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, X = d => x0 + dir*d, len = b - a, H = L.H;
+      const crest = u => H*(0.6 + 0.14*Math.sin(u*Math.PI*3.2 + 0.4) + 0.05*Math.sin(u*Math.PI*9));
+      const top = [], foam = [];
+      for(let i = 0; i <= 28; i++){ const u = i/28; top.push([X(len*u), crest(u)]); }
+      L.side.push({ c: WV, pts: top.concat([[X(len + 1), H*0.2], [X(-1), H*0.2]]) });
+      for(let i = 0; i <= 28; i++){ const u = i/28; foam.push([X(len*u), crest(u) + 1.3]); }
+      for(let i = 28; i >= 0; i--){ const u = i/28; foam.push([X(len*u), crest(u) - 0.2]); }
+      L.side.push({ c: FM, pts: foam });
+      const pr = Math.max(H*0.2, Math.min(6, H*0.34)), m = X(len*0.72), u = (m - a)/len, h = Math.max(H*0.5, pr + 1.5), o = [];
+      for(let i = 0; i < 20; i++){ const q = i/20*Math.PI*2; o.push([m + Math.cos(q)*pr*1.25, h + Math.sin(q)*pr]); }
+      L.side.push({ c: WH, pts: o }); _prDigits(L, L.side, k, u, h - pr*0.62, pr*1.24, num, BK, -1); }
+  } };
+}
 const HULL_PRINTS = {
+  svDash: wavePrint('svDash', '5', [0xe0705c, 0xf08470], [0xe9e6dc, 0xffffff]),
+  svSurf: wavePrint('svSurf', '1', [0x1f8a87, 0x2aa6a2], [0xe9e6dc, 0xffffff]),
   /* THE RACER'S SKINS (Sir, 2026-11-16: "speed racer, nascar and indycar type styles"): a 60s cartoon racer, two stock cars, two open-wheelers */
   /* (the second series -- Sir, 2026-11-17: "let's do all of these") */
   /* THE TANK'S SKINS (Sir, 2026-11-17: "all types of camo and classic military styles and futuristic styles"): camo patterns as blob layers
@@ -218646,6 +218698,18 @@ const SK_ATLAS = {
   stripe2: 0xe8742a, stripe2Dk: 0xb55a1e, lidInner: 0xaeaa9f, belly: 0x2e2414, wheelHubFace: 0x2b2e33, wheelHub: 0xe8742a,
   eye: 0xffe2a0, flag: 0xe8742a, flagPole: 0x2b2e33
 };
+/* DASH'S OWN (Sir, 2026-12-05: "beach buggy"): a surf shop's -- sun-faded teal, a coral wave breaking along each flank with its white
+   foam, his 5 on a white plate on the back half of each flank (wavePrint) */
+const SK_DASH = {
+  print: 'svDash', bodyTop: 0x74bdb3, bodyRight: 0x63aaa0, bodyLeft: 0x4e8f86, outline: 0x1f3d39, stripe: 0xf08470, stripeDk: 0xc9634f,
+  lidInner: 0x4e8f86, belly: 0x1f3d39, wheelHubFace: 0xf4efe4, wheelHub: 0xf08470, eye: 0xfff2c4, flag: 0xf08470, flagPole: 0xf4efe4
+};
+/* SURF RACER (the Boardwalk Dash's prize): a Tipsey variant in the race's look -- warm sand with a teal wave and foam along each flank,
+   his 1 on its plate; worn on Dash's build in the race (raceSkinOn) */
+const SK_SURF_RACER = {
+  print: 'svSurf', bodyTop: 0xf2e3c0, bodyRight: 0xdfcda6, bodyLeft: 0xc2ae86, outline: 0x3d3524, stripe: 0x2a9d9a, stripeDk: 0x1f7c79,
+  lidInner: 0xc2ae86, belly: 0x2b2a24, wheelHubFace: 0x2a9d9a, wheelHub: 0xf4efe4, eye: 0x9fe8ff, eyeAlert: 0xff6a5a, flag: 0x2a9d9a, flagPole: 0xf4efe4
+};
 /* THE RIVALS' BUILDS (Sir, 2026-12-03: "put the rivals in the garage as builds for tipsey and his skin he wears as skins"): what each
    rival's ride is built on is a build in the garage, and his paint is the skin above, so either can go on Tipsey without the other.
    Sprocket's is the Racer, absorbed (Sir, 2026-12-03: "replace racer with sprocket ... give sprocket all the build's attributes"): the
@@ -218654,7 +218718,8 @@ const SK_ATLAS = {
    has the rival's ride; a Racer bought before keeps it). A rival wears both: his loadout is his skin with his build over it */
 const TP_BUILD_GEAR = {
   racer: { build: 'racer' },
-  atlas: { build: 'atlas' }
+  atlas: { build: 'atlas' },
+  dash: { build: 'dash' }
 };
 const SK_COSTA_PALMA = {
   bodyTop:0xf7f6f0, bodyRight:0xc9bf94, bodyLeft:0xa89b7f, outline:0x3a3326,
@@ -219342,6 +219407,8 @@ const SKIN_PALETTES = {
   "trailblazer":    SK_TRAILBLAZER,
   "sprocket":       SK_SPROCKET,
   "atlas":          SK_ATLAS,
+  "dash":           SK_DASH,
+  "surf-racer":     SK_SURF_RACER,
   "tiger-shark":      SK_TIGER_SHARK,
   "invasion-stripes": SK_INVASION,
   "nose-art":         SK_NOSE_ART,
@@ -222842,7 +222909,7 @@ const RACE_RIVALS = {
 };
 const RACE_UPGRADES = {
   slicks:     { name: "Race Slicks",         from: 'cone-slalom', blurb: "Hard turns at speed drift, anywhere in town." },
-  light:      { name: "Lightweight Chassis", from: 'rr-boardwalk' },
+  light:      { name: "Lightweight Chassis", from: 'rr-boardwalk', blurb: "Less to haul: quicker off the line and out of every turn, and more turn left at speed." },   // (lightPhys)
   steer:      { name: "Power Steering",      from: 'rr-mall' },
   bullbar:    { name: "Bull Bar",            from: 'rr-harbor' },
   nitro:      { name: "Nitro",               from: 'rr-airfield' },
@@ -222862,7 +222929,7 @@ function tpGrantUpgrade(id){
 /* DRIFTING: in a race always; anywhere else once the Race Slicks are on him -- Tipsey's own wheels only (a fleet vehicle, a steered
    one, a deck or a room keeps its own grip) */
 function driftAllowed(ow){
-  if(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live')) return true;
+  if(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live')) return true;
   if(!tpHasUpgrade('slicks')) return false;
   return !(typeof fleetCur === "function" && fleetCur()) && !ow.deck && !(typeof pocketAt === "function" && pocketAt(ow.px, ow.py));
 }
@@ -222876,7 +222943,7 @@ const DRIFT_FX = { skid: [], smoke: [], spray: [], last: null, smokeT: 0, dustT:
 function driftFxTick(scene, ow){
   const F = DRIFT_FX, sk = F.skid, sm = F.smoke;
   if(!ow || !ow.on) return;
-  const off = ow.py < -1500 && WORLDGEN_COAST && !!fhTrailSurface(ow.px, ow.py), air = (ow.jumpZ || 0) >= 1;
+  const off = (ow.py < -1500 && WORLDGEN_COAST && !!fhTrailSurface(ow.px, ow.py)) || (WORLDGEN_COAST && typeof bdShown === "function" && bdShown() && bdOnSand(ow.px, ow.py)), air = (ow.jumpZ || 0) >= 1 || (ow.duneAirZ || 0) >= 1;   // (ruts and dust in the Boardwalk Dash's sand too)
   const mud = off && !air ? fhMudAt(ow.px, ow.py) : 0, fast = Math.abs(ow.vel)/OW_D.vMax;
   const drifting = !!(ow.drift && ow.drift.on);
   if(!sk.length && !sm.length && !F.spray.length && !drifting && !mud && !(off && fast > 0.6)){ F.last = null; return; }
@@ -222906,7 +222973,7 @@ function driftFxTick(scene, ow){
 /* THE GROUND THE MARKS LIE ON (Sir, 2026-12-03: "same issue we had with the headlight we have with the tire marks"): off a trail or road
    the hillside is nobody's ground to sierraZ (0), so a mark, a puff or a fleck past a trail's edge lay on the plain hundreds below and
    the mark ran down to it; there the hill's own height (miradorGroundZ) is the ground -- as the headlights' pool (gzAt) */
-function fxGZ(x, y){ const sz = csZ(x, y); return sz || (WORLDGEN_COAST && y < -1500 && typeof miradorGroundZ === "function" ? miradorGroundZ(x, y) : 0); }
+function fxGZ(x, y){ const sz = csZ(x, y); return sz || (WORLDGEN_COAST && y < -1500 && typeof miradorGroundZ === "function" ? miradorGroundZ(x, y) : 0) || (WORLDGEN_COAST && x < -2100 && typeof bdShown === "function" && bdShown() ? bdGroundZ(x, y) : 0); }   // (and the dunes' sand, in the Boardwalk Dash)
 function driftFxQueue(scene, vq){
   const F = DRIFT_FX, D = FH_DIRT;
   /* the smoke: soft grey puffs, rising and spreading as they fade (on the trails, tan dust, lower and broader) */
@@ -222955,7 +223022,7 @@ function csPhys(){
    speed (a graze nothing, a steep hit a little). Square on, he bounces off at a third of his pace. Returns true when it handled it. */
 function csGlance(ow, sx, sy, blockAt, pR){
   /* (racing; and on the foothill trails any time -- their edges are the hill's, not a kerb: FH_TRAIL) */
-  if(!(ow.vel > 0) || !(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (ow.py < -1500 && fhTrailSurface(ow.px, ow.py)))) return false;
+  if(!(ow.vel > 0) || !(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live') || (ow.py < -1500 && fhTrailSurface(ow.px, ow.py)))) return false;
   for(let deg = 10; deg <= 80; deg += 10) for(const sg of [1, -1]){
     const r = sg*deg*Math.PI/180, c = Math.cos(r), sn = Math.sin(r);
     const tx = (sx*c - sy*sn)*c, ty = (sx*sn + sy*c)*c;
@@ -223118,7 +223185,7 @@ function csTick(scene, ow){
    Drive up to him and stop, and he turns to face him and asks (hospSayCard): "You're on!" lines them both up for 3-2-1-GO, "Not now"
    and he lets it be till Tipsey has driven off. Solid, as in the race. */
 const CS_HOST = { x: 2050, y: -14120, near: 170, leave: 320 };   // (on the pavement south of the road out of the turning circle: off the residents' way)
-function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !csShown() && !(typeof fsShown === "function" && fsShown()); }
+function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !csShown() && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
 function csHostTick(scene, ow){
   const H = CS_HOST, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
   if(d > 2500 && !CS.talk) return;
@@ -223978,7 +224045,7 @@ function fsPhys(ow){
   return D;
 }
 /* ATLAS AT THE TRAILHEAD: stop beside him and he asks */
-function fsHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !fsShown() && !csShown()
+function fsHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !fsShown() && !csShown() && !(typeof bdShown === "function" && bdShown())
   && !(typeof fleetCur === "function" && fleetCur()); }
 function fsHostTick(scene, ow){
   const H = ATLAS.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
@@ -224424,6 +224491,452 @@ function fsQueue(scene, vq){
       const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((SCR.stage === 'live' || SCR.stage === 'finish') && !RV.done) || !!RV.moving;
       const S = rivalSus(scene, RV, sierraZ, ATLAS.loadout.build, th), pitch = rivalPitch(scene, RV, th, sierraZ) + (S.p || 0)*susEx(scene), sus = S.s;
       vq.push({ depth: RV.x + RV.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
+        ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch, sus }) }); } }
+}
+/* ==================== THE BOARDWALK DASH (Robot races 3: rr-boardwalk; Sir, 2026-12-05: "lets use beach buggy and that means will have to
+   have them go on the beach on the route at some point"; "lets have the course go through the dunes . we can have a finish banner and
+   confettie there i dont think we need the tape for this one"; "the course should start on the beach and go through the dunes too") ====================
+   DASH, a Tipsey-model robot on a surf shop's beach buggy, waits on the Sunset Pier's plaza facing the street. Race him off the beach and
+   over the dunes onto the Boardwalk, out along Sunset Pier, round the aquarium and back, down the planks and over the dunes again to the
+   finish in their valley. First one home wins; beat him inside par and the LIGHTWEIGHT CHASSIS is fitted.
+     THE COURSE  BD_PLAN's route (bdRaw), its corners rounded and sampled (bdPlan): out along the pier's north half, back along its south.
+                 Off the line by `away`: left the course. Orange flags on the sand and the dunes; none on the planks or the pier, where the
+                 rails and the crowd mark it, and no tape.
+     THE CROWD   stays: while the race is up whoever walks the planks keeps to an edge clear of the racing (bdClearWalk) -- the town side
+                 where the course cuts across -- and anyone crossing from town waits at the edge.
+     THE DUNES   ridden on balloon tyres (duneTyres), and over a crest at pace a racer leaves the sand and lands past it (duneAirStep).
+     THE END     over the line in the valley, under the banner and the confetti, he rolls out and stops; Dash comes over beside him and has
+                 his word; then the card. */
+const BD_PLAN = { vMul: 1.8, runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620,
+  clear: { band: 150, y0: 38400, y1: 44700, edge: 186, cuts: [[38550, 39600], [40200, 41130], [43700, 44700]] } };
+const DASH = { name: "Dash", v: 400, R: 58, host: { x: -1450, y: 40664, near: 170, leave: 320 },
+  loadout: Object.assign({}, SK_DASH, TP_BUILD_GEAR.dash) };                                             // (his ride, won off him: PINK SLIPS)
+RACE_RIVALS.dash = { name: DASH.name, race: 'boardwalk-dash', upgrade: 'light', loadout: DASH.loadout, ride: 'dash' };
+const BD = { stage: 'idle', el: 0, countT0: 0, ti: 0, rival: null, talk: false, hostSnooze: false, lastWon: false, clearK: 0, raced: false };
+let _bdPlan = null;
+/* the route's corners: the beach, over the dunes onto the planks, along them to the pier, out its north half, round the aquarium the long
+   way, back along its south half, down the planks and off over the dunes to their valley */
+function bdRaw(){
+  const X = -1955, PY = 40664, CX = -13450, R = 850, OFF = BD_PLAN.off;
+  const pts = [[-4500, 36200], [-4350, 37000], [-3750, 37800], [-3250, 38150], [-2900, 38350], [-2550, 38600], [-2190, 38950], [X, 39350], [X, PY - OFF]];
+  const a0 = Math.atan2(-OFF, Math.sqrt(R*R - OFF*OFF));
+  pts.push([CX + Math.sqrt(R*R - OFF*OFF), PY - OFF]);
+  for(let k = 1; k <= 34; k++){ const a = a0 - (2*Math.PI - 2*Math.abs(a0))*k/34; pts.push([CX + R*Math.cos(a), PY + R*Math.sin(a)]); }
+  pts.push([X, PY + OFF], [X, 44000], [-2150, 44260], [-2450, 44500], [-2750, 44800], [-2920, 45200], [-2950, 45800], [-2930, 46500], [-2930, 47100]);
+  return pts;
+}
+/* the ground under the course: the dunes and their path decks, whatever tyres Tipsey has on (Dash rides them on his own) */
+function bdGroundZ(x, y){
+  if(!WORLDGEN_COAST) return 0;
+  const sc = typeof scn === "function" ? scn() : null, g = sc && sc.route && sc.route.grid;
+  if(!g) return 0;
+  const B = BLOCK, C = WG_COAST, xIn = -C.EXT*B - C.BOARD*B;
+  if(x > xIn + 10) return 0;
+  const D = duneField(g);
+  if(x < D.xMin - 700) return 0;
+  for(const p of D.paths) if(Math.abs(y - p.y) <= DUNE_PATH_HW && x >= p.x1 && x <= p.x0 + 8) return dunePathZ(p, x);
+  const m = duneMoundAt(D, x, y, 0);
+  return m ? m.z : 0;
+}
+/* the open sand of the course (its beach and its dunes, not the planks or the pier) */
+function bdOnSand(x, y){ return x < -BLOCK*WG_COAST.EXT - BLOCK*WG_COAST.BOARD - 20 && Math.abs(y - 40664) > 1300; }
+function bdPlan(){
+  if(_bdPlan) return _bdPlan;
+  const ss = mirSample(mirFillet(bdRaw(), 220), 40);
+  let acc = 0;
+  ss.forEach((q, i) => { if(i) acc += Math.hypot(q.x - ss[i - 1].x, q.y - ss[i - 1].y); q.s = acc; q.z = 0; q.gr = 0; q.th = Math.atan2(-q.nx, q.ny); });
+  const n = ss.length;
+  ss.forEach((q, i) => { const a = ss[Math.max(0, i - 5)], b = ss[Math.min(n - 1, i + 5)], turn = Math.abs(walkinAng(b.th - a.th));
+    q.v = DASH.v*(1 - 0.45*Math.min(1, turn/1.2)); });
+  const st = Object.assign(fsAtS(ss, 80), { s: 80 }), fin = Object.assign(fsAtS(ss, acc - 40), { s: acc - 40 });
+  const L = fin.s - st.s, par = Math.round(L/(OW_D.vMax*1000*BD_PLAN.vMul)*1.5/5)*5;
+  /* the course flags on the sand, both edges, every flagEvery (none on the planks or the pier) */
+  const flags = [];
+  for(let sx = st.s + 300; sx < fin.s - 250; sx += BD_PLAN.flagEvery){ const r = fsAtS(ss, sx);
+    for(const sd of [-1, 1]){ const o = sd*(BD_PLAN.hw + BD_PLAN.flagOut), x = Math.round(r.x + r.nx*o), y = Math.round(r.y + r.ny*o);
+      if(!bdOnSand(x, y) || !bdOnSand(r.x, r.y)) continue;
+      flags.push({ x, y, z: 0, th: r.th, i: flags.length }); } }
+  return (_bdPlan = { ss, st, fin, L, par, flags });
+}
+/* how far along the line a point is (searched near the last answer, `hint`): { s, d (off the line), i } */
+function bdNearest(x, y, hint){
+  const ss = bdPlan().ss, n = ss.length;
+  let lo = 0, hi = n - 1;
+  if(hint != null){ lo = Math.max(0, hint - 80); hi = Math.min(n - 1, hint + 80); }
+  let bi = lo, bd = Infinity;
+  for(let i = lo; i <= hi; i++){ const dx = ss[i].x - x, dy = ss[i].y - y, d = dx*dx + dy*dy; if(d < bd){ bd = d; bi = i; } }
+  if(hint != null && Math.sqrt(bd) > 600) return bdNearest(x, y, null);
+  return { s: ss[bi].s, d: Math.sqrt(bd), i: bi };
+}
+function bdShown(){ return BD.stage !== 'idle'; }
+function bdOwnsTip(){ return BD.stage === 'live' || BD.stage === 'count' || BD.stage === 'finish'; }
+/* OFF A CREST (Sir, 2026-12-05: "Jump the dunes"): a racer on the dunes follows the sand up, but where it falls away faster than he
+   would fall he leaves it -- carried up and on at the speed he climbed, down under the jumps' gravity (FH_DIRT.jump.g) -- and lands on
+   the sand past it. st: { z (his height over the ground's zero), vz, gz }; returns his height over the sand under him now */
+function duneAirStep(st, gz, dtS, v){
+  const G = FH_DIRT.jump.g;
+  if(st.z == null || Math.abs(gz - st.z) > 260){ st.z = gz; st.vz = 0; st.gz = gz; st.air = false; return 0; }
+  const gv = dtS > 0 ? (gz - st.gz)/dtS : 0; st.gz = gz;
+  if(st.air){ st.vz -= G*dtS; st.z += st.vz*dtS;
+    if(st.z <= gz){ st.land = -st.vz; st.z = gz; st.vz = 0; st.air = false; } }
+  else { const zp = st.z + st.vz*dtS - 0.5*G*dtS*dtS;
+    if(gz < zp - 0.6 && v > 0.12){ st.air = true; st.z = zp; st.vz -= G*dtS; }
+    else { st.z = gz; st.vz = Math.min(gv, v*1000*0.45); } }
+  return Math.max(0, st.z - gz);
+}
+/* Tipsey's own, every frame while he rides the dunes (a kerb climber's tyres): the height goes on his ground stack (ow.duneAirZ) */
+function duneAirTick(scene, ow){
+  if(!ow || !ow.on || !WORLDGEN_COAST || !duneTyres() || ow.jump || ow.deck){ if(ow){ ow.duneAirZ = 0; ow._da = null; } return; }
+  const g = scene.route && scene.route.grid; if(!g) return;
+  const st = ow._da || (ow._da = {}), dtS = Math.min(scene._frameDt || 16, 40)/1000;
+  ow.duneAirZ = duneAirStep(st, beachZ(g, ow.px, ow.py), dtS, Math.abs(ow.vel));
+  if(st.land){ if(st.land > 120 && typeof sfxThump === "function") sfxThump(Math.min(0.7, st.land/600)); st.land = 0; }
+}
+/* RACE PACE (owStep asks, as csPhys) */
+let _bdD = null;
+function bdPhys(){
+  if(BD.stage !== 'live') return null;
+  const D = _bdD || (_bdD = Object.assign({}, OW_D));
+  D.vMax = OW_D.vMax*BD_PLAN.vMul; D.accel = OW_D.accel*BD_PLAN.vMul; D.turnVPeak = OW_D.turnVPeak*BD_PLAN.vMul; D.leanGain = OW_D.leanGain*0.6;
+  return D;
+}
+/* THE LIGHTWEIGHT CHASSIS (the Boardwalk Dash's upgrade): with less of him to haul he picks up speed quicker -- off the line and out of
+   every turn -- and holds more of his turn at pace. Over whatever numbers he is driving on (his own, a race's), Tipsey's own wheels only
+   (owStep: not a fleet vehicle). Dash's buggy is built light, so it drives this way too (on him, and on Tipsey on its build) */
+const LIGHT_CHASSIS = { accel: 1.35, wash: 0.74, creep: 0.3 };
+let _lightD = null;
+function lightPhys(D){
+  if(!(tpHasUpgrade('light') || (typeof SKIN !== "undefined" && SKIN.build === 'dash'))) return D;
+  const L = _lightD || (_lightD = {}), K = LIGHT_CHASSIS;
+  Object.assign(L, D); L.accel = D.accel*K.accel; L.turnVWash = Math.max(D.turnVWash, K.wash); L.turnCreep = Math.max(D.turnCreep, K.creep);
+  return L;
+}
+function lightRivalPhys(vMul){ const D = rivalPhys(vMul), K = LIGHT_CHASSIS; D.accel *= K.accel; D.turnVWash = Math.max(D.turnVWash, K.wash); D.turnCreep = Math.max(D.turnCreep, K.creep); return D; }
+/* THE CROWD STEPS ASIDE (Sir, 2026-12-05: "The Boardwalk crowd stays, but no one may stand in or stall the racing line; walkers step aside
+   as the racers come through"): from the challenge accepted to the race packed up, eased in and out (BD.clearK), anyone on the planks
+   along the course keeps to the edge nearer them out of the racing band -- the town side where the course cuts across the planks (onto
+   them off the dunes, off to the pier and back, off over the dunes) -- and anyone crossing waits at it */
+function bdClearWalk(r){
+  const k = BD.clearK; if(!(k > 0) || !r) return r;
+  const C = BD_PLAN.clear, X = -1955;
+  if(r.y < C.y0 || r.y > C.y1 || Math.abs(r.x - X) > 260) return r;
+  const dx = r.x - X, ad = Math.abs(dx), cut = C.cuts.some(c => r.y > c[0] && r.y < c[1]);
+  let side;
+  if(cut){ if(dx >= C.band) return r; side = 1; }
+  else { if(ad >= C.band) return r; side = dx >= 0 ? 1 : -1; }
+  const want = X + side*Math.min(C.edge, C.band + 4 + Math.min(ad, 150)*0.2), out = Object.assign({}, r);
+  out.x = r.x + (want - r.x)*k;
+  if(Math.abs(Math.cos(r.th)) > 0.5 && r.moving){ out.moving = false; out.th = side > 0 ? Math.PI : 0; }   // (crossing: waits at the edge, facing the racing)
+  return out;
+}
+/* DASH ON THE PLAZA: stop beside him and he asks */
+function bdHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !bdShown() && !csShown()
+  && !(typeof fsShown === "function" && fsShown()) && !(typeof fleetCur === "function" && fleetCur()); }
+function bdHostTick(scene, ow){
+  const H = DASH.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
+  if(d > 2500 && !BD.talk) return;
+  if(d < DASH.R && d > 0.01){ const k = DASH.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  if(BD.talk){
+    if(!bdHostOffered(scene)){ BD.talk = false; hospSayCard(null); return; }
+    const T = BD.talkPose; ow.vel = 0; if(T){ ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; }
+    return;
+  }
+  if(BD.hostSnooze && d > H.leave) BD.hostSnooze = false;
+  if(!bdHostOffered(scene) || BD.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
+  BD.talk = true; ow.vel = 0; BD.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  const say = BD.lastWon ? "Rematch? I waxed the tyres." : BD.raced ? "Again? Dunes, pier, dunes." : "Race you? Off the beach, round the pier, home over the dunes.";
+  hospSayCard({ who: DASH.name + " · beach robot", btn: "You're on!", say,
+    at: () => ({ x: H.x, y: H.y, z: -95 }),
+    ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply();   /* (the race seen at view 3: RK3) */ BD.talk = false; bdStart(scn(), true); },
+    no: { btn: "Not now", ok: () => { hospSayCard(null); BD.talk = false; BD.hostSnooze = true; } } });
+  if(typeof sfxThump === "function") sfxThump(0.15);
+}
+/* the two places on the line: Tipsey on its left lane, Dash its right, both facing along it */
+function bdGrid(){ const P = bdPlan(), q = P.st, th = q.th, L = BD_PLAN.lane;
+  return { t: { x: q.x + q.nx*L, y: q.y + q.ny*L, yaw: th }, r: { x: q.x - q.nx*L, y: q.y - q.ny*L, yaw: th } }; }
+/* DRIVEN TO THE LINE (RK2): off the plaza onto the planks, up them and back over the dunes along the course to the start on the beach */
+function bdLineupPath(to){
+  const R = bdRaw(), pts = [{ x: -1780, y: 40664 }, { x: -1955, y: 40450 }];
+  for(let i = 7; i >= 1; i--) pts.push({ x: R[i][0], y: R[i][1] });
+  pts.push({ x: to.x, y: to.y });
+  return pts;
+}
+function bdStart(scene, drive){
+  scene = scene || scn();
+  if(!scene || !scene.ow || !scene.ow.on || bdShown() && BD.stage !== 'done') return;
+  tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
+  if(scene.attractStop) scene.attractStop();
+  hide("failOverlay"); hide("winOverlay"); hide("titleOverlay");
+  document.getElementById('bdCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(BD.talk){ BD.talk = false; hospSayCard(null); }
+  if(scene.mode !== "freeroam") scene.mode = "freeroam";
+  const ow = scene.ow, G = bdGrid(), P = bdPlan();
+  ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
+  const rr = Math.random;
+  BD.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.105 + rr()*0.04, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, x: DASH.host.x, y: DASH.host.y, th: 0, moving: false, da: {} };
+  if(drive){ BD.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: bdLineupPath(G.t), k: 0, to: G.t, done: false }, r: { x: DASH.host.x, y: DASH.host.y, yaw: 0, path: bdLineupPath(G.r), k: 0, to: G.r, done: false } }; }
+  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(BD.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); BD.line = null; }
+  BD.el = 0; BD.ti = P.st.i || 0; BD.myS = P.st.s; BD.conf = null; BD.finTalk = false; BD.finSpot = null; BD.runOut = null; BD.runDone = false; BD.fail = ''; BD.total = 0; BD.raced = true;
+  DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
+  if(!drive) raceSkinOn('surf-racer', 'dash');                                 // (he races in the prize, on Dash's buggy: raceSkinOn)
+  BD.stage = drive ? 'lineup' : 'count'; BD.countT0 = scene.time.now;
+  hjChrome(true);
+}
+/* the drive to the line: first, where he stands, a quick spin into his race look (lineSpin) -- the buggy's balloon tyres take the dunes on
+   the way -- then both roll the lineup path, Dash a moment behind, each round to face along the line at his place */
+function bdLineupTick(scene, ow, now){
+  const dt = Math.min(scene._frameDt || 16, 40)/1000, RV = BD.rival, L = BD.line;
+  if(!L.spun){ ow.vel = 0; if(lineSpin(scene, ow, L, now, ['surf-racer', 'dash'])){ L.spun = true; L.t.yaw = ow.yaw; L.t0 = now; } return; }
+  const roll = (m, set) => {
+    if(m.done) return;
+    const tg = m.path[Math.min(m.k, m.path.length - 1)], dx = tg.x - m.x, dy = tg.y - m.y, d = Math.hypot(dx, dy), last = m.k >= m.path.length - 1;
+    if(!last && d < 90){ m.k++; return roll(m, set); }
+    if(d > 3){ const st = Math.min(d, BD_PLAN.rollV*(last ? Math.min(1, 0.3 + d/400) : 1)*dt), want = Math.atan2(dy, dx); m.yaw += walkinAng(want - m.yaw)*Math.min(1, dt*6);
+      const go = Math.cos(walkinAng(want - m.yaw)) > 0.3 ? st : st*0.3; m.x += dx/d*go; m.y += dy/d*go; m.moving = true; m.v = go/Math.max(0.001, dt)/1000; }
+    else { m.x = m.to.x; m.y = m.to.y; m.yaw += walkinAng(m.to.yaw - m.yaw)*Math.min(1, dt*5); m.moving = false; m.v = 0;
+      if(Math.abs(walkinAng(m.to.yaw - m.yaw)) < 0.03){ m.yaw = m.to.yaw; m.done = true; } }
+    set(m);
+  };
+  roll(L.t, m => { ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? Math.min(0.3, m.v) : 0; scene.botX = m.x; scene.botY = m.y; });
+  if(now - L.t0 > 700) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; RV.vel = m.v || 0; RV.wp = (RV.wp || 0) + (m.v || 0)*dt*1000*0.03; });
+  bdRivalZ(RV, dt);
+  if(L.t.done && L.r.done){ RV.moving = false; ow.vel = 0; BD.stage = 'count'; BD.countT0 = now; }
+}
+function bdRivalZ(R, dtS){ R.z = duneAirStep(R.da || (R.da = {}), bdGroundZ(R.x, R.y), dtS, Math.abs(R.vel || 0)); }
+function bdTimerTick(){
+  const tm = document.getElementById("lhTimer");
+  if(!tm) return;
+  if(BD.stage === 'live'){ const P = bdPlan(), left = Math.max(0, P.par - BD.el), R0 = BD.rival;
+    const lead = R0 ? (R0.done ? "  ·  " + DASH.name + " finished" : BD.myS >= R0.s ? "  ·  1st" : "  ·  2nd") : "";
+    const txt = "Boardwalk Dash " + csTimeText(BD.el) + lead + "  ·  " + Math.ceil(left) + "s left";
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._bd = true; }
+  else if(tm._bd){ tm._bd = false; tm.style.color = ""; tm.classList.add("hidden"); }
+}
+function bdRivalTick(scene, ow, dt){
+  const R = BD.rival, P = bdPlan(); if(!R || R.done) return;
+  const Q = R.q, p0 = fsAtS(P.ss, R.s, R.i);
+  let k = Q.pace*(1 + 0.06*Math.sin(R.s/1500 + Q.ph[0]) + 0.035*Math.sin(R.s/520 + Q.ph[1]));
+  const gap = R.s - (BD.myS || 0);
+  k *= gap > 500 ? 0.84 : gap < -1100 ? 1.05 : 1;                              // (well ahead he eases off; behind, a little push: RK13)
+  k *= R.hurry || 1;
+  k *= raceBumpSlow(R, BD.el);                                                 // (knocked just now: RACE_BUMP)
+  const v = p0.v*k;                                                            // (the pace his line asks for: he picks it up as Tipsey does -- rivalDrive)
+  /* his own lane, breathing a little across it (RK4); he drives it (RIVAL DRIVE), on his light buggy's numbers */
+  const atS = s2 => { const p = fsAtS(P.ss, s2, R.i), off = 18*Math.sin(s2/640 + Q.ph[2]) - BD_PLAN.lane; return { x: p.x + p.nx*off, y: p.y + p.ny*off }; };
+  const near = (x, y) => { const n = bdNearest(x, y, R.i); R.i = n.i; return n.s; };
+  rivalDrive(R, atS, near, v/1000, dt, R.D || (R.D = lightRivalPhys(BD_PLAN.vMul)), (R.z || 0) > 2);
+  bdRivalZ(R, dt/1000);
+  rivalFx(R, dt, bdOnSand(R.x, R.y), 0, R.D);
+  if(R.s >= P.fin.s){ R.done = true; R.t = BD.el; csSay(DASH.name + " is home! " + csTimeText(R.t)); }
+  raceBump(scene, ow, R, DASH.R, BD.el, dt, DASH.name);                       // (solid to him, and a bump knocks them both: RACE_BUMP)
+}
+/* every frame, after owStep */
+function bdTick(scene, ow){
+  if(!WORLDGEN_COAST) return;
+  { const want = bdShown() && BD.stage !== 'done' ? 1 : 0, dtS = Math.min(scene._frameDt || 16, 40)/1000;   // (the crowd stepping aside: bdClearWalk)
+    BD.clearK = want ? Math.min(1, BD.clearK + dtS/1.5) : Math.max(0, BD.clearK - dtS/2); }
+  if(!bdShown()){ if(ow && ow.on) bdHostTick(scene, ow); return; }
+  if(!ow || !ow.on) return;
+  const now = scene.time.now, P = bdPlan(), dt = Math.min(scene._frameDt || 16, 40), cnt = document.getElementById("csCount");
+  bdTimerTick();
+  if(BD.stage === 'lineup'){ bdLineupTick(scene, ow, now); return; }
+  if(BD.stage === 'count'){
+    const G = bdGrid(); ow.px = G.t.x; ow.py = G.t.y; ow.yaw = G.t.yaw; ow.vel = 0; scene.botX = G.t.x; scene.botY = G.t.y;
+    const el = csCountEl(true), left = BD_PLAN.countMs - (now - BD.countT0);
+    if(el){ el.style.display = "block"; el.style.color = "#ff7a1a"; el.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ BD.stage = 'live'; BD.el = 0; BD.goT = now; if(typeof sfxThump === "function") sfxThump(0.35); if(el){ el.textContent = "GO"; el.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== BD.lastN){ BD.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    return;
+  }
+  if(cnt && BD.goT && now - BD.goT > 700) csCountEl(false);
+  if(BD.stage === 'finish'){ bdFinishTick(scene, ow, now, dt); return; }
+  if(BD.stage !== 'live') return;
+  BD.el += dt/1000;
+  const me = bdNearest(ow.px, ow.py, BD.ti); BD.ti = me.i; BD.myS = Math.max(BD.myS || 0, me.s);
+  bdRivalTick(scene, ow, dt);
+  if(scene.state === "tipped"){ bdEnd(scene, 'tipped over'); return; }
+  if(BD.el > P.par){ bdEnd(scene, 'ran out of time'); return; }
+  if(me.d > BD_PLAN.away){ bdEnd(scene, 'left the course'); return; }
+  if(me.s >= P.fin.s && Math.abs(me.s - BD.myS) < 400) bdFinishBegin(scene, now);
+}
+function bdFinishBegin(scene, now){
+  BD.total = BD.el; BD.stage = 'finish'; BD.finT = now; BD.finTalk = false; csCountEl(false); bdTimerTick();
+  const q = bdPlan().fin, conf = [], cols = [0xe03131, 0x2f6fd0, 0xf2c230, 0x3fae5a, 0xf4f2ec, 0xff7a1a, 0x2aa6a2, 0xf08470];
+  /* a real burst, seen from view 3 (RK14): three volleys off the banner, big pieces, floating down slowly */
+  for(let i = 0; i < 180; i++){ const v = (Math.random()*2 - 1)*(BD_PLAN.hw + 30), ang = Math.random()*6.3, sp = 60 + Math.random()*170;
+    conf.push({ x: q.x + q.nx*v, y: q.y + q.ny*v, z: 200 + Math.random()*20, vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp, vz: 90 + Math.random()*190,
+                c: cols[i % cols.length], a: Math.random()*6.3, w: 5 + Math.random()*4, life: 5 + Math.random()*2, d: (i % 3)*0.45 }); }
+  BD.conf = conf;
+  const RV = BD.rival, won = !(RV && RV.done && RV.t < BD.total);
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  csSay(won ? "Home first! " + csTimeText(BD.total) : "Home. " + csTimeText(BD.total));
+}
+function bdFinishTick(scene, ow, now, dt){
+  const dtS = dt/1000, RV = BD.rival;
+  /* THE RUN-OUT (RK14): over the line he rolls straight on down the valley and eases to a stop, and Dash comes over to him there */
+  { const q = bdPlan().fin, RO = BD.runOut || (BD.runOut = { x: q.x + Math.cos(q.th)*BD_PLAN.runOut, y: q.y + Math.sin(q.th)*BD_PLAN.runOut });
+    const dx = RO.x - ow.px, dy = RO.y - ow.py, d = Math.hypot(dx, dy);
+    if(d > 10 && ow.vel > 0.004 && !BD.runDone){
+      const e = walkinAng(Math.atan2(dy, dx) - ow.yaw); ow.yaw = owWrapAngle(ow.yaw + Math.sign(e)*Math.min(Math.abs(e), 0.004*dt));
+      ow.vel = Math.max(0.02, Math.min(ow.vel*(1 - dt*0.0006), d*0.0022));
+    } else { BD.runDone = true; ow.vel *= Math.max(0, 1 - dt*0.008); if(Math.abs(ow.vel) < 0.004) ow.vel = 0; } }
+  for(const c of BD.conf || []){ if(c.life <= 0) continue; if(c.d > 0){ c.d -= dtS; continue; } c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -42);
+    c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
+  if(!RV.done){ RV.hurry = 1.5; if(now - BD.finT > 6000) RV.s = Math.max(RV.s, bdPlan().fin.s - 1100); BD.el += dtS; bdRivalTick(scene, ow, dt); return; }
+  /* he comes over beside him, side by side across the screen (x - y apart, x + y the same) */
+  const B = ow.vel > 0 && BD.runOut ? BD.runOut : { x: ow.px, y: ow.py };
+  const T = BD.finSpot || (BD.finSpot = { x: B.x + 56, y: B.y - 56 });
+  const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
+  bdRivalZ(RV, dtS);
+  if(d > 6){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; RV.vel = 0.23; RV.wp = (RV.wp || 0) + st*0.03; return; }
+  RV.moving = false; RV.vel = 0;
+  if(ow.vel === 0) bdFinishTalk(scene, ow);
+}
+function bdFinishTalk(scene, ow){
+  if(BD.finTalk){ const T = BD.finPose; if(T){ ow.vel = 0; ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; } return; }
+  BD.finTalk = true; BD.finPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  const RV = BD.rival, beaten = !!(RV && RV.done && RV.t < BD.total), over = BD.total > bdPlan().par, gap = RV ? Math.abs(BD.total - RV.t) : 0;
+  const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
+  const say = beaten ? "Light wins the sand. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! My tips and my buggy. Fair and square.";
+  hospSayCard({ who: DASH.name + " · beach robot", btn: beaten ? "Next time!" : "Good race!", say,
+    at: () => RV ? { x: RV.x, y: RV.y, z: bdGroundZ(RV.x, RV.y) - 95 } : null,
+    ok: () => { hospSayCard(null); BD.stage = 'done'; raceSpinBack(scn(), () => bdCard(scn())); } });
+}
+function bdEnd(scene, fail){
+  BD.fail = fail; BD.total = BD.el; BD.stage = 'done'; BD.lastWon = false;
+  csCountEl(false); bdTimerTick();
+  bdCard(scene);
+}
+function bdCard(scene){
+  const RV = BD.rival, P = bdPlan(), beaten = !!(RV && RV.done && RV.t < BD.total);
+  if(!BD.fail && beaten) BD.fail = 'beaten';
+  const total = BD.total, won = !BD.fail && total <= P.par;
+  BD.lastWon = won;
+  let isBest = false;
+  if(won){ try { isBest = !tpProfile.bdBestMs || total*1000 < tpProfile.bdBestMs; tpProfile.bdBestMs = Math.min(tpProfile.bdBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
+    BD.rec = tpCompleteMission('boardwalk-dash', 1); } catch(_){} }         // (the Pier Pressure trophy reads it)
+  /* DASH'S TIPS ON THE LINE (RK9): $3 + 75c a second under par, the day's high-water only (bdPaid), claimed on the server (race 'boardwalk') */
+  let tipCents = 0, paidCents = 0;
+  if(won){ try {
+    tipCents = Math.min(6000, 300 + Math.round(Math.max(0, P.par - total)*75));
+    const day = clientTodayUTC();
+    if(!tpProfile.bdPaid || typeof tpProfile.bdPaid !== 'object') tpProfile.bdPaid = {};
+    const already = tpProfile.bdPaid[day] || 0;
+    paidCents = Math.max(0, tipCents - already); tpProfile.walletCents += paidCents; tpProfile.bdPaid[day] = Math.max(already, tipCents);
+    tpSaveProfile(); tpRender();
+    if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents: tipCents, race: 'boardwalk' }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => {});
+  } catch(_){} }
+  let msg, sub;
+  if(won){ msg = "You beat " + DASH.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + ": his tips for the week are yours."; }
+  else if(BD.fail === 'beaten'){ msg = DASH.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
+  else if(BD.fail === 'left the course'){ msg = "Off the course."; sub = "Stay on the planks and follow the flags."; }
+  else if(BD.fail === 'tipped over'){ msg = "Over you go."; sub = "Ease off over the dunes."; }
+  else { msg = "Out of time."; sub = "Par is " + P.par + "s."; }
+  const skin = tpSkinById('surf-racer');
+  const newSkin = won && skin && !tpProfile.owned.has('surf-racer'), newUp = won && tpGrantUpgrade(RACE_RIVALS.dash.upgrade);
+  const newRide = won && !tpProfile.owned.has('dash');                          // (PINK SLIPS: his own ride too)
+  if(newRide){ tpProfile.owned.add('dash'); tpSaveProfile(); if(typeof tpRender === "function") tpRender(); }
+  if(newSkin){ tpProfile.owned.add('surf-racer'); tpSaveProfile(); if(typeof tpRender === "function") tpRender();
+    if(IS_DEVVIT_BUILD) Promise.resolve(BD.rec).catch(() => {}).then(() => tpSubmitClaim('pier-pressure')).catch(() => {});
+    msg = "\u{1F3C6} " + skin.displayName.toUpperCase() + " UNLOCKED"; sub = "Dash's tips, his buggy and the surf racer's paint. They're in your garage, under Skins."; }
+  else if(newRide){ msg = "\u{1F3C6} DASH'S BUGGY IS YOURS"; sub = "His tips, and his ride. It's in your garage: his skin under Skins, his build under Build."; }
+  if(newUp){ msg = newSkin || newRide ? "\u{1F3C6} " + [newRide && "DASH", newSkin && skin.displayName.toUpperCase()].filter(Boolean).join(" + ") + " + LIGHTWEIGHT CHASSIS" : "\u{1F3C1} LIGHTWEIGHT CHASSIS FITTED";
+    sub = newSkin || newRide ? "His tips are yours; his ride" + (newSkin ? " and the paint are" : " is") + " in your garage, under Skins." : "His tips are yours."; }
+  const col = !won ? '#ff6b6b' : '#7fe08a';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'bdCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px)">${sub}</p>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="bdAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>`}
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Boardwalk Dash')}
+       ${row(`time&nbsp;<b style="color:#1f7c79">${BD.fail && BD.fail !== 'ran out of time' && BD.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#1f7c79">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${DASH.name}'s tips&nbsp;<b style="color:#1f7c79">${tpMoney(paidCents)}</b>` : ''))}
+       ${RV ? row(`<span style="color:#6b6558;font-weight:600">${DASH.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.bdBestMs/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  /* no Race again, no Done (RK8): a win's card goes after 6 s (a tap sooner); a loss offers Try again, a tap anywhere else puts it away */
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); bdQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'bdAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('bdAgain').onclick = () => { gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); BD.stage = 'idle'; bdStart(sc); };
+}
+function bdQuit(scene){
+  raceSpinBack(scene);
+  BD.stage = 'idle'; BD.rival = null; BD.conf = null; BD.goT = 0;
+  csCountEl(false); bdTimerTick(); hjChrome(false);
+  document.getElementById('bdCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(scene && scene.ow && scene.state !== "play") owStandUpAt(scene, scene.ow.px, scene.ow.py, scene.ow.yaw);
+}
+/* the finish across the valley: a checkered stripe in the sand, two white posts and a checkered banner between them */
+function bdFinishPieces(){
+  const P = bdPlan(), q = P.fin, half = BD_PLAN.hw + 20, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x };
+  const at = (u, v) => ({ x: q.x + a.x*u + r.x*v, y: q.y + a.y*u + r.y*v });
+  return { q, half, a, r, at };
+}
+function bdQueue(scene, vq){
+  if(!WORLDGEN_COAST) return;
+  if(!bdShown()){
+    const H = DASH.host, z = 0;
+    if(!scene.visProp("cone", H.x, H.y, z)) return;
+    const fwd = { x: 1, y: 0 };                                   // waiting out front, facing the street (RK2)
+    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
+    if(scene.mode === "freeroam" && !storiesHidden() && !BD.talk)
+      vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, "racing", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: H.x, shY: H.y, sz: z }) });
+    return;
+  }
+  const P = bdPlan();
+  for(const f of P.flags){ if(!scene.visProp("cone", f.x, f.y, f.z)) continue;   // (the flags on the sand: fsDrawFlag)
+    vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "bd|flag|" + f.i, f.x, f.y, gg => fsDrawFlag(scene, gg, f)) }); }
+  /* the start line: a white stripe across the sand */
+  { const q = P.st, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x }, hw = BD_PLAN.hw;
+    if(scene.visProp("cone", q.x, q.y, 0)){
+      const c = [[-8, -hw], [8, -hw], [8, hw], [-8, hw]].map(([u, v]) => ({ x: q.x + a.x*u + r.x*v, y: q.y + a.y*u + r.y*v }));
+      vq.push({ depth: Math.min(...c.map(p => p.x + p.y)) - 1, fn: g => scene.bcDraw(g, "bd|start", q.x, q.y, gg => scene.quadOn(gg, c.map(p => scene.W(p.x, p.y, 1)), 0xf6f4ee)) }); } }
+  /* the finish */
+  const F = bdFinishPieces(), q = F.q;
+  if(scene.visProp("chargestation", q.x, q.y, 0)){
+    const cells = 8, rows = 2, sw = 2*F.half/cells, sd = 26;
+    const corners = [[-sd*rows, -F.half], [0, -F.half], [0, F.half], [-sd*rows, F.half]].map(([u, v]) => F.at(u, v));
+    vq.push({ depth: Math.min(...corners.map(p => p.x + p.y)) - 1, fn: g => scene.bcDraw(g, "bd|finline", q.x, q.y, gg => {
+      for(let i = 0; i < cells; i++) for(let k = 0; k < rows; k++){ const v0 = -F.half + i*sw, v1 = v0 + sw, u1 = -k*sd, u0 = u1 - sd;
+        scene.quadOn(gg, [F.at(u0, v0), F.at(u1, v0), F.at(u1, v1), F.at(u0, v1)].map(p => scene.W(p.x, p.y, 1.2)), (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) });
+    const BH = 210, B0 = 170, posts = [-1, 1].map(sd2 => F.at(0, sd2*(F.half + 30)));
+    posts.forEach((p, k) => vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "bd|finpost|" + k, p.x, p.y, gg => {
+      const w = 5, Q = (pts, c) => scene.quadOn(gg, pts.map(a => scene.W(a[0], a[1], a[2])), c);
+      Q([[p.x - w, p.y + w, 0], [p.x + w, p.y + w, 0], [p.x + w, p.y + w, BH], [p.x - w, p.y + w, BH]], 0xd9d9d4);
+      Q([[p.x + w, p.y - w, 0], [p.x + w, p.y + w, 0], [p.x + w, p.y + w, BH], [p.x + w, p.y - w, BH]], 0xf4f4f0);
+      Q([[p.x - w, p.y - w, BH], [p.x + w, p.y - w, BH], [p.x + w, p.y + w, BH], [p.x - w, p.y + w, BH]], 0xffffff); }) }));
+    /* the banner in pieces across the way, each keyed at its own stretch; a teal band along its top, Dash's colour */
+    const np = 4, V0 = -(F.half + 30), V1 = F.half + 30;
+    for(let i = 0; i < np; i++){ const va = V0 + i*(V1 - V0)/np, vb = va + (V1 - V0)/np, pc = F.at(0, (va + vb)/2);
+      vq.push({ depth: pc.x + pc.y + 1, fn: g => scene.bcDraw(g, "bd|finban|" + i, pc.x, pc.y, gg => {
+        const W2 = (v, h) => { const p = F.at(0, v); return scene.W(p.x, p.y, h); };
+        const n = 4, hm = (B0 + BH - 8)/2;
+        scene.quadOn(gg, [W2(va, BH - 8), W2(vb, BH - 8), W2(vb, BH), W2(va, BH)], 0x2aa6a2);
+        for(let k = 0; k < n; k++){ const c0 = va + (vb - va)*k/n, c1 = va + (vb - va)*(k + 1)/n;
+          for(const [h0, h1, rr] of [[B0, hm, 0], [hm, BH - 8, 1]]) scene.quadOn(gg, [W2(c0, h0), W2(c1, h0), W2(c1, h1), W2(c0, h1)], (k + rr + i*n) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) }); }
+    if(BD.conf && BD.conf.some(c => c.life > 0))
+      vq.push({ depth: q.x + q.y + 400, fn: g => { const K = scene.K;
+        for(const c of BD.conf){ if(c.life <= 0 || c.d > 0) continue; const p = scene.W(c.x, c.y, c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a));
+          g.fillStyle(c.c, Math.min(1, c.life)); g.fillRect(p.x - w/2, p.y - w*s2/2, w, Math.max(1, w*s2)); } } });
+  }
+  /* Dash: live (he moves), on the sand's height and his own off a crest */
+  const RV = BD.rival;
+  if(RV){ const gz = bdGroundZ(RV.x, RV.y), z = gz + (RV.z || 0) + (RV.hopZ || 0);   // (thOff, hopZ: a bump's wobble and hop, RACE_BUMP)
+    if(scene.visProp("cone", RV.x, RV.y, z)){
+      const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((BD.stage === 'live' || BD.stage === 'finish') && !RV.done) || !!RV.moving;
+      const S = rivalSus(scene, RV, bdGroundZ, DASH.loadout.build, th), pitch = rivalPitch(scene, RV, th, bdGroundZ) + (S.p || 0)*susEx(scene), sus = S.s;
+      const sc = typeof scn === "function" ? scn() : null, g0 = sc && sc.route && sc.route.grid, D0 = g0 && RV.x < -2100 ? duneMoundAt(duneField(g0), RV.x, RV.y, 0) : null;
+      const key = Math.max(RV.x + RV.y, D0 && D0.z > 4 ? D0.md.cx + D0.md.cy + 1 : -Infinity);   // (on a mound: over the mound, as Tipsey is -- duneDepthAt)
+      vq.push({ depth: key, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
         ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch, sus }) }); } }
 }
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
@@ -235285,6 +235798,10 @@ const TP_SKINS = [
     filter:"hue-rotate(190deg) saturate(1.3)", desc:"Won off Sprocket down Sierra Vista: his own ride. Racing blue, white stripes, his 22 and the spoiler, on red-line slicks." },
   { skinId:"atlas",          displayName:"Atlas",          unlockType:"achievement",  trophyId:"trail-boss",
     filter:"grayscale(0.5) brightness(1.15)", desc:"Won off Atlas over the foothill trails: his own ride. Trophy-truck white, his 4, the mud and the big wheels." },
+  { skinId:"surf-racer",     displayName:"Surf Racer",     unlockType:"achievement",  trophyId:"pier-pressure",
+    filter:"sepia(0.4) saturate(1.2)", desc:"Beat Dash down the Boardwalk, round the pier and over the dunes. Warm sand, a teal wave breaking down his flanks, his 1." },
+  { skinId:"dash",           displayName:"Dash",           unlockType:"achievement",  trophyId:"pier-pressure",
+    filter:"hue-rotate(150deg) saturate(1.1)", desc:"Won off Dash in the Boardwalk Dash: his own ride. Sun-faded teal, a coral wave, his 5, on fat balloon sand tyres." },
   { skinId:"costa-palma",    displayName:"Costa Palma",    unlockType:"achievement",  trophyId:"letters-on-hill",
     filter:"none", desc:"Hillside white over the terraces' tan and a sunset band, for flying the A back up the hill on the town's birthday." },
   { skinId:"engine-red",     displayName:"Engine Red",     unlockType:"achievement",  trophyId:"open-house",
@@ -235468,6 +235985,8 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("the-getaway")) ? 1 : 0, target:1}) },
   { id:"trail-boss", name:"Trail Boss", desc:"Beat Atlas over the foothill trails in the Foothill Scramble.", tier:"silver", reward:"trailblazer",
     progress:(h,t,missions)=>({current: (missions && missions.has("foothill-scramble")) ? 1 : 0, target:1}) },
+  { id:"pier-pressure", name:"Pier Pressure", desc:"Beat Dash along the Boardwalk, out Sunset Pier and back and over the dunes in the Boardwalk Dash.", tier:"silver", reward:"surf-racer",
+    progress:(h,t,missions)=>({current: (missions && missions.has("boardwalk-dash")) ? 1 : 0, target:1}) },
   { id:"letters-on-hill", name:"Letters on the Hill", desc:"Fly the new A up the hill on the Fleet's heavy-lift drone and see COSTA PALMA lit for the town's birthday.", tier:"silver", reward:"costa-palma",
     progress:(h,t,missions)=>({current: (missions && missions.has("letters-on-hill")) ? 1 : 0, target:1}) },
   { id:"open-house", name:"Open House", desc:"Bring your Fire helmet to the training yard, run the hose drill against the clock, and see a junior firefighter crowned.", tier:"silver", reward:"engine-red",
@@ -238469,7 +238988,7 @@ requestTpProfile();
   const CARGO_BUILD = [{ id: 'stock', name: 'Cargo bot', cents: 0 }, { id: 'cg1900', name: '1900s Wagon', cents: 1600 }, { id: 'cg1920', name: '1920s Model-T', cents: 1600 },
     { id: 'cg1950', name: '1950s Panel Van', cents: 1600 }, { id: 'cgcard', name: 'Cardboard Baler', cents: 1800 }, { id: 'cgfilm', name: 'Plastic Baler', cents: 1800 }, { id: 'cg1970', name: '1970s Box Van', cents: 1600 }, { id: 'cg1980', name: '1980s Retro-Future', cents: 1800 }, { id: 'cg2100', name: '2100s Hover Freighter', cents: 2200 }];
   const TP_BUILD = [{ id: 'stock', name: 'Classic', cents: 0 }, { id: 'racer', name: 'Sprocket', cents: 0, win: 'sprocket', lock: 'Beat Sprocket' }, { id: 'rover', name: 'Moon Rover', cents: 1800 }, { id: 'tank', name: 'Tank', cents: 1800 }, { id: 'buggy', name: 'Dune Buggy', cents: 1600 }, { id: 'monster', name: 'Monster Truck', cents: 1800 }, { id: 'hotrod', name: 'Night Cruiser', cents: 1600 },
-    { id: 'atlas', name: 'Atlas', cents: 0, win: 'atlas', lock: 'Beat Atlas' }];   // (the rivals' rides, won off them: TP_BUILD_GEAR)   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
+    { id: 'atlas', name: 'Atlas', cents: 0, win: 'atlas', lock: 'Beat Atlas' }, { id: 'dash', name: 'Dash', cents: 0, win: 'dash', lock: 'Beat Dash' }];   // (the rivals' rides, won off them: TP_BUILD_GEAR)   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
   const TP_UP_MOTOR = UP1('Speed Motor', 1200), TP_UP_BATT = UP1('Battery', 900), TP_UP_LIGHT = UP1('Headlight', 600), TP_UP_BELL = UP1('Bell', 400);
   const TP_UP_GLOW = [{ id: 'stock', name: 'None', cents: 0 }].concat(['cyan', 'pink', 'purple', 'green', 'orange', 'red', 'white'].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), cents: 700 })));
   const WHEEL_LIST = [
@@ -239368,7 +239887,7 @@ requestTpProfile();
     if (tab === 'wheels') { renderWheels(P); return; }
     if (tab === 'upgrades') { renderUpgrades(P); return; }
     if (tab === 'build') { const L = pv || worn(), cur = L.build || 'stock', drone = !!DRONES[fleetCur()], cargo = fleetCur() === 'cargobot', courier = fleetCur() === 'courierbot', patrol = fleetCur() === 'patrolbot', amr = fleetCur() === 'amr', BL = amr ? AMR_BUILD : drone ? DRONE_BUILD : cargo ? CARGO_BUILD : courier ? [{ id: 'stock', name: 'Courier bot', cents: 0 }] : patrol ? PATROL_BUILD : TP_BUILD;
-      const ic = id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="${id === 'racer' ? 9 : 11}" y="6" width="18" height="12" rx="1.5" fill="#eceef1"/><rect x="${id === 'racer' ? 9 : 11}" y="13" width="18" height="2" fill="#c2452e"/>${id === 'racer' ? '<path d="M27 13l8 4v2h-8z" fill="#eceef1"/><path d="M5 4h6v1.5H5z" fill="#c2452e"/><path d="M9 5.5l2 2" stroke="#2e3138" stroke-width="1"/>' : ''}${id === 'ufo' ? '<ellipse cx="20" cy="5" rx="5" ry="3" fill="#a9dcec"/><ellipse cx="20" cy="9" rx="15" ry="3" fill="#cfd3d8"/><circle cx="10" cy="9" r="1" fill="#ff5a4a"/><circle cx="20" cy="11" r="1" fill="#5ae8ff"/><circle cx="30" cy="9" r="1" fill="#ffd34a"/>' : ''}${id === 'monster' ? '<circle cx="9" cy="20" r="5" fill="#24262c"/><circle cx="31" cy="20" r="5" fill="#24262c"/><rect x="15" y="2" width="10" height="1.6" fill="#fff2c4"/>' : ''}${id === 'atlas' ? '<circle cx="11" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><circle cx="29" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><rect x="11" y="15.4" width="18" height="1.6" fill="#e8742a"/>' : ''}${id === 'hotrod' ? '<ellipse cx="20" cy="6" rx="5" ry="2.6" fill="#9cc9dc"/><path d="M11 7L5 1H3l2 6z" fill="#eceef1" stroke="#2e3138" stroke-width=".6"/><path d="M24 14l-3 4M27 14l-3 4" stroke="#b9bec4" stroke-width="1.2"/>' : ''}${id === 'buggy' ? '<path d="M12 6V2h12l6 4" fill="none" stroke="#2e3138" stroke-width="1.4"/><rect x="4" y="9" width="5" height="6" fill="#5d646c"/>' : ''}${id === 'tank' ? '<rect x="14" y="2" width="11" height="5" rx="1.5" fill="#eceef1"/><rect x="25" y="3.6" width="10" height="1.8" fill="#5d646c"/><rect x="7" y="16" width="26" height="6" rx="3" fill="#2a2f36"/>' : ''}${id === 'rover' ? '<rect x="7" y="4" width="8" height="3" fill="#1f3b73"/><rect x="25" y="4" width="8" height="3" fill="#1f3b73"/><rect x="13" y="13" width="14" height="3" fill="#d8b04a"/><path d="M14 16l-3 4M26 16l3 4M20 16v4" stroke="#9aa0a6" stroke-width="1"/>' : ''}${id === 'tuktuk' ? '<rect x="9" y="3" width="22" height="3" rx="1.5" fill="#eceef1"/><rect x="13" y="8" width="9" height="5" fill="#2a2d34"/><path d="M29 14l4 5" stroke="#3a3d45" stroke-width="1.4"/><path d="M30.5 17.5a3 3 0 0 1 5 0" fill="#c2452e"/>' : ''}<circle cx="14" cy="20" r="2.6" fill="#2a2f36"/><circle cx="20" cy="20" r="2.6" fill="#2a2f36"/><circle cx="26" cy="20" r="2.6" fill="#2a2f36"/></svg>`;
+      const ic = id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="${id === 'racer' ? 9 : 11}" y="6" width="18" height="12" rx="1.5" fill="#eceef1"/><rect x="${id === 'racer' ? 9 : 11}" y="13" width="18" height="2" fill="#c2452e"/>${id === 'racer' ? '<path d="M27 13l8 4v2h-8z" fill="#eceef1"/><path d="M5 4h6v1.5H5z" fill="#c2452e"/><path d="M9 5.5l2 2" stroke="#2e3138" stroke-width="1"/>' : ''}${id === 'ufo' ? '<ellipse cx="20" cy="5" rx="5" ry="3" fill="#a9dcec"/><ellipse cx="20" cy="9" rx="15" ry="3" fill="#cfd3d8"/><circle cx="10" cy="9" r="1" fill="#ff5a4a"/><circle cx="20" cy="11" r="1" fill="#5ae8ff"/><circle cx="30" cy="9" r="1" fill="#ffd34a"/>' : ''}${id === 'monster' ? '<circle cx="9" cy="20" r="5" fill="#24262c"/><circle cx="31" cy="20" r="5" fill="#24262c"/><rect x="15" y="2" width="10" height="1.6" fill="#fff2c4"/>' : ''}${id === 'atlas' ? '<circle cx="11" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><circle cx="29" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><rect x="11" y="15.4" width="18" height="1.6" fill="#e8742a"/>' : ''}${id === 'hotrod' ? '<ellipse cx="20" cy="6" rx="5" ry="2.6" fill="#9cc9dc"/><path d="M11 7L5 1H3l2 6z" fill="#eceef1" stroke="#2e3138" stroke-width=".6"/><path d="M24 14l-3 4M27 14l-3 4" stroke="#b9bec4" stroke-width="1.2"/>' : ''}${id === 'buggy' ? '<path d="M12 6V2h12l6 4" fill="none" stroke="#2e3138" stroke-width="1.4"/><rect x="4" y="9" width="5" height="6" fill="#5d646c"/>' : ''}${id === 'dash' ? '<path d="M12 6V2h3" fill="none" stroke="#f4efe4" stroke-width="1.6"/><rect x="11" y="13" width="18" height="2" fill="#f08470"/><circle cx="11" cy="20" r="5.5" fill="#3a3d42"/><circle cx="29" cy="20" r="5.5" fill="#3a3d42"/>' : ''}${id === 'tank' ? '<rect x="14" y="2" width="11" height="5" rx="1.5" fill="#eceef1"/><rect x="25" y="3.6" width="10" height="1.8" fill="#5d646c"/><rect x="7" y="16" width="26" height="6" rx="3" fill="#2a2f36"/>' : ''}${id === 'rover' ? '<rect x="7" y="4" width="8" height="3" fill="#1f3b73"/><rect x="25" y="4" width="8" height="3" fill="#1f3b73"/><rect x="13" y="13" width="14" height="3" fill="#d8b04a"/><path d="M14 16l-3 4M26 16l3 4M20 16v4" stroke="#9aa0a6" stroke-width="1"/>' : ''}${id === 'tuktuk' ? '<rect x="9" y="3" width="22" height="3" rx="1.5" fill="#eceef1"/><rect x="13" y="8" width="9" height="5" fill="#2a2d34"/><path d="M29 14l4 5" stroke="#3a3d45" stroke-width="1.4"/><path d="M30.5 17.5a3 3 0 0 1 5 0" fill="#c2452e"/>' : ''}<circle cx="14" cy="20" r="2.6" fill="#2a2f36"/><circle cx="20" cy="20" r="2.6" fill="#2a2f36"/><circle cx="26" cy="20" r="2.6" fill="#2a2f36"/></svg>`;
       P.className = 'grList';
       P.innerHTML = '<div class="grSec">BUILD — ' + (drone ? 'THE DRONE\'S SHAPE' : cargo ? 'ITS ERA' : courier ? 'COSTUMES BELOW' : patrol ? 'HIS SHAPE (COSTUMES ON THE PATROL BOT)' : 'HIS BODY\'S SHAPE') + '</div><div class="grRow">' + BL.map(c => `<button class="grSkin${cur === c.id ? ' sel' : ''}" data-build="${c.id}">${ic(c.id)}<span>${c.name}</span>${tagOf('build', c.id, cur === c.id)}</button>`).join('') + '</div>';
       /* this build's own skins (TP_BSKIN), under the builds */

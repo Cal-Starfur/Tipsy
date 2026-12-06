@@ -57,6 +57,9 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   /* PINK SLIPS: the rivals' own rides, won with the races' trophies (alsoSkinIds) */
   sprocket: {priceCents: 0, unlockType: 'achievement'},
   atlas: {priceCents: 0, unlockType: 'achievement'},
+  /* the Boardwalk Dash's reward (the Pier Pressure trophy, 'pier-pressure') and Dash's own ride */
+  'surf-racer': {priceCents: 0, unlockType: 'achievement'},
+  dash: {priceCents: 0, unlockType: 'achievement'},
   /* the robotaxi's own, a free one (game/index.html TP_SKINS 'yellow-cab', fleet: worn only as the robotaxi) */
   'yellow-cab': {priceCents: 0, unlockType: 'free'},
   'tokyo-taxi': {priceCents: 0, unlockType: 'free'},
@@ -130,6 +133,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'cone-slalom': {bestMax: 1, completeAt: 1},
   /* the Foothill Scramble: beat Atlas over the foothill trails, pass/fail */
   'foothill-scramble': {bestMax: 1, completeAt: 1},
+  /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
+  'boardwalk-dash': {bestMax: 1, completeAt: 1},
   /* the heart run at Marina General: pass/fail, reported once the donor
      heart is on the ER's mat */
   'heart-run': {bestMax: 1, completeAt: 1},
@@ -298,6 +303,12 @@ export const TS_CLAIMABLE_TROPHIES: Record<
     rewardSkinId: 'trailblazer',
     alsoSkinIds: ['atlas'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'foothill-scramble'),
+  },
+  /* the Boardwalk Dash's trophy (Pier Pressure), the same way */
+  'pier-pressure': {
+    rewardSkinId: 'surf-racer',
+    alsoSkinIds: ['dash'],
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'boardwalk-dash'),
   },
   /* the heart run's trophy (Lifeline), on the same client-reported
      completion as the two above */
