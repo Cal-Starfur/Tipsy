@@ -50,6 +50,9 @@ house only adds a line to, so agents working side by side never touch the same c
   garage's span ACROSS the street front (its a-range when the front is along a, its b-range when the front is along b) and the house floor's
   span across it. They must not overlap at all -- not a kitchen corner, not a living room reaching round under the yard. Print both spans in
   your reply. If they overlap, re-lay before you push.
+  THE RIGHT AXIS (2026-12-06: Tran House passed on "garage a 690..996, house a 0..610" with its kitchen wrapped round behind the garage):
+  first find which axis the street front runs along for YOUR edge (the door's face in the house kit, not a guess), say it in the reply, and
+  also give the garage's back-wall line and the house floor's farthest point on the other axis. The numbers must agree with inside.png.
 - What the room ghosts goes right off while he is in it, to 0 (shellGhostK: `houseWalkinRoom`, 2026-12-05 -- a tall neighbour ghosted at the old
   0.14 showed through the yard's open front on a north-facing house). List in `ghosts` every house and garage it covers; never cover a ghost by hand.
 - THE WAYS IN STAY CLEAR (Sir, 2026-12-06, the Nielsens' hikie'e across the hall's doorway: "this is blocking the entrance from the garage"):
