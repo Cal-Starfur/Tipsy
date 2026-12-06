@@ -49614,8 +49614,9 @@ walkinLife(OST_IN.name, { keep: [[840, 1012, 0, 1397], [540, 840, 760, 960]], lo
    BIGGER INSIDE THAN OUT (W31, H2): to the block's edge, 60 in from its west and north lines, east along the row over both Street Garages to the Oia
    house's lot, never onto the pavement: lab a 44.2..810 x b -1227.7..-99 -- 996 x 1467 in the world, over the north row's Monterey Colonial and its
    double garage (all ghosted). The garage wing MIRRORED as the Carvalhos' (H5-H8: its garage EAST, as the street's stands), SIDE BY SIDE: across the
-   front the house a 0..610 (its east wall's outer face) and the garage a 690..996 (its west wall's outer face) -- they do not overlap; the yard open
-   behind both and down the strip between, the hall of half walls across it, nothing of the house behind the garage.
+   front the house a 0..610 (its east wall's outer face) and the garage a 690..996 (its west wall's outer face) -- they do not overlap; and front to
+   back both run b 320..1467, their back walls on one line (b 290..320): nothing of the house's floor past the garage's back wall (H5; it first stood at
+   b 640, the kitchen and its island reaching on behind it). The yard open behind both and down the strip between, the hall of half walls across it.
    Room frame (a east, b south):
      a 0..580,   b 320..1467  THE ADOBE: b 320..640 the kitchen (the fridge and a pantry west of the lane; the alder run on the back wall, the black
                               range under its steel hood, the island and its three stools, the copper pot rack over it); b 660..940 Rowan's yarn
@@ -49623,10 +49624,10 @@ walkinLife(OST_IN.name, { keep: [[840, 1012, 0, 1397], [540, 840, 760, 960]], lo
                               the drying rack of skeins; b 1180..1467 the living room (a long sofa facing the TV on its console, a door-slab coffee
                               table, two equipale chairs, a butterfly chair, the dog's bed, an agave in a clay pot)
      a 610..690, b 1000..1120 THE HALL of half walls, the house's side door to the garage's
-     a 720..996, b 640..1467  THE GARAGE, Jesse's telescope shop: the big Dobsonian, the grinding barrel, the bench of eyepieces, a tube on
-                              sawhorses, the lifted pickup nose in
-     the rest                 THE YARD, open: Rowan's dye kitchen behind the house, a stock-tank pool and two sling chairs behind the garage, the
-                              dog's house, yucca and barrel cactus down the strip between
+     a 720..996, b 320..1467  THE GARAGE, Jesse's telescope shop: the grinding barrel and the bench of eyepieces on its back wall, a refractor on
+                              its tripod and his crates of tubes and mirrors, the big Dobsonian, a tube on sawhorses, the lifted pickup nose in
+     the rest                 THE YARD, open: Rowan's dye kitchen behind the house, a stock-tank pool and two sling chairs behind the garage
+                              (b 0..290), the dog's house, yucca and barrel cactus down the strip between
    the door's lane (a 72..245) clear from the door to the back wall, and the way in from the garage's hall (b 960..1160: the doorway and 40 either
    side) clear across to it (Sir, 2026-12-06: "this is blocking the entrance from the garage") */
 const TRN_IN = { name: 'Tran House Interior', x0: 3720000, y0: 400000, A0: 44.2, A1: 810, B0: -1227.7, B1: -76 - 30/1.3, DOOR: 166, H: 250, LH: 78,
@@ -49635,7 +49636,7 @@ const TRN_W = (TRN_IN.A1 - TRN_IN.A0)*1.3, TRN_D = (TRN_IN.B1 - TRN_IN.B0)*1.3; 
 /* (THE WING, MIRRORED as the Carvalhos': the house a 0..HE0 (its east wall HE0..HE1), its back wall b HB0 - GW..HB0; the garage a GA0..W (its west
    wall GA0 - GW..GA0), b GB0..D; the side doors b GDR. GA0 / GA1 and front for houseWalkinFrontQueue: the drive the garage's full width, the lot on
    to the pavement past the adobe's front) */
-const TRN_WING = { GA0: 720, GA1: TRN_W, GB0: 640, GW: 30, GDR: [1000, 1120], HE0: 580, HE1: 610, HB0: 320, front: 76*1.3 + 30 };
+const TRN_WING = { GA0: 720, GA1: TRN_W, GB0: 320, GW: 30, GDR: [1000, 1120], HE0: 580, HE1: 610, HB0: 320, front: 76*1.3 + 30 };
 const TRN_PLAN = walkinDefine({ name: TRN_IN.name, from: 'Tran House', x0: TRN_IN.x0, y0: TRN_IN.y0,
   lab: [TRN_IN.A0, TRN_IN.A1, TRN_IN.B0, TRN_IN.B1],
   body: [[32, 300, -512, -76], [300, 428, -512, -96], [470, 625, -300, -70]],   // (the adobe's two blocks, and its garage: one clip each from the street)
@@ -49658,8 +49659,8 @@ walkinStaff(TRN_IN.name, [
     posts: [[62, 800, Math.PI, 7000, true], [430, 400, -Math.PI/2, 5000, true], [150, 214, -Math.PI/2, 5000, true]],
     life: 'patrol', route: [[62, 800, Math.PI, 6000], [430, 400, -Math.PI/2, 4500], [150, 214, -Math.PI/2, 4500]] },
   { id: 'jesse', name: 'Jesse', role: 'resident (an amateur astronomer, building a telescope)', seed: 487918294, lookFn: TRN_LOOK(487918294),
-    posts: [[866, 880, Math.PI, 7000, true], [920, 716, -Math.PI/2, 4500, true], [420, 1210, Math.PI/2, 5000, true]],
-    life: 'patrol', route: [[866, 880, Math.PI, 6000], [920, 716, -Math.PI/2, 4000], [420, 1210, Math.PI/2, 4500]] },
+    posts: [[866, 880, Math.PI, 7000, true], [920, 396, -Math.PI/2, 4500, true], [420, 1210, Math.PI/2, 5000, true]],
+    life: 'patrol', route: [[866, 880, Math.PI, 6000], [920, 396, -Math.PI/2, 4000], [420, 1210, Math.PI/2, 4500]] },
 ]);
 walkinLife(TRN_IN.name, { keep: [[72, 245, 320, TRN_D], [245, 860, 960, 1160]], looks: [] });   // (the door's lane, and the way in from the garage's hall across to it)
 /* -- slot wih-las-palmas-3-7-0-0 -- */
@@ -109411,7 +109412,7 @@ function houseCanopy(fn){
   /* ==================== INSIDE THE TRANS' MESA ADOBE (TRN_IN, TRN_PLAN, TRN_WING: the walk-in kit, the house recipe; wih-las-palmas-3-7-2-1) ====================
      Mesa Adobe, Las Palmas 3,7: the Trans' home, bigger inside than out (W31) -- 996 x 1467 to the block's edge. The garage wing MIRRORED as the
      Carvalhos' (H5-H8: the street's garage stands east of the house): the house a 0..580 (its back wall full height, its east wall low with its side
-     door), the yard open behind both and down between them, the hall of half walls across it, the garage a 720..996 (its back wall full height, its
+     door), the yard open behind both and down between them, the hall of half walls across it, the garage a 720..996 and as deep as the house, b 320..1467 (its back wall full height, on the house's back wall's line, its
      west wall low, its big door a half door). A modern Southwest adobe kept by an amateur astronomer and a natural dyer -- nothing of the Espositos'
      (no kiva, santos, vigas, nichos, Rio Grande wool): a burnished oxblood earthen floor, white lime plaster over a terracotta dado, Rowan's dyed
      runner down the door's lane; the kitchen of alder and concrete, a black range under a steel hood, the concrete-topped island with three bar
@@ -109465,8 +109466,8 @@ function houseCanopy(fn){
     T(DA0, DA1, D, D + AP, 0.3, '#d8c4a0'); T(DA0, DA1, D - 3, D + 3, 0.7, trD);
     const yard = '#c4ac80', grass = '#a89a5c';
     T(-1, W + 1, -1, HB0 - GW, 0.5, yard); T(HE1, GA0 - GW, HB0 - GW, D, 0.5, yard); T(GA0 - GW, W + 1, HB0 - GW, GB0 - GW, 0.5, yard);
-    for(const [a0, a1, b0, b1] of [[330, 470, 200, 270], [20, 90, 230, 280], [HE1 + 6, GA0 - GW - 6, 420, 520], [HE1 + 6, GA0 - GW - 6, 1240, 1380], [900, 980, 520, 590], [640, 720, 40, 120]]) T(a0, a1, b0, b1, 0.6, grass);
-    T(GA0, W, GB0, D, 0.5, '#a39e92'); for(const b of [960, 1220]) T(GA0, W, b, b + 0.8, 0.7, '#8c877c');
+    for(const [a0, a1, b0, b1] of [[330, 470, 200, 270], [20, 90, 230, 280], [HE1 + 6, GA0 - GW - 6, 420, 520], [HE1 + 6, GA0 - GW - 6, 1240, 1380], [900, 980, 30, 90], [640, 720, 40, 120]]) T(a0, a1, b0, b1, 0.6, grass);
+    T(GA0, W, GB0, D, 0.5, '#a39e92'); for(const b of [640, 960, 1220]) T(GA0, W, b, b + 0.8, 0.7, '#8c877c');
     plateCircle(912, 1380, 0.8, 24, '#8e897e', null, 0);   // (an oil stain under the pickup's nose)
     T(HE0 - 2, GA0 + 2, GDR[0], GDR[1], 0.7, earth); T(HE0 - 2, GA0 + 2, GDR[0], GDR[0] + 1, 0.8, earthD);
     /* (Rowan's runner down the door's lane, a 122..194 from the door to the back wall: its jute field, its border, bands of her dyes at each end and
@@ -109733,15 +109734,15 @@ function houseCanopy(fn){
     /* ======== THE GARAGE, JESSE'S TELESCOPE SHOP (an amateur astronomer under the desert's dark sky, building Dobsonians) ======== */
     /* ---- the lifted pickup nose in (the game's own, fx.car), clear of the side door's way in, the telescope and the bench ---- */
     items.push({ a: 912, b: 1160, z: 0, solids: [solid(862, 962, 1000, 1320, 150, 'car')], draw: () => {}, fx: { car: { kind: 'liftedpickup', a: 912, b: 1160, fdir: 3, seed: 0x7a3e21 } } });
-    /* ---- the MIRROR-GRINDING BARREL by the back wall (a 740..784, b 680..724): a drum with a plywood top, the glass tool fixed on it, the mirror blank on
+    /* ---- the MIRROR-GRINDING BARREL by the back wall (a 740..784, b 360..404): a drum with a plywood top, the glass tool fixed on it, the mirror blank on
        the tool, a tub of grit beside it -- the telescope's own parts drawn as the brass telescope's are, in tubes and discs ---- */
-    items.push({ a: 784, b: 724, z: 0, solids: [solid(738, 786, 678, 726, 94, 'grinding barrel')], draw: () => {
-      cyl(762, 702, 0, 86, 21, '#3a5a7a', '#4a6a8a'); for(const z of [24, 62]) cyl(762, 702, z, z + 3, 21.4, '#2a3e58');
-      cyl(762, 702, 86, 90, 23, '#c8a878', '#d8b888');
-      cyl(762, 702, 90, 93, 15, '#8a9098', '#a8b0b8'); cyl(762, 702, 93, 96, 14, '#d8e4ea', '#eef6fa');
-      plateCircle(758, 698, 96.2, 5, 'rgba(255,255,255,.55)', null, 0); } });
-    items.push({ a: 812, b: 700, z: 0, solids: [solid(796, 816, 680, 702, 22, 'tub')], draw: () => { cyl(806, 691, 0, 18, 9, '#e8e0d0'); plateCircle(806, 691, 18, 8, '#8a8a84', null, 0); } });
-    /* ---- JESSE'S BENCH on the back wall (a 864..990, b 642..694, top 80: runs) -- its back legs, the shelf of parts bins, the front legs, the top;
+    items.push({ a: 784, b: 404, z: 0, solids: [solid(738, 786, 358, 406, 94, 'grinding barrel')], draw: () => {
+      cyl(762, 382, 0, 86, 21, '#3a5a7a', '#4a6a8a'); for(const z of [24, 62]) cyl(762, 382, z, z + 3, 21.4, '#2a3e58');
+      cyl(762, 382, 86, 90, 23, '#c8a878', '#d8b888');
+      cyl(762, 382, 90, 93, 15, '#8a9098', '#a8b0b8'); cyl(762, 382, 93, 96, 14, '#d8e4ea', '#eef6fa');
+      plateCircle(758, 378, 96.2, 5, 'rgba(255,255,255,.55)', null, 0); } });
+    items.push({ a: 812, b: 380, z: 0, solids: [solid(796, 816, 360, 382, 22, 'tub')], draw: () => { cyl(806, 371, 0, 18, 9, '#e8e0d0'); plateCircle(806, 371, 18, 8, '#8a8a84', null, 0); } });
+    /* ---- JESSE'S BENCH on the back wall (a 864..990, b 322..374, top 80: runs) -- its back legs, the shelf of parts bins, the front legs, the top;
        on it, its own piece: a primary mirror in its cell, eyepiece cases open (the eyepieces stood in their foam), a focuser, a red torch ---- */
     runPiece(items, 864, 990, GB0 + 2, GB0 + 54, 80, (s0, s1) => [solid(s0, s1, GB0 + 2, GB0 + 54, 80, 'bench')], () => {
       box(866, 871, GB0 + 4, GB0 + 9, 0, 76, iron, iron, iron); box(983, 988, GB0 + 4, GB0 + 9, 0, 76, iron, iron, iron);
@@ -109756,6 +109757,21 @@ function houseCanopy(fn){
       for(let a = 934, k = 0; a < 962; a += 9, k++) for(const b of [GB0 + 22, GB0 + 34]) { cyl(a, b, 86, 94 + (k % 2)*4, 3.2, '#1e1e22', '#5a5a60'); plateCircle(a, b, 94.1 + (k % 2)*4, 1.6, '#8ab0c8', null, 0); }
       tube(972, GB0 + 30, 82, 984, GB0 + 30, 82, 2.4, '#c8302a');
     } });
+    /* ---- the garage's middle (H10), between the bench and the big Dobsonian: a small REFRACTOR on its tripod (the far leg, the near two, the head,
+       the tube along a pointed up to the east, its dew shield, the diagonal and eyepiece) and his CRATES on the east side -- tubes in their cases,
+       mirrors in their boxes, stacked ---- */
+    items.push({ a: 800, b: 560, z: 0, solids: [solid(756, 800, 516, 560, 120, 'tripod')], draw: () => {
+      tube(778, 538, 64, 778, 516, 0, 1.6, '#3a3a3c');
+      tube(778, 538, 64, 758, 552, 0, 1.6, '#3a3a3c'); tube(778, 538, 64, 798, 552, 0, 1.6, '#3a3a3c');
+      box(772, 784, 532, 544, 64, 72, '#2a2a2e', '#1e1e22', '#141418');
+      tube(760, 538, 78, 812, 538, 112, 7, '#e8e4dc'); tube(806, 538, 108, 822, 538, 118, 8, '#2a2a2e');
+      tube(758, 538, 77, 752, 538, 84, 4, '#2a2a2e'); cyl(750, 538, 84, 92, 3, '#1e1e22', '#5a5a60');
+    } });
+    for(const [a0, a1, b0, b1, z0, z1, c] of [[900, 980, 460, 520, 0, 34, '#8a6a42'], [904, 976, 464, 516, 34, 64, '#a07e52'], [900, 980, 540, 600, 0, 34, '#8a6a42']])
+      items.push({ a: a1, b: b1, z: z0, solids: [solid(a0, a1, b0, b1, z1, 'crate')], draw: () => {
+        box(a0, a1, b0, b1, z0, z1, shade(c, 1.1), c, shade(c, .82));
+        for(const a of [a0 + 6, a1 - 8]) F(a, a + 2, z0 + 4, z1 - 4, shade(c, .7), null, 0, b1 + 0.1);
+        F(a0 + (a1 - a0)/2 - 12, a0 + (a1 - a0)/2 + 12, z0 + (z1 - z0)/2 - 5, z0 + (z1 - z0)/2 + 5, '#e8e0c8', null, 0, b1 + 0.15); } });
     /* ---- THE BIG DOBSONIAN (a 750..846, b 740..950): its ground board, the rocker box's far (west) side, the tube resting on its altitude bearings and
        raised to the north -- the mirror end low, the white tube, its focuser and finder near the top, the black dew shield -- then the box's near
        (east) side and its front board last ---- */
@@ -109807,25 +109823,25 @@ function houseCanopy(fn){
       tube(560, 220, 0, 562, 220, 70, 4, '#6a4a32'); for(const [da, db] of [[-12, -4], [12, 2], [0, 8]]) tube(562, 220, 60, 562 + da, 220 + db, 96, 2.2, '#6a4a32');
       for(const [da, db, dz, r] of [[-14, -6, 108, 22], [14, 2, 112, 24], [0, 8, 126, 22], [-4, -2, 134, 18]]) ball(560 + da, 220 + db, dz, r, '#5a7a3a', '#6e8e48');
       for(const [da, db, dz] of [[-18, 6, 104], [10, 14, 110], [16, -4, 124], [-6, 12, 130]]) ball(560 + da, 220 + db, dz, 4, '#c8302a', '#e04a3a'); } });
-    /* ---- THE STOCK-TANK POOL behind the garage (a 760..880, b 200..320): the galvanised ring, its rolled rim, the water, a float in it; two sling
+    /* ---- THE STOCK-TANK POOL behind the garage (a 760..880, b 90..210): the galvanised ring, its rolled rim, the water, a float in it; two sling
        chairs beside it, the dog's house by the east edge ---- */
-    items.push({ a: 880, b: 320, z: 0, dk: 40, solids: [{ name: 'pool', poly: (() => { const q = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; q.push([820 + 60*Math.cos(t), 260 + 60*Math.sin(t)]); } return q; })(), h: 50 }], draw: () => {
-      cyl(820, 260, 0, 48, 60, '#b8bec4', '#c8ced4');
-      for(let z = 10; z < 46; z += 9){ const q = []; for(let k = 0; k <= 14; k++){ const t = Math.PI*k/14; q.push(P(820 + 60.2*Math.cos(t), 260 + 60.2*Math.sin(t), z)); } poly(q, null, '#9aa0a6', 1); }
-      plateCircle(820, 260, 46, 56, '#5aa8c0', '#4a8aa0', 1); plateCircle(806, 252, 46.2, 18, '#7ac0d4', null, 0);
-      { const q = []; for(let k = 0; k <= 20; k++){ const t = k/20*Math.PI*2; q.push(P(836 + 12*Math.cos(t), 270 + 12*Math.sin(t), 47)); } poly(q, null, '#e8b030', 4); }
-      { const q = []; for(let k = 0; k <= 24; k++){ const t = k/24*Math.PI*2; q.push(P(820 + 60*Math.cos(t), 260 + 60*Math.sin(t), 48)); } poly(q, null, '#d8dee4', 3); }
+    items.push({ a: 880, b: 210, z: 0, dk: 40, solids: [{ name: 'pool', poly: (() => { const q = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; q.push([820 + 60*Math.cos(t), 150 + 60*Math.sin(t)]); } return q; })(), h: 50 }], draw: () => {
+      cyl(820, 150, 0, 48, 60, '#b8bec4', '#c8ced4');
+      for(let z = 10; z < 46; z += 9){ const q = []; for(let k = 0; k <= 14; k++){ const t = Math.PI*k/14; q.push(P(820 + 60.2*Math.cos(t), 150 + 60.2*Math.sin(t), z)); } poly(q, null, '#9aa0a6', 1); }
+      plateCircle(820, 150, 46, 56, '#5aa8c0', '#4a8aa0', 1); plateCircle(806, 142, 46.2, 18, '#7ac0d4', null, 0);
+      { const q = []; for(let k = 0; k <= 20; k++){ const t = k/20*Math.PI*2; q.push(P(836 + 12*Math.cos(t), 160 + 12*Math.sin(t), 47)); } poly(q, null, '#e8b030', 4); }
+      { const q = []; for(let k = 0; k <= 24; k++){ const t = k/24*Math.PI*2; q.push(P(820 + 60*Math.cos(t), 150 + 60*Math.sin(t), 48)); } poly(q, null, '#d8dee4', 3); }
     } });
-    for(const [a0, b0] of [[680, 220], [690, 320]])
+    for(const [a0, b0] of [[680, 100], [690, 190]])
       items.push({ a: a0 + 40, b: b0 + 40, z: 0, dk: 40, solids: [solid(a0, a0 + 40, b0, b0 + 40, 40, 'chair')], draw: () => {
         tube(a0 + 4, b0 + 4, 0, a0 + 4, b0 + 4, 60, 1.2, '#3a3a3c'); tube(a0 + 4, b0 + 36, 0, a0 + 4, b0 + 36, 60, 1.2, '#3a3a3c');
         poly([P(a0 + 6, b0 + 6, 60), P(a0 + 6, b0 + 34, 60), P(a0 + 24, b0 + 34, 26), P(a0 + 38, b0 + 34, 34), P(a0 + 38, b0 + 6, 34), P(a0 + 24, b0 + 6, 26)], [gold, sage][a0 % 2 ? 1 : 0], '#5a4a2a', 0.8);
         tube(a0 + 38, b0 + 4, 0, a0 + 38, b0 + 4, 36, 1.2, '#3a3a3c'); tube(a0 + 38, b0 + 36, 0, a0 + 38, b0 + 36, 36, 1.2, '#3a3a3c'); } });
-    items.push({ a: 984, b: 470, z: 0, dk: 40, solids: [solid(924, 984, 410, 470, 64, 'dog house')], draw: () => {
-      box(926, 982, 412, 468, 0, 44, adoL, ado, adoD); F(944, 964, 4, 32, '#2a1e16', null, 0, 468.2);
-      poly([P(924, 410, 44), P(984, 410, 44), P(984, 440, 64), P(924, 440, 64)], '#8a4a32', '#6a3422', 0.8);
-      poly([P(924, 440, 64), P(984, 440, 64), P(984, 470, 44), P(924, 470, 44)], '#a85a3a', '#6a3422', 0.8);
-      poly([P(984, 410, 44), P(984, 440, 64), P(984, 470, 44)], adoD, null, 0); } });
+    items.push({ a: 984, b: 270, z: 0, dk: 40, solids: [solid(924, 984, 210, 270, 64, 'dog house')], draw: () => {
+      box(926, 982, 212, 268, 0, 44, adoL, ado, adoD); F(944, 964, 4, 32, '#2a1e16', null, 0, 268.2);
+      poly([P(924, 210, 44), P(984, 210, 44), P(984, 240, 64), P(924, 240, 64)], '#8a4a32', '#6a3422', 0.8);
+      poly([P(924, 240, 64), P(984, 240, 64), P(984, 270, 44), P(924, 270, 44)], '#a85a3a', '#6a3422', 0.8);
+      poly([P(984, 210, 44), P(984, 240, 64), P(984, 270, 44)], adoD, null, 0); } });
     /* (yucca down the strip between, south of the hall) */
     items.push({ a: HE1 + 54, b: 1214, z: 0, solids: [solid(HE1 + 20, HE1 + 60, 1180, 1220, 90, 'plant')], draw: () => {
       for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2, r = 18 + (k % 3)*3; poly([P(HE1 + 40, 1200, 4), P(HE1 + 40 + r*Math.cos(t), 1200 + r*0.6*Math.sin(t), 30 + (k % 2)*8), P(HE1 + 41, 1200, 6)], null, '#6a8a5a', 1.6); }
