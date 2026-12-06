@@ -229826,6 +229826,118 @@ function bdFinishPieces(){
   const at = (u, v) => ({ x: q.x + a.x*u + r.x*v, y: q.y + a.y*u + r.y*v });
   return { q, half, a, r, at };
 }
+/* THE MARKED TRACK ON THE SAND (Sir, 2026-12-06: "we dont have a clearly marked track when in the sand" -- "do all of that"): a raked lane
+   between the edges, a coral rope on white stakes along both edges riding the sand's height, the flags bigger and twice as many, and cones
+   at the turns' inside. Built once, on the first frame of the race (bdGroundZ needs the grid). On a mound a piece sorts by its dune
+   group's live key (the group sorts as its mound nearest him, queueDunes) -- the lane just over the dune, a rope or a flag just over that */
+const BD_MARK = { seg: 60, rope: 168, stake: 120, flagOut: 52, flagEvery: 325, coneOut: 34, coneTurn: 0.22, skirt: 80 };
+let _bdMarks = null, _bdGrpOf = null;
+function bdGroupKey(scene, x, y, pad){
+  const sc = scene, g = sc.route && sc.route.grid; if(!g) return null;
+  const D = duneField(g), m = x < D.xMin - 700 ? null : duneMoundAt(D, x, y, pad || 0);
+  if(!m || (!pad && m.z <= 4)) return null;   // (pad: anywhere on the drawn mound, its skirt past duneMoundAt's 0.9 included)
+  if(!_bdGrpOf){ _bdGrpOf = new Map(); for(const gp of D.groups) for(const md of gp.ms) _bdGrpOf.set(md, gp); }
+  const gp = _bdGrpOf.get(m.md); if(!gp) return m.md.cx + m.md.cy;
+  const st = gp._bdK || (gp._bdK = { t: -1, k: 0 }), now = sc.time ? sc.time.now : 0;
+  if(st.t !== now){ let md = gp.ms[0], best = Infinity;
+    if(gp.ms.length > 1) for(const mm of gp.ms){ const u = (sc.botX - mm.cx)/mm.rx, v = (sc.botY - mm.cy)/mm.ry, q = u*u + v*v; if(q < best){ best = q; md = mm; } }
+    st.t = now; st.k = md.cx + md.cy; }
+  return st.k;
+}
+function bdMarks(){
+  if(_bdMarks) return _bdMarks;
+  const P = bdPlan(), ss = P.ss, M = BD_MARK, hw = BD_PLAN.hw, Z = (x, y) => bdGroundZ(x, y);
+  const at = (s, o) => { const r = fsAtS(ss, s); return { x: r.x + r.nx*o, y: r.y + r.ny*o, r }; };
+  const sand = (s) => { const r = fsAtS(ss, s); return bdOnSand(r.x, r.y) && bdOnSand(r.x + r.nx*(hw + 60), r.y + r.ny*(hw + 60)) && bdOnSand(r.x - r.nx*(hw + 60), r.y - r.ny*(hw + 60)); };
+  const lane = [], ropes = [], flags = [], cones = [];
+  /* the raked lane: pieces of seg along, each a grid of 4 across x 2 along on the sand's height */
+  for(let s = P.st.s - 30; s < P.fin.s; s += M.seg){
+    if(!sand(s) || !sand(s + M.seg)) continue;
+    const NA = 4, NL = 2, grid = [];
+    for(let j = 0; j <= NL; j++){ const row = [];
+      for(let k = 0; k <= NA; k++){ const p = at(s + M.seg*j/NL + (j === NL ? 2 : 0), -hw + 2*hw*k/NA); row.push({ x: p.x, y: p.y, z: Z(p.x, p.y) + 0.6 }); }
+      grid.push(row); }
+    const c = at(s + M.seg/2, 0), pts = grid.flat();
+    const smp = [grid[0][0], grid[0][NA], grid[NL][0], grid[NL][NA], grid[1][2], grid[0][2], grid[NL][2], grid[1][0], grid[1][NA]];
+    lane.push({ i: lane.length, s, grid, cx: c.x, cy: c.y, smp, dep: Math.min(...pts.map(q => q.x + q.y)) });
+  }
+  /* the ropes: a stake every stake along each edge, a span between two stakes both on the sand */
+  for(const sd of [-1, 1]){ let prev = null;
+    for(let s = P.st.s + 40; s < P.fin.s - 60; s += M.stake){
+      if(!sand(s)){ prev = null; continue; }
+      const p = at(s, sd*M.rope), post = { x: p.x, y: p.y, z: Z(p.x, p.y) };
+      if(prev && Math.hypot(post.x - prev.x, post.y - prev.y) < M.stake*1.6 && Math.abs(post.z - prev.z) < 120)
+        ropes.push({ i: ropes.length, sd, a: prev, b: post, far: (prev.x + prev.y < post.x + post.y ? prev : post), mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2,
+          behind: (p.r.x + p.r.y) > (post.x + post.y) });   // (this edge stands further back on screen than the line: he is in front of it)
+      prev = post; } }
+  /* the flags: out past the ropes, both edges */
+  for(let s = P.st.s + 200; s < P.fin.s - 200; s += M.flagEvery){
+    if(!sand(s)) continue;
+    for(const sd of [-1, 1]){ const p = at(s, sd*(hw + M.flagOut)); flags.push({ i: flags.length, x: p.x, y: p.y, z: Z(p.x, p.y), th: p.r.th }); } }
+  /* the cones: three at each turn's inside, at its sharpest */
+  const n = ss.length, turn = ss.map((q, i) => { const a = ss[Math.max(0, i - 4)], b = ss[Math.min(n - 1, i + 4)]; return walkinAng(b.th - a.th); });
+  for(let i = 4; i < n - 4; i++){
+    const t = Math.abs(turn[i]); if(t < M.coneTurn) continue;
+    let pk = true; for(let k = i - 6; k <= i + 6; k++) if(k !== i && k >= 0 && k < n && Math.abs(turn[k]) > t) pk = false;
+    if(!pk || ss[i].s < P.st.s + 150 || ss[i].s > P.fin.s - 150 || !sand(ss[i].s)) continue;
+    const q = ss[i], lx = -Math.sin(q.th), ly = Math.cos(q.th), sd = Math.sign(turn[i])*Math.sign(q.nx*lx + q.ny*ly);
+    for(const ds of [-70, 0, 70]){ const p = at(q.s + ds, sd*(hw - M.coneOut)); cones.push({ i: cones.length, x: p.x, y: p.y, z: Z(p.x, p.y) }); }
+  }
+  return (_bdMarks = { lane, ropes, flags, cones });
+}
+function bdDrawLane(scene, g, L){
+  const W = q => scene.W(q.x, q.y, q.z), G = L.grid, NA = G[0].length - 1;
+  for(let j = 0; j < G.length - 1; j++) for(let k = 0; k < NA; k++)
+    scene.quadOn(g, [W(G[j][k]), W(G[j + 1][k]), W(G[j + 1][k + 1]), W(G[j][k + 1])], 0xcdb47c, 0.42);
+  /* the rake's furrows along it, a light lip on each */
+  for(let k = 1; k < NA*2; k++){ const f = k/(NA*2), fi = f*NA, k0 = Math.floor(fi), fr = fi - k0;
+    const P = j => { const a = G[j][k0], b = G[j][Math.min(NA, k0 + 1)]; return { x: a.x + (b.x - a.x)*fr, y: a.y + (b.y - a.y)*fr, z: a.z + (b.z - a.z)*fr + 0.2 }; };
+    const pts = G.map((_, j) => P(j)), r = { x: G[0][NA].x - G[0][0].x, y: G[0][NA].y - G[0][0].y }, rl = Math.hypot(r.x, r.y) || 1, ox = r.x/rl*3, oy = r.y/rl*3;
+    for(let j = 0; j < pts.length - 1; j++){ const a = pts[j], b = pts[j + 1];
+      scene.quadOn(g, [W(a), W(b), W({ x: b.x + ox, y: b.y + oy, z: b.z }), W({ x: a.x + ox, y: a.y + oy, z: a.z })], 0xb39a62, 0.38);
+      scene.quadOn(g, [W({ x: a.x + ox, y: a.y + oy, z: a.z }), W({ x: b.x + ox, y: b.y + oy, z: b.z }), W({ x: b.x + ox*1.8, y: b.y + oy*1.8, z: b.z }), W({ x: a.x + ox*1.8, y: a.y + oy*1.8, z: a.z })], 0xf3e7c4, 0.5); } }
+}
+function bdDrawRope(scene, g, R){
+  const P = (x, y, z) => scene.W(x, y, z), q = (pts, c) => scene.quadOn(g, pts, c);
+  const post = p => { const w = 4, h = 62, x = p.x, y = p.y, z = p.z;
+    q([P(x - w, y + w, z + h), P(x + w, y + w, z + h), P(x + w, y + w, z), P(x - w, y + w, z)], 0xe2dccd);
+    q([P(x + w, y - w, z + h), P(x + w, y + w, z + h), P(x + w, y + w, z), P(x + w, y - w, z)], 0xc9c2b1);
+    q([P(x - w, y - w, z + h + 3), P(x + w, y - w, z + h + 3), P(x + w, y + w, z + h + 3), P(x - w, y + w, z + h + 3)], 0xf08470);
+    q([P(x - w, y + w, z + h + 3), P(x + w, y + w, z + h + 3), P(x + w, y + w, z + h), P(x - w, y + w, z + h)], 0xd86a58); };
+  const a = R.a, b = R.b, near = R.far === a ? b : a, n = 6;
+  const at = (f, h) => P(a.x + (b.x - a.x)*f, a.y + (b.y - a.y)*f, a.z + (b.z - a.z)*f + h - 9*Math.sin(Math.PI*f));
+  post(R.far);
+  for(let i = 0; i < n; i++){ const f0 = i/n, f1 = (i + 1)/n;
+    q([at(f0, 54), at(f1, 54), at(f1, 51), at(f0, 51)], 0xf08470);
+    q([at(f0, 51), at(f1, 51), at(f1, 49), at(f0, 49)], 0xc75a4a); }
+  post(near);
+}
+function bdDrawFlag(scene, g, f){
+  const W = (x, y, z) => scene.W(x, y, z), H = 104, K = scene.K, b = W(f.x, f.y, f.z), t = W(f.x, f.y, f.z + H);
+  g.fillStyle(0x8a7448, 0.18); g.fillEllipse(b.x + 6*K, b.y + 1.5*K, 18*K, 5*K);
+  g.lineStyle(Math.max(1, 3*K), 0xeeeae0, 1); g.lineBetween(b.x, b.y, t.x, t.y);
+  const ax = Math.cos(f.th), ay = Math.sin(f.th);
+  scene.quadOn(g, [W(f.x, f.y, f.z + H), W(f.x - ax*48, f.y - ay*48, f.z + H - 14), W(f.x, f.y, f.z + H - 28), W(f.x, f.y, f.z + H - 28)], 0xf27a1e);
+  scene.quadOn(g, [W(f.x, f.y, f.z + H - 10), W(f.x - ax*20, f.y - ay*20, f.z + H - 13), W(f.x - ax*20, f.y - ay*20, f.z + H - 17), W(f.x, f.y, f.z + H - 18)], 0xffffff);
+  const tp = W(f.x, f.y, f.z + H + 4); g.fillStyle(0xf4efe4, 1); g.fillCircle(tp.x, tp.y, Math.max(1.5, 3.2*K));
+}
+function bdQueueMarks(scene, vq){
+  const M = bdMarks(), LANE0 = -1e6 + 2e5;
+  for(const L of M.lane){ if(!scene.visProp("cone", L.cx, L.cy, 0)) continue;
+    let gk = null; for(const q of L.smp){ const k = bdGroupKey(scene, q.x, q.y, BD_MARK.skirt); if(k != null && (gk == null || k > gk)) gk = k; }   // (touching a dune's drawn skirt: over that dune)
+    const depth = gk != null ? gk + 0.5 : LANE0 + L.dep;
+    vq.push({ depth, fn: g => scene.bcDraw(g, "bd|lane|" + L.i, L.cx, L.cy, gg => bdDrawLane(scene, gg, L)) }); }
+  for(const R of M.ropes){ if(!scene.visProp("cone", R.mx, R.my, R.a.z)) continue;
+    const ends = [R.a.x + R.a.y, R.b.x + R.b.y], own = R.behind ? Math.min(...ends) - 1 : Math.max(...ends) + 1;
+    const gk = Math.max(R.a.z, R.b.z) > 4 ? bdGroupKey(scene, R.mx, R.my) : null, depth = gk == null ? own : Math.max(own, gk + (R.behind ? 0.8 : 1.2));
+    vq.push({ depth, fn: g => scene.bcDraw(g, "bd|rope|" + R.i, R.mx, R.my, gg => bdDrawRope(scene, gg, R)) }); }
+  for(const f of M.flags){ if(!scene.visProp("cone", f.x, f.y, f.z)) continue;
+    const gk = f.z > 4 ? bdGroupKey(scene, f.x, f.y) : null, depth = Math.max(f.x + f.y, gk == null ? -Infinity : gk + 1.1);
+    vq.push({ depth, fn: g => scene.bcDraw(g, "bd|flag|" + f.i, f.x, f.y, gg => bdDrawFlag(scene, gg, f)) }); }
+  for(const c of M.cones){ if(!scene.visProp("cone", c.x, c.y, c.z)) continue;
+    const gk = c.z > 4 ? bdGroupKey(scene, c.x, c.y) : null, depth = Math.max(c.x + c.y, gk == null ? -Infinity : gk + 1.1);
+    vq.push({ depth, fn: g => scene.bcDraw(g, "bd|cone|" + c.i, c.x, c.y, gg => scene.drawProp(gg, "cone", c.x, c.y, 0, 0, c.z, null, null, null)) }); }
+}
 function bdQueue(scene, vq){
   if(!WORLDGEN_COAST) return;
   if(!bdShown()){
@@ -229838,8 +229950,7 @@ function bdQueue(scene, vq){
     return;
   }
   const P = bdPlan();
-  for(const f of P.flags){ if(!scene.visProp("cone", f.x, f.y, f.z)) continue;   // (the flags on the sand: fsDrawFlag)
-    vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "bd|flag|" + f.i, f.x, f.y, gg => fsDrawFlag(scene, gg, f)) }); }
+  bdQueueMarks(scene, vq);                                        // (the marked track on the sand: lane, ropes, flags, cones)
   /* the start line: a white stripe across the sand */
   { const q = P.st, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x }, hw = BD_PLAN.hw;
     if(scene.visProp("cone", q.x, q.y, 0)){
@@ -229880,7 +229991,7 @@ function bdQueue(scene, vq){
       const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((BD.stage === 'live' || BD.stage === 'finish') && !RV.done) || !!RV.moving;
       const S = rivalSus(scene, RV, bdGroundZ, DASH.loadout.build, th), pitch = rivalPitch(scene, RV, th, bdGroundZ) + (S.p || 0)*susEx(scene), sus = S.s;
       const sc = typeof scn === "function" ? scn() : null, g0 = sc && sc.route && sc.route.grid, D0 = g0 && RV.x < -2100 ? duneMoundAt(duneField(g0), RV.x, RV.y, 0) : null;
-      const key = Math.max(RV.x + RV.y, D0 && D0.z > 4 ? D0.md.cx + D0.md.cy + 1 : -Infinity);   // (on a mound: over the mound, as Tipsey is -- duneDepthAt)
+      const gk = D0 && D0.z > 4 ? bdGroupKey(scene, RV.x, RV.y) : null, key = Math.max(RV.x + RV.y, D0 && D0.z > 4 ? D0.md.cx + D0.md.cy + 1 : -Infinity, gk == null ? -Infinity : gk + 1);   // (on a mound: over the mound, as Tipsey is -- duneDepthAt)
       vq.push({ depth: key, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
         ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch, sus }) }); } }
 }
