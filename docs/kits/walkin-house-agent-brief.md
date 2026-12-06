@@ -52,6 +52,12 @@ house only adds a line to, so agents working side by side never touch the same c
   your reply. If they overlap, re-lay before you push.
 - What the room ghosts goes right off while he is in it, to 0 (shellGhostK: `houseWalkinRoom`, 2026-12-05 -- a tall neighbour ghosted at the old
   0.14 showed through the yard's open front on a north-facing house). List in `ghosts` every house and garage it covers; never cover a ghost by hand.
+- THE WAYS IN STAY CLEAR (Sir, 2026-12-06, the Nielsens' hikie'e across the hall's doorway: "this is blocking the entrance from the garage"):
+  the way from the garage's side door through the hall of half walls into the house, and the front door's lane, are passages. No furniture
+  in a doorway or in the lane straight through it -- the doorway's width and about one body width (~40) each side, from the doorway into
+  the room until it meets open floor or the house's other lane (the garage-to-house lane runs across to the front door's) -- not a daybed,
+  a table, a plant, a rack leaning on the wall. Furnish round the passage, never in it; declare it in `walkinLife`'s `keep` so nobody stands
+  in it. Check it on inside.png: the hall's doorway reads as a way through, open floor straight in from it.
 - Furnish it as the people of THIS house would live (H10): the style says who they are (a Gingerbread Victorian's parlour, an adobe's kiva
   fireplace and tiles, a container house's industrial loft, a Googie's boomerang table and conversation pit, a beach cottage's surfboards).
   Kitchen, living room, bedrooms, the garage's car (the game's own) and bench. Never a copy of another house's room: grep the house walk-ins

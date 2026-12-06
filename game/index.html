@@ -50462,9 +50462,10 @@ walkinLife(MNS_IN.name, { keep: [[190, 294, 0, 1397], [294, 860, 400, 520]], loo
                              table between benches; Jordan's lei table (a 1100..1290: baskets of plumeria, the lei needle, lei on a peg rail, the
                              lei cooler); b 400..766 the bedroom (a koa bed under a green-on-white appliqué quilt, a quilt ladder, a chest) and
                              Taylor's bed under a red-on-yellow one; b 780..1423 the lanai room: a lauhala mat, the koa hikie'e under its quilt, a
-                             koa table with a calabash, ukuleles against the half wall, a koa rocker, Taylor's hula corner (the pahu drum, the
+                             koa table with a calabash, ukuleles on a rack by the hula corner, a koa rocker, Taylor's hula corner (the pahu drum, the
                              ipu heke, the feather 'uli'uli), potted plumeria and anthuriums
-   the door's lane (a 970..1090) clear from the door to the back wall */
+   the door's lane (a 970..1090) clear from the door to the back wall, and the way in from the garage's hall (b 800..920, 40 more either side)
+   clear across the lanai room to it (Sir, 2026-12-06: "this is blocking the entrance from the garage") */
 const KPC_WING = { GA1: 420, GB0: 460, GW: 30, GDR: [800, 920], HA0: 540, westTall: 460, front: 110*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the cottage's lab b -110 to 0 and the wall)
 const KPC_IN = { name: 'Nielsen House Interior', x0: 3480000, y0: 400000, A0: -562, A1: 436, B0: -1228, B1: -110 - 30/1.3, DOOR: 230, H: 250, LH: 78 };   // (LH: the front wall cut at 78, so the louvred windows show from their real sill, 66: H4)
 const KPC_PLAN = walkinDefine({ name: KPC_IN.name, from: 'Nielsen House', x0: KPC_IN.x0, y0: KPC_IN.y0,
@@ -50494,10 +50495,10 @@ walkinStaff(KPC_IN.name, [
     posts: [[1180, 1240, -Math.PI/2, 7000, true], [1150, 720, -Math.PI/2, 5000, true], [1230, 1320, Math.PI, 5000, true]],
     life: 'patrol', route: [[1180, 1240, -Math.PI/2, 6000], [1150, 720, -Math.PI/2, 4500], [1230, 1320, Math.PI, 4500]] },
   { id: 'remy', name: 'Remy', role: 'resident (playing ukulele)', seed: 4083163139, lookFn: KPC_LOOK(4083163139),
-    posts: [[900, 860, Math.PI, 6000, true], [760, 340, -Math.PI/2, 5000, true], [930, 1300, Math.PI, 6000, true]],
-    life: 'patrol', route: [[900, 860, Math.PI, 5000], [760, 340, -Math.PI/2, 4500], [930, 1300, Math.PI, 5000]] },
+    posts: [[1176, 836, -Math.PI/2, 6000, true], [760, 340, -Math.PI/2, 5000, true], [930, 1300, Math.PI, 6000, true]],
+    life: 'patrol', route: [[1176, 836, -Math.PI/2, 5000], [760, 340, -Math.PI/2, 4500], [930, 1300, Math.PI, 5000]] },
 ]);
-walkinLife(KPC_IN.name, { keep: [[970, 1090, 0, 1423]], looks: [] });
+walkinLife(KPC_IN.name, { keep: [[970, 1090, 0, 1423], [570, 970, 800, 920]], looks: [] });   // (the door's lane, and the way in from the garage's hall across to it)
 /* -- slot wih-lanai-row-2-5-2-1 -- */
 /* ==================== THE CARVALHOS' TIKI BUNGALOW, WALK-IN (wih-lanai-row-2-5-2-1, by the house recipe; the room: the LIB entry 'Carvalho House Interior') ====================
    Lanai Tiki Bungalow on Lanai Row's block 2,5 (site 2,5/2, house #1: the row's west end, its Street Garage just east of it, then the Kauai
@@ -67182,6 +67183,42 @@ function houseWingWR(G, doorGap){ return { gapsS: [doorGap, [0, G.GA1], [G.GA1 +
      o.near  [{ a, b, draw }]: what of it stands on the sitter's NEAR side beside them -- an armchair's near arm and wing -- each its own piece
              keyed at its own middle, after them
    Cove Creamery's wire chairs were the first built so; every walk-in's sitters' chairs go through here (library: "Seats") */
+/* THE GUITAR KIT (Low Tide Music's guitar wall, Sir 2026-12-06 for the Nielsens' ukuleles: "we have guitars can you find the one from the music
+   store and use it as a model to replace these"): a stringed instrument stood in the plane b, its face south (the face the eye sees), drawn back to
+   front -- the head and its pegs, the neck and its frets, the rim (the side, set back 3.9) then the face, its sound hole and bridge (an acoustic,
+   a ukulele, a mandolin), pickguard and pickups (an electric, a bass) or the drum's rings (a banjo), the strings last. guitarDraw(a, bo, top, q):
+   a its middle; bo the b its planes are laid from (the face at bo + 9.4; the music shop's wall: 0); top the head's top (the body's foot at
+   top - 4 - long - 1.9*s: stood on a floor at z, top = z + 4 + long + 1.9*s); q { kind (GUITAR_KINDS), c its colour, s the body's half height }.
+   A variant goes in GUITAR_KINDS: its neck's length, its strings, its pegs a side */
+const GUITAR_KINDS = {
+  acoustic: { long: 62, str: [-1.2, 0, 1.2], pegs: [-9, -5, -1], peg: 0.9 },
+  electric: { long: 62, str: [-1.2, 0, 1.2], pegs: [-9, -5, -1], peg: 0.9 },
+  bass:     { long: 82, str: [-1.2, -0.4, 0.4, 1.2], pegs: [-9, -3], peg: 1.4 },
+  uke:      { long: 30, str: [-1.2, -0.4, 0.4, 1.2], pegs: [-9, -3], peg: 0.9 },   // (a ukulele: the acoustic's body, a short neck, four strings, two pegs a side)
+  mandolin: { long: 36, str: [-1.2, 0, 1.2], pegs: [-9, -5, -1], peg: 0.9 },
+  banjo:    { long: 62, str: [-1.2, 0, 1.2], pegs: [-9, -5, -1], peg: 0.9 } };
+function guitarBody(a, b, z, s, kind){ const pts = [];
+  for(let k = 0; k < 36; k++){ const t = k/36*Math.PI*2, c = Math.cos(t), sn = Math.sin(t);
+    let w; if(kind === 'banjo') w = 1; else { const u = (sn + 1)/2; w = kind === 'electric' || kind === 'bass' ? 0.92 - 0.18*Math.exp(-((u - 0.62)**2)/0.02) : 0.9 - 0.3*Math.exp(-((u - 0.6)**2)/0.015) - 0.18*u; }
+    pts.push(P(a + c*s*w*(kind === 'banjo' ? 1 : 0.78), b, z + sn*s)); } return pts; }
+function guitarDraw(a, bo, top, q){
+  const K = GUITAR_KINDS[q.kind] || GUITAR_KINDS.acoustic, s = q.s, zB = top - 4 - K.long - s*0.9;   // (the body's middle)
+  const ring = (r, c, lw) => { const pts = []; for(let k = 0; k <= 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a + Math.cos(t)*r, bo + 9.5, zB + Math.sin(t)*r)); } poly(pts, null, c, lw); };
+  /* the head and its pegs, the neck down to the body, its frets */
+  box(a - 3.2, a + 3.2, bo + 5, bo + 9, top - 12, top + 2, '#c4935e', '#7e5634', '#3c281d'); for(const dz of K.pegs){ ball(a - 4.2, bo + 8, top + dz, K.peg, '#d8d4c8'); ball(a + 4.2, bo + 8, top + dz, K.peg, '#d8d4c8'); }
+  box(a - 2.2, a + 2.2, bo + 6, bo + 9, zB + s*0.8, top - 12, '#3a2618', '#2e1e12', '#24160c');
+  for(let z = zB + s*0.9; z < top - 14; z += 6) F(a - 2.2, a + 2.2, z, z + 0.5, '#c8c2b4', null, 0, bo + 9.05);
+  /* the rim, then the face */
+  poly(guitarBody(a + 0.8, bo + 5.5, zB, s, q.kind), shade(q.c, 0.62));
+  poly(guitarBody(a, bo + 9.4, zB, s, q.kind), q.kind === 'banjo' ? '#f2ecd8' : q.c, shade(q.c, 0.55), 0.8);
+  if(q.kind === 'banjo'){ ring(s, '#9a7a30', 2); ring(s - 3, '#c9a24a', 0.8); }
+  else if(q.kind === 'electric' || q.kind === 'bass'){ F(a - 6, a + 6, zB - 2, zB + 3, q.c === '#e8ddc8' ? '#2a2a2e' : '#e8e4dc', null, 0, bo + 9.5); for(const dz of (q.kind === 'bass' ? [5] : [-6, 6])) F(a - 4, a + 4, zB + dz - 1.2, zB + dz + 1.2, '#2a2a2a', null, 0, bo + 9.6);
+    ball(a + s*0.45, bo + 9.6, zB - s*0.45, 1.4, '#d8d4c8'); ball(a + s*0.55, bo + 9.6, zB - s*0.25, 1.4, '#d8d4c8'); }
+  else { const hr = s*0.28, pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(a + Math.cos(t)*hr, bo + 9.6, zB + s*0.22 + Math.sin(t)*hr)); } poly(pts, '#1e140c', shade(q.c, 0.8), 1);
+    F(a - s*0.3, a + s*0.3, zB - s*0.42, zB - s*0.34, '#2a1a10', null, 0, bo + 9.6); }
+  for(const da of K.str) poly([P(a + da, bo + 9.8, top - 13), P(a + da, bo + 9.8, zB - s*0.38)], null, 'rgba(230,226,214,.7)', 0.4);   // (the strings)
+  return zB;
+}
 function chairPieces(items, a, b, th, base, back, solids, o){
   const off = o && o.off != null ? o.off : 11, ba = a - Math.cos(th)*off, bb = b - Math.sin(th)*off, far = Math.cos(th) + Math.sin(th) > 1e-6;
   const ex = (o && o.extra) || null, under = (o && o.under) || null, b0 = under ? () => { under(); base(); } : base;
@@ -102705,13 +102742,13 @@ function houseCanopy(fn){
      under banana leaves and burlap, kiawe wood, a banana clump); the hall of half walls across it; the cottage a 570..1297 kept island: fir planks,
      pale yellow tongue-and-groove under a koa rail; the kitchen's koa run under red formica, the musubi press; a koa table between benches; Jordan's
      lei table and peg rail; a koa bed under a green-on-white appliqué quilt, a quilt ladder; Taylor's bed under a red-on-yellow one; the lanai room:
-     a lauhala mat, the koa hikie'e under a blue-on-white quilt, a koa table with a calabash, ukuleles against the half wall, a koa rocker, Taylor's
+     a lauhala mat, the koa hikie'e under a blue-on-white quilt, a koa table with a calabash, ukuleles on a rack, a koa rocker, Taylor's
      hula corner (the pahu, the ipu heke, the 'uli'uli). W37 in every piece: back to front, only the faces the eye sees. */
   name:'Nielsen House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1423,
-  head:'Inside the Castillos\' plantation cottage: a lei table of plumeria, appliqué quilts, a koa hikie\'e on a lauhala mat, ukuleles and a pahu drum; a shave-ice cart in the garage and an imu in the yard',
+  head:'Inside the Nielsens\' plantation cottage: a lei table of plumeria, appliqué quilts, a koa hikie\'e on a lauhala mat, ukuleles and a pahu drum; a shave-ice cart in the garage and an imu in the yard',
   tags:['interior','pocket','house','hawaiian','plantation','koa','lauhala','applique quilt','ukulele','lei','plumeria','hula','pahu','ipu','hikiee','imu','shave ice','garage'],
-  desc:'The Castillos\' Kauai plantation cottage on Lanai Row\'s 2,5: honey fir planks, pale yellow tongue-and-groove walls under a koa picture rail; a kitchen of koa cupboards under a red formica top with a chrome edge, a white porcelain sink, a two-burner hot plate with a pot of saimin, a musubi press and a plate of Spam musubi, a hand of apple bananas, a white round-shouldered fridge, an open koa shelf with a calabash and jars over a white tile splash; a koa table between two koa benches, a koa calabash of poi, a plate of musubi, a jar of plumeria; Jordan\'s lei table: lauhala baskets heaped with white-and-yellow and pink plumeria, a long lei needle, a finished lei laid in a ring, more lei hung on a koa peg rail on the wall, the lei cooler beside it; a koa bed under a green-on-white Hawaiian appliqué quilt (an eight-lobed motif, its border band), a koa nightstand and lamp, a koa dresser with a hula doll, a quilt ladder of folded appliqué quilts, a koa chest, a lauhala rug; Taylor\'s bed under a red-on-yellow appliqué quilt, a little koa desk and chair, a koa wardrobe; the lanai room: a great lauhala mat, the koa hikie\'e daybed under a blue-on-white appliqué quilt piled with pillows, a low koa table with a koa calabash of mangoes and a ukulele lying on it, lauhala floor cushions, two ukuleles and a slack-key guitar leaning on the half wall, a koa rocker, a koa console with a tube radio and family photos, a potted plumeria, anthuriums in pots under the louvred windows; Taylor\'s hula corner: a pahu drum on its carved base with its sharkskin head and lashing, a double-gourd ipu heke on its pad, a pair of feathered \'uli\'uli, kala\'au sticks, a koa bench with a folded pa\'u skirt and a lei po\'o -- and across the yard (red Kauai dirt and dead grass, a plumeria tree in flower with blossoms fallen round it, the imu: a ring of lava rock round a mound of banana leaves under wet burlap, steam rising, a pile of kiawe wood, a banana clump, stepping stones) the garage, Dana\'s shave-ice cart: the family minivan nose in, the cart on its wheels under a striped canopy, the ice shaver and a rainbow of syrup bottles, a stack of paper cones, a bench of syrup jugs, the block-ice freezer, a cooler, a painted rainbow sign on the block wall.',
+  desc:'The Nielsens\' Kauai plantation cottage on Lanai Row\'s 2,5: honey fir planks, pale yellow tongue-and-groove walls under a koa picture rail; a kitchen of koa cupboards under a red formica top with a chrome edge, a white porcelain sink, a two-burner hot plate with a pot of saimin, a musubi press and a plate of Spam musubi, a hand of apple bananas, a white round-shouldered fridge, an open koa shelf with a calabash and jars over a white tile splash; a koa table between two koa benches, a koa calabash of poi, a plate of musubi, a jar of plumeria; Jordan\'s lei table: lauhala baskets heaped with white-and-yellow and pink plumeria, a long lei needle, a finished lei laid in a ring, more lei hung on a koa peg rail on the wall, the lei cooler beside it; a koa bed under a green-on-white Hawaiian appliqué quilt (an eight-lobed motif, its border band), a koa nightstand and lamp, a koa dresser with a hula doll, a quilt ladder of folded appliqué quilts, a koa chest, a lauhala rug; Taylor\'s bed under a red-on-yellow appliqué quilt, a little koa desk and chair, a koa wardrobe; the lanai room: a great lauhala mat, the koa hikie\'e daybed under a blue-on-white appliqué quilt piled with pillows, a low koa table with a koa calabash of mangoes and a ukulele lying on it, lauhala floor cushions, two ukuleles and a slack-key guitar on a koa rack by the hula corner, a koa rocker, a koa console with a tube radio and family photos, a potted plumeria, anthuriums in pots under the louvred windows; Taylor\'s hula corner: a pahu drum on its carved base with its sharkskin head and lashing, a double-gourd ipu heke on its pad, a pair of feathered \'uli\'uli, kala\'au sticks, a koa bench with a folded pa\'u skirt and a lei po\'o -- and across the yard (red Kauai dirt and dead grass, a plumeria tree in flower with blossoms fallen round it, the imu: a ring of lava rock round a mound of banana leaves under wet burlap, steam rising, a pile of kiawe wood, a banana clump, stepping stones) the garage, Dana\'s shave-ice cart: the family minivan nose in, the cart on its wheels under a striped canopy, the ice shaver and a rainbow of syrup bottles, a stack of paper cones, a bench of syrup jugs, the block-ice freezer, a cooler, a painted rainbow sign on the block wall.',
   draw(p){
     const pl = (typeof KPC_PLAN !== 'undefined' && KPC_PLAN) || null;
     if(pl) pl.view();
@@ -102745,15 +102782,6 @@ function houseCanopy(fn){
       T(a0, a1, b0, b0 + 3, z + 0.1, shade(lau, .78)); T(a0, a1, b1 - 3, b1, z + 0.1, shade(lau, .78)); T(a0, a0 + 3, b0, b1, z + 0.1, shade(lau, .78)); T(a1 - 3, a1, b0, b1, z + 0.1, shade(lau, .78)); };
     /* (a plumeria blossom lying face up: five petals round a yellow eye) */
     const bloom = (a, b, z, r, col) => { for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2; plateCircle(a + r*0.55*Math.cos(t), b + r*0.45*Math.sin(t), z, r*0.5, col || plW, null, 0); } plateCircle(a, b, z + 0.1, r*0.3, plY, null, 0); };
-    /* (a ukulele or a guitar stood up in the plane b, its face south (the face the eye sees): the body's two bouts, the sound hole, the bridge, the
-       neck, the head; leaning: its head s along a) */
-    const uke = (a, b, z0, sz, col, s) => {
-      const lb = 11*sz, ub = 8.5*sz, L = 64*sz, lean = (s || 0)*sz;
-      faceCircle(a, b, z0 + lb, lb, col, shade(col, .7), 0.8); faceCircle(a + lean*0.2, b, z0 + lb*1.9, ub, col, shade(col, .7), 0.8);
-      faceCircle(a + lean*0.15, b + 0.2, z0 + lb*1.75, 3*sz, '#2a1a10', null, 0); F(a - 4*sz, a + 4*sz, z0 + lb*0.6, z0 + lb*0.6 + 1.6*sz, koaDD, null, 0, b + 0.3);
-      poly([P(a + lean*0.3 - 1.8*sz, b + 0.3, z0 + lb*2.6), P(a + lean*0.3 + 1.8*sz, b + 0.3, z0 + lb*2.6), P(a + lean + 1.6*sz, b + 0.3, z0 + L), P(a + lean - 1.6*sz, b + 0.3, z0 + L)], koaDD, null, 0);
-      poly([P(a + lean - 2.4*sz, b + 0.4, z0 + L), P(a + lean + 2.4*sz, b + 0.4, z0 + L), P(a + lean + 2.6*sz, b + 0.4, z0 + L + 9*sz), P(a + lean - 2.6*sz, b + 0.4, z0 + L + 9*sz)], koaD, null, 0);
-      for(const d of [-1.6, 1.6]) tube(a + d*sz*0.8, b + 0.5, z0 + lb*0.6, a + lean + d*sz*0.6, b + 0.5, z0 + L, 0.15, '#e8e4dc'); };
 
     /* ---- THE FLOOR: the cottage's honey fir planks (their joints along a); the garage's concrete, the yard's red dirt and dead grass, the hall's
        planks (the kit) ---- */
@@ -102769,7 +102797,7 @@ function houseCanopy(fn){
     for(const [a, b] of [[500, 780], [500, 720], [496, 660], [492, 600], [488, 540], [480, 480], [460, 420], [420, 380], [370, 340], [320, 300]]) plateCircle(a, b, 0.6, 12, '#5a5450', '#3e3a36', 0.8);
     for(const [a, b] of [[40, 190], [130, 200], [150, 120], [30, 110], [120, 84], [80, 230]]) bloom(a, b, 0.9, 6, (a + b) % 3 ? plW : plP);
     /* (the mats: the great lauhala mat in the lanai room, a lauhala rug in the bedroom, a small one in the hula corner) */
-    lauhala(640, 950, 900, 1250, 0.4);
+    lauhala(640, 950, 970, 1300, 0.4);
     lauhala(810, 950, 480, 660, 0.4);
     lauhala(1110, 1240, 1100, 1300, 0.4);
 
@@ -102915,11 +102943,12 @@ function houseCanopy(fn){
       for(const a of [1140, 1150]) F(a, a + 2, 76, 88, '#c8a050', null, 0, 756.5);
       box(1102, 1188, 710, 758, 152, 160, koaL, koa, koaD); } });
 
-    /* ---- THE LANAI ROOM (a 570..970, b 780..1423): the koa hikie'e against the west wall under its blue-on-white quilt (runs along b: its frame,
-       the mattress, the quilt, the pillows piled against the wall, bolsters); the low koa table on the mat and what is on it; lauhala floor
-       cushions; the ukuleles and the slack-key guitar leaning on the half wall; the koa rocker; the koa console, its radio and photos; a potted
-       plumeria at the hikie'e's head ---- */
-    const KHA0 = 590, KHA1 = 720, KHB0 = 872, KHB1 = 1196;
+    /* ---- THE LANAI ROOM (a 570..970, b 780..1423): the way in from the garage's hall (b 800..920, 40 more either side) kept clear straight across
+       to the door's lane (Sir, 2026-12-06: "this is blocking the entrance from the garage"); south of it the koa hikie'e against the west wall
+       under its blue-on-white quilt (runs along b: its frame, the mattress, the quilt, the pillows piled against the wall, bolsters); the low koa
+       table on the mat and what is on it; lauhala floor cushions; the koa rocker; the koa console, its radio and photos; a potted plumeria at the
+       hikie'e's foot by the console ---- */
+    const KHA0 = 590, KHA1 = 720, KHB0 = 990, KHB1 = 1290;
     runPiece(items, KHA0, KHA1, KHB0, KHB1, 80, (s0, s1) => [solid(KHA0, KHA1, s0, s1, 40, "hikie'e")], () => {
       box(KHA0, KHA1, KHB0, KHB1, 0, 6, koaDD, koaDD, shade(koaDD, .8));
       box(KHA0 + 2, KHA1 - 2, KHB0 + 2, KHB1 - 2, 6, 28, koaL, koa, koaD); for(let b = KHB0 + 16; b < KHB1 - 24; b += 40) S(KHA1 - 1.9, b, b + 26, 10, 24, koaL, koaDD, 0.6);
@@ -102930,23 +102959,28 @@ function houseCanopy(fn){
       for(let b = KHB0 + 10, k = 0; b < KHB1 - 40; b += 52, k++) box(KHA0 + 4, KHA0 + 26, b, b + 46, 45, 80, '#f8f6f0', shade([qR, qG, qY, qB, qR, qG][k], .95), [qR, qG, qY, qB, qR, qG][k]);
       for(const b of [KHB0 + 4, KHB1 - 30]) box(KHA0 + 28, KHA1 - 8, b, b + 26, 45, 62, shade(lauL, 1.05), lau, lauD);
     }, { alongB: true, keyStart: true, pad: 3 });
-    items.push({ a: 825, b: 1102, z: 0, solids: [solid(770, 880, 1000, 1100, 34, 'koa table')], draw: () => {
-      for(const a of [774, 870]) box(a, a + 6, 1004, 1010, 0, 28, koaL, koa, koaD);
-      for(const a of [774, 870]) box(a, a + 6, 1090, 1096, 0, 28, koaL, koa, koaD);
-      box(770, 880, 1000, 1100, 28, 34, koaL, koa, koaD); } });
-    items.push({ a: 825, b: 1103, z: 34, draw: () => {
-      cyl(800, 1030, 34, 48, 20, koaD); plateCircle(800, 1030, 48, 20, koaL, koaDD, 0.8); plateCircle(800, 1030, 48.2, 16, '#5a3420', null, 0);
-      for(const [da, db, col] of [[-6, -4, '#f0a030'], [6, -2, '#e8c040'], [0, 6, '#d8502a'], [8, 6, '#f0a030']]) ball(800 + da, 1030 + db, 50 + Math.abs(da)*0.1, 5, col);
-      { const a = 836, b0 = 1050; const o = [[0, 0], [9, 4], [10, 14], [7, 20], [9, 28], [6, 36], [-6, 36], [-9, 28], [-7, 20], [-10, 14], [-9, 4]];
+    items.push({ a: 825, b: 1142, z: 0, solids: [solid(770, 880, 1040, 1140, 34, 'koa table')], draw: () => {
+      for(const a of [774, 870]) box(a, a + 6, 1044, 1050, 0, 28, koaL, koa, koaD);
+      for(const a of [774, 870]) box(a, a + 6, 1130, 1136, 0, 28, koaL, koa, koaD);
+      box(770, 880, 1040, 1140, 28, 34, koaL, koa, koaD); } });
+    items.push({ a: 825, b: 1143, z: 34, draw: () => {
+      cyl(800, 1070, 34, 48, 20, koaD); plateCircle(800, 1070, 48, 20, koaL, koaDD, 0.8); plateCircle(800, 1070, 48.2, 16, '#5a3420', null, 0);
+      for(const [da, db, col] of [[-6, -4, '#f0a030'], [6, -2, '#e8c040'], [0, 6, '#d8502a'], [8, 6, '#f0a030']]) ball(800 + da, 1070 + db, 50 + Math.abs(da)*0.1, 5, col);
+      { const a = 836, b0 = 1090; const o = [[0, 0], [9, 4], [10, 14], [7, 20], [9, 28], [6, 36], [-6, 36], [-9, 28], [-7, 20], [-10, 14], [-9, 4]];
         poly(o.map(([da, db]) => P(a + da, b0 + db, 35)), koaD, null, 0); poly(o.map(([da, db]) => P(a + da, b0 + db, 38)), koaL, koaDD, 0.8);
         plateCircle(a, b0 + 18, 38.1, 3.4, '#2a1a10', null, 0); tube(a, b0 + 36, 38, a, b0 + 70, 37, 1.6, koaDD); box(a - 3, a + 3, b0 + 70, b0 + 80, 36, 38, koaD, koaD, koaDD); }
-      cyl(860, 1020, 34, 46, 4, 'rgba(200,226,232,.55)'); bloom(860, 1020, 47, 5, plP); } });
-    for(const [a0, a1, b0, b1] of [[780, 830, 958, 992], [834, 884, 958, 992], [892, 930, 1020, 1070]])
+      cyl(860, 1060, 34, 46, 4, 'rgba(200,226,232,.55)'); bloom(860, 1060, 47, 5, plP); } });
+    for(const [a0, a1, b0, b1] of [[780, 830, 998, 1032], [834, 884, 998, 1032], [892, 930, 1060, 1110]])
       items.push({ a: (a0 + a1)/2, b: b1, z: 0, draw: () => { cushion(a0, a1, b0, b1, 0.5, 8, lauL); for(let a = a0 + 4; a < a1 - 2; a += 8) T(a, a + 4, b0 + 2, b1 - 2, 8.6, lauD); } });
-    items.push({ a: 915, b: 796, z: 0, solids: [solid(866, 964, 780, 796, 110, 'ukuleles')], draw: () => {
-      uke(940, 784, 0, 1.55, '#b07a40', -8);
-      uke(880, 788, 0, 1.0, koaL, -6);
-      uke(912, 792, 0, 0.95, '#c88a50', -5); } });
+    /* ---- THE UKULELES AND THE SLACK-KEY GUITAR on a koa rack against the half wall by the hula corner (the guitar kit, guitarDraw: Low Tide
+       Music's guitar wall's drawer, a ukulele its variant): the rack's base, its back posts and the rail the necks lean on, the instruments west
+       to east, the front cradle over their feet ---- */
+    items.push({ a: 1226, b: 802, z: 0, solids: [solid(1128, 1226, 780, 802, 112, 'ukuleles')], draw: () => {
+      box(1130, 1224, 782, 802, 0, 4, koaL, koa, koaD);
+      for(const a of [1130, 1220]) box(a, a + 4, 782, 786, 4, 56, koaL, koa, koaD); box(1130, 1224, 782, 786, 52, 56, koaL, koa, koaD);
+      for(const q of [{ a: 1146, kind: 'uke', c: koaL, s: 11 }, { a: 1170, kind: 'uke', c: '#c88a50', s: 11 }, { a: 1202, kind: 'acoustic', c: '#b07a40', s: 21 }])
+        guitarDraw(q.a, 782.6, 8 + GUITAR_KINDS[q.kind].long + 1.9*q.s, q);   // (stood on the rack, 4 up)
+      box(1130, 1224, 797, 802, 4, 12, koaL, koa, koaD); for(const a of [1146, 1170, 1202]) T(a - 4, a + 4, 797, 802, 12.1, koaD); } });
     items.push({ a: 890, b: 1252, z: 0, solids: [solid(862, 918, 1186, 1250, 96, 'rocker')], draw: () => {
       for(const a of [864, 914]) for(let k = 0; k < 8; k++){ const t0 = k/8, t1 = (k + 1)/8; tube(a + 2, 1180 + t0*76, 3 + 10*Math.pow(2*t0 - 1, 2), a + 2, 1180 + t1*76, 3 + 10*Math.pow(2*t1 - 1, 2), 2, koaD); }
       for(const a of [864, 912]) { box(a, a + 4, 1190, 1194, 6, 38, koaL, koa, koaD); box(a, a + 4, 1228, 1232, 6, 38, koaL, koa, koaD); }
@@ -102962,10 +102996,10 @@ function houseCanopy(fn){
       F(622, 664, 70, 94, '#e8d8a8', '#5a3418', 0.6, 1376.2); for(let a = 626; a < 662; a += 5) F(a, a + 2, 74, 90, '#c8b480', null, 0, 1376.3);
       for(const a of [652, 662]) faceCircle(a, 1376.4, 74, 2.4, '#3a2a1a', null, 0);
       for(const [a, h, col] of [[690, 30, '#e8d8b0'], [714, 24, '#c8e0e8'], [736, 34, '#f0d8c0']]){ box(a - 9, a + 9, 1360, 1364, 64, 64 + h, '#c8a050', '#b08a40', '#8a6a2a'); F(a - 7, a + 7, 66, 62 + h, col, null, 0, 1364.1); } } });
-    items.push({ a: 616, b: 852, z: 0, solids: [solid(596, 636, 816, 852, 140, 'plumeria pot')], draw: () => {
-      cyl(616, 834, 0, 30, 18, '#a85a3a'); plateCircle(616, 834, 30, 18, '#b86a4a', '#7a3a24', 0.8); plateCircle(616, 834, 30.2, 15, '#4a3424', null, 0);
-      tube(616, 834, 30, 608, 830, 100, 3, '#8a7a68'); tube(612, 832, 80, 630, 838, 112, 2.4, '#8a7a68');
-      for(const [x, b, z, r] of [[606, 830, 112, 18], [630, 838, 122, 15]]){ ball(x, b, z, r, '#5f8f4a');
+    items.push({ a: 616, b: 1334, z: 0, solids: [solid(596, 636, 1298, 1334, 140, 'plumeria pot')], draw: () => {
+      cyl(616, 1316, 0, 30, 18, '#a85a3a'); plateCircle(616, 1316, 30, 18, '#b86a4a', '#7a3a24', 0.8); plateCircle(616, 1316, 30.2, 15, '#4a3424', null, 0);
+      tube(616, 1316, 30, 608, 1312, 100, 3, '#8a7a68'); tube(612, 1314, 80, 630, 1320, 112, 2.4, '#8a7a68');
+      for(const [x, b, z, r] of [[606, 1312, 112, 18], [630, 1320, 122, 15]]){ ball(x, b, z, r, '#5f8f4a');
         for(let k = 0; k < 5; k++){ const t = k*1.3; ball(x + r*0.6*Math.cos(t), b + 4 + r*0.3*Math.sin(t), z + r*0.55, 3, plW); ball(x + r*0.6*Math.cos(t), b + 4 + r*0.3*Math.sin(t), z + r*0.55 + 1, 1.2, plY); } } } });
     /* (anthuriums in glazed pots under the two louvred windows, low: the near side keeps to the dado) */
     for(const [a, b] of [[800, 1320], [872, 1350], [1186, 1350]])
@@ -120210,10 +120244,6 @@ function houseCanopy(fn){
        wall, its rim (the side, set back) then its face, the neck and the head over; a price tag on each (Sea Glass Exchange's wall, in stock). A
        run of pieces keyed at each stretch's start (against the wall) ---- */
     { const A0 = 290, A1 = 800, B0 = 0, B1 = 16, zT = 236;
-      const body = (a, b, z, s, kind) => { const pts = [];
-        for(let k = 0; k < 36; k++){ const t = k/36*Math.PI*2, c = Math.cos(t), sn = Math.sin(t);
-          let w; if(kind === 'banjo') w = 1; else { const u = (sn + 1)/2; w = kind === 'electric' || kind === 'bass' ? 0.92 - 0.18*Math.exp(-((u - 0.62)**2)/0.02) : 0.9 - 0.3*Math.exp(-((u - 0.6)**2)/0.015) - 0.18*u; }
-          pts.push(P(a + c*s*w*(kind === 'banjo' ? 1 : 0.78), b, z + sn*s)); } return pts; };
       const inst = [
         { a: 320, kind: 'acoustic', c: '#c89050', s: 22 }, { a: 368, kind: 'electric', c: '#a02a2a', s: 19 }, { a: 414, kind: 'bass', c: '#2a2a2e', s: 21 },
         { a: 462, kind: 'acoustic', c: '#5a3420', s: 21 }, { a: 510, kind: 'electric', c: '#4aa8c4', s: 19 }, { a: 552, kind: 'uke', c: '#c8884a', s: 11 },
@@ -120224,20 +120254,7 @@ function houseCanopy(fn){
         F(A0, A1, zT - 6, zT, oakD, null, 0, 1.2); T(A0, A1, 0, 2, zT, oakL); S(A1, 0, 1.2, 70, zT, oakD);
         for(const q of inst){ const a = q.a, top = 214;
           tube(a, 1.5, top, a, 8, top, 1, ironD); tube(a - 3, 8, top, a + 3, 8, top, 0.8, ironD);                                   // (the hook)
-          const s = q.s, long = q.kind === 'uke' ? 30 : q.kind === 'mandolin' ? 36 : q.kind === 'bass' ? 82 : 62, zB = top - 4 - long - s*0.9;   // (the body's middle)
-          /* the head on the hook, the neck down to the body */
-          box(a - 3.2, a + 3.2, 5, 9, top - 12, top + 2, oakL, oakD, walD); for(const dz of (q.kind === 'bass' ? [-9, -3] : [-9, -5, -1])){ ball(a - 4.2, 8, top + dz, q.kind === 'bass' ? 1.4 : 0.9, '#d8d4c8'); ball(a + 4.2, 8, top + dz, q.kind === 'bass' ? 1.4 : 0.9, '#d8d4c8'); }
-          box(a - 2.2, a + 2.2, 6, 9, zB + s*0.8, top - 12, '#3a2618', '#2e1e12', '#24160c');
-          for(let z = zB + s*0.9; z < top - 14; z += 6) F(a - 2.2, a + 2.2, z, z + 0.5, '#c8c2b4', null, 0, 9.05);
-          /* the rim, then the face */
-          poly(body(a + 0.8, 5.5, zB, s, q.kind), shade(q.c, 0.62));
-          poly(body(a, 9.4, zB, s, q.kind), q.kind === 'banjo' ? '#f2ecd8' : q.c, shade(q.c, 0.55), 0.8);
-          if(q.kind === 'banjo'){ ringF(a, 9.5, zB, s, brassD, 2); ringF(a, 9.5, zB, s - 3, brass, 0.8); }
-          else if(q.kind === 'electric' || q.kind === 'bass'){ F(a - 6, a + 6, zB - 2, zB + 3, q.c === '#e8ddc8' ? '#2a2a2e' : '#e8e4dc', null, 0, 9.5); for(const dz of (q.kind === 'bass' ? [5] : [-6, 6])) F(a - 4, a + 4, zB + dz - 1.2, zB + dz + 1.2, '#2a2a2a', null, 0, 9.6);
-            ball(a + s*0.45, 9.6, zB - s*0.45, 1.4, '#d8d4c8'); ball(a + s*0.55, 9.6, zB - s*0.25, 1.4, '#d8d4c8'); }
-          else { const hr = s*0.28, pts = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; pts.push(P(a + Math.cos(t)*hr, 9.6, zB + s*0.22 + Math.sin(t)*hr)); } poly(pts, '#1e140c', shade(q.c, 0.8), 1);
-            F(a - s*0.3, a + s*0.3, zB - s*0.42, zB - s*0.34, '#2a1a10', null, 0, 9.6); }
-          for(const da of (q.kind === 'bass' ? [-1.2, -0.4, 0.4, 1.2] : [-1.2, 0, 1.2])) poly([P(a + da, 9.8, top - 13), P(a + da, 9.8, zB - s*0.38)], null, 'rgba(230,226,214,.7)', 0.4);   // (the strings)
+          guitarDraw(a, 0, top, q);                                                                    // (the guitar kit: head, neck, rim, face, strings)
           tube(a + 3, 9, top - 4, a + 9, 10, top - 16, 0.3, '#8a8478'); F(a + 6, a + 14, top - 24, top - 16, tag, null, 0, 10.2);              // (the tag on its string)
         }
       }, { pad: 3, keyStart: true, run: 50 });
