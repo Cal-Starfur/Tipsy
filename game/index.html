@@ -236704,9 +236704,9 @@ function fsQueue(scene, vq){
      THE DUNES   ridden on balloon tyres (duneTyres), and over a crest at pace a racer leaves the sand and lands past it (duneAirStep).
      THE END     over the line in the valley, under the banner and the confetti, he rolls out and stops; Dash comes over beside him and has
                  his word; then the card. */
-const BD_PLAN = { vMul: 1.8, runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620,
+const BD_PLAN = { vMul: 2.7,   /* (1.8 -> 2.7, Dash's 400 -> 600 with it -- Sir, 2026-12-06: "the speed is too slow its not fun") */ runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620,
   clear: { band: 150, y0: 38400, y1: 44700, edge: 186, cuts: [[38550, 39600], [40200, 41130], [43700, 44700]] } };
-const DASH = { name: "Dash", v: 400, R: 58, host: { x: -4220, y: 36229, near: 170, leave: 320 },   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
+const DASH = { name: "Dash", v: 600, R: 58, host: { x: -4220, y: 36229, near: 170, leave: 320 },   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
   loadout: Object.assign({}, SK_DASH, TP_BUILD_GEAR.dash) };                                             // (his ride, won off him: PINK SLIPS)
 RACE_RIVALS.dash = { name: DASH.name, race: 'boardwalk-dash', upgrade: 'light', loadout: DASH.loadout, ride: 'dash' };
 const BD = { stage: 'idle', el: 0, countT0: 0, ti: 0, rival: null, talk: false, hostSnooze: false, lastWon: false, clearK: 0, raced: false };
@@ -236900,7 +236900,7 @@ function bdStart(scene, drive){
   const ow = scene.ow, G = bdGrid(), P = bdPlan();
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   const rr = Math.random;
-  BD.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.105 + rr()*0.04, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, x: DASH.host.x, y: DASH.host.y, th: 0, moving: false, da: {} };
+  BD.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.14 + rr()*0.04, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, x: DASH.host.x, y: DASH.host.y, th: 0, moving: false, da: {} };
   if(drive){ BD.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: bdLineupPath(G.t), k: 0, to: G.t, done: false }, r: { x: DASH.host.x, y: DASH.host.y, yaw: 0, path: bdLineupPath(G.r), k: 0, to: G.r, done: false } }; }
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(BD.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); BD.line = null; }
   BD.el = 0; BD.ti = P.st.i || 0; BD.myS = P.st.s; BD.conf = null; BD.finTalk = false; BD.finSpot = null; BD.runOut = null; BD.runDone = false; BD.fail = ''; BD.total = 0; BD.raced = true;
