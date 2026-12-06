@@ -91444,7 +91444,7 @@ function houseCanopy(fn){
        talavera-tiled top (white tiles, a cobalt flower on each), the white enamel range in it (a 850..926: its oven door, the knobs, the grates), the
        white sink under the west front window (a 1120..1184); on the counter, each its own piece: the tap, the comal and the pot of pozole on the
        range, the tortilla press, the molcajete, the basket of tortillas, a clay olla ---- */
-    items.push({ a: 709, b: 6, z: 0, solids: [solid(684, 734, 6, 56, 162, 'fridge')], draw: () => {
+    items.push({ a: 709, b: 26, z: 0, solids: [solid(684, 734, 6, 56, 162, 'fridge')], draw: () => {   // (keyed at b 26: at b 6 the hall's half wall run beside it, a 640..670, sorted after it and laid its cap over it -- W37 sort)
       const m = '#a8dccb', mL = '#bce8da', mD = '#82b8a6';
       box(684, 734, 6, 56, 0, 150, mL, m, mD);
       box(688, 730, 10, 52, 150, 158, mL, m, mD); box(694, 724, 16, 46, 158, 162, mL, m, mD);
@@ -91467,17 +91467,19 @@ function houseCanopy(fn){
       T(SK0, SK1, KB0, KB1 + 1, KZ - 3 + 0.1, tal); T(SK0 + 6, SK1 - 6, KB0 + 6, KB1 - 5, KZ - 2.8, '#f8f8f4'); T(SK0 + 8, SK1 - 8, KB0 + 8, KB1 - 7, KZ - 2.7, '#d8dcde');
     }, { keyStart: true, pad: 3 });
     items.push({ a: 1152, b: KB1 + 2, z: 0, draw: () => { tube(1152, 12, KZ, 1152, 12, KZ + 24, 1.4, '#b88a3a'); tube(1152, 12, KZ + 24, 1152, 26, KZ + 22, 1.3, '#b88a3a'); } });
-    items.push({ a: 960, b: KB1 + 1, z: 0, draw: () => {
-      /* (the comal on the west burners, two tortillas on it; the pot of pozole on the east ones, steam) */
-      plateCircle(RA0 + 19, 27, KZ + 1.2, 17, '#2a2a2e', '#1a1a1e', 0.8); plateCircle(RA0 + 15, 24, KZ + 1.6, 7, '#f0dca8', null, 0); plateCircle(RA0 + 24, 31, KZ + 1.6, 7, '#e8cc90', null, 0);
-      cyl(RA0 + 57, 27, KZ, KZ + 22, 14, '#c8342a', '#d84a3a'); plateCircle(RA0 + 57, 27, KZ + 22.1, 11, '#d8a050', null, 0); for(const [da, db] of [[-4, -2], [3, 3], [5, -4], [-2, 4]]) ball(RA0 + 57 + da, 27 + db, KZ + 22.6, 2, '#f4ecd8');
-      /* (the tortilla press: its iron plates and lever; the molcajete on its three legs, a pestle in it) */
-      box(770, 800, 16, 40, KZ, KZ + 6, '#4a4a4e', '#3a3a3e', '#2a2a2e'); box(770, 800, 16, 40, KZ + 9, KZ + 13, '#4a4a4e', '#3a3a3e', '#2a2a2e'); tube(800, 28, KZ + 13, 818, 28, KZ + 30, 1.6, '#3a3a3e');
-      for(const [da, db] of [[-6, -3], [6, -3], [0, 5]]) tube(1000 + da, 28 + db, KZ, 1000 + da*0.8, 28 + db*0.8, KZ + 5, 1.8, '#5a5650');
-      cyl(1000, 28, KZ + 4, KZ + 14, 11, '#5a5650', '#6e6a62'); plateCircle(1000, 28, KZ + 14.1, 8, '#7a8a3a', null, 0); tube(1003, 26, KZ + 12, 1010, 22, KZ + 26, 2.4, '#5a5650');
-      /* (the basket of tortillas under an embroidered cloth; the clay olla) */
-      cyl(1050, 28, KZ, KZ + 10, 14, '#c8a874', '#b8945e'); plateCircle(1050, 28, KZ + 10.2, 13, cream, null, 0); for(const t of [0, 2.1, 4.2]) plateCircle(1050 + 7*Math.cos(t), 28 + 7*Math.sin(t), KZ + 10.4, 2.4, red, null, 0);
-      cyl(1090, 28, KZ, KZ + 6, 8, clay, clayL); ball(1090, 28, KZ + 16, 11, clay, clayL); cyl(1090, 28, KZ + 24, KZ + 30, 6, clayD, clay); } });
+    /* (each on the run its own piece, keyed where it stands just after the last run under it: one piece keyed at a 960, the runs east of it
+       repainted the counter over the molcajete, the basket and the olla -- W37 sort) */
+    const onK = (oa, f0, f1, fn) => items.push({ a: oa, b: KB1 + 1, z: lcOnZ(KA0, KA1, 50, f0, f1, oa, true), draw: fn });
+    /* (the comal on the west burners, two tortillas on it; the pot of pozole on the east ones, steam) */
+    onK(RA0 + 19, RA0 + 2, RA0 + 36, () => { plateCircle(RA0 + 19, 27, KZ + 1.2, 17, '#2a2a2e', '#1a1a1e', 0.8); plateCircle(RA0 + 15, 24, KZ + 1.6, 7, '#f0dca8', null, 0); plateCircle(RA0 + 24, 31, KZ + 1.6, 7, '#e8cc90', null, 0); });
+    onK(RA0 + 57, RA0 + 43, RA0 + 71, () => { cyl(RA0 + 57, 27, KZ, KZ + 22, 14, '#c8342a', '#d84a3a'); plateCircle(RA0 + 57, 27, KZ + 22.1, 11, '#d8a050', null, 0); for(const [da, db] of [[-4, -2], [3, 3], [5, -4], [-2, 4]]) ball(RA0 + 57 + da, 27 + db, KZ + 22.6, 2, '#f4ecd8'); });
+    /* (the tortilla press: its iron plates and lever; the molcajete on its three legs, a pestle in it) */
+    onK(785, 770, 819, () => { box(770, 800, 16, 40, KZ, KZ + 6, '#4a4a4e', '#3a3a3e', '#2a2a2e'); box(770, 800, 16, 40, KZ + 9, KZ + 13, '#4a4a4e', '#3a3a3e', '#2a2a2e'); tube(800, 28, KZ + 13, 818, 28, KZ + 30, 1.6, '#3a3a3e'); });
+    onK(1000, 989, 1012, () => { for(const [da, db] of [[-6, -3], [6, -3], [0, 5]]) tube(1000 + da, 28 + db, KZ, 1000 + da*0.8, 28 + db*0.8, KZ + 5, 1.8, '#5a5650');
+      cyl(1000, 28, KZ + 4, KZ + 14, 11, '#5a5650', '#6e6a62'); plateCircle(1000, 28, KZ + 14.1, 8, '#7a8a3a', null, 0); tube(1003, 26, KZ + 12, 1010, 22, KZ + 26, 2.4, '#5a5650'); });
+    /* (the basket of tortillas under an embroidered cloth; the clay olla) */
+    onK(1050, 1036, 1064, () => { cyl(1050, 28, KZ, KZ + 10, 14, '#c8a874', '#b8945e'); plateCircle(1050, 28, KZ + 10.2, 13, cream, null, 0); for(const t of [0, 2.1, 4.2]) plateCircle(1050 + 7*Math.cos(t), 28 + 7*Math.sin(t), KZ + 10.4, 2.4, red, null, 0); });
+    onK(1090, 1079, 1101, () => { cyl(1090, 28, KZ, KZ + 6, 8, clay, clayL); ball(1090, 28, KZ + 16, 11, clay, clayL); cyl(1090, 28, KZ + 24, KZ + 30, 6, clayD, clay); });
 
     /* ---- THE WINDOW BENCH under the east front window (a 1400..1476, b 6..44): its pine box, a painted panel on the face the eye sees, the striped
        cushion, two pillows ---- */
