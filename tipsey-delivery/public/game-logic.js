@@ -228088,11 +228088,10 @@ function bdFinishPieces(){
   const at = (u, v) => ({ x: q.x + a.x*u + r.x*v, y: q.y + a.y*u + r.y*v });
   return { q, half, a, r, at };
 }
-/* THE MARKED TRACK ON THE SAND (Sir, 2026-12-06: "we dont have a clearly marked track when in the sand" -- "do all of that"): a raked lane
-   between the edges, a coral rope on white stakes along both edges riding the sand's height, the flags bigger and twice as many, and cones
+/* THE MARKED TRACK ON THE SAND (Sir, 2026-12-06: "we dont have a clearly marked track when in the sand" -- "do all of that"): a coral rope on white stakes along both edges riding the sand's height, the flags bigger and twice as many, and cones
    at the turns' inside. Built once, on the first frame of the race (bdGroundZ needs the grid). On a mound a piece sorts by its dune
-   group's live key (the group sorts as its mound nearest him, queueDunes) -- the lane just over the dune, a rope or a flag just over that */
-const BD_MARK = { seg: 60, rope: 168, stake: 120, flagOut: 52, flagEvery: 325, coneOut: 34, coneTurn: 0.22, skirt: 80 };
+   group's live key (the group sorts as its mound nearest him, queueDunes) -- a rope, a flag or a cone just over that (the groomed lane tried and dropped: Sir, 2026-12-06, "i dont liek the groomed sand look") */
+const BD_MARK = { rope: 168, stake: 120, flagOut: 52, flagEvery: 325, coneOut: 34, coneTurn: 0.22 };
 let _bdMarks = null, _bdGrpOf = null;
 function bdGroupKey(scene, x, y, pad){
   const sc = scene, g = sc.route && sc.route.grid; if(!g) return null;
@@ -228111,18 +228110,7 @@ function bdMarks(){
   const P = bdPlan(), ss = P.ss, M = BD_MARK, hw = BD_PLAN.hw, Z = (x, y) => bdGroundZ(x, y);
   const at = (s, o) => { const r = fsAtS(ss, s); return { x: r.x + r.nx*o, y: r.y + r.ny*o, r }; };
   const sand = (s) => { const r = fsAtS(ss, s); return bdOnSand(r.x, r.y) && bdOnSand(r.x + r.nx*(hw + 60), r.y + r.ny*(hw + 60)) && bdOnSand(r.x - r.nx*(hw + 60), r.y - r.ny*(hw + 60)); };
-  const lane = [], ropes = [], flags = [], cones = [];
-  /* the raked lane: pieces of seg along, each a grid of 4 across x 2 along on the sand's height */
-  for(let s = P.st.s - 30; s < P.fin.s; s += M.seg){
-    if(!sand(s) || !sand(s + M.seg)) continue;
-    const NA = 4, NL = 2, grid = [];
-    for(let j = 0; j <= NL; j++){ const row = [];
-      for(let k = 0; k <= NA; k++){ const p = at(s + M.seg*j/NL + (j === NL ? 2 : 0), -hw + 2*hw*k/NA); row.push({ x: p.x, y: p.y, z: Z(p.x, p.y) + 0.6 }); }
-      grid.push(row); }
-    const c = at(s + M.seg/2, 0), pts = grid.flat();
-    const smp = [grid[0][0], grid[0][NA], grid[NL][0], grid[NL][NA], grid[1][2], grid[0][2], grid[NL][2], grid[1][0], grid[1][NA]];
-    lane.push({ i: lane.length, s, grid, cx: c.x, cy: c.y, smp, dep: Math.min(...pts.map(q => q.x + q.y)) });
-  }
+  const ropes = [], flags = [], cones = [];
   /* the ropes: a stake every stake along each edge, a span between two stakes both on the sand */
   for(const sd of [-1, 1]){ let prev = null;
     for(let s = P.st.s + 40; s < P.fin.s - 60; s += M.stake){
@@ -228145,19 +228133,7 @@ function bdMarks(){
     const q = ss[i], lx = -Math.sin(q.th), ly = Math.cos(q.th), sd = Math.sign(turn[i])*Math.sign(q.nx*lx + q.ny*ly);
     for(const ds of [-70, 0, 70]){ const p = at(q.s + ds, sd*(hw - M.coneOut)); cones.push({ i: cones.length, x: p.x, y: p.y, z: Z(p.x, p.y) }); }
   }
-  return (_bdMarks = { lane, ropes, flags, cones });
-}
-function bdDrawLane(scene, g, L){
-  const W = q => scene.W(q.x, q.y, q.z), G = L.grid, NA = G[0].length - 1;
-  for(let j = 0; j < G.length - 1; j++) for(let k = 0; k < NA; k++)
-    scene.quadOn(g, [W(G[j][k]), W(G[j + 1][k]), W(G[j + 1][k + 1]), W(G[j][k + 1])], 0xcdb47c, 0.42);
-  /* the rake's furrows along it, a light lip on each */
-  for(let k = 1; k < NA*2; k++){ const f = k/(NA*2), fi = f*NA, k0 = Math.floor(fi), fr = fi - k0;
-    const P = j => { const a = G[j][k0], b = G[j][Math.min(NA, k0 + 1)]; return { x: a.x + (b.x - a.x)*fr, y: a.y + (b.y - a.y)*fr, z: a.z + (b.z - a.z)*fr + 0.2 }; };
-    const pts = G.map((_, j) => P(j)), r = { x: G[0][NA].x - G[0][0].x, y: G[0][NA].y - G[0][0].y }, rl = Math.hypot(r.x, r.y) || 1, ox = r.x/rl*3, oy = r.y/rl*3;
-    for(let j = 0; j < pts.length - 1; j++){ const a = pts[j], b = pts[j + 1];
-      scene.quadOn(g, [W(a), W(b), W({ x: b.x + ox, y: b.y + oy, z: b.z }), W({ x: a.x + ox, y: a.y + oy, z: a.z })], 0xb39a62, 0.38);
-      scene.quadOn(g, [W({ x: a.x + ox, y: a.y + oy, z: a.z }), W({ x: b.x + ox, y: b.y + oy, z: b.z }), W({ x: b.x + ox*1.8, y: b.y + oy*1.8, z: b.z }), W({ x: a.x + ox*1.8, y: a.y + oy*1.8, z: a.z })], 0xf3e7c4, 0.5); } }
+  return (_bdMarks = { ropes, flags, cones });
 }
 function bdDrawRope(scene, g, R){
   const P = (x, y, z) => scene.W(x, y, z), q = (pts, c) => scene.quadOn(g, pts, c);
@@ -228184,11 +228160,7 @@ function bdDrawFlag(scene, g, f){
   const tp = W(f.x, f.y, f.z + H + 4); g.fillStyle(0xf4efe4, 1); g.fillCircle(tp.x, tp.y, Math.max(1.5, 3.2*K));
 }
 function bdQueueMarks(scene, vq){
-  const M = bdMarks(), LANE0 = -1e6 + 2e5;
-  for(const L of M.lane){ if(!scene.visProp("cone", L.cx, L.cy, 0)) continue;
-    let gk = null; for(const q of L.smp){ const k = bdGroupKey(scene, q.x, q.y, BD_MARK.skirt); if(k != null && (gk == null || k > gk)) gk = k; }   // (touching a dune's drawn skirt: over that dune)
-    const depth = gk != null ? gk + 0.5 : LANE0 + L.dep;
-    vq.push({ depth, fn: g => scene.bcDraw(g, "bd|lane|" + L.i, L.cx, L.cy, gg => bdDrawLane(scene, gg, L)) }); }
+  const M = bdMarks();
   for(const R of M.ropes){ if(!scene.visProp("cone", R.mx, R.my, R.a.z)) continue;
     const ends = [R.a.x + R.a.y, R.b.x + R.b.y], own = R.behind ? Math.min(...ends) - 1 : Math.max(...ends) + 1;
     const gk = Math.max(R.a.z, R.b.z) > 4 ? bdGroupKey(scene, R.mx, R.my) : null, depth = gk == null ? own : Math.max(own, gk + (R.behind ? 0.8 : 1.2));
@@ -228212,7 +228184,7 @@ function bdQueue(scene, vq){
     return;
   }
   const P = bdPlan();
-  bdQueueMarks(scene, vq);                                        // (the marked track on the sand: lane, ropes, flags, cones)
+  bdQueueMarks(scene, vq);                                        // (the marked track on the sand: ropes, flags, cones)
   /* the start line: a white stripe across the sand */
   { const q = P.st, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x }, hw = BD_PLAN.hw;
     if(scene.visProp("cone", q.x, q.y, 0)){
