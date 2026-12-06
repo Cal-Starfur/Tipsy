@@ -43,7 +43,10 @@ const ADD0 = html => html
     ' const __d = () => { window.__W37in = (window.__W37in || 0) + 1; try { draw(); } finally { window.__W37in--; } };' +
     ' const __ln = ((new Error().stack.split("\\n")[2] || "").match(/:(\\d+):\\d+\\)?$/) || [])[1]; runPiece__w37(items, a0, a1, b0, b1, zTop, solidsFor, __d, o); for(let k = __n; k < items.length; k++) items[k].__run = { zTop, a0, a1, b0, b1, along: o && o.alongB ? "b" : "a", line: __ln }; }' +
     '\nfunction runPiece__w37(items, a0, a1, b0, b1, zTop, solidsFor, draw, o){');
-const ADD = html => { const out = ADD0(html), src = process.env.REV ? null : require('fs').readFileSync(require('path').join(H.ROOT, 'game/index.html'), 'utf8'); if(src) OFF = out.split('\n').length - src.split('\n').length; return out; };
+/* (the round parts -- cyl, tube, ball: a stool's post and seat, a cask, a pole -- as parts of their own, as the harness's prims are: drawn through
+   poly, they were read as flat faces, and a stool stood in the room as nothing -- the sort test never saw a bar's run paint over one) */
+const ADDR = html => ['cyl', 'tube', 'ball'].reduce((h, n) => h.replace(new RegExp('\\nfunction ' + n + '\\('), `\nfunction ${n}(...__a){ const __h = (typeof RP_MEAS === 'undefined' || !RP_MEAS) ? window.__RVK : null; if(__h) __h('${n}', __a, 0); try { return ${n}__w37.apply(this, __a); } finally { if(__h) __h('${n}', __a, 1); } }\nfunction ${n}__w37(`), html);
+const ADD = html => { const out = ADDR(ADD0(html)), src = process.env.REV ? null : require('fs').readFileSync(require('path').join(H.ROOT, 'game/index.html'), 'utf8'); if(src) OFF = out.split('\n').length - src.split('\n').length; return out; };
 (async () => {
   const want = process.argv.slice(2).find((a, i, A) => !a.startsWith('--') && A[i - 1] !== '--png') || '';
   const h = await H.open({ instr: ADD, rev: process.env.REV || null }); await h.boot();
@@ -57,8 +60,11 @@ const ADD = html => { const out = ADD0(html), src = process.env.REV ? null : req
     let DA = 1, KA = 1, DB = 1, MW = 0;
     const sc = game.scene.getScene('world'), g = sc.add.graphics(), G = (a, b, z) => ({ x: a - b, y: (a + b)/2 - z });
     let cur = null, stack = 0;
-    window.__RVP3 = (a, b, z) => { if(cur && cur.prim) cur.prim.pts.push([KA*(MW ? MW - a : a), DB*b, z]); if(cur && window.__W37in) cur.runZ = Math.max(cur.runZ, z); };
+    window.__RVP3 = (a, b, z) => { if(cur && cur.rnd) cur.rnd.pts.push([KA*(MW ? MW - a : a), DB*b, z]); if(cur && cur.prim) cur.prim.pts.push([KA*(MW ? MW - a : a), DB*b, z]); if(cur && window.__W37in) cur.runZ = Math.max(cur.runZ, z); };
     window.__RVK = (n, args, ph) => { if(!cur) return;
+      /* (a round part -- cyl, tube, ball -- recorded on the side, for the sort test only: the other tests read its faces as before) */
+      if(n === 'cyl' || n === 'tube' || n === 'ball'){ if(ph === 0){ if(!cur.rnd) cur.rnd = { n, pts: [], inRun: !!window.__W37in, clip: window.__RVctxS && window.__RVctxS.clip ? window.__RVctxS.clip.map(p => ({ x: p.x, y: p.y })) : null, line: ((new Error().stack.split('\n')[3] || '').match(/:(\d+):\d+\)?$/) || [])[1], d: 0 }; cur.rnd.d++; }
+        else if(cur.rnd && --cur.rnd.d === 0){ (cur.rounds || (cur.rounds = [])).push(cur.rnd); cur.rnd = null; } return; }
       if(ph === 0){ if(stack++ === 0) cur.prim = { n, args: Array.from(args).slice(0, 7), pts: [], inRun: !!window.__W37in, clip: window.__RVctxS && window.__RVctxS.clip ? window.__RVctxS.clip.map(p => ({ x: p.x, y: p.y })) : null, line: ((new Error().stack.split('\n')[3] || '').match(/:(\d+):\d+\)?$/) || [])[1] }; }
       else if(--stack === 0 && cur.prim){ cur.prims.push(cur.prim); cur.prim = null; } };
     const bb = pts => { const o = { a0: 1e9, a1: -1e9, b0: 1e9, b1: -1e9, z0: 1e9, z1: -1e9 }; for(const [a, b, z] of pts){ o.a0 = Math.min(o.a0, a); o.a1 = Math.max(o.a1, a); o.b0 = Math.min(o.b0, b); o.b1 = Math.max(o.b1, b); o.z0 = Math.min(o.z0, z); o.z1 = Math.max(o.z1, z); } return o; };
@@ -75,7 +81,7 @@ const ADD = html => { const out = ADD0(html), src = process.env.REV ? null : req
     /* (seen through an opening: L clipped to a window or door opening (not a runPiece stretch) and E the shell round it, unclipped --
        L paints only inside the opening, where it is meant to show: not a fault) */
     const through = (L, E) => !!(L && L.clip && !L.inRun && !(E && E.clip && !E.inRun));
-    const paintOver = (qL, qE, cL, cE) => { let c = clipConvex(hull2(qL), hull2(qE)); if(c && c.length > 2 && cL) c = clipConvex(c, cL); if(c && c.length > 2 && cE) c = clipConvex(c, cE); if(!c || c.length < 3) return 0; let A = 0;
+    const paintOver = (qL, qE, cL, cE, cM) => { let c = clipConvex(hull2(qL), hull2(qE)); if(c && c.length > 2 && cL) c = clipConvex(c, cL); if(c && c.length > 2 && cE) c = clipConvex(c, cE); if(c && c.length > 2 && cM) c = clipConvex(c, cM); if(!c || c.length < 3) return 0; let A = 0;
       for(let i = 0; i < c.length; i++){ const p = c[i], r = c[(i + 1) % c.length]; A += p.x*r.y - r.x*p.y; } return Math.abs(A)/2; };
     /* (--png: the piece alone, 4x, the two parts' outlines over it -- base red, what stands on it blue) */
     let nShot = 0;
@@ -127,10 +133,22 @@ const ADD = html => { const out = ADD0(html), src = process.env.REV ? null : req
         /* (for sort: this piece's solid parts, a run's cut to its own stretch, and its key in the frame as the game sorts it) */
         if(!whole){ let shown = true; try { shown = !it.when || !!it.when(); } catch(e){}
           if(shown && !it.ghost){ const R = it.fpLab, along = it.__run ? it.__run.along : null, cut = [];
-            for(const p of P){ if(!VOL.has(p.n) || p.n === 'prism') continue; const q = Object.assign({}, p.q);
-              if(R && along === 'a'){ const fa = a => KA*(MW ? MW - a : a), r0 = Math.min(fa(R.a0), fa(R.a1)), r1 = Math.max(fa(R.a0), fa(R.a1)); q.a0 = Math.max(q.a0, r0); q.a1 = Math.min(q.a1, r1); }
-              if(R && along === 'b'){ const r0 = Math.min(DB*R.b0, DB*R.b1), r1 = Math.max(DB*R.b0, DB*R.b1); q.b0 = Math.max(q.b0, r0); q.b1 = Math.min(q.b1, r1); }
-              if(q.a1 - q.a0 < 0.5 || q.b1 - q.b0 < 0.5 || q.z1 - q.z0 < 0.5) continue; cut.push({ q, n: p.n, line: p.line, clip: p.clip, inRun: p.inRun }); }
+            const RND = (rec.rounds || []).filter(p => p.pts.length >= 3).map(p => Object.assign(p, { q: bb(p.pts) }));
+            for(const p of P.concat(RND)){ if(!VOL.has(p.n) || p.n === 'prism') continue; const q = Object.assign({}, p.q);
+              /* (a run paints the whole fixture inside its CLIP, not its stretch: the clip reaches past the fixture's faces (runPiece's pad,
+                 30 by default), and on screen over the stretches beside it -- so where its part carries that clip, it is the part as drawn,
+                 cut by the clip when it paints (paintOver); trimmed to its stretch, a run keyed after a stool before the next stretch along
+                 never showed painting the bar's face over it -- Sir, 2026-12-05, the Hanger's and Bar Nikles' stools) */
+              const runClip = !!(it.__run && p.clip && p.inRun);
+              if(R && along === 'a' && !runClip){ const fa = a => KA*(MW ? MW - a : a), r0 = Math.min(fa(R.a0), fa(R.a1)), r1 = Math.max(fa(R.a0), fa(R.a1)); q.a0 = Math.max(q.a0, r0); q.a1 = Math.min(q.a1, r1); }
+              if(R && along === 'b' && !runClip){ const r0 = Math.min(DB*R.b0, DB*R.b1), r1 = Math.max(DB*R.b0, DB*R.b1); q.b0 = Math.max(q.b0, r0); q.b1 = Math.min(q.b1, r1); }
+              if(q.a1 - q.a0 < 0.5 || q.b1 - q.b0 < 0.5 || q.z1 - q.z0 < 0.5) continue;
+              /* (a run's part as drawn is the whole fixture's part: in slices of 10 along the run, so what lies behind is judged where it lies -- one
+                 box a bar long laid its outline over everything beside the bar) */
+              if(runClip && along){ const k0 = along === 'a' ? 'a0' : 'b0', k1 = along === 'a' ? 'a1' : 'b1';
+                for(let u = q[k0]; u < q[k1] - 0.25; u += 10){ const sq = Object.assign({}, q); sq[k0] = u; sq[k1] = Math.min(q[k1], u + 10); cut.push({ q: sq, n: p.n, line: p.line, clip: p.clip, inRun: p.inRun }); }
+                continue; }
+              cut.push({ q, n: p.n, line: p.line, clip: p.clip, inRun: p.inRun }); }
             let dk = null; try { dk = typeof it.dk === 'function' ? it.dk() : it.dk; } catch(e){}
             if(cut.length) sortRec.push({ i, it, occ: !!(it.occ || it.depth !== undefined || it.wardFront || it.liftTower || it.deckAB), key: dk != null && !oriTag ? dk : DA*(it.a || 0) + DB*(it.b || 0) + (it.z || 0), P: cut, box: bb(cut.flatMap(c => [[c.q.a0, c.q.b0, c.q.z0], [c.q.a1, c.q.b1, c.q.z1]])),
               fix: it.__run ? [it.__run.a0, it.__run.a1, it.__run.b0, it.__run.b1, it.__run.zTop].join(',') : null, line: it.__run ? it.__run.line : (P[0] && P[0].line) }); } }
@@ -239,6 +257,13 @@ const ADD = html => { const out = ADD0(html), src = process.env.REV ? null : req
       { const ord = sortRec.slice().sort((x, y) => x.key - y.key || x.i - y.i), T = 0.5;
         const sx = q => scr(q), ovS = (A, B) => { const s1 = sx(A), s2 = sx(B); return Math.min(s1.x1, s2.x1) - Math.max(s1.x0, s2.x0) > 1 && Math.min(s1.y1, s2.y1) - Math.max(s1.y0, s2.y0) > 1; };
         const seenS = new Set();
+        /* (a part a run paints over is painted again by its own fixture's later runs, each in its clip: where one painted after L covers
+           what L laid over it, the room shows it right -- an earlier run's clip reaching over the next stretch is repainted there by that
+           stretch's own run. Only what no later run of its fixture paints again counts) */
+        const qk = (f, q) => f + '|' + [q.a0, q.a1, q.b0, q.b1, q.z0, q.z1].map(v => v.toFixed(1)).join(','), again = new Map();
+        ord.forEach((M, y) => { if(M.fix) for(const m of M.P){ const k = qk(M.fix, m.q); if(!again.has(k)) again.set(k, []); again.get(k).push({ y, clip: m.clip }); } });
+        const repainted = (E, y, l, e) => { if(!E.fix) return 0; let best = 0; for(const r of again.get(qk(E.fix, e.q)) || []){ if(r.y <= y) continue;
+          if(!r.clip) return Infinity; best = Math.max(best, paintOver(l.q, e.q, l.clip, e.clip, r.clip)); } return best; };
         for(let x = 0; x < ord.length; x++) for(let y = x + 1; y < ord.length; y++){
           const E = ord[x], L = ord[y];                 // (E painted first, L after)
           /* (a street lot's pieces with occ are not sorted by key: queueExteriorLot's occDepth orders them by their place in the list
@@ -251,7 +276,8 @@ const ADD = html => { const out = ADD0(html), src = process.env.REV ? null : req
           for(const l of L.P) for(const e of E.P){ const q = l.q, r = e.q;
             const bk = q.a1 <= r.a0 + T || q.b1 <= r.b0 + T || q.z1 <= r.z0 + T, fr = q.a0 >= r.a1 - T || q.b0 >= r.b1 - T || q.z0 >= r.z1 - T;
             if(!bk || fr) continue;
-            const ar = through(l, e) ? 0 : paintOver(q, r, l.clip, e.clip); if(ar > 24 && (!worst || ar > worst.ar)) worst = { ar, l, e }; }
+            let ar = through(l, e) ? 0 : paintOver(q, r, l.clip, e.clip); if(ar > 24) ar -= repainted(E, y, l, e);
+            if(ar > 24 && (!worst || ar > worst.ar)) worst = { ar, l, e }; }
           if(!worst) continue;
           const k = [E.i, L.i].join(','); if(seenS.has(k)) continue; seenS.add(k);
           const c = o => '(' + Math.round((o.a0 + o.a1)/2) + ',' + Math.round((o.b0 + o.b1)/2) + ')';
