@@ -79611,8 +79611,10 @@ function houseCanopy(fn){
       tube(30, 22, 10, 94, 22, 10, 1.4, brass); tube(30, 22, 5, 94, 22, 5, 1.2, brassD);
       for(const a of [30, 62, 94]) cyl(a, 22, 0, 10, 1.6, brassD);
       tube(30, 22, 10, 30, 8, 10, 1.4, brass); tube(94, 22, 10, 94, 8, 10, 1.4, brass);
-      cyl(104, 12, 0, 12, 7, '#2b3036'); plateCircle(104, 12, 12, 5, '#4a3a2c', '#4a3a2c', 1);                       // a coal scuttle
     }});
+    /* (the coal scuttle its own piece, keyed where it stands, moved with the hearth (sw): in the hearth's item it was drawn before the chimney
+       breast west of it) */
+    items.push({ a: 104, b: 12, z: 0, sw: 'hearth', draw: () => { cyl(104, 12, 0, 12, 7, '#2b3036'); plateCircle(104, 12, 12, 5, '#4a3a2c', '#4a3a2c', 1); } });
 
     /* ---- THE DRESSER on the north wall (a 112..184, b 2..26, 90 high): a cupboard below, a top with a jug and cups under the plate rack ---- */
     items.push({ a: 148, b: 14, z: 0, solids: [solid(112, 184, 2, 26, 92, 'dresser')], draw: () => {
@@ -79649,7 +79651,7 @@ function houseCanopy(fn){
        camera's diagonal, a thing hides what is behind it along a + t, b + t for t up to its height -- so the hearth is the east one, and the dresser (92) takes its
        place at the end of the door's lane) */
     const SWAP = { hearth: 88, dresser: -88 };
-    for(let i = fixStart; i < items.length; i++){ const it = items[i], oa = OA + (SWAP[it.solids && it.solids[0] && it.solids[0].name] || 0);
+    for(let i = fixStart; i < items.length; i++){ const it = items[i], oa = OA + (SWAP[it.sw || (it.solids && it.solids[0] && it.solids[0].name)] || 0);
       items[i] = { a: it.a + oa, b: it.b + OB, z: it.z || 0,
         solids: it.solids && it.solids.map(q => Object.assign({}, q, { poly: q.poly.map(([a, b]) => [a + oa, b + OB]) })),
         draw: () => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + OB; try { it.draw(); } finally { AOFF = a0; BOFF = b0; } } }; }
@@ -99138,7 +99140,7 @@ function houseCanopy(fn){
     /* ======== THE VICTORIAN ======== */
     /* ---- THE KITCHEN: the mint round-shouldered icebox (a 684..734), the run (a 742..1060, b 6..50, its top 76: runs) of cream cabinets under butcher
        block, the pink enamel range in it (a 830..906: its oven door, chrome rail, knobs, burners), the farmhouse sink (a 980..1040) ---- */
-    items.push({ a: 709, b: 6, z: 0, solids: [solid(684, 734, 6, 56, 162, 'icebox')], draw: () => {
+    items.push({ a: 709, b: 31, z: 0, solids: [solid(684, 734, 6, 56, 162, 'icebox')], draw:   /* (b 31: keyed at its middle, after the garage's low wall run west of it -- at its back, 6, that run painted over it) */ () => {
       box(684, 734, 6, 56, 0, 150, mintL, mint, mintD);
       box(688, 730, 10, 52, 150, 158, mintL, mint, mintD); box(694, 724, 16, 46, 158, 162, mintL, mint, mintD);
       F(686, 732, 104, 106, mintD, null, 0, 56.2); for(const z of [84, 128]) F(722, 726, z, z + 16, steel[0], null, 0, 56.4);
@@ -99550,10 +99552,11 @@ function houseCanopy(fn){
       for(const b of [426, 614]) box(8, 14, b - 3, b + 3, 0, 76, woodL, wood, woodD);
       box(14, 62, 424, 616, 20, 24, woodL, wood, woodD); for(let b = 432; b < 610; b += 34) box(16, 60, b, b + 26, 24, 40, '#e0c088', '#d0b078', '#b89860');
       for(const b of [426, 614]) box(62, 68, b - 3, b + 3, 0, 76, woodL, wood, woodD);
+      box(58, 72, 470, 500, 70, 76, steel[1], steel[0], steel[2]);   // (the vise's jaw under the top, part of the bench: drawn whole with what stands on the top, its faces inside the top painted over the top's front)
       box(6, 72, 420, 620, 76, 84, mapL, map, mapD);
     }, { alongB: true, keyStart: true, pad: 3 });
     items.push({ a: 40, b: 622, z: 84, draw: () => {
-      box(58, 72, 470, 500, 70, 96, steel[1], steel[0], steel[2]);
+      S(72, 470, 500, 76, 84, steel[2]); box(58, 72, 470, 500, 84, 96, steel[1], steel[0], steel[2]);   // (the vise: its face on the top's front, then its jaw over the top)
       tube(50, 485, 96, 52, 486, 130, 7, woodL); tube(52, 486, 128, 54, 500, 118, 6, woodL); ball(54, 502, 118, 3.6, woodL); for(let i = 0; i < 4; i++) tube(48, 480 - i*2, 128 - i*6, 46, 474 - i*2, 120 - i*6, 1.6, woodD);
       for(const [b, c] of [[530, '#c8a060'], [546, '#d0a868'], [562, woodD]]){ tube(30, b, 85, 60, b + 4, 85, 1.6, c); tube(60, b + 4, 85, 68, b + 5, 85, 0.8, steel[0]); }
       cyl(28, 596, 84, 104, 6, woodD, woodL); tube(28, 596, 92, 44, 600, 86, 1.6, woodL);
@@ -99796,7 +99799,7 @@ function houseCanopy(fn){
     for(const PB of [390, 800]) for(const [a0, a1] of [[HW, 1016], [1124, W]])
       runPiece(items, a0, a1, PB, PB + 14, LH, (s0, s1) => [solid(s0, s1, PB, PB + 14, LH, 'half wall')], () => {
         box(a0, a1, PB, PB + 14, 0, LH - 8, tan, tan, tanD); F(a0, a1, 0, 8, grnD, null, 0, PB + 14.1);
-        box(a0 - 1, a1 + 1, PB - 1, PB + 15, LH - 8, LH, grnL, grn, grnD); }, { keyStart: true, pad: 2 });
+        box(a0 - 1, a1 + 1, PB - 1, PB + 15, LH - 8, LH, grnL, grn, grnD); }, { keyStart: true, pad: 2, extra: { z: 2 } });   // (z 2: after the house's west wall run it starts against, keyed a hair later)
 
     /* ---- PARKER'S ROOM: the synth desk against the half wall's south face (its back legs, its top, its front legs) and on it, its own piece, a
        keyboard, a little modular case of knobs and patch cords, two monitor speakers and headphones; the low bed along the west wall (runs along a:
@@ -99911,7 +99914,7 @@ function houseCanopy(fn){
       box(1170, 1400, 816, 856, 6, 40, oakL, oak, oakD);
       for(const [a0, a1] of [[1176, 1280], [1290, 1394]]){ F(a0, a1, 10, 36, oakL, oakD, 0.8, 856.2); F((a0 + a1)/2 - 4, (a0 + a1)/2 + 4, 22, 24, cop, null, 0, 856.4); }
       box(1166, 1404, 814, 858, 40, 44, oakL, oak, oakD);
-    }, { keyStart: true, pad: 3 });
+    }, { keyStart: true, pad: 3, extra: { z: 8 } });   // (z 8: each run after the half wall's runs behind it -- their stretches don't line up, and the wall's run from 1398 was keyed after the console's 1354..1400)
     items.push({ a: 1404, b: 858, z: 44, draw: () => {
       box(1265, 1305, 826, 840, 44, 46, '#2a2a2c', '#222224', '#1a1a1c'); box(1281, 1289, 830, 834, 46, 56, '#2a2a2c', '#222224', '#1a1a1c');
       box(1205, 1365, 828, 834, 54, 140, '#1a1a1c', '#141416', '#0e0e10');
@@ -100306,7 +100309,7 @@ function houseCanopy(fn){
       for(const [b0, c] of [[572, pep], [612, pepO], [652, pepG]]){ box(412, 448, b0, b0 + 36, 18, 36, '#c8a870', '#b89860', '#987a48'); for(let k = 0; k < 8; k++) ball(416 + (k % 4)*9, b0 + 8 + (k > 3 ? 16 : 0), 37, 3.2, c); }
       box(448, 452, 700, 704, 0, 70, cypL, cyp, cypD);
       box(404, 454, 560, 706, 70, 74, '#d8b880', '#c8a870', '#a88a58');
-    }, { alongB: true, pad: 3 });
+    }, { alongB: true, keyStart: true, pad: 3 });   // (keyStart: keyed at its middles, its runs repainted the crates under it over the half wall's cap east of it)
     items.push({ a: 430, b: 640, z: 74, draw: () => {
       cyl(434, 584, 74, 104, 13, '#c8b89a'); plateCircle(434, 584, 104, 12, '#a89878', null, 0); hoopN(434, 584, 98, 13.2, '#5a6a8a', 1.6); plateCircle(434, 584, 104.2, 7, '#e8dcc0', null, 0);
       for(let b = 604; b < 664; b += 8){ cyl(422, b, 74, 92, 3, '#c43a2a'); cyl(422, b, 92, 98, 1.4, '#e8dcc0'); cyl(422, b, 98, 102, 1.8, '#d8342a'); F(420, 424, 80, 88, '#f6f0dc', null, 0, b + 3.1); }
@@ -101298,9 +101301,11 @@ function houseCanopy(fn){
       box(744, 846, 0, 14, 150, 166, oakL, dk, dkD); for(const a of [760, 800, 830]) F(a, a + 1.2, 152, 164, dkD, null, 0, 14.2); } });
     items.push({ a: 795, b: KB1 + 1, z: 0, draw: () => {
       cyl(RA0 + 18, KB0 + 20, KZ + 4.5, KZ + 26, 11, copper); plateCircle(RA0 + 18, KB0 + 20, KZ + 26, 11, copperD, null, 0); ball(RA0 + 18, KB0 + 20, KZ + 28, 2.4, copperD);
-      cyl(RA1 - 18, KB0 + 20, KZ + 4.5, KZ + 18, 8, '#2a2a2e'); ball(RA1 - 18, KB0 + 20, KZ + 19, 6, '#2a2a2e'); tube(RA1 - 25, KB0 + 20, KZ + 12, RA1 - 31, KB0 + 20, KZ + 19, 1.2, '#1a1a1e');
       for(const [da, db] of [[-2, -1], [2, -2], [1, 1]]) tube(726 + da, 24 + db, KZ + 12, 726 + da*2, 24 + db*2, KZ + 30, 1, '#c8a070');
       cyl(726, 24, KZ, KZ + 14, 6, '#d8c8a8'); } });
+    /* (the kettle its own piece, keyed just after the run under it: in the pot's item it was drawn before the run from 802) */
+    items.push({ a: RA1 - 18, b: KB1 + 1, z: lcOnZ(KA0, KA1, 50, RA1 - 31, RA1 - 10, RA1 - 18, true), draw: () => {
+      cyl(RA1 - 18, KB0 + 20, KZ + 4.5, KZ + 18, 8, '#2a2a2e'); ball(RA1 - 18, KB0 + 20, KZ + 19, 6, '#2a2a2e'); tube(RA1 - 25, KB0 + 20, KZ + 12, RA1 - 31, KB0 + 20, KZ + 19, 1.2, '#1a1a1e'); } });
     runPiece(items, 632, 676, 70, 210, KZ + 2, (s0, s1) => [solid(632, 676, s0, s1, KZ, 'sink run')], () => {
       box(632, 674, 70, 210, 0, 6, dkD, dkD, shade(dkD, .8)); box(632, 672, 70, 210, 6, KZ - 4, oakL, oak, oakD);
       for(let b = 74; b + 30 <= 206; b += 34){ S(672.2, b, b + 30, 10, KZ - 10, oak, oakD, 0.8); S(672.4, b + 13, b + 17, KZ - 20, KZ - 17, iron); }
@@ -101611,11 +101616,13 @@ function houseCanopy(fn){
       for(const b of [GB0 + 6, GB0 + 42]) box(290, 296, b, b + 6, 0, 74, '#a8865a', '#987650', '#7a5a3a');
       box(30, 300, GB0 + 4, GB0 + 50, 74, 80, '#c8a070', '#b89060', '#987040');
     }, { keyStart: true, pad: 3 });
-    items.push({ a: 165, b: GB0 + 52, z: 80, draw: () => {
-      for(const a of [190, 214]){ tube(a, GB0 + 14, 80, a, GB0 + 14, 100, 1.4, '#8a8e94'); tube(a, GB0 + 14, 100, a + 14, GB0 + 14, 100, 1.4, '#8a8e94'); tube(a + 14, GB0 + 14, 100, a + 14, GB0 + 14, 88, 1.4, '#8a8e94'); box(a + 10, a + 18, GB0 + 10, GB0 + 18, 86, 90, '#e8c040', '#d8b030', '#b89020'); }
-      box(60, 96, GB0 + 20, GB0 + 32, 80, 88, '#c89a5a', '#b88a4a', '#8a6a3a'); box(66, 90, GB0 + 22, GB0 + 30, 88, 96, '#c83a2e', '#a82a22', '#88201a'); tube(84, GB0 + 26, 96, 92, GB0 + 26, 104, 2, '#5a3a22');
-      cyl(266, GB0 + 26, 80, 94, 9, '#c8a050'); plateCircle(266, GB0 + 26, 94, 9, '#8a5a20', '#a8a090', 0.8); tube(266, GB0 + 26, 94, 276, GB0 + 22, 108, 1.4, '#c8a070');
-      tube(120, GB0 + 30, 81, 160, GB0 + 30, 81, 1.4, '#3a3a3e'); for(const a of [120, 160]) tube(a, GB0 + 30, 81, a, GB0 + 24, 84, 1.6, '#c83a2e'); } });
+    /* (on the bench, each its own piece keyed just after the last run under it: in one item keyed at 165 the oil can at 266 was drawn before the
+       run from 255) */
+    const onG = (oa, f0, f1, fn) => items.push({ a: oa, b: GB0 + 52, z: lcOnZ(30, 300, 50, f0, f1, oa, true), draw: fn });
+    onG(211, 190, 232, () => { for(const a of [190, 214]){ tube(a, GB0 + 14, 80, a, GB0 + 14, 100, 1.4, '#8a8e94'); tube(a, GB0 + 14, 100, a + 14, GB0 + 14, 100, 1.4, '#8a8e94'); tube(a + 14, GB0 + 14, 100, a + 14, GB0 + 14, 88, 1.4, '#8a8e94'); box(a + 10, a + 18, GB0 + 10, GB0 + 18, 86, 90, '#e8c040', '#d8b030', '#b89020'); } });
+    onG(78, 60, 96, () => { box(60, 96, GB0 + 20, GB0 + 32, 80, 88, '#c89a5a', '#b88a4a', '#8a6a3a'); box(66, 90, GB0 + 22, GB0 + 30, 88, 96, '#c83a2e', '#a82a22', '#88201a'); tube(84, GB0 + 26, 96, 92, GB0 + 26, 104, 2, '#5a3a22'); });
+    onG(266, 257, 277, () => { cyl(266, GB0 + 26, 80, 94, 9, '#c8a050'); plateCircle(266, GB0 + 26, 94, 9, '#8a5a20', '#a8a090', 0.8); tube(266, GB0 + 26, 94, 276, GB0 + 22, 108, 1.4, '#c8a070'); });
+    onG(140, 118, 162, () => { tube(120, GB0 + 30, 81, 160, GB0 + 30, 81, 1.4, '#3a3a3e'); for(const a of [120, 160]) tube(a, GB0 + 30, 81, a, GB0 + 24, 84, 1.6, '#c83a2e'); });
     /* ---- the oars on the block wall (a 2..22, b 940..1380: runs along b): two brackets, the looms, the blades painted in the club's colours ---- */
     runPiece(items, 2, 22, 940, 1380, 150, (s0, s1) => [solid(2, 22, s0, s1, 150, 'oars')], () => {
       for(const b of [1000, 1300]){ box(2, 8, b - 3, b + 3, 110, 150, '#5a5a5e', '#4a4a4e', '#3a3a3e'); box(8, 20, b - 3, b + 3, 112, 116, '#5a5a5e', '#4a4a4e', '#3a3a3e'); box(8, 20, b - 3, b + 3, 134, 138, '#5a5a5e', '#4a4a4e', '#3a3a3e'); }
@@ -102090,7 +102097,7 @@ function houseCanopy(fn){
       box(912, 956, 647, 873, 16, 20, oak, oak, oakD); for(const [b0, c] of [[656, '#c4402a'], [700, '#5a5e64'], [748, '#3a6aa8'], [800, '#c8a06a']]) box(914, 950, b0, b0 + 36, 20, 38, shade(c, 1.12), c, shade(c, .82));
       for(const b of [760, 876]) box(956, 962, b - 3, b + 3, 0, 72, '#5a5a5e', '#4a4a4e', '#3a3a3e');
       box(902, 966, 638, 882, 72, 78, oakL, oak, oakD); for(let b = 658; b < 880; b += 22) T(902, 966, b, b + 0.6, 78.05, oakD);
-    }, { alongB: true, keyStart: true, pad: 3 });
+    }, { alongB: true, keyStart: true, pad: 3, extra: { z: 12 } });   // (z 12: each run after the garage wall's run behind it -- their stretches don't line up, and the wall's run round 906 was keyed after the bench's 832..880)
     items.push({ a: 967, b: 860, z: 0, draw: () => {
       box(936, 952, 846, 870, 78, 88, '#3a5a8a', '#2e4e7a', '#24406a'); box(938, 952, 848, 868, 88, 98, '#3a5a8a', '#2e4e7a', '#24406a'); box(952, 962, 848, 868, 84, 96, '#3a5a8a', '#2e4e7a', '#24406a');
       tube(962, 858, 92, 972, 858, 92, 1.2, steel[0]); ball(972, 858, 92, 2, steel[1]);
@@ -102101,8 +102108,9 @@ function houseCanopy(fn){
       ringB(934, 760, 118, 34, '#2a2a2e', 3.2); ringB(934, 760, 118, 30, steel[0], 1.4); for(let k = 0; k < 16; k++){ const t = k*Math.PI/8; tube(934, 760, 118, 934 + 29*Math.cos(t), 760, 118 + 29*Math.sin(t), 0.3, steel[2]); }
       ringB(934, 760.2, 118, 3.4, null, 0, steel[1]);
       box(946, 950, 756, 764, 82, 150, '#d04a32', '#b03a2a', '#902a20'); tube(948, 762, 90, 948, 762, 86, 1, steel[0]);
-      cyl(924, 816, 78, 88, 5, '#5a8a5a'); plateCircle(924, 816, 88, 5, steel[0], null, 0);
     } });
+    /* (the cup its own piece, keyed just after the bench's run under it: in the truing stand's item it was drawn before the run from 784) */
+    items.push({ a: 967, b: 816, z: lcOnZ(640, 880, 50, 811, 821, 816, true) + 12, draw: () => { cyl(924, 816, 78, 88, 5, '#5a8a5a'); plateCircle(924, 816, 88, 5, steel[0], null, 0); } });
     /* ---- THE FRAME JIG (a 1000..1110, b 610..650): its heavy base plate and pillar, the long jig beam, the clamps; a raw steel frame clamped in it in
        the plane b (the seat tube, the top tube, the down tube, the head tube, the stays), its brass fillets bright at the joints ---- */
     items.push({ a: 1055, b: 630, z: 0, solids: [solid(1000, 1110, 610, 650, 140, 'frame jig')], draw: () => {
@@ -103065,7 +103073,7 @@ function houseCanopy(fn){
     for(const PB of [390, 800]) for(const [a0, a1] of [[HW, 932], [1040, W]])
       runPiece(items, a0, a1, PB, PB + 14, LH, (s0, s1) => [solid(s0, s1, PB, PB + 14, LH, 'half wall')], () => {
         box(a0, a1, PB, PB + 14, 0, LH - 8, tkL, tk, tkD); for(let a = a0 + 10; a < a1 - 30; a += 44) F(a, a + 28, 14, LH - 18, tkL, tkDD, 0.8, PB + 14.1);
-        box(a0 - 1, a1 + 1, PB - 1, PB + 15, LH - 8, LH, gold, goldD, shade(goldD, .85)); }, { keyStart: true, pad: 2 });
+        box(a0 - 1, a1 + 1, PB - 1, PB + 15, LH - 8, LH, gold, goldD, shade(goldD, .85)); }, { keyStart: true, pad: 2, extra: { z: 2 } });   // (z 2: after the house's west wall run it starts against, keyed a hair later)
 
     /* ---- SHAY'S BATIK: the vats of indigo and soga against the half wall; the gawangan (its west leg, the cloth hung from its bar, half waxed,
        its east leg) and Shay's low stool south of it; the wax pot on its clay stove by the west wall, a tjanting on the rim; Shay's bed along the
@@ -104931,7 +104939,7 @@ function houseCanopy(fn){
       box(a0, a1, b0, b1, 40, 46, ratL, rat, ratD);
       back(); };
     items.push({ a: 110, b: 466, z: 0, solids: [solid(70, 110, 432, 466, 46, 'chair')], draw: rchair(70, 432, true) });
-    items.push({ a: 150, b: 570, z: 0, solids: [solid(40, 150, 470, 570, 74, 'table')], draw: () => {
+    items.push({ a: 95, b: 570, z: 0, solids: [solid(40, 150, 470, 570, 74, 'table')], draw:   /* (a 95: keyed at its middle along a, before the south chair in front of it -- keyed at its east corner it was drawn after it, its legs over the chair's back) */ () => {
       for(const [a, b] of [[48, 478], [136, 478]]) cyl(a + 3, b + 3, 0, 68, 3.4, bam, bamL);
       box(52, 138, 482, 558, 56, 60, bam, bam, bamD);
       for(const [a, b] of [[48, 556], [136, 556]]) cyl(a + 3, b + 3, 0, 68, 3.4, bam, bamL);
