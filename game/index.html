@@ -134289,11 +134289,14 @@ function houseCanopy(fn){
           F(g0, g1, 14, ZS, 'rgba(150,196,218,.34)', null, 0, bF + 6);
           for(let a = g0 + (g1 - g0)/3; a < g1 - 4; a += (g1 - g0)/3) F(a - 2, a + 2, 14, ZS, mull, null, 0, bF + 6.2);
         }});
-      items.push({ a: mid, b: bF, z: ZS, lvl: 0, draw: () => {
+      /* (the doorway's posts and the sign board over it all, in runs, each keyed at its own stretch: one piece keyed at the shop's middle and
+         lifted by ZS, it sorted after the tall panels on the mall-side wall just inside (a board, 200 high, at bF + 8) and laid the sign's foot
+         over their tops -- W37 sort; the posts in the runs too, under the sign before it, as they were) */
+      runPiece(items, a0 + 6, a1 - 6, bF - 6, bF + 6, ZS + 50, null, () => {
         for(const a of [mid - dw - 8, mid + dw]) box(a, a + 8, bF - 6, bF + 6, 0, ZS, shade(col, 0.85), shade(col, 0.7), shade(col, 0.6));
         box(a0 + 6, a1 - 6, bF - 6, bF + 6, ZS, ZS + 50, col, shade(col, 0.8), shade(col, 0.65));
         blockWordIn(st.sign, a0 + 30, a1 - 30, ZS + 14, ZS + 44, bF + 6.3, '#fbf7ee', null, 7);
-      }});
+      }, { keyStart: true, extra: { lvl: 0, b: bF - 6 } });   // (keyed at its stretch's start on its back line: before every run of the panels in front of it that its stretch reaches)
       /* WHAT EACH SELLS (Sir: "lets make the interior of the shops make sense
          now what are they missing?"): each fitted out as its trade -- OBSCURA
          cameras in glass cases and a wall of prints, BRISE hats on stands and
@@ -134310,7 +134313,11 @@ function houseCanopy(fn){
         if(then) then();
         box(fa0, fa1, fb0, fb1, h - 26, h, 'rgba(205,230,240,.45)', 'rgba(175,210,224,.45)', 'rgba(150,190,206,.45)');   // the glass
       });
-      const board = (pa0, pa1, h, then) => fit(pa0, pa1, bF + 8, bF + 22, h, shade(col, 0.55), shade(col, 0.45), then);   // a panel on the mall-side wall
+      /* a panel on the mall-side wall, in runs each keyed at its own stretch (zTop: what it draws over its panel, the rose window's arch): one
+         piece keyed at its middle, the runs of the sign board over its east end sorted after it and laid the sign's foot over its top (W37 sort) */
+      const board = (pa0, pa1, h, then, zTop) => { const top = shade(col, 0.55), side = shade(col, 0.45);
+        runPiece(items, pa0, pa1, bF + 8, bF + 22, zTop || h, (s0, s1) => [wallSolid(s0, s1, bF + 8, bF + 22, h, 'fixture', 0)], () => {
+          box(pa0, pa1, bF + 8, bF + 22, 0, h, top, side, shade(side, 0.85)); if(then) then(); }, { extra: { lvl: 0 } }); };
       const L0 = a0 + 24, L1 = mid - 92, R0 = mid + 92, R1 = a1 - 24;                                      // the two sides of the lane
       /* the till: its clerk stands behind it, facing the room, and the
          counter is painted after them (after), so it is in front */
@@ -134374,7 +134381,7 @@ function houseCanopy(fn){
           for(let k = 0; k < 6; k++){ const t = k/6*Math.PI*2; poly([P(cx, bb + 0.2, cz), P(cx + 26*Math.cos(t), bb + 0.2, cz + 26*Math.sin(t)), P(cx + 26*Math.cos(t + 1.05), bb + 0.2, cz + 26*Math.sin(t + 1.05))], glass[(k + 3) % 6], '#141018', 2); }
           ball(cx, bb + 0.4, cz, 8, '#f3e2a6');
           F(cx - 70, cx + 70, 28, 40, '#141018', null, 0, bb + 0.1);
-        });
+        }, 226);
         board(R0, a1 - 1, 170, () => {                                                                      // the wall of band tees (into the corner: no gap by the side wall)
           const tc = ['#141216', '#2a1f33', '#141216', '#3a1a24', '#141216', '#1d1b22'], art = ['#d8d8e0', '#b07aff', '#e2483d', '#d8d8e0', '#7fe86a', '#d8d8e0'];
           let k = 0;
