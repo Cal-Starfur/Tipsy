@@ -48347,8 +48347,8 @@ walkinLife(BRN_IN.name, { keep: [[1016, 1124, 0, 1410]], looks: [] });
    HOUSE_FAMILY), in the row's third livery
    (pink boards, white trim, a green door and gable). Edge 0 faces away from the camera: its front door is on its north face. The household is the one
    the street deals off the key its door would have ('home 4,4/0 256': householdOf / residentName): the Strands -- Avery, who is building a cypress
-   pirogue in the garage; Jordan, who ties fishing flies; Jamie, who cooks and bottles the house pepper sauce; Quinn, their teenager, on the pinball
-   machine. A parrot, Pico, on his perch in the parlour. No dog.
+   pirogue in the garage; Jordan, who ties fishing flies; Jamie, who cooks and bottles the house pepper sauce; Quinn, their teenager, on the shuffleboard
+   table. A parrot, Pico, on his perch in the parlour. No dog.
    The row's units are 4,3's north row mirrored to the inch (the shotgun stands in the Amaris' Creole cottage's unit: start 2.5, 598 wide), so the frame
    is the Reyeses' (CRC_IN) with the shotgun's front (lab b -120, its door a 195): lab a 44.2..1044.2 x b -1227.7..-143.1 (landmarkLabWorld's house
    branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street). Its way in is the front door, standing open (a hole onto
@@ -48362,7 +48362,7 @@ walkinLife(BRN_IN.name, { keep: [[1016, 1124, 0, 1410]], looks: [] });
    BIGGER INSIDE THAN OUT (W31, H2): to the block's edge, 60 in from its west and south lines, never onto the pavement -- 1300 x 1410 in the world, over
    both Street Garages, the Marigny Creole Cottage's west end and the south row's Oakpark Prairie and its Street Double Garage (ghosted, by whatever names
    their walk-ins give them). Room frame (a east, b south):
-     a 0..460                THE SHOTGUN: b 0..330 the parlour (the pinball machine, Pico's perch, the TV, a wicker settee), b 344..720 the kitchen
+     a 0..460                THE SHOTGUN: b 0..330 the parlour (the table shuffleboard, Pico's perch, the TV, a wicker settee), b 344..720 the kitchen
                              (the cupboard run, the fridge, Jamie's pepper-sauce bench, the table), b 734..1060 the bedroom (an iron bed, Jordan's
                              fly-tying desk, a dresser, a cedar chest), b 1074..1410 Quinn's room (a bed, a floor rocker at the game console, a desk)
      a 490..830, b 400..520  THE HALL of half walls, the house's side door to the garage's
@@ -48387,7 +48387,7 @@ Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Strand House', 'Strand Gar
     .concat(...HOUSE_WALKINS.filter(w => (w.site === '4,4/0' || w.site === '4,4/2') && w.name !== 'Strand House').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
   ban: true, banBy: ['jamie', 'avery', 'jordan'], banSay: { who: 'Jamie', say: "Hot pan, cher! Out the front, go on." } });
 /* ITS PEOPLE: the Strands at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them), each keeping to one building: Jamie at
-   the range, the sauce bench and the table; Jordan at the fly-tying desk, the settee and the bed; Quinn at the pinball machine, the floor rocker and the
+   the range, the sauce bench and the table; Jordan at the fly-tying desk, the settee and the bed; Quinn at the shuffleboard, the floor rocker and the
    desk; Avery in the garage at the pirogue, the bench and the planks */
 const CSG_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(CSG_IN.name, [
@@ -48396,7 +48396,7 @@ walkinStaff(CSG_IN.name, [
     life: 'patrol', route: [[82, 460, Math.PI, 6000], [384, 640, 0, 6000], [82, 600, Math.PI, 4000], [320, 548, Math.PI/2, 4000]] },
   { id: 'jordan', name: 'Jordan', role: 'resident (tying flies)', seed: 2144269661, lookFn: CSG_LOOK(2144269661),
     posts: [[96, 970, Math.PI, 9000, true], [330, 240, 0, 6000, true], [300, 980, -Math.PI/2, 5000, true]] },
-  { id: 'quinn', name: 'Quinn', role: 'resident (playing pinball)', seed: 2811962799, lookFn: CSG_LOOK(2811962799),
+  { id: 'quinn', name: 'Quinn', role: 'resident (playing shuffleboard)', seed: 2811962799, lookFn: CSG_LOOK(2811962799),
     posts: [[136, 68, Math.PI, 9000, true], [124, 1250, Math.PI, 7000, true], [96, 1350, Math.PI, 6000, true]] },
   { id: 'avery', name: 'Avery', role: 'resident (building a pirogue in the garage)', seed: 3776150234, lookFn: CSG_LOOK(3776150234),
     posts: [[1150, 520, 0, 9000, true], [924, 660, Math.PI, 7000, true], [1150, 650, 0, 5000, true]],
@@ -98520,14 +98520,14 @@ function houseCanopy(fn){
      door's lane (the parlour, the kitchen, the bedroom, Quinn's room); the yard open between (a 490..830) and on behind the garage; the garage a
      860..1300 x b 0..900, its roll-up seen whole in its own tall north wall, its west, east and back walls low; the hall of half walls across the yard.
      A bayou fishing family's: cypress boards and a cypress wainscot under haint-blue plaster, the front wall in the outside's pink boards and white trim,
-     a transom over the door; Quinn's pinball machine and Pico the parrot on his perch; a pepper-sauce bench of bottles by the kitchen run; an iron bed and
+     a transom over the door; Quinn's table shuffleboard and Pico the parrot on his perch; a pepper-sauce bench of bottles by the kitchen run; an iron bed and
      Jordan's fly-tying desk; in the garage Avery's cypress pirogue on its sawhorses; in the yard crab traps, a cast net drying, a satsuma tree, the pepper
      bed and a pepper-drying rack. W37 in every piece: back to front, only the faces the eye sees. */
   name:'Strand House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1410,
-  head:'Inside the Strands\' shotgun: a pinball machine and a parrot on his perch, a pepper-sauce bench of bottles, a fly-tying desk; a cypress pirogue on sawhorses in the garage, crab traps and a cast net in the yard',
-  tags:['interior','pocket','house','shotgun','bayou','pinball','parrot','pepper sauce','fly tying','pirogue','boatbuilding','crab traps','cast net','garage'],
-  desc:'The Strands\' Bywater shotgun on Ferris Taylor\'s 4,4, one room wide and the whole lot deep, its rooms one behind another and their doorways in a line from the front door to the back: cypress boards and a cypress wainscot under haint-blue plaster, the front wall in the outside\'s pink boards and white trim, a transom over the door, the tall front window; the parlour: Quinn\'s pinball machine against the wall (a fishing-themed playfield, its backglass lit), Pico the green parrot on his T-perch with his seed cup, a wicker rocker under the window, the TV on a low stand, a cypress coffee table with a tackle catalogue, a wicker settee with a fish-print cushion, a braided rug; the kitchen on green-and-cream checked linoleum: a cream cupboard run with a black range and a pot of peppers on it, a sink, a mint round-shouldered fridge, Jamie\'s pepper-sauce bench -- a row of filled bottles with their red caps, a stoneware crock fermenting, a funnel, a bowl of red and orange peppers, crates of peppers on the shelf under -- a ristra of dried peppers on the wall, a table under a yellow cloth and two chairs; the bedroom: a white iron bed under a blue chenille spread, a dresser and its mirror, a cedar chest, Jordan\'s fly-tying desk (the vise, a magnifier lamp, spools of thread, a jar of feathers, a box of finished flies) under a shelf of fly boxes; Quinn\'s room at the back: a bed under a teal and orange quilt, a gaming floor rocker at the game console and a little TV, a desk and a lava lamp, a pinball poster, a wardrobe -- and across the yard (stacked crab traps, a fish-cleaning table with a redfish on its board and a coiled hose, a cast net drying on its line between two posts, a satsuma tree hung with fruit, a raised bed of pepper plants, a drying rack of peppers in the sun, a cable-spool table with a cooler and two striped folding chairs on oyster shell, a drying line of waders and fishing shirts, a galvanized washtub of herbs, a red wagon of oyster shell, the bins) the garage, Avery\'s boat shop: their car nose in, a cypress pirogue on two sawhorses with a thwart across it, the workbench with a hand plane, a drawknife and clamps, cans of varnish on its shelf, a stack of cypress planks along the back wall, shavings on the floor, two paddles, fishing rods and a mounted redfish on the wall.',
+  head:'Inside the Strands\' shotgun: a table shuffleboard and a parrot on his perch, a pepper-sauce bench of bottles, a fly-tying desk; a cypress pirogue on sawhorses in the garage, crab traps and a cast net in the yard',
+  tags:['interior','pocket','house','shotgun','bayou','shuffleboard','parrot','pepper sauce','fly tying','pirogue','boatbuilding','crab traps','cast net','garage'],
+  desc:'The Strands\' Bywater shotgun on Ferris Taylor\'s 4,4, one room wide and the whole lot deep, its rooms one behind another and their doorways in a line from the front door to the back: cypress boards and a cypress wainscot under haint-blue plaster, the front wall in the outside\'s pink boards and white trim, a transom over the door, the tall front window; the parlour: Quinn\'s TABLE SHUFFLEBOARD against the wall (a cypress cabinet, the waxed maple bed with its 1-2-3 lines and foul line, red and blue pucks, a can of shuffleboard wax), Pico the green parrot on his T-perch with his seed cup, a wicker rocker under the window, the TV on a low stand, a cypress coffee table with a tackle catalogue, a wicker settee with a fish-print cushion, a braided rug; the kitchen on green-and-cream checked linoleum: a cream cupboard run with a black range and a pot of peppers on it, a sink, a mint round-shouldered fridge, Jamie\'s pepper-sauce bench -- a row of filled bottles with their red caps, a stoneware crock fermenting, a funnel, a bowl of red and orange peppers, crates of peppers on the shelf under -- a ristra of dried peppers on the wall, a table under a yellow cloth and two chairs; the bedroom: a white iron bed under a blue chenille spread, a dresser and its mirror, a cedar chest, Jordan\'s fly-tying desk (the vise, a magnifier lamp, spools of thread, a jar of feathers, a box of finished flies) under a shelf of fly boxes; Quinn\'s room at the back: a bed under a teal and orange quilt, a gaming floor rocker at the game console and a little TV, a desk and a lava lamp, a racing poster, a wardrobe -- and across the yard (stacked crab traps, a fish-cleaning table with a redfish on its board and a coiled hose, a cast net drying on its line between two posts, a satsuma tree hung with fruit, a raised bed of pepper plants, a drying rack of peppers in the sun, a cable-spool table with a cooler and two striped folding chairs on oyster shell, a drying line of waders and fishing shirts, a galvanized washtub of herbs, a red wagon of oyster shell, the bins) the garage, Avery\'s boat shop: their car nose in, a cypress pirogue on two sawhorses with a thwart across it, the workbench with a hand plane, a drawknife and clamps, cans of varnish on its shelf, a stack of cypress planks along the back wall, shavings on the floor, two paddles, fishing rods and a mounted redfish on the wall.',
   draw(p){
     const pl = (typeof CSG_PLAN !== 'undefined' && CSG_PLAN) || null;
     if(pl) pl.view();
@@ -98589,22 +98589,20 @@ function houseCanopy(fn){
     ellT(250, 1250, 0.4, 56, 44, '#3a9a9a'); ellT(250, 1250, 0.45, 40, 30, '#ee8a2a'); ellT(250, 1250, 0.5, 22, 16, '#3a9a9a');
 
     /* ======== THE SHOTGUN: THE PARLOUR (b 0..330) ======== */
-    /* ---- THE PINBALL MACHINE against the west wall by the front (a 6..118, b 40..96): its legs, the cabinet and its side art, the coin door on the
-       face the eye sees (east, where Quinn stands), the backbox at the far end and its lit backglass, the playfield under its glass ---- */
-    items.push({ a: 62, b: 68, z: 0, solids: [solid(6, 118, 40, 96, 160, 'pinball')], draw: () => {
-      for(const [a, b] of [[12, 44], [112, 44], [12, 92], [112, 92]]) box(a - 2, a + 2, b - 2, b + 2, 0, 40, '#c8ccd0', steel, steelD);
-      box(6, 118, 40, 96, 40, 78, '#3a5aa8', '#2e4a90', '#22387a');
-      F(14, 110, 46, 72, '#2e4a90', null, 0, 96.1); { const q = []; for(let k = 0; k <= 10; k++){ const t = k/10; q.push(P(20 + 84*t, 96.2, 56 + 10*Math.sin(t*Math.PI*2))); } poly(q, null, '#f2c94a', 2); }
-      poly([P(70, 96.3, 52), P(92, 96.3, 58), P(70, 96.3, 64), P(76, 96.3, 58)], '#ee8a2a');
-      S(118.1, 52, 84, 46, 70, '#22387a', '#c8ccd0', 1); for(const b of [60, 72]) S(118.2, b, b + 6, 60, 66, '#e8c860'); S(118.2, 62, 74, 50, 54, '#d8342a');
-      box(6, 24, 42, 94, 78, 164, '#3a5aa8', '#2e4a90', '#22387a'); S(24.1, 46, 90, 96, 158, '#1a1a2e');
-      S(24.2, 49, 87, 100, 154, '#f6c040'); faceCircle(24.3, 68, 132, 14, '#3a9ad8', null, 0); poly([P(24.4, 54, 112), P(24.4, 84, 112), P(24.4, 76, 122), P(24.4, 60, 122)], '#2a6a3a');
-      poly([P(24.45, 58, 128), P(24.45, 76, 136), P(24.45, 58, 142), P(24.45, 62, 135)], '#d8342a');
-      T(24, 116, 42, 94, 78.1, '#1e3a6a'); T(28, 112, 46, 90, 78.2, '#e8d8a0');
-      for(const [a, b, c] of [[44, 58, '#d8342a'], [44, 78, '#3a9ad8'], [60, 68, '#f2c94a']]){ plateCircle(a, b, 78.3, 6, c, '#fbfaf5', 0.8); }
-      for(const [a, b, c] of [[78, 54, '#ee8a2a'], [80, 84, '#ee8a2a'], [66, 50, '#3a9a4a'], [66, 86, '#3a9a4a']]) T(a - 2, a + 2, b - 2, b + 2, 78.3, c);
-      poly([P(100, 58, 78.4), P(108, 66, 78.4)], null, '#fbfaf5', 2.4); poly([P(100, 78, 78.4), P(108, 70, 78.4)], null, '#fbfaf5', 2.4); ball(90, 64, 79.4, 1.6, '#e8eaee');
-      T(24, 116, 42, 94, 78.6, 'rgba(200,225,235,.28)'); for(const b of [42, 92]) box(24, 116, b, b + 2, 78, 80, '#c8ccd0', steel, steelD);
+    /* ---- THE TABLE SHUFFLEBOARD against the west wall by the front (a 6..118, b 44..92), shot from the east end where Quinn stands: its four legs,
+       the cypress cabinet and its apron, the gutters and the waxed maple bed with the 1-2-3 lines and the foul line at the far (west) end, the far
+       rail, the red and blue pucks and a can of shuffleboard wax on the bed, the near rail last ---- */
+    items.push({ a: 62, b: 92, z: 0, solids: [solid(6, 118, 44, 92, 64, 'shuffleboard')], draw: () => {
+      for(const [a, b] of [[12, 50], [112, 50], [12, 86], [112, 86]]) box(a - 2.4, a + 2.4, b - 2.4, b + 2.4, 0, 46, cypD, cyp, cypD);
+      box(6, 118, 44, 92, 46, 60, cypL, cyp, cypD); F(10, 114, 48, 50, cypD, null, 0, 92.1); S(118.1, 48, 88, 48, 50, cypD);
+      T(6, 118, 50, 86, 60.05, '#3a2e24');
+      T(10, 114, 54, 82, 60.1, '#ecdcae'); for(let b = 57; b < 82; b += 5) T(10, 114, b, b + 0.4, 60.12, '#e0cc98');
+      for(const a of [22, 36, 50]) T(a, a + 0.8, 54, 82, 60.15, '#2a2a2e'); T(80, 81.2, 54, 82, 60.15, '#c4402a');
+      for(const [a, n] of [[16, 3], [29, 2], [43, 1]]) for(let k = 0; k < n; k++) T(a + k*2.4 - n*1.2, a + k*2.4 - n*1.2 + 1.4, 66, 70, 60.16, '#2a2a2e');
+      box(6, 118, 44, 50, 60, 66, cypL, cyp, cypD);
+      for(const [a, b, c] of [[28, 62, '#c4402a'], [40, 76, '#2a5ab0'], [33, 72, '#c4402a'], [100, 60, '#2a5ab0'], [106, 66, '#2a5ab0'], [104, 76, '#c4402a']]){ cyl(a, b, 60.2, 63, 3.6, '#c8ccd0', c); plateCircle(a, b, 63.1, 1.4, '#c8ccd0', null, 0); }
+      cyl(92, 78, 60.2, 68, 3.4, '#e8c860', '#c8ccd0'); F(89, 95, 62, 66, '#2a5a3a', null, 0, 81.5);
+      box(6, 118, 86, 92, 60, 66, cypL, cyp, cypD);
     } });
     /* ---- PICO'S PERCH (a 90, b 220): the weighted base and its tray, the pole, the T-bar, his seed cup at the far end and his water at the near,
        Pico himself (a green parrot with a yellow crown and red on his wing) ---- */
@@ -98987,7 +98985,7 @@ function houseCanopy(fn){
 
     /* ---- THE FAR WALLS: the house's north wall full height from the corner to its east end (the outside's pink boards under a white rail, a tall white
        baseboard; the doorway's casing and its TRANSOM over it, the tall front window at its own place -- lab a 250..294, its sill 13 -- with the porch
-       seen through it, the small gable light over the door -- lab a 218..242 -- a bayou print over the pinball machine); the garage's north wall from
+       seen through it, the small gable light over the door -- lab a 218..242 -- a bayou print over the shuffleboard); the garage's north wall from
        its west wall to the corner (its block face, the big roll-up whole in its opening a 920..1200, a far wall's; two paddles and the rods west of it,
        a mounted redfish east); each in runs keyed at their starts, a plain backing behind each just before its first piece (H8: no hairline), their
        ends seen where they stand over the yard's gap (the house's) and over the east wall (the garage's); the room's west wall the kit's (walkinRoom),
@@ -99008,7 +99006,7 @@ function houseCanopy(fn){
       F(DA0 - 8, DA0, 0, DZ + 34, trim, trimD, 0.8, 0.9); F(DA1, DA1 + 8, 0, DZ + 34, trim, trimD, 0.8, 0.9); F(DA0 - 8, DA1 + 8, DZ + 30, DZ + 36, trim, trimD, 0.8, 0.9);
       F(DA0, DA1, DZ, DZ + 4, trim, trimD, 0.6, 0.9); F(DA0, DA1, DZ + 4, DZ + 30, '#a8d0dc', null, 0, 0.6); F(DA0, DA1, DZ + 4, DZ + 30, 'rgba(190,215,225,.4)', null, 0, 0.7); for(let a = DA0 + 23; a < DA1; a += 23) F(a - 1, a + 1, DZ + 4, DZ + 30, trim, null, 0, 0.8);
       F(226, 257, 214, 246, trim, trimD, 0.8, 0.5); F(231, 252, 218, 242, '#cfe0e8', null, 0, 0.6); F(231, 252, 218, 242, 'rgba(190,215,225,.32)', null, 0, 0.7);
-      /* (over the pinball machine: a print of a pirogue on the bayou at dusk in its frame; east of the window a clock) */
+      /* (over the shuffleboard: a print of a pirogue on the bayou at dusk in its frame; east of the window a clock) */
       F(18, 120, 120, 186, cypD, null, 0, 0.6); F(22, 116, 124, 182, '#f2b860', null, 0, 0.65); F(22, 116, 124, 146, '#5a7a6a', null, 0, 0.7); faceCircle(84, 0.72, 160, 10, '#f8e0a0', null, 0);
       poly([P(36, 0.75, 146), P(40, 0.75, 182), P(44, 0.75, 146)], '#2a3a2a'); poly([P(96, 0.75, 146), P(102, 0.75, 176), P(108, 0.75, 146)], '#2a3a2a');
       poly([P(48, 0.78, 144), P(90, 0.78, 144), P(84, 0.78, 140), P(54, 0.78, 140)], '#2a2a2e'); tube(66, 0.8, 144, 72, 0.8, 162, 0.8, '#2a2a2e');
@@ -99056,7 +99054,7 @@ function houseCanopy(fn){
       S(0.4, KB0, KB1, 150, 154, cypL, cypD, 0.6);
       for(let b = KB0 + 14, k = 0; b < KB1 - 10; b += 26, k++){ const c = [pep, '#e8c860', pepG, pepO][k % 4]; S(0.5, b - 6, b + 6, 154, 172, c, shade(c, .7), 0.6); S(0.55, b - 6, b + 6, 172, 176, '#8a8e94'); }
       { const q = []; for(let i = 0; i <= 10; i++) q.push(P(0.6, 516, 196 - i*7)); poly(q, null, '#8a6a3a', 1); for(let i = 1; i <= 10; i++){ ball(0.8, 512 + (i % 2)*8, 196 - i*7, 3.2, i % 3 ? pep : '#a82a22'); } }
-      /* (a shelf of fly boxes over the fly-tying desk; a mirror's frame is the dresser's own; a pinball poster over Quinn's desk) */
+      /* (a shelf of fly boxes over the fly-tying desk; a mirror's frame is the dresser's own; a racing poster over Quinn's desk) */
       S(0.4, 908, 1022, 130, 134, cypL, cypD, 0.6); for(let b = 912, k = 0; b < 1018; b += 18, k++) S(0.5, b, b + 14, 134, 146, ['#c8ccd0', '#3a5a9a', '#d8342a', '#e8c860', '#3a8a5a', '#c8ccd0'][k % 6], '#5a5e64', 0.6);
       S(0.4, 1300, 1380, 120, 210, '#1a1a2e'); S(0.45, 1304, 1376, 124, 206, '#d84a8a'); faceCircle(0.5, 1340, 176, 16, '#f2d23a', null, 0); S(0.55, 1310, 1370, 132, 144, '#3a9ad8');
     };
