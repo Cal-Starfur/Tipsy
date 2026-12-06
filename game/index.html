@@ -90130,12 +90130,14 @@ function houseCanopy(fn){
       T(SK0, SK1, KB0, KB1 + 2, KZ - 2 + 0.1, '#e4e2dc'); T(SK0 + 6, SK1 - 6, KB0 + 6, KB1 - 5, KZ - 1.8, '#b8bcbe');
     }, { keyStart: true, pad: 3 });
     items.push({ a: 1132, b: KB1 + 3, z: 0, draw: () => { tube(1132, 10, KZ, 1132, 10, KZ + 22, 1.6, nick); tube(1132, 10, KZ + 22, 1132, 24, KZ + 20, 1.4, nick); for(const a of [1122, 1142]){ cyl(a, 10, KZ, KZ + 8, 2.2, nickD); } } });
-    items.push({ a: 1000, b: KB1 + 1, z: 0, draw: () => {
-      cyl(900, 26, KZ, KZ + 16, 7, '#c8b490'); F(893, 907, KZ + 6, KZ + 8, blue, null, 0, 33); for(const da of [-3, 1, 4]) tube(900 + da, 26, KZ + 14, 900 + da*2, 24, KZ + 30, 1, '#7a5a3a');
-      box(940, 994, 14, 42, KZ, KZ + 3, walL, wal, walD); box(948, 986, 18, 38, KZ + 3, KZ + 15, '#d8a868', '#c8985a', '#a87a48'); for(const a of [956, 966, 976]) T(a, a + 1.5, 20, 36, KZ + 15.1, '#a87a48');
-      cyl(1040, 28, KZ, KZ + 6, 15, '#d8cfc0'); plateCircle(1040, 28, KZ + 6.1, 13, '#c8904a', '#a87038', 1); for(let k = 0; k < 4; k++){ const t = k/4*Math.PI; poly([P(1040 - 11*Math.cos(t), 28 - 11*Math.sin(t), KZ + 6.3), P(1040 + 11*Math.cos(t), 28 + 11*Math.sin(t), KZ + 6.3)], null, '#a87038', 1); }
-      cyl(1076, 24, KZ, KZ + 14, 6, honey, honeyL); cyl(1076, 24, KZ + 14, KZ + 17, 6.4, '#d8d0c0'); F(1071, 1081, KZ + 5, KZ + 10, '#f4efe2', null, 0, 30.2);
-      cyl(1188, 26, KZ, KZ + 10, 9, '#8a5a3a'); for(const [a, b] of [[1184, 23], [1191, 23], [1187, 30], [1193, 29]]) ball(a, b, KZ + 12, 3.6, '#c8382e'); } });
+    /* (each on the run its own piece, keyed where it stands just after the last run under it: one piece keyed at a 1000, the runs east of it
+       repainted the counter over the pie, the honey and the apples -- W37 sort) */
+    const onK = (oa, f0, f1, fn) => items.push({ a: oa, b: KB1 + 1, z: lcOnZ(KA0, KA1, 50, f0, f1, oa, true), draw: fn });
+    onK(900, 893, 907, () => { cyl(900, 26, KZ, KZ + 16, 7, '#c8b490'); F(893, 907, KZ + 6, KZ + 8, blue, null, 0, 33); for(const da of [-3, 1, 4]) tube(900 + da, 26, KZ + 14, 900 + da*2, 24, KZ + 30, 1, '#7a5a3a'); });
+    onK(967, 940, 994, () => { box(940, 994, 14, 42, KZ, KZ + 3, walL, wal, walD); box(948, 986, 18, 38, KZ + 3, KZ + 15, '#d8a868', '#c8985a', '#a87a48'); for(const a of [956, 966, 976]) T(a, a + 1.5, 20, 36, KZ + 15.1, '#a87a48'); });
+    onK(1040, 1025, 1055, () => { cyl(1040, 28, KZ, KZ + 6, 15, '#d8cfc0'); plateCircle(1040, 28, KZ + 6.1, 13, '#c8904a', '#a87038', 1); for(let k = 0; k < 4; k++){ const t = k/4*Math.PI; poly([P(1040 - 11*Math.cos(t), 28 - 11*Math.sin(t), KZ + 6.3), P(1040 + 11*Math.cos(t), 28 + 11*Math.sin(t), KZ + 6.3)], null, '#a87038', 1); } });
+    onK(1076, 1069, 1083, () => { cyl(1076, 24, KZ, KZ + 14, 6, honey, honeyL); cyl(1076, 24, KZ + 14, KZ + 17, 6.4, '#d8d0c0'); F(1071, 1081, KZ + 5, KZ + 10, '#f4efe2', null, 0, 30.2); });
+    onK(1188, 1179, 1197, () => { cyl(1188, 26, KZ, KZ + 10, 9, '#8a5a3a'); for(const [a, b] of [[1184, 23], [1191, 23], [1187, 30], [1193, 29]]) ball(a, b, KZ + 12, 3.6, '#c8382e'); });
     /* ---- EAST OF THE DOOR: the dry sink under the east window (a 1416..1500, b 8..46: its cupboard, its well and its zinc lining, the jug and basin in
        it), a little rocker beside it ---- */
     items.push({ a: 1458, b: 27, z: 0, solids: [solid(1416, 1500, 8, 46, 64, 'dry sink')], draw: () => {
