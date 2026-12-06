@@ -2326,6 +2326,7 @@ function hoodLockAllows(x, y){
      it stand past the Flats' line, x 28560, and are played from the Flats */
   if(x > CPL_ANNEX.x0 && x < CPL_ANNEX.x1 && y < CPL_ANNEX.y1) return true;
   if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
+  if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;   // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
   if(x < CPL_ANNEX.run && typeof CPL !== "undefined" && CPL.stage !== 'idle' && FLEET_LOAN === 'dronelift') return true;   // (LETTERS ON THE HILL's flight up from the hangar)
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
   const pk = typeof pocketAt === "function" ? pocketAt(x, y) : null;
@@ -235527,6 +235528,17 @@ function bdNearest(x, y, hint){
   return { s: ss[bi].s, d: Math.sqrt(bd), i: bi };
 }
 function bdShown(){ return BD.stage !== 'idle'; }
+/* the course and a reach round it, open past the zone line while the race is up (hoodLockAllows asks, often: a Set of 250 cells marked once) */
+let _bdOpen = null;
+function bdCourseOpen(x, y){
+  const C = 250;
+  if(!_bdOpen){ _bdOpen = new Set(); const P = bdPlan(), R = 520, n = Math.ceil(R/C);
+    const mark = (px, py) => { const ci = Math.floor(px/C), cj = Math.floor(py/C); for(let a = -n; a <= n; a++) for(let b = -n; b <= n; b++) _bdOpen.add((ci + a) + "," + (cj + b)); };
+    for(const q of P.ss) mark(q.x, q.y);
+    const F = bdFinishPieces(); for(let u = 0; u <= 900; u += 150) mark(F.q.x + F.a.x*u, F.q.y + F.a.y*u);   // (the run-out past the line)
+    mark(DASH.host.x, DASH.host.y); }
+  return _bdOpen.has(Math.floor(x/C) + "," + Math.floor(y/C));
+}
 function bdOwnsTip(){ return BD.stage === 'live' || BD.stage === 'count' || BD.stage === 'finish'; }
 /* OFF A CREST (Sir, 2026-12-05: "Jump the dunes"): a racer on the dunes follows the sand up, but where it falls away faster than he
    would fall he leaves it -- carried up and on at the speed he climbed, down under the jumps' gravity (FH_DIRT.jump.g) -- and lands on
@@ -235618,7 +235630,8 @@ function bdLineupPath(to){
   return [{ x: to.x - ax*220, y: to.y - ay*220 }, { x: to.x - ax*90, y: to.y - ay*90 }, { x: to.x, y: to.y }];
 }
 /* A LINK STRAIGHT TO DASH (Sir, 2026-12-06: "make a link that starts tipsy near his rival so i can playtest the race course"): ?race=boardwalk
-   stands him on the beach a little way east of Dash, facing him, the garage shut -- drive up and he asks. Nothing is saved */
+   stands him on the beach a little way east of Dash, facing him, the garage shut, Dash's district opened for the session -- drive up and he
+   asks. Nothing is saved */
 (function(){
   let q = null; try { q = new URLSearchParams(location.search).get('race'); } catch(e){}
   if(q !== 'boardwalk') return;
@@ -235630,6 +235643,7 @@ function bdLineupPath(to){
       if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
       if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
       const H = DASH.host, x = H.x + 330, y = H.y;
+      HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx);   // (the link opens Dash's district for the session -- not saved)
       if(Math.hypot(s.ow.px - x, s.ow.py - y) > 120) owStandUpAt(s, x, y, Math.PI);
       if(++n < 8){ setTimeout(tick, 500); return; }   // (held a few beats: the boot's own placing lands after the first)
     } catch(e){ setTimeout(tick, 250); }
