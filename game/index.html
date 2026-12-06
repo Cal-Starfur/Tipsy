@@ -66625,6 +66625,7 @@ const LIB = (function(){
   }
   function zFit(t0, t1, fn){ const prev = ZMAP; ZMAP = z => z <= t0 ? z*t1/t0 : z + (t1 - t0); try { return fn(); } finally { ZMAP = prev; } }
   function P(a, b, z){
+    if(RP_MEAS){ const m = RP_MEAS; if(a < m.a0) m.a0 = a; if(a > m.a1) m.a1 = a; if(b < m.b0) m.b0 = b; if(b > m.b1) m.b1 = b; }
     if(ZMAP) z = ZMAP(z);
     if(TURN){ a = TURN.w - a; b = -TURN.d - b; }        // see turned() in the kit
     a += AOFF;
@@ -66674,6 +66675,8 @@ const LIB = (function(){
     GAME_PERSON(ctx.__state.g, (x, y, h) => P(a + x/SC, b + sy*y/SC, z + h/zs), Math.atan2(sy*Math.sin(face), Math.cos(face)), spec);
   }
   let ctx = null;
+  /* (RP_MEAS: while runPiece measures how far a fixture draws past its footprint, every point P is handed, in the caller's frame -- runPieceReach) */
+  let RP_MEAS = null;
   /* the kit reads state.roof and state.props and nothing else of the
      lab's state; in the game both are always on. */
   /* doorT is the Charge depot's roll-up door, 0 shut to 1 fully coiled.
@@ -67178,7 +67181,24 @@ function chairPieces(items, a, b, th, base, back, solids, o){
     items.push({ a: ba + 2, b: bb + 2, z: 0, solids: [], draw: back }); }
   for(const n of (o && o.near) || []) items.push({ a: n.a, b: n.b, z: 0, solids: [], draw: n.draw });
 }
+/* THE CLIP'S REACH (walk-in kit W38; Sir, 2026-12-05, the Hanger's and Bar Nikles' stools, "fix first"): each run draws the whole fixture
+   clipped to a box round its own stretch, and that box reached 30 past the fixture's faces whatever the fixture was -- so a run keyed after a
+   stool, a chair, a cake or a crate in front of the fixture, or beside it on the next one, repainted the fixture's faces over it wherever the
+   30 reached it on screen. Unless the caller says (o.pad along a, o.padB along b), the reach is now what the fixture really draws past its
+   footprint across the run -- its rail, its overhang, its lip -- measured once by drawing it with a ctx that paints nothing (RP_MEAS takes
+   every point), plus 6 for a stroke's width; never more than the 30 it was */
+const RP_NULLCTX = new Proxy({}, { get: (t, k) => k === '__state' ? { g: null, clip: null } : () => {}, set: () => true });
+function runPieceReach(draw, alongB, a0, a1, b0, b1){
+  const m = { a0: 1e9, a1: -1e9, b0: 1e9, b1: -1e9 }, c0 = ctx, s0 = RP_MEAS;
+  RP_MEAS = m; ctx = RP_NULLCTX;
+  try { draw(); } catch(e){ m.a1 = -1e9; } finally { ctx = c0; RP_MEAS = s0; }
+  if(m.a1 < m.a0) return 30;
+  const r = alongB ? Math.max(a0 - m.a0, m.a1 - a1) : Math.max(b0 - m.b0, m.b1 - b1);
+  return Math.min(30, Math.max(2, r + 6));
+}
 function runPiece(items, a0, a1, b0, b1, zTop, solidsFor, draw, o){
+  let reach = null;   // (measured at the first run's draw, shared by its runs)
+  const autoReach = () => reach != null ? reach : (reach = runPieceReach(draw, !!(o && o.alongB), a0, a1, b0, b1));
   /* (o.alongB: a fixture running north-south -- a car on its lift, a counter down a side wall: the runs go along b, each keyed at its own
      stretch's east side, the clip the same hull turned) */
   if(o && o.alongB){
@@ -67192,7 +67212,7 @@ function runPiece(items, a0, a1, b0, b1, zTop, solidsFor, draw, o){
          before it, keyed at its middle: Driftwood Books' cases, 2026-11-18) */
       items.push(Object.assign({ a: a1, b: o.keyStart ? s0 : (s0 + s1)/2, z: 0, fpLab: { a0: a0, a1: a1, b0: s0, b1: s1, z1: zTop }, solids: solidsFor ? solidsFor(s0, s1) : undefined, draw: () => {
         const e0 = k ? s0 - 0.6 : s0 - 60, e1 = k < n - 1 ? s1 + 0.6 : s1 + 60, pts = [];
-        const PAD = o.padB != null ? o.padB : 30;   // (o.padB: how far past its faces its clip reaches, as o.pad along a -- its own name: o.pad was always passed here and never read; the Hanger's bar, 10: at 30 the next run's redraw reached over the stool in front of it)
+        const PAD = o.padB != null ? o.padB : autoReach();   // (o.padB: how far past its faces its clip reaches, as o.pad along a -- its own name: o.pad was always passed here and never read; the Hanger's bar, 10: at 30 the next run's redraw reached over the stool in front of it)
         for(const b of [e0, e1]) for(const a of [a0 - PAD, a1 + PAD]) for(const z of [-2, zTop]) pts.push(P(a, b, z));
         pts.sort((p, q) => p.x - q.x || p.y - q.y);
         const cr = (o, p, q) => (p.x - o.x)*(q.y - o.y) - (p.y - o.y)*(q.x - o.x), lo = [], hi = [];
@@ -67214,7 +67234,7 @@ function runPiece(items, a0, a1, b0, b1, zTop, solidsFor, draw, o){
       const e0 = k ? s0 - 0.6 : s0 - 60, e1 = k < n - 1 ? s1 + 0.6 : s1 + 60, pts = [];
       /* (o.pad: how far past its front and back its clip reaches -- 30 by default, a wall's thickness; a counter with things stood on it
          (the tea house's urns) passes a few, so a run's clip does not reach over the next stretch's top where they stand) */
-      const PAD = o && o.pad != null ? o.pad : 30;
+      const PAD = o && o.pad != null ? o.pad : autoReach();
       for(const a of [e0, e1]) for(const b of [b0 - PAD, b1 + PAD]) for(const z of [-2, zTop]) pts.push(P(a, b, z));
       pts.sort((p, q) => p.x - q.x || p.y - q.y);
       const cr = (o, p, q) => (p.x - o.x)*(q.y - o.y) - (p.y - o.y)*(q.x - o.x), lo = [], hi = [];

@@ -29,14 +29,15 @@ function instrument(html){
   /* the canvas shim's state (its clip: the screen polygon a clipped draw is held to -- a shop window's contents, a runPiece's stretch) */
   body = body.replace('    subs: [], cur: null, stack: []\n  };', '    subs: [], cur: null, stack: []\n  };\n  window.__RVctxS = S;');
   body = body.replace('const LIB = (function(){', 'const LIB = (function(){\nwindow.__RVK_ctx = () => ({ MIRROR, SC, ZSCALE, FLANK_RIGHT, W, SHOP_SLOT }); window.__RVK_shops = () => SHOPS;');
+  /* (none of runPiece's silent measuring pass, RP_MEAS: it paints nothing) */
   /* every point the library draws, in its own frame (before the mirror), with the frame's slide (AOFF, BOFF) on it -- where it is
      drawn: a piece drawn with a shift, as Ferris Taylor Cottage's old fixtures moved into its L, is checked where it stands, not at
      the numbers it was written with: window.__RVP3(a, b, z) */
-  body = body.replace('  function P(a, b, z){\n', '  function P(a, b, z){\n    if(window.__RVP3) window.__RVP3(a + AOFF, b + BOFF, z);\n');
+  body = body.replace('  function P(a, b, z){\n', '  function P(a, b, z){\n    if(window.__RVP3 && (typeof RP_MEAS === "undefined" || !RP_MEAS)) window.__RVP3(a + AOFF, b + BOFF, z);\n');
   for(const n of LIB_PRIMS){
     const re = new RegExp('\\nfunction ' + n + '\\(');
     if(!re.test(body)) continue;
-    body = body.replace(re, `\nfunction ${n}(...__a){ const __h = window.__RVK; if(__h) __h('${n}', __a, 0); try { return ${n}__rv.apply(this, __a); } finally { if(__h) __h('${n}', __a, 1); } }\nfunction ${n}__rv(`);
+    body = body.replace(re, `\nfunction ${n}(...__a){ const __h = (typeof RP_MEAS === 'undefined' || !RP_MEAS) ? window.__RVK : null; if(__h) __h('${n}', __a, 0); try { return ${n}__rv.apply(this, __a); } finally { if(__h) __h('${n}', __a, 1); } }\nfunction ${n}__rv(`);
   }
   return head + body;
 }
