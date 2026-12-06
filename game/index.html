@@ -84598,7 +84598,9 @@ function houseCanopy(fn){
       box(BA0 + 2, BA1 - 2, BB0 + 50, BB1 - 2, 26, 29, '#f8f6f0', '#ecebe4', '#d6d4cc');
       box(BA0 + 2, BA1 - 2, BB1 - 70, BB1 - 30, 29, 31, mustard, mustard, mustD);
       F(BA0 + 2, BA1 - 2, 14, 28, '#e4e0d6', null, 0, BB1 - 1.8);
-    }, { alongB: true, pad: 3 });
+    }, { alongB: true, pad: 3, run: 110, extra: { a: 1068 } });
+    /* (two runs, keyed at a 1068: keyed at its east side, a 1130, its last run (its clip 60 past its foot) sorted after the cactus south of its foot and
+       laid the bed's end over the pot; any lower and its head's run sorts before the slatted screen behind it -- W37 sort) */
     const night = (a) => () => { box(a - 15, a + 15, 344, 374, 0, 34, walL, wal, walD); F(a - 12, a + 12, 14, 18, brass, null, 0, 374.2); cyl(a, 359, 34, 38, 5, brass); tube(a, 359, 38, a, 359, 46, 0.8, brass); ball(a, 359, 54, 9, '#f6eecc'); };
     items.push({ a: 915, b: 359, z: 0, solids: [solid(900, 930, 344, 374, 64, 'nightstand')], draw: night(915) });
     items.push({ a: 1155, b: 359, z: 0, solids: [solid(1140, 1170, 344, 374, 64, 'nightstand')], draw: night(1155) });
@@ -84635,7 +84637,9 @@ function houseCanopy(fn){
       for(let a = BCA0 + 4, k = 0; a < BCA0 + 90; a += 8, k++){ const col = ['#f4f1ea', '#3a3a4a', '#d9a23a'][k % 3]; box(a, a + 6, BCB0 + 6, BCB1 - 6, 40, 58, shade(col, 1.06), col, shade(col, .8)); }
       box(BCA0 + 4, BCA0 + 4 + 8*11, BCB0 + 6, BCB1 - 6, 58, 62, walL, wal, walD);
     }, { pad: 3 });
-    items.push({ a: 900, b: BCB1 + 1, z: 0, draw: () => { cyl(880, 660, 40, 66, 9, '#e0782a'); plateCircle(880, 660, 66, 6, '#b85e1e', null, 0);   // (a ceramic vase and a wire sculpture on its low end)
+    /* (what stands on its low end keyed after the LAST run under it, lcOnZ -- the sculpture stands on the east run, keyed before it the run's top was
+       laid over the vase: W37 sort) */
+    items.push({ a: 900, b: BCB1 + 1, z: lcOnZ(BCA0, BCA1, 50, 871, 925, 900), draw: () => { cyl(880, 660, 40, 66, 9, '#e0782a'); plateCircle(880, 660, 66, 6, '#b85e1e', null, 0);   // (a ceramic vase and a wire sculpture on its low end)
       for(let k = 0; k < 6; k++){ const t = k/6*Math.PI*2; tube(915, 660, 40, 915 + 10*Math.cos(t), 660 + 6*Math.sin(t), 58 + (k % 2)*6, 0.5, ink); } } });
     items.push({ a: 1150, b: 680, z: 0, solids: [solid(1132, 1168, 662, 698, 120, 'plant')], draw: () => {
       cyl(1150, 680, 0, 28, 16, '#f4f1ea'); plateCircle(1150, 680, 28, 15, '#4a3a2a', null, 0);
@@ -84768,7 +84772,7 @@ function houseCanopy(fn){
     items.push({ a: 150, b: 40, z: 0, solids: [solid(141, 159, 31, 49, 20, 'cactus')], draw: barrel(150, 40, 8) });
     items.push({ a: 260, b: 380, z: 0, solids: [solid(250, 270, 370, 390, 20, 'cactus')], draw: barrel(260, 380, 9) });
     /* (the fan palm by the carport's back wall: its trunk, its fronds -- open sky over it) */
-    items.push({ a: 60, b: 420, z: 0, solids: [solid(50, 70, 410, 430, 240, 'palm')], draw: () => {
+    items.push({ a: 60, b: 405, z: 0, solids: [solid(50, 70, 410, 430, 240, 'palm')], draw: () => {   // (keyed at its trunk's north side: at its middle it sorted after the carport's back wall in front of it and laid its trunk over the wall -- W37 sort)
       for(let z = 0; z < 220; z += 12) cyl(60 + z*0.04, 420, z, z + 12, 7 - z*0.01, z % 24 ? '#8a7258' : '#7a6248');
       const ta = 69, tz = 222; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2, la = ta + 44*Math.cos(t), lb = 420 + 26*Math.sin(t), lz = tz - 10 + 14*Math.sin(t*2);
         poly([P(ta, 420, tz), P(la - 8*Math.sin(t), lb + 5*Math.cos(t), lz), P(la + 8*Math.sin(t), lb - 5*Math.cos(t), lz)], k % 2 ? '#5a8a4a' : '#6a9a52', '#4a7a3e', 0.6); }
