@@ -93481,12 +93481,13 @@ function houseCanopy(fn){
         for(const a of [a0 + 6 + (a1 - a0 - 12)/4, a1 - 6 - (a1 - a0 - 12)/4]) poly([P(a, 38.55, 70), P(a + 8, 38.55, 82), P(a, 38.55, 90), P(a - 8, 38.55, 82), P(a, 38.55, 70)], null, '#3a2a1a', 0.8);
         box(a0 - 2, a1 + 2, 4, 40, 96, 100, oakL, oak, oakD);
       }, { keyStart: true, pad: 3 });
-    items.push({ a: 1178, b: 42, z: 100, draw: () => {
-      cyl(1130, 22, 100, 126, 9, '#5a7a4a'); ball(1130, 22, 126, 8, '#5a7a4a'); cyl(1130, 22, 130, 136, 4, '#4a6a3a');
-      cyl(1160, 22, 100, 112, 7, '#b86a3a'); plateCircle(1160, 22, 112, 7, '#c87a4a', '#8a4a2a', 0.6); } });
-    items.push({ a: 1420, b: 42, z: 100, draw: () => {
-      cyl(1370, 22, 100, 122, 8, '#3a5a7a'); plateCircle(1370, 22, 122, 6, '#4a6a8a', null, 0);
-      box(1394, 1412, 14, 30, 100, 124, oak, oak, oakD); F(1397, 1409, 104, 120, '#e8dcc0', null, 0, 30.2); } });
+    /* (the pottery on the bookcases, each its own piece keyed where it stands, just after the last run under it: one piece keyed at the case's east
+       end sorted after the mantel's first run and painted the green pot over the mantel's west end, in front of it -- W37 sort) */
+    const onBk = (c0, c1, oa, f0, f1, fn) => items.push({ a: oa, b: 42, z: lcOnZ(c0, c1, 50, f0, f1, oa, true), draw: fn });
+    onBk(1100, 1178, 1130, 1121, 1139, () => { cyl(1130, 22, 100, 126, 9, '#5a7a4a'); ball(1130, 22, 126, 8, '#5a7a4a'); cyl(1130, 22, 130, 136, 4, '#4a6a3a'); });
+    onBk(1100, 1178, 1160, 1153, 1167, () => { cyl(1160, 22, 100, 112, 7, '#b86a3a'); plateCircle(1160, 22, 112, 7, '#c87a4a', '#8a4a2a', 0.6); });
+    onBk(1342, 1420, 1370, 1362, 1378, () => { cyl(1370, 22, 100, 122, 8, '#3a5a7a'); plateCircle(1370, 22, 122, 6, '#4a6a8a', null, 0); });
+    onBk(1342, 1420, 1403, 1394, 1412, () => { box(1394, 1412, 14, 30, 100, 124, oak, oak, oakD); F(1397, 1409, 104, 120, '#e8dcc0', null, 0, 30.2); });
     runPiece(items, 1180, 1340, 248, 300, 92, (s0, s1) => [solid(s0, s1, 248, 300, 46, 'settle')], () => {
       box(1180, 1192, 248, 300, 0, 64, oakL, oak, oakD); for(let b = 256; b < 292; b += 8) S(1192.2, b, b + 3, 32, 60, oakD);
       box(1192, 1328, 250, 288, 0, 30, oakL, oak, oakD);
@@ -93527,7 +93528,9 @@ function houseCanopy(fn){
     for(const PB of [360, 870]) for(const [a0, a1] of [[HW, 892], [1000, W]])
       runPiece(items, a0, a1, PB, PB + 14, LH, (s0, s1) => [solid(s0, s1, PB, PB + 14, LH, 'half wall')], () => {
         box(a0, a1, PB, PB + 14, 0, LH - 6, oakL, oak, oakD); for(let a = a0 + 12; a < a1 - 4; a += 24) F(a, a + 3, 0, LH - 6, shade(oak, 1.12), null, 0, PB + 14.2);
-        box(a0 - 1, a1 + 1, PB - 1, PB + 15, LH - 6, LH, oakL, oakL, oakD); }, { keyStart: true, pad: 2 });
+        box(a0 - 1, a1 + 1, PB - 1, PB + 15, LH - 6, LH, oakL, oakL, oakD); }, { keyStart: true, pad: 2, extra: { z: 5 } });
+    /* (z 5: each run a hair after its start -- still before whoever stands south of it, b PB + 14 and their own reach on -- so the first one sorts after
+       the hall's half wall run it butts against at a HW, whose clip reached its end and laid the hall wall's face over it: W37 sort) */
 
     /* ---- SAGE'S MUSIC ROOM (a 630..892, b 374..870): the barrister bookcases on the house's west wall (runs along b: three stacked sections, glass
        fronts that lift, their spines behind); the pedal harp (its base and pedals, its soundbox leaning back to the stool, the strings, the
@@ -93744,7 +93747,7 @@ function houseCanopy(fn){
       box(1090, 1484, 1322, 1366, 0, 36, oakL, oak, oakD); for(let a = 1100; a < 1478; a += 66) F(a, a + 58, 6, 30, shade(oak, 1.08), oakD, 0.8, 1366.2);
       for(let a = 1094; a < 1480; a += 98) box(a, a + 94, 1324, 1364, 36, 44, '#6a7a4a', '#5a6a3a', '#4a5a2e');
       for(const a of [1120, 1260, 1420]) box(a, a + 36, 1326, 1336, 44, 70, '#c8a060', '#b8904e', '#987a3e');
-    }, { pad: 3 });
+    }, { pad: 3, keyStart: true });   // (keyed at its runs' starts: at their middles a run sorted after the front wall's window in front of it and laid the seat over its cill -- W37 sort)
     items.push({ a: 1500, b: 930, z: 0, solids: [solid(1484, 1516, 914, 946, 120, 'aspidistra')], draw: () => {
       cyl(1500, 930, 0, 6, 14, oakD); cyl(1500, 930, 6, 56, 6, oak); cyl(1500, 930, 56, 60, 16, oak); plateCircle(1500, 930, 60, 16, oakL, oakD, 0.8);
       cyl(1500, 930, 60, 80, 13, '#5a7a4a'); plateCircle(1500, 930, 80, 13, '#4a6a3a', null, 0);
