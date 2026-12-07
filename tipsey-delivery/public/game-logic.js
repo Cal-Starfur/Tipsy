@@ -7776,6 +7776,53 @@ function owContact(scene, ow, D, dYaw, key, type, hx, hy){
    shore surface" rule would trap the robot at that junction, where
    classifyShore correctly returns null because he is on tarmac. The
    confinement is the PIER's, so it starts at the pier's own mouth. */
+/* THE PIER'S RAIL GIVES (Sir, 2026-12-06: "if i hit the rail on the pier i want it to brak and tipsy goes into the water if his trajectory
+   is aimed into it but if he just hits it it breaks"): a span of the straight run's rail (post to post, as it is drawn: pierRailSpans) breaks
+   when he drives into it at `breakV` or more; aimed into it -- `throughV` into it and at `throughAng` or more off the rail -- he carries on
+   through and over the edge into the sea (owSplashStart, from the deck's height); less, it breaks and he is stopped against what is left.
+   Through a span already broken he goes over aimed at it at any speed past a splash's; slower or along it, the deck's edge holds him. The planks fly (live
+   debris). The pier's crew puts a span back once he is well away (`heal`) or a race starts. The round deck's rim stays solid. */
+const PIER_RAIL = { breakV: 0.1, throughV: 0.18, throughAng: 0.6, heal: 4200, fallMs: 620 };   // (he falls to the water at the piles' foot, RH_D.pylonDepth down -- Sir, 2026-12-07: "the water line is around the pylons not right at the deck level")
+const PIER_BREAK = { broken: new Map(), debris: [], lastT: 0 };
+/* the straight run's rail spans, both sides, exactly as the draw lays them (the run, then the throat out to the boardwalk) */
+function pierRailSpans(sh){
+  if(sh._railSpans) return sh._railSpans;
+  const pf = pierFurnitureOf(sh), meetX = pf.meetX, half = sh.PIER_W/2, xT = sh.pierX1 - WG_COAST.FLARE_LEN*BLOCK, span = RH_D.railPost, out = [];
+  for(const sd of [-1, 1]){
+    const y = sh.pierY + sd*half, e = { x: sh.pierX1, y: sh.pierY + sd*pierHalfAt(sh, sh.pierX1) };
+    const L1 = xT - meetX, L2 = Math.hypot(e.x - xT, e.y - y), L = L1 + L2;
+    const at = d => d <= L1 ? { x: meetX + d, y } : { x: xT + (e.x - xT)*(d - L1)/L2, y: y + (e.y - y)*(d - L1)/L2 };
+    const n = Math.max(1, Math.ceil(L/span));
+    for(let k = 0; k < n; k++){
+      const d0 = L*k/n, d1 = L*(k + 1)/n, a = at(d0), b = at(d1);
+      out.push({ sd, k, key: sd + "|" + k, a, b, pts: d0 < L1 && d1 > L1 ? [a, { x: xT, y }, b] : [a, b], run: d1 <= L1 + 0.5, x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x) });
+    } }
+  return (sh._railSpans = out);
+}
+function pierRailBreak(scene, sp, ow, vIn){
+  const now = scene.time ? scene.time.now : 0;
+  PIER_BREAK.broken.set(sp.key, { t: now, x: (sp.a.x + sp.b.x)/2, y: sp.a.y });
+  const mx = (sp.a.x + sp.b.x)/2, dir = Math.cos(ow.yaw)*(Math.sign(ow.vel) || 1);
+  for(let i = 0; i < 9; i++){ const u = (i + 0.5)/9;
+    PIER_BREAK.debris.push({ x: sp.a.x + (sp.b.x - sp.a.x)*u, y: sp.a.y + sp.sd*4, z: RH_D.railH*(0.2 + 0.7*Math.random()),
+      vx: dir*0.12*Math.random() + (Math.random() - 0.5)*0.12, vy: sp.sd*(0.12 + 0.35*vIn + Math.random()*0.15), vz: 0.18 + Math.random()*0.22,
+      a: Math.random()*6.3, va: (Math.random() - 0.5)*0.03, L: 22 + Math.random()*30, c: i % 3 ? RH.rail : RH.railDk, life: 1 }); }
+  if(typeof sfxThump === "function") sfxThump(Math.min(0.8, 0.35 + vIn));
+  owDbgHit(scene, 'pier-rail', null, null, mx, sp.a.y);
+}
+/* over the edge from the deck: the sea past it, not the pier he stands on, is what he falls to */
+function pierFallOff(scene, ow, hx, hy){
+  const grid = scene.route && scene.route.grid;
+  owSplashStart(scene, ow, hx, hy, Math.max(Math.abs(ow.vel), OW_SPLASH.minV), { water: (x, y) => oceanWaterAt(grid, x, y), fallZ: RH_D.pylonDepth, fallMs: PIER_RAIL.fallMs, wz: -RH_D.pylonDepth, under: (x, y) => seaPast(grid, x, y) });
+}
+/* the crew's repairs and the planks' flight: once a frame, from the pier's queue */
+function pierBreakStep(scene){
+  const now = scene.time ? scene.time.now : 0, dt = Math.min(50, Math.max(0, now - (PIER_BREAK.lastT || now))); PIER_BREAK.lastT = now;
+  if(PIER_BREAK.broken.size){ for(const [k, b] of PIER_BREAK.broken) if(now - b.t > 3000 && Math.hypot(scene.botX - b.x, scene.botY - b.y) > PIER_RAIL.heal) PIER_BREAK.broken.delete(k); }
+  if(PIER_BREAK.debris.length){
+    for(const d of PIER_BREAK.debris){ d.x += d.vx*dt; d.y += d.vy*dt; d.z += d.vz*dt; d.vz -= 0.0011*dt; d.a += d.va*dt; if(d.z < -RH_D.pylonDepth) d.life -= dt/150; }   // (the planks go in at the piles' foot)
+    PIER_BREAK.debris = PIER_BREAK.debris.filter(d => d.life > 0); }
+}
 function owShoreCollide(scene, ow, D, dYaw){
   const sh = scene.route && scene.route.grid && scene.route.grid.shore;
   if(!sh || !sh.ring) return false;
@@ -7878,6 +7925,16 @@ function owShoreCollide(scene, ow, D, dYaw){
                       ? Math.abs(ow.py - runY) : Infinity;
       const rimCost = Math.abs(dd - R);
       if(runCost <= rimCost){
+        /* THE RAIL GIVES (PIER_RAIL): the span he meets, on the straight run */
+        const sp = pierRailSpans(sh).find(q => q.sd === sgn && q.run && ow.px >= q.x0 && ow.px <= q.x1);
+        const dir = Math.sign(ow.vel) || 1, hx = Math.cos(ow.yaw)*dir, hy = Math.sin(ow.yaw)*dir, into = hy*sgn, vIn = Math.max(0, into)*Math.abs(ow.vel);
+        if(sp && scene.state === 'play' && !ow.splash){
+          const gone = PIER_BREAK.broken.has(sp.key), grid = scene.route.grid, sea = oceanWaterAt(grid, ow.px + hx*90, ow.py + hy*90);   // (over the sand at the pier's foot there is no sea to fall to: the deck's edge holds him)
+          if(!gone && vIn >= PIER_RAIL.breakV) pierRailBreak(scene, sp, ow, vIn);
+          if(sea && into >= PIER_RAIL.throughAng && vIn >= (gone ? OW_SPLASH.minV : PIER_RAIL.throughV)){ pierFallOff(scene, ow, hx, hy); return true; }   // (aimed at it, gap or rail: a scrape along a gap keeps him on)
+          if(!gone && vIn >= PIER_RAIL.breakV){ ow.py = runY; ow.vel *= 0.45; owLeanKick(scene, ow, -sgn*0.08); hit = true; return hit; }   // (it gave: stopped against what is left, not thrown)
+          if(gone){ ow.py = runY; ow.vel *= 0.6; return true; }                                                                            // (the deck's edge, slow at a gap)
+        }
         ow.py = runY;
         respond(0, -sgn);
       } else {
@@ -9777,8 +9834,8 @@ function owSplashCheck(scene, ow, D){
   owSplashStart(scene, ow, hx, hy, sp);
   return true;
 }
-function owSplashStart(scene, ow, hx, hy, sp){
-  const ds = scene.route && scene.route.dateStr, harborWaterAt = owWaterFn(scene, ow);
+function owSplashStart(scene, ow, hx, hy, sp, opt){
+  const ds = scene.route && scene.route.dateStr, harborWaterAt = (opt && opt.water) || owWaterFn(scene, ow);   // (opt: off the pier's deck -- its water, its drop: pierFallOff)
   /* how far he goes: until his whole body is over open water (or the
      first water, if a hull stands close past the edge) */
   const at = (d) => harborWaterAt(ow.px + hx*d, ow.py + hy*d, ds);
@@ -9793,11 +9850,11 @@ function owSplashStart(scene, ow, hx, hy, sp){
   for(let i = 0; i < OW_SPLASH.rays; i++){
     const a = i / OW_SPLASH.rays * Math.PI*2, c = Math.cos(a), sn = Math.sin(a);
     let r = 10;
-    while(r < 340 && harborWaterAt(ix + c*r, iy + sn*r, ds)) r += 8;
+    while(r < 340 && (opt && opt.under ? opt.under : harborWaterAt)(ix + c*r, iy + sn*r, ds)) r += 8;   // (opt.under: the water runs on under a deck over it)
     reach.push(r - 8);
   }
   ow.splash = { t: 0, x0: ow.px, y0: ow.py, hx, hy, fall, v01: Math.min(1, sp / OW_D.vMax),
-                ix, iy, reach, hide: false, drops: [] };
+                ix, iy, reach, hide: false, drops: [], fallZ: opt && opt.fallZ, fallMs: opt && opt.fallMs, wz: (opt && opt.wz) || 0 };
   ow.splashZ = 0;
   scene.tipCause = "splash";
   scene.spilled = true;            // the cargo goes down with him
@@ -9809,9 +9866,9 @@ function owSplashTick(scene, ow, dt){
   const P = OW_SPLASH;
   S.t += dt;
   if(!S.hide && !S.haul){
-    const u = Math.min(1, S.t / P.fallMs), e = 1 - (1 - u)*(1 - u);   // eases out over the edge
+    const u = Math.min(1, S.t / (S.fallMs || P.fallMs)), e = 1 - (1 - u)*(1 - u);   // eases out over the edge
     ow.px = S.x0 + S.hx*S.fall*e; ow.py = S.y0 + S.hy*S.fall*e;
-    ow.splashZ = 7*Math.sin(Math.PI*u)*(1 - u) - P.fallZ*u*u;
+    ow.splashZ = 7*Math.sin(Math.PI*u)*(1 - u) - (S.fallZ || P.fallZ)*u*u;
     scene.pitch = -0.55*u;                                            // nose first
     if(u >= 1){
       S.hide = true;
@@ -194510,25 +194567,25 @@ class WorldScene extends Phaser.Scene {
           /* THE THROAT (Sir, 2026-12-05: "the railing at the mouth of the pier needs to follow the mouth opening"): each rail runs
              the run and then turns out along the throat's side to the boardwalk (pierHalfAt), one path round its corner -- the chunk
              holding the corner carries it as its middle point (a corner is one piece) */
-          const xT = A.pierX1 - WG_COAST.FLARE_LEN*BLOCK;
-          for(const s of [-1, 1]){
-            const y = A.pierY + s*A.pierHalf;
-            const span = RH_D.railPost;
-            const path = [{ x: meetX, y }, { x: xT, y }, { x: A.pierX1, y: A.pierY + s*pierHalfAt(_sh, A.pierX1) }];
-            const L1 = xT - meetX, L2 = Math.hypot(path[2].x - xT, path[2].y - y), L = L1 + L2;
-            const at = d => d <= L1 ? { x: meetX + d, y } : { x: xT + (path[2].x - xT)*(d - L1)/L2, y: y + (path[2].y - y)*(d - L1)/L2 };
-            const n = Math.max(1, Math.ceil(L / span));
-            for(let k = 0; k < n; k++){
-              const d0 = L*k/n, d1 = L*(k + 1)/n, a = at(d0), b = at(d1);
-              const pts = d0 < L1 && d1 > L1 ? [a, { x: xT, y }, b] : [a, b];
-              /* (Sir, 2026-12-06: "the far railing drawing over the lights"): keyed at its midpoint a span sorted after a lamp standing
-                 in front of its west half. The far rail goes behind all on the deck before it -- keyed at its far end, the least a + b
-                 it reaches; the near rail in front of all on the deck behind it -- keyed at its near end, the most */
-              const ends = pts.map(q => q.x + q.y), key = s < 0 ? Math.min(...ends) - 1 : Math.max(...ends) + 1;
-              Q(key, (g) => this.bcDraw(g, "pier|rail|" + Math.round(a.x) + "," + Math.round(a.y), a.x, a.y, gg =>
-                drawRailPath(this, gg, Wr, pts, {})));
-            }
+          pierBreakStep(this);
+          for(const sp of pierRailSpans(_sh)){
+            const pts = sp.pts, a = sp.a, s = sp.sd;
+            /* (Sir, 2026-12-06: "the far railing drawing over the lights"): keyed at its midpoint a span sorted after a lamp standing
+               in front of its west half. The far rail goes behind all on the deck before it -- keyed at its far end, the least a + b
+               it reaches; the near rail in front of all on the deck behind it -- keyed at its near end, the most */
+            const ends = pts.map(q => q.x + q.y), key = s < 0 ? Math.min(...ends) - 1 : Math.max(...ends) + 1;
+            if(PIER_BREAK.broken.has(sp.key)){   // (broken: a stub of rail left on each post, the middle gone -- PIER_RAIL)
+              const b = sp.b, L = (u, v) => ({ x: a.x + (b.x - a.x)*u, y: a.y + (b.y - a.y)*u + v });
+              Q(key, (g) => this.bcDraw(g, "pier|railx|" + Math.round(a.x) + "," + Math.round(a.y), a.x, a.y, gg => {
+                drawRailPath(this, gg, Wr, [a, L(0.17, 0)], {}); drawRailPath(this, gg, Wr, [L(0.83, 0), b], {}); }));
+              continue; }
+            Q(key, (g) => this.bcDraw(g, "pier|rail|" + Math.round(a.x) + "," + Math.round(a.y), a.x, a.y, gg =>
+              drawRailPath(this, gg, Wr, pts, {})));
           }
+          /* the planks flying off a broken span, live (they move) */
+          for(const d of PIER_BREAK.debris){ if(d.z < -RH_D.pylonDepth - 10) continue;
+            Q(d.x + d.y + 1, (g) => { const c = Math.cos(d.a)*d.L/2, sn = Math.sin(d.a)*d.L/2, w = 4;
+              this.quadOn(g, [this.W(d.x - c, d.y - w, d.z - sn), this.W(d.x + c, d.y - w, d.z + sn), this.W(d.x + c, d.y + w, d.z + sn), this.W(d.x - c, d.y + w, d.z - sn)], d.c, Math.min(1, d.life)); }); }
           if(R > 0) Q(A.cx + A.cy + 1, (g) => this.bcDraw(g, "pier|arc", A.cx, A.cy, gg => deckRailArc(this, gg, Wr, A, {})));
 
           /* STATIONS COME FROM pierFurnitureOf, not from a second copy of
@@ -216640,13 +216697,14 @@ class WorldScene extends Phaser.Scene {
   }
   /* the splash itself, live (it moves every frame), into the g it is handed */
   drawSplash(g, S){
-    const P = OW_SPLASH, tau = S.t - P.fallMs;
+    const P = OW_SPLASH, tau = S.t - (S.fallMs || P.fallMs);
+    const W = (x, y, z) => this.W(x, y, z + (S.wz || 0));   // (S.wz: the water's own level when it is not the ground's -- off the pier, at the piles' foot: pierFallOff)
     if(tau < 0) return;
     const K = this.K, cx = S.ix, cy = S.iy;
     const N = OW_SPLASH.rays, RE = S.reach;
     /* a ring on the water, held inside the reach (foam laps up to a dock's edge) */
     /* (pad keeps a flat patch off a dock's near face, which hangs 16 below the deck) */
-    const ring = (r, z, pad) => { const pts = []; for(let i = 0; i < N; i++){ const a = i/N*Math.PI*2, ri = Math.max(0, Math.min(r, RE[i] - (pad || 0))); pts.push(this.W(cx + Math.cos(a)*ri, cy + Math.sin(a)*ri, z)); } return pts; };
+    const ring = (r, z, pad) => { const pts = []; for(let i = 0; i < N; i++){ const a = i/N*Math.PI*2, ri = Math.max(0, Math.min(r, RE[i] - (pad || 0))); pts.push(W(cx + Math.cos(a)*ri, cy + Math.sin(a)*ri, z)); } return pts; };
     const fill = (pts, col, a) => { if(a > 0.01 && this.ptsOnScreen(pts)){ g.fillStyle(col, a); g.fillPoints(pts, true); } };
     /* the hole he made: a dark churn closing, then foam spreading and thinning */
     { const k = Math.min(1, tau / 900);
@@ -216670,20 +216728,20 @@ class WorldScene extends Phaser.Scene {
       const rb = 34 + 30*f, rt = rb*1.5 + 10*f, N = 14, a = f < 0.75 ? 0.9 : 0.9*(1 - f)/0.25;
       const sheet = (i) => {
         const a0 = i/N*Math.PI*2, a1 = (i + 1)/N*Math.PI*2, h = H*(0.72 + 0.28*Math.abs(Math.sin(i*2.3)));
-        const pts = [this.W(cx + Math.cos(a0)*rb, cy + Math.sin(a0)*rb, 0), this.W(cx + Math.cos(a1)*rb, cy + Math.sin(a1)*rb, 0),
-                     this.W(cx + Math.cos(a1)*rt, cy + Math.sin(a1)*rt, h), this.W(cx + Math.cos(a0)*rt, cy + Math.sin(a0)*rt, h)];
+        const pts = [W(cx + Math.cos(a0)*rb, cy + Math.sin(a0)*rb, 0), W(cx + Math.cos(a1)*rb, cy + Math.sin(a1)*rb, 0),
+                     W(cx + Math.cos(a1)*rt, cy + Math.sin(a1)*rt, h), W(cx + Math.cos(a0)*rt, cy + Math.sin(a0)*rt, h)];
         const am = (a0 + a1)/2, near = Math.cos(am) + Math.sin(am) > 0;
         fill(pts, near ? 0xeef8fb : 0xc9e6f0, a);
       };
       for(let i = 0; i < N; i++){ const am = (i + 0.5)/N*Math.PI*2; if(Math.cos(am) + Math.sin(am) <= 0) sheet(i); }
-      { const ph = H*1.25*Math.max(0, 1 - Math.abs(f - 0.4)/0.6), b0 = this.W(cx, cy, 0), top = this.W(cx, cy, ph), w = 20*K;
+      { const ph = H*1.25*Math.max(0, 1 - Math.abs(f - 0.4)/0.6), b0 = W(cx, cy, 0), top = W(cx, cy, ph), w = 20*K;
         if(ph > 2) fill([{ x: b0.x - w, y: b0.y }, { x: top.x - w*0.45, y: top.y }, { x: top.x + w*0.45, y: top.y }, { x: b0.x + w, y: b0.y }], 0xffffff, a);
         if(ph > 2) fill(ring(20, ph), 0xffffff, a); }
       for(let i = 0; i < N; i++){ const am = (i + 0.5)/N*Math.PI*2; if(Math.cos(am) + Math.sin(am) > 0) sheet(i); }
     }
     /* droplets in the air */
     for(const d of S.drops){
-      const p = this.W(d.x, d.y, d.z), r = d.s*K*0.5;
+      const p = W(d.x, d.y, d.z), r = d.s*K*0.5;
       if(p.x < -20 || p.y < -20 || p.x > this.vpW() + 20 || p.y > this.vpH() + 20) continue;
       g.fillStyle(d.c, 0.95);
       g.fillPoints([{ x: p.x, y: p.y - r*1.3 }, { x: p.x + r, y: p.y }, { x: p.x, y: p.y + r }, { x: p.x - r, y: p.y }], true);
@@ -216692,7 +216750,7 @@ class WorldScene extends Phaser.Scene {
     for(let k = 0; k < 7; k++){
       const born = 500 + k*260, life = 420, tk = tau - born;
       if(tk < 0 || tk > life) continue;
-      const a = k*2.4, rr = 8 + (k*13) % 22, p = this.W(cx + Math.cos(a)*rr, cy + Math.sin(a)*rr, 1);
+      const a = k*2.4, rr = 8 + (k*13) % 22, p = W(cx + Math.cos(a)*rr, cy + Math.sin(a)*rr, 1);
       const r = (3 + (k % 3)*2) * K * (0.6 + 0.6*tk/life);
       g.lineStyle(Math.max(1, 1.5*K), 0xffffff, 0.85*(1 - tk/life));
       g.strokeCircle(p.x, p.y, r);
@@ -235669,6 +235727,7 @@ function bdStart(scene, drive){
   if(BD.talk){ BD.talk = false; hospSayCard(null); }
   if(scene.mode !== "freeroam") scene.mode = "freeroam";
   const ow = scene.ow, G = bdGrid(), P = bdPlan();
+  PIER_BREAK.broken.clear(); PIER_BREAK.debris.length = 0;   // (the pier's rail mended for the race: PIER_RAIL)
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   const rr = Math.random;
   BD.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.14 + rr()*0.04, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, x: DASH.host.x, y: DASH.host.y, th: 0, moving: false, da: {} };
@@ -235802,6 +235861,7 @@ function bdFinishTalk(scene, ow){
     ok: () => { hospSayCard(null); BD.stage = 'done'; raceSpinBack(scn(), () => bdCard(scn())); } });
 }
 function bdEnd(scene, fail){
+  if(fail === 'tipped over' && scene && scene.tipCause === 'splash') fail = 'in the sea';   // (through the pier's rail: PIER_RAIL)
   BD.fail = fail; BD.total = BD.el; BD.stage = 'done'; BD.lastWon = false;
   csCountEl(false); bdTimerTick();
   bdCard(scene);
@@ -235831,6 +235891,7 @@ function bdCard(scene){
   else if(BD.fail === 'beaten'){ msg = DASH.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
   else if(BD.fail === 'left the course'){ msg = "Off the course."; sub = "Stay on the planks and follow the flags."; }
   else if(BD.fail === 'tipped over'){ msg = "Over you go."; sub = "Ease off over the dunes."; }
+  else if(BD.fail === 'in the sea'){ msg = "Into the sea."; sub = "Mind the rail."; }
   else { msg = "Out of time."; sub = "Par is " + P.par + "s."; }
   const skin = tpSkinById('surf-racer');
   const newSkin = won && skin && !tpProfile.owned.has('surf-racer'), newUp = won && tpGrantUpgrade(RACE_RIVALS.dash.upgrade);
