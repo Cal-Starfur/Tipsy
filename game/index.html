@@ -20311,6 +20311,7 @@ const HOUSE_WALKINS = [
   { site: '5,7/0', idx: 1, lib: 'Dockside Container House', name: 'Karimi House', garage: 'Karimi Garage', room: 'Karimi House Interior' },
   { site: '5,7/2', idx: 0, lib: 'Maple Split-Level', name: 'Agarwal House', garage: null, room: 'Agarwal House Interior' },
   { site: '6,7/0', idx: 0, lib: 'Glass Pavilion', name: 'Molina House', garage: 'Molina Garage', room: 'Molina House Interior' },
+  { site: '6,7/2', idx: 0, lib: 'Palm Springs Modern', name: 'Blackwood House', garage: null, room: 'Blackwood House Interior' },
 ];
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
@@ -52151,6 +52152,66 @@ walkinStaff(KRM_IN.name, [
 ]);
 walkinLife(KRM_IN.name, { keep: [[925, 1105, 0, 1371], [700, 965, 340, 540], [440, 700, 340, 540], [360, 440, 360, 520]], looks: [] });
 /* -- slot wih-sunset-terrace-6-7-2-0 -- */
+/* ==================== THE BLACKWOODS' PALM SPRINGS MODERN, WALK-IN (wih-sunset-terrace-6-7-2-0, by the house recipe; the room: the LIB entry 'Blackwood House Interior') ====================
+   Palm Springs Modern on Sunset Terrace's block 6,7 (site 6,7/2: alone in its row, the whole south front of the block; its carport its own kit
+   entry's -- ownGarage, so HOUSE_WALKINS' line has garage null, as the Parks' and the Novaks'), its own entry 'Blackwood House' (HOUSE_WALKINS; the
+   family HOUSE_FAMILY deals its door, 'home 6,7/2 558') -- the Blackwoods at home: Toni, a retired Las Vegas croupier who keeps a home casino (three
+   vintage slot machines, a felt card table, a roulette wheel, a craps table), Lou, who cooks in the pink kitchen and collects old cameras, and Jesse,
+   who strings racquets in the carport, hits against her practice wall and hangs her tennis whites out back -- and their dog. (Parker, Frankie and Avery are out.) Kept unlike the Parks'
+   Palm Springs Modern on Maritime 7,0 (the same kit entry): no pool, no conversation pit, no bar cart; Mamie pink, olive and rosewood over cork.
+   Its lab is its unit's frame (landmarkLabWorld's house branch: a along the lot, mirrored, x1.3 to the world, a east; b out to the street, its
+   front b -76, the mass a 280..776 x b -502..-76, its door a 380, the carport a 36..280 west of it under the roof slab, the glass wall a 492..768).
+   Its way in: the front door, standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0: W32); a home (late).
+   BIGGER INSIDE THAN OUT (W31, H2): to the block's edge on the east (its east wall's outer face on the block line, x 21160, never onto the pavement)
+   and the north (60 in from it), and west along the lot past the carport: lab a -230..786.5 x b -1227.7..-99.1 -- 1322 x 1467 in the world, over the
+   north row's Glass Pavilion, its two Street Garages and the Streamline Moderne (ghosted, by whatever names their walk-ins give them).
+   THE RIGHT AXIS AND THE NUMBER CHECK (H5): the street front (edge 2, the door's face south) runs along a. Across it the carport a -30..470 (its walls'
+   outer faces) and the house's floor a 590..1322 -- no overlap; the carport's back wall the line b 530..560, the house's floor b 0..1467 the room's
+   whole depth beside it, nothing of the house west of a 560; the yard open between them (a 470..560) and behind the carport (b 0..530).
+   Room frame (a east, b south):
+     a 0..440, b 560..1467    THE CARPORT, open at the front as the street's (H1), its back wall the breeze-block screen: their sports car nose in,
+                              Jesse's racquet stringing machine on its bench, racquets on the block wall, the ball machine and a hopper of balls,
+                              a glass cabinet of her trophies
+     a 0..560, b 0..530       THE YARD behind it, and a 470..560 down beside it: rose gravel, Jesse's practice court and its hitting wall, an
+                              Joshua tree, two chollas, a smoke tree, a date palm, a clothesline of tennis whites
+     a 470..560, b 880..1000  THE HALL of half walls, the carport's side door to the house's (the way through, b 840..1040, clear to the lane)
+     a 590..1322              THE HOUSE, on cork tiles: a 592..640 the pink kitchen run down the west wall and the pink fridge; b 0..330 the
+                              twin beds under the back window, their headboard, a nightstand, a rosewood wardrobe; b 346 a breeze-block screen; b 400..640
+                              Toni's card table in green felt and its four chairs, the roulette wheel on its stand; a 592..640 b 560..820 three
+                              slot machines facing the room; b 680..880 the dinette (a white pedestal table, four chairs); b 916..996 the craps table;
+                              b 1030..1440 the lounge: a long olive sofa off the east wall, a cocktail table, two pink chairs, a bubble chair hung from
+                              its stand, Lou's stepped stand of cameras on the west wall, the dog on its rug
+   the door's lane (a 747..839, kept clear 700..886) open from the door to the back wall; the hall's way in (b 840..1040) clear across to it */
+const BKW_WING = { GA1: 440, GB0: 560, GW: 30, GDR: [880, 1000], HA0: 560, westTall: 560, front: 76*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the house's lab b -76 to 0 and the wall)
+const BKW_IN = { name: 'Blackwood House Interior', x0: 3960000, y0: 400000, A0: -230, A1: 1022.48/1.3, B0: -1227.7, B1: -76 - 30/1.3, DOOR: 380, H: 250, LH: 80,
+  dog: 701545055 };   // (dog: the household's own, householdOf)
+const BKW_PLAN = walkinDefine({ name: BKW_IN.name, from: 'Blackwood House', x0: BKW_IN.x0, y0: BKW_IN.y0,
+  lab: [BKW_IN.A0, BKW_IN.A1, BKW_IN.B0, BKW_IN.B1],
+  body: [[280, 776, -502, -76]],                                             // (the house; the carport is open, nothing of the room seen through it)
+  door: { a: BKW_IN.DOOR, b: -76, half: 46 }, H: BKW_IN.H, LH: BKW_IN.LH, out: 60, glass: -14, late: () => true,
+  openings: [{ lab: [[BKW_IN.DOOR - 35.4, -76], [BKW_IN.DOOR + 35.4, -76]], z: [0, 94] }] });
+/* (it hides the house, carport and all; it displaces what it covers -- the north row's Glass Pavilion, its two Street Garages and the Streamline
+   Moderne, by their own names or the walk-in entries the table makes of them (ghostListed) -- W31; one knock-down and Toni sees him out, W34) */
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Blackwood House'], displace: true, ...houseWingDim(BKW_WING), houseWing: BKW_WING,
+  ghosts: ['Glass Pavilion', 'Streamline Moderne', 'Street Garage']
+    .concat(...HOUSE_WALKINS.filter(w => w.site === '6,7/0').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
+  ban: true, banBy: ['toni', 'lou'], banSay: { who: 'Toni', say: "House rules, kid. You're out." } });
+/* ITS PEOPLE: the Blackwoods at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Toni dealing at the card table and
+   playing his slots; Lou at the pink range and her cameras; Jesse stringing racquets in the carport, at the ball machine and the clothesline. None of
+   their posts in the door's lane or the hall's way in. */
+const BKW_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
+walkinStaff(BKW_IN.name, [
+  { id: 'toni', name: 'Toni', role: 'resident (dealing cards, playing the slots)', seed: 2150121285, keys: true, lookFn: BKW_LOOK(2150121285),
+    posts: [[1214, 520, Math.PI, 9000, true], [672, 650, Math.PI, 7000, true], [1262, 446, Math.PI, 5000, true]],
+    life: 'patrol', route: [[1214, 520, Math.PI, 8000], [672, 650, Math.PI, 6000], [1262, 446, Math.PI, 5000]] },
+  { id: 'lou', name: 'Lou', role: 'resident (cooking, collecting cameras)', seed: 1427568806, lookFn: BKW_LOOK(1427568806),
+    posts: [[668, 250, Math.PI, 9000, true], [668, 1200, Math.PI, 6000, true], [668, 400, Math.PI, 5000, true]],
+    life: 'patrol', route: [[668, 250, Math.PI, 8000], [668, 1200, Math.PI, 6000], [668, 400, Math.PI, 5000]] },
+  { id: 'jesse', name: 'Jesse', role: 'resident (stringing racquets in the carport)', seed: 3682643024, lookFn: BKW_LOOK(3682643024),
+    posts: [[110, 760, Math.PI, 9000, true], [150, 1220, Math.PI/2, 6000, true], [400, 130, -Math.PI/2, 5000, true]],
+    life: 'patrol', route: [[110, 760, Math.PI, 8000], [150, 1220, Math.PI/2, 6000], [400, 130, -Math.PI/2, 5000]] },
+]);
+walkinLife(BKW_IN.name, { keep: [[700, 886, 0, 1468], [400, 886, 840, 1040]], looks: [] });
 /* -- slot wih-sunset-terrace-6-7-0-0 -- */
 /* ==================== THE MOLINAS' GLASS PAVILION, WALK-IN (wih-sunset-terrace-6-7-0-0, by the house recipe; the room: the LIB entry 'Molina House Interior') ====================
    Glass Pavilion on Sunset Terrace's block 6,7, the NORTH row (site 6,7/0, house #0: the row's west end, its Street Garage just east of it, then the
@@ -118090,6 +118151,446 @@ function houseCanopy(fn){
   }
 },
 /* -- lib slot wih-sunset-terrace-6-7-2-0 -- */
+{
+  /* ==================== INSIDE THE BLACKWOODS' PALM SPRINGS MODERN (BKW_IN, BKW_PLAN, BKW_WING: the walk-in kit, the house recipe; wih-sunset-terrace-6-7-2-0) ====================
+     Palm Springs Modern, Sunset Terrace 6,7: the Blackwoods' home, bigger inside than out (W31) -- 1322 x 1467 to the block's edge, the garage wing
+     the Tweakers' way (H5-H8) with the street's carport for its garage: a 0..440 x b 560..1467, OPEN at the front as the street's (H1), its back wall
+     the breeze-block screen; the yard behind and beside it; the hall of half walls across it; the house a 590..1322 the room's whole depth beside it.
+     Kept unlike the Parks' house of the same kit (Maritime 7,0): cork tiles, sand plaster, Mamie pink, olive and rosewood; a retired croupier's home
+     casino, a tennis player's carport and practice court, a cook's collection of old cameras.
+     W37 in every piece: back to front, only the faces the eye sees (box() does it). */
+  name:'Blackwood House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 1322, dd: 1467,
+  head:'Inside the Blackwoods\' Palm Springs modern: a home casino of slot machines, a roulette wheel, a craps table and a felt card table, a pink kitchen, twin beds, a bubble chair, a stand of vintage cameras; a racquet stringing machine in the carport, a tennis hitting wall out back',
+  tags:['interior','pocket','house','mid-century','casino','tennis','cameras','carport'],
+  desc:'The Blackwoods\' mid-century house on Sunset Terrace\'s 6,7: cork tiles and sand plaster; a Mamie-pink kitchen run down the west wall under rosewood cupboards, its pink range and hood, a round-shouldered pink fridge; twin beds in pink coverlets under a long window on the mountains, their shared rosewood headboard, a nightstand with a globe lamp between them, a rosewood wardrobe; a breeze-block screen; Toni\'s home casino -- three vintage slot machines in chrome and colour, their reels and levers, a felt card table with chip stacks and a dealt hand, three rosewood chairs, a roulette wheel on its stand, a craps table railed in oxblood with its dice on the felt, a rosewood chip cabinet; a white pedestal dinette and four tulip chairs; the lounge: a long olive sofa, a free-form glass cocktail table, two pink cocktail chairs, a clear bubble chair hung from its stand, a rya rug, Lou\'s stepped stand of vintage cameras (box cameras, folding bellows cameras, twin-lens reflexes, an instant camera), the dog -- and across the yard of rose gravel (Jesse\'s practice court and its green hitting wall, a Joshua tree, two chollas, a smoke tree, a date palm, a clothesline of tennis whites) the open carport: their sports car nose in, Jesse\'s racquet stringing machine, racquets on the block wall, a ball machine, a basket of balls, a glass cabinet of tennis trophies.',
+  draw(p){
+    const pl = (typeof BKW_PLAN !== 'undefined' && BKW_PLAN) || null;
+    if(pl) pl.view();
+    const W = pl && pl.W > 1 ? pl.W : 1322, D = pl && pl.D > 1 ? pl.D : 1467, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = BKW_IN.LH;
+    const door = (pl && pl.door) || { side: 's', at: 793, half: 46 };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half;
+    const { GA1, GB0, GW, GDR, HA0 } = BKW_WING;
+    const HW = HA0 + GW;                                                                    // (the house's floor from its west wall's inner face)
+    const wall = '#e9dfc8', wallD = '#d2c6ac', cap = '#f3ecdc', capD = '#d8cfbc', sand = '#efe6d2', block = '#d9ccb0';
+    const pink = '#f2b8c6', pinkL = '#f8ccd6', pinkD = '#d894a6', olive = '#7a8a3a', oliveL = '#8e9e48', oliveD = '#5e6c2a';
+    const rose = '#6a3a2a', roseL = '#82503a', roseD = '#4e2a1e', green = '#3f6f5e', greenD = '#2f5546', ox = '#9c3b34', oxD = '#7a2c26';
+    const cork = '#c89a62', corkD = '#b8884e', felt = '#2e6e4a', feltD = '#245a3c', gold = '#c8a24a', chrome = '#c8ccd2', chromeD = '#9aa0a6', ink = '#2a2a2e', white = '#f6f3ec';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const ring = (a, b, z, ra, rb, n) => { const q = []; for(let i = 0; i < n; i++){ const t = i/n*Math.PI*2; q.push(P(a + ra*Math.cos(t), b + rb*Math.sin(t), z)); } return q; };
+
+    /* ---- THE FLOOR: the house's cork tiles (a 48 grid, every other tile a shade darker); the carport's concrete, the yard's rose gravel, the
+       hall's cork (the kit); two rugs: a rya under the cocktail table, a round one under the card table ---- */
+    T(0, W, 0, D, 0, cork);
+    for(let a = HW, i = 0; a < W; a += 48, i++) for(let b = 0, j = 0; b < D; b += 48, j++) if((i + j) % 2) T(a, Math.min(W, a + 48), b, Math.min(D, b + 48), 0.05, corkD);
+    for(let a = HW + 48; a < W; a += 48) T(a, a + 0.7, 0, D, 0.1, '#a87a44');
+    for(let b = 48; b < D; b += 48) T(HW, W, b, b + 0.7, 0.1, '#a87a44');
+    const low = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 6, wall, wall, wallD); box(a0, a1, b0, b1, LH - 6, LH, cap, cap, capD); };
+    const WG = Object.assign({ W, D, H, LH, low, solid, wallN: sand, door: ox, block, yard: '#d8c0a8', hall: cork, ftop: cap, concrete: '#b4aea4',
+      grass: [[300, 380, 440, 500], [480, 540, 600, 650]] }, BKW_WING);
+    houseWingFloor(WG);
+    for(const b of [800, 1040, 1280]) T(0, GA1, b, b + 0.8, 0.7, '#9e988c');
+    plateCircle(300, 1150, 0.8, 22, '#a49e94', null, 0);                                     // (an oil spot under the sports car's nose)
+    T(DA0, DA1, D, D + AP, 0.3, '#d8c8a8'); T(DA0, DA1, D - 3, D + 3, 0.7, oxD);
+    /* (the yard's rose gravel: a scatter of stones; stepping stones from the hall down the strip and on to the court) */
+    { let v = 0x6b17a3; const rnd = () => (v = Math.imul(v ^ (v >>> 13), 0x5bd1e995) >>> 0, v / 4294967296);
+      for(let k = 0; k < 280; k++){ const a = rnd()*HA0, b = rnd()*(GB0 - GW); T(a, a + 3, b, b + 2.2, 0.7, k % 3 ? '#c4a890' : '#e8d4c0'); }
+      for(let k = 0; k < 60; k++){ const a = GA1 + GW + rnd()*(HA0 - GA1 - GW), b = GB0 + rnd()*(GDR[0] - GB0 - GW); T(a, a + 3, b, b + 2.2, 0.7, '#c4a890'); } }
+    for(const [a, b] of [[515, 840], [515, 770], [515, 700], [515, 630], [505, 560], [470, 490], [420, 400], [366, 360]]) T(a - 18, a + 18, b - 14, b + 14, 0.8, '#d8ccb8');
+    T(60, 300, 30, 330, 0.75, '#5a8a6a'); T(66, 294, 36, 324, 0.8, '#4f7d5e');                                       // (Jesse's practice court before the hitting wall)
+    for(const b of [36, 324]) T(66, 294, b, b + 2, 0.85, '#f4f1ea'); for(const a of [66, 292, 179]) T(a, a + 2, 36, 324, 0.85, '#f4f1ea'); T(66, 294, 200, 202, 0.85, '#f4f1ea');
+    /* (the rya rug in the lounge: its field, a pink and an orange band; the round rug under the card table) */
+    T(904, 1160, 1060, 1290, 0.4, '#e0782a'); T(912, 1152, 1068, 1282, 0.5, '#e89048'); T(912, 1152, 1120, 1140, 0.6, pink); T(912, 1152, 1210, 1230, 0.6, pink);
+    plateCircle(1100, 520, 0.4, 104, '#7a2c26', '#5e221c', 1); plateCircle(1100, 520, 0.5, 92, ox, null, 0);
+
+    /* ======== THE HOUSE ======== */
+    /* ---- THE PINK FRIDGE at the kitchen's north end (a 594..650, b 8..56, 150 high): its body, the door's line and the chrome handle on the face
+       to the room (east), the round shoulder its top ---- */
+    items.push({ a: 650, b: 30, z: 0, solids: [solid(594, 650, 8, 56, 150, 'fridge')], draw: () => {
+      box(594, 650, 8, 56, 0, 6, ink, ink, '#1d1d20');
+      box(594, 650, 8, 56, 6, 142, pinkL, pink, pinkD);
+      box(596, 648, 10, 54, 142, 150, '#fbdce4', pinkL, pink);
+      S(650.2, 12, 52, 96, 97, pinkD); S(650.4, 44, 48, 60, 130, chrome, chromeD, 0.6);
+      F(600, 644, 20, 26, chrome, null, 0, 56.2); } });
+    /* ---- THE PINK KITCHEN RUN down the house's west wall (a 594..640, b 62..420, top 73: runs along b): the tiled splash and the rosewood
+       cupboards hung on the wall behind it, the pink base and its doors, the formica top, the sink, the range's burners and its oven door, the hood ---- */
+    const KA0 = 594, KA1 = 640, KB0 = 62, KB1 = 420, KZ = 73;
+    runPiece(items, KA0, KA1, KB0, KB1, 190, (s0, s1) => [solid(KA0, KA1, s0, s1, KZ, 'kitchen')], () => {
+      S(HW + 0.4, KB0, KB1, KZ, 128, '#f4ecd8'); for(let z = KZ + 9; z < 128; z += 9) S(HW + 0.5, KB0, KB1, z, z + 0.6, '#d8ccb0');
+      for(let b = KB0 + 9; b < KB1; b += 9) S(HW + 0.5, b, b + 0.6, KZ, 128, '#d8ccb0');
+      box(HW, 622, KB0, 280, 132, 188, roseL, rose, roseD);
+      box(HW, 630, 290, 350, 150, 168, chrome, chrome, chromeD); S(630.2, 292, 348, 150, 154, chromeD);                   // (the hood)
+      box(HW, 622, 360, KB1, 132, 188, roseL, rose, roseD);
+      for(let b = KB0 + 4; b + 50 <= 280; b += 54) S(622.2, b, b + 50, 136, 184, shade(rose, 1.1), roseD, 0.6);
+      for(let b = 364; b + 26 <= KB1; b += 28) S(622.2, b, b + 26, 136, 184, shade(rose, 1.1), roseD, 0.6);
+      box(KA0, KA1 - 3, KB0, KB1, 0, 6, ink, ink, '#1d1d20');
+      box(KA0, KA1 - 3, KB0, KB1, 6, KZ - 4, pinkL, pink, pinkD);
+      for(let b = KB0 + 4; b + 42 <= KB1 - 2; b += 46) if(b + 42 < 292 || b > 350){ S(KA1 - 2.8, b, b + 42, 10, KZ - 10, shade(pink, 1.05), pinkD, 0.8); S(KA1 - 2.6, b + 4, b + 38, KZ - 16, KZ - 14.5, chrome); }
+      S(KA1 - 2.8, 296, 346, 12, KZ - 14, '#2a2a2e', chromeD, 1); S(KA1 - 2.6, 300, 342, 18, KZ - 22, 'rgba(160,190,200,.35)'); S(KA1 - 2.4, 300, 342, KZ - 12, KZ - 10, chrome);   // (the range's oven door)
+      box(KA0 - 2, KA1, KB0, KB1, KZ - 4, KZ, '#f8d8e0', '#f0c8d2', '#dcaab8'); S(KA1 + 0.2, KB0, KB1, KZ - 4, KZ, chrome);      // (the formica top, its chrome edge)
+      T(604, 632, 150, 200, KZ + 0.1, '#b8bcc2'); T(607, 629, 153, 197, KZ + 0.2, '#8a9096');                               // (the sink)
+      T(600, 634, 296, 346, KZ + 0.1, '#e8e4dc'); for(const [a, b] of [[608, 306], [608, 336], [626, 306], [626, 336]]) plateCircle(a, b, KZ + 0.2, 6, ink, '#4a4e54', 1);   // (the range's burners)
+    }, { alongB: true, keyStart: true, pad: 3 });
+    items.push({ a: KA1 + 1, b: 175, z: 0, draw: () => { tube(598, 175, KZ, 598, 175, KZ + 22, 1.4, chrome); tube(598, 175, KZ + 22, 612, 175, KZ + 18, 1.2, chrome); } });   // (the tap, its own piece over the sink)
+    items.push({ a: KA1 + 1, b: 336, z: 0, draw: () => {
+      cyl(626, 336, KZ + 0.2, KZ + 14, 9, green); plateCircle(626, 336, KZ + 14, 8, greenD, null, 0); tube(626, 330, KZ + 15, 626, 322, KZ + 19, 1, ink);   // (a stockpot on the near burner)
+      cyl(616, 240, KZ, KZ + 22, 9, white); ball(616, 240, KZ + 24, 9, pinkL); tube(616, 248, KZ + 4, 616, 252, KZ + 24, 1.2, chrome);   // (a pink stand mixer's bowl and head)
+      cyl(614, 110, KZ, KZ + 4, 13, '#f4f1ea'); for(const [a, b, col] of [[610, 106, '#e8c84a'], [618, 110, '#e0782a'], [612, 116, '#7aa040']]) ball(a, b, KZ + 7, 4, col); } });
+
+    /* ---- THE ROSEWOOD WARDROBE on the back wall (a 896..990, b 4..60, 190 high: runs), its two doors and brass pulls ---- */
+    const WA0 = 896, WA1 = 990;
+    runPiece(items, WA0, WA1, 4, 60, 190, (s0, s1) => [solid(s0, s1, 4, 60, 190, 'wardrobe')], () => {
+      box(WA0, WA1, 4, 60, 0, 8, roseD, roseD, roseD); box(WA0, WA1, 4, 60, 8, 186, roseL, rose, roseD); box(WA0 - 2, WA1 + 2, 2, 62, 186, 190, roseL, rose, roseD);
+      for(const a of [WA0 + 3, (WA0 + WA1)/2 + 1]) F(a, a + (WA1 - WA0)/2 - 4, 14, 180, shade(rose, 1.08), roseD, 0.6, 60.2);
+      for(const a of [(WA0 + WA1)/2 - 6, (WA0 + WA1)/2 + 4]) F(a, a + 2, 80, 120, gold, null, 0, 60.4);
+    }, { keyStart: true, pad: 3 });
+    /* ---- THE TWIN BEDS under the back window (each along b, a 1036..1126 and 1174..1264, b 60..270): the shared rosewood headboard panel on the
+       back wall (a 1030..1270, b 44..58, 96 high) first, its own piece; then each bed (runs along b): its rosewood frame on tapered feet, the
+       mattress, the pillow, the pink coverlet and its olive band, the coverlet's fall on the face the eye sees; a nightstand between them with a
+       globe lamp ---- */
+    items.push({ a: 1150, b: 44, z: 0, solids: [solid(1030, 1270, 44, 58, 96, 'headboard')], draw: () => {
+      box(1030, 1270, 44, 58, 0, 92, roseL, rose, roseD); box(1028, 1272, 42, 60, 92, 96, roseL, rose, roseD);
+      for(let a = 1036; a < 1264; a += 40) F(a, a + 36, 40, 86, shade(rose, 1.08), roseD, 0.6, 58.2); } });
+    const twin = (A0, A1) => runPiece(items, A0, A1, 60, 270, 40, (s0, s1) => [solid(A0, A1, s0, s1, 34, 'bed')], () => {
+      for(const [a, b] of [[A0 + 4, 64], [A1 - 4, 64], [A0 + 4, 266], [A1 - 4, 266]]) tube(a, b, 0, a, b, 12, 1.4, roseD);
+      box(A0, A1, 60, 270, 12, 20, roseL, rose, roseD);
+      box(A0 + 3, A1 - 3, 62, 268, 20, 32, '#f4f1ea', '#e8e4da', '#d4d0c4');
+      box(A0 + 12, A1 - 12, 68, 96, 32, 40, '#fbf9f4', '#ebe7dc', '#d8d4c8');
+      box(A0 + 1, A1 - 1, 108, 270, 32, 35, pinkL, pink, pinkD); T(A0 + 1, A1 - 1, 120, 132, 35.1, olive);
+      F(A0 + 1, A1 - 1, 16, 32, pink, null, 0, 270.4); S(A1 - 0.6, 108, 270, 16, 32, pinkD);
+    }, { alongB: true, pad: 3, run: 70 });
+    twin(1036, 1126); twin(1174, 1264);
+    items.push({ a: 1150, b: 80, z: 0, solids: [solid(1134, 1166, 64, 96, 72, 'nightstand')], draw: () => {
+      box(1134, 1166, 64, 96, 0, 40, roseL, rose, roseD); F(1138, 1162, 20, 24, gold, null, 0, 96.2); cyl(1150, 80, 40, 44, 6, gold); tube(1150, 80, 44, 1150, 80, 52, 0.8, gold); ball(1150, 80, 62, 11, '#fbf2d8'); } });
+
+    /* ---- THE BREEZE-BLOCK SCREEN between the bed and the casino (a 904..1300, b 340..352, 130 high: runs), the street's blocks: its face of
+       blocks, each a ring round its round hole, its cap ---- */
+    const SCA0 = 904, SCA1 = 1300, SCB0 = 340, SCB1 = 352;
+    runPiece(items, SCA0, SCA1, SCB0, SCB1, 130, (s0, s1) => [solid(s0, s1, SCB0, SCB1, 130, 'screen')], () => {
+      box(SCA0, SCA1, SCB0, SCB1, 0, 124, block, block, shade(block, .82));
+      for(let a = SCA0 + 11; a < SCA1 - 6; a += 22) for(let z = 12; z < 120; z += 22){ faceCircle(a, SCB1 + 0.3, z, 8, '#8a8070'); faceCircle(a, SCB1 + 0.5, z, 3.6, block); }
+      box(SCA0 - 2, SCA1 + 2, SCB0 - 2, SCB1 + 2, 124, 130, cap, cap, capD);
+    }, { keyStart: true, pad: 3 });
+
+    /* ---- TONI'S CARD TABLE (an octagon round a 1100, b 520, r 70): its pedestal, the rosewood top and its rail, the green felt; three rosewood
+       chairs on chrome legs (north, west, south -- the dealer's side, east, open), each through the seat kit; on the felt, its own piece: chip
+       stacks, a dealt hand, the shoe ---- */
+    const CT = [1100, 520];
+    items.push({ a: CT[0], b: CT[1], z: 0, solids: [solid(CT[0] - 64, CT[0] + 64, CT[1] - 64, CT[1] + 64, 76, 'card table')], draw: () => {
+      cyl(CT[0], CT[1], 0, 6, 36, ink); cyl(CT[0], CT[1], 6, 66, 9, chromeD);
+      const oct = (r, z) => { const q = []; for(let i = 0; i < 8; i++){ const t = (i + 0.5)/8*Math.PI*2; q.push([CT[0] + r*Math.cos(t), CT[1] + r*Math.sin(t)]); } return q; };
+      const o = oct(70, 0);
+      for(let i = 0; i < 8; i++){ const [a0, b0] = o[i], [a1, b1] = o[(i + 1) % 8], na = (b1 - b0), nb = -(a1 - a0);
+        if(na + nb > 0) poly([P(a0, b0, 66), P(a1, b1, 66), P(a1, b1, 76), P(a0, b0, 76)], nb > na ? rose : roseD, roseD, 0.5); }
+      poly(o.map(([a, b]) => P(a, b, 76)), roseL, roseD, 0.8);
+      poly(oct(58, 0).map(([a, b]) => P(a, b, 76.2)), felt, feltD, 0.8);
+      poly(ring(CT[0], CT[1], 76.3, 40, 40, 24), null, 'rgba(240,230,200,.5)', 0.8); } });
+    items.push({ a: CT[0] + 1, b: CT[1] + 66, z: 0, draw: () => {
+      for(const [a, b, col, n] of [[1060, 486, '#e2483d', 5], [1068, 500, '#2a4a8a', 3], [1140, 548, white, 4], [1064, 552, ink, 6], [1136, 492, '#3a9a5a', 2]])
+        for(let k = 0; k < n; k++) cyl(a, b, 76.4 + k*1.6, 77.8 + k*1.6, 5, k % 2 ? shade(col, .9) : col);
+      for(const [a, b, s] of [[1086, 506, 0], [1096, 508, 1], [1106, 536, 0], [1116, 538, 1]]) T(a, a + 8, b, b + 11, 76.6 + s*0.2, '#fbfaf6', '#b8b4aa', 0.5);
+      box(1150, 1166, 512, 530, 76.3, 86, roseL, rose, roseD); T(1152, 1164, 514, 520, 86.1, '#fbfaf6'); } });
+    const cardChair = (a, b, th) => {
+      const ca = Math.cos(th), sb = Math.sin(th), ba = a - ca*11, bb = b - sb*11, alongA = Math.abs(sb) > 0.5;
+      const under = () => { for(const [da, db] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) tube(a + da, b + db, 0, a + da*0.8, b + db*0.8, 36, 0.7, chromeD);
+        box(a - 13, a + 13, b - 13, b + 13, 36, 40, roseL, rose, roseD); };
+      const base = () => { box(a - 11, a + 11, b - 11, b + 11, 40, 43, oliveL, olive, oliveD); };
+      const back = () => { if(alongA){ for(const da of [-9, 9]) tube(a + da, bb, 40, a + da, bb, 52, 0.7, chromeD); box(a - 13, a + 13, bb - 2, bb + 2, 52, 76, roseL, rose, roseD); }
+        else { for(const db of [-9, 9]) tube(ba, b + db, 40, ba, b + db, 52, 0.7, chromeD); box(ba - 2, ba + 2, b - 13, b + 13, 52, 76, roseL, rose, roseD); } };
+      chairPieces(items, a, b, th, base, back, [solid(a - 14, a + 14, b - 14, b + 14, 76, 'chair')], { under });
+    };
+    cardChair(1100, 430, Math.PI/2); cardChair(1010, 520, 0); cardChair(1100, 610, -Math.PI/2);
+    /* ---- THE ROULETTE WHEEL on its rosewood stand (a 1240..1292, b 394..446): the stand, the bowl, the pockets red and black round the
+       turret, the turret's cross, the ball ---- */
+    items.push({ a: 1266, b: 394, z: 0, solids: [solid(1240, 1292, 394, 446, 90, 'roulette')], draw: () => {
+      box(1240, 1292, 394, 446, 0, 8, roseD, roseD, roseD); box(1242, 1290, 396, 444, 8, 66, roseL, rose, roseD); F(1248, 1284, 16, 58, shade(rose, 1.08), roseD, 0.6, 444.2);
+      box(1238, 1294, 392, 448, 66, 70, roseL, rose, roseD);
+      cyl(1266, 420, 70, 78, 24, roseD); plateCircle(1266, 420, 78.1, 24, roseL, roseD, 1);
+      for(let k = 0; k < 18; k++){ const t0 = k/18*Math.PI*2, t1 = (k + 1)/18*Math.PI*2;
+        poly([P(1266 + 12*Math.cos(t0), 420 + 12*Math.sin(t0), 78.3), P(1266 + 20*Math.cos(t0), 420 + 20*Math.sin(t0), 78.3), P(1266 + 20*Math.cos(t1), 420 + 20*Math.sin(t1), 78.3), P(1266 + 12*Math.cos(t1), 420 + 12*Math.sin(t1), 78.3)], k === 0 ? '#2e8a4a' : k % 2 ? '#c8302a' : '#1d1d20'); }
+      plateCircle(1266, 420, 78.5, 11, gold, null, 0); cyl(1266, 420, 78.5, 84, 2.4, gold);
+      tube(1260, 420, 84, 1272, 420, 84, 0.8, gold); tube(1266, 414, 84, 1266, 426, 84, 0.8, gold);
+      ball(1282, 424, 80, 2, '#fbfbf8'); } });
+    /* ---- THE THREE SLOT MACHINES against the house's west wall (a 592..640, b 444..628, facing east): each the arcade cabinet's profile turned
+       to face the room -- the base and its coin tray, the head and its three reels in their window, the crown and its lights, the ledge, then the
+       lever on its near (south) side ---- */
+    const SLOTS = [{ b: 472, c: '#c8302a', t: '#f0c040' }, { b: 536, c: '#2f8f8a', t: '#f4f1ea' }, { b: 600, c: '#d9a23a', t: '#c8302a' }];
+    for(const o of SLOTS){ const B0 = o.b - 26, B1 = o.b + 26, A0 = 592, c = o.c;
+      items.push({ a: 640, b: o.b, z: 0, solids: [solid(A0, 640, B0, B1, 170, 'slot machine')], draw: () => {
+        box(A0, 632, B0, B1, 0, 8, ink, ink, '#1d1d20');
+        box(A0, 632, B0, B1, 8, 76, shade(c, 1.1), c, shade(c, .8));
+        S(632.2, o.b - 12, o.b + 12, 20, 34, chromeD, ink, 0.6); S(632.4, o.b - 9, o.b + 9, 22, 28, ink);                      // (the coin tray)
+        S(632.2, B0 + 6, B1 - 6, 44, 64, shade(c, .92), shade(c, .7), 0.6);
+        box(A0, 626, B0 + 2, B1 - 2, 76, 150, chrome, chrome, chromeD);
+        S(626.2, B0 + 6, B1 - 6, 98, 132, '#1d1d20');
+        const sym = (k, z) => { const bc = o.b - 14 + k*14; S(626.4, bc - 6, bc + 6, 100, 130, '#fbfaf6');
+          if(k === 0){ ball(626.6, bc, 115, 3, '#c8302a'); ball(626.6, bc + 3, 112, 3, '#c8302a'); poly([P(626.7, bc, 118), P(626.7, bc + 2, 124)], null, '#3a7a3a', 1); }
+          else if(k === 1) S(626.6, bc - 5, bc + 5, 111, 119, ink);
+          else { poly([P(626.6, bc - 4, 124), P(626.6, bc + 4, 124), P(626.6, bc - 1, 104)], null, '#c8302a', 2.2); } };
+        for(let k = 0; k < 3; k++) sym(k);
+        S(626.2, B0 + 6, B1 - 6, 136, 146, o.t, shade(o.t, .7), 0.6);
+        box(A0, 626, B0 + 2, B1 - 2, 150, 158, chromeD, chrome, chromeD);
+        box(A0 + 4, 620, B0 + 6, B1 - 6, 158, 172, shade(c, 1.15), c, shade(c, .8));
+        for(let k = 0; k < 5; k++) ball(620.4, B0 + 10 + k*(B1 - B0 - 20)/4, 165, 2.2, k % 2 ? '#fbf2a0' : '#ffffff');
+        box(632, 640, B0 + 4, B1 - 4, 70, 76, chrome, chrome, chromeD);                                                   // (the ledge)
+        tube(610, B1, 100, 610, B1 + 8, 100, 2, chromeD); tube(610, B1 + 8, 100, 614, B1 + 8, 150, 1.6, chrome); ball(614, B1 + 8, 154, 5, '#c8302a'); } });
+    }
+    /* ---- THE ROSEWOOD CHIP CABINET on the west wall (a 594..632, b 660..820, 86 high: runs), its sliding doors, and on it, its own piece, the
+       chip racks and a deck of cards ---- */
+    const CCA0 = 594, CCA1 = 632, CCB0 = 660, CCB1 = 820;
+    runPiece(items, CCA0, CCA1, CCB0, CCB1, 86, (s0, s1) => [solid(CCA0, CCA1, s0, s1, 86, 'cabinet')], () => {
+      for(const b of [CCB0 + 4, CCB1 - 8]) tube(CCA1 - 6, b + 2, 0, CCA1 - 6, b + 2, 14, 1.2, chromeD);
+      box(CCA0, CCA1, CCB0, CCB1, 14, 82, roseL, rose, roseD);
+      for(let b = CCB0 + 4; b < CCB1 - 40; b += 52) S(CCA1 + 0.2, b, b + 48, 18, 78, shade(rose, 1.08), roseD, 0.6);
+      box(CCA0 - 1, CCA1 + 1, CCB0 - 1, CCB1 + 1, 82, 86, roseL, rose, roseD);
+    }, { alongB: true, keyStart: true, pad: 3 });
+    items.push({ a: CCA1 + 1, b: CCB1 + 1, z: 0, draw: () => {
+      for(const [b0, cols] of [[676, ['#e2483d', '#2a4a8a', white]], [740, [ink, '#3a9a5a', '#e2483d']]]){
+        box(600, 626, b0, b0 + 46, 86, 90, chromeD, chromeD, chromeD);
+        cols.forEach((col, k) => { const a = 604 + k*8; for(let b = b0 + 4; b < b0 + 42; b += 3) plateCircle(a, b, 93, 3.6, col, shade(col, .75), 0.4); }); }
+      box(604, 620, 796, 808, 86, 92, '#c8302a', '#b0282a', '#8a2020'); } });
+
+    /* ---- THE DINETTE (a white pedestal table, oval round a 1100, b 780) and four white tulip chairs through the seat kit, olive cushions;
+       on the table its own piece: a bowl of lemons, two highball glasses ---- */
+    const DT = [1100, 780];
+    const tulip = (a, b, th) => {
+      const base = () => { plateCircle(a, b, 0.6, 12, white, '#d8d4cc', 0.8); cyl(a, b, 0.6, 3, 12, white); cyl(a, b, 3, 34, 3, white);
+        cyl(a, b, 34, 38, 13, white); plateCircle(a, b, 38.2, 11, oliveL, oliveD, 0.6); };
+      const ba = a - Math.cos(th)*11, bb = b - Math.sin(th)*11, alongA = Math.abs(Math.sin(th)) > 0.5;
+      const back = () => { const q = [];
+        for(let i = 0; i <= 10; i++){ const t = -1 + 2*i/10, o = 13*t, cv = 4*(1 - t*t); q.push(alongA ? P(a + o, bb - Math.sign(Math.sin(th))*cv, 40) : P(ba - Math.sign(Math.cos(th))*cv, b + o, 40)); }
+        for(let i = 10; i >= 0; i--){ const t = -1 + 2*i/10, o = 12*t, cv = 4*(1 - t*t); q.push(alongA ? P(a + o, bb - Math.sign(Math.sin(th))*cv, 72) : P(ba - Math.sign(Math.cos(th))*cv, b + o, 72)); }
+        poly(q, white, '#cfcac0', 0.8); };
+      chairPieces(items, a, b, th, base, back, [solid(a - 14, a + 14, b - 14, b + 14, 72, 'chair')]);
+    };
+    tulip(DT[0], DT[1] - 62, Math.PI/2); tulip(DT[0] - 82, DT[1], 0);
+    items.push({ a: DT[0], b: DT[1], z: 0, solids: [solid(DT[0] - 60, DT[0] + 60, DT[1] - 40, DT[1] + 40, 72, 'table')], draw: () => {
+      plateCircle(DT[0], DT[1], 0.6, 22, white, '#d8d4cc', 0.8); cyl(DT[0], DT[1], 0.6, 4, 22, white); cyl(DT[0], DT[1], 4, 68, 5, white);
+      { const top = ring(DT[0], DT[1], 72, 62, 42, 28), side = ring(DT[0], DT[1], 68, 62, 42, 28);
+        for(let i = 0; i < 28; i++){ const j = (i + 1) % 28, t = (i + 0.5)/28*Math.PI*2; if(Math.cos(t) + Math.sin(t) > -0.2) poly([side[i], side[j], top[j], top[i]], '#e8e4dc'); }
+        poly(top, white, '#d8d4cc', 0.8); } } });
+    items.push({ a: DT[0] + 1, b: DT[1] + 44, z: 0, draw: () => {
+      cyl(DT[0], DT[1], 72, 78, 14, green); plateCircle(DT[0], DT[1], 78, 12, greenD, null, 0); for(const [a, b] of [[-4, -3], [4, -2], [0, 4]]) ball(DT[0] + a, DT[1] + b, 80, 4, '#f0d040');
+      for(const [a, b] of [[DT[0] - 30, DT[1] + 10], [DT[0] + 32, DT[1] - 8]]){ cyl(a, b, 72, 86, 3.6, 'rgba(220,235,240,.55)'); plateCircle(a, b, 84, 3, '#e8a860', null, 0); } } });
+    tulip(DT[0] + 82, DT[1], Math.PI); tulip(DT[0], DT[1] + 62, -Math.PI/2);
+
+    /* ======== THE LOUNGE ======== */
+    /* ---- THE LONG OLIVE SOFA off the east wall (a 1180..1244, b 1030..1300, facing west: runs along b) -- the sofa kit's build turned: its feet,
+       the base the whole footprint, the far (north) arm, the seat's cushions, the near (south) arm, the back on its own (east) side last ---- */
+    const SA0 = 1180, SA1 = 1244, SB0 = 1030, SB1 = 1300;
+    runPiece(items, SA0, SA1, SB0, SB1, 74, (s0, s1) => [solid(SA0, SA1, s0, s1, 40, 'sofa')], () => {
+      for(const [a, b] of [[SA0 + 6, SB0 + 6], [SA0 + 6, SB1 - 6], [SA1 - 6, SB0 + 6], [SA1 - 6, SB1 - 6]]) tube(a, b, 0, a, b, 10, 1.4, roseD);
+      box(SA0, SA1, SB0, SB1, 10, 26, olive, olive, oliveD);
+      box(SA0, SA1 - 16, SB0, SB0 + 14, 26, 52, oliveL, olive, oliveD);
+      for(let b = SB0 + 16; b + 78 <= SB1 - 14; b += 82) box(SA0 + 2, SA1 - 18, b, b + 78, 26, 38, oliveL, olive, oliveD);
+      for(let b = SB0 + 28; b + 30 <= SB1 - 30; b += 80) box(SA1 - 30, SA1 - 18, b, b + 28, 38, 60, ox, ox, oxD);           // (oxblood cushions)
+      box(SA0, SA1 - 16, SB1 - 14, SB1, 26, 52, oliveL, olive, oliveD);
+      box(SA1 - 16, SA1, SB0, SB1, 26, 74, oliveL, olive, oliveD);
+    }, { alongB: true, pad: 3 });
+    /* ---- THE FREE-FORM COCKTAIL TABLE (round a 1070, b 1175): its two rosewood blocks, then the glass top over them, a light tint and its edge;
+       an ashtray and a lighter on it ---- */
+    items.push({ a: 1070, b: 1175, z: 0, solids: [solid(1010, 1130, 1140, 1210, 36, 'table')], draw: () => {
+      box(1030, 1052, 1150, 1196, 0, 32, roseL, rose, roseD); box(1086, 1110, 1160, 1200, 0, 32, roseL, rose, roseD);
+      const q = []; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2, rr = 1 + 0.16*Math.cos(2*t + 0.7) + 0.1*Math.sin(3*t); q.push(P(1070 + 58*rr*Math.cos(t), 1175 + 36*rr*Math.sin(t), 34)); }
+      poly(q, 'rgba(200,225,230,.38)', 'rgba(120,160,170,.8)', 1.2);
+      cyl(1050, 1168, 34, 37, 8, '#e0782a'); plateCircle(1050, 1168, 37, 5, '#b85e1e', null, 0); box(1090, 1098, 1180, 1186, 34, 40, gold, gold, shade(gold, .8)); } });
+    /* ---- TWO PINK COCKTAIL CHAIRS facing the sofa (east), through the seat kit: their splayed legs, the seat, the back on the far (west) side ---- */
+    const cocktail = (a, b) => {
+      const base = () => { for(const [da, db] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) tube(a + da*0.7, b + db*0.7, 26, a + da, b + db, 0, 0.9, roseD);
+        box(a - 16, a + 16, b - 17, b + 17, 26, 34, pink, pink, pinkD); box(a - 13, a + 14, b - 15, b + 15, 34, 40, pinkL, pink, pinkD); };
+      const back = () => { box(a - 20, a - 14, b - 17, b + 17, 30, 78, pinkL, pink, pinkD); };
+      chairPieces(items, a, b, 0, base, back, [solid(a - 20, a + 16, b - 17, b + 17, 78, 'chair')]);
+    };
+    cocktail(944, 1112); cocktail(944, 1240);
+    /* ---- THE BUBBLE CHAIR, hung from its chrome stand (the stand's foot north of it, the post, the arm out over it, the chain) -- the clear
+       sphere a frame round its opening, its far half a light tint, the red cushion inside, the near rim; nothing to sit in for the eye but the
+       cushion ---- */
+    items.push({ a: 990, b: 1330, z: 0, solids: [solid(974, 1006, 1314, 1346, 180, 'stand'), solid(950, 1030, 1350, 1430, 120, 'bubble chair')], draw: () => {
+      plateCircle(990, 1330, 0.6, 16, chromeD, '#7a8086', 0.8); cyl(990, 1330, 0.6, 3, 16, chromeD); tube(990, 1330, 3, 990, 1330, 180, 1.6, chrome);
+      tube(990, 1330, 180, 990, 1390, 176, 1.4, chrome); tube(990, 1390, 176, 990, 1390, 132, 0.6, chromeD);
+      faceCircle(990, 1390, 92, 40, 'rgba(215,232,240,.32)', 'rgba(150,180,190,.7)', 1);
+      box(972, 1008, 1382, 1400, 62, 74, '#c8302a', '#b0282a', '#8a2020'); ball(990, 1384, 90, 14, '#c8302a');
+      { const q = []; for(let i = 0; i <= 16; i++){ const t = Math.PI*(i/16); q.push(P(990 + 40*Math.cos(t), 1390 + 10*Math.sin(t), 92 - 40*Math.sin(t)*0.2)); } poly(q, null, 'rgba(240,248,252,.85)', 1.6); }
+      F(974, 1006, 56, 60, 'rgba(240,248,252,.6)', null, 0, 1404); } });
+    /* ---- LOU'S STEPPED CAMERA STAND on the west wall (a 594..648, b 1080..1300: runs along b): back step to front, each its rosewood box and on
+       it her cameras facing the room (east), west to east as they stand: box cameras, folding bellows cameras, twin-lens reflexes, an instant camera
+       -- each its body, its lens a ring round its glass on the face the eye sees ---- */
+    const CSA0 = 594, CSB0 = 1080, CSB1 = 1300;
+    runPiece(items, CSA0, 648, CSB0, CSB1, 92, (s0, s1) => [solid(CSA0, 648, s0, s1, 70, 'camera stand')], () => {
+      const steps = [[594, 612, 70], [612, 630, 46], [630, 648, 22]];
+      steps.forEach(([a0, a1, z], k) => { box(a0, a1, CSB0, CSB1, 0, z, roseL, rose, roseD);
+        for(let b = CSB0 + 18 + k*8, j = 0; b < CSB1 - 14; b += 30, j++){ const a = (a0 + a1)/2, kind = (j + k) % 4;
+          if(kind === 0){ box(a - 6, a + 6, b - 8, b + 8, z, z + 16, '#3a3a3e', '#2a2a2e', '#1d1d20'); faceCircle(a + 6.2, b, z + 8, 4.4, '#8a9096'); faceCircle(a + 6.4, b, z + 8, 2.8, '#2c3a42'); }
+          else if(kind === 1){ box(a - 6, a + 2, b - 9, b + 9, z, z + 14, '#1d1d20', '#2a2a2e', '#1d1d20'); box(a + 2, a + 7, b - 5, b + 5, z + 2, z + 12, '#b8a888', '#a89878', '#8a7a5a');
+            faceCircle(a + 7.2, b, z + 7, 3.4, chrome); faceCircle(a + 7.4, b, z + 7, 2, '#2c3a42'); }
+          else if(kind === 2){ box(a - 5, a + 5, b - 6, b + 6, z, z + 22, '#2a2a2e', '#3a3a3e', '#1d1d20'); for(const zz of [z + 6, z + 15]){ faceCircle(a + 5.2, b, zz, 3.2, chrome); faceCircle(a + 5.4, b, zz, 2, '#2c3a42'); } }
+          else { box(a - 6, a + 6, b - 8, b + 8, z, z + 12, '#f4f1ea', '#e8e4dc', '#c8c4ba'); S(a + 6.2, b - 8, b + 8, z + 4, z + 6, '#c8302a'); faceCircle(a + 6.4, b + 3, z + 9, 2.6, '#2c3a42'); } } });
+    }, { alongB: true, keyStart: true, pad: 3 });
+    /* (a tall potted snake plant by the camera stand) */
+    items.push({ a: 622, b: 1350, z: 0, solids: [solid(604, 640, 1332, 1368, 110, 'plant')], draw: () => {
+      cyl(622, 1350, 0, 30, 15, ink); plateCircle(622, 1350, 30, 14, '#4a3a2a', null, 0);
+      for(let k = 0; k < 9; k++){ const t = k/9*Math.PI*2, r = 4 + (k % 3)*3; poly([P(622 + r*Math.cos(t) - 2, 1350 + r*Math.sin(t), 30), P(622 + r*Math.cos(t) + 2, 1350 + r*Math.sin(t), 30), P(622 + (r + 4)*Math.cos(t), 1350 + (r + 3)*Math.sin(t), 88 + (k % 4)*8)], k % 2 ? '#4e7a3a' : '#5e8a44', '#3a5a2a', 0.6); } } });
+    /* ---- TONI'S CRAPS TABLE at the lounge's north end (a 960..1160, b 916..996, 80 high): its rosewood base on its plinth, the far rails (north,
+       west), the green felt and its layout's white lines, the dice, then the near rails (south, east) -- the rail a ring round the felt, never a lid ---- */
+    items.push({ a: 1060, b: 916, z: 0, solids: [solid(960, 1160, 916, 996, 80, 'craps table')], draw: () => {
+      box(966, 1154, 922, 990, 0, 8, roseD, roseD, roseD); box(960, 1160, 916, 996, 8, 70, roseL, rose, roseD);
+      const RL = [[965, 991], [965, 921], [1155, 921], [1155, 991], [965, 991]];
+      pathRun(RL, 5, 70, 82, ox, ox, oxD, [0, 1]);
+      T(970, 1150, 926, 986, 72, felt);
+      for(const b of [936, 976]) T(976, 1144, b, b + 1, 72.1, '#f4f1ea');
+      for(const a of [1030, 1090]) T(a, a + 1, 936, 977, 72.1, '#f4f1ea');
+      T(1046, 1074, 950, 962, 72.1, '#f4f1ea'); T(1048, 1072, 952, 960, 72.2, felt);
+      box(1100, 1106, 950, 956, 72, 78, '#e2483d', '#c8302a', '#a02020'); box(1112, 1118, 958, 964, 72, 78, '#e2483d', '#c8302a', '#a02020');
+      for(const [a, b] of [[1103, 953], [1115, 961]]) T(a - 0.8, a + 0.8, b - 0.8, b + 0.8, 78.1, '#fbfaf6');
+      pathRun(RL, 5, 70, 82, ox, ox, oxD, [2, 3]);
+      for(const b of [944, 966]) cyl(1155, b, 82, 84, 3, gold); } });
+    items.push({ a: 1150, b: 1390, z: 0, solids: [solid(1134, 1166, 1374, 1406, 30, 'dog')], draw: () => {}, fx: { dog: { a: 1150, b: 1390, z: 0.5, seed: BKW_IN.dog, th: 2.6, sit: 1 } } });
+
+    /* ======== THE CARPORT ======== */
+    /* (its walls, the hall, the backing: the house walk-in kit -- its big door taken out: the street's carport is open-fronted (H1), so the room's is,
+       an invisible edge across its front) */
+    houseWingItems(items, WG);
+    for(let i = items.length - 1; i >= 0; i--) if(items[i].solids && items[i].solids.some(s => s.name === 'garage door')) items.splice(i, 1);
+    items.push({ a: GA1/2, b: D + 15, z: 0, solids: [solid(0, GA1, D, D + 30, 60, 'edge')], draw: () => {} });
+    /* (the breeze-block screen on its back wall, the street's: a grid of blocks, each a ring round its round hole) */
+    items.push({ a: GA1/2, b: GB0 + 1, z: 0, draw: () => {
+      F(0, GA1, 8, 220, block, shade(block, .8), 1, GB0 + 0.4);
+      for(let a = 20; a < GA1 - 10; a += 26) for(let z = 22; z < 214; z += 26){ faceCircle(a, GB0 + 0.6, z, 9, '#7a7468'); faceCircle(a, GB0 + 0.8, z, 4, block); } } });
+    /* ---- JESSE'S TROPHY CABINET on the back wall (a 20..150, b 562..600, 170 high): its back, the glass shelves and the cups on them, then the
+       frame round its glass front and the glass, a light tint ---- */
+    items.push({ a: 85, b: 562, z: 0, solids: [solid(20, 150, 562, 600, 170, 'cabinet')], draw: () => {
+      box(20, 150, 562, 600, 0, 20, roseL, rose, roseD);
+      F(24, 146, 20, 164, '#3a2a22', null, 0, 564);
+      for(const z of [62, 110]) box(24, 146, 564, 598, z - 1.4, z, 'rgba(220,235,240,.6)', 'rgba(200,220,228,.5)', 'rgba(180,200,210,.5)');
+      for(const [a, z, s] of [[44, 20, 1], [84, 20, 1.3], [124, 20, 0.9], [52, 62, 0.8], [96, 62, 1.1], [132, 62, 0.8], [66, 110, 1], [112, 110, 1.2]]){
+        cyl(a, 584, z, z + 5*s, 7*s, '#3a2a22'); cyl(a, 584, z + 5*s, z + 10*s, 2*s, gold); cyl(a, 584, z + 10*s, z + 26*s, 7*s, gold);
+        tube(a - 7*s, 584, z + 22*s, a - 11*s, 584, z + 16*s, 1.2*s, gold); tube(a + 7*s, 584, z + 22*s, a + 11*s, 584, z + 16*s, 1.2*s, gold); }
+      box(18, 152, 560, 602, 164, 170, roseL, rose, roseD);
+      F(20, 150, 20, 164, 'rgba(210,228,236,.22)', null, 0, 600.4);
+      F(20, 26, 20, 164, roseL, null, 0, 600.6); F(144, 150, 20, 164, roseL, null, 0, 600.6); F(20, 150, 158, 164, roseL, null, 0, 600.6); F(20, 150, 20, 24, roseL, null, 0, 600.6); F(83, 87, 20, 164, roseL, null, 0, 600.6);
+      S(150.2, 562, 600, 20, 164, roseD); } });
+    /* ---- the sports car nose in (the game's own, fx.car), clear of the hall's side door ---- */
+    items.push({ a: 300, b: 1080, z: 0, solids: [solid(257, 343, 958, 1202, 110, 'car')], draw: () => {}, fx: { car: { kind: 'sportscar', a: 300, b: 1080, fdir: 3, seed: 0xb1ac0d } } });
+    /* ---- THE STRINGING MACHINE (a 70, b 760): its three feet, the column, the turntable's bar, a racquet clamped flat on it -- its frame a ring
+       round its strings, the throat, the grip; a spool of string on the column's tray ---- */
+    items.push({ a: 70, b: 760, z: 0, solids: [solid(46, 94, 726, 794, 110, 'stringing machine')], draw: () => {
+      for(let k = 0; k < 3; k++){ const t = k/3*Math.PI*2 + 0.5; tube(70, 760, 8, 70 + 22*Math.cos(t), 760 + 22*Math.sin(t), 0, 1.4, ink); }
+      cyl(70, 760, 6, 92, 3.6, '#3a3e44'); box(62, 78, 752, 768, 70, 74, chromeD, chromeD, chromeD); cyl(72, 764, 74, 80, 5, '#e0782a');
+      box(66, 74, 724, 796, 92, 96, '#3a3e44', '#2a2e34', '#1d1f23');
+      const head = ring(70, 744, 99, 16, 22, 20);
+      for(let k = -12; k <= 12; k += 4){ poly([P(70 + k, 744 - Math.sqrt(Math.max(0, 1 - (k/16)*(k/16)))*22, 99), P(70 + k, 744 + Math.sqrt(Math.max(0, 1 - (k/16)*(k/16)))*22, 99)], null, 'rgba(250,250,240,.8)', 0.5); }
+      for(let k = -18; k <= 18; k += 4){ const w = Math.sqrt(Math.max(0, 1 - (k/22)*(k/22)))*16; poly([P(70 - w, 744 + k, 99), P(70 + w, 744 + k, 99)], null, 'rgba(250,250,240,.8)', 0.5); }
+      poly(head, null, '#1d1f23', 2.4); tube(70, 766, 99, 70, 778, 99, 2, '#1d1f23'); tube(70, 778, 99, 70, 800, 99, 3, white); } });
+    /* (a steel bench along the west wall, a 4..44 x b 820..1000: runs, its legs, its shelf, the top; on it, its own piece, two cans of balls,
+       a reel of string and a racquet) */
+    const SBA0 = 4, SBA1 = 44, SBB0 = 820, SBB1 = 1000;
+    runPiece(items, SBA0, SBA1, SBB0, SBB1, 76, (s0, s1) => [solid(SBA0, SBA1, s0, s1, 76, 'bench')], () => {
+      for(const b of [SBB0 + 3, SBB1 - 6]) box(SBA1 - 5, SBA1 - 2, b, b + 3, 0, 72, '#6a7078', '#5a6068', '#4a5058');
+      box(SBA0, SBA1, SBB0, SBB1, 20, 23, '#8a9098', '#7a8088', '#6a7078');
+      for(let b = SBB0 + 10, k = 0; b < SBB1 - 20; b += 22, k++) cyl(24, b, 23, 40, 6, k % 2 ? '#f4f1ea' : '#e8e04a');
+      box(SBA0, SBA1, SBB0, SBB1, 72, 76, '#a8aeb6', '#9aa0a8', '#80868e');
+    }, { alongB: true, keyStart: true, pad: 3 });
+    items.push({ a: SBA1 + 1, b: SBB1 + 1, z: 0, draw: () => {
+      for(const b of [846, 866]){ cyl(24, b, 76, 100, 6, '#e8e4dc'); plateCircle(24, b, 100, 6, '#c8302a', null, 0); }
+      cyl(24, 900, 76, 82, 9, '#3a3e44'); plateCircle(24, 900, 82, 8, '#e0782a', null, 0);
+      poly(ring(24, 950, 76.4, 12, 17, 18), null, '#2f8f8a', 2); tube(24, 967, 76.4, 24, 992, 76.4, 2, white); } });
+    /* ---- THE BALL MACHINE (a 130, b 1270): its wheels, the hopper body, the throwing chute to the north, balls heaped in its open top; a wire
+       basket of balls on legs beside it ---- */
+    items.push({ a: 130, b: 1270, z: 0, solids: [solid(108, 152, 1246, 1294, 70, 'ball machine')], draw: () => {
+      box(124, 136, 1236, 1248, 30, 42, '#3a3e44', '#2a2e34', '#1d1f23');
+      for(const a of [108, 152]) faceCircle(a, 1290, 8, 8, ink);
+      box(110, 150, 1248, 1292, 6, 46, '#2a4a7a', '#22406a', '#1a3254');
+      poly([P(112, 1250, 46), P(148, 1250, 46), P(152, 1246, 66), P(108, 1246, 66)], '#2a4a7a', '#1a3254', 0.8);
+      poly([P(108, 1294, 66), P(152, 1294, 66), P(148, 1292, 46), P(112, 1292, 46)], '#30528a', '#1a3254', 0.8);
+      S(152.2, 1246, 1294, 46, 66, '#22406a'); T(110, 150, 1248, 1292, 60, '#1a2a44');
+      for(let k = 0; k < 14; k++) ball(114 + (k*13 % 34), 1252 + (k*7 % 36), 62 + (k % 3), 3.4, '#e8e04a'); } });
+    items.push({ a: 66, b: 1190, z: 0, solids: [solid(48, 84, 1172, 1208, 60, 'basket')], draw: () => {
+      for(const [da, db] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) tube(66 + da, 1190 + db, 0, 66 + da*0.9, 1190 + db*0.9, 40, 0.7, chromeD);
+      for(let k = 0; k < 16; k++) ball(54 + (k*7 % 26), 1180 + (k*11 % 22), 44 + (k % 4)*3, 3.4, '#e8e04a');
+      poly(ring(66, 1190, 56, 18, 18, 16), null, chromeD, 1.2); F(48, 84, 40, 56, 'rgba(150,156,162,.35)', chromeD, 0.6, 1208); S(84.2, 1172, 1208, 40, 56, 'rgba(150,156,162,.35)', chromeD, 0.6); } });
+
+    /* ======== THE YARD (open to the sky: rose gravel, Jesse's practice court and its hitting wall, a Joshua tree, two chollas, a smoke tree, a date
+       palm, a clothesline of tennis whites) ======== */
+    /* (THE HITTING WALL at the back of the court, a 60..300, b 16..30, 150 high: its two footings, the concrete slab, its south face green with the
+       net's white line across it and a target square; balls at its foot) */
+    items.push({ a: 180, b: 16, z: 0, solids: [solid(60, 300, 16, 40, 150, 'hitting wall')], draw: () => {
+      box(60, 300, 16, 30, 0, 150, '#c8c2b6', '#b8b2a6', '#a8a296');
+      F(62, 298, 2, 148, '#3f7a5a', null, 0, 30.2);
+      F(62, 298, 34, 37, '#f4f1ea', null, 0, 30.4); F(150, 210, 70, 110, null, '#f4f1ea', 1.4, 30.4);
+      for(const a of [70, 290]) box(a - 12, a + 12, 30, 40, 0, 10, '#a8a296', '#9a9488', '#8a8478');
+      for(const [a, b] of [[96, 42], [118, 48], [232, 40], [270, 52], [186, 62]]) ball(a, b, 3.4, 3.4, '#e8e04a'); } });
+    /* (the Joshua tree: its shaggy trunk, its arms and the spiky rosettes at their ends; the chollas: a short trunk and its jointed arms; the smoke
+       tree: its grey limbs, its hazy blue-grey crown) */
+    const joshua = (a, b) => () => { tube(a, b, 0, a + 2, b, 70, 5, '#7a6a52');
+      for(const [da, db, dz] of [[-26, -6, 120], [24, -10, 132], [-8, 14, 140], [16, 12, 108]]){ const ma = a + 2 + da*0.4, mb = b + db*0.4, mz = 70 + (dz - 70)*0.5;
+        tube(a + 2, b, 66, ma, mb, mz, 3.6, '#7a6a52'); tube(ma, mb, mz, a + da, b + db, dz, 3, '#8a7a5e');
+        for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; tube(a + da, b + db, dz, a + da + 10*Math.cos(t), b + db + 7*Math.sin(t), dz + 6 + (k % 3)*4, 1.1, k % 2 ? '#6e8a52' : '#86a064'); } } };
+    const cholla = (a, b, s) => () => { tube(a, b, 0, a, b, 34*s, 3*s, '#7a7a5a');
+      for(const [da, db, dz] of [[-10, -4, 52], [9, -6, 58], [-4, 8, 64], [12, 6, 46], [0, -2, 70]]){ const ma = a + da*0.5*s, mb = b + db*0.5*s, mz = (34 + (dz - 34)*0.5)*s;
+        tube(a, b, 30*s, ma, mb, mz, 2.6*s, '#9aa86a'); tube(ma, mb, mz, a + da*s, b + db*s, dz*s, 2.4*s, '#a8b878'); ball(a + da*s, b + db*s, dz*s, 2.6*s, '#c8c888'); } };
+    items.push({ a: 470, b: 40, z: 0, solids: [solid(450, 490, 20, 60, 72, 'cholla')], draw: cholla(470, 40, 1) });
+    items.push({ a: 400, b: 450, z: 0, solids: [solid(384, 416, 434, 466, 60, 'cholla')], draw: cholla(400, 450, 0.85) });
+    items.push({ a: 40, b: 440, z: 0, solids: [solid(26, 54, 426, 454, 170, 'smoke tree')], draw: () => {
+      tube(40, 440, 0, 46, 438, 50, 3.4, '#6a625a');
+      for(const [da, db, dz] of [[-24, -8, 100], [22, -12, 110], [-10, 16, 120], [18, 14, 96], [4, -2, 130]]) tube(46, 438, 46, 46 + da, 438 + db, dz, 1.6, '#7a726a');
+      for(const [da, db, dz, r] of [[-24, -8, 108, 22], [22, -12, 118, 24], [-10, 16, 128, 22], [18, 14, 104, 20], [4, -2, 140, 26]]) ball(46 + da, 438 + db, dz, r, 'rgba(170,180,196,.7)'); } });
+    items.push({ a: 30, b: 60, z: 0, solids: [solid(10, 50, 40, 80, 150, 'joshua tree')], draw: joshua(30, 60) });
+    /* (the date palm by the clothesline: its trunk, its fronds -- open sky over it) */
+    items.push({ a: 440, b: 170, z: 0, solids: [solid(430, 450, 160, 180, 240, 'palm')], draw: () => {
+      for(let z = 0; z < 230; z += 12) cyl(440 - z*0.03, 170, z, z + 12, 8 - z*0.012, z % 24 ? '#8a7258' : '#7a6248');
+      const ta = 433, tz = 232; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2, la = ta + 50*Math.cos(t), lb = 170 + 30*Math.sin(t), lz = tz - 22 + 10*Math.sin(t*2);
+        poly([P(ta, 170, tz), P(la - 5*Math.sin(t), lb + 3*Math.cos(t), lz), P(la + 5*Math.sin(t), lb - 3*Math.cos(t), lz)], k % 2 ? '#5a7a4a' : '#6a8a52', '#4a6a3e', 0.6); }
+      for(const [da, db] of [[-4, 4], [4, 4], [0, 6]]) ball(ta + da, 170 + db, tz - 10, 3, '#c8803a'); } });
+    /* (the clothesline: its two T-posts, the line sagging between them, Jesse's tennis whites pegged on it -- a polo, a skirt, a pair of socks, a
+       towel) */
+    items.push({ a: 420, b: 90, z: 0, solids: [solid(326, 334, 86, 94, 150, 'post'), solid(506, 514, 86, 94, 150, 'post')], draw: () => {
+      for(const a of [330, 510]){ tube(a, 90, 0, a, 90, 150, 1.4, chromeD); tube(a, 80, 146, a, 100, 146, 1.2, chromeD); }
+      const sag = a => 144 - 14*Math.sin(Math.PI*(a - 330)/180);
+      for(const bb of [84, 96]) { const q = []; for(let a = 330; a <= 510; a += 10) q.push(P(a, bb, sag(a))); poly(q, null, '#e8e4dc', 0.8); }
+      for(const [a0, a1, h, col] of [[346, 374, 30, '#fbfaf6'], [384, 406, 26, '#fbfaf6'], [416, 424, 18, '#fbfaf6'], [428, 436, 18, '#fbfaf6'], [448, 492, 40, '#f2b8c6']]){
+        const z0 = sag((a0 + a1)/2); F(a0, a1, z0 - h, z0, col, '#d8d4cc', 0.6, 96.4); if(col === '#fbfaf6' && h === 30){ F(a0 - 4, a0, z0 - 12, z0, col, '#d8d4cc', 0.6, 96.4); F(a1, a1 + 4, z0 - 12, z0, col, '#d8d4cc', 0.6, 96.4); }
+        F(a0 + 2, a0 + 4, z0 - 2, z0 + 3, '#c8a060', null, 0, 96.6); F(a1 - 4, a1 - 2, z0 - 2, z0 + 3, '#c8a060', null, 0, 96.6); } } });
+
+    /* ---- THE FRONT DOOR (H3, doors D13): it stands open, swung in against the front wall's inside on its hinge (the doorway's west jamb), from
+       inside a half door cut to the front wall's height, its panels on the face the eye sees (east); from the street, through the doorway, the
+       leaf whole (WALKIN_THRU), hung at the wall's outer face ---- */
+    items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
+      const op = WALKIN_THRU && pl && pl.openings && pl.openings[0], LZ = op ? op.z[1] - 1 : LH, E = op ? WALKIN_WALL : 0;
+      box(DA0, DA0 + 4, D - 90 + E, D + E, 0, LZ, shade(ox, 1.1), ox, oxD);
+      for(let k = 0; k < 3; k++) S(DA0 + 4.2, D - 80 + k*26 + E, D - 60 + k*26 + E, 10, LZ - 10, shade(ox, 1.05), oxD, 0.8);
+      S(DA0 + 4.4, D - 86 + E, D - 84 + E, op ? LZ*0.48 : 30, op ? LZ*0.48 + 4 : 34, gold); } });
+
+    /* ---- THE WALLS (the kit's): the north wall sand plaster from the house's west wall, the west the carport's block; the south and east low, the
+       house's own wall and its pale cap ---- */
+    const WR = { W, D, H, LH, door, low: [wall, wall, wallD], cap: [cap, cap, capD], ftop: cap, frame: green,
+      ...houseWingWR(WG, [DA0, DA1]),
+      /* (H4: the front wall's glass where it is outside -- the house's floor-to-ceiling glass, lab a 492..768, its sill at 4 -- a light tint) */
+      winS: [[(492 - BKW_IN.A0)*1.3, (768 - BKW_IN.A0)*1.3, 8, 'rgba(170,205,220,.4)']] };
+    WR.paintN = () => {
+      F(-30, W + 30, 0, H, sand, null, 0, 0);
+      F(-30, W + 30, 0, 8, '#d2c6ac', null, 0, 0.4); F(-30, W + 30, H - 10, H, '#f8f2e4', null, 0, 0.4);
+      /* (a long low window over the bed: the desert and the San Jacinto range in it at dusk) */
+      F(1040, 1262, 110, 176, '#2c3a42', '#1f262b', 1, 0.4); F(1044, 1258, 114, 172, '#f0b890', null, 0, 0.5); F(1044, 1258, 114, 132, '#e8d0a8', null, 0, 0.55);
+      poly([P(1044, 0.6, 132), P(1080, 0.6, 156), P(1110, 0.6, 146), P(1150, 0.6, 166), P(1196, 0.6, 140), P(1230, 0.6, 152), P(1258, 0.6, 136), P(1258, 0.6, 132)], '#8a6a7a');
+      for(let a = 1110; a < 1258; a += 74) F(a - 1, a + 1, 114, 172, '#1f262b', null, 0, 0.6);
+      /* (a vintage LUCKY 7 poster over the slot machines' end of the room, a green felt panel behind the card table's end) */
+      F(700, 880, 120, 200, '#f8f2e4', roseD, 1.4, 0.5); F(706, 874, 126, 194, ox, null, 0, 0.6); blockWordIn('LUCKY 7', 712, 868, 150, 176, 0.7, '#f0c040', null, 3);
+      for(let k = 0; k < 9; k++) ball(712 + k*20, 0.8, 186, 2.2, '#fbf2a0');
+      F(1300, W + 30, 8, H - 10, '#e4d8bc', null, 0, 0.3); };
+    WR.paintW = () => {
+      S(0, -30, D + 30, 0, H, sand); S(0.5, GB0 - GW, D, 0, H, block); for(let z = 26; z < H; z += 26) S(0.55, GB0 - GW, D, z, z + 0.8, '#c8bca0');   // (the carport's block wall)
+      /* (Jesse's racquets hung on it: each its head a ring round its strings, the throat, the grip) */
+      for(let k = 0; k < 5; k++){ const b = 640 + k*34, z = 150, col = ['#2f8f8a', '#c8302a', '#f4f1ea', '#2a4a7a', '#d9a23a'][k];
+        const q = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; q.push(P(0.8, b + 11*Math.cos(t), z + 15*Math.sin(t))); }
+        poly(q, 'rgba(240,240,230,.35)', col, 2.2); S(0.9, b - 1, b + 1, z - 40, z - 15, col); S(0.9, b - 2, b + 2, z - 62, z - 40, '#f4f1ea'); }
+      for(let k = 0; k < 3; k++) S(0.8, 1120 + k*40, 1150 + k*40, 140, 190, ['#c8302a', '#2f8f8a', '#f0c040'][k], ink, 0.6);   // (three tournament pennants)
+    };
+    walkinRoom(items, WR);
+    walkinStaffSolids(items, 'Blackwood House Interior');
+    depthSort(items);
+  }
+},
 /* -- lib slot wih-sunset-terrace-6-7-0-0 -- */
 {
   /* ==================== INSIDE THE MOLINAS' GLASS PAVILION (MOL_IN, MOL_PLAN, MOL_WING: the walk-in kit, the house recipe; wih-sunset-terrace-6-7-0-0) ====================
