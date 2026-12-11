@@ -9671,6 +9671,7 @@ function jumpObjects(scene){
   let base = routeJumpObjects(scene);
   const fh = typeof fhJumpObjects === "function" ? fhJumpObjects() : null;   // (the foothill trails' dirt mounds, any time: FH_DIRT)
   if(fh) base = base ? base.concat(fh) : fh;
+  { const sj = typeof sjJumpObjects === "function" ? sjJumpObjects() : null; if(sj) base = base ? base.concat(sj) : sj; }   // (the Stunt Jump Challenge's course, while it is open: SJ_PLAN)
   return cs ? (base ? base.concat(cs) : cs) : base;
 }
 function routeJumpObjects(scene){
@@ -12533,6 +12534,7 @@ function owDispatchTipFail(scene){
   if(typeof fsOwnsTip === "function" && fsOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; fsEnd(scene, 'tipped over'); return; }
   if(typeof bdOwnsTip === "function" && bdOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; bdEnd(scene, 'tipped over'); return; }   // (the Boardwalk Dash's: the same)   // (the Foothill Scramble's: the same)
   if(typeof csOwnsTip === "function" && csOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; csEnd(scene, 'tipped over'); return; }   // (the Cone Slalom's run: its own fail card, no crew, no pad -- csTick does not run while he is down)
+  if(typeof sjOwnsTip === "function" && sjOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; sjEnd(scene, 'tipped over'); return; }   // (the Stunt Jump Challenge's run: its own fail card, no crew)
   /* knocked off a scooter: it stands where he went over, and he falls as he does on foot (the rider's draw has no fall: he had
      stayed up on it, frozen) */
   if(scene.ow && scene.ow.scoot && typeof scootDrop === "function") scootDrop(scene);
@@ -16524,6 +16526,7 @@ function gpsNavToMission(id){
   const s = (typeof scn === "function") ? scn() : null;
   if(!s) return;
   const mm = (storiesHidden() ? [] : getMissionMats()).find(m => m.id === id);   // (asked with no scene: the slalom's site, Sprocket's, has no rug in the world)
+  { const sm = TP_SIDE_MISSIONS.find(q => q.id === id && typeof q.pin === "function"), at = sm && !storiesHidden() && seasonSideOpen(id) && sm.pin(); if(at && !mm){ const s2 = tpEnsureFreeroam(s); if(gpsNavTo(s2, sm.id, sm.name, at.x, at.y)){ tpToast("Routing to " + sm.name + ". Press GO."); tpSyncOrderCard(s2); } return; } }   // (SEASON ONE: a side mission with a pin of its own, m.pin, and no mat)
   if(!mm){ tpToast("That mission has no mat yet."); return; }
   const live = s.mode === "delivery" && s.state === "play";
   const go = () => {
@@ -249789,6 +249792,309 @@ function csGlance(ow, sx, sy, blockAt, pR){
 }
 function csOn(){ return CS.stage === 'count' || CS.stage === 'live' || CS.stage === 'lineup'; }
 /* ==================== SEASON ONE: THE STUNT JUMP CHALLENGE (its own section: its code goes here) ==================== */
+/* THE STUNT JUMP CHALLENGE (side mission 'stunt-jump'; Season One: opens with Open House, SEASON_ONE.sideAfter). A short course of
+   jumps down the old soapbox derby's dirt course on TIDEWATER GREEN (The Flats, cells 0,3-0,4). Why there (the races kit's RK0,
+   the venue found on the map first): once Fourth Place is done the derby is packed away and the green is a fenced lawn with a
+   straight dirt course 456 wide and 3500 long, nothing standing on it, nobody walking it, its own checkered finish line already in
+   the ground (DERBY.finishN) and a run-off and the south fence past it -- the only open, empty, straight run in The Flats long
+   enough for four jumps at Tipsey's top speed (the parks are trees, beds and trails; the skate park is terrain and skaters; the fire
+   yard is the drill lane and its crew).
+   The run: stop on the start bay at the foot of the derby's ramp (its beacon over it), take the card, he rolls onto the line,
+   3-2-1-GO and down the course -- a kicker, a kicker off to the west, the big ramp with a RING OF FIRE at the top of its arc, the
+   second ramp over a fence of cones -- and over the finish. Every jump has to be taken (one gone round: +3s), the ring cleared (+3s),
+   no cone knocked (+2s each); a bad landing puts him over and ends the run; inside par (SJ_PLAN.par) is a pass: Stunt Jump Master
+   (tpCompleteMission, the server's record), and the Daredevil is claimed in the Trophy Case.
+   The jumps are the jump kit's own (JUMP_PRESETS, owJumpTick, queuePlacedObjects: jumpObjects asks sjJumpObjects), up whenever the
+   challenge is open: the course is the venue. Still pieces cached (the start bay, the cones standing or at rest); live only the
+   ring's fire, the cones while they fall, the confetti and the beacon.
+   Seed: tpProfile.missionsCompleted.add('open-house'); tpSaveProfile()   (then the bay at x 1564, y 11420 on Tidewater Green) */
+const SJ_PLAN = {
+  lane: { x0: 1336, x1: 1792, y0: 11220, y1: 14760 },             // the derby's dirt course (DERBY.lane, laneN in its frame: O = 0, 9384)
+  start: { x: 1564, y: 11420, yaw: Math.PI/2 },                    // the line: at the foot of the derby's ramp, down the course (+y)
+  finishY: 14280,                                                  // the derby's own checkered line (DERBY.finishN + 736 + O.y0)
+  /* the jumps, the spec's schema (heading radians, +y down the course): a kicker on the middle, one off to the west, the big ramp
+     east of the middle with the ring at the top of its arc, the second ramp on the same line over the cones. W: wider ramps, so
+     the line from one to the next is there to find (the kit's 84 is a sidewalk ramp's) */
+  jumps: [{ id: 'sj-k1', type: 'kicker',   position: { x: 1564, y: 11850 }, heading: Math.PI/2, presetOverrides: { W: 90 } },
+          { id: 'sj-k2', type: 'kicker',   position: { x: 1494, y: 12250 }, heading: Math.PI/2, presetOverrides: { W: 90 } },
+          { id: 'sj-r1', type: 'ramp',     position: { x: 1604, y: 12720 }, heading: Math.PI/2, presetOverrides: { W: 120 } },
+          { id: 'sj-f1', type: 'firegate', position: { x: 1604, y: 13016 }, heading: Math.PI/2, presetOverrides: { zc: 168, r: 46 } },
+          { id: 'sj-r2', type: 'ramp',     position: { x: 1604, y: 13560 }, heading: Math.PI/2, presetOverrides: { W: 120 } }],
+  fence: { y: 13856, x0: 1350, x1: 1780, gap: 54 },                // the cones across the course past the second ramp: jump them
+  par: 16, pen: 3, conePen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 520
+};
+const SJ = { stage: 'idle', t0: 0, el: 0, pen: 0, faults: 0, cones: null, fail: '', snooze: false, total: 0, landed: 0, ring: false, conf: null, prev: null, line: null };
+const SJ_CONE = { ...CONE, band: 7, band_c: 0xf2c230 };
+/* the beacon's own icon: a ramp with a flame off its lip (a SHOP_ICONS entry: the beacon kit draws it) */
+SHOP_ICONS.stunt = { col: 0xd8572a, s: [["p",0xc9a15e,[-11,9,8,9,8,-3]],["p",0x8f6d3e,[8,9,11,9,11,-3,8,-3]],["r",0xd9dde0,7,-4,4,2],
+  ["p",0xff7a1a,[1,-4,4,-12,6,-7,9,-13,11,-5,8,-2,3,-2]],["p",0xffd23a,[4,-4,6,-9,8,-6,9,-3]]] };
+function sjOpen(){ return typeof seasonSideOpen === "function" && seasonSideOpen('stunt-jump'); }
+function sjShown(){ return SJ.stage !== 'idle'; }
+function sjOn(){ return SJ.stage === 'lineup' || SJ.stage === 'count' || SJ.stage === 'live'; }
+function sjOwnsTip(scene){ return SJ.stage === 'live' || SJ.stage === 'count' || SJ.stage === 'finish'; }
+/* where the challenge is: the start (its map pin, search and GPS) */
+function sjPin(){ return { x: SJ_PLAN.start.x, y: SJ_PLAN.start.y }; }
+/* the course's jumps, to the jump kit (jumpObjects asks) -- up whenever the challenge is open */
+let _sjJumpObjs = null;
+function sjJumpObjects(){
+  if(!sjOpen()) return null;
+  if(!_sjJumpObjs) _sjJumpObjs = SJ_PLAN.jumps.map(o => { const yaw = o.heading || 0, P = Object.assign({}, JUMP_PRESETS[o.type], o.presetOverrides || {});
+    return { id: o.id, type: o.type, x: o.position.x, y: o.position.y, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), P, flare: -1e9 }; });
+  return _sjJumpObjs;
+}
+/* the start bay: the stories' bay (drawPickupBayCached), across the course at the line, its square running down the course */
+const SJ_BAY = (() => { const S = SJ_PLAN.start, dv = { x: 1, y: 0 }, rv = { x: 0, y: 1 }, ax = S.x, ay = S.y - T2/2;
+  return { x: S.x, y: S.y, ax, ay, dv, rv, mat: owMatFrame(ax, ay, dv, rv) }; })();
+function sjOffered(scene){
+  return !!scene && sjOpen() && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !sjShown()
+    && !(typeof fleetCur === "function" && fleetCur()) && !(typeof csShown === "function" && csShown())
+    && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown());
+}
+function sjTimeText(s){ return Math.floor(s/60) + ":" + (s % 60).toFixed(1).padStart(4, "0"); }
+function sjCountEl(on){
+  let el = document.getElementById("sjCount");
+  if(!on){ el?.remove(); return null; }
+  if(!el){ el = document.createElement("div"); el.id = "sjCount";
+    el.style.cssText = "position:fixed;left:0;right:0;top:38%;z-index:9991;text-align:center;pointer-events:none;font:800 84px/1 ui-monospace,Menlo,monospace;color:#ff7a1a;text-shadow:0 3px 18px rgba(0,0,0,0.75);display:none";
+    document.body.appendChild(el); }
+  return el;
+}
+/* the timer pill: the Lighthouse Run's pill (#lhTimer's look), its own element (#sjTimer) so a free-roam clock that shares #lhTimer (the
+   KTDE call-in) cannot write over the run's time -- that one is put away while the run is live (body.sjLive) */
+function sjTimerTick(){
+  let tm = document.getElementById("sjTimer");
+  if(SJ.stage === 'live'){
+    if(!tm){
+      if(!document.getElementById("sjTimerCss")){ const st = document.createElement("style"); st.id = "sjTimerCss";
+        st.textContent = "#sjTimer{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:61;padding:8px 16px;border-radius:18px;background:rgba(20,23,29,0.72);border:1px solid #363b46;color:#e8eaef;font:700 15px/1 system-ui,-apple-system,sans-serif;pointer-events:none;}" +
+          "body.sjLive #lhTimer{display:none !important;} body.tpPanelOpen #sjTimer, body.tpGarage #sjTimer{display:none !important;}";
+        document.head.appendChild(st); }
+      tm = document.createElement("div"); tm.id = "sjTimer"; document.body.appendChild(tm);
+    }
+    document.body.classList.add("sjLive");
+    const left = Math.max(0, SJ_PLAN.par - SJ.el - SJ.pen);
+    const txt = "Stunt Jump " + sjTimeText(SJ.el + SJ.pen) + (SJ.pen ? "  (+" + SJ.pen + "s)" : "") + "  \u00b7  " + Math.ceil(left) + "s left";
+    if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 5 ? "#ff5b5b" : "";
+  } else if(tm){ tm.remove(); document.body.classList.remove("sjLive"); }
+}
+/* the card at the bay: one line, Go or Not now (the mission-talk rule) */
+function sjAsk(scene){
+  SJ.asking = true;
+  const B = SJ_BAY;
+  hospSayCard({ who: "Stunt Jump Challenge · Tidewater Green", say: "Four jumps and a ring of fire. Land them all inside " + SJ_PLAN.par + " seconds.",
+    btn: "Let's go!", at: () => ({ x: B.x + 60, y: B.y - 60, z: 60 }),
+    ok: () => { hospSayCard(null); SJ.asking = false; sjStart(scn()); },
+    no: { btn: "Not now", ok: () => { hospSayCard(null); SJ.asking = false; SJ.snooze = true; } } });
+}
+/* accepted: he rolls onto the line and squares up (no cut), then the count */
+function sjStart(scene){
+  scene = scene || scn();
+  if(!scene || !scene.ow || !scene.ow.on || sjOn()) return;
+  document.getElementById('sjCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "stunt-jump") gpsNavClear();
+  const ow = scene.ow, S = SJ_PLAN.start;
+  if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw);
+  ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.vel = 0;
+  SJ.cones = sjBuildCones(); _sjJumpObjs = null;
+  SJ.line = { x: ow.px, y: ow.py, yaw: ow.yaw, done: false };
+  SJ.stage = 'lineup'; SJ.countT0 = scene.time.now; SJ.el = 0; SJ.pen = 0; SJ.faults = 0; SJ.fail = ''; SJ.total = 0; SJ.landed = 0; SJ.ring = false;
+  SJ.conf = null; SJ.prev = null; SJ.air = false; SJ.lastRamp = null; SJ.launched = new Set(); SJ.judged = new Set(); SJ.fenceDone = false; SJ.goT = 0; SJ.finT = 0;
+  zoomDepth = 2; zoomApply();                                                    // (view 2: the jumps read, and the next one is in view)
+  hjChrome(true);
+  sjCountEl(true);
+}
+function sjBuildCones(){
+  const F = SJ_PLAN.fence, out = [];
+  for(let x = F.x0; x <= F.x1 + 1; x += F.gap) out.push({ i: out.length, x, y: F.y, z: 0, hit: null });
+  return out;
+}
+function sjLineupTick(scene, ow, now){
+  const dt = Math.min(scene._frameDt || 16, 40)/1000, m = SJ.line, S = SJ_PLAN.start;
+  const dx = S.x - m.x, dy = S.y - m.y, d = Math.hypot(dx, dy);
+  if(d > 3){ const st = Math.min(d, 150*dt), want = Math.atan2(dy, dx); m.yaw += walkinAng(want - m.yaw)*Math.min(1, dt*6);
+    const go = Math.cos(walkinAng(want - m.yaw)) > 0.3 ? st : st*0.3; m.x += dx/d*go; m.y += dy/d*go; m.moving = true; }
+  else { m.x = S.x; m.y = S.y; m.yaw += walkinAng(S.yaw - m.yaw)*Math.min(1, dt*5); m.moving = false;
+    if(Math.abs(walkinAng(S.yaw - m.yaw)) < 0.03){ m.yaw = S.yaw; m.done = true; } }
+  ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? 0.06 : 0; scene.botX = m.x; scene.botY = m.y;
+  if(m.done){ ow.vel = 0; SJ.stage = 'count'; SJ.countT0 = now; }
+}
+/* every play frame (SEASON_HOOKS.tick) */
+function sjTick(scene, ow){
+  if(!ow || !ow.on) return;
+  const now = scene.time.now;
+  if(!sjShown()){
+    /* the bay: stopped on it, the card; snoozed till he has left it */
+    if(!sjOffered(scene)){ if(SJ.asking){ hospSayCard(null); SJ.asking = false; } return; }
+    const st = matHighlightState(scene, SJ_BAY.mat, "freeroam");
+    if(st === 'far' || st === 'near'){ SJ.snooze = false; if(SJ.asking){ hospSayCard(null); SJ.asking = false; } return; }
+    if(st === 'armed' && !SJ.snooze && !SJ.asking) sjAsk(scene);
+    return;
+  }
+  const P = SJ_PLAN, dtMs = Math.min(scene._frameDt || 16, 40), dtS = dtMs/1000;
+  sjTimerTick(); if(SJ.conf) sjConfTick(dtS);
+  for(const c of SJ.cones || []) if(c.hit && !c.hit.rest){ const k = Math.min(1, (now - c.hit.t0)/420); c.hit.k = k; if(k >= 1) c.hit.rest = true; }
+  const cnt = document.getElementById("sjCount");
+  if(SJ.stage === 'lineup'){ sjLineupTick(scene, ow, now); SJ.prev = { x: ow.px, y: ow.py }; return; }
+  if(SJ.stage === 'count'){
+    const S = P.start; ow.px = S.x; ow.py = S.y; ow.yaw = S.yaw; ow.vel = 0; scene.botX = S.x; scene.botY = S.y;
+    const left = P.countMs - (now - SJ.countT0);
+    if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ SJ.stage = 'live'; SJ.el = 0; SJ.goT = now; for(const o of sjJumpObjects() || []){ o.flare = -1e9; o.passed = false; }
+      if(typeof sfxThump === "function") sfxThump(0.35);
+      if(cnt){ cnt.textContent = "GO"; cnt.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== SJ.lastN){ SJ.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    SJ.prev = { x: ow.px, y: ow.py };
+    return;
+  }
+  if(cnt && SJ.goT && now - SJ.goT > 700) sjCountEl(false);
+  if(SJ.stage === 'finish'){ sjFinishTick(scene, ow, now, dtMs); return; }
+  if(SJ.stage !== 'live') return;
+  SJ.el += dtS;                                                                  // (the physics' own clock: a slow frame costs him nothing)
+  if(SJ.el + SJ.pen > P.par){ sjEnd(scene, 'ran out of time'); return; }
+  const L = P.lane;
+  if(ow.px < L.x0 - P.away || ow.px > L.x1 + P.away || ow.py < L.y0 - P.away || ow.py > L.y1 + P.away){ sjEnd(scene, 'left the course'); return; }
+  const pv = SJ.prev || { x: ow.px, y: ow.py }, z = ow.jumpZ || 0, objs = sjJumpObjects() || [];
+  /* a launch: in the air now, on the ground last frame -- off the wedge he was riding */
+  const air = !!ow.jump;
+  if(air && !SJ.air && SJ.lastRamp && objs.includes(SJ.lastRamp)){ SJ.launched.add(SJ.lastRamp.id); SJ.flying = SJ.lastRamp.id; }
+  if(!air && SJ.air && SJ.flying){ SJ.landed++; SJ.flying = null; }              // (down on his wheels: a clean one -- a bad one put him over)
+  SJ.air = air; SJ.lastRamp = air ? null : ow._ramp;
+  /* each jump judged as he passes it: taken off its lip, the ring cleared in the air */
+  for(const o of objs){
+    if(SJ.judged.has(o.id)) continue;
+    const at = o.type === 'firegate' ? o.y : o.y + o.P.L + 40;
+    if(!(pv.y < at && ow.py >= at)) continue;
+    SJ.judged.add(o.id);
+    if(o.type === 'firegate'){
+      if(o.passed && o.flare > SJ.goT){ SJ.ring = true; }
+      else { SJ.pen += P.pen; SJ.faults++; if(o.flare <= SJ.goT) sjSay("Missed the ring! +" + P.pen + "s"); }   // (through it too low or high: the kit has said so)
+    } else if(!SJ.launched.has(o.id)){ SJ.pen += P.pen; SJ.faults++; sjSay("Missed the " + (o.type === 'ramp' ? "ramp" : "kicker") + "! +" + P.pen + "s"); }
+  }
+  /* the cones: touched on the ground, one goes over */
+  for(const c of SJ.cones){
+    if(c.hit || z >= P.coneH) continue;
+    if(Math.hypot(ow.px - c.x, ow.py - c.y) < P.R + P.coneR){
+      const dx = ow.px - pv.x, dy = ow.py - pv.y, d = Math.hypot(dx, dy) || 1;
+      c.hit = { t0: now, k: 0, psi: Math.atan2(dy/d || Math.sin(ow.yaw), dx/d || Math.cos(ow.yaw)), slide: 26 + 30*Math.min(1, Math.abs(ow.vel)/OW_D.vMax), rest: false };
+      SJ.pen += P.conePen; SJ.faults++;
+      if(typeof sfxThump === "function") sfxThump(0.4);
+      sjSay("Cone down! +" + P.conePen + "s");
+    }
+  }
+  if(!SJ.fenceDone && pv.y < P.fence.y && ow.py >= P.fence.y){ SJ.fenceDone = true; if(z >= P.coneH) sjSay("Clean over the cones!"); }
+  /* the line */
+  if(pv.y < P.finishY && ow.py >= P.finishY && ow.px > L.x0 - 80 && ow.px < L.x1 + 80){ sjFinishBegin(scene, now); return; }
+  SJ.prev = { x: ow.px, y: ow.py };
+}
+function sjSay(t){ if(typeof tpToast === "function") tpToast(t); }
+/* over the line: the clock stops, confetti off the line and the horn; he rolls on and stops in the run-off, then the card */
+function sjFinishBegin(scene, now){
+  SJ.total = SJ.el + SJ.pen; SJ.stage = 'finish'; SJ.finT = now;
+  sjCountEl(false); sjTimerTick();
+  const cols = [0xe03131, 0x2f6fd0, 0xf2c230, 0x3fae5a, 0xf4f2ec, 0xff7a1a], conf = [], L = SJ_PLAN.lane;
+  for(let i = 0; i < 90; i++){ const x = L.x0 + Math.random()*(L.x1 - L.x0);
+    conf.push({ x, y: SJ_PLAN.finishY + (Math.random() - 0.5)*40, z: 200 + Math.random()*40, vx: (Math.random() - 0.5)*120, vy: (Math.random() - 0.3)*120, vz: 60 + Math.random()*140,
+                c: cols[i % cols.length], a: Math.random()*6.3, w: 4 + Math.random()*3, life: 3.5 + Math.random()*1.5 }); }
+  SJ.conf = conf;
+  const won = SJ.total <= SJ_PLAN.par;
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  sjSay("Over the line! " + sjTimeText(SJ.total));
+}
+function sjConfTick(dtS){
+  for(const c of SJ.conf || []){ if(c.life <= 0) continue; c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -60);
+    c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
+}
+function sjFinishTick(scene, ow, now, dt){
+  if(!ow.jump){ ow.vel *= Math.max(0, 1 - dt*0.004); if(Math.abs(ow.vel) < 0.004) ow.vel = 0; }   // (he brakes to a stop in the run-off, once down)
+  if(ow.vel === 0 && !ow.jump && now - SJ.finT > 900 && !SJ.carded){ SJ.carded = true; SJ.stage = 'done'; sjCard(scene); }
+}
+function sjEnd(scene, fail){
+  SJ.fail = fail; SJ.total = SJ.el + SJ.pen; SJ.stage = 'done';
+  sjCountEl(false); sjTimerTick();
+  sjCard(scene);
+}
+/* the result card (the Cone Slalom's): the headline, a line, the panel at the foot. A pass stays a few seconds and goes (a tap
+   sooner); a fail offers Try again, a tap anywhere else puts it away */
+function sjCard(scene){
+  const P = SJ_PLAN, total = SJ.total, won = !SJ.fail && total <= P.par, clean = won && SJ.pen === 0, nJ = P.jumps.filter(o => o.type !== 'firegate').length;
+  let isBest = false, first = false;
+  if(won){
+    try {
+      first = !tpProfile.missionsCompleted.has('stunt-jump');
+      isBest = !tpProfile.sjBestMs || total*1000 < tpProfile.sjBestMs;
+      tpProfile.sjBestMs = Math.min(tpProfile.sjBestMs || 1e12, Math.round(total*1000));
+      tpCompleteMission('stunt-jump', 1);                                       // (the trophy's record: missionsCompleted and, on Reddit, tpSubmitMission)
+    } catch(_){}
+  }
+  let msg, sub;
+  if(won){ msg = clean ? "Clean sweep." : "Course cleared."; sub = clean ? "Every jump landed, the ring, not a cone touched." : "Landed it. The cones have notes."; }
+  else { msg = "Time's up."; sub = "Take every jump: going round costs more than it saves."; }
+  if(!won && SJ.fail === 'tipped over'){ msg = "Bad landing."; sub = "Square to the ramp, and full speed off the lip."; }
+  if(!won && SJ.fail === 'left the course'){ msg = "Off the course."; sub = "The jumps are back that way."; }
+  if(!won && !SJ.fail){ msg = "Over par."; sub = "Landed, but the clock beat you. Again?"; }
+  if(won && first){ msg = "\u{1F3C6} STUNT JUMP MASTER"; sub = "Claim the Daredevil in your Trophy Case."; }
+  const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'sjCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px)">${sub}</p>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="sjAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>`}
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Stunt Jump Challenge')}
+       ${row(`time&nbsp;<b style="color:#b5540e">${SJ.fail && SJ.fail !== 'ran out of time' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;jumps&nbsp;<b style="color:#b5540e">${Math.min(SJ.landed, nJ)}/${nJ}</b>&nbsp;&middot;&nbsp;ring&nbsp;<b style="color:#b5540e">${SJ.ring ? '✓' : '✗'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>`)}
+       ${SJ.pen ? row(`<span style="color:#8a7a63">+${SJ.pen}s in penalties (${SJ.faults})</span>`) : ''}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.sjBestMs/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); sjQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'sjAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('sjAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); sjQuit(scn(), true); sjStart(scn()); };
+}
+/* packed away: he is in free play where he stands (on his wheels, if he went over); the bay waits till he has left it */
+function sjQuit(scene, again){
+  SJ.stage = 'idle'; SJ.cones = null; SJ.goT = 0; SJ.carded = false; SJ.conf = null;
+  sjCountEl(false); sjTimerTick(); if(!again) hjChrome(false);
+  document.getElementById('sjCard')?.remove(); document.body.classList.remove('slFailUp');
+  for(const o of sjJumpObjects() || []){ o.flare = -1e9; o.passed = false; }
+  if(scene && scene.ow){ const ow = scene.ow;
+    if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw);
+    SJ.snooze = true; }
+}
+/* drawn (SEASON_HOOKS.queue): the start bay (cached) with its ring and beacon (live) when offered; the cones while a run is up
+   (each cached where it stands, live only while it falls, then cached where it lies); the confetti (live) */
+function sjQueue(scene, vq){
+  if(!sjOpen()) return;
+  const B = SJ_BAY;
+  if(!sjShown() && !storiesHidden() && scene.mode === "freeroam" && scene.visProp("chargestation", B.x, B.y)){
+    const hl = matHighlightState(scene, B.mat, scene.mode);
+    vq.push({ depth: B.x + B.y - T2, fn: (g, t) => { scene.drawPickupBayCached(g, B.ax, B.ay, B.dv, B.rv, null, false); scene.drawMatHighlight(scene.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, t); } });
+    if(!SJ.asking) vq.push({ depth: B.x + B.y + 2, fn: (g, t) => scene.drawBeacon(g, B.x, B.y, "stunt", t) });
+  }
+  for(const c of SJ.cones || []){
+    if(!scene.visProp("cone", c.x, c.y, 0)) continue;
+    const data = { cone: SJ_CONE };
+    if(!c.hit){ vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "sj|cone|" + c.i, c.x, c.y, gg => scene.drawProp(gg, "cone", c.x, c.y, 0, 0, 0, null, null, data)) }); continue; }
+    const h = c.hit, e = 1 - Math.pow(1 - h.k, 2), x = c.x + Math.cos(h.psi)*h.slide*e, y = c.y + Math.sin(h.psi)*h.slide*e, phi = CONE_HIT.phiRest*e;
+    const d2 = { cone: SJ_CONE, phi, phase: phi >= Math.PI/2 ? 2 : 1, fallPsi: h.psi };
+    if(h.rest) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "sj|down|" + c.i + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, 0, null, null, d2)) });
+    else vq.push({ depth: x + y, fn: g => scene.drawProp(g, "cone", x, y, 0, 0, 0, null, null, d2) });
+  }
+  if(SJ.conf && SJ.conf.some(c => c.life > 0)){                                 // (the confetti: one live piece over the line, as the Slalom's)
+    const L = SJ_PLAN.lane, mx = (L.x0 + L.x1)/2, my = SJ_PLAN.finishY;
+    vq.push({ depth: mx + my + 400, fn: g => { const K = scene.K;
+      for(const c of SJ.conf){ if(c.life <= 0) continue; const q = scene.W(c.x, c.y, c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a));
+        g.fillStyle(c.c, Math.min(1, c.life)); g.fillRect(q.x - w/2, q.y - w*s2/2, w, Math.max(1, w*s2)); } } });
+  }
+}
+SEASON_HOOKS.tick.push(sjTick);
+SEASON_HOOKS.queue.push(sjQueue);
 function csShown(){ return CS.stage !== 'idle'; }
 /* the course's ramps, to the jump kit while a run is up (jumpObjects asks) */
 let _csJumpObjs = null;
@@ -262867,7 +263173,7 @@ const TP_TROPHIES = [
      the skin keeps a valid trophyId (tpTrophyForSkin would throw
      otherwise) and the store can still deep-link to its card. */
   { id:"stunt-jump", name:"Stunt Jump Master", desc:"Clear the Stunt Jump Challenge.", tier:"gold", reward:"daredevil",
-    progress:()=>({current: 0, target:1}) },
+    progress:(h,t,missions)=>({current: (missions && missions.has("stunt-jump")) ? 1 : 0, target:1}) },
   { id:"balloon-pop", name:"Balloon Pop", desc:"Win a medal at Balloon Pop over Pelican Harbor's basin.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("balloon-pop")) ? 1 : 0, target:1}) },
   /* 2026-08-13, Sir's call: earning the skin is a tighter bar than just
@@ -262985,7 +263291,13 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"slalom-master", icon:"cone", place:"Top of Sierra Vista, The Flats",
     note:"Sprocket waits at the top of Sierra Vista, by the Brenta Palladian Estate, under the checkered flag: drive up and talk to him. Residents only: a delivery to the estate gets you past the gate." },
   /* SEASON ONE: THE STUNT JUMP CHALLENGE (opens with Open House: SEASON_ONE.sideAfter) */
-  { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
+  { id:"stunt-jump", name:"Stunt Jump Challenge",
+    desc:"Down the old derby course on Tidewater Green: two kickers, a ramp through a ring of fire, a ramp over the cones. Land them all inside par.",
+    card:"Tidewater Green: land every jump, clear the ring, beat par",
+    par:"Inside 16s for Stunt Jump Master",
+    status:"playable", trophyId:"stunt-jump", icon:"stunt", place:"Tidewater Green, The Flats",
+    note:"Stop on the bay at the foot of the derby ramp on Tidewater Green.",
+    pin: () => sjPin() },
   /* SEASON ONE: BALLOON POP, the first fleet challenge (opens with The Lighthouse Run) -- the ??? slot */
   { id:"balloon-pop", name:"Balloon Pop",
     desc:"Fly the Fleet's delivery drone over Pelican Harbor's basin and pop the balloons before they drift away. Gold ones are worth five; keep clear of the black.",
