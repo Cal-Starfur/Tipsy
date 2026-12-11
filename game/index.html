@@ -59300,7 +59300,7 @@ const MISSIONS = {
     busy: () => fourthBusy() && FOURTH.stage !== 'ask' && FOURTH.stage !== 'idea' && FOURTH.stage !== 'need',
     item: () => FOURTH.taken && fourthBusy() ? { id: 'trophy', name: 'trophy', tip: 'crewReturns' } : null,
     next: () => ({ garage: 'The Flats Charging 4: the trophy off the wall', shop: 'Seabreeze Trophies', engrave: 'Gerald is at it', engraved: 'Back to the judge', deliver: 'Back to the judge' })[FOURTH.stage] || "The judges' tent at the derby",
-    start: () => null }
+    start: () => { const p = fourthW(2105, 3520); return p && { x: p.x, y: p.y, name: "Tidewater Green · the judges' tent" }; } }   // (its map pin: the tent, where he overhears them)
 };
 /* A PLACE KEPT OPEN LATE FOR A STORY (its place card says so: R4, every place a story uses is open then) -- Sunset
    Salute's shops stay open for Walt; the line, or null */
@@ -261814,6 +261814,12 @@ function tpMapExplore(){
            selected") -- a pickup is a place like any other now: its card
            comes up with the order on it, and Pick up order routes */
         else if(hit.id.startsWith("pickup:")){ tpCollapseMissions(); tpPlaceOpen(tpPlaceFromPickup(hit.id.slice(7))); }
+        /* a story's own flag pin (not at a shop): the GPS to where it starts, as the mission list's row did */
+        else if(hit.id.startsWith("story:")){
+          const s = scn(), M = MISSIONS[hit.id.slice(6)];
+          let at = null; try { at = s && M && M.start ? M.start(s) : null; } catch(e){}
+          if(s && at && typeof gpsNavTo === "function"){ tpCloseMissions(); if(s.mode === "freeroam" && gpsNavTo(s, "mstart", at.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s); }
+        }
         /* a depot pin is a place: route to its door, same as its search row */
         else if(hit.id.startsWith("charge:")){
           const s = scn();
@@ -263747,7 +263753,23 @@ function drawRouteMap(route){
     for(const q of _stories){
       if(_offerDrawn.has(q.shop)) continue;
       const sh = sps.find(h => h.name === q.shop);
-      if(!sh || !hoodOwnsIndex(sh.hoodIndex) || !inView(sh.x, sh.y)) continue;
+      /* A STORY THAT DOES NOT START AT A SHOP (Sir, 2026-12-11: "everthing will live in the map"; twelve of the order's
+         eighteen start elsewhere -- the derby, the mall, the memorial): its own violet flag pin where it starts (M.start) */
+      if(!sh){
+        let at = null; try { const M = MISSIONS[q.id]; at = M && M.start ? M.start(scn()) : null; } catch(e){}
+        if(!at || !isFinite(at.x) || !inView(at.x, at.y)) continue;
+        const pp = toScreen(at);
+        ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(pp.x, pp.y, pr, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
+        const k = pr/8; ctx.fillStyle = "#fff";                                  // a white flag on its pole
+        ctx.fillRect(pp.x - 3.2*k, pp.y - 4.6*k, 1.3*k, 9.2*k);
+        ctx.beginPath(); ctx.moveTo(pp.x - 1.9*k, pp.y - 4.6*k); ctx.lineTo(pp.x + 4.4*k, pp.y - 2.4*k); ctx.lineTo(pp.x - 1.9*k, pp.y - 0.2*k); ctx.closePath(); ctx.fill();
+        if(scale * 230 >= 11 && at.name) tpMapLabel(ctx, at.name, pp.x, pp.y + pr + 8, 10, false, { skip: true });
+        tpMapMissionPins.push({ id: "story:" + q.id, x: pp.x, y: pp.y, r: 12 });
+        _pulses.push({ x: pp.x, y: pp.y, c: q.c });
+        continue;
+      }
+      if(!hoodOwnsIndex(sh.hoodIndex) || !inView(sh.x, sh.y)) continue;
       const pp = toScreen(sh);
       ctx.fillStyle = "#c2603a";
       ctx.beginPath(); ctx.arc(pp.x, pp.y, pr, 0, Math.PI*2); ctx.fill();
