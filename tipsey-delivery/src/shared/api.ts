@@ -102,12 +102,12 @@ export type TpProfileRsp = {
    *  devices instead of living only in that browser's localStorage. */
   missions: Record<string, number>
   /** THE STREET CREW (game/index.html CREW; Season One): how many crew
-   *  robots he has built and which Flats charging stations he owns (1 and
+   *  robots he has deployed and which Flats charging stations he owns (1 and
    *  4 are his from the start). The server's; the client takes these. */
   crew: CrewState
 }
 export type CrewState = {robots: number; stations: number[]}
-/** THE STREET CREW's purchases and pay (db.ts dbCrew). op 'robot' builds
+/** THE STREET CREW's purchases and pay (db.ts dbCrew). op 'robot' deploys
  *  one crew robot at TS_CREW.robotCents; 'station' buys The Flats Charging
  *  <station> (2 or 3) at TS_CREW.stationCents; 'tips' banks what the crew
  *  earned on its rounds -- self-reported, so capped a UTC day at

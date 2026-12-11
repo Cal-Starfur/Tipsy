@@ -59376,7 +59376,7 @@ function storyChapterOf(id){
   return c && { n: SEASON_ONE.chapters.indexOf(c) + 1, name: c[1] };
 }
 /* ==================== THE STREET CREW (Season One, Sir 2026-12-11: build order 4-7) ====================
-   Tipsey-model robots he builds for tips from the garage's Fleet tab (one price: CREW.robotCents), each with a fleet number and
+   Tipsey-model robots he deploys for tips (Sir, 2026-12-11: "we dont build them we deploy them") from the garage's Fleet tab (one price: CREW.robotCents), each with a fleet number and
    name in the garage (#01 Pip), in his red stripe (ROBOT_NPC) with nothing painted on them. One rolls out of the charging station he owns nearest him and works the Flats on its
    own: to a shop near a station he owns, a pause at its door for the order, along the pavement (gpsFindPath) to a house, a pause on the
    step, its tips into his pot (CREW.tipCents, banked in batches: crewBank). Low on charge it goes to the nearest station he OWNS and
@@ -59387,8 +59387,8 @@ function storyChapterOf(id){
    The server keeps the robots, the stations and the day's cap on the crew's tips (api/tipsy/crew, db.ts dbCrew, tpcatalog TS_CREW); the
    share log is this device's. Seed in the console: tpProfile.crew.robots = 6; tpProfile.crew.stations = [1,2,3,4]; tpSaveProfile() */
 const CREW = {
-  robotCents: 4000, robotsMax: 12, stationCents: 8000, stationsStart: [1, 4], stationsBuyable: [2, 3],   // (keep in step with TS_CREW)
-  tipCents: [150, 450], tipCentsPerRobotDay: 1500,
+  robotCents: 15000, robotsMax: 12, stationCents: 30000, stationsStart: [1, 4], stationsBuyable: [2, 3],   // (keep in step with TS_CREW)
+  tipCents: [300, 1200], tipCentsPerRobotDay: 10000,   // (a clean delivery's tip, as his own: 20% of a $15-$60 order; Sir, 2026-12-11: "those numbers seem to low for a days work")
   reach: 2.6,                  // blocks round an owned station where the crew picks up
   dropReach: 2.2,              // blocks from the shop to the house it delivers to
   speed: 0.2,                  // world units a ms (Tipsey's dog trots at .12)
@@ -59454,7 +59454,7 @@ function crewBuy(op, station){
   if(op === 'station' && (!CREW.stationsBuyable.includes(station) || c.stations.includes(station))) return false;
   if((tpProfile.walletCents || 0) < cost){ tpToast("Not enough tips yet: $" + (cost/100).toFixed(0) + "."); return false; }
   tpProfile.walletCents -= cost;
-  if(op === 'robot'){ c.robots++; tpToast(crewName(c.robots) + " rolls out of the nearest station."); }
+  if(op === 'robot'){ c.robots++; tpToast(crewName(c.robots) + " deployed. It rolls out of your nearest station."); }
   else { c.stations.push(station); c.stations.sort((a, b) => a - b); tpToast("The Flats Charging " + station + " is yours. The crew works wider."); }
   tpSaveProfile(); tpRender();
   if(IS_DEVVIT_BUILD) fetch("api/tipsy/crew", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ op, station }) })
@@ -59470,7 +59470,7 @@ function crewPanelHtml(){
     : `<button data-crew="station" data-n="${n}" style="${B};margin:2px 8px 2px 0">Buy Charging ${n} · ${$(CREW.stationCents)}</button>`).join('');
   const share = silverOn() ? `<div style="color:#9aa0ab;font:500 12px/1.35 system-ui,sans-serif;padding:4px 2px">The Flats: your side ${Math.round(crewShare()*100)}% · Silverline ${100 - Math.round(crewShare()*100)}%</div>` : '';
   return `<div class="grSec">STREET CREW</div><div class="grRow" style="flex-wrap:wrap;gap:8px;align-items:center">`
-    + (c.robots < CREW.robotsMax ? `<button data-crew="robot" style="${B}">Build a crew robot · ${$(CREW.robotCents)}</button>` : '')
+    + (c.robots < CREW.robotsMax ? `<button data-crew="robot" style="${B}">Deploy a crew robot · ${$(CREW.robotCents)}</button>` : '')
     + `<span style="color:#9aa0ab;font:500 12px/1.3 system-ui,sans-serif">${c.robots ? c.robots + ' on the streets' : 'They take orders from shops near your stations and the tips come to you.'}</span></div>`
     + (rows.length ? `<div style="padding:2px 2px 4px;font:600 12px/1.4 system-ui,sans-serif">${rows.join('')}</div>` : '')
     + `<div class="grRow" style="flex-wrap:wrap;align-items:center;padding:2px 0">${st}</div>${share}`;

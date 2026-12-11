@@ -452,10 +452,10 @@ export const TS_HOODS: Record<number, TsHoodDef> = {
  *  price", "buying The Flats Charging 2 and 3 with tips"). Keep in step
  *  with CREW in game/index.html. */
 export const TS_CREW = {
-  robotCents: 4000,
+  robotCents: 15000,
   robotsMax: 12,
-  stationCents: 8000,
+  stationCents: 30000,
   stationsStart: [1, 4],
   stationsBuyable: [2, 3],
-  tipCentsPerRobotDay: 1500,
+  tipCentsPerRobotDay: 10000,
 }
