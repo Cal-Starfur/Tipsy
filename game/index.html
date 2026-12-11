@@ -168758,21 +168758,19 @@ function houseCanopy(fn){
      where a hedge, rail or wall is drawn, so the gates and driveways are
      the ways in. Trees and small stock are props. */
   vol: (() => {
-    const LOT = 1656, OA = 303.6, BA0 = 180+OA, BA1 = 660+OA, FB = -40, BB = -660;
+    const LOT = 1656, OA = 303.6, BA0 = 180+OA, BA1 = 660+OA, FB = -40, BB = -1080;   // (the brewhouse grown back: its brew hall behind the tap room -- Sir, 2026-12-11: "its shop size but it needs to be bigger")
     const YW0 = 24, YW1 = LOT - 24, YB = -20, YBK = -LOT + 24, G1 = [300, 460], G2 = [1110, 1370];   // (gates a truck's turn wide: 160 and 260 -- Sir, 2026-12-11, "not big enough for this type of business")
     const R = volRect, W = (a0, a1, b0, b1) => ({ poly: R(a0, a1, b0, b1), h: 72 });
     const solids = [
       W(YW0, YW1, YBK, YBK+12), W(YW0, YW0+12, YBK, YB), W(YW1-12, YW1, YBK, YB),
       W(YW0, G1[0], YB-12, YB), W(G1[1], BA0-12, YB-12, YB), W(BA1+12, G2[0], YB-12, YB), W(G2[1], YW1, YB-12, YB),
       { poly: R(BA1, BA1+66, -620, -110), h: 34 },                                  // the dock
-      { poly: R(300+OA, 430+OA, -900, -800), h: 104 },                              // crates behind
+      { poly: R(60, 180, -660, -570), h: 104 },                                     // crates on the west arm
       { poly: R(408, 582, -1226, -1168), h: 68 },                                   // cask ranks
       { poly: R(1240, 1340, -1154, -874), h: 118 },                                 // the dray: the game's flatbed (280 x 100)
     ];
     for(const [ca, cb] of [[120,-1440],[300,-1460],[120,-1260],[720,-1440],[900,-1420]]) solids.push({ poly: R(ca, ca+120, cb-90, cb), h: 104 });
-    for(const [ca, cb] of [[540+OA,-780],[572+OA,-780],[556+OA,-816], ...SWB_STOCK]) solids.push({ c: [ca, cb], r: 12, h: 34 });
-    for(let r=0;r<4;r++) for(const ta of [110, 240]) solids.push({ poly: R(ta-48, ta+48, -120 - r*130 - 44, -120 - r*130 + 44), h: 46, prop: true });
-    for(const pb of [-70, -640]) solids.push({ poly: R(60, 290, pb-18, pb+18), h: 50, prop: true });
+    for(const [ca, cb] of [[100,-860],[132,-860],[116,-896], ...SWB_STOCK]) solids.push({ c: [ca, cb], r: 12, h: 34 });
     /* (the tap room's door open across its 120 and 36 deep into the wall, so he drives up to the glass where the room takes him: SALT_IN) */
     const DA0 = 664.6, DA1 = 784.6, DN = FB - 36;
     return { foot: [[BA0, BB], [BA1, BB], [BA1, FB], [DA1, FB], [DA1, DN], [DA0, DN], [DA0, FB], [BA0, FB]], h: 420, solids };
@@ -168860,7 +168858,7 @@ function houseCanopy(fn){
        other, the circuit the wrap was for. */
     const wall = '#8a9a96', trim = '#e0c88a', H = 420, LOT = 1656, OA = 303.6;
     const inner = '#231710', copper = '#b87333', glass = 'rgba(150,132,104,.34)';
-    const BA0 = 180+OA, BA1 = 660+OA, FB = -40, BB = -660;    // the brewhouse island
+    const BA0 = 180+OA, BA1 = 660+OA, FB = -40, BB = -1080, BS = -660;   // the brewhouse island (as vol's): the tap room to BS, the brew hall behind it to BB (2026-12-11)
     const YW0 = 24, YW1 = LOT - 24, YB = -20, YBK = -LOT + 24;
     const BAYS = [[216+OA,346+OA],[496+OA,626+OA]];   // (the tap room's two windows, 130 each: the door between them is 120 across, wk2)
     const G1 = [300, 460], G2 = [1110, 1370];                 // out gate, cart gate (as vol's)
@@ -168950,8 +168948,8 @@ function houseCanopy(fn){
        over the slates. The yard has to be split at the building the way
        the tea house's roof had to be split at its colonnade -- an
        object spanning a circuit is not one item in the queue. */
-    items.push({ a: 365+OA, b: -850, draw: () => { for(let k=0;k<4;k++)
-      box(300+OA+k*3, 430+OA-k*3, -800+k*3, -900+k*3, k*26, k*26+24,
+    items.push({ a: 120, b: -615, draw: () => { for(let k=0;k<4;k++)
+      box(60+k*3, 180-k*3, -570+k*3, -660+k*3, k*26, k*26+24,
           '#7d6650','#6b5540','#5c4836'); } });
     /* CASKS GO IN DEPTH ORDER, NOT IN THE ORDER THEY WERE TYPED. A
        group of them written [540,-780], [572,-780], [556,-816] has keys
@@ -168966,10 +168964,10 @@ function houseCanopy(fn){
       for(const hz of [z0+7, z0+17, z0+27]) plateHoop(ca, cb, hz, 12, '#5c4632', 2);
       plateCircle(ca, cb, z0+34, 11, '#a06a3e', '#75492a', 1.6);
     };
-    for(const [ca, cb] of [[540+OA,-780],[572+OA,-780],[556+OA,-816]]) items.push({ a: ca, b: cb, draw: () => cask(ca, cb, 0) });
+    for(const [ca, cb] of [[100,-860],[132,-860],[116,-896]]) items.push({ a: ca, b: cb, draw: () => cask(ca, cb, 0) });
 
-    /* ---- THE BACK YARD AND THE BEER GARDEN, all behind the brewhouse's
-       seen faces, so before it. Far to near. ---- */
+    /* ---- THE BACK YARD, all behind the brewhouse's seen faces, so before it. Far to near. (The beer garden went when the
+       brewhouse grew over the left arm: Sir, 2026-12-11, "we dont need the picknictables lets expand the buiding".) ---- */
     const crates = (ca, cb, n) => items.push({ a: ca + 60, b: cb - 45, draw: () => {
       for(let k=0;k<n;k++)
         box(ca+k*3, ca+120-k*3, cb-k*3, cb-90+k*3, k*26, k*26+24, '#7d6650','#6b5540','#5c4836');
@@ -168979,36 +168977,10 @@ function houseCanopy(fn){
       for(let r=0;r<2;r++) for(let c=0;c<6;c++) rows.push([420 + c*30, -1180 - r*34]);
       for(const [ca, cb] of rows.sort((u,v) => (u[0]+u[1]) - (v[0]+v[1]))) cask(ca, cb, 0);
       for(let c=0;c<5;c++) cask(435 + c*30, -1197, 34); } });
-    if(state.props){
-      /* the beer garden: picnic tables down the left arm, a planter at
-         each end of the run */
-      const table = (ta, tb) => {                                  // (the legs first, the benches and the top they hold after: W37 foot)
-        for(const la of [ta-36, ta+36]) box(la-3, la+3, tb-30, tb+30, 0, 40, '#6b5540','#5c4836','#4a3a2a');
-        for(const d of [-34, 34]) slab(ta-40, ta+40, 22, 28, tb+d+10, tb+d-10, '#8a6f4e', null, shade('#8a6f4e',1.2));
-        slab(ta-48, ta+48, 40, 46, tb+22, tb-22, '#9a7f5a', null, shade('#9a7f5a',1.2));
-      };
-      for(let r=0;r<4;r++) for(const ta of [110, 240]) items.push({ a: ta, b: -120 - r*130, draw: () => table(ta, -120 - r*130) });
-      /* (a planter 230 long: runPiece, each run keyed at its own stretch -- keyed at its middle, the table behind its east end
-         sorted after it and painted its legs over it) */
-      for(const pb of [-70, -640]) runPiece(items, 60, 290, pb-18, pb+18, 40, null, () => {
-        kitPlanter(60, 290, pb-18, pb+18, 0, 30, { kind: 'box', mat: 'brick', col: shade(wall,.72), group: 'beer garden' });   // (the shared planter: kitPlanter)
-      }, { pad: 0 });   // (its clip its own stretch: padded, a run's clip reached over the next stretch's front, behind the tables' benches)
-    }
 
-    /* ---- THE BREWHOUSE, one item: back wall, flanks, tap room, upper
-       floor and the dock keep their authored order inside it ---- */
-    items.push({ a: (BA0+BA1)/2, b: (FB+BB)/2, shell: true, draw: () => {   // (shell: the tap room inside, SALT_IN)
-    /* ---- the back wall of the brewhouse ---- */
-    F(BA0, BA1, 0, H, shade(wall,.86), null, 0, BB);
-    F(BA0, BA1, 0, 24, shade(wall,.66), null, 0, BB-0.4);
-    for(const wa of [280+OA, 560+OA]){
-      F(wa-44, wa+44, 250, 330, shade(wall,1.1), null, 0, BB-0.6);
-      F(wa-38, wa+38, 256, 324, '#3f5a68', null, 0, BB-1);
-      F(wa-2, wa+2, 256, 324, shade(wall,1.1), null, 0, BB-1.4);
-    }
-
-    /* ---- the flanks, one body called twice ---- */
-    const flank = (ra, sgn) => {
+    /* THE FLANKS, one body for the tap room's and the hall's (f0..f1 along b: piers evenly, a window in every bay; the tap
+       room's personnel door in its first bay) */
+    const flank = (ra, sgn, f0 = FB, f1 = BS, door = true) => {
       const q = (b0,b1,z0,z1,col,o) => poly([P(ra+o*sgn,b0,z0),P(ra+o*sgn,b1,z0),
                                              P(ra+o*sgn,b1,z1),P(ra+o*sgn,b0,z1)], col);
       /* THE FLANK PLANE ITSELF, which was missing. flank() drew a
@@ -169019,30 +168991,70 @@ function houseCanopy(fn){
          and the roller doors were standing in mid-air with the yard
          visible between them. Every other elevation on this shop starts
          with its own plane; the flank had to as well. */
-      q(FB, BB, 0, H, shade(wall,.78), 0);
-      q(FB, BB, 0, 30, shade(wall,.68), 0.6);
-      for(const bb of [FB-50, FB-180, FB-310, FB-440, BB+26]){
+      q(f0, f1, 0, H, shade(wall,.78), 0);
+      q(f0, f1, 0, 30, shade(wall,.68), 0.6);
+      /* (its piers evenly from the front to the back, a window in every bay: the flank as long as the brewhouse now is) */
+      const P0 = f0 === FB ? FB-50 : f0-26, NB = Math.round((P0 - (f1+26))/130), pier = k => P0 + (f1+26 - P0)*k/NB;   // (a pier where the tap room's back meets the hall: f0's)
+      for(let k = 0; k <= NB; k++){ const bb = pier(k);
         q(bb, bb-28, 30, 396, shade(wall,1.08), 1.2);
         q(bb+5, bb-33, 396, 414, shade(trim,.86), 2.0);
       }
-      for(const b0 of [FB-88, FB-218, FB-348]){
+      for(let k = 0; k < NB; k++){ const b0 = (pier(k) - 28 + pier(k+1))/2 + 42;
         q(b0, b0-84, 240, 370, shade(wall,.88), 0.9);
         q(b0-8, b0-76, 252, 356, '#3f5a68', 1.4);
         q(b0-8, b0-76, 252, 260, shade(trim,.7), 1.7);
       }
+      if(door){
       q(FB-110, FB-166, 0, 116, '#2b2119', 1.0);                       // personnel door
       q(FB-116, FB-160, 0, 110, shade(trim,.55), 1.4);
       q(FB-122, FB-154, 120, 128, trim, 1.9);
-      q(FB+4, BB-4, 420, 436, trim, 2.4);
+      }
+      q(f0 === FB ? FB+4 : f0, f1 === BB ? BB-4 : f1, 420, 436, trim, 2.4);
     };
+
+    /* ---- THE BREW HALL, behind the tap room (Sir, 2026-12-11: "its shop size but it needs to be bigger ... lets expand the
+       buiding"): the brewhouse runs on back to BB, the same walls, cornice and roof, a big roller door onto the forklift's lane.
+       Its own piece, not the tap room's shell: the walk-in (SALT_IN) is the tap room, and while he is in it the hall stands on
+       behind the room as the rest of the world does ---- */
+    items.push({ a: (BA0+BA1)/2, b: (BS+BB)/2, draw: () => {
+    /* ---- the back wall of the brewhouse ---- */
+    F(BA0, BA1, 0, H, shade(wall,.86), null, 0, BB);
+    F(BA0, BA1, 0, 24, shade(wall,.66), null, 0, BB-0.4);
+    for(const wa of [560, 724, 888]){
+      F(wa-44, wa+44, 250, 330, shade(wall,1.1), null, 0, BB-0.6);
+      F(wa-38, wa+38, 256, 324, '#3f5a68', null, 0, BB-1);
+      F(wa-2, wa+2, 256, 324, shade(wall,1.1), null, 0, BB-1.4);
+    }
+
+    flank(BA0 - 0.5, -1, BS, BB, false);
+    F(BA0, BA1, 0, H, wall, null, 0, BS);                              // (its face onto the tap room's back: seen over the room from inside)
+    T(BA0, BA1, BB, BS, H+0.4, '#3d2a1a');
+    slab(BA0-6, BA1+6, H, H+16, BS, BB-6, shade(wall,.7));            // cornice (its front end under the tap room's)
+    roofDeck(BA0, BA1, BB, BS, H+16, null, null, shade(wall,.7), {});
+    flank(BA1 + 0.5, 1, BS, BB, false);
+    { const RA = BA1 + 1, d0 = -760, d1 = -960;                       // the hall's roller door, onto the forklift's lane
+      poly([P(RA,d0+10,0),P(RA,d1-10,0),P(RA,d1-10,250),P(RA,d0+10,250)], shade(wall,1.1));
+      poly([P(RA+0.6,d0,0),P(RA+0.6,d1,0),P(RA+0.6,d1,236),P(RA+0.6,d0,236)], '#2b2119');
+      for(let k=0;k<13;k++) poly([P(RA+1,d0-3,8+k*17),P(RA+1,d1+3,8+k*17),P(RA+1,d1+3,18+k*17),P(RA+1,d0-3,18+k*17)], shade('#4a3a2a',1.1)); }
+    } });
+    if(state.roof) items.push({ a: (BA0+BA1)/2, b: (BS+BB)/2, z: H, draw: () => { for(const [aa,bb] of [[300+OA,-780],[520+OA,-860],[380+OA,-980]]){
+      cyl(aa, bb, H, H+56, 13, '#8a8272');
+      cyl(aa, bb, H+56, H+66, 18, '#9a9282');
+      plateCircle(aa, bb, H+66, 18, '#a8a08e', '#7d7566', 2);
+    } } });
+
+    /* ---- THE TAP ROOM, one item: back wall, flanks, tap room, upper
+       floor and the dock keep their authored order inside it ---- */
+    items.push({ a: (BA0+BA1)/2, b: (FB+BS)/2, shell: true, draw: () => {   // (shell: the tap room inside, SALT_IN)
+    F(BA0, BA1, 0, H, shade(wall,.86), null, 0, BS);                  // (its back, against the hall)
     flank(BA0 - 0.5, -1);
 
     /* ---- the brewhouse ---- */
     F(BA0, BA1, 0, H, wall, null, 0, FB);
     F(BA0, BA1, 0, 24, shade(wall,.78), null, 0, FB+0.4);
-    T(BA0, BA1, BB, FB, H+0.4, '#3d2a1a');
-    slab(BA0-6, BA1+6, H, H+16, FB+6, BB-6, shade(wall,.7));           // cornice
-    roofDeck(BA0, BA1, BB, FB, H+16, null, null, shade(wall,.7), {});   // the roof inside the cornice's lip (the roof pass: its deck, aged)
+    T(BA0, BA1, BS, FB, H+0.4, '#3d2a1a');
+    slab(BA0-6, BA1+6, H, H+16, FB+6, BS, shade(wall,.7));            // cornice (on into the hall's)
+    roofDeck(BA0, BA1, BS, FB, H+16, null, null, shade(wall,.7), {});   // the roof inside the cornice's lip (the roof pass: its deck, aged)
 
     /* ---- the tap room, on the b -40 face ---- */
     slab(BA0, BA1, 0, 150, FB+6, FB, shade(wall,1.2), null, trim);
@@ -169165,7 +169177,7 @@ function houseCanopy(fn){
     };
     for(const G of [G2, G1]) items.push({ a: (G[0]+G[1])/2, b: YB-6, draw: () => gate(G[0], G[1]) });
 
-    if(state.roof) items.push({ a: (BA0+BA1)/2, b: (FB+BB)/2, z: H, shell: true, draw: () => { for(const [aa,bb] of [[260+OA,-180],[400+OA,-360],[560+OA,-220],[330+OA,-560]]){
+    if(state.roof) items.push({ a: (BA0+BA1)/2, b: (FB+BS)/2, z: H, shell: true, draw: () => { for(const [aa,bb] of [[260+OA,-180],[400+OA,-360],[560+OA,-220],[330+OA,-560]]){
       cyl(aa, bb, H, H+56, 13, '#8a8272');
       cyl(aa, bb, H+56, H+66, 18, '#9a9282');
       plateCircle(aa, bb, H+66, 18, '#a8a08e', '#7d7566', 2);
