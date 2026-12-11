@@ -64051,7 +64051,7 @@ function errandSitesOf(grid, route){
       if(!e || !u) continue;
       const W = (a, b, o) => { const q = hoodShopWorld(e, u, bent, a, b); return unit(o, q.x, q.y); };
       const dirW = (a0, b0, a1, b1) => { const p = W(a0, b0), q = W(a1, b1), l = Math.hypot(q.x - p.x, q.y - p.y); return { x: (q.x - p.x)/l, y: (q.y - p.y)/l }; };
-      const GIN = 1233.6, GOUT = 390;
+      const GIN = 1240, GOUT = 380;   // (the middles of the yard's two gates)
       const bs = { id: "brew-dock", cap: 1, p: 1, maxLen: 300, kinds: new Set(["beertruck"]), latMax: SIDEWALK_W + 2*ROAD_HALF,
         inM: W(GIN, 0), inN: dirW(GIN, 0, GIN, -1), outM: W(GOUT, 0), outN: dirW(GOUT, -1, GOUT, 0),
         plan: () => ({ inner: [W(GIN, -110), W(1470, -220), W(1470, -440, { stop: 9000 + ERR_RND()*7000 }), W(1470, -1300),
@@ -166999,7 +166999,7 @@ function houseCanopy(fn){
      the ways in. Trees and small stock are props. */
   vol: (() => {
     const LOT = 1656, OA = 303.6, BA0 = 180+OA, BA1 = 660+OA, FB = -40, BB = -660;
-    const YW0 = 24, YW1 = LOT - 24, YB = -20, YBK = -LOT + 24, G1 = [330, 450], G2 = [866+OA, 994+OA];
+    const YW0 = 24, YW1 = LOT - 24, YB = -20, YBK = -LOT + 24, G1 = [300, 460], G2 = [1110, 1370];   // (gates a truck's turn wide: 160 and 260 -- Sir, 2026-12-11, "not big enough for this type of business")
     const R = volRect, W = (a0, a1, b0, b1) => ({ poly: R(a0, a1, b0, b1), h: 72 });
     const solids = [
       W(YW0, YW1, YBK, YBK+12), W(YW0, YW0+12, YBK, YB), W(YW1-12, YW1, YBK, YB),
@@ -167019,8 +167019,8 @@ function houseCanopy(fn){
   })(),
   live: SWB_FORK.live,   // (the forklift at work: SWB_FORK)
   drive: [
-    { side:'front', from: 1169.6, to: 1297.6, col:'#9a917f', arrows:'in' },   // the cart gate, by the dock
-    { side:'front', from: 330, to: 450, col:'#9a917f', arrows:'out' },          // and out round the circuit
+    { side:'front', from: 1110, to: 1370, col:'#9a917f', arrows:'in' },     // the cart gate, by the dock
+    { side:'front', from: 300, to: 460, col:'#9a917f', arrows:'out' },          // and out round the circuit
   ],
   /* THE TAP ROOM IS A WALK-IN (wk2, SALT_IN): its sliding pair, 120 across between the two windows, live; the windows and
      the doorway show the room (walkinThrough); the lanterns either side of the door glow at night */
@@ -167103,7 +167103,7 @@ function houseCanopy(fn){
     const BA0 = 180+OA, BA1 = 660+OA, FB = -40, BB = -660;    // the brewhouse island
     const YW0 = 24, YW1 = LOT - 24, YB = -20, YBK = -LOT + 24;
     const BAYS = [[216+OA,346+OA],[496+OA,626+OA]];   // (the tap room's two windows, 130 each: the door between them is 120 across, wk2)
-    const G1 = [330, 450], G2 = [866+OA, 994+OA];             // out gate, cart gate
+    const G1 = [300, 460], G2 = [1110, 1370];                 // out gate, cart gate (as vol's)
     const FH = 72;
     /* IN PIECES: every standing thing is an item for depthSort(), which
        the game sorts into the world against Tipsey; the paving and the
