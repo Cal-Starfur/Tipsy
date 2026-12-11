@@ -57826,7 +57826,16 @@ function crewTick(scene, ow){
 }
 function crewPrintId(n){
   const id = 'crew' + n;
-  if(!HULL_PRINTS[id]) HULL_PRINTS[id] = { id, seed: 0xc4e0 + n, build(L){ if(L.part === 'lid') _prDigitsTop(L, String(n).padStart(2, '0'), [0x16171b, 0x2a2d33]); } };
+  /* a small decal on each flank, back of the stripe: his number in black on a little white plate (Sir, 2026-12-11: "a small decal on the
+     side not a huge number on the top"; as the racers' plates, wavePrint, only smaller) */
+  if(!HULL_PRINTS[id]) HULL_PRINTS[id] = { id, seed: 0xc4e0 + n, build(L){
+    if(L.part !== 'body') return;
+    const WH = [0xe9e6dc, 0xffffff], BK = [0x16171b, 0x2a2d33], num = String(n).padStart(2, '0');
+    for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, len = b - a, H = L.H;
+      const ph = Math.min(4.2, H*0.15), pw = ph*2.3, m = x0 + dir*len*0.74, u = (m - a)/len, h = H*0.62;
+      L.side.push({ c: WH, pts: _prRect(m - pw/2, h - ph/2, m + pw/2, h + ph/2) });
+      _prDigits(L, L.side, k, u, h - ph*0.36, ph*0.72, num, BK, -1); }
+  } };
   return id;
 }
 function crewQueue(scene, vq){
