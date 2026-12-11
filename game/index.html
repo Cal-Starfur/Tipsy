@@ -21377,7 +21377,7 @@ function nssResAt(d, t, bx, by){
 function bwAt(p, t, bx, by){
   const tt = trClock(t - (p.dly || 0) - (p._dly || 0)), cx = p._cw ? undefined : bx, cy = p._cw ? undefined : by;   // (the world clock, sc4)
   const q = crowdFrom(p, p.R ? bwCrossAt(p, tt, cx, cy) : bwStrollAt(p, tt, cx, cy));
-  return typeof BD !== "undefined" && BD.clearK > 0 ? bdClearWalk(q) : q;   // (the Boardwalk Dash: off the racing line while it is up)
+  return typeof BD !== "undefined" && BD.clearK > 0 ? null : q;   // (the Boardwalk Dash: the planks cleared while it is up, as the other races' courses are; Sir, 2026-12-11)
 }
 const NSS_RES = { v: 0.075, cycle: [80000, 150000], away: 3200, lane: SIDEWALK_W*0.55, swerveR: 200, swerveW: 120,
                   beachP: 0.35, townP: 0.35, passR: 2600 };   // (townP: over the main street into town, AT THE LIGHTS)   // a trip to the beach through the nearest pass, if one is this near (THROUGH THE PASSES)
@@ -197554,7 +197554,7 @@ CITY_PEOPLE.add({ name: 'boardwalk strollers', where: 'Sunset Shore and Driftwoo
     if(!grid) return;
     for(const p of boardwalkStrollers(grid)){
       if(p.knock) continue;
-      const q = bwAt(p, t, scene.botX, scene.botY);
+      const q = bwAt(p, t, scene.botX, scene.botY); if(!q) continue;
       fn(cpEntry(this, { x: q.x, y: q.y, th: q.th, moving: q.moving, kind: p.kind, lookFn: () => bwLook(p), ref: p, hold: dt => { p.dly = (p.dly || 0) + dt; } }));
     }
   } });
@@ -204477,7 +204477,7 @@ class WorldScene extends Phaser.Scene {
     for(const p of list){
       if(p.knock) continue;                                                        // (knocked down: drawn as they fall, updateKnocks)
       if(p._bwSkip > now) continue;
-      const q = bwAt(p, now, bx, by);
+      const q = bwAt(p, now, bx, by); if(!q) continue;   // (off the planks: the Boardwalk Dash is up)
       if(q.x < B.x0 - 400 || q.x > B.x1 + 400 || q.y < B.y0 - 400 || q.y > B.y1 + 400){ p._bwSkip = now + 800; continue; }
       if(p._gh) q.moving = false;                                                  // (waiting for a garage car)
       if(!this.visProp("people", q.x, q.y, 0)) continue;
@@ -249879,8 +249879,8 @@ function fsQueue(scene, vq){
      THE COURSE  BD_PLAN's route (bdRaw), its corners rounded and sampled (bdPlan): out along the pier's north half, back along its south.
                  Off the line by `away`: left the course. Orange flags on the sand and the dunes; none on the planks or the pier, where the
                  rails and the crowd mark it, and no tape.
-     THE CROWD   stays: while the race is up whoever walks the planks keeps to an edge clear of the racing (bdClearWalk) -- the town side
-                 where the course cuts across -- and anyone crossing from town waits at the edge.
+     THE CROWD   gone: while the race is up the planks are cleared (bwAt gives no one; Sir, 2026-12-11: "not have the people like the
+                 other races"); bdClearWalk, the old step-aside, is kept for a race that keeps its crowd.
      THE DUNES   ridden on balloon tyres (duneTyres), and over a crest at pace a racer leaves the sand and lands past it (duneAirStep).
      THE END     over the line in the valley, under the banner and the confetti, he rolls out and stops; Dash comes over beside him and has
                  his word; then the card. */
