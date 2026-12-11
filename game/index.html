@@ -253228,17 +253228,18 @@ function bdMarks(){
 }
 function bdDrawRope(scene, g, R){
   const P = (x, y, z) => scene.W(x, y, z), q = (pts, c) => scene.quadOn(g, pts, c);
-  const post = p => { const w = 4, h = 62, x = p.x, y = p.y, z = p.z;
+  const post = p => { const w = 6, h = 74, x = p.x, y = p.y, z = p.z;   // (bulked up to read at view 3: Sir, 2026-12-11, "the roops are kinda to small")
     q([P(x - w, y + w, z + h), P(x + w, y + w, z + h), P(x + w, y + w, z), P(x - w, y + w, z)], 0xe2dccd);
     q([P(x + w, y - w, z + h), P(x + w, y + w, z + h), P(x + w, y + w, z), P(x + w, y - w, z)], 0xc9c2b1);
-    q([P(x - w, y - w, z + h + 3), P(x + w, y - w, z + h + 3), P(x + w, y + w, z + h + 3), P(x - w, y + w, z + h + 3)], 0xf08470);
-    q([P(x - w, y + w, z + h + 3), P(x + w, y + w, z + h + 3), P(x + w, y + w, z + h), P(x - w, y + w, z + h)], 0xd86a58); };
+    q([P(x - w, y - w, z + h + 5), P(x + w, y - w, z + h + 5), P(x + w, y + w, z + h + 5), P(x - w, y + w, z + h + 5)], 0xf08470);
+    q([P(x - w, y + w, z + h + 5), P(x + w, y + w, z + h + 5), P(x + w, y + w, z + h), P(x - w, y + w, z + h)], 0xd86a58);
+    q([P(x + w, y - w, z + h + 5), P(x + w, y + w, z + h + 5), P(x + w, y + w, z + h), P(x + w, y - w, z + h)], 0xc75a4a); };
   const a = R.a, b = R.b, near = R.far === a ? b : a, n = 6;
-  const at = (f, h) => P(a.x + (b.x - a.x)*f, a.y + (b.y - a.y)*f, a.z + (b.z - a.z)*f + h - 9*Math.sin(Math.PI*f));
+  const at = (f, h) => P(a.x + (b.x - a.x)*f, a.y + (b.y - a.y)*f, a.z + (b.z - a.z)*f + h - 10*Math.sin(Math.PI*f));
   post(R.far);
   for(let i = 0; i < n; i++){ const f0 = i/n, f1 = (i + 1)/n;
-    q([at(f0, 54), at(f1, 54), at(f1, 51), at(f0, 51)], 0xf08470);
-    q([at(f0, 51), at(f1, 51), at(f1, 49), at(f0, 49)], 0xc75a4a); }
+    q([at(f0, 68), at(f1, 68), at(f1, 61), at(f0, 61)], 0xf08470);
+    q([at(f0, 61), at(f1, 61), at(f1, 57), at(f0, 57)], 0xc75a4a); }
   post(near);
 }
 function bdDrawFlag(scene, g, f){
