@@ -249932,16 +249932,19 @@ function bdGroundZ(x, y){
    outside of the dunes to keep the racers in"): on the sand the course is the dunes' whole band, its rope and flags along the band's two
    edges (the beach side and the planks side) and across behind the start, not hugging the line; out past a rope is off the course. The
    planks side is open where the line comes off the dunes onto the planks and back on. Each line: a to b, `out` the side away from the course */
-const BD_BAND = { ropeOut: 30, far: 1100, lines: [
+const BD_BAND = { ropeOut: 30, reach: 600,
+  /* the pens the ropes, the pier's rail and the planks close: inside one only a rope can put him off the course (the sand between the
+     dunes' end and the pier's rail, where the line has turned off onto the planks, included) */
+  pens: [{ x0: -3790, x1: -2189, y0: 35350, y1: 40330 }, { x0: -3790, x1: -2189, y0: 43700, y1: 48200 }], lines: [
   { a: { x: -3740, y: 35400 }, b: { x: -2215, y: 35400 }, out: { x: 0, y: -1 } },     // across behind the start
-  { a: { x: -3740, y: 35400 }, b: { x: -3740, y: 39830 }, out: { x: -1, y: 0 } },     // the beach side, out
+  { a: { x: -3740, y: 35400 }, b: { x: -3740, y: 40300 }, out: { x: -1, y: 0 } },     // the beach side, out: on past the dunes' end to the pier's rail (Sir, 2026-12-11: "the far flags doing even go all the way to the pier")
   { a: { x: -2215, y: 35400 }, b: { x: -2215, y: 39500 }, out: { x: 1, y: 0 } },      // the planks side, out (open past it: off onto the planks)
   { a: { x: -3740, y: 44000 }, b: { x: -3740, y: 47800 }, out: { x: -1, y: 0 } },     // the beach side, home
   { a: { x: -2215, y: 44700 }, b: { x: -2215, y: 47800 }, out: { x: 1, y: 0 } } ] };  // the planks side, home (open short of it: off the planks)
 function bdRopeOut(x, y){
   for(const L of BD_BAND.lines){ const ux = L.b.x - L.a.x, uy = L.b.y - L.a.y, len = Math.hypot(ux, uy), t = ((x - L.a.x)*ux + (y - L.a.y)*uy)/len;
     if(t < 0 || t > len) continue;
-    if((x - L.a.x)*L.out.x + (y - L.a.y)*L.out.y > BD_BAND.ropeOut) return true; }
+    const o = (x - L.a.x)*L.out.x + (y - L.a.y)*L.out.y; if(o > BD_BAND.ropeOut && o < BD_BAND.reach) return true; }   // (only near the rope: the pier and the beach far past it are the line's to judge)
   return false;
 }
 /* the open sand of the course (its beach and its dunes, not the planks or the pier) */
@@ -250242,7 +250245,7 @@ function bdRivalTick(scene, ow, dt){
 /* every frame, after owStep */
 function bdTick(scene, ow){
   if(!WORLDGEN_COAST) return;
-  { const want = bdShown() && BD.stage !== 'done' ? 1 : 0, dtS = Math.min(scene._frameDt || 16, 40)/1000;   // (the crowd stepping aside: bdClearWalk)
+  { const want = bdShown() ? 1 : 0, dtS = Math.min(scene._frameDt || 16, 40)/1000;   // (the crowd stepping aside: bdClearWalk)
     BD.clearK = want ? Math.min(1, BD.clearK + dtS/1.5) : Math.max(0, BD.clearK - dtS/2); }
   if(!bdShown()){ if(ow && ow.on) bdHostTick(scene, ow); return; }
   if(!ow || !ow.on) return;
@@ -250265,8 +250268,8 @@ function bdTick(scene, ow){
   bdRivalTick(scene, ow, dt); bdBalesTick(scene, ow, dt);
   if(scene.state === "tipped"){ bdEnd(scene, 'tipped over'); return; }
   if(BD.el > P.par){ bdEnd(scene, 'ran out of time'); return; }
-  { const q = P.ss[me.i], dune = bdOnSand(q.x, q.y);   // (on the dunes: past a rope, BD_BAND; elsewhere off the line by `away`)
-    if(dune ? (bdRopeOut(ow.px, ow.py) || me.d > BD_BAND.far) : me.d > BD_PLAN.away){ bdEnd(scene, 'left the course'); return; } }
+  { const pen = BD_BAND.pens.some(r => ow.px > r.x0 && ow.px < r.x1 && ow.py > r.y0 && ow.py < r.y1);   // (in the dunes' pens: only past a rope, BD_BAND; elsewhere past a rope or off the line by `away`)
+    if(bdRopeOut(ow.px, ow.py) || (!pen && me.d > BD_PLAN.away)){ bdEnd(scene, 'left the course'); return; } }
   if(me.s >= P.fin.s && Math.abs(me.s - BD.myS) < 400) bdFinishBegin(scene, now);
 }
 function bdFinishBegin(scene, now){
@@ -250342,7 +250345,7 @@ function bdCard(scene){
   let msg, sub;
   if(won){ msg = "You beat " + DASH.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + ": his tips for the week are yours."; }
   else if(BD.fail === 'beaten'){ msg = DASH.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
-  else if(BD.fail === 'left the course'){ msg = "Off the course."; sub = "Stay on the planks and follow the flags."; }
+  else if(BD.fail === 'left the course'){ msg = "Off the course."; sub = "Keep inside the ropes and the hay."; }
   else if(BD.fail === 'tipped over'){ msg = "Over you go."; sub = "Ease off over the dunes."; }
   else if(BD.fail === 'in the sea'){ msg = "Into the sea."; sub = "Mind the rail."; }
   else { msg = "Out of time."; sub = "Par is " + P.par + "s."; }
