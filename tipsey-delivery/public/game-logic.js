@@ -251286,7 +251286,7 @@ function fsQueue(scene, vq){
      THE END     over the line in the valley, under the banner and the confetti, he rolls out and stops; Dash comes over beside him and has
                  his word; then the card. */
 const BD_PLAN = { vMul: 2.7,   /* (1.8 -> 2.7, Dash's 400 -> 600 with it -- Sir, 2026-12-06: "the speed is too slow its not fun") */ runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620 };
-const DASH = { name: "Dash", v: 600, R: 58, host: { x: -3950, y: 35700, near: 170, leave: 320 },   // (on the beach at the dunes' sea edge, by the start in their valley -- Sir, 2026-12-11)   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
+const DASH = { name: "Dash", v: 600, R: 58, host: { x: -1900, y: 35700, near: 170, leave: 320 },   // (on the boardwalk, abreast of the start in the dunes' valley -- Sir, 2026-12-11: "lets have the rival on the board walk not the beach")   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
   loadout: Object.assign({}, SK_DASH, TP_BUILD_GEAR.dash) };                                             // (his ride, won off him: PINK SLIPS)
 RACE_RIVALS.dash = { name: DASH.name, race: 'boardwalk-dash', upgrade: 'light', loadout: DASH.loadout, ride: 'dash' };
 const BD = { stage: 'idle', el: 0, countT0: 0, ti: 0, rival: null, talk: false, hostSnooze: false, lastWon: false, clearK: 0, raced: false };
@@ -251485,7 +251485,7 @@ function bdLineupPath(to){
   return [{ x: to.x - ax*220, y: to.y - ay*220 }, { x: to.x - ax*90, y: to.y - ay*90 }, { x: to.x, y: to.y }];
 }
 /* A LINK STRAIGHT TO DASH (Sir, 2026-12-06: "make a link that starts tipsy near his rival so i can playtest the race course"): ?race=boardwalk
-   stands him on the beach a little way east of Dash, facing him, the garage shut, Dash's district opened for the session -- drive up and he
+   stands him up the boardwalk a little way from Dash, facing him, the garage shut, Dash's district opened for the session -- drive up and he
    asks. Nothing is saved */
 (function(){
   let q = null; try { q = new URLSearchParams(location.search).get('race'); } catch(e){}
@@ -251497,9 +251497,9 @@ function bdLineupPath(to){
       const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
       if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
       if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
-      const H = DASH.host, x = H.x - 330, y = H.y;   // (on the beach west of him: the dunes are east)
+      const H = DASH.host, x = H.x, y = H.y - 330;   // (up the boardwalk from him, rolling down it to him)
       HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx);   // (the link opens Dash's district for the session -- not saved)
-      if(Math.hypot(s.ow.px - x, s.ow.py - y) > 120) owStandUpAt(s, x, y, 0);
+      if(Math.hypot(s.ow.px - x, s.ow.py - y) > 120) owStandUpAt(s, x, y, Math.PI/2);
       if(++n < 8){ setTimeout(tick, 500); return; }   // (held a few beats: the boot's own placing lands after the first)
     } catch(e){ setTimeout(tick, 250); }
   };
