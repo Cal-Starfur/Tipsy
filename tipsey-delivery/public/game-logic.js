@@ -583,6 +583,14 @@ function owTownGrade(scene, ow){
                                  NOT saved -- the store path is below)
      HOOD_LOCK.active = false    no lock at all */
 const HOOD_LOCK = { active: true, owned: new Set([0]) };   // HOODS indices
+/* SEASONS: WHAT LIES PAST THE FLATS WAITS FOR ITS HOOD'S SEASON (Sir, 2026-12-11: "anything that is falling outside of the
+   flats is going to part of the season that holds that hood"; the Season One plan's build order, step 1). A story or race
+   whose start is in a hood he does not own is hidden -- no row on the board, no beacon, no host to stop by -- until that
+   hood is his (HOOD_LOCK.owned), so opening a hood opens its content with nothing else to change. Letters on the Hill and
+   the Foothill Scramble are Boardwalk's (1), the Boardwalk Dash University's (4). ?race=boardwalk owns Dash's for the session.
+   CONSOLE, to see them: HOOD_LOCK.owned.add(1); HOOD_LOCK.owned.add(4) */
+const SEASON_HOOD_OF = { 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
+function seasonHeld(id){ const h = SEASON_HOOD_OF[id]; return h != null && HOOD_LOCK.active && !HOOD_LOCK.owned.has(h); }
 const CPL_ANNEX = { x0: 28100, x1: 32400, y1: 380, run: 29800 };        // (hoodLockAllows: the Costa Palma letters' park, the top street's kerb lane beside it and the hill)
 function hoodLockEdge(){ return ROAD_HALF + 40; }
 function hoodCellAt(x, y){
@@ -4351,6 +4359,15 @@ const FLEET = {
                       bay: "boathouse", unlock: "feeding-time", abilities: ["passengers", "dock"], ambient: { stops: ["harbor", "pier", "driftwood"] } }
 };
 for(const k in FLEET){ const F = FLEET[k]; F.looks = F.looks || ["body", "stripe", "livery"]; }
+/* THE FLEET IS SPACED OVER THE SEASONS (Sir, 2026-12-11: "the unlock of the fleet vehicles should be spaced out over the
+   seasons"; "i dont think we need to unlock them to play them as missions or have them help tipsy so lets cut it down";
+   "i dont think we need to unlock the warehouse robot until we get into the warehouse distric"). Season One keeps four:
+   Gideon (Minding the Shop), the delivery drone (The Lighthouse Run), the survey boat (Harbour Survey) and the patrol robot
+   (Night Watch); the starters (unlock null) stay open. Every other vehicle with a mission is LATER: locked whatever is done,
+   its card naming the season it comes in. A story may still lend one (FLEET_LOAN) or bring one in to help. */
+const SEASON_ONE_FLEET = new Set(["humanoid", "dronequad", "boat:drone", "patrolbot"]);
+for(const k in FLEET){ const F = FLEET[k]; if(F.unlock && !SEASON_ONE_FLEET.has(k)) F.later = "a later season"; }
+FLEET.amr.later = "the Warehouse District's season";
 /* THE GROUND VEHICLES STEER LIKE THEMSELVES (Sir, 2026-11-09: "we want each to drive as it would in the real world, not be on a
    center point"; fleet redesign P3/P4): the road, heavy and site kinds leave Tipsey's pivot. A wheel angle that turns at a
    limited rate (steer.rate) to at most dmax, a heading that changes only while it rolls (yaw rate = v / L x tan(angle)), so no
@@ -4421,7 +4438,9 @@ function fleetBaseOf(k){
 function fleetUnlocked(k){
   const F = FLEET[k];
   if(!F) return false;
-  if(FLEET_TESTING || !F.unlock) return true;
+  if(FLEET_TESTING) return true;
+  if(F.later) return false;                                   // (a later season's: SEASON_ONE_FLEET)
+  if(!F.unlock) return true;
   const mc = typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted;
   return !!(mc && mc.has(F.unlock));
 }
@@ -57383,7 +57402,7 @@ const MISSIONS = {
     start: () => ({ x: AD_PLAN.shelter.x, y: AD_PLAN.shelter.y, name: SHELTER.name }) },
   'the-getaway': { name: 'The Getaway', giver: 'the Holloway newlyweds, Sun Deck Airfield', window: 'day', needs: 'cake-run', places: ['Sun Deck Airfield', 'Sun Deck Motor Lodge'],
     steps: ["Stop on the bay by the terminal's doors", "Sun Deck Motor Lodge's office: the desk", 'Show the Gala Pass', 'The passports back to the terminal before check-in closes'],
-    reward: { cents: 5000, payId: 'getaway', trophy: 'wheels-up', skin: 'just-married', fleet: 'robotaxi' },
+    reward: { cents: 5000, payId: 'getaway', trophy: 'wheels-up', skin: 'just-married' },   // (no robotaxi: a later season's, SEASON_ONE_FLEET)
     busy: () => gwBusy(),
     item: () => ['race', 'missed'].includes(GETAWAY.stage) ? { id: 'pouch', name: 'passport pouch', tip: 'crewReturns' } : null,
     next: () => ({ ask: 'Hear Mrs. Holloway out', motel: "Sun Deck Motor Lodge's office: the desk", desk: 'Darlene, the desk clerk', pass: 'Darlene, the desk clerk', safe: 'Darlene is at the safe',
@@ -57419,7 +57438,7 @@ const MISSIONS = {
   /* SUNSET SALUTE (THE VETERANS MEMORIAL): Walt's friend's name back on the wall, at sundown */
   'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.'],
     steps: ["Walt, on his bench by the memorial's wall", "The 1952 roll from the Marina Office", "Cove Locksmith cuts Eddie's name in brass", "A wreath from Tidewater & Co.", "Back to Walt: the salute at sundown"],
-    reward: { item: 'coin', fleet: 'avshuttle' },
+    reward: { item: 'coin' },   // (no shuttle: a later season's, SEASON_ONE_FLEET)
     busy: () => SS.stage !== 'idle',
     item: () => ['lock', 'lockMeet', 'engrave'].includes(SS.stage) ? { id: 'roll', name: '1952 roll', tip: 'crewReturns' }
               : SS.stage === 'store' || SS.stage === 'storeMeet' ? { id: 'plate', name: 'roll and brass plate', tip: 'crewReturns' }
@@ -57558,8 +57577,9 @@ function missionWindowSay(id, scene){
 function missionState(id){
   const M = MISSIONS[id];
   if(!M) return null;
-  const done = tpProfile.missionsCompleted.has(id) || (id === 'arcade-card' && tixPass());
   let busy = false; try { busy = M.busy(); } catch(e){}
+  if(!busy && seasonHeld(id)) return null;                      // (its hood's season: SEASON_HOOD_OF -- no row, no ping)
+  const done = tpProfile.missionsCompleted.has(id) || (id === 'arcade-card' && tixPass());
   const W = MISSION_WINDOWS[M.window];
   if(done && !busy) return { state: 'done', line: 'Done' };
   if(busy) return { state: 'busy', line: (() => { try { return M.next(); } catch(e){ return 'Under way'; } })() };
@@ -187955,7 +187975,7 @@ function cplBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => Object.assign({}, B, { icon }, extra || {});
-  if(CPL.stage === 'idle') return cplDone() || fleetCur() || storiesHidden('letters-on-hill') ? null : ic(CPL_RUN.gate, 'flag', missionWindowOpen('letters-on-hill') ? null : { noBeacon: true });
+  if(CPL.stage === 'idle') return cplDone() || fleetCur() || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill') ? null : ic(CPL_RUN.gate, 'flag', missionWindowOpen('letters-on-hill') ? null : { noBeacon: true });
   if(CPL.stage === 'fly' && CPL.carry){ const g = cplGapsFor(CPL.carry.ch); if(g.length){ const S = cplSlot(g[0]); return { x: S.x, y: S.y, icon: 'flag' }; } }
   if(CPL.stage === 'site'){ const L = cplDeckLetter(CPL_RUN.kerb.x, CPL_RUN.kerb.y); return { x: L.x, y: CPL_RUN.kerb.y, icon: 'flag' }; }
   return null;
@@ -188061,7 +188081,7 @@ function cplTick(scene, ow){
   const Kb = CPL_RUN.kerb;
   switch(R.stage){
     case 'idle': {
-      if(cplDone() || fleetCur() || missionBusy('letters-on-hill') || storiesHidden('letters-on-hill')) return;
+      if(cplDone() || fleetCur() || missionBusy('letters-on-hill') || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill')) return;
       if(!armed(CPL_RUN.gate)) return;
       if(!missionWindowOpen('letters-on-hill')){ missionWindowSay('letters-on-hill', scene); return; }
       if(!R.crewOn){ R.crewOn = true; if(!R.trucks) cplConvoyReset(true); }
@@ -194542,7 +194562,7 @@ CITY_PEOPLE.add({ name: 'Request Line', where: "outside Tidewater & Co.: Ollie; 
      back      back to the bay by Walt's bench; Walt takes the plate and the wreath face to face (For Eddie.)
      salute    the story's own clock: Walt sets the plate on the wall and lays the wreath; the bugler plays Taps on the
                bandstand (sfxTaps) while the caretaker lowers the national flag and everyone salutes
-     thanks    Walt back to him face to face: his challenge coin (KEY_ITEMS 'coin'); the shuttle joins the fleet
+     thanks    Walt back to him face to face: his challenge coin (KEY_ITEMS 'coin'). The shuttle only brings the crew: it is a later season's (SEASON_ONE_FLEET)
    The shops are the Flats' own, the nearest of each kind (the Seabreeze Library, Trophies and Florist were 34k-38k of
    road away): every handover face to face, each clerk out of a door that opens to a camera-facing post (kwPostAt's
    pattern). They stay open late for Walt (missionLatePlace: the place card says so). What it gives is the server's
@@ -194916,7 +194936,7 @@ function ssFinish(){
   missionComplete('sunset-salute');
   ssCoinMigrate();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(['coin'], "Sunset Salute: done! Walt's challenge coin is yours, and the autonomous shuttle that brought his crew joins your fleet.");
+  collectCard(['coin'], "Sunset Salute: done! Walt's challenge coin is yours.");
 }
 /* THE COIN, the server's (R10): rebuilt from the record */
 function ssCoinMigrate(){
@@ -249795,9 +249815,10 @@ function fsPhys(ow){
   return D;
 }
 /* ATLAS AT THE TRAILHEAD: stop beside him and he asks */
-function fsHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !fsShown() && !csShown() && !(typeof bdShown === "function" && bdShown())
+function fsHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !seasonHeld('foothill-scramble') && !fsShown() && !csShown() && !(typeof bdShown === "function" && bdShown())
   && !(typeof fleetCur === "function" && fleetCur()); }
 function fsHostTick(scene, ow){
+  if(seasonHeld('foothill-scramble') && !SCR.talk) return;                  // (not there until its hood's season: no host to bump)
   const H = ATLAS.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
   if(d > 2500 && !SCR.talk) return;
   if(d < ATLAS.R && d > 0.01){ const k = ATLAS.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
@@ -250183,6 +250204,7 @@ function fsFinishPieces(){
 function fsQueue(scene, vq){
   if(!WORLDGEN_COAST) return;
   if(!fsShown()){
+    if(seasonHeld('foothill-scramble')) return;                 // (Atlas waits for Boardwalk's season: SEASON_HOOD_OF)
     const H = ATLAS.host, z = 0;
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const fwd = { x: 0, y: 1 };                                   // waiting out front, facing the street
@@ -250426,9 +250448,10 @@ function lightPhys(D){
 }
 function lightRivalPhys(vMul){ const D = rivalPhys(vMul), K = LIGHT_CHASSIS; D.accel *= K.accel; D.turnVWash = Math.max(D.turnVWash, K.wash); D.turnCreep = Math.max(D.turnCreep, K.creep); return D; }
 /* DASH BY THE START ON THE BEACH: stop beside him and he asks */
-function bdHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !bdShown() && !csShown()
+function bdHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !seasonHeld('boardwalk-dash') && !bdShown() && !csShown()
   && !(typeof fsShown === "function" && fsShown()) && !(typeof fleetCur === "function" && fleetCur()); }
 function bdHostTick(scene, ow){
+  if(seasonHeld('boardwalk-dash') && !BD.talk) return;                  // (not there until its hood's season: no host to bump)
   const H = DASH.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
   if(d > 2500 && !BD.talk) return;
   if(d < DASH.R && d > 0.01){ const k = DASH.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
@@ -250781,6 +250804,7 @@ function bdQueueMarks(scene, vq){
 function bdQueue(scene, vq){
   if(!WORLDGEN_COAST) return;
   if(!bdShown()){
+    if(seasonHeld('boardwalk-dash')) return;                    // (Dash waits for University's season: SEASON_HOOD_OF)
     const H = DASH.host, z = 0;
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const fwd = { x: 1, y: 0 };                                   // waiting out front, facing the street (RK2)
@@ -266249,9 +266273,13 @@ requestTpProfile();
     const card = k => {
       const F = FLEET[k], M = F.unlock ? FLEET_MISSIONS[F.unlock] : null, B = fleetBaseOf(k), bay = BAY_KITS[F.bay];
       const when = M && M.when ? (M.when === 'night' ? ' \u00b7 after dark' : ' \u00b7 at dusk') : '';
-      if (!fleetUnlocked(k)) return `<button class="grSkin grFleet lock" disabled>${fleetIcon(k)}<span>${F.name}</span><i class="lock">${M.built ? 'Unlocks in' : 'Coming with'} ${M.name}</i><b>${M.place}${when}</b></button>`;
+      if (!fleetUnlocked(k)) return F.later
+        ? `<button class="grSkin grFleet lock" disabled>${fleetIcon(k)}<span>${F.name}</span><i class="lock">Later season</i><b>Comes in ${F.later}</b></button>`
+        : `<button class="grSkin grFleet lock" disabled>${fleetIcon(k)}<span>${F.name}</span><i class="lock">${M.built ? 'Unlocks in' : 'Coming with'} ${M.name}</i><b>${M.place}${when}</b></button>`;
       const earned = M && !FLEET_TESTING;
-      const note = cur === k ? 'Driving' : M && FLEET_TESTING ? 'Testing: unlocked' : 'Unlocked';
+      const note = cur === k ? 'Driving' : M && FLEET_TESTING ? (F.later ? 'Testing: later season' : 'Testing: unlocked') : 'Unlocked';
+      if (F.later) return `<button class="grSkin grFleet${cur === k ? ' sel' : ''}" data-fleet="${k}">${fleetIcon(k)}<span>${F.name}</span><i class="own">${note}</i>`
+        + `<b>Launches from ${fleetLaunchName(k, B, bay)}</b><b>Comes in ${F.later}</b></button>`;
       return `<button class="grSkin grFleet${cur === k ? ' sel' : ''}" data-fleet="${k}">${fleetIcon(k)}<span>${F.name}</span><i class="own">${note}</i>`
         + `<b>Launches from ${fleetLaunchName(k, B, bay)}</b><b>${M ? (earned ? 'Earned in ' : 'Unlocks in ') + M.name + ' \u00b7 ' + M.place + when : 'Open from the start'}</b></button>`;
     };

@@ -96,7 +96,7 @@ The plan is the Season One doc (https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2
 
 Build these one after another; the rows below give each item's detail.
 
-1. Fixes: Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock, and the vehicle unlocks cut to Season One's four.
+1. Fixes: Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock, and the vehicle unlocks cut to Season One's four. **Done 2026-12-11** (`SEASON_HOOD_OF` / `seasonHeld`, `SEASON_ONE_FLEET` / `F.later`).
 2. Story order and the violet story marker.
 3. Trophies for the 10 stories.
 4. Street Crew step 1: build a robot for tips from the menu (no crew bay); it rolls out of the nearest owned station.
