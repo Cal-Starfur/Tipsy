@@ -57554,6 +57554,14 @@ function storyDone(id){
   if(mc && mc.has(id)) return true;
   return id === 'arcade-card' && typeof tixPass === "function" && !!tixPass();
 }
+/* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
+   finale) pushes its own functions here from its own section, so none of them edits the scene's tick or draw lists:
+     tick   (scene, ow)        every play frame, after the races' ticks
+     queue  (scene, worldVQ)   every frame's world queue, after the races' (as csQueue: { depth, fn(g, t) } items)
+   A side mission's map pin: give its TP_SIDE_MISSIONS entry a pin() returning { x, y } (the map, search and GPS read it) */
+const SEASON_HOOKS = { tick: [], queue: [] };
+function seasonHooksTick(scene, ow){ for(const f of SEASON_HOOKS.tick){ try { f(scene, ow); } catch(e){ if(!seasonHooksTick.e){ seasonHooksTick.e = 1; console.error(e); } } } }
+function seasonHooksQueue(scene, vq){ for(const f of SEASON_HOOKS.queue) f(scene, vq); }
 /* the story up next: the first of the order that is in the game and not done (null: the season is played out) */
 function storyNext(){
   if(typeof MISSIONS === "undefined") return null;
@@ -185202,6 +185210,7 @@ function lhNavAir(scene, to, name){
 }
 function lhNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "lighthouse"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the bay (and beacon) the run shows now, or null (R7: a beacon over where it sends him) */
+/* ==================== SEASON ONE: BALLOON POP (its own section: its code goes here) ==================== */
 function lhBayNow(scene){
   const R = LH, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -186232,6 +186241,7 @@ const FM_STOPS = [
     say: () => "The halibut, and the ice still holding! Wonderful. Wait, take this back for Nell, would you? A plate of what she just made possible. Tell her it's from Marco.", btn: "I'll take it to her!", plate: true }
 ];
 /* the bay (and beacon) the run shows now (R7), or null */
+/* ==================== SEASON ONE: THE BOATS -- HARBOUR SURVEY, FEEDING TIME, THE BOAT RACE (their own section: their code goes here) ==================== */
 function fmBayNow(scene){
   const R = FMR, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -211398,7 +211408,7 @@ class WorldScene extends Phaser.Scene {
        off the frame's own stash (see update) -- drawWorld is handed t
        only, and drawRobot needs both. */
     this.queuePlacedObjects(worldVQ);                                            // (a route's ramps, kickers and rings of fire: owJumpTick)
-    csQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
+    csQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); seasonHooksQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
     worldVQ.push({ depth: hospInGlass(this.ow) ? hospGlassDepth() + (this.ow.py < HOSP_LOWER.cars[1][2] ? 0.35 : 0.5)   // in the hospital's glass lift: in his car, either side of the partition
                         : hospOnBridge(this.ow) ? HOSP.skybridge.x1 + HOSP.skybridge.y0 + HOSP.skybridge.z0 - 0.5   // on the skybridge: after the podium roof under it, behind its glass
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
@@ -243108,7 +243118,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -248904,6 +248914,7 @@ function csGlance(ow, sx, sy, blockAt, pR){
   return true;
 }
 function csOn(){ return CS.stage === 'count' || CS.stage === 'live' || CS.stage === 'lineup'; }
+/* ==================== SEASON ONE: THE STUNT JUMP CHALLENGE (its own section: its code goes here) ==================== */
 function csShown(){ return CS.stage !== 'idle'; }
 /* the course's ramps, to the jump kit while a run is up (jumpObjects asks) */
 let _csJumpObjs = null;
@@ -259288,6 +259299,7 @@ function tpMapIndex(route){
     if(m.name === "???" || _stHid || !seasonSideOpen(m.id)) continue;
     const pin = m.id === "jump-hydrant" ? tpHydrantPin()
               : m.id === "cone-slalom"  ? tpSlalomPin()
+              : typeof m.pin === "function" ? m.pin()
               : null;
     out.push(pin
       ? { name: m.name, kind:"mission", id: m.id, x: pin.x, y: pin.y }
@@ -259464,6 +259476,11 @@ function tpMapExplore(){
         if(hit.id === "jump-hydrant" || hit.id === "cone-slalom"){
           tpCollapseMissions();
           gpsNavToMission(hit.id);
+        }
+        /* a side mission with a pin of its own (SEASON ONE: m.pin) */
+        else if(TP_SIDE_MISSIONS.some(m => m.id === hit.id && typeof m.pin === "function")){
+          const s = scn(), m = TP_SIDE_MISSIONS.find(q => q.id === hit.id), at = m.pin();
+          if(s && at){ tpCollapseMissions(); const s2 = tpEnsureFreeroam(s); if(gpsNavTo(s2, m.id, m.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s2); }
         }
         /* the next story's pin (SEASON ONE): the GPS to it, as its board row */
         else if(hit.id.startsWith("story:")){
@@ -261461,6 +261478,7 @@ function drawRouteMap(route){
     if(m.status !== "playable" || _stHid || !seasonSideOpen(m.id)) continue;
     const pin = m.id === "jump-hydrant" ? tpHydrantPin()
               : m.id === "cone-slalom"  ? tpSlalomPin()
+              : typeof m.pin === "function" ? m.pin()
               : null;
     if(!pin || !inView(pin.x, pin.y)) continue;
     const p = toScreen(pin);
@@ -262087,8 +262105,12 @@ const TP_SIDE_MISSIONS = [
     par:"Beat par for Slalom Master",
     status:"playable", trophyId:"slalom-master", icon:"cone", place:"Top of Sierra Vista, The Flats",
     note:"Sprocket waits at the top of Sierra Vista, by the Brenta Palladian Estate, under the checkered flag: drive up and talk to him. Residents only: a delivery to the estate gets you past the gate." },
+  /* SEASON ONE: THE STUNT JUMP CHALLENGE (opens with Open House: SEASON_ONE.sideAfter) */
   { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
-  { id:"challenge-1", name:"???", desc:"Challenge routes are on the way.", status:"comingSoon" },
+  /* SEASON ONE: BALLOON POP, the first fleet challenge (opens with The Lighthouse Run) -- the ??? slot */
+  { id:"balloon-pop", name:"Balloon Pop", desc:"", status:"comingSoon" },
+  /* SEASON ONE: THE BOAT RACE (opens with Harbour Survey) */
+  { id:"boat-race", name:"Boat Race", desc:"", status:"comingSoon" },
 ];
 
 function tpSkinById(id){ return TP_SKINS.find(s=>s.skinId===id); }

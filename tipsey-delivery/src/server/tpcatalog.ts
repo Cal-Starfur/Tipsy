@@ -135,6 +135,16 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'foothill-scramble': {bestMax: 1, completeAt: 1},
   /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
+  /* SEASON ONE: the Stunt Jump Challenge's entry goes here */
+
+  /* (-- spacer --) */
+
+  /* SEASON ONE: Balloon Pop's entry goes here */
+
+  /* (-- spacer --) */
+
+  /* SEASON ONE: the boats' entries (harbour-survey, feeding-time, boat-race) go here */
+
   /* the heart run at Marina General: pass/fail, reported once the donor
      heart is on the ER's mat */
   'heart-run': {bestMax: 1, completeAt: 1},
