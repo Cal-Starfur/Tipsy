@@ -248139,8 +248139,8 @@ function fsQueue(scene, vq){
    over the dunes onto the Boardwalk, out along Sunset Pier, round the aquarium and back, down the planks and over the dunes again to the
    finish in their valley. First one home wins; beat him inside par and the LIGHTWEIGHT CHASSIS is fitted.
      THE COURSE  BD_PLAN's route (bdRaw), its corners rounded and sampled (bdPlan): out along the pier's north half, back along its south.
-                 Off the line by `away`: left the course. Orange flags on the sand and the dunes; none on the planks or the pier, where the
-                 rails and the crowd mark it, and no tape.
+                 On the sand it is the dunes' whole band (BD_BAND): rope and orange flags along its edges, out past one is
+                 off the course; elsewhere off the line by `away`. Nothing on the planks or the pier, where the rails and the hay mark it.
      THE CROWD   gone: while the race is up the planks are cleared (bwAt gives no one; Sir, 2026-12-11: "not have the people like the
                  other races"); bdClearWalk, the old step-aside, is kept for a race that keeps its crowd.
      THE DUNES   ridden on balloon tyres (duneTyres), and over a crest at pace a racer leaves the sand and lands past it (duneAirStep).
@@ -248148,7 +248148,7 @@ function fsQueue(scene, vq){
                  his word; then the card. */
 const BD_PLAN = { vMul: 2.7,   /* (1.8 -> 2.7, Dash's 400 -> 600 with it -- Sir, 2026-12-06: "the speed is too slow its not fun") */ runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620,
   clear: { band: 150, y0: 38400, y1: 44700, edge: 186, cuts: [[38550, 39600], [40200, 41130], [43700, 44700]] } };
-const DASH = { name: "Dash", v: 600, R: 58, host: { x: -4220, y: 36229, near: 170, leave: 320 },   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
+const DASH = { name: "Dash", v: 600, R: 58, host: { x: -3950, y: 35700, near: 170, leave: 320 },   // (on the beach at the dunes' sea edge, by the start in their valley -- Sir, 2026-12-11)   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
   loadout: Object.assign({}, SK_DASH, TP_BUILD_GEAR.dash) };                                             // (his ride, won off him: PINK SLIPS)
 RACE_RIVALS.dash = { name: DASH.name, race: 'boardwalk-dash', upgrade: 'light', loadout: DASH.loadout, ride: 'dash' };
 const BD = { stage: 'idle', el: 0, countT0: 0, ti: 0, rival: null, talk: false, hostSnooze: false, lastWon: false, clearK: 0, raced: false };
@@ -248157,7 +248157,7 @@ let _bdPlan = null;
    way, back along its south half, down the planks and off over the dunes to their valley */
 function bdRaw(){
   const X = -1955, PY = 40664, CX = -13450, R = 850, OFF = BD_PLAN.off;
-  const pts = [[-4500, 36200], [-4350, 37000], [-3750, 37800], [-3250, 38150], [-2900, 38350], [-2550, 38600], [-2190, 38950], [X, 39350], [X, PY - OFF]];
+  const pts = [[-2900, 35500], [-2900, 36300], [-2830, 37100], [-2860, 37700], [-2880, 38300], [-2940, 38900], [-2900, 39300], [-2520, 39620], [-2150, 39820], [X, 40150], [X, PY - OFF]];   // (down the dunes' valley, off over the front row onto the planks at the pier mouth: BD_BAND)
   const a0 = Math.atan2(-OFF, Math.sqrt(R*R - OFF*OFF));
   pts.push([CX + Math.sqrt(R*R - OFF*OFF), PY - OFF]);
   for(let k = 1; k <= 34; k++){ const a = a0 - (2*Math.PI - 2*Math.abs(a0))*k/34; pts.push([CX + R*Math.cos(a), PY + R*Math.sin(a)]); }
@@ -248176,6 +248176,22 @@ function bdGroundZ(x, y){
   for(const p of D.paths) if(Math.abs(y - p.y) <= DUNE_PATH_HW && x >= p.x1 && x <= p.x0 + 8) return dunePathZ(p, x);
   const m = duneMoundAt(D, x, y, 0);
   return m ? m.z : 0;
+}
+/* A DUNE RACE (Sir, 2026-12-11: "fix the first part of the race to be all in the dunes .. lets make this a dune race we should put the flags
+   outside of the dunes to keep the racers in"): on the sand the course is the dunes' whole band, its rope and flags along the band's two
+   edges (the beach side and the planks side) and across behind the start, not hugging the line; out past a rope is off the course. The
+   planks side is open where the line comes off the dunes onto the planks and back on. Each line: a to b, `out` the side away from the course */
+const BD_BAND = { ropeOut: 30, far: 1100, lines: [
+  { a: { x: -3740, y: 35400 }, b: { x: -2215, y: 35400 }, out: { x: 0, y: -1 } },     // across behind the start
+  { a: { x: -3740, y: 35400 }, b: { x: -3740, y: 39830 }, out: { x: -1, y: 0 } },     // the beach side, out
+  { a: { x: -2215, y: 35400 }, b: { x: -2215, y: 39500 }, out: { x: 1, y: 0 } },      // the planks side, out (open past it: off onto the planks)
+  { a: { x: -3740, y: 44000 }, b: { x: -3740, y: 47800 }, out: { x: -1, y: 0 } },     // the beach side, home
+  { a: { x: -2215, y: 44700 }, b: { x: -2215, y: 47800 }, out: { x: 1, y: 0 } } ] };  // the planks side, home (open short of it: off the planks)
+function bdRopeOut(x, y){
+  for(const L of BD_BAND.lines){ const ux = L.b.x - L.a.x, uy = L.b.y - L.a.y, len = Math.hypot(ux, uy), t = ((x - L.a.x)*ux + (y - L.a.y)*uy)/len;
+    if(t < 0 || t > len) continue;
+    if((x - L.a.x)*L.out.x + (y - L.a.y)*L.out.y > BD_BAND.ropeOut) return true; }
+  return false;
 }
 /* the open sand of the course (its beach and its dunes, not the planks or the pier) */
 function bdOnSand(x, y){ return x < -BLOCK*WG_COAST.EXT - BLOCK*WG_COAST.BOARD - 20 && Math.abs(y - 40664) > 1300; }
@@ -248273,7 +248289,8 @@ function bdCourseOpen(x, y){
     const mark = (px, py) => { const ci = Math.floor(px/C), cj = Math.floor(py/C); for(let a = -n; a <= n; a++) for(let b = -n; b <= n; b++) _bdOpen.add((ci + a) + "," + (cj + b)); };
     for(const q of P.ss) mark(q.x, q.y);
     const F = bdFinishPieces(); for(let u = 0; u <= 900; u += 150) mark(F.q.x + F.a.x*u, F.q.y + F.a.y*u);   // (the run-out past the line)
-    mark(DASH.host.x, DASH.host.y); }
+    mark(DASH.host.x, DASH.host.y);
+    for(const L of BD_BAND.lines) for(let u = 0, len = Math.hypot(L.b.x - L.a.x, L.b.y - L.a.y); u <= len; u += 200) mark(L.a.x + (L.b.x - L.a.x)*u/len, L.a.y + (L.b.y - L.a.y)*u/len); }   // (out to the ropes: BD_BAND)
   return _bdOpen.has(Math.floor(x/C) + "," + Math.floor(y/C));
 }
 function bdOwnsTip(){ return BD.stage === 'live' || BD.stage === 'count' || BD.stage === 'finish'; }
@@ -248383,9 +248400,9 @@ function bdLineupPath(to){
       const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
       if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
       if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
-      const H = DASH.host, x = H.x + 330, y = H.y;
+      const H = DASH.host, x = H.x - 330, y = H.y;   // (on the beach west of him: the dunes are east)
       HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx);   // (the link opens Dash's district for the session -- not saved)
-      if(Math.hypot(s.ow.px - x, s.ow.py - y) > 120) owStandUpAt(s, x, y, Math.PI);
+      if(Math.hypot(s.ow.px - x, s.ow.py - y) > 120) owStandUpAt(s, x, y, 0);
       if(++n < 8){ setTimeout(tick, 500); return; }   // (held a few beats: the boot's own placing lands after the first)
     } catch(e){ setTimeout(tick, 250); }
   };
@@ -248488,7 +248505,8 @@ function bdTick(scene, ow){
   bdRivalTick(scene, ow, dt); bdBalesTick(scene, ow, dt);
   if(scene.state === "tipped"){ bdEnd(scene, 'tipped over'); return; }
   if(BD.el > P.par){ bdEnd(scene, 'ran out of time'); return; }
-  if(me.d > BD_PLAN.away){ bdEnd(scene, 'left the course'); return; }
+  { const q = P.ss[me.i], dune = bdOnSand(q.x, q.y);   // (on the dunes: past a rope, BD_BAND; elsewhere off the line by `away`)
+    if(dune ? (bdRopeOut(ow.px, ow.py) || me.d > BD_BAND.far) : me.d > BD_PLAN.away){ bdEnd(scene, 'left the course'); return; } }
   if(me.s >= P.fin.s && Math.abs(me.s - BD.myS) < 400) bdFinishBegin(scene, now);
 }
 function bdFinishBegin(scene, now){
@@ -248638,28 +248656,21 @@ function bdMarks(){
   const at = (s, o) => { const r = fsAtS(ss, s); return { x: r.x + r.nx*o, y: r.y + r.ny*o, r }; };
   const sand = (s) => { const r = fsAtS(ss, s); return bdOnSand(r.x, r.y) && bdOnSand(r.x + r.nx*(hw + 60), r.y + r.ny*(hw + 60)) && bdOnSand(r.x - r.nx*(hw + 60), r.y - r.ny*(hw + 60)); };
   const ropes = [], flags = [], cones = [];
-  /* the ropes: a stake every stake along each edge, a span between two stakes both on the sand */
-  for(const sd of [-1, 1]){ let prev = null;
-    for(let s = P.st.s + 40; s < P.fin.s - 60; s += M.stake){
-      if(!sand(s)){ prev = null; continue; }
-      const p = at(s, sd*M.rope), post = { x: p.x, y: p.y, z: Z(p.x, p.y) };
-      if(prev && Math.hypot(post.x - prev.x, post.y - prev.y) < M.stake*1.6 && Math.abs(post.z - prev.z) < 120)
-        ropes.push({ i: ropes.length, sd, a: prev, b: post, far: (prev.x + prev.y < post.x + post.y ? prev : post), mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2,
-          behind: (p.r.x + p.r.y) > (post.x + post.y) });   // (this edge stands further back on screen than the line: he is in front of it)
-      prev = post; } }
-  /* the flags: out past the ropes, both edges */
-  for(let s = P.st.s + 200; s < P.fin.s - 200; s += M.flagEvery){
-    if(!sand(s)) continue;
-    for(const sd of [-1, 1]){ const p = at(s, sd*(hw + M.flagOut)); flags.push({ i: flags.length, x: p.x, y: p.y, z: Z(p.x, p.y), th: p.r.th }); } }
-  /* the cones: three at each turn's inside, at its sharpest */
-  const n = ss.length, turn = ss.map((q, i) => { const a = ss[Math.max(0, i - 4)], b = ss[Math.min(n - 1, i + 4)]; return walkinAng(b.th - a.th); });
-  for(let i = 4; i < n - 4; i++){
-    const t = Math.abs(turn[i]); if(t < M.coneTurn) continue;
-    let pk = true; for(let k = i - 6; k <= i + 6; k++) if(k !== i && k >= 0 && k < n && Math.abs(turn[k]) > t) pk = false;
-    if(!pk || ss[i].s < P.st.s + 150 || ss[i].s > P.fin.s - 150 || !sand(ss[i].s)) continue;
-    const q = ss[i], lx = -Math.sin(q.th), ly = Math.cos(q.th), sd = Math.sign(turn[i])*Math.sign(q.nx*lx + q.ny*ly);
-    for(const ds of [-70, 0, 70]){ const p = at(q.s + ds, sd*(hw - M.coneOut)); cones.push({ i: cones.length, x: p.x, y: p.y, z: Z(p.x, p.y) }); }
+  /* the ropes along the band's edges (BD_BAND): a stake every `stake`, a span between each two; `behind` -- the rope stands further back on
+     screen than the course (its out side is north or west): he is in front of it */
+  for(const L of BD_BAND.lines){
+    const len = Math.hypot(L.b.x - L.a.x, L.b.y - L.a.y), ux = (L.b.x - L.a.x)/len, uy = (L.b.y - L.a.y)/len, n = Math.max(1, Math.round(len/M.stake)), behind = L.out.x + L.out.y < 0;
+    let prev = null;
+    for(let k = 0; k <= n; k++){ const x = L.a.x + ux*len*k/n, y = L.a.y + uy*len*k/n, post = { x, y, z: Z(x, y) };
+      if(prev && Math.abs(post.z - prev.z) < 120)
+        ropes.push({ i: ropes.length, a: prev, b: post, far: (prev.x + prev.y < post.x + post.y ? prev : post), mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2, behind });
+      prev = post; }
+    /* the flags: just outside the rope, every flagEvery */
+    const th = Math.atan2(uy, ux), nf = Math.max(1, Math.round(len/M.flagEvery));
+    for(let k = 0; k <= nf; k++){ const x = L.a.x + ux*len*k/nf + L.out.x*M.flagOut, y = L.a.y + uy*len*k/nf + L.out.y*M.flagOut;
+      flags.push({ i: flags.length, x, y, z: Z(x, y), th }); }
   }
+  /* (no cones: with the course the dunes' whole band, a cone at the line's turn stood loose in the middle of the dunes) */
   return (_bdMarks = { ropes, flags, cones });
 }
 function bdDrawRope(scene, g, R){
