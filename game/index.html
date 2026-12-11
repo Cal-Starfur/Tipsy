@@ -64177,8 +64177,12 @@ function cityFurnitureForEdge(grid, blk, fi){
     }
   }
 
-  return out;
+  /* THE OLD STREET ROBOTS, HELD (Sir, 2026-12-11: "lets get rid of them we can use them as a third company for competition againts tipsy in a
+     diffent season"): still rolled here (so every other piece keeps its place and key), but not put on the street while STREET_ROBOTS.on is
+     off -- the Street Crew (CREW) are the Flats' red-striped robots now */
+  return (STREET_ROBOTS && STREET_ROBOTS.on) ? out : out.filter(o => o.type !== "robot");
 }
+var STREET_ROBOTS = { on: false };   // (var: hoisted, safe for any early caller)
 
 /* ---- the chunk cache and the near-camera query ----
    Keyed on the block's grid position and edge index, held on the grid
