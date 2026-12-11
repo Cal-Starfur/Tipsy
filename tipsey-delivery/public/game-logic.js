@@ -251016,7 +251016,8 @@ const BD_BAND = { ropeOut: 30, reach: 600,
      mouth (no running on up the boardwalk), across them just past it till both are out on the pier (the gate: bdGateUp), along the sand east
      of them all the way, and along the sand west of them from the pier's south rail to the tower path on the way home */
   { a: { x: -2215, y: 39500 }, b: { x: -1640, y: 39500 }, out: { x: 0, y: -1 } },     // across the planks, north of the mouth
-  { a: { x: -1640, y: 39500 }, b: { x: -1640, y: 44350 }, out: { x: 1, y: 0 } },      // the sand east of the planks
+  { a: { x: -1640, y: 39500 }, b: { x: -1640, y: 44700 }, out: { x: 1, y: 0 } },      // the sand east of the planks
+  { a: { x: -2215, y: 44700 }, b: { x: -1640, y: 44700 }, out: { x: 0, y: 1 } },      // across the planks where the way home turns off them into the dunes, joining the ropes either side (Sir, 2026-12-11: "we need the flags connected here too")
   { a: { x: -2215, y: 41400 }, b: { x: -2215, y: 43690 }, out: { x: -1, y: 0 } },   // the sand west of the planks, home
   /* THE PIER'S DIVIDER (Sir, 2026-12-11: "lets have the flags create a divder down the middle of the pier too"): rope and flags down its
      middle from the rope east of the planks, across them, to short of the aquarium's round, out along its north half, back along its south; crossing it is off the
