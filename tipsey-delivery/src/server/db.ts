@@ -497,6 +497,11 @@ export const LETTERS_TIP_CENTS = 5000
  *  its reward.cents. */
 export const SALUTE_TIP_ID = 'salute'
 export const SALUTE_TIP_CENTS = 4000
+/** HARBOUR SURVEY'S $40 (game/index.html HS, MISSIONS 'harbour-survey'): the
+ *  harbour office's pay for the basin's four soundings, once per user, ever
+ *  (id SURVEY_TIP_ID). Keep in step with its reward.cents. */
+export const SURVEY_TIP_ID = 'survey'
+export const SURVEY_TIP_CENTS = 4000
 /** what each once-ever claim pays: the story missions' by id, every
  *  other id in GIFT_TIP_IDS an envelope's GIFT_TIP_CENTS */
 const ONCE_TIP_CENTS: Record<string, number> = {
@@ -511,6 +516,7 @@ const ONCE_TIP_CENTS: Record<string, number> = {
   [OPENHOUSE_TIP_ID]: OPENHOUSE_TIP_CENTS,
   [LETTERS_TIP_ID]: LETTERS_TIP_CENTS,
   [SALUTE_TIP_ID]: SALUTE_TIP_CENTS,
+  [SURVEY_TIP_ID]: SURVEY_TIP_CENTS,
 }
 export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   HEART_TIP_ID,
@@ -524,6 +530,7 @@ export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   OPENHOUSE_TIP_ID,
   LETTERS_TIP_ID,
   SALUTE_TIP_ID,
+  SURVEY_TIP_ID,
   'g1tips',
   'g2tips',
   'g3tips',

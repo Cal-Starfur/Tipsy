@@ -144,6 +144,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   /* (-- spacer --) */
 
   /* SEASON ONE: the boats' entries (harbour-survey, feeding-time, boat-race) go here */
+  /* Harbour Survey: the four soundings and the boat home, pass/fail */
+  'harbour-survey': {bestMax: 1, completeAt: 1},
 
   /* the heart run at Marina General: pass/fail, reported once the donor
      heart is on the ER's mat */

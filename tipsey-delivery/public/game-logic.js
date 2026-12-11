@@ -4300,7 +4300,7 @@ const FLEET_MISSIONS = {
   "fire-watch":      { name: "Fire Watch",               place: "the Sierra Palma lookout" },
   "lookout-supply":  { name: "Three lookout supply runs", place: "the Sierra Palma lookout" },
   "feeding-time":    { name: "Feeding Time",             place: "Sunset Pier" },
-  "harbour-survey":  { name: "Harbour survey",           place: "Pelican Harbor" }
+  "harbour-survey":  { name: "Harbour survey",           place: "Pelican Harbor", built: true }
 };
 const _RIG_W = 104;   // a rig's body width (fleetBody's hw 52)
 const FLEET = {
@@ -186242,6 +186242,217 @@ const FM_STOPS = [
 ];
 /* the bay (and beacon) the run shows now (R7), or null */
 /* ==================== SEASON ONE: THE BOATS -- HARBOUR SURVEY, FEEDING TIME, THE BOAT RACE (their own section: their code goes here) ==================== */
+/* ---- WHAT THE THREE SHARE: the water's own GPS leg (a straight line over the water, as the Lighthouse Run's flight), the rings
+   they sail to, Tipsey parked still (cached) while a boat is his, and a boat seen on its own (not his) ---- */
+FOCUS_NAV_IDS.add('hsurvey'); FOCUS_NAV_IDS.add('feeding'); FOCUS_NAV_IDS.add('boatrace');
+function boatNav(scene, id, to, name){
+  if(!scene || !to || scene.mode !== "freeroam" || !scene.route || !scene.route.grid) return;
+  gpsNav = { id, name, tx: to.x, ty: to.y, air: true, path: null, etaMs: null, distU: 0, plottedAt: -1e9 };
+  gpsNavReplot(scene, true);
+  if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene);
+}
+function boatNavClear(scene, id){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === id){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
+/* a ring on the water (the sea is at z 0 where a boat floats): an iso circle, pulsing -- live, it moves */
+function boatRing(scene, g, x, y, r, col, a, t, w){
+  const c = scene.W(x, y, 0), K = scene.K, p = 1 + 0.05*Math.sin(t/260);
+  g.lineStyle((w || 5)*K, col, a); g.strokeEllipse(c.x, c.y, 2*r*p*Math.SQRT2*K, r*p*Math.SQRT2*K);
+  g.lineStyle(2*K, 0xffffff, a*0.55); g.strokeEllipse(c.x, c.y, 2*r*0.82*p*Math.SQRT2*K, r*0.82*p*Math.SQRT2*K);
+}
+/* Tipsey where he stopped, parked still while a boat is his: one cached piece (its key what and where, never time) */
+function boatParkQueue(scene, vq, id, P){
+  if(!P || !scene.visProp("chargestation", P.x, P.y)) return;
+  vq.push({ depth: P.x + P.y, fn: g => scene.bcDraw(g, "tpark|" + id + "|" + Math.round(P.x) + "," + Math.round(P.y) + "|" + P.a.toFixed(2), P.x, P.y, gg => scene.drawTipseyParked(gg, P.x, P.y, P.a)) });
+}
+/* a mission's start bay and its beacon, as the scene lays a story's (the bay at its near edge, the ring over it in this.g) */
+function boatBayQueue(scene, vq, B, icon){
+  if(!B || !scene.visProp("chargestation", B.x, B.y)) return;
+  const hl = matHighlightState(scene, B.mat, scene.mode);
+  vq.push({ depth: B.x + B.y - T2, fn: (g, t) => { scene.drawPickupBayCached(g, B.ax, B.ay, B.dv, B.rv, null, true); scene.drawMatHighlight(scene.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, t); } });
+  if(icon) vq.push({ depth: B.x + B.y + 1, fn: (g, t) => scene.drawBeacon(g, B.x, B.y, icon, t) });
+}
+/* a fleet boat that is not his (left at its mooring, motoring off, a rival): the boat's own drawer at its heading, in his paint or
+   another's (skin: a SKIN swapped in for the draw, as drawNpcRobotBody does) */
+function boatDrawAt(scene, g, kind, b, t, skin){
+  const S0 = skin ? Object.assign({}, SKIN) : null;
+  if(skin) Object.assign(SKIN, skin);
+  try { scene.drawProp(g, kind, b.x, b.y, t, b.yaw/(Math.PI/2), 0, 0, 7, { paint: true, speed: b.speed || 0, heel: b.heel || 0, trim: b.trim || 0, roll: 0, pitch: 0, pitchSg: 0 }); }
+  finally { if(S0) Object.assign(SKIN, S0); }
+}
+/* the lent boat handed over: he is in it where it lies, the camera crossfading to him; and handed back: Tipsey where he parked */
+function boatLoanStart(scene, kind, at){
+  const ow = scene.ow, items = scene.items, park = { x: ow.px, y: ow.py, a: ow.yaw };
+  FLEET_LOAN = kind; ow.sail = null;
+  viewCrossfade(scene);
+  owStandUpAt(scene, at.x, at.y, at.a);
+  scene.items = items || [];
+  return park;
+}
+function boatLoanEnd(scene, park){
+  const ow = scene.ow, items = scene.items, b = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  FLEET_LOAN = null; ow.sail = null;
+  viewCrossfade(scene);
+  if(park) owStandUpAt(scene, park.x, park.y, park.a);
+  scene.items = items || [];
+  return b;
+}
+
+/* ==================== HARBOUR SURVEY (story, chapter 4: Big Days; window 'day') ====================
+   The harbour master's survey: the basin is silting up. He comes over to Tipsey at the quay's head; Tipsey takes the survey boat
+   (FLEET 'boat:drone', lent for the run: FLEET_LOAN) from its water off the boathouse and sounds four marks round the basin -- a
+   ring on the water each, the boat eased onto it and held there while its sonar pings (2.2 s inside the ring) -- then back to its
+   mooring. Tipsey is himself again on the quay, and the master comes over: the survey boat is his (FLEET unlock 'harbour-survey'),
+   with $40 from the harbour office (payId 'survey') and the trophy. Its beats:
+     idle    the start bay at the quay's head (the Lighthouse Run's own), the story beacon over it
+     ask     the master walks over, face to face (meetWalk on the Lighthouse Run's LH.who: he walks back to his post after)
+     survey  the boat his: the marks one after another (a GPS line over the water to each)
+     home    back to its mooring ring
+     thanks  Tipsey on the quay; the master over again: the boat his */
+const HS = { stage: 'idle', M: null, park: null, home: null, i: 0, hold: 0, pingT: 0, pings: [], snooze: null, kT: 0, boat: null };
+const HS_RUN = {
+  quay: hospBay(-4064, -12290),
+  marks: [{ x: -5300, y: -3400 }, { x: -6000, y: -5200 }, { x: -5900, y: -7000 }, { x: -6300, y: -9800 }],   // (far end first: the last is a short run from the mooring)   // (on the fairway's clear water, 380 clear of every moored boat and finger pier)
+  r: 190, holdMs: 2200
+};
+function hsMasterSayAt(){ const s = scn(), p = s && lhMasterAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+function hsShown(scene){
+  return !storyDone('harbour-survey') && !fleetCur() && !storiesHidden('harbour-survey') && missionWindowOpen('harbour-survey') && !scene._inside;
+}
+function hsMeet(scene, ow){
+  const now = scene.time.now, p = lhMasterAt(now);
+  LH.who = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, meetSide(ow, p, scene), scene), { th0: p.th });
+  HS.M = LH.who;
+}
+function hsLoan(){
+  const scene = scn(), R = HS;
+  if(!scene || R.stage !== 'ask') return;
+  hospSayCard(null);
+  if(R.M){ R.M.leave = scene.time.now; R.M = null; }
+  const L = fleetBoatLaunchAt(scene, 'boat:drone') || { x: -6400, y: -10943, a: Math.PI/2 };
+  R.home = { x: L.x, y: L.y, a: L.a };
+  R.park = boatLoanStart(scene, 'boat:drone', L);
+  R.stage = 'survey'; R.i = 0; R.hold = 0; R.pings = []; R.boat = null;
+  boatNav(scene, 'hsurvey', HS_RUN.marks[0], 'Survey mark 1');
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("The survey boat is yours. Ease onto each ring and hold her there.");
+}
+function hsDecline(){
+  const scene = scn(), R = HS;
+  hospSayCard(null);
+  if(R.M && scene) R.M.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = HS_RUN.quay;
+}
+function hsFinish(){
+  const scene = scn(), R = HS;
+  if(!scene || R.stage !== 'thanks') return;
+  hospSayCard(null);
+  if(R.M) R.M.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = HS_RUN.quay;
+  missionComplete('harbour-survey');
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  collectCard([], "Harbour Survey: done! $40 from the harbour office, and the survey boat is yours: it's in the garage.");
+}
+function hsTick(scene, ow){
+  const R = HS, now = scene.time.now;
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const dt = Math.min(50, scene._frameDt || 16);
+  switch(R.stage){
+    case 'idle': {
+      if(storyDone('harbour-survey') || fleetCur() || missionBusy('harbour-survey') || storiesHidden('harbour-survey') || scene._inside) return;
+      const B = HS_RUN.quay;
+      if(R.snooze || matHighlightState(scene, B.mat, scene.mode) !== "armed") return;
+      if(!missionWindowOpen('harbour-survey')){ missionWindowSay('harbour-survey', scene); R.snooze = B; return; }
+      ow.vel = 0; R.stage = 'ask'; hsMeet(scene, ow);
+      return;
+    }
+    case 'ask': case 'thanks': {
+      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) hsMeet(scene, ow); return; }
+      const M = R.M; if(!M) return;
+      meetTick(scene, ow, M);
+      if(!M.card && now - M.t0 > M.walkMs){
+        M.card = true;
+        if(R.stage === 'ask') hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "On it!", ok: hsLoan, no: { btn: "Not now", ok: hsDecline },
+          say: "Tipsey! The basin's silting up. Take the survey boat and sound four marks for me?" });
+        else hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "Thanks!", ok: hsFinish,
+          say: "Four clean soundings. Keep the boat, she's yours." });
+      }
+      return;
+    }
+    case 'survey': {
+      if(FLEET_LOAN !== 'boat:drone') return;
+      const m = HS_RUN.marks[R.i], d = Math.hypot(m.x - ow.px, m.y - ow.py);
+      if(d > HS_RUN.r) return;
+      R.hold += dt;
+      if(now - R.pingT > 650){ R.pingT = now; R.pings.push({ x: ow.px, y: ow.py, t0: now }); if(typeof sfxThump === "function") sfxThump(0.08); }
+      if(R.hold < HS_RUN.holdMs) return;
+      R.i++; R.hold = 0;
+      if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
+      if(R.i >= HS_RUN.marks.length){
+        R.stage = 'home';
+        boatNav(scene, 'hsurvey', R.home, "The survey boat's mooring");
+        if(typeof tpToast === "function") tpToast("Survey done. Take her back to her mooring.");
+      } else {
+        boatNav(scene, 'hsurvey', HS_RUN.marks[R.i], 'Survey mark ' + (R.i + 1));
+        if(typeof tpToast === "function") tpToast("Mark " + R.i + " of " + HS_RUN.marks.length + " sounded.");
+      }
+      return;
+    }
+    case 'home': {
+      if(FLEET_LOAN !== 'boat:drone' || Math.hypot(R.home.x - ow.px, R.home.y - ow.py) > 240) return;
+      boatNavClear(scene, 'hsurvey');
+      R.boat = Object.assign(boatLoanEnd(scene, R.park), { yaw: R.home.a, x: R.home.x, y: R.home.y });
+      R.park = null; R.stage = 'thanks'; R.kT = now + 600; R.M = null; R.pings = [];
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      return;
+    }
+  }
+}
+function hsQueue(scene, vq){
+  const R = HS, ow = scene.ow;
+  if(!ow || !ow.on || !owTripMode(scene.mode)) return;
+  const now = scene.time.now;
+  if(R.stage === 'idle'){ if(hsShown(scene)) boatBayQueue(scene, vq, HS_RUN.quay, storyIcon('harbour-survey', 'flag')); }
+  boatParkQueue(scene, vq, 'hs', R.park);
+  /* the marks: the one he is sailing for ringed in orange, its beacon over it; the rest faint; the mooring's ring on the way home */
+  if(R.stage === 'survey') HS_RUN.marks.forEach((m, i) => {
+    if(i < R.i || !scene.visWorldPt(m.x, m.y, HS_RUN.r + 40, 60)) return;
+    const cur = i === R.i, k = cur ? Math.min(1, R.hold/HS_RUN.holdMs) : 0;
+    vq.push({ depth: m.x + m.y - 300, fn: (g, t) => {
+      boatRing(scene, g, m.x, m.y, HS_RUN.r, cur ? 0xff7a1a : 0xffffff, cur ? 0.9 : 0.35, t, cur ? 6 : 3);
+      if(k > 0){ const c = scene.W(m.x, m.y, 0), K = scene.K; g.fillStyle(0x3fd0ff, 0.22*k); g.fillEllipse(c.x, c.y, 2*HS_RUN.r*k*Math.SQRT2*K, HS_RUN.r*k*Math.SQRT2*K); }
+    } });
+    if(cur) vq.push({ depth: m.x + m.y + 1, fn: (g, t) => scene.drawBeacon(g, m.x, m.y, 'boat', t) });
+  });
+  if(R.stage === 'home' && R.home && scene.visWorldPt(R.home.x, R.home.y, 300, 60)){
+    const H = R.home;
+    vq.push({ depth: H.x + H.y - 300, fn: (g, t) => boatRing(scene, g, H.x, H.y, 240, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: H.x + H.y + 1, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'anchor', t) });
+  }
+  /* the sonar's pings: rings spreading out on the water from where the boat sat, fading */
+  R.pings = R.pings.filter(p => now - p.t0 < 1800);
+  for(const p of R.pings){
+    if(!scene.visWorldPt(p.x, p.y, 500, 40)) continue;
+    const u = (now - p.t0)/1800;
+    vq.push({ depth: p.x + p.y - 290, fn: g => { const c = scene.W(p.x, p.y, 0), K = scene.K, r = 60 + 420*u; g.lineStyle(3*K, 0x7fe3ff, 0.7*(1 - u)); g.strokeEllipse(c.x, c.y, 2*r*Math.SQRT2*K, r*Math.SQRT2*K); } });
+  }
+  /* the boat left at its mooring once he hands it back, rocking, till it is out of sight */
+  if(R.boat){
+    const b = R.boat;
+    if(!scene.visWorldPt(b.x, b.y, 320, 140)){ if(R.stage === 'idle') R.boat = null; }
+    else vq.push({ depth: b.x + b.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t) });
+  }
+}
+SEASON_HOOKS.tick.push(hsTick);
+SEASON_HOOKS.queue.push(hsQueue);
+MISSIONS['harbour-survey'] = { name: 'Harbour Survey', giver: 'the harbour master, Pelican Harbor', window: 'day', places: ['Pelican Harbor'],
+  steps: ["The harbour master, at the quay's head", "The survey boat, off the boathouse", 'Four survey marks round the basin', 'The boat back to its mooring', 'The harbour master'],
+  reward: { cents: 4000, payId: 'survey', fleet: 'boat:drone', trophy: 'harbour-survey' },
+  busy: () => HS.stage !== 'idle',
+  item: () => null,
+  next: () => HS.stage === 'survey' ? 'Survey mark ' + (HS.i + 1) + ' of ' + HS_RUN.marks.length
+            : ({ ask: 'Hear the harbour master out', home: "The survey boat's mooring", thanks: 'The harbour master' })[HS.stage] || "The harbour master, at the quay's head",
+  start: () => ({ x: HS_RUN.quay.x, y: HS_RUN.quay.y, name: 'Pelican Harbor' }) };
+/* ---- (Harbour Survey ends) ---- */
 function fmBayNow(scene){
   const R = FMR, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -262064,6 +262275,8 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("goth-uniform")) ? 1 : 0, target:1}) },
   { id:"slalom-master", name:"Slalom Master", desc:"Beat Sprocket to the bottom of Sierra Vista in the Cone Slalom.", tier:"silver", reward:"cone-dodger",
     progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },
+  { id:"harbour-survey", name:"Soundings", desc:"Sound the four marks round Pelican Harbor's basin in the survey boat for the harbour master.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("harbour-survey")) ? 1 : 0, target:1}) },
   /* SEASON ONE: A TROPHY FOR EVERY STORY (Sir, 2026-12-11). The stories that gave none get one each, on the server-kept completion */
   ...[["good-sport", "Good Sport", "Give your First Delivery trophy to number 4, who came fourth.", "fourth-place"],
       ["cake-run", "Let Them Eat Cake", "Get Hugh's top tier round the back of the Seabreeze Ballroom to Margot in the kitchen.", "cake-run"],
