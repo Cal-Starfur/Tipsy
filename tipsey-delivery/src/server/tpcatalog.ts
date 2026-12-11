@@ -140,6 +140,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   /* (-- spacer --) */
 
   /* SEASON ONE: Balloon Pop's entry goes here */
+  'balloon-pop': {bestMax: 1, completeAt: 1},
 
   /* (-- spacer --) */
 

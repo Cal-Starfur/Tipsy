@@ -186949,6 +186949,361 @@ function lhNavAir(scene, to, name){
 function lhNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "lighthouse"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the bay (and beacon) the run shows now, or null (R7: a beacon over where it sends him) */
 /* ==================== SEASON ONE: BALLOON POP (its own section: its code goes here) ==================== */
+/* BALLOON POP (side mission 'balloon-pop'; docs/challenges-plan.md, 1 and C0): the first fleet challenge. Opens with The Lighthouse Run
+   (SEASON_ONE.sideAfter); hidden while anything else holds him (storiesHidden, R17).
+     rug      on the harbour plaza at the basin's head (BLP_PLAN.rug), a balloon beacon over it; the Fleet's crew hand (Marco)
+              stands by the delivery drone parked beside it. Stop on the rug: he walks up, face to face, and offers the run
+     loan     as The Lighthouse Run lends it (FLEET_LOAN 'dronequad', never saved as his pick): Tipsey stays parked on the rug
+              (cached) and the player is the drone, lifting off the plaza by itself through the count
+     live     60 s: 40 balloons go up off the Fleet's skiff in the fairway (BLP_PLAN.boat) and drift down the basin on the wind,
+              then up and away. Fly through one to pop it: 1 a colour, 5 a gold one, -3 a black one. A pop within 1.5 s of the
+              last raises the chain (x2 .. x5), and the note climbs with it. Confetti, a word over the pop, the pill's score
+     end      time: the loan ends (a cut back to Tipsey on the rug), Marco has his word, then the card with the medal.
+              Any medal (bronze and up) clears it: tpCompleteMission('balloon-pop', 1) -- the record, and on Devvit the server's
+              (TS_MISSIONS); the best score is kept in localStorage (tpBpBest)
+   Flat today (fleet P0: the drone flies at its cruise height and the balloons float in a band about it): a pop is a pass
+   within reach across the water, whatever the height. Balloons, confetti and the host draw live (they move), culled; the
+   rug, the skiff and the parked pieces go through the building cache. Nothing of a run is saved. */
+SHOP_ICONS.balloon = { col: 0xe8433a, s: [["r",0x9aa1a8,-0.6,5.5,1.2,7.5],["r",0x9aa1a8,5.4,3.5,1.2,9],["c",0xf2c230,6,-2,6],["c",0xe8433a,-1,-4,8.5],["c",0xff9a8e,-4,-8,2.4],["p",0xa82a22,[-2.5,4,0.5,4,-1,6.5]]] };
+const BLP_PLAN = {
+  rug: hospBay(-5560, -12450),                        // the start: the plaza's open paving at the basin's head, west of the anchor
+  host: { x: -5440, y: -12610 },                      // Marco, the Fleet's crew hand, by the rug, looking out over the basin
+  pad: { x: -5880, y: -12470, yaw: Math.PI*0.75 },    // the drone on the plaza beside him, its nose to the basin
+  boat: { x: -6700, y: -10950, yaw: Math.PI/2, deck: 40 },   // the Fleet's skiff (orange trim) in the fairway, bow down the basin: the balloons go up off it
+  wind: Math.atan2(1, -0.22),                         // the breeze down the basin (+y), a touch west
+  dur: 60, n: 40, gold: 6, black: 5, chainMs: 1500, reach: 130, multMax: 5,
+  medals: [['gold', 90, '#e8b923'], ['silver', 50, '#c3cad1'], ['bronze', 20, '#c47a3c']],
+  look: 0xb1a7, name: "Marco · Tipsey Fleet crew"
+};
+/* the balloons' colours: body, its shade, and its pop's note (Hz) -- a note a colour, climbing through a chain */
+const BLP_COLS = [[0xe5463c, 0xa82e26, 523], [0x3a7fe0, 0x24589e, 587], [0x4fb35a, 0x347c3c, 659], [0xf07ab0, 0xb04c7e, 698],
+                  [0x9a5fd8, 0x6a3c9e, 784], [0xf08a2c, 0xb0601a, 880]];
+const BLP_GOLD = [0xf5c542, 0xb88a16, 1047], BLP_BLACK = [0x2c2c33, 0x121216, 196];
+const BLP = { stage: 'idle', M: null, snooze: false, park: null, zoom0: null, balloons: null, fx: [], score: 0, popped: 0, golds: 0, blacks: 0,
+              chain: 0, bestChain: 0, lastPop: -1e9, countT0: 0, t0: 0, lastNow: 0, endT: 0, said: false, medal: null };
+function blpOpen(){ return typeof seasonSideOpen === "function" && seasonSideOpen('balloon-pop'); }
+function blpRunning(){ return BLP.stage === 'count' || BLP.stage === 'live' || BLP.stage === 'end'; }
+function blpBest(){ try { return +localStorage.getItem("tpBpBest") || 0; } catch(e){ return 0; } }
+function blpMedalOf(score){ for(const m of BLP_PLAN.medals) if(score >= m[1]) return m; return null; }
+/* offered now: free play, nothing else holding him, Tipsey himself (no fleet vehicle, no loan), no other challenge up */
+function blpOffered(scene){
+  return !!scene && scene.mode === "freeroam" && scene.state === "play" && blpOpen() && !storiesHidden() && !fleetCur() && !FLEET_LOAN
+      && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown());
+}
+function blpLook(){
+  if(!blpLook.c){ const b = streetLook(BLP_PLAN.look, { adult: true, aid: 'none', type: 'man', sex: 'm' }), U = TIPSY_CREW_UNIFORM;
+    blpLook.c = Object.assign({}, b, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }); }
+  return blpLook.c;
+}
+/* Marco: walking up to him and back (BLP.M), or at his place looking out over the basin */
+function blpHostAt(now){
+  if(BLP.M){ const p = hospWalkAt(BLP.M, now); if(p) return p; BLP.M = null; }
+  const H = BLP_PLAN.host, B = BLP_PLAN.boat;
+  return { x: H.x, y: H.y, th: lhGlance(Math.atan2(B.y - H.y, B.x - H.x), now, 6), moving: false };
+}
+function blpHostSayAt(){ const s = scn(), p = s && blpHostAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+function blpHostBack(scene){ if(BLP.M && BLP.M.leave == null) BLP.M.leave = scene.time.now; }
+CITY_PEOPLE.add({ name: 'Balloon Pop', where: "Pelican Harbor: the harbour plaza at the basin's head, by the Fleet's drone", solid: false,
+  each(scene, t, fn){ if(!blpOpen()) return; const p = blpHostAt(scene.time.now);
+    fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'fleet crew hand', look: blpLook() })); } });
+/* the run's balloons: n of them over the first 52 s, in little puffs, gold and black ones among them (never the first few) */
+function blpBuild(){
+  const P = BLP_PLAN, rr = mulberry32((Date.now() ^ 0x0ba11) >>> 0), out = [], kinds = new Array(P.n).fill('n');
+  const free = () => { for(;;){ const i = 3 + Math.floor(rr()*(P.n - 3)); if(kinds[i] === 'n') return i; } };
+  for(let k = 0; k < P.gold; k++) kinds[free()] = 'gold';
+  for(let k = 0; k < P.black; k++) kinds[free()] = 'black';
+  for(let i = 0; i < P.n; i++){
+    const kind = kinds[i], C = kind === 'gold' ? BLP_GOLD : kind === 'black' ? BLP_BLACK : BLP_COLS[Math.floor(rr()*BLP_COLS.length)];
+    const puff = Math.floor(i/2), at = 0.3 + puff*(52/(P.n/2)) + (i % 2)*0.35 + rr()*0.4;
+    out.push({ i, kind, col: C[0], dk: C[1], hz: C[2], at, on: false, t0: 0, popped: false, gone: false,
+               ox: (rr() - 0.5)*120, oy: (rr() - 0.5)*120, dir: P.wind + (rr() - 0.5)*1.1, v: 45 + rr()*40, sw: 25 + rr()*40, ph: rr()*6.3,
+               zb: 250 + rr()*130, life: 7.5 + rr()*3, x: 0, y: 0, z: 0, ok: false });
+  }
+  return out;
+}
+/* where a balloon is, tau seconds after it left the deck: up off the skiff, then drifting on the breeze with a sway and a bob,
+   then up and away (ok: in reach, to be popped) */
+function blpBalloonAt(b, tau){
+  const B = BLP_PLAN.boat, u = Math.min(1, tau/1.6), e = 1 - (1 - u)*(1 - u);
+  const d = b.v*Math.max(0, tau - 0.6), px = -Math.sin(b.dir), py = Math.cos(b.dir), s = b.sw*Math.sin(tau*1.3 + b.ph)*Math.min(1, tau/2);
+  b.x = B.x + b.ox + Math.cos(b.dir)*d + px*s; b.y = B.y + b.oy + Math.sin(b.dir)*d + py*s;
+  const away = Math.max(0, tau - b.life);
+  b.z = 40 + (b.zb - 40)*e + 6*tau + 8*Math.sin(tau*2 + b.ph) + 170*away + 110*away*away;
+  b.ok = !b.popped && tau > 0.9 && away < 0.8;
+  if(away > 4) b.gone = true;
+}
+/* ---- the juice: words over the pop, confetti, the note ---- */
+function blpPopSfx(hz, kind){
+  const c = SFX.ctx;
+  if(!c || c.state !== 'running') return;
+  try {
+    const t = c.currentTime, n = c.createBufferSource(), buf = c.createBuffer(1, Math.floor(c.sampleRate*0.05), c.sampleRate), d = buf.getChannelData(0);
+    for(let i = 0; i < d.length; i++) d[i] = (Math.random()*2 - 1)*Math.pow(1 - i/d.length, 3);
+    const f = c.createBiquadFilter(), ng = c.createGain(); f.type = 'highpass'; f.frequency.value = 900; ng.gain.value = 0.3;
+    n.buffer = buf; n.connect(f).connect(ng).connect(c.destination); n.start(t);
+    const o = c.createOscillator(), g = c.createGain(); o.type = kind === 'black' ? 'sawtooth' : 'triangle';
+    o.frequency.setValueAtTime(hz, t); if(kind === 'black') o.frequency.exponentialRampToValueAtTime(hz*0.6, t + 0.25);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kind === 'black' ? 0.06 : 0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.26);
+  } catch(e){}
+}
+function blpWord(scene, x, y, z, txt, col, big){
+  const cv = scene.game && scene.game.canvas, r = cv && cv.getBoundingClientRect();
+  if(!r) return;
+  if(!document.getElementById("blpStyle")){ const st = document.createElement("style"); st.id = "blpStyle";
+    st.textContent = "@keyframes blpUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-230%) scale(1)}}" +
+      ".blpWord{position:fixed;z-index:60;pointer-events:none;font:900 22px/1 ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 8px rgba(0,0,0,.35);white-space:nowrap;animation:blpUp .95s ease-out forwards}";
+    document.head.appendChild(st); }
+  const p = scene.W(x, y, z + 30), el = document.createElement("div");
+  el.className = "blpWord"; el.textContent = txt; el.style.color = col || "#fff"; if(big) el.style.fontSize = "28px";
+  el.style.left = Math.round(r.left + p.x*r.width/scene.scale.width) + "px"; el.style.top = Math.round(r.top + p.y*r.height/scene.scale.height) + "px";
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1000);
+}
+function blpConfetti(b){
+  const cols = b.kind === 'gold' ? [0xf5c542, 0xffe9a0, 0xffffff, 0xe0a020] : b.kind === 'black' ? [0x2c2c33, 0x55555e, 0x8a8a94] : [b.col, 0xffffff, 0xf5c542, b.dk];
+  const ps = [];
+  for(let k = 0; k < (b.kind === 'gold' ? 22 : 14); k++){ const a = Math.random()*6.283, s = 60 + Math.random()*120;
+    ps.push({ x: b.x, y: b.y, z: b.z, vx: Math.cos(a)*s, vy: Math.sin(a)*s, vz: 40 + Math.random()*130, c: cols[k % cols.length], w: 2.5 + Math.random()*2.5 }); }
+  BLP.fx.push({ x: b.x, y: b.y, z: b.z, t: 0, life: 1.1, ps });
+}
+function blpFxTick(dtS){
+  for(const f of BLP.fx){ f.t += dtS;
+    for(const p of f.ps){ p.vz -= 260*dtS; p.vx *= 1 - 1.6*dtS; p.vy *= 1 - 1.6*dtS; p.x += p.vx*dtS; p.y += p.vy*dtS; p.z = Math.max(0, p.z + p.vz*dtS); } }
+  BLP.fx = BLP.fx.filter(f => f.t < f.life);
+}
+function blpPop(scene, b, elMs){
+  const R = BLP, P = BLP_PLAN;
+  b.popped = true; b.ok = false; b.gone = true; R.popped++;
+  let pts, mult = 1;
+  if(b.kind === 'black'){ pts = -3; R.chain = 0; R.lastPop = -1e9; R.blacks++; }
+  else { R.chain = elMs - R.lastPop <= P.chainMs ? R.chain + 1 : 1; R.lastPop = elMs; mult = Math.min(P.multMax, R.chain);
+    pts = (b.kind === 'gold' ? 5 : 1)*mult; if(b.kind === 'gold') R.golds++; R.bestChain = Math.max(R.bestChain, R.chain); }
+  R.score = Math.max(0, R.score + pts);
+  blpPopSfx(b.hz*Math.pow(2, Math.min(R.chain > 0 ? R.chain - 1 : 0, 9)*2/12), b.kind);
+  if(b.kind === 'gold' && typeof sfxSkeeChime === "function") sfxSkeeChime(false);
+  blpConfetti(b);
+  blpWord(scene, b.x, b.y, b.z, b.kind === 'black' ? "OOPS −3" : (b.kind === 'gold' ? "GOLD +" : "+") + pts + (mult > 1 ? "  x" + mult : ""),
+          b.kind === 'black' ? "#ff6b6b" : b.kind === 'gold' ? "#ffd75a" : mult > 1 ? "#9ff0a8" : "#fff", b.kind === 'gold' || mult >= 3);
+}
+/* ---- the HUD: the count, and the pill (#lhTimer, the Lighthouse Run's) ---- */
+function blpCountEl(on){
+  let el = document.getElementById("blpCount");
+  if(!on){ el?.remove(); return null; }
+  if(!el){ el = document.createElement("div"); el.id = "blpCount";
+    el.style.cssText = "position:fixed;left:0;right:0;top:34%;z-index:9991;text-align:center;pointer-events:none;font:800 84px/1 ui-monospace,Menlo,monospace;color:#ff7a1a;text-shadow:0 3px 18px rgba(0,0,0,0.75);display:none";
+    document.body.appendChild(el); }
+  return el;
+}
+function blpPill(on, left){
+  const tm = document.getElementById("lhTimer");
+  if(!tm) return;
+  if(on){ const R = BLP, mult = Math.min(BLP_PLAN.multMax, R.chain), txt = "Balloon Pop  ·  " + R.score + " pts" + (mult > 1 ? "  ·  chain x" + mult : "") + "  ·  " + Math.ceil(left) + "s";
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._blp = true; }
+  else if(tm._blp){ tm._blp = false; tm.style.color = ""; tm.classList.add("hidden"); }
+}
+/* ---- the run ---- */
+/* the crew hand him the drone: Tipsey parked on the rug, the player the drone, lifting off the plaza */
+function blpBegin(scene){
+  scene = scene || scn();
+  if(!scene || !scene.ow) return;
+  const ow = scene.ow, P = BLP_PLAN, R = BLP, now = scene.time.now;
+  document.getElementById('blpCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "balloon-pop") gpsNavClear();
+  R.park = { x: ow.px, y: ow.py, a: ow.yaw };
+  if(R.zoom0 == null) R.zoom0 = zoomDepth;
+  FLEET_LOAN = 'dronequad';
+  viewCrossfade(scene);
+  const items = scene.items; owStandUpAt(scene, P.pad.x, P.pad.y, P.pad.yaw); scene.items = items || [];
+  const fl = ow.fly = flyNew(ow); ow.z = flyTerrainZ(scene, P.pad.x, P.pad.y); fl.ph = 'takeoff'; fl.t = 0;
+  zoomDepth = 3; zoomApply();                                                     // (the basin seen wide)
+  R.balloons = blpBuild(); R.fx = []; R.score = 0; R.popped = 0; R.golds = 0; R.blacks = 0; R.chain = 0; R.bestChain = 0; R.lastPop = -1e9;
+  R.stage = 'count'; R.countT0 = now; R.t0 = 0; R.lastNow = now; R.said = false; R.medal = null;
+  hjChrome(true); blpCountEl(true);
+  if(typeof sfxThump === "function") sfxThump(0.2);
+}
+/* the drone back with the crew: he is Tipsey again on the rug */
+function blpLand(scene){
+  const R = BLP, ow = scene.ow, P = R.park;
+  viewCrossfade(scene);
+  FLEET_LOAN = null;
+  if(P && ow){ const items = scene.items; owStandUpAt(scene, P.x, P.y, P.a); scene.items = items || []; }
+  if(R.zoom0 != null){ zoomDepth = R.zoom0; zoomApply(); R.zoom0 = null; }
+  R.balloons = null; R.fx = [];
+  hjChrome(false); blpCountEl(false); blpPill(false);
+}
+function blpAbort(scene){
+  if(FLEET_LOAN === 'dronequad') blpLand(scene); else { BLP.balloons = null; BLP.fx = []; hjChrome(false); blpCountEl(false); blpPill(false); if(BLP.zoom0 != null){ zoomDepth = BLP.zoom0; zoomApply(); BLP.zoom0 = null; } }
+  BLP.stage = 'idle'; BLP.snooze = true; BLP.park = null; hospSayCard(null); blpHostBack(scene);
+}
+function blpTimeUp(scene, now){
+  const R = BLP;
+  R.stage = 'end'; R.endT = now; blpPill(false);
+  for(const b of R.balloons || []) if(b.on && !b.gone){ const tau = (now - R.t0)/1000 - b.t0; b.life = Math.min(b.life, tau); }   // (what is left goes up and away)
+  R.medal = blpMedalOf(R.score);
+  const el = blpCountEl(true); if(el){ el.style.display = "block"; el.style.fontSize = "64px"; el.textContent = "TIME!"; }
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+}
+/* every frame (a SEASON_HOOKS tick, after owStep) */
+function blpTick(scene, ow){
+  if(!ow || !ow.on) return;
+  const R = BLP, now = scene.time.now, dtS = Math.min(scene._frameDt || 16, 40)/1000;
+  if(R.stage === 'idle'){
+    if(R.snooze && !owMatContains(scene, BLP_PLAN.rug.mat)) R.snooze = false;
+    if(R.snooze || !blpOffered(scene) || matHighlightState(scene, BLP_PLAN.rug.mat, "freeroam") !== "armed") return;
+    /* stopped on the rug: Marco comes over, side by side across the screen, and offers it */
+    ow.vel = 0;
+    if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "balloon-pop") gpsNavClear();
+    const p = blpHostAt(now), from = { x: p.x, y: p.y };
+    R.M = Object.assign(meetWalk(ow, from, now, meetSide(ow, from, scene), scene), { th0: p.th });
+    R.stage = 'meet'; R.said = false;
+    if(typeof sfxThump === "function") sfxThump(0.15);
+    return;
+  }
+  if(R.stage === 'meet' || R.stage === 'talk'){
+    if(R.M) meetTick(scene, ow, R.M);
+    if(R.stage === 'meet' && !blpOffered(scene)){ R.stage = 'idle'; R.snooze = true; hospSayCard(null); blpHostBack(scene); return; }
+    if(R.said || !R.M || now - R.M.t0 < R.M.walkMs) return;
+    R.said = true;
+    if(R.stage === 'meet'){
+      hospSayCard({ who: BLP_PLAN.name, btn: "Let's fly!", say: "Balloons over the basin. Pop all you can in a minute!", at: blpHostSayAt,
+        ok: () => { hospSayCard(null); blpBegin(scn()); },
+        no: { btn: "Not now", ok: () => { hospSayCard(null); R.stage = 'idle'; R.snooze = true; R.said = false; blpHostBack(scn()); } } });
+    } else {
+      const m = R.medal, say = !m ? "They all got away! Again?" : m[0] === 'gold' ? "Gold! Nice flying." : m[0] === 'silver' ? "Silver. Sharp flying!" : "Bronze. Not bad!";
+      hospSayCard({ who: BLP_PLAN.name, btn: m ? "Thanks!" : "OK", say, at: blpHostSayAt, ok: () => { hospSayCard(null); R.stage = 'card'; blpCard(scn()); } });
+      if(m && m[0] === 'gold' && typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+    }
+    return;
+  }
+  if(!blpRunning()) return;
+  /* the run is the drone's: anything else ending the loan (or taking him out of free play) ends it quietly */
+  if(FLEET_LOAN !== 'dronequad' || scene.mode !== "freeroam"){ blpAbort(scene); return; }
+  if(scene.state !== "play"){ if(R.t0) R.t0 += now - R.lastNow; R.countT0 += now - R.lastNow; R.lastNow = now; return; }   // (the clock held while the game is not in play)
+  R.lastNow = now;
+  blpFxTick(dtS);
+  if(R.stage === 'count'){
+    const u = now - R.countT0, el = blpCountEl(true);
+    if(el){ const k = 3 - Math.floor(u/1000), txt = k > 0 ? String(k) : "POP!"; el.style.display = "block"; el.style.fontSize = "84px"; if(el.textContent !== txt){ el.textContent = txt; if(typeof sfxBeep === "function") sfxBeep(k > 0 ? 440 : 880, 0.12); } }
+    if(u >= 3000){ R.stage = 'live'; R.t0 = now; }
+    blpPill(true, BLP_PLAN.dur);
+    return;
+  }
+  const el = (now - R.t0)/1000, P = BLP_PLAN;
+  if(R.stage === 'live'){ const ce = blpCountEl(true); if(ce && el > 0.8) ce.style.display = "none"; }
+  let alive = 0, pending = 0;
+  for(const b of R.balloons){
+    if(b.gone) continue;
+    if(!b.on){ if(R.stage === 'live' && el >= b.at){ b.on = true; b.t0 = el; } else { pending++; continue; } }
+    blpBalloonAt(b, el - b.t0);
+    if(b.gone) continue;
+    alive++;
+    if(R.stage === 'live' && b.ok && ow.fly && ow.fly.ph === 'air' && Math.hypot(b.x - ow.px, b.y - ow.py) < P.reach) blpPop(scene, b, el*1000);
+  }
+  if(R.stage === 'live'){
+    blpPill(true, Math.max(0, P.dur - el));
+    if(el >= P.dur || (!pending && !alive)) blpTimeUp(scene, now);
+    return;
+  }
+  /* time: a beat to see the last go, then back to the crew */
+  if(R.stage === 'end' && now - R.endT > 1400){ blpLand(scene); R.stage = 'talk'; R.said = false; if(R.M) R.M.t0 = now - R.M.walkMs; }
+}
+/* the card: the medal, the score; Try again (one tap: straight back up), a tap anywhere else puts it away */
+function blpCard(scene){
+  const R = BLP, m = R.medal, best0 = blpBest(), isBest = R.score > best0;
+  if(isBest){ try { localStorage.setItem("tpBpBest", String(R.score)); } catch(e){} }
+  if(m){ try { tpCompleteMission('balloon-pop', 1); } catch(e){} }
+  const ring = m ? m[2] : '#8a8f98', word = m ? m[0].toUpperCase() : 'NO MEDAL';
+  const next = BLP_PLAN.medals.slice().reverse().find(q => R.score < q[1]);
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'blpCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<div style="transform:translateY(-130px);display:flex;flex-direction:column;align-items:center">
+       <div style="width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0,#fff0 45%),${ring};border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:900 ${m ? 17 : 13}px/1 system-ui,sans-serif;color:#2e3138;letter-spacing:.5px">${word}</div>
+       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #b5540e">${R.score} points</h2>
+       <p style="font-size:16px;line-height:1.4;margin:2px 0;max-width:330px;text-shadow:0 2px 3px #b5540e">${m ? (m[0] === 'gold' ? "Top marks over the basin." : next ? (next[1] - R.score) + " more for " + next[0] + "." : "") : (next ? next[1] - R.score + " more for bronze." : "")}</p>
+     </div>
+     <div style="position:absolute;left:50%;top:54%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="blpAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Balloon Pop')}
+       ${row(`popped&nbsp;<b style="color:#b5540e">${R.popped}/${BLP_PLAN.n}</b>&nbsp;&middot;&nbsp;gold&nbsp;<b style="color:#b5540e">${R.golds}</b>&nbsp;&middot;&nbsp;best chain&nbsp;<b style="color:#b5540e">x${Math.min(BLP_PLAN.multMax, R.bestChain)}</b>` + (R.blacks ? `&nbsp;&middot;&nbsp;oops&nbsp;<b style="color:#b5540e">${R.blacks}</b>` : ''))}
+       ${row(`<span style="color:#6b6558;font-weight:600">bronze ${BLP_PLAN.medals[2][1]} &middot; silver ${BLP_PLAN.medals[1][1]} &middot; gold ${BLP_PLAN.medals[0][1]}</span>`)}
+       ${isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${best0}</span>`)}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  let gone = false;
+  const close = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); };
+  card.addEventListener('pointerdown', e => { if(gone || (e.target && e.target.id === 'blpAgain')) return; close(); const s = scn(); R.stage = 'idle'; R.snooze = true; R.park = null; if(s) blpHostBack(s); });
+  document.getElementById('blpAgain').onclick = () => { if(gone) return; close(); blpBegin(scn()); };
+}
+/* ---- the draw (a SEASON_HOOKS queue): the rug and its beacon, Marco, the parked drone; in a run the skiff, the balloons and
+   the confetti, and Tipsey parked on the rug ---- */
+function blpDrawBalloon(scene, g, b){
+  const K = scene.K, c = scene.W(b.x, b.y, b.z), sh = scene.W(b.x, b.y, 0), rx = 27*K, ry = 33*K;
+  g.fillStyle(0x0b2a3a, 0.10); g.fillEllipse(sh.x, sh.y, 46*K, 23*K);                                 // (its shadow on the water)
+  const sw = 7*K*Math.sin(b.ph + b.z*0.02);
+  g.lineStyle(Math.max(1, 1.6*K), 0xf2f2ee, 0.85); g.lineBetween(c.x, c.y + ry, c.x + sw, c.y + ry + 64*K);   // (the string, behind)
+  g.fillStyle(b.dk, 1); g.fillEllipse(c.x, c.y, 2*rx, 2*ry);
+  g.fillStyle(b.col, 1); g.fillEllipse(c.x - 3*K, c.y - 3.4*K, 2*rx - 7*K, 2*ry - 7*K);
+  g.fillStyle(0xffffff, b.kind === 'black' ? 0.28 : 0.5); g.fillEllipse(c.x - 10*K, c.y - 13*K, 9*K, 14*K);
+  g.fillStyle(b.dk, 1); g.fillTriangle(c.x - 4.5*K, c.y + ry + 6*K, c.x + 4.5*K, c.y + ry + 6*K, c.x, c.y + ry - 2*K);   // (the knot)
+}
+/* the skiff and its bunch of balloons waiting on the deck: one still piece */
+function blpDrawBoat(scene, g){
+  const B = BLP_PLAN.boat, K = scene.K, z0 = B.deck, base = scene.W(B.x, B.y, z0);
+  scene.drawFleetParked(g, 'boat:skiff', B.x, B.y, B.yaw);
+  /* the bunch, tied at the deck's middle: strings first, then the balloons (all on one line across the screen: one depth) */
+  const bunch = [[-60, 150, 0], [40, 170, 1], [-10, 205, 2], [70, 140, 3], [-90, 125, 4], [10, 150, 5], [-35, 120, -1]];
+  const at = ([d, h]) => scene.W(B.x + d*0.7, B.y - d*0.7, z0 + h);
+  g.lineStyle(Math.max(1, 1.6*K), 0xf2f2ee, 0.85);
+  for(const q of bunch){ const p = at(q); g.lineBetween(base.x, base.y, p.x, p.y + 33*K); }
+  for(const q of bunch){ const C = q[2] < 0 ? BLP_GOLD : BLP_COLS[q[2]], p = at(q);
+    g.fillStyle(C[1], 1); g.fillEllipse(p.x, p.y, 54*K, 66*K); g.fillStyle(C[0], 1); g.fillEllipse(p.x - 3*K, p.y - 3.4*K, 47*K, 59*K);
+    g.fillStyle(0xffffff, 0.5); g.fillEllipse(p.x - 10*K, p.y - 13*K, 9*K, 14*K); }
+}
+function blpQueue(scene, vq){
+  if(!blpOpen() && BLP.stage === 'idle') return;
+  const R = BLP, P = BLP_PLAN, now = scene.time.now;
+  /* the rug, its ring and the beacon over it: only while it is on offer (R17) */
+  const rug = P.rug;
+  const offer = R.stage === 'idle' && blpOffered(scene);
+  if((offer || R.stage !== 'idle') && scene.visProp("chargestation", rug.x, rug.y)){
+    const hl = offer ? matHighlightState(scene, rug.mat, scene.mode) : "far";
+    vq.push({ depth: rug.x + rug.y - T2, fn: (g, t) => { scene.drawPickupBayCached(g, rug.ax, rug.ay, rug.dv, rug.rv, null, false); if(offer) scene.drawMatHighlight(scene.g, rug.ax, rug.ay, rug.dv, rug.rv, 0, 0, hl, t); } });
+    if(offer && !R.snooze) vq.push({ depth: rug.x + rug.y + 2, fn: (g, t) => scene.drawBeacon(g, rug.x, rug.y, "balloon", t) });
+  }
+  /* Marco (live: he glances about, walks up) */
+  { const p = blpHostAt(now);
+    if(scene.visProp("people", p.x, p.y)){ const L = blpLook(), px = p.x, py = p.y, thW = p.th - Math.PI/2, mv = !!p.moving;
+      vq.push({ depth: px + py, fn: (g, t) => scene.drawPersonHull(g, px, py, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(px, py) : 0, mv, 0, 0, null, L.uniform, false, null) }); } }
+  /* the drone parked on the plaza for the crew to hand over (not while it is his) */
+  if(!blpRunning() && scene.visProp("chargestation", P.pad.x, P.pad.y)){ const D = P.pad;
+    vq.push({ depth: D.x + D.y, fn: g => scene.bcDraw(g, "blp|drone|" + D.x + "," + D.y, D.x, D.y, gg => scene.drawProp(gg, 'dronequad', D.x, D.y, 0, D.yaw/(Math.PI/2), 0, 0, 7, { hover: 0 })) }); }
+  if(!blpRunning()) return;
+  /* Tipsey, parked still on the rug while he flies the drone */
+  const T = R.park;
+  if(T && scene.visProp("chargestation", T.x, T.y))
+    vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "tpark|blp|" + Math.round(T.x) + "," + Math.round(T.y) + "|" + T.a.toFixed(2), T.x, T.y, gg => scene.drawTipseyParked(gg, T.x, T.y, T.a)) });
+  /* the skiff in the fairway */
+  const B = P.boat;
+  if(scene.visProp("chargestation", B.x, B.y, 120)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "blp|boat|" + B.x + "," + B.y, B.x, B.y, gg => blpDrawBoat(scene, gg)) });
+  /* the balloons, live, culled */
+  for(const b of R.balloons || []){
+    if(!b.on || b.gone || !scene.visProp("people", b.x, b.y, b.z)) continue;
+    vq.push({ depth: b.x + b.y + 1, fn: g => blpDrawBalloon(scene, g, b) });
+  }
+  /* the confetti of each pop */
+  for(const f of R.fx){
+    if(!scene.visProp("people", f.x, f.y, f.z)) continue;
+    vq.push({ depth: f.x + f.y + 2, fn: g => { const K = scene.K, a = Math.max(0, 1 - Math.max(0, f.t - f.life*0.6)/(f.life*0.4));
+      for(const p of f.ps){ const c = scene.W(p.x, p.y, p.z); g.fillStyle(p.c, a); g.fillRect(c.x - p.w*K/2, c.y - p.w*K/2, p.w*K, p.w*K*0.7); } } });
+  }
+}
+SEASON_HOOKS.tick.push((scene, ow) => blpTick(scene, ow));
+SEASON_HOOKS.queue.push((scene, vq) => blpQueue(scene, vq));
 function lhBayNow(scene){
   const R = LH, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -263732,6 +264087,8 @@ const TP_TROPHIES = [
      otherwise) and the store can still deep-link to its card. */
   { id:"stunt-jump", name:"Stunt Jump Master", desc:"Clear the Stunt Jump Challenge.", tier:"gold", reward:"daredevil",
     progress:()=>({current: 0, target:1}) },
+  { id:"balloon-pop", name:"Balloon Pop", desc:"Win a medal at Balloon Pop over Pelican Harbor's basin.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("balloon-pop")) ? 1 : 0, target:1}) },
   /* 2026-08-13, Sir's call: earning the skin is a tighter bar than just
      finishing the mission. Completing Cone Slalom at all (beating
      SL.par, 75s -- see its own comment on why it moved off the
@@ -263846,7 +264203,13 @@ const TP_SIDE_MISSIONS = [
   /* SEASON ONE: THE STUNT JUMP CHALLENGE (opens with Open House: SEASON_ONE.sideAfter) */
   { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
   /* SEASON ONE: BALLOON POP, the first fleet challenge (opens with The Lighthouse Run) -- the ??? slot */
-  { id:"balloon-pop", name:"Balloon Pop", desc:"", status:"comingSoon" },
+  { id:"balloon-pop", name:"Balloon Pop",
+    desc:"Fly the Fleet's delivery drone over Pelican Harbor's basin and pop the balloons before they drift away. Gold ones are worth five; keep clear of the black.",
+    card:"over the harbour basin: pop the balloons before they drift off",
+    par:"Any medal clears it: bronze 20, silver 50, gold 90",
+    status:"playable", trophyId:"balloon-pop", icon:"balloon", place:"The harbour plaza, Pelican Harbor",
+    note:"The Fleet's crew wait on the harbour plaza at the basin's head, under the balloon: stop on the rug.",
+    pin: () => ({ x: BLP_PLAN.rug.x, y: BLP_PLAN.rug.y }) },
   /* SEASON ONE: THE BOAT RACE (opens with Harbour Survey) */
   { id:"boat-race", name:"Boat Race", desc:"", status:"comingSoon" },
 ];
