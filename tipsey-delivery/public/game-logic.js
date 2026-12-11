@@ -210380,7 +210380,7 @@ class WorldScene extends Phaser.Scene {
         { mat: true, mm, x: mm.mat.x, y: mm.mat.y, icon: _icon });
     }
     {
-      const am = r.addressTower ? r.addressTower.street : r.addressMat;   // (a flat in Palmline Tower: its lobby's doors, from the street)
+      const am = addrBeaconAt(this, r);   // (a flat in Palmline Tower: its lobby's doors, from the street; a shop's counter: its mat once he is in -- addrBeaconAt)
       if(this.mode === "delivery" && am && Number.isFinite(am.x))
         _live.set("house|" + Math.round(am.x) + "," + Math.round(am.y), { mat: false, x: am.x, y: am.y, icon: "house" });
     }
@@ -210470,10 +210470,10 @@ class WorldScene extends Phaser.Scene {
     }
     /* ...and the door, while an order is aboard */
     {
-      const am = r.addressTower ? r.addressTower.street : r.addressMat;
+      const am = addrBeaconAt(this, r);
       const _az = r.addressLifeguard && r.addressLifeguard.estate ? r.addressLifeguard.z || 0 : 0;   // (the Brenta Palladian Estate's, up on its shelf)
       if(this.mode === "delivery" && am && Number.isFinite(am.x) && this.visProp("chargestation", am.x, am.y, _az))
-        queueBeacon(am.x, am.y, "house", _az ? { s: 1, a: 1, dz: _az, spin: 0, shA: 1, shX: am.x, shY: am.y, sz: _az } : undefined);
+        queueBeacon(am.x, am.y, "house", _az || am.inRoom ? { s: 1, a: 1, dz: _az, spin: 0, shA: 1, shX: am.x, shY: am.y, sz: _az } : undefined);   // (ex in a room: not the street's x-ray test, which counts the shop's own walls as covering it)
     }
     if(_heart && this.visProp("chargestation", _heart.x, _heart.y)){
       /* its bay, sorted at its near edge like a pickup's rug (see NEAREST
@@ -258734,6 +258734,15 @@ function tpSlalomPin(){  return tpMissionPin("cone-slalom"); }
    own pulsing pins (tpPickupOffers). A boat's or a lifeguard station's
    door is its mat, not the house at the walk's end (see
    harborBoatAddress, lifeguardAddress). */
+/* WHERE THE DELIVERY'S HOUSE MARKER STANDS (Sir, 2026-12-11, at Saltwater Brewing: "are we putting the icon outside while the pick up
+   target is inside?"): a shop's counter (A DELIVERY TO A SHOP) is marked at its street door till he is in its room, then on its mat, where
+   the room draws it (queueTowerDrop's view, tw._v); a flat in Palmline Tower at its lobby's doors; anything else at its mat */
+function addrBeaconAt(s, r){
+  const tw = r && r.addressTower;
+  if(!tw) return r ? r.addressMat : null;
+  if(tw.shopDrop && tw.mat && s && s._inside && s._inside.name === tw.room){ const v = tw._v || {}; return { x: tw.mat.x + (v.dx || 0), y: tw.mat.y + (v.dy || 0), inRoom: true }; }
+  return tw.street;
+}
 function tpDropoffPin(s){
   s = s || ((typeof scn === "function") ? scn() : null);
   if(!s || s.mode !== "delivery" || !s.route) return null;
