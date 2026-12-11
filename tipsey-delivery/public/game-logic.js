@@ -264530,10 +264530,9 @@ document.getElementById("failLaterBtn").addEventListener("click", () => {
    the map's search icon does it too, but that is a button you have to
    find; this is the edge of the sheet itself, which is where a thumb
    already is. Toggles, so the same pull puts it back down. */
-document.getElementById("sheetGrab").addEventListener("click", () => {
-  document.getElementById("tpMissionsPanel").classList.contains("open")
-    ? tpCollapseMissions() : tpOpenMissions();
-});
+/* THE MISSION LIST IS GONE (Sir, 2026-12-11: "we dont need this page everthing will live in the map"): the grab handle that
+   raised it is taken out, so #tpMissionsPanel never opens. Stories live on the map now (their violet flag and ping:
+   STORY_ORDER), the challenges on their rugs; tpRenderMissions still fills the hidden list for anything that reads it. */
 
 /* expandSheet/openPastRoutes/prGoToRoute/renderPastRoutes are GONE.
    collapseSheet SURVIVES as a no-op-shaped helper because three live
