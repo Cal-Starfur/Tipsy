@@ -69,7 +69,7 @@ Once each has its room and a keyholder, it joins SHOP_DROP_SHOPS and the pickups
 
 ## 4. Season One: The Flats (Sir, 2026-12-11: "lets build the place holders put them on the build queue")
 
-The plan is the Season One doc (https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e). Sir's calls on 2026-12-11:
+The plan is the Season One doc (https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e). Sir's calls on 2026-12-11 (New Sweater City taken off the side missions: "a totally different city ... to big of a move for now"):
 - Anything outside The Flats goes to the season for the hood it sits in. That means Letters on the Hill and the Foothill
   Scramble go to Boardwalk's season, and the Boardwalk Dash to University's.
 - The stories play in one fixed order, and a story-colour map marker keeps the player moving through it.
@@ -79,14 +79,14 @@ In order:
 
 | Item | What | Where it stands |
 |---|---|---|
-| Story order + story marker | One fixed order of 21 stories in 5 chapters (the doc's table). Only the next story's start shows, with its beacon, map pin and mission board row all in one story colour that no pickup, delivery or challenge uses. Open House points at a Hydrant Jump run first, and Adoption Day at the lost dogs. Fourth Place and Tweaker Trouble get a marker spot (the judges' tent, the snatch). | Agreed. Colour to pick with Sir |
+| Story order + story marker | One fixed order of 22 stories in 5 chapters (the doc's table). Only the next story's start shows, with its beacon, map pin and mission board row in the Tipsy story colour, violet #8a4fe0 (today the stories' beacons are the red `flag`, 0xd8352a, the same red as the `sos` icon). Violet is already Gideon's story ping (`STORY_GIVER_PING`); no pickup, delivery, challenge or race marker is that bright violet (the nearest are the arcade's muted 0x6a3f8a and the Vista fob's 0x7a4ab8). Open House points at a Hydrant Jump run first, and Adoption Day at the lost dogs. Fourth Place and Tweaker Trouble get a marker spot (the judges' tent, the snatch). | Agreed |
 | Trophies for 10 stories | The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch: a trophy each (TP_TROPHIES and the server's reward) | Agreed |
 | Warehouse robot unlock | `FLEET.amr.unlock` is `number-4-builds`, which is not a mission id; point it at `kart-winner` and add `fleet: 'amr'` to that mission's reward | Bug, found 2026-12-11 |
 | Stunt Jump Challenge (placeholder) | A stunt-jump course in The Flats that earns Stunt Jump Master and the Daredevil skin (both defined, neither earnable). Venue found on the map first (races kit RK0) | Agreed |
 | ??? (placeholder) | The first fleet challenge: Balloon Pop, flown in the delivery drone over Pelican Harbor's basin (docs/challenges-plan.md, C0) | Agreed |
-| New Sweater City (placeholder) | Only the name exists, in the code and the docs | Needs Sir's concept |
 | Out-of-Flats content behind the hood lock | Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden until their hood is owned | Agreed |
 | Contest Day | Fleet story at Driftwood Skate Park; unlocks the robo garbage truck | Agreed (chapter 3) |
 | The Tweakers' payoff | The season finale; design the owed Tweaker skins with it | Agreed (chapter 5) |
-| One boat story | Harbour Survey or Feeding Time (chapter 4), after fleet phase P5 (sailing) | Sir to pick which |
+| Both boat stories | Harbour Survey (Pelican Harbor) and Feeding Time (Sunset Pier), chapter 4, after fleet phase P5 (sailing) | Agreed |
+| A boat race | A race against a rival boat on the water in The Flats (the harbour basin and the coast off the pier), built by the races kit (RK0: the course found on the map first); after P5 | Agreed |
 | Timed playthrough | Time each story from start to finish | Before release |

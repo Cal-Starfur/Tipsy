@@ -263594,8 +263594,8 @@ const TP_TROPHIES = [
 ];
 
 /* Side missions: listed and searchable, but not completable yet — see
-   the file header comment. New Sweater City is a named, locked "coming
-   soon" map entry, not a generic placeholder. */
+   the file header comment. (New Sweater City taken off, Sir, 2026-12-11:
+   "that is a totally different city ... to big of a move for now".) */
 const TP_SIDE_MISSIONS = [
   /* ONE entry. This was listed twice — "Jump the Fire Hydrant" and
      "Hydrant Challenge - All Ten" were the same course, which read as a
@@ -263620,7 +263620,6 @@ const TP_SIDE_MISSIONS = [
     par:"Beat par for Slalom Master",
     status:"playable", trophyId:"slalom-master", icon:"cone", place:"Top of Sierra Vista, The Flats",
     note:"Sprocket waits at the top of Sierra Vista, by the Brenta Palladian Estate, under the checkered flag: drive up and talk to him. Residents only: a delivery to the estate gets you past the gate." },
-  { id:"new-sweater-city", name:"New Sweater City", desc:"", status:"comingSoon" },
   { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
   { id:"challenge-1", name:"???", desc:"Challenge routes are on the way.", status:"comingSoon" },
 ];
@@ -264354,7 +264353,7 @@ function tpRenderMissions(){
        bare claim.
 
        "Coming soon" SURVIVES on locked rows, and is the reason this is a
-       conditional rather than a deletion: New Sweater City has no
+       conditional rather than a deletion: a locked row (Stunt Jump, ???) has no
        destination, so with no subtitle the row would be a title with no
        explanation for why tapping it does nothing.
 
