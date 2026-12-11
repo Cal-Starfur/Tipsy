@@ -10304,7 +10304,9 @@ const SHOP_ICONS = {
   galapass:  { col: 0xb8902a, s: [["r",0xc9a24a,-12,-8,24,16],["r",0xfbf6ee,-10,-6,20,12],["c",0xc9a24a,-5,0,3.6],["c",0xe0c88a,-5,0,2,"f"],["r",0xb8902a,0,-3,7,1.6,"f"],["r",0xb8902a,0,1,7,1.6,"f"]] },
   testtube:  { col: 0x2f7f9e, s: [["r",0xd8eef5,-3,-12,6,20],["r",0xe2483d,-3,0,6,8],["c",0xe2483d,0,8,3],["r",0x8a5a32,-6,-12,12,2]] },
   house:     { col: 0xff7a1a, s: [["p",0xd8453a,[-12,-1,0,-11,12,-1]],["r",0xf2efe6,-8,-1,16,11],["r",0x7a4a2a,-2,3,4,7]] },
-  flag:      { col: 0xd8352a, s: [["r",0x9aa1a8,-8,-11,2.5,23],["p",0xd8352a,[-5.5,-11,9,-6,-5.5,-1]]] },
+  /* THE STORY FLAG IS VIOLET (Sir, 2026-12-11, the Season One plan: "a map indicator showing the story missions thats a difernt color";
+     the Tipsy story colour, #8a4fe0, the same as STORY_GIVER_PING -- it was red, 0xd8352a, all but the sos beacon's 0xd8302a) */
+  flag:      { col: 0x8a4fe0, s: [["r",0x9aa1a8,-8,-11,2.5,23],["p",0x8a4fe0,[-5.5,-11,9,-6,-5.5,-1]]] },
   /* THE CONE SLALOM'S RUG (Sir, 2026-12-01: "lets make that a racing flag"): a checkered flag on its pole */
   racing:    { col: 0x2e3138, s: [["r",0x9aa1a8,-8,-12,2.5,24],["r",0xf6f6f2,-5.5,-12,16,11],
               ["r",0x1c1d22,-5.5,-12,4,3.67],["r",0x1c1d22,2.5,-12,4,3.67],["r",0x1c1d22,-1.5,-8.33,4,3.67],["r",0x1c1d22,6.5,-8.33,4,3.67],
@@ -23213,7 +23215,9 @@ function hoodShopListed(route, sh){ return hoodShopLive(route, sh) && !HOOD_SHOP
    ping like the pick ups but a different color indicating its a mission"). The colour belongs to the GIVER: every
    story Gideon gives (giver "Gideon, ...") is violet, now and from here on. A giver not listed has no ping yet. */
 const STORY_GIVER_PING = { Gideon: "#8a4fe0" };
-function storyPingOf(M){ const g = M && String(M.giver || "").split(",")[0].trim(); return STORY_GIVER_PING[g] || null; }
+/* every story in the order pings in the story colour now (Sir, 2026-12-11; STORY_ORDER: only the next one is open) */
+function storyPingOf(M){ const g = M && String(M.giver || "").split(",")[0].trim(); if(STORY_GIVER_PING[g]) return STORY_GIVER_PING[g];
+  for(const id in MISSIONS) if(MISSIONS[id] === M && STORY_ORDER.includes(id)) return STORY_GIVER_PING.Gideon; return null; }
 /* the stories open now (the board's 'open', and nothing else holds him): [{ id, shop, c }] */
 function storyPings(){
   const out = [];
@@ -59350,7 +59354,31 @@ function orderAboard(s){
 }
 function deliveryHidden(){ return !!storyFocus(); }
 /* every story but `except`, and the challenges: hidden while anything else holds him */
+/* THE STORIES PLAY IN ONE ORDER (Sir, 2026-12-11: "i think we need to have a fixed order for the stories and there needs to be
+   a map indicator showing the story missions ... to keep the player moving through the story how we want it to play out"; the
+   Season One plan's 21, in its 5 chapters). Only the first one not done is offered: its beacon, ping and board row; every one
+   after it waits ("After ..." on the board). One done already, in any order, is passed over; one under way runs on. Ids not
+   built yet (the boats, the finale) are skipped till they are; a story not listed (Letters on the Hill: Boardwalk's season,
+   seasonHeld) is not held by the order. storiesHidden(id) asks it, so every story's offer, beacon and rug follow. */
+const STORY_ORDER = [
+  'fourth-place', 'cake-run', 'arcade-card', 'mall-password',                                   // 1. New in Town
+  'request-line', 'catch-of-the-day', 'kart-winner', 'minding-the-shop',                         // 2. Neighbours
+  'goth-uniform', 'lighthouse-run', 'the-getaway', 'open-house', 'tweaker-snatch',               // 3. The Fleet
+  'sunset-session', 'adoption-day', 'harbour-survey', 'sunset-salute', 'feeding-time', 'heart-run', // 4. Big Days
+  'night-watch', 'special-delivery'                                                              // 5. After Dark
+];
+function storyDone(id){ return !!(tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has(id)) || (id === 'arcade-card' && typeof tixPass === "function" && tixPass()); }
+function storyNextId(){ for(const id of STORY_ORDER) if(MISSIONS[id] && !storyDone(id)) return id; return null; }
+/* held back by the order: listed, not done, not under way, and not the next */
+function storyOrderHeld(id){
+  if(!STORY_ORDER.includes(id) || !MISSIONS[id] || storyDone(id)) return false;
+  try { if(MISSIONS[id].busy()) return false; } catch(e){}
+  return storyNextId() !== id;
+}
+/* what comes before it in the order (the board's "After ..."): the last listed, built story ahead of it */
+function storyOrderBefore(id){ const i = STORY_ORDER.indexOf(id); for(let k = i - 1; k >= 0; k--) if(MISSIONS[STORY_ORDER[k]]) return STORY_ORDER[k]; return null; }
 function storiesHidden(except){
+  if(except && storyOrderHeld(except)) return true;             // (not its turn: STORY_ORDER)
   if(missionBusy(except)) return true;
   if(orderAboard()) return true;
   return !!dogFocus();
@@ -59413,6 +59441,7 @@ function missionState(id){
   const W = MISSION_WINDOWS[M.window];
   if(done && !busy) return { state: 'done', line: 'Done' };
   if(busy) return { state: 'busy', line: (() => { try { return M.next(); } catch(e){ return 'Under way'; } })() };
+  if(storyOrderHeld(id)){ const b = storyOrderBefore(id); return { state: 'locked', line: b ? 'After ' + MISSIONS[b].name : 'Later in the story' }; }   // (STORY_ORDER)
   if(M.needs && !tpProfile.missionsCompleted.has(M.needs)) return { state: 'locked', line: 'After ' + MISSIONS[M.needs].name };
   { const lk = M.lock ? M.lock() : null; if(lk) return { state: 'locked', line: lk }; }   // (a lock of its own: ADOPTION DAY's five sheltered dogs)
   if(!missionInWindow(M.window)) return { state: 'later', line: W.say.charAt(0).toUpperCase() + W.say.slice(1) };
@@ -192894,7 +192923,7 @@ function twkTick(scene, ow){
       return; }
     case 'idle': {
       if(!twkGideonOn() || scene.state !== "play" || scene.mode !== "freeroam" || fleetCur() || FLEET_LOAN || !ow.on || ow.lift || ow.deck || scene._inside || pocketAt(ow.px, ow.py)
-         || scene._rescueVan || scene._police || missionBusy() || orderAboard(scene) || now < R.next || scene._garage) return;
+         || scene._rescueVan || scene._police || missionBusy() || orderAboard(scene) || now < R.next || scene._garage || storyOrderHeld('tweaker-snatch')) return;
       for(const L of twkLurks(scene)){
         if(twkJailed(L) || now < L.coolT) continue;
         const v = R.cruiseOff ? { x: L.door.x, y: L.door.y } : twkCruiseAt(L, now);   // (where its van is now: it prowls)
@@ -264975,7 +265004,8 @@ function tpRenderMissions(){
     hd.style.cssText = "font:800 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8f8571;margin:10px 4px 2px;";
     list.appendChild(hd);
     const _hold = storyFocus();
-    for(const id of Object.keys(MISSIONS)){
+    const _ord = id => { const i = STORY_ORDER.indexOf(id); return i < 0 ? 999 : i; };   // (the board in the story's order: STORY_ORDER)
+    for(const id of Object.keys(MISSIONS).sort((a, b) => _ord(a) - _ord(b))){
       const M = MISSIONS[id], S = missionState(id);
       if(!S) continue;
       /* one thing at a time (R17): the running story alone, or none while an order or a dog holds him */
@@ -264983,6 +265013,7 @@ function tpRenderMissions(){
       const row = document.createElement("div");
       row.id = "tpStoryRow-" + id;
       row.className = "tpTrRow" + (S.state === 'locked' || S.state === 'later' ? " tpLocked" : "");
+      if(id === storyNextId() && S.state !== 'done') row.style.boxShadow = "inset 4px 0 0 #8a4fe0";   // (the next story, in the story colour: STORY_ORDER)
       row.innerHTML = `
       <div class="tpMedal ${S.state === 'done' ? "tpCompleted" : S.state === 'locked' ? "tpComingSoon" : "tpMission"}">${
         S.state === 'locked' ? tpLockSvg("#8f8571", 20) : tpTrophySvg(S.state === 'done' ? "gold" : "silver", 20)}</div>
