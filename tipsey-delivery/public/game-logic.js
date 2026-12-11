@@ -20090,7 +20090,8 @@ const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea H
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
   'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics', 'Cove Pizza', 'Palmline Dry Cleaners', 'Seawall Deli', 'Seawall Chambers', 'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Seabreeze Stationers', 'Lagoon Thrift', 'Surfside Yoga',
   /* (EVERY PLACE TAKES DELIVERIES, Sir 2026-12-11: the whole-block buildings and the rest of the Flats' walk-ins) */
-  'Lagoon Baths', 'Saltwater Brewing',   // (not yet Driftwood Chapel or Palmline Nursery: no floor 140 across off the aisle for the mat and its clear) 'Dune Home & Garden', 'Pelican Drug', 'Sun Deck Motor Lodge', 'KTDE 98.1 The Tide',
+  /* (not yet Driftwood Chapel or Palmline Nursery: no floor 140 across off the aisle for the mat and its clear) */
+  'Lagoon Baths', 'Saltwater Brewing', 'Dune Home & Garden', 'Pelican Drug', 'Sun Deck Motor Lodge', 'KTDE 98.1 The Tide',
   'Tidewater Kart Works', 'Seabreeze Trophies'];
 function shopDropClearCheck(){
   const out = [];
@@ -21779,7 +21780,13 @@ function pocketDoorStep(scene){
       const dd = pk._enterDoor, inn = !dd || dd.side === 's' ? b < pk.d - 60 : dd.side === 'n' ? b > 60 : dd.side === 'w' ? a > (pk.ax0 || 0) + 40 : a < (pk.ax1 != null ? pk.ax1 : pk.w) - 40;
       if(inn) pk._entering = false; else return;
     }
+    /* TAKEN IN, NOT STRAIGHT BACK OUT (2026-12-11, playing drops: Seabreeze Trophies and Tidewater Kart Works took him in 60 off their
+       door line -- door.glass -- and with keep he landed where he stood, past their way-out line, so the next step handed him back to the
+       street): where he landed (pk._inLand) a door does not let him out till he has gone 8 further out from there; 30 in, it is forgotten */
+    const L = pk._inLand, outward = L ? (L.side === 's' ? b - L.b : L.side === 'n' ? L.b - b : L.side === 'w' ? L.a - a : a - L.a) : 0;
+    if(L && outward < -30) pk._inLand = null;
     for(const door of pk.doors){
+      if(L && L.door === door && outward < 8) continue;
       const out = door.out ? door.out(a, b)                               // (a door with its own test: the hospital's, by floor)
                 : door.side === 's' ? b > pk.d + 10 && Math.abs(a - door.at) < (door.half ? door.half + 20 : 90)
                 : door.side === 'w' ? a < (pk.ax0 || 0) - 10 && Math.abs(b - door.at) < 90
@@ -21909,7 +21916,9 @@ function pocketHandOff(scene, pk, door, enter){
     if(pk.name === 'Maritime Mall Interior') MALL_LVL = 0;
     if(pk.name === HOSP_IN.name) hospInSetFloor(scene, door.floor);   // the hospital: the floor this door opens on
     if(anch){ MALL_HERE = room; mallCutSnap(room, true); MALL_SHELL.room = null; }
+    pk._inLand = { door, side: door.side, a: nx - pk.x0, b: ny - pk.y0 };   // (not let straight back out from where he lands: pocketDoorStep)
   } else {
+    pk._inLand = null;
     if(anch) MALL_SHELL.room = room;
     const d = pocketOutsideDoor(pk, door);
     nx = ow.px + sh.dx + rz; ny = ow.py + sh.dy + rz;
@@ -32470,8 +32479,9 @@ walkinLife('Saltwater Brewing Interior', { keep: [[145, 277, 0, 560]], looks: [
    walls' 30 each side -- W22: lab 463.6..1192.4 x -888.8..-160, 728.8 square), the bathhouse (box, elevations, portal, dome and
    drum: one `shell` piece) fading round him as he goes in at the front portal's sliding pair (76 across, centred, lane 316..412 in
    the room), the apron the portal's recess and wall (36). The doorway shows the hall (walkinThrough). */
+/* (glass 22: its front holds him 12 off its door line -- taken at 4 he never got in; the drops found it, 2026-12-11) */
 const LAGOON_IN = walkinDefine({ name: 'Lagoon Baths Interior', from: 'Lagoon Baths', x0: 540000, y0: 400000,
-  lab: [463.6, 1192.4, -888.8, -160], door: { a: 828, b: -141.2, half: 38 }, H: 336, out: 36, apron: 36, glass: 4,
+  lab: [463.6, 1192.4, -888.8, -160], door: { a: 828, b: -141.2, half: 38 }, H: 336, out: 36, apron: 36, glass: 22,
   /* (its way to and from the street, THE ROOM'S DAY: down the front walk to the pavement and along it round either corner of the block) */
   street: { to: [0, 250], routes: [[[-923, 250], [-923, 1600]], [[947, 250], [947, 1600]]] },
   /* (seen through, W11: the portal's doorway -- the shell's z in the entry's units) */
@@ -32499,8 +32509,9 @@ walkinLife('Lagoon Baths Interior', { keep: [[316, 412, 0, 729]], looks: [
    the floor of it less the walls' 30 each side -- W22: lab 693.6..963.6 x -800..-200, 270 x 600). The chapel (nave, roof, tower and
    spire: one `shell` piece) fades round him as he goes in at the west front's great door (76 across, centred, lane 95..175 in the
    room); the door's plane is 6 back of the front (b -176, the wall's 30 round it). The doorway shows the nave (walkinThrough). */
+/* (glass 18: its front holds him 7 off its door line -- taken at 4 he never got in; the drops found it, 2026-12-11) */
 const CHAPEL_IN = walkinDefine({ name: 'Driftwood Chapel Interior', from: 'Driftwood Chapel', x0: 550000, y0: 400000,
-  lab: [693.6, 963.6, -800, -200], door: { a: 828.6, b: -176, half: 38 }, H: 300, out: 36, apron: 30, glass: 4,
+  lab: [693.6, 963.6, -800, -200], door: { a: 828.6, b: -176, half: 38 }, H: 300, out: 36, apron: 30, glass: 18,
   /* (its way to and from the street, THE ROOM'S DAY: down the west walk to the pavement and along it round either corner of the block) */
   street: { to: [0, 290], routes: [[[-925, 290], [-925, 1600]], [[925, 290], [925, 1600]]] },
   /* (seen through, W11: the great door's opening -- the shell's z in the entry's units) */
@@ -32526,8 +32537,9 @@ walkinLife('Driftwood Chapel Interior', { keep: [[95, 175, 0, 600]], looks: [
    floor of it less the walls' 30 each side -- W22: lab 688.6..968.6 x -470..-250, 280 x 220). The hut (box, roof and flue: one `shell`
    piece) fades round him as he goes in at its front doorway (76 across, on the gate's axis, lane 100..180 in the room); the doorway's
    plane is 6 back of the front (b -226, the wall's 30 round it). The doorway and the two front windows show the shop (walkinThrough). */
+/* (glass 18: its front holds him 7 off its door line -- taken at 4 he never got in; the drops found it, 2026-12-11) */
 const NURSERY_IN = walkinDefine({ name: 'Palmline Nursery Interior', from: 'Palmline Nursery', x0: 560000, y0: 400000,
-  lab: [688.6, 968.6, -470, -250], door: { a: 828.6, b: -226, half: 38 }, H: 150, out: 36, apron: 30, glass: 4,
+  lab: [688.6, 968.6, -470, -250], door: { a: 828.6, b: -226, half: 38 }, H: 150, out: 36, apron: 30, glass: 18,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, through the front gate and along the pavement round either corner of the block) */
   street: { to: [0, 340], routes: [[[-925, 340], [-925, 1600]], [[925, 340], [925, 1600]]] },
   /* (seen through, W11: the doorway and the two windows -- the shell's z in the entry's units) */
@@ -52010,8 +52022,9 @@ const MOTEL_MAID_UNIFORM = { shirt: { c:0xe8826e, dk:0xc4664f }, pants: { c:0xe8
 /* (its interior: the LIB entry 'Sun Deck Motor Lodge Office') -- the office pavilion's room, 420 x 340, its glass door on
    the street front; the lobby to the front, the check-in desk in the north-east corner, the back office behind a half
    wall to the north-west. Always open: a motor lodge's desk is staffed round the clock (the place card's 0-24) */
+/* (glass 75: its front holds him 62 off its door line -- taken at 45 he never got in; the drops found it, 2026-12-11) */
 const MOTEL_IN = walkinDefine({ name: 'Sun Deck Motor Lodge Office', from: 'Sun Deck Motor Lodge', x0: 460000, y0: 400000,
-  lab: [60, 480, -600, -260], body: [[MOTOR_LODGE.office.sh.a0, MOTOR_LODGE.office.sh.a1, MOTOR_LODGE.office.sh.b0, MOTOR_LODGE.office.sh.b1]], door: { a: 170, b: -262, half: 55 }, H: 195, out: 40, apron: 40, glass: 45,
+  lab: [60, 480, -600, -260], body: [[MOTOR_LODGE.office.sh.a0, MOTOR_LODGE.office.sh.a1, MOTOR_LODGE.office.sh.b0, MOTOR_LODGE.office.sh.b1]], door: { a: 170, b: -262, half: 55 }, H: 195, out: 40, apron: 40, glass: 75,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, down its path to the pavement, and along it) */
   street: { to: [0, 250], routes: [[[-460, 250], [-460, 1600]], [[1400, 250], [1400, 1600]]] },
   /* (seen through, W11: the glass door, the storefront down the street front, the picture window onto the lot) */
@@ -52145,8 +52158,9 @@ function ktdeOutline(n){
    (its doorway at the back), seen from the street through the big glass (W11); behind them, across a glass wall with a
    way through, the record library, Studio B (the engineer's console, a vocal mic) and the newsroom with its couch for
    guests, seen from the side street through its three windows. Open round the clock (the place card's 0-24) */
+/* (glass 75: its front holds him 62 off its door line -- taken at 45 he never got in; the drops found it, 2026-12-11) */
 const KTDE_IN = walkinDefine({ name: 'KTDE 98.1 The Tide Studios', from: KTDE.name, x0: 500000, y0: 440000,
-  lab: [70, 1586, -1586, -70], body: [[KTDE.B.a0, KTDE.B.a1, KTDE.B.b0, KTDE.B.b1]], door: { a: 605, b: -72, half: 45 }, H: 180, out: 40, apron: 40, glass: 45,
+  lab: [70, 1586, -1586, -70], body: [[KTDE.B.a0, KTDE.B.a1, KTDE.B.b0, KTDE.B.b1]], door: { a: 605, b: -72, half: 45 }, H: 180, out: 40, apron: 40, glass: 75,
   street: { to: [0, 120], routes: [[[-500, 120], [-500, 1600]], [[1300, 120], [1300, 1600]]] },
   openings: [{ lab: [[560, -39.4], [650, -39.4]], z: [0, 100] }, { lab: [[900, -39.4], [1340, -39.4]], z: [16, 110], glass: true },
              { lab: [[244, -39.4], [476, -39.4]], z: [33, 97], glass: true },
