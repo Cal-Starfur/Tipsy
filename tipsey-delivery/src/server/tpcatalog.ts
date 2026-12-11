@@ -60,6 +60,8 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   /* the Boardwalk Dash's reward (the Pier Pressure trophy, 'pier-pressure') and Dash's own ride */
   'surf-racer': {priceCents: 0, unlockType: 'achievement'},
   dash: {priceCents: 0, unlockType: 'achievement'},
+  /* the Stunt Jump Challenge's reward (the Stunt Jump Master trophy, 'stunt-jump') */
+  daredevil: {priceCents: 0, unlockType: 'achievement'},
   /* the robotaxi's own, a free one (game/index.html TP_SKINS 'yellow-cab', fleet: worn only as the robotaxi) */
   'yellow-cab': {priceCents: 0, unlockType: 'free'},
   'tokyo-taxi': {priceCents: 0, unlockType: 'free'},
@@ -136,6 +138,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
   /* SEASON ONE: the Stunt Jump Challenge's entry goes here */
+  'stunt-jump': {bestMax: 1, completeAt: 1},
 
   /* (-- spacer --) */
 
@@ -319,6 +322,11 @@ export const TS_CLAIMABLE_TROPHIES: Record<
     rewardSkinId: 'surf-racer',
     alsoSkinIds: ['dash'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'boardwalk-dash'),
+  },
+  /* the Stunt Jump Challenge's trophy (Stunt Jump Master), the same way (the Daredevil skin) */
+  'stunt-jump': {
+    rewardSkinId: 'daredevil',
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'stunt-jump'),
   },
   /* the heart run's trophy (Lifeline), on the same client-reported
      completion as the two above */
