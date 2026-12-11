@@ -12479,7 +12479,7 @@ function owStep(scene, dt){
                             (semiParkBlocks(x, y, D.botR) || bbRackBlocks(x, y, D.botR) || amrLoadBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // a trailer left standing; Brew & Bolt's scooter rack (BB_RACK)
                             (!FP.fly && gwBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) || CITY_PEOPLE.blockAt('world', x, y, D.botR, FP.fly) ||   // THE GETAWAY's charter; the people who are solid (CITY_PEOPLE.blocks: the derby's, Sun Deck Motor Lodge's)
                             (!FP.fly && !FP.step && !kerbClimber() && !csKerbOver() && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
-                            (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) || bdBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // (and the Boardwalk Dash's at the pier mouth: BD_BALE)
+                            (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||
                               // (and the Foothill Scramble's at its junctions: SCR_BALE)
                                // THE CONE SLALOM's hay bales (glanced off: csGlance)
                             (sierraBlocks(x, y, D.botR) || sierraCrosses(ow.px, ow.py, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // SIERRA VISTA walls
@@ -251955,12 +251955,11 @@ function fsQueue(scene, vq){
                  On the sand it is the dunes' whole band (BD_BAND): rope and orange flags along its edges, out past one is
                  off the course; elsewhere off the line by `away`. Nothing on the planks or the pier, where the rails and the hay mark it.
      THE CROWD   gone: while the race is up the planks are cleared (bwAt gives no one; Sir, 2026-12-11: "not have the people like the
-                 other races"); bdClearWalk, the old step-aside, is kept for a race that keeps its crowd.
+                 other races")).
      THE DUNES   ridden on balloon tyres (duneTyres), and over a crest at pace a racer leaves the sand and lands past it (duneAirStep).
      THE END     over the line in the valley, under the banner and the confetti, he rolls out and stops; Dash comes over beside him and has
                  his word; then the card. */
-const BD_PLAN = { vMul: 2.7,   /* (1.8 -> 2.7, Dash's 400 -> 600 with it -- Sir, 2026-12-06: "the speed is too slow its not fun") */ runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620,
-  clear: { band: 150, y0: 38400, y1: 44700, edge: 186, cuts: [[38550, 39600], [40200, 41130], [43700, 44700]] } };
+const BD_PLAN = { vMul: 2.7,   /* (1.8 -> 2.7, Dash's 400 -> 600 with it -- Sir, 2026-12-06: "the speed is too slow its not fun") */ runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620 };
 const DASH = { name: "Dash", v: 600, R: 58, host: { x: -3950, y: 35700, near: 170, leave: 320 },   // (on the beach at the dunes' sea edge, by the start in their valley -- Sir, 2026-12-11)   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
   loadout: Object.assign({}, SK_DASH, TP_BUILD_GEAR.dash) };                                             // (his ride, won off him: PINK SLIPS)
 RACE_RIVALS.dash = { name: DASH.name, race: 'boardwalk-dash', upgrade: 'light', loadout: DASH.loadout, ride: 'dash' };
@@ -252002,9 +252001,18 @@ const BD_BAND = { ropeOut: 30, reach: 600,
   { a: { x: -3740, y: 35400 }, b: { x: -3740, y: 40300 }, out: { x: -1, y: 0 } },     // the beach side, out: on past the dunes' end to the pier's rail (Sir, 2026-12-11: "the far flags doing even go all the way to the pier")
   { a: { x: -2215, y: 35400 }, b: { x: -2215, y: 39500 }, out: { x: 1, y: 0 } },      // the planks side, out (open past it: off onto the planks)
   { a: { x: -3740, y: 44000 }, b: { x: -3740, y: 47800 }, out: { x: -1, y: 0 } },     // the beach side, home
-  { a: { x: -2215, y: 44700 }, b: { x: -2215, y: 47800 }, out: { x: 1, y: 0 } } ] };  // the planks side, home (open short of it: off the planks)
+  { a: { x: -2215, y: 44700 }, b: { x: -2215, y: 47800 }, out: { x: 1, y: 0 } },     // the planks side, home (open short of it: off the planks)
+  /* THE PLANKS (Sir, 2026-12-11: "can we do flags instead of haybails"): rope and flags where the hay stood -- across them north of the pier's
+     mouth (no running on up the boardwalk), across them just past it till both are out on the pier (the gate: bdGateUp), along the sand east
+     of them all the way, and along the sand west of them from the pier's south rail to the tower path on the way home */
+  { a: { x: -2215, y: 39500 }, b: { x: -1640, y: 39500 }, out: { x: 0, y: -1 } },     // across the planks, north of the mouth
+  { a: { x: -2215, y: 41380 }, b: { x: -1640, y: 41380 }, out: { x: 0, y: 1 }, gate: true },   // across the planks past the mouth: the gate
+  { a: { x: -1640, y: 39500 }, b: { x: -1640, y: 44350 }, out: { x: 1, y: 0 } },      // the sand east of the planks
+  { a: { x: -2215, y: 41400 }, b: { x: -2215, y: 43690 }, out: { x: -1, y: 0 } } ] }; // the sand west of the planks, home
 function bdRopeOut(x, y){
-  for(const L of BD_BAND.lines){ const ux = L.b.x - L.a.x, uy = L.b.y - L.a.y, len = Math.hypot(ux, uy), t = ((x - L.a.x)*ux + (y - L.a.y)*uy)/len;
+  const gate = bdGateUp();
+  for(const L of BD_BAND.lines){ if(L.gate && !gate) continue;
+    const ux = L.b.x - L.a.x, uy = L.b.y - L.a.y, len = Math.hypot(ux, uy), t = ((x - L.a.x)*ux + (y - L.a.y)*uy)/len;
     if(t < 0 || t > len) continue;
     const o = (x - L.a.x)*L.out.x + (y - L.a.y)*L.out.y; if(o > BD_BAND.ropeOut && o < BD_BAND.reach) return true; }   // (only near the rope: the pier and the beach far past it are the line's to judge)
   return false;
@@ -252042,72 +252050,17 @@ function bdNearest(x, y, hint){
 function bdShown(){ return BD.stage !== 'idle'; }
 /* the course and a reach round it, open past the zone line while the race is up (hoodLockAllows asks, often: a Set of 250 cells marked once) */
 let _bdOpen = null;
-/* HAY AT THE PIER MOUTH (Sir, 2026-12-10: "lets put hai bails that make the player turn onto the pier then on the return trip put them on
-   the other side so the player cant go back"): a row across the boardwalk just past the mouth (south) stops him running on past the turn
-   onto the pier; once both racers are out on the pier it is gone and a row across the boardwalk short of the mouth (north) is up instead, so
-   off the pier he can only turn on down the planks. Each row runs from the sand west of the planks over them onto the sand east of them,
-   with a gap at the town side the crowd walks through (bdClearWalk holds them to it) that he is too wide for (< 2 botR). The Slalom's bales
-   (csDrawBale, solid on their own footprint: baleHolds; knocked, they slide: CS_BALE_HIT) */
-const BD_BALE = { ySouth: 41080, yNorth: 40250, west: -420, gap0: 142, gap1: 198, east: 370, pierX: -2600, walkX: 170, give: 0.35, hold: 16,
-  /* THE WALLS DOWN THE PLANKS (Sir, 2026-12-11: "we need to put some type of barrier here"): off the pier and down the planks home, hay along
-     both sides -- on the sand west of the planks from the pier's south rail to the tower path, and on the sand east of them from the north
-     row down past where the course comes off onto the dunes -- so he can neither cut into the dunes early nor run off east. Up all race */
-  walls: [{ row: 'w', x: -2225, y0: 41400, y1: 43690 }, { row: 'e', x: -1640, y0: 40300, y1: 44350 }] };
-let _bdBales = null, _bdBaleIdx = null;
-function bdBales(){
-  if(_bdBales) return _bdBales;
-  const X = -1955, Bc = CS_BALE, K = BD_BALE, out = [];
-  for(const [row, y] of [['s', K.ySouth], ['n', K.yNorth]]){
-    for(const [x0, x1] of [[X + K.west, X + K.gap0], [X + K.gap1, X + K.east]]){
-      const n = Math.max(1, Math.round((x1 - x0)/(Bc.len + 6))), pitch = (x1 - x0)/n;
-      for(let k = 0; k < n; k++){ const cx = x0 + pitch*(k + 0.5);
-        out.push({ key: "bd|bale|" + row + "|" + Math.round(cx), row, cx, cy: y, a0: 0, ground: true, zAt: () => 0, tone: (hashStr("bdbale" + row + k + x0) % 7)/100 - 0.03,
-                   x0: cx - Bc.len/2, x1: cx + Bc.len/2, y0: y - Bc.dep/2, y1: y + Bc.dep/2, ox: 0, oy: 0, rot: 0, vx: 0, vy: 0, spin: 0, moving: false }); } } }
-  for(const W of K.walls){ const n = Math.max(1, Math.round((W.y1 - W.y0)/(Bc.len + 6))), pitch = (W.y1 - W.y0)/n;
-    for(let k = 0; k < n; k++){ const cy = W.y0 + pitch*(k + 0.5), cx = W.x;
-      out.push({ key: "bd|bale|" + W.row + "|" + Math.round(cy), row: W.row, wall: true, cx, cy, a0: Math.PI/2, ground: true, zAt: (x, y) => bdGroundZ(x, y), tone: (hashStr("bdbale" + W.row + k) % 7)/100 - 0.03,
-                 x0: cx - Bc.dep/2, x1: cx + Bc.dep/2, y0: cy - Bc.len/2, y1: cy + Bc.len/2, ox: 0, oy: 0, rot: 0, vx: 0, vy: 0, spin: 0, moving: false }); } }
-  return (_bdBales = out);
+/* THE GATE AT THE PIER MOUTH (Sir, 2026-12-10: "make the player turn onto the pier then on the return trip put them on the other side so
+   the player cant go back"; in rope and flags, not hay -- Sir, 2026-12-11: "can we do flags instead of haybails"): a rope across the planks
+   just past the pier's mouth (BD_BAND, gate) stops him running on past the turn onto the pier; once both racers are out on the pier it is
+   down, and off the pier he can only turn on down the planks (the rope across them north of the mouth is up all race) */
+const BD_GATE = { pierX: -2600 };
+function bdGateUp(){
+  if(!bdShown()) return false;
+  if(!BD.gateDown && BD.stage === 'live'){ const P = bdPlan(); if(BD.sPier == null){ const q = P.ss.find(q => q.x < BD_GATE.pierX && Math.abs(q.y - 40664) < 400); BD.sPier = q ? q.s : Infinity; }   // (the first of the line out on the pier, not the beach)
+    if((BD.myS || 0) >= BD.sPier && BD.rival && BD.rival.s >= BD.sPier) BD.gateDown = true; }
+  return !BD.gateDown;
 }
-/* which row is up: the south one till both racers are out on the pier, then the north one */
-function bdBaleRow(){
-  if(!bdShown() || BD.stage === 'idle') return null;
-  if(!BD.baleSwap && BD.stage === 'live'){ const P = bdPlan(); if(BD.sPier == null){ const q = P.ss.find(q => q.x < BD_BALE.pierX && Math.abs(q.y - 40664) < 400); BD.sPier = q ? q.s : Infinity; }   // (the first of the line out on the pier, not the beach)
-    if((BD.myS || 0) >= BD.sPier && BD.rival && BD.rival.s >= BD.sPier) BD.baleSwap = true; }
-  return BD.baleSwap ? 'n' : 's';
-}
-function bdBaleBlocks(x, y, R){
-  if(!WORLDGEN_COAST || x < -2600 || x > -1400 || y < 40100 || y > 44500) return false;
-  const row = bdBaleRow(); if(!row) return false;
-  for(const b of bdBales()) if((b.wall || b.row === row) && Math.abs(b.cy + b.oy - y) < 120 + R && baleHolds(b, x, y, R)){ BD.baleTouch = b; return true; }   // (the walls down the planks: up all race)
-  return false;
-}
-function bdBalesTick(scene, ow, dtMs){
-  const H = CS_BALE_HIT, bt = BD.baleTouch; BD.baleTouch = null;
-  if(bt && BD.stage === 'live' && ow.vel > 0.05){
-    const hx = Math.cos(ow.yaw), hy = Math.sin(ow.yaw), sp = ow.vel*H.push;
-    if(bt.wall){ const tn = scene.time ? scene.time.now : 1; if(!bt._thT || tn - bt._thT > 400){ bt._thT = tn; ow.vel *= 0.35; if(typeof sfxThump === "function") sfxThump(0.25); } }   // (the walls down the planks: staked fast, he stops against them)
-    else if(bt.vx*hx + bt.vy*hy < sp*0.7){
-      const rx = bt.cx + bt.ox - ow.px, ry = bt.cy + bt.oy - ow.py;
-      bt.vx = hx*sp*BD_BALE.give; bt.vy = hy*sp*BD_BALE.give; bt.spin = Math.sign(hx*ry - hy*rx || 1)*H.spin*0.4; bt.moving = true;   // (a row that holds: it gives, it does not open -- BD_BALE.give, .hold)
-      ow.vel *= 0.35;
-      if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*Math.min(1, ow.vel/0.4)); } }
-  const L = bdBales();
-  for(const b of L){
-    if(!b.moving) continue;
-    const f = Math.exp(-dtMs/H.fric);
-    b.ox += b.vx*dtMs; b.oy += b.vy*dtMs; b.rot += b.spin*dtMs; b.vx *= f; b.vy *= f; b.spin *= f;
-    for(const o of L){ if(o === b || o.row !== b.row) continue;
-      if(Math.hypot((b.cx + b.ox) - (o.cx + o.ox), (b.cy + b.oy) - (o.cy + o.oy)) < CS_BALE.len*0.55){
-        const v = Math.hypot(b.vx, b.vy); if(v < H.minV) continue;
-        if(o.vx*b.vx + o.vy*b.vy < v*v*H.pass*0.9){ o.vx = b.vx*H.pass; o.vy = b.vy*H.pass; o.spin = -b.spin*0.6 + (Math.random() - 0.5)*H.spin; o.moving = true; }
-        b.ox -= b.vx*dtMs; b.oy -= b.vy*dtMs; b.vx *= 0.3; b.vy *= 0.3; } }
-    const o = Math.hypot(b.ox, b.oy), hold = BD_BALE.hold; if(o > hold){ b.ox *= hold/o; b.oy *= hold/o; b.vx *= 0.2; b.vy *= 0.2; }   // (staked: shoved no further than hold)
-    b.rot = Math.max(-0.25, Math.min(0.25, b.rot));
-    if(Math.hypot(b.vx, b.vy) < H.minV){ b.vx = b.vy = b.spin = 0; b.moving = false; }
-  }
-}
-function bdBalesReset(){ for(const b of bdBales()){ b.ox = b.oy = b.rot = b.vx = b.vy = b.spin = 0; b.moving = false; } BD.baleSwap = false; BD.sPier = null; }
 function bdCourseOpen(x, y){
   const C = 250;
   if(!_bdOpen){ _bdOpen = new Set(); const P = bdPlan(), R = 520, n = Math.ceil(R/C);
@@ -252161,27 +252114,6 @@ function lightPhys(D){
   return L;
 }
 function lightRivalPhys(vMul){ const D = rivalPhys(vMul), K = LIGHT_CHASSIS; D.accel *= K.accel; D.turnVWash = Math.max(D.turnVWash, K.wash); D.turnCreep = Math.max(D.turnCreep, K.creep); return D; }
-/* THE CROWD STEPS ASIDE (Sir, 2026-12-05: "The Boardwalk crowd stays, but no one may stand in or stall the racing line; walkers step aside
-   as the racers come through"): from the challenge accepted to the race packed up, eased in and out (BD.clearK), anyone on the planks
-   along the course keeps to the edge nearer them out of the racing band -- the town side where the course cuts across the planks (onto
-   them off the dunes, off to the pier and back, off over the dunes) -- and anyone crossing waits at it */
-function bdClearWalk(r){
-  const k = BD.clearK; if(!(k > 0) || !r) return r;
-  const C = BD_PLAN.clear, X = -1955;
-  if(r.y < C.y0 || r.y > C.y1 || Math.abs(r.x - X) > 260) return r;
-  const dx = r.x - X, ad = Math.abs(dx), cut = C.cuts.some(c => r.y > c[0] && r.y < c[1]);
-  let side;
-  const hay = cut && [BD_BALE.ySouth, BD_BALE.yNorth].some(yb => Math.abs(r.y - yb) < 260);   // (by the hay at the pier mouth: through its gap, BD_BALE)
-  if(cut){ if(dx >= C.band && !hay) return r; side = 1; }
-  else { if(ad >= C.band) return r; side = dx >= 0 ? 1 : -1; }
-  let want = X + side*Math.min(C.edge, C.band + 4 + Math.min(ad, 150)*0.2);
-  const out = Object.assign({}, r);
-  /* by the hay at the pier mouth (BD_BALE), through its gap: each row's walk-through, at the town side */
-  if(hay) want = X + BD_BALE.walkX;
-  out.x = r.x + (want - r.x)*k;
-  if(Math.abs(Math.cos(r.th)) > 0.5 && r.moving){ out.moving = false; out.th = side > 0 ? Math.PI : 0; }   // (crossing: waits at the edge, facing the racing)
-  return out;
-}
 /* DASH BY THE START ON THE BEACH: stop beside him and he asks */
 function bdHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !bdShown() && !csShown()
   && !(typeof fsShown === "function" && fsShown()) && !(typeof fleetCur === "function" && fleetCur()); }
@@ -252244,7 +252176,7 @@ function bdStart(scene, drive){
   if(scene.mode !== "freeroam") scene.mode = "freeroam";
   const ow = scene.ow, G = bdGrid(), P = bdPlan();
   PIER_BREAK.broken.clear(); PIER_BREAK.debris.length = 0;   // (the pier's rail mended for the race: PIER_RAIL)
-  bdBalesReset();                                           // (the south row up at the pier mouth: BD_BALE)
+  BD.gateDown = false; BD.sPier = null;                     // (the gate across the planks past the pier mouth up: BD_GATE)
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   const rr = Math.random;
   BD.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.14 + rr()*0.04, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, x: DASH.host.x, y: DASH.host.y, th: 0, moving: false, da: {} };
@@ -252307,7 +252239,7 @@ function bdRivalTick(scene, ow, dt){
 /* every frame, after owStep */
 function bdTick(scene, ow){
   if(!WORLDGEN_COAST) return;
-  { const want = bdShown() ? 1 : 0, dtS = Math.min(scene._frameDt || 16, 40)/1000;   // (the crowd stepping aside: bdClearWalk)
+  { const want = bdShown() ? 1 : 0, dtS = Math.min(scene._frameDt || 16, 40)/1000;   // (the crowd off the planks: bwAt)
     BD.clearK = want ? Math.min(1, BD.clearK + dtS/1.5) : Math.max(0, BD.clearK - dtS/2); }
   if(!bdShown()){ if(ow && ow.on) bdHostTick(scene, ow); return; }
   if(!ow || !ow.on) return;
@@ -252327,7 +252259,7 @@ function bdTick(scene, ow){
   if(BD.stage !== 'live') return;
   BD.el += dt/1000;
   const me = bdNearest(ow.px, ow.py, BD.ti); BD.ti = me.i; BD.myS = Math.max(BD.myS || 0, me.s);
-  bdRivalTick(scene, ow, dt); bdBalesTick(scene, ow, dt);
+  bdRivalTick(scene, ow, dt);
   if(scene.state === "tipped"){ bdEnd(scene, 'tipped over'); return; }
   if(BD.el > P.par){ bdEnd(scene, 'ran out of time'); return; }
   { const pen = BD_BAND.pens.some(r => ow.px > r.x0 && ow.px < r.x1 && ow.py > r.y0 && ow.py < r.y1);   // (in the dunes' pens: only past a rope, BD_BAND; elsewhere past a rope or off the line by `away`)
@@ -252488,12 +252420,12 @@ function bdMarks(){
     let prev = null;
     for(let k = 0; k <= n; k++){ const x = L.a.x + ux*len*k/n, y = L.a.y + uy*len*k/n, post = { x, y, z: Z(x, y) };
       if(prev && Math.abs(post.z - prev.z) < 120)
-        ropes.push({ i: ropes.length, a: prev, b: post, far: (prev.x + prev.y < post.x + post.y ? prev : post), mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2, behind });
+        ropes.push({ i: ropes.length, a: prev, b: post, far: (prev.x + prev.y < post.x + post.y ? prev : post), mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2, behind, gate: !!L.gate });
       prev = post; }
     /* the flags: just outside the rope, every flagEvery */
     const th = Math.atan2(uy, ux), nf = Math.max(1, Math.round(len/M.flagEvery));
     for(let k = 0; k <= nf; k++){ const x = L.a.x + ux*len*k/nf + L.out.x*M.flagOut, y = L.a.y + uy*len*k/nf + L.out.y*M.flagOut;
-      flags.push({ i: flags.length, x, y, z: Z(x, y), th }); }
+      flags.push({ i: flags.length, x, y, z: Z(x, y), th, gate: !!L.gate }); }
   }
   /* (no cones: with the course the dunes' whole band, a cone at the line's turn stood loose in the middle of the dunes) */
   return (_bdMarks = { ropes, flags, cones });
@@ -252523,12 +252455,12 @@ function bdDrawFlag(scene, g, f){
   const tp = W(f.x, f.y, f.z + H + 4); g.fillStyle(0xf4efe4, 1); g.fillCircle(tp.x, tp.y, Math.max(1.5, 3.2*K));
 }
 function bdQueueMarks(scene, vq){
-  const M = bdMarks();
-  for(const R of M.ropes){ if(!scene.visProp("cone", R.mx, R.my, R.a.z)) continue;
+  const M = bdMarks(), gate = bdGateUp();
+  for(const R of M.ropes){ if((R.gate && !gate) || !scene.visProp("cone", R.mx, R.my, R.a.z)) continue;
     const ends = [R.a.x + R.a.y, R.b.x + R.b.y], own = R.behind ? Math.min(...ends) - 1 : Math.max(...ends) + 1;
     const gk = Math.max(R.a.z, R.b.z) > 4 ? bdGroupKey(scene, R.mx, R.my) : null, depth = gk == null ? own : Math.max(own, gk + (R.behind ? 0.8 : 1.2));
     vq.push({ depth, fn: g => scene.bcDraw(g, "bd|rope|" + R.i, R.mx, R.my, gg => bdDrawRope(scene, gg, R)) }); }
-  for(const f of M.flags){ if(!scene.visProp("cone", f.x, f.y, f.z)) continue;
+  for(const f of M.flags){ if((f.gate && !gate) || !scene.visProp("cone", f.x, f.y, f.z)) continue;
     const gk = f.z > 4 ? bdGroupKey(scene, f.x, f.y) : null, depth = Math.max(f.x + f.y, gk == null ? -Infinity : gk + 1.1);
     vq.push({ depth, fn: g => scene.bcDraw(g, "bd|flag|" + f.i, f.x, f.y, gg => bdDrawFlag(scene, gg, f)) }); }
   for(const c of M.cones){ if(!scene.visProp("cone", c.x, c.y, c.z)) continue;
@@ -252548,12 +252480,6 @@ function bdQueue(scene, vq){
   }
   const P = bdPlan();
   bdQueueMarks(scene, vq);                                        // (the marked track on the sand: ropes, flags, cones)
-  { const row = bdBaleRow();                                        // (the hay at the pier mouth: BD_BALE)
-    if(row) for(const b of bdBales()){ if(b.row !== row && !b.wall) continue; const x = b.cx + b.ox, y = b.cy + b.oy;
-      if(!scene.visProp("cone", x, y, 0)) continue;
-      if(b.moving){ vq.push({ depth: x + y, fn: g => csDrawBale(scene, g, b) }); continue; }
-      const key = b.ox || b.oy || b.rot ? b.key + "|" + Math.round(b.ox) + "," + Math.round(b.oy) + "," + Math.round(b.rot*100) : b.key;
-      vq.push({ depth: x + y, fn: g => scene.bcDraw(g, key, x, y, gg => csDrawBale(scene, gg, b)) }); } }
   /* the start line: a white stripe across the sand */
   { const q = P.st, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x }, hw = BD_PLAN.hw;
     if(scene.visProp("cone", q.x, q.y, 0)){
