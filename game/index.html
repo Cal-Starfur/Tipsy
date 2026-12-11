@@ -253220,7 +253220,7 @@ function bdGrid(){ const P = bdPlan(), q = P.st, th = q.th, L = BD_PLAN.lane;
 /* DRIVEN TO THE LINE (RK2): he waits beside the start, so each rolls round behind the line into his lane and up to it */
 function bdLineupPath(to){
   const ax = Math.cos(to.yaw), ay = Math.sin(to.yaw);
-  return [{ x: to.x - ax*220, y: to.y - ay*220 }, { x: to.x - ax*90, y: to.y - ay*90 }, { x: to.x, y: to.y }];
+  return [{ x: to.x - ax*110, y: to.y - ay*110 }, { x: to.x, y: to.y }];   // (in from the boardwalk, inside the rope behind the start, never round past it -- Sir, 2026-12-11)
 }
 /* A LINK STRAIGHT TO DASH (Sir, 2026-12-06: "make a link that starts tipsy near his rival so i can playtest the race course"): ?race=boardwalk
    stands him up the boardwalk a little way from Dash, facing him, the garage shut, Dash's district opened for the session -- drive up and he
