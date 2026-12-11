@@ -1,8 +1,9 @@
 import {reddit, redis} from '@devvit/web/server'
-import type {DailyBest, LeaderboardEntry, TpProfileRsp} from '../shared/api.ts'
+import type {CrewState, DailyBest, LeaderboardEntry, TpProfileRsp} from '../shared/api.ts'
 import {
   TS_ARCADE,
   TS_CLAIMABLE_TROPHIES,
+  TS_CREW,
   TS_GOODWILL_TROPHIES,
   TS_MISSIONS,
   TS_HOODS,
@@ -372,6 +373,7 @@ export async function dbGetTpProfile(username: string): Promise<TpProfileRsp> {
     shelteredDogs: Object.keys(dogs.sheltered ?? {}),
     arcadeCredits: Number.parseInt(arcade.credits ?? '0', 10) || 0,
     missions,
+    crew: await dbGetCrew(username),
   }
 }
 
@@ -1188,6 +1190,7 @@ export async function dbRemoveUser(username: string): Promise<void> {
     redis.del(tpProfileKey(username)),
     redis.del(tpOwnedKey(username)),
     redis.del(tpHoodsKey(username)),
+    redis.del(tpCrewKey(username)),
     /* milestone-announce ledger: same user-scoped lifetime as the two
        keys above, so it has to be dropped here or a deleted account
        would leave a record of what it once unlocked. */
@@ -1295,4 +1298,65 @@ export async function dbSweepDeletedUsers(
     }
   }
   return {checked: usernames.length, removed}
+}
+
+/** THE STREET CREW (game/index.html CREW; Season One). One hash a player:
+ *  'robots' (how many built), 's2' / 's3' (The Flats Charging 2 and 3
+ *  bought), and 'paid:<dateStr>' (the crew's tips banked that UTC day).
+ *  Purchases debit-then-check as dbPurchaseHood does; the crew's tips are
+ *  self-reported (the server never saw the rounds), so they are capped a
+ *  day at TS_CREW.tipCentsPerRobotDay a robot, on the server's date. */
+function tpCrewKey(username: string): string {
+  return `tipsy:global:tpcrew:${username}`
+}
+export async function dbGetCrew(username: string): Promise<CrewState> {
+  const h = (await redis.hGetAll(tpCrewKey(username))) ?? {}
+  const robots = Math.max(0, Math.min(TS_CREW.robotsMax, parseInt(h.robots ?? '0', 10) || 0))
+  const stations = [...TS_CREW.stationsStart, ...TS_CREW.stationsBuyable.filter(n => h[`s${n}`] === '1')].sort((a, b) => a - b)
+  return {robots, stations}
+}
+export async function dbCrew(
+  username: string,
+  op: string,
+  station: number,
+  cents: number,
+): Promise<{ok: boolean; error?: string; credited: number; walletCents: number; crew: CrewState}> {
+  const key = tpCrewKey(username)
+  const pkey = tpProfileKey(username)
+  const wallet = async () => parseInt((await redis.hGet(pkey, 'walletCents')) ?? '0', 10) || 0
+  const done = async (ok: boolean, error?: string, credited = 0) =>
+    ({ok, ...(error ? {error} : {}), credited, walletCents: await wallet(), crew: await dbGetCrew(username)})
+  const debit = async (c: number): Promise<boolean> => {
+    const bal = await redis.hIncrBy(pkey, 'walletCents', -c)
+    if (bal < 0) { await redis.hIncrBy(pkey, 'walletCents', c); return false }
+    return true
+  }
+  if (op === 'robot') {
+    const crew = await dbGetCrew(username)
+    if (crew.robots >= TS_CREW.robotsMax) return done(false, 'crew is full')
+    if (!(await debit(TS_CREW.robotCents))) return done(false, 'insufficient funds')
+    await redis.hIncrBy(key, 'robots', 1)
+    return done(true)
+  }
+  if (op === 'station') {
+    const n = Number.isInteger(station) ? station : -1
+    if (!TS_CREW.stationsBuyable.includes(n)) return done(false, `unknown station: ${station}`)
+    if ((await redis.hGet(key, `s${n}`)) === '1') return done(false, 'already owned')
+    if (!(await debit(TS_CREW.stationCents))) return done(false, 'insufficient funds')
+    await redis.hSet(key, {[`s${n}`]: '1'})
+    return done(true)
+  }
+  if (op === 'tips') {
+    const crew = await dbGetCrew(username)
+    const cap = crew.robots * TS_CREW.tipCentsPerRobotDay
+    const f = `paid:${todayUTC()}`
+    const paid = parseInt((await redis.hGet(key, f)) ?? '0', 10) || 0
+    const want = Math.max(0, Math.min(Math.floor(Number(cents) || 0), cap - paid))
+    if (want > 0) {
+      await redis.hIncrBy(key, f, want)
+      await redis.hIncrBy(pkey, 'walletCents', want)
+    }
+    return done(true, undefined, want)
+  }
+  return done(false, `unknown op: ${op}`)
 }

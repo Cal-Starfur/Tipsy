@@ -446,3 +446,15 @@ export const TS_HOODS: Record<number, TsHoodDef> = {
   10: hood('Little Harbor', 2),
   11: hood('Palm Gardens', 1),
 }
+
+/** THE STREET CREW (game/index.html CREW; Season One, Sir 2026-12-11: "one
+ *  price", "buying The Flats Charging 2 and 3 with tips"). Keep in step
+ *  with CREW in game/index.html. */
+export const TS_CREW = {
+  robotCents: 4000,
+  robotsMax: 12,
+  stationCents: 8000,
+  stationsStart: [1, 4],
+  stationsBuyable: [2, 3],
+  tipCentsPerRobotDay: 1500,
+}

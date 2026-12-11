@@ -101,7 +101,20 @@ export type TpProfileRsp = {
    *  missionsCompleted/hjBest so progress follows a player across
    *  devices instead of living only in that browser's localStorage. */
   missions: Record<string, number>
+  /** THE STREET CREW (game/index.html CREW; Season One): how many crew
+   *  robots he has built and which Flats charging stations he owns (1 and
+   *  4 are his from the start). The server's; the client takes these. */
+  crew: CrewState
 }
+export type CrewState = {robots: number; stations: number[]}
+/** THE STREET CREW's purchases and pay (db.ts dbCrew). op 'robot' builds
+ *  one crew robot at TS_CREW.robotCents; 'station' buys The Flats Charging
+ *  <station> (2 or 3) at TS_CREW.stationCents; 'tips' banks what the crew
+ *  earned on its rounds -- self-reported, so capped a UTC day at
+ *  TS_CREW.tipCentsPerRobotDay for each robot (the server's date). Prices
+ *  are never the client's. */
+export type CrewReq = {op: 'robot' | 'station' | 'tips'; station?: number; cents?: number}
+export type CrewRsp = {ok: boolean; error?: string; credited: number; walletCents: number; crew: CrewState}
 /** skinId must be a 'purchase'-type skin in the server's own TS_SKINS
  *  catalog (tpcatalog.ts) -- price is never taken from the client. */
 export type PurchaseSkinReq = {skinId: string}
@@ -237,6 +250,7 @@ export const Endpoint = {
   RecordShelter: 'api/tipsy/dog/shelter',
   Arcade: 'api/tipsy/arcade',
   CountPlay: 'api/tipsy/play',
+  Crew: 'api/tipsy/crew',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnAccountDelete: 'internal/on/account/delete',
   OnSchedulerDeletedUserSweep: 'internal/scheduler/deleted-user-sweep',
@@ -260,6 +274,7 @@ export const EndpointMethod = {
   [Endpoint.RecordShelter]: 'POST',
   [Endpoint.Arcade]: 'POST',
   [Endpoint.CountPlay]: 'POST',
+  [Endpoint.Crew]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnAccountDelete]: 'POST',
   [Endpoint.OnSchedulerDeletedUserSweep]: 'POST',

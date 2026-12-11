@@ -686,6 +686,16 @@
      a pad. It swapped slots with the robot (Sir, 2026-09-25): while it
      shows, the robot drops to the slot under it -- see the
      body:has(#battBtn) rule by #globalAvatar. */
+  /* THE STREET CREW's meter (CREW): his side's share of the Flats' deliveries against Silverline's */
+  #crewMeter{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:59;width:230px;white-space:nowrap;
+    padding:5px 9px 6px;border-radius:11px;background:rgba(20,23,29,0.62);border:1px solid #363b46;box-shadow:0 2px 6px rgba(0,0,0,.35);
+    font:600 10px/1.2 system-ui,-apple-system,sans-serif;color:#e8eaef;pointer-events:none;}
+  #crewMeter .cmL{display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;}
+  #crewMeter .cmL b{color:#ff8a70;letter-spacing:.5px;}
+  #crewMeter .cmBar{height:6px;border-radius:3px;background:linear-gradient(#c9ced5,#8e949d);overflow:hidden;}
+  #crewMeter .cmBar i{display:block;height:100%;background:#c2452e;transition:width .6s;}
+  #crewMeter.ok .cmBar i{background:#e8742a;}
+  body.tpPanelOpen #crewMeter, body.tpGarage #crewMeter, body.attractBare #crewMeter{display:none !important;}
   #battBtn{position:fixed;right:14px;
     top:calc(12px + env(safe-area-inset-top));z-index:60;
     width:38px;height:38px;border-radius:11px;

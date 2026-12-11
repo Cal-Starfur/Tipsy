@@ -23,6 +23,8 @@ import {
   type CompleteMissionReq,
   type CompleteMissionRsp,
   type CountPlayRsp,
+  type CrewReq,
+  type CrewRsp,
   Endpoint,
   EndpointMethod,
   type EquipSkinReq,
@@ -50,6 +52,7 @@ import {
   dbClaimGiftTip,
   dbClaimLostReturn,
   dbClaimSlalomTip,
+  dbCrew,
   dbClaimTrophyReward,
   dbEquipSkin,
   dbGetAllTimeBest,
@@ -175,6 +178,9 @@ async function route(
         break
       case Endpoint.CountPlay:
         rsp = await routeCountPlay()
+        break
+      case Endpoint.Crew:
+        rsp = await routeCrew(reqMsg)
         break
       case Endpoint.OnMenuNewPost:
         rsp = await routeMenuNewPost()
@@ -509,6 +515,16 @@ async function routeRecordShelter(
     username,
     typeof req.key === 'string' ? req.key : '',
   )
+}
+
+/** The Street Crew (db.ts dbCrew): prices and the tips' cap are the
+ *  server's; the request names the op (and the station, or the crew's
+ *  earnings to bank). */
+async function routeCrew(reqMsg: IncomingMessage): Promise<CrewRsp> {
+  const req = await readJson<CrewReq>(reqMsg)
+  const user = await getCurrentUserRetrying()
+  const username = user?.username ?? 'anonymous'
+  return await dbCrew(username, String(req?.op ?? ''), Number(req?.station), Number(req?.cents))
 }
 
 /** High Tide's game card (db.ts dbArcade): the credits and the top-up's

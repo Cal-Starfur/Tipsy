@@ -685,6 +685,16 @@
      a pad. It swapped slots with the robot (Sir, 2026-09-25): while it
      shows, the robot drops to the slot under it -- see the
      body:has(#battBtn) rule by #globalAvatar. */
+  /* THE STREET CREW's meter (CREW): his side's share of the Flats' deliveries against Silverline's */
+  #crewMeter{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:59;width:230px;white-space:nowrap;
+    padding:5px 9px 6px;border-radius:11px;background:rgba(20,23,29,0.62);border:1px solid #363b46;box-shadow:0 2px 6px rgba(0,0,0,.35);
+    font:600 10px/1.2 system-ui,-apple-system,sans-serif;color:#e8eaef;pointer-events:none;}
+  #crewMeter .cmL{display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;}
+  #crewMeter .cmL b{color:#ff8a70;letter-spacing:.5px;}
+  #crewMeter .cmBar{height:6px;border-radius:3px;background:linear-gradient(#c9ced5,#8e949d);overflow:hidden;}
+  #crewMeter .cmBar i{display:block;height:100%;background:#c2452e;transition:width .6s;}
+  #crewMeter.ok .cmBar i{background:#e8742a;}
+  body.tpPanelOpen #crewMeter, body.tpGarage #crewMeter, body.attractBare #crewMeter{display:none !important;}
   #battBtn{position:fixed;right:14px;
     top:calc(12px + env(safe-area-inset-top));z-index:60;
     width:38px;height:38px;border-radius:11px;
@@ -1858,6 +1868,7 @@ function requestTpProfile(){
         tpProfile.dogsSheltered = Math.max(tpProfile.dogsSheltered || 0, data.shelteredDogs.length); }
       if(typeof data.arcadeCredits === "number" && typeof tixState === "function"){ const st = tixState(); st.credits = data.arcadeCredits; tixSave(st); }
       tpMergeServerHoods(data);
+      if(data.crew && typeof crewMerge === "function") crewMerge(data);   // the Street Crew's robots and stations: the server's (CREW)
       /* mission progress follows the player across devices. MERGED, not
          replaced: a run finished in this browser a moment ago must not
          be dropped by a profile fetch that predates its report. */
@@ -59364,6 +59375,235 @@ function storyChapterOf(id){
   let c = null; for(const C of SEASON_ONE.chapters) if(i >= C[0]) c = C;
   return c && { n: SEASON_ONE.chapters.indexOf(c) + 1, name: c[1] };
 }
+/* ==================== THE STREET CREW (Season One, Sir 2026-12-11: build order 4-7) ====================
+   Tipsey-model robots he builds for tips from the garage's Fleet tab (one price: CREW.robotCents), each with a fleet number (#01..) on
+   its lid and a name, in his red stripe (ROBOT_NPC). One rolls out of the charging station he owns nearest him and works the Flats on its
+   own: to a shop near a station he owns, a pause at its door for the order, along the pavement (gpsFindPath) to a house, a pause on the
+   step, its tips into his pot (CREW.tipCents, banked in batches: crewBank). Low on charge it goes to the nearest station he OWNS and
+   charges there; each station he buys (The Flats Charging 2 and 3, CREW.stationCents) widens where the crew works (CREW.reach round each).
+   SILVERLINE (from chapter 3, after Minding the Shop): CREW.silver chrome robots (SK_SILVERLINE) work the whole Flats the same way. Every
+   delivery in the Flats -- the crew's, Silverline's and Tipsey's own (tpBankDayTip) -- goes on the share log (the last CREW.logN); the
+   meter (#crewMeter) is his side's share, and Special Delivery opens at CREW.goal (crewShareOk).
+   The server keeps the robots, the stations and the day's cap on the crew's tips (api/tipsy/crew, db.ts dbCrew, tpcatalog TS_CREW); the
+   share log is this device's. Seed in the console: tpProfile.crew.robots = 6; tpProfile.crew.stations = [1,2,3,4]; tpSaveProfile() */
+const CREW = {
+  robotCents: 4000, robotsMax: 12, stationCents: 8000, stationsStart: [1, 4], stationsBuyable: [2, 3],   // (keep in step with TS_CREW)
+  tipCents: [150, 450], tipCentsPerRobotDay: 1500,
+  reach: 2.6,                  // blocks round an owned station where the crew picks up
+  dropReach: 2.2,              // blocks from the shop to the house it delivers to
+  speed: 0.2,                  // world units a ms (Tipsey's dog trots at .12)
+  waitMs: [2600, 4200],        // at the shop's door, on the step
+  chargeMs: 14000, drain: 1/40000,   // a full charge lasts ~40000 of road
+  silver: 4, logN: 40, goal: 0.6,
+  names: ['Pip', 'Rivet', 'Nova', 'Bix', 'Cog', 'Juno', 'Ziggy', 'Tink', 'Moxie', 'Gizmo', 'Echo', 'Patch']
+};
+const CREW_RT = { list: [], grid: null, bankT: 0 };
+function crewOpen(){ return storyDone('minding-the-shop') || /[?&]crew=1/.test(location.search); }
+function silverOn(){ return crewOpen(); }
+function crewState(){
+  const c = tpProfile.crew || (tpProfile.crew = {});
+  if(!(c.robots >= 0)) c.robots = 0;
+  if(!Array.isArray(c.stations)) c.stations = CREW.stationsStart.slice();
+  for(const n of CREW.stationsStart) if(!c.stations.includes(n)) c.stations.push(n);
+  if(!(c.pend >= 0)) c.pend = 0;
+  if(!c.paid || typeof c.paid !== 'object') c.paid = {};
+  if(typeof c.log !== 'string') c.log = '';
+  if(!c.log && silverOn()) c.log = 's'.repeat(26) + 't'.repeat(8);   // (Silverline came in strong: the meter starts low)
+  return c;
+}
+function crewName(n){ return '#' + String(n).padStart(2, '0') + ' ' + CREW.names[(n - 1) % CREW.names.length]; }
+/* the Flats' charging stations by their number (The Flats Charging N) */
+function crewStations(grid){
+  const out = [];
+  for(const d of depotsOf(grid)){ if(d.hoodIndex !== 0) continue; const m = /Charging (\d+)$/.exec(d.name); if(m) out.push({ n: +m[1], d, door: depotDoorWorld(d) }); }
+  return out;
+}
+function crewOwnedStations(grid){ const own = crewState().stations; return crewStations(grid).filter(s => own.includes(s.n)); }
+function crewWalk(p){ return { x: p.x, y: p.y }; }
+/* the share log: 'c' the crew, 't' Tipsey, 's' Silverline */
+function crewLog(who){
+  if(!silverOn()) return;
+  const c = crewState();
+  c.log = (c.log + who).slice(-CREW.logN);
+  tpSaveProfile();
+  crewMeterSync();
+}
+function crewShare(){ const L = crewState().log || ''; if(!L.length) return 0; let n = 0; for(const ch of L) if(ch !== 's') n++; return n / L.length; }
+function crewShareOk(){ return silverOn() && crewShare() >= CREW.goal; }
+/* the crew's tips into his pot: a batch at a time; capped a day a robot (the server's cap on Devvit) */
+function crewBank(force){
+  const c = crewState(); if(!(c.pend > 0)) return;
+  const now = Date.now(); if(!force && now - CREW_RT.bankT < 30000 && c.pend < 800) return;
+  CREW_RT.bankT = now;
+  const cents = c.pend; c.pend = 0;
+  if(IS_DEVVIT_BUILD){
+    tpSaveProfile();
+    fetch("api/tipsy/crew", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ op: 'tips', cents }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if(d){ crewMerge(d); tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); } }).catch(() => {});
+    return;
+  }
+  const day = clientTodayUTC(), cap = c.robots*CREW.tipCentsPerRobotDay, paid = c.paid[day] || 0, add = Math.max(0, Math.min(cents, cap - paid));
+  c.paid = { [day]: paid + add };
+  tpProfile.walletCents += add; tpSaveProfile(); tpRender();
+}
+function crewMerge(d){ if(!d || !d.crew) return; const c = crewState(); if(typeof d.crew.robots === 'number') c.robots = d.crew.robots; if(Array.isArray(d.crew.stations)) c.stations = d.crew.stations.slice(); }
+/* buying: optimistic here, the server's word after (as the hood store) */
+function crewBuy(op, station){
+  const c = crewState(), cost = op === 'robot' ? CREW.robotCents : CREW.stationCents;
+  if(op === 'robot' && c.robots >= CREW.robotsMax){ tpToast("The crew's full."); return false; }
+  if(op === 'station' && (!CREW.stationsBuyable.includes(station) || c.stations.includes(station))) return false;
+  if((tpProfile.walletCents || 0) < cost){ tpToast("Not enough tips yet: $" + (cost/100).toFixed(0) + "."); return false; }
+  tpProfile.walletCents -= cost;
+  if(op === 'robot'){ c.robots++; tpToast(crewName(c.robots) + " rolls out of the nearest station."); }
+  else { c.stations.push(station); c.stations.sort((a, b) => a - b); tpToast("The Flats Charging " + station + " is yours. The crew works wider."); }
+  tpSaveProfile(); tpRender();
+  if(IS_DEVVIT_BUILD) fetch("api/tipsy/crew", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ op, station }) })
+    .then(r => r.ok ? r.json() : null).then(d => { if(!d){ requestTpProfile(); return; } crewMerge(d); tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => requestTpProfile());
+  return true;
+}
+/* the garage's panel (renderFleet): the crew, its stations, the buttons */
+function crewPanelHtml(){
+  if(!crewOpen()) return '';
+  const c = crewState(), $ = v => '$' + (v/100).toFixed(0), B = 'height:38px;padding:0 14px;border-radius:12px;border:1px solid #c2452e;background:rgba(194,69,46,.22);color:#fff;font:700 13px/1 system-ui,-apple-system,sans-serif';
+  const rows = []; for(let n = 1; n <= c.robots; n++) rows.push(`<span style="display:inline-block;margin:2px 8px 2px 0;color:#e8eaef">${crewName(n)}</span>`);
+  const st = [1, 2, 3, 4].map(n => c.stations.includes(n) ? `<span style="color:#7ee081;margin-right:10px">Charging ${n} ✓</span>`
+    : `<button data-crew="station" data-n="${n}" style="${B};margin:2px 8px 2px 0">Buy Charging ${n} · ${$(CREW.stationCents)}</button>`).join('');
+  const share = silverOn() ? `<div style="color:#9aa0ab;font:500 12px/1.35 system-ui,sans-serif;padding:4px 2px">The Flats: your side ${Math.round(crewShare()*100)}% · Silverline ${100 - Math.round(crewShare()*100)}%</div>` : '';
+  return `<div class="grSec">STREET CREW</div><div class="grRow" style="flex-wrap:wrap;gap:8px;align-items:center">`
+    + (c.robots < CREW.robotsMax ? `<button data-crew="robot" style="${B}">Build a crew robot · ${$(CREW.robotCents)}</button>` : '')
+    + `<span style="color:#9aa0ab;font:500 12px/1.3 system-ui,sans-serif">${c.robots ? c.robots + ' on the streets' : 'They take orders from shops near your stations and the tips come to you.'}</span></div>`
+    + (rows.length ? `<div style="padding:2px 2px 4px;font:600 12px/1.4 system-ui,sans-serif">${rows.join('')}</div>` : '')
+    + `<div class="grRow" style="flex-wrap:wrap;align-items:center;padding:2px 0">${st}</div>${share}`;
+}
+function crewPanelBind(P, again){
+  for(const b of P.querySelectorAll('[data-crew]')) b.onclick = () => { if(crewBuy(b.dataset.crew, +b.dataset.n || 0)) again(); };
+}
+/* ---- on the street ---- */
+function crewJobs(grid){
+  if(CREW_RT.grid !== grid){ CREW_RT.grid = grid; CREW_RT.list = []; CREW_RT.shops = null; }
+  if(!CREW_RT.shops){
+    const flats = p => hoodAtWorld(p.x, p.y) === HOODS[0];
+    CREW_RT.shops = shopDoorsOf(grid).filter(flats).map(s => ({ s, w: edgePt(s.e, s.along, SIDEWALK_W*0.5) }));
+    CREW_RT.homes = homeDoorsOf(grid).filter(flats).map(h => ({ h, w: edgePt(h.e, h.along, SIDEWALK_W*0.5) }));
+  }
+  return CREW_RT;
+}
+function crewPick(R, bot, grid){
+  const J = crewJobs(grid);
+  let shops = J.shops;
+  if(!bot.silver){ const st = crewOwnedStations(grid), r = CREW.reach*BLOCK; shops = shops.filter(o => st.some(s => Math.hypot(s.door.x - o.w.x, s.door.y - o.w.y) < r)); }
+  if(!shops.length) return null;
+  const shop = shops[Math.floor(Math.random()*shops.length)];
+  const homes = J.homes.filter(o => { const d = Math.hypot(o.w.x - shop.w.x, o.w.y - shop.w.y); return d > BLOCK*0.4 && d < CREW.dropReach*BLOCK; });
+  if(!homes.length) return null;
+  return { shop, home: homes[Math.floor(Math.random()*homes.length)] };
+}
+function crewRoute(grid, bot, to){
+  const p = gpsFindPath(grid, { x: bot.x, y: bot.y }, to, null);
+  const pts = p && p.pts && p.pts.length ? p.pts.map(q => ({ x: q.x, y: q.y })) : [{ x: to.x, y: to.y }];
+  pts.push({ x: to.x, y: to.y });
+  bot.pts = pts; bot.pi = 0;
+}
+function crewSpawn(grid, n, silver, ow){
+  const bot = { n, silver, x: 0, y: 0, th: 0, st: 'rest', batt: silver ? 1 : 0.7 + Math.random()*0.3, wp: Math.random()*10, waitT: 0, pts: null, pi: 0 };
+  if(silver){ const J = crewJobs(grid), o = J.shops[(n*7) % Math.max(1, J.shops.length)]; if(o){ bot.x = o.w.x; bot.y = o.w.y; } }
+  else {
+    const st = crewOwnedStations(grid); if(!st.length) return null;
+    const near = ow ? st.slice().sort((a, b) => Math.hypot(a.door.x - ow.px, a.door.y - ow.py) - Math.hypot(b.door.x - ow.px, b.door.y - ow.py))[0] : st[n % st.length];
+    bot.x = near.door.x; bot.y = near.door.y;
+  }
+  return bot;
+}
+function crewTick(scene, ow){
+  const grid = scene.route && scene.route.grid; if(!grid || !grid.blockByIJ || !ow) return;
+  const now = scene.time.now, dt = Math.min(100, Math.max(0, now - (CREW_RT.lastT || now))); CREW_RT.lastT = now;
+  if(!crewOpen()) return;
+  crewJobs(grid);
+  const c = crewState(), L = CREW_RT.list;
+  for(let n = 1; n <= c.robots; n++) if(!L.some(b => !b.silver && b.n === n)){ const b = crewSpawn(grid, n, false, ow); if(b){ b.waitT = now + L.filter(q => !q.silver && q.waitT >= now).length*1800; L.push(b); } }   // (out of the station one after another)
+  if(silverOn()) for(let n = 1; n <= CREW.silver; n++) if(!L.some(b => b.silver && b.n === n)){ const b = crewSpawn(grid, n, true, ow); if(b) L.push(b); }
+  crewMeterSync();
+  if(scene.state !== "play") return;
+  let pathed = false;
+  for(const b of L){
+    if(b.st === 'idle'){
+      if(pathed) continue;   // (one route a frame)
+      if(!b.silver && b.batt < 0.22){
+        const st = crewOwnedStations(grid).sort((p, q) => Math.hypot(p.door.x - b.x, p.door.y - b.y) - Math.hypot(q.door.x - b.x, q.door.y - b.y))[0];
+        if(st){ crewRoute(grid, b, st.door); b.st = 'toCharge'; pathed = true; continue; }
+      }
+      const job = crewPick(CREW_RT, b, grid); if(!job){ b.waitT = now + 3000; b.st = 'rest'; continue; }
+      b.job = job; crewRoute(grid, b, job.shop.w); b.st = 'toShop'; pathed = true; continue;
+    }
+    if(b.st === 'rest' || b.st === 'load' || b.st === 'drop' || b.st === 'charge'){
+      if(now < b.waitT) continue;
+      if(b.st === 'load'){ crewRoute(grid, b, b.job.home.w); b.st = 'toHome'; continue; }
+      if(b.st === 'drop'){
+        if(b.silver) crewLog('s');
+        else { const tip = CREW.tipCents[0] + Math.round(Math.random()*(CREW.tipCents[1] - CREW.tipCents[0])); c.pend += tip; crewLog('c'); crewBank(false); }
+      }
+      if(b.st === 'charge') b.batt = 1;
+      b.st = 'idle'; continue;
+    }
+    /* driving: along the route, held up behind Tipsey */
+    const q = b.pts[b.pi]; if(!q){ b.st = 'idle'; continue; }
+    const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy);
+    const ahead = Math.hypot(ow.px - (b.x + Math.cos(b.th)*60), ow.py - (b.y + Math.sin(b.th)*60)) < 70;
+    b.heldT = ahead ? (b.heldT || 0) + dt : 0;
+    const held = ahead && b.heldT < 2500;   // (held up behind him a moment, then round him)
+    b.moving = !held;
+    if(held) continue;
+    const step = CREW.speed*dt;
+    if(d <= step){ b.x = q.x; b.y = q.y; b.pi++;
+      if(b.pi >= b.pts.length){
+        const w = CREW.waitMs[0] + Math.random()*(CREW.waitMs[1] - CREW.waitMs[0]);
+        b.moving = false;
+        if(b.st === 'toShop'){ b.st = 'load'; b.waitT = now + w; }
+        else if(b.st === 'toHome'){ b.st = 'drop'; b.waitT = now + w; }
+        else if(b.st === 'toCharge'){ b.st = 'charge'; b.waitT = now + CREW.chargeMs; }
+        else b.st = 'idle';
+      }
+    } else {
+      b.x += dx/d*step; b.y += dy/d*step;
+      const th = Math.atan2(dy, dx), dth = Math.atan2(Math.sin(th - b.th), Math.cos(th - b.th));
+      b.th += dth*Math.min(1, dt/120);
+    }
+    b.wp += step*0.03;
+    if(!b.silver) b.batt = Math.max(0, b.batt - step*CREW.drain);
+  }
+}
+function crewPrintId(n){
+  const id = 'crew' + n;
+  if(!HULL_PRINTS[id]) HULL_PRINTS[id] = { id, seed: 0xc4e0 + n, build(L){ if(L.part === 'lid') _prDigitsTop(L, String(n).padStart(2, '0'), [0x16171b, 0x2a2d33]); } };
+  return id;
+}
+function crewQueue(scene, vq){
+  if(!crewOpen() || scene._inside || !scene.ow || !owTripMode(scene.mode) || scene._slAPI) return;
+  for(const b of CREW_RT.list){
+    if(!scene.visProp("cone", b.x, b.y, 0)) continue;
+    const fwd = { x: Math.cos(b.th), y: Math.sin(b.th) }, lo = b.silver ? SK_SILVERLINE : { print: crewPrintId(b.n) }, moving = !!b.moving, wp = b.wp;
+    vq.push({ depth: b.x + b.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: lo, x: b.x, y: b.y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: wp, moving }) });
+  }
+}
+/* the meter: his side's share of the Flats' deliveries, while Silverline is about (off in a story's own run and in the garage) */
+function crewMeterSync(){
+  if(typeof document === 'undefined') return;
+  let el = document.getElementById('crewMeter');
+  const on = silverOn() && !missionBusy();
+  if(!el){ if(!on) return;
+    el = document.createElement('div'); el.id = 'crewMeter';
+    el.innerHTML = '<div class="cmL"><b>THE FLATS</b><span></span></div><div class="cmBar"><i></i></div>';
+    document.body.appendChild(el); }
+  el.style.display = on ? '' : 'none';
+  if(!on) return;
+  const s = crewShare(), pct = Math.round(s*100);
+  if(el._p === pct) return; el._p = pct;
+  el.querySelector('span').textContent = 'You ' + pct + '% · Silverline ' + (100 - pct) + '%';
+  el.querySelector('i').style.width = pct + '%';
+  el.classList.toggle('ok', s >= CREW.goal);
+}
+SEASON_HOOKS.tick.push(crewTick);
+SEASON_HOOKS.queue.push(crewQueue);
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
 const FOCUS_NAV_IDS = new Set(['heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
@@ -264243,6 +264483,7 @@ function tpLoadProfile(){
     fleetKind: "",   /* (never kept between visits: every game starts as Tipsey, whoever he drove last -- the Fleet tab's pick holds for this visit only) */
     /* THE POLICE'S TICKETS (POLICE_CALL), newest last: { t, why, kind } */
     tickets: (raw && Array.isArray(raw.tickets)) ? raw.tickets.slice(-50) : [],
+    crew: (raw && raw.crew && typeof raw.crew === "object") ? raw.crew : {},   // THE STREET CREW (CREW): robots, stations, pending tips, the share log
   };
 }
 /* ---------- THE LADDER ----------
@@ -264273,6 +264514,7 @@ function tpBankDayTip(payout){
   const was = hoodsOpenNow();
   tpProfile.deliveries += 1;
   tpSaveProfile();
+  if(typeof crewLog === "function") crewLog('t');   // (his own on the Flats' share log: the Street Crew's meter)
   const opened = hoodsOpenNow().filter(i => !was.includes(i));
   if(opened.length) tpToast(`Now in the Store: ${opened.map(i => HOODS[i].n).join(", ")}`);
 }
@@ -264317,6 +264559,7 @@ function tpSaveProfile(){
       hoodsOwned: [...tpProfile.hoodsOwned],   // hood store — see HOOD_TIERS
       deliveries: tpProfile.deliveries,
       lost: tpProfile.lost,
+      crew: tpProfile.crew || {},   // the Street Crew (CREW)
     }));
   } catch(e){}
 }
@@ -268178,9 +268421,10 @@ requestTpProfile();
     const fm = flyMode(), fbtn = (m, t) => `<button data-fly="${m}" style="flex:1;height:40px;border-radius:12px;border:1px solid ${fm === m ? '#ff7a1a' : '#3a3f4a'};background:${fm === m ? '#ff7a1a' : 'rgba(255,255,255,.06)'};color:#fff;font:700 14px/1 system-ui,-apple-system,sans-serif">${t}</button>`;
     const fly = `<div class="grSec">FLYING HEIGHT</div><div class="grRow" style="gap:8px">${fbtn('auto', 'Auto')}${fbtn('manual', 'Manual')}</div>`
       + `<div style="color:#9aa0ab;font:500 12px/1.35 system-ui,-apple-system,sans-serif;padding:4px 2px 8px">${fm === 'auto' ? 'It climbs over shops and houses by itself and comes back down to its cruise. UP and DOWN on the right raise or lower its cruise; push into a taller building and it hops over, if it can.' : 'UP and DOWN on the right set its height; let go and it holds it. Push into a building it can clear and it hops over.'}</div>`;
-    P.innerHTML = `${groups}${fly}
+    P.innerHTML = `${crewPanelHtml()}${groups}${fly}
       <div class="grSec">DRIVING RECORD</div>${tkRows()}`;
     for (const b of P.querySelectorAll('[data-fly]')) b.onclick = () => { flyModeSet(b.dataset.fly); renderTab(); };
+    crewPanelBind(P, renderTab);   // (the Street Crew's buttons: CREW)
     /* the pick cuts the room to its bay (fleetGarageCut): a new frame, snapped, not eased */
     for (const b of P.querySelectorAll('[data-fleet]')) b.onclick = () => {
       if (taken && b.dataset.fleet !== 'humanoid') { if (typeof tpToast === 'function') tpToast("The Tweakers have Tipsey. Only Gideon can go after him."); return; }
