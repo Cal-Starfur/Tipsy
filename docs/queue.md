@@ -66,6 +66,23 @@ Flats landmarks with no room yet, each built by the walk-in recipe (`docs/kits/w
 
 Once each has its room and a keyholder, it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups takes it at its walk-in door).
 
+### 3b. Every Sierra Vista home a walk-in (Sir, 2026-12-11: "yes")
+
+Only the Brenta Palladian Estate is a walk-in so far. The other fifteen homes each get a room by the house recipe
+(`docs/kits/walkin-house-recipe.md`, H1-H12; the Tweakers' house the exemplar), its garage a wing of its own (the garage wing kit),
+each its own commit. They stand on Sierra Vista's shelves (`sierraGeo().lots`, `SIERRA_HOUSE_SC`): a room runs back into its shelf,
+never toward the drive, and sits at its lot's own height (`lot.z`).
+
+| Home | Count |
+|---|---|
+| San Gabriel Mission Revival | 2 |
+| Rancho Hacienda | 2 |
+| Belvedere Italianate | 2 |
+| Marrakech Riad | 2 |
+| Montalcino Tuscan Villa | 2 |
+| Terrazza Split-Level | 4 |
+| Palmline Casita | 1 |
+
 
 ## 4. Season One: The Flats (Sir, 2026-12-11: "lets build the place holders put them on the build queue")
 
