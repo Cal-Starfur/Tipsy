@@ -249908,7 +249908,7 @@ let _bdPlan = null;
    way, back along its south half, down the planks and off over the dunes to their valley */
 function bdRaw(){
   const X = -1955, PY = 40664, CX = -13450, R = 850, OFF = BD_PLAN.off;
-  const pts = [[-2900, 35500], [-2900, 36300], [-2830, 37100], [-2860, 37700], [-2880, 38300], [-2940, 38900], [-2900, 39300], [-2520, 39620], [-2150, 39820], [X, 40150], [X, PY - OFF]];   // (down the dunes' valley, off over the front row onto the planks at the pier mouth: BD_BAND)
+  const pts = [[-2900, 35500], [-2900, 36300], [-2830, 37100], [-2860, 37700], [-2880, 38300], [-2940, 38900], [-2900, 39250], [-2560, 39470], [-2100, 39590], [X, 39800], [X, PY - OFF]];   // (down the dunes' valley, off over the front row onto the planks north of the pier's throat and down them to its mouth -- the turn's inside clear of the throat's rail, whoever cuts it: Sir, 2026-12-11, "it seemed like the rival drove through it"; BD_BAND)
   const a0 = Math.atan2(-OFF, Math.sqrt(R*R - OFF*OFF));
   pts.push([CX + Math.sqrt(R*R - OFF*OFF), PY - OFF]);
   for(let k = 1; k <= 34; k++){ const a = a0 - (2*Math.PI - 2*Math.abs(a0))*k/34; pts.push([CX + R*Math.cos(a), PY + R*Math.sin(a)]); }
