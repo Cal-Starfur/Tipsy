@@ -221975,11 +221975,14 @@ class WorldScene extends Phaser.Scene {
         /* (Sir, 2026-11-17: "fix the people that are in our convertible car to match our people"): they were boxes; now two
            of the street's own people (vehRiderLook), sat on the cushions through the body drawer (vehRider), clipped as the
            well is. The driver's hands on the wheel, the passenger's in their lap */
+        /* (only on the move -- Sir, 2026-12-11: "these people should not be in this car while its parked in the garage": parked, as every
+           other car's cab (vehGlassData's cabin { rider: null }), its seats are empty and only the wheel stands at the driver's place) */
+        const seated = !!(data && data.cabin && data.cabin.rider);
         const riders = [1, -1].map(side => ({ side, bc: side*(hw - 5)/2, L: vehRiderLook(((seed ^ 0x2c1b) + (side > 0 ? 0 : 0x51)) >>> 0) }));
         const rider = R => {
           /* (the wheel and the driver's hands behind the raked windscreen -- Sir, 2026-11-22: they poked through it, the screen painted over them) */
           const aH = fs - 2, bc = R.bc, d = R.side > 0, aW = aH + 20, hW = Z + 26;
-          this.vehRider(g, x, y, z + lift, fdir, aH, bc, fl, R.L, { sit: Z - fl, reach: d ? [aW - aH - 3, R.L.build.legH + hW - Z] : [16, R.L.build.legH + 8] }, clip);
+          if(seated) this.vehRider(g, x, y, z + lift, fdir, aH, bc, fl, R.L, { sit: Z - fl, reach: d ? [aW - aH - 3, R.L.build.legH + hW - Z] : [16, R.L.build.legH + 8] }, clip);
           if(d){ const rim = []; for(let k = 0; k <= 10; k++){ const ph = k/10*Math.PI*2; rim.push([aW + 1, bc + Math.cos(ph)*8, hW + Math.sin(ph)*8]); }
             for(let k = 0; k < 10; k++) line(rim[k], rim[k + 1], 0x1d1f23, 2.4);
             line([aW + 1, bc, hW], [GH.f0 - 6, bc, Z + 2], 0x1d1f23, 2.4); }
