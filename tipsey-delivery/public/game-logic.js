@@ -186726,6 +186726,289 @@ MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aqu
   next: () => ({ ask: 'Hear Theo out', load: 'Theo is bringing the fish aboard', out: "Down the coast to Sunset Pier's aquarium", hand: 'Ana, at the pier', back: 'Back up the coast to Theo', thanks: 'Theo' })[FT.stage] || "Theo, on the Flats' west beach",
   start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ---- (Feeding Time ends) ---- */
+/* ==================== THE BOAT RACE (side mission 'boat-race'; opens with Harbour Survey: SEASON_ONE.sideAfter) ====================
+   Riptide, the harbour's other survey boat -- the same Tipsey-model hull in his own livery (a dark hull, a teal stripe, amber eyes:
+   BR_RIVAL.skin, swapped in for his draw as drawNpcRobotBody does) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
+   to the quay where the player comes along (RK2), the racing beacon over him. Stop on the quay's bay beside him (the survey boat lent for
+   the race), or come alongside him in your own survey boat: his challenge is a short card, and accepting puts view 3 on (RK3) and both
+   boats on the line across the fairway, two lanes (RK4). Down the fairway, round the turn buoy in the basin's south bay, and home up the
+   fairway over the line. The boats bump (brBump: both pushed out, both knocked by their closing speed, spray and a thump: RK6). Riptide
+   sails by the survey boat's own helm (BOAT_DYN, its top speed x his pace: RK12), breathing, easing in the turn, pushing when behind
+   (RK5), tuned so a clean run only just beats him (RK13). The finish: he comes alongside for one line, then the result card -- no Race
+   again, no Done; a win goes after 6 s, a loss offers Try again (RK8). A win: the Wake Rider trophy, the side mission done (the server's
+   TS_MISSIONS 'boat-race'), and his tips ($3 + 75c a second under par, the day's high-water: race 'boat'). Hidden till Harbour Survey is
+   done (seasonSideOpen) and while a story is on (storiesHidden). */
+const BR = { stage: 'idle', talk: false, snooze: false, rival: null, park: null, loan: false, el: 0, goT: 0, countT0: 0, lastN: 0, ck: false,
+             total: 0, fail: '', finT: 0, finTalk: false, splash: [], lastWon: false, raced: false };
+const BR_PLAN = {
+  host: { x: -4760, y: -10175, a: 0 },                    // Riptide off the east quay, bow to it (the channel across the basin's top)
+  bay: hospBay(-4064, -10175),                            // the quay's bay beside him
+  grid: { t: { x: -6820, y: -9800, a: Math.PI/2 }, r: { x: -6450, y: -9800, a: Math.PI/2 } },   // the line across the fairway, both bows down it (its clear water x -7100..-6300 where the moorings narrow it)
+  lineY: -9800,                                           // the start and finish line (finish: back over it northbound)
+  buoy: { x: -5520, y: -3330 },                           // the turn buoy, in the south bay: round it (its far side, ck, then home)
+  ck: { x: -5020, y: -3330, r: 420 },                     // past its far side
+  /* Riptide's line (his lane down, the loop round the buoy, the west lane home) */
+  path: [[-6450, -9400], [-6450, -4600], [-6100, -3800], [-5300, -3560], [-4960, -3330], [-5250, -3080], [-5900, -3000], [-6500, -3300], [-6800, -4200], [-6800, -9800], [-6800, -10150]],
+  par: 70, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
+};
+const BR_RIVAL = { name: 'Riptide',
+  skin: { bodyTop: 0x26323f, bodyRight: 0x1c2631, bodyLeft: 0x141c25, outline: 0x0d1117, stripe: 0x1fc2b0, stripeDk: 0x138a7d, eye: 0xffc13d, visor: 0x101418, flag: 0x1fc2b0 } };
+function brShown(){ return BR.stage !== 'idle'; }
+function brOpen(scene){
+  return !!scene && scene.mode === "freeroam" && scene.state === "play" && seasonSideOpen('boat-race') && !storiesHidden()
+    && !(typeof csShown === "function" && csShown()) && !(typeof bdShown === "function" && bdShown()) && !(typeof fsShown === "function" && fsShown());
+}
+/* the survey boat's own numbers (BOAT_DYN, FLEET's vMax), for Riptide's helm */
+function brDyn(){ return { B: BOAT_DYN['boat:drone'], vMax: (FLEET['boat:drone'].ctl && FLEET['boat:drone'].ctl.vMax) || 0.34 }; }
+/* THE CHALLENGE: on the quay's bay, stopped (Tipsey); or alongside him in his own survey boat, slow */
+function brHostTick(scene, ow){
+  const H = BR_PLAN.host, B = BR_PLAN.bay, mine = fleetCur() === 'boat:drone' && !FLEET_LOAN;
+  if(BR.talk){ if(!brOpen(scene)){ BR.talk = false; hospSayCard(null); } else ow.vel = 0; return; }
+  const onBay = !fleetCur() && matHighlightState(scene, B.mat, scene.mode) === "armed";
+  const along = mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 650 && Math.hypot(ow.sail ? ow.sail.vx : 0, ow.sail ? ow.sail.vy : 0) < 0.05;
+  if(BR.snooze){ if(!owMatContains(scene, B.mat) && !(mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 900)) BR.snooze = false; return; }
+  if(!brOpen(scene) || !(onBay || along)) return;
+  BR.talk = true; ow.vel = 0;
+  const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Down, round the buoy, home." : "Race you? Down the fairway, round the buoy, home first.";
+  hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: "You're on!", say, at: () => ({ x: H.x, y: H.y, z: -60 }),
+    ok: () => { hospSayCard(null); BR.talk = false; zoomDepth = 3; zoomApply(); brStart(scn(), !mine); },   // (the race seen at view 3: RK3)
+    no: { btn: "Not now", ok: () => { hospSayCard(null); BR.talk = false; BR.snooze = true; } } });
+  if(typeof sfxThump === "function") sfxThump(0.15);
+}
+function brStart(scene, lend){
+  if(!scene || !scene.ow || !scene.ow.on) return;
+  document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
+  const ow = scene.ow, G = BR_PLAN.grid;
+  if(lend && !BR.loan){ BR.park = boatLoanStart(scene, 'boat:drone', G.t); BR.loan = true; }
+  else { const items = scene.items; viewCrossfade(scene); owStandUpAt(scene, G.t.x, G.t.y, G.t.a); scene.items = items || []; ow.sail = null; }
+  const rr = Math.random;
+  BR.rival = { x: G.r.x, y: G.r.y, yaw: G.r.a, vf: 0, r: 0, i: 0, done: false, t: 0, heel: 0, ph: [rr()*6.3, rr()*6.3], ck: false };
+  BR.el = 0; BR.ck = false; BR.total = 0; BR.fail = ''; BR.finTalk = false; BR.finT = 0; BR.splash = []; BR.raced = true; BR.goT = 0;
+  BR.stage = 'count'; BR.countT0 = scene.time.now; BR.lastN = 0;
+  hjChrome(true);
+}
+function brTimerTick(){
+  const tm = document.getElementById("lhTimer");
+  if(!tm) return;
+  if(BR.stage === 'live'){ const R0 = BR.rival, left = Math.max(0, BR_PLAN.par - BR.el);
+    const lead = R0 ? (R0.done ? "  ·  " + BR_RIVAL.name + " finished" : (BR.ck && !R0.ck) || (BR.ck === R0.ck && brProg(scn().ow.px, scn().ow.py, BR.ck) > brProg(R0.x, R0.y, R0.ck)) ? "  ·  1st" : "  ·  2nd") : "";
+    const txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + Math.ceil(left) + "s left";
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._br = true; }
+  else if(tm && tm._br){ tm._br = false; tm.style.color = ""; tm.classList.add("hidden"); }
+}
+/* how far round the course (for the lead): down the fairway, then the loop, then back up */
+function brProg(x, y, ck){ return ck ? 10000 + (-3300 - y) : (y + 9800); }
+/* RIPTIDE'S HELM (RK5, RK12): the survey boat's own -- the rudder toward a point ahead on his line, its authority from the water past it,
+   the throttle by how nearly he points there; his pace breathes, eases into the loop, pushes when behind */
+function brRivalTick(scene, ow, dt){
+  const R = BR.rival, P = BR_PLAN.path, D = brDyn(), B = D.B;
+  if(!R || R.done) return;
+  let T = P[Math.min(R.i, P.length - 1)];
+  if(Math.hypot(T[0] - R.x, T[1] - R.y) < 300 && R.i < P.length - 1){ R.i++; T = P[R.i]; }
+  if(Math.hypot(R.x - BR_PLAN.ck.x, R.y - BR_PLAN.ck.y) < BR_PLAN.ck.r) R.ck = true;
+  const err = owWrapAngle(Math.atan2(T[1] - R.y, T[0] - R.x) - R.yaw), ae = Math.abs(err);
+  const flow = Math.min(1, Math.abs(R.vf)/(D.vMax*B.vRud)), auth = B.rud0 + (1 - B.rud0)*flow;
+  R.r += (Math.max(-1, Math.min(1, err/0.9))*B.turn*auth - R.r)*Math.min(1, dt/B.rTau);
+  R.yaw = owWrapAngle(R.yaw + R.r*dt);
+  const now = BR.el*1000, breath = 1 + 0.025*Math.sin(now/2300 + R.ph[0]) + 0.015*Math.sin(now/900 + R.ph[1]);
+  const behind = brProg(ow.px, ow.py, BR.ck) - brProg(R.x, R.y, R.ck), push = behind > 600 ? 1.03 : behind < -900 ? 0.96 : 1;
+  const vT = D.vMax*BR_PLAN.pace*breath*push*Math.max(0.15, Math.cos(Math.min(ae, Math.PI/2)*0.9))*(R.slowT && now - R.slowT < 900 ? 0.75 : 1);
+  R.vf += (vT - R.vf)*Math.min(1, dt/(vT > R.vf ? 1400 : 500));
+  const nx = R.x + Math.cos(R.yaw)*R.vf*dt, ny = R.y + Math.sin(R.yaw)*R.vf*dt;
+  if(!sailBlockedAt(scene, ow, nx, ny, BR_PLAN.R)){ R.x = nx; R.y = ny; } else { R.vf *= 0.5; R.yaw = owWrapAngle(R.yaw + Math.sign(err || 1)*0.002*dt); }
+  R.heel = Math.max(-0.14, Math.min(0.14, -R.r*R.vf*B.heel*900));
+  R.trim = B.trim*Math.min(1, R.vf/D.vMax);
+  if(R.ck && R.y < BR_PLAN.lineY && R.yaw < 0){ R.done = true; R.t = BR.el; }
+}
+/* RACERS ARE HULLS (RK6): overlapping, each pushed out by its share (his only where the water lets him); a hit knocks both by their
+   closing speed -- spray at the contact and a thump */
+function brBump(scene, ow){
+  const R = BR.rival; if(!R || !ow.sail) return;
+  const Rad = BR_PLAN.bumpR*2, dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
+  if(d >= Rad || d < 0.01) return;
+  const nx = dx/d, ny = dy/d, ov = Rad - d, bs = ow.sail;
+  const tx = ow.px + nx*ov*0.55, ty = ow.py + ny*ov*0.55;
+  if(!sailBlockedAt(scene, ow, tx, ty, BR_PLAN.R)){ ow.px = tx; ow.py = ty; scene.botX = tx; scene.botY = ty; }
+  R.x -= nx*ov*0.45; R.y -= ny*ov*0.45;
+  const rvx = Math.cos(R.yaw)*R.vf, rvy = Math.sin(R.yaw)*R.vf, c = -((bs.vx - rvx)*nx + (bs.vy - rvy)*ny), now = BR.el*1000;
+  if(c > 0.02 && !(R.bumpT > now - 300)){
+    R.bumpT = now; R.slowT = now; const sK = Math.min(1, c/0.3);
+    bs.vx += nx*c*0.6; bs.vy += ny*c*0.6; bs.vx *= 1 - 0.25*sK; bs.vy *= 1 - 0.25*sK; bs.r += (Math.random() - 0.5)*0.001*sK;
+    R.vf *= 1 - 0.35*sK; R.r -= (Math.sign(Math.cos(R.yaw)*ny - Math.sin(R.yaw)*nx) || 1)*0.0008*sK;
+    BR.splash.push({ x: (ow.px + R.x)/2, y: (ow.py + R.y)/2, t0: scene.time.now, k: sK });
+    if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*sK);
+    if(sK > 0.5 && Math.random() < 0.4) csSay(BR_RIVAL.name + ": " + (["Hey! My lane!", "Watch the paint!", "Rude!"])[Math.floor(Math.random()*3)]);
+  }
+}
+function brTick(scene, ow){
+  if(!ow || !ow.on) return;
+  if(!brShown()){ if(BR.loan && BR.stage === 'idle') brLoanBack(scene); brHostTick(scene, ow); return; }
+  const now = scene.time.now, dt = Math.min(scene._frameDt || 16, 40);
+  brTimerTick();
+  if(BR.stage === 'count'){
+    const G = BR_PLAN.grid.t; ow.px = G.x; ow.py = G.y; ow.yaw = G.a; scene.botX = G.x; scene.botY = G.y; if(ow.sail){ ow.sail.vx = ow.sail.vy = ow.sail.r = 0; }
+    const el = csCountEl(true), left = BR_PLAN.countMs - (now - BR.countT0);
+    if(el){ el.style.display = "block"; el.style.color = "#ff7a1a"; el.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ BR.stage = 'live'; BR.el = 0; BR.goT = now; if(typeof sfxThump === "function") sfxThump(0.35); if(el){ el.textContent = "GO"; el.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== BR.lastN){ BR.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    return;
+  }
+  if(BR.goT && now - BR.goT > 700){ csCountEl(false); BR.goT = 0; }
+  if(BR.stage === 'finish'){ brFinishTick(scene, ow, now, dt); return; }
+  if(BR.stage !== 'live') return;
+  if(fleetCur() !== 'boat:drone'){ brEnd(scene, 'left the boat'); return; }
+  BR.el += dt/1000;
+  brRivalTick(scene, ow, dt);
+  brBump(scene, ow);
+  if(Math.hypot(ow.px - BR_PLAN.ck.x, ow.py - BR_PLAN.ck.y) < BR_PLAN.ck.r && !BR.ck){ BR.ck = true; if(typeof sfxThump === "function") sfxThump(0.2); csSay("Round the buoy: home!"); }
+  if(BR.el > BR_PLAN.par){ brEnd(scene, 'ran out of time'); return; }
+  if(ow.py < -10900 || ow.py > -2300){ brEnd(scene, 'left the course'); return; }
+  if(BR.ck && ow.py < BR_PLAN.lineY) brFinishBegin(scene, now);
+}
+function brFinishBegin(scene, now){
+  BR.total = BR.el; BR.stage = 'finish'; BR.finT = now; BR.finTalk = false; brTimerTick();
+  const RV = BR.rival, won = !(RV && RV.done && RV.t < BR.total);
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  csSay(won ? "Home first! " + csTimeText(BR.total) : "Home. " + csTimeText(BR.total));
+}
+/* over the line: the race carries on for Riptide till he is home (hurried along); then he comes alongside, for one line (RK8) */
+function brFinishTick(scene, ow, now, dt){
+  const RV = BR.rival;
+  if(RV && !RV.done){ BR.el += dt/1000; if(now - BR.finT > 8000){ RV.done = true; RV.t = BR.el; } else { brRivalTick(scene, ow, dt*1.5); return; } }
+  if(!RV) return;
+  const T = BR.finSpot || (BR.finSpot = { x: ow.px + 320, y: ow.py - 320 }), dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
+  if(d > 40 && now - BR.finT < 20000){
+    const want = Math.atan2(dy, dx), e = owWrapAngle(want - RV.yaw); RV.yaw = owWrapAngle(RV.yaw + Math.sign(e)*Math.min(Math.abs(e), 0.0015*dt));
+    RV.vf += (Math.min(0.2, d*0.0006) - RV.vf)*Math.min(1, dt/600);
+    const nx = RV.x + Math.cos(RV.yaw)*RV.vf*dt, ny = RV.y + Math.sin(RV.yaw)*RV.vf*dt;
+    if(!sailBlockedAt(scene, ow, nx, ny, BR_PLAN.R)){ RV.x = nx; RV.y = ny; } else RV.vf *= 0.5;
+    return;
+  }
+  RV.vf *= 0.95;
+  if(BR.finTalk) return;
+  BR.finTalk = true;
+  const beaten = !!(RV.done && RV.t < BR.total), over = BR.total > BR_PLAN.par, gap = Math.abs(BR.total - RV.t);
+  const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
+  const say = beaten ? "Harbour's mine. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! My tips are yours. Fair and square.";
+  hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: beaten ? "Next time!" : "Good race!", say, at: () => ({ x: RV.x, y: RV.y, z: -60 }),
+    ok: () => { hospSayCard(null); BR.stage = 'done'; brCard(scn()); } });
+}
+function brEnd(scene, fail){ BR.fail = fail; BR.total = BR.el; BR.stage = 'done'; BR.lastWon = false; csCountEl(false); brTimerTick(); brCard(scene); }
+/* THE RESULT CARD (RK8, as the Boardwalk Dash's): a win's goes after 6 s, a loss offers Try again only */
+function brCard(scene){
+  const RV = BR.rival, beaten = !!(RV && RV.done && RV.t < BR.total);
+  if(!BR.fail && beaten) BR.fail = 'beaten';
+  const total = BR.total, won = !BR.fail && total <= BR_PLAN.par;
+  BR.lastWon = won;
+  let isBest = false, tipCents = 0, paidCents = 0, first = false;
+  if(won){ try {
+    first = !tpProfile.missionsCompleted.has('boat-race');
+    isBest = !tpProfile.brBestMs || total*1000 < tpProfile.brBestMs; tpProfile.brBestMs = Math.min(tpProfile.brBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
+    tpCompleteMission('boat-race', 1);
+    /* RIPTIDE'S TIPS ON THE LINE (RK9): $3 + 75c a second under par, the day's high-water only (brPaid), claimed on the server (race 'boat') */
+    tipCents = Math.min(6000, 300 + Math.round(Math.max(0, BR_PLAN.par - total)*75));
+    const day = clientTodayUTC();
+    if(!tpProfile.brPaid || typeof tpProfile.brPaid !== 'object') tpProfile.brPaid = {};
+    const already = tpProfile.brPaid[day] || 0;
+    paidCents = Math.max(0, tipCents - already); tpProfile.walletCents += paidCents; tpProfile.brPaid[day] = Math.max(already, tipCents);
+    tpSaveProfile(); if(typeof tpRender === "function") tpRender();
+    if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents: tipCents, race: 'boat' }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); if(typeof tpRender === "function") tpRender(); }).catch(() => {});
+  } catch(_){} }
+  let msg, sub;
+  if(won){ msg = first ? "\u{1F3C6} WAKE RIDER" : "You beat " + BR_RIVAL.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + ": his tips for the week are yours."; }
+  else if(BR.fail === 'beaten'){ msg = BR_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
+  else if(BR.fail === 'left the course'){ msg = "Off the course."; sub = "Down the fairway, round the buoy, home."; }
+  else if(BR.fail === 'left the boat'){ msg = "Out of the boat."; sub = "The race is on the water."; }
+  else { msg = "Out of time."; sub = "Par is " + BR_PLAN.par + "s."; }
+  const col = won ? '#7fe08a' : '#ff6b6b';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'brCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px)">${sub}</p>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="brAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`}
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Boat Race')}
+       ${row(`time&nbsp;<b style="color:#1f7c79">${BR.fail && BR.fail !== 'ran out of time' && BR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#1f7c79">${BR_PLAN.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${BR_RIVAL.name}'s tips&nbsp;<b style="color:#1f7c79">${tpMoney(paidCents)}</b>` : ''))}
+       ${RV ? row(`<span style="color:#6b6558;font-weight:600">${BR_RIVAL.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.brBestMs/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); brQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'brAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('brAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); BR.stage = 'idle'; brStart(sc, false); };
+}
+function brQuit(scene){
+  BR.stage = 'idle'; BR.rival = null; BR.splash = []; BR.goT = 0; BR.finSpot = null;
+  csCountEl(false); brTimerTick(); hjChrome(false);
+  document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(scene) brLoanBack(scene);
+}
+/* the lent survey boat back: Tipsey on the quay's bay where he stopped */
+function brLoanBack(scene){
+  if(!BR.loan) return;
+  BR.loan = false;
+  if(FLEET_LOAN === 'boat:drone'){ boatLoanEnd(scene, BR.park); }
+  BR.park = null;
+}
+/* the turn buoy: a red can buoy with a white band and a light on its top (still: cached at its place), rocking only in the cache's eye */
+function brDrawBuoy(scene, g, x, y){
+  const K = scene.K, base = scene.W(x, y, 0), top = scene.W(x, y, 120), r = 34*K;
+  g.fillStyle(0x000000, 0.16); g.fillEllipse(base.x + 6*K, base.y + 4*K, r*2.6, r*1.1);
+  g.fillStyle(0xb32a22, 1); g.fillRect(base.x - r, top.y, r*2, base.y - top.y);
+  g.fillStyle(0x8e1f19, 1); g.fillRect(base.x, top.y, r, base.y - top.y);                     // (its shaded half: the camera's right)
+  const b0 = scene.W(x, y, 70), b1 = scene.W(x, y, 88);
+  g.fillStyle(0xf2f2ee, 1); g.fillRect(base.x - r, b1.y, r*2, b0.y - b1.y);
+  g.fillStyle(0xd6d6d0, 1); g.fillRect(base.x, b1.y, r, b0.y - b1.y);
+  g.fillStyle(0xc23129, 1); g.fillEllipse(top.x, top.y, r*2, r*0.9);
+  g.fillStyle(0xd7d9dc, 1); g.fillRect(top.x - 3*K, top.y - 26*K, 6*K, 26*K);
+  g.fillStyle(0xffd23f, 1); g.fillCircle(top.x, top.y - 30*K, 7*K);
+  g.fillStyle(0x0b1e2c, 0.45); g.fillEllipse(base.x, base.y, r*2, r*0.9);                       // (its waterline)
+}
+function brQueue(scene, vq){
+  const ow = scene.ow;
+  if(!ow || !ow.on) return;
+  const now = scene.time.now;
+  if(!brShown()){
+    if(!brOpen(scene)) return;
+    const H = BR_PLAN.host, B = BR_PLAN.bay;
+    if(scene.visWorldPt(H.x, H.y, 320, 160)){
+      const b = { x: H.x, y: H.y, yaw: H.a, speed: 0, heel: 0.02*Math.sin(now/1300), trim: 0 };
+      vq.push({ depth: H.x + H.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+      if(!BR.talk) vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'racing', t) });
+    }
+    if(!fleetCur()) boatBayQueue(scene, vq, B, null);
+    return;
+  }
+  boatParkQueue(scene, vq, 'br', BR.park);
+  /* the buoy, the start/finish's two marker buoys, and the rival */
+  const U = BR_PLAN.buoy;
+  if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|buoy|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y)) });
+  for(const x of [-7180, -6120]){ const y = BR_PLAN.lineY;
+    if(scene.visWorldPt(x, y, 120, 200)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "br|line|" + x + "," + y, x, y, gg => brDrawBuoy(scene, gg, x, y)) }); }
+  if(BR.stage === 'live' && !BR.ck){ const C = BR_PLAN.ck; if(scene.visWorldPt(C.x, C.y, 300, 60)) vq.push({ depth: C.x + C.y + 1, fn: (g, t) => scene.drawBeacon(g, C.x, C.y, 'racing', t) }); }
+  const RV = BR.rival;
+  if(RV && scene.visWorldPt(RV.x, RV.y, 320, 160)){
+    const b = { x: RV.x, y: RV.y, yaw: RV.yaw, speed: RV.vf, heel: RV.heel || 0, trim: RV.trim || 0 };
+    vq.push({ depth: RV.x + RV.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+  }
+  /* spray where they met: a white burst on the water, spreading and fading */
+  BR.splash = BR.splash.filter(s => now - s.t0 < 900);
+  for(const s of BR.splash){ const u = (now - s.t0)/900;
+    vq.push({ depth: s.x + s.y + 200, fn: g => { const K = scene.K;
+      for(let i = 0; i < 9; i++){ const a = i*0.7 + s.x*0.01, rr = (40 + 160*u)*(0.6 + 0.4*s.k), h = 90*Math.sin(Math.PI*Math.min(1, u*1.3))*(0.5 + 0.5*((i*37) % 10)/10);
+        const p = scene.W(s.x + Math.cos(a)*rr, s.y + Math.sin(a)*rr, h); g.fillStyle(0xffffff, 0.8*(1 - u)); g.fillCircle(p.x, p.y, (5 + 4*s.k)*K); } } });
+  }
+}
+SEASON_HOOKS.tick.push(brTick);
+SEASON_HOOKS.queue.push(brQueue);
+/* ---- (The Boat Race ends) ---- */
 function fmBayNow(scene){
   const R = FMR, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -262552,6 +262835,8 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("harbour-survey")) ? 1 : 0, target:1}) },
   { id:"feeding-time", name:"Feeding Time", desc:"Run the seals' fish down the coast to Sunset Pier in the water taxi for Theo at the aquarium.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("feeding-time")) ? 1 : 0, target:1}) },
+  { id:"wake-rider", name:"Wake Rider", desc:"Beat Riptide round the buoy and home in Pelican Harbor's Boat Race.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("boat-race")) ? 1 : 0, target:1}) },
   /* SEASON ONE: A TROPHY FOR EVERY STORY (Sir, 2026-12-11). The stories that gave none get one each, on the server-kept completion */
   ...[["good-sport", "Good Sport", "Give your First Delivery trophy to number 4, who came fourth.", "fourth-place"],
       ["cake-run", "Let Them Eat Cake", "Get Hugh's top tier round the back of the Seabreeze Ballroom to Margot in the kitchen.", "cake-run"],
@@ -262598,7 +262883,12 @@ const TP_SIDE_MISSIONS = [
   /* SEASON ONE: BALLOON POP, the first fleet challenge (opens with The Lighthouse Run) -- the ??? slot */
   { id:"balloon-pop", name:"Balloon Pop", desc:"", status:"comingSoon" },
   /* SEASON ONE: THE BOAT RACE (opens with Harbour Survey) */
-  { id:"boat-race", name:"Boat Race", desc:"", status:"comingSoon" },
+  { id:"boat-race", name:"Boat Race",
+    desc:"Race Riptide, the harbour's other survey boat, down Pelican Harbor's fairway, round the turn buoy and home over the line.",
+    card:"down the fairway, round the buoy, home", par:"Beat Riptide home for Wake Rider",
+    status:"playable", trophyId:"wake-rider", icon:"boat", place:"Pelican Harbor, The Flats",
+    note:"Riptide waits off the east quay at the top of Pelican Harbor: stop on the quay's bay beside him, or come alongside in your own survey boat.",
+    pin(){ return { x: BR_PLAN.host.x, y: BR_PLAN.host.y }; } },
 ];
 
 function tpSkinById(id){ return TP_SKINS.find(s=>s.skinId===id); }

@@ -161,10 +161,10 @@ export type CompleteMissionRsp = {
  *  on the SERVER's todayUTC() so a webview can't pad an arbitrary
  *  day's tally. */
 /** race: which rival's tips (Sir, 2026-12-03: "they should have tips on the line too") -- 'slalom' (Sprocket, the default)
- *  or 'scramble' (Atlas), or 'boardwalk' (Dash); each race keeps its own day's high-water and cap. */
+ *  or 'scramble' (Atlas), or 'boardwalk' (Dash), or 'boat' (Riptide, the Boat Race); each race keeps its own day's high-water and cap. */
 export type ClaimSlalomTipReq = {
   cents: number
-  race?: 'slalom' | 'scramble' | 'boardwalk'
+  race?: 'slalom' | 'scramble' | 'boardwalk' | 'boat'
 }
 /** credited is the delta actually paid this call (0 on a repeat run
  *  that didn't beat the day's payout high-water); walletCents is the
