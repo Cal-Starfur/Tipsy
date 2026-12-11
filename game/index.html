@@ -70632,6 +70632,17 @@ function cyl(a,b,z0,z1,r,col,lid){
   ctx.strokeStyle = shade(col,.72); ctx.lineWidth = 1.2; ctx.stroke();
   plateCircle(a,b,z1,r, lid || shade(col,1.16), shade(col,.78), 1.4);
 }
+/* A BAND ROUND A CYLINDER (Sir, 2026-12-11, the Ramoses' rocket: its red band drawn with cyl laid a red lid over the white body above
+   it): a ring, never a lidded solid -- only the side the eye sees (cyl's sweep), no top. rIn: a collar standing proud of what it wraps
+   (r > rIn) -- its ledge too, the near half of the ring between rIn and r at z1 (the far half is behind the body). Paint after the body. */
+function cylBand(a,b,z0,z1,r,col,rIn){
+  if(CUT !== null && Math.min(z0, z1) > CUT) return;
+  const N = 14, { ts, dir } = plateSweep(a,b,z0), ang = i => ts + dir*Math.PI*i/N, rim = (t,z,rr) => P(a + rr*Math.cos(t), b + rr*Math.sin(t), z);
+  const fill = (pts, c) => { ctx.beginPath(); pts.forEach((q,i)=> i ? ctx.lineTo(q.x,q.y) : ctx.moveTo(q.x,q.y)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = shade(c,.72); ctx.lineWidth = 1.2; ctx.stroke(); };
+  const side = []; for(let i=0;i<=N;i++) side.push(rim(ang(i),z0,r)); for(let i=N;i>=0;i--) side.push(rim(ang(i),z1,r));
+  fill(side, col);
+  if(rIn != null && rIn < r){ const top = []; for(let i=0;i<=N;i++) top.push(rim(ang(i),z1,r)); for(let i=N;i>=0;i--) top.push(rim(ang(i),z1,rIn)); fill(top, shade(col,1.16)); }
+}
 /* a run of pipe or rail between any two world points, with rounded ends */
 function tube(a0,b0,z0, a1,b1,z1, r, col){
   if(CUT !== null && Math.min(z0, z1) > CUT) return;
@@ -80091,7 +80102,7 @@ function houseCanopy(fn){
     /* THE DESK, west of the lane, its front to it: blue panels framed in bronze under a marble top, round at both ends;
        the attendant behind it (walkinStaff), in runs of 50 along it */
     { const a0 = 584, a1 = 646, b0 = 304, b1 = 446, ac = (a0 + a1)/2, r = (a1 - a0)/2;
-      const end = eb => { cyl(ac, eb, 0, 84, r, '#2f5a6b', '#24485a'); cyl(ac, eb, 0, 8, r + 0.5, bronzeD, '#24485a'); cyl(ac, eb, 84, 92, r + 4, '#ece6d8', '#f6f2ea'); };
+      const end = eb => { cyl(ac, eb, 0, 84, r, '#2f5a6b', '#24485a'); cylBand(ac, eb, 0, 8, r + 0.5, bronzeD); cyl(ac, eb, 84, 92, r + 4, '#ece6d8', '#f6f2ea'); };
       const nearEnd = seeB1 ? b1 : b0, farEnd = seeB1 ? b0 : b1;
       for(const [s0, s1, first, last] of runs(b0, b1, 50)) items.push({ a: a1, b: (s0 + s1)/2, z: 0, solids: [solid(a0 - 4, a1 + 4, s0 - (first ? r : 0), s1 + (last ? r : 0), 96, 'desk')], draw: () => {
         if(s0 <= farEnd && s1 >= farEnd) end(farEnd);
@@ -81219,7 +81230,7 @@ function houseCanopy(fn){
         runBox(90, 115, s0, s1, 0, 54, '#f1ede2', band, bandD, false, first, last);
         runBox(88, 117, s0 - (first ? 2 : 0), s1 + (last ? 2 : 0), 54, 58, '#3d4448', darkF, darkS, false, first, last);
         if(s0 <= 130 && s1 > 130){                                                     // the shaker, a tall steel drum with a lid
-          cyl(102, 130, 58, 92, 14, '#b8bec3'); cyl(102, 130, 92, 96, 15, '#8d949a'); cyl(102, 130, 62, 66, 14.6, band);
+          cyl(102, 130, 58, 92, 14, '#b8bec3'); cyl(102, 130, 92, 96, 15, '#8d949a'); cylBand(102, 130, 62, 66, 14.6, band);
         }
         if(s0 <= 190 && s1 > 190){                                                     // the swatch fan, a stand of colour cards
           box(96, 108, 184, 198, 58, 62, dark, darkF, darkS);
@@ -87971,7 +87982,7 @@ function houseCanopy(fn){
        up to the living floor's underside; round timbers, a dark band where the flood line came to ---- */
     for(const [a, b] of [[796, 985], [926, 985], [1134, 985], [1264, 985], [796, 1206], [1264, 1206]])
       items.push({ a: a + 9, b: b + 9, z: 0, solids: [solid(a - 9, a + 9, b - 9, b + 9, 214, 'pile')], draw: () => {
-        cyl(a, b, 0, 214, 9, pile, pileL); cyl(a, b, 26, 32, 9.2, pileD, pileD); } });
+        cyl(a, b, 0, 214, 9, pile, pileL); cylBand(a, b, 26, 32, 9.2, pileD); } });
 
     /* ---- THE OPEN STAIR up the back wall to the living floor (a 600..900, b 4..62: runs): its treads rising west, each a step on the one
        before -- the high (west) end first, so each lower tread lies in front of the riser above it; the stringer's face south; the handrail on
@@ -89734,7 +89745,7 @@ function houseCanopy(fn){
       for(const z of [34, 44]) cyl(1150, 768, z, z + 1.4, 15.4, kR);
       for(let k = 0; k < 9; k++){ const t = k/9*Math.PI*2; if(Math.sin(t) < -0.1) continue; tube(1150 + 15*Math.cos(t), 768 + 15*Math.sin(t)*0.6, 30, 1150 + 15*Math.cos(t), 768 + 15*Math.sin(t)*0.6, 52, 0.5, '#d8c8a0'); }
       plateCircle(1150, 768, 52, 15, '#efe2c2', '#8a6040', 1.2); } });
-    const basket = (a, b, r, h, col) => () => { cyl(a, b, 0, h, r, col); for(let z = 6; z < h; z += 8) cyl(a, b, z, z + 2, r + 0.3, shade(col, .82)); plateCircle(a, b, h, r, shade(col, 1.1), shade(col, .7), 1); plateCircle(a, b, h + 0.1, r - 3, shade(col, .55), null, 0); };
+    const basket = (a, b, r, h, col) => () => { cyl(a, b, 0, h, r, col); for(let z = 6; z < h; z += 8) cylBand(a, b, z, z + 2, r + 0.3, shade(col, .82)); plateCircle(a, b, h, r, shade(col, 1.1), shade(col, .7), 1); plateCircle(a, b, h + 0.1, r - 3, shade(col, .55), null, 0); };
     items.push({ a: 620, b: 860, z: 0, solids: [solid(604, 636, 844, 876, 50, 'basket')], draw: basket(620, 860, 16, 50, '#c8a86a') });
     items.push({ a: 650, b: 892, z: 0, solids: [solid(638, 662, 880, 904, 36, 'basket')], draw: basket(650, 892, 12, 36, '#b88a4a') });
     items.push({ a: 800, b: 330, z: 0, solids: [solid(788, 812, 318, 342, 24, 'yarn')], draw: () => { basket(800, 330, 12, 18, '#c8a86a')(); for(const [a, b, col] of [[796, 327, kG], [804, 330, kN], [799, 334, kR]]) ball(a, b, 21, 5, col); } });
@@ -91228,7 +91239,7 @@ function houseCanopy(fn){
       box(60, 90, 1180, 1220, 0, 4, '#2a2a2c', '#2a2a2c', '#1e1e20'); box(70, 78, 1196, 1204, 4, 176, '#3a3a3c', '#2a2a2c', '#1e1e20');
       box(70, 112, 1196, 1204, 168, 176, '#3a3a3c', '#2a2a2c', '#1e1e20');
       tube(110, 1200, 168, 110, 1200, 146, 0.6, chromeD);
-      cyl(110, 1200, 40, 146, 15, '#c8342a', '#b02a22'); cyl(110, 1200, 40, 46, 15.2, '#2a2a2c'); cyl(110, 1200, 136, 140, 15.2, '#2a2a2c'); } });
+      cyl(110, 1200, 40, 146, 15, '#c8342a', '#b02a22'); cylBand(110, 1200, 40, 46, 15.2, '#2a2a2c'); cylBand(110, 1200, 136, 140, 15.2, '#2a2a2c'); } });
 
     /* ======== THE YARD (open to the sky: dirt and dead grass, Quinn's offset smoker, the horseshoe stakes, two webbed lawn chairs, tomato
        cages; the pieces behind the garage keyed before its back wall, dk) ======== */
@@ -91357,7 +91368,7 @@ function houseCanopy(fn){
       star(r, 12, red, 0); star(r*0.78, 10, '#e8b830', 0.1); star(r*0.58, 8, '#3a8a4a', 0.2); star(r*0.38, 8, bluL, 0.3);
       const q = []; for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; q.push(at(u + r*0.18*Math.cos(t), z + r*0.18*Math.sin(t))); } poly(q, red); };
     /* (a blue-dot Boleslawiec mug or bowl: its body, its white band, its rim) */
-    const pot = (a, b, z, r, h) => { cyl(a, b, z, z + h, r, blu); cyl(a, b, z + h*0.45, z + h*0.6, r + 0.1, '#f4f2ea'); plateCircle(a, b, z + h, r, bluL, '#f4f2ea', 0.8); };
+    const pot = (a, b, z, r, h) => { cyl(a, b, z, z + h, r, blu); cylBand(a, b, z + h*0.45, z + h*0.6, r + 0.1, '#f4f2ea'); plateCircle(a, b, z + h, r, bluL, '#f4f2ea', 0.8); };
 
     /* ---- THE FLOOR: the colonial's wide pine boards (their joints along a), a threshold at the door, the stoop out front; the yard's dirt behind
        and between, its grass and the vegetable rows; the garage's concrete; the hall's boards through both side doors ---- */
@@ -91919,7 +91930,7 @@ function houseCanopy(fn){
     for(const ca of [150, 200]) items.push({ a: ca - 20, b: 672, z: 0, solids: [solid(ca - 15, ca + 15, 658, 686, 48, 'chair')], draw: chair(ca, 672, -1) });
     items.push({ a: 175, b: 740, z: 0, solids: [solid(123, 227, 688, 792, 74, 'table')], draw: () => {
       for(const [da, db, c] of [[-22, -22, walD], [22, -22, walD], [-22, 22, wal], [22, 22, wal]]) tube(175, 740, 12, 175 + da, 740 + db, 0, 2, c);
-      cyl(175, 740, 6, 66, 8, wal); cyl(175, 740, 30, 40, 11, walL);
+      cyl(175, 740, 6, 66, 8, wal); cylBand(175, 740, 30, 40, 11, walL, 8);
       cyl(175, 740, 66, 74, 52, walL); plateCircle(175, 740, 74.1, 51, '#8a5a3a', null, 0);
       plateCircle(175, 740, 74.2, 22, cream, '#d8d0bc', 0.6);
       for(const [a, b] of [[150, 706], [200, 706], [150, 774], [200, 774]]) plateCircle(a, b, 74.2, 9, cream, '#c8c0aa', 0.8);
@@ -94824,7 +94835,7 @@ function houseCanopy(fn){
       box(390, 408, 1282, 1298, 196, 206, '#e8c46a', gilt, giltD); ball(399, 1290, 212, 6, gilt, '#f4dc8a'); } });
     /* (the palm in its jardiniere in the bay, a 106..146, b 1404..1444: the glazed pot, the soil, its fronds) */
     items.push({ a: 146, b: 1444, z: 0, solids: [solid(106, 146, 1404, 1444, 140, 'palm')], draw: () => {
-      cyl(126, 1424, 0, 30, 18, '#2e5e6a'); cyl(126, 1424, 22, 26, 18.4, '#c9a24a'); plateCircle(126, 1424, 30, 17, '#4a3626', null, 0);
+      cyl(126, 1424, 0, 30, 18, '#2e5e6a'); cylBand(126, 1424, 22, 26, 18.4, '#c9a24a'); plateCircle(126, 1424, 30, 17, '#4a3626', null, 0);
       for(let k = 0; k < 9; k++){ const t = k/9*Math.PI*2, ea = 126 + 40*Math.cos(t), eb = 1424 + 26*Math.sin(t);
         if(Math.sin(t) > 0.2) continue;
         poly([P(126, 1424, 34), P((126 + ea)/2, (1424 + eb)/2, 120), P(ea, eb, 96), P((126 + ea)/2 + 3, (1424 + eb)/2, 108)], '#3e7a3a', '#2a5a28', 0.6); }
@@ -97681,7 +97692,7 @@ function houseCanopy(fn){
     items.push({ a: 140, b: 245, z: 0, solids: [solid(122, 158, 227, 263, 64, 'table')], draw: () => {
       for(const [da, db] of [[-14, -10], [14, -10], [0, 16]]) tube(140, 245, 12, 140 + da, 245 + db, 0, 1.6, walD);
       cyl(140, 245, 10, 58, 3, wal); cyl(140, 245, 58, 62, 18, walL); plateCircle(140, 245, 62, 18, walL, walD, 0.8);
-      cyl(136, 240, 62, 72, 6, dTile); plateCircle(136, 240, 72, 6, dTile, dBlue, 0.6); cyl(136, 240, 64, 66, 6.1, dBlue); ball(136, 240, 74, 2, dBlue); tube(142, 240, 66, 148, 240, 72, 1.2, dTile);
+      cyl(136, 240, 62, 72, 6, dTile); plateCircle(136, 240, 72, 6, dTile, dBlue, 0.6); cylBand(136, 240, 64, 66, 6.1, dBlue); ball(136, 240, 74, 2, dBlue); tube(142, 240, 66, 148, 240, 72, 1.2, dTile);
       for(const [a, b] of [[148, 252], [130, 254]]){ cyl(a, b, 62, 67, 3, dTile); plateCircle(a, b, 67, 3, '#7a4a22', dBlue, 0.4); }
     } });
 
@@ -97796,7 +97807,7 @@ function houseCanopy(fn){
       box(120, 160, 640, 680, 80, 83, pineL, pine, pineD); for(const [a, b] of [[130, 650], [144, 656], [134, 668], [150, 664]]) ball(a, b, 86, 4, '#6aa040', '#4a8a2a');
       tube(126, 676, 84, 156, 676, 84, 1.2, steel[0]); } });
     items.push({ a: 178, b: 750, z: lcOnZ(600, 800, 50, 735, 765, 750), draw: () => {
-      cyl(140, 750, 80, 88, 15, dTile); cyl(140, 750, 82, 84, 15.1, dBlue); plateCircle(140, 750, 88, 13, '#e6dcc4', null, 0); for(const [a, b] of [[134, 744], [146, 748], [138, 756], [144, 740]]) ball(a, b, 92, 5, '#d8402a', '#a8302a');
+      cyl(140, 750, 80, 88, 15, dTile); cylBand(140, 750, 82, 84, 15.1, dBlue); plateCircle(140, 750, 88, 13, '#e6dcc4', null, 0); for(const [a, b] of [[134, 744], [146, 748], [138, 756], [144, 740]]) ball(a, b, 92, 5, '#d8402a', '#a8302a');
     } });
 
     /* ======== THE HARVEST TABLE AND THE FOOSBALL TABLE ======== */
@@ -97820,7 +97831,7 @@ function houseCanopy(fn){
       cyl(410, 596, 74, 98, 9, '#6a3a1a'); ball(410, 596, 98, 8, '#6a3a1a'); cyl(410, 596, 102, 112, 3.4, '#6a3a1a'); cyl(410, 596, 112, 115, 3.8, '#c9a24a');
       F(402, 418, 80, 92, cream, null, 0, 605.2);
       for(const [a, b] of [[430, 590], [442, 612]]){ cyl(a, b, 74, 92, 5, 'rgba(206,226,232,.5)'); cyl(a, b, 74, 86, 4.6, beer); plateCircle(a, b, 86, 4.6, '#f4ead0', null, 0); }
-      cyl(500, 605, 74, 82, 16, '#e6e2d6'); cyl(500, 605, 76, 78, 16.1, dBlue); plateCircle(500, 605, 82, 14, '#ece6d8', null, 0); for(const [da, db] of [[-5, -4], [5, -2], [0, 5], [6, 6], [-6, 4]]) ball(500 + da, 605 + db, 87, 4.6, '#f0902a', '#d0701a');
+      cyl(500, 605, 74, 82, 16, '#e6e2d6'); cylBand(500, 605, 76, 78, 16.1, dBlue); plateCircle(500, 605, 82, 14, '#ece6d8', null, 0); for(const [da, db] of [[-5, -4], [5, -2], [0, 5], [6, 6], [-6, 4]]) ball(500 + da, 605 + db, 87, 4.6, '#f0902a', '#d0701a');
     } });
     [[360, '#3a7a5a'], [530, '#9a3a2e']].forEach(([ca, col]) => items.push({ a: ca + 18, b: 690, z: 0, solids: [solid(ca - 14, ca + 14, 652, 686, 48, 'chair')], draw: wChair(ca, 668, 1, col) }));
     /* ---- DREW'S FOOSBALL TABLE (a 380..540, b 776..836): the far (north) handles, its legs and cabinet, the green field and its lines, the goals,
@@ -98798,7 +98809,7 @@ function houseCanopy(fn){
       items.push({ a: 804, b: 600, z: 0, solids: [solid(790, 818, 586, 614, 40, 'chair')], draw: () => { c.legs(); c.seat(); c.back(); } }); }
     items.push({ a: 860, b: 600, z: 0, solids: [solid(828, 892, 568, 632, 54, 'chess table')], draw: () => {
       for(const [da, db] of [[-14, 0], [0, -14], [14, 0], [0, 14]]) box(860 + da - 3, 860 + da + 3, 600 + db - 3, 600 + db + 3, 0, 4, walL, wal, walD);
-      cyl(860, 600, 4, 48, 5, wal); cyl(860, 600, 20, 30, 7, walL);
+      cyl(860, 600, 4, 48, 5, wal); cylBand(860, 600, 20, 30, 7, walL, 5);
       box(828, 892, 568, 632, 48, 54, walL, walL, wal);
       for(let i = 0; i < 8; i++) for(let j = 0; j < 8; j++) T(836 + i*6, 842 + i*6, 576 + j*6, 582 + j*6, 54.1, (i + j) % 2 ? '#2a1e14' : '#e8dcc0'); } });
     items.push({ a: 893, b: 633, z: 0, draw: () => {
@@ -100870,7 +100881,7 @@ function houseCanopy(fn){
       for(const b of [664, 786]) box(178, 182, b - 2, b + 2, 0, 66, '#f4f1ea', '#e6e2d8', '#d4d0c4');
       box(118, 188, 658, 792, 66, 70, '#fbfaf6', '#efede6', '#dcd9d0'); T(122, 184, 662, 788, 70.1, '#fbfaf6'); for(const o of [6, 9]){ T(118 + o, 188 - o, 658 + o, 659 + o, 70.15, red); T(118 + o, 188 - o, 791 - o, 792 - o, 70.15, red); }
       box(136, 166, 680, 708, 70, 74, '#2a2a2e', '#2e2e32', '#1e1e22'); box(138, 164, 682, 706, 74, 77, '#3a3a3e', '#2e2e32', '#26262a'); tube(164, 694, 78, 184, 700, 96, 1.6, '#2a2a2e'); ball(184, 700, 96, 2.4, '#2a2a2e');
-      cyl(150, 740, 70, 80, 13, '#f4f1ea'); cyl(150, 740, 74, 76, 13.1, '#3a6aa8'); plateCircle(150, 740, 80, 11, '#f4f1ea', null, 0); plateCircle(150, 740, 80.2, 9, '#e8d8a0', null, 0);
+      cyl(150, 740, 70, 80, 13, '#f4f1ea'); cylBand(150, 740, 74, 76, 13.1, '#3a6aa8'); plateCircle(150, 740, 80, 11, '#f4f1ea', null, 0); plateCircle(150, 740, 80.2, 9, '#e8d8a0', null, 0);
       T(130, 176, 754, 784, 70.2, '#f4f1ea'); for(const b of [758, 768, 778]) T(130, 176, b, b + 2, 70.25, '#c4402a'); cyl(152, 769, 70.3, 76, 11, '#e8d8a0'); plateCircle(152, 769, 76, 11, '#f0e2b0', '#c8b080', 0.6);
     } });
 
@@ -106997,7 +107008,7 @@ function houseCanopy(fn){
     /* (a low wall: its body, then its cap) */
     const low = (a0, a1, b0, b1, body, capC) => { box(a0, a1, b0, b1, 0, LH - 8, body, body, shade(body, .88)); box(a0, a1, b0, b1, LH - 8, LH, capC, capC, shade(capC, .86)); };
     /* (a bamboo pole standing: its cane, its node rings) */
-    const pole = (a, b, z0, z1, r) => { cyl(a, b, z0, z1, r, bam, bamL); for(let z = z0 + 22; z < z1 - 4; z += 26) cyl(a, b, z, z + 1.6, r + 0.4, bamN); };
+    const pole = (a, b, z0, z1, r) => { cyl(a, b, z0, z1, r, bam, bamL); for(let z = z0 + 22; z < z1 - 4; z += 26) cylBand(a, b, z, z + 1.6, r + 0.4, bamN); };
     /* (a carved tiki post, square: its dark body, then the carved faces on the faces the eye sees -- brows, eyes, the wide mouth -- one over another) */
     const tikiPost = (a0, a1, b0, b1, z1) => {
       box(a0, a1, b0, b1, 0, z1, tkL, tk, tkD);
@@ -113760,7 +113771,7 @@ function houseCanopy(fn){
     } });
     items.push({ a: 1060, b: 1110, z: 0, solids: [solid(1044, 1076, 1094, 1126, 110, 'statue')], draw: () => {
       box(1044, 1076, 1094, 1126, 0, 40, '#c8c2b4', '#b8b2a4', '#a8a294'); box(1042, 1078, 1092, 1128, 40, 44, '#d4cec0', '#c4beb0', '#b4aea0');
-      cyl(1060, 1110, 44, 92, 9, '#f2efe6'); cyl(1060, 1110, 60, 90, 10, '#6a9ac8'); ball(1060, 1110, 98, 6, '#f2efe6'); poly([P(1053, 1110, 98), P(1060, 1110, 108), P(1067, 1110, 98)], null, '#e8c84a', 1);
+      cyl(1060, 1110, 44, 92, 9, '#f2efe6'); cylBand(1060, 1110, 60, 90, 10, '#6a9ac8', 9); ball(1060, 1110, 98, 6, '#f2efe6'); poly([P(1053, 1110, 98), P(1060, 1110, 108), P(1067, 1110, 98)], null, '#e8c84a', 1);
       plateCircle(1060, 1110, 44.1, 12, '#d8402a', null, 0);
     } });
     /* ---- PASSATA DAY behind the garage: the gas bottle, the burner and the stockpot on it (the sauce bubbling, its paddle), the trestle with the tomato
@@ -120204,7 +120215,7 @@ function houseCanopy(fn){
     /* ---- THE ROUND LACQUER TABLE on the compass rose (a 1262, b 180, r 34): its black drum, the chrome band, the top; on it (its own piece) a silver bowl
        of limes and a book of charts ---- */
     items.push({ a: 1262, b: 180, z: 0, solids: [{ name: 'table', c: [1262, 180], r: 34, h: 40 }], draw: () => {
-      cyl(1262, 180, 0, 36, 34, lacL, lac); cyl(1262, 180, 28, 31, 34.4, chrL, chr); cyl(1262, 180, 36, 40, 35, '#3a3a40', lac);
+      cyl(1262, 180, 0, 36, 34, lacL, lac); cylBand(1262, 180, 28, 31, 34.4, chrL); cyl(1262, 180, 36, 40, 35, '#3a3a40', lac);
       cyl(1250, 172, 40, 48, 11, chrD, chrL); for(const [da, db] of [[-4, -3], [4, -3], [0, 3], [-5, 3], [5, 2]]) ball(1250 + da, 172 + db, 50, 3.4, '#6aa83a', '#8ac85a');
       box(1268, 1292, 182, 200, 40, 43, navyL, navy, navyD); T(1270, 1290, 184, 198, 43.1, '#e8e0c8'); } });
     /* ---- TWO NAVY TUB CHAIRS either side of it: the west one facing east, the east one facing west ---- */
@@ -125500,7 +125511,7 @@ function houseCanopy(fn){
       box(56, 134, 756, 834, 4, 12, '#8a6a42', '#7a5a38', '#5e442a');
       for(const [da, db] of [[-34, 34], [34, 34]]) cyl(a + da, b + db, 0, 4, 3, ink);
       poly([P(a, b - 18, 12), P(a, b - 38, 12), P(a, b - 18, 56)], redD, '#6a1a10', 0.6);
-      cyl(a, b, 12, 120, 20, '#f4f0e6', cW); cyl(a, b, 60, 78, 20.2, red, red);
+      cyl(a, b, 12, 120, 20, '#f4f0e6', cW); cylBand(a, b, 60, 78, 20.2, red);
       coneUp(a, b, 120, 178, 20, '#f4f0e6'); coneUp(a, b, 160, 178, 7.4, red);
       faceCircle(a + 4, b + 19.6, 96, 7, '#3a6a8a', '#c8ccd2', 1.6);
       for(const t of [Math.PI*0.25 + Math.PI/2, Math.PI*0.25]) poly([P(a + 18*Math.cos(t), b + 18*Math.sin(t), 12), P(a + 40*Math.cos(t), b + 40*Math.sin(t), 12), P(a + 18*Math.cos(t), b + 18*Math.sin(t), 56)], red, redD, 0.6); } });
@@ -141804,7 +141815,7 @@ function houseCanopy(fn){
           if(k === 0){ cyl(a, bb, 50, 54, 4, china, '#e8e4da'); cyl(a, bb, 54, 66, 2.6, '#c8d8e8', '#e8eef4'); ball(a, bb, 69, 2.6, '#f0dcc8'); ball(a, bb, 71.6, 1.6, '#e0c050'); }   // (a shepherdess)
           else if(k === 1){ cyl(a, bb, 50, 60, 4.4, silv, silvL); cyl(a, bb, 60, 62, 2.4, silvD, silv); tube(a + 4.4, bb + 1, 55, a + 8, bb + 2, 60, 0.8, silv); }   // (a silver pot)
           else if(k === 2){ ball(a, bb, 56, 5.4, '#e8e8e0', '#fafaf4'); ball(a + 3, bb + 2, 61, 2.6, '#e8e8e0'); ball(a - 1, bb, 54, 1.6, ink); }   // (a porcelain dog)
-          else { cyl(a, bb, 50, 54, 3.4, china, '#e4e0d4'); cyl(a, bb, 51, 52.6, 3.45, blue); plateCircle(a, bb, 50.2, 5, china, chinaS, 0.4); }   // (a cup on its saucer)
+          else { cyl(a, bb, 50, 54, 3.4, china, '#e4e0d4'); cylBand(a, bb, 51, 52.6, 3.45, blue); plateCircle(a, bb, 50.2, 5, china, chinaS, 0.4); }   // (a cup on its saucer)
         }
         F(A0, A1, 50, zT - 4, glassF, null, 0, B1); S(A1, B0, B1, 50, zT - 4, glassS); T(A0, A1, B0, B1, zT - 4, glassT);
         for(let a = A0 + 20; a < A1; a += 50) poly([P(a, B1 + 0.1, zT - 10), P(a + 14, B1 + 0.1, 56)], null, 'rgba(255,255,255,.35)', 1);
@@ -142019,7 +142030,7 @@ function houseCanopy(fn){
         box(A1 - 4, A1, 0, 44, 150, 196, walL, wal, walD);
         box(A0 - 2, A1 + 2, 0, 46, 196, 200, walL, wal, walD);
         for(let a = A0 + 10, i = 0; a < A1 - 24; a += 34, i++){ const c = ['#e8dcc0', '#26324a', '#8a2a2a', '#e8dcc0', '#3e6a4a', '#26324a'][i % 6];
-          if(i % 3 === 1){ cyl(a + 12, 22, 200, 213, 11, c, shade(c, 1.1)); cyl(a + 12, 22, 209, 211, 11.1, gold); }
+          if(i % 3 === 1){ cyl(a + 12, 22, 200, 213, 11, c, shade(c, 1.1)); cylBand(a + 12, 22, 209, 211, 11.1, gold); }
           else { box(a, a + 26, 8, 38, 200, 212, shade(c, 1.1), c, shade(c, 0.85)); F(a, a + 26, 205, 207, gold, null, 0, 38.1); } }
       }, { pad: 3, keyStart: true, run: 50 });
     }
@@ -147054,7 +147065,7 @@ function houseCanopy(fn){
           cyl(a, 12, 54, 54 + (k % 2 ? 10 : 14), r, shade(c, 0.9), c); if(k % 2 === 0){ poly([P(a, 12, 68.2), P(a + r, 12, 68.2), P(a + r*0.7, 12 + r*0.7, 68.2)], '#fbf2c8'); } }
         box(A0, A1, 24, B1, 0, 30, greenL, green, greenD); F(A0, A1, 22, 30, cream, null, 0, B1 + 0.1);
         for(let a = A0 + 12, k = 0; a < A1 - 6; a += 16, k++){ const c = ['#4a7a3a', '#a8302e', '#d89a2e', '#6a3a5a'][k % 4];
-          cyl(a, 35, 30, 44, 5, c, shade(c, 1.1)); cyl(a, 35, 36, 40, 5.1, '#f4ead2', '#f4ead2'); cyl(a, 35, 44, 46.5, 5.2, '#c9a24a', '#e0be6a'); }
+          cyl(a, 35, 30, 44, 5, c, shade(c, 1.1)); cylBand(a, 35, 36, 40, 5.1, '#f4ead2'); cyl(a, 35, 44, 46.5, 5.2, '#c9a24a', '#e0be6a'); }
       }, { pad: 3, keyStart: true, run: 50 });
     }
 
@@ -150175,7 +150186,7 @@ function houseCanopy(fn){
         box(A1 - 4, A1, 0, 44, 140, 186, walL, wal, walD);
         box(A0 - 2, A1 + 2, 0, 46, 186, 190, oakL, oak, oakD);
         for(let a = A0 + 8, i = 0; a < A1 - 30; a += 36, i++){ const k = i % 4, c = CL[(i*5 + 2) % CL.length];
-          if(k === 1){ cyl(a + 14, 22, 190, 192, 14, '#e8d098', '#f0dca8'); cyl(a + 14, 22, 192, 200, 8, '#e8d098', '#f0dca8'); cyl(a + 14, 22, 194, 197, 8.1, peach, peach); }
+          if(k === 1){ cyl(a + 14, 22, 190, 192, 14, '#e8d098', '#f0dca8'); cyl(a + 14, 22, 192, 200, 8, '#e8d098', '#f0dca8'); cylBand(a + 14, 22, 194, 197, 8.1, peach); }
           else if(k === 3){ box(a + 4, a + 26, 12, 32, 190, 202, shade(c, 1.1), c, shade(c, 0.84)); poly([P(a + 9, 32.1, 202), P(a + 12, 32.1, 207), P(a + 18, 32.1, 207), P(a + 21, 32.1, 202)], null, shade(c, 0.6), 1.2); }
           else for(let j = 0; j < 3; j++){ const cc = CL[(i*3 + j*4) % CL.length], z = 190 + j*4.4; box(a + 2 + (j % 2), a + 28 - (j % 2), 10, 38, z, z + 4.2, shade(cc, 1.1), cc, shade(cc, 0.84)); } }
       }, { pad: 3, keyStart: true, run: 50 });
@@ -153993,7 +154004,7 @@ function houseCanopy(fn){
         hats.forEach(([ta, tb], k) => fit(ta - 16, ta + 16, tb - 16, tb + 16, 92, null, null, () => {
           cyl(ta, tb, 0, 4, 12, '#5a4a40'); cyl(ta, tb, 4, 72, 2.2, '#5a4a40');
           const hc = ['#a2615f', '#2f3a4a', '#d9c7a0', '#6e4a3a', '#c8b2df', '#3f5f4a'][k % 6];
-          cyl(ta, tb, 72, 74, 18, shade(hc, 0.9), hc); cyl(ta, tb, 74, 90, 10, hc, shade(hc, 1.1)); cyl(ta, tb, 78, 81, 10.3, '#1f1f22');   // brim, crown, band
+          cyl(ta, tb, 72, 74, 18, shade(hc, 0.9), hc); cyl(ta, tb, 74, 90, 10, hc, shade(hc, 1.1)); cylBand(ta, tb, 78, 81, 10.3, '#1f1f22');   // brim, crown, band
         }));
         board(R0, R1, 170, () => { F(R0 + 30, R1 - 30, 10, 160, 'rgba(200,226,236,.9)', null, 0, bF + 22.4);   // a long mirror
           F(R0 + 30, R1 - 30, 10, 14, '#c9a24a', null, 0, bF + 22.6); F(R0 + 30, R1 - 30, 156, 160, '#c9a24a', null, 0, bF + 22.6); });
@@ -176894,7 +176905,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   hurdle(x){
     const C = this.C, y = PP_PLAN.HY, w = PP_PLAN.HW, z = PP_PLAN.HZ;
     if(!inView(x - 8, x + 8, y - w - 8, y + w + 8, 0, 70)) return;
-    for(const yy of [y - w, y + w]){ box(x - 8, x + 8, yy - 3, yy + 3, 0, 3, '#7d848a', '#6a7076', '#5a6066'); cyl(x, yy, 3, 64, 2.6, C.white); cyl(x, yy, 30, 40, 2.7, C.board); }
+    for(const yy of [y - w, y + w]){ box(x - 8, x + 8, yy - 3, yy + 3, 0, 3, '#7d848a', '#6a7076', '#5a6066'); cyl(x, yy, 3, 64, 2.6, C.white); cylBand(x, yy, 30, 40, 2.7, C.board); }
     tube(x, y - w, z, x, y + w, z, 2.2, C.yel);
     for(let k = -2; k <= 2; k += 2) tube(x, y + k*w/5 - 4, z, x, y + k*w/5 + 4, z, 2.4, C.red);
   },
