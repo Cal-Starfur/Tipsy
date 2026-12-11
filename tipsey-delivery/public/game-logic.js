@@ -250270,7 +250270,20 @@ const BD_BAND = { ropeOut: 30, reach: 600,
   { a: { x: -2215, y: 39500 }, b: { x: -1640, y: 39500 }, out: { x: 0, y: -1 } },     // across the planks, north of the mouth
   { a: { x: -2215, y: 41380 }, b: { x: -1640, y: 41380 }, out: { x: 0, y: 1 }, gate: true },   // across the planks past the mouth: the gate
   { a: { x: -1640, y: 39500 }, b: { x: -1640, y: 44350 }, out: { x: 1, y: 0 } },      // the sand east of the planks
-  { a: { x: -2215, y: 41400 }, b: { x: -2215, y: 43690 }, out: { x: -1, y: 0 } } ] }; // the sand west of the planks, home
+  { a: { x: -2215, y: 41400 }, b: { x: -2215, y: 43690 }, out: { x: -1, y: 0 } },   // the sand west of the planks, home
+  /* THE PIER'S DIVIDER (Sir, 2026-12-11: "lets have the flags create a divder down the middle of the pier too"): rope and flags down its
+     middle from the planks' edge to short of the aquarium's round, out along its north half, back along its south; crossing it is off the
+     course (bdDivTick). Sorted at its own middle: he passes either side */
+  { a: { x: -2150, y: 40664 }, b: { x: -12500, y: 40664 }, out: { x: 0, y: 0 }, mid: true } ] };
+/* over the pier's divider: off the course (only while he is along it; round its ends is the way) */
+function bdDivTick(scene, ow){
+  const L = BD_BAND.lines[BD_BAND.lines.length - 1], x = ow.px, y = ow.py;
+  if(x > L.a.x || x < L.b.x){ BD.divSd = 0; return false; }
+  const sd = y < L.a.y - 4 ? -1 : y > L.a.y + 4 ? 1 : 0;
+  if(sd && BD.divSd && sd !== BD.divSd) return true;
+  if(sd) BD.divSd = sd;
+  return false;
+}
 function bdRopeOut(x, y){
   const gate = bdGateUp();
   for(const L of BD_BAND.lines){ if(L.gate && !gate) continue;
@@ -250438,7 +250451,7 @@ function bdStart(scene, drive){
   if(scene.mode !== "freeroam") scene.mode = "freeroam";
   const ow = scene.ow, G = bdGrid(), P = bdPlan();
   PIER_BREAK.broken.clear(); PIER_BREAK.debris.length = 0;   // (the pier's rail mended for the race: PIER_RAIL)
-  BD.gateDown = false; BD.sPier = null;                     // (the gate across the planks past the pier mouth up: BD_GATE)
+  BD.gateDown = false; BD.sPier = null; BD.divSd = 0;                     // (the gate across the planks past the pier mouth up: BD_GATE)
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   const rr = Math.random;
   BD.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.14 + rr()*0.04, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, x: DASH.host.x, y: DASH.host.y, th: 0, moving: false, da: {} };
@@ -250525,7 +250538,7 @@ function bdTick(scene, ow){
   if(scene.state === "tipped"){ bdEnd(scene, 'tipped over'); return; }
   if(BD.el > P.par){ bdEnd(scene, 'ran out of time'); return; }
   { const pen = BD_BAND.pens.some(r => ow.px > r.x0 && ow.px < r.x1 && ow.py > r.y0 && ow.py < r.y1);   // (in the dunes' pens: only past a rope, BD_BAND; elsewhere past a rope or off the line by `away`)
-    if(bdRopeOut(ow.px, ow.py) || (!pen && me.d > BD_PLAN.away)){ bdEnd(scene, 'left the course'); return; } }
+    if(bdRopeOut(ow.px, ow.py) || bdDivTick(scene, ow) || (!pen && me.d > BD_PLAN.away)){ bdEnd(scene, 'left the course'); return; } }
   if(me.s >= P.fin.s && Math.abs(me.s - BD.myS) < 400) bdFinishBegin(scene, now);
 }
 function bdFinishBegin(scene, now){
@@ -250682,7 +250695,7 @@ function bdMarks(){
     let prev = null;
     for(let k = 0; k <= n; k++){ const x = L.a.x + ux*len*k/n, y = L.a.y + uy*len*k/n, post = { x, y, z: Z(x, y) };
       if(prev && Math.abs(post.z - prev.z) < 120)
-        ropes.push({ i: ropes.length, a: prev, b: post, far: (prev.x + prev.y < post.x + post.y ? prev : post), mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2, behind, gate: !!L.gate });
+        ropes.push({ i: ropes.length, a: prev, b: post, far: (prev.x + prev.y < post.x + post.y ? prev : post), mx: (prev.x + post.x)/2, my: (prev.y + post.y)/2, behind, gate: !!L.gate, mid: !!L.mid });
       prev = post; }
     /* the flags: just outside the rope, every flagEvery */
     const th = Math.atan2(uy, ux), nf = Math.max(1, Math.round(len/M.flagEvery));
@@ -250719,7 +250732,7 @@ function bdDrawFlag(scene, g, f){
 function bdQueueMarks(scene, vq){
   const M = bdMarks(), gate = bdGateUp();
   for(const R of M.ropes){ if((R.gate && !gate) || !scene.visProp("cone", R.mx, R.my, R.a.z)) continue;
-    const ends = [R.a.x + R.a.y, R.b.x + R.b.y], own = R.behind ? Math.min(...ends) - 1 : Math.max(...ends) + 1;
+    const ends = [R.a.x + R.a.y, R.b.x + R.b.y], own = R.mid ? R.mx + R.my : R.behind ? Math.min(...ends) - 1 : Math.max(...ends) + 1;
     const gk = Math.max(R.a.z, R.b.z) > 4 ? bdGroupKey(scene, R.mx, R.my) : null, depth = gk == null ? own : Math.max(own, gk + (R.behind ? 0.8 : 1.2));
     vq.push({ depth, fn: g => scene.bcDraw(g, "bd|rope|" + R.i, R.mx, R.my, gg => bdDrawRope(scene, gg, R)) }); }
   for(const f of M.flags){ if((f.gate && !gate) || !scene.visProp("cone", f.x, f.y, f.z)) continue;
