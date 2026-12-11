@@ -96,30 +96,32 @@ The plan is the Season One doc (https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2
 
 Build these one after another; the rows below give each item's detail.
 
-1. Fixes: the warehouse robot unlock (`FLEET.amr.unlock`), and Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock.
+1. Fixes: Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock, and the vehicle unlocks cut to Season One's four.
 2. Story order and the violet story marker.
 3. Trophies for the 10 stories.
 4. Street Crew step 1: build a robot for tips from the menu (no crew bay); it rolls out of the nearest owned station.
 5. Buying The Flats Charging 2 and 3 with tips (Season One starts owning 1 and 4).
 6. Street Crew step 2: crew robots take deliveries from the shops they pass and charge at stations Tipsey owns.
 7. Street Crew step 3: Silverline robots on the streets, and the share meter.
-8. The missing content: Stunt Jump Challenge, Balloon Pop, Contest Day, both boat stories, the boat race.
+8. The missing content: Stunt Jump Challenge, Balloon Pop, both boat stories, the boat race.
 9. Special Delivery, the finale, opened by the share meter.
 10. Timed playthrough.
 
 Permits and territory wait for Season Two: The Flats needs no permit.
 
+Fleet unlocks are spaced over the seasons (Sir, 2026-12-11: "i dont think we need to unlock them to play them as missions or have them help tipsy so lets cut it down"; "i dont think we need to unlock the warehouse robot until we get into the warehouse distric"). Season One unlocks four: Gideon (Minding the Shop), the delivery drone (The Lighthouse Run), the first boat (Harbour Survey) and the security patrol robot (Night Watch). The rest unlock in their hood's season: the warehouse robot with the Warehouse District; the robotaxi (The Getaway), shuttle and sweeper (Sunset Salute) and second boat (Feeding Time) later. Those stories still use their vehicles and give their trophy and tips instead. Number 4 Builds a Winner gives no vehicle. Contest Day is out of Season One (21 stories).
+
 Items:
 
 | Item | What | Where it stands |
 |---|---|---|
-| Story order + story marker | One fixed order of 22 stories in 5 chapters (the doc's table). Only the next story's start shows, with its beacon, map pin and mission board row in the Tipsy story colour, violet #8a4fe0 (today the stories' beacons are the red `flag`, 0xd8352a, the same red as the `sos` icon). Violet is already Gideon's story ping (`STORY_GIVER_PING`); no pickup, delivery, challenge or race marker is that bright violet (the nearest are the arcade's muted 0x6a3f8a and the Vista fob's 0x7a4ab8). Open House points at a Hydrant Jump run first, and Adoption Day at the lost dogs. Fourth Place and Tweaker Trouble get a marker spot (the judges' tent, the snatch). | Agreed |
+| Story order + story marker | One fixed order of 21 stories in 5 chapters (the doc's table). Only the next story's start shows, with its beacon, map pin and mission board row in the Tipsy story colour, violet #8a4fe0 (today the stories' beacons are the red `flag`, 0xd8352a, the same red as the `sos` icon). Violet is already Gideon's story ping (`STORY_GIVER_PING`); no pickup, delivery, challenge or race marker is that bright violet (the nearest are the arcade's muted 0x6a3f8a and the Vista fob's 0x7a4ab8). Open House points at a Hydrant Jump run first, and Adoption Day at the lost dogs. Fourth Place and Tweaker Trouble get a marker spot (the judges' tent, the snatch). | Agreed |
 | Trophies for 10 stories | The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch: a trophy each (TP_TROPHIES and the server's reward) | Agreed |
-| Warehouse robot unlock | `FLEET.amr.unlock` is `number-4-builds`, which is not a mission id; point it at `kart-winner` and add `fleet: 'amr'` to that mission's reward | Bug, found 2026-12-11 |
+| Warehouse robot unlock | `FLEET.amr.unlock` is `number-4-builds`, not a mission id. Not Season One: fix it with the Warehouse District season, which unlocks the warehouse robot (Sir, 2026-12-11) | Moved to the Warehouse District season |
 | Stunt Jump Challenge (placeholder) | A stunt-jump course in The Flats that earns Stunt Jump Master and the Daredevil skin (both defined, neither earnable). Venue found on the map first (races kit RK0) | Agreed |
 | ??? (placeholder) | The first fleet challenge: Balloon Pop, flown in the delivery drone over Pelican Harbor's basin (docs/challenges-plan.md, C0) | Agreed |
 | Out-of-Flats content behind the hood lock | Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden until their hood is owned | Agreed |
-| Contest Day | Fleet story at Driftwood Skate Park; unlocks the robo garbage truck | Agreed (chapter 3) |
+| Contest Day | Out of Season One (Sir, 2026-12-11): it only unlocked the robo garbage truck, which waits for a later season | Cut from Season One |
 | Special Delivery (finale) | The season finale against Silverline Couriers, the Caldwells' front (SK_SILVERLINE); opens once the Street Crew does enough of the Flats' deliveries. Design the owed Tweaker skins separately | Agreed (chapter 5) |
 | Street Crew step 1 | No crew bay (Sir, 2026-12-11): build a Tipsey-model robot for tips from the menu; it rolls out of the nearest owned charging station (tips only, every robot the same price), with a fleet number on its side (#01..) and a name; it roams the Flats in his red stripe. Step 2: crew robots are free couriers, never tied to a shop (Tipsey keeps every shop): they take deliveries from whatever shop they pass while he plays, their tips go to his pot, and they charge at the nearest station Tipsey owns when low. Season One starts owning The Flats Charging 1 and 4; Charging 2 and 3 are bought with tips. Step 3: Silverline robots do the same, a meter shows the crew's share of the Flats' deliveries against Silverline's, and the finale opens at enough of it | Agreed (Sir, 2026-12-11: one price, no shop assignments, charge at any station) |
 | Both boat stories | Harbour Survey (Pelican Harbor) and Feeding Time (Sunset Pier), chapter 4, after fleet phase P5 (sailing) | Agreed |
