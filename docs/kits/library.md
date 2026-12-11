@@ -300,3 +300,4 @@ tables. The labs (`labs/`) are where most of them were built and can be opened o
 
 When you add a drawer, a kind, a breed or a look, add its row here.
 - **Home wheelie bin** (`twkJunkDraw` 'wheelie', Sir 2026-11-30): the house kit's `wheelieBin` made whole -- two wheels and an axle at the back, the body and its front panel, the handle bar across the back's top, an overhanging lid a shade darker, hinged at the back; in green, charcoal or blue; lids shut. The household cart, not the street's municipal `bin`.
+- **Party balloon** (`blpDrawBalloon`, Balloon Pop, 2026-12-11): a balloon in the air, live -- its faint shadow on the ground or water, the string (behind), the body in its shade, the colour inset toward the light, a highlight, the knot. Colours in `BLP_COLS` (a note each for its pop), gold `BLP_GOLD`, black `BLP_BLACK`; a tied bunch on a boat's deck in `blpDrawBoat` (cached with the boat). The beacon icon `SHOP_ICONS.balloon`.
