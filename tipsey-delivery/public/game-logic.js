@@ -18652,7 +18652,7 @@ const HOUSE_WALKINS = [
   { site: '7,8/0', idx: 1, lib: 'Streamline Moderne', name: 'Eklund House', garage: 'Eklund Garage', room: 'Eklund House Interior' },
   { site: '7,8/2', idx: 0, lib: 'Starlite Googie', name: 'Ramos House', garage: 'Ramos Garage', room: 'Ramos House Interior' },
   /* (SIERRA VISTA'S HOMES: sierra, the lot's index in sierraGeo().lots, in place of site and idx -- see the HOUSE WALK-INS section's note) */
-  { sierra: 0, lib: 'San Gabriel Mission Revival', name: 'Bouchard House', garage: 'Bouchard Garage', room: 'Bouchard House Interior' },
+  { sierra: 0, lib: 'San Gabriel Mission Revival', name: 'Bouchard House', garage: 'Bouchard Garage', room: 'Bouchard House Interior', car: 'coupe' },   // (car: its garage's, so the drive's is another)
 ];
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
@@ -127820,7 +127820,7 @@ function houseCanopy(fn){
     houseWingItems(items, WG);
     /* ---- their wagon nose in by the big door (the game's own car, fx.car: a 72..168, b 540..780), clear all round -- of the door, the walls, the
        bell and the bench behind it, and of the side door's lane (a 168..300) (H7) ---- */
-    items.push({ a: 120, b: 660, z: 0, solids: [solid(72, 168, 540, 780, 120, 'car')], draw: () => {}, fx: { car: { kind: 'wagon', a: 120, b: 660, fdir: 3, seed: 0xb0c401 } } });
+    items.push({ a: 120, b: 660, z: 0, solids: [solid(72, 168, 540, 780, 120, 'car')], draw: () => {}, fx: { car: { kind: houseWalkinOf('Bouchard House').car, a: 120, b: 660, fdir: 3, seed: 0xb0c401 } } });
     /* ---- THE BENCH on the back wall under its pegboard (a 10..150, b 34..80: runs, keyed at their starts) -- the pegboard on the wall behind it (its
        holes, its tools: a mallet, chisels, a square), its legs, a shelf of wax blocks, the top; on it, its own piece: a wax pattern of a little bell,
        files in a can, the buffing wheel on its motor, a tin of polish ---- */
@@ -216792,7 +216792,13 @@ class WorldScene extends Phaser.Scene {
     for(const d of sierraGeo().drives){
       const x = Math.round((d.x0 + d.x1)/2), sg = Math.sign(d.yK - d.yEnd) || 1, y = Math.round(d.yEnd + sg*140);
       if(parkPlantHash(x, y, 0xca51) > 0.55) continue;
-      const kind = KINDS[Math.floor(parkPlantHash(x, y, 0xca52)*KINDS.length)], nose = parkPlantHash(x, y, 0xca53) < 0.6;
+      /* never the car its own garage holds (a walk-in's room: its HOUSE_WALKINS line's car; Sir, 2026-12-11, the Bouchards' two wagons:
+         "they shouldnt have two of the same car") -- the next kind on */
+      const ki = Math.floor(parkPlantHash(x, y, 0xca52)*KINDS.length), own = d.lot && HOUSE_WALKINS.find(w => w.sierra != null && sierraGeo().lots[w.sierra] === d.lot);
+      let kind = KINDS[ki];
+      const fam = k => ({ wagon: 'box', minivan: 'box', suv: 'box', suvsmall: 'box' })[k] || k;   // (a wagon and a minivan read as one car at this size)
+      for(let n = 1; own && own.car && fam(kind) === fam(own.car) && n < KINDS.length; n++) kind = KINDS[(ki + n) % KINDS.length];
+      const nose = parkPlantHash(x, y, 0xca53) < 0.6;
       out.push({ x, y, z: d.z, kind, fdir: nose ? (sg > 0 ? 3 : 1) : (sg > 0 ? 1 : 3), seed: (x*7919 ^ y*104729) >>> 0 });
     }
     return (C.svCars = out);
@@ -254939,7 +254945,7 @@ function sierraGeo(){
       drives.push({ run:hit.n, side:sd, s0:Math.min(sa, sb), s1:Math.max(sa, sb), x0, x1,
                     oEnd:Math.abs(gyF - rn.a.y), z:rn.a.z, DFL, AP,
                     yK:rn.a.y + rv.y*sd*RH, ySw:rn.a.y + rv.y*sd*STREET, yEnd:gyF,
-                    kind: own ? 'casita' : split ? 'terrazza' : 'villa' });
+                    kind: own ? 'casita' : split ? 'terrazza' : 'villa', lot: lt });
       /* ITS WEAR (drive pass, 2026-11-24): where the cars run, seeded off
          where it is (never time), worked out once here and only painted by
          THE DRIVEWAYS' GROUND -- the two tyre tracks (s from the drive's
