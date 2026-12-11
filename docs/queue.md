@@ -92,7 +92,24 @@ The plan is the Season One doc (https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2
 - The stories play in one fixed order, and a story-colour map marker keeps the player moving through it.
 - Every story gives a trophy.
 
-In order:
+### Build order (Sir, 2026-12-11)
+
+Build these one after another; the rows below give each item's detail.
+
+1. Fixes: the warehouse robot unlock (`FLEET.amr.unlock`), and Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock.
+2. Story order and the violet story marker.
+3. Trophies for the 10 stories.
+4. Street Crew step 1: build a robot for tips from the menu (no crew bay); it rolls out of the nearest owned station.
+5. Buying The Flats Charging 2 and 3 with tips (Season One starts owning 1 and 4).
+6. Street Crew step 2: crew robots take deliveries from the shops they pass and charge at stations Tipsey owns.
+7. Street Crew step 3: Silverline robots on the streets, and the share meter.
+8. The missing content: Stunt Jump Challenge, Balloon Pop, Contest Day, both boat stories, the boat race.
+9. Special Delivery, the finale, opened by the share meter.
+10. Timed playthrough.
+
+Permits and territory wait for Season Two: The Flats needs no permit.
+
+Items:
 
 | Item | What | Where it stands |
 |---|---|---|
