@@ -10585,6 +10585,8 @@ function owStep(scene, dt){
   if(mag < D.dead){ mag = 0; sx = sy = 0; }
   else { const k = (mag - D.dead) / (1 - D.dead) / mag; sx *= k; sy *= k; mag = Math.hypot(sx, sy); }
 
+  /* THE HYDRANT JUMP has him on its course (hjwDrive): the tap meter is his throttle, the stick steers him across the pavement */
+  if(typeof hjwDrive === "function" && hjwDrive(scene, ow, sx, sy, mag, dt)) return;
   /* ON THE ROOF LADDER (MINDING THE SHOP, msLadTick): the stick climbs him, nothing else moves him */
   if(typeof msLadTick === "function" && msLadTick(scene, ow, sx, sy, mag, dt)) return;
   /* THE TWEAKERS have him (twkHoldTick): carried, aboard their van, shut in at the hideout */
@@ -12544,7 +12546,7 @@ function owDispatchTipFail(scene){
   if(typeof fsOwnsTip === "function" && fsOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; fsEnd(scene, 'tipped over'); return; }
   if(typeof bdOwnsTip === "function" && bdOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; bdEnd(scene, 'tipped over'); return; }   // (the Boardwalk Dash's: the same)   // (the Foothill Scramble's: the same)
   if(typeof csOwnsTip === "function" && csOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; csEnd(scene, 'tipped over'); return; }
-  if(typeof hjwOwnsTip === "function" && hjwOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; hjwEnd(scene, HJW.thrown ? 'burst' : 'tipped'); return; }   // (the Hydrant Jump's: a geyser's throw or a bad landing, its own card)   // (the Cone Slalom's run: its own fail card, no crew, no pad -- csTick does not run while he is down)
+  if(typeof hjwOwnsTip === "function" && hjwOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; hjwEnd(scene, 'tipped'); return; }   // (the Hydrant Jump's: a burst, a short, an overshoot, its own card -- HJW.why)   // (the Cone Slalom's run: its own fail card, no crew, no pad -- csTick does not run while he is down)
   /* knocked off a scooter: it stands where he went over, and he falls as he does on foot (the rider's draw has no fall: he had
      stayed up on it, frozen) */
   if(scene.ow && scene.ow.scoot && typeof scootDrop === "function") scootDrop(scene);
@@ -249231,71 +249233,72 @@ function slalomMapSelectOld(){
   tpMapJumpTo({ x: tpSlalomPin().x, y: tpSlalomPin().y, atlas: false });
 }
 /* ==================== HYDRANT JUMP, IN THE OPEN WORLD (Sir, 2026-12-11: "lets rebuild the hydrant jump i think we are ready. lets put its
-   trigger by the fire house") ====================
-   The old run (hjStartOld, loadChallenge) swapped the live city for the frozen HJ_SEED_DATE route, took the stick away and ran a tap
-   meter. This one is played in the live city, on Tipsey's own steering (owStep), off the jump kit's ramp (JUMP_PRESETS.ramp,
-   owJumpTick), as the Cone Slalom was rebuilt:
-     the rug    in front of The Flats Fire Station's bays (MISSION_MAT_SITES), the hydrant beacon over it. Stopped on it, he rolls out
-                onto the street to the start line, facing south, and the count runs; while the run is up the station's street is
-                closed (cones across it at both ends; the cars kept off it: hjwClosedAt, trafficNearPoint)
-     a jump     the crew's ramp in the road and a row of hydrants past its lip: clear the row in the air and land. Jump n has n
-                hydrants, the ramp set off the middle line and nearer the start each time, so he has to swerve over to it and come
-                in square at speed (the launch is his speed along the ramp: owJumpTick). The row is laid from the jump's own
-                arc (hjwRow): at jump n he must come off the lip at HJW_PLAN.q[n] of his top speed, square on, to clear it
-     cleared    each hydrant he goes over salutes, a spout of water off its top; landed, the jump is banked (tpProfile.hjLevel,
-                hjBest, the server's best of ten -- unchanged) and he is set back on the line for the next
-     a miss     under a hydrant's top as he crosses it, or on the ground at it: it bursts and the geyser throws him over; past the
-                row on the ground beside it: round, not over. The card: Try again (the same jump), a tap anywhere else packs up
-     all ten    the Fire Chief, as before (tpCompleteMission; the Hydrant Hopper's claim); the next visit starts again at jump 1
-   Leaving the closed street packs it away (the jump he was on is kept). Still pieces are cached (bcDraw, keyed by what and where:
-   the jump's number and the hydrant's place in the row); live only a burst hydrant's jet and the salutes, for their moment. */
+   trigger by the fire house"; then: "bring back the original style of the mission, the spacing, the tapping, and have it on the sidewalk
+   by the fire station") ====================
+   The original run (hjStartOld, loadChallenge, hjSim, hjBuildCourse) on the pavement in front of The Flats Fire Station, in the live city:
+     the rug    in front of the station's bays (MISSION_MAT_SITES). Stopped on it, he rolls up the pavement to the start line, turned
+                down it (+y), and the count runs. While the run is up the pavement in front of the station is cleared (scene.owCorridor:
+                its street furniture and walkers swept, as the old course's was)
+     tapping    the original's: the TAP buttons (or A/S/D) charge the meter (HJ_CH add, decay, smooth); his speed IS the charge
+                (sp0..sp1), and the charge at the lip sets the launch (pw0..pw1). The meter's green band is where the jump clears
+                (hjSolveBand, hjUpdateMeter: the same meter). The stick still steers him across the pavement, on the ground only
+     the course the original's spacing (hjBuildCourse, in world units along y): the run-up HJ_GEOM.runup to the kicker (a slab heaved up
+                by a palm root, 12 at its lip), jump n's n hydrants evenly between lip + .55 T2 and the catch - .55 T2, the catch ramp
+                at lip + (2.25 + (n-1) HJ_CH.gap) T2
+     the jump   the original's hjSim: off the lip at the locked charge, the arc HJ_JUMP.grav; each hydrant crossed under its top +
+                HJ_JUMP.clear bursts; the landing is clean on the catch ramp's middle, soft enough (absMin/absGrad, slam). Clean: the
+                jump is banked (tpProfile.hjLevel, hjBest, the server's best of ten) and he is set back on the line for the next. Short,
+                over, rough, a burst, or never off the ground: over he goes and the card (Try again: the same jump)
+     all ten    the Fire Chief (tpCompleteMission); the next visit starts again at jump 1
+   Still pieces are cached (bcDraw, keyed by what and where: the jump's number, the piece); live only a burst hydrant's jet and the
+   salutes, for their moment. */
 const HJW_PLAN = {
-  /* the station's street: kerb to kerb x 5890..6630, its middle line 6260; block 1,6 (the station) west, the training yard east */
-  cx: 6260, startY: 19560, yaw: Math.PI/2,
+  /* the pavement in front of the station (block 1,6's east face x 5520, the kerb 5850): the lane down its middle */
+  cx: 5690, startY: 19560, yaw: Math.PI/2,
   rug: { x: 5700, y: 19800 },                                    // (the rug's middle: MISSION_MAT_SITES 'jump-hydrant')
-  closed: { x0: 5880, x1: 6640, y0: 19400, y1: 21300 },          // the street closed to its cars while the run is up
-  away: 260,                                                     // this far out of it, and the run packs up
-  cones: [19440, 21260],                                         // the cones across it, north and south
-  /* the ten jumps: the ramp's foot this far down from the start line, this far off the middle line (+ east), and the share of his top
-     speed, square on, the row needs (hjwRow) */
-  runup: [760, 720, 680, 640, 600, 560, 520, 490, 450, 420],
-  lat:   [0, 0, -80, 80, -100, 100, -120, 120, -150, 150],     // (no further out: past the row he lands by the parked cars at the kerbs)
-  q:     [0.45, 0.5, 0.56, 0.62, 0.68, 0.74, 0.8, 0.86, 0.91, 0.95],
-  first: 46, reach: 37, clear: 4,                                // the first hydrant past the lip; his half width and a hydrant's flange; air over its top
+  closed: { x0: 5520, x1: 5860, y0: 19504, y1: 21160 },          // the pavement swept while the run is up (owCorridor)
+  side: 110,                                                     // the stick moves him this far either side of the lane
+  steer: 0.16,                                                   // across the pavement at full stick, u/ms
+  idleMs: 9000,                                                  // stood at the line this long with no tap: packed up
   countMs: 2400, nextMs: 1500, sprayMs: 1300
 };
-const HJW = { stage: 'idle', level: 1, ramp: null, row: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', thrown: false, prev: null, burst: null, snooze: false };
+const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', why: '', prev: null,
+              s: 0, lat: 0, charge: 0, chargeSm: 0, air: null, locked: null, passed: 0, rolling: false, flightSpeed: 0, speed: 0,
+              autoAcc: 0, keyT: -1e9, srcLast: {}, mv: null, snooze: false };
 function hjwShown(){ return HJW.stage !== 'idle'; }
 function hjwOn(){ return HJW.stage === 'lineup' || HJW.stage === 'count' || HJW.stage === 'live' || HJW.stage === 'cleared'; }
 function hjwOwnsTip(scene){ return HJW.stage === 'live' || HJW.stage === 'count' || HJW.stage === 'cleared'; }
 function hjwClosedAt(x, y){ const C = HJW_PLAN.closed; return hjwShown() && x > C.x0 && x < C.x1 && y > C.y0 && y < C.y1; }
-/* the row for jump n (1..10): where the ramp stands and the hydrants past its lip. The last hydrant is as far as the arc stays over a
-   hydrant's top, less his reach, when he leaves the lip at q of his top speed straight along the ramp (JUMP_PRESETS.ramp: the lip
-   L tan(angle) up, v0 = speed tan(angle), g): x = (tan + sqrt(tan^2 + 4 A dz)) / 2A, A = g / 2 h^2 */
-function hjwRow(n){
-  const P = HJW_PLAN, i = Math.max(0, Math.min(P.q.length - 1, n - 1)), R = JUMP_PRESETS.ramp, tn = Math.tan(R.angle*Math.PI/180);
-  const footY = P.startY + P.runup[i], x = P.cx + P.lat[i], lipY = footY + R.L;
-  const h = P.q[i]*OW_D.vMax*1000, A = R.g/(2*h*h), dz = R.L*tn - (HYD.height + P.clear);
-  const far = (tn + Math.sqrt(tn*tn + 4*A*dz))/(2*A) - P.reach;
-  const last = Math.max(P.first, far), row = [];
-  for(let k = 0; k < n; k++){ const u = n === 1 ? P.first : P.first + (last - P.first)*k/(n - 1);
-    row.push({ k, u, x, y: lipY + u, done: false, burst: false, sprayT: -1e9 }); }
-  return { n, x, footY, lipY, row, ramp: { id: 'hjw-ramp', type: 'ramp', x, y: footY, yaw: P.yaw, cs: Math.cos(P.yaw), sn: Math.sin(P.yaw), P: Object.assign({}, R), flare: -1e9 } };
+function hjwJumpObjects(){ return null; }                        // (his own jump, not the kit's: hjwDrive)
+/* JUMP n (1..10), the original's hjBuildCourse in world units: s runs down the pavement (+y) */
+function hjwCourse(n){
+  const P = HJW_PLAN, T = T2, kickerS = Math.round(P.startY + HJ_GEOM.runup), lipS = kickerS + TILE;
+  const catchS = Math.round(lipS + (2.25 + (n - 1)*HJ_CH.gap)*T);
+  const a = lipS + T*0.55, bnd = catchS - T*0.55, hydS = [], hyd = [];
+  for(let i = 0; i < n; i++){ const hs = Math.round(a + (i + 0.5)*(bnd - a)/n); hydS.push(hs); hyd.push({ k: i, x: P.cx, y: hs, burst: false, sprayT: -1e9 }); }
+  return { n, kickerS, lipS, catchS, hydS, hyd,
+           kicker: { s: kickerS, lift: 12, dir: 1, root: true }, catcher: { s: catchS, lift: 10, dir: -1, root: false } };
 }
-/* the ramp, to the jump kit while the run is up (jumpObjects asks) */
-function hjwJumpObjects(){ return hjwShown() && HJW.ramp ? [HJW.ramp] : null; }
+function hjwWedgeTop(w, da){ return w.lift*Math.max(0, Math.min(1, (w.dir*da + TILE)/(2*TILE))); }
 function hjwSetLevel(n){
-  HJW.level = Math.max(1, Math.min(HJW_PLAN.q.length, n));
-  const R = hjwRow(HJW.level);
-  HJW.ramp = R.ramp; HJW.row = R; HJW.burst = null; HJW.thrown = false; HJW.fail = '';
+  HJW.level = Math.max(1, Math.min(HJ_CH.maxLevel, n));
+  HJW.ch = hjwCourse(HJW.level); HJW.fail = ''; HJW.why = '';
+  HJW.mv = { hjLevel: HJW.level, route: { challenge: HJW.ch }, hjLocked: null, hjChargeSm: 0, hjAir: null, _hjBandLvl: -1 };
 }
+/* the course's swept pavement: its furniture and walkers out of the way while the run is up (owCorridorHas) */
+function hjwCorridor(){ const C = HJW_PLAN.closed; return { ox: C.x0, oy: C.y0, dvx: 0, dvy: 1, rvx: 1, rvy: 0, a0: 0, a1: C.y1 - C.y0, l0: 0, l1: C.x1 - C.x0 }; }
 function hjwPutOnLine(scene){
   const P = HJW_PLAN, ow = scene.ow;
   owStandUpAt(scene, P.cx, P.startY, P.yaw);
-  ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow._jpPrev = { x: ow.px, y: ow.py };
-  HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0; HJW.prev = { x: ow.px, y: ow.py };
+  ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.jumpPitch = 0;
+  HJW.s = P.startY; HJW.lat = P.cx; HJW.prev = HJW.s;
+  HJW.charge = 0; HJW.chargeSm = 0; HJW.air = null; HJW.locked = null; HJW.passed = 0; HJW.rolling = false; HJW.flightSpeed = 0; HJW.speed = 0;
+  HJW.autoAcc = 0; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
+  HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0;
+  scene.owCorridor = hjwCorridor();
+  hjwMeter(true);
 }
-/* stopped on the rug (hjStart): the course goes up and he rolls out onto the street to the line, then the count */
+/* stopped on the rug (hjStart): the course goes up and he rolls up the pavement to the line, then the count */
 function hjwStart(scene){
   scene = scene || scn();
   if(!scene || !scene.ow || !scene.ow.on || hjwShown()) return;
@@ -249309,9 +249312,9 @@ function hjwStart(scene){
   const ow = scene.ow, P = HJW_PLAN;
   hjwSetLevel(tpProfile.hjLevel || 1);
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
-  /* out over the kerb at the corner end of the pavement, onto the middle line, turned down the street */
-  HJW.line = { x: ow.px, y: ow.py, yaw: ow.yaw, via: [{ x: ow.px, y: P.startY }], to: { x: P.cx, y: P.startY, yaw: P.yaw }, done: false };
-  HJW.stage = 'lineup'; HJW.countT0 = scene.time.now; HJW.prev = null; HJW.snooze = false;
+  HJW.line = { x: ow.px, y: ow.py, yaw: ow.yaw, via: [], to: { x: P.cx, y: P.startY, yaw: P.yaw }, done: false };
+  HJW.stage = 'lineup'; HJW.countT0 = scene.time.now; HJW.snooze = false;
+  scene.owCorridor = hjwCorridor();
   if(typeof zoomDepth !== "undefined" && zoomDepth < 3){ zoomDepth = 3; zoomApply(); }   // (the whole jump in view: the races' RK3)
   hjChrome(true);
   csCountEl(true);
@@ -249333,62 +249336,147 @@ function hjwTimerTick(){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
   if(hjwShown() && HJW.stage !== 'done'){
-    const best = (typeof tpProfile !== "undefined" && tpProfile.hjBest) || 0, n = HJW.level, N = HJW_PLAN.q.length;
-    const txt = "Hydrant Jump  ·  jump " + n + " of " + N + "  ·  " + n + (n === 1 ? " hydrant" : " hydrants") + (best ? "  ·  best " + best : "");
+    const best = (typeof tpProfile !== "undefined" && tpProfile.hjBest) || 0, n = HJW.level, N = HJ_CH.maxLevel;
+    const txt = "Hydrant Jump  ·  jump " + n + " of " + N + (best ? "  ·  best " + best : "");
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = ""; tm._hjw = true; }
   else if(tm._hjw){ tm._hjw = false; tm.classList.add("hidden"); }
 }
-/* every frame, after owStep */
-function hjwTick(scene, ow){
-  if(!hjwShown() || !ow || !ow.on) return;
-  const now = scene.time.now, P = HJW_PLAN, cnt = document.getElementById("csCount");
-  if(HJW.stage === 'lineup'){ hjwLineupTick(scene, ow); return; }
-  if(HJW.stage === 'count'){
-    ow.px = P.cx; ow.py = P.startY; ow.yaw = P.yaw; ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py;
-    const left = P.countMs - (now - HJW.countT0);
-    if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
-    if(left <= 0){ HJW.stage = 'live'; HJW.goT = now; if(typeof sfxThump === "function") sfxThump(0.35);
-      if(cnt){ cnt.textContent = "GO"; cnt.style.color = "#7fe37f"; } }
-    else if(Math.ceil(left/1000) !== HJW.lastN){ HJW.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
-    HJW.prev = { x: ow.px, y: ow.py };
-    return;
-  }
-  if(cnt && HJW.goT && now - HJW.goT > 700) csCountEl(false);
-  if(HJW.stage === 'cleared'){
-    ow.vel *= Math.max(0, 1 - Math.min(scene._frameDt || 16, 40)*0.003);
-    if(now - HJW.clearT > P.nextMs && !ow.jump){ hjwSetLevel(HJW.level + 1); hjwPutOnLine(scene); csCountEl(true); hjwTimerTick(); }
-    return;
-  }
-  if(HJW.stage !== 'live') return;
-  /* off the closed street: packed up, his jump kept */
-  { const C = P.closed, dx = Math.max(C.x0 - ow.px, ow.px - C.x1, 0), dy = Math.max(C.y0 - ow.py, ow.py - C.y1, 0);
-    if(dx + dy > P.away){ hjwQuit(scene); csSay("Hydrant Jump packed up. Jump " + HJW.level + " is waiting at the fire station."); return; } }
-  /* thrown by a geyser: over he goes where he comes down */
-  if(HJW.thrown){ if(!ow.jump && scene.state === "play") owTip(scene, Math.random() < 0.5 ? 1 : -1, { a: -1 }); HJW.prev = { x: ow.px, y: ow.py }; return; }
-  const pv = HJW.prev || { x: ow.px, y: ow.py }, z = ow.jumpZ || 0, air = !!ow.jump && z > 2, R = HJW.row;
-  for(const h of R.row){
-    if(h.done) continue;
-    if(!(pv.y < h.y && ow.py >= h.y)) continue;                              // (the row runs down the street: crossed as he passes its y)
-    const f = (h.y - pv.y)/((ow.py - pv.y) || 1), xAt = pv.x + (ow.px - pv.x)*f, near = Math.abs(xAt - h.x) <= P.reach;
-    if(near && z < HYD.height + 2){ hjwBurst(scene, ow, h, now); return; }  // into it, or not over its top: it goes
-    if(!air){ HJW.prev = { x: ow.px, y: ow.py }; hjwEnd(scene, 'round'); return; }   // past it on the ground, beside it
-    h.done = true; h.sprayT = now; if(typeof sfxThump === "function") sfxThump(0.12);
-  }
-  if(R.row.every(h => h.done) && !ow.jump && scene.state === "play"){ hjwCleared(scene, now); return; }
-  HJW.prev = { x: ow.px, y: ow.py };
+/* the original's meter (#hjUI: the bar, its green band, the TAP buttons), up while he is on the course */
+function hjwMeter(on){
+  const ui = document.getElementById("hjUI"); if(!ui) return;
+  ui.classList.toggle("hidden", !on);
+  if(on && HJW.mv){ const M = HJW.mv; M.hjLocked = HJW.locked; M.hjChargeSm = HJW.chargeSm; M.hjAir = HJW.air; if(typeof hjUpdateMeter === "function") hjUpdateMeter(M); }
 }
-/* a hydrant hit: its outlet shears, the jet comes on, and the geyser throws him up and over */
-function hjwBurst(scene, ow, h, now){
-  h.burst = true; h.done = true; HJW.burst = { t0: now, h }; HJW.thrown = true;
-  const z = Math.max(ow.jumpZ || 0, 2);
-  ow.jump = { z, vz: 330, g: 420, yaw: ow.yaw, vel: ow.vel*0.25, type: 'fall' }; ow._ramp = null; ow.jumpZ = z;
+/* ONE TAP (a TAP button, or A/S/D): the original's hjTap, per-source deduped */
+function hjwTap(now, src){
+  if(HJW.stage !== 'live' || HJW.air || HJW.rolling) return;
+  const t = now === undefined ? performance.now() : now, k = src === undefined ? "x" : src;
+  if(HJW.srcLast[k] && t - HJW.srcLast[k] < 20) return;
+  HJW.srcLast[k] = t;
+  if(/^Key/.test(k)) HJW.keyT = t;                                // (A and D steer too: a key tap holds the steering off a moment)
+  HJW.charge = Math.min(HJ_CH.chargeMax, HJW.charge + HJ_CH.add);
+  HJW.lastTap = t;
+}
+/* owStep hands him here while the course has him (owStep's sx, sy: the stick, past its dead zone). The original's hjSim, along y. */
+function hjwDrive(scene, ow, sx, sy, mag, dt){
+  if(!hjwShown() || !HJW.ch || !(HJW.stage === 'count' || HJW.stage === 'live' || HJW.stage === 'cleared')) return false;
+  const P = HJW_PLAN, ch = HJW.ch, now = scene.time.now;
+  if(HJW.stage === 'count'){ ow.vel = 0; hjwPose(scene, ow, 0, 0); return true; }
+  let left = dt;
+  while(left > 0.01 && (HJW.stage === 'live' || HJW.stage === 'cleared')){
+    const h = Math.min(HJ_STEP, left); left -= h;
+    if(HJW.stage === 'cleared'){                                    // rolling out of a clean landing
+      HJW.speed *= Math.max(0, 1 - h*0.003); HJW.s += HJW.speed*h;
+      const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
+      HJW.z = cz; continue;
+    }
+    if(HJ_CH.autoTap > 0 && !HJW.air && !HJW.rolling){              // (headless testing only, as the original's)
+      const iv = 1000/HJ_CH.autoTap; HJW.autoAcc += h;
+      while(HJW.autoAcc >= iv){ HJW.autoAcc -= iv; HJW.charge = Math.min(HJ_CH.chargeMax, HJW.charge + HJ_CH.add); HJW.lastTap = performance.now(); }
+    }
+    if(!HJW.air){                                                   // charge only bleeds while grounded; locked for the flight
+      HJW.charge = Math.max(0, HJW.charge - HJ_CH.decay*HJW.charge*h);
+      HJW.chargeSm += (HJW.charge - HJW.chargeSm)*Math.min(1, HJ_CH.smooth*h);
+      HJW.speed = HJ_CH.sp0 + HJW.chargeSm*(HJ_CH.sp1 - HJ_CH.sp0);
+    } else HJW.speed = HJW.flightSpeed;
+    /* the stick: across the pavement, on the ground only */
+    if(!HJW.air){
+      const keyOff = performance.now() - HJW.keyT < 450 && !ow.stick.active;
+      const w = mag > 0 && !keyOff ? owScreenToWorld(sx, sy) : { x: 0, y: 0 };
+      HJW.latV = w.x*P.steer*Math.min(1, HJW.speed/0.06 + 0.25);
+      HJW.lat = Math.max(P.cx - P.side, Math.min(P.cx + P.side, HJW.lat + HJW.latV*h));
+    } else HJW.latV = 0;
+    const prev = HJW.s; HJW.s += HJW.speed*h;
+    const onLane = Math.abs(HJW.lat - P.cx) < TILE;                 // (square over the ramps' width)
+    /* LAUNCH at the kicker's lip */
+    if(!HJW.air && prev < ch.lipS && HJW.s >= ch.lipS && HJW.speed >= HJ_JUMP.minSpeed && onLane){
+      const c = HJW.locked = Math.max(0, Math.min(HJ_CH.chargeMax, HJW.chargeSm));
+      const pow = HJ_CH.pw0 + Math.min(c, 1)*(HJ_CH.pw1 - HJ_CH.pw0);
+      HJW.flightSpeed = HJW.speed;
+      HJW.air = { vz: HJW.speed*pow, z: ch.kicker.lift, idx: 0, clipped: false };
+      HJW.passed = 0;
+      if(typeof sfxThump === "function") sfxThump(0.2);
+    }
+    if(HJW.air){
+      const A = HJW.air;
+      A.vz -= HJ_JUMP.grav*h; A.z += A.vz*h;
+      while(A.idx < ch.hydS.length){
+        const hs = ch.hydS[A.idx]; if(!(prev < hs && HJW.s >= hs)) break;
+        const hy = ch.hyd[A.idx]; A.idx++;
+        if(A.z < HYD.height + HJ_JUMP.clear){
+          if(!hy.burst){ hy.burst = true; hy.burstT = now; if(typeof sfxThump === "function") sfxThump(0.8); }
+          A.vz = -Math.abs(A.vz) - 0.01; A.clipped = true;
+        } else { HJW.passed++; hy.sprayT = now; if(typeof sfxThump === "function") sfxThump(0.12); }
+      }
+      const onCatch = Math.abs(HJW.s - ch.catchS) < TILE && onLane;
+      const gz = onCatch ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
+      if(A.vz < 0 && A.z <= gz){ hjwTouchdown(scene, ow, A, gz); HJW.z = gz; break; }
+      HJW.z = A.z;
+    } else {
+      /* on the ground: a hydrant in his way is hit; one he went round is a miss */
+      for(let i = 0; i < ch.hydS.length; i++){
+        const hs = ch.hydS[i], hy = ch.hyd[i];
+        if(hy.burst || !(prev < hs && HJW.s >= hs)) continue;
+        if(Math.abs(HJW.lat - hy.x) < OW_D.botR + HYD.baseR){
+          hy.burst = true; hy.burstT = now; HJW.s = hs - OW_D.botR - HYD.baseR;
+          if(typeof sfxThump === "function") sfxThump(0.8);
+          hjwCrash(scene, ow, 'burst', { a: 1 }); return true;
+        }
+        hjwCrash(scene, ow, 'round', { b: 1 }); return true;
+      }
+      const dk = HJW.s - ch.kickerS, dc = HJW.s - ch.catchS;
+      HJW.z = onLane && Math.abs(dk) < TILE ? hjwWedgeTop(ch.kicker, dk) : onLane && Math.abs(dc) < TILE ? hjwWedgeTop(ch.catcher, dc) : 0;
+      if(HJW.s > ch.catchS + 2*T2){ hjwCrash(scene, ow, 'ground', { a: 1 }); return true; }
+    }
+  }
+  /* stood still with no tap a long while: packed up */
+  if(HJW.stage === 'live' && HJW.speed < 0.01 && now - Math.max(HJW.goT, HJW.lastTapNow || 0) > P.idleMs){
+    hjwQuit(scene); csSay("Hydrant Jump packed up. Jump " + HJW.level + " is waiting at the fire station."); return true;
+  }
+  if(HJW.lastTap && HJW.lastTap !== HJW._seenTap){ HJW._seenTap = HJW.lastTap; HJW.lastTapNow = now; }
+  ow.vel = HJW.speed;
+  hjwPose(scene, ow, HJW.z || 0, dt);
+  hjwMeter(HJW.stage === 'live' || HJW.stage === 'cleared');
+  return true;
+}
+/* his place, height and pitch from the course; the fields the rest of the game reads (owStep's tail) */
+function hjwPose(scene, ow, z, dt){
+  const ch = HJW.ch, A = HJW.air;
+  ow.px = HJW.lat; ow.py = HJW.s; ow.yaw = HJW_PLAN.yaw + Math.atan2(HJW.latV || 0, Math.max(0.03, HJW.speed));
+  ow.jumpZ = z; ow.jump = null; ow._ramp = null;
+  const slope = Math.atan2(ch.kicker.lift, 2*TILE);
+  const on = Math.abs(HJW.s - ch.kickerS) < TILE && z > 0 ? slope : Math.abs(HJW.s - ch.catchS) < TILE && z > 0 ? -slope : 0;
+  const tgt = A ? Math.atan2(A.vz/HJ_VS, Math.max(HJW.speed, 1e-4))*0.6 : on;
+  ow.jumpPitch = (ow.jumpPitch || 0) + (Math.max(-0.5, Math.min(0.5, tgt)) - (ow.jumpPitch || 0))*Math.min(1, (dt || 0)*0.012);
+  scene.botX = ow.px; scene.botY = ow.py;
+  scene.speed = Math.abs(ow.vel); scene.throttle = 0;
+  scene.wheelPhase = (scene.wheelPhase || 0) - ow.vel*(dt || 0)*0.28;
+  if(typeof owRailSync === "function") owRailSync(scene);
+}
+/* the original's touchdown: absorbed best in the catch ramp's middle; clean = every hydrant cleared, on the ramp, soft enough */
+function hjwTouchdown(scene, ow, A, gz){
+  const ch = HJW.ch, dL = HJW.s - ch.catchS, onRamp = Math.abs(dL) < TILE && Math.abs(HJW.lat - HJW_PLAN.cx) < TILE;
+  const centre = 1 - Math.min(1, Math.abs(dL)/TILE), absorb = HJ_CH.absMin + HJ_CH.absGrad*(1 - centre), impact = Math.abs(A.vz);
+  const clean = HJW.passed >= ch.hydS.length && onRamp && !A.clipped && impact*HJ_JUMP.slam*absorb < 0.6;
+  HJW.air = null;
+  ow.drop = { t: 0, v01: Math.min(1, impact*4), sq: 1 };
+  if(clean){ if(typeof sfxThump === "function") sfxThump(0.3); hjwCleared(scene, scene.time.now); return; }
+  const why = A.clipped ? 'burst' : dL >= TILE ? 'over' : onRamp ? 'rough' : 'short';
+  hjwCrash(scene, ow, why, why === 'over' ? { b: Math.random() < 0.5 ? 1 : -1 } : { a: 1 });
+}
+/* over he goes: the card comes from owDispatchTipFail's hook (hjwOwnsTip -> hjwEnd) */
+function hjwCrash(scene, ow, why, u){
+  HJW.why = why; HJW.air = null; HJW.speed = 0;
+  ow.px = HJW.lat; ow.py = HJW.s; ow.jumpZ = 0; ow.jump = null; ow.vel = 0; ow.jumpPitch = 0;
+  scene.botX = ow.px; scene.botY = ow.py;
   if(typeof scene.damage === "number") scene.damage = Math.min(95, scene.damage + 20);
-  if(typeof sfxThump === "function") sfxThump(0.8);
-  csSay("You burst a hydrant!");
+  hjwMeter(false);
+  owTip(scene, (u && u.b) || 1, u);
+  if(HJW.stage !== 'done') hjwEnd(scene, why);                    // (a tip the fleet will not take still ends the attempt)
 }
 function hjwCleared(scene, now){
-  const n = HJW.level, N = HJW_PLAN.q.length;
-  HJW.stage = 'cleared'; HJW.clearT = now;
+  const n = HJW.level, N = HJ_CH.maxLevel;
+  HJW.stage = 'cleared'; HJW.clearT = now; HJW.speed = HJW.flightSpeed;
   tpProfile.hjBest = Math.max(tpProfile.hjBest || 0, n);
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
   if(n >= N){ hjwWin(scene); return; }
@@ -249408,27 +249496,26 @@ function hjwWin(scene){
   const owned = tpProfile.owned.has("fire-chief");
   tpCompleteMission("jump-hydrant"); hjwSave();
   if(tpProfile.equipped !== "fire-chief" && typeof tpApplySkin === "function"){ tpSkinPreview = true; tpApplySkin("fire-chief"); }
-  HJW.stage = 'done'; csCountEl(false); hjwTimerTick();
+  HJW.stage = 'done'; csCountEl(false); hjwTimerTick(); hjwMeter(false);
   hjwCard(scene, true, "\u{1F692} ALL TEN CLEARED", owned ? "Fire Chief. Put it on in your garage, under Skins." : "Fire Chief unlocked: claim it in your Trophy Case.");
 }
 function hjwEnd(scene, why){
   if(HJW.stage === 'done' || HJW.stage === 'idle') return;
-  HJW.fail = why; HJW.stage = 'done';
-  csCountEl(false); hjwTimerTick();
-  const L = { burst: ["You burst a hydrant.", "Come off the lip faster and square on."],
-              round: ["Over them, not round them.", "Line up on the ramp and take the hydrants in the air."],
-              tipped: ["Down you go.", "Land it on your wheels."] }[why] || ["Missed it.", ""];
-  setTimeout(() => { if(HJW.stage === 'done' && HJW.fail === why) hjwCard(scn(), false, L[0], L[1]); }, why === 'round' ? 300 : 900);
+  why = HJW.why || why; HJW.fail = why; HJW.stage = 'done';
+  csCountEl(false); hjwTimerTick(); hjwMeter(false);
+  const L = { burst: "You burst a hydrant.", round: "Over them, not round them.", ground: "Never left the ground.",
+              over: "Overshot the ramp.", short: "Came up short.", rough: "Rough landing.", tipped: "Down you go." }[why] || "Missed it.";
+  setTimeout(() => { if(HJW.stage === 'done' && HJW.fail === why) hjwCard(scn(), false, L, ""); }, why === 'round' ? 300 : 1200);
 }
 function hjwCard(scene, won, msg, sub){
   document.getElementById('hjwCard')?.remove();
-  const n = HJW.level, N = HJW_PLAN.q.length, best = tpProfile.hjBest || 0;
+  const n = HJW.level, N = HJ_CH.maxLevel, best = tpProfile.hjBest || 0;
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'hjwCard';
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? '#7fe08a' : '#fff'}">${msg}</h2>
-     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px)">${sub}</p>
+     ${sub ? `<p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px)">${sub}</p>` : ''}
      ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
        <button id="hjwAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
      </div>`}
@@ -249451,27 +249538,73 @@ function hjwRetry(scene){
 /* packed up: the course comes down and he is in free play where he stands (on his wheels, if he went over) */
 function hjwQuit(scene){
   if(typeof csSkinBack === "function") csSkinBack();
-  HJW.stage = 'idle'; HJW.ramp = null; HJW.row = null; HJW.burst = null; HJW.thrown = false; HJW.goT = 0;
-  csCountEl(false); hjwTimerTick(); hjChrome(false);
+  HJW.stage = 'idle'; HJW.ch = null; HJW.air = null; HJW.goT = 0; HJW.why = '';
+  csCountEl(false); hjwTimerTick(); hjChrome(false); hjwMeter(false);
   document.getElementById('hjwCard')?.remove(); document.body.classList.remove('slFailUp');
-  if(scene && scene.ow){ const ow = scene.ow; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
-    if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw); }
+  if(scene){ if(scene.owCorridor && scene.owCorridor.ox === HJW_PLAN.closed.x0 && scene.owCorridor.dvy === 1) scene.owCorridor = null;
+    if(scene.ow){ const ow = scene.ow; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.jumpPitch = 0;
+      if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw); } }
 }
-/* drawn while the run is up: the cones across the street, the start line's two cones, the hydrants (cached where they stand; a burst
-   one's iron cached, its jet live), and the salutes while they play. The ramp is the jump kit's (queuePlacedObjects). */
+/* every frame, after owStep: the lineup, the count, the next jump after a clean one */
+function hjwTick(scene, ow){
+  if(!hjwShown() || !ow || !ow.on) return;
+  const now = scene.time.now, P = HJW_PLAN, cnt = document.getElementById("csCount");
+  if(HJW.stage === 'lineup'){ hjwLineupTick(scene, ow); return; }
+  if(HJW.stage === 'count'){
+    const left = P.countMs - (now - HJW.countT0);
+    if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ HJW.stage = 'live'; HJW.goT = now; HJW.lastTapNow = now; if(typeof sfxThump === "function") sfxThump(0.35);
+      if(cnt){ cnt.textContent = "TAP!"; cnt.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== HJW.lastN){ HJW.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    return;
+  }
+  if(cnt && HJW.goT && now - HJW.goT > 700) csCountEl(false);
+  if(HJW.stage === 'cleared' && now - HJW.clearT > P.nextMs){ hjwSetLevel(HJW.level + 1); hjwPutOnLine(scene); csCountEl(true); hjwTimerTick(); }
+}
+/* drawn while the run is up: the kicker and the catch ramp (cached), the hydrants (cached; a burst one's iron cached, its jet live), the
+   start line's cones, and the salutes while they play */
 function hjwQueue(scene, vq){
-  if(!hjwShown() || !HJW.row) return;
-  const P = HJW_PLAN, now = scene.time.now, cone = { cone: CONE };
+  if(!hjwShown() || !HJW.ch) return;
+  const P = HJW_PLAN, ch = HJW.ch, now = scene.time.now, cone = { cone: CONE };
   const coneAt = (key, x, y) => { if(scene.visProp("cone", x, y, 0)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, key, x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, 0, null, null, cone)) }); };
-  P.cones.forEach((cy, j) => { for(let x = P.closed.x0 + 50, i = 0; x < P.closed.x1 - 20; x += 66, i++) coneAt("hjw|bar|" + j + "|" + i, x, cy); });
-  for(const h of HJW.row.row){
+  coneAt("hjw|line|0", P.cx - 70, P.startY - 20); coneAt("hjw|line|1", P.cx + 70, P.startY - 20);
+  for(const w of [ch.kicker, ch.catcher]){
+    const x = P.cx, y = w.s;
+    if(!scene.visProp("hydrant", x, y, 0)) continue;
+    vq.push({ depth: x + y - 2*TILE - 1, fn: g => scene.bcDraw(g, "hjw|wedge|" + (w.dir > 0 ? "k" : "c" + ch.n), x, y, gg => hjwDrawWedge(scene, gg, x, y, w)) });
+  }
+  for(const h of ch.hyd){
     if(!scene.visProp("hydrant", h.x, h.y, 0)) continue;
-    const key = "hjw|hyd|" + HJW.row.n + "|" + h.k + (h.burst ? "|b" : "");
+    const key = "hjw|hyd|" + ch.n + "|" + h.k + (h.burst ? "|b" : "");
     vq.push({ depth: h.x + h.y, fn: g => scene.bcDraw(g, key, h.x, h.y, gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", h.x, h.y, 0, 0, 0, null, null, h.burst ? { burst: true } : null)) });
     if(h.burst) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawGeyser(scene, g, h, t) });
     const age = now - h.sprayT;
     if(age >= 0 && age < P.sprayMs) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawSalute(scene, g, h, age/P.sprayMs, t) });
   }
+}
+/* THE ORIGINAL'S WEDGES (hjDrawWedge), on the pavement: a slab heaved along the run, flush at one end and lifted at the other -- the
+   kicker by a palm root, rising toward the lip; the catch ramp falling away from it. a runs down the pavement (+y), c across it (+x).
+   Only the faces the eye sees: the top, the east side, and the raised end where it faces south (the kicker's lip) */
+function hjwDrawWedge(scene, g, x0, y0, w){
+  const d = w.dir, L = w.lift, aUp = d*TILE, aFl = -d*TILE, Z = a => hjwWedgeTop(w, a);
+  const W = (a, c, z) => scene.W(x0 + c, y0 + a, z);
+  const rng = mulberry32(Math.round(y0)*7919);
+  scene.quadOn(g, [ W(aUp - d*10, -TILE, 0), W(aUp - d*10, TILE, 0), W(aUp + d*4, TILE + 4, 0), W(aUp + d*4, -TILE - 4, 0) ], HJ_SLABC.gap, 0.55);
+  scene.quadOn(g, [ W(aFl, TILE, 0), W(aUp, TILE, Z(aUp)), W(aUp, TILE, 0) ], HJ_SLABC.topDk, 0.9);   // (the east side)
+  if(d > 0){
+    const endWall = [ W(aUp, -TILE, Z(aUp)), W(aUp, TILE, Z(aUp)), W(aUp, TILE, 0), W(aUp, -TILE, 0) ];
+    scene.quadOn(g, endWall, HJ_SLABC.topDk); scene.edgeOn(g, endWall, HJ_SLABC.gap, 1.2);
+  }
+  if(w.root){
+    for(let i = 0; i < 6; i++){
+      const t0 = i/6, t1 = (i + 1)/6, c0 = -TILE + 2*TILE*t0, c1 = -TILE + 2*TILE*t1;
+      const bump = 2.2 + Math.sin(t0*Math.PI)*2.2 + (rng() - 0.5)*1.2;
+      const pts = [ W(aUp + d*2, c0, 0), W(aUp + d*2, c1, 0), W(aUp + d*7, c1, bump), W(aUp + d*7, c0, bump) ];
+      scene.quadOn(g, pts, i % 2 ? HJ_SLABC.rootA : HJ_SLABC.rootB); scene.edgeOn(g, pts, HJ_SLABC.rootB, 1);
+    }
+  }
+  const top = [ W(aFl, -TILE, Z(aFl)), W(aFl, TILE, Z(aFl)), W(aUp, TILE, Z(aUp)), W(aUp, -TILE, Z(aUp)) ];
+  scene.quadOn(g, top, HJ_SLABC.top); scene.edgeOn(g, top, HJ_SLABC.topDk, 1.5);
 }
 /* A BURST HYDRANT'S GEYSER: its outlet sheared, the water goes straight up out of it in a column and comes down all round -- live while
    it runs (the card's moment) */
@@ -252275,6 +252408,7 @@ function hjUpdateMeter(s){
      isn't a reliable stand-in for "which control"). btnL/btnC/btnR are
      3 independent 20ms-cooldown channels, same shape as the 3 keys. */
   const mkTap = key => e => { e.preventDefault(); const s = hjScn();
+                     if(typeof hjwOn === "function" && hjwOn()){ hjwTap(performance.now(), key); return; }   // (the run by the fire station: HJW)
                      if(s && s.mode === "challenge") s.hjTap(performance.now(), key); };
   btn.addEventListener("pointerdown", mkTap("btnC"));
   if(btnL) btnL.addEventListener("pointerdown", mkTap("btnL"));
@@ -252285,6 +252419,7 @@ function hjUpdateMeter(s){
   const KEYS = ["KeyA","KeyS","KeyD"];
   window.addEventListener("keydown", e => {
     if(!KEYS.includes(e.code) || e.repeat) return;
+    if(typeof hjwOn === "function" && hjwOn()){ e.preventDefault(); hjwTap(performance.now(), e.code); return; }
     const s = hjScn(); if(!s || s.mode !== "challenge") return;
     e.preventDefault(); s.hjTap(performance.now(), e.code);
   });
@@ -263004,8 +263139,8 @@ const TP_SIDE_MISSIONS = [
      single source: tpSyncOrderCard reads m.name, so the ROUTING card
      changes with it and cannot drift. */
   { id:"jump-hydrant", name:"Hydrant Jump",
-    desc:"Ten jumps in the street outside The Flats Fire Station: hit the crew's ramp square and fast, clear the row of hydrants, land it. One more hydrant every jump.",
-    card:"ten jumps outside the fire station, one more hydrant each time",
+    desc:"Ten jumps on the pavement outside The Flats Fire Station: tap to charge, stop inside the green band, clear the hydrants and land on the catch ramp. One more hydrant every jump.",
+    card:"tap to charge: ten jumps outside the fire station",
     par:"Ten jumps · clear all ten for the Fire Chief",
     status:"playable", trophyId:"hydrant-hop", icon:"hydrant", place:"The Flats Fire Station, The Flats",
     note:"The rug is in front of The Flats Fire Station's bays. Stop on it to start." },
