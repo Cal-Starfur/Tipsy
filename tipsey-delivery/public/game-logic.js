@@ -67754,7 +67754,8 @@ const LIB = (function(){
     const p0 = P(a, b, z), pa = P(a + 1, b, z), pb = P(a, b + 1, z);
     const mir = (pa.x - p0.x)*(pb.y - p0.y) - (pa.y - p0.y)*(pb.x - p0.x) < 0;
     const sy = mir ? -1 : 1;
-    GAME_CAR(ctx.__state.g, (x, y, h) => P(a + x/SC, b + sy*y/SC, z + h/zs), kind || 'car', mir ? (4 - fdir) % 4 : fdir, seed, data);
+    if(data && data.liftW != null) data = Object.assign({}, data, { lift: data.liftW*zs });   // (a forklift's forks raised liftW in the entry's own units)
+    GAME_CAR(ctx.__state.g, (x, y, h) => P(a + x/SC, b + sy*y/SC, z + h/zs), kind || 'car', mir ? (4 - fdir + 4) % 4 : fdir, seed, data);
   }
   /* THE GAME'S OWN PEOPLE, SEATED (Sir, 2026-11-23, Low Tide Juice Bar's patio: "the seating should have customers enjoying a juice they got
      from inside"): the scene hands the kit its person drawer once (LIB.setPersonArt), as it does its car; gamePerson sits one at lab (a, b),
@@ -75362,6 +75363,74 @@ function houseCanopy(fn){
       }
     };
   }
+  /* SALTWATER BREWING'S FORKLIFT AT WORK (Sir, 2026-12-11: "does it do actual work?" -- "yes"): the game's forklift ferries pallets of
+     two casks between the dock and the dray's deck, three pallets on four places (the dock's two, the deck's two), so each trip ends
+     where the next does not start: casks out to the dray, empties back. It works a lane down the yard (a 1170), clear of the dock,
+     the stock casks and the dray, turning in place at each place's row with its forks raised over the dock's or the deck's top, then
+     driving in. Its forks rise with the carriage (gameCar's liftW). Live: the machine, the pallet it carries, and the four places'
+     pallets, each sorted at its own place (a pallet over the dray's deck at the dray's own key, just after it); the rest of the yard
+     stays in the cache */
+  const SWB_STOCK = [[1340, -560], [1372, -560], [1356, -596], [1340, -700], [1372, -700]];   // (the stock casks, east of its lane)
+  const SWB_FORK = (() => {
+    const LA = 1170, HL = -Math.PI/2, TRAVEL = 14, FWD = 110, REV = 80, TURN = 1.8, LIFT = 14;
+    const SP = { D1: { a: 1095, b: -280, h: Math.PI, surf: 34 }, D2: { a: 1095, b: -560, h: Math.PI, surf: 34 },
+                 F: { a: 1180, b: -1040, h: 0, surf: 44 }, R: { a: 1180, b: -1110, h: 0, surf: 44 } };
+    for(const k in SP){ const s = SP[k]; s.pa = s.a + 98*Math.cos(s.h); s.pb = s.b + 98*Math.sin(s.h); s.dray = s.surf === 44; }
+    /* the cycle, built once: segments of the machine's state (a, b, h, L: forks' lift) eased from one to the next, and when a pallet is
+       taken up or set down */
+    const segs = [], evs = []; let t = 0, st = { a: LA, b: -280, h: HL, L: TRAVEL };
+    const go = (to, dur) => { const n = Object.assign({}, st, to); segs.push({ t0: t, t1: t + dur, s0: st, s1: n }); t += dur; st = n; };
+    const lift = L => { if(Math.abs(L - st.L) > 0.01) go({ L }, Math.abs(L - st.L)/LIFT + 0.25); };
+    const turn = h => { let d = h - st.h; d = Math.atan2(Math.sin(d), Math.cos(d)); if(Math.abs(d) > 0.01) go({ h: st.h + d }, Math.abs(d)/(Math.PI/2)*TURN + 0.2); };
+    const move = (a, b, rev) => { const D = Math.hypot(a - st.a, b - st.b); if(D > 0.5) go({ a, b }, D/(rev ? REV : FWD) + 0.4); };
+    const lane = b => { if(Math.abs(b - st.b) > 0.5) move(LA, b, b > st.b); };
+    const visit = (k, take) => { const s = SP[k];
+      lane(s.b); lift(take ? s.surf - 4 : s.surf); turn(s.h); move(s.a, s.b);
+      if(take) evs.push({ t, k, take: true }); lift(take ? s.surf : s.surf - 4); if(!take) evs.push({ t, k, take: false });
+      go({}, 0.5); move(LA, s.b, true); turn(HL); lift(take ? TRAVEL : TRAVEL - 4); };
+    const OCC0 = { D1: true, D2: true, F: false, R: true };
+    for(const [from, to] of [['D1', 'F'], ['R', 'D1'], ['D2', 'R'], ['F', 'D2']]){ visit(from, true); visit(to, false); }
+    lane(-280); go({}, 1.5);
+    const T = t, ease = u => u*u*(3 - 2*u);
+    let memoT = -1, memo = null;
+    const at = now => {
+      const tt = ((now/1000) % T + T) % T; if(memo && Math.abs(tt - memoT) < 1e-6) return memo;
+      let lo = 0, hi = segs.length - 1; while(lo < hi){ const m = (lo + hi) >> 1; if(segs[m].t1 < tt) lo = m + 1; else hi = m; }
+      const g = segs[lo], u = g.t1 > g.t0 ? ease(Math.min(1, Math.max(0, (tt - g.t0)/(g.t1 - g.t0)))) : 1, A = g.s0, B = g.s1;
+      const p = { a: A.a + (B.a - A.a)*u, b: A.b + (B.b - A.b)*u, h: A.h + (B.h - A.h)*u, L: A.L + (B.L - A.L)*u };
+      const occ = Object.assign({}, OCC0); let held = false;
+      for(const e of evs){ if(e.t > tt) break; occ[e.k] = !e.take; held = e.take; }
+      p.occ = occ; p.held = held; p.pa = p.a + 98*Math.cos(p.h); p.pb = p.b + 98*Math.sin(p.h);
+      memoT = tt; memo = p; return p; };
+    const now = () => performance.now();
+    /* a pallet and its two casks, turned to heading h about (pa, pb), its foot at z: its sides back to front, its top, then the casks
+       (the pallet's sides found by which way they face on screen, so it is right in a mirrored frame as well) */
+    const pallet = (pa, pb, h, z) => {
+      const c = Math.cos(h), s = Math.sin(h), cn = [[-34, -32], [34, -32], [34, 32], [-34, 32]].map(([x, y]) => [pa + x*c - y*s, pb + x*s + y*c]);
+      const pr = q => P(q[0], q[1], z), ar = pts => { let A = 0; for(let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[(i + 1) % pts.length]; A += p.x*q.y - q.x*p.y; } return A; };
+      const top = cn.map(q => P(q[0], q[1], z + 6)), sg = Math.sign(ar(top));
+      for(let i = 0; i < 4; i++){ const q0 = cn[i], q1 = cn[(i + 1) % 4], f = [P(q0[0], q0[1], z), P(q1[0], q1[1], z), P(q1[0], q1[1], z + 6), P(q0[0], q0[1], z + 6)];
+        if(Math.sign(ar(f)) === sg) poly(f, i % 2 ? '#75593a' : '#8a6a44'); }
+      poly(top, '#a07a4e');
+      const cs = [-16, 16].map(y => [pa - y*s, pb + y*c]).sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+      for(const [ca, cb] of cs){ cyl(ca, cb, z + 6, z + 40, 11, '#8a5a34');
+        for(const hz of [z + 13, z + 23, z + 33]) plateHoop(ca, cb, hz, 12, '#5c4632', 2);
+        plateCircle(ca, cb, z + 40, 11, '#a06a3e', '#75492a', 1.6); } };
+    const overDray = (a, b) => a > 1236 && a < 1344 && b > -1160 && b < -870;
+    const DRAY = [1290, -1014];
+    const live = [
+      /* the machine, at its own middle */
+      { get a(){ return at(now()).a; }, get b(){ return at(now()).b; }, z: 60, r: 220, d: 0.5, draw: tm => { const p = at(tm), f = ((p.h/(Math.PI/2)) % 4 + 4) % 4;
+          gameCar(p.a, p.b, 0, f, 3, 'forklift', { liftW: p.L }); } },
+      /* the pallet on its forks: at its own middle (before the machine when the forks face away, after it when they face the eye), or
+         at the dray's key once it is over the deck */
+      { get a(){ const p = at(now()); return overDray(p.pa, p.pb) ? DRAY[0] : p.pa; }, get b(){ const p = at(now()); return overDray(p.pa, p.pb) ? DRAY[1] : p.pb; },
+        z: 40, r: 80, d: 0.6, draw: tm => { const p = at(tm); if(p.held) pallet(p.pa, p.pb, p.h, 4 + p.L); } },
+    ];
+    for(const k in SP){ const s = SP[k];
+      live.push({ a: s.dray ? DRAY[0] : s.pa, b: s.dray ? DRAY[1] : s.pb, z: 40, r: 80, d: 0.55, draw: tm => { if(at(tm).occ[k]) pallet(s.pa, s.pb, s.h, s.surf); } }); }
+    return { live, at, T };
+  })();
   const SHOPS = [
   {
   name:'Undertaker', xh: 250, tall:true, block:true, place:'park',
@@ -166939,17 +167008,16 @@ function houseCanopy(fn){
       { poly: R(300+OA, 430+OA, -900, -800), h: 104 },                              // crates behind
       { poly: R(408, 582, -1226, -1168), h: 68 },                                   // cask ranks
       { poly: R(1240, 1340, -1154, -874), h: 118 },                                 // the dray: the game's flatbed (280 x 100)
-      { poly: R(1032, 1286, -430, -330), h: 165 },                                  // the forklift at the dock, a pallet of casks on its forks
     ];
     for(const [ca, cb] of [[120,-1440],[300,-1460],[120,-1260],[720,-1440],[900,-1420]]) solids.push({ poly: R(ca, ca+120, cb-90, cb), h: 104 });
-    for(const [ca, cb] of [[540+OA,-780],[572+OA,-780],[556+OA,-816],[900+OA,-700],[932+OA,-700],[840+OA,-420],[872+OA,-420],[856+OA,-456]])
-      solids.push({ c: [ca, cb], r: 12, h: 34 });
+    for(const [ca, cb] of [[540+OA,-780],[572+OA,-780],[556+OA,-816], ...SWB_STOCK]) solids.push({ c: [ca, cb], r: 12, h: 34 });
     for(let r=0;r<4;r++) for(const ta of [110, 240]) solids.push({ poly: R(ta-48, ta+48, -120 - r*130 - 44, -120 - r*130 + 44), h: 46, prop: true });
     for(const pb of [-70, -640]) solids.push({ poly: R(60, 290, pb-18, pb+18), h: 50, prop: true });
     /* (the tap room's door open across its 120 and 36 deep into the wall, so he drives up to the glass where the room takes him: SALT_IN) */
     const DA0 = 664.6, DA1 = 784.6, DN = FB - 36;
     return { foot: [[BA0, BB], [BA1, BB], [BA1, FB], [DA1, FB], [DA1, DN], [DA0, DN], [DA0, FB], [BA0, FB]], h: 420, solids };
   })(),
+  live: SWB_FORK.live,   // (the forklift at work: SWB_FORK)
   drive: [
     { side:'front', from: 1169.6, to: 1297.6, col:'#9a917f', arrows:'in' },   // the cart gate, by the dock
     { side:'front', from: 330, to: 450, col:'#9a917f', arrows:'out' },          // and out round the circuit
@@ -167302,24 +167370,15 @@ function houseCanopy(fn){
     } });
 
     /* ---- the stock on the NEAR run, and then the near wall ---- */
-    for(const [ca, cb] of [[900+OA,-700],[932+OA,-700],[840+OA,-420],[872+OA,-420],[856+OA,-456]])
-      items.push({ a: ca, b: cb, draw: () => cask(ca, cb, 0) });
+    for(const [ca, cb] of SWB_STOCK) items.push({ a: ca, b: cb, draw: () => cask(ca, cb, 0) });   // (east of the forklift's lane, SWB_FORK)
     /* the dray, parked up on the near arm behind the dock (Sir, 2026-10-10:
        "the same colors and style of the original but with more symbalance to
        our geometrys"): the game's flatbed (drawWorkTruck 'flatbed', 280 x
        100) -- the van's cab in slate on a wooden deck -- cab to +b, its
        middle at (1290, -1014); four casks on its deck, which runs 138 behind
        the middle to 8 before it, its top at world 66 (lab 44) */
-    /* THE FORKLIFT AT THE DOCK (2026-10-12): the game's forklift (drawPlant),
-       its forks toward the deck, a pallet of two casks on them -- the yard
-       stays open round it for the dray's way to the gate */
-    items.push({ a: 1170, b: -380, draw: () => {
-      gameCar(1170, -380, 0, 2, 3, 'forklift', { load: () => {        // (the pallet and casks drawn with its forks: past the mast from the cab, so under the mast, never over the cab)
-        box(1038, 1106, -412, -348, 8, 14, '#a07a4e', '#8a6a44', '#75593a');
-        for(const cb of [-396, -364]) cask(1072, cb, 14); } }); } });
-    items.push({ a: 1290, b: -1014, draw: () => { const da = 1290, db = -1014;
-      gameCar(da, db, 0, 1, 0, 'flatbed');
-      for(const [ca, cb] of [[da-22,db-110],[da+22,db-110],[da-22,db-50],[da+22,db-50]]) cask(ca, cb, 44); } });
+    /* (THE FORKLIFT AT WORK, and the pallets it moves between the dock and the dray's deck, are the entry's live parts: SWB_FORK) */
+    items.push({ a: 1290, b: -1014, draw: () => gameCar(1290, -1014, 0, 1, 0, 'flatbed') });
     /* ---- the street wall, and the circuit has a gate at EACH end ----
        The left return of the yard was closed with a plain wall run and
        it read as a wall that stopped: the whole left arm of the circuit
@@ -228324,13 +228383,14 @@ class WorldScene extends Phaser.Scene {
       parts.push({ d: V.depth(70, 0, 60), draw: () => {
         /* (what it carries -- a pallet and its load, the caller's own drawing -- on the forks' blades, before the mast, carriage and the forks'
            shanks that stand between it and the cab, and in the machine's own order, so the cab is never under it) */
-        const load = () => { for(const sb of [-1, 1]) box(62, 134, sb*16 - 4, sb*16 + 4, 4, 8, TRIM); if(data && data.load) data.load(); };
+        const lf = (data && data.lift) || 0;                                                                            // (data.lift: how far the carriage and forks are raised)
+        const load = () => { for(const sb of [-1, 1]) box(62, 134, sb*16 - 4, sb*16 + 4, 4 + lf, 8 + lf, TRIM); if(data && data.load) data.load(); };
         const away = V.depth(134, 0, 0) < V.depth(48, 0, 0);
         if(away) load();                                                                                                // (forks away from the eye: behind the mast)
         for(const sb of [-1, 1]) box(48, 56, sb*22 - 4, sb*22 + 4, 6, 196, 0x4a5058);                                   // the mast
         box(48, 56, -26, 26, 188, 196, 0x4a5058);
-        box(56, 62, -30, 30, 10, 60, DARK);                                                                             // the carriage
-        for(const sb of [-1, 1]) box(58, 64, sb*16 - 4, sb*16 + 4, 6, 50, TRIM);
+        box(56, 62, -30, 30, 10 + lf, 60 + lf, DARK);                                                                   // the carriage
+        for(const sb of [-1, 1]) box(58, 64, sb*16 - 4, sb*16 + 4, 6 + lf, 50 + lf, TRIM);
         if(!away) load();
       }});
     } else if(kind === "roadroller"){
