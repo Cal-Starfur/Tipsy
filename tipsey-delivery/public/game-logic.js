@@ -607,6 +607,7 @@ function hoodLockAllows(x, y){
   if(x > CPL_ANNEX.x0 && x < CPL_ANNEX.x1 && y < CPL_ANNEX.y1) return true;
   if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
   if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;   // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
+  if(typeof ftSeaOpen === "function" && ftSeaOpen(x, y)) return true;   // FEEDING TIME's run down the coast to Sunset Pier, while it is under way (ftSeaOpen)
   if(x < CPL_ANNEX.run && typeof CPL !== "undefined" && CPL.stage !== 'idle' && FLEET_LOAN === 'dronelift') return true;   // (LETTERS ON THE HILL's flight up from the hangar)
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
   const pk = typeof pocketAt === "function" ? pocketAt(x, y) : null;
@@ -4299,7 +4300,7 @@ const FLEET_MISSIONS = {
   "air-mail":        { name: "Air mail to Mirador",      place: "Mirador Heights" },
   "fire-watch":      { name: "Fire Watch",               place: "the Sierra Palma lookout" },
   "lookout-supply":  { name: "Three lookout supply runs", place: "the Sierra Palma lookout" },
-  "feeding-time":    { name: "Feeding Time",             place: "Sunset Pier" },
+  "feeding-time":    { name: "Feeding Time",             place: "Sunset Pier", built: true },
   "harbour-survey":  { name: "Harbour survey",           place: "Pelican Harbor", built: true }
 };
 const _RIG_W = 104;   // a rig's body width (fleetBody's hw 52)
@@ -186453,6 +186454,278 @@ MISSIONS['harbour-survey'] = { name: 'Harbour Survey', giver: 'the harbour maste
             : ({ ask: 'Hear the harbour master out', home: "The survey boat's mooring", thanks: 'The harbour master' })[HS.stage] || "The harbour master, at the quay's head",
   start: () => ({ x: HS_RUN.quay.x, y: HS_RUN.quay.y, name: 'Pelican Harbor' }) };
 /* ---- (Harbour Survey ends) ---- */
+/* ==================== FEEDING TIME (story, chapter 4: Big Days; window 'day') ====================
+   Feeding time at Sunset Pier, and the aquarium's own boat is laid up: the seals' fish waits on the Flats' beach with Theo, the
+   aquarium's keeper. The pier is past the Flats (hood 4, the University's: held this season), so the story starts on the Flats'
+   sand and only the run itself goes down the coast -- the sea off the beach opened to the lent taxi while it is under way (ftSeaOpen,
+   read by hoodLockAllows), as the Boardwalk Dash's course is while it runs. The harbour's water taxi (FLEET 'boat:watertaxi', LENT for
+   the run: FLEET_LOAN -- it stays a later season's, SEASON_ONE_FLEET) waits off the beach. Its beats:
+     idle    the start bay on the sand; Theo at the water's edge with the cooler, looking out to sea
+     ask     Theo over to him, face to face
+     load    the taxi his, off the beach: Theo walks down to the water and swings the cooler aboard (onto its foredeck)
+     out     down the coast to the pier's end (a GPS line over the water; the taxi up to three times its pace while far off)
+     hand    at the landing ring by the aquarium: Ana, the seals' keeper, at the pier's rail, takes the cooler up
+     back    back up the coast to the beach (the ring where the taxi waited)
+     thanks  Tipsey himself again on the sand; Theo over to him: the trophy and $40 (payId 'feeding'); the taxi motors off */
+const FT = { stage: 'idle', M: null, park: null, snooze: null, kT: 0, taxi: null, theo: null, ana: null, swing: null, aboard: false, good: null, goodT: 0, v0: null };
+const FT_RUN = { y: 22000, look: { theo: 0x7e0f, ana: 0x7e1a } };
+const AQUA_KEEPER_UNIFORM = { shirt: { c:0x2a9d9a, dk:0x1e7472 }, pants: { c:0x857559, dk:0x665a43 }, shoe: { c:0x2b2b2b, dk:0x1b1b1b }, shoeKind: 'boot' };   // the aquarium's teal polo, khakis, deck boots
+/* the places: on the Flats' west beach (the sea's edge at x -7500 there), and at the pier's far end (the grid's shore: pierY, the
+   aquarium's ring at pierX0) */
+function ftSpots(){
+  const s = scn(), sh = s && s.route && s.route.grid && s.route.grid.shore;
+  if(!sh) return null;
+  if(ftSpots.c && ftSpots.c.sh === sh) return ftSpots.c;
+  const Y = FT_RUN.y, py = sh.pierY;
+  /* the landing: off the pier's north rail short of the aquarium's deck, where no bench or lamp of the pier stands (pierFurnitureOf) */
+  const F = typeof pierFurnitureOf === "function" ? pierFurnitureOf(sh) : null, hl = RH_D.benchLen*RH_D.benchScale*0.5;
+  const free = x => !F || (F.benches.every(b => Math.abs(b.x - x) > hl + 140 || Math.abs(b.y - (py - 250)) > 220) && F.lamps.every(L => Math.hypot(L.x - x, L.y - (py - 250)) > 160));
+  let ax = sh.pierX0 + 1600;
+  for(const dx of [0, 150, -150, 300, -300, 450, 600, 750, 900]) if(free(sh.pierX0 + 1600 + dx)){ ax = sh.pierX0 + 1600 + dx; break; }
+  ftSpots.c = { sh,
+    bay: hospBay(-7000, Y),                                // the start, on the sand above the water's edge
+    theo: { x: -7260, y: Y - 260 },                        // Theo's place, by the water, looking out to sea
+    edge: { x: -7420, y: Y + 40 },                         // where he swings the cooler aboard from
+    launch: { x: -8000, y: Y, a: Math.PI/2 },              // the taxi off the beach, its bow down the coast
+    land: { x: ax, y: py - 760 },                          // the landing ring beside the pier, short of the aquarium's deck
+    ana: { x: ax, y: py - 250 },                           // Ana at the pier's north rail over it
+    door: { x: sh.pierX0 + 620, y: py - 40 } };            // the aquarium's east door, where she takes it in
+  return ftSpots.c;
+}
+/* THE SEA DOWN THE COAST, OPEN WHILE THE RUN IS ON (hoodLockAllows asks): west of the beach, from the Flats' shore to past the pier */
+function ftSeaOpen(x, y){
+  try {                                                    // (asked from the first frame: before this section's consts are set, it is shut)
+    if(FT.stage !== 'out' && FT.stage !== 'hand' && FT.stage !== 'back') return false;
+    const S = ftSpots();
+    return !!S && FLEET_LOAN === 'boat:watertaxi' && x < -6600 && x > S.sh.pierX0 - 1500 && y > FT_RUN.y - 3000 && y < S.sh.pierY + 1500;
+  } catch(e){ return false; }
+}
+function ftLooks(){
+  if(!ftLooks.c){
+    const U = AQUA_KEEPER_UNIFORM, dress = (b) => Object.assign({}, b, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null });
+    ftLooks.c = { theo: dress(streetLook(FT_RUN.look.theo, { adult: true, aid: 'none', type: 'man', sex: 'm' })),
+                  ana: dress(streetLook(FT_RUN.look.ana, { adult: true, aid: 'none', type: 'woman', sex: 'f' })) };
+  }
+  return ftLooks.c;
+}
+/* where Theo is: walking (to him, down to the water and back), else at his place glancing about; the cooler his till it is aboard */
+function ftTheoAt(now){
+  const S = ftSpots(); if(!S) return null;
+  const R = FT, W = R.theo, has = !storyDone('feeding-time') && !R.aboard && (R.stage === 'idle' || R.stage === 'ask' || R.stage === 'load') && !(R.swing && R.swing.from === 'theo') ? 'cooler' : null;
+  if(W){ const p = walkPathAt(W, now); if(p) return Object.assign(p, { has }); if(W.leave != null) R.theo = null; }
+  return { x: S.theo.x, y: S.theo.y, th: lhGlance(Math.PI - 0.2, now, 5), moving: false, has };
+}
+/* Ana: at the pier's rail while the run wants her; once she has the cooler she takes it in by the aquarium's door */
+function ftAnaAt(now){
+  const S = ftSpots(), R = FT; if(!S) return null;
+  if(R.ana){ const p = walkPathAt(R.ana, now); if(p && !p.there) return Object.assign(p, { has: 'cooler' }); return null; }
+  if(R.stage !== 'out' && R.stage !== 'hand') return null;
+  return { x: S.ana.x, y: S.ana.y, th: -Math.PI/2 + 0.25, moving: false, has: null };
+}
+function ftTheoSayAt(){ const s = scn(), p = s && ftTheoAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+function ftAnaSayAt(){ const s = scn(), p = s && ftAnaAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+CITY_PEOPLE.add({ name: 'Feeding Time', where: "the Flats' west beach (Theo); Sunset Pier's far end (Ana, while the run is on)", solid: false,
+  each(scene, t, fn){
+    const now = scene.time.now, K = ftLooks(), th = ftTheoAt(now), an = ftAnaAt(now);
+    if(th) fn(cpEntry(this, { x: th.x, y: th.y, th: th.th, moving: !!th.moving, kind: 'aquarium keeper', look: K.theo }));
+    if(an) fn(cpEntry(this, { x: an.x, y: an.y, th: an.th, moving: !!an.moving, kind: 'seal keeper', look: K.ana }));
+  } });
+function ftShown(scene){ return !storyDone('feeding-time') && !fleetCur() && !storiesHidden('feeding-time') && missionWindowOpen('feeding-time') && !scene._inside; }
+/* Theo over to him: a path (walkPathAt), turned to him at its end (meetWalk's spot and faces) */
+function ftMeet(scene, ow){
+  const now = scene.time.now, p = ftTheoAt(now);
+  const M = meetWalk(ow, { x: p.x, y: p.y }, now, meetSide(ow, p, scene), scene);
+  FT.theo = { pts: [{ x: p.x, y: p.y }, M.to], t0: now, faceTh: M.faceTh, th0: p.th, leave: null };
+  FT.M = Object.assign(M, { walkMs: walkPathMs(FT.theo) });
+}
+function ftLoan(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || !S || R.stage !== 'ask') return;
+  hospSayCard(null);
+  const now = scene.time.now, from = R.M ? R.M.to : S.theo;
+  R.M = null;
+  R.park = boatLoanStart(scene, 'boat:watertaxi', S.launch);
+  /* Theo down to the water's edge by the taxi with the cooler */
+  R.theo = { pts: [{ x: from.x, y: from.y }, S.edge], t0: now + 400, faceTh: Math.PI, th0: null, leave: null };
+  R.stage = 'load'; R.aboard = false; R.swing = null; R.taxi = null; R.ana = null; R.good = null;
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("The water taxi's yours for the run. Theo's bringing the fish.");
+}
+function ftDecline(){
+  const scene = scn(), R = FT; hospSayCard(null);
+  if(R.theo && scene) R.theo.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = ftSpots() && ftSpots().bay;
+}
+/* Ana takes it up: the cooler swung from the taxi's foredeck to her hands, then she walks it in */
+function ftHandUp(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || !S || R.stage !== 'hand') return;
+  hospSayCard(null);
+  const now = scene.time.now;
+  R.swing = { from: 'taxi', t0: now }; R.aboard = false;
+  R.ana = { pts: [{ x: S.ana.x, y: S.ana.y }, { x: S.ana.x - 200, y: S.ana.y + 120 }, S.door], t0: now + 1300, faceTh: Math.PI, th0: -Math.PI/2 + 0.25, leave: null };
+  R.stage = 'back';
+  boatNav(scene, 'feeding', S.launch, "Back up the coast to Theo");
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("Fish delivered. Back up the coast to Theo.");
+}
+function ftFinish(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || R.stage !== 'thanks') return;
+  hospSayCard(null);
+  if(R.theo) R.theo.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = S && S.bay;
+  missionComplete('feeding-time');
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  collectCard([], "Feeding Time: done! The seals are fed, and the aquarium paid you $40.");
+}
+/* THE LONG LEG FASTER (as the Lighthouse Run's drone, lhFlyBoost): the taxi up to three times its own top speed while far from where
+   it is sent, easing back to its own over the last 800..2300 */
+function ftBoost(ow, T){
+  const D = fleetPhys().D;
+  if(!D) return;
+  if(FT.v0 == null) FT.v0 = D.vMax;
+  const d = T ? Math.hypot(T.x - ow.px, T.y - ow.py) : 0;
+  D.vMax = FT.v0*Math.max(1, Math.min(3, 1 + (d - 800)/1500));
+}
+function ftBoostOff(){ if(FT.v0 != null){ const F = FLEET['boat:watertaxi'], D = F && F.phys && F.phys.D; if(D) D.vMax = FT.v0; FT.v0 = null; } }
+function ftTick(scene, ow){
+  const R = FT, now = scene.time.now, S = ftSpots();
+  if(!S || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const run = FLEET_LOAN === 'boat:watertaxi' && (R.stage === 'load' || R.stage === 'out' || R.stage === 'hand' || R.stage === 'back');
+  /* KEPT ON THIS WATER: a boat the sail controller finds on dry land (rammed hard into the pier) is put back at the harbour's launch, a
+     coast away; the taxi goes back to where it last was on the sea here instead */
+  if(run){
+    if(R.good && Math.hypot(ow.px - R.good.x, ow.py - R.good.y) > 2500){
+      const items = scene.items; owStandUpAt(scene, R.good.x, R.good.y, R.good.a); scene.items = items || [];
+      if(ow.sail){ ow.sail.vx = ow.sail.vy = ow.sail.r = 0; }
+    } else if(!R.goodT || now - R.goodT > 400){ R.good = { x: ow.px, y: ow.py, a: ow.yaw }; R.goodT = now; }
+    ftBoost(ow, R.stage === 'out' || R.stage === 'hand' ? S.land : R.stage === 'back' ? S.launch : null);
+  } else { R.good = null; ftBoostOff(); }
+  switch(R.stage){
+    case 'idle': {
+      if(storyDone('feeding-time') || fleetCur() || missionBusy('feeding-time') || storiesHidden('feeding-time') || scene._inside) return;
+      if(R.snooze || matHighlightState(scene, S.bay.mat, scene.mode) !== "armed") return;
+      if(!missionWindowOpen('feeding-time')){ missionWindowSay('feeding-time', scene); R.snooze = S.bay; return; }
+      ow.vel = 0; R.stage = 'ask'; ftMeet(scene, ow);
+      return;
+    }
+    case 'ask': case 'thanks': {
+      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) ftMeet(scene, ow); return; }
+      const M = R.M; if(!M) return;
+      meetTick(scene, ow, M);
+      if(!M.card && now - M.t0 > M.walkMs){
+        M.card = true;
+        if(R.stage === 'ask') hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "On my way!", ok: ftLoan, no: { btn: "Not now", ok: ftDecline },
+          say: "Feeding time, and our boat's laid up. Run the seals' fish down to the pier in the water taxi?" });
+        else hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "Anytime!", ok: ftFinish,
+          say: "Ana says they ate the lot. Thanks, Tipsey." });
+      }
+      return;
+    }
+    case 'load': {
+      /* Theo at the water's edge: the cooler swung across onto the taxi's stern, then away down the coast */
+      const p = R.theo && walkPathAt(R.theo, now);
+      if(!R.swing){ if(p && p.there && now - R.theo.t0 > walkPathMs(R.theo) + 300){ R.swing = { from: 'theo', t0: now }; if(typeof sfxThump === "function") sfxThump(0.15); } return; }
+      if(now - R.swing.t0 < 1300) return;
+      R.swing = null; R.aboard = true; R.stage = 'out';
+      if(R.theo) R.theo.leave = now;
+      boatNav(scene, 'feeding', S.land, "Sunset Pier: the aquarium's landing");
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      if(typeof tpToast === "function") tpToast("The fish is aboard. Down the coast to Sunset Pier.");
+      return;
+    }
+    case 'out': {
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.land.x - ow.px, S.land.y - ow.py) > 300) return;
+      R.stage = 'hand'; boatNavClear(scene, 'feeding');
+      hospSayCard({ who: "Ana, Sunset Pier Aquarium", at: ftAnaSayAt, btn: "Here you go!", ok: ftHandUp, say: "Just in time! Pass it up." });
+      return;
+    }
+    case 'back': {
+      if(R.swing && now - R.swing.t0 > 1300) R.swing = null;
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.launch.x - ow.px, S.launch.y - ow.py) > 300) return;
+      boatNavClear(scene, 'feeding'); ftBoostOff();
+      const b = boatLoanEnd(scene, R.park);
+      R.taxi = Object.assign(b, { t0: now + 1800, yaw0: b.yaw });
+      R.park = null; R.stage = 'thanks'; R.kT = now + 600; R.M = null; R.theo = null; R.good = null;
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      return;
+    }
+  }
+}
+/* THE COOLER (the fish on ice): a white box with a blue lid, its faces the eye sees (top, the sides facing +x+y), turned to yaw. In
+   world units about its middle at z (its foot) */
+function ftDrawCooler(scene, g, x, y, z, yaw){
+  const c = Math.cos(yaw), s = Math.sin(yaw), L = 26, Wd = 17, H = 24;
+  const P = (a, b, h) => scene.W(x + a*c - b*s, y + a*s + b*c, z + h);
+  const quad = (pts, col) => { g.fillStyle(col, 1); g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for(let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y); g.closePath(); g.fillPath(); };
+  const sides = [[[-L, -Wd], [L, -Wd], { x: s, y: -c }], [[L, -Wd], [L, Wd], { x: c, y: s }], [[L, Wd], [-L, Wd], { x: -s, y: c }], [[-L, Wd], [-L, -Wd], { x: -c, y: -s }]];
+  for(const [a, b, n] of sides){
+    if(n.x + n.y <= 0) continue;
+    const lit = n.x > n.y;
+    quad([P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], H - 6), P(a[0], a[1], H - 6)], lit ? 0xf4f6f8 : 0xd5dbe0);
+    quad([P(a[0], a[1], H - 6), P(b[0], b[1], H - 6), P(b[0], b[1], H), P(a[0], a[1], H)], lit ? 0x2f7fc8 : 0x2566a3);
+  }
+  quad([P(-L, -Wd, H), P(L, -Wd, H), P(L, Wd, H), P(-L, Wd, H)], 0x3a8fd8);
+  const h0 = P(-8, 0, H + 1), h1 = P(8, 0, H + 1);
+  g.lineStyle(3*scene.K, 0xe9edf0, 1); g.lineBetween(h0.x, h0.y, h1.x, h1.y);
+}
+/* where the cooler rides on the taxi: on its open foredeck, before the cabin (its roof runs almost to the stern) */
+function ftCoolerOnTaxi(x, y, yaw){ return { x: x + Math.cos(yaw)*300, y: y + Math.sin(yaw)*300, z: 40 }; }
+function ftQueue(scene, vq){
+  const R = FT, ow = scene.ow, S = ftSpots();
+  if(!S || !ow || !ow.on || !owTripMode(scene.mode)) return;
+  const now = scene.time.now, K = ftLooks();
+  if(R.stage === 'idle' && ftShown(scene)) boatBayQueue(scene, vq, S.bay, storyIcon('feeding-time', 'fish'));
+  boatParkQueue(scene, vq, 'ft', R.park);
+  /* Theo and Ana (the cooler in their hands while they hold it) */
+  const person = (p, L) => {
+    if(!p || !scene.visProp("people", p.x, p.y)) return;
+    const px = p.x, py = p.y, th = p.th, mv = !!p.moving, carry = p.has === 'cooler';
+    vq.push({ depth: px + py, fn: (g) => {
+      const thW = th - Math.PI/2, lift = carry ? 0.45 : 0;
+      const bag = carry ? () => { const hp = scene.handWorldPos(px, py, thW, L.build, lift); ftDrawCooler(scene, g, hp.x, hp.y, hp.z - 22, th); } : null;
+      scene.drawPersonHull(g, px, py, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, bag, L.uniform, false, null);
+    } });
+  };
+  person(ftTheoAt(now), K.theo); person(ftAnaAt(now), K.ana);
+  /* the rings he sails to */
+  const ring = (A, icon) => { if(!scene.visWorldPt(A.x, A.y, 300, 60)) return;
+    vq.push({ depth: A.x + A.y - 300, fn: (g, t) => boatRing(scene, g, A.x, A.y, 260, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: A.x + A.y + 1, fn: (g, t) => scene.drawBeacon(g, A.x, A.y, icon, t) }); };
+  if(R.stage === 'out') ring(S.land, 'fish');
+  if(R.stage === 'back') ring(S.launch, 'anchor');
+  /* the cooler: swung across on an arc (from Theo's hands to the taxi's foredeck, or from there up to Ana), or riding on the foredeck */
+  if(FLEET_LOAN === 'boat:watertaxi' && (R.swing || R.aboard)){
+    const on = ftCoolerOnTaxi(ow.px, ow.py, ow.yaw);
+    let q = on;
+    if(R.swing){
+      const u = Math.min(1, (now - R.swing.t0)/1300), e = u*u*(3 - 2*u), toTaxi = R.swing.from === 'theo';
+      const a = toTaxi ? { x: S.edge.x, y: S.edge.y, z: 70 } : on, b = toTaxi ? on : { x: S.ana.x, y: S.ana.y, z: 60 };
+      q = u >= 1 && !toTaxi ? null : { x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e, z: a.z + (b.z - a.z)*e + 160*Math.sin(Math.PI*e) };
+    }
+    if(q) vq.push({ depth: q.x + q.y + 400, fn: g => ftDrawCooler(scene, g, q.x, q.y, q.z, ow.yaw) });
+  }
+  /* the taxi handed back: a beat off the beach, then away down the coast, gone once out of sight */
+  if(R.taxi){
+    const b = R.taxi, u = Math.max(0, now - b.t0), d = 0.00012*u*u/2, yaw = b.yaw0 + Math.min(1, u/2500)*owWrapAngle(Math.PI/2 + 0.25 - b.yaw0);
+    const x = b.x + Math.cos(yaw)*Math.min(d, 99999), y = b.y + Math.sin(yaw)*Math.min(d, 99999);
+    if(u > 3000 && !scene.visWorldPt(x, y, 500, 200)) R.taxi = null;
+    else { const bb = { x, y, yaw, speed: Math.min(0.26, 0.00012*u) };
+      vq.push({ depth: x + y, fn: (g, t) => boatDrawAt(scene, g, 'boat:watertaxi', bb, t) }); }
+  }
+}
+SEASON_HOOKS.tick.push(ftTick);
+SEASON_HOOKS.queue.push(ftQueue);
+MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aquarium', window: 'day', places: ["the Flats' west beach", 'Sunset Pier Aquarium'],
+  steps: ["Theo, on the Flats' west beach", 'The water taxi, off the beach', 'Down the coast to Sunset Pier', 'Ana at the aquarium', 'Back to Theo'],
+  reward: { cents: 4000, payId: 'feeding', trophy: 'feeding-time' },     // (the water taxi is a later season's: SEASON_ONE_FLEET -- lent for the run)
+  busy: () => FT.stage !== 'idle',
+  item: () => FT.aboard ? { id: 'cooler', name: "the seals' fish", tip: 'crewReturns' } : null,
+  next: () => ({ ask: 'Hear Theo out', load: 'Theo is bringing the fish aboard', out: "Down the coast to Sunset Pier's aquarium", hand: 'Ana, at the pier', back: 'Back up the coast to Theo', thanks: 'Theo' })[FT.stage] || "Theo, on the Flats' west beach",
+  start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
+/* ---- (Feeding Time ends) ---- */
 function fmBayNow(scene){
   const R = FMR, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -262277,6 +262550,8 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },
   { id:"harbour-survey", name:"Soundings", desc:"Sound the four marks round Pelican Harbor's basin in the survey boat for the harbour master.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("harbour-survey")) ? 1 : 0, target:1}) },
+  { id:"feeding-time", name:"Feeding Time", desc:"Run the seals' fish down the coast to Sunset Pier in the water taxi for Theo at the aquarium.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("feeding-time")) ? 1 : 0, target:1}) },
   /* SEASON ONE: A TROPHY FOR EVERY STORY (Sir, 2026-12-11). The stories that gave none get one each, on the server-kept completion */
   ...[["good-sport", "Good Sport", "Give your First Delivery trophy to number 4, who came fourth.", "fourth-place"],
       ["cake-run", "Let Them Eat Cake", "Get Hugh's top tier round the back of the Seabreeze Ballroom to Margot in the kitchen.", "cake-run"],
