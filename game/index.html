@@ -23564,10 +23564,24 @@ function pocketDoorStep(scene){
       const gate = POCKET_GATES[q.from + "|" + door.id];
       /* a seamless door takes him at the glass (BF + 50 or nearer), so his
          step through it is short; a fading one at its mat */
-      const atGlass = !door.seamless || (ow.px - d.x)*d.ox + (ow.py - d.y)*d.oy < (door.glass != null ? door.glass : -20);   // (the ballroom's: at its wall, door.glass)
+      const atGlass = !door.seamless || (ow.px - d.x)*d.ox + (ow.py - d.y)*d.oy < pocketDoorGlass(scene, door, d);   // (the ballroom's: at its wall, door.glass)
       if(atGlass && (!gate || gate(scene, q, door))){ if(door.seamless){ pocketHandOff(scene, q, door, true); return; } pocketGo(scene, q, door, true); }
     }
   }
+}
+/* WHERE A DOOR TAKES HIM (2026-12-11, driving into every walk-in: thirteen held him short of their door.glass -- the building's front, its
+   posts or its step stopping him a few units before the line, Lagoon Market Hall's 25, the Animal Shelter's 15 -- so he stood at the open door and
+   was never taken in): door.glass, or, where the street's own solids stop him first, just short of where they do, measured once per door and
+   robot down the door's middle (his radius, as the step tests it) */
+function pocketDoorGlass(scene, door, d){
+  const g = door.glass != null ? door.glass : -20, W = scene && scene.ow && scene.ow.world;
+  if(!W || !W.solidAt) return g;
+  const R = ((typeof fleetPhys === 'function' && fleetPhys().D) || OW_D).botR || 0;
+  if(door._gEff && door._gEff.R === R && door._gEff.g === g) return door._gEff.v;
+  let v = g;
+  for(let l = g + 60; l >= g; l -= 2) if(W.solidAt(d.x + d.ox*l, d.y + d.oy*l, R)){ v = l + 2 + 8; break; }   // (60 at most: never from out on the pavement)
+  door._gEff = { R, g, v };
+  return v;
 }
 /* in or out of a room with a view: the building's shell goes or comes back, so
    what the x-ray found standing over the street's props starts over (its cache) */
