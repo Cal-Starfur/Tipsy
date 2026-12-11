@@ -67039,7 +67039,9 @@ const FLAG = { base:{x:-29.5, y:12.4}, z0:50, z1:93 };   // ON A BRACKET ON HIS 
 /* other robots (requested 2026-07-24): Tipsey's exact look, one swap --
    blue stripe/flag instead of red (confirmed on-device, dropped the
    earlier multi-color variety in favor of just this). */
-const ROBOT_NPC = { stripe:0x2e6fd1, stripeDk:0x24569f, flag:0x2e6fd1 };
+/* THE TIPSEY FLEET'S STREET ROBOTS WEAR HIS RED STRIPE (Sir, 2026-12-11: "they need to get tipsy red stripe so they dont get confused with
+   the silverline couriers robots"): his stripe and his flag, his own SKIN's (they were blue) -- Silverline's are SK_SILVERLINE */
+const ROBOT_NPC = { stripe:0xc2452e, stripeDk:0xa03824, flag:0xff5722 };
 
 
 /* =====================================================================
@@ -229868,7 +229870,7 @@ class WorldScene extends Phaser.Scene {
 
       /* THE SAME ART AS TIPSEY (Sir, 2026-10-24: "the same exact art"): its pose goes on the scene -- where it
          stands, the way it faces, how far over it is and which way (ku: a pitch over its nose or tail, or a roll),
-         its lid, its wheels' spin, the blue stripe and flag (ROBOT_NPC over SKIN_BASE) -- and drawBotBody draws it
+         its lid, its wheels' spin, Tipsey's red stripe and flag (ROBOT_NPC over SKIN_BASE) -- and drawBotBody draws it
          as it draws him (drawNpcRobotBody), his own pose and paint put back after. The box copy it had is gone.
          Its spilled cargo lies in the world round it, split by depth as before. */
       /* its lid as it falls: a roll lands the hinge edge down (ku.b < 0: open and stays) or up (pops to spill, then
@@ -244444,6 +244446,16 @@ const SK_DASH = {
 };
 /* SURF RACER (the Boardwalk Dash's prize): a Tipsey variant in the race's look -- warm sand with a teal wave and foam along each flank,
    his 1 on its plate; worn on Dash's build in the race (raceSkinOn) */
+/* SILVERLINE COURIERS (Sir, 2026-12-11: Season One's rival courier, the Caldwells' front -- "a diffent build for the silver line robot on the
+   same body as tipsey but with diffent eyes and mouth and wheels and color overlay"): Tipsey's own body, no build of its own (drawn as the
+   street robots are: drawNpcRobotBody, loadout SK_SILVERLINE) -- chrome over silver in a gloss finish (HULL_PRINTS 'chrome'), a black stripe and
+   pennant, a black visor with one red bar for eyes (EYE_SHAPES 'visor'), a silver grille for a mouth, black disc wheels. Tipsey's fleet is white
+   with his red stripe (ROBOT_NPC), so the two never read alike */
+const SK_SILVERLINE = {
+  bodyTop: 0xd9dde3, bodyRight: 0xb9bec6, bodyLeft: 0x8e949d, outline: 0x1c1f25, stripe: 0x1c1f25, stripeDk: 0x101216, lidInner: 0x8e949d, belly: 0x1c1f25,
+  wheel: 0x15171b, wheelDark: 0x0e0f12, wheelHubFace: 0x1c1f25, wheelHub: 0xc9ced5, visor: 0x0e0f12, eye: 0xff4a3d, eyeAlert: 0xffb04d,
+  flag: 0x1c1f25, flagPole: 0xc9ced5, print: 'chrome', finish: 'gloss', eyeShape: 'visor', mouth: 'grille', mouthCol: 0xc9ced5, wheelStyle: 'disc'
+};
 const SK_SURF_RACER = {
   print: 'svSurf', bodyTop: 0xf2e3c0, bodyRight: 0xdfcda6, bodyLeft: 0xc2ae86, outline: 0x3d3524, stripe: 0x2a9d9a, stripeDk: 0x1f7c79,
   lidInner: 0xc2ae86, belly: 0x2b2a24, wheelHubFace: 0x2a9d9a, wheelHub: 0xf4efe4, eye: 0x9fe8ff, eyeAlert: 0xff6a5a, flag: 0x2a9d9a, flagPole: 0xf4efe4
