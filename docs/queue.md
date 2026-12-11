@@ -103,7 +103,8 @@ In order:
 | ??? (placeholder) | The first fleet challenge: Balloon Pop, flown in the delivery drone over Pelican Harbor's basin (docs/challenges-plan.md, C0) | Agreed |
 | Out-of-Flats content behind the hood lock | Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden until their hood is owned | Agreed |
 | Contest Day | Fleet story at Driftwood Skate Park; unlocks the robo garbage truck | Agreed (chapter 3) |
-| The Tweakers' payoff | The season finale; design the owed Tweaker skins with it | Agreed (chapter 5) |
+| Special Delivery (finale) | The season finale against Silverline Couriers, the Caldwells' front (SK_SILVERLINE); opens once the Street Crew covers enough of the Flats. Design the owed Tweaker skins separately | Agreed (chapter 5) |
+| Street Crew step 1 | The crew bay at The Flats Charging 4: build a Tipsey-model robot for tips (tips only, each costs more than the last), with a fleet number on its side (#01..) and a name; it roams the Flats in his red stripe. Step 2 puts robots on shops with a daily take; step 3 puts Silverline at the uncovered shops, adds the coverage meter and the finale gate | Agreed (Sir, 2026-12-11: tips only) |
 | Both boat stories | Harbour Survey (Pelican Harbor) and Feeding Time (Sunset Pier), chapter 4, after fleet phase P5 (sailing) | Agreed |
 | A boat race | A race against a rival boat on the water in The Flats (the harbour basin and the coast off the pier), built by the races kit (RK0: the course found on the map first); after P5 | Agreed |
 | Timed playthrough | Time each story from start to finish | Before release |
