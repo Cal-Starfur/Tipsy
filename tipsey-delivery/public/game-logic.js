@@ -10731,7 +10731,8 @@ function owStep(scene, dt){
                             (semiParkBlocks(x, y, D.botR) || bbRackBlocks(x, y, D.botR) || amrLoadBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // a trailer left standing; Brew & Bolt's scooter rack (BB_RACK)
                             (!FP.fly && gwBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) || CITY_PEOPLE.blockAt('world', x, y, D.botR, FP.fly) ||   // THE GETAWAY's charter; the people who are solid (CITY_PEOPLE.blocks: the derby's, Sun Deck Motor Lodge's)
                             (!FP.fly && !FP.step && !kerbClimber() && !csKerbOver() && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
-                            (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // (and the Foothill Scramble's at its junctions: SCR_BALE)
+                            (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) || bdBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // (and the Boardwalk Dash's at the pier mouth: BD_BALE)
+                              // (and the Foothill Scramble's at its junctions: SCR_BALE)
                                // THE CONE SLALOM's hay bales (glanced off: csGlance)
                             (sierraBlocks(x, y, D.botR) || sierraCrosses(ow.px, ow.py, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // SIERRA VISTA walls
                             (harborBlocks(x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // PELICAN HARBOR: the water and the harbor building (flying: over the water)
@@ -247379,7 +247380,7 @@ function csDrawBale(scene, g, b){
   const B = CS_BALE, KH = KERB_STONE.h, H = B.h, hl = B.len/2, hd = B.dep/2;
   const cx = b.cx + (b.ox || 0), cy = b.cy + (b.oy || 0), a0 = b.a0 != null ? b.a0 : b.along === 'x' ? 0 : Math.PI/2, th = a0 + (b.rot || 0);   // (a0: a bale laid at any angle -- the Scramble's, SCR_BALE)
   const ua = { x: Math.cos(th), y: Math.sin(th) }, ub = { x: -ua.y, y: ua.x };
-  const zf = b.ground ? ((x, y) => csZ(x, y)) : (x, y) => csZ(x, y) + (typeof sierraSurface === "function" && sierraSurface(x, y) === 'road' && !sierraDriveAt(x, y) ? 0 : KH);   // (on the sidewalk: the kerb's height up; knocked into the road, down on it)
+  const zf = b.zAt ? b.zAt : b.ground ? ((x, y) => csZ(x, y)) : (x, y) => csZ(x, y) + (typeof sierraSurface === "function" && sierraSurface(x, y) === 'road' && !sierraDriveAt(x, y) ? 0 : KH);   // (on the sidewalk: the kerb's height up; knocked into the road, down on it)
   const zc = zf(cx, cy);
   const at = (a, d) => ({ x: cx + ua.x*a + ub.x*d, y: cy + ua.y*a + ub.y*d });
   const P = (a, d, h) => { const q = at(a, d); return scene.W(q.x, q.y, zc + h); };
@@ -248198,6 +248199,63 @@ function bdNearest(x, y, hint){
 function bdShown(){ return BD.stage !== 'idle'; }
 /* the course and a reach round it, open past the zone line while the race is up (hoodLockAllows asks, often: a Set of 250 cells marked once) */
 let _bdOpen = null;
+/* HAY AT THE PIER MOUTH (Sir, 2026-12-10: "lets put hai bails that make the player turn onto the pier then on the return trip put them on
+   the other side so the player cant go back"): a row across the boardwalk just past the mouth (south) stops him running on past the turn
+   onto the pier; once both racers are out on the pier it is gone and a row across the boardwalk short of the mouth (north) is up instead, so
+   off the pier he can only turn on down the planks. Each row runs from the sand west of the planks over them onto the sand east of them,
+   with a gap at the town side the crowd walks through (bdClearWalk holds them to it) that he is too wide for (< 2 botR). The Slalom's bales
+   (csDrawBale, solid on their own footprint: baleHolds; knocked, they slide: CS_BALE_HIT) */
+const BD_BALE = { ySouth: 41080, yNorth: 40250, west: -420, gap0: 142, gap1: 198, east: 370, pierX: -2600, walkX: 170, give: 0.35, hold: 16 };
+let _bdBales = null, _bdBaleIdx = null;
+function bdBales(){
+  if(_bdBales) return _bdBales;
+  const X = -1955, Bc = CS_BALE, K = BD_BALE, out = [];
+  for(const [row, y] of [['s', K.ySouth], ['n', K.yNorth]]){
+    for(const [x0, x1] of [[X + K.west, X + K.gap0], [X + K.gap1, X + K.east]]){
+      const n = Math.max(1, Math.round((x1 - x0)/(Bc.len + 6))), pitch = (x1 - x0)/n;
+      for(let k = 0; k < n; k++){ const cx = x0 + pitch*(k + 0.5);
+        out.push({ key: "bd|bale|" + row + "|" + Math.round(cx), row, cx, cy: y, a0: 0, ground: true, zAt: () => 0, tone: (hashStr("bdbale" + row + k + x0) % 7)/100 - 0.03,
+                   x0: cx - Bc.len/2, x1: cx + Bc.len/2, y0: y - Bc.dep/2, y1: y + Bc.dep/2, ox: 0, oy: 0, rot: 0, vx: 0, vy: 0, spin: 0, moving: false }); } } }
+  return (_bdBales = out);
+}
+/* which row is up: the south one till both racers are out on the pier, then the north one */
+function bdBaleRow(){
+  if(!bdShown() || BD.stage === 'idle') return null;
+  if(!BD.baleSwap && BD.stage === 'live'){ const P = bdPlan(); if(BD.sPier == null){ const q = P.ss.find(q => q.x < BD_BALE.pierX && Math.abs(q.y - 40664) < 400); BD.sPier = q ? q.s : Infinity; }   // (the first of the line out on the pier, not the beach)
+    if((BD.myS || 0) >= BD.sPier && BD.rival && BD.rival.s >= BD.sPier) BD.baleSwap = true; }
+  return BD.baleSwap ? 'n' : 's';
+}
+function bdBaleBlocks(x, y, R){
+  if(!WORLDGEN_COAST || x < -2600 || x > -1400 || y < 40100 || y > 41250) return false;
+  const row = bdBaleRow(); if(!row) return false;
+  for(const b of bdBales()) if(b.row === row && baleHolds(b, x, y, R)){ BD.baleTouch = b; return true; }
+  return false;
+}
+function bdBalesTick(scene, ow, dtMs){
+  const H = CS_BALE_HIT, bt = BD.baleTouch; BD.baleTouch = null;
+  if(bt && BD.stage === 'live' && ow.vel > 0.05){
+    const hx = Math.cos(ow.yaw), hy = Math.sin(ow.yaw), sp = ow.vel*H.push;
+    if(bt.vx*hx + bt.vy*hy < sp*0.7){
+      const rx = bt.cx + bt.ox - ow.px, ry = bt.cy + bt.oy - ow.py;
+      bt.vx = hx*sp*BD_BALE.give; bt.vy = hy*sp*BD_BALE.give; bt.spin = Math.sign(hx*ry - hy*rx || 1)*H.spin*0.4; bt.moving = true;   // (a row that holds: it gives, it does not open -- BD_BALE.give, .hold)
+      ow.vel *= 0.35;
+      if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*Math.min(1, ow.vel/0.4)); } }
+  const L = bdBales();
+  for(const b of L){
+    if(!b.moving) continue;
+    const f = Math.exp(-dtMs/H.fric);
+    b.ox += b.vx*dtMs; b.oy += b.vy*dtMs; b.rot += b.spin*dtMs; b.vx *= f; b.vy *= f; b.spin *= f;
+    for(const o of L){ if(o === b || o.row !== b.row) continue;
+      if(Math.hypot((b.cx + b.ox) - (o.cx + o.ox), (b.cy + b.oy) - (o.cy + o.oy)) < CS_BALE.len*0.55){
+        const v = Math.hypot(b.vx, b.vy); if(v < H.minV) continue;
+        if(o.vx*b.vx + o.vy*b.vy < v*v*H.pass*0.9){ o.vx = b.vx*H.pass; o.vy = b.vy*H.pass; o.spin = -b.spin*0.6 + (Math.random() - 0.5)*H.spin; o.moving = true; }
+        b.ox -= b.vx*dtMs; b.oy -= b.vy*dtMs; b.vx *= 0.3; b.vy *= 0.3; } }
+    const o = Math.hypot(b.ox, b.oy); if(o > BD_BALE.hold){ b.ox *= BD_BALE.hold/o; b.oy *= BD_BALE.hold/o; b.vx *= 0.2; b.vy *= 0.2; }   // (staked: shoved no further than hold)
+    b.rot = Math.max(-0.25, Math.min(0.25, b.rot));
+    if(Math.hypot(b.vx, b.vy) < H.minV){ b.vx = b.vy = b.spin = 0; b.moving = false; }
+  }
+}
+function bdBalesReset(){ for(const b of bdBales()){ b.ox = b.oy = b.rot = b.vx = b.vy = b.spin = 0; b.moving = false; } BD.baleSwap = false; BD.sPier = null; }
 function bdCourseOpen(x, y){
   const C = 250;
   if(!_bdOpen){ _bdOpen = new Set(); const P = bdPlan(), R = 520, n = Math.ceil(R/C);
@@ -248260,9 +248318,13 @@ function bdClearWalk(r){
   if(r.y < C.y0 || r.y > C.y1 || Math.abs(r.x - X) > 260) return r;
   const dx = r.x - X, ad = Math.abs(dx), cut = C.cuts.some(c => r.y > c[0] && r.y < c[1]);
   let side;
-  if(cut){ if(dx >= C.band) return r; side = 1; }
+  const hay = cut && [BD_BALE.ySouth, BD_BALE.yNorth].some(yb => Math.abs(r.y - yb) < 260);   // (by the hay at the pier mouth: through its gap, BD_BALE)
+  if(cut){ if(dx >= C.band && !hay) return r; side = 1; }
   else { if(ad >= C.band) return r; side = dx >= 0 ? 1 : -1; }
-  const want = X + side*Math.min(C.edge, C.band + 4 + Math.min(ad, 150)*0.2), out = Object.assign({}, r);
+  let want = X + side*Math.min(C.edge, C.band + 4 + Math.min(ad, 150)*0.2);
+  const out = Object.assign({}, r);
+  /* by the hay at the pier mouth (BD_BALE), through its gap: each row's walk-through, at the town side */
+  if(hay) want = X + BD_BALE.walkX;
   out.x = r.x + (want - r.x)*k;
   if(Math.abs(Math.cos(r.th)) > 0.5 && r.moving){ out.moving = false; out.th = side > 0 ? Math.PI : 0; }   // (crossing: waits at the edge, facing the racing)
   return out;
@@ -248329,6 +248391,7 @@ function bdStart(scene, drive){
   if(scene.mode !== "freeroam") scene.mode = "freeroam";
   const ow = scene.ow, G = bdGrid(), P = bdPlan();
   PIER_BREAK.broken.clear(); PIER_BREAK.debris.length = 0;   // (the pier's rail mended for the race: PIER_RAIL)
+  bdBalesReset();                                           // (the south row up at the pier mouth: BD_BALE)
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
   const rr = Math.random;
   BD.rival = { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: 1.14 + rr()*0.04, ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, x: DASH.host.x, y: DASH.host.y, th: 0, moving: false, da: {} };
@@ -248411,7 +248474,7 @@ function bdTick(scene, ow){
   if(BD.stage !== 'live') return;
   BD.el += dt/1000;
   const me = bdNearest(ow.px, ow.py, BD.ti); BD.ti = me.i; BD.myS = Math.max(BD.myS || 0, me.s);
-  bdRivalTick(scene, ow, dt);
+  bdRivalTick(scene, ow, dt); bdBalesTick(scene, ow, dt);
   if(scene.state === "tipped"){ bdEnd(scene, 'tipped over'); return; }
   if(BD.el > P.par){ bdEnd(scene, 'ran out of time'); return; }
   if(me.d > BD_PLAN.away){ bdEnd(scene, 'left the course'); return; }
@@ -248638,6 +248701,12 @@ function bdQueue(scene, vq){
   }
   const P = bdPlan();
   bdQueueMarks(scene, vq);                                        // (the marked track on the sand: ropes, flags, cones)
+  { const row = bdBaleRow();                                        // (the hay at the pier mouth: BD_BALE)
+    if(row) for(const b of bdBales()){ if(b.row !== row) continue; const x = b.cx + b.ox, y = b.cy + b.oy;
+      if(!scene.visProp("cone", x, y, 0)) continue;
+      if(b.moving){ vq.push({ depth: x + y, fn: g => csDrawBale(scene, g, b) }); continue; }
+      const key = b.ox || b.oy || b.rot ? b.key + "|" + Math.round(b.ox) + "," + Math.round(b.oy) + "," + Math.round(b.rot*100) : b.key;
+      vq.push({ depth: x + y, fn: g => scene.bcDraw(g, key, x, y, gg => csDrawBale(scene, gg, b)) }); } }
   /* the start line: a white stripe across the sand */
   { const q = P.st, a = { x: Math.cos(q.th), y: Math.sin(q.th) }, r = { x: -a.y, y: a.x }, hw = BD_PLAN.hw;
     if(scene.visProp("cone", q.x, q.y, 0)){
