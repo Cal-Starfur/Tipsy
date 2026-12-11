@@ -47820,7 +47820,9 @@ walkinLife(BNK_IN.name, { keep: [[175, 259, 60, 720]], looks: [], pose: bnkPose,
      a room up on its shelf           walkinDefine's rise (the Brenta Palladian Estate's): the lot's z
      queueSvGardens                   the shelf's planting under a displacing room is not drawn while he is in (displacedAt)
      houseWalkinFrontQueue            the wing spec's drive: false (the shelf's stone drive is ground, there while he is in), path { a0, a1, col }
-                                     (the front path as the house's own yard lays it) */
+                                     (the front path as the house's own yard lays it)
+     TWO STOREYS (Sir, 2026-12-11)    a Sierra Vista home is two storeys: no bedrooms downstairs -- a stair up to the unseen upper floor instead (against
+                                     the back wall, stopping at the wall's top or a stairwell painted in it; no upper floor drawn) */
 /* -- slot wih-maritime-4-0-2-0 -- */
 /* ==================== THE ROMEROS' HOUSE, WALK-IN (wih-maritime-4-0-2-0, by the house recipe; the room: the LIB entry 'Romero House Interior') ====================
    Point Loma Keeper's Cottage on Maritime's block 4,0 (site 4,0/2: alone in its row, its Street Double Garage just west of it), its own entry
@@ -53318,7 +53320,8 @@ walkinLife(EKL_IN.name, { keep: [[960, 1150, 0, 1423], [700, 1030, 340, 540], [4
      a 535..1754            THE HOUSE on saltillo tile: a 535..970 the sala (b 0..380: the corner fireplace, the banco, a carved table, the leather
                             sofa) and the dining room (b 400..600: the refectory table and its monk's chairs); a 1145..1754 the Spanish kitchen
                             (b 0..230: the run under a talavera splash, the range under a copper hood, the farmhouse sink, the tiled work table), the
-                            bedroom (a 1520..1754, b 0..300: the iron bed, the arca), Dana's tablao and the guitar (b 360..560), the window corner
+                            stair up to the bedrooms (two storeys: a 1514..1746, b 0..68 on the back wall, its top 240 under the stairwell), Dana's
+                            sewing table and dress form (a 1580..1740, b 126..280), Dana's tablao and the guitar (b 360..560), the window corner
                             (b 620..822: two butacas, the iron lamp, the dog's rug)
    the door's lane (a 1012..1104, kept clear 970..1145) open from the door to the nicho on the back wall; the hall's way in (b 620..822) clear across */
 const BCH_WING = { GA1: 300, GB0: 30, GW: 30, GDR: [660, 780], HA0: 505, westTall: 30, front: 160*1.6 + 30 + 120,   // (front: the lot on past the room's front to the sidewalk, lab b -160 to the 120 of lawn)
@@ -129523,14 +129526,14 @@ function houseCanopy(fn){
      bougainvillea in a big pot); the hall of half walls across it; the house a 535..1754
      on saltillo tile under white plaster and dark beams: the corner fireplace in its talavera surround and the banco, a carved table on a serape rug and
      the leather sofa; the refectory table and its monk's chairs; the Spanish kitchen (its run under a talavera splash, the range under a copper hood,
-     the farmhouse sink, the tiled work table, a ristra); the iron bed and its arca; Dana's tablao and the flamenco guitar; the window corner of two
+     the farmhouse sink, the tiled work table, a ristra); the stair up to the bedrooms (two storeys: the floor above unseen) and Dana's sewing table and dress form; Dana's tablao and the flamenco guitar; the window corner of two
      leather butacas and the iron lamp, the dog on its rug. The way from the hall to the door's lane (b 620..822) and the lane (a 970..1145) clear. W37
      in every piece. */
   name:'Bouchard House Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1754, dd: 822,
   head:'Inside the Bouchards\' Mission Revival: a corner fireplace in talavera, dark beams over saltillo tile, a refectory table and monk\'s chairs, a Spanish kitchen under a copper hood, a flamenco tablao; a mission bell being restored in the garage and a lemon tree in the courtyard',
-  tags:['interior','pocket','house','mission revival','spanish colonial','sierra vista','saltillo tile','talavera','vigas','corner fireplace','kiva fireplace','banco','nicho','retablo','wrought iron','refectory table','monk\'s chair','frailero','copper hood','farmhouse sink','ristra','iron bed','arca','flamenco','tablao','guitar','butaca','mission bell','bell yoke','handbells','buffing wheel','lemon tree','courtyard','bougainvillea','geraniums','garage'],
-  desc:'The Bouchards\' San Gabriel Mission Revival on Sierra Vista\'s first terrace: a floor of saltillo tile, white plaster over a dark skirting, a heavy dark beam along the top of the far wall and the round ends of the vigas over it; the corner fireplace, a white plaster beehive on its tiled hearth, its arch framed in blue-and-yellow talavera, a fire laid in it and an iron screen, the plaster banco along the wall beside it under striped cushions, an arched nicho at the end of the hall with a santo and a candle, iron candle sconces either side of it, a tin-framed retablo over the banco; a carved dark table on a serape rug, a bowl of oranges and a beeswax candle on it, a long leather sofa studded with nailheads, a leather butaca, an iron candelabra; the refectory table of thick dark planks on its trestles and an iron stretcher, a woven runner and a talavera bowl, iron candlesticks, six monk\'s chairs in tooled leather; the Spanish kitchen: dark cupboards with iron pulls under a counter of white and blue tiles, a talavera splash, the cream range under a hammered copper hood, a deep farmhouse sink, a cream fridge, a ristra of red chiles on its hook, the tiled work table with a cazuela, a molcajete, lemons and a braid of garlic; the bedroom: an iron bed of scrolls under a white crocheted coverlet and a red serape, an iron lamp on a carved stand, a carved arca at its foot; Dana\'s tablao, a square of oak boards, her flamenco guitar on its stand and her fan and castanets on an iron side table; the window corner: two leather butacas, a wrought-iron lamp with a parchment shade on a round table, a low carved bookcase, a bird of paradise, the dog asleep on a jute rug -- and across the courtyard (decomposed granite and sandstone flags, a lemon tree in its talavera planter, an iron cafe table and two chairs, red geraniums in pots along the foot of the hill\'s stone block, bougainvillea over its edge) the garage, Toni\'s bell shop: their wagon nose in, a bronze mission bell hung in its oak yoke from a timber A-frame, the bench of wax patterns, files and a buffing wheel, a rack of handbells, a crate of straw.',
+  tags:['interior','pocket','house','mission revival','spanish colonial','sierra vista','saltillo tile','talavera','vigas','corner fireplace','kiva fireplace','banco','nicho','retablo','wrought iron','refectory table','monk\'s chair','frailero','copper hood','farmhouse sink','ristra','stair','talavera risers','newel','sewing machine','dress form','flamenco','tablao','guitar','butaca','mission bell','bell yoke','handbells','buffing wheel','lemon tree','courtyard','bougainvillea','geraniums','garage'],
+  desc:'The Bouchards\' San Gabriel Mission Revival on Sierra Vista\'s first terrace: a floor of saltillo tile, white plaster over a dark skirting, a heavy dark beam along the top of the far wall and the round ends of the vigas over it; the corner fireplace, a white plaster beehive on its tiled hearth, its arch framed in blue-and-yellow talavera, a fire laid in it and an iron screen, the plaster banco along the wall beside it under striped cushions, an arched nicho at the end of the hall with a santo and a candle, iron candle sconces either side of it, a tin-framed retablo over the banco; a carved dark table on a serape rug, a bowl of oranges and a beeswax candle on it, a long leather sofa studded with nailheads, a leather butaca, an iron candelabra; the refectory table of thick dark planks on its trestles and an iron stretcher, a woven runner and a talavera bowl, iron candlesticks, six monk\'s chairs in tooled leather; the Spanish kitchen: dark cupboards with iron pulls under a counter of white and blue tiles, a talavera splash, the cream range under a hammered copper hood, a deep farmhouse sink, a cream fridge, a ristra of red chiles on its hook, the tiled work table with a cazuela, a molcajete, lemons and a braid of garlic; the stair up to the bedrooms along the back wall (terracotta treads, talavera risers, a wrought-iron rail, a heavy dark newel, the stairwell dark in the wall over its top); Dana\'s sewing table on its iron treadle, the black machine and red ruffles, a monk\'s chair at it, her flamenco dress on its form; Dana\'s tablao, a square of oak boards, her flamenco guitar on its stand and her fan and castanets on an iron side table; the window corner: two leather butacas, a wrought-iron lamp with a parchment shade on a round table, a low carved bookcase, a bird of paradise, the dog asleep on a jute rug -- and across the courtyard (decomposed granite and sandstone flags, a lemon tree in its talavera planter, an iron cafe table and two chairs, red geraniums in pots along the foot of the hill\'s stone block, bougainvillea over its edge) the garage, Toni\'s bell shop: their wagon nose in, a bronze mission bell hung in its oak yoke from a timber A-frame, the bench of wax patterns, files and a buffing wheel, a rack of handbells, a crate of straw.',
   draw(p){
     const pl = (typeof BCH_PLAN !== 'undefined' && BCH_PLAN) || null;
     if(pl) pl.view();
@@ -129854,35 +129857,54 @@ function houseCanopy(fn){
       cyl(1290, 194, KZ, KZ + 4, 7, '#5a5a5e'); cyl(1290, 194, KZ + 4, KZ + 12, 11, '#4a4a4e', '#6a6a6e'); plateCircle(1290, 194, KZ + 12, 8, '#3a3a3e'); tube(1290, 194, KZ + 8, 1298, 190, KZ + 22, 2.4, '#5a5a5e');
       box(1330, 1390, 176, 214, KZ, KZ + 3, oakL, oak, oakD); for(let k = 0; k < 7; k++) ball(1340 + k*7, 196 + (k % 2)*3, KZ + 6, 4.4, '#f0eadc', '#fffaf0'); } });
 
-    /* ---- THE IRON BED against the north wall (a 1562..1718, b 8..222: runs along b, keyed at their starts) -- the headboard's posts, rails and scrolls,
-       the frame, the mattress, the white crocheted coverlet and the pillows, the red serape across its foot, the low iron footboard on its near side
-       last ---- */
-    const BA0 = 1562, BA1 = 1718, BB0 = 8, BB1 = 222;
-    runPiece(items, BA0, BA1, BB0, BB1, 140, (s0, s1) => [solid(BA0, BA1, s0, s1, s0 < 30 ? 140 : 66, 'bed')], () => {
-      for(const a of [BA0 + 2, BA1 - 2]) tube(a, BB0 + 2, 0, a, BB0 + 2, 138, 1.6, iron);
-      tube(BA0 + 2, BB0 + 2, 136, BA1 - 2, BB0 + 2, 136, 1.4, iron); tube(BA0 + 2, BB0 + 2, 70, BA1 - 2, BB0 + 2, 70, 1.2, iron);
-      for(let a = BA0 + 22; a < BA1 - 10; a += 28){ faceCircle(a, BB0 + 2.2, 112, 11, null, iron, 1.2); faceCircle(a, BB0 + 2.2, 94, 6, null, iron, 1); tube(a, BB0 + 2, 70, a, BB0 + 2, 88, 0.9, iron); }
-      box(BA0 + 4, BA1 - 4, BB0 + 4, BB1 - 6, 14, 30, wdL, wd, wdD);
-      box(BA0 + 6, BA1 - 6, BB0 + 4, BB1 - 8, 30, 46, '#f8f4ea', '#ece6d8', '#d4ccba');
-      for(const a0 of [BA0 + 12, BA0 + 82]) cushion(a0, a0 + 62, BB0 + 8, BB0 + 36, 46, 12, '#faf6ee');
-      box(BA0 + 4, BA1 - 4, BB0 + 46, BB1 - 6, 44, 52, '#fbf8f0', '#f2ece0', '#dcd4c2'); for(let b = BB0 + 56; b < BB1 - 40; b += 12) for(let a = BA0 + 10; a < BA1 - 8; a += 12) plateCircle(a + 6, b + 6, 52.1, 3, null, '#d8ccb4', 0.6);
-      F(BA0 + 4, BA1 - 4, 24, 44, '#f2ece0', '#dcd4c2', 0.6, BB1 - 5.8); for(let a = BA0 + 8; a < BA1 - 6; a += 8) faceCircle(a, BB1 - 5.6, 26, 2.4, null, '#d8ccb4', 0.6);
-      box(BA0 + 4, BA1 - 4, BB1 - 50, BB1 - 6, 52, 55, redL, red, '#7a2018'); for(let b = BB1 - 46; b < BB1 - 8; b += 8) T(BA0 + 4, BA1 - 4, b, b + 2, 55.1, ['#e8c34a', tBl, '#2a6a4a', '#f0e8d8'][Math.floor(b/8) % 4]);
-      for(const a of [BA0 + 2, BA1 - 2]) tube(a, BB1 - 2, 0, a, BB1 - 2, 66, 1.6, iron);
-      tube(BA0 + 2, BB1 - 2, 64, BA1 - 2, BB1 - 2, 64, 1.4, iron); for(let a = BA0 + 22; a < BA1 - 10; a += 28) faceCircle(a, BB1 - 1.8, 54, 7, null, iron, 1);
-    }, { alongB: true, keyStart: true, pad: 4 });
-    /* ---- the carved nightstand west of the bed and its iron lamp (a 1520..1554, b 10..48) ---- */
-    items.push({ a: 1554, b: 48, z: 0, solids: [solid(1520, 1554, 10, 48, 110, 'nightstand')], draw: () => {
-      box(1520, 1554, 10, 48, 0, 56, wdL, wd, wdD); F(1524, 1550, 30, 50, wdL, wdD, 0.6, 48.1); faceCircle(1537, 48.2, 40, 1.6, iron);
-      cyl(1537, 28, 56, 59, 7, iron); tube(1537, 28, 59, 1537, 28, 88, 1, iron); cyl(1537, 28, 86, 104, 11, '#f0e2c0', '#f8ecd0'); } });
-    /* ---- the carved arca at the bed's foot (a 1590..1690, b 236..280): its bun feet, the chest, the carved panels on its face, the lid, its iron
-       hasp ---- */
-    items.push({ a: 1690, b: 280, z: 0, solids: [solid(1590, 1690, 236, 280, 52, 'arca')], draw: () => {
-      for(const a of [1596, 1684]) cyl(a, 242, 0, 6, 4, wdD);
-      for(const a of [1596, 1684]) cyl(a, 274, 0, 6, 4, wdD);
-      box(1590, 1690, 236, 280, 6, 46, wdL, wd, wdD);
-      for(const a0 of [1596, 1626, 1656]){ F(a0, a0 + 28, 12, 40, wdL, wdD, 0.8, 280.1); faceCircle(a0 + 14, 280.2, 26, 8, null, wdD, 0.8); faceCircle(a0 + 14, 280.25, 26, 3, wdD); }
-      box(1588, 1692, 234, 282, 46, 52, wdL, wd, wdD); box(1638, 1642, 280, 283, 36, 50, ironL, iron, iron); } });
+    /* ---- THE STAIR UP to the floor above (unseen: Sierra Vista's homes are two storeys, their bedrooms up there -- Sir, 2026-12-11), along the back
+       wall in the north-east corner (a 1514..1730, b 0..64: runs keyed at their starts; built off the Larkins' gallery stair): twelve steps, the top at
+       the west end, 240 up, where it goes up through the stairwell in the wall over it; each step west to east (back to front: each lower one east of
+       the one before), its block in white plaster, its terracotta tread with a dark nosing, its east riser talavera; the wrought-iron rail along its
+       open south side after the treads it stands on (balusters, every third a heavier one, the sloped handrail); the heavy dark newel at its foot,
+       east of the bottom step, last ---- */
+    { const SA0 = 1514, SA1 = 1730, GBK = 64, NS = 12, SW = (SA1 - SA0)/NS, SZ = 20, ZD = NS*SZ;
+      runPiece(items, SA0, SA1 + 18, 0, GBK + 4, ZD + 34, (s0, s1) => [solid(Math.max(SA0, s0), Math.min(SA1 + 18, s1), 0, GBK + 4, ZD, 'stair')], () => {
+        for(let k = 0; k < NS; k++){ const a0 = SA0 + k*SW, a1 = a0 + SW, zt = ZD - k*SZ;
+          box(a0, a1, 0, GBK, 0, zt - 3, whL, wh, whD);
+          box(a0, a1 + 1.5, 0, GBK + 1.5, zt - 3, zt, salL, salD, salD); T(a0, a1 + 1.5, 0, GBK + 1.5, zt + 0.05, sal); F(a0, a1 + 1.5, zt - 3, zt, '#7a3e24', null, 0, GBK + 1.6);
+          if(k < NS - 1){ for(let b = 0, i = 0; b < GBK - 1; b += 10.6, i++) tileS(a1 + 0.05, b + 0.3, Math.min(GBK, b + 10.3), zt - SZ - 3 + 0.6, zt - 3.4, i + k); }
+          else for(let b = 0, i = 0; b < GBK - 1; b += 10.6, i++) tileS(a1 + 0.05, b + 0.3, Math.min(GBK, b + 10.3), 0.6, zt - 3.4, i + k); }
+        for(let k = 0; k < NS; k++){ const a = SA0 + k*SW + SW/2, zt = ZD - k*SZ; tube(a, GBK - 4, zt, a, GBK - 4, zt + 34, k % 3 ? 0.6 : 1.3, iron); }
+        tube(SA0 + 2, GBK - 4, ZD + 34, SA1 - SW/2, GBK - 4, ZD - (NS - 1)*SZ + 34, 1.6, iron);
+        tube(SA1 - SW/2, GBK - 4, ZD - (NS - 1)*SZ + 34, SA1 + 9, GBK - 4, 62, 1.6, iron);
+        box(SA1 + 2, SA1 + 16, GBK - 12, GBK + 2, 0, 56, wdL, wd, wdD); for(const z of [14, 40]) F(SA1 + 2, SA1 + 16, z, z + 2, wdD, null, 0, GBK + 2.1);
+        box(SA1, SA1 + 18, GBK - 14, GBK + 4, 56, 62, wdL, wd, wdD); ball(SA1 + 9, GBK - 5, 66, 5, wd, wdL);
+      }, { keyStart: true, pad: 4 });
+    }
+    /* ---- DANA'S SEWING TABLE where the stair leaves floor (a 1580..1680, b 170..214, its top 76): the treadle's iron frames (the west one, the treadle
+       between them, the east one), the dark top; on it, its own piece: the black machine with its gold line and wheel, a spool, red ruffles of the
+       dress she is making. A monk's chair at it (north, facing south); her flamenco dress on its form by the east wall ---- */
+    frailero(1630, 146, Math.PI/2);
+    items.push({ a: 1682, b: 216, z: 0, solids: [solid(1578, 1682, 168, 216, 76, 'sewing table')], draw: () => {
+      const frame = a => { tube(a, 174, 0, a, 174, 70, 1.2, iron); tube(a, 210, 0, a, 210, 70, 1.2, iron); tube(a, 174, 8, a, 210, 8, 1.2, iron);
+        tube(a, 174, 70, a, 210, 70, 1.2, iron); const q = []; for(let k = 0; k <= 16; k++){ const t = k/16*Math.PI*2; q.push(P(a, 192 + 10*Math.cos(t), 40 + 14*Math.sin(t))); } poly(q, null, iron, 1); };
+      frame(1586);
+      poly([P(1606, 180, 6), P(1656, 180, 6), P(1656, 204, 10), P(1606, 204, 10)], '#3a3c40', iron, 0.8);
+      frame(1674);
+      box(1580, 1680, 170, 214, 70, 76, wdL, wd, wdD); } });
+    items.push({ a: 1682, b: 218, z: 76, draw: () => {
+      box(1596, 1654, 182, 200, 76, 82, '#2a2a2e', '#1e1e22', '#141418');
+      box(1640, 1652, 184, 198, 82, 104, '#2a2a2e', '#1e1e22', '#141418');
+      box(1600, 1606, 186, 196, 88, 104, '#2a2a2e', '#1e1e22', '#141418');
+      box(1600, 1652, 185, 197, 104, 114, '#2a2a2e', '#1e1e22', '#141418'); F(1602, 1650, 108, 110, '#c8a050', null, 0, 197.2);
+      { const q = []; for(let k = 0; k <= 16; k++){ const t = k/16*Math.PI*2; q.push(P(1654.2, 191 + 8*Math.cos(t), 96 + 8*Math.sin(t))); } poly(q, '#3a3a3e', '#c8a050', 1); }
+      cyl(1620, 178, 114, 120, 2.4, redL); cyl(1670, 190, 76, 84, 4, '#e8dcc0');
+      for(const [a0, a1, b0, b1, z] of [[1660, 1678, 196, 212, 77], [1662, 1676, 198, 210, 79]]) box(a0, a1, b0, b1, z, z + 2, redL, red, '#7a2018');
+    } });
+    items.push({ a: 1736, b: 276, z: 0, solids: [{ name: 'dress form', c: [1716, 256], r: 24, h: 150 }], draw: () => {
+      plateCircle(1716, 256, 0.6, 16, iron, null, 0); cyl(1716, 256, 0, 3, 14, iron); tube(1716, 256, 3, 1716, 256, 40, 1.4, iron);
+      const rings = [[40, 52, 26, red], [52, 64, 23, redL], [64, 76, 20, red], [76, 88, 17, redL], [88, 100, 13, red]];
+      for(const [z0, z1, r, c] of rings){ cyl(1716, 256, z0, z1, r, c, shade(c, 1.12)); }
+      for(const [z, r] of [[52, 23], [64, 20], [76, 17], [88, 13]]) cylBand(1716, 256, z - 1.4, z, r + 0.4, '#2a2420');
+      for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; if(Math.cos(t) + Math.sin(t) < 0) continue; ball(1716 + 26*Math.cos(t), 256 + 26*Math.sin(t), 44, 1.8, '#f0e8d8'); }
+      cyl(1716, 256, 100, 130, 10, red, redL); cyl(1716, 256, 130, 136, 7, cream, cream); ball(1716, 256, 142, 5, wd, wdL);
+    } });
 
     /* ---- DANA'S TABLAO (a 1250..1420, b 380..540): a low square of oak boards on its frame, its edge; her guitar on its stand at the north-east
        corner; the iron side table by it, her fan and castanets on it ---- */
@@ -129973,8 +129995,8 @@ function houseCanopy(fn){
       /* (the tin-framed retablo over the banco: a saint on a blue ground, his halo) */
       { const a0 = 760, a1 = 820, z0 = 128, z1 = 196; F(a0 - 5, a1 + 5, z0 - 5, z1 + 5, '#c8ccd0', '#8a9098', 0.8, 0.4); for(let a = a0 - 3; a < a1 + 3; a += 6) faceCircle(a, 0.45, z1 + 3, 1.4, '#e8ecf0');
         F(a0, a1, z0, z1, '#2e4e7a', null, 0, 0.45); F(a0 + 22, a1 - 22, z0 + 6, z0 + 40, red, null, 0, 0.5); faceCircle((a0 + a1)/2, 0.55, z0 + 48, 7, '#d8b088'); faceCircle((a0 + a1)/2, 0.5, z0 + 50, 11, null, '#e8c34a', 1.4); }
-      /* (a carved wooden cross over the bed) */
-      F(1636, 1644, 160, 212, wd, wdD, 0.6, 0.4); F(1626, 1654, 192, 200, wd, wdD, 0.6, 0.42);
+      /* (the stairwell over the stair's top step: the dark of the way up, in the wall to its top, a plaster jamb either side) */
+      F(1514, 1572, 240, H, '#2e241c', null, 0, 0.4); F(1510, 1514, 236, H, whD, null, 0, 0.45); F(1572, 1576, 236, H, whD, null, 0, 0.45);
     };
     WR.paintW = () => {
       S(0, -30, D + 30, 0, H, '#e6ddcc'); for(let z = 20; z < H; z += 20) S(0.5, GB0 - GW, D, z, z + 0.8, '#d2c8b4');   // (the garage's whitewashed block)

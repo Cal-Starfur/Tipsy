@@ -72,6 +72,7 @@ Only the Brenta Palladian Estate is a walk-in so far. The other fifteen homes ea
 (`docs/kits/walkin-house-recipe.md`, H1-H12; the Tweakers' house the exemplar), its garage a wing of its own (the garage wing kit),
 each its own commit. They stand on Sierra Vista's shelves (`sierraGeo().lots`, `SIERRA_HOUSE_SC`): a room runs back into its shelf,
 never toward the drive, and sits at its lot's own height (`lot.z`).
+Two storeys: no bedrooms downstairs; a stair up to the unseen upper floor instead (Sir, 2026-12-11).
 
 | Home | Count |
 |---|---|
