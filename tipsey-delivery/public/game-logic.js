@@ -57560,7 +57560,7 @@ function storyDone(id){
      tick   (scene, ow)        every play frame, after the races' ticks
      queue  (scene, worldVQ)   every frame's world queue, after the races' (as csQueue: { depth, fn(g, t) } items)
    A side mission's map pin: give its TP_SIDE_MISSIONS entry a pin() returning { x, y } (the map, search and GPS read it) */
-const SEASON_HOOKS = { tick: [], queue: [] };
+const SEASON_HOOKS = { tick: [], queue: [], people: [], bays: [] };
 function seasonHooksTick(scene, ow){ for(const f of SEASON_HOOKS.tick){ try { f(scene, ow); } catch(e){ if(!seasonHooksTick.e){ seasonHooksTick.e = 1; console.error(e); } } } }
 function seasonHooksQueue(scene, vq){ for(const f of SEASON_HOOKS.queue) f(scene, vq); }
 /* the story up next: the first of the order that is in the game and not done (null: the season is played out) */
@@ -57651,7 +57651,7 @@ const CREW = {
 };
 const CREW_RT = { list: [], grid: null, bankT: 0 };
 function crewOpen(){ return storyDone('minding-the-shop') || /[?&]crew=1/.test(location.search); }
-function silverOn(){ return crewOpen(); }
+function silverOn(){ return crewOpen() && !storyDone('special-delivery'); }   // (gone from the Flats after the finale)
 function crewState(){
   const c = tpProfile.crew || (tpProfile.crew = {});
   if(!(c.robots >= 0)) c.robots = 0;
@@ -57856,8 +57856,291 @@ function crewMeterSync(){
 }
 SEASON_HOOKS.tick.push(crewTick);
 SEASON_HOOKS.queue.push(crewQueue);
+/* ==================== SPECIAL DELIVERY (Season One's finale, story 21; the Season One doc, Sir 2026-12-11) ====================
+   Silverline gave every shop in the Flats till midnight to sign. Opens after Night Watch, at night, once his side does
+   CREW.goal of the Flats' deliveries (crewShareOk). Every favour of the season comes back, a beat each:
+     ask       Ray Dominguez out of the Vista Ridge post to him on its forecourt (NW_PLAN.start); KTDE first: Roxy tells the town
+               what Silverline is (Request Line); Ray's cameras caught their vans at the shops that said no (Night Watch)
+     tail      the Fleet's drone over Silverline's depot, where it tracked the van (Lighthouse Run): the old unit behind a Flats
+               shop (sdDepot), their van at the kerb, their robots at the door
+     gate      Luna's fob opens the gate (Luna's Uniform); office: Gus's lost-property keys the office -- the Caldwells' ledger and
+               the shops' missing stock (Gus's Anniversary)
+     cornered  Silverline's robots roll out round him; the robotaxi and the garbage truck block the street (The Getaway), Gideon and the
+               patrol robot cover the back (Minding the Shop, Night Watch) -- lent for the night, not his
+     deliver   the ledger to Ray and Captain Brennan at the Fire Station before midnight (the pill, SD_RUN.clockMs)
+     party     the block party on Tidewater Green: number 4 hands him The Flats' Own (Gerald engraved it); Hollis Vance has a job on
+               the hill (Letters on the Hill, Boardwalk's season); the first porch theft is reported in Boardwalk.
+   Silverline is gone from the Flats after (silverOn). Seed: tpProfile.missionsCompleted.add('night-watch'); tpProfile.crew.log='c'.repeat(40) */
+const SD_RUN = { clockMs: 240000, depotNear: { x: 17400, y: 9800 }, seeds: { party: 0x5d70 } };
+const SD = { stage: 'idle', ray: null, capt: null, kid: null, hollis: null, snooze: null, dlT0: 0, said: 0, bots: null, block: null, party: null, conf: null };
+function sdDone(){ return storyDone('special-delivery'); }
+function sdBusy(){ return SD.stage !== 'idle'; }
+function sdNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "special", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
+function sdNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "special"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
+/* Silverline's depot: the unit behind the Flats shop nearest SD_RUN.depotNear, on its pavement */
+function sdDepot(){
+  if(SD._dep) return SD._dep;
+  const s = scn(), grid = s && s.route && s.route.grid; if(!grid || !grid.blockByIJ) return null;
+  const N = SD_RUN.depotNear;
+  const D = shopDoorsOf(grid).filter(d => hoodAtWorld(d.x, d.y) === HOODS[0]).sort((a, b) => Math.hypot(a.x - N.x, a.y - N.y) - Math.hypot(b.x - N.x, b.y - N.y))[0];
+  if(!D) return null;
+  const e = D.e, P = (al, lat) => edgePt(e, al, lat), fdir = ((Math.round(Math.atan2(e.dv.y, e.dv.x)/(Math.PI/2)) % 4) + 4) % 4;
+  return (SD._dep = { shop: D.key, e, fdir, door: P(D.along, 24), gate: hospBay(P(D.along - 60, SIDEWALK_W*0.55).x, P(D.along - 60, SIDEWALK_W*0.55).y),
+    office: hospBay(P(D.along + 150, SIDEWALK_W*0.55).x, P(D.along + 150, SIDEWALK_W*0.55).y), van: P(D.along - 380, KERB_CAR_OUT), along: D.along,
+    taxi: P(D.along + 480, KERB_CAR_OUT + 110), truck: P(D.along - 560, KERB_CAR_OUT + 110), back: P(D.along + 60, 40) });
+}
+function sdBayNow(scene){
+  const ow = scene.ow;
+  if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
+  const ic = (B, icon) => B && Object.assign({}, B, { icon });
+  const st = SD.stage, dep = sdDepot();
+  if(st === 'idle'){
+    if(sdDone() || storiesHidden('special-delivery') || fleetCur() || MISSIONS['special-delivery'].lock()) return null;
+    return missionWindowOpen('special-delivery') ? ic(NW_PLAN.start, storyIcon('special-delivery', 'flag')) : Object.assign(ic(NW_PLAN.start, 'flag'), { noBeacon: true });
+  }
+  if(st === 'tail') return dep && ic(dep.gate, 'flag');
+  if(st === 'office') return dep && ic(dep.office, 'flag');
+  if(st === 'deliver') return ic(OH_PLAN.start, 'flag');
+  if(st === 'party') return ic(kwKidBay(), 'flag');
+  return null;
+}
+function sdRayLook(){ return nwGuardLook(); }
+function sdPersonAt(M, now){ if(!M) return null; const p = hospWalkAt(M, now); return p ? Object.assign(p, { has: M.has || null }) : null; }
+function sdAccept(){
+  const scene = scn(); if(SD.stage !== 'ask' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  if(SD.ray) SD.ray.leave = scene.time.now;
+  SD.stage = 'tail'; NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0;
+  const d = sdDepot(); if(d) sdNav(scene, d.gate, "Silverline's depot");
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  tpToast("The drone followed their van to Silverline's depot, behind " + (d ? d.shop : 'a shop') + ".");
+}
+function sdDecline(){ const scene = scn(); if(SD.stage !== 'ask' || !scene) return; hospSayCard(null); cineBars(false); if(SD.ray) SD.ray.leave = scene.time.now; SD.stage = 'idle'; SD.snooze = NW_PLAN.start; }
+function sdGate(){ const scene = scn(); if(SD.stage !== 'gate' || !scene) return; hospSayCard(null); cineBars(false); SD.stage = 'office'; SD.gateOpen = true; const d = sdDepot(); if(d) sdNav(scene, d.office, "Silverline's office"); if(typeof sfxThump === "function") sfxThump(0.2); }
+function sdLedger(){
+  const scene = scn(); if(SD.stage !== 'officeIn' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  const now = scene.time.now, d = sdDepot(), ow = scene.ow;
+  SD.stage = 'cornered'; SD.cT0 = now; SD.carry = true;
+  /* their robots out of the door, round him */
+  SD.bots = [0, 1, 2].map(i => { const a = -0.9 + i*0.9, to = { x: ow.px + Math.cos(a + Math.PI*0.75)*170, y: ow.py + Math.sin(a + Math.PI*0.75)*170 };
+    return { from: { x: d.door.x + (i - 1)*40, y: d.door.y + (i - 1)*40 }, to, t0: now + i*500, ms: 2600 }; });
+  SD.block = { t0: now + 2600 };
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  tpToast("The Caldwells' ledger, and the shops' missing stock. Silverline's robots!");
+}
+function sdGo(){
+  const scene = scn(); if(SD.stage !== 'cornered' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  SD.stage = 'deliver'; SD.dlT0 = scene.time.now;
+  sdNav(scene, OH_PLAN.start, 'The Flats Fire Station');
+  tpToast("The ledger to Ray and Captain Brennan at the Fire Station, before midnight.");
+}
+function sdHanded(){
+  const scene = scn(); if(SD.stage !== 'handIn' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  const now = scene.time.now;
+  if(SD.capt) SD.capt.leave = now; if(SD.ray) SD.ray.leave = now;
+  SD.stage = 'party'; SD.carry = false; SD.dlT0 = 0; SD.bots = null; SD.block = null; SD.gateOpen = false;
+  sdNav(scene, kwKidBay(), 'Tidewater Green');
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
+  tpToast("Silverline pulls out of the Flats. There's a block party on Tidewater Green.");
+}
+function sdTrophy(){
+  const scene = scn(); if(SD.stage !== 'kidMeet' || !scene) return;
+  hospSayCard(null);
+  const now = scene.time.now, ow = scene.ow;
+  if(SD.kid) SD.kid.has = null;
+  SD.conf = { t0: now, x: ow.px, y: ow.py };
+  SD.stage = 'hollisMeet';
+  const H = SD.party && SD.party.hollis;
+  SD.hollis = Object.assign(meetWalk(ow, H || { x: ow.px + 260, y: ow.py + 200 }, now + 900, 1, scene), { th0: Math.PI });
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+}
+function sdFinish(){
+  const scene = scn(); if(SD.stage !== 'hollisMeet' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  const now = scene.time.now;
+  if(SD.kid) SD.kid.leave = now; if(SD.hollis) SD.hollis.leave = now;
+  SD.stage = 'idle'; SD.after = true; NIGHT_HOLD.t = now;
+  sdNavClear(scene);
+  missionComplete('special-delivery');
+  crewMeterSync();
+  collectCard([], "Special Delivery: done! The Flats' Own is on your garage wall. Season One complete.");
+  setTimeout(() => tpToast("KTDE 98.1: a parcel's gone missing off a porch in Boardwalk. The first of the night."), 4200);
+}
+/* the midnight pill (#lhTimer), while the ledger is on its way */
+function sdClockTick(now){
+  const tm = document.getElementById("lhTimer"); if(!tm) return;
+  if(SD.stage === 'deliver' && SD.dlT0){
+    const left = Math.max(0, SD_RUN.clockMs - (now - SD.dlT0)), s = Math.ceil(left/1000), txt = "Midnight in " + Math.floor(s/60) + ":" + String(s % 60).padStart(2, "0");
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm._sd = true;
+    if(left <= 0 && !SD.lateSaid){ SD.lateSaid = true; tpToast("Ray, on the radio: \"Clock's on midnight. Keep coming, we'll hold the door.\""); }
+  } else if(tm._sd){ tm._sd = false; tm.classList.add("hidden"); }
+}
+function sdTick(scene, ow){
+  const now = scene.time.now;
+  sdClockTick(now);
+  if(SD.after && SD.stage === 'idle' && !(scene.visWorldPt && SD.party && scene.visWorldPt(SD.party.c.x, SD.party.c.y, 1200, 1200))){ SD.after = false; SD.party = null; SD.kid = null; SD.hollis = null; }
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(SD.snooze && !owMatContains(scene, SD.snooze.mat)) SD.snooze = null;
+  const armed = B => !!B && !SD.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
+  const meet = (M, card) => { if(!M) return; if(now < M.t0){ ow.vel = 0; return; } meetTick(scene, ow, M); if(!M.card && now - M.t0 > M.walkMs){ M.card = true; card(); } };
+  const d = sdDepot();
+  switch(SD.stage){
+    case 'idle': {
+      if(sdDone() || missionBusy('special-delivery') || storiesHidden('special-delivery') || MISSIONS['special-delivery'].lock() || !armed(NW_PLAN.start)) return;
+      if(!missionWindowOpen('special-delivery')){ missionWindowSay('special-delivery', scene); return; }
+      SD.stage = 'ask'; ow.vel = 0; cineBars(true); SD.cCard = SD.bSaid = SD.lateSaid = false;
+      const side = meetSide(ow, NW_PLAN.door, scene);
+      SD.ray = Object.assign(meetWalk(ow, { x: NW_PLAN.door.x, y: NW_PLAN.door.y + 40 }, now + 2200, side, scene), {});
+      tpToast("KTDE 98.1, Roxy: \"Silverline isn't a courier. It's the Caldwells. Don't sign.\"");
+      if(typeof sfxThump === "function") sfxThump(0.2);
+      return;
+    }
+    case 'ask':
+      ow.vel = 0;
+      meet(SD.ray, () => hospSayCard({ who: "Ray Dominguez", btn: "Show me.", ok: sdAccept, no: { btn: "Not now", ok: sdDecline }, at: n => sdPersonAt(SD.ray, n),
+        say: "Silverline gave every shop till midnight. My cameras caught their vans at the ones that said no. The drone's on one now." }));
+      return;
+    case 'tail':
+      if(d && armed(d.gate)){ SD.stage = 'gate'; ow.vel = 0; cineBars(true);
+        hospSayCard({ who: "Silverline's gate", btn: "In.", ok: sdGate, at: () => ({ x: d.gate.x, y: d.gate.y, z: 0, h: 120 }), say: "Luna's fob. The gate slides open." }); }
+      return;
+    case 'gate': ow.vel = 0; return;
+    case 'office':
+      if(d && armed(d.office)){ SD.stage = 'officeIn'; ow.vel = 0; cineBars(true);
+        hospSayCard({ who: "Silverline's office", btn: "Take the ledger.", ok: sdLedger, at: () => ({ x: d.door.x, y: d.door.y, z: 0, h: 140 }),
+          say: "Gus's lost-property keys. The third one fits. Their \"insurance\" ledger, and every shop's missing stock." }); }
+      return;
+    case 'officeIn': ow.vel = 0; return;
+    case 'cornered': {
+      ow.vel = 0;
+      if(now - SD.cT0 > 6500 && !SD.cCard){ SD.cCard = true;
+        hospSayCard({ who: "Gideon", btn: "Midnight. Go!", ok: sdGo, at: () => SD.block && SD.block.gid ? { x: SD.block.gid.x, y: SD.block.gid.y, z: 0, h: 150 } : null,
+          say: "We've got the street. Ray's at the fire station with the captain. Go!" }); }
+      if(now - SD.cT0 > 3200 && !SD.bSaid){ SD.bSaid = true; tpToast("The robotaxi and the garbage truck block the street. Gideon and the patrol robot have your back."); }
+      return;
+    }
+    case 'deliver':
+      if(armed(OH_PLAN.start)){
+        SD.stage = 'handIn'; ow.vel = 0; cineBars(true);
+        SD.capt = Object.assign(meetWalk(ow, { x: OH_PLAN.door.x + 60, y: OH_PLAN.door.y }, now, -1, scene), { has: null });
+        const R = meetWalk(ow, { x: OH_PLAN.door.x + 60, y: OH_PLAN.door.y + 50 }, now + 300, 1, scene); SD.ray = R;
+      }
+      return;
+    case 'handIn':
+      ow.vel = 0;
+      meet(SD.capt, () => hospSayCard({ who: "Captain Brennan", btn: "Special delivery.", ok: sdHanded, at: n => sdPersonAt(SD.capt, n),
+        say: "The Caldwells' own ledger. That's all we needed. Ray, call it in." }));
+      return;
+    case 'party': {
+      const B = kwKidBay();
+      if(!SD.party && B) sdPartyUp(B);
+      if(armed(B)){
+        SD.stage = 'kidMeet'; ow.vel = 0; cineBars(true);
+        SD.kid = Object.assign(meetWalk(ow, SD.party.kid, now, -1, scene), { has: 'trophy' });
+      }
+      return;
+    }
+    case 'kidMeet':
+      ow.vel = 0;
+      meet(SD.kid, () => hospSayCard({ who: "Number 4", btn: "Thank you.", ok: sdTrophy, at: n => sdPersonAt(SD.kid, n),
+        say: "Every shop signed back with you. Gerald engraved this one: The Flats' Own." }));
+      return;
+    case 'hollisMeet':
+      ow.vel = 0;
+      meet(SD.hollis, () => hospSayCard({ who: "Hollis Vance", btn: "I'll be there.", ok: sdFinish, at: n => sdPersonAt(SD.hollis, n),
+        say: "Nice work. When you've a minute, I've a job up on the hill. Letters need hanging." }));
+      return;
+  }
+}
+/* the party on the green: folk in a loose ring round the bay, facing it */
+function sdPartyUp(B){
+  const c = { x: B.x, y: B.y - 40 }, folk = [];
+  for(let i = 0; i < 9; i++){ const a = -0.35 + i*0.42 + Math.PI*0.55, r = 300 + (i % 3)*60, x = c.x + Math.cos(a)*r, y = c.y + Math.sin(a)*r;
+    folk.push({ x, y, th: Math.atan2(c.y - y, c.x - x), seed: SD_RUN.seeds.party + i*97, ph: i*0.7 }); }
+  SD.party = { c, folk, kid: { x: c.x - 260, y: c.y - 320 }, hollis: { x: c.x + 330, y: c.y - 280 } };
+}
+/* THE PEOPLE AND MACHINES, drawn (the people queue): Ray, the captain, number 4, Hollis, the party; Silverline's van, robots and the
+   Fleet's drone at the depot; the blockers and the back cover */
+function sdQueue(scene, t, queuePerson, keyQueue, layerFor){
+  if(scene._inside) return;
+  const now = scene.time.now;
+  const person = (p, L, z) => {
+    if(!p || !scene.visProp("people", p.x, p.y)) return;
+    const x = p.x, y = p.y, th = p.th, mv = !!p.moving, has = p.has;
+    keyQueue(x, y, (g, tt) => { const gg = layerFor(x, y), thW = th - Math.PI/2, lift = has ? 0.3 : 0;
+      const gift = has ? () => scene.drawHandGift(gg, scene.handWorldPos(x, y, thW, L.build, lift), has) : null;
+      scene.drawPersonHull(gg, x, y, z || 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, lift, gift, L.uniform, false, { dress: L.dress }); });
+  };
+  if(SD.ray){ const p = sdPersonAt(SD.ray, now); if(p) person(p, sdRayLook(), SD.stage === 'ask' && typeof spZ === "function" ? spZ(p.x, p.y) : 0); else SD.ray = null; }
+  if(SD.capt){ const p = sdPersonAt(SD.capt, now); if(p) person(p, fyLook('capt')); else SD.capt = null; }
+  if(SD.party){
+    if(SD.kid){ const p = sdPersonAt(SD.kid, now); if(p) person(p, partyLook(KW_RUN.look, 'kid')); }
+    else person({ x: SD.party.kid.x, y: SD.party.kid.y, th: Math.PI*0.25 }, partyLook(KW_RUN.look, 'kid'));
+    if(SD.hollis){ const p = sdPersonAt(SD.hollis, now); if(p) person(p, cplKerbLook('boss')); }
+    else person({ x: SD.party.hollis.x, y: SD.party.hollis.y, th: Math.PI*0.75 }, cplKerbLook('boss'));
+    for(const f of SD.party.folk){ if(!f.L) f.L = streetLook(f.seed);
+      const sway = Math.sin(now*0.004 + f.ph)*0.25; person({ x: f.x, y: f.y, th: f.th + sway*0.3, moving: false }, f.L); }
+  }
+  /* confetti over him as the trophy changes hands */
+  if(SD.conf && now - SD.conf.t0 < 4000 && scene.visProp("people", SD.conf.x, SD.conf.y)){
+    const C = SD.conf, u = (now - C.t0)/4000;
+    queuePerson(C.x + 200, C.y + 200, (g) => { const K = scene.K;
+      for(let i = 0; i < 60; i++){ const a = i*2.39, r = 40 + (i*37 % 220), z = 260*(1 - u) + 60*Math.sin(i + now*0.01) + (i % 5)*20;
+        const p = scene.W(C.x + Math.cos(a)*r, C.y + Math.sin(a)*r, Math.max(0, z)), w = 5*K;
+        g.fillStyle([0xe8742a, 0x8a4fe0, 0xc2452e, 0xffd34a, 0x3fa7d6][i % 5], 1 - u*0.6); g.fillRect(p.x - w/2, p.y - w/4, w, w/2); } });
+  }
+  /* the depot: Silverline's van at the kerb, their robots at the door, the Fleet's drone overhead */
+  const d = SD.stage !== 'idle' && SD.stage !== 'ask' && SD.stage !== 'party' && SD.stage !== 'kidMeet' && SD.stage !== 'hollisMeet' ? sdDepot() : null;
+  if(!d) return;
+  if(scene.visProp("car", d.van.x, d.van.y))
+    queuePerson(d.van.x, d.van.y, (g) => scene.bcDraw(g, "sd|van", d.van.x, d.van.y, gg => scene.drawProp(gg, "van", d.van.x, d.van.y, 0, d.fdir, 0, 0, 0x51e7, null)));
+  const fwdOf = th => ({ x: Math.cos(th), y: Math.sin(th) });
+  const bot = (x, y, th, moving, wp) => { if(!scene.visProp("cone", x, y, 0)) return; const fwd = fwdOf(th);
+    queuePerson(x, y, (g, tt) => scene.drawNpcRobotBody(g, tt || now, { loadout: SK_SILVERLINE, x, y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: wp, moving })); };
+  if(SD.bots){ for(const B of SD.bots){ const u = Math.max(0, Math.min(1, (now - B.t0)/B.ms)), e = u*u*(3 - 2*u), x = B.from.x + (B.to.x - B.from.x)*e, y = B.from.y + (B.to.y - B.from.y)*e;
+      const th = u < 1 ? Math.atan2(B.to.y - B.from.y, B.to.x - B.from.x) : Math.atan2(scene.ow.py - y, scene.ow.px - x); bot(x, y, th, u > 0 && u < 1, e*20); } }
+  else { const th = Math.atan2(d.e.rv.y, d.e.rv.x); for(let i = 0; i < 2; i++){ const p = edgePt(d.e, d.along - 40 + i*80, 70); bot(p.x, p.y, th, false, 0); } }
+  /* the drone, hovering and turning slowly over the depot (live: its rotors) */
+  if(SD.stage === 'tail' || SD.stage === 'gate' || SD.stage === 'office' || SD.stage === 'officeIn'){
+    const hx = d.door.x + 120*Math.cos(now*0.0006), hy = d.door.y + 220 + 120*Math.sin(now*0.0006);
+    if(scene.visProp("cone", hx, hy, 300)) queuePerson(hx, hy, (g, tt) => scene.drawProp(g, "dronequad", hx, hy, tt || now, (now*0.0004) % 4, 300 + 12*Math.sin(now*0.003), 0, 7, { hover: 0 }));
+  }
+  /* cornered: the blockers roll in and stop across the street; Gideon and the patrol robot behind him */
+  if(SD.block){
+    const B = SD.block, u = Math.max(0, Math.min(1, (now - B.t0)/2600)), e = u*u*(3 - 2*u), dv = d.e.dv;
+    const roll = (P, sgn) => ({ x: P.x + dv.x*sgn*900*(1 - e), y: P.y + dv.y*sgn*900*(1 - e) });
+    const tx = roll(d.taxi, 1), tr = roll(d.truck, -1), fr = (d.fdir + 1) % 4;
+    if(scene.visProp("car", tx.x, tx.y)) queuePerson(tx.x, tx.y, (g, tt) => u < 1 ? scene.drawProp(g, "robotaxi", tx.x, tx.y, tt || now, (d.fdir + 2) % 4, 0, e*30, 7, null)
+      : scene.bcDraw(g, "sd|taxi", tx.x, tx.y, gg => scene.drawProp(gg, "robotaxi", tx.x, tx.y, 0, fr, 0, 0, 7, null)));
+    if(scene.visProp("car", tr.x, tr.y)) queuePerson(tr.x, tr.y, (g, tt) => u < 1 ? scene.drawProp(g, "garbagetruck", tr.x, tr.y, tt || now, d.fdir, 0, e*30, 7, null)
+      : scene.bcDraw(g, "sd|truck", tr.x, tr.y, gg => scene.drawProp(gg, "garbagetruck", tr.x, tr.y, 0, fr, 0, 0, 7, null)));
+    const ow = scene.ow, bk = d.e.rv;
+    const gid = B.gid || (u >= 1 ? (B.gid = { x: ow.px - bk.x*150 + dv.x*90, y: ow.py - bk.y*150 + dv.y*90 }) : null);
+    if(gid && scene.visProp("people", gid.x, gid.y)){ const th = Math.atan2(bk.y, bk.x);
+      queuePerson(gid.x, gid.y, (g, tt) => scene.drawProp(layerFor(gid.x, gid.y), "humanoid", gid.x, gid.y, tt || now, th/(Math.PI/2), 0, 0, 7, { walk: 0, gait: 0, roll: 0, reach: 0, look: gideonParts() }));
+      const pb = { x: gid.x - dv.x*180, y: gid.y - dv.y*180 };
+      queuePerson(pb.x, pb.y, (g, tt) => scene.drawProp(layerFor(pb.x, pb.y), "patrolbot", pb.x, pb.y, tt || now, th/(Math.PI/2), 0, 0, 7, { skin: "security" })); }
+  }
+}
+MISSIONS['special-delivery'] = { name: 'Special Delivery', giver: 'Ray Dominguez, Vista Ridge Security Post', window: 'night', needs: 'night-watch',
+  places: ['Vista Ridge Security Post', "Silverline's depot", 'The Flats Fire Station', 'Tidewater Green'],
+  steps: ["Ray, on the security post's forecourt", "Silverline's depot: the gate", "The office: the ledger", "The ledger to the Fire Station before midnight", "The block party on Tidewater Green"],
+  reward: { trophy: 'flats-own' },
+  lock: () => crewShareOk() ? null : "When your side does " + Math.round(CREW.goal*100) + "% of the Flats' deliveries (" + Math.round(crewShare()*100) + "% now)",
+  busy: () => sdBusy(),
+  item: () => SD.carry ? { id: 'ledger', name: "the Caldwells' ledger", tip: 'crewReturns' } : null,
+  next: () => ({ ask: 'Hear Ray out', tail: "Silverline's depot, where the drone is", gate: "Silverline's gate", office: "The office door", officeIn: "The office",
+                 cornered: 'Cornered', deliver: 'The Fire Station, before midnight', handIn: 'Captain Brennan', party: 'The block party on Tidewater Green',
+                 kidMeet: 'Number 4', hollisMeet: 'Hollis Vance' })[SD.stage] || "Ray, at the Vista Ridge Security Post (at night)",
+  start: () => ({ x: NW_PLAN.start.x, y: NW_PLAN.start.y, name: 'Vista Ridge Security Post' }) };
+SEASON_HOOKS.tick.push(sdTick);
+SEASON_HOOKS.people.push(sdQueue);
+SEASON_HOOKS.bays.push(sdBayNow);
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
-const FOCUS_NAV_IDS = new Set(['heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
+const FOCUS_NAV_IDS = new Set(['special', 'heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
 function deliveryRefused(){
   const F = storyFocus();
@@ -209979,6 +210262,7 @@ class WorldScene extends Phaser.Scene {
     motelQueue(this, t, queuePerson, layerFor);        // SUN DECK MOTOR LODGE's court and van; THE GETAWAY's people and charter
     rlQueue(this, t, queuePerson, layerFor);           // REQUEST LINE: Ollie, Maya; the station's receptionist and DJ while the story has them
     kwQueue(this, t, queuePerson, layerFor);           // NUMBER 4 BUILDS A WINNER: number 4, his bale and karts at the course, the mechanic while the story has him
+    for(const f of SEASON_HOOKS.people) f(this, t, queuePerson, keyQueue, layerFor);   // SEASON ONE's own (SEASON_HOOKS: Special Delivery's people and machines)
     ssQueue(this, t, queuePerson, keyQueue, layerFor); // THE VETERANS MEMORIAL's people (Walt, the caretaker, visitors, the band) and SUNSET SALUTE's
     ssnQueue(this, t, queuePerson, keyQueue, layerFor); // SUNSET SHORE SURF SCHOOL's people (Mele, the class, the lifeguard, surfers, sunbathers, Kai), the cargo bot, and Tipsey parked
     tpeQueue(this, t, queuePerson, layerFor);          // TIDE POOL ELEMENTARY's yard: the crossing guard, the teacher on duty, the pupils at play (while the school is open)
@@ -211008,6 +211292,12 @@ class WorldScene extends Phaser.Scene {
       if(B && !B.noBeacon && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon); }
     /* SUNSET SALUTE's bay (ssBayNow): by Walt's bench (in its window with its beacon; outside it the bay alone, and Walt
        says to come back at dusk), each shop's pavement post -- cached, the ring and beacon live */
+    for(const bf of SEASON_HOOKS.bays){ const B = bf(this);   /* SEASON ONE's own bays (SEASON_HOOKS: Special Delivery's), as Sunset Salute's below */
+      if(B && B.mat && this.visProp("chargestation", B.x, B.y)){
+        const hl = matHighlightState(this, B.mat, this.mode);
+        hazVQ.push({ depth: B.x + B.y - T2, fn: (gg, tt) => { const lg = layerFor(B.x, B.y); this.drawPickupBayCached(lg, B.ax, B.ay, B.dv, B.rv, null, false); this.drawMatHighlight(this.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, tt); } });
+      }
+      if(B && !B.noBeacon && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon); }
     { const B = ssBayNow(this);
       if(B && B.mat && this.visProp("chargestation", B.x, B.y)){
         const hl = matHighlightState(this, B.mat, this.mode);
@@ -262306,6 +262596,9 @@ const TP_TROPHIES = [
       ["sunset-salute", "Sunset Salute", "Put Eddie Navarro's name back on the Veterans Memorial at sundown.", "sunset-salute"]]
     .map(([id, name, desc, mid]) => ({ id, name, desc, tier: "silver", reward: null,
       progress: (h, t, missions) => ({ current: (missions && missions.has(mid)) ? 1 : 0, target: 1 }) })),
+  /* THE SEASON'S LAST (Special Delivery): the town's own, engraved by Gerald at Seabreeze Trophies */
+  { id: "flats-own", name: "The Flats' Own", desc: "Take Silverline down with the whole town behind you. Season One.", tier: "gold", reward: null,
+    progress: (h, t, missions) => ({ current: (missions && missions.has("special-delivery")) ? 1 : 0, target: 1 }) },
 ];
 
 /* Side missions: listed and searchable, but not completable yet — see

@@ -224,6 +224,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'kart-winner': {bestMax: 1, completeAt: 1},
   'night-watch': {bestMax: 1, completeAt: 1},
   'sunset-salute': {bestMax: 1, completeAt: 1},
+  'special-delivery': {bestMax: 1, completeAt: 1},   // Season One's finale (game/index.html SD)
   'sunset-session': {bestMax: 1, completeAt: 1},
   'request-line': {bestMax: 1, completeAt: 1},
   'open-house': {bestMax: 1, completeAt: 1},
