@@ -8567,6 +8567,8 @@ const SHOP_ICONS = {
   testtube:  { col: 0x2f7f9e, s: [["r",0xd8eef5,-3,-12,6,20],["r",0xe2483d,-3,0,6,8],["c",0xe2483d,0,8,3],["r",0x8a5a32,-6,-12,12,2]] },
   house:     { col: 0xff7a1a, s: [["p",0xd8453a,[-12,-1,0,-11,12,-1]],["r",0xf2efe6,-8,-1,16,11],["r",0x7a4a2a,-2,3,4,7]] },
   flag:      { col: 0xd8352a, s: [["r",0x9aa1a8,-8,-11,2.5,23],["p",0xd8352a,[-5.5,-11,9,-6,-5.5,-1]]] },
+  /* THE STORY'S OWN (SEASON ONE): the next story's start, in the Tipsy story violet; no pickup, challenge or race is this colour */
+  story:     { col: 0x8a4fe0, s: [["r",0x9aa1a8,-8,-11,2.5,23],["p",0x8a4fe0,[-5.5,-11,9,-6,-5.5,-1]],["c",0xf1e8ff,0.2,-6,1.7]] },
   /* THE CONE SLALOM'S RUG (Sir, 2026-12-01: "lets make that a racing flag"): a checkered flag on its pole */
   racing:    { col: 0x2e3138, s: [["r",0x9aa1a8,-8,-12,2.5,24],["r",0xf6f6f2,-5.5,-12,16,11],
               ["r",0x1c1d22,-5.5,-12,4,3.67],["r",0x1c1d22,2.5,-12,4,3.67],["r",0x1c1d22,-1.5,-8.33,4,3.67],["r",0x1c1d22,6.5,-8.33,4,3.67],
@@ -9059,7 +9061,7 @@ function getMissionMats(scene){
      map's pins ask storiesHidden themselves */
   /* (the Cone Slalom has no rug in the world: Sprocket, at the top of Sierra Vista, is its trigger -- csHostTick; its site stays
      for the map's pin and the GPS, asked with no scene) */
-  const courses = !scene ? _missionMatsCache : storiesHidden() ? [] : _missionMatsCache.filter(m => m.id !== 'cone-slalom');
+  const courses = !scene ? _missionMatsCache.filter(m => seasonSideOpen(m.id)) : storiesHidden() ? [] : _missionMatsCache.filter(m => m.id !== 'cone-slalom' && seasonSideOpen(m.id));
   /* WITH AN ORDER ABOARD the other shops' rugs stay out, while there is
      room in the bag: stop on one to add it as a stop (tpCarryAdd). The
      shops already aboard -- the driven one included -- are not offered. */
@@ -23668,6 +23670,7 @@ function lostDogTick(scene, ow){
   if(R.st === 'idle'){
     if(!scene._inside && !missionBusy() && shelterPickup(scene, ow, now, dt)) return;   // (a loose dog: to the shelter, SHELTER)
     if(now < R.nextT || scene._inside) return;
+    if(!seasonSideOpen('lost-dogs')) return;                               // (SEASON ONE: the strays come with chapter 1's first story)
     R.nextT = now + P.everyMs;
     if(Math.random() >= P.spawnP) return;
     if(missionBusy()) return;                                              // a story under way: the extras wait (R3)
@@ -57343,14 +57346,14 @@ const MISSIONS = {
     start: () => ({ x: HOSP_HEART.x, y: HOSP_HEART.y, name: 'Marina General' }) },
   'cake-run': { name: 'The Cake Run', giver: "Hugh, Sandpiper Bakery's baker", window: 'evening', places: ['Sandpiper Bakery', 'Seabreeze Ballroom'],
     steps: ["Stop on the bakery's bay", 'The top tier to the Seabreeze Ballroom', 'Round the back: the sidewalk lift', 'Margot in the kitchen'],
-    reward: { item: 'galapass' },
+    reward: { item: 'galapass', trophy: 'cake-run' },
     busy: () => ['brief', 'carry', 'back'].includes(CAKE_RUN.stage),
     item: () => cakeCarrying() ? { id: 'cake', name: 'top tier', tip: 'spill', drop: cakeRunDrop } : null,
     next: () => ({ brief: 'Hear Hugh out', carry: 'The Seabreeze Ballroom, and Walter at the door', back: "The sidewalk lift round the ballroom's east side" })[CAKE_RUN.stage] || "Stop on Sandpiper Bakery's bay",
     start: scene => { const b = cakeBakery(scene); return b && { x: b.x, y: b.y, name: CAKE_SHOP }; } },
   'mall-password': { name: "Gus's Anniversary", giver: 'Gus, Maritime Mall security', window: 'evening', places: ['Maritime Mall', 'Seabreeze Florist', 'Sandpiper Bakery', 'Hollyhock Lane'],
     steps: ["Stop on the mall's front mats", 'The roses at Seabreeze Florist', 'The cake at Sandpiper Bakery (the roses go on its box)', 'Rosa on Hollyhock Lane', "Rosa's note back to Gus"],
-    reward: { door: 'Maritime Mall front doors' },
+    reward: { door: 'Maritime Mall front doors', trophy: 'anniversary' },
     busy: () => annivBusy(),
     item: () => { const it = ({ cake: { id: 'roses', name: 'roses' }, deliver: { id: 'parcel', name: "Gus's roses and cake" }, note: { id: 'note', name: "Rosa's note" } })[ANNIV.stage];
       return it ? Object.assign({ tip: 'crewReturns' }, it) : null; },
@@ -57365,14 +57368,14 @@ const MISSIONS = {
     start: () => { const P = mallGuardPost(); return P && { x: P.x + Math.cos(P.face)*260, y: P.y + Math.sin(P.face)*260, name: 'Maritime Mall' }; } },
   'arcade-card': { name: "High Tide's Door", giver: 'Marisol, High Tide Arcade', window: 'any', places: ['High Tide Arcade', 'Forno Marino'],
     steps: ['Into High Tide Arcade, upstairs in the mall', "Marisol's order at Forno Marino", 'Back up to Marisol'],
-    reward: { credits: 30 },
+    reward: { credits: 30, trophy: 'player-one' },
     busy: () => TIX.stage !== 'idle' && TIX.stage !== 'done',
     item: () => TIX.stage === 'deliver' || TIX.stage === 'thanks' ? { id: 'pizza', name: 'pizza', tip: 'crewReturns' } : null,
     next: () => ({ stop: 'Hear Marisol out', lunch: 'Forno Marino in the food court', pickup: 'Forno Marino in the food court', deliver: 'Back up to Marisol', thanks: 'Marisol' })[TIX.stage] || 'High Tide Arcade, upstairs in the mall',
     start: () => { const P = mallGuardPost(); return P && { x: P.x + Math.cos(P.face)*260, y: P.y + Math.sin(P.face)*260, name: 'Maritime Mall' }; } },
   'lighthouse-run': { name: 'The Lighthouse Run', giver: 'the harbour master, Pelican Harbor', window: 'shops', places: ['Marina Chandlery', 'Pelican Harbor', 'the breakwater light'],
     steps: ["The harbour master's order: the spare lamp, at the Marina Chandlery", "The pickup spot on the plaza: the Fleet's drone meets him", 'The drone down on Tipsey: hook on', 'Tipsey out to the pad on the breakwater', 'The lamp to Ines'],
-    reward: { cents: 5000, payId: 'lighthouse', item: 'brasskey', fleet: 'dronequad' },
+    reward: { cents: 5000, payId: 'lighthouse', item: 'brasskey', fleet: 'dronequad', trophy: 'lighthouse-run' },
     busy: () => LH.stage !== 'idle',
     item: () => LH.stage === 'drive' ? { id: 'lamp', name: 'lamp', tip: 'crewReturns' } : null,   // (in the drone it never tips)
     next: () => ({ clerk: 'Sylvie at the counter', fetch: 'Sylvie is fetching the lamp', hand: 'Sylvie has the lamp', drive: "The pickup spot on the plaza: the Fleet's drone meets him", out: 'The drone is coming in', grab: 'Set the drone down on Tipsey', fly: 'Out to the pad on the breakwater', keeper: 'Ines has it' })[LH.stage] || "The Marina Chandlery: the harbour master's order",
@@ -57425,7 +57428,7 @@ const MISSIONS = {
   /* REQUEST LINE (KTDE 98.1 THE TIDE): Ollie's song for Maya on the request show */
   'request-line': { name: 'Request Line', giver: 'Ollie, outside Tidewater & Co.', window: 'any', places: ['Tidewater & Co.', 'Low Tide Music', 'KTDE 98.1 The Tide', "Maya's house"],
     steps: ['Ollie, outside Tidewater & Co.', "Low Tide Music's clerk: the record", "KTDE: Tina buzzes you through", 'Roxy, in the studio', "Ollie's note to Maya before the song ends", "Maya's note back to Ollie"],
-    reward: { cents: 4000, payId: 'requestline', item: 'ktdesticker' },
+    reward: { cents: 4000, payId: 'requestline', item: 'ktdesticker', trophy: 'on-the-air' },
     busy: () => RL.stage !== 'idle',
     item: () => ['music', 'clerk'].includes(RL.stage) ? { id: 'note', name: "Ollie's note", tip: 'crewReturns' }
               : ['station', 'recep', 'studio', 'dj'].includes(RL.stage) ? { id: 'record', name: "the record and Ollie's note", tip: 'crewReturns' }
@@ -57438,7 +57441,7 @@ const MISSIONS = {
   /* SUNSET SALUTE (THE VETERANS MEMORIAL): Walt's friend's name back on the wall, at sundown */
   'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.'],
     steps: ["Walt, on his bench by the memorial's wall", "The 1952 roll from the Marina Office", "Cove Locksmith cuts Eddie's name in brass", "A wreath from Tidewater & Co.", "Back to Walt: the salute at sundown"],
-    reward: { item: 'coin' },   // (no shuttle: a later season's, SEASON_ONE_FLEET)
+    reward: { cents: 4000, payId: 'salute', item: 'coin', trophy: 'sunset-salute' },   // (the shuttle and sweeper wait for a later season: SEASON ONE)
     busy: () => SS.stage !== 'idle',
     item: () => ['lock', 'lockMeet', 'engrave'].includes(SS.stage) ? { id: 'roll', name: '1952 roll', tip: 'crewReturns' }
               : SS.stage === 'store' || SS.stage === 'storeMeet' ? { id: 'plate', name: 'roll and brass plate', tip: 'crewReturns' }
@@ -57460,7 +57463,7 @@ const MISSIONS = {
     start: () => ({ x: SURF_BAYS.ask.x, y: SURF_BAYS.ask.y, name: 'Sunset Shore Surf School' }) },
   'fourth-place': { name: 'Fourth Place', giver: 'the derby judges', window: 'any', places: ['the soapbox derby', 'The Flats Charging 4', 'Seabreeze Trophies'],
     steps: ["Overhear the judges under their tent", 'Your First Delivery trophy, off the garage wall', 'Seabreeze Trophies: Gerald, the engraver', 'Back to the judge'],
-    reward: { gives: 'first-run trophy' },
+    reward: { gives: 'first-run trophy', trophy: 'good-sport' },
     busy: () => fourthBusy() && FOURTH.stage !== 'ask' && FOURTH.stage !== 'idea' && FOURTH.stage !== 'need',
     item: () => FOURTH.taken && fourthBusy() ? { id: 'trophy', name: 'trophy', tip: 'crewReturns' } : null,
     next: () => ({ garage: 'The Flats Charging 4: the trophy off the wall', shop: 'Seabreeze Trophies', engrave: 'Gerald is at it', engraved: 'Back to the judge', deliver: 'Back to the judge' })[FOURTH.stage] || "The judges' tent at the derby",
@@ -57521,12 +57524,100 @@ function orderAboard(s){
 function deliveryHidden(){ return !!storyFocus(); }
 /* every story but `except`, and the challenges: hidden while anything else holds him */
 function storiesHidden(except){
+  if(except && storyOrderHides(except)) return true;   // (SEASON ONE: only the next story shows)
   if(missionBusy(except)) return true;
   if(orderAboard()) return true;
   return !!dogFocus();
 }
 /* no dog can be taken on during a story (one dog at a time is LOST's own: it holds one) */
 function dogsLocked(){ return !!storyFocus(); }
+/* ==================== SEASON ONE: THE FLATS (docs/queue.md 4; the Season One doc; Sir, 2026-12-11) ====================
+   The stories play in ONE fixed order (SEASON_ONE.order, 21 in five chapters). Only the next one shows: its start bay and
+   beacon, its map pin and its board row, all in the Tipsy story violet (STORY_VIOLET, #8a4fe0, the 'story' beacon); every
+   later one stays hidden till it comes up (storiesHidden asks storyOrderHides). A story not yet in the game (the boat
+   stories, the finale, till they are built) is skipped by the order. Side content opens with its chapter (sideAfter: the
+   story that opens it) and stays free to play after.
+   The fleet's four and the out-of-Flats content held for its hood are SEASON_ONE_FLEET and seasonHeld (step 1). */
+const STORY_VIOLET = 0x8a4fe0, STORY_VIOLET_CSS = "#8a4fe0";
+const SEASON_ONE = {
+  order: ['fourth-place', 'cake-run', 'arcade-card', 'mall-password',                                  // 1. New in Town
+          'request-line', 'catch-of-the-day', 'kart-winner', 'minding-the-shop',                       // 2. Neighbours
+          'goth-uniform', 'lighthouse-run', 'the-getaway', 'open-house', 'tweaker-snatch',             // 3. The Fleet
+          'sunset-session', 'adoption-day', 'harbour-survey', 'sunset-salute', 'feeding-time', 'heart-run',   // 4. Big Days
+          'night-watch', 'special-delivery'],                                                          // 5. After Dark
+  chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
+  sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
+               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey' }
+};
+function storyDone(id){
+  const mc = typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted;
+  if(mc && mc.has(id)) return true;
+  return id === 'arcade-card' && typeof tixPass === "function" && !!tixPass();
+}
+/* the story up next: the first of the order that is in the game and not done (null: the season is played out) */
+function storyNext(){
+  if(typeof MISSIONS === "undefined") return null;
+  for(const id of SEASON_ONE.order) if(MISSIONS[id] && !storyDone(id)) return id;
+  return null;
+}
+/* the stories in the order the board lists them: the season's, then any other the registry has */
+function storyIdsInOrder(){
+  const out = SEASON_ONE.order.filter(id => MISSIONS[id]);
+  for(const id in MISSIONS) if(!out.includes(id)) out.push(id);
+  return out;
+}
+/* held back by the order: a story of the season not yet come up, or one of another hood's season whose hood is not his.
+   Never a done one (its after-life -- the arcade's door, the mall's -- is its own) nor one under way */
+function storyOrderHides(id){
+  if(typeof MISSIONS === "undefined" || !MISSIONS[id] || storyDone(id)) return false;
+  try { if(MISSIONS[id].busy()) return false; } catch(e){}
+  if(seasonHeld(id)) return true;                                       // (another hood's season: SEASON_HOOD_OF)
+  if(!SEASON_ONE.order.includes(id)) return false;
+  return id !== storyNext();
+}
+/* side content open now: its chapter come (the story that opens it done) and its hood his */
+function seasonSideOpen(key){
+  if(seasonHeld(key)) return false;                                      // (another hood's season: SEASON_HOOD_OF)
+  const a = SEASON_ONE.sideAfter[key];
+  return !a || storyDone(a);
+}
+/* the beacon over a story's start: the story violet (the one story it can be is the next) */
+function storyIcon(id, icon){ return storyOrderHides(id) ? icon : 'story'; }
+/* WHERE THE NEXT STORY IS (its map pin and the board's GPS): its own start, or -- before it can be offered -- where the
+   player must go first: the Hydrant Jump for Open House (it wants his Fire helmet), a lost dog for Adoption Day; the
+   derby's judges' tent for Fourth Place (overheard, no bay), the nearest Tweakers' van in the Flats for Tweaker Trouble */
+function storyNextPoint(scene){
+  const id = storyNext(), M = id && MISSIONS[id];
+  if(!M || !scene) return null;
+  let busy = false; try { busy = M.busy(); } catch(e){}
+  if(busy) return null;
+  if(id === 'open-house' && typeof ohHelmetOwned === "function" && !ohHelmetOwned()){
+    const p = typeof tpHydrantPin === "function" ? tpHydrantPin() : null;
+    return p && { id, x: p.x, y: p.y, name: 'Hydrant Jump', pre: true };
+  }
+  if(id === 'adoption-day' && typeof adUnlocked === "function" && !adUnlocked()){
+    const D = typeof LOST !== "undefined" && LOST.dog;
+    return D && LOST.st === 'lost' ? { id, x: D.x, y: D.y, name: 'A lost dog', pre: true } : null;
+  }
+  if(id === 'fourth-place'){
+    if(typeof DERBY_O === "undefined" || !DERBY_O) return null;
+    return { id, x: DERBY_O.x0 + 2106, y: DERBY_O.y0 + 736 + 3370, name: "The derby's judges' tent" };
+  }
+  if(id === 'tweaker-snatch'){
+    const ow = scene.ow, L = typeof twkLurks === "function" ? twkLurks(scene).filter(l => !l.d) : [];
+    if(!ow || !L.length) return null;
+    const v = L.slice().sort((a, b) => Math.hypot(a.door.x - ow.px, a.door.y - ow.py) - Math.hypot(b.door.x - ow.px, b.door.y - ow.py))[0];
+    return { id, x: v.door.x, y: v.door.y, name: "The Tweakers' van" };
+  }
+  let at = null; try { at = M.start ? M.start(scene) : null; } catch(e){}
+  return at && { id, x: at.x, y: at.y, name: at.name };
+}
+/* the chapter a place in the order is in (for the board's heading) */
+function storyChapterOf(id){
+  const i = SEASON_ONE.order.indexOf(id); if(i < 0) return null;
+  let c = null; for(const C of SEASON_ONE.chapters) if(i >= C[0]) c = C;
+  return c && { n: SEASON_ONE.chapters.indexOf(c) + 1, name: c[1] };
+}
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
 const FOCUS_NAV_IDS = new Set(['heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
@@ -57582,6 +57673,7 @@ function missionState(id){
   const done = tpProfile.missionsCompleted.has(id) || (id === 'arcade-card' && tixPass());
   const W = MISSION_WINDOWS[M.window];
   if(done && !busy) return { state: 'done', line: 'Done' };
+  if(!busy && storyOrderHides(id)) return { state: 'hidden', line: '' };   // (SEASON ONE: not come up yet)
   if(busy) return { state: 'busy', line: (() => { try { return M.next(); } catch(e){ return 'Under way'; } })() };
   if(M.needs && !tpProfile.missionsCompleted.has(M.needs)) return { state: 'locked', line: 'After ' + MISSIONS[M.needs].name };
   { const lk = M.lock ? M.lock() : null; if(lk) return { state: 'locked', line: lk }; }   // (a lock of its own: ADOPTION DAY's five sheltered dogs)
@@ -185116,8 +185208,8 @@ function lhBayNow(scene){
   const ic = (B, icon) => Object.assign({}, B, { icon });
   if(R.stage === 'idle'){
     if(lhDone() || fleetCur() || storiesHidden('lighthouse-run') || !missionWindowOpen('lighthouse-run')) return null;
-    if(scene._inside === lhChandPk()) return ic(lhChandMat(), 'anchor', { inPk: true });         // (the order waits at the Chandlery: its mat inside, the beacon over its door outside)
-    const hb = harborGeo().bldg; return Object.assign({}, lhChandOutMat(), { icon: 'anchor', depth: (hb.x0 + hb.x1 + hb.y0 + hb.y1)/2 + 5 });    // (depth: the house is one piece keyed at its middle, far behind the door's: the beacon floats over its wing, so it sorts after it)
+    if(scene._inside === lhChandPk()) return ic(lhChandMat(), storyIcon('lighthouse-run', 'anchor'), { inPk: true });         // (the order waits at the Chandlery: its mat inside, the beacon over its door outside)
+    const hb = harborGeo().bldg; return Object.assign({}, lhChandOutMat(), { icon: storyIcon('lighthouse-run', 'anchor'), depth: (hb.x0 + hb.x1 + hb.y0 + hb.y1)/2 + 5 });    // (depth: the house is one piece keyed at its middle, far behind the door's: the beacon floats over its wing, so it sorts after it)
   }
   if(R.stage === 'drive') return ic(LH_RUN.pickup, 'drone');
   if(R.stage === 'grab' && R.park) return { x: R.park.x, y: R.park.y, icon: 'flag', beaconOnly: true };          // (the beacon over Tipsey: set the drone down on him)
@@ -186144,7 +186236,7 @@ function fmBayNow(scene){
   const R = FMR, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => Object.assign({}, B, { icon });
-  if(R.stage === 'idle') return fmDone() || fleetCur() || storiesHidden('catch-of-the-day') ? null : ic(FM_BAYS.kerb, 'flag');
+  if(R.stage === 'idle') return fmDone() || fleetCur() || storiesHidden('catch-of-the-day') ? null : ic(FM_BAYS.kerb, storyIcon('catch-of-the-day', 'flag'));
   if(R.stage === 'bay') return ic(FM_BAYS.park, 'flag');
   if(R.stage === 'run') return ic(FM_STOPS[R.next].bay, 'flag');
   if(R.stage === 'back' || R.stage === 'sorryBack') return ic(FM_BAYS.pod, 'flag');
@@ -187223,7 +187315,7 @@ function ohBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => B && Object.assign({}, B, { icon }, extra || {});
-  if(OH.stage === 'idle') return ohDone() || !ohHelmetOwned() || storiesHidden('open-house') ? null : ic(OH_PLAN.start, 'flag', missionInWindow('day') ? null : { noBeacon: true });
+  if(OH.stage === 'idle') return ohDone() || !ohHelmetOwned() || storiesHidden('open-house') ? null : ic(OH_PLAN.start, storyIcon('open-house', 'flag'), missionInWindow('day') ? null : { noBeacon: true });
   if(OH.stage === 'depot'){ const D = ohDepot(scene); return D ? { x: D.p.x, y: D.p.y, icon: 'flag', beaconOnly: true } : null; }
   if(OH.stage === 'yard') return ic(OH_PLAN.yard, 'flag');
   if(OH.stage === 'drill'){ const G = OH_PLAN.gates[OH.gate]; return G ? { x: G.x, y: G.y, icon: 'flag', beaconOnly: true } : null; }
@@ -187975,7 +188067,7 @@ function cplBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => Object.assign({}, B, { icon }, extra || {});
-  if(CPL.stage === 'idle') return cplDone() || fleetCur() || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill') ? null : ic(CPL_RUN.gate, 'flag', missionWindowOpen('letters-on-hill') ? null : { noBeacon: true });
+  if(CPL.stage === 'idle') return cplDone() || fleetCur() || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill') ? null : ic(CPL_RUN.gate, storyIcon('letters-on-hill', 'flag'), missionWindowOpen('letters-on-hill') ? null : { noBeacon: true });
   if(CPL.stage === 'fly' && CPL.carry){ const g = cplGapsFor(CPL.carry.ch); if(g.length){ const S = cplSlot(g[0]); return { x: S.x, y: S.y, icon: 'flag' }; } }
   if(CPL.stage === 'site'){ const L = cplDeckLetter(CPL_RUN.kerb.x, CPL_RUN.kerb.y); return { x: L.x, y: CPL_RUN.kerb.y, icon: 'flag' }; }
   return null;
@@ -188756,7 +188848,7 @@ function adBayNow(scene){
   const R = ADOPT, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon });
-  if(R.stage === 'idle') return adDone() || !adUnlocked() || fleetCur() || !missionWindowOpen('adoption-day') || storiesHidden('adoption-day') ? null : ic(AD_PLAN.shelter, 'paw');
+  if(R.stage === 'idle') return adDone() || !adUnlocked() || fleetCur() || !missionWindowOpen('adoption-day') || storiesHidden('adoption-day') ? null : ic(AD_PLAN.shelter, storyIcon('adoption-day', 'paw'));
   if(R.stage === 'press') return ic(adPress(scene), 'flag');
   if(R.stage === 'pets') return ic(adPets(scene), 'flag');
   if(R.stage === 'back') return ic(AD_PLAN.shelter, 'flag');
@@ -189564,7 +189656,7 @@ function msBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon });
-  if(MS.stage === 'idle') return msDone() || fleetCur() || storiesHidden('minding-the-shop') || missionBusy('minding-the-shop') ? null : ic(msBay(scene), 'robot');
+  if(MS.stage === 'idle') return msDone() || fleetCur() || storiesHidden('minding-the-shop') || missionBusy('minding-the-shop') ? null : ic(msBay(scene), storyIcon('minding-the-shop', 'robot'));
   if(MS.stage === 'shift') return null;                                       // (no flag at the ladder: he climbs it himself, msLadTick)
   if(MS.stage === 'roof') return MS.seen && !MS.carry ? null : ic(msMastBay(), 'wrench');   // (the parts in hand: the mast again; down the hatch is his own to do)
   if(MS.stage === 'parts') return ic(msHw(scene), 'flag');
@@ -190196,7 +190288,7 @@ function msQueue(scene, t, queuePerson, keyQueue, layerFor){
 }
 MISSIONS['minding-the-shop'] = { name: 'Minding the Shop', giver: 'Gideon, Brew & Bolt', window: 'day', places: ['Brew & Bolt', 'Breakwater Hardware'],
   steps: ["Stop on the robot-head mat outside Brew & Bolt", "Gideon's antenna: up the ladder and onto the roof", "Back to the shop: ask Tipsey for the parts", "Tipsey fetches the parts from Breakwater Hardware", "Gideon fixes the mast"],
-  reward: { fleet: 'humanoid' },   // (Gideon, playable: the humanoid's garage card, FLEET.humanoid.unlock)
+  reward: { fleet: 'humanoid', trophy: 'minding-the-shop' },   // (Gideon, playable: the humanoid's garage card, FLEET.humanoid.unlock)
   busy: () => msBusy(),
   item: () => MS.carry === 'parts' ? { id: 'parts', name: 'mast bracket and coax connector', tip: 'crewReturns' } : null,
   next: () => ({ ask: 'Hear Gideon out', shift: MS.carry ? 'The ladder in the back room: the parts to the mast' : 'The ladder in the back room, up to the roof', roof: 'The antenna mast', roofAsk: 'The antenna mast', parts: 'Breakwater Hardware: the parts (hop on a scooter)', partsGive: 'The clerk has the parts', 'return': 'Back to Brew & Bolt with the parts', roofFix: 'The antenna mast', fin: 'Gideon', finCard: 'Gideon', out: 'Out to Tipsey, at his bay' })[MS.stage] || "Stop on the robot-head mat outside Brew & Bolt",
@@ -190588,7 +190680,8 @@ function twkTick(scene, ow){
       return; }
     case 'idle': {
       if(!twkGideonOn() || scene.state !== "play" || scene.mode !== "freeroam" || fleetCur() || FLEET_LOAN || !ow.on || ow.lift || ow.deck || scene._inside || pocketAt(ow.px, ow.py)
-         || scene._rescueVan || scene._police || missionBusy() || orderAboard(scene) || now < R.next || scene._garage) return;
+         || scene._rescueVan || scene._police || missionBusy() || orderAboard(scene) || now < R.next || scene._garage
+         || storyOrderHides('tweaker-snatch')) return;   // (SEASON ONE: they wait for their place in the order)
       for(const L of twkLurks(scene)){
         if(twkJailed(L) || now < L.coolT) continue;
         const v = R.cruiseOff ? { x: L.door.x, y: L.door.y } : twkCruiseAt(L, now);   // (where its van is now: it prowls)
@@ -192984,7 +193077,7 @@ MISSIONS['tweaker-snatch'] = { name: 'Tweaker Trouble', giver: "Tipsey's SOS", w
   steps: ["The Tweakers grab Tipsey off the street", "The garage: Gideon goes", "The SOS in Brew & Bolt's back room", "Gideon finds the hideout before the clock runs out", "Tipsey free"],
   /* THE TWEAKER SKINS, Tipsey's and Gideon's (Sir, 2026-11-28: "we dont have it designed yet but thats fine"): owed by this record -- once
      drawn, add them to SKINS / GD_PRESETS, move these ids to reward.skins, and grant them on load to whoever has the record */
-  reward: { skinsLater: ['tweaker', 'gideon-tweaker'] },
+  reward: { skinsLater: ['tweaker', 'gideon-tweaker'], trophy: 'escape-artist' },
   busy: () => twkTaken(),
   item: () => null,
   next: () => ({ grab: 'The Tweakers have Tipsey', load: 'The Tweakers have Tipsey', away: 'The Tweakers have Tipsey', held: 'The Tweakers have Tipsey',
@@ -193279,7 +193372,7 @@ function nwBayNow(scene){
   const R = NW, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => B && Object.assign({}, B, { icon }, extra || {});
-  if(R.stage === 'idle') return nwDone() || !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, 'flag');
+  if(R.stage === 'idle') return nwDone() || !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, storyIcon('night-watch', 'flag'));
   if(R.stage === 'dock') return ic(NW_PLAN.pad2, 'flag');
   if(R.stage === 'patrol'){ const G = SP_PLAN.GATES[R.gate]; return G ? { x: G.x, y: G.y, icon: 'flag', beaconOnly: true } : null; }
   if(R.stage === 'back') return ic(NW_PLAN.pad1, 'flag');
@@ -193599,7 +193692,7 @@ MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ri
   places: ['Vista Ridge Security Post', 'the east wall', 'Maritime Mall', "Sierra Vista's gate round"],
   steps: ["Stop on the bay on the security post's forecourt", 'Onto the dock: share your charge with the patrol robot', "The east wall's three cameras, in the patrol robot",
           'The patrol robot home to its dock', "Gus at the mall's front doors: lost property", 'Luna, at the gate round'],
-  reward: { cents: NW_PLAN.cents, payId: 'nightwatch', item: 'vistafob', fleet: 'patrolbot', skins: ['police', 'sheriff', 'security'] },
+  reward: { cents: NW_PLAN.cents, payId: 'nightwatch', item: 'vistafob', fleet: 'patrolbot', skins: ['police', 'sheriff', 'security'], trophy: 'night-watch' },
   busy: () => nwBusy() && NW.stage !== 'logIn',
   item: () => NW.carry === 'fob' ? { id: 'fob', name: "Luna's fob", tip: 'crewReturns' } : null,
   next: () => ({ ask: 'Hear the night guard out', dock: 'Onto the dock, beside the flat robot', share: 'Sharing charge', patrol: 'The east wall: camera ' + (NW.gate + 1),
@@ -193737,7 +193830,7 @@ function kwBayNow(scene){
   const R = KW, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon });
-  if(R.stage === 'idle') return kwDone() || !kwOffered() || !missionWindowOpen('kart-winner') || storiesHidden('kart-winner') ? null : ic(kwKidBay(), 'flag');
+  if(R.stage === 'idle') return kwDone() || !kwOffered() || !missionWindowOpen('kart-winner') || storiesHidden('kart-winner') ? null : ic(kwKidBay(), storyIcon('kart-winner', 'flag'));
   if(R.stage === 'shop' || R.stage === 'back'){
     if(scene._inside === KW_PK) return Object.assign(ic(kwInBay(), 'wrench'), { pocket: KW_PK });   // (drawn on the street's lines: POCKET_VIEW)
     const d = kwDoorNav(); return d ? { x: d.x, y: d.y, icon: 'wrench' } : null;   // (the beacon at the door; the bay is inside)
@@ -194234,7 +194327,7 @@ function rlBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon }), K = rlKidSpot(scene), pk = rlPocket();
   if(RL.stage === 'idle' && RLC.live) return ic(rlcBay(scene), 'note');   // (a DJ call-in out: its listener's bay)
-  if(RL.stage === 'idle') return rlDone() || !RL.kidHere || !missionWindowOpen('request-line') || storiesHidden('request-line') || !K ? null : ic(K.bay, 'note');
+  if(RL.stage === 'idle') return rlDone() || !RL.kidHere || !missionWindowOpen('request-line') || storiesHidden('request-line') || !K ? null : ic(K.bay, storyIcon('request-line', 'note'));
   if(RL.stage === 'music') return ic(rlClerkBay(), 'note');
   if(RL.stage === 'station' || RL.stage === 'studio'){
     if(scene._inside === pk) return Object.assign(ic(RL.stage === 'station' ? rlLobbyBay() : rlStudioBay(), 'note'), { pocket: pk });
@@ -194854,7 +194947,7 @@ function ssBayNow(scene){
   const st = SS.stage;
   if(st === 'idle'){
     if(ssDone() || storiesHidden('sunset-salute') || !VM_LIFE.walt) return null;
-    return missionWindowOpen('sunset-salute') ? ic(ssBay(), 'flag') : Object.assign(ic(ssBay(), 'flag'), { noBeacon: true });
+    return missionWindowOpen('sunset-salute') ? ic(ssBay(), storyIcon('sunset-salute', 'flag')) : Object.assign(ic(ssBay(), 'flag'), { noBeacon: true });
   }
   if(st === 'office') return ic(ssPost('office').bay, 'roll');
   if(st === 'lock') return ic(ssPost('lock').bay, 'plate');
@@ -195410,7 +195503,7 @@ function surfBayNow(scene){
   switch(S.stage){
     case 'idle':
       if(ssnDone() || storiesHidden('sunset-session') || !surfOpen()) return null;
-      return missionWindowOpen('sunset-session') ? ic(SURF_BAYS.ask, 'flag') : Object.assign(ic(SURF_BAYS.ask, 'flag'), { noBeacon: true });
+      return missionWindowOpen('sunset-session') ? ic(SURF_BAYS.ask, storyIcon('sunset-session', 'flag')) : Object.assign(ic(SURF_BAYS.ask, 'flag'), { noBeacon: true });
     case 'shack': return ic(SURF_BAYS.shack, 'flag');
     case 'toStand': return ic(SURF_BAYS.stand, 'flag');
     case 'carry': case 'sorryBack': return ic(SURF_BAYS.unload, 'flag');
@@ -196599,7 +196692,7 @@ function gwBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => Object.assign({}, B, { icon }, extra || {});
-  if(GETAWAY.stage === 'idle') return !gwOffered() || fleetCur() || storiesHidden('the-getaway') || !missionWindowOpen('the-getaway') ? null : ic(GW_RUN.term, 'plane');
+  if(GETAWAY.stage === 'idle') return !gwOffered() || fleetCur() || storiesHidden('the-getaway') || !missionWindowOpen('the-getaway') ? null : ic(GW_RUN.term, storyIcon('the-getaway', 'plane'));
   if(GETAWAY.stage === 'motel'){ const pk = gwPocket(); if(scene._inside === pk) return ic(gwRug(), 'key', { inPk: true }); const d = gwOfficeDoor(); return { x: d.x, y: d.y, icon: 'key', beaconOnly: true }; }
   if(GETAWAY.stage === 'race' || GETAWAY.stage === 'missed') return scene._inside ? null : ic(GW_RUN.term, 'plane');
   return null;
@@ -210512,7 +210605,7 @@ class WorldScene extends Phaser.Scene {
         if(!hid){ this.drawPickupBayCached(lg, H.ax, H.ay, H.dv, H.rv, null, true); this.drawMatHighlight(this.g, H.ax, H.ay, H.dv, H.rv, 0, 0, hl, tt); }
         else { this.xrayMirror(base); this.drawMatHighlight(this.gXProp, H.ax, H.ay, H.dv, H.rv, 0, 0, hl, tt); }
       }});
-      queueBeacon(H.x, H.y, "heart");
+      queueBeacon(H.x, H.y, HOSP_RUN.stage === 'idle' ? storyIcon('heart-run', 'heart') : "heart");
     }
     /* THE LIGHTHOUSE RUN's bay (lhBayNow): the quay's head to start (and the drone's, reporting back), the
        chandlery's, the Fleet hangar's visitor bay, and out at the light the drone's -- the stories' bay, cached, its
@@ -211128,7 +211221,7 @@ class WorldScene extends Phaser.Scene {
           this.drawPickupBayCached(lg, bk.ax, bk.ay, bk.dv, bk.rv, bk.shop, 'cake');
           this.drawMatHighlight(this.g, bk.ax, bk.ay, bk.dv, bk.rv, 0, 0, hl, tt);
         }});
-        queueBeacon(bk.x, bk.y, "cake");
+        queueBeacon(bk.x, bk.y, storyIcon('cake-run', 'cake'));
       }
       /* (the baker: through the bakery's door, shopDoorWalkers) */
       /* (from inside, the room on the street's lines, the street is drawn
@@ -248955,7 +249048,7 @@ function csTick(scene, ow){
    Drive up to him and stop, and he turns to face him and asks (hospSayCard): "You're on!" lines them both up for 3-2-1-GO, "Not now"
    and he lets it be till Tipsey has driven off. Solid, as in the race. */
 const CS_HOST = { x: 2050, y: -14120, near: 170, leave: 320 };   // (on the pavement south of the road out of the turning circle: off the residents' way)
-function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !csShown() && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
+function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && seasonSideOpen('cone-slalom') && !csShown() && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
 function csHostTick(scene, ow){
   const H = CS_HOST, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
   if(d > 2500 && !CS.talk) return;
@@ -259192,7 +259285,7 @@ function tpMapIndex(route){
   }
   const _stHid = storiesHidden();                       // something else holds him: no challenges (R17)
   for(const m of TP_SIDE_MISSIONS){
-    if(m.name === "???" || _stHid) continue;
+    if(m.name === "???" || _stHid || !seasonSideOpen(m.id)) continue;
     const pin = m.id === "jump-hydrant" ? tpHydrantPin()
               : m.id === "cone-slalom"  ? tpSlalomPin()
               : null;
@@ -259371,6 +259464,11 @@ function tpMapExplore(){
         if(hit.id === "jump-hydrant" || hit.id === "cone-slalom"){
           tpCollapseMissions();
           gpsNavToMission(hit.id);
+        }
+        /* the next story's pin (SEASON ONE): the GPS to it, as its board row */
+        else if(hit.id.startsWith("story:")){
+          const s = scn(), at = s && storyNextPoint(s);
+          if(at && typeof gpsNavTo === "function"){ tpCollapseMissions(); if(s.mode === "freeroam" && gpsNavTo(s, "mstart", at.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s); }
         }
         /* a shop with an order: route to its mat (tpPickupOffers) */
         /* (Sir, 2026-09-29: "its not coming up for my pickups when
@@ -261322,6 +261420,19 @@ function drawRouteMap(route){
       _pulses.push({ x: pp.x, y: pp.y, c: q.c });
     }
   }
+  /* THE NEXT STORY (SEASON ONE): one pin, in the Tipsy story violet, where it starts -- or where he must go first (storyNextPoint) */
+  if(!usingAtlas && !storiesHidden()){
+    const sq = storyNextPoint(scn());
+    if(sq && inView(sq.x, sq.y)){
+      const p = toScreen(sq), pr = 10;
+      ctx.fillStyle = STORY_VIOLET_CSS; ctx.beginPath(); ctx.arc(p.x, p.y - 8, pr, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("★", p.x, p.y - 8);
+      tpMapLabel(ctx, sq.pre ? sq.name : MISSIONS[sq.id].name, p.x, p.y + 12, 12, true);
+      tpMapMissionPins.push({ id: "story:" + sq.id, x: p.x, y: p.y - 8, r: 16 });
+      _pulses.push({ x: p.x, y: p.y - 8, c: STORY_VIOLET_CSS });
+    }
+  }
   const MISSION_ICON = { hydrant: "🧯", cone: "🚧" };
   const _stHid = storiesHidden();                       // something else holds him: no challenges (R17)
   /* THE CONE SLALOM'S COURSE (Sir, 2026-12-01: "show me the corse on the map"): its line down Sierra Vista from the top to the
@@ -261347,7 +261458,7 @@ function drawRouteMap(route){
     }
   }
   for(const m of TP_SIDE_MISSIONS){
-    if(m.status !== "playable" || _stHid) continue;
+    if(m.status !== "playable" || _stHid || !seasonSideOpen(m.id)) continue;
     const pin = m.id === "jump-hydrant" ? tpHydrantPin()
               : m.id === "cone-slalom"  ? tpSlalomPin()
               : null;
@@ -261935,6 +262046,18 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("goth-uniform")) ? 1 : 0, target:1}) },
   { id:"slalom-master", name:"Slalom Master", desc:"Beat Sprocket to the bottom of Sierra Vista in the Cone Slalom.", tier:"silver", reward:"cone-dodger",
     progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },
+  /* SEASON ONE: A TROPHY FOR EVERY STORY (Sir, 2026-12-11). The stories that gave none get one each, on the server-kept completion */
+  ...[["good-sport", "Good Sport", "Give your First Delivery trophy to number 4, who came fourth.", "fourth-place"],
+      ["cake-run", "Let Them Eat Cake", "Get Hugh's top tier round the back of the Seabreeze Ballroom to Margot in the kitchen.", "cake-run"],
+      ["player-one", "Player One", "Bring Marisol her pizza and get High Tide's game card.", "arcade-card"],
+      ["anniversary", "Happy Anniversary", "Get Gus's roses and cake to Rosa while he minds the mall, and bring her note back.", "mall-password"],
+      ["on-the-air", "On the Air", "Get Ollie's record to KTDE before Maya's song ends.", "request-line"],
+      ["minding-the-shop", "Minding the Shop", "Mind Brew & Bolt while Gideon fixes the mast.", "minding-the-shop"],
+      ["lighthouse-run", "Keeper of the Light", "Fly the spare lamp out to the breakwater light under the delivery drone.", "lighthouse-run"],
+      ["escape-artist", "Escape Artist", "Get out of the Tweakers' hideout with Gideon's help.", "tweaker-snatch"],
+      ["sunset-salute", "Sunset Salute", "Put Eddie Navarro's name back on the Veterans Memorial at sundown.", "sunset-salute"]]
+    .map(([id, name, desc, mid]) => ({ id, name, desc, tier: "silver", reward: null,
+      progress: (h, t, missions) => ({ current: (missions && missions.has(mid)) ? 1 : 0, target: 1 }) })),
 ];
 
 /* Side missions: listed and searchable, but not completable yet — see
@@ -262652,25 +262775,28 @@ function tpRenderMissions(){
     const hd = document.createElement("div"); hd.className = "tpStoryHead"; hd.textContent = "Stories";
     hd.style.cssText = "font:800 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8f8571;margin:10px 4px 2px;";
     list.appendChild(hd);
-    const _hold = storyFocus();
-    for(const id of Object.keys(MISSIONS)){
+    const _hold = storyFocus(), _next = storyNext();
+    for(const id of storyIdsInOrder()){
       const M = MISSIONS[id], S = missionState(id);
-      if(!S) continue;
+      if(!S || S.state === 'hidden') continue;   // (SEASON ONE: a story not come up yet is not listed)
       /* one thing at a time (R17): the running story alone, or none while an order or a dog holds him */
       if(_hold ? id !== _hold.id : storiesHidden()) continue;
       const row = document.createElement("div");
       row.id = "tpStoryRow-" + id;
       row.className = "tpTrRow" + (S.state === 'locked' || S.state === 'later' ? " tpLocked" : "");
+      /* THE NEXT STORY in the Tipsy story violet (SEASON ONE), its chapter over its name */
+      const _ch = id === _next && S.state !== 'done' ? storyChapterOf(id) : null;
+      if(id === _next && S.state !== 'done') row.style.cssText = "box-shadow:inset 4px 0 0 " + STORY_VIOLET_CSS + ";background:rgba(138,79,224,.10);";
       row.innerHTML = `
       <div class="tpMedal ${S.state === 'done' ? "tpCompleted" : S.state === 'locked' ? "tpComingSoon" : "tpMission"}">${
         S.state === 'locked' ? tpLockSvg("#8f8571", 20) : tpTrophySvg(S.state === 'done' ? "gold" : "silver", 20)}</div>
       <div class="tpTrInfo">
-        <div class="tpTrName">${M.name}</div>
+        ${_ch ? `<div class="tpTrDesc" style="color:${STORY_VIOLET_CSS};font-weight:800;">Chapter ${_ch.n}: ${_ch.name}</div>` : ""}<div class="tpTrName">${M.name}</div>
         <div class="tpTrDesc">${S.line}</div>
       </div>
       <div class="tpTrRight">${S.state === 'done' ? `<div class="tpCheckBadge">${tpCheckSvg("#2f8f4e", 13)}</div>` : ""}</div>`;
-      if(S.state === 'open') row.addEventListener("click", () => {
-        const s = (typeof scn === "function") ? scn() : null, at = s && M.start ? M.start(s) : null;
+      if(S.state === 'open' || (id === _next && S.state === 'locked')) row.addEventListener("click", () => {
+        const s = (typeof scn === "function") ? scn() : null, at = s && id === _next ? storyNextPoint(s) : s && M.start ? M.start(s) : null;
         if(!s || !at || typeof gpsNavTo !== "function") return;
         tpCloseMissions();
         if(s.mode === "freeroam" && gpsNavTo(s, "mstart", at.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s);
@@ -262680,7 +262806,7 @@ function tpRenderMissions(){
   }
   const _chHid = storiesHidden();                       // something else holds him: no challenges (R17)
   TP_SIDE_MISSIONS.forEach(m=>{
-    if(_chHid) return;
+    if(_chHid || !seasonSideOpen(m.id)) return;   // (SEASON ONE: a challenge opens with its chapter)
     const completed = tpProfile.missionsCompleted.has(m.id);
     const comingSoon = m.status === "comingSoon";
 

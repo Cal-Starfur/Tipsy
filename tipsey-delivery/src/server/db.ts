@@ -490,6 +490,13 @@ export const OPENHOUSE_TIP_CENTS = 4000
  *  (id LETTERS_TIP_ID). Keep in step with its reward.cents (CPL_RUN.cents). */
 export const LETTERS_TIP_ID = 'letters'
 export const LETTERS_TIP_CENTS = 5000
+/** SUNSET SALUTE'S $40 (game/index.html SS, MISSIONS 'sunset-salute'):
+ *  Walt's thanks for Eddie's name back on the memorial, paid once per user,
+ *  ever (id SALUTE_TIP_ID). Season One gives tips and a trophy for it in
+ *  place of the shuttle, which waits for a later season. Keep in step with
+ *  its reward.cents. */
+export const SALUTE_TIP_ID = 'salute'
+export const SALUTE_TIP_CENTS = 4000
 /** what each once-ever claim pays: the story missions' by id, every
  *  other id in GIFT_TIP_IDS an envelope's GIFT_TIP_CENTS */
 const ONCE_TIP_CENTS: Record<string, number> = {
@@ -503,6 +510,7 @@ const ONCE_TIP_CENTS: Record<string, number> = {
   [REQUEST_TIP_ID]: REQUEST_TIP_CENTS,
   [OPENHOUSE_TIP_ID]: OPENHOUSE_TIP_CENTS,
   [LETTERS_TIP_ID]: LETTERS_TIP_CENTS,
+  [SALUTE_TIP_ID]: SALUTE_TIP_CENTS,
 }
 export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   HEART_TIP_ID,
@@ -515,6 +523,7 @@ export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   REQUEST_TIP_ID,
   OPENHOUSE_TIP_ID,
   LETTERS_TIP_ID,
+  SALUTE_TIP_ID,
   'g1tips',
   'g2tips',
   'g3tips',
