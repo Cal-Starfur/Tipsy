@@ -124007,6 +124007,20 @@ function houseCanopy(fn){
       T(16, 56, 196, 252, KZ + 0.1, '#c8ccd0'); T(19, 53, 199, 249, KZ + 0.2, steelD);
       T(14, 60, 326, 396, KZ + 0.1, '#1a1a1e'); for(const [a, b] of [[26, 342], [48, 342], [26, 380], [48, 380]]){ poly(ring(a, b, KZ + 0.3, 7, 12), null, '#5a5a60', 1.2); plateCircle(a, b, KZ + 0.3, 2, '#3a3a40', null, 0); }
     }, { alongB: true, keyStart: true, padB: 3 });
+    /* ---- THE OPEN SHELF OF JARS over the kitchen run (Sir, 2026-12-11: "there are things that are painted onto the walls like this flat"): a
+       jacaranda board standing 16 off the wall on two black steel brackets, its jars of beans, rice, farofa and coffee real glass jars standing on
+       it (the fill, the clear glass round it, the cork lids) -- runs along b keyed at their starts, as the counter under it ---- */
+    runPiece(items, 0, 16, 110, 410, 160, null, () => {
+      for(const b of [140, 380]){ box(0.6, 3, b - 1.2, b + 1.2, 116, 134, '#3a3a3e', '#2a2a2e', '#1a1a1e'); box(0.6, 14, b - 1.2, b + 1.2, 131, 134, '#3a3a3e', '#2a2a2e', '#1a1a1e'); }
+      box(0.6, 16, 110, 410, 134, 137.5, jacL, jac, jacD);
+      for(let b = 127, k = 0; b < 400; b += 22, k++){ const c = ['#2a1a16', '#f0ece0', '#d8b870', '#5a3a26', '#c8502a'][k % 5], h = 18 - (k % 2)*4;
+        cyl(8, b, 137.6, 137.6 + h - 3, 5.6, c, shade(c, 1.12));
+        { const { ts, dir } = plateSweep(8, b, 137.5), sd = [];   // (the clear glass round the fill: its near side a light tint, its rim)
+          for(let i = 0; i <= 14; i++){ const t = ts + dir*Math.PI*i/14; sd.push(P(8 + 6.4*Math.cos(t), b + 6.4*Math.sin(t), 137.5)); }
+          for(let i = 14; i >= 0; i--){ const t = ts + dir*Math.PI*i/14; sd.push(P(8 + 6.4*Math.cos(t), b + 6.4*Math.sin(t), 137.5 + h)); }
+          poly(sd, 'rgba(225,240,245,.24)', 'rgba(140,160,168,.8)', 0.7); poly(ring(8, b, 137.5 + h, 6.4, 16), 'rgba(235,245,248,.3)', 'rgba(140,160,168,.8)', 0.7); }
+        cyl(8, b, 137.5 + h, 137.5 + h + 2.6, 5, '#c8a070', '#d8b488'); }
+    }, { alongB: true, keyStart: true, padB: 2 });
     /* (on the counter, each its own piece keyed past the run: the tap over the sink; the moka pot on its ring; the pan of black beans) */
     items.push({ a: KA1 + 1, b: KB1 + 1, z: 0, draw: () => { cyl(12, 224, KZ, KZ + 4, 3.6, brassD); tube(12, 224, KZ + 4, 12, 224, KZ + 30, 1.6, brass); tube(12, 224, KZ + 30, 26, 224, KZ + 26, 1.4, brass); } });
     items.push({ a: KA1 + 1, b: KB1 + 2, z: 0, draw: () => { cyl(26, 342, KZ + 0.4, KZ + 9, 6, '#a8acb0'); cyl(26, 342, KZ + 9, KZ + 11, 4, '#4a4a50'); cyl(26, 342, KZ + 11, KZ + 20, 5.5, '#b8bcc0', '#c8ccd0'); ball(26, 342, KZ + 21, 1.8, '#2a2a2e');
@@ -124391,8 +124405,7 @@ function houseCanopy(fn){
       for(let k = 0; k < 40; k++){ const b = (k*211) % D, z = 6 + (k*71) % (H - 12); discA(0.4, b, z, 1.4, '#8a867e'); }
       S(0.4, 0, D, 0, 8, '#3a3a3e');
       /* (the open shelf of jars over the kitchen run: its jacaranda board, the jars of beans, rice, farofa and coffee) */
-      S(0.5, 110, 410, 136, 140, jac);
-      for(let b = 120, k = 0; b < 400; b += 22, k++){ const c = ['#2a1a16', '#f0ece0', '#d8b870', '#5a3a26', '#c8502a'][k % 5]; S(0.6, b, b + 14, 140, 160 - (k % 2)*4, 'rgba(220,230,235,.6)', '#a8b0b4', 0.6); S(0.7, b + 1, b + 13, 140, 152 - (k % 2)*4, c); }
+      S(0.5, 112, 408, 126, 134, 'rgba(0,0,0,.1)');   // (the board's shadow on the wall; the shelf itself stands off it, a piece of its own below)
       /* (a choro poster over the record cabinet: a cream sheet, a cavaquinho in brown, the band of green and yellow, its lines of type) */
       S(0.5, 560, 640, 110, 196, '#f0e6cc', '#3a2a1a', 1.2); S(0.6, 566, 634, 116, 132, '#2e8a4a'); S(0.65, 566, 634, 132, 138, '#e8c22a');
       { const q = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; q.push(P(0.7, 600 + 11*Math.cos(t), 156 + 12*Math.sin(t))); } poly(q, '#c08a4a', '#5a3a22', 0.8); }
