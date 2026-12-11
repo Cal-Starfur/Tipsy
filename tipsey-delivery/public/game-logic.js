@@ -440,6 +440,16 @@ const SHOP_MENUS = {
     ["paint, one gallon", 19, ["paintcan"]], ["replacement parts", 25, ["parcel"]],
     ["stationery bundle", 14, ["parcel"]],
   ],
+  /* THE PLACES THAT ARE NOT COUNTERS (HOOD_PICKUP_MENU: EVERY PLACE HANDS SOMETHING OVER) */
+  office:  [["signed papers", 18, ["parcel"]], ["case files", 22, ["book","book"]], ["sealed envelope", 12, ["parcel"]]],
+  press:   [["bundle of papers", 15, ["book","book"]], ["proofs to sign", 20, ["parcel"]], ["boxed prints", 26, ["parcel"]]],
+  hotel:   [["a guest's left luggage", 30, ["parcel"]], ["room-service hamper", 34, ["parcel"]], ["fresh linen", 18, ["parcel"]]],
+  studio:  [["kit bag", 24, ["parcel"]], ["towels", 14, ["parcel"]], ["gift voucher", 20, ["parcel"]]],
+  laundry: [["pressed shirts", 16, ["parcel"]], ["dry-cleaned suit", 28, ["parcel"]], ["folded wash", 12, ["parcel"]]],
+  works:   [["replacement parts", 25, ["parcel"]], ["toolbox", 32, ["parcel"]], ["spare wheel", 40, ["parcel"]]],
+  show:    [["tickets", 18, ["parcel"]], ["programmes", 12, ["book"]], ["flowers", 24, ["parcel"]]],
+  garden:  [["potted palm", 26, ["parcel"]], ["seed trays", 14, ["parcel"]], ["bag of compost", 18, ["parcel"]]],
+  brewery: [["growler of ale", 16, ["pint"]], ["case of cans", 30, ["parcel"]], ["four pints to go", 22, ["pint","pint"]]],
   /* MARITIME MALL'S LABELS (see MALL_STORES): what each designer shop
      actually sells, so an order from Vela is shoes and not paint */
   mall_department: [["gift box", 40, ["parcel"]], ["cashmere scarf", 55, ["parcel"]], ["leather wallet", 38, ["parcel"]]],
@@ -16728,6 +16738,14 @@ const PICKUP_DOOR_A = {
    the block's own i,j: the corner its frontage ends on, so the first leg
    runs the whole frontage. f 0 and 3 are the two it always used. */
 const PICKUP_START = [[0, 1], [0, 0], [1, 0], [1, 1]];
+const PICKUP_DEPOT_CLEAR = 360;   // a pickup's door this near the depot's door would lay its rug on the depot's mat
+/* a walk-in's street door, world, by the place's name (null if it has none the street sees) */
+function pickupWalkinDoor(name){
+  if(typeof POCKETS === "undefined") return null;
+  const pk = POCKETS.find(p => p.walkin && walkinPlaceName(p) === name);
+  let d = null; try { d = pk && pocketOutsideDoor(pk); } catch(e){}
+  return d && isFinite(d.x) && isFinite(d.y) ? d : null;
+}
 function realPickupOf(grid, hoodIdx, name, quiet){
   const warn = why => { if(!quiet) try { console.warn("pickup " + name + ": " + why); } catch(e){} return null; };
   const sh = hoodShopsOf(grid).find(h => h.name === name);
@@ -16739,7 +16757,9 @@ function realPickupOf(grid, hoodIdx, name, quiet){
      near corner of a depot block is out: f = 3 would start the walk on
      the depot's door and mat (see DEPOT_SITES). */
   const f = (sh.edge + 2) % 4;
-  if(f === 3 && depotOnBlock(grid, blk)) return warn("edge 1 on a depot block");
+  /* (EVERY SHOP A PICKUP, Sir 2026-12-11: "lets let everyone have pick ups and drop offs": a depot block's other shops on edge 1 take orders
+     too -- only a shop whose own door stands on the depot's door is out; checked below, once its door is known) */
+  const _depot = f === 3 ? depotOnBlock(grid, blk) : null;
   const units = hoodShopEdgeUnits(grid, blk, sh.edge);
   const idx = units ? units.findIndex(u => u.shop && u.shop.name === name) : -1;
   if(idx < 0) return warn("no unit on its edge");
@@ -16752,8 +16772,12 @@ function realPickupOf(grid, hoodIdx, name, quiet){
      (LIB.doorOf), else the middle of the lot */
   const recD = PICKUP_DOOR_A[name] === undefined ? LIB.doorNear(u.shop.lib, lotW/2) : null;
   const da = PICKUP_DOOR_A[name] !== undefined ? PICKUP_DOOR_A[name] : recD ? (recD.a0 + recD.a1)/2 : lotW/2;
-  const doorA = (mir ? lotW - da : da) * SC;
+  let doorA = (mir ? lotW - da : da) * SC;
+  /* (no door in its art -- a whole-block building, the Kart Works' barn: its walk-in's own street door, along this edge, when it has one) */
+  if(PICKUP_DOOR_A[name] === undefined && !recD){ const wd = pickupWalkinDoor(name); if(wd){ const al = (wd.x - e.ox)*e.dv.x + (wd.y - e.oy)*e.dv.y - u.start; if(al > 0 && al < u.w) doorA = al; } }
   const along = u.start + doorA, out = T2*2.1;           // the generic pickup's standoff
+  if(_depot){ const dd = depotDoorWorld(_depot), px = e.ox + e.dv.x*along, py = e.oy + e.dv.y*along;
+    if(dd && Math.hypot(dd.x - px, dd.y - py) < PICKUP_DEPOT_CLEAR) return warn("its door on the depot's"); }
   return { name, hoodIndex: hoodIdx, blockI: blk.i, blockJ: blk.j, real: true,
            f, startNode: { i: blk.i + PICKUP_START[f][0], j: blk.j + PICKUP_START[f][1] },
            pickupEdgeIdx: sh.edge, pickupUnitIdx: idx, doorA,
@@ -17545,10 +17569,9 @@ function buildPickupShops(grid){
    other hood shop that is a place you would collect from joins them as
    an offer, built by realPickupOf like the named ones. HOOD_PICKUP_MENU
    is that list, by LIB `base`, and says what each kind hands over (see
-   shopTypeOf). Not on it: the places that are not counters -- police,
-   fire station, chapel, library, banks, offices, homes, hotels, gyms,
-   studios. Whole-block buildings are left out (their door is not
-   authored). Any edge of the block will do (see doorHeadingOK). The
+   shopTypeOf). Since 2026-12-11 every place is on it, the ones that are
+   not counters too (police, banks, hotels, studios: their own menus), and
+   whole-block buildings take orders at their walk-in's street door. Any edge of the block will do (see doorHeadingOK). The
    extras are flagged `extra` so the day's own pick never counts them. */
 const HOOD_PICKUP_MENU = {
   "Coffee roaster": "coffee", "Tea house": "coffee", "Juice bar": "coffee",
@@ -17569,16 +17592,27 @@ const HOOD_PICKUP_MENU = {
   "Thrift shop": "retail", "Chandlery": "retail", "Bait shop": "retail", "Frame shop": "retail", "Trophy shop": "retail", "Kart workshop": "retail",
   "Fabric shop": "retail", "Tailor": "retail", "Clockmaker": "retail", "Pawn shop": "retail",
   "Locksmith": "retail", "Cobbler": "retail", "TV repair": "retail", "Post office": "retail",
+  /* EVERY PLACE HANDS SOMETHING OVER (Sir, 2026-12-11: "lets let everyone have pick ups and drop offs"): the places that are not
+     counters send out what such a place would -- papers from an office, a guest's bag from a hotel, kit from a studio, parts from a works */
+  "Bank": "office", "Chambers": "office", "Harbour office": "office", "Travel agent": "office", "Police station": "office",
+  "Fire station": "office", "Library": "office", "Newspaper HQ": "press", "Print works": "press", "Radio station": "press",
+  "Motor lodge": "hotel", "Grand hotel": "hotel", "Rooming house": "hotel", "Apartments over shop": "hotel", "Warehouse loft": "hotel",
+  "Gym": "studio", "Yoga studio": "studio", "Dance studio": "studio", "Bathhouse": "studio", "Barber": "studio", "Tattoo parlour": "studio",
+  "Laundromat": "laundry", "Dry cleaner": "laundry",
+  "Garage": "works", "Forge": "works", "Car dealership": "works", "Kart workshop": "works",
+  "Playhouse": "show", "Cinema": "show", "Chapel": "show", "Pigeon loft": "show",
+  "Nursery": "garden", "Home store": "garden", "Brewery tap": "brewery", "Dispensary": "retail",
 };
 function hoodExtraPickups(grid, named){
   const have = new Set(named.map(sh => sh.name)), out = [];
   for(const h of hoodShopsOf(grid)){
     if(h.mall || have.has(h.name)) continue;
     const ent = LIB.get(h.lib);
-    if(!ent || ent.block || !HOOD_PICKUP_MENU[ent.base]) continue;
+    if(!ent || HOOD_SHOP_LEGS.has(h.name)) continue;   // (a leg of another's room -- Brew & Bolt East -- is that shop)
     /* (no door the kit can open, no pickup: the worker walked out of the wall at the middle of the lot -- the census,
-       Surfside Diner and Sandpiper Shoes; offered again once each has a kit door) */
-    if(!(LIB.doorOf(h.lib) || []).length) continue;
+       Surfside Diner and Sandpiper Shoes; offered again once each has a kit door. A whole-block building or a barn with no
+       door in its art uses its walk-in's street door: pickupWalkinDoor) */
+    if(!(LIB.doorOf(h.lib) || []).length && !pickupWalkinDoor(h.name)) continue;
     const sh = realPickupOf(grid, h.hoodIndex, h.name, true);
     if(sh){ sh.extra = true; out.push(sh); have.add(h.name); }
   }
@@ -19984,11 +20018,21 @@ try { if(new URLSearchParams(location.search).get("shopdrop") === "1") SHOP_DROP
    take deliveries (SHOP_DROP_SHOPS) with no spot that serves; once the rooms are built it is a page error (the headless boot of every
    change sees it) */
 const SHOP_DROP_CLEAR = 24, SHOP_DROP_TILL = 220;
+/* who comes over for a delivery: the keyholder, else (one boxed in behind a bar with no way out -- Saltwater Brewing's barman) another of
+   the place's own staff who is always there (Sir, 2026-12-11: "lets let everyone have pick ups and drop offs") */
+function shopDropKeepers(pk){
+  const crew = WALKIN_STAFF.filter(s => s.room === pk.name && s.posts && s.posts.length && !walkinStaffGuest(s));
+  return crew.filter(s => s.keys).concat(crew.filter(s => !s.keys && !s.away && !s.awayAt));
+}
 function shopDropSpot(pk){
   if(pk._drop !== undefined) return pk._drop;
   if(!(pk.w > 1 && pk.d > 1)) return null;                                       // (its room is not measured yet: decide later, and keep nothing)
   pk._drop = null;
-  const L = WALKIN_LIFE.get(pk.name), keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
+  for(const k of shopDropKeepers(pk)){ const d = shopDropSpotBy(pk, k); if(d){ d.keeper = k; return (pk._drop = d); } }
+  return null;
+}
+function shopDropSpotBy(pk, keeper){
+  const L = WALKIN_LIFE.get(pk.name);
   if(!L || !keeper) return null;
   let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ return null; }
   const post = keeper.posts[0], box = q => { const P = q.poly || [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]]; return { a0: Math.min(...P.map(p => p[0])), a1: Math.max(...P.map(p => p[0])), b0: Math.min(...P.map(p => p[1])), b1: Math.max(...P.map(p => p[1])) }; };
@@ -20003,13 +20047,18 @@ function shopDropSpot(pk){
   if(!tills.length) tills.push(post);
   const fix = G.sol.filter(q => !/wall|edge/i.test(q.name || '')), keep = L.keep || [];
   const looks = L.looks.flatMap(q => q.spots || []);
-  let best = null;
+  let best = null; const cands = [];
   const NT = pk.notch;                                                           // (an L-shaped room: its notch is not floor, W27 -- Marina Tailors)
+  /* A ROOM THAT IS ALL LANE (Sir, 2026-12-11: "lets let everyone have pick ups and drop offs"): a chapel's aisle, a nursery's office, a
+     brewery's floor between its tanks -- no open floor off the door's lane at all. Then the drop may stand IN the lane, still clear of every
+     fixture by SHOP_DROP_CLEAR; failing that, nearer the till too (half SHOP_DROP_TILL). Rooms with open floor never get here */
+  for(let pass = 0; pass < 3 && !best; pass++){
+  const tillR = pass === 2 ? SHOP_DROP_TILL/2 : SHOP_DROP_TILL;
   for(let ma = h + 10; ma <= G.W - h - 10; ma += 20) for(let mb = h + 10; mb <= G.D - h - 10; mb += 20){
-    if(keep.some(k => ma + h > k[0] && ma - h < k[1] && mb + h > k[2] && mb - h < k[3])) continue;
+    if(pass === 0 && keep.some(k => ma + h > k[0] && ma - h < k[1] && mb + h > k[2] && mb - h < k[3])) continue;
     if(NT && ma + Z > NT.a && mb - Z < NT.b) continue;
     if(pk.notchSE && ma + Z > pk.notchSE.a && mb + Z > pk.notchSE.b) continue;
-    if(tills.some(t => Math.hypot(t[0] - ma, t[1] - mb) < SHOP_DROP_TILL)) continue;
+    if(tills.some(t => Math.hypot(t[0] - ma, t[1] - mb) < tillR)) continue;
     let room = Math.min(ma, G.W - ma, mb, G.D - mb);                             // (the walls count for room: open floor, not a corner)
     for(const q of fix){ const d = walkinSolidDist(q, ma, mb); if(d < room) room = d; if(room < Z) break; }
     if(room < Z) continue;
@@ -20020,27 +20069,34 @@ function shopDropSpot(pk){
     const sd = post[0] < ma ? -1 : 1, meet = [ma + sd*46, mb];
     if(meet[0] < WALKIN_R || meet[0] > G.W - WALKIN_R) continue;
     const score = Math.min(room, 200) - Math.hypot(meet[0] - post[0], meet[1] - post[1])*0.08;
-    if(!best || score > best.score) best = { score, ma, mb, meet, sd };
+    const cd = { score, ma, mb, meet, sd }; cands.push(cd);
+    if(!best || score > best.score) best = cd;
+  }
   }
   if(!best){ why.push('no open floor away from the till'); return null; }
-  let way = null; try { way = walkinPath(R, post, best.meet, []); } catch(e){}
+  let way = null, from = post; try { way = walkinPath(R, post, best.meet, []); } catch(e){}
+  /* (the best spot out of their reach -- a floor cut in two by a bar: the next best they can walk to, of the same pass's spots, from any of
+     their posts -- Saltwater Brewing's brewer, wedged by his kettles at his first) */
+  if(!way) for(const p0 of keeper.posts){ for(const cd of [best].concat(cands.filter(q => q !== best).sort((p, q) => q.score - p.score).slice(0, 40))){ try { way = walkinPath(R, p0, cd.meet, []); } catch(e){} if(way){ best = cd; from = p0; break; } } if(way) break; }
   if(!way){ why.push('no way for the keyholder'); return null; }
-  pk._drop = { mat: [best.ma, best.mb], meet: best.meet, path: [post].concat(way.map(q => [q[0], q[1]])), dir: -best.sd };
+  const dr = { mat: [best.ma, best.mb], meet: best.meet, path: [from].concat(way.map(q => [q[0], q[1]])), dir: -best.sd };
   (L.keep || (L.keep = [])).push([best.ma - h - 8, best.ma + h + 8, best.mb - h - 8, best.mb + h + 8]);   // (no customer stops on the mat)
-  return pk._drop;
+  return dr;
   return null;
 }
 /* THE SHOPS THAT TAKE DELIVERIES (2026-11-30): every shop walk-in with a keyholder (not a house); each must keep a clear drop -- one that
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics', 'Cove Pizza', 'Palmline Dry Cleaners', 'Seawall Deli', 'Seawall Chambers', 'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Seabreeze Stationers', 'Lagoon Thrift', 'Surfside Yoga'];
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics', 'Cove Pizza', 'Palmline Dry Cleaners', 'Seawall Deli', 'Seawall Chambers', 'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Seabreeze Stationers', 'Lagoon Thrift', 'Surfside Yoga',
+  /* (EVERY PLACE TAKES DELIVERIES, Sir 2026-12-11: the whole-block buildings and the rest of the Flats' walk-ins) */
+  'Lagoon Baths', 'Saltwater Brewing',   // (not yet Driftwood Chapel or Palmline Nursery: no floor 140 across off the aisle for the mat and its clear) 'Dune Home & Garden', 'Pelican Drug', 'Sun Deck Motor Lodge', 'KTDE 98.1 The Tide',
+  'Tidewater Kart Works', 'Seabreeze Trophies'];
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
     if(!pk.walkin || !SHOP_DROP_SHOPS.includes(walkinPlaceName(pk))) continue;
-    const keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn);
-    if(!keeper) continue;
+    if(!shopDropKeepers(pk).length) continue;
     let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ continue; }
     if(!shopDropSpot(pk)) out.push(walkinPlaceName(pk) + ': no clear spot at either end of its counter (' + (pk._dropWhy || []).join(', ') + ')');   // (a place with no counter before its keyholder -- a house, a bank's hall -- takes no deliveries)
   }
@@ -20057,7 +20113,7 @@ function shopDropAddress(dateStr, runIndex, shop, from){
   const cand = [];
   for(const pk of POCKETS){
     if(!pk.walkin || !pk.from || walkinPlaceName(pk) === shop || !SHOP_DROP_SHOPS.includes(walkinPlaceName(pk))) continue;
-    const keeper = WALKIN_STAFF.find(s => s.room === pk.name && s.keys && s.posts && s.lookFn), spot = keeper && shopDropSpot(pk);
+    const spot = shopDropSpot(pk), keeper = spot && spot.keeper;
     if(!spot) continue;
     if(typeof shopGwLockedOut === 'function' && shopGwLockedOut(walkinPlaceName(pk))) continue;
     try { if(!walkinOpenNow(pk)) continue; } catch(e){}
@@ -20076,7 +20132,7 @@ function shopDropAddress(dateStr, runIndex, shop, from){
            address, name: address, mat, matAt, dv, rv, z: 0,
            street: { x: c.d.x + (c.d.ox || 0)*60, y: c.d.y + (c.d.oy || 0)*60 }, door: start,
            side: sp.dir, doorway: { x: way[way.length - 1].x, y: way[way.length - 1].y },  // (the keyholder comes round the counter's end to stand beside him)
-           look: () => c.keeper.lookFn(),
+           look: () => walkinStaffLook(c.keeper),   // (a keyholder in the place's uniform, or one with a look of their own: lookFn)
            path: meet => way.slice(0, -1).concat([{ x: meet.x, y: meet.y, z: 0 }]),
            view() { const v = this._v; return { dx: v ? v.dx || 0 : 0, dy: v ? v.dy || 0 : 0, z: 0 }; } };   // (the room's shift exactly as its mat was last drawn with: queueTowerDrop keeps it, _v)
 }
@@ -32257,7 +32313,7 @@ const MUSEUM_GUARD_UNIFORM = { shirt: { c:0x2c3546, dk:0x1f2633 }, pants: { c:0x
 const TROPHY_SHOP_UNIFORM = { shirt: { c:0x24476b, dk:0x16304b }, pants: { c:0xc9b48a, dk:0xa8946c }, shoe: { c:0x2a2018, dk:0x1a140e },
   shoeKind: 'dress' };                                                                   // the shop's navy polo, khakis
 walkinStaff('Seabreeze Trophies Interior', [
-  { id: 'clerk', name: 'Dex', role: 'trophy shop clerk', seed: 0x7e1c3, U: TROPHY_SHOP_UNIFORM, fixed: true,
+  { id: 'clerk', name: 'Dex', role: 'trophy shop clerk', seed: 0x7e1c3, U: TROPHY_SHOP_UNIFORM, fixed: true, keys: true,
     posts: [[195, 94, Math.PI/2, 7000, true], [112, 90, Math.PI*0.42, 4200, true]] },
   { id: 'engraver', name: 'Gerald', role: 'engraver', seed: 0x7e04, posts: [[TROPHY_IN.idle[0], TROPHY_IN.idle[1], 0.15, 0, true], [TROPHY_IN.bench[0], TROPHY_IN.bench[1], 0, 6000, true]],
     awayAt: now => fourthEngAt(now),
@@ -32332,7 +32388,7 @@ const PELICAN_IN = walkinDefine({ name: 'Pelican Drug Interior', from: 'Pelican 
 walkinStaff('Pelican Drug Interior', [
   { id: 'pharmacist', name: 'Helen', role: 'pharmacist', seed: 0x9e1a1, U: PHARMACIST_UNIFORM, fixed: true,
     posts: [[482, 188, Math.PI/2, 5200, true], [490, 168, 0, 4400, true], [480, 96, Math.PI, 2600, true]] },
-  { id: 'cashier', name: 'Tasha', role: 'cashier', seed: 0x9e1c2, U: DRUGSTORE_UNIFORM, fixed: true,
+  { id: 'cashier', name: 'Tasha', role: 'cashier', seed: 0x9e1c2, U: DRUGSTORE_UNIFORM, fixed: true, keys: true,
     posts: [[272, 322, 0, 6400, true], [271, 317, -Math.PI*0.3, 3000, true]] },
   /* (W16: two shoppers, going along the shelves and to the till -- a shop of 194,400 takes them where its aisles are
      off the door's lane: a 73..153 from the door to the back kept clear) */
@@ -52123,7 +52179,7 @@ const KTDE_ENG_UNIFORM = { shirt: { c:0x5a6a7a, dk:0x46535f }, pants: { c:0x2b2d
 const KTDE_NEWS_UNIFORM = { shirt: { c:0xf4f1e8, dk:0xd8d3c4 }, pants: { c:0x2b2d33, dk:0x1e2024 }, shoe: { c:0x2a2018, dk:0x1a140e },
   vest: { c:0x24405e, dk:0x1a2f45 }, shoeKind: 'dress' };                                    // a navy blazer
 walkinStaff('KTDE 98.1 The Tide Studios', [
-  { id: 'receptionist', name: 'Tina', role: 'station receptionist', seed: KTDE.look.recep, U: KTDE_FRONT_UNIFORM, fixed: true,
+  { id: 'receptionist', name: 'Tina', role: 'station receptionist', seed: KTDE.look.recep, U: KTDE_FRONT_UNIFORM, fixed: true, keys: true,
     posts: [[210, 1195, Math.PI/2, 9000, true], [180, 1200, 1.9, 4000, true]],
     away: () => typeof RL !== 'undefined' && !!RL.recep, awayAt: now => (typeof rlRecepAt === 'function' ? rlRecepAt(now) : null) },
   { id: 'dj', name: 'Roxy', role: 'on-air DJ', seed: KTDE.look.dj, U: KTDE_DJ_UNIFORM, fixed: true,

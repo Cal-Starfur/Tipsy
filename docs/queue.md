@@ -47,3 +47,22 @@ Not done: seated people against the new seat heights.
 - People: long sleeves for suits (and which uniforms)?
 - People: the hands-forward pose seen from behind -- the hands show as stubs at the shoulders; change it or leave it?
 - Shelves: check none taller than its room's walls pokes past them.
+- Driftwood Chapel and Palmline Nursery take no deliveries yet (2026-12-11): neither has floor 140 across off its aisle for the drop mat
+  and SHOP_DROP_CLEAR round it (the chapel's aisle is 96 between pews and side benches; the nursery is 280 x 220 with its counter across).
+  Rearrange the room, or let these two hand over in the aisle / at the door?
+
+## 3. Every Flats landmark a walk-in (Sir, 2026-12-11: "lets get the rest of the landmarks on the queue for builds. I want all the buildings in the game to be in play")
+
+Every Flats shop (92, Brew & Bolt East counted with Brew & Bolt) and house (94) is a walk-in, and every shop takes pickups; every shop
+but the two above takes drops. Seabreeze Ballroom and Marina General (Hospital, Tower, ER, Parking) stay as they are for now (Sir). The
+Flats landmarks with no room yet, each built by the walk-in recipe (`docs/kits/walkin-shop-recipe.md`; W31-W38), its own commit:
+
+| Landmark | Block | Notes |
+|---|---|---|
+| Marina Parking | 0,6 | the booth's attendant and the deck's lift lobby |
+| Cove Grove North Tower | 1,7 | the lobby and its lifts, as Cove Grove West Tower's |
+| Cove Grove Plaza | 1,8 | |
+| Sun Deck Airfield Fuel Farm | 8,8 | the office by the drive-through hall (Fleet base F4 stands across it) |
+
+Once each has its room and a keyholder, it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups takes it at its walk-in door).
+
