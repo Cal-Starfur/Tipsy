@@ -59376,8 +59376,8 @@ function storyChapterOf(id){
   return c && { n: SEASON_ONE.chapters.indexOf(c) + 1, name: c[1] };
 }
 /* ==================== THE STREET CREW (Season One, Sir 2026-12-11: build order 4-7) ====================
-   Tipsey-model robots he builds for tips from the garage's Fleet tab (one price: CREW.robotCents), each with a fleet number (#01..) on
-   its lid and a name, in his red stripe (ROBOT_NPC). One rolls out of the charging station he owns nearest him and works the Flats on its
+   Tipsey-model robots he builds for tips from the garage's Fleet tab (one price: CREW.robotCents), each with a fleet number and
+   name in the garage (#01 Pip), in his red stripe (ROBOT_NPC) with nothing painted on them. One rolls out of the charging station he owns nearest him and works the Flats on its
    own: to a shop near a station he owns, a pause at its door for the order, along the pavement (gpsFindPath) to a house, a pause on the
    step, its tips into his pot (CREW.tipCents, banked in batches: crewBank). Low on charge it goes to the nearest station he OWNS and
    charges there; each station he buys (The Flats Charging 2 and 3, CREW.stationCents) widens where the crew works (CREW.reach round each).
@@ -59572,25 +59572,11 @@ function crewTick(scene, ow){
     if(!b.silver) b.batt = Math.max(0, b.batt - step*CREW.drain);
   }
 }
-function crewPrintId(n){
-  const id = 'crew' + n;
-  /* a small decal on each flank, back of the stripe: his number in black on a little white plate (Sir, 2026-12-11: "a small decal on the
-     side not a huge number on the top"; as the racers' plates, wavePrint, only smaller) */
-  if(!HULL_PRINTS[id]) HULL_PRINTS[id] = { id, seed: 0xc4e0 + n, build(L){
-    if(L.part !== 'body') return;
-    const WH = [0xe9e6dc, 0xffffff], BK = [0x16171b, 0x2a2d33], num = String(n).padStart(2, '0');
-    for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, len = b - a, H = L.H;
-      const ph = Math.min(4.2, H*0.15), pw = ph*2.3, m = x0 + dir*len*0.74, u = (m - a)/len, h = H*0.62;
-      L.side.push({ c: WH, pts: _prRect(m - pw/2, h - ph/2, m + pw/2, h + ph/2) });
-      _prDigits(L, L.side, k, u, h - ph*0.36, ph*0.72, num, BK, -1); }
-  } };
-  return id;
-}
 function crewQueue(scene, vq){
   if(!crewOpen() || scene._inside || !scene.ow || !owTripMode(scene.mode) || scene._slAPI) return;
   for(const b of CREW_RT.list){
     if(!scene.visProp("cone", b.x, b.y, 0)) continue;
-    const fwd = { x: Math.cos(b.th), y: Math.sin(b.th) }, lo = b.silver ? SK_SILVERLINE : { print: crewPrintId(b.n) }, moving = !!b.moving, wp = b.wp;
+    const fwd = { x: Math.cos(b.th), y: Math.sin(b.th) }, lo = b.silver ? SK_SILVERLINE : null   /* (his own look, no number on it: Sir, 2026-12-11 "we dont need it at all") */, moving = !!b.moving, wp = b.wp;
     vq.push({ depth: b.x + b.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: lo, x: b.x, y: b.y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: wp, moving }) });
   }
 }
