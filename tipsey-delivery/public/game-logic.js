@@ -251330,7 +251330,7 @@ const BD_BAND = { ropeOut: 30, reach: 600,
   pens: [{ x0: -3790, x1: -2189, y0: 35350, y1: 40330 }, { x0: -3790, x1: -2189, y0: 43700, y1: 48200 }], lines: [
   { a: { x: -3740, y: 35400 }, b: { x: -2215, y: 35400 }, out: { x: 0, y: -1 } },     // across behind the start
   { a: { x: -3740, y: 35400 }, b: { x: -3740, y: 40300 }, out: { x: -1, y: 0 } },     // the beach side, out: on past the dunes' end to the pier's rail (Sir, 2026-12-11: "the far flags doing even go all the way to the pier")
-  { a: { x: -2215, y: 35400 }, b: { x: -2215, y: 39500 }, out: { x: 1, y: 0 } },      // the planks side, out (open past it: off onto the planks)
+  { a: { x: -2215, y: 36050 }, b: { x: -2215, y: 39500 }, out: { x: 1, y: 0 } },      // the planks side, out (open past it: off onto the planks); open short of it too, the way in from Dash on the boardwalk (Sir, 2026-12-11: "remove these flags so we have a proper entrance")
   { a: { x: -3740, y: 44000 }, b: { x: -3740, y: 47800 }, out: { x: -1, y: 0 } },     // the beach side, home
   { a: { x: -2215, y: 44700 }, b: { x: -2215, y: 47800 }, out: { x: 1, y: 0 } },     // the planks side, home (open short of it: off the planks)
   /* THE PLANKS (Sir, 2026-12-11: "can we do flags instead of haybails"): rope and flags where the hay stood -- across them north of the pier's
