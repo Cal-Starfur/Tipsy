@@ -96,6 +96,10 @@ export type TpProfileRsp = {
   shelteredDogs: string[]
   /** Credits on High Tide's game card (db.ts dbArcade): the server's. */
   arcadeCredits: number
+  /** THE STREET CREW (game/index.html CREW): how many crew robots he has
+   *  built (db.ts dbBuildCrew). Fleet numbers are 1..crew, their names
+   *  follow from the number, so the count is the whole record. */
+  crew: number
   /** missionId -> best count recorded server-side (see db.ts
    *  dbRecordMission). The client merges this into its local
    *  missionsCompleted/hjBest so progress follows a player across
@@ -217,6 +221,11 @@ export type ArcadeRsp = {
   walletCents: number
   toppedUp: boolean
 }
+/** THE STREET CREW (db.ts dbBuildCrew): build one more crew robot at the
+ *  server's price (TS_CREW), up to its max. ok false: short of tips or the
+ *  crew is full; crew and walletCents are the server's either way. */
+export type BuildCrewReq = Record<string, never>
+export type BuildCrewRsp = {ok: boolean; crew: number; walletCents: number}
 export type Endpoint = (typeof Endpoint)[keyof typeof Endpoint]
 export const Endpoint = {
   GetDailyBest: 'api/tipsy/best',
@@ -236,6 +245,7 @@ export const Endpoint = {
   ClaimLostReturn: 'api/tipsy/lost/return',
   RecordShelter: 'api/tipsy/dog/shelter',
   Arcade: 'api/tipsy/arcade',
+  BuildCrew: 'api/tipsy/crew/build',
   CountPlay: 'api/tipsy/play',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnAccountDelete: 'internal/on/account/delete',
@@ -259,6 +269,7 @@ export const EndpointMethod = {
   [Endpoint.ClaimLostReturn]: 'POST',
   [Endpoint.RecordShelter]: 'POST',
   [Endpoint.Arcade]: 'POST',
+  [Endpoint.BuildCrew]: 'POST',
   [Endpoint.CountPlay]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnAccountDelete]: 'POST',

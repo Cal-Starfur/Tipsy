@@ -10,6 +10,7 @@ import {
   type AccountDeleteEvent,
   type ArcadeReq,
   type ArcadeRsp,
+  type BuildCrewRsp,
   type ClaimDogRescueReq,
   type ClaimDogRescueRsp,
   type ClaimGiftTipReq,
@@ -46,6 +47,7 @@ import {
 } from '../shared/api.ts'
 import {
   dbArcade,
+  dbBuildCrew,
   dbClaimDogRescue,
   dbClaimGiftTip,
   dbClaimLostReturn,
@@ -172,6 +174,9 @@ async function route(
         break
       case Endpoint.Arcade:
         rsp = await routeArcade(reqMsg)
+        break
+      case Endpoint.BuildCrew:
+        rsp = await routeBuildCrew()
         break
       case Endpoint.CountPlay:
         rsp = await routeCountPlay()
@@ -520,6 +525,14 @@ async function routeArcade(reqMsg: IncomingMessage): Promise<ArcadeRsp> {
   const user = await getCurrentUserRetrying()
   const username = user?.username ?? 'anonymous'
   return await dbArcade(username, req.op === 'grant' ? 'grant' : 'spend')
+}
+
+/** The Street Crew (db.ts dbBuildCrew): one more crew robot at the
+ *  server's price; the request carries nothing. */
+async function routeBuildCrew(): Promise<BuildCrewRsp> {
+  const user = await getCurrentUserRetrying()
+  const username = user?.username ?? 'anonymous'
+  return await dbBuildCrew(username)
 }
 
 /** The date comes from the SERVER's todayUTC(), not the client: the
