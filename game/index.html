@@ -266081,7 +266081,25 @@ const TP_TROPHIES = [
   { id:"luna-favour", name:"One of Us", desc:"Get Luna's uniform from Sierra Vista to American Gothic without blowing her cover.", tier:"silver", reward:"goth",
     progress:(h,t,missions)=>({current: (missions && missions.has("goth-uniform")) ? 1 : 0, target:1}) },
   { id:"slalom-master", name:"Slalom Master", desc:"Beat Sprocket to the bottom of Sierra Vista in the Cone Slalom.", tier:"silver", reward:"cone-dodger",
-    progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },
+    progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },  /* SEASON ONE'S STORY TROPHIES (Sir, 2026-12-11: "every story gives a trophy"; Night Watch already had its three): one each, on the server-kept completion; no skin of their own */
+  { id:"cake-run", name:"The Cake Run", desc:"Get Hugh's wedding cake from Sandpiper Bakery to the Seabreeze Ballroom in one piece.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("cake-run")) ? 1 : 0, target:1}) },
+  { id:"gus-anniversary", name:"Gus's Anniversary", desc:"Gather Gus's anniversary surprise and earn the mall's password.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("mall-password")) ? 1 : 0, target:1}) },
+  { id:"high-tide-door", name:"High Tide's Door", desc:"Get High Tide Arcade's door open and its game card in your hand.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("arcade-card")) ? 1 : 0, target:1}) },
+  { id:"lighthouse-run", name:"The Lighthouse Run", desc:"Fly the delivery drone out to the breakwater light for the harbour master.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("lighthouse-run")) ? 1 : 0, target:1}) },
+  { id:"request-line", name:"Request Line", desc:"Get Ollie's song for Maya onto KTDE 98.1's request show.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("request-line")) ? 1 : 0, target:1}) },
+  { id:"sunset-salute", name:"Sunset Salute", desc:"Help Walt get everything to the Veterans Memorial before the sun goes down.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("sunset-salute")) ? 1 : 0, target:1}) },
+  { id:"fourth-place", name:"Fourth Place", desc:"Give your First Delivery trophy to number 4 at the soapbox derby.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("fourth-place")) ? 1 : 0, target:1}) },
+  { id:"minding-the-shop", name:"Minding the Shop", desc:"Mind Brew & Bolt while Gideon fetches the parts and mends the mast.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("minding-the-shop")) ? 1 : 0, target:1}) },
+  { id:"tweaker-trouble", name:"Tweaker Trouble", desc:"Get snatched by the Tweakers and brought home by Gideon.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("tweaker-snatch")) ? 1 : 0, target:1}) },
 ];
 
 /* Side missions: listed and searchable, but not completable yet — see
