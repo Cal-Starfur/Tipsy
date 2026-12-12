@@ -20438,6 +20438,7 @@ const HOUSE_WALKINS = [
   { sierra: 11, lib: 'Terrazza Split-Level', name: 'Balogun House', garage: null, room: 'Balogun House Interior', car: null },   // (the west lawn's Terrazzas have no garage)
   { sierra: 8, lib: 'Marrakech Riad', name: 'Petrov House', garage: 'Petrov Garage', room: 'Petrov House Interior', car: 'offroad' },   // (its Sierra Garage west of it, attached)
   { sierra: 12, lib: 'Terrazza Split-Level', name: 'Chaudhry House', garage: null, room: 'Chaudhry House Interior', car: null },   // (the west lawn's Terrazzas have no garage)
+  { sierra: 13, lib: 'Terrazza Split-Level', name: 'Hernandez House', garage: 'Hernandez Garage', room: 'Hernandez House Interior', car: 'convertible' },   // (its Terrazza Garage east of it, attached)
 ];
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
@@ -22090,6 +22091,7 @@ const HOUSE_PICKUP_ITEMS = {
   'Balogun House': ["a rolled nautical chart", 24, ["parcel"]],
   'Petrov House': ["a hand-woven rug", 40, ["parcel"]],
   'Chaudhry House': ["a bolt of phulkari cloth", 28, ["parcel"]],
+  'Hernandez House': ["a tray of conchas", 18, ["parcel"]],
 };
 /* every home has its line (a home missing one is the page error) */
 { const miss = HOUSE_WALKINS.filter(w => houseHome(w.name) && !HOUSE_NO_PICKUP.has(w.name) && !HOUSE_PICKUP_ITEMS[w.name]).map(w => w.name);
@@ -54711,7 +54713,7 @@ function cftPose(s, m, now, P){
    What draws (in the LIB's scope) is the first Terrazza room's: 'Balogun House Interior''s tzLay and tzItems, the others call them by name. */
 const TZ_SZ = 180;
 function tzZ(K, a, b){
-  if(b < K.SB) return TZ_SZ;
+  if(b < K.SB) return K.G != null && a > K.G ? 0 : TZ_SZ;   // (K.G: a garage beside, on the lower ground, east of a = K.G -- the Hernandezes')
   const S = K.st, LA = S.E ? S.A0 + S.A1 - S.LA : S.LA; if(S.E) a = S.A0 + S.A1 - a;   // (an east stair, S.E: its landing at the east end, a A1 - .. A1 -- mirrored)
   if(a < S.A0 - 20 || a > S.A1 + 4 || b > S.B1) return 0;
   if(a <= LA) return TZ_SZ;
@@ -54832,6 +54834,68 @@ function chdPose(s, m, now, P){
   if(k >= 0){ P.lift = [0.36, 0.44 + 0.06*w]; P.bend = [0.9, 0.78]; P.headTilt = 0.3; P.headTurn = 0; }
 }
 /* -- slot wih-sierra-13 -- */
+/* -- (wih-sierra-13) THE HERNANDEZES' TERRAZZA SPLIT-LEVEL, WALK-IN (by the house recipe and S1-S11; the room: the LIB entry 'Hernandez House Interior';
+   the split: the Terrazza's, TZ_SZ, tzZ, tzDrawState, tzPost above) --
+   SIERRA VISTA LOT 13: the first Terrazza on the east lawn (sierraGeo().lots[13]: x0 2841, the court's level, z 0; its roof deck's pool the exterior's),
+   its own entry 'Hernandez House' (HOUSE_WALKINS' sierra line: 'home sv 13') -- Robin and Frankie Hernandez: Robin builds guitars (the bench in the
+   garage, the finished ones on the wall upstairs), Frankie bakes before dawn and rows after. Saltillo tile below, walnut boards above, talavera blue.
+   TWO STOREYS (S8): the split is the house's stair (no bedroom on either floor). ATTACHED (S7, H5): its Terrazza Garage (lots[28]) stands against the
+   lower wing's east wall, flush with its front and back -- one shared wall, its side door straight into the house, no yard or hall; the wing laid
+   MIRRORED by hand as the Kaurs' and the Vidals' (the garage on the room's east).
+   Its lab is its lot's frame (x = lot x0 + a*1.6, y = lot yF + b*1.6): the lower wing a 60..750 x b -270..-90, the upper a 150..690 x b -530..-270; the
+   door a 405 on b -90, four arched windows (sill 62.4); its garage a 751.8..1051.8 x b -270..-90 (EAST of it).
+   BIGGER INSIDE THAN OUT (W31, H2, S2, S3): west to 220 short of the Chaudhrys' room; east to the garage's own east wall; back over terrace 1's lawn to
+   136 short of the terrace street's sidewalk -- the garage the room's whole depth, dug into the terrace (S3, S4: 423 x 858, longer than wide); its front
+   the house's and the garage's (b -90): lab a -60..1033.05 x b -645..-108.75 -- 1748.9 x 858.
+   THE NUMBER CHECK (H5): the house's floors a 0..1296 (the upper z 180 over b 0..600, the lower z 0 b 600..858), the shared wall a 1296..1326 (lab 750 to
+   768.75 -- the split's tall east wall over b 0..600, low with its side door b 720..830 below), the garage a 1326..1748.9 x b 0..858 at z 0.
+   Room frame (a east, b south):
+     UP    Robin's guitar wall (a 180..540: six on their hangers), an amp and a guitar on its stand (a 590), the record console and its turntable on
+           the north wall (a 700..940), the sectional facing it (a 660..980, b 250..330) and a low walnut table, a monstera (a 1200, b 90); Frankie's
+           rowing machine (a 960..1200, b 430..470)
+     SPLIT the stair along its foot on the west (a 0..296, b 600..690: the landing a 0..72), the rail along the edge to the shared wall
+     DOWN  the alacena of talavera plates against the split (a 330..560); the baker's table under the windows (a 320..520, b 740..800: conchas cooling,
+           a stand mixer); the door's lane (a 690..800); the kitchen against the split (a 820..1228) and the fridge (a 1232..1290); the way from the
+           side door to the lane (b 715..835) clear
+     GARAGE Robin's bench along the back wall (a 1340..1740, b 0..62) under a pegboard of tools, a band saw (a 1380, b 230), a rack of tonewood on
+           the east wall (b 260..480); their car nose in by the big door (a 1540..1636, b 560..820), clear all round */
+const HDZ_IN = { name: 'Hernandez House Interior', x0: 4860000, y0: 400000, A0: -60, A1: 1033.05, B0: -645, B1: -90 - 30/1.6, DOOR: 405, H: 420, LH: 96,
+  DH: 76.67, LOT: 13 };
+const HDZ_K = { W: 1296, G: 1311, D: 858, SB: 600, st: { A0: 0, LA: 72, A1: 296, B1: 690, TW: 28 } };   // (W: the house's floors, to the shared wall)
+/* (THE WING, MIRRORED and attached: the house a 0..1296, the shared wall 1296..1326 (its side door b GDR), the garage GA0..GA1 (= W) x b 0..D. GA0 / GA1
+   and front for houseWalkinFrontQueue; the drive is the lawn's own, the path as the yard lays it, a 372..438) */
+const HDZ_WING = { GA0: 1326, GA1: (1033.05 + 60)*1.6, GW: 30, GDR: [720, 830], attached: true, front: 90*1.6 + 30 + 190*1.6,
+  drive: false, path: { a0: 691.2, a1: 796.8, col: 0xc9a07a } };
+const HDZ_PLAN = walkinDefine({ name: HDZ_IN.name, from: 'Hernandez House', x0: HDZ_IN.x0, y0: HDZ_IN.y0,
+  get rise(){ return typeof sierraGeo === 'function' ? sierraGeo().lots[HDZ_IN.LOT].z : 0; },
+  lab: [HDZ_IN.A0, HDZ_IN.A1, HDZ_IN.B0, HDZ_IN.B1],
+  body: [[60, 750, -270, -90], [150, 690, -530, -270], [751.8, 1051.8, -270, -90]],   // (the lower wing, the upper, and its garage)
+  door: { a: HDZ_IN.DOOR, b: -90, half: 46 }, H: HDZ_IN.H, LH: HDZ_IN.LH, out: 60, glass: -14, late: () => true,
+  openings: [{ lab: [[HDZ_IN.DOOR - 28.75, -90], [HDZ_IN.DOOR + 28.75, -90]], z: [0, HDZ_IN.DH] }] });
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Hernandez House', 'Hernandez Garage'], displace: true, houseWing: HDZ_WING,
+  seenBody: [[60, 750, -270, -90], [751.8, 1051.8, -270, -90]],   // (from the street, the lower wing's and the garage's own, both on the court: the upper floor is 180 up)
+  tall: [[HDZ_K.W, HDZ_K.W + 30, 0, HDZ_K.SB, 0, TZ_SZ + HDZ_IN.LH]],
+  ghosts: [], ban: true, banBy: ['robin', 'frankie'], banSay: { who: 'Robin', say: "Mind the guitars. Out you go." } });
+/* ITS PEOPLE: the Hernandezes at home (HOME_FOLK's looks, as householdOf deals them for 'home sv 13'): Robin at the bench in the garage, at the guitar
+   wall, at the record console; Frankie at the baker's table, the range, the rowing machine. 'post' life, up and down the stair */
+const HDZ_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
+walkinStaff(HDZ_IN.name, [
+  { id: 'robin', name: 'Robin', role: 'resident (builds guitars)', seed: 2967759249, keys: true, lookFn: HDZ_LOOK(2967759249),
+    posts: [[1480, 92, -Math.PI/2, 12000, true], [360, 62, -Math.PI/2, 7000, true], [820, 74, -Math.PI/2, 6000, true]] },
+  { id: 'frankie', name: 'Frankie', role: 'resident (bakes, and rows)', seed: 973335056, lookFn: HDZ_LOOK(973335056),
+    posts: [[420, 712, Math.PI/2, 10000, true], [1080, 410, Math.PI/2, 8000, true], [1000, 694, -Math.PI/2, 6000, true]] },
+]);
+walkinLife(HDZ_IN.name, { keep: [[690, 800, 600, 858], [0, HDZ_K.W, 0, 600], [0, 320, 600, 700], [800, 1440, 715, 835]], looks: [], pose: hdzPose, drawState: tzDrawState(HDZ_K) });
+/* THEIR WORK: Robin's hands on a guitar body at the bench, lifting one off the wall; Frankie shaping dough, pulling at the oars */
+function hdzPose(s, m, now, P){
+  if(m.path || m.moving) return;
+  const w = Math.sin(now*0.004 + ((s.seed >>> 0) & 63)), k = tzPost(s, m);
+  if(s.id === 'robin' && k === 0){ const u = Math.sin(now*0.005); P.lift = [0.42 + 0.06*u, 0.4 - 0.06*u]; P.bend = [1.1, 1.0]; P.headTilt = 0.4; return; }
+  if(s.id === 'robin' && k === 1){ P.lift = [0.95, 0.7]; P.bend = [0.4, 0.6]; P.headTilt = -0.05; return; }
+  if(s.id === 'frankie' && k === 0){ const u = Math.sin(now*0.008); P.lift = [0.4 + 0.05*u, 0.4 - 0.05*u]; P.bend = [1.2, 1.2]; P.headTilt = 0.42; return; }
+  if(s.id === 'frankie' && k === 1){ const u = Math.sin(now*0.003); P.lift = [0.5 + 0.2*u, 0.5 + 0.2*u]; P.bend = [0.6 - 0.3*u, 0.6 - 0.3*u]; P.headTilt = 0.1; return; }
+  if(k >= 0){ P.lift = [0.36, 0.44 + 0.06*w]; P.bend = [0.9, 0.78]; P.headTilt = 0.3; P.headTurn = 0; }
+}
 /* -- slot wih-sierra-14 -- */
 /* THE WAYS IN KEPT CLEAR (Sir, 2026-12-06, the Nielsens' hikie'e: "this is blocking the entrance from the garage"; the house walk-in brief section 3):
    every house walk-in probed for furniture in the doorway from the garage's hall into the house, or in the lane straight in from it (the
@@ -137073,6 +137137,285 @@ function houseCanopy(fn){
   }
 },
 /* -- lib slot wih-sierra-13 -- */
+{
+  /* ==================== INSIDE THE HERNANDEZES' TERRAZZA SPLIT-LEVEL (HDZ_IN, HDZ_K, HDZ_WING, HDZ_PLAN: the walk-in kit, the house recipe and its
+     Sierra Vista rules, the Terrazza's split -- 'Balogun House Interior''s tzLay and tzItems; wih-sierra-13) ====================
+     Sierra Vista lot 13, the east lawn's first Terrazza: Robin and Frankie Hernandez's home, bigger inside than out (W31) -- 1748.9 x 858. TWO FLOORS
+     on two grounds in the house (a 0..1296: the upper z 180 over b 0..600, the lower z 0 b 600..858, the stair between at the west, S8), and its
+     Terrazza Garage ATTACHED on the east (a 1326..1748.9, the room's whole depth at the court's level, dug into the terrace: S3, S4), one shared wall
+     between -- the split's tall east wall over b 0..600, low below with its side door. Below, saltillo tile: the alacena of talavera plates against the
+     split, Frankie's baker's table under the windows (conchas cooling, a stand mixer), the kitchen against the split and the fridge; above, walnut
+     boards: Robin's guitar wall, an amp and a guitar on its stand, the record console, the sectional and a low table, a monstera, Frankie's rowing
+     machine; the garage: Robin's bench under a pegboard, a band saw, the tonewood rack, their car nose in by the big door. W37 in every piece. */
+  name:'Hernandez House Interior', xh: 420, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 1748.88, dd: 858,
+  head:'Inside the Hernandezes\' Terrazza Split-Level: two floors on two grounds and a garage beside -- saltillo tile, talavera and a baker\'s table of conchas below; a wall of handmade guitars, a record console and a rowing machine on walnut above; a luthier\'s bench in the garage',
+  tags:['interior','pocket','house','mediterranean','split level','terrazza','sierra vista','two floors','stair','balustrade','garage','attached','saltillo','talavera','alacena','baker\'s table','conchas','stand mixer','kitchen','fridge','guitar','guitar wall','amp','record console','turntable','sectional','monstera','rowing machine','luthier','workbench','pegboard','band saw','tonewood','car'],
+  desc:'The Hernandezes\' Terrazza Split-Level on Sierra Vista\'s east lawn, two floors as the house stands on both grounds, and its garage beside it on the court\'s level, one wall between. Below, terracotta saltillo tile: an alacena against the split, its shelves of blue-and-white talavera plates and jugs; Frankie\'s baker\'s table under the arched windows -- a marble top, wire racks of conchas cooling, a red stand mixer --; the kitchen against the split, cream cupboards and a talavera splash, the range and the sink, and the fridge. Between the floors the split\'s plaster face and the stair up its west end, the iron balustrade and the rail along the upper floor\'s edge to the shared wall. Above, on walnut boards: Robin\'s wall of six guitars on their hangers, an amp with a guitar on its stand by it, the record console and its turntable, an olive sectional facing it on a striped rug with a low walnut table, a monstera, Frankie\'s rowing machine. Through the side door the garage, whitewashed block: Robin\'s long bench along the back wall under a pegboard of tools, guitar bodies and clamps on it, a band saw, a rack of tonewood on the east wall, and their car nose in by the big door.',
+  draw(p){
+    const pl = (typeof HDZ_PLAN !== 'undefined' && HDZ_PLAN) || null;
+    if(pl) pl.view();
+    const W = pl && pl.W > 1 ? pl.W : 1748.88, D = pl && pl.D > 1 ? pl.D : 858, H = pl ? pl.H : 420, AP = pl ? pl.apron : 60, LH = HDZ_IN.LH;
+    const door = (pl && pl.door) || { side: 's', at: 744, half: 46 };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half;
+    const K = HDZ_K, SB = K.SB, Z = TZ_SZ, TZK = BY_NAME.get('Balogun House Interior'), HA1 = K.W, { GA0, GW, GDR } = HDZ_WING;
+    /* (the Terrazza's first livery as the east lawn deals it to lot 13: cream stucco, brown trim, a green door; inside warm plaster, a brown skirting,
+       saltillo, walnut, talavera blue, olive) */
+    const ext = '#f2e8d6', extL = '#f8f0e2', extD = '#d8ccb6', trim = '#5a4636', trimL = '#6e5844', trimD = '#3e3024', leaf = '#4a5a3a', leafL = '#5c6e4a', leafD = '#34402a';
+    const pla = '#f6efe2', plaD = '#e0d6c4', skt = '#5a4636', blk = '#ece8e0', blkL = '#f4f2ec', blkD = '#d2ccc0';
+    const wal = '#6a4a30', walL = '#80603e', walD = '#4c3420', sal = '#c87a4a', salD = '#a85e34', tal = '#2a4a8a', talW = '#f2f0ea';
+    const crm = '#efe6d2', crmL = '#f8f2e4', crmD = '#d4c8ae', marb = '#eeeae4', oli = '#6a7a4a', oliL = '#7e8e5a', oliD = '#4e5a36';
+    const steel = '#c0c4c8', steelD = '#8a9098', iron = '#24282e', brass = '#c8a04a';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+
+    /* ---- THE FLOOR PASS: the lower floor's saltillo (squares of 40, each its own fired tone, the grout); the garage's concrete; the side door's sill;
+       the split (tzLay): plaster, a brown skirting, the talavera splash and the alacena's shadow, the walnut nosing; the upper floor's walnut boards ---- */
+    T(0, HA1, SB, D, 0, sal);
+    { const tn = ['#c87a4a', '#c0703f', '#d08452', '#b86a3c', '#cc7e4e'];
+      for(let a = 0, i = 0; a < HA1; a += 40, i++) for(let b = SB, j = 0; b < D; b += 40, j++) T(a + 0.8, Math.min(HA1, a + 40), b + 0.8, Math.min(D, b + 40), 0.05, tn[(i*7 + j*3) % tn.length]); }
+    T(0, HA1, SB, SB + 14, 0.12, 'rgba(40,30,20,.08)');
+    T(HA1, W, 0, D, 0.5, '#a19c90'); for(let b = 120; b < D; b += 120) T(GA0, W, b, b + 0.8, 0.55, '#8e897e');
+    T(HA1 - 2, GA0 + 2, GDR[0], GDR[1], 0.7, '#c9bfae');
+    TZK.tzLay(K, { riser: pla, skirt: skt, nose: walD,
+      riserArt: () => {
+        for(let a = 820, i = 0; a < 1228; a += 13, i++) for(let z = 88, j = 0; z < 140; z += 13, j++){ F(a + 0.4, a + 12.6, z + 0.4, z + 12.6, talW, null, 0, SB + 0.3);
+          faceCircle(a + 6.5, SB + 0.35, z + 6.5, 4, null, tal, 1.2); faceCircle(a + 6.5, SB + 0.4, z + 6.5, 1.4, (i + j) % 2 ? '#e8a030' : tal); }
+      },
+      upper: (a0, a1, b0, b1, z) => { T(a0, a1, b0, b1, z, wal);
+        for(let b = b0, r = 0; b < b1; b += 20, r++){ T(a0, a1, b, b + 0.8, z + 0.1, walD);
+          for(let a = a0 + (r % 4)*60 + 30; a < a1; a += 240) T(a, a + 0.8, b, Math.min(b1, b + 20), z + 0.1, walD);
+          if(r % 3 === 1) T(a0, a1, b + 4, b + 16, z + 0.05, 'rgba(255,230,200,.05)'); } } });
+    T(DA0, DA1, D, D + AP, 0.3, '#c9a07a'); T(DA0, DA1, D - 3, D + 3, 0.7, trimD);
+    /* (the striped rug under the sectional upstairs) */
+    T(650, 990, 140, 350, Z + 0.3, '#e8dcc4'); for(const [b0, c] of [[150, '#2a4a8a'], [166, '#c8642a'], [324, '#c8642a'], [334, '#2a4a8a']]) T(650, 990, b0, b0 + 6, Z + 0.32, c);
+
+    /* ======== THE SPLIT (tzItems: the tall shared wall over b 0..600, its garage face whitewashed block; the stair; the rails) ======== */
+    TZK.tzItems(items, K, { LH, low: [blkL, blk, blkD], cap: [extL, shade(ext, .96), extD], st: ['#f8f2e6', pla, plaD], tread: [walL, wal, walD],
+      riserStripe: trim, iron, rail: wal }, solid);
+    /* ======== THE WING, MIRRORED (H5-H8, attached: the shared wall low under the split, either side of its side door; the big door, from inside the
+       half door, D13) ======== */
+    const low = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 6, blkL, blk, blkD); box(a0, a1, b0, b1, LH - 6, LH, extL, shade(ext, .96), extD); };
+    runPiece(items, HA1, GA0, SB, GDR[0], LH, (s0, s1) => [solid(HA1, GA0, s0, s1, LH, 'wall')], () => low(HA1, GA0, SB, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
+    runPiece(items, HA1, GA0, GDR[1], D, LH, (s0, s1) => [solid(HA1, GA0, s0, s1, LH, 'wall')], () => low(HA1, GA0, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
+    rollDoorHalf(items, GA0, W, D, LH, trim, (s0, s1) => [solid(s0, s1, D, D + 30, LH, 'garage door')]);
+
+    /* ======== THE LOWER FLOOR ======== */
+    /* ---- THE ALACENA against the split (a 330..560, b 604..644, 150 high: runs, keyed at their starts) -- its plinth, the cupboard below and its
+       doors, the open shelves above: bay by bay its upright, its shelves and the plates leaning on them, the jugs; the last upright; the cornice ---- */
+    const LA0 = 330, LA1 = 560, LB0 = 604, LB1 = 644, LZ = 150;
+    runPiece(items, LA0, LA1, LB0, LB1, LZ, (s0, s1) => [solid(s0, s1, LB0, LB1, LZ, 'alacena')], () => {
+      box(LA0 + 2, LA1 - 2, LB0, LB1 - 2, 0, 6, trimD, trimD, '#2a2018');
+      box(LA0, LA1, LB0, LB1, 6, 70, crmL, crm, crmD);
+      for(let a = LA0 + 4; a < LA1 - 4; a += 57){ const e = Math.min(LA1 - 4, a + 55); F(a, e, 10, 64, crmL, crmD, 0.6, LB1 + 0.1); faceCircle((a + e)/2, LB1 + 0.2, 52, 2.2, trim); }
+      box(LA0, LA1, LB0 - 1, LB1 + 1, 70, 74, walL, wal, walD);
+      F(LA0, LA1, 74, LZ - 6, '#3a5a8a', null, 0, LB0 + 0.5);
+      for(let a = LA0, i = 0; a < LA1 - 1; a += 76.67, i++){ const e = Math.min(LA1, a + 76.67);
+        box(a, a + 3, LB0, LB1 - 8, 74, LZ - 6, crmL, crm, crmD);
+        for(const z of [112]) box(a + 3, e, LB0, LB1 - 8, z - 3, z, crmL, crm, crmD);
+        for(const z0 of [74, 112]) for(let x = a + 14, j = 0; x < e - 8; x += 22, j++){
+          if((i + j + z0) % 3 === 0){ cyl(x, LB0 + 16, z0, z0 + 20, 6, talW, '#ffffff'); plateCircle(x, LB0 + 16, z0 + 20, 6, null, tal, 1); for(const zz of [z0 + 6, z0 + 13]) F(x - 5, x + 5, zz, zz + 1.6, tal, null, 0, LB0 + 22.2); continue; }
+          faceCircle(x, LB0 + 8, z0 + 14, 12, talW, '#c8c0b0', 0.6); faceCircle(x, LB0 + 8.1, z0 + 14, 8, null, tal, 1.4); faceCircle(x, LB0 + 8.2, z0 + 14, 3, (i + j) % 2 ? '#e8a030' : tal); } }
+      box(LA1 - 3, LA1, LB0, LB1 - 8, 74, LZ - 6, crmL, crm, crmD);
+      box(LA0 - 2, LA1 + 2, LB0, LB1 - 6, LZ - 6, LZ, walL, wal, walD);
+    }, { keyStart: true, pad: 3 });
+    /* ---- FRANKIE'S BAKER'S TABLE under the windows (a 320..520, b 740..800, its top 86: runs, keyed at their starts) -- the far legs, the near legs,
+       the shelf between them and the flour sack on it, the marble top; on it, its own piece, two wire racks of conchas and the red stand mixer ---- */
+    const BA0 = 320, BA1 = 520, BB0 = 740, BB1 = 800, BZ = 86;
+    runPiece(items, BA0, BA1, BB0, BB1, BZ, (s0, s1) => [solid(s0, s1, BB0, BB1, BZ, 'baker\'s table')], () => {
+      for(const a of [BA0 + 4, BA1 - 10]) box(a, a + 6, BB0 + 4, BB0 + 10, 0, BZ - 6, walL, wal, walD);
+      box(BA0 + 6, BA1 - 6, BB0 + 10, BB1 - 10, 18, 22, walL, wal, walD);
+      for(const a of [BA0 + 4, BA1 - 10]) box(a, a + 6, BB1 - 10, BB1 - 4, 0, BZ - 6, walL, wal, walD);
+      box(BA0, BA1, BB0, BB1, BZ - 6, BZ, marb, '#e2ded6', '#c8c4bc');
+    }, { keyStart: true, pad: 3 });
+    items.push({ a: BA1 + 2, b: BB1 + 2, z: 0, draw: () => {
+      for(const [a0, a1] of [[BA0 + 12, BA0 + 84], [BA0 + 92, BA0 + 164]]){
+        for(const [a, b] of [[a0 + 2, BB0 + 10], [a1 - 4, BB0 + 10], [a0 + 2, BB1 - 12], [a1 - 4, BB1 - 12]]) box(a, a + 2, b, b + 2, BZ, BZ + 6, steel, steel, steelD);
+        T(a0, a1, BB0 + 8, BB1 - 8, BZ + 6, 'rgba(160,165,170,.6)'); for(let a = a0 + 4; a < a1; a += 6) T(a, a + 0.6, BB0 + 8, BB1 - 8, BZ + 6.1, steelD);
+        for(let k = 0; k < 6; k++){ const ca = a0 + 12 + (k % 3)*24, cb = BB0 + 20 + Math.floor(k/3)*20, c = ['#f0e0b8', '#d89a5a', '#f4d8d8', '#e8c890', '#d8a060', '#f0d0c8'][k];
+          ball(ca, cb, BZ + 8, 9, '#c88a4a', '#d89a5a'); plateCircle(ca, cb, BZ + 13, 7, c); for(const t of [0, 1.05, 2.1]) tube(ca - 6*Math.cos(t), cb - 6*Math.sin(t)*0.5, BZ + 13.2, ca + 6*Math.cos(t), cb + 6*Math.sin(t)*0.5, BZ + 13.2, 0.4, '#b8783a'); } }
+      const ma = BA1 - 22, mb = BB0 + 30;
+      box(ma - 12, ma + 12, mb - 14, mb + 14, BZ, BZ + 4, '#c8302a', '#b02820', '#8a1e18');
+      box(ma - 12, ma - 4, mb - 6, mb + 6, BZ + 4, BZ + 34, '#c8302a', '#b02820', '#8a1e18');
+      cyl(ma + 4, mb, BZ + 4, BZ + 18, 9, steel, '#dce0e4');
+      box(ma - 12, ma + 14, mb - 6, mb + 6, BZ + 30, BZ + 40, '#c8302a', '#b02820', '#8a1e18'); tube(ma + 4, mb, BZ + 30, ma + 4, mb, BZ + 20, 1.2, steelD);
+    } });
+    /* ---- THE KITCHEN against the split (a 820..1228, b 604..662, its top 88: runs, keyed at their starts) -- cream cupboards and brass pulls, the
+       range let in, the sink run proud, the butcher-block top; on it, its own piece, a comal on the range, a molcajete, a jug of wooden spoons ---- */
+    const KA0 = 820, KA1 = 1228, KB0 = 604, KB1 = 662, KZ = 88, RG0 = 940, RG1 = 1004, SK0 = 1100, SK1 = 1150;
+    runPiece(items, KA0, KA1, KB0, KB1 + 4, KZ + 24, (s0, s1) => [solid(s0, s1, KB0, KB1 + 4, KZ, 'kitchen run')], () => {
+      const cup = (a0, a1) => { box(a0, a1, KB0, KB1 - 4, 0, 8, '#4a3a2a', '#4a3a2a', '#3a2c20'); box(a0, a1, KB0, KB1 - 2, 8, KZ - 5, crmL, crm, crmD);
+        for(let a = a0 + 2; a < a1 - 4; a += 34){ const e = Math.min(a1 - 2, a + 32); F(a + 1, e, 14, KZ - 12, crmL, crmD, 0.6, KB1 - 1.8); F((a + e)/2 - 8, (a + e)/2 + 8, KZ - 22, KZ - 20, brass, null, 0, KB1 - 1.6); } };
+      cup(KA0, RG0); box(KA0, RG0, KB0, KB1 + 2, KZ - 5, KZ, '#c8a070', '#b88a58', '#94683c');
+      box(RG0, RG1, KB0, KB1, 0, KZ - 2, '#e8e8e4', '#dcdcd6', '#bcbcb4');
+      F(RG0 + 4, RG1 - 4, 12, 60, '#cfcfc8', '#9a9a92', 0.6, KB1 + 0.1); F(RG0 + 12, RG1 - 12, 24, 48, '#2a2a2e', null, 0, KB1 + 0.2); F(RG0 + 8, RG1 - 8, 64, 66, steel, null, 0, KB1 + 0.2);
+      for(const a of [RG0 + 12, RG0 + 26, RG0 + 40, RG0 + 54]) faceCircle(a, KB1 + 0.3, 76, 2.2, iron);
+      T(RG0, RG1, KB0, KB1, KZ - 1.9, '#2a2a2e'); for(const [a, b] of [[RG0 + 16, 618], [RG0 + 48, 618], [RG0 + 16, 644], [RG0 + 48, 644]]) plateCircle(a, b, KZ - 1.8, 8, '#1a1a1e', '#4a4a4e', 0.8);
+      cup(RG1, SK0);
+      box(SK0, SK1, KB0, KB1 + 4, 0, 8, '#4a3a2a', '#4a3a2a', '#3a2c20'); box(SK0, SK1, KB0, KB1 + 4, 8, KZ - 5, crmL, crm, crmD);
+      F(SK0 + 4, SK1 - 4, 14, KZ - 12, crmL, crmD, 0.6, KB1 + 4.1);
+      cup(SK1, KA1);
+      box(RG1, KA1, KB0, KB1 + 6, KZ - 5, KZ, '#c8a070', '#b88a58', '#94683c');
+      T(SK0 + 5, SK1 - 5, KB0 + 10, KB1 - 2, KZ + 0.1, '#b8bcc0'); T(SK0 + 8, SK1 - 8, KB0 + 13, KB1 - 5, KZ + 0.15, '#9aa0a6');
+      box(SK0 + 22, SK0 + 28, KB0 + 2, KB0 + 8, KZ, KZ + 24, steel, steel, steelD); box(SK0 + 22, SK0 + 28, KB0 + 2, KB0 + 22, KZ + 20, KZ + 24, steel, steel, steelD);
+    }, { keyStart: true, pad: 4 });
+    items.push({ a: KA1 + 2, b: KB1 + 6, z: 0, draw: () => {
+      plateCircle(RG0 + 16, 644, KZ, 14, '#2a2a2e'); plateCircle(RG0 + 16, 644, KZ + 0.6, 12, '#3a3a3e');
+      cyl(RG0 + 48, 618, KZ, KZ + 16, 11, '#c86a3a', '#d87a4a'); plateCircle(RG0 + 48, 618, KZ + 16, 10, '#a85428');
+      cyl(870, 630, KZ, KZ + 8, 11, '#4a4a4e', '#5a5a5e'); plateCircle(870, 630, KZ + 8, 8, '#2a2a2e'); tube(866, 630, KZ + 10, 878, 626, KZ + 16, 2, '#4a4a4e');
+      cyl(1200, 626, KZ, KZ + 20, 7, talW, '#ffffff'); for(const zz of [KZ + 5, KZ + 12]) F(1193, 1207, zz, zz + 2, tal, null, 0, 633.1);
+      for(const [da, z] of [[-2, 34], [1, 38], [3, 32]]) tube(1200 + da, 626, KZ + 16, 1200 + da*1.6, 626, KZ + z, 0.9, '#b88a58');
+    } });
+    /* ---- the fridge at the run's east end (a 1232..1290, b 606..668) ---- */
+    items.push({ a: 1240, b: 660, z: 0, solids: [solid(1232, 1290, 606, 668, 176, 'fridge')], draw: () => {
+      box(1234, 1288, 608, 664, 0, 6, '#3a3e44', '#2a2e34', '#1a1e24');
+      box(1232, 1290, 606, 668, 6, 176, '#d4d8dc', steel, steelD);
+      F(1234, 1288, 118, 119.4, steelD, null, 0, 668.1); for(const z0 of [40, 128]) box(1240, 1244, 668, 671, z0, z0 + 40, '#e8ecee', steel, steelD);
+      F(1256, 1272, 140, 156, tal, null, 0, 668.2); F(1258, 1270, 142, 154, talW, null, 0, 668.3);
+    } });
+
+    /* ======== THE UPPER FLOOR (z 180; every piece keyed at its own place on the floor, its z its depth's: none) ======== */
+    /* ---- ROBIN'S GUITAR WALL on the north wall (a 180..540, b 0..24: runs, keyed at their starts) -- the walnut rail and its hangers, six guitars
+       hung by their heads, each its body, its soundhole or pickups, the neck and the head ---- */
+    const GT0 = 180, GT1 = 540, GZ = Z + 175;
+    runPiece(items, GT0, GT1, 0, 24, GZ, (s0, s1) => [solid(s0, s1, 0, 12, 60, 'guitars')], () => {
+      const gs = [['acoustic', '#e8b060'], ['electric', '#8a3a1e'], ['acoustic', '#d89040'], ['bass', '#2a2a2e'], ['mandolin', '#c8642a'], ['uke', '#f0d8a0']];
+      for(let k = 0; k < 6; k++) box(GT0 + 30 + k*60 - 1.5, GT0 + 30 + k*60 + 1.5, 0, 6, GZ - 18, GZ - 12, steel, steel, steelD);
+      box(GT0, GT1, 0, 4, GZ - 12, GZ, walL, wal, walD);
+      for(let k = 0; k < 6; k++){ const a = GT0 + 30 + k*60;
+        guitarDraw(a, 0, GZ - 18, { kind: gs[k][0], c: gs[k][1], s: gs[k][0] === 'uke' || gs[k][0] === 'mandolin' ? 13 : 19 }); }
+    }, { keyStart: true, pad: 3 });
+    /* ---- an amp and a guitar on its stand by the wall (a 580..620, b 40..70) ---- */
+    items.push({ a: 640, b: 72, z: 0, solids: [solid(570, 640, 36, 72, 60, 'amp')], draw: () => {
+      box(572, 610, 40, 66, Z, Z + 44, '#2a2a2e', '#1e1e22', '#141416'); F(576, 606, Z + 6, Z + 32, '#4a3e30', null, 0, 66.1); for(let a = 578; a < 606; a += 3) F(a, a + 0.6, Z + 7, Z + 31, '#3a2e22', null, 0, 66.2);
+      box(576, 606, 44, 62, Z + 44, Z + 46, '#d8b060', '#c8a050', '#a8803a'); for(const a of [582, 590, 598]) faceCircle(a, 66.3, Z + 38, 1.6, '#e8e8e4');
+      for(const [da, db] of [[-8, -6], [8, -6], [0, 8]]) tube(626, 54, Z + 16, 626 + da, 54 + db, Z, 0.9, iron); tube(626, 54, Z + 16, 626, 54, Z + 64, 0.9, iron);
+      guitarDraw(626, 46, Z + 8 + 4 + 62 + 1.9*16, { kind: 'electric', c: '#c8642a', s: 16 });
+    } });
+    /* ---- THE RECORD CONSOLE on the north wall (a 700..940, b 4..48, 56 high: runs, keyed at their starts) -- its hairpin legs, the walnut box, the
+       records in its open end, the sliding doors; on it, its own piece, the turntable, two speakers, a crate of records leaning ---- */
+    const RA0 = 700, RA1 = 940, RB0 = 4, RB1 = 48, RZ = Z + 56;
+    runPiece(items, RA0, RA1, RB0, RB1, RZ, (s0, s1) => [solid(s0, s1, RB0, RB1, 56, 'record console')], () => {
+      for(const a of [RA0 + 8, RA1 - 10]) tube(a, RB0 + 8, Z, a, RB0 + 8, Z + 16, 1, iron);
+      for(const a of [RA0 + 8, RA1 - 10]) tube(a, RB1 - 8, Z, a, RB1 - 8, Z + 16, 1, iron);
+      box(RA0, RA1, RB0, RB1, Z + 16, RZ, walL, wal, walD);
+      F(RA0 + 4, RA0 + 80, Z + 20, RZ - 4, '#2a1e14', null, 0, RB1 + 0.1);
+      for(let a = RA0 + 8, k = 0; a < RA0 + 76; a += 3, k++) F(a, a + 2.4, Z + 21, RZ - 6 - (k % 3), ['#2a2a2e', '#c8342a', '#e8d8b0', '#3a5a8a', '#e8a030'][k % 5], null, 0, RB1 + 0.15);
+      for(const [a0, a1] of [[RA0 + 84, RA0 + 160], [RA0 + 160, RA1 - 4]]){ F(a0 + 1, a1 - 1, Z + 20, RZ - 4, walL, walD, 0.6, RB1 + 0.1); for(let a = a0 + 4; a < a1 - 2; a += 4) F(a, a + 0.6, Z + 22, RZ - 6, walD, null, 0, RB1 + 0.15); }
+    }, { keyStart: true, pad: 3 });
+    items.push({ a: RA1 + 2, b: RB1 + 2, z: 0, draw: () => {
+      for(const a of [RA0 + 8, RA1 - 38]){ box(a, a + 30, 10, 40, RZ, RZ + 46, walL, wal, walD); F(a + 3, a + 27, RZ + 3, RZ + 43, '#3a3028', null, 0, 40.1); faceCircle(a + 15, 40.2, RZ + 30, 9, '#1a1a1e', '#4a4a4e', 1); faceCircle(a + 15, 40.2, RZ + 12, 5, '#1a1a1e', '#4a4a4e', 1); }
+      box(790, 850, 12, 44, RZ, RZ + 8, '#e8e4dc', '#dcd8d0', '#bcb8b0'); plateCircle(816, 28, RZ + 8.2, 13, '#1a1a1e'); plateCircle(816, 28, RZ + 8.4, 4, '#c8342a');
+      tube(842, 16, RZ + 9.5, 830, 36, RZ + 9.5, 0.8, steel); cyl(842, 16, RZ + 8, RZ + 11, 2.2, steelD);
+    } });
+    /* ---- THE SECTIONAL facing the console (a 660..980, b 250..330, the chaise on its east end to b 200: runs, keyed at their starts) -- its feet, the
+       frame, the seat cushions, the back on its near (south) side, the arms; and the low walnut table between it and the console (a 760..880, b 150..200) ---- */
+    items.push({ a: 882, b: 202, z: 0, solids: [solid(760, 880, 150, 200, 34, 'table')], draw: () => {
+      for(const a of [764, 872]) box(a, a + 4, 154, 158, Z, Z + 28, walL, wal, walD);
+      for(const a of [764, 872]) box(a, a + 4, 192, 196, Z, Z + 28, walL, wal, walD);
+      box(760, 880, 150, 200, Z + 28, Z + 34, walL, wal, walD);
+      for(let k = 0; k < 3; k++) box(790 + k, 830 - k, 164 + k, 186 - k, Z + 34 + k*2, Z + 36 + k*2, ['#e8a030', '#2a4a8a', '#f0e8d8'][k], ['#c8882a', '#1a3a7a', '#e0d8c8'][k], '#3a3a3a');
+      plateCircle(856, 176, Z + 34, 9, '#e8e0d0', '#c8c0b0', 0.6);
+    } });
+    const SA0 = 660, SA1 = 980, SB0 = 250, SB1 = 330, CB0 = 200;
+    runPiece(items, SA0, SA1, CB0, SB1, Z + 76, (s0, s1) => [solid(Math.max(s0, SA0), s1, s0 >= SA1 - 90 ? CB0 : SB0, SB1, 76, 'sectional')], () => {
+      for(const [a, b] of [[SA0 + 6, SB0 + 4], [SA1 - 10, CB0 + 4], [SA0 + 6, SB1 - 8], [SA1 - 10, SB1 - 8]]) box(a, a + 4, b, b + 4, Z, Z + 10, walD, walD, '#3a2010');
+      box(SA0, SA1 - 90, SB0, SB1, Z + 10, Z + 30, oliL, oli, oliD); box(SA1 - 90, SA1, CB0, SB1, Z + 10, Z + 30, oliL, oli, oliD);
+      box(SA0, SA0 + 16, SB0, SB1, Z + 30, Z + 56, oliL, oli, oliD);
+      for(let a = SA0 + 16; a < SA1 - 90; a += 78){ const e = Math.min(SA1 - 90, a + 77); box(a, e, SB0 + 2, SB1 - 20, Z + 30, Z + 42, '#8a9a64', oliL, oliD); }
+      box(SA1 - 90, SA1 - 16, CB0 + 2, SB1 - 20, Z + 30, Z + 42, '#8a9a64', oliL, oliD);
+      for(const [a, c] of [[SA0 + 40, '#c8642a'], [SA0 + 150, '#e8dcc4'], [SA1 - 130, '#2a4a8a']]) box(a, a + 28, SB1 - 30, SB1 - 20, Z + 42, Z + 66, shade(c, 1.08), c, shade(c, .8));
+      box(SA0 + 16, SA1 - 16, SB1 - 20, SB1, Z + 30, Z + 76, oliL, oli, oliD);
+      box(SA1 - 16, SA1, CB0, SB1, Z + 30, Z + 56, oliL, oli, oliD);
+    }, { keyStart: true, pad: 3 });
+    /* ---- a monstera in a talavera pot (a 1200, b 90) ---- */
+    items.push({ a: 1226, b: 116, z: 0, solids: [{ name: 'plant', c: [1200, 90], r: 24, h: 150 }], draw: () => {
+      cyl(1200, 90, Z, Z + 40, 20, talW, '#ffffff'); for(const zz of [Z + 10, Z + 26]) F(1186, 1214, zz, zz + 3, tal, null, 0, 110.1); plateCircle(1200, 90, Z + 40, 17, '#5a4a3a');
+      for(const [da, db, z, r] of [[-16, -8, 90, 16], [14, -10, 100, 17], [-10, 10, 110, 15], [16, 8, 120, 16], [0, -14, 132, 15], [-4, 4, 146, 16], [10, -2, 138, 13]]){
+        tube(1200, 90, Z + 40, 1200 + da, 90 + db, Z + z - 6, 0.9, '#3a5a26'); poly(Array.from({ length: 10 }, (_, k) => { const t = Math.PI*2*k/10, rr = r*(k % 2 ? 0.7 : 1); return P(1200 + da + rr*Math.cos(t), 90 + db + rr*Math.sin(t)*0.6, Z + z); }), '#2e6a2e', '#1e4a1e', 0.8); }
+    } });
+    /* ---- FRANKIE'S ROWING MACHINE (a 960..1200, b 430..470): the rail on its feet, the seat, the footplates, the flywheel's housing at the front
+       (east) end and its handle ---- */
+    items.push({ a: 1202, b: 472, z: 0, solids: [solid(960, 1200, 430, 470, 50, 'rowing machine')], draw: () => {
+      box(964, 976, 440, 460, Z, Z + 10, '#2a2a2e', '#1e1e22', '#141416');
+      box(964, 1150, 446, 454, Z + 10, Z + 16, '#c8ccd0', '#b0b4b8', '#8a8e92');
+      box(1010, 1040, 440, 460, Z + 16, Z + 24, '#2a2a2e', '#1e1e22', '#141416');
+      for(const b of [434, 456]) poly([P(1120, b, Z + 14), P(1134, b, Z + 30), P(1134, b + 10, Z + 30), P(1120, b + 10, Z + 14)], '#3a3a3e', '#1a1a1e', 0.6);
+      box(1140, 1200, 432, 468, Z, Z + 46, '#3a3a3e', '#2a2a2e', '#1a1a1e'); faceCircle(1170, 468.1, Z + 26, 16, '#4a6a8a', '#2a2a2e', 1.4);
+      tube(1140, 450, Z + 40, 1112, 450, Z + 34, 0.5, '#2a2a2e'); box(1104, 1110, 436, 464, Z + 32, Z + 36, '#2a2a2e', '#1e1e22', '#141416');
+    } });
+
+    /* ======== THE GARAGE ======== */
+    /* ---- ROBIN'S BENCH along the back wall (a 1340..1740, b 0..62, its top 90: runs, keyed at their starts) -- the far legs, the shelf and the
+       offcuts on it, the near legs, the maple top; on it, its own piece, two guitar bodies, a neck blank, clamps, a vise at its east end ---- */
+    const WA0 = 1340, WA1 = 1740, WB1 = 62, WZ = 90;
+    runPiece(items, WA0, WA1, 0, WB1, WZ, (s0, s1) => [solid(s0, s1, 0, WB1, WZ, 'workbench')], () => {
+      for(let a = WA0 + 6; a < WA1; a += 128) box(a, a + 8, 4, 12, 0, WZ - 8, '#d8b880', '#c8a46a', '#a8844e');
+      box(WA0 + 6, WA1 - 6, 12, WB1 - 12, 20, 24, '#d8b880', '#c8a46a', '#a8844e');
+      for(let a = WA0 + 6; a < WA1; a += 128) box(a, a + 8, WB1 - 12, WB1 - 4, 0, WZ - 8, '#d8b880', '#c8a46a', '#a8844e');
+      box(WA0, WA1, 0, WB1, WZ - 8, WZ, '#ecd4a0', '#e0c490', '#c4a46c');
+    }, { keyStart: true, pad: 3 });
+    items.push({ a: WA1 + 2, b: WB1 + 2, z: 0, draw: () => {
+      for(const [a, c] of [[1420, '#e8c070'], [1530, '#8a3a1e']]){ plateCircle(a, 26, WZ + 0.2, 20, shade(c, .8)); cyl(a, 26, WZ, WZ + 6, 20, shade(c, .85), c); cyl(a + 28, 26, WZ, WZ + 6, 15, shade(c, .85), c); plateCircle(a + 22, 26, WZ + 6.1, 5, '#2a1e14'); }
+      box(1600, 1690, 20, 30, WZ, WZ + 5, '#d8a870', '#c8985e', '#a8784a');
+      for(const a of [1450, 1560]){ box(a, a + 4, 10, 44, WZ + 6, WZ + 10, '#c8342a', '#a82a20', '#7a1e18'); tube(a + 2, 12, WZ + 10, a + 2, 12, WZ - 4, 1.4, steelD); }
+      box(1712, 1736, 30, 58, WZ, WZ + 14, '#3a5a8a', '#2a4a7a', '#1a3a6a'); tube(1724, 58, WZ + 8, 1724, 70, WZ + 8, 1.2, steelD);
+    } });
+    /* ---- the band saw (a 1380, b 230): its stand, the lower wheel housing, the table, the column and the upper housing ---- */
+    items.push({ a: 1406, b: 256, z: 0, solids: [solid(1356, 1404, 206, 254, 170, 'band saw')], draw: () => {
+      box(1362, 1398, 214, 246, 0, 60, '#4a5a4a', '#3a4a3a', '#2a3a2a');
+      box(1366, 1396, 218, 242, 60, 96, '#e8e4dc', '#dcd8d0', '#bcb8b0');
+      box(1356, 1404, 206, 254, 96, 100, '#8a8e92', '#7a7e82', '#5a5e62'); T(1376, 1378, 206, 254, 100.1, '#2a2a2e');
+      box(1366, 1374, 222, 238, 100, 140, '#e8e4dc', '#dcd8d0', '#bcb8b0');
+      box(1366, 1396, 218, 242, 140, 170, '#e8e4dc', '#dcd8d0', '#bcb8b0'); tube(1377, 230, 140, 1377, 230, 106, 0.5, steel);
+    } });
+    /* ---- the rack of tonewood on the east wall (a 1700..1744, b 260..480: runs along b, keyed at their starts) -- its uprights, the arms, the boards
+       laid across them ---- */
+    runPiece(items, 1700, 1744, 260, 480, 150, (s0, s1) => [solid(1700, 1744, s0, s1, 150, 'wood rack')], () => {
+      for(const z of [40, 80, 120]){ for(const b of [270, 370, 470]) box(1702, 1736, b - 2, b + 2, z - 3, z, '#8a8e92', '#7a7e82', '#5a5e62');
+        for(let k = 0; k < 3; k++) box(1704 + k*10, 1712 + k*10, 264, 476, z, z + 4 + (k % 2)*2, ['#ecd4a0', '#a86a3a', '#e0b878'][(k + z/40) % 3], ['#e0c490', '#8a5a2a', '#d0a868'][(k + z/40) % 3], '#7a5a3a'); }
+      for(const b of [270, 370, 470]) box(1736, 1744, b - 4, b + 4, 0, 150, '#8a8e92', '#7a7e82', '#5a5e62');
+    }, { alongB: true, keyStart: true, pad: 3 });
+    /* ---- their car nose in by the big door (the game's own car, fx.car: a 1540..1636, b 560..820), clear all round -- of the door, the east wall, the
+       bench and the side door's lane (S5) ---- */
+    items.push({ a: 1588, b: 690, z: 0, solids: [solid(1540, 1636, 560, 820, 120, 'car')], draw: () => {}, fx: { car: { kind: houseWalkinOf('Hernandez House').car, a: 1588, b: 690, fdir: 3, seed: 3 } } });
+
+    /* ---- THE FRONT DOOR (H3, doors D13): open, swung in against the front wall's inside on its hinge (the west jamb), from inside a half door, its
+       green panels on the face the eye sees (east); from the street, through the doorway, the leaf whole ---- */
+    items.push({ a: DA0 + 5, b: D - 46, z: 0, solids: [solid(DA0, DA0 + 5, D - 90, D, LH, 'door')], draw: () => {
+      const op = WALKIN_THRU && pl && pl.openings && pl.openings[0], LZ = op ? op.z[1] - 1 : LH, E = op ? WALKIN_WALL : 0;
+      box(DA0, DA0 + 4, D - 90 + E, D + E, 0, LZ, leafL, leaf, leafD);
+      for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]) S(DA0 + 4.2, b0 + E, b1 + E, 10, LZ - 10, leafL, leafD, 0.8);
+      S(DA0 + 4.4, D - 86 + E, D - 84 + E, op ? LZ*0.48 : 40, op ? LZ*0.48 + 6 : 46, brass); } });
+
+    /* ---- THE WALLS (the kit's; the split's tall east wall the shared wall's upper part): the house's far walls warm plaster over a brown skirting --
+       the north from the upper floor up, a framed print over the console; the garage's back its whitewashed block from the floor, the pegboard of tools
+       over the bench; the west from the upper floor up behind the split and from the lower floor in front of it; the south and east low, the cream
+       stucco and its cap (H4), the four windows at their real sill, the big door's gap ---- */
+    const glass = 'rgba(170,200,206,.42)';
+    const WR = { W, D, H, LH, door, low: [extL, ext, extD], cap: [extL, shade(ext, .96), extD], ftop: extL, frame: trim,
+      gapsS: [[DA0, DA1], [GA0, W]],
+      winS: [[272, 352, 62.4, glass], [432, 512, 62.4, glass], [976, 1056, 62.4, glass], [1136, 1216, 62.4, glass]] };
+    WR.paintN = () => {
+      F(-30, HA1, Z, H, pla, null, 0, 0);
+      F(0, HA1, Z, Z + 10, skt, null, 0, 0.2);
+      F(HA1, W + 30, 0, H, blk, null, 0, 0.1); for(let z = 20; z < H; z += 20) F(HA1, W, z, z + 0.8, blkD, null, 0, 0.15); F(GA0, W, 0, 8, '#a8a092', null, 0, 0.2);
+      /* (the pegboard over the bench: its board, the holes, the tools on their pegs) */
+      F(1380, 1700, 110, 220, '#c8a878', null, 0, 0.3); for(let a = 1388; a < 1696; a += 10) for(let z = 116; z < 216; z += 10) F(a, a + 1.4, z, z + 1.4, '#8a6a44', null, 0, 0.35);
+      for(const [a, z, w, h, c] of [[1400, 150, 6, 50, '#c8342a'], [1420, 160, 30, 6, steelD], [1470, 140, 4, 60, '#e8b030'], [1500, 170, 40, 4, steel], [1560, 150, 8, 44, '#3a5a8a'], [1590, 156, 4, 50, '#c8342a'], [1620, 140, 50, 12, steelD], [1640, 170, 6, 40, '#2a2a2e']]) F(a, a + w, z, z + h, c, null, 0, 0.4);
+      /* (a framed print over the console: a Oaxacan bird, bright on black) */
+      F(760, 880, 300, 380, walD, null, 0, 0.3); F(764, 876, 304, 376, '#1a1a1e', null, 0, 0.35);
+      poly([P(790, 0.4, 330), P(820, 0.4, 356), P(860, 0.4, 342), P(846, 0.4, 322), P(812, 0.4, 318)], '#e8a030'); faceCircle(858, 0.45, 346, 5, '#c8342a'); for(const a of [800, 816, 832]) F(a, a + 6, 324, 330, '#2a8a8a', null, 0, 0.45);
+    };
+    WR.paintW = () => {
+      S(0, -30, SB, Z, H, pla); S(0, SB, D + 30, 0, H, pla);
+      S(0.2, 0, SB, Z, Z + 10, skt); S(0.2, SB, D, 0, 10, skt);
+    };
+    walkinRoom(items, WR);
+    walkinStaffSolids(items, 'Hernandez House Interior');
+    depthSort(items);
+  }
+},
 /* -- lib slot wih-sierra-14 -- */
 {
   /* ==================== INSIDE PALMLINE NURSERY (wk5: the walk-in kit, an hi landmark) ====================
