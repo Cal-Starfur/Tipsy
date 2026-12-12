@@ -4128,7 +4128,7 @@
 "spec": "docs/kits/walkin-house-recipe.md",
 "group": "Walk-in interiors: Sierra Vista homes",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
 },
 {
