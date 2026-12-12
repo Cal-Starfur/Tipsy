@@ -4214,7 +4214,7 @@
 "deps": [
 "so-charging"
 ],
-"status": "pending"
+"status": "built"
 },
 {
 "id": "so-crew3",

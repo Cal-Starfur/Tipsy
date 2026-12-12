@@ -393,9 +393,16 @@ export const TS_GOODWILL_TROPHIES: Record<
 export const TS_ARCADE = {grantCredits: 30, topupCredits: 10, topupCents: 500}
 
 /** THE STREET CREW (game/index.html CREW, Season One): one price for every
- *  crew robot, tips only, and the most he can run. Keep in step with
- *  CREW.priceCents and CREW.max in game/index.html. */
-export const TS_CREW = {priceCents: 4000, max: 12}
+ *  crew robot, tips only, and the most he can run; what one delivery by a
+ *  crew robot can pay (tipMaxCents) and the most one robot can pay in a UTC
+ *  hour (hourCapCents: so-crew2, dbClaimCrewTip). Keep in step with
+ *  CREW.priceCents, CREW.max, CREW.tipMax and CREW.hourCap in game/index.html. */
+export const TS_CREW = {
+  priceCents: 4000,
+  max: 12,
+  tipMaxCents: 120,
+  hourCapCents: 900,
+}
 
 /** THE CHARGING STATIONS FOR SALE (game/index.html CHARGE_FOR_SALE,
  *  Season One: so-charging): the depots he can buy with tips, one price

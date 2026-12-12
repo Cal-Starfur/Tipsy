@@ -11,6 +11,8 @@ import {
   type ArcadeReq,
   type ArcadeRsp,
   type BuildCrewRsp,
+  type ClaimCrewTipReq,
+  type ClaimCrewTipRsp,
   type BuyStationReq,
   type BuyStationRsp,
   type ClaimDogRescueReq,
@@ -50,6 +52,7 @@ import {
 import {
   dbArcade,
   dbBuildCrew,
+  dbClaimCrewTip,
   dbBuyStation,
   dbClaimDogRescue,
   dbClaimGiftTip,
@@ -180,6 +183,9 @@ async function route(
         break
       case Endpoint.BuildCrew:
         rsp = await routeBuildCrew()
+        break
+      case Endpoint.ClaimCrewTip:
+        rsp = await routeClaimCrewTip(reqMsg)
         break
       case Endpoint.BuyStation:
         rsp = await routeBuyStation(reqMsg)
@@ -539,6 +545,19 @@ async function routeBuildCrew(): Promise<BuildCrewRsp> {
   const user = await getCurrentUserRetrying()
   const username = user?.username ?? 'anonymous'
   return await dbBuildCrew(username)
+}
+
+/** A crew robot's delivery tip (db.ts dbClaimCrewTip): the request names
+ *  the robot and the cents; the caps and the hour are the server's. */
+async function routeClaimCrewTip(
+  reqMsg: IncomingMessage,
+): Promise<ClaimCrewTipRsp> {
+  const req = await readJson<ClaimCrewTipReq>(reqMsg)
+  const user = await getCurrentUserRetrying()
+  const username = user?.username ?? 'anonymous'
+  const robot = typeof req?.robot === 'number' ? req.robot : 0
+  const cents = typeof req?.cents === 'number' ? req.cents : 0
+  return await dbClaimCrewTip(username, robot, cents)
 }
 
 /** The charging stations for sale (db.ts dbBuyStation): the request names

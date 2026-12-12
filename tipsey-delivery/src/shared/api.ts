@@ -234,6 +234,13 @@ export type BuildCrewRsp = {ok: boolean; crew: number; walletCents: number}
  *  name at the server's price (TS_STATIONS). ok false: not for sale, owned
  *  already or short of tips; stationsOwned and walletCents are the
  *  server's either way. */
+/** THE STREET CREW'S TIPS (db.ts dbClaimCrewTip): one crew robot's
+ *  delivery tip into the wallet. The cents are capped per delivery
+ *  (TS_CREW.tipMaxCents) and per robot per UTC hour (TS_CREW.hourCapCents);
+ *  a robot the player has not built pays nothing. credited is what landed;
+ *  walletCents is the server's. */
+export type ClaimCrewTipReq = {robot: number; cents: number}
+export type ClaimCrewTipRsp = {credited: number; walletCents: number}
 export type BuyStationReq = {name: string}
 export type BuyStationRsp = {
   ok: boolean
@@ -260,6 +267,7 @@ export const Endpoint = {
   RecordShelter: 'api/tipsy/dog/shelter',
   Arcade: 'api/tipsy/arcade',
   BuildCrew: 'api/tipsy/crew/build',
+  ClaimCrewTip: 'api/tipsy/crew/tip',
   BuyStation: 'api/tipsy/station/buy',
   CountPlay: 'api/tipsy/play',
   OnMenuNewPost: 'internal/on/menu/new-post',
@@ -285,6 +293,7 @@ export const EndpointMethod = {
   [Endpoint.RecordShelter]: 'POST',
   [Endpoint.Arcade]: 'POST',
   [Endpoint.BuildCrew]: 'POST',
+  [Endpoint.ClaimCrewTip]: 'POST',
   [Endpoint.BuyStation]: 'POST',
   [Endpoint.CountPlay]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',

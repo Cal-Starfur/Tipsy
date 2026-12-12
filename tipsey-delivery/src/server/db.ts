@@ -794,6 +794,52 @@ export async function dbBuildCrew(
   return {ok, crew: await count(), walletCents: await wallet()}
 }
 
+/** THE STREET CREW'S TIPS (so-crew2): a crew robot's delivery pays its tip
+ *  into the wallet. Self-reported (the robot runs in the webview), so it is
+ *  bounded: the robot must be one the player has built (1..crew), one
+ *  delivery pays at most TS_CREW.tipMaxCents, and one robot pays at most
+ *  TS_CREW.hourCapCents in a UTC hour. The hour's tally is one hIncrBy on a
+ *  per-user, per-hour hash (field = the robot), taken back by what runs over
+ *  the cap, so a burst of concurrent claims still pays the cap once; the key
+ *  expires on its own. The hour comes from the server's clock, never the
+ *  client. A whole crew can forge at most max x hourCapCents an hour. */
+const CREW_TIP_TTL_SECONDS = 2 * 60 * 60
+function tpCrewTipKey(username: string, hour: string): string {
+  return `tipsy:global:tpcrewtip:${username}:${hour}`
+}
+export function crewTipHour(now: number = Date.now()): string {
+  return new Date(now).toISOString().slice(0, 13)
+}
+export async function dbClaimCrewTip(
+  username: string,
+  robot: number,
+  cents: number,
+  hour: string = crewTipHour(),
+): Promise<{credited: number; walletCents: number}> {
+  const pkey = tpProfileKey(username)
+  const wallet = async () =>
+    Number.parseInt((await redis.hGet(pkey, 'walletCents')) ?? '0', 10) || 0
+  const n = Number.isInteger(robot) ? robot : 0
+  const raw = typeof cents === 'number' ? Math.floor(cents) : Number.NaN
+  const claim = Number.isFinite(raw)
+    ? Math.min(TS_CREW.tipMaxCents, Math.max(0, raw))
+    : 0
+  const crew = Number.parseInt((await redis.hGet(pkey, 'crew')) ?? '0', 10) || 0
+  if (claim <= 0 || n < 1 || n > Math.min(crew, TS_CREW.max))
+    return {credited: 0, walletCents: await wallet()}
+  const key = tpCrewTipKey(username, hour)
+  const total = await redis.hIncrBy(key, String(n), claim)
+  await redis.expire(key, CREW_TIP_TTL_SECONDS)
+  const over = Math.min(claim, Math.max(0, total - TS_CREW.hourCapCents))
+  if (over > 0) await redis.hIncrBy(key, String(n), -over)
+  const credited = claim - over
+  const walletCents =
+    credited > 0
+      ? await redis.hIncrBy(pkey, 'walletCents', credited)
+      : await wallet()
+  return {credited, walletCents}
+}
+
 /** THE CHARGING STATIONS FOR SALE (so-charging): one depot from
  *  TS_STATIONS.forSale for TS_STATIONS.priceCents. Each bought station is
  *  a field on the profile hash ('station:<name>' = '1'), so the account

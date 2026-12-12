@@ -8883,7 +8883,7 @@ function tpPickupOffers(scene){
   /* (a shop he is banned from, its make-up order due: on the board whatever the day's spread -- SHOP GOODWILL) */
   for(const sh of all) if(!sh.house && shopGwBanned(sh.name) && !pool.includes(sh)) pool.push(sh);
   const key = today + "|" + rung + "|" + tpDestSalt + "|" + pool.map(sh => sh.name).join(",");
-  if(_tpOffersCache && _tpOffersCache.key === key) return _tpOffersCache.list;
+  if(_tpOffersCache && _tpOffersCache.key === key) return crewOffersLeft(_tpOffersCache.list);   // (less what the Street Crew took: crewOffersLeft)
   const list = [];
   for(const sh of pool){
     /* A MALL STORE'S OFFER IS LAZY (see MALL_STORES), and so is a hood
@@ -8913,7 +8913,7 @@ function tpPickupOffers(scene){
                 x: r.pickupMat.mat.x, y: r.pickupMat.mat.y });
   }
   _tpOffersCache = { key, list };
-  return list;
+  return crewOffersLeft(list);
 }
 if(typeof window !== "undefined") window.tpPickupOffers = tpPickupOffers;
 
@@ -62207,8 +62207,29 @@ function nearestOwnedChargeStation(grid, x, y){
      and he cannot drive through one (crewPush). A robot bought now rolls out of the nearest station he
      owns -- off its pad, out of the door (the door opens for it: crewDoorWants), onto the pavement; the
      ones he already had are out on the streets when the game opens.
-   - LEFT FOR LATER (not built here): step 2's deliveries from shops they pass and charging when low
-     (the depot run is crewRollOut's leg, the other way); step 3's Silverline robots and share meter. */
+   - LEFT FOR LATER (not built here): step 3's Silverline robots and share meter (it reads CREW_LOG).
+
+   STEP 2 (so-crew2; Sir, 2026-12-12: "every robot is the same price, there are no shop assignments, and they
+   charge at any station he owns; Tipsey keeps every shop"): FREE COURIERS.
+   - A robot roaming (no job, battery above CREW.low, its rest after a drop over) that passes within CREW.jobR
+     of a shop on the board (tpPickupOffers: the Flats' offers, never a home's) TAKES its order: it is off the
+     board -- his rug and pin with it -- for CREW.restockMs (CREW_TAKEN, crewOffersLeft), never the order he has
+     aboard, the shop his route loads from, nor the one his GPS is taking him to (crewTipseyHolds). It walks the
+     walk graph to the shop's mat (crewGoal: the projection of the mat onto the Flats' pavement, a Dijkstra from
+     it, crewWalk), waits CREW.loadMs while it is handed over, and carries a parcel on its lid (crewParcel,
+     drawn in his own draw through o.lid: between the body and his near flag) to a door CREW.dropMin..dropMax
+     blocks off on a Flats pavement (crewDropSpot), where it hands it over (CREW.dropMs) and earns the tip:
+     CREW.tipBase + CREW.tipBlock a block carried, at most CREW.tipMax, and no more than CREW.hourCap a robot an
+     hour (crewPay; on Reddit the server holds the same caps: api/tipsy/crew/tip, dbClaimCrewTip). Tips go to his
+     wallet, a quiet "+$X crew" note (crewNote: several close together batched into one).
+   - BATTERY: CREW.drain a ms moving, CREW.drainIdle standing; under CREW.low (and not carrying) it heads to the
+     nearest station he owns in the Flats (crewChargeGo): onto its pad if that is free (the door rolls up for it),
+     else beside its door; charges at CREW.chargeRate to full, then out the door and back to work.
+   - OFF SCREEN they keep working (crewTick runs every robot every frame, whatever is drawn; only crewQueue
+     culls), and never leave the Flats (every corner and segment they use is the hood's).
+   - FOR STEP 3: every crew delivery is one entry in CREW_LOG ({ at, n, shop, hood, cents }, the last
+     CREW.logMax), the lifetime count tpProfile.crewJobs; crewDeliveriesSince(ms) counts them. Silverline's go
+     beside them for the share meter. */
 const CREW = {
   priceCents: 4000,          // every robot the same: keep in step with tpcatalog.ts TS_CREW
   max: 12,
@@ -62223,10 +62244,29 @@ const CREW = {
   look: 105, lookW: 46,      // what is in front of it: as far, and as wide either side
   stuckMs: 2600, passMs: 1600, tipseyMs: 3500,
   padMs: 1400,               // on the pad while the door rolls up
+  /* STEP 2: the courier work (so-crew2) -- paced (measured headless, six robots for an hour of play: about six
+     deliveries and $5-6 a robot an hour) to a robot paying for itself in seven or eight hours of play */
+  jobR: 1400,                // a shop's mat this near it, as it roams: it takes the order (under half a block)
+  loadMs: 2600, dropMs: 2200,   // at the shop's mat, at the door it delivers to
+  restMs: 45000,             // after a drop it roams this long before it takes another
+  restockMs: 180000,         // a shop the crew took an order from is off his board this long
+  dropMin: 1.2, dropMax: 3.5,   // blocks from the shop to the door it delivers to
+  tipBase: 55, tipBlock: 20, tipMax: 120,   // cents: a delivery's tip, about $1 (keep tipMax in step with TS_CREW.tipMaxCents)
+  hourCap: 900,              // cents one robot can earn in an hour (TS_CREW.hourCapCents)
+  drain: 1/900000,           // its battery a ms on the move: fifteen minutes of work from full
+  drainIdle: 1/2400000,      // ...and standing
+  low: 0.3,                  // under this it goes to charge
+  chargeRate: 1/90000,       // on the pad or at the door: empty to full in a minute and a half
+  noteMs: 1600, noteMaxMs: 5000,   // tips this close together are one note; none waits longer
+  logMax: 400,
   names: ["RUSTY", "COPPER", "PISTON", "SCOUT", "PENNY", "MILO", "CLEO", "WALLY", "OTTO", "ROSIE", "NEWTON", "LUNA"]
 };
 let CREW_BOTS = [];
 let _crewGrid = null, _crewG = null, _crewBoot = -1;
+const CREW_TAKEN = new Map();   // shop name -> scene time the crew took its order (off his board till CREW.restockMs)
+let _crewTakenVer = 0, _crewLeft = null, _crewScanT = 0;
+const CREW_LOG = [];            // every crew delivery: { at (Date.now), n, shop, hood, cents } -- step 3's share meter reads it
+const _crewSpots = new Map();   // shop name -> its goal on the walk (crewGoal), or null: it cannot be reached on the Flats' pavement
 const _crewCand = [];
 function crewTag(n){ return "#" + String(n).padStart(2, "0"); }
 function crewName(n){ return CREW.names[(n - 1) % CREW.names.length]; }
@@ -62239,10 +62279,14 @@ function crewGraph(grid){
     if(!W.adj[v].length || hoodCellAt(W.vx[v], W.vy[v]).idx !== CREW.hood) continue;
     ok[v] = 1; list.push(v);
   }
-  return (_crewG = { grid, W, ok, list });
+  /* (its pavement's segments, for projecting a shop or a door onto it: both ends in the Flats, never a crossing) */
+  const segs = W.segs.filter(q => q.kind !== "cross" && ok[q.a] && ok[q.b]), along = segs.filter(q => q.kind === "along");
+  return (_crewG = { grid, W, ok, list, segs, along });
 }
 function crewMake(n, x, y, th){
+  const R = mulberry32((Math.imul(n, 0x85ebca6b) ^ 0xba77) >>> 0);
   return { n, x, y, th, wp: [], u: -1, p: -1, wait: 0, cross: null, wheel: 0, stuck: 0, pass: 0, held: 0, depot: null, out: false,
+           bat: 0.55 + R()*0.45, rest: 20000 + R()*40000, job: null, chg: null, goal: null, path: null, tail: null, carry: false,
            o: { x, y, z: 0, fwd: { x: Math.cos(th), y: Math.sin(th) }, side: { x: -Math.sin(th), y: Math.cos(th) },
                 ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false } };
 }
@@ -62264,21 +62308,37 @@ function crewRollOut(scene, grid, n){
   const st = near.station, d = st.depot, pad = depotPadWorld(d), mat = depotDoorWorld(d), G = crewGraph(grid);
   if(Math.hypot(scene.botX - pad.x, scene.botY - pad.y) < 3*CREW.R) return null;   // (he is on its pad: it rolls out once he is off it)
   const b = crewMake(n, pad.x, pad.y, st.a);
+  crewOutOf(G, b, d, true);
+  return b;
+}
+/* A DEPOT'S WAYS for the crew: its pad, its door's mat, the first pavement straight out of it (gpsDepotExit's
+   way), the door's outward unit (ux, uy), and that pavement point projected onto the Flats' walk (A) */
+function crewDepotWays(G, d){
+  if(d._crewWays && d._crewWays.G === G) return d._crewWays;
+  const grid = G.grid, pad = depotPadWorld(d), mat = depotDoorWorld(d);
   let ux = mat.x - pad.x, uy = mat.y - pad.y;
   const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
   let walk = null;
   for(let k = 0; k <= 40 && !walk; k++){ const wx = mat.x + ux*k*T2*0.5, wy = mat.y + uy*k*T2*0.5; if(grid.classify(wx, wy) === "sidewalk") walk = { x: wx, y: wy }; }
-  b.wp.push({ x: mat.x, y: mat.y, room: true });
-  if(walk) b.wp.push({ x: walk.x, y: walk.y, room: true });
-  const from = walk || mat, A = gpsWalkProject(G.W, from.x, from.y, false);
+  const from = walk || mat, A = crewProject(G, from.x, from.y);
+  return (d._crewWays = { G, pad, mat, walk, ux, uy, A });
+}
+/* out of a depot and onto the walk: off its pad (onPad: through the door, which rolls up for it), or from beside
+   its door; to the walk's line and on to one end of it */
+function crewOutOf(G, b, d, onPad){
+  const D = crewDepotWays(G, d);
+  b.wp.length = 0; b.path = null; b.tail = null; b.goal = null; b.cross = null;
+  if(onPad){
+    b.wp.push({ x: D.mat.x, y: D.mat.y, room: true });
+    if(D.walk) b.wp.push({ x: D.walk.x, y: D.walk.y, room: true });
+    b.depot = d; b.out = true; b.wait = CREW.padMs;
+  }
+  const A = onPad || !D.A ? D.A : crewProject(G, b.x, b.y);
   if(A){
-    const ends = [A.seg.a, A.seg.b].filter(v => G.ok[v]);
-    const v = ends.length ? ends[Math.random() < 0.5 ? 0 : ends.length - 1] : A.seg.a;
+    const v = Math.random() < 0.5 ? A.seg.a : A.seg.b;
     b.wp.push({ x: A.x, y: A.y }, { x: G.W.vx[v], y: G.W.vy[v] });
     b.u = v; b.p = v === A.seg.a ? A.seg.b : A.seg.a;
   }
-  b.depot = d; b.out = true; b.wait = CREW.padMs;
-  return b;
 }
 /* the next corner from the one it is making for: never straight back unless there is nothing else; along
    the pavement three times as likely as over a street or round a corner */
@@ -62297,7 +62357,7 @@ function crewLeg(G, b, e){
   const W = G.W, ax = W.vx[b.u], ay = W.vy[b.u], bx = W.vx[e.v], by = W.vy[e.v];
   const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax)/L, uy = (by - ay)/L, rx = -uy*CREW.keep, ry = ux*CREW.keep;
   const cross = e.kind === "cross" ? { node: G.grid.nodes[b.u >> 2], axis: Math.abs(ux) >= Math.abs(uy) ? 0 : 1, ms: L/CREW.vCross } : null;
-  b.wp.push({ x: ax + rx, y: ay + ry, cross }, { x: bx + rx, y: by + ry, cross: null, over: !!cross });
+  b.wp.push({ x: ax + rx, y: ay + ry, cross }, { x: bx + rx, y: by + ry, cross: null, over: !!cross, v: e.v, from: b.u });   // (v, from: the corner this leg ends on and the one it left -- crewFromHere)
   b.p = b.u; b.u = e.v;
 }
 function crewMayCross(X, t){
@@ -62348,16 +62408,24 @@ function crewTick(scene, t, dt){
   }
   if(!CREW_BOTS.length) return;
   const G = crewGraph(grid);
+  crewWorkTick(scene, G, t, dt);
   for(const b of CREW_BOTS){
     let step = 0, turning = false;
     if(b.wait > 0) b.wait -= dt;
+    else if(b.chg && b.chg.st === "on"){ /* (on the pad or by the door, charging: crewWorkTick sends it out) */ }
     else {
-      if(b.wp.length < 3 && b.u >= 0){ const e = crewNext(G, b); if(e) crewLeg(G, b, e); }
+      if(b.wp.length < 3 && b.u >= 0){
+        if(b.path){                                        // (on its way somewhere: the route's next corner, then the last stretch)
+          if(b.path.length){ const v = b.path.shift(), e = G.W.adj[b.u].find(q => q.v === v); if(e) crewLeg(G, b, e); else crewGiveUp(b); }
+          else if(b.tail){ for(const q of b.tail) b.wp.push(q); b.tail = null; if(b.chg && b.chg.pad){ b.depot = b.chg.d; b.out = true; } }   // (into a depot: its door rolls up for it, crewDoorWants)
+        } else { const e = crewNext(G, b); if(e) crewLeg(G, b, e); }
+      }
       let w = b.wp[0];
       while(w && Math.hypot(w.x - b.x, w.y - b.y) < 3){
         b.wp.shift();
         if(w.cross) b.cross = w.cross;
         if(w.room && !b.wp.some(q => q.room)) b.out = false;
+        if(w.hold){ b.wait = w.hold; w = null; break; }    // (at a depot's door while it rolls up)
         w = b.wp[0];
       }
       if(w){
@@ -62375,13 +62443,16 @@ function crewTick(scene, t, dt){
           if(who){
             v = 0;
             if(who === 2){ b.stuck += dt; if(b.stuck > CREW.stuckMs){ b.stuck = 0; b.pass = CREW.passMs; } }
-            else { b.held += dt; if(b.held > CREW.tipseyMs && !b.out){ b.held = 0; crewTurnBack(G, b); } }
+            else { b.held += dt; if(b.held > CREW.tipseyMs && !b.out && !(b.path && !b.path.length && !b.tail)){ b.held = 0; crewTurnBack(G, b); if(b.goal) crewWalk(G, b, b.goal); } }
           } else { b.stuck = 0; b.held = 0; }
         }
         step = Math.min(d, v*dt);
         if(step > 0){ b.x += dx/d*step; b.y += dy/d*step; }
       }
+      /* there: the route run out, the last stretch walked (crewArrive) */
+      if(b.goal && b.path && !b.path.length && !b.tail && !b.wp.length && b.wait <= 0) crewArrive(scene, G, b, t);
     }
+    b.bat = Math.max(0, b.bat - (step > 0 ? CREW.drain : CREW.drainIdle)*dt);
     b.wheel += step*0.5;
     const o = b.o, c = Math.cos(b.th), s = Math.sin(b.th);
     o.x = b.x; o.y = b.y; o.fwd.x = c; o.fwd.y = s; o.side.x = -s; o.side.y = c;
@@ -62391,14 +62462,288 @@ function crewTick(scene, t, dt){
 }
 /* the depot's door, for one of the crew rolling out of it: up while it is on the pad or in the doorway */
 function crewDoorWants(d){
-  for(const b of CREW_BOTS) if(b.out && b.depot === d) return 1;
+  for(const b of CREW_BOTS) if((b.out && b.depot === d) || (b.chg && b.chg.pad && b.chg.d === d && b.chg.st === "on")) return 1;   // (and up while one charges on its pad: it is seen there, as he is)
   return 0;
+}
+
+/* ==================== THE STREET CREW AT WORK (step 2: so-crew2) -- see THE STREET CREW above ==================== */
+/* a point onto the Flats' walk: { seg, x, y } on the nearest pavement segment (gpsWalkProject's, over the hood's own) */
+function crewProject(G, x, y){
+  let best = null, bd = Infinity;
+  for(const s of G.segs){
+    const ax = G.W.vx[s.a], ay = G.W.vy[s.a], dx = G.W.vx[s.b] - ax, dy = G.W.vy[s.b] - ay, L2 = dx*dx + dy*dy;
+    let k = L2 ? ((x - ax)*dx + (y - ay)*dy)/L2 : 0; k = k < 0 ? 0 : k > 1 ? 1 : k;
+    const px = ax + dx*k, py = ay + dy*k, d = (x - px)*(x - px) + (y - py)*(y - py);
+    if(d < bd){ bd = d; best = { seg: s, x: px, y: py, d: Math.sqrt(d) }; }
+  }
+  return best;
+}
+/* THE WAY TO A PLACE ON THE WALK: a Dijkstra rooted at the two ends of its segment (each started at its distance to the
+   point), over the Flats' corners only -- prev leads any corner to the place. Built once a goal */
+function crewGoal(G, A, tail, kind){
+  const W = G.W, N = W.NC, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), heap = [];
+  const push = (v, d) => { heap.push([d, v]); let i = heap.length - 1; while(i > 0){ const p = (i - 1) >> 1; if(heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if(heap.length){ heap[0] = last; let i = 0; for(;;){ const l = 2*i + 1, r = l + 1; let m = i; if(l < heap.length && heap[l][0] < heap[m][0]) m = l; if(r < heap.length && heap[r][0] < heap[m][0]) m = r; if(m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  for(const v of [A.seg.a, A.seg.b]){ const d0 = Math.hypot(W.vx[v] - A.x, W.vy[v] - A.y); if(d0 < dist[v]){ dist[v] = d0; push(v, d0); } }
+  while(heap.length){
+    const [d, v] = pop();
+    if(d > dist[v]) continue;
+    for(const e of W.adj[v]){ if(!G.ok[e.v]) continue; const nd = d + e.cost; if(nd < dist[e.v]){ dist[e.v] = nd; prev[e.v] = v; push(e.v, nd); } }
+  }
+  return { A, dist, prev, tail: [{ x: A.x, y: A.y }].concat(tail || []), kind };
+}
+/* set off for a goal from the corner it is making for: the corners on the way, then its last stretch */
+function crewWalk(G, b, goal){
+  b.goal = goal; b.tail = goal.tail.slice();
+  const path = [];
+  let v = b.u;
+  if(v < 0 || !isFinite(goal.dist[v])){ crewGiveUp(b); return false; }
+  while(goal.prev[v] >= 0){ v = goal.prev[v]; path.push(v); if(path.length > 4000) break; }
+  b.path = path;
+  return true;
+}
+/* set off for a goal from WHERE IT IS, not from the corners it had queued: off its own stretch of pavement by the end
+   nearer the goal -- or, passing the place now (on its very stretch), straight to it. On a crossing it finishes the
+   crossing first (crewWalk from the corner it is making for) */
+function crewFromHere(G, b, goal){
+  const w0 = b.wp[0];
+  if(b.cross || (w0 && (w0.over || w0.room)) || b.out){
+    /* (finishing a crossing: only as far as its far corner -- the legs it had queued past it are dropped) */
+    const k = b.out ? -1 : b.wp.findIndex(q => q.v !== undefined);
+    if(k >= 0){ const q = b.wp[k]; b.wp.length = k + 1; b.u = q.v; b.p = q.from; }
+    return crewWalk(G, b, goal);
+  }
+  const H = crewProject(G, b.x, b.y), sg = goal.A.seg;
+  if(!H || H.d > 120) return crewWalk(G, b, goal);
+  const a = H.seg.a, c = H.seg.b, W = G.W;
+  b.wp.length = 0;
+  if((a === sg.a && c === sg.b) || (a === sg.b && c === sg.a)){
+    b.u = a; b.p = c;
+    b.goal = goal; b.path = []; b.tail = goal.tail.slice();
+    return true;
+  }
+  const ea = goal.dist[a] + Math.hypot(W.vx[a] - b.x, W.vy[a] - b.y), ec = goal.dist[c] + Math.hypot(W.vx[c] - b.x, W.vy[c] - b.y);
+  const v = ea <= ec ? a : c;
+  b.wp.push({ x: W.vx[v], y: W.vy[v] });
+  b.u = v; b.p = v === a ? c : a;
+  return crewWalk(G, b, goal);
+}
+/* nothing to be done (no way there): the job dropped, back to roaming */
+function crewGiveUp(b){
+  b.path = null; b.tail = null; b.goal = null; b.job = null; b.carry = false;
+  if(b.chg && b.chg.st === "go") b.chg = null;
+}
+/* the shops he has a claim on: the orders aboard, the shop his route loads from, the one his GPS is taking him to */
+function crewTipseyHolds(scene){
+  const held = typeof tpCarryHeld === "function" ? tpCarryHeld(scene) : [];
+  if(scene.route && scene.route.pickupShopName) held.push(scene.route.pickupShopName);
+  if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.shop) held.push(gpsNav.shop);
+  return held;
+}
+/* HIS BOARD, LESS WHAT THE CREW HAS TAKEN (tpPickupOffers' answer goes through this): kept per list and per change */
+function crewOffersLeft(list){
+  if(!CREW_TAKEN.size || !list) return list;
+  if(_crewLeft && _crewLeft.src === list && _crewLeft.ver === _crewTakenVer) return _crewLeft.out;
+  const out = list.filter(o => !CREW_TAKEN.has(o.shop));
+  _crewLeft = { src: list, ver: _crewTakenVer, out };
+  return out;
+}
+/* a shop's mat on the walk: its goal, or null (not on the Flats' pavement) -- once a shop */
+function crewShopSpot(G, o){
+  if(_crewSpots.has(o.shop)) return _crewSpots.get(o.shop);
+  let sp = null;
+  if(hoodCellAt(o.x, o.y).idx === CREW.hood && !(typeof houseHome === "function" && houseHome(o.shop))){
+    const A = crewProject(G, o.x, o.y);
+    if(A && A.d < 420) sp = { A, mat: A.d > 6 && A.d < 240 ? { x: o.x, y: o.y } : null, goal: null };
+  }
+  _crewSpots.set(o.shop, sp);
+  return sp;
+}
+/* a door to take it to: a point along a Flats pavement CREW.dropMin..dropMax blocks off the shop */
+function crewDropSpot(G, x, y){
+  const L = G.along;
+  if(!L.length) return null;
+  let best = null;
+  for(let k = 0; k < 40; k++){
+    const s = L[Math.floor(Math.random()*L.length)], f = 0.25 + Math.random()*0.5;
+    const px = G.W.vx[s.a] + (G.W.vx[s.b] - G.W.vx[s.a])*f, py = G.W.vy[s.a] + (G.W.vy[s.b] - G.W.vy[s.a])*f, d = Math.hypot(px - x, py - y)/BLOCK;
+    const c = { seg: s, x: px, y: py, d: 0, blocks: d };
+    if(d >= CREW.dropMin && d <= CREW.dropMax) return c;
+    if(!best || Math.abs(d - 2) < Math.abs(best.blocks - 2)) best = c;
+  }
+  return best;
+}
+/* EVERY FRAME, FOR THE WHOLE CREW: the board's restock, who takes an order (every 600 ms), who goes to charge, the
+   charging, the note */
+function crewWorkTick(scene, G, t, dt){
+  for(const [shop, at] of CREW_TAKEN) if(t - at > CREW.restockMs || t < at){ CREW_TAKEN.delete(shop); _crewTakenVer++; }
+  crewNoteTick(t);
+  for(const b of CREW_BOTS){
+    if(b.rest > 0) b.rest -= dt;
+    /* low: off to charge (a parcel aboard is delivered first) */
+    if(!b.chg && !b.carry && b.bat < CREW.low) crewChargeGo(G, b);
+    if(b.chg && b.chg.st === "on"){
+      b.bat = Math.min(1, b.bat + CREW.chargeRate*dt);
+      if(b.bat >= 1){ const d = b.chg.d, pad = b.chg.pad; b.chg = null; b.rest = Math.min(b.rest, 15000); crewOutOf(G, b, d, pad); }
+    }
+  }
+  if(t - _crewScanT < 600 && t >= _crewScanT) return;
+  _crewScanT = t;
+  let offers = null, held = null;
+  for(const b of CREW_BOTS){
+    if(b.job || b.chg || b.goal || b.out || b.rest > 0 || b.bat < CREW.low + 0.1 || b.u < 0) continue;
+    if(!offers){ offers = tpPickupOffers(scene) || []; held = crewTipseyHolds(scene); }
+    let pick = null, pd = CREW.jobR;
+    for(const o of offers){
+      const d = Math.abs(o.x - b.x) + Math.abs(o.y - b.y);
+      if(d > pd*1.5 || held.includes(o.shop) || CREW_TAKEN.has(o.shop)) continue;
+      const dd = Math.hypot(o.x - b.x, o.y - b.y);
+      if(dd >= pd) continue;
+      const sp = crewShopSpot(G, o);
+      if(sp){ pick = { o, sp }; pd = dd; }
+    }
+    if(!pick) continue;
+    const sp = pick.sp;
+    if(!sp.goal) sp.goal = crewGoal(G, sp.A, sp.mat ? [{ x: sp.mat.x, y: sp.mat.y }] : [], "shop");
+    b.job = { st: "shop", shop: pick.o.shop, x: pick.o.x, y: pick.o.y };
+    if(!crewFromHere(G, b, sp.goal)) continue;
+    CREW_TAKEN.set(pick.o.shop, t); _crewTakenVer++;
+  }
+}
+/* there: at a shop's mat (it is handed the parcel, then off to the door), at the door (it hands it over: the tip),
+   at a station (it charges) */
+function crewArrive(scene, G, b, t){
+  const goal = b.goal;
+  b.goal = null; b.path = null; b.tail = null;
+  if(b.job && b.job.st === "shop" && goal.kind === "shop"){
+    b.wait = CREW.loadMs; b.carry = true;
+    const D = crewDropSpot(G, b.job.x, b.job.y);
+    if(!D){ crewGiveUp(b); return; }
+    b.job.st = "drop"; b.job.blocks = D.blocks;
+    /* back to the walk's line and on from the shop's segment by its nearer end to the door */
+    const g = crewGoal(G, D, [], "drop"), A = goal.A, a = A.seg.a, c = A.seg.b;
+    const ea = g.dist[a] + Math.hypot(G.W.vx[a] - A.x, G.W.vy[a] - A.y), ec = g.dist[c] + Math.hypot(G.W.vx[c] - A.x, G.W.vy[c] - A.y);
+    const v = ea <= ec ? a : c;
+    b.wp.length = 0;
+    b.wp.push({ x: A.x, y: A.y }, { x: G.W.vx[v], y: G.W.vy[v] });
+    b.u = v; b.p = v === a ? c : a;
+    crewWalk(G, b, g);
+    return;
+  }
+  if(b.job && b.job.st === "drop" && goal.kind === "drop"){
+    b.wait = CREW.dropMs; b.carry = false;
+    const cents = Math.min(CREW.tipMax, Math.round(CREW.tipBase + CREW.tipBlock*(b.job.blocks || 0)));
+    crewPay(b, b.job.shop, cents);
+    b.job = null; b.rest = CREW.restMs;
+    return;
+  }
+  if(b.chg && b.chg.st === "go" && goal.kind === "charge"){ b.chg.st = "on"; return; }
+  crewGiveUp(b);
+}
+/* TO CHARGE: the nearest station he owns in the Flats; its pad if no crew mate has it and he is not on it, else a place
+   beside its door (slot by slot along the frontage) */
+function crewChargeGo(G, b){
+  let best = null, bd = Infinity;
+  for(const s of getChargeStations(G.grid)){
+    if(!chargeStationOwned(s) || hoodCellAt(s.x, s.y).idx !== CREW.hood) continue;
+    const d = Math.hypot(s.x - b.x, s.y - b.y);
+    if(d < bd){ bd = d; best = s; }
+  }
+  if(!best || b.u < 0) return;
+  const d = best.depot, D = crewDepotWays(G, d);
+  if(!D.A || !D.walk) return;
+  const s = typeof scn === "function" ? scn() : null;
+  const tipseyOn = s && Math.hypot(s.botX - D.pad.x, s.botY - D.pad.y) < 3*CREW.R;
+  const pad = !tipseyOn && !CREW_BOTS.some(o => o !== b && o.chg && o.chg.d === d && o.chg.pad);
+  let slot = 0;
+  if(!pad) for(const o of CREW_BOTS) if(o !== b && o.chg && o.chg.d === d && !o.chg.pad) slot = Math.max(slot, o.chg.slot + 1);
+  const k = pad ? 0 : ((slot >> 1) + 1)*(slot & 1 ? -1 : 1)*95, tx = -D.uy, ty = D.ux;
+  const tail = pad ? [{ x: D.walk.x, y: D.walk.y, hold: CREW.padMs }, { x: D.mat.x, y: D.mat.y, room: true }, { x: D.pad.x, y: D.pad.y, room: true }]
+                   : [{ x: D.walk.x + tx*k, y: D.walk.y + ty*k }];
+  b.chg = { st: "go", d, pad, slot: pad ? -1 : slot };
+  b.rest = 0; b.job = null;   // (an order it was only on its way to is left: the shop's restock brings it back)
+  const g = crewGoal(G, D.A, tail, "charge");
+  crewFromHere(G, b, g);
+}
+/* THE TIP: into his wallet, no more than CREW.hourCap a robot in the hour (the server holds the same on Reddit) */
+function crewPay(b, shop, cents){
+  const P = tpProfile, h = new Date().toISOString().slice(0, 13);
+  if(!P.crewHour || P.crewHour.h !== h) P.crewHour = { h, c: {} };
+  const had = P.crewHour.c[b.n] | 0, paid = Math.max(0, Math.min(cents, CREW.hourCap - had));
+  P.crewHour.c[b.n] = had + paid;
+  P.crewJobs = (P.crewJobs | 0) + 1;
+  if(!Array.isArray(P.crewTips)) P.crewTips = [];
+  P.crewTips[b.n - 1] = (P.crewTips[b.n - 1] | 0) + paid;
+  CREW_LOG.push({ at: Date.now(), n: b.n, shop, hood: CREW.hood, cents: paid });
+  if(CREW_LOG.length > CREW.logMax) CREW_LOG.splice(0, CREW_LOG.length - CREW.logMax);
+  if(paid > 0){ P.walletCents += paid; crewNote(paid); const wv = document.getElementById("tpWalletVal"); if(wv) wv.textContent = tpMoney(P.walletCents); }
+  tpSaveProfile();
+  if(IS_DEVVIT_BUILD && paid > 0){
+    fetch("api/tipsy/crew/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ robot: b.n, cents: paid }) })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if(d && typeof d.walletCents === "number"){ tpProfile.walletCents = d.walletCents; tpSaveProfile(); const wv = document.getElementById("tpWalletVal"); if(wv) wv.textContent = tpMoney(d.walletCents); } })
+      .catch(() => {});
+  }
+}
+/* step 3's count: the crew's deliveries in the Flats since a time (Date.now's) */
+function crewDeliveriesSince(ms){ let n = 0; for(const e of CREW_LOG) if(e.at >= ms && e.hood === CREW.hood) n++; return n; }
+/* THE NOTE: "+$0.85 crew" in a small pill under the corner buttons, tips close together summed into one */
+let _crewNote = null;
+function crewNote(cents){
+  const now = performance.now();
+  if(!_crewNote) _crewNote = { c: 0, n: 0, t0: now, last: now };
+  _crewNote.c += cents; _crewNote.n++; _crewNote.last = now;
+}
+function crewNoteTick(){
+  const N = _crewNote, now = performance.now();
+  if(!N || (now - N.last < CREW.noteMs && now - N.t0 < CREW.noteMaxMs)) return;
+  _crewNote = null;
+  let el = document.getElementById("crewNote");
+  if(!el){
+    el = document.createElement("div"); el.id = "crewNote";
+    el.style.cssText = "position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));background:rgba(30,33,40,0.9);color:#8fe39a;padding:6px 12px;border-radius:14px;font:700 13px system-ui,sans-serif;opacity:0;transition:opacity .25s,transform .25s;transform:translateY(8px);pointer-events:none;z-index:57";
+    document.body.appendChild(el);
+  }
+  el.textContent = "+" + tpMoney(N.c) + " crew" + (N.n > 1 ? " \u00b7 " + N.n + " drops" : "");
+  el.style.opacity = "1"; el.style.transform = "translateY(0)";
+  clearTimeout(crewNoteTick._t);
+  crewNoteTick._t = setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(8px)"; }, 2600);
+}
+/* WHAT EACH IS DOING, for the Store's cards */
+function crewStatus(n){
+  const b = CREW_BOTS[n - 1];
+  if(!b) return "On the streets";
+  if(b.chg) return b.chg.st === "on" ? "Charging " + Math.round(b.bat*100) + "%" : "Going to charge";
+  if(b.job) return b.job.st === "shop" ? "Picking up" : "Delivering";
+  return "Roaming";
+}
+/* ITS PARCEL, ON ITS LID while it carries one: a kraft box taped across, in its own frame (this.P), the faces the eye sees
+   then the top -- drawn in its own draw after the body and before a near flag (o.lid) */
+function crewParcel(S, g, bobZ){
+  const x0 = -9, x1 = 13, y0 = -11, y1 = 11, z0 = LID.z1 + bobZ, z1 = z0 + 15, P = (x, y, z) => S.P(x, y, z);
+  const seen = (nx, ny, nz) => { const w = S.R(nx, ny, nz); return w.x + w.y + w.z > 0.04; };
+  const OUT = 0x6e5232, kw = S.kw(1);
+  const face = (pts, col) => { S.quadOn(g, pts, col); S.edgeOn(g, pts, OUT, kw); };
+  if(seen(1, 0, 0)) face([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], 0xb08752);
+  if(seen(-1, 0, 0)) face([P(x0, y1, z0), P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1)], 0xb08752);
+  for(const sy of [1, -1]){
+    if(!seen(0, sy, 0)) continue;
+    const y = sy > 0 ? y1 : y0;
+    face([P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1)], 0x9c7546);
+    S.quadOn(g, [P(0.5, y, z0), P(3.5, y, z0), P(3.5, y, z1), P(0.5, y, z1)], 0xe2d6bc);   // (the tape down its side)
+  }
+  if(seen(0, 0, 1)){
+    face([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], 0xcfa46b);
+    S.quadOn(g, [P(0.5, y0, z1), P(3.5, y0, z1), P(3.5, y1, z1), P(0.5, y1, z1)], 0xece2cc);   // the tape across
+    S.quadOn(g, [P(6, -8, z1), P(11, -8, z1), P(11, -2, z1), P(6, -2, z1)], 0xfaf8f2);        // the label
+  }
 }
 /* each on screen, at its own depth, live; none while he is in a room (W33: no one from outside over it) */
 function crewQueue(scene, vq){
   if(!CREW_BOTS.length || scene._inside || !scene.route || scene.route.grid !== _crewGrid) return;
   for(const b of CREW_BOTS){
     if(!scene.visProp("robot", b.x, b.y)) continue;
+    b.o.lid = b.carry ? crewParcel : null;   // (its parcel on the lid: crewParcel)
     vq.push({ depth: b.x + b.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, b.o) });
   }
 }
@@ -62419,7 +62764,8 @@ function crewStoreCards(grid){
     const c = document.createElement("div");
     c.id = "tpCrewCard-" + i;
     c.className = "tpSkinCard";
-    c.innerHTML = `<div class="tpSwatch">${crewSwatch(34)}</div><div class="tpSkinName">${crewTitle(i)}</div><div class="tpStateRow"><div class="tpOwnedBadge">On the streets</div></div>`;
+    const earned = (Array.isArray(tpProfile.crewTips) && tpProfile.crewTips[i - 1]) | 0;
+    c.innerHTML = `<div class="tpSwatch">${crewSwatch(34)}</div><div class="tpSkinName">${crewTitle(i)}</div><div class="tpStateRow"><div class="tpOwnedBadge">${crewStatus(i)}</div></div><div class="tpStateRow" style="font-size:11px;color:#8f95a1;margin-top:2px">${tpMoney(earned)} earned</div>`;
     c.addEventListener("click", () => tpOpenDetail("crew", i));
     grid.appendChild(c);
   }
@@ -62429,13 +62775,15 @@ function crewDetail(id, btn, note){
   document.getElementById("tpDetailSwatch").innerHTML = crewSwatch(52);
   if(id > 0){
     document.getElementById("tpDetailName").textContent = crewTitle(id);
-    document.getElementById("tpDetailDesc").textContent = "Street Crew. Roams The Flats in your red stripe.";
-    btn.className = "tpDone"; btn.textContent = "On the streets"; btn.disabled = true;
+    const b = CREW_BOTS[id - 1], earned = (Array.isArray(tpProfile.crewTips) && tpProfile.crewTips[id - 1]) | 0;
+    document.getElementById("tpDetailDesc").textContent = "Street Crew. Takes orders from the shops it passes in The Flats and brings the tips home; charges at your stations. "
+      + "Earned " + tpMoney(earned) + (b ? ". Battery " + Math.round(b.bat*100) + "%." : ".");
+    btn.className = "tpDone"; btn.textContent = crewStatus(id); btn.disabled = true;
     return;
   }
   document.getElementById("tpDetailName").textContent = n >= CREW.max ? "Street Crew" : "Build " + crewTitle(n + 1);
   document.getElementById("tpDetailDesc").textContent =
-    "A Tipsey-model robot for your Street Crew. It rolls out of your nearest charging station and roams The Flats. Every robot is the same price.";
+    "A Tipsey-model robot for your Street Crew. It rolls out of your nearest charging station, takes orders from the shops it passes in The Flats and brings you the tips. Every robot is the same price.";
   if(n >= CREW.max){ btn.className = "tpDone"; btn.textContent = "Crew full"; btn.disabled = true; return; }
   const afford = tpProfile.walletCents >= CREW.priceCents;
   btn.className = afford ? "tpBuy" : "tpLockedBtn";
@@ -237395,6 +237743,7 @@ class WorldScene extends Phaser.Scene {
         }
       } else this.quadOn(g, FP([[-16,18], [16,18], [16,22], [-16,22]]), MOUTH_BAR);
     }
+    if(npc && this._npcLid) this._npcLid(this, g, bobZ);   // (what a pavement robot carries on its lid: drawNpcRobotBody's o.lid)
     /* the near wheel row, and the whip when it is nearer than the lid (the far ones went down first) */
     if(!npc && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
     if((!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash')) this.buggyKit(bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'front');   // (its nudge bar, over his face)
@@ -237459,8 +237808,9 @@ class WorldScene extends Phaser.Scene {
     const S = this, keep = {};
     for(const k of ['g', 'botX', 'botY', 'botZ', 'drawAngle', 'roll', 'pitch', 'pitchPivot', 'yaw', 'tipT', 'tipDir', 'tipU', 'tipStartRoll',
                     'lidAng', 'lidHingeFlip', 'state', 'speed', 'wheelPhase', 'flagLean', 'tilt', 'stuckAmt', 'slide', 'hjFace', 'rightT',
-                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus']) keep[k] = S[k];
-    S._npcSus = o.sus || 0;   // (a rival's shocks: rivalSus)
+                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus', '_npcLid']) keep[k] = S[k];
+    S._npcSus = o.sus || 0;
+    S._npcLid = o.lid || null;   // (something carried on its lid, drawn after the body and before a near flag: a crew robot's parcel, crewParcel)   // (a rival's shocks: rivalSus)
     const skin = Object.assign({}, SKIN);
     for(const k of Object.keys(SKIN)) delete SKIN[k];
     Object.assign(SKIN, SKIN_BASE, (o.skin && SKIN_PALETTES[o.skin]) || ROBOT_NPC, o.loadout || {});   // (o.skin: one of Tipsey's own skins -- the Tweakers' haul, each its own; o.loadout: a race rival's own build over it, RACE_RIVALS)
@@ -268697,6 +269047,10 @@ function tpLoadProfile(){
     /* THE STREET CREW (CREW): how many crew robots he has built; and the charging stations he owns, by name,
        always the start pair (CHARGE_OWNED_START) */
     crew: Math.max(0, Math.min(CREW.max, (raw && raw.crew) | 0)),
+    /* (step 2: what each has earned, by fleet number - 1; the crew's deliveries, ever; this hour's tips a robot, for CREW.hourCap) */
+    crewTips: (raw && Array.isArray(raw.crewTips)) ? raw.crewTips.slice(0, CREW.max).map(v => Math.max(0, v | 0)) : [],
+    crewJobs: Math.max(0, (raw && raw.crewJobs) | 0),
+    crewHour: (raw && raw.crewHour && typeof raw.crewHour.h === "string" && raw.crewHour.c && typeof raw.crewHour.c === "object") ? raw.crewHour : null,
     stationsOwned: new Set([...CHARGE_OWNED_START, ...((raw && Array.isArray(raw.stationsOwned)) ? raw.stationsOwned.filter(n => typeof n === "string") : [])]),
   };
 }
@@ -268773,6 +269127,7 @@ function tpSaveProfile(){
       deliveries: tpProfile.deliveries,
       lost: tpProfile.lost,
       crew: tpProfile.crew | 0,                         // the Street Crew (CREW)
+      crewTips: tpProfile.crewTips || [], crewJobs: tpProfile.crewJobs | 0, crewHour: tpProfile.crewHour || null,   // its tips by robot, its deliveries, this hour's (crewPay)
       stationsOwned: [...(tpProfile.stationsOwned || [])],   // the charging stations he owns (CHARGE_OWNED_START)
     }));
   } catch(e){}
