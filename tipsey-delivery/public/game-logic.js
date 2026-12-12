@@ -4358,7 +4358,12 @@ const FLEET = {
                        bay: "boathouse", unlock: "harbour-survey", abilities: ["sonar"], ambient: { basin: true } },
   "boat:watertaxi": { name: "Water taxi", cls: "sail", art: "boat:watertaxi", body: { len: 880, wid: 317, h: 170, cap: true }, fit: { r: 440, h: 170 },
                       ctl: { botR: 220, vMax: 0.26 },   // (its hit box: a quarter of its length, between its 158 half-beam and its 440 half-length)
-                      bay: "boathouse", unlock: "feeding-time", abilities: ["passengers", "dock"], ambient: { stops: ["harbor", "pier", "driftwood"] } }
+                      bay: "boathouse", unlock: "feeding-time", abilities: ["passengers", "dock"], ambient: { stops: ["harbor", "pier", "driftwood"] } },
+  /* THE AMPHIBIOUS TIPSEY (Sir, 2026-12-12: "is there a way to do an amphibious vehicle version of tipsy for this race?"): Tipsey himself,
+     his wheels tucked away, sat on a small hull of his own paint with a water jet at the stern -- Tipsey-sized, as every race rival is (RK0).
+     The Boat Race lends it (FLEET_LOAN) and Riptide races one in his livery. loanOnly: never listed in the garage */
+  "boat:amphi":     { name: "Amphibious Tipsey", cls: "sail", art: "boat:amphi", body: { len: 110, wid: 64, h: 75 }, fit: { r: 56, h: 75 },
+                      ctl: { botR: 40, vMax: 0.34 }, bay: "boathouse", unlock: null, loanOnly: true, abilities: [], ambient: {} }
 };
 for(const k in FLEET){ const F = FLEET[k]; F.looks = F.looks || ["body", "stripe", "livery"]; }
 /* THE FLEET IS SPACED OVER THE SEASONS (Sir, 2026-12-11: "the unlock of the fleet vehicles should be spaced out over the
@@ -5190,7 +5195,8 @@ function flyTaxiTo(scene, ow, fl, tx, ty, dt, R){
    drawer reads bs.heel, bs.trim). Numbers per boat in BOAT_DYN (ms, units). */
 const BOAT_DYN = {
   "boat:drone":     { accel: 1/2300, rev: 0.35, kLin: 0.00030, kLat: 0.0020, turn: 0.00105, rud0: 0.10, vRud: 0.32, rTau: 520, thrTau: 700, heel: 0.9, trim: 0.05 },
-  "boat:watertaxi": { accel: 1/3600, rev: 0.30, kLin: 0.00022, kLat: 0.0013, turn: 0.00066, rud0: 0.07, vRud: 0.38, rTau: 950, thrTau: 1100, heel: 0.6, trim: 0.035 }
+  "boat:watertaxi": { accel: 1/3600, rev: 0.30, kLin: 0.00022, kLat: 0.0013, turn: 0.00066, rud0: 0.07, vRud: 0.38, rTau: 950, thrTau: 1100, heel: 0.6, trim: 0.035 },
+  "boat:amphi":     { accel: 1/1700, rev: 0.40, kLin: 0.00030, kLat: 0.0026, turn: 0.00150, rud0: 0.14, vRud: 0.30, rTau: 400, thrTau: 520, heel: 0.8, trim: 0.06 }
 };
 /* is a boat's hull (a disc R at x, y) clear? only on water: its rim all over the basin or the open sea (or the boathouse's floor and
    slipway), and clear of the harbor's solids and the people who are solid. null: clear; else the block */
@@ -57840,7 +57846,7 @@ function crewQueue(scene, vq){
 function crewMeterSync(){
   if(typeof document === 'undefined') return;
   let el = document.getElementById('crewMeter');
-  const on = silverOn() && !missionBusy();
+  const tm = document.getElementById('lhTimer'), on = silverOn() && !missionBusy() && !(tm && !tm.classList.contains('hidden'));   // (a race's or a run's clock up there: the meter gives way)
   if(!el){ if(!on) return;
     el = document.createElement('div'); el.id = 'crewMeter';
     el.innerHTML = '<div class="cmL"><b>THE FLATS</b><span></span></div><div class="cmBar"><i></i></div>';
@@ -187163,6 +187169,10 @@ function boatBayQueue(scene, vq, B, icon){
   vq.push({ depth: B.x + B.y - T2, fn: (g, t) => { scene.drawPickupBayCached(g, B.ax, B.ay, B.dv, B.rv, null, true); scene.drawMatHighlight(scene.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, t); } });
   if(icon) vq.push({ depth: B.x + B.y + 1, fn: (g, t) => scene.drawBeacon(g, B.x, B.y, icon, t) });
 }
+/* the amphibious Tipsey not his (Riptide's): in a rival's livery (loadout: drawAmphiBot) */
+function amphiDrawAt(scene, g, b, t, loadout, who){
+  scene.drawProp(g, 'boat:amphi', b.x, b.y, t, b.yaw/(Math.PI/2), 0, 0, 7, { paint: true, speed: b.speed || 0, heel: b.heel || 0, trim: b.trim || 0, loadout, who });
+}
 /* a fleet boat that is not his (left at its mooring, motoring off, a rival): the boat's own drawer at its heading, in his paint or
    another's (skin: a SKIN swapped in for the draw, as drawNpcRobotBody does) */
 function boatDrawAt(scene, g, kind, b, t, skin){
@@ -187619,13 +187629,13 @@ MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aqu
   start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ---- (Feeding Time ends) ---- */
 /* ==================== THE BOAT RACE (side mission 'boat-race'; opens with Harbour Survey: SEASON_ONE.sideAfter) ====================
-   Riptide, the harbour's other survey boat -- the same Tipsey-model hull in his own livery (a dark hull, a teal stripe, amber eyes:
-   BR_RIVAL.skin, swapped in for his draw as drawNpcRobotBody does) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
-   to the quay where the player comes along (RK2), the racing beacon over him. Stop on the quay's bay beside him (the survey boat lent for
-   the race), or come alongside him in your own survey boat: his challenge is a short card, and accepting puts view 3 on (RK3) and both
+   Riptide, the harbour's amphibious robot -- a Tipsey-model robot on his own little hull (FLEET 'boat:amphi', Tipsey-sized as every race
+   rival is: RK0; Sir, 2026-12-12) in his own livery (a dark body, a teal stripe, amber eyes: BR_RIVAL.skin, swapped in for his draw) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
+   to the quay where the player comes along (RK2), the racing beacon over him. Stop on the quay's bay beside him, or come alongside him in
+   your own survey boat: Tipsey races as the amphibious Tipsey either way (lent for the race: FLEET_LOAN 'boat:amphi'): his challenge is a short card, and accepting puts view 3 on (RK3) and both
    boats on the line across the fairway, two lanes (RK4). Down the fairway, round the turn buoy in the basin's south bay, and home up the
    fairway over the line. The boats bump (brBump: both pushed out, both knocked by their closing speed, spray and a thump: RK6). Riptide
-   sails by the survey boat's own helm (BOAT_DYN, its top speed x his pace: RK12), breathing, easing in the turn, pushing when behind
+   sails by the amphibious Tipsey's own helm (BOAT_DYN, its top speed x his pace: RK12), breathing, easing in the turn, pushing when behind
    (RK5), tuned so a clean run only just beats him (RK13). The finish: he comes alongside for one line, then the result card -- no Race
    again, no Done; a win goes after 6 s, a loss offers Try again (RK8). A win: the Wake Rider trophy, the side mission done (the server's
    TS_MISSIONS 'boat-race'), and his tips ($3 + 75c a second under par, the day's high-water: race 'boat'). Hidden till Harbour Survey is
@@ -187641,7 +187651,7 @@ const BR_PLAN = {
   ck: { x: -5020, y: -3330, r: 420 },                     // past its far side
   /* Riptide's line (his lane down, the loop round the buoy, the west lane home) */
   path: [[-6450, -9400], [-6450, -4600], [-6100, -3800], [-5300, -3560], [-4960, -3330], [-5250, -3080], [-5900, -3000], [-6500, -3300], [-6800, -4200], [-6800, -9800], [-6800, -10150]],
-  par: 70, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
+  par: 70, countMs: 3000, pace: 0.93, R: 40, bumpR: 46        // (bumpR: a hull's reach for the bump, a touch past its helm's disc)
 };
 const BR_RIVAL = { name: 'Riptide',
   skin: { bodyTop: 0x26323f, bodyRight: 0x1c2631, bodyLeft: 0x141c25, outline: 0x0d1117, stripe: 0x1fc2b0, stripeDk: 0x138a7d, eye: 0xffc13d, visor: 0x101418, flag: 0x1fc2b0 } };
@@ -187650,8 +187660,8 @@ function brOpen(scene){
   return !!scene && scene.mode === "freeroam" && scene.state === "play" && seasonSideOpen('boat-race') && !storiesHidden()
     && !(typeof csShown === "function" && csShown()) && !(typeof bdShown === "function" && bdShown()) && !(typeof fsShown === "function" && fsShown());
 }
-/* the survey boat's own numbers (BOAT_DYN, FLEET's vMax), for Riptide's helm */
-function brDyn(){ return { B: BOAT_DYN['boat:drone'], vMax: (FLEET['boat:drone'].ctl && FLEET['boat:drone'].ctl.vMax) || 0.34 }; }
+/* the amphibious Tipsey's own numbers (BOAT_DYN, FLEET's vMax), for Riptide's helm */
+function brDyn(){ return { B: BOAT_DYN['boat:amphi'], vMax: (FLEET['boat:amphi'].ctl && FLEET['boat:amphi'].ctl.vMax) || 0.34 }; }
 /* THE CHALLENGE: on the quay's bay, stopped (Tipsey); or alongside him in his own survey boat, slow */
 function brHostTick(scene, ow){
   const H = BR_PLAN.host, B = BR_PLAN.bay, mine = fleetCur() === 'boat:drone' && !FLEET_LOAN;
@@ -187663,7 +187673,7 @@ function brHostTick(scene, ow){
   BR.talk = true; ow.vel = 0;
   const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Down, round the buoy, home." : "Race you? Down the fairway, round the buoy, home first.";
   hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: "You're on!", say, at: () => ({ x: H.x, y: H.y, z: -60 }),
-    ok: () => { hospSayCard(null); BR.talk = false; zoomDepth = 3; zoomApply(); brStart(scn(), !mine); },   // (the race seen at view 3: RK3)
+    ok: () => { hospSayCard(null); BR.talk = false; zoomDepth = 3; zoomApply(); brStart(scn(), true); },   // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); BR.talk = false; BR.snooze = true; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
@@ -187671,7 +187681,7 @@ function brStart(scene, lend){
   if(!scene || !scene.ow || !scene.ow.on) return;
   document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
   const ow = scene.ow, G = BR_PLAN.grid;
-  if(lend && !BR.loan){ BR.park = boatLoanStart(scene, 'boat:drone', G.t); BR.loan = true; }
+  if(lend && !BR.loan){ BR.park = boatLoanStart(scene, 'boat:amphi', G.t); BR.loan = true; }
   else { const items = scene.items; viewCrossfade(scene); owStandUpAt(scene, G.t.x, G.t.y, G.t.a); scene.items = items || []; ow.sail = null; }
   const rr = Math.random;
   BR.rival = { x: G.r.x, y: G.r.y, yaw: G.r.a, vf: 0, r: 0, i: 0, done: false, t: 0, heel: 0, ph: [rr()*6.3, rr()*6.3], ck: false };
@@ -187748,7 +187758,7 @@ function brTick(scene, ow){
   if(BR.goT && now - BR.goT > 700){ csCountEl(false); BR.goT = 0; }
   if(BR.stage === 'finish'){ brFinishTick(scene, ow, now, dt); return; }
   if(BR.stage !== 'live') return;
-  if(fleetCur() !== 'boat:drone'){ brEnd(scene, 'left the boat'); return; }
+  if(fleetCur() !== 'boat:amphi'){ brEnd(scene, 'left the boat'); return; }
   BR.el += dt/1000;
   brRivalTick(scene, ow, dt);
   brBump(scene, ow);
@@ -187846,7 +187856,7 @@ function brQuit(scene){
 function brLoanBack(scene){
   if(!BR.loan) return;
   BR.loan = false;
-  if(FLEET_LOAN === 'boat:drone'){ boatLoanEnd(scene, BR.park); }
+  if(FLEET_LOAN === 'boat:amphi'){ boatLoanEnd(scene, BR.park); }
   BR.park = null;
 }
 /* the turn buoy: a red can buoy with a white band and a light on its top (still: cached at its place), rocking only in the cache's eye */
@@ -187870,9 +187880,9 @@ function brQueue(scene, vq){
   if(!brShown()){
     if(!brOpen(scene)) return;
     const H = BR_PLAN.host, B = BR_PLAN.bay;
-    if(scene.visWorldPt(H.x, H.y, 320, 160)){
+    if(scene.visWorldPt(H.x, H.y, 120, 120)){
       const b = { x: H.x, y: H.y, yaw: H.a, speed: 0, heel: 0.02*Math.sin(now/1300), trim: 0 };
-      vq.push({ depth: H.x + H.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+      vq.push({ depth: H.x + H.y, fn: (g, t) => amphiDrawAt(scene, g, b, t, BR_RIVAL.skin, 'riptide') });
       if(!BR.talk) vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'racing', t) });
     }
     if(!fleetCur()) boatBayQueue(scene, vq, B, null);
@@ -187886,9 +187896,9 @@ function brQueue(scene, vq){
     if(scene.visWorldPt(x, y, 120, 200)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "br|line|" + x + "," + y, x, y, gg => brDrawBuoy(scene, gg, x, y)) }); }
   if(BR.stage === 'live' && !BR.ck){ const C = BR_PLAN.ck; if(scene.visWorldPt(C.x, C.y, 300, 60)) vq.push({ depth: C.x + C.y + 1, fn: (g, t) => scene.drawBeacon(g, C.x, C.y, 'racing', t) }); }
   const RV = BR.rival;
-  if(RV && scene.visWorldPt(RV.x, RV.y, 320, 160)){
+  if(RV && scene.visWorldPt(RV.x, RV.y, 120, 120)){
     const b = { x: RV.x, y: RV.y, yaw: RV.yaw, speed: RV.vf, heel: RV.heel || 0, trim: RV.trim || 0 };
-    vq.push({ depth: RV.x + RV.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+    vq.push({ depth: RV.x + RV.y, fn: (g, t) => amphiDrawAt(scene, g, b, t, BR_RIVAL.skin, 'riptide') });
   }
   /* spray where they met: a white burst on the water, spreading and fading */
   BR.splash = BR.splash.filter(s => now - s.t0 < 900);
@@ -207753,7 +207763,7 @@ class WorldScene extends Phaser.Scene {
      its drawProp art, or a boat's Harbor Boat, as drawFleetAvatarAt */
   drawFleetParked(g, kind, x, y, yaw){
     const f = yaw/(Math.PI/2);
-    if(kind.startsWith("boat:") && kind !== "boat:drone" && kind !== "boat:watertaxi"){
+    if(kind.startsWith("boat:") && kind !== "boat:drone" && kind !== "boat:watertaxi" && kind !== "boat:amphi"){
       const bk = kind.slice(5), L = BOAT_LEN[bk]*BOAT_SC, sh = LIB.get("Harbor Boat"), c = Math.cos(yaw), s2 = Math.sin(yaw);
       if(!sh) return;
       sh._boat = { kind: bk, L, hull: "#f6f3ea", trim: "#ff7a1a", side: 0, bow: 1, x: 0, y: 0 };
@@ -227097,6 +227107,72 @@ class WorldScene extends Phaser.Scene {
     this.drawHullPrism(Object.assign({ g, pt: b.da ? (a, bb, h) => V.P(a + b.da, bb, h) : (a, bb, h) => V.P(a, bb, h), nrm: rotN, outlineCol: FLEET_OUTLINE }, b));   // (his outline's colour, not his paint's)
     return V;
   }
+  /* THE AMPHIBIOUS TIPSEY (the Boat Race's, his and Riptide's): Tipsey's own body and paint (drawTipseyParked, his wheels left off and no
+     shadow of his own) sat on a small hull -- a pointed tub in his body colour, a dark boot at the waterline, his stripe round it, a rubber
+     fender at the deck -- with a water jet's nozzle at the stern. Back to front: the water round it and the wake, the jet when its stern is
+     turned from the eye, the hull, Tipsey on its deck, the jet when the stern is toward the eye. data: speed, heel, trim; me: his own (the
+     wake's trail kept per boat). a runs bow (+) to stern, b across, h up from the water */
+  drawAmphiBot(g, x, y, z, t, fdir, data){
+    if(data && data.loadout){   // (a rival's: a pavement robot's paint with his livery over it, as drawNpcRobotBody's -- none of Tipsey's own build or topper)
+      const skin = Object.assign({}, SKIN); for(const k of Object.keys(SKIN)) delete SKIN[k];
+      Object.assign(SKIN, SKIN_BASE, ROBOT_NPC, data.loadout);
+      try { return this.drawAmphiBot(g, x, y, z, t, fdir, Object.assign({}, data, { loadout: null })); }
+      finally { for(const k of Object.keys(SKIN)) delete SKIN[k]; Object.assign(SKIN, skin); }
+    }
+    const K = this.K, sp = Math.min(1, Math.abs((data && data.speed) || 0)/0.2), yaw = fdir*Math.PI/2;
+    const heel = ((data && data.heel) || 0)*0.6 + 0.02*Math.sin(t/870), trimA = ((data && data.trim) || 0) + 0.01*Math.sin(t/1130 + 1), bob = 1.6*Math.sin(t/640);
+    const xf = (a, b, h) => [a, b, h + b*Math.sin(heel) + a*Math.sin(trimA) + bob];
+    const V = this.vehKit(g, x, y, z, fdir, xf), { P, sees, solid, prismH } = V;
+    V.outline = FLEET_OUTLINE;
+    const BPW = this.bodyPaint(), BODYC = BPW.top, STRIPEC = SKIN.stripe, DECK = 0x3a4048, BOOT = 0x22272d;
+    const HL = 46, SH = 18, HB = 30, ST = -40, DZ = 16;
+    const grow = e => [[ST - e, -HB - e], [SH, -HB - e], [HL + e*1.3, 0], [SH, HB + e], [ST - e, HB + e]];
+    const cf = Math.cos(yaw), sf = Math.sin(yaw), W3 = (a, b) => this.W(x + cf*a - sf*b, y + sf*a + cf*b, z + 0.6);
+    const fillPoly = (pts, col, al) => { if(al > 0.01){ g.fillStyle(col, al); g.fillPoints(pts, true); } };
+    /* the water: a lap of lighter water round the hull, a soft shadow under it */
+    for(const [e, al] of [[16, 0.12], [7, 0.16]]) fillPoly(grow(e).map(([a, b]) => W3(a, b)), 0xd6ecf4, al*(0.7 + 0.5*sp));
+    fillPoly(grow(2).map(([a, b]) => W3(a + 4, b + 3)), 0x0b1e2c, 0.18);
+    /* THE WAKE: a V of foam from the stern, from the trail of its places (a point every 8 units, kept 1.6 s), scaled to the speed */
+    const key = data && data.me ? 'me' : (data && data.who) || 'other';
+    const wk = (this._amphiWakes || (this._amphiWakes = {}))[key] || (this._amphiWakes[key] = []), last = wk[wk.length - 1];
+    if(last && (t < last.t - 500 || Math.hypot(x - last.x, y - last.y) > 400)) wk.length = 0;
+    if(sp > 0.08 && (!last || (last.t !== t && (Math.hypot(x - last.x, y - last.y) > 8 || t - last.t > 400)))) wk.push({ x, y, t, yaw, sp });
+    while(wk.length && (t - wk[0].t > 1600 || wk.length > 120)) wk.shift();
+    if(wk.length){
+      const pts = wk.concat([{ x, y, t, yaw, sp }]).map(q => { const age = Math.min(1, (t - q.t)/1600), nx = -Math.sin(q.yaw), ny = Math.cos(q.yaw);
+        return { age, al: (1 - age)*(1 - age)*q.sp, bx: q.x + Math.cos(q.yaw)*(ST - 6), by: q.y + Math.sin(q.yaw)*(ST - 6), nx, ny, sx: 10 + age*90 }; });
+      const arm = (u, sg, k) => this.W(u.bx + u.nx*sg*u.sx*k, u.by + u.ny*sg*u.sx*k, z + 0.6);
+      for(let i = 0; i + 1 < pts.length; i++){ const u = pts[i], v = pts[i + 1], al = (u.al + v.al)/2;
+        fillPoly([arm(u, -1, 1), arm(v, -1, 1), arm(v, 1, 1), arm(u, 1, 1)], 0xe6f6fb, al*0.4);
+        fillPoly([arm(u, -1, 0.35), arm(v, -1, 0.35), arm(v, 1, 0.35), arm(u, 1, 0.35)], 0xffffff, al*0.55);
+        for(const sg of [-1, 1]){ const p0 = arm(u, sg, 1), p1 = arm(v, sg, 1); g.lineStyle(Math.max(1, (2.6 - u.age*1.6)*K), 0xf4fbfd, Math.min(1, al)); g.lineBetween(p0.x, p0.y, p1.x, p1.y); } }
+    }
+    /* the bow wave: a foam crest either side of the point */
+    if(sp > 0.08) for(const sg of [-1, 1]){
+      const a = [[HL + 3, 0], [SH + 6, sg*(HB + 3)], [ST + 10, sg*(HB + 5)]], o = [[HL + 2, 0], [SH + 2, sg*(HB + 9 + 5*sp)], [ST + 6, sg*(HB + 12 + 8*sp)]];
+      fillPoly(a.map(([p, q]) => W3(p, q)).concat(o.slice().reverse().map(([p, q]) => W3(p, q))), 0xf4fbfd, 0.6*sp);
+    }
+    /* the jet's nozzle at the stern, and its plume when it runs */
+    const jet = () => {
+      solid(prismH([[ST - 9, -7], [ST + 1, -7], [ST + 1, 7], [ST - 9, 7]], 1, 10), 0x2d3238);
+      const m = P(ST - 9.5, 0, 5.5); g.fillStyle(0x15181c, 1); g.fillEllipse(m.x, m.y, 7*K, 6*K);
+      if(sp > 0.08){ for(let i = 0; i < 5; i++){ const u = ((t/90 + i*0.2) % 1), q = P(ST - 12 - u*34, Math.sin(i*2.3 + t/70)*3*u, 4 + 10*Math.sin(Math.PI*u)*sp);
+        g.fillStyle(0xffffff, 0.75*(1 - u)*sp); g.fillCircle(q.x, q.y, (3 + 5*u)*K); } }
+    };
+    const sternNear = sees(-1, 0, 0);
+    if(!sternNear) jet();
+    /* the hull: the boot at the water, the tub in his body colour, his stripe round it, the fender at the deck, the deck */
+    solid(prismH(grow(0.6), 0, 4), BOOT, (i, n) => Math.abs(n[2]) > 0.5 ? null : BOOT);
+    solid(prismH(grow(0), 3, DZ - 3), BODYC, (i, n) => Math.abs(n[2]) > 0.5 ? null : BODYC);
+    solid(prismH(grow(0.5), 6, 10), STRIPEC, (i, n) => Math.abs(n[2]) > 0.5 ? null : STRIPEC);
+    solid(prismH(grow(1.6), DZ - 3, DZ), 0x2a2f36, (i, n) => n[2] > 0.6 ? DECK : 0x2a2f36);
+    /* Tipsey on the deck: his own body (no wheels, no shadow of his own), leaning with the hull */
+    const keep = this._noShadow; this._noShadow = true;
+    const bp = xf(0, 0, DZ - 14);
+    try { this.drawTipseyParked(g, x, y, yaw, z + bp[2], sp > 0.08 ? { t } : null, { roll: heel, pitch: -trimA }, { wheels: false }); }
+    finally { this._noShadow = keep; }
+    if(sternNear) jet();
+  }
   /* THE SURVEY BOAT (the autonomous line's: fp-boat-drone, Sir, 2026-11-11): a slim pointed hull, no helm and no cabin -- a low
      housing with a solar lid, the line's lidar mast, a whip aerial aft, Tipsey's face on the housing's front. Built as the fleet's
      bodies are (vehKit: Tipsey's chamfered prisms, his outline), so it wears what he wears: body colour, finish, print and two-tone on
@@ -232216,6 +232292,8 @@ class WorldScene extends Phaser.Scene {
       this.drawJet(g, kind, x, y, z, t, fdir, wheelPhase, colorSeed, data);
     } else if(kind === "cessna" || kind === "twin" || kind === "twinopen"){
       this.drawAircraft(g, kind, x, y, z, t, fdir, wheelPhase, colorSeed, data);
+    } else if(kind === "boat:amphi"){
+      this.drawAmphiBot(g, x, y, z, t, fdir, data);   // the amphibious Tipsey (the Boat Race's)
     } else if(kind === "boat:drone" || kind === "boat:watertaxi"){
       this.drawAutoBoat(g, kind, x, y, z, t, fdir, wheelPhase, colorSeed, data);   // the survey boat (fp-boat-drone)
     } else if(BOTS[kind]){
@@ -233126,7 +233204,7 @@ class WorldScene extends Phaser.Scene {
     const g = this.g, x = this.botX, y = this.botY, z = this.botZ || 0;
     const yaw = (this.ow && this.ow.on) ? this.ow.yaw : (this.drawAngle || 0), f = yaw/(Math.PI/2);
     this._fleetWheel = ((this._fleetWheel || 0) + (this.speed || 0)*(dt || 16)*0.05) % (Math.PI*2*1000);
-    if(kind.startsWith("boat:") && kind !== "boat:drone" && kind !== "boat:watertaxi"){
+    if(kind.startsWith("boat:") && kind !== "boat:drone" && kind !== "boat:watertaxi" && kind !== "boat:amphi"){
       const bk = kind.slice(5), L = BOAT_LEN[bk]*BOAT_SC, sh = LIB.get("Harbor Boat"), c = Math.cos(yaw), s2 = Math.sin(yaw);
       if(!sh) return;
       sh._boat = { kind: bk, L, hull: "#f6f3ea", trim: "#ff7a1a", side: 0, bow: 1, x: 0, y: 0 };
@@ -233176,6 +233254,7 @@ class WorldScene extends Phaser.Scene {
       : kind === "patrolbot" || kind === "amr" ? { paint: true, roll: this.roll || 0, pitch: this.pitch || 0, pitchSg: Math.sign(this.pitchPivot || 0) }   // (the egg wears his paint and falls as he does)
       : kind === "cargobot" || kind === "courierbot" ? { lid: this.lidAng || 0, lidFlip: !!this.lidHingeFlip, paint: true, roll: this.roll || 0, pitch: this.pitch || 0, pitchSg: Math.sign(this.pitchPivot || 0) }   // (a lidded one opens with his lid)
       : kind === "avpod" ? Object.assign({ paint: true }, podLockerData(this), typeof fmPodData === "function" ? fmPodData() : null)   // (a locker open for his orders, or CATCH OF THE DAY's, in his paint)
+      : kind === "boat:amphi" ? { paint: true, me: true, speed: this.speed || 0, heel: this.ow && this.ow.sail ? this.ow.sail.heel : 0, trim: this.ow && this.ow.sail ? this.ow.sail.trim : 0 }
       : kind === "boat:drone" || kind === "boat:watertaxi" ? { paint: true, speed: this.speed || 0, heel: this.ow && this.ow.sail ? this.ow.sail.heel : 0, trim: this.ow && this.ow.sail ? this.ow.sail.trim : 0, roll: this.roll || 0, pitch: this.pitch || 0, pitchSg: Math.sign(this.pitchPivot || 0) }   // (the survey boat wears his paint and falls as he does)
       : kind === "avsemi" || kind === "avgarbage" || kind === "avdump" || kind === "avsweeper" || kind === "avforklift" || kind === "uavplane" || kind === "uavcargo" ? { paint: true }
       : kind === "robotaxi" || kind === "avpod" || kind === "avshuttle" ? { paint: true, door: this._taxiDoor || 0 } : null;                                   // (a locker open for CATCH OF THE DAY)
@@ -233338,7 +233417,7 @@ class WorldScene extends Phaser.Scene {
        and clearing it here ghosted his body through walls after all */
     const xs0 = this._xraySkip;
     this._xraySkip = true;
-    this.quadOn(g, sh, SKIN.shadow, 0.16);
+    if(!this._noShadow) this.quadOn(g, sh, SKIN.shadow, 0.16);   // (_noShadow: sat on a deck, the amphibious Tipsey's -- drawAmphiBot)
     /* a print's night glow on the road under him (Neon Courier, Goth): on the ground with the shadow, under his body */
     const PRu = this.bodyPaint().print;
     if(PRu && PRu.under && this.isNightLit && this.isNightLit()){
@@ -244622,7 +244701,7 @@ class WorldScene extends Phaser.Scene {
     this.camX = 0; this.camY = 0; this.camZ = 0; this.cx = sx; this.cy = sy; this.K = k;
     this._tspPainting = true;
     try {
-      if(kind.startsWith('boat:') && kind !== 'boat:drone' && kind !== 'boat:watertaxi'){
+      if(kind.startsWith('boat:') && kind !== 'boat:drone' && kind !== 'boat:watertaxi' && kind !== 'boat:amphi'){
         const bk = kind.slice(5), L = BOAT_LEN[bk]*BOAT_SC;
         const HT = { motor: ['#2f5f6e', '#1f3a4d'], sail: ['#f6f3ea', '#b8423a'], trawler: ['#1f3a4d', '#c8352e'], tug: ['#7a2f2c', '#2b2f36'],
                      ferry: ['#f6f3ea', '#23405e'], jetski: ['#f6f3ea', '#c8352e'], patrol: ['#f6f3ea', '#1f3a4d'], pontoon: ['#f6f3ea', '#23405e'],
@@ -264103,7 +264182,7 @@ const TP_SIDE_MISSIONS = [
     pin: () => ({ x: BLP_PLAN.rug.x, y: BLP_PLAN.rug.y }) },
   /* SEASON ONE: THE BOAT RACE (opens with Harbour Survey) */
   { id:"boat-race", name:"Boat Race",
-    desc:"Race Riptide, the harbour's other survey boat, down Pelican Harbor's fairway, round the turn buoy and home over the line.",
+    desc:"Race Riptide, the harbour's amphibious robot, down Pelican Harbor's fairway, round the turn buoy and home over the line.",
     card:"down the fairway, round the buoy, home", par:"Beat Riptide home for Wake Rider",
     status:"playable", trophyId:"wake-rider", icon:"boat", place:"Pelican Harbor, The Flats",
     note:"Riptide waits off the east quay at the top of Pelican Harbor: stop on the quay's bay beside him, or come alongside in your own survey boat.",
@@ -268432,7 +268511,7 @@ requestTpProfile();
         + `<b>Launches from ${fleetLaunchName(k, B, bay)}</b><b>${M ? (earned ? 'Earned in ' : 'Unlocks in ') + M.name + ' \u00b7 ' + M.place + when : 'Open from the start'}</b></button>`;
     };
     const groups = Object.keys(FLEET_CLASSES).map(c => {
-      const ks = Object.keys(FLEET).filter(k => (FLEET[k].grp || FLEET[k].cls) === c);   // (grp: the garage row it is listed in, when not its class's -- the cargo bot and warehouse robot with the site machines, still driving as sidewalk robots: Sir, 2026-12-01)
+      const ks = Object.keys(FLEET).filter(k => !FLEET[k].loanOnly && (FLEET[k].grp || FLEET[k].cls) === c);   // (grp: the garage row it is listed in, when not its class's -- the cargo bot and warehouse robot with the site machines, still driving as sidewalk robots: Sir, 2026-12-01)
       return ks.length ? `<div class="grSec">${FLEET_CLASSES[c].name.toUpperCase()}</div><div class="grRow" style="flex-wrap:wrap">${c === 'walk' ? tipT : ''}${ks.map(card).join('')}</div>` : '';
     }).join('');
     /* FLYING HEIGHT (fleet P2, Sir: "id need to test both ways to see what feels best"): the drones' and the air
