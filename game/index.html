@@ -64023,8 +64023,8 @@ function nearestOwnedChargeStation(grid, x, y){
      board -- his rug and pin with it -- for CREW.restockMs (CREW_TAKEN, crewOffersLeft), never the order he has
      aboard, the shop his route loads from, nor the one his GPS is taking him to (crewTipseyHolds). It walks the
      walk graph to the shop's mat (crewGoal: the projection of the mat onto the Flats' pavement, a Dijkstra from
-     it, crewWalk), waits CREW.loadMs while it is handed over, and carries a parcel on its lid (crewParcel,
-     drawn in his own draw through o.lid: between the body and his near flag) to a door CREW.dropMin..dropMax
+     it, crewWalk), waits CREW.loadMs while it is handed over, and carries it inside, under its lid as Tipsey does (Sir, 2026-12-12:
+     nothing on top) to a door CREW.dropMin..dropMax
      blocks off on a Flats pavement (crewDropSpot), where it hands it over (CREW.dropMs) and earns the tip:
      CREW.tipBase + CREW.tipBlock a block carried, at most CREW.tipMax, and no more than CREW.hourCap a robot an
      hour (crewPay; on Reddit the server holds the same caps: api/tipsy/crew/tip, dbClaimCrewTip). Tips go to his
@@ -64524,33 +64524,11 @@ function crewStatus(n){
   if(b.job) return b.job.st === "shop" ? "Picking up" : "Delivering";
   return "Roaming";
 }
-/* ITS PARCEL, ON ITS LID while it carries one: a kraft box taped across, in its own frame (this.P), the faces the eye sees
-   then the top -- drawn in its own draw after the body and before a near flag (o.lid) */
-function crewParcel(S, g, bobZ){
-  const x0 = -9, x1 = 13, y0 = -11, y1 = 11, z0 = LID.z1 + bobZ, z1 = z0 + 15, P = (x, y, z) => S.P(x, y, z);
-  const seen = (nx, ny, nz) => { const w = S.R(nx, ny, nz); return w.x + w.y + w.z > 0.04; };
-  const OUT = 0x6e5232, kw = S.kw(1);
-  const face = (pts, col) => { S.quadOn(g, pts, col); S.edgeOn(g, pts, OUT, kw); };
-  if(seen(1, 0, 0)) face([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], 0xb08752);
-  if(seen(-1, 0, 0)) face([P(x0, y1, z0), P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1)], 0xb08752);
-  for(const sy of [1, -1]){
-    if(!seen(0, sy, 0)) continue;
-    const y = sy > 0 ? y1 : y0;
-    face([P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1)], 0x9c7546);
-    S.quadOn(g, [P(0.5, y, z0), P(3.5, y, z0), P(3.5, y, z1), P(0.5, y, z1)], 0xe2d6bc);   // (the tape down its side)
-  }
-  if(seen(0, 0, 1)){
-    face([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], 0xcfa46b);
-    S.quadOn(g, [P(0.5, y0, z1), P(3.5, y0, z1), P(3.5, y1, z1), P(0.5, y1, z1)], 0xece2cc);   // the tape across
-    S.quadOn(g, [P(6, -8, z1), P(11, -8, z1), P(11, -2, z1), P(6, -2, z1)], 0xfaf8f2);        // the label
-  }
-}
 /* each on screen, at its own depth, live; none while he is in a room (W33: no one from outside over it) */
 function crewQueue(scene, vq){
   if(!CREW_BOTS.length || scene._inside || !scene.route || scene.route.grid !== _crewGrid) return;
   for(const b of CREW_BOTS){
     if(!scene.visProp("robot", b.x, b.y)) continue;
-    b.o.lid = b.carry ? crewParcel : null;   // (its parcel on the lid: crewParcel)
     vq.push({ depth: b.x + b.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, b.o) });
   }
 }
@@ -239914,7 +239892,7 @@ class WorldScene extends Phaser.Scene {
                     'lidAng', 'lidHingeFlip', 'state', 'speed', 'wheelPhase', 'flagLean', 'tilt', 'stuckAmt', 'slide', 'hjFace', 'rightT',
                     '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus', '_npcLid']) keep[k] = S[k];
     S._npcSus = o.sus || 0;
-    S._npcLid = o.lid || null;   // (something carried on its lid, drawn after the body and before a near flag: a crew robot's parcel, crewParcel)   // (a rival's shocks: rivalSus)
+    S._npcLid = o.lid || null;   // (something carried on its lid, drawn after the body and before a near flag: none drawn today)   // (a rival's shocks: rivalSus)
     const skin = Object.assign({}, SKIN);
     for(const k of Object.keys(SKIN)) delete SKIN[k];
     Object.assign(SKIN, SKIN_BASE, (o.skin && SKIN_PALETTES[o.skin]) || ROBOT_NPC, o.loadout || {});   // (o.skin: one of Tipsey's own skins -- the Tweakers' haul, each its own; o.loadout: a race rival's own build over it, RACE_RIVALS)
