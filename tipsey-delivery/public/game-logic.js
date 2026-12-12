@@ -236129,7 +236129,9 @@ class WorldScene extends Phaser.Scene {
       if(Math.abs(this.tilt) < 0.15) this.tipCause = null;
 
       /* flying (fleetPhys): nothing here can tip it -- it banks, and comes back */
-      if(this.ow && this.ow.on && (fleetPhys().fly || fleetPhys().big || fleetPhys().noTip)) this.tilt = Math.max(-0.9, Math.min(0.9, this.tilt));   // (and a big vehicle stays on its wheels)
+      if(this.ow && this.ow.on && (fleetPhys().fly || fleetPhys().big || fleetPhys().noTip)) this.tilt = Math.max(-0.9, Math.min(0.9, this.tilt));
+      /* on the Hydrant Jump's course: it owns his falls (hjwCrash), so the rail's rumble and knocks stand down */
+      if(this.ow && this.ow.on && typeof hjwDriving === "function" && hjwDriving()){ this.tilt = 0; this.tipCause = null; }   // (and a big vehicle stays on its wheels)
       /* fail: we are horizontal */
       if(Math.abs(this.tilt) >= 1){
         this.state = "tipped";
@@ -241941,6 +241943,7 @@ class WorldScene extends Phaser.Scene {
     const t = this.time.now, SR = STREET_RIDER, list = this._knocks || (this._knocks = []);
     if(o.uni === undefined && o.look && o.look.uni !== undefined){ o.uni = o.look.uni; o.dress = o.look.dress; }   // (the street's roster: a look carries its dress)
     if(o.ref.knock || list.some(K => K.ref === o.ref)) return null;
+    if(hjwClosedAt(o.x, o.y)) return null;                                      // (the Hydrant Jump's pavement is cleared while it is up: no one there to knock)
     o.mood = gdwKnockMood(o);                                                    // (a friend, and goodwill: kinder -- GOODWILL)
     const bx = this.botX - o.x, by = this.botY - o.y, h = o.thW + Math.PI/2, hx = Math.cos(h), hy = Math.sin(h);
     const K = Object.assign({ t0: t, lastT: t, imp: { x: -bx, y: -by }, side: (bx*-hy + by*hx) > 0 ? -1 : 1,
@@ -250202,6 +250205,7 @@ const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0,
 function hjwShown(){ return HJW.stage !== 'idle'; }
 function hjwOn(){ return HJW.stage === 'lineup' || HJW.stage === 'count' || HJW.stage === 'live' || HJW.stage === 'cleared'; }
 function hjwOwnsTip(scene){ return HJW.stage === 'live' || HJW.stage === 'count' || HJW.stage === 'cleared'; }
+function hjwDriving(){ return HJW.stage === 'count' || HJW.stage === 'live' || HJW.stage === 'cleared'; }
 function hjwClosedAt(x, y){ const C = HJW_PLAN.closed; return hjwShown() && x > C.x0 && x < C.x1 && y > C.y0 && y < C.y1; }
 function hjwJumpObjects(){ return null; }                        // (his own jump, not the kit's: hjwDrive)
 /* JUMP n (1..10), the original's hjBuildCourse in world units: s runs down the pavement (+y) */
@@ -250383,6 +250387,9 @@ function hjwPose(scene, ow, z, dt){
   const tgt = A ? Math.atan2(A.vz/HJ_VS, Math.max(HJW.speed, 1e-4))*0.6 : on;
   ow.jumpPitch = (ow.jumpPitch || 0) + (Math.max(-0.5, Math.min(0.5, tgt)) - (ow.jumpPitch || 0))*Math.min(1, (dt || 0)*0.012);
   scene.botX = ow.px; scene.botY = ow.py;
+  /* level: the course owns his falls (hjwCrash). Skipping owStep skips the lean it composes, and the rail's own tilt left to itself
+     builds at the tap run's speed till drawRobot's |tilt| >= 1 throws him over mid-jump */
+  scene.tilt = 0; ow.leanS = 0; ow.leanI = 0;
   scene.speed = Math.abs(ow.vel); scene.throttle = 0;
   scene.wheelPhase = (scene.wheelPhase || 0) - ow.vel*(dt || 0)*0.28;
   if(typeof owRailSync === "function") owRailSync(scene);
@@ -250430,6 +250437,7 @@ function hjwWin(scene){
   tpCompleteMission("jump-hydrant"); hjwSave();
   if(tpProfile.equipped !== "fire-chief" && typeof tpApplySkin === "function"){ tpSkinPreview = true; tpApplySkin("fire-chief"); }
   HJW.stage = 'done'; csCountEl(false); hjwTimerTick(); hjwMeter(false);
+  if(scene && scene.ow) scene.ow.vel = Math.min(scene.ow.vel, OW_D.vMax*0.5);   // (handed back to his own wheels: not at the tap run's speed, past their top)
   hjwCard(scene, true, "You beat the " + HJR.name + ".", hjrWinPay());   // (THE CHIEF: his tips and his ride)
 }
 function hjwEnd(scene, why){
@@ -250577,7 +250585,7 @@ function hjwDrawSalute(scene, g, h, p, t){
    course's own sim: HJ_CH, HJ_JUMP), every hydrant saluting under him -- and parks by the catch ramp to watch; then Tipsey's count
    runs and he matches it. All ten matched beats him: his tips for the week (the day's high-water, the races' claim, race 'hydrant')
    and his ride, the Fire Chief, straight to the garage (RK9). Drawn live (he moves); in his own spot here, after the course's code. */
-const HJR = { name: "Chief", R: 58, near: 170, leave: 320, home: { x: 5700, y: 19800, yaw: 0 },
+const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520,   // (the tenth: off the lip at missK of the charge that lands it -- short, into a hydrant; down this long) near: 170, leave: 320, home: { x: 5700, y: 19800, yaw: 0 },
               ph: 'home', x: 5700, y: 19800, z: 0, yaw: 0, v: 0, pitch: 0, wp: 0, lvl: 0, talk: false, talkPose: null, snooze: false, said: false };
 function hjrOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !hjwShown()
   && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
@@ -250614,12 +250622,15 @@ function hjrTurn(scene, ow){
   if(cnt) cnt.style.display = "none";
   HJW.countT0 = now; HJW.lastN = 0;                                             // (Tipsey's count waits for him)
   const lx = P.cx - 100, ly = P.startY;
-  if(HJR.ph !== 'line' && HJR.ph !== 'run' && HJR.ph !== 'out'){
+  if(HJR.ph !== 'line' && HJR.ph !== 'run' && HJR.ph !== 'out' && HJR.ph !== 'down' && HJR.ph !== 'limp'){
     if(Math.hypot(HJR.x - lx, HJR.y - ly) > 420){ HJR.x = lx; HJR.y = ly; HJR.yaw = P.yaw; }   // (set back on the line with Tipsey after a jump)
     HJR.ph = 'line'; HJR.z = 0; HJR.pitch = 0;
   }
   if(HJR.ph === 'line'){
-    if(hjrDriveTo(dt, lx, ly, P.yaw)){ HJR.ph = 'run'; HJR.s = ly; HJR.lat = lx; HJR.sp = 0; HJR.air = null; HJR.sol = hjrSolve(ch); HJR.t0 = now;
+    if(hjrDriveTo(dt, lx, ly, P.yaw)){ HJR.ph = 'run'; HJR.s = ly; HJR.lat = lx; HJR.sp = 0; HJR.air = null; HJR.sol = hjrSolve(ch); HJR.t0 = now; HJR.tipT = 0;
+      /* THE TENTH IS HIS MISS (Sir, 2026-12-12: "have chief miss the 10th"): he comes off the lip short of the charge that lands it */
+      HJR.miss = HJW.level >= HJ_CH.maxLevel;
+      if(HJR.miss){ const c = HJR.sol.c*HJR.missK; HJR.sol = { c, v: HJ_CH.sp0 + c*(HJ_CH.sp1 - HJ_CH.sp0), pow: HJ_CH.pw0 + Math.min(c, 1)*(HJ_CH.pw1 - HJ_CH.pw0), off: 0 }; }
       if(!HJR.said){ HJR.said = true; csSay(HJR.name + " jumps first. Match him."); } }
     return true;
   }
@@ -250633,12 +250644,28 @@ function hjrTurn(scene, ow){
       const prev = HJR.s; HJR.s += HJR.sp*h;
       if(!HJR.air && prev < ch.lipS && HJR.s >= ch.lipS){ HJR.air = { vz: S.v*S.pow, z: ch.kicker.lift, i: 0 }; HJR.sp = S.v; if(typeof sfxThump === "function") sfxThump(0.15); }
       if(HJR.air){ const A = HJR.air; A.vz -= HJ_JUMP.grav*h; A.z += A.vz*h;
-        while(A.i < ch.hydS.length && prev < ch.hydS[A.i] && HJR.s >= ch.hydS[A.i]){ ch.hyd[A.i].sprayT = now; A.i++; if(typeof sfxThump === "function") sfxThump(0.08); }
+        while(A.i < ch.hydS.length && prev < ch.hydS[A.i] && HJR.s >= ch.hydS[A.i]){ const hy = ch.hyd[A.i]; A.i++;
+          if(A.z < HYD.height + HJ_JUMP.clear){ if(!hy.burst){ hy.burst = true; hy.burstT = now; } A.vz = -Math.abs(A.vz) - 0.01; A.clipped = true; if(typeof sfxThump === "function") sfxThump(0.8); }   // (under its top: it bursts, down he comes)
+          else { hy.sprayT = now; if(typeof sfxThump === "function") sfxThump(0.08); } }
         const gz = Math.abs(HJR.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJR.s - ch.catchS) : 0;
-        if(A.vz < 0 && A.z <= gz){ HJR.z = gz; HJR.air = null; HJR.ph = 'out'; if(typeof sfxThump === "function") sfxThump(0.25); break; }
+        if(A.vz < 0 && A.z <= gz){ HJR.z = gz; HJR.air = null;
+          if(A.clipped || Math.abs(HJR.s - ch.catchS) >= TILE){ HJR.ph = 'down'; HJR.downT0 = now; HJR.z = 0; HJR.sp = 0; HJR.pitch = 0;   // (over on his nose)
+            csSay("The " + HJR.name + " missed! Land it and he's beaten."); break; }
+          HJR.ph = 'out'; if(typeof sfxThump === "function") sfxThump(0.25); break; }
         HJR.z = A.z;
       } else { const dk = HJR.s - ch.kickerS; HJR.z = Math.abs(dk) < TILE ? hjwWedgeTop(ch.kicker, dk) : 0; }
     }
+  }
+  if(HJR.ph === 'down'){                                                        // over on his nose a moment, then up
+    const e = now - HJR.downT0; HJR.v = 0;
+    HJR.tipT = e < HJR.downMs ? Math.min(1, e/HJR.tipMs) : Math.max(0, 1 - (e - HJR.downMs)/HJR.tipMs);
+    if(e >= HJR.downMs + HJR.tipMs){ HJR.tipT = 0; HJR.ph = 'limp'; }
+    return true;
+  }
+  if(HJR.ph === 'limp'){                                                        // up again, off to the side by the catch ramp to watch
+    if(hjrDriveTo(dt, P.cx - 125, ch.catchS + 170, P.yaw, 0.12)){ HJR.ph = 'watch'; HJR.lvl = HJW.level; HJR.v = 0;
+      HJW.countT0 = now; HJW.lastN = 0; if(cnt) cnt.style.display = "block"; return false; }
+    return true;
   }
   if(HJR.ph === 'out'){                                                         // rolling out, over to the side by the catch ramp to watch
     const tx = P.cx - 125, ty = ch.catchS + 170;
@@ -250664,7 +250691,7 @@ function hjrTick(scene, ow){
       hjrDriveTo(dt, HJW_PLAN.cx - 100, HJW_PLAN.startY, HJW_PLAN.yaw); }
     else if(HJW.stage === 'lineup') hjrDriveTo(dt, HJW_PLAN.cx - 100, HJW_PLAN.startY, HJW_PLAN.yaw);
     return; }
-  if(HJR.ph !== 'home'){ HJR.z = 0; HJR.pitch = 0; HJR.air = null;
+  if(HJR.ph !== 'home'){ HJR.z = 0; HJR.pitch = 0; HJR.air = null; HJR.tipT = 0;
     if(Math.hypot(HJR.x - H.x, HJR.y - H.y) > 900){ HJR.x = H.x; HJR.y = H.y; HJR.yaw = H.yaw; }
     if(hjrDriveTo(dt, H.x, H.y, H.yaw)) HJR.ph = 'home'; HJR.lvl = 0; }
   const dx = ow.px - HJR.x, dy = ow.py - HJR.y, d = Math.hypot(dx, dy);
@@ -250706,7 +250733,7 @@ function hjrQueue(scene, vq){
   if(!scene.visProp("cone", HJR.x, HJR.y, z)) return;
   const fwd = { x: Math.cos(HJR.yaw), y: Math.sin(HJR.yaw) }, moving = HJR.v > 0.01, pitch = HJR.pitch || 0, wp = HJR.wp;
   vq.push({ depth: HJR.x + HJR.y + (HJR.z > 2 ? HJR.z : 0), fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: HJ_CHIEF, x: HJR.x, y: HJR.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
-    ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: wp, moving, pitch }) });
+    ku: HJR.tipT > 0 ? { a: 1, b: 0 } : { a: 0, b: 0 }, tipT: HJR.tipT || 0, lidAng: 0, wheelPhase: wp, moving, pitch }) });
   if(!hjwShown() && HJR.ph === 'home' && scene.mode === "freeroam" && !storiesHidden() && !HJR.talk)
     vq.push({ depth: HJR.x + HJR.y + 2, fn: (g, t) => scene.drawBeacon(g, HJR.x, HJR.y, "hydrant", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: HJR.x, shY: HJR.y, sz: z }) });
 }
