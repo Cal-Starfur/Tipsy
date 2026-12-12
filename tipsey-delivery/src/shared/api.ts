@@ -110,6 +110,11 @@ export type TpProfileRsp = {
    *  devices instead of living only in that browser's localStorage. */
   missions: Record<string, number>
 }
+/** HARBOUR TOWING's fares (db.ts dbTow): what the fleet's tows earned,
+ *  self-reported, so capped a UTC day at TS_TOW.centsDay (the server's
+ *  date); refused till the Boat Race is won. */
+export type TowReq = {cents: number}
+export type TowRsp = {ok: boolean; error?: string; credited: number; walletCents: number}
 /** skinId must be a 'purchase'-type skin in the server's own TS_SKINS
  *  catalog (tpcatalog.ts) -- price is never taken from the client. */
 export type PurchaseSkinReq = {skinId: string}
@@ -169,10 +174,10 @@ export type CompleteMissionRsp = {
  *  on the SERVER's todayUTC() so a webview can't pad an arbitrary
  *  day's tally. */
 /** race: which rival's tips (Sir, 2026-12-03: "they should have tips on the line too") -- 'slalom' (Sprocket, the default)
- *  or 'scramble' (Atlas), or 'boardwalk' (Dash), or 'hydrant' (the Chief); each race keeps its own day's high-water and cap. */
+ *  or 'scramble' (Atlas), or 'boardwalk' (Dash), or 'hydrant' (the Chief), or 'boat' (Riptide); each race keeps its own day's high-water and cap. */
 export type ClaimSlalomTipReq = {
   cents: number
-  race?: 'slalom' | 'scramble' | 'boardwalk' | 'hydrant'
+  race?: 'slalom' | 'scramble' | 'boardwalk' | 'hydrant' | 'boat'
 }
 /** credited is the delta actually paid this call (0 on a repeat run
  *  that didn't beat the day's payout high-water); walletCents is the
@@ -270,6 +275,7 @@ export const Endpoint = {
   ClaimCrewTip: 'api/tipsy/crew/tip',
   BuyStation: 'api/tipsy/station/buy',
   CountPlay: 'api/tipsy/play',
+  Tow: 'api/tipsy/tow',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnAccountDelete: 'internal/on/account/delete',
   OnSchedulerDeletedUserSweep: 'internal/scheduler/deleted-user-sweep',
@@ -296,6 +302,7 @@ export const EndpointMethod = {
   [Endpoint.ClaimCrewTip]: 'POST',
   [Endpoint.BuyStation]: 'POST',
   [Endpoint.CountPlay]: 'POST',
+  [Endpoint.Tow]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnAccountDelete]: 'POST',
   [Endpoint.OnSchedulerDeletedUserSweep]: 'POST',

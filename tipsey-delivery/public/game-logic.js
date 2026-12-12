@@ -609,6 +609,8 @@ function hoodLockAllows(x, y){
   if(x > CPL_ANNEX.x0 && x < CPL_ANNEX.x1 && y < CPL_ANNEX.y1) return true;
   if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
   if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;   // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
+  if(typeof ftSeaOpen === "function" && ftSeaOpen(x, y)) return true;
+  if(typeof brSeaWet === "function" && brSeaWet(x, y)) return true;   // THE BOAT RACE's sea round Lighthouse Key, while the race is up   // FEEDING TIME's run down the coast to Sunset Pier, while it is under way (ftSeaOpen)
   if(x < CPL_ANNEX.run && typeof CPL !== "undefined" && CPL.stage !== 'idle' && FLEET_LOAN === 'dronelift') return true;   // (LETTERS ON THE HILL's flight up from the hangar)
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
   const pk = typeof pocketAt === "function" ? pocketAt(x, y) : null;
@@ -4301,8 +4303,8 @@ const FLEET_MISSIONS = {
   "air-mail":        { name: "Air mail to Mirador",      place: "Mirador Heights" },
   "fire-watch":      { name: "Fire Watch",               place: "the Sierra Palma lookout" },
   "lookout-supply":  { name: "Three lookout supply runs", place: "the Sierra Palma lookout" },
-  "feeding-time":    { name: "Feeding Time",             place: "Sunset Pier" },
-  "harbour-survey":  { name: "Harbour survey",           place: "Pelican Harbor" }
+  "feeding-time":    { name: "Feeding Time",             place: "Sunset Pier", built: true },
+  "harbour-survey":  { name: "Harbour survey",           place: "Pelican Harbor", built: true }
 };
 const _RIG_W = 104;   // a rig's body width (fleetBody's hw 52)
 const FLEET = {
@@ -5196,7 +5198,7 @@ const BOAT_DYN = {
    slipway), and clear of the harbor's solids and the people who are solid. null: clear; else the block */
 function sailBlockedAt(scene, ow, x, y, R){
   const wf = owWaterFn(scene, ow), ds = scene.route && scene.route.dateStr;
-  for(const [a, c] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]){ const px = x + a*R*1.2, py = y + c*R*1.2; if(!(fleetBoatWetAt(px, py) || wf(px, py, ds))) return OW_CURB_BLOCK; }
+  for(const [a, c] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]){ const px = x + a*R*1.2, py = y + c*R*1.2; if(!(fleetBoatWetAt(px, py) || wf(px, py, ds) || brSeaWet(px, py))) return OW_CURB_BLOCK; }   // (brSeaWet: THE BOAT RACE's sea round Lighthouse Key)
   return ow.world.solidAt(x, y, R) || CITY_PEOPLE.blockAt('world', x, y, R, false) || null;
 }
 const FLEET_CTRL = {
@@ -5383,7 +5385,7 @@ const FLEET_CTRL = {
       if(!B) return false;
       const bs = ow.sail || (ow.sail = { vx: 0, vy: 0, r: 0, thr: 0, heel: 0, trim: 0, bob: 0, t: 0 });
       /* (found on dry land, any way it came: back on the water) */
-      if(!scene._garage && !(fleetBoatWetAt(ow.px, ow.py) || owWaterFn(scene, ow)(ow.px, ow.py, scene.route && scene.route.dateStr))){
+      if(!scene._garage && !(fleetBoatWetAt(ow.px, ow.py) || owWaterFn(scene, ow)(ow.px, ow.py, scene.route && scene.route.dateStr) || brSeaWet(ow.px, ow.py))){
         const Lw = fleetBoatLaunchAt(scene, k);
         if(Lw){ const items = scene.items; owStandUpAt(scene, Lw.x, Lw.y, Lw.a); scene.items = items || []; bs.vx = bs.vy = bs.r = 0; return true; }
       }
@@ -8580,6 +8582,8 @@ const SHOP_ICONS = {
   /* THE HYDRANT JUMP'S RUG (HJW_PLAN): a red street hydrant -- its cap and nut, the bonnet, the barrel, the two hose outlets, the flange */
   hydrant:   { col: 0x24476a, s: [["r",0x5b5f67,-1.8,-13,3.6,3],["c",0xd8322a,0,-6,6],["r",0xb5342b,-7,-6.5,14,2.5],["r",0xd8322a,-5,-5,10,14],
               ["r",0xc8231e,-9.5,-1,19,4.4],["c",0xf0d24a,0,1.2,2.2,"f"],["r",0x8a2822,-7.5,8.5,15,3.5]] },
+  /* THE STORY'S OWN (SEASON ONE): the next story's start, in the Tipsy story violet; no pickup, challenge or race is this colour */
+  story:     { col: 0x8a4fe0, s: [["r",0x9aa1a8,-8,-11,2.5,23],["p",0x8a4fe0,[-5.5,-11,9,-6,-5.5,-1]],["c",0xf1e8ff,0.2,-6,1.7]] },
   /* THE CONE SLALOM'S RUG (Sir, 2026-12-01: "lets make that a racing flag"): a checkered flag on its pole */
   racing:    { col: 0x2e3138, s: [["r",0x9aa1a8,-8,-12,2.5,24],["r",0xf6f6f2,-5.5,-12,16,11],
               ["r",0x1c1d22,-5.5,-12,4,3.67],["r",0x1c1d22,2.5,-12,4,3.67],["r",0x1c1d22,-1.5,-8.33,4,3.67],["r",0x1c1d22,6.5,-8.33,4,3.67],
@@ -9077,7 +9081,7 @@ function getMissionMats(scene){
      map's pins ask storiesHidden themselves */
   /* (the Cone Slalom has no rug in the world: Sprocket, at the top of Sierra Vista, is its trigger -- csHostTick; its site stays
      for the map's pin and the GPS, asked with no scene) */
-  const courses = !scene ? _missionMatsCache : storiesHidden() ? [] : _missionMatsCache.filter(m => m.id !== 'cone-slalom' && m.id !== 'jump-hydrant');   // (nor Hydrant Jump's: the Chief is its trigger -- hjrTick)   // (the Hydrant Jump's rug while its run is up: he is on the street)
+  const courses = !scene ? _missionMatsCache.filter(m => seasonSideOpen(m.id)) : storiesHidden() ? [] : _missionMatsCache.filter(m => m.id !== 'cone-slalom' && m.id !== 'jump-hydrant' && seasonSideOpen(m.id));   // (nor Hydrant Jump's: the Chief is its trigger -- hjrTick)
   /* WITH AN ORDER ABOARD the other shops' rugs stay out, while there is
      room in the bag: stop on one to add it as a stop (tpCarryAdd). The
      shops already aboard -- the driven one included -- are not offered. */
@@ -9688,6 +9692,7 @@ function jumpObjects(scene){
   if(hj) base = base ? base.concat(hj) : hj;
   const fh = typeof fhJumpObjects === "function" ? fhJumpObjects() : null;   // (the foothill trails' dirt mounds, any time: FH_DIRT)
   if(fh) base = base ? base.concat(fh) : fh;
+  { const sj = typeof sjJumpObjects === "function" ? sjJumpObjects() : null; if(sj) base = base ? base.concat(sj) : sj; }   // (the Stunt Jump Challenge's course, while it is open: SJ_PLAN)
   return cs ? (base ? base.concat(cs) : cs) : base;
 }
 function routeJumpObjects(scene){
@@ -12553,6 +12558,7 @@ function owDispatchTipFail(scene){
   if(typeof bdOwnsTip === "function" && bdOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; bdEnd(scene, 'tipped over'); return; }   // (the Boardwalk Dash's: the same)   // (the Foothill Scramble's: the same)
   if(typeof csOwnsTip === "function" && csOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; csEnd(scene, 'tipped over'); return; }
   if(typeof hjwOwnsTip === "function" && hjwOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; hjwEnd(scene, 'tipped'); return; }   // (the Hydrant Jump's: a burst, a short, an overshoot, its own card -- HJW.why)   // (the Cone Slalom's run: its own fail card, no crew, no pad -- csTick does not run while he is down)
+  if(typeof sjOwnsTip === "function" && sjOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; sjEnd(scene, 'tipped over'); return; }   // (the Stunt Jump Challenge's run: its own fail card, no crew)
   /* knocked off a scooter: it stands where he went over, and he falls as he does on foot (the rider's draw has no fall: he had
      stayed up on it, frozen) */
   if(scene.ow && scene.ow.scoot && typeof scootDrop === "function") scootDrop(scene);
@@ -16544,6 +16550,7 @@ function gpsNavToMission(id){
   const s = (typeof scn === "function") ? scn() : null;
   if(!s) return;
   const mm = (storiesHidden() ? [] : getMissionMats()).find(m => m.id === id);   // (asked with no scene: the slalom's site, Sprocket's, has no rug in the world)
+  { const sm = TP_SIDE_MISSIONS.find(q => q.id === id && typeof q.pin === "function"), at = sm && !storiesHidden() && seasonSideOpen(id) && sm.pin(); if(at && !mm){ const s2 = tpEnsureFreeroam(s); if(gpsNavTo(s2, sm.id, sm.name, at.x, at.y)){ tpToast("Routing to " + sm.name + ". Press GO."); tpSyncOrderCard(s2); } return; } }   // (SEASON ONE: a side mission with a pin of its own, m.pin, and no mat)
   if(!mm){ tpToast("That mission has no mat yet."); return; }
   const live = s.mode === "delivery" && s.state === "play";
   const go = () => {
@@ -24111,6 +24118,7 @@ function lostDogTick(scene, ow){
   if(R.st === 'idle'){
     if(!scene._inside && !missionBusy() && shelterPickup(scene, ow, now, dt)) return;   // (a loose dog: to the shelter, SHELTER)
     if(now < R.nextT || scene._inside) return;
+    if(!seasonSideOpen('lost-dogs')) return;                               // (SEASON ONE: the strays come with chapter 1's first story)
     R.nextT = now + P.everyMs;
     if(Math.random() >= P.spawnP) return;
     if(missionBusy()) return;                                              // a story under way: the extras wait (R3)
@@ -58658,14 +58666,14 @@ const MISSIONS = {
     start: () => ({ x: HOSP_HEART.x, y: HOSP_HEART.y, name: 'Marina General' }) },
   'cake-run': { name: 'The Cake Run', giver: "Hugh, Sandpiper Bakery's baker", window: 'evening', places: ['Sandpiper Bakery', 'Seabreeze Ballroom'],
     steps: ["Stop on the bakery's bay", 'The top tier to the Seabreeze Ballroom', 'Round the back: the sidewalk lift', 'Margot in the kitchen'],
-    reward: { item: 'galapass' },
+    reward: { item: 'galapass', trophy: 'cake-run' },
     busy: () => ['brief', 'carry', 'back'].includes(CAKE_RUN.stage),
     item: () => cakeCarrying() ? { id: 'cake', name: 'top tier', tip: 'spill', drop: cakeRunDrop } : null,
     next: () => ({ brief: 'Hear Hugh out', carry: 'The Seabreeze Ballroom, and Walter at the door', back: "The sidewalk lift round the ballroom's east side" })[CAKE_RUN.stage] || "Stop on Sandpiper Bakery's bay",
     start: scene => { const b = cakeBakery(scene); return b && { x: b.x, y: b.y, name: CAKE_SHOP }; } },
   'mall-password': { name: "Gus's Anniversary", giver: 'Gus, Maritime Mall security', window: 'evening', places: ['Maritime Mall', 'Seabreeze Florist', 'Sandpiper Bakery', 'Hollyhock Lane'],
     steps: ["Stop on the mall's front mats", 'The roses at Seabreeze Florist', 'The cake at Sandpiper Bakery (the roses go on its box)', 'Rosa on Hollyhock Lane', "Rosa's note back to Gus"],
-    reward: { door: 'Maritime Mall front doors' },
+    reward: { door: 'Maritime Mall front doors', trophy: 'anniversary' },
     busy: () => annivBusy(),
     item: () => { const it = ({ cake: { id: 'roses', name: 'roses' }, deliver: { id: 'parcel', name: "Gus's roses and cake" }, note: { id: 'note', name: "Rosa's note" } })[ANNIV.stage];
       return it ? Object.assign({ tip: 'crewReturns' }, it) : null; },
@@ -58680,14 +58688,14 @@ const MISSIONS = {
     start: () => { const P = mallGuardPost(); return P && { x: P.x + Math.cos(P.face)*260, y: P.y + Math.sin(P.face)*260, name: 'Maritime Mall' }; } },
   'arcade-card': { name: "High Tide's Door", giver: 'Marisol, High Tide Arcade', window: 'any', places: ['High Tide Arcade', 'Forno Marino'],
     steps: ['Into High Tide Arcade, upstairs in the mall', "Marisol's order at Forno Marino", 'Back up to Marisol'],
-    reward: { credits: 30 },
+    reward: { credits: 30, trophy: 'player-one' },
     busy: () => TIX.stage !== 'idle' && TIX.stage !== 'done',
     item: () => TIX.stage === 'deliver' || TIX.stage === 'thanks' ? { id: 'pizza', name: 'pizza', tip: 'crewReturns' } : null,
     next: () => ({ stop: 'Hear Marisol out', lunch: 'Forno Marino in the food court', pickup: 'Forno Marino in the food court', deliver: 'Back up to Marisol', thanks: 'Marisol' })[TIX.stage] || 'High Tide Arcade, upstairs in the mall',
     start: () => { const P = mallGuardPost(); return P && { x: P.x + Math.cos(P.face)*260, y: P.y + Math.sin(P.face)*260, name: 'Maritime Mall' }; } },
   'lighthouse-run': { name: 'The Lighthouse Run', giver: 'the harbour master, Pelican Harbor', window: 'shops', places: ['Marina Chandlery', 'Pelican Harbor', 'the breakwater light'],
     steps: ["The harbour master's order: the spare lamp, at the Marina Chandlery", "The pickup spot on the plaza: the Fleet's drone meets him", 'The drone down on Tipsey: hook on', 'Tipsey out to the pad on the breakwater', 'The lamp to Ines'],
-    reward: { cents: 5000, payId: 'lighthouse', item: 'brasskey', fleet: 'dronequad' },
+    reward: { cents: 5000, payId: 'lighthouse', item: 'brasskey', fleet: 'dronequad', trophy: 'lighthouse-run' },
     busy: () => LH.stage !== 'idle',
     item: () => LH.stage === 'drive' ? { id: 'lamp', name: 'lamp', tip: 'crewReturns' } : null,   // (in the drone it never tips)
     next: () => ({ clerk: 'Sylvie at the counter', fetch: 'Sylvie is fetching the lamp', hand: 'Sylvie has the lamp', drive: "The pickup spot on the plaza: the Fleet's drone meets him", out: 'The drone is coming in', grab: 'Set the drone down on Tipsey', fly: 'Out to the pad on the breakwater', keeper: 'Ines has it' })[LH.stage] || "The Marina Chandlery: the harbour master's order",
@@ -58740,7 +58748,7 @@ const MISSIONS = {
   /* REQUEST LINE (KTDE 98.1 THE TIDE): Ollie's song for Maya on the request show */
   'request-line': { name: 'Request Line', giver: 'Ollie, outside Tidewater & Co.', window: 'any', places: ['Tidewater & Co.', 'Low Tide Music', 'KTDE 98.1 The Tide', "Maya's house"],
     steps: ['Ollie, outside Tidewater & Co.', "Low Tide Music's clerk: the record", "KTDE: Tina buzzes you through", 'Roxy, in the studio', "Ollie's note to Maya before the song ends", "Maya's note back to Ollie"],
-    reward: { cents: 4000, payId: 'requestline', item: 'ktdesticker' },
+    reward: { cents: 4000, payId: 'requestline', item: 'ktdesticker', trophy: 'on-the-air' },
     busy: () => RL.stage !== 'idle',
     item: () => ['music', 'clerk'].includes(RL.stage) ? { id: 'note', name: "Ollie's note", tip: 'crewReturns' }
               : ['station', 'recep', 'studio', 'dj'].includes(RL.stage) ? { id: 'record', name: "the record and Ollie's note", tip: 'crewReturns' }
@@ -58753,7 +58761,7 @@ const MISSIONS = {
   /* SUNSET SALUTE (THE VETERANS MEMORIAL): Walt's friend's name back on the wall, at sundown */
   'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.'],
     steps: ["Walt, on his bench by the memorial's wall", "The 1952 roll from the Marina Office", "Cove Locksmith cuts Eddie's name in brass", "A wreath from Tidewater & Co.", "Back to Walt: the salute at sundown"],
-    reward: { item: 'coin' },   // (no shuttle: a later season's, SEASON_ONE_FLEET)
+    reward: { cents: 4000, payId: 'salute', item: 'coin', trophy: 'sunset-salute' },   // (the shuttle and sweeper wait for a later season: SEASON ONE)
     busy: () => SS.stage !== 'idle',
     item: () => ['lock', 'lockMeet', 'engrave'].includes(SS.stage) ? { id: 'roll', name: '1952 roll', tip: 'crewReturns' }
               : SS.stage === 'store' || SS.stage === 'storeMeet' ? { id: 'plate', name: 'roll and brass plate', tip: 'crewReturns' }
@@ -58775,7 +58783,7 @@ const MISSIONS = {
     start: () => ({ x: SURF_BAYS.ask.x, y: SURF_BAYS.ask.y, name: 'Sunset Shore Surf School' }) },
   'fourth-place': { name: 'Fourth Place', giver: 'the derby judges', window: 'any', places: ['the soapbox derby', 'The Flats Charging 4', 'Seabreeze Trophies'],
     steps: ["Overhear the judges under their tent", 'Your First Delivery trophy, off the garage wall', 'Seabreeze Trophies: Gerald, the engraver', 'Back to the judge'],
-    reward: { gives: 'first-run trophy' },
+    reward: { gives: 'first-run trophy', trophy: 'good-sport' },
     busy: () => fourthBusy() && FOURTH.stage !== 'ask' && FOURTH.stage !== 'idea' && FOURTH.stage !== 'need',
     item: () => FOURTH.taken && fourthBusy() ? { id: 'trophy', name: 'trophy', tip: 'crewReturns' } : null,
     next: () => ({ garage: 'The Flats Charging 4: the trophy off the wall', shop: 'Seabreeze Trophies', engrave: 'Gerald is at it', engraved: 'Back to the judge', deliver: 'Back to the judge' })[FOURTH.stage] || "The judges' tent at the derby",
@@ -58859,15 +58867,401 @@ function storyOrderHeld(id){
 /* what comes before it in the order (the board's "After ..."): the last listed, built story ahead of it */
 function storyOrderBefore(id){ const i = STORY_ORDER.indexOf(id); for(let k = i - 1; k >= 0; k--) if(MISSIONS[STORY_ORDER[k]]) return STORY_ORDER[k]; return null; }
 function storiesHidden(except){
-  if(except && storyOrderHeld(except)) return true;             // (not its turn: STORY_ORDER)
+  if(except && storyOrderHides(except)) return true;   // (SEASON ONE: only the next story shows)
   if(missionBusy(except)) return true;
   if(orderAboard()) return true;
   return !!dogFocus();
 }
 /* no dog can be taken on during a story (one dog at a time is LOST's own: it holds one) */
 function dogsLocked(){ return !!storyFocus(); }
+/* ==================== SEASON ONE: THE FLATS (docs/queue.md 4; the Season One doc; Sir, 2026-12-11) ====================
+   The stories play in ONE fixed order (SEASON_ONE.order, 21 in five chapters). Only the next one shows: its start bay and
+   beacon, its map pin and its board row, all in the Tipsy story violet (STORY_VIOLET, #8a4fe0, the 'story' beacon); every
+   later one stays hidden till it comes up (storiesHidden asks storyOrderHides). A story not yet in the game (the boat
+   stories, the finale, till they are built) is skipped by the order. Side content opens with its chapter (sideAfter: the
+   story that opens it) and stays free to play after.
+   The fleet's four and the out-of-Flats content held for its hood are SEASON_ONE_FLEET and seasonHeld (step 1). */
+const STORY_VIOLET = 0x8a4fe0, STORY_VIOLET_CSS = "#8a4fe0";
+const SEASON_ONE = {
+  order: STORY_ORDER,                                                                            // (one order: STORY_ORDER)
+  chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
+  sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
+               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey' }
+};
+/* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
+   finale) pushes its own functions here from its own section, so none of them edits the scene's tick or draw lists:
+     tick   (scene, ow)        every play frame, after the races' ticks
+     queue  (scene, worldVQ)   every frame's world queue, after the races' (as csQueue: { depth, fn(g, t) } items)
+   A side mission's map pin: give its TP_SIDE_MISSIONS entry a pin() returning { x, y } (the map, search and GPS read it) */
+const SEASON_HOOKS = { tick: [], queue: [], people: [], bays: [] };
+function seasonHooksTick(scene, ow){ for(const f of SEASON_HOOKS.tick){ try { f(scene, ow); } catch(e){ if(!seasonHooksTick.e){ seasonHooksTick.e = 1; console.error(e); } } } }
+function seasonHooksQueue(scene, vq){ for(const f of SEASON_HOOKS.queue) f(scene, vq); }
+/* the story up next: the first of the order that is in the game and not done (null: the season is played out) */
+function storyNext(){ return typeof MISSIONS === "undefined" ? null : storyNextId(); }
+/* the stories in the order the board lists them: the season's, then any other the registry has */
+function storyIdsInOrder(){
+  const out = SEASON_ONE.order.filter(id => MISSIONS[id]);
+  for(const id in MISSIONS) if(!out.includes(id)) out.push(id);
+  return out;
+}
+/* held back by the order: a story of the season not yet come up, or one of another hood's season whose hood is not his.
+   Never a done one (its after-life -- the arcade's door, the mall's -- is its own) nor one under way */
+function storyOrderHides(id){
+  if(typeof MISSIONS === "undefined" || !MISSIONS[id] || storyDone(id)) return false;
+  try { if(MISSIONS[id].busy()) return false; } catch(e){}
+  if(seasonHeld(id)) return true;                                       // (another hood's season: SEASON_HOOD_OF)
+  if(!SEASON_ONE.order.includes(id)) return false;
+  return id !== storyNext();
+}
+/* side content open now: its chapter come (the story that opens it done) and its hood his */
+function seasonSideOpen(key){
+  if(seasonHeld(key)) return false;                                      // (another hood's season: SEASON_HOOD_OF)
+  const a = SEASON_ONE.sideAfter[key];
+  return !a || storyDone(a);
+}
+/* the beacon over a story's start: the story violet (the one story it can be is the next) */
+function storyIcon(id, icon){ return storyOrderHides(id) ? icon : 'story'; }
+/* WHERE THE NEXT STORY IS (its map pin and the board's GPS): its own start, or -- before it can be offered -- where the
+   player must go first: the Hydrant Jump for Open House (it wants his Fire helmet), a lost dog for Adoption Day; the
+   derby's judges' tent for Fourth Place (overheard, no bay), the nearest Tweakers' van in the Flats for Tweaker Trouble */
+function storyNextPoint(scene){
+  const id = storyNext(), M = id && MISSIONS[id];
+  if(!M || !scene) return null;
+  let busy = false; try { busy = M.busy(); } catch(e){}
+  if(busy) return null;
+  if(id === 'open-house' && typeof ohHelmetOwned === "function" && !ohHelmetOwned()){
+    const p = typeof tpHydrantPin === "function" ? tpHydrantPin() : null;
+    return p && { id, x: p.x, y: p.y, name: 'Hydrant Jump', pre: true };
+  }
+  if(id === 'adoption-day' && typeof adUnlocked === "function" && !adUnlocked()){
+    const D = typeof LOST !== "undefined" && LOST.dog;
+    return D && LOST.st === 'lost' ? { id, x: D.x, y: D.y, name: 'A lost dog', pre: true } : null;
+  }
+  if(id === 'fourth-place'){
+    if(typeof DERBY_O === "undefined" || !DERBY_O) return null;
+    return { id, x: DERBY_O.x0 + 2106, y: DERBY_O.y0 + 736 + 3370, name: "The derby's judges' tent" };
+  }
+  if(id === 'tweaker-snatch'){
+    const ow = scene.ow, L = typeof twkLurks === "function" ? twkLurks(scene).filter(l => !l.d) : [];
+    if(!ow || !L.length) return null;
+    const v = L.slice().sort((a, b) => Math.hypot(a.door.x - ow.px, a.door.y - ow.py) - Math.hypot(b.door.x - ow.px, b.door.y - ow.py))[0];
+    return { id, x: v.door.x, y: v.door.y, name: "The Tweakers' van" };
+  }
+  let at = null; try { at = M.start ? M.start(scene) : null; } catch(e){}
+  return at && { id, x: at.x, y: at.y, name: at.name };
+}
+/* the chapter a place in the order is in (for the board's heading) */
+function storyChapterOf(id){
+  const i = SEASON_ONE.order.indexOf(id); if(i < 0) return null;
+  let c = null; for(const C of SEASON_ONE.chapters) if(i >= C[0]) c = C;
+  return c && { n: SEASON_ONE.chapters.indexOf(c) + 1, name: c[1] };
+}
+/* THE TIMED PLAYTHROUGH (Season One build order 10): every story timed from the moment it is under way to the moment it is done, on this
+   device (localStorage tpStoryTimes, the first finish of each kept). storyTimes() in the console lists them, and the season's total */
+const STORY_CLOCK = { cur: null, t0: 0 };
+function storyClockTick(){
+  const id = missionBusy();
+  if(id && STORY_CLOCK.cur !== id){ STORY_CLOCK.cur = id; STORY_CLOCK.t0 = Date.now(); }
+  if(STORY_CLOCK.cur && storyDone(STORY_CLOCK.cur)){
+    let T = {}; try { T = JSON.parse(localStorage.getItem('tpStoryTimes') || '{}'); } catch(e){}
+    if(!T[STORY_CLOCK.cur]) T[STORY_CLOCK.cur] = Date.now() - STORY_CLOCK.t0;
+    try { localStorage.setItem('tpStoryTimes', JSON.stringify(T)); } catch(e){}
+    STORY_CLOCK.cur = null;
+  } else if(!id && STORY_CLOCK.cur) STORY_CLOCK.cur = null;   // (walked away from it: the next start times it afresh)
+}
+function storyTimes(){
+  let T = {}; try { T = JSON.parse(localStorage.getItem('tpStoryTimes') || '{}'); } catch(e){}
+  const m = ms => Math.floor(ms/60000) + 'm ' + String(Math.round(ms/1000) % 60).padStart(2, '0') + 's';
+  const rows = SEASON_ONE.order.map(id => ({ story: (MISSIONS[id] || { name: id }).name, time: T[id] ? m(T[id]) : '-' }));
+  const tot = Object.values(T).reduce((a, b) => a + b, 0);
+  try { console.table(rows); } catch(e){}
+  return 'Timed ' + Object.keys(T).length + ' of ' + SEASON_ONE.order.length + ' stories: ' + m(tot);
+}
+SEASON_HOOKS.tick.push(storyClockTick);
+/* ==================== SPECIAL DELIVERY (Season One's finale, story 21; the Season One doc, Sir 2026-12-11) ====================
+   Silverline gave every shop in the Flats till midnight to sign. Opens after Night Watch, at night, once his side does
+   CREW.shareGoal of the Flats' deliveries (crewShareOk, Street Crew step 3; till then the order alone). Every favour of the season comes back, a beat each:
+     ask       Ray Dominguez out of the Vista Ridge post to him on its forecourt (NW_PLAN.start); KTDE first: Roxy tells the town
+               what Silverline is (Request Line); Ray's cameras caught their vans at the shops that said no (Night Watch)
+     tail      the Fleet's drone over Silverline's depot, where it tracked the van (Lighthouse Run): the old unit behind a Flats
+               shop (sdDepot), their van at the kerb, their robots at the door
+     gate      Luna's fob opens the gate (Luna's Uniform); office: Gus's lost-property keys the office -- the Caldwells' ledger and
+               the shops' missing stock (Gus's Anniversary)
+     cornered  Silverline's robots roll out round him; the robotaxi and the garbage truck block the street (The Getaway), Gideon and the
+               patrol robot cover the back (Minding the Shop, Night Watch) -- lent for the night, not his
+     deliver   the ledger to Ray and Captain Brennan at the Fire Station before midnight (the pill, SD_RUN.clockMs)
+     party     the block party on Tidewater Green: number 4 hands him The Flats' Own (Gerald engraved it); Hollis Vance has a job on
+               the hill (Letters on the Hill, Boardwalk's season); the first porch theft is reported in Boardwalk.
+   Seed: tpProfile.missionsCompleted.add('night-watch') */
+const SD_RUN = { clockMs: 240000, depotNear: { x: 17400, y: 9800 }, seeds: { party: 0x5d70 } };
+const SD = { stage: 'idle', ray: null, capt: null, kid: null, hollis: null, snooze: null, dlT0: 0, said: 0, bots: null, block: null, party: null, conf: null };
+function sdDone(){ return storyDone('special-delivery'); }
+function sdBusy(){ return SD.stage !== 'idle'; }
+function sdNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "special", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
+function sdNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "special"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
+/* Silverline's depot: the unit behind the Flats shop nearest SD_RUN.depotNear, on its pavement */
+function sdDepot(){
+  if(SD._dep) return SD._dep;
+  const s = scn(), grid = s && s.route && s.route.grid; if(!grid || !grid.blockByIJ) return null;
+  const N = SD_RUN.depotNear;
+  const D = shopDoorsOf(grid).filter(d => hoodAtWorld(d.x, d.y) === HOODS[0]).sort((a, b) => Math.hypot(a.x - N.x, a.y - N.y) - Math.hypot(b.x - N.x, b.y - N.y))[0];
+  if(!D) return null;
+  const e = D.e, P = (al, lat) => edgePt(e, al, lat), fdir = ((Math.round(Math.atan2(e.dv.y, e.dv.x)/(Math.PI/2)) % 4) + 4) % 4;
+  return (SD._dep = { shop: D.key, e, fdir, door: P(D.along, 24), gate: hospBay(P(D.along - 60, SIDEWALK_W*0.55).x, P(D.along - 60, SIDEWALK_W*0.55).y),
+    office: hospBay(P(D.along + 150, SIDEWALK_W*0.55).x, P(D.along + 150, SIDEWALK_W*0.55).y), van: P(D.along - 380, KERB_CAR_OUT), along: D.along,
+    taxi: P(D.along + 480, KERB_CAR_OUT + 110), truck: P(D.along - 560, KERB_CAR_OUT + 110), back: P(D.along + 60, 40) });
+}
+function sdBayNow(scene){
+  const ow = scene.ow;
+  if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
+  const ic = (B, icon) => B && Object.assign({}, B, { icon });
+  const st = SD.stage, dep = sdDepot();
+  if(st === 'idle'){
+    if(sdDone() || storiesHidden('special-delivery') || fleetCur() || MISSIONS['special-delivery'].lock()) return null;
+    return missionWindowOpen('special-delivery') ? ic(NW_PLAN.start, storyIcon('special-delivery', 'flag')) : Object.assign(ic(NW_PLAN.start, 'flag'), { noBeacon: true });
+  }
+  if(st === 'tail') return dep && ic(dep.gate, 'flag');
+  if(st === 'office') return dep && ic(dep.office, 'flag');
+  if(st === 'deliver') return ic(OH_PLAN.start, 'flag');
+  if(st === 'party') return ic(kwKidBay(), 'flag');
+  return null;
+}
+function sdRayLook(){ return nwGuardLook(); }
+function sdPersonAt(M, now){ if(!M) return null; const p = hospWalkAt(M, now); return p ? Object.assign(p, { has: M.has || null }) : null; }
+function sdAccept(){
+  const scene = scn(); if(SD.stage !== 'ask' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  if(SD.ray) SD.ray.leave = scene.time.now;
+  SD.stage = 'tail'; NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0;
+  const d = sdDepot(); if(d) sdNav(scene, d.gate, "Silverline's depot");
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  tpToast("The drone followed their van to Silverline's depot, behind " + (d ? d.shop : 'a shop') + ".");
+}
+function sdDecline(){ const scene = scn(); if(SD.stage !== 'ask' || !scene) return; hospSayCard(null); cineBars(false); if(SD.ray) SD.ray.leave = scene.time.now; SD.stage = 'idle'; SD.snooze = NW_PLAN.start; }
+function sdGate(){ const scene = scn(); if(SD.stage !== 'gate' || !scene) return; hospSayCard(null); cineBars(false); SD.stage = 'office'; SD.gateOpen = true; const d = sdDepot(); if(d) sdNav(scene, d.office, "Silverline's office"); if(typeof sfxThump === "function") sfxThump(0.2); }
+function sdLedger(){
+  const scene = scn(); if(SD.stage !== 'officeIn' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  const now = scene.time.now, d = sdDepot(), ow = scene.ow;
+  SD.stage = 'cornered'; SD.cT0 = now; SD.carry = true;
+  /* their robots out of the door, round him */
+  SD.bots = [0, 1, 2].map(i => { const a = -0.9 + i*0.9, to = { x: ow.px + Math.cos(a + Math.PI*0.75)*170, y: ow.py + Math.sin(a + Math.PI*0.75)*170 };
+    return { from: { x: d.door.x + (i - 1)*40, y: d.door.y + (i - 1)*40 }, to, t0: now + i*500, ms: 2600 }; });
+  SD.block = { t0: now + 2600 };
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  tpToast("The Caldwells' ledger, and the shops' missing stock. Silverline's robots!");
+}
+function sdGo(){
+  const scene = scn(); if(SD.stage !== 'cornered' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  SD.stage = 'deliver'; SD.dlT0 = scene.time.now;
+  sdNav(scene, OH_PLAN.start, 'The Flats Fire Station');
+  tpToast("The ledger to Ray and Captain Brennan at the Fire Station, before midnight.");
+}
+function sdHanded(){
+  const scene = scn(); if(SD.stage !== 'handIn' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  const now = scene.time.now;
+  if(SD.capt) SD.capt.leave = now; if(SD.ray) SD.ray.leave = now;
+  SD.stage = 'party'; SD.carry = false; SD.dlT0 = 0; SD.bots = null; SD.block = null; SD.gateOpen = false;
+  sdNav(scene, kwKidBay(), 'Tidewater Green');
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
+  tpToast("Silverline pulls out of the Flats. There's a block party on Tidewater Green.");
+}
+function sdTrophy(){
+  const scene = scn(); if(SD.stage !== 'kidMeet' || !scene) return;
+  hospSayCard(null);
+  const now = scene.time.now, ow = scene.ow;
+  if(SD.kid) SD.kid.has = null;
+  SD.conf = { t0: now, x: ow.px, y: ow.py };
+  SD.stage = 'hollisMeet';
+  const H = SD.party && SD.party.hollis;
+  SD.hollis = Object.assign(meetWalk(ow, H || { x: ow.px + 260, y: ow.py + 200 }, now + 900, 1, scene), { th0: Math.PI });
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+}
+function sdFinish(){
+  const scene = scn(); if(SD.stage !== 'hollisMeet' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  const now = scene.time.now;
+  if(SD.kid) SD.kid.leave = now; if(SD.hollis) SD.hollis.leave = now;
+  SD.stage = 'idle'; SD.after = true; NIGHT_HOLD.t = now;
+  sdNavClear(scene);
+  missionComplete('special-delivery');
+  collectCard([], "Special Delivery: done! The Flats' Own is on your garage wall. Season One complete.");
+  setTimeout(() => tpToast("KTDE 98.1: a parcel's gone missing off a porch in Boardwalk. The first of the night."), 4200);
+}
+/* the midnight pill (#lhTimer), while the ledger is on its way */
+function sdClockTick(now){
+  const tm = document.getElementById("lhTimer"); if(!tm) return;
+  if(SD.stage === 'deliver' && SD.dlT0){
+    const left = Math.max(0, SD_RUN.clockMs - (now - SD.dlT0)), s = Math.ceil(left/1000), txt = "Midnight in " + Math.floor(s/60) + ":" + String(s % 60).padStart(2, "0");
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm._sd = true;
+    if(left <= 0 && !SD.lateSaid){ SD.lateSaid = true; tpToast("Ray, on the radio: \"Clock's on midnight. Keep coming, we'll hold the door.\""); }
+  } else if(tm._sd){ tm._sd = false; tm.classList.add("hidden"); }
+}
+function sdTick(scene, ow){
+  const now = scene.time.now;
+  sdClockTick(now);
+  if(SD.after && SD.stage === 'idle' && !(scene.visWorldPt && SD.party && scene.visWorldPt(SD.party.c.x, SD.party.c.y, 1200, 1200))){ SD.after = false; SD.party = null; SD.kid = null; SD.hollis = null; }
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(SD.snooze && !owMatContains(scene, SD.snooze.mat)) SD.snooze = null;
+  const armed = B => !!B && !SD.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
+  const meet = (M, card) => { if(!M) return; if(now < M.t0){ ow.vel = 0; return; } meetTick(scene, ow, M); if(!M.card && now - M.t0 > M.walkMs){ M.card = true; card(); } };
+  const d = sdDepot();
+  switch(SD.stage){
+    case 'idle': {
+      if(sdDone() || missionBusy('special-delivery') || storiesHidden('special-delivery') || MISSIONS['special-delivery'].lock() || !armed(NW_PLAN.start)) return;
+      if(!missionWindowOpen('special-delivery')){ missionWindowSay('special-delivery', scene); return; }
+      SD.stage = 'ask'; ow.vel = 0; cineBars(true); SD.cCard = SD.bSaid = SD.lateSaid = false;
+      const side = meetSide(ow, NW_PLAN.door, scene);
+      SD.ray = Object.assign(meetWalk(ow, { x: NW_PLAN.door.x, y: NW_PLAN.door.y + 40 }, now + 2200, side, scene), {});
+      tpToast("KTDE 98.1, Roxy: \"Silverline isn't a courier. It's the Caldwells. Don't sign.\"");
+      if(typeof sfxThump === "function") sfxThump(0.2);
+      return;
+    }
+    case 'ask':
+      ow.vel = 0;
+      meet(SD.ray, () => hospSayCard({ who: "Ray Dominguez", btn: "Show me.", ok: sdAccept, no: { btn: "Not now", ok: sdDecline }, at: n => sdPersonAt(SD.ray, n),
+        say: "Silverline gave every shop till midnight. My cameras caught their vans at the ones that said no. The drone's on one now." }));
+      return;
+    case 'tail':
+      if(d && armed(d.gate)){ SD.stage = 'gate'; ow.vel = 0; cineBars(true);
+        hospSayCard({ who: "Silverline's gate", btn: "In.", ok: sdGate, at: () => ({ x: d.gate.x, y: d.gate.y, z: 0, h: 120 }), say: "Luna's fob. The gate slides open." }); }
+      return;
+    case 'gate': ow.vel = 0; return;
+    case 'office':
+      if(d && armed(d.office)){ SD.stage = 'officeIn'; ow.vel = 0; cineBars(true);
+        hospSayCard({ who: "Silverline's office", btn: "Take the ledger.", ok: sdLedger, at: () => ({ x: d.door.x, y: d.door.y, z: 0, h: 140 }),
+          say: "Gus's lost-property keys. The third one fits. Their \"insurance\" ledger, and every shop's missing stock." }); }
+      return;
+    case 'officeIn': ow.vel = 0; return;
+    case 'cornered': {
+      ow.vel = 0;
+      if(now - SD.cT0 > 6500 && !SD.cCard){ SD.cCard = true;
+        hospSayCard({ who: "Gideon", btn: "Midnight. Go!", ok: sdGo, at: () => SD.block && SD.block.gid ? { x: SD.block.gid.x, y: SD.block.gid.y, z: 0, h: 150 } : null,
+          say: "We've got the street. Ray's at the fire station with the captain. Go!" }); }
+      if(now - SD.cT0 > 3200 && !SD.bSaid){ SD.bSaid = true; tpToast("The robotaxi and the garbage truck block the street. Gideon and the patrol robot have your back."); }
+      return;
+    }
+    case 'deliver':
+      if(armed(OH_PLAN.start)){
+        SD.stage = 'handIn'; ow.vel = 0; cineBars(true);
+        SD.capt = Object.assign(meetWalk(ow, { x: OH_PLAN.door.x + 60, y: OH_PLAN.door.y }, now, -1, scene), { has: null });
+        const R = meetWalk(ow, { x: OH_PLAN.door.x + 60, y: OH_PLAN.door.y + 50 }, now + 300, 1, scene); SD.ray = R;
+      }
+      return;
+    case 'handIn':
+      ow.vel = 0;
+      meet(SD.capt, () => hospSayCard({ who: "Captain Brennan", btn: "Special delivery.", ok: sdHanded, at: n => sdPersonAt(SD.capt, n),
+        say: "The Caldwells' own ledger. That's all we needed. Ray, call it in." }));
+      return;
+    case 'party': {
+      const B = kwKidBay();
+      if(!SD.party && B) sdPartyUp(B);
+      if(armed(B)){
+        SD.stage = 'kidMeet'; ow.vel = 0; cineBars(true);
+        SD.kid = Object.assign(meetWalk(ow, SD.party.kid, now, -1, scene), { has: 'trophy' });
+      }
+      return;
+    }
+    case 'kidMeet':
+      ow.vel = 0;
+      meet(SD.kid, () => hospSayCard({ who: "Number 4", btn: "Thank you.", ok: sdTrophy, at: n => sdPersonAt(SD.kid, n),
+        say: "Every shop signed back with you. Gerald engraved this one: The Flats' Own." }));
+      return;
+    case 'hollisMeet':
+      ow.vel = 0;
+      meet(SD.hollis, () => hospSayCard({ who: "Hollis Vance", btn: "I'll be there.", ok: sdFinish, at: n => sdPersonAt(SD.hollis, n),
+        say: "Nice work. When you've a minute, I've a job up on the hill. Letters need hanging." }));
+      return;
+  }
+}
+/* the party on the green: folk in a loose ring round the bay, facing it */
+function sdPartyUp(B){
+  const c = { x: B.x, y: B.y - 40 }, folk = [];
+  for(let i = 0; i < 9; i++){ const a = -0.35 + i*0.42 + Math.PI*0.55, r = 300 + (i % 3)*60, x = c.x + Math.cos(a)*r, y = c.y + Math.sin(a)*r;
+    folk.push({ x, y, th: Math.atan2(c.y - y, c.x - x), seed: SD_RUN.seeds.party + i*97, ph: i*0.7 }); }
+  SD.party = { c, folk, kid: { x: c.x - 260, y: c.y - 320 }, hollis: { x: c.x + 330, y: c.y - 280 } };
+}
+/* THE PEOPLE AND MACHINES, drawn (the people queue): Ray, the captain, number 4, Hollis, the party; Silverline's van, robots and the
+   Fleet's drone at the depot; the blockers and the back cover */
+function sdQueue(scene, t, queuePerson, keyQueue, layerFor){
+  if(scene._inside) return;
+  const now = scene.time.now;
+  const person = (p, L, z) => {
+    if(!p || !scene.visProp("people", p.x, p.y)) return;
+    const x = p.x, y = p.y, th = p.th, mv = !!p.moving, has = p.has;
+    keyQueue(x, y, (g, tt) => { const gg = layerFor(x, y), thW = th - Math.PI/2, lift = has ? 0.3 : 0;
+      const gift = has ? () => scene.drawHandGift(gg, scene.handWorldPos(x, y, thW, L.build, lift), has) : null;
+      scene.drawPersonHull(gg, x, y, z || 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, lift, gift, L.uniform, false, { dress: L.dress }); });
+  };
+  if(SD.ray){ const p = sdPersonAt(SD.ray, now); if(p) person(p, sdRayLook(), SD.stage === 'ask' && typeof spZ === "function" ? spZ(p.x, p.y) : 0); else SD.ray = null; }
+  if(SD.capt){ const p = sdPersonAt(SD.capt, now); if(p) person(p, fyLook('capt')); else SD.capt = null; }
+  if(SD.party){
+    if(SD.kid){ const p = sdPersonAt(SD.kid, now); if(p) person(p, partyLook(KW_RUN.look, 'kid')); }
+    else person({ x: SD.party.kid.x, y: SD.party.kid.y, th: Math.PI*0.25 }, partyLook(KW_RUN.look, 'kid'));
+    if(SD.hollis){ const p = sdPersonAt(SD.hollis, now); if(p) person(p, cplKerbLook('boss')); }
+    else person({ x: SD.party.hollis.x, y: SD.party.hollis.y, th: Math.PI*0.75 }, cplKerbLook('boss'));
+    for(const f of SD.party.folk){ if(!f.L) f.L = streetLook(f.seed);
+      const sway = Math.sin(now*0.004 + f.ph)*0.25; person({ x: f.x, y: f.y, th: f.th + sway*0.3, moving: false }, f.L); }
+  }
+  /* confetti over him as the trophy changes hands */
+  if(SD.conf && now - SD.conf.t0 < 4000 && scene.visProp("people", SD.conf.x, SD.conf.y)){
+    const C = SD.conf, u = (now - C.t0)/4000;
+    queuePerson(C.x + 200, C.y + 200, (g) => { const K = scene.K;
+      for(let i = 0; i < 60; i++){ const a = i*2.39, r = 40 + (i*37 % 220), z = 260*(1 - u) + 60*Math.sin(i + now*0.01) + (i % 5)*20;
+        const p = scene.W(C.x + Math.cos(a)*r, C.y + Math.sin(a)*r, Math.max(0, z)), w = 5*K;
+        g.fillStyle([0xe8742a, 0x8a4fe0, 0xc2452e, 0xffd34a, 0x3fa7d6][i % 5], 1 - u*0.6); g.fillRect(p.x - w/2, p.y - w/4, w, w/2); } });
+  }
+  /* the depot: Silverline's van at the kerb, their robots at the door, the Fleet's drone overhead */
+  const d = SD.stage !== 'idle' && SD.stage !== 'ask' && SD.stage !== 'party' && SD.stage !== 'kidMeet' && SD.stage !== 'hollisMeet' ? sdDepot() : null;
+  if(!d) return;
+  if(scene.visProp("car", d.van.x, d.van.y))
+    queuePerson(d.van.x, d.van.y, (g) => scene.bcDraw(g, "sd|van", d.van.x, d.van.y, gg => scene.drawProp(gg, "van", d.van.x, d.van.y, 0, d.fdir, 0, 0, 0x51e7, null)));
+  const fwdOf = th => ({ x: Math.cos(th), y: Math.sin(th) });
+  const bot = (x, y, th, moving, wp) => { if(!scene.visProp("cone", x, y, 0)) return; const fwd = fwdOf(th);
+    queuePerson(x, y, (g, tt) => scene.drawNpcRobotBody(g, tt || now, { loadout: SK_SILVERLINE, x, y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: wp, moving })); };
+  if(SD.bots){ for(const B of SD.bots){ const u = Math.max(0, Math.min(1, (now - B.t0)/B.ms)), e = u*u*(3 - 2*u), x = B.from.x + (B.to.x - B.from.x)*e, y = B.from.y + (B.to.y - B.from.y)*e;
+      const th = u < 1 ? Math.atan2(B.to.y - B.from.y, B.to.x - B.from.x) : Math.atan2(scene.ow.py - y, scene.ow.px - x); bot(x, y, th, u > 0 && u < 1, e*20); } }
+  else { const th = Math.atan2(d.e.rv.y, d.e.rv.x); for(let i = 0; i < 2; i++){ const p = edgePt(d.e, d.along - 40 + i*80, 70); bot(p.x, p.y, th, false, 0); } }
+  /* the drone, hovering and turning slowly over the depot (live: its rotors) */
+  if(SD.stage === 'tail' || SD.stage === 'gate' || SD.stage === 'office' || SD.stage === 'officeIn'){
+    const hx = d.door.x + 120*Math.cos(now*0.0006), hy = d.door.y + 220 + 120*Math.sin(now*0.0006);
+    if(scene.visProp("cone", hx, hy, 300)) queuePerson(hx, hy, (g, tt) => scene.drawProp(g, "dronequad", hx, hy, tt || now, (now*0.0004) % 4, 300 + 12*Math.sin(now*0.003), 0, 7, { hover: 0 }));
+  }
+  /* cornered: the blockers roll in and stop across the street; Gideon and the patrol robot behind him */
+  if(SD.block){
+    const B = SD.block, u = Math.max(0, Math.min(1, (now - B.t0)/2600)), e = u*u*(3 - 2*u), dv = d.e.dv;
+    const roll = (P, sgn) => ({ x: P.x + dv.x*sgn*900*(1 - e), y: P.y + dv.y*sgn*900*(1 - e) });
+    const tx = roll(d.taxi, 1), tr = roll(d.truck, -1), fr = (d.fdir + 1) % 4;
+    if(scene.visProp("car", tx.x, tx.y)) queuePerson(tx.x, tx.y, (g, tt) => u < 1 ? scene.drawProp(g, "robotaxi", tx.x, tx.y, tt || now, (d.fdir + 2) % 4, 0, e*30, 7, null)
+      : scene.bcDraw(g, "sd|taxi", tx.x, tx.y, gg => scene.drawProp(gg, "robotaxi", tx.x, tx.y, 0, fr, 0, 0, 7, null)));
+    if(scene.visProp("car", tr.x, tr.y)) queuePerson(tr.x, tr.y, (g, tt) => u < 1 ? scene.drawProp(g, "garbagetruck", tr.x, tr.y, tt || now, d.fdir, 0, e*30, 7, null)
+      : scene.bcDraw(g, "sd|truck", tr.x, tr.y, gg => scene.drawProp(gg, "garbagetruck", tr.x, tr.y, 0, fr, 0, 0, 7, null)));
+    const ow = scene.ow, bk = d.e.rv;
+    const gid = B.gid || (u >= 1 ? (B.gid = { x: ow.px - bk.x*150 + dv.x*90, y: ow.py - bk.y*150 + dv.y*90 }) : null);
+    if(gid && scene.visProp("people", gid.x, gid.y)){ const th = Math.atan2(bk.y, bk.x);
+      queuePerson(gid.x, gid.y, (g, tt) => scene.drawProp(layerFor(gid.x, gid.y), "humanoid", gid.x, gid.y, tt || now, th/(Math.PI/2), 0, 0, 7, { walk: 0, gait: 0, roll: 0, reach: 0, look: gideonParts() }));
+      const pb = { x: gid.x - dv.x*180, y: gid.y - dv.y*180 };
+      queuePerson(pb.x, pb.y, (g, tt) => scene.drawProp(layerFor(pb.x, pb.y), "patrolbot", pb.x, pb.y, tt || now, th/(Math.PI/2), 0, 0, 7, { skin: "security" })); }
+  }
+}
+MISSIONS['special-delivery'] = { name: 'Special Delivery', giver: 'Ray Dominguez, Vista Ridge Security Post', window: 'night', needs: 'night-watch',
+  places: ['Vista Ridge Security Post', "Silverline's depot", 'The Flats Fire Station', 'Tidewater Green'],
+  steps: ["Ray, on the security post's forecourt", "Silverline's depot: the gate", "The office: the ledger", "The ledger to the Fire Station before midnight", "The block party on Tidewater Green"],
+  reward: { trophy: 'flats-own' },
+  lock: () => typeof crewShareOk !== "function" || crewShareOk() ? null : "When your side does " + Math.round(CREW.shareGoal*100) + "% of the Flats' deliveries (" + Math.round(crewShare()*100) + "% now)",   // (the share meter is Street Crew step 3: so-crew3; till it is in, the order alone opens it)
+  busy: () => sdBusy(),
+  item: () => SD.carry ? { id: 'ledger', name: "the Caldwells' ledger", tip: 'crewReturns' } : null,
+  next: () => ({ ask: 'Hear Ray out', tail: "Silverline's depot, where the drone is", gate: "Silverline's gate", office: "The office door", officeIn: "The office",
+                 cornered: 'Cornered', deliver: 'The Fire Station, before midnight', handIn: 'Captain Brennan', party: 'The block party on Tidewater Green',
+                 kidMeet: 'Number 4', hollisMeet: 'Hollis Vance' })[SD.stage] || "Ray, at the Vista Ridge Security Post (at night)",
+  start: () => ({ x: NW_PLAN.start.x, y: NW_PLAN.start.y, name: 'Vista Ridge Security Post' }) };
+SEASON_HOOKS.tick.push(sdTick);
+SEASON_HOOKS.people.push(sdQueue);
+SEASON_HOOKS.bays.push(sdBayNow);
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
-const FOCUS_NAV_IDS = new Set(['heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
+const FOCUS_NAV_IDS = new Set(['special', 'heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
 function deliveryRefused(){
   const F = storyFocus();
@@ -63910,8 +64304,12 @@ function cityFurnitureForEdge(grid, blk, fi){
     }
   }
 
-  return out;
+  /* THE OLD STREET ROBOTS, HELD (Sir, 2026-12-11: "lets get rid of them we can use them as a third company for competition againts tipsy in a
+     diffent season"): still rolled here (so every other piece keeps its place and key), but not put on the street while STREET_ROBOTS.on is
+     off -- the Street Crew (CREW) are the Flats' red-striped robots now */
+  return (STREET_ROBOTS && STREET_ROBOTS.on) ? out : out.filter(o => o.type !== "robot");
 }
+var STREET_ROBOTS = { on: false };   // (var: hoisted, safe for any early caller)
 
 /* ---- the chunk cache and the near-camera query ----
    Keyed on the block's grid position and edge index, held on the grid
@@ -191273,14 +191671,370 @@ function lhNavAir(scene, to, name){
 }
 function lhNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "lighthouse"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the bay (and beacon) the run shows now, or null (R7: a beacon over where it sends him) */
+/* ==================== SEASON ONE: BALLOON POP (its own section: its code goes here) ==================== */
+/* BALLOON POP (side mission 'balloon-pop'; docs/challenges-plan.md, 1 and C0): the first fleet challenge. Opens with The Lighthouse Run
+   (SEASON_ONE.sideAfter); hidden while anything else holds him (storiesHidden, R17).
+     rug      on the harbour plaza at the basin's head (BLP_PLAN.rug), a balloon beacon over it; the Fleet's crew hand (Marco)
+              stands by the delivery drone parked beside it. Stop on the rug: he walks up, face to face, and offers the run
+     loan     as The Lighthouse Run lends it (FLEET_LOAN 'dronequad', never saved as his pick): Tipsey stays parked on the rug
+              (cached) and the player is the drone, lifting off the plaza by itself through the count
+     live     60 s: 40 balloons go up off the Fleet's skiff in the fairway (BLP_PLAN.boat) and drift down the basin on the wind,
+              then up and away. Fly through one to pop it: 1 a colour, 5 a gold one, -3 a black one. A pop within 1.5 s of the
+              last raises the chain (x2 .. x5), and the note climbs with it. Confetti, a word over the pop, the pill's score
+     end      time: the loan ends (a cut back to Tipsey on the rug), Marco has his word, then the card with the medal.
+              Any medal (bronze and up) clears it: tpCompleteMission('balloon-pop', 1) -- the record, and on Devvit the server's
+              (TS_MISSIONS); the best score is kept in localStorage (tpBpBest)
+   Flat today (fleet P0: the drone flies at its cruise height and the balloons float in a band about it): a pop is a pass
+   within reach across the water, whatever the height. Balloons, confetti and the host draw live (they move), culled; the
+   rug, the skiff and the parked pieces go through the building cache. Nothing of a run is saved. */
+SHOP_ICONS.balloon = { col: 0xe8433a, s: [["r",0x9aa1a8,-0.6,5.5,1.2,7.5],["r",0x9aa1a8,5.4,3.5,1.2,9],["c",0xf2c230,6,-2,6],["c",0xe8433a,-1,-4,8.5],["c",0xff9a8e,-4,-8,2.4],["p",0xa82a22,[-2.5,4,0.5,4,-1,6.5]]] };
+const BLP_PLAN = {
+  rug: hospBay(-5560, -12450),                        // the start: the plaza's open paving at the basin's head, west of the anchor
+  host: { x: -5440, y: -12610 },                      // Marco, the Fleet's crew hand, by the rug, looking out over the basin
+  pad: { x: -5880, y: -12470, yaw: Math.PI*0.75 },    // the drone on the plaza beside him, its nose to the basin
+  boat: { x: -6700, y: -10950, yaw: Math.PI/2, deck: 40 },   // the Fleet's skiff (orange trim) in the fairway, bow down the basin: the balloons go up off it
+  wind: Math.atan2(1, -0.22),                         // the breeze down the basin (+y), a touch west
+  dur: 60, n: 40, gold: 6, black: 5, chainMs: 1500, reach: 130, multMax: 5,
+  medals: [['gold', 90, '#e8b923'], ['silver', 50, '#c3cad1'], ['bronze', 20, '#c47a3c']],
+  look: 0xb1a7, name: "Marco · Tipsey Fleet crew"
+};
+/* the balloons' colours: body, its shade, and its pop's note (Hz) -- a note a colour, climbing through a chain */
+const BLP_COLS = [[0xe5463c, 0xa82e26, 523], [0x3a7fe0, 0x24589e, 587], [0x4fb35a, 0x347c3c, 659], [0xf07ab0, 0xb04c7e, 698],
+                  [0x9a5fd8, 0x6a3c9e, 784], [0xf08a2c, 0xb0601a, 880]];
+const BLP_GOLD = [0xf5c542, 0xb88a16, 1047], BLP_BLACK = [0x2c2c33, 0x121216, 196];
+const BLP = { stage: 'idle', M: null, snooze: false, park: null, zoom0: null, balloons: null, fx: [], score: 0, popped: 0, golds: 0, blacks: 0,
+              chain: 0, bestChain: 0, lastPop: -1e9, countT0: 0, t0: 0, lastNow: 0, endT: 0, said: false, medal: null };
+function blpOpen(){ return typeof seasonSideOpen === "function" && seasonSideOpen('balloon-pop'); }
+function blpRunning(){ return BLP.stage === 'count' || BLP.stage === 'live' || BLP.stage === 'end'; }
+function blpBest(){ try { return +localStorage.getItem("tpBpBest") || 0; } catch(e){ return 0; } }
+function blpMedalOf(score){ for(const m of BLP_PLAN.medals) if(score >= m[1]) return m; return null; }
+/* offered now: free play, nothing else holding him, Tipsey himself (no fleet vehicle, no loan), no other challenge up */
+function blpOffered(scene){
+  return !!scene && scene.mode === "freeroam" && scene.state === "play" && blpOpen() && !storiesHidden() && !fleetCur() && !FLEET_LOAN
+      && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown());
+}
+function blpLook(){
+  if(!blpLook.c){ const b = streetLook(BLP_PLAN.look, { adult: true, aid: 'none', type: 'man', sex: 'm' }), U = TIPSY_CREW_UNIFORM;
+    blpLook.c = Object.assign({}, b, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }); }
+  return blpLook.c;
+}
+/* Marco: walking up to him and back (BLP.M), or at his place looking out over the basin */
+function blpHostAt(now){
+  if(BLP.M){ const p = hospWalkAt(BLP.M, now); if(p) return p; BLP.M = null; }
+  const H = BLP_PLAN.host, B = BLP_PLAN.boat;
+  return { x: H.x, y: H.y, th: lhGlance(Math.atan2(B.y - H.y, B.x - H.x), now, 6), moving: false };
+}
+function blpHostSayAt(){ const s = scn(), p = s && blpHostAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+function blpHostBack(scene){ if(BLP.M && BLP.M.leave == null) BLP.M.leave = scene.time.now; }
+CITY_PEOPLE.add({ name: 'Balloon Pop', where: "Pelican Harbor: the harbour plaza at the basin's head, by the Fleet's drone", solid: false,
+  each(scene, t, fn){ if(!blpOpen()) return; const p = blpHostAt(scene.time.now);
+    fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'fleet crew hand', look: blpLook() })); } });
+/* the run's balloons: n of them over the first 52 s, in little puffs, gold and black ones among them (never the first few) */
+function blpBuild(){
+  const P = BLP_PLAN, rr = mulberry32((Date.now() ^ 0x0ba11) >>> 0), out = [], kinds = new Array(P.n).fill('n');
+  const free = () => { for(;;){ const i = 3 + Math.floor(rr()*(P.n - 3)); if(kinds[i] === 'n') return i; } };
+  for(let k = 0; k < P.gold; k++) kinds[free()] = 'gold';
+  for(let k = 0; k < P.black; k++) kinds[free()] = 'black';
+  for(let i = 0; i < P.n; i++){
+    const kind = kinds[i], C = kind === 'gold' ? BLP_GOLD : kind === 'black' ? BLP_BLACK : BLP_COLS[Math.floor(rr()*BLP_COLS.length)];
+    const puff = Math.floor(i/2), at = 0.3 + puff*(52/(P.n/2)) + (i % 2)*0.35 + rr()*0.4;
+    out.push({ i, kind, col: C[0], dk: C[1], hz: C[2], at, on: false, t0: 0, popped: false, gone: false,
+               ox: (rr() - 0.5)*120, oy: (rr() - 0.5)*120, dir: P.wind + (rr() - 0.5)*1.1, v: 45 + rr()*40, sw: 25 + rr()*40, ph: rr()*6.3,
+               zb: 250 + rr()*130, life: 7.5 + rr()*3, x: 0, y: 0, z: 0, ok: false });
+  }
+  return out;
+}
+/* where a balloon is, tau seconds after it left the deck: up off the skiff, then drifting on the breeze with a sway and a bob,
+   then up and away (ok: in reach, to be popped) */
+function blpBalloonAt(b, tau){
+  const B = BLP_PLAN.boat, u = Math.min(1, tau/1.6), e = 1 - (1 - u)*(1 - u);
+  const d = b.v*Math.max(0, tau - 0.6), px = -Math.sin(b.dir), py = Math.cos(b.dir), s = b.sw*Math.sin(tau*1.3 + b.ph)*Math.min(1, tau/2);
+  b.x = B.x + b.ox + Math.cos(b.dir)*d + px*s; b.y = B.y + b.oy + Math.sin(b.dir)*d + py*s;
+  const away = Math.max(0, tau - b.life);
+  b.z = 40 + (b.zb - 40)*e + 6*tau + 8*Math.sin(tau*2 + b.ph) + 170*away + 110*away*away;
+  b.ok = !b.popped && tau > 0.9 && away < 0.8;
+  if(away > 4) b.gone = true;
+}
+/* ---- the juice: words over the pop, confetti, the note ---- */
+function blpPopSfx(hz, kind){
+  const c = SFX.ctx;
+  if(!c || c.state !== 'running') return;
+  try {
+    const t = c.currentTime, n = c.createBufferSource(), buf = c.createBuffer(1, Math.floor(c.sampleRate*0.05), c.sampleRate), d = buf.getChannelData(0);
+    for(let i = 0; i < d.length; i++) d[i] = (Math.random()*2 - 1)*Math.pow(1 - i/d.length, 3);
+    const f = c.createBiquadFilter(), ng = c.createGain(); f.type = 'highpass'; f.frequency.value = 900; ng.gain.value = 0.3;
+    n.buffer = buf; n.connect(f).connect(ng).connect(c.destination); n.start(t);
+    const o = c.createOscillator(), g = c.createGain(); o.type = kind === 'black' ? 'sawtooth' : 'triangle';
+    o.frequency.setValueAtTime(hz, t); if(kind === 'black') o.frequency.exponentialRampToValueAtTime(hz*0.6, t + 0.25);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kind === 'black' ? 0.06 : 0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.26);
+  } catch(e){}
+}
+function blpWord(scene, x, y, z, txt, col, big){
+  const cv = scene.game && scene.game.canvas, r = cv && cv.getBoundingClientRect();
+  if(!r) return;
+  if(!document.getElementById("blpStyle")){ const st = document.createElement("style"); st.id = "blpStyle";
+    st.textContent = "@keyframes blpUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-230%) scale(1)}}" +
+      ".blpWord{position:fixed;z-index:60;pointer-events:none;font:900 22px/1 ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 8px rgba(0,0,0,.35);white-space:nowrap;animation:blpUp .95s ease-out forwards}";
+    document.head.appendChild(st); }
+  const p = scene.W(x, y, z + 30), el = document.createElement("div");
+  el.className = "blpWord"; el.textContent = txt; el.style.color = col || "#fff"; if(big) el.style.fontSize = "28px";
+  el.style.left = Math.round(r.left + p.x*r.width/scene.scale.width) + "px"; el.style.top = Math.round(r.top + p.y*r.height/scene.scale.height) + "px";
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1000);
+}
+function blpConfetti(b){
+  const cols = b.kind === 'gold' ? [0xf5c542, 0xffe9a0, 0xffffff, 0xe0a020] : b.kind === 'black' ? [0x2c2c33, 0x55555e, 0x8a8a94] : [b.col, 0xffffff, 0xf5c542, b.dk];
+  const ps = [];
+  for(let k = 0; k < (b.kind === 'gold' ? 22 : 14); k++){ const a = Math.random()*6.283, s = 60 + Math.random()*120;
+    ps.push({ x: b.x, y: b.y, z: b.z, vx: Math.cos(a)*s, vy: Math.sin(a)*s, vz: 40 + Math.random()*130, c: cols[k % cols.length], w: 2.5 + Math.random()*2.5 }); }
+  BLP.fx.push({ x: b.x, y: b.y, z: b.z, t: 0, life: 1.1, ps });
+}
+function blpFxTick(dtS){
+  for(const f of BLP.fx){ f.t += dtS;
+    for(const p of f.ps){ p.vz -= 260*dtS; p.vx *= 1 - 1.6*dtS; p.vy *= 1 - 1.6*dtS; p.x += p.vx*dtS; p.y += p.vy*dtS; p.z = Math.max(0, p.z + p.vz*dtS); } }
+  BLP.fx = BLP.fx.filter(f => f.t < f.life);
+}
+function blpPop(scene, b, elMs){
+  const R = BLP, P = BLP_PLAN;
+  b.popped = true; b.ok = false; b.gone = true; R.popped++;
+  let pts, mult = 1;
+  if(b.kind === 'black'){ pts = -3; R.chain = 0; R.lastPop = -1e9; R.blacks++; }
+  else { R.chain = elMs - R.lastPop <= P.chainMs ? R.chain + 1 : 1; R.lastPop = elMs; mult = Math.min(P.multMax, R.chain);
+    pts = (b.kind === 'gold' ? 5 : 1)*mult; if(b.kind === 'gold') R.golds++; R.bestChain = Math.max(R.bestChain, R.chain); }
+  R.score = Math.max(0, R.score + pts);
+  blpPopSfx(b.hz*Math.pow(2, Math.min(R.chain > 0 ? R.chain - 1 : 0, 9)*2/12), b.kind);
+  if(b.kind === 'gold' && typeof sfxSkeeChime === "function") sfxSkeeChime(false);
+  blpConfetti(b);
+  blpWord(scene, b.x, b.y, b.z, b.kind === 'black' ? "OOPS −3" : (b.kind === 'gold' ? "GOLD +" : "+") + pts + (mult > 1 ? "  x" + mult : ""),
+          b.kind === 'black' ? "#ff6b6b" : b.kind === 'gold' ? "#ffd75a" : mult > 1 ? "#9ff0a8" : "#fff", b.kind === 'gold' || mult >= 3);
+}
+/* ---- the HUD: the count, and the pill (#lhTimer, the Lighthouse Run's) ---- */
+function blpCountEl(on){
+  let el = document.getElementById("blpCount");
+  if(!on){ el?.remove(); return null; }
+  if(!el){ el = document.createElement("div"); el.id = "blpCount";
+    el.style.cssText = "position:fixed;left:0;right:0;top:34%;z-index:9991;text-align:center;pointer-events:none;font:800 84px/1 ui-monospace,Menlo,monospace;color:#ff7a1a;text-shadow:0 3px 18px rgba(0,0,0,0.75);display:none";
+    document.body.appendChild(el); }
+  return el;
+}
+function blpPill(on, left){
+  const tm = document.getElementById("lhTimer");
+  if(!tm) return;
+  if(on){ const R = BLP, mult = Math.min(BLP_PLAN.multMax, R.chain), txt = "Balloon Pop  ·  " + R.score + " pts" + (mult > 1 ? "  ·  chain x" + mult : "") + "  ·  " + Math.ceil(left) + "s";
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._blp = true; }
+  else if(tm._blp){ tm._blp = false; tm.style.color = ""; tm.classList.add("hidden"); }
+}
+/* ---- the run ---- */
+/* the crew hand him the drone: Tipsey parked on the rug, the player the drone, lifting off the plaza */
+function blpBegin(scene){
+  scene = scene || scn();
+  if(!scene || !scene.ow) return;
+  const ow = scene.ow, P = BLP_PLAN, R = BLP, now = scene.time.now;
+  document.getElementById('blpCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "balloon-pop") gpsNavClear();
+  R.park = { x: ow.px, y: ow.py, a: ow.yaw };
+  if(R.zoom0 == null) R.zoom0 = zoomDepth;
+  FLEET_LOAN = 'dronequad';
+  viewCrossfade(scene);
+  const items = scene.items; owStandUpAt(scene, P.pad.x, P.pad.y, P.pad.yaw); scene.items = items || [];
+  const fl = ow.fly = flyNew(ow); ow.z = flyTerrainZ(scene, P.pad.x, P.pad.y); fl.ph = 'takeoff'; fl.t = 0;
+  zoomDepth = 3; zoomApply();                                                     // (the basin seen wide)
+  R.balloons = blpBuild(); R.fx = []; R.score = 0; R.popped = 0; R.golds = 0; R.blacks = 0; R.chain = 0; R.bestChain = 0; R.lastPop = -1e9;
+  R.stage = 'count'; R.countT0 = now; R.t0 = 0; R.lastNow = now; R.said = false; R.medal = null;
+  hjChrome(true); blpCountEl(true);
+  if(typeof sfxThump === "function") sfxThump(0.2);
+}
+/* the drone back with the crew: he is Tipsey again on the rug */
+function blpLand(scene){
+  const R = BLP, ow = scene.ow, P = R.park;
+  viewCrossfade(scene);
+  FLEET_LOAN = null;
+  if(P && ow){ const items = scene.items; owStandUpAt(scene, P.x, P.y, P.a); scene.items = items || []; }
+  if(R.zoom0 != null){ zoomDepth = R.zoom0; zoomApply(); R.zoom0 = null; }
+  R.balloons = null; R.fx = [];
+  hjChrome(false); blpCountEl(false); blpPill(false);
+}
+function blpAbort(scene){
+  if(FLEET_LOAN === 'dronequad') blpLand(scene); else { BLP.balloons = null; BLP.fx = []; hjChrome(false); blpCountEl(false); blpPill(false); if(BLP.zoom0 != null){ zoomDepth = BLP.zoom0; zoomApply(); BLP.zoom0 = null; } }
+  BLP.stage = 'idle'; BLP.snooze = true; BLP.park = null; hospSayCard(null); blpHostBack(scene);
+}
+function blpTimeUp(scene, now){
+  const R = BLP;
+  R.stage = 'end'; R.endT = now; blpPill(false);
+  for(const b of R.balloons || []) if(b.on && !b.gone){ const tau = (now - R.t0)/1000 - b.t0; b.life = Math.min(b.life, tau); }   // (what is left goes up and away)
+  R.medal = blpMedalOf(R.score);
+  const el = blpCountEl(true); if(el){ el.style.display = "block"; el.style.fontSize = "64px"; el.textContent = "TIME!"; }
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+}
+/* every frame (a SEASON_HOOKS tick, after owStep) */
+function blpTick(scene, ow){
+  if(!ow || !ow.on) return;
+  const R = BLP, now = scene.time.now, dtS = Math.min(scene._frameDt || 16, 40)/1000;
+  if(R.stage === 'idle'){
+    if(R.snooze && !owMatContains(scene, BLP_PLAN.rug.mat)) R.snooze = false;
+    if(R.snooze || !blpOffered(scene) || matHighlightState(scene, BLP_PLAN.rug.mat, "freeroam") !== "armed") return;
+    /* stopped on the rug: Marco comes over, side by side across the screen, and offers it */
+    ow.vel = 0;
+    if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "balloon-pop") gpsNavClear();
+    const p = blpHostAt(now), from = { x: p.x, y: p.y };
+    R.M = Object.assign(meetWalk(ow, from, now, meetSide(ow, from, scene), scene), { th0: p.th });
+    R.stage = 'meet'; R.said = false;
+    if(typeof sfxThump === "function") sfxThump(0.15);
+    return;
+  }
+  if(R.stage === 'meet' || R.stage === 'talk'){
+    if(R.M) meetTick(scene, ow, R.M);
+    if(R.stage === 'meet' && !blpOffered(scene)){ R.stage = 'idle'; R.snooze = true; hospSayCard(null); blpHostBack(scene); return; }
+    if(R.said || !R.M || now - R.M.t0 < R.M.walkMs) return;
+    R.said = true;
+    if(R.stage === 'meet'){
+      hospSayCard({ who: BLP_PLAN.name, btn: "Let's fly!", say: "Balloons over the basin. Pop all you can in a minute!", at: blpHostSayAt,
+        ok: () => { hospSayCard(null); blpBegin(scn()); },
+        no: { btn: "Not now", ok: () => { hospSayCard(null); R.stage = 'idle'; R.snooze = true; R.said = false; blpHostBack(scn()); } } });
+    } else {
+      const m = R.medal, say = !m ? "They all got away! Again?" : m[0] === 'gold' ? "Gold! Nice flying." : m[0] === 'silver' ? "Silver. Sharp flying!" : "Bronze. Not bad!";
+      hospSayCard({ who: BLP_PLAN.name, btn: m ? "Thanks!" : "OK", say, at: blpHostSayAt, ok: () => { hospSayCard(null); R.stage = 'card'; blpCard(scn()); } });
+      if(m && m[0] === 'gold' && typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+    }
+    return;
+  }
+  if(!blpRunning()) return;
+  /* the run is the drone's: anything else ending the loan (or taking him out of free play) ends it quietly */
+  if(FLEET_LOAN !== 'dronequad' || scene.mode !== "freeroam"){ blpAbort(scene); return; }
+  if(scene.state !== "play"){ if(R.t0) R.t0 += now - R.lastNow; R.countT0 += now - R.lastNow; R.lastNow = now; return; }   // (the clock held while the game is not in play)
+  R.lastNow = now;
+  blpFxTick(dtS);
+  if(R.stage === 'count'){
+    const u = now - R.countT0, el = blpCountEl(true);
+    if(el){ const k = 3 - Math.floor(u/1000), txt = k > 0 ? String(k) : "POP!"; el.style.display = "block"; el.style.fontSize = "84px"; if(el.textContent !== txt){ el.textContent = txt; if(typeof sfxBeep === "function") sfxBeep(k > 0 ? 440 : 880, 0.12); } }
+    if(u >= 3000){ R.stage = 'live'; R.t0 = now; }
+    blpPill(true, BLP_PLAN.dur);
+    return;
+  }
+  const el = (now - R.t0)/1000, P = BLP_PLAN;
+  if(R.stage === 'live'){ const ce = blpCountEl(true); if(ce && el > 0.8) ce.style.display = "none"; }
+  let alive = 0, pending = 0;
+  for(const b of R.balloons){
+    if(b.gone) continue;
+    if(!b.on){ if(R.stage === 'live' && el >= b.at){ b.on = true; b.t0 = el; } else { pending++; continue; } }
+    blpBalloonAt(b, el - b.t0);
+    if(b.gone) continue;
+    alive++;
+    if(R.stage === 'live' && b.ok && ow.fly && ow.fly.ph === 'air' && Math.hypot(b.x - ow.px, b.y - ow.py) < P.reach) blpPop(scene, b, el*1000);
+  }
+  if(R.stage === 'live'){
+    blpPill(true, Math.max(0, P.dur - el));
+    if(el >= P.dur || (!pending && !alive)) blpTimeUp(scene, now);
+    return;
+  }
+  /* time: a beat to see the last go, then back to the crew */
+  if(R.stage === 'end' && now - R.endT > 1400){ blpLand(scene); R.stage = 'talk'; R.said = false; if(R.M) R.M.t0 = now - R.M.walkMs; }
+}
+/* the card: the medal, the score; Try again (one tap: straight back up), a tap anywhere else puts it away */
+function blpCard(scene){
+  const R = BLP, m = R.medal, best0 = blpBest(), isBest = R.score > best0;
+  if(isBest){ try { localStorage.setItem("tpBpBest", String(R.score)); } catch(e){} }
+  if(m){ try { tpCompleteMission('balloon-pop', 1); } catch(e){} }
+  const ring = m ? m[2] : '#8a8f98', word = m ? m[0].toUpperCase() : 'NO MEDAL';
+  const next = BLP_PLAN.medals.slice().reverse().find(q => R.score < q[1]);
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'blpCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<div style="transform:translateY(-130px);display:flex;flex-direction:column;align-items:center">
+       <div style="width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0,#fff0 45%),${ring};border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:900 ${m ? 17 : 13}px/1 system-ui,sans-serif;color:#2e3138;letter-spacing:.5px">${word}</div>
+       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #b5540e">${R.score} points</h2>
+       <p style="font-size:16px;line-height:1.4;margin:2px 0;max-width:330px;text-shadow:0 2px 3px #b5540e">${m ? (m[0] === 'gold' ? "Top marks over the basin." : next ? (next[1] - R.score) + " more for " + next[0] + "." : "") : (next ? next[1] - R.score + " more for bronze." : "")}</p>
+     </div>
+     <div style="position:absolute;left:50%;top:54%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="blpAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Balloon Pop')}
+       ${row(`popped&nbsp;<b style="color:#b5540e">${R.popped}/${BLP_PLAN.n}</b>&nbsp;&middot;&nbsp;gold&nbsp;<b style="color:#b5540e">${R.golds}</b>&nbsp;&middot;&nbsp;best chain&nbsp;<b style="color:#b5540e">x${Math.min(BLP_PLAN.multMax, R.bestChain)}</b>` + (R.blacks ? `&nbsp;&middot;&nbsp;oops&nbsp;<b style="color:#b5540e">${R.blacks}</b>` : ''))}
+       ${row(`<span style="color:#6b6558;font-weight:600">bronze ${BLP_PLAN.medals[2][1]} &middot; silver ${BLP_PLAN.medals[1][1]} &middot; gold ${BLP_PLAN.medals[0][1]}</span>`)}
+       ${isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${best0}</span>`)}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  let gone = false;
+  const close = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); };
+  card.addEventListener('pointerdown', e => { if(gone || (e.target && e.target.id === 'blpAgain')) return; close(); const s = scn(); R.stage = 'idle'; R.snooze = true; R.park = null; if(s) blpHostBack(s); });
+  document.getElementById('blpAgain').onclick = () => { if(gone) return; close(); blpBegin(scn()); };
+}
+/* ---- the draw (a SEASON_HOOKS queue): the rug and its beacon, Marco, the parked drone; in a run the skiff, the balloons and
+   the confetti, and Tipsey parked on the rug ---- */
+function blpDrawBalloon(scene, g, b){
+  const K = scene.K, c = scene.W(b.x, b.y, b.z), sh = scene.W(b.x, b.y, 0), rx = 27*K, ry = 33*K;
+  g.fillStyle(0x0b2a3a, 0.10); g.fillEllipse(sh.x, sh.y, 46*K, 23*K);                                 // (its shadow on the water)
+  const sw = 7*K*Math.sin(b.ph + b.z*0.02);
+  g.lineStyle(Math.max(1, 1.6*K), 0xf2f2ee, 0.85); g.lineBetween(c.x, c.y + ry, c.x + sw, c.y + ry + 64*K);   // (the string, behind)
+  g.fillStyle(b.dk, 1); g.fillEllipse(c.x, c.y, 2*rx, 2*ry);
+  g.fillStyle(b.col, 1); g.fillEllipse(c.x - 3*K, c.y - 3.4*K, 2*rx - 7*K, 2*ry - 7*K);
+  g.fillStyle(0xffffff, b.kind === 'black' ? 0.28 : 0.5); g.fillEllipse(c.x - 10*K, c.y - 13*K, 9*K, 14*K);
+  g.fillStyle(b.dk, 1); g.fillTriangle(c.x - 4.5*K, c.y + ry + 6*K, c.x + 4.5*K, c.y + ry + 6*K, c.x, c.y + ry - 2*K);   // (the knot)
+}
+/* the skiff and its bunch of balloons waiting on the deck: one still piece */
+function blpDrawBoat(scene, g){
+  const B = BLP_PLAN.boat, K = scene.K, z0 = B.deck, base = scene.W(B.x, B.y, z0);
+  scene.drawFleetParked(g, 'boat:skiff', B.x, B.y, B.yaw);
+  /* the bunch, tied at the deck's middle: strings first, then the balloons (all on one line across the screen: one depth) */
+  const bunch = [[-60, 150, 0], [40, 170, 1], [-10, 205, 2], [70, 140, 3], [-90, 125, 4], [10, 150, 5], [-35, 120, -1]];
+  const at = ([d, h]) => scene.W(B.x + d*0.7, B.y - d*0.7, z0 + h);
+  g.lineStyle(Math.max(1, 1.6*K), 0xf2f2ee, 0.85);
+  for(const q of bunch){ const p = at(q); g.lineBetween(base.x, base.y, p.x, p.y + 33*K); }
+  for(const q of bunch){ const C = q[2] < 0 ? BLP_GOLD : BLP_COLS[q[2]], p = at(q);
+    g.fillStyle(C[1], 1); g.fillEllipse(p.x, p.y, 54*K, 66*K); g.fillStyle(C[0], 1); g.fillEllipse(p.x - 3*K, p.y - 3.4*K, 47*K, 59*K);
+    g.fillStyle(0xffffff, 0.5); g.fillEllipse(p.x - 10*K, p.y - 13*K, 9*K, 14*K); }
+}
+function blpQueue(scene, vq){
+  if(!blpOpen() && BLP.stage === 'idle') return;
+  const R = BLP, P = BLP_PLAN, now = scene.time.now;
+  /* the rug, its ring and the beacon over it: only while it is on offer (R17) */
+  const rug = P.rug;
+  const offer = R.stage === 'idle' && blpOffered(scene);
+  if((offer || R.stage !== 'idle') && scene.visProp("chargestation", rug.x, rug.y)){
+    const hl = offer ? matHighlightState(scene, rug.mat, scene.mode) : "far";
+    vq.push({ depth: rug.x + rug.y - T2, fn: (g, t) => { scene.drawPickupBayCached(g, rug.ax, rug.ay, rug.dv, rug.rv, null, false); if(offer) scene.drawMatHighlight(scene.g, rug.ax, rug.ay, rug.dv, rug.rv, 0, 0, hl, t); } });
+    if(offer && !R.snooze) vq.push({ depth: rug.x + rug.y + 2, fn: (g, t) => scene.drawBeacon(g, rug.x, rug.y, "balloon", t) });
+  }
+  /* Marco (live: he glances about, walks up) */
+  { const p = blpHostAt(now);
+    if(scene.visProp("people", p.x, p.y)){ const L = blpLook(), px = p.x, py = p.y, thW = p.th - Math.PI/2, mv = !!p.moving;
+      vq.push({ depth: px + py, fn: (g, t) => scene.drawPersonHull(g, px, py, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(px, py) : 0, mv, 0, 0, null, L.uniform, false, null) }); } }
+  /* the drone parked on the plaza for the crew to hand over (not while it is his) */
+  if(!blpRunning() && scene.visProp("chargestation", P.pad.x, P.pad.y)){ const D = P.pad;
+    vq.push({ depth: D.x + D.y, fn: g => scene.bcDraw(g, "blp|drone|" + D.x + "," + D.y, D.x, D.y, gg => scene.drawProp(gg, 'dronequad', D.x, D.y, 0, D.yaw/(Math.PI/2), 0, 0, 7, { hover: 0 })) }); }
+  if(!blpRunning()) return;
+  /* Tipsey, parked still on the rug while he flies the drone */
+  const T = R.park;
+  if(T && scene.visProp("chargestation", T.x, T.y))
+    vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "tpark|blp|" + Math.round(T.x) + "," + Math.round(T.y) + "|" + T.a.toFixed(2), T.x, T.y, gg => scene.drawTipseyParked(gg, T.x, T.y, T.a)) });
+  /* the skiff in the fairway */
+  const B = P.boat;
+  if(scene.visProp("chargestation", B.x, B.y, 120)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "blp|boat|" + B.x + "," + B.y, B.x, B.y, gg => blpDrawBoat(scene, gg)) });
+  /* the balloons, live, culled */
+  for(const b of R.balloons || []){
+    if(!b.on || b.gone || !scene.visProp("people", b.x, b.y, b.z)) continue;
+    vq.push({ depth: b.x + b.y + 1, fn: g => blpDrawBalloon(scene, g, b) });
+  }
+  /* the confetti of each pop */
+  for(const f of R.fx){
+    if(!scene.visProp("people", f.x, f.y, f.z)) continue;
+    vq.push({ depth: f.x + f.y + 2, fn: g => { const K = scene.K, a = Math.max(0, 1 - Math.max(0, f.t - f.life*0.6)/(f.life*0.4));
+      for(const p of f.ps){ const c = scene.W(p.x, p.y, p.z); g.fillStyle(p.c, a); g.fillRect(c.x - p.w*K/2, c.y - p.w*K/2, p.w*K, p.w*K*0.7); } } });
+  }
+}
+SEASON_HOOKS.tick.push((scene, ow) => blpTick(scene, ow));
+SEASON_HOOKS.queue.push((scene, vq) => blpQueue(scene, vq));
 function lhBayNow(scene){
   const R = LH, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => Object.assign({}, B, { icon });
   if(R.stage === 'idle'){
     if(lhDone() || fleetCur() || storiesHidden('lighthouse-run') || !missionWindowOpen('lighthouse-run')) return null;
-    if(scene._inside === lhChandPk()) return ic(lhChandMat(), 'anchor', { inPk: true });         // (the order waits at the Chandlery: its mat inside, the beacon over its door outside)
-    const hb = harborGeo().bldg; return Object.assign({}, lhChandOutMat(), { icon: 'anchor', depth: (hb.x0 + hb.x1 + hb.y0 + hb.y1)/2 + 5 });    // (depth: the house is one piece keyed at its middle, far behind the door's: the beacon floats over its wing, so it sorts after it)
+    if(scene._inside === lhChandPk()) return ic(lhChandMat(), storyIcon('lighthouse-run', 'anchor'), { inPk: true });         // (the order waits at the Chandlery: its mat inside, the beacon over its door outside)
+    const hb = harborGeo().bldg; return Object.assign({}, lhChandOutMat(), { icon: storyIcon('lighthouse-run', 'anchor'), depth: (hb.x0 + hb.x1 + hb.y0 + hb.y1)/2 + 5 });    // (depth: the house is one piece keyed at its middle, far behind the door's: the beacon floats over its wing, so it sorts after it)
   }
   if(R.stage === 'drive') return ic(LH_RUN.pickup, 'drone');
   if(R.stage === 'grab' && R.park) return { x: R.park.x, y: R.park.y, icon: 'flag', beaconOnly: true };          // (the beacon over Tipsey: set the drone down on him)
@@ -192303,11 +193057,934 @@ const FM_STOPS = [
     say: () => "The halibut, and the ice still holding! Wonderful. Wait, take this back for Nell, would you? A plate of what she just made possible. Tell her it's from Marco.", btn: "I'll take it to her!", plate: true }
 ];
 /* the bay (and beacon) the run shows now (R7), or null */
+/* ==================== SEASON ONE: THE BOATS -- HARBOUR SURVEY, FEEDING TIME, THE BOAT RACE (their own section: their code goes here) ==================== */
+/* ---- WHAT THE THREE SHARE: the water's own GPS leg (a straight line over the water, as the Lighthouse Run's flight), the rings
+   they sail to, Tipsey parked still (cached) while a boat is his, and a boat seen on its own (not his) ---- */
+FOCUS_NAV_IDS.add('hsurvey'); FOCUS_NAV_IDS.add('feeding'); FOCUS_NAV_IDS.add('boatrace');
+function boatNav(scene, id, to, name){
+  if(!scene || !to || scene.mode !== "freeroam" || !scene.route || !scene.route.grid) return;
+  gpsNav = { id, name, tx: to.x, ty: to.y, air: true, path: null, etaMs: null, distU: 0, plottedAt: -1e9 };
+  gpsNavReplot(scene, true);
+  if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene);
+}
+function boatNavClear(scene, id){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === id){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
+/* a ring on the water (the sea is at z 0 where a boat floats): an iso circle, pulsing -- live, it moves */
+function boatRing(scene, g, x, y, r, col, a, t, w){
+  const c = scene.W(x, y, 0), K = scene.K, p = 1 + 0.05*Math.sin(t/260);
+  g.lineStyle((w || 5)*K, col, a); g.strokeEllipse(c.x, c.y, 2*r*p*Math.SQRT2*K, r*p*Math.SQRT2*K);
+  g.lineStyle(2*K, 0xffffff, a*0.55); g.strokeEllipse(c.x, c.y, 2*r*0.82*p*Math.SQRT2*K, r*0.82*p*Math.SQRT2*K);
+}
+/* Tipsey where he stopped, parked still while a boat is his: one cached piece (its key what and where, never time) */
+function boatParkQueue(scene, vq, id, P){
+  if(!P || !scene.visProp("chargestation", P.x, P.y)) return;
+  vq.push({ depth: P.x + P.y, fn: g => scene.bcDraw(g, "tpark|" + id + "|" + Math.round(P.x) + "," + Math.round(P.y) + "|" + P.a.toFixed(2), P.x, P.y, gg => scene.drawTipseyParked(gg, P.x, P.y, P.a)) });
+}
+/* a mission's start bay and its beacon, as the scene lays a story's (the bay at its near edge, the ring over it in this.g) */
+function boatBayQueue(scene, vq, B, icon){
+  if(!B || !scene.visProp("chargestation", B.x, B.y)) return;
+  const hl = matHighlightState(scene, B.mat, scene.mode);
+  vq.push({ depth: B.x + B.y - T2, fn: (g, t) => { scene.drawPickupBayCached(g, B.ax, B.ay, B.dv, B.rv, null, true); scene.drawMatHighlight(scene.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, t); } });
+  if(icon) vq.push({ depth: B.x + B.y + 1, fn: (g, t) => scene.drawBeacon(g, B.x, B.y, icon, t) });
+}
+/* a fleet boat that is not his (left at its mooring, motoring off, a rival): the boat's own drawer at its heading, in his paint or
+   another's (skin: a SKIN swapped in for the draw, as drawNpcRobotBody does) */
+function boatDrawAt(scene, g, kind, b, t, skin, who){
+  const S0 = skin ? Object.assign({}, SKIN) : null;
+  if(skin) Object.assign(SKIN, skin);
+  try { scene.drawProp(g, kind, b.x, b.y, t, b.yaw/(Math.PI/2), 0, 0, 7, { paint: true, speed: b.speed || 0, heel: b.heel || 0, trim: b.trim || 0, roll: 0, pitch: 0, pitchSg: 0, who: who || (skin ? 'rival' : 'other') }); }   // (who: its wake's own trail)
+  finally { if(S0) Object.assign(SKIN, S0); }
+}
+/* the lent boat handed over: he is in it where it lies, the camera crossfading to him; and handed back: Tipsey where he parked */
+function boatLoanStart(scene, kind, at){
+  const ow = scene.ow, items = scene.items, park = { x: ow.px, y: ow.py, a: ow.yaw };
+  FLEET_LOAN = kind; ow.sail = null;
+  viewCrossfade(scene);
+  owStandUpAt(scene, at.x, at.y, at.a);
+  scene.items = items || [];
+  return park;
+}
+function boatLoanEnd(scene, park){
+  const ow = scene.ow, items = scene.items, b = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  FLEET_LOAN = null; ow.sail = null;
+  viewCrossfade(scene);
+  if(park) owStandUpAt(scene, park.x, park.y, park.a);
+  scene.items = items || [];
+  return b;
+}
+
+/* ==================== HARBOUR SURVEY (story, chapter 4: Big Days; window 'day') ====================
+   The harbour master's survey: the basin is silting up. He comes over to Tipsey at the quay's head; Tipsey takes the survey boat
+   (FLEET 'boat:drone', lent for the run: FLEET_LOAN) from its water off the boathouse and sounds four marks round the basin -- a
+   ring on the water each, the boat eased onto it and held there while its sonar pings (2.2 s inside the ring) -- then back to its
+   mooring. Tipsey is himself again on the quay, and the master comes over: the survey boat is his (FLEET unlock 'harbour-survey'),
+   with $40 from the harbour office (payId 'survey') and the trophy. Its beats:
+     idle    the start bay at the quay's head (the Lighthouse Run's own), the story beacon over it
+     ask     the master walks over, face to face (meetWalk on the Lighthouse Run's LH.who: he walks back to his post after)
+     survey  the boat his: the marks one after another (a GPS line over the water to each)
+     home    back to its mooring ring
+     thanks  Tipsey on the quay; the master over again: the boat his */
+const HS = { stage: 'idle', M: null, park: null, home: null, i: 0, hold: 0, pingT: 0, pings: [], snooze: null, kT: 0, boat: null };
+const HS_RUN = {
+  quay: hospBay(-4064, -12290),
+  marks: [{ x: -5300, y: -3400 }, { x: -6000, y: -5200 }, { x: -5900, y: -7000 }, { x: -6300, y: -9800 }],   // (far end first: the last is a short run from the mooring)   // (on the fairway's clear water, 380 clear of every moored boat and finger pier)
+  r: 190, holdMs: 2200
+};
+function hsMasterSayAt(){ const s = scn(), p = s && lhMasterAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+function hsShown(scene){
+  return !storyDone('harbour-survey') && !fleetCur() && !storiesHidden('harbour-survey') && missionWindowOpen('harbour-survey') && !scene._inside;
+}
+function hsMeet(scene, ow){
+  const now = scene.time.now, p = lhMasterAt(now);
+  LH.who = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, meetSide(ow, p, scene), scene), { th0: p.th });
+  HS.M = LH.who;
+}
+function hsLoan(){
+  const scene = scn(), R = HS;
+  if(!scene || R.stage !== 'ask') return;
+  hospSayCard(null);
+  if(R.M){ R.M.leave = scene.time.now; R.M = null; }
+  const L = fleetBoatLaunchAt(scene, 'boat:drone') || { x: -6400, y: -10943, a: Math.PI/2 };
+  R.home = { x: L.x, y: L.y, a: L.a };
+  R.park = boatLoanStart(scene, 'boat:drone', L);
+  R.stage = 'survey'; R.i = 0; R.hold = 0; R.pings = []; R.boat = null;
+  boatNav(scene, 'hsurvey', HS_RUN.marks[0], 'Survey mark 1');
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("The survey boat is yours. Ease onto each ring and hold her there.");
+}
+function hsDecline(){
+  const scene = scn(), R = HS;
+  hospSayCard(null);
+  if(R.M && scene) R.M.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = HS_RUN.quay;
+}
+function hsFinish(){
+  const scene = scn(), R = HS;
+  if(!scene || R.stage !== 'thanks') return;
+  hospSayCard(null);
+  if(R.M) R.M.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = HS_RUN.quay;
+  missionComplete('harbour-survey');
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  collectCard([], "Harbour Survey: done! $40 from the harbour office, and the survey boat is yours: it's in the garage.");
+}
+function hsTick(scene, ow){
+  const R = HS, now = scene.time.now;
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const dt = Math.min(50, scene._frameDt || 16);
+  switch(R.stage){
+    case 'idle': {
+      if(storyDone('harbour-survey') || fleetCur() || missionBusy('harbour-survey') || storiesHidden('harbour-survey') || scene._inside) return;
+      const B = HS_RUN.quay;
+      if(R.snooze || matHighlightState(scene, B.mat, scene.mode) !== "armed") return;
+      if(!missionWindowOpen('harbour-survey')){ missionWindowSay('harbour-survey', scene); R.snooze = B; return; }
+      ow.vel = 0; R.stage = 'ask'; hsMeet(scene, ow);
+      return;
+    }
+    case 'ask': case 'thanks': {
+      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) hsMeet(scene, ow); return; }
+      const M = R.M; if(!M) return;
+      meetTick(scene, ow, M);
+      if(!M.card && now - M.t0 > M.walkMs){
+        M.card = true;
+        if(R.stage === 'ask') hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "On it!", ok: hsLoan, no: { btn: "Not now", ok: hsDecline },
+          say: "Tipsey! The basin's silting up. Take the survey boat and sound four marks for me?" });
+        else hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "Thanks!", ok: hsFinish,
+          say: "Four clean soundings. Keep the boat, she's yours." });
+      }
+      return;
+    }
+    case 'survey': {
+      if(FLEET_LOAN !== 'boat:drone') return;
+      const m = HS_RUN.marks[R.i], d = Math.hypot(m.x - ow.px, m.y - ow.py);
+      if(d > HS_RUN.r) return;
+      R.hold += dt;
+      if(now - R.pingT > 650){ R.pingT = now; R.pings.push({ x: ow.px, y: ow.py, t0: now }); if(typeof sfxThump === "function") sfxThump(0.08); }
+      if(R.hold < HS_RUN.holdMs) return;
+      R.i++; R.hold = 0;
+      if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
+      if(R.i >= HS_RUN.marks.length){
+        R.stage = 'home';
+        boatNav(scene, 'hsurvey', R.home, "The survey boat's mooring");
+        if(typeof tpToast === "function") tpToast("Survey done. Take her back to her mooring.");
+      } else {
+        boatNav(scene, 'hsurvey', HS_RUN.marks[R.i], 'Survey mark ' + (R.i + 1));
+        if(typeof tpToast === "function") tpToast("Mark " + R.i + " of " + HS_RUN.marks.length + " sounded.");
+      }
+      return;
+    }
+    case 'home': {
+      if(FLEET_LOAN !== 'boat:drone' || Math.hypot(R.home.x - ow.px, R.home.y - ow.py) > 240) return;
+      boatNavClear(scene, 'hsurvey');
+      R.boat = Object.assign(boatLoanEnd(scene, R.park), { yaw: R.home.a, x: R.home.x, y: R.home.y });
+      R.park = null; R.stage = 'thanks'; R.kT = now + 600; R.M = null; R.pings = [];
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      return;
+    }
+  }
+}
+function hsQueue(scene, vq){
+  const R = HS, ow = scene.ow;
+  if(!ow || !ow.on || !owTripMode(scene.mode)) return;
+  const now = scene.time.now;
+  if(R.stage === 'idle'){ if(hsShown(scene)) boatBayQueue(scene, vq, HS_RUN.quay, storyIcon('harbour-survey', 'flag')); }
+  boatParkQueue(scene, vq, 'hs', R.park);
+  /* the marks: the one he is sailing for ringed in orange, its beacon over it; the rest faint; the mooring's ring on the way home */
+  if(R.stage === 'survey') HS_RUN.marks.forEach((m, i) => {
+    if(i < R.i || !scene.visWorldPt(m.x, m.y, HS_RUN.r + 40, 60)) return;
+    const cur = i === R.i, k = cur ? Math.min(1, R.hold/HS_RUN.holdMs) : 0;
+    vq.push({ depth: m.x + m.y - 300, fn: (g, t) => {
+      boatRing(scene, g, m.x, m.y, HS_RUN.r, cur ? 0xff7a1a : 0xffffff, cur ? 0.9 : 0.35, t, cur ? 6 : 3);
+      if(k > 0){ const c = scene.W(m.x, m.y, 0), K = scene.K; g.fillStyle(0x3fd0ff, 0.22*k); g.fillEllipse(c.x, c.y, 2*HS_RUN.r*k*Math.SQRT2*K, HS_RUN.r*k*Math.SQRT2*K); }
+    } });
+    if(cur) vq.push({ depth: m.x + m.y + 1, fn: (g, t) => scene.drawBeacon(g, m.x, m.y, 'boat', t) });
+  });
+  if(R.stage === 'home' && R.home && scene.visWorldPt(R.home.x, R.home.y, 300, 60)){
+    const H = R.home;
+    vq.push({ depth: H.x + H.y - 300, fn: (g, t) => boatRing(scene, g, H.x, H.y, 240, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: H.x + H.y + 1, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'anchor', t) });
+  }
+  /* the sonar's pings: rings spreading out on the water from where the boat sat, fading */
+  R.pings = R.pings.filter(p => now - p.t0 < 1800);
+  for(const p of R.pings){
+    if(!scene.visWorldPt(p.x, p.y, 500, 40)) continue;
+    const u = (now - p.t0)/1800;
+    vq.push({ depth: p.x + p.y - 290, fn: g => { const c = scene.W(p.x, p.y, 0), K = scene.K, r = 60 + 420*u; g.lineStyle(3*K, 0x7fe3ff, 0.7*(1 - u)); g.strokeEllipse(c.x, c.y, 2*r*Math.SQRT2*K, r*Math.SQRT2*K); } });
+  }
+  /* the boat left at its mooring once he hands it back, rocking, till it is out of sight */
+  if(R.boat){
+    const b = R.boat;
+    if(!scene.visWorldPt(b.x, b.y, 320, 140)){ if(R.stage === 'idle') R.boat = null; }
+    else vq.push({ depth: b.x + b.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t) });
+  }
+}
+SEASON_HOOKS.tick.push(hsTick);
+SEASON_HOOKS.queue.push(hsQueue);
+MISSIONS['harbour-survey'] = { name: 'Harbour Survey', giver: 'the harbour master, Pelican Harbor', window: 'day', places: ['Pelican Harbor'],
+  steps: ["The harbour master, at the quay's head", "The survey boat, off the boathouse", 'Four survey marks round the basin', 'The boat back to its mooring', 'The harbour master'],
+  reward: { cents: 4000, payId: 'survey', fleet: 'boat:drone', trophy: 'harbour-survey' },
+  busy: () => HS.stage !== 'idle',
+  item: () => null,
+  next: () => HS.stage === 'survey' ? 'Survey mark ' + (HS.i + 1) + ' of ' + HS_RUN.marks.length
+            : ({ ask: 'Hear the harbour master out', home: "The survey boat's mooring", thanks: 'The harbour master' })[HS.stage] || "The harbour master, at the quay's head",
+  start: () => ({ x: HS_RUN.quay.x, y: HS_RUN.quay.y, name: 'Pelican Harbor' }) };
+/* ---- (Harbour Survey ends) ---- */
+/* ==================== FEEDING TIME (story, chapter 4: Big Days; window 'day') ====================
+   Feeding time at Sunset Pier, and the aquarium's own boat is laid up: the seals' fish waits on the Flats' beach with Theo, the
+   aquarium's keeper. The pier is past the Flats (hood 4, the University's: held this season), so the story starts on the Flats'
+   sand and only the run itself goes down the coast -- the sea off the beach opened to the lent taxi while it is under way (ftSeaOpen,
+   read by hoodLockAllows), as the Boardwalk Dash's course is while it runs. The harbour's water taxi (FLEET 'boat:watertaxi', LENT for
+   the run: FLEET_LOAN -- it stays a later season's, SEASON_ONE_FLEET) waits off the beach. Its beats:
+     idle    the start bay on the sand; Theo at the water's edge with the cooler, looking out to sea
+     ask     Theo over to him, face to face
+     load    the taxi his, off the beach: Theo walks down to the water and swings the cooler aboard (onto its foredeck)
+     out     down the coast to the pier's end (a GPS line over the water; the taxi up to three times its pace while far off)
+     hand    at the landing ring by the aquarium: Ana, the seals' keeper, at the pier's rail, takes the cooler up
+     back    back up the coast to the beach (the ring where the taxi waited)
+     thanks  Tipsey himself again on the sand; Theo over to him: the trophy and $40 (payId 'feeding'); the taxi motors off */
+const FT = { stage: 'idle', M: null, park: null, snooze: null, kT: 0, taxi: null, theo: null, ana: null, swing: null, aboard: false, good: null, goodT: 0, v0: null };
+const FT_RUN = { y: 22000, look: { theo: 0x7e0f, ana: 0x7e1a } };
+const AQUA_KEEPER_UNIFORM = { shirt: { c:0x2a9d9a, dk:0x1e7472 }, pants: { c:0x857559, dk:0x665a43 }, shoe: { c:0x2b2b2b, dk:0x1b1b1b }, shoeKind: 'boot' };   // the aquarium's teal polo, khakis, deck boots
+/* the places: on the Flats' west beach (the sea's edge at x -7500 there), and at the pier's far end (the grid's shore: pierY, the
+   aquarium's ring at pierX0) */
+function ftSpots(){
+  const s = scn(), sh = s && s.route && s.route.grid && s.route.grid.shore;
+  if(!sh) return null;
+  if(ftSpots.c && ftSpots.c.sh === sh) return ftSpots.c;
+  const Y = FT_RUN.y, py = sh.pierY;
+  /* the landing: off the pier's north rail short of the aquarium's deck, where no bench or lamp of the pier stands (pierFurnitureOf) */
+  const F = typeof pierFurnitureOf === "function" ? pierFurnitureOf(sh) : null, hl = RH_D.benchLen*RH_D.benchScale*0.5;
+  const free = x => !F || (F.benches.every(b => Math.abs(b.x - x) > hl + 140 || Math.abs(b.y - (py - 250)) > 220) && F.lamps.every(L => Math.hypot(L.x - x, L.y - (py - 250)) > 160));
+  let ax = sh.pierX0 + 1600;
+  for(const dx of [0, 150, -150, 300, -300, 450, 600, 750, 900]) if(free(sh.pierX0 + 1600 + dx)){ ax = sh.pierX0 + 1600 + dx; break; }
+  ftSpots.c = { sh,
+    bay: hospBay(-7000, Y),                                // the start, on the sand above the water's edge
+    theo: { x: -7260, y: Y - 260 },                        // Theo's place, by the water, looking out to sea
+    edge: { x: -7420, y: Y + 40 },                         // where he swings the cooler aboard from
+    launch: { x: -8000, y: Y, a: Math.PI/2 },              // the taxi off the beach, its bow down the coast
+    land: { x: ax, y: py - 760 },                          // the landing ring beside the pier, short of the aquarium's deck
+    ana: { x: ax, y: py - 250 },                           // Ana at the pier's north rail over it
+    door: { x: sh.pierX0 + 620, y: py - 40 } };            // the aquarium's east door, where she takes it in
+  return ftSpots.c;
+}
+/* THE SEA DOWN THE COAST, OPEN WHILE THE RUN IS ON (hoodLockAllows asks): west of the beach, from the Flats' shore to past the pier */
+function ftSeaOpen(x, y){
+  try {                                                    // (asked from the first frame: before this section's consts are set, it is shut)
+    if(FT.stage !== 'out' && FT.stage !== 'hand' && FT.stage !== 'back') return false;
+    const S = ftSpots();
+    return !!S && FLEET_LOAN === 'boat:watertaxi' && x < -6600 && x > S.sh.pierX0 - 1500 && y > FT_RUN.y - 3000 && y < S.sh.pierY + 1500;
+  } catch(e){ return false; }
+}
+function ftLooks(){
+  if(!ftLooks.c){
+    const U = AQUA_KEEPER_UNIFORM, dress = (b) => Object.assign({}, b, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null });
+    ftLooks.c = { theo: dress(streetLook(FT_RUN.look.theo, { adult: true, aid: 'none', type: 'man', sex: 'm' })),
+                  ana: dress(streetLook(FT_RUN.look.ana, { adult: true, aid: 'none', type: 'woman', sex: 'f' })) };
+  }
+  return ftLooks.c;
+}
+/* where Theo is: walking (to him, down to the water and back), else at his place glancing about; the cooler his till it is aboard */
+function ftTheoAt(now){
+  const S = ftSpots(); if(!S) return null;
+  const R = FT, W = R.theo, has = !storyDone('feeding-time') && !R.aboard && (R.stage === 'idle' || R.stage === 'ask' || R.stage === 'load') && !(R.swing && R.swing.from === 'theo') ? 'cooler' : null;
+  if(W){ const p = walkPathAt(W, now); if(p) return Object.assign(p, { has }); if(W.leave != null) R.theo = null; }
+  return { x: S.theo.x, y: S.theo.y, th: lhGlance(Math.PI - 0.2, now, 5), moving: false, has };
+}
+/* Ana: at the pier's rail while the run wants her; once she has the cooler she takes it in by the aquarium's door */
+function ftAnaAt(now){
+  const S = ftSpots(), R = FT; if(!S) return null;
+  if(R.ana){ const p = walkPathAt(R.ana, now); if(p && !p.there) return Object.assign(p, { has: 'cooler' }); return null; }
+  if(R.stage !== 'out' && R.stage !== 'hand') return null;
+  return { x: S.ana.x, y: S.ana.y, th: -Math.PI/2 + 0.25, moving: false, has: null };
+}
+function ftTheoSayAt(){ const s = scn(), p = s && ftTheoAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+function ftAnaSayAt(){ const s = scn(), p = s && ftAnaAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+CITY_PEOPLE.add({ name: 'Feeding Time', where: "the Flats' west beach (Theo); Sunset Pier's far end (Ana, while the run is on)", solid: false,
+  each(scene, t, fn){
+    const now = scene.time.now, K = ftLooks(), th = ftTheoAt(now), an = ftAnaAt(now);
+    if(th) fn(cpEntry(this, { x: th.x, y: th.y, th: th.th, moving: !!th.moving, kind: 'aquarium keeper', look: K.theo }));
+    if(an) fn(cpEntry(this, { x: an.x, y: an.y, th: an.th, moving: !!an.moving, kind: 'seal keeper', look: K.ana }));
+  } });
+function ftShown(scene){ return !storyDone('feeding-time') && !fleetCur() && !storiesHidden('feeding-time') && missionWindowOpen('feeding-time') && !scene._inside; }
+/* Theo over to him: a path (walkPathAt), turned to him at its end (meetWalk's spot and faces) */
+function ftMeet(scene, ow){
+  const now = scene.time.now, p = ftTheoAt(now);
+  const M = meetWalk(ow, { x: p.x, y: p.y }, now, meetSide(ow, p, scene), scene);
+  FT.theo = { pts: [{ x: p.x, y: p.y }, M.to], t0: now, faceTh: M.faceTh, th0: p.th, leave: null };
+  FT.M = Object.assign(M, { walkMs: walkPathMs(FT.theo) });
+}
+function ftLoan(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || !S || R.stage !== 'ask') return;
+  hospSayCard(null);
+  const now = scene.time.now, from = R.M ? R.M.to : S.theo;
+  R.M = null;
+  R.park = boatLoanStart(scene, 'boat:watertaxi', S.launch);
+  /* Theo down to the water's edge by the taxi with the cooler */
+  R.theo = { pts: [{ x: from.x, y: from.y }, S.edge], t0: now + 400, faceTh: Math.PI, th0: null, leave: null };
+  R.stage = 'load'; R.aboard = false; R.swing = null; R.taxi = null; R.ana = null; R.good = null;
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("The water taxi's yours for the run. Theo's bringing the fish.");
+}
+function ftDecline(){
+  const scene = scn(), R = FT; hospSayCard(null);
+  if(R.theo && scene) R.theo.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = ftSpots() && ftSpots().bay;
+}
+/* Ana takes it up: the cooler swung from the taxi's foredeck to her hands, then she walks it in */
+function ftHandUp(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || !S || R.stage !== 'hand') return;
+  hospSayCard(null);
+  const now = scene.time.now;
+  R.swing = { from: 'taxi', t0: now }; R.aboard = false;
+  R.ana = { pts: [{ x: S.ana.x, y: S.ana.y }, { x: S.ana.x - 200, y: S.ana.y + 120 }, S.door], t0: now + 1300, faceTh: Math.PI, th0: -Math.PI/2 + 0.25, leave: null };
+  R.stage = 'back';
+  boatNav(scene, 'feeding', S.launch, "Back up the coast to Theo");
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("Fish delivered. Back up the coast to Theo.");
+}
+function ftFinish(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || R.stage !== 'thanks') return;
+  hospSayCard(null);
+  if(R.theo) R.theo.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = S && S.bay;
+  missionComplete('feeding-time');
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  collectCard([], "Feeding Time: done! The seals are fed, and the aquarium paid you $40.");
+}
+/* THE LONG LEG FASTER (as the Lighthouse Run's drone, lhFlyBoost): the taxi up to three times its own top speed while far from where
+   it is sent, easing back to its own over the last 800..2300 */
+function ftBoost(ow, T){
+  const D = fleetPhys().D;
+  if(!D) return;
+  if(FT.v0 == null) FT.v0 = D.vMax;
+  const d = T ? Math.hypot(T.x - ow.px, T.y - ow.py) : 0;
+  D.vMax = FT.v0*Math.max(1, Math.min(3, 1 + (d - 800)/1500));
+}
+function ftBoostOff(){ if(FT.v0 != null){ const F = FLEET['boat:watertaxi'], D = F && F.phys && F.phys.D; if(D) D.vMax = FT.v0; FT.v0 = null; } }
+function ftTick(scene, ow){
+  const R = FT, now = scene.time.now, S = ftSpots();
+  if(!S || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const run = FLEET_LOAN === 'boat:watertaxi' && (R.stage === 'load' || R.stage === 'out' || R.stage === 'hand' || R.stage === 'back');
+  /* KEPT ON THIS WATER: a boat the sail controller finds on dry land (rammed hard into the pier) is put back at the harbour's launch, a
+     coast away; the taxi goes back to where it last was on the sea here instead */
+  if(run){
+    if(R.good && Math.hypot(ow.px - R.good.x, ow.py - R.good.y) > 2500){
+      const items = scene.items; owStandUpAt(scene, R.good.x, R.good.y, R.good.a); scene.items = items || [];
+      if(ow.sail){ ow.sail.vx = ow.sail.vy = ow.sail.r = 0; }
+    } else if(!R.goodT || now - R.goodT > 400){ R.good = { x: ow.px, y: ow.py, a: ow.yaw }; R.goodT = now; }
+    ftBoost(ow, R.stage === 'out' || R.stage === 'hand' ? S.land : R.stage === 'back' ? S.launch : null);
+  } else { R.good = null; ftBoostOff(); }
+  switch(R.stage){
+    case 'idle': {
+      if(storyDone('feeding-time') || fleetCur() || missionBusy('feeding-time') || storiesHidden('feeding-time') || scene._inside) return;
+      if(R.snooze || matHighlightState(scene, S.bay.mat, scene.mode) !== "armed") return;
+      if(!missionWindowOpen('feeding-time')){ missionWindowSay('feeding-time', scene); R.snooze = S.bay; return; }
+      ow.vel = 0; R.stage = 'ask'; ftMeet(scene, ow);
+      return;
+    }
+    case 'ask': case 'thanks': {
+      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) ftMeet(scene, ow); return; }
+      const M = R.M; if(!M) return;
+      meetTick(scene, ow, M);
+      if(!M.card && now - M.t0 > M.walkMs){
+        M.card = true;
+        if(R.stage === 'ask') hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "On my way!", ok: ftLoan, no: { btn: "Not now", ok: ftDecline },
+          say: "Feeding time, and our boat's laid up. Run the seals' fish down to the pier in the water taxi?" });
+        else hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "Anytime!", ok: ftFinish,
+          say: "Ana says they ate the lot. Thanks, Tipsey." });
+      }
+      return;
+    }
+    case 'load': {
+      /* Theo at the water's edge: the cooler swung across onto the taxi's stern, then away down the coast */
+      const p = R.theo && walkPathAt(R.theo, now);
+      if(!R.swing){ if(p && p.there && now - R.theo.t0 > walkPathMs(R.theo) + 300){ R.swing = { from: 'theo', t0: now }; if(typeof sfxThump === "function") sfxThump(0.15); } return; }
+      if(now - R.swing.t0 < 1300) return;
+      R.swing = null; R.aboard = true; R.stage = 'out';
+      if(R.theo) R.theo.leave = now;
+      boatNav(scene, 'feeding', S.land, "Sunset Pier: the aquarium's landing");
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      if(typeof tpToast === "function") tpToast("The fish is aboard. Down the coast to Sunset Pier.");
+      return;
+    }
+    case 'out': {
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.land.x - ow.px, S.land.y - ow.py) > 300) return;
+      R.stage = 'hand'; boatNavClear(scene, 'feeding');
+      hospSayCard({ who: "Ana, Sunset Pier Aquarium", at: ftAnaSayAt, btn: "Here you go!", ok: ftHandUp, say: "Just in time! Pass it up." });
+      return;
+    }
+    case 'back': {
+      if(R.swing && now - R.swing.t0 > 1300) R.swing = null;
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.launch.x - ow.px, S.launch.y - ow.py) > 300) return;
+      boatNavClear(scene, 'feeding'); ftBoostOff();
+      const b = boatLoanEnd(scene, R.park);
+      R.taxi = Object.assign(b, { t0: now + 1800, yaw0: b.yaw });
+      R.park = null; R.stage = 'thanks'; R.kT = now + 600; R.M = null; R.theo = null; R.good = null;
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      return;
+    }
+  }
+}
+/* THE COOLER (the fish on ice): a white box with a blue lid, its faces the eye sees (top, the sides facing +x+y), turned to yaw. In
+   world units about its middle at z (its foot) */
+function ftDrawCooler(scene, g, x, y, z, yaw){
+  const c = Math.cos(yaw), s = Math.sin(yaw), L = 26, Wd = 17, H = 24;
+  const P = (a, b, h) => scene.W(x + a*c - b*s, y + a*s + b*c, z + h);
+  const quad = (pts, col) => { g.fillStyle(col, 1); g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for(let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y); g.closePath(); g.fillPath(); };
+  const sides = [[[-L, -Wd], [L, -Wd], { x: s, y: -c }], [[L, -Wd], [L, Wd], { x: c, y: s }], [[L, Wd], [-L, Wd], { x: -s, y: c }], [[-L, Wd], [-L, -Wd], { x: -c, y: -s }]];
+  for(const [a, b, n] of sides){
+    if(n.x + n.y <= 0) continue;
+    const lit = n.x > n.y;
+    quad([P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], H - 6), P(a[0], a[1], H - 6)], lit ? 0xf4f6f8 : 0xd5dbe0);
+    quad([P(a[0], a[1], H - 6), P(b[0], b[1], H - 6), P(b[0], b[1], H), P(a[0], a[1], H)], lit ? 0x2f7fc8 : 0x2566a3);
+  }
+  quad([P(-L, -Wd, H), P(L, -Wd, H), P(L, Wd, H), P(-L, Wd, H)], 0x3a8fd8);
+  const h0 = P(-8, 0, H + 1), h1 = P(8, 0, H + 1);
+  g.lineStyle(3*scene.K, 0xe9edf0, 1); g.lineBetween(h0.x, h0.y, h1.x, h1.y);
+}
+/* where the cooler rides on the taxi: on its open foredeck, before the cabin (its roof runs almost to the stern) */
+function ftCoolerOnTaxi(x, y, yaw){ return { x: x + Math.cos(yaw)*300, y: y + Math.sin(yaw)*300, z: 40 }; }
+function ftQueue(scene, vq){
+  const R = FT, ow = scene.ow, S = ftSpots();
+  if(!S || !ow || !ow.on || !owTripMode(scene.mode)) return;
+  const now = scene.time.now, K = ftLooks();
+  if(R.stage === 'idle' && ftShown(scene)) boatBayQueue(scene, vq, S.bay, storyIcon('feeding-time', 'fish'));
+  boatParkQueue(scene, vq, 'ft', R.park);
+  /* Theo and Ana (the cooler in their hands while they hold it) */
+  const person = (p, L) => {
+    if(!p || !scene.visProp("people", p.x, p.y)) return;
+    const px = p.x, py = p.y, th = p.th, mv = !!p.moving, carry = p.has === 'cooler';
+    vq.push({ depth: px + py, fn: (g) => {
+      const thW = th - Math.PI/2, lift = carry ? 0.45 : 0;
+      const bag = carry ? () => { const hp = scene.handWorldPos(px, py, thW, L.build, lift); ftDrawCooler(scene, g, hp.x, hp.y, hp.z - 22, th); } : null;
+      scene.drawPersonHull(g, px, py, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, bag, L.uniform, false, null);
+    } });
+  };
+  person(ftTheoAt(now), K.theo); person(ftAnaAt(now), K.ana);
+  /* the rings he sails to */
+  const ring = (A, icon) => { if(!scene.visWorldPt(A.x, A.y, 300, 60)) return;
+    vq.push({ depth: A.x + A.y - 300, fn: (g, t) => boatRing(scene, g, A.x, A.y, 260, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: A.x + A.y + 1, fn: (g, t) => scene.drawBeacon(g, A.x, A.y, icon, t) }); };
+  if(R.stage === 'out') ring(S.land, 'fish');
+  if(R.stage === 'back') ring(S.launch, 'anchor');
+  /* the cooler: swung across on an arc (from Theo's hands to the taxi's foredeck, or from there up to Ana), or riding on the foredeck */
+  if(FLEET_LOAN === 'boat:watertaxi' && (R.swing || R.aboard)){
+    const on = ftCoolerOnTaxi(ow.px, ow.py, ow.yaw);
+    let q = on;
+    if(R.swing){
+      const u = Math.min(1, (now - R.swing.t0)/1300), e = u*u*(3 - 2*u), toTaxi = R.swing.from === 'theo';
+      const a = toTaxi ? { x: S.edge.x, y: S.edge.y, z: 70 } : on, b = toTaxi ? on : { x: S.ana.x, y: S.ana.y, z: 60 };
+      q = u >= 1 && !toTaxi ? null : { x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e, z: a.z + (b.z - a.z)*e + 160*Math.sin(Math.PI*e) };
+    }
+    if(q) vq.push({ depth: q.x + q.y + 400, fn: g => ftDrawCooler(scene, g, q.x, q.y, q.z, ow.yaw) });
+  }
+  /* the taxi handed back: a beat off the beach, then away down the coast, gone once out of sight */
+  if(R.taxi){
+    const b = R.taxi, u = Math.max(0, now - b.t0), d = 0.00012*u*u/2, yaw = b.yaw0 + Math.min(1, u/2500)*owWrapAngle(Math.PI/2 + 0.25 - b.yaw0);
+    const x = b.x + Math.cos(yaw)*Math.min(d, 99999), y = b.y + Math.sin(yaw)*Math.min(d, 99999);
+    if(u > 3000 && !scene.visWorldPt(x, y, 500, 200)) R.taxi = null;
+    else { const bb = { x, y, yaw, speed: Math.min(0.26, 0.00012*u) };
+      vq.push({ depth: x + y, fn: (g, t) => boatDrawAt(scene, g, 'boat:watertaxi', bb, t) }); }
+  }
+}
+SEASON_HOOKS.tick.push(ftTick);
+SEASON_HOOKS.queue.push(ftQueue);
+MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aquarium', window: 'day', places: ["the Flats' west beach", 'Sunset Pier Aquarium'],
+  steps: ["Theo, on the Flats' west beach", 'The water taxi, off the beach', 'Down the coast to Sunset Pier', 'Ana at the aquarium', 'Back to Theo'],
+  reward: { cents: 4000, payId: 'feeding', trophy: 'feeding-time' },     // (the water taxi is a later season's: SEASON_ONE_FLEET -- lent for the run)
+  busy: () => FT.stage !== 'idle',
+  item: () => FT.aboard ? { id: 'cooler', name: "the seals' fish", tip: 'crewReturns' } : null,
+  next: () => ({ ask: 'Hear Theo out', load: 'Theo is bringing the fish aboard', out: "Down the coast to Sunset Pier's aquarium", hand: 'Ana, at the pier', back: 'Back up the coast to Theo', thanks: 'Theo' })[FT.stage] || "Theo, on the Flats' west beach",
+  start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
+/* ---- (Feeding Time ends) ---- */
+/* ==================== THE BOAT RACE (side mission 'boat-race'; opens with Harbour Survey: SEASON_ONE.sideAfter) ====================
+   Riptide, the harbour's tow boat (Sir, 2026-12-12: "he is a survey boat but he does towing for stranded sailers or moving boats in and out
+   of the harbor once we beat him we unlock the ability to take that over for the tipsy fleet") -- the same Tipsey-model hull in his own livery (a dark hull, a teal stripe, amber eyes:
+   BR_RIVAL.skin, swapped in for his draw as drawNpcRobotBody does) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
+   to the quay where the player comes along (RK2), the racing beacon over him. Stop on the quay's bay beside him (the survey boat lent for
+   the race), or come alongside him in your own survey boat: his challenge is a short card, and accepting puts view 3 on (RK3) and both
+   boats on the line across the fairway, two lanes (RK4). Down the fairway, out of the mouth, round Lighthouse Key by its nine buoys (BR_PLAN.marks), and home up the
+   fairway over the line. The boats bump (brBump: both pushed out, both knocked by their closing speed, spray and a thump: RK6). Riptide
+   sails by the survey boat's own helm (BOAT_DYN, its top speed x his pace: RK12), breathing, easing in the turn, pushing when behind
+   (RK5), tuned so a clean run only just beats him (RK13). The finish: he comes alongside for one line, then the result card -- no Race
+   again, no Done; a win goes after 6 s, a loss offers Try again (RK8). A win: the Wake Rider trophy, the side mission done (the server's
+   TS_MISSIONS 'boat-race'), and his tips ($3 + 75c a second under par, the day's high-water: race 'boat'). Hidden till Harbour Survey is
+   done (seasonSideOpen) and while a story is on (storiesHidden). */
+const BR = { stage: 'idle', talk: false, snooze: false, rival: null, park: null, loan: false, el: 0, goT: 0, countT0: 0, lastN: 0, ck: false,
+             total: 0, fail: '', finT: 0, finTalk: false, splash: [], lastWon: false, raced: false };
+const BR_PLAN = {
+  host: { x: -4760, y: -10175, a: 0 },                    // Riptide off the east quay, bow to it (the channel across the basin's top)
+  bay: hospBay(-4064, -10175),                            // the quay's bay beside him
+  grid: { t: { x: -6820, y: -9800, a: Math.PI/2 }, r: { x: -6450, y: -9800, a: Math.PI/2 } },   // the line across the fairway, both bows down it (its clear water x -7100..-6300 where the moorings narrow it)
+  lineY: -9800,                                           // the start and finish line (finish: back over it northbound, every mark passed)
+  /* THE COURSE (Sir, 2026-12-12: "i want it to go out and around the light house island and there will need to be markers in the water"):
+     down the fairway, out of the harbour's mouth under the arm's tip (the south lane out), west to Lighthouse Key and right round it
+     (south, west, north, east: clockwise on the map), back in through the mouth's north lane and up the fairway's west lane home. Nine
+     marks, an orange racing buoy each, passed in order (within markR); the next one carries the racing beacon and a ring on the water */
+  marks: [{ x: -6450, y: -6600 }, { x: -7000, y: -3900 }, { x: -10500, y: -3400 }, { x: -13700, y: -3300 }, { x: -17400, y: -7000 },
+          { x: -13700, y: -10700 }, { x: -9300, y: -7300 }, { x: -8200, y: -4750 }, { x: -6800, y: -6600 }],
+  markR: 650,
+  key: { x: -13701, y: -6993, r: 2502 },                  // Lighthouse Key (ncIsles), for the open water round it (brSeaWet)
+  /* Riptide's line (his lane down, out the south lane, round the key 3,300 off its middle, in the north lane, the west lane home) */
+  path: [[-6450, -9400], [-6450, -6600], [-6700, -4600], [-7200, -3900], [-10500, -3400], [-13701, -3293], [-16317, -4377], [-17401, -6993],
+         [-16317, -9609], [-13701, -10693], [-11000, -10000], [-9500, -8400], [-9300, -7000], [-9100, -5400], [-8200, -4750], [-7000, -4900], [-6800, -5800], [-6800, -9800], [-6800, -10150]],
+  par: 150, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
+};
+const BR_RIVAL = { name: 'Riptide',
+  skin: { bodyTop: 0x26323f, bodyRight: 0x1c2631, bodyLeft: 0x141c25, outline: 0x0d1117, stripe: 0x1fc2b0, stripeDk: 0x138a7d, eye: 0xffc13d, visor: 0x101418, flag: 0x1fc2b0 } };
+function brShown(){ return BR.stage !== 'idle'; }
+/* THE SEA ROUND LIGHTHOUSE KEY, OPEN WHILE THE RACE IS UP (sailBlockedAt, the sail controller and hoodLockAllows ask): west of the arm,
+   north of the south mole, short of the headland -- not on the arm and its tip's stones, nor on the key and its shore's stones */
+function brSeaWet(x, y){
+  try {
+    if(BR.stage === 'idle') return false;
+    const g = harborGeo(), K = BR_PLAN.key;
+    if(x >= g.arm.x1 || x < -19500 || y < -11700 || y > g.mole.y0 - 140) return false;
+    if(x > g.arm.x0 - 260 && y < g.arm.y1 + 320) return false;
+    return Math.hypot(x - K.x, y - K.y) > K.r + 300;
+  } catch(e){ return false; }
+}
+function brOpen(scene){
+  return !!scene && scene.mode === "freeroam" && scene.state === "play" && seasonSideOpen('boat-race') && !storiesHidden()
+    && !(typeof csShown === "function" && csShown()) && !(typeof bdShown === "function" && bdShown()) && !(typeof fsShown === "function" && fsShown());
+}
+/* the survey boat's own numbers (BOAT_DYN, FLEET's vMax), for Riptide's helm */
+function brDyn(){ return { B: BOAT_DYN['boat:drone'], vMax: (FLEET['boat:drone'].ctl && FLEET['boat:drone'].ctl.vMax) || 0.34 }; }
+/* THE CHALLENGE: on the quay's bay, stopped (Tipsey); or alongside him in his own survey boat, slow */
+function brHostTick(scene, ow){
+  const H = BR_PLAN.host, B = BR_PLAN.bay, mine = fleetCur() === 'boat:drone' && !FLEET_LOAN;
+  if(BR.talk){ if(!brOpen(scene)){ BR.talk = false; hospSayCard(null); } else ow.vel = 0; return; }
+  const onBay = !fleetCur() && matHighlightState(scene, B.mat, scene.mode) === "armed";
+  const along = mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 650 && Math.hypot(ow.sail ? ow.sail.vx : 0, ow.sail ? ow.sail.vy : 0) < 0.05;
+  if(BR.snooze){ if(!owMatContains(scene, B.mat) && !(mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 900)) BR.snooze = false; return; }
+  if(!brOpen(scene) || !(onBay || along)) return;
+  BR.talk = true; ow.vel = 0;
+  const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Round the Key and home." : towOpen() ? "Race you? Round the Key and home, for fun." : "Race you round Lighthouse Key? Win, and my towing jobs are yours.";
+  hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: "You're on!", say, at: () => ({ x: H.x, y: H.y, z: -60 }),
+    ok: () => { hospSayCard(null); BR.talk = false; zoomDepth = 3; zoomApply(); brStart(scn(), !mine); },   // (the race seen at view 3: RK3)
+    no: { btn: "Not now", ok: () => { hospSayCard(null); BR.talk = false; BR.snooze = true; } } });
+  if(typeof sfxThump === "function") sfxThump(0.15);
+}
+function brStart(scene, lend){
+  if(!scene || !scene.ow || !scene.ow.on) return;
+  document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
+  const ow = scene.ow, G = BR_PLAN.grid;
+  if(lend && !BR.loan){ BR.park = boatLoanStart(scene, 'boat:drone', G.t); BR.loan = true; }
+  else { const items = scene.items; viewCrossfade(scene); owStandUpAt(scene, G.t.x, G.t.y, G.t.a); scene.items = items || []; ow.sail = null; }
+  const rr = Math.random;
+  BR.rival = { x: G.r.x, y: G.r.y, yaw: G.r.a, vf: 0, r: 0, i: 0, done: false, t: 0, heel: 0, ph: [rr()*6.3, rr()*6.3], ck: 0 };
+  BR.el = 0; BR.ck = 0; BR.total = 0; BR.fail = ''; BR.finTalk = false; BR.finT = 0; BR.splash = []; BR.raced = true; BR.goT = 0;
+  BR.stage = 'count'; BR.countT0 = scene.time.now; BR.lastN = 0;
+  hjChrome(true);
+}
+function brTimerTick(){
+  const tm = document.getElementById("lhTimer");
+  if(!tm) return;
+  if(BR.stage === 'live'){ const R0 = BR.rival, left = Math.max(0, BR_PLAN.par - BR.el);
+    const lead = R0 ? (R0.done ? "  ·  " + BR_RIVAL.name + " finished" : brProg(scn().ow.px, scn().ow.py, BR.ck) > brProg(R0.x, R0.y, R0.ck) ? "  ·  1st" : "  ·  2nd") : "";
+    const N = BR_PLAN.marks.length, txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + (BR.ck < N ? "buoy " + (BR.ck + 1) + "/" + N : "home") + "  ·  " + Math.ceil(left) + "s left";
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._br = true; }
+  else if(tm && tm._br){ tm._br = false; tm.style.color = ""; tm.classList.add("hidden"); }
+}
+/* how far round the course (for the lead): the marks passed, less the way to the next (to the line, after the last) */
+function brProg(x, y, ck){ const M = BR_PLAN.marks, T = ck < M.length ? M[ck] : { x: -6650, y: BR_PLAN.lineY }; return ck*100000 - Math.hypot(T.x - x, T.y - y); }
+/* RIPTIDE'S HELM (RK5, RK12): the survey boat's own -- the rudder toward a point ahead on his line, its authority from the water past it,
+   the throttle by how nearly he points there; his pace breathes, eases into the loop, pushes when behind */
+function brRivalTick(scene, ow, dt){
+  const R = BR.rival, P = BR_PLAN.path, D = brDyn(), B = D.B;
+  if(!R || R.done) return;
+  let T = P[Math.min(R.i, P.length - 1)];
+  if(Math.hypot(T[0] - R.x, T[1] - R.y) < 300 && R.i < P.length - 1){ R.i++; T = P[R.i]; }
+  { const M = BR_PLAN.marks[R.ck]; if(M && Math.hypot(R.x - M.x, R.y - M.y) < BR_PLAN.markR) R.ck++; }
+  const err = owWrapAngle(Math.atan2(T[1] - R.y, T[0] - R.x) - R.yaw), ae = Math.abs(err);
+  const flow = Math.min(1, Math.abs(R.vf)/(D.vMax*B.vRud)), auth = B.rud0 + (1 - B.rud0)*flow;
+  R.r += (Math.max(-1, Math.min(1, err/0.9))*B.turn*auth - R.r)*Math.min(1, dt/B.rTau);
+  R.yaw = owWrapAngle(R.yaw + R.r*dt);
+  const now = BR.el*1000, breath = 1 + 0.025*Math.sin(now/2300 + R.ph[0]) + 0.015*Math.sin(now/900 + R.ph[1]);
+  const behind = brProg(ow.px, ow.py, BR.ck) - brProg(R.x, R.y, R.ck), push = behind > 600 ? 1.03 : behind < -900 ? 0.96 : 1;
+  const vT = D.vMax*BR_PLAN.pace*breath*push*Math.max(0.15, Math.cos(Math.min(ae, Math.PI/2)*0.9))*(R.slowT && now - R.slowT < 900 ? 0.75 : 1);
+  R.vf += (vT - R.vf)*Math.min(1, dt/(vT > R.vf ? 1400 : 500));
+  const nx = R.x + Math.cos(R.yaw)*R.vf*dt, ny = R.y + Math.sin(R.yaw)*R.vf*dt;
+  if(!sailBlockedAt(scene, ow, nx, ny, BR_PLAN.R)){ R.x = nx; R.y = ny; } else { R.vf *= 0.5; R.yaw = owWrapAngle(R.yaw + Math.sign(err || 1)*0.002*dt); }
+  R.heel = Math.max(-0.14, Math.min(0.14, -R.r*R.vf*B.heel*900));
+  R.trim = B.trim*Math.min(1, R.vf/D.vMax);
+  if(R.ck >= BR_PLAN.marks.length && R.y < BR_PLAN.lineY && R.yaw < 0){ R.done = true; R.t = BR.el; }
+}
+/* RACERS ARE HULLS (RK6): overlapping, each pushed out by its share (his only where the water lets him); a hit knocks both by their
+   closing speed -- spray at the contact and a thump */
+function brBump(scene, ow){
+  const R = BR.rival; if(!R || !ow.sail) return;
+  const Rad = BR_PLAN.bumpR*2, dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
+  if(d >= Rad || d < 0.01) return;
+  const nx = dx/d, ny = dy/d, ov = Rad - d, bs = ow.sail;
+  const tx = ow.px + nx*ov*0.55, ty = ow.py + ny*ov*0.55;
+  if(!sailBlockedAt(scene, ow, tx, ty, BR_PLAN.R)){ ow.px = tx; ow.py = ty; scene.botX = tx; scene.botY = ty; }
+  R.x -= nx*ov*0.45; R.y -= ny*ov*0.45;
+  const rvx = Math.cos(R.yaw)*R.vf, rvy = Math.sin(R.yaw)*R.vf, c = -((bs.vx - rvx)*nx + (bs.vy - rvy)*ny), now = BR.el*1000;
+  if(c > 0.02 && !(R.bumpT > now - 300)){
+    R.bumpT = now; R.slowT = now; const sK = Math.min(1, c/0.3);
+    bs.vx += nx*c*0.6; bs.vy += ny*c*0.6; bs.vx *= 1 - 0.25*sK; bs.vy *= 1 - 0.25*sK; bs.r += (Math.random() - 0.5)*0.001*sK;
+    R.vf *= 1 - 0.35*sK; R.r -= (Math.sign(Math.cos(R.yaw)*ny - Math.sin(R.yaw)*nx) || 1)*0.0008*sK;
+    BR.splash.push({ x: (ow.px + R.x)/2, y: (ow.py + R.y)/2, t0: scene.time.now, k: sK });
+    if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*sK);
+    if(sK > 0.5 && Math.random() < 0.4) csSay(BR_RIVAL.name + ": " + (["Hey! My lane!", "Watch the paint!", "Rude!"])[Math.floor(Math.random()*3)]);
+  }
+}
+function brTick(scene, ow){
+  if(!ow || !ow.on) return;
+  if(!brShown()){ if(BR.loan && BR.stage === 'idle') brLoanBack(scene); brHostTick(scene, ow); return; }
+  const now = scene.time.now, dt = Math.min(scene._frameDt || 16, 40);
+  brTimerTick(); brArrowTick(scene);
+  if(BR.stage === 'count'){
+    const G = BR_PLAN.grid.t; ow.px = G.x; ow.py = G.y; ow.yaw = G.a; scene.botX = G.x; scene.botY = G.y; if(ow.sail){ ow.sail.vx = ow.sail.vy = ow.sail.r = 0; }
+    const el = csCountEl(true), left = BR_PLAN.countMs - (now - BR.countT0);
+    if(el){ el.style.display = "block"; el.style.color = "#ff7a1a"; el.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ BR.stage = 'live'; BR.el = 0; BR.goT = now; if(typeof sfxThump === "function") sfxThump(0.35); if(el){ el.textContent = "GO"; el.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== BR.lastN){ BR.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    return;
+  }
+  if(BR.goT && now - BR.goT > 700){ csCountEl(false); BR.goT = 0; }
+  if(BR.stage === 'finish'){ brFinishTick(scene, ow, now, dt); return; }
+  if(BR.stage !== 'live') return;
+  if(fleetCur() !== 'boat:drone'){ brEnd(scene, 'left the boat'); return; }
+  BR.el += dt/1000;
+  brRivalTick(scene, ow, dt);
+  brBump(scene, ow);
+  { const M = BR_PLAN.marks, Mk = M[BR.ck];
+    if(Mk && Math.hypot(ow.px - Mk.x, ow.py - Mk.y) < BR_PLAN.markR){ BR.ck++; if(typeof sfxThump === "function") sfxThump(0.2);
+      csSay(BR.ck === M.length ? "Last buoy: home!" : BR.ck === 3 ? "Round the Key!" : "Buoy " + BR.ck + " of " + M.length); } }
+  if(BR.el > BR_PLAN.par){ brEnd(scene, 'ran out of time'); return; }
+  if(BR.ck >= BR_PLAN.marks.length && ow.py < BR_PLAN.lineY && ow.px > -7300 && ow.px < -6000) brFinishBegin(scene, now);
+}
+function brFinishBegin(scene, now){
+  BR.total = BR.el; BR.stage = 'finish'; BR.finT = now; BR.finTalk = false; brTimerTick();
+  const RV = BR.rival, won = !(RV && RV.done && RV.t < BR.total);
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  csSay(won ? "Home first! " + csTimeText(BR.total) : "Home. " + csTimeText(BR.total));
+}
+/* over the line: the race carries on for Riptide till he is home (hurried along); then he comes alongside, for one line (RK8) */
+function brFinishTick(scene, ow, now, dt){
+  const RV = BR.rival;
+  if(RV && !RV.done){ BR.el += dt/1000; if(now - BR.finT > 8000){ RV.done = true; RV.t = BR.el; } else { brRivalTick(scene, ow, dt*1.5); return; } }
+  if(!RV) return;
+  const T = BR.finSpot || (BR.finSpot = { x: ow.px + 320, y: ow.py - 320 }), dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
+  if(d > 40 && now - BR.finT < 20000){
+    const want = Math.atan2(dy, dx), e = owWrapAngle(want - RV.yaw); RV.yaw = owWrapAngle(RV.yaw + Math.sign(e)*Math.min(Math.abs(e), 0.0015*dt));
+    RV.vf += (Math.min(0.2, d*0.0006) - RV.vf)*Math.min(1, dt/600);
+    const nx = RV.x + Math.cos(RV.yaw)*RV.vf*dt, ny = RV.y + Math.sin(RV.yaw)*RV.vf*dt;
+    if(!sailBlockedAt(scene, ow, nx, ny, BR_PLAN.R)){ RV.x = nx; RV.y = ny; } else RV.vf *= 0.5;
+    return;
+  }
+  RV.vf *= 0.95;
+  if(BR.finTalk) return;
+  BR.finTalk = true;
+  const beaten = !!(RV.done && RV.t < BR.total), over = BR.total > BR_PLAN.par, gap = Math.abs(BR.total - RV.t);
+  const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
+  const say = beaten ? "Harbour's mine. By " + by + "." : over ? "You beat me, but not the clock." : towOpen() ? "By " + by + ". Fair and square." : "By " + by + "! The towing's yours. Fair and square.";
+  hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: beaten ? "Next time!" : "Good race!", say, at: () => ({ x: RV.x, y: RV.y, z: -60 }),
+    ok: () => { hospSayCard(null); BR.stage = 'done'; brCard(scn()); } });
+}
+function brEnd(scene, fail){ BR.fail = fail; BR.total = BR.el; BR.stage = 'done'; BR.lastWon = false; csCountEl(false); brTimerTick(); brCard(scene); }
+/* THE RESULT CARD (RK8, as the Boardwalk Dash's): a win's goes after 6 s, a loss offers Try again only */
+function brCard(scene){
+  const RV = BR.rival, beaten = !!(RV && RV.done && RV.t < BR.total);
+  if(!BR.fail && beaten) BR.fail = 'beaten';
+  const total = BR.total, won = !BR.fail && total <= BR_PLAN.par;
+  BR.lastWon = won;
+  let isBest = false, tipCents = 0, paidCents = 0, first = false;
+  if(won){ try {
+    first = !tpProfile.missionsCompleted.has('boat-race');
+    isBest = !tpProfile.brBestMs || total*1000 < tpProfile.brBestMs; tpProfile.brBestMs = Math.min(tpProfile.brBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
+    tpCompleteMission('boat-race', 1);   // (the first win: HARBOUR TOWING is the fleet's -- towOpen -- no tips on the line: Riptide is no courier)
+  } catch(_){} }
+  let msg, sub;
+  if(won){ msg = first ? "\u{1F3C6} WAKE RIDER" : "You beat " + BR_RIVAL.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + (first ? ". Harbour towing is your fleet's now: tows pay while you play." : "."); }
+  else if(BR.fail === 'beaten'){ msg = BR_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
+  else if(BR.fail === 'left the course'){ msg = "Off the course."; sub = "Follow the buoys round the Key."; }
+  else if(BR.fail === 'left the boat'){ msg = "Out of the boat."; sub = "The race is on the water."; }
+  else { msg = "Out of time."; sub = "Par is " + BR_PLAN.par + "s."; }
+  const col = won ? '#7fe08a' : '#ff6b6b';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'brCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px)">${sub}</p>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="brAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`}
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Boat Race')}
+       ${row(`time&nbsp;<b style="color:#1f7c79">${BR.fail && BR.fail !== 'ran out of time' && BR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#1f7c79">${BR_PLAN.par}s</b>` + '')}
+       ${RV ? row(`<span style="color:#6b6558;font-weight:600">${BR_RIVAL.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.brBestMs/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); brQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'brAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('brAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); BR.stage = 'idle'; brStart(sc, false); };
+}
+function brQuit(scene){
+  BR.stage = 'idle'; { const a = document.getElementById('brArrow'); if(a) a.style.display = 'none'; } BR.rival = null; BR.splash = []; BR.goT = 0; BR.finSpot = null;
+  csCountEl(false); brTimerTick(); hjChrome(false);
+  document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(scene) brLoanBack(scene);
+}
+/* the lent survey boat back: Tipsey on the quay's bay where he stopped */
+function brLoanBack(scene){
+  if(!BR.loan) return;
+  BR.loan = false;
+  if(FLEET_LOAN === 'boat:drone'){ boatLoanEnd(scene, BR.park); }
+  BR.park = null;
+}
+/* the turn buoy: a red can buoy with a white band and a light on its top (still: cached at its place), rocking only in the cache's eye */
+function brDrawBuoy(scene, g, x, y, col){
+  const K = scene.K, base = scene.W(x, y, 0), top = scene.W(x, y, 120), r = 34*K;
+  g.fillStyle(0x000000, 0.16); g.fillEllipse(base.x + 6*K, base.y + 4*K, r*2.6, r*1.1);
+  const C = col || 0xb32a22;                                                                  // (col: a course mark's orange; the line's red)
+  g.fillStyle(C, 1); g.fillRect(base.x - r, top.y, r*2, base.y - top.y);
+  g.fillStyle(_pdk(C, 0.8), 1); g.fillRect(base.x, top.y, r, base.y - top.y);                     // (its shaded half: the camera's right)
+  const b0 = scene.W(x, y, 70), b1 = scene.W(x, y, 88);
+  g.fillStyle(0xf2f2ee, 1); g.fillRect(base.x - r, b1.y, r*2, b0.y - b1.y);
+  g.fillStyle(0xd6d6d0, 1); g.fillRect(base.x, b1.y, r, b0.y - b1.y);
+  g.fillStyle(_pdk(C, 1.08), 1); g.fillEllipse(top.x, top.y, r*2, r*0.9);
+  g.fillStyle(0xd7d9dc, 1); g.fillRect(top.x - 3*K, top.y - 26*K, 6*K, 26*K);
+  g.fillStyle(0xffd23f, 1); g.fillCircle(top.x, top.y - 30*K, 7*K);
+  g.fillStyle(0x0b1e2c, 0.45); g.fillEllipse(base.x, base.y, r*2, r*0.9);                       // (its waterline)
+}
+/* THE LANE BUOYS: small yellow ones along the outside of the course out at sea (every 1,100 of Riptide's line from the mouth round the
+   Key and back to it, 520 off it to the left of the way round -- the Key kept on the right), so the way is laid out on the water; never
+   in the way of a mark. Built once */
+function brLaneBuoys(){
+  if(brLaneBuoys.c) return brLaneBuoys.c;
+  const P = BR_PLAN.path, out = [], step = 1100, off = 520;
+  let carry = step*0.5;
+  for(let i = 3; i < 14; i++){
+    const [ax, ay] = P[i], [bx, by] = P[i + 1], L = Math.hypot(bx - ax, by - ay), hx = (bx - ax)/L, hy = (by - ay)/L;
+    for(let d = carry; d < L; d += step){ const x = ax + hx*d + hy*off, y = ay + hy*d - hx*off;
+      if(BR_PLAN.marks.every(M => Math.hypot(M.x - x, M.y - y) > 700)) out.push({ x: Math.round(x), y: Math.round(y) }); carry = d + step - L; }
+    if(carry < 0) carry = 0;
+  }
+  return (brLaneBuoys.c = out);
+}
+function brDrawLaneBuoy(scene, g, x, y){
+  const K = scene.K, base = scene.W(x, y, 0), mid = scene.W(x, y, 22), r = 16*K;
+  g.fillStyle(0x000000, 0.14); g.fillEllipse(base.x + 4*K, base.y + 3*K, r*2.4, r*0.9);
+  g.fillStyle(0xe2b21c, 1); g.fillCircle(mid.x, mid.y, r);
+  g.fillStyle(0xc4950f, 1); g.beginPath(); g.slice(mid.x, mid.y, r, -Math.PI/2, Math.PI/2, false); g.fillPath();   // (its shaded half: the camera's right)
+  g.fillStyle(0xfff2b0, 0.8); g.fillCircle(mid.x - r*0.35, mid.y - r*0.35, r*0.28);
+  g.fillStyle(0x0b1e2c, 0.4); g.fillEllipse(base.x, base.y, r*1.9, r*0.7);                        // (its waterline)
+}
+/* THE WAY TO THE NEXT BUOY, OFF SCREEN: an orange arrow at the screen's edge pointing at it (a DOM pill, live while the race runs) */
+function brArrowTick(scene){
+  let el = document.getElementById('brArrow');
+  const M = BR.stage === 'live' ? (BR.ck < BR_PLAN.marks.length ? BR_PLAN.marks[BR.ck] : { x: -6650, y: BR_PLAN.lineY }) : null;
+  if(!M){ if(el) el.style.display = 'none'; return; }
+  const vw = scene.vpW ? scene.vpW() : innerWidth, vh = scene.vpH ? scene.vpH() : innerHeight, w = scene.W(M.x, M.y, 60), sx = innerWidth/vw, sy = innerHeight/vh;
+  const on = w.x > 30 && w.x < vw - 30 && w.y > 80 && w.y < vh - 60;
+  if(!el){ el = document.createElement('div'); el.id = 'brArrow';
+    el.style.cssText = 'position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:58;pointer-events:none;border-radius:50%;background:#ff7a1a;box-shadow:0 2px 8px rgba(0,0,0,.35);display:none';
+    el.innerHTML = '<svg viewBox="0 0 44 44" width="44" height="44"><path d="M14 12 L32 22 L14 32 L19 22 Z" fill="#fff"/></svg>';
+    document.body.appendChild(el); }
+  if(on){ el.style.display = 'none'; return; }
+  const cx = vw/2, cy = vh/2, dx = w.x - cx, dy = w.y - cy, a = Math.atan2(dy, dx);
+  const k = Math.min((dx > 0 ? vw - 40 - cx : cx - 40)/Math.max(1e-6, Math.abs(dx)), (dy > 0 ? vh - 90 - cy : cy - 110)/Math.max(1e-6, Math.abs(dy)));   // (clear of the race clock above, the minimap's row below)
+  el.style.display = 'block';
+  el.style.transform = `translate(${((cx + dx*k)*sx).toFixed(1)}px, ${((cy + dy*k)*sy).toFixed(1)}px) rotate(${a.toFixed(3)}rad)`;
+}
+function brQueue(scene, vq){
+  const ow = scene.ow;
+  if(!ow || !ow.on) return;
+  const now = scene.time.now;
+  if(!brShown()){
+    if(!brOpen(scene)) return;
+    const H = BR_PLAN.host, B = BR_PLAN.bay;
+    if(scene.visWorldPt(H.x, H.y, 320, 160)){
+      const b = { x: H.x, y: H.y, yaw: H.a, speed: 0, heel: 0.02*Math.sin(now/1300), trim: 0 };
+      vq.push({ depth: H.x + H.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+      if(!BR.talk) vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'racing', t) });
+    }
+    if(!fleetCur()) boatBayQueue(scene, vq, B, null);
+    return;
+  }
+  boatParkQueue(scene, vq, 'br', BR.park);
+  /* the buoy, the start/finish's two marker buoys, and the rival */
+  for(const U of brLaneBuoys()) if(scene.visWorldPt(U.x, U.y, 60, 80)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|lane|" + U.x + "," + U.y, U.x, U.y, gg => brDrawLaneBuoy(scene, gg, U.x, U.y)) });
+  BR_PLAN.marks.forEach((U, i) => {
+    if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|mark|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y, 0xff7a1a)) });
+    if(BR.stage === 'live' && i === BR.ck && scene.visWorldPt(U.x, U.y, 400, 300)){   // (the next one: a ring on the water round it, the racing beacon over it)
+      vq.push({ depth: U.x + U.y - 1, fn: (g, t) => boatRing(scene, g, U.x, U.y, BR_PLAN.markR*0.55, 0xff7a1a, 0.85, t, 6) });
+      vq.push({ depth: U.x + U.y + 1, fn: (g, t) => scene.drawBeacon(g, U.x, U.y, 'racing', t) }); }
+  });
+  for(const x of [-7180, -6120]){ const y = BR_PLAN.lineY;
+    if(scene.visWorldPt(x, y, 120, 200)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "br|line|" + x + "," + y, x, y, gg => brDrawBuoy(scene, gg, x, y)) }); }
+  if(BR.stage === 'live' && BR.ck >= BR_PLAN.marks.length){ const L = { x: -6650, y: BR_PLAN.lineY };   // (all passed: the line's middle carries the beacon)
+    if(scene.visWorldPt(L.x, L.y, 300, 60)) vq.push({ depth: L.x + L.y + 1, fn: (g, t) => scene.drawBeacon(g, L.x, L.y, 'racing', t) }); }
+  const RV = BR.rival;
+  if(RV && scene.visWorldPt(RV.x, RV.y, 320, 160)){
+    const b = { x: RV.x, y: RV.y, yaw: RV.yaw, speed: RV.vf, heel: RV.heel || 0, trim: RV.trim || 0 };
+    vq.push({ depth: RV.x + RV.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+  }
+  /* spray where they met: a white burst on the water, spreading and fading */
+  BR.splash = BR.splash.filter(s => now - s.t0 < 900);
+  for(const s of BR.splash){ const u = (now - s.t0)/900;
+    vq.push({ depth: s.x + s.y + 200, fn: g => { const K = scene.K;
+      for(let i = 0; i < 9; i++){ const a = i*0.7 + s.x*0.01, rr = (40 + 160*u)*(0.6 + 0.4*s.k), h = 90*Math.sin(Math.PI*Math.min(1, u*1.3))*(0.5 + 0.5*((i*37) % 10)/10);
+        const p = scene.W(s.x + Math.cos(a)*rr, s.y + Math.sin(a)*rr, h); g.fillStyle(0xffffff, 0.8*(1 - u)); g.fillCircle(p.x, p.y, (5 + 4*s.k)*K); } } });
+  }
+}
+SEASON_HOOKS.tick.push(brTick);
+SEASON_HOOKS.queue.push(brQueue);
+/* ---- (The Boat Race ends) ---- */
+/* ==================== HARBOUR TOWING (the fleet's, once Riptide is beaten: the Boat Race's first win -- towOpen) ====================
+   Sir, 2026-12-12: "so if its unlocked a player will get money coming in while they play for that service". A fleet survey boat in his
+   paint works Pelican Harbor's tows on its own, a job at a time, while he plays (the clock runs only in play): one out -- the boat moored
+   at the fairway's head towed down the fairway and out of the mouth, let go there to sail off west -- then one in -- a sailor stranded
+   off the mouth towed in and left moored at the head. Each job's fare comes to him (TOW.fare), banked as the crew's tips are (Devvit:
+   api/tipsy/tow, db.ts dbTow, the server's day cap TS_TOW.centsDay); a toast says so. Seen when he is by the harbour: the tug, the line,
+   the boat under tow (live: they move); put away while the Boat Race is up. */
+const TOW = { fare: [600, 1500], dayCents: 10000, speed: 0.12, gapMs: [12000, 30000], line: 140,
+  park: { x: -6900, y: -11150 },                                                        // where a towed-in boat is left, at the fairway's head
+  /* the run: the head of the fairway down its middle, out of the mouth under the arm's tip, out to sea (out: as listed; in: reversed) */
+  path: [[-6900, -11150], [-6750, -10200], [-6650, -6000], [-6800, -4700], [-7700, -4300], [-9600, -4000], [-11200, -3900]],
+  boats: [['sail', '#f6f3ea', '#b8423a'], ['motor', '#2f5f6e', '#1f3a4d'], ['sail', '#f6f3ea', '#23405e'], ['yacht', '#f6f3ea', '#c9a043'], ['trawler', '#1f3a4d', '#c8352e']] };
+const TW = { job: null, wait: 8000, n: 0, gone: null, bankT: 0 };
+function towOpen(){ try { return !!(tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('boat-race')); } catch(e){ return false; } }
+function towState(){ const c = (tpProfile.tow && typeof tpProfile.tow === 'object') ? tpProfile.tow : (tpProfile.tow = {}); if(!(c.towPend >= 0)) c.towPend = 0; if(!c.towPaid || typeof c.towPaid !== 'object') c.towPaid = {}; return c; }
+function towToday(){ const c = towState(); return c.towPaid[clientTodayUTC()] || 0; }
+/* the run's arc length, and a point and heading on it (in: the path reversed) */
+function towPath(dir){ const P = dir === 'out' ? TOW.path : TOW.path.slice().reverse(), L = [0];
+  for(let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P, L, len: L[L.length - 1] }; }
+function towAt(R, d){
+  d = Math.max(0, Math.min(R.len, d));
+  let i = 1; while(i < R.L.length - 1 && R.L[i] < d) i++;
+  const a = R.P[i - 1], b = R.P[i], u = (d - R.L[i - 1])/((R.L[i] - R.L[i - 1]) || 1);
+  return { x: a[0] + (b[0] - a[0])*u, y: a[1] + (b[1] - a[1])*u, yaw: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+function towSpan(k){ return 280 + BOAT_LEN[TOW.boats[k][0]]*BOAT_SC/2 + TOW.line; }   // (the tug's half, the line, the boat's half)
+/* a job done: its fare, the toast, banked (the server's word on Devvit, the day's cap here) */
+function towPay(dir){
+  const c = towState(), f = TOW.fare, cents = Math.round((f[0] + Math.random()*(f[1] - f[0]))/50)*50;
+  c.towPend += cents; tpSaveProfile();
+  tpToast("Harbour towing: " + (dir === 'out' ? "a boat taken out to sea" : "a stranded sailor brought in") + " · +" + tpMoney(cents));
+  towBank(true);
+}
+function towBank(force){
+  const c = towState(); if(!(c.towPend > 0)) return;
+  const now = Date.now(); if(!force && now - TW.bankT < 30000) return; TW.bankT = now;
+  const cents = c.towPend; c.towPend = 0;
+  if(IS_DEVVIT_BUILD){ tpSaveProfile();
+    fetch("api/tipsy/tow", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if(d){ const cc = towState(); cc.towPaid = { [clientTodayUTC()]: (cc.towPaid[clientTodayUTC()] || 0) + (d.credited || 0) }; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); } }).catch(() => {});
+    return; }
+  const day = clientTodayUTC(), paid = c.towPaid[day] || 0, add = Math.max(0, Math.min(cents, TOW.dayCents - paid));
+  c.towPaid = { [day]: paid + add }; tpProfile.walletCents += add; tpSaveProfile(); tpRender();
+}
+/* THE TOWS, ON THE CLOCK OF PLAY: wait, a job (out, then in, then out...), wait. The day's cap reached: the tug rests */
+function towTick(scene, ow){
+  if(!towOpen() || !scene || scene.state !== "play" || !ow || !ow.on || brShown()) return;
+  const dt = Math.min(scene._frameDt || 16, 40);
+  if(TW.gone){ TW.gone.d += dt*0.16; if(TW.gone.d > 6000) TW.gone = null; }   // (a boat let go at sea: sailing off west)
+  const J = TW.job;
+  if(!J){
+    TW.wait -= dt; if(TW.wait > 0 || towToday() >= TOW.dayCents) return;
+    const dir = TW.n % 2 === 0 ? 'out' : 'in', R = towPath(dir), k = (TW.n*3 + 1) % TOW.boats.length;
+    TW.job = { dir, R, d: towSpan(k), k }; return;
+  }
+  J.d += dt*TOW.speed;
+  if(J.d >= J.R.len){ towPay(J.dir);
+    if(J.dir === 'out') TW.gone = { k: J.k, d: 0 };
+    TW.park = J.dir === 'in' ? J.k : null; TW.n++; TW.job = null; TW.wait = TOW.gapMs[0] + Math.random()*(TOW.gapMs[1] - TOW.gapMs[0]); }
+}
+/* the boat under tow, as the harbour's own (LIB 'Harbor Boat'), at its heading */
+function towDrawBoat(scene, g, k, x, y, yaw){
+  const B = TOW.boats[k], bk = B[0], sh = LIB.get("Harbor Boat"), c = Math.cos(yaw), s2 = Math.sin(yaw);
+  if(!sh) return;
+  sh._boat = { kind: bk, L: BOAT_LEN[bk]*BOAT_SC, hull: B[1], trim: B[2], side: 0, bow: 1, x: 0, y: 0 };
+  try { LIB.draw("Harbor Boat", g, (a, b, h) => scene.W(x + a*c - b*s2, y + a*s2 + b*c, h), null, scene.K*BOAT_SC, null, true); }
+  finally { sh._boat = null; }
+}
+function towQueue(scene, vq){
+  if(!towOpen() || brShown() || !scene.ow || !scene.ow.on) return;
+  const J = TW.job, now = scene.time.now;
+  if(TW.park != null && !(J && J.dir === 'out')){ const P = TOW.park;   // (the last one brought in, moored at the head: still -- the building cache)
+    if(scene.visWorldPt(P.x, P.y, 400, 200)) vq.push({ depth: P.x + P.y, fn: g => scene.bcDraw(g, "tow|park|" + TW.park, P.x, P.y, gg => towDrawBoat(scene, gg, TW.park, P.x, P.y, -Math.PI/2)) }); }
+  if(TW.gone){ const G = TW.gone, E = TOW.path[TOW.path.length - 1], x = E[0] - G.d, y = E[1];
+    if(scene.visWorldPt(x, y, 400, 200)) vq.push({ depth: x + y, fn: g => towDrawBoat(scene, g, G.k, x, y, Math.PI) }); }
+  if(!J){ const P = TOW.park, x = P.x + 600, y = P.y + 250;   // (the tug at rest beside the head of the fairway)
+    if(scene.visWorldPt(x, y, 320, 160)) vq.push({ depth: x + y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', { x, y, yaw: -Math.PI/2, speed: 0, heel: 0.02*Math.sin(now/1300), trim: 0 }, t, null, 'tow') });
+    return; }
+  const T = towAt(J.R, J.d), B = towAt(J.R, J.d - towSpan(J.k));
+  if(!scene.visWorldPt(T.x, T.y, 1400, 900) && !scene.visWorldPt(B.x, B.y, 1400, 900)) return;
+  const tb = { x: T.x, y: T.y, yaw: T.yaw, speed: TOW.speed, heel: 0, trim: 0.01 };
+  vq.push({ depth: T.x + T.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', tb, t, null, 'tow') });
+  vq.push({ depth: B.x + B.y, fn: g => towDrawBoat(scene, g, J.k, B.x, B.y, B.yaw) });
+  /* the line: the tug's stern to the boat's bow, a little sag -- after the farther of the two, before the nearer */
+  const sx = T.x - Math.cos(T.yaw)*270, sy = T.y - Math.sin(T.yaw)*270, bl = BOAT_LEN[TOW.boats[J.k][0]]*BOAT_SC/2, bx = B.x + Math.cos(B.yaw)*bl, by = B.y + Math.sin(B.yaw)*bl;
+  vq.push({ depth: Math.min(T.x + T.y, B.x + B.y) + 1, fn: g => { const K = scene.K, a = scene.W(sx, sy, 30), m = scene.W((sx + bx)/2, (sy + by)/2, 14), b = scene.W(bx, by, 24);
+    g.lineStyle(Math.max(1.5, 3.2*K), 0xf2efe6, 0.95); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(m.x, m.y); g.lineTo(b.x, b.y); g.strokePath(); } });
+}
+/* the garage's line for it (renderFleet, under the Street Crew) */
+function towPanelHtml(){
+  if(!towOpen()) return '';
+  return `<div class="grSec">HARBOUR TOWING</div><div style="color:#c9ced5;font:500 13px/1.4 system-ui,sans-serif;padding:2px 2px 8px">Your survey boat works Pelican Harbor's tows while you play: boats out to sea, stranded sailors in. `
+    + `<b style="color:#7ee081">${tpMoney(towToday())}</b> today, up to ${tpMoney(TOW.dayCents)} a day.</div>`;
+}
+SEASON_HOOKS.tick.push(towTick);
+SEASON_HOOKS.queue.push(towQueue);
+/* ---- (Harbour Towing ends) ---- */
+
 function fmBayNow(scene){
   const R = FMR, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => Object.assign({}, B, { icon });
-  if(R.stage === 'idle') return fmDone() || fleetCur() || storiesHidden('catch-of-the-day') ? null : ic(FM_BAYS.kerb, 'flag');
+  if(R.stage === 'idle') return fmDone() || fleetCur() || storiesHidden('catch-of-the-day') ? null : ic(FM_BAYS.kerb, storyIcon('catch-of-the-day', 'flag'));
   if(R.stage === 'bay') return ic(FM_BAYS.park, 'flag');
   if(R.stage === 'run') return ic(FM_STOPS[R.next].bay, 'flag');
   if(R.stage === 'back' || R.stage === 'sorryBack') return ic(FM_BAYS.pod, 'flag');
@@ -193386,7 +195063,7 @@ function ohBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => B && Object.assign({}, B, { icon }, extra || {});
-  if(OH.stage === 'idle') return ohDone() || !ohHelmetOwned() || storiesHidden('open-house') ? null : ic(OH_PLAN.start, 'flag', missionInWindow('day') ? null : { noBeacon: true });
+  if(OH.stage === 'idle') return ohDone() || !ohHelmetOwned() || storiesHidden('open-house') ? null : ic(OH_PLAN.start, storyIcon('open-house', 'flag'), missionInWindow('day') ? null : { noBeacon: true });
   if(OH.stage === 'depot'){ const D = ohDepot(scene); return D ? { x: D.p.x, y: D.p.y, icon: 'flag', beaconOnly: true } : null; }
   if(OH.stage === 'yard') return ic(OH_PLAN.yard, 'flag');
   if(OH.stage === 'drill'){ const G = OH_PLAN.gates[OH.gate]; return G ? { x: G.x, y: G.y, icon: 'flag', beaconOnly: true } : null; }
@@ -194138,7 +195815,7 @@ function cplBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => Object.assign({}, B, { icon }, extra || {});
-  if(CPL.stage === 'idle') return cplDone() || fleetCur() || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill') ? null : ic(CPL_RUN.gate, 'flag', missionWindowOpen('letters-on-hill') ? null : { noBeacon: true });
+  if(CPL.stage === 'idle') return cplDone() || fleetCur() || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill') ? null : ic(CPL_RUN.gate, storyIcon('letters-on-hill', 'flag'), missionWindowOpen('letters-on-hill') ? null : { noBeacon: true });
   if(CPL.stage === 'fly' && CPL.carry){ const g = cplGapsFor(CPL.carry.ch); if(g.length){ const S = cplSlot(g[0]); return { x: S.x, y: S.y, icon: 'flag' }; } }
   if(CPL.stage === 'site'){ const L = cplDeckLetter(CPL_RUN.kerb.x, CPL_RUN.kerb.y); return { x: L.x, y: CPL_RUN.kerb.y, icon: 'flag' }; }
   return null;
@@ -194919,7 +196596,7 @@ function adBayNow(scene){
   const R = ADOPT, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon });
-  if(R.stage === 'idle') return adDone() || !adUnlocked() || fleetCur() || !missionWindowOpen('adoption-day') || storiesHidden('adoption-day') ? null : ic(AD_PLAN.shelter, 'paw');
+  if(R.stage === 'idle') return adDone() || !adUnlocked() || fleetCur() || !missionWindowOpen('adoption-day') || storiesHidden('adoption-day') ? null : ic(AD_PLAN.shelter, storyIcon('adoption-day', 'paw'));
   if(R.stage === 'press') return ic(adPress(scene), 'flag');
   if(R.stage === 'pets') return ic(adPets(scene), 'flag');
   if(R.stage === 'back') return ic(AD_PLAN.shelter, 'flag');
@@ -195727,7 +197404,7 @@ function msBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon });
-  if(MS.stage === 'idle') return msDone() || fleetCur() || storiesHidden('minding-the-shop') || missionBusy('minding-the-shop') ? null : ic(msBay(scene), 'robot');
+  if(MS.stage === 'idle') return msDone() || fleetCur() || storiesHidden('minding-the-shop') || missionBusy('minding-the-shop') ? null : ic(msBay(scene), storyIcon('minding-the-shop', 'robot'));
   if(MS.stage === 'shift') return null;                                       // (no flag at the ladder: he climbs it himself, msLadTick)
   if(MS.stage === 'roof') return MS.seen && !MS.carry ? null : ic(msMastBay(), 'wrench');   // (the parts in hand: the mast again; down the hatch is his own to do)
   if(MS.stage === 'parts') return ic(msHw(scene), 'flag');
@@ -196359,7 +198036,7 @@ function msQueue(scene, t, queuePerson, keyQueue, layerFor){
 }
 MISSIONS['minding-the-shop'] = { name: 'Minding the Shop', giver: 'Gideon, Brew & Bolt', window: 'day', places: ['Brew & Bolt', 'Breakwater Hardware'],
   steps: ["Stop on the robot-head mat outside Brew & Bolt", "Gideon's antenna: up the ladder and onto the roof", "Back to the shop: ask Tipsey for the parts", "Tipsey fetches the parts from Breakwater Hardware", "Gideon fixes the mast"],
-  reward: { fleet: 'humanoid' },   // (Gideon, playable: the humanoid's garage card, FLEET.humanoid.unlock)
+  reward: { fleet: 'humanoid', trophy: 'minding-the-shop' },   // (Gideon, playable: the humanoid's garage card, FLEET.humanoid.unlock)
   busy: () => msBusy(),
   item: () => MS.carry === 'parts' ? { id: 'parts', name: 'mast bracket and coax connector', tip: 'crewReturns' } : null,
   next: () => ({ ask: 'Hear Gideon out', shift: MS.carry ? 'The ladder in the back room: the parts to the mast' : 'The ladder in the back room, up to the roof', roof: 'The antenna mast', roofAsk: 'The antenna mast', parts: 'Breakwater Hardware: the parts (hop on a scooter)', partsGive: 'The clerk has the parts', 'return': 'Back to Brew & Bolt with the parts', roofFix: 'The antenna mast', fin: 'Gideon', finCard: 'Gideon', out: 'Out to Tipsey, at his bay' })[MS.stage] || "Stop on the robot-head mat outside Brew & Bolt",
@@ -196751,7 +198428,8 @@ function twkTick(scene, ow){
       return; }
     case 'idle': {
       if(!twkGideonOn() || scene.state !== "play" || scene.mode !== "freeroam" || fleetCur() || FLEET_LOAN || !ow.on || ow.lift || ow.deck || scene._inside || pocketAt(ow.px, ow.py)
-         || scene._rescueVan || scene._police || missionBusy() || orderAboard(scene) || now < R.next || scene._garage || storyOrderHeld('tweaker-snatch')) return;
+         || scene._rescueVan || scene._police || missionBusy() || orderAboard(scene) || now < R.next || scene._garage
+         || storyOrderHides('tweaker-snatch')) return;   // (SEASON ONE: they wait for their place in the order)
       for(const L of twkLurks(scene)){
         if(twkJailed(L) || now < L.coolT) continue;
         const v = R.cruiseOff ? { x: L.door.x, y: L.door.y } : twkCruiseAt(L, now);   // (where its van is now: it prowls)
@@ -199151,7 +200829,7 @@ MISSIONS['tweaker-snatch'] = { name: 'Tweaker Trouble', giver: "Tipsey's SOS", w
   steps: ["The Tweakers grab Tipsey off the street", "The garage: Gideon goes", "The SOS in Brew & Bolt's back room", "Gideon finds the hideout before the clock runs out", "Tipsey free"],
   /* THE TWEAKER SKINS, Tipsey's and Gideon's (Sir, 2026-11-28: "we dont have it designed yet but thats fine"): owed by this record -- once
      drawn, add them to SKINS / GD_PRESETS, move these ids to reward.skins, and grant them on load to whoever has the record */
-  reward: { skinsLater: ['tweaker', 'gideon-tweaker'] },
+  reward: { skinsLater: ['tweaker', 'gideon-tweaker'], trophy: 'escape-artist' },
   busy: () => twkTaken(),
   item: () => null,
   next: () => ({ grab: 'The Tweakers have Tipsey', load: 'The Tweakers have Tipsey', away: 'The Tweakers have Tipsey', held: 'The Tweakers have Tipsey',
@@ -199446,7 +201124,7 @@ function nwBayNow(scene){
   const R = NW, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => B && Object.assign({}, B, { icon }, extra || {});
-  if(R.stage === 'idle') return nwDone() || !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, 'flag');
+  if(R.stage === 'idle') return nwDone() || !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, storyIcon('night-watch', 'flag'));
   if(R.stage === 'dock') return ic(NW_PLAN.pad2, 'flag');
   if(R.stage === 'patrol'){ const G = SP_PLAN.GATES[R.gate]; return G ? { x: G.x, y: G.y, icon: 'flag', beaconOnly: true } : null; }
   if(R.stage === 'back') return ic(NW_PLAN.pad1, 'flag');
@@ -199766,7 +201444,7 @@ MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ri
   places: ['Vista Ridge Security Post', 'the east wall', 'Maritime Mall', "Sierra Vista's gate round"],
   steps: ["Stop on the bay on the security post's forecourt", 'Onto the dock: share your charge with the patrol robot', "The east wall's three cameras, in the patrol robot",
           'The patrol robot home to its dock', "Gus at the mall's front doors: lost property", 'Luna, at the gate round'],
-  reward: { cents: NW_PLAN.cents, payId: 'nightwatch', item: 'vistafob', fleet: 'patrolbot', skins: ['police', 'sheriff', 'security'] },
+  reward: { cents: NW_PLAN.cents, payId: 'nightwatch', item: 'vistafob', fleet: 'patrolbot', skins: ['police', 'sheriff', 'security'], trophy: 'night-watch' },
   busy: () => nwBusy() && NW.stage !== 'logIn',
   item: () => NW.carry === 'fob' ? { id: 'fob', name: "Luna's fob", tip: 'crewReturns' } : null,
   next: () => ({ ask: 'Hear the night guard out', dock: 'Onto the dock, beside the flat robot', share: 'Sharing charge', patrol: 'The east wall: camera ' + (NW.gate + 1),
@@ -199904,7 +201582,7 @@ function kwBayNow(scene){
   const R = KW, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon });
-  if(R.stage === 'idle') return kwDone() || !kwOffered() || !missionWindowOpen('kart-winner') || storiesHidden('kart-winner') ? null : ic(kwKidBay(), 'flag');
+  if(R.stage === 'idle') return kwDone() || !kwOffered() || !missionWindowOpen('kart-winner') || storiesHidden('kart-winner') ? null : ic(kwKidBay(), storyIcon('kart-winner', 'flag'));
   if(R.stage === 'shop' || R.stage === 'back'){
     if(scene._inside === KW_PK) return Object.assign(ic(kwInBay(), 'wrench'), { pocket: KW_PK });   // (drawn on the street's lines: POCKET_VIEW)
     const d = kwDoorNav(); return d ? { x: d.x, y: d.y, icon: 'wrench' } : null;   // (the beacon at the door; the bay is inside)
@@ -200401,7 +202079,7 @@ function rlBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon }), K = rlKidSpot(scene), pk = rlPocket();
   if(RL.stage === 'idle' && RLC.live) return ic(rlcBay(scene), 'note');   // (a DJ call-in out: its listener's bay)
-  if(RL.stage === 'idle') return rlDone() || !RL.kidHere || !missionWindowOpen('request-line') || storiesHidden('request-line') || !K ? null : ic(K.bay, 'note');
+  if(RL.stage === 'idle') return rlDone() || !RL.kidHere || !missionWindowOpen('request-line') || storiesHidden('request-line') || !K ? null : ic(K.bay, storyIcon('request-line', 'note'));
   if(RL.stage === 'music') return ic(rlClerkBay(), 'note');
   if(RL.stage === 'station' || RL.stage === 'studio'){
     if(scene._inside === pk) return Object.assign(ic(RL.stage === 'station' ? rlLobbyBay() : rlStudioBay(), 'note'), { pocket: pk });
@@ -200490,6 +202168,7 @@ function rlStickerMigrate(){
 function rlTimerTick(scene, now){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
+  if(typeof brShown === "function" && brShown()){ tm._rl = false; return; }   // (THE BOAT RACE's clock has the pill: the call-in waits)
   if(rlClockOn() || RLC.live){ const s = Math.ceil((rlClockOn() ? rlLeft(now) : RLC.ms - (now - RLC.t0))/1000), txt = (rlClockOn() ? "Maya's song: " : "KTDE call-in: ") + Math.floor(s/60) + ":" + String(Math.max(0, s) % 60).padStart(2, "0") + " left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm._rl = true; }
   else if(tm._rl){ tm._rl = false; tm.classList.add("hidden"); }
@@ -201021,7 +202700,7 @@ function ssBayNow(scene){
   const st = SS.stage;
   if(st === 'idle'){
     if(ssDone() || storiesHidden('sunset-salute') || !VM_LIFE.walt) return null;
-    return missionWindowOpen('sunset-salute') ? ic(ssBay(), 'flag') : Object.assign(ic(ssBay(), 'flag'), { noBeacon: true });
+    return missionWindowOpen('sunset-salute') ? ic(ssBay(), storyIcon('sunset-salute', 'flag')) : Object.assign(ic(ssBay(), 'flag'), { noBeacon: true });
   }
   if(st === 'office') return ic(ssPost('office').bay, 'roll');
   if(st === 'lock') return ic(ssPost('lock').bay, 'plate');
@@ -201577,7 +203256,7 @@ function surfBayNow(scene){
   switch(S.stage){
     case 'idle':
       if(ssnDone() || storiesHidden('sunset-session') || !surfOpen()) return null;
-      return missionWindowOpen('sunset-session') ? ic(SURF_BAYS.ask, 'flag') : Object.assign(ic(SURF_BAYS.ask, 'flag'), { noBeacon: true });
+      return missionWindowOpen('sunset-session') ? ic(SURF_BAYS.ask, storyIcon('sunset-session', 'flag')) : Object.assign(ic(SURF_BAYS.ask, 'flag'), { noBeacon: true });
     case 'shack': return ic(SURF_BAYS.shack, 'flag');
     case 'toStand': return ic(SURF_BAYS.stand, 'flag');
     case 'carry': case 'sorryBack': return ic(SURF_BAYS.unload, 'flag');
@@ -202766,7 +204445,7 @@ function gwBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => Object.assign({}, B, { icon }, extra || {});
-  if(GETAWAY.stage === 'idle') return !gwOffered() || fleetCur() || storiesHidden('the-getaway') || !missionWindowOpen('the-getaway') ? null : ic(GW_RUN.term, 'plane');
+  if(GETAWAY.stage === 'idle') return !gwOffered() || fleetCur() || storiesHidden('the-getaway') || !missionWindowOpen('the-getaway') ? null : ic(GW_RUN.term, storyIcon('the-getaway', 'plane'));
   if(GETAWAY.stage === 'motel'){ const pk = gwPocket(); if(scene._inside === pk) return ic(gwRug(), 'key', { inPk: true }); const d = gwOfficeDoor(); return { x: d.x, y: d.y, icon: 'key', beaconOnly: true }; }
   if(GETAWAY.stage === 'race' || GETAWAY.stage === 'missed') return scene._inside ? null : ic(GW_RUN.term, 'plane');
   return null;
@@ -215875,6 +217554,7 @@ class WorldScene extends Phaser.Scene {
     motelQueue(this, t, queuePerson, layerFor);        // SUN DECK MOTOR LODGE's court and van; THE GETAWAY's people and charter
     rlQueue(this, t, queuePerson, layerFor);           // REQUEST LINE: Ollie, Maya; the station's receptionist and DJ while the story has them
     kwQueue(this, t, queuePerson, layerFor);           // NUMBER 4 BUILDS A WINNER: number 4, his bale and karts at the course, the mechanic while the story has him
+    for(const f of SEASON_HOOKS.people) f(this, t, queuePerson, keyQueue, layerFor);   // SEASON ONE's own (SEASON_HOOKS: Special Delivery's people and machines)
     ssQueue(this, t, queuePerson, keyQueue, layerFor); // THE VETERANS MEMORIAL's people (Walt, the caretaker, visitors, the band) and SUNSET SALUTE's
     ssnQueue(this, t, queuePerson, keyQueue, layerFor); // SUNSET SHORE SURF SCHOOL's people (Mele, the class, the lifeguard, surfers, sunbathers, Kai), the cargo bot, and Tipsey parked
     tpeQueue(this, t, queuePerson, layerFor);          // TIDE POOL ELEMENTARY's yard: the crossing guard, the teacher on duty, the pupils at play (while the school is open)
@@ -216749,7 +218429,7 @@ class WorldScene extends Phaser.Scene {
         if(!hid){ this.drawPickupBayCached(lg, H.ax, H.ay, H.dv, H.rv, null, true); this.drawMatHighlight(this.g, H.ax, H.ay, H.dv, H.rv, 0, 0, hl, tt); }
         else { this.xrayMirror(base); this.drawMatHighlight(this.gXProp, H.ax, H.ay, H.dv, H.rv, 0, 0, hl, tt); }
       }});
-      queueBeacon(H.x, H.y, "heart");
+      queueBeacon(H.x, H.y, HOSP_RUN.stage === 'idle' ? storyIcon('heart-run', 'heart') : "heart");
     }
     /* THE LIGHTHOUSE RUN's bay (lhBayNow): the quay's head to start (and the drone's, reporting back), the
        chandlery's, the Fleet hangar's visitor bay, and out at the light the drone's -- the stories' bay, cached, its
@@ -216912,6 +218592,12 @@ class WorldScene extends Phaser.Scene {
       if(B && !B.noBeacon && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon); }
     /* SUNSET SALUTE's bay (ssBayNow): by Walt's bench (in its window with its beacon; outside it the bay alone, and Walt
        says to come back at dusk), each shop's pavement post -- cached, the ring and beacon live */
+    for(const bf of SEASON_HOOKS.bays){ const B = bf(this);   /* SEASON ONE's own bays (SEASON_HOOKS: Special Delivery's), as Sunset Salute's below */
+      if(B && B.mat && this.visProp("chargestation", B.x, B.y)){
+        const hl = matHighlightState(this, B.mat, this.mode);
+        hazVQ.push({ depth: B.x + B.y - T2, fn: (gg, tt) => { const lg = layerFor(B.x, B.y); this.drawPickupBayCached(lg, B.ax, B.ay, B.dv, B.rv, null, false); this.drawMatHighlight(this.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, tt); } });
+      }
+      if(B && !B.noBeacon && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon); }
     { const B = ssBayNow(this);
       if(B && B.mat && this.visProp("chargestation", B.x, B.y)){
         const hl = matHighlightState(this, B.mat, this.mode);
@@ -217370,7 +219056,7 @@ class WorldScene extends Phaser.Scene {
           this.drawPickupBayCached(lg, bk.ax, bk.ay, bk.dv, bk.rv, bk.shop, 'cake');
           this.drawMatHighlight(this.g, bk.ax, bk.ay, bk.dv, bk.rv, 0, 0, hl, tt);
         }});
-        queueBeacon(bk.x, bk.y, "cake");
+        queueBeacon(bk.x, bk.y, storyIcon('cake-run', 'cake'));
       }
       /* (the baker: through the bakery's door, shopDoorWalkers) */
       /* (from inside, the room on the street's lines, the street is drawn
@@ -217548,7 +219234,7 @@ class WorldScene extends Phaser.Scene {
        off the frame's own stash (see update) -- drawWorld is handed t
        only, and drawRobot needs both. */
     this.queuePlacedObjects(worldVQ);                                            // (a route's ramps, kickers and rings of fire: owJumpTick)
-    csQueue(this, worldVQ); hjwQueue(this, worldVQ); hjrQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); driftFxQueue(this, worldVQ); crewQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
+    csQueue(this, worldVQ); hjwQueue(this, worldVQ); hjrQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); seasonHooksQueue(this, worldVQ); driftFxQueue(this, worldVQ); crewQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
     worldVQ.push({ depth: hospInGlass(this.ow) ? hospGlassDepth() + (this.ow.py < HOSP_LOWER.cars[1][2] ? 0.35 : 0.5)   // in the hospital's glass lift: in his car, either side of the partition
                         : hospOnBridge(this.ow) ? HOSP.skybridge.x1 + HOSP.skybridge.y0 + HOSP.skybridge.z0 - 0.5   // on the skybridge: after the podium roof under it, behind its glass
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
@@ -231666,7 +233352,7 @@ class WorldScene extends Phaser.Scene {
        no gaps. All of it scaled to the speed. The ones in town (no data.paint) have none. */
     if(WEAR){
       const sp = Math.min(1, Math.abs((data && data.speed) || 0)/0.16), fwd = fdir*Math.PI/2, K = this.K;
-      const wk = this._boatWake || (this._boatWake = []), last = wk[wk.length - 1];
+      const wks = this._boatWakes || (this._boatWakes = {}), wk = wks[(data && data.who) || 'me'] || (wks[(data && data.who) || 'me'] = []), last = wk[wk.length - 1];   // (a trail a boat: his own, a rival's, the tug's)
       if(sp > 0.08 && (!last || last.t !== t) && (!last || Math.hypot(x - last.x, y - last.y) > 16 || t - last.t > 600)) wk.push({ x, y, t, yaw: fwd, sp });
       while(wk.length && (t - wk[0].t > 2600 || wk.length > 200)) wk.shift();
       if(last && t < last.t - 500) wk.length = 0;                                                  // (a cut: the trail starts again)
@@ -249371,7 +251057,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -255772,6 +257458,310 @@ function csGlance(ow, sx, sy, blockAt, pR){
   return true;
 }
 function csOn(){ return CS.stage === 'count' || CS.stage === 'live' || CS.stage === 'lineup'; }
+/* ==================== SEASON ONE: THE STUNT JUMP CHALLENGE (its own section: its code goes here) ==================== */
+/* THE STUNT JUMP CHALLENGE (side mission 'stunt-jump'; Season One: opens with Open House, SEASON_ONE.sideAfter). A short course of
+   jumps down the old soapbox derby's dirt course on TIDEWATER GREEN (The Flats, cells 0,3-0,4). Why there (the races kit's RK0,
+   the venue found on the map first): once Fourth Place is done the derby is packed away and the green is a fenced lawn with a
+   straight dirt course 456 wide and 3500 long, nothing standing on it, nobody walking it, its own checkered finish line already in
+   the ground (DERBY.finishN) and a run-off and the south fence past it -- the only open, empty, straight run in The Flats long
+   enough for four jumps at Tipsey's top speed (the parks are trees, beds and trails; the skate park is terrain and skaters; the fire
+   yard is the drill lane and its crew).
+   The run: stop on the start bay at the foot of the derby's ramp (its beacon over it), take the card, he rolls onto the line,
+   3-2-1-GO and down the course -- a kicker, a kicker off to the west, the big ramp with a RING OF FIRE at the top of its arc, the
+   second ramp over a fence of cones -- and over the finish. Every jump has to be taken (one gone round: +3s), the ring cleared (+3s),
+   no cone knocked (+2s each); a bad landing puts him over and ends the run; inside par (SJ_PLAN.par) is a pass: Stunt Jump Master
+   (tpCompleteMission, the server's record), and the Daredevil is claimed in the Trophy Case.
+   The jumps are the jump kit's own (JUMP_PRESETS, owJumpTick, queuePlacedObjects: jumpObjects asks sjJumpObjects), up whenever the
+   challenge is open: the course is the venue. Still pieces cached (the start bay, the cones standing or at rest); live only the
+   ring's fire, the cones while they fall, the confetti and the beacon.
+   Seed: tpProfile.missionsCompleted.add('open-house'); tpSaveProfile()   (then the bay at x 1564, y 11420 on Tidewater Green) */
+const SJ_PLAN = {
+  lane: { x0: 1336, x1: 1792, y0: 11220, y1: 14760 },             // the derby's dirt course (DERBY.lane, laneN in its frame: O = 0, 9384)
+  start: { x: 1564, y: 11420, yaw: Math.PI/2 },                    // the line: at the foot of the derby's ramp, down the course (+y)
+  finishY: 14280,                                                  // the derby's own checkered line (DERBY.finishN + 736 + O.y0)
+  /* the jumps, the spec's schema (heading radians, +y down the course): a kicker on the middle, one off to the west, the big ramp
+     east of the middle with the ring at the top of its arc, the second ramp on the same line over the cones. W: wider ramps, so
+     the line from one to the next is there to find (the kit's 84 is a sidewalk ramp's) */
+  jumps: [{ id: 'sj-k1', type: 'kicker',   position: { x: 1564, y: 11850 }, heading: Math.PI/2, presetOverrides: { W: 90 } },
+          { id: 'sj-k2', type: 'kicker',   position: { x: 1494, y: 12250 }, heading: Math.PI/2, presetOverrides: { W: 90 } },
+          { id: 'sj-r1', type: 'ramp',     position: { x: 1604, y: 12720 }, heading: Math.PI/2, presetOverrides: { W: 120 } },
+          { id: 'sj-f1', type: 'firegate', position: { x: 1604, y: 13016 }, heading: Math.PI/2, presetOverrides: { zc: 168, r: 46 } },
+          { id: 'sj-r2', type: 'ramp',     position: { x: 1604, y: 13560 }, heading: Math.PI/2, presetOverrides: { W: 120 } }],
+  fence: { y: 13856, x0: 1350, x1: 1780, gap: 54 },                // the cones across the course past the second ramp: jump them
+  par: 16, pen: 3, conePen: 2, countMs: 3000, R: 30, coneR: 10, coneH: 34, away: 520
+};
+const SJ = { stage: 'idle', t0: 0, el: 0, pen: 0, faults: 0, cones: null, fail: '', snooze: false, total: 0, landed: 0, ring: false, conf: null, prev: null, line: null };
+const SJ_CONE = { ...CONE, band: 7, band_c: 0xf2c230 };
+/* the beacon's own icon: a ramp with a flame off its lip (a SHOP_ICONS entry: the beacon kit draws it) */
+SHOP_ICONS.stunt = { col: 0xd8572a, s: [["p",0xc9a15e,[-11,9,8,9,8,-3]],["p",0x8f6d3e,[8,9,11,9,11,-3,8,-3]],["r",0xd9dde0,7,-4,4,2],
+  ["p",0xff7a1a,[1,-4,4,-12,6,-7,9,-13,11,-5,8,-2,3,-2]],["p",0xffd23a,[4,-4,6,-9,8,-6,9,-3]]] };
+function sjOpen(){ return typeof seasonSideOpen === "function" && seasonSideOpen('stunt-jump'); }
+function sjShown(){ return SJ.stage !== 'idle'; }
+function sjOn(){ return SJ.stage === 'lineup' || SJ.stage === 'count' || SJ.stage === 'live'; }
+function sjOwnsTip(scene){ return SJ.stage === 'live' || SJ.stage === 'count' || SJ.stage === 'finish'; }
+/* where the challenge is: the start (its map pin, search and GPS) */
+function sjPin(){ return { x: SJ_PLAN.start.x, y: SJ_PLAN.start.y }; }
+/* the course's jumps, to the jump kit (jumpObjects asks) -- up whenever the challenge is open */
+let _sjJumpObjs = null;
+function sjJumpObjects(){
+  if(!sjOpen()) return null;
+  if(!_sjJumpObjs) _sjJumpObjs = SJ_PLAN.jumps.map(o => { const yaw = o.heading || 0, P = Object.assign({}, JUMP_PRESETS[o.type], o.presetOverrides || {});
+    return { id: o.id, type: o.type, x: o.position.x, y: o.position.y, yaw, cs: Math.cos(yaw), sn: Math.sin(yaw), P, flare: -1e9 }; });
+  return _sjJumpObjs;
+}
+/* the start bay: the stories' bay (drawPickupBayCached), across the course at the line, its square running down the course */
+const SJ_BAY = (() => { const S = SJ_PLAN.start, dv = { x: 1, y: 0 }, rv = { x: 0, y: 1 }, ax = S.x, ay = S.y - T2/2;
+  return { x: S.x, y: S.y, ax, ay, dv, rv, mat: owMatFrame(ax, ay, dv, rv) }; })();
+function sjOffered(scene){
+  return !!scene && sjOpen() && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !sjShown()
+    && !(typeof fleetCur === "function" && fleetCur()) && !(typeof csShown === "function" && csShown())
+    && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown());
+}
+function sjTimeText(s){ return Math.floor(s/60) + ":" + (s % 60).toFixed(1).padStart(4, "0"); }
+function sjCountEl(on){
+  let el = document.getElementById("sjCount");
+  if(!on){ el?.remove(); return null; }
+  if(!el){ el = document.createElement("div"); el.id = "sjCount";
+    el.style.cssText = "position:fixed;left:0;right:0;top:38%;z-index:9991;text-align:center;pointer-events:none;font:800 84px/1 ui-monospace,Menlo,monospace;color:#ff7a1a;text-shadow:0 3px 18px rgba(0,0,0,0.75);display:none";
+    document.body.appendChild(el); }
+  return el;
+}
+/* the timer pill: the Lighthouse Run's pill (#lhTimer's look), its own element (#sjTimer) so a free-roam clock that shares #lhTimer (the
+   KTDE call-in) cannot write over the run's time -- that one is put away while the run is live (body.sjLive) */
+function sjTimerTick(){
+  let tm = document.getElementById("sjTimer");
+  if(SJ.stage === 'live'){
+    if(!tm){
+      if(!document.getElementById("sjTimerCss")){ const st = document.createElement("style"); st.id = "sjTimerCss";
+        st.textContent = "#sjTimer{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:61;padding:8px 16px;border-radius:18px;background:rgba(20,23,29,0.72);border:1px solid #363b46;color:#e8eaef;font:700 15px/1 system-ui,-apple-system,sans-serif;pointer-events:none;}" +
+          "body.sjLive #lhTimer{display:none !important;} body.tpPanelOpen #sjTimer, body.tpGarage #sjTimer{display:none !important;}";
+        document.head.appendChild(st); }
+      tm = document.createElement("div"); tm.id = "sjTimer"; document.body.appendChild(tm);
+    }
+    document.body.classList.add("sjLive");
+    const left = Math.max(0, SJ_PLAN.par - SJ.el - SJ.pen);
+    const txt = "Stunt Jump " + sjTimeText(SJ.el + SJ.pen) + (SJ.pen ? "  (+" + SJ.pen + "s)" : "") + "  \u00b7  " + Math.ceil(left) + "s left";
+    if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 5 ? "#ff5b5b" : "";
+  } else if(tm){ tm.remove(); document.body.classList.remove("sjLive"); }
+}
+/* the card at the bay: one line, Go or Not now (the mission-talk rule) */
+function sjAsk(scene){
+  SJ.asking = true;
+  const B = SJ_BAY;
+  hospSayCard({ who: "Stunt Jump Challenge · Tidewater Green", say: "Four jumps and a ring of fire. Land them all inside " + SJ_PLAN.par + " seconds.",
+    btn: "Let's go!", at: () => ({ x: B.x + 60, y: B.y - 60, z: 60 }),
+    ok: () => { hospSayCard(null); SJ.asking = false; sjStart(scn()); },
+    no: { btn: "Not now", ok: () => { hospSayCard(null); SJ.asking = false; SJ.snooze = true; } } });
+}
+/* accepted: he rolls onto the line and squares up (no cut), then the count */
+function sjStart(scene){
+  scene = scene || scn();
+  if(!scene || !scene.ow || !scene.ow.on || sjOn()) return;
+  document.getElementById('sjCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "stunt-jump") gpsNavClear();
+  const ow = scene.ow, S = SJ_PLAN.start;
+  if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw);
+  ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.vel = 0;
+  SJ.cones = sjBuildCones(); _sjJumpObjs = null;
+  SJ.line = { x: ow.px, y: ow.py, yaw: ow.yaw, done: false };
+  SJ.stage = 'lineup'; SJ.countT0 = scene.time.now; SJ.el = 0; SJ.pen = 0; SJ.faults = 0; SJ.fail = ''; SJ.total = 0; SJ.landed = 0; SJ.ring = false;
+  SJ.conf = null; SJ.prev = null; SJ.air = false; SJ.lastRamp = null; SJ.launched = new Set(); SJ.judged = new Set(); SJ.fenceDone = false; SJ.goT = 0; SJ.finT = 0;
+  zoomDepth = 2; zoomApply();                                                    // (view 2: the jumps read, and the next one is in view)
+  hjChrome(true);
+  sjCountEl(true);
+}
+function sjBuildCones(){
+  const F = SJ_PLAN.fence, out = [];
+  for(let x = F.x0; x <= F.x1 + 1; x += F.gap) out.push({ i: out.length, x, y: F.y, z: 0, hit: null });
+  return out;
+}
+function sjLineupTick(scene, ow, now){
+  const dt = Math.min(scene._frameDt || 16, 40)/1000, m = SJ.line, S = SJ_PLAN.start;
+  const dx = S.x - m.x, dy = S.y - m.y, d = Math.hypot(dx, dy);
+  if(d > 3){ const st = Math.min(d, 150*dt), want = Math.atan2(dy, dx); m.yaw += walkinAng(want - m.yaw)*Math.min(1, dt*6);
+    const go = Math.cos(walkinAng(want - m.yaw)) > 0.3 ? st : st*0.3; m.x += dx/d*go; m.y += dy/d*go; m.moving = true; }
+  else { m.x = S.x; m.y = S.y; m.yaw += walkinAng(S.yaw - m.yaw)*Math.min(1, dt*5); m.moving = false;
+    if(Math.abs(walkinAng(S.yaw - m.yaw)) < 0.03){ m.yaw = S.yaw; m.done = true; } }
+  ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? 0.06 : 0; scene.botX = m.x; scene.botY = m.y;
+  if(m.done){ ow.vel = 0; SJ.stage = 'count'; SJ.countT0 = now; }
+}
+/* every play frame (SEASON_HOOKS.tick) */
+function sjTick(scene, ow){
+  if(!ow || !ow.on) return;
+  const now = scene.time.now;
+  if(!sjShown()){
+    /* the bay: stopped on it, the card; snoozed till he has left it */
+    if(!sjOffered(scene)){ if(SJ.asking){ hospSayCard(null); SJ.asking = false; } return; }
+    const st = matHighlightState(scene, SJ_BAY.mat, "freeroam");
+    if(st === 'far' || st === 'near'){ SJ.snooze = false; if(SJ.asking){ hospSayCard(null); SJ.asking = false; } return; }
+    if(st === 'armed' && !SJ.snooze && !SJ.asking) sjAsk(scene);
+    return;
+  }
+  const P = SJ_PLAN, dtMs = Math.min(scene._frameDt || 16, 40), dtS = dtMs/1000;
+  sjTimerTick(); if(SJ.conf) sjConfTick(dtS);
+  for(const c of SJ.cones || []) if(c.hit && !c.hit.rest){ const k = Math.min(1, (now - c.hit.t0)/420); c.hit.k = k; if(k >= 1) c.hit.rest = true; }
+  const cnt = document.getElementById("sjCount");
+  if(SJ.stage === 'lineup'){ sjLineupTick(scene, ow, now); SJ.prev = { x: ow.px, y: ow.py }; return; }
+  if(SJ.stage === 'count'){
+    const S = P.start; ow.px = S.x; ow.py = S.y; ow.yaw = S.yaw; ow.vel = 0; scene.botX = S.x; scene.botY = S.y;
+    const left = P.countMs - (now - SJ.countT0);
+    if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ SJ.stage = 'live'; SJ.el = 0; SJ.goT = now; for(const o of sjJumpObjects() || []){ o.flare = -1e9; o.passed = false; }
+      if(typeof sfxThump === "function") sfxThump(0.35);
+      if(cnt){ cnt.textContent = "GO"; cnt.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== SJ.lastN){ SJ.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    SJ.prev = { x: ow.px, y: ow.py };
+    return;
+  }
+  if(cnt && SJ.goT && now - SJ.goT > 700) sjCountEl(false);
+  if(SJ.stage === 'finish'){ sjFinishTick(scene, ow, now, dtMs); return; }
+  if(SJ.stage !== 'live') return;
+  SJ.el += dtS;                                                                  // (the physics' own clock: a slow frame costs him nothing)
+  if(SJ.el + SJ.pen > P.par){ sjEnd(scene, 'ran out of time'); return; }
+  const L = P.lane;
+  if(ow.px < L.x0 - P.away || ow.px > L.x1 + P.away || ow.py < L.y0 - P.away || ow.py > L.y1 + P.away){ sjEnd(scene, 'left the course'); return; }
+  const pv = SJ.prev || { x: ow.px, y: ow.py }, z = ow.jumpZ || 0, objs = sjJumpObjects() || [];
+  /* a launch: in the air now, on the ground last frame -- off the wedge he was riding */
+  const air = !!ow.jump;
+  if(air && !SJ.air && SJ.lastRamp && objs.includes(SJ.lastRamp)){ SJ.launched.add(SJ.lastRamp.id); SJ.flying = SJ.lastRamp.id; }
+  if(!air && SJ.air && SJ.flying){ SJ.landed++; SJ.flying = null; }              // (down on his wheels: a clean one -- a bad one put him over)
+  SJ.air = air; SJ.lastRamp = air ? null : ow._ramp;
+  /* each jump judged as he passes it: taken off its lip, the ring cleared in the air */
+  for(const o of objs){
+    if(SJ.judged.has(o.id)) continue;
+    const at = o.type === 'firegate' ? o.y : o.y + o.P.L + 40;
+    if(!(pv.y < at && ow.py >= at)) continue;
+    SJ.judged.add(o.id);
+    if(o.type === 'firegate'){
+      if(o.passed && o.flare > SJ.goT){ SJ.ring = true; }
+      else { SJ.pen += P.pen; SJ.faults++; if(o.flare <= SJ.goT) sjSay("Missed the ring! +" + P.pen + "s"); }   // (through it too low or high: the kit has said so)
+    } else if(!SJ.launched.has(o.id)){ SJ.pen += P.pen; SJ.faults++; sjSay("Missed the " + (o.type === 'ramp' ? "ramp" : "kicker") + "! +" + P.pen + "s"); }
+  }
+  /* the cones: touched on the ground, one goes over */
+  for(const c of SJ.cones){
+    if(c.hit || z >= P.coneH) continue;
+    if(Math.hypot(ow.px - c.x, ow.py - c.y) < P.R + P.coneR){
+      const dx = ow.px - pv.x, dy = ow.py - pv.y, d = Math.hypot(dx, dy) || 1;
+      c.hit = { t0: now, k: 0, psi: Math.atan2(dy/d || Math.sin(ow.yaw), dx/d || Math.cos(ow.yaw)), slide: 26 + 30*Math.min(1, Math.abs(ow.vel)/OW_D.vMax), rest: false };
+      SJ.pen += P.conePen; SJ.faults++;
+      if(typeof sfxThump === "function") sfxThump(0.4);
+      sjSay("Cone down! +" + P.conePen + "s");
+    }
+  }
+  if(!SJ.fenceDone && pv.y < P.fence.y && ow.py >= P.fence.y){ SJ.fenceDone = true; if(z >= P.coneH) sjSay("Clean over the cones!"); }
+  /* the line */
+  if(pv.y < P.finishY && ow.py >= P.finishY && ow.px > L.x0 - 80 && ow.px < L.x1 + 80){ sjFinishBegin(scene, now); return; }
+  SJ.prev = { x: ow.px, y: ow.py };
+}
+function sjSay(t){ if(typeof tpToast === "function") tpToast(t); }
+/* over the line: the clock stops, confetti off the line and the horn; he rolls on and stops in the run-off, then the card */
+function sjFinishBegin(scene, now){
+  SJ.total = SJ.el + SJ.pen; SJ.stage = 'finish'; SJ.finT = now;
+  sjCountEl(false); sjTimerTick();
+  const cols = [0xe03131, 0x2f6fd0, 0xf2c230, 0x3fae5a, 0xf4f2ec, 0xff7a1a], conf = [], L = SJ_PLAN.lane;
+  for(let i = 0; i < 90; i++){ const x = L.x0 + Math.random()*(L.x1 - L.x0);
+    conf.push({ x, y: SJ_PLAN.finishY + (Math.random() - 0.5)*40, z: 200 + Math.random()*40, vx: (Math.random() - 0.5)*120, vy: (Math.random() - 0.3)*120, vz: 60 + Math.random()*140,
+                c: cols[i % cols.length], a: Math.random()*6.3, w: 4 + Math.random()*3, life: 3.5 + Math.random()*1.5 }); }
+  SJ.conf = conf;
+  const won = SJ.total <= SJ_PLAN.par;
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  sjSay("Over the line! " + sjTimeText(SJ.total));
+}
+function sjConfTick(dtS){
+  for(const c of SJ.conf || []){ if(c.life <= 0) continue; c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -60);
+    c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
+}
+function sjFinishTick(scene, ow, now, dt){
+  if(!ow.jump){ ow.vel *= Math.max(0, 1 - dt*0.004); if(Math.abs(ow.vel) < 0.004) ow.vel = 0; }   // (he brakes to a stop in the run-off, once down)
+  if(ow.vel === 0 && !ow.jump && now - SJ.finT > 900 && !SJ.carded){ SJ.carded = true; SJ.stage = 'done'; sjCard(scene); }
+}
+function sjEnd(scene, fail){
+  SJ.fail = fail; SJ.total = SJ.el + SJ.pen; SJ.stage = 'done';
+  sjCountEl(false); sjTimerTick();
+  sjCard(scene);
+}
+/* the result card (the Cone Slalom's): the headline, a line, the panel at the foot. A pass stays a few seconds and goes (a tap
+   sooner); a fail offers Try again, a tap anywhere else puts it away */
+function sjCard(scene){
+  const P = SJ_PLAN, total = SJ.total, won = !SJ.fail && total <= P.par, clean = won && SJ.pen === 0, nJ = P.jumps.filter(o => o.type !== 'firegate').length;
+  let isBest = false, first = false;
+  if(won){
+    try {
+      first = !tpProfile.missionsCompleted.has('stunt-jump');
+      isBest = !tpProfile.sjBestMs || total*1000 < tpProfile.sjBestMs;
+      tpProfile.sjBestMs = Math.min(tpProfile.sjBestMs || 1e12, Math.round(total*1000));
+      tpCompleteMission('stunt-jump', 1);                                       // (the trophy's record: missionsCompleted and, on Reddit, tpSubmitMission)
+    } catch(_){}
+  }
+  let msg, sub;
+  if(won){ msg = clean ? "Clean sweep." : "Course cleared."; sub = clean ? "Every jump landed, the ring, not a cone touched." : "Landed it. The cones have notes."; }
+  else { msg = "Time's up."; sub = "Take every jump: going round costs more than it saves."; }
+  if(!won && SJ.fail === 'tipped over'){ msg = "Bad landing."; sub = "Square to the ramp, and full speed off the lip."; }
+  if(!won && SJ.fail === 'left the course'){ msg = "Off the course."; sub = "The jumps are back that way."; }
+  if(!won && !SJ.fail){ msg = "Over par."; sub = "Landed, but the clock beat you. Again?"; }
+  if(won && first){ msg = "\u{1F3C6} STUNT JUMP MASTER"; sub = "Claim the Daredevil in your Trophy Case."; }
+  const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'sjCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px)">${sub}</p>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="sjAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>`}
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Stunt Jump Challenge')}
+       ${row(`time&nbsp;<b style="color:#b5540e">${SJ.fail && SJ.fail !== 'ran out of time' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;jumps&nbsp;<b style="color:#b5540e">${Math.min(SJ.landed, nJ)}/${nJ}</b>&nbsp;&middot;&nbsp;ring&nbsp;<b style="color:#b5540e">${SJ.ring ? '✓' : '✗'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#b5540e">${P.par}s</b>`)}
+       ${SJ.pen ? row(`<span style="color:#8a7a63">+${SJ.pen}s in penalties (${SJ.faults})</span>`) : ''}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.sjBestMs/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); sjQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'sjAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('sjAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); sjQuit(scn(), true); sjStart(scn()); };
+}
+/* packed away: he is in free play where he stands (on his wheels, if he went over); the bay waits till he has left it */
+function sjQuit(scene, again){
+  SJ.stage = 'idle'; SJ.cones = null; SJ.goT = 0; SJ.carded = false; SJ.conf = null;
+  sjCountEl(false); sjTimerTick(); if(!again) hjChrome(false);
+  document.getElementById('sjCard')?.remove(); document.body.classList.remove('slFailUp');
+  for(const o of sjJumpObjects() || []){ o.flare = -1e9; o.passed = false; }
+  if(scene && scene.ow){ const ow = scene.ow;
+    if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw);
+    SJ.snooze = true; }
+}
+/* drawn (SEASON_HOOKS.queue): the start bay (cached) with its ring and beacon (live) when offered; the cones while a run is up
+   (each cached where it stands, live only while it falls, then cached where it lies); the confetti (live) */
+function sjQueue(scene, vq){
+  if(!sjOpen()) return;
+  const B = SJ_BAY;
+  if(!sjShown() && !storiesHidden() && scene.mode === "freeroam" && scene.visProp("chargestation", B.x, B.y)){
+    const hl = matHighlightState(scene, B.mat, scene.mode);
+    vq.push({ depth: B.x + B.y - T2, fn: (g, t) => { scene.drawPickupBayCached(g, B.ax, B.ay, B.dv, B.rv, null, false); scene.drawMatHighlight(scene.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, t); } });
+    if(!SJ.asking) vq.push({ depth: B.x + B.y + 2, fn: (g, t) => scene.drawBeacon(g, B.x, B.y, "stunt", t) });
+  }
+  for(const c of SJ.cones || []){
+    if(!scene.visProp("cone", c.x, c.y, 0)) continue;
+    const data = { cone: SJ_CONE };
+    if(!c.hit){ vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "sj|cone|" + c.i, c.x, c.y, gg => scene.drawProp(gg, "cone", c.x, c.y, 0, 0, 0, null, null, data)) }); continue; }
+    const h = c.hit, e = 1 - Math.pow(1 - h.k, 2), x = c.x + Math.cos(h.psi)*h.slide*e, y = c.y + Math.sin(h.psi)*h.slide*e, phi = CONE_HIT.phiRest*e;
+    const d2 = { cone: SJ_CONE, phi, phase: phi >= Math.PI/2 ? 2 : 1, fallPsi: h.psi };
+    if(h.rest) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "sj|down|" + c.i + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, 0, null, null, d2)) });
+    else vq.push({ depth: x + y, fn: g => scene.drawProp(g, "cone", x, y, 0, 0, 0, null, null, d2) });
+  }
+  if(SJ.conf && SJ.conf.some(c => c.life > 0)){                                 // (the confetti: one live piece over the line, as the Slalom's)
+    const L = SJ_PLAN.lane, mx = (L.x0 + L.x1)/2, my = SJ_PLAN.finishY;
+    vq.push({ depth: mx + my + 400, fn: g => { const K = scene.K;
+      for(const c of SJ.conf){ if(c.life <= 0) continue; const q = scene.W(c.x, c.y, c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a));
+        g.fillStyle(c.c, Math.min(1, c.life)); g.fillRect(q.x - w/2, q.y - w*s2/2, w, Math.max(1, w*s2)); } } });
+  }
+}
+SEASON_HOOKS.tick.push(sjTick);
+SEASON_HOOKS.queue.push(sjQueue);
 function csShown(){ return CS.stage !== 'idle'; }
 /* the course's ramps, to the jump kit while a run is up (jumpObjects asks) */
 let _csJumpObjs = null;
@@ -255916,7 +257906,7 @@ function csTick(scene, ow){
    Drive up to him and stop, and he turns to face him and asks (hospSayCard): "You're on!" lines them both up for 3-2-1-GO, "Not now"
    and he lets it be till Tipsey has driven off. Solid, as in the race. */
 const CS_HOST = { x: 2050, y: -14120, near: 170, leave: 320 };   // (on the pavement south of the road out of the turning circle: off the residents' way)
-function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !csShown() && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
+function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && seasonSideOpen('cone-slalom') && !csShown() && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
 function csHostTick(scene, ow){
   const H = CS_HOST, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
   if(d > 2500 && !CS.talk) return;
@@ -266224,9 +268214,10 @@ function tpMapIndex(route){
   }
   const _stHid = storiesHidden();                       // something else holds him: no challenges (R17)
   for(const m of TP_SIDE_MISSIONS){
-    if(m.name === "???" || _stHid) continue;
+    if(m.name === "???" || _stHid || !seasonSideOpen(m.id)) continue;
     const pin = m.id === "jump-hydrant" ? tpHydrantPin()
               : m.id === "cone-slalom"  ? tpSlalomPin()
+              : typeof m.pin === "function" ? m.pin()
               : null;
     out.push(pin
       ? { name: m.name, kind:"mission", id: m.id, x: pin.x, y: pin.y }
@@ -266403,6 +268394,16 @@ function tpMapExplore(){
         if(hit.id === "jump-hydrant" || hit.id === "cone-slalom"){
           tpCollapseMissions();
           gpsNavToMission(hit.id);
+        }
+        /* a side mission with a pin of its own (SEASON ONE: m.pin) */
+        else if(TP_SIDE_MISSIONS.some(m => m.id === hit.id && typeof m.pin === "function")){
+          const s = scn(), m = TP_SIDE_MISSIONS.find(q => q.id === hit.id), at = m.pin();
+          if(s && at){ tpCollapseMissions(); const s2 = tpEnsureFreeroam(s); if(gpsNavTo(s2, m.id, m.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s2); }
+        }
+        /* the next story's pin (SEASON ONE): the GPS to it, as its board row */
+        else if(hit.id.startsWith("story:")){
+          const s = scn(), at = s && storyNextPoint(s);
+          if(at && typeof gpsNavTo === "function"){ tpCollapseMissions(); if(s.mode === "freeroam" && gpsNavTo(s, "mstart", at.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s); }
         }
         /* a shop with an order: route to its mat (tpPickupOffers) */
         /* (Sir, 2026-09-29: "its not coming up for my pickups when
@@ -268376,6 +270377,19 @@ function drawRouteMap(route){
       _pulses.push({ x: pp.x, y: pp.y, c: q.c });
     }
   }
+  /* THE NEXT STORY (SEASON ONE): one pin, in the Tipsy story violet, where it starts -- or where he must go first (storyNextPoint) */
+  if(!usingAtlas && !storiesHidden()){
+    const sq = storyNextPoint(scn());
+    if(sq && inView(sq.x, sq.y)){
+      const p = toScreen(sq), pr = 10;
+      ctx.fillStyle = STORY_VIOLET_CSS; ctx.beginPath(); ctx.arc(p.x, p.y - 8, pr, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("★", p.x, p.y - 8);
+      tpMapLabel(ctx, sq.pre ? sq.name : MISSIONS[sq.id].name, p.x, p.y + 12, 12, true);
+      tpMapMissionPins.push({ id: "story:" + sq.id, x: p.x, y: p.y - 8, r: 16 });
+      _pulses.push({ x: p.x, y: p.y - 8, c: STORY_VIOLET_CSS });
+    }
+  }
   const MISSION_ICON = { hydrant: "🧯", cone: "🚧" };
   const _stHid = storiesHidden();                       // something else holds him: no challenges (R17)
   /* THE CONE SLALOM'S COURSE (Sir, 2026-12-01: "show me the corse on the map"): its line down Sierra Vista from the top to the
@@ -268401,9 +270415,10 @@ function drawRouteMap(route){
     }
   }
   for(const m of TP_SIDE_MISSIONS){
-    if(m.status !== "playable" || _stHid) continue;
+    if(m.status !== "playable" || _stHid || !seasonSideOpen(m.id)) continue;
     const pin = m.id === "jump-hydrant" ? tpHydrantPin()
               : m.id === "cone-slalom"  ? tpSlalomPin()
+              : typeof m.pin === "function" ? m.pin()
               : null;
     if(!pin || !inView(pin.x, pin.y)) continue;
     const p = toScreen(pin);
@@ -268918,7 +270933,9 @@ const TP_TROPHIES = [
      the skin keeps a valid trophyId (tpTrophyForSkin would throw
      otherwise) and the store can still deep-link to its card. */
   { id:"stunt-jump", name:"Stunt Jump Master", desc:"Clear the Stunt Jump Challenge.", tier:"gold", reward:"daredevil",
-    progress:()=>({current: 0, target:1}) },
+    progress:(h,t,missions)=>({current: (missions && missions.has("stunt-jump")) ? 1 : 0, target:1}) },
+  { id:"balloon-pop", name:"Balloon Pop", desc:"Win a medal at Balloon Pop over Pelican Harbor's basin.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("balloon-pop")) ? 1 : 0, target:1}) },
   /* 2026-08-13, Sir's call: earning the skin is a tighter bar than just
      finishing the mission. Completing Cone Slalom at all (beating
      SL.par, 75s -- see its own comment on why it moved off the
@@ -269007,6 +271024,15 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("minding-the-shop")) ? 1 : 0, target:1}) },
   { id:"tweaker-trouble", name:"Tweaker Trouble", desc:"Get snatched by the Tweakers and brought home by Gideon.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("tweaker-snatch")) ? 1 : 0, target:1}) },
+  { id:"harbour-survey", name:"Soundings", desc:"Sound the four marks round Pelican Harbor's basin in the survey boat for the harbour master.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("harbour-survey")) ? 1 : 0, target:1}) },
+  { id:"feeding-time", name:"Feeding Time", desc:"Run the seals' fish down the coast to Sunset Pier in the water taxi for Theo at the aquarium.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("feeding-time")) ? 1 : 0, target:1}) },
+  { id:"wake-rider", name:"Wake Rider", desc:"Beat Riptide round Lighthouse Key and home in Pelican Harbor's Boat Race.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("boat-race")) ? 1 : 0, target:1}) },
+  /* THE SEASON'S LAST (Special Delivery): the town's own, engraved by Gerald at Seabreeze Trophies */
+  { id: "flats-own", name: "The Flats' Own", desc: "Take Silverline down with the whole town behind you. Season One.", tier: "gold", reward: null,
+    progress: (h, t, missions) => ({ current: (missions && missions.has("special-delivery")) ? 1 : 0, target: 1 }) },
 ];
 
 /* Side missions: listed and searchable, but not completable yet — see
@@ -269036,8 +271062,29 @@ const TP_SIDE_MISSIONS = [
     par:"Beat par for Slalom Master",
     status:"playable", trophyId:"slalom-master", icon:"cone", place:"Top of Sierra Vista, The Flats",
     note:"Sprocket waits at the top of Sierra Vista, by the Brenta Palladian Estate, under the checkered flag: drive up and talk to him. Residents only: a delivery to the estate gets you past the gate." },
-  { id:"stunt-jump", name:"Stunt Jump Challenge", desc:"", status:"comingSoon" },
-  { id:"challenge-1", name:"???", desc:"Challenge routes are on the way.", status:"comingSoon" },
+  /* SEASON ONE: THE STUNT JUMP CHALLENGE (opens with Open House: SEASON_ONE.sideAfter) */
+  { id:"stunt-jump", name:"Stunt Jump Challenge",
+    desc:"Down the old derby course on Tidewater Green: two kickers, a ramp through a ring of fire, a ramp over the cones. Land them all inside par.",
+    card:"Tidewater Green: land every jump, clear the ring, beat par",
+    par:"Inside 16s for Stunt Jump Master",
+    status:"playable", trophyId:"stunt-jump", icon:"stunt", place:"Tidewater Green, The Flats",
+    note:"Stop on the bay at the foot of the derby ramp on Tidewater Green.",
+    pin: () => sjPin() },
+  /* SEASON ONE: BALLOON POP, the first fleet challenge (opens with The Lighthouse Run) -- the ??? slot */
+  { id:"balloon-pop", name:"Balloon Pop",
+    desc:"Fly the Fleet's delivery drone over Pelican Harbor's basin and pop the balloons before they drift away. Gold ones are worth five; keep clear of the black.",
+    card:"over the harbour basin: pop the balloons before they drift off",
+    par:"Any medal clears it: bronze 20, silver 50, gold 90",
+    status:"playable", trophyId:"balloon-pop", icon:"balloon", place:"The harbour plaza, Pelican Harbor",
+    note:"The Fleet's crew wait on the harbour plaza at the basin's head, under the balloon: stop on the rug.",
+    pin: () => ({ x: BLP_PLAN.rug.x, y: BLP_PLAN.rug.y }) },
+  /* SEASON ONE: THE BOAT RACE (opens with Harbour Survey) */
+  { id:"boat-race", name:"Boat Race",
+    desc:"Race Riptide, the harbour's other survey boat, out of Pelican Harbor, round Lighthouse Key by the buoys and home over the line.",
+    card:"out of the harbour, round Lighthouse Key, home", par:"Beat Riptide home for Wake Rider",
+    status:"playable", trophyId:"wake-rider", icon:"boat", place:"Pelican Harbor, The Flats",
+    note:"Riptide waits off the east quay at the top of Pelican Harbor: stop on the quay's bay beside him, or come alongside in your own survey boat.",
+    pin(){ return { x: BR_PLAN.host.x, y: BR_PLAN.host.y }; } },
 ];
 
 function tpSkinById(id){ return TP_SKINS.find(s=>s.skinId===id); }
@@ -269440,6 +271487,7 @@ function tpLoadProfile(){
     crewJobs: Math.max(0, (raw && raw.crewJobs) | 0),
     crewHour: (raw && raw.crewHour && typeof raw.crewHour.h === "string" && raw.crewHour.c && typeof raw.crewHour.c === "object") ? raw.crewHour : null,
     stationsOwned: new Set([...CHARGE_OWNED_START, ...((raw && Array.isArray(raw.stationsOwned)) ? raw.stationsOwned.filter(n => typeof n === "string") : [])]),
+    tow: (raw && raw.tow && typeof raw.tow === "object") ? raw.tow : {},   // HARBOUR TOWING (TOW): fares not yet banked, the day's paid
   };
 }
 /* ---------- THE LADDER ----------
@@ -269517,6 +271565,7 @@ function tpSaveProfile(){
       crew: tpProfile.crew | 0,                         // the Street Crew (CREW)
       crewTips: tpProfile.crewTips || [], crewJobs: tpProfile.crewJobs | 0, crewHour: tpProfile.crewHour || null,   // its tips by robot, its deliveries, this hour's (crewPay)
       stationsOwned: [...(tpProfile.stationsOwned || [])],   // the charging stations he owns (CHARGE_OWNED_START)
+      tow: tpProfile.tow || {},   // harbour towing (TOW)
     }));
   } catch(e){}
 }
@@ -269737,27 +271786,28 @@ function tpRenderMissions(){
     const hd = document.createElement("div"); hd.className = "tpStoryHead"; hd.textContent = "Stories";
     hd.style.cssText = "font:800 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8f8571;margin:10px 4px 2px;";
     list.appendChild(hd);
-    const _hold = storyFocus();
-    const _ord = id => { const i = STORY_ORDER.indexOf(id); return i < 0 ? 999 : i; };   // (the board in the story's order: STORY_ORDER)
-    for(const id of Object.keys(MISSIONS).sort((a, b) => _ord(a) - _ord(b))){
+    const _hold = storyFocus(), _next = storyNext();
+    for(const id of storyIdsInOrder()){
       const M = MISSIONS[id], S = missionState(id);
-      if(!S) continue;
+      if(!S || S.state === 'hidden') continue;   // (SEASON ONE: a story not come up yet is not listed)
       /* one thing at a time (R17): the running story alone, or none while an order or a dog holds him */
       if(_hold ? id !== _hold.id : storiesHidden()) continue;
       const row = document.createElement("div");
       row.id = "tpStoryRow-" + id;
       row.className = "tpTrRow" + (S.state === 'locked' || S.state === 'later' ? " tpLocked" : "");
-      if(id === storyNextId() && S.state !== 'done') row.style.boxShadow = "inset 4px 0 0 #8a4fe0";   // (the next story, in the story colour: STORY_ORDER)
+      /* THE NEXT STORY in the Tipsy story violet (SEASON ONE), its chapter over its name */
+      const _ch = id === _next && S.state !== 'done' ? storyChapterOf(id) : null;
+      if(id === _next && S.state !== 'done') row.style.cssText = "box-shadow:inset 4px 0 0 " + STORY_VIOLET_CSS + ";background:rgba(138,79,224,.10);";
       row.innerHTML = `
       <div class="tpMedal ${S.state === 'done' ? "tpCompleted" : S.state === 'locked' ? "tpComingSoon" : "tpMission"}">${
         S.state === 'locked' ? tpLockSvg("#8f8571", 20) : tpTrophySvg(S.state === 'done' ? "gold" : "silver", 20)}</div>
       <div class="tpTrInfo">
-        <div class="tpTrName">${M.name}</div>
+        ${_ch ? `<div class="tpTrDesc" style="color:${STORY_VIOLET_CSS};font-weight:800;">Chapter ${_ch.n}: ${_ch.name}</div>` : ""}<div class="tpTrName">${M.name}</div>
         <div class="tpTrDesc">${S.line}</div>
       </div>
       <div class="tpTrRight">${S.state === 'done' ? `<div class="tpCheckBadge">${tpCheckSvg("#2f8f4e", 13)}</div>` : ""}</div>`;
-      if(S.state === 'open') row.addEventListener("click", () => {
-        const s = (typeof scn === "function") ? scn() : null, at = s && M.start ? M.start(s) : null;
+      if(S.state === 'open' || (id === _next && S.state === 'locked')) row.addEventListener("click", () => {
+        const s = (typeof scn === "function") ? scn() : null, at = s && id === _next ? storyNextPoint(s) : s && M.start ? M.start(s) : null;
         if(!s || !at || typeof gpsNavTo !== "function") return;
         tpCloseMissions();
         if(s.mode === "freeroam" && gpsNavTo(s, "mstart", at.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s);
@@ -269767,7 +271817,7 @@ function tpRenderMissions(){
   }
   const _chHid = storiesHidden();                       // something else holds him: no challenges (R17)
   TP_SIDE_MISSIONS.forEach(m=>{
-    if(_chHid) return;
+    if(_chHid || !seasonSideOpen(m.id)) return;   // (SEASON ONE: a challenge opens with its chapter)
     const completed = tpProfile.missionsCompleted.has(m.id);
     const comingSoon = m.status === "comingSoon";
 
@@ -273384,7 +275434,7 @@ requestTpProfile();
     const fm = flyMode(), fbtn = (m, t) => `<button data-fly="${m}" style="flex:1;height:40px;border-radius:12px;border:1px solid ${fm === m ? '#ff7a1a' : '#3a3f4a'};background:${fm === m ? '#ff7a1a' : 'rgba(255,255,255,.06)'};color:#fff;font:700 14px/1 system-ui,-apple-system,sans-serif">${t}</button>`;
     const fly = `<div class="grSec">FLYING HEIGHT</div><div class="grRow" style="gap:8px">${fbtn('auto', 'Auto')}${fbtn('manual', 'Manual')}</div>`
       + `<div style="color:#9aa0ab;font:500 12px/1.35 system-ui,-apple-system,sans-serif;padding:4px 2px 8px">${fm === 'auto' ? 'It climbs over shops and houses by itself and comes back down to its cruise. UP and DOWN on the right raise or lower its cruise; push into a taller building and it hops over, if it can.' : 'UP and DOWN on the right set its height; let go and it holds it. Push into a building it can clear and it hops over.'}</div>`;
-    P.innerHTML = `${groups}${fly}
+    P.innerHTML = `${towPanelHtml()}${groups}${fly}
       <div class="grSec">DRIVING RECORD</div>${tkRows()}`;
     for (const b of P.querySelectorAll('[data-fly]')) b.onclick = () => { flyModeSet(b.dataset.fly); renderTab(); };
     /* the pick cuts the room to its bay (fleetGarageCut): a new frame, snapped, not eased */

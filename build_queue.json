@@ -4224,7 +4224,8 @@
 "deps": [
 "so-crew2"
 ],
-"status": "pending"
+"status": "pending",
+"note": "still to build (the crew's session): Silverline's robots and the share meter; define crewShare()/crewShareOk() and CREW.shareGoal -- Special Delivery's lock asks them"
 },
 {
 "id": "so-stunt",
@@ -4234,7 +4235,8 @@
 "deps": [
 "so-crew3"
 ],
-"status": "pending"
+"status": "built",
+"note": "Tidewater Green's derby course"
 },
 {
 "id": "so-balloon",
@@ -4244,7 +4246,7 @@
 "deps": [
 "so-stunt"
 ],
-"status": "pending"
+"status": "built"
 },
 {
 "id": "so-boat-stories",
@@ -4254,7 +4256,7 @@
 "deps": [
 "so-balloon"
 ],
-"status": "pending"
+"status": "built"
 },
 {
 "id": "so-boat-race",
@@ -4264,7 +4266,8 @@
 "deps": [
 "so-boat-stories"
 ],
-"status": "pending"
+"status": "built",
+"note": "round Lighthouse Key by nine buoys; beating Riptide opens harbour towing (TOW, api/tipsy/tow)"
 },
 {
 "id": "so-finale",
@@ -4274,7 +4277,8 @@
 "deps": [
 "so-boat-race"
 ],
-"status": "pending"
+"status": "built",
+"note": "The Flats' Own trophy; its lock asks crewShareOk() once so-crew3 adds it (till then the story order alone opens it)"
 },
 {
 "id": "so-timed",
@@ -4284,7 +4288,8 @@
 "deps": [
 "so-finale"
 ],
-"status": "pending"
+"status": "pending",
+"note": "the story clock is in (storyTimes()); the timed run itself still to do"
 },
 {
 "id": "so-warehouse-unlock",

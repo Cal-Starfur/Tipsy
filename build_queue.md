@@ -650,13 +650,13 @@ graph LR
 - [?] `so-crew1` Street Crew step 1: build a Tipsey-model robot for tips from the menu (no crew bay, one price, tips only); it rolls out of the nearest owned charging station, fleet number (#01..) and a name on its side, roams the Flats in his red stripe [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-charging` Buy The Flats Charging 2 and 3 with tips (Season One starts owning 1 and 4) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-crew2` Street Crew step 2: crew robots are free couriers, never tied to a shop: they take deliveries from shops they pass, tips to his pot, charge at the nearest station Tipsey owns [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
-- [ ] `so-crew3` Street Crew step 3: Silverline robots on the streets doing the same, and the share meter (crew vs Silverline share of the Flats' deliveries) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
-- [ ] `so-stunt` Stunt Jump Challenge (placeholder): a stunt-jump course in The Flats earning Stunt Jump Master and the Daredevil skin; venue found on the map first (RK0) [docs/kits/races.md]
-- [ ] `so-balloon` Balloon Pop: the first fleet challenge, the delivery drone over Pelican Harbor's basin (C0) [docs/challenges-plan.md]
-- [ ] `so-boat-stories` Both boat stories: Harbour Survey (Pelican Harbor) and Feeding Time (Sunset Pier), chapter 4, after fleet phase P5 (sailing) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
-- [ ] `so-boat-race` A boat race against a rival boat in The Flats (the harbour basin and the coast off the pier), by the races kit (RK0 course found on the map first); after P5 [docs/kits/races.md]
-- [ ] `so-finale` Special Delivery, the finale vs Silverline Couriers (SK_SILVERLINE, the Caldwells' front), opened by the share meter; the owed Tweaker skins designed separately [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
-- [ ] `so-timed` Timed playthrough: time each story start to finish (before release) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-crew3` Street Crew step 3: Silverline robots on the streets doing the same, and the share meter (crew vs Silverline share of the Flats' deliveries) (still to build (the crew's session): Silverline's robots and the share meter; define crewShare()/crewShareOk() and CREW.shareGoal -- Special Delivery's lock asks them) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [?] `so-stunt` Stunt Jump Challenge (placeholder): a stunt-jump course in The Flats earning Stunt Jump Master and the Daredevil skin; venue found on the map first (RK0) (Tidewater Green's derby course) [docs/kits/races.md]
+- [?] `so-balloon` Balloon Pop: the first fleet challenge, the delivery drone over Pelican Harbor's basin (C0) [docs/challenges-plan.md]
+- [?] `so-boat-stories` Both boat stories: Harbour Survey (Pelican Harbor) and Feeding Time (Sunset Pier), chapter 4, after fleet phase P5 (sailing) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [?] `so-boat-race` A boat race against a rival boat in The Flats (the harbour basin and the coast off the pier), by the races kit (RK0 course found on the map first); after P5 (round Lighthouse Key by nine buoys; beating Riptide opens harbour towing (TOW, api/tipsy/tow)) [docs/kits/races.md]
+- [?] `so-finale` Special Delivery, the finale vs Silverline Couriers (SK_SILVERLINE, the Caldwells' front), opened by the share meter; the owed Tweaker skins designed separately (The Flats' Own trophy; its lock asks crewShareOk() once so-crew3 adds it (till then the story order alone opens it)) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-timed` Timed playthrough: time each story start to finish (before release) (the story clock is in (storyTimes()); the timed run itself still to do) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 
 ## Later seasons
 - [!] `so-warehouse-unlock` Warehouse robot unlock: FLEET.amr.unlock is number-4-builds, not a mission id -- fix with the Warehouse District season (Sir, 2026-12-11) (not Season One)

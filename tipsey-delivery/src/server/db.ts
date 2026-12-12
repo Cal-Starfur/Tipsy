@@ -5,6 +5,7 @@ import {
   TS_CREW,
   TS_STATIONS,
   TS_CLAIMABLE_TROPHIES,
+  TS_TOW,
   TS_GOODWILL_TROPHIES,
   TS_MISSIONS,
   TS_HOODS,
@@ -386,6 +387,7 @@ export async function dbGetTpProfile(username: string): Promise<TpProfileRsp> {
 function tpSlalomTipKey(username: string, race = 'slalom'): string {
   if (race === 'boardwalk') return `tipsy:global:tpbdtip:${username}`
   if (race === 'hydrant') return `tipsy:global:tphjtip:${username}`
+  if (race === 'boat') return `tipsy:global:tpbrtip:${username}`
   return race === 'scramble'
     ? `tipsy:global:tpfstip:${username}`
     : `tipsy:global:tpsltip:${username}`
@@ -411,7 +413,7 @@ export async function dbClaimSlalomTip(
   username: string,
   dateStr: string,
   claimCents: number,
-  race: 'slalom' | 'scramble' | 'boardwalk' | 'hydrant' = 'slalom',
+  race: 'slalom' | 'scramble' | 'boardwalk' | 'hydrant' | 'boat' = 'slalom',
 ): Promise<{credited: number; walletCents: number}> {
   const raw =
     typeof claimCents === 'number' ? Math.floor(claimCents) : Number.NaN
@@ -495,6 +497,23 @@ export const OPENHOUSE_TIP_CENTS = 4000
  *  (id LETTERS_TIP_ID). Keep in step with its reward.cents (CPL_RUN.cents). */
 export const LETTERS_TIP_ID = 'letters'
 export const LETTERS_TIP_CENTS = 5000
+/** SUNSET SALUTE'S $40 (game/index.html SS, MISSIONS 'sunset-salute'):
+ *  Walt's thanks for Eddie's name back on the memorial, paid once per user,
+ *  ever (id SALUTE_TIP_ID). Season One gives tips and a trophy for it in
+ *  place of the shuttle, which waits for a later season. Keep in step with
+ *  its reward.cents. */
+export const SALUTE_TIP_ID = 'salute'
+export const SALUTE_TIP_CENTS = 4000
+/** HARBOUR SURVEY'S $40 (game/index.html HS, MISSIONS 'harbour-survey'): the
+ *  harbour office's pay for the basin's four soundings, once per user, ever
+ *  (id SURVEY_TIP_ID). Keep in step with its reward.cents. */
+export const SURVEY_TIP_ID = 'survey'
+export const SURVEY_TIP_CENTS = 4000
+/** FEEDING TIME'S $40 (game/index.html FT, MISSIONS 'feeding-time'): the
+ *  aquarium's thanks for the seals' fish, once per user, ever (id
+ *  FEEDING_TIP_ID). Keep in step with its reward.cents. */
+export const FEEDING_TIP_ID = 'feeding'
+export const FEEDING_TIP_CENTS = 4000
 /** what each once-ever claim pays: the story missions' by id, every
  *  other id in GIFT_TIP_IDS an envelope's GIFT_TIP_CENTS */
 const ONCE_TIP_CENTS: Record<string, number> = {
@@ -508,6 +527,9 @@ const ONCE_TIP_CENTS: Record<string, number> = {
   [REQUEST_TIP_ID]: REQUEST_TIP_CENTS,
   [OPENHOUSE_TIP_ID]: OPENHOUSE_TIP_CENTS,
   [LETTERS_TIP_ID]: LETTERS_TIP_CENTS,
+  [SALUTE_TIP_ID]: SALUTE_TIP_CENTS,
+  [SURVEY_TIP_ID]: SURVEY_TIP_CENTS,
+  [FEEDING_TIP_ID]: FEEDING_TIP_CENTS,
 }
 export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   HEART_TIP_ID,
@@ -520,6 +542,9 @@ export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   REQUEST_TIP_ID,
   OPENHOUSE_TIP_ID,
   LETTERS_TIP_ID,
+  SALUTE_TIP_ID,
+  SURVEY_TIP_ID,
+  FEEDING_TIP_ID,
   'g1tips',
   'g2tips',
   'g3tips',
@@ -1295,6 +1320,7 @@ export async function dbRemoveUser(username: string): Promise<void> {
     redis.del(tpProfileKey(username)),
     redis.del(tpOwnedKey(username)),
     redis.del(tpHoodsKey(username)),
+    redis.del(tpTowKey(username)),
     /* milestone-announce ledger: same user-scoped lifetime as the two
        keys above, so it has to be dropped here or a deleted account
        would leave a record of what it once unlocked. */
@@ -1402,4 +1428,31 @@ export async function dbSweepDeletedUsers(
     }
   }
   return {checked: usernames.length, removed}
+}
+
+/** HARBOUR TOWING (game/index.html TOW; Season One): beating Riptide in the
+ *  Boat Race (mission 'boat-race') hands his tows to the fleet, each paying
+ *  while he plays. The fares are self-reported (the server never saw the
+ *  tows), so they are capped a UTC day at TS_TOW.centsDay, on the server's
+ *  date: one hash a player, 'paid:<dateStr>'. */
+function tpTowKey(username: string): string {
+  return `tipsy:global:tptow:${username}`
+}
+export async function dbTow(
+  username: string,
+  cents: number,
+): Promise<{ok: boolean; error?: string; credited: number; walletCents: number}> {
+  const pkey = tpProfileKey(username)
+  const wallet = async () => parseInt((await redis.hGet(pkey, 'walletCents')) ?? '0', 10) || 0
+  if (!(await redis.hGet(tpMissionsKey(username), 'boat-race')))
+    return {ok: false, error: 'towing not unlocked', credited: 0, walletCents: await wallet()}
+  const key = tpTowKey(username)
+  const f = `paid:${todayUTC()}`
+  const paid = parseInt((await redis.hGet(key, f)) ?? '0', 10) || 0
+  const want = Math.max(0, Math.min(Math.floor(Number(cents) || 0), TS_TOW.centsDay - paid))
+  if (want > 0) {
+    await redis.hIncrBy(key, f, want)
+    await redis.hIncrBy(pkey, 'walletCents', want)
+  }
+  return {ok: true, credited: want, walletCents: await wallet()}
 }

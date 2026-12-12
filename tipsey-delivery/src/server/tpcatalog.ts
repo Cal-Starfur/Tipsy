@@ -60,6 +60,8 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   /* the Boardwalk Dash's reward (the Pier Pressure trophy, 'pier-pressure') and Dash's own ride */
   'surf-racer': {priceCents: 0, unlockType: 'achievement'},
   dash: {priceCents: 0, unlockType: 'achievement'},
+  /* the Stunt Jump Challenge's reward (the Stunt Jump Master trophy, 'stunt-jump') */
+  daredevil: {priceCents: 0, unlockType: 'achievement'},
   /* the robotaxi's own, a free one (game/index.html TP_SKINS 'yellow-cab', fleet: worn only as the robotaxi) */
   'yellow-cab': {priceCents: 0, unlockType: 'free'},
   'tokyo-taxi': {priceCents: 0, unlockType: 'free'},
@@ -135,6 +137,24 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'foothill-scramble': {bestMax: 1, completeAt: 1},
   /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
+  /* SEASON ONE: the Stunt Jump Challenge's entry goes here */
+  'stunt-jump': {bestMax: 1, completeAt: 1},
+
+  /* (-- spacer --) */
+
+  /* SEASON ONE: Balloon Pop's entry goes here */
+  'balloon-pop': {bestMax: 1, completeAt: 1},
+
+  /* (-- spacer --) */
+
+  /* SEASON ONE: the boats' entries (harbour-survey, feeding-time, boat-race) go here */
+  /* Harbour Survey: the four soundings and the boat home, pass/fail */
+  'harbour-survey': {bestMax: 1, completeAt: 1},
+  /* Feeding Time: the seals' fish from the trawler to the pier, pass/fail */
+  'feeding-time': {bestMax: 1, completeAt: 1},
+  /* the Boat Race: beat Riptide round the buoy in Pelican Harbor, pass/fail */
+  'boat-race': {bestMax: 1, completeAt: 1},
+
   /* the heart run at Marina General: pass/fail, reported once the donor
      heart is on the ER's mat */
   'heart-run': {bestMax: 1, completeAt: 1},
@@ -214,6 +234,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'kart-winner': {bestMax: 1, completeAt: 1},
   'night-watch': {bestMax: 1, completeAt: 1},
   'sunset-salute': {bestMax: 1, completeAt: 1},
+  'special-delivery': {bestMax: 1, completeAt: 1},   // Season One's finale (game/index.html SD)
   'sunset-session': {bestMax: 1, completeAt: 1},
   'request-line': {bestMax: 1, completeAt: 1},
   'open-house': {bestMax: 1, completeAt: 1},
@@ -309,6 +330,11 @@ export const TS_CLAIMABLE_TROPHIES: Record<
     rewardSkinId: 'surf-racer',
     alsoSkinIds: ['dash'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'boardwalk-dash'),
+  },
+  /* the Stunt Jump Challenge's trophy (Stunt Jump Master), the same way (the Daredevil skin) */
+  'stunt-jump': {
+    rewardSkinId: 'daredevil',
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'stunt-jump'),
   },
   /* the heart run's trophy (Lifeline), on the same client-reported
      completion as the two above */
@@ -456,4 +482,11 @@ export const TS_HOODS: Record<number, TsHoodDef> = {
   9: hood('Market Dist.', 2),
   10: hood('Little Harbor', 2),
   11: hood('Palm Gardens', 1),
+}
+
+/** HARBOUR TOWING (game/index.html TOW; the Boat Race's first win, mission
+ *  'boat-race'): the fleet's tows, capped a UTC day. Keep in step with
+ *  TOW.dayCents in game/index.html. */
+export const TS_TOW = {
+  centsDay: 10000,
 }

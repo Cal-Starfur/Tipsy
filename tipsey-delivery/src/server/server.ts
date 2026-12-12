@@ -28,6 +28,8 @@ import {
   type CompleteMissionReq,
   type CompleteMissionRsp,
   type CountPlayRsp,
+  type TowReq,
+  type TowRsp,
   Endpoint,
   EndpointMethod,
   type EquipSkinReq,
@@ -58,6 +60,7 @@ import {
   dbClaimGiftTip,
   dbClaimLostReturn,
   dbClaimSlalomTip,
+  dbTow,
   dbClaimTrophyReward,
   dbEquipSkin,
   dbGetAllTimeBest,
@@ -192,6 +195,9 @@ async function route(
         break
       case Endpoint.CountPlay:
         rsp = await routeCountPlay()
+        break
+      case Endpoint.Tow:
+        rsp = await routeTow(reqMsg)
         break
       case Endpoint.OnMenuNewPost:
         rsp = await routeMenuNewPost()
@@ -463,7 +469,7 @@ async function routeClaimSlalomTip(
   const username = user?.username ?? 'anonymous'
   const cents = typeof req.cents === 'number' ? req.cents : 0
   const race =
-    req.race === 'scramble' || req.race === 'boardwalk' || req.race === 'hydrant'
+    req.race === 'scramble' || req.race === 'boardwalk' || req.race === 'hydrant' || req.race === 'boat'
       ? req.race
       : 'slalom'
   return await dbClaimSlalomTip(username, todayUTC(), cents, race)
@@ -528,6 +534,14 @@ async function routeRecordShelter(
     username,
     typeof req.key === 'string' ? req.key : '',
   )
+}
+
+/** Harbour towing's fares (db.ts dbTow): capped a day by the server. */
+async function routeTow(reqMsg: IncomingMessage): Promise<TowRsp> {
+  const req = await readJson<TowReq>(reqMsg)
+  const user = await getCurrentUserRetrying()
+  const username = user?.username ?? 'anonymous'
+  return await dbTow(username, Number(req?.cents))
 }
 
 /** High Tide's game card (db.ts dbArcade): the credits and the top-up's
