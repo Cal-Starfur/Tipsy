@@ -1858,6 +1858,7 @@ function requestTpProfile(){
         tpProfile.dogsSheltered = Math.max(tpProfile.dogsSheltered || 0, data.shelteredDogs.length); }
       if(typeof data.arcadeCredits === "number" && typeof tixState === "function"){ const st = tixState(); st.credits = data.arcadeCredits; tixSave(st); }
       if(typeof data.crew === "number") tpProfile.crew = Math.max(0, Math.min(CREW.max, data.crew | 0));   // the Street Crew: the server's count (dbBuildCrew)
+      chargeMergeServer(data.stationsOwned);   // the charging stations bought (dbBuyStation): merged
       tpMergeServerHoods(data);
       /* mission progress follows the player across devices. MERGED, not
          replaced: a run finished in this browser a moment ago must not
@@ -64092,6 +64093,102 @@ function crewSubmitBuild(){
     .catch(() => { requestTpProfile(); });
 }
 
+/* ==================== THE CHARGING STATIONS FOR SALE (Season One: so-charging; Sir, 2026-12-11) ====================
+   "Buy The Flats Charging 2 and 3 with tips (Season One starts owning 1 and 4)." One price each, tips only, in the Store
+   after the Street Crew row (chargeStoreCards, chargeDetail). Bought, a station is chargeStationOwn(name): the crew roll
+   out of it (nearestOwnedChargeStation) and it flies his flag on its roof (the Charge depot's state.owned, its cached
+   pieces keyed "|own"). The tow and his own charging still use every depot. On Reddit the server takes the tips and
+   keeps what is bought (api/tipsy/station/buy: db.ts dbBuyStation, TS_STATIONS); its answer is merged in. Parking on
+   a station's pad that is for sale says so, once a visit (chargeSaleNotice). */
+const CHARGE_FOR_SALE = {
+  priceCents: 8000,          // each: keep in step with tpcatalog.ts TS_STATIONS
+  names: ["The Flats Charging 2", "The Flats Charging 3"]
+};
+/* the four Flats stations in the Store, in number order: the two he starts with, the two for sale */
+function chargeStoreNames(){ return [...new Set([...CHARGE_OWNED_START, ...CHARGE_FOR_SALE.names])].sort(); }
+function chargeSwatch(size, owned){
+  const f = owned ? "#ff5722" : "#8f8571";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40"><rect x="6" y="15" width="28" height="19" rx="2" fill="#3d4653"/>`
+    + `<rect x="6" y="13" width="28" height="4" fill="#ff7a1a"/><rect x="13" y="22" width="14" height="12" fill="#232830"/>`
+    + `<path d="M21 23 l-4 6 h3 l-1 4 l4 -6 h-3 z" fill="#f5d33a"/>`
+    + `<rect x="9" y="2" width="1.6" height="12" fill="#8d949a"/><path d="M10.6 3 L20 6.5 L10.6 10 Z" fill="${f}"/></svg>`;
+}
+function chargeStoreCards(grid){
+  grid.appendChild(tpStoreHeading("Charging Stations"));
+  chargeStoreNames().forEach((name, i) => {
+    const owned = chargeStationsOwned().has(name);
+    const card = document.createElement("div");
+    card.id = "tpStationCard-" + i;
+    card.className = "tpSkinCard";
+    const st = owned ? `<div class="tpOwnedBadge">Owned</div>`
+                     : `<div class="tpPriceTag${tpProfile.walletCents >= CHARGE_FOR_SALE.priceCents ? "" : " tpShort"}">${tpMoney(CHARGE_FOR_SALE.priceCents)}</div>`;
+    card.innerHTML = `<div class="tpSwatch">${chargeSwatch(40, owned)}</div><div class="tpSkinName">${name.replace(/^The /, "")}</div><div class="tpStateRow">${st}</div>`;
+    card.addEventListener("click", () => tpOpenDetail("station", i));
+    grid.appendChild(card);
+  });
+}
+function chargeDetail(id, btn, note){
+  const name = chargeStoreNames()[id];
+  if(!name) return;
+  const owned = chargeStationsOwned().has(name);
+  document.getElementById("tpDetailSwatch").innerHTML = chargeSwatch(52, owned);
+  document.getElementById("tpDetailName").textContent = name;
+  if(owned){
+    document.getElementById("tpDetailDesc").textContent = "Yours: your flag flies on its roof and your Street Crew roll out of it.";
+    btn.className = "tpDone"; btn.textContent = "Owned"; btn.disabled = true;
+    return;
+  }
+  document.getElementById("tpDetailDesc").textContent = "Buy it: your flag goes up on its roof and your Street Crew can roll out of it.";
+  const afford = tpProfile.walletCents >= CHARGE_FOR_SALE.priceCents;
+  btn.className = afford ? "tpBuy" : "tpLockedBtn";
+  btn.textContent = `Buy — ${tpMoney(CHARGE_FOR_SALE.priceCents)}`; btn.disabled = !afford;
+  if(!afford) note.textContent = `Need ${tpMoney(CHARGE_FOR_SALE.priceCents - tpProfile.walletCents)} more in tips`;
+  btn.onclick = () => chargeBuy(name);
+}
+/* the purchase itself, from the Store's card or from the station's pad */
+function chargeBuy(name){
+  if(!CHARGE_FOR_SALE.names.includes(name) || chargeStationsOwned().has(name)) return false;
+  if(tpProfile.walletCents < CHARGE_FOR_SALE.priceCents) return false;
+  tpProfile.walletCents -= CHARGE_FOR_SALE.priceCents;
+  chargeStationOwn(name);
+  tpRender(); tpCloseDetail();
+  tpToast(name + " is yours. Your flag is going up.");
+  chargeSubmitBuy(name);
+  return true;
+}
+/* Reddit: the server takes the tips and keeps what is bought (dbBuyStation); its answer replaces the wallet, its list is merged */
+function chargeSubmitBuy(name){
+  if(!IS_DEVVIT_BUILD) return;
+  fetch("api/tipsy/station/buy", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ name }) })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if(!d){ requestTpProfile(); return; }
+      if(typeof d.walletCents === "number") tpProfile.walletCents = d.walletCents;
+      chargeMergeServer(d.stationsOwned);
+      tpSaveProfile(); tpRender();
+    })
+    .catch(() => { requestTpProfile(); });
+}
+/* the server's list of bought stations, merged (never dropped: one bought a moment ago may predate its answer) */
+function chargeMergeServer(list){
+  if(!Array.isArray(list) || !tpProfile || !tpProfile.stationsOwned) return;
+  for(const n of list) if(typeof n === "string" && CHARGE_FOR_SALE.names.includes(n)) tpProfile.stationsOwned.add(n);
+}
+/* AT THE STATION: on the pad of one for sale, a toast says so with its price, once a visit; the Store sells it */
+let _chargeSaleAt = null, _chargeSaleT = 0;
+function chargeSaleNotice(scene, t){
+  if(t - _chargeSaleT < 250) return;   // (four looks a second is plenty)
+  _chargeSaleT = t;
+  const g = scene && scene.route && scene.route.grid;
+  if(!g || typeof tpProfile === "undefined" || !tpProfile) return;
+  const near = nearestChargeStation(g, scene.botX, scene.botY);
+  const st = near && near.dist < 60 ? near.station : null;
+  const name = st && CHARGE_FOR_SALE.names.includes(st.name) && !chargeStationOwned(st) ? st.name : null;
+  if(name && name !== _chargeSaleAt)
+    tpToast(name + " is for sale: " + tpMoney(CHARGE_FOR_SALE.priceCents) + " in tips, in the Store.");
+  _chargeSaleAt = name || (near && near.dist < 160 ? _chargeSaleAt : null);
+}
+
 
 /* ==================== HOOD ROADBLOCKS ====================
    One per crossing of the lock line, found by walking the line and asking
@@ -82555,6 +82652,18 @@ function houseCanopy(fn){
         ball(ma, mb, deck+114, 2.6, brand);
       }});
 
+      /* HIS FLAG (state.owned: a charging station he owns -- CHARGE_OWNED_START, or bought in the Store, so-charging): a mast on the
+         roof's near corner and his own pennant off it, Tipsey's flag (ROBOT_NPC.flag) with his red stripe through it. The mast on its
+         base plate first, the pennant after: a flat sheet in the a-z plane, so either face is the one the eye sees. */
+      if(state.owned) R.push({ a:26, b:-26, z:0, draw:() => {
+        const ma = 26, mb = -26, z1 = deck + 96;
+        slab(ma-9, ma+9, deck, deck+4, mb+9, mb-9, shade(steel,.86), null, shade(steel,1.0));
+        cyl(ma, mb, deck+4, z1, 2.4, shade(steel,1.15));
+        const fa = SEE_A ? 1 : -1, L = 46, top = z1 - 3, bot = z1 - 33;
+        poly([P(ma, mb, top), P(ma + fa*L, mb, (top + bot)/2), P(ma, mb, bot)], '#ff5722');
+        poly([P(ma, mb, (top + bot)/2 + 5), P(ma + fa*L*0.82, mb, (top + bot)/2 + 0.9), P(ma + fa*L*0.82, mb, (top + bot)/2 - 0.9), P(ma, mb, (top + bot)/2 - 5)], '#c2452e');
+        ball(ma, mb, z1 + 2, 3, brand);
+      }});
       /* depthSort keys on a + b, which is the lab's near-ness only. Keyed
          on the projected ground point instead, so seen from behind the
          far kit still draws first. Same order as depthSort in the lab. */
@@ -190882,6 +190991,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        depotTrophyWall), or null for a bare wall */
     setTrophies(v){ state.trophies = v || null; },
     setMural(v){ state.mural = v || null; },
+    setOwned(v){ state.owned = !!v; },   // (the Charge depot: a station he owns flies his flag on its roof -- chargeStationOwned)
     depotMural(key){ return DEPOT_MURALS[key] || null; },   // (a depot's own mural on its back walls: DEPOT_MURALS)
     /* which of a house's own liveries (its `liv`) the next draw uses */
     setLivery(i){ state.pal = i || 0; },
@@ -220928,6 +221038,7 @@ class WorldScene extends Phaser.Scene {
          rolls, the room has the pad and the trophy shelf in it. */
       const wallImg = (g, part, extra) => {
         const cut = !!(this._garage && this._garage.key === _lot.key), a = depotWorld(cu, 0, 0), d = doorOf();
+        if(chargeStationOwned(_lot)) extra = (extra ? extra + "|" : "") + "own";   // (his flag on the roof: owned stations cache apart -- so-charging)
         /* THE ROOM CACHES WHILE THE DOOR ROLLS, at 1/32 steps of its travel (the key carries the step, so it is stable): drawn live,
            its shelves and floor sorted one way on one frame and another on the next, which flashed as the door went up */
         if(part === 'room' && d !== 0 && d !== 1){
@@ -220947,6 +221058,7 @@ class WorldScene extends Phaser.Scene {
         LIB.setCutaway(cut);
         LIB.setTrophies(tpTrophyShelfState());
         LIB.setMural(LIB.depotMural(_lot.key));
+        LIB.setOwned(chargeStationOwned(_lot));   // (his flag on the roof: so-charging)
         if(cut && part && GARAGE_HIDE.has(part.part)) return;
         return LIB.draw('Charge depot', g, map, null, this.K, part);
       };
@@ -249528,7 +249640,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -269782,6 +269894,7 @@ function tpRenderStore(){
     grid.appendChild(card);
   });
   crewStoreCards(grid);   // THE STREET CREW (CREW)
+  chargeStoreCards(grid);   // THE CHARGING STATIONS FOR SALE (CHARGE_FOR_SALE)
   grid.appendChild(tpStoreHeading("Skins"));
   TP_SKINS.forEach(skin=>{
     const owned = tpProfile.owned.has(skin.skinId);
@@ -270184,6 +270297,7 @@ function tpOpenDetail(kind, id){
   }
 
   if(kind === "crew") crewDetail(id, btn, note);   // THE STREET CREW (CREW)
+  if(kind === "station") chargeDetail(id, btn, note);   // THE CHARGING STATIONS FOR SALE (CHARGE_FOR_SALE)
 
   document.getElementById("tpDetailScrim").classList.add("open");
 }

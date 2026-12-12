@@ -100,6 +100,10 @@ export type TpProfileRsp = {
    *  built (db.ts dbBuildCrew). Fleet numbers are 1..crew, their names
    *  follow from the number, so the count is the whole record. */
   crew: number
+  /** THE CHARGING STATIONS FOR SALE (game/index.html CHARGE_FOR_SALE):
+   *  the depots he has bought (db.ts dbBuyStation), by name. The start
+   *  pair (CHARGE_OWNED_START) is the client's and never listed here. */
+  stationsOwned: string[]
   /** missionId -> best count recorded server-side (see db.ts
    *  dbRecordMission). The client merges this into its local
    *  missionsCompleted/hjBest so progress follows a player across
@@ -226,6 +230,16 @@ export type ArcadeRsp = {
  *  crew is full; crew and walletCents are the server's either way. */
 export type BuildCrewReq = Record<string, never>
 export type BuildCrewRsp = {ok: boolean; crew: number; walletCents: number}
+/** THE CHARGING STATIONS FOR SALE (db.ts dbBuyStation): buy one depot by
+ *  name at the server's price (TS_STATIONS). ok false: not for sale, owned
+ *  already or short of tips; stationsOwned and walletCents are the
+ *  server's either way. */
+export type BuyStationReq = {name: string}
+export type BuyStationRsp = {
+  ok: boolean
+  stationsOwned: string[]
+  walletCents: number
+}
 export type Endpoint = (typeof Endpoint)[keyof typeof Endpoint]
 export const Endpoint = {
   GetDailyBest: 'api/tipsy/best',
@@ -246,6 +260,7 @@ export const Endpoint = {
   RecordShelter: 'api/tipsy/dog/shelter',
   Arcade: 'api/tipsy/arcade',
   BuildCrew: 'api/tipsy/crew/build',
+  BuyStation: 'api/tipsy/station/buy',
   CountPlay: 'api/tipsy/play',
   OnMenuNewPost: 'internal/on/menu/new-post',
   OnAccountDelete: 'internal/on/account/delete',
@@ -270,6 +285,7 @@ export const EndpointMethod = {
   [Endpoint.RecordShelter]: 'POST',
   [Endpoint.Arcade]: 'POST',
   [Endpoint.BuildCrew]: 'POST',
+  [Endpoint.BuyStation]: 'POST',
   [Endpoint.CountPlay]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
   [Endpoint.OnAccountDelete]: 'POST',

@@ -11,6 +11,8 @@ import {
   type ArcadeReq,
   type ArcadeRsp,
   type BuildCrewRsp,
+  type BuyStationReq,
+  type BuyStationRsp,
   type ClaimDogRescueReq,
   type ClaimDogRescueRsp,
   type ClaimGiftTipReq,
@@ -48,6 +50,7 @@ import {
 import {
   dbArcade,
   dbBuildCrew,
+  dbBuyStation,
   dbClaimDogRescue,
   dbClaimGiftTip,
   dbClaimLostReturn,
@@ -177,6 +180,9 @@ async function route(
         break
       case Endpoint.BuildCrew:
         rsp = await routeBuildCrew()
+        break
+      case Endpoint.BuyStation:
+        rsp = await routeBuyStation(reqMsg)
         break
       case Endpoint.CountPlay:
         rsp = await routeCountPlay()
@@ -533,6 +539,18 @@ async function routeBuildCrew(): Promise<BuildCrewRsp> {
   const user = await getCurrentUserRetrying()
   const username = user?.username ?? 'anonymous'
   return await dbBuildCrew(username)
+}
+
+/** The charging stations for sale (db.ts dbBuyStation): the request names
+ *  the depot; the price and what is for sale are the server's. */
+async function routeBuyStation(
+  reqMsg: IncomingMessage,
+): Promise<BuyStationRsp> {
+  const req = await readJson<BuyStationReq>(reqMsg)
+  const user = await getCurrentUserRetrying()
+  const username = user?.username ?? 'anonymous'
+  const name = typeof req?.name === 'string' ? req.name : ''
+  return await dbBuyStation(username, name)
 }
 
 /** The date comes from the SERVER's todayUTC(), not the client: the

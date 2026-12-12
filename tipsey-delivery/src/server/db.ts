@@ -3,6 +3,7 @@ import type {DailyBest, LeaderboardEntry, TpProfileRsp} from '../shared/api.ts'
 import {
   TS_ARCADE,
   TS_CREW,
+  TS_STATIONS,
   TS_CLAIMABLE_TROPHIES,
   TS_GOODWILL_TROPHIES,
   TS_MISSIONS,
@@ -373,6 +374,7 @@ export async function dbGetTpProfile(username: string): Promise<TpProfileRsp> {
     shelteredDogs: Object.keys(dogs.sheltered ?? {}),
     arcadeCredits: Number.parseInt(arcade.credits ?? '0', 10) || 0,
     crew: Number.parseInt(profile.crew ?? '0', 10) || 0,
+    stationsOwned: stationsOf(profile),
     missions,
   }
 }
@@ -790,6 +792,42 @@ export async function dbBuildCrew(
     }
   }
   return {ok, crew: await count(), walletCents: await wallet()}
+}
+
+/** THE CHARGING STATIONS FOR SALE (so-charging): one depot from
+ *  TS_STATIONS.forSale for TS_STATIONS.priceCents. Each bought station is
+ *  a field on the profile hash ('station:<name>' = '1'), so the account
+ *  sweep that drops the profile drops it too. The field is CLAIMED first
+ *  (hSetNX: two taps at once charge once), then the wallet is debited the
+ *  dbBuildCrew way; short of tips, the tips go back and the claim is
+ *  dropped. A name not for sale, or one already owned, costs nothing. */
+const STATION_FIELD = 'station:'
+function stationsOf(profile: Record<string, string>): string[] {
+  return TS_STATIONS.forSale.filter(n => profile[STATION_FIELD + n] === '1')
+}
+export async function dbBuyStation(
+  username: string,
+  name: string,
+): Promise<{ok: boolean; stationsOwned: string[]; walletCents: number}> {
+  const pkey = tpProfileKey(username)
+  const price = TS_STATIONS.priceCents
+  let ok = false
+  if (TS_STATIONS.forSale.includes(name)) {
+    const f = STATION_FIELD + name
+    if (await redis.hSetNX(pkey, f, '1')) {
+      const w = await redis.hIncrBy(pkey, 'walletCents', -price)
+      if (w < 0) {
+        await redis.hIncrBy(pkey, 'walletCents', price)
+        await redis.hDel(pkey, [f])
+      } else ok = true
+    }
+  }
+  const profile = await redis.hGetAll(pkey)
+  return {
+    ok,
+    stationsOwned: stationsOf(profile),
+    walletCents: Number.parseInt(profile.walletCents ?? '0', 10) || 0,
+  }
 }
 
 /** Server-authoritative skin purchase. Price/unlockType come from this
