@@ -25754,7 +25754,7 @@ function lostDogSpawn(scene, ow, now){
     if(!far.length) continue;
     const inR = far.filter(d => md(d) <= P.homeR1);
     if(inR.length) far = inR; else { const best = Math.min(...far.map(md)); far = far.filter(d => md(d) <= best + 600); }
-    const left = lostDogLeft(hoodAtWorld(p.x, p.y));
+    const left = lostDogLeft(hoodAtWorld(p.x, p.y)).filter(d => !(typeof crewDogBusyKey === "function" && crewDogBusyKey(d.key)));   // (not the one a crew robot is taking home)
     if(!left.length) continue;                                                  // (this hood's are all home)
     const home = far[Math.floor(Math.random()*far.length)];
     const pick = left[Math.floor(Math.random()*left.length)], seed = pick.seed, dir = Math.random() < 0.5 ? 1 : -1;
@@ -64653,6 +64653,10 @@ const CREW = {
   low: 0.3,                  // under this it goes to charge
   chargeRate: 1/90000,       // on the pad or at the door: empty to full in a minute and a half
   noteMs: 1600, noteMaxMs: 5000,   // tips this close together are one note; none waits longer
+  /* LOST DOGS, FOR TIPS ONLY (Sir, 2026-12-12; crewDogTick): a collared lost dog (LOST_DOG) out pacing in the Flats at least
+     dogAfterMs that he has left alone (he is not within dogTipseyR of it) and a roaming robot passes within dogR of: it takes
+     it home. dogTip cents (no more than tipMax: the server's crew tip caps it the same) */
+  dogAfterMs: 60000, dogR: 1100, dogTipseyR: 800, dogTip: 120, dogGreetMs: 1500, dogGap: 70,
   logMax: 400,
   names: ["RUSTY", "COPPER", "PISTON", "SCOUT", "JOHNNY", "PENNY", "CLEO", "WALLY", "OTTO", "ROSIE", "NEWTON", "LUNA"]
 };
@@ -65030,6 +65034,7 @@ function crewFromHere(G, b, goal){
 }
 /* nothing to be done (no way there): the job dropped, back to roaming */
 function crewGiveUp(b){
+  if(b.job && b.job.st === "dog") crewDogLetGo(b);
   b.path = null; b.tail = null; b.goal = null; b.job = null; b.carry = false;
   if(b.chg && b.chg.st === "go") b.chg = null;
 }
@@ -65081,14 +65086,16 @@ function crewWorkTick(scene, G, t, dt){
   for(const b of CREW_BOTS){
     if(b.rest > 0) b.rest -= dt;
     /* low: off to charge (a parcel aboard is delivered first) */
-    if(!b.chg && !b.carry && b.bat < CREW.low) crewChargeGo(G, b);
+    if(!b.chg && !b.carry && !(b.job && b.job.st === "dog") && b.bat < CREW.low) crewChargeGo(G, b);
     if(b.chg && b.chg.st === "on"){
       b.bat = Math.min(1, b.bat + CREW.chargeRate*dt);
       if(b.bat >= 1){ const d = b.chg.d, pad = b.chg.pad; b.chg = null; b.rest = Math.min(b.rest, 15000); crewOutOf(G, b, d, pad); }
     }
   }
+  for(const b of CREW_BOTS) if(b.job && b.job.st === "dog") crewDogTick(scene, G, b, t, dt);
   if(t - _crewScanT < 600 && t >= _crewScanT) return;
   _crewScanT = t;
+  crewDogScan(scene, G, t);
   let offers = null, held = null;
   for(const b of CREW_BOTS){
     if(b.job || b.chg || b.goal || b.out || b.rest > 0 || b.bat < CREW.low + 0.1 || b.u < 0) continue;
@@ -65138,7 +65145,121 @@ function crewArrive(scene, G, b, t){
     return;
   }
   if(b.chg && b.chg.st === "go" && goal.kind === "charge"){ b.chg.st = "on"; return; }
+  if(b.job && b.job.st === "dog" && (goal.kind === "dog" || goal.kind === "dogHome")){
+    const J = b.job;
+    if(goal.kind === "dog"){ if(J.ph === "fetch") crewDogGreet(b, t); }
+    else if(J.ph === "home"){ J.ph = "in"; J.t1 = t; b.wait = CREW.dropMs + 2600; }
+    return;
+  }
   crewGiveUp(b);
+}
+/* ---------- LOST DOGS HOME, FOR TIPS ONLY (Sir, 2026-12-12: "crew robots also return lost dogs, for TIPS ONLY") ----------
+   Only the collared lost dog (LOST.dog, one out at a time in the whole game), never a stray (those go to the shelter for
+   good, and the shelter's count and Adoption Day are his), and only one he has let be: out pacing in the Flats CREW.dogAfterMs
+   or more, him not within CREW.dogTipseyR of it, its home a Flats house the walk reaches. A roaming robot that passes within
+   CREW.dogR takes it off LOST (his lost dog timer starts again, as after a rescue): walks to it, it trots over, and it follows
+   the robot home as it follows him (the lead trailing on the ground); at the gate it goes up the path and in. The tip is a
+   crew tip (crewPay, its hour cap, the server's crew tip on Reddit). It is not his rescue: no dogsRescued, no dogsHomed (the
+   dog may slip its collar again another day), no friend in Goodwill, no trophy or keepsake. */
+function crewDogBusyKey(key){ for(const b of CREW_BOTS) if(b.job && b.job.st === "dog" && b.job.dog.lostKey === key) return true; return false; }
+function crewDogScan(scene, G, t){
+  const R = LOST, D = R.dog, ow = scene.ow;
+  if(R.st !== 'lost' || !D || D.run || D.shelter || !D.home || !D.home.e || t - D.t0 < CREW.dogAfterMs) return;
+  if(scene._inside || dogsLocked() || !ow || Math.hypot(D.x - ow.px, D.y - ow.py) < CREW.dogTipseyR) return;
+  if(hoodCellAt(D.x, D.y).idx !== CREW.hood) return;
+  for(const b of CREW_BOTS) if(b.job && b.job.st === "dog") return;   // (one at a time: there is only ever one lost dog out)
+  const gate = edgePt(D.home.e, D.home.along, 70);
+  if(hoodCellAt(gate.x, gate.y).idx !== CREW.hood) return;
+  let pick = null, pd = CREW.dogR;
+  for(const b of CREW_BOTS){
+    if(b.job || b.chg || b.goal || b.out || b.carry || b.rest > 0 || b.bat < CREW.low + 0.15 || b.u < 0) continue;
+    const d = Math.hypot(D.x - b.x, D.y - b.y);
+    if(d < pd){ pd = d; pick = b; }
+  }
+  if(!pick) return;
+  const A = crewProject(G, D.x, D.y), H = crewProject(G, gate.x, gate.y);
+  if(!A || !H || A.d > 420 || H.d > 420) return;
+  const b = pick;
+  b.job = { st: "dog", ph: "fetch", dog: D, home: crewGoal(G, H, [{ x: gate.x, y: gate.y }], "dogHome"), gate, t1: t,
+            step: edgePt(D.home.e, D.home.along, D.home.bDoor + 22) };
+  if(!crewFromHere(G, b, crewGoal(G, A, [], "dog"))){ b.job = null; return; }
+  /* off his hands: nothing pacing for him, and his next lost dog later, as after one taken home */
+  R.st = 'idle'; R.dog = null; R.said = false; R.toldFast = false; R.nextT = t + LOST_DOG.restMs;
+  D.crew = b.n; D.sit = false; D.walk = 0;
+}
+/* at the dog: it trots over to the robot, then off home together */
+function crewDogGreet(b, t){
+  const J = b.job; J.ph = "greet"; J.t1 = t; b.wait = CREW.dogGreetMs;
+  b.goal = null; b.path = null; b.tail = null; b.wp.length = 0;
+}
+/* the dog, every frame */
+function crewDogTick(scene, G, b, t, dt){
+  const J = b.job, D = J.dog, P = LOST_DOG;
+  if(J.ph === "fetch"){
+    const q = lostDogPaceAt(D, t), p = edgePt(D.e, D.al + q.a, D.lat);
+    D.x = p.x; D.y = p.y; D.walk = q.walk; D.th = Math.atan2(D.e.dv.y*q.dir, D.e.dv.x*q.dir);
+    if(Math.hypot(D.x - b.ex, D.y - b.ey) < 150) crewDogGreet(b, t);   // (close: no need to reach the walk's line by it)
+    return;
+  }
+  if(J.ph === "greet"){
+    let nx = -Math.sin(b.th), ny = Math.cos(b.th); if(nx + ny < 0){ nx = -nx; ny = -ny; }
+    const left = lostDogMoveTo(D, b.ex + nx*52, b.ey + ny*52, P.trotV, dt);
+    if(left < 6) D.th = Math.atan2(b.ey - D.y, b.ex - D.x);
+    if(t - J.t1 > CREW.dogGreetMs && b.wait <= 0){
+      J.ph = "home";
+      if(!crewFromHere(G, b, J.home)) crewGiveUp(b);
+    }
+    return;
+  }
+  if(J.ph === "home"){
+    const c = Math.cos(b.th), s = Math.sin(b.th), tx = b.ex - c*CREW.dogGap, ty = b.ey - s*CREW.dogGap, far = Math.hypot(tx - D.x, ty - D.y);
+    if(far > 2600){ D.x = tx; D.y = ty; }
+    const spd = far > 300 ? P.sprintV : far > 90 ? P.trotV : Math.max(0.035, CREW.v*1.1);
+    const left = lostDogMoveTo(D, tx, ty, spd, dt);
+    if(left < 4 && !b.o.moving) D.th = b.th;
+    return;
+  }
+  if(J.ph === "in"){
+    /* up the path to the door, and in (the door opens for it: crewDogAtDoor) */
+    if(D.hidden){ if(b.wait <= 0){ b.job = null; b.rest = CREW.restMs; } return; }
+    const toGate = Math.hypot(D.x - J.gate.x, D.y - J.gate.y) > 8 && !J.past;
+    if(!toGate) J.past = true;
+    const left = lostDogMoveTo(D, toGate ? J.gate.x : J.step.x, toGate ? J.gate.y : J.step.y, P.trotV, dt);
+    if(J.past && left < 10){
+      D.hidden = true;
+      crewPay(b, "dog " + D.name, Math.min(CREW.tipMax, CREW.dogTip), true);
+    }
+  }
+}
+/* dropped (no way home): the dog is left where it is, lost again -- his to find, if none is out */
+function crewDogLetGo(b){
+  const D = b.job.dog, now = typeof scn === "function" && scn() ? scn().time.now : 0;
+  b.job = null;
+  if(D.hidden || LOST.st !== 'idle') return;
+  D.crew = 0; D.al = Math.max(70, Math.min(D.e.len - 70, (D.x - D.e.ox)*D.e.dv.x + (D.y - D.e.oy)*D.e.dv.y));
+  D.lat = Math.max(120, (D.x - D.e.ox)*D.e.rv.x + (D.y - D.e.oy)*D.e.rv.y);
+  D.paceT0 = now; D.t0 = now; D.sit = false; D.walk = 0;
+  LOST.dog = D; LOST.st = 'lost'; LOST.said = false; LOST.toldFast = false;
+}
+/* who a house's door opens for: the crew's dog going in */
+function crewDogAtDoor(){
+  for(const b of CREW_BOTS){ const J = b.job; if(J && J.st === "dog" && J.ph === "in" && J.past && !J.dog.hidden) return { x: J.dog.x, y: J.dog.y }; }
+  return null;
+}
+/* the dog with its robot: as it walks with him, the lead on the ground behind it */
+function crewDogQueue(scene, t, queuePerson, layerFor){
+  if(!CREW_BOTS.length || scene._inside || !scene.route || scene.route.grid !== _crewGrid) return;
+  for(const b of CREW_BOTS){
+    const J = b.job; if(!J || J.st !== "dog") continue;
+    const D = J.dog;
+    if(D.hidden || !scene.visProp("dog", D.x, D.y)) continue;
+    const dx = D.x, dy = D.y, th = D.th, walk = D.walk, sit = D.sit, look = D.look, seed = D.seed, lost = J.ph === "fetch";
+    queuePerson(dx, dy, (g, tt) => {
+      const gg = layerFor(dx, dy);
+      lostLeashDraw(scene, gg, dx, dy, th, look, seed);
+      scene.drawDogHull(gg, dx, dy, 0, th, look, { t: tt, walkPhase: tt*0.014, walkAmt: walk, sit, tr: lost && walk < 0.25 ? 1 : 0, tailCurl: lost ? 0 : DOG.tailCurl, startle: 0 });
+    });
+  }
 }
 /* TO CHARGE: the nearest station he owns in the Flats; its pad if no crew mate has it and he is not on it, else a place
    beside its door (slot by slot along the frontage) */
@@ -65166,16 +65287,18 @@ function crewChargeGo(G, b){
   crewFromHere(G, b, g);
 }
 /* THE TIP: into his wallet, no more than CREW.hourCap a robot in the hour (the server holds the same on Reddit) */
-function crewPay(b, shop, cents){
+function crewPay(b, shop, cents, dog){
   const P = tpProfile, h = new Date().toISOString().slice(0, 13);
   if(!P.crewHour || P.crewHour.h !== h) P.crewHour = { h, c: {} };
   const had = P.crewHour.c[b.n] | 0, paid = Math.max(0, Math.min(cents, CREW.hourCap - had));
   P.crewHour.c[b.n] = had + paid;
-  P.crewJobs = (P.crewJobs | 0) + 1;
   if(!Array.isArray(P.crewTips)) P.crewTips = [];
   P.crewTips[b.n - 1] = (P.crewTips[b.n - 1] | 0) + paid;
-  CREW_LOG.push({ at: Date.now(), n: b.n, shop, hood: CREW.hood, cents: paid });
-  if(CREW_LOG.length > CREW.logMax) CREW_LOG.splice(0, CREW_LOG.length - CREW.logMax);
+  if(!dog){                                                  // (a dog taken home is a tip, not a delivery: not in the jobs count or step 3's log)
+    P.crewJobs = (P.crewJobs | 0) + 1;
+    CREW_LOG.push({ at: Date.now(), n: b.n, shop, hood: CREW.hood, cents: paid });
+    if(CREW_LOG.length > CREW.logMax) CREW_LOG.splice(0, CREW_LOG.length - CREW.logMax);
+  }
   if(paid > 0){ P.walletCents += paid; crewNote(paid); const wv = document.getElementById("tpWalletVal"); if(wv) wv.textContent = tpMoney(P.walletCents); }
   tpSaveProfile();
   if(IS_DEVVIT_BUILD && paid > 0){
@@ -65214,7 +65337,7 @@ function crewStatus(n){
   const b = CREW_BOTS[n - 1];
   if(!b) return "On the streets";
   if(b.chg) return b.chg.st === "on" ? "Charging " + Math.round(b.bat*100) + "%" : "Going to charge";
-  if(b.job) return b.job.st === "shop" ? "Picking up" : "Delivering";
+  if(b.job) return b.job.st === "dog" ? "Taking a dog home" : b.job.st === "shop" ? "Picking up" : "Delivering";
   return "Roaming";
 }
 /* each on screen, at its own depth, live; none while he is in a room (W33: no one from outside over it) */
@@ -219839,6 +219962,7 @@ class WorldScene extends Phaser.Scene {
     const keyQueue = (x, y, fn) => queuePerson(x, y, (g, tt) => this.keyPerson(() => fn(g, tt)));
     /* THE LOST DOG (LOST_DOG): the stray, its leash on the ground; following him; its owner out of the house */
     lostDogQueue(this, t, keyQueue, layerFor);
+    crewDogQueue(this, t, queuePerson, layerFor);     // a lost dog one of his Street Crew is taking home (crewDogTick)
     afQueue(this, t, queuePerson, layerFor);           // SUN DECK AIRFIELD's ground crew
     marinaAttQueue(this, t, queuePerson, layerFor);    // MARINA PARKING's attendant
     lhQueue(this, t, keyQueue, layerFor);              // THE LIGHTHOUSE RUN's people, and Tipsey parked while he flies the drone
@@ -251947,6 +252071,7 @@ class WorldScene extends Phaser.Scene {
       if(p.knock || !p.door || !p.door.home) continue;
       const m = shopperAt(p, t); if(m && !m.hidden) who.push(m);
     }
+    { const cd = crewDogAtDoor(); if(cd) who.push(cd); }   // a lost dog a crew robot brought home, going in (crewDogTick)
     { const lp = lostDogAtDoor(t); if(lp) who.push(lp); }   // a lost dog's owner, out to Tipsey and back in, and the dog after them (LOST_DOG)
     { const li = lostItemAtDoor(t); if(li) who.push(li); }  // a lost thing's owner, out to Tipsey for it and back in (LOST_ITEMS)
     /* (and the missions' callers out of their own front doors: Rosa, the anniversary's, and Luna's mom, the goth
