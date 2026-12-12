@@ -214208,8 +214208,9 @@ class WorldScene extends Phaser.Scene {
   /* (BEHIND THE ROOM AND ON IT: a point behind a displacing room whose foot lands inside the room's own outline on screen -- the hull of its box,
      walls up -- so what stands there would paint over its walls; behindRoomSet's box, wider, also takes what only stands near it. Sierra
      Vista's back gardens ask this: hiding all behindRoomSet takes bared the whole hill behind the Bouchards'; 2026-12-11) */
-  behindRoomOn(x, y){
-    if(!this.behindRoomSet(x, y)) return false;
+  behindRoomOn(x, y, z){
+    z = z || 0;   // (its ground's height: a back garden up on its shelf stands z over 0, where the room is drawn at 0 -- the Darkos' beds over their back wall, 2026-12-12)
+    if(!this.behindRoomSet(x - z, y - z)) return false;
     const pk = this._inside, X = pk.x0 + POCKET_VIEW.dx, Y = pk.y0 + POCKET_VIEW.dy, W = pk.w, D = pk.d;
     if(this._roFr !== this._rsFr || this._roBox !== this._rsBox){
       this._roFr = this._rsFr; this._roBox = this._rsBox; const P = [];
@@ -214220,7 +214221,7 @@ class WorldScene extends Phaser.Scene {
       for(const p of P.slice().reverse()){ while(hi.length > 1 && cr(hi[hi.length-2], hi[hi.length-1], p) <= 0) hi.pop(); hi.push(p); }
       this._roHull = lo.slice(0, -1).concat(hi.slice(0, -1));
     }
-    const H = this._roHull, q = this.W(x, y, 0);
+    const H = this._roHull, q = this.W(x, y, z);
     for(let i = 0; i < H.length; i++){ const a = H[i], b = H[(i + 1) % H.length]; if((b.x - a.x)*(q.y - a.y) - (b.y - a.y)*(q.x - a.x) < 0) return false; }
     return true;
   }
@@ -221700,7 +221701,7 @@ class WorldScene extends Phaser.Scene {
     const _dsp = !!(this._inside && this._inside.displace);
     for(const p of G.list){
       if(_dsp && displacedAt(this, p.x, p.y, 0)) continue;   // (under a room that displaces what stands there -- a Sierra home's walk-in over its back garden's cypresses: not drawn, W31)
-      if(_dsp && this.behindRoomOn(p.x, p.y)) continue;   // (behind its tall walls: hidden by them, never painted over them -- H9; Sir, 2026-12-11, the Bouchards' garage wall under the back garden's shrubs)
+      if(_dsp && this.behindRoomOn(p.x, p.y, p.z)) continue;   // (behind its tall walls: hidden by them, never painted over them -- H9; Sir, 2026-12-11, the Bouchards' garage wall under the back garden's shrubs)
       const s = this.W(p.x, p.y, p.z), sz = p.kind === "tree" ? [200, 380] : p.kind === "cypress" ? [40, 380] : p.kind === "palm" ? [270, 640] : p.kind === "palmDwarf" ? [110, 180] : p.kind === "bed" ? [220, 90] : [60, 80];
       if(s.x + sz[0]*K < 0 || s.x - sz[0]*K > gw || s.y + 40*K < 0 || s.y - sz[1]*K > gh) continue;
       vq.push({ depth: p.depth, fn: (g) => this.bcDraw(g, "svg|" + p.kind + "|" + p.x + "," + p.y, p.x, p.y, gg => this.hillLift(p.z, () => {
