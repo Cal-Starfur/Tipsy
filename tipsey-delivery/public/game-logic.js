@@ -256728,6 +256728,8 @@ function bdLineupPath(to){
 (function(){
   let q = null; try { q = new URLSearchParams(location.search).get('race'); } catch(e){}
   if(q !== 'boardwalk') return;
+  /* stood there by the boot itself, before the loader's warm-up (_bootLoaderDismiss) -- the ticks below only hold him there */
+  window.TIPSEY_BOOT_LINK = (s) => { const H = DASH.host; HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx); if(s.ow) owStandUpAt(s, H.x, H.y - 330, Math.PI/2); };
   const t0 = Date.now(); let n = 0;
   const tick = () => {
     if(Date.now() - t0 > 120000) return;
@@ -258604,7 +258606,12 @@ function _bootLoaderDismiss(){
        pad-button shut (_doorShut) from fully closed, so it does not
        first roll down on screen -- and the garage opens over it. Its
        Play button (garageClose) lifts the shut and the door rolls up. */
-    const _lp = fleetPadAt(s0);   // (a fleet vehicle wakes in its own bay: owPlaceOnPad)
+    /* A TEST LINK THAT STANDS HIM SOMEWHERE (?race=boardwalk: TIPSEY_BOOT_LINK) puts him there now, before the warm-up, so the
+       loader paints where he will be and leaves -- no garage over it (Sir, 2026-12-12: "the test link is hung up on the loader again":
+       the garage's warm-up, then him moved off the pad, then a second warm-up for the new place) */
+    const _link = typeof window !== "undefined" && typeof window.TIPSEY_BOOT_LINK === "function" ? window.TIPSEY_BOOT_LINK : null;
+    if(_link){ try { _link(s0); } catch(e){} }
+    const _lp = _link ? null : fleetPadAt(s0);   // (a fleet vehicle wakes in its own bay: owPlaceOnPad)
     if(_lp && s0.route && s0.route.grid && (_lp.fleet || depotsOf(s0.route.grid).some(d => d.key === _lp.key))
        && typeof window.garageOpen === "function"){
       if(!s0._doorTs) s0._doorTs = new Map();
