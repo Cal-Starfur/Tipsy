@@ -115,6 +115,9 @@
   and never onto the pavement; its garage a building of its own beside the house with the yard open between (the garage wing kit:
   `houseWingFloor`, `houseWingItems`, `houseWingWR`, `houseWingDim`), a hall of half walls between their side doors, the big door a half door
   from inside (`rollDoorHalf`), nothing tall on the near side. The Tweakers' house is the exemplar; the shop recipe's rules hold where it is silent.
+  A Sierra Vista home also follows the recipe's S1-S10 (Sir, 2026-12-11): up on its shelf, the room covering the hill, the garage full depth
+  with nothing on its car, never the drive's car, attached where the street shows it attached, two storeys (a stair up, no bedrooms
+  downstairs). The Bouchard House is its exemplar.
 - People: build a new person off the people we have and vary them through the roll (people kit P19, P20: a `streetLook` kind or
   a `rosterBody` in a uniform, clothes from the hull's wardrobe, a new option on its own roll so no look already in the game changes).
   Inside a body, back to front and parts meeting, as W37 is for furniture (P21, P22: the far arm before the torso, the shoulder along

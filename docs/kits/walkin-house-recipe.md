@@ -97,3 +97,31 @@ house"; "can we make both of them bigger with out haveing the house wrapp behind
 - The shop recipe's checks (8): drive in at views 2 and 1 (in the doorway the frame before the switch), a 40-frame run inside, the street at
   view 3, `walkinCoverage` / `walkinNightCheck`, the door frame-stepped, a knock-down inside.
 - Its neighbours displaced: nothing of a house it covers shows inside its outline.
+
+## Sierra Vista homes (S1-S10; Sir, 2026-12-11, from the Bouchards' San Gabriel Mission Revival -- "lets take what weve learned from this build to make some rules for building the rest")
+Every Sierra Vista home is built by H1-H12 and these. **The Bouchard House is the exemplar** (`BCH_WING`, `BCH_IN`, `BCH_PLAN`, the LIB
+entry 'Bouchard House Interior'; its comment block lays out the room frame and the span check).
+- **S1. Its line.** A `HOUSE_WALKINS` line names its lot, `{ sierra: <index in sierraGeo().lots>, lib, name, garage, room, car }`; the lot
+  then draws its own clones (house and garage), so the room hides this one house and no other of its kind. Its family is the one
+  `HOUSE_FAMILY` deals its door ('home sv <index>').
+- **S2. Up on its shelf.** The room stands at its lot's height (`lot.z`) by walkinDefine's `rise`, as the Brenta Palladian Estate's does. It runs
+  back into its shelf and along the terrace, never over the sidewalk in front, never past the shelf's back (its retaining wall) or down off it.
+- **S3. The room covers the hill.** A bit of higher ground, a ramp's block or a retaining wall's corner inside the room's outline is covered by
+  the room, never built round: the garage and the house keep their full depth (the Bouchards' garage first stopped at a ramp block, 300 x 332
+  -- "why does the garage seem so shallow?").
+- **S4. The garage runs the room's full depth**, longer than wide (H5): its big door at the front lined up with the street's, its own back
+  wall on the room's back wall.
+- **S5. Nothing on the car.** The car is nose in just inside the big door with clear floor all round it; the bench, racks, hoists and hobby
+  pieces stand behind and beside it, never over or across it (H7; "everything is on top of the car"). Check its footprint against every
+  fitting's solids before the shot.
+- **S6. One of each car.** The garage's car is its line's `car`, and the drive out front never parks the same car or one that reads as it
+  (`svDriveCars`: wagon, minivan, SUV and small SUV are one look) -- "they shouldnt have two of the same car".
+- **S7. Attached garages.** Where the street shows the garage against the house, the wing spec is `attached: true` (H5): one shared wall,
+  its side door straight into the house, the strip between the house's own floor -- no yard, no hall of half walls.
+- **S8. Two storeys.** No bedrooms downstairs: a stair up to the unseen upper floor stands against a back or side wall (the Bouchards':
+  terracotta treads, talavera risers, an iron rail), stopping at the wall top or a dark opening in the ceiling; the upper floor is never drawn.
+  The ground floor is the kitchen, the living and dining rooms, a hobby or work corner -- "lets not put a bed room in these houses".
+- **S9. The back garden stays.** What stands in the garden behind the room is hidden only where its foot lands on the room's outline
+  (`behindRoomOn`); the rest of the garden is drawn (no shrubs over the walls, no bare hill).
+- **S10. The checks.** H12's, plus the whole room in one shot: view 2 at zoom 0.32 (the room is wider than view 2), the garage, the stair and
+  the shared wall each at view 2; the street at view 3 with the drive's car beside it. Sierra homes take no deliveries: no drop mat.
