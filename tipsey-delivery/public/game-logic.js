@@ -9071,7 +9071,7 @@ function getMissionMats(scene){
      map's pins ask storiesHidden themselves */
   /* (the Cone Slalom has no rug in the world: Sprocket, at the top of Sierra Vista, is its trigger -- csHostTick; its site stays
      for the map's pin and the GPS, asked with no scene) */
-  const courses = !scene ? _missionMatsCache : storiesHidden() ? [] : _missionMatsCache.filter(m => m.id !== 'cone-slalom' && !(m.id === 'jump-hydrant' && hjwShown()));   // (the Hydrant Jump's rug while its run is up: he is on the street)
+  const courses = !scene ? _missionMatsCache : storiesHidden() ? [] : _missionMatsCache.filter(m => m.id !== 'cone-slalom' && m.id !== 'jump-hydrant');   // (nor Hydrant Jump's: the Chief is its trigger -- hjrTick)   // (the Hydrant Jump's rug while its run is up: he is on the street)
   /* WITH AN ORDER ABOARD the other shops' rugs stay out, while there is
      room in the bag: stop on one to add it as a stop (tpCarryAdd). The
      shops already aboard -- the driven one included -- are not offered. */
@@ -212086,7 +212086,7 @@ class WorldScene extends Phaser.Scene {
        off the frame's own stash (see update) -- drawWorld is handed t
        only, and drawRobot needs both. */
     this.queuePlacedObjects(worldVQ);                                            // (a route's ramps, kickers and rings of fire: owJumpTick)
-    csQueue(this, worldVQ); hjwQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
+    csQueue(this, worldVQ); hjwQueue(this, worldVQ); hjrQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); driftFxQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
     worldVQ.push({ depth: hospInGlass(this.ow) ? hospGlassDepth() + (this.ow.py < HOSP_LOWER.cars[1][2] ? 0.35 : 0.5)   // in the hospital's glass lift: in his car, either side of the partition
                         : hospOnBridge(this.ow) ? HOSP.skybridge.x1 + HOSP.skybridge.y0 + HOSP.skybridge.z0 - 0.5   // on the skybridge: after the podium roof under it, behind its glass
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
@@ -243812,7 +243812,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -249548,11 +249548,10 @@ function hjwSave(){
 /* ALL TEN: the Fire Chief (the old hjClear's reward: the mission complete, the skin shown on him, claimed in the Trophy Case) */
 function hjwWin(scene){
   tpProfile.hjLevel = 1;                                                     // (the next visit starts the ladder again)
-  const owned = tpProfile.owned.has("fire-chief");
   tpCompleteMission("jump-hydrant"); hjwSave();
   if(tpProfile.equipped !== "fire-chief" && typeof tpApplySkin === "function"){ tpSkinPreview = true; tpApplySkin("fire-chief"); }
   HJW.stage = 'done'; csCountEl(false); hjwTimerTick(); hjwMeter(false);
-  hjwCard(scene, true, "\u{1F692} ALL TEN CLEARED", owned ? "Fire Chief. Put it on in your garage, under Skins." : "Fire Chief unlocked: claim it in your Trophy Case.");
+  hjwCard(scene, true, "You beat the " + HJR.name + ".", hjrWinPay());   // (THE CHIEF: his tips and his ride)
 }
 function hjwEnd(scene, why){
   if(HJW.stage === 'done' || HJW.stage === 'idle') return;
@@ -249605,6 +249604,7 @@ function hjwTick(scene, ow){
   if(!hjwShown() || !ow || !ow.on) return;
   const now = scene.time.now, P = HJW_PLAN, cnt = document.getElementById("csCount");
   if(HJW.stage === 'lineup'){ hjwLineupTick(scene, ow); return; }
+  if(HJW.stage === 'count' && hjrTurn(scene, ow)) return;          // (the Chief jumps first: THE CHIEF)
   if(HJW.stage === 'count'){
     const left = P.countMs - (now - HJW.countT0);
     if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
@@ -249688,6 +249688,148 @@ function hjwDrawSalute(scene, g, h, p, t){
   const c0 = scene.W(h.x, h.y, top + 2), c1 = scene.W(h.x, h.y, top + 2 + rise*0.9);
   g.lineStyle(Math.max(1, 3.2*K*(1 - p)), HYD.waterDk, 0.75*(1 - p)); g.lineBetween(c0.x, c0.y, c1.x, c1.y);
   g.lineStyle(Math.max(1, 1.4*K*(1 - p)), 0xf4fcff, 0.9*(1 - p)); g.lineBetween(c0.x, c0.y, c1.x, c1.y);
+}
+/* ==================== THE CHIEF, HYDRANT JUMP'S RIVAL (Sir, 2026-12-12: "we need to build our rival and place him here"; "just use our
+   fire chief build that we win as the rival and we play as tipsy for this one"; "Challenges, then jumps too") ====================
+   A Tipsey-model robot in the Fire Chief (HJ_CHIEF: the skin the ten jumps win) waits where the rug was, in front of The Flats Fire
+   Station, facing the street, the hydrant beacon over him (the races' RK1, RK2; the rug is gone from the street, as the Slalom's is:
+   getMissionMats). Stop beside him and he challenges (hospSayCard, RK3: view 3 on "You're on!"). On the course he lines up beside
+   Tipsey and takes each jump FIRST -- off the kicker at the charge that sets him down on the catch ramp's middle (hjrSolve, the
+   course's own sim: HJ_CH, HJ_JUMP), every hydrant saluting under him -- and parks by the catch ramp to watch; then Tipsey's count
+   runs and he matches it. All ten matched beats him: his tips for the week (the day's high-water, the races' claim, race 'hydrant')
+   and his ride, the Fire Chief, straight to the garage (RK9). Drawn live (he moves); in his own spot here, after the course's code. */
+const HJR = { name: "Chief", R: 58, near: 170, leave: 320, home: { x: 5700, y: 19800, yaw: 0 },
+              ph: 'home', x: 5700, y: 19800, z: 0, yaw: 0, v: 0, pitch: 0, wp: 0, lvl: 0, talk: false, talkPose: null, snooze: false, said: false };
+function hjrOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !hjwShown()
+  && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
+/* the charge that lands him on the catch ramp's middle with every hydrant cleared: the course's own flight (hjwDrive's), tried along the bar */
+function hjrSolve(ch){
+  const lift = ch.kicker.lift; let best = null;
+  for(let c = 0.2; c <= HJ_CH.chargeMax + 1e-6; c += 0.005){
+    const v = HJ_CH.sp0 + c*(HJ_CH.sp1 - HJ_CH.sp0), pow = HJ_CH.pw0 + Math.min(c, 1)*(HJ_CH.pw1 - HJ_CH.pw0);
+    let s = ch.lipS, z = lift, vz = v*pow, i = 0, ok = true, land = null;
+    for(let k = 0; k < 2000; k++){
+      const prev = s; s += v*HJ_STEP; vz -= HJ_JUMP.grav*HJ_STEP; z += vz*HJ_STEP;
+      while(i < ch.hydS.length && prev < ch.hydS[i] && s >= ch.hydS[i]){ if(z < HYD.height + HJ_JUMP.clear + 6) ok = false; i++; }
+      const gz = Math.abs(s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, s - ch.catchS) : 0;
+      if(vz < 0 && z <= gz){ land = s; break; }
+    }
+    if(!ok || land == null || i < ch.hydS.length) continue;
+    const off = Math.abs(land - ch.catchS);
+    if(!best || off < best.off) best = { c, v, pow, off };
+  }
+  return best || { c: 1, v: HJ_CH.sp1, pow: HJ_CH.pw1, off: 0 };
+}
+/* drive him toward a point at a walking pace, turning as he goes; true once there */
+function hjrDriveTo(dt, x, y, yaw, vMax){
+  const dx = x - HJR.x, dy = y - HJR.y, d = Math.hypot(dx, dy);
+  if(d > 4){ const want = Math.atan2(dy, dx); HJR.yaw += walkinAng(want - HJR.yaw)*Math.min(1, dt*0.006);
+    const go = Math.min(d, (vMax || 0.19)*dt*(Math.cos(walkinAng(want - HJR.yaw)) > 0.3 ? 1 : 0.3)); HJR.x += dx/d*go; HJR.y += dy/d*go; HJR.v = go/dt; HJR.wp += go*0.03; return false; }
+  HJR.x = x; HJR.y = y; HJR.v = 0; HJR.yaw += walkinAng(yaw - HJR.yaw)*Math.min(1, dt*0.005);
+  return Math.abs(walkinAng(yaw - HJR.yaw)) < 0.03;
+}
+/* HIS TURN (hjwTick asks, in the count): to the line beside Tipsey, then the jump; true while it holds Tipsey's count */
+function hjrTurn(scene, ow){
+  if(!HJW.ch || HJR.lvl === HJW.level) return false;
+  const P = HJW_PLAN, ch = HJW.ch, dt = Math.min(scene._frameDt || 16, 40), now = scene.time.now, cnt = document.getElementById("csCount");
+  if(cnt) cnt.style.display = "none";
+  HJW.countT0 = now; HJW.lastN = 0;                                             // (Tipsey's count waits for him)
+  const lx = P.cx - 100, ly = P.startY;
+  if(HJR.ph !== 'line' && HJR.ph !== 'run' && HJR.ph !== 'out'){
+    if(Math.hypot(HJR.x - lx, HJR.y - ly) > 420){ HJR.x = lx; HJR.y = ly; HJR.yaw = P.yaw; }   // (set back on the line with Tipsey after a jump)
+    HJR.ph = 'line'; HJR.z = 0; HJR.pitch = 0;
+  }
+  if(HJR.ph === 'line'){
+    if(hjrDriveTo(dt, lx, ly, P.yaw)){ HJR.ph = 'run'; HJR.s = ly; HJR.lat = lx; HJR.sp = 0; HJR.air = null; HJR.sol = hjrSolve(ch); HJR.t0 = now;
+      if(!HJR.said){ HJR.said = true; csSay(HJR.name + " jumps first. Match him."); } }
+    return true;
+  }
+  const S = HJR.sol, acc = S.v*S.v/(2*Math.max(200, ch.lipS - ly - 60));
+  let left = dt;
+  while(left > 0.01){
+    const h = Math.min(HJ_STEP, left); left -= h;
+    if(HJR.ph === 'run'){
+      if(!HJR.air){ HJR.sp = Math.min(S.v, HJR.sp + acc*h);
+        const u = Math.max(0, Math.min(1, (HJR.s - ly)/(0.55*(ch.kickerS - ly)))); HJR.lat = lx + (P.cx - lx)*(u*u*(3 - 2*u)); }
+      const prev = HJR.s; HJR.s += HJR.sp*h;
+      if(!HJR.air && prev < ch.lipS && HJR.s >= ch.lipS){ HJR.air = { vz: S.v*S.pow, z: ch.kicker.lift, i: 0 }; HJR.sp = S.v; if(typeof sfxThump === "function") sfxThump(0.15); }
+      if(HJR.air){ const A = HJR.air; A.vz -= HJ_JUMP.grav*h; A.z += A.vz*h;
+        while(A.i < ch.hydS.length && prev < ch.hydS[A.i] && HJR.s >= ch.hydS[A.i]){ ch.hyd[A.i].sprayT = now; A.i++; if(typeof sfxThump === "function") sfxThump(0.08); }
+        const gz = Math.abs(HJR.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJR.s - ch.catchS) : 0;
+        if(A.vz < 0 && A.z <= gz){ HJR.z = gz; HJR.air = null; HJR.ph = 'out'; if(typeof sfxThump === "function") sfxThump(0.25); break; }
+        HJR.z = A.z;
+      } else { const dk = HJR.s - ch.kickerS; HJR.z = Math.abs(dk) < TILE ? hjwWedgeTop(ch.kicker, dk) : 0; }
+    }
+  }
+  if(HJR.ph === 'out'){                                                         // rolling out, over to the side by the catch ramp to watch
+    const tx = P.cx - 125, ty = ch.catchS + 170;
+    HJR.sp = Math.max(0.05, HJR.sp*(1 - dt*0.0025)); HJR.s += HJR.sp*dt;
+    const dc = HJR.s - ch.catchS; HJR.z = Math.abs(dc) < TILE ? hjwWedgeTop(ch.catcher, dc) : 0;
+    const u = Math.max(0, Math.min(1, (HJR.s - ch.catchS - TILE)/(ty - ch.catchS - TILE))); HJR.lat = P.cx + (tx - P.cx)*(u*u*(3 - 2*u));
+    if(HJR.s >= ty){ HJR.s = ty; HJR.ph = 'watch'; HJR.lvl = HJW.level; HJR.v = 0; HJR.z = 0;
+      HJW.countT0 = now; HJW.lastN = 0; if(cnt) cnt.style.display = "block"; return false; }
+  }
+  /* his place and pitch from the run (hjwPose's) */
+  const vx = HJR.lat - HJR.x, vy = HJR.s - HJR.y;
+  if(Math.hypot(vx, vy) > 0.5) HJR.yaw = Math.atan2(vy, vx);
+  HJR.x = HJR.lat; HJR.y = HJR.s; HJR.v = HJR.sp; HJR.wp += HJR.sp*dt*0.03;
+  const tgt = HJR.air ? Math.max(-0.5, Math.min(0.5, Math.atan2(HJR.air.vz/HJ_VS, Math.max(HJR.sp, 1e-4))*0.6)) : 0;
+  HJR.pitch += (tgt - HJR.pitch)*Math.min(1, dt*0.012);
+  return true;
+}
+/* every frame: waiting at his spot (solid, the challenge when Tipsey stops by him), home again after a run */
+function hjrTick(scene, ow){
+  if(!scene || !ow || !ow.on) return;
+  const dt = Math.min(scene._frameDt || 16, 40), H = HJR.home;
+  if(hjwShown()){ if(HJW.stage === 'lineup' && HJR.ph !== 'line' && HJR.ph !== 'run'){ HJR.lvl = 0; HJR.ph = 'line'; HJR.z = 0; HJR.pitch = 0;
+      hjrDriveTo(dt, HJW_PLAN.cx - 100, HJW_PLAN.startY, HJW_PLAN.yaw); }
+    else if(HJW.stage === 'lineup') hjrDriveTo(dt, HJW_PLAN.cx - 100, HJW_PLAN.startY, HJW_PLAN.yaw);
+    return; }
+  if(HJR.ph !== 'home'){ HJR.z = 0; HJR.pitch = 0; HJR.air = null;
+    if(Math.hypot(HJR.x - H.x, HJR.y - H.y) > 900){ HJR.x = H.x; HJR.y = H.y; HJR.yaw = H.yaw; }
+    if(hjrDriveTo(dt, H.x, H.y, H.yaw)) HJR.ph = 'home'; HJR.lvl = 0; }
+  const dx = ow.px - HJR.x, dy = ow.py - HJR.y, d = Math.hypot(dx, dy);
+  if(d > 2500 && !HJR.talk) return;
+  if(d < HJR.R && d > 0.01){ const k = HJR.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  if(HJR.talk){
+    if(!hjrOffered(scene)){ HJR.talk = false; hospSayCard(null); return; }
+    const T = HJR.talkPose; ow.vel = 0; if(T){ ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; }
+    return;
+  }
+  if(HJR.snooze && d > HJR.leave) HJR.snooze = false;
+  if(HJR.ph !== 'home' || !hjrOffered(scene) || HJR.snooze || d > HJR.near || Math.abs(ow.vel) > 0.04) return;
+  HJR.talk = true; ow.vel = 0; HJR.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "jump-hydrant") gpsNavClear();
+  let seen = false; try { seen = localStorage.getItem("tpHjrSeen") === "1"; localStorage.setItem("tpHjrSeen", "1"); } catch(e){}
+  const say = !seen ? "Ten jumps. I go first, you match me. Winner takes the tips." : HJR.lastWon ? "Rematch? I go first." : "Again? I go first.";
+  hospSayCard({ who: HJR.name + " · fire station robot", btn: "You're on!", say,
+    at: () => ({ x: HJR.x, y: HJR.y, z: -95 }),
+    ok: () => { hospSayCard(null); HJR.talk = false; zoomDepth = 3; zoomApply(); HJR.said = false; hjwStart(scn()); },
+    no: { btn: "Not now", ok: () => { hospSayCard(null); HJR.talk = false; HJR.snooze = true; } } });
+  if(typeof sfxThump === "function") sfxThump(0.15);
+}
+/* ALL TEN MATCHED: his tips for the week (the day's high-water, claimed on the server as the races' are, race 'hydrant') and his ride,
+   the Fire Chief, owned on the win -- straight to the garage (RK9). The card's line under the headline. */
+function hjrWinPay(){
+  const tipCents = 2000, day = clientTodayUTC();
+  if(!tpProfile.hjPaid || typeof tpProfile.hjPaid !== 'object') tpProfile.hjPaid = {};
+  const already = tpProfile.hjPaid[day] || 0, paid = Math.max(0, tipCents - already);
+  tpProfile.walletCents += paid; tpProfile.hjPaid[day] = Math.max(already, tipCents);
+  const newRide = !tpProfile.owned.has('fire-chief'); if(newRide) tpProfile.owned.add('fire-chief');
+  HJR.lastWon = true; tpSaveProfile(); if(typeof tpRender === "function") tpRender();
+  if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents: tipCents, race: 'hydrant' }) })
+    .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => {});
+  return (paid ? "His tips are yours" : "His tips were paid today") + ", and the Fire Chief is in your garage, under Skins.";
+}
+/* drawn live: waiting (his beacon over him), on the line, in the air, watching */
+function hjrQueue(scene, vq){
+  const z = fxGZ(HJR.x, HJR.y) + (HJR.z || 0);
+  if(!scene.visProp("cone", HJR.x, HJR.y, z)) return;
+  const fwd = { x: Math.cos(HJR.yaw), y: Math.sin(HJR.yaw) }, moving = HJR.v > 0.01, pitch = HJR.pitch || 0, wp = HJR.wp;
+  vq.push({ depth: HJR.x + HJR.y + (HJR.z > 2 ? HJR.z : 0), fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: HJ_CHIEF, x: HJR.x, y: HJR.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
+    ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: wp, moving, pitch }) });
+  if(!hjwShown() && HJR.ph === 'home' && scene.mode === "freeroam" && !storiesHidden() && !HJR.talk)
+    vq.push({ depth: HJR.x + HJR.y + 2, fn: (g, t) => scene.drawBeacon(g, HJR.x, HJR.y, "hydrant", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: HJR.x, shY: HJR.y, sz: z }) });
 }
 /* ==================== CONE SLALOM, IN THE OPEN WORLD (Sir, 2026-12-01: "we have a slalom run ... it runs on an old system so we
    want to make it run in our new world. its the same idea but we have new stearing and we have new ramps we can use") ====================
@@ -249875,6 +250017,7 @@ const RACE_RIVALS = {
   /* (his race paint and his slicks, Sir, 2026-12-03: "we gave Atlas a paint job and suspension, let's do the same for all the rivals":
      racing blue, white and gold slashes, number 2; lowered on low-profile slicks with red lines -- the Race Slicks he gives up) */
   sprocket: { name: "Sprocket", race: 'cone-slalom', upgrade: 'slicks', loadout: Object.assign({}, SK_SPROCKET, TP_BUILD_GEAR.racer), ride: 'sprocket' },   // (his ride, won off him: PINK SLIPS)
+  chief: { name: "Chief", race: 'jump-hydrant', loadout: HJ_CHIEF, ride: 'fire-chief' },   // (Hydrant Jump's: THE CHIEF, hjrTick)
 };
 const RACE_UPGRADES = {
   slicks:     { name: "Race Slicks",         from: 'cone-slalom', blurb: "Hard turns at speed drift, anywhere in town." },

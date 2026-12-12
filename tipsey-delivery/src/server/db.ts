@@ -381,6 +381,7 @@ export async function dbGetTpProfile(username: string): Promise<TpProfileRsp> {
  *  dated-key TTL scheme like the daily boards use. */
 function tpSlalomTipKey(username: string, race = 'slalom'): string {
   if (race === 'boardwalk') return `tipsy:global:tpbdtip:${username}`
+  if (race === 'hydrant') return `tipsy:global:tphjtip:${username}`
   return race === 'scramble'
     ? `tipsy:global:tpfstip:${username}`
     : `tipsy:global:tpsltip:${username}`
@@ -406,7 +407,7 @@ export async function dbClaimSlalomTip(
   username: string,
   dateStr: string,
   claimCents: number,
-  race: 'slalom' | 'scramble' | 'boardwalk' = 'slalom',
+  race: 'slalom' | 'scramble' | 'boardwalk' | 'hydrant' = 'slalom',
 ): Promise<{credited: number; walletCents: number}> {
   const raw =
     typeof claimCents === 'number' ? Math.floor(claimCents) : Number.NaN
