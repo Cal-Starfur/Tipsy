@@ -29464,6 +29464,26 @@ function shellGhostK(scene, lib){
   if(want !== c.want){ c.from = cur; c.want = want; c.t0 = now; }
   return cur;
 }
+/* A BUILDING IN FRONT OF THE ROOM, OVER IT ON SCREEN (house recipe S11; Sir, 2026-12-12, the Rancho Hacienda's garage over the Pachecos' south-east
+   corner: "this looks wrong"): while he is in a displacing room, a building wholly east or south of it -- in front, so drawn after it -- whose
+   silhouette (its footprint ext [x0, x1, y0, y1] from z0 up h, projected) overlaps the room's own outline on screen goes right off, to 0, as what
+   the room covers does (shellGhostK): never under the room (its roof cut by the floor), never over it (him hidden by the TV). Keyed to the one
+   building (key: where it stands), never by its kit's name -- many lots share a name, and only the one over the room goes. 1 elsewhere */
+function frontGhostK(scene, key, ext, z0, h){
+  const want = scene && ext && scene.inFrontOverRoom && scene.inFrontOverRoom(ext, z0 || 0, h || 300) ? 0 : 1;
+  const id = 'front|' + key;
+  let c = GHOST_K[id];
+  if(!c){ if(want === 1) return 1; c = GHOST_K[id] = { want: 1, from: 1, t0: performance.now() - MALL_CUT_MS }; }
+  const now = performance.now(), u = Math.max(0, Math.min(1, (now - c.t0)/MALL_CUT_MS)), e = u*u*(3 - 2*u), cur = c.from + (c.want - c.from)*e;
+  if(want !== c.want){ c.from = cur; c.want = want; c.t0 = now; }
+  return cur;
+}
+/* (a lot's or a unit's footprint and height in the world, from its kit entry: what frontGhostK is asked with) */
+/* (an edge unit's footprint: from its start along the edge for its width, back from the edge's line its depth -- queueUnitStrips' frame) */
+function unitExt(e, u, D){ const xs = [], ys = [];
+  for(const sa of [u.start, u.start + u.w]) for(const t of [0, D]){ xs.push(e.ox + e.dv.x*sa - e.rv.x*t); ys.push(e.oy + e.dv.y*sa - e.rv.y*t); }
+  return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }
+function libExtH(lib, sc){ const v = LIB.vol(lib); if(!v || !v.foot) return null; return (v.h || 200)*(sc || 1)*LIB.zs(lib); }
 function mallInZ(x, y){
   const M = MALL_IN, a = x - M.x0, b = y - M.y0;
   if(a < M.AX0 - 400 || a > M.AX1 + 400 || b < -400 || b > M.D + 400) return 0;
@@ -52057,9 +52077,8 @@ function bchPose(s, m, now, P){
    Hacienda's Sierra Garage (x 4492: its wall's outer face x 4464), west to the wing's own west wall; its front the casita's (b -60), never out over the
    lawn: lab a 42.75..790 x b -692.5..-78.75 -- 1196 x 982 in the world. It covers no other house and no hill (S3: the terrace is level here); the back
    garden's planting under it is not drawn while he is in (queueSvGardens), the rest of the garden is (behindRoomOn, S9).
-   THE NEIGHBOUR'S GARAGE BESIDE IT (new with this house: the casita's lot runs to 784, the Rancho Hacienda's Sierra Garage stands 67 past it): while
-   he is in, the room is the set -- that garage's roof, which rises over the room's south-east corner on screen, goes under the room with the rest of
-   the shelf behind its near corner (riseRoomFront), so the living room and he are never hidden by it (tried the other way: the roof hid him by the TV).
+   THE NEIGHBOUR'S GARAGE BESIDE IT (S11; Sir, 2026-12-12): the Rancho Hacienda's Sierra Garage stands 28 east of the room, in front of it, and its roof
+   rises over the room's south-east corner on screen -- while he is in, it goes off (frontGhostK), never under the room nor over it.
    THE RIGHT AXIS AND THE NUMBER CHECK (H5): the street front (the door's face, south, b -60) runs along a. Across it the garage a -30..414 (its walls' outer
    faces: the shared wall a 384..414 on the street's junction, lab 300) and the house's floor a 414..1196 -- no overlap; the garage the room's whole depth
    (S4: its back wall b 0..30 on the room's back wall, inside a 0..384 x b 30..982, longer than wide), the house's floor b 0..982 beside it.
@@ -204144,7 +204163,13 @@ class WorldScene extends Phaser.Scene {
       /* A HOUSE WITH ITS ROOM IN IT (the Brenta Palladian Estate, a walk-in: BPE_IN) FADES as he goes in and back as he comes out (pocketShellK, as a
          hood shop's), its image told to the walk-in kit so its open door shows the room (walkinShellSeen, walkinThrough); a lot the room ghosts
          (its garage wings) eases down with it and goes under the room (displacedLib: the room is drawn on its shelf's rise, nearer the eye) */
-      const _hp = lt.garage && !lt.lib ? null : pocketHiding(nm), _sk = Math.min(_hp ? pocketShellK(this, _hp) : 1, shellGhostK(this, nm));
+      /* (S11: a lot in front of the room he is in, over it on screen, goes off -- frontGhostK, keyed by where it stands; its footprint and height worked
+         out once) */
+      if(lt._ext === undefined){ const fv = !lt.rot && LIB.vol(nm), fa = fv && fv.foot ? fv.foot.map(q => q[0]) : null, fb = fa ? fv.foot.map(q => q[1]) : null;
+        lt._ext = fa ? [lt.x0 + Math.min(...fa)*lt.sc, lt.x0 + Math.max(...fa)*lt.sc, lt.yF + Math.min(...fb)*lt.sc, lt.yF + Math.max(...fb)*lt.sc] : null;
+        lt._h = fa ? libExtH(nm, lt.sc) : 0; }
+      const _hp = lt.garage && !lt.lib ? null : pocketHiding(nm), _sk = Math.min(_hp ? pocketShellK(this, _hp) : 1, shellGhostK(this, nm),
+        this._inside && lt._ext ? frontGhostK(this, 'sv|' + Math.round(lt.x0) + ',' + Math.round(lt.yF), lt._ext, lt.z, lt._h) : 1);
       if(_sk < 0.002) continue;
       const _sv = { depth: cx + cy, fn: null };
       bodies.push(_sv);
@@ -210350,6 +210375,34 @@ class WorldScene extends Phaser.Scene {
     for(let i = 0; i < H.length; i++){ const a = H[i], b = H[(i + 1) % H.length]; if((b.x - a.x)*(q.y - a.y) - (b.y - a.y)*(q.x - a.x) < 0) return false; }
     return true;
   }
+  /* (S11: frontGhostK asks this -- is a building with footprint ext, z0..z0+h, wholly in front of the displacing room he is in (east of its east
+     wall's outer face or south of its front wall's, where it really stands: a room up on a shelf is drawn -rise from it) and does its projected box
+     overlap the room's outline on screen -- the floor to the near walls' height and the far walls full height, as roomDimDraw lays it?) */
+  inFrontOverRoom(ext, z0, h){
+    const pk = this._inside; if(!pk || !pk.displace || !POCKET_VIEW || POCKET_VIEW.pk !== pk) return false;
+    const V = POCKET_VIEW, X = pk.x0 + V.dx, Y = pk.y0 + V.dy, rz = V.rise || 0, Wd = pk.w, Dd = pk.d, T = 30;
+    if(!(ext[0] >= X + rz + Wd + T - 1 || ext[2] >= Y + rz + Dd + T - 1)) return false;
+    const hull = pts => { pts.sort((p, q) => p.x - q.x || p.y - q.y);
+      const cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+      for(const p of pts){ while(lo.length > 1 && cr(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop(); lo.push(p); }
+      for(const p of pts.slice().reverse()){ while(hi.length > 1 && cr(hi[hi.length-2], hi[hi.length-1], p) <= 0) hi.pop(); hi.push(p); }
+      return lo.slice(0, -1).concat(hi.slice(0, -1)); };
+    const box = (x0, x1, y0, y1, za, zb) => { const q = []; for(const x of [x0, x1]) for(const y of [y0, y1]) for(const z of [za, zb]){ const w = this.W(x, y, z); q.push({ x: w.x, y: w.y }); } return hull(q); };
+    /* (the room's parts on screen, once a frame and camera -- behindRoomSet's keys) */
+    const fr = this.game.loop.frame;
+    if(this._foFr !== fr || this._foCx !== this.camX || this._foCy !== this.camY || this._foK !== this.K || this._foPk !== pk){
+      this._foFr = fr; this._foCx = this.camX; this._foCy = this.camY; this._foK = this.K; this._foPk = pk;
+      const H = pk.h || 240, LH = pk.LH || 66, N0 = pk.n0 != null ? pk.n0 : -T, W0 = pk.w0 != null ? pk.w0 : -T;
+      const parts = [[-T, Wd + T, -T, Dd + T, 0, LH], [N0, pk.cornerLow ? Wd : Wd + T, -T, 0, 0, H], [-T, 0, W0, Dd, 0, H]].concat((pk.tall || []).map(q => [...q, 0, H]));
+      this._foHulls = parts.map(([a0, a1, b0, b1, za, zb]) => box(X + a0, X + a1, Y + b0, Y + b1, za, zb)); }
+    const B = box(ext[0], ext[1], ext[2], ext[3], z0, z0 + h);
+    /* (two convex outlines overlap unless one of their edges separates them) */
+    const sep = (P, Q) => { for(let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length], nx = b.y - a.y, ny = a.x - b.x;
+      let pm = -Infinity, qm = Infinity; for(const p of P) pm = Math.max(pm, nx*p.x + ny*p.y); for(const q of Q) qm = Math.min(qm, nx*q.x + ny*q.y);
+      let pn = Infinity, qx = -Infinity; for(const p of P) pn = Math.min(pn, nx*p.x + ny*p.y); for(const q of Q) qx = Math.max(qx, nx*q.x + ny*q.y);
+      if(qm >= pm || qx <= pn) return true; } return false; };
+    return this._foHulls.some(R => !sep(R, B) && !sep(B, R));
+  }
   roomDimDraw(){
     /* (INDOORS, VIEW 2 OR NEARER: Sir, 2026-11-17 -- in a displacing room view 3 steps to 2 for the visit, and back as he leaves, unless he
        changed it himself while inside) */
@@ -215763,7 +215816,8 @@ class WorldScene extends Phaser.Scene {
        the Trophy shop more like the cutaway with the exterior persisting like our mall and hospital do") */
     units.forEach((u, idx) => {
       /* (not a whole-block landmark's: it fades only its shell pieces, in _unit, its lot staying -- Pelican Drug's car park went with its store) */
-      const _ue = u.shop && LIB.get(u.shop.lib), hp = u.shop && !(_ue && _ue.block) ? pocketHiding(u.shop.lib) : null, sk = Math.min(hp ? pocketShellK(this, hp) : 1, u.shop ? shellGhostK(this, u.shop.lib) : 1);
+      const _ue = u.shop && LIB.get(u.shop.lib), hp = u.shop && !(_ue && _ue.block) ? pocketHiding(u.shop.lib) : null, sk = Math.min(hp ? pocketShellK(this, hp) : 1, u.shop ? shellGhostK(this, u.shop.lib) : 1,
+        this._inside && this._inside.displace ? frontGhostK(this, 'unit|' + Math.round(e.ox + e.dv.x*u.start) + ',' + Math.round(e.oy + e.dv.y*u.start) + '|' + u.w, unitExt(e, u, u.shop ? hoodShopD(u.shop.lib) : HOUSE_DEPTH), 0, u.shop ? libExtH(u.shop.lib, (_ue && _ue.sc) || 1) || 300 : 300) : 1);   // (S11: in front of the room, over it on screen: off)
       if(sk < 0.002) return;
       const n0 = vq.length;
       _unit(u, idx);
@@ -216098,7 +216152,8 @@ class WorldScene extends Phaser.Scene {
        the Trophy shop more like the cutaway with the exterior persisting like our mall and hospital do") */
     units.forEach((u, idx) => {
       /* (not a whole-block landmark's: it fades only its shell pieces, in _unit, its lot staying -- Pelican Drug's car park went with its store) */
-      const _ue = u.shop && LIB.get(u.shop.lib), hp = u.shop && !(_ue && _ue.block) ? pocketHiding(u.shop.lib) : null, sk = Math.min(hp ? pocketShellK(this, hp) : 1, u.shop ? shellGhostK(this, u.shop.lib) : 1);
+      const _ue = u.shop && LIB.get(u.shop.lib), hp = u.shop && !(_ue && _ue.block) ? pocketHiding(u.shop.lib) : null, sk = Math.min(hp ? pocketShellK(this, hp) : 1, u.shop ? shellGhostK(this, u.shop.lib) : 1,
+        this._inside && this._inside.displace ? frontGhostK(this, 'unit|' + Math.round(e.ox + e.dv.x*u.start) + ',' + Math.round(e.oy + e.dv.y*u.start) + '|' + u.w, unitExt(e, u, u.shop ? hoodShopD(u.shop.lib) : STORE_DEPTH), 0, u.shop ? libExtH(u.shop.lib, (_ue && _ue.sc) || 1) || 300 : 300) : 1);   // (S11: in front of the room, over it on screen: off)
       if(sk < 0.002) return;
       const n0 = vq.length;
       _unit(u, idx);

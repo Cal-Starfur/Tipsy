@@ -105,7 +105,9 @@ entry 'Bouchard House Interior'; its comment block lays out the room frame and t
   then draws its own clones (house and garage), so the room hides this one house and no other of its kind. Its family is the one
   `HOUSE_FAMILY` deals its door ('home sv <index>').
 - **S2. Up on its shelf.** The room stands at its lot's height (`lot.z`) by walkinDefine's `rise`, as the Brenta Palladian Estate's does. It runs
-  back into its shelf and along the terrace, never over the sidewalk in front, never past the shelf's back (its retaining wall) or down off it.
+  back into its shelf and along the terrace, never over the sidewalk in front, never past the shelf's back (its retaining wall) or down off it. It may
+  stand right up to a neighbour (the Pachecos' runs to 28 short of the Rancho Hacienda's garage); where that neighbour stands in front and rises
+  over the room on screen, S11 takes it off.
 - **S3. The room covers the hill.** A bit of higher ground, a ramp's block or a retaining wall's corner inside the room's outline is covered by
   the room, never built round: the garage and the house keep their full depth (the Bouchards' garage first stopped at a ramp block, 300 x 332
   -- "why does the garage seem so shallow?").
@@ -125,6 +127,11 @@ entry 'Bouchard House Interior'; its comment block lays out the room frame and t
   (`behindRoomOn`); the rest of the garden is drawn (no shrubs over the walls, no bare hill).
 - **S10. The checks.** H12's, plus the whole room in one shot: view 2 at zoom 0.32 (the room is wider than view 2), the garage, the stair and
   the shared wall each at view 2; the street at view 3 with the drive's car beside it. Sierra homes take no deliveries: no drop mat.
+- **S11. A neighbour in front goes off** (Sir, 2026-12-12, the Rancho Hacienda's garage under the Pachecos' corner: "this looks wrong"). A building
+  wholly east or south of the room -- in front of it -- whose silhouette overlaps the room on screen goes off while he is in: never under the room
+  (its roof cut by the floor), never over it (him hidden behind it). The kit does it for every walk-in, Sierra or Flats (`frontGhostK`, asked by
+  each lot and edge unit with its own footprint, keyed by where it stands -- never by its kit's name; `inFrontOverRoom` measures its projected box
+  against the room's outline as the dim lays it). Nothing to write; check the overview with him by the corner.
 
 ## H13. Locked; the house pickup and its mat; the item table; a history with the family
 Sir, 2026-12-11: "the houses will have pick ups and he can be shown inside for pick ups. other than that for now these houses should be locked
