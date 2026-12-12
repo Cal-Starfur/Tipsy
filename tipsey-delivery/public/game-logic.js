@@ -7862,8 +7862,9 @@ function owShoreCollide(scene, ow, D, dYaw){
   /* respond exactly as a hazard disc does, so a rail and a lamp post
      answer to one number: scrub the normal component, and tip above
      clipThresh. nx/ny point the way the robot was pushed. */
-  const respond = (nx, ny) => {
-    const vN = Math.abs(Math.cos(ow.yaw)*nx + Math.sin(ow.yaw)*ny) * Math.abs(ow.vel);
+  const respond = (nx, ny, noTip) => {
+    let vN = Math.abs(Math.cos(ow.yaw)*nx + Math.sin(ow.yaw)*ny) * Math.abs(ow.vel);
+    if(noTip) vN = Math.min(vN, D.clipThresh*0.8);   // (stopped against it, never over: the roundhouse -- see below)
     if(vN >= D.clipThresh){
       owTip(scene, -(Math.sign(Math.cos(ow.yaw)*nx + Math.sin(ow.yaw)*ny) || 1));   // (a roll, as a hazard's: see above)
     } else {
@@ -7896,7 +7897,7 @@ function owShoreCollide(scene, ow, D, dYaw){
       if(inside){
         const push = ap - bestDot;
         ow.px += bx * push; ow.py += by * push;
-        respond(bx, by);
+        respond(bx, by, true);   // (a crash into it stops him and does not tip him over -- Sir, 2026-12-12: "crasing into the round house tips me over we need that to not be the case")
       }
     }
   }
