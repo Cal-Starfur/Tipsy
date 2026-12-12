@@ -29464,6 +29464,26 @@ function shellGhostK(scene, lib){
   if(want !== c.want){ c.from = cur; c.want = want; c.t0 = now; }
   return cur;
 }
+/* A BUILDING IN FRONT OF THE ROOM, OVER IT ON SCREEN (house recipe S11; Sir, 2026-12-12, the Rancho Hacienda's garage over the Pachecos' south-east
+   corner: "this looks wrong"): while he is in a displacing room, a building wholly east or south of it -- in front, so drawn after it -- whose
+   silhouette (its footprint ext [x0, x1, y0, y1] from z0 up h, projected) overlaps the room's own outline on screen goes right off, to 0, as what
+   the room covers does (shellGhostK): never under the room (its roof cut by the floor), never over it (him hidden by the TV). Keyed to the one
+   building (key: where it stands), never by its kit's name -- many lots share a name, and only the one over the room goes. 1 elsewhere */
+function frontGhostK(scene, key, ext, z0, h){
+  const want = scene && ext && scene.inFrontOverRoom && scene.inFrontOverRoom(ext, z0 || 0, h || 300) ? 0 : 1;
+  const id = 'front|' + key;
+  let c = GHOST_K[id];
+  if(!c){ if(want === 1) return 1; c = GHOST_K[id] = { want: 1, from: 1, t0: performance.now() - MALL_CUT_MS }; }
+  const now = performance.now(), u = Math.max(0, Math.min(1, (now - c.t0)/MALL_CUT_MS)), e = u*u*(3 - 2*u), cur = c.from + (c.want - c.from)*e;
+  if(want !== c.want){ c.from = cur; c.want = want; c.t0 = now; }
+  return cur;
+}
+/* (a lot's or a unit's footprint and height in the world, from its kit entry: what frontGhostK is asked with) */
+/* (an edge unit's footprint: from its start along the edge for its width, back from the edge's line its depth -- queueUnitStrips' frame) */
+function unitExt(e, u, D){ const xs = [], ys = [];
+  for(const sa of [u.start, u.start + u.w]) for(const t of [0, D]){ xs.push(e.ox + e.dv.x*sa - e.rv.x*t); ys.push(e.oy + e.dv.y*sa - e.rv.y*t); }
+  return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }
+function libExtH(lib, sc){ const v = LIB.vol(lib); if(!v || !v.foot) return null; return (v.h || 200)*(sc || 1)*LIB.zs(lib); }
 function mallInZ(x, y){
   const M = MALL_IN, a = x - M.x0, b = y - M.y0;
   if(a < M.AX0 - 400 || a > M.AX1 + 400 || b < -400 || b > M.D + 400) return 0;
@@ -52057,9 +52077,8 @@ function bchPose(s, m, now, P){
    Hacienda's Sierra Garage (x 4492: its wall's outer face x 4464), west to the wing's own west wall; its front the casita's (b -60), never out over the
    lawn: lab a 42.75..790 x b -692.5..-78.75 -- 1196 x 982 in the world. It covers no other house and no hill (S3: the terrace is level here); the back
    garden's planting under it is not drawn while he is in (queueSvGardens), the rest of the garden is (behindRoomOn, S9).
-   THE NEIGHBOUR'S GARAGE BESIDE IT (new with this house: the casita's lot runs to 784, the Rancho Hacienda's Sierra Garage stands 67 past it): while
-   he is in, the room is the set -- that garage's roof, which rises over the room's south-east corner on screen, goes under the room with the rest of
-   the shelf behind its near corner (riseRoomFront), so the living room and he are never hidden by it (tried the other way: the roof hid him by the TV).
+   THE NEIGHBOUR'S GARAGE BESIDE IT (S11; Sir, 2026-12-12): the Rancho Hacienda's Sierra Garage stands 28 east of the room, in front of it, and its roof
+   rises over the room's south-east corner on screen -- while he is in, it goes off (frontGhostK), never under the room nor over it.
    THE RIGHT AXIS AND THE NUMBER CHECK (H5): the street front (the door's face, south, b -60) runs along a. Across it the garage a -30..414 (its walls' outer
    faces: the shared wall a 384..414 on the street's junction, lab 300) and the house's floor a 414..1196 -- no overlap; the garage the room's whole depth
    (S4: its back wall b 0..30 on the room's back wall, inside a 0..384 x b 30..982, longer than wide), the house's floor b 0..982 beside it.
@@ -52113,6 +52132,19 @@ function pchPose(s, m, now, P){
   if(s.id === 'sage'){ if(k === 0){ P.lift = [0.3 + 0.05*w, 0.3 - 0.05*w]; P.bend = [1.1, 1.1]; P.headTilt = 0.4; return; }
     P.lift = [0.4, 0.46 + 0.06*w]; P.bend = [0.9, 0.8]; P.headTilt = 0.28; P.headTurn = 0; }
 }
+/* -- slot wih-sierra-2 -- */
+/* -- slot wih-sierra-3 -- */
+/* -- slot wih-sierra-4 -- */
+/* -- slot wih-sierra-5 -- */
+/* -- slot wih-sierra-6 -- */
+/* -- slot wih-sierra-7 -- */
+/* -- slot wih-sierra-8 -- */
+/* -- slot wih-sierra-9 -- */
+/* -- slot wih-sierra-10 -- */
+/* -- slot wih-sierra-11 -- */
+/* -- slot wih-sierra-12 -- */
+/* -- slot wih-sierra-13 -- */
+/* -- slot wih-sierra-14 -- */
 /* THE WAYS IN KEPT CLEAR (Sir, 2026-12-06, the Nielsens' hikie'e: "this is blocking the entrance from the garage"; the house walk-in brief section 3):
    every house walk-in probed for furniture in the doorway from the garage's hall into the house, or in the lane straight in from it (the
    doorway's width, 40 more either side, 220 in); each found moved whole, the nearest clear floor in the house (roomMove: R the pieces' rect,
@@ -129134,6 +129166,19 @@ function houseCanopy(fn){
     depthSort(items);
   }
 },
+/* -- lib slot wih-sierra-2 -- */
+/* -- lib slot wih-sierra-3 -- */
+/* -- lib slot wih-sierra-4 -- */
+/* -- lib slot wih-sierra-5 -- */
+/* -- lib slot wih-sierra-6 -- */
+/* -- lib slot wih-sierra-7 -- */
+/* -- lib slot wih-sierra-8 -- */
+/* -- lib slot wih-sierra-9 -- */
+/* -- lib slot wih-sierra-10 -- */
+/* -- lib slot wih-sierra-11 -- */
+/* -- lib slot wih-sierra-12 -- */
+/* -- lib slot wih-sierra-13 -- */
+/* -- lib slot wih-sierra-14 -- */
 {
   /* ==================== INSIDE PALMLINE NURSERY (wk5: the walk-in kit, an hi landmark) ====================
      The sales hut's one room, 280 x 220 (the exterior's box less the walls' 30: lab 688.6..968.6 x -470..-250), its doorway on the front
@@ -202245,6 +202290,9 @@ class WorldScene extends Phaser.Scene {
       /* (the top street's housing rim lots -- THE LETTERS' PARK's and the lawn east of it, under the foothills -- have no houses on
          them: open lawn, nothing to ghost him behind. Sir, 2026-12-03: "what is causing me to be a xray here by the park?") */
       if(WORLDGEN_COAST && l.type === "housing" && l.oy < 0 && Math.abs(l.dv.y) < 0.5) continue;
+      /* (a rim lot of shops stands empty while the old shop art is off -- drawStoreUnit draws nothing -- so nothing there hides him:
+         the beach verge's lawn by the promenade lamps is one. Sir, 2026-12-12: "why am in in xray here?") */
+      if(l.type === "commercial" && !SHOP_ART_LEGACY && !(typeof hoodRimSiteOfLot === "function" && hoodRimSiteOfLot(l))) continue;
       const r = l._xrR || (l._xrR = lotRect(l.ox, l.oy, l.dv, l.rv, l.len, HOUSE_DEPTH));   // (still: kept on the lot)
       if(x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return XRAY.minH;
     }
@@ -204144,7 +204192,13 @@ class WorldScene extends Phaser.Scene {
       /* A HOUSE WITH ITS ROOM IN IT (the Brenta Palladian Estate, a walk-in: BPE_IN) FADES as he goes in and back as he comes out (pocketShellK, as a
          hood shop's), its image told to the walk-in kit so its open door shows the room (walkinShellSeen, walkinThrough); a lot the room ghosts
          (its garage wings) eases down with it and goes under the room (displacedLib: the room is drawn on its shelf's rise, nearer the eye) */
-      const _hp = lt.garage && !lt.lib ? null : pocketHiding(nm), _sk = Math.min(_hp ? pocketShellK(this, _hp) : 1, shellGhostK(this, nm));
+      /* (S11: a lot in front of the room he is in, over it on screen, goes off -- frontGhostK, keyed by where it stands; its footprint and height worked
+         out once) */
+      if(lt._ext === undefined){ const fv = !lt.rot && LIB.vol(nm), fa = fv && fv.foot ? fv.foot.map(q => q[0]) : null, fb = fa ? fv.foot.map(q => q[1]) : null;
+        lt._ext = fa ? [lt.x0 + Math.min(...fa)*lt.sc, lt.x0 + Math.max(...fa)*lt.sc, lt.yF + Math.min(...fb)*lt.sc, lt.yF + Math.max(...fb)*lt.sc] : null;
+        lt._h = fa ? libExtH(nm, lt.sc) : 0; }
+      const _hp = lt.garage && !lt.lib ? null : pocketHiding(nm), _sk = Math.min(_hp ? pocketShellK(this, _hp) : 1, shellGhostK(this, nm),
+        this._inside && lt._ext ? frontGhostK(this, 'sv|' + Math.round(lt.x0) + ',' + Math.round(lt.yF), lt._ext, lt.z, lt._h) : 1);
       if(_sk < 0.002) continue;
       const _sv = { depth: cx + cy, fn: null };
       bodies.push(_sv);
@@ -210350,6 +210404,34 @@ class WorldScene extends Phaser.Scene {
     for(let i = 0; i < H.length; i++){ const a = H[i], b = H[(i + 1) % H.length]; if((b.x - a.x)*(q.y - a.y) - (b.y - a.y)*(q.x - a.x) < 0) return false; }
     return true;
   }
+  /* (S11: frontGhostK asks this -- is a building with footprint ext, z0..z0+h, wholly in front of the displacing room he is in (east of its east
+     wall's outer face or south of its front wall's, where it really stands: a room up on a shelf is drawn -rise from it) and does its projected box
+     overlap the room's outline on screen -- the floor to the near walls' height and the far walls full height, as roomDimDraw lays it?) */
+  inFrontOverRoom(ext, z0, h){
+    const pk = this._inside; if(!pk || !pk.displace || !POCKET_VIEW || POCKET_VIEW.pk !== pk) return false;
+    const V = POCKET_VIEW, X = pk.x0 + V.dx, Y = pk.y0 + V.dy, rz = V.rise || 0, Wd = pk.w, Dd = pk.d, T = 30;
+    if(!(ext[0] >= X + rz + Wd + T - 1 || ext[2] >= Y + rz + Dd + T - 1)) return false;
+    const hull = pts => { pts.sort((p, q) => p.x - q.x || p.y - q.y);
+      const cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+      for(const p of pts){ while(lo.length > 1 && cr(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop(); lo.push(p); }
+      for(const p of pts.slice().reverse()){ while(hi.length > 1 && cr(hi[hi.length-2], hi[hi.length-1], p) <= 0) hi.pop(); hi.push(p); }
+      return lo.slice(0, -1).concat(hi.slice(0, -1)); };
+    const box = (x0, x1, y0, y1, za, zb) => { const q = []; for(const x of [x0, x1]) for(const y of [y0, y1]) for(const z of [za, zb]){ const w = this.W(x, y, z); q.push({ x: w.x, y: w.y }); } return hull(q); };
+    /* (the room's parts on screen, once a frame and camera -- behindRoomSet's keys) */
+    const fr = this.game.loop.frame;
+    if(this._foFr !== fr || this._foCx !== this.camX || this._foCy !== this.camY || this._foK !== this.K || this._foPk !== pk){
+      this._foFr = fr; this._foCx = this.camX; this._foCy = this.camY; this._foK = this.K; this._foPk = pk;
+      const H = pk.h || 240, LH = pk.LH || 66, N0 = pk.n0 != null ? pk.n0 : -T, W0 = pk.w0 != null ? pk.w0 : -T;
+      const parts = [[-T, Wd + T, -T, Dd + T, 0, LH], [N0, pk.cornerLow ? Wd : Wd + T, -T, 0, 0, H], [-T, 0, W0, Dd, 0, H]].concat((pk.tall || []).map(q => [...q, 0, H]));
+      this._foHulls = parts.map(([a0, a1, b0, b1, za, zb]) => box(X + a0, X + a1, Y + b0, Y + b1, za, zb)); }
+    const B = box(ext[0], ext[1], ext[2], ext[3], z0, z0 + h);
+    /* (two convex outlines overlap unless one of their edges separates them) */
+    const sep = (P, Q) => { for(let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length], nx = b.y - a.y, ny = a.x - b.x;
+      let pm = -Infinity, qm = Infinity; for(const p of P) pm = Math.max(pm, nx*p.x + ny*p.y); for(const q of Q) qm = Math.min(qm, nx*q.x + ny*q.y);
+      let pn = Infinity, qx = -Infinity; for(const p of P) pn = Math.min(pn, nx*p.x + ny*p.y); for(const q of Q) qx = Math.max(qx, nx*q.x + ny*q.y);
+      if(qm >= pm || qx <= pn) return true; } return false; };
+    return this._foHulls.some(R => !sep(R, B) && !sep(B, R));
+  }
   roomDimDraw(){
     /* (INDOORS, VIEW 2 OR NEARER: Sir, 2026-11-17 -- in a displacing room view 3 steps to 2 for the visit, and back as he leaves, unless he
        changed it himself while inside) */
@@ -215763,7 +215845,8 @@ class WorldScene extends Phaser.Scene {
        the Trophy shop more like the cutaway with the exterior persisting like our mall and hospital do") */
     units.forEach((u, idx) => {
       /* (not a whole-block landmark's: it fades only its shell pieces, in _unit, its lot staying -- Pelican Drug's car park went with its store) */
-      const _ue = u.shop && LIB.get(u.shop.lib), hp = u.shop && !(_ue && _ue.block) ? pocketHiding(u.shop.lib) : null, sk = Math.min(hp ? pocketShellK(this, hp) : 1, u.shop ? shellGhostK(this, u.shop.lib) : 1);
+      const _ue = u.shop && LIB.get(u.shop.lib), hp = u.shop && !(_ue && _ue.block) ? pocketHiding(u.shop.lib) : null, sk = Math.min(hp ? pocketShellK(this, hp) : 1, u.shop ? shellGhostK(this, u.shop.lib) : 1,
+        this._inside && this._inside.displace ? frontGhostK(this, 'unit|' + Math.round(e.ox + e.dv.x*u.start) + ',' + Math.round(e.oy + e.dv.y*u.start) + '|' + u.w, unitExt(e, u, u.shop ? hoodShopD(u.shop.lib) : HOUSE_DEPTH), 0, u.shop ? libExtH(u.shop.lib, (_ue && _ue.sc) || 1) || 300 : 300) : 1);   // (S11: in front of the room, over it on screen: off)
       if(sk < 0.002) return;
       const n0 = vq.length;
       _unit(u, idx);
@@ -216098,7 +216181,8 @@ class WorldScene extends Phaser.Scene {
        the Trophy shop more like the cutaway with the exterior persisting like our mall and hospital do") */
     units.forEach((u, idx) => {
       /* (not a whole-block landmark's: it fades only its shell pieces, in _unit, its lot staying -- Pelican Drug's car park went with its store) */
-      const _ue = u.shop && LIB.get(u.shop.lib), hp = u.shop && !(_ue && _ue.block) ? pocketHiding(u.shop.lib) : null, sk = Math.min(hp ? pocketShellK(this, hp) : 1, u.shop ? shellGhostK(this, u.shop.lib) : 1);
+      const _ue = u.shop && LIB.get(u.shop.lib), hp = u.shop && !(_ue && _ue.block) ? pocketHiding(u.shop.lib) : null, sk = Math.min(hp ? pocketShellK(this, hp) : 1, u.shop ? shellGhostK(this, u.shop.lib) : 1,
+        this._inside && this._inside.displace ? frontGhostK(this, 'unit|' + Math.round(e.ox + e.dv.x*u.start) + ',' + Math.round(e.oy + e.dv.y*u.start) + '|' + u.w, unitExt(e, u, u.shop ? hoodShopD(u.shop.lib) : STORE_DEPTH), 0, u.shop ? libExtH(u.shop.lib, (_ue && _ue.sc) || 1) || 300 : 300) : 1);   // (S11: in front of the room, over it on screen: off)
       if(sk < 0.002) return;
       const n0 = vq.length;
       _unit(u, idx);
@@ -252577,7 +252661,7 @@ function fsQueue(scene, vq){
      THE END     over the line in the valley, under the banner and the confetti, he rolls out and stops; Dash comes over beside him and has
                  his word; then the card. */
 const BD_PLAN = { vMul: 2.7,   /* (1.8 -> 2.7, Dash's 400 -> 600 with it -- Sir, 2026-12-06: "the speed is too slow its not fun") */ runOut: 380, away: 520, lane: 60, countMs: 3000, hw: 150, off: 105, flagEvery: 650, flagOut: 40, rollV: 620 };
-const DASH = { name: "Dash", v: 600, R: 58, host: { x: -1900, y: 35700, near: 170, leave: 320 },   // (on the boardwalk, abreast of the start in the dunes' valley -- Sir, 2026-12-11: "lets have the rival on the board walk not the beach")   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
+const DASH = { name: "Dash", v: 600, R: 58, host: { x: -1262, y: 35740, near: 170, leave: 320 },   // (on the verge's grass by the promenade lamp, out of everyone's way -- Sir, 2026-12-12: "people are walking through the rival on the board walk lets move him out of any path we can put him over here by this lamp") (on the boardwalk, abreast of the start in the dunes' valley -- Sir, 2026-12-11: "lets have the rival on the board walk not the beach")   // (by the start on the beach, just outside the ropes on his own lane's side -- Sir, 2026-12-06: "place the rival near the starting line")
   loadout: Object.assign({}, SK_DASH, TP_BUILD_GEAR.dash) };                                             // (his ride, won off him: PINK SLIPS)
 RACE_RIVALS.dash = { name: DASH.name, race: 'boardwalk-dash', upgrade: 'light', loadout: DASH.loadout, ride: 'dash' };
 const BD = { stage: 'idle', el: 0, countT0: 0, ti: 0, rival: null, talk: false, hostSnooze: false, lastWon: false, clearK: 0, raced: false };
@@ -264295,7 +264379,25 @@ const TP_TROPHIES = [
   { id:"luna-favour", name:"One of Us", desc:"Get Luna's uniform from Sierra Vista to American Gothic without blowing her cover.", tier:"silver", reward:"goth",
     progress:(h,t,missions)=>({current: (missions && missions.has("goth-uniform")) ? 1 : 0, target:1}) },
   { id:"slalom-master", name:"Slalom Master", desc:"Beat Sprocket to the bottom of Sierra Vista in the Cone Slalom.", tier:"silver", reward:"cone-dodger",
-    progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },
+    progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },  /* SEASON ONE'S STORY TROPHIES (Sir, 2026-12-11: "every story gives a trophy"; Night Watch already had its three): one each, on the server-kept completion; no skin of their own */
+  { id:"cake-run", name:"The Cake Run", desc:"Get Hugh's wedding cake from Sandpiper Bakery to the Seabreeze Ballroom in one piece.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("cake-run")) ? 1 : 0, target:1}) },
+  { id:"gus-anniversary", name:"Gus's Anniversary", desc:"Gather Gus's anniversary surprise and earn the mall's password.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("mall-password")) ? 1 : 0, target:1}) },
+  { id:"high-tide-door", name:"High Tide's Door", desc:"Get High Tide Arcade's door open and its game card in your hand.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("arcade-card")) ? 1 : 0, target:1}) },
+  { id:"lighthouse-run", name:"The Lighthouse Run", desc:"Fly the delivery drone out to the breakwater light for the harbour master.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("lighthouse-run")) ? 1 : 0, target:1}) },
+  { id:"request-line", name:"Request Line", desc:"Get Ollie's song for Maya onto KTDE 98.1's request show.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("request-line")) ? 1 : 0, target:1}) },
+  { id:"sunset-salute", name:"Sunset Salute", desc:"Help Walt get everything to the Veterans Memorial before the sun goes down.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("sunset-salute")) ? 1 : 0, target:1}) },
+  { id:"fourth-place", name:"Fourth Place", desc:"Give your First Delivery trophy to number 4 at the soapbox derby.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("fourth-place")) ? 1 : 0, target:1}) },
+  { id:"minding-the-shop", name:"Minding the Shop", desc:"Mind Brew & Bolt while Gideon fetches the parts and mends the mast.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("minding-the-shop")) ? 1 : 0, target:1}) },
+  { id:"tweaker-trouble", name:"Tweaker Trouble", desc:"Get snatched by the Tweakers and brought home by Gideon.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("tweaker-snatch")) ? 1 : 0, target:1}) },
 ];
 
 /* Side missions: listed and searchable, but not completable yet — see

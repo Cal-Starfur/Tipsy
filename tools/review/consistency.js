@@ -5,7 +5,7 @@
    (fixtures) so a new room builds to them.
    node tools/review/consistency.js [room filter] [--all]      prints the outliers; exits 0 (a review list, not a gate). The walk-ins by
    default -- the rooms held to the standards, whose sizes are the typical ones written to library.json; --all takes the older rooms too
-   (docs/queue.md), and writes nothing */
+   (build_queue.json), and writes nothing */
 const H = require('./harness.js'), fs = require('fs'), path = require('path');
 const KINDS = [['workbench', /work ?bench|lab bench|potting bench|engraving bench|bench top/], ['locker', /locker/], ['wardrobe', /wardrobe/],
   ['chair', /\bchairs?\b|armchair/], ['stool', /stool/], ['bench', /bench|pew/], ['sofa', /sofa|couch|settee/],
