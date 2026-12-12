@@ -20107,6 +20107,42 @@ function shopDropSpot(pk){
   for(const k of shopDropKeepers(pk)){ const d = shopDropSpotBy(pk, k); if(d){ d.keeper = k; return (pk._drop = d); } }
   return null;
 }
+/* WHERE HIS BODY GOES IN A HOUSE: the room's floor on a grid, a cell open if his body (HOUSE_PICK_BOT) at its middle is clear of every solid
+   he hits (the room's own, as parkLandmarkVol takes them: props too, never the people-only ones or its people) and of the room's edge; flooded
+   from just inside its door. ok(a, b): a spot he can drive to; path(a, b): the way there, cell to cell pulled straight, from inside the door */
+function houseBotReach(R, DP){
+  if(R._botReach) return R._botReach;
+  const pk = R.pk, W = pk.w, D = pk.d, C = 16, nx = Math.ceil(W/C), ny = Math.ceil(D/C), r = HOUSE_PICK_BOT, open = new Uint8Array(nx*ny);
+  const items = LIB.collect(pk.name, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1) || [];
+  const sol = items.flatMap(it => it.solids || []).filter(q => !q.peopleOnly && q.name !== 'staff');
+  for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){ const a = (i + 0.5)*C, b = (j + 0.5)*C; open[j*nx + i] = a > r && b > r && a < W - r && b < D - r ? 1 : 0; }
+  for(const q of sol){
+    const bb = q.c ? [q.c[0] - q.r, q.c[0] + q.r, q.c[1] - q.r, q.c[1] + q.r] : [Math.min(...q.poly.map(p => p[0])), Math.max(...q.poly.map(p => p[0])), Math.min(...q.poly.map(p => p[1])), Math.max(...q.poly.map(p => p[1]))];
+    for(let j = Math.max(0, Math.floor((bb[2] - r)/C)); j <= Math.min(ny - 1, Math.floor((bb[3] + r)/C)); j++)
+      for(let i = Math.max(0, Math.floor((bb[0] - r)/C)); i <= Math.min(nx - 1, Math.floor((bb[1] + r)/C)); i++)
+        if(open[j*nx + i] && walkinSolidDist(q, (i + 0.5)*C, (j + 0.5)*C) < r) open[j*nx + i] = 0;
+  }
+  const cl = (v, n) => Math.max(0, Math.min(n - 1, v)), cell = (a, b) => cl(Math.floor(b/C), ny)*nx + cl(Math.floor(a/C), nx);
+  /* (the first open cell in from the door, along its inward normal: the doorway itself is narrower than his clearance -- he is carried through it) */
+  let s0 = -1, sIn = null;
+  for(let k = 20; k <= 260 && s0 < 0; k += 8){ const a = DP.P0[0] - DP.n[0]*k, b = DP.P0[1] - DP.n[1]*k, c = cell(a, b); if(open[c]){ s0 = c; sIn = [a, b]; } }
+  const from = new Int32Array(nx*ny).fill(-2);
+  if(s0 >= 0){ from[s0] = -1; const Q = [s0];
+    for(let h = 0; h < Q.length; h++){ const c = Q[h], x = c % nx, y = (c/nx)|0;
+      for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ if(!dx && !dy) continue; const X = x + dx, Y = y + dy; if(X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
+        const k = Y*nx + X; if(!open[k] || from[k] !== -2) continue; if(dx && dy && (!open[y*nx + X] || !open[Y*nx + x])) continue; from[k] = c; Q.push(k); } } }
+  const ctr = c => [(c % nx + 0.5)*C, (((c/nx)|0) + 0.5)*C];
+  /* (seen: every cell a straight line crosses open -- for pulling the cell path straight) */
+  const seen = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(L/(C/2))); for(let k = 0; k <= n; k++) if(!open[cell(p[0] + (q[0] - p[0])*k/n, p[1] + (q[1] - p[1])*k/n)]) return false; return true; };
+  const ok = (a, b) => from[cell(a, b)] !== -2;
+  const path = (a, b) => { const g = cell(a, b); if(from[g] === -2) return null;
+    const cs = []; for(let c = g; c !== -1; c = from[c]) cs.push(ctr(c)); cs.reverse(); cs[0] = sIn; cs[cs.length - 1] = [a, b];
+    const out = [cs[0]]; let i = 0; while(i < cs.length - 1){ let j = cs.length - 1; while(j > i + 1 && !seen(cs[i], cs[j])) j--; out.push(cs[j]); i = j; }
+    return out; };
+  /* (the way he comes to (a, b): from the cell a few steps back along his way in -- the side he leaves by again) */
+  const from_ = (a, b) => { let c = cell(a, b); if(from[c] === -2) return null; for(let k = 0; k < 6 && from[c] >= 0; k++) c = from[c]; const p = ctr(c); return [a - p[0], b - p[1]]; };
+  return (R._botReach = { ok, path, sIn, from: from_ });
+}
 function shopDropSpotBy(pk, keeper, house){
   const L = WALKIN_LIFE.get(pk.name);
   if(!L || !keeper) return null;
@@ -20123,8 +20159,13 @@ function shopDropSpotBy(pk, keeper, house){
   if(!tills.length && !house) tills.push(post);
   /* (A HOUSE'S PICKUP MAT, housePickSpot: no till -- the most open floor, and of that the nearer the door the better: a short way in) */
   const DP = house ? walkinDoorPlane(R) : null;
-  const fix = G.sol.filter(q => !/wall|edge/i.test(q.name || '')), keep = L.keep || [];
-  const looks = L.looks.flatMap(q => q.spots || []);
+  /* (a shop's walls are its edges, counted below as room; a house has walls INSIDE it too -- its rooms' walls and half walls -- and every one of
+     them stands in the mat's way: Kapoor's, Medina's and Castillo's mats were laid on a wall, and he was carried into it and stuck, 2026-12-12) */
+  const fix = house ? G.sol : G.sol.filter(q => !/wall|edge/i.test(q.name || '')), keep = L.keep || [];
+  /* (A HOUSE'S MAT IS DRIVEN TO: only floor his body reaches from the door -- houseBotReach, his own solids at his own size; Byrne's mat
+     stood beyond a half wall's gap no robot fits, Kapoor's, Medina's and Castillo's on a wall, and he was carried in and stuck, 2026-12-12) */
+  const BR = house ? houseBotReach(R, DP) : null;
+  const looks = L.looks.flatMap(q => q.spots || []), fixB = fix.map(box);
   let best = null; const cands = [];
   const NT = pk.notch;                                                           // (an L-shaped room: its notch is not floor, W27 -- Marina Tailors)
   /* A ROOM THAT IS ALL LANE (Sir, 2026-12-11: "lets let everyone have pick ups and drop offs"): a chapel's aisle, a nursery's office, a
@@ -20139,14 +20180,23 @@ function shopDropSpotBy(pk, keeper, house){
     if(tills.some(t => Math.hypot(t[0] - ma, t[1] - mb) < tillR)) continue;
     let room = Math.min(ma, G.W - ma, mb, G.D - mb);                             // (the walls count for room: open floor, not a corner)
     const near = [];                                                             // (only a fixture within the zone's corner reach can be in it: Z*1.42)
-    for(const q of fix){ const d = walkinSolidDist(q, ma, mb); if(d < room) room = d; if(room < Z) break; if(d < Z*1.42) near.push(q); }
+    for(let fi = 0; fi < fix.length; fi++){ const q = fix[fi], fb = fixB[fi], bd = Math.hypot(Math.max(0, fb.a0 - ma, ma - fb.a1), Math.max(0, fb.b0 - mb, mb - fb.b1));
+      if(bd >= room && bd >= Z*1.42) continue;                                   // (its box farther than all that counts: it can be neither -- the search's cost, a house's every wall counted)
+      const d = walkinSolidDist(q, ma, mb); if(d < room) room = d; if(room < Z) break; if(d < Z*1.42) near.push(q); }
     if(room < Z) continue;
     if(looks.some(t => Math.hypot(t[0] - ma, t[1] - mb) < h + 30)) continue;   // (and not where the customers stand to look at things)
     /* (no fixture's corner inside the square zone either) */
     let inZone = false; for(const q of near){ for(let a = ma - Z; a <= ma + Z && !inZone; a += 8) for(let b = mb - Z; b <= mb + Z && !inZone; b += 8) if(walkinSolidDist(q, a, b) <= 0) inZone = true; if(inZone) break; }
     if(inZone) continue;
-    const sd = house ? -1 : post[0] < ma ? -1 : 1, meet = [ma + sd*46, mb];   // (a house's resident on the mat's far side, over the bin as a shop's worker is)
+    /* (a house's resident on the mat's far side, over the bin as a shop's worker is -- but a step off it: he drives on and off a house's mat,
+       and at 46 they stood against him, knocked flat by his first move, 2026-12-12) */
+    /* (and on the far side of the mat from the way he comes in -- the way he goes out again: at Fonseca's, with Jordan on the near side, his first
+       move off the mat was into them) */
+    let sd = post[0] < ma ? -1 : 1;
+    if(house){ const ap = BR.ok(ma, mb) ? BR.from(ma, mb) : null; sd = ap && Math.abs(ap[0]) > 4 ? (ap[0] > 0 ? 1 : -1) : -1; }
+    const meet = [ma + sd*(house ? HOUSE_PICK_MEET : 46), mb];
     if(meet[0] < WALKIN_R || meet[0] > G.W - WALKIN_R) continue;
+    if(house && (!BR.ok(ma, mb) || fix.some(q => walkinSolidDist(q, meet[0], meet[1]) < WALKIN_R + 4))) continue;
     const score = Math.min(room, 200) - Math.hypot(meet[0] - post[0], meet[1] - post[1])*0.08 - (DP ? Math.hypot(ma - DP.P0[0], mb - DP.P0[1])*0.1 : 0);
     const cd = { score, ma, mb, meet, sd }; cands.push(cd);
     if(!best || score > best.score) best = cd;
@@ -20159,6 +20209,7 @@ function shopDropSpotBy(pk, keeper, house){
   if(!way) for(const p0 of keeper.posts){ for(const cd of [best].concat(cands.filter(q => q !== best).sort((p, q) => q.score - p.score).slice(0, 40))){ try { way = walkinPath(R, p0, cd.meet, []); } catch(e){} if(way){ best = cd; from = p0; break; } } if(way) break; }
   if(!way){ why.push('no way for the keyholder'); return null; }
   const dr = { mat: [best.ma, best.mb], meet: best.meet, path: [from].concat(way.map(q => [q[0], q[1]])), dir: -best.sd };
+  if(BR) dr.botPath = BR.path(best.ma, best.mb);                                // (his way in from the door to it, kept for the show-in's lead)
   (L.keep || (L.keep = [])).push([best.ma - h - 8, best.ma + h + 8, best.mb - h - 8, best.mb + h + 8]);   // (no customer stops on the mat)
   return dr;
   return null;
@@ -20232,6 +20283,8 @@ function shopDropAddress(dateStr, runIndex, shop, from){
    floor for its mat too).
    HOUSE_PICKUP.force (the console, or ?housepick=1): every home with a pickup is on the board; a name (?housepick=Osei%20House) that one alone */
 const HOUSE_PICKUP = { share: 0.12, reach: 9*BLOCK, force: false, walkMs: 9000 };
+/* (the mat's middle to the resident beside it -- clear of the fleet's widest body and theirs; and the body every house's way in is cut for) */
+const HOUSE_PICK_MEET = 96, HOUSE_PICK_BOT = 30;
 try { const _hp = new URLSearchParams(location.search).get("housepick"); if(_hp) HOUSE_PICKUP.force = _hp === "1" ? true : _hp; } catch(e){}
 /* the dives on a house row (a bar, not a home: open as a bar is), and homes a pickup never comes from (the Tweakers') */
 const HOUSE_DIVES = new Set(['The Hanger', 'Bar Nikles']);
@@ -20451,9 +20504,70 @@ function homeTipPct(route){ const h = homeOfRoute(route); return h && homeHistTi
    load   the pickup's own beat, the resident its worker (queueHousePickup); once back where they stood, they go back to their post */
 const HOUSE_SHOWIN = { st: null, pk: null, s: null, name: null, M: null, t: 0, Q: null, Qb: null, Qr: null, bt: 0 };
 function houseShowInBusy(){ return !!HOUSE_SHOWIN.st; }
+/* BACK TO THEIR POST (2026-12-12: left standing where they showed him the mat, they were knocked flat by his first move off it and the house
+   put him out): the resident walks back the way they came to the mat (the drop's path, reversed) before their life is theirs again; and a
+   bump on them while they show him in, or walk back, or for a moment after, is not a knock the house holds against him (houseKnockGrace) */
+const HOUSE_SHOWIN_BACK = { s: null, pk: null, Q: null, t: 0, post: null, back: null }, HOUSE_SHOWIN_GRACE = { s: null, t: -1e9, ms: 4000 };
+/* (and while he is in on a pickup -- shown in, till he is out of the door again -- a bump on any of the family is forgiven: a house's hall
+   is its people's way through, and Robin crossed Byrne's as he drove out with Dana's box, 2026-12-12) */
+const HOUSE_VISIT = { pk: null, in: false };
+function houseVisitTick(scene){
+  const V = HOUSE_VISIT; if(!V.pk) return;
+  if(scene._inside === V.pk) V.in = true;
+  else if(V.in || (!HOUSE_SHOWIN.st && HOUSE_SHOWIN.pk !== V.pk)) { V.pk = null; V.in = false; }
+}
+function houseKnockGrace(scene, ref){
+  if(!ref) return false;
+  if(HOUSE_VISIT.pk && scene && scene._inside === HOUSE_VISIT.pk) return true;
+  if(HOUSE_SHOWIN.s === ref || HOUSE_SHOWIN_BACK.s === ref) return true;
+  const t = scene && scene.time ? scene.time.now : 0;
+  return HOUSE_SHOWIN_GRACE.s === ref && t - HOUSE_SHOWIN_GRACE.t < HOUSE_SHOWIN_GRACE.ms;
+}
+function houseShowInBackTick(scene){
+  const B = HOUSE_SHOWIN_BACK; if(!B.s) return;
+  const s = B.s, m = s._m, t = scene.time.now;
+  const done = () => { walkinBanRelease(s, t); Object.assign(HOUSE_SHOWIN_GRACE, { s, t }); Object.assign(B, { s: null, pk: null, Q: null }); };
+  if(!m || s._gone || s.knock){ done(); return; }
+  /* (they see him off first: stood by the mat till he is out of the door or well clear of them, then home round where he is) */
+  if(!B.Q){
+    const pk = B.pk, R = pk && pk._life, ow = scene.ow, inn = scene._inside === pk && ow, bot = inn ? { a: ow.px - pk.x0, b: ow.py - pk.y0 } : null;
+    if(bot && Math.hypot(bot.a - m.a, bot.b - m.b) < 200 && t - B.t < 9000) return;
+    let way = null; try { way = walkinPath(R, [m.a, m.b], B.post, walkinAvoid(R, s, bot, true)); } catch(e){}
+    if(!way) way = B.back;
+    B.Q = walkinPoly([[m.a, m.b]].concat(way.map(q => [q[0], q[1]]))); B.t = t;
+  }
+  const d = (t - B.t)*PEOPLE_WALK_V; walkinBanMove(s, B.Q, d, null);
+  if(d >= B.Q.len) done();
+}
+/* HIS WAY OUT KEPT CLEAR (2026-12-12: Robin, crossing Byrne's hall, stopped for him in it -- as everyone in a room stops for him -- and stood in
+   his way to the door): as the order loads, anyone of the family (not the one at the mat) within a body of his way between the mat and the
+   door walks off it to the nearest open floor a body and more from it, and stands there a while */
+function houseClearLane(scene, pk, sp, except){
+  const R = pk && pk._life, lane = sp && sp.botPath; if(!R || !lane || lane.length < 2) return;
+  const G = walkinGrid(R), now = scene.time.now, near = WALKIN_BOT + 24, want = WALKIN_BOT + 40;
+  const dl = (a, b) => { let d = Infinity; for(let i = 1; i < lane.length; i++){ const p = lane[i - 1], q = lane[i], ex = q[0] - p[0], ey = q[1] - p[1], L2 = ex*ex + ey*ey || 1, t = Math.max(0, Math.min(1, ((a - p[0])*ex + (b - p[1])*ey)/L2)); d = Math.min(d, Math.hypot(a - p[0] - ex*t, b - p[1] - ey*t)); } return d; };
+  for(const o of R.people){
+    const m = o._m; if(o === except || !m || o._gone || o.knock || o._hold || m.trip || o.sit != null || dl(m.a, m.b) >= near) continue;
+    const others = R.people.filter(q => q !== o && q._m && !q._gone).map(q => [q._m.a, q._m.b]);
+    let done = false;
+    for(const rr of [60, 90, 130, 180, 240, 320]){ for(let k = 0; k < 16 && !done; k++){ const an = k*Math.PI/8, q = [m.a + Math.cos(an)*rr, m.b + Math.sin(an)*rr];
+      if(q[0] < 40 || q[1] < 40 || q[0] > pk.w - 40 || q[1] > pk.d - 40 || dl(q[0], q[1]) < want) continue;
+      if(others.some(z => Math.hypot(q[0] - z[0], q[1] - z[1]) < WALKIN_GAP) || !walkinClear(G, q, q, WALKIN_CLEAR - 3, null)) continue;
+      m.beat = null; m.look = null; m.work = false;
+      if(walkinGo(R, o, m, q, m.th, walkinAvoid(R, o, null, true))){ m.dwell = 9000; m.until = Infinity; m.go = now; done = true; } }
+      if(done) break; }
+  }
+}
 function houseShowInEnd(scene){
   const S = HOUSE_SHOWIN, t = scene && scene.time ? scene.time.now : 0;
-  if(S.s){ const m = S.s._m; if(m){ m.talk = false; m.wave = 0; } walkinBanRelease(S.s, t); }
+  if(S.s){ const m = S.s._m; if(m){ m.talk = false; m.wave = 0; }
+    const s = S.s, sp = S.sp, R = S.pk && S.pk._life;
+    if(m && !s._gone && !s.knock && R && sp && sp.path && sp.path.length && Math.hypot(sp.path[0][0] - m.a, sp.path[0][1] - m.b) > 4){
+      if(HOUSE_SHOWIN_BACK.s && HOUSE_SHOWIN_BACK.s !== s) walkinBanRelease(HOUSE_SHOWIN_BACK.s, t);
+      Object.assign(HOUSE_SHOWIN_BACK, { s, pk: S.pk, Q: null, t, post: sp.path[0], back: sp.path.slice().reverse() }); s._hold = true;
+    }
+    else { walkinBanRelease(s, t); Object.assign(HOUSE_SHOWIN_GRACE, { s, t }); }
+  }
   Object.assign(HOUSE_SHOWIN, { st: null, pk: null, s: null, name: null, M: null, Q: null, Qb: null, Qr: null });
 }
 /* the pickup on the board for this house (or a carried-order's stop), or null */
@@ -20488,10 +20602,12 @@ function houseShowInStart(scene, pk){
   const toR = houseRoomPt(pk, M.to.x, M.to.y), inP = [D.P0[0] - D.n[0]*70, D.P0[1] - D.n[1]*70], outP = [D.P0[0] + D.n[0]*30, D.P0[1] + D.n[1]*30];
   const way = walkinPath(R, [m.a, m.b], inP, walkinAvoid(R, s, null, true)) || [inP];
   Object.assign(S, { st: 'come', pk, s, name: pk.from, M, t, from, P, D, sp, Q: walkinPoly([[m.a, m.b]].concat(way, [outP, toR])) });
+  Object.assign(HOUSE_VISIT, { pk, in: false });
   s._hold = true; m.path = null; m.beat = null; m.talk = false; m.work = false; m.look = null;   // (what they were doing put down)
   return true;
 }
 function houseShowInTick(scene, ow){
+  houseShowInBackTick(scene); houseVisitTick(scene);
   const S = HOUSE_SHOWIN; if(!S.st) return;
   const t = scene.time.now, pk = S.pk, s = S.s, m = s && s._m, R = pk && pk._life;
   if(!ow || !m || s._gone || s.knock || !R || scene.state === 'tipped' || (scene.state !== 'play' && S.st !== 'load')){ houseShowInEnd(scene); return; }
@@ -20535,7 +20651,7 @@ function houseShowInTick(scene, ow){
       return;
     }
     if(inside && !S.Qr){
-      const a0 = ow.px - pk.x0, b0 = ow.py - pk.y0, sp = S.sp, way = walkinPath(R, [a0, b0], sp.mat, null) || [sp.mat];
+      const a0 = ow.px - pk.x0, b0 = ow.py - pk.y0, sp = S.sp, way = sp.botPath || walkinPath(R, [a0, b0], sp.mat, null) || [sp.mat];   // (his own way in: houseBotReach)
       S.Qr = walkinPoly([[a0, b0]].concat(way)); S.rt = t;
     }
     if(!inside){ houseShowInEnd(scene); return; }
@@ -20551,7 +20667,7 @@ function houseShowInTick(scene, ow){
   if(S.st === 'mat'){
     walkinBanMove(s, S.Q, S.Q.len, face);
     const r = scene.route;
-    if(scene.mode === 'delivery' && r && r.pickupHouse && r.pickupHouse.name === S.name){ S.st = 'load'; S.t = t; homeHistAdd(S.name, 'pick'); return; }
+    if(scene.mode === 'delivery' && r && r.pickupHouse && r.pickupHouse.name === S.name){ S.st = 'load'; S.t = t; homeHistAdd(S.name, 'pick'); houseClearLane(scene, pk, S.sp, s); return; }
     if(t - S.t > 6000 || !inside) houseShowInEnd(scene);
     return;
   }
@@ -205898,7 +206014,7 @@ CITY_PEOPLE.add({ name: 'walk-in staff', where: 'Pelican Drug, Seabreeze Trophie
        they were knocked down at the room's own place off the map: they vanished and came back, never seen to fall -- Sir, 2026-11-19, the
        roastery: "the customer didnt fall over") */
     make(p, scene){ const L = cpLook(p); return { pk: scene._inside, look: cpLookPlain(L), uni: L.uniform, mood: p.kind === 'visitor' || Math.random() < 0.5 ? 'polite' : 'mad' }; },
-    done(K, p, scene){ if(K && scene._inside){ WALKIN_BAN.pend = scene._inside; WALKIN_BAN.down = p.ref; } } },
+    done(K, p, scene){ if(K && scene._inside && !houseKnockGrace(scene, p.ref)){ WALKIN_BAN.pend = scene._inside; WALKIN_BAN.down = p.ref; } } },
   each(scene, t, fn){
     for(const s of WALKIN_STAFF){
       const pk = walkinStaffPocket(s);
