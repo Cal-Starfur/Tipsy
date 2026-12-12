@@ -220093,9 +220093,11 @@ class WorldScene extends Phaser.Scene {
           vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, key, x, y, gg => this.drawHarborRocks(gg, [it])) });
         } else if(kd === 'lamp'){
           if(!this.visProp('lamp', x, y)) continue;
-          const ld = { lampSeed: it.seed, armSign: -1, mal: false };
-          vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, key, x, y, gg => this.drawProp(gg, 'lamp', x, y, 0, it.f, 0, null, null, ld)) });
-          if(nl > 0.02) vq.push({ depth: x + y + 2, fn: () => this.glowInWorld((gg, fill) => this.landmarkLampGlow(gg, fill, x, y, 300, 260, LANDMARK_LAMP_COL, nl)) });
+          const ld = { lampSeed: it.seed, armSign: 1, mal: false };   // (the arm out over the promenade, its light on the walk)
+          /* lit as the city's street lamps are (Sir, 2026-12-12: "these lamps have the wrong light source"): at night live, its light from
+             its own cobra head (drawLampHull), as the street's seams draw theirs; not a globe lantern's bloom laid on the pole's top */
+          vq.push({ depth: x + y, fn: (g, t) => isNightNow() ? this.drawProp(g, 'lamp', x, y, t, it.f, 0, null, null, ld)
+                                                : this.bcDraw(g, key, x, y, gg => this.drawProp(gg, 'lamp', x, y, 0, it.f, 0, null, null, ld)) });
         } else if(kd === 'bench'){
           if(!this.visProp('bench', x, y)) continue;
           vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, key, x, y, gg => this.drawBenchProp(gg, x, y, DIRV[it.di])) });
