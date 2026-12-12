@@ -32950,7 +32950,7 @@ const SALT_CELLAR = { shirt: { c:0x8a6a44, dk:0x6c5234 }, pants: { c:0x3a3f46, d
    four tasters (the whole brewhouse, 880 x 980). Heading 0 faces east, -PI/2 north: each stands at the working side of the work */
 walkinStaff('Saltwater Brewing Interior', [
   { id: 'bar', name: 'Hamish', role: 'barman', seed: 0x5a1701, U: SALT_BARMAN, fixed: true, keys: true,
-    posts: [[388, 700, 0, 7000, true], [388, 640, 0, 3600, true]] },
+    posts: [[44, 720, 0, 7000, true], [44, 640, 0, 3600, true]] },
   { id: 'brewer', name: 'Gunnar', role: 'brewer', seed: 0x5a1702, U: SALT_BREWER,
     posts: [[66, 90, 0, 6000, true], [190, 160, -Math.PI/2, 5000, true], [460, 250, -Math.PI/2, 4000, true]] },
   { id: 'cellar', name: 'Ewan', role: 'cellarman', seed: 0x5a1705, U: SALT_CELLAR,
@@ -32961,8 +32961,7 @@ walkinStaff('Saltwater Brewing Interior', [
   { id: 'taster-4', role: 'taster', seed: 0x5a1707, look: 'visitor', life: 'browse' },
 ]);
 walkinLife('Saltwater Brewing Interior', { keep: [[600, 740, 0, 980]], looks: [
-  { id: 'bar', spots: [[494, 660, Math.PI], [494, 780, Math.PI]] },
-  { id: 'still', spots: [[530, 862, Math.PI/2]] },
+  { id: 'bar', spots: [[146, 660, Math.PI], [146, 780, Math.PI]] },
   { id: 'casks', spots: [[106, 420, Math.PI]] },
   { id: 'tanks', spots: [[380, 250, -Math.PI/2]] },
 ] });
@@ -80574,14 +80573,13 @@ function houseCanopy(fn){
        b 0..560    the brewhouse floor, sealed concrete: two copper kettles (a 130, 250) with the brewer west of them and the control
                    panel between, six steel fermenters in two rows (a 380..540), the cask stack on the west wall (b 320..520), the
                    brand on the back wall over the lane; east of the lane the keg pallet by the hall's roller door (b 340..400)
-       b 560..980  the tap room, planks: the bar (a 420..455, b 580..860) with the barman west of it and the back bar behind him
-                   (a 340..356), stools on its east; high tables in the west wing (a 110, 250) and east of the lane (a 810); the
-                   copper still on show at the west tap-room window (530, 915) */
+       b 560..980  the tap room, planks: the back bar on the west wall, the barman before it, the bar (a 72..107, b 580..900),
+                   stools on its east; high tables west of the lane (a 290, 430) and east of it (a 810) */
   name:'Saltwater Brewing Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 880, dd: 980,
-  head:'Inside Saltwater Brewing: the whole brewhouse -- copper kettles and six steel tanks at the back, a long bar, high tables across the front and a copper still at the window',
+  head:'Inside Saltwater Brewing: the whole brewhouse -- copper kettles and six steel tanks at the back, a long bar on the west wall and high tables across the front',
   tags:['interior','pocket','brewery','tap room','copper kettles','fermenters','bar','cask stack'],
-  desc:'The brewhouse as one room: two copper kettles and six steel fermenters on the concrete at the back, a cask stack on the west wall and kegs by the roller door; across the front a plank-floored tap room with a long bar and its back bar, high tables in the west wing and by the east window, and the copper still on show in the window by the door.',
+  desc:'The brewhouse as one room: two copper kettles and six steel fermenters on the concrete at the back, a cask stack on the west wall and kegs by the roller door; across the front a plank-floored tap room with a long bar and its back bar on the west wall, and high tables either side of the door\'s lane.',
   draw(p){
     const pl = (typeof SALT_IN !== 'undefined' && SALT_IN) || null;
     if(pl) pl.view();
@@ -80689,42 +80687,30 @@ function houseCanopy(fn){
       for(let r = 0; r < 3; r++) for(let c = 0; c < 2; c++){ const ka = 796 + c*28, kb = 354 + r*20; cyl(ka, kb, 8, 52, 9, steel); plateHoop(ka, kb, 18, 9.6, steelD, 1.6); plateHoop(ka, kb, 40, 9.6, steelD, 1.6); plateCircle(ka, kb, 52, 9, '#d3dade', steelD, 1.2); }
     }});
 
-    /* ---- THE TAP ROOM. THE BAR (a 420..455, b 580..860, in runs): its front to the stools (east), the tap tower, the till at its
-       south end, the barman west of it ---- */
-    for(const [s0, s1, first, last] of runs(580, 860)){
-      items.push({ a: 438, b: (s0 + s1)/2, z: 0, solids: [solid(420, 455, s0, s1, 70, 'bar')], draw: () => {
-        runBox(420, 455, s0, s1, 0, 64, woodT, woodF, woodS, false, first, last);
-        runBox(416, 459, s0 - (first ? 2 : 0), s1 + (last ? 2 : 0), 64, 70, '#d9d2c2', '#bfb8a6', '#a8a08e', false, first, last);
-        if(s0 <= 650 && s1 > 650){ for(const tb of [638, 650, 662]){ cyl(430, tb, 70, 96, 3, '#b8bec3'); cyl(430, tb, 96, 104, 3.6, tb === 650 ? copper : '#d9d2c2'); } box(426, 434, 632, 668, 84, 90, '#b8bec3', '#8d949a', '#6d747c'); }   // the tap tower
-        if(s0 <= 740 && s1 > 740) box(426, 438, 736, 744, 70, 90, '#b8bec3', '#8d949a', '#6d747c');   // the glass rinser
-        if(s0 <= 845 && s1 > 845) box(424, 440, 838, 852, 70, 82, darkT, darkF, darkS);              // the till
+    /* ---- THE TAP ROOM. THE BAR along the west wall (Sir, 2026-12-12: "this bar needs to be along the wall"): the back bar on the
+       wall (a 0..16, b 600..900), the barman in front of it, the bar (a 72..107, b 580..900, in runs) its front to the stools (east),
+       the tap tower, the glass rinser and the till on it ---- */
+    for(const [s0, s1, first, last] of runs(580, 900)){
+      items.push({ a: 90, b: s0, z: 0, solids: [solid(72, 107, s0, s1, 70, 'bar')], draw: () => {   // (keyed at its north end, keyStart's way: the run behind the barman goes before him)
+        runBox(72, 107, s0, s1, 0, 64, woodT, woodF, woodS, false, first, last);
+        runBox(68, 111, s0 - (first ? 2 : 0), s1 + (last ? 2 : 0), 64, 70, '#d9d2c2', '#bfb8a6', '#a8a08e', false, first, last);
+        if(s0 <= 650 && s1 > 650){ for(const tb of [638, 650, 662]){ cyl(82, tb, 70, 96, 3, '#b8bec3'); cyl(82, tb, 96, 104, 3.6, tb === 650 ? copper : '#d9d2c2'); } box(78, 86, 632, 668, 84, 90, '#b8bec3', '#8d949a', '#6d747c'); }   // the tap tower
+        if(s0 <= 760 && s1 > 760) box(78, 90, 756, 764, 70, 90, '#b8bec3', '#8d949a', '#6d747c');   // the glass rinser
+        if(s0 <= 880 && s1 > 880) box(76, 92, 872, 886, 70, 82, darkT, darkF, darkS);              // the till
       }});
     }
-    /* the back bar behind the barman (a 340..356, b 600..840), standing free: a cabinet and two shelves of bottles on its east face */
-    for(const [s0, s1, first, last] of runs(600, 840)){
-      items.push({ a: 348, b: (s0 + s1)/2, z: 0, solids: [solid(340, 356, s0, s1, 136, 'back bar')], draw: () => {
-        runBox(340, 356, s0, s1, 0, 56, woodT, woodF, woodS, false, first, last);
-        for(const z of [84, 112]){ S(356.2, s0, s1, z - 3, z, woodS);
-          for(let b = s0 + 5, k = 0; b < s1 - 3; b += 9, k++) cyl(348, b, z, z + 18 + (k % 3)*3, 3, ['#5a7a3a', '#8a5a2a', '#c9a14a', '#3f5f7a'][(k + z) % 4]); }
+    /* the back bar on the west wall: a cabinet and two shelves of bottles */
+    for(const [s0, s1, first, last] of runs(600, 900)){
+      items.push({ a: 8, b: (s0 + s1)/2, z: 0, solids: [solid(0, 16, s0, s1, 150, 'back bar')], draw: () => {
+        runBox(0, 16, s0, s1, 0, 56, woodT, woodF, woodS, false, first, last);
+        for(const z of [92, 128]){ S(16.2, s0, s1, z - 3, z, woodS);
+          for(let b = s0 + 5, k = 0; b < s1 - 3; b += 9, k++) cyl(8, b, z, z + 20 + (k % 3)*4, 3, ['#5a7a3a', '#8a5a2a', '#c9a14a', '#3f5f7a'][(k + z) % 4]); }
       }});
     }
-    /* stools along the bar's east face (a 472) */
-    for(let sb = 600; sb <= 840; sb += 40) stool(472, sb);
-    /* high tables in the west wing, and by the east window */
-    for(const [ta, tb] of [[110, 690], [250, 690], [110, 850], [250, 850], [810, 620], [810, 780], [810, 900]]) highTable(ta, tb);
-    /* a chalkboard of the day's pours, at the bar's south end */
-    items.push({ a: 440, b: 905, z: 0, solids: [solid(430, 450, 900, 910, 60, 'board')], draw: () => {
-      box(430, 450, 900, 910, 0, 60, '#2e3a36', '#26302d', '#1e2724');
-      F(433, 447, 30, 56, '#33423d', null, 0, 910.2);
-      for(let k = 0; k < 4; k++) F(436, 436 + 8 + (k % 3)*3, 34 + k*5, 36 + k*5, '#eef2f4', null, 0, 910.5);
-    }});
-    /* ---- THE COPPER STILL on show at the west tap-room window (530, 915), the exterior's own ---- */
-    items.push({ a: 530, b: 915, z: 0, solids: [{ name: 'still', c: [530, 915], r: 34, h: 160 }], draw: () => {
-      cyl(530, 915, 0, 10, 34, '#3a2e26'); cyl(530, 915, 10, 100, 30, copper);
-      for(const hz of [36, 62, 88]) plateHoop(530, 915, hz, 31, copperD, 2.5);
-      ball(530, 915, 100, 28, '#c9803a', '#d89a52');
-      cyl(530, 915, 126, 136, 8, copper); tube(530, 915, 130, 572, 915, 118, 5, copper); cyl(578, 915, 70, 120, 9, '#a8672c'); plateCircle(578, 915, 120, 9, '#c9803a');
-    }});
+    /* stools along the bar's east face (a 124) */
+    for(let sb = 600; sb <= 880; sb += 40) stool(124, sb);
+    /* high tables where the bar stood, and by the east window */
+    for(const [ta, tb] of [[290, 690], [430, 690], [290, 850], [430, 850], [810, 620], [810, 780], [810, 900]]) highTable(ta, tb);
 
     walkinStaffSolids(items, 'Saltwater Brewing Interior');
     depthSort(items);
