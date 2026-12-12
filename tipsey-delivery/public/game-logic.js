@@ -170028,6 +170028,12 @@ function houseCanopy(fn){
         poly([P(RA+1,d0-3,42+k*17),P(RA+1,d1+3,42+k*17),
               P(RA+1,d1+3,52+k*17),P(RA+1,d0-3,52+k*17)], shade('#4a3a2a',1.1));
     }
+    } });
+    /* THE DOCK, its own piece outside the walls (Sir, 2026-12-12: "a floating set of barrels and the rest of the dock details are
+       missing"): in the tap room's shell it went with the walls as he went in, and the forklift's pallets on it were left in the air.
+       It stands in the yard as the forklift and the dray do, seen past the room's low east wall. Keyed at its far end, so the
+       forklift and the pallets on it (SWB_FORK, live) go after it wherever they are along it */
+    items.push({ a: BA1, b: -620, draw: () => {
     slab(BA1, BA1+66, 0, 34, -110, -620, '#6b5540', null, '#7d6650');
     for(let k=0;k<10;k++)
       poly([P(BA1+2, -120-k*50, 34.4),P(BA1+64, -120-k*50, 34.4),
