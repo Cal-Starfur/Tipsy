@@ -32924,34 +32924,42 @@ walkinLife('Dune Home & Garden Interior', { keep: [[320, 470, 0, 510]], looks: [
   { id: 'checkout', spots: [[615, 385, Math.PI]] },
 ] });
 /* ==================== SALTWATER BREWING, WALK-IN (wk2; the room: the LIB entry 'Saltwater Brewing Interior') ====================
-   The brewhouse's ground floor on the street's lines (walkinDefine, an hi landmark: the island 480 x 620, the room the floor of
-   it less the walls' 30 each side -- W22: lab 513.6..933.6 x -630..-70, 420 x 560), the brewhouse (the building and its chimneys: one
-   `shell` piece) fading round him as he goes in at the tap room's sliding pair (120 across between its two windows, lane 151..271
-   in the room), the apron the frontage's 36. The windows and the doorway show the room (walkinThrough). */
+   The whole brewhouse on the street's lines (walkinDefine, an hi landmark: the building 940 x 1040 -- the tap room, its west wing to the
+   yard wall and the brew hall behind, Sir 2026-12-12 -- the room the floor of it less the walls' 30 each side, W22: lab 54..933.6 x
+   -1050..-70, 880 x 980), the brewhouse (its three pieces and their roof vents: `shell`) fading round him as he goes in at the tap room's
+   sliding pair (120 across between its two windows, lane 611..731 in the room), the apron the frontage's 36. The doorway, the tap
+   room's two windows and the wing's four show the room (walkinThrough). */
 const SALT_IN = walkinDefine({ name: 'Saltwater Brewing Interior', from: 'Saltwater Brewing', x0: 530000, y0: 400000,
-  lab: [513.6, 933.6, -630, -70], door: { a: 724.6, b: -33.4, half: 60 }, H: 300, out: 36, apron: 36, glass: 4,
+  lab: [54, 933.6, -1050, -70], door: { a: 724.6, b: -33.4, half: 60 }, H: 300, out: 36, apron: 36, glass: 4,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, onto the pavement and along it round either corner of the lot) */
   street: { to: [0, 150], routes: [[[-820, 150], [-820, 1600]], [[1050, 150], [1050, 1600]]] },
   /* (seen through, W11: the doorway and the two tap-room windows -- the shell's z in the entry's units) */
   openings: [{ lab: [[664.6, -33.4], [784.6, -33.4]], z: [0, 112] }, { lab: [[519.6, -39.6], [649.6, -39.6]], z: [24, 140], glass: true },
-             { lab: [[799.6, -39.6], [929.6, -39.6]], z: [24, 140], glass: true }], });
+             { lab: [[799.6, -39.6], [929.6, -39.6]], z: [24, 140], glass: true },
+             ...[[62, 138], [172, 248], [282, 358], [392, 468]].map(([a0, a1]) => ({ lab: [[a0, -39.6], [a1, -39.6]], z: [40, 140], glass: true }))], });   // (the west wing's four)
 const SALT_BARMAN = { shirt: { c:0xe9e4d6, dk:0xc9c3b2 }, pants: { c:0x2b2d33, dk:0x1e2024 }, shoe: { c:0x2a2018, dk:0x1a140e },
   vest: { c:0x7a4a26, dk:0x5c3719 }, shoeKind: 'dress' };                       // a white shirt, a brown leather apron
 const SALT_BREWER = { shirt: { c:0x3f6272, dk:0x2f4b58 }, pants: { c:0x4a4640, dk:0x37332e }, shoe: { c:0x2f5a3a, dk:0x214228 }, shoeKind: 'boot' };   // a sea-blue work shirt, green rubber boots
-/* its staff: the barman behind the bar (keys), the brewer between the kettles and the tanks; two tasters on the stools (a floor of
-   235,000: staff and two visitors). Heading 0 faces east: each stands west of the work and faces it */
+const SALT_CELLAR = { shirt: { c:0x8a6a44, dk:0x6c5234 }, pants: { c:0x3a3f46, dk:0x2a2e33 }, shoe: { c:0x2f5a3a, dk:0x214228 }, shoeKind: 'boot' };   // a brown work shirt, the brewhouse's green boots
+/* its staff: the barman behind the bar (keys), the brewer at the kettles and the tanks, the cellarman at the kegs by the roller door;
+   four tasters (the whole brewhouse, 880 x 980). Heading 0 faces east, -PI/2 north: each stands at the working side of the work */
 walkinStaff('Saltwater Brewing Interior', [
   { id: 'bar', name: 'Hamish', role: 'barman', seed: 0x5a1701, U: SALT_BARMAN, fixed: true, keys: true,
-    posts: [[40, 355, 0, 7000, true], [40, 320, 0, 3600, true]] },
+    posts: [[388, 700, 0, 7000, true], [388, 640, 0, 3600, true]] },
   { id: 'brewer', name: 'Gunnar', role: 'brewer', seed: 0x5a1702, U: SALT_BREWER,
-    posts: [[50, 40, 0, 6000, true], [50, 140, 0, 5000, true], [294, 132, 0, 4000, true]] },
+    posts: [[66, 90, 0, 6000, true], [190, 160, -Math.PI/2, 5000, true], [460, 250, -Math.PI/2, 4000, true]] },
+  { id: 'cellar', name: 'Ewan', role: 'cellarman', seed: 0x5a1705, U: SALT_CELLAR,
+    posts: [[760, 370, 0, 6000, true], [810, 440, -Math.PI/2, 5000, true]] },
   { id: 'taster-1', role: 'taster', seed: 0x5a1703, look: 'visitor', life: 'browse' },
   { id: 'taster-2', role: 'taster', seed: 0x5a1704, look: 'visitor', life: 'browse' },
+  { id: 'taster-3', role: 'taster', seed: 0x5a1706, look: 'visitor', life: 'browse' },
+  { id: 'taster-4', role: 'taster', seed: 0x5a1707, look: 'visitor', life: 'browse' },
 ]);
-walkinLife('Saltwater Brewing Interior', { keep: [[145, 277, 0, 560]], looks: [
-  { id: 'bar', spots: [[122, 330, Math.PI], [122, 385, Math.PI]] },
-  { id: 'still', spots: [[128, 470, Math.PI]] },
-  { id: 'casks', spots: [[292, 466, 0]] },
+walkinLife('Saltwater Brewing Interior', { keep: [[600, 740, 0, 980]], looks: [
+  { id: 'bar', spots: [[494, 660, Math.PI], [494, 780, Math.PI]] },
+  { id: 'still', spots: [[530, 862, Math.PI/2]] },
+  { id: 'casks', spots: [[106, 420, Math.PI]] },
+  { id: 'tanks', spots: [[380, 250, -Math.PI/2]] },
 ] });
 /* ==================== LAGOON BATHS, WALK-IN (wk3; the room: the LIB entry 'Lagoon Baths Interior') ====================
    The bathhouse's one hall on the street's lines (walkinDefine, an hi landmark: the box 788.8 square, the room the floor of it less the
@@ -80401,29 +80409,31 @@ function houseCanopy(fn){
 },
 {
   /* ==================== INSIDE SALTWATER BREWING (wk2: the walk-in kit, an hi landmark) ====================
-     The brewhouse's ground floor, 420 x 560 (the exterior's island less the walls' 30: lab 513.6..933.6 x -630..-70), its
-     door on the front (south) between the two tap-room windows (a 151..271, the sliding pair 120 across; the windows a 6..136
-     and 286..416). The plan is SALT_IN (a east, b south, world units):
-       b 0..230   the brewhouse: two copper kettles by the west wall (a 78..146) with the brewer to their west, three steel
-                  fermenters (a 310..360) with a hose and a valve, the brand across the back wall over the lane
-       a 28..72   a stack of casks against the west wall, b 215..285
-       a 60..95   the bar, b 300..410: the barman to its west, the back bar's shelves on the west wall, stools on its east
-       a 145..277 the door's lane, door to back wall, 120 clear
-       a 285..360 high tables and stools b 300..400; the cask stack at the east window (b 440..490)
-       a 100      the copper still on show at the west window (b 468), the personnel door in the west wall (b 424..480) */
+     THE WHOLE BREWHOUSE (Sir, 2026-12-12: "lets rebuild the walkin custom to this new exterior shape"): the building grown back into its
+     brew hall and west to the yard wall is one room, 880 x 980 (the exterior's 940 x 1040 less the walls' 30: lab 54..933.6 x
+     -1050..-70). Its door on the front (south) between the two tap-room windows (a 611..731, the sliding pair 120 across; the windows a
+     466..596 and 746..876), the west wing's four windows west of them (a 8..84, 118..194, 228..304, 338..414). The plan is SALT_IN
+     (a east, b south, world units):
+       a 600..740  the door's lane, door to back wall, 140 clear
+       b 0..560    the brewhouse floor, sealed concrete: two copper kettles (a 130, 250) with the brewer west of them and the control
+                   panel between, six steel fermenters in two rows (a 380..540), the cask stack on the west wall (b 320..520), the
+                   brand on the back wall over the lane; east of the lane the keg pallet by the hall's roller door (b 340..400)
+       b 560..980  the tap room, planks: the bar (a 420..455, b 580..860) with the barman west of it and the back bar behind him
+                   (a 340..356), stools on its east; high tables in the west wing (a 110, 250) and east of the lane (a 810); the
+                   copper still on show at the west tap-room window (530, 915) */
   name:'Saltwater Brewing Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
-  ww: 420, dd: 560,
-  head:'Inside Saltwater Brewing: copper kettles and steel tanks at the back, a bar with stools, high tables and a copper still at the window',
-  tags:['interior','pocket','brewery','tap room','copper kettles','fermenters','bar'],
-  desc:'The brewhouse\'s one room: two copper kettles and three steel fermenters at the back, a cask stack on the west wall, a long bar with stools, high tables by the east window and the copper still on show at the west one.',
+  ww: 880, dd: 980,
+  head:'Inside Saltwater Brewing: the whole brewhouse -- copper kettles and six steel tanks at the back, a long bar, high tables across the front and a copper still at the window',
+  tags:['interior','pocket','brewery','tap room','copper kettles','fermenters','bar','cask stack'],
+  desc:'The brewhouse as one room: two copper kettles and six steel fermenters on the concrete at the back, a cask stack on the west wall and kegs by the roller door; across the front a plank-floored tap room with a long bar and its back bar, high tables in the west wing and by the east window, and the copper still on show in the window by the door.',
   draw(p){
     const pl = (typeof SALT_IN !== 'undefined' && SALT_IN) || null;
     if(pl) pl.view();
-    const W = 420, D = 560, H = pl ? pl.H : 300, AP = pl ? pl.apron : 36, LH = 66;
-    const door = (pl && pl.door) || { side: 's', at: 211, half: 60 };
+    const W = 880, D = 980, H = pl ? pl.H : 300, AP = pl ? pl.apron : 36, LH = 66, TB = 560;   // (TB: where the tap room's planks start)
+    const door = (pl && pl.door) || { side: 's', at: 670.6, half: 60 };
     const DA0 = door.at - door.half, DA1 = door.at + door.half;
-    const wall = '#8a9a96', trim = '#e0c88a', copper = '#b87333', copperD = '#98561f', steel = '#c3ccd1', steelD = '#8f9aa1', steelS = '#a4afb6';
-    const plaster = '#a7b3ae', plasterD = '#8fa09a', woodT = '#8a6a46', woodF = '#6f5236', woodS = '#5b432b', darkT = '#3b4248', darkF = '#30363b', darkS = '#2a2f33';
+    const wall = '#8a9a96', trim = '#e0c88a', copper = '#b87333', copperD = '#98561f', steel = '#c3ccd1', steelD = '#8f9aa1';
+    const plaster = '#a7b3ae', woodT = '#8a6a46', woodF = '#6f5236', woodS = '#5b432b', darkT = '#3b4248', darkF = '#30363b', darkS = '#2a2f33';
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
     const runs = (lo, hi, step) => { const n = Math.max(1, Math.ceil((hi - lo)/(step || 40) - 1e-9)), r = []; for(let k = 0; k < n; k++) r.push([lo + (hi - lo)*k/n, lo + (hi - lo)*(k + 1)/n, k === 0, k === n - 1]); return r; };
@@ -80440,15 +80450,15 @@ function houseCanopy(fn){
       for(const hz of [z0 + 10, z0 + 25, z0 + 40]) plateHoop(ca, cb, hz, 17, '#5c4632', 2);
       plateCircle(ca, cb, z0 + 50, 16, '#a06a3e', '#75492a', 1.6);
     };
-    /* a copper kettle: a base ring, the body in hoops, a domed lid, a flue, a thermometer */
+    /* a copper kettle: a base ring, the body in hoops, a domed lid, a flue, a sight glass and a gauge down its lit side */
     const kettle = (ca, cb) => {
       cyl(ca, cb, 0, 10, 34, '#3a2e26');
       cyl(ca, cb, 10, 104, 30, copper);
       for(const hz of [30, 56, 82]) plateHoop(ca, cb, hz, 31, copperD, 2.5);
       ball(ca, cb, 104, 28, '#c9803a', '#d89a52');
       cyl(ca, cb, 126, 150, 8, copper); plateCircle(ca, cb, 150, 8, '#c9803a');
-      tube(ca + 26, cb + 12, 30, ca + 26, cb + 12, 96, 2.6, '#d9d2c2');                  // the sight glass, down the lit side
-      cyl(ca + 22, cb + 20, 60, 63, 6, steelD);                                          // a gauge
+      tube(ca + 26, cb + 12, 30, ca + 26, cb + 12, 96, 2.6, '#d9d2c2');
+      cyl(ca + 22, cb + 20, 60, 63, 6, steelD);
     };
     /* a fermenter: a steel tank on legs, a hooped body, a dome, a vent, a hose to a valve */
     const tank = (ca, cb) => {
@@ -80457,114 +80467,107 @@ function houseCanopy(fn){
       for(const hz of [70, 120, 170]) plateHoop(ca, cb, hz, 26, steelD, 2);
       ball(ca, cb, 196, 24, '#d3dade', '#eef2f4');
       tube(ca, cb, 218, ca, cb, 238, 2.4, steelD); cyl(ca, cb, 238, 242, 6, steelD);
-      tube(ca + 22, cb + 10, 38, ca + 36, cb + 18, 18, 2.2, '#2b2f33');                  // the hose
-      cyl(ca + 24, cb + 10, 34, 46, 3.4, '#a8672c');                                      // the valve
+      tube(ca + 22, cb + 10, 38, ca + 36, cb + 18, 18, 2.2, '#2b2f33');
+      cyl(ca + 24, cb + 10, 34, 46, 3.4, '#a8672c');
+    };
+    /* a high table on its post, a candle on it; a stool */
+    const stool = (sa, sb) => items.push({ a: sa, b: sb, z: 0, solids: [{ name: 'stool', c: [sa, sb], r: 10, h: 48 }], draw: () => {
+      cyl(sa, sb, 0, 42, 2.4, darkF); cyl(sa, sb, 42, 48, 9.5, '#7a4a26'); plateCircle(sa, sb, 48, 9.5, '#8f5a30', '#5c3719', 1.2); }});
+    const highTable = (ta, tb) => {
+      for(const sb of [tb - 38, tb + 38]) stool(ta, sb);
+      items.push({ a: ta, b: tb, z: 0, solids: [{ name: 'table', c: [ta, tb], r: 26, h: 72 }], draw: () => {
+        cyl(ta, tb, 0, 3, 14, darkT); cyl(ta, tb, 3, 66, 3, darkF); cyl(ta, tb, 66, 72, 26, '#8a6f4e'); plateCircle(ta, tb, 72, 26, '#9a7f5a', '#6f5636', 1.6);
+        cyl(ta, tb + 4, 72, 80, 3.4, '#e8d9a8');
+      }});
     };
 
-    /* ---- THE FLOOR: sealed concrete in 60 slabs, the tap room's plank floor from b 300, a drain, the door's lane
-       marked, the vestibule out to the frontage with a mat, thresholds at the wall and the pair (W13) ---- */
+    /* ---- THE FLOOR: sealed concrete in 60 slabs over the brewhouse, the tap room's planks from TB, a drain by the kettles, the
+       vestibule out to the frontage with a mat, thresholds at the wall and the pair (W13) ---- */
     T(0, W, 0, D, 0, '#c4bfb2');
-    for(let a = 0; a < W; a += 60) for(let b = 0; b < 300; b += 60) if(((a + b)/60) % 2) T(a, Math.min(W, a + 60), b, Math.min(300, b + 60), 0.2, '#bcb7aa');
-    T(0, W, 300, D, 0.2, '#9a7a52');
-    for(let b = 300; b < D; b += 28) T(0, W, b, b + 1.4, 0.3, '#7d6141');
-    T(0, W, 298, 304, 0.4, '#b8a37a');                                                     // the threshold between the hall and the tap room
-    T(200, 220, 14, 26, 0.5, '#4a4f54'); for(let k = 0; k < 4; k++) T(202 + k*5, 204 + k*5, 14, 26, 0.6, '#2a2d30');   // the drain
+    for(let a = 0; a < W; a += 60) for(let b = 0; b < TB; b += 60) if(((a + b)/60) % 2) T(a, Math.min(W, a + 60), b, Math.min(TB, b + 60), 0.2, '#bcb7aa');
+    T(0, W, TB, D, 0.2, '#9a7a52');
+    for(let b = TB; b < D; b += 28) T(0, W, b, b + 1.4, 0.3, '#7d6141');
+    T(0, W, TB - 2, TB + 4, 0.4, '#b8a37a');                                               // the threshold between the brewhouse and the tap room
+    T(180, 200, 190, 202, 0.5, '#4a4f54'); for(let k = 0; k < 4; k++) T(182 + k*5, 184 + k*5, 190, 202, 0.6, '#2a2d30');   // the drain
     T(DA0, DA1, D, D + AP, 0.3, '#8a7a5e');
     T(DA0 + 10, DA1 - 10, D + 6, D + AP - 8, 0.5, '#3d3a34'); T(DA0 + 15, DA1 - 15, D + 10, D + AP - 12, 0.6, '#4a463e');
     T(DA0, DA1, D - 3, D + 3, 0.7, '#a9aeb2'); T(DA0, DA1, D + AP - 4, D + AP, 0.7, '#a9aeb2');
 
-    /* ---- THE WALLS (the kit's): north and west full height in the exterior's sea grey (plaster, a dark skirting, the
-       flank's piers, the personnel door), the south and east cut low, the two tap-room windows in the south one ---- */
-    walkinRoom(items, { W, D, H, LH, door, winS: [[6, 136, 24], [286, 416, 24]],
+    /* ---- THE WALLS (the kit's): north and west full height in the exterior's sea grey (plaster, a dark skirting, the flank's
+       piers), the south and east cut low, the wing's four windows and the tap room's two in the south one (at their real sills) ---- */
+    walkinRoom(items, { W, D, H, LH, door, winS: [[8, 84, 40], [118, 194, 40], [228, 304, 40], [338, 414, 40], [465.6, 595.6, 24], [745.6, 875.6, 24]],
       paintN: () => {
         F(-30, W + 30, 0, H, plaster, null, 0, 0);
-        F(-30, W + 30, 0, 45, shade(wall, 0.66), null, 0, 0.3);                              // the skirting (the exterior's plinth, 30 x 1.5)
-        blockWordIn('SALTWATER BREWING', 80, 340, 190, 232, 0.6, '#f3e6bd', null, 13);
-        F(-30, W + 30, 238, 246, shade(trim, 0.86), null, 0, 0.5);                           // a brass rule above it
+        F(-30, W + 30, 0, 45, shade(wall, 0.66), null, 0, 0.3);
+        blockWordIn('SALTWATER BREWING', 590, 860, 190, 232, 0.6, '#f3e6bd', null, 13);    // (over the lane and the east strip: nothing tall in front of it)
+        F(560, W + 30, 238, 246, shade(trim, 0.86), null, 0, 0.5);
       },
       paintW: () => {
         S(0, -30, D + 30, 0, H, shade(plaster, 0.93));
         S(0.2, -30, D + 30, 0, 45, shade(wall, 0.6));
-        for(const [b0, b1] of [[512, 540], [382, 410], [252, 280], [122, 150], [-32, -4]]) S(0.4, b0, b1, 45, H, shade(plaster, 1.08));   // the flank's piers
-        S(0.6, 424, 480, 0, 174, '#2b2119'); S(0.9, 428, 476, 0, 165, shade(trim, 0.55)); S(1.0, 430, 474, 180, 192, trim);   // the personnel door
-        S(1.0, 436, 448, 76, 100, shade(trim, 0.8));
+        for(let k = 0; k < 7; k++){ const b0 = 60 + k*140; S(0.4, b0, b0 + 28, 45, H, shade(plaster, 1.08)); }   // the flank's piers
       },
       low: ['#b8c2be', '#a3afab', '#8e9a96'], cap: ['#e0c88a', '#c4ad72', '#a6925e'], ftop: '#cdbf98', frame: '#c4ad72' });
 
-    /* ---- THE BREWHOUSE: two copper kettles (a 95..155) with the brewer to their west ---- */
-    for(const kb of [40, 140]) items.push({ a: 112, b: kb, z: 0, solids: [{ name: 'kettle', c: [112, kb], r: 34, h: 150 }], draw: () => kettle(112, kb) });
-    /* a low control rail between the kettles, its panel facing the brewer (west) */
-    items.push({ a: 88, b: 90, z: 0, solids: [solid(80, 98, 79, 101, 60, 'control')], draw: () => {
-      box(80, 98, 79, 101, 0, 52, darkT, darkF, darkS); box(80, 88, 79, 101, 52, 60, '#d9d2c2', '#bfb8a6', '#a8a08e');
+    /* ---- THE BREWHOUSE: two copper kettles (a 130, 250) on the north wall, the brewer west of them, the control panel between ---- */
+    for(const ka of [130, 250]) items.push({ a: ka, b: 80, z: 0, solids: [{ name: 'kettle', c: [ka, 80], r: 34, h: 150 }], draw: () => kettle(ka, 80) });
+    items.push({ a: 190, b: 100, z: 0, solids: [solid(180, 200, 90, 112, 60, 'control')], draw: () => {
+      box(180, 200, 90, 112, 0, 52, darkT, darkF, darkS); box(180, 200, 90, 100, 52, 60, '#d9d2c2', '#bfb8a6', '#a8a08e');
     }});
-    /* ---- THREE FERMENTERS, east of the lane (a 310..360) ---- */
-    for(const tb of [60, 132, 204]) items.push({ a: 335, b: tb, z: 0, solids: [{ name: 'fermenter', c: [335, tb], r: 27, h: 240 }], draw: () => tank(335, tb) });
+    /* grain sacks on a pallet by the kettles (a 40..100, b 170..220) */
+    items.push({ a: 70, b: 195, z: 0, solids: [solid(40, 100, 170, 220, 60, 'sacks')], draw: () => {
+      box(40, 100, 170, 220, 0, 8, '#a5834f', '#8a6a3c', '#725630');
+      for(let r = 0; r < 3; r++) box(44 + (r % 2)*3, 96 - (r % 2)*3, 174, 216, 8 + r*17, 24 + r*17, '#d8c69a', '#c4b184', '#ad9a70');
+    }});
+    /* ---- SIX FERMENTERS, two rows west of the lane (a 380..540, b 70 and 170) ---- */
+    for(const tb of [70, 170]) for(const ta of [380, 460, 540]) items.push({ a: ta, b: tb, z: 0, solids: [{ name: 'fermenter', c: [ta, tb], r: 27, h: 240 }], draw: () => tank(ta, tb) });
+    /* ---- THE CASK STACK on the west wall (a 20..70, b 314..526): seven along, five on top ---- */
+    for(const [s0, s1] of [[314, 420], [420, 526]]) items.push({ a: 45, b: (s0 + s1)/2, z: 0, solids: [solid(20, 70, s0, s1, 100, 'casks')], draw: () => {
+      const row = []; for(let cb = 330; cb < 526; cb += 32) if(cb >= s0 && cb < s1) row.push(cb);
+      for(const cb of row) cask(44, cb, 0);
+      for(const cb of row) if(cb + 32 <= s1) cask(44, cb + 16, 50);   // (each top cask over two of its own piece's: none over the next piece)
+    }});
+    /* ---- KEGS on a pallet by the roller door, east of the lane (a 780..840, b 340..400): six steel kegs ---- */
+    items.push({ a: 810, b: 370, z: 0, solids: [solid(780, 840, 340, 400, 56, 'kegs')], draw: () => {
+      box(780, 840, 340, 400, 0, 8, '#a5834f', '#8a6a3c', '#725630');
+      for(let r = 0; r < 3; r++) for(let c = 0; c < 2; c++){ const ka = 796 + c*28, kb = 354 + r*20; cyl(ka, kb, 8, 52, 9, steel); plateHoop(ka, kb, 18, 9.6, steelD, 1.6); plateHoop(ka, kb, 40, 9.6, steelD, 1.6); plateCircle(ka, kb, 52, 9, '#d3dade', steelD, 1.2); }
+    }});
 
-    /* ---- A STACK OF CASKS against the west wall (a 28..72, b 215..285): two high, three along ---- */
-    items.push({ a: 50, b: 250, z: 0, solids: [solid(28, 72, 215, 285, 100, 'casks')], draw: () => {
-      const row = [[44, 228], [44, 250], [44, 272]];
-      for(const [ca, cb] of row) cask(ca, cb, 0);
-      for(const [ca, cb] of row.slice(0, 2)) cask(ca, cb + 11, 50);
-    }});
-    /* ---- KEGS on a pallet before the lane's east edge (a 292..352, b 262..300): six steel kegs ---- */
-    items.push({ a: 322, b: 281, z: 0, solids: [solid(292, 352, 262, 300, 56, 'kegs')], draw: () => {
-      box(292, 352, 262, 300, 0, 8, '#a5834f', '#8a6a3c', '#725630');
-      for(let r = 0; r < 2; r++) for(let c = 0; c < 3; c++){ const ka = 306 + c*22, kb = 272 + r*20; cyl(ka, kb, 8, 52, 9, steel); plateHoop(ka, kb, 18, 9.6, steelD, 1.6); plateHoop(ka, kb, 40, 9.6, steelD, 1.6); plateCircle(ka, kb, 52, 9, '#d3dade', steelD, 1.2); }
-    }});
-
-    /* ---- THE BAR (a 60..95, b 300..410, in runs): its front to the stools (east), taps on a rail, the barman west of it ---- */
-    for(const [s0, s1, first, last] of runs(300, 410)){
-      items.push({ a: 78, b: (s0 + s1)/2, z: 0, solids: [solid(60, 95, s0, s1, 70, 'bar')], draw: () => {
-        runBox(60, 95, s0, s1, 0, 64, woodT, woodF, woodS, false, first, last);
-        runBox(56, 99, s0 - (first ? 2 : 0), s1 + (last ? 2 : 0), 64, 70, '#d9d2c2', '#bfb8a6', '#a8a08e', false, first, last);   // the bar top
-        if(s0 <= 330 && s1 > 330){ box(66, 78, 326, 334, 70, 90, '#b8bec3', '#8d949a', '#6d747c'); }
-        if(s0 <= 360 && s1 > 360){ for(const tb of [348, 360, 372]){ cyl(70, tb, 70, 96, 3, '#b8bec3'); cyl(70, tb, 96, 104, 3.6, tb === 360 ? copper : '#d9d2c2'); } box(66, 74, 342, 378, 84, 90, '#b8bec3', '#8d949a', '#6d747c'); }   // the tap tower
-        if(s0 <= 395 && s1 > 395) box(64, 80, 388, 402, 70, 82, darkT, darkF, darkS);              // the till
+    /* ---- THE TAP ROOM. THE BAR (a 420..455, b 580..860, in runs): its front to the stools (east), the tap tower, the till at its
+       south end, the barman west of it ---- */
+    for(const [s0, s1, first, last] of runs(580, 860)){
+      items.push({ a: 438, b: (s0 + s1)/2, z: 0, solids: [solid(420, 455, s0, s1, 70, 'bar')], draw: () => {
+        runBox(420, 455, s0, s1, 0, 64, woodT, woodF, woodS, false, first, last);
+        runBox(416, 459, s0 - (first ? 2 : 0), s1 + (last ? 2 : 0), 64, 70, '#d9d2c2', '#bfb8a6', '#a8a08e', false, first, last);
+        if(s0 <= 650 && s1 > 650){ for(const tb of [638, 650, 662]){ cyl(430, tb, 70, 96, 3, '#b8bec3'); cyl(430, tb, 96, 104, 3.6, tb === 650 ? copper : '#d9d2c2'); } box(426, 434, 632, 668, 84, 90, '#b8bec3', '#8d949a', '#6d747c'); }   // the tap tower
+        if(s0 <= 740 && s1 > 740) box(426, 438, 736, 744, 70, 90, '#b8bec3', '#8d949a', '#6d747c');   // the glass rinser
+        if(s0 <= 845 && s1 > 845) box(424, 440, 838, 852, 70, 82, darkT, darkF, darkS);              // the till
       }});
     }
-    /* the back bar on the west wall (a 0..16, b 292..412): two shelves of bottles over a low cabinet */
-    for(const [s0, s1, first, last] of runs(292, 412)){
-      items.push({ a: 8, b: (s0 + s1)/2, z: 0, solids: [solid(0, 16, s0, s1, 150, 'back bar')], draw: () => {
-        runBox(0, 16, s0, s1, 0, 56, woodT, woodF, woodS, false, first, last);
-        for(const z of [92, 128]){ S(16.2, s0, s1, z - 3, z, woodS);
-          for(let b = s0 + 5, k = 0; b < s1 - 3; b += 9, k++){ cyl(8, b, z, z + 20 + (k % 3)*4, 3, ['#5a7a3a', '#8a5a2a', '#c9a14a', '#3f5f7a'][(k + z) % 4]); } }
+    /* the back bar behind the barman (a 340..356, b 600..840), standing free: a cabinet and two shelves of bottles on its east face */
+    for(const [s0, s1, first, last] of runs(600, 840)){
+      items.push({ a: 348, b: (s0 + s1)/2, z: 0, solids: [solid(340, 356, s0, s1, 136, 'back bar')], draw: () => {
+        runBox(340, 356, s0, s1, 0, 56, woodT, woodF, woodS, false, first, last);
+        for(const z of [84, 112]){ S(356.2, s0, s1, z - 3, z, woodS);
+          for(let b = s0 + 5, k = 0; b < s1 - 3; b += 9, k++) cyl(348, b, z, z + 18 + (k % 3)*3, 3, ['#5a7a3a', '#8a5a2a', '#c9a14a', '#3f5f7a'][(k + z) % 4]); }
       }});
     }
-    /* ---- STOOLS along the bar's east face (a 112, b 322..388) ---- */
-    for(const sb of [322, 344, 366, 388]) items.push({ a: 112, b: sb, z: 0, solids: [{ name: 'stool', c: [112, sb], r: 10, h: 48 }], draw: () => {
-      cyl(112, sb, 0, 42, 2.4, darkF); cyl(112, sb, 42, 48, 9.5, '#7a4a26'); plateCircle(112, sb, 48, 9.5, '#8f5a30', '#5c3719', 1.2);   // (a bar stool: 48)
+    /* stools along the bar's east face (a 472) */
+    for(let sb = 600; sb <= 840; sb += 40) stool(472, sb);
+    /* high tables in the west wing, and by the east window */
+    for(const [ta, tb] of [[110, 690], [250, 690], [110, 850], [250, 850], [810, 620], [810, 780], [810, 900]]) highTable(ta, tb);
+    /* a chalkboard of the day's pours, at the bar's south end */
+    items.push({ a: 440, b: 905, z: 0, solids: [solid(430, 450, 900, 910, 60, 'board')], draw: () => {
+      box(430, 450, 900, 910, 0, 60, '#2e3a36', '#26302d', '#1e2724');
+      F(433, 447, 30, 56, '#33423d', null, 0, 910.2);
+      for(let k = 0; k < 4; k++) F(436, 436 + 8 + (k % 3)*3, 34 + k*5, 36 + k*5, '#eef2f4', null, 0, 910.5);
     }});
-    /* ---- HIGH TABLES by the east window (a 322, b 330 and 405): a round top on a post, a stool north and south of each ---- */
-    const stoolAt = [];
-    for(const tb of [330, 405]){
-      /* (each stool its own piece, keyed where it stands: in the table's piece, the first table's south stool was painted over by the
-         second table's north one, drawn with its table after it -- w37 sort. The two stood a unit apart, one stool drawn over the other:
-         the second table's north one is the first's south one, laid once) */
-      for(const sb of [tb - 38, tb + 38]) if(!stoolAt.some(o => Math.abs(o - sb) < 4) && stoolAt.push(sb)) items.push({ a: 322, b: sb, z: 0, solids: [{ name: 'stool', c: [322, sb], r: 10, h: 48 }], draw: () => {
-        cyl(322, sb, 0, 42, 2.4, darkF); cyl(322, sb, 42, 48, 9.5, '#7a4a26'); plateCircle(322, sb, 48, 9.5, '#8f5a30', '#5c3719', 1.2); }});
-      items.push({ a: 322, b: tb, z: 0, solids: [{ name: 'table', c: [322, tb], r: 26, h: 72 }], draw: () => {
-        cyl(322, tb, 0, 3, 14, darkT); cyl(322, tb, 3, 66, 3, darkF); cyl(322, tb, 66, 72, 26, '#8a6f4e'); plateCircle(322, tb, 72, 26, '#9a7f5a', '#6f5636', 1.6);
-        cyl(322, tb + 4, 72, 80, 3.4, '#e8d9a8');                                         // a candle
-      }});
-    }
-    /* ---- THE COPPER STILL on show at the west window (a 78, b 470), the exterior's own, with a plaque stand ---- */
-    items.push({ a: 78, b: 470, z: 0, solids: [{ name: 'still', c: [78, 470], r: 34, h: 160 }], draw: () => {
-      cyl(78, 470, 0, 10, 34, '#3a2e26'); cyl(78, 470, 10, 100, 30, copper);
-      for(const hz of [36, 62, 88]) plateHoop(78, 470, hz, 31, copperD, 2.5);
-      ball(78, 470, 100, 28, '#c9803a', '#d89a52');
-      cyl(78, 470, 126, 136, 8, copper); tube(78, 470, 130, 120, 470, 118, 5, copper); cyl(126, 470, 70, 120, 9, '#a8672c'); plateCircle(126, 470, 120, 9, '#c9803a');
-    }});
-    /* ---- THE CASK STACK at the east window (a 330, b 462): two rows of upright casks, one on top ---- */
-    items.push({ a: 330, b: 466, z: 0, solids: [solid(306, 354, 446, 490, 100, 'casks')], draw: () => {
-      const rows = []; for(let r = 0; r < 2; r++) for(let c = 0; c < 2; c++) rows.push([318 + c*28, 456 + r*28]);
-      for(const [ca, cb] of rows.sort((u, v) => (u[0] + u[1]) - (v[0] + v[1]))) cask(ca, cb, 0);
-      cask(332, 470, 50);
-    }});
-    /* a chalkboard of the day's pours, stood by the front wall east of the lane */
-    items.push({ a: 292, b: 493, z: 0, solids: [solid(282, 302, 488, 498, 60, 'board')], draw: () => {
-      box(282, 302, 488, 498, 0, 60, '#2e3a36', '#26302d', '#1e2724');
-      F(285, 299, 30, 56, '#33423d', null, 0, 498.2);
-      for(let k = 0; k < 4; k++) F(288, 288 + 8 + (k % 3)*3, 34 + k*5, 36 + k*5, '#eef2f4', null, 0, 498.5);
+    /* ---- THE COPPER STILL on show at the west tap-room window (530, 915), the exterior's own ---- */
+    items.push({ a: 530, b: 915, z: 0, solids: [{ name: 'still', c: [530, 915], r: 34, h: 160 }], draw: () => {
+      cyl(530, 915, 0, 10, 34, '#3a2e26'); cyl(530, 915, 10, 100, 30, copper);
+      for(const hz of [36, 62, 88]) plateHoop(530, 915, hz, 31, copperD, 2.5);
+      ball(530, 915, 100, 28, '#c9803a', '#d89a52');
+      cyl(530, 915, 126, 136, 8, copper); tube(530, 915, 130, 572, 915, 118, 5, copper); cyl(578, 915, 70, 120, 9, '#a8672c'); plateCircle(578, 915, 120, 9, '#c9803a');
     }});
 
     walkinStaffSolids(items, 'Saltwater Brewing Interior');
@@ -168185,7 +168188,7 @@ function houseCanopy(fn){
        buiding"): the brewhouse runs on back to BB, the same walls, cornice and roof, a big roller door onto the forklift's lane.
        Its own piece, not the tap room's shell: the walk-in (SALT_IN) is the tap room, and while he is in it the hall stands on
        behind the room as the rest of the world does ---- */
-    items.push({ a: (WA+BA1)/2, b: (BS+BB)/2, draw: () => {
+    items.push({ a: (WA+BA1)/2, b: (BS+BB)/2, shell: true, draw: () => {   // (shell: the room inside is the whole brewhouse, SALT_IN)
     /* ---- the back wall of the brewhouse ---- */
     F(WA, BA1, 0, H, shade(wall,.86), null, 0, BB);
     F(WA, BA1, 0, 24, shade(wall,.66), null, 0, BB-0.4);
@@ -168196,7 +168199,6 @@ function houseCanopy(fn){
     }
 
     flank(WA - 0.5, -1, BS, BB, false);
-    F(BA0, BA1, 0, H, wall, null, 0, BS);                              // (its face onto the tap room's back: seen over the room from inside)
     T(WA, BA1, BB, BS, H+0.4, '#3d2a1a');
     slab(WA-6, BA1+6, H, H+16, BS, BB-6, shade(wall,.7));             // cornice (its front end under the tap room's and the wing's)
     roofDeck(WA, BA1, BB, BS, H+16, null, null, shade(wall,.7), {});
@@ -168206,7 +168208,7 @@ function houseCanopy(fn){
       poly([P(RA+0.6,d0,0),P(RA+0.6,d1,0),P(RA+0.6,d1,236),P(RA+0.6,d0,236)], '#2b2119');
       for(let k=0;k<13;k++) poly([P(RA+1,d0-3,8+k*17),P(RA+1,d1+3,8+k*17),P(RA+1,d1+3,18+k*17),P(RA+1,d0-3,18+k*17)], shade('#4a3a2a',1.1)); }
     } });
-    if(state.roof) items.push({ a: (WA+BA1)/2, b: (BS+BB)/2, z: H, draw: () => { for(const [aa,bb] of [[300+OA,-780],[520+OA,-860],[380+OA,-980],[140,-800],[300,-960]]){
+    if(state.roof) items.push({ a: (WA+BA1)/2, b: (BS+BB)/2, z: H, shell: true, draw: () => { for(const [aa,bb] of [[300+OA,-780],[520+OA,-860],[380+OA,-980],[140,-800],[300,-960]]){
       cyl(aa, bb, H, H+56, 13, '#8a8272');
       cyl(aa, bb, H+56, H+66, 18, '#9a9282');
       plateCircle(aa, bb, H+66, 18, '#a8a08e', '#7d7566', 2);
@@ -168215,31 +168217,30 @@ function houseCanopy(fn){
     /* ---- THE WEST WING, beside the tap room out to the yard's west wall (Sir, 2026-12-11: "lets make it wider too all the way
        to the left side wall"): the brewhouse's front carried on, its fascia band, a row of ground windows under it and the upper
        floor's over it, between piers. Its own piece, as the hall is: it stands on while he is in the tap room ---- */
-    items.push({ a: (WA+BA0)/2, b: (FB+BS)/2, draw: () => {
+    items.push({ a: (WA+BA0)/2, b: (FB+BS)/2, shell: true, draw: () => {
       flank(WA - 0.5, -1, FB, BS, false);
       F(WA, BA0, 0, H, wall, null, 0, FB);
       F(WA, BA0, 0, 24, shade(wall,.78), null, 0, FB+0.4);
-      poly([P(BA0,FB,0),P(BA0,BS,0),P(BA0,BS,H),P(BA0,FB,H)], shade(wall,.78));   // (its face onto the tap room's west: seen from inside)
       T(WA, BA0, BS, FB, H+0.4, '#3d2a1a');
       slab(WA-6, BA0, H, H+16, FB+6, BS, shade(wall,.7));             // cornice (on into the tap room's)
       roofDeck(WA, BA0, BS, FB, H+16, null, null, shade(wall,.7), {});
-      const NW = 4, wc = k => WA + (BA0 - WA)*(k + 0.5)/NW, pw = (BA0 - WA)/NW;
-      for(let k = 0; k < NW; k++){ const c = wc(k), h = pw/2 - 22;
-        F(c-h, c+h, 40, 140, '#3f5a68', null, 0, FB+0.4);               // ground windows
-        F(c-h, c+h, 40, 46, shade(trim,.7), null, 0, FB+0.8);
+      /* its ground windows (SALT_IN's openings: the room behind the glass -- glass is see-through, D17) and its upper ones */
+      const WW = [[62, 138], [172, 248], [282, 358], [392, 468]];
+      for(const [x0, x1] of WW){ const c = (x0 + x1)/2, h = (x1 - x0)/2;
+        if(SEE) HOLE([P(x0,FB+0.4,140),P(x1,FB+0.4,140),P(x1,FB+0.4,40),P(x0,FB+0.4,40)]);
+        F(x0, x1, 40, 140, SEE ? 'rgba(150,170,172,.34)' : '#3f5a68', null, 0, FB+0.4);
+        F(x0, x1, 40, 46, shade(trim,.7), null, 0, FB+0.8);
         F(c-1.5, c+1.5, 40, 140, shade(wall,1.1), null, 0, FB+1.0);
         slab(c-h-6, c+h+6, 222, 360, FB+3, FB-13, shade(wall,1.1), null, trim);   // upper windows
         F(c-h, c+h, 230, 352, '#3f5a68', null, 0, FB+3.4);
         F(c-1.5, c+1.5, 230, 352, shade(wall,1.1), null, 0, FB+3.8);
         F(c-h, c+h, 286, 292, shade(wall,1.1), null, 0, FB+3.8);
       }
-      for(let k = 0; k <= NW; k++){ const a = WA + pw*k;                 // piers
-        if(k === NW) continue;                                          // (the last one is the tap room's corner)
-        F(Math.max(WA, a-10), a+10, 24, 396, shade(wall,1.08), null, 0, FB+1.2); }
+      for(const a of [WA + 10, 155, 265, 375]) F(a-10, a+10, 24, 396, shade(wall,1.08), null, 0, FB+1.2);   // piers, between the windows
       slab(WA, BA0, 156, 200, FB+6, FB, shade(wall,1.25), null, trim);    // fascia, on into the tap room's
       F(WA+24, BA0, 166, 190, trim, null, 0, FB+6.6);
     } });
-    if(state.roof) items.push({ a: (WA+BA0)/2, b: (FB+BS)/2, z: H, draw: () => { for(const [aa,bb] of [[140,-220],[330,-460]]){
+    if(state.roof) items.push({ a: (WA+BA0)/2, b: (FB+BS)/2, z: H, shell: true, draw: () => { for(const [aa,bb] of [[140,-220],[330,-460]]){
       cyl(aa, bb, H, H+56, 13, '#8a8272');
       cyl(aa, bb, H+56, H+66, 18, '#9a9282');
       plateCircle(aa, bb, H+66, 18, '#a8a08e', '#7d7566', 2);
