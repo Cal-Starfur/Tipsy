@@ -235289,8 +235289,11 @@ class WorldScene extends Phaser.Scene {
     S.speed = o.moving ? 0.1 : 0; S.wheelPhase = o.wheelPhase; S.flagLean = o.moving ? -0.2 : 0;
     S.tilt = 0; S.stuckAmt = 0; S.slide = false; S.hjFace = false; S.rightT = 0; S._landMs = 1e9; S._land = null; S._xraySkip = true;
     S._gearWP = undefined; S._flagWind = o.moving ? 1 : 0; S._flagT = t; S._lidClacked = true;
+    const lidKeep = o.lidHelmet ? { ...LID } : null;   // (THE CHIEF'S FIRE HELMET: HJ_HELMET's lid for his draw, put back after)
+    if(lidKeep){ Object.assign(LID, HJ_HELMET.LID); BODY._helmet = true; }
     try { S.drawBotBody(t, 16, true); }
-    finally { for(const k of Object.keys(keep)) S[k] = keep[k]; for(const k of Object.keys(SKIN)) delete SKIN[k]; Object.assign(SKIN, skin); }
+    finally { if(lidKeep){ for(const k of Object.keys(LID)) if(!(k in lidKeep)) delete LID[k]; Object.assign(LID, lidKeep); delete BODY._helmet; }
+      for(const k of Object.keys(keep)) S[k] = keep[k]; for(const k of Object.keys(SKIN)) delete SKIN[k]; Object.assign(SKIN, skin); }
   }
   drawRobot(t, dt){
     /* DRAWS INTO THE WORLD LAYER, FROM INSIDE THE WORLD'S OWN DEPTH SORT
@@ -238890,6 +238893,18 @@ class WorldScene extends Phaser.Scene {
       if(bev > 0){ const q = [R1[i], R1[k], R2[k], R2[i]], n = nOf(q), w = HN(...n); if(w.x + w.y + w.z > 0) this.quadOn(g, q.map(p => H(...p)), _pmix(BP.top, steps[Math.round(litOf(w)*8)], 0.5)); } }   // (the bevel)
     { const w = HN(0, 0, 1); if(w.x + w.y + w.z > 0){ const Q = R2.map(p => H(...p)); this.quadOn(g, Q, BP.top); edge(Q); if(MUD) mud([R2[6], R2[7], R2[2], R2[3]], 9, 20); } }   // (the roof, its mud)
   }
+  /* THE FIRE HELMET'S SHIELD (HJ_HELMET; the Fire Rescue truck's, drawMonster 'ladder'): black leather standing up off the crown's brow, a gold
+     rim, LPFD in gold -- its face when his front is to the eye, else only its dark back (drawn before the crown) */
+  helmetShield(hx, zt, H, face){
+    const g = this.g, K = this.kScale(), xs = hx + 0.6, zb = zt - 6.5, S = [];
+    for(let i = 0; i <= 10; i++){ const t = i/10*Math.PI; S.push([Math.cos(t)*4.6, zb + 6 + Math.sin(t)*4]); } S.push([-4.6, zb], [-2.2, zb - 1.4], [2.2, zb - 1.4], [4.6, zb]);
+    const pts = S.map(([y, z]) => H(xs, y, z)); this.quadOn(g, pts, face ? 0x16171b : 0x0e0f12);
+    g.lineStyle(Math.max(1, 1.1*K), face ? 0xd8a41a : 0x8a6a14, 1); g.strokePoints(pts.map(q => new Phaser.Geom.Point(q.x, q.y)), true);
+    if(!face) return;
+    const FONT = { L: [[0, 0, 1, 5], [0, 0, 3, 1]], P: [[0, 0, 1, 5], [0, 4, 2.2, 5], [0, 2, 2.2, 3], [2, 2.6, 3, 4.4]], F: [[0, 0, 1, 5], [0, 4, 3, 5], [0, 2, 2.4, 3]], D: [[0, 0, 1, 5], [0, 4, 2.2, 5], [0, 0, 2.2, 1], [2, 0.8, 3, 4.2]] }, cu = 0.47, gw = 3*cu, gap = cu*0.9, tot = 4*gw + 3*gap, h0 = zb + 3;
+    [...'LPFD'].forEach((ch, i) => { const g0 = -tot/2 + i*(gw + gap); for(const [x0, y0, x1, y1] of FONT[ch]){ const Y = q => -(g0 + q*cu);
+      this.quadOn(g, [H(xs + 0.05, Y(x0), h0 + y0*cu), H(xs + 0.05, Y(x1), h0 + y0*cu), H(xs + 0.05, Y(x1), h0 + y1*cu), H(xs + 0.05, Y(x0), h0 + y1*cu)], 0xffd34a); } });
+  }
   drawLid(b){
     const {hx, hy, z0, z1} = b;
     /* A SLIDING CANOPY (Sir, 2026-11-16: the Night Cruiser's): it doesn't swing on its hinge -- it slides straight back along his top, lifted
@@ -238921,10 +238936,25 @@ class WorldScene extends Phaser.Scene {
     /* THE POLISHED HULL: the lid is the same chamfered, bevelled, ramp-shaded prism as the body, through its hinge */
     const BP = this.bodyPaint();
     const SL = BODY._solarLid ? [0x23458a, 0x2b51a0, 0x172f60] : BODY._lidCol;   // (the Moon Rover's: the whole lid the solar panel's blues; the UFO's glass dome)
+    const HM = BODY._helmet && !BODY._cab && !BODY._windshield ? HJ_HELMET : null, seen = (x, y, z) => { const n = HN(x, y, z); return n.x + n.y + n.z > 0; };
+    if(HM){ const Bm = HM.brim;   // (THE CHIEF'S FIRE HELMET: its brim first, the crown stands on it)
+      this.drawHullPrism({ hx: hx + Bm.dx, hy: hy + Bm.dy, ox: Bm.ox - (LID.ox || 0), z0, z1: z0 + Bm.h, ch: Bm.ch, pt: H, nrm: HN, outline: true, topEdge: false,
+                           cTop: _pdk(BP.top, 0.86), cLt: _pdk(BP.lt, 0.84), cDk: _pdk(BP.dk, 0.8), cBottom: _pdk(BP.dk, 0.7) });
+      if(!seen(1, 0, 0)) this.helmetShield(hx, z1, H, false); }   // (its shield's back, before the crown, when his back is to the eye)
     if(BODY._cab) this.drawTruckCab(hx, hy, z0, z1, H, HN, BP);
     else if(BODY._windshield) this.drawSplitCanopy(hx, hy, z0, z1, H, HN, BP);
-    else this.drawHullPrism({hx, hy, z0, z1, ch:LID.ch, bev:LID.bev, bevIn:LID.bevIn, pt:H, nrm:HN,
-                        cTop: SL ? SL[0] : BP.top, cLt: SL ? SL[1] : BP.lt, cDk: SL ? SL[2] : BP.dk, cBottom:SKIN.lidInner, fin: SL ? null : BP.fin, print: SL ? null : BP.print, printPart: 'lid'});
+    else this.drawHullPrism({hx, hy, z0: HM ? z0 + HM.brim.h - 0.2 : z0, z1, ch:LID.ch, bev:LID.bev, bevIn:LID.bevIn, pt:H, nrm:HN,
+                        cTop: SL ? SL[0] : BP.top, cLt: SL ? SL[1] : BP.lt, cDk: SL ? SL[2] : BP.dk, cBottom:SKIN.lidInner, fin: SL ? null : BP.fin, print: SL || HM ? null : BP.print, printPart: 'lid'});   // (no print on the helmet's crown: its own comb and shield)
+    if(HM){ /* the comb: a low ridge in the helmet's own paint over the crown, its far side, its top, its ends the eye sees, its near side */
+      const { h, w } = HM.comb, fl = hx - (LID.bevIn || 0), bv = LID.bev || 0;
+      const prof = [[-hx + 1.2, z1 - bv + 1.4], [-fl, z1], [fl, z1], [hx - 1.2, z1 - bv + 1.4]].map(([x, z]) => [x, z - 0.2]);
+      const near = seen(0, 1, 0) ? 1 : -1;
+      const sideF = y => this.quadOn(this.g, prof.map(([x, z]) => H(x, y, z + h)).concat(prof.slice().reverse().map(([x, z]) => H(x, y, z))), seen(0, y > 0 ? 1 : -1, 0) ? BP.lt : BP.dk);
+      sideF(-near*w);
+      for(let i = 0; i < prof.length - 1; i++){ const [xa, za] = prof[i], [xb, zb] = prof[i + 1]; this.quadOn(this.g, [H(xa, -w, za + h), H(xb, -w, zb + h), H(xb, w, zb + h), H(xa, w, za + h)], i === 1 ? BP.top : _pmix(BP.top, BP.dk, 0.35)); }
+      for(const e of [0, prof.length - 1]){ const [x, z] = prof[e]; if(seen(e ? 1 : -1, 0, 0)) this.quadOn(this.g, [H(x, -w, z), H(x, w, z), H(x, w, z + h), H(x, -w, z + h)], BP.dk); }
+      sideF(near*w);
+      if(seen(1, 0, 0)) this.helmetShield(hx, z1, H, true); }
     /* the Moon Rover's lid is its solar panel, all of it (Sir, 2026-11-16: "fit it exactly to his lid ... all of its geometry"): the whole
        prism in the panel's blues, a silver grid of cells over its top to its very edges and down its sides, through the hinge */
     if(BODY._lidCol && !BODY._solarLid){ const n = HN(0, 0, 1); if(n.x + n.y + n.z > 0){   /* a glass lid's glint: a pale streak across its top */
@@ -245366,7 +245396,7 @@ class WorldScene extends Phaser.Scene {
       if(!p){ e.el.remove(); this._says.delete(k); continue; }
       const sp = this.W(p.x, p.y, (p.z || 0) + (p.h || 150));
       const x = (r ? r.left : 0) + sp.x*kx, y = (r ? r.top : 0) + sp.y*ky;
-      const on = (show || (e.won && this.state === "won")) && r && x > -100 && x < r.right + 100 && y > -60 && y < r.bottom + 60;
+      const on = (show || (e.won && this.state === "won")) && r && !(typeof hjwQuietAt === "function" && hjwQuietAt(p.x, p.y)) && x > -100 && x < r.right + 100 && y > -60 && y < r.bottom + 60;
       e.el.style.display = on ? "" : "none";
       if(on){
         e.el.style.left = Math.round(x) + "px"; e.el.style.top = Math.round(y) + "px";
@@ -246979,6 +247009,12 @@ const HJ_DARE = {
   wheelHubFace:0xc8102e, wheelHub:0xe3bd4a,  // red hub, gold rim
   print:'racing', skinTop:'sk-helmet'
 };
+/* THE CHIEF'S FIRE HELMET (Sir, 2026-12-12: "dont we have a version where the lid looks like a fire hat? ... yes can we make that happen?"):
+   the Fire Rescue monster truck's helmet (its 'ladder' lid) on the Chief's Tipsey-model lid -- a rounded crown narrower than his body, a wide
+   brim round its foot running out longer behind (the helmet's tail), a low comb over the crown front to back, and the black leather shield
+   with its gold rim and LPFD standing up off the brow. Only the Chief wears it (hjrQueue: drawNpcRobotBody's lidHelmet), for the length of
+   his draw, as a build's lid is (drawBotBody); the skin the ten jumps win keeps Tipsey's own lid. */
+const HJ_HELMET = { LID: { hx: 18, hy: 15, z1: 73, ch: 9, bev: 12, bevIn: 9.5, ox: 1 }, brim: { dx: 7, dy: 5.5, ox: -5, h: 1.8, ch: 11 }, comb: { h: 1.4, w: 1.2 } };
 const HJ_CHIEF = {
   bodyTop:0xe04b32, bodyRight:0xc23d27, bodyLeft:0x9c301e, outline:0x2a1410,
   stripe:0xf2c14e, stripeDk:0xc79a2f,
@@ -252483,7 +252519,7 @@ function hjrQueue(scene, vq){
   const z = fxGZ(HJR.x, HJR.y) + (HJR.z || 0);
   if(!scene.visProp("cone", HJR.x, HJR.y, z)) return;
   const fwd = { x: Math.cos(HJR.yaw), y: Math.sin(HJR.yaw) }, moving = HJR.v > 0.01, pitch = HJR.pitch || 0, wp = HJR.wp;
-  vq.push({ depth: HJR.x + HJR.y + (HJR.z > 2 ? HJR.z : 0), fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: HJ_CHIEF, x: HJR.x, y: HJR.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
+  vq.push({ depth: HJR.x + HJR.y + (HJR.z > 2 ? HJR.z : 0), fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: HJ_CHIEF, lidHelmet: true, x: HJR.x, y: HJR.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
     ku: HJR.tipT > 0 ? { a: 1, b: 0 } : { a: 0, b: 0 }, tipT: HJR.tipT || 0, lidAng: 0, wheelPhase: wp, moving, pitch }) });
   if(!hjwShown() && HJR.ph === 'home' && scene.mode === "freeroam" && !storiesHidden() && !HJR.talk)
     vq.push({ depth: HJR.x + HJR.y + 2, fn: (g, t) => scene.drawBeacon(g, HJR.x, HJR.y, "hydrant", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: HJR.x, shY: HJR.y, sz: z }) });
