@@ -85591,7 +85591,7 @@ function houseCanopy(fn){
        frame, the mattress and pillows, the candlewick spread and the red blanket at its foot, the canopy's east rail, the foot posts and the near
        rail; the nightstand and its hurricane lamp; the painted blanket chest at its foot (runs) ---- */
     const post = (a, b) => { box(a, a + 8, b, b + 8, 0, 150, cherL, cher, cherD); for(const z of [30, 60, 120]) box(a - 1, a + 9, b - 1, b + 9, z, z + 4, cherL, cher, cherD); ball(a + 4, b + 4, 154, 4, cherL); };
-    runPiece(items, 400, 570, 1140, 1360, 154, (s0, s1) => [solid(s0, s1, 1140, 1360, 40, 'bed')], () => {
+    runPiece(items, 400, 570, 1140, 1360, 154, (s0, s1) => [solid(400, 570, s0, s1, 40, 'bed')], () => {
       post(400, 1140); box(401, 407, 1148, 1352, 146, 150, cherL, cher, cherD);
       box(408, 562, 1140, 1146, 18, 92, cherL, cher, cherD); F(420, 550, 30, 84, shade(cher, 1.08), cherD, 1, 1146.2); box(408, 562, 1141, 1147, 146, 150, cherL, cher, cherD); post(562, 1140);
       box(400, 570, 1148, 1352, 12, 26, cher, cher, cherD);
@@ -86583,7 +86583,7 @@ function houseCanopy(fn){
       const q = []; for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; q.push(P(1134 + 7*Math.cos(t), 1168 + 5*Math.sin(t), 40.5)); } poly(q, '#c8853a', '#8a5a2a', 0.8);
       tube(1138, 1164, 41, 1146, 1150, 42, 1.4, '#5a3a22'); } });
     const WSA0 = 1110, WSA1 = 1262, WSB0 = 1396, WSB1 = 1440;
-    runPiece(items, WSA0, WSA1, WSB0, WSB1, 52, (s0, s1) => [solid(WSA0, WSA1, s0, s1, 40, 'window seat')], () => {
+    runPiece(items, WSA0, WSA1, WSB0, WSB1, 52, (s0, s1) => [solid(s0, s1, WSB0, WSB1, 40, 'window seat')], () => {
       box(WSA0, WSA1, WSB0, WSB1, 0, 28, '#fbf8f2', trim, '#ddd8cc');
       box(WSA0 + 2, WSA1 - 2, WSB0 + 2, WSB1 - 2, 28, 34, '#4f9aa0', teal, tealD);
       for(const a of [WSA0 + 12, WSA0 + 104]) box(a, a + 30, WSB0 + 4, WSB0 + 14, 34, 52, '#f0a070', '#d9704a', '#b8502e');
@@ -153291,7 +153291,7 @@ function houseCanopy(fn){
        the velvet bed with lipsticks (north row) and compacts (south row) on it, the glass's front and east end and top, the near posts and the gold
        rims. In runs of 50 keyed down its middle line; what stands on it its own piece ---- */
     { const A0 = 40, A1 = 290, B0 = 110, B1 = 150, zT = 92, BM = (B0 + B1)/2, RUN = 50;
-      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'perfume counter')], () => {
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'perfume counter')], () => {
         box(A0, A1, B0, B1, 0, 50, marble, cream, creamD);
         F(A0, A1, 0, 6, navyD, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 0, 6, navyD);
         for(let k = 0; k < 5; k++){ const d0 = A0 + 6 + k*(A1 - A0 - 12)/5, d1 = d0 + (A1 - A0 - 12)/5 - 6; F(d0, d1, 12, 44, creamS, creamD, 0.6, B1 + 0.3); F(d0 + 4, d1 - 4, 16, 40, cream, null, 0, B1 + 0.4); }
@@ -153332,7 +153332,7 @@ function houseCanopy(fn){
     /* ---- THE FLOWER COUNTER (a 560..780, b 110..150, 88): oak planks, FLOWERS on its face, a zinc top; in runs of 50 keyed down its middle line;
        what stands on it its own piece ---- */
     { const A0 = 560, A1 = 780, B0 = 110, B1 = 150, zT = 88, BM = (B0 + B1)/2, RUN = 50;
-      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'flower counter')], () => {
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'flower counter')], () => {
         box(A0, A1, B0, B1, 0, zT - 4, oakT, oak, oakS);
         for(let a = A0 + 12; a < A1; a += 12) F(a - 0.4, a + 0.4, 6, zT - 6, oakS, null, 0, B1 + 0.2);
         for(let b = B0 + 10; b < B1; b += 10) S(A1 + 0.2, b - 0.4, b + 0.4, 6, zT - 6, shade(oakS, 0.9));
@@ -153404,7 +153404,7 @@ function houseCanopy(fn){
     /* ---- THE WRAPPING DESK (a 250..350, b 230..270, 90): navy lacquer, the store's name in gold on its face, a gold kick strip and a marble top; in
        runs of 50 keyed down its middle line; what stands on it its own piece ---- */
     { const A0 = 250, A1 = 350, B0 = 230, B1 = 270, zT = 90, BM = (B0 + B1)/2, RUN = 50;
-      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'wrapping desk')], () => {
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'wrapping desk')], () => {
         box(A0, A1, B0, B1, 0, zT - 4, navyL, navy, navyD);
         F(A0, A1, 0, 5, goldD, null, 0, B1 + 0.2); S(A1 + 0.2, B0, B1, 0, 5, shade(goldD, 0.9));
         F(A0 + 6, A1 - 6, zT - 30, zT - 28, gold, null, 0, B1 + 0.3);
@@ -153428,7 +153428,7 @@ function houseCanopy(fn){
        necklaces on their busts (north row) and trays of rings and watches (south row), the glass's front, east end and top, the near posts and
        rims. In runs of 50 keyed down its middle line ---- */
     { const A0 = 600, A1 = 760, B0 = 250, B1 = 292, zT = 94, BM = (B0 + B1)/2, RUN = 50, ZB = 44;
-      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'jewellery case')], () => {
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'jewellery case')], () => {
         box(A0, A1, B0, B1, 0, ZB, navyL, navy, navyD);
         F(A0, A1, 0, 5, navyD, null, 0, B1 + 0.2); F(A0, A1, ZB - 4, ZB - 2, gold, null, 0, B1 + 0.3); S(A1 + 0.3, B0, B1, ZB - 4, ZB - 2, goldD);
         for(const a of [A0, A1 - 2]) box(a, a + 2, B0, B0 + 2, ZB, zT - 4, goldL, gold, goldD);
