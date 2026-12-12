@@ -77192,11 +77192,21 @@ function houseCanopy(fn){
           gameCar(p.a, p.b, 0, f, 3, 'forklift', { liftW: p.L }); } },
       /* the pallet on its forks: at its own middle (before the machine when the forks face away, after it when they face the eye), or
          at the dray's key once it is over the deck */
-      { get a(){ const p = at(now()); return overDray(p.pa, p.pb) ? DRAY[0] : p.pa; }, get b(){ const p = at(now()); return overDray(p.pa, p.pb) ? DRAY[1] : p.pb; },
-        z: 40, r: 80, d: 0.6, draw: tm => { const p = at(tm); if(p.held) pallet(p.pa, p.pb, p.h, 4 + p.L); } },
+      { get a(){ return at(now()).pa; }, get b(){ return at(now()).pb; },
+        z: 40, r: 80, d: 0.6, draw: tm => { const p = at(tm); if(p.held && !overDray(p.pa, p.pb)) pallet(p.pa, p.pb, p.h, 4 + p.L); } },
+      /* THE DRAY, live with what is on its deck (Sir, 2026-12-12, "this is a draw error": laid after the truck, its pallets' casks
+         went over the cab): the pallets drawn as the flatbed's load (gameCar's data.load), in its own part order, after the deck and
+         before the headboard and the cab -- the deck's two places' pallets, and the one on the forks while it is over the deck */
+      { a: DRAY[0], b: DRAY[1], z: 60, r: 220, d: 0.5, draw: tm => { const p = at(tm);
+          gameCar(DRAY[0], DRAY[1], 0, 1, 0, 'flatbed', { load: () => {
+            const on = [];
+            for(const k in SP){ const s = SP[k]; if(s.dray && p.occ[k]) on.push([s.pa, s.pb, s.h, s.surf]); }
+            if(p.held && overDray(p.pa, p.pb)) on.push([p.pa, p.pb, p.h, 4 + p.L]);
+            for(const q of on.sort((u, v) => P(u[0], u[1], 0).y - P(v[0], v[1], 0).y)) pallet(...q);   // (far to near)
+          } }); } },
     ];
-    for(const k in SP){ const s = SP[k];
-      live.push({ a: s.dray ? DRAY[0] : s.pa, b: s.dray ? DRAY[1] : s.pb, z: 40, r: 80, d: 0.55, draw: tm => { if(at(tm).occ[k]) pallet(s.pa, s.pb, s.h, s.surf); } }); }
+    for(const k in SP){ const s = SP[k]; if(s.dray) continue;
+      live.push({ a: s.pa, b: s.pb, z: 40, r: 80, d: 0.55, draw: tm => { if(at(tm).occ[k]) pallet(s.pa, s.pb, s.h, s.surf); } }); }
     return { live, at, T };
   })();
   const SHOPS = [
@@ -169207,7 +169217,7 @@ function houseCanopy(fn){
        middle at (1290, -1014); four casks on its deck, which runs 138 behind
        the middle to 8 before it, its top at world 66 (lab 44) */
     /* (THE FORKLIFT AT WORK, and the pallets it moves between the dock and the dray's deck, are the entry's live parts: SWB_FORK) */
-    items.push({ a: 1290, b: -1014, draw: () => gameCar(1290, -1014, 0, 1, 0, 'flatbed') });
+    /* (the dray itself is live with them: SWB_FORK) */
     /* ---- the street wall, and the circuit has a gate at EACH end ----
        The left return of the yard was closed with a plain wall run and
        it read as a wall that stopped: the whole left arm of the circuit
@@ -229170,6 +229180,9 @@ class WorldScene extends Phaser.Scene {
         for(let b = -hw + 14; b < hw - 6; b += 14) line([D0 + 2, b, TOP + 0.4], [D1 - 2, b, TOP + 0.4], WOOD_DK, 1.4);
         if(!nose) for(const sb of [-1, 1]) Q([P(D0 - 0.6, sb*hw*0.7, TOP - 7), P(D0 - 0.6, sb*hw*0.95, TOP - 7), P(D0 - 0.6, sb*hw*0.95, TOP - 1), P(D0 - 0.6, sb*hw*0.7, TOP - 1)], CARC.tail);
       }});
+      /* WHAT A SCENE LOADS ON ITS DECK (data.load: Saltwater Brewing's pallets, SWB_FORK): just after the deck, so the headboard and the
+         cab -- nearer when they face the eye -- go over it, and it over them when the tail does */
+      if(data && data.load) parts.push({ d: V.depth((D0 + D1)/2, 0, 40) + 0.5, draw: () => data.load() });
       /* the headboard: a dark frame between the deck and the cab */
       parts.push({ d: V.depth(aBk - 7, 0, 80), draw: () => {
         solid(prismB([[aBk - 14, TOP], [aBk - 4, TOP], [aBk - 4, TOP + 52], [aBk - 14, TOP + 52]], -hw*0.94, hw*0.94), 0x3b4148);
