@@ -252571,6 +252571,23 @@ function bdRopeOut(x, y){
     const o = (x - L.a.x)*L.out.x + (y - L.a.y)*L.out.y; if(o > BD_BAND.ropeOut && o < BD_BAND.reach) return true; }   // (only near the rope: the pier and the beach far past it are the line's to judge)
   return false;
 }
+/* THE ROPES HOLD (Sir, 2026-12-12: "its to easy for me to go under the flags and go out of bounds"): in the race a rope is a fence, not a
+   line on the sand -- he meets it and is stopped against it, his speed cut (as the pier's rail stops him: PIER_RAIL), never through it; the
+   pier's divider the same, from whichever side he is on. Round a rope's open end is the way, as before */
+const BD_HOLD = { r: 26, keep: 0.45, kick: 0.06 };
+function bdRopeHold(scene, ow){
+  let hit = 0;
+  const Ls = BD_BAND.lines;
+  for(const L of Ls){ if(L.mid) continue;
+    const ux = L.b.x - L.a.x, uy = L.b.y - L.a.y, len = Math.hypot(ux, uy), t = ((ow.px - L.a.x)*ux + (ow.py - L.a.y)*uy)/len;
+    if(t < 0 || t > len) continue;
+    const o = (ow.px - L.a.x)*L.out.x + (ow.py - L.a.y)*L.out.y;
+    if(o > -BD_HOLD.r && o < BD_BAND.reach){ const k = -BD_HOLD.r - o; ow.px += L.out.x*k; ow.py += L.out.y*k; hit = 1; } }
+  { const L = Ls[Ls.length - 1];   // (the divider: held to the side he is on -- bdDivTick keeps it)
+    if(ow.px <= L.a.x && ow.px >= L.b.x && BD.divSd && (ow.py - L.a.y)*BD.divSd < BD_HOLD.r){ ow.py = L.a.y + BD.divSd*BD_HOLD.r; hit = 1; } }
+  if(hit){ scene.botX = ow.px; scene.botY = ow.py;
+    if(Math.abs(ow.vel) > OW_D.vMax*0.25){ ow.vel *= BD_HOLD.keep; owLeanKick(scene, ow, (Math.random() < 0.5 ? -1 : 1)*BD_HOLD.kick); if(typeof sfxThump === "function") sfxThump(0.1); } }
+}
 /* the open sand of the course (its beach and its dunes, not the planks or the pier) */
 function bdOnSand(x, y){ return x < -BLOCK*WG_COAST.EXT - BLOCK*WG_COAST.BOARD - 20 && Math.abs(y - 40664) > 1300; }
 function bdPlan(){
@@ -252821,6 +252838,7 @@ function bdTick(scene, ow){
   bdRivalTick(scene, ow, dt);
   if(scene.state === "tipped"){ bdEnd(scene, 'tipped over'); return; }
   if(BD.el > P.par){ bdEnd(scene, 'ran out of time'); return; }
+  bdRopeHold(scene, ow);
   { const pen = BD_BAND.pens.some(r => ow.px > r.x0 && ow.px < r.x1 && ow.py > r.y0 && ow.py < r.y1);   // (in the dunes' pens: only past a rope, BD_BAND; elsewhere past a rope or off the line by `away`)
     if(bdRopeOut(ow.px, ow.py) || bdDivTick(scene, ow) || (!pen && me.d > BD_PLAN.away)){ bdEnd(scene, 'left the course'); return; } }
   if(me.s >= P.fin.s && Math.abs(me.s - BD.myS) < 400) bdFinishBegin(scene, now);
