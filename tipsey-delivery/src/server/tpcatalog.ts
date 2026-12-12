@@ -148,6 +148,12 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   /* (-- spacer --) */
 
   /* SEASON ONE: the boats' entries (harbour-survey, feeding-time, boat-race) go here */
+  /* Harbour Survey: the four soundings and the boat home, pass/fail */
+  'harbour-survey': {bestMax: 1, completeAt: 1},
+  /* Feeding Time: the seals' fish from the trawler to the pier, pass/fail */
+  'feeding-time': {bestMax: 1, completeAt: 1},
+  /* the Boat Race: beat Riptide round the buoy in Pelican Harbor, pass/fail */
+  'boat-race': {bestMax: 1, completeAt: 1},
 
   /* the heart run at Marina General: pass/fail, reported once the donor
      heart is on the ER's mat */

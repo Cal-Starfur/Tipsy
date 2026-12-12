@@ -452,7 +452,9 @@ async function routeClaimSlalomTip(
   const username = user?.username ?? 'anonymous'
   const cents = typeof req.cents === 'number' ? req.cents : 0
   const race =
-    req.race === 'scramble' || req.race === 'boardwalk' ? req.race : 'slalom'
+    req.race === 'scramble' || req.race === 'boardwalk' || req.race === 'boat'
+      ? req.race
+      : 'slalom'
   return await dbClaimSlalomTip(username, todayUTC(), cents, race)
 }
 

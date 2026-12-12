@@ -383,6 +383,7 @@ export async function dbGetTpProfile(username: string): Promise<TpProfileRsp> {
  *  dated-key TTL scheme like the daily boards use. */
 function tpSlalomTipKey(username: string, race = 'slalom'): string {
   if (race === 'boardwalk') return `tipsy:global:tpbdtip:${username}`
+  if (race === 'boat') return `tipsy:global:tpbrtip:${username}`
   return race === 'scramble'
     ? `tipsy:global:tpfstip:${username}`
     : `tipsy:global:tpsltip:${username}`
@@ -408,7 +409,7 @@ export async function dbClaimSlalomTip(
   username: string,
   dateStr: string,
   claimCents: number,
-  race: 'slalom' | 'scramble' | 'boardwalk' = 'slalom',
+  race: 'slalom' | 'scramble' | 'boardwalk' | 'boat' = 'slalom',
 ): Promise<{credited: number; walletCents: number}> {
   const raw =
     typeof claimCents === 'number' ? Math.floor(claimCents) : Number.NaN
@@ -499,6 +500,16 @@ export const LETTERS_TIP_CENTS = 5000
  *  its reward.cents. */
 export const SALUTE_TIP_ID = 'salute'
 export const SALUTE_TIP_CENTS = 4000
+/** HARBOUR SURVEY'S $40 (game/index.html HS, MISSIONS 'harbour-survey'): the
+ *  harbour office's pay for the basin's four soundings, once per user, ever
+ *  (id SURVEY_TIP_ID). Keep in step with its reward.cents. */
+export const SURVEY_TIP_ID = 'survey'
+export const SURVEY_TIP_CENTS = 4000
+/** FEEDING TIME'S $40 (game/index.html FT, MISSIONS 'feeding-time'): the
+ *  aquarium's thanks for the seals' fish, once per user, ever (id
+ *  FEEDING_TIP_ID). Keep in step with its reward.cents. */
+export const FEEDING_TIP_ID = 'feeding'
+export const FEEDING_TIP_CENTS = 4000
 /** what each once-ever claim pays: the story missions' by id, every
  *  other id in GIFT_TIP_IDS an envelope's GIFT_TIP_CENTS */
 const ONCE_TIP_CENTS: Record<string, number> = {
@@ -513,6 +524,8 @@ const ONCE_TIP_CENTS: Record<string, number> = {
   [OPENHOUSE_TIP_ID]: OPENHOUSE_TIP_CENTS,
   [LETTERS_TIP_ID]: LETTERS_TIP_CENTS,
   [SALUTE_TIP_ID]: SALUTE_TIP_CENTS,
+  [SURVEY_TIP_ID]: SURVEY_TIP_CENTS,
+  [FEEDING_TIP_ID]: FEEDING_TIP_CENTS,
 }
 export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   HEART_TIP_ID,
@@ -526,6 +539,8 @@ export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   OPENHOUSE_TIP_ID,
   LETTERS_TIP_ID,
   SALUTE_TIP_ID,
+  SURVEY_TIP_ID,
+  FEEDING_TIP_ID,
   'g1tips',
   'g2tips',
   'g3tips',

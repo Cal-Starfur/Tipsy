@@ -2356,6 +2356,7 @@ function hoodLockAllows(x, y){
   if(x > CPL_ANNEX.x0 && x < CPL_ANNEX.x1 && y < CPL_ANNEX.y1) return true;
   if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
   if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;   // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
+  if(typeof ftSeaOpen === "function" && ftSeaOpen(x, y)) return true;   // FEEDING TIME's run down the coast to Sunset Pier, while it is under way (ftSeaOpen)
   if(x < CPL_ANNEX.run && typeof CPL !== "undefined" && CPL.stage !== 'idle' && FLEET_LOAN === 'dronelift') return true;   // (LETTERS ON THE HILL's flight up from the hangar)
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
   const pk = typeof pocketAt === "function" ? pocketAt(x, y) : null;
@@ -6048,8 +6049,8 @@ const FLEET_MISSIONS = {
   "air-mail":        { name: "Air mail to Mirador",      place: "Mirador Heights" },
   "fire-watch":      { name: "Fire Watch",               place: "the Sierra Palma lookout" },
   "lookout-supply":  { name: "Three lookout supply runs", place: "the Sierra Palma lookout" },
-  "feeding-time":    { name: "Feeding Time",             place: "Sunset Pier" },
-  "harbour-survey":  { name: "Harbour survey",           place: "Pelican Harbor" }
+  "feeding-time":    { name: "Feeding Time",             place: "Sunset Pier", built: true },
+  "harbour-survey":  { name: "Harbour survey",           place: "Pelican Harbor", built: true }
 };
 const _RIG_W = 104;   // a rig's body width (fleetBody's hw 52)
 const FLEET = {
@@ -188860,6 +188861,772 @@ const FM_STOPS = [
 ];
 /* the bay (and beacon) the run shows now (R7), or null */
 /* ==================== SEASON ONE: THE BOATS -- HARBOUR SURVEY, FEEDING TIME, THE BOAT RACE (their own section: their code goes here) ==================== */
+/* ---- WHAT THE THREE SHARE: the water's own GPS leg (a straight line over the water, as the Lighthouse Run's flight), the rings
+   they sail to, Tipsey parked still (cached) while a boat is his, and a boat seen on its own (not his) ---- */
+FOCUS_NAV_IDS.add('hsurvey'); FOCUS_NAV_IDS.add('feeding'); FOCUS_NAV_IDS.add('boatrace');
+function boatNav(scene, id, to, name){
+  if(!scene || !to || scene.mode !== "freeroam" || !scene.route || !scene.route.grid) return;
+  gpsNav = { id, name, tx: to.x, ty: to.y, air: true, path: null, etaMs: null, distU: 0, plottedAt: -1e9 };
+  gpsNavReplot(scene, true);
+  if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene);
+}
+function boatNavClear(scene, id){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === id){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
+/* a ring on the water (the sea is at z 0 where a boat floats): an iso circle, pulsing -- live, it moves */
+function boatRing(scene, g, x, y, r, col, a, t, w){
+  const c = scene.W(x, y, 0), K = scene.K, p = 1 + 0.05*Math.sin(t/260);
+  g.lineStyle((w || 5)*K, col, a); g.strokeEllipse(c.x, c.y, 2*r*p*Math.SQRT2*K, r*p*Math.SQRT2*K);
+  g.lineStyle(2*K, 0xffffff, a*0.55); g.strokeEllipse(c.x, c.y, 2*r*0.82*p*Math.SQRT2*K, r*0.82*p*Math.SQRT2*K);
+}
+/* Tipsey where he stopped, parked still while a boat is his: one cached piece (its key what and where, never time) */
+function boatParkQueue(scene, vq, id, P){
+  if(!P || !scene.visProp("chargestation", P.x, P.y)) return;
+  vq.push({ depth: P.x + P.y, fn: g => scene.bcDraw(g, "tpark|" + id + "|" + Math.round(P.x) + "," + Math.round(P.y) + "|" + P.a.toFixed(2), P.x, P.y, gg => scene.drawTipseyParked(gg, P.x, P.y, P.a)) });
+}
+/* a mission's start bay and its beacon, as the scene lays a story's (the bay at its near edge, the ring over it in this.g) */
+function boatBayQueue(scene, vq, B, icon){
+  if(!B || !scene.visProp("chargestation", B.x, B.y)) return;
+  const hl = matHighlightState(scene, B.mat, scene.mode);
+  vq.push({ depth: B.x + B.y - T2, fn: (g, t) => { scene.drawPickupBayCached(g, B.ax, B.ay, B.dv, B.rv, null, true); scene.drawMatHighlight(scene.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, t); } });
+  if(icon) vq.push({ depth: B.x + B.y + 1, fn: (g, t) => scene.drawBeacon(g, B.x, B.y, icon, t) });
+}
+/* a fleet boat that is not his (left at its mooring, motoring off, a rival): the boat's own drawer at its heading, in his paint or
+   another's (skin: a SKIN swapped in for the draw, as drawNpcRobotBody does) */
+function boatDrawAt(scene, g, kind, b, t, skin){
+  const S0 = skin ? Object.assign({}, SKIN) : null;
+  if(skin) Object.assign(SKIN, skin);
+  try { scene.drawProp(g, kind, b.x, b.y, t, b.yaw/(Math.PI/2), 0, 0, 7, { paint: true, speed: b.speed || 0, heel: b.heel || 0, trim: b.trim || 0, roll: 0, pitch: 0, pitchSg: 0 }); }
+  finally { if(S0) Object.assign(SKIN, S0); }
+}
+/* the lent boat handed over: he is in it where it lies, the camera crossfading to him; and handed back: Tipsey where he parked */
+function boatLoanStart(scene, kind, at){
+  const ow = scene.ow, items = scene.items, park = { x: ow.px, y: ow.py, a: ow.yaw };
+  FLEET_LOAN = kind; ow.sail = null;
+  viewCrossfade(scene);
+  owStandUpAt(scene, at.x, at.y, at.a);
+  scene.items = items || [];
+  return park;
+}
+function boatLoanEnd(scene, park){
+  const ow = scene.ow, items = scene.items, b = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  FLEET_LOAN = null; ow.sail = null;
+  viewCrossfade(scene);
+  if(park) owStandUpAt(scene, park.x, park.y, park.a);
+  scene.items = items || [];
+  return b;
+}
+
+/* ==================== HARBOUR SURVEY (story, chapter 4: Big Days; window 'day') ====================
+   The harbour master's survey: the basin is silting up. He comes over to Tipsey at the quay's head; Tipsey takes the survey boat
+   (FLEET 'boat:drone', lent for the run: FLEET_LOAN) from its water off the boathouse and sounds four marks round the basin -- a
+   ring on the water each, the boat eased onto it and held there while its sonar pings (2.2 s inside the ring) -- then back to its
+   mooring. Tipsey is himself again on the quay, and the master comes over: the survey boat is his (FLEET unlock 'harbour-survey'),
+   with $40 from the harbour office (payId 'survey') and the trophy. Its beats:
+     idle    the start bay at the quay's head (the Lighthouse Run's own), the story beacon over it
+     ask     the master walks over, face to face (meetWalk on the Lighthouse Run's LH.who: he walks back to his post after)
+     survey  the boat his: the marks one after another (a GPS line over the water to each)
+     home    back to its mooring ring
+     thanks  Tipsey on the quay; the master over again: the boat his */
+const HS = { stage: 'idle', M: null, park: null, home: null, i: 0, hold: 0, pingT: 0, pings: [], snooze: null, kT: 0, boat: null };
+const HS_RUN = {
+  quay: hospBay(-4064, -12290),
+  marks: [{ x: -5300, y: -3400 }, { x: -6000, y: -5200 }, { x: -5900, y: -7000 }, { x: -6300, y: -9800 }],   // (far end first: the last is a short run from the mooring)   // (on the fairway's clear water, 380 clear of every moored boat and finger pier)
+  r: 190, holdMs: 2200
+};
+function hsMasterSayAt(){ const s = scn(), p = s && lhMasterAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+function hsShown(scene){
+  return !storyDone('harbour-survey') && !fleetCur() && !storiesHidden('harbour-survey') && missionWindowOpen('harbour-survey') && !scene._inside;
+}
+function hsMeet(scene, ow){
+  const now = scene.time.now, p = lhMasterAt(now);
+  LH.who = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, meetSide(ow, p, scene), scene), { th0: p.th });
+  HS.M = LH.who;
+}
+function hsLoan(){
+  const scene = scn(), R = HS;
+  if(!scene || R.stage !== 'ask') return;
+  hospSayCard(null);
+  if(R.M){ R.M.leave = scene.time.now; R.M = null; }
+  const L = fleetBoatLaunchAt(scene, 'boat:drone') || { x: -6400, y: -10943, a: Math.PI/2 };
+  R.home = { x: L.x, y: L.y, a: L.a };
+  R.park = boatLoanStart(scene, 'boat:drone', L);
+  R.stage = 'survey'; R.i = 0; R.hold = 0; R.pings = []; R.boat = null;
+  boatNav(scene, 'hsurvey', HS_RUN.marks[0], 'Survey mark 1');
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("The survey boat is yours. Ease onto each ring and hold her there.");
+}
+function hsDecline(){
+  const scene = scn(), R = HS;
+  hospSayCard(null);
+  if(R.M && scene) R.M.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = HS_RUN.quay;
+}
+function hsFinish(){
+  const scene = scn(), R = HS;
+  if(!scene || R.stage !== 'thanks') return;
+  hospSayCard(null);
+  if(R.M) R.M.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = HS_RUN.quay;
+  missionComplete('harbour-survey');
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  collectCard([], "Harbour Survey: done! $40 from the harbour office, and the survey boat is yours: it's in the garage.");
+}
+function hsTick(scene, ow){
+  const R = HS, now = scene.time.now;
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const dt = Math.min(50, scene._frameDt || 16);
+  switch(R.stage){
+    case 'idle': {
+      if(storyDone('harbour-survey') || fleetCur() || missionBusy('harbour-survey') || storiesHidden('harbour-survey') || scene._inside) return;
+      const B = HS_RUN.quay;
+      if(R.snooze || matHighlightState(scene, B.mat, scene.mode) !== "armed") return;
+      if(!missionWindowOpen('harbour-survey')){ missionWindowSay('harbour-survey', scene); R.snooze = B; return; }
+      ow.vel = 0; R.stage = 'ask'; hsMeet(scene, ow);
+      return;
+    }
+    case 'ask': case 'thanks': {
+      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) hsMeet(scene, ow); return; }
+      const M = R.M; if(!M) return;
+      meetTick(scene, ow, M);
+      if(!M.card && now - M.t0 > M.walkMs){
+        M.card = true;
+        if(R.stage === 'ask') hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "On it!", ok: hsLoan, no: { btn: "Not now", ok: hsDecline },
+          say: "Tipsey! The basin's silting up. Take the survey boat and sound four marks for me?" });
+        else hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "Thanks!", ok: hsFinish,
+          say: "Four clean soundings. Keep the boat, she's yours." });
+      }
+      return;
+    }
+    case 'survey': {
+      if(FLEET_LOAN !== 'boat:drone') return;
+      const m = HS_RUN.marks[R.i], d = Math.hypot(m.x - ow.px, m.y - ow.py);
+      if(d > HS_RUN.r) return;
+      R.hold += dt;
+      if(now - R.pingT > 650){ R.pingT = now; R.pings.push({ x: ow.px, y: ow.py, t0: now }); if(typeof sfxThump === "function") sfxThump(0.08); }
+      if(R.hold < HS_RUN.holdMs) return;
+      R.i++; R.hold = 0;
+      if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
+      if(R.i >= HS_RUN.marks.length){
+        R.stage = 'home';
+        boatNav(scene, 'hsurvey', R.home, "The survey boat's mooring");
+        if(typeof tpToast === "function") tpToast("Survey done. Take her back to her mooring.");
+      } else {
+        boatNav(scene, 'hsurvey', HS_RUN.marks[R.i], 'Survey mark ' + (R.i + 1));
+        if(typeof tpToast === "function") tpToast("Mark " + R.i + " of " + HS_RUN.marks.length + " sounded.");
+      }
+      return;
+    }
+    case 'home': {
+      if(FLEET_LOAN !== 'boat:drone' || Math.hypot(R.home.x - ow.px, R.home.y - ow.py) > 240) return;
+      boatNavClear(scene, 'hsurvey');
+      R.boat = Object.assign(boatLoanEnd(scene, R.park), { yaw: R.home.a, x: R.home.x, y: R.home.y });
+      R.park = null; R.stage = 'thanks'; R.kT = now + 600; R.M = null; R.pings = [];
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      return;
+    }
+  }
+}
+function hsQueue(scene, vq){
+  const R = HS, ow = scene.ow;
+  if(!ow || !ow.on || !owTripMode(scene.mode)) return;
+  const now = scene.time.now;
+  if(R.stage === 'idle'){ if(hsShown(scene)) boatBayQueue(scene, vq, HS_RUN.quay, storyIcon('harbour-survey', 'flag')); }
+  boatParkQueue(scene, vq, 'hs', R.park);
+  /* the marks: the one he is sailing for ringed in orange, its beacon over it; the rest faint; the mooring's ring on the way home */
+  if(R.stage === 'survey') HS_RUN.marks.forEach((m, i) => {
+    if(i < R.i || !scene.visWorldPt(m.x, m.y, HS_RUN.r + 40, 60)) return;
+    const cur = i === R.i, k = cur ? Math.min(1, R.hold/HS_RUN.holdMs) : 0;
+    vq.push({ depth: m.x + m.y - 300, fn: (g, t) => {
+      boatRing(scene, g, m.x, m.y, HS_RUN.r, cur ? 0xff7a1a : 0xffffff, cur ? 0.9 : 0.35, t, cur ? 6 : 3);
+      if(k > 0){ const c = scene.W(m.x, m.y, 0), K = scene.K; g.fillStyle(0x3fd0ff, 0.22*k); g.fillEllipse(c.x, c.y, 2*HS_RUN.r*k*Math.SQRT2*K, HS_RUN.r*k*Math.SQRT2*K); }
+    } });
+    if(cur) vq.push({ depth: m.x + m.y + 1, fn: (g, t) => scene.drawBeacon(g, m.x, m.y, 'boat', t) });
+  });
+  if(R.stage === 'home' && R.home && scene.visWorldPt(R.home.x, R.home.y, 300, 60)){
+    const H = R.home;
+    vq.push({ depth: H.x + H.y - 300, fn: (g, t) => boatRing(scene, g, H.x, H.y, 240, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: H.x + H.y + 1, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'anchor', t) });
+  }
+  /* the sonar's pings: rings spreading out on the water from where the boat sat, fading */
+  R.pings = R.pings.filter(p => now - p.t0 < 1800);
+  for(const p of R.pings){
+    if(!scene.visWorldPt(p.x, p.y, 500, 40)) continue;
+    const u = (now - p.t0)/1800;
+    vq.push({ depth: p.x + p.y - 290, fn: g => { const c = scene.W(p.x, p.y, 0), K = scene.K, r = 60 + 420*u; g.lineStyle(3*K, 0x7fe3ff, 0.7*(1 - u)); g.strokeEllipse(c.x, c.y, 2*r*Math.SQRT2*K, r*Math.SQRT2*K); } });
+  }
+  /* the boat left at its mooring once he hands it back, rocking, till it is out of sight */
+  if(R.boat){
+    const b = R.boat;
+    if(!scene.visWorldPt(b.x, b.y, 320, 140)){ if(R.stage === 'idle') R.boat = null; }
+    else vq.push({ depth: b.x + b.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t) });
+  }
+}
+SEASON_HOOKS.tick.push(hsTick);
+SEASON_HOOKS.queue.push(hsQueue);
+MISSIONS['harbour-survey'] = { name: 'Harbour Survey', giver: 'the harbour master, Pelican Harbor', window: 'day', places: ['Pelican Harbor'],
+  steps: ["The harbour master, at the quay's head", "The survey boat, off the boathouse", 'Four survey marks round the basin', 'The boat back to its mooring', 'The harbour master'],
+  reward: { cents: 4000, payId: 'survey', fleet: 'boat:drone', trophy: 'harbour-survey' },
+  busy: () => HS.stage !== 'idle',
+  item: () => null,
+  next: () => HS.stage === 'survey' ? 'Survey mark ' + (HS.i + 1) + ' of ' + HS_RUN.marks.length
+            : ({ ask: 'Hear the harbour master out', home: "The survey boat's mooring", thanks: 'The harbour master' })[HS.stage] || "The harbour master, at the quay's head",
+  start: () => ({ x: HS_RUN.quay.x, y: HS_RUN.quay.y, name: 'Pelican Harbor' }) };
+/* ---- (Harbour Survey ends) ---- */
+/* ==================== FEEDING TIME (story, chapter 4: Big Days; window 'day') ====================
+   Feeding time at Sunset Pier, and the aquarium's own boat is laid up: the seals' fish waits on the Flats' beach with Theo, the
+   aquarium's keeper. The pier is past the Flats (hood 4, the University's: held this season), so the story starts on the Flats'
+   sand and only the run itself goes down the coast -- the sea off the beach opened to the lent taxi while it is under way (ftSeaOpen,
+   read by hoodLockAllows), as the Boardwalk Dash's course is while it runs. The harbour's water taxi (FLEET 'boat:watertaxi', LENT for
+   the run: FLEET_LOAN -- it stays a later season's, SEASON_ONE_FLEET) waits off the beach. Its beats:
+     idle    the start bay on the sand; Theo at the water's edge with the cooler, looking out to sea
+     ask     Theo over to him, face to face
+     load    the taxi his, off the beach: Theo walks down to the water and swings the cooler aboard (onto its foredeck)
+     out     down the coast to the pier's end (a GPS line over the water; the taxi up to three times its pace while far off)
+     hand    at the landing ring by the aquarium: Ana, the seals' keeper, at the pier's rail, takes the cooler up
+     back    back up the coast to the beach (the ring where the taxi waited)
+     thanks  Tipsey himself again on the sand; Theo over to him: the trophy and $40 (payId 'feeding'); the taxi motors off */
+const FT = { stage: 'idle', M: null, park: null, snooze: null, kT: 0, taxi: null, theo: null, ana: null, swing: null, aboard: false, good: null, goodT: 0, v0: null };
+const FT_RUN = { y: 22000, look: { theo: 0x7e0f, ana: 0x7e1a } };
+const AQUA_KEEPER_UNIFORM = { shirt: { c:0x2a9d9a, dk:0x1e7472 }, pants: { c:0x857559, dk:0x665a43 }, shoe: { c:0x2b2b2b, dk:0x1b1b1b }, shoeKind: 'boot' };   // the aquarium's teal polo, khakis, deck boots
+/* the places: on the Flats' west beach (the sea's edge at x -7500 there), and at the pier's far end (the grid's shore: pierY, the
+   aquarium's ring at pierX0) */
+function ftSpots(){
+  const s = scn(), sh = s && s.route && s.route.grid && s.route.grid.shore;
+  if(!sh) return null;
+  if(ftSpots.c && ftSpots.c.sh === sh) return ftSpots.c;
+  const Y = FT_RUN.y, py = sh.pierY;
+  /* the landing: off the pier's north rail short of the aquarium's deck, where no bench or lamp of the pier stands (pierFurnitureOf) */
+  const F = typeof pierFurnitureOf === "function" ? pierFurnitureOf(sh) : null, hl = RH_D.benchLen*RH_D.benchScale*0.5;
+  const free = x => !F || (F.benches.every(b => Math.abs(b.x - x) > hl + 140 || Math.abs(b.y - (py - 250)) > 220) && F.lamps.every(L => Math.hypot(L.x - x, L.y - (py - 250)) > 160));
+  let ax = sh.pierX0 + 1600;
+  for(const dx of [0, 150, -150, 300, -300, 450, 600, 750, 900]) if(free(sh.pierX0 + 1600 + dx)){ ax = sh.pierX0 + 1600 + dx; break; }
+  ftSpots.c = { sh,
+    bay: hospBay(-7000, Y),                                // the start, on the sand above the water's edge
+    theo: { x: -7260, y: Y - 260 },                        // Theo's place, by the water, looking out to sea
+    edge: { x: -7420, y: Y + 40 },                         // where he swings the cooler aboard from
+    launch: { x: -8000, y: Y, a: Math.PI/2 },              // the taxi off the beach, its bow down the coast
+    land: { x: ax, y: py - 760 },                          // the landing ring beside the pier, short of the aquarium's deck
+    ana: { x: ax, y: py - 250 },                           // Ana at the pier's north rail over it
+    door: { x: sh.pierX0 + 620, y: py - 40 } };            // the aquarium's east door, where she takes it in
+  return ftSpots.c;
+}
+/* THE SEA DOWN THE COAST, OPEN WHILE THE RUN IS ON (hoodLockAllows asks): west of the beach, from the Flats' shore to past the pier */
+function ftSeaOpen(x, y){
+  try {                                                    // (asked from the first frame: before this section's consts are set, it is shut)
+    if(FT.stage !== 'out' && FT.stage !== 'hand' && FT.stage !== 'back') return false;
+    const S = ftSpots();
+    return !!S && FLEET_LOAN === 'boat:watertaxi' && x < -6600 && x > S.sh.pierX0 - 1500 && y > FT_RUN.y - 3000 && y < S.sh.pierY + 1500;
+  } catch(e){ return false; }
+}
+function ftLooks(){
+  if(!ftLooks.c){
+    const U = AQUA_KEEPER_UNIFORM, dress = (b) => Object.assign({}, b, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null });
+    ftLooks.c = { theo: dress(streetLook(FT_RUN.look.theo, { adult: true, aid: 'none', type: 'man', sex: 'm' })),
+                  ana: dress(streetLook(FT_RUN.look.ana, { adult: true, aid: 'none', type: 'woman', sex: 'f' })) };
+  }
+  return ftLooks.c;
+}
+/* where Theo is: walking (to him, down to the water and back), else at his place glancing about; the cooler his till it is aboard */
+function ftTheoAt(now){
+  const S = ftSpots(); if(!S) return null;
+  const R = FT, W = R.theo, has = !storyDone('feeding-time') && !R.aboard && (R.stage === 'idle' || R.stage === 'ask' || R.stage === 'load') && !(R.swing && R.swing.from === 'theo') ? 'cooler' : null;
+  if(W){ const p = walkPathAt(W, now); if(p) return Object.assign(p, { has }); if(W.leave != null) R.theo = null; }
+  return { x: S.theo.x, y: S.theo.y, th: lhGlance(Math.PI - 0.2, now, 5), moving: false, has };
+}
+/* Ana: at the pier's rail while the run wants her; once she has the cooler she takes it in by the aquarium's door */
+function ftAnaAt(now){
+  const S = ftSpots(), R = FT; if(!S) return null;
+  if(R.ana){ const p = walkPathAt(R.ana, now); if(p && !p.there) return Object.assign(p, { has: 'cooler' }); return null; }
+  if(R.stage !== 'out' && R.stage !== 'hand') return null;
+  return { x: S.ana.x, y: S.ana.y, th: -Math.PI/2 + 0.25, moving: false, has: null };
+}
+function ftTheoSayAt(){ const s = scn(), p = s && ftTheoAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+function ftAnaSayAt(){ const s = scn(), p = s && ftAnaAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+CITY_PEOPLE.add({ name: 'Feeding Time', where: "the Flats' west beach (Theo); Sunset Pier's far end (Ana, while the run is on)", solid: false,
+  each(scene, t, fn){
+    const now = scene.time.now, K = ftLooks(), th = ftTheoAt(now), an = ftAnaAt(now);
+    if(th) fn(cpEntry(this, { x: th.x, y: th.y, th: th.th, moving: !!th.moving, kind: 'aquarium keeper', look: K.theo }));
+    if(an) fn(cpEntry(this, { x: an.x, y: an.y, th: an.th, moving: !!an.moving, kind: 'seal keeper', look: K.ana }));
+  } });
+function ftShown(scene){ return !storyDone('feeding-time') && !fleetCur() && !storiesHidden('feeding-time') && missionWindowOpen('feeding-time') && !scene._inside; }
+/* Theo over to him: a path (walkPathAt), turned to him at its end (meetWalk's spot and faces) */
+function ftMeet(scene, ow){
+  const now = scene.time.now, p = ftTheoAt(now);
+  const M = meetWalk(ow, { x: p.x, y: p.y }, now, meetSide(ow, p, scene), scene);
+  FT.theo = { pts: [{ x: p.x, y: p.y }, M.to], t0: now, faceTh: M.faceTh, th0: p.th, leave: null };
+  FT.M = Object.assign(M, { walkMs: walkPathMs(FT.theo) });
+}
+function ftLoan(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || !S || R.stage !== 'ask') return;
+  hospSayCard(null);
+  const now = scene.time.now, from = R.M ? R.M.to : S.theo;
+  R.M = null;
+  R.park = boatLoanStart(scene, 'boat:watertaxi', S.launch);
+  /* Theo down to the water's edge by the taxi with the cooler */
+  R.theo = { pts: [{ x: from.x, y: from.y }, S.edge], t0: now + 400, faceTh: Math.PI, th0: null, leave: null };
+  R.stage = 'load'; R.aboard = false; R.swing = null; R.taxi = null; R.ana = null; R.good = null;
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("The water taxi's yours for the run. Theo's bringing the fish.");
+}
+function ftDecline(){
+  const scene = scn(), R = FT; hospSayCard(null);
+  if(R.theo && scene) R.theo.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = ftSpots() && ftSpots().bay;
+}
+/* Ana takes it up: the cooler swung from the taxi's foredeck to her hands, then she walks it in */
+function ftHandUp(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || !S || R.stage !== 'hand') return;
+  hospSayCard(null);
+  const now = scene.time.now;
+  R.swing = { from: 'taxi', t0: now }; R.aboard = false;
+  R.ana = { pts: [{ x: S.ana.x, y: S.ana.y }, { x: S.ana.x - 200, y: S.ana.y + 120 }, S.door], t0: now + 1300, faceTh: Math.PI, th0: -Math.PI/2 + 0.25, leave: null };
+  R.stage = 'back';
+  boatNav(scene, 'feeding', S.launch, "Back up the coast to Theo");
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  if(typeof tpToast === "function") tpToast("Fish delivered. Back up the coast to Theo.");
+}
+function ftFinish(){
+  const scene = scn(), R = FT, S = ftSpots();
+  if(!scene || R.stage !== 'thanks') return;
+  hospSayCard(null);
+  if(R.theo) R.theo.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = S && S.bay;
+  missionComplete('feeding-time');
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  collectCard([], "Feeding Time: done! The seals are fed, and the aquarium paid you $40.");
+}
+/* THE LONG LEG FASTER (as the Lighthouse Run's drone, lhFlyBoost): the taxi up to three times its own top speed while far from where
+   it is sent, easing back to its own over the last 800..2300 */
+function ftBoost(ow, T){
+  const D = fleetPhys().D;
+  if(!D) return;
+  if(FT.v0 == null) FT.v0 = D.vMax;
+  const d = T ? Math.hypot(T.x - ow.px, T.y - ow.py) : 0;
+  D.vMax = FT.v0*Math.max(1, Math.min(3, 1 + (d - 800)/1500));
+}
+function ftBoostOff(){ if(FT.v0 != null){ const F = FLEET['boat:watertaxi'], D = F && F.phys && F.phys.D; if(D) D.vMax = FT.v0; FT.v0 = null; } }
+function ftTick(scene, ow){
+  const R = FT, now = scene.time.now, S = ftSpots();
+  if(!S || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const run = FLEET_LOAN === 'boat:watertaxi' && (R.stage === 'load' || R.stage === 'out' || R.stage === 'hand' || R.stage === 'back');
+  /* KEPT ON THIS WATER: a boat the sail controller finds on dry land (rammed hard into the pier) is put back at the harbour's launch, a
+     coast away; the taxi goes back to where it last was on the sea here instead */
+  if(run){
+    if(R.good && Math.hypot(ow.px - R.good.x, ow.py - R.good.y) > 2500){
+      const items = scene.items; owStandUpAt(scene, R.good.x, R.good.y, R.good.a); scene.items = items || [];
+      if(ow.sail){ ow.sail.vx = ow.sail.vy = ow.sail.r = 0; }
+    } else if(!R.goodT || now - R.goodT > 400){ R.good = { x: ow.px, y: ow.py, a: ow.yaw }; R.goodT = now; }
+    ftBoost(ow, R.stage === 'out' || R.stage === 'hand' ? S.land : R.stage === 'back' ? S.launch : null);
+  } else { R.good = null; ftBoostOff(); }
+  switch(R.stage){
+    case 'idle': {
+      if(storyDone('feeding-time') || fleetCur() || missionBusy('feeding-time') || storiesHidden('feeding-time') || scene._inside) return;
+      if(R.snooze || matHighlightState(scene, S.bay.mat, scene.mode) !== "armed") return;
+      if(!missionWindowOpen('feeding-time')){ missionWindowSay('feeding-time', scene); R.snooze = S.bay; return; }
+      ow.vel = 0; R.stage = 'ask'; ftMeet(scene, ow);
+      return;
+    }
+    case 'ask': case 'thanks': {
+      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) ftMeet(scene, ow); return; }
+      const M = R.M; if(!M) return;
+      meetTick(scene, ow, M);
+      if(!M.card && now - M.t0 > M.walkMs){
+        M.card = true;
+        if(R.stage === 'ask') hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "On my way!", ok: ftLoan, no: { btn: "Not now", ok: ftDecline },
+          say: "Feeding time, and our boat's laid up. Run the seals' fish down to the pier in the water taxi?" });
+        else hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "Anytime!", ok: ftFinish,
+          say: "Ana says they ate the lot. Thanks, Tipsey." });
+      }
+      return;
+    }
+    case 'load': {
+      /* Theo at the water's edge: the cooler swung across onto the taxi's stern, then away down the coast */
+      const p = R.theo && walkPathAt(R.theo, now);
+      if(!R.swing){ if(p && p.there && now - R.theo.t0 > walkPathMs(R.theo) + 300){ R.swing = { from: 'theo', t0: now }; if(typeof sfxThump === "function") sfxThump(0.15); } return; }
+      if(now - R.swing.t0 < 1300) return;
+      R.swing = null; R.aboard = true; R.stage = 'out';
+      if(R.theo) R.theo.leave = now;
+      boatNav(scene, 'feeding', S.land, "Sunset Pier: the aquarium's landing");
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      if(typeof tpToast === "function") tpToast("The fish is aboard. Down the coast to Sunset Pier.");
+      return;
+    }
+    case 'out': {
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.land.x - ow.px, S.land.y - ow.py) > 300) return;
+      R.stage = 'hand'; boatNavClear(scene, 'feeding');
+      hospSayCard({ who: "Ana, Sunset Pier Aquarium", at: ftAnaSayAt, btn: "Here you go!", ok: ftHandUp, say: "Just in time! Pass it up." });
+      return;
+    }
+    case 'back': {
+      if(R.swing && now - R.swing.t0 > 1300) R.swing = null;
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.launch.x - ow.px, S.launch.y - ow.py) > 300) return;
+      boatNavClear(scene, 'feeding'); ftBoostOff();
+      const b = boatLoanEnd(scene, R.park);
+      R.taxi = Object.assign(b, { t0: now + 1800, yaw0: b.yaw });
+      R.park = null; R.stage = 'thanks'; R.kT = now + 600; R.M = null; R.theo = null; R.good = null;
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      return;
+    }
+  }
+}
+/* THE COOLER (the fish on ice): a white box with a blue lid, its faces the eye sees (top, the sides facing +x+y), turned to yaw. In
+   world units about its middle at z (its foot) */
+function ftDrawCooler(scene, g, x, y, z, yaw){
+  const c = Math.cos(yaw), s = Math.sin(yaw), L = 26, Wd = 17, H = 24;
+  const P = (a, b, h) => scene.W(x + a*c - b*s, y + a*s + b*c, z + h);
+  const quad = (pts, col) => { g.fillStyle(col, 1); g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for(let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y); g.closePath(); g.fillPath(); };
+  const sides = [[[-L, -Wd], [L, -Wd], { x: s, y: -c }], [[L, -Wd], [L, Wd], { x: c, y: s }], [[L, Wd], [-L, Wd], { x: -s, y: c }], [[-L, Wd], [-L, -Wd], { x: -c, y: -s }]];
+  for(const [a, b, n] of sides){
+    if(n.x + n.y <= 0) continue;
+    const lit = n.x > n.y;
+    quad([P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], H - 6), P(a[0], a[1], H - 6)], lit ? 0xf4f6f8 : 0xd5dbe0);
+    quad([P(a[0], a[1], H - 6), P(b[0], b[1], H - 6), P(b[0], b[1], H), P(a[0], a[1], H)], lit ? 0x2f7fc8 : 0x2566a3);
+  }
+  quad([P(-L, -Wd, H), P(L, -Wd, H), P(L, Wd, H), P(-L, Wd, H)], 0x3a8fd8);
+  const h0 = P(-8, 0, H + 1), h1 = P(8, 0, H + 1);
+  g.lineStyle(3*scene.K, 0xe9edf0, 1); g.lineBetween(h0.x, h0.y, h1.x, h1.y);
+}
+/* where the cooler rides on the taxi: on its open foredeck, before the cabin (its roof runs almost to the stern) */
+function ftCoolerOnTaxi(x, y, yaw){ return { x: x + Math.cos(yaw)*300, y: y + Math.sin(yaw)*300, z: 40 }; }
+function ftQueue(scene, vq){
+  const R = FT, ow = scene.ow, S = ftSpots();
+  if(!S || !ow || !ow.on || !owTripMode(scene.mode)) return;
+  const now = scene.time.now, K = ftLooks();
+  if(R.stage === 'idle' && ftShown(scene)) boatBayQueue(scene, vq, S.bay, storyIcon('feeding-time', 'fish'));
+  boatParkQueue(scene, vq, 'ft', R.park);
+  /* Theo and Ana (the cooler in their hands while they hold it) */
+  const person = (p, L) => {
+    if(!p || !scene.visProp("people", p.x, p.y)) return;
+    const px = p.x, py = p.y, th = p.th, mv = !!p.moving, carry = p.has === 'cooler';
+    vq.push({ depth: px + py, fn: (g) => {
+      const thW = th - Math.PI/2, lift = carry ? 0.45 : 0;
+      const bag = carry ? () => { const hp = scene.handWorldPos(px, py, thW, L.build, lift); ftDrawCooler(scene, g, hp.x, hp.y, hp.z - 22, th); } : null;
+      scene.drawPersonHull(g, px, py, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, bag, L.uniform, false, null);
+    } });
+  };
+  person(ftTheoAt(now), K.theo); person(ftAnaAt(now), K.ana);
+  /* the rings he sails to */
+  const ring = (A, icon) => { if(!scene.visWorldPt(A.x, A.y, 300, 60)) return;
+    vq.push({ depth: A.x + A.y - 300, fn: (g, t) => boatRing(scene, g, A.x, A.y, 260, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: A.x + A.y + 1, fn: (g, t) => scene.drawBeacon(g, A.x, A.y, icon, t) }); };
+  if(R.stage === 'out') ring(S.land, 'fish');
+  if(R.stage === 'back') ring(S.launch, 'anchor');
+  /* the cooler: swung across on an arc (from Theo's hands to the taxi's foredeck, or from there up to Ana), or riding on the foredeck */
+  if(FLEET_LOAN === 'boat:watertaxi' && (R.swing || R.aboard)){
+    const on = ftCoolerOnTaxi(ow.px, ow.py, ow.yaw);
+    let q = on;
+    if(R.swing){
+      const u = Math.min(1, (now - R.swing.t0)/1300), e = u*u*(3 - 2*u), toTaxi = R.swing.from === 'theo';
+      const a = toTaxi ? { x: S.edge.x, y: S.edge.y, z: 70 } : on, b = toTaxi ? on : { x: S.ana.x, y: S.ana.y, z: 60 };
+      q = u >= 1 && !toTaxi ? null : { x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e, z: a.z + (b.z - a.z)*e + 160*Math.sin(Math.PI*e) };
+    }
+    if(q) vq.push({ depth: q.x + q.y + 400, fn: g => ftDrawCooler(scene, g, q.x, q.y, q.z, ow.yaw) });
+  }
+  /* the taxi handed back: a beat off the beach, then away down the coast, gone once out of sight */
+  if(R.taxi){
+    const b = R.taxi, u = Math.max(0, now - b.t0), d = 0.00012*u*u/2, yaw = b.yaw0 + Math.min(1, u/2500)*owWrapAngle(Math.PI/2 + 0.25 - b.yaw0);
+    const x = b.x + Math.cos(yaw)*Math.min(d, 99999), y = b.y + Math.sin(yaw)*Math.min(d, 99999);
+    if(u > 3000 && !scene.visWorldPt(x, y, 500, 200)) R.taxi = null;
+    else { const bb = { x, y, yaw, speed: Math.min(0.26, 0.00012*u) };
+      vq.push({ depth: x + y, fn: (g, t) => boatDrawAt(scene, g, 'boat:watertaxi', bb, t) }); }
+  }
+}
+SEASON_HOOKS.tick.push(ftTick);
+SEASON_HOOKS.queue.push(ftQueue);
+MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aquarium', window: 'day', places: ["the Flats' west beach", 'Sunset Pier Aquarium'],
+  steps: ["Theo, on the Flats' west beach", 'The water taxi, off the beach', 'Down the coast to Sunset Pier', 'Ana at the aquarium', 'Back to Theo'],
+  reward: { cents: 4000, payId: 'feeding', trophy: 'feeding-time' },     // (the water taxi is a later season's: SEASON_ONE_FLEET -- lent for the run)
+  busy: () => FT.stage !== 'idle',
+  item: () => FT.aboard ? { id: 'cooler', name: "the seals' fish", tip: 'crewReturns' } : null,
+  next: () => ({ ask: 'Hear Theo out', load: 'Theo is bringing the fish aboard', out: "Down the coast to Sunset Pier's aquarium", hand: 'Ana, at the pier', back: 'Back up the coast to Theo', thanks: 'Theo' })[FT.stage] || "Theo, on the Flats' west beach",
+  start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
+/* ---- (Feeding Time ends) ---- */
+/* ==================== THE BOAT RACE (side mission 'boat-race'; opens with Harbour Survey: SEASON_ONE.sideAfter) ====================
+   Riptide, the harbour's other survey boat -- the same Tipsey-model hull in his own livery (a dark hull, a teal stripe, amber eyes:
+   BR_RIVAL.skin, swapped in for his draw as drawNpcRobotBody does) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
+   to the quay where the player comes along (RK2), the racing beacon over him. Stop on the quay's bay beside him (the survey boat lent for
+   the race), or come alongside him in your own survey boat: his challenge is a short card, and accepting puts view 3 on (RK3) and both
+   boats on the line across the fairway, two lanes (RK4). Down the fairway, round the turn buoy in the basin's south bay, and home up the
+   fairway over the line. The boats bump (brBump: both pushed out, both knocked by their closing speed, spray and a thump: RK6). Riptide
+   sails by the survey boat's own helm (BOAT_DYN, its top speed x his pace: RK12), breathing, easing in the turn, pushing when behind
+   (RK5), tuned so a clean run only just beats him (RK13). The finish: he comes alongside for one line, then the result card -- no Race
+   again, no Done; a win goes after 6 s, a loss offers Try again (RK8). A win: the Wake Rider trophy, the side mission done (the server's
+   TS_MISSIONS 'boat-race'), and his tips ($3 + 75c a second under par, the day's high-water: race 'boat'). Hidden till Harbour Survey is
+   done (seasonSideOpen) and while a story is on (storiesHidden). */
+const BR = { stage: 'idle', talk: false, snooze: false, rival: null, park: null, loan: false, el: 0, goT: 0, countT0: 0, lastN: 0, ck: false,
+             total: 0, fail: '', finT: 0, finTalk: false, splash: [], lastWon: false, raced: false };
+const BR_PLAN = {
+  host: { x: -4760, y: -10175, a: 0 },                    // Riptide off the east quay, bow to it (the channel across the basin's top)
+  bay: hospBay(-4064, -10175),                            // the quay's bay beside him
+  grid: { t: { x: -6820, y: -9800, a: Math.PI/2 }, r: { x: -6450, y: -9800, a: Math.PI/2 } },   // the line across the fairway, both bows down it (its clear water x -7100..-6300 where the moorings narrow it)
+  lineY: -9800,                                           // the start and finish line (finish: back over it northbound)
+  buoy: { x: -5520, y: -3330 },                           // the turn buoy, in the south bay: round it (its far side, ck, then home)
+  ck: { x: -5020, y: -3330, r: 420 },                     // past its far side
+  /* Riptide's line (his lane down, the loop round the buoy, the west lane home) */
+  path: [[-6450, -9400], [-6450, -4600], [-6100, -3800], [-5300, -3560], [-4960, -3330], [-5250, -3080], [-5900, -3000], [-6500, -3300], [-6800, -4200], [-6800, -9800], [-6800, -10150]],
+  par: 70, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
+};
+const BR_RIVAL = { name: 'Riptide',
+  skin: { bodyTop: 0x26323f, bodyRight: 0x1c2631, bodyLeft: 0x141c25, outline: 0x0d1117, stripe: 0x1fc2b0, stripeDk: 0x138a7d, eye: 0xffc13d, visor: 0x101418, flag: 0x1fc2b0 } };
+function brShown(){ return BR.stage !== 'idle'; }
+function brOpen(scene){
+  return !!scene && scene.mode === "freeroam" && scene.state === "play" && seasonSideOpen('boat-race') && !storiesHidden()
+    && !(typeof csShown === "function" && csShown()) && !(typeof bdShown === "function" && bdShown()) && !(typeof fsShown === "function" && fsShown());
+}
+/* the survey boat's own numbers (BOAT_DYN, FLEET's vMax), for Riptide's helm */
+function brDyn(){ return { B: BOAT_DYN['boat:drone'], vMax: (FLEET['boat:drone'].ctl && FLEET['boat:drone'].ctl.vMax) || 0.34 }; }
+/* THE CHALLENGE: on the quay's bay, stopped (Tipsey); or alongside him in his own survey boat, slow */
+function brHostTick(scene, ow){
+  const H = BR_PLAN.host, B = BR_PLAN.bay, mine = fleetCur() === 'boat:drone' && !FLEET_LOAN;
+  if(BR.talk){ if(!brOpen(scene)){ BR.talk = false; hospSayCard(null); } else ow.vel = 0; return; }
+  const onBay = !fleetCur() && matHighlightState(scene, B.mat, scene.mode) === "armed";
+  const along = mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 650 && Math.hypot(ow.sail ? ow.sail.vx : 0, ow.sail ? ow.sail.vy : 0) < 0.05;
+  if(BR.snooze){ if(!owMatContains(scene, B.mat) && !(mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 900)) BR.snooze = false; return; }
+  if(!brOpen(scene) || !(onBay || along)) return;
+  BR.talk = true; ow.vel = 0;
+  const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Down, round the buoy, home." : "Race you? Down the fairway, round the buoy, home first.";
+  hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: "You're on!", say, at: () => ({ x: H.x, y: H.y, z: -60 }),
+    ok: () => { hospSayCard(null); BR.talk = false; zoomDepth = 3; zoomApply(); brStart(scn(), !mine); },   // (the race seen at view 3: RK3)
+    no: { btn: "Not now", ok: () => { hospSayCard(null); BR.talk = false; BR.snooze = true; } } });
+  if(typeof sfxThump === "function") sfxThump(0.15);
+}
+function brStart(scene, lend){
+  if(!scene || !scene.ow || !scene.ow.on) return;
+  document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
+  const ow = scene.ow, G = BR_PLAN.grid;
+  if(lend && !BR.loan){ BR.park = boatLoanStart(scene, 'boat:drone', G.t); BR.loan = true; }
+  else { const items = scene.items; viewCrossfade(scene); owStandUpAt(scene, G.t.x, G.t.y, G.t.a); scene.items = items || []; ow.sail = null; }
+  const rr = Math.random;
+  BR.rival = { x: G.r.x, y: G.r.y, yaw: G.r.a, vf: 0, r: 0, i: 0, done: false, t: 0, heel: 0, ph: [rr()*6.3, rr()*6.3], ck: false };
+  BR.el = 0; BR.ck = false; BR.total = 0; BR.fail = ''; BR.finTalk = false; BR.finT = 0; BR.splash = []; BR.raced = true; BR.goT = 0;
+  BR.stage = 'count'; BR.countT0 = scene.time.now; BR.lastN = 0;
+  hjChrome(true);
+}
+function brTimerTick(){
+  const tm = document.getElementById("lhTimer");
+  if(!tm) return;
+  if(BR.stage === 'live'){ const R0 = BR.rival, left = Math.max(0, BR_PLAN.par - BR.el);
+    const lead = R0 ? (R0.done ? "  ·  " + BR_RIVAL.name + " finished" : (BR.ck && !R0.ck) || (BR.ck === R0.ck && brProg(scn().ow.px, scn().ow.py, BR.ck) > brProg(R0.x, R0.y, R0.ck)) ? "  ·  1st" : "  ·  2nd") : "";
+    const txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + Math.ceil(left) + "s left";
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._br = true; }
+  else if(tm && tm._br){ tm._br = false; tm.style.color = ""; tm.classList.add("hidden"); }
+}
+/* how far round the course (for the lead): down the fairway, then the loop, then back up */
+function brProg(x, y, ck){ return ck ? 10000 + (-3300 - y) : (y + 9800); }
+/* RIPTIDE'S HELM (RK5, RK12): the survey boat's own -- the rudder toward a point ahead on his line, its authority from the water past it,
+   the throttle by how nearly he points there; his pace breathes, eases into the loop, pushes when behind */
+function brRivalTick(scene, ow, dt){
+  const R = BR.rival, P = BR_PLAN.path, D = brDyn(), B = D.B;
+  if(!R || R.done) return;
+  let T = P[Math.min(R.i, P.length - 1)];
+  if(Math.hypot(T[0] - R.x, T[1] - R.y) < 300 && R.i < P.length - 1){ R.i++; T = P[R.i]; }
+  if(Math.hypot(R.x - BR_PLAN.ck.x, R.y - BR_PLAN.ck.y) < BR_PLAN.ck.r) R.ck = true;
+  const err = owWrapAngle(Math.atan2(T[1] - R.y, T[0] - R.x) - R.yaw), ae = Math.abs(err);
+  const flow = Math.min(1, Math.abs(R.vf)/(D.vMax*B.vRud)), auth = B.rud0 + (1 - B.rud0)*flow;
+  R.r += (Math.max(-1, Math.min(1, err/0.9))*B.turn*auth - R.r)*Math.min(1, dt/B.rTau);
+  R.yaw = owWrapAngle(R.yaw + R.r*dt);
+  const now = BR.el*1000, breath = 1 + 0.025*Math.sin(now/2300 + R.ph[0]) + 0.015*Math.sin(now/900 + R.ph[1]);
+  const behind = brProg(ow.px, ow.py, BR.ck) - brProg(R.x, R.y, R.ck), push = behind > 600 ? 1.03 : behind < -900 ? 0.96 : 1;
+  const vT = D.vMax*BR_PLAN.pace*breath*push*Math.max(0.15, Math.cos(Math.min(ae, Math.PI/2)*0.9))*(R.slowT && now - R.slowT < 900 ? 0.75 : 1);
+  R.vf += (vT - R.vf)*Math.min(1, dt/(vT > R.vf ? 1400 : 500));
+  const nx = R.x + Math.cos(R.yaw)*R.vf*dt, ny = R.y + Math.sin(R.yaw)*R.vf*dt;
+  if(!sailBlockedAt(scene, ow, nx, ny, BR_PLAN.R)){ R.x = nx; R.y = ny; } else { R.vf *= 0.5; R.yaw = owWrapAngle(R.yaw + Math.sign(err || 1)*0.002*dt); }
+  R.heel = Math.max(-0.14, Math.min(0.14, -R.r*R.vf*B.heel*900));
+  R.trim = B.trim*Math.min(1, R.vf/D.vMax);
+  if(R.ck && R.y < BR_PLAN.lineY && R.yaw < 0){ R.done = true; R.t = BR.el; }
+}
+/* RACERS ARE HULLS (RK6): overlapping, each pushed out by its share (his only where the water lets him); a hit knocks both by their
+   closing speed -- spray at the contact and a thump */
+function brBump(scene, ow){
+  const R = BR.rival; if(!R || !ow.sail) return;
+  const Rad = BR_PLAN.bumpR*2, dx = ow.px - R.x, dy = ow.py - R.y, d = Math.hypot(dx, dy);
+  if(d >= Rad || d < 0.01) return;
+  const nx = dx/d, ny = dy/d, ov = Rad - d, bs = ow.sail;
+  const tx = ow.px + nx*ov*0.55, ty = ow.py + ny*ov*0.55;
+  if(!sailBlockedAt(scene, ow, tx, ty, BR_PLAN.R)){ ow.px = tx; ow.py = ty; scene.botX = tx; scene.botY = ty; }
+  R.x -= nx*ov*0.45; R.y -= ny*ov*0.45;
+  const rvx = Math.cos(R.yaw)*R.vf, rvy = Math.sin(R.yaw)*R.vf, c = -((bs.vx - rvx)*nx + (bs.vy - rvy)*ny), now = BR.el*1000;
+  if(c > 0.02 && !(R.bumpT > now - 300)){
+    R.bumpT = now; R.slowT = now; const sK = Math.min(1, c/0.3);
+    bs.vx += nx*c*0.6; bs.vy += ny*c*0.6; bs.vx *= 1 - 0.25*sK; bs.vy *= 1 - 0.25*sK; bs.r += (Math.random() - 0.5)*0.001*sK;
+    R.vf *= 1 - 0.35*sK; R.r -= (Math.sign(Math.cos(R.yaw)*ny - Math.sin(R.yaw)*nx) || 1)*0.0008*sK;
+    BR.splash.push({ x: (ow.px + R.x)/2, y: (ow.py + R.y)/2, t0: scene.time.now, k: sK });
+    if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*sK);
+    if(sK > 0.5 && Math.random() < 0.4) csSay(BR_RIVAL.name + ": " + (["Hey! My lane!", "Watch the paint!", "Rude!"])[Math.floor(Math.random()*3)]);
+  }
+}
+function brTick(scene, ow){
+  if(!ow || !ow.on) return;
+  if(!brShown()){ if(BR.loan && BR.stage === 'idle') brLoanBack(scene); brHostTick(scene, ow); return; }
+  const now = scene.time.now, dt = Math.min(scene._frameDt || 16, 40);
+  brTimerTick();
+  if(BR.stage === 'count'){
+    const G = BR_PLAN.grid.t; ow.px = G.x; ow.py = G.y; ow.yaw = G.a; scene.botX = G.x; scene.botY = G.y; if(ow.sail){ ow.sail.vx = ow.sail.vy = ow.sail.r = 0; }
+    const el = csCountEl(true), left = BR_PLAN.countMs - (now - BR.countT0);
+    if(el){ el.style.display = "block"; el.style.color = "#ff7a1a"; el.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ BR.stage = 'live'; BR.el = 0; BR.goT = now; if(typeof sfxThump === "function") sfxThump(0.35); if(el){ el.textContent = "GO"; el.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== BR.lastN){ BR.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    return;
+  }
+  if(BR.goT && now - BR.goT > 700){ csCountEl(false); BR.goT = 0; }
+  if(BR.stage === 'finish'){ brFinishTick(scene, ow, now, dt); return; }
+  if(BR.stage !== 'live') return;
+  if(fleetCur() !== 'boat:drone'){ brEnd(scene, 'left the boat'); return; }
+  BR.el += dt/1000;
+  brRivalTick(scene, ow, dt);
+  brBump(scene, ow);
+  if(Math.hypot(ow.px - BR_PLAN.ck.x, ow.py - BR_PLAN.ck.y) < BR_PLAN.ck.r && !BR.ck){ BR.ck = true; if(typeof sfxThump === "function") sfxThump(0.2); csSay("Round the buoy: home!"); }
+  if(BR.el > BR_PLAN.par){ brEnd(scene, 'ran out of time'); return; }
+  if(ow.py < -10900 || ow.py > -2300){ brEnd(scene, 'left the course'); return; }
+  if(BR.ck && ow.py < BR_PLAN.lineY) brFinishBegin(scene, now);
+}
+function brFinishBegin(scene, now){
+  BR.total = BR.el; BR.stage = 'finish'; BR.finT = now; BR.finTalk = false; brTimerTick();
+  const RV = BR.rival, won = !(RV && RV.done && RV.t < BR.total);
+  if(typeof sfxVanHorn === "function") sfxVanHorn();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  csSay(won ? "Home first! " + csTimeText(BR.total) : "Home. " + csTimeText(BR.total));
+}
+/* over the line: the race carries on for Riptide till he is home (hurried along); then he comes alongside, for one line (RK8) */
+function brFinishTick(scene, ow, now, dt){
+  const RV = BR.rival;
+  if(RV && !RV.done){ BR.el += dt/1000; if(now - BR.finT > 8000){ RV.done = true; RV.t = BR.el; } else { brRivalTick(scene, ow, dt*1.5); return; } }
+  if(!RV) return;
+  const T = BR.finSpot || (BR.finSpot = { x: ow.px + 320, y: ow.py - 320 }), dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
+  if(d > 40 && now - BR.finT < 20000){
+    const want = Math.atan2(dy, dx), e = owWrapAngle(want - RV.yaw); RV.yaw = owWrapAngle(RV.yaw + Math.sign(e)*Math.min(Math.abs(e), 0.0015*dt));
+    RV.vf += (Math.min(0.2, d*0.0006) - RV.vf)*Math.min(1, dt/600);
+    const nx = RV.x + Math.cos(RV.yaw)*RV.vf*dt, ny = RV.y + Math.sin(RV.yaw)*RV.vf*dt;
+    if(!sailBlockedAt(scene, ow, nx, ny, BR_PLAN.R)){ RV.x = nx; RV.y = ny; } else RV.vf *= 0.5;
+    return;
+  }
+  RV.vf *= 0.95;
+  if(BR.finTalk) return;
+  BR.finTalk = true;
+  const beaten = !!(RV.done && RV.t < BR.total), over = BR.total > BR_PLAN.par, gap = Math.abs(BR.total - RV.t);
+  const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
+  const say = beaten ? "Harbour's mine. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! My tips are yours. Fair and square.";
+  hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: beaten ? "Next time!" : "Good race!", say, at: () => ({ x: RV.x, y: RV.y, z: -60 }),
+    ok: () => { hospSayCard(null); BR.stage = 'done'; brCard(scn()); } });
+}
+function brEnd(scene, fail){ BR.fail = fail; BR.total = BR.el; BR.stage = 'done'; BR.lastWon = false; csCountEl(false); brTimerTick(); brCard(scene); }
+/* THE RESULT CARD (RK8, as the Boardwalk Dash's): a win's goes after 6 s, a loss offers Try again only */
+function brCard(scene){
+  const RV = BR.rival, beaten = !!(RV && RV.done && RV.t < BR.total);
+  if(!BR.fail && beaten) BR.fail = 'beaten';
+  const total = BR.total, won = !BR.fail && total <= BR_PLAN.par;
+  BR.lastWon = won;
+  let isBest = false, tipCents = 0, paidCents = 0, first = false;
+  if(won){ try {
+    first = !tpProfile.missionsCompleted.has('boat-race');
+    isBest = !tpProfile.brBestMs || total*1000 < tpProfile.brBestMs; tpProfile.brBestMs = Math.min(tpProfile.brBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
+    tpCompleteMission('boat-race', 1);
+    /* RIPTIDE'S TIPS ON THE LINE (RK9): $3 + 75c a second under par, the day's high-water only (brPaid), claimed on the server (race 'boat') */
+    tipCents = Math.min(6000, 300 + Math.round(Math.max(0, BR_PLAN.par - total)*75));
+    const day = clientTodayUTC();
+    if(!tpProfile.brPaid || typeof tpProfile.brPaid !== 'object') tpProfile.brPaid = {};
+    const already = tpProfile.brPaid[day] || 0;
+    paidCents = Math.max(0, tipCents - already); tpProfile.walletCents += paidCents; tpProfile.brPaid[day] = Math.max(already, tipCents);
+    tpSaveProfile(); if(typeof tpRender === "function") tpRender();
+    if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents: tipCents, race: 'boat' }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); if(typeof tpRender === "function") tpRender(); }).catch(() => {});
+  } catch(_){} }
+  let msg, sub;
+  if(won){ msg = first ? "\u{1F3C6} WAKE RIDER" : "You beat " + BR_RIVAL.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + ": his tips for the week are yours."; }
+  else if(BR.fail === 'beaten'){ msg = BR_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
+  else if(BR.fail === 'left the course'){ msg = "Off the course."; sub = "Down the fairway, round the buoy, home."; }
+  else if(BR.fail === 'left the boat'){ msg = "Out of the boat."; sub = "The race is on the water."; }
+  else { msg = "Out of time."; sub = "Par is " + BR_PLAN.par + "s."; }
+  const col = won ? '#7fe08a' : '#ff6b6b';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'brCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px)">${sub}</p>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="brAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`}
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Boat Race')}
+       ${row(`time&nbsp;<b style="color:#1f7c79">${BR.fail && BR.fail !== 'ran out of time' && BR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#1f7c79">${BR_PLAN.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${BR_RIVAL.name}'s tips&nbsp;<b style="color:#1f7c79">${tpMoney(paidCents)}</b>` : ''))}
+       ${RV ? row(`<span style="color:#6b6558;font-weight:600">${BR_RIVAL.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.brBestMs/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card);
+  document.body.classList.add('slFailUp');
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); brQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'brAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('brAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); BR.stage = 'idle'; brStart(sc, false); };
+}
+function brQuit(scene){
+  BR.stage = 'idle'; BR.rival = null; BR.splash = []; BR.goT = 0; BR.finSpot = null;
+  csCountEl(false); brTimerTick(); hjChrome(false);
+  document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(scene) brLoanBack(scene);
+}
+/* the lent survey boat back: Tipsey on the quay's bay where he stopped */
+function brLoanBack(scene){
+  if(!BR.loan) return;
+  BR.loan = false;
+  if(FLEET_LOAN === 'boat:drone'){ boatLoanEnd(scene, BR.park); }
+  BR.park = null;
+}
+/* the turn buoy: a red can buoy with a white band and a light on its top (still: cached at its place), rocking only in the cache's eye */
+function brDrawBuoy(scene, g, x, y){
+  const K = scene.K, base = scene.W(x, y, 0), top = scene.W(x, y, 120), r = 34*K;
+  g.fillStyle(0x000000, 0.16); g.fillEllipse(base.x + 6*K, base.y + 4*K, r*2.6, r*1.1);
+  g.fillStyle(0xb32a22, 1); g.fillRect(base.x - r, top.y, r*2, base.y - top.y);
+  g.fillStyle(0x8e1f19, 1); g.fillRect(base.x, top.y, r, base.y - top.y);                     // (its shaded half: the camera's right)
+  const b0 = scene.W(x, y, 70), b1 = scene.W(x, y, 88);
+  g.fillStyle(0xf2f2ee, 1); g.fillRect(base.x - r, b1.y, r*2, b0.y - b1.y);
+  g.fillStyle(0xd6d6d0, 1); g.fillRect(base.x, b1.y, r, b0.y - b1.y);
+  g.fillStyle(0xc23129, 1); g.fillEllipse(top.x, top.y, r*2, r*0.9);
+  g.fillStyle(0xd7d9dc, 1); g.fillRect(top.x - 3*K, top.y - 26*K, 6*K, 26*K);
+  g.fillStyle(0xffd23f, 1); g.fillCircle(top.x, top.y - 30*K, 7*K);
+  g.fillStyle(0x0b1e2c, 0.45); g.fillEllipse(base.x, base.y, r*2, r*0.9);                       // (its waterline)
+}
+function brQueue(scene, vq){
+  const ow = scene.ow;
+  if(!ow || !ow.on) return;
+  const now = scene.time.now;
+  if(!brShown()){
+    if(!brOpen(scene)) return;
+    const H = BR_PLAN.host, B = BR_PLAN.bay;
+    if(scene.visWorldPt(H.x, H.y, 320, 160)){
+      const b = { x: H.x, y: H.y, yaw: H.a, speed: 0, heel: 0.02*Math.sin(now/1300), trim: 0 };
+      vq.push({ depth: H.x + H.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+      if(!BR.talk) vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'racing', t) });
+    }
+    if(!fleetCur()) boatBayQueue(scene, vq, B, null);
+    return;
+  }
+  boatParkQueue(scene, vq, 'br', BR.park);
+  /* the buoy, the start/finish's two marker buoys, and the rival */
+  const U = BR_PLAN.buoy;
+  if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|buoy|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y)) });
+  for(const x of [-7180, -6120]){ const y = BR_PLAN.lineY;
+    if(scene.visWorldPt(x, y, 120, 200)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "br|line|" + x + "," + y, x, y, gg => brDrawBuoy(scene, gg, x, y)) }); }
+  if(BR.stage === 'live' && !BR.ck){ const C = BR_PLAN.ck; if(scene.visWorldPt(C.x, C.y, 300, 60)) vq.push({ depth: C.x + C.y + 1, fn: (g, t) => scene.drawBeacon(g, C.x, C.y, 'racing', t) }); }
+  const RV = BR.rival;
+  if(RV && scene.visWorldPt(RV.x, RV.y, 320, 160)){
+    const b = { x: RV.x, y: RV.y, yaw: RV.yaw, speed: RV.vf, heel: RV.heel || 0, trim: RV.trim || 0 };
+    vq.push({ depth: RV.x + RV.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+  }
+  /* spray where they met: a white burst on the water, spreading and fading */
+  BR.splash = BR.splash.filter(s => now - s.t0 < 900);
+  for(const s of BR.splash){ const u = (now - s.t0)/900;
+    vq.push({ depth: s.x + s.y + 200, fn: g => { const K = scene.K;
+      for(let i = 0; i < 9; i++){ const a = i*0.7 + s.x*0.01, rr = (40 + 160*u)*(0.6 + 0.4*s.k), h = 90*Math.sin(Math.PI*Math.min(1, u*1.3))*(0.5 + 0.5*((i*37) % 10)/10);
+        const p = scene.W(s.x + Math.cos(a)*rr, s.y + Math.sin(a)*rr, h); g.fillStyle(0xffffff, 0.8*(1 - u)); g.fillCircle(p.x, p.y, (5 + 4*s.k)*K); } } });
+  }
+}
+SEASON_HOOKS.tick.push(brTick);
+SEASON_HOOKS.queue.push(brQueue);
+/* ---- (The Boat Race ends) ---- */
 function fmBayNow(scene){
   const R = FMR, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -264994,6 +265761,12 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("goth-uniform")) ? 1 : 0, target:1}) },
   { id:"slalom-master", name:"Slalom Master", desc:"Beat Sprocket to the bottom of Sierra Vista in the Cone Slalom.", tier:"silver", reward:"cone-dodger",
     progress:(h,t,missions)=>({current: (missions && missions.has("cone-slalom")) ? 1 : 0, target:1}) },
+  { id:"harbour-survey", name:"Soundings", desc:"Sound the four marks round Pelican Harbor's basin in the survey boat for the harbour master.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("harbour-survey")) ? 1 : 0, target:1}) },
+  { id:"feeding-time", name:"Feeding Time", desc:"Run the seals' fish down the coast to Sunset Pier in the water taxi for Theo at the aquarium.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("feeding-time")) ? 1 : 0, target:1}) },
+  { id:"wake-rider", name:"Wake Rider", desc:"Beat Riptide round the buoy and home in Pelican Harbor's Boat Race.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("boat-race")) ? 1 : 0, target:1}) },
   /* SEASON ONE: A TROPHY FOR EVERY STORY (Sir, 2026-12-11). The stories that gave none get one each, on the server-kept completion */
   ...[["good-sport", "Good Sport", "Give your First Delivery trophy to number 4, who came fourth.", "fourth-place"],
       ["cake-run", "Let Them Eat Cake", "Get Hugh's top tier round the back of the Seabreeze Ballroom to Margot in the kitchen.", "cake-run"],
@@ -265055,7 +265828,12 @@ const TP_SIDE_MISSIONS = [
     note:"The Fleet's crew wait on the harbour plaza at the basin's head, under the balloon: stop on the rug.",
     pin: () => ({ x: BLP_PLAN.rug.x, y: BLP_PLAN.rug.y }) },
   /* SEASON ONE: THE BOAT RACE (opens with Harbour Survey) */
-  { id:"boat-race", name:"Boat Race", desc:"", status:"comingSoon" },
+  { id:"boat-race", name:"Boat Race",
+    desc:"Race Riptide, the harbour's other survey boat, down Pelican Harbor's fairway, round the turn buoy and home over the line.",
+    card:"down the fairway, round the buoy, home", par:"Beat Riptide home for Wake Rider",
+    status:"playable", trophyId:"wake-rider", icon:"boat", place:"Pelican Harbor, The Flats",
+    note:"Riptide waits off the east quay at the top of Pelican Harbor: stop on the quay's bay beside him, or come alongside in your own survey boat.",
+    pin(){ return { x: BR_PLAN.host.x, y: BR_PLAN.host.y }; } },
 ];
 
 function tpSkinById(id){ return TP_SKINS.find(s=>s.skinId===id); }
