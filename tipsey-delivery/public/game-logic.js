@@ -259717,7 +259717,12 @@ function _bootLoaderDismiss(){
      budgets raised while nobody is watching, and leaves then (or at maxMs, whatever is left). */
   blWarmThen(_bootLoaderFade);
 }
-const BL_WARM = { maxMs: 12000, quiet: 3, gcMs: 10, bcMs: 10, stepMs: 10, giftMs: 10, mapMs: 12 };   // (10 ms a cache a frame, not 60: the loader turns between frames, and 120 ms frames turned it in jerks -- Sir, 2026-11-27)
+/* ONE HOLD FOR THE WHOLE LOADER (2026-12-12, "our game links are getting hung up on the loader"): maxMs is the loader's total, shared
+   by its warm-ups -- the garage's boot ran two (the street, then the garage over it) and each waited its own 12 s for the day's background
+   work (blBusy), so every link sat ~24 s on the loader after the boot (headless; the iPad slower again). The slices are 30 ms now: the
+   loader turns as a video (blVid) the browser plays off the main thread, so big slices no longer turn it in jerks (10 ms was for the CSS strip) */
+const BL_WARM = { maxMs: 12000, paintMs: 4000, quiet: 3, gcMs: 30, bcMs: 30, stepMs: 30, giftMs: 30, mapMs: 30 };
+let blWarmEnd = 0;   // (when the loader's hold runs out: set by its first warm-up)
 /* WHAT ELSE IS STILL BEING BUILT (Sir, 2026-12-02: "im in the garage but the game still isnt even loaded"): the quiet test alone let
    the loader go while the day's work still ran a few ms a frame behind the garage for ~15 s more -- the ground's ring of tiles round
    the view (gc.ahead, gc.job), the day's gift survey (GW.job, a hood unsurveyed) and the map's two terrain rasters (_mapTopo,
@@ -259736,12 +259741,15 @@ function blWarmThen(done){
   const t0 = performance.now(), gc0 = GROUND_CACHE.budgetMs, bc0 = BUILDING_CACHE.budgetMs, st0 = GROUND_CACHE.stepMs, gf0 = GIFT_WORLD.budgetMs;
   GROUND_CACHE.budgetMs = BL_WARM.gcMs; BUILDING_CACHE.budgetMs = BL_WARM.bcMs; GROUND_CACHE.stepMs = BL_WARM.stepMs; GIFT_WORLD.budgetMs = BL_WARM.giftMs; const mr0 = MAP_RASTER.ms; MAP_RASTER.ms = BL_WARM.mapMs;
   let last = null, quiet = 0;
+  if(!blWarmEnd) blWarmEnd = t0 + BL_WARM.maxMs;
   const finish = () => { GROUND_CACHE.budgetMs = gc0; BUILDING_CACHE.budgetMs = bc0; GROUND_CACHE.stepMs = st0; GIFT_WORLD.budgetMs = gf0; MAP_RASTER.ms = mr0; done(); };
   const tick = () => {
     const gc = s._gc, bc = s._bc;
     const now = gc && bc ? gc.live + "|" + bc.live + "|" + bc.painted + "|" + gc.painted : null;
-    quiet = now !== null && now === last && !blBusy(s) ? quiet + 1 : 0; last = now;
-    if(quiet >= BL_WARM.quiet || performance.now() - t0 > BL_WARM.maxMs){ finish(); return; }
+    /* (past the hold, the day's background work carries on behind the game; only what is on screen is still waited for, paintMs more) */
+    const over = performance.now() > blWarmEnd;
+    quiet = now !== null && now === last && (over || !blBusy(s)) ? quiet + 1 : 0; last = now;
+    if(quiet >= BL_WARM.quiet || performance.now() > blWarmEnd + BL_WARM.paintMs){ finish(); return; }
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
