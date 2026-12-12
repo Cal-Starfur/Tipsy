@@ -63783,9 +63783,9 @@ function nearestOwnedChargeStation(grid, x, y){
      each, tips only, at most CREW.max. On Reddit the server keeps the count and takes the tips
      (api/tipsy/crew/build: db.ts dbBuildCrew, TS_CREW); on the web the saved profile does (tpProfile.crew).
      The count is the whole record: robot n is fleet number n, its name CREW.names[n - 1].
-   - DRAWN as Tipsey is (drawNpcRobotBody: his body, his red stripe and flag, ROBOT_NPC), its own print
-     (HULL_PRINTS 'crewNN', crewPrint): its number on a white plate on each flank, its name in the vans'
-     block letters across its lid. Live (it moves), culled off screen, never while he is in a room.
+   - DRAWN as Tipsey is (drawNpcRobotBody: his body, his red stripe and flag, ROBOT_NPC), plain: no number
+     or name on it (Sir, 2026-12-12) -- those are the Store's only. Live (it moves), culled off screen,
+     never while he is in a room.
    - ROAMS the Flats' pavements on the GPS's walk graph (gpsWalkGraph: corner to corner along the
      pavement, over the street only on its crossings, and only on the walk while the lights give its way
      green), every corner inside hood CREW.hood; keeps right, waits behind Tipsey or a crew mate ahead,
@@ -63816,42 +63816,6 @@ const _crewCand = [];
 function crewTag(n){ return "#" + String(n).padStart(2, "0"); }
 function crewName(n){ return CREW.names[(n - 1) % CREW.names.length]; }
 function crewTitle(n){ const w = crewName(n); return crewTag(n) + " " + w[0] + w.slice(1).toLowerCase(); }
-/* ITS PRINT: the number on a white plate on the back half of each flank, as the beach racers carry theirs
-   (wavePrint), above his red stripe; the name across the lid in the vans' block letters (BLOCK_GLYPHS),
-   read from its side as the stock cars' roof numbers are (_prDigitsTop), counters cut in the lid's colour */
-function crewPrint(id, num, name, flip){
-  return { id, seed: 0xc4e0 + num.charCodeAt(0)*31 + num.charCodeAt(1), build(L){
-    const WH = [0xe9e6dc, 0xffffff], BK = [0x16171b, 0x2a2d33];
-    if(L.part === 'lid'){ crewNameTop(L, name, BK, flip); return; }
-    if(L.part === 'decals') return;
-    for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, X = d => x0 + dir*d, len = b - a, H = L.H;
-      const pr = Math.max(H*0.2, Math.min(6, H*0.34)), m = X(len*0.7), u = (m - a)/len, h = Math.max(H*0.56, pr + 1.5), o = [];
-      for(let i = 0; i < 20; i++){ const q = i/20*Math.PI*2; o.push([m + Math.cos(q)*pr*1.3, h + Math.sin(q)*pr]); }
-      L.side.push({ c: WH, pts: o }); _prDigits(L, L.side, k, u, h - pr*0.62, pr*1.24, num, BK, -1); }
-  } };
-}
-function crewNameTop(L, text, col, flip){
-  const n = text.length, gap = 0.3, W = L.x1 - L.x0, Hh = L.y1 - L.y0;
-  const gh = Math.min(Hh*0.42, W*0.84/((n + (n - 1)*gap)*24/34)), sc = gh/34, gw = 24*sc, gp = gw*gap, tot = n*gw + (n - 1)*gp;
-  const lid = typeof SKIN_BASE !== "undefined" ? SKIN_BASE.bodyTop : 0xf4f4f2;
-  [...text].forEach((ch, i) => { const gl = BLOCK_GLYPHS[ch]; if(!gl) return;
-    const g0 = -tot/2 + i*(gw + gp), P = flip ? q => [g0 + q[0]*sc, gh/2 - q[1]*sc] : q => [-(g0 + q[0]*sc), -gh/2 + q[1]*sc];
-    L.top.push({ c: col, pts: gl.out.map(P) });
-    if(gl.cut) L.top.push({ col: lid, pts: gl.cut.map(P) }); });
-}
-const _crewLoadouts = new Map();
-/* (flip: the name turned half round, for when it heads so that it would read upside down -- crewTick picks) */
-function crewLoadout(n, flip){
-  const key = n*2 + (flip ? 1 : 0);
-  let lo = _crewLoadouts.get(key);
-  if(!lo){
-    const id = "crew" + String(n).padStart(2, "0") + (flip ? "f" : "");
-    if(!HULL_PRINTS[id]) HULL_PRINTS[id] = crewPrint(id, String(n).padStart(2, "0"), crewName(n), !!flip);
-    lo = { print: id };
-    _crewLoadouts.set(key, lo);
-  }
-  return lo;
-}
 /* THE WALK IT ROAMS: the GPS's walk graph, its corners inside the hood (ok), built once a grid */
 function crewGraph(grid){
   if(_crewG && _crewG.grid === grid) return _crewG;
@@ -63863,9 +63827,8 @@ function crewGraph(grid){
   return (_crewG = { grid, W, ok, list });
 }
 function crewMake(n, x, y, th){
-  const lo = crewLoadout(n);
-  return { n, x, y, th, flip: false, wp: [], u: -1, p: -1, wait: 0, cross: null, wheel: 0, stuck: 0, pass: 0, held: 0, depot: null, out: false,
-           o: { loadout: lo, x, y, z: 0, fwd: { x: Math.cos(th), y: Math.sin(th) }, side: { x: -Math.sin(th), y: Math.cos(th) },
+  return { n, x, y, th, wp: [], u: -1, p: -1, wait: 0, cross: null, wheel: 0, stuck: 0, pass: 0, held: 0, depot: null, out: false,
+           o: { x, y, z: 0, fwd: { x: Math.cos(th), y: Math.sin(th) }, side: { x: -Math.sin(th), y: Math.cos(th) },
                 ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false } };
 }
 /* one of the crew he already had: out on the streets, at a corner of its own (seeded by its number) */
@@ -64008,9 +63971,6 @@ function crewTick(scene, t, dt){
     const o = b.o, c = Math.cos(b.th), s = Math.sin(b.th);
     o.x = b.x; o.y = b.y; o.fwd.x = c; o.fwd.y = s; o.side.x = -s; o.side.y = c;
     o.wheelPhase = b.wheel; o.moving = step > 0 || turning;
-    /* its name reads the right way up from the camera: up the screen is -x -y, the name's up is its side */
-    const up = s - c;
-    if(b.flip ? up > 0.2 : up < -0.2){ b.flip = !b.flip; o.loadout = crewLoadout(b.n, b.flip); }
   }
   crewPush(scene);
 }
