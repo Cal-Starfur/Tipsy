@@ -188,6 +188,18 @@ graph LR
   wih-maritime-4-0-2-0 --> wih-sunset-terrace-7-8-2-1
   wih-maritime-4-0-2-0 --> wih-sunset-terrace-7-8-0-0
   wih-maritime-4-0-2-0 --> wih-sunset-terrace-7-8-0-1
+  so-hoodlock --> so-story-order
+  so-story-order --> so-trophies
+  so-trophies --> so-crew1
+  so-crew1 --> so-charging
+  so-charging --> so-crew2
+  so-crew2 --> so-crew3
+  so-crew3 --> so-stunt
+  so-stunt --> so-balloon
+  so-balloon --> so-boat-stories
+  so-boat-stories --> so-boat-race
+  so-boat-race --> so-finale
+  so-finale --> so-timed
 ```
 
 ## Palmline Tower interior
@@ -430,6 +442,7 @@ graph LR
 - [?] `skate-lamps` Flood pole lamp heads read as tan cardboard boxes at night (shared queueLandmarkLamps glow, also on other landmarks); needs a decision/art from Sir [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17204,21060&view=3) [found by test run]
 - [?] `port-fanlight` Port Office fanlight/window arch drawn as full ellipse: lower half painted over door glass and upper half over the PORT OFFICE sign [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=-3500,-13800&view=2) [found by test run]
 - [ ] `harbor-boats` Pelican Harbor trailer boats and trailers still not up to par: boat floats above the trailer and the hull reads see-through (the fill check found neither; the mid-air water shadow is fixed, red bottom paint and ground shadow added, but the hull is still pale and the flank hard to read, winch/bow end cluttered, near wheel heavy, motorboat trailer not re-checked). Needs a proper pass on drawHarborTrailer and the Harbor Boat when trailered. [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=-2076,-1150,3.14&view=2) [found by test run]
+- [ ] `shelf-heights` Shelves: check that none taller than its room's walls pokes past them [tools/review/w37.js]
 
 ## Brew & Bolt: Minding the Shop
 - [?] `bb-ext` Exterior character: copper-and-cream brick plinth, frieze, goosenecks, corner blade, rooftop cups; the east flank matches the front (shopfront band, awnings, glass, cornice) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=4700,15500&view=3) [docs/kits/missions.md]
@@ -475,6 +488,10 @@ graph LR
 ## Parked (waiting on Sir)
 - [ ] `fleet-spots` Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2) [found by test run]
 - [ ] `fleet-spots` Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out. [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26280,26588&view=2) [found by test run]
+- [!] `dec-sleeves` Decide: people -- long sleeves for suits, and for which uniforms?
+- [!] `dec-hands-back` Decide: the hands-forward pose seen from behind shows the hands as stubs at the shoulders -- change it or leave it?
+- [!] `dec-drop-chapel-nursery` Decide: Driftwood Chapel and Palmline Nursery take no deliveries (no floor 140 across off the aisle for the mat + SHOP_DROP_CLEAR; the chapel's aisle is 96, the nursery 280 x 220 with its counter across) -- rearrange the rooms, or hand over in the aisle / at the door?
+- [!] `w37-open8` W37 everywhere: the 8 faults left in the gate baseline kept with Sir's OK (Surfside Fitness clerestory sills over its fire door, Marina Parking low wall over the booth desk 3 px, the Mall's rose-window panel over its sign, the Saltwater bench in its planter)
 
 ## Map to world (natural survey)
 - [?] `map-mirador-creek` Mirador Creek: the stream off the east range (survey's CREEK: from past the east edge down past Mirador to join the Palma River above town), in the world and on the map; the survey has it, the game does not [docs/costa-palma-natural.html]
@@ -599,3 +616,48 @@ graph LR
 ## Walk-in interiors: new dives
 - [?] `wi-the-hanger` Walk-in interior: The Hanger (block 8,7 edge 2, the Quonset dive beside Sunset Ranch): a hangar room under the half-round roof, the sign's bar, stools and tables, a hangar door opening onto the room (exterior built 2026-12-05 (pass door centred, no street garage); walk-in not decided yet) [test](https://claude.ai/artifact/5PPpVL8QxKkiuGbVPLXaZk) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-bar-nikles` Walk-in interior: Bar Nikles (block 5,7 edge 2, the sea-shanty dive beside Maple Split-Level): a clapboard bar room with a ship's wheel, a bar, booths, casks, life rings on the walls (exterior built 2026-12-05 (ship's wheel, life rings, no street garage); walk-in not decided yet) [test](https://claude.ai/artifact/5PPpVL8QxKkiuGbVPLXaZk) [docs/kits/walkin-shop-recipe.md]
+
+## Older rooms to the walk-in standard
+- [?] `or-heights` Older rooms (Ballroom, Basement, Mall, Marina General, Palmline Tower Floors, Brew & Bolt Roof) brought to W37 and the library heights (Sir, 2026-11-20). Full-block rooms keep their size, upgraded in place (Sir, 2026-11-21) (done 2026-11-20..23; W37 clean on all) [docs/kits/walkin-shop-recipe.md]
+- [ ] `or-people` The recipe's people checks left in the older rooms (`node tools/review/room_people.js "<room>"`): the Marina General gurney and reception desk's west end at a passer-by's edge; Palmline Tower Floors draws no one (its people not reached) (Ballroom, Basement, Brew & Bolt Roof clean) [tools/review/room_people.js]
+- [ ] `or-seated` Older rooms: seated people checked against the new seat heights (chairs 38, stools 48, benches 40, a child's 28) [docs/kits/library.md]
+
+## Walk-in interiors: Flats landmarks
+- [ ] `wk-marina-parking` Walk-in interior: Marina Parking (block 0,6): the booth's attendant and the deck's lift lobby. Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (Sir, 2026-12-11: every building in play) [docs/kits/walkin-shop-recipe.md]
+- [ ] `wk-cove-north` Walk-in interior: Cove Grove North Tower (block 1,7): the lobby and its lifts, as Cove Grove West Tower's. Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (Sir, 2026-12-11: every building in play) [docs/kits/walkin-shop-recipe.md]
+- [ ] `wk-cove-plaza` Walk-in interior: Cove Grove Plaza (block 1,8). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (Sir, 2026-12-11: every building in play) [docs/kits/walkin-shop-recipe.md]
+- [ ] `wk-fuel-farm` Walk-in interior: Sun Deck Airfield Fuel Farm (block 8,8): the office by the drive-through hall (Fleet base F4 stands across it). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (Sir, 2026-12-11: every building in play) [docs/kits/walkin-shop-recipe.md]
+
+## Walk-in interiors: Sierra Vista homes
+- [ ] `wih-sierra-2` Sierra Vista home walk-in, code slot wih-sierra-2: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-3` Sierra Vista home walk-in, code slot wih-sierra-3: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-4` Sierra Vista home walk-in, code slot wih-sierra-4: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-5` Sierra Vista home walk-in, code slot wih-sierra-5: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-6` Sierra Vista home walk-in, code slot wih-sierra-6: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-7` Sierra Vista home walk-in, code slot wih-sierra-7: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-8` Sierra Vista home walk-in, code slot wih-sierra-8: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-9` Sierra Vista home walk-in, code slot wih-sierra-9: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-10` Sierra Vista home walk-in, code slot wih-sierra-10: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-11` Sierra Vista home walk-in, code slot wih-sierra-11: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-12` Sierra Vista home walk-in, code slot wih-sierra-12: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-13` Sierra Vista home walk-in, code slot wih-sierra-13: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-14` Sierra Vista home walk-in, code slot wih-sierra-14: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+
+## Season One: The Flats (build in order)
+- [?] `so-hoodlock` Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock; vehicle unlocks cut to Season One's four (SEASON_HOOD_OF / seasonHeld, SEASON_ONE_FLEET / F.later) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [?] `so-story-order` One fixed order of 21 stories in 5 chapters; only the next shows, violet #8a4fe0 (STORY_ORDER / storyOrderHeld; board in order, next edged violet). Open House points at a Hydrant Jump run first, Adoption Day at the lost dogs [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-trophies` Trophies for the 10 stories: The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch (TP_TROPHIES and the server's reward) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-crew1` Street Crew step 1: build a Tipsey-model robot for tips from the menu (no crew bay, one price, tips only); it rolls out of the nearest owned charging station, fleet number (#01..) and a name on its side, roams the Flats in his red stripe [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-charging` Buy The Flats Charging 2 and 3 with tips (Season One starts owning 1 and 4) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-crew2` Street Crew step 2: crew robots are free couriers, never tied to a shop: they take deliveries from shops they pass, tips to his pot, charge at the nearest station Tipsey owns [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-crew3` Street Crew step 3: Silverline robots on the streets doing the same, and the share meter (crew vs Silverline share of the Flats' deliveries) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-stunt` Stunt Jump Challenge (placeholder): a stunt-jump course in The Flats earning Stunt Jump Master and the Daredevil skin; venue found on the map first (RK0) [docs/kits/races.md]
+- [ ] `so-balloon` Balloon Pop: the first fleet challenge, the delivery drone over Pelican Harbor's basin (C0) [docs/challenges-plan.md]
+- [ ] `so-boat-stories` Both boat stories: Harbour Survey (Pelican Harbor) and Feeding Time (Sunset Pier), chapter 4, after fleet phase P5 (sailing) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-boat-race` A boat race against a rival boat in The Flats (the harbour basin and the coast off the pier), by the races kit (RK0 course found on the map first); after P5 [docs/kits/races.md]
+- [ ] `so-finale` Special Delivery, the finale vs Silverline Couriers (SK_SILVERLINE, the Caldwells' front), opened by the share meter; the owed Tweaker skins designed separately [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `so-timed` Timed playthrough: time each story start to finish (before release) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+
+## Later seasons
+- [!] `so-warehouse-unlock` Warehouse robot unlock: FLEET.amr.unlock is number-4-builds, not a mission id -- fix with the Warehouse District season (Sir, 2026-12-11) (not Season One)
+- [-] `so-contest-day` Contest Day: out of Season One (it only unlocked the robo garbage truck)

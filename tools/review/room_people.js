@@ -1,5 +1,5 @@
 /* ROOM PEOPLE -- the walk-in recipe's people checks (docs/kits/walkin-shop-recipe.md section 8), for any room (Sir, 2026-11-23,
-   docs/queue.md section 1: "the recipe's people checks" for the older rooms). He stands in the room; the world is drawn N times, the
+   build_queue.json, group "Older rooms to the walk-in standard": "the recipe's people checks" for the older rooms). He stands in the room; the world is drawn N times, the
    room's people working between (the building cache off, so every piece really draws), and every queue item is watched: the world
    box of what it draws (scene.W), and inside it each person drawn (drawPersonHullBody: their own box, whether they are the room's).
    Reported:

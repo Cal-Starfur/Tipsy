@@ -1,6 +1,6 @@
 /* PIECE SHEET -- a room's pieces drawn alone, old build beside new, a person's height (124) beside each for scale, the
    furniture standards marked on it (38 a chair's seat, 48 a bar stool, 66 a table, 75 a counter). For showing Sir every
-   height change before it lands (docs/queue.md section 1).
+   height change before it lands (build_queue.json, group "Older rooms to the walk-in standard").
    node tools/review/piece_sheet.js "<room>" --names "island,ovens" --out <file.png> [--rev HEAD] [--at a,b ...]
      --names  solid names (comma list, each a regexp, case-insensitive): every piece holding a solid so named, one of each
               name and height (the first)

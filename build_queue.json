@@ -3938,6 +3938,370 @@
 "status": "built",
 "note": "exterior built 2026-12-05 (ship's wheel, life rings, no street garage); walk-in not decided yet",
 "test": "https://claude.ai/artifact/5PPpVL8QxKkiuGbVPLXaZk"
+},
+{
+"id": "or-heights",
+"title": "Older rooms (Ballroom, Basement, Mall, Marina General, Palmline Tower Floors, Brew & Bolt Roof) brought to W37 and the library heights (Sir, 2026-11-20). Full-block rooms keep their size, upgraded in place (Sir, 2026-11-21)",
+"spec": "docs/kits/walkin-shop-recipe.md",
+"group": "Older rooms to the walk-in standard",
+"deps": [],
+"status": "built",
+"note": "done 2026-11-20..23; W37 clean on all"
+},
+{
+"id": "or-people",
+"title": "The recipe's people checks left in the older rooms (`node tools/review/room_people.js \"<room>\"`): the Marina General gurney and reception desk's west end at a passer-by's edge; Palmline Tower Floors draws no one (its people not reached)",
+"spec": "tools/review/room_people.js",
+"group": "Older rooms to the walk-in standard",
+"deps": [],
+"status": "pending",
+"note": "Ballroom, Basement, Brew & Bolt Roof clean"
+},
+{
+"id": "or-seated",
+"title": "Older rooms: seated people checked against the new seat heights (chairs 38, stools 48, benches 40, a child's 28)",
+"spec": "docs/kits/library.md",
+"group": "Older rooms to the walk-in standard",
+"deps": [],
+"status": "pending"
+},
+{
+"id": "dec-sleeves",
+"title": "Decide: people -- long sleeves for suits, and for which uniforms?",
+"spec": "",
+"group": "Parked (waiting on Sir)",
+"deps": [],
+"status": "blocked"
+},
+{
+"id": "dec-hands-back",
+"title": "Decide: the hands-forward pose seen from behind shows the hands as stubs at the shoulders -- change it or leave it?",
+"spec": "",
+"group": "Parked (waiting on Sir)",
+"deps": [],
+"status": "blocked"
+},
+{
+"id": "dec-drop-chapel-nursery",
+"title": "Decide: Driftwood Chapel and Palmline Nursery take no deliveries (no floor 140 across off the aisle for the mat + SHOP_DROP_CLEAR; the chapel's aisle is 96, the nursery 280 x 220 with its counter across) -- rearrange the rooms, or hand over in the aisle / at the door?",
+"spec": "",
+"group": "Parked (waiting on Sir)",
+"deps": [],
+"status": "blocked"
+},
+{
+"id": "w37-open8",
+"title": "W37 everywhere: the 8 faults left in the gate baseline kept with Sir's OK (Surfside Fitness clerestory sills over its fire door, Marina Parking low wall over the booth desk 3 px, the Mall's rose-window panel over its sign, the Saltwater bench in its planter)",
+"spec": "",
+"group": "Parked (waiting on Sir)",
+"deps": [],
+"status": "blocked"
+},
+{
+"id": "shelf-heights",
+"title": "Shelves: check that none taller than its room's walls pokes past them",
+"spec": "tools/review/w37.js",
+"group": "Fixes from testing",
+"deps": [],
+"status": "pending"
+},
+{
+"id": "wk-marina-parking",
+"title": "Walk-in interior: Marina Parking (block 0,6): the booth's attendant and the deck's lift lobby. Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door)",
+"spec": "docs/kits/walkin-shop-recipe.md",
+"group": "Walk-in interiors: Flats landmarks",
+"deps": [],
+"status": "pending",
+"note": "Sir, 2026-12-11: every building in play"
+},
+{
+"id": "wk-cove-north",
+"title": "Walk-in interior: Cove Grove North Tower (block 1,7): the lobby and its lifts, as Cove Grove West Tower's. Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door)",
+"spec": "docs/kits/walkin-shop-recipe.md",
+"group": "Walk-in interiors: Flats landmarks",
+"deps": [],
+"status": "pending",
+"note": "Sir, 2026-12-11: every building in play"
+},
+{
+"id": "wk-cove-plaza",
+"title": "Walk-in interior: Cove Grove Plaza (block 1,8). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door)",
+"spec": "docs/kits/walkin-shop-recipe.md",
+"group": "Walk-in interiors: Flats landmarks",
+"deps": [],
+"status": "pending",
+"note": "Sir, 2026-12-11: every building in play"
+},
+{
+"id": "wk-fuel-farm",
+"title": "Walk-in interior: Sun Deck Airfield Fuel Farm (block 8,8): the office by the drive-through hall (Fleet base F4 stands across it). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door)",
+"spec": "docs/kits/walkin-shop-recipe.md",
+"group": "Walk-in interiors: Flats landmarks",
+"deps": [],
+"status": "pending",
+"note": "Sir, 2026-12-11: every building in play"
+},
+{
+"id": "wih-sierra-2",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-2: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-3",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-3: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-4",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-4: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-5",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-5: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-6",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-6: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-7",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-7: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-8",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-8: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-9",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-9: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-10",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-10: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-11",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-11: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-12",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-12: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-13",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-13: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "wih-sierra-14",
+"title": "Sierra Vista home walk-in, code slot wih-sierra-14: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar",
+"spec": "docs/kits/walkin-house-recipe.md",
+"group": "Walk-in interiors: Sierra Vista homes",
+"deps": [],
+"status": "pending",
+"note": "slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)"
+},
+{
+"id": "so-hoodlock",
+"title": "Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock; vehicle unlocks cut to Season One's four (SEASON_HOOD_OF / seasonHeld, SEASON_ONE_FLEET / F.later)",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [],
+"status": "built"
+},
+{
+"id": "so-story-order",
+"title": "One fixed order of 21 stories in 5 chapters; only the next shows, violet #8a4fe0 (STORY_ORDER / storyOrderHeld; board in order, next edged violet). Open House points at a Hydrant Jump run first, Adoption Day at the lost dogs",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-hoodlock"
+],
+"status": "built"
+},
+{
+"id": "so-trophies",
+"title": "Trophies for the 10 stories: The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch (TP_TROPHIES and the server's reward)",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-story-order"
+],
+"status": "pending"
+},
+{
+"id": "so-crew1",
+"title": "Street Crew step 1: build a Tipsey-model robot for tips from the menu (no crew bay, one price, tips only); it rolls out of the nearest owned charging station, fleet number (#01..) and a name on its side, roams the Flats in his red stripe",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-trophies"
+],
+"status": "pending"
+},
+{
+"id": "so-charging",
+"title": "Buy The Flats Charging 2 and 3 with tips (Season One starts owning 1 and 4)",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-crew1"
+],
+"status": "pending"
+},
+{
+"id": "so-crew2",
+"title": "Street Crew step 2: crew robots are free couriers, never tied to a shop: they take deliveries from shops they pass, tips to his pot, charge at the nearest station Tipsey owns",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-charging"
+],
+"status": "pending"
+},
+{
+"id": "so-crew3",
+"title": "Street Crew step 3: Silverline robots on the streets doing the same, and the share meter (crew vs Silverline share of the Flats' deliveries)",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-crew2"
+],
+"status": "pending"
+},
+{
+"id": "so-stunt",
+"title": "Stunt Jump Challenge (placeholder): a stunt-jump course in The Flats earning Stunt Jump Master and the Daredevil skin; venue found on the map first (RK0)",
+"spec": "docs/kits/races.md",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-crew3"
+],
+"status": "pending"
+},
+{
+"id": "so-balloon",
+"title": "Balloon Pop: the first fleet challenge, the delivery drone over Pelican Harbor's basin (C0)",
+"spec": "docs/challenges-plan.md",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-stunt"
+],
+"status": "pending"
+},
+{
+"id": "so-boat-stories",
+"title": "Both boat stories: Harbour Survey (Pelican Harbor) and Feeding Time (Sunset Pier), chapter 4, after fleet phase P5 (sailing)",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-balloon"
+],
+"status": "pending"
+},
+{
+"id": "so-boat-race",
+"title": "A boat race against a rival boat in The Flats (the harbour basin and the coast off the pier), by the races kit (RK0 course found on the map first); after P5",
+"spec": "docs/kits/races.md",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-boat-stories"
+],
+"status": "pending"
+},
+{
+"id": "so-finale",
+"title": "Special Delivery, the finale vs Silverline Couriers (SK_SILVERLINE, the Caldwells' front), opened by the share meter; the owed Tweaker skins designed separately",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-boat-race"
+],
+"status": "pending"
+},
+{
+"id": "so-timed",
+"title": "Timed playthrough: time each story start to finish (before release)",
+"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-finale"
+],
+"status": "pending"
+},
+{
+"id": "so-warehouse-unlock",
+"title": "Warehouse robot unlock: FLEET.amr.unlock is number-4-builds, not a mission id -- fix with the Warehouse District season (Sir, 2026-12-11)",
+"spec": "",
+"group": "Later seasons",
+"deps": [],
+"status": "blocked",
+"note": "not Season One"
+},
+{
+"id": "so-contest-day",
+"title": "Contest Day: out of Season One (it only unlocked the robo garbage truck)",
+"spec": "",
+"group": "Later seasons",
+"deps": [],
+"status": "dead"
 }
 ],
 "meta": {
