@@ -392,6 +392,11 @@ export const TS_GOODWILL_TROPHIES: Record<
  *  and TIX_TOPUP in game/index.html. */
 export const TS_ARCADE = {grantCredits: 30, topupCredits: 10, topupCents: 500}
 
+/** THE STREET CREW (game/index.html CREW, Season One): one price for every
+ *  crew robot, tips only, and the most he can run. Keep in step with
+ *  CREW.priceCents and CREW.max in game/index.html. */
+export const TS_CREW = {priceCents: 4000, max: 12}
+
 /** Server-side mirror of HOOD_TIERS / HOOD_TIER_OF in game/index.html
  *  (search "THE HOOD STORE"). Same doctrine as TS_SKINS: price AND the
  *  unlock requirement are never taken from the client. Hybrid unlock

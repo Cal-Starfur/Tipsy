@@ -2,6 +2,7 @@ import {reddit, redis} from '@devvit/web/server'
 import type {DailyBest, LeaderboardEntry, TpProfileRsp} from '../shared/api.ts'
 import {
   TS_ARCADE,
+  TS_CREW,
   TS_CLAIMABLE_TROPHIES,
   TS_GOODWILL_TROPHIES,
   TS_MISSIONS,
@@ -371,6 +372,7 @@ export async function dbGetTpProfile(username: string): Promise<TpProfileRsp> {
     dogsHomed: Object.keys(dogs.homed ?? {}),
     shelteredDogs: Object.keys(dogs.sheltered ?? {}),
     arcadeCredits: Number.parseInt(arcade.credits ?? '0', 10) || 0,
+    crew: Number.parseInt(profile.crew ?? '0', 10) || 0,
     missions,
   }
 }
@@ -759,6 +761,35 @@ export async function dbArcade(
     else ok = true
   }
   return {ok, credits: await credits(), walletCents: await wallet(), toppedUp}
+}
+
+/** THE STREET CREW: one more crew robot, for TS_CREW.priceCents out of the
+ *  wallet (the debit-then-check of dbPurchaseSkin: an hIncrBy that goes
+ *  negative is refunded and the build refused), its count a field on the
+ *  profile hash ('crew'), so the account sweep that drops the profile
+ *  drops it too. A crew already at TS_CREW.max is refused before any
+ *  debit; a build that would pass the max is taken back with its tips. */
+export async function dbBuildCrew(
+  username: string,
+): Promise<{ok: boolean; crew: number; walletCents: number}> {
+  const pkey = tpProfileKey(username)
+  const count = async () =>
+    Number.parseInt((await redis.hGet(pkey, 'crew')) ?? '0', 10) || 0
+  const wallet = async () =>
+    Number.parseInt((await redis.hGet(pkey, 'walletCents')) ?? '0', 10) || 0
+  let ok = false
+  if ((await count()) < TS_CREW.max) {
+    const w = await redis.hIncrBy(pkey, 'walletCents', -TS_CREW.priceCents)
+    if (w < 0) await redis.hIncrBy(pkey, 'walletCents', TS_CREW.priceCents)
+    else {
+      const n = await redis.hIncrBy(pkey, 'crew', 1)
+      if (n > TS_CREW.max) {
+        await redis.hIncrBy(pkey, 'crew', -1)
+        await redis.hIncrBy(pkey, 'walletCents', TS_CREW.priceCents)
+      } else ok = true
+    }
+  }
+  return {ok, crew: await count(), walletCents: await wallet()}
 }
 
 /** Server-authoritative skin purchase. Price/unlockType come from this
