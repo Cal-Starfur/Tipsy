@@ -62781,6 +62781,9 @@ const CREW = {
   R: 50,                     // Tipsey's middle is kept this far off its middle (crewPush)
   look: 105, lookW: 46,      // what is in front of it: as far, and as wide either side
   stuckMs: 2600, passMs: 1600, tipseyMs: 3500,
+  /* AWARE OF THE PEOPLE (Sir, 2026-12-12): who is on the pavement round it (CREW_SEE) -- seen pplLook ahead, stepped round
+     on the pavement up to pplMax off its line (pplRoom clear of them) (eased at sideRate a ms, sideTau), slowed for; boxed in pplMs: turn back */
+  body: 28, pplRoom: 16, pplLook: 200, pplMax: 80, pplNear: 10, pplSpan: 60, pplMs: 4000, sideRate: 0.07, sideTau: 300, keepRight: 18,
   padMs: 1400,               // on the pad while the door rolls up
   /* STEP 2: the courier work (so-crew2) -- paced (measured headless, six robots for an hour of play: about six
      deliveries and $5-6 a robot an hour) to a robot paying for itself in seven or eight hours of play */
@@ -62824,6 +62827,7 @@ function crewGraph(grid){
 function crewMake(n, x, y, th){
   const R = mulberry32((Math.imul(n, 0x85ebca6b) ^ 0xba77) >>> 0);
   return { n, x, y, th, wp: [], u: -1, p: -1, wait: 0, cross: null, wheel: 0, stuck: 0, pass: 0, held: 0, depot: null, out: false,
+           ex: x, ey: y, sx: 0, sy: 0, sideK: 0, yawK: 0, pheld: 0, cm: { x, y, r: OW_D.botR, mover: true, crew: true, fx: 1, fy: 0, moving: false },
            bat: 0.55 + R()*0.45, rest: 20000 + R()*40000, job: null, chg: null, goal: null, path: null, tail: null, carry: false,
            o: { x, y, z: 0, fwd: { x: Math.cos(th), y: Math.sin(th) }, side: { x: -Math.sin(th), y: Math.cos(th) },
                 ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false } };
@@ -62904,13 +62908,92 @@ function crewMayCross(X, t){
 }
 /* something in its way: Tipsey (1) or a crew mate (2) in front of it, within CREW.look and CREW.lookW of its line */
 function crewAhead(scene, b){
-  const fx = Math.cos(b.th), fy = Math.sin(b.th);
-  const inFront = (x, y) => { const dx = x - b.x, dy = y - b.y, a = dx*fx + dy*fy; return a > 0 && a < CREW.look && Math.abs(dy*fx - dx*fy) < CREW.lookW; };
+  const fx = Math.cos(b.th), fy = Math.sin(b.th), bx = b.ex, by = b.ey;   // (where it is, its step round people and all)
+  const inFront = (x, y) => { const dx = x - bx, dy = y - by, a = dx*fx + dy*fy; return a > 0 && a < CREW.look && Math.abs(dy*fx - dx*fy) < CREW.lookW; };
   const ow = scene.ow;
   if(ow && ow.on && inFront(ow.px, ow.py)) return 1;
   if(b.pass > 0) return 0;
-  for(const o of CREW_BOTS) if(o !== b && inFront(o.x, o.y)) return 2;
+  for(const o of CREW_BOTS) if(o !== b && inFront(o.ex, o.ey)) return 2;
   return 0;
+}
+/* WHO IS ON THE PAVEMENT (Sir, 2026-12-12: "the Street Crew robots and the people on the pavements should be aware of each
+   other"). The crowd (updateCrowd) lays everyone it walks near him -- the pavement's walkers, shoppers, dog walkers, joggers,
+   the park's and the strand's people, an errand's driver -- with their step aside, and its dogs, roving robots and the
+   still furniture (bins, lamps, planters), into this grid once a frame: flat typed arrays, a fixed square of cells about
+   his place, a linked list a cell (head/next), nothing allocated. A robot reads only the cells round its look ahead.
+   People are walked only near him (CROWD.R), so off screen there is no one here to meet: a robot far off roams as before. */
+const CREW_SEE = { cell: 160, cols: 28, cap: 768, n: 0, t: -1e9, x0: 0, y0: 0,
+  head: new Int32Array(28*28), next: new Int32Array(768), x: new Float32Array(768), y: new Float32Array(768),
+  vx: new Float32Array(768), vy: new Float32Array(768), r: new Float32Array(768), kind: new Uint8Array(768) };   // kind: 0 still, 1 a person, 2 a dog or roving robot
+function crewSeeReset(t, cx, cy){
+  const S = CREW_SEE, half = S.cell*S.cols/2;
+  S.n = 0; S.t = t; S.x0 = cx - half; S.y0 = cy - half; S.head.fill(-1);
+}
+function crewSeeAdd(x, y, vx, vy, r, kind){
+  const S = CREW_SEE;
+  if(S.n >= S.cap) return;
+  const i = Math.floor((x - S.x0)/S.cell), j = Math.floor((y - S.y0)/S.cell);
+  if(i < 0 || j < 0 || i >= S.cols || j >= S.cols) return;
+  const k = S.n++, c = j*S.cols + i;
+  S.x[k] = x; S.y[k] = y; S.vx[k] = vx; S.vy[k] = vy; S.r[k] = r; S.kind[k] = kind;
+  S.next[k] = S.head[c]; S.head[c] = k;
+}
+/* the way round the people ahead of it, the least way, as the crowd steps (bands ruled out across its line, the clear one
+   nearest where it is now, passing someone coming at it on its right); _crewSide gets the step it wants (cur: where it is
+   now, across its line), the pace it may keep (0..1) and whether people box it in. A bin or a post it steps round if it
+   can, and otherwise keeps its line as it always has (it never waits on a lamp for ever). */
+const _crewBand = new Float32Array(48*4), _crewBandK = new Uint8Array(48);   // lo, hi, l, f a band; its kind (+4 oncoming)
+const _crewSide = { to: 0, spd: 1, boxed: false };
+function crewPeople(scene, b, cur, steer){
+  const S = CREW_SEE, C = CREW, R = _crewSide;
+  R.to = steer ? cur : 0; R.spd = 1; R.boxed = false;
+  if(S.n === 0 || scene.time.now - S.t > 250) return R;                   // (no crowd walked this frame: he is indoors, or off the streets)
+  const fx = Math.cos(b.th), fy = Math.sin(b.th), nx = -fy, ny = fx, px = b.ex, py = b.ey, reach = C.pplLook + 40;
+  const i0 = Math.max(0, Math.floor((px - reach - S.x0)/S.cell)), i1 = Math.min(S.cols - 1, Math.floor((px + reach - S.x0)/S.cell));
+  const j0 = Math.max(0, Math.floor((py - reach - S.y0)/S.cell)), j1 = Math.min(S.cols - 1, Math.floor((py + reach - S.y0)/S.cell));
+  if(i0 > i1 || j0 > j1) return R;
+  let nb = 0;
+  for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++) for(let k = S.head[j*S.cols + i]; k >= 0; k = S.next[k]){
+    const rx = S.x[k] - px, ry = S.y[k] - py, f = rx*fx + ry*fy;
+    if(f < -24 || f > C.pplLook) continue;
+    const l = rx*nx + ry*ny, clear = S.r[k] + C.body + (S.kind[k] ? C.pplRoom : 6);   // (a person or a dog given room; a bin only cleared)
+    if(Math.abs(l) >= clear + C.pplMax + Math.abs(cur)) continue;          // (too far across to matter)
+    if(nb >= 48) break;
+    const q = nb*4; _crewBand[q] = l - clear; _crewBand[q + 1] = l + clear; _crewBand[q + 2] = l; _crewBand[q + 3] = f;
+    _crewBandK[nb++] = S.kind[k] + ((S.kind[k] === 1 && S.vx[k]*fx + S.vy[k]*fy < -0.02) ? 4 : 0);
+  }
+  if(!nb) return R;
+  const free = c => { for(let q = 0; q < nb; q++){ const lo = _crewBand[q*4], hi = _crewBand[q*4 + 1]; if(c > lo && c < hi) return false; } return true; };
+  const W = scene.ow && scene.ow.world;
+  const okAt = c => { if(!W) return true; const x = px + nx*(c - cur) + fx*30, y = py + ny*(c - cur) + fy*30;   // (on the pavement: never into the road or a wall)
+    return W.surfaceAt(x, y) !== "road" && !W.solidAt(x, y, C.body); };
+  let best = cur;
+  if(steer){
+    let bc = Infinity, found = false;
+    const tryC = c => {
+      if(c < -C.pplMax || c > C.pplMax || !free(c) || !okAt(c)) return;
+      let cost = Math.abs(c - cur)*0.6 + Math.abs(c)*0.4;
+      for(let q = 0; q < nb; q++) if((_crewBandK[q] & 4) && c > _crewBand[q*4 + 2]) cost += C.keepRight;   // (left of someone coming: keep right)
+      if(cost < bc){ bc = cost; best = c; found = true; }
+    };
+    tryC(0); tryC(cur);
+    for(let q = 0; q < nb; q++){ tryC(_crewBand[q*4] - 0.5); tryC(_crewBand[q*4 + 1] + 0.5); }
+    if(!found){
+      best = cur;
+      /* boxed in by people (or a dog): no way round on the pavement -- it waits; round a bin it cannot pass it keeps its line */
+      for(let q = 0; q < nb; q++) if((_crewBandK[q] & 3) && _crewBand[q*4 + 3] > 0){ R.boxed = true; break; }
+    }
+    R.to = best;
+  }
+  /* someone ahead in the lane it is in now (its step not yet clear of them): ease off, to a stop short of them */
+  for(let q = 0; q < nb; q++){
+    if(!(_crewBandK[q] & 3)) continue;                                      // (a still thing: stepped round, never waited on)
+    const f = _crewBand[q*4 + 3], lo = _crewBand[q*4], hi = _crewBand[q*4 + 1];
+    if(f <= 0 || cur <= lo || cur >= hi) continue;
+    const clear = (hi - lo)/2;
+    R.spd = Math.min(R.spd, Math.max(0, (f - clear - C.pplNear)/C.pplSpan));
+  }
+  return R;
 }
 /* held up behind Tipsey too long: turn round, back to the corner it came from */
 function crewTurnBack(G, b){
@@ -62928,7 +63011,7 @@ function crewPush(scene){
   const fk = typeof fleetCur === "function" ? fleetCur() : "";
   if(fk && !(FLEET[fk] && FLEET[fk].cls === "walk")) return;
   for(const b of CREW_BOTS){
-    const dx = ow.px - b.x, dy = ow.py - b.y, d = Math.hypot(dx, dy);
+    const dx = ow.px - b.ex, dy = ow.py - b.ey, d = Math.hypot(dx, dy);
     if(d < CREW.R && d > 0.01){ const k = (CREW.R - d)/d; ow.px += dx*k; ow.py += dy*k; scene.botX = ow.px; scene.botY = ow.py; }
   }
 }
@@ -62976,13 +63059,24 @@ function crewTick(scene, t, dt){
         if(b.cross){ if(crewMayCross(b.cross, t)) b.cross = null; else v = 0; }
         if(Math.abs(err) > CREW.turnStop) v = 0; else v *= Math.cos(err);
         if(b.pass > 0) b.pass -= dt;
+        const mayTurn = !b.out && !(b.path && !b.path.length && !b.tail);   // (never on its way out of a depot, nor on its last stretch in)
         if(v > 0){
           const who = crewAhead(scene, b);
           if(who){
             v = 0;
             if(who === 2){ b.stuck += dt; if(b.stuck > CREW.stuckMs){ b.stuck = 0; b.pass = CREW.passMs; } }
-            else { b.held += dt; if(b.held > CREW.tipseyMs && !b.out && !(b.path && !b.path.length && !b.tail)){ b.held = 0; crewTurnBack(G, b); if(b.goal) crewWalk(G, b, b.goal); } }
+            else { b.held += dt; if(b.held > CREW.tipseyMs && mayTurn){ b.held = 0; crewTurnBack(G, b); if(b.goal) crewWalk(G, b, b.goal); } }
           } else { b.stuck = 0; b.held = 0; }
+        }
+        /* THE PEOPLE (CREW_SEE): round them on the pavement if there is room, slowed for them, else it waits -- and boxed in
+           past pplMs, back the way it came as behind Tipsey. On a crossing or in a doorway it keeps its line and waits. */
+        {
+          const steer = !w.room && !w.over && !b.cross && !b.out, nx = -Math.sin(b.th), ny = Math.cos(b.th), cur = b.sx*nx + b.sy*ny;
+          const P = crewPeople(scene, b, cur, steer);
+          b.sideTo = P.to;
+          if(v > 0 && P.spd < 1){ v *= P.spd; if(v < 0.004) v = 0; }
+          if(P.spd < 0.15 || P.boxed){ b.pheld += dt; if(b.pheld > CREW.pplMs && mayTurn){ b.pheld = 0; crewTurnBack(G, b); if(b.goal) crewWalk(G, b, b.goal); } }
+          else if(P.spd > 0.5) b.pheld = 0;
         }
         step = Math.min(d, v*dt);
         if(step > 0){ b.x += dx/d*step; b.y += dy/d*step; }
@@ -62991,10 +63085,24 @@ function crewTick(scene, t, dt){
       if(b.goal && b.path && !b.path.length && !b.tail && !b.wp.length && b.wait <= 0) crewArrive(scene, G, b, t);
     }
     b.bat = Math.max(0, b.bat - (step > 0 ? CREW.drain : CREW.drainIdle)*dt);
-    b.wheel += step*0.5;
-    const o = b.o, c = Math.cos(b.th), s = Math.sin(b.th);
-    o.x = b.x; o.y = b.y; o.fwd.x = c; o.fwd.y = s; o.side.x = -s; o.side.y = c;
-    o.wheelPhase = b.wheel; o.moving = step > 0 || turning;
+    /* its step round people, eased in the world (a corner swings its left round; the step swings with it), and it
+       turns a touch into the step as it makes it */
+    let lat = 0;
+    {
+      const nx = -Math.sin(b.th), ny = Math.cos(b.th), to = b.wait > 0 || (b.chg && b.chg.st === "on") ? 0 : (b.sideTo || 0);
+      const ex = nx*to - b.sx, ey = ny*to - b.sy, el = Math.hypot(ex, ey);
+      if(el > 1e-6){ const mv = Math.min(el*Math.min(1, dt/CREW.sideTau), CREW.sideRate*dt); b.sx += ex/el*mv; b.sy += ey/el*mv; lat = (ex*nx + ey*ny)/el*mv; }
+      if(Math.abs(b.sx) + Math.abs(b.sy) < 0.05){ b.sx = 0; b.sy = 0; }
+      b.sideTo = 0;
+    }
+    const yawT = dt > 0 ? Math.max(-0.45, Math.min(0.45, Math.atan2(lat/dt, Math.max(step/dt, 0.05)))) : 0;
+    b.yawK += (yawT - b.yawK)*Math.min(1, dt/180);
+    b.ex = b.x + b.sx; b.ey = b.y + b.sy;
+    b.wheel += step*0.5 + Math.abs(lat)*0.5;
+    const o = b.o, th = b.th + b.yawK, c = Math.cos(th), s = Math.sin(th);
+    o.x = b.ex; o.y = b.ey; o.fwd.x = c; o.fwd.y = s; o.side.x = -s; o.side.y = c;
+    o.wheelPhase = b.wheel; o.moving = step > 0 || turning || Math.abs(lat) > 0.01;
+    const m = b.cm; m.x = b.ex; m.y = b.ey; m.fx = Math.cos(b.th); m.fy = Math.sin(b.th); m.moving = step > 0;
   }
   crewPush(scene);
 }
@@ -63259,8 +63367,8 @@ function crewStatus(n){
 function crewQueue(scene, vq){
   if(!CREW_BOTS.length || scene._inside || !scene.route || scene.route.grid !== _crewGrid) return;
   for(const b of CREW_BOTS){
-    if(!scene.visProp("robot", b.x, b.y)) continue;
-    vq.push({ depth: b.x + b.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, b.o) });
+    if(!scene.visProp("robot", b.ex, b.ey)) continue;
+    vq.push({ depth: b.ex + b.ey, fn: (g, t) => scene.drawNpcRobotBody(g, t, b.o) });
   }
 }
 /* ---------- THE STORE'S STREET CREW ROW (the profile panel, after the hoods) ---------- */
@@ -249143,6 +249251,10 @@ class WorldScene extends Phaser.Scene {
          him"): too slow to knock anyone down (knockV), he is in their way
          like anyone else; rolling at them, bumping is still the game */
       if(ow.on && !knockFast(this) && !fleetPhys().fly) this._crowdMovers.push({ bot: true, r: OW_D.botR, mover: true });
+      /* and his Street Crew (CREW_BOTS, Sir 2026-12-12: "the people on the pavements should be aware of" them): each one
+         near him, where it is drawn, in their way as he is when he creeps -- seen as soon, stepped round as wide, waited
+         for (crew: its own reused mover, b.cm, nothing new a frame) */
+      if(CREW_BOTS.length && grid === _crewGrid) for(const b of CREW_BOTS) if(near(b.ex, b.ey)) this._crowdMovers.push(b.cm);
     } finally { CROWD_RAW = false; }
     /* each looks ahead and finds the least way round */
     const k = Math.min(1, (dt || 16)/C.tauMs), buf = [];
@@ -249174,18 +249286,19 @@ class WorldScene extends Phaser.Scene {
         let boxed = false, MX = C.max;                       // (wider round him: he is wider than `max` clears)
         for(const o of buf){
           const rx = o.x - w.x, ry = o.y - w.y, f = rx*hx + ry*hy;
-          if(f < -C.back || f > (o.bot || (!o.who && !o.mover) ? LK*1.8 : LK)) continue;   // (him, and a bin or post, seen sooner: the step round is wider, and is all made by the time they reach it)
+          if(f < -C.back || f > (o.bot || o.crew || (!o.who && !o.mover) ? LK*1.8 : LK)) continue;   // (him, his crew, and a bin or post, seen sooner: the step round is wider, and is all made by the time they reach it)
           const l = rx*nx + ry*ny, clear = o.r + C.bodyR + C.pad;
-          if(o.bot) MX = Math.max(MX, clear + C.pad);
+          if(o.bot || o.crew) MX = Math.max(MX, clear + C.pad);
           /* AND ROUND WHAT STANDS STILL, ALL THE WAY (Sir, 2026-11-16: "people are still walking through trash cans on the
              sidewalk"): a bin's clear (28 + body + pad = 50) is just past `max`, so neither side of it was a step they
              could take -- they held their line and walked through it. A post, bin or planter widens the step as he does */
           else if(!o.who && !o.mover) MX = Math.max(MX, clear + C.pad);
-          bands.push({ lo: l - clear, hi: l + clear, l, f, clear, bot: !!o.bot, who: !!o.who || !!o.mover, oncoming: !!(o.who && (o.who.dx*hx + o.who.dy*hy) < 0) });
+          bands.push({ lo: l - clear, hi: l + clear, l, f, clear, bot: !!o.bot, crew: !!o.crew, who: !!o.who || !!o.mover,
+                       oncoming: !!(o.who && (o.who.dx*hx + o.who.dy*hy) < 0) || !!(o.crew && o.moving && o.fx*hx + o.fy*hy < -0.3) });   // (a crew robot coming at them: kept on their right, as a person)
         }
         for(let i = bands.length - 1; i >= 0; i--) if(Math.abs(bands[i].l) >= bands[i].clear + MX) bands.splice(i, 1);   // too far across to matter
         let best = 0;
-        const pushing0 = !!(w.obj._pushTill && t < w.obj._pushTill) && bands.some(bd => bd.bot);
+        const pushing0 = !!(w.obj._pushTill && t < w.obj._pushTill) && bands.some(bd => bd.bot || bd.crew);
         const okAt = s2 => { if(!s2) return true; const x = w.x + nx*s2, y = w.y + ny*s2, sf = W.surfaceAt(x, y);
           return (pushing0 || sf !== "road") && !W.solidAt(x, y, C.bodyR) && !(typeof bbRackBlocks === "function" && bbRackBlocks(x, y, C.bodyR)); };
         if(bands.length){
@@ -249206,8 +249319,8 @@ class WorldScene extends Phaser.Scene {
           /* (him: stopped short of touching him -- yieldNear is two people's, and he is wider: met at that they were
              inside him, Sir 2026-10-30 -- and a rider at their speed's own distance) */
           const stepNow = (w.obj._avVX || 0)*nx + (w.obj._avVY || 0)*ny;   // (how far across they have actually stepped yet)
-          for(const bd of bands) if(bd.who && bd.f > 0 && Math.abs(bd.l - (bd.bot ? stepNow : cur)) < bd.clear - 2){   // (him: till the step has cleared him, not the one they mean to take)
-            const yn = bd.bot ? bd.clear + 6 + L/80*C.spdTauMs : C.yieldNear, ys = C.yieldSpan*Math.max(1, L/(PEOPLE_WALK_V*80));   // (him: and the way their easing off carries them on)
+          for(const bd of bands) if(bd.who && bd.f > 0 && Math.abs(bd.l - (bd.bot || bd.crew ? stepNow : cur)) < bd.clear - 2){   // (him: till the step has cleared him, not the one they mean to take)
+            const yn = bd.bot || bd.crew ? bd.clear + 6 + L/80*C.spdTauMs : C.yieldNear, ys = C.yieldSpan*Math.max(1, L/(PEOPLE_WALK_V*80));   // (him: and the way their easing off carries them on)
             spdT = Math.min(spdT, Math.max(0, (bd.f - yn)/ys)); }
         }
         if(boxed) spdT = 0;
@@ -249216,7 +249329,7 @@ class WorldScene extends Phaser.Scene {
         /* (held up past stuckMs and on their way, they may step off the kerb to get round him: with the pavement walled in
            and the road out of bounds the only "way" left was straight through him, and they vanished behind him and came out
            the far side) */
-        const pushing = !!(w.obj._pushTill && t < w.obj._pushTill) && bands.some(bd => bd.bot);
+        const pushing = !!(w.obj._pushTill && t < w.obj._pushTill) && bands.some(bd => bd.bot || bd.crew);
         const ok = s2 => { const x = w.x + nx*s2, y = w.y + ny*s2, sf = W.surfaceAt(x, y);
           return (pushing || sf !== "road") && !W.solidAt(x, y, C.bodyR) && !(typeof bbRackBlocks === "function" && bbRackBlocks(x, y, C.bodyR)); };   // (nor into the scooter rack: BB_RACK)
         if(target && !ok(target)) target = ok(-target*0.6) ? -target*0.6 : 0;
@@ -249224,7 +249337,7 @@ class WorldScene extends Phaser.Scene {
            2026-10-30 -- then they wait in their lane for whoever is ahead, him or anyone) */
         if(bands.length && !bands.every(bd => target <= bd.lo || target >= bd.hi))
           for(const bd of bands) if(bd.who && bd.f > 0 && target > bd.lo && target < bd.hi){
-            const yn = bd.bot ? bd.clear + 6 + L/80*C.spdTauMs : C.yieldNear, ys = C.yieldSpan*Math.max(1, L/(PEOPLE_WALK_V*80));
+            const yn = bd.bot || bd.crew ? bd.clear + 6 + L/80*C.spdTauMs : C.yieldNear, ys = C.yieldSpan*Math.max(1, L/(PEOPLE_WALK_V*80));
             spdT = Math.min(spdT, Math.max(0, (bd.f - yn)/ys)); }
         w.nx = nx; w.ny = ny;
         /* stepping out of their way round him: a word, or not (BOT_PASS) */
@@ -249255,6 +249368,14 @@ class WorldScene extends Phaser.Scene {
         if(o._spd > 0.995) o._spd = 1;
         o._dly = (o._dly || 0) + (1 - o._spd)*dtt;
       }
+    }
+    /* WHAT HIS STREET CREW SEES (CREW_SEE, crewPeople): everyone walked here, where they are now with their step aside;
+       the dogs and roving robots; the still furniture -- laid in its grid once a frame, only while he has a crew out */
+    if(CREW_BOTS.length && grid === _crewGrid){
+      crewSeeReset(t, bx, by);
+      for(const w of ws) crewSeeAdd(w.x + w.ox, w.y + w.oy, w.dx/80, w.dy/80, C.bodyR, 1);
+      for(const m of this._crowdMovers) if(!m.bot && !m.crew) crewSeeAdd(m.x, m.y, 0, 0, m.r, 2);
+      for(const l of S.bk.values()) for(const o of l) crewSeeAdd(o.x, o.y, 0, 0, o.r, 0);
     }
   }
   /* THE POLICE (POLICE_CALL): called to (x, y) by a big fleet vehicle's
