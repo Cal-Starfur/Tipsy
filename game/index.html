@@ -22148,6 +22148,48 @@ function duneDepthAt(grid, x, y){
   const m = duneMoundAt(D, x, y, 0);
   return m && m.z > 4 ? m.md.cx + m.md.cy + 1 : -Infinity;
 }
+/* OVER THE DUNE IN FRONT (Sir, 2026-12-12: "when approaching some dunes they draw over us"): a dune group is one image, sorted as its
+   mound nearest Tipsey, so anyone behind a mound of it was painted under the whole of it -- its far skirt, the sand he stands on, laid over
+   him. Seen from the camera's height a racer behind a mound is hidden only close behind its crest. So for someone at (x, y), standing z up
+   (zc), with a mound of a group in front of him on screen: look down the line of sight from his middle over the mound -- if the sand rises
+   above it anywhere he is behind it (left as it is); if not he shows over it, and his key goes just past that group's. Returns the key he
+   needs, or -Infinity */
+const DUNE_SEEN = { mid: 30, step: 18 };
+let _duneGrpOfD = null, _duneGrpOf = null;
+function duneGroupKeyOf(scene, D, md){
+  if(_duneGrpOfD !== D){ _duneGrpOfD = D; _duneGrpOf = new Map(); for(const gp of D.groups || []) for(const m of gp.ms) _duneGrpOf.set(m, gp); }
+  const gp = _duneGrpOf.get(md); if(!gp) return md.cx + md.cy;
+  const st = gp._seenK || (gp._seenK = { t: -1, k: 0 }), now = scene.time ? scene.time.now : 0;
+  if(st.t !== now){ let mm = gp.ms[0], best = Infinity;   // (as queueDunes keys it: its mound nearest him)
+    if(gp.ms.length > 1) for(const m of gp.ms){ const u = (scene.botX - m.cx)/m.rx, v = (scene.botY - m.cy)/m.ry, q = u*u + v*v; if(q < best){ best = q; mm = m; } }
+    st.t = now; st.k = mm.cx + mm.cy; }
+  return st.k;
+}
+function duneLiftKey(scene, grid, x, y, zc){
+  if(!WORLDGEN_COAST || !grid || !scene || !scene.W) return -Infinity;
+  const B = BLOCK, C = WG_COAST, xIn = -C.EXT*B - C.BOARD*B;
+  if(x > xIn + 450) return -Infinity;
+  const D = duneField(grid);
+  if(x < D.xMin - 900) return -Infinity;
+  const p0 = scene.W(0, 0, 0), p1 = scene.W(1, 1, 0), pz = scene.W(0, 0, 1), A = (p1.y - p0.y)/2, Bz = p0.y - pz.y;
+  if(!(A > 0) || !(Bz > 0)) return -Infinity;
+  const r = A/Bz, eye = zc + DUNE_SEEN.mid, s0 = x + y, l0 = x - y;
+  let key = -Infinity;
+  for(let b = Math.floor(y/1000) - 1; b <= Math.floor(y/1000) + 1; b++){
+    const a = D.idx.get(b); if(!a) continue;
+    for(const md of a){
+      if(md.gone || md.cx + md.cy <= s0) continue;                                  // (behind him: under him anyway)
+      if(Math.abs(l0 - (md.cx - md.cy)) > md.rx + md.ry) continue;                  // (not across his line on screen)
+      const gk = duneGroupKeyOf(scene, D, md); if(gk + 1 <= key || gk <= s0) continue;
+      let hid = false;
+      for(let d = DUNE_SEEN.step; d < md.rx + md.ry; d += DUNE_SEEN.step){
+        const u = (x + d - md.cx)/md.rx, v = (y + d - md.cy)/md.ry, q = u*u + v*v; if(q >= 1) continue;
+        if(md.h*Math.sqrt(1 - q) > eye + 2*d*r){ hid = true; break; } }
+      if(!hid) key = gk + 1;
+    }
+  }
+  return key;
+}
 /* ---------- THE OPEN BEACH (Sir: "whole open beach", "splash, like the harbor") ----------
    West of the boardwalk is sand down to the waterline, and he can drive
    it. The ocean is past the sand's sea edge (and past the south beach's);
@@ -213830,7 +213872,8 @@ class WorldScene extends Phaser.Scene {
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
                         : this.ow && this.ow.deck ? garageDeckDepth(this.botX, this.botY)      // up on the garage roof: its own order
                         : groundGarageDepth(this.botX, this.botY) !== null ? groundGarageDepth(this.botX, this.botY)   // on a garage's ground floor: under its decks
-                        : Math.max(this.botX + this.botY, this.ow && this.ow.on ? duneDepthAt(r.grid, this.botX, this.botY) : -Infinity)
+                        : Math.max(this.botX + this.botY, this.ow && this.ow.on ? duneDepthAt(r.grid, this.botX, this.botY) : -Infinity,
+                                   this.ow && this.ow.on && duneTyres() ? duneLiftKey(this, r.grid, this.botX, this.botY, beachZ(r.grid, this.botX, this.botY) + (this.ow.duneAirZ || 0)) : -Infinity)   // (over the dune in front, unless it really hides him: duneLiftKey)
                           + (this.ow && this.ow.on && flyAirborne(this.ow) ? this.flyDepthLift() : 0)
                           + (this.ow && this.ow.on ? (this.ow.jumpZ || 0) : 0)
                           + (this.ow && this.ow.climbing && !this.ow.emerging ? 60 : 0)   // (up the roof ladder: in front of its rails and its hatch frame, which sort at the wall)
@@ -253488,15 +253531,19 @@ function bdOwnsTip(){ return BD.stage === 'live' || BD.stage === 'count' || BD.s
 /* OFF A CREST (Sir, 2026-12-05: "Jump the dunes"): a racer on the dunes follows the sand up, but where it falls away faster than he
    would fall he leaves it -- carried up and on at the speed he climbed, down under the jumps' gravity (FH_DIRT.jump.g) -- and lands on
    the sand past it. st: { z (his height over the ground's zero), vz, gz }; returns his height over the sand under him now */
+/* A LITTLE AIR (Sir, 2026-12-12: "they get a little air but they should land on the other side of the dune they're jumping"): the dunes' own
+   pull, heavier than the jumps', and less of the climb carried off the crest (lift: the most the climb gives, a share of the speed) -- off a
+   crest he lands on its far slope, not over the next dune */
+const DUNE_AIR = { g: 1800, lift: 0.2 };
 function duneAirStep(st, gz, dtS, v){
-  const G = FH_DIRT.jump.g;
+  const G = DUNE_AIR.g;
   if(st.z == null || Math.abs(gz - st.z) > 260){ st.z = gz; st.vz = 0; st.gz = gz; st.air = false; return 0; }
   const gv = dtS > 0 ? (gz - st.gz)/dtS : 0; st.gz = gz;
   if(st.air){ st.vz -= G*dtS; st.z += st.vz*dtS;
     if(st.z <= gz){ st.land = -st.vz; st.z = gz; st.vz = 0; st.air = false; } }
   else { const zp = st.z + st.vz*dtS - 0.5*G*dtS*dtS;
     if(gz < zp - 0.6 && v > 0.12){ st.air = true; st.z = zp; st.vz -= G*dtS; }
-    else { st.z = gz; st.vz = Math.min(gv, v*1000*0.45); } }
+    else { st.z = gz; st.vz = Math.min(gv, v*1000*DUNE_AIR.lift); } }
   return Math.max(0, st.z - gz);
 }
 /* Tipsey's own, every frame while he rides the dunes (a kerb climber's tyres): the height goes on his ground stack (ow.duneAirZ) */
@@ -253936,7 +253983,7 @@ function bdQueue(scene, vq){
       const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) }, moving = ((BD.stage === 'live' || BD.stage === 'finish') && !RV.done) || !!RV.moving;
       const S = rivalSus(scene, RV, bdGroundZ, DASH.loadout.build, th), pitch = rivalPitch(scene, RV, th, bdGroundZ) + (S.p || 0)*susEx(scene), sus = S.s;
       const sc = typeof scn === "function" ? scn() : null, g0 = sc && sc.route && sc.route.grid, D0 = g0 && RV.x < -2100 ? duneMoundAt(duneField(g0), RV.x, RV.y, 0) : null;
-      const gk = D0 && D0.z > 4 ? bdGroupKey(scene, RV.x, RV.y) : null, key = Math.max(RV.x + RV.y, D0 && D0.z > 4 ? D0.md.cx + D0.md.cy + 1 : -Infinity, gk == null ? -Infinity : gk + 1);   // (on a mound: over the mound, as Tipsey is -- duneDepthAt)
+      const gk = D0 && D0.z > 4 ? bdGroupKey(scene, RV.x, RV.y) : null, key = Math.max(RV.x + RV.y, D0 && D0.z > 4 ? D0.md.cx + D0.md.cy + 1 : -Infinity, gk == null ? -Infinity : gk + 1, g0 ? duneLiftKey(scene, g0, RV.x, RV.y, z) : -Infinity);   // (on a mound: over the mound, as Tipsey is -- duneDepthAt; over the one in front unless it hides him: duneLiftKey)
       vq.push({ depth: key, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
         ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch, sus }) }); } }
 }
