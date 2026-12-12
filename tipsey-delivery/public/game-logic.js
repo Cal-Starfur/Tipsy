@@ -187166,10 +187166,10 @@ function boatBayQueue(scene, vq, B, icon){
 }
 /* a fleet boat that is not his (left at its mooring, motoring off, a rival): the boat's own drawer at its heading, in his paint or
    another's (skin: a SKIN swapped in for the draw, as drawNpcRobotBody does) */
-function boatDrawAt(scene, g, kind, b, t, skin){
+function boatDrawAt(scene, g, kind, b, t, skin, who){
   const S0 = skin ? Object.assign({}, SKIN) : null;
   if(skin) Object.assign(SKIN, skin);
-  try { scene.drawProp(g, kind, b.x, b.y, t, b.yaw/(Math.PI/2), 0, 0, 7, { paint: true, speed: b.speed || 0, heel: b.heel || 0, trim: b.trim || 0, roll: 0, pitch: 0, pitchSg: 0 }); }
+  try { scene.drawProp(g, kind, b.x, b.y, t, b.yaw/(Math.PI/2), 0, 0, 7, { paint: true, speed: b.speed || 0, heel: b.heel || 0, trim: b.trim || 0, roll: 0, pitch: 0, pitchSg: 0, who: who || (skin ? 'rival' : 'other') }); }   // (who: its wake's own trail)
   finally { if(S0) Object.assign(SKIN, S0); }
 }
 /* the lent boat handed over: he is in it where it lies, the camera crossfading to him; and handed back: Tipsey where he parked */
@@ -187620,7 +187620,8 @@ MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aqu
   start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ---- (Feeding Time ends) ---- */
 /* ==================== THE BOAT RACE (side mission 'boat-race'; opens with Harbour Survey: SEASON_ONE.sideAfter) ====================
-   Riptide, the harbour's other survey boat -- the same Tipsey-model hull in his own livery (a dark hull, a teal stripe, amber eyes:
+   Riptide, the harbour's tow boat (Sir, 2026-12-12: "he is a survey boat but he does towing for stranded sailers or moving boats in and out
+   of the harbor once we beat him we unlock the ability to take that over for the tipsy fleet") -- the same Tipsey-model hull in his own livery (a dark hull, a teal stripe, amber eyes:
    BR_RIVAL.skin, swapped in for his draw as drawNpcRobotBody does) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
    to the quay where the player comes along (RK2), the racing beacon over him. Stop on the quay's bay beside him (the survey boat lent for
    the race), or come alongside him in your own survey boat: his challenge is a short card, and accepting puts view 3 on (RK3) and both
@@ -187680,7 +187681,7 @@ function brHostTick(scene, ow){
   if(BR.snooze){ if(!owMatContains(scene, B.mat) && !(mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 900)) BR.snooze = false; return; }
   if(!brOpen(scene) || !(onBay || along)) return;
   BR.talk = true; ow.vel = 0;
-  const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Round the Key and home." : "Race you? Out round Lighthouse Key and home. Follow the buoys.";
+  const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Round the Key and home." : towOpen() ? "Race you? Round the Key and home, for fun." : "Race you round Lighthouse Key? Win, and my towing jobs are yours.";
   hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: "You're on!", say, at: () => ({ x: H.x, y: H.y, z: -60 }),
     ok: () => { hospSayCard(null); BR.talk = false; zoomDepth = 3; zoomApply(); brStart(scn(), !mine); },   // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); BR.talk = false; BR.snooze = true; } } });
@@ -187802,7 +187803,7 @@ function brFinishTick(scene, ow, now, dt){
   BR.finTalk = true;
   const beaten = !!(RV.done && RV.t < BR.total), over = BR.total > BR_PLAN.par, gap = Math.abs(BR.total - RV.t);
   const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
-  const say = beaten ? "Harbour's mine. By " + by + "." : over ? "You beat me, but not the clock." : "By " + by + "! My tips are yours. Fair and square.";
+  const say = beaten ? "Harbour's mine. By " + by + "." : over ? "You beat me, but not the clock." : towOpen() ? "By " + by + ". Fair and square." : "By " + by + "! The towing's yours. Fair and square.";
   hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: beaten ? "Next time!" : "Good race!", say, at: () => ({ x: RV.x, y: RV.y, z: -60 }),
     ok: () => { hospSayCard(null); BR.stage = 'done'; brCard(scn()); } });
 }
@@ -187817,19 +187818,10 @@ function brCard(scene){
   if(won){ try {
     first = !tpProfile.missionsCompleted.has('boat-race');
     isBest = !tpProfile.brBestMs || total*1000 < tpProfile.brBestMs; tpProfile.brBestMs = Math.min(tpProfile.brBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
-    tpCompleteMission('boat-race', 1);
-    /* RIPTIDE'S TIPS ON THE LINE (RK9): $3 + 75c a second under par, the day's high-water only (brPaid), claimed on the server (race 'boat') */
-    tipCents = Math.min(6000, 300 + Math.round(Math.max(0, BR_PLAN.par - total)*75));
-    const day = clientTodayUTC();
-    if(!tpProfile.brPaid || typeof tpProfile.brPaid !== 'object') tpProfile.brPaid = {};
-    const already = tpProfile.brPaid[day] || 0;
-    paidCents = Math.max(0, tipCents - already); tpProfile.walletCents += paidCents; tpProfile.brPaid[day] = Math.max(already, tipCents);
-    tpSaveProfile(); if(typeof tpRender === "function") tpRender();
-    if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents: tipCents, race: 'boat' }) })
-      .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); if(typeof tpRender === "function") tpRender(); }).catch(() => {});
+    tpCompleteMission('boat-race', 1);   // (the first win: HARBOUR TOWING is the fleet's -- towOpen -- no tips on the line: Riptide is no courier)
   } catch(_){} }
   let msg, sub;
-  if(won){ msg = first ? "\u{1F3C6} WAKE RIDER" : "You beat " + BR_RIVAL.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + ": his tips for the week are yours."; }
+  if(won){ msg = first ? "\u{1F3C6} WAKE RIDER" : "You beat " + BR_RIVAL.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + (first ? ". Harbour towing is your fleet's now: tows pay while you play." : "."); }
   else if(BR.fail === 'beaten'){ msg = BR_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
   else if(BR.fail === 'left the course'){ msg = "Off the course."; sub = "Follow the buoys round the Key."; }
   else if(BR.fail === 'left the boat'){ msg = "Out of the boat."; sub = "The race is on the water."; }
@@ -187845,7 +187837,7 @@ function brCard(scene){
        <button id="brAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`}
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
        ${row('Boat Race')}
-       ${row(`time&nbsp;<b style="color:#1f7c79">${BR.fail && BR.fail !== 'ran out of time' && BR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#1f7c79">${BR_PLAN.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${BR_RIVAL.name}'s tips&nbsp;<b style="color:#1f7c79">${tpMoney(paidCents)}</b>` : ''))}
+       ${row(`time&nbsp;<b style="color:#1f7c79">${BR.fail && BR.fail !== 'ran out of time' && BR.fail !== 'beaten' ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:#1f7c79">${BR_PLAN.par}s</b>` + '')}
        ${RV ? row(`<span style="color:#6b6558;font-weight:600">${BR_RIVAL.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.brBestMs/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
@@ -187968,6 +187960,104 @@ function brQueue(scene, vq){
 SEASON_HOOKS.tick.push(brTick);
 SEASON_HOOKS.queue.push(brQueue);
 /* ---- (The Boat Race ends) ---- */
+/* ==================== HARBOUR TOWING (the fleet's, once Riptide is beaten: the Boat Race's first win -- towOpen) ====================
+   Sir, 2026-12-12: "so if its unlocked a player will get money coming in while they play for that service". A fleet survey boat in his
+   paint works Pelican Harbor's tows on its own, a job at a time, while he plays (the clock runs only in play): one out -- the boat moored
+   at the fairway's head towed down the fairway and out of the mouth, let go there to sail off west -- then one in -- a sailor stranded
+   off the mouth towed in and left moored at the head. Each job's fare comes to him (TOW.fare), banked as the crew's tips are (Devvit:
+   api/tipsy/crew op 'tow', the server's day cap TS_CREW.towCentsDay); a toast says so. Seen when he is by the harbour: the tug, the line,
+   the boat under tow (live: they move); put away while the Boat Race is up. */
+const TOW = { fare: [600, 1500], dayCents: 10000, speed: 0.12, gapMs: [12000, 30000], line: 140,
+  park: { x: -6900, y: -11150 },                                                        // where a towed-in boat is left, at the fairway's head
+  /* the run: the head of the fairway down its middle, out of the mouth under the arm's tip, out to sea (out: as listed; in: reversed) */
+  path: [[-6900, -11150], [-6750, -10200], [-6650, -6000], [-6800, -4700], [-7700, -4300], [-9600, -4000], [-11200, -3900]],
+  boats: [['sail', '#f6f3ea', '#b8423a'], ['motor', '#2f5f6e', '#1f3a4d'], ['sail', '#f6f3ea', '#23405e'], ['yacht', '#f6f3ea', '#c9a043'], ['trawler', '#1f3a4d', '#c8352e']] };
+const TW = { job: null, wait: 8000, n: 0, gone: null, bankT: 0 };
+function towOpen(){ try { return !!(tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('boat-race')); } catch(e){ return false; } }
+function towState(){ const c = tpProfile.crew || (tpProfile.crew = {}); if(!(c.towPend >= 0)) c.towPend = 0; if(!c.towPaid || typeof c.towPaid !== 'object') c.towPaid = {}; return c; }
+function towToday(){ const c = towState(); return c.towPaid[clientTodayUTC()] || 0; }
+/* the run's arc length, and a point and heading on it (in: the path reversed) */
+function towPath(dir){ const P = dir === 'out' ? TOW.path : TOW.path.slice().reverse(), L = [0];
+  for(let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P, L, len: L[L.length - 1] }; }
+function towAt(R, d){
+  d = Math.max(0, Math.min(R.len, d));
+  let i = 1; while(i < R.L.length - 1 && R.L[i] < d) i++;
+  const a = R.P[i - 1], b = R.P[i], u = (d - R.L[i - 1])/((R.L[i] - R.L[i - 1]) || 1);
+  return { x: a[0] + (b[0] - a[0])*u, y: a[1] + (b[1] - a[1])*u, yaw: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+function towSpan(k){ return 280 + BOAT_LEN[TOW.boats[k][0]]*BOAT_SC/2 + TOW.line; }   // (the tug's half, the line, the boat's half)
+/* a job done: its fare, the toast, banked (as crewBank: the server's word on Devvit, the day's cap here) */
+function towPay(dir){
+  const c = towState(), f = TOW.fare, cents = Math.round((f[0] + Math.random()*(f[1] - f[0]))/50)*50;
+  c.towPend += cents; tpSaveProfile();
+  tpToast("Harbour towing: " + (dir === 'out' ? "a boat taken out to sea" : "a stranded sailor brought in") + " · +" + tpMoney(cents));
+  towBank(true);
+}
+function towBank(force){
+  const c = towState(); if(!(c.towPend > 0)) return;
+  const now = Date.now(); if(!force && now - TW.bankT < 30000) return; TW.bankT = now;
+  const cents = c.towPend; c.towPend = 0;
+  if(IS_DEVVIT_BUILD){ tpSaveProfile();
+    fetch("api/tipsy/crew", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ op: 'tow', cents }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if(d){ const cc = towState(); cc.towPaid = { [clientTodayUTC()]: (cc.towPaid[clientTodayUTC()] || 0) + (d.credited || 0) }; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); } }).catch(() => {});
+    return; }
+  const day = clientTodayUTC(), paid = c.towPaid[day] || 0, add = Math.max(0, Math.min(cents, TOW.dayCents - paid));
+  c.towPaid = { [day]: paid + add }; tpProfile.walletCents += add; tpSaveProfile(); tpRender();
+}
+/* THE TOWS, ON THE CLOCK OF PLAY: wait, a job (out, then in, then out...), wait. The day's cap reached: the tug rests */
+function towTick(scene, ow){
+  if(!towOpen() || !scene || scene.state !== "play" || !ow || !ow.on || brShown()) return;
+  const dt = Math.min(scene._frameDt || 16, 40);
+  if(TW.gone){ TW.gone.d += dt*0.16; if(TW.gone.d > 6000) TW.gone = null; }   // (a boat let go at sea: sailing off west)
+  const J = TW.job;
+  if(!J){
+    TW.wait -= dt; if(TW.wait > 0 || towToday() >= TOW.dayCents) return;
+    const dir = TW.n % 2 === 0 ? 'out' : 'in', R = towPath(dir), k = (TW.n*3 + 1) % TOW.boats.length;
+    TW.job = { dir, R, d: towSpan(k), k }; return;
+  }
+  J.d += dt*TOW.speed;
+  if(J.d >= J.R.len){ towPay(J.dir);
+    if(J.dir === 'out') TW.gone = { k: J.k, d: 0 };
+    TW.park = J.dir === 'in' ? J.k : null; TW.n++; TW.job = null; TW.wait = TOW.gapMs[0] + Math.random()*(TOW.gapMs[1] - TOW.gapMs[0]); }
+}
+/* the boat under tow, as the harbour's own (LIB 'Harbor Boat'), at its heading */
+function towDrawBoat(scene, g, k, x, y, yaw){
+  const B = TOW.boats[k], bk = B[0], sh = LIB.get("Harbor Boat"), c = Math.cos(yaw), s2 = Math.sin(yaw);
+  if(!sh) return;
+  sh._boat = { kind: bk, L: BOAT_LEN[bk]*BOAT_SC, hull: B[1], trim: B[2], side: 0, bow: 1, x: 0, y: 0 };
+  try { LIB.draw("Harbor Boat", g, (a, b, h) => scene.W(x + a*c - b*s2, y + a*s2 + b*c, h), null, scene.K*BOAT_SC, null, true); }
+  finally { sh._boat = null; }
+}
+function towQueue(scene, vq){
+  if(!towOpen() || brShown() || !scene.ow || !scene.ow.on) return;
+  const J = TW.job, now = scene.time.now;
+  if(TW.park != null && !(J && J.dir === 'out')){ const P = TOW.park;   // (the last one brought in, moored at the head: still -- the building cache)
+    if(scene.visWorldPt(P.x, P.y, 400, 200)) vq.push({ depth: P.x + P.y, fn: g => scene.bcDraw(g, "tow|park|" + TW.park, P.x, P.y, gg => towDrawBoat(scene, gg, TW.park, P.x, P.y, -Math.PI/2)) }); }
+  if(TW.gone){ const G = TW.gone, E = TOW.path[TOW.path.length - 1], x = E[0] - G.d, y = E[1];
+    if(scene.visWorldPt(x, y, 400, 200)) vq.push({ depth: x + y, fn: g => towDrawBoat(scene, g, G.k, x, y, Math.PI) }); }
+  if(!J){ const P = TOW.park, x = P.x + 600, y = P.y + 250;   // (the tug at rest beside the head of the fairway)
+    if(scene.visWorldPt(x, y, 320, 160)) vq.push({ depth: x + y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', { x, y, yaw: -Math.PI/2, speed: 0, heel: 0.02*Math.sin(now/1300), trim: 0 }, t, null, 'tow') });
+    return; }
+  const T = towAt(J.R, J.d), B = towAt(J.R, J.d - towSpan(J.k));
+  if(!scene.visWorldPt(T.x, T.y, 1400, 900) && !scene.visWorldPt(B.x, B.y, 1400, 900)) return;
+  const tb = { x: T.x, y: T.y, yaw: T.yaw, speed: TOW.speed, heel: 0, trim: 0.01 };
+  vq.push({ depth: T.x + T.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', tb, t, null, 'tow') });
+  vq.push({ depth: B.x + B.y, fn: g => towDrawBoat(scene, g, J.k, B.x, B.y, B.yaw) });
+  /* the line: the tug's stern to the boat's bow, a little sag -- after the farther of the two, before the nearer */
+  const sx = T.x - Math.cos(T.yaw)*270, sy = T.y - Math.sin(T.yaw)*270, bl = BOAT_LEN[TOW.boats[J.k][0]]*BOAT_SC/2, bx = B.x + Math.cos(B.yaw)*bl, by = B.y + Math.sin(B.yaw)*bl;
+  vq.push({ depth: Math.min(T.x + T.y, B.x + B.y) + 1, fn: g => { const K = scene.K, a = scene.W(sx, sy, 30), m = scene.W((sx + bx)/2, (sy + by)/2, 14), b = scene.W(bx, by, 24);
+    g.lineStyle(Math.max(1.5, 3.2*K), 0xf2efe6, 0.95); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(m.x, m.y); g.lineTo(b.x, b.y); g.strokePath(); } });
+}
+/* the garage's line for it (renderFleet, under the Street Crew) */
+function towPanelHtml(){
+  if(!towOpen()) return '';
+  return `<div class="grSec">HARBOUR TOWING</div><div style="color:#c9ced5;font:500 13px/1.4 system-ui,sans-serif;padding:2px 2px 8px">Your survey boat works Pelican Harbor's tows while you play: boats out to sea, stranded sailors in. `
+    + `<b style="color:#7ee081">${tpMoney(towToday())}</b> today, up to ${tpMoney(TOW.dayCents)} a day.</div>`;
+}
+SEASON_HOOKS.tick.push(towTick);
+SEASON_HOOKS.queue.push(towQueue);
+/* ---- (Harbour Towing ends) ---- */
+
 function fmBayNow(scene){
   const R = FMR, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
@@ -227218,7 +227308,7 @@ class WorldScene extends Phaser.Scene {
        no gaps. All of it scaled to the speed. The ones in town (no data.paint) have none. */
     if(WEAR){
       const sp = Math.min(1, Math.abs((data && data.speed) || 0)/0.16), fwd = fdir*Math.PI/2, K = this.K;
-      const wk = this._boatWake || (this._boatWake = []), last = wk[wk.length - 1];
+      const wks = this._boatWakes || (this._boatWakes = {}), wk = wks[(data && data.who) || 'me'] || (wks[(data && data.who) || 'me'] = []), last = wk[wk.length - 1];   // (a trail a boat: his own, a rival's, the tug's)
       if(sp > 0.08 && (!last || last.t !== t) && (!last || Math.hypot(x - last.x, y - last.y) > 16 || t - last.t > 600)) wk.push({ x, y, t, yaw: fwd, sp });
       while(wk.length && (t - wk[0].t > 2600 || wk.length > 200)) wk.shift();
       if(last && t < last.t - 500) wk.length = 0;                                                  // (a cut: the trail starts again)
@@ -268508,7 +268598,7 @@ requestTpProfile();
     const fm = flyMode(), fbtn = (m, t) => `<button data-fly="${m}" style="flex:1;height:40px;border-radius:12px;border:1px solid ${fm === m ? '#ff7a1a' : '#3a3f4a'};background:${fm === m ? '#ff7a1a' : 'rgba(255,255,255,.06)'};color:#fff;font:700 14px/1 system-ui,-apple-system,sans-serif">${t}</button>`;
     const fly = `<div class="grSec">FLYING HEIGHT</div><div class="grRow" style="gap:8px">${fbtn('auto', 'Auto')}${fbtn('manual', 'Manual')}</div>`
       + `<div style="color:#9aa0ab;font:500 12px/1.35 system-ui,-apple-system,sans-serif;padding:4px 2px 8px">${fm === 'auto' ? 'It climbs over shops and houses by itself and comes back down to its cruise. UP and DOWN on the right raise or lower its cruise; push into a taller building and it hops over, if it can.' : 'UP and DOWN on the right set its height; let go and it holds it. Push into a building it can clear and it hops over.'}</div>`;
-    P.innerHTML = `${crewPanelHtml()}${groups}${fly}
+    P.innerHTML = `${crewPanelHtml()}${towPanelHtml()}${groups}${fly}
       <div class="grSec">DRIVING RECORD</div>${tkRows()}`;
     for (const b of P.querySelectorAll('[data-fly]')) b.onclick = () => { flyModeSet(b.dataset.fly); renderTab(); };
     crewPanelBind(P, renderTab);   // (the Street Crew's buttons: CREW)

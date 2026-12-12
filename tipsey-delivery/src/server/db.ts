@@ -1373,5 +1373,17 @@ export async function dbCrew(
     }
     return done(true, undefined, want)
   }
+  if (op === 'tow') {
+    /* HARBOUR TOWING's fares: only once the Boat Race is won (Riptide's tows are the fleet's), TS_CREW.towCentsDay a day */
+    if (!(await redis.hGet(tpMissionsKey(username), 'boat-race'))) return done(false, 'towing not unlocked')
+    const f = `tow:${todayUTC()}`
+    const paid = parseInt((await redis.hGet(key, f)) ?? '0', 10) || 0
+    const want = Math.max(0, Math.min(Math.floor(Number(cents) || 0), TS_CREW.towCentsDay - paid))
+    if (want > 0) {
+      await redis.hIncrBy(key, f, want)
+      await redis.hIncrBy(pkey, 'walletCents', want)
+    }
+    return done(true, undefined, want)
+  }
   return done(false, `unknown op: ${op}`)
 }

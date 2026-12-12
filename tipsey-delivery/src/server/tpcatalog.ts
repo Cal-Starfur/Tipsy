@@ -473,4 +473,6 @@ export const TS_CREW = {
   stationsStart: [1, 4],
   stationsBuyable: [2, 3],
   tipCentsPerRobotDay: 10000,
+  /** HARBOUR TOWING (the Boat Race's first win: mission 'boat-race'): the fleet's tows, capped a day */
+  towCentsDay: 10000,
 }

@@ -113,7 +113,7 @@ export type CrewState = {robots: number; stations: number[]}
  *  earned on its rounds -- self-reported, so capped a UTC day at
  *  TS_CREW.tipCentsPerRobotDay for each robot (the server's date). Prices
  *  are never the client's. */
-export type CrewReq = {op: 'robot' | 'station' | 'tips'; station?: number; cents?: number}
+export type CrewReq = {op: 'robot' | 'station' | 'tips' | 'tow'; station?: number; cents?: number}
 export type CrewRsp = {ok: boolean; error?: string; credited: number; walletCents: number; crew: CrewState}
 /** skinId must be a 'purchase'-type skin in the server's own TS_SKINS
  *  catalog (tpcatalog.ts) -- price is never taken from the client. */
