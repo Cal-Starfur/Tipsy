@@ -140523,7 +140523,7 @@ function houseCanopy(fn){
     /* ---- THE BANQUETTE along the west wall: a pink vinyl seat (38) the length of it, its tufted back against the wall (its buttons on the face
        the eye sees), its piping; in runs of 50 keyed at their start (against the wall) ---- */
     { const A0 = 0, A1 = 44, B0 = 360, B1 = 660, zS = 38, zB = 86;
-      runPiece(items, A0, A1, B0, B1, zB, (s0, s1) => [solid(s0, s1, B0, B1, zB, 'banquette')], () => {
+      runPiece(items, A0, A1, B0, B1, zB, (s0, s1) => [solid(A0, A1, s0, s1, zB, 'banquette')], () => {
         box(A0, A1, B0, B1, 0, 8, pinkD, pinkD, shade(pinkD, 0.85));
         box(A0, A1, B0, B1, 8, zS, pink, pink, pinkD); S(A1 + 0.1, B0, B1, zS - 3, zS - 1.6, white);
         box(A0, 12, B0, B1, zS, zB, pinkL, pink, pinkD);
