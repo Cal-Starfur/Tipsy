@@ -45,6 +45,10 @@ house"; "can we make both of them bigger with out haveing the house wrapp behind
   - `houseWingItems(items, G)` with its pieces (the walls, the hall, the big door, the yard's edges, the backing),
   - `...houseWingWR(G, [DA0, DA1])` into walkinRoom's spec (the front's gaps, `n0`, `w0`);
   - and on the pocket `...houseWingDim(spec)`.
+- **Attached** (Sir, 2026-12-11, the Bouchards' Sierra Vista house: "the garge is attached to the house so this space should be part of the
+  interior of the house"): where the street shows the garage against the house, the room's garage shares the house's wall and its side door opens
+  straight into the house; no yard or hall between. The spec takes `attached: true` with `HA0` = `GA1`: one shared wall (low, the side door `GDR`
+  in it), the house's floor from `GA1 + GW`, no yard, hall, edges or `westTall` (the garage's full-height back wall stands over the shared wall's end).
 
 - **Its front lines up with the room** (Sir, 2026-11-29: "can we get the walk way and the drive way to line up with our upsized house and
   garage"): while he is in it, the driveway from the room's big door (its full width) and the front path from its door run out to the pavement

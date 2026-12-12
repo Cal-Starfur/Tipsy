@@ -32743,7 +32743,7 @@ function twkDeadLook(id){ const k = id || ''; if(TWK_DEAD_LOOK.has(k)) return TW
    doors b 670..790, the house from a 500 */
 const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340, front: 199 };   // (front: the lot on past the room's front to the pavement, the house's lab b -130 to 0)   // (westTall: the house's west wall full height to the garage's back line)
 /* (the room's dim to the walls that stand: the north wall from the house's west wall, the west from the garage's back, the garage's back full height) */
-function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]].concat(G.westTall ? [[G.HA0, G.HA0 + G.GW, -30, G.westTall]] : []) }; }
+function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]].concat(G.westTall && !G.attached ? [[G.HA0, G.HA0 + G.GW, -30, G.westTall]] : []) }; }
 const TW_IN = { name: 'Tweakers House Interior', x0: 1120000, y0: 400000,   // (its own square: it shared 1040000 with Pelican Pets' room)
   WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
 const TW_PLAN = walkinDefine({ name: TW_IN.name, from: 'Tweakers House', x0: TW_IN.x0, y0: TW_IN.y0,
@@ -46099,7 +46099,10 @@ walkinLife(BNK_IN.name, { keep: [[175, 259, 60, 720]], looks: [], pose: bnkPose,
      houseWalkinFrontQueue            the wing spec's drive: false (the shelf's stone drive is ground, there while he is in), path { a0, a1, col }
                                      (the front path as the house's own yard lays it)
      TWO STOREYS (Sir, 2026-12-11)    a Sierra Vista home is two storeys: no bedrooms downstairs -- a stair up to the unseen upper floor instead (against
-                                     the back wall, stopping at the wall's top or a stairwell painted in it; no upper floor drawn) */
+                                     the back wall, stopping at the wall's top or a stairwell painted in it; no upper floor drawn)
+     ATTACHED GARAGES (Sir, 2026-12-11) where the street shows the garage against the house (the Sierra Garage beside its home), the wing spec's
+                                     attached: true (HA0 = GA1): the room's garage shares the house's wall and its side door opens straight
+                                     into the house; no yard or hall between (recipe H5) */
 /* -- slot wih-maritime-4-0-2-0 -- */
 /* ==================== THE ROMEROS' HOUSE, WALK-IN (wih-maritime-4-0-2-0, by the house recipe; the room: the LIB entry 'Romero House Interior') ====================
    Point Loma Keeper's Cottage on Maritime's block 4,0 (site 4,0/2: alone in its row, its Street Double Garage just west of it), its own entry
@@ -51583,25 +51586,26 @@ walkinLife(EKL_IN.name, { keep: [[960, 1150, 0, 1423], [700, 1030, 340, 540], [4
    ramp up to the second shelf (ramp 2's east block, x 736..1306 behind y -9140, 180 over the shelf): the room covers it (W31) -- drawn under it,
    faint, while he is in, never in it -- so the garage has the room's whole depth (H5).
    THE RIGHT AXIS AND THE NUMBER CHECK (H5): the street front (the door's face, south, b -160) runs along a. Across it the garage a -30..330 (its walls'
-   outer faces) and the house's floor a 535..1754 -- no overlap; the garage the room's whole depth (its back wall b 0..30 on the room's back wall,
-   inside a 0..300 x b 30..822: 300 wide, 792 long -- longer than wide), the house's floor b 0..822 beside it, nothing of the house west of a 505; the
-   yard open between them, a 330..505 front to back (the hall across it at b 630..810).
+   outer faces) and the house's floor a 330..1754 -- no overlap; the garage the room's whole depth (its back wall b 0..30 on the room's back wall,
+   inside a 0..300 x b 30..822: 300 wide, 792 long -- longer than wide), the house's floor b 0..822 beside it. ATTACHED (H5; Sir, 2026-12-11: "the
+   garge is attached to the house so this space should be part of the interior of the house"): as the street shows the Sierra Garage against the
+   house, one wall between them (a 300..330, low, the garage's side door b 660..780 in it opening straight into the house), no yard, no hall.
    Room frame (a east, b south):
      a 0..300, b 30..822    THE GARAGE, Toni's bell shop: their car nose in by the big door (a 72..168, b 540..780, clear all round, the side
                             door's lane a 168..300 open); behind it the bench of wax, files and a buffing wheel under the pegboard on the back
                             wall (a 10..150, b 34..80), a bronze mission bell hung in its oak yoke on a timber A-frame (a 24..146, b 200..320), a
                             rack of handbells on the west wall (b 380..460), a crate of straw (a 240..290, b 60..110)
-     a 330..505, b 0..822   THE COURTYARD between garage and house: decomposed granite and flags, a lemon tree in a tiled planter, an iron cafe
-                            table and two chairs, red geraniums in pots, bougainvillea in a big pot
-     a 330..505, b 660..780 THE HALL of half walls, the garage's side door to the house's
-     a 535..1754            THE HOUSE on saltillo tile: a 535..970 the sala (b 0..380: the corner fireplace, the banco, a carved table, the leather
+     a 300..330             THE SHARED WALL, its side door b 660..780
+     a 330..1754            THE HOUSE on saltillo tile: a 330..535 its sunny west end (the lemon in its tiled planter a 380..440 x b 190..250,
+                            an iron cafe table and two chairs about a 440 b 360, a bench by the garage door a 334..372 x b 470..620, geraniums);
+                            a 330..970 the sala (b 0..380: the corner fireplace, the banco, a carved table, the leather
                             sofa) and the dining room (b 400..600: the refectory table and its monk's chairs); a 1145..1754 the Spanish kitchen
                             (b 0..230: the run under a talavera splash, the range under a copper hood, the farmhouse sink, the tiled work table), the
                             stair up to the bedrooms (two storeys: a 1514..1746, b 0..68 on the back wall, its top 240 under the stairwell), Dana's
                             sewing table and dress form (a 1580..1740, b 126..280), Dana's tablao and the guitar (b 360..560), the window corner
                             (b 620..822: two butacas, the iron lamp, the dog's rug)
    the door's lane (a 1012..1104, kept clear 970..1145) open from the door to the nicho on the back wall; the hall's way in (b 620..822) clear across */
-const BCH_WING = { GA1: 300, GB0: 30, GW: 30, GDR: [660, 780], HA0: 505, westTall: 30, front: 160*1.6 + 30 + 120,   // (front: the lot on past the room's front to the sidewalk, lab b -160 to the 120 of lawn)
+const BCH_WING = { GA1: 300, GB0: 30, GW: 30, GDR: [660, 780], HA0: 300, westTall: 30, attached: true, front: 160*1.6 + 30 + 120,   // (front: the lot on past the room's front to the sidewalk, lab b -160 to the 120 of lawn)
   drive: false, path: { a0: 1001.6, a1: 1113.6, col: 0xc9a07a } };   // (the drive is the shelf's own stone pavers, there while he is in; the path as the house's yard lays it)
 const BCH_IN = { name: 'Bouchard House Interior', x0: 4600000, y0: 400000, A0: -256, A1: 840, B0: -692.5, B1: -160 - 30/1.6, DOOR: 405, H: 300, LH: 96,
   DH: 76.67, LOT: 0, dog: 4027997366 };   // (LH: the front wall cut at 84, the arched windows from their real sill, 81.6: H4; DH: houseDoorDims(HOUSE_SC); dog: the household's own, householdOf)
@@ -51627,7 +51631,7 @@ walkinStaff(BCH_IN.name, [
     posts: [[1296, 96, -Math.PI/2, 9000, true], [1330, 270, -Math.PI/2, 6000, true], [1335, 455, Math.PI/2, 7000, true]],
     life: 'patrol', route: [[1296, 96, -Math.PI/2, 8000], [1330, 270, -Math.PI/2, 5000], [1335, 455, Math.PI/2, 7000]] },
 ]);
-walkinLife(BCH_IN.name, { keep: [[970, 1145, 0, 822], [505, 970, 620, 822]], looks: [], pose: bchPose });   // (the door's lane, and the way in from the garage's hall across to it)
+walkinLife(BCH_IN.name, { keep: [[970, 1145, 0, 822], [330, 970, 620, 822]], looks: [], pose: bchPose });   // (the door's lane, and the way in from the garage's hall across to it)
 /* THEIR WORK (walkinLife pose): Dana stirring at the range, chopping at the work table, and on the tablao her arms up, turning, her heels going;
    Toni filing and polishing at the bell and the bench */
 function bchPose(s, m, now, P){
@@ -68232,9 +68236,15 @@ function rollDoorHalf(items, a0, a1, b, h, col, solidsFor){
    wallN (the house's far wall colour), block (the garage's block colour), yard, grass: [[a0, a1, b0, b1]...], hall (its floor) }.
    houseWingFloor: the ground (laid with the room's floor, before the pieces); houseWingItems: the walls, the hall, the half door, the yard's
    edges and the backing behind the far walls; houseWingWR: what walkinRoom is told (the gaps in the front, where the far walls start). The
-   room's pocket takes houseWingDim (its dim to the walls that stand) */
+   room's pocket takes houseWingDim (its dim to the walls that stand).
+   G.attached (Sir, 2026-12-11, the Bouchards': "the garage is attached to the house so this space should be part of the interior of the house";
+   recipe H5): where the street shows the garage against the house, no yard and no hall -- HA0 is GA1, the house's west wall IS the garage's
+   east wall (one shared wall, low, its side door GDR opening straight into the house), the house's floor from GA1 + GW; the garage's own east
+   wall, the hall, the yard's ground and edges are not laid */
 function houseWingFloor(G){
   const { GA1, GB0, GW, GDR, HA0, D } = G;
+  if(G.attached){ T(0, GA1, GB0, D, 0.5, G.concrete || '#9a968c'); if(GB0 - GW > 0) T(0, GA1 + GW, 0, GB0 - GW, 0.5, G.concrete || '#9a968c');
+    T(GA1 - 2, GA1 + GW + 2, GDR[0], GDR[1], 0.7, G.hall || '#7f786a'); return; }   // (its doorway's sill through the shared wall)
 
   T(0, GA1, GB0, D, 0.5, G.concrete || '#9a968c');
   T(0, HA0, 0, GB0 - GW, 0.5, G.yard || '#8b7b55'); T(GA1 + GW, HA0, GB0 - GW, D, 0.5, G.yard || '#8b7b55');
@@ -68247,22 +68257,23 @@ function houseWingItems(items, G){
   items.push({ a: 0, b: GB0 - GW, z: 0, solids: [solid(0, GA1 + GW, GB0 - GW, GB0, H, 'wall')], draw: () => {
     box(0, GA1 + GW, GB0 - GW, GB0, 0, H, '#bdb4a0', block, '#aaa497'); for(let z = 18; z < H; z += 18) F(0, GA1, z, z + 0.8, '#a8a398', null, 0, GB0 + 0.2);
     F(0, GA1, 0, 10, '#8f8676', null, 0, GB0 + 0.3); } });
-  /* its east wall, low, either side of its side door; the house's own west wall the same, opposite (keyed at their starts: the house's far wall) */
-  runPiece(items, GA1, GA1 + GW, GB0, GDR[0], LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GB0, GDR[0]), { alongB: true, pad: 2 });
-  runPiece(items, GA1, GA1 + GW, GDR[1], D, LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GDR[1], D), { alongB: true, pad: 2 });
+  /* its east wall, low, either side of its side door; the house's own west wall the same, opposite (keyed at their starts: the house's far wall).
+     Attached: the house's west wall is this one (HA0 = GA1), laid below */
+  if(!G.attached) runPiece(items, GA1, GA1 + GW, GB0, GDR[0], LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GB0, GDR[0]), { alongB: true, pad: 2 });
+  if(!G.attached) runPiece(items, GA1, GA1 + GW, GDR[1], D, LH, (s0, s1) => [solid(GA1, GA1 + GW, s0, s1, LH, 'wall')], () => low(GA1, GA1 + GW, GDR[1], D), { alongB: true, pad: 2 });
   /* (the house's west wall full height behind the garage's back -- G.westTall: b 0..westTall, a far wall of the house over the open yard, its
      face the room's colour, its end over the low run on from it; Sir, 2026-11-29: "this should be a full wall" -- and low from there to the hall,
      where a tall wall would stand in front of the garage) */
-  const WT = G.westTall || 0;
-  if(WT > 0) runPiece(items, HA0, HA0 + GW, 0, WT, H, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, H, 'wall')], () => {
+  const WT = G.attached ? GB0 : G.westTall || 0;   // (attached: the shared wall low from the garage's back wall on, which stands full height over its end)
+  if(WT > 0 && !G.attached) runPiece(items, HA0, HA0 + GW, 0, WT, H, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, H, 'wall')], () => {
     box(HA0, HA0 + GW, 0, WT, 0, H, G.ftop || '#bdb4a0', shade(G.wallN, .9), G.wallN); S(HA0 + GW + 0.2, 0, WT, 0, 10, '#9a9180'); }, { alongB: true, keyStart: true, pad: 2 });
   runPiece(items, HA0, HA0 + GW, WT, GDR[0], LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, WT, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
   runPiece(items, HA0, HA0 + GW, GDR[1], D, LH, (s0, s1) => [solid(HA0, HA0 + GW, s0, s1, LH, 'wall')], () => low(HA0, HA0 + GW, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
   /* the hall across the yard, door to door: its two half walls (keyed at their starts: behind the house's west wall they meet) */
-  for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
+  if(!G.attached) for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
     runPiece(items, GA1 + GW, HA0, b0, b1, LH, (s0, s1) => [solid(s0, s1, b0, b1, LH, 'wall')], () => low(GA1 + GW, HA0, b0, b1), { keyStart: true, pad: 2 });
   /* the yard's edges, open: no wall, nothing out past them (its back, its west, its front between the garage and the house) */
-  items.push({ a: 0, b: -15, z: 0, solids: [solid(-30, HA0, -30, 0, 60, 'edge'), solid(-30, 0, 0, GB0 - GW, 60, 'edge'), solid(GA1 + GW, HA0, D, D + 30, 60, 'edge')], draw: () => {} });
+  if(!G.attached) items.push({ a: 0, b: -15, z: 0, solids: [solid(-30, HA0, -30, 0, 60, 'edge'), solid(-30, 0, 0, GB0 - GW, 60, 'edge'), solid(GA1 + GW, HA0, D, D + 30, 60, 'edge')], draw: () => {} });
   /* the big door, from inside the half door (doors D13: rollDoorHalf) */
   rollDoorHalf(items, 0, GA1, D, LH, G.door || '#a89270', (s0, s1) => [solid(s0, s1, D, D + 30, LH, 'garage door')]);
   /* a plain backing behind the two far walls, each just before its wall's first piece: the room stands over the street, not the dark, so a
@@ -68293,7 +68304,7 @@ function roomMove(items, R, oa, ob){
 }
 /* (the table's: a house walk-in whose pieces stood in a way in -- HOUSE_WAYS_CLEAR -- has them moved before its walls are laid) */
 function houseWaysClear(items, room){ const m = typeof HOUSE_WAYS_CLEAR !== 'undefined' && HOUSE_WAYS_CLEAR[room]; if(m) for(const q of [].concat(m)) roomMove(items, q.R, q.oa, q.ob); }
-function houseWingWR(G, doorGap){ return { gapsS: [doorGap, [0, G.GA1], [G.GA1 + G.GW, G.HA0]], n0: G.HA0, w0: G.GB0 - G.GW }; }
+function houseWingWR(G, doorGap){ return { gapsS: G.attached ? [doorGap, [0, G.GA1]] : [doorGap, [0, G.GA1], [G.GA1 + G.GW, G.HA0]], n0: G.HA0, w0: G.GB0 - G.GW }; }
 /* THE SEAT KIT: A CHAIR SOMEONE SITS IN (Sir, 2026-12-01, Marina Travel: "just do a pass on these people not sitting in these chairs
    properly" -- the clients' chairs at the agents' desks were one piece keyed at their middle, and the client, sat a hair forward of it
    facing the desk (away from the eye), sorted before it: its seat was laid over their thighs and its back over the lot). A chair one sits
@@ -127797,21 +127808,21 @@ function houseCanopy(fn){
 {
   /* ==================== INSIDE THE BOUCHARDS' SAN GABRIEL MISSION REVIVAL (BCH_IN, BCH_PLAN, BCH_WING: the walk-in kit, the house recipe; wih-sierra-0) ====================
      San Gabriel Mission Revival, Sierra Vista's first terrace: Toni and Dana Bouchard's home, bigger inside than out (W31) -- 1754 x 822 to its shelf's
-     edge, drawn up on the shelf (rise). The garage wing the kit's (H5-H8), SIDE BY SIDE: the garage a 0..300 x b 30..822 on the west, the room's
+     edge, drawn up on the shelf (rise). The garage wing the kit's (H5-H8), ATTACHED (BCH_WING.attached: as the street shows it, against the house): the garage a 0..300 x b 30..822 on the west, the room's
      whole depth (H5), Toni's bell shop (their wagon nose in by the big door, clear of everything (H7); behind it the bench of wax and files and the
-     buffing wheel under a pegboard, a bronze mission bell hung in its oak yoke on a timber A-frame, a rack of handbells, a crate of straw); the courtyard
-     between it and the house, front to back (decomposed granite and flags, the lemon in its tiled planter, an iron cafe table, geraniums, a
-     bougainvillea in a big pot); the hall of half walls across it; the house a 535..1754
+     buffing wheel under a pegboard, a bronze mission bell hung in its oak yoke on a timber A-frame, a rack of handbells, a crate of straw); one wall between it and the
+     house (a 300..330), its side door opening straight into the house; the house a 330..1754 (its sunny west end: the lemon in its tiled planter, an
+     iron cafe table, a bench by the garage door, geraniums)
      on saltillo tile under white plaster and dark beams: the corner fireplace in its talavera surround and the banco, a carved table on a serape rug and
      the leather sofa; the refectory table and its monk's chairs; the Spanish kitchen (its run under a talavera splash, the range under a copper hood,
      the farmhouse sink, the tiled work table, a ristra); the stair up to the bedrooms (two storeys: the floor above unseen) and Dana's sewing table and dress form; Dana's tablao and the flamenco guitar; the window corner of two
-     leather butacas and the iron lamp, the dog on its rug. The way from the hall to the door's lane (b 620..822) and the lane (a 970..1145) clear. W37
+     leather butacas and the iron lamp, the dog on its rug. The way from the garage's side door to the door's lane (b 620..822) and the lane (a 970..1145) clear. W37
      in every piece. */
   name:'Bouchard House Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1754, dd: 822,
   head:'Inside the Bouchards\' Mission Revival: a corner fireplace in talavera, dark beams over saltillo tile, a refectory table and monk\'s chairs, a Spanish kitchen under a copper hood, a flamenco tablao; a mission bell being restored in the garage and a lemon tree in the courtyard',
-  tags:['interior','pocket','house','mission revival','spanish colonial','sierra vista','saltillo tile','talavera','vigas','corner fireplace','kiva fireplace','banco','nicho','retablo','wrought iron','refectory table','monk\'s chair','frailero','copper hood','farmhouse sink','ristra','stair','talavera risers','newel','sewing machine','dress form','flamenco','tablao','guitar','butaca','mission bell','bell yoke','handbells','buffing wheel','lemon tree','courtyard','bougainvillea','geraniums','garage'],
-  desc:'The Bouchards\' San Gabriel Mission Revival on Sierra Vista\'s first terrace: a floor of saltillo tile, white plaster over a dark skirting, a heavy dark beam along the top of the far wall and the round ends of the vigas over it; the corner fireplace, a white plaster beehive on its tiled hearth, its arch framed in blue-and-yellow talavera, a fire laid in it and an iron screen, the plaster banco along the wall beside it under striped cushions, an arched nicho at the end of the hall with a santo and a candle, iron candle sconces either side of it, a tin-framed retablo over the banco; a carved dark table on a serape rug, a bowl of oranges and a beeswax candle on it, a long leather sofa studded with nailheads, a leather butaca, an iron candelabra; the refectory table of thick dark planks on its trestles and an iron stretcher, a woven runner and a talavera bowl, iron candlesticks, six monk\'s chairs in tooled leather; the Spanish kitchen: dark cupboards with iron pulls under a counter of white and blue tiles, a talavera splash, the cream range under a hammered copper hood, a deep farmhouse sink, a cream fridge, a ristra of red chiles on its hook, the tiled work table with a cazuela, a molcajete, lemons and a braid of garlic; the stair up to the bedrooms along the back wall (terracotta treads, talavera risers, a wrought-iron rail, a heavy dark newel, the stairwell dark in the wall over its top); Dana\'s sewing table on its iron treadle, the black machine and red ruffles, a monk\'s chair at it, her flamenco dress on its form; Dana\'s tablao, a square of oak boards, her flamenco guitar on its stand and her fan and castanets on an iron side table; the window corner: two leather butacas, a wrought-iron lamp with a parchment shade on a round table, a low carved bookcase, a bird of paradise, the dog asleep on a jute rug -- and across the courtyard (decomposed granite and sandstone flags, a lemon tree in its talavera planter, an iron cafe table and two chairs, red geraniums in pots along the foot of the hill\'s stone block, bougainvillea over its edge) the garage, Toni\'s bell shop: their wagon nose in, a bronze mission bell hung in its oak yoke from a timber A-frame, the bench of wax patterns, files and a buffing wheel, a rack of handbells, a crate of straw.',
+  tags:['interior','pocket','house','mission revival','spanish colonial','sierra vista','saltillo tile','talavera','vigas','corner fireplace','kiva fireplace','banco','nicho','retablo','wrought iron','refectory table','monk\'s chair','frailero','copper hood','farmhouse sink','ristra','stair','talavera risers','newel','sewing machine','dress form','flamenco','tablao','guitar','butaca','mission bell','bell yoke','handbells','buffing wheel','lemon tree','geraniums','garage'],
+  desc:'The Bouchards\' San Gabriel Mission Revival on Sierra Vista\'s first terrace: a floor of saltillo tile, white plaster over a dark skirting, a heavy dark beam along the top of the far wall and the round ends of the vigas over it; the corner fireplace, a white plaster beehive on its tiled hearth, its arch framed in blue-and-yellow talavera, a fire laid in it and an iron screen, the plaster banco along the wall beside it under striped cushions, an arched nicho at the end of the hall with a santo and a candle, iron candle sconces either side of it, a tin-framed retablo over the banco; a carved dark table on a serape rug, a bowl of oranges and a beeswax candle on it, a long leather sofa studded with nailheads, a leather butaca, an iron candelabra; the refectory table of thick dark planks on its trestles and an iron stretcher, a woven runner and a talavera bowl, iron candlesticks, six monk\'s chairs in tooled leather; the Spanish kitchen: dark cupboards with iron pulls under a counter of white and blue tiles, a talavera splash, the cream range under a hammered copper hood, a deep farmhouse sink, a cream fridge, a ristra of red chiles on its hook, the tiled work table with a cazuela, a molcajete, lemons and a braid of garlic; the stair up to the bedrooms along the back wall (terracotta treads, talavera risers, a wrought-iron rail, a heavy dark newel, the stairwell dark in the wall over its top); Dana\'s sewing table on its iron treadle, the black machine and red ruffles, a monk\'s chair at it, her flamenco dress on its form; Dana\'s tablao, a square of oak boards, her flamenco guitar on its stand and her fan and castanets on an iron side table; the window corner: two leather butacas, a wrought-iron lamp with a parchment shade on a round table, a low carved bookcase, a bird of paradise, the dog asleep on a jute rug -- and through the door in the one wall between (the garage is attached), past a lemon tree in its talavera planter, an iron cafe table and two chairs, a bench by the door with boots under it and red geraniums in pots, the garage, Toni\'s bell shop: their wagon nose in, a bronze mission bell hung in its oak yoke from a timber A-frame, the bench of wax patterns, files and a buffing wheel, a rack of handbells, a crate of straw.',
   draw(p){
     const pl = (typeof BCH_PLAN !== 'undefined' && BCH_PLAN) || null;
     if(pl) pl.view();
@@ -127852,11 +127863,8 @@ function houseCanopy(fn){
     for(let b = 0; b < D; b += 40) T(HW, W, b, b + 1.4, 0.15, '#9a5434');
     const low = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 6, whL, ext, whD); box(a0, a1, b0, b1, LH - 6, LH, whL, shade(ext, .96), whD); };
     const WG = Object.assign({ W, D, H, LH, low, solid, wallN: wh, door: trim, block: '#e6ddcc', yard: '#c8a878', hall: salD, ftop: whL, concrete: '#a8a294',
-      grass: [[340, 390, 470, 520], [436, 498, 90, 140], [345, 420, 590, 622], [440, 500, 330, 380]] }, BCH_WING);
+      grass: [] }, BCH_WING);
     houseWingFloor(WG);
-    /* (the courtyard's sandstone flags, laid loose in the granite) */
-    for(const [a0, b0, w, d] of [[300, 180, 60, 44], [364, 186, 52, 40], [420, 178, 64, 46], [304, 228, 56, 50], [364, 230, 64, 46], [432, 228, 50, 52], [330, 284, 60, 44], [394, 280, 70, 48]]){
-      T(a0, a0 + w, b0, b0 + d, 0.65, '#cbb48e'); T(a0 + 2, a0 + w - 2, b0 + d - 3, b0 + d, 0.7, '#b49c76'); }
     T(DA0, DA1, D, D + AP, 0.3, '#d8c8a8'); T(DA0, DA1, D - 3, D + 3, 0.7, trimD);
     /* (the serape rug before the fire: bands across it; the jute rug of the window corner) */
     { const RA0 = 650, RA1 = 910, RB0 = 110, RB1 = 260, bands = [red, '#e8c34a', red, tBl, '#f0e8d8', red, '#2a6a4a', red];
@@ -127864,29 +127872,23 @@ function houseCanopy(fn){
       for(let a = RA0; a < RA1; a += 6){ T(a, a + 2, RB0 - 6, RB0, 0.4, '#efe4cc'); T(a, a + 2, RB1, RB1 + 6, 0.4, '#efe4cc'); }
       T(1300, 1480, 640, 800, 0.4, '#c8b088'); T(1306, 1474, 646, 794, 0.42, '#d4bc94'); for(let b = 652; b < 790; b += 10) T(1306, 1474, b, b + 1.2, 0.44, '#b49c74'); }
 
-    /* ---- a bougainvillea in a big clay pot at the courtyard's back (a 450..500, b 14..64): the pot, its canes up, magenta bracts in clumps ---- */
-    items.push({ a: 500, b: 64, z: 0, solids: [solid(448, 502, 12, 66, 150, 'bougainvillea')], draw: () => {
-      kitPlanter(450, 500, 14, 64, 0, 36, { kind: 'pot', mat: 'terracotta', plant: 'none' });
-      for(const [a, b, z, r] of [[468, 32, 70, 16], [484, 40, 84, 15], [472, 50, 104, 14], [486, 30, 118, 12], [476, 44, 134, 10]]) ball(a, b, z, r, '#3e6a34', '#4e7a3e');
-      for(const [a, b, z, r] of [[462, 40, 80, 6], [490, 46, 92, 6], [478, 56, 108, 5], [492, 34, 124, 5], [470, 40, 140, 5], [482, 52, 128, 4]]) ball(a, b, z, r, '#c8287a', '#e84a9a');
-    } });
-    /* ---- red geraniums in clay pots along the garage's east wall and by the hall ---- */
-    for(const [a, b] of [[346, 60], [346, 200], [346, 420], [346, 560], [476, 560]])
+    /* ---- THE SUNNY WEST END of the house, where the courtyard would have been (the garage is attached: H5): red geraniums in clay pots ---- */
+    for(const [a, b] of [[350, 150], [494, 566]])
       items.push({ a: a + 13, b: b + 13, z: 0, solids: [solid(a - 13, a + 13, b - 13, b + 13, 44, 'pot')], draw: () => {
         kitPlanter(a - 12, a + 12, b - 12, b + 12, 0, 22, { kind: 'pot', mat: 'terracotta', plant: 'none' });
         for(const [da, db, z] of [[-5, -4, 30], [5, -3, 32], [0, 5, 28], [-6, 4, 27], [6, 5, 29]]) ball(a + da, b + db, z, 6, '#3e6a34', '#4e7a3e');
         for(const [da, db, z] of [[-3, -2, 38], [4, 1, 37], [-1, 5, 35]]) ball(a + da, b + db, z, 3.6, '#d8302a', '#f05040'); } });
-    /* ---- THE LEMON TREE in its talavera planter (a 380..440, b 90..150): the planter's body, its tiles on the faces the eye sees, its cap; the soil,
-       the trunk, the crown, the lemons ---- */
-    items.push({ a: 442, b: 152, z: 0, solids: [solid(380, 440, 90, 150, 200, 'lemon tree')], draw: () => {
-      box(380, 440, 90, 150, 0, 40, whL, ext, whD);
-      for(let k = 0, a = 382; a < 438; a += 14, k++) tileF(a, a + 13, 8, 30, 150.2, k);
-      for(let k = 0, b = 92; b < 148; b += 14, k++) tileS(440.2, b, b + 13, 8, 30, k + 1);
-      box(378, 442, 88, 152, 40, 44, sal, salL, salD); T(384, 436, 94, 146, 44.2, '#5a3e28');
-      houseTree(410, 120, 170, '#4e7a3a');
-      for(const [da, db, z] of [[-18, 10, 120], [14, 16, 128], [20, -6, 110], [-10, -14, 136], [4, 20, 104], [-22, -2, 100]]) ball(410 + da, 120 + db, z, 3.6, '#f2d02a', '#fae45a');
+    /* ---- THE LEMON TREE in its talavera planter, indoors in the sun (a 380..440, b 190..250): the planter's body, its tiles on the faces the eye
+       sees, its cap; the soil, the trunk, the crown, the lemons ---- */
+    items.push({ a: 442, b: 252, z: 0, solids: [solid(380, 440, 190, 250, 200, 'lemon tree')], draw: () => {
+      box(380, 440, 190, 250, 0, 40, whL, ext, whD);
+      for(let k = 0, a = 382; a < 438; a += 14, k++) tileF(a, a + 13, 8, 30, 250.2, k);
+      for(let k = 0, b = 192; b < 248; b += 14, k++) tileS(440.2, b, b + 13, 8, 30, k + 1);
+      box(378, 442, 188, 252, 40, 44, sal, salL, salD); T(384, 436, 194, 246, 44.2, '#5a3e28');
+      houseTree(410, 220, 170, '#4e7a3a');
+      for(const [da, db, z] of [[-18, 10, 120], [14, 16, 128], [20, -6, 110], [-10, -14, 136], [4, 20, 104], [-22, -2, 100]]) ball(410 + da, 220 + db, z, 3.6, '#f2d02a', '#fae45a');
     } });
-    /* ---- the iron cafe table and its two chairs in the courtyard (a 400 b 300): the chairs' scrolled backs, their seats; the table's foot, its
+    /* ---- the iron cafe table and its two chairs by the lemon (a 440 b 360): the chairs' scrolled backs, their seats; the table's foot, its
        stem, its round tiled top; a jug of lemonade and two glasses ---- */
     const cafeChair = (a, b, th) => chairPieces(items, a, b, th, () => {
       for(const [da, db] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) tube(a + da, b + db, 0, a + da, b + db, 40, 0.9, iron);
@@ -127896,13 +127898,22 @@ function houseCanopy(fn){
         tube(ba - Math.sin(th)*9, bb + Math.cos(th)*9, 78, ba + Math.sin(th)*9, bb - Math.cos(th)*9, 78, 0.9, iron);
         for(const z of [52, 64]){ const pc = []; for(let k = 0; k <= 10; k++){ const t = Math.PI*k/10; pc.push(P(ba - Math.sin(th)*6*Math.cos(t), bb + Math.cos(th)*6*Math.cos(t), z + 5*Math.sin(t))); } poly(pc, null, iron, 0.9); } },
       [solid(a - 13, a + 13, b - 13, b + 13, 78, 'chair')], { off: 11 });
-    cafeChair(366, 300, 0);
-    items.push({ a: 424, b: 324, z: 0, solids: [{ name: 'table', c: [400, 300], r: 22, h: 72 }], draw: () => {
-      plateCircle(400, 300, 0.6, 14, iron, null, 0); cyl(400, 300, 0, 3, 14, iron); tube(400, 300, 3, 400, 300, 68, 1.6, iron);
-      cyl(400, 300, 68, 72, 22, tWh, tWh); plateCircle(400, 300, 72, 22, tWh, iron, 1.2); for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; plateCircle(400 + 12*Math.cos(t), 300 + 12*Math.sin(t), 72.2, 3.4, k % 2 ? tBl : tYe); }
-      cyl(394, 294, 72, 92, 6, 'rgba(240,236,190,.6)'); plateCircle(394, 294, 86, 5.4, 'rgba(246,232,120,.7)');
-      for(const [a, b] of [[408, 292], [406, 308]]){ cyl(a, b, 72, 82, 3, 'rgba(220,234,238,.55)'); plateCircle(a, b, 80, 2.6, 'rgba(246,232,120,.7)'); } } });
-    cafeChair(434, 300, Math.PI);
+    cafeChair(406, 360, 0);
+    items.push({ a: 464, b: 384, z: 0, solids: [{ name: 'table', c: [440, 360], r: 22, h: 72 }], draw: () => {
+      plateCircle(440, 360, 0.6, 14, iron, null, 0); cyl(440, 360, 0, 3, 14, iron); tube(440, 360, 3, 440, 360, 68, 1.6, iron);
+      cyl(440, 360, 68, 72, 22, tWh, tWh); plateCircle(440, 360, 72, 22, tWh, iron, 1.2); for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; plateCircle(440 + 12*Math.cos(t), 360 + 12*Math.sin(t), 72.2, 3.4, k % 2 ? tBl : tYe); }
+      cyl(434, 354, 72, 92, 6, 'rgba(240,236,190,.6)'); plateCircle(434, 354, 86, 5.4, 'rgba(246,232,120,.7)');
+      for(const [a, b] of [[448, 352], [446, 368]]){ cyl(a, b, 72, 82, 3, 'rgba(220,234,238,.55)'); plateCircle(a, b, 80, 2.6, 'rgba(246,232,120,.7)'); } } });
+    cafeChair(474, 360, Math.PI);
+    /* ---- the bench by the garage door, against the shared wall (a 334..372, b 470..620: runs along b, keyed at their middles): its legs (the north
+       pair, the south pair after the seat's far side), the plank seat, a cushion; boots under it on a jute mat; the way in (b 620..822) clear ---- */
+    runPiece(items, 334, 372, 470, 620, 50, (s0, s1) => [solid(334, 372, s0, s1, 50, 'bench')], () => {
+      T(338, 370, 476, 614, 0.3, '#c8b088');
+      for(const b of [474, 612]) box(336, 342, b, b + 6, 0, 40, wdL, wd, wdD);
+      for(const [b, c] of [[500, '#5a3a24'], [530, '#2a2624'], [560, '#7a4428']]){ box(346, 360, b, b + 10, 0.4, 14, shade(c, 1.1), c, shade(c, .8)); box(346, 352, b, b + 10, 14, 30, shade(c, 1.1), c, shade(c, .8)); }
+      for(const b of [474, 612]) box(364, 370, b, b + 6, 0, 40, wdL, wd, wdD);
+      box(334, 372, 470, 620, 40, 46, wdL, wd, wdD); box(336, 370, 480, 610, 46, 50, '#e8dcc0', '#d8ccb0', '#c0b498');
+    }, { alongB: true, padB: 2 });   // (keyed at its runs' middles: after the shared wall's runs behind it)
 
     /* ======== THE GARAGE, TONI'S BELL SHOP ======== */
     houseWingItems(items, WG);
@@ -127993,11 +128004,11 @@ function houseCanopy(fn){
         for(let k = 0; k <= 4; k++){ const u = k/4, a = p0[0] + (p1[0] - p0[0])*u, b = p0[1] + (p1[1] - p0[1])*u; tube(a, b, 14, a, b, 56, 0.6, iron); }
         tube(p0[0], p0[1], 56, p1[0], p1[1], 56, 0.9, iron); tube(p0[0], p0[1], 16, p1[0], p1[1], 16, 0.9, iron); }
     } });
-    /* ---- THE BANCO along the north wall beside the fireplace (a 646..930, b 4..48: runs, keyed at their starts) -- its plastered body and rounded lip,
+    /* ---- THE BANCO along the north wall beside the fireplace (a 470..930, b 4..48: runs, keyed at their starts) -- its plastered body and rounded lip,
        the striped cushions laid on it, the pillows against the wall ---- */
-    runPiece(items, 646, 930, 4, 48, 70, (s0, s1) => [solid(s0, s1, 4, 48, 40, 'banco')], () => {
-      box(646, 930, 4, 46, 0, 36, whL, wh, whD); box(644, 932, 4, 48, 36, 40, whL, whL, whD);
-      for(let a = 650, k = 0; a < 924; a += 92, k++){ box(a, a + 88, 6, 46, 40, 46, '#efe4cc', '#e0d4b8', '#c8b89a'); for(let s = a + 6; s < a + 86; s += 14) T(s, s + 6, 6, 46, 46.1, [red, tBl, '#e8c34a'][(k + s) % 3]);
+    runPiece(items, 470, 930, 4, 48, 70, (s0, s1) => [solid(s0, s1, 4, 48, 40, 'banco')], () => {
+      box(470, 930, 4, 46, 0, 36, whL, wh, whD); box(468, 932, 4, 48, 36, 40, whL, whL, whD);
+      for(let a = 474, k = 0; a < 900; a += 92, k++){ box(a, a + 88, 6, 46, 40, 46, '#efe4cc', '#e0d4b8', '#c8b89a'); for(let s = a + 6; s < a + 86; s += 14) T(s, s + 6, 6, 46, 46.1, [red, tBl, '#e8c34a'][(k + s) % 3]);
         box(a + 10, a + 76, 6, 16, 46, 70, shade([red, tBl, tGr][k % 3], 1.05), [red, tBl, tGr][k % 3], shade([red, tBl, tGr][k % 3], .8)); }
     }, { keyStart: true, pad: 3 });
     /* ---- the carved coffee table on the rug (a 720..840, b 150..214): its four turned legs (the far two, then the near), the apron's carving, the
