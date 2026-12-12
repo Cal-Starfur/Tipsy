@@ -32935,6 +32935,7 @@ walkinLife('Dune Home & Garden Interior', { keep: [[320, 470, 0, 510]], looks: [
   { id: 'planters', spots: [[640, 260, 0]] },
   { id: 'checkout', spots: [[615, 385, Math.PI]] },
 ] });
+const SALT_EDOORS = [[90, 290, 0], [500, 600, 34], [650, 750, 34], [800, 900, 34]];   // (the room's east wall: the hall's roller door, the dock's three shutters -- room b, sill)
 /* ==================== SALTWATER BREWING, WALK-IN (wk2; the room: the LIB entry 'Saltwater Brewing Interior') ====================
    The whole brewhouse on the street's lines (walkinDefine, an hi landmark: the building 940 x 1040 -- the tap room, its west wing to the
    yard wall and the brew hall behind, Sir 2026-12-12 -- the room the floor of it less the walls' 30 each side, W22: lab 54..933.6 x
@@ -81150,7 +81151,7 @@ function houseCanopy(fn){
   ww: 880, dd: 980,
   head:'Inside Saltwater Brewing: the whole brewhouse -- copper kettles and six steel tanks at the back, a long bar on the west wall and high tables across the front',
   tags:['interior','pocket','brewery','tap room','copper kettles','fermenters','bar','cask stack'],
-  desc:'The brewhouse as one room: two copper kettles and six steel fermenters on the concrete at the back, a cask stack on the west wall and kegs by the roller door; across the front a plank-floored tap room with a long bar and its back bar on the west wall, and high tables either side of the door\'s lane.',
+  desc:'The brewhouse as one room: two copper kettles and six steel fermenters on the concrete at the back, a cask stack on the west wall and kegs by the roller door; across the front a plank-floored tap room with a long bar and its back bar on the west wall, and high tables west of the door\'s lane; the east wall the loading zone, its three dock doors and the big roller door.',
   draw(p){
     const pl = (typeof SALT_IN !== 'undefined' && SALT_IN) || null;
     if(pl) pl.view();
@@ -81220,7 +81221,15 @@ function houseCanopy(fn){
 
     /* ---- THE WALLS (the kit's): north and west full height in the exterior's sea grey (plaster, a dark skirting, the flank's
        piers), the south and east cut low, the wing's four windows and the tap room's two in the south one (at their real sills) ---- */
-    walkinRoom(items, { W, D, H, LH, door, winS: [[8, 84, 40], [118, 194, 40], [228, 304, 40], [338, 414, 40], [465.6, 595.6, 24], [745.6, 875.6, 24]],
+    /* ---- THE LOADING ZONE along the east wall (Sir, 2026-12-12: "there are dock doors there so this would be a laodding zone"): the
+       floor striped in front of the three dock doors (b 500..900) and the hall's roller door (b 90..290), open for the forklift ---- */
+    const zone = (a0, a1, b0, b1) => {
+      for(let b = b0 + 14; b < b1 - 10; b += 26) T(a0 + 6, a1, b, b + 9, 0.45, '#c9a93a');
+      T(a0, a0 + 5, b0, b1, 0.5, '#d8b83e'); T(a0, a1, b0, b0 + 5, 0.5, '#d8b83e'); T(a0, a1, b1 - 5, b1, 0.5, '#d8b83e');
+    };
+    zone(770, W, 480, 920); zone(770, W, 70, 310);
+    walkinRoom(items, { W, D, H, LH, door, gapsE: SALT_EDOORS.map(([b0, b1]) => [b0, b1]),
+      winS: [[8, 84, 40], [118, 194, 40], [228, 304, 40], [338, 414, 40], [465.6, 595.6, 24], [745.6, 875.6, 24]],
       paintN: () => {
         F(-30, W + 30, 0, H, plaster, null, 0, 0);
         F(-30, W + 30, 0, 45, shade(wall, 0.66), null, 0, 0.3);
@@ -81233,6 +81242,14 @@ function houseCanopy(fn){
         for(let k = 0; k < 7; k++){ const b0 = 60 + k*140; S(0.4, b0, b0 + 28, 45, H, shade(plaster, 1.08)); }   // the flank's piers
       },
       low: ['#b8c2be', '#a3afab', '#8e9a96'], cap: ['#e0c88a', '#c4ad72', '#a6925e'], ftop: '#cdbf98', frame: '#c4ad72' });
+    /* the east wall's doors, the exterior's (lab b -150..-550 the dock's three, raised at its deck's 34; -760..-960 the hall's big roller
+       door from the floor): each a half door from inside (doors D13), the wall under a dock door up to the deck */
+    for(const [b0, b1, z0] of SALT_EDOORS) runPiece(items, W, W + 30, b0, b1, LH, (s0, s1) => [solid(W, W + 30, s0, s1, LH, 'dock door')], () => {
+      if(z0 > 0) box(W, W + 30, b0, b1, 0, z0, '#cdbf98', '#a3afab', '#8e9a96');
+      box(W + 10, W + 16, b0, b1, z0, LH, '#6a5642', '#5a4836', '#4a3a2a');
+      for(let z = z0 + 7; z < LH - 2; z += 9) S(W + 16.2, b0 + 1, b1 - 1, z, z + 1.2, '#3a2c20');   // (its slats' joints)
+      S(W + 16.3, b0, b1, z0, z0 + 4, '#2b2119');                                                  // (its bottom rail)
+    }, { alongB: true, pad: 2 });
 
     /* ---- THE BREWHOUSE: two copper kettles (a 130, 250) on the north wall, the brewer west of them, the control panel between ---- */
     for(const ka of [130, 250]) items.push({ a: ka, b: 80, z: 0, solids: [{ name: 'kettle', c: [ka, 80], r: 34, h: 150 }], draw: () => kettle(ka, 80) });
@@ -81281,7 +81298,7 @@ function houseCanopy(fn){
     /* stools along the bar's east face (a 124) */
     for(let sb = 600; sb <= 880; sb += 40) stool(124, sb);
     /* high tables where the bar stood, and by the east window */
-    for(const [ta, tb] of [[290, 690], [430, 690], [290, 850], [430, 850], [810, 620], [810, 780], [810, 900]]) highTable(ta, tb);
+    for(const [ta, tb] of [[290, 690], [430, 690], [290, 850], [430, 850]]) highTable(ta, tb);
 
     walkinStaffSolids(items, 'Saltwater Brewing Interior');
     depthSort(items);
