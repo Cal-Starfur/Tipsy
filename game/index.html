@@ -212572,7 +212572,7 @@ class WorldScene extends Phaser.Scene {
     for(const tr of this.trafficActive(t)){
       if(!tr.errand) continue;
       const m = errandPerson(tr.errand, t);
-      if(!m || tr.knock || !this.visProp("people", m.x, m.y)) continue;
+      if(!m || tr.knock || owCorridorHas(this.owCorridor, m.x, m.y) || !this.visProp("people", m.x, m.y)) continue;   // (swept off a course's corridor, as the street's walkers are)
       queuePerson(m.x, m.y, (g, tt) => {
         const L = vehHasDriver(tr.kind) ? trafficDriverLook(tr.kind, tr.colorSeed) : streetLook(((tr.colorSeed || 0) ^ 0x5eed7) >>> 0, { adult: true, aid: 'noWheel' });   // (the one who was at the wheel: WHO DRIVES)
         this.drawPersonHull(layerFor(m.x, m.y), m.x, m.y, 0, m.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, walkAt(m.x, m.y), true, 0, 0, null, L.uniform, false, L.dress ? { dress: L.dress } : null);
@@ -212583,10 +212583,10 @@ class WorldScene extends Phaser.Scene {
        image (LIB.drawDoorOpen, as the pickup worker's) */
     for(const sp of this._shoppers || []){
       const m = shopperAt(sp, t);
-      if(!m || m.hidden || sp.knock || !this.visProp("people", m.x, m.y)) continue;
+      if(!m || m.hidden || sp.knock || owCorridorHas(this.owCorridor, m.x, m.y) || !this.visProp("people", m.x, m.y)) continue;   // (swept off a course's corridor: Sir, 2026-12-12, "there shoudnt be the people on the street during the side mission")
       /* a resident's dog (RESIDENT): trotting a little behind them on their
          own path, on a lead from their hand; it goes in and out with them */
-      const dm = sp.dog ? shopperAt(sp, t - RESIDENT.dogLag) : null, dogOn = !!(dm && !dm.hidden);
+      const dm = sp.dog ? shopperAt(sp, t - RESIDENT.dogLag) : null, dogOn = !!(dm && !dm.hidden && !owCorridorHas(this.owCorridor, dm.x, dm.y));
       const build0 = crowdLook(sp, 0x5b0b, sp.dog ? { adult: true, aid: 'dog' } : null).build;   // (the body as drawn below: the leash from its hand)
       const leash = !dogOn ? null : () => {
         const thW = m.th - Math.PI/2, hd = this.handWorldPos(m.x, m.y, thW, build0, DOG_PAIR.liftT);
