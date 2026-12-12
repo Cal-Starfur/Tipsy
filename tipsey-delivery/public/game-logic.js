@@ -203011,6 +203011,7 @@ class WorldScene extends Phaser.Scene {
     { const sk = skHeightAt(x, y); if(sk !== null) return sk; }                                            // DRIFTWOOD SKATE PARK's quarter-pipe decks                                            // THE FLATS FIRE TRAINING YARD's tower, engine and burn prop                                            // PAW POINT's pavilion roof (open while he is under it)
     { const sp = spHeightAt(x, y); if(sp !== null) return sp; }                                            // VISTA RIDGE SECURITY POST's roof
     if(WORLDGEN_COAST){ const hh = harborHouseHeightAt(x, y); if(hh !== null) return hh; }               // the harbor house (its roof, from PH_PLAN)
+    if(WORLDGEN_COAST){ const rh = roundhouseHeightAt(this.route && this.route.grid, x, y); if(rh !== null) return rh; }   // the aquarium's roundhouse on the pier's end (roundhouseHeightAt)
     for(const b of blocks){
       if(b.type === "park"){
         if(x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue;   // (both answers below are inside the block's rect: asked first, 2026-12-01)
@@ -261471,6 +261472,19 @@ function pierFurnitureOf(sh){
   return sh._furn;
 }
 
+/* THE ROUNDHOUSE HIDES WHAT IS BEHIND IT (Sir, 2026-12-12: "when were behind the round house im not seeing any x ray"): how tall it stands
+   at a point, for the x-ray (builtHeightAt) -- its walls to wallH over the octagon classifyShore calls "building", the roof rising to its
+   apex ring, the cupola's drum and roof over its middle; null off it */
+function roundhouseHeightAt(grid, x, y){
+  const sh = grid && grid.shore;
+  if(!sh || !sh.ring) return null;
+  const R = sh.ring, rx = x - R.cx, ry = y - R.cy, d = Math.hypot(rx, ry), D = RH_D;
+  if(d > D.rWall + D.eave) return null;
+  if(d > D.rWall) return D.wallH;                                                    // (under the eave's oversail)
+  if(!inRegularPoly(rx, ry, R.rInner, R.sides, R.rot)) return D.wallH;
+  if(d < D.drumR) return D.wallH + D.roofH + D.drumH + D.drumRoofH*(1 - d/D.drumR);
+  return D.wallH + D.roofH*(D.rWall - d)/(D.rWall - D.drumR);
+}
 function drawRoundhouse(scn, g, W, t, o) {
   const d = Object.assign({}, RH_D, o || {});
   const wall = octPts(d.rWall, 0);
