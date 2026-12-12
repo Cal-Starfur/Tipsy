@@ -59602,6 +59602,28 @@ function crewMeterSync(){
   el.classList.toggle('ok', s >= CREW.goal);
 }
 SEASON_HOOKS.tick.push(crewTick);
+/* THE TIMED PLAYTHROUGH (Season One build order 10): every story timed from the moment it is under way to the moment it is done, on this
+   device (localStorage tpStoryTimes, the first finish of each kept). storyTimes() in the console lists them, and the season's total */
+const STORY_CLOCK = { cur: null, t0: 0 };
+function storyClockTick(){
+  const id = missionBusy();
+  if(id && STORY_CLOCK.cur !== id){ STORY_CLOCK.cur = id; STORY_CLOCK.t0 = Date.now(); }
+  if(STORY_CLOCK.cur && storyDone(STORY_CLOCK.cur)){
+    let T = {}; try { T = JSON.parse(localStorage.getItem('tpStoryTimes') || '{}'); } catch(e){}
+    if(!T[STORY_CLOCK.cur]) T[STORY_CLOCK.cur] = Date.now() - STORY_CLOCK.t0;
+    try { localStorage.setItem('tpStoryTimes', JSON.stringify(T)); } catch(e){}
+    STORY_CLOCK.cur = null;
+  } else if(!id && STORY_CLOCK.cur) STORY_CLOCK.cur = null;   // (walked away from it: the next start times it afresh)
+}
+function storyTimes(){
+  let T = {}; try { T = JSON.parse(localStorage.getItem('tpStoryTimes') || '{}'); } catch(e){}
+  const m = ms => Math.floor(ms/60000) + 'm ' + String(Math.round(ms/1000) % 60).padStart(2, '0') + 's';
+  const rows = SEASON_ONE.order.map(id => ({ story: (MISSIONS[id] || { name: id }).name, time: T[id] ? m(T[id]) : '-' }));
+  const tot = Object.values(T).reduce((a, b) => a + b, 0);
+  try { console.table(rows); } catch(e){}
+  return 'Timed ' + Object.keys(T).length + ' of ' + SEASON_ONE.order.length + ' stories: ' + m(tot);
+}
+SEASON_HOOKS.tick.push(storyClockTick);
 SEASON_HOOKS.queue.push(crewQueue);
 /* ==================== SPECIAL DELIVERY (Season One's finale, story 21; the Season One doc, Sir 2026-12-11) ====================
    Silverline gave every shop in the Flats till midnight to sign. Opens after Night Watch, at night, once his side does
