@@ -125,3 +125,45 @@ entry 'Bouchard House Interior'; its comment block lays out the room frame and t
   (`behindRoomOn`); the rest of the garden is drawn (no shrubs over the walls, no bare hill).
 - **S10. The checks.** H12's, plus the whole room in one shot: view 2 at zoom 0.32 (the room is wider than view 2), the garage, the stair and
   the shared wall each at view 2; the street at view 3 with the drive's car beside it. Sierra homes take no deliveries: no drop mat.
+
+## H13. Locked; the house pickup and its mat; the item table; a history with the family
+Sir, 2026-12-11: "the houses will have pick ups and he can be shown inside for pick ups. other than that for now these houses should be locked
+so players cant just go in"; "lets make sure deliveries to houses still work too and if tipsy has a history with the family they can be
+friendly with him". All in `game/index.html`, "HOUSES ARE LOCKED; A PICKUP FROM A HOUSE" (after `shopDropAddress`).
+- **Locked.** A home's room (every `HOUSE_WALKINS` line but the dives, `HOUSE_DIVES`: the Hanger and Bar Nikles keep a bar's hours) is shut
+  to him: `houseLockedTo`, inside `walkinLocked`, so `walkinDoorBlock` holds him at the door, its leaves do not part (`walkinLibLocked`) and
+  one line says why ("The Oseis' home. Only by invitation."). It opens only while one of the household is showing him in (`HOUSE_SHOWIN`),
+  as he is let out (`scene._wkLetOut`), or while a story has the house (`HOUSE_STORY_OPEN`: Tweaker Trouble's house while the story runs).
+  The door always lets him out; the residents come and go by it as ever (the room's day does not read the lock). A mission that needs him in
+  a house adds its test to `HOUSE_STORY_OPEN` (Tweaker Trouble's loss stands him in the room directly, `twkPutAt`, and needs none).
+- **Entered only when shown in for a pickup** (Sir, 2026-12-11: no spare key, no garage access -- "that's too much ... we won't need that").
+  Nothing gives him a key, and a home's room has one way in, its front door (`doors[0]`): the garage's big door is art (`rollDoorHalf`), never
+  a door that takes him in. A new house adds no second door to its room.
+- **The house pickup** (`HOUSE_PICKUP = { share, reach, force, walkMs }`; `?housepick=1` every home, `?housepick=Osei%20House` one): a share
+  of the homes offer an order each day and rung, near the day's shops (reach). Each home is a pickup in the board's own shape
+  (`housePickupShops`: its block, the edge its walk-in door faces out of, its unit in its row, the street point before the door), so the
+  route, its first leg along the frontage, the GPS and the par are any order's (+ `walkMs` for the walk in). From the street its beacon
+  stands over the door's path; the GPS takes him in to the mat ("To the door").
+- **Its mat is inside** (`housePickSpot`: `shopDropSpotBy` as a house -- no till, the most open floor off the door's lane, the nearer the
+  door the better; the resident's place on its far side, over the bin as a shop's worker is; kept on the pocket, `_hpick`). Every home must
+  have one: under automation a home without is a page error at boot (`housePickCheck`, a home at a time after boot so the boot is never held).
+  Leave open floor near the door in a new house. The mat is the board's AR ring (`MAT_AR`), queued in the room's own queue
+  (`queueHouseMat`, at the room's view offset: inside a room with a view the world is drawn at its building's place, `POCKET_VIEW`).
+- **Shown in** (`houseShowInStart` / `houseShowInTick`): held at the door with its order on the board, the keyholder (else whoever is home)
+  nearest the door comes out (a brisk step: a long wait reads as no one home) to stand beside him across the screen (meetWalk / meetTick; he backs a step out onto the path, their side the one out from the
+  wall), says one line, and walks in ahead to beside the mat; he is carried after them, through the door and onto it. On the mat the board's
+  trigger loads the order as a shop's (`tpPickupHere` / `tpCarryAdd`): the resident is the pickup's worker (`pickupWorker` ->
+  `houseShowInWorker`, drawn in the room by `queueHousePickup`), from where they stand to the bin and back; then back to their post. He
+  drives out; the door locks behind him. At a door that faces away from the eye (north, west) both are behind the house: the resident is
+  ghosted as he is (`_ghostP`). The house is quiet (`addrQuiet`) while he is shown in and while it loads.
+- **What is sent**: `HOUSE_PICKUP_ITEMS`, one line a home by its `HOUSE_WALKINS` name, from what the family is (Osei: a crate of her bowls;
+  Kapoor: a wheel set; Fonseca: a box of records). A home missing its line is a page error at boot: a new house walk-in adds one.
+- **A history with the family** (`HOME_HIST`, `homeHistAdd`): pickups from a home and deliveries to it (a delivery whose address unit is a
+  walk-in home, `homeOfRoute`), kept in the collect save (`tpCollect.homes`, beside shop goodwill; not sent to the server -- no comparable
+  record is). How they greet him, at the show-in and at a home delivery's handover (`homeSayLine`, `HOME_SAY`): first time polite and plain,
+  a few times warm and by name, a regular (`regAt`) familiar, a wave at the door and `tipPct` more on the tip (the cut reads "the
+  Oseis +2%"). Three lines a tier, picked by a seed off the home and its count, so the next visit says another. The handover's line is said
+  over the win itself (its bubble flagged `won`: bubbles otherwise show only in play). Seed from the console:
+  `homeHistSet('Osei House', 5)` (a regular), `homeHistSet('Osei House', 0)` (a stranger).
+- **Checks**: drive at a home's door with no order (held, the line, not taken in); `?housepick=<name>` at a house, the meeting at the door
+  (both faces), the lead in, the load at the mat; run the order through to its door; an ordinary delivery to a walk-in home still hands over.

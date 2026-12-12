@@ -8872,11 +8872,13 @@ function tpPickupOffers(scene){
   if(deliveryHidden()) return [];          // focused on a story: no orders for him (FOCUS, the missions kit)
   const today = clientTodayUTC();
   const rung = (typeof tpRunIndex === "function") ? tpRunIndex() : 1;
-  const all = getPickupShops(grid).filter(sh => shopTakesOrders(sh.name) && shopOpenForOrders(sh.name, s));
+  const all = getPickupShops(grid).filter(sh => shopTakesOrders(sh.name) && shopOpenForOrders(sh.name, s) && !(sh.house && shopGwBanned(sh.name)));
   const own = all.filter(sh => hoodOwnsIJ(sh.blockI, sh.blockJ));
-  const pool = tpPickupSpread(own.length ? own : all, today, rung);
+  /* (the homes after the shops' spread: a share of them, near the day's shops -- A PICKUP FROM A HOUSE) */
+  const pool = tpPickupSpread((own.length ? own : all).filter(sh => !sh.house), today, rung);
+  for(const sh of own.length ? own : all) if(sh.house && housePickupOffered(sh, today, rung, pool)) pool.push(sh);
   /* (a shop he is banned from, its make-up order due: on the board whatever the day's spread -- SHOP GOODWILL) */
-  for(const sh of all) if(shopGwBanned(sh.name) && !pool.includes(sh)) pool.push(sh);
+  for(const sh of all) if(!sh.house && shopGwBanned(sh.name) && !pool.includes(sh)) pool.push(sh);
   const key = today + "|" + rung + "|" + tpDestSalt + "|" + pool.map(sh => sh.name).join(",");
   if(_tpOffersCache && _tpOffersCache.key === key) return _tpOffersCache.list;
   const list = [];
@@ -8889,13 +8891,14 @@ function tpPickupOffers(scene){
        time something reads them (the place sheet), and the route itself
        when the rug is stopped on, as for any shop. */
     if(sh.mall || sh.extra){
-      const mat = sh.mall ? mallPickupMat(mallStoreNamed(sh.name)) : realPickupMat(sh);
+      const mat = sh.mall ? mallPickupMat(mallStoreNamed(sh.name)) : sh.house ? housePickupMat(sh) : realPickupMat(sh);   // (a home's: its mat inside)
+      if(!mat) continue;
       let r0;
       const built = () => {
         if(r0 === undefined){ try { r0 = generateRoute(today, { runIndex: rung, pickupShop: sh.name }); } catch(e){ r0 = null; } }
         return r0;
       };
-      list.push({ shop: sh.name, mat, x: mat.mat.x, y: mat.mat.y,
+      list.push({ shop: sh.name, mat, x: mat.street ? mat.street.x : mat.mat.x, y: mat.street ? mat.street.y : mat.mat.y,
                   get address(){ const q = built(); return q ? q.address : null; },
                   get order(){ const q = built(); return q ? q.order : null; } });
       continue;
@@ -16385,7 +16388,7 @@ function gpsNavTo(scene, id, name, tx, ty, floor){
   gpsNav = { id, name, tx, ty, path: null, etaMs: null, distU: 0, plottedAt: -1e9 };
   /* (a spot inside a room -- a flat in Palmline Tower: the room's leg, gpsNav.room, on its floor) */
   { const rp = typeof pocketAt === 'function' ? pocketAt(tx, ty) : null;
-    if(rp) gpsNav.room = { name: rp.name, x: tx, y: ty, floor: floor == null ? null : floor, say: rp.walkin ? "To the counter" : "To the door" }; }   // (a shop's counter: A DELIVERY TO A SHOP)
+    if(rp) gpsNav.room = { name: rp.name, x: tx, y: ty, floor: floor == null ? null : floor, say: rp.walkin && !houseHomeRoom(rp) ? "To the counter" : "To the door" }; }   // (a shop's counter: A DELIVERY TO A SHOP)
   gpsNavReplot(scene, true);
   if(!gpsNav.path){ gpsNav = null; return false; }
   return true;
@@ -16504,7 +16507,7 @@ function tpPickupHere(scene, shop){
      owAtDoor, untouched. */
   const am = scene.route.addressMat;
   if(am && Number.isFinite(am.x)) gpsNavTo(scene, "dropoff", scene.route.address, am.x, am.y, am.floor);
-  tpToast((scene.route.pickupShopName ? pickupWorker(scene.route.pickupShopName).name + " brings it out" : "Order picked up") + " \u2014 deliver to " + scene.route.address + ".");   // (the shop's own worker, by name: pickupWorker)
+  tpToast((scene.route.pickupHouse ? pickupWorker(scene.route.pickupShopName).name + " hands over " + scene.route.order.text : scene.route.pickupShopName ? pickupWorker(scene.route.pickupShopName).name + " brings it out" : "Order picked up") + " \u2014 deliver to " + scene.route.address + ".");   // (the shop's own worker, by name: pickupWorker)
   return true;
 }
 if(typeof window !== "undefined") window.tpPickupHere = tpPickupHere;
@@ -17165,7 +17168,10 @@ function addrQuietRefresh(scene){
   if(typeof tpCarry !== "undefined") for(const o of tpCarry) if(Number.isFinite(o.x)) now.push(o);
   const D = typeof LOST !== "undefined" && LOST.st !== 'idle' && LOST.st !== 'lost' ? LOST.dog : null;
   if(D && !D.shelter && D.home) now.push(D.home);
-  if(typeof LOSTIT !== "undefined" && LOSTIT.meet && LOSTIT.meet.door) now.push(LOSTIT.meet.door);   // (a lost thing's owner's house, while they come out: LOST_ITEMS)
+  if(typeof LOSTIT !== "undefined" && LOSTIT.meet && LOSTIT.meet.door) now.push(LOSTIT.meet.door);
+  /* (a house he is being shown into for its pickup, and while its order loads: A PICKUP FROM A HOUSE) */
+  if(typeof HOUSE_SHOWIN !== "undefined" && HOUSE_SHOWIN.st && HOUSE_SHOWIN.D) now.push(HOUSE_SHOWIN.D.w);
+  else if(live && scene.route && scene.route.pickupHouse && !scene.loadDone) now.push(scene.route.pickupHouse.door);   // (a lost thing's owner's house, while they come out: LOST_ITEMS)
   const nav = typeof gpsNav !== "undefined" ? gpsNav : null;
   if(nav && !Q.notNav.includes(nav.id) && Number.isFinite(nav.tx)) now.push({ x: nav.tx, y: nav.ty });
   const same = (a, b) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1, bx = scene.botX, by = scene.botY;
@@ -17604,7 +17610,7 @@ function buildPickupShops(grid){
     }
   }
   /* the mall's stores are The Flats' pickups too (see MALL_STORES) */
-  return shops.concat(mallPickupShops(), hoodExtraPickups(grid, shops));
+  return shops.concat(mallPickupShops(), hoodExtraPickups(grid, shops));   // (and the homes: A PICKUP FROM A HOUSE)
 }
 /* EVERY SHOP ON THE STREET TAKES ORDERS (Sir, 2026-10-05: "we want them
    all over the map and more than just one per shop block"). The three
@@ -17672,8 +17678,12 @@ function realPickupMat(sh){
   return { id: "pickup", name: "Pickup \u2014 " + sh.name, shop: sh.name, style: "rug", lane: null,
            mat: owMatFrame(ax, ay, dv, rv), ax, ay, dv, rv };
 }
+let _housePickAdded = false;
 function getPickupShops(grid){
   if(!_pickupShopsCache) _pickupShopsCache = buildPickupShops(grid);
+  /* (the homes join once their walk-ins are laid out -- their doors measured: the board's first build comes before them) */
+  if(!_housePickAdded && grid){ let hs = []; try { hs = housePickupShops(grid); } catch(e){}
+    if(hs.length){ _housePickAdded = true; _pickupShopsCache = _pickupShopsCache.concat(hs); } }
   return _pickupShopsCache;
 }
 
@@ -20077,7 +20087,7 @@ function shopDropSpot(pk){
   for(const k of shopDropKeepers(pk)){ const d = shopDropSpotBy(pk, k); if(d){ d.keeper = k; return (pk._drop = d); } }
   return null;
 }
-function shopDropSpotBy(pk, keeper){
+function shopDropSpotBy(pk, keeper, house){
   const L = WALKIN_LIFE.get(pk.name);
   if(!L || !keeper) return null;
   let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ return null; }
@@ -20089,8 +20099,10 @@ function shopDropSpotBy(pk, keeper){
      their post) clear, and a way for them from their post to it. Scored by its room (its distance to the nearest fixture) less a little for
      the keyholder's walk */
   const why = pk._dropWhy || (pk._dropWhy = []), h = T2/2, Z = h + SHOP_DROP_CLEAR, R = walkinRoomLife(pk);
-  const tills = ((L.looks.find(q => q.id === 'till') || {}).spots || []).concat(L.looks.filter(q => /till|order|pay/i.test(q.id)).flatMap(q => q.spots));
-  if(!tills.length) tills.push(post);
+  const tills = house ? [] : ((L.looks.find(q => q.id === 'till') || {}).spots || []).concat(L.looks.filter(q => /till|order|pay/i.test(q.id)).flatMap(q => q.spots));
+  if(!tills.length && !house) tills.push(post);
+  /* (A HOUSE'S PICKUP MAT, housePickSpot: no till -- the most open floor, and of that the nearer the door the better: a short way in) */
+  const DP = house ? walkinDoorPlane(R) : null;
   const fix = G.sol.filter(q => !/wall|edge/i.test(q.name || '')), keep = L.keep || [];
   const looks = L.looks.flatMap(q => q.spots || []);
   let best = null; const cands = [];
@@ -20106,15 +20118,16 @@ function shopDropSpotBy(pk, keeper){
     if(pk.notchSE && ma + Z > pk.notchSE.a && mb + Z > pk.notchSE.b) continue;
     if(tills.some(t => Math.hypot(t[0] - ma, t[1] - mb) < tillR)) continue;
     let room = Math.min(ma, G.W - ma, mb, G.D - mb);                             // (the walls count for room: open floor, not a corner)
-    for(const q of fix){ const d = walkinSolidDist(q, ma, mb); if(d < room) room = d; if(room < Z) break; }
+    const near = [];                                                             // (only a fixture within the zone's corner reach can be in it: Z*1.42)
+    for(const q of fix){ const d = walkinSolidDist(q, ma, mb); if(d < room) room = d; if(room < Z) break; if(d < Z*1.42) near.push(q); }
     if(room < Z) continue;
     if(looks.some(t => Math.hypot(t[0] - ma, t[1] - mb) < h + 30)) continue;   // (and not where the customers stand to look at things)
     /* (no fixture's corner inside the square zone either) */
-    let inZone = false; for(const q of fix){ for(let a = ma - Z; a <= ma + Z && !inZone; a += 8) for(let b = mb - Z; b <= mb + Z && !inZone; b += 8) if(walkinSolidDist(q, a, b) <= 0) inZone = true; if(inZone) break; }
+    let inZone = false; for(const q of near){ for(let a = ma - Z; a <= ma + Z && !inZone; a += 8) for(let b = mb - Z; b <= mb + Z && !inZone; b += 8) if(walkinSolidDist(q, a, b) <= 0) inZone = true; if(inZone) break; }
     if(inZone) continue;
-    const sd = post[0] < ma ? -1 : 1, meet = [ma + sd*46, mb];
+    const sd = house ? -1 : post[0] < ma ? -1 : 1, meet = [ma + sd*46, mb];   // (a house's resident on the mat's far side, over the bin as a shop's worker is)
     if(meet[0] < WALKIN_R || meet[0] > G.W - WALKIN_R) continue;
-    const score = Math.min(room, 200) - Math.hypot(meet[0] - post[0], meet[1] - post[1])*0.08;
+    const score = Math.min(room, 200) - Math.hypot(meet[0] - post[0], meet[1] - post[1])*0.08 - (DP ? Math.hypot(ma - DP.P0[0], mb - DP.P0[1])*0.1 : 0);
     const cd = { score, ma, mb, meet, sd }; cands.push(cd);
     if(!best || score > best.score) best = cd;
   }
@@ -20183,6 +20196,343 @@ function shopDropAddress(dateStr, runIndex, shop, from){
            path: meet => way.slice(0, -1).concat([{ x: meet.x, y: meet.y, z: 0 }]),
            view() { const v = this._v; return { dx: v ? v.dx || 0 : 0, dy: v ? v.dy || 0 : 0, z: 0 }; } };   // (the room's shift exactly as its mat was last drawn with: queueTowerDrop keeps it, _v)
 }
+/* ==================== HOUSES ARE LOCKED; A PICKUP FROM A HOUSE (Sir, 2026-12-11: "the houses will have pick ups and he can be shown inside for
+   pick ups. other than that for now these houses should be locked so players cant just go in"; "lets make sure deliveries to houses still work
+   too and if tipsy has a history with the family they can be friendly with him") -- the house recipe's H13 ====================
+   LOCKED: a home's walk-in (HOUSE_WALKINS less the dives, houseHome) is shut to him (houseLockedTo, in walkinLocked: held at the door, its
+   leaves do not part, one line) unless one of the household is showing him in (HOUSE_SHOWIN), he is being let out (scene._wkLetOut), or a
+   story has the house (HOUSE_STORY_OPEN). The door always lets him out; its people come and go by it as ever.
+   A PICKUP FROM A HOUSE, the mirror of a delivery to a shop (shopDropAddress): a share of the board's orders (HOUSE_PICKUP) wait in a house.
+   Its pickup is the board's own shape (housePickupShops: the house's edge and unit in its row, its route's first leg along its frontage, the
+   street point before its door), so the route, the GPS and the par are any order's; its mat is INSIDE, on the house's most open floor
+   (housePickSpot: shopDropSpotBy, no till, near the door). Driving up to its door, the household's keyholder comes out to meet him (meetWalk /
+   meetTick), says one line (by how well they know him: HOME_HIST), and leads him in to the mat; on it, the order loads as a shop's (the
+   resident the pickup worker: drawPickupUnit through queueHousePickup); they go back to their post and he drives out. What is sent: the
+   house's own thing (HOUSE_PICKUP_ITEMS, one line a home: a home missing is a page error at boot, and under automation a home with no clear
+   floor for its mat too).
+   HOUSE_PICKUP.force (the console, or ?housepick=1): every home with a pickup is on the board; a name (?housepick=Osei%20House) that one alone */
+const HOUSE_PICKUP = { share: 0.12, reach: 9*BLOCK, force: false, walkMs: 9000 };
+try { const _hp = new URLSearchParams(location.search).get("housepick"); if(_hp) HOUSE_PICKUP.force = _hp === "1" ? true : _hp; } catch(e){}
+/* the dives on a house row (a bar, not a home: open as a bar is), and homes a pickup never comes from (the Tweakers') */
+const HOUSE_DIVES = new Set(['The Hanger', 'Bar Nikles']);
+const HOUSE_NO_PICKUP = new Set(['Tweakers House']);
+function houseHome(name){ return !!name && !HOUSE_DIVES.has(name) && !!houseWalkinOf(name); }
+/* a story that has a house: the door is the story's (none of today's takes him in by the door -- Tweaker Trouble's loss stands him in the room) */
+const HOUSE_STORY_OPEN = { 'Tweakers House': () => { try { return typeof TWK !== 'undefined' && !!TWK.stage && TWK.stage !== 'idle'; } catch(e){ return false; } } };
+/* WHAT EACH HOUSE SENDS: [what, price, spill kinds] by its HOUSE_WALKINS name -- from what the family is (its people's roles) */
+const HOUSE_PICKUP_ITEMS = {
+  'Romero House': ["a box of painted buoys", 28, ["parcel"]], 'Varga House': ["a driftwood bowl", 32, ["parcel"]],
+  'Quinlan House': ["a ladder-back chair", 44, ["parcel"]], 'Okafor House': ["a carved decoy duck", 30, ["parcel"]],
+  'Reyes House': ["a freshly shaped surfboard fin", 26, ["parcel"]], 'Cho House': ["a folded quilt", 38, ["parcel"]],
+  'Mendes House': ["a surfboard repair kit", 22, ["parcel"]], 'Haddad House': ["a framed painting", 36, ["parcel"]],
+  'Fischer House': ["a mended sail bag", 34, ["parcel"]], 'Andersen House': ["a box of car parts", 30, ["parcel"]],
+  'Park House': ["a cocktail shaker set", 24, ["parcel"]], 'Whitlock House': ["a model railway engine", 32, ["parcel"]],
+  'Marsh House': ["a hand-carved heron decoy", 30, ["parcel"]], 'Nguyen House': ["a mahjong set", 28, ["parcel"]],
+  'Tanaka House': ["a lifeguard's radio", 22, ["parcel"]], 'Osei House': ["a crate of her bowls", 34, ["parcel"]],
+  'Castillo House': ["a tray of cranberry scones", 18, ["parcel"]], 'Juarez House': ["a rebuilt motorbike carburettor", 30, ["parcel"]],
+  'Volkov House': ["a roll of house plans", 24, ["parcel"]], 'Leong House': ["a stack of glazed plates", 32, ["parcel"]],
+  'Kenyatta House': ["a pan of smoked brisket", 26, ["parcel"]], 'Kowalski House': ["a box of honey jars", 22, ["parcel"]],
+  'Stavros House': ["a bundle of turned spindles", 28, ["parcel"]], 'Thorne House': ["a crate of honey", 24, ["parcel"]],
+  'Usman House': ["a stained-glass panel", 40, ["parcel"]], 'Moreau House': ["a mended mantel clock", 36, ["parcel"]],
+  'Alvarez House': ["a guitar in its case", 44, ["parcel"]], 'Oduya House': ["a box of printed shirts", 28, ["parcel"]],
+  'Ndiaye House': ["a stained-glass suncatcher", 26, ["parcel"]], 'Albescu House': ["a parcel of letterpress cards", 22, ["parcel"]],
+  'Sullivan House': ["a model plane", 30, ["parcel"]], 'Rahman House': ["a papier-mache parade head", 36, ["parcel"]],
+  'Amari House': ["a carnival costume", 38, ["parcel"]], 'Byrne House': ["a box of prints", 26, ["parcel"]],
+  'Weiss House': ["a case of home brew", 28, ["parcel"]], 'Saito House': ["a pair of painted sneakers", 30, ["parcel"]],
+  'Schmidt House': ["a basket of preserves", 24, ["parcel"]], 'Rasmussen House': ["a hand-bound book", 32, ["parcel"]],
+  'Mahoney House': ["a hand-bound storybook", 30, ["parcel"]], 'Calloway House': ["a box of blended scents", 26, ["parcel"]],
+  'Delgado House': ["a mended music box", 34, ["parcel"]], 'Brennan House': ["a tray of polished stones", 26, ["parcel"]],
+  'Strand House': ["a case of pepper sauce", 22, ["parcel"]], 'Dubois House': ["a restored typewriter", 42, ["parcel"]],
+  'Hashemi House': ["a bag of fresh-roasted coffee", 20, ["parcel"]], 'Wijaya House': ["a bolt of batik", 32, ["parcel"]],
+  'Medina House': ["a wheel of home-made cheese", 26, ["parcel"]], 'Young House': ["a bicycle frame", 44, ["parcel"]],
+  'Abbott House': ["a hanging mobile", 30, ["parcel"]], 'Moreno House': ["a box of motorcycle parts", 30, ["parcel"]],
+  'Mensah House': ["a tuned steel pan", 40, ["parcel"]], 'Nielsen House': ["a box of flower lei", 22, ["parcel"]],
+  'Carvalho House': ["a pinstriped helmet", 30, ["parcel"]], 'Bauer House': ["a macrame plant hanger", 22, ["parcel"]],
+  'Costa House': ["a jar of sea salt", 18, ["parcel"]], 'Hartley House': ["a hat box", 34, ["parcel"]],
+  'Larkin House': ["a hand-tooled saddlebag", 42, ["parcel"]], 'Iwu House': ["a cool box of fish", 26, ["parcel"]],
+  'Bondarenko House': ["a pinata", 24, ["parcel"]], 'Esposito House': ["a silver bracelet", 38, ["parcel"]],
+  'Prakash House': ["a box of oyster mushrooms", 20, ["parcel"]], 'Ogawa House': ["a box of hand-made noodles", 20, ["parcel"]],
+  'Santos House': ["a komboloi", 22, ["parcel"]], 'Ostrowski House': ["a tin of olive oil", 26, ["parcel"]],
+  'Bjornsen House': ["a box of beeswax candles", 22, ["parcel"]], 'Tran House': ["a skein of hand-dyed yarn", 20, ["parcel"]],
+  'Bianchi House': ["a tray of fresh pasta", 20, ["parcel"]], 'Soto House': ["a pair of leather sandals", 28, ["parcel"]],
+  'Papadakis House': ["a carved stone", 34, ["parcel"]], 'Novak House': ["a box of slot cars", 28, ["parcel"]],
+  'Yamada House': ["a punched-tin lantern", 26, ["parcel"]], 'Lopes House': ["a bouquet for a quinceanera", 30, ["parcel"]],
+  'Abara House': ["a bent-plywood chair", 44, ["parcel"]], 'Ortega House': ["a neon sign", 40, ["parcel"]],
+  'Karimi House': ["a tray of microgreens", 18, ["parcel"]], 'Agarwal House': ["an envelope of prints", 22, ["parcel"]],
+  'Molina House': ["a hand-blown glass vase", 38, ["parcel"]], 'Blackwood House': ["a restrung racquet", 26, ["parcel"]],
+  'Kapoor House': ["a wheel set for an e-bike", 40, ["parcel"]], 'Pereira House': ["a hand-painted sign", 32, ["parcel"]],
+  'Garza House': ["a scrap-steel sculpture", 42, ["parcel"]], 'Marchetti House': ["a bag of kettle corn", 16, ["parcel"]],
+  'Hayashi House': ["a skateboard deck", 32, ["parcel"]], 'Salazar House': ["a marquetry box", 36, ["parcel"]],
+  'Lindqvist House': ["a box of almond cakes", 18, ["parcel"]], 'Wainwright House': ["a box of camper parts", 28, ["parcel"]],
+  'Arslan House': ["a ream of hand-made paper", 24, ["parcel"]], 'Fonseca House': ["a box of records", 28, ["parcel"]],
+  'Oliveira House': ["a hand-made drum", 40, ["parcel"]], 'Eklund House': ["a pair of tap shoes", 26, ["parcel"]],
+  'Ramos House': ["a mini-golf windmill", 36, ["parcel"]], 'Bouchard House': ["a polished bell", 38, ["parcel"]], 'Pacheco House': ["a pot from her kiln", 34, ["parcel"]],
+};
+/* every home has its line (a home missing one is the page error) */
+{ const miss = HOUSE_WALKINS.filter(w => houseHome(w.name) && !HOUSE_NO_PICKUP.has(w.name) && !HOUSE_PICKUP_ITEMS[w.name]).map(w => w.name);
+  if(miss.length) setTimeout(() => { throw new Error("HOUSE_PICKUP_ITEMS: no line for " + miss.join(', ')); }, 0); }
+/* "the Oseis'", "the Reyeses'" (a family's name, plural) and "the Osei house" */
+function houseFamilyName(name){ const m = /^(.+) House$/.exec(name || ''); return m ? m[1] : name; }
+function houseFamilies_(name){ const f = houseFamilyName(name); return /(s|x|z|ch|sh)$/.test(f) ? f + 'es' : f + 's'; }
+function houseLabel(name){ return houseHome(name) ? 'the ' + houseFamilyName(name) + ' house' : name; }
+/* the name a pickup is shown by: a house's label, else the shop's own */
+function pickupPlaceName(name){ return houseHome(name) ? houseLabel(name) : name; }
+/* the house's room, by its HOUSE_WALKINS name */
+function houseRoomOf(name){ const w = houseWalkinOf(name); return w && typeof POCKETS !== 'undefined' ? POCKETS.find(p => p.name === w.room) || null : null; }
+/* (a house walk-in's room, of a home -- not a dive's) */
+function houseHomeRoom(pk){ return !!(pk && houseWalkinRoom(pk) && houseHome(pk.from)); }
+/* LOCKED TO HIM: a home's room, unless shown in, let out, or a story has it */
+function houseLockedTo(scene, pk){
+  if(!houseHomeRoom(pk) || (scene && scene._inside === pk)) return false;
+  const S = HOUSE_SHOWIN; if(S.pk === pk && (S.st === 'lead' || S.st === 'mat' || S.st === 'load')) return false;
+  if(scene && scene._wkLetOut && scene._wkLetOut.pk === pk && scene.time && scene.time.now - scene._wkLetOut.t < 2500) return false;
+  const st = HOUSE_STORY_OPEN[pk.from]; if(st && st()) return false;
+  return true;
+}
+/* held at a home's door: shown in if its pickup is on the board for him; else told it is a home */
+function houseLockedToast(scene, pk){
+  if(houseShowInStart(scene, pk)) return;
+  const now = performance.now(); if(pk._lockSaid && now - pk._lockSaid < 5000) return; pk._lockSaid = now;
+  if(typeof tpToast === 'function') tpToast("The " + houseFamilies_(pk.from) + "' home. Only by invitation.");
+}
+/* THE MAT'S SPOT: the most open floor, off the door's lane, near the door (shopDropSpotBy's search, as a house: no till) -- kept on the pocket */
+function housePickSpot(pk){
+  if(pk._hpick !== undefined) return pk._hpick;
+  if(!(pk.w > 1 && pk.d > 1)) return null;
+  pk._hpick = null;
+  for(const k of shopDropKeepers(pk)){ const d = shopDropSpotBy(pk, k, true); if(d){ d.keeper = k; return (pk._hpick = d); } }
+  return null;
+}
+/* (under automation only, as shopDropClearCheck: every home with a pickup must have a clear floor for its mat) */
+function housePickCheckOne(w){
+  if(!houseHome(w.name) || HOUSE_NO_PICKUP.has(w.name)) return null;
+  const pk = houseRoomOf(w.name); if(!pk || !(pk.w > 1 && pk.d > 1)) return null;
+  try { walkinGrid(walkinRoomLife(pk)); } catch(e){ return null; }
+  if(!shopDropKeepers(pk).length) return w.name + ': no one at home to show him in';
+  if(!housePickSpot(pk)) return w.name + ': no clear floor for the pickup mat (' + (pk._dropWhy || []).join(', ') + ')';
+  return null;
+}
+function housePickCheck(){ return HOUSE_WALKINS.map(housePickCheckOne).filter(Boolean); }
+/* (a home at a time, so the boot is never held: each finds its mat once, kept on its room for when it is wanted) */
+if(navigator.webdriver) setTimeout(() => { const v = [], L = HOUSE_WALKINS.slice(); let i = 0;
+  const step = () => { if(i < L.length){ try { const m = housePickCheckOne(L[i]); if(m) v.push(m); } catch(e){ v.push(L[i].name + ': check failed: ' + e.message); } i++; setTimeout(step, 30); return; }
+    if(v.length) throw new Error("HOUSE_PICKUP: " + v.join('; ')); };
+  step(); }, 7500);
+/* THE HOUSES ON THE BOARD: each home's pickup, in the board's shape (realPickupOf's fields): its block, its edge (the one its door faces out
+   of) and its unit in its row, the corner its frontage starts from, and the street point before its door */
+function housePickupShops(grid){
+  const out = [];
+  if(typeof POCKETS === 'undefined' || !grid || !grid.blockByIJ) return out;
+  for(const w of HOUSE_WALKINS){
+    if(!houseHome(w.name) || HOUSE_NO_PICKUP.has(w.name) || !w.site) continue;
+    const pk = houseRoomOf(w.name), dr = pk && pk.doors[0]; let d = null;
+    try { d = dr && dr.world ? dr.world() : null; } catch(e){}
+    if(!d) continue;
+    const [ij, eis] = w.site.split('/'), blk = grid.blockByIJ.get(ij), ei = +eis;
+    if(!blk) continue;
+    const e = blockEdgesOf(blk)[ei], units = houseEdgeUnits(grid, blk, ei) || [], idx = units.findIndex(u => u.shop && u.shop.lib === w.name);
+    if(!e || idx < 0) continue;
+    /* (the door the walk-in has, along the edge it faces out of -- a north-facing house's door is on its far face: the far edge's) */
+    const al = (d.x - e.ox)*e.dv.x + (d.y - e.oy)*e.dv.y, faces = Math.abs(e.rv.x - d.ox) < 0.01 && Math.abs(e.rv.y - d.oy) < 0.01;
+    if(!faces) continue;
+    const u = units[idx], f = (ei + 2) % 4, out2 = T2*2.1, hd = houseDoorOf(e, u), along = u.start + hd.al;
+    const hz = typeof hoodAtWorld === 'function' ? hoodAtWorld(d.x, d.y) : null;
+    out.push({ name: w.name, house: w, hoodIndex: hz ? HOODS.indexOf(hz) : 0, blockI: blk.i, blockJ: blk.j, real: true, extra: true,
+               f, startNode: { i: blk.i + PICKUP_START[f][0], j: blk.j + PICKUP_START[f][1] },
+               pickupEdgeIdx: ei, pickupUnitIdx: idx, doorA: al - u.start,
+               door: { key: "home " + ij + "/" + ei + " " + Math.round(along), x: d.x, y: d.y, edge: ei, ox: d.ox, oy: d.oy },
+               x: e.ox + e.dv.x*al + e.rv.x*out2, y: e.oy + e.dv.y*al + e.rv.y*out2 });
+  }
+  return out;
+}
+/* the house's address (the game's, for its door: as a lost dog's tag gives it) */
+function houseAddress(sh){ try { return lostDogAddress(sh.door); } catch(e){ return houseLabel(sh.name); } }
+/* on the board today? a share of the homes, by the day and the rung; force: all of them (or the one named); only near the day's shops (reach) */
+function housePickupOffered(sh, today, rung, shops){
+  if(!sh.house) return true;
+  const F = HOUSE_PICKUP.force;
+  if(F) return F === true || F === sh.name;
+  const rr = mulberry32(hashStr((today || "") + "|housepick|" + rung + "|" + sh.name));
+  if(rr() >= HOUSE_PICKUP.share) return false;
+  return !shops || shops.some(o => !o.house && Math.abs(o.x - sh.x) + Math.abs(o.y - sh.y) < HOUSE_PICKUP.reach);
+}
+/* the mat inside (room coords + the pocket's origin), its frame turned so the resident is at the door's side of it (-rv: tpHingeSideToward) */
+function housePickupMat(sh){
+  const pk = houseRoomOf(sh.name), sp = pk && housePickSpot(pk);
+  if(!sp) return null;
+  const sd = sp.dir ? -sp.dir : 1, rv = { x: -sd, y: 0 }, dv = { x: 0, y: 1 };
+  const cx = pk.x0 + sp.mat[0], cy = pk.y0 + sp.mat[1], ax = cx - rv.x*(T2/2), ay = cy - rv.y*(T2/2);
+  const name = "Pickup — " + houseLabel(sh.name) + ", " + houseAddress(sh);
+  return { id: "pickup", name, shop: sh.name, house: true, style: "rug", lane: null, street: { x: sh.x, y: sh.y }, door: { x: sh.door.x, y: sh.door.y },
+           room: pk.name, mat: owMatFrame(ax, ay, dv, rv), ax, ay, dv, rv };
+}
+/* what the route carries for it: the room, the mat's middle and where the resident stands (world in the pocket's frame), who */
+function housePickupRoute(sh){
+  const pk = houseRoomOf(sh.name), sp = pk && housePickSpot(pk);
+  if(!sp) return null;
+  return { name: sh.name, room: pk.name, spot: { x: pk.x0 + sp.mat[0], y: pk.y0 + sp.mat[1] }, stand: { x: pk.x0 + sp.meet[0], y: pk.y0 + sp.meet[1] },
+           keeper: sp.keeper ? sp.keeper.id : null, door: { x: sh.door.x, y: sh.door.y }, street: { x: sh.x, y: sh.y } };
+}
+/* the order: the house's one thing, priced as the menus' are (the route's own value kept for its difficulty) */
+function housePickupOrder(name, order){
+  const it = HOUSE_PICKUP_ITEMS[name]; if(!it) return order;
+  const value = Math.min(99, Math.round(it[1]*(order && order.value ? Math.max(0.8, Math.min(1.6, order.value/20)) : 1)*100)/100);
+  return { lines: [{ name: it[0], qty: 1, spill: it[2] }], value, text: it[0] };
+}
+/* ==================== A HISTORY WITH THE FAMILY (Sir, 2026-12-11: "if tipsy has a history with the family they can be friendly with him")
+   Per home (its HOUSE_WALKINS name), what he has done for them: pickups from them (pick) and deliveries to them (drop) -- kept beside SHOP
+   GOODWILL in the collect save (tpCollect.homes: { pick, drop }), so it survives a reload. Not sent to the Devvit server: no comparable record
+   is (shop goodwill, friends and lost things are all the collect save's). How they greet him at the door (the show-in) and at a home
+   delivery's handover, by the count: first time polite and plain, a few times warm and by name, a regular familiar -- a little extra on the
+   tip (HOME_HIST.tipPct) and a wave. Seed from the console: homeHistSet('Osei House', 5) (a regular), homeHistSet('Osei House', 0) (a stranger) */
+const HOME_HIST = { fewAt: 1, regAt: 4, tipPct: 2 };
+function homeHistAll(){ return tpCollect.homes || (tpCollect.homes = {}); }
+function homeHistOf(name){ const r = name && homeHistAll()[name]; return r ? (r.pick || 0) + (r.drop || 0) : 0; }
+function homeHistTier(name){ const n = homeHistOf(name); return n >= HOME_HIST.regAt ? 'reg' : n >= HOME_HIST.fewAt ? 'few' : 'first'; }
+function homeHistAdd(name, kind){ if(!houseHome(name)) return; const A = homeHistAll(), r = A[name] || (A[name] = { pick: 0, drop: 0 }); r[kind] = (r[kind] || 0) + 1; collectSave(); }
+function homeHistSet(name, n){ const A = homeHistAll(); A[name] = { pick: Math.max(0, n|0), drop: 0 }; collectSave(); return A[name]; }
+if(typeof window !== "undefined"){ window.homeHistSet = homeHistSet; window.homeHistOf = homeHistOf; }
+const HOME_SAY = {
+  in:   { first: ["Come in, it's through here.", "Hello. Come in, it's just through here.", "Oh, the pickup. This way."],
+          few:   ["Tipsey! Come on in.", "Tipsey, hi! It's through here.", "Oh good, it's you, Tipsey. Come in."],
+          reg:   ["Tipsey! Back again. Come in, you know the way.", "There's my favourite robot! Come in.", "Tipsey! Kettle's on. Through here."] },
+  drop: { first: ["Oh, thank you.", "That's ours, thanks.", "Thank you very much."],
+          few:   ["Tipsey! Thanks.", "Thanks, Tipsey!", "Oh, Tipsey. Thank you!"],
+          reg:   ["Tipsey! Here's a little extra.", "Always you! Something extra for you.", "Our favourite robot. A bit extra, go on."] },
+};
+/* one line, by the tier, never the same twice running from one house (a seed per house and visit) */
+function homeSayLine(name, kind){
+  const tier = homeHistTier(name), L = HOME_SAY[kind][tier], n = homeHistOf(name), k = (hashStr(name + "|" + kind) + n) % L.length;
+  return L[k];
+}
+/* the delivery's house, if it is a home with a walk-in: its address unit in its row (houseEdgeUnits), by name */
+function homeOfRoute(route){
+  if(!route || !route.addressBlock || route.addressTower || route.addressBoat || route.addressLifeguard || !route.grid) return null;
+  const u = (houseEdgeUnits(route.grid, route.addressBlock, route.addressEdgeIdx) || [])[route.addressUnitIdx];
+  return u && u.shop && houseHome(u.shop.lib) ? u.shop.lib : null;
+}
+/* the tip's extra for a regular's door (showWin) */
+function homeTipPct(route){ const h = homeOfRoute(route); return h && homeHistTier(h) === 'reg' ? HOME_HIST.tipPct : 0; }
+/* ==================== SHOWN IN (the house pickup's walk): come -> say -> lead -> mat -> load ====================
+   come   the resident from their post out of the front door to beside him, he backed out a step to the path (meetWalk; meetTick holds him)
+   say    one line (homeSayLine), a wave from a regular
+   lead   they walk in ahead to beside the mat; he is carried after them, in through the door (pocketHandOff) and on to the mat
+   mat    stopped on the mat: the board's own trigger loads the order (tpPickupHere / tpCarryAdd); they stand by it
+   load   the pickup's own beat, the resident its worker (queueHousePickup); once back where they stood, they go back to their post */
+const HOUSE_SHOWIN = { st: null, pk: null, s: null, name: null, M: null, t: 0, Q: null, Qb: null, Qr: null, bt: 0 };
+function houseShowInBusy(){ return !!HOUSE_SHOWIN.st; }
+function houseShowInEnd(scene){
+  const S = HOUSE_SHOWIN, t = scene && scene.time ? scene.time.now : 0;
+  if(S.s){ const m = S.s._m; if(m){ m.talk = false; m.wave = 0; } walkinBanRelease(S.s, t); }
+  Object.assign(HOUSE_SHOWIN, { st: null, pk: null, s: null, name: null, M: null, Q: null, Qb: null, Qr: null });
+}
+/* the pickup on the board for this house (or a carried-order's stop), or null */
+function housePickupOffer(scene, pk){
+  if(!scene || typeof tpPickupOffers !== 'function') return null;
+  if(scene.mode === 'delivery' && !tpCarryRoom(scene)) return null;
+  const held = scene.mode === 'delivery' ? tpCarryHeld(scene) : [];
+  return tpPickupOffers(scene).find(o => o.shop === pk.from && o.mat && o.mat.house && !held.includes(o.shop)) || null;
+}
+/* the room point of a world point outside, and back */
+function houseRoomPt(pk, x, y){ const v = pk.view(); return [x - pk.x0 - v.dx - (v.rise || 0), y - pk.y0 - v.dy - (v.rise || 0)]; }
+function houseWorldPt(pk, a, b, inside){ const v = inside ? { dx: 0, dy: 0 } : pk.view(); return { x: pk.x0 + v.dx + (v.rise || 0) + a, y: pk.y0 + v.dy + (v.rise || 0) + b }; }
+function houseShowInStart(scene, pk){
+  const S = HOUSE_SHOWIN, ow = scene && scene.ow;
+  if(S.st || !ow || !houseHomeRoom(pk) || scene.state !== 'play' || walkinBanBusy()) return S.st && S.pk === pk;
+  if(walkinBanned(pk) || !housePickupOffer(scene, pk)) return false;
+  const sp = housePickSpot(pk), R = pk._life, D = R && walkinDoorPlane(R);
+  if(!R || !D || !sp) return false;
+  const cand = R.people.filter(s => !s._gone && s._m && !s.knock && !s._hold && s.sit == null && !walkinStaffGuest(s) && walkinBeyond(R, s._m.a, s._m.b) <= 0);
+  if(!cand.length){ const now = performance.now(); if(!pk._lockSaid || now - pk._lockSaid > 5000){ pk._lockSaid = now; tpToast("No one's home at the " + houseFamilies_(pk.from) + "' just now."); } return false; }
+  /* (whoever is nearest the door answers it -- a long wait at a door reads as no one home) */
+  const dd = q => Math.hypot(q._m.a - D.P0[0], q._m.b - D.P0[1]);
+  const s = cand.slice().sort((p, q) => dd(p) - dd(q))[0], m = s._m, t = scene.time.now;
+  /* he steps back from the door to the path; they come out to stand beside him across the screen, the side out from the wall and clear */
+  const d = D.w, o = { x: d.ox, y: d.oy }, from = { x: ow.px, y: ow.py }, P = { x: d.x + o.x*95, y: d.y + o.y*95 };
+  const W = ow.world, clear = (x, y) => !(W && W.solidAt && W.solidAt(x, y, 22));
+  let side = 1, best = -1e9;
+  for(const sd of [1, -1]){ const q = { x: P.x + sd*MEET.gap/Math.SQRT2, y: P.y - sd*MEET.gap/Math.SQRT2 }, lat = (q.x - d.x)*o.x + (q.y - d.y)*o.y;
+    const sc = lat + (clear(q.x, q.y) ? 200 : 0); if(sc > best){ best = sc; side = sd; } }
+  const M = meetWalk({ px: P.x, py: P.y, yaw: ow.yaw }, houseWorldPt(pk, m.a, m.b), t, side, scene);
+  M.botTh0 = ow.yaw;
+  const toR = houseRoomPt(pk, M.to.x, M.to.y), inP = [D.P0[0] - D.n[0]*70, D.P0[1] - D.n[1]*70], outP = [D.P0[0] + D.n[0]*30, D.P0[1] + D.n[1]*30];
+  const way = walkinPath(R, [m.a, m.b], inP, walkinAvoid(R, s, null, true)) || [inP];
+  Object.assign(S, { st: 'come', pk, s, name: pk.from, M, t, from, P, D, sp, Q: walkinPoly([[m.a, m.b]].concat(way, [outP, toR])) });
+  s._hold = true; m.path = null; m.beat = null; m.talk = false; m.work = false; m.look = null;   // (what they were doing put down)
+  return true;
+}
+function houseShowInTick(scene, ow){
+  const S = HOUSE_SHOWIN; if(!S.st) return;
+  const t = scene.time.now, pk = S.pk, s = S.s, m = s && s._m, R = pk && pk._life;
+  if(!ow || !m || s._gone || s.knock || !R || scene.state === 'tipped' || (scene.state !== 'play' && S.st !== 'load')){ houseShowInEnd(scene); return; }
+  const inside = scene._inside === pk;
+  if(S.st === 'come' || S.st === 'say'){
+    /* (he backs out to the path over the first half second, turned to them as they come) */
+    const u = Math.min(1, (t - S.t)/600), e = u*u*(3 - 2*u);
+    ow.px = S.from.x + (S.P.x - S.from.x)*e; ow.py = S.from.y + (S.P.y - S.from.y)*e; ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py;
+    meetTick(scene, ow, S.M);
+    if(S.st === 'come'){
+      walkinBanMove(s, S.Q, (t - S.t)*PEOPLE_WALK_V*1.3, S.M.faceTh);      // (a brisk step to the door)
+      if((t - S.t)*PEOPLE_WALK_V*1.3 < S.Q.len) return;
+      S.st = 'say'; S.t2 = t; m.talk = true;
+      const reg = homeHistTier(S.name) === 'reg'; if(reg) m.wave = t + 1600;
+      scene.npcSay("house|" + S.name, () => { const mm = S.s && S.s._m; if(!mm) return null; const p = houseWorldPt(pk, mm.a, mm.b, scene._inside === pk); return { x: p.x, y: p.y, z: 0, h: 150 }; },
+        homeSayLine(S.name, 'in'), 2200);
+      return;
+    }
+    walkinBanMove(s, S.Q, S.Q.len, S.M.faceTh);
+    if(t - S.t2 < 2300) return;
+    /* in they go: they ahead to beside the mat, he after them to its middle */
+    m.talk = false; m.wave = 0;
+    const D = S.D, sp = S.sp, inP = [D.P0[0] - D.n[0]*70, D.P0[1] - D.n[1]*70], outP = [D.P0[0] + D.n[0]*30, D.P0[1] + D.n[1]*30];
+    const way = walkinPath(R, inP, sp.meet, walkinAvoid(R, s, null, true)) || [sp.meet];
+    S.Q = walkinPoly([[m.a, m.b], outP, inP].concat(way));
+    const dW = D.w; S.Qb = { pts: [[ow.px, ow.py], [dW.x + dW.ox*8, dW.y + dW.oy*8], [dW.x - dW.ox*40, dW.y - dW.oy*40]] }; S.Qb = walkinPoly(S.Qb.pts);
+    /* (he goes once they are in: through the door ahead of him by its width) */
+    S.inLen = Math.hypot(outP[0] - m.a, outP[1] - m.b) + Math.hypot(inP[0] - outP[0], inP[1] - outP[1]);
+    S.st = 'lead'; S.t = t; S.bt = Infinity; S.Qr = null; S.rt = 0;
+    return;
+  }
+  if(S.st === 'lead'){
+    walkinBanMove(s, S.Q, (t - S.t)*PEOPLE_WALK_V, null);
+    if(S.bt === Infinity && (t - S.t)*PEOPLE_WALK_V >= S.inLen) S.bt = t;
+    const db = Math.max(0, t - S.bt)*PEOPLE_WALK_V;
+    ow.vel = 0;
+    if(!inside && !S.Qr){
+      const p = walkinPolyAt(S.Qb, db);
+      ow.px = p.a; ow.py = p.b; if(db > 0) ow.yaw = p.th; scene.botX = ow.px; scene.botY = ow.py;
+      if(db >= S.Qb.len - 1){ try { pocketHandOff(scene, pk, pk.doors[0], true); } catch(e){} }
+      return;
+    }
+    if(inside && !S.Qr){
+      const a0 = ow.px - pk.x0, b0 = ow.py - pk.y0, sp = S.sp, way = walkinPath(R, [a0, b0], sp.mat, null) || [sp.mat];
+      S.Qr = walkinPoly([[a0, b0]].concat(way)); S.rt = t;
+    }
+    if(!inside){ houseShowInEnd(scene); return; }
+    const dr = (t - S.rt)*PEOPLE_WALK_V, p = walkinPolyAt(S.Qr, dr);
+    ow.px = pk.x0 + p.a; ow.py = pk.y0 + p.b; if(dr > 0 && dr < S.Qr.len) ow.yaw = p.th; scene.botX = ow.px; scene.botY = ow.py;
+    if(dr < S.Qr.len || (t - S.t)*PEOPLE_WALK_V < S.Q.len) return;
+    /* on the mat: turned to face the camera, they beside him; the board's trigger takes it from here */
+    ow.yaw = Math.PI/2; ow.vel = 0;
+    S.st = 'mat'; S.t = t;
+    return;
+  }
+  const face = Math.atan2(S.sp.mat[1] - m.b, S.sp.mat[0] - m.a);
+  if(S.st === 'mat'){
+    walkinBanMove(s, S.Q, S.Q.len, face);
+    const r = scene.route;
+    if(scene.mode === 'delivery' && r && r.pickupHouse && r.pickupHouse.name === S.name){ S.st = 'load'; S.t = t; homeHistAdd(S.name, 'pick'); return; }
+    if(t - S.t > 6000 || !inside) houseShowInEnd(scene);
+    return;
+  }
+  if(S.st === 'load'){
+    walkinBanMove(s, S.Q, S.Q.len, face);
+    const r = scene.route, ours = r && r.pickupHouse && r.pickupHouse.name === S.name;
+    if(!ours || (scene.loadDone && (scene.pickupWalk || 0) <= 0.01) || t - S.t > 20000) houseShowInEnd(scene);
+  }
+}
+/* the resident who is showing him in (the pickup's worker while it loads: pickupWorker) */
+function houseShowInWorker(shop){ const S = HOUSE_SHOWIN; return S.s && S.name === shop ? { shop, name: S.s.name, staff: S.s, L: walkinStaffLook(S.s) } : null; }
 /* THE LIFEGUARD'S WALK to the mat (boatCustomerPos, the won timeline):
    out from behind the hut at the ramp's head, down the ramp to the sand
    and over to him. A station has no gangway, so this is its own path (a
@@ -22197,6 +22547,7 @@ const PICKUP_STAFF_SPARE = ['Ash m', 'Kim f', 'Gil m', 'Jo f', 'Abner m', 'Viv f
 const PICKUP_WORKERS = new Map();
 function pickupWorker(shop){
   shop = shop || '';
+  { const hs = houseShowInWorker(shop); if(hs) return hs; }   // (a house's pickup: the one showing him in -- A PICKUP FROM A HOUSE)
   let W = PICKUP_WORKERS.get(shop);
   if(W) return pickupWorkerCover(W);
   const pk = typeof POCKETS !== 'undefined' ? POCKETS.find(p => p.walkin && (walkinPlaceName(p) === shop || p.name === shop + ' Interior')) : null;
@@ -31603,6 +31954,8 @@ function walkinIdlePose(s, m, now, bot){
   else if(m.talk){ const w = Math.sin(now*0.006 + sd); P.lift = [0.12, 0.42 + 0.12*w]; P.bend = [0.2, 1.15 + 0.15*w]; }
   else if(m.look){ const PT = 7000 + (sd % 3)*1300, pk = Math.floor((now + sd % 2311)/PT), pu = ((now + sd % 2311) - pk*PT)/1700;
     if(walkinHash(sd + pk*131) < 0.5 && pu < 1){ const k = Math.sin(Math.PI*pu); P.lift = [0, 1.15*Math.min(1, k*1.6)]; P.bend = [0, 0.15]; P.headTilt = (P.headTilt || 0) + 0; } }
+  /* A WAVE (m.wave: till when -- a regular's family at the door, HOME_HIST): one hand up, swung from the elbow */
+  if(m.wave && now < m.wave){ const w = Math.sin(now*0.018); P.lift = [0.12, 1.3 + 0.12*w]; P.bend = [0.2, 0.35 + 0.25*w]; }
   /* SAT (s.sit: the seat's height -- a pupil at their desk, the librarian at hers): the legs bent under them, the hands
      on the desk (up and a little forward) while they write, a hand up now and then (s.hands); never walked off to a post */
   if(s.sit != null && m.task == null && !m.talk){ P.sit = s.sit; P.legs = null;
@@ -32101,8 +32454,9 @@ function walkinHourText(h){ const H = Math.floor(h), M = Math.round((h - H)*60),
 /* LOCKED (decision 1, "Lock when shut"): the door of a walk-in he would go in by, shut for the night -- held at it, and
    told when it opens. The door always lets him out */
 /* (shut to him from the moment it closes -- its people still going out through it -- till the keyholder has unlocked it) */
-function walkinLocked(scene, pk){ return !!(pk && pk.walkin && scene && scene._inside !== pk && (((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)) || walkinShut(scene, pk) || !walkinOpenNow(pk))); }
+function walkinLocked(scene, pk){ return !!(pk && pk.walkin && scene && scene._inside !== pk && (((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)) || walkinShut(scene, pk) || !walkinOpenNow(pk) || houseLockedTo(scene, pk))); }   // (a home: by invitation -- HOUSES ARE LOCKED)
 function walkinLockedToast(scene, pk){
+  if(houseHomeRoom(pk) && !((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk))){ houseLockedToast(scene, pk); return; }
   const now = performance.now(); if(pk._lockSaid && now - pk._lockSaid < 5000) return; pk._lockSaid = now;
   if((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)){ if(typeof tpToast === "function") tpToast(shopGwNotWelcome(walkinPlaceName(pk))); return; }
   const [o] = walkinHours(pk);
@@ -57079,7 +57433,7 @@ function shopGwBanned(name){ const r = shopGwOf(name); return !!(r && r.ban); }
 function shopGwDue(name){ const r = shopGwOf(name), b = r && r.ban; if(!b) return false;
   return clientTodayUTC() !== b.day || (tpProfile.deliveries || 0) - (b.n0 || 0) >= SHOP_GW.dueRuns; }
 /* (the board's shops, by name -- whether a place gives orders at all) */
-function shopGwGivesOrders(name){ try { const s = scn(), g = s && s.route && s.route.grid; return !!(g && getPickupShops(g).some(sh => sh.name === name)); } catch(e){ return false; } }
+function shopGwGivesOrders(name){ try { const s = scn(), g = s && s.route && s.route.grid; return !!(g && getPickupShops(g).some(sh => sh.name === name && !sh.house)); } catch(e){ return false; } }   // (a home lets him back once due, as before its pickups)
 /* not welcome: banned, and (for a shop that gives orders) its make-up order not yet delivered; a place that gives none is let off once due */
 function shopGwLockedOut(name){ if(!shopGwBanned(name)) return false;
   if(shopGwDue(name) && !shopGwGivesOrders(name)){ shopGwLift(name, true); return false; } return true; }
@@ -67036,10 +67390,13 @@ function _generateRouteBody(dateStr, opts){
                  mat: owMatFrame(ax, ay, dv, rv), ax, ay, dv, rv };
       })()
     : null;
-  return stampWorldCoords({ addressMat, pickupMat, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
+  /* A PICKUP FROM A HOUSE: its mat inside (housePickupMat), what the house sends, and the walk in on the par */
+  const pickupHouse = todaysShop.house && !(opts && opts.challenge) ? housePickupRoute(todaysShop) : null;
+  const _hpMat = pickupHouse ? housePickupMat(todaysShop) : null;
+  return stampWorldCoords({ addressMat, pickupMat: _hpMat || pickupMat, pickupHouse, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
-           addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? (addressLifeguard.area || "Sunset Shore") : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order,
-           parMs: addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs, dateStr, runIndex,
+           addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? (addressLifeguard.area || "Sunset Shore") : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order: pickupHouse ? housePickupOrder(todaysShop.name, order) : order,
+           parMs: (pickupHouse ? HOUSE_PICKUP.walkMs : 0) + (addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs), dateStr, runIndex,
            pickupShopReq: (_named && _named.name) || null, destSalt  });
 }
 
@@ -210455,6 +210812,7 @@ class WorldScene extends Phaser.Scene {
         if(v && this.route && this.route.addressTower && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);
         /* (a shop's drop, from inside the shop: no shift -- its keyholder's walk out to him; the mat is the address's own, drawn as any) */
         else if(!v && this.route && this.route.addressTower && this.route.addressTower.shopDrop && pk.name === this.route.addressTower.room) this.queueTowerDrop(blockVQ, this.route.addressTower, { dx: 0, dy: 0, inside: true });   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
+        if(this._inside === pk && houseHomeRoom(pk)){ this.queueHouseMat(blockVQ, pk, v); if(this.route && this.route.pickupHouse) this.queueHousePickup(blockVQ, pk, v); }   // (v: the room drawn at its building's place -- POCKET_VIEW)   // (a house's pickup, its resident loading him: A PICKUP FROM A HOUSE)
         /* THE ROOM COMES IN UNDER ITS SHELL, NOT OVER IT (the review, 2026-10-30: through the shell's fade, the room's
            near half painted crisp over the still-opaque front -- the shell is one entry, keyed at its middle, and every
            piece of the room nearer than that was drawn after it). While the shell is there at all (pocketShellK), the
@@ -211679,6 +212037,11 @@ class WorldScene extends Phaser.Scene {
     }
     this._bcnPrev = _live; this._bcnPrevGrid = r.grid;
     for(const mm of _liveMats){
+      /* (a house's pickup: its mat is in the room -- from the street, its beacon over the door's path: A PICKUP FROM A HOUSE) */
+      if(mm.house){
+        const hs = mm.street; if(!(this._inside && this._inside.name === mm.room) && hs && this.visProp("chargestation", hs.x, hs.y)) queueBeacon(hs.x, hs.y, beaconIconOf(mm.shop));
+        continue;                                                                  // (its rug is the room's: queueHouseMat)
+      }
       if(!this.visProp("chargestation", mm.mat.x, mm.mat.y)) continue;
       /* a pickup rug offered mid-delivery (an added stop, tpCarryAdd)
          targets in THAT mode -- asked as "freeroam" it read "far" the
@@ -211726,7 +212089,7 @@ class WorldScene extends Phaser.Scene {
       hazVQ.push({ depth: _mdep,
                    fn:(gg,tt)=>{
                      const lg = layerFor(_mm.mat.x, _mm.mat.y);
-                     const base = () => (_mm.id === "pickup" && _mm.shop)
+                     const base = () => (_mm.id === "pickup" && _mm.shop && !_mm.house)
                        ? this.drawPickupBay(lg, _mm.ax, _mm.ay, _mm.dv, _mm.rv, _mm.shop)
                        : this.drawMatAt(lg, _mm.ax, _mm.ay, _mm.dv, _mm.rv, 0, _mz, _mm.style);
                      if(!_mhid){
@@ -212345,8 +212708,10 @@ class WorldScene extends Phaser.Scene {
       /* (where its openings show them, whole, under the shell: seen through them before and after the fade -- W11) */
       if(sk > 0.002 && walkinSeenThrough(pk, q.a, q.b, 24, 170)){ const sh = this._wkShell && this._wkShell.get(pk.name);
         if(sh && sh.fr === this._wkFr){ dep = walkinUnderShell(sh.e.depth, q.a + q.b); al = 0.9999; } }
-      hazVQ.push({ depth: dep, fn: (gg, tt) => { const L = layerFor(x, y), st0 = this._seenThrough; if(al < 1) this._seenThrough = true;
-        try { this.withAlpha(L, al, () => this.drawWalkinPerson(L, d, tt || now, s)); } finally { this._seenThrough = st0; } } });
+      /* (the one showing him in: someone he needs -- ghosted where a building hides them, as he is: A PICKUP FROM A HOUSE) */
+      const shown = HOUSE_SHOWIN.s === s && street, hid = shown && XRAY.propMax > 0 && this._visBlocks && this.xrayCoverageAt(x, y, 90, this._visBlocks, this._visLots, false) > 0;
+      hazVQ.push({ depth: dep, fn: (gg, tt) => { const L = layerFor(x, y), st0 = this._seenThrough; if(al < 1) this._seenThrough = true; if(shown) this._keyP = (this._keyP || 0) + 1; if(hid) this._ghostP = true;
+        try { this.withAlpha(L, al, () => this.drawWalkinPerson(L, d, tt || now, s)); } finally { this._seenThrough = st0; if(shown) this._keyP--; this._ghostP = false; } } });
     }
     msTipQueue(this, hazVQ, layerFor);     // MINDING THE SHOP: Tipsey in the room, as its staff are -- under the shell, seen through its openings
     /* INSIDE SEABREEZE TROPHIES (TROPHY_IN): the engraver at the shelves,
@@ -212483,6 +212848,7 @@ class WorldScene extends Phaser.Scene {
             const lg = layerFor(m.mat.x, m.mat.y);
             this.withAlpha(lg, k, () => {
               if(m.id === "heart") this.drawPickupBay(lg, m.ax, m.ay, m.dv, m.rv, null, true);
+              else if(m.house) return;                                       // (a house's rug is its room's, gone with the pickup: queueHouseMat)
               else if(m.id === "pickup" && m.shop) this.drawPickupBay(lg, m.ax, m.ay, m.dv, m.rv, m.shop);
               else this.drawMatAt(lg, m.ax, m.ay, m.dv, m.rv, 0, 0, m.style);
               if(L.hl) this.drawMatHighlight(this.g, m.ax, m.ay, m.dv, m.rv, 0, 0, L.hl, tt);
@@ -214553,6 +214919,31 @@ class WorldScene extends Phaser.Scene {
   }
   /* where the pickup worker stands now (drawPickupUnit's walk, out of the door at doorCenterX along the unit to the bin and back): also asked
      at queue time, so a shop whose real door is live (shopDoorsOf) is handed him while he is in its doorway (_doorWho) -- one door, its own */
+  /* the point the pickup's worker brings the order to: the route's pickup spot, or a house's mat inside (A PICKUP FROM A HOUSE) */
+  pickupMeetSpot(){ const r = this.route, H = r.pickupHouse, o = this._hpOff; return H ? (o ? { x: H.spot.x + o.dx, y: H.spot.y + o.dy } : H.spot) : r.pickupSpot; }
+  /* A HOUSE'S PICKUP, in its room (the room's queue): the resident the worker, from where they stand beside the mat to the bin and back --
+     drawPickupUnit's walk laid so its back point (the door less 30 along rv) is their stand, rv from it to the mat */
+  queueHousePickup(vq, pk, v){
+    const H = this.route && this.route.pickupHouse;
+    if(!H || pk.name !== H.room || this.mode !== "delivery") return;
+    const off = { dx: v ? v.dx : 0, dy: v ? v.dy : 0 };
+    const S = { x: H.stand.x + off.dx, y: H.stand.y + off.dy }, M = { x: H.spot.x + off.dx, y: H.spot.y + off.dy };
+    const L = Math.hypot(M.x - S.x, M.y - S.y) || 1, rv = { x: (M.x - S.x)/L, y: (M.y - S.y)/L }, dv = { x: -rv.y, y: rv.x };
+    const ox = S.x + rv.x*30, oy = S.y + rv.y*30;
+    this._hpOff = off; const wp = this.pickupWorkerPos(ox, oy, dv, rv, 0); this._hpOff = null;
+    vq.push({ depth: wp.x + wp.y, fn: (g, t) => { const rp0 = this._roomPerson; this._roomPerson = true; this._housePickQ = true; this._hpOff = off;
+      try { this.drawPickupUnit(g, ox, oy, dv, rv, 0, 0, t || this.time.now, 'live'); } finally { this._roomPerson = rp0; this._housePickQ = false; this._hpOff = null; } } });
+  }
+  /* A HOUSE'S MAT, in its room (the room's queue, over its floor): the board's mat -- its targeting ring (MAT_AR) -- while it is offered,
+     keyed at its nearest corner, as every mat */
+  queueHouseMat(vq, pk, v){
+    const pm = getMissionMats(this).find(m => m.house && m.room === pk.name);
+    if(!pm) return;
+    const hl = matHighlightState(this, pm.mat, this.mode === "delivery" ? "delivery" : "freeroam");
+    const ax = pm.ax + (v ? v.dx : 0), ay = pm.ay + (v ? v.dy : 0);
+    let dm = Infinity; for(const a of [-T2/2, T2/2]) for(const f of [0, SIDEWALK_W]) dm = Math.min(dm, ax + pm.dv.x*a + pm.rv.x*f + ay + pm.dv.y*a + pm.rv.y*f);
+    vq.push({ depth: dm, fn: (g, tt) => { this.drawMatAt(g, ax, ay, pm.dv, pm.rv, 0, 0, "rug"); this.drawMatHighlight(g, ax, ay, pm.dv, pm.rv, 0, 0, hl, tt || this.time.now); } });
+  }
   pickupWorkerPos(ox, oy, dv, rv, doorCenterX){
     const wu = 1 - Math.pow(1 - (this.pickupWalk || 0), 2);
     /* MEET POINT, the dropoff treatment mirrored: the worker stands at
@@ -214563,7 +214954,7 @@ class WorldScene extends Phaser.Scene {
        robot is teleported at route load, so the meet is static and
        exact; correct in all 4 headings since it's a world vector. */
     const doorPx = ox + dv.x*doorCenterX, doorPy = oy + dv.y*doorCenterX;
-    const spot = this.route.pickupSpot;
+    const spot = this.pickupMeetSpot();
     let mvx = spot.x - doorPx, mvy = spot.y - doorPy;
     const meetDist = Math.hypot(mvx, mvy) || 1; mvx /= meetDist; mvy /= meetDist;
     /* 12 from CENTER (walked in from 35 -> 20 -> 12 on-device): his hull
@@ -214578,10 +214969,11 @@ class WorldScene extends Phaser.Scene {
   }
   drawPickupUnit(g, ox, oy, dv, rv, doorCenterX, seed, t, noDoor=false, xrayWhenHid=false){
     if(!this.route.pickupSpot) return;
+    if(this.route.pickupHouse && !this._housePickQ) return;   // (a house's is in its room, never at its street door: queueHousePickup)
     this.pickupDoorDV = dv; this.pickupDoorRV = rv;
     this.pickupDoorUX = ox; this.pickupDoorUY = oy; this.pickupDoorCenterX = doorCenterX;
     const walkT = this.pickupWalk;
-    const dz = this.groundZ(this.route.pickupS);
+    const dz = this.route.pickupHouse ? 0 : this.groundZ(this.route.pickupS);   // (a house's: on its room's floor)
 
     /* door draws every frame regardless of worker visibility — it has
        its own idle-closed resting state (doorSwing eases back to 0
@@ -220031,7 +220423,7 @@ class WorldScene extends Phaser.Scene {
        hole in it: they are drawn, the shell's art covers them but where it is open. KTDE's DJ behind the studio glass) */
     const vis = lie || this._seenThrough ? 0 : this.personVis(ax, ay, z0, pose);
     if(vis === 2 && !key && P.hide) return;                                                        // wholly hidden, and nobody he needs: not drawn
-    const ghost = key && vis >= 1 && XRAY.propMax > 0;
+    const ghost = ((key && vis >= 1) || this._ghostP) && XRAY.propMax > 0;          // (_ghostP: behind a building, someone he must see -- a house's resident at its far door)
     /* an outer ghost wrapper (xrayMirror, drawProp's cover line) is taken off: they are drawn once, as decided here */
     return this.xrayPlain(() => ghost ? this.drawPersonGhost(ax, ay, z, rest) : this.drawPersonHullBody(g, ax, ay, z, ...rest));
   }
@@ -223350,7 +223742,7 @@ class WorldScene extends Phaser.Scene {
       return this.stillPerson(g, key, d.x, d.y, !!this._seenThrough, gg => { this._wpHeld = true; try { this.drawWalkinPerson(gg, dd, t, s); } finally { this._wpHeld = false; } });
     }
     }
-    const L = walkinStaffLook(s), thW = d.th - Math.PI/2, rp0 = this._roomPerson; this._roomPerson = !!(this._inside && s.room === this._inside.name);   // (only the room he is in: another room's people -- the bank's, walking to work behind the tea house -- are the street's)
+    const L = walkinStaffLook(s), thW = d.th - Math.PI/2, rp0 = this._roomPerson; this._roomPerson = !!(this._inside && s.room === this._inside.name) || HOUSE_SHOWIN.s === s;   // (only the room he is in -- and the one showing him in, HOUSE_SHOWIN --: another room's people -- the bank's, walking to work behind the tea house -- are the street's)
     /* (pose.wear: something worn for now over their look's uniform -- a pair of frames tried on at Marina Optical, worn home) */
     const wr = d.pose && d.pose.wear, U = wr ? (s._wearU && s._wearU.w === wr && s._wearU.u === L.uniform ? s._wearU.U : (s._wearU = { w: wr, u: L.uniform, U: Object.assign({}, L.uniform || null, wr) }).U) : L.uniform || null;
     try { this.drawPersonHull(g, d.x, d.y, d.z || 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
@@ -233257,12 +233649,15 @@ class WorldScene extends Phaser.Scene {
          Computed once and kept: a ramp that changed length under itself
          mid-walk would stutter. */
       if(this.pickupOutAt == null) this.pickupOutAt = performance.now();
+      /* (a house's resident stands beside the mat already: their step to the bin, from the route's own points -- not the street door's) */
+      if(this.pickupOutMs == null && this.route.pickupHouse){ const H = this.route.pickupHouse; this.pickupOutMs = Math.max(PICKUP_ART.outMin, Math.max(0, Math.hypot(H.spot.x - H.stand.x, H.spot.y - H.stand.y) - 12)/PICKUP_ART.speed); }
       if(this.pickupOutMs == null && this.route.pickupSpot && this.pickupDoorDV){
+        const _ps = this.pickupMeetSpot();   // (a house's: its mat inside -- A PICKUP FROM A HOUSE)
         const dpx0 = this.pickupDoorUX + this.pickupDoorDV.x*this.pickupDoorCenterX;
         const dpy0 = this.pickupDoorUY + this.pickupDoorDV.y*this.pickupDoorCenterX;
-        const ovx = this.route.pickupSpot.x - dpx0, ovy = this.route.pickupSpot.y - dpy0;
+        const ovx = _ps.x - dpx0, ovy = _ps.y - dpy0;
         const od = Math.hypot(ovx, ovy) || 1;
-        const omx = this.route.pickupSpot.x - ovx/od*12, omy = this.route.pickupSpot.y - ovy/od*12;
+        const omx = _ps.x - ovx/od*12, omy = _ps.y - ovy/od*12;
         const obx = dpx0 - this.pickupDoorRV.x*30, oby = dpy0 - this.pickupDoorRV.y*30;
         this.pickupOutMs = Math.max(PICKUP_ART.outMin, Math.hypot(omx - obx, omy - oby) / PICKUP_ART.speed);
       }
@@ -233287,7 +233682,7 @@ class WorldScene extends Phaser.Scene {
          frame-rate independent exactly as it was. */
       if(this.openT0 == null && performance.now() - this.pickupOutAt >= outMs - PICKUP_ART.loadBefore) this.openT0 = performance.now();
       /* the worker's word as they come up to the bin with the bag, once a pickup (PICKUP_SAY): over them while they are drawn */
-      if(outFrac >= 0.85 && (this.pickupWalk || 0) >= 0.5 && this._pickupSaid !== this.pickupOutAt && this.mode === "delivery" && this.route.pickupShopName){
+      if(outFrac >= 0.85 && (this.pickupWalk || 0) >= 0.5 && this._pickupSaid !== this.pickupOutAt && this.mode === "delivery" && this.route.pickupShopName && !this.route.pickupHouse){   // (a house's resident has had their word at the door)
         this._pickupSaid = this.pickupOutAt;
         const dz = this.groundZ(this.route.pickupS);
         this.npcSay("pickupWorker", () => { const w = this._pickupWorkerAt; return w && this.time.now - w.t < 300 ? { x: w.x, y: w.y, z: dz, h: 150 } : null; },
@@ -233311,12 +233706,14 @@ class WorldScene extends Phaser.Scene {
            walkMs was tuned for the old short dy and would sprint the
            longer meet-to-door return. */
         let backMs = PICKUP_ART.walkMs;
-        if(this.route.pickupSpot && this.pickupDoorDV){
+        if(this.route.pickupHouse){ const H = this.route.pickupHouse; backMs = Math.max(400, Math.max(0, Math.hypot(H.spot.x - H.stand.x, H.spot.y - H.stand.y) + 18)/PICKUP_ART.speed); }
+        else if(this.route.pickupSpot && this.pickupDoorDV){
+          const _ps = this.pickupMeetSpot();
           const dpx = this.pickupDoorUX + this.pickupDoorDV.x*this.pickupDoorCenterX;
           const dpy = this.pickupDoorUY + this.pickupDoorDV.y*this.pickupDoorCenterX;
-          let bvx = this.route.pickupSpot.x - dpx, bvy = this.route.pickupSpot.y - dpy;
+          let bvx = _ps.x - dpx, bvy = _ps.y - dpy;
           const bd = Math.hypot(bvx, bvy) || 1;
-          const mx = this.route.pickupSpot.x - bvx/bd*12, my = this.route.pickupSpot.y - bvy/bd*12;
+          const mx = _ps.x - bvx/bd*12, my = _ps.y - bvy/bd*12;
           const bx2 = dpx - this.pickupDoorRV.x*30, by2 = dpy - this.pickupDoorRV.y*30;
           backMs = Math.max(400, Math.hypot(mx - bx2, my - by2) / PICKUP_ART.speed);
         }
@@ -233384,6 +233781,16 @@ class WorldScene extends Phaser.Scene {
         if(twM){ const sd = twM.side || 1;
           this.wonMeet = twM.doorway ? { x: twM.doorway.x, y: twM.doorway.y } : { x: this.botX + 66*sd, y: this.botY - 4 };
           this.wonMeetTh = Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x) - Math.PI/2; }
+      }
+      /* A HOME HE HAS A HISTORY WITH (HOME_HIST): the one who comes out to the mat has a word for him by how well they know him, as they
+         reach him -- and the delivery counts toward it (after the tip, which reads the history before it) */
+      if(this.state === "won" && this.wonMeet && (this.wonOutFrac || 0) > 0.85 && this._homeSaid !== this.route){
+        this._homeSaid = this.route;
+        const hn = homeOfRoute(this.route);
+        if(hn){ const z0 = this.addrDoorPos ? this.addrDoorPos.z || 0 : 0;
+          this.npcSay("homeCust", () => this.wonMeet && (this.state === "won" || this.wonTail) ? { x: this.wonMeet.x, y: this.wonMeet.y, z: z0, h: 150 } : null, homeSayLine(hn, 'drop'), 2600);
+          { const e = this._says && this._says.get("homeCust"); if(e) e.won = true; }   // (said over the handover itself: the win's own moment)
+          homeHistAdd(hn, 'drop'); }
       }
       /* (...and he turns to them as they come up: meetTick's turn, for the moments the win holds him) */
       if(this.state === "won" && this.route && (this.route.addressTower || (this.route.addressLifeguard && this.route.addressLifeguard.estate)) && this.wonMeet && this.ow && (this.wonOutFrac || 0) > 0.4){
@@ -243210,7 +243617,7 @@ class WorldScene extends Phaser.Scene {
       if(!p){ e.el.remove(); this._says.delete(k); continue; }
       const sp = this.W(p.x, p.y, (p.z || 0) + (p.h || 150));
       const x = (r ? r.left : 0) + sp.x*kx, y = (r ? r.top : 0) + sp.y*ky;
-      const on = show && r && x > -100 && x < r.right + 100 && y > -60 && y < r.bottom + 60;
+      const on = (show || (e.won && this.state === "won")) && r && x > -100 && x < r.right + 100 && y > -60 && y < r.bottom + 60;
       e.el.style.display = on ? "" : "none";
       if(on){
         e.el.style.left = Math.round(x) + "px"; e.el.style.top = Math.round(y) + "px";
@@ -244284,7 +244691,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -263964,7 +264371,7 @@ function tpSyncOrderCardBody(s){
   const _more = (s.mode === "delivery" && typeof tpCarry !== "undefined" && tpCarry.length)
     ? ` · then ${tpCarry.map(o => `<b>${o.address}</b>`).join(", ")}` : "";
   card.innerHTML = tag("ORDER") + (s.route.pickupShopName
-    ? `<b>${s.route.hood.n}</b> — pickup from ${pickupWorker(s.route.pickupShopName).name} at <b>${s.route.pickupShopName}</b>, deliver to <b>${s.route.address}</b>${_area}${_more}`
+    ? `<b>${s.route.hood.n}</b> — pickup from ${pickupWorker(s.route.pickupShopName).name} at <b>${pickupPlaceName(s.route.pickupShopName)}</b>, deliver to <b>${s.route.address}</b>${_area}${_more}`
     : `<b>${s.route.hood.n}</b> — deliver to <b>${s.route.address}</b>${_area}${_more}`);
   /* NOTHING CHOSEN SAYS SO (Sir, 2026-08-26: "the bottom rocker should
      just say pick up ready"). The order total is a fact about a run
@@ -265493,6 +265900,8 @@ function showWin(s, opts){
   pct = Math.max(0, Math.min(22, pct));
   const friendPct = pct > 0 ? gdwStreetPct(s.route.address) : 0;   // (friends on this street: more -- GOODWILL)
   pct += friendPct;
+  const homePct = pct > 0 ? homeTipPct(s.route) : 0;   // (a family he is a regular with: a little extra -- HOME_HIST)
+  pct += homePct;
   const payout = Math.round(order.value * pct) / 100;
   const pctShow = Math.round(pct);
   const cuts = [];
@@ -265500,6 +265909,7 @@ function showWin(s, opts){
   if(latePen >= 0.5) cuts.push(`late −${Math.round(latePen)}%`);
   if(walkPen >= 0.5) cuts.push(`walk −${Math.round(walkPen)}%`);
   if(friendPct) cuts.push(`friends +${friendPct}%`);
+  if(homePct) cuts.push(`the ${houseFamilies_(homeOfRoute(s.route))} +${homePct}%`);
   /* daily best — tip dollars ranked, time the tiebreak. Shared across
      everyone on the subreddit when running in the Devvit webview
      (tipsyBridge.active — see the bridge shim near the top of the
@@ -265555,7 +265965,7 @@ function showWin(s, opts){
          banner, exactly the narrow job the old comment here warned it
          was the only correct use for. */
       tpBankDayTip(payout);
-      shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName), { late: latePen >= 1, dmg: s.damage >= 20 });   // (that shop's standing: SHOP GOODWILL; how it went, for its worker's next word: PICKUP_SAY)
+      if(!(s.route && s.route.pickupHouse)) shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName), { late: latePen >= 1, dmg: s.damage >= 20 });   // (a house's pickup: its family's history, HOME_HIST, not a shop's standing)   // (that shop's standing: SHOP GOODWILL; how it went, for its worker's next word: PICKUP_SAY)
       if(s.route && s.route.addressTower && s.route.addressTower.shopDrop) shopGwDelivered(s.route.addressTower.shopName);   // (and the shop it went to: A DELIVERY TO A SHOP)
       const dayTotal = tpProfile.dayTipCents / 100;
       const better = !prev || dayTotal > prev.tip;
