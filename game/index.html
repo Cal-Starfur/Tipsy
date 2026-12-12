@@ -83115,7 +83115,7 @@ function houseCanopy(fn){
       T(a0, a0 + 5, b0, b1, 0.5, '#d8b83e'); T(a0, a1, b0, b0 + 5, 0.5, '#d8b83e'); T(a0, a1, b1 - 5, b1, 0.5, '#d8b83e');
     };
     zone(770, W, 480, 920); zone(770, W, 70, 310);
-    walkinRoom(items, { W, D, H, LH, door, gapsE: SALT_EDOORS.map(([b0, b1]) => [b0, b1]),
+    walkinRoom(items, { W, D, H, LH, door, gapsE: [[90, 290], [430, 940]],   // (the roller door's opening; the whole dock's stretch, laid below)
       winS: [[8, 84, 40], [118, 194, 40], [228, 304, 40], [338, 414, 40], [465.6, 595.6, 24], [745.6, 875.6, 24]],
       paintN: () => {
         F(-30, W + 30, 0, H, plaster, null, 0, 0);
@@ -83131,11 +83131,23 @@ function houseCanopy(fn){
       low: ['#b8c2be', '#a3afab', '#8e9a96'], cap: ['#e0c88a', '#c4ad72', '#a6925e'], ftop: '#cdbf98', frame: '#c4ad72' });
     /* the east wall's doors, the exterior's (lab b -150..-550 the dock's three, raised at its deck's 34; -760..-960 the hall's big roller
        door from the floor): each a half door from inside (doors D13), the wall under a dock door up to the deck */
-    for(const [b0, b1, z0] of SALT_EDOORS) runPiece(items, W, W + 30, b0, b1, LH, (s0, s1) => [solid(W, W + 30, s0, s1, LH, 'dock door')], () => {
-      if(z0 > 0) box(W, W + 30, b0, b1, 0, z0, '#cdbf98', '#a3afab', '#8e9a96');
+    const shutter = (b0, b1, z0) => {
       box(W + 10, W + 16, b0, b1, z0, LH, '#6a5642', '#5a4836', '#4a3a2a');
       for(let z = z0 + 7; z < LH - 2; z += 9) S(W + 16.2, b0 + 1, b1 - 1, z, z + 1.2, '#3a2c20');   // (its slats' joints)
       S(W + 16.3, b0, b1, z0, z0 + 4, '#2b2119');                                                  // (its bottom rail)
+    };
+    { const [b0, b1] = SALT_EDOORS[0]; runPiece(items, W, W + 30, b0, b1, LH, (s0, s1) => [solid(W, W + 30, s0, s1, LH, 'roller door')], () => shutter(b0, b1, 0), { alongB: true, pad: 2 }); }
+    /* (the dock's stretch, b 430..940, the wall the kit's colours but laid here: the dock's deck stands against it outside at 34, so its
+       east face shows only from the deck up -- the kit's face to the floor was laid over the deck, Sir 2026-12-12 "fix the dock itself";
+       north to south, each pier's south end in its doorway, each doorway the deck's top through the wall and the shutter over it) */
+    const DK0 = 430, DK1 = 940, docks = SALT_EDOORS.slice(1).sort((m, q) => m[0] - q[0]);
+    runPiece(items, W, W + 30, DK0, DK1, LH, (s0, s1) => [solid(W, W + 30, s0, s1, LH, 'dock wall')], () => {
+      let b = DK0;
+      const pier = (p0, p1) => { if(p1 - p0 < 0.5) return;
+        T(W, W + 30, p0, p1, LH - 8, '#b8c2be'); S(W + 30, p0, p1, 34, LH - 8, '#8e9a96'); F(W, W + 30, 34, LH - 8, '#a3afab', null, 0, p1);
+        box(W, W + 30, p0, p1, LH - 8, LH, '#e0c88a', '#c4ad72', '#a6925e'); };
+      for(const [d0, d1, z0] of docks){ pier(b, d0); T(W, W + 30, d0, d1, z0, '#cdbf98'); shutter(d0, d1, z0); b = d1; }
+      pier(b, DK1);
     }, { alongB: true, pad: 2 });
 
     /* ---- THE BREWHOUSE: two copper kettles (a 130, 250) on the north wall, the brewer west of them, the control panel between ---- */
@@ -173102,14 +173114,29 @@ function houseCanopy(fn){
        missing"): in the tap room's shell it went with the walls as he went in, and the forklift's pallets on it were left in the air.
        It stands in the yard as the forklift and the dray do, seen past the room's low east wall. Keyed at its far end, so the
        forklift and the pallets on it (SWB_FORK, live) go after it wherever they are along it */
-    items.push({ a: BA1, b: -620, draw: () => {
-    slab(BA1, BA1+66, 0, 34, -110, -620, '#6b5540', null, '#7d6650');
-    for(let k=0;k<10;k++)
-      poly([P(BA1+2, -120-k*50, 34.4),P(BA1+64, -120-k*50, 34.4),
-            P(BA1+64, -124-k*50, 34.4),P(BA1+2, -124-k*50, 34.4)], '#5c4836');
-    for(const [r0,r1] of [[-110,-64],[-620,-666]])
-      poly([P(BA1,r0,34),P(BA1,r1,0),P(BA1+66,r1,0),P(BA1+66,r0,34)], '#5c4836');
-    for(let i=3;i>=0;i--) cask(BA1+33, -180-i*120, 34);   // far to near along the deck
+    /* (Sir, 2026-12-12, "now fix the dock itself": it read as a dark plank wall -- a concrete dock now: a lit deck with its joints,
+       the three doors' steel levelers, a yellow and black safety edge with a steel angle down the lip, rubber bumpers either side of
+       each door where a dray backs on, a ramp at each end. Nothing loose on the deck: the forklift's pallets come and go on it at
+       b -280 and -560, SWB_FORK. Keyed at (BA1, -560): after the tap room's flank behind it (its key a + b 373.6 -- keyed at -620 the
+       wall's face was laid over the whole deck but its lip), before the far pallet's (997, -560) and the forklift's) */
+    items.push({ a: BA1, b: -560, draw: () => {
+    const A1 = BA1 + 66, con = '#b3ada0', conF = '#958e81', conS = '#857e72', stl = '#7d8388', stlD = '#5a6066';
+    const ramp = (r0, r1) => {   // (its slope, and its east face: a wedge)
+      poly([P(BA1,r0,34),P(BA1,r1,0),P(A1,r1,0),P(A1,r0,34)], shade(con, 0.94));
+      poly([P(A1,r0,34),P(A1,r1,0),P(A1,r0,0)], conS); };
+    ramp(-620, -666);                                                        // the far ramp, before the deck
+    box(BA1, A1, -620, -110, 0, 34, con, conF, conS);
+    for(let b = -160; b > -620; b -= 50) poly([P(BA1, b, 34.2), P(A1, b, 34.2), P(A1, b - 1.2, 34.2), P(BA1, b - 1.2, 34.2)], '#a19b8f');   // its joints
+    for(let i = 0; i < 3; i++){ const d0 = -150 - i*150, d1 = d0 - 100;    // the doors' levelers
+      poly([P(BA1+1, d0, 34.4), P(BA1+56, d0, 34.4), P(BA1+56, d1, 34.4), P(BA1+1, d1, 34.4)], stlD);
+      poly([P(BA1+3, d0-2, 34.6), P(BA1+54, d0-2, 34.6), P(BA1+54, d1+2, 34.6), P(BA1+3, d1+2, 34.6)], stl);
+      for(let b = d0 - 8; b > d1 + 4; b -= 8) poly([P(BA1+6, b, 34.7), P(BA1+51, b, 34.7), P(BA1+51, b - 1, 34.7), P(BA1+6, b - 1, 34.7)], shade(stl, 0.86)); }
+    for(let b = -110, k = 0; b > -620; b -= 16, k++)                        // the safety edge along its lip
+      poly([P(A1-7, b, 34.5), P(A1, b, 34.5), P(A1, Math.max(-620, b-16), 34.5), P(A1-7, Math.max(-620, b-16), 34.5)], k % 2 ? '#2b2b2b' : '#d8b83e');
+    S(A1+0.2, -620, -110, 29, 34, stlD);                                     // the steel angle down the lip
+    for(let i = 0; i < 3; i++){ const d0 = -150 - i*150, d1 = d0 - 100;    // the bumpers, far to near
+      for(const bb of [d1 + 8, d0 - 8]) box(A1, A1 + 5, bb - 7, bb + 7, 10, 28, '#3a3a3a', '#262626', '#1c1c1c'); }
+    ramp(-110, -64);                                                         // the near ramp, last
     } });
 
     /* ---- the stock on the NEAR run, and then the near wall ---- */
