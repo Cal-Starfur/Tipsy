@@ -84,7 +84,7 @@ kept); the Bouchard House (the first San Gabriel Mission Revival) is the exempla
 | Marrakech Riad | 2 |
 | Montalcino Tuscan Villa | 2 |
 | Terrazza Split-Level | 4 |
-| Palmline Casita | 1 |
+| Palmline Casita | 1 (built: the Pacheco House) |
 
 
 ## 4. Season One: The Flats (Sir, 2026-12-11: "lets build the place holders put them on the build queue")
