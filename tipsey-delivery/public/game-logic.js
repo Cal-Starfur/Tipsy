@@ -255276,7 +255276,7 @@ function hjwDrawSalute(scene, g, h, p, t){
    course's own sim: HJ_CH, HJ_JUMP), every hydrant saluting under him -- and parks by the catch ramp to watch; then Tipsey's count
    runs and he matches it. All ten matched beats him: his tips for the week (the day's high-water, the races' claim, race 'hydrant')
    and his ride, the Fire Chief, straight to the garage (RK9). Drawn live (he moves); in his own spot here, after the course's code. */
-const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520,   // (the tenth: off the lip at missK of the charge that lands it -- short, into a hydrant; down this long) near: 170, leave: 320, home: { x: 5700, y: 19800, yaw: 0 },
+const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520, near: 170, leave: 320, home: { x: 5700, y: 19800, yaw: 0 },   /* (missK, downMs, tipMs: the tenth -- off the lip at missK of the charge that lands it, short, into a hydrant; down this long) */
               ph: 'home', x: 5700, y: 19800, z: 0, yaw: 0, v: 0, pitch: 0, wp: 0, lvl: 0, talk: false, talkPose: null, snooze: false, said: false };
 function hjrOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !hjwShown()
   && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
@@ -255375,6 +255375,28 @@ function hjrTurn(scene, ow){
   return true;
 }
 /* every frame: waiting at his spot (solid, the challenge when Tipsey stops by him), home again after a run */
+/* A LINK STRAIGHT TO THE CHIEF (Sir, 2026-12-12: "give me a test link to try the hydrant jump"): ?race=hydrant stands Tipsey on the station's
+   pavement a little up from the Chief, facing him, the garage shut, the station's district opened for the session -- drive up and he asks.
+   &jump=N starts the run at jump N (1-10; 10 is the one the Chief misses). Nothing is saved but the run itself, as any run */
+(function(){
+  let q = null, jn = 0; try { const P = new URLSearchParams(location.search); q = P.get('race'); jn = Math.max(0, Math.min(10, (P.get('jump') | 0))); } catch(e){}
+  if(q !== 'hydrant') return;
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 600000) return;   // (a slow boot, and the garage closed by hand, both before he is on the street)
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      const H = HJR.home, x = H.x - 60, y = H.y - 260;
+      if(typeof HOOD_LOCK !== 'undefined' && typeof hoodCellAt === 'function') HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx);   // (for the session -- not saved)
+      if(jn && n === 0 && typeof tpProfile !== 'undefined') tpProfile.hjLevel = jn;   // (the run starts at the jump hjLevel names: hjwStart)
+      if(Math.hypot(s.ow.px - x, s.ow.py - y) > 120) owStandUpAt(s, x, y, Math.PI/2);
+      if(++n < 8){ setTimeout(tick, 500); return; }   // (held a few beats: the boot's own placing lands after the first)
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 500);
+})();
 function hjrTick(scene, ow){
   if(!scene || !ow || !ow.on) return;
   const dt = Math.min(scene._frameDt || 16, 40), H = HJR.home;
