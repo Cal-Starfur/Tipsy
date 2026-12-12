@@ -58696,7 +58696,7 @@ function giftWorldHere(scene, ow){
 function giftWorldTick(scene, ow){
   if(!GIFT_WORLD.on || !ow || !ow.on || !ow.world) return;
   giftWorldStep(scene);
-  if(scene.state !== "play" || !giftWorldHere(scene, ow)) return;
+  if(scene.state !== "play" || !giftWorldHere(scene, ow) || (typeof hjwShown === "function" && hjwShown())) return;   // (put away while the Hydrant Jump's run is up)
   for(const c of giftWorldLive()) if(Math.abs(ow.px - c.x) + Math.abs(ow.py - c.y) < GIFT_WORLD.r*1.5 && Math.hypot(ow.px - c.x, ow.py - c.y) <= GIFT_WORLD.r) collectPick(c);
   /* the lost things (LOST_ITEMS): the same, but never during a story (R17: they stay where they lie) */
   if(!storyFocus()) for(const c of lostWorldLive()) if(Math.abs(ow.px - c.x) + Math.abs(ow.py - c.y) < LOST_ITEMS.r*1.5 && Math.hypot(ow.px - c.x, ow.py - c.y) <= LOST_ITEMS.r) lostItemPick(scene, c);
@@ -207315,6 +207315,7 @@ class WorldScene extends Phaser.Scene {
       if(s._gone || s.knock || (s.away && !s.awayDrawn && s.away()) || walkinOnStreet(s)) continue;          // (out past the door: the street's, drawn in its order; knocked down: the knocks' own draw)
       const q = walkinDrawState(s, now, null); if(!q) continue;
       const x = X0 + q.a, y = Y0 + q.b, d = { x, y, th: q.th, moving: q.moving, gait: q.gait, pose: q.pose };
+      if(!this._inside && typeof hjwQuietAt === "function" && hjwQuietAt(x, y)) continue;                // (none about the Hydrant Jump's pavement while the run is up)
       if(inWay(x, y)){ if(!dw.has(sd)) dw.set(sd, []); dw.get(sd).push((g, tt) => this.drawWalkinPerson(g, d, tt || now, s)); continue; }
       if(!vis(q.a, q.b, 24, 170)) continue;
       tmp.push({ depth: x + y, fn: (g, tt) => { const st0 = this._seenThrough; this._seenThrough = true; try { this.drawWalkinPerson(g, d, tt || now, s); } finally { this._seenThrough = st0; } } });
@@ -212921,6 +212922,7 @@ class WorldScene extends Phaser.Scene {
       return null;
     };
     const queuePerson = (x, y, fn) => {
+      if(typeof hjwQuietAt === "function" && hjwQuietAt(x, y)) return;   // (no one about the Hydrant Jump's pavement while the run is up)
       const d = doorOf(x, y, null);
       if(!d){ blockVQ.push({ depth: x + y, fn }); return; }
       if(!inDoor.has(d)) inDoor.set(d, []);
@@ -213231,6 +213233,7 @@ class WorldScene extends Phaser.Scene {
       /* A CAR IS LONG BUT SORTS BY ITS CENTRE, so a rider alongside its nose (or tail) sorted by his own x+y can land on the wrong
          side of it and be painted over its front panel (Sir, 2026-11-05: "scooters painting over front panel of cars as they
          go by"). Within a car's length, he sorts by which SIDE of it he is on: the far side behind it, the near side in front. */
+      if(typeof hjwQuietAt === "function" && hjwQuietAt(rx, ry)) continue;                              // (off the Hydrant Jump's ends while the run is up)
       let rdDepth = rx + ry;
       for(const p of trafficPts){
         if(!p.wp) continue;
@@ -213724,6 +213727,7 @@ class WorldScene extends Phaser.Scene {
        building in front covers one, and only then -- tested once per spot
        at the beacon's own height, cached like a prop's -- it ghosts. */
     const queueBeacon = (bx, by, icon, ex, dep) => {
+      if(typeof hjwQuietAt === "function" && hjwQuietAt(bx, by)) return;                                // (put away while the Hydrant Jump's run is up)
       let hid = false;
       if(XRAY.propMax > 0 && this._visBlocks && !ex){
         const k = "bcn|" + Math.round(bx) + "," + Math.round(by);
@@ -213781,6 +213785,7 @@ class WorldScene extends Phaser.Scene {
         continue;                                                                  // (its rug is the room's: queueHouseMat)
       }
       if(!this.visProp("chargestation", mm.mat.x, mm.mat.y)) continue;
+      if(typeof hjwQuietAt === "function" && hjwQuietAt(mm.mat.x, mm.mat.y)) continue;                 // (put away while the Hydrant Jump's run is up)
       /* a pickup rug offered mid-delivery (an added stop, tpCarryAdd)
          targets in THAT mode -- asked as "freeroam" it read "far" the
          whole delivery, so the rug never lit (Sir on-device, 2026-09-29:
@@ -214050,6 +214055,7 @@ class WorldScene extends Phaser.Scene {
       for(const c of giftWorldLive()){
         const cz = c.z || 0;
         if(!this.visProp("chargestation", c.x, c.y, cz)) continue;
+        if(typeof hjwQuietAt === "function" && hjwQuietAt(c.x, c.y)) continue;   // (put away while the Hydrant Jump's run is up)
         let hid = false;
         if(XRAY.propMax > 0 && this._visBlocks){
           const k = "gift|" + Math.round(c.x) + "," + Math.round(c.y);
@@ -214078,6 +214084,7 @@ class WorldScene extends Phaser.Scene {
       for(const c of lostWorldLive()){
         const cz = c.z || 0;
         if(!this.visProp("chargestation", c.x, c.y, cz)) continue;
+        if(typeof hjwQuietAt === "function" && hjwQuietAt(c.x, c.y)) continue;   // (put away while the Hydrant Jump's run is up)
         let hid = false;
         if(XRAY.propMax > 0 && this._visBlocks){
           const k = "lost|" + Math.round(c.x) + "," + Math.round(c.y);
@@ -214432,6 +214439,7 @@ class WorldScene extends Phaser.Scene {
       const q = walkinDrawState(s, now, bot); if(!q) continue;
       const x = pk.x0 + q.a + v.dx, y = pk.y0 + q.b + v.dy;
       if(!this.visProp("chargestation", x, y)) continue;
+      if(!this._inside && typeof hjwQuietAt === "function" && hjwQuietAt(x, y)) continue;                // (none about the Hydrant Jump's pavement while the run is up)
       const d = { x, y, z: q.z || 0, th: q.th, moving: q.moving, gait: q.gait, pose: q.pose };   // (q.z: stood up on something -- the Playhouse's stage, a room's drawState)
       /* (while the shell is there at all they come and go with the room, eased as it is, walkinShellK -- and are seen
          through nothing: no x-ray ghost of them behind the shell coming back, _seenThrough -- but out on the street,
@@ -251944,6 +251952,11 @@ function hjwShown(){ return HJW.stage !== 'idle'; }
 function hjwOn(){ return HJW.stage === 'lineup' || HJW.stage === 'count' || HJW.stage === 'live' || HJW.stage === 'cleared'; }
 function hjwOwnsTip(scene){ return HJW.stage === 'live' || HJW.stage === 'count' || HJW.stage === 'cleared'; }
 function hjwDriving(){ return HJW.stage === 'count' || HJW.stage === 'live' || HJW.stage === 'cleared'; }
+/* THE RUN'S QUIET (Sir, 2026-12-12: "im still seeing people and i want to clear thes items too"): while the run is up no one is drawn
+   about the station's pavement -- not its own people at or through its door, not the riders on the lanes and cross street at its end --
+   and the route's mat and beacon there are put away. Wider than the swept pavement (hjwClosedAt): what is seen round the course. */
+const HJW_QUIET = { w: 320, e: 260, n: 620, s: 60 };
+function hjwQuietAt(x, y){ const C = HJW_PLAN.closed, Q = HJW_QUIET; return hjwShown() && x > C.x0 - Q.w && x < C.x1 + Q.e && y > C.y0 - Q.n && y < C.y1 + Q.s; }
 function hjwClosedAt(x, y){ const C = HJW_PLAN.closed; return hjwShown() && x > C.x0 && x < C.x1 && y > C.y0 && y < C.y1; }
 function hjwJumpObjects(){ return null; }                        // (his own jump, not the kit's: hjwDrive)
 /* JUMP n (1..10), the original's hjBuildCourse in world units: s runs down the pavement (+y) */
