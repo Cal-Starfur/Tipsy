@@ -203504,7 +203504,7 @@ class WorldScene extends Phaser.Scene {
                      lifeguard stations (beachBlocks' pier rails turn on it) */
                   : (x, y, r) => wd.solidAt(x, y, r) ||
                       ((sierraBlocks(x, y, r) || harborBlocks(x, y, r) || nssBlocked(wd.grid, x, y, r)
-                        || (WORLDGEN_COAST && wd.grid && (oceanWaterAt(wd.grid, x, y) || duneBlocked(wd.grid, x, y, r) || lgBlocked(wd.grid, x, y, r)))) ? 1 : null);
+                        || (WORLDGEN_COAST && wd.grid && (oceanWaterAt(wd.grid, x, y) || duneBlocked(wd.grid, x, y, r) || lgBlocked(wd.grid, x, y, r) || roundhouseSolid(wd.grid, x, y, r)))) ? 1 : null);
     const cache = this._xrayWallModes || (this._xrayWallModes = {});
     const ck = mode === 'lower' ? 'lower' + HOSP_LOWER.floor : mode;    // each hospital floor its own cells
     const cm = cache[ck] || (cache[ck] = { sol: new Map(), face: new Map() });
@@ -261484,6 +261484,15 @@ function roundhouseHeightAt(grid, x, y){
   if(!inRegularPoly(rx, ry, R.rInner, R.sides, R.rot)) return D.wallH;
   if(d < D.drumR) return D.wallH + D.roofH + D.drumH + D.drumRoofH*(1 - d/D.drumR);
   return D.wallH + D.roofH*(D.rWall - d)/(D.rWall - D.drumR);
+}
+/* ...and its walls, for the x-ray's trace (xrayWall: Sir, 2026-12-12, "i dont see the xray of the building on the backside either"): the
+   octagon classifyShore calls "building", grown by r */
+function roundhouseSolid(grid, x, y, r){
+  const sh = grid && grid.shore;
+  if(!sh || !sh.ring) return false;
+  const R = sh.ring, rx = x - R.cx, ry = y - R.cy;
+  if(rx*rx + ry*ry > (R.rInner + r + 20)*(R.rInner + r + 20)) return false;
+  return inRegularPoly(rx, ry, R.rInner + r, R.sides, R.rot);
 }
 function drawRoundhouse(scn, g, W, t, o) {
   const d = Object.assign({}, RH_D, o || {});
