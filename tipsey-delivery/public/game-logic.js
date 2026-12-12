@@ -237340,9 +237340,14 @@ class WorldScene extends Phaser.Scene {
         if(this.blinkT < -3200 + Math.random()*80) this.blinkT = 130;
         const lm = this._landMs || 1e9;                       // (set down by the crew: he comes to with a double blink)
         const open = (this.blinkT > 0 || (lm > 200 && lm < 330) || (lm > 560 && lm < 690)) ? 0.15 : 1;
-        const ec = (Math.abs(this.tilt) > 0.6 || this.stuckAmt > 0.4 || this.slide) ? SKIN.eyeAlert : SKIN.eye;
+        const ec = (Math.abs(this.tilt) > 0.6 || this.stuckAmt > 0.4 || this.slide) ? SKIN.eyeAlert : BODY._helmet ? HJ_HELMET.eye : SKIN.eye;
         const shape = EYE_SHAPES[SKIN.eyeShape];
-        if(!shape){
+        if(BODY._helmet){   /* THE CHIEF'S STERN SQUINT (HJ_HELMET): flat-topped, the top sloping down toward his nose, round below */
+          for(const ey of [-7, 7]){ const o = Math.sign(ey), e = [[o*2.5, 1.5], [-o*2.5, -0.3]];
+            for(let k = 1; k < 10; k++){ const x = -o*2.5 + o*5*k/10; e.push([x, -Math.sqrt(Math.max(0, 1 - (x/2.5)**2))*2.1]); }
+            this.quadOn(g, e.map(([dy, dz]) => F(ey + dy, 45 + dz*open)), ec); }
+        }
+        else if(!shape){
           /* THE POLISHED EYE: the stock dot ON the visor plane, through F, so it foreshortens with his face as he
              turns (it was a screen-space ellipse, full size at every heading: two dots hanging off his side when he
              stood side-on). 1.75 by 2.45 in the face's units is the old 7 px circle square to the garage camera */
@@ -249195,7 +249200,8 @@ const HJ_DARE = {
    with its gold rim and LPFD standing up off the brow. Only the Chief wears it (hjrQueue: drawNpcRobotBody's lidHelmet), for the length of
    his draw, as a build's lid is (drawBotBody); the skin the ten jumps win keeps Tipsey's own lid. */
 const HJ_HELMET = { LID: { hx: 18, hy: 15, z1: 73, ch: 9, bev: 12, bevIn: 9.5, ox: 7 }, brim: { dx: 10, dy: 5.5, ox: -1, h: 1.8, ch: 11 }, comb: { h: 1.4, w: 1.2 },
-  shieldUp: 1.5 };   /* (Sir, 2026-12-12: the hat forward to his front edge -- the brim's nose at his; the shield down on the crown's front; then the
+  shieldUp: 1.5,
+  eye: 0xffb02e };   /* (his eyes, Sir 2026-12-12 "give him the stern eyes back": amber, a stern squint -- flat-topped, sloping down to his nose) */   /* (Sir, 2026-12-12: the hat forward to his front edge -- the brim's nose at his; the shield down on the crown's front; then the
    brim out past his front a little, and no siren and no pole at all: the flag off while he wears it) */
 const HJ_CHIEF = {
   bodyTop:0xe04b32, bodyRight:0xc23d27, bodyLeft:0x9c301e, outline:0x2a1410,
