@@ -4224,7 +4224,7 @@
 "deps": [
 "so-crew2"
 ],
-"status": "pending",
+"status": "built",
 "note": "still to build (the crew's session): Silverline's robots and the share meter; define crewShare()/crewShareOk() and CREW.shareGoal -- Special Delivery's lock asks them"
 },
 {

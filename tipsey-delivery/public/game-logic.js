@@ -62919,7 +62919,7 @@ function nearestOwnedChargeStation(grid, x, y){
      and he cannot drive through one (crewPush). A robot bought now rolls out of the nearest station he
      owns -- off its pad, out of the door (the door opens for it: crewDoorWants), onto the pavement; the
      ones he already had are out on the streets when the game opens.
-   - LEFT FOR LATER (not built here): step 3's Silverline robots and share meter (it reads CREW_LOG).
+   - STEP 3 (so-crew3): Silverline's robots on the same driver, and the share meter -- see SILVERLINE'S ROBOTS AND THE SHARE METER.
 
    STEP 2 (so-crew2; Sir, 2026-12-12: "every robot is the same price, there are no shop assignments, and they
    charge at any station he owns; Tipsey keeps every shop"): FREE COURIERS.
@@ -62978,9 +62978,11 @@ const CREW = {
      it home. dogTip cents (no more than tipMax: the server's crew tip caps it the same) */
   dogAfterMs: 60000, dogR: 1100, dogTipseyR: 800, dogTip: 120, dogGreetMs: 1500, dogGap: 70,
   logMax: 400,
+  shareGoal: 0.5,           // STEP 3: his side's share of the Flats' deliveries that opens Special Delivery (crewShareOk)
   names: ["RUSTY", "COPPER", "PISTON", "SCOUT", "JOHNNY", "PENNY", "CLEO", "WALLY", "OTTO", "ROSIE", "NEWTON", "LUNA"]
 };
 let CREW_BOTS = [];
+const CREW_ALL = [];            // the crew, then Silverline's robots (SVL_BOTS): the one driver runs them all (crewMove)
 let _crewGrid = null, _crewG = null, _crewBoot = -1;
 const CREW_TAKEN = new Map();   // shop name -> scene time the crew took its order (off his board till CREW.restockMs)
 let _crewTakenVer = 0, _crewLeft = null, _crewScanT = 0;
@@ -63091,7 +63093,7 @@ function crewAhead(scene, b){
   const ow = scene.ow;
   if(ow && ow.on && inFront(ow.px, ow.py)) return 1;
   if(b.pass > 0) return 0;
-  for(const o of CREW_BOTS) if(o !== b && inFront(o.ex, o.ey)) return 2;
+  for(const o of CREW_ALL) if(o !== b && inFront(o.ex, o.ey)) return 2;   // (a crew mate, or one of Silverline's)
   return 0;
 }
 /* WHO IS ON THE PAVEMENT (Sir, 2026-12-12: "the Street Crew robots and the people on the pavements should be aware of each
@@ -63188,7 +63190,7 @@ function crewPush(scene){
   if(!ow || !ow.on || (ow.jumpZ || 0) > 30) return;
   const fk = typeof fleetCur === "function" ? fleetCur() : "";
   if(fk && !(FLEET[fk] && FLEET[fk].cls === "walk")) return;
-  for(const b of CREW_BOTS){
+  for(const b of CREW_ALL){
     const dx = ow.px - b.ex, dy = ow.py - b.ey, d = Math.hypot(dx, dy);
     if(d < CREW.R && d > 0.01){ const k = (CREW.R - d)/d; ow.px += dx*k; ow.py += dy*k; scene.botX = ow.px; scene.botY = ow.py; }
   }
@@ -63196,7 +63198,7 @@ function crewPush(scene){
 function crewTick(scene, t, dt){
   const grid = scene.route && scene.route.grid;
   if(!grid || grid !== _oneCityGrid || typeof tpProfile === "undefined" || !tpProfile) return;
-  if(_crewGrid !== grid){ _crewGrid = grid; CREW_BOTS = []; _crewBoot = -1; }
+  if(_crewGrid !== grid){ _crewGrid = grid; CREW_BOTS = []; SVL_BOTS = []; _crewBoot = -1; }
   const want = Math.max(0, Math.min(CREW.max, tpProfile.crew | 0));
   if(_crewBoot < 0) _crewBoot = want;
   if(CREW_BOTS.length > want) CREW_BOTS.length = want;
@@ -63205,10 +63207,20 @@ function crewTick(scene, t, dt){
     if(!b) break;
     CREW_BOTS.push(b);
   }
-  if(!CREW_BOTS.length) return;
+  svlFleet(grid);                                         // (Silverline's robots: the same driver, step 3 -- SVL)
+  if(CREW_ALL.length !== CREW_BOTS.length + SVL_BOTS.length || (CREW_BOTS.length && CREW_ALL[0] !== CREW_BOTS[0]) || (SVL_BOTS.length && CREW_ALL[CREW_BOTS.length] !== SVL_BOTS[0])){
+    CREW_ALL.length = 0; for(const b of CREW_BOTS) CREW_ALL.push(b); for(const b of SVL_BOTS) CREW_ALL.push(b);
+  }
+  if(!CREW_ALL.length) return;
+  shareClock(dt);
   const G = crewGraph(grid);
   crewWorkTick(scene, G, t, dt);
-  for(const b of CREW_BOTS){
+  for(const b of CREW_ALL) crewMove(scene, G, b, t, dt);
+  crewPush(scene);
+}
+/* ONE ROBOT'S STEP (the crew's and Silverline's alike): its waypoints, the lights, who is ahead, the people, its battery */
+function crewMove(scene, G, b, t, dt){
+  {
     let step = 0, turning = false;
     if(b.wait > 0) b.wait -= dt;
     else if(b.chg && b.chg.st === "on"){ /* (on the pad or by the door, charging: crewWorkTick sends it out) */ }
@@ -63282,7 +63294,6 @@ function crewTick(scene, t, dt){
     o.wheelPhase = b.wheel; o.moving = step > 0 || turning || Math.abs(lat) > 0.01;
     const m = b.cm; m.x = b.ex; m.y = b.ey; m.fx = Math.cos(b.th); m.fy = Math.sin(b.th); m.moving = step > 0;
   }
-  crewPush(scene);
 }
 /* the depot's door, for one of the crew rolling out of it: up while it is on the pad or in the doorway */
 function crewDoorWants(d){
@@ -63403,21 +63414,21 @@ function crewDropSpot(G, x, y){
 function crewWorkTick(scene, G, t, dt){
   for(const [shop, at] of CREW_TAKEN) if(t - at > CREW.restockMs || t < at){ CREW_TAKEN.delete(shop); _crewTakenVer++; }
   crewNoteTick(t);
-  for(const b of CREW_BOTS){
+  for(const b of CREW_ALL){
     if(b.rest > 0) b.rest -= dt;
     /* low: off to charge (a parcel aboard is delivered first) */
     if(!b.chg && !b.carry && !(b.job && b.job.st === "dog") && b.bat < CREW.low) crewChargeGo(G, b);
     if(b.chg && b.chg.st === "on"){
       b.bat = Math.min(1, b.bat + CREW.chargeRate*dt);
-      if(b.bat >= 1){ const d = b.chg.d, pad = b.chg.pad; b.chg = null; b.rest = Math.min(b.rest, 15000); crewOutOf(G, b, d, pad); }
+      if(b.bat >= 1){ const d = b.chg.d, pad = b.chg.pad; b.chg = null; b.rest = Math.min(b.rest, 15000); if(d) crewOutOf(G, b, d, pad); else svlOutOfDepot(G, b); }
     }
   }
-  for(const b of CREW_BOTS) if(b.job && b.job.st === "dog") crewDogTick(scene, G, b, t, dt);
+  for(const b of CREW_ALL) if(b.job && b.job.st === "dog") crewDogTick(scene, G, b, t, dt);
   if(t - _crewScanT < 600 && t >= _crewScanT) return;
   _crewScanT = t;
   crewDogScan(scene, G, t);
   let offers = null, held = null;
-  for(const b of CREW_BOTS){
+  for(const b of CREW_ALL){
     if(b.job || b.chg || b.goal || b.out || b.rest > 0 || b.bat < CREW.low + 0.1 || b.u < 0) continue;
     if(!offers){ offers = tpPickupOffers(scene) || []; held = crewTipseyHolds(scene); }
     let pick = null, pd = CREW.jobR;
@@ -63460,8 +63471,8 @@ function crewArrive(scene, G, b, t){
   if(b.job && b.job.st === "drop" && goal.kind === "drop"){
     b.wait = CREW.dropMs; b.carry = false;
     const cents = Math.min(CREW.tipMax, Math.round(CREW.tipBase + CREW.tipBlock*(b.job.blocks || 0)));
-    crewPay(b, b.job.shop, cents);
-    b.job = null; b.rest = CREW.restMs;
+    if(b.sl) svlDelivered(b, b.job.shop); else crewPay(b, b.job.shop, cents);   // (one of Silverline's: their count, no tip of his)
+    b.job = null; b.rest = b.sl ? SVL.restMs : CREW.restMs;
     return;
   }
   if(b.chg && b.chg.st === "go" && goal.kind === "charge"){ b.chg.st = "on"; return; }
@@ -63586,18 +63597,19 @@ function crewDogQueue(scene, t, queuePerson, layerFor){
 function crewChargeGo(G, b){
   let best = null, bd = Infinity;
   for(const s of getChargeStations(G.grid)){
-    if(!chargeStationOwned(s) || hoodCellAt(s.x, s.y).idx !== CREW.hood) continue;
+    if(chargeStationOwned(s) === !!b.sl || hoodCellAt(s.x, s.y).idx !== CREW.hood) continue;   // (Silverline's: a Flats station that is not his)
     const d = Math.hypot(s.x - b.x, s.y - b.y);
     if(d < bd){ bd = d; best = s; }
   }
+  if(b.sl && !best && b.u >= 0){ svlChargeDepot(G, b); return; }   // (he owns every one: their own depot)
   if(!best || b.u < 0) return;
   const d = best.depot, D = crewDepotWays(G, d);
   if(!D.A || !D.walk) return;
   const s = typeof scn === "function" ? scn() : null;
   const tipseyOn = s && Math.hypot(s.botX - D.pad.x, s.botY - D.pad.y) < 3*CREW.R;
-  const pad = !tipseyOn && !CREW_BOTS.some(o => o !== b && o.chg && o.chg.d === d && o.chg.pad);
+  const pad = !b.sl && !tipseyOn && !CREW_BOTS.some(o => o !== b && o.chg && o.chg.d === d && o.chg.pad);   // (Silverline's wait beside the door: never on a pad)
   let slot = 0;
-  if(!pad) for(const o of CREW_BOTS) if(o !== b && o.chg && o.chg.d === d && !o.chg.pad) slot = Math.max(slot, o.chg.slot + 1);
+  if(!pad) for(const o of CREW_ALL) if(o !== b && o.chg && o.chg.d === d && !o.chg.pad) slot = Math.max(slot, o.chg.slot + 1);
   const k = pad ? 0 : ((slot >> 1) + 1)*(slot & 1 ? -1 : 1)*95, tx = -D.uy, ty = D.ux;
   const tail = pad ? [{ x: D.walk.x, y: D.walk.y, hold: CREW.padMs }, { x: D.mat.x, y: D.mat.y, room: true }, { x: D.pad.x, y: D.pad.y, room: true }]
                    : [{ x: D.walk.x + tx*k, y: D.walk.y + ty*k }];
@@ -63617,6 +63629,7 @@ function crewPay(b, shop, cents, dog){
   if(!dog){                                                  // (a dog taken home is a tip, not a delivery: not in the jobs count or step 3's log)
     P.crewJobs = (P.crewJobs | 0) + 1;
     CREW_LOG.push({ at: Date.now(), n: b.n, shop, hood: CREW.hood, cents: paid });
+    shareAdd(1);                                             // (his side of the share meter: step 3)
     if(CREW_LOG.length > CREW.logMax) CREW_LOG.splice(0, CREW_LOG.length - CREW.logMax);
   }
   if(paid > 0){ P.walletCents += paid; crewNote(paid); const wv = document.getElementById("tpWalletVal"); if(wv) wv.textContent = tpMoney(P.walletCents); }
@@ -63630,6 +63643,136 @@ function crewPay(b, shop, cents, dog){
 }
 /* step 3's count: the crew's deliveries in the Flats since a time (Date.now's) */
 function crewDeliveriesSince(ms){ let n = 0; for(const e of CREW_LOG) if(e.at >= ms && e.hood === CREW.hood) n++; return n; }
+
+/* ==================== SILVERLINE'S ROBOTS AND THE SHARE METER (Street Crew step 3: so-crew3; Sir, 2026-12-12) ====================
+   SILVERLINE'S ROBOTS (SVL_BOTS): SVL.bots of Silverline Couriers' robots out on the Flats' pavements, doing what his crew does, by
+   the crew's own driver (crewMove, crewWorkTick, crewArrive: b.sl marks one): they take the orders of the shops they pass (off his
+   board, CREW_TAKEN, as the crew's), carry them to a door and hand them over -- for Silverline, not for him (svlDelivered: their
+   count, no tip). They charge beside the door of a Flats station that is NOT his (crewChargeGo; never on its pad), or, once he owns
+   every one, at their own depot (sdDepot, svlChargeDepot). They see the people and are seen as the crew are (CREW_SEE, the crowd's
+   _crowdMovers: CREW_ALL), and wait behind the crew and the crew behind them (crewAhead). Drawn as the crew (crewQueue), in
+   Silverline's livery (SK_SILVERLINE). Out from the first frame of the city till Special Delivery is done (Silverline pulls out).
+   Simulated on and off screen alike (the crew's driver costs next to nothing where no one is walked), drawn only on screen.
+   THE SHARE METER: the Flats' deliveries over the last SHARE.winMs of PLAY (a clock that runs only while the city does: a night
+   away does not empty it), saved in the profile (tpProfile.flatsShare: { clk, log: [[second, side]] }, side 0 Tipsey, 1 his crew,
+   2 Silverline). HIS SIDE is his own Flats deliveries (an order picked up in the Flats: shareTipsey) and his crew's; Silverline's is
+   their robots'. crewShare() is his side's fraction; crewShareOk() is true once that has reached CREW.shareGoal with at least
+   SHARE.minN deliveries in the window -- and from then on for good (tpProfile.shareMet): Special Delivery's lock asks it.
+   PACE (measured headless, two hours of the driver with no one about): a crew robot about 6.5 Flats deliveries an hour of play;
+   one of Silverline's (its rest SVL.restMs, not CREW.restMs) about 9.5, their five about 47. Tipsey alone does 15-30 an hour
+   (a Flats order's par is 2-6 minutes): under 40%, never half; with four crew (about 26) beside him he passes half. Silverline's count is the game's own simulation, kept on the client on
+   both builds (it is no one's money). Seed: tpProfile.shareMet = true; tpSaveProfile()   (or shareSeed(0.6) for a window at 60%) */
+const SVL = { bots: 5, restMs: 12000, nBase: 100 };
+const SHARE = { winMs: 30*60000, minN: 20, logMax: 600 };
+let SVL_BOTS = [];
+let _shareC = { key: "", mine: 0, crew: 0, them: 0, me: 0 };
+function svlOn(){ return !(typeof sdDone === "function" && sdDone()); }
+/* the fleet: SVL.bots on the street while Silverline is in the Flats, none once Special Delivery is done */
+function svlFleet(grid){
+  const want = svlOn() ? SVL.bots : 0;
+  if(SVL_BOTS.length > want) SVL_BOTS.length = want;
+  while(SVL_BOTS.length < want){
+    const b = crewOnStreet(grid, SVL.nBase + SVL_BOTS.length + 1);
+    if(!b) break;
+    b.sl = true; b.o.loadout = SK_SILVERLINE;
+    SVL_BOTS.push(b);
+  }
+}
+/* he owns every Flats station: to charge by their depot's back door (sdDepot), off the walk beside it */
+function svlChargeDepot(G, b){
+  const D = typeof sdDepot === "function" ? sdDepot() : null;
+  if(!D) return;
+  const A = crewProject(G, D.back.x, D.back.y);
+  if(!A) return;
+  let slot = 0;
+  for(const o of SVL_BOTS) if(o !== b && o.chg && !o.chg.d) slot = Math.max(slot, o.chg.slot + 1);
+  const k = ((slot >> 1) + 1)*(slot & 1 ? -1 : 1)*90;
+  b.chg = { st: "go", d: null, pad: false, slot };
+  b.rest = 0; b.job = null;
+  crewFromHere(G, b, crewGoal(G, A, [{ x: A.x + D.e.dv.x*k, y: A.y + D.e.dv.y*k }], "charge"));
+}
+function svlOutOfDepot(G, b){
+  const A = crewProject(G, b.x, b.y);
+  if(!A) return;
+  b.wp.length = 0; b.path = null; b.tail = null; b.goal = null; b.cross = null;
+  const v = Math.random() < 0.5 ? A.seg.a : A.seg.b;
+  b.wp.push({ x: A.x, y: A.y }, { x: G.W.vx[v], y: G.W.vy[v] });
+  b.u = v; b.p = v === A.seg.a ? A.seg.b : A.seg.a;
+}
+/* ---------- the share: its clock, its log ---------- */
+function shareRec(){
+  const P = tpProfile;
+  if(!P.flatsShare || typeof P.flatsShare !== "object" || !Array.isArray(P.flatsShare.log)) P.flatsShare = { clk: 0, log: [] };
+  return P.flatsShare;
+}
+function shareClock(dt){ if(svlOn() && typeof tpProfile !== "undefined" && tpProfile) shareRec().clk += dt; }
+/* one Flats delivery: side 0 his own, 1 his crew's, 2 Silverline's */
+function shareAdd(side){
+  if(!svlOn() || typeof tpProfile === "undefined" || !tpProfile) return;
+  const R = shareRec(), now = Math.round(R.clk/1000), cut = now - SHARE.winMs/1000;
+  R.log.push([now, side]);
+  let k = 0; while(k < R.log.length && R.log[k][0] < cut) k++;
+  if(k || R.log.length > SHARE.logMax) R.log.splice(0, Math.max(k, R.log.length - SHARE.logMax));
+  crewShareOk();
+  tpSaveProfile();
+}
+/* the window's counts (cached by the log's length and the clock's half-minute) */
+function shareCounts(){
+  const R = shareRec(), now = R.clk/1000, key = R.log.length + "|" + (R.log.length ? R.log[R.log.length - 1][0] : 0) + "|" + Math.floor(now/30);
+  const C = _shareC;
+  if(C.key === key) return C;
+  C.key = key; C.me = 0; C.crew = 0; C.them = 0;
+  const cut = now - SHARE.winMs/1000;
+  for(const e of R.log){ if(e[0] < cut) continue; if(e[1] === 0) C.me++; else if(e[1] === 1) C.crew++; else C.them++; }
+  C.mine = C.me + C.crew;
+  return C;
+}
+/* HIS SIDE'S SHARE of the Flats' deliveries in the window, 0..1 */
+function crewShare(){ const C = shareCounts(), n = C.mine + C.them; return n ? C.mine/n : 0; }
+/* the finale's key: reached once (CREW.shareGoal of at least SHARE.minN), held for good */
+function crewShareOk(){
+  if(typeof tpProfile === "undefined" || !tpProfile) return false;
+  if(tpProfile.shareMet) return true;
+  const C = shareCounts();
+  if(C.mine + C.them < SHARE.minN || crewShare() < CREW.shareGoal) return false;
+  tpProfile.shareMet = true; tpSaveProfile();
+  if(typeof tpToast === "function") tpToast("Your side does " + Math.round(crewShare()*100) + "% of the Flats' deliveries. Silverline is rattled.");
+  return true;
+}
+/* Silverline's robot hands one over: their count (no tip, no CREW_LOG: that is his crew's) */
+function svlDelivered(b, shop){ shareAdd(2); }
+/* his own delivery banked (showWin): his side's, if its order was picked up in the Flats */
+function shareTipsey(route){
+  const p = route && route.pickupSpot;
+  if(p && hoodCellAt(p.x, p.y).idx === CREW.hood) shareAdd(0);
+}
+/* (a console seed: a full window at about frac his side's) */
+function shareSeed(frac){
+  const R = shareRec(), now = Math.round(R.clk/1000), n = 40, m = Math.round(n*frac);
+  R.log = [];
+  for(let i = 0; i < n; i++) R.log.push([now - (n - i)*30, i < m ? (i & 1) : 2]);
+  R.log.sort((a, b) => a[0] - b[0]);
+  _shareC.key = ""; tpSaveProfile();
+  return crewShare();
+}
+/* THE METER, in the Store's Street Crew section: his side against Silverline's, the goal marked */
+function shareMeterEl(){
+  const C = shareCounts(), n = C.mine + C.them, f = n ? C.mine/n : 0, goal = CREW.shareGoal, el = document.createElement("div");
+  el.id = "tpShareMeter";
+  el.style.cssText = "grid-column:1/-1;background:#fff;border:2px solid #ddd6c4;border-radius:14px;padding:10px 12px;margin:0 0 2px;font-size:12px;font-weight:600;color:#3d3a33";
+  const done = !svlOn(), met = !!tpProfile.shareMet, pc = Math.round(f*100);
+  const line = done ? "Silverline has left the Flats."
+    : n ? `<b style="color:#c8382d">Your side ${pc}%</b> <span style="color:#8f8571">(you ${C.me}, crew ${C.crew})</span> \u00b7 <b style="color:#5f656e">Silverline ${100 - pc}%</b> <span style="color:#8f8571">(${C.them})</span>`
+    : "No deliveries in the Flats yet.";
+  const foot = done ? "" : met ? "Special Delivery is open (at night, after Night Watch)."
+    : `Special Delivery opens at ${Math.round(goal*100)}%` + (n < SHARE.minN ? ` (from ${SHARE.minN} deliveries)` : "") + ".";
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-weight:800">The Flats' deliveries</span><span style="color:#8f8571">last ${Math.round(SHARE.winMs/60000)} min of play</span></div>`
+    + `<div style="position:relative;height:12px;border-radius:6px;overflow:hidden;background:${n ? "#b9bec6" : "#ece6d8"}">`
+    + `<div style="position:absolute;left:0;top:0;bottom:0;width:${done ? 100 : pc}%;background:#d9473a"></div>`
+    + `<div style="position:absolute;left:calc(${Math.round(goal*100)}% - 1px);top:0;bottom:0;width:2px;background:#3d3a33"></div></div>`
+    + `<div style="margin-top:6px">${line}</div>` + (foot ? `<div style="color:#8f8571;margin-top:2px;font-weight:500">${foot}</div>` : "");
+  return el;
+}
 /* THE NOTE: "+$0.85 crew" in a small pill under the corner buttons, tips close together summed into one */
 let _crewNote = null;
 function crewNote(cents){
@@ -63662,8 +63805,8 @@ function crewStatus(n){
 }
 /* each on screen, at its own depth, live; none while he is in a room (W33: no one from outside over it) */
 function crewQueue(scene, vq){
-  if(!CREW_BOTS.length || scene._inside || !scene.route || scene.route.grid !== _crewGrid) return;
-  for(const b of CREW_BOTS){
+  if(!CREW_ALL.length || scene._inside || !scene.route || scene.route.grid !== _crewGrid) return;
+  for(const b of CREW_ALL){   // (Silverline's too: b.o.loadout SK_SILVERLINE)
     if(!scene.visProp("robot", b.ex, b.ey)) continue;
     vq.push({ depth: b.ex + b.ey, fn: (g, t) => scene.drawNpcRobotBody(g, t, b.o) });
   }
@@ -63673,6 +63816,7 @@ function crewSwatch(size){ const sk = typeof tpSkinById === "function" ? tpSkinB
 function crewStoreCards(grid){
   const n = Math.min(CREW.max, tpProfile.crew | 0), full = n >= CREW.max;
   grid.appendChild(tpStoreHeading("Street Crew"));
+  grid.appendChild(shareMeterEl());   // (step 3: his side against Silverline's)
   const card = document.createElement("div");
   card.id = "tpCrewBuild";
   card.className = "tpSkinCard";
@@ -249901,7 +250045,7 @@ class WorldScene extends Phaser.Scene {
       /* and his Street Crew (CREW_BOTS, Sir 2026-12-12: "the people on the pavements should be aware of" them): each one
          near him, where it is drawn, in their way as he is when he creeps -- seen as soon, stepped round as wide, waited
          for (crew: its own reused mover, b.cm, nothing new a frame) */
-      if(CREW_BOTS.length && grid === _crewGrid) for(const b of CREW_BOTS) if(near(b.ex, b.ey)) this._crowdMovers.push(b.cm);
+      if(CREW_ALL.length && grid === _crewGrid) for(const b of CREW_ALL) if(near(b.ex, b.ey)) this._crowdMovers.push(b.cm);   // (and Silverline's robots: SVL)
     } finally { CROWD_RAW = false; }
     /* each looks ahead and finds the least way round */
     const k = Math.min(1, (dt || 16)/C.tauMs), buf = [];
@@ -250018,7 +250162,7 @@ class WorldScene extends Phaser.Scene {
     }
     /* WHAT HIS STREET CREW SEES (CREW_SEE, crewPeople): everyone walked here, where they are now with their step aside;
        the dogs and roving robots; the still furniture -- laid in its grid once a frame, only while he has a crew out */
-    if(CREW_BOTS.length && grid === _crewGrid){
+    if(CREW_ALL.length && grid === _crewGrid){
       crewSeeReset(t, bx, by);
       for(const w of ws) crewSeeAdd(w.x + w.ox, w.y + w.oy, w.dx/80, w.dy/80, C.bodyR, 1);
       for(const m of this._crowdMovers) if(!m.bot && !m.crew) crewSeeAdd(m.x, m.y, 0, 0, m.r, 2);
@@ -272611,6 +272755,9 @@ function tpLoadProfile(){
     crewTips: (raw && Array.isArray(raw.crewTips)) ? raw.crewTips.slice(0, CREW.max).map(v => Math.max(0, v | 0)) : [],
     crewJobs: Math.max(0, (raw && raw.crewJobs) | 0),
     crewHour: (raw && raw.crewHour && typeof raw.crewHour.h === "string" && raw.crewHour.c && typeof raw.crewHour.c === "object") ? raw.crewHour : null,
+    /* (step 3: the share meter's window -- its play clock and its log -- and whether his side has reached the goal, for good) */
+    flatsShare: (raw && raw.flatsShare && Array.isArray(raw.flatsShare.log)) ? { clk: Math.max(0, +raw.flatsShare.clk || 0), log: raw.flatsShare.log.filter(e => Array.isArray(e) && e.length === 2).slice(-SHARE.logMax) } : { clk: 0, log: [] },
+    shareMet: !!(raw && raw.shareMet),
     stationsOwned: new Set([...CHARGE_OWNED_START, ...((raw && Array.isArray(raw.stationsOwned)) ? raw.stationsOwned.filter(n => typeof n === "string") : [])]),
     tow: (raw && raw.tow && typeof raw.tow === "object") ? raw.tow : {},   // HARBOUR TOWING (TOW): fares not yet banked, the day's paid
   };
@@ -272689,6 +272836,7 @@ function tpSaveProfile(){
       lost: tpProfile.lost,
       crew: tpProfile.crew | 0,                         // the Street Crew (CREW)
       crewTips: tpProfile.crewTips || [], crewJobs: tpProfile.crewJobs | 0, crewHour: tpProfile.crewHour || null,   // its tips by robot, its deliveries, this hour's (crewPay)
+      flatsShare: tpProfile.flatsShare || null, shareMet: !!tpProfile.shareMet,   // the share meter (SHARE, crewShareOk)
       stationsOwned: [...(tpProfile.stationsOwned || [])],   // the charging stations he owns (CHARGE_OWNED_START)
       tow: tpProfile.tow || {},   // harbour towing (TOW)
     }));
@@ -273961,6 +274109,7 @@ function showWin(s, opts){
          banner, exactly the narrow job the old comment here warned it
          was the only correct use for. */
       tpBankDayTip(payout);
+      if(typeof shareTipsey === "function") shareTipsey(s.route);   // (his Flats delivery: his side of the share meter, so-crew3)
       if(!(s.route && s.route.pickupHouse)) shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName), { late: latePen >= 1, dmg: s.damage >= 20 });   // (a house's pickup: its family's history, HOME_HIST, not a shop's standing)   // (that shop's standing: SHOP GOODWILL; how it went, for its worker's next word: PICKUP_SAY)
       if(s.route && s.route.addressTower && s.route.addressTower.shopDrop) shopGwDelivered(s.route.addressTower.shopName);   // (and the shop it went to: A DELIVERY TO A SHOP)
       const dayTotal = tpProfile.dayTipCents / 100;
