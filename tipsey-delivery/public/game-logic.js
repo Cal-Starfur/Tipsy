@@ -608,7 +608,8 @@ function hoodLockAllows(x, y){
   if(x > CPL_ANNEX.x0 && x < CPL_ANNEX.x1 && y < CPL_ANNEX.y1) return true;
   if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
   if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;   // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
-  if(typeof ftSeaOpen === "function" && ftSeaOpen(x, y)) return true;   // FEEDING TIME's run down the coast to Sunset Pier, while it is under way (ftSeaOpen)
+  if(typeof ftSeaOpen === "function" && ftSeaOpen(x, y)) return true;
+  if(typeof brSeaWet === "function" && brSeaWet(x, y)) return true;   // THE BOAT RACE's sea round Lighthouse Key, while the race is up   // FEEDING TIME's run down the coast to Sunset Pier, while it is under way (ftSeaOpen)
   if(x < CPL_ANNEX.run && typeof CPL !== "undefined" && CPL.stage !== 'idle' && FLEET_LOAN === 'dronelift') return true;   // (LETTERS ON THE HILL's flight up from the hangar)
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
   const pk = typeof pocketAt === "function" ? pocketAt(x, y) : null;
@@ -5196,7 +5197,7 @@ const BOAT_DYN = {
    slipway), and clear of the harbor's solids and the people who are solid. null: clear; else the block */
 function sailBlockedAt(scene, ow, x, y, R){
   const wf = owWaterFn(scene, ow), ds = scene.route && scene.route.dateStr;
-  for(const [a, c] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]){ const px = x + a*R*1.2, py = y + c*R*1.2; if(!(fleetBoatWetAt(px, py) || wf(px, py, ds))) return OW_CURB_BLOCK; }
+  for(const [a, c] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]){ const px = x + a*R*1.2, py = y + c*R*1.2; if(!(fleetBoatWetAt(px, py) || wf(px, py, ds) || brSeaWet(px, py))) return OW_CURB_BLOCK; }   // (brSeaWet: THE BOAT RACE's sea round Lighthouse Key)
   return ow.world.solidAt(x, y, R) || CITY_PEOPLE.blockAt('world', x, y, R, false) || null;
 }
 const FLEET_CTRL = {
@@ -5383,7 +5384,7 @@ const FLEET_CTRL = {
       if(!B) return false;
       const bs = ow.sail || (ow.sail = { vx: 0, vy: 0, r: 0, thr: 0, heel: 0, trim: 0, bob: 0, t: 0 });
       /* (found on dry land, any way it came: back on the water) */
-      if(!scene._garage && !(fleetBoatWetAt(ow.px, ow.py) || owWaterFn(scene, ow)(ow.px, ow.py, scene.route && scene.route.dateStr))){
+      if(!scene._garage && !(fleetBoatWetAt(ow.px, ow.py) || owWaterFn(scene, ow)(ow.px, ow.py, scene.route && scene.route.dateStr) || brSeaWet(ow.px, ow.py))){
         const Lw = fleetBoatLaunchAt(scene, k);
         if(Lw){ const items = scene.items; owStandUpAt(scene, Lw.x, Lw.y, Lw.a); scene.items = items || []; bs.vx = bs.vy = bs.r = 0; return true; }
       }
@@ -187623,7 +187624,7 @@ MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aqu
    BR_RIVAL.skin, swapped in for his draw as drawNpcRobotBody does) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
    to the quay where the player comes along (RK2), the racing beacon over him. Stop on the quay's bay beside him (the survey boat lent for
    the race), or come alongside him in your own survey boat: his challenge is a short card, and accepting puts view 3 on (RK3) and both
-   boats on the line across the fairway, two lanes (RK4). Down the fairway, round the turn buoy in the basin's south bay, and home up the
+   boats on the line across the fairway, two lanes (RK4). Down the fairway, out of the mouth, round Lighthouse Key by its nine buoys (BR_PLAN.marks), and home up the
    fairway over the line. The boats bump (brBump: both pushed out, both knocked by their closing speed, spray and a thump: RK6). Riptide
    sails by the survey boat's own helm (BOAT_DYN, its top speed x his pace: RK12), breathing, easing in the turn, pushing when behind
    (RK5), tuned so a clean run only just beats him (RK13). The finish: he comes alongside for one line, then the result card -- no Race
@@ -187636,16 +187637,34 @@ const BR_PLAN = {
   host: { x: -4760, y: -10175, a: 0 },                    // Riptide off the east quay, bow to it (the channel across the basin's top)
   bay: hospBay(-4064, -10175),                            // the quay's bay beside him
   grid: { t: { x: -6820, y: -9800, a: Math.PI/2 }, r: { x: -6450, y: -9800, a: Math.PI/2 } },   // the line across the fairway, both bows down it (its clear water x -7100..-6300 where the moorings narrow it)
-  lineY: -9800,                                           // the start and finish line (finish: back over it northbound)
-  buoy: { x: -5520, y: -3330 },                           // the turn buoy, in the south bay: round it (its far side, ck, then home)
-  ck: { x: -5020, y: -3330, r: 420 },                     // past its far side
-  /* Riptide's line (his lane down, the loop round the buoy, the west lane home) */
-  path: [[-6450, -9400], [-6450, -4600], [-6100, -3800], [-5300, -3560], [-4960, -3330], [-5250, -3080], [-5900, -3000], [-6500, -3300], [-6800, -4200], [-6800, -9800], [-6800, -10150]],
-  par: 70, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
+  lineY: -9800,                                           // the start and finish line (finish: back over it northbound, every mark passed)
+  /* THE COURSE (Sir, 2026-12-12: "i want it to go out and around the light house island and there will need to be markers in the water"):
+     down the fairway, out of the harbour's mouth under the arm's tip (the south lane out), west to Lighthouse Key and right round it
+     (south, west, north, east: clockwise on the map), back in through the mouth's north lane and up the fairway's west lane home. Nine
+     marks, an orange racing buoy each, passed in order (within markR); the next one carries the racing beacon and a ring on the water */
+  marks: [{ x: -6450, y: -6600 }, { x: -7000, y: -3900 }, { x: -10500, y: -3400 }, { x: -13700, y: -3300 }, { x: -17400, y: -7000 },
+          { x: -13700, y: -10700 }, { x: -9300, y: -7300 }, { x: -8200, y: -4750 }, { x: -6800, y: -6600 }],
+  markR: 650,
+  key: { x: -13701, y: -6993, r: 2502 },                  // Lighthouse Key (ncIsles), for the open water round it (brSeaWet)
+  /* Riptide's line (his lane down, out the south lane, round the key 3,300 off its middle, in the north lane, the west lane home) */
+  path: [[-6450, -9400], [-6450, -6600], [-6700, -4600], [-7200, -3900], [-10500, -3400], [-13701, -3293], [-16317, -4377], [-17401, -6993],
+         [-16317, -9609], [-13701, -10693], [-11000, -10000], [-9500, -8400], [-9300, -7000], [-9100, -5400], [-8200, -4750], [-7000, -4900], [-6800, -5800], [-6800, -9800], [-6800, -10150]],
+  par: 150, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
 };
 const BR_RIVAL = { name: 'Riptide',
   skin: { bodyTop: 0x26323f, bodyRight: 0x1c2631, bodyLeft: 0x141c25, outline: 0x0d1117, stripe: 0x1fc2b0, stripeDk: 0x138a7d, eye: 0xffc13d, visor: 0x101418, flag: 0x1fc2b0 } };
 function brShown(){ return BR.stage !== 'idle'; }
+/* THE SEA ROUND LIGHTHOUSE KEY, OPEN WHILE THE RACE IS UP (sailBlockedAt, the sail controller and hoodLockAllows ask): west of the arm,
+   north of the south mole, short of the headland -- not on the arm and its tip's stones, nor on the key and its shore's stones */
+function brSeaWet(x, y){
+  try {
+    if(BR.stage === 'idle') return false;
+    const g = harborGeo(), K = BR_PLAN.key;
+    if(x >= g.arm.x1 || x < -19500 || y < -11700 || y > g.mole.y0 - 140) return false;
+    if(x > g.arm.x0 - 260 && y < g.arm.y1 + 320) return false;
+    return Math.hypot(x - K.x, y - K.y) > K.r + 300;
+  } catch(e){ return false; }
+}
 function brOpen(scene){
   return !!scene && scene.mode === "freeroam" && scene.state === "play" && seasonSideOpen('boat-race') && !storiesHidden()
     && !(typeof csShown === "function" && csShown()) && !(typeof bdShown === "function" && bdShown()) && !(typeof fsShown === "function" && fsShown());
@@ -187661,7 +187680,7 @@ function brHostTick(scene, ow){
   if(BR.snooze){ if(!owMatContains(scene, B.mat) && !(mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 900)) BR.snooze = false; return; }
   if(!brOpen(scene) || !(onBay || along)) return;
   BR.talk = true; ow.vel = 0;
-  const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Down, round the buoy, home." : "Race you? Down the fairway, round the buoy, home first.";
+  const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Round the Key and home." : "Race you? Out round Lighthouse Key and home. Follow the buoys.";
   hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: "You're on!", say, at: () => ({ x: H.x, y: H.y, z: -60 }),
     ok: () => { hospSayCard(null); BR.talk = false; zoomDepth = 3; zoomApply(); brStart(scn(), !mine); },   // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); BR.talk = false; BR.snooze = true; } } });
@@ -187674,8 +187693,8 @@ function brStart(scene, lend){
   if(lend && !BR.loan){ BR.park = boatLoanStart(scene, 'boat:drone', G.t); BR.loan = true; }
   else { const items = scene.items; viewCrossfade(scene); owStandUpAt(scene, G.t.x, G.t.y, G.t.a); scene.items = items || []; ow.sail = null; }
   const rr = Math.random;
-  BR.rival = { x: G.r.x, y: G.r.y, yaw: G.r.a, vf: 0, r: 0, i: 0, done: false, t: 0, heel: 0, ph: [rr()*6.3, rr()*6.3], ck: false };
-  BR.el = 0; BR.ck = false; BR.total = 0; BR.fail = ''; BR.finTalk = false; BR.finT = 0; BR.splash = []; BR.raced = true; BR.goT = 0;
+  BR.rival = { x: G.r.x, y: G.r.y, yaw: G.r.a, vf: 0, r: 0, i: 0, done: false, t: 0, heel: 0, ph: [rr()*6.3, rr()*6.3], ck: 0 };
+  BR.el = 0; BR.ck = 0; BR.total = 0; BR.fail = ''; BR.finTalk = false; BR.finT = 0; BR.splash = []; BR.raced = true; BR.goT = 0;
   BR.stage = 'count'; BR.countT0 = scene.time.now; BR.lastN = 0;
   hjChrome(true);
 }
@@ -187683,13 +187702,13 @@ function brTimerTick(){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
   if(BR.stage === 'live'){ const R0 = BR.rival, left = Math.max(0, BR_PLAN.par - BR.el);
-    const lead = R0 ? (R0.done ? "  ·  " + BR_RIVAL.name + " finished" : (BR.ck && !R0.ck) || (BR.ck === R0.ck && brProg(scn().ow.px, scn().ow.py, BR.ck) > brProg(R0.x, R0.y, R0.ck)) ? "  ·  1st" : "  ·  2nd") : "";
-    const txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + Math.ceil(left) + "s left";
+    const lead = R0 ? (R0.done ? "  ·  " + BR_RIVAL.name + " finished" : brProg(scn().ow.px, scn().ow.py, BR.ck) > brProg(R0.x, R0.y, R0.ck) ? "  ·  1st" : "  ·  2nd") : "";
+    const N = BR_PLAN.marks.length, txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + (BR.ck < N ? "buoy " + (BR.ck + 1) + "/" + N : "home") + "  ·  " + Math.ceil(left) + "s left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._br = true; }
   else if(tm && tm._br){ tm._br = false; tm.style.color = ""; tm.classList.add("hidden"); }
 }
-/* how far round the course (for the lead): down the fairway, then the loop, then back up */
-function brProg(x, y, ck){ return ck ? 10000 + (-3300 - y) : (y + 9800); }
+/* how far round the course (for the lead): the marks passed, less the way to the next (to the line, after the last) */
+function brProg(x, y, ck){ const M = BR_PLAN.marks, T = ck < M.length ? M[ck] : { x: -6650, y: BR_PLAN.lineY }; return ck*100000 - Math.hypot(T.x - x, T.y - y); }
 /* RIPTIDE'S HELM (RK5, RK12): the survey boat's own -- the rudder toward a point ahead on his line, its authority from the water past it,
    the throttle by how nearly he points there; his pace breathes, eases into the loop, pushes when behind */
 function brRivalTick(scene, ow, dt){
@@ -187697,7 +187716,7 @@ function brRivalTick(scene, ow, dt){
   if(!R || R.done) return;
   let T = P[Math.min(R.i, P.length - 1)];
   if(Math.hypot(T[0] - R.x, T[1] - R.y) < 300 && R.i < P.length - 1){ R.i++; T = P[R.i]; }
-  if(Math.hypot(R.x - BR_PLAN.ck.x, R.y - BR_PLAN.ck.y) < BR_PLAN.ck.r) R.ck = true;
+  { const M = BR_PLAN.marks[R.ck]; if(M && Math.hypot(R.x - M.x, R.y - M.y) < BR_PLAN.markR) R.ck++; }
   const err = owWrapAngle(Math.atan2(T[1] - R.y, T[0] - R.x) - R.yaw), ae = Math.abs(err);
   const flow = Math.min(1, Math.abs(R.vf)/(D.vMax*B.vRud)), auth = B.rud0 + (1 - B.rud0)*flow;
   R.r += (Math.max(-1, Math.min(1, err/0.9))*B.turn*auth - R.r)*Math.min(1, dt/B.rTau);
@@ -187710,7 +187729,7 @@ function brRivalTick(scene, ow, dt){
   if(!sailBlockedAt(scene, ow, nx, ny, BR_PLAN.R)){ R.x = nx; R.y = ny; } else { R.vf *= 0.5; R.yaw = owWrapAngle(R.yaw + Math.sign(err || 1)*0.002*dt); }
   R.heel = Math.max(-0.14, Math.min(0.14, -R.r*R.vf*B.heel*900));
   R.trim = B.trim*Math.min(1, R.vf/D.vMax);
-  if(R.ck && R.y < BR_PLAN.lineY && R.yaw < 0){ R.done = true; R.t = BR.el; }
+  if(R.ck >= BR_PLAN.marks.length && R.y < BR_PLAN.lineY && R.yaw < 0){ R.done = true; R.t = BR.el; }
 }
 /* RACERS ARE HULLS (RK6): overlapping, each pushed out by its share (his only where the water lets him); a hit knocks both by their
    closing speed -- spray at the contact and a thump */
@@ -187736,7 +187755,7 @@ function brTick(scene, ow){
   if(!ow || !ow.on) return;
   if(!brShown()){ if(BR.loan && BR.stage === 'idle') brLoanBack(scene); brHostTick(scene, ow); return; }
   const now = scene.time.now, dt = Math.min(scene._frameDt || 16, 40);
-  brTimerTick();
+  brTimerTick(); brArrowTick(scene);
   if(BR.stage === 'count'){
     const G = BR_PLAN.grid.t; ow.px = G.x; ow.py = G.y; ow.yaw = G.a; scene.botX = G.x; scene.botY = G.y; if(ow.sail){ ow.sail.vx = ow.sail.vy = ow.sail.r = 0; }
     const el = csCountEl(true), left = BR_PLAN.countMs - (now - BR.countT0);
@@ -187752,10 +187771,11 @@ function brTick(scene, ow){
   BR.el += dt/1000;
   brRivalTick(scene, ow, dt);
   brBump(scene, ow);
-  if(Math.hypot(ow.px - BR_PLAN.ck.x, ow.py - BR_PLAN.ck.y) < BR_PLAN.ck.r && !BR.ck){ BR.ck = true; if(typeof sfxThump === "function") sfxThump(0.2); csSay("Round the buoy: home!"); }
+  { const M = BR_PLAN.marks, Mk = M[BR.ck];
+    if(Mk && Math.hypot(ow.px - Mk.x, ow.py - Mk.y) < BR_PLAN.markR){ BR.ck++; if(typeof sfxThump === "function") sfxThump(0.2);
+      csSay(BR.ck === M.length ? "Last buoy: home!" : BR.ck === 3 ? "Round the Key!" : "Buoy " + BR.ck + " of " + M.length); } }
   if(BR.el > BR_PLAN.par){ brEnd(scene, 'ran out of time'); return; }
-  if(ow.py < -10900 || ow.py > -2300){ brEnd(scene, 'left the course'); return; }
-  if(BR.ck && ow.py < BR_PLAN.lineY) brFinishBegin(scene, now);
+  if(BR.ck >= BR_PLAN.marks.length && ow.py < BR_PLAN.lineY && ow.px > -7300 && ow.px < -6000) brFinishBegin(scene, now);
 }
 function brFinishBegin(scene, now){
   BR.total = BR.el; BR.stage = 'finish'; BR.finT = now; BR.finTalk = false; brTimerTick();
@@ -187811,7 +187831,7 @@ function brCard(scene){
   let msg, sub;
   if(won){ msg = first ? "\u{1F3C6} WAKE RIDER" : "You beat " + BR_RIVAL.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + ": his tips for the week are yours."; }
   else if(BR.fail === 'beaten'){ msg = BR_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
-  else if(BR.fail === 'left the course'){ msg = "Off the course."; sub = "Down the fairway, round the buoy, home."; }
+  else if(BR.fail === 'left the course'){ msg = "Off the course."; sub = "Follow the buoys round the Key."; }
   else if(BR.fail === 'left the boat'){ msg = "Out of the boat."; sub = "The race is on the water."; }
   else { msg = "Out of time."; sub = "Par is " + BR_PLAN.par + "s."; }
   const col = won ? '#7fe08a' : '#ff6b6b';
@@ -187837,7 +187857,7 @@ function brCard(scene){
   else document.getElementById('brAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); BR.stage = 'idle'; brStart(sc, false); };
 }
 function brQuit(scene){
-  BR.stage = 'idle'; BR.rival = null; BR.splash = []; BR.goT = 0; BR.finSpot = null;
+  BR.stage = 'idle'; { const a = document.getElementById('brArrow'); if(a) a.style.display = 'none'; } BR.rival = null; BR.splash = []; BR.goT = 0; BR.finSpot = null;
   csCountEl(false); brTimerTick(); hjChrome(false);
   document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
   if(scene) brLoanBack(scene);
@@ -187850,18 +187870,59 @@ function brLoanBack(scene){
   BR.park = null;
 }
 /* the turn buoy: a red can buoy with a white band and a light on its top (still: cached at its place), rocking only in the cache's eye */
-function brDrawBuoy(scene, g, x, y){
+function brDrawBuoy(scene, g, x, y, col){
   const K = scene.K, base = scene.W(x, y, 0), top = scene.W(x, y, 120), r = 34*K;
   g.fillStyle(0x000000, 0.16); g.fillEllipse(base.x + 6*K, base.y + 4*K, r*2.6, r*1.1);
-  g.fillStyle(0xb32a22, 1); g.fillRect(base.x - r, top.y, r*2, base.y - top.y);
-  g.fillStyle(0x8e1f19, 1); g.fillRect(base.x, top.y, r, base.y - top.y);                     // (its shaded half: the camera's right)
+  const C = col || 0xb32a22;                                                                  // (col: a course mark's orange; the line's red)
+  g.fillStyle(C, 1); g.fillRect(base.x - r, top.y, r*2, base.y - top.y);
+  g.fillStyle(_pdk(C, 0.8), 1); g.fillRect(base.x, top.y, r, base.y - top.y);                     // (its shaded half: the camera's right)
   const b0 = scene.W(x, y, 70), b1 = scene.W(x, y, 88);
   g.fillStyle(0xf2f2ee, 1); g.fillRect(base.x - r, b1.y, r*2, b0.y - b1.y);
   g.fillStyle(0xd6d6d0, 1); g.fillRect(base.x, b1.y, r, b0.y - b1.y);
-  g.fillStyle(0xc23129, 1); g.fillEllipse(top.x, top.y, r*2, r*0.9);
+  g.fillStyle(_pdk(C, 1.08), 1); g.fillEllipse(top.x, top.y, r*2, r*0.9);
   g.fillStyle(0xd7d9dc, 1); g.fillRect(top.x - 3*K, top.y - 26*K, 6*K, 26*K);
   g.fillStyle(0xffd23f, 1); g.fillCircle(top.x, top.y - 30*K, 7*K);
   g.fillStyle(0x0b1e2c, 0.45); g.fillEllipse(base.x, base.y, r*2, r*0.9);                       // (its waterline)
+}
+/* THE LANE BUOYS: small yellow ones along the outside of the course out at sea (every 1,100 of Riptide's line from the mouth round the
+   Key and back to it, 520 off it to the left of the way round -- the Key kept on the right), so the way is laid out on the water; never
+   in the way of a mark. Built once */
+function brLaneBuoys(){
+  if(brLaneBuoys.c) return brLaneBuoys.c;
+  const P = BR_PLAN.path, out = [], step = 1100, off = 520;
+  let carry = step*0.5;
+  for(let i = 3; i < 14; i++){
+    const [ax, ay] = P[i], [bx, by] = P[i + 1], L = Math.hypot(bx - ax, by - ay), hx = (bx - ax)/L, hy = (by - ay)/L;
+    for(let d = carry; d < L; d += step){ const x = ax + hx*d + hy*off, y = ay + hy*d - hx*off;
+      if(BR_PLAN.marks.every(M => Math.hypot(M.x - x, M.y - y) > 700)) out.push({ x: Math.round(x), y: Math.round(y) }); carry = d + step - L; }
+    if(carry < 0) carry = 0;
+  }
+  return (brLaneBuoys.c = out);
+}
+function brDrawLaneBuoy(scene, g, x, y){
+  const K = scene.K, base = scene.W(x, y, 0), mid = scene.W(x, y, 22), r = 16*K;
+  g.fillStyle(0x000000, 0.14); g.fillEllipse(base.x + 4*K, base.y + 3*K, r*2.4, r*0.9);
+  g.fillStyle(0xe2b21c, 1); g.fillCircle(mid.x, mid.y, r);
+  g.fillStyle(0xc4950f, 1); g.beginPath(); g.slice(mid.x, mid.y, r, -Math.PI/2, Math.PI/2, false); g.fillPath();   // (its shaded half: the camera's right)
+  g.fillStyle(0xfff2b0, 0.8); g.fillCircle(mid.x - r*0.35, mid.y - r*0.35, r*0.28);
+  g.fillStyle(0x0b1e2c, 0.4); g.fillEllipse(base.x, base.y, r*1.9, r*0.7);                        // (its waterline)
+}
+/* THE WAY TO THE NEXT BUOY, OFF SCREEN: an orange arrow at the screen's edge pointing at it (a DOM pill, live while the race runs) */
+function brArrowTick(scene){
+  let el = document.getElementById('brArrow');
+  const M = BR.stage === 'live' ? (BR.ck < BR_PLAN.marks.length ? BR_PLAN.marks[BR.ck] : { x: -6650, y: BR_PLAN.lineY }) : null;
+  if(!M){ if(el) el.style.display = 'none'; return; }
+  const vw = scene.vpW ? scene.vpW() : innerWidth, vh = scene.vpH ? scene.vpH() : innerHeight, w = scene.W(M.x, M.y, 60), sx = innerWidth/vw, sy = innerHeight/vh;
+  const on = w.x > 30 && w.x < vw - 30 && w.y > 80 && w.y < vh - 60;
+  if(!el){ el = document.createElement('div'); el.id = 'brArrow';
+    el.style.cssText = 'position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:58;pointer-events:none;border-radius:50%;background:#ff7a1a;box-shadow:0 2px 8px rgba(0,0,0,.35);display:none';
+    el.innerHTML = '<svg viewBox="0 0 44 44" width="44" height="44"><path d="M14 12 L32 22 L14 32 L19 22 Z" fill="#fff"/></svg>';
+    document.body.appendChild(el); }
+  if(on){ el.style.display = 'none'; return; }
+  const cx = vw/2, cy = vh/2, dx = w.x - cx, dy = w.y - cy, a = Math.atan2(dy, dx);
+  const k = Math.min((dx > 0 ? vw - 40 - cx : cx - 40)/Math.max(1e-6, Math.abs(dx)), (dy > 0 ? vh - 90 - cy : cy - 110)/Math.max(1e-6, Math.abs(dy)));   // (clear of the race clock above, the minimap's row below)
+  el.style.display = 'block';
+  el.style.transform = `translate(${((cx + dx*k)*sx).toFixed(1)}px, ${((cy + dy*k)*sy).toFixed(1)}px) rotate(${a.toFixed(3)}rad)`;
 }
 function brQueue(scene, vq){
   const ow = scene.ow;
@@ -187880,11 +187941,17 @@ function brQueue(scene, vq){
   }
   boatParkQueue(scene, vq, 'br', BR.park);
   /* the buoy, the start/finish's two marker buoys, and the rival */
-  const U = BR_PLAN.buoy;
-  if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|buoy|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y)) });
+  for(const U of brLaneBuoys()) if(scene.visWorldPt(U.x, U.y, 60, 80)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|lane|" + U.x + "," + U.y, U.x, U.y, gg => brDrawLaneBuoy(scene, gg, U.x, U.y)) });
+  BR_PLAN.marks.forEach((U, i) => {
+    if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|mark|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y, 0xff7a1a)) });
+    if(BR.stage === 'live' && i === BR.ck && scene.visWorldPt(U.x, U.y, 400, 300)){   // (the next one: a ring on the water round it, the racing beacon over it)
+      vq.push({ depth: U.x + U.y - 1, fn: (g, t) => boatRing(scene, g, U.x, U.y, BR_PLAN.markR*0.55, 0xff7a1a, 0.85, t, 6) });
+      vq.push({ depth: U.x + U.y + 1, fn: (g, t) => scene.drawBeacon(g, U.x, U.y, 'racing', t) }); }
+  });
   for(const x of [-7180, -6120]){ const y = BR_PLAN.lineY;
     if(scene.visWorldPt(x, y, 120, 200)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "br|line|" + x + "," + y, x, y, gg => brDrawBuoy(scene, gg, x, y)) }); }
-  if(BR.stage === 'live' && !BR.ck){ const C = BR_PLAN.ck; if(scene.visWorldPt(C.x, C.y, 300, 60)) vq.push({ depth: C.x + C.y + 1, fn: (g, t) => scene.drawBeacon(g, C.x, C.y, 'racing', t) }); }
+  if(BR.stage === 'live' && BR.ck >= BR_PLAN.marks.length){ const L = { x: -6650, y: BR_PLAN.lineY };   // (all passed: the line's middle carries the beacon)
+    if(scene.visWorldPt(L.x, L.y, 300, 60)) vq.push({ depth: L.x + L.y + 1, fn: (g, t) => scene.drawBeacon(g, L.x, L.y, 'racing', t) }); }
   const RV = BR.rival;
   if(RV && scene.visWorldPt(RV.x, RV.y, 320, 160)){
     const b = { x: RV.x, y: RV.y, yaw: RV.yaw, speed: RV.vf, heel: RV.heel || 0, trim: RV.trim || 0 };
@@ -196085,6 +196152,7 @@ function rlStickerMigrate(){
 function rlTimerTick(scene, now){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
+  if(typeof brShown === "function" && brShown()){ tm._rl = false; return; }   // (THE BOAT RACE's clock has the pill: the call-in waits)
   if(rlClockOn() || RLC.live){ const s = Math.ceil((rlClockOn() ? rlLeft(now) : RLC.ms - (now - RLC.t0))/1000), txt = (rlClockOn() ? "Maya's song: " : "KTDE call-in: ") + Math.floor(s/60) + ":" + String(Math.max(0, s) % 60).padStart(2, "0") + " left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm._rl = true; }
   else if(tm._rl){ tm._rl = false; tm.classList.add("hidden"); }
@@ -264039,7 +264107,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("harbour-survey")) ? 1 : 0, target:1}) },
   { id:"feeding-time", name:"Feeding Time", desc:"Run the seals' fish down the coast to Sunset Pier in the water taxi for Theo at the aquarium.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("feeding-time")) ? 1 : 0, target:1}) },
-  { id:"wake-rider", name:"Wake Rider", desc:"Beat Riptide round the buoy and home in Pelican Harbor's Boat Race.", tier:"silver", reward:null,
+  { id:"wake-rider", name:"Wake Rider", desc:"Beat Riptide round Lighthouse Key and home in Pelican Harbor's Boat Race.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("boat-race")) ? 1 : 0, target:1}) },
   /* SEASON ONE: A TROPHY FOR EVERY STORY (Sir, 2026-12-11). The stories that gave none get one each, on the server-kept completion */
   ...[["good-sport", "Good Sport", "Give your First Delivery trophy to number 4, who came fourth.", "fourth-place"],
@@ -264103,8 +264171,8 @@ const TP_SIDE_MISSIONS = [
     pin: () => ({ x: BLP_PLAN.rug.x, y: BLP_PLAN.rug.y }) },
   /* SEASON ONE: THE BOAT RACE (opens with Harbour Survey) */
   { id:"boat-race", name:"Boat Race",
-    desc:"Race Riptide, the harbour's other survey boat, down Pelican Harbor's fairway, round the turn buoy and home over the line.",
-    card:"down the fairway, round the buoy, home", par:"Beat Riptide home for Wake Rider",
+    desc:"Race Riptide, the harbour's other survey boat, out of Pelican Harbor, round Lighthouse Key by the buoys and home over the line.",
+    card:"out of the harbour, round Lighthouse Key, home", par:"Beat Riptide home for Wake Rider",
     status:"playable", trophyId:"wake-rider", icon:"boat", place:"Pelican Harbor, The Flats",
     note:"Riptide waits off the east quay at the top of Pelican Harbor: stop on the quay's bay beside him, or come alongside in your own survey boat.",
     pin(){ return { x: BR_PLAN.host.x, y: BR_PLAN.host.y }; } },
