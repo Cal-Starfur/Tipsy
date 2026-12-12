@@ -238181,10 +238181,7 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i < prof.length - 1; i++){ const [xa, za] = prof[i], [xb, zb] = prof[i + 1]; this.quadOn(this.g, [H(xa, -w, za + h), H(xb, -w, zb + h), H(xb, w, zb + h), H(xa, w, za + h)], i === 1 ? BP.top : _pmix(BP.top, BP.dk, 0.35)); }
       for(const e of [0, prof.length - 1]){ const [x, z] = prof[e]; if(seen(e ? 1 : -1, 0, 0)) this.quadOn(this.g, [H(x, -w, z), H(x, w, z), H(x, w, z + h), H(x, -w, z + h)], BP.dk); }
       sideF(near*w);
-      if(seen(1, 0, 0)) this.helmetShield(hx, z0 + HM.brim.h + HM.shieldUp, H, true);
-      /* the siren, mounted straight on the crown's top behind the shield (no pole: drawFlag stands down, BODY._noFlag) -- the skin's own topper */
-      const top = SKIN.topper && SKIN.topper !== 'pennant' ? SKIN.topper : SKIN.skinTop;
-      if(top){ const sp = H(fl*HM.siren.x, 0, z1 + h - 0.3); this.drawTopper(top, sp, 0, -1, this.kScale()); } }
+      if(seen(1, 0, 0)) this.helmetShield(hx, z0 + HM.brim.h + HM.shieldUp, H, true); }
     /* the Moon Rover's lid is its solar panel, all of it (Sir, 2026-11-16: "fit it exactly to his lid ... all of its geometry"): the whole
        prism in the panel's blues, a silver grid of cells over its top to its very edges and down its sides, through the hinge */
     if(BODY._lidCol && !BODY._solarLid){ const n = HN(0, 0, 1); if(n.x + n.y + n.z > 0){   /* a glass lid's glint: a pale streak across its top */
@@ -246244,9 +246241,9 @@ const HJ_DARE = {
    brim round its foot running out longer behind (the helmet's tail), a low comb over the crown front to back, and the black leather shield
    with its gold rim and LPFD standing up off the brow. Only the Chief wears it (hjrQueue: drawNpcRobotBody's lidHelmet), for the length of
    his draw, as a build's lid is (drawBotBody); the skin the ten jumps win keeps Tipsey's own lid. */
-const HJ_HELMET = { LID: { hx: 18, hy: 15, z1: 73, ch: 9, bev: 12, bevIn: 9.5, ox: 7 }, brim: { dx: 7, dy: 5.5, ox: -5, h: 1.8, ch: 11 }, comb: { h: 1.4, w: 1.2 },
-  shieldUp: 1.5, siren: { x: -0.45 } };   /* (Sir, 2026-12-12: the hat forward to his front edge -- the brim's nose at his; the shield down on the crown's front; the
-   siren on the crown's top behind, no pole: the flag off while he wears it, drawLid) */
+const HJ_HELMET = { LID: { hx: 18, hy: 15, z1: 73, ch: 9, bev: 12, bevIn: 9.5, ox: 7 }, brim: { dx: 12, dy: 5.5, ox: 7, h: 2.4, ch: 12 }, comb: { h: 1.4, w: 1.2 },
+  shieldUp: 1.5 };   /* (Sir, 2026-12-12: the hat forward to his front edge -- the brim's nose at his; the shield down on the crown's front; then the
+   brim out past his front a little, and no siren and no pole at all: the flag off while he wears it) */
 const HJ_CHIEF = {
   bodyTop:0xe04b32, bodyRight:0xc23d27, bodyLeft:0x9c301e, outline:0x2a1410,
   stripe:0xf2c14e, stripeDk:0xc79a2f,
