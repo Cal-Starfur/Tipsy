@@ -263941,6 +263941,8 @@ function _bootLoaderDismiss(){
      a run on screen. Otherwise the map screen steps aside and the player
      lands in Costa Palma driving; the map is one tap away behind the
      magnifying glass, which is where Today's Delivery already lives. */
+  /* (the delivery map starts hidden now: with the open world off, ?ow=0, it is still the start screen, so it is shown here) */
+  if(s0 && !OW_ARMED && !ATTRACT_BARE && s0.state !== "play") show("titleOverlay");
   if(s0 && OW_ARMED && !ATTRACT_BARE && s0.state !== "play"){
     s0.mode = "freeroam";
     hide("titleOverlay");

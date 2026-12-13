@@ -125,7 +125,7 @@
   addEventListener("error", function(e){ keep((e.message || "error") + (e.filename ? " @" + String(e.filename).split("/").pop() + ":" + e.lineno + ":" + e.colno : "") + (e.target && e.target.src ? " load " + e.target.src : "")); }, true);
   addEventListener("unhandledrejection", function(e){ keep("promise: " + (e.reason && (e.reason.stack || e.reason.message) || e.reason)); });
   var iv = setInterval(function(){
-    var g = window.game, s = null;
+    var g = typeof game !== "undefined" ? game : null, s = null;   // (game is the script's own global binding, not a window property)
     try { s = g && g.scene && g.scene.getScene && g.scene.getScene("world"); } catch(e){}
     if(s && s.state === "play" && s.ow && s.ow.on){ if(d) d.remove(); clearInterval(iv); return; }
     if(Date.now() - t0 < 40000) return;   // (only a boot that is truly stuck: a slow one is the loader's)
@@ -1590,7 +1590,7 @@
   </div>
 </div>
 
-<div id="titleOverlay" class="overlay">
+<div id="titleOverlay" class="overlay hidden"><!-- (hidden at startup: the delivery map shows only when something opens it -- Sir, 2026-12-13: "yes hide it at startup") -->
   <div id="screenWrap">
     <div id="mapCard">
       <canvas id="routeMap" width="280" height="476"></canvas>
@@ -265700,6 +265700,8 @@ function _bootLoaderDismiss(){
      a run on screen. Otherwise the map screen steps aside and the player
      lands in Costa Palma driving; the map is one tap away behind the
      magnifying glass, which is where Today's Delivery already lives. */
+  /* (the delivery map starts hidden now: with the open world off, ?ow=0, it is still the start screen, so it is shown here) */
+  if(s0 && !OW_ARMED && !ATTRACT_BARE && s0.state !== "play") show("titleOverlay");
   if(s0 && OW_ARMED && !ATTRACT_BARE && s0.state !== "play"){
     s0.mode = "freeroam";
     hide("titleOverlay");
