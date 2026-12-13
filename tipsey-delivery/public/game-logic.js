@@ -202536,7 +202536,7 @@ function svlHuntOk(scene){
     && !fleetCur() && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && svlOn() && svlStage() >= 1);
 }
 /* after him, or about to be (the defence bar's "chased": defChased) */
-function svlHunted(){ const b = SVLH.hunter, h = b && b.hunt; return !!(h && (h.st === "chase" || h.st === "rev" || h.st === "ram")); }
+function svlHunted(){ const b = SVLH.hunter, h = b && b.hunt; return !!(h && !b.svk && (h.st === "chase" || h.st === "rev" || h.st === "ram")); }
 /* the robot where it is, as the driver leaves it (its draw, its body for the people and his push) */
 function svlHuntSync(b, moving, dt){
   b.sx = 0; b.sy = 0; b.ex = b.x; b.ey = b.y;
@@ -202586,9 +202586,12 @@ function svlHuntTick(scene, G, t, dt, free){
   let b = SVLH.hunter;
   if(b && SVL_BOTS.indexOf(b) < 0){ SVLH.hunter = null; b = null; }
   const ok = svlHuntOk(scene);
-  if(b) svlHuntRun(scene, b, t, dt, ok);
+  /* one held for the one it knocked down, or booted over by them (svlKickBack) */
+  for(const q of SVL_BOTS) if(q.svk) svlKickedRun(scene, q, t, dt);
+  b = SVLH.hunter;                                                            // (one just up from a boot is off the hunt: svlHuntOff)
+  if(b && b.hunt && !b.svk) svlHuntRun(scene, b, t, dt, ok);
   /* the crew rams (and the one ramming), on his screen */
-  for(const q of SVL_BOTS) if(q.hunt && q.hunt.crew) svlCrewRamRun(scene, q, t, dt);
+  for(const q of SVL_BOTS) if(q.hunt && q.hunt.crew && !q.svk) svlCrewRamRun(scene, q, t, dt);
   if(!ok || !free) return;
   if(!SVLH.hunter && t - SVLH.lastT > SVL_HUNT.gapMs){
     const ow = scene.ow; let best = null, bd = SVL_HUNT.see;
@@ -202695,7 +202698,7 @@ function svlHuntKnock(scene, b, t){
   for(const p of CITY_PEOPLE.near(scene, t, b.x, b.y, SVL_KNOCK.r*2)){
     const ref = p.ref; if(!ref || ref.knock || p.hidden || p.solid || p.z) continue;
     if(Math.hypot(p.x - b.x, p.y - b.y) > SVL_KNOCK.r) continue;
-    const base = { ref, x: p.x, y: p.y, thW: p.th - Math.PI/2, from: { x: b.x, y: b.y }, noConf: true, noBump: true, sayDown: SVL_KNOCK_SAY, hold: p.hold };
+    const base = { ref, x: p.x, y: p.y, thW: p.th - Math.PI/2, from: { x: b.x, y: b.y }, noConf: true, noBump: true, sayDown: SVL_KNOCK_SAY, hold: p.hold, svlBy: b };
     let o = null;
     if(ref.type === "people") o = Object.assign(base, { kind: "hazard", look: ref._look || [PEOPLE_BUILD[0], PEOPLE_SKIN[0], PEOPLE_SHIRT[0], PEOPLE_PANTS[0], PEOPLE_HAIR[0], PEOPLE_SHOE[0]],
                                                      uni: ref._uni || null, dress: ref._dress || null, scoot: !!ref.ride, brand: ref._brand });
@@ -202703,8 +202706,63 @@ function svlHuntKnock(scene, b, t){
       if(!ko || ko.test || (ko.when && !ko.when(scene)) || (ko.make && ko.make.length > 1)) continue;
       const ex = ko.make ? ko.make(p) : {}; if(!ex) continue;
       o = Object.assign(base, { kind: ko.kind }, ex); }
-    if(scene.knockDown(o)){ if(typeof sfxThump === "function") sfxThump(0.3); }
+    const K = scene.knockDown(o);
+    if(K){ if(typeof sfxThump === "function") sfxThump(0.3);
+      /* (some get up and give it a boot: the robot stops to gloat over them -- svlKickBack) */
+      if(!b.svk && !K.scoot && !K.chair && !K.z && !K.pk && Math.random() < SVL_KICK.p){ b.svk = { st: "wait", t0: t, K }; K.svlKick = true; svlHuntSay(scene, b, SVL_KICK.gloat, 1600); } }
   }
+}
+/* THEY KICK IT BACK (Sir, 2026-12-13: "do they ever kick the silver line over?" "yes please do that"): one it knocked down, once up,
+   walks over to it (held where it stopped to gloat over them) and gives it the boot (PED_KICK, as at him) -- over on its side, up
+   again, and off with its rounds, the hunt dropped */
+const SVL_KICK = { p: 0.5, gap: 44, waitMs: 9000, kickMs: 7000,
+  gloat: ["Ha! Watch where YOU'RE going!", "Silverline coming through!", "Out of the way, slowpoke!"],
+  say: ["Take THAT, tin can!", "Manners, robot!", "Say sorry!", "Who's down now?!"],
+  ouch: ["Hey! I'm a Silverline unit!", "Ow! My chrome!", "Not the paint job!", "This will be in my report!"] };
+function svlKickedRun(scene, b, t, dt){
+  const k = b.svk, el = t - k.t0;
+  b.wait = 1e9; b.rest = 1e9;
+  if(k.st === "down"){ svlHuntSync(b, 0, dt); if(svlHuntFallPose(b.o, el, k.side)){ b.svk = null; svlHuntOff(scene, b, t); } return; }
+  const K = k.K;
+  if(K.ref.knock !== K || el > (k.walkT ? k.walkT - k.t0 + SVL_KICK.kickMs : SVL_KICK.waitMs)){ b.svk = null; return; }   // (they went on their way: back after him)
+  svlHuntSync(b, 0, dt);
+  const w = K.conf && K.conf.svl === b ? hospWalkAt(K.conf.M, t) : null;
+  svlHuntFace(b, w ? w.x : K.x, w ? w.y : K.y, dt);
+}
+/* up, and it still standing there gloating: over to it (from updateKnocks, where they would have words with him) */
+function svlKickBack(scene, K, t){
+  const b = K.svlBy, k = b && b.svk;
+  if(!k || k.K !== K || k.st !== "wait" || SVL_BOTS.indexOf(b) < 0) return false;
+  const st = scene.knockStand(K), dx = st.x - b.x, dy = st.y - b.y, L = Math.hypot(dx, dy) || 1;
+  if(L > 420) return false;
+  const to = { x: b.x + dx/L*SVL_KICK.gap, y: b.y + dy/L*SVL_KICK.gap };
+  K.conf = { svl: b, kick: true, M: { from: { x: st.x, y: st.y }, to, t0: t, walkMs: meetWalkMs(Math.hypot(to.x - st.x, to.y - st.y)), leave: null,
+                                     faceTh: Math.atan2(b.y - to.y, b.x - to.x) } };
+  k.walkT = t;
+  return true;
+}
+/* every frame they are at it: there, a word, the boot, back to where they stood -- true once they are back */
+function svlKickTick(scene, K, t){
+  const C = K.conf, M = C.M, b = C.svl, arr = M.t0 + M.walkMs;
+  const at = () => { const p = hospWalkAt(M, scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 165 } : null; };
+  const mine = b.svk && b.svk.K === K;
+  if(M.leave == null && !mine && !C.kickDone){ M.leave = t; return false; }   // (it was gone before they got there)
+  if(t >= arr && C.kickT === undefined && M.leave == null){ C.kickT = t + 300; scene.npcSay(K, at, svlPick(SVL_KICK.say), 1800, "mad"); }
+  if(C.kickT !== undefined && t >= C.kickT){
+    const ke = t - C.kickT;
+    if(!C.kickDone && ke >= PED_KICK.windup + PED_KICK.swing*0.5){
+      C.kickDone = true;
+      if(mine){
+        const fx = Math.cos(M.faceTh), fy = Math.sin(M.faceTh), hx = Math.cos(b.th), hy = Math.sin(b.th);
+        b.svk = { st: "down", t0: t, side: (hx*fy - hy*fx) > 0 ? 1 : -1 };          // (over, away from the boot)
+        b.o.pitch = 0; b.o.roll = 0;
+        if(typeof sfxThump === "function") sfxThump(0.5);
+        svlHuntSay(scene, b, SVL_KICK.ouch, 1800);
+      }
+    }
+    if(M.leave == null && ke > PED_KICK.windup + PED_KICK.swing + PED_KICK.hold) M.leave = t;
+  }
+  return M.leave != null && !hospWalkAt(M, t);
 }
 /* HIS DEFENCES ON IT (defFire's smoke; defTick's marbles) */
 function svlHuntDef(scene, kind){
@@ -251081,15 +251139,16 @@ class WorldScene extends Phaser.Scene {
       if(K.wait && this.state !== "play" && el < dn + 20000) continue;                // (he is over too: words once the crew have him up)
       if(!K.confDone){
         K.confDone = true;
-        if(K.noConf){ this.knockEnd(K, t); list.splice(i, 1); continue; }           // (no words: up, and on with what they were doing)
+        if(K.svlKick) svlKickBack(this, K, t);                                       // (knocked by one of Silverline's: a boot for it -- svlKickBack)
+        if(K.noConf && !K.conf){ this.knockEnd(K, t); list.splice(i, 1); continue; }   // (no words: up, and on with what they were doing)
         const st = this.knockStand(K);
-        if(ow && ow.on && this.state === "play" && !ow.lift && !ow.deck && !this._riderMeet && !this._knockMeet && !(this._willMeet && this._willMeet.kst === "talk") && Math.hypot(this.botX - st.x, this.botY - st.y) < SR.confR){
+        if(!K.conf && ow && ow.on && this.state === "play" && !ow.lift && !ow.deck && !this._riderMeet && !this._knockMeet && !(this._willMeet && this._willMeet.kst === "talk") && Math.hypot(this.botX - st.x, this.botY - st.y) < SR.confR){
           K.conf = { M: meetWalk(ow, { x: st.x, y: st.y }, t, 0, this), kick: K.mood === 'polite' || K.chair ? false : Math.random() < (K.mood === 'young' ? 0.7 : SR.kickP) };   // (a wedding guest has words, never a kick)
           this.confChase(K.conf, t);
           this._knockMeet = K;
         }
       }
-      if(K.conf && !this.knockConfTick(K, t)) continue;
+      if(K.conf && !(K.conf.svl ? svlKickTick(this, K, t) : this.knockConfTick(K, t))) continue;
       if(K.scoot){ if(K.liftT === undefined) K.liftT = t; if(t - K.liftT < SR.upMs) continue; }
       this.knockEnd(K, t); list.splice(i, 1);
     }
