@@ -195471,11 +195471,11 @@ function boatBayQueue(scene, vq, B, icon){
 }
 /* a fleet boat that is not his (left at its mooring, motoring off, a rival): the boat's own drawer at its heading, in his paint or
    another's (skin: a SKIN swapped in for the draw, as drawNpcRobotBody does) */
-function boatDrawAt(scene, g, kind, b, t, skin, who){
+function boatDrawAt(scene, g, kind, b, t, skin, who, rider){
   const S0 = skin ? Object.assign({}, SKIN) : null;
   if(skin) Object.assign(SKIN, skin);
-  try { scene.drawProp(g, kind, b.x, b.y, t, b.yaw/(Math.PI/2), 0, 0, 7, { paint: true, speed: b.speed || 0, heel: b.heel || 0, trim: b.trim || 0, roll: 0, pitch: 0, pitchSg: 0, who: who || (skin ? 'rival' : 'other') }); }   // (who: its wake's own trail)
-  finally { if(S0) Object.assign(SKIN, S0); }
+  try { scene.drawProp(g, kind, b.x, b.y, t, b.yaw/(Math.PI/2), 0, 0, 7, { paint: true, speed: b.speed || 0, heel: b.heel || 0, trim: b.trim || 0, roll: 0, pitch: 0, pitchSg: 0, who: who || (skin ? 'rival' : 'other'), rider: rider || null }); }   // (who: its wake's own trail)
+  finally { if(S0){ for(const k of Object.keys(SKIN)) if(!(k in S0)) delete SKIN[k]; Object.assign(SKIN, S0); } }   // (a key the skin brought that SKIN had not -- SK_SILVERLINE's eyeShape, mouth, print -- taken off again, not left on him)
 }
 /* the lent boat handed over: he is in it where it lies, the camera crossfading to him; and handed back: Tipsey where he parked */
 function boatLoanStart(scene, kind, at){
@@ -195573,7 +195573,7 @@ function hsTick(scene, ow){
         if(R.stage === 'ask') hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "On it!", ok: hsLoan, no: { btn: "Not now", ok: hsDecline },
           say: "Tipsey! The basin's silting up. Take the survey boat and sound four marks for me?" });
         else hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "Thanks!", ok: hsFinish,
-          say: "Four clean soundings. Keep the boat, she's yours." });
+          say: "Four clean soundings. Keep the boat, she's yours. Silverline's Riptide has the towing now. Beat him and that's yours too." });
       }
       return;
     }
@@ -195925,9 +195925,11 @@ MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aqu
   start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ---- (Feeding Time ends) ---- */
 /* ==================== THE BOAT RACE (side mission 'boat-race'; opens with Harbour Survey: SEASON_ONE.sideAfter) ====================
-   Riptide, the harbour's tow boat (Sir, 2026-12-12: "he is a survey boat but he does towing for stranded sailers or moving boats in and out
-   of the harbor once we beat him we unlock the ability to take that over for the tipsy fleet") -- the same Tipsey-model hull in his own livery (a dark hull, a teal stripe, amber eyes:
-   BR_RIVAL.skin, swapped in for his draw as drawNpcRobotBody does) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
+   Riptide, Silverline's harbour boat (Sir, 2026-12-12: "he is a survey boat but he does towing for stranded sailers or moving boats in and out
+   of the harbor once we beat him we unlock the ability to take that over for the tipsy fleet"; 2026-12-13: Silverline holds the harbour's towing
+   contract, and beating Riptide takes it off them for the Tipsy fleet) -- the same Tipsey-model hull in Silverline's livery (SK_SILVERLINE's chrome
+   over silver, black stripe and pennant, the visor's red eyes: BR_RIVAL.skin, swapped in for his draw as drawNpcRobotBody does), and Riptide
+   himself a Silverline street robot stood on its lid (BR_RIVAL.rider: drawAutoBoat's data.rider) -- waits off the east quay at the top of Pelican Harbor's basin, his bow
    to the quay where the player comes along (RK2), the racing beacon over him. Stop on the quay's bay beside him (the survey boat lent for
    the race), or come alongside him in your own survey boat: his challenge is a short card, and accepting puts view 3 on (RK3) and both
    boats on the line across the fairway, two lanes (RK4). Down the fairway, out of the mouth, round Lighthouse Key by its nine buoys (BR_PLAN.marks), and home up the
@@ -195957,8 +195959,9 @@ const BR_PLAN = {
          [-16317, -9609], [-13701, -10693], [-11000, -10000], [-9500, -8400], [-9300, -7000], [-9100, -5400], [-8200, -4750], [-7000, -4900], [-6800, -5800], [-6800, -9800], [-6800, -10150]],
   par: 150, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
 };
-const BR_RIVAL = { name: 'Riptide',
-  skin: { bodyTop: 0x26323f, bodyRight: 0x1c2631, bodyLeft: 0x141c25, outline: 0x0d1117, stripe: 0x1fc2b0, stripeDk: 0x138a7d, eye: 0xffc13d, visor: 0x101418, flag: 0x1fc2b0 } };
+const BR_RIVAL = { name: 'Riptide', who: "Riptide · Silverline harbour boat",
+  get skin(){ return SK_SILVERLINE; },
+  get rider(){ return this._rider || (this._rider = { loadout: SK_SILVERLINE }); } };   // (Riptide himself: a Silverline street robot stood on his boat's lid -- drawAutoBoat's data.rider)   // (Silverline's own paint, the street robots' -- Sir, 2026-12-13; a getter: SK_SILVERLINE is declared further on)
 function brShown(){ return BR.stage !== 'idle'; }
 /* THE SEA ROUND LIGHTHOUSE KEY, OPEN WHILE THE RACE IS UP (sailBlockedAt, the sail controller and hoodLockAllows ask): west of the arm,
    north of the south mole, short of the headland -- not on the arm and its tip's stones, nor on the key and its shore's stones */
@@ -195986,8 +195989,8 @@ function brHostTick(scene, ow){
   if(BR.snooze){ if(!owMatContains(scene, B.mat) && !(mine && Math.hypot(ow.px - H.x, ow.py - H.y) < 900)) BR.snooze = false; return; }
   if(!brOpen(scene) || !(onBay || along)) return;
   BR.talk = true; ow.vel = 0;
-  const say = BR.lastWon ? "Rematch? I trimmed my props." : BR.raced ? "Again? Round the Key and home." : towOpen() ? "Race you? Round the Key and home, for fun." : "Race you round Lighthouse Key? Win, and my towing jobs are yours.";
-  hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: "You're on!", say, at: () => ({ x: H.x, y: H.y, z: -60 }),
+  const say = BR.lastWon ? "Rematch? Silverline wants its towing back." : BR.raced ? "Again? Round the Key and home." : towOpen() ? "Race you? Round the Key. For pride." : "Silverline holds the harbour towing. Beat me round Lighthouse Key and it's yours.";
+  hospSayCard({ who: BR_RIVAL.who, btn: "You're on!", say, at: () => ({ x: H.x, y: H.y, z: -60 }),
     ok: () => { hospSayCard(null); BR.talk = false; zoomDepth = 3; zoomApply(); brStart(scn(), !mine); },   // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); BR.talk = false; BR.snooze = true; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
@@ -196108,8 +196111,8 @@ function brFinishTick(scene, ow, now, dt){
   BR.finTalk = true;
   const beaten = !!(RV.done && RV.t < BR.total), over = BR.total > BR_PLAN.par, gap = Math.abs(BR.total - RV.t);
   const by = gap < 1 ? "a whisker" : Math.round(gap) === 1 ? "a second" : Math.round(gap) + " seconds";
-  const say = beaten ? "Harbour's mine. By " + by + "." : over ? "You beat me, but not the clock." : towOpen() ? "By " + by + ". Fair and square." : "By " + by + "! The towing's yours. Fair and square.";
-  hospSayCard({ who: BR_RIVAL.name + " · harbour robot", btn: beaten ? "Next time!" : "Good race!", say, at: () => ({ x: RV.x, y: RV.y, z: -60 }),
+  const say = beaten ? "Silverline keeps the harbour. By " + by + "." : over ? "You beat me, but not the clock." : towOpen() ? "By " + by + ". Don't get used to it." : "By " + by + ". The towing's yours. Head office won't like this.";
+  hospSayCard({ who: BR_RIVAL.who, btn: beaten ? "Next time!" : "Good race!", say, at: () => ({ x: RV.x, y: RV.y, z: -60 }),
     ok: () => { hospSayCard(null); BR.stage = 'done'; brCard(scn()); } });
 }
 function brEnd(scene, fail){ BR.fail = fail; BR.total = BR.el; BR.stage = 'done'; BR.lastWon = false; csCountEl(false); brTimerTick(); brCard(scene); }
@@ -196123,10 +196126,10 @@ function brCard(scene){
   if(won){ try {
     first = !tpProfile.missionsCompleted.has('boat-race');
     isBest = !tpProfile.brBestMs || total*1000 < tpProfile.brBestMs; tpProfile.brBestMs = Math.min(tpProfile.brBestMs || 1e12, Math.round(total*1000)); tpSaveProfile();
-    tpCompleteMission('boat-race', 1);   // (the first win: HARBOUR TOWING is the fleet's -- towOpen -- no tips on the line: Riptide is no courier)
+    tpCompleteMission('boat-race', 1);   // (the first win: HARBOUR TOWING is the fleet's, off Silverline -- towOpen -- no tips on the line: Riptide is no courier)
   } catch(_){} }
   let msg, sub;
-  if(won){ msg = first ? "\u{1F3C6} WAKE RIDER" : "You beat " + BR_RIVAL.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + (first ? ". Harbour towing is your fleet's now: tows pay while you play." : "."); }
+  if(won){ msg = first ? "\u{1F3C6} WAKE RIDER" : "You beat " + BR_RIVAL.name + "."; sub = (RV && RV.done ? "By " + (RV.t - total).toFixed(1) + "s" : "Home well ahead") + (first ? ". The harbour towing is your fleet's now, not Silverline's: tows pay while you play." : "."); }
   else if(BR.fail === 'beaten'){ msg = BR_RIVAL.name + " wins."; sub = "By " + (total - RV.t).toFixed(1) + "s. Again?"; }
   else if(BR.fail === 'left the course'){ msg = "Off the course."; sub = "Follow the buoys round the Key."; }
   else if(BR.fail === 'left the boat'){ msg = "Out of the boat."; sub = "The race is on the water."; }
@@ -196230,7 +196233,7 @@ function brQueue(scene, vq){
     const H = BR_PLAN.host, B = BR_PLAN.bay;
     if(scene.visWorldPt(H.x, H.y, 320, 160)){
       const b = { x: H.x, y: H.y, yaw: H.a, speed: 0, heel: 0.02*Math.sin(now/1300), trim: 0 };
-      vq.push({ depth: H.x + H.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+      vq.push({ depth: H.x + H.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin, null, BR_RIVAL.rider) });
       if(!BR.talk) vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'racing', t) });
     }
     if(!fleetCur()) boatBayQueue(scene, vq, B, null);
@@ -196252,7 +196255,7 @@ function brQueue(scene, vq){
   const RV = BR.rival;
   if(RV && scene.visWorldPt(RV.x, RV.y, 320, 160)){
     const b = { x: RV.x, y: RV.y, yaw: RV.yaw, speed: RV.vf, heel: RV.heel || 0, trim: RV.trim || 0 };
-    vq.push({ depth: RV.x + RV.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin) });
+    vq.push({ depth: RV.x + RV.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin, null, BR_RIVAL.rider) });
   }
   /* spray where they met: a white burst on the water, spreading and fading */
   BR.splash = BR.splash.filter(s => now - s.t0 < 900);
@@ -235834,16 +235837,26 @@ class WorldScene extends Phaser.Scene {
       for(let a = a0 + 24; a < a1 - 8; a += 24) line([a, -b, zp + 0.2], [a, b, zp + 0.2], 0x5d7a99, 1);
       line([a0 + 4, 0, zp + 0.2], [a1 - 4, 0, zp + 0.2], 0x5d7a99, 1);
     } });
+    /* A RIDER ON THE LID (data.rider: { loadout }, Sir, 2026-12-13: Riptide is a Silverline robot riding Silverline's boat): the street
+       robots' own body (drawNpcRobotBody, his loadout) stood on the lid aft of the middle, bow-facing, riding the boat's heel, trim and bob;
+       the mast and the aerial are not fitted then (they would stand through him), so he is the last thing painted on the boat */
+    const RID = data && data.rider && !tipping ? data.rider : null;
+    if(RID) parts.push({ h: 130, draw: () => {
+      const th = fdir*(Math.PI/2), c = Math.cos(th), s = Math.sin(th), RA = -40, q = xf ? xf(RA, 0, ZL) : [RA, 0, ZL];
+      const fwd = { x: c, y: s };
+      this.drawNpcRobotBody(g, t, { loadout: RID.loadout, x: x + q[0]*c - q[1]*s, y: y + q[0]*s + q[1]*c, z: z + q[2], fwd, side: { x: -fwd.y, y: fwd.x },
+        ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false, roll: heel*(RID.rollSg || 1), pitch: -trimA });
+    } });
     /* the lidar mast, forward on the lid: a pole, the line's puck with its cyan ring (his eye colour worn), a cap */
     const MA = 70;
-    parts.push({ h: 140, draw: () => {
+    if(!RID) parts.push({ h: 140, draw: () => {
       this.avLathe(V, MA, 0, [[ZL, 3.4], [ZL + 62, 3]], DARK, null, 10);
       this.avLathe(V, MA, 0, [[ZL + 62, 8], [ZL + 70, 8]], 0x23272d, null, 12);
       this.avLathe(V, MA, 0, [[ZL + 70, 8.4], [ZL + 73, 8.4]], CYAN, () => CYAN, 12);
       this.avLathe(V, MA, 0, [[ZL + 73, 8], [ZL + 80, 6.4]], 0x2d3238, null, 12);
     } });
     /* the whip aerial aft, with its red light */
-    parts.push({ h: 141, draw: () => {
+    if(!RID) parts.push({ h: 141, draw: () => {
       line([-150, -HB*0.5, ZL], [-150, -HB*0.5, ZL + 74], DARK, 1.4);
       const tp = P(-150, -HB*0.5, ZL + 75); g.fillStyle(0xe8453c, 1); g.fillCircle(tp.x, tp.y, 2.4*this.K*0.5);
     } });
@@ -273454,7 +273467,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("harbour-survey")) ? 1 : 0, target:1}) },
   { id:"feeding-time", name:"Feeding Time", desc:"Run the seals' fish down the coast to Sunset Pier in the water taxi for Theo at the aquarium.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("feeding-time")) ? 1 : 0, target:1}) },
-  { id:"wake-rider", name:"Wake Rider", desc:"Beat Riptide round Lighthouse Key and home in Pelican Harbor's Boat Race.", tier:"silver", reward:null,
+  { id:"wake-rider", name:"Wake Rider", desc:"Beat Silverline's Riptide round Lighthouse Key and take the harbour towing off them.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("boat-race")) ? 1 : 0, target:1}) },
   /* THE SEASON'S LAST (Special Delivery): the town's own, engraved by Gerald at Seabreeze Trophies */
   { id: "flats-own", name: "The Flats' Own", desc: "Take Silverline down with the whole town behind you. Season One.", tier: "gold", reward: null,
@@ -273506,7 +273519,7 @@ const TP_SIDE_MISSIONS = [
     pin: () => ({ x: BLP_PLAN.rug.x, y: BLP_PLAN.rug.y }) },
   /* SEASON ONE: THE BOAT RACE (opens with Harbour Survey) */
   { id:"boat-race", name:"Boat Race",
-    desc:"Race Riptide, the harbour's other survey boat, out of Pelican Harbor, round Lighthouse Key by the buoys and home over the line.",
+    desc:"Race Riptide, Silverline's harbour boat, out of Pelican Harbor, round Lighthouse Key by the buoys and home over the line. Win, and the harbour towing is your fleet's.",
     card:"out of the harbour, round Lighthouse Key, home", par:"Beat Riptide home for Wake Rider",
     status:"playable", trophyId:"wake-rider", icon:"boat", place:"Pelican Harbor, The Flats",
     note:"Riptide waits off the east quay at the top of Pelican Harbor: stop on the quay's bay beside him, or come alongside in your own survey boat.",
