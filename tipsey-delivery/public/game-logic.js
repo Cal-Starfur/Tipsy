@@ -70512,22 +70512,22 @@ const STRIPE = { z0:20, z1:27 };
 /* HIS BUILDS (drawBotBody): each his BODY / LID / STRIPE / FLAG for the length of his draw, his face's heights mapped onto its front
    (zmap: from his stock 14..54), and the wheels it stands on (unless a rig is fitted) */
 const TP_BUILDS = {
-  racer: { BODY: { hx: 36, hy: 19, z0: 10, z1: 30, ch: 11, bev: 3, bevIn: 2.5 }, LID: { hx: 9.5, hy: 15, z0: 30, z1: 37, ch: 5, bev: 2.5, bevIn: 2, ox: -13 },   /* (half as long, kept at the back, nudged back a little more -- Sir, 2026-11-16) */
+  racer: { scale: 1.25, BODY: { hx: 36, hy: 19, z0: 10, z1: 30, ch: 11, bev: 3, bevIn: 2.5 }, LID: { hx: 9.5, hy: 15, z0: 30, z1: 37, ch: 5, bev: 2.5, bevIn: 2, ox: -13 },   /* (half as long, kept at the back, nudged back a little more -- Sir, 2026-11-16) */
     STRIPE: { z0: 15, z1: 19 }, FLAGB: { x: -39.5, y: 12.4 }, FLAGZ: [26, 70], zmap: z => 10 + (z - 14)*0.27, noFlag: true, taper: 0.55,   /* (tapered down to a thin nose -- Sir, 2026-11-16) */   /* (no flag -- Sir, 2026-11-16) */
     WHEELS: { r: 10.5, W2: 10, rF: 7.5, W2F: 7.5, xs: [-24, 25], side: 23, tread: 'slick', wall: 'redline' } },   /* (Sprocket's ride now -- Sir, 2026-12-03: "replace racer with sprocket": his red-line slicks) */
   /* the Tuk-tuk (Sir, 2026-11-16): a tall cab with open sides, his lid its overhanging canopy, his face its windscreen, two wheels at the
      back and one out front on a fork under a mudguard (tukKit) */
-  tuktuk: { BODY: { hx: 22, hy: 19, z0: 12, z1: 42, ch: 8, bev: 3, bevIn: 2.5 }, LID: { hx: 26, hy: 22, z0: 42, z1: 47, ch: 7, bev: 2, bevIn: 1.5 },
+  tuktuk: { scale: 1.25, BODY: { hx: 22, hy: 19, z0: 12, z1: 42, ch: 8, bev: 3, bevIn: 2.5 }, LID: { hx: 26, hy: 22, z0: 42, z1: 47, ch: 7, bev: 2, bevIn: 1.5 },
     STRIPE: { z0: 17, z1: 22 }, FLAGB: { x: -27.5, y: 12.4 }, FLAGZ: [38, 82], zmap: z => 12 + (z - 14)*0.72,
     WHEELS: { r: 8.5, W2: 8, xs: [-14], side: 21, single: { x: 32, r: 7.5, W2: 5.5 } } },
   /* the Moon Rover (Sir, 2026-11-16: "that could be fantastic"): his body lifted high on six spindly legs over mesh wheels, a gold-foil
      belly under it, solar panels either side of his lid, a dish on his back (roverKit) */
-  rover: { BODY: { hx: 24, hy: 17, z0: 24, z1: 46, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 24, hy: 17, z0: 46, z1: 52, ch: 5, bev: 2.5, bevIn: 2 },
+  rover: { scale: 1.25, BODY: { hx: 24, hy: 17, z0: 24, z1: 46, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 24, hy: 17, z0: 46, z1: 52, ch: 5, bev: 2.5, bevIn: 2 },
     STRIPE: { z0: 29, z1: 33 }, FLAGB: { x: -27.5, y: 12.4 }, FLAGZ: [42, 74], zmap: z => 24 + (z - 14)*0.55,
     WHEELS: { r: 7.5, W2: 7, xs: [-24, 0, 24], side: 29, style: 'mesh', tread: 'knobby' /* (off-road knobbly tyres, as Gideon's scooter's -- Sir, 2026-11-16) */ }, tray: [0xd8b04a, 0xc9a23f, 0xa98432], solarLid: true, dishFlag: true, kit: 'rover' },
   /* the Tank (Sir, 2026-11-16): a wide low hull on treads, his lid a turret with a cannon out its front, his antenna up off the turret's
      back (tankKit) */
-  tank: { BODY: { hx: 28, hy: 19, z0: 12, z1: 30, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 15, hy: 13, z0: 30, z1: 40, ch: 6, bev: 3, bevIn: 2.5 },
+  tank: { scale: 1.25, BODY: { hx: 28, hy: 19, z0: 12, z1: 30, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 15, hy: 13, z0: 30, z1: 40, ch: 6, bev: 3, bevIn: 2.5 },
     STRIPE: { z0: 16, z1: 20 }, FLAGB: { x: -22, y: 13 }, FLAGZ: [30.5, 74], zmap: z => 12 + (z - 14)*0.45, tracks: true, noFlag: true },   // (no flag -- Sir, 2026-11-17)
   /* the Dune Buggy (Sir, 2026-11-16): a narrow low tub up on big knobby wheels set well out on arms, a roll cage over his lid (a hoop
      behind it, a bar each side down to his nose), the engine out the back, his flag up off the hoop (buggyKit) */
@@ -70555,7 +70555,7 @@ const TP_BUILDS = {
     noFlag: true, GEAR: { kind: 'ufo', lift: 16, bob: true }, kit: 'ufo' },   // (no flag, his lid in his own paint -- Sir, 2026-11-16)
   /* the Monster Truck: a big body up on the monster rig's huge knobby tyres and axles, his lid the cab with a light bar on its roof,
      two chrome stacks up behind it */
-  monster: { BODY: { hx: 30, hy: 19, z0: 14, z1: 30, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 15, z0: 30, z1: 42, ch: 4, bev: 3, bevIn: 2 },
+  monster: { scale: 1.25, BODY: { hx: 30, hy: 19, z0: 14, z1: 30, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 15, z0: 30, z1: 42, ch: 4, bev: 3, bevIn: 2 },
     STRIPE: { z0: 19, z1: 23 }, FLAGB: { x: -26, y: 13 }, FLAGZ: [30.5, 72], zmap: z => 14 + (z - 14)*0.4, noBracket: true, noTray: true, noFlag: true,   /* (no flag -- Sir, 2026-11-16: only the Big Foot skin flies one) */
     /* (first art pass -- Sir, 2026-11-16): bigger tyres, the body up over them on its own chassis -- solid axles with their diffs, links up
        to a tube frame, two coil-overs at each wheel, black flares over the tyres, push bars front and back */
@@ -70564,7 +70564,7 @@ const TP_BUILDS = {
      desert trophy truck off the Monster Truck (its relative: the same chassis kit) -- longer and lower, the cab set back on it, wide on
      long-travel coil-overs over knobbies with the body down near their tops, no stacks (its pipes out under its tail), a whip flag off its
      back corner. Won off Atlas (TP_BUILD win); he races on it */
-  atlas: { BODY: { hx: 34, hy: 21, z0: 11.5, z1: 30, ch: 7, bev: 3.5, bevIn: 3 }, LID: { hx: 12, hy: 17, z0: 30, z1: 44, ch: 4, bev: 3, bevIn: 2, ox: 2 }, cab: true,   /* (fuller; its lid a truck cab, drawTruckCab -- Sir, 2026-12-03) */   /* (forward a bit -- Sir, 2026-12-03) */
+  atlas: { scale: 1.25, BODY: { hx: 34, hy: 21, z0: 11.5, z1: 30, ch: 7, bev: 3.5, bevIn: 3 }, LID: { hx: 12, hy: 17, z0: 30, z1: 44, ch: 4, bev: 3, bevIn: 2, ox: 2 }, cab: true,   /* (fuller; its lid a truck cab, drawTruckCab -- Sir, 2026-12-03) */   /* (forward a bit -- Sir, 2026-12-03) */
     STRIPE: { z0: 15, z1: 19 }, STRIPE2: { z0: 12.5, z1: 15 },   /* (low on him, as on his own body -- Sir, 2026-12-04: "the orange strip still needs to be lower") */
     FLAGB: { x: -31, y: 15 }, FLAGZ: [30.5, 80], zmap: z => 14 + (z - 14)*0.4, noBracket: true, noTray: true,
     GEAR: { kind: 'wheels', r: 14, W2: 12, xs: [-23, 25], side: 30, lift: 21, tread: 'knobby', style: 'tri' }, kit: 'monster',
@@ -70572,7 +70572,7 @@ const TP_BUILDS = {
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
-  hotrod: { BODY: { hx: 34, hy: 16, z0: 12, z1: 26, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 14, hy: 12, z0: 26, z1: 35, ch: 5, bev: 4.5, bevIn: 3.5, ox: 4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],   // (his lid in his paint, its front faces glass: a windscreen -- Sir, 2026-11-16)
+  hotrod: { scale: 1.25, BODY: { hx: 34, hy: 16, z0: 12, z1: 26, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 14, hy: 12, z0: 26, z1: 35, ch: 5, bev: 4.5, bevIn: 3.5, ox: 4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],   // (his lid in his paint, its front faces glass: a windscreen -- Sir, 2026-11-16)
     STRIPE: { z0: 16, z1: 19 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [26.5, 64], zmap: z => 12 + (z - 14)*0.35, noBracket: true,
     WHEELS: { r: 11.5, W2: 12, rF: 7, W2F: 5, xs: [-22, 25], side: 23, tread: 'slick', wall: 'redline' }, kit: 'hotrod', noFlag: true } };   // (no flag -- Sir, 2026-11-16)   // (sand tyres, grey: paddles on the backs, a ribbed front -- Sir, 2026-11-16)   // (fat rears, smaller fronts -- Sir, 2026-11-16)
 /* A BUILD'S OWN SKINS (Sir, 2026-11-16: "skins for these specific builds"): a paint job made for one build -- his body and stripe, and
@@ -70646,19 +70646,19 @@ const TP_BSKIN = [{ id: 'stock', name: 'Factory', cents: 0 },
       STRIPE: { z0: 28, z1: 31 }, FLAGB: { x: -18, y: 0 }, FLAGZ: [36, 70], zmap: z => 24 + (z - 14)*0.42, WHEELS: { r: 8, W2: 7, xs: [-16, 16], side: 25, style: 'mesh', tread: 'knobby' } } },
   /* THE DUNE BUGGY's skins (Sir, 2026-11-17): beach, Baja and desert buggies -- each its paint, its cage, springs and lamps in its own colours, two
      with a board strapped on the roof */
-  { id: 'buggy:beach', build: 'buggy', name: 'Beach Bum', cents: 900, body: 0x4ab8e0, stripe: 0xf4f4f0, print: 'bgBeach', buggyPart: 'surf', pennant: { col: 0x4ab8e0, rects: [[0xf4f4f0, 0, 1, 0.62, 0.78]], dots: [[0xffd34a, 0.22, 0.3, 2.2]] }, trim: { bar: 0xf4f4f0, coil: 0xff8a3a, lamp: 0xfff2c4, rim: 'flower', rimCol: 0xf4f4f0, board: [0xffd34a, 0xff6a3a] } },
-  { id: 'buggy:baja', build: 'buggy', name: 'Baja 1000', cents: 900, body: 0xf4f4f0, stripe: 0xd8261c, noStripe: true, print: 'bgBaja', pennant: { col: 0xf4f4f0, rects: [[0xd8261c, 0, 1, 0.12, 0.36], [0x1f4fa8, 0, 1, 0.44, 0.6]] }, trim: { bar: 0x1d1f26, coil: 0xd8261c, lamp: 0xffb02a, rim: 'dish', rimCol: 0xd9b04a } },
-  { id: 'buggy:desert', build: 'buggy', name: 'Desert Rat', cents: 900, body: 0xc9a46a, stripe: 0xc9a46a, noStripe: true, print: 'bgDesert', pennant: { col: 0xc9a46a, rects: [[0x4f5a34, 0, 1, 0.38, 0.62]], dots: [[0x8a6a3c, 0.55, 0.2, 1.4], [0x8a6a3c, 0.3, 0.82, 1.2]] }, trim: { bar: 0x4f5a34, coil: 0x8a5a2a, lamp: 0xffe9a8, rim: 'steelie', rimCol: 0x4f5a34 } },
-  { id: 'buggy:mud', build: 'buggy', name: 'Mud Bogger', cents: 900, body: 0x5f7a3a, stripe: 0x5f7a3a, noStripe: true, print: 'bgMud', pennant: { col: 0x5f7a3a, rects: [[0xff8a1a, 0, 1, 0.82, 1]], dots: [[0x6a4824, 0.2, 0.3, 1.8], [0x8a6034, 0.42, 0.62, 1.5], [0x6a4824, 0.62, 0.3, 1.2], [0x8a6034, 0.12, 0.7, 1.3]] }, trim: { bar: 0xff8a1a, coil: 0xffd34a, lamp: 0xfff2c4, rim: 'star', rimCol: 0xff8a1a } },
-  { id: 'buggy:flower', build: 'buggy', name: 'Flower Power', cents: 900, body: 0xff8a2a, stripe: 0xff8a2a, noStripe: true, print: 'bgFlower', pennant: { col: 0xff8a2a, dots: [[0xf4f4f0, 0.28, 0.45, 3.2], [0xffe14a, 0.28, 0.45, 1.3], [0xff5ab0, 0.62, 0.4, 1.8]] }, trim: { bar: 0xff5ab0, coil: 0xffe14a, lamp: 0xfff2c4, rim: 'wagon', rimCol: 0xffe14a } },
-  { id: 'buggy:patrol', build: 'buggy', name: 'Beach Patrol', cents: 900, body: 0xd8261c, stripe: 0xf4f4f0, print: 'bgPatrol', buggyPart: 'surf', pennant: { col: 0xd8261c, rects: [[0xf4f4f0, 0.2, 0.3, 0.12, 0.88], [0xf4f4f0, 0.08, 0.42, 0.4, 0.6]] }, trim: { bar: 0xffd34a, coil: 0xf4f4f0, lamp: 0xfff2c4, rim: 'ten', rimCol: 0xf4f4f0, board: [0xf4f4f0, 0xd8261c] } },
+  { id: 'buggy:beach', build: 'dash', name: 'Beach Bum', cents: 900, body: 0x4ab8e0, stripe: 0xf4f4f0, print: 'bgBeach', buggyPart: 'surf', pennant: { col: 0x4ab8e0, rects: [[0xf4f4f0, 0, 1, 0.62, 0.78]], dots: [[0xffd34a, 0.22, 0.3, 2.2]] }, trim: { bar: 0xf4f4f0, coil: 0xff8a3a, lamp: 0xfff2c4, rim: 'flower', rimCol: 0xf4f4f0, board: [0xffd34a, 0xff6a3a] } },
+  { id: 'buggy:baja', build: 'dash', name: 'Baja 1000', cents: 900, body: 0xf4f4f0, stripe: 0xd8261c, noStripe: true, print: 'bgBaja', pennant: { col: 0xf4f4f0, rects: [[0xd8261c, 0, 1, 0.12, 0.36], [0x1f4fa8, 0, 1, 0.44, 0.6]] }, trim: { bar: 0x1d1f26, coil: 0xd8261c, lamp: 0xffb02a, rim: 'dish', rimCol: 0xd9b04a } },
+  { id: 'buggy:desert', build: 'dash', name: 'Desert Rat', cents: 900, body: 0xc9a46a, stripe: 0xc9a46a, noStripe: true, print: 'bgDesert', pennant: { col: 0xc9a46a, rects: [[0x4f5a34, 0, 1, 0.38, 0.62]], dots: [[0x8a6a3c, 0.55, 0.2, 1.4], [0x8a6a3c, 0.3, 0.82, 1.2]] }, trim: { bar: 0x4f5a34, coil: 0x8a5a2a, lamp: 0xffe9a8, rim: 'steelie', rimCol: 0x4f5a34 } },
+  { id: 'buggy:mud', build: 'dash', name: 'Mud Bogger', cents: 900, body: 0x5f7a3a, stripe: 0x5f7a3a, noStripe: true, print: 'bgMud', pennant: { col: 0x5f7a3a, rects: [[0xff8a1a, 0, 1, 0.82, 1]], dots: [[0x6a4824, 0.2, 0.3, 1.8], [0x8a6034, 0.42, 0.62, 1.5], [0x6a4824, 0.62, 0.3, 1.2], [0x8a6034, 0.12, 0.7, 1.3]] }, trim: { bar: 0xff8a1a, coil: 0xffd34a, lamp: 0xfff2c4, rim: 'star', rimCol: 0xff8a1a } },
+  { id: 'buggy:flower', build: 'dash', name: 'Flower Power', cents: 900, body: 0xff8a2a, stripe: 0xff8a2a, noStripe: true, print: 'bgFlower', pennant: { col: 0xff8a2a, dots: [[0xf4f4f0, 0.28, 0.45, 3.2], [0xffe14a, 0.28, 0.45, 1.3], [0xff5ab0, 0.62, 0.4, 1.8]] }, trim: { bar: 0xff5ab0, coil: 0xffe14a, lamp: 0xfff2c4, rim: 'wagon', rimCol: 0xffe14a } },
+  { id: 'buggy:patrol', build: 'dash', name: 'Beach Patrol', cents: 900, body: 0xd8261c, stripe: 0xf4f4f0, print: 'bgPatrol', buggyPart: 'surf', pennant: { col: 0xd8261c, rects: [[0xf4f4f0, 0.2, 0.3, 0.12, 0.88], [0xf4f4f0, 0.08, 0.42, 0.4, 0.6]] }, trim: { bar: 0xffd34a, coil: 0xf4f4f0, lamp: 0xfff2c4, rim: 'ten', rimCol: 0xf4f4f0, board: [0xf4f4f0, 0xd8261c] } },
   /* (six more -- Sir, 2026-11-17: "these skins are really fun") */
-  { id: 'buggy:lava', build: 'buggy', name: 'Lava Rider', cents: 900, body: 0x23262c, stripe: 0x23262c, noStripe: true, print: 'bgLava', eye: 0xff8a2a, pennant: { col: 0x23262c, rects: [[0xff6a1a, 0, 1, 0.3, 0.66], [0xffd34a, 0, 0.7, 0.42, 0.54]] }, trim: { bar: 0xff4a1a, coil: 0xffd34a, lamp: 0xffb02a, rim: 'turbine', rimCol: 0xff6a1a } },
-  { id: 'buggy:zebra', build: 'buggy', name: 'Zebra', cents: 900, body: 0xf4f4f0, stripe: 0xf4f4f0, noStripe: true, print: 'bgZebra', pennant: { col: 0xf4f4f0, rects: [[0x16171b, 0.12, 0.22, 0, 1], [0x16171b, 0.38, 0.48, 0, 1], [0x16171b, 0.64, 0.72, 0, 1]] }, trim: { bar: 0x1d1f26, coil: 0xd8261c, lamp: 0xfff2c4, rim: 'disc', rimCol: 0xf4f4f0 } },
-  { id: 'buggy:tiger', build: 'buggy', name: 'Tiger', cents: 900, body: 0xf08a1a, stripe: 0xf08a1a, noStripe: true, print: 'bgTiger', pennant: { col: 0xf08a1a, rects: [[0x16171b, 0.14, 0.22, 0, 0.6], [0x16171b, 0.36, 0.44, 0.3, 1], [0x16171b, 0.58, 0.66, 0, 0.6]] }, trim: { bar: 0x1d1f26, coil: 0xf4f4f0, lamp: 0xfff2c4, rim: 'mag', rimCol: 0x1d1f26 } },
-  { id: 'buggy:neon', build: 'buggy', name: 'Neon Night', cents: 900, body: 0x1c1e24, stripe: 0x1c1e24, noStripe: true, print: 'bgNeon', eye: 0x7af8ff, pennant: { col: 0x1c1e24, rects: [[0x7af8ff, 0, 1, 0.1, 0.34], [0xff4ad8, 0, 1, 0.58, 0.82]] }, trim: { bar: 0xff4ad8, coil: 0x7af8ff, lamp: 0x7af8ff, rim: 'tri', rimCol: 0x7af8ff } },
-  { id: 'buggy:sprinkles', build: 'buggy', name: 'Sprinkles', cents: 900, body: 0xa8ead2, stripe: 0xff8ac8, print: 'bgSprinkles', pennant: { col: 0xa8ead2, rects: [[0xff8ac8, 0, 1, 0, 0.16]], dots: [[0xff5ab0, 0.15, 0.4, 0.9], [0xffe14a, 0.3, 0.7, 0.9], [0x5ab8ff, 0.42, 0.35, 0.9], [0x9a6aff, 0.22, 0.85, 0.8], [0xff8a2a, 0.56, 0.6, 0.8], [0xf4f4f0, 0.08, 0.65, 0.8]] }, trim: { bar: 0xff8ac8, coil: 0xfff6d8, lamp: 0xfff2c4, rim: 'honey', rimCol: 0xfff6d8 } },
-  { id: 'buggy:tiki', build: 'buggy', name: 'Tiki Woodie', cents: 900, body: 0xa8703a, stripe: 0xa8703a, noStripe: true, print: 'bgTiki', buggyPart: 'surf', pennant: { col: 0xa8703a, rects: [[0x2ab0a8, 0, 1, 0.32, 0.68], [0x6a4020, 0, 1, 0.12, 0.16], [0x6a4020, 0, 1, 0.84, 0.88]] }, trim: { bar: 0xd9c08a, coil: 0x5a3418, lamp: 0xfff2c4, rim: 'wire', rimCol: 0xd9c08a, board: [0x2ab0a8, 0xf4f4f0] } },
+  { id: 'buggy:lava', build: 'dash', name: 'Lava Rider', cents: 900, body: 0x23262c, stripe: 0x23262c, noStripe: true, print: 'bgLava', eye: 0xff8a2a, pennant: { col: 0x23262c, rects: [[0xff6a1a, 0, 1, 0.3, 0.66], [0xffd34a, 0, 0.7, 0.42, 0.54]] }, trim: { bar: 0xff4a1a, coil: 0xffd34a, lamp: 0xffb02a, rim: 'turbine', rimCol: 0xff6a1a } },
+  { id: 'buggy:zebra', build: 'dash', name: 'Zebra', cents: 900, body: 0xf4f4f0, stripe: 0xf4f4f0, noStripe: true, print: 'bgZebra', pennant: { col: 0xf4f4f0, rects: [[0x16171b, 0.12, 0.22, 0, 1], [0x16171b, 0.38, 0.48, 0, 1], [0x16171b, 0.64, 0.72, 0, 1]] }, trim: { bar: 0x1d1f26, coil: 0xd8261c, lamp: 0xfff2c4, rim: 'disc', rimCol: 0xf4f4f0 } },
+  { id: 'buggy:tiger', build: 'dash', name: 'Tiger', cents: 900, body: 0xf08a1a, stripe: 0xf08a1a, noStripe: true, print: 'bgTiger', pennant: { col: 0xf08a1a, rects: [[0x16171b, 0.14, 0.22, 0, 0.6], [0x16171b, 0.36, 0.44, 0.3, 1], [0x16171b, 0.58, 0.66, 0, 0.6]] }, trim: { bar: 0x1d1f26, coil: 0xf4f4f0, lamp: 0xfff2c4, rim: 'mag', rimCol: 0x1d1f26 } },
+  { id: 'buggy:neon', build: 'dash', name: 'Neon Night', cents: 900, body: 0x1c1e24, stripe: 0x1c1e24, noStripe: true, print: 'bgNeon', eye: 0x7af8ff, pennant: { col: 0x1c1e24, rects: [[0x7af8ff, 0, 1, 0.1, 0.34], [0xff4ad8, 0, 1, 0.58, 0.82]] }, trim: { bar: 0xff4ad8, coil: 0x7af8ff, lamp: 0x7af8ff, rim: 'tri', rimCol: 0x7af8ff } },
+  { id: 'buggy:sprinkles', build: 'dash', name: 'Sprinkles', cents: 900, body: 0xa8ead2, stripe: 0xff8ac8, print: 'bgSprinkles', pennant: { col: 0xa8ead2, rects: [[0xff8ac8, 0, 1, 0, 0.16]], dots: [[0xff5ab0, 0.15, 0.4, 0.9], [0xffe14a, 0.3, 0.7, 0.9], [0x5ab8ff, 0.42, 0.35, 0.9], [0x9a6aff, 0.22, 0.85, 0.8], [0xff8a2a, 0.56, 0.6, 0.8], [0xf4f4f0, 0.08, 0.65, 0.8]] }, trim: { bar: 0xff8ac8, coil: 0xfff6d8, lamp: 0xfff2c4, rim: 'honey', rimCol: 0xfff6d8 } },
+  { id: 'buggy:tiki', build: 'dash', name: 'Tiki Woodie', cents: 900, body: 0xa8703a, stripe: 0xa8703a, noStripe: true, print: 'bgTiki', buggyPart: 'surf', pennant: { col: 0xa8703a, rects: [[0x2ab0a8, 0, 1, 0.32, 0.68], [0x6a4020, 0, 1, 0.12, 0.16], [0x6a4020, 0, 1, 0.84, 0.88]] }, trim: { bar: 0xd9c08a, coil: 0x5a3418, lamp: 0xfff2c4, rim: 'wire', rimCol: 0xd9c08a, board: [0x2ab0a8, 0xf4f4f0] } },
   /* (two more -- Sir, 2026-11-17) */
   { id: 'rover:taxi', build: 'rover', name: 'Lunar Taxi', cents: 1000, body: 0xf2c02e, stripe: 0xf2c02e, noStripe: true, print: 'rvTaxi', noSolar: true, noDish: true, noFlag: true, lidCol: [0xb8e0f0, 0x94c8e0, 0x6aa4c4], eye: 0x7ad8ff, trim: { rim: 'disc', rimCol: 0x16171b },
     /* a bubble cab: a short round yellow body on four wheels, a tall glass dome over it, a checker band round it */
@@ -210860,6 +210860,9 @@ class WorldScene extends Phaser.Scene {
 
   /* ---------- projection: yaw, pitch, roll, then facing ---------- */
   T(x, y, z){
+    /* A BUILD DRAWN BIGGER (TP_BUILDS scale, set only while drawBotBody draws one): the whole of him, kit and all, scaled about his own
+       place -- Sir, 2026-12-13: "lets take all the other builds and up size them to 1.25" */
+    { const k = this._bScale; if(k && k !== 1){ x *= k; y *= k; z *= k; } }
     /* HELD STILL IN A GARAGE CLOSE-UP (Sir, 2026-09-24: "i want him to be
        straight on at the camera maybe we stop the idle wobble"). Square to
        the camera his face sits exactly between the two side shades, and
@@ -242224,8 +242227,9 @@ class WorldScene extends Phaser.Scene {
     if(BS && BS.lid) Object.assign(LID, BS.lid);   // (a skin's own lid: the Graveyard's, run to his back)
     BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._cab = !!B.cab; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
     if(BS && BS.noSolar) BODY._solarLid = false; if(BS && BS.lidCol) BODY._lidCol = BS.lidCol; if(BS && BS.noDish) BODY._dishFlag = false; if(BS && BS.noFlag) BODY._noFlag = true; BODY._ringFlag = !!(BS && BS.ringFlag); BODY._starFlag = !!(BS && BS.starFlag); BODY._mastFlag = !!(BS && BS.mastFlag);   // (a rover skin's own top: Sir, 2026-11-17)
+    const bsKeep = this._bScale; this._bScale = B.scale || 1;
     try { return this.drawBotBodyRaw(t, dt, npc); }
-    finally { for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._cab; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
+    finally { this._bScale = bsKeep; for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._cab; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
       Object.assign(BODY, keep[0]); Object.assign(LID, keep[1]); Object.assign(STRIPE, keep[2]); Object.assign(FLAG.base, keep[3]); FLAG.z0 = keep[4]; FLAG.z1 = keep[5]; Object.assign(HJ_STRIPE2, keep[6]); }
   }
   drawBotBodyRaw(t, dt, npc){
@@ -242257,7 +242261,7 @@ class WorldScene extends Phaser.Scene {
     const jz = (!npc && this.ow && this.ow.on) ? (this.ow.jumpZ || 0) : 0, jsk = 1 - Math.min(0.45, jz/260);   // (in the air off a ramp: pinned to the ground, smaller as he rises)
     for(let i=0;i<14;i++){
       const a=(i/14)*Math.PI*2;
-      sh.push(this.P(SU.a*sE + Math.cos(a)*(34 + (SU.a ? sE : 0))*jsk, (SU.a ? 0 : -sE*(this.tipDir||1)) + Math.sin(a)*(30 + (SU.a ? 0 : sE))*jsk, 0.5 - jz));
+      sh.push(this.P(SU.a*sE + Math.cos(a)*(34 + (SU.a ? sE : 0))*jsk, (SU.a ? 0 : -sE*(this.tipDir||1)) + Math.sin(a)*(30 + (SU.a ? 0 : sE))*jsk, 0.5 - jz/(this._bScale || 1)));
     }
     /* EXCLUDED FROM THE X-RAY GHOST. This goes through quadOn like
        every other robot part, so the silhouette wrap in drawWorld's
@@ -246074,7 +246078,7 @@ class WorldScene extends Phaser.Scene {
      1.5) returns exactly 1 and nothing about the shipped look changes.
      Use for anything drawn in raw pixels AFTER this.P() -- stroke
      widths, fillCircle/fillEllipse radii, hand-rolled offsets. */
-  kScale(){ return this.K / ZOOM_K[0]; }
+  kScale(){ return this.K / ZOOM_K[0]*(this._bScale || 1); }   // (a build drawn bigger draws its lines bigger too: TP_BUILDS scale)
   /* stroke widths: same normalisation, with a 1px floor so outlines
      don't disappear entirely at depth 3 */
   kw(w){ return Math.max(1, w * this.kScale()); }
@@ -276807,7 +276811,7 @@ requestTpProfile();
   const PATROL_BUILD = [{ id: 'stock', name: 'Patrol bot', cents: 0 }, { id: 'pdog', name: 'Robot Dog', cents: 2000 }];   /* (the patrol robot's builds -- Sir, 2026-11-18) */
   const CARGO_BUILD = [{ id: 'stock', name: 'Cargo bot', cents: 0 }, { id: 'cg1900', name: '1900s Wagon', cents: 1600 }, { id: 'cg1920', name: '1920s Model-T', cents: 1600 },
     { id: 'cg1950', name: '1950s Panel Van', cents: 1600 }, { id: 'cgcard', name: 'Cardboard Baler', cents: 1800 }, { id: 'cgfilm', name: 'Plastic Baler', cents: 1800 }, { id: 'cg1970', name: '1970s Box Van', cents: 1600 }, { id: 'cg1980', name: '1980s Retro-Future', cents: 1800 }, { id: 'cg2100', name: '2100s Hover Freighter', cents: 2200 }];
-  const TP_BUILD = [{ id: 'stock', name: 'Classic', cents: 0 }, { id: 'racer', name: 'Sprocket', cents: 0, win: 'sprocket', lock: 'Beat Sprocket' }, { id: 'rover', name: 'Moon Rover', cents: 1800 }, { id: 'tank', name: 'Tank', cents: 1800 }, { id: 'buggy', name: 'Dune Buggy', cents: 1600 }, { id: 'monster', name: 'Monster Truck', cents: 1800 }, { id: 'hotrod', name: 'Night Cruiser', cents: 1600 },
+  const TP_BUILD = [{ id: 'stock', name: 'Classic', cents: 0 }, { id: 'racer', name: 'Sprocket', cents: 0, win: 'sprocket', lock: 'Beat Sprocket' }, { id: 'rover', name: 'Moon Rover', cents: 1800 }, { id: 'tank', name: 'Tank', cents: 1800 }, { id: 'monster', name: 'Monster Truck', cents: 1800 }, { id: 'hotrod', name: 'Night Cruiser', cents: 1600 },
     { id: 'atlas', name: 'Atlas', cents: 0, win: 'atlas', lock: 'Beat Atlas' }, { id: 'dash', name: 'Dash', cents: 0, win: 'dash', lock: 'Beat Dash' }];   // (the rivals' rides, won off them: TP_BUILD_GEAR)   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
   const TP_UP_MOTOR = UP1('Speed Motor', 1200), TP_UP_BATT = UP1('Battery', 900), TP_UP_LIGHT = UP1('Headlight', 600), TP_UP_BELL = UP1('Bell', 400);
   const TP_UP_GLOW = [{ id: 'stock', name: 'None', cents: 0 }].concat(['cyan', 'pink', 'purple', 'green', 'orange', 'red', 'white'].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), cents: 700 })));
@@ -276986,6 +276990,10 @@ requestTpProfile();
   FIELDS.push(...GD_FIELDS);
   const pick = L => { const o = {}; for (const k of FIELDS) o[k] = L[k] || null; return o; };
   let look = Object.assign(pick({}), load(LOOK_KEY, {}));
+  /* THE DUNE BUGGY IS DASH'S BUGGY (Sir, 2026-12-13: "just keep the dash buggy build. its already the dune buggy but upsized"): one bought
+     before is his Dash build now, its skins with it (TP_BSKIN) */
+  if (look.build === 'buggy') look.build = 'dash';
+  if (paintOwned.has('build:buggy')) paintOwned.add('build:dash');
   const saveLook = () => { try { localStorage.setItem(LOOK_KEY, JSON.stringify(pick(look)));
                                  localStorage.setItem(OWN_KEY, JSON.stringify([...paintOwned])); } catch (e) {} };
   /* A LOOK OF ITS OWN FOR EVERY VEHICLE (Sir, 2026-11-10: "if the player paints his Tipsey bot it should be independent of his other fleet bots, they get
