@@ -263691,7 +263691,7 @@ const BD_BAND = { ropeOut: 30, reach: 600,
   /* THE PIER'S DIVIDER (Sir, 2026-12-11: "lets have the flags create a divder down the middle of the pier too"): rope and flags down its
      middle from the rope east of the planks, across them, to short of the aquarium's round, out along its north half, back along its south; crossing it is off the
      course (bdDivTick). Sorted at its own middle: he passes either side */
-  { a: { x: -1640, y: 40664 }, b: { x: -12500, y: 40664 }, out: { x: 0, y: 0 }, mid: true } ] };   // (on across the planks to the rope east of them: connected -- Sir, 2026-12-11, "it needs to be connected"; it closes the planks south of the mouth on the way out, so no gate)
+  { a: { x: -1640, y: 40664 }, b: { x: -2190, y: 40664 }, out: { x: 0, y: 0 }, mid: true } ] };   // (across the planks only, to the pier's mouth: none down the pier itself -- Sir, 2026-12-13, "no check point just remove the center rope down the pier")   // (on across the planks to the rope east of them: connected -- Sir, 2026-12-11, "it needs to be connected"; it closes the planks south of the mouth on the way out, so no gate)
 /* over the pier's divider: off the course (only while he is along it; round its ends is the way) */
 function bdDivTick(scene, ow){
   const L = BD_BAND.lines[BD_BAND.lines.length - 1], x = ow.px, y = ow.py;
