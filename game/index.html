@@ -261112,7 +261112,14 @@ const HJW_PLAN = {
   side: 110,                                                     // the stick moves him this far either side of the lane
   steer: 0.16,                                                   // across the pavement at full stick, u/ms
   idleMs: 9000,                                                  // stood at the line this long with no tap: packed up
-  countMs: 2400, nextMs: 1500, sprayMs: 1300
+  countMs: 2400, nextMs: 2200, sprayMs: 1300,
+  /* THE ROLL-OUT AND THE PUDDLE (Sir, 2026-12-13: "when he landed the jump he kept rolling i really liked that and there was a puddle
+     that he would go through and spin"): a clean landing keeps his flight speed (the original's -- it held the charge through the
+     roll-out), braking only to stop short of the block's end; the hydrants' water lies in a puddle past the catch ramp, and through it
+     at speed he spins (the wet floor's pirouette, WET) */
+  roll: { bleed: 0.00015, brake: 0.0005, stopBack: 90 },
+  pud: { ahead: 1.7, rx: 64, ry: 40, endBack: 240, spinMs: 950, turns: 1.25, vSlip: 0.08 },
+  winRollMs: 1700, view: 2
 };
 const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', why: '', prev: null,
               s: 0, lat: 0, charge: 0, chargeSm: 0, air: null, locked: null, passed: 0, rolling: false, flightSpeed: 0, speed: 0,
@@ -261138,6 +261145,8 @@ function hjwCourse(n){
            kicker: { s: kickerS, lift: 12, dir: 1, root: true }, catcher: { s: catchS, lift: 10, dir: -1, root: false } };
 }
 function hjwWedgeTop(w, da){ return w.lift*Math.max(0, Math.min(1, (w.dir*da + TILE)/(2*TILE))); }
+/* the hydrants' puddle: a little past the catch ramp, in his lane, never past the block's end */
+function hjwPuddle(ch){ const P = HJW_PLAN, U = P.pud; return { x: P.cx, y: Math.min(ch.catchS + U.ahead*T2, P.closed.y1 - U.endBack) }; }
 function hjwSetLevel(n){
   HJW.level = Math.max(1, Math.min(HJ_CH.maxLevel, n));
   HJW.ch = hjwCourse(HJW.level); HJW.fail = ''; HJW.why = '';
@@ -261151,7 +261160,7 @@ function hjwPutOnLine(scene){
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.jumpPitch = 0;
   HJW.s = P.startY; HJW.lat = P.cx; HJW.prev = HJW.s;
   HJW.charge = 0; HJW.chargeSm = 0; HJW.air = null; HJW.locked = null; HJW.passed = 0; HJW.rolling = false; HJW.flightSpeed = 0; HJW.speed = 0;
-  HJW.autoAcc = 0; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
+  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
   HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0;
   scene.owCorridor = hjwCorridor();
   hjwMeter(true);
@@ -261223,8 +261232,17 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
   let left = dt;
   while(left > 0.01 && (HJW.stage === 'live' || HJW.stage === 'cleared')){
     const h = Math.min(HJ_STEP, left); left -= h;
-    if(HJW.stage === 'cleared'){                                    // rolling out of a clean landing
-      HJW.speed *= Math.max(0, 1 - h*0.003); HJW.s += HJW.speed*h;
+    if(HJW.stage === 'cleared'){                                    // rolling out of a clean landing: on at his flight speed (THE ROLL-OUT)
+      const R = P.roll, U = P.pud, rem = P.closed.y1 - R.stopBack - HJW.s;
+      HJW.speed *= Math.max(0, 1 - h*R.bleed);
+      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur; S.t += h; HJW.spinAng += S.rate*h*2*(1 - u); HJW.speed *= Math.max(0, 1 - h*0.0009); if(S.t >= S.dur) HJW.spin = null; }
+      HJW.speed = rem <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem));   // (stopped short of the block's end)
+      const pd = hjwPuddle(ch), ex = (HJW.lat - pd.x)/U.rx, ey = (HJW.s - pd.y)/U.ry;
+      if(!HJW.spin && !HJW.spunPud && ex*ex + ey*ey < 1 && HJW.speed > U.vSlip){   // (through the puddle: the pirouette)
+        HJW.spunPud = true; const dir = Math.random() < 0.5 ? 1 : -1;
+        HJW.spin = { t: 0, dur: U.spinMs, rate: dir*Math.PI*2*U.turns/U.spinMs };
+        if(typeof sfxThump === "function") sfxThump(0.2); }
+      HJW.s += HJW.speed*h;
       const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
       HJW.z = cz; continue;
     }
@@ -261300,7 +261318,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
 /* his place, height and pitch from the course; the fields the rest of the game reads (owStep's tail) */
 function hjwPose(scene, ow, z, dt){
   const ch = HJW.ch, A = HJW.air;
-  ow.px = HJW.lat; ow.py = HJW.s; ow.yaw = HJW_PLAN.yaw + Math.atan2(HJW.latV || 0, Math.max(0.03, HJW.speed));
+  ow.px = HJW.lat; ow.py = HJW.s; ow.yaw = owWrapAngle(HJW_PLAN.yaw + Math.atan2(HJW.latV || 0, Math.max(0.03, HJW.speed)) + (HJW.spinAng || 0));
   ow.jumpZ = z; ow.jump = null; ow._ramp = null;
   const slope = Math.atan2(ch.kicker.lift, 2*TILE);
   const on = Math.abs(HJW.s - ch.kickerS) < TILE && z > 0 ? slope : Math.abs(HJW.s - ch.catchS) < TILE && z > 0 ? -slope : 0;
@@ -261340,7 +261358,7 @@ function hjwCleared(scene, now){
   HJW.stage = 'cleared'; HJW.clearT = now; HJW.speed = HJW.flightSpeed;
   tpProfile.hjBest = Math.max(tpProfile.hjBest || 0, n);
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  if(n >= N){ hjwWin(scene); return; }
+  if(n >= N){ HJW.winAt = now + HJW_PLAN.winRollMs; return; }   // (the last: he rolls out first, then the card -- hjwTick)
   tpProfile.hjLevel = n + 1; hjwSave();
   csSay("Jump " + n + " cleared! Next: " + (n + 1) + " hydrants.");
 }
@@ -261410,6 +261428,7 @@ function hjwQuit(scene){
 function hjwTick(scene, ow){
   if(!hjwShown() || !ow || !ow.on) return;
   const now = scene.time.now, P = HJW_PLAN, cnt = document.getElementById("csCount");
+  if(hjwOn() && typeof zoomDepth !== "undefined" && zoomDepth !== P.view){ zoomDepth = P.view; zoomApply(); }   // (the run is seen at view 2, held: Sir, 2026-12-13)
   if(HJW.stage === 'lineup'){ hjwLineupTick(scene, ow); return; }
   if(HJW.stage === 'count' && hjrTurn(scene, ow)) return;          // (the Chief watches and has his say: THE CHIEF, hjrTurn)
   if(HJW.stage === 'count'){
@@ -261421,6 +261440,7 @@ function hjwTick(scene, ow){
     return;
   }
   if(cnt && HJW.goT && now - HJW.goT > 700) csCountEl(false);
+  if(HJW.stage === 'cleared' && HJW.winAt){ if(now >= HJW.winAt){ HJW.winAt = 0; hjwWin(scene); } return; }
   if(HJW.stage === 'cleared' && now - HJW.clearT > P.nextMs){ hjwSetLevel(HJW.level + 1); hjwPutOnLine(scene); csCountEl(true); hjwTimerTick(); }
 }
 /* drawn while the run is up: the kicker and the catch ramp (cached), the hydrants (cached; a burst one's iron cached, its jet live), the
@@ -261430,6 +261450,8 @@ function hjwQueue(scene, vq){
   const P = HJW_PLAN, ch = HJW.ch, now = scene.time.now, cone = { cone: CONE };
   const coneAt = (key, x, y) => { if(scene.visProp("cone", x, y, 0)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, key, x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, 0, null, null, cone)) }); };
   coneAt("hjw|line|0", P.cx - 70, P.startY - 20); coneAt("hjw|line|1", P.cx + 70, P.startY - 20);
+  { const pd = hjwPuddle(ch), U = P.pud;   // (the hydrants' puddle: flat on the pavement, keyed at its near edge so he is drawn over it)
+    if(scene.visProp("hydrant", pd.x, pd.y, 0)) vq.push({ depth: pd.x + pd.y - U.rx - U.ry, fn: g => scene.bcDraw(g, "hjw|pud|" + Math.round(pd.y), pd.x, pd.y, gg => hjwDrawPuddle(scene, gg, pd)) }); }
   for(const w of [ch.kicker, ch.catcher]){
     const x = P.cx, y = w.s;
     if(!scene.visProp("hydrant", x, y, 0)) continue;
@@ -261443,6 +261465,15 @@ function hjwQueue(scene, vq){
     const age = now - h.sprayT;
     if(age >= 0 && age < P.sprayMs) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawSalute(scene, g, h, age/P.sprayMs, t) });
   }
+}
+/* THE HYDRANTS' PUDDLE (HJW_PLAN.pud): an uneven pool on the paving, darker wet concrete round it, the sky's sheen in it */
+function hjwDrawPuddle(scene, g, pd){
+  const U = HJW_PLAN.pud, W = (x, y) => scene.W(x, y, 0.3), ring = (k, ph) => { const o = [];
+    for(let i = 0; i < 24; i++){ const a = i/24*Math.PI*2, r = k*(1 + 0.14*Math.sin(a*3 + ph) + 0.07*Math.sin(a*5 + 1.3*ph)); o.push(W(pd.x + Math.cos(a)*U.rx*r, pd.y + Math.sin(a)*U.ry*r)); } return o; };
+  scene.quadOn(g, ring(1.18, 0.4), 0x7d848b, 0.28);                                 // the wet concrete round it
+  scene.quadOn(g, ring(1, 0.4), 0x4f86a8, 0.62);                                     // the water
+  const Q = []; for(let i = 0; i < 16; i++){ const a = i/16*Math.PI*2; Q.push(W(pd.x - U.rx*0.25 + Math.cos(a)*U.rx*0.42, pd.y - U.ry*0.2 + Math.sin(a)*U.ry*0.3)); }
+  scene.quadOn(g, Q, 0xcfeaf6, 0.42);                                                // the sheen
 }
 /* THE ORIGINAL'S WEDGES (hjDrawWedge), on the pavement: a slab heaved along the run, flush at one end and lifted at the other -- the
    kicker by a palm root, rising toward the lip; the catch ramp falling away from it. a runs down the pavement (+y), c across it (+x).
@@ -261603,7 +261634,7 @@ function hjrTick(scene, ow){
   const say = !seen ? "Ten jumps down my pavement. Land them all and the tips are yours." : HJR.lastWon ? "Fluke. Bet you can't do it twice." : "Back for more?";
   hospSayCard({ who: HJR.name + " · fire station robot", btn: "You're on!", say,
     at: () => ({ x: HJR.x, y: HJR.y, z: -95 }),
-    ok: () => { hospSayCard(null); HJR.talk = false; zoomDepth = 3; zoomApply(); HJR.said = false; hjwStart(scn()); },
+    ok: () => { hospSayCard(null); HJR.talk = false; zoomDepth = HJW_PLAN.view; zoomApply(); HJR.said = false; hjwStart(scn()); },
     no: { btn: "Not now", ok: () => { hospSayCard(null); HJR.talk = false; HJR.snooze = true; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
