@@ -244264,6 +244264,16 @@ class WorldScene extends Phaser.Scene {
     finally { if(lidKeep){ for(const k of Object.keys(LID)) if(!(k in lidKeep)) delete LID[k]; Object.assign(LID, lidKeep); delete BODY._helmet; delete BODY._noFlag; }
       for(const k of Object.keys(keep)) S[k] = keep[k]; for(const k of Object.keys(SKIN)) delete SKIN[k]; Object.assign(SKIN, skin); }
   }
+  /* HE IS STILL DRAWN THE FRAME HIS SIM ENDS EARLY (Sir, 2026-12-13: on a house's pickup mat he was gone for a beat as the order
+     loaded). drawRobot is his sim and his draw in one, and the sim's early ends -- the order loaded on the mat (tpPickupHere), a stop
+     added (tpCarryAdd), the GPS arriving, the battery dying, the order cancelled -- returned before his body was drawn, so for that
+     frame there was no robot anywhere, in a shop's pickup or a house's. Those ends come here instead: the frame drawn again on the
+     state they left, no time passing (dt 0), and never more than once a frame. */
+  drawRobotAgain(t){
+    if(this._drawAgain) return;
+    this._drawAgain = true;
+    try { return this.drawRobot(t, 0); } finally { this._drawAgain = false; }
+  }
   drawRobot(t, dt){
     /* DRAWS INTO THE WORLD LAYER, FROM INSIDE THE WORLD'S OWN DEPTH SORT
        (2026-08-28). He used to own this.g and clear it, drawing as a
@@ -246916,10 +246926,10 @@ class WorldScene extends Phaser.Scene {
          says ARMED. Sits inside the same play gate as everything else
          here so a paused or crashed robot cannot arrive anywhere. */
       battTick(this, dt);
-      if(this.state !== "play") return;   // the battery just died
+      if(this.state !== "play") return this.drawRobotAgain(t);   // the battery just died
       if(gpsNav){
         gpsNavReplot(this);
-        if(gpsNavArrived(this)){ gpsNavLaunch(this); return; }
+        if(gpsNavArrived(this)){ gpsNavLaunch(this); return this.drawRobotAgain(t); }
         /* ARRIVED AT A PLACE: a place trip has no mat to arm, so it never
            ended (Sir, 2026-11-09: "it doesn't drop the gps"). Within ~15 ft
            of the end of the line, the trip is over. */
@@ -246949,9 +246959,9 @@ class WorldScene extends Phaser.Scene {
         this.state = "canceled";
         this.speed = 0; this.throttle = 0;
         gpsNavClear();   // the order died; the line dies with it
-        if(this.attractOwnsTip()){ this.attractRecycle(); return; }
+        if(this.attractOwnsTip()){ this.attractRecycle(); return this.drawRobotAgain(t); }
         setTimeout(() => showFail(CANCEL_LINES), 900);
-        return;
+        return this.drawRobotAgain(t);
       }
       /* win: at the door, upright, and for a regular delivery also slow
          -- SLALOM SKIPS THE STOP REQUIREMENT (Sir's call, 2026-08-13):
@@ -247008,7 +247018,7 @@ class WorldScene extends Phaser.Scene {
              picked from search first (gpsNavLaunch). Driving up to today's
              shop and stopping on it is the order, the way it was meant to
              be (2026-08-26: "a matt i land on to trigger the pick up"). */
-          else if(mm.id === "pickup" && !focusRugWaits(mm)){ gpsNavClear(); tpPickupHere(this, mm.shop); return; }
+          else if(mm.id === "pickup" && !focusRugWaits(mm)){ gpsNavClear(); tpPickupHere(this, mm.shop); return this.drawRobotAgain(t); }
         }
       }
       /* ADD A STOP: stopped on another shop's rug with an order aboard.
@@ -247020,7 +247030,7 @@ class WorldScene extends Phaser.Scene {
         const mm = owMissionMatAt(this);
         if(mm && mm.id === "pickup" && mm.shop){
           this.speed = 0; this.throttle = 0;
-          if(tpCarryAdd(this, mm.shop)) return;   // a new route is loaded: this frame is over
+          if(tpCarryAdd(this, mm.shop)) return this.drawRobotAgain(t);   // a new route is loaded: this frame's sim is over (drawRobotAgain)
         }
       }
       /* overshot the door: clamp to whichever is closer — the edge of the
