@@ -127,10 +127,10 @@
     var el = document.getElementById("bootLoader");
     if(!el || el.classList.contains("done")) return;
     var d = document.createElement("div");
-    d.style.cssText = "position:absolute;left:12px;right:12px;bottom:12px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#f3b49a;white-space:pre-wrap;text-align:left;";
+    d.style.cssText = "position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#f3b49a;white-space:pre-wrap;text-align:left;";
     var s = typeof game !== "undefined" && game.scene && game.scene.getScene && game.scene.getScene("world");
     d.textContent = "still loading -- game " + (typeof game) + ", scene " + (s ? (s.mode + "/" + s.state) : "none") + "\n" + (errs.length ? errs.join("\n") : "no errors");
-    el.appendChild(d);
+    document.body.appendChild(d);   // (on the page, not in the loader: it shows while the loader is off too)
   }, 40000);
 })();
 </script>
@@ -239,6 +239,9 @@
   body.attractBare #globalAvatar,
   body.attractBare #globalSearch,
   body.attractBare #bootLoader { display: none !important; }
+  /* THE LOADER OFF FOR NOW (Sir, 2026-12-13: "lets remove the loader temporarily"): never shown, the game boots behind nothing.
+     Delete this line to bring it back */
+  #bootLoader { display: none !important; }
   body.attract #titleOverlay{background:transparent;}
   body.attract #mapCard{background:transparent;}
   body.attract #routeMap{visibility:hidden;}
