@@ -204252,6 +204252,7 @@ function houseWalkinFrontQueue(scene, queuePerson){
      gloat    a line, then back to its rounds (svlOutOfDepot), not to hunt again for coolMs
    HIS DEFENCES (DEF) stop it as they stop a William: SMOKE -- it spins about lost (lostMs); MARBLES -- run into them, it skids and goes
    over on its side (downMs), then rights itself; TASER -- fires itself on the ram, the arc off his bumper, and over it goes. Then off.
+   PEOPLE in its way while it chases or rams are knocked over (svlHuntKnock: RUDE ROBOTS).
    HIS CREW: now and then (crewGapMs apart) one of Silverline's passing one of his crew (CREW_BOTS) on his screen within crewR rams it:
    the crew robot goes over, lies downMs, rights itself and rolls on, its order still aboard.
    Not while a story or a run is under way (missionBusy), indoors, in another of the fleet (fleetCur) or in the air, and none once
@@ -204360,7 +204361,7 @@ function svlHuntRun(scene, b, t, dt, ok){
     if(d > H.lose || el > H.loseMs){ svlHuntSay(scene, b, SVL_HUNT_SAY.quit); svlHuntOff(scene, b, t); return; }
     const s = svlHuntStep(scene, b, bx + vx*250, by + vy*250, H.chaseV, dt);
     if(!s) svlHuntFace(b, bx, by, dt);
-    svlHuntSync(b, s, dt);
+    svlHuntSync(b, s, dt); if(s) svlHuntKnock(scene, b, t);
     if(t >= h.tauntT){ h.tauntT = t + H.tauntMs[0] + Math.random()*(H.tauntMs[1] - H.tauntMs[0]); svlHuntSay(scene, b, SVL_HUNT_SAY.dig); }
     if(d < H.revR){ h.st = "rev"; h.t0 = t; }
     return;
@@ -204378,7 +204379,7 @@ function svlHuntRun(scene, b, t, dt, ok){
   }
   if(h.st === "ram"){
     const s = svlHuntStep(scene, b, b.x + h.dx*100, b.y + h.dy*100, H.ramV, dt);
-    b.th = Math.atan2(h.dy, h.dx); svlHuntSync(b, s, dt);
+    b.th = Math.atan2(h.dy, h.dx); svlHuntSync(b, s, dt); if(s) svlHuntKnock(scene, b, t);
     if(Math.hypot(bx - b.x, by - b.y) < H.reach){
       const nx = (bx - b.x)/(d || 1), ny = (by - b.y)/(d || 1);
       raceBumpFx(b.x + nx*CREW.R/2, b.y + ny*CREW.R/2, nx, ny, 0.8);
@@ -204411,7 +204412,7 @@ function svlCrewRamRun(scene, q, t, dt){
     return;
   }
   if(h.st === "cram"){
-    const s = svlHuntStep(scene, q, c.ex, c.ey, H.ramV, dt); svlHuntSync(q, s, dt);
+    const s = svlHuntStep(scene, q, c.ex, c.ey, H.ramV, dt); svlHuntSync(q, s, dt); if(s) svlHuntKnock(scene, q, t);
     const d = Math.hypot(c.ex - q.x, c.ey - q.y);
     if(d < CREW.R + 12){
       const nx = (c.ex - q.x)/(d || 1), ny = (c.ey - q.y)/(d || 1);
@@ -204425,6 +204426,28 @@ function svlCrewRamRun(scene, q, t, dt){
     return;
   }
   if(h.st === "cgloat"){ svlHuntSync(q, 0, dt); if(el >= H.gloatMs) svlHuntOff(scene, q, t); }
+}
+/* RUDE ROBOTS (Sir, 2026-12-13: "if it hits people while chasing it should knock them over. they are rude bots"): one of theirs on the
+   chase, the ram, or ramming his crew runs into whoever is on the pavement in its way -- over they go, as when he hits them (knockDown,
+   o.from the robot: their fall away from it, no police for him, no words for him: they shout after the robot) */
+const SVL_KNOCK = { r: 40, scanMs: 90 };
+const SVL_KNOCK_SAY = ["Hey! Watch it, chrome!", "Rude robot!", "Silverline! Typical!", "Ow! You could say sorry!", "Who taught YOU to drive?!"];
+function svlHuntKnock(scene, b, t){
+  if((b._kscan || 0) > t - SVL_KNOCK.scanMs && t >= (b._kscan || 0)) return;
+  b._kscan = t;
+  for(const p of CITY_PEOPLE.near(scene, t, b.x, b.y, SVL_KNOCK.r*2)){
+    const ref = p.ref; if(!ref || ref.knock || p.hidden || p.solid || p.z) continue;
+    if(Math.hypot(p.x - b.x, p.y - b.y) > SVL_KNOCK.r) continue;
+    const base = { ref, x: p.x, y: p.y, thW: p.th - Math.PI/2, from: { x: b.x, y: b.y }, noConf: true, noBump: true, sayDown: SVL_KNOCK_SAY, hold: p.hold };
+    let o = null;
+    if(ref.type === "people") o = Object.assign(base, { kind: "hazard", look: ref._look || [PEOPLE_BUILD[0], PEOPLE_SKIN[0], PEOPLE_SHIRT[0], PEOPLE_PANTS[0], PEOPLE_HAIR[0], PEOPLE_SHOE[0]],
+                                                     uni: ref._uni || null, dress: ref._dress || null, scoot: !!ref.ride, brand: ref._brand });
+    else { const ko = p.ko;
+      if(!ko || ko.test || (ko.when && !ko.when(scene)) || (ko.make && ko.make.length > 1)) continue;
+      const ex = ko.make ? ko.make(p) : {}; if(!ex) continue;
+      o = Object.assign(base, { kind: ko.kind }, ex); }
+    if(scene.knockDown(o)){ if(typeof sfxThump === "function") sfxThump(0.3); }
+  }
 }
 /* HIS DEFENCES ON IT (defFire's smoke; defTick's marbles) */
 function svlHuntDef(scene, kind){
@@ -252702,7 +252725,8 @@ class WorldScene extends Phaser.Scene {
     if(o.ref.knock || list.some(K => K.ref === o.ref)) return null;
     if(hjwClosedAt(o.x, o.y)) return null;                                      // (the Hydrant Jump's pavement is cleared while it is up: no one there to knock)
     o.mood = gdwKnockMood(o);                                                    // (a friend, and goodwill: kinder -- GOODWILL)
-    const bx = this.botX - o.x, by = this.botY - o.y, h = o.thW + Math.PI/2, hx = Math.cos(h), hy = Math.sin(h);
+    const fx = o.from ? o.from.x : this.botX, fy = o.from ? o.from.y : this.botY;   // (o.from: knocked by someone else -- one of Silverline's, svlHuntKnock)
+    const bx = fx - o.x, by = fy - o.y, h = o.thW + Math.PI/2, hx = Math.cos(h), hy = Math.sin(h);
     const K = Object.assign({ t0: t, lastT: t, imp: { x: -bx, y: -by }, side: (bx*-hy + by*hx) > 0 ? -1 : 1,
       conf: null, confDone: false, seed: (Math.random()*1e9) >>> 0 }, o);
     if(o.chair){ K.t0 = t - SR.fallMs - SR.downMs; K.upSaid = true; }              // (his bump on their chair: on their feet already, no fall -- the ballroom's guests)
@@ -252716,7 +252740,7 @@ class WorldScene extends Phaser.Scene {
     }
     if(K.pk && K.pk.walkin && !K.scoot) walkinFallClear(K);                     // (in a room: over the way that clears its fixtures -- walkinFallClear)
     /* five down out in the street: the police (POLICE_CALL.pile) */
-    if(!this._inside && this.state === "play" && this.ow && this.ow.on){
+    if(!o.from && !this._inside && this.state === "play" && this.ow && this.ow.on){   // (not his doing: no police)
       const PC = POLICE_CALL.pile;
       if(t - PC.t > PC.windowMs) PC.n = 0;
       PC.t = t; PC.n++;
