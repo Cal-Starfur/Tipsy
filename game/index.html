@@ -65894,6 +65894,7 @@ function svlStreetTick(scene, G, t, dt){
   let tvx = free && X.tpx != null && dt > 0 ? (ow.px - X.tpx)/dt : 0, tvy = free && X.tpx != null && dt > 0 ? (ow.py - X.tpy)/dt : 0;
   if(Math.abs(tvx) + Math.abs(tvy) > 1.2) tvx = tvy = 0;     // (stood up somewhere else -- owStandUpAt -- is no bump)
   for(const b of SVL_BOTS) svlBumpTick(scene, ow, b, t, dt, free, tvx, tvy);
+  svlHuntTick(scene, G, t, dt, free);   // (one of theirs after him, or ramming his crew: SILVERLINE HUNTS)
   if(free){ X.tpx = ow.px; X.tpy = ow.py; } else X.tpx = null;
   if(t - X.scanT < 300 && t >= X.scanT) return;
   X.scanT = t;
@@ -204238,6 +204239,225 @@ function houseWalkinFrontQueue(scene, queuePerson){
 }
 /* DRAWN: the lurking vans (parked, door shut: cached), the one out (moving or its door open: live), the gang, Tipsey out of the house,
    Gideon walking home; the SOS rings */
+/* ==================== SILVERLINE HUNTS (svl-hostile; Sir, 2026-12-13: "have the silverline bots be hostile to tipsy and his fleet in
+   general. like how william is to tipsey") ====================
+   One of Silverline's robots (SVL_BOTS) at a time goes after him, as a William does (WILLIAM_HUNT's shape), run from svlStreetTick
+   after the crew's driver (svlHuntTick; the driver held while it hunts: b.wait, b.rest):
+     chase    he comes within SVL_HUNT.see of one on his screen (none has hunted for gapMs, this one not for coolMs): it drops what it was
+              doing and comes after him at chaseV -- under his top speed, so he can outrun it (the running-for-it boost: scene._huntedT)
+              -- round walls and parked cars, beeping digs every so often (he never turns to them); past lose, or after loseMs, it
+              gives up
+     rev      within revR: it stops, nose up, and revs (revMs)
+     ram      a lunge at ramV for ramMs at where he is going; touching him (reach) over he goes, as from William's boot (_kickTip,
+              tipCause 'silverline'), unless his taser is aboard (defTaserFire): the ram blocked, it zapped. A miss: straight back at him
+     gloat    a line, then back to its rounds (svlOutOfDepot), not to hunt again for coolMs
+   HIS DEFENCES (DEF) stop it as they stop a William: SMOKE -- it spins about lost (lostMs); MARBLES -- run into them, it skids and goes
+   over on its side (downMs), then rights itself; TASER -- fires itself on the ram, the arc off his bumper, and over it goes. Then off.
+   HIS CREW: now and then (crewGapMs apart) one of Silverline's passing one of his crew (CREW_BOTS) on his screen within crewR rams it:
+   the crew robot goes over, lies downMs, rights itself and rolls on, its order still aboard.
+   Not while a story or a run is under way (missionBusy), indoors, in another of the fleet (fleetCur) or in the air, and none once
+   Silverline has left the Flats (svlOn) or before it comes (svlStage). Console: svlHuntNow() sends the nearest after him. */
+const SVL_HUNT = { see: 700, lose: 1400, loseMs: 22000, gapMs: 25000, coolMs: 35000, chaseV: 0.22, revR: 170, revMs: 450, ramV: 0.55,
+                   ramMs: 300, reach: 74, gloatMs: 1700, lostMs: 1900, zapMs: 650, fallMs: 260, downMs: 1600, upMs: 520,
+                   tauntMs: [3500, 6500], crewR: 150, crewGapMs: 45000, r: 22 };
+const SVL_HUNT_SAY = {
+  lock:  ["Hey, stripes!", "There's the little red one!", "Silverline coming through!"],
+  dig:   ["Beep beep, slowpoke!", "Chrome beats stripes!", "Out of my lane!", "You can't outrun Silverline!", "Wobble wobble!"],
+  gloat: ["Tip tip hooray!", "Silverline: always on top!", "Ha! Upside-down delivery!"],
+  whiff: ["Hold STILL!", "Argh! Missed!"],
+  smoke: ["*cough* Where'd he go?!", "My sensors!", "Who turned off the lights?"],
+  slip:  ["Whoa-whoa-WHOA!", "Marbles?! Not fair!"],
+  zap:   ["BZZZT!", "My circuits!", "OW! Static!"],
+  quit:  ["Next time, stripes.", "Fine. You got lucky."],
+  crew:  ["Bowling for robots!", "Oops. Not sorry!"]
+};
+const SVLH = { hunter: null, lastT: -1e9, crewT: -1e9, G: null };
+/* may one go after him now? */
+function svlHuntOk(scene){
+  const ow = scene.ow;
+  return !!(ow && ow.on && scene.state === "play" && !scene._inside && owTripMode(scene.mode) && !scene._slAPI && !missionBusy()
+    && !fleetCur() && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && svlOn() && svlStage() >= 1);
+}
+/* after him, or about to be (the defence bar's "chased": defChased) */
+function svlHunted(){ const b = SVLH.hunter, h = b && b.hunt; return !!(h && (h.st === "chase" || h.st === "rev" || h.st === "ram")); }
+/* the robot where it is, as the driver leaves it (its draw, its body for the people and his push) */
+function svlHuntSync(b, moving, dt){
+  b.sx = 0; b.sy = 0; b.ex = b.x; b.ey = b.y;
+  const o = b.o, c = Math.cos(b.th), s = Math.sin(b.th);
+  o.x = b.x; o.y = b.y; o.fwd.x = c; o.fwd.y = s; o.side.x = -s; o.side.y = c;
+  if(moving){ b.wheel += moving*0.5; o.wheelPhase = b.wheel; } o.moving = !!moving;
+  const m = b.cm; m.x = b.x; m.y = b.y; m.fx = c; m.fy = s; m.moving = !!moving;
+}
+/* a step toward (tx, ty) at v: straight, else turned aside a little either way, else held (a wall, a parked car) -- the distance gone */
+function svlHuntStep(scene, b, tx, ty, v, dt){
+  const ex = tx - b.x, ey = ty - b.y, L = Math.hypot(ex, ey); if(L < 0.5) return 0;
+  const s = Math.min(L, v*dt), ux = ex/L, uy = ey/L, W = scene.ow && scene.ow.world;
+  for(const r of [0, 0.45, -0.45, 1, -1, 1.5, -1.5]){ const c = Math.cos(r), sn = Math.sin(r), dx = (ux*c - uy*sn), dy = (ux*sn + uy*c), nx = b.x + dx*s, ny = b.y + dy*s;
+    if((W && W.solidAt && W.solidAt(nx, ny, SVL_HUNT.r)) || wmCarBlocked(scene, nx, ny, SVL_HUNT.r)) continue;
+    const ow = scene.ow, od = ow ? Math.hypot(nx - ow.px, ny - ow.py) : 1e9;
+    if(od < CREW.R && od < Math.hypot(b.x - ow.px, b.y - ow.py)) return 0;   // (body to body at his edge, never into him: crewPush's gap)
+    b.x = nx; b.y = ny; b.th = Math.atan2(dy, dx); return s; }
+  return 0;
+}
+function svlHuntFace(b, x, y, dt){ const e = owWrapAngle(Math.atan2(y - b.y, x - b.x) - b.th); b.th += Math.sign(e)*Math.min(Math.abs(e), 0.012*dt); }
+function svlHuntSay(scene, b, L, ms){ svlSay(scene, b, svlPick(L), ms || 2200, true); }
+/* lock one on: its job let go, the driver held */
+function svlHuntLock(scene, b, t){
+  crewGiveUp(b); b.chg = null; b.wp.length = 0; b.path = null; b.tail = null; b.goal = null; b.cross = null;
+  b.hunt = { st: "chase", t0: t, tauntT: t + 1500, side: 1 };
+  SVLH.hunter = b; svlHuntSay(scene, b, SVL_HUNT_SAY.lock);
+}
+/* done with him: back to its rounds */
+function svlHuntOff(scene, b, t){
+  b.hunt = null; b.wait = 0; b.rest = 20000; b.coolT = t + SVL_HUNT.coolMs;
+  const o = b.o; o.tipT = 0; o.knocked = false; o.pitch = 0; o.roll = 0; o.ku.a = 0; o.ku.b = 0;
+  if(SVLH.hunter === b){ SVLH.hunter = null; SVLH.lastT = t; }
+  if(SVLH.G) svlOutOfDepot(SVLH.G, b);
+}
+/* over on its side and up again (a robot of either side): the time into its fall, held, risen */
+function svlHuntFallPose(o, el, side){
+  const H = SVL_HUNT, a = Math.min(1, el/H.fallMs), up = el - H.fallMs - H.downMs;
+  o.ku.a = 0; o.ku.b = side; o.knocked = up < 0;
+  o.tipT = up < 0 ? a*a : Math.max(0, 1 - up/H.upMs);
+  return up >= H.upMs;
+}
+/* THE HUNT, EVERY FRAME (svlStreetTick, after the driver) */
+function svlHuntTick(scene, G, t, dt, free){
+  SVLH.G = G;
+  /* his crew's robots knocked over: down, held, up */
+  for(const c of CREW_BOTS) if(c.hdown){ c.wait = Math.max(c.wait, 60); if(svlHuntFallPose(c.o, t - c.hdown.t0, c.hdown.side)){ c.hdown = null; c.o.knocked = false; c.wait = 0; } }
+  let b = SVLH.hunter;
+  if(b && SVL_BOTS.indexOf(b) < 0){ SVLH.hunter = null; b = null; }
+  const ok = svlHuntOk(scene);
+  if(b) svlHuntRun(scene, b, t, dt, ok);
+  /* the crew rams (and the one ramming), on his screen */
+  for(const q of SVL_BOTS) if(q.hunt && q.hunt.crew) svlCrewRamRun(scene, q, t, dt);
+  if(!ok || !free) return;
+  if(!SVLH.hunter && t - SVLH.lastT > SVL_HUNT.gapMs){
+    const ow = scene.ow; let best = null, bd = SVL_HUNT.see;
+    for(const q of SVL_BOTS){ if(q.hunt || q.blk || q.out || t < (q.coolT || 0)) continue;
+      const d = Math.hypot(q.ex - ow.px, q.ey - ow.py); if(d < bd && scene.visProp("robot", q.ex, q.ey)){ bd = d; best = q; } }
+    if(best) svlHuntLock(scene, best, t);
+  }
+  if(t - SVLH.crewT > SVL_HUNT.crewGapMs){
+    for(const q of SVL_BOTS){ if(q.hunt || q.blk || q.out || !scene.visProp("robot", q.ex, q.ey)) continue;
+      const c = CREW_BOTS.find(k => !k.hdown && !k.out && !(k.chg && k.chg.st === "on") && Math.hypot(k.ex - q.ex, k.ey - q.ey) < SVL_HUNT.crewR && scene.visProp("robot", k.ex, k.ey));
+      if(!c) continue;
+      SVLH.crewT = t; q.wait = 1e9; q.rest = 1e9; q.hunt = { st: "crev", t0: t, crew: c }; break; }
+  }
+}
+/* one after him: chase, rev, ram, and what comes of it */
+function svlHuntRun(scene, b, t, dt, ok){
+  const H = SVL_HUNT, h = b.hunt, ow = scene.ow, el = t - h.t0;
+  b.wait = 1e9; b.rest = 1e9;
+  const bx = ow.px, by = ow.py, d = Math.hypot(bx - b.x, by - b.y);
+  const vx = h.pbx === undefined ? 0 : (bx - h.pbx)/Math.max(1, dt), vy = h.pbx === undefined ? 0 : (by - h.pby)/Math.max(1, dt);
+  h.pbx = bx; h.pby = by;
+  if(h.st === "chase" || h.st === "rev" || h.st === "ram"){
+    if(!ok){ svlHuntOff(scene, b, t); return; }
+    scene._huntedT = scene.time.now;   // (he runs for it: WILLIAM_HUNT.boost; the defence bar up: defChased)
+  }
+  if(h.st === "chase"){
+    if(d > H.lose || el > H.loseMs){ svlHuntSay(scene, b, SVL_HUNT_SAY.quit); svlHuntOff(scene, b, t); return; }
+    const s = svlHuntStep(scene, b, bx + vx*250, by + vy*250, H.chaseV, dt);
+    if(!s) svlHuntFace(b, bx, by, dt);
+    svlHuntSync(b, s, dt);
+    if(t >= h.tauntT){ h.tauntT = t + H.tauntMs[0] + Math.random()*(H.tauntMs[1] - H.tauntMs[0]); svlHuntSay(scene, b, SVL_HUNT_SAY.dig); }
+    if(d < H.revR){ h.st = "rev"; h.t0 = t; }
+    return;
+  }
+  if(h.st === "rev"){
+    svlHuntFace(b, bx, by, dt);
+    b.o.pitch = -0.1*Math.min(1, el/120); b.o.roll = Math.sin(el*0.09)*0.03;
+    svlHuntSync(b, 0.6, dt);
+    if(el >= H.revMs){
+      const ax = bx + vx*H.ramMs*0.6 - b.x, ay = by + vy*H.ramMs*0.6 - b.y, L = Math.hypot(ax, ay) || 1;
+      h.st = "ram"; h.t0 = t; h.dx = ax/L; h.dy = ay/L; b.th = Math.atan2(h.dy, h.dx); b.o.pitch = 0; b.o.roll = 0;
+      if(typeof sfxThump === "function") sfxThump(0.2);
+    }
+    return;
+  }
+  if(h.st === "ram"){
+    const s = svlHuntStep(scene, b, b.x + h.dx*100, b.y + h.dy*100, H.ramV, dt);
+    b.th = Math.atan2(h.dy, h.dx); svlHuntSync(b, s, dt);
+    if(Math.hypot(bx - b.x, by - b.y) < H.reach){
+      const nx = (bx - b.x)/(d || 1), ny = (by - b.y)/(d || 1);
+      raceBumpFx(b.x + nx*CREW.R/2, b.y + ny*CREW.R/2, nx, ny, 0.8);
+      if(defTaserFire(scene, null)){ h.st = "zap"; h.t0 = t; h.side = Math.random() < 0.5 ? -1 : 1; svlHuntSay(scene, b, SVL_HUNT_SAY.zap, 1600); return; }
+      scene._kickTip = Math.sign(h.dx*(by - b.y) - h.dy*(bx - b.x)) || 1;   // (over, away from the ram)
+      scene._kickU = scene.tipPushU(bx - b.x, by - b.y);
+      scene._kickCause = "silverline";
+      scene.damage = Math.min(95, scene.damage + 10*CARGO_DAMAGE_SENS);
+      scene.speed *= 0.6;
+      if(typeof sfxThump === "function") sfxThump(0.7);
+      h.st = "gloat"; h.t0 = t; svlHuntSay(scene, b, SVL_HUNT_SAY.gloat, 2000);
+      return;
+    }
+    if(el >= H.ramMs || !s){ h.st = "chase"; h.t0 = t - 0; h.tauntT = t + 2500; if(Math.random() < 0.6) svlHuntSay(scene, b, SVL_HUNT_SAY.whiff, 1600); }
+    return;
+  }
+  if(h.st === "gloat"){ svlHuntSync(b, 0, dt); b.o.roll = Math.sin(el*0.02)*0.06; if(el >= H.gloatMs) svlHuntOff(scene, b, t); return; }
+  if(h.st === "lost"){ b.th += dt*0.007; svlHuntSync(b, 0.5, dt); if(el >= H.lostMs) svlHuntOff(scene, b, t); return; }
+  if(h.st === "zap"){ svlHuntSync(b, 0, dt); b.o.roll = Math.sin(el*0.6)*0.08; if(el >= H.zapMs){ h.st = "down"; h.t0 = t; b.o.roll = 0; } return; }
+  if(h.st === "down"){ svlHuntSync(b, 0, dt); if(svlHuntFallPose(b.o, el, h.side)) svlHuntOff(scene, b, t); return; }
+}
+/* one of Silverline's ramming one of his crew: a moment's rev, the lunge, over it goes */
+function svlCrewRamRun(scene, q, t, dt){
+  const H = SVL_HUNT, h = q.hunt, c = h.crew, el = t - h.t0;
+  q.wait = 1e9; q.rest = 1e9;
+  if(!c || CREW_BOTS.indexOf(c) < 0 || c.out){ svlHuntOff(scene, q, t); return; }
+  if(h.st === "crev"){
+    svlHuntFace(q, c.ex, c.ey, dt); q.o.pitch = -0.1*Math.min(1, el/120); svlHuntSync(q, 0.6, dt);
+    if(el >= H.revMs){ h.st = "cram"; h.t0 = t; q.o.pitch = 0; }
+    return;
+  }
+  if(h.st === "cram"){
+    const s = svlHuntStep(scene, q, c.ex, c.ey, H.ramV, dt); svlHuntSync(q, s, dt);
+    const d = Math.hypot(c.ex - q.x, c.ey - q.y);
+    if(d < CREW.R + 12){
+      const nx = (c.ex - q.x)/(d || 1), ny = (c.ey - q.y)/(d || 1);
+      raceBumpFx(q.x + nx*CREW.R/2, q.y + ny*CREW.R/2, nx, ny, 0.7);
+      if(typeof sfxThump === "function") sfxThump(0.45);
+      c.hdown = { t0: t, side: Math.sign(nx*Math.sin(c.th) - ny*Math.cos(c.th)) || 1 };   // (over, away from the ram)
+      h.st = "cgloat"; h.t0 = t; svlHuntSay(scene, q, SVL_HUNT_SAY.crew, 2000);
+      return;
+    }
+    if(el > 1200 || !s) svlHuntOff(scene, q, t);
+    return;
+  }
+  if(h.st === "cgloat"){ svlHuntSync(q, 0, dt); if(el >= H.gloatMs) svlHuntOff(scene, q, t); }
+}
+/* HIS DEFENCES ON IT (defFire's smoke; defTick's marbles) */
+function svlHuntDef(scene, kind){
+  const b = SVLH.hunter, h = b && b.hunt; if(!h || !svlHunted()) return;
+  const t = scene.time.now;
+  if(kind === 'smoke'){ h.st = "lost"; h.t0 = t; b.o.pitch = 0; b.o.roll = 0; svlHuntSay(scene, b, SVL_HUNT_SAY.smoke, 1800); }
+}
+function svlHuntMarbles(scene, now){
+  const b = SVLH.hunter, h = b && b.hunt; if(!h || !svlHunted()) return;
+  if(defMarbleHit(b.x, b.y, now, b)){ h.st = "down"; h.t0 = now; h.side = Math.random() < 0.5 ? -1 : 1; b.o.pitch = 0; b.o.roll = 0;
+    svlHuntSay(scene, b, SVL_HUNT_SAY.slip, 1800); if(typeof sfxThump === "function") sfxThump(0.4); }
+}
+/* the taser's arc, off his bumper to it, while it is zapped (live: it flickers) */
+SEASON_HOOKS.queue.push((scene, vq) => {
+  const b = SVLH.hunter, h = b && b.hunt;
+  if(!h || h.st !== "zap" || scene._inside || !scene.visProp("robot", b.x, b.y)) return;
+  vq.push({ depth: b.x + b.y + 1, fn: (g, t) => defDrawArc(scene, g, scene.W(b.x, b.y, 34), t) });
+});
+/* console: the nearest of theirs after him now */
+function svlHuntNow(){
+  const s = scn(); if(!s || !s.ow || !SVL_BOTS.length) return "no Silverline robots out (svlStage " + svlStage() + ")";
+  if(SVLH.hunter) svlHuntOff(s, SVLH.hunter, s.time.now);
+  let best = null, bd = Infinity;
+  for(const q of SVL_BOTS){ if(q.blk || q.out) continue; const d = Math.hypot(q.ex - s.ow.px, q.ey - s.ow.py); if(d < bd){ bd = d; best = q; } }
+  if(!best) return "none free";
+  if(bd > SVL_HUNT.see && SVLH.G){   // (too far: brought to the corner of the walk nearest 520 off him)
+    const G = SVLH.G; let u = -1, ud = Infinity;
+    for(let k = 0; k < G.W.NC; k++){ const d = Math.hypot(G.W.vx[k] - s.ow.px, G.W.vy[k] - s.ow.py), e = Math.abs(d - 520); if(d > 250 && e < ud){ ud = e; u = k; } }
+    if(u >= 0){ best.x = G.W.vx[u]; best.y = G.W.vy[u]; best.u = u; bd = Math.hypot(best.x - s.ow.px, best.y - s.ow.py); svlHuntSync(best, 0, 0); }
+  }
+  svlHuntLock(s, best, s.time.now); return "after him from " + Math.round(bd);
+}
 /* ==================== TIPSEY'S DEFENCES (DEF; Sir, 2026-12-01: "they are picked up on the street and can be stashed. lets make fun ones like
    smoke puff, taser bump, marble bag. the smoke stops the pursuit, the marbles make the pursuer fall down. taser bump blocks a grab or a kick
    and we see an xray like view of who it hits") ====================
@@ -204271,6 +204491,7 @@ function defChased(scene){
   if(!scene || scene.state !== "play") return false;
   if(TWK.stage === 'chase' && !TWK.quitT) return true;
   if(TWK.stage === 'brawl' && TWK.brawl && TWK.brawl.hp > 0) return true;   // (Gideon in the Tweakers' brawl: DEF_BRAWL)
+  if(svlHunted()) return true;   // (one of Silverline's after him: SILVERLINE HUNTS)
   return scene._huntedT !== undefined && scene.time.now - scene._huntedT < DEF.chasedMs && defHunters(scene).length > 0;
 }
 /* the Williams after him (in the props' loop wherever their chase has taken them: scene._hunters) */
@@ -204392,6 +204613,7 @@ function defFire(scene, kind){
   if(kind === 'smoke'){
     DEF_RT.smokes.push({ x: ow.px, y: ow.py, t0: now, seed: (now*7919) >>> 0 });
     for(const hz of defHunters(scene)) defWilliam(scene, hz, 'smoke');
+    svlHuntDef(scene, 'smoke');   // (Silverline's: lost in it)
     if(TWK.stage === 'chase' && !TWK.quitT){ TWK.quitT = now; const m = TWK.gang.find(q => q.on); if(m) twkSay(scene, m, DEF_SAY.twkSmoke, 1800); }
     if(typeof sfxThump === "function") sfxThump(0.35);
   } else if(kind === 'marbles'){
@@ -204470,7 +204692,8 @@ function defTick(scene){
   if(DEF_RT.smokes.length) DEF_RT.smokes = DEF_RT.smokes.filter(S => now - S.t0 < DEF.smokeMs);
   if(DEF_RT.marbles.length){ DEF_RT.marbles = DEF_RT.marbles.filter(M => now - M.t0 < DEF.marbleMs);
     for(const hz of defHunters(scene)){ if(hz.kst === "kick") continue; const w = hazWorldAt(now, hz);
-      if(w && defMarbleHit(w.x, w.y, now, hz)) defWilliam(scene, hz, 'slip'); } }
+      if(w && defMarbleHit(w.x, w.y, now, hz)) defWilliam(scene, hz, 'slip'); }
+    svlHuntMarbles(scene, now); }   // (Silverline's: over in them)
   defSyncUi(scene);
 }
 /* THE DEFENCE BAR (right of the screen, big for a thumb on the iPad): while someone is after him, a button for each he can throw -- the smoke,
