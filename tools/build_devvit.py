@@ -16,7 +16,7 @@ Every substitution asserts it matched exactly once: if index.html
 changes shape under one, the build fails loudly instead of shipping a
 half-converted file.
 """
-import re, sys
+import re, sys, hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,12 +48,14 @@ def build():
     js = "/* " + BANNER + " */\n" + js.rstrip("\n") + "\n"
 
     # ---- game.html: same page, local Phaser + the viewport fix + game-logic.js ----
+    # (game-logic.js?v=<its hash>: each build's page asks for its own script, so a browser never runs a cached older one --
+    #  Sir, 2026-12-13, the iPad still running the build before a fix)
     html = src[:game.start()] + src[game.end():]
     html = once(html,
         '<script src="https://cdn.jsdelivr.net/npm/phaser@3.85.2/dist/phaser.min.js"></script>\n',
         '<script src="viewport-fix.js"></script>\n'
         '<script src="phaser.min.js"></script>\n'
-        '<script src="game-logic.js"></script>',
+        '<script src="game-logic.js?v=' + hashlib.sha256(js.encode("utf-8")).hexdigest()[:12] + '"></script>',
         "Phaser CDN tag")
     html = once(html,
         "html,body{margin:0;padding:0;background:#14161b;height:100%;overflow:hidden;",
