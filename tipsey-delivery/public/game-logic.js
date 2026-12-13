@@ -5624,6 +5624,17 @@ const TIPSEY_FACE = {
   P:{w:6.4,p:[[[1.2,0],[5,0],[6.4,1.4],[6.4,4.8],[5,6.2],[2.5,6.2],[2.5,8.8],[1.3,10],[0,10],[0,1.2]],[[2.5,2.2],[3.9,2.2],[3.9,4.0],[2.5,4.0]]]},
   S:{w:6.2,p:[[[1.2,0],[6.2,0],[6.2,2.3],[2.5,2.3],[2.5,3.85],[5,3.85],[6.2,5.05],[6.2,8.8],[5,10],[0,10],[0,7.7],[3.7,7.7],[3.7,6.15],[1.2,6.15],[0,4.95],[0,1.2]]]}
 };
+/* SILVERLINE'S FACE (their depot's sign): slim square stems, drawn leaning forward (the sign's lean), the same units as TIPSEY_FACE */
+const SVL_FACE = {
+  S:{w:5,p:[[[0,0],[5,0],[5,1.8],[1.8,1.8],[1.8,4.1],[5,4.1],[5,10],[0,10],[0,8.2],[3.2,8.2],[3.2,5.9],[0,5.9]]]},
+  I:{w:1.8,p:[[[0,0],[1.8,0],[1.8,10],[0,10]]]},
+  L:{w:4.8,p:[[[0,0],[1.8,0],[1.8,8.2],[4.8,8.2],[4.8,10],[0,10]]]},
+  V:{w:5.6,p:[[[0,0],[1.9,0],[2.8,7],[3.7,0],[5.6,0],[3.9,10],[1.7,10]]]},
+  E:{w:4.8,p:[[[0,0],[4.8,0],[4.8,1.8],[1.8,1.8],[1.8,4.1],[4.2,4.1],[4.2,5.9],[1.8,5.9],[1.8,8.2],[4.8,8.2],[4.8,10],[0,10]]]},
+  R:{w:5.4,p:[[[0,0],[4,0],[5.2,1.2],[5.2,4.7],[4.3,5.6],[5.4,10],[3.5,10],[2.6,5.9],[1.8,5.9],[1.8,10],[0,10]],[[1.8,1.8],[3.4,1.8],[3.4,4.1],[1.8,4.1]]]},
+  N:{w:5.4,p:[[[0,0],[1.8,0],[3.6,5.8],[3.6,0],[5.4,0],[5.4,10],[3.6,10],[1.8,4.2],[1.8,10],[0,10]]]}
+};
+const SVL_FACE_GAP = 0.9;
 const TIPSEY_FACE_STYLE = { fill: 0xff7a1a, line: 0x30343d, gap: 1, dropY: 0.7 };
 const TIPSEY_GLYPHS = {
   T: { out: [[0,27],[8.5,27],[8.5,0],[15.5,0],[15.5,27],[24,27],[24,34],[0,34]] },
@@ -63111,6 +63122,9 @@ function chargeStationsOwned(){
   return (typeof tpProfile !== "undefined" && tpProfile && tpProfile.stationsOwned) || new Set(CHARGE_OWNED_START);
 }
 function chargeStationOwned(st){ return !!st && chargeStationsOwned().has(st.name); }
+/* a station Silverline holds (their livery on it: the Charge depot's state.svl) -- SVL_TERR.held, by name; never one of his */
+const SVL_TERR = { held: new Set() };
+function chargeStationSvl(st){ return !!st && !chargeStationOwned(st) && SVL_TERR.held.has(st.name); }
 function chargeStationOwn(name){
   if(typeof tpProfile === "undefined" || !tpProfile) return;
   tpProfile.stationsOwned.add(name);
@@ -82444,7 +82458,10 @@ function houseCanopy(fn){
        amber, with the letters dark on it: legible but quiet. Dark band,
        BRAND letters puts the contrast where the word is, and the sign
        now matches the UI the player is already looking at. */
-    const wall = '#3d4653', trim = '#1f262e', brand = '#ff7a1a', steel = '#8d949a';
+    /* SILVERLINE'S (state.svl, Sir, 2026-12-13: "we will need a silverline charging depot design"): the same lot in their livery --
+       brushed-silver cladding, a black sign board and trim, chrome fascia and lettering (SVL_FACE), their black pennant on the roof */
+    const SVLD = !!state.svl;
+    const wall = SVLD ? '#8f99a3' : '#3d4653', trim = SVLD ? '#14171b' : '#1f262e', brand = SVLD ? '#e4e9ee' : '#ff7a1a', steel = '#8d949a';
     const inner = '#20303a', floorC = '#55626c';
     const glassT = 'rgba(122,160,180,.86)';
     const R2 = Math.SQRT1_2;
@@ -82812,13 +82829,14 @@ function houseCanopy(fn){
       /* (Sir, 2026-11-28: "lets get that same font our our tipsey garage instead of the generic font we have now"): Tipsey's own face
          (TIPSEY_FACE, the app icons' and the crew van's), 34 tall, the word centred on the 169.7 band, each letter raised off it as
          before -- its outline swept out, its counter laid on its face in the band's trim */
-      { const FS = TIPSEY_FACE_STYLE, WORD = 'TIPSEY', sc = 3.4, units = [...WORD].reduce((n, c) => n + TIPSEY_FACE[c].w, 0) + FS.gap*(WORD.length - 1);
-        const ink = brand, d0 = DOOR[0]*LCH + (169.7 - units*sc)/2, z0 = DH + 39;
+      { const FACE = SVLD ? SVL_FACE : TIPSEY_FACE, WORD = SVLD ? 'SILVERLINE' : 'TIPSEY', gap = SVLD ? SVL_FACE_GAP : TIPSEY_FACE_STYLE.gap;
+        const sc = SVLD ? 2.55 : 3.4, lean = SVLD ? 0.22 : 0, units = [...WORD].reduce((n, c) => n + FACE[c].w, 0) + gap*(WORD.length - 1);
+        const ink = brand, d0 = DOOR[0]*LCH + (169.7 - units*sc)/2, z0 = DH + (SVLD ? 42 : 39);
         let x0 = 0;
-        for(const ch of WORD){ const g = TIPSEY_FACE[ch], [out, ...cuts] = g.p, sh = ([x, y]) => [d0 + (x0 + x)*sc, z0 + (10 - y)*sc];
+        for(const ch of WORD){ const g = FACE[ch], [out, ...cuts] = g.p, sh = ([x, y]) => [d0 + (x0 + x + (10 - y)*lean)*sc, z0 + (10 - y)*sc];
           cprism(out.map(sh), -15, -8.4, ink, shade(ink,.66), shade(ink,1.22));
           for(const c of cuts) poly(c.map(pt => P3(cd(sh(pt)[0], -15.4), sh(pt)[1])), trim);
-          x0 += g.w + FS.gap; }
+          x0 += g.w + gap; }
       }
     }
 
@@ -83060,13 +83078,13 @@ function houseCanopy(fn){
       /* HIS FLAG (state.owned: a charging station he owns -- CHARGE_OWNED_START, or bought in the Store, so-charging): a mast on the
          roof's near corner and his own pennant off it, Tipsey's flag (ROBOT_NPC.flag) with his red stripe through it. The mast on its
          base plate first, the pennant after: a flat sheet in the a-z plane, so either face is the one the eye sees. */
-      if(state.owned) R.push({ a:26, b:-26, z:0, draw:() => {
+      if(state.owned || SVLD) R.push({ a:26, b:-26, z:0, draw:() => {
         const ma = 26, mb = -26, z1 = deck + 96;
         slab(ma-9, ma+9, deck, deck+4, mb+9, mb-9, shade(steel,.86), null, shade(steel,1.0));
         cyl(ma, mb, deck+4, z1, 2.4, shade(steel,1.15));
         const fa = SEE_A ? 1 : -1, L = 46, top = z1 - 3, bot = z1 - 33;
-        poly([P(ma, mb, top), P(ma + fa*L, mb, (top + bot)/2), P(ma, mb, bot)], '#ff5722');
-        poly([P(ma, mb, (top + bot)/2 + 5), P(ma + fa*L*0.82, mb, (top + bot)/2 + 0.9), P(ma + fa*L*0.82, mb, (top + bot)/2 - 0.9), P(ma, mb, (top + bot)/2 - 5)], '#c2452e');
+        poly([P(ma, mb, top), P(ma + fa*L, mb, (top + bot)/2), P(ma, mb, bot)], SVLD ? '#1b1f24' : '#ff5722');   // (Silverline's: their black pennant, a chrome stripe)
+        poly([P(ma, mb, (top + bot)/2 + 5), P(ma + fa*L*0.82, mb, (top + bot)/2 + 0.9), P(ma + fa*L*0.82, mb, (top + bot)/2 - 0.9), P(ma, mb, (top + bot)/2 - 5)], SVLD ? '#cfd6dd' : '#c2452e');
         ball(ma, mb, z1 + 2, 3, brand);
       }});
       /* depthSort keys on a + b, which is the lab's near-ness only. Keyed
@@ -193514,7 +193532,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        depotTrophyWall), or null for a bare wall */
     setTrophies(v){ state.trophies = v || null; },
     setMural(v){ state.mural = v || null; },
-    setOwned(v){ state.owned = !!v; },   // (the Charge depot: a station he owns flies his flag on its roof -- chargeStationOwned)
+    setOwned(v){ state.owned = !!v; },
+    setSvl(v){ state.svl = !!v; },       // (the Charge depot in Silverline's livery: a station they hold -- chargeStationSvl)   // (the Charge depot: a station he owns flies his flag on its roof -- chargeStationOwned)
     depotMural(key){ return DEPOT_MURALS[key] || null; },   // (a depot's own mural on its back walls: DEPOT_MURALS)
     /* which of a house's own liveries (its `liv`) the next draw uses */
     setLivery(i){ state.pal = i || 0; },
@@ -225163,7 +225182,8 @@ class WorldScene extends Phaser.Scene {
          rolls, the room has the pad and the trophy shelf in it. */
       const wallImg = (g, part, extra) => {
         const cut = !!(this._garage && this._garage.key === _lot.key), a = depotWorld(cu, 0, 0), d = doorOf();
-        if(chargeStationOwned(_lot)) extra = (extra ? extra + "|" : "") + "own";   // (his flag on the roof: owned stations cache apart -- so-charging)
+        if(chargeStationOwned(_lot)) extra = (extra ? extra + "|" : "") + "own";
+        else if(chargeStationSvl(_lot)) extra = (extra ? extra + "|" : "") + "svl";   // (Silverline's livery caches apart too)   // (his flag on the roof: owned stations cache apart -- so-charging)
         /* THE ROOM CACHES WHILE THE DOOR ROLLS, at 1/32 steps of its travel (the key carries the step, so it is stable): drawn live,
            its shelves and floor sorted one way on one frame and another on the next, which flashed as the door went up */
         if(part === 'room' && d !== 0 && d !== 1){
@@ -225184,6 +225204,7 @@ class WorldScene extends Phaser.Scene {
         LIB.setTrophies(tpTrophyShelfState());
         LIB.setMural(LIB.depotMural(_lot.key));
         LIB.setOwned(chargeStationOwned(_lot));   // (his flag on the roof: so-charging)
+        LIB.setSvl(chargeStationSvl(_lot));       // (Silverline's livery: a station they hold)
         if(cut && part && GARAGE_HIDE.has(part.part)) return;
         return LIB.draw('Charge depot', g, map, null, this.K, part);
       };
