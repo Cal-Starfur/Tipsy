@@ -219378,8 +219378,8 @@ class WorldScene extends Phaser.Scene {
   }
   roomDimDraw(){
     /* (INDOORS, VIEW 2 OR NEARER: Sir, 2026-11-17 -- in a displacing room view 3 steps to 2 for the visit, and back as he leaves, unless he
-       changed it himself while inside) */
-    { const _in = this._inside && this._inside.displace;
+       changed it himself while inside. EVERY walk-in, the older landmarks' too -- the museum, the mall, the hospital, the tower: Sir, 2026-12-13) */
+    { const _in = !!this._inside;
       if(_in && zoomDepth === 3){ this._zoomBack = 3; zoomDepth = 2; zoomApply(); }
       else if(!_in && this._zoomBack){ zoomDepth = this._zoomBack; this._zoomBack = 0; zoomApply(); } }
     const L = this.gRoomDim; if(!L) return;
@@ -278299,15 +278299,22 @@ const GO_SPOTS = {
   };
   if(!q && ms !== 'ladder' && ms !== 'return') return;
   let x, y, yaw = Math.PI;
-  let room = null;
+  let room = null, doorAt = null;
   if(!q){}   // (ms=ladder alone: the spot is Brew & Bolt's bay, found once the city is up)
   else if(typeof GO_SPOTS[q] === 'function'){ const G = GO_SPOTS[q](); [x, y] = G; if(G[2] != null) yaw = G[2]; room = G[3] || null; }
   else if(GO_SPOTS[q]) [x, y] = GO_SPOTS[q];
+  /* (?go=door:<building> -- out on the walk before a walk-in's door, facing it: Sir, 2026-12-13, links to try each landmark's way in) */
+  else if(/^door:/.test(q)){ const nm = decodeURIComponent(q.slice(5)).toLowerCase(), pk = POCKETS.find(p => p.doors && p.doors.length && ((p.from || '').toLowerCase() === nm || p.name.toLowerCase() === nm));
+    if(!pk) return; free = true;
+    /* (where its door is, asked once the city is up -- a door's world() reads the lots, not laid yet at this script's run) */
+    doorAt = () => { let d = null; try { d = pk.doors[0].world ? pk.doors[0].world() : pk.doors[0]._out; } catch(e){}
+      if(!d) return false; x = d.x + d.ox*260; y = d.y + d.oy*260; yaw = Math.atan2(-d.oy, -d.ox); doorAt = null; return true; }; }
   else { const n = q.split(',').map(Number); if(n.length < 2 || n.some(isNaN)) return; [x, y] = n; if(n.length > 2) yaw = n[2]; }
   /* STOOD THERE BY THE BOOT ITSELF (Sir, 2026-12-12: "there must be a better way to handle these links we shouldnt need the garage at all"):
      the loader's dismiss calls TIPSEY_BOOT_LINK before its one warm-up, so the link never opens the garage, paints the street where he will
      be (at the link's zoom) and leaves -- one warm-up, not the garage's two then a jump. The ticks below only hold him there */
   window.TIPSEY_BOOT_LINK = (s) => {
+    if(doorAt && !doorAt()) return;
     if(!q){ const B = typeof msBay === 'function' ? msBay(s) : null; if(!B) return; x = B.x; y = B.y; }
     if(free) HOOD_LOCK.active = false;
     if(s.ow) owStandUpAt(s, x, y, yaw);
@@ -278318,6 +278325,7 @@ const GO_SPOTS = {
   const tick = () => {
     const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
     if(!(s && s.route && s.ow)){ if(Date.now() - t0 < 60000) setTimeout(tick, 250); return; }
+    if(doorAt && !doorAt()){ if(Date.now() - t0 < 60000) setTimeout(tick, 250); return; }
     if(!q && (ms === 'ladder' || ms === 'return')){ const B = typeof msBay === 'function' ? msBay(s) : null; if(!B) return; x = B.x; y = B.y; }
     /* the garage opens a beat after boot: let it, then shut it and go -- and CHECK he stayed: a slow device, a saved game's own restore or the
        garage's roll-out can put him back at the charging station after the first jump (the lh=pickup link then loaned the drone there), so the
