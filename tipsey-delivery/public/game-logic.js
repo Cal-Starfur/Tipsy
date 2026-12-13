@@ -17688,12 +17688,21 @@ function realPickupMat(sh){
   return { id: "pickup", name: "Pickup \u2014 " + sh.name, shop: sh.name, style: "rug", lane: null,
            mat: owMatFrame(ax, ay, dv, rv), ax, ay, dv, rv };
 }
-let _housePickAdded = false;
+const _housePick = { have: new Set(), done: false, t: -1e9, want: 0 };
 function getPickupShops(grid){
   if(!_pickupShopsCache) _pickupShopsCache = buildPickupShops(grid);
-  /* (the homes join once their walk-ins are laid out -- their doors measured: the board's first build comes before them) */
-  if(!_housePickAdded && grid){ let hs = []; try { hs = housePickupShops(grid); } catch(e){}
-    if(hs.length){ _housePickAdded = true; _pickupShopsCache = _pickupShopsCache.concat(hs); } }
+  /* (the homes join once their walk-ins are laid out -- their doors measured: the board's first build comes before them. Each home joins on its
+     own, as its door is measured: the rooms are not all laid out at once -- Sierra Vista's homes are ready before the rows', and the first answer
+     with any home in it locked the rest out -- so asked again, at most once a second, till every home with a pickup has) */
+  const HP = _housePick, now = performance.now();
+  if(!HP.done && grid && now - HP.t > 1000){
+    HP.t = now; let hs = []; try { hs = housePickupShops(grid); } catch(e){}
+    const add = hs.filter(sh => !HP.have.has(sh.name));
+    for(const sh of add) HP.have.add(sh.name);
+    if(add.length) _pickupShopsCache = _pickupShopsCache.concat(add);
+    if(!HP.want) HP.want = HOUSE_WALKINS.filter(w => houseHome(w.name) && !HOUSE_NO_PICKUP.has(w.name)).length;
+    if(HP.have.size >= HP.want) HP.done = true;
+  }
   return _pickupShopsCache;
 }
 
@@ -20035,10 +20044,40 @@ function estateAddress(dateStr, runIndex, shop, from){
   if(rr() >= EST_DROP.share) return null;
   const dv = { x: 0, y: 1 }, rv = { x: 1, y: 0 }, z = L.z;                 // rv: out of the door, east over the forecourt
   const ax = EST_DROP.mat.x - rv.x*(T2/2), ay = EST_DROP.mat.y, D = EST_DROP.door;
-  return { id: 200, estate: true, name: "Brenta Palladian Estate", address: "Brenta Palladian Estate", area: "Sierra Vista", who: EST_DROP.who,
+  return { id: 200, estate: true, sierra: true, name: "Brenta Palladian Estate", address: "Brenta Palladian Estate", area: "Sierra Vista", who: EST_DROP.who,
            mat: owMatFrame(ax, ay, dv, rv), matAt: { x: ax, y: ay }, door: { x: D.x, y: D.y }, dv, rv, z,
            look: () => custLook(997794),                                                          // (Vittoria: one of our people off the roster's business look -- long hair, heels, a suit)
            path: meet => [{ x: D.x, y: D.y, z }, { x: D.x + 330, y: D.y, z }, { x: meet.x, y: meet.y, z }] };
+}
+/* A SIERRA VISTA HOME IS AN ADDRESS (Sir, 2026-12-13: "they should all be able to get deliveries and have pick ups"): some of the orders from a
+   shop within reach of the gate go up the hill to one of its homes (HOUSE_WALKINS' sierra lines), as the estate's do -- built as the estate's (a
+   lifeguard's shape: the won timeline's path, boatCustomerPos, on the shelf's height). The mat on its front path before the door (sierraHomeSpot);
+   the household's keyholder comes out of the front door and across to beside him; they greet him by how well they know him and the delivery
+   counts toward it (homeOfRoute: HOME_SAY 'drop', homeHistAdd). The gate lets him in while one is aboard (sierraGateAdmits). Its own seeded
+   stream (day, rung, shop), so it moves no other order. SV_HOME_DROP.force (the console, or ?svdrop=1, or ?svdrop=Bouchard%20House): every order
+   that can be one is (to the one named) */
+const SV_HOME_DROP = { reach: 12*BLOCK, share: 0.15, force: false, out: 190 };
+try { const _sd = new URLSearchParams(location.search).get("svdrop"); if(_sd) SV_HOME_DROP.force = _sd === "1" ? true : _sd; } catch(e){}
+function sierraHomeAddress(dateStr, runIndex, shop, from){
+  if(!WORLDGEN_COAST || !from || typeof sierraGeo !== "function" || typeof HOUSE_WALKINS === "undefined") return null;
+  const S = sierraGeo(), F = SV_HOME_DROP.force;
+  if(!F && Math.abs(from.x - S.gate.x) + Math.abs(from.y - S.gate.y) > SV_HOME_DROP.reach) return null;
+  const rr = mulberry32(hashStr((dateStr || "") + "|svhome|" + runIndex + "|" + (shop || "")));
+  if(!F && rr() >= SV_HOME_DROP.share) return null;
+  const cand = [];
+  for(const w of HOUSE_WALKINS){
+    if(w.sierra == null || !houseHome(w.name) || w.name === shop || (typeof F === "string" && F !== "1" && F !== w.name)) continue;
+    const H = sierraHomeSpot(w), k = H && shopDropKeepers(H.pk)[0];
+    if(H && k) cand.push({ w, H, k });
+  }
+  if(!cand.length) return null;
+  const c = cand[Math.floor(rr()*cand.length)], d = c.H.d, z = c.H.z;
+  const dv = { x: 1, y: 0 }, rv = { x: d.ox || 0, y: d.oy || 1 };                // rv: out of the front door, down its path to the street
+  const cx = d.x + rv.x*SV_HOME_DROP.out, cy = d.y + rv.y*SV_HOME_DROP.out, ax = cx - rv.x*(T2/2), ay = cy - rv.y*(T2/2);
+  return { id: 300 + c.w.sierra, sierra: true, home: c.w.name, name: c.w.name, address: c.w.name, area: "Sierra Vista", side: -1,
+           mat: owMatFrame(ax, ay, dv, rv), matAt: { x: ax, y: ay }, door: { x: d.x, y: d.y }, dv, rv, z,
+           look: () => walkinStaffLook(c.k),                                                  // (one of the household, as they are at home)
+           path: meet => [{ x: d.x, y: d.y, z }, { x: d.x + rv.x*60, y: d.y + rv.y*60, z }, { x: meet.x, y: meet.y, z }] };
 }
 /* PALMLINE TOWER IS AN ADDRESS (pt4c; Sir, 2026-11-17: "set up deliveries to the tower doors and 11 and 12 too"). Some of the orders from a
    shop near the tower go to it: a flat's door on floors 1-10 (the mat on the corridor's carpet in front of it, the resident stepping out to
@@ -20413,7 +20452,9 @@ function housePickupShops(grid){
   const out = [];
   if(typeof POCKETS === 'undefined' || !grid || !grid.blockByIJ) return out;
   for(const w of HOUSE_WALKINS){
-    if(!houseHome(w.name) || HOUSE_NO_PICKUP.has(w.name) || !w.site) continue;
+    if(!houseHome(w.name) || HOUSE_NO_PICKUP.has(w.name)) continue;
+    if(w.sierra != null){ const sh = sierraHomePickup(w); if(sh) out.push(sh); continue; }   // (a Sierra Vista home: its lot, up on its shelf)
+    if(!w.site) continue;
     const pk = houseRoomOf(w.name), dr = pk && pk.doors[0]; let d = null;
     try { d = dr && dr.world ? dr.world() : null; } catch(e){}
     if(!d) continue;
@@ -20434,8 +20475,34 @@ function housePickupShops(grid){
   }
   return out;
 }
-/* the house's address (the game's, for its door: as a lost dog's tag gives it) */
-function houseAddress(sh){ try { return lostDogAddress(sh.door); } catch(e){ return houseLabel(sh.name); } }
+/* A SIERRA VISTA HOME (Sir, 2026-12-13: "they should all be able to get deliveries and have pick ups"): HOUSE_WALKINS' sierra lines are not a
+   row's units but sierraGeo's lots, up on their shelves behind the gate. sierraHomeSpot: its front door (the room's door, world() -- on the shelf,
+   at the lot's height z), and the street point before it (out over the pavement in front of its path, as a row home's: the level street in front
+   of it at its height, or the harbour walk for the two over the harbour) -- what its pickup and a delivery to it are built on */
+function sierraHomeSpot(w){
+  if(!w || w.sierra == null || !WORLDGEN_COAST || typeof sierraGeo !== 'function') return null;
+  const S = sierraGeo(), lt = S.lots[w.sierra], pk = houseRoomOf(w.name), dr = pk && pk.doors[0];
+  if(!lt || lt.lib !== w.name || !dr || !dr.world) return null;
+  let d = null; try { d = dr.world(); } catch(e){}
+  if(!d) return null;
+  let yb = null;
+  for(const rn of S.runs) if(rn.a.y === rn.b.y && rn.a.z === lt.z && rn.a.y > d.y && Math.min(rn.a.x, rn.b.x) <= d.x && Math.max(rn.a.x, rn.b.x) >= d.x && (yb === null || rn.a.y - S.STREET < yb)) yb = rn.a.y - S.STREET;
+  if(yb === null) for(const wk of S.walks) if(wk.z === lt.z && wk.y0 > d.y && d.x >= wk.x0 && d.x <= wk.x1) yb = wk.y0;
+  if(yb === null) return null;
+  return { lt, pk, d, z: lt.z, street: { x: d.x, y: yb + T2*2.1 } };
+}
+/* ...ITS PICKUP, in the board's shape (housePickupShops'): its door and the street point before it on the hill, and -- for the route's walk, which
+   is the city's lattice -- its first leg the one way out of the estate: down from the gate (the lattice node on the wall) to the city */
+function sierraHomePickup(w){
+  const H = sierraHomeSpot(w); if(!H) return null;
+  const S = sierraGeo(), f = 1, gi = Math.round(S.gate.x/BLOCK), gj = Math.round(S.gate.y/BLOCK), hz = typeof hoodAtWorld === 'function' ? hoodAtWorld(S.gate.x, S.gate.y) : null;
+  return { name: w.name, house: w, sierra: true, z: H.z, hoodIndex: hz ? HOODS.indexOf(hz) : 0, blockI: gi - PICKUP_START[f][0], blockJ: gj - PICKUP_START[f][1], real: true, extra: true,
+           f, startNode: { i: gi, j: gj }, pickupEdgeIdx: -1, pickupUnitIdx: -1, doorA: null,
+           door: { key: sierraHomeKey(H.lt), x: H.d.x, y: H.d.y, z: H.z, edge: 1, ox: H.d.ox, oy: H.d.oy },
+           x: H.street.x, y: H.street.y };
+}
+/* the house's address (the game's, for its door: as a lost dog's tag gives it; a Sierra Vista home's, the estate's) */
+function houseAddress(sh){ if(sh.sierra) return "Sierra Vista"; try { return lostDogAddress(sh.door); } catch(e){ return houseLabel(sh.name); } }
 /* on the board today? a share of the homes, by the day and the rung; force: all of them (or the one named); only near the day's shops (reach) */
 function housePickupOffered(sh, today, rung, shops){
   if(!sh.house) return true;
@@ -20452,14 +20519,14 @@ function housePickupMat(sh){
   const sd = sp.dir ? -sp.dir : 1, rv = { x: -sd, y: 0 }, dv = { x: 0, y: 1 };
   const cx = pk.x0 + sp.mat[0], cy = pk.y0 + sp.mat[1], ax = cx - rv.x*(T2/2), ay = cy - rv.y*(T2/2);
   const name = "Pickup — " + houseLabel(sh.name) + ", " + houseAddress(sh);
-  return { id: "pickup", name, shop: sh.name, house: true, style: "rug", lane: null, street: { x: sh.x, y: sh.y }, door: { x: sh.door.x, y: sh.door.y },
+  return { id: "pickup", name, shop: sh.name, house: true, sierra: !!sh.sierra, style: "rug", lane: null, street: { x: sh.x, y: sh.y, z: sh.z || 0 }, door: { x: sh.door.x, y: sh.door.y },
            room: pk.name, mat: owMatFrame(ax, ay, dv, rv), ax, ay, dv, rv };
 }
 /* what the route carries for it: the room, the mat's middle and where the resident stands (world in the pocket's frame), who */
 function housePickupRoute(sh){
   const pk = houseRoomOf(sh.name), sp = pk && housePickSpot(pk);
   if(!sp) return null;
-  return { name: sh.name, room: pk.name, spot: { x: pk.x0 + sp.mat[0], y: pk.y0 + sp.mat[1] }, stand: { x: pk.x0 + sp.meet[0], y: pk.y0 + sp.meet[1] },
+  return { name: sh.name, sierra: !!sh.sierra, room: pk.name, spot: { x: pk.x0 + sp.mat[0], y: pk.y0 + sp.mat[1] }, stand: { x: pk.x0 + sp.meet[0], y: pk.y0 + sp.meet[1] },
            keeper: sp.keeper ? sp.keeper.id : null, door: { x: sh.door.x, y: sh.door.y }, street: { x: sh.x, y: sh.y } };
 }
 /* the order: the house's one thing, priced as the menus' are (the route's own value kept for its difficulty) */
@@ -20496,6 +20563,7 @@ function homeSayLine(name, kind){
 }
 /* the delivery's house, if it is a home with a walk-in: its address unit in its row (houseEdgeUnits), by name */
 function homeOfRoute(route){
+  if(route && route.addressLifeguard && route.addressLifeguard.home) return houseHome(route.addressLifeguard.home) ? route.addressLifeguard.home : null;   // (a Sierra Vista home: sierraHomeAddress)
   if(!route || !route.addressBlock || route.addressTower || route.addressBoat || route.addressLifeguard || !route.grid) return null;
   const u = (houseEdgeUnits(route.grid, route.addressBlock, route.addressEdgeIdx) || [])[route.addressUnitIdx];
   return u && u.shop && houseHome(u.shop.lib) ? u.shop.lib : null;
@@ -20586,6 +20654,21 @@ function housePickupOffer(scene, pk){
 /* the room point of a world point outside, and back */
 function houseRoomPt(pk, x, y){ const v = pk.view(); return [x - pk.x0 - v.dx - (v.rise || 0), y - pk.y0 - v.dy - (v.rise || 0)]; }
 function houseWorldPt(pk, a, b, inside){ const v = inside ? { dx: 0, dy: 0 } : pk.view(); return { x: pk.x0 + v.dx + (v.rise || 0) + a, y: pk.y0 + v.dy + (v.rise || 0) + b }; }
+/* WHAT COULD STAND BETWEEN THE ONE AT THE DOOR AND THE EYE (meetHiddenBy's avoid points): the street's (meetAvoidNear: signals, the city's palms)
+   and, up Sierra Vista, its gardens' trunks (svGardens) and its kerb rows' palms (hillRoadFurn) -- Sage Pacheco stood behind the palm in the verge before the casita
+   (2026-12-13). Heights from the ground they stand on, as the body's are (meetHiddenBy measures both from z 0) */
+const HOUSE_MEET_TREES = { palm: [540, 40], palmDwarf: [300, 30], cypress: [300, 40], tree: [200, 30] };   // [its height to the crown, its width] (a kerb palm stands ~540: measured on screen at the casita)
+function houseMeetAvoid(scene, P){
+  const out = meetAvoidNear(scene, { px: P.x, py: P.y });
+  if(WORLDGEN_COAST && scene && typeof scene.svGardens === "function"){
+    const G = scene.svGardens(), bb = G.box;
+    if(P.x > bb.x0 - 600 && P.x < bb.x1 + 600 && P.y > bb.y0 - 600 && P.y < bb.y1 + 600)
+      for(const p of G.list){ const t = HOUSE_MEET_TREES[p.kind]; if(t && Math.abs(p.x - P.x) < 600 && Math.abs(p.y - P.y) < 600) out.push({ x: p.x, y: p.y, z0: 0, z1: t[0], w: t[1] }); }
+  }
+  if(WORLDGEN_COAST && scene && typeof scene.hillRoadFurn === "function")
+    for(const p of scene.hillRoadFurn()){ const t = HOUSE_MEET_TREES[p.kind]; if(t && Math.abs(p.x - P.x) < 600 && Math.abs(p.y - P.y) < 600) out.push({ x: p.x, y: p.y, z0: 0, z1: t[0], w: t[1] }); }   // (its kerb rows' palms: hillRoadFurn)
+  return out;
+}
 function houseShowInStart(scene, pk){
   const S = HOUSE_SHOWIN, ow = scene && scene.ow;
   if(S.st || !ow || !houseHomeRoom(pk) || scene.state !== 'play' || walkinBanBusy()) return S.st && S.pk === pk;
@@ -20599,10 +20682,10 @@ function houseShowInStart(scene, pk){
   const s = cand.slice().sort((p, q) => dd(p) - dd(q))[0], m = s._m, t = scene.time.now;
   /* he steps back from the door to the path; they come out to stand beside him across the screen, the side out from the wall and clear */
   const d = D.w, o = { x: d.ox, y: d.oy }, from = { x: ow.px, y: ow.py }, P = { x: d.x + o.x*95, y: d.y + o.y*95 };
-  const W = ow.world, clear = (x, y) => !(W && W.solidAt && W.solidAt(x, y, 22));
+  const W = ow.world, clear = (x, y) => !(W && W.solidAt && W.solidAt(x, y, 22)), avoid = houseMeetAvoid(scene, P);
   let side = 1, best = -1e9;
   for(const sd of [1, -1]){ const q = { x: P.x + sd*MEET.gap/Math.SQRT2, y: P.y - sd*MEET.gap/Math.SQRT2 }, lat = (q.x - d.x)*o.x + (q.y - d.y)*o.y;
-    const sc = lat + (clear(q.x, q.y) ? 200 : 0); if(sc > best){ best = sc; side = sd; } }
+    const sc = lat + (clear(q.x, q.y) ? 200 : 0) - (meetHiddenBy(scene, q, avoid) > 0 ? 150 : 0); if(sc > best){ best = sc; side = sd; } }   // (and not behind a trunk: houseMeetAvoid)
   const M = meetWalk({ px: P.x, py: P.y, yaw: ow.yaw }, houseWorldPt(pk, m.a, m.b), t, side, scene);
   M.botTh0 = ow.yaw;
   const toR = houseRoomPt(pk, M.to.x, M.to.y), inP = [D.P0[0] - D.n[0]*70, D.P0[1] - D.n[1]*70], outP = [D.P0[0] + D.n[0]*30, D.P0[1] + D.n[1]*30];
@@ -70255,7 +70338,8 @@ function _generateRouteBody(dateStr, opts){
      no boat has the order: par the same way, plus the walk and the sand */
   let addressLifeguard = null, lgPar = 0;
   if(WORLDGEN_COAST && !addressBoat && !(opts && opts.challenge) && pickupSpot){
-    const lg = lifeguardAddress(dateStr, destRun, pickupShopName, pickupSpot, grid) || estateAddress(dateStr, destRun, pickupShopName, pickupSpot);   // (or the Brenta Palladian Estate, up Sierra Vista: estateAddress)
+    const lg = lifeguardAddress(dateStr, destRun, pickupShopName, pickupSpot, grid) || estateAddress(dateStr, destRun, pickupShopName, pickupSpot)   // (or the Brenta Palladian Estate, up Sierra Vista: estateAddress)
+            || sierraHomeAddress(dateStr, destRun, pickupShopName, pickupSpot);                                                                 // (or one of its homes: sierraHomeAddress)
     if(lg){
       addressLifeguard = lg;
       addressMat = lg.mat;
@@ -70268,7 +70352,7 @@ function _generateRouteBody(dateStr, opts){
           let L = Math.hypot(pts[0].x - pickupSpot.x, pts[0].y - pickupSpot.y);
           for(let k = 1; k < pts.length; k++) L += Math.hypot(pts[k].x - pts[k-1].x, pts[k].y - pts[k-1].y);
           L += Math.hypot(lg.mat.x - pts[pts.length - 1].x, lg.mat.y - pts[pts.length - 1].y);
-          lgPar = lg.estate ? Math.round(L/0.15 + 20000)                                 // (the estate: a long road but an open one -- no sand, no ramp, the switchbacks' turns in L)
+          lgPar = lg.sierra ? Math.round(L/0.15 + 20000)                                 // (the estate: a long road but an open one -- no sand, no ramp, the switchbacks' turns in L)
                             : Math.round(L/0.088 + (pts.length - 2)*2000 + 14000);
         }
       } catch(e){}
@@ -220549,7 +220633,8 @@ class WorldScene extends Phaser.Scene {
     {
       const am = addrBeaconAt(this, r);   // (a flat in Palmline Tower: its lobby's doors, from the street; a shop's counter: its mat once he is in -- addrBeaconAt)
       if(this.mode === "delivery" && am && Number.isFinite(am.x))
-        _live.set("house|" + Math.round(am.x) + "," + Math.round(am.y), { mat: false, x: am.x, y: am.y, icon: "house" });
+        _live.set("house|" + Math.round(am.x) + "," + Math.round(am.y), { mat: false, x: am.x, y: am.y, icon: "house",
+          z: r.addressLifeguard && r.addressLifeguard.sierra ? r.addressLifeguard.z || 0 : 0 });   // (up Sierra Vista: its exit plays on its shelf too)
     }
     /* the heart run's bay (HOSP_RUN): the mission's outside Marina General,
        then the heart's by the plane */
@@ -220574,7 +220659,8 @@ class WorldScene extends Phaser.Scene {
     for(const mm of _liveMats){
       /* (a house's pickup: its mat is in the room -- from the street, its beacon over the door's path: A PICKUP FROM A HOUSE) */
       if(mm.house){
-        const hs = mm.street; if(!(this._inside && this._inside.name === mm.room) && hs && this.visProp("chargestation", hs.x, hs.y)) queueBeacon(hs.x, hs.y, beaconIconOf(mm.shop));
+        const hs = mm.street, hz = hs && hs.z || 0;   // (a Sierra Vista home's, up on its shelf)
+        if(!(this._inside && this._inside.name === mm.room) && hs && this.visProp("chargestation", hs.x, hs.y, hz)) queueBeacon(hs.x, hs.y, beaconIconOf(mm.shop), hz ? { s: 1, a: 1, dz: hz, spin: 0, shA: 1, shX: hs.x, shY: hs.y, sz: hz } : undefined);
         continue;                                                                  // (its rug is the room's: queueHouseMat)
       }
       if(!this.visProp("chargestation", mm.mat.x, mm.mat.y)) continue;
@@ -220644,7 +220730,7 @@ class WorldScene extends Phaser.Scene {
     /* ...and the door, while an order is aboard */
     {
       const am = addrBeaconAt(this, r);
-      const _az = r.addressLifeguard && r.addressLifeguard.estate ? r.addressLifeguard.z || 0 : 0;   // (the Brenta Palladian Estate's, up on its shelf)
+      const _az = r.addressLifeguard && r.addressLifeguard.sierra ? r.addressLifeguard.z || 0 : 0;   // (the Brenta Palladian Estate's, or a Sierra Vista home's, up on its shelf)
       if(this.mode === "delivery" && am && Number.isFinite(am.x) && this.visProp("chargestation", am.x, am.y, _az))
         queueBeacon(am.x, am.y, "house", _az || am.inRoom ? { s: 1, a: 1, dz: _az, spin: 0, shA: 1, shX: am.x, shY: am.y, sz: _az } : undefined);   // (ex in a room: not the street's x-ray test, which counts the shop's own walls as covering it)
     }
@@ -221422,8 +221508,9 @@ class WorldScene extends Phaser.Scene {
           const k = Math.min(1, el/E.goneMs), e = ease(k);
           ex = { s: 1 - e, a: 1 - e*0.5, dz: E.rise*0.5*e, spin: 0, shA: 1 - e, shX: L.x, shY: L.y };
         }
+        if(L.z){ ex.dz += L.z; ex.sz = L.z; }                                  // (a beacon up on a shelf -- a Sierra Vista door's -- leaves from there)
         if(el < (L.kind === "grab" ? E.popMs + E.grabMs : L.kind === "done" ? E.doneMs : E.goneMs)
-           && this.visProp("chargestation", bx, by)){
+           && this.visProp("chargestation", bx, by, L.z || 0)){
           const fbx = bx, fby = by, fex = ex, ficon = L.icon;
           hazVQ.push({ depth: fbx + fby + 1, fn: (gg, tt) => this.drawBeacon(layerFor(fbx, fby), fbx, fby, ficon, tt, fex) });
         }
@@ -242345,9 +242432,9 @@ class WorldScene extends Phaser.Scene {
         this.wonApproachDist = dist;
         /* A RESIDENT OF PALMLINE TOWER MEETS HIM FACE TO FACE (CLAUDE.md, "People who talk to Tipsey"): not in front of him between him and
            their door (he hid them), but beside him along the corridor, side by side across the screen, each turned to the other */
-        const twM = this.route && this.route.addressTower, esM = this.route && this.route.addressLifeguard && this.route.addressLifeguard.estate;
-        if(esM){ this.wonMeet = { x: this.botX - 50, y: this.botY + 50 };          // (Vittoria Brenta beside him across the screen, at his depth, both faces showing)
-          this.wonMeetTh = Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x) - Math.PI/2; }
+        const twM = this.route && this.route.addressTower, esL = this.route && this.route.addressLifeguard, esM = esL && esL.sierra;
+        if(esM){ const sd = esL.side || -1; this.wonMeet = { x: this.botX + 50*sd, y: this.botY - 50*sd };          // (Vittoria Brenta, or a Sierra home's own, beside him across the screen, at his depth, both faces showing)
+          this.wonMeetTh = meetCheat(Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x)) - Math.PI/2; }   // (turned to him, cheated to the eye: meetCheat)
         if(twM){ const sd = twM.side || 1;
           this.wonMeet = twM.doorway ? { x: twM.doorway.x, y: twM.doorway.y } : { x: this.botX + 66*sd, y: this.botY - 4 };
           this.wonMeetTh = Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x) - Math.PI/2; }
@@ -242363,8 +242450,8 @@ class WorldScene extends Phaser.Scene {
           homeHistAdd(hn, 'drop'); }
       }
       /* (...and he turns to them as they come up: meetTick's turn, for the moments the win holds him) */
-      if(this.state === "won" && this.route && (this.route.addressTower || (this.route.addressLifeguard && this.route.addressLifeguard.estate)) && this.wonMeet && this.ow && (this.wonOutFrac || 0) > 0.4){
-        const want = Math.atan2(this.wonMeet.y - this.botY, this.wonMeet.x - this.botX);
+      if(this.state === "won" && this.route && (this.route.addressTower || (this.route.addressLifeguard && this.route.addressLifeguard.sierra)) && this.wonMeet && this.ow && (this.wonOutFrac || 0) > 0.4){
+        const want0 = Math.atan2(this.wonMeet.y - this.botY, this.wonMeet.x - this.botX), want = this.route.addressTower ? want0 : meetCheat(want0);   // (up Sierra Vista, cheated to the eye as meetTick turns him)
         this.ow.yaw += walkinAng(want - this.ow.yaw)*Math.min(1, dt/220);
       }
       /* walk-out: his own clock at constant pace (the pickup worker's
@@ -266000,10 +266087,22 @@ function sierraGateAdmits(scene){
   if(OW_DBG || (typeof csShown === "function" && csShown())) return true;      // (and while the Cone Slalom's run is up: its course ends inside the gate)
   /* AN ORDER FOR THE BRENTA PALLADIAN ESTATE aboard (estateAddress): the guard expects him */
   const r = scene && scene.route;
-  if(scene && scene.mode === "delivery" && r && r.addressLifeguard && r.addressLifeguard.estate) return true;
+  if(scene && scene.mode === "delivery" && r && r.addressLifeguard && r.addressLifeguard.sierra) return true;   // (or for one of its homes: sierraHomeAddress)
+  /* A SIERRA VISTA HOME'S PICKUP on the board (or aboard, not yet loaded): the household expects him */
+  if(scene && sierraHomeOrderUp(scene)) return true;
   /* and once he has found the Cone Slalom up there, he's on the list: back to it any time */
   try { if(localStorage.getItem("tpCsSeen") === "1") return true; } catch(e){}
   return false;
+}
+/* (asked once a second, not each frame: the board's offers are a cached list, but still a list) */
+const SV_HOME_UP = { t: -1e9, v: false };
+function sierraHomeOrderUp(scene){
+  const now = scene.time ? scene.time.now : 0, r = scene.route;
+  if(r && r.pickupHouse && r.pickupHouse.sierra && scene.mode === "delivery" && !scene.loadDone) return true;
+  if(now - SV_HOME_UP.t < 1000) return SV_HOME_UP.v;
+  SV_HOME_UP.t = now; SV_HOME_UP.v = false;
+  try { SV_HOME_UP.v = typeof tpPickupOffers === "function" && tpPickupOffers(scene).some(o => o.mat && o.mat.house && o.mat.sierra); } catch(e){}
+  return SV_HOME_UP.v;
 }
 /* (his walk the street's, his run a jog -- the census, 2026-10-30: 0.14 and 0.5, the legs far behind; they keep pace now) */
 const SV_GUARD_R = 26, SV_GUARD_RUN = 0.22, SV_GUARD_WALK = PEOPLE_WALK_V;
