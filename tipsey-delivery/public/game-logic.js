@@ -57800,7 +57800,7 @@ const tpCollect = (() => {
   st.starts = +st.starts || 0;                 // starting crew passes granted so far (GIFT_START)
   if(!st.lostMeta || typeof st.lostMeta !== 'object') st.lostMeta = {};   // the lost things he carries: whose, and the tag's address (LOST_ITEMS)
   st.returned = +st.returned || 0;             // lost things returned to their owners (LOST_ITEMS: the Good Samaritan trophy)
-  for(let have = st.carried.filter(id => { const c = giftWorldItem(id); return c && c.kind === 'crew'; }).length;
+  for(let have = st.carried.filter(id => /^gs\d+$/.test(id) || /^w\d{8}\.\d{1,2}\.crew\d{1,2}$/.test(id)).length;   // (a crew pass by its id alone: this runs at load, before GIFT_WORLD_RE and giftWorldItem's tables exist -- a saved world gift threw here and stopped the whole game, Sir's iPad, 2026-12-13)
       have < Math.min(GIFT_START.crew, GIFT_HOLD.crew); have++){
     st.starts += 1; st.carried.push('gs' + st.starts);
   }
