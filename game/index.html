@@ -72282,10 +72282,12 @@ const TP_BUILDS = {
   /* DASH'S RIDE (Sir, 2026-12-05: "lets use beach buggy"): a stripped-down beach buggy off the Dune Buggy (its relative: buggyKit) -- a
      smaller tub, the cage cut down to a single roll hoop behind his lid (TP_BUILDS trim cage 'hoop'), fat balloon sand tyres (tread
      'balloon'), white tubes and coral springs. Won off Dash (TP_BUILD win); he races on it, and it rides the dunes (duneTyres) */
-  dash: { BODY: { hx: 23, hy: 16, z0: 17, z1: 31, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 10, z0: 31, z1: 35, ch: 4, bev: 2, bevIn: 1.5 },
-    STRIPE: { z0: 21, z1: 24 }, FLAGB: { x: -15, y: 12.5 }, FLAGZ: [45, 50], zmap: z => 17 + (z - 14)*0.36, noBracket: true, cagePole: true,
-    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { cage: 'hoop', bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 }, printOver: true,   /* (the wave and his number laid again over the stripe -- Sir, 2026-12-06: "the draw over of the decals by the stripe") */
-    WHEELS: { r: 12.5, W2: 13, rF: 11, W2F: 11, xs: [-16, 18], side: 28, tread: 'balloon', rubber: [0x55585e, 0x3a3d42] } },
+  /* (beefed up a quarter, near his own size, the same design -- Sir, 2026-12-13: "this build seems so tiny can we beef it up to be closer to
+     tipsy's size") */
+  dash: { BODY: { hx: 29, hy: 20, z0: 21, z1: 39, ch: 6, bev: 3.5, bevIn: 3 }, LID: { hx: 14, hy: 12.5, z0: 39, z1: 44, ch: 5, bev: 2.5, bevIn: 2 },
+    STRIPE: { z0: 26, z1: 30 }, FLAGB: { x: -19, y: 15.5 }, FLAGZ: [56, 62], zmap: z => 21 + (z - 14)*0.45, noBracket: true, cagePole: true,
+    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { cage: 'hoop', hoopZ: 56, bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 }, printOver: true,   /* (the wave and his number laid again over the stripe -- Sir, 2026-12-06: "the draw over of the decals by the stripe") */
+    WHEELS: { r: 15.5, W2: 16, rF: 14, W2F: 14, xs: [-20, 22], side: 35, tread: 'balloon', rubber: [0x55585e, 0x3a3d42] } },
   /* the UFO (Sir, 2026-11-16): his body a wide octagonal saucer, his lid a glass dome, floating (no wheels), lights chasing round its rim,
      his flag an antenna off the dome's top */
   /* (a second pass -- Sir, 2026-11-16, "it doesn't read like a UFO yet"): a real flying saucer -- a wide round lens of silver (a cone up to
@@ -250490,7 +250492,7 @@ class WorldScene extends Phaser.Scene {
        side goes before the body, the near side over it; what crosses over the top goes over the lid */
     /* (all the way to the back -- Sir, 2026-11-16: the hoop on his back corners, the roof running forward from it level, then the pillars
        down to his nose. No diagonal over the lid) */
-    const hx = -BODY.hx + BODY.ch, yo = BODY.hy + 1.6, zt = 45, zb = BODY.z1, zl = BODY.z0 + 2, nx = BODY.hx - BODY.ch, xf = 5;
+    const hx = -BODY.hx + BODY.ch, yo = BODY.hy + 1.6, zt = (TR && TR.hoopZ) || 45, zb = BODY.z1, zl = BODY.z0 + 2, nx = BODY.hx - BODY.ch, xf = 5;
     /* (tighter -- Sir, 2026-11-17): above his top the cage leans in -- the hoop's posts and the pillars rake inward to a narrower, lower roof
        just outside his lid, so it hugs him instead of standing off his flanks like a box */
     const yT = LID.hy + 2.5, hT = hx + 3;
