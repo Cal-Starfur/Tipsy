@@ -117,22 +117,24 @@
 })();
 </script>
 <script>
-/* A LOADER THAT NEVER LEAVES SAYS WHY (Sir, 2026-12-13, the test link "stuck on the loader" on the iPad only): the page's errors are
-   kept from the first line, and if the loader is still up 40 s on they are written under it, so a screenshot shows what stopped it */
+/* A BOOT THAT NEVER FINISHES SAYS WHY (Sir, 2026-12-13, the test link frozen on the title screen on the iPad only): the page's errors
+   are kept from the first line, and from 10 s on, until the city is up and he is driving, a line at the foot of the screen says how far
+   the boot has got and what went wrong, so a screenshot shows it */
 (function(){
-  var errs = [];
+  var errs = [], t0 = Date.now(), d = null;
   function keep(m){ if(errs.length < 6) errs.push(String(m).slice(0, 220)); }
   addEventListener("error", function(e){ keep((e.message || "error") + (e.filename ? " @" + String(e.filename).split("/").pop() + ":" + e.lineno + ":" + e.colno : "") + (e.target && e.target.src ? " load " + e.target.src : "")); }, true);
   addEventListener("unhandledrejection", function(e){ keep("promise: " + (e.reason && (e.reason.stack || e.reason.message) || e.reason)); });
-  setTimeout(function(){
-    var el = document.getElementById("bootLoader");
-    if(!el || el.classList.contains("done")) return;
-    var d = document.createElement("div");
-    d.style.cssText = "position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#f3b49a;white-space:pre-wrap;text-align:left;";
-    var s = typeof game !== "undefined" && game.scene && game.scene.getScene && game.scene.getScene("world");
-    d.textContent = "still loading -- game " + (typeof game) + ", scene " + (s ? (s.mode + "/" + s.state) : "none") + "\n" + (errs.length ? errs.join("\n") : "no errors");
-    document.body.appendChild(d);   // (on the page, not in the loader: it shows while the loader is off too)
-  }, 40000);
+  var iv = setInterval(function(){
+    var g = window.game, s = null;
+    try { s = g && g.scene && g.scene.getScene && g.scene.getScene("world"); } catch(e){}
+    if(s && s.state === "play" && s.ow && s.ow.on){ if(d) d.remove(); clearInterval(iv); return; }
+    if(Date.now() - t0 < 10000) return;
+    if(!d){ d = document.createElement("div"); d.style.cssText = "position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#f3b49a;white-space:pre-wrap;text-align:left;pointer-events:none;"; document.body.appendChild(d); }
+    d.textContent = "boot " + Math.round((Date.now() - t0)/1000) + "s -- script " + (typeof window.bootLoaderDone === "function" ? "ran" : "not run")
+      + ", game " + (g && g.scene ? "made" : "none") + ", scene " + (s ? (s.mode + "/" + s.state + (s.route ? " route" : " no route")) : "none")
+      + "\n" + (errs.length ? errs.join("\n") : "no errors");
+  }, 1000);
 })();
 </script>
 <title>TIPSEY — a clumsy delivery</title>
