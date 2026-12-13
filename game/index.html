@@ -72286,7 +72286,7 @@ const TP_BUILDS = {
      tipsy's size") */
   dash: { BODY: { hx: 29, hy: 20, z0: 21, z1: 39, ch: 6, bev: 3.5, bevIn: 3 }, LID: { hx: 14, hy: 12.5, z0: 39, z1: 44, ch: 5, bev: 2.5, bevIn: 2 },
     STRIPE: { z0: 26, z1: 30 }, FLAGB: { x: -19, y: 15.5 }, FLAGZ: [56, 62], zmap: z => 21 + (z - 14)*0.45, noBracket: true, cagePole: true,
-    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { cage: 'hoop', hoopZ: 56, bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 }, printOver: true,   /* (the wave and his number laid again over the stripe -- Sir, 2026-12-06: "the draw over of the decals by the stripe") */
+    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { cage: 'hoop', hoopZ: 56, kit: 1.25, bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 }, printOver: true,   /* (the wave and his number laid again over the stripe -- Sir, 2026-12-06: "the draw over of the decals by the stripe") */
     WHEELS: { r: 15.5, W2: 16, rF: 14, W2F: 14, xs: [-20, 22], side: 35, tread: 'balloon', rubber: [0x55585e, 0x3a3d42] } },
   /* the UFO (Sir, 2026-11-16): his body a wide octagonal saucer, his lid a glass dome, floating (no wheels), lights chasing round its rim,
      his flag an antenna off the dome's top */
@@ -250485,29 +250485,32 @@ class WorldScene extends Phaser.Scene {
     const nearSide = vis(0, 1, 0) ? 1 : -1, W = BODY._wheels, TUBE = 0x2e3138;
     /* a skin's cage, springs and lamps in its own colours (TP_BSKIN trim) */
     const TR = (BODY._bskin && BODY._bskin.trim) || BODY._trim || {}, TC = TR.bar != null ? _pmix(TR.bar, 0x000000, 0.12) : 0x23262c, TH = TR.bar != null ? _pmix(TR.bar, 0xffffff, 0.4) : 0x6f757b, COIL = TR.coil != null ? TR.coil : 0xe8a23a, LAMP = TR.lamp != null ? TR.lamp : 0xfff2c4;
-    const tube = (a, b, w = 3.2) => { const A = P(...a), B = P(...b);   // (a round tube: dark, with a light line down it)
+    /* (a build drawn bigger than the Dune Buggy scales its kit with it -- TR.kit: the tubes, the arms, the nudge bar and the engine; the
+       engine's heights stood off his belly as on the Dune Buggy's -- Sir, 2026-12-13: "you didnt incres the roll cage and motor on the back") */
+    const S = TR.kit || (BODY._trim && BODY._trim.kit) || 1, EZ = z => BODY.z0 + (z - 16)*S;
+    const tube = (a, b, w = 3.2) => { w *= S; const A = P(...a), B = P(...b);   // (a round tube: dark, with a light line down it)
       g.lineStyle(Math.max(1, w*K), TC, 1); g.lineBetween(A.x, A.y, B.x, B.y);
       g.lineStyle(Math.max(1, w*0.38*K), TH, 1); g.lineBetween(A.x, A.y - w*0.18*K, B.x, B.y - w*0.18*K);
       g.fillStyle(TC, 1); g.fillCircle(A.x, A.y, w*0.5*K); g.fillCircle(B.x, B.y, w*0.5*K); };
     const box = (hx, hy, ox, oy, z0, z1, c) => this.drawHullPrism({ hx, hy, ox, oy, z0: z0 + bobZ, z1: z1 + bobZ, ch: 1, cTop: c[0], cLt: c[1], cDk: c[2], cBottom: c[2], outline: false, topEdge: false });
     const arms = sb => { for(const x of W.xs){ const front = x > 0, r = front ? W.rF : W.r, w2 = front ? W.W2F : W.W2, hz = r + 2 - bobZ, yH = sb*(W.side - w2/2 - 0.8), yB = sb*(BODY.hy - 3);
-        tube([x - 5, yB, BODY.z0 - 2], [x, yH, hz], 2.2); tube([x + 5, yB, BODY.z0 - 2], [x, yH, hz], 2.2);    // (the A-arm)
+        tube([x - 5*S, yB, BODY.z0 - 2], [x, yH, hz], 2.2); tube([x + 5*S, yB, BODY.z0 - 2], [x, yH, hz], 2.2);    // (the A-arm)
         const A = P(x, yB, BODY.z0 + 6), B = P(x, yH, hz + 1.5);                                                // (the coil-over)
-        g.lineStyle(Math.max(1, 2.4*K), 0x3b4048, 1); g.lineBetween(A.x, A.y, B.x, B.y);
-        g.lineStyle(Math.max(1, 1.2*K), COIL, 1); for(let k = 1; k < 5; k++){ const u = k/5, cx = A.x + (B.x - A.x)*u, cy = A.y + (B.y - A.y)*u, nx = -(B.y - A.y), ny = B.x - A.x, nl = Math.hypot(nx, ny) || 1, q = 2*K;
+        g.lineStyle(Math.max(1, 2.4*S*K), 0x3b4048, 1); g.lineBetween(A.x, A.y, B.x, B.y);
+        g.lineStyle(Math.max(1, 1.2*S*K), COIL, 1); for(let k = 1; k < 5; k++){ const u = k/5, cx = A.x + (B.x - A.x)*u, cy = A.y + (B.y - A.y)*u, nx = -(B.y - A.y), ny = B.x - A.x, nl = Math.hypot(nx, ny) || 1, q = 2*S*K;
           g.lineBetween(cx - nx/nl*q, cy - ny/nl*q, cx + nx/nl*q, cy + ny/nl*q); } } };
-    const engine = () => { const ex = -BODY.hx - 5, far = -nearSide;   /* a flat four out the back: the block, finned cylinders out each side,
+    const engine = () => { const ex = -BODY.hx - 5*S, far = -nearSide;   /* a flat four out the back: the block, finned cylinders out each side,
          a round air cleaner on top, two chrome pipes swept up -- the far side first */
-      const pipes = sb => { const a = P(ex - 2, sb*4, 19), m = P(ex - 7, sb*5, 21), b = P(ex - 10, sb*6, 31);
-        g.lineStyle(Math.max(1, 2.8*K), 0x7d838a, 1); g.lineBetween(a.x, a.y, m.x, m.y); g.lineBetween(m.x, m.y, b.x, b.y);
-        g.lineStyle(Math.max(1, 1*K), 0xd8dde2, 1); g.lineBetween(m.x, m.y - 0.6*K, b.x, b.y - 0.6*K);
-        g.fillStyle(0x1c1e22, 1); g.fillCircle(b.x, b.y, 1.5*K); };
-      const cyl = sb => { box(3.2, 3, ex + 1, sb*10, 19, 26, [0x9aa0a6, 0x7d838a, 0x5d646c]);   // (a finned cylinder: fins as dark lines round its outer face)
-        if(vis(0, sb, 0)){ g.lineStyle(Math.max(1, 0.8*K), 0x4a5057, 1); for(const z of [20.5, 22, 23.5, 25]){ const a = P(ex - 2.2, sb*13.05, z), b = P(ex + 4.2, sb*13.05, z); g.lineBetween(a.x, a.y, b.x, b.y); } } };
+      const pipes = sb => { const a = P(ex - 2*S, sb*4*S, EZ(19)), m = P(ex - 7*S, sb*5*S, EZ(21)), b = P(ex - 10*S, sb*6*S, EZ(31));
+        g.lineStyle(Math.max(1, 2.8*S*K), 0x7d838a, 1); g.lineBetween(a.x, a.y, m.x, m.y); g.lineBetween(m.x, m.y, b.x, b.y);
+        g.lineStyle(Math.max(1, 1*S*K), 0xd8dde2, 1); g.lineBetween(m.x, m.y - 0.6*S*K, b.x, b.y - 0.6*S*K);
+        g.fillStyle(0x1c1e22, 1); g.fillCircle(b.x, b.y, 1.5*S*K); };
+      const cyl = sb => { box(3.2*S, 3*S, ex + 1*S, sb*10*S, EZ(19), EZ(26), [0x9aa0a6, 0x7d838a, 0x5d646c]);   // (a finned cylinder: fins as dark lines round its outer face)
+        if(vis(0, sb, 0)){ g.lineStyle(Math.max(1, 0.8*K), 0x4a5057, 1); for(const z of [20.5, 22, 23.5, 25]){ const a = P(ex - 2.2*S, sb*13.05*S, EZ(z)), b = P(ex + 4.2*S, sb*13.05*S, EZ(z)); g.lineBetween(a.x, a.y, b.x, b.y); } } };
       pipes(far); cyl(far);
-      box(4.5, 7, ex, 0, 17, 28, [0x5d646c, 0x4a5057, 0x2e3138]);                                               // (the block)
+      box(4.5*S, 7*S, ex, 0, EZ(17), EZ(28), [0x5d646c, 0x4a5057, 0x2e3138]);                                               // (the block)
       cyl(-far); pipes(-far);
-      this.drawHullPrism({ hx: 3.6, hy: 3.6, ox: ex + 0.5, oy: 0, z0: 28 + bobZ, z1: 31.5 + bobZ, ch: 1.6, cTop: 0xd8dde2, cLt: 0xb9bec4, cDk: 0x8d959c, cBottom: 0x8d959c, outline: false, topEdge: false });   // (the air cleaner)
+      this.drawHullPrism({ hx: 3.6*S, hy: 3.6*S, ox: ex + 0.5*S, oy: 0, z0: EZ(28) + bobZ, z1: EZ(31.5) + bobZ, ch: 1.6*S, cTop: 0xd8dde2, cLt: 0xb9bec4, cDk: 0x8d959c, cBottom: 0x8d959c, outline: false, topEdge: false });   // (the air cleaner)
     };
     /* THE CAGE runs the whole of him (Sir, 2026-11-16: "mount into his body better and run the full distance of his body"): each side a frame
        just off his flank -- the hoop's post from his belly line up and over, a bar forward along the roof and down the windscreen pillar to
@@ -250515,11 +250518,11 @@ class WorldScene extends Phaser.Scene {
        side goes before the body, the near side over it; what crosses over the top goes over the lid */
     /* (all the way to the back -- Sir, 2026-11-16: the hoop on his back corners, the roof running forward from it level, then the pillars
        down to his nose. No diagonal over the lid) */
-    const hx = -BODY.hx + BODY.ch, yo = BODY.hy + 1.6, zt = (TR && TR.hoopZ) || 45, zb = BODY.z1, zl = BODY.z0 + 2, nx = BODY.hx - BODY.ch, xf = 5;
+    const hx = -BODY.hx + BODY.ch, yo = BODY.hy + 1.6, zt = TR.hoopZ || (BODY._trim && BODY._trim.hoopZ) || 45, zb = BODY.z1, zl = BODY.z0 + 2, nx = BODY.hx - BODY.ch, xf = 5;
     /* (tighter -- Sir, 2026-11-17): above his top the cage leans in -- the hoop's posts and the pillars rake inward to a narrower, lower roof
        just outside his lid, so it hugs him instead of standing off his flanks like a box */
     const yT = LID.hy + 2.5, hT = hx + 3;
-    const plate = (x, y, z) => this.drawHullPrism({ hx: 2.2, hy: 0.8, ox: x, oy: y, z0: z - 2.2 + bobZ, z1: z + 2.2 + bobZ, ch: 0.6, cTop: 0x3b4048, cLt: 0x3b4048, cDk: 0x23262c, cBottom: 0x23262c, outline: false, topEdge: false });
+    const plate = (x, y, z) => this.drawHullPrism({ hx: 2.2*S, hy: 0.8*S, ox: x, oy: y, z0: z - 2.2*S + bobZ, z1: z + 2.2*S + bobZ, ch: 0.6, cTop: 0x3b4048, cLt: 0x3b4048, cDk: 0x23262c, cBottom: 0x23262c, outline: false, topEdge: false });
     /* each side in two: what is below his top (the flank rail, the posts down his corners, the mounts) goes in with the body -- the far
        side's before it; what stands above his top (the posts on up, the roof rail, the pillar) can't be hidden by his lid, so it all goes
        after the lid (the lid drew over the far side's roof before) */
@@ -250542,12 +250545,13 @@ class WorldScene extends Phaser.Scene {
       g.lineStyle(Math.max(1, 1.2*K), BC[1], 1); { const a = P(x0 + 2, 0, zb2), b = P(x1 - 3, 0, zb2); g.lineBetween(a.x, a.y, b.x, b.y); }
       g.lineStyle(Math.max(1, 0.8*K), _pmix(BC[0], 0x000000, 0.5), 1); g.strokePoints(top.map(q => new Phaser.Geom.Point(q.x, q.y)), true);
       g.lineStyle(Math.max(1, 1.4*K), 0x2e3138, 1); for(const x of [hT, xf]){ const a = P(x, -5.8, zb2 + 0.1), b = P(x, 5.8, zb2 + 0.1); g.lineBetween(a.x, a.y, b.x, b.y); } };   // (its straps)
-    const nudge = () => { const fx = BODY.hx + 4, fy = BODY.hy - BODY.ch;   // (a nudge bar across his nose, below his face)
+    const nudge = () => { const fx = BODY.hx + 4*S, fy = BODY.hy - BODY.ch;   // (a nudge bar across his nose, below his face)
       /* (more cage -- Sir, 2026-11-17): the nose posts' feet tied across his front, round his chamfers, under his face */
       for(const sb of [-1, 1]) tube([nx, sb*yo, zl], [BODY.hx + 1.5, sb*fy, zl]); tube([BODY.hx + 1.5, -fy, zl], [BODY.hx + 1.5, fy, zl]);
       for(const sb of [-1, 1]) tube([nx, sb*yo, zb + 1], [BODY.hx + 1.5, sb*fy, zl]);   // (and a brace each side from the nose post's top down to that bar's corner -- Sir, 2026-11-17)
-      for(const y of [-9, 9]){ tube([BODY.hx - 1, y, BODY.z0 + 1], [fx, y, BODY.z0 + 2]); tube([fx, y, BODY.z0 + 2], [fx, y, BODY.z0 + 7]); }
-      tube([fx, -9, BODY.z0 + 7], [fx, 9, BODY.z0 + 7]); tube([fx, -9, BODY.z0 + 2], [fx, 9, BODY.z0 + 2], 2.4); };
+      const y9 = 9*S, z2 = BODY.z0 + 2*S, z7 = BODY.z0 + 7*S;
+      for(const y of [-y9, y9]){ tube([BODY.hx - 1, y, BODY.z0 + 1], [fx, y, z2]); tube([fx, y, z2], [fx, y, z7]); }
+      tube([fx, -y9, z7], [fx, y9, z7]); tube([fx, -y9, z2], [fx, y9, z2], 2.4); };
     /* THE REAR CAGE (Sir, 2026-11-17: "more roll cage supporting the engine on the back and wrapping the rear"): a frame out past the engine --
        two posts and a bar top and bottom -- tied back to the hoop's feet by a rail each side top and bottom, and a stay each side from the
        roof's back corners down to it. From the front it is all behind him (before the engine); from behind, its back over the engine */
