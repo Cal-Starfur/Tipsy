@@ -261312,7 +261312,7 @@ function hjwTick(scene, ow){
   if(!hjwShown() || !ow || !ow.on) return;
   const now = scene.time.now, P = HJW_PLAN, cnt = document.getElementById("csCount");
   if(HJW.stage === 'lineup'){ hjwLineupTick(scene, ow); return; }
-  if(HJW.stage === 'count' && hjrTurn(scene, ow)) return;          // (the Chief jumps first: THE CHIEF)
+  if(HJW.stage === 'count' && hjrTurn(scene, ow)) return;          // (the Chief watches and has his say: THE CHIEF, hjrTurn)
   if(HJW.stage === 'count'){
     const left = P.countMs - (now - HJW.countT0);
     if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
@@ -261436,73 +261436,24 @@ function hjrDriveTo(dt, x, y, yaw, vMax){
   HJR.x = x; HJR.y = y; HJR.v = 0; HJR.yaw += walkinAng(yaw - HJR.yaw)*Math.min(1, dt*0.005);
   return Math.abs(walkinAng(yaw - HJR.yaw)) < 0.03;
 }
-/* HIS TURN (hjwTick asks, in the count): to the line beside Tipsey, then the jump; true while it holds Tipsey's count */
+/* HE WATCHES, HE DOESN'T JUMP (Sir, 2026-12-13: "i dont think i like to see chief go first lets just have him as the trigger and talking smack
+   but not doing the jumps"): through the run he stands off the course by the start, turned to Tipsey, and has a dig at each new jump --
+   one short line, never holding the count (hjwTick asks this in the count; it always lets the count run) */
+const HJR_WATCH = { dx: -125, dy: 110 };
+const HJR_SMACK = ["Warm-up. Try not to cry.", "That all you've got?", "Lucky. Do it again.", "My hose jumps higher.", "Halfway. Here's where you crash.",
+  "Getting wobbly, cooler box?", "Seven? Beginner's luck.", "You'll never land nine.", "One more. You'll choke.", "Ten hydrants. No chance."];
+function hjrWatchSpot(){ return { x: HJW_PLAN.cx + HJR_WATCH.dx, y: HJW_PLAN.startY + HJR_WATCH.dy }; }
+function hjrWatch(scene, ow){
+  const W = hjrWatchSpot(), dt = Math.min(scene._frameDt || 16, 40);
+  if(Math.hypot(HJR.x - W.x, HJR.y - W.y) > 900){ HJR.x = W.x; HJR.y = W.y; }
+  HJR.ph = 'watch'; HJR.z = 0; HJR.pitch = 0; HJR.air = null; HJR.tipT = 0;
+  hjrDriveTo(dt, W.x, W.y, ow ? Math.atan2(ow.py - HJR.y, ow.px - HJR.x) : HJW_PLAN.yaw);   // (turned to Tipsey as he goes)
+}
 function hjrTurn(scene, ow){
-  if(!HJW.ch || HJR.lvl === HJW.level) return false;
-  const P = HJW_PLAN, ch = HJW.ch, dt = Math.min(scene._frameDt || 16, 40), now = scene.time.now, cnt = document.getElementById("csCount");
-  if(cnt) cnt.style.display = "none";
-  HJW.countT0 = now; HJW.lastN = 0;                                             // (Tipsey's count waits for him)
-  const lx = P.cx - 100, ly = P.startY;
-  if(HJR.ph !== 'line' && HJR.ph !== 'run' && HJR.ph !== 'out' && HJR.ph !== 'down' && HJR.ph !== 'limp'){
-    if(Math.hypot(HJR.x - lx, HJR.y - ly) > 420){ HJR.x = lx; HJR.y = ly; HJR.yaw = P.yaw; }   // (set back on the line with Tipsey after a jump)
-    HJR.ph = 'line'; HJR.z = 0; HJR.pitch = 0;
-  }
-  if(HJR.ph === 'line'){
-    if(hjrDriveTo(dt, lx, ly, P.yaw)){ HJR.ph = 'run'; HJR.s = ly; HJR.lat = lx; HJR.sp = 0; HJR.air = null; HJR.sol = hjrSolve(ch); HJR.t0 = now; HJR.tipT = 0;
-      /* THE TENTH IS HIS MISS (Sir, 2026-12-12: "have chief miss the 10th"): he comes off the lip short of the charge that lands it */
-      HJR.miss = HJW.level >= HJ_CH.maxLevel;
-      if(HJR.miss){ const c = HJR.sol.c*HJR.missK; HJR.sol = { c, v: HJ_CH.sp0 + c*(HJ_CH.sp1 - HJ_CH.sp0), pow: HJ_CH.pw0 + Math.min(c, 1)*(HJ_CH.pw1 - HJ_CH.pw0), off: 0 }; }
-      if(!HJR.said){ HJR.said = true; csSay(HJR.name + " jumps first. Match him."); } }
-    return true;
-  }
-  const S = HJR.sol, acc = S.v*S.v/(2*Math.max(200, ch.lipS - ly - 60));
-  let left = dt;
-  while(left > 0.01){
-    const h = Math.min(HJ_STEP, left); left -= h;
-    if(HJR.ph === 'run'){
-      if(!HJR.air){ HJR.sp = Math.min(S.v, HJR.sp + acc*h);
-        const u = Math.max(0, Math.min(1, (HJR.s - ly)/(0.55*(ch.kickerS - ly)))); HJR.lat = lx + (P.cx - lx)*(u*u*(3 - 2*u)); }
-      const prev = HJR.s; HJR.s += HJR.sp*h;
-      if(!HJR.air && prev < ch.lipS && HJR.s >= ch.lipS){ HJR.air = { vz: S.v*S.pow, z: ch.kicker.lift, i: 0 }; HJR.sp = S.v; if(typeof sfxThump === "function") sfxThump(0.15); }
-      if(HJR.air){ const A = HJR.air; A.vz -= HJ_JUMP.grav*h; A.z += A.vz*h;
-        while(A.i < ch.hydS.length && prev < ch.hydS[A.i] && HJR.s >= ch.hydS[A.i]){ const hy = ch.hyd[A.i]; A.i++;
-          if(A.z < HYD.height + HJ_JUMP.clear){ if(!hy.burst){ hy.burst = true; hy.burstT = now; } A.vz = -Math.abs(A.vz) - 0.01; A.clipped = true; if(typeof sfxThump === "function") sfxThump(0.8); }   // (under its top: it bursts, down he comes)
-          else { hy.sprayT = now; if(typeof sfxThump === "function") sfxThump(0.08); } }
-        const gz = Math.abs(HJR.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJR.s - ch.catchS) : 0;
-        if(A.vz < 0 && A.z <= gz){ HJR.z = gz; HJR.air = null;
-          if(A.clipped || Math.abs(HJR.s - ch.catchS) >= TILE){ HJR.ph = 'down'; HJR.downT0 = now; HJR.z = 0; HJR.sp = 0; HJR.pitch = 0;   // (over on his nose)
-            csSay("The " + HJR.name + " missed! Land it and he's beaten."); break; }
-          HJR.ph = 'out'; if(typeof sfxThump === "function") sfxThump(0.25); break; }
-        HJR.z = A.z;
-      } else { const dk = HJR.s - ch.kickerS; HJR.z = Math.abs(dk) < TILE ? hjwWedgeTop(ch.kicker, dk) : 0; }
-    }
-  }
-  if(HJR.ph === 'down'){                                                        // over on his nose a moment, then up
-    const e = now - HJR.downT0; HJR.v = 0;
-    HJR.tipT = e < HJR.downMs ? Math.min(1, e/HJR.tipMs) : Math.max(0, 1 - (e - HJR.downMs)/HJR.tipMs);
-    if(e >= HJR.downMs + HJR.tipMs){ HJR.tipT = 0; HJR.ph = 'limp'; }
-    return true;
-  }
-  if(HJR.ph === 'limp'){                                                        // up again, off to the side by the catch ramp to watch
-    if(hjrDriveTo(dt, P.cx - 125, ch.catchS + 170, P.yaw, 0.12)){ HJR.ph = 'watch'; HJR.lvl = HJW.level; HJR.v = 0;
-      HJW.countT0 = now; HJW.lastN = 0; if(cnt) cnt.style.display = "block"; return false; }
-    return true;
-  }
-  if(HJR.ph === 'out'){                                                         // rolling out, over to the side by the catch ramp to watch
-    const tx = P.cx - 125, ty = ch.catchS + 170;
-    HJR.sp = Math.max(0.05, HJR.sp*(1 - dt*0.0025)); HJR.s += HJR.sp*dt;
-    const dc = HJR.s - ch.catchS; HJR.z = Math.abs(dc) < TILE ? hjwWedgeTop(ch.catcher, dc) : 0;
-    const u = Math.max(0, Math.min(1, (HJR.s - ch.catchS - TILE)/(ty - ch.catchS - TILE))); HJR.lat = P.cx + (tx - P.cx)*(u*u*(3 - 2*u));
-    if(HJR.s >= ty){ HJR.s = ty; HJR.ph = 'watch'; HJR.lvl = HJW.level; HJR.v = 0; HJR.z = 0;
-      HJW.countT0 = now; HJW.lastN = 0; if(cnt) cnt.style.display = "block"; return false; }
-  }
-  /* his place and pitch from the run (hjwPose's) */
-  const vx = HJR.lat - HJR.x, vy = HJR.s - HJR.y;
-  if(Math.hypot(vx, vy) > 0.5) HJR.yaw = Math.atan2(vy, vx);
-  HJR.x = HJR.lat; HJR.y = HJR.s; HJR.v = HJR.sp; HJR.wp += HJR.sp*dt*0.03;
-  const tgt = HJR.air ? Math.max(-0.5, Math.min(0.5, Math.atan2(HJR.air.vz/HJ_VS, Math.max(HJR.sp, 1e-4))*0.6)) : 0;
-  HJR.pitch += (tgt - HJR.pitch)*Math.min(1, dt*0.012);
-  return true;
+  if(!HJW.ch) return false;
+  hjrWatch(scene, ow);
+  if(HJR.lvl !== HJW.level){ HJR.lvl = HJW.level; csSay(HJR.name + ": " + HJR_SMACK[Math.max(0, Math.min(HJR_SMACK.length - 1, HJW.level - 1))]); }
+  return false;
 }
 /* every frame: waiting at his spot (solid, the challenge when Tipsey stops by him), home again after a run */
 /* A LINK STRAIGHT TO THE CHIEF (Sir, 2026-12-12: "give me a test link to try the hydrant jump"): ?race=hydrant stands Tipsey on the station's
@@ -261532,9 +261483,7 @@ function hjrTurn(scene, ow){
 function hjrTick(scene, ow){
   if(!scene || !ow || !ow.on) return;
   const dt = Math.min(scene._frameDt || 16, 40), H = HJR.home;
-  if(hjwShown()){ if(HJW.stage === 'lineup' && HJR.ph !== 'line' && HJR.ph !== 'run'){ HJR.lvl = 0; HJR.ph = 'line'; HJR.z = 0; HJR.pitch = 0;
-      hjrDriveTo(dt, HJW_PLAN.cx - 100, HJW_PLAN.startY, HJW_PLAN.yaw); }
-    else if(HJW.stage === 'lineup') hjrDriveTo(dt, HJW_PLAN.cx - 100, HJW_PLAN.startY, HJW_PLAN.yaw);
+  if(hjwShown()){ if(HJW.stage !== 'count'){ if(HJW.stage === 'lineup') HJR.lvl = 0; hjrWatch(scene, ow); }   // (off the course by the start, watching: hjrWatch)
     return; }
   if(HJR.ph !== 'home'){ HJR.z = 0; HJR.pitch = 0; HJR.air = null; HJR.tipT = 0;
     if(Math.hypot(HJR.x - H.x, HJR.y - H.y) > 900){ HJR.x = H.x; HJR.y = H.y; HJR.yaw = H.yaw; }
@@ -261552,7 +261501,7 @@ function hjrTick(scene, ow){
   HJR.talk = true; ow.vel = 0; HJR.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "jump-hydrant") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpHjrSeen") === "1"; localStorage.setItem("tpHjrSeen", "1"); } catch(e){}
-  const say = !seen ? "Ten jumps. I go first, you match me. Winner takes the tips." : HJR.lastWon ? "Rematch? I go first." : "Again? I go first.";
+  const say = !seen ? "Ten jumps down my pavement. Land them all and the tips are yours." : HJR.lastWon ? "Fluke. Bet you can't do it twice." : "Back for more?";
   hospSayCard({ who: HJR.name + " · fire station robot", btn: "You're on!", say,
     at: () => ({ x: HJR.x, y: HJR.y, z: -95 }),
     ok: () => { hospSayCard(null); HJR.talk = false; zoomDepth = 3; zoomApply(); HJR.said = false; hjwStart(scn()); },
