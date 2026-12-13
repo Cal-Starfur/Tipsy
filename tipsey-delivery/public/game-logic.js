@@ -20763,7 +20763,7 @@ function houseShowInTick(scene, ow){
   if(S.st === 'load'){
     walkinBanMove(s, S.Q, S.Q.len, face);
     const r = scene.route, ours = r && r.pickupHouse && r.pickupHouse.name === S.name;
-    if(!ours || (scene.loadDone && (scene.pickupWalk || 0) <= 0.01) || t - S.t > 20000) houseShowInEnd(scene);
+    if(!ours || (scene.loadDone && (scene.pickupWalk || 0) <= 0.001) || t - S.t > 20000) houseShowInEnd(scene);   // (0.001: the unit's own test -- at 0.01 they were still out, drawn by it, as the room took them back: pickupWorkerOut)
   }
 }
 /* the resident who is showing him in (the pickup's worker while it loads: pickupWorker) */
@@ -32246,14 +32246,29 @@ function walkinLifeTick(scene, pk){
   return R;
 }
 /* what of them is drawn: { x, y } in the room's frame, heading, moving, the leg phase, the pose */
+/* IS TODAY'S PICKUP WORKER OUT (drawPickupUnit draws them) -- and is s that worker, so the room does not draw them as well. Asked of the
+   pickup's own state (the walk, or a shop's door still open: the unit's test), never of how long ago they were last drawn: that was a
+   250 ms window, and a frame slower than it (the frame the bag goes in) let the room draw them too -- two of the Pachecos' Reese at the mat
+   (Sir, 2026-12-13). Settled ONCE A FRAME, at its first asking (the room's queue): the walk moves on in drawRobot, in the middle of the
+   frame's sort, and the unit and the room asking it either side of that drew both, or neither, for a frame at the start and end of the walk */
+function pickupWorkerOutNow(sc){
+  const fr = _gaitNow(), C = sc._pwOut, r = sc.route;
+  if(C && C.fr === fr && C.route === r) return C;
+  const on = !!r && !!r.pickupSpot && ((sc.pickupWalk || 0) > 0.001 || (!r.pickupHouse && (sc.doorSwing || 0) > 0.02));   // (a house's has no door of its own to wait on)
+  const W = on && sc.mode === 'delivery' && r.pickupShopName ? pickupWorker(r.pickupShopName) : null;
+  return (sc._pwOut = { fr, route: r, on, staff: W ? W.staff : null });
+}
+function pickupWorkerOut(sc, s){
+  if(!sc || !s || sc.mode !== 'delivery') return false;
+  const C = pickupWorkerOutNow(sc); return C.on && C.staff === s;
+}
 function walkinDrawState(s, now, bot){
   const m = s._m; if(!m) return null;
   /* (A DELIVERY TO A SHOP: the keyholder is drawn by the handover itself while it plays -- not twice) */
   if(s.keys){ const sc = typeof scn === 'function' ? scn() : null, tw = sc && sc.route && sc.route.addressTower;
     if(tw && tw.shopDrop && tw.room === s.room && (sc.state === 'won' || sc.wonTail) && (sc.wonWalk || 0) < 0.999) return null; }
   /* (and the shop's pickup worker while they are out at the pickup, drawn there by drawPickupUnit: not in the room too -- pickupWorker) */
-  { const sc = typeof scn === 'function' ? scn() : null, pw = sc && sc._pickupWorkerAt;
-    if(pw && pw.staff === s && sc.time.now - pw.t < 250) return null; }
+  { const sc = typeof scn === 'function' ? scn() : null; if(pickupWorkerOut(sc, s)) return null; }
   const q = { a: m.a, b: m.b, th: m.th, moving: m.moving, gait: m.dist*(PEOPLE_ART.walkSpeed/PEOPLE_WALK_V) + (s.seed & 15), pose: m.moving ? null : walkinIdlePose(s, m, now, bot) };
   /* (the room's own: walkinLife's drawState(s, m, now, q) -- a reader drawn in the armchair from where they stood by it, a book carried) */
   const sp = s._R && s._R.spec; if(sp && sp.drawState) sp.drawState(s, m, now, q);
@@ -223944,7 +223959,7 @@ class WorldScene extends Phaser.Scene {
        actually swung shut behind him — previously this cut him at
        walkT<=0.02 regardless of the door, so he could vanish while the
        door was still wide open. */
-    if(walkT <= 0.001 && this.doorSwing <= 0.02){ drawDoor(); return; }
+    if(!pickupWorkerOutNow(this).on){ drawDoor(); return; }   // (walkT or the door open; settled once a frame, as the room asks it: pickupWorkerOut)
 
     /* the shop's own named worker (pickupWorker): its walk-in's member as they look inside, the missions' person, or the table's */
     const PW = pickupWorker(this.route.pickupShopName), WL = PW.L;
