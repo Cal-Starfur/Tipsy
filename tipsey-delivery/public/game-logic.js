@@ -70524,10 +70524,11 @@ const TP_BUILDS = {
      smaller tub, the cage cut down to a single roll hoop behind his lid (TP_BUILDS trim cage 'hoop'), fat balloon sand tyres (tread
      'balloon'), white tubes and coral springs. Won off Dash (TP_BUILD win); he races on it, and it rides the dunes (duneTyres) */
   /* (beefed up a quarter, near his own size, the same design -- Sir, 2026-12-13: "this build seems so tiny can we beef it up to be closer to
-     tipsy's size") */
+     tipsy's size"); the whole cage now, the Dune Buggy's -- the roof rails forward over his lid and down to his nose, the rails along his
+     flanks, and the rear frame round the engine (Sir, 2026-12-13: "i think we are missing some of the cage still and around the motor") */
   dash: { BODY: { hx: 29, hy: 20, z0: 21, z1: 39, ch: 6, bev: 3.5, bevIn: 3 }, LID: { hx: 14, hy: 12.5, z0: 39, z1: 44, ch: 5, bev: 2.5, bevIn: 2 },
     STRIPE: { z0: 26, z1: 30 }, FLAGB: { x: -19, y: 15.5 }, FLAGZ: [56, 62], zmap: z => 21 + (z - 14)*0.45, noBracket: true, cagePole: true,
-    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { cage: 'hoop', hoopZ: 56, kit: 1.25, bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 }, printOver: true,   /* (the wave and his number laid again over the stripe -- Sir, 2026-12-06: "the draw over of the decals by the stripe") */
+    tray: [0x3f434c, 0x3a3d45, 0x2e3138], trim: { hoopZ: 56, kit: 1.25, bar: 0xf4efe4, coil: 0xf08470, lamp: 0xfff2c4 }, printOver: true,   /* (the wave and his number laid again over the stripe -- Sir, 2026-12-06: "the draw over of the decals by the stripe") */
     WHEELS: { r: 15.5, W2: 16, rF: 14, W2F: 14, xs: [-20, 22], side: 35, tread: 'balloon', rubber: [0x55585e, 0x3a3d42] } },
   /* the UFO (Sir, 2026-11-16): his body a wide octagonal saucer, his lid a glass dome, floating (no wheels), lights chasing round its rim,
      his flag an antenna off the dome's top */
