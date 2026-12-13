@@ -65985,6 +65985,72 @@ function svlUnblock(scene, nudged){
   if(nudged && scene) svlSay(scene, b, svlPick(SVL_TALK.unblock), 2600, true);
   if(SVLX.G) svlOutOfDepot(SVLX.G, b);
 }
+/* ==================== "SIGNED WITH SILVERLINE" (Sir, 2026-12-13: a sticker in the window of the shops Silverline has won) ====================
+   From chapter 4 (Tweaker Trouble done: svlStage 3) a fixed handful of Flats shops have signed (SVL_STICKER.ch4), a few more from chapter 5
+   (Heart Run done: ch5); gone once Special Delivery is done (every shop signs back with him). The sticker -- Silverline's chrome plate, their
+   black band and the red bar of their robots' visor -- is on the shop's glass beside its door, clear of where the door's leaves slide or
+   swing (SVL_STICKER.gap past the doorway, on the lot, no other door within that), flat on the front (b: just in front of the door's plane).
+   Still, so through the building cache (bcDraw), keyed by the shop and where it stands. Sorted just under the door -- the door's live leaves
+   paint over it, as over the glass it is on (CLAUDE.md: what stands out over a door sorts after it; a sticker on the glass does not stand out)
+   -- and over the shop's own image (its unit is keyed at its middle, half its depth behind the front). Not while he is in a room, nor on a
+   walk-in whose shell is easing (pocketShellK): the shell's glass and the room show through as ever. */
+const SVL_STICKER = { ch4: ['Cove Creamery', 'Lagoon Coffee Roasters', 'Palmline Bikes'], ch5: ['Pelican Photo', 'Sandpiper Bakery'], w: 24, h: 17, gap: 48, b: 1.4 };   // (each screenshotted from the street: on its glass, clear of its door)
+function svlStickerShops(){
+  if(svlStage() < 3) return null;
+  return storyDone('heart-run') ? SVL_STICKER.ch4.concat(SVL_STICKER.ch5) : SVL_STICKER.ch4;
+}
+/* where it goes on a shop (cached on the door): its four corners in the world, its depth; null where there is no room by the door */
+function svlStickerSpot(scene, d){
+  if(d._svlSt !== undefined) return d._svlSt;
+  const ent = LIB.get(d.lib), rec = LIB.doorNear(d.lib, d.labA), recs = LIB.doorOf(d.lib) || [], S = SVL_STICKER;
+  let best = null;
+  if(ent && rec){
+    const lotW = ent.ww || 230, SC = ent.sc || 1, ZS = ent.zs === undefined ? 1.5 : ent.zs, mir = (d.flank === false && ent.mirror !== false) ? lotW : 0;
+    const AO = rec.aoff != null ? rec.aoff : (ent.aoff || 0), BO = rec.boff != null ? rec.boff : (ent.boff || 0), dv = d.e.dv, rv = d.e.rv;
+    /* (the library's own frame, P: the slide, the mirror, the scale; on the street's lines from the unit's start) */
+    const P = (a, b, z) => { a += AO; if(mir) a = mir - a; b += BO; return { x: d.ux + dv.x*a*SC + rv.x*b*SC, y: d.uy + dv.y*a*SC + rv.y*b*SC, z: z*SC*ZS }; };
+    const z0 = rec.z + rec.dH*0.4, z1 = z0 + S.h, b = 0.6 + S.b;
+    for(const a0 of [rec.a0 - S.gap - S.w, rec.a1 + S.gap]){
+      const a1 = a0 + S.w;
+      if(a0 < 14 || a1 > lotW - 14 || recs.some(q => q !== rec && a1 > q.a0 - S.gap && a0 < q.a1 + S.gap)) continue;
+      const c = [P(a0, b, z0), P(a1, b, z0), P(a1, b, z1), P(a0, b, z1)], m = P((a0 + a1)/2, b, 0), dep = m.x + m.y;
+      if(!best || dep < best.dep) best = { c, x: m.x, y: m.y, dep };
+    }
+    if(best){
+      /* (under the door, over the shop's own image) */
+      const D = Math.max(STORE_DEPTH, hoodShopD(d.lib)), w = lotW*SC, ucd = d.ux + dv.x*w/2 - rv.x*D/2 + d.uy + dv.y*w/2 - rv.y*D/2;
+      best.depth = Math.max(ucd + 1, Math.min(best.dep, d.x + d.y) - 0.05);
+    }
+  }
+  return (d._svlSt = best);
+}
+function svlStickerDraw(scene, g, S){
+  const W = q => scene.W(q.x, q.y, q.z), c = S.c.map(W), K = scene.K;
+  const lerp = (p, q, u) => ({ x: p.x + (q.x - p.x)*u, y: p.y + (q.y - p.y)*u });
+  const at = (u, v) => lerp(lerp(c[0], c[1], u), lerp(c[3], c[2], u), v);   // (u along it, v up it)
+  const quad = (u0, u1, v0, v1, col, a) => { g.fillStyle(col, a == null ? 1 : a); g.fillPoints([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)].map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  quad(0, 1, 0, 1, 0x1c1f25);                       // its rim
+  quad(0.07, 0.93, 0.1, 0.9, 0xd9dde3);             // the chrome plate
+  quad(0.07, 0.93, 0.62, 0.9, 0xeef0f3);            // its shine
+  quad(0.07, 0.93, 0.18, 0.42, 0x1c1f25);           // their black band (SIGNED)
+  quad(0.3, 0.7, 0.55, 0.72, 0xff4a3d);             // the visor's red bar
+  g.lineStyle(Math.max(1, 0.6*K), 0xc9ced5, 1);    // (the band's letters, a fleck each: SIGNED, too small to spell)
+  for(let i = 0; i < 6; i++){ const p = at(0.17 + i*0.13, 0.26), q = at(0.17 + i*0.13, 0.34); g.lineBetween(p.x, p.y, q.x, q.y); }
+}
+/* the queue (SEASON_HOOKS.queue): each signed shop on screen */
+function svlStickerQueue(scene, vq){
+  const L = svlStickerShops();
+  if(!L || !L.length || scene._inside || !scene.route || !scene.route.grid) return;
+  const grid = scene.route.grid, M = svlStickerQueue._m && svlStickerQueue._m.grid === grid ? svlStickerQueue._m : (svlStickerQueue._m = { grid, by: new Map(shopDoorsOf(grid).map(d => [d.key, d])) });
+  for(const name of L){
+    const d = M.by.get(name); if(!d) continue;
+    const S = svlStickerSpot(scene, d); if(!S || !scene.visWorldPt(S.x, S.y, 60, 200)) continue;
+    const pk = typeof pocketHiding === "function" ? pocketHiding(d.lib) : null;
+    if(pk && pocketShellK(scene, pk) < 0.999) continue;
+    vq.push({ depth: S.depth, fn: (g) => scene.bcDraw(scene.propLayer(g, S.x, S.y), "svl|sticker|" + name + "|" + Math.round(S.x) + "," + Math.round(S.y), S.x, S.y, gg => svlStickerDraw(scene, gg, S)) });
+  }
+}
+SEASON_HOOKS.queue.push(svlStickerQueue);
 /* ---------- the share: its clock, its log ---------- */
 function shareRec(){
   const P = tpProfile;
