@@ -4281,59 +4281,59 @@
 "note": "The Flats' Own trophy; its lock asks crewShareOk() once so-crew3 adds it (till then the story order alone opens it)"
 },
 {
-"id": "svl-new-guys",
-"title": "Silverline story, chapter 1 (after The Cake Run): The New Guys -- a chrome Silverline robot takes Tipsey's pickup at Sandpiper Bakery as he arrives; Hugh says they offered him a contract this morning. Their first sight. Into STORY_ORDER after cake-run",
-"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
-"group": "Season One: Silverline missions (build in order)",
+"id": "svl-run1",
+"title": "Silverline run 1 (chapter 1), First Bump: one Flats delivery, one Silverline robot shadows him and tries to bump him over; he is handed a smoke canister at the start to learn the defences",
+"spec": "DEF (TIPSEY'S DEFENCES) in game/index.html",
+"group": "Season One: Silverline runs (build in order)",
 "deps": [
 "so-finale"
 ],
 "status": "pending",
-"note": "Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)"
+"note": "Sir, 2026-12-13: Silverline's robots try to bump Tipsey over on a delivery and he fends them off with his defences (DEF: smoke, marbles, taser); cartoon, no stealing, no contracts; a tip-over fails it (Try again); defences laid on the way; pays tips; NO trophy; opens with its chapter (SEASON_ONE.sideAfter); talk short"
 },
 {
-"id": "svl-beat-chrome",
-"title": "Silverline challenge, chapter 2: Beat the Chrome -- Tipsey and a Silverline robot race the same order across the Flats (docs/kits/races.md); a win keeps the shop his, tips paid. A side mission opening with its chapter (SEASON_ONE.sideAfter)",
-"spec": "docs/kits/races.md",
-"group": "Season One: Silverline missions (build in order)",
+"id": "svl-run2",
+"title": "Silverline run 2 (chapter 2), Two on One: a two-stop run, two robots try to box him in from both sides; marbles bring a chaser down",
+"spec": "DEF (TIPSEY'S DEFENCES) in game/index.html",
+"group": "Season One: Silverline runs (build in order)",
 "deps": [
-"svl-new-guys"
+"svl-run1"
 ],
 "status": "pending",
-"note": "Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)"
+"note": "Sir, 2026-12-13: Silverline's robots try to bump Tipsey over on a delivery and he fends them off with his defences (DEF: smoke, marbles, taser); cartoon, no stealing, no contracts; a tip-over fails it (Try again); defences laid on the way; pays tips; NO trophy; opens with its chapter (SEASON_ONE.sideAfter); talk short"
 },
 {
-"id": "svl-fine-print",
-"title": "Silverline story, chapter 3: Fine Print -- a shop that signed with Silverline finds its deliveries going missing; Tipsey finds its stock in a Silverline van left at the kerb and takes it back (sets up the finale's ledger and missing stock). Into STORY_ORDER",
-"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
-"group": "Season One: Silverline missions (build in order)",
+"id": "svl-run3",
+"title": "Silverline run 3 (chapter 3), Ambush: a run past the shops, robots wait round corners and burst out; the taser bumper for one that rams him",
+"spec": "DEF (TIPSEY'S DEFENCES) in game/index.html",
+"group": "Season One: Silverline runs (build in order)",
 "deps": [
-"svl-beat-chrome"
+"svl-run2"
 ],
 "status": "pending",
-"note": "Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)"
+"note": "Sir, 2026-12-13: Silverline's robots try to bump Tipsey over on a delivery and he fends them off with his defences (DEF: smoke, marbles, taser); cartoon, no stealing, no contracts; a tip-over fails it (Try again); defences laid on the way; pays tips; NO trophy; opens with its chapter (SEASON_ONE.sideAfter); talk short"
 },
 {
-"id": "svl-rush-hour",
-"title": "Silverline challenge, chapter 4: Rush Hour -- clear five Flats orders before Silverline's robots take them; each counts on the share meter (shareCounts). A side mission opening with its chapter",
-"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
-"group": "Season One: Silverline missions (build in order)",
+"id": "svl-run4",
+"title": "Silverline run 4 (chapter 4), Rush Hour: three orders against the clock with their whole crew out; he picks his fights and saves his defences",
+"spec": "DEF (TIPSEY'S DEFENCES) in game/index.html",
+"group": "Season One: Silverline runs (build in order)",
 "deps": [
-"svl-fine-print"
+"svl-run3"
 ],
 "status": "pending",
-"note": "Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)"
+"note": "Sir, 2026-12-13: Silverline's robots try to bump Tipsey over on a delivery and he fends them off with his defences (DEF: smoke, marbles, taser); cartoon, no stealing, no contracts; a tip-over fails it (Try again); defences laid on the way; pays tips; NO trophy; opens with its chapter (SEASON_ONE.sideAfter); talk short"
 },
 {
-"id": "svl-midnight",
-"title": "Silverline story, chapter 5 (before Night Watch): Sign by Midnight -- Silverline's robots post 'sign by midnight' notices on shop doors; Tipsey takes them down and warns the owners, leading into Night Watch and Special Delivery. Into STORY_ORDER",
-"spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
-"group": "Season One: Silverline missions (build in order)",
+"id": "svl-run5",
+"title": "Silverline run 5 (chapter 5), The Gauntlet: one long night run across the Flats, everything at once, their boss robot leading; a win opens Special Delivery",
+"spec": "DEF (TIPSEY'S DEFENCES) in game/index.html",
+"group": "Season One: Silverline runs (build in order)",
 "deps": [
-"svl-rush-hour"
+"svl-run4"
 ],
 "status": "pending",
-"note": "Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)"
+"note": "Sir, 2026-12-13: Silverline's robots try to bump Tipsey over on a delivery and he fends them off with his defences (DEF: smoke, marbles, taser); cartoon, no stealing, no contracts; a tip-over fails it (Try again); defences laid on the way; pays tips; NO trophy; opens with its chapter (SEASON_ONE.sideAfter); talk short"
 },
 {
 "id": "so-timed",
@@ -4341,7 +4341,7 @@
 "spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
 "group": "Season One: The Flats (build in order)",
 "deps": [
-"svl-midnight"
+"svl-run5"
 ],
 "status": "pending",
 "note": "the story clock is in (storyTimes()); the timed run itself still to do"
