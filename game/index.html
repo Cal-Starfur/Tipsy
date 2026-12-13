@@ -117,7 +117,7 @@
 </script>
 <script>
 /* A BOOT THAT NEVER FINISHES SAYS WHY (Sir, 2026-12-13, the test link frozen on the title screen on the iPad only): the page's errors
-   are kept from the first line, and from 10 s on, until the city is up and he is driving, a line at the foot of the screen says how far
+   are kept from the first line, and from 40 s on, until the city is up and he is driving, a line at the foot of the screen says how far
    the boot has got and what went wrong, so a screenshot shows it */
 (function(){
   var errs = [], t0 = Date.now(), d = null;
@@ -128,7 +128,7 @@
     var g = window.game, s = null;
     try { s = g && g.scene && g.scene.getScene && g.scene.getScene("world"); } catch(e){}
     if(s && s.state === "play" && s.ow && s.ow.on){ if(d) d.remove(); clearInterval(iv); return; }
-    if(Date.now() - t0 < 10000) return;
+    if(Date.now() - t0 < 40000) return;   // (only a boot that is truly stuck: a slow one is the loader's)
     if(!d){ d = document.createElement("div"); d.style.cssText = "position:fixed;z-index:9999;left:12px;right:12px;bottom:12px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#f3b49a;white-space:pre-wrap;text-align:left;pointer-events:none;"; document.body.appendChild(d); }
     d.textContent = "boot " + Math.round((Date.now() - t0)/1000) + "s -- script " + (typeof window.bootLoaderDone === "function" ? "ran" : "not run")
       + ", game " + (g && g.scene ? "made" : "none") + ", scene " + (s ? (s.mode + "/" + s.state + (s.route ? " route" : " no route")) : "none")
@@ -241,9 +241,6 @@
   body.attractBare #globalAvatar,
   body.attractBare #globalSearch,
   body.attractBare #bootLoader { display: none !important; }
-  /* THE LOADER OFF FOR NOW (Sir, 2026-12-13: "lets remove the loader temporarily"): never shown, the game boots behind nothing.
-     Delete this line to bring it back */
-  #bootLoader { display: none !important; }
   body.attract #titleOverlay{background:transparent;}
   body.attract #mapCard{background:transparent;}
   body.attract #routeMap{visibility:hidden;}
