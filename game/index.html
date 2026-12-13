@@ -115,6 +115,25 @@
   try{ setTimeout(function(){ localStorage.setItem("tpVpTrace", JSON.stringify(trace)); }, 3200); }catch(e){}
 })();
 </script>
+<script>
+/* A LOADER THAT NEVER LEAVES SAYS WHY (Sir, 2026-12-13, the test link "stuck on the loader" on the iPad only): the page's errors are
+   kept from the first line, and if the loader is still up 40 s on they are written under it, so a screenshot shows what stopped it */
+(function(){
+  var errs = [];
+  function keep(m){ if(errs.length < 6) errs.push(String(m).slice(0, 220)); }
+  addEventListener("error", function(e){ keep((e.message || "error") + (e.filename ? " @" + String(e.filename).split("/").pop() + ":" + e.lineno + ":" + e.colno : "") + (e.target && e.target.src ? " load " + e.target.src : "")); }, true);
+  addEventListener("unhandledrejection", function(e){ keep("promise: " + (e.reason && (e.reason.stack || e.reason.message) || e.reason)); });
+  setTimeout(function(){
+    var el = document.getElementById("bootLoader");
+    if(!el || el.classList.contains("done")) return;
+    var d = document.createElement("div");
+    d.style.cssText = "position:absolute;left:12px;right:12px;bottom:12px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#f3b49a;white-space:pre-wrap;text-align:left;";
+    var s = typeof game !== "undefined" && game.scene && game.scene.getScene && game.scene.getScene("world");
+    d.textContent = "still loading -- game " + (typeof game) + ", scene " + (s ? (s.mode + "/" + s.state) : "none") + "\n" + (errs.length ? errs.join("\n") : "no errors");
+    el.appendChild(d);
+  }, 40000);
+})();
+</script>
 <title>TIPSEY — a clumsy delivery</title>
 <style>
   html,body{margin:0;padding:0;background:#14161b;height:100%;overflow:hidden;touch-action:none;
