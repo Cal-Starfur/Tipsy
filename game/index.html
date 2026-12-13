@@ -260735,6 +260735,8 @@ function hjrTurn(scene, ow){
 (function(){
   let q = null, jn = 0; try { const P = new URLSearchParams(location.search); q = P.get('race'); jn = Math.max(0, Math.min(10, (P.get('jump') | 0))); } catch(e){}
   if(q !== 'hydrant') return;
+  /* stood there by the boot itself, before the loader's one warm-up -- no garage (TIPSEY_BOOT_LINK, as ?race=boardwalk); the ticks below only hold him */
+  window.TIPSEY_BOOT_LINK = (s) => { const H = HJR.home; HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx); if(jn) tpProfile.hjLevel = jn; if(s.ow) owStandUpAt(s, H.x - 60, H.y - 260, Math.PI/2); };
   const t0 = Date.now(); let n = 0;
   const tick = () => {
     if(Date.now() - t0 > 600000) return;   // (a slow boot, and the garage closed by hand, both before he is on the street)
@@ -265006,7 +265008,7 @@ function _bootLoaderDismiss(){
        loader paints where he will be and leaves -- no garage over it (Sir, 2026-12-12: "the test link is hung up on the loader again":
        the garage's warm-up, then him moved off the pad, then a second warm-up for the new place) */
     const _link = typeof window !== "undefined" && typeof window.TIPSEY_BOOT_LINK === "function" ? window.TIPSEY_BOOT_LINK : null;
-    if(_link){ try { _link(s0); } catch(e){} }
+    if(_link){ blLinked = true; try { _link(s0); } catch(e){} }
     const _lp = _link ? null : fleetPadAt(s0);   // (a fleet vehicle wakes in its own bay: owPlaceOnPad)
     if(_lp && s0.route && s0.route.grid && (_lp.fleet || depotsOf(s0.route.grid).some(d => d.key === _lp.key))
        && typeof window.garageOpen === "function"){
@@ -265033,6 +265035,7 @@ function _bootLoaderDismiss(){
    loader turns as a video (blVid) the browser plays off the main thread, so big slices no longer turn it in jerks (10 ms was for the CSS strip) */
 const BL_WARM = { maxMs: 12000, paintMs: 4000, quiet: 3, gcMs: 30, bcMs: 30, stepMs: 30, giftMs: 30, mapMs: 30 };
 let blWarmEnd = 0;   // (when the loader's hold runs out: set by its first warm-up)
+let blLinked = false; // (a test link stood him somewhere: the loader waits only for the view he lands in, the day's background work carries on behind)
 /* WHAT ELSE IS STILL BEING BUILT (Sir, 2026-12-02: "im in the garage but the game still isnt even loaded"): the quiet test alone let
    the loader go while the day's work still ran a few ms a frame behind the garage for ~15 s more -- the ground's ring of tiles round
    the view (gc.ahead, gc.job), the day's gift survey (GW.job, a hood unsurveyed) and the map's two terrain rasters (_mapTopo,
@@ -265055,9 +265058,11 @@ function blWarmThen(done){
   const finish = () => { GROUND_CACHE.budgetMs = gc0; BUILDING_CACHE.budgetMs = bc0; GROUND_CACHE.stepMs = st0; GIFT_WORLD.budgetMs = gf0; MAP_RASTER.ms = mr0; done(); };
   const tick = () => {
     const gc = s._gc, bc = s._bc;
-    const now = gc && bc ? gc.live + "|" + bc.live + "|" + bc.painted + "|" + gc.painted : null;
-    /* (past the hold, the day's background work carries on behind the game; only what is on screen is still waited for, paintMs more) */
-    const over = performance.now() > blWarmEnd;
+    /* (past the hold, or for a test link, the day's background work carries on behind the game: only what is on screen is still waited
+       for -- a frame drawn with no ground tile missing and no building live (gc.live, bc.live still), not the painted counts, which the
+       ring of tiles round the view and the buildings off it keep turning) */
+    const over = blLinked || performance.now() > blWarmEnd;
+    const now = gc && bc ? gc.live + "|" + bc.live + (over ? "" : "|" + bc.painted + "|" + gc.painted) : null;
     quiet = now !== null && now === last && (over || !blBusy(s)) ? quiet + 1 : 0; last = now;
     if(quiet >= BL_WARM.quiet || performance.now() > blWarmEnd + BL_WARM.paintMs){ finish(); return; }
     requestAnimationFrame(tick);
@@ -279143,7 +279148,7 @@ requestTpProfile();
 })();
 
 /* JUMP LINKS (2026-11-05): ?go=<spot> or ?go=<x>,<y>[,<yaw>] boots the
-   game, shuts the garage and stands Tipsey at that spot, so a test link
+   game and stands Tipsey at that spot -- no garage (TIPSEY_BOOT_LINK) -- so a test link
    drops Sir straight onto the change. &view=1|2|3 sets the zoom.
    tpGoHere() in the console gives the link for where he stands now.
    Named spots are the perf check's (tools/perf_check.js SPOTS). */
@@ -279175,6 +279180,16 @@ const GO_SPOTS = {
   else if(typeof GO_SPOTS[q] === 'function'){ const G = GO_SPOTS[q](); [x, y] = G; if(G[2] != null) yaw = G[2]; room = G[3] || null; }
   else if(GO_SPOTS[q]) [x, y] = GO_SPOTS[q];
   else { const n = q.split(',').map(Number); if(n.length < 2 || n.some(isNaN)) return; [x, y] = n; if(n.length > 2) yaw = n[2]; }
+  /* STOOD THERE BY THE BOOT ITSELF (Sir, 2026-12-12: "there must be a better way to handle these links we shouldnt need the garage at all"):
+     the loader's dismiss calls TIPSEY_BOOT_LINK before its one warm-up, so the link never opens the garage, paints the street where he will
+     be (at the link's zoom) and leaves -- one warm-up, not the garage's two then a jump. The ticks below only hold him there */
+  window.TIPSEY_BOOT_LINK = (s) => {
+    if(!q){ const B = typeof msBay === 'function' ? msBay(s) : null; if(!B) return; x = B.x; y = B.y; }
+    if(free) HOOD_LOCK.active = false;
+    if(s.ow) owStandUpAt(s, x, y, yaw);
+    if(room) room(s);
+    if(v) zoomSet(+v);
+  };
   const t0 = Date.now();
   const tick = () => {
     const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
