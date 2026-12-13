@@ -199,7 +199,12 @@ graph LR
   so-balloon --> so-boat-stories
   so-boat-stories --> so-boat-race
   so-boat-race --> so-finale
-  so-finale --> so-timed
+  so-finale --> svl-new-guys
+  svl-new-guys --> svl-beat-chrome
+  svl-beat-chrome --> svl-fine-print
+  svl-fine-print --> svl-rush-hour
+  svl-rush-hour --> svl-midnight
+  svl-midnight --> so-timed
 ```
 
 ## Palmline Tower interior
@@ -657,6 +662,13 @@ graph LR
 - [?] `so-boat-race` A boat race against a rival boat in The Flats (the harbour basin and the coast off the pier), by the races kit (RK0 course found on the map first); after P5 (round Lighthouse Key by nine buoys; beating Riptide opens harbour towing (TOW, api/tipsy/tow)) [docs/kits/races.md]
 - [?] `so-finale` Special Delivery, the finale vs Silverline Couriers (SK_SILVERLINE, the Caldwells' front), opened by the share meter; the owed Tweaker skins designed separately (The Flats' Own trophy; its lock asks crewShareOk() once so-crew3 adds it (till then the story order alone opens it)) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [ ] `so-timed` Timed playthrough: time each story start to finish (before release) (the story clock is in (storyTimes()); the timed run itself still to do) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+
+## Season One: Silverline missions (build in order)
+- [ ] `svl-new-guys` Silverline story, chapter 1 (after The Cake Run): The New Guys -- a chrome Silverline robot takes Tipsey's pickup at Sandpiper Bakery as he arrives; Hugh says they offered him a contract this morning. Their first sight. Into STORY_ORDER after cake-run (Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `svl-beat-chrome` Silverline challenge, chapter 2: Beat the Chrome -- Tipsey and a Silverline robot race the same order across the Flats (docs/kits/races.md); a win keeps the shop his, tips paid. A side mission opening with its chapter (SEASON_ONE.sideAfter) (Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)) [docs/kits/races.md]
+- [ ] `svl-fine-print` Silverline story, chapter 3: Fine Print -- a shop that signed with Silverline finds its deliveries going missing; Tipsey finds its stock in a Silverline van left at the kerb and takes it back (sets up the finale's ledger and missing stock). Into STORY_ORDER (Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `svl-rush-hour` Silverline challenge, chapter 4: Rush Hour -- clear five Flats orders before Silverline's robots take them; each counts on the share meter (shareCounts). A side mission opening with its chapter (Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [ ] `svl-midnight` Silverline story, chapter 5 (before Night Watch): Sign by Midnight -- Silverline's robots post 'sign by midnight' notices on shop doors; Tipsey takes them down and warns the owners, leading into Night Watch and Special Delivery. Into STORY_ORDER (Sir, 2026-12-13: missions round Silverline building to the end of Season One; dialogue short (Mission talk)) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 
 ## Later seasons
 - [!] `so-warehouse-unlock` Warehouse robot unlock: FLEET.amr.unlock is number-4-builds, not a mission id -- fix with the Warehouse District season (Sir, 2026-12-11) (not Season One)
