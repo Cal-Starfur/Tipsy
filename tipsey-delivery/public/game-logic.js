@@ -259485,7 +259485,7 @@ const HJW_PLAN = {
      roll-out), braking only to stop short of the block's end; the hydrants' water lies in a puddle past the catch ramp, and through it
      at speed he spins (the wet floor's pirouette, WET) */
   roll: { bleed: 0.00015, brake: 0.0005, stopBack: 90 },
-  pud: { ahead: 1.7, rx: 64, ry: 40, endBack: 240, spinMs: 950, turns: 1.25, vSlip: 0.08 },
+  pud: { ahead: 1.7, rx: 64, ry: 40, endBack: 240, spinMs: 950, turns: 1, vSlip: 0.08 },
   winRollMs: 1400, winRide: 1250, view: 2   // (winRide: past the closed stretch, on over the zebra to the far pavement, where he rolls to a stop: the original's lap rolled on into the city, nothing to hit while it ran (state 'victory'); here the course drives him, so nothing touches him either)   // (ALL TEN, as the original's: he rides off at his flight speed, never braked, the card at TD_VIC.cardDelay; then on, coasting on his own wheels)
 };
 const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', why: '', prev: null,
@@ -259608,7 +259608,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
     if(HJW.stage === 'cleared'){                                    // rolling out of a clean landing: on at his flight speed (THE ROLL-OUT)
       const R = P.roll, U = P.pud, rem = P.closed.y1 - R.stopBack - HJW.s;
       if(!HJW.victory) HJW.speed *= Math.max(0, 1 - h*R.bleed);
-      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur, hr = h/TK; S.t += hr; HJW.spinAng += S.rate*hr*2*(1 - u); HJW.speed *= Math.max(0, 1 - hr*0.0004); if(S.t >= S.dur) HJW.spin = null; }
+      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur, hr = h/TK; S.t += hr; HJW.spinAng += S.rate*hr*2*(1 - u); HJW.speed *= Math.max(0, 1 - hr*0.0004); if(S.t >= S.dur){ HJW.spin = null; HJW.spinAng = 0; }   // (one whole turn: he comes out of it facing down the paving, rolling on straight, never crabbing sideways) }
       if(!HJW.victory) HJW.speed = rem <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem));   // (stopped short of the block's end; ALL TEN rides off, never braked)
       const pd = hjwPuddle(ch), ex = (HJW.lat - pd.x)/U.rx, ey = (HJW.s - pd.y)/U.ry;
       if(!HJW.spin && !HJW.spunPud && ex*ex + ey*ey < 1 && HJW.speed > U.vSlip){   // (through the puddle: the pirouette)
