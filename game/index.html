@@ -261368,7 +261368,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
       const R = P.roll, U = P.pud, rem = P.closed.y1 - R.stopBack - HJW.s;
       /* EVERY clean landing rides on (the original's: the charge held through the roll-out, he coasted at his flight speed till the next jump's
          reset, hjPendingReset 1500): never bled or braked on the paving; only stopped on the far pavement, over the zebra (winRide) */
-      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur, hr = h/TK; S.t += hr; HJW.spinAng += S.rate*hr*2*(1 - u); HJW.speed *= Math.max(0, 1 - hr*0.0004); if(S.t >= S.dur){ HJW.spin = null; HJW.spinAng = 0; }   // (one whole turn: he comes out of it facing down the paving, rolling on straight, never crabbing sideways) }
+      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur, hr = h/TK; S.t += hr; HJW.spinAng += S.rate*hr*2*(1 - u); HJW.speed *= Math.max(0, 1 - hr*0.0004); if(S.t >= S.dur){ HJW.spin = null; HJW.spinAng = 0; } }   // (one whole turn: he comes out of it facing down the paving, rolling on straight, never crabbing sideways)
       const pd = hjwPuddle(ch), ex = (HJW.lat - pd.x)/U.rx, ey = (HJW.s - pd.y)/U.ry;
       if(!HJW.spin && !HJW.spunPud && ex*ex + ey*ey < 1 && HJW.speed > U.vSlip){   // (through the puddle: the pirouette)
         HJW.spunPud = true; const dir = Math.random() < 0.5 ? 1 : -1;
