@@ -61241,7 +61241,11 @@ function storyOrderHides(id){
   return id !== storyNext();
 }
 /* side content open now: its chapter come (the story that opens it done) and its hood his */
+/* (?go=boatrace: a test link opens the Boat Race for that session, never saved -- Sir, 2026-12-14, "can you give me a link to this") */
+let GO_LINK_SIDE = null;
+try { if((new URLSearchParams(location.search).get('go') || '') === 'boatrace') GO_LINK_SIDE = 'boat-race'; } catch(e){}
 function seasonSideOpen(key){
+  if(key === GO_LINK_SIDE) return true;
   if(seasonHeld(key)) return false;                                      // (another hood's season: SEASON_HOOD_OF)
   const a = SEASON_ONE.sideAfter[key];
   return !a || storyDone(a);
@@ -280198,6 +280202,7 @@ requestTpProfile();
 const GO_SPOTS = {
   mall: [12600, -560], garage: [7800, -560], shops: [9179, 2493], gate: [8100, 560],
   sierra: [3128, -2400], harbor: [-3600, -9000], sealion: [-6700, -14900],
+  boatrace: [-4064, -10175, Math.PI],   // (on the east quay before Riptide, the race open: GO_LINK_SIDE)
   /* (Marina General's ground floor, in its lift lobby facing the two glass lifts -- Sir, 2026-11-17, "a link that puts tipsy at the lift":
      ?go=hosplift. A spot in a room: [x, y, yaw, the room's own setup]) */
   /* (Kickstand Scooter Co.' hall, just inside its roller door, looking in over the line -- Sir, 2026-11-20: "give me a link that I can jump to this
@@ -280207,7 +280212,7 @@ const GO_SPOTS = {
 };
 (function(){
   let q = null, v = null, lh = null, ms = null;
-  let free = false; try { const p = new URLSearchParams(location.search); q = p.get('go'); v = p.get('view'); lh = p.get('lh'); ms = p.get('ms'); free = p.get('free') === '1' || q === 'cratewell'; } catch(e){}   /* (free: the neighbourhood lock off, to drive round from there -- Sir, 2026-11-23: "for the link you provide that zone guard needs to be disabled") */
+  let free = false; try { const p = new URLSearchParams(location.search); q = p.get('go'); v = p.get('view'); lh = p.get('lh'); ms = p.get('ms'); free = p.get('free') === '1' || q === 'cratewell' || q === 'boatrace'; } catch(e){}   /* (free: the neighbourhood lock off, to drive round from there -- Sir, 2026-11-23: "for the link you provide that zone guard needs to be disabled") */
   if(typeof window !== 'undefined') window.lhPickupLink = function(){ return location.href.split('?')[0] + '?go=-4880,-13180,-1.57&view=2&lh=pickup'; };
   if(typeof window !== 'undefined') window.lhStartLink = function(){ return location.href.split('?')[0] + '?go=-4750,-13950,-1.57&view=2&lh=chandlery'; };
   if(typeof window !== 'undefined') window.tpGoHere = function(){
