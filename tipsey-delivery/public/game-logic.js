@@ -28965,7 +28965,7 @@ const TPE_IN = (() => {
   /* the auditorium: the stage across the north (b FB0 + 8 .. 700), two blocks of eight rows of nine seats either side of a centre aisle */
   R2.audi.blocks = [[110, 650], [850, 1390]]; R2.audi.rows = [0, 1, 2, 3, 4, 5, 6, 7].map(k => 800 + k*70);
   R2.science.benches = [{ a0: 6560, a1: 6930, b: 760 }, { a0: 6560, a1: 6930, b: 960 }];
-  return { name: 'Tide Pool Elementary Interior', x0: 480000, y0: 400000, W, D, H: 250, LH: 80, PB, PT, FT, FB0, AT: (PL.MA0 + PL.MA1)/2 - PL.WA, DOOR: 90, R, R2, PARTS };
+  return { name: 'Tide Pool Elementary Interior', x0: 480000, y0: 400000, W, D, H: 250, LH: 80, PB, PT, FT, FB0, AT: (PL.MA0 + PL.MA1)/2 - PL.WA, DOOR: 130, R, R2, PARTS };   // (DOOR: the porch's glass pair, half its width -- the doorway inside and out)
 })();
 /* the gate's own rectangle, which is solid while it is shut */
 function tpeGateRect(g0, g1){ const P = TPE_PLAN; return [g0 + P.PIER, g1 - P.PIER, P.FB - 6, P.FB + 6]; }
@@ -28974,21 +28974,21 @@ function tpeVol(){
   const solids = [
     { name: 'main block', poly: R(P.MA0, P.MA1, P.BB0 - W0, P.BB1 + W0), h: P.H + 130 },
     /* the railing: back run, both ends, and the pavement run between the piers */
-    { name: 'railing', poly: R(10, P.BX, P.FBK - 4, P.FBK + 4), h: 158 },
-    { name: 'railing', poly: R(P.BX, P.LEN - 10, P.FBK2 - 4, P.FBK2 + 4), h: 158 },
-    { name: 'railing', poly: R(P.BX - 4, P.BX + 4, P.FBK, P.FBK2), h: 158 },
-    { name: 'railing', poly: R(10, 18, P.FBK, P.FB), h: 158 },
-    { name: 'railing', poly: R(P.LEN - 18, P.LEN - 10, P.FBK2, P.FB), h: 158 },
+    { name: 'railing', thru: true, poly: R(10, P.BX, P.FBK - 4, P.FBK + 4), h: 158 },
+    { name: 'railing', thru: true, poly: R(P.BX, P.LEN - 10, P.FBK2 - 4, P.FBK2 + 4), h: 158 },
+    { name: 'railing', thru: true, poly: R(P.BX - 4, P.BX + 4, P.FBK, P.FBK2), h: 158 },
+    { name: 'railing', thru: true, poly: R(10, 18, P.FBK, P.FB), h: 158 },
+    { name: 'railing', thru: true, poly: R(P.LEN - 18, P.LEN - 10, P.FBK2, P.FB), h: 158 },
     /* (the hillside behind the east wing, inside the site's rect but past its back fence: nobody's, as the north edge) */
     { name: 'hillside', poly: R(P.BX, P.LEN, -P.DEP, P.FBK2 - 4), h: 400 }
   ];
   let cur = 0;
   for(const [g0, g1] of P.GATES){
-    solids.push({ name: 'railing', poly: R(cur, g0 - P.PIER, P.FB - 4, P.FB + 4), h: 158 });
+    solids.push({ name: 'railing', thru: true, poly: R(cur, g0 - P.PIER, P.FB - 4, P.FB + 4), h: 158 });
     for(const ga of [g0, g1]) solids.push({ name: 'gate pier', poly: R(ga - P.PIER, ga + P.PIER, -40, 0), h: 204 });
     cur = g1 + P.PIER;
   }
-  solids.push({ name: 'railing', poly: R(cur, P.LEN, P.FB - 4, P.FB + 4), h: 158 });
+  solids.push({ name: 'railing', thru: true, poly: R(cur, P.LEN, P.FB - 4, P.FB + 4), h: 158 });
   for(const ca of [P.EA0 - 10, P.EA1 + 10]) solids.push({ name: 'canopy column', c: [ca, P.BB1 + W0 + 58], r: 8, h: 250 });
   for(const [ta, tb] of P.trees) solids.push({ name: 'tree', c: [ta, tb], r: 20, h: 300, prop: true });
   solids.push({ name: 'flagpole', c: P.flag, r: 6, h: 300, prop: true });
@@ -71280,7 +71280,7 @@ function volBuiltHeight(v, a, b, view, props){
      before the tower that stands on it, so the first hit answered the podium's 196 and the tower's 1240 never covered him */
   let top = null;
   for(const s of v.solids){
-    if((s.prop && !props) || (s.night && volGone(s))) continue;
+    if((s.prop && !props) || s.thru || (s.night && volGone(s))) continue;   // (thru: a wall the eye sees through -- a chain-link railing -- never cover for the x-ray: Sir, 2026-12-14, ghosted in the school's yard)
     /* bounding box first (game-side, 2026-09-26): the x-ray asks this
        dozens of times a frame, and a whole-block landmark declares a
        hundred-odd solids */
@@ -183173,12 +183173,15 @@ marinaEntry(),
         winOne(DM - 100, DM + 100, 352, 442, brick); }
       /* the porch: a stone surround, a dark reveal, the pair of glass doors, their transom, the name board over it */
       F(EA0-22, EA1+22, 0, 262, stone, null, 0, SF1+0.5); F(EA0-14, EA1+14, 0, 256, shade(brick,.5), null, 0, SF1+0.9);
-      for(const [d0,d1] of [[EA0+40, EA0+150],[EA1-150, EA1-40]]){
-        F(d0, d1, 10, 206, '#2b3138', null, 0, SF1+1.2);
-        F(d0+6, d1-6, 20, 198, 'rgba(150,190,206,.80)', null, 0, SF1+1.6);
-        F((d0+d1)/2-3, (d0+d1)/2+3, 10, 206, shade(wall,1.2), null, 0, SF1+2.0);
-        F(d0+10, d1-10, 98, 104, '#c9ccd0', null, 0, SF1+2.2);                                  // the push bar
-      }
+      /* (the pair is the walk-in's doorway, TPE_IN.DOOR either side of DM, two leaves meeting at its middle, in a dark frame on the reveal:
+         the same pair the room draws from inside, cut to its front wall -- Sir, 2026-12-14, "the door way on the school is very diffent on
+         its interior and exterior": they were two narrow doors 40 apart, and the room's doorway a bare gap between them) */
+      { const d0 = DM - TPE_IN.DOOR, d1 = DM + TPE_IN.DOOR;
+        F(d0 - 6, d1 + 6, 4, 210, '#2b3138', null, 0, SF1+1.2);
+        for(const [l0, l1] of [[d0, DM], [DM, d1]]){
+          F(l0 + 6, l1 - 6, 14, 198, 'rgba(150,190,206,.80)', null, 0, SF1+1.6);
+          F(l0 + 12, l1 - 12, 98, 104, '#c9ccd0', null, 0, SF1+2.2); }                         // its leaves' glass, a rail across each
+        F(DM - 3, DM + 3, 4, 210, '#2b3138', null, 0, SF1+2.0); }                                 // the meeting stiles
       F(EA0+34, EA1-34, 212, 248, 'rgba(150,190,206,.70)', null, 0, SF1+1.4); F(DM - 3, DM + 3, 212, 248, shade(wall,1.2), null, 0, SF1+1.8);   // the transom
       F(EA0-22, EA1+22, 276, 340, navy, null, 0, SF1+0.8); F(EA0-18, EA1+18, 280, 336, shade(navy, 1.2), null, 0, SF1+1.0);
       blockWordIn('TIDE POOL', EA0 - 8, EA1 + 8, 300, 330, SF1 + 1.4, '#f4efe2', null, 14);
@@ -183231,7 +183234,13 @@ marinaEntry(),
       slab(EA0-34, EA1+34, 250, 270, SF1+74, SF1-2, teal, shade(teal,.72), shade(teal,1.15));
       for(const ca of [EA0-10, EA1+10]) cyl(ca, SF1+58, 0, 250, 7, shade(wall,.9));
       for(const lx of [DM - 70, DM + 70]){ tube(lx, SF1 + 40, 250, lx, SF1 + 40, 236, 1.2, '#6a7076'); ball(lx, SF1 + 40, 232, 6, '#fff1c4', '#fffbe8'); }   // a lamp under it each side
-    }, { shell: true });
+    }, { shell: true, drawLow: () => {
+      /* (FROM INSIDE, the same porch cut down to the room's front wall (TPE_IN.LH), as the mall's anchors (drawLow): its steps, and its two
+         posts to that height, capped -- the canopy gone with the shell, nothing tall on the near side) */
+      const LH = TPE_IN.LH;
+      box(EA0 - 44, EA1 + 44, SF1, SF1 + 60, 0, 6, stone, shade(stone, 0.9), stoneD); box(EA0 - 44, EA1 + 44, SF1, SF1 + 34, 6, 12, shade(stone, 1.04), stone, stoneD);
+      for(const ca of [EA0-10, EA1+10]){ cyl(ca, SF1+58, 0, LH, 7, shade(wall,.9), shade(wall,1.08)); }
+    } });
 
     if(state.props){
       /* BENCHES (Sir, 2026-10-07: "lets look at the benches next"). They
@@ -183348,8 +183357,30 @@ marinaEntry(),
     runB(LEN-14, PL.FBK2, PL.FB);
     /* the pavement run between the gates, and the brick piers */
     { let cur = 0;
-      for(const [g0, g1] of PL.GATES){ if(g0 - PL.PIER - cur > 30) runA(cur, g0 - PL.PIER, PL.FB); cur = g1 + PL.PIER; }
-      if(LEN - cur > 30) runA(cur, LEN, PL.FB); }
+      /* (IN SHORT PIECES, EACH KEYED AT ITS OWN STRETCH (Sir, 2026-12-14: "people in front of the school are drawing over the fence"):
+         runs of 1200 carried `occ`, ordered against him alone and under everyone else -- the pupils in the yard behind it and the
+         passers-by painted over its mesh. Pieces of FRONT_RUN, no occ, each at its own point as a walk-in's runPiece: what stands behind
+         it goes under it, what stands in front over it. The mesh's strands and posts keep the run's own spacing, from its start) */
+      const FRONT_RUN = 30, front = (a0, a1) => { const n = Math.max(1, Math.round((a1 - a0)/FRONT_RUN)), np = Math.max(2, Math.round((a1 - a0)/380));
+        for(let k = 0; k < n; k++){ const c0 = a0 + (a1 - a0)*k/n, c1 = a0 + (a1 - a0)*(k + 1)/n, b = PL.FB;
+          items.push({ a: (c0 + c1)/2, b, draw: () => {
+            if(!inView(c0, c1, b - 2, b + 2, 0, 160)) return;
+            const pt = (x, z) => P(x, b, z), rise = (FZ1 - FZ0)*ZSCALE, step = 90;
+            poly([pt(c0, FZ1), pt(c1, FZ1), pt(c1, FZ0), pt(c0, FZ0)], 'rgba(206,214,212,.14)');
+            ctx.strokeStyle = MESH; ctx.lineWidth = 1.1;
+            /* (a strand from s0 at FZ0 to s0 + dir*rise at FZ1, s from the run's start: cut to this piece's stretch) */
+            for(let j = Math.floor((c0 - a0 - rise)/step) - 1; j <= Math.ceil((c1 - a0 + rise)/step) + 1; j++) for(const dir of [1, -1]){
+              const s0 = a0 + j*step, s1 = s0 + dir*rise, ua = (c0 - s0)/(s1 - s0), ub = (c1 - s0)/(s1 - s0);
+              const u0 = Math.max(0, Math.min(ua, ub)), u1 = Math.min(1, Math.max(ua, ub));
+              if(u1 <= u0) continue;
+              const q0 = pt(s0 + (s1 - s0)*u0, FZ0 + (FZ1 - FZ0)*u0), q1 = pt(s0 + (s1 - s0)*u1, FZ0 + (FZ1 - FZ0)*u1);
+              ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.stroke(); }
+            tube(c0, b, FZ1, c1, b, FZ1, 4, POST); tube(c0, b, FZ0, c1, b, FZ0, 2.4, POST);
+            for(let m = 0; m <= np; m++){ const xa = a0 + (a1 - a0)*m/np; if(xa < c0 - 1e-6 || xa >= c1 - 1e-6) { if(!(m === np && k === n - 1)) continue; }
+              tube(xa, b, 0, xa, b, (m === 0 || m === np) ? 158 : 152, (m === 0 || m === np) ? 9 : 6.5, POST); }
+          } }); } };
+      for(const [g0, g1] of PL.GATES){ if(g0 - PL.PIER - cur > 30) front(cur, g0 - PL.PIER); cur = g1 + PL.PIER; }
+      if(LEN - cur > 30) front(cur, LEN); }
     /* each gate paints between its piers (Sir, 2026-10-07: "we shouldnt
        see the gate through that post"): open, its east leaf lies just
        behind the east pier, so it goes after the west pier and before the
@@ -183507,8 +183538,29 @@ marinaEntry(),
       S(0.3, 40, 380, 70, 210, '#8fc9d6'); S(0.35, 40, 380, 70, 120, '#2f7f9a');                              // the mural's last panel
       for(let k = 0; k < 4; k++) S(0.5, 80 + k*80, 120 + k*80, 150, 190 - (k % 2)*30, ['#e0674e', yel, '#d57ca6', '#f4a259'][k]);
     };
-    walkinRoom(items, { W, D, H, LH, door: { side: 's', at: AT, half: M.DOOR }, paintN, paintW,
+    /* THE FRONT DOOR, AS THE STREET HAS IT (Sir, 2026-12-14: "the door way on the school is very diffent on its interior and exterior"):
+       the porch's opening (EA0..EA1, the stone surround 22 past it) in the front wall -- its jambs the surround's stone, the dark reveal and
+       the doors' frame on their street face, cut to the wall (LH) -- and in the doorway the same glass pair, a half door (doors D13) that
+       parts for him and the school's own people (fx 'slide', drawSlideFx). Outside it, the porch's steps and its posts cut down (the
+       exterior's drawLow). */
+    const EH = TPE_PLAN.EA1 - TPE_PLAN.EA0, J0 = AT - EH/2 - 22, J1 = AT + EH/2 + 22;   // (EH/2 170: the porch's half; the doorway AT -+ M.DOOR)
+    walkinRoom(items, { W, D, H, LH, door: { side: 's', at: AT, half: M.DOOR }, gapsS: [[J0, J1]], paintN, paintW,
       low: ['#f1e8d2', '#e6dcc0', '#d2c7aa'], cap: ['#2f7f86', '#2a7077', '#24626a'] });
+    for(const sd of [-1, 1]){
+      const a0 = sd < 0 ? J0 : AT + M.DOOR, a1 = sd < 0 ? AT - M.DOOR : J1, inA = sd < 0 ? a1 : a0;   // (inA: its end at the doorway)
+      items.push({ a: (a0 + a1)/2, b: D + 15, z: 0, solids: [solid(a0, a1, D, D + 30, LH, 'wall')], draw: () => {
+        const fb = D + 30, st = '#ece3cc', stD = '#cdbfa0', rev = shade(brick, 0.5);
+        /* (the faces the eye sees: its top, its street face, its end at the doorway when that end faces the eye -- W37) */
+        T(a0, a1, D, fb, LH, st);
+        F(a0, a1, 0, LH, rev, null, 0, fb);
+        F(sd < 0 ? a0 : a1 - 8, sd < 0 ? a0 + 8 : a1, 0, LH, st, null, 0, fb + 0.1);              // the surround's stone, outside the reveal
+        F(sd < 0 ? a1 - 6 : a0, sd < 0 ? a1 : a0 + 6, 4, LH, '#2b3138', null, 0, fb + 0.2);        // the doors' frame
+        F(a0, a1, LH - 3, LH, stD, null, 0, fb + 0.3);                                             // (the cut top)
+        if((sd < 0) === seeA1){ S(inA, D, fb, 0, LH, shade(brick, 0.42)); S(inA + (seeA1 ? 0.1 : -0.1), D, fb, 4, LH, '#2b3138'); }
+      } });
+    }
+    items.push({ a: AT, b: D + 15, z: 0, solids: [], fx: { kind: 'slide', key: 'tpe|front', d0: AT - M.DOOR, d1: AT + M.DOOR, b: D + 15, z0: 3, z1: LH - 2,
+      life: () => TPE_PK }, draw: () => { T(AT - M.DOOR, AT + M.DOOR, D, D + 30, 0.5, '#cdbfa0'); F(AT - M.DOOR, AT + M.DOOR, 0, 3, '#9a9fa4', null, 0, D + 15); } });   // (its threshold, the track under the leaves)
 
     /* ---------- THE PARTITIONS: every one at the dado, cut where its doorway is; each a run of 60 ---------- */
     const wallBox = (a0, a1, b0, b1, along, first, last, jA, jB) => {
@@ -183822,7 +183874,7 @@ marinaEntry(),
             for(let k = 0; k < 9; k++){ const b = s0 + 30 + k*30, a = 3612 + (k % 3)*14; ball(a, b, 46, 7 + (k % 2)*2, ['#8a8d86', '#9a9d96', '#7a7d76'][k % 3], '#b4b7ae'); }
             for(const [b, col] of [[s0 + 60, '#e0674e'], [s0 + 140, '#f4a259'], [s0 + 220, '#d57ca6']]){ ball(3630, b, 48, 5, col, '#f6c27a'); } } }, { alongB: true });
         // (the spine's benches are gone, Sir 2026-11-08: "these benches in the schools entry can be removed")
-        for(const a of [r.a0 + 34, r.a1 - 34]) furn(a - 14, a + 14, 1476, 1504, 120, 'plant', () =>
+        for(const a of [r.a0 + 20, r.a1 - 20]) furn(a - 14, a + 14, 1476, 1504, 120, 'plant', () =>   // (20 in: clear of the doorway, AT -+ DOOR)
           kitPlanter(a - 13, a + 13, 1490 - 13, 1490 + 13, 0, 24, { kind: 'pot', mat: 'terracotta', col: '#c2452e', plant: 'leafy', top: 106, spread: 24, leafR: 8, n: 8, leaf: '#4a8a52' }));   // (the shared planter: kitPlanter)
         /* the school's emblem let into the hall floor, and the name on a low board by the door */
         plateCircle(AT, 1250, 0.5, 70, tealD); plateCircle(AT, 1250, 0.55, 62, '#f1e8d2');
@@ -233212,7 +233264,10 @@ class WorldScene extends Phaser.Scene {
     const dm = (fx.d0 + fx.d1)/2, hw = (fx.d1 - fx.d0)/2 + 40, bm = fx.b - 15;
     const near = (a, b) => Math.abs(a - dm) < hw && Math.abs(b - bm) < 120;
     let want = near(this.botX - x0, (this.botY - y0)*sb);
-    const S = this._mallCrowd;
+    /* (fx.life: a walk-in's pair -- Tide Pool Elementary's front doors -- opens for its room's own people as well, at their room points) */
+    const LP = fx.life && fx.life();
+    if(!want && LP && LP._life) for(const q of LP._life.people){ if(q._m && !q._gone && near(q._m.a, q._m.b)){ want = true; break; } }
+    const S = fx.life ? null : this._mallCrowd;
     if(!want && S) for(const G of S.groups){ for(const m of G.mem){ const q = m.p && mallWalkerAt(m, t); if(q && !q.hidden && q.L === 0 && near(q.a, q.b)){ want = true; break; } } if(want) break; }
     d.u = want ? Math.min(1, d.u + dt/380) : Math.max(0, d.u - dt/650);
     return d.u;
