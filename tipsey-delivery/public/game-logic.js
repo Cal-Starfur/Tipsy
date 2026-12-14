@@ -62023,6 +62023,9 @@ const HOSP_MDOORS = HOSP.mainSets.map(([x0, x1]) => ({ u0: x0 - HOSP.podium.x0, 
 /* (a, b: where he is in the podium's frame -- inside, off the pocket's corner; outside, off the podium's: the same frame;
    on: on the floor they are on). They part for the ground floor's walkers too, who pace up to the glass (HOSP_HAZ),
    within walkR of it: seen from the street, through it (queueHospThrough) */
+/* a door's k one step st toward want (0 or 1), held there once it is there (want > k alone stepped a fully open door shut a
+   step every other frame: the glass flashed while it stood open) */
+function hospDoorToward(k, want, st){ return want > k ? Math.min(1, k + st) : want < k ? Math.max(0, k - st) : k; }
 function hospEdoorTick(a, b, dt, on, now){
   const ppl = [];
   if(now != null) for(const w of hospInHaz(1).walk){ if(w.knock) continue; const q = hospWalkerAt(w, now); if(q.hidden) continue;
@@ -62035,18 +62038,18 @@ function hospEdoorTick(a, b, dt, on, now){
   for(const E of HOSP_EDOORS){
     const bm = (E.b0 + E.b1)/2, near = (p, R) => Math.hypot(p[0] - E.a1, p[1] - bm) < R;
     const want = (on && near([a, b], HOSP_EDOOR.reachR)) || ppl.some(p => near(p, HOSP_EDOOR.walkR)) ? 1 : 0, st = dt/HOSP_EDOOR.rateMs;
-    E.k = want > E.k ? Math.min(1, E.k + st) : Math.max(0, E.k - st);
+    E.k = hospDoorToward(E.k, want, st);
   }
   for(const E of HOSP_IDOORS){
     const am = (E.a0 + E.a1)/2, bm = (E.b0 + E.b1)/2, near = (p, R) => Math.hypot(p[0] - am, p[1] - bm) < R;
     const want = (on && near([a, b], HOSP_EDOOR.reachR)) || ppl.some(p => near(p, HOSP_EDOOR.walkR)) ? 1 : 0, st = dt/HOSP_EDOOR.rateMs;
-    E.k = want > E.k ? Math.min(1, E.k + st) : Math.max(0, E.k - st);
+    E.k = hospDoorToward(E.k, want, st);
   }
   const D = HOSP.podium.y1 - HOSP.podium.y0;
   for(const M of HOSP_MDOORS){
     const um = (M.u0 + M.u1)/2, near = (p, R) => Math.hypot(p[0] - um, p[1] - D) < R;
     const want = (on && near([a, b], HOSP_EDOOR.mainR)) || ppl.some(p => near(p, HOSP_EDOOR.walkR)) ? 1 : 0, st = dt/HOSP_EDOOR.rateMs;
-    M.k = want > M.k ? Math.min(1, M.k + st) : Math.max(0, M.k - st);
+    M.k = hospDoorToward(M.k, want, st);
   }
 }
 /* THE CREW INSIDE MARINA GENERAL (HOSP_RESCUE, Sir 2026-10-28: "both people should tip and tipsy should too if he hits
