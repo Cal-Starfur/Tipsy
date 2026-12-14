@@ -26479,7 +26479,11 @@ function tixTick(scene, ow){
     if(!past || tixPass() || gothIn || GOTH.auto || missionBusy('arcade-card')) return;
     /* something else holds him (an order aboard, a dog: R17): no story, and the way in stays shut to a delivery
        bot -- he is held at it, as at a wall, not let in without her */
-    if(storiesHidden('arcade-card')){ ow.px = Math.min(ow.px, MALL_IN.x0 + TIX_GATE_A); ow.vel = 0; return; }
+    if(storiesHidden('arcade-card')){ ow.px = Math.min(ow.px, MALL_IN.x0 + TIX_GATE_A); ow.vel = 0;
+      /* (and she says so: held there with no word was an invisible wall -- Sir, 2026-12-14, "im getting hung up on something invisible") */
+      if(now - R.sayT > 4000){ R.sayT = now; const D = gothW(TIX_DESK.a, TIX_DESK.b);
+        scene.npcSay("tix|her", () => gothInMall(scene) && MALL_LVL === 1 ? { x: D.x, y: D.y, z: MALL_IN.Z2, h: 150 } : null, "Sorry, hon! No robots on the floor.", 2600); }
+      return; }
     R.stage = 'stop'; ow.vel = 0; cineBars(true);
     { const S = tixSpot(ow); gothDrive(gothW(S.a, S.b), () => { const s2 = (typeof scn === "function") ? scn() : null; if(s2 && s2.ow && TIX.stage === 'stop') tixHerComes(s2, s2.ow, s2.time.now, null); }); GOTH.auto.tix = true; }
     if(typeof sfxThump === "function") sfxThump(0.2);
@@ -235467,13 +235471,16 @@ class WorldScene extends Phaser.Scene {
     {
       const T = 5600, n = Math.floor(now/T), u = now/T - n, ease = k => k*k*(3 - 2*k);
       const SLOT = [{ a: 5262, b: TIX_DESK.b }, { a: 5330, b: TIX_DESK.b + 14 }, { a: 5398, b: TIX_DESK.b - 10 }];
-      const IN = { a: 5640, b: 560 }, OUT = [{ a: 5262, b: TIX_DESK.b }, { a: 5420, b: 1010 }, { a: 5700, b: 1180 }];
+      /* off with the prize, out the way in (Sir, 2026-12-14: "the children after leaving the desk seem to walk through the claw machines" --
+         the old way ended in GRAB IT's case): round her counter's end and the prize wall's, then up behind the wall, out of sight */
+      const IN = { a: 5640, b: 560 }, OUT = [{ a: 5262, b: TIX_DESK.b }, { a: 5250, b: 1160 }, { a: 5130, b: 1186 }, { a: 4955, b: 1182 }, { a: 4955, b: 1000 }];
       const PLUSH = [0xe8a0b8, 0xffd34a, 0x8fd0e8, 0xc8b2df, 0xf2b48a];
       const lerp = (p, q, k) => ({ a: p.a + (q.a - p.a)*k, b: p.b + (q.b - p.b)*k });
       const along = (pts, k) => { const L = []; let tot = 0; for(let i = 1; i < pts.length; i++){ L.push(Math.hypot(pts[i].a - pts[i - 1].a, pts[i].b - pts[i - 1].b)); tot += L[i - 1]; }
         let d = k*tot; for(let i = 1; i < pts.length; i++){ if(d <= L[i - 1] || i === pts.length - 1) return { p: lerp(pts[i - 1], pts[i], Math.min(1, d/L[i - 1])), th: Math.atan2(pts[i].b - pts[i - 1].b, pts[i].a - pts[i - 1].a) }; d -= L[i - 1]; } };
       /* after her counter in the draw, being in front of it */
-      const key = q => Math.max(q.a + q.b, M.W + M.UPO[1] + 2.5);
+      /* (behind the prize wall, on the way out, in its own place: before the wall, which hides them) */
+      const key = q => q.a < 4990 && q.b < TIX_ISLAND.b1 - 10 ? q.a + q.b : Math.max(q.a + q.b, M.W + M.UPO[1] + 2.5);
       const kid = (id, q, th, moving, pose, carry) => this.queueRoomPerson(vq, t, sx, sy, Object.assign(gothW(q.a, q.b), { z: M.Z2 }), partyLook(0x7100 + (id & 1023)*13, 'kid'), th, moving, id, carry,
         { dk: key(q), pose, plush: PLUSH[((id % PLUSH.length) + PLUSH.length) % PLUSH.length] });
       const step = u > 0.86 ? ease((u - 0.86)/0.14) : 0;                       // the line stepping up
@@ -235485,8 +235492,8 @@ class WorldScene extends Phaser.Scene {
         kid(id, q, Math.PI, step > 0, s2 === 0 && u < 0.24 ? { lift: [0.3, 0.8], bend: 0.5 } : s2 === 0 && u > 0.7 ? { lift: [0.3, 0.9], bend: 0.3 } : null, null);
       }
       if(step > 0) kid(n + 3, lerp(IN, SLOT[2], step), Math.atan2(SLOT[2].b - IN.b, SLOT[2].a - IN.a), true, null, null);   // a new one at the back
-      /* off with the prize: from the front at 0.86 of their cycle to 0.5 of the next */
-      const lk = u > 0.86 ? (u - 0.86)/0.64 : u < 0.5 ? (u + 0.14)/0.64 : -1, lid = u > 0.86 ? n : n - 1;
+      /* off with the prize: from the front at 0.86 of their cycle to 0.86 of the next (the longer way out, at a walk) */
+      const lk = u > 0.86 ? u - 0.86 : u + 0.14, lid = u > 0.86 ? n : n - 1;
       if(lk >= 0){ const w = along(OUT, lk); kid(lid, w.p, w.th, true, null, 'plush'); }
     }
     const cp = tixCookAt(now) || tixCookAtPost(now);
