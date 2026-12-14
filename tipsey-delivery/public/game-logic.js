@@ -24652,24 +24652,30 @@ const TIX_SERVE_T = 20000, TIX_SERVE_MS = 5600, TIX_STEP = 0.86*TIX_SERVE_MS, TI
 const TIX_SLOT = [{ a: 5262, b: 860 }, { a: 5330, b: 874 }];
 /* where the parents wait, well apart (Sir, 2026-12-14: side by side facing the arcade, they read as "a strange queue outside the arcade"):
    one up by the arcade's way in, one back against the gallery's glass, each turned to their kid in the line, on their phone now and then */
-const TIX_WAIT = [{ a: 4640, b: 740 }, { a: 4560, b: 1310 }];
+const TIX_WAIT = [{ a: 4620, b: 980 }, { a: 4340, b: 1110 }, { a: 4080, b: 990 }];   // (between the families' way up, north of them, and their way down, south)
+/* (three, by turns: a family's parent is there from coming up to the kid's leaving, over two serves, so with two spots the next one came
+   while the last still stood there -- Sir, 2026-12-14, "a stand-in person that catches all the kids") */
+const tixSpot3 = id => ((id % 3) + 3) % 3;
 function tixWaitTurn(k){ const w = TIX_WAIT[k], s = TIX_SLOT[0]; return Math.atan2(s.b - w.b, s.a - w.a); }
 function tixFamilyWays(){
   if(TIX._ways) return TIX._ways;
   const M = MALL_IN, Z = M.Z2, E = M.ESC[1], ea = (E.dn[0] + E.dn[1])/2, eu = (E.up[0] + E.up[1])/2;
   const P = (a, b, z, ride) => Object.assign(gothW(a, b), { z, ride: !!ride });
   /* (side by side: the parent a little west on the stairs, the kid a little east) */
-  const up = d => [P(3700 + d, 1300, 0), P(3700 + d, M.b1 + 120, 0), P(eu + d, M.b1 + 120, 0), P(eu + d, M.b1, 0), P(eu + d, M.SF1, Z, true), P(eu + d, M.SF1 - 60, Z), P(3800, 1180 + d, Z), P(4480, 1110 + d, Z)];   // (over the gallery clear of where the parents wait)
-  const down = d => [P(4480, 1110 + d, Z), P(3800, 1180 + d, Z), P(ea + d, M.SF1 - 60, Z), P(ea + d, M.SF1, Z), P(ea + d, M.b1, 0, true), P(ea + d, M.b1 + 120, 0), P(3700 + d, M.b1 + 120, 0), P(3700 + d, 1300, 0)];
+  /* TWO LANES OVER THE GALLERY, the parents waiting between them, so no one coming crosses anyone going (Sir, 2026-12-14): up the
+     escalator and along the north of the gallery, round the north ends of the prize wall and her counter to the line; out from
+     where they waited, straight to the south lane by the glass and along it to the escalator down */
+  const up = d => [P(3700 + d, 1300, 0), P(3700 + d, M.b1 + 120, 0), P(eu + d, M.b1 + 120, 0), P(eu + d, M.b1, 0), P(eu + d, M.SF1, Z, true), P(eu + d, M.SF1 - 60, Z), P(eu + d, 850 + d, Z), P(4480, 850 + d, Z)];
+  const down = (d, q) => [P(q.x - M.x0, 1225 + d, Z), P(3800, 1250 + d, Z), P(ea + d, M.SF1 - 60, Z), P(ea + d, M.SF1, Z), P(ea + d, M.b1, 0, true), P(ea + d, M.b1 + 120, 0), P(3700 + d, M.b1 + 120, 0), P(3700 + d, 1300, 0)];
   const round = [P(5250, 1160, Z), P(5130, 1188, Z), P(4955, 1204, Z)];                  // round her counter's south end and the prize wall's
   const W = TIX_WAIT.map(w => P(w.a, w.b, Z)), Wk = TIX_WAIT.map((w, k) => P(w.a + 44*Math.cos(tixWaitTurn(k)), w.b + 44*Math.sin(tixWaitTurn(k)), Z));   // (the kid comes up in front of them)
   const way = pts => ({ pts, v: 0.11 });
-  const ways = [0, 1].map(k => ({
-    kidIn: way([...up(22), P(4955, 1204, Z), P(5130, 1188, Z), P(5250, 1160, Z), P(TIX_SLOT[1].a, TIX_SLOT[1].b, Z)]),
+  const ways = [0, 1, 2].map(k => ({
+    kidIn: way([...up(22), P(4900, 500, Z), P(5250, 530, Z), P(TIX_SLOT[1].a + 30, 700, Z), P(TIX_SLOT[1].a, TIX_SLOT[1].b, Z)]),
     parIn: way([...up(-22), W[k]]),
     kidTo: way([P(TIX_SLOT[0].a, TIX_SLOT[0].b, Z), ...round, Wk[k]]),
-    kidOut: way([Wk[k], ...down(22)]),
-    parOut: way([W[k], ...down(-22)]) }));
+    kidOut: way([Wk[k], ...down(22, Wk[k])]),
+    parOut: way([W[k], ...down(-22, W[k])]) }));
   ways.forEach(w => { for(const k in w) walkPathMs(w[k]); });                         // (their lengths, once)
   return (TIX._ways = ways);
 }
@@ -24679,11 +24685,11 @@ function tixFamilies(now){
   const at = (way, t0, id, kid, carry, faceTh) => { const w = walkPathAt(Object.assign({}, way, { t0, faceTh }), now); if(w) out.push(Object.assign(w, { id, kid, carry })); };
   const stand = (q, th, id, kid, pose, carry) => out.push(Object.assign(gothW(q.a, q.b), { z: MALL_IN.Z2, th, moving: false, id, kid, pose, carry }));
   for(let id = n - 4; id <= n + 3; id++){
-    const Wy = tixFamilyWays()[id & 1], tA = (id - 2)*T + TIX_ARRIVE, tL = id*T + TIX_STEP;
+    const Wy = tixFamilyWays()[tixSpot3(id)], tA = (id - 2)*T + TIX_ARRIVE, tL = id*T + TIX_STEP;
     const kIn0 = tA - MW(Wy.kidIn), pIn0 = kIn0;                                     // (up together, from under the gallery)
     const tM = tL + MW(Wy.kidTo), tO = tM + TIX_HUG_MS, tEnd = tO + Math.max(MW(Wy.kidOut), MW(Wy.parOut));
     if(now < kIn0 || now >= tEnd) continue;
-    const toKid = tixWaitTurn(id & 1), toPar = toKid + Math.PI;
+    const toKid = tixWaitTurn(tixSpot3(id)), toPar = toKid + Math.PI;
     /* the parent: up with the kid, then waiting outside the arcade, turned to it; to the kid as they come; off together */
     if(now < tO){ const w = walkPathAt(Object.assign({}, Wy.parIn, { t0: pIn0, faceTh: toKid }), now);
       /* waiting: on their phone a while, then a look up at the line, by turns of their own; the phone away once the kid is coming */
