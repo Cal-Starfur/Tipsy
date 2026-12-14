@@ -244165,7 +244165,7 @@ class WorldScene extends Phaser.Scene {
        stripe. Both are gated on the palette, so no other skin grows
        them. */
     if(SKIN.stars || SKIN.emblem || SKIN.band) this.drawHullEmblem(bobZ);
-    if(tuk){ this.tukKit(bobZ, BP, 'sides'); if(frontSeen) this.tukKit(bobZ, BP, 'front'); }
+    if(tuk) this.tukKit(bobZ, BP, 'sides');   // (its mudguard, when his front faces the eye, after the lone front wheel it covers: below)
     if(rover) this.roverKit(bobZ, BP, 'near');
     if(buggy) this.buggyKit(bobZ, frontSeen, 'mid');
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'mid');
@@ -244313,6 +244313,7 @@ class WorldScene extends Phaser.Scene {
     if(!npc && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
     if((!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash')) this.buggyKit(bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'front');   // (its nudge bar, over his face)
     if(!(STP && STP.wheels === false)) for(const w of wheels) if(w.near) this.drawGearItem(w, G, t, gLift, rolling);
+    if(tuk && frontSeen) this.tukKit(bobZ, BP, 'front');   // (the Tuk-tuk's mudguard over its front wheel, drawn after it -- Sir, 2026-12-14: "the front fender on the tuck tuck is drawing bad")
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'after');   // (a build's pieces over the near tyres: the Monster Truck's fenders)
     if(this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
     if(SKIN.spoiler && this.spoilerNear()) this.drawSpoiler(bobZ);    // (...and over him when his back is to the eye)
@@ -250864,9 +250865,16 @@ class WorldScene extends Phaser.Scene {
     if(part === 'front'){ const fx = 32, r = 7.5, hz = BODY.z0 + 1;   // (the fork up under his chin, clear of his face)
       g.lineStyle(Math.max(1, 2.4*this.kScale()), 0x3a3d45, 1);
       for(const y of [-3.4, 3.4]){ const A = P(fx, y, r + 2), B = P(BODY.hx + 1, y*0.8, hz); g.lineBetween(A.x, A.y, B.x, B.y); }   // (the fork)
-      const arc = []; for(let i = 0; i <= 8; i++){ const u = 0.2 + i/8*(Math.PI - 0.4); arc.push([fx + Math.cos(u)*(r + 2.5), r + 2 + Math.sin(u)*(r + 2.5)]); }
-      for(const y of [-3.6, 3.6]) if(vis(0, Math.sign(y), 0)) quad(arc.map(([x, z]) => [x, y, z]).concat(arc.slice().reverse().map(([x, z]) => [x, y, z - 1.2])), SKIN.stripe);
-      if(vis(0, 0, 1)) for(let i = 0; i < 8; i++) quad([[arc[i][0], -3.6, arc[i][1]], [arc[i][0], 3.6, arc[i][1]], [arc[i + 1][0], 3.6, arc[i + 1][1]], [arc[i + 1][0], -3.6, arc[i + 1][1]]], SKIN.stripe);   // (the mudguard)
+      /* THE MUDGUARD (Sir, 2026-12-14: "the front fender on the tuck tuck is drawing bad"): an arc over the wheel's top, its front end
+         well above the axle; each strip only where its outer face looks at the eye (its underside is the wheel's side of it), then the
+         near edge's band -- after the wheel, which it covers */
+      const N = 10, u0 = 0.55, u1 = Math.PI - 0.75, rg = r + 2.5, hw = 3.6, th = 1.2, arc = [];
+      for(let i = 0; i <= N; i++){ const u = u0 + i/N*(u1 - u0); arc.push([fx + Math.cos(u)*rg, r + 2 + Math.sin(u)*rg, u]); }
+      const dk = _pdk(SKIN.stripe, 0.8);
+      for(let i = 0; i < N; i++){ const um = (arc[i][2] + arc[i + 1][2])/2;
+        if(!vis(Math.cos(um), 0, Math.sin(um))) continue;
+        quad([[arc[i][0], -hw, arc[i][1]], [arc[i][0], hw, arc[i][1]], [arc[i + 1][0], hw, arc[i + 1][1]], [arc[i + 1][0], -hw, arc[i + 1][1]]], Math.sin(um) > 0.75 ? SKIN.stripe : dk); }
+      for(const y of [-hw, hw]) if(vis(0, Math.sign(y), 0)) quad(arc.map(([x, z]) => [x, y, z]).concat(arc.slice().reverse().map(([x, z, u]) => [x - Math.cos(u)*th, y, z - Math.sin(u)*th])), _pdk(SKIN.stripe, 0.88));
     }
     if(part === 'sides'){ const z0 = STRIPE.z1 + 5, z1 = BODY.z1 - 3, x0 = -BODY.hx + BODY.ch + 2, x1 = BODY.hx - BODY.ch - 3;   // (its open sides: the dark of the cab in each)
       for(const sb of [-1, 1]) if(vis(0, sb, 0)){ const y = sb*(BODY.hy + 0.15);
