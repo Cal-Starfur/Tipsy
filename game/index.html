@@ -7391,7 +7391,11 @@ const SVL_FACE = {
   V:{w:5.6,p:[[[0,0],[1.9,0],[2.8,7],[3.7,0],[5.6,0],[3.9,10],[1.7,10]]]},
   E:{w:4.8,p:[[[0,0],[4.8,0],[4.8,1.8],[1.8,1.8],[1.8,4.1],[4.2,4.1],[4.2,5.9],[1.8,5.9],[1.8,8.2],[4.8,8.2],[4.8,10],[0,10]]]},
   R:{w:5.4,p:[[[0,0],[4,0],[5.2,1.2],[5.2,4.7],[4.3,5.6],[5.4,10],[3.5,10],[2.6,5.9],[1.8,5.9],[1.8,10],[0,10]],[[1.8,1.8],[3.4,1.8],[3.4,4.1],[1.8,4.1]]]},
-  N:{w:5.4,p:[[[0,0],[1.8,0],[3.6,5.8],[3.6,0],[5.4,0],[5.4,10],[3.6,10],[1.8,4.2],[1.8,10],[0,10]]]}
+  N:{w:5.4,p:[[[0,0],[1.8,0],[3.6,5.8],[3.6,0],[5.4,0],[5.4,10],[3.6,10],[1.8,4.2],[1.8,10],[0,10]]]},
+  F:{w:4.6,p:[[[0,0],[4.6,0],[4.6,1.8],[1.8,1.8],[1.8,4.1],[4,4.1],[4,5.9],[1.8,5.9],[1.8,10],[0,10]]]},
+  O:{w:5.4,p:[[[1.2,0],[4.2,0],[5.4,1.2],[5.4,8.8],[4.2,10],[1.2,10],[0,8.8],[0,1.2]],[[1.8,1.8],[3.6,1.8],[3.6,8.2],[1.8,8.2]]]},
+  A:{w:5.6,p:[[[1.7,0],[3.9,0],[5.6,10],[3.7,10],[3.35,7.8],[2.25,7.8],[1.9,10],[0,10]],[[2.55,6],[3.05,6],[2.8,3.4]]]},
+  ' ':{w:1.6,p:[[]]}
 };
 const SVL_FACE_GAP = 0.9;
 const TIPSEY_FACE_STYLE = { fill: 0xff7a1a, line: 0x30343d, gap: 1, dropY: 0.7 };
@@ -64868,6 +64872,7 @@ function nearestChargeStation(grid, x, y){
   let best = null, bd = Infinity;
   for(const s of list){
     if(!hoodOwnsIndex(s.hoodIndex)) continue;        // the tow never lands you in a locked hood
+    if(chargeStationLeased(s)) continue;              // (nor at a unit to let)
     const d = Math.hypot(s.x - x, s.y - y);
     if(d < bd){ bd = d; best = s; }
   }
@@ -64888,6 +64893,8 @@ function chargeStationOwned(st){ return !!st && chargeStationsOwned().has(st.nam
 /* a station Silverline holds (their livery on it: the Charge depot's state.svl) -- SVL_TERR.held, by name; never one of his */
 const SVL_TERR = { held: new Set() };
 function chargeStationSvl(st){ return !!st && !chargeStationOwned(st) && SVL_TERR.held.has(st.name); }
+/* a Flats station no one holds: to let (its door down, no charging, no tow lands there) -- st a station or its depot */
+function chargeStationLeased(st){ return !!st && st.hoodIndex === CREW.hood && !chargeStationOwned(st) && !SVL_TERR.held.has(st.name); }
 function chargeStationOwn(name){
   if(typeof tpProfile === "undefined" || !tpProfile) return;
   tpProfile.stationsOwned.add(name);
@@ -84224,7 +84231,13 @@ function houseCanopy(fn){
     /* SILVERLINE'S (state.svl, Sir, 2026-12-13: "we will need a silverline charging depot design"): the same lot in their livery --
        brushed-silver cladding, a black sign board and trim, chrome fascia and lettering (SVL_FACE), their black pennant on the roof */
     const SVLD = !!state.svl;
-    const wall = SVLD ? '#8f99a3' : '#3d4653', trim = SVLD ? '#14171b' : '#1f262e', brand = SVLD ? '#e4e9ee' : '#ff7a1a', steel = '#8d949a';
+    /* TO LET (state.lease, Sir, 2026-12-14: "a different color and not have the bollards or the details of a tipsey station"): a Flats
+       station no one holds yet is a vacant unit -- dusty tan render, its fascia in the wall's own colour, a white FOR LEASE board where
+       the name goes, the door down, the room bare (no chargers, no shelf, no lights), no mat, no bollards, no flag. Bought (so-charging)
+       or won, it gets his makeover; won by Silverline, theirs (state.svl) */
+    const LEASE = !!state.lease && !SVLD;
+    const wall = SVLD ? '#8f99a3' : LEASE ? '#a08c72' : '#3d4653', trim = SVLD ? '#14171b' : LEASE ? '#52493f' : '#1f262e',
+          brand = SVLD ? '#e4e9ee' : LEASE ? '#b9a78c' : '#ff7a1a', steel = '#8d949a', board = LEASE ? '#f2ede2' : trim;
     const inner = '#20303a', floorC = '#55626c';
     const glassT = 'rgba(122,160,180,.86)';
     const R2 = Math.SQRT1_2;
@@ -84422,6 +84435,7 @@ function houseCanopy(fn){
       F(RA0, RA1, 0, RH, inner, null, 0, RB0);                  // back wall
       S(RA0, RB0, RB1, 0, RH, shade(inner,1.22));               // left wall
       T(RA0, RA1, RB0, RB1, 0.6, floorC);                       // floor
+      if(LEASE) return;                                         // (to let: a bare room)
       /* LIGHTING GOES ON A WALL, NOT IN THE AIR. These were four
          horizontal plates at z = RH-4 -- ceiling strips for a room with
          no ceiling, so they hung in the dark with nothing behind them,
@@ -84588,17 +84602,17 @@ function houseCanopy(fn){
         poly(pts.map(([d,z]) => q(d,z,k0)), front);
       };
       poly([P3(cpt(DOOR[0],-8),DH+33), P3(cpt(DOOR[1],-8),DH+33),
-            P3(cpt(DOOR[1],-8),DH+77), P3(cpt(DOOR[0],-8),DH+77)], trim);   // (its top 1 under the fascia's foot, H-18)
+            P3(cpt(DOOR[1],-8),DH+77), P3(cpt(DOOR[0],-8),DH+77)], board);   // (its top 1 under the fascia's foot, H-18)
       /* (Sir, 2026-11-28: "lets get that same font our our tipsey garage instead of the generic font we have now"): Tipsey's own face
          (TIPSEY_FACE, the app icons' and the crew van's), 34 tall, the word centred on the 169.7 band, each letter raised off it as
          before -- its outline swept out, its counter laid on its face in the band's trim */
-      { const FACE = SVLD ? SVL_FACE : TIPSEY_FACE, WORD = SVLD ? 'SILVERLINE' : 'TIPSEY', gap = SVLD ? SVL_FACE_GAP : TIPSEY_FACE_STYLE.gap;
-        const sc = SVLD ? 2.55 : 3.4, lean = SVLD ? 0.22 : 0, units = [...WORD].reduce((n, c) => n + FACE[c].w, 0) + gap*(WORD.length - 1);
-        const ink = brand, d0 = DOOR[0]*LCH + (169.7 - units*sc)/2, z0 = DH + (SVLD ? 42 : 39);
+      { const FACE = SVLD || LEASE ? SVL_FACE : TIPSEY_FACE, WORD = SVLD ? 'SILVERLINE' : LEASE ? 'FOR LEASE' : 'TIPSEY', gap = SVLD || LEASE ? SVL_FACE_GAP : TIPSEY_FACE_STYLE.gap;
+        const sc = SVLD ? 2.55 : LEASE ? 2.75 : 3.4, lean = SVLD ? 0.22 : 0, units = [...WORD].reduce((n, c) => n + FACE[c].w, 0) + gap*(WORD.length - 1);
+        const ink = LEASE ? '#a3302a' : brand, d0 = DOOR[0]*LCH + (169.7 - units*sc)/2, z0 = DH + (SVLD ? 42 : LEASE ? 41 : 39);
         let x0 = 0;
         for(const ch of WORD){ const g = FACE[ch], [out, ...cuts] = g.p, sh = ([x, y]) => [d0 + (x0 + x + (10 - y)*lean)*sc, z0 + (10 - y)*sc];
-          cprism(out.map(sh), -15, -8.4, ink, shade(ink,.66), shade(ink,1.22));
-          for(const c of cuts) poly(c.map(pt => P3(cd(sh(pt)[0], -15.4), sh(pt)[1])), trim);
+          if(out.length) cprism(out.map(sh), -15, -8.4, ink, shade(ink,.66), shade(ink,1.22));
+          for(const c of cuts) poly(c.map(pt => P3(cd(sh(pt)[0], -15.4), sh(pt)[1])), board);
           x0 += g.w + gap; }
       }
     }
@@ -84632,7 +84646,7 @@ function houseCanopy(fn){
        over the headlight pool he throws out through the door. Paint on
        the pavement occludes nothing, so the game queues it with the
        room, before anything that can stand on it or light it. */
-    if(PT('mat')) {
+    if(PT('mat') && !LEASE) {
       const on = ((typeof state.doorT === 'number') ? state.doorT : 1) > 0.02;
       const tone = on ? '#7ee081' : '#ffb25a';
       /* THE SAME THREE POINTS THE TRIGGER USES (DEPOT_GEOM.MAT.tri): the
@@ -84683,7 +84697,7 @@ function houseCanopy(fn){
        YELLOW, not the brand orange: #ffcc33 is in the game already, and a
        bollard is a marking rather than signage -- in brand it competed
        with the sign and the fascia for the same colour. */
-    if(state.props && PT('door')) for(const t of [DOOR[0]+0.02, DOOR[1]-0.02]){
+    if(state.props && !LEASE && PT('door')) for(const t of [DOOR[0]+0.02, DOOR[1]-0.02]){
       const q = cpt(t, DEPOT_GEOM.BOLL.k), YEL = '#ffcc33';
       plateCircle(q[0], q[1], 0.9, 13, 'rgba(0,0,0,.22)');
       cyl(q[0], q[1], 0, 6, 11, shade(YEL,.62));
@@ -195296,7 +195310,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     setTrophies(v){ state.trophies = v || null; },
     setMural(v){ state.mural = v || null; },
     setOwned(v){ state.owned = !!v; },
-    setSvl(v){ state.svl = !!v; },       // (the Charge depot in Silverline's livery: a station they hold -- chargeStationSvl)   // (the Charge depot: a station he owns flies his flag on its roof -- chargeStationOwned)
+    setSvl(v){ state.svl = !!v; },
+    setLease(v){ state.lease = !!v; },   // (the Charge depot to let: a Flats station no one holds -- chargeStationLeased)       // (the Charge depot in Silverline's livery: a station they hold -- chargeStationSvl)   // (the Charge depot: a station he owns flies his flag on its roof -- chargeStationOwned)
     depotMural(key){ return DEPOT_MURALS[key] || null; },   // (a depot's own mural on its back walls: DEPOT_MURALS)
     /* which of a house's own liveries (its `liv`) the next draw uses */
     setLivery(i){ state.pal = i || 0; },
@@ -221507,7 +221522,7 @@ class WorldScene extends Phaser.Scene {
         const near = Math.abs(d.cu.ux - this.botX) + Math.abs(d.cu.uy - this.botY) < 2400;
         /* SHUT FROM THE PAD (see tpAvatarPadGate): the robot button closes
            this depot's door behind him until he drives off the pad */
-        const want = (this._doorShut === d.key) ? 0 : Math.max(near ? depotDoorWants(d, this.botX, this.botY) : 0, crewDoorWants(d));   // (and for a crew robot rolling out: crewDoorWants)
+        const want = (this._doorShut === d.key || chargeStationLeased(d)) ? 0 : Math.max(near ? depotDoorWants(d, this.botX, this.botY) : 0, crewDoorWants(d));   // (and for a crew robot rolling out: crewDoorWants)
         let t = this._doorTs.has(d.key) ? this._doorTs.get(d.key) : want;
         /* a shut from the pad rolls down at a steady rate and reaches the
            ground -- the ease below never quite does, and the profile
@@ -226955,7 +226970,8 @@ class WorldScene extends Phaser.Scene {
       const wallImg = (g, part, extra) => {
         const cut = !!(this._garage && this._garage.key === _lot.key), a = depotWorld(cu, 0, 0), d = doorOf();
         if(chargeStationOwned(_lot)) extra = (extra ? extra + "|" : "") + "own";
-        else if(chargeStationSvl(_lot)) extra = (extra ? extra + "|" : "") + "svl";   // (Silverline's livery caches apart too)   // (his flag on the roof: owned stations cache apart -- so-charging)
+        else if(chargeStationSvl(_lot)) extra = (extra ? extra + "|" : "") + "svl";
+        else if(chargeStationLeased(_lot)) extra = (extra ? extra + "|" : "") + "let";   // (Silverline's livery caches apart too)   // (his flag on the roof: owned stations cache apart -- so-charging)
         /* THE ROOM CACHES WHILE THE DOOR ROLLS, at 1/32 steps of its travel (the key carries the step, so it is stable): drawn live,
            its shelves and floor sorted one way on one frame and another on the next, which flashed as the door went up */
         if(part === 'room' && d !== 0 && d !== 1){
@@ -226977,6 +226993,7 @@ class WorldScene extends Phaser.Scene {
         LIB.setMural(LIB.depotMural(_lot.key));
         LIB.setOwned(chargeStationOwned(_lot));   // (his flag on the roof: so-charging)
         LIB.setSvl(chargeStationSvl(_lot));       // (Silverline's livery: a station they hold)
+        LIB.setLease(chargeStationLeased(_lot));  // (to let: no one holds it)
         if(cut && part && GARAGE_HIDE.has(part.part)) return;
         return LIB.draw('Charge depot', g, map, null, this.K, part);
       };
