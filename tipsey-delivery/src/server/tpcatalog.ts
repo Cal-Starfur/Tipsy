@@ -432,11 +432,11 @@ export const TS_CREW = {
 
 /** THE CHARGING STATIONS FOR SALE (game/index.html CHARGE_FOR_SALE,
  *  Season One: so-charging): the depots he can buy with tips, one price
- *  each. He starts owning The Flats Charging 1 and 4 (CHARGE_OWNED_START),
- *  which are never sold. Keep in step with CHARGE_FOR_SALE. */
+ *  each. He starts owning The Flats Charging 1 alone (CHARGE_OWNED_START),
+ *  which is never sold. Keep in step with CHARGE_FOR_SALE. */
 export const TS_STATIONS = {
   priceCents: 8000,
-  forSale: ['The Flats Charging 2', 'The Flats Charging 3', 'The Flats Charging 5', 'The Flats Charging 6', 'The Flats Charging 7'] as readonly string[],
+  forSale: ['The Flats Charging 2', 'The Flats Charging 3', 'The Flats Charging 4', 'The Flats Charging 5', 'The Flats Charging 6', 'The Flats Charging 7'] as readonly string[],
 }
 
 /** Server-side mirror of HOOD_TIERS / HOOD_TIER_OF in game/index.html

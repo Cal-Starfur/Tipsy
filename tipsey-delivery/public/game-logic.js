@@ -31404,7 +31404,7 @@ const _inR = (r, x, y) => x >= r[0] && x <= r[1] && y >= r[2] && y <= r[3];
    The first story mission of the keepsakes. The race over (DERBY_RACE 'done'),
    the judge walks out of his tent to Tipsey, face to face, and tells him about
    number 4. Tipsey: "Don't worry. I know what to do." Then:
-     garage   -- stop on the pad at The Flats Charging 4: he takes his gold
+     garage   -- stop on the pad at The Flats Charging 1: he takes his gold
                  First Delivery trophy off the wall (it leaves the wall for good)
      shop     -- to Seabreeze Trophies' door: the engraver comes out, takes it,
                  goes in, and comes back with it engraved for fourth place
@@ -55107,7 +55107,7 @@ function fourthJudgePost(){ return fourthW(DERBY_JUDGES[0].a, DERBY_JUDGES[0].n)
 function fourthKidSpot(){ return fourthW(1890, 4205); }                     // number 4, on his feet in front of his bale by the finish post                     // number 4, on his feet in front of his bale
 function fourthDepot(scene){
   const g = scene && scene.route && scene.route.grid;
-  const d = g ? depotsOf(g).find(q => q.name === "The Flats Charging 4") : null;
+  const d = g ? depotsOf(g).find(q => q.name === "The Flats Charging 1") : null;
   return d ? { d, p: depotPadWorld(d) } : null;
 }
 function fourthShopDoor(scene){
@@ -55246,7 +55246,7 @@ function fourthToGarage(scene){
   FOURTH.stage = 'garage';
   const D = scene ? fourthDepot(scene) : null;
   if(D) fourthNav(scene, D.p, D.d.name);
-  if(typeof tpToast === "function") tpToast("Fourth Place: drive onto the pad at The Flats Charging 4, tap the robot button to close the door, then tap your trophy on the wall.");
+  if(typeof tpToast === "function") tpToast("Fourth Place: drive onto the pad at The Flats Charging 1, tap the robot button to close the door, then tap your trophy on the wall.");
 }
 /* TAKEN OFF THE WALL BY HAND (Sir, 2026-10-17: "we want the player to have
    to click the button to close the door then select the trophy on the
@@ -59349,12 +59349,12 @@ const MISSIONS = {
                    kai: 'Kai has the boards', load: 'Kai has the boards', carry: 'Down the sand to Mele, easy over the bumps', mele: 'Mele', unload: 'Mele',
                    toWater: "The water's edge", set: 'The sunset session', thanks: 'Mele', sorryBack: 'Back to Mele', sorry: 'Mele' })[SSN.stage] || "Mele, by the surf school's walk off the boardwalk (at dusk)",
     start: () => ({ x: SURF_BAYS.ask.x, y: SURF_BAYS.ask.y, name: 'Sunset Shore Surf School' }) },
-  'fourth-place': { name: 'Fourth Place', giver: 'the derby judges', window: 'any', places: ['the soapbox derby', 'The Flats Charging 4', 'Seabreeze Trophies'],
+  'fourth-place': { name: 'Fourth Place', giver: 'the derby judges', window: 'any', places: ['the soapbox derby', 'The Flats Charging 1', 'Seabreeze Trophies'],
     steps: ["Overhear the judges under their tent", 'Your First Delivery trophy, off the garage wall', 'Seabreeze Trophies: Gerald, the engraver', 'Back to the judge'],
     reward: { gives: 'first-run trophy', trophy: 'good-sport' },
     busy: () => fourthBusy() && FOURTH.stage !== 'ask' && FOURTH.stage !== 'idea' && FOURTH.stage !== 'need',
     item: () => FOURTH.taken && fourthBusy() ? { id: 'trophy', name: 'trophy', tip: 'crewReturns' } : null,
-    next: () => ({ garage: 'The Flats Charging 4: the trophy off the wall', shop: 'Seabreeze Trophies', engrave: 'Gerald is at it', engraved: 'Back to the judge', deliver: 'Back to the judge' })[FOURTH.stage] || "The judges' tent at the derby",
+    next: () => ({ garage: 'The Flats Charging 1: the trophy off the wall', shop: 'Seabreeze Trophies', engrave: 'Gerald is at it', engraved: 'Back to the judge', deliver: 'Back to the judge' })[FOURTH.stage] || "The judges' tent at the derby",
     start: () => { const p = fourthW(2105, 3520); return p && { x: p.x, y: p.y, name: "Tidewater Green · the judges' tent" }; } }   // (its map pin: the tent, where he overhears them)
 };
 /* A PLACE KEPT OPEN LATE FOR A STORY (its place card says so: R4, every place a story uses is open then) -- Sunset
@@ -63197,12 +63197,13 @@ function nearestChargeStation(grid, x, y){
 }
 
 /* ==================== THE CHARGING STATIONS HE OWNS (Season One; Sir, 2026-12-11) ====================
-   Season One starts him owning The Flats Charging 1 and 4 (CHARGE_OWNED_START); the rest of the depots
+   Season One starts him owning The Flats Charging 1 alone (CHARGE_OWNED_START; Sir, 2026-12-14: "tipsy needs to start with only one
+   charging station" -- 4 went on sale and its stories, Fourth Place and Open House, moved their garage stop to 1); the rest of the depots
    stand in the town as before -- the tow and the battery's route still use any of them (nearestChargeStation)
    -- but what is HIS reads this: the Street Crew rolls out of the nearest one he owns. Kept by name in the
    saved profile (tpProfile.stationsOwned, always holding the start pair); buying another (so-charging)
    is chargeStationOwn(name) and nothing else. */
-const CHARGE_OWNED_START = ["The Flats Charging 1", "The Flats Charging 4"];
+const CHARGE_OWNED_START = ["The Flats Charging 1"];
 function chargeStationsOwned(){
   return (typeof tpProfile !== "undefined" && tpProfile && tpProfile.stationsOwned) || new Set(CHARGE_OWNED_START);
 }
@@ -64600,7 +64601,7 @@ function crewSubmitBuild(){
    a station's pad that is for sale says so, once a visit (chargeSaleNotice). */
 const CHARGE_FOR_SALE = {
   priceCents: 8000,          // each: keep in step with tpcatalog.ts TS_STATIONS
-  names: ["The Flats Charging 2", "The Flats Charging 3", "The Flats Charging 5", "The Flats Charging 6", "The Flats Charging 7"]
+  names: ["The Flats Charging 2", "The Flats Charging 3", "The Flats Charging 4", "The Flats Charging 5", "The Flats Charging 6", "The Flats Charging 7"]
 };
 /* the four Flats stations in the Store, in number order: the two he starts with, the two for sale */
 function chargeStoreNames(){ return [...new Set([...CHARGE_OWNED_START, ...CHARGE_FOR_SALE.names])].sort(); }
@@ -82610,7 +82611,7 @@ function houseCanopy(fn){
       /* THE RACING MURAL (state.mural, DEPOT_MURALS): on each back wall the camera sees, a checkered band along the foot, orange and
          white speed stripes raking back, a kart flat out in profile with its driver, motion lines off its tail, and a number roundel.
          On the wall's face (lifted a hair), toned with the wall; its own part, so it is in the wall's cached image */
-      if(state.mural === 'racing'){
+      if(state.mural === 'racing' && !LEASE){   // (his racing mural only once the lot is his)
         const mural = (Q, L, kt) => {   // Q(u, z): a point on the wall, u 0..L along it, left to right on the screen
           const c = (hex, k) => shade(hex, kt*(k || 1)), qp = pts => poly(pts.map(([u, z]) => Q(u, z)), null);
           /* (each shape clipped to its own wall, u 0..L: the kart's motion lines had run off the wall's end and on across the next face --
@@ -197538,7 +197539,7 @@ function skTick(scene, ow){
      idle     the bay on The Flats Fire Station's pavement (OH_PLAN.start): stopped on it, Captain Dana Brennan comes out of
               the station's door to him, face to face (meetWalk + meetTick), and asks; Accept / Not now. She walks across
               the street to the yard and her timing post
-     depot    The Flats Charging 4 (the nearest depot: 5.5k of road from the station): in on its pad, the helmet off the
+     depot    The Flats Charging 1 (the nearest depot: 5.5k of road from the station): in on its pad, the helmet off the
               shelf into his bag (the garage's own stash; a helmet already aboard skips this)
      yard     the bay inside the yard's gate, by the captain's post: she steps up to him, face to face; the helmet into her
               hands (she keeps it for the kids), and the drill: one lap of the hose-drill lane against her stopwatch
@@ -197585,7 +197586,7 @@ function ohOfferable(){ return !ohDone() && ohHelmetOwned() && missionInWindow('
 function ohNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode === "freeroam" && to && gpsNavTo(scene, "openhouse", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function ohNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "openhouse"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 function ohDepot(scene){
-  const g = scene && scene.route && scene.route.grid, d = g ? depotsOf(g).find(q => q.name === "The Flats Charging 4") : null;
+  const g = scene && scene.route && scene.route.grid, d = g ? depotsOf(g).find(q => q.name === "The Flats Charging 1") : null;
   return d ? { d, p: depotPadWorld(d) } : null;
 }
 function ohClockOn(){ return OH.stage === 'drill' && OH.t0 > 0; }
@@ -197629,7 +197630,7 @@ function ohAccept(){
   if(ohHelmetAboard()){ OH.stage = 'yard'; ohNav(scene, OH_PLAN.yard, "Flats Fire Training Yard");
     if(typeof tpToast === "function") tpToast("Open House: your Fire helmet's aboard. Across to the training yard, in through the gate."); }
   else { OH.stage = 'depot'; const D = ohDepot(scene); if(D) ohNav(scene, D.p, D.d.name);
-    if(typeof tpToast === "function") tpToast("Open House: to The Flats Charging 4. In on the pad, and take your Fire helmet off the shelf."); }
+    if(typeof tpToast === "function") tpToast("Open House: to The Flats Charging 1. In on the pad, and take your Fire helmet off the shelf."); }
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 function ohDecline(){
@@ -197782,14 +197783,14 @@ function ohConeSpots(){
 }
 /* OPEN HOUSE, IN THE REGISTRY (R9) */
 MISSIONS['open-house'] = { name: 'Open House', giver: 'Captain Dana Brennan, The Flats Fire Station', window: 'day',
-  places: ['The Flats Fire Station', 'The Flats Charging 4', 'Flats Fire Training Yard'],
-  steps: ["Stop on the bay outside The Flats Fire Station", "The Flats Charging 4: your Fire helmet off the shelf", "The training yard: Captain Brennan at her post",
+  places: ['The Flats Fire Station', 'The Flats Charging 1', 'Flats Fire Training Yard'],
+  steps: ["Stop on the bay outside The Flats Fire Station", "The Flats Charging 1: your Fire helmet off the shelf", "The training yard: Captain Brennan at her post",
           "One lap of the hose drill against the clock", "The helmet to a junior firefighter", "Captain Brennan's thanks"],
   reward: { cents: OH_PLAN.cents, payId: 'openhouse', trophy: 'open-house', skin: 'engine-red', wear: true },
   lock: () => ohHelmetOwned() || ohDone() ? null : 'After a Hydrant Jump run (your Fire helmet keepsake)',
   busy: () => ohBusy(),
   item: () => ohBusy() && ohHelmetAboard() && (OH.stage === 'yard' || OH.stage === 'brief') ? { id: 'firehelmet', name: 'your Fire helmet', tip: 'crewReturns' } : null,
-  next: () => ({ ask: 'Hear Captain Brennan out', depot: 'The Flats Charging 4: your Fire helmet', yard: 'The training yard: Captain Brennan', brief: 'Captain Brennan',
+  next: () => ({ ask: 'Hear Captain Brennan out', depot: 'The Flats Charging 1: your Fire helmet', yard: 'The training yard: Captain Brennan', brief: 'Captain Brennan',
                  drill: 'The hose drill: gate ' + Math.min(OH.gate + 1, 4), present: 'The helmet to a junior firefighter', thanks: 'Captain Brennan' })[OH.stage] || "Captain Brennan, at The Flats Fire Station",
   start: () => ({ x: OH_PLAN.start.x, y: OH_PLAN.start.y, name: 'The Flats Fire Station' }) };
 /* ==================== THE COSTA PALMA LETTERS (area 10, "School hill": the approved Flats build order) ====================
