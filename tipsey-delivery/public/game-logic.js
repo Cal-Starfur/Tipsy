@@ -30636,11 +30636,11 @@ function mallCrowdStep(scene, t, dt){
   const k = Math.min(1, dt*C.sideK);
   all.forEach((A, i) => {
     const { m, q } = A, ca = Math.cos(q.th), sa = Math.sin(q.th);
-    let wait = false, near = null, nd = C.sideR;
+    let wait = false, near = null, nd = C.sideR, botAhead = false;
     if(q.L === botL && !botFast){
       const dx = ba - A.a, dy = bb - A.b, d = Math.hypot(dx, dy);
-      if(d < nd){ nd = d; near = { a: ba, b: bb, r: C.sideBot }; }
-      if(q.moving && d < C.stopR && dx*ca + dy*sa > 0) wait = (m.botWait = (m.botWait || 0) + dt) < C.giveMs;
+      if(d < nd){ nd = d; near = { a: ba, b: bb, r: C.sideBot, bot: true }; }
+      if(q.moving && d < C.stopR && dx*ca + dy*sa > 0){ botAhead = true; wait = (m.botWait = (m.botWait || 0) + dt) < C.giveMs; }
       else m.botWait = 0;
     }
     all.forEach((B, j) => {
@@ -30652,26 +30652,36 @@ function mallCrowdStep(scene, t, dt){
       if(!headOn || i > j) wait = true;
     });
     m.held = false;                                                   // (held: stood still, not walking on the spot)
-    if(wait && (m.pedWait = (m.pedWait || 0) + dt) < C.giveMs){ m.p.dly = (m.p.dly || 0) + dt; m.held = true; }
+    /* (held where they stopped, at the clock's own time: dly grown by dt alone let them creep on whenever a frame ran
+       longer than the step's 40 ms cap) */
+    const hold = () => { if(m.holdEl == null) m.holdEl = Math.max(0, t - (m.p.dly || 0) - m.p.t0); m.p.dly = t - m.p.t0 - m.holdEl; m.held = true; };
+    if(wait && (m.pedWait = (m.pedWait || 0) + dt) < C.giveMs) hold();
     else if(!wait) m.pedWait = 0;
     /* the sidestep: off the path, away from the nearest, onto open floor */
     let ta = 0, tb = 0;
     if(near){
       const side = -(Math.sign((near.a - q.a)*sa - (near.b - q.b)*ca) || 1), r = near.r*(1 - nd/C.sideR);   // (away from them: (sa, -ca) is toward whoever is on that side)
       ta = side*sa*r; tb = -side*ca*r;
-      if(!mallFreeOut(q.L, q.a + ta, q.b + tb)){ ta = 0; tb = 0; }
+      if(!mallFreeOut(q.L, q.a + ta, q.b + tb)){ ta = -ta; tb = -tb; if(!mallFreeOut(q.L, q.a + ta, q.b + tb)){ ta = 0; tb = 0; } }   // (that side a wall: round his other side)
     }
+    /* NO WAY ROUND HIM (Sir, 2026-12-14: "people walking through tipsey by the mall when they were approaching the door
+       way"): in a doorway, or between a planter and the door, the sidestep off him has no open floor either side -- it
+       fell back to the path, eased them back onto it into him, and once giveMs ran out they walked on through him.
+       Stuck behind him, they wait as long as he stands there, where they stopped (their sidestep kept) */
+    let stuck = botAhead && near && near.bot && !ta && !tb;
     /* ...and round a mat: off the path till clear of its disc, while it is beside them or ahead (not once past) */
     /* (him too, as one more disc, while they are on his floor: a wait and a sidestep off the person was not
        enough to clear him out on the pavement) */
-    if(q.L === 0) for(const mt of (q.L === botL && !botFast ? mats.concat([{ a: ba, b: bb, r: 78 }]) : mats)){
+    if(q.L === 0) for(const mt of (q.L === botL && !botFast ? mats.concat([{ a: ba, b: bb, r: 78, bot: true }]) : mats)){
       const dx = mt.a - q.a, dy = mt.b - q.b, along = dx*ca + dy*sa, lat = dx*sa - dy*ca;
       if(along < -mt.r*0.6 || along > mt.r + 140 || Math.abs(lat) > mt.r) continue;
       /* away from it, to clear it -- or, that side blocked (a planter), round its other side */
       let side = Math.abs(lat) < 12 && m.avS ? m.avS : -(Math.sign(lat) || 1), r = mt.r - Math.abs(lat);   // (dead ahead: the side they took, kept)
-      if(!mallFreeOut(0, q.a + side*sa*r, q.b - side*ca*r)){ side = -side; r = mt.r + Math.abs(lat); if(!mallFreeOut(0, q.a + side*sa*r, q.b - side*ca*r)) continue; }
-      if(r > Math.hypot(ta, tb)){ ta = side*sa*r; tb = -side*ca*r; m.avS = side; }
+      if(!mallFreeOut(0, q.a + side*sa*r, q.b - side*ca*r)){ side = -side; r = mt.r + Math.abs(lat); if(!mallFreeOut(0, q.a + side*sa*r, q.b - side*ca*r)){ if(mt.bot && botAhead) stuck = true; continue; } }
+      if(r > Math.hypot(ta, tb)){ ta = side*sa*r; tb = -side*ca*r; m.avS = side; if(mt.bot) stuck = false; }
     }
+    if(stuck){ hold(); return; }
+    if(!m.held) m.holdEl = null;
     m.oa = (m.oa || 0) + (ta - (m.oa || 0))*k; m.ob = (m.ob || 0) + (tb - (m.ob || 0))*k;
   });
   /* TALK: one bubble a group at a time, the members taking turns -- from the street too, those it shows
