@@ -436,7 +436,7 @@ export const TS_CREW = {
  *  which are never sold. Keep in step with CHARGE_FOR_SALE. */
 export const TS_STATIONS = {
   priceCents: 8000,
-  forSale: ['The Flats Charging 2', 'The Flats Charging 3'] as readonly string[],
+  forSale: ['The Flats Charging 2', 'The Flats Charging 3', 'The Flats Charging 5', 'The Flats Charging 6', 'The Flats Charging 7'] as readonly string[],
 }
 
 /** Server-side mirror of HOOD_TIERS / HOOD_TIER_OF in game/index.html

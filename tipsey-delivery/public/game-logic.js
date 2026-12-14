@@ -17936,6 +17936,8 @@ const DEPOT_SITES = [
   [2,0,1], [2,8], [7,4],               //  0 The Flats
   [1,4,0,"nw"],                      //    + The Flats 4: block 1,4 by Tidewater Green, its near corner,
                                        //      the far end of the row from Seabreeze Trophies (Sir, 2026-10-16)
+  [8,1], [4,7], [1,6],                //    + The Flats 5-7: more lots to let, so he and Silverline have room to grow (Sir, 2026-12-14:
+                                       //      "make more of these for lease spots in the flats"): shop-row corners clear of named shops
   [17,6], [10,2], [10,7],              //  1 Boardwalk
   [26,0], [19,0], [24,5],              //  2 Old Town
   [31,7], [32,2], [28,4],              //  3 Scooter Row
@@ -64538,7 +64540,7 @@ function crewSubmitBuild(){
    a station's pad that is for sale says so, once a visit (chargeSaleNotice). */
 const CHARGE_FOR_SALE = {
   priceCents: 8000,          // each: keep in step with tpcatalog.ts TS_STATIONS
-  names: ["The Flats Charging 2", "The Flats Charging 3"]
+  names: ["The Flats Charging 2", "The Flats Charging 3", "The Flats Charging 5", "The Flats Charging 6", "The Flats Charging 7"]
 };
 /* the four Flats stations in the Store, in number order: the two he starts with, the two for sale */
 function chargeStoreNames(){ return [...new Set([...CHARGE_OWNED_START, ...CHARGE_FOR_SALE.names])].sort(); }
