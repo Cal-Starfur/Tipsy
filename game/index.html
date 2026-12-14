@@ -216634,6 +216634,13 @@ class WorldScene extends Phaser.Scene {
     const la = al/(this._waK || 1);                    // (less what a withAlpha round it already applies to live drawing)
     const live = la < 0.999 ? gg => this.withAlpha(gg, la, () => drawFn(gg)) : drawFn;   // drawn live this frame: faded the same; painted (bcPaint): whole
     if(!this._bcActive || !bc) return live(g);
+    /* ONE PIECE PAINTING ANOTHER (Sir, 2026-12-14: the olive at the kerb outside the Seabreeze Playhouse "is there then its not"): a
+       cached piece whose drawer asks the cache for a piece of its own -- a street tree in a palm's grate, cached at view 3 as the frontage's
+       palm, whose drawProp sends the tree to bcDraw again -- was painted into the SAME scratch the outer paint was drawing into (cleared
+       under it) and its image laid in the world in the middle of the paint, off at the painting camera. The outer image came out a scrap
+       or empty, and the tree came and went as the cache evicted and repainted. Inside a paint, a piece is part of the image being made:
+       drawn straight into it */
+    if(this._bcPainting) return drawFn(g);
     const ck = key + "|" + this.K + "|" + (isNightNow() ? 1 : 0);
     let e = bc.cache.get(ck);
     /* OFF SCREEN, NOT PLACED (Sir, 2026-10-16: "we are getting a lag of fps
@@ -216738,7 +216745,8 @@ class WorldScene extends Phaser.Scene {
        world's order to put its light (glowInWorld falls back to gGlow) */
     const sv = { camX: this.camX, camY: this.camY, camZ: this.camZ, cx: this.cx, cy: this.cy, _vp: this._vp, g: this.g, _inWorldFlush: this._inWorldFlush };
     this.camX = ax; this.camY = ay; if(BEND.on){ const b = bendXY(ax, ay); this.camX = b.x; this.camY = b.y; }   /* (THE BEND: painted about its bent anchor, where bcDraw places it) */ this.camZ = 0; this.cx = C; this.cy = C; this._vp = { w: 2*C, h: 2*C }; this.g = sc; this._inWorldFlush = false;
-    try { drawFn(sc); } finally { Object.assign(this, sv); }
+    this._bcPainting = (this._bcPainting || 0) + 1;   // (ONE PIECE PAINTING ANOTHER: see bcDraw)
+    try { drawFn(sc); } finally { Object.assign(this, sv); this._bcPainting--; }
     const [x0, y0, x1, y1] = sc.__b;
     if(!(x1 > x0) || !(y1 > y0)){ sc.clear(); return null; }
     const pad = 6, w = Math.ceil(x1 - x0) + 2*pad, hh = Math.ceil(y1 - y0) + 2*pad;
@@ -216807,7 +216815,8 @@ class WorldScene extends Phaser.Scene {
        and on an Apple GPU its edge row would read the opposite edge */
     const GP = GROUND_CACHE.pad;
     this.camX = ax; this.camY = ay; if(BEND.on){ const b = bendXY(ax, ay); this.camX = b.x; this.camY = b.y; }   /* (THE BEND: painted about its bent anchor, where bcDraw places it) */ this.camZ = 0; this.cx = C - tx + GP; this.cy = C - ty + GP; this._vp = { w: tw + 2*GP, h: th + 2*GP }; this.g = sc; this._inWorldFlush = false;
-    try { drawFn(sc); } finally { Object.assign(this, sv); }
+    this._bcPainting = (this._bcPainting || 0) + 1;   // (ONE PIECE PAINTING ANOTHER: see bcDraw)
+    try { drawFn(sc); } finally { Object.assign(this, sv); this._bcPainting--; }
     const rt = this.make.renderTexture({ x: 0, y: 0, width: tw + 2*GP, height: th + 2*GP }, false);
     rt.setOrigin(0, 0);
     rt.setCrop(GP, GP, tw, th);
@@ -241248,7 +241257,7 @@ class WorldScene extends Phaser.Scene {
   /* (and see trafficSpriteKind: which kinds may be a sprite) */
   trafficSprite(kind, x, y, z, fdir, colorSeed, wheelPhase, data, dkey){   // (data, dkey: a still state of its own baked in -- a food truck's hatch at rest, VEND_TRUCK)
     const bc = this._bc, TS = TRAFFIC_SPRITE;
-    if(!this._bcActive || !bc) return false;
+    if(!this._bcActive || !bc || this._bcPainting) return false;   // (inside another piece's paint: drawn live into it -- ONE PIECE PAINTING ANOTHER, bcDraw)
     const ts = this._tsp || (this._tsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
     if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; }
     const N = TS.headings, bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N;
