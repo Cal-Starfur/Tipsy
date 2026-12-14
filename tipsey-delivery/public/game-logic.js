@@ -259625,7 +259625,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
       if(!HJW.spin && !HJW.spunPud && ex*ex + ey*ey < 1 && HJW.speed > U.vSlip){   // (through the puddle: the pirouette)
         HJW.spunPud = true; const dir = Math.random() < 0.5 ? 1 : -1;
         HJW.spin = { t: 0, dur: U.spinMs, rate: dir*Math.PI*2*U.turns/U.spinMs };
-        if(typeof sfxThump === "function") sfxThump(0.2); }
+ }
       { const rem2 = P.closed.y1 + P.winRide - HJW.s; HJW.speed = rem2 <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem2)); }   // (ALL TEN: rides off down the paving, over the zebra, and rolls to a stop on the far pavement)
       HJW.s += HJW.speed*h;
       const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
@@ -259656,7 +259656,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
       HJW.flightSpeed = HJW.speed;
       HJW.air = { vz: HJW.speed*pow, z: ch.kicker.lift, idx: 0, clipped: false };
       HJW.passed = 0;
-      if(typeof sfxThump === "function") sfxThump(0.2);
+
     }
     if(HJW.air){
       const A = HJW.air;
@@ -259665,9 +259665,9 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
         const hs = ch.hydS[A.idx]; if(!(prev < hs && HJW.s >= hs)) break;
         const hy = ch.hyd[A.idx]; A.idx++;
         if(A.z < HYD.height + HJ_JUMP.clear){
-          if(!hy.burst){ hy.burst = true; hy.burstT = now; if(typeof sfxThump === "function") sfxThump(0.8); }
+          if(!hy.burst){ hy.burst = true; hy.burstT = now; }
           A.vz = -Math.abs(A.vz) - 0.01; A.clipped = true;
-        } else { HJW.passed++; hy.sprayT = now; if(typeof sfxThump === "function") sfxThump(0.12); }
+        } else { HJW.passed++; hy.sprayT = now; }
       }
       const onCatch = Math.abs(HJW.s - ch.catchS) < TILE && onLane;
       const gz = onCatch ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
@@ -259680,7 +259680,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
         if(hy.burst || !(prev < hs && HJW.s >= hs)) continue;
         if(Math.abs(HJW.lat - hy.x) < OW_D.botR + HYD.baseR){
           hy.burst = true; hy.burstT = now; HJW.s = hs - OW_D.botR - HYD.baseR;
-          if(typeof sfxThump === "function") sfxThump(0.8);
+
           hjwCrash(scene, ow, 'burst', { a: 1 }); return true;
         }
         hjwCrash(scene, ow, 'round', { b: 1 }); return true;
@@ -259724,7 +259724,7 @@ function hjwTouchdown(scene, ow, A, gz){
   const clean = HJW.passed >= ch.hydS.length && onRamp && !A.clipped && impact*HJ_JUMP.slam*absorb < 0.6;
   HJW.air = null;
   ow.drop = { t: 0, v01: Math.min(1, impact*4), sq: 1 };
-  if(clean){ if(typeof sfxThump === "function") sfxThump(0.3); hjwCleared(scene, scene.time.now); return; }
+  if(clean){ hjwCleared(scene, scene.time.now); return; }
   const why = A.clipped ? 'burst' : dL >= TILE ? 'over' : onRamp ? 'rough' : 'short';
   hjwCrash(scene, ow, why, why === 'over' ? { b: Math.random() < 0.5 ? 1 : -1 } : { a: 1 });
 }
@@ -259817,9 +259817,9 @@ function hjwTick(scene, ow){
   if(HJW.stage === 'count'){
     const left = P.countMs - (now - HJW.countT0);
     if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
-    if(left <= 0){ HJW.stage = 'live'; HJW.goT = now; HJW.lastTapNow = now; if(typeof sfxThump === "function") sfxThump(0.35);
+    if(left <= 0){ HJW.stage = 'live'; HJW.goT = now; HJW.lastTapNow = now;
       if(cnt){ cnt.textContent = "TAP!"; cnt.style.color = "#7fe37f"; } }
-    else if(Math.ceil(left/1000) !== HJW.lastN){ HJW.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    else if(Math.ceil(left/1000) !== HJW.lastN){ HJW.lastN = Math.ceil(left/1000); }
     return;
   }
   if(cnt && HJW.goT && now - HJW.goT > 700) csCountEl(false);
