@@ -262299,10 +262299,13 @@ function bdLineupTick(scene, ow, now){
   if(L.t.done && L.r.done){ RV.moving = false; ow.vel = 0; BD.stage = 'count'; BD.countT0 = now; }
 }
 function bdRivalZ(R, dtS){ R.z = duneAirStep(R.da || (R.da = {}), bdGroundZ(R.x, R.y), dtS, Math.abs(R.vel || 0)); }
+/* no timer bar across the top while racing (Sir, 2026-12-14: "i want to get ride of this thing at the top of the screen"): the finish card
+   gives the time */
+const BD_SHOW_TIMER = false;
 function bdTimerTick(){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
-  if(BD.stage === 'live'){ const P = bdPlan(), left = Math.max(0, P.par - BD.el), R0 = BD.rival;
+  if(BD.stage === 'live' && BD_SHOW_TIMER){ const P = bdPlan(), left = Math.max(0, P.par - BD.el), R0 = BD.rival;
     const lead = R0 ? (R0.done ? "  ·  " + DASH.name + " finished" : BD.myS >= R0.s ? "  ·  1st" : "  ·  2nd") : "";
     const txt = "Boardwalk Dash " + csTimeText(BD.el) + lead + "  ·  " + Math.ceil(left) + "s left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._bd = true; }
