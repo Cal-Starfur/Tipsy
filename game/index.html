@@ -647,11 +647,13 @@
   #lhFog{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse 70% 62% at 50% 50%, rgba(232,237,240,.35) 0%, rgba(232,237,240,.82) 62%, rgba(236,240,242,.97) 100%);}
   /* (NUMBER 4 BUILDS A WINNER's clock: the same pill) */
-  #lhTimer, #kwClock{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:61;
+  #lhTimer, #kwClock, #turfClock{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:61;
     padding:8px 16px;border-radius:18px;background:rgba(20,23,29,0.72);border:1px solid #363b46;color:#e8eaef;
     font:700 15px/1 system-ui,-apple-system,sans-serif;pointer-events:none;}
   body.tpPanelOpen #lhTimer, body.tpGarage #lhTimer, body.attractBare #lhTimer, body.tpGarage #lhFog{display:none !important;}
   body.tpPanelOpen #kwClock, body.tpGarage #kwClock, body.attractBare #kwClock{display:none !important;}
+  body.tpPanelOpen #turfClock, body.tpGarage #turfClock, body.attractBare #turfClock{display:none !important;}
+  #turfClock{border-color:#8f99a3;}
   #zoomBtn{position:fixed;left:14px;
     top:calc(12px + env(safe-area-inset-top) + 46px);z-index:60;
     width:38px;height:38px;border-radius:11px;
@@ -1700,6 +1702,7 @@
 <div id="lhFog" class="hidden"></div>
 <div id="lhTimer" class="hidden"></div>
 <div id="kwClock" class="hidden"></div>
+<div id="turfClock" class="hidden"></div>
 <!-- FLYING (fleet P2): the context button (Take off / Land), the UP / DOWN buttons and the height bar -->
 <button id="flyBtn" class="hidden">Take off</button>
 <button id="scootBtn" class="hidden">Hop on</button>
@@ -64965,7 +64968,7 @@ function nearestChargeStation(grid, x, y){
   let best = null, bd = Infinity;
   for(const s of list){
     if(!hoodOwnsIndex(s.hoodIndex)) continue;        // the tow never lands you in a locked hood
-    if(chargeStationLeased(s)) continue;              // (nor at a unit to let)
+    if(chargeStationLeased(s) || chargeStationSvl(s)) continue;   // (nor at a unit to let, nor in Silverline's garage)
     const d = Math.hypot(s.x - x, s.y - y);
     if(d < bd){ bd = d; best = s; }
   }
@@ -64984,11 +64987,13 @@ function chargeStationsOwned(){
   return (typeof tpProfile !== "undefined" && tpProfile && tpProfile.stationsOwned) || new Set(CHARGE_OWNED_START);
 }
 function chargeStationOwned(st){ return !!st && chargeStationsOwned().has(st.name); }
-/* a station Silverline holds (their livery on it: the Charge depot's state.svl) -- SVL_TERR.held, by name; never one of his */
+/* a station Silverline holds (their livery on it: the Charge depot's state.svl): one they won off him in a turf showdown (TURF;
+   tpProfile.svlStations, saved) or SVL_TERR.held (a console seed); never one of his */
 const SVL_TERR = { held: new Set() };
-function chargeStationSvl(st){ return !!st && !chargeStationOwned(st) && SVL_TERR.held.has(st.name); }
+function svlHolds(name){ return SVL_TERR.held.has(name) || (typeof tpProfile !== "undefined" && !!tpProfile && Array.isArray(tpProfile.svlStations) && tpProfile.svlStations.includes(name)); }
+function chargeStationSvl(st){ return !!st && !chargeStationOwned(st) && svlHolds(st.name); }
 /* a Flats station no one holds: to let (its door down, no charging, no tow lands there) -- st a station or its depot */
-function chargeStationLeased(st){ return !!st && st.hoodIndex === CREW.hood && !chargeStationOwned(st) && !SVL_TERR.held.has(st.name); }
+function chargeStationLeased(st){ return !!st && st.hoodIndex === CREW.hood && !chargeStationOwned(st) && !svlHolds(st.name); }
 function chargeStationOwn(name){
   if(typeof tpProfile === "undefined" || !tpProfile) return;
   tpProfile.stationsOwned.add(name);
@@ -65538,7 +65543,7 @@ function crewWorkTick(scene, G, t, dt){
     if(!offers){ offers = tpPickupOffers(scene) || []; held = crewTipseyHolds(scene); heldSl = svlTipseyHolds(scene); }
     /* (one of Silverline's may make for the shop his GPS is taking him to -- the race to the mat, svlRacePick -- but never one aboard) */
     const H = b.sl ? heldSl : held, race = b.sl ? svlRacePick(scene, b, offers) : null;
-    let pick = null, pd = CREW.jobR;
+    let pick = null, pd = b.sl && TF.team.includes(b) ? 1e9 : CREW.jobR;   // (their turf team: any order in the Flats -- TURFS)
     if(race){ const sp = crewShopSpot(G, race); if(sp) pick = { o: race, sp }; }
     if(!pick) for(const o of offers){
       const d = Math.abs(o.x - b.x) + Math.abs(o.y - b.y);
@@ -65582,7 +65587,8 @@ function crewArrive(scene, G, b, t){
     b.wait = CREW.dropMs; b.carry = false;
     const cents = Math.min(CREW.tipMax, Math.round(CREW.tipBase + CREW.tipBlock*(b.job.blocks || 0)));
     if(b.sl) svlDelivered(b, b.job.shop); else crewPay(b, b.job.shop, cents);   // (one of Silverline's: their count, no tip of his)
-    b.job = null; b.rest = b.sl ? SVL.restMs : CREW.restMs;
+    turfScore(b.sl ? (TF.team.includes(b) ? 2 : -1) : 1);                       // (a turf showdown on: his crew's for him, their team's for them)
+    b.job = null; b.rest = b.sl ? (TF.team.includes(b) ? TURFS.restMs : SVL.restMs) : CREW.restMs;
     return;
   }
   if(b.chg && b.chg.st === "go" && goal.kind === "charge"){ b.chg.st = "on"; return; }
@@ -66230,6 +66236,7 @@ function svlDelivered(b, shop){ shareAdd(2); }
 /* his own delivery banked (showWin): his side's, if its order was picked up in the Flats */
 function shareTipsey(route){
   const p = route && route.pickupSpot;
+  if(p && hoodCellAt(p.x, p.y).idx === CREW.hood) turfScore(0);   // (a turf showdown on: his)
   if(p && hoodCellAt(p.x, p.y).idx === CREW.hood) shareAdd(0);
 }
 /* (a console seed: a full window at about frac his side's) */
@@ -66395,7 +66402,7 @@ function chargeStoreCards(grid){
     const card = document.createElement("div");
     card.id = "tpStationCard-" + i;
     card.className = "tpSkinCard";
-    const st = owned ? `<div class="tpOwnedBadge">Owned</div>`
+    const st = owned ? `<div class="tpOwnedBadge">Owned</div>` : svlHolds(name) ? `<div class="tpOwnedBadge" style="background:#5d6670;color:#fff">Silverline's</div>`
                      : `<div class="tpPriceTag${tpProfile.walletCents >= CHARGE_FOR_SALE.priceCents ? "" : " tpShort"}">${tpMoney(CHARGE_FOR_SALE.priceCents)}</div>`;
     card.innerHTML = `<div class="tpSwatch">${chargeSwatch(40, owned)}</div><div class="tpSkinName">${name.replace(/^The /, "")}</div><div class="tpStateRow">${st}</div>`;
     card.addEventListener("click", () => tpOpenDetail("station", i));
@@ -66408,6 +66415,7 @@ function chargeDetail(id, btn, note){
   const owned = chargeStationsOwned().has(name);
   document.getElementById("tpDetailSwatch").innerHTML = chargeSwatch(52, owned);
   document.getElementById("tpDetailName").textContent = name;
+  if(!owned && turfDetail(name, btn, note)) return;   // (Silverline in the Flats: a buy is a turf showdown -- TURFS)
   if(owned){
     document.getElementById("tpDetailDesc").textContent = "Yours: your flag flies on its roof and your Street Crew roll out of it.";
     btn.className = "tpDone"; btn.textContent = "Owned"; btn.disabled = true;
@@ -66420,14 +66428,15 @@ function chargeDetail(id, btn, note){
   if(!afford) note.textContent = `Need ${tpMoney(CHARGE_FOR_SALE.priceCents - tpProfile.walletCents)} more in tips`;
   btn.onclick = () => chargeBuy(name);
 }
-/* the purchase itself, from the Store's card or from the station's pad */
-function chargeBuy(name){
+/* the purchase itself, from the Store's card or from the station's pad (with Silverline about: a turf showdown first -- TURFS) */
+function chargeBuy(name){ return (svlStage() >= 1 || svlHolds(name)) ? turfStart(name) : chargeBuyNow(name); }
+function chargeBuyNow(name, msg){
   if(!CHARGE_FOR_SALE.names.includes(name) || chargeStationsOwned().has(name)) return false;
   if(tpProfile.walletCents < CHARGE_FOR_SALE.priceCents) return false;
   tpProfile.walletCents -= CHARGE_FOR_SALE.priceCents;
   chargeStationOwn(name);
   tpRender(); tpCloseDetail();
-  tpToast(name + " is yours. Your flag is going up.");
+  tpToast(msg || (name + " is yours. Your flag is going up."));
   chargeSubmitBuy(name);
   return true;
 }
@@ -66444,6 +66453,91 @@ function chargeSubmitBuy(name){
     })
     .catch(() => { requestTpProfile(); });
 }
+/* ==================== THE TURF SHOWDOWN (TURFS; Sir, 2026-12-14: "when we buy them i think it need to be contested by silver line they
+   want that turf" -- a delivery showdown; lose it and his money is his, Silverline moves in) ====================
+   Once Silverline is in the Flats (svlStage, Request Line on), buying a lot to let -- or one of theirs -- is a showdown: TURFS.ms of play
+   in which every Flats delivery counts. His side: his own (an order picked up in the Flats: shareTipsey) and his crew's; theirs: the
+   TURFS.team of their robots nearest the lot (TF.team, the crew driver's own deliveries: crewArrive). The pill (#turfClock) keeps the
+   score and the clock. At the whistle more for him, or level (one at least), and the lot is bought at its price (chargeBuyNow: the server takes the
+   tips on Reddit); less, and nothing is paid and Silverline moves in (tpProfile.svlStations: their livery on it, its door shut to him,
+   no tow lands him there) -- and he can challenge them for it again from the Store. Before Silverline arrives a lot is simply bought.
+   The clock runs only while he plays (the Store open, a card up, it waits). Console: turfStart('The Flats Charging 5'), TF.me = 3 */
+const TURFS = { ms: 5*60000, team: 2, restMs: 4000, tauntMs: [50000, 80000] };
+const TF = { name: null, clk: 0, me: 0, them: 0, team: [], tauntT: 0, lastT: 0 };
+const TURF_SAY = { start: ["This turf is Silverline's!", "Race you for it, little guy.", "That lot has our name on it."],
+  taunt: ["Another one for Silverline!", "Keep up, slowpoke!", "Faster, cheaper, everywhere!"],
+  won: ["Hmph. Enjoy your garage.", "We'll be back."], lost: ["Ours now. Nice try!", "Silverline wins again!"] };
+function turfShort(name){ return name.replace(/^The Flats Charging /, "Charging "); }
+/* a delivery while one is on: 0 his, 1 his crew's, 2 their team's (-1: one of theirs not on the team) */
+function turfScore(side){
+  if(!TF.name || side < 0) return;
+  if(side === 2){ TF.them++; const b = TF.team[0]; if(b && typeof scn === "function"){ const sc = scn(); if(sc && Math.random() < 0.6) svlSay(sc, b, svlPick(TURF_SAY.taunt), 2000, true); } }
+  else TF.me++;
+  turfPill();
+}
+function turfPill(){
+  const el = document.getElementById("turfClock"); if(!el) return;
+  if(!TF.name){ el.classList.add("hidden"); return; }
+  const left = Math.max(0, TURFS.ms - TF.clk), m = Math.floor(left/60000), sec = Math.floor(left/1000) % 60;
+  const txt = turfShort(TF.name) + "  ·  You " + TF.me + " – " + TF.them + " Silverline  ·  " + m + ":" + String(sec).padStart(2, "0");
+  if(el._t !== txt){ el._t = txt; el.textContent = txt; }
+  el.classList.remove("hidden");
+}
+/* the Store's card for a lot while Silverline is about: a challenge, not a sale (null: an ordinary sale) */
+function turfDetail(name, btn, note){
+  if(!(svlStage() >= 1) && !svlHolds(name)) return false;
+  const theirs = svlHolds(name), P = CHARGE_FOR_SALE.priceCents;
+  document.getElementById("tpDetailDesc").textContent = (theirs ? "Silverline's garage now. Win it back: most" : "Silverline want this lot too. Most")
+    + " Flats deliveries in " + Math.round(TURFS.ms/60000) + " minutes wins it, for " + tpMoney(P) + ". Lose, and you keep your tips"
+    + (theirs ? "." : " and Silverline moves in.");
+  if(TF.name){ btn.className = "tpLockedBtn"; btn.textContent = TF.name === name ? "Showdown on" : "One showdown at a time"; btn.disabled = true; return true; }
+  const afford = tpProfile.walletCents >= P;
+  btn.className = afford ? "tpBuy" : "tpLockedBtn";
+  btn.textContent = (theirs ? "Challenge" : "Buy") + ` — ${tpMoney(P)}`; btn.disabled = !afford;
+  if(!afford) note.textContent = `Need ${tpMoney(P - tpProfile.walletCents)} more in tips`;
+  btn.onclick = () => { if(turfStart(name)){ tpRender(); tpCloseDetail(); if(typeof tpCloseProfile === "function") tpCloseProfile(); } };
+  return true;
+}
+function turfStart(name){
+  const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid;
+  if(TF.name || !g || chargeStationsOwned().has(name) || !CHARGE_FOR_SALE.names.includes(name)) return false;
+  const st = getChargeStations(g).find(q => q.name === name); if(!st) return false;
+  TF.name = name; TF.clk = 0; TF.me = 0; TF.them = 0; TF.lastT = s.time.now; TF.tauntT = TURFS.tauntMs[0];
+  TF.team = SVL_BOTS.filter(b => !b.out && !b.hunt && !b.blk).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y)).slice(0, TURFS.team);
+  for(const b of TF.team) b.rest = 0;                       // (straight to work)
+  if(TF.team[0]) svlSay(s, TF.team[0], svlPick(TURF_SAY.start), 2600, true);
+  tpToast("Silverline want " + turfShort(name) + " too! Most Flats deliveries in " + Math.round(TURFS.ms/60000) + " minutes wins it.");
+  turfPill();
+  return true;
+}
+function turfEnd(s){
+  const name = TF.name, me = TF.me, them = TF.them, b = TF.team[0];
+  TF.name = null; TF.team = []; turfPill();
+  if(me > 0 && me >= them){                                  // (level goes to him; but he must have delivered one)
+    if(b && s) svlSay(s, b, svlPick(TURF_SAY.won), 2400, true);
+    if(tpProfile.svlStations) tpProfile.svlStations = tpProfile.svlStations.filter(n => n !== name);
+    SVL_TERR.held.delete(name);
+    if(!chargeBuyNow(name, "You won " + turfShort(name) + ", " + me + " to " + them + "! It's yours. Your flag is going up."))
+      tpToast("You won " + turfShort(name) + ", but you're " + tpMoney(CHARGE_FOR_SALE.priceCents - tpProfile.walletCents) + " short. It's still for lease.");
+  } else {
+    if(b && s) svlSay(s, b, svlPick(TURF_SAY.lost), 2400, true);
+    if(!Array.isArray(tpProfile.svlStations)) tpProfile.svlStations = [];
+    if(!tpProfile.svlStations.includes(name)) tpProfile.svlStations.push(name);
+    tpSaveProfile(); if(typeof tpRender === "function") tpRender();
+    tpToast("Silverline won " + turfShort(name) + ", " + them + " to " + me + ". Your tips stay in your wallet. Win it back from the Store.");
+  }
+}
+/* every frame: the clock (play only) and the pill */
+function turfTick(scene, ow){
+  if(!TF.name) return;
+  const now = scene.time.now, dt = Math.max(0, Math.min(250, now - TF.lastT)); TF.lastT = now;
+  if(scene.state !== "play" || (typeof tpMapUp === "function" && tpMapUp())) return;
+  TF.clk += dt;
+  if(TF.clk >= TF.tauntT){ TF.tauntT += TURFS.tauntMs[0] + Math.random()*(TURFS.tauntMs[1] - TURFS.tauntMs[0]); const b = TF.team[0]; if(b && !b.out) svlSay(scene, b, svlPick(TURF_SAY.taunt), 2000, true); }
+  if(TF.clk >= TURFS.ms){ turfEnd(scene); return; }
+  turfPill();
+}
+SEASON_HOOKS.tick.push(turfTick);
 /* the server's list of bought stations, merged (never dropped: one bought a moment ago may predate its answer) */
 function chargeMergeServer(list){
   if(!Array.isArray(list) || !tpProfile || !tpProfile.stationsOwned) return;
@@ -221655,7 +221749,7 @@ class WorldScene extends Phaser.Scene {
         const near = Math.abs(d.cu.ux - this.botX) + Math.abs(d.cu.uy - this.botY) < 2400;
         /* SHUT FROM THE PAD (see tpAvatarPadGate): the robot button closes
            this depot's door behind him until he drives off the pad */
-        const want = (this._doorShut === d.key || chargeStationLeased(d)) ? 0 : Math.max(near ? depotDoorWants(d, this.botX, this.botY) : 0, crewDoorWants(d));   // (and for a crew robot rolling out: crewDoorWants)
+        const want = (this._doorShut === d.key || chargeStationLeased(d) || chargeStationSvl(d)) ? 0 : Math.max(near ? depotDoorWants(d, this.botX, this.botY) : 0, crewDoorWants(d));   // (and for a crew robot rolling out: crewDoorWants)
         let t = this._doorTs.has(d.key) ? this._doorTs.get(d.key) : want;
         /* a shut from the pad rolls down at a steady rate and reaches the
            ground -- the ease below never quite does, and the profile
@@ -276281,6 +276375,7 @@ function tpLoadProfile(){
     flatsShare: (raw && raw.flatsShare && Array.isArray(raw.flatsShare.log)) ? { clk: Math.max(0, +raw.flatsShare.clk || 0), log: raw.flatsShare.log.filter(e => Array.isArray(e) && e.length === 2).slice(-SHARE.logMax) } : { clk: 0, log: [] },
     shareMet: !!(raw && raw.shareMet),
     stationsOwned: new Set([...CHARGE_OWNED_START, ...((raw && Array.isArray(raw.stationsOwned)) ? raw.stationsOwned.filter(n => typeof n === "string") : [])]),
+    svlStations: (raw && Array.isArray(raw.svlStations)) ? raw.svlStations.filter(n => typeof n === "string") : [],   // the lots Silverline won off him (TURF)
     tow: (raw && raw.tow && typeof raw.tow === "object") ? raw.tow : {},   // HARBOUR TOWING (TOW): fares not yet banked, the day's paid
   };
 }
@@ -276360,6 +276455,7 @@ function tpSaveProfile(){
       crewTips: tpProfile.crewTips || [], crewJobs: tpProfile.crewJobs | 0, crewHour: tpProfile.crewHour || null,   // its tips by robot, its deliveries, this hour's (crewPay)
       flatsShare: tpProfile.flatsShare || null, shareMet: !!tpProfile.shareMet,   // the share meter (SHARE, crewShareOk)
       stationsOwned: [...(tpProfile.stationsOwned || [])],   // the charging stations he owns (CHARGE_OWNED_START)
+      svlStations: tpProfile.svlStations || [],              // the lots Silverline won off him (TURF)
       tow: tpProfile.tow || {},   // harbour towing (TOW)
     }));
   } catch(e){}

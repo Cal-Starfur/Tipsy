@@ -648,11 +648,13 @@
   #lhFog{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse 70% 62% at 50% 50%, rgba(232,237,240,.35) 0%, rgba(232,237,240,.82) 62%, rgba(236,240,242,.97) 100%);}
   /* (NUMBER 4 BUILDS A WINNER's clock: the same pill) */
-  #lhTimer, #kwClock{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:61;
+  #lhTimer, #kwClock, #turfClock{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:61;
     padding:8px 16px;border-radius:18px;background:rgba(20,23,29,0.72);border:1px solid #363b46;color:#e8eaef;
     font:700 15px/1 system-ui,-apple-system,sans-serif;pointer-events:none;}
   body.tpPanelOpen #lhTimer, body.tpGarage #lhTimer, body.attractBare #lhTimer, body.tpGarage #lhFog{display:none !important;}
   body.tpPanelOpen #kwClock, body.tpGarage #kwClock, body.attractBare #kwClock{display:none !important;}
+  body.tpPanelOpen #turfClock, body.tpGarage #turfClock, body.attractBare #turfClock{display:none !important;}
+  #turfClock{border-color:#8f99a3;}
   #zoomBtn{position:fixed;left:14px;
     top:calc(12px + env(safe-area-inset-top) + 46px);z-index:60;
     width:38px;height:38px;border-radius:11px;
@@ -1701,6 +1703,7 @@
 <div id="lhFog" class="hidden"></div>
 <div id="lhTimer" class="hidden"></div>
 <div id="kwClock" class="hidden"></div>
+<div id="turfClock" class="hidden"></div>
 <!-- FLYING (fleet P2): the context button (Take off / Land), the UP / DOWN buttons and the height bar -->
 <button id="flyBtn" class="hidden">Take off</button>
 <button id="scootBtn" class="hidden">Hop on</button>
@@ -1758,6 +1761,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=1d7c9cc46587"></script>
+<script src="game-logic.js?v=207fb787bd77"></script>
 </body>
 </html>
