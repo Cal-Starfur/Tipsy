@@ -24145,6 +24145,10 @@ function ballroomBaseShift(){
 /* WHO MAY GO IN: (scene, pocket, door) -> true to let him through. A door
    with no gate is open. The ballroom's are the cake run's (CAKE_RUN). */
 const POCKET_GATES = {};
+/* (a ?go=door: test link -- Sir, 2026-12-14, "i have to have a pass to get into each of them you need to by pass that": every pass a door asks for
+   is held for that session -- the mall's password, the ballroom's gala pass -- never saved) */
+let GO_LINK_PASS = false;
+try { GO_LINK_PASS = /^door:/.test(new URLSearchParams(location.search).get('go') || ''); } catch(e){}
 /* the pocket (x, y) stands in, rooms and doorways, or null */
 function pocketAt(x, y){
   for(const pk of POCKETS)
@@ -24487,7 +24491,7 @@ const CAKE_SHOP = "Sandpiper Bakery";
 /* THE CAKE'S BAY IS OUT ONLY WHILE IT CAN START (Sir, 2026-12-05, at the shut bakery: "im still seing a pick up"): in its window (dusk) and with
    the bakery open (shopOpenForOrders) -- otherwise no bay, no beacon */
 function cakeBayOut(scene){ return missionWindowOpen('cake-run') && shopOpenForOrders(CAKE_SHOP, scene); }
-function cakePassOwned(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('cake-run')); }
+function cakePassOwned(){ if(GO_LINK_PASS) return true; return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('cake-run')); }
 function cakeCarrying(){ return CAKE_RUN.stage === 'carry' || CAKE_RUN.stage === 'back'; }
 /* THE CAKE FIRST, THEN ITS ORDERS (Sir, 2026-10-18: "There is currently a
    delivery and this mission simultaneously? ... This should be the mission
@@ -24775,7 +24779,7 @@ function annivOnDoorMat(scene, ow){
   }
   return false;
 }
-function mallPasswordOwned(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('mall-password')); }
+function mallPasswordOwned(){ return !!(GO_LINK_PASS || typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('mall-password')); }
 function mallGuardPost(){
   const s = HOOD_RIM_SITES.find(q => q.name === "Maritime Mall");
   if(!s) return null;
