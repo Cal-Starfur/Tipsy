@@ -259646,7 +259646,16 @@ function hjwRelease(scene, f, a){
   HJW.pullFrac = 0; HJW.aim = 0; HJW.speed = 0;
   HJW.stage = 'live'; HJW.goT = scene.time.now; HJW.lastTapNow = scene.time.now;
   hjwPullEl(false); csCountEl(false);
-  if(scene.peel || scene.peelReset){ if(!scene.peel) scene.peelReset(); for(let k = 0; k < 3; k++) scene.peelSpawn(1e9); }   // (the last of the smoke as he goes)
+  /* THE SMOKE LET GO (Sir, 2026-12-14: "lets release the tire smoke when i release the pull back"): the burnout's puffs ride on him (peel,
+     body space), so they are dropped and a cloud of the drift's world puffs (DRIFT_FX.smoke) is left where his wheels spun, rolling up
+     and away as he goes, the burnout's marks under it on the line */
+  if(scene.peel) scene.peel.smoke = [];
+  { const F = DRIFT_FX, ow = scene.ow, yaw = HJW_PLAN.yaw, c = Math.cos(yaw), sn = Math.sin(yaw), n = Math.round(10 + 14*f);
+    for(let k = 0; k < n; k++){ const sd = k & 1 ? 1 : -1, wx = -22 + Math.random()*36, r = 6 + Math.random()*6 + 6*f;
+      const x = ow.px + c*wx - sn*sd*(15 + Math.random()*6), y = ow.py + sn*wx + c*sd*(15 + Math.random()*6), l = 1.1 + Math.random()*0.8 + f*0.6;
+      F.smoke.push({ x, y, z: 3 + Math.random()*6, r, life: l, l0: l }); }
+    for(const sd of [-1, 1]){ const x = ow.px - sn*sd*15, y = ow.py + c*sd*15, L = 10 + 14*f;
+      F.skid.push({ x0: x - c*L, y0: y - sn*L, x1: x + c*L*0.4, y1: y + sn*L*0.4, a: 0.55 + 0.4*f, col: 0x16171a, life: 8, l0: 8 }); } }
 }
 /* the band: from each post's top round his back, drawn back with him (under him: the part round his back is behind his body) */
 function hjwDrawBand(scene, g){
