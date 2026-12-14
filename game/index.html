@@ -261272,6 +261272,15 @@ const HJW_PLAN = {
      at speed he spins (the wet floor's pirouette, WET) */
   roll: { bleed: 0.00015, brake: 0.0005, stopBack: 90 },
   pud: { ahead: 1.7, rx: 64, ry: 40, endBack: 240, spinMs: 950, turns: 1, vSlip: 0.08 },
+  /* THE SLINGSHOT (Sir, 2026-12-14: "a pull back and like an angry bird mechanic and hes burning out while you have it drawn back";
+     "we dont show the player the target range ... its all by feel"): on the line he is hooked into a band between the two cones ahead of
+     him. Drag back (anywhere on the screen, away from the ramp) and he is drawn back on it, his tyres burning out the harder the further;
+     a pull sideways aims him. Let go and he is off: how far it was drawn is the original's charge (c = frac x HJ_CH.chargeMax, so every
+     jump's arc is the tap jump's to the unit), up to its speed in rampMs and held to the lip. No meter, no band shown: by feel.
+       maxPx   the drag (CSS px, straight back) that is a full draw      minFrac  less than this and he springs back, no launch
+       back    how far a full draw takes him back (world)                 anchor   the cones ahead of the line, the band's posts
+       aimMax  the most a sideways pull turns his line (latV / speed)     idleMs   on the line this long, never pulled: packed up */
+  pull: { maxPx: 200, minFrac: 0.08, back: 72, anchor: 30, post: 70, aimMax: 0.3, rampMs: 450, idleMs: 20000 },
   winRollMs: 1400, winRide: 1250, view: 2   // (winRide: past the closed stretch, on over the zebra to the far pavement, where he rolls to a stop: the original's lap rolled on into the city, nothing to hit while it ran (state 'victory'); here the course drives him, so nothing touches him either)   // (ALL TEN, as the original's: he rides off at his flight speed, never braked, the card at TD_VIC.cardDelay; then on, coasting on his own wheels)
 };
 const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', why: '', prev: null,
@@ -261319,7 +261328,7 @@ function hjwPutOnLine(scene){
   HJW.s = P.startY; HJW.lat = P.cx; HJW.prev = HJW.s;
   HJW.charge = 0; HJW.chargeSm = 0; HJW.air = null; HJW.locked = null; HJW.passed = 0; HJW.rolling = false; HJW.flightSpeed = 0; HJW.speed = 0;
   HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
-  HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0;
+  HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0; HJW.pull = null; HJW.pullFrac = 0; HJW.aim = 0; HJW.aimK = 0; HJW.launchV = 0; HJW.pullT = scene.time.now;
   scene.owCorridor = hjwCorridor();
   hjwMeter(true);
 }
@@ -261366,14 +261375,57 @@ function hjwTimerTick(){
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = ""; tm._hjw = true; }
   else if(tm._hjw){ tm._hjw = false; tm.classList.add("hidden"); }
 }
+/* THE SLINGSHOT's catcher: a clear layer over the street while he waits on the line, so the drag is the pull and never the stick.
+   Straight back on screen is world -y (up and right); across is square to it on the screen. CSS px, so the draw is the same on every screen. */
+const HJW_BACK = { x: 1/Math.hypot(1, 0.5), y: -0.5/Math.hypot(1, 0.5) }, HJW_ACROSS = { x: 0.5/Math.hypot(1, 0.5), y: 1/Math.hypot(1, 0.5) };   // (square to back on the screen, toward world +x)
+function hjwPullEl(on){
+  let el = document.getElementById("hjwPull");
+  if(!on){ if(el){ el.remove(); } if(HJW.pull){ HJW.pull = null; HJW.pullFrac = 0; HJW.aim = 0; } return; }
+  if(el) return;
+  el = document.createElement("div"); el.id = "hjwPull";
+  el.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;touch-action:none;background:transparent";
+  const at = e => { const M = HJW.pull; if(!M) return; const dx = e.clientX - M.x0, dy = e.clientY - M.y0, U = HJW_PLAN.pull;
+    const back = Math.max(0, dx*HJW_BACK.x + dy*HJW_BACK.y), side = dx*HJW_ACROSS.x + dy*HJW_ACROSS.y;
+    HJW.pullFrac = Math.min(1, back/U.maxPx);
+    HJW.aim = Math.max(-U.aimMax, Math.min(U.aimMax, -side/Math.max(back, 60))); };
+  el.addEventListener("pointerdown", e => { if(HJW.stage !== 'count') return; e.preventDefault();
+    HJW.pull = { x0: e.clientX, y0: e.clientY, id: e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch(_){} at(e); });
+  el.addEventListener("pointermove", e => { if(HJW.pull && e.pointerId === HJW.pull.id){ e.preventDefault(); at(e); } });
+  const up = e => { if(!HJW.pull || e.pointerId !== HJW.pull.id) return; e.preventDefault(); const f = HJW.pullFrac, a = HJW.aim; HJW.pull = null; hjwRelease(scn(), f, a); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  document.body.appendChild(el);
+}
+/* let go: f (0..1) of a full draw, a the sideways aim. Under minFrac he springs back onto the line and waits again. */
+function hjwRelease(scene, f, a){
+  if(HJW.stage !== 'count' || !scene) return;
+  const U = HJW_PLAN.pull;
+  if(!(f >= U.minFrac)){ HJW.pullFrac = 0; HJW.aim = 0; return; }
+  const c = f*HJ_CH.chargeMax;
+  HJW.charge = HJW.chargeSm = c; HJW.launchV = HJ_CH.sp0 + c*(HJ_CH.sp1 - HJ_CH.sp0); HJW.aimK = a || 0;
+  HJW.pullFrac = 0; HJW.aim = 0; HJW.speed = 0;
+  HJW.stage = 'live'; HJW.goT = scene.time.now; HJW.lastTapNow = scene.time.now;
+  hjwPullEl(false); csCountEl(false);
+  if(scene.peel || scene.peelReset){ if(!scene.peel) scene.peelReset(); for(let k = 0; k < 3; k++) scene.peelSpawn(1e9); }   // (the last of the smoke as he goes)
+}
+/* the band: from each post's top round his back, drawn back with him (under him: the part round his back is behind his body) */
+function hjwDrawBand(scene, g){
+  const P = HJW_PLAN, U = P.pull, f = HJW.pullFrac || 0, x = HJW.lat, y = HJW.s, W = (px, py, pz) => scene.W(px, py, pz);
+  const pz = 22, bz = 14 + 2*f, rear = y - 20, half = 15;
+  g.lineStyle(Math.max(2, 6*scene.K), mixC(0x2e2420, 0x9a2a1a, f), 1);
+  for(const sd of [-1, 1]){ const a = W(x + sd*U.post, P.startY + U.anchor, pz), b = W(x + sd*half, rear, bz);
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.strokePath(); }
+  const l = W(x - half, rear, bz), r = W(x + half, rear, bz);
+  g.beginPath(); g.moveTo(l.x, l.y); g.lineTo(r.x, r.y); g.strokePath();
+}
 /* the original's meter (#hjUI: the bar, its green band, the TAP buttons), up while he is on the course */
 function hjwMeter(on){
   const ui = document.getElementById("hjUI"); if(!ui) return;
-  ui.classList.toggle("hidden", !on);
+  ui.classList.add("hidden");                                       // (THE SLINGSHOT: no meter, no TAP buttons -- by feel)
   if(on && HJW.mv){ const M = HJW.mv; M.hjLocked = HJW.locked; M.hjChargeSm = HJW.chargeSm; M.hjAir = HJW.air; if(typeof hjUpdateMeter === "function") hjUpdateMeter(M); }
 }
 /* ONE TAP (a TAP button, or A/S/D): the original's hjTap, per-source deduped */
 function hjwTap(now, src){
+  return;                                                           // (THE SLINGSHOT: the tap is gone; the pull is the charge)
   if(HJW.stage !== 'live' || HJW.air || HJW.rolling) return;
   const t = now === undefined ? performance.now() : now, k = src === undefined ? "x" : src;
   if(HJW.srcLast[k] && t - HJW.srcLast[k] < 20) return;
@@ -261386,7 +261438,14 @@ function hjwTap(now, src){
 function hjwDrive(scene, ow, sx, sy, mag, dt){
   if(!hjwShown() || !HJW.ch || !(HJW.stage === 'count' || HJW.stage === 'live' || HJW.stage === 'cleared')) return false;
   const P = HJW_PLAN, ch = HJW.ch, now = scene.time.now;
-  if(HJW.stage === 'count'){ ow.vel = 0; hjwPose(scene, ow, 0, 0); return true; }
+  if(HJW.stage === 'count'){                                        // (THE SLINGSHOT: drawn back on the band, burning out)
+    const U = P.pull, f = HJW.pullFrac || 0;
+    ow.vel = 0; HJW.s = P.startY - f*U.back; HJW.lat = P.cx; HJW.speed = 0; HJW.latV = (HJW.aim || 0)*0.03;
+    hjwPose(scene, ow, 0, 0);
+    if(f > 0.03){ if(!scene.peel && scene.peelReset) scene.peelReset();
+      scene.wheelPhase = (scene.wheelPhase || 0) - PEEL.spin*dt*(0.35 + f);
+      if(scene.peelSpawn) scene.peelSpawn(dt*(0.6 + 2.4*f)); }
+    return true; }
   const TK = hjwTimeK();
   let left = dt*TK;                                                 // (in course time: hjwTimeK)
   while(left > 0.01 && (HJW.stage === 'live' || HJW.stage === 'cleared')){
@@ -261406,22 +261465,11 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
       const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
       HJW.z = cz; continue;
     }
-    if(HJ_CH.autoTap > 0 && !HJW.air && !HJW.rolling){              // (headless testing only, as the original's)
-      const iv = 1000/HJ_CH.autoTap; HJW.autoAcc += h/TK;
-      while(HJW.autoAcc >= iv){ HJW.autoAcc -= iv; HJW.charge = Math.min(HJ_CH.chargeMax, HJW.charge + HJ_CH.add*TK); HJW.lastTap = performance.now(); }
-    }
-    if(!HJW.air){                                                   // charge only bleeds while grounded; locked for the flight
-      HJW.charge = Math.max(0, HJW.charge - HJ_CH.decay*HJW.charge*h);
-      HJW.chargeSm += (HJW.charge - HJW.chargeSm)*Math.min(1, HJ_CH.smooth*h);
-      HJW.speed = HJ_CH.sp0 + HJW.chargeSm*(HJ_CH.sp1 - HJ_CH.sp0);
-    } else HJW.speed = HJW.flightSpeed;
-    /* the stick: across the pavement, on the ground only */
-    if(!HJW.air){
-      const keyOff = performance.now() - HJW.keyT < 450 && !ow.stick.active;
-      const w = mag > 0 && !keyOff ? owScreenToWorld(sx, sy) : { x: 0, y: 0 };
-      HJW.latV = w.x*P.steer*Math.min(1, HJW.speed/0.06 + 0.25);
+    if(!HJW.air){                                                   // (THE SLINGSHOT: off the band up to his launch speed, held; the charge locked at the draw)
+      HJW.speed = Math.min(HJW.launchV, HJW.speed + HJW.launchV*h/P.pull.rampMs);
+      HJW.latV = (HJW.aimK || 0)*HJW.speed;                         // (the line the pull aimed him on)
       HJW.lat = Math.max(P.cx - P.side, Math.min(P.cx + P.side, HJW.lat + HJW.latV*h));
-    } else HJW.latV = 0;
+    } else { HJW.speed = HJW.flightSpeed; HJW.latV = 0; }
     const prev = HJW.s; HJW.s += HJW.speed*h;
     const onLane = Math.abs(HJW.lat - P.cx) < TILE;                 // (square over the ramps' width)
     /* LAUNCH at the kicker's lip */
@@ -261584,17 +261632,16 @@ function hjwQuit(scene){
 }
 /* every frame, after owStep: the lineup, the count, the next jump after a clean one */
 function hjwTick(scene, ow){
+  hjwPullEl(hjwShown() && HJW.stage === 'count' && !!ow && !!ow.on);   // (THE SLINGSHOT's catcher: only while he waits on the line)
   if(!hjwShown() || !ow || !ow.on) return;
   const now = scene.time.now, P = HJW_PLAN, cnt = document.getElementById("csCount");
   if(hjwOn() && typeof zoomDepth !== "undefined" && zoomDepth !== P.view){ zoomDepth = P.view; zoomApply(); }   // (the run is seen at view 2, held: Sir, 2026-12-13)
   if(HJW.stage === 'lineup'){ hjwLineupTick(scene, ow); return; }
   if(HJW.stage === 'count' && hjrTurn(scene, ow)) return;          // (the Chief watches and has his say: THE CHIEF, hjrTurn)
-  if(HJW.stage === 'count'){
-    const left = P.countMs - (now - HJW.countT0);
-    if(cnt){ cnt.style.display = "block"; cnt.style.color = "#ff7a1a"; cnt.textContent = String(Math.max(1, Math.ceil(left/1000))); }
-    if(left <= 0){ HJW.stage = 'live'; HJW.goT = now; HJW.lastTapNow = now;
-      if(cnt){ cnt.textContent = "TAP!"; cnt.style.color = "#7fe37f"; } }
-    else if(Math.ceil(left/1000) !== HJW.lastN){ HJW.lastN = Math.ceil(left/1000); }
+  if(HJW.stage === 'count'){                                        // (THE SLINGSHOT: waits for the pull -- hjwPullEl)
+    if(cnt){ cnt.style.display = HJW.pull ? "none" : "block"; cnt.style.color = "#ff7a1a"; cnt.style.fontSize = "38px"; cnt.textContent = "PULL BACK"; }
+    if(HJW.pull) HJW.pullT = now;
+    if(now - (HJW.pullT || now) > P.pull.idleMs){ hjwQuit(scene); csSay("Hydrant Jump packed up. Jump " + HJW.level + " is waiting at the fire station."); }
     return;
   }
   if(cnt && HJW.goT && now - HJW.goT > 700) csCountEl(false);
@@ -261610,7 +261657,8 @@ function hjwQueue(scene, vq){
   if(!hjwShown() || !HJW.ch) return;
   const P = HJW_PLAN, ch = HJW.ch, now = scene.time.now, cone = { cone: CONE };
   const coneAt = (key, x, y) => { if(scene.visProp("cone", x, y, 0)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, key, x, y, gg => scene.drawProp(gg, "cone", x, y, 0, 0, 0, null, null, cone)) }); };
-  coneAt("hjw|line|0", P.cx - 70, P.startY - 20); coneAt("hjw|line|1", P.cx + 70, P.startY - 20);
+  coneAt("hjw|post|0", P.cx - P.pull.post, P.startY + P.pull.anchor); coneAt("hjw|post|1", P.cx + P.pull.post, P.startY + P.pull.anchor);   // (THE SLINGSHOT's posts)
+  if(HJW.stage === 'count') vq.push({ depth: HJW.lat + HJW.s - 1, fn: g => hjwDrawBand(scene, g) });   // (the band: round his back, under him)
   { const pd = hjwPuddle(ch), U = P.pud;   // (the hydrants' puddle: flat on the pavement, keyed at its near edge so he is drawn over it)
     if(scene.visProp("hydrant", pd.x, pd.y, 0)) vq.push({ depth: pd.x + pd.y - U.rx - U.ry, fn: g => scene.bcDraw(g, "hjw|pud|" + Math.round(pd.y), pd.x, pd.y, gg => hjwDrawPuddle(scene, gg, pd)) }); }
   for(const w of [ch.kicker, ch.catcher]){
