@@ -26399,6 +26399,16 @@ function tixHerComes(scene, ow, now, has){
   TIX.who = Object.assign(tixWalk(ow, [gothW(TIX_DESK.a, TIX_DESK.b), gothW(TIX_DESK.a, eb)], now, scene), { has });
 }
 /* back out onto the gallery */
+/* the kids' way out of High Tide with their prize (queueTix): round the counter's and the prize wall's south ends, west over the
+   gallery, down the escalator's down lane, and in under the gallery. Built once */
+function tixKidOut(){
+  if(TIX._kidOut) return TIX._kidOut;
+  const M = MALL_IN, Z = M.Z2, e = M.ESC[1], ea = (e.dn[0] + e.dn[1])/2;
+  const P = (a, b, z, ride) => Object.assign(gothW(a, b), { z, ride: !!ride });
+  const pts = [P(5262, TIX_DESK.b, Z), P(5250, 1160, Z), P(5130, 1188, Z), P(4955, 1204, Z), P(4700, 1250, Z), P(3700, 1290, Z), P(ea, M.SF1 - 60, Z), P(ea, M.SF1, Z),
+               P(ea, M.b1, 0, true), P(ea, M.b1 + 120, 0), P(3000, M.b1 + 120, 0), P(2900, 1300, 0)];
+  return (TIX._kidOut = { pts, v: 0.1 });
+}
 function tixPutOut(ow){
   const a = ow.px - MALL_IN.x0, b = ow.py - MALL_IN.y0, out = gothW(TIX_OUT_A, Math.max(420, Math.min(1300, b)));
   /* in past the island: round its nearer end first, then out */
@@ -235471,16 +235481,11 @@ class WorldScene extends Phaser.Scene {
     {
       const T = 5600, n = Math.floor(now/T), u = now/T - n, ease = k => k*k*(3 - 2*k);
       const SLOT = [{ a: 5262, b: TIX_DESK.b }, { a: 5330, b: TIX_DESK.b + 14 }, { a: 5398, b: TIX_DESK.b - 10 }];
-      /* off with the prize, out the way in (Sir, 2026-12-14: "the children after leaving the desk seem to walk through the claw machines" --
-         the old way ended in GRAB IT's case): round her counter's end and the prize wall's, then up behind the wall, out of sight */
-      const IN = { a: 5640, b: 560 }, OUT = [{ a: 5262, b: TIX_DESK.b }, { a: 5250, b: 1160 }, { a: 5130, b: 1186 }, { a: 4955, b: 1182 }, { a: 4955, b: 1000 }];
+      const IN = { a: 5640, b: 560 };
       const PLUSH = [0xe8a0b8, 0xffd34a, 0x8fd0e8, 0xc8b2df, 0xf2b48a];
       const lerp = (p, q, k) => ({ a: p.a + (q.a - p.a)*k, b: p.b + (q.b - p.b)*k });
-      const along = (pts, k) => { const L = []; let tot = 0; for(let i = 1; i < pts.length; i++){ L.push(Math.hypot(pts[i].a - pts[i - 1].a, pts[i].b - pts[i - 1].b)); tot += L[i - 1]; }
-        let d = k*tot; for(let i = 1; i < pts.length; i++){ if(d <= L[i - 1] || i === pts.length - 1) return { p: lerp(pts[i - 1], pts[i], Math.min(1, d/L[i - 1])), th: Math.atan2(pts[i].b - pts[i - 1].b, pts[i].a - pts[i - 1].a) }; d -= L[i - 1]; } };
       /* after her counter in the draw, being in front of it */
-      /* (behind the prize wall, on the way out, in its own place: before the wall, which hides them) */
-      const key = q => q.a < 4990 && q.b < TIX_ISLAND.b1 - 10 ? q.a + q.b : Math.max(q.a + q.b, M.W + M.UPO[1] + 2.5);
+      const key = q => Math.max(q.a + q.b, M.W + M.UPO[1] + 2.5);
       const kid = (id, q, th, moving, pose, carry) => this.queueRoomPerson(vq, t, sx, sy, Object.assign(gothW(q.a, q.b), { z: M.Z2 }), partyLook(0x7100 + (id & 1023)*13, 'kid'), th, moving, id, carry,
         { dk: key(q), pose, plush: PLUSH[((id % PLUSH.length) + PLUSH.length) % PLUSH.length] });
       const step = u > 0.86 ? ease((u - 0.86)/0.14) : 0;                       // the line stepping up
@@ -235492,9 +235497,18 @@ class WorldScene extends Phaser.Scene {
         kid(id, q, Math.PI, step > 0, s2 === 0 && u < 0.24 ? { lift: [0.3, 0.8], bend: 0.5 } : s2 === 0 && u > 0.7 ? { lift: [0.3, 0.9], bend: 0.3 } : null, null);
       }
       if(step > 0) kid(n + 3, lerp(IN, SLOT[2], step), Math.atan2(SLOT[2].b - IN.b, SLOT[2].a - IN.a), true, null, null);   // a new one at the back
-      /* off with the prize: from the front at 0.86 of their cycle to 0.86 of the next (the longer way out, at a walk) */
-      const lk = u > 0.86 ? u - 0.86 : u + 0.14, lid = u > 0.86 ? n : n - 1;
-      if(lk >= 0){ const w = along(OUT, lk); kid(lid, w.p, w.th, true, null, 'plush'); }
+      /* OFF WITH THE PRIZE, OUT OF THE ARCADE (Sir, 2026-12-14: "the children after leaving the desk seem to walk through the claw
+         machines", then "have them walk out of the arcade"): from the front at 0.86 of their cycle, round her counter's end and the
+         prize wall's, out onto the gallery, down the escalator (standing on it) and away under the gallery -- out of sight there
+         while he is up. One walker (walkPathAt) for each, as Luna's way out; a few on the way at once */
+      const OUT = tixKidOut(), dur = walkPathMs(OUT);
+      for(let j = 0; j <= Math.ceil(dur/T) + 1; j++){
+        const lid = n - j, t0 = (lid + 0.86)*T;
+        if(now < t0 || now >= t0 + dur) continue;
+        const w = walkPathAt(Object.assign({}, OUT, { t0 }), now), a = w.x - M.x0, b = w.y - M.y0;
+        this.queueRoomPerson(vq, t, sx, sy, w, partyLook(0x7100 + (lid & 1023)*13, 'kid'), w.th, w.moving, lid, 'plush',
+          { dk: a > M.W ? key({ a, b }) : undefined, plush: PLUSH[((lid % PLUSH.length) + PLUSH.length) % PLUSH.length] });
+      }
     }
     const cp = tixCookAt(now) || tixCookAtPost(now);
     this.queueRoomPerson(vq, t, sx, sy, cp, K.cook, cp.th, cp.moving, 5, cp.has, cp.pose ? { pose: cp.pose } : undefined);
