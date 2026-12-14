@@ -240796,10 +240796,6 @@ class WorldScene extends Phaser.Scene {
             /* the rim's top is a frame round the opening (not a lid with the soil painted on it); through the opening, the inner
                faces of the far walls (those whose outer faces are turned away), then the soil sunk below the rim, each cut to it */
             const ow = hw + lipO, od = hd + lipO, hs = H - soilD;
-            this.quadOn(g, [GT(-ow,-od,H), GT(ow,-od,H), GT(iw,-id,H), GT(-iw,-id,H)], PL.lip);
-            this.quadOn(g, [GT(ow,-od,H), GT(ow,od,H), GT(iw,id,H), GT(iw,-id,H)], PL.lip);
-            this.quadOn(g, [GT(ow,od,H), GT(-ow,od,H), GT(-iw,id,H), GT(iw,id,H)], PL.lip);
-            this.quadOn(g, [GT(-ow,od,H), GT(-ow,-od,H), GT(-iw,-id,H), GT(-iw,id,H)], PL.lip);
             const open = [GT(-iw,-id,H), GT(iw,-id,H), GT(iw,id,H), GT(-iw,id,H)];
             for(const s of [1, -1]){
               if(!sees(s, 0, 0)){ const q = clipConvex([GT(s*iw,-id,H), GT(s*iw,id,H), GT(s*iw,id,hs), GT(s*iw,-id,hs)], open); if(q) this.quadOn(g, q, PL.inner); }
@@ -240807,6 +240803,12 @@ class WorldScene extends Phaser.Scene {
             }
             const soil = clipConvex([GT(-iw,-id,hs), GT(iw,-id,hs), GT(iw,id,hs), GT(-iw,id,hs)], open);
             if(soil) this.quadOn(g, soil, PL.soil);
+            /* the rim's frame LAST, over what is sunk inside it (Sir, 2026-12-14: props_depth, the soil laid over the near rim along
+               their shared edge): back to front, the inner walls and soil below the rim go down before the rim that stands over them */
+            this.quadOn(g, [GT(-ow,-od,H), GT(ow,-od,H), GT(iw,-id,H), GT(-iw,-id,H)], PL.lip);
+            this.quadOn(g, [GT(ow,-od,H), GT(ow,od,H), GT(iw,id,H), GT(iw,-id,H)], PL.lip);
+            this.quadOn(g, [GT(ow,od,H), GT(-ow,od,H), GT(-iw,id,H), GT(iw,id,H)], PL.lip);
+            this.quadOn(g, [GT(-ow,od,H), GT(-ow,-od,H), GT(-iw,-id,H), GT(-iw,id,H)], PL.lip);
           }
         };
         const pbush = () => {
