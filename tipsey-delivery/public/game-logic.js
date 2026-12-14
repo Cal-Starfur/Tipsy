@@ -259407,7 +259407,7 @@ const HJW_PLAN = {
      at speed he spins (the wet floor's pirouette, WET) */
   roll: { bleed: 0.00015, brake: 0.0005, stopBack: 90 },
   pud: { ahead: 1.7, rx: 64, ry: 40, endBack: 240, spinMs: 950, turns: 1.25, vSlip: 0.08 },
-  winRollMs: 1700, view: 2
+  winRollMs: 1400, winRide: 270, view: 2   // (winRide: past the closed stretch, on along the paving to the corner, where he rolls to a stop short of its kerb)   // (ALL TEN, as the original's: he rides off at his flight speed, never braked, the card at TD_VIC.cardDelay; then on, coasting on his own wheels)
 };
 const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', why: '', prev: null,
               s: 0, lat: 0, charge: 0, chargeSm: 0, air: null, locked: null, passed: 0, rolling: false, flightSpeed: 0, speed: 0,
@@ -259421,7 +259421,12 @@ function hjwDriving(){ return HJW.stage === 'count' || HJW.stage === 'live' || H
    and the route's mat and beacon there are put away. Wider than the swept pavement (hjwClosedAt): what is seen round the course. */
 const HJW_QUIET = { w: 320, e: 260, n: 620, s: 60 };
 function hjwQuietAt(x, y){ const C = HJW_PLAN.closed, Q = HJW_QUIET; return hjwShown() && x > C.x0 - Q.w && x < C.x1 + Q.e && y > C.y0 - Q.n && y < C.y1 + Q.s; }
-function hjwClosedAt(x, y){ const C = HJW_PLAN.closed; return hjwShown() && x > C.x0 && x < C.x1 && y > C.y0 && y < C.y1; }
+function hjwClosedAt(x, y){ const C = HJW_PLAN.closed; return hjwShown() && x > C.x0 && x < C.x1 && y > C.y0 && y < C.y1 + (HJW.victory ? HJW_PLAN.winRide : 0); }   // (the ride off's crossing kept clear of new cars too)
+/* THE ORIGINAL'S PACE AT VIEW 2 (Sir, 2026-12-14: "keep view 2 for the jump but make sure his speed seems the same"): the original ran at
+   view 1, and view 2 shows ZOOM_K[0]/ZOOM_K[1] (~2.1x) more street, so the same speed crawled across the screen. The run's clock is sped
+   up by that much instead -- the sim steps in course time (hjwDrive), so every distance, arc and jump is the original's to the unit, only
+   quicker -- and a tap is worth as much more (hjwTap), so the same real tapping rhythm lands the same charge on the same jumps */
+function hjwTimeK(){ return ZOOM_K[0]/ZOOM_K[Math.max(0, Math.min(ZOOM_K.length - 1, HJW_PLAN.view - 1))]; }
 function hjwJumpObjects(){ return null; }                        // (his own jump, not the kit's: hjwDrive)
 /* JUMP n (1..10), the original's hjBuildCourse in world units: s runs down the pavement (+y) */
 function hjwCourse(n){
@@ -259448,7 +259453,7 @@ function hjwPutOnLine(scene){
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.jumpPitch = 0;
   HJW.s = P.startY; HJW.lat = P.cx; HJW.prev = HJW.s;
   HJW.charge = 0; HJW.chargeSm = 0; HJW.air = null; HJW.locked = null; HJW.passed = 0; HJW.rolling = false; HJW.flightSpeed = 0; HJW.speed = 0;
-  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
+  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
   HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0;
   scene.owCorridor = hjwCorridor();
   hjwMeter(true);
@@ -259509,7 +259514,7 @@ function hjwTap(now, src){
   if(HJW.srcLast[k] && t - HJW.srcLast[k] < 20) return;
   HJW.srcLast[k] = t;
   if(/^Key/.test(k)) HJW.keyT = t;                                // (A and D steer too: a key tap holds the steering off a moment)
-  HJW.charge = Math.min(HJ_CH.chargeMax, HJW.charge + HJ_CH.add);
+  HJW.charge = Math.min(HJ_CH.chargeMax, HJW.charge + HJ_CH.add*hjwTimeK());   // (worth the sped-up clock's share: hjwTimeK)
   HJW.lastTap = t;
 }
 /* owStep hands him here while the course has him (owStep's sx, sy: the stick, past its dead zone). The original's hjSim, along y. */
@@ -259517,26 +259522,28 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
   if(!hjwShown() || !HJW.ch || !(HJW.stage === 'count' || HJW.stage === 'live' || HJW.stage === 'cleared')) return false;
   const P = HJW_PLAN, ch = HJW.ch, now = scene.time.now;
   if(HJW.stage === 'count'){ ow.vel = 0; hjwPose(scene, ow, 0, 0); return true; }
-  let left = dt;
+  const TK = hjwTimeK();
+  let left = dt*TK;                                                 // (in course time: hjwTimeK)
   while(left > 0.01 && (HJW.stage === 'live' || HJW.stage === 'cleared')){
     const h = Math.min(HJ_STEP, left); left -= h;
     if(HJW.stage === 'cleared'){                                    // rolling out of a clean landing: on at his flight speed (THE ROLL-OUT)
       const R = P.roll, U = P.pud, rem = P.closed.y1 - R.stopBack - HJW.s;
-      HJW.speed *= Math.max(0, 1 - h*R.bleed);
-      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur; S.t += h; HJW.spinAng += S.rate*h*2*(1 - u); HJW.speed *= Math.max(0, 1 - h*0.0009); if(S.t >= S.dur) HJW.spin = null; }
-      HJW.speed = rem <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem));   // (stopped short of the block's end)
+      if(!HJW.victory) HJW.speed *= Math.max(0, 1 - h*R.bleed);
+      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur, hr = h/TK; S.t += hr; HJW.spinAng += S.rate*hr*2*(1 - u); HJW.speed *= Math.max(0, 1 - hr*0.0004); if(S.t >= S.dur) HJW.spin = null; }
+      if(!HJW.victory) HJW.speed = rem <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem));   // (stopped short of the block's end; ALL TEN rides off, never braked)
       const pd = hjwPuddle(ch), ex = (HJW.lat - pd.x)/U.rx, ey = (HJW.s - pd.y)/U.ry;
       if(!HJW.spin && !HJW.spunPud && ex*ex + ey*ey < 1 && HJW.speed > U.vSlip){   // (through the puddle: the pirouette)
         HJW.spunPud = true; const dir = Math.random() < 0.5 ? 1 : -1;
         HJW.spin = { t: 0, dur: U.spinMs, rate: dir*Math.PI*2*U.turns/U.spinMs };
         if(typeof sfxThump === "function") sfxThump(0.2); }
+      if(HJW.victory){ const rem2 = P.closed.y1 + P.winRide - HJW.s; HJW.speed = rem2 <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem2)); }   // (ALL TEN: rides off down the paving and rolls to a stop at the corner)
       HJW.s += HJW.speed*h;
       const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
       HJW.z = cz; continue;
     }
     if(HJ_CH.autoTap > 0 && !HJW.air && !HJW.rolling){              // (headless testing only, as the original's)
-      const iv = 1000/HJ_CH.autoTap; HJW.autoAcc += h;
-      while(HJW.autoAcc >= iv){ HJW.autoAcc -= iv; HJW.charge = Math.min(HJ_CH.chargeMax, HJW.charge + HJ_CH.add); HJW.lastTap = performance.now(); }
+      const iv = 1000/HJ_CH.autoTap; HJW.autoAcc += h/TK;
+      while(HJW.autoAcc >= iv){ HJW.autoAcc -= iv; HJW.charge = Math.min(HJ_CH.chargeMax, HJW.charge + HJ_CH.add*TK); HJW.lastTap = performance.now(); }
     }
     if(!HJW.air){                                                   // charge only bleeds while grounded; locked for the flight
       HJW.charge = Math.max(0, HJW.charge - HJ_CH.decay*HJW.charge*h);
@@ -259598,7 +259605,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
     hjwQuit(scene); csSay("Hydrant Jump packed up. Jump " + HJW.level + " is waiting at the fire station."); return true;
   }
   if(HJW.lastTap && HJW.lastTap !== HJW._seenTap){ HJW._seenTap = HJW.lastTap; HJW.lastTapNow = now; }
-  ow.vel = HJW.speed;
+  ow.vel = HJW.speed*TK;                                          // (his real speed: the wheels and the rest of the game)
   hjwPose(scene, ow, HJW.z || 0, dt);
   hjwMeter(HJW.stage === 'live' || HJW.stage === 'cleared');
   return true;
@@ -259646,7 +259653,7 @@ function hjwCleared(scene, now){
   HJW.stage = 'cleared'; HJW.clearT = now; HJW.speed = HJW.flightSpeed;
   tpProfile.hjBest = Math.max(tpProfile.hjBest || 0, n);
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  if(n >= N){ HJW.winAt = now + HJW_PLAN.winRollMs; return; }   // (the last: he rolls out first, then the card -- hjwTick)
+  if(n >= N){ HJW.winAt = now + HJW_PLAN.winRollMs; HJW.victory = true; return; }   // (the last: he rolls out first, then the card -- hjwTick)
   tpProfile.hjLevel = n + 1; hjwSave();
   csSay("Jump " + n + " cleared! Next: " + (n + 1) + " hydrants.");
 }
@@ -259661,9 +259668,7 @@ function hjwSave(){
 function hjwWin(scene){
   tpProfile.hjLevel = 1;                                                     // (the next visit starts the ladder again)
   tpCompleteMission("jump-hydrant"); hjwSave();
-  if(tpProfile.equipped !== "fire-chief" && typeof tpApplySkin === "function"){ tpSkinPreview = true; tpApplySkin("fire-chief"); }
-  HJW.stage = 'done'; csCountEl(false); hjwTimerTick(); hjwMeter(false);
-  if(scene && scene.ow) scene.ow.vel = Math.min(scene.ow.vel, OW_D.vMax*0.5);   // (handed back to his own wheels: not at the tap run's speed, past their top)
+  HJW.carded = true; csCountEl(false); hjwMeter(false);   // (his own skin kept: the Chief's waits in the garage, under Skins; still rolling under the card -- hjwTick hands him back once he has stopped)
   hjwCard(scene, true, "You beat the " + HJR.name + ".", hjrWinPay());   // (THE CHIEF: his tips and his ride)
 }
 function hjwEnd(scene, why){
@@ -259728,7 +259733,10 @@ function hjwTick(scene, ow){
     return;
   }
   if(cnt && HJW.goT && now - HJW.goT > 700) csCountEl(false);
-  if(HJW.stage === 'cleared' && HJW.winAt){ if(now >= HJW.winAt){ HJW.winAt = 0; hjwWin(scene); } return; }
+  if(HJW.stage === 'cleared' && HJW.victory){
+    if(HJW.winAt && now >= HJW.winAt){ HJW.winAt = 0; hjwWin(scene); }
+    if(HJW.carded && HJW.speed <= 0){ HJW.stage = 'done'; hjwTimerTick(); ow.yaw = owWrapAngle(P.yaw + (HJW.spinAng || 0)); ow.vel = 0; ow.jumpZ = 0; }   // (stopped at the corner: his own wheels again)
+    return; }
   if(HJW.stage === 'cleared' && now - HJW.clearT > P.nextMs){ hjwSetLevel(HJW.level + 1); hjwPutOnLine(scene); csCountEl(true); hjwTimerTick(); }
 }
 /* drawn while the run is up: the kicker and the catch ramp (cached), the hydrants (cached; a burst one's iron cached, its jet live), the
