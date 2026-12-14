@@ -259421,7 +259421,7 @@ const HJW_PLAN = {
      at speed he spins (the wet floor's pirouette, WET) */
   roll: { bleed: 0.00015, brake: 0.0005, stopBack: 90 },
   pud: { ahead: 1.7, rx: 64, ry: 40, endBack: 240, spinMs: 950, turns: 1.25, vSlip: 0.08 },
-  winRollMs: 1400, winRide: 270, view: 2   // (winRide: past the closed stretch, on along the paving to the corner, where he rolls to a stop short of its kerb)   // (ALL TEN, as the original's: he rides off at his flight speed, never braked, the card at TD_VIC.cardDelay; then on, coasting on his own wheels)
+  winRollMs: 1400, winRide: 1250, view: 2   // (winRide: past the closed stretch, on over the zebra to the far pavement, where he rolls to a stop: the original's lap rolled on into the city, nothing to hit while it ran (state 'victory'); here the course drives him, so nothing touches him either)   // (ALL TEN, as the original's: he rides off at his flight speed, never braked, the card at TD_VIC.cardDelay; then on, coasting on his own wheels)
 };
 const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', why: '', prev: null,
               s: 0, lat: 0, charge: 0, chargeSm: 0, air: null, locked: null, passed: 0, rolling: false, flightSpeed: 0, speed: 0,
@@ -259550,7 +259550,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
         HJW.spunPud = true; const dir = Math.random() < 0.5 ? 1 : -1;
         HJW.spin = { t: 0, dur: U.spinMs, rate: dir*Math.PI*2*U.turns/U.spinMs };
         if(typeof sfxThump === "function") sfxThump(0.2); }
-      if(HJW.victory){ const rem2 = P.closed.y1 + P.winRide - HJW.s; HJW.speed = rem2 <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem2)); }   // (ALL TEN: rides off down the paving and rolls to a stop at the corner)
+      if(HJW.victory){ const rem2 = P.closed.y1 + P.winRide - HJW.s; HJW.speed = rem2 <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem2)); }   // (ALL TEN: rides off down the paving, over the zebra, and rolls to a stop on the far pavement)
       HJW.s += HJW.speed*h;
       const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
       HJW.z = cz; continue;
@@ -259749,7 +259749,7 @@ function hjwTick(scene, ow){
   if(cnt && HJW.goT && now - HJW.goT > 700) csCountEl(false);
   if(HJW.stage === 'cleared' && HJW.victory){
     if(HJW.winAt && now >= HJW.winAt){ HJW.winAt = 0; hjwWin(scene); }
-    if(HJW.carded && HJW.speed <= 0){ HJW.stage = 'done'; hjwTimerTick(); ow.yaw = owWrapAngle(P.yaw + (HJW.spinAng || 0)); ow.vel = 0; ow.jumpZ = 0; }   // (stopped at the corner: his own wheels again)
+    if(HJW.carded && HJW.speed <= 0){ HJW.stage = 'done'; hjwTimerTick(); ow.yaw = owWrapAngle(P.yaw + (HJW.spinAng || 0)); ow.vel = 0; ow.jumpZ = 0; }   // (stopped on the far pavement: his own wheels again)
     return; }
   if(HJW.stage === 'cleared' && now - HJW.clearT > P.nextMs){ hjwSetLevel(HJW.level + 1); hjwPutOnLine(scene); csCountEl(true); hjwTimerTick(); }
 }
