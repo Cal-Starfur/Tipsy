@@ -24609,8 +24609,9 @@ function tixWalkAt(M, now){
    taking a kid's tickets, back to the prize wall to reach one down, and over to hand it across -- round and round. Her
    turns ease over MEET.turnMs (R14: the heading jumped 0 <-> pi). Listed in CITY_PEOPLE ('Marisol and the cook') */
 function tixHerAtWork(now){
-  const T = 5600, u = ((now/T) % 1 + 1) % 1, wall = TIX_DESK.a - 14, desk = TIX_DESK.a + 22, ease = k => k*k*(3 - 2*k), tu = MEET.turnMs/T;
-  const PLUSH = [0xe8a0b8, 0xffd34a, 0x8fd0e8, 0xc8b2df, 0xf2b48a], plush = PLUSH[Math.floor(now/T) % PLUSH.length];
+  /* (one kid served a TIX_SERVE_T, the serve itself TIX_SERVE_MS of it; between, she stands at her counter -- Sir, 2026-12-14, "fewer kids and slower") */
+  const T = TIX_SERVE_MS, u = Math.min(1, ((now % TIX_SERVE_T) + TIX_SERVE_T) % TIX_SERVE_T/T), wall = TIX_DESK.a - 14, desk = TIX_DESK.a + 22, ease = k => k*k*(3 - 2*k), tu = MEET.turnMs/T;
+  const PLUSH = [0xe8a0b8, 0xffd34a, 0x8fd0e8, 0xc8b2df, 0xf2b48a], plush = PLUSH[Math.floor(now/TIX_SERVE_T) % PLUSH.length];
   let a = desk, th = 0, moving = false, pose = null, carry = null;
   if(u < 0.24){ pose = { lift: [0.85 + 0.06*Math.sin(now*0.012), 0.95], bend: 0.35 }; }                       // tickets across the counter
   else if(u < 0.36){ a = desk + (wall - desk)*ease((u - 0.24)/0.12); th = Math.PI*ease(Math.min(1, (u - 0.24)/tu)); moving = true; }   // back to the wall, turning
@@ -24642,15 +24643,63 @@ function tixHerComes(scene, ow, now, has){
   TIX.who = Object.assign(tixWalk(ow, [gothW(TIX_DESK.a, TIX_DESK.b), gothW(TIX_DESK.a, eb)], now, scene), { has });
 }
 /* back out onto the gallery */
-/* the kids' way out of High Tide with their prize (queueTix): round the counter's and the prize wall's south ends, west over the
-   gallery, down the escalator's down lane, and in under the gallery. Built once */
-function tixKidOut(){
-  if(TIX._kidOut) return TIX._kidOut;
-  const M = MALL_IN, Z = M.Z2, e = M.ESC[1], ea = (e.dn[0] + e.dn[1])/2;
+/* HIGH TIDE'S FAMILIES (Sir, 2026-12-14: "fewer kids and slower and they should be going to meet their parents somewhere, we need to
+   give them a real live feel"): a kid served every TIX_SERVE_T, two in her line. Each kid comes up the escalator with a mum or dad;
+   at the top the parent goes to wait on the gallery just outside the arcade, the kid on to the back of the line. Prize in hand, the
+   kid runs out to them, a moment together, and off they go side by side, back down the escalator and away under the gallery (out of
+   sight while he is up there). Kid n is served in cycle n; all of it is off the clock, so everyone is where they should be at any time. */
+const TIX_SERVE_T = 20000, TIX_SERVE_MS = 5600, TIX_STEP = 0.86*TIX_SERVE_MS, TIX_STEP_MS = 0.14*TIX_SERVE_MS, TIX_ARRIVE = 9000, TIX_HUG_MS = 1600;
+const TIX_SLOT = [{ a: 5262, b: 860 }, { a: 5330, b: 874 }], TIX_WAIT = [{ a: 4690, b: 1030 }, { a: 4700, b: 1190 }];
+function tixFamilyWays(){
+  if(TIX._ways) return TIX._ways;
+  const M = MALL_IN, Z = M.Z2, E = M.ESC[1], ea = (E.dn[0] + E.dn[1])/2, eu = (E.up[0] + E.up[1])/2;
   const P = (a, b, z, ride) => Object.assign(gothW(a, b), { z, ride: !!ride });
-  const pts = [P(5262, TIX_DESK.b, Z), P(5250, 1160, Z), P(5130, 1188, Z), P(4955, 1204, Z), P(4700, 1250, Z), P(3700, 1290, Z), P(ea, M.SF1 - 60, Z), P(ea, M.SF1, Z),
-               P(ea, M.b1, 0, true), P(ea, M.b1 + 120, 0), P(3000, M.b1 + 120, 0), P(2900, 1300, 0)];
-  return (TIX._kidOut = { pts, v: 0.1 });
+  /* (side by side: the parent a little west on the stairs, the kid a little east) */
+  const up = d => [P(3700 + d, 1300, 0), P(3700 + d, M.b1 + 120, 0), P(eu + d, M.b1 + 120, 0), P(eu + d, M.b1, 0), P(eu + d, M.SF1, Z, true), P(eu + d, M.SF1 - 60, Z), P(3700, 1290 + d, Z), P(4560, 1250 + d, Z)];
+  const down = d => [P(3700, 1290 + d, Z), P(ea + d, M.SF1 - 60, Z), P(ea + d, M.SF1, Z), P(ea + d, M.b1, 0, true), P(ea + d, M.b1 + 120, 0), P(3700 + d, M.b1 + 120, 0), P(3700 + d, 1300, 0)];
+  const round = [P(5250, 1160, Z), P(5130, 1188, Z), P(4955, 1204, Z)];                  // round her counter's south end and the prize wall's
+  const W = TIX_WAIT.map(w => P(w.a, w.b, Z)), Wk = TIX_WAIT.map(w => P(w.a + 40, w.b + 16, Z));
+  const way = pts => ({ pts, v: 0.11 });
+  const ways = [0, 1].map(k => ({
+    kidIn: way([...up(22), P(4955, 1204, Z), P(5130, 1188, Z), P(5250, 1160, Z), P(TIX_SLOT[1].a, TIX_SLOT[1].b, Z)]),
+    parIn: way([...up(-22), W[k]]),
+    kidTo: way([P(TIX_SLOT[0].a, TIX_SLOT[0].b, Z), ...round, Wk[k]]),
+    kidOut: way([Wk[k], ...down(22)]),
+    parOut: way([W[k], ...down(-22)]) }));
+  ways.forEach(w => { for(const k in w) walkPathMs(w[k]); });                         // (their lengths, once)
+  return (TIX._ways = ways);
+}
+/* everyone of High Tide's families on the floor now: [{ id, kid, x, y, z, ride, th, moving, pose, carry }] */
+function tixFamilies(now){
+  const T = TIX_SERVE_T, n = Math.floor(now/T), ms = now - n*T, out = [], ease = k => k*k*(3 - 2*k), MW = ways => walkPathMs(ways);
+  const at = (way, t0, id, kid, carry, faceTh) => { const w = walkPathAt(Object.assign({}, way, { t0, faceTh }), now); if(w) out.push(Object.assign(w, { id, kid, carry })); };
+  const stand = (q, th, id, kid, pose, carry) => out.push(Object.assign(gothW(q.a, q.b), { z: MALL_IN.Z2, th, moving: false, id, kid, pose, carry }));
+  for(let id = n - 4; id <= n + 3; id++){
+    const Wy = tixFamilyWays()[id & 1], tA = (id - 2)*T + TIX_ARRIVE, tL = id*T + TIX_STEP;
+    const kIn0 = tA - MW(Wy.kidIn), pIn0 = kIn0;                                     // (up together, from under the gallery)
+    const tM = tL + MW(Wy.kidTo), tO = tM + TIX_HUG_MS, tEnd = tO + Math.max(MW(Wy.kidOut), MW(Wy.parOut));
+    if(now < kIn0 || now >= tEnd) continue;
+    const W = TIX_WAIT[id & 1], toKid = Math.atan2(16, 40), toPar = toKid + Math.PI;
+    /* the parent: up with the kid, then waiting outside the arcade, turned to it; to the kid as they come; off together */
+    if(now < tO){ const w = walkPathAt(Object.assign({}, Wy.parIn, { t0: pIn0, faceTh: 0 }), now);
+      if(w.there && now > tM - 1200){ const k = ease(Math.min(1, (now - (tM - 1200))/MEET.turnMs)); w.th = Math.atan2(Math.sin(w.th), Math.cos(w.th))*(1 - k) + toKid*k; }   // (turning to the kid as they come)
+      out.push(Object.assign(w, { id, kid: false, pose: now >= tM ? { lift: [0.35, 0.5], bend: 0.3 } : null })); }
+    else at(Wy.parOut, tO, id, false, null);
+    /* the kid: up, along to the back of the line, in it, served, out to the parent with the prize, off together */
+    if(now < tA) at(Wy.kidIn, kIn0, id, true, null, Math.PI);
+    else if(now < tL){
+      const m = now - (id - 1)*T;                                                    // (into the cycle before theirs: at the back, then stepping up)
+      if(now < (id - 1)*T + TIX_STEP) stand(TIX_SLOT[1], Math.PI, id, true, null, null);
+      else if(now < (id - 1)*T + TIX_STEP + TIX_STEP_MS){ const k = ease((m - TIX_STEP)/TIX_STEP_MS), q = { a: TIX_SLOT[1].a + (TIX_SLOT[0].a - TIX_SLOT[1].a)*k, b: TIX_SLOT[1].b + (TIX_SLOT[0].b - TIX_SLOT[1].b)*k };
+        out.push(Object.assign(gothW(q.a, q.b), { z: MALL_IN.Z2, th: Math.PI, moving: true, id, kid: true })); }
+      else { const u = (now - id*T)/TIX_SERVE_MS;                                    // (at the front: tickets across, the prize taken)
+        stand(TIX_SLOT[0], Math.PI, id, true, u >= 0 && u < 0.24 ? { lift: [0.3, 0.8], bend: 0.5 } : u > 0.7 ? { lift: [0.3, 0.9], bend: 0.3 } : null, null); }
+    }
+    else if(now < tM) at(Wy.kidTo, tL, id, true, 'plush', toPar);
+    else if(now < tO){ const w = walkPathAt(Object.assign({}, Wy.kidTo, { t0: tL, faceTh: toPar }), now); out.push(Object.assign(w, { id, kid: true, carry: 'plush', pose: { lift: [0.3, 1.0], bend: 0.2 } })); }
+    else at(Wy.kidOut, tO, id, true, 'plush');
+  }
+  return out;
 }
 function tixPutOut(ow){
   const a = ow.px - MALL_IN.x0, b = ow.py - MALL_IN.y0, out = gothW(TIX_OUT_A, Math.max(420, Math.min(1300, b)));
@@ -233718,39 +233767,15 @@ class WorldScene extends Phaser.Scene {
       const D = W;
       this.queueRoomPerson(vq, t, sx, sy, D, K.her, th, moving, 3, carry, { dk: M.W + M.UPO[1] + 1.5, pose, plush: pc });
     }
-    /* THE LINE (Sir, 2026-10-21: "they don't move away after they trade"): three kids queued at her counter, the
-       front one handing over tickets; once the prize is across, off they go with it, the others step up, a new one
-       joins the back. Each kid is the cycle they're served in (n): seeded by it, so the line keeps its faces as it moves. */
+    /* THE LINE AND HIGH TIDE'S FAMILIES (tixFamilies): two kids at her counter, the front one handing over tickets; their mums and
+       dads waiting on the gallery, the ones coming and going. Each seeded by the cycle they're served in, so a face keeps its look */
     {
-      const T = 5600, n = Math.floor(now/T), u = now/T - n, ease = k => k*k*(3 - 2*k);
-      const SLOT = [{ a: 5262, b: TIX_DESK.b }, { a: 5330, b: TIX_DESK.b + 14 }, { a: 5398, b: TIX_DESK.b - 10 }];
-      const IN = { a: 5640, b: 560 };
       const PLUSH = [0xe8a0b8, 0xffd34a, 0x8fd0e8, 0xc8b2df, 0xf2b48a];
-      const lerp = (p, q, k) => ({ a: p.a + (q.a - p.a)*k, b: p.b + (q.b - p.b)*k });
-      /* after her counter in the draw, being in front of it */
-      const key = q => Math.max(q.a + q.b, M.W + M.UPO[1] + 2.5);
-      const kid = (id, q, th, moving, pose, carry) => this.queueRoomPerson(vq, t, sx, sy, Object.assign(gothW(q.a, q.b), { z: M.Z2 }), partyLook(0x7100 + (id & 1023)*13, 'kid'), th, moving, id, carry,
-        { dk: key(q), pose, plush: PLUSH[((id % PLUSH.length) + PLUSH.length) % PLUSH.length] });
-      const step = u > 0.86 ? ease((u - 0.86)/0.14) : 0;                       // the line stepping up
-      for(let s2 = 0; s2 < 3; s2++){
-        const id = n + s2;
-        if(s2 === 0 && step > 0) continue;                                     // (the front one is off: below)
-        const from = SLOT[s2], to = s2 === 0 ? SLOT[0] : SLOT[s2 - 1];
-        const q = step > 0 ? lerp(from, to, step) : from;
-        kid(id, q, Math.PI, step > 0, s2 === 0 && u < 0.24 ? { lift: [0.3, 0.8], bend: 0.5 } : s2 === 0 && u > 0.7 ? { lift: [0.3, 0.9], bend: 0.3 } : null, null);
-      }
-      if(step > 0) kid(n + 3, lerp(IN, SLOT[2], step), Math.atan2(SLOT[2].b - IN.b, SLOT[2].a - IN.a), true, null, null);   // a new one at the back
-      /* OFF WITH THE PRIZE, OUT OF THE ARCADE (Sir, 2026-12-14: "the children after leaving the desk seem to walk through the claw
-         machines", then "have them walk out of the arcade"): from the front at 0.86 of their cycle, round her counter's end and the
-         prize wall's, out onto the gallery, down the escalator (standing on it) and away under the gallery -- out of sight there
-         while he is up. One walker (walkPathAt) for each, as Luna's way out; a few on the way at once */
-      const OUT = tixKidOut(), dur = walkPathMs(OUT);
-      for(let j = 0; j <= Math.ceil(dur/T) + 1; j++){
-        const lid = n - j, t0 = (lid + 0.86)*T;
-        if(now < t0 || now >= t0 + dur) continue;
-        const w = walkPathAt(Object.assign({}, OUT, { t0 }), now), a = w.x - M.x0, b = w.y - M.y0;
-        this.queueRoomPerson(vq, t, sx, sy, w, partyLook(0x7100 + (lid & 1023)*13, 'kid'), w.th, w.moving, lid, 'plush',
-          { dk: a > M.W ? key({ a, b }) : undefined, plush: PLUSH[((lid % PLUSH.length) + PLUSH.length) % PLUSH.length] });
+      const key = (a, b) => a > M.W ? Math.max(a + b, M.W + M.UPO[1] + 2.5) : undefined;   // (in the arcade: after her counter in the draw, being in front of it)
+      for(const f of tixFamilies(now)){
+        const a = f.x - M.x0, b = f.y - M.y0, L = f.kid ? partyLook(0x7100 + (f.id & 1023)*13, 'kid') : partyLook(0x7900 + (f.id & 1023)*17, f.id & 2 ? 'mom' : 'dad');
+        this.queueRoomPerson(vq, t, sx, sy, f, L, f.th, f.moving, f.id + (f.kid ? 0 : 0.5), f.carry || null,
+          { dk: key(a, b), pose: f.pose || undefined, plush: PLUSH[((f.id % PLUSH.length) + PLUSH.length) % PLUSH.length] });
       }
     }
     const cp = tixCookAt(now) || tixCookAtPost(now);
