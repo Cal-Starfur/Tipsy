@@ -261238,7 +261238,7 @@ const HJW_PLAN = {
   side: 110,                                                     // the stick moves him this far either side of the lane
   steer: 0.16,                                                   // across the pavement at full stick, u/ms
   idleMs: 9000,                                                  // stood at the line this long with no tap: packed up
-  countMs: 2400, nextMs: 2200, sprayMs: 1300,
+  countMs: 2400, nextMs: 1500, sprayMs: 1300,
   /* THE ROLL-OUT AND THE PUDDLE (Sir, 2026-12-13: "when he landed the jump he kept rolling i really liked that and there was a puddle
      that he would go through and spin"): a clean landing keeps his flight speed (the original's -- it held the charge through the
      roll-out), braking only to stop short of the block's end; the hydrants' water lies in a puddle past the catch ramp, and through it
@@ -261259,7 +261259,7 @@ function hjwDriving(){ return HJW.stage === 'count' || HJW.stage === 'live' || H
    and the route's mat and beacon there are put away. Wider than the swept pavement (hjwClosedAt): what is seen round the course. */
 const HJW_QUIET = { w: 320, e: 260, n: 620, s: 60 };
 function hjwQuietAt(x, y){ const C = HJW_PLAN.closed, Q = HJW_QUIET; return hjwShown() && x > C.x0 - Q.w && x < C.x1 + Q.e && y > C.y0 - Q.n && y < C.y1 + Q.s; }
-function hjwClosedAt(x, y){ const C = HJW_PLAN.closed; return hjwShown() && x > C.x0 && x < C.x1 && y > C.y0 && y < C.y1 + (HJW.victory ? HJW_PLAN.winRide : 0); }   // (the ride off's crossing kept clear of new cars too)
+function hjwClosedAt(x, y){ const C = HJW_PLAN.closed; return hjwShown() && x > C.x0 && x < C.x1 && y > C.y0 && y < C.y1 + (HJW.stage === 'cleared' || HJW.victory ? HJW_PLAN.winRide : 0); }   // (the ride off's crossing kept clear of new cars too)
 /* THE ORIGINAL'S PACE AT VIEW 2 (Sir, 2026-12-14: "keep view 2 for the jump but make sure his speed seems the same"): the original ran at
    view 1, and view 2 shows ZOOM_K[0]/ZOOM_K[1] (~2.1x) more street, so the same speed crawled across the screen. The run's clock is sped
    up by that much instead -- the sim steps in course time (hjwDrive), so every distance, arc and jump is the original's to the unit, only
@@ -261366,15 +261366,15 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
     const h = Math.min(HJ_STEP, left); left -= h;
     if(HJW.stage === 'cleared'){                                    // rolling out of a clean landing: on at his flight speed (THE ROLL-OUT)
       const R = P.roll, U = P.pud, rem = P.closed.y1 - R.stopBack - HJW.s;
-      if(!HJW.victory) HJW.speed *= Math.max(0, 1 - h*R.bleed);
+      /* EVERY clean landing rides on (the original's: the charge held through the roll-out, he coasted at his flight speed till the next jump's
+         reset, hjPendingReset 1500): never bled or braked on the paving; only stopped on the far pavement, over the zebra (winRide) */
       if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur, hr = h/TK; S.t += hr; HJW.spinAng += S.rate*hr*2*(1 - u); HJW.speed *= Math.max(0, 1 - hr*0.0004); if(S.t >= S.dur){ HJW.spin = null; HJW.spinAng = 0; }   // (one whole turn: he comes out of it facing down the paving, rolling on straight, never crabbing sideways) }
-      if(!HJW.victory) HJW.speed = rem <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem));   // (stopped short of the block's end; ALL TEN rides off, never braked)
       const pd = hjwPuddle(ch), ex = (HJW.lat - pd.x)/U.rx, ey = (HJW.s - pd.y)/U.ry;
       if(!HJW.spin && !HJW.spunPud && ex*ex + ey*ey < 1 && HJW.speed > U.vSlip){   // (through the puddle: the pirouette)
         HJW.spunPud = true; const dir = Math.random() < 0.5 ? 1 : -1;
         HJW.spin = { t: 0, dur: U.spinMs, rate: dir*Math.PI*2*U.turns/U.spinMs };
         if(typeof sfxThump === "function") sfxThump(0.2); }
-      if(HJW.victory){ const rem2 = P.closed.y1 + P.winRide - HJW.s; HJW.speed = rem2 <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem2)); }   // (ALL TEN: rides off down the paving, over the zebra, and rolls to a stop on the far pavement)
+      { const rem2 = P.closed.y1 + P.winRide - HJW.s; HJW.speed = rem2 <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem2)); }   // (ALL TEN: rides off down the paving, over the zebra, and rolls to a stop on the far pavement)
       HJW.s += HJW.speed*h;
       const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
       HJW.z = cz; continue;
