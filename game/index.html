@@ -14413,7 +14413,7 @@ function owSendCrew(scene, tow){
     ow.rescue = {
       x: ow.px, y: ow.py, yaw: ow.yaw,
       lost: delivery ? tpCarryHeld(scene).length : 0,
-      pirate: scene.tipCause === 'pirate',   // (the porch pirates shoved him over: they have it -- PPR)
+      pirate: scene.tipCause === 'pirate' ? (scene._pprName || 'Porch pirates') : null,   // (the porch pirates shoved him over: they have it -- which gang, PPR_GANGS' name)
       shop: delivery && R ? (R.pickupShopReq || R.pickupShopName || null) : null,
       nav: delivery ? null : nav, navAny: nav,
       holdMs: OW_RESCUE.holdMs,
@@ -14557,7 +14557,7 @@ function owRescue(scene){
   if(delivery){
     const n = rc.lost;
     tpToast((rc.tow ? "Towed to a charger. " : "")
-            + (rc.pirate ? (n > 1 ? "Porch pirates took all " + n + " orders!" : "Porch pirates took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost.")
+            + (rc.pirate ? (n > 1 ? rc.pirate + " took all " + n + " orders!" : rc.pirate + " took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost.")
             + (label ? " " + label + " has it ready again." : ""));
   } else if(rc.saved){
     const msg = "Crew pass used: the crew saved everything you were carrying.";
@@ -204919,10 +204919,15 @@ const PPR_CFG = { see: 620, lose: 1900, chaseMs: 22000, coolMs: 45000, runV: 0.1
                   robotSee: 560, robotMs: 15000, robotCool: 60000, loiterP: 0.3, loiter: [3000, 8000], scanMs: 500, apart: 2000 };
 /* the gangs: the day's, and after dark the rest of them (isNightNow; Sir, 2026-12-15: "bump up the amount of porch pirates that are
    around after dark to make it less safe for tipsey") -- each its own three, its own packs */
-const PPR_GANGS = [{ seeds: [0x9a1e1, 0x9a1e7, 0x9a1f3], packs: [0x2a5a8a, 0xb8322a, 0x4a6a3a] },
-                   { seeds: [0x9a2e3, 0x9a2e9, 0x9a2f5], packs: null },                                // (the tracksuits: nothing on their backs)
-                   { seeds: [0x9a3d1, 0x9a3d9, 0x9a3e7], packs: [0x2a2c30, 0x33363c, 0x2a2c30] },      // (the fake couriers' packs)
-                   { seeds: [0x9a4b3, 0x9a4bd, 0x9a4c5], packs: null }];                               // (the puffer vests)
+/* THEIR NAMES (Sir, 2026-12-15: "lets name the gangs"): in his toast when they rob him or one of his crew, and shouted when they spot a mark */
+const PPR_GANGS = [{ name: "The Porch Rats", seeds: [0x9a1e1, 0x9a1e7, 0x9a1f3], packs: [0x2a5a8a, 0xb8322a, 0x4a6a3a],
+                     spot: ["Porch Rats, baby!", "Rats on the box!", "Porch Rats! Get it!"] },
+                   { name: "The Velour Mob", seeds: [0x9a2e3, 0x9a2e9, 0x9a2f5], packs: null,                                // (the tracksuits: nothing on their backs)
+                     spot: ["Velour Mob's collecting!", "Mob tax, mailbox!", "The Mob wants a word!"] },
+                   { name: "The Last Mile Gang", seeds: [0x9a3d1, 0x9a3d9, 0x9a3e7], packs: [0x2a2c30, 0x33363c, 0x2a2c30],    // (the fake couriers' packs)
+                     spot: ["Last Mile! We'll take it from here!", "Courier swap! Hand it over!", "We deliver... to us!"] },
+                   { name: "The Puffers", seeds: [0x9a4b3, 0x9a4bd, 0x9a4c5], packs: null,                                   // (the puffer vests)
+                     spot: ["Puffers! Grab it!", "Puff up, it's ours!", "Puffers on the box!"] }];
 const PPR_NIGHT = 4;   // gangs out after dark (one by day)
 const PPR_PRY = { inMs: 600, digMs: 900, outMs: 350, lidMs: 1700 };   // (the reach in as the lid comes up, the rummage, the parcel out; the lid up this long)
 /* how the three stroll behind their trail: how far back along it, and across it */
@@ -205099,12 +205104,12 @@ function pprLook(scene, R, now){
   const ow = scene.ow, P = PPR_CFG;
   if(!PPR.gangs.some(o => o !== R && o.tgt === 'tip') && pprOk(scene) && (orderAboard(scene) || R.any)
      && R.gang.some(m => Math.hypot(m.x - ow.px, m.y - ow.py) < P.see) && scene.visProp("people", R.lx, R.ly)){
-    pprGo(scene, R, 'tip', now); pprSay(scene, R.gang[0], PPR_SAY.spot, 1800); return;
+    pprGo(scene, R, 'tip', now); pprSay(scene, R.gang[0], Math.random() < 0.5 ? PPR_GANGS[R.k].spot : PPR_SAY.spot, 1800); return;
   }
   for(const b of CREW_ALL){
     if(!b.carry || b.ppr || b.out || b.hunt || b.svk || b.tow || b.blk || b.hdown || (b.chg && b.chg.st === "on") || now < (b.pprCool || 0)) continue;
     if(Math.hypot(b.ex - R.lx, b.ey - R.ly) > P.robotSee) continue;
-    b.ppr = R; pprGo(scene, R, b, now); pprSay(scene, R.gang[0], b.sl ? PPR_SAY.svl : PPR_SAY.robot, 1800); return;
+    b.ppr = R; pprGo(scene, R, b, now); pprSay(scene, R.gang[0], Math.random() < 0.4 ? PPR_GANGS[R.k].spot : b.sl ? PPR_SAY.svl : PPR_SAY.robot, 1800); return;
   }
 }
 function pprGo(scene, R, tgt, now){ R.st = 'chase'; R.tgt = tgt; R.t0 = now; R.quitT = 0; R.said = now + 2600; R.c0 = { x: R.lx, y: R.ly }; R.wait = 0; }
@@ -205233,7 +205238,7 @@ function pprGangTick(scene, C, R, now, dt){
       m.loot = true; pprSay(scene, m, PPR_SAY.loot, 2000);
       if(tip){ scene._pprTook = true; scene.bagOnBoard = false; }
       else { b.carry = false; crewGiveUp(b);
-        if(!b.sl && typeof tpToast === "function") tpToast("Porch pirates robbed " + crewTitle(b.n) + "!"); }
+        if(!b.sl && typeof tpToast === "function") tpToast(PPR_GANGS[R.k].name + " robbed " + crewTitle(b.n) + "!"); }
     }
     if(m.loot) m.fp = { lift: [0.26, 0.26], bend: [1.2, 1.2] };
     /* (the shover round to its far side across the screen, the third a step behind the pryer, watching) */
@@ -205261,7 +205266,7 @@ function pprGangTick(scene, C, R, now, dt){
         if(scene.state === "play" && ow.on && d < P.reach + 24 && !fleetPhys().fly){
           scene._kickTip = Math.sign(fx*(by - m.y) - fy*(bx - m.x)) || 1;   // (over, away from the shove)
           scene._kickU = scene.tipPushU(bx - m.x, by - m.y);
-          scene._kickCause = "pirate";
+          scene._kickCause = "pirate"; scene._pprName = PPR_GANGS[R.k].name;
           scene.damage = Math.min(95, scene.damage + 14*CARGO_DAMAGE_SENS);
           scene.speed *= 0.6;
           if(typeof sfxThump === "function") sfxThump(0.7);
