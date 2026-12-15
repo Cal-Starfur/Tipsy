@@ -34883,7 +34883,7 @@ function walkinBanTick(scene, ow){
   }
   const pk = B.pk, s = B.s, m = s._m, R = pk._life;
   const downOff = () => { if(B.down) walkinBanRelease(B.down, t); B.down = null; B.dQ = null; };
-  if(!m || s._gone || !R){ walkinBanRelease(s, t); downOff(); walkinBanMark(pk); B.st = null; B.pend = null; return; }
+  if(!m || s._gone || !R){ walkinBanEnd(scene, pk, s, t, true); downOff(); return; }
   /* (they walk clear and stand watching him: walkinBanAside's way) */
   if(B.dQ && B.down){ const D = B.down; if(!D._m || D._gone) downOff(); else walkinBanMove(D, B.dQ, (t - B.dT)*PEOPLE_WALK_V, Math.atan2(ow.py - pk.y0 - D._m.b, ow.px - pk.x0 - D._m.a)); }
   const at = () => ({ x: pk.x0 + m.a, y: pk.y0 + m.b, z: 0 });
@@ -34895,8 +34895,10 @@ function walkinBanTick(scene, ow){
     /* (pk.banSay: the room's own words -- the line, and who says them: the worker who has come up, by their name -- WALKIN_NAMES; the rule's
        `who` only for one without; the museum's by default) */
     const BR = walkinBanRule(pk), BS = BR && BR.say ? BR : null, who = s.name || (BS ? (typeof BS.who === 'function' ? BS.who(s) : BS.who) : s.id === 'desk' ? 'Museum Attendant' : 'Museum Guard');
-    hospSayCard({ who, say: BS ? BS.say : "Excuse me! You've just knocked a person flat in my museum. I'm sorry, but I'll have to see you out, and I can't have you back in.", btn: "...Okay.", at, ok: () => {
-      hospSayCard(null);
+    /* (his answer, or the card gone some other way -- put away, or another card over it: the escort all the same, never held for a card he
+       can no longer answer: B.go, walkinBanTick's 'told') */
+    B.go = () => {
+      if(B.st !== 'told') return;
       /* (out through its door whichever wall it is in: the museum's is in its south wall, a shop's on the street in its east) */
       const bot = { a: ow.px - pk.x0, b: ow.py - pk.y0 }, G = pk.doors[0], da = G.at, sd = G.side || 's', o = (pk.out || 100) + 70;
       const P = (along, inn) => sd === 's' ? [along, pk.d - inn] : sd === 'n' ? [along, inn] : sd === 'e' ? [pk.w - inn, along] : [inn, along];
@@ -34904,21 +34906,45 @@ function walkinBanTick(scene, ow){
       const way = walkinPath(R, [bot.a, bot.b], inn, null) || [inn];
       const Qb = walkinPoly([[bot.a, bot.b]].concat(way, [outP]));
       const Qw = walkinPoly([[m.a, m.b]].concat(walkinPath(R, [m.a, m.b], wk, null) || [wk]));
-      B.Qb = Qb; B.Qw = Qw; B.t = scene.time.now; B.st = 'escort'; walkinBanMark(pk); } });
+      B.Qb = Qb; B.Qw = Qw; B.t = scene.time.now; B.st = 'escort'; walkinBanMark(pk); };
+    B.ok = () => { hospSayCard(null); B.go(); };
+    hospSayCard({ who, say: BS ? BS.say : "Excuse me! You've just knocked a person flat in my museum. I'm sorry, but I'll have to see you out, and I can't have you back in.", btn: "...Okay.", at, ok: B.ok });
     return;
   }
-  if(B.st === 'told'){ meetTick(scene, ow, B.M); walkinBanMove(s, B.Q, B.Q.len, B.face); return; }
+  /* (he is out of the room some other way before the worker is done with him -- a teleport, a story's jump, the door: the ban stands, he is let
+     go: walkinBanEnd) */
+  if(scene._inside !== pk && B.st !== 'escort'){ walkinBanEnd(scene, pk, s, t, true); downOff(); return; }
+  if(B.st === 'told'){
+    /* (the card is his to answer: while it is up and ours he is held; gone -- put away by something else, or another card over it -- and the
+       worker sees him out all the same: B.go) */
+    const el = document.getElementById('docCard');
+    if(!el || el.classList.contains('hidden') || el._ok !== B.ok){ B.go(); return; }
+    meetTick(scene, ow, B.M); walkinBanMove(s, B.Q, B.Q.len, B.face); return;
+  }
   if(B.st === 'escort'){
     const el = t - B.t, d = el*PEOPLE_WALK_V*1.05;
     walkinBanMove(s, B.Qw, Math.max(0, el - 500)*PEOPLE_WALK_V, null);
-    if(scene._inside === pk){
+    /* (carried along the way out while he is in the room -- never longer than the way takes and a little over: a hand-off at the door that
+       never comes does not keep him) */
+    if(scene._inside === pk && el < (B.Qb.len + 400)/(PEOPLE_WALK_V*1.05) + 1500){
       const p = walkinPolyAt(B.Qb, d);
       ow.px = pk.x0 + p.a; ow.py = pk.y0 + p.b; ow.vel = 0; ow.yaw = p.th; scene.botX = ow.px; scene.botY = ow.py;
       if(d < B.Qb.len + 400) return;
     }
-    walkinBanRelease(s, t); downOff(); B.st = null; B.pend = null; B.s = null;
+    /* (still in the room at the way's end: put out through its door, the pocket's own way out) */
+    if(scene._inside === pk){ const G = pk.doors[0]; try { if(G.seamless) pocketHandOff(scene, pk, G, false); else pocketGo(scene, pk, G, false); } catch(e){} }
+    walkinBanEnd(scene, pk, s, t, false); downOff();
     if(typeof tpToast === 'function') tpToast(walkinPlaceName(pk) + " won't have you back.");
   }
+}
+/* THE WORKER DONE WITH HIM (W34's end, every way it ends: seen out, out some other way, the worker lost): the worker let go, the room marked, his
+   card put away if it is still the ban's, and nothing of the ban left holding him -- he drives the moment it ends */
+function walkinBanEnd(scene, pk, s, t, mark){
+  const B = WALKIN_BAN, el = document.getElementById('docCard');
+  if(el && B.ok && el._ok === B.ok && !el.classList.contains('hidden')) hospSayCard(null);
+  if(s) walkinBanRelease(s, t);
+  if(mark && pk) walkinBanMark(pk);
+  B.st = null; B.pend = null; B.s = null; B.M = null; B.ok = null; B.go = null;
 }
 /* the shop door of a library entry a locked walk-in hides (its leaves do not part for him: walkinLocked) -- except just
    after he has been let out of it */
