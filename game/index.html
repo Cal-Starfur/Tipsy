@@ -10721,13 +10721,13 @@ function tpPickupOffers(scene){
       list.push({ shop: sh.name, mat, x: mat.street ? mat.street.x : mat.mat.x, y: mat.street ? mat.street.y : mat.mat.y,
                   get address(){ const q = built(); return q ? q.address : null; },
                   get order(){ const q = built(); return q ? q.order : null; },
-                  get svlTurf(){ return svlTurfRoute(built()); } });
+                  get svlTurf(){ return svlTurfRoute(built()); }, svlTurfKnown(){ return r0 !== undefined && svlTurfRoute(r0); } });
       continue;
     }
     let r = null;
     try { r = generateRoute(today, { runIndex: rung, pickupShop: sh.name }); } catch(e){ r = null; }
     if(!r || !r.pickupMat) continue;
-    list.push({ shop: sh.name, mat: r.pickupMat, address: r.address, order: r.order, get svlTurf(){ return svlTurfRoute(r); },   // (its door in Silverline's turf: SVL_TURF)
+    list.push({ shop: sh.name, mat: r.pickupMat, address: r.address, order: r.order, get svlTurf(){ return svlTurfRoute(r); }, svlTurfKnown(){ return svlTurfRoute(r); },   // (its door in Silverline's turf: SVL_TURF)
                 x: r.pickupMat.mat.x, y: r.pickupMat.mat.y });
   }
   _tpOffersCache = { key, list };
@@ -65092,8 +65092,8 @@ let _svlTurf = { key: null, set: new Set(), blocks: [] };
 function svlTurf(grid){
   if(!grid || !grid.blocks) return _svlTurf;
   const sts = getChargeStations(grid).filter(q => q.hoodIndex === CREW.hood), theirs = sts.filter(chargeStationSvl), key = theirs.map(q => q.name).join("|");
-  if(_svlTurf.key === key) return _svlTurf;
-  const T = { key, set: new Set(), blocks: [] };
+  if(_svlTurf.key === key && _svlTurf.grid === grid) return _svlTurf;
+  const T = { key, grid, set: new Set(), blocks: [] };
   if(theirs.length) for(const b of grid.blocks){
     if(HOODS.indexOf(hoodAt(b.i, b.j)) !== CREW.hood) continue;
     let best = null, bd = Infinity; for(const q of sts){ const d = Math.hypot(q.x - b.cx, q.y - b.cy); if(d < bd){ bd = d; best = q; } }
@@ -65104,7 +65104,34 @@ function svlTurf(grid){
 function svlTurfIJ(grid, i, j){ return svlTurf(grid).set.has(i + "," + j); }
 function svlTurfAt(grid, x, y){ return svlTurfIJ(grid, Math.floor(x/BLOCK), Math.floor(y/BLOCK)); }
 /* an order's door in their turf (a route, or an offer's address block) */
-function svlTurfRoute(r){ const b = r && r.addressBlock, g = r && r.grid; return !!(b && g && svlTurfIJ(g, b.i, b.j)); }
+function svlTurfRoute(r){ const b = r && r.addressBlock, sc = typeof scn === "function" ? scn() : null, g = (sc && sc.route && sc.route.grid) || (r && r.grid);   // (the city's grid: an offer's route may carry its own)
+   return !!(b && g && svlTurfIJ(g, b.i, b.j)); }
+/* the offered mats whose order goes into their turf (the street's beacons wear Silverline's tag: drawBeacon), made once per offers/turf
+   change; a mall's or a hood extra's order counts once its route is built (svlTurfKnown: never built here, that freezes the game) */
+let _svlTurfMats = { key: null, n: 0, set: new Set() };
+function svlTurfMats(scene){
+  const offs = tpPickupOffers(scene) || [], g = scene && scene.route && scene.route.grid;
+  const key = (_tpOffersCache ? _tpOffersCache.key : "") + "|" + offs.length + "|" + svlTurf(g).key;
+  if(_svlTurfMats.key === key) return _svlTurfMats.set;
+  if(_svlTurfMats.key === key + "|" + _svlTurfMats.n) return _svlTurfMats.set;
+  const set = new Set(); for(const o of offs) if(o.mat && o.svlTurfKnown && o.svlTurfKnown()) set.add(o.mat);
+  _svlTurfMats = { key: key + "|" + _svlTurfMats.n, n: _svlTurfMats.n, set };
+  if(svlTurf(g).blocks.length && scene && scene.ow) svlTurfWarm(scene, offs);
+  return set;
+}
+/* the orders near him not yet worked out (a Flats shop's is lazy: its route built when read, ~20 ms) are worked out one at a time when the
+   browser is idle, nearest first, so his street's beacons learn which go into the turf without a frame lost */
+let _svlWarmBusy = false;
+function svlTurfWarm(scene, offs){
+  if(_svlWarmBusy) return;
+  const ow = scene.ow, R = 3.2*BLOCK; let best = null, bd = R;
+  for(const o of offs){ if(!o.mat || !o.svlTurfKnown || o.svlTurfKnown() || o._svlTried) continue;
+    const d = Math.abs(o.x - ow.px) + Math.abs(o.y - ow.py); if(d < bd){ bd = d; best = o; } }
+  if(!best) return;
+  _svlWarmBusy = true;
+  const go = () => { try { best._svlTried = true; void best.address; } catch(e){} _svlWarmBusy = false; _svlTurfMats.n = (_svlTurfMats.n | 0) + 1; };
+  if(typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 400 }); else setTimeout(go, 60);
+}
 /* a Flats station no one holds: to let (its door down, no charging, no tow lands there) -- st a station or its depot */
 function chargeStationLeased(st){ return !!st && st.hoodIndex === CREW.hood && !chargeStationOwned(st) && !svlHolds(st.name); }
 function chargeStationOwn(name){
@@ -224150,6 +224177,8 @@ class WorldScene extends Phaser.Scene {
       }
     }
     this._bcnPrev = _live; this._bcnPrevGrid = r.grid;
+    { const TM = typeof svlTurfMats === "function" ? svlTurfMats(this) : null, ks = this._svlBcn || (this._svlBcn = new Set()); ks.clear();   // (Silverline-turf orders: their beacons tagged -- drawBeacon)
+      if(TM && TM.size) for(const mm of _liveMats) if(TM.has(mm)){ ks.add(Math.round(mm.mat.x) + "," + Math.round(mm.mat.y)); if(mm.street) ks.add(Math.round(mm.street.x) + "," + Math.round(mm.street.y)); } }
     for(const mm of _liveMats){
       /* (a house's pickup: its mat is in the room -- from the street, its beacon over the door's path: A PICKUP FROM A HOUSE) */
       if(mm.house){
@@ -225682,6 +225711,13 @@ class WorldScene extends Phaser.Scene {
     const c = this.W(x, y, z + BEACON_HALF*s);
     for(const q of beaconPolys(icon, phi))
       this.quadOn(g, q.pts.map(p => ({ x: c.x + p.x*K*s, y: c.y + p.y*K*s })), q.col, al);
+    /* an order into Silverline's turf (SVL_TURF): their tag at the icon's shoulder -- a black disc, their red ring, a red bolt */
+    if(this._svlBcn && this._svlBcn.size && this._svlBcn.has(Math.round(x) + "," + Math.round(y))){
+      const tx = c.x + 23*K*s, ty = c.y - 21*K*s, disc = (r) => { const pts = []; for(let i = 0; i < 18; i++){ const a = i/18*Math.PI*2; pts.push({ x: tx + Math.cos(a)*r*K*s, y: ty + Math.sin(a)*r*K*s }); } return pts; };
+      this.quadOn(g, disc(13), 0xff2e3a, al); this.quadOn(g, disc(10.2), 0x14171b, al);
+      const b = [[1.8, -6.6], [-4, 1], [-0.4, 1], [-1.8, 6.6], [4, -1], [0.4, -1]].map(([u, v]) => ({ x: tx + u*1.25*K*s, y: ty + v*1.25*K*s }));
+      this.quadOn(g, b, 0xff2e3a, al);
+    }
   }
   /* everything fn draws into g, at alpha k: fill and line alpha are
      scaled on the way in, then the methods are handed back EXACTLY as
