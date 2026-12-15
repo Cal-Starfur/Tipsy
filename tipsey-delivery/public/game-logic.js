@@ -196559,7 +196559,7 @@ function brTick(scene, ow){
   if(!ow || !ow.on) return;
   if(!brShown()){ if(BR.loan && BR.stage === 'idle') brLoanBack(scene); brHostTick(scene, ow); return; }
   const now = scene.time.now, dt = Math.min(scene._frameDt || 16, 40);
-  brTimerTick(); brArrowTick(scene);
+  brTimerTick();
   if(BR.stage === 'count'){
     const G = BR_PLAN.grid.t; ow.px = G.x; ow.py = G.y; ow.yaw = G.a; scene.botX = G.x; scene.botY = G.y; if(ow.sail){ ow.sail.vx = ow.sail.vy = ow.sail.r = 0; }
     const el = csCountEl(true), left = BR_PLAN.countMs - (now - BR.countT0);
@@ -196709,10 +196709,21 @@ function brDrawLaneBuoy(scene, g, x, y){
   L([[28, 2], [52, 2]], 0x2f343b, 6);                                                               // the pole
   L([[52, 9], [66, 0]], 0xe9b81e, 10);                                                              // its cone
 }
-/* THE WAY TO THE NEXT BUOY, OFF SCREEN: an orange arrow at the screen's edge pointing at it (a DOM pill, live while the race runs) */
-function brArrowTick(scene){
+/* THE WAY ON, OFF SCREEN, IN EVERY RACE: an orange arrow at the screen's edge pointing where he goes next (a DOM pill, live while a
+   race runs; hidden while that spot is on screen). Sir, 2026-12-15: "i really like this arrow shoing the way for the race we need ot add it
+   to our other races" -- the Boat Race's next mark, the Cone Slalom's next gate (then its line), the Scramble's and the Dash's line a way
+   ahead of him (then the finish) */
+function raceArrowAhead(ss, s, finS){ const r = fsAtS(ss, Math.min(finS, s + 1400)); return { x: r.x, y: r.y }; }
+function raceArrowTarget(){
+  if(BR.stage === 'live') return BR.ck < BR_PLAN.marks.length ? BR_PLAN.marks[BR.ck] : { x: -6650, y: BR_PLAN.lineY };
+  if(CS.stage === 'live'){ const g = (CS.gates || []).find(g => !g.done); return g ? csAt(g.leg, g.u, g.vc) : csAt(csLegs().length - 1, CS_PLAN.finishAlong, 0); }
+  if(SCR.stage === 'live'){ const P = fsPlan(); return raceArrowAhead(P.ss, SCR.myS || 0, P.fin.s); }
+  if(BD.stage === 'live'){ const P = bdPlan(); return raceArrowAhead(P.ss, BD.myS || 0, P.fin.s); }
+  return null;
+}
+function raceArrowTick(scene){
   let el = document.getElementById('brArrow');
-  const M = BR.stage === 'live' ? (BR.ck < BR_PLAN.marks.length ? BR_PLAN.marks[BR.ck] : { x: -6650, y: BR_PLAN.lineY }) : null;
+  const M = raceArrowTarget();
   if(!M){ if(el) el.style.display = 'none'; return; }
   const vw = scene.vpW ? scene.vpW() : innerWidth, vh = scene.vpH ? scene.vpH() : innerHeight, w = scene.W(M.x, M.y, 60), sx = innerWidth/vw, sy = innerHeight/vh;
   const on = w.x > 30 && w.x < vw - 30 && w.y > 80 && w.y < vh - 60;
@@ -196860,6 +196871,7 @@ function brQueue(scene, vq){
   }
 }
 SEASON_HOOKS.tick.push(brTick);
+SEASON_HOOKS.tick.push(raceArrowTick);   // (the way-on arrow, every race: raceArrowTarget)
 SEASON_HOOKS.queue.push(brQueue);
 /* ---- (The Boat Race ends) ---- */
 /* ==================== HARBOUR TOWING (the fleet's, once Riptide is beaten: the Boat Race's first win -- towOpen) ====================
