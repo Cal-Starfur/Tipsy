@@ -64992,7 +64992,16 @@ function chargeStationOwned(st){ return !!st && chargeStationsOwned().has(st.nam
 /* a station Silverline holds (their livery on it: the Charge depot's state.svl): one they won off him in a turf showdown (TURF;
    tpProfile.svlStations, saved) or SVL_TERR.held (a console seed); never one of his */
 const SVL_TERR = { held: new Set() };
-function svlHolds(name){ return SVL_TERR.held.has(name) || (typeof tpProfile !== "undefined" && !!tpProfile && Array.isArray(tpProfile.svlStations) && tpProfile.svlStations.includes(name)); }
+/* THE STATIONS IN THE STORY (Sir, 2026-12-15): Silverline take a lot as the story brings them in -- one when they arrive (Request
+   Line), another when they grow to five (Tweaker Trouble) -- and hold it till he wins it back in a showdown (TURFS). Derived from
+   the story (svlStage), so a reload or a seed has it too. The other lots open for sale one by one: 2 and 3 from the start, then
+   one for each Silverline run he wins (SVL_LOT_RUN: the svl-run missions' ids 'svl-run1', 'svl-run2'). */
+const SVL_STORY_LOTS = [{ stage: 1, name: "The Flats Charging 6" }, { stage: 3, name: "The Flats Charging 7" }];
+const SVL_LOT_RUN = { "The Flats Charging 4": 1, "The Flats Charging 5": 2 };
+function svlStoryHolds(name){ const k = typeof svlStage === "function" ? svlStage() : 0; return SVL_STORY_LOTS.some(L => L.name === name && k >= L.stage); }
+/* a lot not for sale yet: the Silverline run that opens it (0: open) */
+function chargeLotRun(name){ const n = SVL_LOT_RUN[name] | 0; return n && !storyDone('svl-run' + n) && !chargeStationsOwned().has(name) ? n : 0; }
+function svlHolds(name){ return SVL_TERR.held.has(name) || (svlStoryHolds(name) && !chargeStationsOwned().has(name)) || (typeof tpProfile !== "undefined" && !!tpProfile && Array.isArray(tpProfile.svlStations) && tpProfile.svlStations.includes(name)); }
 function chargeStationSvl(st){ return !!st && !chargeStationOwned(st) && svlHolds(st.name); }
 /* a Flats station no one holds: to let (its door down, no charging, no tow lands there) -- st a station or its depot */
 function chargeStationLeased(st){ return !!st && st.hoodIndex === CREW.hood && !chargeStationOwned(st) && !svlHolds(st.name); }
@@ -65875,7 +65884,7 @@ function svlArcTick(scene, ow){
     if(k === 'arrive' && !svlArriveStart(scene, ow, now)) continue;   // (the van waits till he is in the Flats, by a shop)
     if(k === 'crew') tpToast("Gideon: \"Silverline's got a crew. Build your own.\" Street Crew is open in your garage's Business tab.");
     if(k === 'van'){ const d = sdDepot(); tpToast("Fleet dispatch: \"The drone spotted a Silverline van parked by " + (d ? d.shop : "a Flats shop") + ". Odd spot for it.\""); }
-    if(k === 'grow') tpToast("KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\" The share meter is in your garage's Business tab.");
+    if(k === 'grow') tpToast("KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\" They've moved into " + SVL_STORY_LOTS[1].name + " too.");
     SVL_ARC.beats.splice(i, 1); SVL_ARC.freeT = 0;
     return;
   }
@@ -65924,7 +65933,8 @@ function svlArriveTick(scene, now){
         if(i === 0) svlSay(scene, b, "Silverline Couriers, at your service.", 2800, true);
       }); }
   }
-  if(u > A.inMs + A.stopMs + A.outMs){ SVL_ARC.run = null; SVL_ARC.arrive = false; }
+  if(u > A.inMs + A.stopMs + A.outMs){ SVL_ARC.run = null; SVL_ARC.arrive = false;
+    tpToast("Silverline moved into " + SVL_STORY_LOTS[0].name + ". Win it back from your garage's Business tab."); }
 }
 /* DRAWN (a SEASON_HOOKS queue): the arriving van and its two robots rolling out; their van parked at the depot's kerb from the
    Lighthouse Run to the finale (the finale's own key, "sd|van": still, so cached) */
@@ -66404,7 +66414,10 @@ function chargeStoreCards(grid){
     const card = document.createElement("div");
     card.id = "tpStationCard-" + i;
     card.className = "tpSkinCard";
+    const run = owned || svlHolds(name) ? 0 : chargeLotRun(name);
+    if(run) card.className += " tpLocked";
     const st = owned ? `<div class="tpOwnedBadge">Owned</div>` : svlHolds(name) ? `<div class="tpOwnedBadge" style="background:#5d6670;color:#fff">Silverline's</div>`
+                     : run ? `<div class="tpLockRow">${tpLockSvg("#8f8571", 14)} Silverline run ${run}</div>`
                      : `<div class="tpPriceTag${tpProfile.walletCents >= CHARGE_FOR_SALE.priceCents ? "" : " tpShort"}">${tpMoney(CHARGE_FOR_SALE.priceCents)}</div>`;
     card.innerHTML = `<div class="tpSwatch">${chargeSwatch(40, owned)}</div><div class="tpSkinName">${name.replace(/^The /, "")}</div><div class="tpStateRow">${st}</div>`;
     card.addEventListener("click", () => tpOpenDetail("station", i));
@@ -66417,6 +66430,12 @@ function chargeDetail(id, btn, note){
   const owned = chargeStationsOwned().has(name);
   document.getElementById("tpDetailSwatch").innerHTML = chargeSwatch(52, owned);
   document.getElementById("tpDetailName").textContent = name;
+  const run = owned || svlHolds(name) ? 0 : chargeLotRun(name);
+  if(run){
+    document.getElementById("tpDetailDesc").textContent = "Not for lease yet. Win Silverline run " + run + " and it opens.";
+    btn.className = "tpLockedBtn"; btn.textContent = "Silverline run " + run; btn.disabled = true;
+    return;
+  }
   if(!owned && turfDetail(name, btn, note)) return;   // (Silverline in the Flats: a buy is a turf showdown -- TURFS)
   if(owned){
     document.getElementById("tpDetailDesc").textContent = "Yours: your flag flies on its roof and your Street Crew roll out of it.";
@@ -66431,7 +66450,8 @@ function chargeDetail(id, btn, note){
   btn.onclick = () => chargeBuy(name);
 }
 /* the purchase itself, from the Store's card or from the station's pad (with Silverline about: a turf showdown first -- TURFS) */
-function chargeBuy(name){ return (svlStage() >= 1 || svlHolds(name)) ? turfStart(name) : chargeBuyNow(name); }
+function chargeBuy(name){ if(!svlHolds(name) && chargeLotRun(name)) return false;
+  return (svlStage() >= 1 || svlHolds(name)) ? turfStart(name) : chargeBuyNow(name); }
 function chargeBuyNow(name, msg){
   if(!CHARGE_FOR_SALE.names.includes(name) || chargeStationsOwned().has(name)) return false;
   if(tpProfile.walletCents < CHARGE_FOR_SALE.priceCents) return false;
@@ -66521,7 +66541,7 @@ function turfEnd(s){
     if(tpProfile.svlStations) tpProfile.svlStations = tpProfile.svlStations.filter(n => n !== name);
     SVL_TERR.held.delete(name);
     if(!chargeBuyNow(name, "You won " + turfShort(name) + ", " + me + " to " + them + "! It's yours. Your flag is going up."))
-      tpToast("You won " + turfShort(name) + ", but you're " + tpMoney(CHARGE_FOR_SALE.priceCents - tpProfile.walletCents) + " short. It's still for lease.");
+      tpToast("You won " + turfShort(name) + ", but you're " + tpMoney(CHARGE_FOR_SALE.priceCents - tpProfile.walletCents) + " short. " + (svlHolds(name) ? "Silverline keep it." : "It's still for lease."));
   } else {
     if(b && s) svlSay(s, b, svlPick(TURF_SAY.lost), 2400, true);
     if(!Array.isArray(tpProfile.svlStations)) tpProfile.svlStations = [];
@@ -66555,7 +66575,7 @@ function chargeSaleNotice(scene, t){
   if(!g || typeof tpProfile === "undefined" || !tpProfile) return;
   const near = nearestChargeStation(g, scene.botX, scene.botY);
   const st = near && near.dist < 60 ? near.station : null;
-  const name = st && CHARGE_FOR_SALE.names.includes(st.name) && !chargeStationOwned(st) ? st.name : null;
+  const name = st && CHARGE_FOR_SALE.names.includes(st.name) && !chargeStationOwned(st) && !svlHolds(st.name) && !chargeLotRun(st.name) ? st.name : null;
   if(name && name !== _chargeSaleAt)
     tpToast(name + " is for sale: " + tpMoney(CHARGE_FOR_SALE.priceCents) + " in tips, in the garage's Business tab.");
   _chargeSaleAt = name || (near && near.dist < 160 ? _chargeSaleAt : null);
