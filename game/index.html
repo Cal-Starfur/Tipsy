@@ -66088,7 +66088,11 @@ const SVL_ARRIVE = { inMs: 3400, outMs: 3200, inD: 2200, outD: 2600, botV: 0.2, 
    they step round them), and a car coming up behind the van in its lane waits while it pulls in or out (svlArriveYield) */
 const SVL_CUT = {
   arrive: { bots: 2, near: 600, say: "Silverline Couriers, at your service.", radio: "KTDE 98.1: \"Silverline Couriers: faster, cheaper, everywhere.\"" },
-  crew:   { bots: 0, near: 280, sterling: "Sterling, Silverline Recovery. We run crews now. You run alone.", sterlingBtn: "We'll see." },
+  /* THE OFFER (Sir, 2026-12-15: "He makes an offer"): Sterling comes to buy him out. No: "Your call." Sign: Gideon cuts in on the radio, and
+     Sterling leaves the offer open. Either way he walks back to the van and drives off, and Gideon says to build a crew */
+  crew:   { bots: 0, near: 280, sterling: "Sterling, Silverline. We're buying you out. Sign, and you drive for us.", sterlingBtn: "Sign", sterlingNo: "No thanks",
+            noLine: "Your call. See you on the street.", signGideon: "Tipsey, no! We're not for sale.", signBtn: "Right.", signLine: "Pity. The offer stands.",
+            after: "They'll come at you with crews now. Build yours: garage, Business tab.", afterBtn: "On it." },
   van:    { bots: 0, near: 650, pass: true },
   grow:   { bots: 3, near: 600, say: "Five of us now. Make way.", radio: "KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\"" }
 };
@@ -66232,7 +66236,7 @@ function svlSterlingPlan(scene, ow, R, now){
 function svlSterlingAt(S, now){
   const A = SVL_ARRIVE, v = PEOPLE_WALK_V;
   if(S.ph === 'out'){ const d = (now - S.t)*v; if(d < S.P.len){ const p = svlPolyAt(S.P, d); return { x: p.x, y: p.y, th: p.th, moving: true, d }; } }
-  if(S.ph === 'out' || S.ph === 'talk'){ const q = S.M.to; return { x: q.x, y: q.y, th: S.M.faceTh, moving: false, d: S.P.len }; }
+  if(S.ph === 'out' || S.ph === 'talk' || S.ph === 'wait'){ const q = S.M.to; return { x: q.x, y: q.y, th: S.M.faceTh, moving: false, d: S.P.len }; }
   if(S.ph === 'back'){ const d = S.P.len - (now - S.t)*v; if(d > 0){ const p = svlPolyAt(S.P, d); return { x: p.x, y: p.y, th: p.th + Math.PI, moving: true, d }; } }
   return null;
 }
@@ -66295,7 +66299,13 @@ function svlArriveTick(scene, now){
         if(p && !p.moving){ S.ph = 'talk'; S.t = now; S.M.t0 = now; S.M.walkMs = 1; } }
       else if(S.ph === 'talk'){ meetTick(scene, ow, S.M);
         if(!S.card){ S.card = true; const st = S;
-          hospSayCard({ who: "Sterling", btn: C.sterlingBtn, ok: () => { hospSayCard(null); st.ph = 'back'; st.t = scn().time.now; }, at: () => { const q = st.M.to; return { x: q.x, y: q.y, z: 0, h: 150 }; }, say: C.sterling }); } }
+          const at = () => { const q = st.M.to; return { x: q.x, y: q.y, z: 0, h: 150 }; };
+          const leave = line => { hospSayCard(null); const sc = scn(); sc.npcSay("svl|sterling", () => { const p = svlSterlingAt(st, sc.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, line, 2200);
+            st.ph = 'wait'; st.t = sc.time.now + 1700; };
+          hospSayCard({ who: "Sterling", btn: C.sterlingBtn, at, say: C.sterling,
+            ok: () => { hospSayCard({ who: "Gideon, on the radio", btn: C.signBtn, at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null, say: C.signGideon, ok: () => leave(C.signLine) }); },
+            no: { btn: C.sterlingNo, ok: () => leave(C.noLine) } }); } }
+      else if(S.ph === 'wait'){ meetTick(scene, ow, S.M); if(now >= S.t){ S.ph = 'back'; S.t = now; } }
       else if(S.ph === 'back'){ const p = svlSterlingAt(S, now), left = p ? p.d : 0;
         R.door = Math.min(1, Math.max(0, 1 - (left - 40)/70));                       // (opens as he comes up to it)
         if(!p){ S.ph = 'in'; S.t = now; R.aboard = true; } }
@@ -66309,8 +66319,7 @@ function svlArriveTick(scene, now){
     const k = R.kind; svlCutEnd(scene);
     if(k === 'arrive') tpToast("Silverline moved into " + SVL_STORY_LOTS[0].name + ".");
     if(k === 'grow') tpToast("They've moved into " + SVL_STORY_LOTS[1].name + " too.");
-    if(k === 'crew') hospSayCard({ who: "Gideon, on the radio", btn: "On it.", ok: () => hospSayCard(null), at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null,
-      say: "Silverline's got a crew. Build your own. It's in your garage's Business tab." });
+    if(k === 'crew') hospSayCard({ who: "Gideon, on the radio", btn: C.afterBtn, ok: () => hospSayCard(null), at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null, say: C.after });
     if(k === 'van'){ const d = sdDepot(); hospSayCard({ who: "Fleet dispatch", btn: "Keep on it.", ok: () => hospSayCard(null), at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null,
       say: "The drone's on that van. It parks by " + (d ? d.shop : "a Flats shop") + ". Odd spot for it." }); }
   }
