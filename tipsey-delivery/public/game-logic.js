@@ -4379,7 +4379,7 @@ const FLEET = {
                 ctl: { vMax: 0.28, botR: 284 }, bay: "planeHangar", unlock: "lookout-supply", abilities: ["airdrop"], cargo: "crate", ambient: { corridors: ["airfield-lookout"] } },
   /* sail: P5's hull (BOAT_LEN x BOAT_SC long, harborBoatBeam wide) */
   "boat:drone":     { name: "Survey boat", cls: "sail", art: "boat:drone", body: { len: 560, wid: 202, h: 120, cap: true }, fit: { r: 280, h: 120 },
-                      ctl: { botR: 140, vMax: 0.52 },   // (0.34 -> 0.52, Sir, 2026-12-15: "the boats are too slow its not funn")   // (its hit box: a quarter of its length, between its 101 half-beam and its 280 half-length)
+                      ctl: { botR: 140, vMax: 0.85 },   // (0.34 -> 0.52 -> 0.85, "they arfe moveing way to slow"; Sir, 2026-12-15: "the boats are too slow its not funn")   // (its hit box: a quarter of its length, between its 101 half-beam and its 280 half-length)
                        bay: "boathouse", unlock: "harbour-survey", abilities: ["sonar"], ambient: { basin: true } },
   "boat:watertaxi": { name: "Water taxi", cls: "sail", art: "boat:watertaxi", body: { len: 880, wid: 317, h: 170, cap: true }, fit: { r: 440, h: 170 },
                       ctl: { botR: 220, vMax: 0.26 },   // (its hit box: a quarter of its length, between its 158 half-beam and its 440 half-length)
@@ -5214,7 +5214,7 @@ function flyTaxiTo(scene, ow, fl, tx, ty, dt, R){
    leans out of a turn, lifts its bow under power and settles by the stern when it eases off, and rocks on the water at rest (the
    drawer reads bs.heel, bs.trim). Numbers per boat in BOAT_DYN (ms, units). */
 const BOAT_DYN = {
-  "boat:drone":     { accel: 1/1500, rev: 0.35, kLin: 0.00030, kLat: 0.0020, turn: 0.00135,   // (quicker off the mark, sharper: Sir, 2026-12-15, "the boats are too slow its not funn")
+  "boat:drone":     { accel: 1/900, rev: 0.35, kLin: 0.00030, kLat: 0.0024, turn: 0.0019,   // (quicker off the mark, sharper: Sir, 2026-12-15, "the boats are too slow its not funn")
                       rud0: 0.10, vRud: 0.32, rTau: 520, thrTau: 700, heel: 0.9, trim: 0.05 },
   "boat:watertaxi": { accel: 1/3600, rev: 0.30, kLin: 0.00022, kLat: 0.0013, turn: 0.00066, rud0: 0.07, vRud: 0.38, rTau: 950, thrTau: 1100, heel: 0.6, trim: 0.035 }
 };
@@ -196385,7 +196385,7 @@ const BR_PLAN = {
   /* Riptide's line (his lane down, out the south lane, round the key 3,300 off its middle, in the north lane, the west lane home) */
   path: [[-6450, -9400], [-6450, -6600], [-6700, -4600], [-7200, -3900], [-10500, -3400], [-13701, -3293], [-16317, -4377], [-17401, -6993],
          [-16317, -9609], [-13701, -10693], [-11000, -10000], [-9500, -8400], [-9300, -7000], [-9100, -5400], [-8200, -4750], [-7000, -4900], [-6800, -5800], [-6800, -9800], [-6800, -10150]],
-  par: 130, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
+  par: 80, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
 };
 const BR_RIVAL = { name: 'Riptide', who: "Riptide · Silverline harbour boat",
   get skin(){ return SK_SILVERLINE; },
@@ -196440,7 +196440,7 @@ function brTimerTick(){
   if(!tm) return;
   if(BR.stage === 'live'){ const R0 = BR.rival, left = Math.max(0, BR_PLAN.par - BR.el);
     const lead = R0 ? (R0.done ? "  ·  " + BR_RIVAL.name + " finished" : brProg(scn().ow.px, scn().ow.py, BR.ck) > brProg(R0.x, R0.y, R0.ck) ? "  ·  1st" : "  ·  2nd") : "";
-    const N = BR_PLAN.marks.length, txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + (BR.ck < N ? "buoy " + (BR.ck + 1) + "/" + N : "home") + "  ·  " + Math.ceil(left) + "s left";
+    const N = BR_PLAN.marks.length, txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + (BR.ck >= N ? "home" : BR.ck >= 3 && BR.ck < 6 ? "round the Key" : BR.ck < 3 ? "out to the Key" : "back in") + "  ·  " + Math.ceil(left) + "s left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._br = true; }
   else if(tm && tm._br){ tm._br = false; tm.style.color = ""; tm.classList.add("hidden"); }
 }
@@ -196524,7 +196524,7 @@ function brTick(scene, ow){
   brBuoyTick(scene, ow);
   { const M = BR_PLAN.marks, Mk = M[BR.ck];
     if(Mk && Math.hypot(ow.px - Mk.x, ow.py - Mk.y) < BR_PLAN.markR){ BR.ck++; if(typeof sfxThump === "function") sfxThump(0.2);
-      csSay(BR.ck === M.length ? "Last buoy: home!" : BR.ck === 3 ? "Round the Key!" : "Buoy " + BR.ck + " of " + M.length); } }
+      if(BR.ck === M.length) csSay("Home!"); else if(BR.ck === 3) csSay("Round the Key!"); } }
   if(BR.el > BR_PLAN.par){ brEnd(scene, 'ran out of time'); return; }
   if(BR.ck >= BR_PLAN.marks.length && ow.py < BR_PLAN.lineY && ow.px > -7300 && ow.px < -6000) brFinishBegin(scene, now);
 }
@@ -196691,7 +196691,7 @@ function brHullOrder(A, B){
 /* EVERY BUOY ON THE WATER (marks, the line's two, the lanes'), with its float's radius */
 /* (ONE MARK ON THE WATER AT A TIME -- Sir, 2026-12-15: "ther orange shoudnt be in pairs then. they are blocking up the course": the out
    and in lanes' marks stood side by side in the fairway; only the one he must pass next is out there, the rest not yet laid or gone) */
-function brNextMark(){ return BR.ck < BR_PLAN.marks.length ? BR_PLAN.marks[BR.ck] : null; }
+function brNextMark(){ return null; }   // (no mark buoys at all now -- Sir, 2026-12-15: "just get rid of the check point bouyies"; the marks are the course's unseen way, BR_PLAN.marks)
 function brBuoys(){
   const S = brBuoys.c || (brBuoys.c = [-7180, -6120].map(x => ({ x, y: BR_PLAN.lineY, r: BR_BUOY_R })).concat(brLaneBuoys().map(U => ({ x: U.x, y: U.y, r: BR_LANE_R }))));
   const M = brNextMark();
@@ -196773,8 +196773,7 @@ function brQueue(scene, vq){
   /* the buoy, the start/finish's two marker buoys, and the rival */
   for(const U of brLaneBuoys()) if(scene.visWorldPt(U.x, U.y, 60, 80)) vq.push({ depth: brBuoyDepth(U.x, U.y, BR_LANE_R), fn: g => scene.bcDraw(g, "br|lane|" + U.x + "," + U.y, U.x, U.y, gg => brDrawLaneBuoy(scene, gg, U.x, U.y)) });
   BR_PLAN.marks.forEach((U, i) => {
-    if(i !== BR.ck) return;                                          // (only the next: brNextMark)
-    if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: brBuoyDepth(U.x, U.y, BR_BUOY_R), fn: g => scene.bcDraw(g, "br|mark|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y, 0xff7a1a)) });
+    if(i !== BR.ck) return;                                          // (no buoy laid: Sir, 2026-12-15, "just get rid of the check point bouyies" -- the way is the ring and the beacon over it, the arrow off screen)
     if(BR.stage === 'live' && i === BR.ck && scene.visWorldPt(U.x, U.y, 400, 300)){   // (the next one: a ring on the water round it, the racing beacon over it)
       vq.push({ depth: U.x + U.y - 1, fn: (g, t) => boatRing(scene, g, U.x, U.y, BR_PLAN.markR*0.55, 0xff7a1a, 0.85, t, 6) });
       vq.push({ depth: U.x + U.y + 1, fn: (g, t) => scene.drawBeacon(g, U.x, U.y, 'racing', t) }); }
