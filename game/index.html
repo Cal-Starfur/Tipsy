@@ -14413,6 +14413,7 @@ function owSendCrew(scene, tow){
     ow.rescue = {
       x: ow.px, y: ow.py, yaw: ow.yaw,
       lost: delivery ? tpCarryHeld(scene).length : 0,
+      pirate: scene.tipCause === 'pirate',   // (the porch pirates shoved him over: they have it -- PPR)
       shop: delivery && R ? (R.pickupShopReq || R.pickupShopName || null) : null,
       nav: delivery ? null : nav, navAny: nav,
       holdMs: OW_RESCUE.holdMs,
@@ -14556,7 +14557,7 @@ function owRescue(scene){
   if(delivery){
     const n = rc.lost;
     tpToast((rc.tow ? "Towed to a charger. " : "")
-            + (n > 1 ? "All " + n + " orders were lost." : "The order was lost.")
+            + (rc.pirate ? (n > 1 ? "Porch pirates took all " + n + " orders!" : "Porch pirates took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost.")
             + (label ? " " + label + " has it ready again." : ""));
   } else if(rc.saved){
     const msg = "Crew pass used: the crew saved everything you were carrying.";
@@ -204811,6 +204812,265 @@ function houseWalkinFrontQueue(scene, queuePerson){
 }
 /* DRAWN: the lurking vans (parked, door shut: cached), the one out (moving or its door open: live), the gang, Tipsey out of the house,
    Gideon walking home; the SOS rings */
+/* ==================== THE PORCH PIRATES (PPR; Sir, 2026-12-15: "this is a group like the tweakers, but they want to steal packages from
+   tipsey"; "they should knock tipsy over and take the package"; the order "just lost"; "they should always be active. from the start of the
+   game. tipsey can out run them or use his defensive weapons on them"; hoodies and backpacks) ====================
+   THE GANG: three in dark hoodies, gaiters up over their noses, a backpack each (streetLook 'porchPirate'; the pack pprPack, on their pose:
+   behind the body while they face the eye, over the back while it is turned to it, its straps down the chest). They hang about on the
+   pavement by a house in the Flats (pprSpots: the Flats' home doors, spread out), facing the street -- from the very start, no story needed.
+     hang    Tipsey with an order aboard (orderAboard) on his screen within see of them: they come running
+     chase   at him, round what is in the way (twkStep); runV far, jogV near -- at full speed he is faster (and running for it: _huntedT).
+             Past lose from their spot, or after chaseMs, they give up and walk back (back), not to come again for coolMs
+     shove   the first within reach puts both hands into him (fightPose 'tackle') and over he goes (_kickTip, tipCause 'pirate': the order
+             lost, as any tip loses it) -- unless his taser is aboard (defTaserFire): that one zapped and down, the rest give up
+     snatch  while he is down the shover crouches by him and comes up with the parcel (dwlHold's parcel, both hands) -- empty-handed if a
+             crew pass kept his orders; the other two cheer
+     flee    all three run off down the street away from him, gone once off the screen; after coolMs they are back, by another house
+   HIS DEFENCES: SMOKE -- they stand and stare (defPose 'smoke'), then give up; MARBLES -- one who runs into them goes over (DEF_SLIP);
+   TASER -- the shove. RUN DOWN as the Tweakers are (twkRunOver): over backward, up again, on with what they were at.
+   Not while a story or a run is under way (missionBusy), indoors, in another of the fleet, or while the Tweakers are out.
+   Console: pprSummon() -- the gang to the spot nearest him, and at him with or without an order (PPR.any) */
+const PPR = { st: 'idle', si: 0, gang: [], t0: 0, coolT: 0, armT: 0, said: 0, any: false, lt: 0, quitT: 0, spots: null, grid: null, sh: null, landed: false };
+const PPR_CFG = { see: 620, lose: 1900, chaseMs: 22000, coolMs: 45000, runV: 0.17, jogV: 0.13, walkV: 0.075, reach: 58, crouchMs: 650,
+                  fleeMs: 9000, spread: 2600, lat: 70 };
+const PPR_SEEDS = [0x9a1e1, 0x9a1e7, 0x9a1f3];
+const PPR_PACKS = [0x2a5a8a, 0xb8322a, 0x4a6a3a];
+/* where each stands about the spot: along the pavement, out from it, and turned a little to the middle */
+const PPR_HANG = [[-48, 0, 0.45], [6, -16, 0], [54, 8, -0.45]];
+const PPR_SAY = {
+  spot:  ["Yo, package robot!", "Delivery for US!", "Get the box!", "Free stuff, rolling!"],
+  chase: ["Hand it over, bucket!", "Come here, mailbox!", "He's got a box!", "Don't let him get away!"],
+  shove: ["Timber!", "Down you go!", "Signed for it!"],
+  loot:  ["Thanks for the package!", "Free shipping!", "No signature needed!", "Porch pirates, baby!"],
+  empty: ["It's empty!", "Aw, nothing!", "Locked in! Run!"],
+  lost:  ["Too fast, man.", "Forget it.", "Next time, toaster."],
+  smoke: ["*cough* Where'd it go?!", "I can't see!", "Smoke! Bail!"],
+  zap:   ["OW! It's electric!", "BZZT! Nope!"]
+};
+/* THE SPOTS: by the Flats' houses (homeDoorsOf: the fronts toward the eye), a pavement either side of the path, spread out (once a grid) */
+function pprSpots(scene){
+  const grid = scene.route && scene.route.grid; if(!grid || !grid.edges || !grid.blockByIJ) return [];
+  if(PPR.grid === grid && PPR.spots) return PPR.spots;
+  const W = scene.ow && scene.ow.world; if(!W || !W.surfaceAt) return [];
+  const doors = homeDoorsOf(grid).filter(d => { const h = hoodAtWorld(d.x, d.y); return h && HOODS.indexOf(h) === 0; });
+  const rng = mulberry32(0x9a1e5), pool = doors.slice();
+  for(let k = pool.length - 1; k > 0; k--){ const r = Math.floor(rng()*(k + 1)), t = pool[k]; pool[k] = pool[r]; pool[r] = t; }
+  const out = [];
+  for(const d of pool){
+    if(out.some(q => Math.hypot(q.x - d.x, q.y - d.y) < PPR_CFG.spread)) continue;
+    for(const da of [140, -140, 200, -200]){
+      const al = d.along + da, e = d.e, P = edgePt(e, al, PPR_CFG.lat);
+      if(!PPR_HANG.every(([a, l]) => W.surfaceAt(P.x + e.dv.x*a + e.rv.x*l, P.y + e.dv.y*a + e.rv.y*l) === 'sidewalk')) continue;
+      out.push({ x: P.x, y: P.y, T: { x: e.dv.x, y: e.dv.y }, n: { x: e.rv.x, y: e.rv.y } });
+      break;
+    }
+    if(out.length >= 8) break;
+  }
+  PPR.grid = grid; PPR.spots = out;
+  return out;
+}
+/* THE BACKPACK (worn on the pose: pose.behind, before the torso, while they face the eye; pose.hip, over the back, while it is turned to it;
+   the straps down the chest over the hoodie while they face the eye). In the body's own frame (G: across, forward, up), only the faces the eye
+   sees -- a face is seen when it winds as the top does, which always is; the pocket on its back before the bag when the bag is between */
+function pprPack(build, col){
+  const D = build.torsoD/2, Wd = build.torsoW/2, CD = _pdk(col, 0.78), CT = _pmix(col, 0xffffff, 0.16), STRAP = 0x1e1f22;
+  const fill = (g, P, c) => { g.fillStyle(c, 1); g.fillPoints(P.map(q => new Phaser.Geom.Point(q.x, q.y)), true); };
+  const area = P => { let s = 0; for(let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length]; s += p.x*q.y - q.x*p.y; } return s; };
+  const box = (g, G, x0, x1, f0, f1, z0, z1, c, dk, top) => {
+    const F = [[[x0, f0, z1], [x1, f0, z1], [x1, f1, z1], [x0, f1, z1], top], [[x0, f0, z0], [x0, f1, z0], [x1, f1, z0], [x1, f0, z0], dk],
+               [[x0, f1, z0], [x0, f1, z1], [x1, f1, z1], [x1, f1, z0], c], [[x0, f0, z0], [x1, f0, z0], [x1, f0, z1], [x0, f0, z1], c],
+               [[x1, f0, z0], [x1, f1, z0], [x1, f1, z1], [x1, f0, z1], dk], [[x0, f0, z0], [x0, f0, z1], [x0, f1, z1], [x0, f1, z0], dk]];
+    const Pj = F.map(f => f.slice(0, 4).map(q => G(q[0], q[1], q[2]))), ref = Math.sign(area(Pj[0])) || 1;
+    for(let i = 0; i < 6; i++) if(Math.sign(area(Pj[i])) === ref) fill(g, Pj[i], F[i][4]); };
+  const bag = (g, a) => { const z0 = a.hipH + 4, z1 = a.shoulderZ - 2.5, f1 = -D + 1.5, f0 = -D - 8, zp = z0 + (z1 - z0)*0.5;
+    const main = () => box(g, a.G, -Wd*0.68, Wd*0.68, f0, f1, z0, z1, col, CD, CT);
+    const pocket = () => box(g, a.G, -Wd*0.46, Wd*0.46, f0 - 3.2, f0 + 0.3, z0 + 1.5, zp, CD, _pdk(CD, 0.85), col);
+    if(a.faceB > 0){ pocket(); main(); } else { main(); pocket(); } };
+  const straps = (g, a) => { const zt = a.shoulderZ - 0.3, zb = a.shoulderZ - (a.shoulderZ - a.hipH)*0.55;
+    const bAt = (x, z) => { const k = 1 - 0.14*(zt - z)/(zt - zb), ra = Wd*k, rb = D*k; return rb*Math.sqrt(Math.max(0, 1 - (x/ra)*(x/ra))) + 0.6; };
+    for(const sd of [-1, 1]){ const x = sd*Wd*0.42, w = 1.4;
+      fill(g, [a.G(x - w, bAt(x - w, zt), zt), a.G(x + w, bAt(x + w, zt), zt), a.G(x + w, bAt(x + w, zb), zb), a.G(x - w, bAt(x - w, zb), zb)], STRAP); } };
+  return { behind: (g, a) => { if(a.faceB > 0) bag(g, a); }, hip: (g, a) => { if(a.faceB > 0) straps(g, a); else bag(g, a); } };
+}
+let _pprHold = null;
+function pprHold(){ return _pprHold || (_pprHold = dwlHold({ visit: 'ppr' })); }
+function pprGang(S){
+  return PPR_HANG.map(([a, l, tw], i) => {
+    const L = streetLook(PPR_SEEDS[i], { adult: true, aid: 'none', type: 'porchPirate', sex: i === 1 ? 'f' : 'm' });
+    const x = S.x + S.T.x*a + S.n.x*l, y = S.y + S.T.y*a + S.n.y*l, th = Math.atan2(S.n.y, S.n.x) + tw;
+    return { i, L, x, y, th, mv: false, home: { x, y, th }, def: null, fp: null, loot: false, gone: false, pack: pprPack(L.build, PPR_PACKS[i]) };
+  });
+}
+function pprSay(scene, m, list, ms){ if(m && !m.gone) twkSay(scene, m, list, ms || 1900); }
+/* may they go after him now? */
+function pprOk(scene){
+  const ow = scene.ow;
+  return !!(ow && ow.on && scene.state === "play" && !scene._inside && owTripMode(scene.mode) && !scene._slAPI && !missionBusy() && !fleetCur() && !FLEET_LOAN
+    && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && TWK.stage === 'idle' && !scene._garage && !scene._rescueVan);
+}
+/* someone after him (the defence bar's: defChased) */
+function pprChased(){ return (PPR.st === 'chase' && !PPR.quitT) || PPR.st === 'shove'; }
+/* his smoke: they stand and stare, then give up (defFire) */
+function pprDef(scene, kind){
+  if(kind !== 'smoke' || PPR.st !== 'chase' || PPR.quitT) return;
+  PPR.quitT = scene.time.now; pprSay(scene, PPR.gang.find(m => !m.def), PPR_SAY.smoke, 1800);
+}
+/* a member's beat in a defence or run down: true while it plays */
+function pprDefStep(m, now){
+  if(!m.def) return false;
+  m.mv = false; m.fp = defPose(m.def, now);
+  if(now - m.def.t0 >= defLen(m.def)){ m.def = null; m.fp = null; return false; }
+  return true;
+}
+function pprGiveUp(scene, now, say){
+  const R = PPR; R.st = 'back'; R.t0 = now; R.quitT = 0; R.armT = now + PPR_CFG.coolMs; R.sh = null;
+  for(const m of R.gang){ if(!m.def) m.fp = null; }
+  if(say) pprSay(scene, R.gang.find(m => !m.def) || R.gang[0], PPR_SAY.lost, 1800);
+}
+/* off down the street away from him: the way along the grid most away from him, from where each is */
+function pprFleeGo(scene, now){
+  const R = PPR, ow = scene.ow; R.st = 'flee'; R.t0 = now; R.quitT = 0;
+  for(const m of R.gang){
+    let ax = m.x - ow.px, ay = m.y - ow.py; if(Math.hypot(ax, ay) < 1){ ax = 1; ay = 0; }
+    const D = DIRV.reduce((b, v) => (v.x*ax + v.y*ay > b.x*ax + b.y*ay ? v : b), DIRV[0]);
+    m.flee = { x: m.x + D.x*3000 + ax*0.3, y: m.y + D.y*3000 + ay*0.3 }; m.fp = null;
+  }
+}
+/* EVERY FRAME (the street's tick, down or not: the snatch plays while he lies there) */
+function pprTick(scene){
+  const ow = scene.ow; if(!ow || !scene.route || !scene.time) return;
+  const now = scene.time.now, R = PPR, C = PPR_CFG, dt = Math.min(60, Math.max(0, now - (R.lt || now))); R.lt = now;
+  const spots = pprSpots(scene); if(!spots.length) return;
+  if(R.st === 'idle'){
+    if(now < R.coolT) return;
+    /* (back by another house, one he cannot see them walk up to) */
+    if(R.coolT > 0){ let k = 0; while(k < spots.length && scene.visWorldPt(spots[R.si % spots.length].x, spots[R.si % spots.length].y, 200, 300)){ R.si = (R.si + 1) % spots.length; k++; } if(k >= spots.length) return; }
+    R.gang = pprGang(spots[R.si % spots.length]); R.st = 'hang'; R.armT = 0; return;
+  }
+  const S = spots[R.si % spots.length], bx = ow.px, by = ow.py;
+  /* run down (twkRunOver: at speed, over backward) -- not while he is over */
+  if(scene.state === "play") for(const m of R.gang) if(!m.def && !m.gone && (R.st !== 'shove' || m !== R.sh)) twkRunOver(scene, m, now);
+  if(R.st === 'hang'){
+    for(const m of R.gang){ if(pprDefStep(m, now)) continue; m.mv = false; m.x = m.home.x; m.y = m.home.y; m.th = m.home.th; }
+    if(now < R.armT || !pprOk(scene) || !(orderAboard(scene) || R.any)) return;
+    if(Math.hypot(bx - S.x, by - S.y) > C.see || !scene.visProp("people", S.x, S.y)) return;
+    R.st = 'chase'; R.t0 = now; R.quitT = 0; R.said = now + 2600;
+    pprSay(scene, R.gang.find(m => !m.def), PPR_SAY.spot, 1800);
+    return;
+  }
+  if(R.st === 'chase'){
+    if(!pprOk(scene)){ pprGiveUp(scene, now, false); return; }
+    if(!R.quitT) scene._huntedT = now;   // (running for it: WILLIAM_HUNT.boost; the defence bar up: defChased)
+    if(Math.hypot(bx - S.x, by - S.y) > C.lose || now - R.t0 > C.chaseMs){ pprGiveUp(scene, now, true); return; }
+    if(R.quitT && now - R.quitT > DEF.quitMs && !R.gang.some(m => m.def && m.def.kind !== 'smoke')){ pprGiveUp(scene, now, false); return; }
+    let shover = null;
+    for(const m of R.gang){
+      if(pprDefStep(m, now)) continue;
+      if(R.quitT){ m.mv = false; m.fp = defPose({ kind: 'smoke', t0: R.quitT + m.i*120 }, now); continue; }
+      /* (each in at his own side of him, so the three come round him rather than in a line) */
+      const a = Math.atan2(m.y - by, m.x - bx) + (m.i - 1)*0.35, tx = bx + Math.cos(a)*30, ty = by + Math.sin(a)*30, d = Math.hypot(bx - m.x, by - m.y);
+      twkStep(scene, m, tx, ty, d > 220 ? C.runV : C.jogV, dt); m.run = d > 220;
+      if(defMarbleHit(m.x, m.y, now, m)){ m.def = { kind: 'slip', t0: now }; m.mv = false; pprSay(scene, m, DEF_SAY.slip, 1600); continue; }
+      if(d < C.reach && !shover) shover = m;
+    }
+    if(shover && !R.quitT){
+      if(defTaserFire(scene, null)){ shover.def = { kind: 'zap', t0: now }; shover.mv = false; R.quitT = now; pprSay(scene, shover, PPR_SAY.zap, 1500); }
+      else { R.st = 'shove'; R.t0 = now; R.sh = shover; R.landed = false; shover.mv = false; }
+      return;
+    }
+    if(now > R.said && !R.quitT){ const m = R.gang[Math.floor(Math.random()*R.gang.length)]; if(m && !m.def) pprSay(scene, m, PPR_SAY.chase, 1800); R.said = now + 3400 + Math.random()*2200; }
+    return;
+  }
+  if(R.st === 'shove'){
+    const m = R.sh, M = FIGHT_MOVES.tackle, u = Math.min(1, (now - R.t0)/M.ms), d = Math.hypot(bx - m.x, by - m.y);
+    m.th = Math.atan2(by - m.y, bx - m.x); m.fp = fightPose('tackle', u); m.mv = false;
+    if(u < M.hit && d > 34){ const s = Math.min(d - 34, 0.12*dt); m.x += (bx - m.x)/d*s; m.y += (by - m.y)/d*s; }   // (the lunge: in on him)
+    for(const o of R.gang) if(o !== m && !pprDefStep(o, now)){ o.mv = false; o.th = Math.atan2(by - o.y, bx - o.x); }
+    if(!R.landed && u >= M.hit){
+      R.landed = true;
+      if(scene.state === "play" && ow.on && d < C.reach + 24 && !fleetPhys().fly){
+        const fx = Math.cos(m.th), fy = Math.sin(m.th);
+        scene._kickTip = Math.sign(fx*(by - m.y) - fy*(bx - m.x)) || 1;   // (over, away from the shove)
+        scene._kickU = scene.tipPushU(bx - m.x, by - m.y);
+        scene._kickCause = "pirate";
+        scene.damage = Math.min(95, scene.damage + 14*CARGO_DAMAGE_SENS);
+        scene.speed *= 0.6;
+        if(typeof sfxThump === "function") sfxThump(0.7);
+        pprSay(scene, m, PPR_SAY.shove, 1500);
+      } else R.missed = true;
+    }
+    if(u >= 1){ m.fp = null;
+      if(R.missed){ R.missed = false; R.st = 'chase'; R.sh = null; return; }
+      R.st = 'snatch'; R.t0 = now; R.bent = 0; }
+    return;
+  }
+  if(R.st === 'snatch'){
+    const m = R.sh, el = now - R.t0;
+    /* (he never went over -- a big one, a ramp's landing: off they go with nothing) */
+    if(scene.state !== "tipped" && el > 400){ pprFleeGo(scene, now); return; }
+    for(const o of R.gang) if(o !== m && !pprDefStep(o, now)){ o.mv = false; o.th = Math.atan2(by - o.y, bx - o.x); o.fp = fightPose('win', ((now + o.i*300) % 900)/900); }
+    if(!R.bent){
+      const a = Math.atan2(m.y - by, m.x - bx), tx = bx + Math.cos(a)*40, ty = by + Math.sin(a)*40;
+      const at = twkStepOn(scene, m, tx, ty, C.walkV, dt); m.th = Math.atan2(by - m.y, bx - m.x);
+      if(at || el > 1200){ R.bent = now; m.mv = false; }
+      return;
+    }
+    const k = Math.min(1, (now - R.bent)/C.crouchMs), dip = Math.sin(k*Math.PI);
+    m.mv = false; m.fp = { lift: [0.55*dip, 0.55*dip], bend: [0.5, 0.5], legs: [[1.2*dip, 1.9*dip], [1.0*dip, 1.7*dip]], drop: 20*dip, waist: 0.6*dip };
+    if(k > 0.5 && !m.got){ m.got = true; const saved = !!(ow.rescue && ow.rescue.saved); m.loot = !saved; pprSay(scene, m, saved ? PPR_SAY.empty : PPR_SAY.loot, 2000); }
+    if(k >= 1){ m.fp = null; pprFleeGo(scene, now); }
+    return;
+  }
+  if(R.st === 'flee'){
+    for(const m of R.gang){
+      if(m.gone || pprDefStep(m, now)) continue;
+      twkStepOn(scene, m, m.flee.x, m.flee.y, C.runV, dt); m.run = true;
+      if(now - R.t0 > 1200 && !scene.visWorldPt(m.x, m.y, 120, 260)) m.gone = true;
+    }
+    if(R.gang.every(m => m.gone) || now - R.t0 > C.fleeMs){ R.gang = []; R.st = 'idle'; R.coolT = now + C.coolMs; R.si = (R.si + 1) % spots.length; R.sh = null; R.any = false; }
+    return;
+  }
+  if(R.st === 'back'){
+    let all = true;
+    for(const m of R.gang){
+      if(pprDefStep(m, now)){ all = false; continue; }
+      m.run = false;
+      if(!twkStepOn(scene, m, m.home.x, m.home.y, C.walkV, dt)) all = false;
+      else { m.mv = false; m.th = m.home.th; }
+    }
+    if(all){ R.st = 'hang'; R.any = false; }
+    /* (he comes back at them with an order before they are home: after him again once the cool-down is past) */
+    return;
+  }
+}
+/* THE GANG, queued in the world (after the Tweakers): each at its own place; the taser's flicker and the marbles' daze as theirs */
+function pprQueue(scene, t, queuePerson, layerFor){
+  if(scene._inside || !PPR.gang.length) return;
+  const now = scene.time.now;
+  for(const m of PPR.gang){
+    if(m.gone || !scene.visProp("people", m.x, m.y)) continue;
+    const L = m.L, x = m.x, y = m.y, th = m.th, mv = !!m.mv;
+    if(m.def && m.def.kind === 'run') m.fp = defPose(m.def, now);   // (run down: the fall plays out even while he is over)
+    const lz = m.def ? defLiftZ(m.def, now) : 0, pose = Object.assign({}, m.fp || {}, m.pack);
+    if(m.loot && !m.def){ pose.lift = [0.26, 0.26]; pose.bend = [1.2, 1.2]; pose.hold = pprHold().parcel; }
+    const draw = g => scene.drawPersonHull(layerFor(x, y), x, y, lz, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+      mv ? walkAt(x, y, m.run ? 1.6 : 1.3) : 0, mv, 0, 0, null, L.uniform, false, pose);
+    let kx = x, ky = y; if(m.fp && m.fp.pitch != null && m.fp.pitch < -1.2){ const hx = x - Math.cos(th)*120, hy = y - Math.sin(th)*120; if(hx + hy > x + y){ kx = hx; ky = hy; } }
+    if(m.def && defZapping(m.def, now)){ const Dz = m.def;
+      queuePerson(kx, ky, (g, tt) => { const T = tt || now; if(defXrayFrame(Dz, T)) defDrawXray(scene, layerFor(x, y), x, y, th, L.build, T, Dz);
+        else { draw(g); defDrawArc(scene, layerFor(x, y), scene.W(x, y, L.build.legH + L.build.torsoH*0.6), T); } }); continue; }
+    if(m.def && m.def.kind === 'slip'){ const Ds = m.def; queuePerson(kx, ky, (g, tt) => { draw(g); defDrawDaze(scene, layerFor(x, y), x, y, th, tt || now, Ds); }); continue; }
+    queuePerson(kx, ky, g => draw(g));
+  }
+}
+/* CONSOLE / TEST: the gang to the spot nearest him, armed, and at him with or without an order */
+function pprSummon(){
+  const s = typeof scn === "function" ? scn() : null; if(!s || !s.ow) return false;
+  const sp = pprSpots(s); if(!sp.length) return false;
+  let bi = 0; sp.forEach((q, i) => { if(Math.hypot(q.x - s.ow.px, q.y - s.ow.py) < Math.hypot(sp[bi].x - s.ow.px, sp[bi].y - s.ow.py)) bi = i; });
+  PPR.si = bi; PPR.gang = pprGang(sp[bi]); PPR.st = 'hang'; PPR.armT = 0; PPR.coolT = 0; PPR.any = true;
+  return sp[bi];
+}
 /* ==================== SILVERLINE HUNTS (svl-hostile; Sir, 2026-12-13: "have the silverline bots be hostile to tipsy and his fleet in
    general. like how william is to tipsey") ====================
    One of Silverline's robots (SVL_BOTS) at a time goes after him, as a William does (WILLIAM_HUNT's shape), run from svlStreetTick
@@ -205287,6 +205547,7 @@ function defChased(scene){
   if(TWK.stage === 'chase' && !TWK.quitT) return true;
   if(TWK.stage === 'brawl' && TWK.brawl && TWK.brawl.hp > 0) return true;   // (Gideon in the Tweakers' brawl: DEF_BRAWL)
   if(svlHunted()) return true;   // (one of Silverline's after him: SILVERLINE HUNTS)
+  if(pprChased()) return true;   // (the porch pirates after him: PPR)
   return scene._huntedT !== undefined && scene.time.now - scene._huntedT < DEF.chasedMs && defHunters(scene).length > 0;
 }
 /* the Williams after him (in the props' loop wherever their chase has taken them: scene._hunters) */
@@ -205409,6 +205670,7 @@ function defFire(scene, kind){
     DEF_RT.smokes.push({ x: ow.px, y: ow.py, t0: now, seed: (now*7919) >>> 0 });
     for(const hz of defHunters(scene)) defWilliam(scene, hz, 'smoke');
     svlHuntDef(scene, 'smoke');   // (Silverline's: lost in it)
+    pprDef(scene, 'smoke');       // (the porch pirates: stood staring, then off -- PPR)
     if(TWK.stage === 'chase' && !TWK.quitT){ TWK.quitT = now; const m = TWK.gang.find(q => q.on); if(m) twkSay(scene, m, DEF_SAY.twkSmoke, 1800); }
     if(typeof sfxThump === "function") sfxThump(0.35);
   } else if(kind === 'marbles'){
@@ -210303,6 +210565,13 @@ function streetLook(seed, opts){
                        if(pr() < 0.5) L.uniform.beanie = pick([_pcol(0x2a2a2e), _pcol(0x5a3a2a), _pcol(0x3a4a3a)]);
                        L.pants = pick([_pcol(0x5a5e66), _pcol(0x3a3f2e), _pcol(0x6b5a44)]); L.shoe = sk(_pcol(0xb8b4a8), 'sneaker');
                        L.hair = hp(pick([0x3a2e24, 0x6a5a3a, 0x2a2420]), her ? 'long' : pick(['crop', 'buzz', 'long'])); L.skin = pick([PEOPLE_SKIN[1], PEOPLE_SKIN[0]]); break; }
+    /* THE PORCH PIRATES (PPR; never rolled on the street -- asked for by type only, so no look already in the game changes): a dark hoodie, its
+       hood down, a gaiter pulled up over the nose, dark joggers, trainers -- no hat, so the eyes over the gaiter show (the backpack is their
+       pose's: pprPack) */
+    case 'porchPirate': { const hd = pick([_pcol(0x1e2024), _pcol(0x2a2e36), _pcol(0x23304a), _pcol(0x3a3f2e), _pcol(0x5a1e22)]);
+                       L.shirt = hd; L.uniform = { hood: { c: hd.c, dk: hd.dk }, mask: pick([0x2a2c30, 0x3a3f46, 0x3a3428]), gaiter: true };
+                       L.pants = pick([_pcol(0x1a1a1e), _pcol(0x2b2d33), _pcol(0x3a4658)]); L.shoe = sk(pick([_pcol(0xf6f6f2), _pcol(0x1a1a1e), _pcol(0xe2483d)]), 'sneaker');
+                       L.hair = hp(hair, her ? 'pony' : pick(['crop', 'buzz'])); break; }
     /* THE NIGHT'S TYPES (Sir, 2026-12-04: "most of the shops are closed at night ... we might need to add some people"): asked for by type only
        on the night's visits (nightTypeOf, NIGHT_CROWD) -- never rolled on the street, so no look already in the game changes */
     case 'nightOut': { const pc = pick(PARTY_SUIT);                                                       // dressed up for the bar or the pictures
@@ -222724,6 +222993,7 @@ class WorldScene extends Phaser.Scene {
     amrLoadQueue(this, t, queuePerson);                  // LOADS the warehouse robot has set down
     riverQueue(this, queuePerson);                       // THE PALMA RIVER's bridges' parapets (THE CHANNEL AND ITS BRIDGES)
     twkQueue(this, t, queuePerson, keyQueue, layerFor);  // THE TWEAKERS: their van, the gang, Tipsey out of it, Gideon walking home, the SOS
+    pprQueue(this, t, queuePerson, layerFor);            // THE PORCH PIRATES: the gang by their house, after him, off with his parcel (PPR)
     houseWalkinFrontQueue(this, queuePerson);            // A HOUSE WALK-IN'S front path and drive, as its room has them, while he is in it (HOUSE_WALKINS)
     defQueue(this, t, queuePerson, layerFor);            // TIPSEY'S DEFENCES: the smoke cloud, the spilled marbles
     msQueue(this, t, queuePerson, keyQueue, layerFor);   // MINDING THE SHOP: Gideon on the street, Tipsey parked while the humanoid has his shop
@@ -233321,7 +233591,9 @@ class WorldScene extends Phaser.Scene {
       if(uniform && uniform.beard){ wrap(-1.45, 1.45, z0 - 0.5, fz - r*0.3, uniform.beard, 0.5); wrap(-0.42, 0.42, fz - r*0.3, fz - r*0.16, uniform.beard, 0.6); }
       /* A FACE MASK (uniform.mask: a surgeon's, a coughing patient's -- HOSP_FOLK): over the nose and mouth, its pleats,
          the loops back to the ears */
-      if(uniform && uniform.mask && !RB){ const mk = uniform.mask, mkD = _pdk(mk, 0.84);
+      /* (uniform.gaiter: the mask a neck gaiter pulled up over the nose -- the porch pirates': down over the chin, no pleats, no loops) */
+      if(uniform && uniform.mask && uniform.gaiter && !RB) wrap(-1.25, 1.25, fz - r*0.98, fz - r*0.1, uniform.mask, 0.55);
+      else if(uniform && uniform.mask && !RB){ const mk = uniform.mask, mkD = _pdk(mk, 0.84);
         wrap(-1.15, 1.15, fz - r*0.62, fz + r*0.06, mk, 0.55);
         wrap(-0.9, 0.9, fz - r*0.3, fz - r*0.25, mkD, 0.75); wrap(-0.9, 0.9, fz - r*0.1, fz - r*0.05, mkD, 0.75);
         for(const sd of [-1, 1]) wrap(sd*1.15, sd*1.55, fz - r*0.05, fz + r*0.02, 0xf2f4f6, 0.4); }
@@ -256382,6 +256654,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
+      pprTick(this);                  // THE PORCH PIRATES: every frame, down or not (the snatch plays while he lies there -- PPR)
       if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
