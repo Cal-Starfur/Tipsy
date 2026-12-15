@@ -196901,6 +196901,10 @@ function brQuit(scene){
   BR.stage = 'idle'; { const a = document.getElementById('brArrow'); if(a) a.style.display = 'none'; } BR.rival = null; BR.splash = []; BR.goT = 0; BR.finSpot = null;
   csCountEl(false); brTimerTick(); hjChrome(false);
   document.getElementById('brCard')?.remove(); document.body.classList.remove('slFailUp');
+  /* (in his own boat, quit or beaten out at sea -- off Pelican Key, past his zone's line: back at the start line, never left outside the
+     zone for the geofence to haul home. A lent boat goes back to the quay: brLoanBack) */
+  if(scene && scene.ow && !BR.loan && typeof HOOD_LOCK !== "undefined" && HOOD_LOCK.active && !hoodLockAllows(scene.ow.px, scene.ow.py)){
+    const G = BR_PLAN.grid.t, items = scene.items, sl = scene.ow.sail; viewCrossfade(scene); owStandUpAt(scene, G.x, G.y, G.a); scene.items = items || []; scene.ow.sail = sl ? Object.assign(sl, { vx: 0, vy: 0, r: 0 }) : sl; }
   if(scene) brLoanBack(scene);
 }
 /* the lent survey boat back: Tipsey on the quay's bay where he stopped */
