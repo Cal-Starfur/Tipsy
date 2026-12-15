@@ -63207,12 +63207,9 @@ function gideonPadAt(scene){
 }
 /* one frame, inside the play gate, trips only (free roam and delivery):
    missions run their own frozen worlds and the attract robot is nobody's */
-/* NO DRAIN WHILE RACING (Sir, 2026-12-15: "on my retry my battery died" -- the Boat Race out to Pelican Key and back, twice): a race
-   (the Boat Race, the Cone Slalom, the Foothill Scramble, the Boardwalk Dash) from its countdown to its finish card costs no charge */
-function battRaceFree(){
-  try { return (typeof BR !== "undefined" && BR.stage !== 'idle') || (typeof CS !== "undefined" && CS.stage !== 'idle')
-    || (typeof SCR !== "undefined" && SCR.stage !== 'idle') || (typeof BD !== "undefined" && BD.stage !== 'idle'); } catch(e){ return false; }
-}
+/* A FRESH BATTERY ON A RETRY (Sir, 2026-12-15: "on my retry my battery died ... we just wanted a fresh battery on a retry"): every
+   race's and challenge's Try again puts him back on the line full */
+function battFresh(){ if(typeof tpBatt !== "undefined" && tpBatt){ tpBatt.pct = 100; tpBatt.charging = false; } }
 function battTick(scene, dt){
   if(scene.attract || !owTripMode(scene.mode) || scene.state !== "play" || !scene.ow) return;
   const ow = scene.ow;
@@ -63220,7 +63217,7 @@ function battTick(scene, dt){
      respawn or a Continue -- a jump, not a drive -- costs nothing. */
   if(tpBatt.lastX !== null){
     const step = Math.hypot(ow.px - tpBatt.lastX, ow.py - tpBatt.lastY);
-    if(step < BATT.teleportU && !battRaceFree()) tpBatt.pct -= 100 * step / BATT.capU * ((gscUp(scene) && gscUp(scene).batt) || (!ow.scoot && !fleetCur() && SKIN.upBatt) ? GSC_UP.battK : 1);   // (his scooter's Battery, or Tipsey's own: GSC_UP)   // (his scooter's Battery: GSC_UP)
+    if(step < BATT.teleportU) tpBatt.pct -= 100 * step / BATT.capU * ((gscUp(scene) && gscUp(scene).batt) || (!ow.scoot && !fleetCur() && SKIN.upBatt) ? GSC_UP.battK : 1);   // (his scooter's Battery, or Tipsey's own: GSC_UP)   // (his scooter's Battery: GSC_UP)
   }
   tpBatt.lastX = ow.px; tpBatt.lastY = ow.py;
   const sc = ow.clipScrapes || 0;
@@ -195271,7 +195268,7 @@ function blpCard(scene){
   let gone = false;
   const close = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); };
   card.addEventListener('pointerdown', e => { if(gone || (e.target && e.target.id === 'blpAgain')) return; close(); const s = scn(); R.stage = 'idle'; R.snooze = true; R.park = null; if(s) blpHostBack(s); });
-  document.getElementById('blpAgain').onclick = () => { if(gone) return; close(); blpBegin(scn()); };
+  document.getElementById('blpAgain').onclick = () => { battFresh(); if(gone) return; close(); blpBegin(scn()); };
 }
 /* ---- the draw (a SEASON_HOOKS queue): the rug and its beacon, Marco, the parked drone; in a run the skiff, the balloons and
    the confetti, and Tipsey parked on the rug ---- */
@@ -197113,7 +197110,7 @@ function brCard(scene){
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); brQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'brAgain') return; away(); });
   if(won) setTimeout(away, 6000);
-  else document.getElementById('brAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); BR.stage = 'idle'; brStart(sc, false); };
+  else document.getElementById('brAgain').onclick = () => { battFresh(); gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); BR.stage = 'idle'; brStart(sc, false); };
 }
 function brQuit(scene){
   BR.stage = 'idle'; BR.got = null; { const a = document.getElementById('brArrow'); if(a) a.style.display = 'none'; } BR.rival = null; BR.splash = []; BR.goT = 0; BR.finSpot = null;
@@ -261684,7 +261681,7 @@ function hjwCard(scene, won, msg, sub){
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); hjwQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'hjwAgain') return; away(); });
   if(won) setTimeout(away, 6000);
-  else document.getElementById('hjwAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); hjwRetry(scn()); };
+  else document.getElementById('hjwAgain').onclick = () => { battFresh(); gone = true; card.remove(); document.body.classList.remove('slFailUp'); hjwRetry(scn()); };
 }
 /* Try again: the same jump, back on the line */
 function hjwRetry(scene){
@@ -262628,7 +262625,7 @@ function sjCard(scene){
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); sjQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'sjAgain') return; away(); });
   if(won) setTimeout(away, 6000);
-  else document.getElementById('sjAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); sjQuit(scn(), true); sjStart(scn()); };
+  else document.getElementById('sjAgain').onclick = () => { battFresh(); gone = true; card.remove(); document.body.classList.remove('slFailUp'); sjQuit(scn(), true); sjStart(scn()); };
 }
 /* packed away: he is in free play where he stands (on his wheels, if he went over); the bay waits till he has left it */
 function sjQuit(scene, again){
@@ -263228,7 +263225,7 @@ function csCard(scene){
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); csQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'csAgain') return; away(); });
   if(won) setTimeout(away, 6000);
-  else document.getElementById('csAgain').onclick = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); csStart(scn()); };
+  else document.getElementById('csAgain').onclick = () => { battFresh(); gone = true; card.remove(); document.body.classList.remove('slFailUp'); csStart(scn()); };
 }
 /* Done: the course packs away and he is in free play where he stands (on his wheels, if he went over) */
 function csQuit(scene){
@@ -263918,7 +263915,7 @@ function fsCard(scene){
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); fsQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'fsAgain') return; away(); });
   if(won) setTimeout(away, 6000);
-  else document.getElementById('fsAgain').onclick = () => { gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); SCR.stage = 'idle'; fsStart(sc); };
+  else document.getElementById('fsAgain').onclick = () => { battFresh(); gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); SCR.stage = 'idle'; fsStart(sc); };
 }
 function fsQuit(scene){
   raceSpinBack(scene);
@@ -264604,7 +264601,7 @@ function bdCard(scene){
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); bdQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'bdAgain') return; away(); });
   if(won) setTimeout(away, 6000);
-  else document.getElementById('bdAgain').onclick = () => { gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); BD.stage = 'idle'; bdStart(sc); };
+  else document.getElementById('bdAgain').onclick = () => { battFresh(); gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); BD.stage = 'idle'; bdStart(sc); };
 }
 function bdQuit(scene){
   raceSpinBack(scene);
