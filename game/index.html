@@ -204920,9 +204920,9 @@ const PPR_CFG = { see: 620, lose: 1900, chaseMs: 22000, coolMs: 45000, runV: 0.1
 /* the gangs: the day's, and after dark the rest of them (isNightNow; Sir, 2026-12-15: "bump up the amount of porch pirates that are
    around after dark to make it less safe for tipsey") -- each its own three, its own packs */
 const PPR_GANGS = [{ seeds: [0x9a1e1, 0x9a1e7, 0x9a1f3], packs: [0x2a5a8a, 0xb8322a, 0x4a6a3a] },
-                   { seeds: [0x9a2e3, 0x9a2e9, 0x9a2f5], packs: [0x6a3a7a, 0xc8a22a, 0x3a3d42] },
-                   { seeds: [0x9a3d1, 0x9a3d9, 0x9a3e7], packs: [0x1f6a6a, 0x8a5a2a, 0x7a1f2a] },
-                   { seeds: [0x9a4b3, 0x9a4bd, 0x9a4c5], packs: [0x2a2a5a, 0x5a7a2a, 0xa83a6a] }];
+                   { seeds: [0x9a2e3, 0x9a2e9, 0x9a2f5], packs: null },                                // (the tracksuits: nothing on their backs)
+                   { seeds: [0x9a3d1, 0x9a3d9, 0x9a3e7], packs: [0x2a2c30, 0x33363c, 0x2a2c30] },      // (the fake couriers' packs)
+                   { seeds: [0x9a4b3, 0x9a4bd, 0x9a4c5], packs: null }];                               // (the puffer vests)
 const PPR_NIGHT = 4;   // gangs out after dark (one by day)
 const PPR_PRY = { inMs: 600, digMs: 900, outMs: 350, lidMs: 1700 };   // (the reach in as the lid comes up, the rummage, the parcel out; the lid up this long)
 /* how the three stroll behind their trail: how far back along it, and across it */
@@ -204967,8 +204967,8 @@ function pprHold(){ return _pprHold || (_pprHold = dwlHold({ visit: 'ppr' })); }
 function pprGangMake(k){
   const D = PPR_GANGS[k];
   const gang = D.seeds.map((sd, i) => {
-    const L = streetLook(sd, { adult: true, aid: 'none', type: 'porchPirate', sex: i === 1 ? 'f' : 'm' });
-    return { i, L, x: 0, y: 0, th: 0, mv: false, def: null, fp: null, loot: false, gone: false, run: false, pack: pprPack(L.build, D.packs[i]) };
+    const L = streetLook(sd, { adult: true, aid: 'none', type: 'porchPirate', sex: i === 1 ? 'f' : 'm', gang: k });
+    return { i, L, x: 0, y: 0, th: 0, mv: false, def: null, fp: null, loot: false, gone: false, run: false, pack: D.packs ? pprPack(L.build, D.packs[i]) : {} };
   });
   return { k, gang, st: 'roam', t0: 0, armT: 0, scanT: 0, said: 0, quitT: 0, tgt: null, pr: null, sh: null, sd: null, hold: null, landed: false,
            lx: 0, ly: 0, lth: 0, u: -1, p: -1, wp: [], cross: null, trail: [], wait: 0, down: null, lidFlip: null, any: false, c0: null };
@@ -210815,7 +210815,20 @@ function streetLook(seed, opts){
     /* THE PORCH PIRATES (PPR; never rolled on the street -- asked for by type only, so no look already in the game changes): a dark hoodie, its
        hood down, a gaiter pulled up over the nose, dark joggers, trainers -- no hat, so the eyes over the gaiter show (the backpack is their
        pose's: pprPack) */
-    case 'porchPirate': { const hd = pick([_pcol(0x1e2024), _pcol(0x2a2e36), _pcol(0x23304a), _pcol(0x3a3f2e), _pcol(0x5a1e22)]);
+    /* THE PORCH PIRATES (PPR): each gang its own look (opts.gang; Sir, 2026-12-15: "give the diffent groups diffent looks not just the back
+       pack hoodies") -- 0 hoodies and gaiters (their packs: pprPack), 1 matching tracksuits, caps, chains and shades, 2 dressed as couriers
+       in hi-vis over dark, beanies (a courier's pack), 3 puffer vests over flannel, bright beanies, gaiters */
+    case 'porchPirate': { const gk = (opts && opts.gang) | 0;
+                       if(gk === 1){ const ts = _pcol(0x6a1a28); L.shirt = ts; L.pants = ts;
+                         L.uniform = { cap: { c: 0x16181c, dk: 0x0e1012, top: 0x22252a, badge: 0xe8c15a, round: true }, chain: 0xe8c15a, glasses: pr() < 0.7 ? 0x1c1e24 : null };
+                         L.shoe = sk(_pcol(0xf6f6f2), 'sneaker'); L.hair = hp(hair, her ? 'pony' : pick(['crop', 'buzz'])); break; }
+                       if(gk === 2){ L.shirt = pick([_pcol(0x2a2c30), _pcol(0x33363c)]); L.pants = pick([_pcol(0x5a5444), _pcol(0x4a4a40)]);
+                         L.uniform = { vest: _pcol(0xff7a1a), hivis: true, beanie: _pcol(0x1a1a1e) };
+                         L.shoe = sk(_pcol(0x3a2e24), 'boot'); L.hair = hp(hair, her ? 'pony' : pick(['crop', 'buzz'])); break; }
+                       if(gk === 3){ L.shirt = pick([_pcol(0x8a2a24), _pcol(0x2a5a3a), _pcol(0x3a4a6a)]); L.pants = pick([_pcol(0x2e4a72), _pcol(0x3a5a86)]);
+                         L.uniform = { vest: pick([_pcol(0x1e2024), _pcol(0x3a4230)]), beanie: pick([_pcol(0xff7a1a), _pcol(0xe2483d), _pcol(0xe8c15a)]), mask: 0x2a2c30, gaiter: true };
+                         L.shoe = sk(_pcol(0x5c4530), 'boot'); L.hair = hp(hair, her ? 'long' : 'crop'); break; }
+                       const hd = pick([_pcol(0x1e2024), _pcol(0x2a2e36), _pcol(0x23304a), _pcol(0x3a3f2e), _pcol(0x5a1e22)]);
                        L.shirt = hd; L.uniform = { hood: { c: hd.c, dk: hd.dk }, mask: pick([0x2a2c30, 0x3a3f46, 0x3a3428]), gaiter: true };
                        L.pants = pick([_pcol(0x1a1a1e), _pcol(0x2b2d33), _pcol(0x3a4658)]); L.shoe = sk(pick([_pcol(0xf6f6f2), _pcol(0x1a1a1e), _pcol(0xe2483d)]), 'sneaker');
                        L.hair = hp(hair, her ? 'pony' : pick(['crop', 'buzz'])); break; }
