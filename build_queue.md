@@ -211,6 +211,7 @@ graph LR
   svl-run5 --> svl-sterling
   so-finale --> svl-sterling
   svl-run5 --> so-timed
+  hb-chief --> hb1
 ```
 
 ## Palmline Tower interior
@@ -413,6 +414,7 @@ graph LR
 - [?] `m3` KTDE: DJ side missions over the air; station van drives off [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17776,27858&view=2) [docs/state/HANDOFF.md]
 - [?] `m4` Letters on the Hill: face wash under roof edges; ranger inside her kiosk [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=29330,-800&view=2) [docs/state/HANDOFF.md]
 - [ ] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
+- [ ] `hb-chief` The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built [Sir, 2026-12-15: "lets make a simila chief but a diffent color maybe yellow for that mission"; "add the yellow chief to the queue too".]
 - [!] `hb1` Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards (waits on University hood lock) [Sir, 2026-12-15: "a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; "a simila chief but a diffent color maybe yellow for that mission".]
 
 ## Needs Sir

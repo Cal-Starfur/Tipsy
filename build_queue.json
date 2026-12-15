@@ -4420,10 +4420,20 @@
 "status": "dead"
 },
 {
+"id": "hb-chief",
+"title": "The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built",
+"spec": "Sir, 2026-12-15: \"lets make a simila chief but a diffent color maybe yellow for that mission\"; \"add the yellow chief to the queue too\".",
+"deps": [],
+"status": "pending",
+"group": "Fleet and missions"
+},
+{
 "id": "hb1",
 "title": "Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards",
 "spec": "Sir, 2026-12-15: \"a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins\". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; \"a simila chief but a diffent color maybe yellow for that mission\".",
-"deps": [],
+"deps": [
+"hb-chief"
+],
 "status": "blocked",
 "group": "Fleet and missions",
 "note": "waits on University hood lock"
