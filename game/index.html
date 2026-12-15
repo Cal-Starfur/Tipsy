@@ -176374,6 +176374,9 @@ function houseCanopy(fn){
 {
   name:'The Flats Fire Station', xh: 336, base:'Fire station', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 420,
   see: true,   // (a walk-in: its crew door shows the apparatus floor, FS_IN -- W11)
+  /* THE BAYS' DRIVE (Sir, 2026-12-15: "it doesnt look like the fire truck can even get out ... there is no drive way"): the drive kit's
+     concrete apron across the footway from the three bays to the road, the kerb dropped across it (hoodDrivewaysOf) */
+  drive: [{ side:'front', from: 24, to: 480, col:'#cfc9bb', arrows:'none' }],
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken onto the apparatus floor only once he is in it (FS_IN's glass < 0, W32) */
   vol: { foot: volRect(0, T2*6.6, -420, 0), h: 336,
          opens: [{ name: 'doorway', poly: volRect(496, 576, -90, 2), walk: true }] },
