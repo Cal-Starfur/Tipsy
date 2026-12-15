@@ -4421,8 +4421,8 @@
 },
 {
 "id": "hb1",
-"title": "Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). A rival like the Chief, frames and a score, his own spot in the Flats (not the fire station's)",
-"spec": "Sir, 2026-12-15: \"a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins\". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids).",
+"title": "Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In the Warehouse District, the lane on a loading yard or dock apron",
+"spec": "Sir, 2026-12-15: \"a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins\". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: Warehouse District; \"a simila chief but a diffent color maybe yellow for that mission\".",
 "deps": [],
 "status": "pending",
 "group": "Fleet and missions"
