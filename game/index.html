@@ -261439,7 +261439,7 @@ const HJW_PLAN = {
        maxPx   the drag (CSS px, straight back) that is a full draw      minFrac  less than this and he springs back, no launch
        back    how far a full draw takes him back (world)                 anchor   the cones ahead of the line, the band's posts
        aimMax  the most a sideways pull turns his line (latV / speed)     idleMs   on the line this long, never pulled: packed up */
-  pull: { maxPx: 200, minFrac: 0.08, back: 72, anchor: 30, post: 70, aimMax: 0.3, rampMs: 450, idleMs: 20000 },
+  pull: { maxPx: 380, minFrac: 0.08, back: 130, anchor: 30,   /* (a longer draw: each jump's window about twice as many px of pull -- Sir, 2026-12-15) */ post: 70, aimMax: 0.3, rampMs: 450, idleMs: 20000 },
   winRollMs: 1400, winRide: 1250, view: 2   // (winRide: past the closed stretch, on over the zebra to the far pavement, where he rolls to a stop: the original's lap rolled on into the city, nothing to hit while it ran (state 'victory'); here the course drives him, so nothing touches him either)   // (ALL TEN, as the original's: he rides off at his flight speed, never braked, the card at TD_VIC.cardDelay; then on, coasting on his own wheels)
 };
 const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', why: '', prev: null,
