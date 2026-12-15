@@ -256574,7 +256574,7 @@ const decalLum = c => (((c >> 16) & 255)*0.299 + ((c >> 8) & 255)*0.587 + (c & 2
    polygons in the VISOR's own plane, [along the face, up], about each eye's
    centre (+/-7, z 45) -- the visor spans +/-13 by 40..50. `single` shapes
    are drawn once, centred, instead of once per eye. */
-const FACE_BAR_X = 1.45, FACE_BAR_VIS = 1.35;
+const FACE_BAR_X = 2.3, FACE_BAR_VIS = 2.1;   // (Sir, 2026-12-15: "make it even wider")
 const EYE_SHAPES = (() => {
   const ell = (rx, rz, n = 18, a0 = 0, a1 = Math.PI*2) => {
     const o = [];
