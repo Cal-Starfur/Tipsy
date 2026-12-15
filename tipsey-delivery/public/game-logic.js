@@ -196882,9 +196882,10 @@ const BR_PLAN = {
   /* OUT TO PELICAN KEY (Sir, 2026-12-15: "it need to go out to the further island"): out of the mouth's south lane, west past the south
      mole's head and down the open coast to Pelican Key, round it (east, south, west), back up past Lighthouse Key's west and north sides,
      in through the north lane and home */
-  marks: [{ x: -6450, y: -6600 }, { x: -7000, y: -3900 }, { x: -10500, y: -3400 }, { x: -15500, y: -500 },
+  marks: [{ x: -6680, y: -6600 }, { x: -7000, y: -3900 },   // (the fairway's two in its middle, between the lanes -- Sir, 2026-12-15: "lets have it in the cetner of the course")
+          { x: -10500, y: -3400 }, { x: -15500, y: -500 },
           { x: -13000, y: 26900 }, { x: -17500, y: 31400 }, { x: -22000, y: 26900 },
-          { x: -17400, y: -7000 }, { x: -13700, y: -10700 }, { x: -9300, y: -7300 }, { x: -8200, y: -4750 }, { x: -6800, y: -6600 }],
+          { x: -17400, y: -7000 }, { x: -13700, y: -10700 }, { x: -9300, y: -7300 }, { x: -8200, y: -4750 }, { x: -6680, y: -6100 }],
   markR: 750,   // (650 -> 750 with the survey pickups: the sonar ring on the water shows it)
   key: { x: -13701, y: -6993, r: 2502 },                  // Lighthouse Key (ncIsles), for the open water round it (brSeaWet)
   far: { x: -17517, y: 26901, r: 3500 },                  // Pelican Key (ncIsles, its wobbling rim), kept dry (brSeaWet)
