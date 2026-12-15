@@ -5701,7 +5701,7 @@ const VANC = {
 /* SILVERLINE'S VAN (Sir, 2026-12-15: "put their name on the van but just use SLD"): the van in their depot's paint -- chrome body, a
    black stripe, SLD across the cargo panel in their sign's face (SVL_FACE, leaning as on the depot), black. drawProp "van" with
    kind "svlvan" (their arrival van, Special Delivery's, the tow's: VAN_KINDS) */
-const SVL_VAN_LIVERY = { brand: 0x14171b, ink: 0x14171b, glow: 0x5fe8e0 };   // (the stripe, SLD, the light lines: the autonomous line's cyan)
+const SVL_VAN_LIVERY = { brand: 0x14171b, ink: 0x14171b, glow: 0xff2e3a };   // (the stripe, SLD, the light lines: red -- Sir, 2026-12-15, "should be red accent")
 const VAN_LIVERY = {                  // the depot's own paint: wall, trim, brand
   body: 0x3d4653, bodyDk: 0x2b313a, roof: 0x55606e,
   trim: 0x1f262e, brand: 0xff7a1a, brandDk: 0xb5540e,
@@ -5766,8 +5766,8 @@ const VAN_KINDS = {
   /* the autonomous line (see CAR_KINDS' robotaxi): a driverless delivery pod -- a short blunt nose, a tall box, no one at the wheel */
   /* SILVERLINE'S CYBER VAN (Sir, 2026-12-15: "give their van upgrades like its a futuristic cyber van"): the van raked sleek -- a long low
      bonnet, the windscreen laid back -- in their chrome and black, driverless (the autonomous line's sensor kit on the roof, avKit; no one
-     at the wheel), a cyan light line along its beltline and across its nose, an underglow, and SLD on the side (drawVan's svlv) */
-  svlvan:        { v: { hoodLen: 56, hoodH: 62, hoodF: 50, rake: 48, pillar: 30 }, pal: "svl", add: ["avKit"] },
+     at the wheel), a red light line along its beltline and across its nose, an underglow, and SLD on the side (drawVan's svlv) */
+  svlvan:        { v: { hoodLen: 56, hoodH: 62, hoodF: 50, rake: 48, pillar: 30 }, pal: "svl", add: ["avKit"], ring: 0xff2e3a },   // (ring: its lidar's and strip's red, drawAvSensors)
 };
 /* the block letters the vans are lettered in: TIPSEY_GLYPHS' set and
    style (24 x 34, v up from the baseline, `cut` a counter) and the rest
@@ -236282,7 +236282,7 @@ class WorldScene extends Phaser.Scene {
   drawVanRoof(VK, has, KV, k){
     const { P, Q, solid, prismB, prismH, line, shadeC } = KV, { L, hl, hw, hR, aW, aB, aRise, t, data } = k;
     const ac = (-hl + aB)/2;
-    if(has("avKit")) this.drawAvSensors(KV, { a: aW - 30, h: hR, w: hw*0.84, len: 46, t, s: 1.25 });   // the delivery pod's sensors, at the front of its roof
+    if(has("avKit")) this.drawAvSensors(KV, { a: aW - 30, h: hR, w: hw*0.84, len: 46, t, s: 1.25, ring: VK.ring });   // the delivery pod's sensors, at the front of its roof
     /* a solid of revolution about the vertical at (ca, cb): rings [h, r] bottom to top */
     const lathe = (ca, cb, rings, col, colOf, n = 10) => {
       const pt = (h, r, i) => [ca + Math.cos(i/n*Math.PI*2)*r, cb + Math.sin(i/n*Math.PI*2)*r, h], F = [];
@@ -237480,7 +237480,7 @@ class WorldScene extends Phaser.Scene {
      width), len (its length), t, pods, strip, s (a scale) } */
   drawAvSensors(V, o){
     const { solid, prismH, line, sees } = V, s = o.s || 1, a = o.a, b = o.b || 0, h = o.h, w = o.w, len = o.len || 60;
-    const DARK = 0x23272d, RACK = 0x3a4048, CYAN = 0x5fe8e0, R = 8.5*s;
+    const DARK = 0x23272d, RACK = 0x3a4048, CYAN = o.ring || 0x5fe8e0, R = 8.5*s;   // (o.ring: another line's colour -- Silverline's red)
     const box = (a0, a1, b0, b1, h0, h1, col, flat) => solid(prismH([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], h0, h1), col, null, flat);
     const front = sees(1, 0, 0);
     const pods = () => { if(o.pods === false) return;
