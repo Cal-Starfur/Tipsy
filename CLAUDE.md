@@ -66,9 +66,12 @@
 - Anyone who walks up to Tipsey to talk, hand something over or give a card meets him
   FACE TO FACE: they come up with `meetWalk(ow, from, t0, side)` and every frame they
   stand there call `meetTick(scene, ow, M)`, which turns Tipsey to them and holds him.
-  They stand side by side across the screen, each turned to the other and cheated
-  toward the camera so both faces show. Pick `side` (-1 left, +1 right) so neither
-  stands behind a pole, wing or wall. Screenshot the meeting to confirm both faces show.
+  They stand side by side across the screen, each turned straight to the other (Sir, 2026-12-15: "its important
+  that they face each other not that we see both faces": `MEET.cheat` 0, no turn toward the camera). Pick `side`
+  (-1 left, +1 right) so neither stands behind a pole, wing or wall.
+- Rivals (the Chief, Sprocket, Atlas, Dash, any new one): Tipsey is never moved for the talk -- he stays where he
+  stopped and the two turn to face each other (`rivalFaceSpot` / `rivalFaceTick`); the rival turns back to the street
+  after. Screenshot the meeting to confirm they face each other.
 
 ## Mission talk (keep it short)
 - Mission speech is a line or two a bubble: only what is needed to move on. No backstory, no

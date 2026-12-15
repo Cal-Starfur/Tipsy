@@ -59200,7 +59200,7 @@ try { const b = +localStorage.getItem('tp_heart_best4'); if(b > 0) HOSP_RUN.best
    the other and "cheated" toward the camera, as actors are on a stage, so
    both faces show. The side is the one nearer where they come from,
    unless side (+1 right, -1 left) says otherwise. */
-const MEET = { gap: 85, cheat: 0.55, turnMs: 450 };
+const MEET = { gap: 85, cheat: 0, turnMs: 450 };   // (cheat 0: they face each other straight, not turned to the camera -- Sir, 2026-12-15, the Chief's rule for everyone)
 const meetCheat = a => a + Math.max(-MEET.cheat, Math.min(MEET.cheat, Math.atan2(Math.sin(Math.PI/4 - a), Math.cos(Math.PI/4 - a))));
 /* WHERE THEY STAND (Sir, 2026-10-12: "it has me over rotating to his
    position, he goes past tipsy ... don't let them go so far past tipsy
@@ -262829,18 +262829,17 @@ function csHostTick(scene, ow){
   /* solid */
   if(d < CS_RIVAL.R && d > 0.01){ const k = CS_RIVAL.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   /* turned toward a point, cheated toward the camera (+x +y) so the face shows */
-  const cheat = (a) => { const toCam = Math.PI/4, e = walkinAng(toCam - a); return a + Math.sign(e)*Math.min(Math.abs(e), 0.5); };
-  CS.hostTh = 0;                                                                // (he faces down the road: nobody is turned for a talk -- Sir, 2026-12-01, "still turning")
+  const dtF = Math.min(scene._frameDt || 16, 40);
   if(CS.talk){
     if(!csHostOffered(scene)){ CS.talk = false; hospSayCard(null); return; }
-    /* held exactly where and as he stopped -- a thumb still on the stick turns him on the spot otherwise (Sir, 2026-12-01: "i don't
-       like that the game automatically turns the characters for an interaction"; "still turning") */
-    const T = CS.talkPose; ow.vel = 0; if(T){ ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; }
+    /* FACE TO FACE, never moved (Sir, 2026-12-15: the Chief's rule for every rival -- rivalFaceTick) */
+    const R = { x: H.x, y: H.y, yaw: CS.hostTh || 0 }; rivalFaceTick(scene, ow, R, CS.talkPose, dtF); CS.hostTh = R.yaw;
     return;
   }
+  CS.hostTh = rivalFaceEase(CS.hostTh || 0, 0, dtF);                           // (back to facing down the road once the talk is over)
   if(CS.hostSnooze && d > H.leave) CS.hostSnooze = false;
   if(!csHostOffered(scene) || CS.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
-  CS.talk = true; ow.vel = 0; CS.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  CS.talk = true; ow.vel = 0; CS.talkPose = rivalFaceSpot(ow, CS_HOST);
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "cone-slalom") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpCsSeen") === "1"; } catch(e){}
   const say = !seen ? "Nice wheels. Race you to the gate? Winner takes the loser's tips for the week. Round the flags: red on your left, blue on your right."
@@ -263689,12 +263688,13 @@ function fsHostTick(scene, ow){
   if(d < ATLAS.R && d > 0.01){ const k = ATLAS.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   if(SCR.talk){
     if(!fsHostOffered(scene)){ SCR.talk = false; hospSayCard(null); return; }
-    const T = SCR.talkPose; ow.vel = 0; if(T){ ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; }
+    const R = { x: H.x, y: H.y, yaw: SCR.hostTh == null ? Math.PI/2 : SCR.hostTh }; rivalFaceTick(scene, ow, R, SCR.talkPose, Math.min(scene._frameDt || 16, 40)); SCR.hostTh = R.yaw;   // (face to face: rivalFaceTick)
     return;
   }
+  SCR.hostTh = rivalFaceEase(SCR.hostTh == null ? Math.PI/2 : SCR.hostTh, Math.PI/2, Math.min(scene._frameDt || 16, 40));   // (back to the street after)
   if(SCR.hostSnooze && d > H.leave) SCR.hostSnooze = false;
   if(!fsHostOffered(scene) || SCR.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
-  SCR.talk = true; ow.vel = 0; SCR.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  SCR.talk = true; ow.vel = 0; SCR.talkPose = rivalFaceSpot(ow, H);
   const say = SCR.lastWon ? "Rematch? My treads are warmed up." : SCR.raced ? "Again? Up to the ridge, back to the park." : "Race you up the trails? Ridge and back. First one home wins.";
   hospSayCard({ who: ATLAS.name + " · trail robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: -95 }),
@@ -264072,7 +264072,7 @@ function fsQueue(scene, vq){
     if(seasonHeld('foothill-scramble')) return;                 // (Atlas waits for Boardwalk's season: SEASON_HOOD_OF)
     const H = ATLAS.host, z = 0;
     if(!scene.visProp("cone", H.x, H.y, z)) return;
-    const fwd = { x: 0, y: 1 };                                   // waiting out front, facing the street
+    const th = SCR.hostTh == null ? Math.PI/2 : SCR.hostTh, fwd = { x: Math.cos(th), y: Math.sin(th) };   // waiting out front, facing the street (turned to him for a talk)
     vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
     return;
   }
@@ -264349,12 +264349,13 @@ function bdHostTick(scene, ow){
   if(d < DASH.R && d > 0.01){ const k = DASH.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   if(BD.talk){
     if(!bdHostOffered(scene)){ BD.talk = false; hospSayCard(null); return; }
-    const T = BD.talkPose; ow.vel = 0; if(T){ ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; }
+    const R = { x: H.x, y: H.y, yaw: BD.hostTh || 0 }; rivalFaceTick(scene, ow, R, BD.talkPose, Math.min(scene._frameDt || 16, 40)); BD.hostTh = R.yaw;   // (face to face: rivalFaceTick)
     return;
   }
+  BD.hostTh = rivalFaceEase(BD.hostTh || 0, 0, Math.min(scene._frameDt || 16, 40));   // (back to the street after)
   if(BD.hostSnooze && d > H.leave) BD.hostSnooze = false;
   if(!bdHostOffered(scene) || BD.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
-  BD.talk = true; ow.vel = 0; BD.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  BD.talk = true; ow.vel = 0; BD.talkPose = rivalFaceSpot(ow, H);
   const say = BD.lastWon ? "Rematch? I waxed the tyres." : BD.raced ? "Again? Dunes, pier, dunes." : "Race you? Over the dunes, round the pier, home to the valley.";
   hospSayCard({ who: DASH.name + " · beach robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: -95 }),
@@ -264712,7 +264713,7 @@ function bdQueue(scene, vq){
     if(seasonHeld('boardwalk-dash')) return;                    // (Dash waits for University's season: SEASON_HOOD_OF)
     const H = DASH.host, z = 0;
     if(!scene.visProp("cone", H.x, H.y, z)) return;
-    const fwd = { x: 1, y: 0 };                                   // waiting out front, facing the street (RK2)
+    const th = BD.hostTh || 0, fwd = { x: Math.cos(th), y: Math.sin(th) };   // waiting out front, facing the street (RK2; turned to him for a talk)
     vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
     return;
   }
