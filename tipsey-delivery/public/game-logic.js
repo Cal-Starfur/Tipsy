@@ -58183,6 +58183,7 @@ const GIFT_WORLD = {
   budgetMs: 4         // the survey's time a frame
 };
 /* the day's ids: 'w' + YYYYMMDD + '.' + hood + '.' + kind + n (n counts that kind in the hood's set) */
+const SVL_TURF_GIFTS = { perTurf: 1.2, apart: 0.55, mix: { smoke: 10, marbles: 10, taser: 8 } };   // (extra defences lying in Silverline's turf: giftWorldSurvey)
 const GIFT_WORLD_RE = /^w(\d{8})\.(\d{1,2})\.([a-z]+)(\d{1,2})$/;
 function giftWorldItem(id){
   /* a starting crew pass (GIFT_START): 'gs' + its number, granted on each page load */
@@ -58319,6 +58320,31 @@ function* giftWorldSurvey(scene, hi){
     Object.assign(c, giftWorldItem('w' + GW.day + '.' + hi + '.' + kind + (n2 - 1)));   // (the item itself: gift, kind, name, icon)
     c.z = sierraZ(c.x, c.y) + (typeof derbyZ === "function" ? derbyZ(c.x, c.y) || 0 : 0);   // (the ground under it: Sierra Vista's shelves)
   }
+  /* SILVERLINE TURF (SVL_TURF; Sir, 2026-12-15: "increase the number of defensive items we can pick up when in the silverline territory"):
+     defences only, perTurf to a turf block on top of the day's set, off the same ground and the same seed (the day's set is unchanged); their
+     ids count from 60 ('w<day>.<hood>.smoke60'), clear of the day's own. Surveyed again when the turf changes (giftWorldStep) */
+  if(typeof svlTurf === "function"){
+    const TT = svlTurf(grid), SG = SVL_TURF_GIFTS;
+    if(TT.blocks.length){
+      const tc = cand.filter(c => TT.set.has(Math.floor(c.x/BLOCK) + "," + Math.floor(c.y/BLOCK)) && !out.includes(c));
+      const want2 = Math.round(TT.blocks.length*SG.perTurf), A2 = (SG.apart*BLOCK)**2, ex = [];
+      const rnd2 = mulberry32(hashStr(GW.day + '|' + hi + '|svl|' + TT.key)), dk = Object.keys(SG.mix), dt = dk.reduce((a, k) => a + SG.mix[k], 0), cnt2 = {};
+      let live2 = tc.filter(c => out.every(o => (o.x - c.x)**2 + (o.y - c.y)**2 >= A2)), tries2 = 0;
+      while(ex.length < want2 && live2.length && tries2++ < want2*40){
+        const c = live2[Math.floor(rnd2()*live2.length)];
+        if(!fine(c)){ live2 = live2.filter(e => e !== c); continue; }
+        ex.push(c); live2 = live2.filter(e => (e.x - c.x)**2 + (e.y - c.y)**2 >= A2);
+        if(performance.now() - t0 > G.budgetMs){ yield; t0 = performance.now(); }
+      }
+      for(const c0 of ex){
+        let r = rnd2()*dt, kind = dk[dk.length - 1]; for(const k of dk){ r -= SG.mix[k]; if(r <= 0){ kind = k; break; } }
+        const n2 = cnt2[kind] = (cnt2[kind] || 0) + 1, c = { ...c0 };
+        Object.assign(c, giftWorldItem('w' + GW.day + '.' + hi + '.' + kind + (59 + n2)));
+        c.z = sierraZ(c.x, c.y) + (typeof derbyZ === "function" ? derbyZ(c.x, c.y) || 0 : 0);
+        out.push(c);
+      }
+    }
+  }
   out.lost = lostItemPickSet(scene, hi, cand, out, fine, G.interest);   // (the day's lost things, off the same ground: LOST_ITEMS)
   return out;
 }
@@ -58327,13 +58353,13 @@ function giftWorldStep(scene){
   giftWorldDay();
   if(GW.job){
     const r = GW.job.it.next();
-    if(r.done){ GW.sets.set(GW.job.hi, { list: r.value || [], lost: (r.value && r.value.lost) || [], grid: scene.ow.world.grid }); GW.job = null; }
+    if(r.done){ GW.sets.set(GW.job.hi, { list: r.value || [], lost: (r.value && r.value.lost) || [], grid: scene.ow.world.grid, turf: GW.job.tk || "" }); GW.job = null; }
     return;
   }
   for(const hi of HOOD_LOCK.owned){
-    const st = GW.sets.get(hi);
-    if(st && st.grid === scene.ow.world.grid) continue;
-    GW.job = { hi, it: giftWorldSurvey(scene, hi) };
+    const st = GW.sets.get(hi), tk = hi === CREW.hood && typeof svlTurf === "function" ? svlTurf(scene.ow.world.grid).key : "";
+    if(st && st.grid === scene.ow.world.grid && (st.turf || "") === tk) continue;   // (the Flats again when Silverline's turf changes: SVL_TURF_GIFTS)
+    GW.job = { hi, tk, it: giftWorldSurvey(scene, hi) };
     return;
   }
 }
