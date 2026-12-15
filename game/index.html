@@ -61556,7 +61556,7 @@ function sdFinish(){
   sdNavClear(scene);
   missionComplete('special-delivery');
   collectCard([], "Special Delivery: done! The Flats' Own is on your garage wall. Season One complete.");
-  setTimeout(() => tpToast("KTDE 98.1: a parcel's gone missing off a porch in Boardwalk. The first of the night."), 4200);
+  setTimeout(() => radioCard("A parcel's gone missing off a porch in Boardwalk. The first of the night."), 4200);
 }
 /* the midnight pill (#lhTimer), while the ledger is on its way */
 function sdClockTick(now){
@@ -61583,14 +61583,14 @@ function sdTick(scene, ow){
       SD.stage = 'ask'; ow.vel = 0; cineBars(true); SD.cCard = SD.bSaid = SD.lateSaid = false;
       const side = meetSide(ow, NW_PLAN.door, scene);
       SD.ray = Object.assign(meetWalk(ow, { x: NW_PLAN.door.x, y: NW_PLAN.door.y + 40 }, now + 2200, side, scene), {});
-      tpToast("KTDE 98.1, Roxy: \"Silverline isn't a courier. It's the Caldwells. Don't sign.\"");
+      SD.radioUp = true; radioCard("Silverline isn't a courier. It's the Caldwells. Don't sign.", () => { SD.radioUp = false; const f = SD.radioThen; SD.radioThen = null; if(f) f(); }, "KTDE 98.1, Roxy");
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
     }
     case 'ask':
       ow.vel = 0;
-      meet(SD.ray, () => hospSayCard({ who: "Ray Dominguez", btn: "Show me.", ok: sdAccept, no: { btn: "Not now", ok: sdDecline }, at: n => sdPersonAt(SD.ray, n),
-        say: "Silverline gave every shop till midnight. My cameras caught their vans at the ones that said no. The drone's on one now." }));
+      meet(SD.ray, () => { const f = () => hospSayCard({ who: "Ray Dominguez", btn: "Show me.", ok: sdAccept, no: { btn: "Not now", ok: sdDecline }, at: n => sdPersonAt(SD.ray, n),
+        say: "Silverline gave every shop till midnight. My cameras caught their vans at the ones that said no. The drone's on one now." }); if(SD.radioUp) SD.radioThen = f; else f(); });
       return;
     case 'tail':
       if(d && armed(d.gate)){ SD.stage = 'gate'; ow.vel = 0; cineBars(true);
@@ -62109,6 +62109,14 @@ function hospCrashTick(scene, ow){
 }
 /* WHAT SOMEONE TELLS HIM (#docCard): m { who, say, code?, btn, ok }, or
    null to put it away. The doctor's word, the officer's */
+/* THE RADIO AS A CARD (Sir, 2026-12-15: "i think that would look better as a card i dont like the way that toast looks"):
+   KTDE on air, hung over Tipsey; it waits its turn behind any card already up, then(): on once he has heard it */
+function radioCard(say, then, who, tries){
+  const dc = document.getElementById("docCard"), cc = document.getElementById("collectCard");
+  if(((dc && !dc.classList.contains("hidden")) || (cc && cc.classList.contains("show"))) && (tries || 0) < 120){ setTimeout(() => radioCard(say, then, who, (tries || 0) + 1), 500); return; }
+  hospSayCard({ who: who || "KTDE 98.1, on the radio", say, btn: "OK", ok: () => { hospSayCard(null); if(then) then(); },
+    at: () => { const sc = typeof scn === "function" ? scn() : null, ow = sc && sc.ow; return ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null; } });
+}
 function hospSayCard(m){
   const el = document.getElementById("docCard"), rp = document.getElementById("docReply");
   if(!el || !rp) return;
@@ -66081,14 +66089,14 @@ const SVL_ARRIVE = { inMs: 3400, outMs: 3200, inD: 2200, outD: 2600, botV: 0.2, 
    gap behind it, to clear spots on the pavement away from him. The van, Sterling and the robots are in the walkers' way (SEASON_HOOKS.crowd:
    they step round them), and a car coming up behind the van in its lane waits while it pulls in or out (svlArriveYield) */
 const SVL_CUT = {
-  arrive: { bots: 2, near: 600, say: "Silverline Couriers, at your service.", radio: "KTDE 98.1: \"Silverline Couriers: faster, cheaper, everywhere.\"" },
+  arrive: { bots: 2, near: 600, say: "Silverline Couriers, at your service.", radio: "Silverline Couriers: faster, cheaper, everywhere." },
   /* THE OFFER (Sir, 2026-12-15: "He makes an offer"): Sterling comes to buy him out. No: "Your call." Sign: Gideon cuts in on the radio, and
      Sterling leaves the offer open. Either way he walks back to the van and drives off, and Gideon says to build a crew */
   crew:   { bots: 0, near: 280, sterling: "Sterling, Silverline. We're buying you out. Sign, and you drive for us.", sterlingBtn: "Sign", sterlingNo: "No thanks",
             noLine: "Your call. See you on the street.", signGideon: "Tipsey, no! We're not for sale.", signBtn: "Right.", signLine: "Pity. The offer stands.",
             after: "They'll come at you with crews now. Build yours: garage, Business tab.", afterBtn: "On it." },
   van:    { bots: 0, near: 650, pass: true },
-  grow:   { bots: 3, near: 600, say: "Five of us now. Make way.", radio: "KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\"" }
+  grow:   { bots: 3, near: 600, say: "Five of us now. Make way.", radio: "Silverline's taking the Flats. Five robots and counting." }
 };
 function svlPoly(pts){ const seg = []; let len = 0; for(let i = 1; i < pts.length; i++){ const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(l); len += l; } return { pts, seg, len }; }
 function svlPolyAt(P, d){
@@ -66176,7 +66184,7 @@ function svlArriveStart(scene, ow, now, kind){
     const last = R.bots[R.bots.length - 1]; R.go = last.t0 + last.ms + 700;
   }
   SVL_ARC.zoomBack = zoomDepth; if(zoomDepth !== 2) zoomSet(2);                 // (view 2 for the scene, his own after: svlCutEnd)
-  if(C.radio) tpToast(C.radio);
+  if(C.radio) radioCard(C.radio);
   return true;
 }
 /* THE CAMERA FRAMES THEM BOTH (twkCamLook's chain): eased to between him and where the van stops while the scene runs */
@@ -208383,7 +208391,7 @@ function rlcTick(scene, ow, now){
   RLC.live = true; RLC.t0 = now; KTDE_VAN.go = true;
   rlNav(scene, B, c.who);
   if(typeof sfxThump === "function") sfxThump(0.2);
-  if(typeof tpToast === "function") tpToast("On the radio, KTDE's Roxy: " + c.line);
+  radioCard(c.line, null, "KTDE 98.1, Roxy");
 }
 /* every frame (after owStep) */
 function rlTick(scene, ow){
