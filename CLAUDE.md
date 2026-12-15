@@ -81,7 +81,8 @@
 - Toasts (Sir, 2026-12-15: "i think we may be doing to much with toats"): a toast is for something that happened that the screen
   does not already show -- never a mission's step (the busy mission's `next()` is on `#objLine`), never what someone says (a speech
   bubble, `npcSay`), never what is already in sight (arrived, charging, the strip's address). One event, one toast: the tip-over says
-  everything in owRescue's one toast. An order lost to a tip-over never says the shop "has it ready again": it says what the loss cost
+  everything in owRescue's one toast. An order lost to a tip-over (or a robbery) is not a toast: it gets the LOST card, the DELIVERED
+  receipt's sheet headed LOST in red (`tpLostCard`), and never says the shop "has it ready again": it says what the loss cost
   him (`tpLossStanding`): that shop's trust (its SHOP GOODWILL tier), his rating (`tpSuccessPct`), a hood whose bar it has now dropped
   under, and the town's Goodwill if it slipped a level. A delivery made says the same in a row of its own on the receipt (a toast
   would sit under it) (`tpWinStanding`): the shops' trust (`shopGwDelivered`'s line), his rating, a hood it opened, Goodwill if it rose.

@@ -1282,6 +1282,7 @@
   #tdReceipt b{color:#b5540e;}
   #tdReceipt .tdrHead{text-align:center;font-size:12px;letter-spacing:1.4px;
     font-weight:800;color:#ff7a1a;text-transform:uppercase;margin-bottom:7px;}
+  #tdReceipt .tdrHead.tdrLost{color:#c2452e;}
 
   /* ---------- HYDRANT CHALLENGE overlay ---------- */
   .hjHidden{display:none !important;}
@@ -14567,14 +14568,21 @@ function owRescue(scene){
   const drop = typeof tpTipNoteTake === "function" ? tpTipNoteTake() : null;
   if(delivery){
     const n = rc.lost;
-    tpToast((rc.tow ? "Towed to a charger. " : "")
-            + (rc.pirate ? (n > 1 ? rc.pirate + " took all " + n + " orders!" : rc.pirate + " took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost.")
-            + (stand ? " " + stand : "") + (drop ? " " + drop : ""));
+    tpLostCard((rc.pirate ? (n > 1 ? rc.pirate + " took all " + n + " orders!" : rc.pirate + " took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost."),
+               stand, [rc.tow ? "Towed to a charger and charged." : "", drop || ""].filter(Boolean).join(" "));
   } else if(rc.saved){
     const msg = "Crew pass used: the crew saved everything you were carrying.";
     if(rc.passId) collectCard([rc.passId], msg); else tpToast(msg);   // the pass's own art, as a pickup card shows it
   }
   else if(rc.tow || drop) tpToast((rc.tow ? "Towed to a charger and charged." : "") + (rc.tow && drop ? " " : "") + (drop || ""));
+}
+/* THE LOST CARD (Sir, 2026-12-15: lost orders on a card matching the DELIVERED receipt): the receipt's sheet, headed LOST in red --
+   what happened, then his standing (tpLossStanding), then anything else (towed, what he dropped). Not a toast. */
+function tpLostCard(what, stand, more){
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const row = (t, st) => '<div class="sheetRow" style="display:block;text-align:center;max-width:94%;margin-left:auto;margin-right:auto;' + st + '">' + esc(t) + '</div>';
+  const html = row(what, 'color:#c2452e') + (stand ? row(stand, 'color:#5b6170;font-size:13px') : '') + (more ? row(more, 'color:#8f95a1;font-size:13px') : '');
+  if(typeof tdShowReceipt === "function") tdShowReceipt(html, 'Lost'); else tpToast([what, stand, more].filter(Boolean).join(" "));
 }
 /* THE LOSS TOAST'S STANDING (toast rule, Sir 2026-12-15: "it should tell us something about our approval and the rating that we have
    in the hood"): an order lost to a tip-over never says the shop "has it ready again" -- it says what the loss cost him: the shop's trust
@@ -278838,10 +278846,10 @@ function tpToast(msg){
    build that has not picked up the markup should lose a receipt, not
    throw inside a win. */
 const TD_RECEIPT_MS = 4600;
-function tdShowReceipt(html){
+function tdShowReceipt(html, head){
   const el = document.getElementById("tdReceipt");
   if(!el) return;
-  el.innerHTML = '<div class="tdrHead">Delivered</div>' + html;
+  el.innerHTML = '<div class="tdrHead' + (head ? ' tdrLost' : '') + '">' + (head || 'Delivered') + '</div>' + html;   // (head: the LOST card's, tpLostCard)
   el.classList.add("show");
   el.onclick = tdHideReceipt;
   clearTimeout(tdShowReceipt._t);
