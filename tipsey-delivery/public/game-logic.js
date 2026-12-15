@@ -196380,12 +196380,13 @@ function brBump(scene, ow){
     if(sK > 0.5 && Math.random() < 0.4) csSay(BR_RIVAL.name + ": " + (["Hey! My lane!", "Watch the paint!", "Rude!"])[Math.floor(Math.random()*3)]);
   }
 }
-/* THE BOAT RACE IS RUN AT VIEW 1 (Sir, 2026-12-14: "this race will have to be in view 1"): the start and the race hold view 1, the view
-   he had put back once it is over (the finish card, or left off). The races kit's RK view 3 is the road races' */
+/* THE BOAT RACE IS RUN AT VIEW 3 (Sir, 2026-12-15: "this should be view 3 not 1", as the races kit's RK has every race): the start and the
+   race hold view 3, the view he had put back once it is over (the finish card, or left off). Not saved: his chosen view is kept */
+const BR_VIEW = 3;
 function brViewTick(){
   const on = BR.stage === 'count' || BR.stage === 'live';
-  if(on){ if(zoomDepth !== 1){ if(!BR.zoomBack) BR.zoomBack = zoomDepth; zoomDepth = 1; zoomApply(); } }
-  else if(BR.zoomBack){ if(zoomDepth === 1){ zoomDepth = BR.zoomBack; zoomApply(); } BR.zoomBack = 0; }
+  if(on){ if(zoomDepth !== BR_VIEW){ if(!BR.zoomBack) BR.zoomBack = zoomDepth; zoomDepth = BR_VIEW; zoomApply(); } }
+  else if(BR.zoomBack){ if(zoomDepth === BR_VIEW){ zoomDepth = BR.zoomBack; zoomApply(); } BR.zoomBack = 0; }
 }
 function brTick(scene, ow){
   brViewTick();
