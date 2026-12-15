@@ -196837,12 +196837,8 @@ function brQueue(scene, vq){
   if(RV) BR.sortBoats.push({ x: RV.x, y: RV.y, yaw: RV.yaw, d: dR });
   /* the buoy, the start/finish's two marker buoys, and the rival */
   for(const U of brLaneBuoys()) if(scene.visWorldPt(U.x, U.y, 60, 80)) vq.push({ depth: brBuoyDepth(U.x, U.y, BR_LANE_R), fn: g => scene.bcDraw(g, "br|lane|" + U.x + "," + U.y, U.x, U.y, gg => brDrawLaneBuoy(scene, gg, U.x, U.y)) });
-  BR_PLAN.marks.forEach((U, i) => {
-    if(i !== BR.ck) return;                                          // (no buoy laid: Sir, 2026-12-15, "just get rid of the check point bouyies" -- the way is the ring and the beacon over it, the arrow off screen)
-    if(BR.stage === 'live' && i === BR.ck && scene.visWorldPt(U.x, U.y, 400, 300)){   // (the next one: a ring on the water round it, the racing beacon over it)
-      vq.push({ depth: U.x + U.y - 1, fn: (g, t) => boatRing(scene, g, U.x, U.y, BR_PLAN.markR*0.55, 0xff7a1a, 0.85, t, 6) });
-      vq.push({ depth: U.x + U.y + 1, fn: (g, t) => scene.drawBeacon(g, U.x, U.y, 'racing', t) }); }
-  });
+  /* (no checkpoint ring or beacon on the water -- Sir, 2026-12-15: "we can remove the check pionts from the boat race": the way-on arrow
+     (raceArrowTarget) shows the way; the marks are the course's unseen way, BR_PLAN.marks) */
   for(const x of [-7180, -6120]){ const y = BR_PLAN.lineY;
     if(scene.visWorldPt(x, y, 120, 200)) vq.push({ depth: brBuoyDepth(x, y, BR_BUOY_R), fn: g => scene.bcDraw(g, "br|line|" + x + "," + y, x, y, gg => brDrawBuoy(scene, gg, x, y)) }); }
   if(BR.stage === 'live' && BR.ck >= BR_PLAN.marks.length){ const L = { x: -6650, y: BR_PLAN.lineY };   // (all passed: the line's middle carries the beacon)
