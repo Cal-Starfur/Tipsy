@@ -196424,7 +196424,7 @@ const BR_PLAN = {
   par: 80, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
 };
 const BR_RIVAL = { name: 'Riptide', who: "Riptide · Silverline harbour boat",
-  get skin(){ return this._skin || (this._skin = Object.assign({}, SK_SILVERLINE, { cabinBand: false })); },   // (no black band round his cabin: it ran across his face under the eye bar -- Sir, 2026-12-15, "this line across the silver line boat messes up its look")
+  get skin(){ return this._skin || (this._skin = Object.assign({}, SK_SILVERLINE, { cabinBand: false, cabin: 'raked' })); },   // (cabin 'raked': his own shape -- Sir, 2026-12-15, "make this boat look a little diffent from our tipsey version")   // (no black band round his cabin: it ran across his face under the eye bar -- Sir, 2026-12-15, "this line across the silver line boat messes up its look")
   rider: null };   // (no robot stood on the lid: Riptide is the boat itself, Silverline's eye bar on its face -- Sir, 2026-12-13: "no robot riding the boat just the boat"; a getter for skin: SK_SILVERLINE is declared further on)
 function brShown(){ return BR.stage !== 'idle'; }
 /* THE SEA ROUND LIGHTHOUSE KEY, OPEN WHILE THE RACE IS UP (sailBlockedAt, the sail controller and hoodLockAllows ask): west of the arm,
@@ -237187,8 +237187,38 @@ class WorldScene extends Phaser.Scene {
     } });
     if(!TX){
     /* the housing: a low block aft of the middle (its print and finish on every wall, a band of his stripe round it), then the lid */
-    const A0 = -190, A1 = 130, HB = 78, Z0 = HH, Z1 = 112, ZL = 118;
-    parts.push({ h: 70, draw: () => {
+    const A0 = -190, A1 = 130, HB = 78, Z0 = HH, Z1 = 112;
+    /* A RAKED CABIN (SKIN.cabin 'raked' -- Riptide's, Sir, 2026-12-15: "lets do the raked cabin and lets fit the ruff to be sleeak and not
+       overhang"): the windscreen sloped back from the deck to a flush roof, the whole screen his dark visor with the eye bar across it, the
+       sides narrowing a touch to the roof, a glass strip down each, the panel let into the roof. Same hull, same hit box: only its look */
+    const RK = WEAR && SKIN.cabin === 'raked', ZL = RK ? 112 : 118;
+    if(RK){
+      const KA0 = -200, KAF = 150, KAR = 10, KB0 = 78, KB1 = 64, KZT = 112, GL = SKIN.visor || 0x0e0f12;
+      const at = (u, v, sg) => { const a = KAF + (KAR - KAF)*u, bb = (KB0 + (KB1 - KB0)*u)*v*sg; return [a, bb, Z0 + (KZT - Z0)*u]; };   // (on the screen: u up it 0..1, v across 0..1)
+      parts.push({ h: 70, draw: () => {
+        const side = sg => [[KA0, sg*KB0, Z0], [KAF, sg*KB0, Z0], [KAR, sg*KB1, KZT], [KA0, sg*KB1, KZT]];
+        const F = [side(-1), side(1), [[KA0, -KB0, Z0], [KA0, KB0, Z0], [KA0, KB1, KZT], [KA0, -KB1, KZT]],
+          [[KAF, -KB0, Z0], [KAF, KB0, Z0], [KAR, KB1, KZT], [KAR, -KB1, KZT]], [[KA0, -KB1, KZT], [KAR, -KB1, KZT], [KAR, KB1, KZT], [KA0, KB1, KZT]]];
+        solid(F, WHITE, (i, n) => i === 3 ? GL : bodyCol(n));
+        /* the side glass: a strip along each side the eye sees, its front end raked with the screen */
+        for(const sg of [-1, 1]){ if(!sees(0, sg, 0.25)) continue;
+          const zA = Z0 + 30, zB = KZT - 10, aF = z => KAF + (KAR - KAF)*((z - Z0)/(KZT - Z0)) - 22, bAt = z => sg*(KB0 + (KB1 - KB0)*((z - Z0)/(KZT - Z0)) + 0.5);
+          Q([P(KA0 + 30, bAt(zA), zA), P(aF(zA), bAt(zA), zA), P(aF(zB), bAt(zB), zB), P(KA0 + 30, bAt(zB), zB)], GL); }
+        /* the eye bar across the screen, wide (FACE_BAR_X's), and a glint along the top of the glass */
+        if(sees(KZT - Z0, 0, KAF - KAR)){
+          const u0 = 0.36, u1 = 0.46, w = 0.82;
+          Q([P(...at(u0, -w, 1)), P(...at(u0, w, 1)), P(...at(u1, w, 1)), P(...at(u1, -w, 1))].map((p, k) => p), SKIN.eye);
+          line(at(0.9, -0.85, 1), at(0.9, 0.85, 1), 0x5a6470, 1.2);
+        }
+      } });
+      parts.push({ h: 119, draw: () => {
+        const a0 = KA0 + 14, a1 = KAR - 14, b = KB1 - 8, zp = KZT + 0.4;
+        Q([P(a0, -b, zp), P(a1, -b, zp), P(a1, b, zp), P(a0, b, zp)], 0x23405e);
+        for(let a = a0 + 24; a < a1 - 8; a += 24) line([a, -b, zp + 0.2], [a, b, zp + 0.2], 0x5d7a99, 1);
+        line([a0 + 4, 0, zp + 0.2], [a1 - 4, 0, zp + 0.2], 0x5d7a99, 1);
+      } });
+    }
+    if(!RK) parts.push({ h: 70, draw: () => {
       solid(prismH([[A0, -HB], [A1, -HB], [A1, HB], [A0, HB]], Z0, Z1), WHITE, (i, n) => bodyCol(n));
       wallPrint(A0, A1, HB + 0.4, Z0 + 4, Z1 - 5);
       const gr = e => [[A0 - e, -HB - e], [A1 + e, -HB - e], [A1 + e, HB + e], [A0 - e, HB + e]];
@@ -237196,11 +237226,11 @@ class WorldScene extends Phaser.Scene {
       if(!(WEAR && SKIN.cabinBand === false)) solid(prismH(gr(0.8), 74, 82), STRIPEC, (i, n) => Math.abs(n[2]) > 0.5 ? null : STRIPEC);   // (SKIN.cabinBand false: none -- Riptide's, under his eye bar)
       this.tipseyFace(V, A1, 98, 1.7);                                                    // (Tipsey's face on its front)
     } });
-    parts.push({ h: 115, draw: () => {
+    if(!RK) parts.push({ h: 115, draw: () => {
       solid(prismH([[A0 - 6, -HB - 6], [A1 + 6, -HB - 6], [A1 + 6, HB + 6], [A0 - 6, HB + 6]], Z1, ZL), ROOF, (i, n) => n[2] > 0.6 ? ROOF : WHITE);
     } });
     /* the solar panel on the lid: a navy plate with its cell lines */
-    parts.push({ h: 119, draw: () => {
+    if(!RK) parts.push({ h: 119, draw: () => {
       const a0 = A0 + 12, a1 = A1 - 12, b = HB - 4, zp = ZL + 0.4;
       Q([P(a0, -b, zp), P(a1, -b, zp), P(a1, b, zp), P(a0, b, zp)], 0x23405e);
       for(let a = a0 + 24; a < a1 - 8; a += 24) line([a, -b, zp + 0.2], [a, b, zp + 0.2], 0x5d7a99, 1);
@@ -237217,7 +237247,7 @@ class WorldScene extends Phaser.Scene {
         ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false, roll: heel*(RID.rollSg || 1), pitch: -trimA });
     } });
     /* the lidar mast, forward on the lid: a pole, the line's puck with its cyan ring (his eye colour worn), a cap */
-    const MA = 70;
+    const MA = RK ? -60 : 70;   // (on the raked cabin's shorter roof, further aft)
     if(!RID) parts.push({ h: 140, draw: () => {
       this.avLathe(V, MA, 0, [[ZL, 3.4], [ZL + 62, 3]], DARK, null, 10);
       this.avLathe(V, MA, 0, [[ZL + 62, 8], [ZL + 70, 8]], 0x23272d, null, 12);
