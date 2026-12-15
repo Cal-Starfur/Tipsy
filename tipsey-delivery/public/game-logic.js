@@ -196415,13 +196415,16 @@ const BR_PLAN = {
      (south, west, north, east: clockwise on the map), back in through the mouth's north lane and up the fairway's west lane home. Nine
      marks, an orange racing buoy each, passed in order (within markR); the next one carries the racing beacon and a ring on the water */
   marks: [{ x: -6450, y: -6600 }, { x: -7000, y: -3900 }, { x: -10500, y: -3400 }, { x: -13700, y: -3300 }, { x: -17400, y: -7000 },
-          { x: -13700, y: -10700 }, { x: -9300, y: -7300 }, { x: -8200, y: -4750 }, { x: -6800, y: -6600 }],
+          { x: -13700, y: -10700 }, { x: -10400, y: -7000 }, { x: -13700, y: -3300 }, { x: -17400, y: -7000 }, { x: -13700, y: -10700 },   // (twice round the Key -- Sir, 2026-12-15: "the race also seems very short can we extend it")
+          { x: -9300, y: -7300 }, { x: -8200, y: -4750 }, { x: -6800, y: -6600 }],
   markR: 650,
   key: { x: -13701, y: -6993, r: 2502 },                  // Lighthouse Key (ncIsles), for the open water round it (brSeaWet)
   /* Riptide's line (his lane down, out the south lane, round the key 3,300 off its middle, in the north lane, the west lane home) */
   path: [[-6450, -9400], [-6450, -6600], [-6700, -4600], [-7200, -3900], [-10500, -3400], [-13701, -3293], [-16317, -4377], [-17401, -6993],
-         [-16317, -9609], [-13701, -10693], [-11000, -10000], [-9500, -8400], [-9300, -7000], [-9100, -5400], [-8200, -4750], [-7000, -4900], [-6800, -5800], [-6800, -9800], [-6800, -10150]],
-  par: 55, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
+         [-16317, -9609], [-13701, -10693],
+         [-11085, -9609], [-10401, -6993], [-11085, -4377], [-13701, -3293], [-16317, -4377], [-17401, -6993], [-16317, -9609], [-13701, -10693],   // (the second time round)
+         [-11000, -10000], [-9500, -8400], [-9300, -7000], [-9100, -5400], [-8200, -4750], [-7000, -4900], [-6800, -5800], [-6800, -9800], [-6800, -10150]],
+  par: 85, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
 };
 const BR_RIVAL = { name: 'Riptide', who: "Riptide · Silverline harbour boat",
   get skin(){ return this._skin || (this._skin = Object.assign({}, SK_SILVERLINE, { cabinBand: false, cabin: 'raked' })); },   // (cabin 'raked': his own shape -- Sir, 2026-12-15, "make this boat look a little diffent from our tipsey version")   // (no black band round his cabin: it ran across his face under the eye bar -- Sir, 2026-12-15, "this line across the silver line boat messes up its look")
@@ -196476,7 +196479,7 @@ function brTimerTick(){
   if(!tm) return;
   if(BR.stage === 'live'){ const R0 = BR.rival, left = Math.max(0, BR_PLAN.par - BR.el);
     const lead = R0 ? (R0.done ? "  ·  " + BR_RIVAL.name + " finished" : brProg(scn().ow.px, scn().ow.py, BR.ck) > brProg(R0.x, R0.y, R0.ck) ? "  ·  1st" : "  ·  2nd") : "";
-    const N = BR_PLAN.marks.length, txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + (BR.ck >= N ? "home" : BR.ck >= 3 && BR.ck < 6 ? "round the Key" : BR.ck < 3 ? "out to the Key" : "back in") + "  ·  " + Math.ceil(left) + "s left";
+    const N = BR_PLAN.marks.length, txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + (BR.ck >= N ? "home" : BR.ck >= 3 && BR.ck < 6 ? "round the Key" : BR.ck >= 6 && BR.ck < 10 ? "round again" : BR.ck < 3 ? "out to the Key" : "back in") + "  ·  " + Math.ceil(left) + "s left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._br = true; }
   else if(tm && tm._br){ tm._br = false; tm.style.color = ""; tm.classList.add("hidden"); }
 }
@@ -196578,7 +196581,7 @@ function brTick(scene, ow){
   brBuoyTick(scene, ow);
   { const M = BR_PLAN.marks, Mk = M[BR.ck];
     if(Mk && Math.hypot(ow.px - Mk.x, ow.py - Mk.y) < BR_PLAN.markR){ BR.ck++; if(typeof sfxThump === "function") sfxThump(0.2);
-      if(BR.ck === M.length) csSay("Home!"); else if(BR.ck === 3) csSay("Round the Key!"); } }
+      if(BR.ck === M.length) csSay("Home!"); else if(BR.ck === 3) csSay("Round the Key!"); else if(BR.ck === 6) csSay("Once more round!"); } }
   if(BR.el > BR_PLAN.par){ brEnd(scene, 'ran out of time'); return; }
   if(BR.ck >= BR_PLAN.marks.length && ow.py < BR_PLAN.lineY && ow.px > -7300 && ow.px < -6000) brFinishBegin(scene, now);
 }
