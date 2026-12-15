@@ -205232,15 +205232,16 @@ function pprLetGo(b, now){
 function pprPlace(scene, C, R, near){
   const L = C.list, W = C.W; let v = -1;
   if(near){ let bd = Infinity; for(const u of L){ const d = Math.hypot(W.vx[u] - near.x, W.vy[u] - near.y); if(d < bd && d >= (near.min || 0)){ bd = d; v = u; } } }
-  else for(let k = 0; k < 60 && v < 0; k++){
+  else for(let k = 0, T = pprTurf(C); k < 200 && v < 0; k++){
     const u = L[Math.floor(Math.random()*L.length)], x = W.vx[u], y = W.vy[u];
+    if(T.of[u] !== R.k) continue;   // (on their own turf)
     if(scene.visWorldPt(x, y, 300, 400)) continue;
     if(PPR.gangs.some(o => o !== R && o.gang.length && Math.hypot(o.lx - x, o.ly - y) < PPR_CFG.apart)) continue;
     v = u;
   }
   if(v < 0) return false;
   R.lx = W.vx[v]; R.ly = W.vy[v]; R.u = v; R.p = -1; R.wp.length = 0; R.cross = null; R.wait = 0; R.trail = [{ x: R.lx, y: R.ly }];
-  R.st = 'roam'; R.tgt = null; R.any = false; R.pr = null; R.sh = null; R.quitT = 0;
+  R.st = 'roam'; R.tgt = null; R.any = false; R.free = false; R.pr = null; R.sh = null; R.quitT = 0;
   for(const m of R.gang){ m.gone = false; m.loot = false; m.def = null; m.fp = null; m.flee = null; m.run = false; }
   pprForm(scene, R, 0, 0, true);
   return true;
@@ -205264,10 +205265,36 @@ function pprTrailAt(R, back){
   }
   return { x: px, y: py, dx, dy };
 }
-/* THE LEADER'S WALK (the crew's own walk graph and legs: crewNext, crewLeg, the lights at a crossing) -- the distance gone */
+/* THEIR TURFS (Sir, 2026-12-15: "give each gang its own turf in the flats"): the Flats' walk cut in four about its middle corners
+   (the median of its corners each way, so each has about as many), gang k's the quarter k -- they roam only their own, mark only
+   what is on it (a chase may run off it; after, they walk back), and he is told whose turf he has come onto while they are out */
+const PPR_TURF = { told: [-1e9, -1e9, -1e9, -1e9], at: -1, tellMs: 60000 };
+function pprTurf(C){
+  if(C._pprTurf) return C._pprTurf;
+  const W = C.W, xs = C.list.map(u => W.vx[u]).sort((a, b) => a - b), ys = C.list.map(u => W.vy[u]).sort((a, b) => a - b);
+  const T = { mx: xs[xs.length >> 1], my: ys[ys.length >> 1], of: new Int8Array(W.NC).fill(-1), cx: [0, 0, 0, 0], cy: [0, 0, 0, 0], n: [0, 0, 0, 0] };
+  for(const u of C.list){ const q = (W.vx[u] >= T.mx ? 1 : 0) + (W.vy[u] >= T.my ? 2 : 0); T.of[u] = q; T.cx[q] += W.vx[u]; T.cy[q] += W.vy[u]; T.n[q]++; }
+  for(let q = 0; q < 4; q++){ T.cx[q] /= T.n[q] || 1; T.cy[q] /= T.n[q] || 1; }
+  return (C._pprTurf = T);
+}
+/* whose quarter a point is in (-1: off the Flats) */
+function pprTurfAt(C, x, y){ if(hoodCellAt(x, y).idx !== CREW.hood) return -1; const T = pprTurf(C); return (x >= T.mx ? 1 : 0) + (y >= T.my ? 2 : 0); }
+/* the next corner: on their turf (along the pavement three times as likely), never straight back unless there is nothing else;
+   off it (after a chase), the way that takes them nearest its middle */
+function pprNext(C, R){
+  const T = pprTurf(C), A = C.W.adj[R.u], W = C.W;
+  let tot = 0; _crewCand.length = 0;
+  for(const e of A){ if(!C.ok[e.v] || e.v === R.p || T.of[e.v] !== R.k) continue; _crewCand.push(e); tot += e.kind === "along" ? 3 : 1; }
+  if(_crewCand.length){ let r = Math.random()*tot; for(const e of _crewCand){ r -= e.kind === "along" ? 3 : 1; if(r <= 0) return e; } return _crewCand[_crewCand.length - 1]; }
+  if(T.of[R.u] === R.k){ for(const e of A) if(e.v === R.p && C.ok[e.v]) return e; }   // (a dead end on their turf: back the way they came)
+  let best = null, bd = Infinity;
+  for(const e of A){ if(!C.ok[e.v]) continue; const d = Math.hypot(W.vx[e.v] - T.cx[R.k], W.vy[e.v] - T.cy[R.k]) + (e.v === R.p ? 400 : 0); if(d < bd){ bd = d; best = e; } }
+  return best;
+}
+/* THE LEADER'S WALK (the crew's own walk graph and legs: pprNext, crewLeg, the lights at a crossing) -- the distance gone */
 function pprWalk(scene, C, R, t, dt){
   if(R.wait > 0){ R.wait -= dt; return 0; }
-  if(R.wp.length < 2 && R.u >= 0){ const e = crewNext(C, R); if(e) crewLeg(C, R, e); }
+  if(R.wp.length < 2 && R.u >= 0){ const e = pprNext(C, R); if(e) crewLeg(C, R, e); }
   let w = R.wp[0];
   while(w && Math.hypot(w.x - R.lx, w.y - R.ly) < 3){
     R.wp.shift();
@@ -205303,13 +205330,14 @@ function pprForm(scene, R, now, dt, snap){
    Silverline's carrying one (b.carry) near them */
 function pprLook(scene, R, now){
   const ow = scene.ow, P = PPR_CFG;
-  if(!PPR.gangs.some(o => o !== R && o.tgt === 'tip') && pprOk(scene) && (orderAboard(scene) || R.any)
+  const C = crewGraph(scene.route.grid);
+  if(!PPR.gangs.some(o => o !== R && o.tgt === 'tip') && pprOk(scene) && (orderAboard(scene) || R.any) && (R.free || pprTurfAt(C, ow.px, ow.py) === R.k)
      && R.gang.some(m => Math.hypot(m.x - ow.px, m.y - ow.py) < P.see) && scene.visProp("people", R.lx, R.ly)){
     pprGo(scene, R, 'tip', now); pprSay(scene, R.gang[0], Math.random() < 0.5 ? PPR_GANGS[R.k].spot : PPR_SAY.spot, 1800); return;
   }
   for(const b of CREW_ALL){
     if(!b.carry || b.ppr || b.out || b.hunt || b.svk || b.tow || b.blk || b.hdown || (b.chg && b.chg.st === "on") || now < (b.pprCool || 0)) continue;
-    if(Math.hypot(b.ex - R.lx, b.ey - R.ly) > P.robotSee) continue;
+    if(Math.hypot(b.ex - R.lx, b.ey - R.ly) > P.robotSee || (!R.free && pprTurfAt(C, b.ex, b.ey) !== R.k)) continue;
     b.ppr = R; pprGo(scene, R, b, now); pprSay(scene, R.gang[0], Math.random() < 0.4 ? PPR_GANGS[R.k].spot : b.sl ? PPR_SAY.svl : PPR_SAY.robot, 1800); return;
   }
 }
@@ -205355,6 +205383,12 @@ function pprTick(scene){
   if(PPR.gangs.length > want){ const R = PPR.gangs[PPR.gangs.length - 1];
     if(R.st === 'roam' && !R.down && !R.gang.some(m => scene.visWorldPt(m.x, m.y, 120, 260))) PPR.gangs.pop(); }
   for(const R of PPR.gangs) pprGangTick(scene, C, R, now, dt);
+  /* (onto a gang's turf while they are out: told whose, once a while a turf) */
+  if(scene.state === "play" && !scene._inside && ow.on){
+    const q = pprTurfAt(C, ow.px, ow.py);
+    if(q !== PPR_TURF.at){ PPR_TURF.at = q;
+      if(q >= 0 && PPR.gangs.some(R => R.k === q) && now - PPR_TURF.told[q] > PPR_TURF.tellMs && typeof tpToast === "function"){ PPR_TURF.told[q] = now; tpToast(PPR_GANGS[q].name + " turf. Watch your load."); } }
+  }
 }
 function pprGangTick(scene, C, R, now, dt){
   const ow = scene.ow, P = PPR_CFG;
@@ -205521,7 +205555,7 @@ function pprSummon(n){
   if(A){ const W = C.W, ax = W.vx[A.seg.a], ay = W.vy[A.seg.a], L = Math.hypot(W.vx[A.seg.b] - ax, W.vy[A.seg.b] - ay) || 1, ux = (W.vx[A.seg.b] - ax)/L, uy = (W.vy[A.seg.b] - ay)/L;
     const k0 = (A.x - ax)*ux + (A.y - ay)*uy, sg = b ? -(Math.sign(Math.cos(b.th)*ux + Math.sin(b.th)*uy) || 1) : (k0 > L/2 ? -1 : 1), k = Math.max(0, Math.min(L, k0 + sg*260));
     R.lx = ax + ux*k; R.ly = ay + uy*k; R.u = A.seg.a; R.p = A.seg.b; R.wp.length = 0; R.wp.push({ x: C.W.vx[R.u], y: C.W.vy[R.u], v: R.u }); R.trail = [{ x: R.lx, y: R.ly }]; pprForm(s, R, 0, 0, true); }
-  R.armT = 0; R.any = !b;
+  R.armT = 0; R.any = !b; R.free = true;   // (summoned: off their turf, after anything)
   return { x: R.lx, y: R.ly };
 }
 /* ==================== SILVERLINE HUNTS (svl-hostile; Sir, 2026-12-13: "have the silverline bots be hostile to tipsy and his fleet in
