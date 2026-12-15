@@ -254973,6 +254973,7 @@ class WorldScene extends Phaser.Scene {
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
       pprTick(this);                  // THE PORCH PIRATES: every frame, down or not (they run off with it while he lies there -- PPR)
+      if(HJW.skidV) hjwSkidTick(this, this.ow);
       if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
@@ -260558,7 +260559,7 @@ function hjwPutOnLine(scene){
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.jumpPitch = 0;
   HJW.s = P.startY; HJW.lat = P.cx; HJW.prev = HJW.s;
   HJW.charge = 0; HJW.chargeSm = 0; HJW.air = null; HJW.locked = null; HJW.passed = 0; HJW.rolling = false; HJW.flightSpeed = 0; HJW.speed = 0;
-  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.head = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
+  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.head = 0; HJW.skidV = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
   HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0; HJW.pull = null; HJW.pullFrac = 0; HJW.aim = 0; HJW.aimK = 0; HJW.launchV = 0; HJW.pullT = scene.time.now;
   scene.owCorridor = hjwCorridor();
   hjwMeter(true);
@@ -260803,8 +260804,9 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
   if(HJW.spin){ const sl = Math.sin((HJW.spinAng || 0) - (HJW.head || 0)); ow.drift = { dir: ow.yaw, on: true, slip: Math.abs(sl) < 0.2 ? 0.2*Math.sign(sl || 1) : sl }; }   // (the drift's marks while he slides: driftFxTick)
   /* AND OFF THE BAND ON A SLANT (Sir, 2026-12-15: "this should lay down skids too, when i take off slanted"): a pull aimed to one side has
      him bite off the line at an angle -- his back tyres laying marks down while he spins up to speed, the harder the slant the darker */
-  else if(HJW.stage === 'live' && !HJW.air && Math.abs(HJW.aimK || 0) > 0.04 && HJW.s < HJW_PLAN.startY + 200){   // (from the band on past the cones)
-    const sl = Math.min(0.9, 0.25 + Math.abs(HJW.aimK)*2.2)*Math.sign(HJW.aimK); ow.drift = { dir: ow.yaw, on: true, slip: sl }; }
+  else if(HJW.stage === 'live' && !HJW.air && Math.abs(HJW.aimK || 0) > 0.04 && HJW.s < HJW_PLAN.startY + 420){   // (from the band on, all the way up behind him, fading as he grips -- Sir, 2026-12-15: "you are missing this bit of skid")
+    const u = Math.max(0, (HJW.s - (HJW_PLAN.startY - HJW_PLAN.pull.back))/(420 + HJW_PLAN.pull.back)), s0 = Math.min(0.9, 0.25 + Math.abs(HJW.aimK)*2.2);
+    ow.drift = { dir: ow.yaw, on: true, slip: (0.16 + (s0 - 0.16)*(1 - u))*Math.sign(HJW.aimK) }; }
   else if(ow.drift && ow.drift.on) ow.drift = null;
   /* his wheels turn with him (Sir, 2026-12-15: "when releasing it doesnt seem like tipsys wheels are rolling"): the course returns before
      owStep's own wheelPhase, so it turns them here, off his real speed as owStep does */
@@ -260839,7 +260841,13 @@ function hjwTouchdown(scene, ow, A, gz){
   ow.drop = { t: 0, v01: Math.min(1, impact*4), sq: 1 };
   if(clean){ hjwCleared(scene, scene.time.now); return; }
   const why = A.clipped ? 'burst' : dL >= TILE ? 'over' : onRamp ? 'rough' : 'short';
+  /* THE FACE PLANT'S SLIDE (the original's hjSkidV -- Sir, 2026-12-15: "did we bring over his forward slide from a face plant?"): down on
+     the ramp, past it, or short after clearing every hydrant, he goes down carrying his speed and slides on along the paving, the grip
+     biting as he goes over (HJ_SKID); a short that clipped a hydrant or never got past them has hit something and stops dead */
+  const clearedAll = HJW.passed >= ch.hydS.length && !A.clipped, onRampL = Math.abs(dL) < TILE;
+  const skid = (onRampL || dL >= TILE || clearedAll) ? HJW.speed : 0;
   hjwCrash(scene, ow, why, why === 'over' ? { b: Math.random() < 0.5 ? 1 : -1 } : { a: 1 });
+  HJW.skidV = skid; HJW.skidT = scene.time.now;
 }
 /* over he goes: the card comes from owDispatchTipFail's hook (hjwOwnsTip -> hjwEnd) */
 function hjwCrash(scene, ow, why, u){
@@ -260921,6 +260929,13 @@ function hjwQuit(scene){
       if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw); } }
 }
 /* every frame, after owStep: the lineup, the count, the next jump after a clean one */
+function hjwSkidTick(scene, ow){   // runs every frame, not only in play: the face plant slides on while he is tipped
+  if(HJW.skidV > 0 && scene.state === "tipped" && ow && ow.on){   // (THE FACE PLANT'S SLIDE: on along his line while he goes over, in course time)
+    const dt = Math.min(scene._frameDt || 16, 40)*hjwTimeK(), tt = Math.min(1, scene.tipT || 0), grip = HJ_SKID.base + HJ_SKID.bite*tt;
+    HJW.skidV = Math.max(0, HJW.skidV - grip*HJW.skidV*dt); if(HJW.skidV < 0.0008) HJW.skidV = 0;
+    HJW.s += HJW.skidV*dt; ow.py = HJW.s; scene.botY = ow.py;
+  } else if(HJW.skidV && scene.state !== "tipped") HJW.skidV = 0;
+}
 function hjwTick(scene, ow){
   hjwPullEl(hjwShown() && HJW.stage === 'count' && !!ow && !!ow.on);   // (THE SLINGSHOT's catcher: only while he waits on the line)
   if(!hjwShown() || !ow || !ow.on) return;
