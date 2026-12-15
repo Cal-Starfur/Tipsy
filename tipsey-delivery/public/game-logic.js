@@ -63225,6 +63225,12 @@ function gideonPadAt(scene){
 }
 /* one frame, inside the play gate, trips only (free roam and delivery):
    missions run their own frozen worlds and the attract robot is nobody's */
+/* NO DRAIN WHILE RACING (Sir, 2026-12-15: "on my retry my battery died" -- the Boat Race out to Pelican Key and back, twice): a race
+   (the Boat Race, the Cone Slalom, the Foothill Scramble, the Boardwalk Dash) from its countdown to its finish card costs no charge */
+function battRaceFree(){
+  try { return (typeof BR !== "undefined" && BR.stage !== 'idle') || (typeof CS !== "undefined" && CS.stage !== 'idle')
+    || (typeof SCR !== "undefined" && SCR.stage !== 'idle') || (typeof BD !== "undefined" && BD.stage !== 'idle'); } catch(e){ return false; }
+}
 function battTick(scene, dt){
   if(scene.attract || !owTripMode(scene.mode) || scene.state !== "play" || !scene.ow) return;
   const ow = scene.ow;
@@ -63232,7 +63238,7 @@ function battTick(scene, dt){
      respawn or a Continue -- a jump, not a drive -- costs nothing. */
   if(tpBatt.lastX !== null){
     const step = Math.hypot(ow.px - tpBatt.lastX, ow.py - tpBatt.lastY);
-    if(step < BATT.teleportU) tpBatt.pct -= 100 * step / BATT.capU * ((gscUp(scene) && gscUp(scene).batt) || (!ow.scoot && !fleetCur() && SKIN.upBatt) ? GSC_UP.battK : 1);   // (his scooter's Battery, or Tipsey's own: GSC_UP)   // (his scooter's Battery: GSC_UP)
+    if(step < BATT.teleportU && !battRaceFree()) tpBatt.pct -= 100 * step / BATT.capU * ((gscUp(scene) && gscUp(scene).batt) || (!ow.scoot && !fleetCur() && SKIN.upBatt) ? GSC_UP.battK : 1);   // (his scooter's Battery, or Tipsey's own: GSC_UP)   // (his scooter's Battery: GSC_UP)
   }
   tpBatt.lastX = ow.px; tpBatt.lastY = ow.py;
   const sc = ow.clipScrapes || 0;
