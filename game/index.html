@@ -14510,9 +14510,13 @@ function owRescue(scene){
   const ow = scene.ow, rc = ow.rescue;
   ow.rescue = null; ow.getUp = null;
   const delivery = scene.mode === "delivery" && !rc.saved;   // a crew pass (rc.saved): the delivery goes on
+  let stand = null;   // (what the loss costs him, for the toast: tpLossStanding)
   if(delivery){
+    const gwShop = rc.lost > 0 && scene.route ? (scene.route.pickupShopReq || scene.route.pickupShopName) : null;
+    const was = { pct: tpSuccessPct(), gw: gdwLevel(), shop: gwShop, tier: gwShop && !shopGwBanned(gwShop) ? shopGwTier(gwShop) : null };
     tpRecordLost(rc.lost);                 // success % (see tpSuccessPct)
-    if(rc.lost > 0 && scene.route) shopGwLost(scene.route.pickupShopReq || scene.route.pickupShopName);   // (that shop's order: SHOP GOODWILL)
+    if(gwShop) shopGwLost(gwShop);   // (that shop's order: SHOP GOODWILL)
+    stand = tpLossStanding(was);
     tpCarryDrop(true);                     // quiet: the line below counts them all
     scene.bagOnBoard = false;
     scene.speed = 0; scene.throttle = 0;
@@ -14546,14 +14550,8 @@ function owRescue(scene){
      delivery's tip ENDS it (Sir, 2026-10-07: "my mission continued after
      tipping?") -- the order is lost and the GPS stays clear; it used to
      route him straight back to the shop, which read as the same delivery
-     carrying on. The toast still says the shop has it ready, so going
-     back for it is his choice. */
-  let leg = delivery ? null : (rc.saved ? rc.navAny : rc.nav), label = null;
-  if(delivery && rc.shop){
-    const off = tpPickupOffers(scene).find(o => o.shop === rc.shop);
-    const pm = off ? off.mat : (scene.route && scene.route.pickupMat);
-    label = pm && (pm.shop || rc.shop);
-  }
+     carrying on. The toast says what the loss cost him (tpLossStanding). */
+  let leg = delivery ? null : (rc.saved ? rc.navAny : rc.nav);
   if(leg && gpsNavTo(scene, leg.id, leg.name, leg.tx, leg.ty)){
     if(leg.shop) gpsNav.shop = leg.shop;
     if(leg.tail){ gpsNav.tail = leg.tail; gpsNavReplot(scene, true); }   // on into the doorway it led to (the hospital garage's lift)
@@ -14571,12 +14569,29 @@ function owRescue(scene){
     const n = rc.lost;
     tpToast((rc.tow ? "Towed to a charger. " : "")
             + (rc.pirate ? (n > 1 ? rc.pirate + " took all " + n + " orders!" : rc.pirate + " took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost.")
-            + (label ? " " + label + " has it ready again." : "") + (drop ? " " + drop : ""));
+            + (stand ? " " + stand : "") + (drop ? " " + drop : ""));
   } else if(rc.saved){
     const msg = "Crew pass used: the crew saved everything you were carrying.";
     if(rc.passId) collectCard([rc.passId], msg); else tpToast(msg);   // the pass's own art, as a pickup card shows it
   }
   else if(rc.tow || drop) tpToast((rc.tow ? "Towed to a charger and charged." : "") + (rc.tow && drop ? " " : "") + (drop || ""));
+}
+/* THE LOSS TOAST'S STANDING (toast rule, Sir 2026-12-15: "it should tell us something about our approval and the rating that we have
+   in the hood"): an order lost to a tip-over never says the shop "has it ready again" -- it says what the loss cost him: the shop's trust
+   (SHOP GOODWILL, its tier), his delivery rating (tpSuccessPct) and, if it has now fallen under a hood's bar, that hood; the town's
+   Goodwill if it slipped a level. was: { pct, gw, shop, tier } taken before the loss is counted (owRescue). */
+function tpLossStanding(was){
+  const out = [];
+  if(was.shop && was.tier){ const t = shopGwTier(was.shop);
+    out.push(was.shop + (t !== was.tier ? " trusts you less: " + t + " now." : " won't forget it (" + t + ").")); }
+  const pct = tpSuccessPct();
+  let line = "Rating " + pct + "%" + (pct < was.pct ? ", down from " + was.pct + "%" : "");
+  const shut = typeof hoodStoreOrder === "function" ? hoodStoreOrder().filter(i => !hoodIsOwned(i) && pct < hoodTier(i).minSuccess && was.pct >= hoodTier(i).minSuccess) : [];
+  if(shut.length) line += ": " + HOODS[shut[0]].n + " wants " + hoodTier(shut[0]).minSuccess + "%";
+  out.push(line + ".");
+  const gw = gdwLevel();
+  if(gw < was.gw) out.push("Goodwill slips to " + GOODWILL.lv[gw].n + ".");
+  return out.join(" ");
 }
 /* what the crew say as they lift him (stage 5) */
 const CREW_LINES = [
