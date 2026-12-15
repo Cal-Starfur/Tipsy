@@ -256172,13 +256172,6 @@ class WorldScene extends Phaser.Scene {
     document.body.classList.toggle("tpNavIn", _navIn);
     { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = gpsNav && gpsNav.id && gpsNav.id !== 'twk' ? tc + " · " + timerText : tc; }   // (on another errand: his clock still shown, before its own)   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
     if(!_freeRoam && gpsTx) gpsTx.textContent = `${timerText} · ${distText} · ${turnText}${_stops}`;
-    /* the busy mission's next step (#objLine), a few times a second: what the old step toasts said, kept on screen */
-    if(!(this._objT > this.time.now)){ this._objT = this.time.now + 250;
-      const oe = document.getElementById("objLine");
-      if(oe){ let tx = "";
-        if(this.state === "play" && typeof missionBusy === "function"){ const id = missionBusy(); if(id){ try { tx = MISSIONS[id].next() || ""; } catch(e){} } }
-        if(oe.textContent !== tx) oe.textContent = tx;
-        oe.classList.toggle("hidden", !tx); } }
     /* THE CHEVRON. Only on a nav leg (gpsAimErr returns null without
        one), and re-aimed every frame -- it is the one instrument here
        that reports on the CURRENT heading rather than on a distance,

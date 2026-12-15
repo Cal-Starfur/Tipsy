@@ -500,12 +500,6 @@
   /* WRONG WAY, IN THE ONLY COLOUR THIS GAME USES FOR TROUBLE. Same red
      the tilt gauge and the cargo bar go to, so it needs no learning.
      Toggled by drawHUD off gpsNavTurn's uturn/lead flags. */
-  /* THE MISSION'S NEXT STEP, over the route strip (toast rule, Sir 2026-12-15: mission steps are not toasts): the busy
-     mission's own next(), kept up to date by drawHUD, so the step is always there to read instead of flashing by */
-  #objLine{position:fixed;left:50%;bottom:calc(3px + min(27px, 5.6vw) + env(safe-area-inset-bottom));
-    transform:translateX(-50%);z-index:4;pointer-events:none;max-width:92vw;text-align:center;
-    font-size:min(16px, 3.6vw);font-weight:700;color:#fff6c8;text-shadow:0 2px 3px #6b4a12;}
-  body.attractBare #objLine, body.tpGarage #objLine { display:none !important; }
   #gpsHud.navAlert{color:#ffd9d2;text-shadow:0 2px 3px #c2452e;}
   /* WHICH WAY, IN THE STRIP ITSELF (2026-08-27, Sir on-device: "can we
      get it to be a part of the gps so that it is replacing the arrow").
@@ -1587,7 +1581,7 @@
 <body>
 <div id="wrap">
   <div id="game"></div>
-  <div id="objLine" class="hidden"></div><div id="gpsHud" class="hidden"><svg id="gpsChev" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 21,21 12,16 3,21"/></svg><span id="gpsText"></span></div>
+  <div id="gpsHud" class="hidden"><svg id="gpsChev" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 21,21 12,16 3,21"/></svg><span id="gpsText"></span></div>
   <div id="zoomBtn" class="hidden"><span class="zCap">VIEW</span><span class="zLvl">1</span></div>
   <div id="itemsBtn" class="hidden" aria-label="Stash"><span class="iCap">STASH</span><span class="iNum">0</span></div>
   <div id="dbgBtn" class="hidden" aria-label="Debug"><span class="dCap">DEBUG</span><span class="dLvl">OFF</span></div>
@@ -1771,6 +1765,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=ac380fb219c6"></script>
+<script src="game-logic.js?v=180215f6cc8d"></script>
 </body>
 </html>
