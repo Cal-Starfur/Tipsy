@@ -4437,6 +4437,14 @@
 "status": "blocked",
 "group": "Fleet and missions",
 "note": "waits on University hood lock"
+},
+{
+"id": "fs-job",
+"title": "The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN)",
+"spec": "Sir, 2026-12-15: \"Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission\". What the mission is: to be decided with Sir.",
+"deps": [],
+"status": "pending",
+"group": "Fleet and missions"
 }
 ],
 "meta": {

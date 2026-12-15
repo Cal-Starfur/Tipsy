@@ -263449,7 +263449,7 @@ function hjwWin(scene){
   tpProfile.hjLevel = 1;                                                     // (the next visit starts the ladder again)
   tpCompleteMission("jump-hydrant"); hjwSave();
   HJW.carded = true; csCountEl(false); hjwMeter(false);   // (his own skin kept: the Chief's waits in the garage, under Skins; still rolling under the card -- hjwTick hands him back once he has stopped)
-  hjwCard(scene, true, "You beat the " + HJR.name + ".", hjrWinPay());   // (THE CHIEF: his tips and his ride)
+  hjwCard(scene, true, "You beat the " + HJR.name + ".", hjrWinPay());   // (THE CHIEF: his ride and the station's mission -- no tips)
 }
 function hjwEnd(scene, why){
   if(HJW.stage === 'done' || HJW.stage === 'idle') return;
@@ -263690,8 +263690,8 @@ function hjwDrawSalute(scene, g, h, p, t){
    getMissionMats). Stop beside him and he challenges (hospSayCard, RK3: view 3 on "You're on!"). On the course he lines up beside
    Tipsey and takes each jump FIRST -- off the kicker at the charge that sets him down on the catch ramp's middle (hjrSolve, the
    course's own sim: HJ_CH, HJ_JUMP), every hydrant saluting under him -- and parks by the catch ramp to watch; then Tipsey's count
-   runs and he matches it. All ten matched beats him: his tips for the week (the day's high-water, the races' claim, race 'hydrant')
-   and his ride, the Fire Chief, straight to the garage (RK9). Drawn live (he moves); in his own spot here, after the course's code. */
+   runs and he matches it. All ten matched beats him: no tips (hjrWinPay), his ride, the Fire Chief, straight to the garage (RK9),
+   and the station's mission opened (tpProfile.fsJob). Drawn live (he moves); in his own spot here, after the course's code. */
 const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520, near: 170, leave: 320, home: { x: 5612, y: 19800, yaw: 0 },   /* (Sir, 2026-12-15: in by the station's front, not out mid-pavement) */   /* (missK, downMs, tipMs: the tenth -- off the lip at missK of the charge that lands it, short, into a hydrant; down this long) */
               ph: 'home', x: 5612, y: 19800, z: 0, yaw: 0, v: 0, pitch: 0, wp: 0, lvl: 0, talk: false, talkPose: null, snooze: false, said: false };
 /* A RIVAL'S TALK, FACE TO FACE: the yaw to the other one (cheat: a share of the turn toward the camera, +x+y on screen; 0 is
@@ -263807,25 +263807,21 @@ function hjrTick(scene, ow){
   HJR.talk = true; ow.vel = 0; HJR.talkPose = rivalFaceSpot(ow, HJR);
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "jump-hydrant") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpHjrSeen") === "1"; localStorage.setItem("tpHjrSeen", "1"); } catch(e){}
-  const say = !seen ? "Ten jumps down my pavement. Land them all and the tips are yours." : HJR.lastWon ? "Fluke. Bet you can't do it twice." : "Back for more?";
+  const say = !seen ? "Ten jumps down my pavement. Land them all and my ride is yours." : HJR.lastWon ? "Fluke. Bet you can't do it twice." : "Back for more?";
   hospSayCard({ who: HJR.name + " · fire station robot", btn: "You're on!", say,
     at: () => ({ x: HJR.x, y: HJR.y, z: -95 }),
     ok: () => { hospSayCard(null); HJR.talk = false; zoomDepth = HJW_PLAN.view; zoomApply(); HJR.said = false; hjwStart(scn()); },
     no: { btn: "Not now", ok: () => { hospSayCard(null); HJR.talk = false; HJR.snooze = true; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
-/* ALL TEN MATCHED: his tips for the week (the day's high-water, claimed on the server as the races' are, race 'hydrant') and his ride,
-   the Fire Chief, owned on the win -- straight to the garage (RK9). The card's line under the headline. */
+/* THE CHIEF'S WIN (Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission"): no tips
+   (a fire chief is not paid in them; the race kit's RK tips rule does not hold for him) -- his ride in the garage, and the station's own
+   mission opened (tpProfile.fsJob: the fire house mission, its queue item fs-job, reads it) */
 function hjrWinPay(){
-  const tipCents = 2000, day = clientTodayUTC();
-  if(!tpProfile.hjPaid || typeof tpProfile.hjPaid !== 'object') tpProfile.hjPaid = {};
-  const already = tpProfile.hjPaid[day] || 0, paid = Math.max(0, tipCents - already);
-  tpProfile.walletCents += paid; tpProfile.hjPaid[day] = Math.max(already, tipCents);
   const newRide = !tpProfile.owned.has('fire-chief'); if(newRide) tpProfile.owned.add('fire-chief');
+  tpProfile.fsJob = true;
   HJR.lastWon = true; tpSaveProfile(); if(typeof tpRender === "function") tpRender();
-  if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents: tipCents, race: 'hydrant' }) })
-    .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => {});
-  return (paid ? "His tips are yours" : "His tips were paid today") + ", and the Fire Chief is in your garage, under Skins.";
+  return "The Fire Chief is in your garage, under Skins, and the station has a job for you.";
 }
 /* drawn live: waiting (his beacon over him), on the line, in the air, watching */
 function hjrQueue(scene, vq){
