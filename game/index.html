@@ -65979,7 +65979,7 @@ function svlMark(b){ b.sl = true; b.o.loadout = SK_SILVERLINE; return b; }
    rolls out at a corner off his screen, never popping up in front of him */
 function svlFleet(grid, scene){
   let want = svlCount();
-  if(SVL_ARC.arrive) want = Math.min(want, SVL_BOTS.length);
+  if(SVL_ARC.arrive || SVL_ARC.grow) want = Math.min(want, SVL_BOTS.length);   // (the ones the van brings: SVL_CUT)
   if(SVL_BOTS.length > want){ if(SVLX.blk && SVL_BOTS.indexOf(SVLX.blk.b) >= want) svlUnblock(null, false); SVL_BOTS.length = want; }
   while(SVL_BOTS.length < want){
     const n = SVL.nBase + SVL_BOTS.length + 1;
@@ -66030,11 +66030,11 @@ function svlOutOfDepot(G, b){
                     chapter 3 end: ['request-line','catch-of-the-day','kart-winner','minding-the-shop','goth-uniform','lighthouse-run',
                       'the-getaway','open-house','tweaker-snatch'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile()
                     a beat now: svlBeat('arrive') (or 'crew', 'van', 'grow') */
-const SVL_ARC = { beats: [], arrive: false, run: null, freeT: 0 };
+const SVL_ARC = { beats: [], arrive: false, grow: false, run: null, freeT: 0, zoomBack: 0 };
 var svlBlockMat = null;   // (the pickup mat one of Silverline's robots is sat on: owMissionMatAt passes it by -- SVLX.blk)
 const SVL_ARC_IDS = { 'request-line': 'arrive', 'minding-the-shop': 'crew', 'lighthouse-run': 'van', 'tweaker-snatch': 'grow' };
 function svlOnMissionDone(id, first){ const k = SVL_ARC_IDS[id]; if(first && k && svlOn()) svlBeat(k); }
-function svlBeat(k){ if(k === 'arrive') SVL_ARC.arrive = true; if(!SVL_ARC.beats.includes(k)) SVL_ARC.beats.push(k); return k; }
+function svlBeat(k){ if(k === 'arrive') SVL_ARC.arrive = true; if(k === 'grow') SVL_ARC.grow = true; if(!SVL_ARC.beats.includes(k)) SVL_ARC.beats.push(k); return k; }
 function svlArcFree(scene, ow){
   if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode) || scene._inside || missionBusy()) return false;
   const dc = document.getElementById("docCard"), cc = document.getElementById("collectCard");
@@ -66049,48 +66049,67 @@ function svlArcTick(scene, ow){
   if(now - SVL_ARC.freeT < 2500) return;                     // (a breath after the story's own last card)
   for(let i = 0; i < SVL_ARC.beats.length; i++){
     const k = SVL_ARC.beats[i];
-    if(k === 'arrive' && !svlArriveStart(scene, ow, now)) continue;   // (the van waits till he is in the Flats, by a shop)
-    if(k === 'crew') tpToast("Gideon: \"Silverline's got a crew. Build your own.\" Street Crew is open in your garage's Business tab.");
-    if(k === 'van'){ const d = sdDepot(); tpToast("Fleet dispatch: \"The drone spotted a Silverline van parked by " + (d ? d.shop : "a Flats shop") + ". Odd spot for it.\""); }
-    if(k === 'grow') tpToast("KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\" They've moved into " + SVL_STORY_LOTS[1].name + " too.");
+    if(!svlArriveStart(scene, ow, now, k)) continue;   // (each beat a scene round him: SVL_CUT; it waits till he is in the Flats, by a shop)
     SVL_ARC.beats.splice(i, 1); SVL_ARC.freeT = 0;
     return;
   }
 }
-/* THE ARRIVAL: the Flats shop door nearest 650 off him (one on his screen first), their van in along the kerb in front of it (keeping
-   right), stopped while two robots roll out of its back onto the pavement, then off and away. ~10 s, nothing held */
+/* SILVERLINE'S BEATS ARE SCENES (Sir, 2026-12-15: "the silverline beats should have cut scenes. but dont use the cut in view just give it to
+   us in view 2"): each beat plays out round him at the Flats shop door nearest SVL_CUT[k].near off him (one on his screen first) -- he is held,
+   the view goes to 2 for it and back to his own after (no bars). Their van comes in along the kerb in front of the door (keeping right):
+     arrive   it stops, two robots roll out of its back onto the pavement, the first says its line; off it goes
+     crew     it stops, Sterling gets out and comes up to him face to face (meetWalk / meetTick), says his piece, goes back; off it goes;
+              then Gideon on the radio: build your own crew
+     van      it rolls past without stopping; then Fleet dispatch: the drone's on it (the clue Special Delivery's tail follows)
+     grow     it stops, three more roll out; the radio: they've taken Charging 7
+   Talk short, a line a bubble (Mission talk). ~10-15 s each, his input back the moment it ends */
 const SVL_ARRIVE = { inMs: 3000, stopMs: 3800, outMs: 3000, inD: 2200, outD: 2600, botMs: 1800 };
-function svlArriveStart(scene, ow, now){
-  const grid = scene.route && scene.route.grid;
+const SVL_CUT = {
+  arrive: { bots: 2, near: 600, say: "Silverline Couriers, at your service.", radio: "KTDE 98.1: \"Silverline Couriers: faster, cheaper, everywhere.\"" },
+  crew:   { bots: 0, near: 420, sterling: "Sterling, Silverline Recovery. We run crews now. You run alone.", sterlingBtn: "We'll see." },
+  van:    { bots: 0, near: 650, pass: true },
+  grow:   { bots: 3, near: 600, say: "Five of us now. Make way.", radio: "KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\"" }
+};
+function svlArriveStart(scene, ow, now, kind){
+  kind = kind || 'arrive';
+  const C = SVL_CUT[kind], grid = scene.route && scene.route.grid;
   if(!grid || grid !== _crewGrid || hoodCellAt(ow.px, ow.py).idx !== CREW.hood) return false;
   let best = null, bs = Infinity;
   for(const d of shopDoorsOf(grid)){
     if(hoodCellAt(d.x, d.y).idx !== CREW.hood) continue;
     const dist = Math.hypot(d.x - ow.px, d.y - ow.py);
     if(dist < 200 || dist > 1600) continue;
-    const k = edgePt(d.e, d.along, KERB_CAR_OUT + 110), sc = Math.abs(dist - 600) + (scene.visWorldPt(k.x, k.y, 0, 150) ? 0 : 3000) + (scene.visWorldPt(d.x, d.y, 0, 150) ? 0 : 1000);
+    const k = edgePt(d.e, d.along, KERB_CAR_OUT + 110), sc = Math.abs(dist - C.near) + (scene.visWorldPt(k.x, k.y, 0, 150) ? 0 : 3000) + (scene.visWorldPt(d.x, d.y, 0, 150) ? 0 : 1000);
     if(sc < bs){ bs = sc; best = d; }
   }
   if(!best) return false;
   const A = SVL_ARRIVE, e = best.e, sg = Math.sign(-e.rv.y*e.dv.x + e.rv.x*e.dv.y) || 1, vx = e.dv.x*sg, vy = e.dv.y*sg;
   const stop = edgePt(e, best.along, KERB_CAR_OUT + 110), fdir = ((Math.round(Math.atan2(vy, vx)/(Math.PI/2)) % 4) + 4) % 4, lat = SIDEWALK_W*0.55;
   const back = { x: stop.x - vx*120 - e.rv.x*60, y: stop.y - vy*120 - e.rv.y*60 }, t1 = now + A.inMs + 400;
-  SVL_ARC.run = { t0: now, e, stop, vx, vy, fdir, made: false,
-    bots: [0, 1].map(i => ({ from: back, to: edgePt(e, best.along - sg*(i ? -90 : 150), lat), t0: t1 + i*600, ms: A.botMs })) };
-  tpToast("KTDE 98.1: \"Silverline Couriers: faster, cheaper, everywhere.\"");
+  const offs = [150, -90, 30];
+  SVL_ARC.run = { kind, t0: now, e, stop, vx, vy, fdir, back, made: false, go: C.pass ? now + A.inMs : (C.bots ? now + A.inMs + A.stopMs : null),
+    bots: Array.from({ length: C.bots }, (_, i) => ({ from: back, to: edgePt(e, best.along - sg*offs[i], lat), t0: t1 + i*600, ms: A.botMs })) };
+  SVL_ARC.zoomBack = zoomDepth; if(zoomDepth !== 2) zoomSet(2);                 // (view 2 for the scene, his own after: svlCutEnd)
+  if(C.radio) tpToast(C.radio);
   return true;
 }
-/* the van's place along its way (d: from its stop, along its heading) */
-function svlArriveVan(u){
-  const A = SVL_ARRIVE;
-  if(u < A.inMs){ const k = u/A.inMs; return { d: -A.inD*(1 - k)*(1 - k), mv: true }; }
-  if(u < A.inMs + A.stopMs) return { d: 0, mv: false };
-  const k = Math.min(1, (u - A.inMs - A.stopMs)/A.outMs); return { d: A.outD*k*k, mv: true };
+function svlCutEnd(scene){
+  SVL_ARC.run = null;
+  if(SVL_ARC.zoomBack && SVL_ARC.zoomBack !== zoomDepth) zoomSet(SVL_ARC.zoomBack);
+  SVL_ARC.zoomBack = 0;
+}
+/* the van's place along its way (d: from its stop, along its heading): in, stopped till R.go, out */
+function svlArriveVanR(R, now){
+  const A = SVL_ARRIVE, u = now - R.t0;
+  if(u < A.inMs){ const k = u/A.inMs; return { d: -A.inD*(1 - k)*(R.go != null && R.kind === 'van' ? 1 : (1 - k)), mv: true }; }
+  if(R.go == null || now < R.go) return { d: 0, mv: false };
+  const k = Math.min(1, (now - R.go)/A.outMs); return { d: A.outD*(R.kind === 'van' ? k : k*k), mv: true };
 }
 function svlArriveBot(B, now){ const k = Math.max(0, Math.min(1, (now - B.t0)/B.ms)), s = k*k*(3 - 2*k); return { x: B.from.x + (B.to.x - B.from.x)*s, y: B.from.y + (B.to.y - B.from.y)*s, k }; }
 function svlArriveTick(scene, now){
-  const R = SVL_ARC.run, A = SVL_ARRIVE, u = now - R.t0;
-  if(!R.made && u > A.inMs + A.stopMs - 200){
+  const R = SVL_ARC.run, A = SVL_ARRIVE, C = SVL_CUT[R.kind], u = now - R.t0, ow = scene.ow;
+  if(ow) ow.vel = 0;                                                             // (held for the scene)
+  if(C.bots && !R.made && u > A.inMs + A.stopMs - 200){
     R.made = true;
     const grid = _crewGrid;
     if(grid){ const G = crewGraph(grid);
@@ -66098,19 +66117,37 @@ function svlArriveTick(scene, now){
         const b = svlMark(crewMake(SVL.nBase + SVL_BOTS.length + 1, B.to.x, B.to.y, Math.atan2(B.to.y - B.from.y, B.to.x - B.from.x)));
         svlOutOfDepot(G, b); b.rest = 20000 + i*15000; b.ex = b.x; b.ey = b.y;
         SVL_BOTS.push(b);
-        if(i === 0) svlSay(scene, b, "Silverline Couriers, at your service.", 2800, true);
+        if(i === 0) svlSay(scene, b, C.say, 2800, true);
       }); }
+    if(R.kind === 'arrive') SVL_ARC.arrive = false;
+    if(R.kind === 'grow') SVL_ARC.grow = false;
   }
-  if(u > A.inMs + A.stopMs + A.outMs){ SVL_ARC.run = null; SVL_ARC.arrive = false;
-    tpToast("Silverline moved into " + SVL_STORY_LOTS[0].name + ". Win it back from your garage's Business tab."); }
+  /* Sterling: out of the back once it stops, up to him, his line, back in */
+  if(C.sterling && ow){
+    if(!R.st && u > A.inMs + 300){ const side = meetSide(ow, R.back, scene); R.st = meetWalk(ow, R.back, now, side, scene); }
+    const M = R.st;
+    if(M && M.leave == null){ meetTick(scene, ow, M);
+      if(!M.card && now - M.t0 > M.walkMs){ M.card = true;
+        hospSayCard({ who: "Sterling", btn: C.sterlingBtn, ok: () => { hospSayCard(null); M.leave = scn().time.now; }, at: n => { const p = hospWalkAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, say: C.sterling }); } }
+    if(M && M.leave != null && !hospWalkAt(M, now) && R.go == null){ R.go = now + 300; R.st = null; }
+  }
+  if(R.go != null && now > R.go + A.outMs){
+    const k = R.kind; svlCutEnd(scene);
+    if(k === 'arrive') tpToast("Silverline moved into " + SVL_STORY_LOTS[0].name + ".");
+    if(k === 'grow') tpToast("They've moved into " + SVL_STORY_LOTS[1].name + " too.");
+    if(k === 'crew') hospSayCard({ who: "Gideon, on the radio", btn: "On it.", ok: () => hospSayCard(null), at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null,
+      say: "Silverline's got a crew. Build your own. It's in your garage's Business tab." });
+    if(k === 'van'){ const d = sdDepot(); hospSayCard({ who: "Fleet dispatch", btn: "Keep on it.", ok: () => hospSayCard(null), at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null,
+      say: "The drone's on that van. It parks by " + (d ? d.shop : "a Flats shop") + ". Odd spot for it." }); }
+  }
 }
-/* DRAWN (a SEASON_HOOKS queue): the arriving van and its two robots rolling out; their van parked at the depot's kerb from the
+/* DRAWN (a SEASON_HOOKS queue): the scene's van, its robots rolling out, Sterling; their van parked at the depot's kerb from the
    Lighthouse Run to the finale (the finale's own key, "sd|van": still, so cached) */
 function svlArcQueue(scene, vq){
   if(scene._inside) return;
   const now = scene.time.now, R = SVL_ARC.run;
   if(R){
-    const V = svlArriveVan(now - R.t0), x = R.stop.x + R.vx*V.d, y = R.stop.y + R.vy*V.d;
+    const V = svlArriveVanR(R, now), x = R.stop.x + R.vx*V.d, y = R.stop.y + R.vy*V.d;
     if(scene.visProp("car", x, y)) vq.push({ depth: x + y, fn: (g, t) => V.mv ? scene.drawProp(g, "svlvan", x, y, t || now, R.fdir, 0, V.d*0.05, 0x51e7, null)
       : scene.bcDraw(g, "svl|arrvan|svlv|" + Math.round(x) + "," + Math.round(y) + "|" + R.fdir, x, y, gg => scene.drawProp(gg, "svlvan", x, y, 0, R.fdir, 0, 0, 0x51e7, null)) });
     if(!R.made) for(const B of R.bots){
@@ -66119,6 +66156,9 @@ function svlArcQueue(scene, vq){
       if(!scene.visProp("robot", p.x, p.y)) continue;
       vq.push({ depth: p.x + p.y, fn: (g, t) => scene.drawNpcRobotBody(g, t || now, { loadout: SK_SILVERLINE, x: p.x, y: p.y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: p.k*40, moving: p.k < 1 }) });
     }
+    if(R.st){ const p = hospWalkAt(R.st, now);
+      if(p && scene.visProp("officer", p.x, p.y, 0)){ const m = { seed: 0x5713, x: p.x, y: p.y, th: p.th, moving: !!p.moving, lift: 0, z: 0, look: svlCrewLook() };
+        vq.push({ depth: p.x + p.y, fn: (g, t) => scene.drawCrew(g, m, t || now, true) }); } }
   }
   if(storyDone('lighthouse-run') && svlOn() && (SD.stage === 'idle' || SD.stage === 'ask')){
     const d = sdDepot();
