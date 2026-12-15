@@ -261916,7 +261916,7 @@ function hjrTurn(scene, ow){
   let q = null, jn = 0; try { const P = new URLSearchParams(location.search); q = P.get('race'); jn = Math.max(0, Math.min(10, (P.get('jump') | 0))); } catch(e){}
   if(q !== 'hydrant') return;
   /* stood there by the boot itself, before the loader's one warm-up -- no garage (TIPSEY_BOOT_LINK, as ?race=boardwalk); the ticks below only hold him */
-  window.TIPSEY_BOOT_LINK = (s) => { const H = HJR.home; HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx); if(jn) tpProfile.hjLevel = jn; if(s.ow) owStandUpAt(s, H.x - 60, H.y - 260, Math.PI/2); };
+  window.TIPSEY_BOOT_LINK = (s) => { const H = HJR.home; HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx); if(jn) tpProfile.hjLevel = jn; if(s.ow) owStandUpAt(s, H.x + 90, H.y - 260, Math.PI/2); };
   const t0 = Date.now(); let n = 0;
   const tick = () => {
     if(Date.now() - t0 > 600000) return;   // (a slow boot, and the garage closed by hand, both before he is on the street)
@@ -261924,7 +261924,7 @@ function hjrTurn(scene, ow){
       const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
       if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
       if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
-      const H = HJR.home, x = H.x - 60, y = H.y - 260;
+      const H = HJR.home, x = H.x + 90, y = H.y - 260;   // (out on the open pavement: H.x - 60 put him against the station's corner once the Chief moved in)
       if(typeof HOOD_LOCK !== 'undefined' && typeof hoodCellAt === 'function') HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx);   // (for the session -- not saved)
       if(jn && n === 0 && typeof tpProfile !== 'undefined') tpProfile.hjLevel = jn;   // (the run starts at the jump hjLevel names: hjwStart)
       if(Math.hypot(s.ow.px - x, s.ow.py - y) > 120) owStandUpAt(s, x, y, Math.PI/2);
