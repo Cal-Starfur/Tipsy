@@ -263401,6 +263401,26 @@ function hjwDrawSalute(scene, g, h, p, t){
    and his ride, the Fire Chief, straight to the garage (RK9). Drawn live (he moves); in his own spot here, after the course's code. */
 const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520, near: 170, leave: 320, home: { x: 5612, y: 19800, yaw: 0 },   /* (Sir, 2026-12-15: in by the station's front, not out mid-pavement) */   /* (missK, downMs, tipMs: the tenth -- off the lip at missK of the charge that lands it, short, into a hydrant; down this long) */
               ph: 'home', x: 5612, y: 19800, z: 0, yaw: 0, v: 0, pitch: 0, wp: 0, lvl: 0, talk: false, talkPose: null, snooze: false, said: false };
+/* A RIVAL'S TALK, FACE TO FACE: the yaw to the other one, cheated toward the camera (+x+y on screen, down) by cheat of the
+   turn that would face it straight on, so both faces show; eased round at rate a ms */
+const RIVAL_FACE = { gap: 140, cheat: 0.42, rate: 0.008, slide: 0.006 };
+function rivalFaceYaw(to){ const cam = Math.PI/4; return owWrapAngle(to + RIVAL_FACE.cheat*owWrapAngle(cam - to)); }
+function rivalFaceEase(yaw, want, dt){ const e = owWrapAngle(want - yaw); return owWrapAngle(yaw + e*Math.min(1, RIVAL_FACE.rate*dt)); }
+/* where he stands to talk to rival R: beside R across the screen (screen x is world x - y), the side he came up on unless
+   that side is a wall, then the other */
+function rivalFaceSpot(ow, R){
+  const W = ow.world, g = RIVAL_FACE.gap/Math.SQRT2, pref = (ow.px - ow.py) >= (R.x - R.y) ? 1 : -1;
+  const free = (x, y) => { const sf = W.surfaceAt(x, y); return sf && sf !== 'building' && sf !== 'void' && !W.solidAt(x, y, OW_D.botR); };
+  for(const sd of [pref, -pref]){ const x = R.x + sd*g, y = R.y - sd*g; if(free(x, y)) return { x, y, x0: ow.px, y0: ow.py }; }
+  return { x: ow.px, y: ow.py, x0: ow.px, y0: ow.py };
+}
+/* every frame of the talk: he rolls over to his spot, and the two turn to each other, cheated toward the camera */
+function rivalFaceTick(scene, ow, R, T, dt){
+  ow.vel = 0;
+  if(T){ const k = Math.min(1, RIVAL_FACE.slide*dt); T.x0 += (T.x - T.x0)*k; T.y0 += (T.y - T.y0)*k; ow.px = T.x0; ow.py = T.y0; scene.botX = ow.px; scene.botY = ow.py; }
+  const to = Math.atan2(ow.py - R.y, ow.px - R.x);
+  R.yaw = rivalFaceEase(R.yaw, rivalFaceYaw(to), dt); ow.yaw = rivalFaceEase(ow.yaw, rivalFaceYaw(to + Math.PI), dt);
+}
 function hjrOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !hjwShown()
   && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
 /* the charge that lands him on the catch ramp's middle with every hydrant cleared: the course's own flight (hjwDrive's), tried along the bar */
@@ -263486,12 +263506,13 @@ function hjrTick(scene, ow){
   if(d < HJR.R && d > 0.01){ const k = HJR.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   if(HJR.talk){
     if(!hjrOffered(scene)){ HJR.talk = false; hospSayCard(null); return; }
-    const T = HJR.talkPose; ow.vel = 0; if(T){ ow.px = T.x; ow.py = T.y; ow.yaw = T.yaw; scene.botX = T.x; scene.botY = T.y; }
+    rivalFaceTick(scene, ow, HJR, HJR.talkPose, dt);
     return;
   }
+  if(HJR.ph === 'home' && !hjwShown()) HJR.yaw = rivalFaceEase(HJR.yaw, H.yaw, dt);   // (back to watching the street once the talk is over)
   if(HJR.snooze && d > HJR.leave) HJR.snooze = false;
   if(HJR.ph !== 'home' || !hjrOffered(scene) || HJR.snooze || d > HJR.near || Math.abs(ow.vel) > 0.04) return;
-  HJR.talk = true; ow.vel = 0; HJR.talkPose = { x: ow.px, y: ow.py, yaw: ow.yaw };
+  HJR.talk = true; ow.vel = 0; HJR.talkPose = rivalFaceSpot(ow, HJR);
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "jump-hydrant") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpHjrSeen") === "1"; localStorage.setItem("tpHjrSeen", "1"); } catch(e){}
   const say = !seen ? "Ten jumps down my pavement. Land them all and the tips are yours." : HJR.lastWon ? "Fluke. Bet you can't do it twice." : "Back for more?";
