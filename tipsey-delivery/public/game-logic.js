@@ -203153,6 +203153,12 @@ function pprOk(scene){
 }
 /* someone after him (the defence bar's: defChased) */
 function pprChased(){ return (PPR.st === 'chase' && !PPR.quitT) || PPR.st === 'pry' || PPR.st === 'shove'; }
+/* the hinge while they pry it and until it is down again (null: not theirs) */
+function pprLidFlip(scene){
+  if(pprPrying()){ PPR.lidHeld = true; return PPR.lidFlip !== false; }
+  if(PPR.lidHeld && scene.state === "play" && scene.lidAng >= 0.02) return PPR.lidFlip !== false;
+  PPR.lidHeld = false; return null;
+}
 /* his lid pried up (the lid's ease, the play branch: lidLoadTarget) */
 function pprPrying(){ return PPR.st === 'pry' && PPR.lt - PPR.t0 < PPR_PRY.lidMs; }
 /* his smoke: they stand and stare, then give up (defFire) */
@@ -203235,12 +203241,17 @@ function pprTick(scene){
     if(!ow.on || scene.state !== "play" || scene._inside || fleetCur()){ pprFleeGo(scene, now); return; }
     ow.px = H.x; ow.py = H.y; ow.yaw = H.yaw; ow.vel = 0; scene.speed = 0; scene.botX = H.x; scene.botY = H.y;   // (held: they have hold of him)
     /* (in at his side ACROSS the screen, the side he came from -- so his lid coming up and their hands in it are seen, not hidden behind him) */
-    if(R.sd == null) R.sd = Math.sign((m.x - bx) - (m.y - by)) || 1;
+    if(R.sd == null){ R.sd = Math.sign((m.x - bx) - (m.y - by)) || 1;
+      /* (his lid hinged on his far side from them, so it swings up away and the hold opens to them -- the pickup's hinge for a worker on that
+         side, tpHingeSideToward's own convention: latched till it is shut again, pprLidFlip) */
+      const wx = R.sd*Math.SQRT1_2, wy = -R.sd*Math.SQRT1_2, a = ow.yaw;
+      R.lidFlip = wx*(-Math.sin(a)) + wy*Math.cos(a) <= 0; }
     const sx = bx + R.sd*46*Math.SQRT1_2, sy = by - R.sd*46*Math.SQRT1_2, d = Math.hypot(sx - m.x, sy - m.y);
     if(d > 1){ const s2 = Math.min(d, 0.16*dt); m.x += (sx - m.x)/d*s2; m.y += (sy - m.y)/d*s2; }
     m.th = Math.atan2(by - m.y, bx - m.x); m.mv = false;
     const k = el < P.inMs ? el/P.inMs : el < P.inMs + P.digMs ? 1 : Math.max(0, 1 - (el - P.inMs - P.digMs)/P.outMs);
-    m.fp = { lift: [0.7 + 0.35*k, 0.7 + 0.35*k], bend: [0.9 - 0.5*k, 0.9 - 0.5*k], waist: 0.25 + 0.2*k, legs: [[0.2, 0.25], [-0.15, 0.2]], drop: 3 };
+    /* (bent over his open hold, both hands down into it -- not out over the lid at head height) */
+    m.fp = { lift: [0.3 + 0.25*k, 0.3 + 0.25*k], bend: [0.9 - 0.6*k, 0.9 - 0.6*k], waist: 0.15 + 0.4*k, legs: [[0.25, 0.3], [-0.2, 0.25]], drop: 2 + 3*k };
     if(!m.loot && el >= P.inMs + P.digMs*0.6){ m.loot = true; scene._pprTook = true; scene.bagOnBoard = false; pprSay(scene, m, PPR_SAY.loot, 2000); }
     if(m.loot) m.fp = { lift: [0.26, 0.26], bend: [1.2, 1.2] };
     /* (the other two close in: the shover to his other side) */
@@ -244041,7 +244052,7 @@ class WorldScene extends Phaser.Scene {
        is the tip/spill crash animation's fixed hinge, untouched. */
     this.lidHingeFlip = ((this.state === "play" && (loadingLidOpen || this.pickupLidClosing))
                       || (this.state === "won" && (wonLidOpen || this.wonLidClosing)))
-                      ? (this.lidHingeSide !== false) : false;
+                      ? (this.lidHingeSide !== false) : (this.state === "play" && pprLidFlip(this)) || false;   // (the porch pirates' pry: PPR)
     /* THE EASE IS PER-FRAME, AND THE RELEASE GATE READS IT.
        PEEL.lidShut deliberately makes the standing start release on a
        lid ANGLE rather than a duration (see its own note). That only
