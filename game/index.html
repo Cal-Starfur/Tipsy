@@ -4098,7 +4098,7 @@ const GD_MAKER = {
   svlframe: { face: 'slit', roundShoulder: true, kneeJoint: true }   // (Silverline's: the welder's slit, its bar in their red)
 };
 const GD_BUILD_OF = new Map();
-/* Silverline's tow crew's look (GD_FRAMES svlframe, in its own paint, GD_PALETTE): gideonParts off a build of theirs, made once */
+/* Sterling, Silverline's tow-crew robot (our silkline build in their paint: SVL_CREW_BUILD): gideonParts off a build of theirs, made once */
 let _svlCrewLook = null;
 const SVL_CREW_BUILD = { frame: 'silkline', shell: 'c:c7cdd4', finish: 'chrome', joint: 'c:14171b', hand: 'c:14171b', screen: 'c:0b0d10', eye: 'c:ff2e3a', band: 'none', rim: 'c:ff2e3a', shoeCol: 'c:14171b', ear: 'c:14171b', packStyle: 'none' };   // (our silkline build in Silverline's silver and black, a red light round its face shield (rim), none on its body; Sir, 2026-12-15)
 function svlCrewLook(){ if(_svlCrewLook) return _svlCrewLook; const sv = GD_LIVE; GD_LIVE = { ...SVL_CREW_BUILD }; try { _svlCrewLook = gideonParts(); } finally { GD_LIVE = sv; } return _svlCrewLook; }
@@ -205059,7 +205059,8 @@ const SVL_TOW = { waitMs: 1500, driveMs: 3200, inD: 2400, exitMs: 300, liftMs: 7
                   carryZ: 30, flank: 42, backMs: 25000, maxGap: 900,
                   botChance: 0.3,   // (now and then one of the two is their humanoid robot -- svlframe -- as his own crew's Gideon: RESCUE_BOT; Sir, 2026-12-15)
                   call: ["Unit down! Calling the van.", "Help! Silverline unit down!", "Mayday! Send the tow!"],
-                  crew: ["Up you get, buddy.", "Another one? Again?", "Easy, easy... got it."] };
+                  crew: ["Up you get, buddy.", "Another one? Again?", "Easy, easy... got it."],
+                  sterling: ["Sterling, Silverline Recovery. Unit secured.", "Sterling here. Lifting.", "Sterling. Another one for the van."] };   // (their robot is Sterling: when he is on the crew he does the talking -- Sir, 2026-12-15)
 let SVL_TOWS = [];
 /* one of theirs down: the tow called (true while it is theirs to run), else false and it rights itself as before */
 function svlTowDown(scene, b, el, side, t){
@@ -205149,7 +205150,7 @@ function svlTowTick(scene, G, t, dt){
       else { o.knocked = false; o.tipT = 0; o.z = A.carryZ; }
       if(t >= T.loaded) T.hid = true;
       if(!T.said && t >= T.lift && scene.visProp("robot", b.x, b.y)){ T.said = true;
-        scene.npcSay("svltow|" + b.n, () => { const c = svlTowCrew(T, scene.time.now); return c ? { x: c[0].x, y: c[0].y, z: 0, h: 165 } : null; }, svlPick(A.crew), 1800); }
+        scene.npcSay("svltow|" + b.n, () => { const c = svlTowCrew(T, scene.time.now); const k = T.botI >= 0 ? T.botI : 0; return c ? { x: c[k].x, y: c[k].y, z: 0, h: 165 } : null; }, svlPick(T.botI >= 0 ? A.sterling : A.crew), 2200); }
       svlHuntSync(b, t >= T.carry && t < T.load ? 0.6 : 0, dt);
       return true;
     }
