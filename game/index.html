@@ -225472,7 +225472,10 @@ class WorldScene extends Phaser.Scene {
     this.botXrayMask(xrayWant > 0 && this._xrayCols ? this._xrayCols : null);
     this.xrayA += (xrayWant - this.xrayA) *
                   (xrayWant > this.xrayA ? (_inLift ? Math.max(XRAY.rise, 0.3) : XRAY.rise) : XRAY.fall);   // no hesitating into the lift
-    if(this.xrayA < 0.004 || this._garage) this.xrayA = 0;
+    /* (IN A ROOM, NOTHING HIDES HIM -- Sir, 2026-12-15, Tide Pool Elementary: "a piece painting over tipsey" just inside the door. Taken in in
+       the doorway (W32) he is under his own building's front, and his ghost was up, cut to the columns it covered; in the room the cut went
+       (whole, below) and the ghost eased out over half a second as a pale wash over all of him. Gone at once there, as in the garage) */
+    if(this.xrayA < 0.004 || this._garage || (POCKET_VIEW && xrayWant === 0)) this.xrayA = 0;
     this.gFade.setAlpha(this.xrayA);
     if(this.gBotX) this.gBotX.setAlpha(this.xrayA);
     if(this.xrayA > 0) this.inRoomCoords(() => this.xrayWall());    // the wall he is against, under his own ghost (the lift car's, the roof's, or the street's)
