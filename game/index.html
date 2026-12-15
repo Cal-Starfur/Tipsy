@@ -244425,12 +244425,9 @@ class WorldScene extends Phaser.Scene {
          the side face is exactly edge-on, and float noise made one row
          "near" by 1e-17 -- painted over the hull on his right while his
          left row sat behind it. A face seen edge-on hides nothing. */
-      /* AND HIS UNDERSIDE TO THE EYE (Sir, 2026-12-15, the Hydrant Jump's fall: "a draw issue when tipsey falls this way with the bottom
-         of him"): rolled over with his belly to the camera, every row stands out of his underside toward the eye -- the one on the ground
-         side too, whose face is turned away -- so it is drawn after the tray and the body, never under the belly plate. Only once the
-         belly is well round to the eye (bottomSeen): a nose-up pitch or a corner's lean shows a sliver of it and the far row stays behind. */
-      const bn = this.R(0, 0, -1), bottomSeen = (bn.x + bn.y + bn.z) > 0.3;
-      const sideNear = (wnorm.x + wnorm.y + wnorm.z) > 1e-6 || bottomSeen;
+      /* HIS UNDERSIDE TO THE EYE (Sir, 2026-12-15, the Hydrant Jump's fall: "the piece should be drawing over the wheels"): the ground side's
+         row stays far -- the belly and its tray are drawn over it -- and drawWheel shows it its inside, by the face's normal, without its hub */
+      const sideNear = (wnorm.x + wnorm.y + wnorm.z) > 1e-6;
       /* one item per wheel / track / leg / caster; hover pads and the ball
          sit UNDER him, so they are always drawn before the body */
       const xs = G.kind === 'wheels' ? G.xs : G.kind === 'tank' ? [0]
@@ -244468,8 +244465,14 @@ class WorldScene extends Phaser.Scene {
       this.drawBox({hx:20, hy:3, z0:G.r + 1, z1:6 + gLift}, 0x3a3d45, 0x34373e, 0x2a2c32, false);
     }
     /* THE POLISHED HULL (drawHullPrism): the chassis tray, the body, and the stripe as a band round it */
-    if(BODY._tray) this.drawHullPrism({hx:BODY.hx - 4, hy:BODY.hy - 4, z0:BODY.z0 - 7 + gLift, z1:BODY.z0+1 + gLift, ch:4, cTop:BODY._tray[0], cLt:BODY._tray[1], cDk:BODY._tray[2], cBottom:BODY._tray[2], outline:false, topEdge:false});   // (a build's own belly: the Rover's gold foil)
-    else if(!BODY._noTray) this.drawHullPrism({hx:24, hy:17, z0:6 + gLift, z1:BODY.z0+1 + gLift, ch:4, cTop:0x3f434c, cLt:0x3a3d45, cDk:0x2e3138, cBottom:SKIN.belly, outline:false, topEdge:false});
+    /* (belly to the eye -- Sir, 2026-12-15, "the back line drawing through that piece": the tray stands out of his underside toward the eye,
+       so it is drawn after the body, never under it with the body's floor and edges over it) */
+    const _bn = this.R(0, 0, -1), trayAfter = (_bn.x + _bn.y + _bn.z) > 0.3;
+    const drawTray = () => {
+      if(BODY._tray) this.drawHullPrism({hx:BODY.hx - 4, hy:BODY.hy - 4, z0:BODY.z0 - 7 + gLift, z1:BODY.z0+1 + gLift, ch:4, cTop:BODY._tray[0], cLt:BODY._tray[1], cDk:BODY._tray[2], cBottom:BODY._tray[2], outline:false, topEdge:false});   // (a build's own belly: the Rover's gold foil)
+      else if(!BODY._noTray) this.drawHullPrism({hx:24, hy:17, z0:6 + gLift, z1:BODY.z0+1 + gLift, ch:4, cTop:0x3f434c, cLt:0x3a3d45, cDk:0x2e3138, cBottom:SKIN.belly, outline:false, topEdge:false});
+    };
+    if(!trayAfter) drawTray();
     const BP = this.bodyPaint();
     /* HIS BUILD (Sir, 2026-11-16: builds for Tipsey, "let's try racer"): the Racer keeps his box -- his lid still opens -- and adds a wedge
        nose low on his front and a wing on struts off his back. Each piece drawn before the body when it is on the far side of him, after
@@ -244491,6 +244494,7 @@ class WorldScene extends Phaser.Scene {
     this.drawHullPrism({...BODY, z0:BODY.z0+bobZ, z1:BODY.z1+bobZ, cTop:BP.top, cLt:BP.lt, cDk:BP.dk, cBottom:SKIN.belly, fin:BP.fin, pt: tpt,
                         split: BP.split ? { ...BP.split, z: BP.split.z + bobZ } : null, print: BP.print, printPart: 'body'});
     if(!(BODY._bskin && BODY._bskin.noStripe)) this.drawHullPrism({hx:BODY.hx+0.6, hy:BODY.hy+0.6, ch:BODY.ch, z0:STRIPE.z0+bobZ, z1:STRIPE.z1+bobZ, band:true, cLt:SKIN.stripe, cDk:SKIN.stripeDk, pt: tpt});   // (a build skin that paints its own stripe: the Taxi's checks)
+    if(trayAfter) drawTray();
     if(racer && frontSeen) this.racerKit(bobZ, BP, 'nose', tpz);   // (a build skin that paints its own stripe: the Taxi's checks)
     /* ---- SKIN EXTRAS ----
        The Daredevil is white leather with a BLUE band carrying WHITE
@@ -251607,7 +251611,10 @@ class WorldScene extends Phaser.Scene {
     G = G || gearSpec();
     const W2 = G.W2, R = G.r;
     const b0 = c.y - W2/2, b1 = c.y + W2/2;
-    const face = this.depth(c.x, b1, c.z) > this.depth(c.x, b0, c.z) ? b1 : b0;
+    /* the face toward the eye by its NORMAL (Sir, 2026-12-15, tipped belly-up: "the wheels ... drawing through that piece looks wrong"):
+       upright it is the depth test exactly; rolled over, depth's z*0.4 picked the ground row's outer face, turned away, and drew its hub */
+    const fnY = this.R(0, 1, 0), fs = fnY.x + fnY.y + fnY.z;
+    const face = Math.abs(fs) > 1e-6 ? (fs > 0 ? b1 : b0) : (this.depth(c.x, b1, c.z) > this.depth(c.x, b0, c.z) ? b1 : b0);
     /* AS MANY POINTS AS ITS SIZE ON SCREEN WANTS (Sir, 2026-10-30: "can we reduce the number of calls to draw tipsy
        without breaking how he looks"): his six wheels were 70% of his draw, every circle of them 14 points whatever its
        size -- a lug a third of a pixel across at view 3 as many as the tyre at view 1. A circle gets a side to every
@@ -251626,7 +251633,7 @@ class WorldScene extends Phaser.Scene {
     };
     const dot = (x, z, r, col) => { if(seen(r)) this.disc({ x, y: face, z }, r, col, undefined, nOf(r)); };
     /* a far wheel turned with its inside to the eye: its hub is behind his body (drawn after it) -- the tyre alone */
-    const hidHub = !!far && WHEEL_HIDDEN_HUB && Math.abs(face) < Math.abs(c.y);
+    const hidHub = WHEEL_HIDDEN_HUB && Math.abs(face) < Math.abs(c.y);   // (any wheel showing its inside: a far one, or the ground row of him belly-up)
     const a = this.wheelPhase*(8/R) + c.x*0.2;           // a bigger tyre turns slower for the same road
     const style = WHEEL_STYLES[SKIN.wheelStyle || G.style], tread = G.tread || SKIN.tyre, wall = SKIN.wall || G.wall;
     if(!style && !tread && !wall && R === WHEEL.r){        // STOCK: exactly as it always was
