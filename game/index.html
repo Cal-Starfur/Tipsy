@@ -205056,14 +205056,21 @@ function pprGiveUp(scene, C, R, now, say){
   if(say) pprSay(scene, R.gang.find(m => !m.def) || R.gang[0], PPR_SAY.lost, 1800);
   pprRejoin(scene, C, R); R.armT = now + PPR_CFG.coolMs;
 }
-/* off down the street away from where they did it: the way along the grid most away from it, from where each is */
+/* off down the street TOGETHER away from where they did it (Sir, 2026-12-15: "after knocking tipsy over they all went in diffent
+   directions"): one way for the three -- along the grid, the way most away from it from where they stand as a group -- the
+   three in file after the first, the one with the parcel in front */
 function pprFleeGo(scene, R, now){
   const H = R.hold || { x: R.lx, y: R.ly }; R.st = 'flee'; R.t0 = now; R.quitT = 0;
-  for(const m of R.gang){
-    let ax = m.x - H.x, ay = m.y - H.y; if(Math.hypot(ax, ay) < 1){ ax = 1; ay = 0; }
-    const D = DIRV.reduce((b, v) => (v.x*ax + v.y*ay > b.x*ax + b.y*ay ? v : b), DIRV[0]);
-    m.flee = { x: m.x + D.x*3000 + ax*0.3, y: m.y + D.y*3000 + ay*0.3 }; m.fp = null;
-  }
+  let cx = 0, cy = 0; for(const m of R.gang){ cx += m.x; cy += m.y; } cx /= R.gang.length || 1; cy /= R.gang.length || 1;
+  let ax = cx - H.x, ay = cy - H.y; if(Math.hypot(ax, ay) < 1){ ax = 1; ay = 0; }
+  const D = DIRV.reduce((b, v) => (v.x*ax + v.y*ay > b.x*ax + b.y*ay ? v : b), DIRV[0]), nx = -D.y, ny = D.x;
+  /* (in file: the one with the parcel first, then the others by how far ahead they already are) */
+  const order = R.gang.slice().sort((p, q) => (q.loot - p.loot) || ((q.x - p.x)*D.x + (q.y - p.y)*D.y));
+  const lead = Math.max(...R.gang.map(m => (m.x - cx)*D.x + (m.y - cy)*D.y));
+  order.forEach((m, k) => {
+    const back = k*34, lat = (k === 1 ? 14 : k === 2 ? -10 : 0);
+    m.flee = { x: cx + D.x*(3000 + lead - back) + nx*lat, y: cy + D.y*(3000 + lead - back) + ny*lat }; m.fp = null;
+  });
 }
 /* a robot they shoved over: down, held, up and on its way (svlHuntFallPose: as a ram leaves one) */
 function pprDownTick(R, now){
