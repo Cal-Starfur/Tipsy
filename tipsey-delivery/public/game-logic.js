@@ -9058,8 +9058,7 @@ function tpCarryAdd(scene, shop){
      detour (if this was one) is over: GO's record is the delivery again */
   gpsNavTo(scene, "dropoff", back.address, back.x, back.y, back.floor);
   if(typeof tpGoneKey !== "undefined") tpGoneKey = "delivery";
-  tpToast(pickupWorker(shop).name + " brings out " + shop + "'s order\u2026");   // (the shop's own worker, by name: pickupWorker)
-  return true;
+    return true;
 }
 /* every delivery frame: hold for the worker, then hand the driven order back */
 function tpStopLoadTick(scene){
@@ -12800,16 +12799,18 @@ function owRescue(scene){
     }
   }
   if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene);
+  /* THE TIP-OVER IN ONE TOAST: what was lost, what he dropped (collectLose's note), towed -- never three toasts over each other */
+  const drop = typeof tpTipNoteTake === "function" ? tpTipNoteTake() : null;
   if(delivery){
     const n = rc.lost;
     tpToast((rc.tow ? "Towed to a charger. " : "")
             + (rc.pirate ? (n > 1 ? rc.pirate + " took all " + n + " orders!" : rc.pirate + " took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost.")
-            + (label ? " " + label + " has it ready again." : ""));
+            + (label ? " " + label + " has it ready again." : "") + (drop ? " " + drop : ""));
   } else if(rc.saved){
     const msg = "Crew pass used: the crew saved everything you were carrying.";
     if(rc.passId) collectCard([rc.passId], msg); else tpToast(msg);   // the pass's own art, as a pickup card shows it
   }
-  else if(rc.tow) tpToast("Towed to the nearest charger, and charged.");
+  else if(rc.tow || drop) tpToast((rc.tow ? "Towed to a charger and charged." : "") + (rc.tow && drop ? " " : "") + (drop || ""));
 }
 /* what the crew say as they lift him (stage 5) */
 const CREW_LINES = [
@@ -13048,8 +13049,10 @@ function owRespawnTick(scene, t){
         rc.said = true;
         const L = rc.tow ? CREW_TOW_LINES : CREW_LINES;
         /* what a mission had aboard, picked up and handed back as they lift him (crewReturns: keepsakes.md) */
-        if(rc.keep && rc.keep.length) tpToast("Tipsy Crew: \u201cDropped this, buddy.\u201d They hand back the " + rc.keep.join(" and the ") + ".");
-        else tpToast("Tipsy Crew: \u201c" + L[Math.floor(Math.random()*L.length)] + "\u201d");
+        /* said by the crew over him, a bubble, not a toast (toast rule: talk is speech) */
+        const crewAt = () => ({ x: ow.px + 40, y: ow.py + 40, z: 0, h: 150 });
+        if(rc.keep && rc.keep.length) scene.npcSay('tipCrew', crewAt, "Dropped this, buddy. Here's your " + rc.keep.join(" and ") + ".", 2600);
+        else scene.npcSay('tipCrew', crewAt, L[Math.floor(Math.random()*L.length)], 2200);
       }
       /* off the dock: on the end of the line (see FISHED OUT) */
       const f = c.fish, fb = f && rescueFishBot(f, u);
@@ -13057,7 +13060,7 @@ function owRespawnTick(scene, t){
         ow.px = fb.x; ow.py = fb.y; ow.splashZ = fb.z; scene.pitch = fb.pitch;
         if(ow.splash){ ow.splash.haul = true; ow.splash.hide = fb.under; }
         if(!rc.plop && u >= f.land){ rc.plop = true; sfxSplash(0.12); }
-        if(!rc.bit && u >= f.bite){ rc.bit = true; tpToast("Tipsy Crew: \u201cGot a big one!\u201d"); }
+        if(!rc.bit && u >= f.bite){ rc.bit = true; scene.npcSay('tipCrew', () => ({ x: ow.px + 40, y: ow.py + 40, z: 0, h: 150 }), "Got a big one!", 2200); }
         if(!rc.up && u >= f.up){ rc.up = true; sfxSplash(0.45); }
         if(!rc.landed && u >= f.s1){ rc.landed = true; sfxThump(0.3); }
       }
@@ -16574,7 +16577,6 @@ function tpPickupHere(scene, shop){
      owAtDoor, untouched. */
   const am = scene.route.addressMat;
   if(am && Number.isFinite(am.x)) gpsNavTo(scene, "dropoff", scene.route.address, am.x, am.y, am.floor);
-  tpToast((scene.route.pickupHouse ? pickupWorker(scene.route.pickupShopName).name + " hands over " + scene.route.order.text : scene.route.pickupShopName ? pickupWorker(scene.route.pickupShopName).name + " brings it out" : "Order picked up") + " \u2014 deliver to " + scene.route.address + ".");   // (the shop's own worker, by name: pickupWorker)
   return true;
 }
 if(typeof window !== "undefined") window.tpPickupHere = tpPickupHere;
@@ -22502,7 +22504,7 @@ function pocketDoorStep(scene){
            if(F.door.deck === 'mid'){ scene.ow.deck = { name: GARAGE_SITE, mid: 2 }; GARAGE_MID.on = true; LIFT_ACTIVE = liftSiteNamed(GARAGE_SITE); }
            /* back out onto the skybridge, up on Marina General's garage deck */
            else if(F.door.deck === 'hosp'){ scene.ow.deck = { name: HOSP_GARAGE_SITE }; LIFT_ACTIVE = liftSiteNamed(HOSP_GARAGE_SITE); scene.ow.liftArm = true; scene.ow.wliftArm = true; }
-           if(F.pk.name === HOSP_IN.name && /^main/.test(F.door.id) && HOSP_RUN.live && typeof tpToast === "function") tpToast("Out the main doors -- the doctor is still waiting for that heart!"); }
+            }
     scene.cameras.main.fadeIn(260, 0, 0, 0);
   }
   const pk = pocketAt(ow.px, ow.py);
@@ -23275,7 +23277,7 @@ function vaultLiftTick(scene, ow){
       if(d > 220){ L.rest = false; L.told = false; }
       if(L.rest || d > VAULT.near) return;
       if(!cakeCarrying()){
-        if(!L.told){ L.told = true; if(typeof tpToast === "function") tpToast("The ballroom's service lift: deliveries only."); }
+        if(!L.told){ L.told = true;  }
         return;
       }
       L.phase = 'open'; L.t0 = now; ow.vel = 0;
@@ -23433,7 +23435,6 @@ function cakeTake(){
   const B = cakeBallroom();
   if(B) cakeNav(scene, { x: B.front.x + B.front.ox*130, y: B.front.y + B.front.oy*130 }, "Seabreeze Ballroom");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Emergency! The new top tier is aboard. Get it to the Seabreeze Ballroom before the reception.");
 }
 /* the doorman's word heard: he goes back to his post; with the cake, the
    GPS goes round to the service door */
@@ -23573,7 +23574,7 @@ function annivMallNav(scene){
 /* "Not now": he goes back to his post; he asks again next time Tipsey comes up to the doors */
 function annivDecline(){
   mallGuardDone();
-  if(typeof tpToast === "function") tpToast("Gus: “No worries, little fella. I'll be right here if you change your mind.”");
+  { const s = typeof scn === "function" ? scn() : null, P = mallGuardPost(); if(s && P) s.npcSay('gus', () => ({ x: P.x, y: P.y, z: 0, h: 175 }), "No worries, little fella. I'll be right here.", 2600); }   // (said by him: a bubble, not a toast)
 }
 /* "I'll do it!": off to the florist */
 function annivAccept(){
@@ -23584,7 +23585,6 @@ function annivAccept(){
   const fl = scene && annivFlorist(scene);
   if(fl) annivNav(scene, fl, ANNIV_FLORIST);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Gus's anniversary: pick up the roses at Seabreeze Florist.");
 }
 /* each giver's word heard: they hand it over and go back in */
 function annivTake(){
@@ -23596,12 +23596,10 @@ function annivTake(){
     R.stage = 'cake'; R.armed = true;
     const bk = scene && cakeBakery(scene);
     if(bk) annivNav(scene, bk, CAKE_SHOP);
-    if(typeof tpToast === "function") tpToast("Roses aboard. Next door to Sandpiper Bakery for the cake.");
   } else if(R.stage === 'cake'){
     R.stage = 'deliver'; R.armed = true;
     const hm = scene && annivHome(scene);
     if(hm) annivNav(scene, hm, "Rosa's · " + ANNIV_HOME.street);
-    if(typeof tpToast === "function") tpToast("Gus's cake aboard, the roses tied on its box. Take it to Rosa on " + ANNIV_HOME.street + ".");
   }
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
@@ -23615,7 +23613,6 @@ function annivRosaDone(){
   MALL_GUARD.told = false;
   if(scene) annivMallNav(scene);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Rosa's note is aboard. Take it back to Gus at the mall.");
 }
 /* the note read: the password, and the doors */
 function annivDone(){
@@ -23900,7 +23897,6 @@ function gothStart(scene, ow){
   const sideA = L.x > gothW(F[0], 0).x ? 1 : -1, W1 = gothW(F[0] + sideA*300, F[1] + 330);
   const there = () => { GOTH.stage = 'taunt'; const s2 = (typeof scn === "function") ? scn() : scene; GOTH.luna = gothStand(s2.ow || ow, L, s2.time.now, L.th); };
   gothDrive(W1, () => gothDrive(T1, there));
-  if(typeof tpToast === "function") tpToast("Hmm? The goths at the fountain are staring at Tipsey...");
 }
 function gothTauntDone(){
   const scene = (typeof scn === "function") ? scn() : null;
@@ -23936,7 +23932,7 @@ function gothAccept(){
   cineBars(false);
   if(scene){ const h = gothHome(scene); if(h) gothNav(scene, h, "Luna's mom's \u00b7 " + h.addr); }
   if(typeof sfxThump === "function") sfxThump(0.3);
-  { const h = gothHome(scene); if(typeof tpToast === "function") tpToast("Luna's uniform: pick it up from her mom at " + (h ? h.addr : "her house") + "."); }
+  { const h = gothHome(scene);  }
 }
 function gothMomDone(){
   const scene = (typeof scn === "function") ? scn() : null;
@@ -23949,7 +23945,6 @@ function gothMomDone(){
   if(scene && gothInMall(scene)) gothNav(scene, gothW(GOTH_MEET.a, GOTH_MEET.b), "High Tide Arcade");
   else if(scene && P) gothNav(scene, { x: P.x + Math.cos(P.face)*260, y: P.y + Math.sin(P.face)*260 }, "Maritime Mall · High Tide Arcade");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The uniform is aboard. Get it to Luna at High Tide Arcade, upstairs in the mall. Don't let her friends see.");
 }
 function gothFinish(){
   const scene = (typeof scn === "function") ? scn() : null;
@@ -24778,14 +24773,12 @@ function tixAccept(){
   if(scene.ow) tixPutOut(scene.ow);
   tixNav(scene, gothW(TIX_FORNO.a, TIX_FORNO.b + 46), "Forno Marino · Food court");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Marisol's " + missionMeal() + ": pick it up from Forno Marino in the food court, downstairs.");
 }
 function tixGotLunch(scene){
   if(TIX.stage !== 'pickup' || !scene) return;
   TIX.stage = 'deliver';
   tixNav(scene, gothW(4740, TIX_DESK.b), "High Tide Arcade · Ticket desk");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Pizza aboard. Take it up to Marisol at High Tide Arcade.");
 }
 function tixFinish(){
   const scene = (typeof scn === "function") ? scn() : null;
@@ -28828,7 +28821,6 @@ function cakeUpTick(scene, ow){
       C.moving = s1 > C.s; C.s = s1;
       if(C.s >= L){ C.stage = 'place'; C.t0 = t; C.moving = false;
         say('margot', C.margot[0], C.margot[1], "Gently now... there. Perfect.", 3000);
-        if(typeof tpToast === "function") tpToast("The Holloway cake makes its entrance. Nobody out here will ever know.");
         if(typeof sfxThump === "function") sfxThump(0.2); }
       return; }
     case 'place':
@@ -30905,7 +30897,6 @@ function mallRescueStart(scene, ow){
   const arrive = Math.max(...crew.map(c => c.T.t0 + c.T.ms));
   const R = MALL_RESCUE = { t0: t, bp, crew, lift0: arrive, lift1: arrive + MALL_RESCUE_T.liftMs, back: arrive + MALL_RESCUE_T.liftMs + MALL_RESCUE_T.upMs + MALL_RESCUE_T.waitMs };
   R.standMs = R.lift1 + MALL_RESCUE_T.upMs - t;
-  if(typeof tpToast === "function") tpToast("Tipsy Crew: \u201cOn our way in, buddy!\u201d");
   return R;
 }
 function mallRescueRightT(t){
@@ -55321,7 +55312,6 @@ function fourthDecline(){
   if(FOURTH.stage !== 'idea') return;
   fourthIdeaCard(false);
   FOURTH.stage = 'idle'; FOURTH.declined = true; FOURTH.outT = false; FOURTH.askT = 0;   // (again once he has been out from under the tent and back)
-  if(typeof tpToast === "function") tpToast("Maybe later. The judges are under their tent if Tipsey changes his mind.");
 }
 function fourthAccept(){
   const scene = (typeof scn === "function") ? scn() : null;
@@ -55331,7 +55321,6 @@ function fourthAccept(){
   if(typeof sfxThump === "function") sfxThump(0.3);
   if(!fourthTrophyEarned()){
     FOURTH.stage = 'need';
-    if(typeof tpToast === "function") tpToast("Tipsey needs a trophy to give. Finish your first delivery route to earn the First Delivery trophy.");
     return;
   }
   fourthToGarage(scene);
@@ -55340,7 +55329,6 @@ function fourthToGarage(scene){
   FOURTH.stage = 'garage';
   const D = scene ? fourthDepot(scene) : null;
   if(D) fourthNav(scene, D.p, D.d.name);
-  if(typeof tpToast === "function") tpToast("Fourth Place: drive onto the pad at The Flats Charging 1, tap the robot button to close the door, then tap your trophy on the wall.");
 }
 /* TAKEN OFF THE WALL BY HAND (Sir, 2026-10-17: "we want the player to have
    to click the button to close the door then select the trophy on the
@@ -55357,7 +55345,6 @@ function fourthTakeTrophy(){
   const S = trophyShopMat();
   if(S) fourthNav(scene, S, "Seabreeze Trophies");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Tipsey takes his gold First Delivery trophy off the wall. Now to Seabreeze Trophies: drive in through its door.");
 }
 /* where it stands on the wall: its TROPHY_WALL slot (lab a, b, z), or null */
 function fourthTrophySlot(){
@@ -55375,7 +55362,6 @@ function fourthEngTake(){
   FOURTH.engT = now + Math.hypot(B.x - p.x, B.y - p.y)/FOURTH_V + TROPHY_IN.workMs;
   FOURTH.stage = 'engrave';
   if(typeof sfxThump === "function") sfxThump(0.25);
-  if(typeof tpToast === "function") tpToast("Gerald takes it to the engraving bench. Tipsey waits...");
 }
 function fourthEngGive(){
   const scene = (typeof scn === "function") ? scn() : null;
@@ -55388,7 +55374,6 @@ function fourthEngGive(){
   if(scene.ow){ const ow = scene.ow; scene.npcSay("fourth|tipsey", () => ({ x: ow.px, y: ow.py, z: 0, h: 150 }), "Thank you! He's going to love it.", 3000); }
   fourthNav(scene, fourthW(2105, 3520), "Tidewater Green · the judge's tent");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Fourth Place, engraved. Take it back to the judge at Tidewater Green.");
 }
 /* THE GIVING: Tipsey hands it to the judge; the judge walks it over to the
    kid, Tipsey following to watch */
@@ -55494,7 +55479,7 @@ function fourthTick(scene, ow){
     /* on a pad, the door still up: how to get in (once each time he stops there) */
     const pad = Math.abs(ow.vel || 0) < 0.02 ? battPadAt(scene) : null;
     if(pad && !scene._garage && !scene._doorShut){
-      if(R.padHint !== pad.key){ R.padHint = pad.key; if(typeof tpToast === "function") tpToast("Tap the robot button to close the garage door."); }
+      if(R.padHint !== pad.key){ R.padHint = pad.key;  }
     } else if(!pad && !scene._garage) R.padHint = null;
     /* the GPS flag off once he is on a pad (it stood in the garage, on the pad
        itself: Sir, "its just a red flag?"), back if he drives off without it */
@@ -58043,7 +58028,8 @@ function collectFree(c){ return !tpCollect.carried.includes(c.id) && !tpCollect.
 /* how many of the four collectibles are on his shelf (gifts aside) */
 function collectShelved(){ return COLLECT.filter(c => tpCollect.stashed.includes(c.id) || (c.errand && tpCollect.used.includes(c.id))).length; }   // (an errand counts once handed over)
 function collectNames(ids){
-  const n = ids.map(id => (collectItem(id) || { name: id }).name);
+  const c = {}; for(const id of ids){ const nm = (collectItem(id) || { name: id }).name; c[nm] = (c[nm] || 0) + 1; }   // (alike ones counted: "3 crew passes", never "crew pass, crew pass and crew pass")
+  const n = Object.keys(c).map(nm => c[nm] > 1 ? c[nm] + " " + nm + (/s$/.test(nm) ? "es" : "s") : nm);
   return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
 }
 /* every frame he is on Marina General's floors (hospDeckTick): pick up */
@@ -58090,7 +58076,12 @@ function collectLose(){
   tpCollect.carried = tpCollect.carried.filter(id => !lost.includes(id));
   if(lost.includes(tpCollect.active)) tpCollect.active = null;   // (its errand with it: HOSP_ERRANDS)
   collectSave();
-  if(typeof tpToast === "function") setTimeout(() => tpToast("You dropped the " + n + ". Back to where you found " + (n.includes(' and ') ? "them." : "it.")), 900);
+  /* said with the rest of the tip-over in owRescue's one toast; on its own only if no rescue says it */
+  tpTipNote.v = "You dropped the " + n + "."; clearTimeout(tpTipNote.t);
+  tpTipNote.t = setTimeout(() => { if(tpTipNote.v && typeof tpToast === "function") tpToast(tpTipNote.v); tpTipNote.v = null; }, 90000);   // (only if no rescue ever says it: a tow can take a minute)
+}
+const tpTipNote = { v: null, t: 0 };
+function tpTipNoteTake(){ const v = tpTipNote.v; tpTipNote.v = null; clearTimeout(tpTipNote.t); return v;
 }
 /* in a charge depot's room (any of them: each has the trophy wall) */
 function collectDepotAt(scene){
@@ -59727,7 +59718,6 @@ function sdAccept(){
   SD.stage = 'tail'; NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0;
   const d = sdDepot(); if(d) sdNav(scene, d.gate, "Silverline's depot");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  tpToast("The drone followed their van to Silverline's depot, behind " + (d ? d.shop : 'a shop') + ".");
 }
 function sdDecline(){ const scene = scn(); if(SD.stage !== 'ask' || !scene) return; hospSayCard(null); cineBars(false); if(SD.ray) SD.ray.leave = scene.time.now; SD.stage = 'idle'; SD.snooze = NW_PLAN.start; }
 function sdGate(){ const scene = scn(); if(SD.stage !== 'gate' || !scene) return; hospSayCard(null); cineBars(false); SD.stage = 'office'; SD.gateOpen = true; const d = sdDepot(); if(d) sdNav(scene, d.office, "Silverline's office"); if(typeof sfxThump === "function") sfxThump(0.2); }
@@ -59741,14 +59731,12 @@ function sdLedger(){
     return { from: { x: d.door.x + (i - 1)*40, y: d.door.y + (i - 1)*40 }, to, t0: now + i*500, ms: 2600 }; });
   SD.block = { t0: now + 2600 };
   if(typeof sfxThump === "function") sfxThump(0.3);
-  tpToast("The Caldwells' ledger, and the shops' missing stock. Silverline's robots!");
 }
 function sdGo(){
   const scene = scn(); if(SD.stage !== 'cornered' || !scene) return;
   hospSayCard(null); cineBars(false);
   SD.stage = 'deliver'; SD.dlT0 = scene.time.now;
   sdNav(scene, OH_PLAN.start, 'The Flats Fire Station');
-  tpToast("The ledger to Ray and Captain Brennan at the Fire Station, before midnight.");
 }
 function sdHanded(){
   const scene = scn(); if(SD.stage !== 'handIn' || !scene) return;
@@ -59758,7 +59746,6 @@ function sdHanded(){
   SD.stage = 'party'; SD.carry = false; SD.dlT0 = 0; SD.bots = null; SD.block = null; SD.gateOpen = false;
   sdNav(scene, kwKidBay(), 'Tidewater Green');
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
-  tpToast("Silverline pulls out of the Flats. There's a block party on Tidewater Green.");
 }
 function sdTrophy(){
   const scene = scn(); if(SD.stage !== 'kidMeet' || !scene) return;
@@ -59832,7 +59819,7 @@ function sdTick(scene, ow){
       if(now - SD.cT0 > 6500 && !SD.cCard){ SD.cCard = true;
         hospSayCard({ who: "Gideon", btn: "Midnight. Go!", ok: sdGo, at: () => SD.block && SD.block.gid ? { x: SD.block.gid.x, y: SD.block.gid.y, z: 0, h: 150 } : null,
           say: "We've got the street. Ray's at the fire station with the captain. Go!" }); }
-      if(now - SD.cT0 > 3200 && !SD.bSaid){ SD.bSaid = true; tpToast("The robotaxi and the garbage truck block the street. Gideon and the patrol robot have your back."); }
+      if(now - SD.cT0 > 3200 && !SD.bSaid){ SD.bSaid = true;  }
       return;
     }
     case 'deliver':
@@ -59996,7 +59983,6 @@ function missionWindowSay(id, scene){
   const k = 'mw|' + id, now = scene ? scene.time.now : 0;
   if(missionWindowSay[k] && now - missionWindowSay[k] < 30000) return;
   missionWindowSay[k] = now;
-  if(typeof tpToast === "function") tpToast(M.name + ": " + W.say + ".");
 }
 /* the state the board shows */
 function missionState(id){
@@ -60242,7 +60228,6 @@ function hospLiftPrompt(scene, ow){
   if(d > 420){ R.liftTold = false; return; }
   if(R.liftTold || !(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "heart")) return;
   R.liftTold = true;
-  if(typeof tpToast === "function") tpToast("Drive into the lift. It takes you up to the roof deck and the skybridge.");
 }
 /* every frame on the street (owLiftTick) */
 function hospHeartTick(scene, ow){
@@ -60299,7 +60284,6 @@ function hospHandoffDone(){
   /* to the main doors -- until he has seen the crash there (hospCrashTick) */
   if(R.crashSeen) hospNav(scene, HOSP_NAV.garage, HOSP_LIFT_NAME);
   else hospNav(scene, HOSP_CRASH.nav, "Marina General");
-  if(typeof tpToast === "function") tpToast("Heart aboard! Get it to the doctor at Marina General. The clock is running. Par " + Math.round(HOSP_WARD.par/1000) + "s");
 }
 /* the crash (HOSP_CRASH): told as he comes up to it, and its tape holds him out */
 function hospCrashTick(scene, ow){
@@ -60330,7 +60314,6 @@ function hospCrashTick(scene, ow){
     ow.px = L.x; ow.py = L.y; ow.vel = 0; scene.botX = L.x; scene.botY = L.y;
     if(!R.tapeToastT || now - R.tapeToastT > 4000){
       R.tapeToastT = now;
-      if(typeof tpToast === "function") tpToast("Police line, do not cross. Take the garage lift!");
     }
   }
   R.lastP = { x: ow.px, y: ow.py, t: now };
@@ -60738,7 +60721,6 @@ function hospCopDone(){
   hospSayCard(null);
   R.cop.leave = s ? s.time.now : 0;
   if(s) hospNav(s, HOSP_NAV.garage, HOSP_LIFT_NAME);
-  if(typeof tpToast === "function") tpToast("To the garage lift: drive in and ride it to the roof, then over the skybridge.");
 }
 /* "Not now" (R8): he goes back in through the main doors; the bay asks again once Tipsey has left it and come back */
 function hospBriefDecline(){
@@ -60755,7 +60737,6 @@ function hospBriefDone(){
   R.stage = 'airport'; R.armed = true;
   if(R.doc) R.doc.leave = s ? s.time.now : 0;
   if(s) hospNav(s, HOSP_NAV.gate, "Sun Deck Airfield");
-  if(typeof tpToast === "function") tpToast("To Sun Deck Airfield. Gate code " + R.code + ".");
 }
 /* A TIP WITH THE HEART IS THE END OF IT (Sir, 2026-10-10: "no retry if he
    tips with the heart it spills out and thats a fail he will have to start
@@ -60837,7 +60818,6 @@ function gateKeypadPress(k, his){
     if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "heart") gpsNavClear();   // arrived: the plane is in sight
     gateKeypadPaint("OPEN", "ok");
     setTimeout(() => gateKeypadShow(false), 600);
-    if(typeof tpToast === "function") tpToast("Gate open. The heart is on the twin by the hangar.");
   } else {
     gateKeypadPaint("DENIED", "bad");
     setTimeout(() => { gateKeypadShow._v = ""; gateKeypadPaint(); }, 900);
@@ -61421,7 +61401,6 @@ function owLiftTick(scene, ow, dt){
      comes up to them */
   if(GARAGE_MID.on && S.name === GARAGE_SITE && !ow.lift){
     const at = p.a > G.BR.a1 - 70;
-    if(at && !ow._mallDoorSaid && typeof tpToast === "function") tpToast("Tidewater & Co. Into the mall.");
     ow._mallDoorSaid = at;
   }
   if(hospThanksTick(scene, ow)) return true;   // the heart run's ending holds him (HOSP_THANKS)
@@ -62230,7 +62209,6 @@ function hospRescueTrip(scene){
     N.E = L1; N.tIn = arr + T.doorsMs;
   }
   N.at = { p: N.E, t: N.tIn };
-  if(typeof tpToast === "function") tpToast("Tipsy Crew: “On our way!”");
   return HOSP_RESCUE = N;
 }
 /* a job at frame point q: the walk there from where they last were, then work for ms; returns when the work starts */
@@ -63225,12 +63203,12 @@ function battTick(scene, dt){
           if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene);
         }
       }
-      if(tpBatt.pct < 99.5){ tpBatt.fullToasted = false; tpToast("Charging\u2026"); }
+      if(tpBatt.pct < 99.5){ tpBatt.fullToasted = false; }
     }
     tpBatt.pct += 100 * dt / BATT.fillMs;
     if(tpBatt.pct >= 100){
       tpBatt.pct = 100;
-      if(!tpBatt.fullToasted){ tpBatt.fullToasted = true; tpToast("Fully charged."); }
+      if(!tpBatt.fullToasted){ tpBatt.fullToasted = true; }
     }
   } else {
     tpBatt.charging = false;
@@ -64817,7 +64795,6 @@ function crewDetail(id, btn, note){
     tpSaveProfile(); tpRender(); tpCloseDetail();
     const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid;
     const near = g ? nearestOwnedChargeStation(g, s.botX, s.botY) : null;
-    tpToast(crewTitle(k + 1) + " rolls out of " + (near ? near.station.name : "your charging station"));
     tpPulseEl("tpCrewCard-" + (k + 1));
     crewSubmitBuild();
   };
@@ -195158,7 +195135,6 @@ function lhGotLamp(){
   R.stage = 'drive';
   lhNav(scene, LH_RUN.pickup, "Pickup spot, Pelican Harbor");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Lamp aboard. Out to the pickup spot on the plaza: the Fleet's drone will meet you there.");
 }
 /* THE LOAN: Tipsey stays on the transfer spot, parked still (cached); the Fleet's delivery drone is his for the run, coming in over the
    water to him -- and he is in it, in the air, the player's to fly */
@@ -195214,7 +195190,6 @@ function lhLoan(scene){
   ow.z = flyTerrainZ(scene, sx, sy) + 300; fl.ph = 'air'; fl.zHold = ow.z; fl.spin = 1;
   R.stage = 'out';
   lhNavAir(scene, R.park, R.leg === 'back' ? 'Tipsey, on the island' : 'Tipsey');
-  if(typeof tpToast === "function") tpToast(R.leg === 'back' ? "Fleet dispatch: the drone's coming back for Tipsey. Set it down on him to take him home." : "Fleet dispatch: the delivery drone is yours for the run.");
 }
 /* THE LANDING ASSIST: once the player has tapped Land within 170 of the spot (Tipsey's, or the target ring), the drone eases onto its exact
    middle as it comes down -- and, over Tipsey, round to his heading -- so it settles square on top of him, never a hand's width off */
@@ -195234,7 +195209,6 @@ function lhHook(scene){
   R.stage = 'fly'; R.flyT0 = scene.time.now;
   if(R.leg === 'back') lhNavAir(scene, LH_RUN.pickup, 'The pickup spot, Pelican Harbor'); else lhNavAir(scene, lhLightSpots().bay, "The island's landing pad");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast(R.leg === 'back' ? "Hooked on! Lift off and carry Tipsey home: set him down on the pickup spot on the plaza." : "Hooked on! Lift off and carry Tipsey out to the island: set him down on the pad by the light.");
 }
 /* THE DROP: set down on the target, the drone lets him down and is his no more -- the loan ends, he is Tipsey on the pad, and
    the drone lifts away and home to its hangar (R.drone: a live item, lhQueue) */
@@ -195354,7 +195328,7 @@ function lhTick(scene, ow){
   if(!ow || !ow.on) return;
   lhFogTick(scene, now);
   if(scene.state !== "play" || !owTripMode(scene.mode)) return;
-  if(R.lit === false && R.litAt && now > R.litAt && R.stage !== 'idle'){ R.lit = true; if(typeof sfxSkeeChime === "function") sfxSkeeChime(false); if(typeof tpToast === "function") tpToast("The light's on! The boats can find their way home."); R.litAt = 0; }
+  if(R.lit === false && R.litAt && now > R.litAt && R.stage !== 'idle'){ R.lit = true; if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);  R.litAt = 0; }
   if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
   const armed = B => !R.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
   /* someone with him: he stands, turned to them; their words once they are there */
@@ -195415,13 +195389,11 @@ function lhTick(scene, ow){
       if(ow.fly && ow.fly.ph === 'ground'){ Object.assign(ow.fly, { ph: 'takeoff', t: 0, vx: 0, vy: 0, vz: 0 }); flyViewUp(ow.fly); }       // (from a hangar lane it rolls out by itself first: flyOnPlay)
       R.stage = 'out'; cineBars(false);
       lhNavAir(scene, R.park, 'Tipsey');
-      if(typeof tpToast === "function") tpToast("Fleet dispatch: the delivery drone is yours for the run. Fly out to Tipsey, waiting on the pickup spot.");
       return;
     case 'out':
       if(ow.fly && ow.fly.ph === 'air'){
         R.stage = 'grab'; R.landed = false;
         // (the flight's leg: lhNavAir, set with the loan, leads)
-        if(typeof tpToast === "function") tpToast("Fly the drone over to Tipsey and set it down right on top of him to hook on.");
       }
       return;
     case 'grab': {
@@ -196232,7 +196204,6 @@ function hsLoan(){
   R.stage = 'survey'; R.i = 0; R.hold = 0; R.pings = []; R.boat = null;
   boatNav(scene, 'hsurvey', HS_RUN.marks[0], 'Survey mark 1');
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The survey boat is yours. Ease onto each ring and hold her there.");
 }
 function hsDecline(){
   const scene = scn(), R = HS;
@@ -196289,10 +196260,8 @@ function hsTick(scene, ow){
       if(R.i >= HS_RUN.marks.length){
         R.stage = 'home';
         boatNav(scene, 'hsurvey', R.home, "The survey boat's mooring");
-        if(typeof tpToast === "function") tpToast("Survey done. Take her back to her mooring.");
       } else {
         boatNav(scene, 'hsurvey', HS_RUN.marks[R.i], 'Survey mark ' + (R.i + 1));
-        if(typeof tpToast === "function") tpToast("Mark " + R.i + " of " + HS_RUN.marks.length + " sounded.");
       }
       return;
     }
@@ -196447,7 +196416,6 @@ function ftLoan(){
   R.theo = { pts: [{ x: from.x, y: from.y }, S.edge], t0: now + 400, faceTh: Math.PI, th0: null, leave: null };
   R.stage = 'load'; R.aboard = false; R.swing = null; R.taxi = null; R.ana = null; R.good = null;
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The water taxi's yours for the run. Theo's bringing the fish.");
 }
 function ftDecline(){
   const scene = scn(), R = FT; hospSayCard(null);
@@ -196465,7 +196433,6 @@ function ftHandUp(){
   R.stage = 'back';
   boatNav(scene, 'feeding', S.launch, "Back up the coast to Theo");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Fish delivered. Back up the coast to Theo.");
 }
 function ftFinish(){
   const scene = scn(), R = FT, S = ftSpots();
@@ -196531,7 +196498,6 @@ function ftTick(scene, ow){
       if(R.theo) R.theo.leave = now;
       boatNav(scene, 'feeding', S.land, "Sunset Pier: the aquarium's landing");
       if(typeof sfxThump === "function") sfxThump(0.3);
-      if(typeof tpToast === "function") tpToast("The fish is aboard. Down the coast to Sunset Pier.");
       return;
     }
     case 'out': {
@@ -197290,7 +197256,6 @@ function fmAccept(){
   R.stage = 'bay';
   fmNav(scene, FM_BAYS.park, "Pelican Fish Market loading bay");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Round the back to the market's loading bay: its delivery pod.");
 }
 function fmDecline(){
   const scene = scn(), R = FMR;
@@ -197313,7 +197278,6 @@ function fmLoan(scene){
   const from = fmNellAt(scene.time.now);
   R.nell = Object.assign(fmWalkToPod(ow, { x: from.x, y: from.y }, 1, scene.time.now,
     [{ x: -300, y: -1240 }, { x: -300, y: FM_AISLE.back }, { x: -300, y: -2200 }]), { has: 'crates', th0: from.th });
-  if(typeof tpToast === "function") tpToast("The market's delivery pod is yours for the run. Nell's bringing the orders.");
 }
 /* the locker beat: door k swings open, what goes in or out goes, it shuts (FM_RUN.lockMs) -- the drawing reads
    fmPodData; done() once it is shut */
@@ -197369,7 +197333,6 @@ function fmLoadDone(){
   R.stage = 'run'; R.next = 0; R.t0 = scene.time.now; R.failed = null;
   fmNav(scene, FM_STOPS[0].bay, FM_STOPS[0].name);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Saltwater Brewing first, then the Lagoon Market Hall and the Grand Pelican. Before the ice melts!");
 }
 /* the chef at their kitchen: out of the door to the pod's side, and back */
 function fmChefAt(now){
@@ -197399,11 +197362,9 @@ function fmHandDone(){
   if(R.next < FM_STOPS.length){
     R.stage = 'run';
     fmNav(scene, FM_STOPS[R.next].bay, FM_STOPS[R.next].name);
-    if(typeof tpToast === "function") tpToast(S.name + " has " + S.what + ". On to " + FM_STOPS[R.next].name + "!");
   } else {
     R.stage = 'back'; R.ms = scene.time.now - R.t0;
     fmNav(scene, FM_BAYS.pod, "Pelican Fish Market loading bay");
-    if(typeof tpToast === "function") tpToast("All three kitchens served! The pod home to the market's yard, Marco's plate for Nell.");
   }
 }
 /* a fail: the ice melted, or an order spilled -- back to the yard, nothing kept */
@@ -198347,9 +198308,9 @@ function ohAccept(){
   OH.capt = null; OH.captHas = 'stopwatch';
   OH.captP = { pts: [{ x: p.x, y: p.y }].concat(OH_PLAN.across.slice(1)), t0: now + 300, faceTh: FY_PLAN.CAPT.th, th0: p.th };
   if(ohHelmetAboard()){ OH.stage = 'yard'; ohNav(scene, OH_PLAN.yard, "Flats Fire Training Yard");
-    if(typeof tpToast === "function") tpToast("Open House: your Fire helmet's aboard. Across to the training yard, in through the gate."); }
+     }
   else { OH.stage = 'depot'; const D = ohDepot(scene); if(D) ohNav(scene, D.p, D.d.name);
-    if(typeof tpToast === "function") tpToast("Open House: to The Flats Charging 1. In on the pad, and take your Fire helmet off the shelf."); }
+     }
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 function ohDecline(){
@@ -198369,7 +198330,6 @@ function ohGo(){
   FY_LIFE.cheer = now + 3000;
   const G = OH_PLAN.gates[0]; ohNav(scene, G, "The hose drill: gate 1");
   if(typeof sfxThump === "function") sfxThump(0.35);
-  if(typeof tpToast === "function") tpToast("Go! Round the lane through every gate, and back over the start line.");
 }
 /* the lap done: the set piece */
 function ohLapDone(scene, ow){
@@ -198441,7 +198401,7 @@ function ohTick(scene, ow){
       return;
     case 'depot':
       if(ohHelmetAboard()){ R.stage = 'yard'; ohNav(scene, OH_PLAN.yard, "Flats Fire Training Yard");
-        if(typeof tpToast === "function") tpToast("Fire helmet aboard. To the training yard, in through the gate: Captain Brennan's at her post."); }
+         }
       return;
     case 'yard': {
       if(!armed(OH_PLAN.yard)) return;
@@ -198470,7 +198430,7 @@ function ohTick(scene, ow){
       }
       /* off out of the yard: the drill's off, back to the start line */
       if(Math.hypot(ow.px - 7665, ow.py - 20330) > 2600){ R.stage = 'yard'; R.t0 = 0; ohNav(scene, OH_PLAN.yard, "Flats Fire Training Yard");
-        if(typeof tpToast === "function") tpToast("Drill's off. Back to the start line in the training yard."); }
+         }
       return;
     }
     case 'present': {
@@ -199109,7 +199069,6 @@ function cplAccept(){
   flyOnPlay(scene);
   CPL.stage = 'hangar';
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("You're the Fleet's heavy-lift drone at Sun Deck Airfield. Up, and north to the letters' park: the truck at the kerb.");
 }
 function cplDecline(){
   const scene = scn();
@@ -199208,7 +199167,7 @@ function cplTick(scene, ow){
       return;
     case 'hangar':
       if(ow.fly && ow.fly.ph === 'air'){ R.stage = 'site'; R.flyT0 = now;
-        if(typeof tpToast === "function") tpToast("North across the Flats to the letters' park: the truck at the kerb."); }
+         }
       return;
     case 'site': {
       /* over the trailer, in the air, the truck parked: a hover over its letter, and Wren comes along the pavement */
@@ -199236,7 +199195,6 @@ function cplTick(scene, ow){
         R.stage = 'fly'; if(ow.fly) ow.fly.hold = null; cineBars(false);
         /* the empty truck pulls away; the next one comes once it is on its way */
         const T = R.trucks[R.cur]; T.st = 'out'; T.t0 = now; T.s = 0; T.v = 0; R.cur++;   // (pulling away from rest)
-        if(typeof tpToast === "function") tpToast(R.carry.ch === 'S' ? "The S: up the hill to COSTA, the first shelf." : "An A: up the hill to PALMA, the second shelf.");
       }
       return;
     case 'fly': {
@@ -199246,12 +199204,11 @@ function cplTick(scene, ow){
         if(Math.hypot(ow.px - S.x, ow.py - S.y) >= 260) continue;
         if(cplLetters()[i].ch !== R.carry.ch){
           if(now - R.wrongT > 6000){ R.wrongT = now;
-            if(typeof tpToast === "function") tpToast(R.carry.ch === 'S' ? "Pilar: \"Wrong pegs! The S goes in COSTA, down on the first shelf.\"" : "Pilar: \"Wrong pegs! An A goes in PALMA.\""); }
+            if(typeof tpToast === "function") tpToast(R.carry.ch === 'S' ? "Wrong pegs! The S goes in COSTA, on the first shelf." : "Wrong pegs! An A goes in PALMA."); }
           continue;
         }
         R.stage = 'set'; R.slot = i; ow.fly.hold = { x: S.x, y: S.y, z: S.z }; R.setT0 = 0; R.boltT0 = 0; cineBars(true);
         if(!(R.crew && R.crew.some(W => W && W.gap === i && W.leave == null))) cplCrewGo(now, i);
-        if(typeof tpToast === "function") tpToast("Steady... the crew's got it.");
         break;
       }
       return;
@@ -199264,9 +199221,9 @@ function cplTick(scene, ow){
         cplCrewHome(now);
         if(ow.fly) ow.fly.hold = null;
         if(cplOpenGaps().length){ R.stage = 'site'; R.slot = -1; R.setT0 = 0; R.boltT0 = 0; cineBars(false);
-          if(typeof tpToast === "function") tpToast("Bolted on! Back down to the kerb: the next truck's pulling up."); }
+           }
         else { R.stage = 'lights'; R.litT0 = now + 900; R.slot = -1;
-          if(typeof tpToast === "function") tpToast("All three up! Here come the lights..."); }
+           }
       }
       return;
     case 'lights':
@@ -199918,7 +199875,6 @@ function adAccept(){
   R.stage = 'press';
   const B = adPress(scene); if(B) adNav(scene, B, AD_PRINT_SHOP);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Adoption Day: the banner first, at Pelican Photo.");
 }
 function adDecline(){
   const scene = scn(), R = ADOPT;
@@ -199936,11 +199892,9 @@ function adTake(){
   if(R.stage === 'pressGive'){
     R.stage = 'pets'; R.carry = 'banner';
     const B = adPets(scene); if(B) adNav(scene, B, "Pelican Pets");
-    if(typeof tpToast === "function") tpToast("The banner's aboard. Now the treats, at Pelican Pets.");
   } else if(R.stage === 'petsGive'){
     R.stage = 'back'; R.carry = 'both';
     adNav(scene, AD_PLAN.shelter, SHELTER.name);
-    if(typeof tpToast === "function") tpToast("Banner and treats aboard. Back to the shelter.");
   }
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
@@ -199956,7 +199910,6 @@ function adCallHum(){
   const to = { x: ow.px - 80, y: ow.py + 50 }, from = (() => { for(let d = 900; d < 6000; d += 300){ const x = ow.px + d; if(!scene.visWorldPt(x, 8915, 160, 260)) return { x, y: 8915 }; } return { x: ow.px + 6000, y: 8915 }; })();
   R.hum = { pts: [from, { x: to.x + 40, y: 8915 }, to], t0: now, faceTh: Math.PI, v: 0.14, th0: Math.PI };
   R.stage = 'call';
-  if(typeof tpToast === "function") tpToast("Tipsey's calling the fleet: the humanoid has hands for a lead.");
 }
 /* the manager brings Biscuit out; Biscuit goes to the humanoid; her word, and the loan */
 function adLoan(){
@@ -199994,7 +199947,6 @@ function adLoan(){
   R.stage = 'escort'; R.fastT = 0;
   adNav(scene, AD_PLAN.gate, "Paw Point Dog Park");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Walk Biscuit to Paw Point on her lead. Slowly: rush her and she'll bolt.");
 }
 /* she's chosen them: the lead to the kid, the banner goes up, in to the manager */
 function adAdopted(){
@@ -200009,7 +199961,6 @@ function adAdopted(){
   R.stage = 'toPav';
   adNav(scene, AD_PLAN.pav, "Paw Point: the pavilion");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Biscuit has a family! In through the gates to the pavilion.");
 }
 /* the manager's thanks under the banner: the record, the keepsake, the card */
 function adThanks(){
@@ -200702,7 +200653,6 @@ function msAccept(){
     const S = (a, b) => ({ x: BB_IN.x0 + a + V.dx, y: BB_IN.y0 + b + V.dy });
     MS.tip = { pts: [{ x: MS.park.x, y: MS.park.y }, S(at, BB_IN.D + 90), S(at, BB_IN.D - 60), S(at, 540), S(500, 470), S(522, 420), S(522, 340)], t0: now, faceTh: 0, v: 0.11, th0: MS.park.a, S, follow: true, trail: [], pos: { x: MS.park.x, y: MS.park.y, th: MS.park.a }, last: now }; }
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("You're Gideon now: Tipsey's minding the shop. (For now, the bay beside Tipsey gives it back.)");
 }
 /* the clerk's word heard: the bag is handed over and he goes back in; Gideon heads home with the parts */
 function msTake(){
@@ -200712,7 +200662,6 @@ function msTake(){
   MS.carry = 'parts'; MS.stage = 'shift';                                         // (straight back to the ladder with them: no stop at the mat -- Sir, 2026-11-14,
   msNavLadder(scene);                                                            //  "it should be guiding me back to the ladder, not the mat")
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("A mast bracket and a coax connector aboard. Back to Brew & Bolt's ladder.");
 }
 /* the mast mended: bracket on, connector screwed home, the cable up to the plate */
 function msFixed(){
@@ -200720,7 +200669,6 @@ function msFixed(){
   hospSayCard(null); cineBars(false);
   MS.fixed = true; MS.carry = null; MS.stage = 'roof';
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The mast's standing straight and the cable's on. Back down the hatch.");
 }
 /* the order screen alight, Gideon's thanks, and the one completion card; (for now the bay beside Tipsey hands the shop back) */
 function msFinish(){
@@ -200803,7 +200751,6 @@ function msHandBack(scene){
   FLEET_LOAN = null;
   if(P){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, P.x, P.y, P.a); scene.items = items || []; scene.camX = cx; scene.camY = cy; }
   msNavClear(scene); MS.clerk = null; MS.carry = null; MS.fixed = false; MS.fin = false; MS.tipOut = false; MS.cl = null; MS.lad = null; MS.cut = null; MS.fix = null; MS.tell = null; MS.toldTip = false; MS.tellAgain = null; MS.park = null; MS.home = null; MS.gid = null; MS.tip = null; MS.tipArr = 0; MS.seen = false; MS.hatchOpen = false; MS.stage = 'idle'; MS.snooze = msBay(scene);
-  if(typeof tpToast === "function") tpToast("Back to Tipsey. Gideon's behind his counter again.");
 }
 /* UP THE LADDER AND DOWN: the hatch opens, a dissolve, and the same square a room above (the roof pocket) -- or back */
 /* A WALKED CLIMB: he turns to the wall and walks up to the ladder (or the hatch's curb) at a climbing pace, the hatch opening as he starts,
@@ -201211,7 +201158,7 @@ function msTick(scene, ow){
       return;
     case 'return':
       if(armed(R.home)){ R.stage = 'shift'; msNavClear(scene);
-        if(typeof tpToast === "function") tpToast("In through Brew & Bolt's door and up the ladder: the mast's waiting."); }   // (the parts in hand; the ladder's mat as before)
+         }   // (the parts in hand; the ladder's mat as before)
       return;
   }
 }
@@ -202041,7 +201988,6 @@ function twkDriveOff(scene, now){
   R.route = { pts, len, ms: Math.max(C.driveMinMs, Math.min(C.driveMaxMs, len/C.driveSpeed*1000)) };
   R.stage = 'away'; R.t0 = now;
   if(typeof sfxCarHorn === "function") sfxCarHorn();
-  if(typeof tpToast === "function") tpToast("The Tweakers have taken Tipsey!");
 }
 /* ROUND THE CARS, NOT THROUGH THEM (Sir, 2026-11-30: "when the van drives off its going through cars.. i like that its driving fast but it
    should go around cars when it can"): the getaway keeps its pace; looking ahead along its way, when a car is in its lane it swings a lane out
@@ -202188,7 +202134,6 @@ function twkToGarage(scene){
     scene._doorShutFrom = 0; scene._doorShutT0 = performance.now(); scene._doorShut = 'gideon-pad'; }
   if(typeof window.garageOpen === "function") window.garageOpen();
   if(scene._garage) scene._garage.key = 'gideon-pad';
-  if(typeof tpToast === "function") tpToast("Tipsey's been taken! Only Gideon can go after him.");
 }
 /* THE MESSAGE ON HIS SCREEN, UP BIG (the SOS cut): the computer's screen over the room -- Tipsey's SOS, a street map with his pin, the address */
 function twkScreenCard(on){
@@ -203660,7 +203605,7 @@ function pprTick(scene){
   if(scene.state === "play" && !scene._inside && ow.on){
     const q = pprTurfAt(C, ow.px, ow.py);
     if(q !== PPR_TURF.at){ PPR_TURF.at = q;
-      if(q >= 0 && PPR.gangs.some(R => R.k === q) && now - PPR_TURF.told[q] > PPR_TURF.tellMs && typeof tpToast === "function"){ PPR_TURF.told[q] = now; tpToast(PPR_GANGS[q].name + " turf. Watch your load."); } }
+      if(q >= 0 && PPR.gangs.some(R => R.k === q) && now - PPR_TURF.told[q] > PPR_TURF.tellMs){ PPR_TURF.told[q] = now; } }
   }
 }
 function pprGangTick(scene, C, R, now, dt){
@@ -205332,7 +205277,6 @@ function nwAccept(){
   R.stage = 'dock';
   nwNav(scene, NW_PLAN.pad2, "Vista Ridge Security Post: the dock");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Night Watch: onto the dock, beside the flat patrol robot.");
 }
 function nwDecline(){
   const scene = scn(), R = NW;
@@ -205363,7 +205307,6 @@ function nwLoan(scene){
   if(!R.luna) R.luna = { x: L.x, y: L.y, th: Math.PI, climb: true };
   const G = SP_PLAN.GATES[0]; nwNav(scene, G, "The east wall: camera 1");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Night Watch: up the east wall, past its three cameras.");
 }
 /* caught: Luna's word heard -- she walks round to the gate round to wait; the robot home to its pad */
 function nwLunaGo(){
@@ -205377,7 +205320,6 @@ function nwLunaGo(){
   R.stage = 'back';
   nwNav(scene, NW_PLAN.pad1, "The patrol robot home to its dock");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Your secret's safe. The patrol robot home to its dock.");
 }
 /* the loan ends on pad 1: Tipsey himself again on pad 2 */
 function nwLoanEnd(scene){
@@ -205397,7 +205339,6 @@ function nwTakeFob(){
   R.carry = 'fob'; R.stage = 'carry';
   nwNav(scene, NW_PLAN.round, "Sierra Vista's gate round");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Luna's fob aboard. To the gate round, where she's waiting.");
 }
 /* Luna's thanks: the record, the keepsake, the card; she walks to the lane in and the gate guard logs her in */
 function nwThanks(){
@@ -205470,7 +205411,6 @@ function spTick(scene, ow){
     case 'dock':
       if(!armed(NW_PLAN.pad2)) return;
       R.stage = 'share'; ow.vel = 0; R.shareT0 = now; nwNavClear(scene);
-      if(typeof tpToast === "function") tpToast("Sharing charge with the patrol robot...");
       return;
     case 'share':
       ow.vel = 0;
@@ -205485,7 +205425,7 @@ function spTick(scene, ow){
           R.gate++;
           if(typeof sfxThump === "function") sfxThump(0.2);
           const nx = SP_PLAN.GATES[R.gate];
-          if(nx){ nwNav(scene, nx, "The east wall: camera " + (R.gate + 1)); if(typeof tpToast === "function") tpToast("Camera " + R.gate + ": clear."); }
+          if(nx){ nwNav(scene, nx, "The east wall: camera " + (R.gate + 1));  }
         }
       }
       R.prevY = ow.py;
@@ -205515,7 +205455,6 @@ function spTick(scene, ow){
       nwLoanEnd(scene);
       R.stage = 'mall';
       nwNav(scene, NW_PLAN.mall, "Maritime Mall's front doors");
-      if(typeof tpToast === "function") tpToast("The robot's charging. Luna's fob: lost property, with Gus at the mall's front doors.");
       return;
     case 'mall': {
       if(!armed(NW_PLAN.mall)) return;
@@ -205832,7 +205771,6 @@ function kwAccept(){
   R.stage = 'shop';
   const d = kwDoorNav(); if(d) kwNav(scene, d, KW_PLAN.name);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Across the street: the Tidewater Kart Works. In through its roll-up door.");
 }
 function kwDecline(){
   const scene = scn(), R = KW;
@@ -205849,7 +205787,6 @@ function kwMechOk(){
   R.stage = 'wheels';
   kwNav(scene, kwPostBay('nur'), KW_RUN.nur.name);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Wheels from Palmline Nursery, just up the street, then a tin of racing red from Dune Home & Garden.");
 }
 function kwGotWheels(){
   const scene = scn(), R = KW;
@@ -205859,7 +205796,6 @@ function kwGotWheels(){
   R.stage = 'paint';
   kwNav(scene, kwPostBay('dune'), KW_RUN.dune.name);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Wheel set aboard. Now Dune Home & Garden for the racing red: its clerk will meet you out front.");
 }
 function kwGotPaint(){
   const scene = scn(), R = KW;
@@ -205869,7 +205805,6 @@ function kwGotPaint(){
   R.stage = 'back';
   const d = kwDoorNav(); if(d) kwNav(scene, d, KW_PLAN.name);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Wheel set and racing red aboard. Back to the Tidewater Kart Works.");
 }
 /* THE BUILD: the mechanic to the stand and at it -- the wheels on, the racing red, the stripe and the number -- the kids
    working with him (the room's own life); each stage a still piece of the room (KW.stand) */
@@ -205887,7 +205822,6 @@ function kwBuildStart(){
   R.build = { P: { pts, t0: now, leave: null, faceTh: Math.PI/2, th0: P0.th }, at: { x: pk.x0 + to[0], y: pk.y0 + to[1], th: Math.PI/2 }, work: true, k: 0, t: 0 };
   R.stage = 'build';
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The Kart Works gets to work on number 4's new kart.");
 }
 function kwBuildTick(scene, now){
   const R = KW, B = R.build;
@@ -205921,7 +205855,6 @@ function kwBuilt(){
   R.kidWalk = { pts, t0: now, leave: null, faceTh: Math.PI, th0: k.th, toKart: true };
   const T = kwPW(KW_RUN.top[0], KW_RUN.top[1] + 40); if(T) kwNav(scene, T, "the derby's start ramp");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Up the derby's ramp on Tidewater Green: number 4 will meet his kart at the top.");
 }
 function kwGo(){
   const scene = scn(), R = KW;
@@ -206062,7 +205995,7 @@ function kwTick(scene, ow){
       const t = now - R.run.t0, done = t >= R.run.ns.length*DERBY_RACE.DT;
       if(!R.run.said && t >= R.run.fin){ R.run.said = true; R.clockT = now;
         if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
-        if(typeof tpToast === "function") tpToast((R.run.fin/1000).toFixed(1) + " seconds! Number 4 beats the derby's best!"); }
+         }
       const T = kwPW(KW_RUN.runout[0], KW_RUN.runout[1]);
       if(!R.arrived && !GOTH.auto && Math.hypot(ow.px - T.x, ow.py - T.y) < 260) R.arrived = true;   // (taken over or tipped on the way: there all the same)
       if(!R.arrived && !GOTH.auto && !R.navOn){ R.navOn = true; kwNav(scene, T, "the derby's run-out"); }
@@ -206288,7 +206221,6 @@ function rlAccept(){
   RL.stage = 'music';
   rlNav(scene, rlClerkBay(), RL_RUN.shop);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Ollie's note aboard. Low Tide Music, round the back of the block: its clerk will meet you on the corner.");
 }
 function rlDecline(){
   const scene = scn(); if(RL.stage !== 'ask' || !scene) return;
@@ -206303,7 +206235,6 @@ function rlGotRecord(){
   RL.stage = 'station';
   rlNav(scene, rlStationDoor(), KTDE.name);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The record aboard. KTDE 98.1, two blocks south-east: in through the lobby's glass doors.");
 }
 function rlBuzzed(){
   const scene = scn(); if(RL.stage !== 'recep' || !scene) return;
@@ -206311,7 +206242,6 @@ function rlBuzzed(){
   RL.recep = null;
   RL.stage = 'studio';
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
-  if(typeof tpToast === "function") tpToast("Buzzed through: into the studio, round the back of the glass.");
 }
 function rlOnAir(){
   const scene = scn(); if(RL.stage !== 'dj' || !scene) return;
@@ -206320,7 +206250,6 @@ function rlOnAir(){
   RL.stage = 'song'; RL.t0 = scene.time.now;
   const H = rlHome(scene); if(H) rlNav(scene, H, "Maya's · behind the station");
   if(typeof sfxThump === "function") sfxThump(0.4);
-  if(typeof tpToast === "function") tpToast("On the air: \"This one goes out to Maya, from Ollie.\" Get his note to her before the song ends!");
 }
 function rlMayaDone(){
   const scene = scn(); if(RL.stage !== 'maya' || !scene) return;
@@ -206329,7 +206258,6 @@ function rlMayaDone(){
   RL.stage = 'back';
   const K = rlKidSpot(scene); if(K) rlNav(scene, K.bay, "Ollie · " + RL_RUN.meet);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Maya's note aboard. Back to Ollie outside Tidewater & Co.");
 }
 function rlFinish(){
   const scene = scn(); if(RL.stage !== 'thanks' || !scene) return;
@@ -206659,7 +206587,7 @@ function ssNavTick(scene, ow){
   if(!c || !ow) return;
   const d = Math.hypot(ow.px - c.x, ow.py - c.y);
   if(SS.navVia && (d < 650 || !ssInPark(ow))){ const v = SS.navVia; SS.navVia = null; ssNav(scene, v.to, v.name); }
-  if(SS.navEnd && d < 650){ SS.navEnd = false; ssNavClear(scene); if(typeof tpToast === "function") tpToast("Across the lawn to Walt's bench, under the beacon."); }
+  if(SS.navEnd && d < 650){ SS.navEnd = false; ssNavClear(scene); }
 }
 function ssNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "salute"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the places it goes to stay open late for Walt (the place card: missionLatePlace) */
@@ -206909,7 +206837,6 @@ function ssAccept(){
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0;                     // (the sky keeps its dusk to the end: R4)
   const P = ssPost('office'); if(P) ssNavTo(scene, P.bay, P.name);
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The Marina Office, down Marina Way: the 1952 roll.");
 }
 function ssDecline(){
   const scene = scn();
@@ -206926,16 +206853,15 @@ function ssGot(k){
   const now = scene.time.now;
   if(SS[k]){ SS[k].has = null; SS[k].leave = now; }
   if(k === 'office'){ SS.stage = 'lock'; const P = ssPost('lock'); ssNavTo(scene, P.bay, P.name);
-    if(typeof tpToast === "function") tpToast("The 1952 roll aboard. Next door: Cove Locksmith, to cut the name in brass."); }
+     }
   else if(k === 'lock'){
-    if(!SS.plateCut){ SS.stage = 'engrave'; SS.engT = 0; SS.engSaid = 0; if(typeof tpToast === "function") tpToast("The locksmith takes the name back inside to his engraver."); }
+    if(!SS.plateCut){ SS.stage = 'engrave'; SS.engT = 0; SS.engSaid = 0;  }
     else { SS.stage = 'store'; const P = ssPost('store'); ssNavTo(scene, P.bay, P.name);
-      if(typeof tpToast === "function") tpToast("The roll and the brass plate aboard. Round the corner: Tidewater & Co.'s flower counter, for a wreath."); }
+       }
   }
   else if(k === 'store'){
     SS.stage = 'back'; ssNavTo(scene, 'memorial');
     SS.shut = { t0: now, out: false };                                       // (Walt's crew set off in the shuttle)
-    if(typeof tpToast === "function") tpToast("Everything aboard. Back to Walt at the Veterans Memorial: his old crew are on their way.");
   }
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
@@ -207057,7 +206983,7 @@ function ssTick(scene, ow){
       if(!SS.engT){ SS.engT = now; }
       const u = now - SS.engT;
       if(u > SS.engSaid*1600 && SS.engSaid < 5){ SS.engSaid++; if(typeof sfxEngrave === "function") sfxEngrave(); }
-      if(u > SS_RUN.engraveMs){ SS.plateCut = true; SS.stage = 'lock'; if(typeof tpToast === "function") tpToast("The locksmith comes back out with the plate."); }
+      if(u > SS_RUN.engraveMs){ SS.plateCut = true; SS.stage = 'lock';  }
       return;
     }
     case 'storeMeet':
@@ -207084,8 +207010,8 @@ function ssTick(scene, ow){
       const ready = SS.salT && now - SS.salT > 3600 && (!SS.pals || SS.pals.every(P => { const p = walkPathAt(P, now); return p && p.there; }));
       const bugIn = !SS.bug || !SS.bug.P || !!(walkPathAt(SS.bug.P, now) || {}).there;
       if(!SS.tapsT){
-        if(ready && bugIn){ SS.tapsT = now + 800; setTimeout(() => sfxTaps(), 800); if(typeof tpToast === "function") tpToast("Taps, for Eddie Navarro."); }
-        else if(SS.salT && now - SS.salT > 4000 && !SS.salSaid){ SS.salSaid = 1; if(typeof tpToast === "function") tpToast("The bugle waits for Walt's crew."); }
+        if(ready && bugIn){ SS.tapsT = now + 800; setTimeout(() => sfxTaps(), 800);  }
+        else if(SS.salT && now - SS.salT > 4000 && !SS.salSaid){ SS.salSaid = 1;  }
         return;
       }
       const u = now - SS.tapsT;
@@ -207468,7 +207394,6 @@ function ssnAccept(){
   surfMeleGo(now, [{ x: SURF.wait.x - 40, y: SURF.y, z: SURF.wait.z }].concat(way.slice(1)), SURF.mele.th);
   surfNav(scene, SURF_BAYS.shack, "Sunset Shore Surf School");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Down the walk and across the sand to the surf school's lesson circle.");
 }
 function ssnDecline(){
   const scene = scn(), S = SSN;
@@ -207485,7 +207410,6 @@ function surfCallBot(scene){
   for(let d = 1400; d < 7000; d += 300){ if(!scene.visWorldPt(U.x, U.y - d, 200, 260)){ y0 = U.y - d; break; } }
   SSN.bot = { pts: [{ x: U.x, y: y0 }, { x: U.x, y: U.y }], t0: now, leave: null, faceTh: Math.PI/2, v: SSN_RUN.bot.v, th0: Math.PI/2 };
   SSN.stage = 'call';
-  if(typeof tpToast === "function") tpToast("Tipsey's calling the fleet: the cargo bot has a big hold.");
 }
 function surfLoan(scene){
   const ow = scene.ow, S = SSN, U = SURF_BAYS.unload;
@@ -207498,7 +207422,6 @@ function surfLoan(scene){
   S.stage = 'toStand';
   surfNav(scene, SURF_BAYS.stand, "Palmline Surf Co.'s beach stand");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The cargo bot is yours. Up the sand to Palmline Surf Co.'s beach stand: three boards a trip.");
 }
 /* the loan ends beside Tipsey: he is himself again where he parked, the bot rolls off up the sand past the view's edge */
 function surfLoanEnd(scene){
@@ -207524,7 +207447,6 @@ function ssnKaiLoad(){
     S.kai = { pts: [{ x: p.x, y: p.y }, { x: K.x, y: K.y }], t0: now, leave: null, faceTh: K.th, th0: p.th, home: true };
     S.stage = 'carry';
     surfNav(scene, SURF_BAYS.unload, "the surf school's lesson circle");
-    if(typeof tpToast === "function") tpToast("Three boards aboard. Down the sand to Mele, round the sunbathers: easy over the bumps!");
   } };
   if(typeof sfxThump === "function") sfxThump(0.2);
 }
@@ -207543,13 +207465,11 @@ function ssnMeleUnload(){
       cineBars(false);
       S.stage = 'toStand';
       surfNav(scene, SURF_BAYS.stand, "Palmline Surf Co.'s beach stand");
-      if(typeof tpToast === "function") tpToast("Three down, three to go: back up the sand to Kai.");
     } else {
       cineBars(false);
       surfLoanEnd(scene);
       S.stage = 'toWater';
       surfNav(scene, SURF_BAYS.water, "the water's edge");
-      if(typeof tpToast === "function") tpToast("All six boards! Down to the water's edge to watch the class go in.");
     }
   } };
   if(typeof sfxThump === "function") sfxThump(0.2);
@@ -207740,7 +207660,6 @@ function ssnTick(scene, ow){
         S.stage = 'set'; ow.vel = 0; cineBars(true); surfNavClear(scene);
         S.setT = now; S.skyV0 = NIGHT_HOLD.v != null ? NIGHT_HOLD.v : nightLevel(); SURF_LIFE.guardWave = now;
         if(!S.kids) surfClassGo(scene);
-        if(typeof tpToast === "function") tpToast("The sunset session: in they go.");
       }
       return;
     case 'set': {
@@ -208650,7 +208569,6 @@ function gwAccept(){
   R.stage = 'motel'; R.t0 = scene.time.now; R.failed = false;
   gwNav(scene, gwOfficeDoor(), "Sun Deck Motor Lodge");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("The passports: Sun Deck Motor Lodge's office, across the airfield. Check-in closes in 6:00.");
 }
 function gwDecline(){
   const scene = scn(), R = GETAWAY;
@@ -208671,7 +208589,6 @@ function gwShowPass(){
   collectSave(); collectItemsFresh = true;
   R.stage = 'pass'; R.passT = scene.time.now;
   if(typeof sfxThump === "function") sfxThump(0.2);
-  if(!R.again && typeof tpToast === "function") tpToast("Gala Pass shown: the clerk keeps it for the wedding's bill.");
 }
 /* her word on it; then to the safes in the back office */
 function gwToSafe(){
@@ -208691,7 +208608,6 @@ function gwGotPouch(){
   R.M = null; R.stage = 'race'; R.vanGo = true;
   gwNav(scene, GW_RUN.term, "Sun Deck Airfield");
   if(typeof sfxThump === "function") sfxThump(0.3);
-  if(typeof tpToast === "function") tpToast("Passports aboard! Back to the terminal's doors before check-in closes.");
 }
 function gwThanksHeard(){
   const scene = scn(), R = GETAWAY;
@@ -246981,7 +246897,6 @@ class WorldScene extends Phaser.Scene {
         if(gpsNav && gpsNav.id === "place" && gpsNav.path && gpsNav.distU != null && gpsNav.distU < 25){
           const nm = gpsNav.name;
           gpsNavClear();
-          if(typeof tpToast === "function") tpToast("You've arrived at " + nm + ".");
           if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(this);
         }
       }
@@ -255984,6 +255899,13 @@ class WorldScene extends Phaser.Scene {
     document.body.classList.toggle("tpNavIn", _navIn);
     { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = gpsNav && gpsNav.id && gpsNav.id !== 'twk' ? tc + " · " + timerText : tc; }   // (on another errand: his clock still shown, before its own)   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
     if(!_freeRoam && gpsTx) gpsTx.textContent = `${timerText} · ${distText} · ${turnText}${_stops}`;
+    /* the busy mission's next step (#objLine), a few times a second: what the old step toasts said, kept on screen */
+    if(!(this._objT > this.time.now)){ this._objT = this.time.now + 250;
+      const oe = document.getElementById("objLine");
+      if(oe){ let tx = "";
+        if(this.state === "play" && typeof missionBusy === "function"){ const id = missionBusy(); if(id){ try { tx = MISSIONS[id].next() || ""; } catch(e){} } }
+        if(oe.textContent !== tx) oe.textContent = tx;
+        oe.classList.toggle("hidden", !tx); } }
     /* THE CHEVRON. Only on a nav leg (gpsAimErr returns null without
        one), and re-aimed every frame -- it is the one instrument here
        that reports on the CURRENT heading rather than on a distance,
@@ -276883,7 +276805,7 @@ function tpToast(msg){
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(tpToast._t);
-  tpToast._t = setTimeout(()=>t.classList.remove("show"), 2200);
+  tpToast._t = setTimeout(()=>t.classList.remove("show"), Math.max(2200, 55*String(msg).length));   // (long enough to read: ~55 ms a character)
 }
 
 /* ---------- THE DELIVERED RECEIPT ----------
