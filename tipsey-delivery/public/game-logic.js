@@ -62762,7 +62762,11 @@ function mallVol(){
     { name: 'atrium',      poly: R(P.CW[1], P.CE[0], P.BBC, P.BF), h: 880 },
     ...mp.cols.map(([a, b, r]) => ({ name: 'canopy column', c: [a, b], r, h: 150 })),
     ...mp.pylons.map(([a]) => ({ name: 'pylon', poly: R(a - 108, a + 108, -130, -50), h: 590 })),
-    ...mp.palms.map(([a, b]) => ({ name: 'palm', poly: R(a - 46, a + 46, b - 46, b + 46), h: 300, prop: true })),
+    /* (a palm is its planter, 34 and its underplanting 14, and a trunk 9 round up to its crown -- not a 92 box as tall as the
+       crown: that ghosted him whole behind one on the plaza, the fronds and the open air round the trunk counted as wall.
+       Sir, 2026-12-15: "this palm should not be making full xray for tipsy") */
+    ...mp.palms.flatMap(([a, b]) => [{ name: 'palm planter', poly: R(a - 46, a + 46, b - 46, b + 46), h: 48, prop: true },
+                                     { name: 'palm', c: [a + 8, b], r: 9, h: 300, prop: true }]),
     ...mp.benches.map(([a, b]) => ({ name: 'bench', poly: R(a - 60, a + 60, b - 12, b + 12), h: 28, prop: true })),
     ...mp.flags.map(([a, b]) => ({ name: 'flagpole', c: [a, b], r: 5, h: 460, prop: true })),
     ...mp.bollards.map(a => ({ name: 'bollard', c: [a, -24], r: 7, h: 42, prop: true }))
