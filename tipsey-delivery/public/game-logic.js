@@ -181823,6 +181823,7 @@ marinaEntry(),
        against a 230 shop: 520 of canopy on 1656 read as trim rather than
        as the way in, and a 17 globe was a dot. 700 and 26. */
     const DMID = LW/2, NB = 5, CAN = [DMID-350, DMID+350], COUT = 150;
+    const BALL_POST_Z = 170;   // (where a canopy post's own piece stops and its head, in the canopy's piece, goes on: CANOPY_POST)
     /* NO PAVEMENT ROUND THE CELL (2026-09-17, the fix the museum already
        had: "drawing over the sidewalk"). This painted 0..BLK -- node to
        node -- over half of every street round the lot and both pavements.
@@ -181926,14 +181927,12 @@ marinaEntry(),
       const topZ = t => ZF + (ZW - ZF)*(1 - t*t);                                 // the barrel: level off the wall, rolling down to the fascia
       const sofZ = b => SW + (ZFB - SW)*(b - bb)/COUT;
       const o = P(ca0, bb, 0), endA = (P(ca0 + 1, bb, 0).y - o.y) > 0 ? ca1 : ca0;  // (the end that faces the eye: as runBox)
-      /* the posts: a stepped plinth, a fluted brass shaft with a collar, a capital up to the soffit */
+      /* the posts' heads: the shaft on up from where the post's own piece stops (BALL_POST_Z), its ring and the capital under the soffit
+         (each post's foot, plinth and collar its own piece, below: CANOPY_POST) */
       for(const q of [ca0+30, ca1-30]){
         const pb = F0 - 12, zc = sofZ(pb);
-        box(q-15, q+15, pb-15, pb+15, 0, 12, shade(gold,1.12), gold, shade(gold,.78));
-        box(q-11, q+11, pb-11, pb+11, 12, 20, shade(gold,1.18), shade(gold,1.04), shade(gold,.82));
-        cyl(q, pb, 20, zc - 16, 8, gold, shade(gold,.75));
-        cyl(q, pb, 70, 76, 10, shade(gold,1.1), shade(gold,.8));
-        cyl(q, pb, zc - 16, zc - 10, 10, shade(gold,1.1), shade(gold,.8));
+        cylBand(q, pb, BALL_POST_Z, zc - 16, 8, gold);                                           // (a side only, as the foot's: no lid at either joint)
+        cylBand(q, pb, zc - 16, zc - 10, 10, shade(gold,1.1), 8);                                // its ring, under the capital
         box(q-13, q+13, pb-13, pb+13, zc - 10, zc, shade(gold,1.15), shade(gold,1.02), shade(gold,.8));
       }
       /* the soffit (seen only past the fascia's lip, from up the street) */
@@ -181947,7 +181946,8 @@ marinaEntry(),
       /* lanterns hung under it, between the posts, clear of the doorway's middle */
       for(const la of [ca0+130, ca1-130]){ const lb = F0 - 30;                     // (one either side, between a post and the doors: none before the pair)
         tube(la, lb, sofZ(lb), la, lb, 188, 1.2, shade(gold,.8));
-        cyl(la, lb, 180, 188, 5.5, gold, shade(gold,.8)); ball(la, lb, 174, 7, '#fff2c8', '#fffbe4'); cyl(la, lb, 164, 167, 3, gold, shade(gold,.8)); }
+        cyl(la, lb, 164, 167, 3, gold, shade(gold,.8));                                          // (its drop under the globe, before it: the globe's foot stands in front of its top)
+        ball(la, lb, 174, 7, '#fff2c8', '#fffbe4'); cyl(la, lb, 180, 188, 5.5, gold, shade(gold,.8)); }   // (the fitter over the globe's crown)
       /* the seen end: its barrel, the fascia's end, the valance's scallops along it */
       { const q = [P(endA,bb,SW)]; for(let k = 0; k <= 6; k++){ const t = k/6; q.push(P(endA, bb + COUT*t, topZ(t))); } q.push(P(endA,F0,ZFB));
         poly(q, shade(wall,.78));
@@ -181983,6 +181983,24 @@ marinaEntry(),
           poly(rim, shade(gold, L.sh)); poly(fill, shade(navy, L.sh)); } }
     }
     }});
+    /* CANOPY_POST: EACH POST'S FOOT ITS OWN PIECE (Sir, 2026-12-15: "i think this might be a draw order issue too"). The posts were drawn
+       inside the canopy's one piece, keyed at its middle with a footprint the canopy's size: he anywhere under it, even beside a post on
+       its near side, had the whole canopy -- posts and all -- drawn over him. And the collar was a solid drum laid over the shaft whole:
+       its lid's far half painted across the shaft rising out of it. Now each post up to BALL_POST_Z (clear of the valance on screen) is
+       its own piece at its own spot, so he sorts against it as against a lamp post; the shaft in two lengths round the collar -- the
+       lower, the collar's band and lid, then the shaft on up out of it, over the lid's far half -- a ring round it, never a disc over it.
+       Its head (the rest of the shaft, ring and capital) stays in the canopy's piece, under the soffit it carries. */
+    for(const q of [A0 + CAN[0] + 30, A0 + CAN[1] - 30]){
+      const pb = B1 + COUT - 12, gold = '#c9a24a';
+      items.push({ a: q, b: pb, z: 0, shell: true, draw: () => {
+        box(q-15, q+15, pb-15, pb+15, 0, 12, shade(gold,1.12), gold, shade(gold,.78));          // the plinth, stepped
+        box(q-11, q+11, pb-11, pb+11, 12, 20, shade(gold,1.18), shade(gold,1.04), shade(gold,.82));
+        /* (the shaft is a side only, no lid: its head goes on from BALL_POST_Z in the canopy's piece, and a lid there painted a disc
+           across the joint; the collar the kit's ring round it, cylBand, its band and its ledge's near half -- never a lidded drum) */
+        cylBand(q, pb, 20, BALL_POST_Z, 8, gold);                                                // the shaft
+        cylBand(q, pb, 70, 76, 10, shade(gold,1.1), 8);                                          // the collar, a ring round it
+      }});
+    }
     if(state.props){
       /* THE GLOBE LAMPS, OUT on brackets. They were at b -2..-14: the
          bracket and the globe both inside the wall. */
