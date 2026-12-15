@@ -198442,10 +198442,15 @@ function brHullOrder(A, B){
   return 0;
 }
 /* EVERY BUOY ON THE WATER (marks, the line's two, the lanes'), with its float's radius */
+/* (ONE MARK ON THE WATER AT A TIME -- Sir, 2026-12-15: "ther orange shoudnt be in pairs then. they are blocking up the course": the out
+   and in lanes' marks stood side by side in the fairway; only the one he must pass next is out there, the rest not yet laid or gone) */
+function brNextMark(){ return BR.ck < BR_PLAN.marks.length ? BR_PLAN.marks[BR.ck] : null; }
 function brBuoys(){
-  if(brBuoys.c) return brBuoys.c;
-  return (brBuoys.c = BR_PLAN.marks.map(M => ({ x: M.x, y: M.y, r: BR_BUOY_R }))
-    .concat([-7180, -6120].map(x => ({ x, y: BR_PLAN.lineY, r: BR_BUOY_R })), brLaneBuoys().map(U => ({ x: U.x, y: U.y, r: BR_LANE_R }))));
+  const S = brBuoys.c || (brBuoys.c = [-7180, -6120].map(x => ({ x, y: BR_PLAN.lineY, r: BR_BUOY_R })).concat(brLaneBuoys().map(U => ({ x: U.x, y: U.y, r: BR_LANE_R }))));
+  const M = brNextMark();
+  if(!M) return S;
+  if(brBuoys.m !== M){ brBuoys.m = M; brBuoys.l = [{ x: M.x, y: M.y, r: BR_BUOY_R }].concat(S); }
+  return brBuoys.l;
 }
 /* THE BUOYS ARE SOLID (Sir, 2026-12-14: "the bouyies need colltion"): a hull (its plan, the pointed pentagon drawAutoBoat paints) against a
    buoy's float. Returns the push for the hull out of it -- { nx, ny } the way from the hull to the buoy, pen how far in -- or null */
@@ -198521,6 +198526,7 @@ function brQueue(scene, vq){
   /* the buoy, the start/finish's two marker buoys, and the rival */
   for(const U of brLaneBuoys()) if(scene.visWorldPt(U.x, U.y, 60, 80)) vq.push({ depth: brBuoyDepth(U.x, U.y, BR_LANE_R), fn: g => scene.bcDraw(g, "br|lane|" + U.x + "," + U.y, U.x, U.y, gg => brDrawLaneBuoy(scene, gg, U.x, U.y)) });
   BR_PLAN.marks.forEach((U, i) => {
+    if(i !== BR.ck) return;                                          // (only the next: brNextMark)
     if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: brBuoyDepth(U.x, U.y, BR_BUOY_R), fn: g => scene.bcDraw(g, "br|mark|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y, 0xff7a1a)) });
     if(BR.stage === 'live' && i === BR.ck && scene.visWorldPt(U.x, U.y, 400, 300)){   // (the next one: a ring on the water round it, the racing beacon over it)
       vq.push({ depth: U.x + U.y - 1, fn: (g, t) => boatRing(scene, g, U.x, U.y, BR_PLAN.markR*0.55, 0xff7a1a, 0.85, t, 6) });
