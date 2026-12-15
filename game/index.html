@@ -73371,7 +73371,7 @@ const LIB = (function(){
   }
   function zFit(t0, t1, fn){ const prev = ZMAP; ZMAP = z => z <= t0 ? z*t1/t0 : z + (t1 - t0); try { return fn(); } finally { ZMAP = prev; } }
   function P(a, b, z){
-    if(RP_MEAS){ const m = RP_MEAS; if(a < m.a0) m.a0 = a; if(a > m.a1) m.a1 = a; if(b < m.b0) m.b0 = b; if(b > m.b1) m.b1 = b; }
+    if(RP_MEAS){ const m = RP_MEAS; if(a < m.a0) m.a0 = a; if(a > m.a1) m.a1 = a; if(b < m.b0) m.b0 = b; if(b > m.b1) m.b1 = b; if(m.z1 != null && z > m.z1) m.z1 = z; }   // (m.z1: its real top as well, when asked -- the hospital's runs)
     if(ZMAP) z = ZMAP(z);
     if(TURN){ a = TURN.w - a; b = -TURN.d - b; }        // see turned() in the kit
     a += AOFF;
@@ -82247,13 +82247,15 @@ function houseCanopy(fn){
       kitPlanter(1560 - 24, 1560 + 24, HB + 80 - 24, HB + 80 + 24, 0, 46, { kind: 'pot', mat: 'stone', col: goldD, plant: 'tree', trunk: 98, crown: 86, trunkR: 5, trunkCol: '#6b5038', leaf: '#3f7f45' });   // (the shared planter, a room tree: kitPlanter)
     }});
     /* ---- THE COAT CHECK: its counter (the coats and their rail gone: Sir, 2026-10-18) ---- */
-    items.push({ a: 445, b: HB + 165, z: 0, solids: [{ name:'coat counter', poly: volRect(290, 600, HB + 140, HB + 190), h: 75 }], draw: () => {   // (a counter's 75: it was 104 -- Sir, 2026-11-20)
+    /* (in runs of ~50 along a, each keyed at its own stretch -- the long-fixture rule, walk-in kit W28/W38: one piece 310 long keyed at its
+       middle sorted wrong against whoever stood behind its far end; Sir, 2026-12-15, the older landmark interiors. Its real top the bell's, 81) */
+    runPiece(items, 290, 600, HB + 140, HB + 190, 81, (s0, s1) => [{ name:'coat counter', poly: volRect(s0, s1, HB + 140, HB + 190), h: 75 }], () => {   // (a counter's 75: it was 104 -- Sir, 2026-11-20)
       box(290, 600, HB + 140, HB + 190, 0, 69, oakD, shade(oakD, 0.9), shade(oakD, 0.75));
       box(290, 600, HB + 188, HB + 192, 8, 62, gold, gold, goldD);                   // a gold rail down its front (before the top that overhangs it: W37)
       box(284, 606, HB + 134, HB + 196, 69, 75, '#3a2a1c', '#3a2a1c', '#2a1e14');
       ball(560, HB + 165, 81, 7, gold, '#fff2c8');                                    // its bell
       for(const [a, c] of [[380, '#e0c88a'], [420, '#f4efe2']]) box(a, a + 26, HB + 150, HB + 168, 75, 77, c, shade(c, 0.9), shade(c, 0.8));   // tickets
-    }});
+    });
     /* the service elevator down to the basement (SVC), behind the coat check */
     svcLiftItems(items, 230, SVC_FINISH.hall);
     items.push({ a: 640, b: HB + 70, z: 0, solids: [{ name:'plant', c: [640, HB + 70], r: 26, h: 150 }], draw: () => {
@@ -82374,20 +82376,29 @@ function houseCanopy(fn){
     items.push({ a: 55, b: 550, z: 0, dk: 271.5, draw: () => box(0, 110, 222, 878, 0, 4, '#5c3a21', '#4e311c', '#422917') });
     /* (THE BAR AT A COUNTER'S HEIGHT, 75, its top 65..75 -- it was 110, the bartenders on a 28 board behind it: Sir, 2026-11-20, "lets make
        the ballroom fixes we found"; its stools' seats 48, the drinks set on its top) */
-    items.push({ a: 160, b: 550, z: 0, solids: [{ name:'bar', poly: volRect(110, 200, 220, 880), h: 75 },
-        { name:'bar flap', poly: volRect(0, 110, 878, 890), h: 75 }],
-      liveFirst: true,
-      /* (serving: BAR_SERVE -- each his station at an end of the bar, his two guests, what they drink; the second half a loop behind) */
-      live: BARTENDERS, fx: { kind: 'bardrinks', a: 0, b: 0, who: BARTENDERS }, draw: () => {
-      box(0, 110, 878, 890, 0, 65, oakD, shade(oakD, 0.9), shade(oakD, 0.75));   // the south flap, up to the top (the north one: its own piece)
-      box(110, 200, 220, 880, 0, 65, oakD, shade(oakD, 0.9), shade(oakD, 0.75));
-      box(198, 202, 220, 880, 8, 58, gold, gold, goldD);                    // a gold rail down its front (before the top that overhangs it: W37)
-      box(104, 206, 214, 878, 65, 75, '#3a2a1c', '#3a2a1c', '#2a1e14');     // the top (to the south flap, not into it: W37)
-      for(const b of [320, 560, 800]) { cyl(150, b, 75, 93, 7, '#c9a24a'); ball(150, b, 99, 8, '#fff2c8', '#fffbe4'); }   // bar lamps
+    /* THE SOUTH FLAP ON ITS OWN, as the north one: south of the bartender at that end, in front of him */
+    items.push({ a: 55, b: 884, z: 0, solids: [{ name:'bar flap', poly: volRect(0, 110, 878, 890), h: 75 }], draw: () => {
+      box(0, 110, 878, 890, 0, 65, oakD, shade(oakD, 0.9), shade(oakD, 0.75));   // the south flap, up to the top
     }});
+    /* THE BAR IN RUNS of ~50 along b (the long-fixture rule, walk-in kit W28/W38; Sir, 2026-12-15, the older landmark interiors: one piece 660
+       long keyed at its middle had its stools held after it by hand, dk): each run keyed at its stretch's north end down its east side (keyStart),
+       its clip cut to the rail and the top's lip (padB 10), so no run repaints a stool before the stretch north of it. The bartenders behind it go
+       just before its first run (liveFirst: every run paints after them); the drinks set on it each with the run under the guest's side of them
+       (fx bardrinks b0..b1: drawBarDrinks). Its real top the lamps', 99 */
+    { const RN = items.length;
+      runPiece(items, 110, 200, 220, 880, 99, (s0, s1) => [{ name:'bar', poly: volRect(110, 200, s0, s1), h: 75 }], () => {
+        box(110, 200, 220, 880, 0, 65, oakD, shade(oakD, 0.9), shade(oakD, 0.75));
+        box(198, 202, 220, 880, 8, 58, gold, gold, goldD);                    // a gold rail down its front (before the top that overhangs it: W37)
+        box(104, 206, 214, 878, 65, 75, '#3a2a1c', '#3a2a1c', '#2a1e14');     // the top (to the south flap, not into it: W37)
+        for(const b of [320, 560, 800]) { cyl(150, b, 75, 93, 7, '#c9a24a'); ball(150, b, 99, 8, '#fff2c8', '#fffbe4'); }   // bar lamps
+      }, { alongB: true, keyStart: true, padB: 10 });
+      /* (serving: BAR_SERVE -- each his station at an end of the bar, his two guests, what they drink; the second half a loop behind) */
+      Object.assign(items[RN], { liveFirst: true, live: BARTENDERS });
+      for(let k = RN; k < items.length; k++){ const F = items[k].fpLab; items[k].fx = { kind: 'bardrinks', a: 0, b: 0, who: BARTENDERS, b0: F.b0, b1: F.b1 }; }
+    }
     /* THE STOOLS, and the guests on some of them (Sir: "people sitting at
        the bar"), turned to the bar or to each other, a drink in hand. Each
-       sorts just past the bar (dk): it stands in front of it all along */
+       keyed where it stands: east of the bar's runs, after every one it meets on screen (its dk held it after the bar's one piece) */
     const BAR_GUESTS = { 356: ['woman', Math.PI, [0.9, 0.62], 1.0, 'wine'], 452: ['man', Math.PI*0.75, [0.2, 0.55], 1.05, 'beer'],
                          644: ['woman', Math.PI*0.82, [0.85, 0.5], 1.05, 'flute'], 740: ['man', Math.PI, [0.92, 0.92], 0.3, null] };
     for(let b = 260; b <= 840; b += 96){
@@ -82397,7 +82408,7 @@ function houseCanopy(fn){
         cyl(245, b, 0, 44, 4, '#8d959c');
         cyl(245, b, 40, 48, 16, velvet, shade(velvet, 1.2));                 // (a bar stool's seat at 48)
       };
-      items.push({ a: 245, b, z: 0, dk: 712 + b*1e-3, solids: [{ name:'bar stool', c: [245, b], r: gu ? 24 : 16, h: gu ? 116 : 48 }], cast,
+      items.push({ a: 245, b, z: 0, solids: [{ name:'bar stool', c: [245, b], r: gu ? 24 : 16, h: gu ? 116 : 48 }], cast,
                    draw: gu ? () => {} : stool, seat: gu ? stool : null });
     }
 
@@ -82606,13 +82617,16 @@ function houseCanopy(fn){
       F(1498, 1502, 20, 222, steelD, null, 0, 120.5);
       for(const a of [1484, 1512]) F(a, a + 4, 110, 170, '#e9ecef', null, 0, 120.7);
     }});
-    items.push({ a: 800, b: 370, z: 0, solids: [{ name:'island', poly: volRect(620, 980, 300, 440), h: 75 }], draw: () => {   // (a kitchen counter, 75)
+    /* (the island, the dry store's shelves and the wine racks in runs of ~50, each keyed at its own stretch -- the long-fixture rule, walk-in
+       kit W28: one piece 360 long keyed at its middle sorted wrong against the cook at it and whoever passed behind its far end; Sir,
+       2026-12-15, the older landmark interiors. The island's real top its stock pot's, 103) */
+    runPiece(items, 620, 980, 300, 440, 103, (s0, s1) => [{ name:'island', poly: volRect(s0, s1, 300, 440), h: 75 }], () => {   // (a kitchen counter, 75)
       box(620, 980, 300, 440, 0, 69, steel, steelD, shade(steelD, 0.85));
       box(612, 988, 292, 448, 69, 75, steelL, steel, steelD);
       cyl(680, 340, 75, 103, 22, '#9aa1a7', '#c4c9ce');
       box(760, 820, 380, 420, 75, 79, '#8a6a46', '#7a5c3c', '#6a4f33');
       for(const [a, c] of [[880, '#e9d6a8'], [930, '#d9b38a']]) cyl(a, 350, 75, 91, 14, c, shade(c, 1.1));
-    }});
+    });
     items.push({ a: 1080, b: 600, z: 0, solids: [{ name:'cake table', c: [1080, 600], r: 62, h: 76 }], draw: () => {
       cyl(1080, 600, 0, 76, 58, '#f4efe2', shade('#f4efe2', 1.04));
       cyl(1080, 600, 76, 80, 40, '#f6f0dc', '#fffaf0');
@@ -82625,14 +82639,14 @@ function houseCanopy(fn){
       items.push({ a, b, z: 0, ghost: true, solids: [{ name:'cook', c: [a, b], r: 22, h: 150 }],
                    live: [{ a, b, z: 0, th, seed, kind, anim, ph: k*1.7 }], draw: () => {} });
     });
-    items.push({ a: 160, b: 560, z: 0, solids: [{ name:'shelves', poly: volRect(40, 280, 520, 600), h: 180 }], draw: () => {   // the dry store's shelves
+    runPiece(items, 40, 280, 520, 600, 180, (s0, s1) => [{ name:'shelves', poly: volRect(s0, s1, 520, 600), h: 180 }], () => {   // the dry store's shelves
       /* (W37: the back posts, then each shelf and what stands on it, bottom up, then the front posts -- all the shelves first, the goods after,
          had the lower goods painted over the shelf above them; Sir, 2026-11-20, "look over the rest of the ball room") */
       for(const [a, b] of [[44, 524], [276, 524]]) cyl(a, b, 0, 180, 2.5, steelD);
       const goods = z0 => { for(let k = 0; k < 9; k++){ const a = 56 + k*25, c = ['#c9a46a', '#e9d6a8', '#b8752a', '#efe4cc'][k % 4]; box(a, a + 20, 540, 580, z0, z0 + (z0 ? 32 : 36), shade(c, 1.1), c, shade(c, 0.85)); } };
       for(const z of [0, 60, 120, 176]){ box(40, 280, 520, 600, z, z + 4, steelL, steel, steelD); if(z < 100) goods(z + 4); }
       for(const [a, b] of [[44, 596], [276, 596]]) cyl(a, b, 0, 180, 2.5, steelD);
-    }});
+    });
     /* ---- STORAGE ---- */
     items.push({ a: 1400, b: 1000, z: 0, solids: [{ name:'crates', poly: volRect(1330, 1470, 950, 1050), h: 120 }], draw: () => {
       for(const [a0, b0, z0] of [[1330, 950, 0], [1400, 950, 0], [1330, 1000, 0], [1400, 1000, 0], [1365, 970, 60]])
@@ -82643,10 +82657,11 @@ function houseCanopy(fn){
       for(const [a, b] of [[1086, 1266], [1214, 1266], [1086, 1334], [1214, 1334]]) cyl(a, b, 0, 12, 5, '#3a3f44');
       for(let k = 0; k < 4; k++) box(1092 + k*30, 1116 + k*30, 1270, 1330, 96, 110, '#ffffff', '#f2efe8', '#e2ddd2');   // folded cloths
     }});
-    items.push({ a: 30, b: 1080, z: 0, solids: [{ name:'wine racks', poly: volRect(0, 70, 880, 1280), h: 200 }], draw: () => {
+    /* (the wine racks along the west wall: runs along b, each keyed at its stretch's north end -- against the far wall, keyStart) */
+    runPiece(items, 0, 70, 880, 1280, 200, (s0, s1) => [{ name:'wine racks', poly: volRect(0, 70, s0, s1), h: 200 }], () => {
       box(0, 70, 880, 1280, 0, 200, '#5c3a21', '#4e311c', '#422917');
       for(let b = 896; b < 1270; b += 26) for(let z = 18; z < 190; z += 26) ball(70.5, b, z, 7, '#24402a', '#3a5a3e');
-    }});
+    }, { alongB: true, keyStart: true });
     /* THE SERVICE ELEVATOR up to the coat check (Sir, 2026-10-18: "there
        should be a way up to the first floor from the interior of the lower
        level" -- "an elevator for service not stairs"): its car, SVC */
@@ -138763,18 +138778,22 @@ function houseCanopy(fn){
       low: ['#f3ecdc', '#e9e1d0', '#cfc6b4'], cap: ['#4a9096', '#2f6f73', '#235357'], ftop: '#5aa0a6', frame: '#235357' });
 
     /* ---- THE BACK BAR (a 30..250, b 2..28, 90 high): a cabinet in teal, an oak top; a grinder with its hopper, a drip brewer, a jar of beans ---- */
-    items.push({ a: 140, b: 15, z: 0, solids: [solid(30, 250, 2, 28, 92, 'back bar')], draw: () => {
+    /* (in runs of ~50 along a, keyed at each stretch's start -- against the north wall, Noah in front of it now and then: the long-fixture rule,
+       walk-in kit W28/W38; Sir, 2026-12-15, the older landmark interiors. Its real top the brewer's, 124; the clip to its top's lip) */
+    runPiece(items, 30, 250, 2, 28, 126, (s0, s1) => [solid(s0, s1, 2, 28, 92, 'back bar')], () => {
       box(30, 250, 2, 28, 0, 86, teal, tealD, shade(teal, 0.7));
       box(28, 252, 0, 30, 86, 90, oakL, oak, oakF);
       for(const a of [34, 94, 154, 214]){ F(a + 3, a + 53, 8, 74, shade(teal, 1.12), shade(teal, 0.7), 1, 28.2); F(a + 24, a + 32, 40, 44, steel, null, 0, 28.4); }
       box(50, 72, 6, 22, 90, 104, '#2b3138', '#23292f', '#1c2126'); cyl(61, 14, 104, 126, 8, 'rgba(205,230,240,.6)', '#6b4a32');    // the grinder, its hopper of beans
       box(120, 150, 6, 22, 90, 118, steel, steelD, steelS); box(124, 146, 8, 20, 118, 124, '#2b3138', '#23292f', '#1c2126');        // a drip brewer
       cyl(190, 14, 90, 108, 9, 'rgba(205,230,240,.6)', '#8a5a3a'); cyl(190, 14, 108, 111, 9.5, steelD, steelD);                   // a jar of beans
-    }});
+    }, { keyStart: true });
 
     /* ---- THE COUNTER (a 40..210, b 96..136, 84 high): teal front with a tile band, an oak top; the espresso machine and the till stand on it with their
        working faces to the north, the barista's, so we see their backs; the pastry case at its east end ---- */
-    items.push({ a: 125, b: 116, z: 0, solids: [solid(40, 210, 96, 136, 86, 'counter')], draw: () => {
+    /* (in runs of ~50 along a, each keyed at its own stretch down its south side -- Noah behind it, north: the long-fixture rule, walk-in kit
+       W28; Sir, 2026-12-15. Its real top the espresso machine's and the pastry case's, 116) */
+    runPiece(items, 40, 210, 96, 136, 116, (s0, s1) => [solid(s0, s1, 96, 136, 86, 'counter')], () => {
       box(40, 210, 96, 136, 0, 80, teal, tealD, shade(teal, 0.7));
       for(let a = 44; a < 208; a += 18) F(a, a + 16, 30, 62, '#c6d6d2', null, 0, 136.2);                                    // the tile band on its front
       box(38, 212, 94, 138, 80, 84, oakL, oak, oakF);
@@ -138793,7 +138812,7 @@ function houseCanopy(fn){
       box(190, 210, 98, 134, 84, 90, steelD, steelD, steelS);                                                              // (clear of the till: it overlapped it, W37 foot)
       for(const b of [104, 116, 128]){ cyl(200, b, 90, 94, 5, '#c98a4a', '#e0b27a'); }                                    // (inside the glass: before it)
       box(190, 210, 98, 134, 90, 112, 'rgba(205,230,240,.45)', 'rgba(175,210,224,.5)', 'rgba(150,190,206,.5)');
-    }});
+    });
 
     /* ---- THE SACKS on the west wall (a 8..44, b 170..290): burlap sacks of beans, three stacked, a scoop on one ---- */
     items.push({ a: 26, b: 230, z: 0, solids: [solid(8, 44, 170, 290, 52, 'bean sacks')], draw: () => {
@@ -164713,14 +164732,16 @@ function houseCanopy(fn){
     thing(1400, 1440, 430, 492, 76, () => { box(1400, 1440, 430, 492, 0, 70, wood, shade(wood, 0.88), woodD); }, 'flap');
 
     /* ---- THE HARBOUR MASTER'S CHART TABLE, in the west: the bay's chart unrolled, dividers, a brass lamp ---- */
-    thing(R.chart[0], R.chart[1], R.chart[2], R.chart[3], 56, () => {
+    /* (in runs of ~50 along a, each keyed at its own stretch down its south side -- the harbour master works at it from the north: the long-
+       fixture rule, walk-in kit W28; Sir, 2026-12-15, the older landmark interiors. Its real top the lamp's, 78) */
+    runPiece(items, R.chart[0], R.chart[1], R.chart[2], R.chart[3], 78, (s0, s1) => [solid(s0, s1, R.chart[2], R.chart[3], 56, 'chart table')], () => {
       const [a0, a1, b0, b1] = R.chart;
       for(const [x, y] of [[a0 + 8, b0 + 8], [a0 + 8, b1 - 8], [a1 - 8, b0 + 8], [a1 - 8, b1 - 8]]) tube(x, y, 0, x, y, 48, 2.2, woodD);
       box(a0, a1, b0, b1, 48, 56, shade(wood, 1.15), wood, woodD);
       T(a0 + 30, a1 - 30, b0 + 14, b1 - 14, 56.3, '#e8e2d4'); T(a0 + 40, a1 - 40, b0 + 22, b1 - 22, 56.6, '#9cc4d4'); T(a0 + 60, a0 + 220, b0 + 22, b1 - 22, 56.9, '#d8c79a');
       tube(a0 + 250, b0 + 30, 57, a0 + 300, b0 + 56, 57, 1.2, steel);
       cyl(a1 - 60, b0 + 28, 56, 74, 5, brass); ball(a1 - 60, b0 + 28, 78, 9, 'rgba(255,226,150,.95)');
-    }, 'chart table');
+    });
     /* ---- THE WAITING BENCHES on the west wall's south half, and a brass stand with the day's notices ---- */
     for(const [b0, b1] of [[620, 860], [920, 1160]]) thing(52, 120, b0, b1, 60, () => {
       for(const b of [b0 + 12, b1 - 12]) box(54, 118, b - 6, b + 6, 0, 32, woodD, woodD, shade(woodD, 0.8));   // (its seat at 40 -- Sir, 2026-11-20, benches)
@@ -164926,15 +164947,18 @@ function houseCanopy(fn){
 
     /* ---- THE ON-AIR STUDIO ---- */
     shelf(R.studioShelf[0], R.studioShelf[1], R.studioShelf[2], R.studioShelf[3], 114, 3);                  // the week's records
+    /* (the board and Studio B's console in runs of ~50 along a, each keyed at its own stretch down its south side -- the producer and the
+       engineer work them from the north: the long-fixture rule, walk-in kit W28; Sir, 2026-12-15, the older landmark interiors. Their real
+       tops their meter bridge's and monitors') */
     { const [a0, a1, b0, b1] = R.board;
-      items.push({ a: (a0 + a1)/2, b: (b0 + b1)/2, z: 0, solids: [solid(a0, a1, b0, b1, 80, 'board')], draw: () => {
+      runPiece(items, a0, a1, b0, b1, 100, (s0, s1) => [solid(s0, s1, b0, b1, 80, 'board')], () => {
         box(a0, a1, b0, b1, 0, 66, dark, darkF, darkS);
         /* (its working face to the producer on its north side, away from the camera: the faders rise toward the street, the
            meter bridge stands on its far edge with its lit face turned to him -- we see its back) */
         poly([P(a0, b0, 66), P(a1, b0, 66), P(a1, b1, 80), P(a0, b1, 80)], '#3b4248');
         for(let a = a0 + 8; a < a1 - 6; a += 9){ const k = (a*13) % 7; poly([P(a, b0 + 8, 67.5), P(a + 2, b0 + 8, 67.5), P(a + 2, b1 - 8, 79), P(a, b1 - 8, 79)], '#1e2226');
           T(a - 1.5, a + 3.5, b1 - 18 - k*3, b1 - 14 - k*3, 70 + k*1.5, '#e8e4da'); }
-        box(a0 + 10, a1 - 10, b1 - 6, b1, 80, 100, '#1e2226', '#2a2f33', '#16191c'); }}); }
+        box(a0 + 10, a1 - 10, b1 - 6, b1, 80, 100, '#1e2226', '#2a2f33', '#16191c'); }); }
     /* THE DJ'S DESK at the street glass, along it: he stands behind it on its north side, facing it, the street and the
        camera (LOOK_RULES 8: a worker on the working side of what he works at); two turntables, the mixer between, the mic
        on its boom from the desk's back edge to in front of his face */
@@ -164956,11 +164980,11 @@ function houseCanopy(fn){
     for(const bb of R.libShelves) shelf(R.libA[0], R.libA[1], bb, bb + 30, 150, 4);
     /* ---- STUDIO B: the engineer's console, a vocal mic on its stand in front of a padded screen ---- */
     { const [a0, a1, b0, b1] = R.console;
-      for(const [s0, s1, first, last] of runs(a0, a1, 110)) items.push({ a: (s0 + s1)/2, b: (b0 + b1)/2, z: 0, solids: [solid(s0, s1, b0, b1, 80, 'console')], draw: () => {
-        runBox(s0, s1, b0, b1, 0, 66, dark, darkF, darkS, true, first, last);
-        poly([P(s0, b0, 66), P(s1, b0, 66), P(s1, b1, 80), P(s0, b1, 80)], '#3b4248');   // (rising away from the engineer on its north side)
-        for(let a = s0 + 6; a < s1 - 4; a += 9) T(a, a + 4, b0 + 14 + ((a*7) % 5)*4, b0 + 18 + ((a*7) % 5)*4, 70 + ((a*7) % 5)*1.2, '#e8e4da');
-        box(s0 + 10, s1 - 10, b1 - 6, b1, 80, 104, '#1e2226', '#2a2f33', '#16191c'); }}); }   // (its monitors on the far edge, their screens to him)
+      runPiece(items, a0, a1, b0, b1, 104, (s0, s1) => [solid(s0, s1, b0, b1, 80, 'console')], () => {
+        box(a0, a1, b0, b1, 0, 66, dark, darkF, darkS);
+        poly([P(a0, b0, 66), P(a1, b0, 66), P(a1, b1, 80), P(a0, b1, 80)], '#3b4248');   // (rising away from the engineer on its north side)
+        for(const [s0, s1] of runs(a0, a1, 110)) for(let a = s0 + 6; a < s1 - 4; a += 9) T(a, a + 4, b0 + 14 + ((a*7) % 5)*4, b0 + 18 + ((a*7) % 5)*4, 70 + ((a*7) % 5)*1.2, '#e8e4da');
+        for(const [s0, s1] of runs(a0, a1, 110)) box(s0 + 10, s1 - 10, b1 - 6, b1, 80, 104, '#1e2226', '#2a2f33', '#16191c'); }); }   // (its monitors on the far edge, their screens to him)
     { const [ma, mb] = R.micB;
       items.push({ a: ma, b: mb, z: 0, solids: [solid(ma - 60, ma + 60, mb - 30, mb + 30, 150, 'vocal booth')], draw: () => {
         box(ma - 60, ma + 60, mb - 30, mb - 20, 0, 150, '#5a6478', '#4a5466', '#3e4757');                  // the padded screen
@@ -165053,7 +165077,18 @@ function houseCanopy(fn){
        the gallery's edge and rail are the gallery's own (THE GALLERY) */
     for(const bay of M.L1){ const SF1 = LF, fascia = () => {}, railRun = () => {};
       const { a0, a1, st } = bay, col = st ? st.col : steel, mid = (a0 + a1)/2;
-      const sol = [wallSolid(a0, a1, SF1 - 20, SF1, Z2, 'shopfront', 0)].concat(bay.food ? [wallSolid(a0 + 14, a1 - 2, SF1, SF1 + 48, 75, 'counter', 0)] : []);
+      const sol = [wallSolid(a0, a1, SF1 - 20, SF1, Z2, 'shopfront', 0)];
+      /* A FOOD COURT COUNTER IN RUNS of ~50 along a (the long-fixture rule, walk-in kit W28; Sir, 2026-12-15, the older landmark interiors: one
+         piece 600 long), each its own stretch and solid; still the deepest thing in the room with its shopfront (dk, just after it): nothing
+         stands between them. Its real top the till's, 91 */
+      if(bay.food){ const RN = items.length;
+        runPiece(items, a0 + 14, a1 - 2, SF1, SF1 + 48, 91, (s0, s1) => [wallSolid(s0, s1, SF1, SF1 + 48, 75, 'counter', 0)], () => {
+          box(a0 + 18, a1 - 6, SF1, SF1 + 44, 0, 71, shade(col, 1.2), shade(col, 0.95), shade(col, 0.8));   // the counter, out on the concourse (75 -- docs/kits/library.md; Sir, 2026-11-23)
+          box(a0 + 14, a1 - 2, SF1 - 2, SF1 + 48, 71, 75, '#eef0ee', '#d4d8d6', '#c4c8c6');                 // its top
+          box(a1 - 50, a1 - 22, SF1 + 8, SF1 + 30, 75, 91, '#2b3138', '#23292f', '#1c2126');               // a till
+          for(const da of [26, 50, 74]) cyl(a0 + da, SF1 + 22, 54, 62, 7, shade(col, 1.4), '#fbf7ee');    // its wares
+        });
+        for(let k = RN; k < items.length; k++) Object.assign(items[k], { b: SF1, lvl: 0, dk: -20000 + a0*0.01 + 1e-3 + (k - RN)*1e-4 }); }
       items.push({ a: mid, b: SF1, z: 0, lvl: 0, dk: -20000 + a0*0.01, solids: sol, draw: () => {
         if(!inView(a0, a1, SF1, SF1 + 1, 0, Z2 + 94)) return;
         F(a0, a1, 0, Z2 - 40, wall, null, 0, SF1);
@@ -165066,10 +165101,7 @@ function houseCanopy(fn){
           if(st) blockWordIn(st.sign, a0 + 32, a1 - 20, Z2 - 150, Z2 - 116, SF1 + 1.1, '#fbf7ee', null, 6);
           if(st && st.goods) blockWordIn(st.goods, a0 + 44, a1 - 32, Z2 - 110, Z2 - 98, SF1 + 1.1, '#f3ecdc', null, 2.4);
           for(let r = 0; r < 3; r++) F(a0 + 40, a1 - 28, Z2 - 90 + r*10, Z2 - 86 + r*10, shade(col, 1.5), null, 0, SF1 + 1.1);   // its lines
-          box(a0 + 18, a1 - 6, SF1, SF1 + 44, 0, 71, shade(col, 1.2), shade(col, 0.95), shade(col, 0.8));   // the counter, out on the concourse (75 -- docs/kits/library.md; Sir, 2026-11-23)
-          box(a0 + 14, a1 - 2, SF1 - 2, SF1 + 48, 71, 75, '#eef0ee', '#d4d8d6', '#c4c8c6');                 // its top
-          box(a1 - 50, a1 - 22, SF1 + 8, SF1 + 30, 75, 91, '#2b3138', '#23292f', '#1c2126');               // a till
-          for(const da of [26, 50, 74]) cyl(a0 + da, SF1 + 22, 54, 62, 7, shade(col, 1.4), '#fbf7ee');    // its wares
+          /* (the counter out in front: its own runs, just after this -- above) */
           fascia(a0, a1); railRun(a0, a1);
           return;
         }
@@ -167692,12 +167724,20 @@ function houseCanopy(fn){
         return { dk: c === key ? key : c + (key - c)*1e-4,                           // (held at a wall, pieces keep their own order among themselves: the desk, then its chair)
                  frontOf: front.length ? front : undefined, backOf: back.length ? back : undefined };
       };
+      /* (a long fixture's real top, for its runs' zTop -- what its draw reaches, measured once by drawing it with a ctx that paints nothing,
+         as runPieceReach measures its reach: HOSP_RUNS) */
+      const hospRunTop = draw => { const m = { a0: 1e9, a1: -1e9, b0: 1e9, b1: -1e9, z1: -1e9 }, c0 = ctx, s0 = RP_MEAS;
+        RP_MEAS = m; ctx = RP_NULLCTX; try { draw(); } catch(e){} finally { ctx = c0; RP_MEAS = s0; } return m.z1 > 0 ? m.z1 : 100; };
       const FDK = [];   // (each piece's footprint and key: whoever stands in front of one goes after it -- PEOPLE AGAINST THE FURNITURE)
       for(const u of P2.furn){
         const r = u.r, am = (r[0] + r[1])/2, bm = (r[2] + r[3])/2;
         const ROUND = { plant: 18, iv: 10, extinguisher: 9, sanitiser: 10 }, ONWALL = /^(tv|board|pipes|directory)$/.test(u.k);
         const SK = sortKey(r, FH[u.k] || 110, am + (ONWALL ? r[2] + 1 : bm)), dk = SK.dk, frontOf = SK.frontOf, backOf = SK.backOf;
-        if(!ONWALL) FDK.push({ r, dk, h: FH[u.k] || 110 });
+        /* A LONG FIXTURE (a lab's bench, the pharmacy's cabinets, a counter, the nurses' station: over 150) IS BUILT IN RUNS (runPiece, ~50 each) -- the
+           long-fixture rule, walk-in kit W28 (Sir, 2026-12-15, the older landmark interiors): one piece keyed at its middle sorted wrong against
+           whoever stood behind its far end. Each run is keyed and held between the walls (sortKey) at its own stretch: HOSP_RUNS below */
+        const HL = !ONWALL && /^(bench|cabinet|counter|desk|station|island|files)$/.test(u.k) && Math.max(r[1] - r[0], r[3] - r[2]) > 150;   // (a desk's 140 stays one piece, its chair and sitter keyed against it)
+        if(!ONWALL && !HL) FDK.push({ r, dk, h: FH[u.k] || 110 });
         const fseg = ONWALL ? undefined : { r, h: FH[u.k] || 110, fl: n };   // (the walkers held against it: hospHold)
         const sol = ONWALL ? null : ROUND[u.k] ? { name: u.k, c: [am, bm], r: ROUND[u.k], h: 120, fl: n }
                   : u.k === 'table' ? { name: u.k, poly: R(r[0] - 6, r[1] + 44, r[2] - 6, r[3] + 34), h: 60, fl: n }
@@ -167751,7 +167791,7 @@ function houseCanopy(fn){
             draw: away ? () => chairLegs(r) : () => chair(r, back), seat: away ? () => chairSeat(r) : undefined, after: away ? () => chairBack(r, back) : undefined });
           continue;
         }
-        items.push({ a: am, b: ONWALL ? r[2] + 1 : bm, z: 0, dk, frontOf, backOf, when, fseg, solids: sol ? [sol] : undefined, draw: () => {
+        const drawU = () => {
           switch(u.k){
             case 'bed': bed(r, u.head, !!u.sleeper, !!u.couch); break;
             case 'desk': desk(r, u.face || 's'); break;
@@ -167786,7 +167826,16 @@ function houseCanopy(fn){
             case 'directory': directory(r); break;
             case 'liftcall': liftcall(r, false); break;
           }
-        } });
+        };
+        /* HOSP_RUNS: the long fixture's runs (along its long side), each its own stretch: its key held between the walls it meets, its
+           footprint for the people against the furniture (FDK), its solid, its share of the walkers' hold (fseg); the whole drawn clipped */
+        if(HL){ const h = FH[u.k] || 110, RN = items.length;
+          runPiece(items, r[0], r[1], r[2], r[3], hospRunTop(drawU), null, drawU, { alongB: r[3] - r[2] > r[1] - r[0] });
+          for(let k = RN; k < items.length; k++){ const F = items[k].fpLab, q = [F.a0, F.a1, F.b0, F.b1], S2 = sortKey(q, h, (q[0] + q[1])/2 + (q[2] + q[3])/2);
+            FDK.push({ r: q, dk: S2.dk, h });
+            Object.assign(items[k], { dk: S2.dk, frontOf: S2.frontOf, backOf: S2.backOf, when, fseg: { r: q, h, fl: n }, solids: [{ name: u.k, poly: R(q[0], q[1], q[2], q[3]), h: 100, fl: n }] }); }
+          continue; }
+        items.push({ a: am, b: ONWALL ? r[2] + 1 : bm, z: 0, dk, frontOf, backOf, when, fseg, solids: sol ? [sol] : undefined, draw: drawU });
       }
       /* the call post's arrows lit while a car is called to this floor (HOSP_LIFTS' call): a piece of their own, just after the post */
       for(const u of P2.furn) if(u.k === 'liftcall'){ const r = u.r, am = (r[0] + r[1])/2, bm = (r[2] + r[3])/2, SK = sortKey(r, HOSP_IN.WH, am + bm);
@@ -235908,6 +235957,7 @@ class WorldScene extends Phaser.Scene {
   drawBarDrinks(g, fx, x0, y0, sb, t){
     const K = this.K;
     for(const c of fx.who) for(const d of barDrinksAt(c, t)){
+      if(fx.b0 != null && (d.b + 7 < fx.b0 || d.b + 7 >= fx.b1)) continue;   // (the bar in runs: each drink with the run under its near (south) side)
       const P = z => this.W(x0 + 176, y0 + sb*d.b, z - 35), o = P(110);   // (the ballroom's bar top at 75, Sir 2026-11-20: the glasses as drawn for 110, set 35 down)
       g.fillStyle(0xf6f0dc, 1); g.fillEllipse(o.x, o.y, 13*K, 6.5*K);
       if(d.kind === 'coupe'){ const q = P(119); g.lineStyle(1.2*K, 0xdfe8ee, 1); g.lineBetween(o.x, o.y, q.x, q.y);
