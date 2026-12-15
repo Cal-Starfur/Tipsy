@@ -184994,16 +184994,17 @@ marinaEntry(),
         for(const sa of [GE + 40, GE + 250]){ box(sa, sa + 170, -1200, -1100, WH, WH + 30, '#9ad0e0', '#7ab0c0', '#6a9eae'); F(sa, sa + 170, WH, WH + 30, 'rgba(150,200,214,.55)', null, 0, -1100 + 0.5); } }
     }, { shell: true });
     /* the porch's steps and its canopy on two posts, out over the doorstep (the shell's too) */
+    /* (its steps their own piece, a floor (it.floor): under him and anyone stood on them, from inside and out -- Sir, 2026-12-14, "the
+       step is drawing over tipsey": with the canopy's `occ`, they went over him while he stood on them in the doorway) */
+    add([EA0-44, EA1+44, SF1, SF1+60], () => { box(EA0 - 44, EA1 + 44, SF1, SF1 + 60, 0, 6, stone, shade(stone, 0.9), stoneD); box(EA0 - 44, EA1 + 44, SF1, SF1 + 34, 6, 12, shade(stone, 1.04), stone, stoneD); }, { shell: true, floor: true, drawLow: () => { box(EA0 - 44, EA1 + 44, SF1, SF1 + 60, 0, 6, stone, shade(stone, 0.9), stoneD); box(EA0 - 44, EA1 + 44, SF1, SF1 + 34, 6, 12, shade(stone, 1.04), stone, stoneD); } });
     add([EA0-70, EA1+70, SF1-2, SF1+76], () => {
-      box(EA0 - 44, EA1 + 44, SF1, SF1 + 60, 0, 6, stone, shade(stone, 0.9), stoneD); box(EA0 - 44, EA1 + 44, SF1, SF1 + 34, 6, 12, shade(stone, 1.04), stone, stoneD);
       slab(EA0-34, EA1+34, 250, 270, SF1+74, SF1-2, teal, shade(teal,.72), shade(teal,1.15));
       for(const ca of [EA0-10, EA1+10]) cyl(ca, SF1+58, 0, 250, 7, shade(wall,.9));
       for(const lx of [DM - 70, DM + 70]){ tube(lx, SF1 + 40, 250, lx, SF1 + 40, 236, 1.2, '#6a7076'); ball(lx, SF1 + 40, 232, 6, '#fff1c4', '#fffbe8'); }   // a lamp under it each side
     }, { shell: true, drawLow: () => {
-      /* (FROM INSIDE, the same porch cut down to the room's front wall (TPE_IN.LH), as the mall's anchors (drawLow): its steps, and its two
+      /* (FROM INSIDE, the same porch cut down to the room's front wall (TPE_IN.LH), as the mall's anchors (drawLow): its two
          posts to that height, capped -- the canopy gone with the shell, nothing tall on the near side) */
       const LH = TPE_IN.LH;
-      box(EA0 - 44, EA1 + 44, SF1, SF1 + 60, 0, 6, stone, shade(stone, 0.9), stoneD); box(EA0 - 44, EA1 + 44, SF1, SF1 + 34, 6, 12, shade(stone, 1.04), stone, stoneD);
       for(const ca of [EA0-10, EA1+10]){ cyl(ca, SF1+58, 0, LH, 7, shade(wall,.9), shade(wall,1.08)); }
     } });
 
@@ -231022,7 +231023,8 @@ class WorldScene extends Phaser.Scene {
         const sk = it.share && _rimPk && _rimPk.share ? (_shellFor(_rimPk, it) ? _shK : SHELL_GHOST + (1 - SHELL_GHOST)*_shK)
                  : it.shell ? (_rimPk ? _shK : mallShellK(this)) : (it.cutHide && rim.name === 'Maritime Mall') ? mallShellK(this)
                  : it.ghost && _rimPk ? SHELL_GHOST + (1 - SHELL_GHOST)*_shK : 1;   // (a piece of the same building that stands over the room on screen but is not its shell -- Palmline Tower's shops round its lobby: ghosted, W26)
-        const dep = deck ? garageDeckDepthLab(it.a || 0, it.b) : it.occ ? (inRoom && it.pt ? q.x + q.y + n*1e-3 : occDepth(it.occ, n)) : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(rim.name, gg, G, this.K, it, fr.flank));
+        const dep = deck ? garageDeckDepthLab(it.a || 0, it.b) : it.floor ? under + n*1e-3 : it.occ ?   // (it.floor: a floor he stands on -- the school's porch steps -- always under him)
+           (inRoom && it.pt ? q.x + q.y + n*1e-3 : occDepth(it.occ, n)) : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(rim.name, gg, G, this.K, it, fr.flank));
         /* ...under it, the same front cut down to its band (drawLow), whole, while it is less than whole: what stands
            of it from inside */
         if(sk < 1 && it.drawLow) vq.push({ depth: dep - 1e-4, fn: (g) => this.bcDraw(g, "rim|" + rim.name + "|low|" + n, q.x, q.y, gg => LIB.drawItem(rim.name, gg, G, this.K, { draw: it.drawLow }, fr.flank)) });
