@@ -64113,9 +64113,9 @@ function svlArcTick(scene, ow){
   for(let i = 0; i < SVL_ARC.beats.length; i++){
     const k = SVL_ARC.beats[i];
     if(k === 'arrive' && !svlArriveStart(scene, ow, now)) continue;   // (the van waits till he is in the Flats, by a shop)
-    if(k === 'crew') tpToast("Gideon: \"Silverline's got a crew. Build your own.\" Street Crew is open in the Store.");
+    if(k === 'crew') tpToast("Gideon: \"Silverline's got a crew. Build your own.\" Street Crew is open in your garage's Business tab.");
     if(k === 'van'){ const d = sdDepot(); tpToast("Fleet dispatch: \"The drone spotted a Silverline van parked by " + (d ? d.shop : "a Flats shop") + ". Odd spot for it.\""); }
-    if(k === 'grow') tpToast("KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\" The share meter is in the Store.");
+    if(k === 'grow') tpToast("KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\" The share meter is in your garage's Business tab.");
     SVL_ARC.beats.splice(i, 1); SVL_ARC.freeT = 0;
     return;
   }
@@ -64737,7 +64737,8 @@ function turfDetail(name, btn, note){
   btn.className = afford ? "tpBuy" : "tpLockedBtn";
   btn.textContent = (theirs ? "Challenge" : "Buy") + ` — ${tpMoney(P)}`; btn.disabled = !afford;
   if(!afford) note.textContent = `Need ${tpMoney(P - tpProfile.walletCents)} more in tips`;
-  btn.onclick = () => { if(turfStart(name)){ tpRender(); tpCloseDetail(); if(typeof tpCloseProfile === "function") tpCloseProfile(); } };
+  btn.onclick = () => { if(turfStart(name)){ tpRender(); tpCloseDetail(); if(typeof tpCloseProfile === "function") tpCloseProfile();
+    if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose(); } };
   return true;
 }
 function turfStart(name){
@@ -64766,7 +64767,7 @@ function turfEnd(s){
     if(!Array.isArray(tpProfile.svlStations)) tpProfile.svlStations = [];
     if(!tpProfile.svlStations.includes(name)) tpProfile.svlStations.push(name);
     tpSaveProfile(); if(typeof tpRender === "function") tpRender();
-    tpToast("Silverline won " + turfShort(name) + ", " + them + " to " + me + ". Your tips stay in your wallet. Win it back from the Store.");
+    tpToast("Silverline won " + turfShort(name) + ", " + them + " to " + me + ". Your tips stay in your wallet. Win it back from your garage's Business tab.");
   }
 }
 /* every frame: the clock (play only) and the pill */
@@ -64796,7 +64797,7 @@ function chargeSaleNotice(scene, t){
   const st = near && near.dist < 60 ? near.station : null;
   const name = st && CHARGE_FOR_SALE.names.includes(st.name) && !chargeStationOwned(st) ? st.name : null;
   if(name && name !== _chargeSaleAt)
-    tpToast(name + " is for sale: " + tpMoney(CHARGE_FOR_SALE.priceCents) + " in tips, in the Store.");
+    tpToast(name + " is for sale: " + tpMoney(CHARGE_FOR_SALE.priceCents) + " in tips, in the garage's Business tab.");
   _chargeSaleAt = name || (near && near.dist < 160 ? _chargeSaleAt : null);
 }
 
@@ -263265,7 +263266,7 @@ function hjShowWin(s){
     winSub = "All ten cleared \u2014 claim it in your Trophy Case.";
     headlineCol = "#ffd15c";
   } else if(tpProfile.equipped !== "fire-chief"){
-    winSub = "Fire Chief \u2014 equip it in your Store.";
+    winSub = "Fire Chief \u2014 equip it in your garage's Skins.";
   }
 
   const sheetRow = (html) =>
@@ -271638,8 +271639,7 @@ function tpMapExplore(){
         else if(hit.id === "you") tpMapResumeDriving();
         /* a locked hood is a store card, not a place you can drive to */
         else if(hit.id.startsWith("hood:")){
-          tpOpenProfile(); tpSetTab("store");
-          tpOpenDetail("hood", parseInt(hit.id.slice(5), 10));
+          if(garageBusiness()) tpOpenDetail("hood", parseInt(hit.id.slice(5), 10));
         }
       } else {
         /* and it puts the drawer down. The list no longer covers the
@@ -274708,7 +274708,7 @@ function tpBankDayTip(payout){
   tpProfile.deliveries += 1;
   tpSaveProfile();
   const opened = hoodsOpenNow().filter(i => !was.includes(i));
-  if(opened.length) tpToast(`Now in the Store: ${opened.map(i => HOODS[i].n).join(", ")}`);
+  if(opened.length) tpToast(`Now in your garage's Business tab: ${opened.map(i => HOODS[i].n).join(", ")}`);
 }
 /* Called when a delivery is banked (tdReleaseToFreePlay). Kept separate
    from the win itself so that wiring can change without touching the
@@ -274870,10 +274870,10 @@ function tpStoreHeading(text){
   h.textContent = text;
   return h;
 }
-function tpRenderStore(){
-  const grid = document.getElementById("tpStoreGrid");
-  grid.innerHTML = "";
-  /* HOODS first: they are the progression, skins are the vanity */
+/* THE BUSINESS (Sir, 2026-12-15: "put all of this in the garage, i dont like this store tab"): the garage's Business tab --
+   hoods, Street Crew and charging stations -- in a grid of the old Store's cards (tpBusinessCards). Skins are the garage's
+   Skins tab. tpRenderStore() re-renders the tab when it is up. */
+function tpBusinessCards(grid){
   grid.appendChild(tpStoreHeading("Hoods"));
   { const sr = document.createElement("div");
     sr.className = "tpSuccessRow";
@@ -274901,34 +274901,13 @@ function tpRenderStore(){
   });
   crewStoreCards(grid);   // THE STREET CREW (CREW)
   chargeStoreCards(grid);   // THE CHARGING STATIONS FOR SALE (CHARGE_FOR_SALE)
-  grid.appendChild(tpStoreHeading("Skins"));
-  TP_SKINS.forEach(skin=>{
-    const owned = tpProfile.owned.has(skin.skinId);
-    const equipped = tpProfile.equipped === skin.skinId;
-    const isAchievement = skin.unlockType === "achievement";
-    const locked = isAchievement && !owned;
-
-    const card = document.createElement("div");
-    card.id = "tpSkinCard-" + skin.skinId;
-    card.className = "tpSkinCard" + (equipped ? " tpEquipped" : "") + (locked ? " tpLocked" : "");
-
-    let stateHtml;
-    if (equipped) stateHtml = `<div class="tpEquipBadge">Equipped</div>`;
-    else if (owned) stateHtml = `<div class="tpOwnedBadge">Owned</div>`;
-    else if (isAchievement) stateHtml = `<div class="tpLockRow">${tpLockSvg("#8f8571", 14)} Trophy Case</div>`;
-    else {
-      const afford = tpProfile.walletCents >= skin.priceCents;
-      stateHtml = `<div class="tpPriceTag${afford ? "" : " tpShort"}">${tpMoney(skin.priceCents)}</div>`;
-    }
-
-    card.innerHTML = `
-      <div class="tpSwatch">${tpRobotSvg(skin.filter,34,skin.skinId)}</div>
-      <div class="tpSkinName">${skin.displayName}</div>
-      <div class="tpStateRow">${stateHtml}</div>
-    `;
-    card.addEventListener("click", ()=>tpOpenDetail("skin", skin.skinId));
-    grid.appendChild(card);
-  });
+}
+function tpRenderStore(){ if(typeof window.garageBizRefresh === "function") window.garageBizRefresh(); }
+/* to the Business tab: the garage when he can open it (parked on a pad), else where to find it */
+function garageBusiness(){
+  if(typeof window.garageOpenTab === "function" && window.garageOpenTab("business")) return true;
+  tpToast("Hoods, Street Crew and stations are in your garage: park on a charging pad, Business tab.");
+  return false;
 }
 
 function tpRenderMissions(){
@@ -275082,9 +275061,8 @@ function tpRenderMissions(){
 function tpSetTab(tab){
   tpActiveTab = tab;
   document.getElementById("tpTabTrophy").className = "tpTabBtn" + (tab==="trophy" ? " tpActive" : "");
-  document.getElementById("tpTabStore").className = "tpTabBtn" + (tab==="store" ? " tpActive" : "");
+  if(tab === "store"){ tab = tpActiveTab = "trophy"; garageBusiness(); }   // (the Store is the garage's Business tab now)
   document.getElementById("tpTrList").style.display = tab==="trophy" ? "" : "none";
-  document.getElementById("tpStoreGrid").style.display = tab==="store" ? "grid" : "none";
   /* The wallet is only meaningful where you can SPEND it. On the Trophy
      Case it was just noise, and in the header it sat directly under the
      always-on robot button. Shown on the Store tab only, and moved into
@@ -275127,8 +275105,7 @@ function tpOpenDetail(kind, id){
         tpSaveProfile();
         tpCloseDetail();
         tpRender();
-        tpSetTab("store");
-        tpToast(`${rewardSkin.displayName} added to your Store — from ${tr.name}!`);
+        tpToast(`${rewardSkin.displayName} is in your garage's Skins — from ${tr.name}!`);
         tpPulseEl("tpSkinCard-" + rewardSkin.skinId);
         tpSubmitClaim(tr.id);
       };
@@ -275915,7 +275892,6 @@ document.getElementById("tpMissionsPanel").addEventListener("click", e=>{
   if(["tpMissionsPanel","tpMissionsBody","tpMissionsList"].includes(e.target.id)) tpCollapseMissions();
 });
 document.getElementById("tpTabTrophy").addEventListener("click", ()=>tpSetTab("trophy"));
-document.getElementById("tpTabStore").addEventListener("click", ()=>tpSetTab("store"));
 tpInitStaticIcons();
 tpRender();
 
@@ -276421,6 +276397,9 @@ requestTpProfile();
     #grTop .grWal{padding:0 10px;font-size:14px}
   }
   /* the tray lower (Sir, 2026-10-10: "just move this down"): its list 18vh tall (was 28), scrolling for the rest, so more of the room shows over it */
+  #grBizGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;text-align:left}
+  #grBizGrid .tpSuccessRow{color:#c9ccd3}
+  #grBizGrid .tpSuccessRow b{color:#fff}
   #grPanel.grList{display:block;max-height:18vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
     color:#e8eaef;text-align:left}
   .grSec{font-size:11px;letter-spacing:1.5px;color:#8f95a1;margin:4px 2px 8px}
@@ -276558,7 +276537,7 @@ requestTpProfile();
         <button class="on" data-t="fleet">Bot</button><button data-t="skins">Skins</button><button data-t="paint">Paint</button><button data-t="eyes">Eyes</button>
         <button data-t="mouth">Mouth</button><button data-t="wheels">Wheels</button>
         <button data-t="antenna">Antenna</button><button data-t="decals">Decals</button>
-        <button data-t="upgrades">Upgrades</button><button data-t="build">Build</button>
+        <button data-t="upgrades">Upgrades</button><button data-t="build">Build</button><button data-t="business">Business</button>
       </div>
       <div id="grPanel"></div>
     </div>`;
@@ -277115,13 +277094,14 @@ requestTpProfile();
   });
   /* GIDEON'S TABS (gd4): the humanoid, chosen, has his own set -- Shell, Face, Band & pack, Feet -- then Fleet; Tipsey and every other vehicle keep the old */
   const GD_TABS = [['g-looks', 'Skins'], ['g-build', 'Build'], ['g-shell', 'Shell'], ['g-face', 'Face'], ['g-head', 'Head'], ['g-outfit', 'Outfit'], ['g-finish', 'Finish'], ['g-decals', 'Decals'], ['g-parts', 'Band & pack'], ['g-feet', 'Feet']];
+  const GD_TAIL = '<button data-t="business">Business</button>';   // (the Business tab is his whatever he drives)
   function syncTabs() {
     const T = $('grTabs'), gid = fleetCur() === 'humanoid', key = gid + '|' + (typeof gscOwned === 'function' && gscOwned());
     if (T._gid === key) return;
     T._gid = key;
     const tabs = GD_TABS.concat(typeof gscOwned === 'function' && gscOwned() ? [['g-scooter', 'Scooter']] : []);   // (his own scooter, once it is his: GSC)
-    T.innerHTML = gid ? '<button data-t="fleet">Bot</button>' + tabs.map(([i, n], k) => `<button${k ? '' : ' class="on"'} data-t="${i}">${n}</button>`).join('') : TABS_TIPSEY;   // (Bot -- the fleet -- first: Sir, 2026-11-30)
-    if (gid) { if (!tab.startsWith('g-') && tab !== 'fleet') tab = 'g-looks'; }
+    T.innerHTML = gid ? '<button data-t="fleet">Bot</button>' + tabs.map(([i, n], k) => `<button${k ? '' : ' class="on"'} data-t="${i}">${n}</button>`).join('') + GD_TAIL : TABS_TIPSEY;   // (Bot -- the fleet -- first: Sir, 2026-11-30)
+    if (gid) { if (!tab.startsWith('g-') && tab !== 'fleet' && tab !== 'business') tab = 'g-looks'; }
     else if (tab.startsWith('g-')) tab = 'fleet';
     for (const x of T.querySelectorAll('button[data-t]')) x.classList.toggle('on', x.dataset.t === tab);
   }
@@ -278167,6 +278147,7 @@ requestTpProfile();
     if (tab === 'antenna') { renderAntenna(P); return; }
     if (tab === 'decals') { renderDecals(P); return; }
     if (tab === 'fleet') { renderFleet(P); return; }
+    if (tab === 'business') { renderBusiness(P); return; }
     if (tab.startsWith('g-')) { renderGideon(P); return; }
     if (tab !== 'paint' && tab !== 'skins') {
       const names = { eyes: 'Eye shapes and colours', mouth: 'Mouths', wheels: 'Tyres and hubs',
@@ -278601,6 +278582,21 @@ requestTpProfile();
     if (k === 'humanoid') return "his pad in Brew & Bolt's back room";   // (Gideon: gd2)
     return B ? B.name : bay.name.toLowerCase();
   }
+  /* THE BUSINESS TAB (Sir, 2026-12-15): the old Store's hoods, Street Crew and stations (tpBusinessCards); their sheets over the garage */
+  function renderBusiness(P) {
+    P.className = 'grList';
+    P.innerHTML = '';
+    const G = document.createElement('div'); G.id = 'grBizGrid';
+    tpBusinessCards(G);
+    P.appendChild(G);
+  }
+  window.garageBizRefresh = () => { if (open && tab === 'business') renderTab(); };
+  window.garageOpenTab = t => {
+    const s = scn();
+    if (!open) { if (!(s && s._doorShut && s.ow && owTripMode(s.mode))) return false; garageOpen(s); }
+    tab = t; syncTabs(); for (const x of $('grTabs').querySelectorAll('button[data-t]')) x.classList.toggle('on', x.dataset.t === tab);
+    renderTab(); return true;
+  };
   function renderFleet(P) {
     P.className = 'grList';
     const cur = fleetCur();

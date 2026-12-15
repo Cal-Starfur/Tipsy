@@ -976,7 +976,7 @@
     box-shadow:0 0 0 3px rgba(255,122,26,.25);}
 
   /* ---- shared detail sheet ---- */
-  #tpDetailScrim{position:fixed;inset:0;background:rgba(20,22,27,.5);z-index:55;
+  #tpDetailScrim{position:fixed;inset:0;background:rgba(20,22,27,.5);z-index:190;   /* (over the garage, 180: its Business tab) */
     display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .18s;}
   #tpDetailScrim.open{opacity:1;pointer-events:auto;}
   #tpDetailSheet{width:100%;background:#f0ece0;border-radius:20px 20px 0 0;
@@ -1621,18 +1621,16 @@
   </div>
 </div>
 
-  <!-- ===== Tipsey Profile: Trophy Case + Store (Phase A) ===== -->
+  <!-- ===== Tipsey Profile: Trophy Case (the Store moved to the garage's Business tab: Sir, 2026-12-15) ===== -->
   <div id="tpProfilePanel">
     <div id="tpProfSheet">
       <div id="tpProfGrab"></div>
       <div id="tpTabBar">
         <button class="tpTabBtn" id="tpTabTrophy">Trophy Case</button>
-        <button class="tpTabBtn" id="tpTabStore">Store</button>
         <div id="tpWalletPill"><span class="tpWVal" id="tpWalletVal">$0.00</span></div>
       </div>
       <div id="tpProfBody">
         <div id="tpTrList"></div>
-        <div id="tpStoreGrid" style="display:none;"></div>
       </div>
     </div>
   </div>
@@ -1761,6 +1759,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=6b9153079b1d"></script>
+<script src="game-logic.js?v=925d519a35b9"></script>
 </body>
 </html>
