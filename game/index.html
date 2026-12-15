@@ -198843,7 +198843,6 @@ function brQueue(scene, vq){
     if(scene.visWorldPt(H.x, H.y, 320, 160)){
       const b = { x: H.x, y: H.y, yaw: H.a, speed: 0, heel: 0.02*Math.sin(now/1300), trim: 0 };
       vq.push({ depth: H.x + H.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t, BR_RIVAL.skin, null, BR_RIVAL.rider) });
-      if(!BR.talk) vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'racing', t) });
     }
     if(!fleetCur()) boatBayQueue(scene, vq, B, null);
     return;
@@ -263560,8 +263559,6 @@ function hjrQueue(scene, vq){
   const fwd = { x: Math.cos(HJR.yaw), y: Math.sin(HJR.yaw) }, moving = HJR.v > 0.01, pitch = HJR.pitch || 0, wp = HJR.wp;
   vq.push({ depth: HJR.x + HJR.y + (HJR.z > 2 ? HJR.z : 0), fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: HJ_CHIEF, lidHelmet: true, x: HJR.x, y: HJR.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
     ku: HJR.tipT > 0 ? { a: 1, b: 0 } : { a: 0, b: 0 }, tipT: HJR.tipT || 0, lidAng: 0, wheelPhase: wp, moving, pitch }) });
-  if(!hjwShown() && HJR.ph === 'home' && scene.mode === "freeroam" && !storiesHidden() && !HJR.talk)
-    vq.push({ depth: HJR.x + HJR.y + 2, fn: (g, t) => scene.drawBeacon(g, HJR.x, HJR.y, "hydrant", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: HJR.x, shY: HJR.y, sz: z }) });
 }
 /* ==================== CONE SLALOM, IN THE OPEN WORLD (Sir, 2026-12-01: "we have a slalom run ... it runs on an old system so we
    want to make it run in our new world. its the same idea but we have new stearing and we have new ramps we can use") ====================
@@ -264773,8 +264770,6 @@ function csQueue(scene, vq){
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const th = CS.hostTh || 0, fwd = { x: Math.cos(th), y: Math.sin(th) };
     vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
-    if(scene.mode === "freeroam" && !storiesHidden() && !CS.talk)
-      vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, "trafficcone", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: H.x, shY: H.y, sz: z }) });
     return;
   }
   if(!CS.cones) return;
@@ -265590,8 +265585,6 @@ function fsQueue(scene, vq){
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const fwd = { x: 0, y: 1 };                                   // waiting out front, facing the street
     vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
-    if(scene.mode === "freeroam" && !storiesHidden() && !SCR.talk)
-      vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, "racing", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: H.x, shY: H.y, sz: z }) });
     return;
   }
   const P = fsPlan();
@@ -266232,8 +266225,6 @@ function bdQueue(scene, vq){
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const fwd = { x: 1, y: 0 };                                   // waiting out front, facing the street (RK2)
     vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
-    if(scene.mode === "freeroam" && !storiesHidden() && !BD.talk)
-      vq.push({ depth: H.x + H.y + 2, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, "racing", t, { s: 1, a: 1, dz: z + 45, spin: 0, shA: 1, shX: H.x, shY: H.y, sz: z }) });
     return;
   }
   const P = bdPlan();
