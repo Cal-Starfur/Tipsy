@@ -181950,10 +181950,7 @@ marinaEntry(),
       /* the seen end: its barrel, the fascia's end, the valance's scallops along it */
       { const q = [P(endA,bb,SW)]; for(let k = 0; k <= 6; k++){ const t = k/6; q.push(P(endA, bb + COUT*t, topZ(t))); } q.push(P(endA,F0,ZFB));
         poly(q, shade(wall,.78));
-        poly([P(endA,F0-4,ZF+0.2),P(endA,F0,ZF+0.2),P(endA,F0,ZFB),P(endA,F0-4,ZFB)], shade(gilt,.8));
-        for(let k = 0; k < 3; k++){ const b0 = F0 - COUT*(k + 1)/3, b1 = F0 - COUT*k/3, sc = [];
-          const sf = []; for(let m = 0; m <= 8; m++){ const u = m/8; sc.push(P(endA, b0 + (b1 - b0)*u, ZFB - VD*Math.sin(Math.PI*u))); sf.push(P(endA, b0 + (b1 - b0)*u, ZFB - (VD - 2.5)*Math.sin(Math.PI*u))); }
-          poly(sc, shade(gold,.78)); poly(sf, shade(navy,.8)); } }
+        poly([P(endA,F0-4,ZF+0.2),P(endA,F0,ZF+0.2),P(endA,F0,ZFB),P(endA,F0-4,ZFB)], shade(gilt,.8)); }
       /* the fascia: gilt, its mouldings, the name on its navy panel, its bulbs */
       F(ca0, ca1, ZFB, ZF, gilt, null, 0, F0);
       F(ca0, ca1, ZF-3, ZF, shade(gold,1.2), null, 0, F0+0.2);
@@ -181967,13 +181964,22 @@ marinaEntry(),
         try { blockWordIn('SEABREEZE BALLROOM', rev ? 2*GM - (ca1-136) : ca0+136, rev ? 2*GM - (ca0+136) : ca1-136, ZFB+8, ZF-8, F0+0.5, '#f3dc9a', '#7a5a2a'); } finally { MIRROR = m0; } }
       for(const [u0, u1] of [[ca0+14, ca0+108], [ca1-108, ca1-14]])
         for(let k = 0; k < 6; k++) ball(u0 + (u1 - u0)*(k + 0.5)/6, F0+1, (ZF + ZFB)/2, 3.4, '#fff0c0', '#fffbe4');
-      /* the valance under it: navy scallops, each edged in gold */
-      { const n = 14;
-        for(let k = 0; k < n; k++){ const a0 = ca0 + (ca1 - ca0)*k/n, a1 = ca0 + (ca1 - ca0)*(k + 1)/n, rim = [], fill = [];
-          for(let m = 0; m <= 8; m++){ const u = m/8, a = a0 + (a1 - a0)*u, d = Math.sin(Math.PI*u);
-            rim.push(P(a, F0+0.4, ZFB - VD*d)); fill.push(P(a, F0+0.6, ZFB - (VD - 2.5)*d)); }
-          rim.push(P(a1, F0+0.4, ZFB+0.5)); rim.push(P(a0, F0+0.4, ZFB+0.5)); fill.push(P(a1, F0+0.6, ZFB+0.5)); fill.push(P(a0, F0+0.6, ZFB+0.5));
-          poly(rim, gold); poly(fill, navy); } }
+      /* THE VALANCE, ONE PIECE ROUND THE CORNER (Sir, 2026-12-15: the end's scallops hung off the barrel as a loose flap -- they hung from
+         the fascia's foot, 210, all the way back to the wall, where the end's own underside is up at 240): one hem along the canopy's
+         outline, from the wall up the seen end to the corner and along the front, each scallop hung from that edge's own underside
+         (sofZ: the soffit's line on the end, the fascia's foot on the front), the corner on a scallop's joint -- the end's leg first,
+         the front's, nearer, over it. Navy scallops, each edged in gold. */
+      { const sgn = endA === ca1 ? 1 : -1, aFar = endA === ca1 ? ca0 : ca1;
+        const legs = [{ p0: [endA, bb], p1: [endA, F0], n: 3, off: [sgn, 0], sh: .8 },
+                      { p0: [endA, F0], p1: [aFar, F0], n: 14, off: [0, 1], sh: 1 }];
+        for(const L of legs) for(let k = 0; k < L.n; k++){
+          const at = u => { const t = (k + u)/L.n; return [L.p0[0] + (L.p1[0] - L.p0[0])*t, L.p0[1] + (L.p1[1] - L.p0[1])*t]; };
+          const rim = [], fill = [], top = [];
+          for(let m = 0; m <= 8; m++){ const u = m/8, [a, b] = at(u), z0 = sofZ(b), d = Math.sin(Math.PI*u);
+            rim.push(P(a + L.off[0]*0.4, b + L.off[1]*0.4, z0 - VD*d)); fill.push(P(a + L.off[0]*0.6, b + L.off[1]*0.6, z0 - (VD - 2.5)*d)); }
+          for(const u of [1, 0]){ const [a, b] = at(u); top.push([a, b, sofZ(b) + 0.5]); }
+          for(const [a, b, z] of top){ rim.push(P(a + L.off[0]*0.4, b + L.off[1]*0.4, z)); fill.push(P(a + L.off[0]*0.6, b + L.off[1]*0.6, z)); }
+          poly(rim, shade(gold, L.sh)); poly(fill, shade(navy, L.sh)); } }
     }
     }});
     if(state.props){
