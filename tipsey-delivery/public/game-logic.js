@@ -203088,7 +203088,7 @@ function houseWalkinFrontQueue(scene, queuePerson){
    doubled at night so there are 2 gangs looking to score in the flats at night. they wander the streets looking to steel from robots not
    just tipsy but also his fleet and the silverline too"): three in dark hoodies, gaiters up over their noses, a backpack each (streetLook
    'porchPirate'; the pack pprPack: behind the body while they face the eye, over the back while it is turned to it, its straps down the
-   chest). One gang about the Flats from the very start, a second at night (isNightNow; gone again by day once off his screen).
+   chest). One gang about the Flats from the very start, PPR_NIGHT of them after dark (isNightNow; gone again by day once off his screen).
      roam    they stroll the Flats' pavements on the crew's walk graph (crewNext, crewLeg, the lights at a crossing), the three in file
              on the leader's trail (PPR_FORM), now and then stood about at a corner (loiter); never back to any house
      mark    HIM with an order aboard (orderAboard) on his screen within see of them (one gang at him at a time) -- or a robot carrying
@@ -203112,9 +203112,13 @@ function houseWalkinFrontQueue(scene, queuePerson){
 const PPR = { gangs: [], lt: 0, grid: null, lidHeld: false, lidFlip: null };
 const PPR_CFG = { see: 620, lose: 1900, chaseMs: 22000, coolMs: 45000, runV: 0.17, jogV: 0.13, walkV: 0.075, reach: 58, fleeMs: 9000,
                   robotSee: 560, robotMs: 15000, robotCool: 60000, loiterP: 0.3, loiter: [3000, 8000], scanMs: 500, apart: 2000 };
-/* the gangs: the day's, and the night's second (isNightNow) -- each its own three, its own packs */
+/* the gangs: the day's, and after dark the rest of them (isNightNow; Sir, 2026-12-15: "bump up the amount of porch pirates that are
+   around after dark to make it less safe for tipsey") -- each its own three, its own packs */
 const PPR_GANGS = [{ seeds: [0x9a1e1, 0x9a1e7, 0x9a1f3], packs: [0x2a5a8a, 0xb8322a, 0x4a6a3a] },
-                   { seeds: [0x9a2e3, 0x9a2e9, 0x9a2f5], packs: [0x6a3a7a, 0xc8a22a, 0x3a3d42] }];
+                   { seeds: [0x9a2e3, 0x9a2e9, 0x9a2f5], packs: [0x6a3a7a, 0xc8a22a, 0x3a3d42] },
+                   { seeds: [0x9a3d1, 0x9a3d9, 0x9a3e7], packs: [0x1f6a6a, 0x8a5a2a, 0x7a1f2a] },
+                   { seeds: [0x9a4b3, 0x9a4bd, 0x9a4c5], packs: [0x2a2a5a, 0x5a7a2a, 0xa83a6a] }];
+const PPR_NIGHT = 4;   // gangs out after dark (one by day)
 const PPR_PRY = { inMs: 600, digMs: 900, outMs: 350, lidMs: 1700 };   // (the reach in as the lid comes up, the rummage, the parcel out; the lid up this long)
 /* how the three stroll behind their trail: how far back along it, and across it */
 const PPR_FORM = [[0, -12], [34, 14], [66, -6]];
@@ -203334,8 +203338,8 @@ function pprTick(scene){
   const C = crewGraph(grid); if(!C.list.length) return;
   const now = scene.time.now, dt = Math.min(60, Math.max(0, now - (PPR.lt || now))); PPR.lt = now;
   if(PPR.grid !== grid){ PPR.grid = grid; PPR.gangs = []; }
-  /* (out from the start; a second gang about the Flats at night, gone again by day once off his screen and up to nothing) */
-  const want = isNightNow() ? 2 : 1;
+  /* (out from the start; more gangs about the Flats after dark, PPR_NIGHT, gone again by day once off his screen and up to nothing) */
+  const want = isNightNow() ? Math.min(PPR_NIGHT, PPR_GANGS.length) : 1;
   if(PPR.gangs.length < want){ const R = pprGangMake(PPR.gangs.length); if(pprPlace(scene, C, R)){ PPR.gangs.push(R); R.armT = now + 8000; } }
   if(PPR.gangs.length > want){ const R = PPR.gangs[PPR.gangs.length - 1];
     if(R.st === 'roam' && !R.down && !R.gang.some(m => scene.visWorldPt(m.x, m.y, 120, 260))) PPR.gangs.pop(); }
