@@ -61353,7 +61353,7 @@ const SEASON_ONE = {
      tick   (scene, ow)        every play frame, after the races' ticks
      queue  (scene, worldVQ)   every frame's world queue, after the races' (as csQueue: { depth, fn(g, t) } items)
    A side mission's map pin: give its TP_SIDE_MISSIONS entry a pin() returning { x, y } (the map, search and GPS read it) */
-const SEASON_HOOKS = { tick: [], queue: [], people: [], bays: [] };
+const SEASON_HOOKS = { tick: [], queue: [], people: [], bays: [], crowd: [] };   // (crowd (scene, t, out): more rounds the walkers step round -- updateCrowd)
 function seasonHooksTick(scene, ow){ for(const f of SEASON_HOOKS.tick){ try { f(scene, ow); } catch(e){ if(!seasonHooksTick.e){ seasonHooksTick.e = 1; console.error(e); } } } }
 function seasonHooksQueue(scene, vq){ for(const f of SEASON_HOOKS.queue) f(scene, vq); }
 /* the story up next: the first of the order that is in the game and not done (null: the season is played out) */
@@ -66029,7 +66029,7 @@ function svlOutOfDepot(G, b){
                     chapter 3 end: ['request-line','catch-of-the-day','kart-winner','minding-the-shop','goth-uniform','lighthouse-run',
                       'the-getaway','open-house','tweaker-snatch'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile()
                     a beat now: svlBeat('arrive') (or 'crew', 'van', 'grow') */
-const SVL_ARC = { beats: [], arrive: false, grow: false, run: null, freeT: 0, zoomBack: 0 };
+const SVL_ARC = { beats: [], arrive: false, grow: false, run: null, away: null, freeT: 0, zoomBack: 0 };
 var svlBlockMat = null;   // (the pickup mat one of Silverline's robots is sat on: owMissionMatAt passes it by -- SVLX.blk)
 const SVL_ARC_IDS = { 'request-line': 'arrive', 'minding-the-shop': 'crew', 'lighthouse-run': 'van', 'tweaker-snatch': 'grow' };
 function svlOnMissionDone(id, first){ const k = SVL_ARC_IDS[id]; if(first && k && svlOn()) svlBeat(k); }
@@ -66041,6 +66041,8 @@ function svlArcFree(scene, ow){
 }
 function svlArcTick(scene, ow){
   const now = scene.time.now;
+  if(SVL_ARC.away){ const R = SVL_ARC.away, dt = Math.min(50, now - (R.tPrev || now)); R.tPrev = now;
+    if(scene._inside || (R.left && now > R.go + SVL_ARRIVE.outMs) || now - R.t0 > 150000 || !(scene.route && scene.route.grid === _crewGrid)){ if(R.sp) R.sp.busy = false; SVL_ARC.away = null; } else svlVanMove(scene, R, now, dt); }
   if(SVL_ARC.run){ svlArriveTick(scene, now); return; }
   if(!SVL_ARC.beats.length) return;
   if(!svlArcFree(scene, ow)){ SVL_ARC.freeT = 0; return; }
@@ -66062,75 +66064,234 @@ function svlArcTick(scene, ow){
      van      it rolls past without stopping; then Fleet dispatch: the drone's on it (the clue Special Delivery's tail follows)
      grow     it stops, three more roll out; the radio: they've taken Charging 7
    Talk short, a line a bubble (Mission talk). ~10-15 s each, his input back the moment it ends */
-const SVL_ARRIVE = { inMs: 3000, stopMs: 3800, outMs: 3000, inD: 2200, outD: 2600, botMs: 1800 };
+const SVL_ARRIVE = { inMs: 3400, outMs: 3200, inD: 2200, outD: 2600, botV: 0.2, botGap: 600, pull: 320, lane: 616, doorMs: 450, shutMs: 500 };
+/* (Sir, 2026-12-15: "Sterling not being in the van when it drives off.. their van doesnt have a driver? we need to make sure that the SLD crew
+   and Sterling are all aware of the environment and other people and tipsy"): Sterling drives the van in every scene (at the wheel, data.cabin);
+   it pulls into a free kerb space (kerbCarsOf's free: the traffic goes by, as a kerb visit's car) and out again; on the crew beat its driver's
+   door opens and he steps out, walks round its nose or tail through the gap to the pavement and on to Tipsey -- round the street's furniture
+   and him (svlClearPath) -- and back the same way, in, the door shut, and only then off it goes. The robots roll out of its back through the
+   gap behind it, to clear spots on the pavement away from him. The van, Sterling and the robots are in the walkers' way (SEASON_HOOKS.crowd:
+   they step round them), and a car coming up behind the van in its lane waits while it pulls in or out (svlArriveYield) */
 const SVL_CUT = {
   arrive: { bots: 2, near: 600, say: "Silverline Couriers, at your service.", radio: "KTDE 98.1: \"Silverline Couriers: faster, cheaper, everywhere.\"" },
-  crew:   { bots: 0, near: 420, sterling: "Sterling, Silverline Recovery. We run crews now. You run alone.", sterlingBtn: "We'll see." },
+  crew:   { bots: 0, near: 280, sterling: "Sterling, Silverline Recovery. We run crews now. You run alone.", sterlingBtn: "We'll see." },
   van:    { bots: 0, near: 650, pass: true },
   grow:   { bots: 3, near: 600, say: "Five of us now. Make way.", radio: "KTDE 98.1: \"Silverline's taking the Flats. Five robots and counting.\"" }
 };
+function svlPoly(pts){ const seg = []; let len = 0; for(let i = 1; i < pts.length; i++){ const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(l); len += l; } return { pts, seg, len }; }
+function svlPolyAt(P, d){
+  d = Math.max(0, Math.min(P.len, d));
+  for(let i = 0; i < P.seg.length; i++){
+    if(d <= P.seg[i] || i === P.seg.length - 1){ const a = P.pts[i], b = P.pts[i + 1], k = P.seg[i] ? Math.min(1, d/P.seg[i]) : 1; return { x: a.x + (b.x - a.x)*k, y: a.y + (b.y - a.y)*k, th: Math.atan2(b.y - a.y, b.x - a.x) }; }
+    d -= P.seg[i];
+  }
+  const q = P.pts[P.pts.length - 1]; return { x: q.x, y: q.y, th: 0 };
+}
+/* a way on foot (or wheels) from pts[0] through the rest, round what stands in it (owSpotClear: the furniture, the parked cars, a wall) and
+   round him: a blocked stretch gets a point beside it, the least way round */
+function svlClearPath(scene, pts, ow, R){
+  R = R || 16;
+  const bad = (x, y) => !owSpotClear(scene, x, y, R) || (ow && Math.hypot(x - ow.px, y - ow.py) < 62);
+  const segOk = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y); for(let s = 18; s < L - 18; s += 18){ const k = s/L; if(bad(a.x + (b.x - a.x)*k, a.y + (b.y - a.y)*k)) return false; } return true; };
+  const out = [pts[0]];
+  for(let i = 1; i < pts.length; i++){
+    let a = out[out.length - 1]; const b = pts[i];
+    for(let guard = 0; guard < 3 && !segOk(a, b); guard++){
+      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x)/L, uy = (b.y - a.y)/L;
+      let s0 = 18; for(; s0 < L - 18; s0 += 18) if(bad(a.x + ux*s0, a.y + uy*s0)) break;
+      let det = null;
+      for(const o of [34, -34, 60, -60, 90, -90, 120, -120]){ const q = { x: a.x + ux*s0 - uy*o, y: a.y + uy*s0 + ux*o }; if(!bad(q.x, q.y) && segOk(a, q)){ det = q; break; } }
+      if(!det) break;
+      out.push(det); a = det;
+    }
+    out.push(b);
+  }
+  return out;
+}
+/* the scene's van, its frame: a world point from [along, out on the driver's side] */
+function svlVanFrame(R, x, y){
+  const th = R.fdir*Math.PI/2, ch = Math.cos(th), sh = Math.sin(th);
+  return ([a, o]) => ({ x: x + a*ch - DRIVER_B*o*sh, y: y + a*sh + DRIVER_B*o*ch });
+}
 function svlArriveStart(scene, ow, now, kind){
   kind = kind || 'arrive';
-  const C = SVL_CUT[kind], grid = scene.route && scene.route.grid;
+  const C = SVL_CUT[kind], A = SVL_ARRIVE, grid = scene.route && scene.route.grid, W = ow && ow.world;
   if(!grid || grid !== _crewGrid || hoodCellAt(ow.px, ow.py).idx !== CREW.hood) return false;
+  /* on screen in view 2 (the scene's view, not yet on): off him on the screen at view 2's scale, well inside its edges */
+  const o0 = scene.W(ow.px, ow.py, 0), kk = ZOOM_K[1]/(scene.K || 1), gw = scene.vpW(), gh = scene.vpH();
+  const vis = (x, y) => { const p = scene.W(x, y, 0), sx = (p.x - o0.x)*kk, sy = (p.y - o0.y)*kk; return Math.abs(sx) < gw*0.66 && sy > -gh*0.5 && sy < gh*0.62; };   // (the camera frames them both: svlCamLook)
+  /* where it stops: a free kerb space in the Flats near him (one on his screen first); the pass beat, a stretch of lane */
   let best = null, bs = Infinity;
-  for(const d of shopDoorsOf(grid)){
+  const kc = W && kerbCarsOf(grid, W);
+  if(!C.pass && kc && kc.free) for(const sp of kc.free){
+    if(sp.busy || hoodCellAt(sp.x, sp.y).idx !== CREW.hood) continue;
+    const dist = Math.hypot(sp.x - ow.px, sp.y - ow.py);
+    if(dist < 220 || dist > 1600) continue;
+    const ea = edgePt(sp.e, sp.al - 160, KERB_CAR_OUT), eb = edgePt(sp.e, sp.al + 160, KERB_CAR_OUT), sc = Math.abs(dist - C.near) + (vis(ea.x, ea.y) && vis(eb.x, eb.y) ? 0 : 3000);
+    if(sc < bs){ bs = sc; best = { e: sp.e, al: sp.al, sp }; }
+  }
+  if(!best) for(const d of shopDoorsOf(grid)){           // (no kerb space: in the lane by a shop door, as before)
     if(hoodCellAt(d.x, d.y).idx !== CREW.hood) continue;
     const dist = Math.hypot(d.x - ow.px, d.y - ow.py);
     if(dist < 200 || dist > 1600) continue;
-    const k = edgePt(d.e, d.along, KERB_CAR_OUT + 110), sc = Math.abs(dist - C.near) + (scene.visWorldPt(k.x, k.y, 0, 150) ? 0 : 3000) + (scene.visWorldPt(d.x, d.y, 0, 150) ? 0 : 1000);
-    if(sc < bs){ bs = sc; best = d; }
+    const k = edgePt(d.e, d.along, A.lane), sc = Math.abs(dist - C.near) + (vis(k.x, k.y) ? 0 : 3000) + (vis(d.x, d.y) ? 0 : 1000);
+    if(sc < bs){ bs = sc; best = { e: d.e, al: d.along, sp: null }; }
   }
   if(!best) return false;
-  const A = SVL_ARRIVE, e = best.e, sg = Math.sign(-e.rv.y*e.dv.x + e.rv.x*e.dv.y) || 1, vx = e.dv.x*sg, vy = e.dv.y*sg;
-  const stop = edgePt(e, best.along, KERB_CAR_OUT + 110), fdir = ((Math.round(Math.atan2(vy, vx)/(Math.PI/2)) % 4) + 4) % 4, lat = SIDEWALK_W*0.55;
-  const back = { x: stop.x - vx*120 - e.rv.x*60, y: stop.y - vy*120 - e.rv.y*60 }, t1 = now + A.inMs + 400;
-  const offs = [150, -90, 30];
-  SVL_ARC.run = { kind, t0: now, e, stop, vx, vy, fdir, back, made: false, go: C.pass ? now + A.inMs : (C.bots ? now + A.inMs + A.stopMs : null),
-    bots: Array.from({ length: C.bots }, (_, i) => ({ from: back, to: edgePt(e, best.along - sg*offs[i], lat), t0: t1 + i*600, ms: A.botMs })) };
+  const e = best.e, sg = Math.sign(-e.rv.y*e.dv.x + e.rv.x*e.dv.y) || 1, vx = e.dv.x*sg, vy = e.dv.y*sg;
+  const kerbed = !!best.sp, latStop = kerbed ? KERB_CAR_OUT : A.lane, stop = edgePt(e, best.al, latStop);
+  const fdir = ((Math.round(Math.atan2(vy, vx)/(Math.PI/2)) % 4) + 4) % 4, hl = vehLen('svlvan')/2;
+  if(best.sp) best.sp.busy = true;
+  const R = SVL_ARC.run = { kind, t0: now, e, al: best.al, sg, sp: best.sp, stop, latStop, vx, vy, fdir, hl, made: false, go: null, aboard: true, door: 0, bots: [] };
+  if(C.pass){ R.go = now + A.inMs; R.left = true; }
+  /* the robots: out of its back, through the gap behind it, onto the pavement -- each to a clear spot off him and off each other */
+  if(C.bots){
+    const V = svlVanFrame(R, stop.x, stop.y), rear = V([-(hl + 4), 0]), gap = V([-(hl + 34), 0]);
+    const gal = (gap.x - e.ox)*e.dv.x + (gap.y - e.oy)*e.dv.y, pav = edgePt(e, gal, SIDEWALK_W*0.72), spots = [];
+    const tw = Math.sign((ow.px - stop.x)*e.dv.x + (ow.py - stop.y)*e.dv.y) || -sg;   // (toward him along the kerb: where the camera is)
+    for(let i = 0; i < C.bots; i++){
+      let pick = null;
+      for(const o of [160, 260, 60, 360, -40, 460, -140]){
+        const q = edgePt(e, best.al + tw*o, SIDEWALK_W*(0.4 + 0.15*(i % 2)));
+        if(!owSpotClear(scene, q.x, q.y, 26) || Math.hypot(q.x - ow.px, q.y - ow.py) < 120 || spots.some(s => Math.hypot(s.x - q.x, s.y - q.y) < 75)) continue;
+        pick = q; break;
+      }
+      if(!pick) pick = edgePt(e, best.al + tw*(160 + i*100), SIDEWALK_W*0.5);
+      spots.push(pick);
+      const P = svlPoly(svlClearPath(scene, [rear, gap, pav, pick], ow, 22));
+      R.bots.push({ P, t0: now + A.inMs + 500 + i*A.botGap, ms: P.len/A.botV, to: pick });
+    }
+    const last = R.bots[R.bots.length - 1]; R.go = last.t0 + last.ms + 700;
+  }
   SVL_ARC.zoomBack = zoomDepth; if(zoomDepth !== 2) zoomSet(2);                 // (view 2 for the scene, his own after: svlCutEnd)
   if(C.radio) tpToast(C.radio);
   return true;
 }
+/* THE CAMERA FRAMES THEM BOTH (twkCamLook's chain): eased to between him and where the van stops while the scene runs */
+function svlCamLook(scene){
+  const R = SVL_ARC.run, ow = scene.ow; if(!R || !ow || scene._inside) return null;
+  const k = Math.min(1, (scene.time.now - R.t0)/900)*0.5;
+  return { x: ow.px + (R.stop.x - ow.px)*k, y: ow.py + (R.stop.y - ow.py)*k, k: 1 };
+}
 function svlCutEnd(scene){
-  SVL_ARC.run = null;
+  const R = SVL_ARC.run;
+  SVL_ARC.run = null; SVL_ARC.away = R && R.go != null ? R : null; SVL_ARC.calmT = scene.time.now + 20000;
   if(SVL_ARC.zoomBack && SVL_ARC.zoomBack !== zoomDepth) zoomSet(SVL_ARC.zoomBack);
   SVL_ARC.zoomBack = 0;
 }
-/* the van's place along its way (d: from its stop, along its heading): in, stopped till R.go, out */
+/* the van at now: along its way from the stop (d), out from the kerb line (lat: in from the lane over the last pull, out again after), moving */
 function svlArriveVanR(R, now){
-  const A = SVL_ARRIVE, u = now - R.t0;
-  if(u < A.inMs){ const k = u/A.inMs; return { d: -A.inD*(1 - k)*(R.go != null && R.kind === 'van' ? 1 : (1 - k)), mv: true }; }
-  if(R.go == null || now < R.go) return { d: 0, mv: false };
-  const k = Math.min(1, (now - R.go)/A.outMs); return { d: A.outD*(R.kind === 'van' ? k : k*k), mv: true };
+  const A = SVL_ARRIVE, u = now - R.t0, sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
+  let d, mv;
+  if(u < A.inMs){ const k = u/A.inMs; d = -A.inD*(1 - k)*(R.go != null && R.kind === 'van' ? 1 : (1 - k)); mv = true; }
+  else if(R.go == null || now < R.go){ d = 0; mv = false; }
+  else { const k = Math.min(1, (now - R.go)/A.outMs); d = A.outD*(R.kind === 'van' ? k : k*k); mv = true; }
+  /* in and out of the space on a curve, turned along it (fdir: the body's heading, eased off the street's) */
+  const offAt = dd => (A.lane - R.latStop)*sm(Math.abs(dd)/A.pull), off = offAt(d), slope = (offAt(d + 1) - offAt(d - 1))/2;
+  const turn = Math.sign(-R.vy*R.e.rv.x + R.vx*R.e.rv.y) || 1, fdir = R.fdir + turn*Math.atan(slope)/(Math.PI/2);
+  return { d, mv, fdir, off, x: R.stop.x + R.vx*d + R.e.rv.x*off, y: R.stop.y + R.vy*d + R.e.rv.y*off, inLane: off > 40 };
 }
-function svlArriveBot(B, now){ const k = Math.max(0, Math.min(1, (now - B.t0)/B.ms)), s = k*k*(3 - 2*k); return { x: B.from.x + (B.to.x - B.from.x)*s, y: B.from.y + (B.to.y - B.from.y)*s, k }; }
+function svlArriveBot(B, now){ const k = Math.max(0, Math.min(1, (now - B.t0)/B.ms)), p = svlPolyAt(B.P, k*B.P.len); return { x: p.x, y: p.y, th: p.th, k }; }
+/* a car on the street where it is: the traffic's, or one on an errand (pulling into the kerb, double-parked) */
+function svlCarAt(tr, now){ return tr.errand ? errandWorldAt(tr, now) : trafficWorldAt(tr, now); }
+/* a car coming up behind the van in its own lane waits (as twkYieldTraffic) */
+function svlArriveYield(scene, now, dt, v){
+  if(!scene.trafficActive) return;
+  for(const tr of scene.trafficActive(now) || []){ if(tr.knock) continue; const a = svlCarAt(tr, now); if(!a || a.hidden) continue;
+    const h = a.fc*Math.PI/2, hx = Math.cos(h), hy = Math.sin(h), dx = v.x - a.wp.x, dy = v.y - a.wp.y, along = dx*hx + dy*hy, lat = Math.abs(-dx*hy + dy*hx);
+    if(along > CARC.len*0.7 && along < CARC.len + 200 && lat < CARC.wid*0.9){ tr.hold = (tr.hold || 0) + dt; tr.holdFrame = now; } }
+}
+/* Sterling's walk: out of the driver's door, round the nearer end of the van through the gap, along the pavement to his side (meetWalk's spot) */
+function svlSterlingPlan(scene, ow, R, now){
+  const A = SVL_ARRIVE, V = svlVanFrame(R, R.stop.x, R.stop.y), DW = carDoorWay('svlvan', 1.05), hl = R.hl, e = R.e;
+  const side = meetSide(ow, R.stop, scene), M = meetWalk(ow, R.stop, now, side, scene);
+  const doorOut = DW ? DW.path.map(V) : [V([hl*0.4, 70])];
+  const sideV = V([0, 1]), roadSide = ((sideV.x - R.stop.x)*e.rv.x + (sideV.y - R.stop.y)*e.rv.y) > 0;   // (his door on the road's side of it)
+  const ends = [V([hl + 32, DW ? DW.hw + 26 : 70]), V([-(hl + 32), DW ? DW.hw + 26 : 70])];
+  const end = Math.hypot(ends[0].x - M.to.x, ends[0].y - M.to.y) <= Math.hypot(ends[1].x - M.to.x, ends[1].y - M.to.y) ? 0 : 1;
+  const gal = (ends[end].x - e.ox)*e.dv.x + (ends[end].y - e.oy)*e.dv.y, pav = edgePt(e, gal, SIDEWALK_W*0.7);
+  const pts = doorOut.slice(); if(roadSide) pts.push(ends[end]); pts.push(pav);
+  const P = svlPoly(pts.concat(svlClearPath(scene, [pav, M.to], ow, 16).slice(1)));
+  return { P, M, ph: 'door', t: now };
+}
+/* where Sterling is: { x, y, th, moving } -- or null while he is in the van */
+function svlSterlingAt(S, now){
+  const A = SVL_ARRIVE, v = PEOPLE_WALK_V;
+  if(S.ph === 'out'){ const d = (now - S.t)*v; if(d < S.P.len){ const p = svlPolyAt(S.P, d); return { x: p.x, y: p.y, th: p.th, moving: true, d }; } }
+  if(S.ph === 'out' || S.ph === 'talk'){ const q = S.M.to; return { x: q.x, y: q.y, th: S.M.faceTh, moving: false, d: S.P.len }; }
+  if(S.ph === 'back'){ const d = S.P.len - (now - S.t)*v; if(d > 0){ const p = svlPolyAt(S.P, d); return { x: p.x, y: p.y, th: p.th + Math.PI, moving: true, d }; } }
+  return null;
+}
+/* the van among the traffic, every frame of the scene and after it while it drives off (SVL_ARC.away): it waits for a clear lane to pull out
+   into, holds the cars coming up behind it, and never drives into the one ahead */
+function svlVanMove(scene, R, now, dt){
+  const A = SVL_ARRIVE, C = SVL_CUT[R.kind], u = now - R.t0, V = svlArriveVanR(R, now);
+  if(V.inLane || C.pass) svlArriveYield(scene, now, dt, V);
+  /* and it never drives into the car ahead of it in its lane: it waits behind it (its clock held, as a held car's) */
+  if(V.mv && (V.inLane || C.pass) && scene.trafficActive){
+    let blocked = false;
+    for(const tr of scene.trafficActive(now) || []){ if(blocked || tr.knock) continue; const a = svlCarAt(tr, now); if(!a || a.hidden) continue;
+      /* (in the kerb's frame: how far out from the space it is, against the van's own way out to the lane -- one it has to cross counts) */
+      const dx = a.wp.x - V.x, dy = a.wp.y - V.y, ah = dx*R.vx + dy*R.vy, cOff = (a.wp.x - R.stop.x)*R.e.rv.x + (a.wp.y - R.stop.y)*R.e.rv.y;
+      const full = A.lane - R.latStop, dd = V.d + Math.max(0, ah - CARC.len), k = Math.min(1, Math.abs(dd)/A.pull), offThere = V.d >= 0 ? full*k*k*(3 - 2*k) : V.off;   // (where it will be out to by the time it reaches that car)
+      if(ah > CARC.len*0.7 && ah < CARC.len + 90 && Math.abs(cOff - offThere) < CARC.wid*0.9) blocked = true; }   // (clearly ahead: one level with it is the traffic's to hold)
+    if(blocked){ if(u < A.inMs){ R.t0 += dt; if(C.pass && R.go != null) R.go += dt; } else if(R.go != null) R.go += dt; }
+  }
+  /* it pulls out only into a clear lane: a car alongside or coming up close behind, and it waits for it to go by */
+  if(!C.pass && R.go != null && now >= R.go && !R.left){
+    const L = { x: R.stop.x + R.e.rv.x*(A.lane - R.latStop), y: R.stop.y + R.e.rv.y*(A.lane - R.latStop) };
+    let busy = false;
+    for(const tr of (scene.trafficActive ? scene.trafficActive(now) : []) || []){ if(busy || tr.knock) continue; const a = svlCarAt(tr, now); if(!a || a.hidden) continue;
+      const h = a.fc*Math.PI/2, hx = Math.cos(h), hy = Math.sin(h), dx = L.x - a.wp.x, dy = L.y - a.wp.y, along = dx*hx + dy*hy, lat = Math.abs(-dx*hy + dy*hx);
+      if(lat < CARC.wid && along < -(CARC.len + 40) && along > -(CARC.len*2 + 160)){ const b = svlCarAt(tr, now + 120); if(!b || Math.hypot(b.wp.x - a.wp.x, b.wp.y - a.wp.y) <= 2) busy = true; continue; }   // (stopped in the lane just ahead: no room to pull out)
+      if(lat >= CARC.wid || along < -(CARC.len + 40) || along > 700) continue;
+      if(along < CARC.len + 40){ busy = true; continue; }                       // (alongside)
+      const b = svlCarAt(tr, now + 120); if(b && Math.hypot(b.wp.x - a.wp.x, b.wp.y - a.wp.y) > 2) busy = true; }   // (coming up behind -- one stopped at a light is held once it is out: svlArriveYield)
+    R.waitMs = (R.waitMs || 0) + (busy ? dt : 0);
+    if(busy && R.waitMs < 40000) R.go = now; else R.left = true;
+  }
+}
 function svlArriveTick(scene, now){
-  const R = SVL_ARC.run, A = SVL_ARRIVE, C = SVL_CUT[R.kind], u = now - R.t0, ow = scene.ow;
+  const R = SVL_ARC.run, A = SVL_ARRIVE, C = SVL_CUT[R.kind], u = now - R.t0, ow = scene.ow, dt = Math.min(50, now - (R.tPrev || now)); R.tPrev = now;
   if(ow) ow.vel = 0;                                                             // (held for the scene)
-  if(C.bots && !R.made && u > A.inMs + A.stopMs - 200){
+  svlVanMove(scene, R, now, dt);
+  if(C.bots && !R.made && R.go != null && now > R.go - 200){
     R.made = true;
     const grid = _crewGrid;
     if(grid){ const G = crewGraph(grid);
       R.bots.forEach((B, i) => {
-        const b = svlMark(crewMake(SVL.nBase + SVL_BOTS.length + 1, B.to.x, B.to.y, Math.atan2(B.to.y - B.from.y, B.to.x - B.from.x)));
-        svlOutOfDepot(G, b); b.rest = 20000 + i*15000; b.ex = b.x; b.ey = b.y;
-        SVL_BOTS.push(b);
-        if(i === 0) svlSay(scene, b, C.say, 2800, true);
+        const p = B.P.pts, a = p[p.length - 2], b = p[p.length - 1];
+        const bot = svlMark(crewMake(SVL.nBase + SVL_BOTS.length + 1, B.to.x, B.to.y, Math.atan2(b.y - a.y, b.x - a.x)));
+        svlOutOfDepot(G, bot); bot.rest = 20000 + i*15000; bot.ex = bot.x; bot.ey = bot.y;
+        SVL_BOTS.push(bot);
+        if(i === 0) svlSay(scene, bot, C.say, 2800, true);
       }); }
     if(R.kind === 'arrive') SVL_ARC.arrive = false;
     if(R.kind === 'grow') SVL_ARC.grow = false;
   }
-  /* Sterling: out of the back once it stops, up to him, his line, back in */
+  /* Sterling: the door opens, he steps out, up to him, his line, back the way he came, in, the door shut; then off it goes */
   if(C.sterling && ow){
-    if(!R.st && u > A.inMs + 300){ const side = meetSide(ow, R.back, scene); R.st = meetWalk(ow, R.back, now, side, scene); }
-    const M = R.st;
-    if(M && M.leave == null){ meetTick(scene, ow, M);
-      if(!M.card && now - M.t0 > M.walkMs){ M.card = true;
-        hospSayCard({ who: "Sterling", btn: C.sterlingBtn, ok: () => { hospSayCard(null); M.leave = scn().time.now; }, at: n => { const p = hospWalkAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, say: C.sterling }); } }
-    if(M && M.leave != null && !hospWalkAt(M, now) && R.go == null){ R.go = now + 300; R.st = null; }
+    if(!R.st && u > A.inMs + 250) R.st = svlSterlingPlan(scene, ow, R, now);
+    const S = R.st;
+    if(S){
+      const k = (now - S.t)/A.doorMs;
+      if(S.ph === 'door'){ R.door = Math.min(1, k); if(k >= 1){ S.ph = 'out'; S.t = now; R.aboard = false; } }
+      else if(S.ph === 'out'){ const p = svlSterlingAt(S, now);
+        R.door = Math.max(0, 1 - Math.max(0, (now - S.t - 1400)/A.shutMs));          // (shut behind him once he is clear of it)
+        if(p && !p.moving){ S.ph = 'talk'; S.t = now; S.M.t0 = now; S.M.walkMs = 1; } }
+      else if(S.ph === 'talk'){ meetTick(scene, ow, S.M);
+        if(!S.card){ S.card = true; const st = S;
+          hospSayCard({ who: "Sterling", btn: C.sterlingBtn, ok: () => { hospSayCard(null); st.ph = 'back'; st.t = scn().time.now; }, at: () => { const q = st.M.to; return { x: q.x, y: q.y, z: 0, h: 150 }; }, say: C.sterling }); } }
+      else if(S.ph === 'back'){ const p = svlSterlingAt(S, now), left = p ? p.d : 0;
+        R.door = Math.min(1, Math.max(0, 1 - (left - 40)/70));                       // (opens as he comes up to it)
+        if(!p){ S.ph = 'in'; S.t = now; R.aboard = true; } }
+      else if(S.ph === 'in'){ R.door = Math.max(0, 1 - k*A.doorMs/A.shutMs); if(R.door <= 0 && R.go == null){ R.go = now + 250; } }
+    }
   }
-  if(R.go != null && now > R.go + A.outMs){
+  /* the scene is over once its part is played -- Sterling back in and his door shut, the robots out, the van by -- and his own view comes back:
+     the van pulls out and drives off by itself (SVL_ARC.away), waiting on the traffic as long as it must */
+  if(!R.doneT && ((C.sterling && R.st && R.st.ph === 'in' && R.door <= 0) || (C.bots && R.made) || (C.pass && svlArriveVanR(R, now).d > 250))) R.doneT = now;
+  if(R.doneT && now > R.doneT + (C.bots ? 1800 : 900)){
     const k = R.kind; svlCutEnd(scene);
     if(k === 'arrive') tpToast("Silverline moved into " + SVL_STORY_LOTS[0].name + ".");
     if(k === 'grow') tpToast("They've moved into " + SVL_STORY_LOTS[1].name + " too.");
@@ -66140,22 +66301,48 @@ function svlArriveTick(scene, now){
       say: "The drone's on that van. It parks by " + (d ? d.shop : "a Flats shop") + ". Odd spot for it." }); }
   }
 }
-/* DRAWN (a SEASON_HOOKS queue): the scene's van, its robots rolling out, Sterling; their van parked at the depot's kerb from the
-   Lighthouse Run to the finale (the finale's own key, "sd|van": still, so cached) */
+/* Sterling at the wheel: his parts as a seated rider's look (as the rescue van's CREW_BOT_LOOK) */
+let _svlSeat = null;
+function svlSterlingSeat(){ if(_svlSeat) return _svlSeat; const L = svlCrewLook(); return (_svlSeat = { build: L.build, skin: L.shell, hair: L.shell, shirt: L.shell, pants: L.pants, shoe: L.foot, uniform: L.uniform, dress: null }); }
+/* THE WALKERS STEP ROUND THEM (updateCrowd's SEASON_HOOKS.crowd): the van along its length, Sterling, the robots rolling out */
+function svlArcCrowd(scene, t, out){
+  const R = SVL_ARC.run || SVL_ARC.away; if(!R || scene._inside) return;
+  const V = svlArriveVanR(R, t), r = CARC.wid/2 + CROWD.bodyR + CROWD.pad - 6;
+  for(const k of [-0.8, -0.4, 0, 0.4, 0.8]) out.push({ x: V.x + R.vx*R.hl*k, y: V.y + R.vy*R.hl*k, r });
+  if(R.st){ const p = svlSterlingAt(R.st, t); if(p) out.push({ x: p.x, y: p.y, r: 20 }); }
+  if(!R.made) for(const B of R.bots) if(t >= B.t0){ const p = svlArriveBot(B, t); out.push({ x: p.x, y: p.y, r: 26 }); }
+}
+SEASON_HOOKS.crowd.push(svlArcCrowd);
+/* DRAWN (a SEASON_HOOKS queue): the scene's van (Sterling at the wheel, its door), its robots rolling out, Sterling; their van parked at the
+   depot's kerb from the Lighthouse Run to the finale (the finale's own key, "sd|van": still, so cached) */
 function svlArcQueue(scene, vq){
   if(scene._inside) return;
-  const now = scene.time.now, R = SVL_ARC.run;
+  const now = scene.time.now, R = SVL_ARC.run || SVL_ARC.away;
   if(R){
-    const V = svlArriveVanR(R, now), x = R.stop.x + R.vx*V.d, y = R.stop.y + R.vy*V.d;
-    if(scene.visProp("car", x, y)) vq.push({ depth: x + y, fn: (g, t) => V.mv ? scene.drawProp(g, "svlvan", x, y, t || now, R.fdir, 0, V.d*0.05, 0x51e7, null)
-      : scene.bcDraw(g, "svl|arrvan|svlv|" + Math.round(x) + "," + Math.round(y) + "|" + R.fdir, x, y, gg => scene.drawProp(gg, "svlvan", x, y, 0, R.fdir, 0, 0, 0x51e7, null)) });
+    const V = svlArriveVanR(R, now), x = V.x, y = V.y;
+    if(scene.visProp("car", x, y)){
+      const vdat = { cabin: { rider: R.aboard ? svlSterlingSeat() : null } }, dAts = [];
+      if(R.door > 0.001){
+        const th = R.fdir*Math.PI/2, ch = Math.cos(th), sh = Math.sin(th), eb = ch - sh, DW = carDoorWay("svlvan", 1.05);
+        if(DW && Math.abs(eb) > 0.12){
+          const Wp = svlVanFrame(R, x, y), hp = Wp(DW.hinge), tp = Wp(DW.tip);
+          const near = (eb > 0 ? 1 : -1) === DRIVER_B, hi = hp.x + hp.y >= tp.x + tp.y, m = near ? (hi ? hp : tp) : (hi ? tp : hp), ee = near ? 0.5 : -0.5;
+          vdat.doorOpen = R.door; vdat.doorOut = {}; dAts.push({ x: m.x + ee, y: m.y + ee });
+        }
+      }
+      const still = !V.mv && !dAts.length && !R.aboard;   // (live while he is at the wheel: a seated rider does not come out of the building cache)
+      vq.push({ depth: x + y, fn: (g, t) => still
+        ? scene.bcDraw(g, "svl|arrvan|svlv|" + Math.round(x) + "," + Math.round(y) + "|" + R.fdir + "|" + (R.aboard ? 1 : 0), x, y, gg => scene.drawProp(gg, "svlvan", x, y, 0, R.fdir, 0, 0, 0x51e7, vdat))
+        : scene.drawProp(g, "svlvan", x, y, t || now, V.fdir, 0, V.d*0.05, 0x51e7, vdat) });
+      for(const dA of dAts) vq.push({ depth: dA.x + dA.y, fn: (g, t) => { if(!vdat.doorOut.fn) scene.vehDoorPrime("svlvan", x, y, 0, t || now, R.fdir, V.d*0.05, 0x51e7, vdat); if(vdat.doorOut.fn) vdat.doorOut.fn(g); } });
+    }
     if(!R.made) for(const B of R.bots){
       if(now < B.t0) continue;
-      const p = svlArriveBot(B, now), th = Math.atan2(B.to.y - B.from.y, B.to.x - B.from.x), fwd = { x: Math.cos(th), y: Math.sin(th) };
+      const p = svlArriveBot(B, now), fwd = { x: Math.cos(p.th), y: Math.sin(p.th) };
       if(!scene.visProp("robot", p.x, p.y)) continue;
-      vq.push({ depth: p.x + p.y, fn: (g, t) => scene.drawNpcRobotBody(g, t || now, { loadout: SK_SILVERLINE, x: p.x, y: p.y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: p.k*40, moving: p.k < 1 }) });
+      vq.push({ depth: p.x + p.y, fn: (g, t) => scene.drawNpcRobotBody(g, t || now, { loadout: SK_SILVERLINE, x: p.x, y: p.y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: p.k*B.P.len*0.05, moving: p.k < 1 }) });
     }
-    if(R.st){ const p = hospWalkAt(R.st, now);
+    if(R.st){ const p = svlSterlingAt(R.st, now);
       if(p && scene.visProp("officer", p.x, p.y, 0)){ const m = { seed: 0x5713, x: p.x, y: p.y, th: p.th, moving: !!p.moving, lift: 0, z: 0, look: svlCrewLook() };
         vq.push({ depth: p.x + p.y, fn: (g, t) => scene.drawCrew(g, m, t || now, true) }); } }
   }
@@ -205594,7 +205781,8 @@ const SVLH = { hunter: null, lastT: -1e9, crewT: -1e9, G: null };
 function svlHuntOk(scene){
   const ow = scene.ow;
   return !!(ow && ow.on && scene.state === "play" && !scene._inside && owTripMode(scene.mode) && !scene._slAPI && !missionBusy()
-    && !fleetCur() && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && svlOn() && svlStage() >= 1);
+    && !fleetCur() && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && svlOn() && svlStage() >= 1
+    && !SVL_ARC.run && !(scene.time.now < (SVL_ARC.calmT || 0)));   // (never during one of their scenes, nor straight after it: SVL_ARC.calmT)
 }
 /* after him, or about to be (the defence bar's "chased": defChased) */
 function svlHunted(){ const b = SVLH.hunter, h = b && b.hunt; return !!(h && !b.svk && (h.st === "chase" || h.st === "rev" || h.st === "ram")); }
@@ -249024,7 +249212,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on && flyAirborne(this.ow)){ const gz = flyTerrainZ(this, this.botX, this.botY); camTargetZ = gz + (this.botZ - gz)*0.6; }
     /* A STORY'S LOOK (THE GETAWAY: the charter taking off): the target eased part way toward it -- the follow's own ease,
        no cut (R12) -- while he stays where it is watched from */
-    { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null) || (typeof twkCamLook === 'function' ? twkCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
+    { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null) || (typeof twkCamLook === 'function' ? twkCamLook(this) : null) || (typeof svlCamLook === 'function' ? svlCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
 
     /* doorSwing used to be checked here too, but it never added
        anything on the opening side (the door's target already flips
@@ -254874,6 +255062,7 @@ class WorldScene extends Phaser.Scene {
       if(!a || a.hidden || Math.abs(a.wp.x - bx) + Math.abs(a.wp.y - by) > C.R + CARC.len) continue;
       carRounds(a.wp.x, a.wp.y, a.fc, tr.len || CARC.len);
     }
+    for(const f of SEASON_HOOKS.crowd) f(this, t, carsInWay);   // (Season One's own: Silverline's scene van and crew -- svlArcCrowd)
     const statNear = (x, y, out) => {
       const i = Math.floor(x/S.cell), j = Math.floor(y/S.cell);
       for(let a = -1; a <= 1; a++) for(let c = -1; c <= 1; c++){ const l = S.bk.get((i + a) + "," + (j + c)); if(l) for(const o of l) out.push(o); }
