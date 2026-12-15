@@ -4051,7 +4051,11 @@ const GD_FRAMES = {
   silkline: { torsoW: 0.82, torsoD: 0.8, hipW: 1.2, armW: 0.78, legW: 0.62, headR: 0.95, legH: 1.15, torsoH: 0.82 },   // (slim, the legs apart, as drawn -- Sir, 2026-12-01)    // (the home robot in its knit suit)
   noggin:   { torsoW: 1.0, torsoD: 1.1, hipW: 1.5, armW: 1.25, legW: 1.12, headR: 1.4, legH: 1.08, torsoH: 0.85 },       // (the helper: a big round head on a short chunky body)
   barrel:   { torsoW: 0.7, torsoD: 0.68, hipW: 0.95, armW: 0.5, legW: 0.5, headR: 0.58, legH: 1.18, torsoH: 0.78 },   // (the bare frame: thin struts, a small head)
-  stilt:    { torsoW: 1.0, torsoD: 0.9, hipW: 1.3, armW: 0.62, legW: 0.45, headR: 0.95, legH: 1.55, torsoH: 0.62 }   // (longer legs, a squarer box -- Sir, 2026-12-01)      // (the walker: a box on bird legs)
+  stilt:    { torsoW: 1.0, torsoD: 0.9, hipW: 1.3, armW: 0.62, legW: 0.45, headR: 0.95, legH: 1.55, torsoH: 0.62 },   // (longer legs, a squarer box -- Sir, 2026-12-01)
+  /* SILVERLINE'S OWN (Sir, 2026-12-15: "the silverline crew needs to use its own humanoid robot build"): their tow crew -- not in his garage's list
+     (GD_SHAPES.frame), theirs alone (svlCrewLook). Ironclad's sleek limbs and round shoulders on a slimmer, taller frame, an egg of a head, a
+     welder's slit for a face with one red light bar across it; chrome and black, Silverline's red */
+  svlframe: { torsoW: 0.9, torsoD: 0.78, hipW: 1.1, armW: 0.72, legW: 0.62, headR: 0.86, legH: 1.12, torsoH: 0.86 }      // (the walker: a box on bird legs)
 };
 /* THE MAKERS (Sir, 2026-11-30: "none of these are convincing me they are from different companies ... i thought you looked up some different bots";
    the concept sheet he approved: "ok build them into the game"): five robots off five kinds of real humanoid --
@@ -4067,12 +4071,14 @@ const GD_PALETTE = {
   silkline: { shell: 'c:cdbfa8', joint: 'c:6b6257', hand: 'c:6b6257', screen: 'c:1b1a19', shoeCol: 'c:6b6257', band: 'none', packStyle: 'none', earStyle: 'none' },
   noggin:   { shell: 'white', joint: 'c:3b8fe0', hand: 'c:d8dbe0', ear: 'c:3b8fe0', earStyle: 'pod', band: 'blue', shoeCol: 'c:d8dbe0', packStyle: 'none' },
   barrel:   { shell: 'c:2a2c31', joint: 'c:4a4f57', hand: 'c:2a2c31', screen: 'c:15171a', eye: 'blue', band: 'orange', shoeCol: 'c:3a3d44', packStyle: 'none', earStyle: 'none' },
-  stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' }
+  stilt:    { shell: 'c:f2c94c', joint: 'c:2a2f36', hand: 'c:2a2f36', shoeCol: 'c:2a2f36', band: 'none', packStyle: 'none', earStyle: 'none' },
+  svlframe: { shell: 'c:c7cdd4', finish: 'chrome', joint: 'c:14171b', hand: 'c:14171b', screen: 'c:0b0d10', eye: 'c:ff2e3a', band: 'c:ff2e3a', shoeCol: 'c:14171b', packStyle: 'none', earStyle: 'none' }
 };
 const GD_HEAD = {
   silkline: { hx: 0.82, hy: 0.98, kc: 0.72, top: 0.42, dome: true },   // (GD_HEAD dome: the crown rounds over to a small lid, not cut flat -- Sir, 2026-12-01)   // (a tall rounded hood, narrower at the chin, as drawn)     // (a smooth hooded egg)
   noggin:   { hx: 1.04, hy: 1.0, kc: 0.62, top: 0.34, sphere: true },   // (a ball: GD_HEAD sphere -- its girth a circle's up its height, smooth, not a jaw and a crown: Sir, 2026-12-01, "round and friendly")      // (a big round ball)
-  barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 }    // (a small square-sided sensor head)
+  barrel:   { hx: 0.85, hy: 0.95, kc: 0.98, top: 0.96 },   // (a small square-sided sensor head)
+  svlframe: { hx: 0.88, hy: 1.04, kc: 0.7, top: 0.46, dome: true }   // (Silverline's: a smooth egg, narrower at the chin)
 };
 const GD_BODY = {
   ironclad: { torso: { hip: 0.92, waist: 0.86, chest: 1.0 }, limb: { shin: 0.85, thigh: 0.95, fore: 1.05, knee: 1.15, flare: 1.3, roundTop: true } },   // (sleeker limbs: a cutting-edge robot -- Sir, 2026-12-01)   // (thighs flaring wide to the hip from the knee: muscular)
@@ -4080,16 +4086,21 @@ const GD_BODY = {
   noggin:   { round: true, torso: { hip: 1.06, waist: 1.0, chest: 0.9 }, limb: { shin: 1.0, thigh: 1.0, fore: 1.0, knee: 0.92 } },
   barrel:   { torso: { hip: 0.7, waist: 0.86, chest: 1.08 },   // (one straight taper, broad shoulders to a narrow bottom, as drawn: no waist and hip flare -- Sir, 2026-12-01)
             limb: { shin: 0.8, thigh: 0.85, fore: 0.8, knee: 1.0 } },
-  stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } }
+  stilt:    { torso: { hip: 0.97, waist: 0.97, chest: 1.0 }, limb: { shin: 0.7, thigh: 1.1, fore: 0.8, knee: 1.3 } },
+  svlframe: { torso: { hip: 0.8, waist: 0.76, chest: 1.0 }, limb: { shin: 0.85, thigh: 0.92, fore: 0.95, knee: 1.05, roundTop: true } }   // (a broad chest to a narrow waist, sleek limbs)
 };
 const GD_MAKER = {
   ironclad: { head: 'ring', roundShoulder: true, motor: 1.35, kneeJoint: true,   /* (round shoulders -- Sir, 2026-12-01) */ blocks: [['waistR', -1, 'zm+2', 0.66, 0.72, 'joint'], ['chestR', 'zm+2', 'sh', 0.88, 0.86, 'shell'], ['panel', 'sh-9', 'sh-2.5', 0.62, 0.9, 'light']] },   // (flatter, a narrow waist under a broad chest, as drawn -- Sir, 2026-12-01)
   silkline: { face: 'shield', body: 'knit', ribs: true, belly: true, kneeJoint: true, noCaps: true, neck: 0.24 },   // (no shoulder caps, a thin neck -- Sir, 2026-12-01)   // (a break at the knee; its shoulders the knit's own colour)
   noggin:   { face: 'eyes', body: 'display', capsule: true },
   barrel:   { head: 'cube', capsule: true, motor: 1.4, kneeMotor: 1.35, hub: true, bandHigh: true, blocks: Object.assign([['hip', 1, 5, 0.5, 0.6, 'joint'], ['taper', 5, 'sh', 0.58, 0.74, 'shell']], { depth: 0.72 }) },   // (the trunk raised off the hips -- Sir, 2026-12-01)   // (flat-fronted, as drawn: a grey hip block and a chest tapering to it -- Sir, 2026-12-01)   // (Bareframe: a small square head on its neck, a rod frame with round motors at every joint)
-  stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', capsule: true, kneeMotor: 1.4, ankles: true, jointCol: 0x6a717a, blocks: [['hip', -3, 3, 0.52, 0.62, 'joint'], ['box', 3, 'sh', 0.8, 0.82, 'shell'], ['panel', 'sh-6.5', 'sh-2.2', 0.62, 0.82, 'joint']], clamp: true }   // (all yellow, a black panel set on the chest's front, as drawn -- Sir, 2026-12-01)   // (the box inside the shoulders' line, so the shoulder joints stand clear of it; clamp hands)
+  stilt:    { head: 'bar', legs: 'back', shins: 'joint', arms: 'joint', capsule: true, kneeMotor: 1.4, ankles: true, jointCol: 0x6a717a, blocks: [['hip', -3, 3, 0.52, 0.62, 'joint'], ['box', 3, 'sh', 0.8, 0.82, 'shell'], ['panel', 'sh-6.5', 'sh-2.2', 0.62, 0.82, 'joint']], clamp: true },   // (all yellow, a black panel set on the chest's front, as drawn -- Sir, 2026-12-01)   // (the box inside the shoulders' line, so the shoulder joints stand clear of it; clamp hands)
+  svlframe: { face: 'slit', roundShoulder: true, kneeJoint: true }   // (Silverline's: the welder's slit, its bar in their red)
 };
 const GD_BUILD_OF = new Map();
+/* Silverline's tow crew's look (GD_FRAMES svlframe, in its own paint, GD_PALETTE): gideonParts off a build of theirs, made once */
+let _svlCrewLook = null;
+function svlCrewLook(){ if(_svlCrewLook) return _svlCrewLook; const sv = GD_LIVE; GD_LIVE = { frame: 'svlframe' }; try { _svlCrewLook = gideonParts(); } finally { GD_LIVE = sv; } return _svlCrewLook; }
 function gdBuildOf(id){
   const F = GD_FRAMES[id]; if(!F || id === 'stock') return HUMANOID_BUILD;
   if(!GD_BUILD_OF.has(id)){ const B = Object.assign({}, HUMANOID_BUILD, { n: 'robot-' + id }); for(const k in F) B[k] = HUMANOID_BUILD[k]*F[k]; if(GD_HEAD[id]) B.headShape = GD_HEAD[id]; if(GD_BODY[id]){ B.torsoShape = GD_BODY[id].torso; B.limbShape = GD_BODY[id].limb; } GD_BUILD_OF.set(id, B); }
@@ -205089,7 +205100,7 @@ function svlTowCrew(T, t){
   const botAt = svlTowBot(T, t);
   return [0, 1].map(i => {
     const sg = i ? 1 : -1, door = T.doors[T.pair[i]], fl = { x: T.bot.x + T.perp.x*sg*SVL_TOW.flank, y: T.bot.y + T.perp.y*sg*SVL_TOW.flank };
-    const m = { seed: T.seed + i*131, U: SVL_CREW_UNIFORM, lift: 0, moving: false, z: 0 };
+    const m = { seed: T.seed + i*131, look: svlCrewLook(), lift: 0, moving: false, z: 0 };   // (their own humanoid build: svlframe)
     if(t < T.lift){ const L = Math.hypot(fl.x - door.x, fl.y - door.y), k = Math.min(1, (t - T.exit)*ws/(L || 1));
       Object.assign(m, lerp(door, fl, k)); m.moving = k < 1; m.th = k < 1 ? Math.atan2(fl.y - door.y, fl.x - door.x) : Math.atan2(T.bot.y - fl.y, T.bot.x - fl.x); return m; }
     if(t < T.loaded){ const p = botAt; m.x = p.x + T.perp.x*sg*SVL_TOW.flank; m.y = p.y + T.perp.y*sg*SVL_TOW.flank;
@@ -205146,7 +205157,7 @@ function svlTowQueue(scene, vq){
     const V = svlTowVan(T, now);
     if(V && scene.visProp("car", V.x, V.y)) vq.push({ depth: V.x + V.y, fn: (g, t) => scene.drawProp(g, "svlvan", V.x, V.y, t || now, T.fdir, 0, V.s*0.05, 0x51e7, null) });
     const C = svlTowCrew(T, now);
-    if(C) for(const m of C) if(scene.visProp("officer", m.x, m.y, 0)) vq.push({ depth: m.x + m.y, fn: (g, t) => scene.drawCrew(g, m, t || now, false) });
+    if(C) for(const m of C) if(scene.visProp("officer", m.x, m.y, 0)) vq.push({ depth: m.x + m.y, fn: (g, t) => scene.drawCrew(g, m, t || now, true) });
   }
 }
 SEASON_HOOKS.queue.push(svlTowQueue);
@@ -236491,7 +236502,7 @@ class WorldScene extends Phaser.Scene {
     m = bm;
     const draw = bot ? () => {
       const gait = t/1000*RESCUE_VAN.crew.walkSpeed*Math.min(2.2, m.pace || 1)*Math.PI*2/84;
-      this.drawProp(g, "humanoid", m.x, m.y, t, m.th/(Math.PI/2), m.z || 0, 0, 7, { walk: m.moving ? 1 : 0, gait, roll: 0, reach: Math.min(1, (m.lift || 0)/0.8), tx: m.reach, waist: m.waist, drop: m.drop });
+      this.drawProp(g, "humanoid", m.x, m.y, t, m.th/(Math.PI/2), m.z || 0, 0, 7, { walk: m.moving ? 1 : 0, gait, roll: 0, reach: Math.min(1, (m.lift || 0)/0.8), tx: m.reach, waist: m.waist, drop: m.drop, look: m.look || undefined, crew: !!m.look });   // (m.look: another maker's -- Silverline's svlCrewLook)
       if(m.rod) this.drawFishRod(g, m.rod);
     } : () => {
       /* both hands to the lift (bothArms), and on his hull while they roll him up (m.reach: pose.reach) */
