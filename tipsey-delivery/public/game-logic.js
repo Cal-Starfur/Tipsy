@@ -59547,7 +59547,7 @@ function deliveryHidden(){ return !!storyFocus(); }
 /* every story but `except`, and the challenges: hidden while anything else holds him */
 /* THE STORIES PLAY IN ONE ORDER (Sir, 2026-12-11: "i think we need to have a fixed order for the stories and there needs to be
    a map indicator showing the story missions ... to keep the player moving through the story how we want it to play out"; the
-   Season One plan's 21, in its 5 chapters). Only the first one not done is offered: its beacon, ping and board row; every one
+   Season One plan's 21, in its 5 chapters). [Superseded 2026-12-15: all open but the finale -- STORY_FINALE below.] Only the first one not done is offered: its beacon, ping and board row; every one
    after it waits ("After ..." on the board). One done already, in any order, is passed over; one under way runs on. Ids not
    built yet (the boats, the finale) are skipped till they are; a story not listed (Letters on the Hill: Boardwalk's season,
    seasonHeld) is not held by the order. storiesHidden(id) asks it, so every story's offer, beacon and rug follow. */
@@ -59560,11 +59560,16 @@ const STORY_ORDER = [
 ];
 function storyDone(id){ return !!(tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has(id)) || (id === 'arcade-card' && typeof tixPass === "function" && tixPass()); }
 function storyNextId(){ for(const id of STORY_ORDER) if(MISSIONS[id] && !storyDone(id)) return id; return null; }
-/* held back by the order: listed, not done, not under way, and not the next */
+/* ALL OPEN BUT THE FINALE (Sir, 2026-12-15: "none of the story missions seem like they need to be in a specific order other then
+   the last one so i think we should let them all show on the map and be playable"): every story of the order shows and plays at
+   once; only the last (STORY_FINALE) waits till every other built one is done. The order stays the board's (and the GPS's
+   suggestion: storyNext, the first not done); what a story itself needs (Night Watch the goth uniform, Open House the helmet)
+   still holds it as before. */
+const STORY_FINALE = 'special-delivery';
 function storyOrderHeld(id){
-  if(!STORY_ORDER.includes(id) || !MISSIONS[id] || storyDone(id)) return false;
+  if(id !== STORY_FINALE || !MISSIONS[id] || storyDone(id)) return false;
   try { if(MISSIONS[id].busy()) return false; } catch(e){}
-  return storyNextId() !== id;
+  return STORY_ORDER.some(k => k !== id && MISSIONS[k] && !storyDone(k));
 }
 /* what comes before it in the order (the board's "After ..."): the last listed, built story ahead of it */
 function storyOrderBefore(id){ const i = STORY_ORDER.indexOf(id); for(let k = i - 1; k >= 0; k--) if(MISSIONS[STORY_ORDER[k]]) return STORY_ORDER[k]; return null; }
@@ -59577,7 +59582,7 @@ function storiesHidden(except){
 /* no dog can be taken on during a story (one dog at a time is LOST's own: it holds one) */
 function dogsLocked(){ return !!storyFocus(); }
 /* ==================== SEASON ONE: THE FLATS (docs/queue.md 4; the Season One doc; Sir, 2026-12-11) ====================
-   The stories play in ONE fixed order (SEASON_ONE.order, 21 in five chapters). Only the next one shows: its start bay and
+   The stories play in ONE fixed order (SEASON_ONE.order, 21 in five chapters). [Since 2026-12-15 all show but the finale: STORY_FINALE.] Only the next one shows: its start bay and
    beacon, its map pin and its board row, all in the Tipsy story violet (STORY_VIOLET, #8a4fe0, the 'story' beacon); every
    later one stays hidden till it comes up (storiesHidden asks storyOrderHides). A story not yet in the game (the boat
    stories, the finale, till they are built) is skipped by the order. Side content opens with its chapter (sideAfter: the
@@ -59613,7 +59618,7 @@ function storyOrderHides(id){
   try { if(MISSIONS[id].busy()) return false; } catch(e){}
   if(seasonHeld(id)) return true;                                       // (another hood's season: SEASON_HOOD_OF)
   if(!SEASON_ONE.order.includes(id)) return false;
-  return id !== storyNext();
+  return storyOrderHeld(id);                                            // (all open but the finale)
 }
 /* side content open now: its chapter come (the story that opens it done) and its hood his */
 /* (?go=boatrace: a test link opens the Boat Race for that session, never saved -- Sir, 2026-12-14, "can you give me a link to this") */
@@ -59630,8 +59635,11 @@ function storyIcon(id, icon){ return storyOrderHides(id) ? icon : 'story'; }
 /* WHERE THE NEXT STORY IS (its map pin and the board's GPS): its own start, or -- before it can be offered -- where the
    player must go first: the Hydrant Jump for Open House (it wants his Fire helmet), a lost dog for Adoption Day; the
    derby's judges' tent for Fourth Place (overheard, no bay), the nearest Tweakers' van in the Flats for Tweaker Trouble */
-function storyNextPoint(scene){
-  const id = storyNext(), M = id && MISSIONS[id];
+function storyNextPoint(scene){ return storyPoint(scene, storyNext()); }
+/* the stories open now (all but a held finale, done ones and those another hood's season holds), in the order */
+function storyOpenIds(){ return typeof MISSIONS === "undefined" ? [] : SEASON_ONE.order.filter(id => MISSIONS[id] && !storyDone(id) && !storyOrderHides(id)); }
+function storyPoint(scene, id){
+  const M = id && MISSIONS[id];
   if(!M || !scene) return null;
   let busy = false; try { busy = M.busy(); } catch(e){}
   if(busy) return null;
@@ -60017,7 +60025,7 @@ function missionState(id){
   const W = MISSION_WINDOWS[M.window];
   if(done && !busy) return { state: 'done', line: 'Done' };
   if(busy) return { state: 'busy', line: (() => { try { return M.next(); } catch(e){ return 'Under way'; } })() };
-  if(storyOrderHeld(id)){ const b = storyOrderBefore(id); return { state: 'locked', line: b ? 'After ' + MISSIONS[b].name : 'Later in the story' }; }   // (STORY_ORDER)
+  if(storyOrderHeld(id)) return { state: 'locked', line: 'After every other story' };   // (the finale: STORY_ORDER)   // (STORY_ORDER)
   if(M.needs && !tpProfile.missionsCompleted.has(M.needs)) return { state: 'locked', line: 'After ' + MISSIONS[M.needs].name };
   { const lk = M.lock ? M.lock() : null; if(lk) return { state: 'locked', line: lk }; }   // (a lock of its own: ADOPTION DAY's five sheltered dogs)
   if(!missionInWindow(M.window)) return { state: 'later', line: W.say.charAt(0).toUpperCase() + W.say.slice(1) };
@@ -273342,7 +273350,7 @@ function tpMapExplore(){
         }
         /* the next story's pin (SEASON ONE): the GPS to it, as its board row */
         else if(hit.id.startsWith("story:")){
-          const s = scn(), at = s && storyNextPoint(s);
+          const s = scn(), at = s && storyPoint(s, hit.id.slice(6));
           if(at && typeof gpsNavTo === "function"){ tpCollapseMissions(); if(s.mode === "freeroam" && gpsNavTo(s, "mstart", at.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s); }
         }
         /* a shop with an order: route to its mat (tpPickupOffers) */
@@ -275338,9 +275346,9 @@ function drawRouteMap(route){
       _pulses.push({ x: pp.x, y: pp.y, c: q.c });
     }
   }
-  /* THE NEXT STORY (SEASON ONE): one pin, in the Tipsy story violet, where it starts -- or where he must go first (storyNextPoint) */
-  if(!usingAtlas && !storiesHidden()){
-    const sq = storyNextPoint(scn());
+  /* THE STORIES (SEASON ONE): a pin for each open one, in the Tipsy story violet, where it starts -- or where he must go first (storyPoint) */
+  if(!usingAtlas && !storiesHidden()) for(const sid of storyOpenIds()){
+    const sq = storyPoint(scn(), sid);
     if(sq && inView(sq.x, sq.y)){
       const p = toScreen(sq), pr = 10;
       ctx.fillStyle = STORY_VIOLET_CSS; ctx.beginPath(); ctx.arc(p.x, p.y - 8, pr, 0, Math.PI*2); ctx.fill();
@@ -276754,8 +276762,8 @@ function tpRenderMissions(){
       row.id = "tpStoryRow-" + id;
       row.className = "tpTrRow" + (S.state === 'locked' || S.state === 'later' ? " tpLocked" : "");
       /* THE NEXT STORY in the Tipsy story violet (SEASON ONE), its chapter over its name */
-      const _ch = id === _next && S.state !== 'done' ? storyChapterOf(id) : null;
-      if(id === _next && S.state !== 'done') row.style.cssText = "box-shadow:inset 4px 0 0 " + STORY_VIOLET_CSS + ";background:rgba(138,79,224,.10);";
+      const _ch = S.state !== 'done' && S.state !== 'locked' ? storyChapterOf(id) : null;
+      if(_ch) row.style.cssText = "box-shadow:inset 4px 0 0 " + STORY_VIOLET_CSS + ";background:rgba(138,79,224,.10);";
       row.innerHTML = `
       <div class="tpMedal ${S.state === 'done' ? "tpCompleted" : S.state === 'locked' ? "tpComingSoon" : "tpMission"}">${
         S.state === 'locked' ? tpLockSvg("#8f8571", 20) : tpTrophySvg(S.state === 'done' ? "gold" : "silver", 20)}</div>
@@ -276764,8 +276772,8 @@ function tpRenderMissions(){
         <div class="tpTrDesc">${S.line}</div>
       </div>
       <div class="tpTrRight">${S.state === 'done' ? `<div class="tpCheckBadge">${tpCheckSvg("#2f8f4e", 13)}</div>` : ""}</div>`;
-      if(S.state === 'open' || (id === _next && S.state === 'locked')) row.addEventListener("click", () => {
-        const s = (typeof scn === "function") ? scn() : null, at = s && id === _next ? storyNextPoint(s) : s && M.start ? M.start(s) : null;
+      if(S.state === 'open' || (S.state === 'locked' && !storyOrderHeld(id))) row.addEventListener("click", () => {
+        const s = (typeof scn === "function") ? scn() : null, at = s && storyPoint(s, id);
         if(!s || !at || typeof gpsNavTo !== "function") return;
         tpCloseMissions();
         if(s.mode === "freeroam" && gpsNavTo(s, "mstart", at.name, at.x, at.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(s);
