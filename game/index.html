@@ -4100,7 +4100,8 @@ const GD_MAKER = {
 const GD_BUILD_OF = new Map();
 /* Silverline's tow crew's look (GD_FRAMES svlframe, in its own paint, GD_PALETTE): gideonParts off a build of theirs, made once */
 let _svlCrewLook = null;
-function svlCrewLook(){ if(_svlCrewLook) return _svlCrewLook; const sv = GD_LIVE; GD_LIVE = { frame: 'svlframe' }; try { _svlCrewLook = gideonParts(); } finally { GD_LIVE = sv; } return _svlCrewLook; }
+const SVL_CREW_BUILD = { frame: 'silkline', shell: 'c:c7cdd4', finish: 'chrome', joint: 'c:14171b', hand: 'c:14171b', screen: 'c:0b0d10', eye: 'c:ff2e3a', band: 'c:ff2e3a', shoeCol: 'c:14171b', ear: 'c:14171b', packStyle: 'none' };   // (our silkline build in Silverline's silver, black and red; Sir, 2026-12-15)
+function svlCrewLook(){ if(_svlCrewLook) return _svlCrewLook; const sv = GD_LIVE; GD_LIVE = { ...SVL_CREW_BUILD }; try { _svlCrewLook = gideonParts(); } finally { GD_LIVE = sv; } return _svlCrewLook; }
 function gdBuildOf(id){
   const F = GD_FRAMES[id]; if(!F || id === 'stock') return HUMANOID_BUILD;
   if(!GD_BUILD_OF.has(id)){ const B = Object.assign({}, HUMANOID_BUILD, { n: 'robot-' + id }); for(const k in F) B[k] = HUMANOID_BUILD[k]*F[k]; if(GD_HEAD[id]) B.headShape = GD_HEAD[id]; if(GD_BODY[id]){ B.torsoShape = GD_BODY[id].torso; B.limbShape = GD_BODY[id].limb; } GD_BUILD_OF.set(id, B); }
