@@ -4321,8 +4321,8 @@
 "deps": [
 "svl-territory"
 ],
-"status": "pending",
-"note": "Sir, 2026-12-13: 'the silver line robots need a silverline crew to pick them up and tow them'. Their van (the arrival van, 0x51e7) and crew in Silverline uniform (a rosterBody), built off his own rescue van and crew lift; back on the street from that depot later."
+"status": "built",
+"note": "Sir, 2026-12-13: 'the silver line robots need a silverline crew to pick them up and tow them'. Their van (the arrival van, 0x51e7) and crew in Silverline uniform (a rosterBody), built off his own rescue van and crew lift; back on the street from that depot later. Built 2026-12-15: SVL_TOW (svlTowDown/Plan/Tick/Queue): any of theirs knocked over (a boot, his marbles, his taser) stays down till their van (0x51e7) comes, two of the tow crew (SVL_CREW_UNIFORM) lift it in, and it rolls out of the nearest Silverline lot later (svlDoorWants). Console: svlTowNow()."
 },
 {
 "id": "svl-run1",

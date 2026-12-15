@@ -4160,6 +4160,17 @@ const TIPSY_CREW_UNIFORM = {
   , shoeKind: 'boot'
 };
 
+/* SILVERLINE'S TOW CREW (Sir, 2026-12-15: svl-tow): the Tipsy crew's uniform in Silverline's colours -- black shirt, charcoal
+   trousers, a chrome vest, a black cap with a chrome badge. Same hull, only the cloth changes (drawCrew's m.U) */
+const SVL_CREW_UNIFORM = {
+  shirt: { c:0x23272d, dk:0x171a1e },
+  pants: { c:0x30353c, dk:0x21252a },
+  shoe:  { c:0x14161a, dk:0x0d0e11 },
+  vest:  { c:0xc9ced4, dk:0x8f969e },
+  cap:   { c:0x14171b, dk:0x0b0d0f, top:0x2a2f36, badge:0xe4e9ee, round: true }
+  , shoeKind: 'boot'
+};
+
 /* SECURITY UNIFORM (2026-09-25, Sir: "the guard can be modeled off of
    our police but be wearing a tan uniform"). Same hull, same cap and
    vest as POLICE_UNIFORM -- only the cloth changes: tan shirt and vest,
@@ -65416,6 +65427,7 @@ function crewMove(scene, G, b, t, dt){
   }
 }
 /* the depot's door, for one of the crew rolling out of it: up while it is on the pad or in the doorway */
+function svlDoorWants(d){ for(const b of SVL_BOTS) if(b.out && b.depot === d) return 1; return 0; }   // (a Silverline lot: up for theirs alone -- SVL_TOW)
 function crewDoorWants(d){
   for(const b of CREW_BOTS) if((b.out && b.depot === d) || (b.chg && b.chg.pad && b.chg.d === d && b.chg.st === "on")) return 1;   // (and up while one charges on its pad: it is seen there, as he is)
   return 0;
@@ -66042,7 +66054,7 @@ function svlStreetTick(scene, G, t, dt){
   if(X.tk && ow){ ow.px += X.tk.vx*dt; ow.py += X.tk.vy*dt; scene.botX = ow.px; scene.botY = ow.py; const f = Math.exp(-dt/140); X.tk.vx *= f; X.tk.vy *= f; if(Math.hypot(X.tk.vx, X.tk.vy) < 0.004) X.tk = null; }
   let tvx = free && X.tpx != null && dt > 0 ? (ow.px - X.tpx)/dt : 0, tvy = free && X.tpx != null && dt > 0 ? (ow.py - X.tpy)/dt : 0;
   if(Math.abs(tvx) + Math.abs(tvy) > 1.2) tvx = tvy = 0;     // (stood up somewhere else -- owStandUpAt -- is no bump)
-  for(const b of SVL_BOTS) svlBumpTick(scene, ow, b, t, dt, free, tvx, tvy);
+  for(const b of SVL_BOTS) if(!b.tow) svlBumpTick(scene, ow, b, t, dt, free, tvx, tvy);
   svlHuntTick(scene, G, t, dt, free);   // (one of theirs after him, or ramming his crew: SILVERLINE HUNTS)
   if(free){ X.tpx = ow.px; X.tpy = ow.py; } else X.tpx = null;
   if(t - X.scanT < 300 && t >= X.scanT) return;
@@ -66123,7 +66135,7 @@ function svlBlockTick(scene, now, free){
   if(now - X.blkT < SVL_BLOCK.gapMs || Math.random() >= SVL_BLOCK.chance || svlClaimed(shop)) return;
   const o = svlOffer(scene, shop);
   if(!o || !o.mat || hoodCellAt(o.x, o.y).idx !== CREW.hood || scene.visProp("robot", o.x, o.y) || Math.hypot(o.x - ow.px, o.y - ow.py) < 900) return;
-  const b = SVL_BOTS.find(q => !q.job && !q.chg && !q.carry && !q.out && !q.blk && !scene.visProp("robot", q.ex, q.ey));
+  const b = SVL_BOTS.find(q => !q.job && !q.chg && !q.carry && !q.out && !q.blk && !q.tow && !scene.visProp("robot", q.ex, q.ey));
   if(!b) return;
   b.blk = true; b.wp.length = 0; b.path = null; b.tail = null; b.goal = null; b.cross = null; b.wait = 1e12; b.sx = b.sy = 0;
   b.x = o.x; b.y = o.y; b.ex = o.x; b.ey = o.y; b.th = Math.atan2(ow.py - o.y, ow.px - o.x);
@@ -66312,6 +66324,7 @@ function crewStatus(n){
 function crewQueue(scene, vq){
   if(!CREW_ALL.length || scene._inside || !scene.route || scene.route.grid !== _crewGrid) return;
   for(const b of CREW_ALL){   // (Silverline's too: b.o.loadout SK_SILVERLINE)
+    if(b.tow && b.tow.hid) continue;   // (in their tow van: SVL_TOW)
     if(!scene.visProp("robot", b.ex, b.ey)) continue;
     vq.push({ depth: b.ex + b.ey, fn: (g, t) => scene.drawNpcRobotBody(g, t, b.o) });
   }
@@ -66526,7 +66539,7 @@ function turfStart(name){
   if(TF.name || !g || chargeStationsOwned().has(name) || !CHARGE_FOR_SALE.names.includes(name)) return false;
   const st = getChargeStations(g).find(q => q.name === name); if(!st) return false;
   TF.name = name; TF.clk = 0; TF.me = 0; TF.them = 0; TF.lastT = s.time.now; TF.tauntT = TURFS.tauntMs[0];
-  TF.team = SVL_BOTS.filter(b => !b.out && !b.hunt && !b.blk).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y)).slice(0, TURFS.team);
+  TF.team = SVL_BOTS.filter(b => !b.out && !b.hunt && !b.blk && !b.tow).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y)).slice(0, TURFS.team);
   for(const b of TF.team) b.rest = 0;                       // (straight to work)
   if(TF.team[0]) svlSay(s, TF.team[0], svlPick(TURF_SAY.start), 2600, true);
   tpToast("Silverline want " + turfShort(name) + " too! Most Flats deliveries in " + Math.round(TURFS.ms/60000) + " minutes wins it.");
@@ -204689,6 +204702,7 @@ function svlHuntTick(scene, G, t, dt, free){
   const ok = svlHuntOk(scene);
   /* one held for the one it knocked down, or booted over by them (svlKickBack) */
   for(const q of SVL_BOTS) if(q.svk) svlKickedRun(scene, q, t, dt);
+  svlTowTick(scene, G, t, dt);                                               // (their tow van for one of theirs knocked over: SVL_TOW)
   b = SVLH.hunter;                                                            // (one just up from a boot is off the hunt: svlHuntOff)
   if(b && b.hunt && !b.svk) svlHuntRun(scene, b, t, dt, ok);
   /* the crew rams (and the one ramming), on his screen */
@@ -204696,12 +204710,12 @@ function svlHuntTick(scene, G, t, dt, free){
   if(!ok || !free) return;
   if(!SVLH.hunter && t - SVLH.lastT > SVL_HUNT.gapMs){
     const ow = scene.ow; let best = null, bd = SVL_HUNT.see;
-    for(const q of SVL_BOTS){ if(q.hunt || q.blk || q.out || t < (q.coolT || 0)) continue;
+    for(const q of SVL_BOTS){ if(q.hunt || q.blk || q.out || q.tow || t < (q.coolT || 0)) continue;
       const d = Math.hypot(q.ex - ow.px, q.ey - ow.py); if(d < bd && scene.visProp("robot", q.ex, q.ey)){ bd = d; best = q; } }
     if(best) svlHuntLock(scene, best, t);
   }
   if(t - SVLH.crewT > SVL_HUNT.crewGapMs){
-    for(const q of SVL_BOTS){ if(q.hunt || q.blk || q.out || !scene.visProp("robot", q.ex, q.ey)) continue;
+    for(const q of SVL_BOTS){ if(q.hunt || q.blk || q.out || q.tow || !scene.visProp("robot", q.ex, q.ey)) continue;
       const c = CREW_BOTS.find(k => !k.hdown && !k.out && !(k.chg && k.chg.st === "on") && Math.hypot(k.ex - q.ex, k.ey - q.ey) < SVL_HUNT.crewR && scene.visProp("robot", k.ex, k.ey));
       if(!c) continue;
       SVLH.crewT = t; q.wait = 1e9; q.rest = 1e9; q.hunt = { st: "crev", t0: t, crew: c }; break; }
@@ -204760,7 +204774,7 @@ function svlHuntRun(scene, b, t, dt, ok){
   if(h.st === "gloat"){ svlHuntSync(b, 0, dt); b.o.roll = Math.sin(el*0.02)*0.06; if(el >= H.gloatMs) svlHuntOff(scene, b, t); return; }
   if(h.st === "lost"){ b.th += dt*0.007; svlHuntSync(b, 0.5, dt); if(el >= H.lostMs) svlHuntOff(scene, b, t); return; }
   if(h.st === "zap"){ svlHuntSync(b, 0, dt); b.o.roll = Math.sin(el*0.6)*0.08; if(el >= H.zapMs){ h.st = "down"; h.t0 = t; b.o.roll = 0; } return; }
-  if(h.st === "down"){ svlHuntSync(b, 0, dt); if(svlHuntFallPose(b.o, el, h.side)) svlHuntOff(scene, b, t); return; }
+  if(h.st === "down"){ svlHuntSync(b, 0, dt); if(svlTowDown(scene, b, el, h.side, t)) return; if(svlHuntFallPose(b.o, el, h.side)) svlHuntOff(scene, b, t); return; }
 }
 /* one of Silverline's ramming one of his crew: a moment's rev, the lunge, over it goes */
 function svlCrewRamRun(scene, q, t, dt){
@@ -204823,7 +204837,7 @@ const SVL_KICK = { p: 0.5, gap: 44, waitMs: 9000, kickMs: 7000,
 function svlKickedRun(scene, b, t, dt){
   const k = b.svk, el = t - k.t0;
   b.wait = 1e9; b.rest = 1e9;
-  if(k.st === "down"){ svlHuntSync(b, 0, dt); if(svlHuntFallPose(b.o, el, k.side)){ b.svk = null; svlHuntOff(scene, b, t); } return; }
+  if(k.st === "down"){ svlHuntSync(b, 0, dt); if(svlTowDown(scene, b, el, k.side, t)) return; if(svlHuntFallPose(b.o, el, k.side)){ b.svk = null; svlHuntOff(scene, b, t); } return; }
   const K = k.K;
   if(K.ref.knock !== K || el > (k.walkT ? k.walkT - k.t0 + SVL_KICK.kickMs : SVL_KICK.waitMs)){ b.svk = null; return; }   // (they went on their way: back after him)
   svlHuntSync(b, 0, dt);
@@ -204864,6 +204878,144 @@ function svlKickTick(scene, K, t){
     if(M.leave == null && ke > PED_KICK.windup + PED_KICK.swing + PED_KICK.hold) M.leave = t;
   }
   return M.leave != null && !hospWalkAt(M, t);
+}
+/* ==================== SILVERLINE'S TOW CREW (svl-tow; Sir, 2026-12-13: "the silverline robots need a silverline crew to pick them up
+   and tow them") ====================
+   One of theirs knocked over -- booted by someone it knocked down (SVL_KICK), off his marbles or his taser (the hunt's "down") -- stays
+   down: no righting itself. Their van (the arrival van's, 0x51e7) comes down the street in its lane and pulls in at the kerb nearest it
+   (rescueVanPlan's slot, as his own crew's van), two of their tow crew (SVL_CREW_UNIFORM, drawCrew) get out, walk to either side of it,
+   lift it upright, carry it to the back of the van and load it, walk back, and the van drives off. backMs later the robot rolls out of
+   the nearest lot Silverline holds (SVL_STORY_LOTS, a showdown's: its door up for it, svlDoorWants), charged, to its rounds; with no lot
+   of theirs, it is back on the pavement where it went down. Everything here moves: drawn live, culled to the screen. One tow per robot;
+   its clock is the scene's, from the fall (svlTowDown, after fallMs). Console: svlTowNow() knocks the nearest of theirs over. */
+const SVL_TOW = { waitMs: 1500, driveMs: 3200, inD: 2400, exitMs: 300, liftMs: 750, setMs: 450, boardMs: 250, leaveMs: 3000, outD: 2800,
+                  carryZ: 30, flank: 42, backMs: 25000, maxGap: 900,
+                  call: ["Unit down! Calling the van.", "Help! Silverline unit down!", "Mayday! Send the tow!"],
+                  crew: ["Up you get, buddy.", "Another one? Again?", "Easy, easy... got it."] };
+let SVL_TOWS = [];
+/* one of theirs down: the tow called (true while it is theirs to run), else false and it rights itself as before */
+function svlTowDown(scene, b, el, side, t){
+  if(b.tow) return true;
+  if(el < SVL_HUNT.fallMs){ return false; }
+  const T = svlTowPlan(scene, b, side, t);
+  if(!T) return false;
+  if(SVLH.hunter === b){ SVLH.hunter = null; SVLH.lastT = t; }
+  b.hunt = null; b.svk = null; b.tow = T; SVL_TOWS.push(T);
+  svlHuntSay(scene, b, SVL_TOW.call, 2000);
+  return true;
+}
+function svlTowPlan(scene, b, side, t){
+  const grid = scene.route && scene.route.grid;
+  if(!grid || scene._inside) return null;
+  const pl = rescueVanPlan(scene, b.x, b.y, true);
+  if(!pl || Math.hypot(pl.P.x - b.x, pl.P.y - b.y) > SVL_TOW.maxGap) return null;
+  const A = SVL_TOW, C = RESCUE_VAN.crew, Tv = pl.T, P = pl.P, ws = C.walkSpeed/1000, cs = RESCUE_TOW.carrySpeed/1000;
+  const sd = ((b.x - P.x)*pl.n.x + (b.y - P.y)*pl.n.y) >= 0 ? 1 : -1, n = { x: pl.n.x*sd, y: pl.n.y*sd }, out = CARC.wid/2 + C.doorOut;
+  const doors = [{ x: P.x + n.x*out + Tv.x*30, y: P.y + n.y*out + Tv.y*30 }, { x: P.x + n.x*out - Tv.x*40, y: P.y + n.y*out - Tv.y*40 }];
+  const rear = { x: P.x - Tv.x*(CARC.len/2 + 36) + n.x*10, y: P.y - Tv.y*(CARC.len/2 + 36) + n.y*10 };
+  const bot = { x: b.x, y: b.y }, u0 = { x: bot.x - rear.x, y: bot.y - rear.y }, uL = Math.hypot(u0.x, u0.y) || 1, perp = { x: -u0.y/uL, y: u0.x/uL };
+  const flank = i => ({ x: bot.x + perp.x*(i ? 1 : -1)*A.flank, y: bot.y + perp.y*(i ? 1 : -1)*A.flank });
+  /* the door nearer each side of it */
+  const pair = Math.hypot(doors[0].x - flank(0).x, doors[0].y - flank(0).y) + Math.hypot(doors[1].x - flank(1).x, doors[1].y - flank(1).y)
+            <= Math.hypot(doors[0].x - flank(1).x, doors[0].y - flank(1).y) + Math.hypot(doors[1].x - flank(0).x, doors[1].y - flank(0).y) ? [0, 1] : [1, 0];
+  const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const park = t + A.waitMs + A.driveMs, exit = park + A.exitMs;
+  const walk1 = Math.max(...[0, 1].map(i => dist(doors[pair[i]], flank(i))))/ws;
+  const lift = exit + walk1, carry = lift + A.liftMs, carryMs = Math.max(900, uL/cs), load = carry + carryMs, loaded = load + A.setMs;
+  const walk2 = Math.max(...[0, 1].map(i => dist({ x: rear.x + perp.x*(i ? 1 : -1)*A.flank, y: rear.y + perp.y*(i ? 1 : -1)*A.flank }, doors[pair[i]])))/ws;
+  const board = loaded + walk2, leave = board + A.boardMs, gone = leave + A.leaveMs;
+  const fdir = ((Math.round(Math.atan2(Tv.y, Tv.x)/(Math.PI/2)) % 4) + 4) % 4;
+  return { b, side, t0: t, pl, P, Tv, L: pl.L, doors, pair, rear, bot, perp, park, exit, lift, carry, load, loaded, board, leave, gone, fdir,
+           seed: (b.n*7919) ^ 0x51e7, said: false, hid: false };
+}
+/* the van at time t: where, and whether it rolls (null: not on the street) */
+function svlTowVan(T, t){
+  const A = SVL_TOW, pull = RESCUE_VAN.pull, at = (s, k) => ({ x: T.L.x + T.Tv.x*s + (T.P.x - T.L.x)*k, y: T.L.y + T.Tv.y*s + (T.P.y - T.L.y)*k });
+  const sm = k => k*k*(3 - 2*k);
+  const t1 = T.t0 + A.waitMs;
+  if(t < t1 || t > T.gone) return null;
+  if(t < T.park){ const k = (t - t1)/A.driveMs, s = -A.inD*(1 - k)*(1 - k); return Object.assign(at(s, sm(Math.max(0, Math.min(1, 1 + s/pull)))), { mv: true, s }); }
+  if(t < T.leave) return Object.assign({ x: T.P.x, y: T.P.y }, { mv: false, s: 0 });
+  const k = (t - T.leave)/A.leaveMs, s = A.outD*k*k; return Object.assign(at(s, 1 - sm(Math.max(0, Math.min(1, s/pull)))), { mv: true, s });
+}
+/* its two crew at time t (null while they are in the cab) */
+function svlTowCrew(T, t){
+  if(t < T.exit || t >= T.board) return null;
+  const C = RESCUE_VAN.crew, ws = C.walkSpeed/1000;
+  const lerp = (p, q, k) => ({ x: p.x + (q.x - p.x)*k, y: p.y + (q.y - p.y)*k });
+  const botAt = svlTowBot(T, t);
+  return [0, 1].map(i => {
+    const sg = i ? 1 : -1, door = T.doors[T.pair[i]], fl = { x: T.bot.x + T.perp.x*sg*SVL_TOW.flank, y: T.bot.y + T.perp.y*sg*SVL_TOW.flank };
+    const m = { seed: T.seed + i*131, U: SVL_CREW_UNIFORM, lift: 0, moving: false, z: 0 };
+    if(t < T.lift){ const L = Math.hypot(fl.x - door.x, fl.y - door.y), k = Math.min(1, (t - T.exit)*ws/(L || 1));
+      Object.assign(m, lerp(door, fl, k)); m.moving = k < 1; m.th = k < 1 ? Math.atan2(fl.y - door.y, fl.x - door.x) : Math.atan2(T.bot.y - fl.y, T.bot.x - fl.x); return m; }
+    if(t < T.loaded){ const p = botAt; m.x = p.x + T.perp.x*sg*SVL_TOW.flank; m.y = p.y + T.perp.y*sg*SVL_TOW.flank;
+      m.lift = t < T.carry ? Math.min(1, (t - T.lift)/(SVL_TOW.liftMs*0.4)) : 1;
+      m.moving = t >= T.carry && t < T.load;
+      m.th = Math.atan2(-T.perp.y*sg, -T.perp.x*sg); return m; }
+    const from = { x: T.rear.x + T.perp.x*sg*SVL_TOW.flank, y: T.rear.y + T.perp.y*sg*SVL_TOW.flank }, L = Math.hypot(door.x - from.x, door.y - from.y);
+    const k = Math.min(1, (t - T.loaded)*ws/(L || 1));
+    Object.assign(m, lerp(from, door, k)); m.moving = k < 1; m.th = Math.atan2(door.y - from.y, door.x - from.x); return m;
+  });
+}
+/* the robot: where it lies, lifted, carried, loaded */
+function svlTowBot(T, t){
+  if(t < T.carry) return { x: T.bot.x, y: T.bot.y };
+  if(t < T.load){ const k = (t - T.carry)/(T.load - T.carry), e = k*k*(3 - 2*k); return { x: T.bot.x + (T.rear.x - T.bot.x)*e, y: T.bot.y + (T.rear.y - T.bot.y)*e }; }
+  const k = Math.min(1, (t - T.load)/SVL_TOW.setMs), back = { x: T.P.x - T.Tv.x*(CARC.len/2 - 30), y: T.P.y - T.Tv.y*(CARC.len/2 - 30) };
+  return { x: T.rear.x + (back.x - T.rear.x)*k, y: T.rear.y + (back.y - T.rear.y)*k };
+}
+/* every frame (svlHuntTick): each tow along its clock; the robot posed and held; back out of a lot of theirs at the end */
+function svlTowTick(scene, G, t, dt){
+  if(!SVL_TOWS.length) return;
+  SVL_TOWS = SVL_TOWS.filter(T => {
+    const b = T.b;
+    if(SVL_BOTS.indexOf(b) < 0 || b.tow !== T) return false;                   // (the grid changed under it: gone with it)
+    b.wait = 1e9; b.rest = 1e9;
+    const o = b.o, A = SVL_TOW;
+    if(t < T.gone + A.backMs){
+      const p = svlTowBot(T, t); b.x = p.x; b.y = p.y;
+      if(t < T.lift){ o.ku.a = 0; o.ku.b = T.side; o.knocked = true; o.tipT = 1; o.z = 0; }
+      else if(t < T.carry){ const k = (t - T.lift)/A.liftMs; o.knocked = k < 0.6; o.tipT = Math.max(0, 1 - k*1.4); o.z = A.carryZ*Math.min(1, k*1.6); }
+      else { o.knocked = false; o.tipT = 0; o.z = A.carryZ; }
+      if(t >= T.loaded) T.hid = true;
+      if(!T.said && t >= T.lift && scene.visProp("robot", b.x, b.y)){ T.said = true;
+        scene.npcSay("svltow|" + b.n, () => { const c = svlTowCrew(T, scene.time.now); return c ? { x: c[0].x, y: c[0].y, z: 0, h: 165 } : null; }, svlPick(A.crew), 1800); }
+      svlHuntSync(b, t >= T.carry && t < T.load ? 0.6 : 0, dt);
+      return true;
+    }
+    /* back out: a lot of theirs, the nearest to where it was picked up */
+    o.z = 0; o.tipT = 0; o.knocked = false; o.ku.a = 0; o.ku.b = 0; o.pitch = 0; o.roll = 0;
+    b.tow = null; b.wait = 0; b.rest = SVL.restMs; b.bat = 1; b.job = null; b.chg = null; b.carry = false; b.coolT = t + SVL_HUNT.coolMs;
+    const grid = scene.route && scene.route.grid, sts = grid ? getChargeStations(grid).filter(chargeStationSvl) : [];
+    let st = null, bd = Infinity; for(const q of sts){ const d = Math.hypot(q.x - T.P.x, q.y - T.P.y); if(d < bd){ bd = d; st = q; } }
+    if(st && st.depot){ const pad = depotPadWorld(st.depot); b.x = pad.x; b.y = pad.y; b.th = st.a; crewOutOf(G, b, st.depot, true); }
+    else { b.x = T.bot.x; b.y = T.bot.y; svlOutOfDepot(G, b); }
+    svlHuntSync(b, 0, dt);
+    return false;
+  });
+}
+/* DRAWN (a SEASON_HOOKS queue): each van on the street and its crew while they are out of it */
+function svlTowQueue(scene, vq){
+  if(!SVL_TOWS.length || scene._inside) return;
+  const now = scene.time.now;
+  for(const T of SVL_TOWS){
+    const V = svlTowVan(T, now);
+    if(V && scene.visProp("car", V.x, V.y)) vq.push({ depth: V.x + V.y, fn: (g, t) => scene.drawProp(g, "van", V.x, V.y, t || now, T.fdir, 0, V.s*0.05, 0x51e7, null) });
+    const C = svlTowCrew(T, now);
+    if(C) for(const m of C) if(scene.visProp("officer", m.x, m.y, 0)) vq.push({ depth: m.x + m.y, fn: (g, t) => scene.drawCrew(g, m, t || now, false) });
+  }
+}
+SEASON_HOOKS.queue.push(svlTowQueue);
+/* console: the nearest of theirs to him goes over (as off his marbles) and the tow is called */
+function svlTowNow(){
+  const s = scn(); if(!s || !s.ow || !SVL_BOTS.length) return "no Silverline robots out";
+  let best = null, bd = Infinity;
+  for(const q of SVL_BOTS){ if(q.tow || q.out || q.blk) continue; const d = Math.hypot(q.ex - s.ow.px, q.ey - s.ow.py); if(d < bd){ bd = d; best = q; } }
+  if(!best) return "none free";
+  crewGiveUp(best); best.chg = null; best.wp.length = 0; best.path = null; best.goal = null; best.cross = null;
+  const t = s.time.now; best.hunt = { st: "down", t0: t, side: 1 }; if(SVLH.hunter && SVLH.hunter !== best) SVLH.hunter.hunt = null; SVLH.hunter = best;
+  return "down: Silverline " + best.n + " at " + Math.round(best.x) + "," + Math.round(best.y);
 }
 /* HIS DEFENCES ON IT (defFire's smoke; defTick's marbles) */
 function svlHuntDef(scene, kind){
@@ -221826,7 +221978,7 @@ class WorldScene extends Phaser.Scene {
         const near = Math.abs(d.cu.ux - this.botX) + Math.abs(d.cu.uy - this.botY) < 2400;
         /* SHUT FROM THE PAD (see tpAvatarPadGate): the robot button closes
            this depot's door behind him until he drives off the pad */
-        const want = (this._doorShut === d.key || chargeStationLeased(d) || chargeStationSvl(d)) ? 0 : Math.max(near ? depotDoorWants(d, this.botX, this.botY) : 0, crewDoorWants(d));   // (and for a crew robot rolling out: crewDoorWants)
+        const want = (this._doorShut === d.key || chargeStationLeased(d)) ? 0 : chargeStationSvl(d) ? svlDoorWants(d) : Math.max(near ? depotDoorWants(d, this.botX, this.botY) : 0, crewDoorWants(d));   // (and for a crew robot rolling out: crewDoorWants)
         let t = this._doorTs.has(d.key) ? this._doorTs.get(d.key) : want;
         /* a shut from the pad rolls down at a steady rate and reaches the
            ground -- the ease below never quite does, and the profile
@@ -236168,7 +236320,7 @@ class WorldScene extends Phaser.Scene {
       L ? L.foot : HUMANOID_FOOT, wp, moving, 0, Math.min(1, d.reach || 0)*0.8, d.beforeNear || null, L ? L.uniform : HUMANOID_SKIN, true, d.pose ? Object.assign({ roll }, d.pose) : d.tx || (d.waist && !d.lift) ? { roll, reach: d.tx, waist: d.waist, drop: d.drop, noLegs: d.noLegs } : d.lift ? { roll, lift: d.lift, bend: d.bend, behind: d.behind, legs: d.legs, noLegs: d.noLegs, crewArms: d.crew, legOut: d.legOut, armOut: d.armOut, waist: d.waist, hover: d.hover, armsLate: d.armsLate, armLate: d.armLate, drop: d.drop } : { roll });   // (d.lift/d.bend: posed arms -- the roof ladder's climb)
   }
   drawCrew(g, m, t, bot){
-    const b = rosterBody(m.seed), { build, skin, hair } = b, U = withAid(TIPSY_CREW_UNIFORM, b);   // (off the roster)
+    const b = rosterBody(m.seed), { build, skin, hair } = b, U = withAid(m.U || TIPSY_CREW_UNIFORM, b);   // (off the roster; m.U: another crew's -- SVL_CREW_UNIFORM)
     /* m.th is the way they face; the hull faces along its b axis, a
        quarter turn on (as every other caller allows for). Without it the
        crew walked and lifted side-on. */
