@@ -1089,6 +1089,19 @@
   #docCard.sideR::after{left:-9px;border-left:0;border-right-color:#fff;}
   #docCard.sideL::after{right:-9px;border-right:0;border-left-color:#fff;}
   #docCard.hidden,#docReply.hidden,#docNo.hidden{display:none;}
+  /* KTDE ON AIR (radioCard): a card docked at the foot of the screen, not a bubble and not a toast (Sir, 2026-12-15) */
+  #radioCard{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);z-index:64;
+    width:min(420px,88vw);box-sizing:border-box;background:#fff;color:#22252b;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.32);
+    padding:10px 14px 12px;font:600 14px/1.35 system-ui,-apple-system,sans-serif;opacity:0;pointer-events:none;cursor:pointer;
+    transition:opacity .22s ease,transform .22s ease;-webkit-tap-highlight-color:transparent;}
+  #radioCard.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto;}
+  #radioCard .rcHead{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+  #radioCard .rcTag{background:#ff7a1a;color:#fff;font:800 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;padding:4px 7px;border-radius:7px;}
+  #radioCard .rcWho{color:#8a8f99;font:700 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;}
+  #radioCard .rcAir{margin-left:auto;display:flex;align-items:center;gap:5px;color:#d23a2a;font:800 10px/1 system-ui,-apple-system,sans-serif;letter-spacing:.1em;}
+  #radioCard .rcAir::before{content:'';width:7px;height:7px;border-radius:50%;background:#d23a2a;animation:rcBlink 1.1s ease-in-out infinite;}
+  @keyframes rcBlink{50%{opacity:.25;}}
+  #radioCard .rcTap{display:block;margin-top:6px;color:#a3a8b1;font:700 10px/1 system-ui,-apple-system,sans-serif;letter-spacing:.08em;text-align:right;}
   #docNo{position:fixed;left:50%;top:50%;transform:translate(-100%,-100%);z-index:63;border:0;border-radius:14px;
     background:#3a3f4a;color:#e8eaef;font:800 14px/1.2 system-ui,-apple-system,sans-serif;padding:9px 13px 10px;
     box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;animation:dcPop .22s ease-out;}
@@ -1765,6 +1778,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=789d2ad5d521"></script>
+<script src="game-logic.js?v=d58d15f4e8a5"></script>
 </body>
 </html>

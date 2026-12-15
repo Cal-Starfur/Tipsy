@@ -60344,12 +60344,30 @@ function hospCrashTick(scene, ow){
 /* WHAT SOMEONE TELLS HIM (#docCard): m { who, say, code?, btn, ok }, or
    null to put it away. The doctor's word, the officer's */
 /* THE RADIO AS A CARD (Sir, 2026-12-15: "i think that would look better as a card i dont like the way that toast looks"):
-   KTDE on air, hung over Tipsey; it waits its turn behind any card already up, then(): on once he has heard it */
+   KTDE on air, a card docked at the foot of the screen (its own, not a bubble); it waits its turn behind any card already up, then(): on once it closes */
 function radioCard(say, then, who, tries){
   const dc = document.getElementById("docCard"), cc = document.getElementById("collectCard");
-  if(((dc && !dc.classList.contains("hidden")) || (cc && cc.classList.contains("show"))) && (tries || 0) < 120){ setTimeout(() => radioCard(say, then, who, (tries || 0) + 1), 500); return; }
-  hospSayCard({ who: who || "KTDE 98.1, on the radio", say, btn: "OK", ok: () => { hospSayCard(null); if(then) then(); },
-    at: () => { const sc = typeof scn === "function" ? scn() : null, ow = sc && sc.ow; return ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null; } });
+  if(((dc && !dc.classList.contains("hidden")) || (cc && cc.classList.contains("show")) || radioCard._up) && (tries || 0) < 120){
+    setTimeout(() => radioCard(say, then, who, (tries || 0) + 1), 500); return; }
+  let el = document.getElementById("radioCard");
+  if(!el){ el = document.createElement("div"); el.id = "radioCard"; document.body.appendChild(el);
+    el.addEventListener("click", e => { e.stopPropagation(); if(el._done) el._done(); });
+    for(const ev of ["pointerdown", "touchstart", "mousedown"]) el.addEventListener(ev, e => e.stopPropagation()); }
+  const parts = (who || "KTDE 98.1").split(/,\s*/), tag = parts[0], name = parts.slice(1).join(", ");
+  el.innerHTML = "";
+  const head = document.createElement("div"); head.className = "rcHead";
+  const t = document.createElement("span"); t.className = "rcTag"; t.textContent = tag; head.append(t);
+  if(name){ const w = document.createElement("span"); w.className = "rcWho"; w.textContent = name; head.append(w); }
+  const air = document.createElement("span"); air.className = "rcAir"; air.textContent = "ON AIR"; head.append(air);
+  const body = document.createElement("div"); body.textContent = say;
+  const tap = document.createElement("span"); tap.className = "rcTap"; tap.textContent = "TAP TO CLOSE";
+  el.append(head, body, tap);
+  radioCard._up = true;
+  let done = false;
+  el._done = () => { if(done) return; done = true; clearTimeout(el._t); el.classList.remove("show"); el._done = null;
+    setTimeout(() => { radioCard._up = false; if(then) then(); }, 260); };
+  clearTimeout(el._t); el._t = setTimeout(() => el._done && el._done(), 4000 + say.length*45);   // reading time, then off air by itself
+  void el.offsetWidth; el.classList.add("show");
 }
 function hospSayCard(m){
   const el = document.getElementById("docCard"), rp = document.getElementById("docReply");
