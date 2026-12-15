@@ -183746,11 +183746,28 @@ marinaEntry(),
     if(state.props){
       /* THE GLOBE LAMPS, OUT on brackets. They were at b -2..-14: the
          bracket and the globe both inside the wall. */
-      for(const q of [A0 + DMID - 430, A0 + DMID + 430])
+      /* GRAND WALL LAMPS, MOUNTED (Sir, 2026-12-15: "we have a gap in our light and its fixture and the fixture doesnt mount to the wall").
+         At 430 from the door the arm started 2 out in the great window's reveal and ended in the air, and the globe hung under its cap
+         with a gap. Now on the solid wall between the pilaster and the window's sill band (453 out: the plate 444..462, the pilaster's
+         edge 469, the band 437): a gilt backplate flat on the facade's face with a finial and a drop, a scrolled arm out from it to the
+         fitter, the fitter seated on the globe -- the globe hung from it by its own screen radius, so they meet whatever the zoom.
+         Back to front, only faces the eye sees: the plate, the arm, the globe, the fitter over the globe's crown. */
+      const gold = '#c9a24a', goldL = shade(gold, 1.18), goldD = shade(gold, .76);
+      for(const q of [A0 + DMID - 453, A0 + DMID + 453])
         items.push({ a: q, b: B1 + 34, z: 0, shell: true, draw: () => {
-          tube(q, B1+2, 230, q, B1+34, 212, 3.4, '#c9a24a');
-          cyl(q, B1+34, 200, 212, 5.5, '#c9a24a');
-          ball(q, B1+34, 176, 26, '#fff2c8', '#fffbe4');
+          const bw = B1, bo = B1 + 34, zA = 232, zF = 214;                    // the wall's face, the fitting's line out, the arm's height, the fitter's foot
+          box(q-9, q+9, bw, bw+4, 196, 250, goldL, gold, goldD);                // the backplate, on the facade
+          box(q-5, q+5, bw+4, bw+6, 206, 240, goldL, shade(gold,1.06), goldD);  // its raised panel
+          ball(q, bw+5, 254, 4, gold, goldL);                                    // its finial
+          ball(q, bw+5, 192, 3.4, gold, goldL);                                  // and its drop
+          tube(q, bw+6, zA, q, bo - 8, zA, 2.6, gold);                           // the arm, out from the plate...
+          tube(q, bo - 8, zA, q, bo, zA - 6, 2.6, gold);                         // ...turned down over the fitting
+          tube(q, bw+8, zA - 16, q, bo - 14, zA - 2, 1.4, goldD);                // a brace under it, plate to arm
+          tube(q, bo, zA - 6, q, bo, zF + 10, 2, gold);                          // the stem down to the fitter
+          const zpx = Math.abs(P(q, bo, 1).y - P(q, bo, 0).y)/K, R = 22;         // (screen px per unit of height, at K 1: the globe's crown at the fitter's foot)
+          ball(q, bo, zF - R/Math.max(zpx, 1e-3) + 1.5, R, '#fff2c8', '#fffbe4');  // the globe
+          cyl(q, bo, zF - 2, zF + 4, 8, gold, goldL);                            // the fitter, seated on its crown
+          cyl(q, bo, zF + 4, zF + 10, 4.5, goldD, gold);
         }});
     }
     depthSort(items);
