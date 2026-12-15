@@ -8961,7 +8961,10 @@ function tpPickupOffers(scene){
       list.push({ shop: sh.name, mat, x: mat.street ? mat.street.x : mat.mat.x, y: mat.street ? mat.street.y : mat.mat.y,
                   get address(){ const q = built(); return q ? q.address : null; },
                   get order(){ const q = built(); return q ? q.order : null; },
-                  get svlTurf(){ return svlTurfRoute(built()); }, svlTurfKnown(){ return r0 !== undefined && svlTurfRoute(r0); } });
+                  get svlTurf(){ return svlTurfRoute(built()); },
+                  svlTurfKnown(){ return r0 !== undefined ? svlTurfRoute(r0) : !!(this._ab && svlTurfAB(this._ab)); },
+                  /* (where its door is, worked out without keeping the route: svlTurfWarm) */
+                  svlTurfCalc(){ if(r0 !== undefined || this._ab !== undefined) return; this._ab = svlRouteAddrBlock(today, { runIndex: rung, pickupShop: sh.name }); } });
       continue;
     }
     let r = null;
@@ -63344,6 +63347,17 @@ function svlTurf(grid){
 function svlTurfIJ(grid, i, j){ return svlTurf(grid).set.has(i + "," + j); }
 function svlTurfAt(grid, x, y){ return svlTurfIJ(grid, Math.floor(x/BLOCK), Math.floor(y/BLOCK)); }
 /* an order's door in their turf (a route, or an offer's address block) */
+/* where an order's door will be, without building its route: the route's own steps up to its address (generateRoute's opts.addrOnly), on
+   the same opts the cached route takes (its destSalt), so it is the door the real route gets */
+function svlRouteAddrBlock(dateStr, opts){
+  try {
+    if(opts.pickupShop && opts.destSalt === undefined && dateStr === clientTodayUTC()) opts = Object.assign({}, opts, { destSalt: tpDestSalt });
+    if(CHALLENGE_ROUTE_PICK) return null;
+    const q = _generateRouteFresh(dateStr, Object.assign({}, opts, { addrOnly: true })), b = q && q.addressBlock;
+    return b ? { i: b.i, j: b.j } : null;
+  } catch(e){ return null; }
+}
+function svlTurfAB(b){ const sc = typeof scn === "function" ? scn() : null, g = sc && sc.route && sc.route.grid; return !!(b && g && svlTurfIJ(g, b.i, b.j)); }
 function svlTurfRoute(r){ const b = r && r.addressBlock, sc = typeof scn === "function" ? scn() : null, g = (sc && sc.route && sc.route.grid) || (r && r.grid);   // (the city's grid: an offer's route may carry its own)
    return !!(b && g && svlTurfIJ(g, b.i, b.j)); }
 /* the offered mats whose order goes into their turf (the street's beacons wear Silverline's tag: drawBeacon), made once per offers/turf
@@ -63359,18 +63373,16 @@ function svlTurfMats(scene){
   if(svlTurf(g).blocks.length && scene && scene.ow) svlTurfWarm(scene, offs);
   return set;
 }
-/* the orders near him not yet worked out (a Flats shop's is lazy: its route built when read, ~20 ms) are worked out one at a time when the
-   browser is idle, nearest first, so his street's beacons learn which go into the turf without a frame lost */
-let _svlWarmBusy = false;
+/* the day's orders not yet worked out (a Flats shop's is lazy: its route built when read) are worked out a dozen a frame, nearest first,
+   address only (svlRouteAddrBlock, ~1 ms), so every beacon knows which go into the turf before he gets near; only the door's block is
+   kept, not the route (svlTurfCalc) */
 function svlTurfWarm(scene, offs){
-  if(_svlWarmBusy) return;
-  const ow = scene.ow, R = 3.2*BLOCK; let best = null, bd = R;
-  for(const o of offs){ if(!o.mat || !o.svlTurfKnown || o.svlTurfKnown() || o._svlTried) continue;
-    const d = Math.abs(o.x - ow.px) + Math.abs(o.y - ow.py); if(d < bd){ bd = d; best = o; } }
-  if(!best) return;
-  _svlWarmBusy = true;
-  const go = () => { try { best._svlTried = true; void best.address; } catch(e){} _svlWarmBusy = false; _svlTurfMats.n = (_svlTurfMats.n | 0) + 1; };
-  if(typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 400 }); else setTimeout(go, 60);
+  const ow = scene.ow, todo = [];
+  for(const o of offs) if(o.mat && o.svlTurfCalc && !o._svlTried && !o.svlTurfKnown()) todo.push(o);
+  if(!todo.length) return;
+  todo.sort((p, q) => (Math.abs(p.x - ow.px) + Math.abs(p.y - ow.py)) - (Math.abs(q.x - ow.px) + Math.abs(q.y - ow.py)));
+  for(const o of todo.slice(0, 12)){ o._svlTried = true; o.svlTurfCalc(); }   // (~1 ms each, address only: a dozen a frame, nearest first)
+  _svlTurfMats.n = (_svlTurfMats.n | 0) + 1;                                  // (next frame: the rest)
 }
 /* a Flats station no one holds: to let (its door down, no charging, no tow lands there) -- st a station or its depot */
 function chargeStationLeased(st){ return !!st && st.hoodIndex === CREW.hood && !chargeStationOwned(st) && !svlHolds(st.name); }
@@ -69243,6 +69255,45 @@ function _generateRouteBody(dateStr, opts){
     }
   }
   const segs = walk.segs, totalLen = walk.totalLen;
+  /* THE DOOR'S PLACE on the walk (pickupBlock: the shop's, to dodge) -- before the street is dressed, so an address-only ask (opts.addrOnly:
+     svlRouteAddrBlock) stops here; it uses no rng, so the full route's door is the same */
+  const _pickDoorS = (pickupBlock) => {
+    let doorS = findGoodS(segs, totalLen, totalLen - 90, true, _lockG, pickupBlock, MIN_ROUTE_UNITS);
+    /* graceful degradation: if no interior good leg exists past the mile
+       mark (short-walk day), take the best route the map offers rather
+       than none — findGoodS's own final fallback returns preferredS-ish
+       even with the floor, so re-run unfloored only if the floored pick
+       itself landed short (it only can via that last-resort path). */
+    if(doorS < MIN_ROUTE_UNITS) doorS = Math.max(doorS, findGoodS(segs, totalLen, totalLen - 90, true, _lockG, pickupBlock));
+    /* THE ONE CITY'S DOOR IS ON A HOUSE, full stop. findGoodS probes a
+       point and findAdjacentBlock (below) derives the block its own way;
+       where the two disagree, or findGoodS fell to a last resort, the door
+       faced a park or a shop row -- which the old retype papered over by
+       turning that block into houses. Asked here with findAdjacentBlock
+       itself, walking back from the end of the walk, so the answer is the
+       block the address will actually use. */
+    if(_oneWorld){
+      const houseAt = sv => {
+        const sg = segsSegAt(segs, sv);
+        if(!sg || sg.type !== "line" || sg.surface || !doorHeadingOK(sg.f)) return false;
+        const b = findAdjacentBlock(segs, sv, grid);
+        return !!b && doorLegBlockOK(b.i, b.j, sg.f);
+      };
+      if(!houseAt(doorS)){
+        let fix = null;
+        for(let k = segs.length - 1; k >= 0 && fix === null; k--){
+          const sg = segs[k];
+          if(sg.type !== "line") continue;
+          const inset = Math.min(90, (sg.s1 - sg.s0)*0.3);
+          for(let sv = sg.s1 - inset; sv >= Math.max(sg.s0 + inset, MIN_ROUTE_UNITS); sv -= T2)
+            if(houseAt(sv)){ fix = sv; break; }
+        }
+        if(fix !== null) doorS = fix;
+      }
+    }
+    return doorS;
+  };
+  if(opts && opts.addrOnly){ const _pb = grid.blockByIJ.get(todaysShop.blockI + "," + todaysShop.blockJ) || null; return { addressBlock: findAdjacentBlock(segs, _pickDoorS(_pb), grid) }; }
 
   const inCorner = sv => segs.some(sg => sg.type === "arc" && sv > sg.s0 - CORNER_HAZARD_CLEAR && sv < sg.s1 + CORNER_HAZARD_CLEAR);
   const facingAt = sv => {
@@ -69984,39 +70035,7 @@ function _generateRouteBody(dateStr, opts){
      address; it's fixed now, so address is the one that has to dodge). A
      shared block can only hold one type, which would make the pickup
      render as the address house instead of a shop. */
-  let doorS = findGoodS(segs, totalLen, totalLen - 90, true, _lockG, pickupBlock, MIN_ROUTE_UNITS);
-  /* graceful degradation: if no interior good leg exists past the mile
-     mark (short-walk day), take the best route the map offers rather
-     than none — findGoodS's own final fallback returns preferredS-ish
-     even with the floor, so re-run unfloored only if the floored pick
-     itself landed short (it only can via that last-resort path). */
-  if(doorS < MIN_ROUTE_UNITS) doorS = Math.max(doorS, findGoodS(segs, totalLen, totalLen - 90, true, _lockG, pickupBlock));
-  /* THE ONE CITY'S DOOR IS ON A HOUSE, full stop. findGoodS probes a
-     point and findAdjacentBlock (below) derives the block its own way;
-     where the two disagree, or findGoodS fell to a last resort, the door
-     faced a park or a shop row -- which the old retype papered over by
-     turning that block into houses. Asked here with findAdjacentBlock
-     itself, walking back from the end of the walk, so the answer is the
-     block the address will actually use. */
-  if(_oneWorld){
-    const houseAt = sv => {
-      const sg = segsSegAt(segs, sv);
-      if(!sg || sg.type !== "line" || sg.surface || !doorHeadingOK(sg.f)) return false;
-      const b = findAdjacentBlock(segs, sv, grid);
-      return !!b && doorLegBlockOK(b.i, b.j, sg.f);
-    };
-    if(!houseAt(doorS)){
-      let fix = null;
-      for(let k = segs.length - 1; k >= 0 && fix === null; k--){
-        const sg = segs[k];
-        if(sg.type !== "line") continue;
-        const inset = Math.min(90, (sg.s1 - sg.s0)*0.3);
-        for(let sv = sg.s1 - inset; sv >= Math.max(sg.s0 + inset, MIN_ROUTE_UNITS); sv -= T2)
-          if(houseAt(sv)){ fix = sv; break; }
-      }
-      if(fix !== null) doorS = fix;
-    }
-  }
+  let doorS = _pickDoorS(pickupBlock);
 
   /* the address is always a real block, forced to housing (a park or shop
      can't be the delivery destination). Same override the lab used with a
