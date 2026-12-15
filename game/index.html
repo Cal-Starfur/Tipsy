@@ -34627,7 +34627,7 @@ function walkinHourText(h){ const H = Math.floor(h), M = Math.round((h - H)*60),
 /* LOCKED (decision 1, "Lock when shut"): the door of a walk-in he would go in by, shut for the night -- held at it, and
    told when it opens. The door always lets him out */
 /* (shut to him from the moment it closes -- its people still going out through it -- till the keyholder has unlocked it) */
-function walkinLocked(scene, pk){ return !!(pk && pk.walkin && scene && scene._inside !== pk && (((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)) || walkinShut(scene, pk) || !walkinOpenNow(pk) || houseLockedTo(scene, pk))); }   // (a home: by invitation -- HOUSES ARE LOCKED)
+function walkinLocked(scene, pk){ return !!(pk && pk.walkin && scene && scene._inside !== pk && (((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)) || (!GO_LINK_PASS && (walkinShut(scene, pk) || !walkinOpenNow(pk))) || houseLockedTo(scene, pk))); }   // (a ?go=door: test link: its hours too, GO_LINK_PASS -- Sir, 2026-12-15)   // (a home: by invitation -- HOUSES ARE LOCKED)
 function walkinLockedToast(scene, pk){
   if(houseHomeRoom(pk) && !((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk))){ houseLockedToast(scene, pk); return; }
   const now = performance.now(); if(pk._lockSaid && now - pk._lockSaid < 5000) return; pk._lockSaid = now;
