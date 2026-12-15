@@ -181758,8 +181758,8 @@ marinaEntry(),
      canopy itself clears at 148. Declared, so collision and the x-ray
      read the building rather than guessing from `xh`. */
   vol: { foot: volRect(736, 2392, -2392, -736), h: 480,
-         solids: [{ name:'canopy post L', c:[736 + 828 - 350 + 30, -736 + 150 - 12], r: 9, h: 222 },
-                  { name:'canopy post R', c:[736 + 828 + 350 - 30, -736 + 150 - 12], r: 9, h: 222 }],   // (222: the canopy raised 80 over the grand doors, 2026-12-15)
+         solids: [{ name:'canopy post L', c:[736 + 828 - 350 + 30, -736 + 150 - 12], r: 15, h: 222 },
+                  { name:'canopy post R', c:[736 + 828 + 350 - 30, -736 + 150 - 12], r: 15, h: 222 }],   // (222: the canopy raised 80 over the grand doors; r 15 its plinths -- 2026-12-15)
          marks: { door: [736 + 828, -736] } },
   /* its front door swings (recorded by doorF, drawn live by the landmark's queue): open for him once he may go in (the cake pass), and for anyone
      listed who comes up to it; a, b the door's place in the lab (the door mark), sense how far out in front it feels them */
@@ -181901,21 +181901,67 @@ marinaEntry(),
     /* (overDoors: it stands out over the grand pair, so the leaves go just under it -- CLAUDE.md, a canopy over a live door) */
     items.push({ a: A0 + DMID, b: B1 + COUT/2, z: 0, shell: true, overDoors: true, draw: () => {
     { const ca0 = A0 + CAN[0], ca1 = A0 + CAN[1], bb = B1;
-      /* THE POSTS FIRST (Sir, 2026-10-13: "these posts dont look right").
-         They stand 12 behind the fascia and end under the roof, but were
-         drawn after both, so each post's top was painted across the front
-         band. Laid first, the canopy closes over their heads. */
-      /* RAISED 80 FOR THE GRAND DOORS (Sir, 2026-12-15): at 126 its fascia hid all but the foot of a 140 door from the eye; at 206 the
-         pair shows whole under it, the centre bay's great window just showing between them as a light over the door */
-      const CZ = 80;
-      for(const q of [ca0+30, ca1-30]) cyl(q, bb+COUT-12, 0, 142+CZ, 9, '#c9a24a', shade('#c9a24a',.75));
-      poly([P(ca0,bb,172+CZ),P(ca1,bb,172+CZ),P(ca1,bb+COUT,148+CZ),P(ca0,bb+COUT,148+CZ)], trim);
-      poly([P(ca0,bb+COUT,148+CZ),P(ca1,bb+COUT,148+CZ),P(ca1,bb+COUT,126+CZ),P(ca0,bb+COUT,126+CZ)], shade(trim,.75));
-      poly([P(ca0,bb,150+CZ),P(ca1,bb,150+CZ),P(ca1,bb+COUT,126+CZ),P(ca0,bb+COUT,126+CZ)], shade(wall,1.25));
-      for(const q of [ca0, ca1])
-        poly([P(q,bb,172+CZ),P(q,bb+COUT,148+CZ),P(q,bb+COUT,126+CZ),P(q,bb,150+CZ)], shade(trim,.6));
-      for(let k=0;k<12;k++)
-        F(ca0+36+k*54, ca0+66+k*54, 128+CZ, 146+CZ, shade(trim,1.15), null, 0, bb+COUT+0.5);
+      /* A GRAND CANOPY (Sir, 2026-12-15: "make it grand"; built as the Seabreeze Playhouse's marquee is -- top, soffit, the seen end, the
+         fascia nearest, its lights -- in the hall's navy and gold): raised 80 over the grand doors (at 126 its fascia hid all but their
+         foot), a gently barrelled top, a gilded wall rail along its back edge where it meets the facade, a deep gilt fascia with the
+         name on a navy panel and a row of bulbs, a scalloped navy valance edged in gold under it, lanterns hung beneath, and brass
+         posts on plinths with capitals. Back to front, only faces the eye sees (W37): the posts, the soffit, the top, the wall rail,
+         the lanterns, the SEEN end only (its west end was drawn too, a loose gold slab hanging off the wall -- Sir, 2026-12-15), the
+         fascia, its valance. */
+      const ZW = 268, ZF = 244, ZFB = 210, SW = 240, VD = 15, F0 = bb + COUT;
+      const gold = '#c9a24a', gilt = shade(trim, .96), navy = shade(wall, .9);
+      const topZ = t => ZF + (ZW - ZF)*(1 - t*t);                                 // the barrel: level off the wall, rolling down to the fascia
+      const sofZ = b => SW + (ZFB - SW)*(b - bb)/COUT;
+      const o = P(ca0, bb, 0), endA = (P(ca0 + 1, bb, 0).y - o.y) > 0 ? ca1 : ca0;  // (the end that faces the eye: as runBox)
+      /* the posts: a stepped plinth, a fluted brass shaft with a collar, a capital up to the soffit */
+      for(const q of [ca0+30, ca1-30]){
+        const pb = F0 - 12, zc = sofZ(pb);
+        box(q-15, q+15, pb-15, pb+15, 0, 12, shade(gold,1.12), gold, shade(gold,.78));
+        box(q-11, q+11, pb-11, pb+11, 12, 20, shade(gold,1.18), shade(gold,1.04), shade(gold,.82));
+        cyl(q, pb, 20, zc - 16, 8, gold, shade(gold,.75));
+        cyl(q, pb, 70, 76, 10, shade(gold,1.1), shade(gold,.8));
+        cyl(q, pb, zc - 16, zc - 10, 10, shade(gold,1.1), shade(gold,.8));
+        box(q-13, q+13, pb-13, pb+13, zc - 10, zc, shade(gold,1.15), shade(gold,1.02), shade(gold,.8));
+      }
+      /* the soffit (seen only past the fascia's lip, from up the street) */
+      poly([P(ca0,bb,SW),P(ca1,bb,SW),P(ca1,F0,ZFB),P(ca0,F0,ZFB)], shade(wall,.62));
+      /* the top, in strips down its barrel, lighter toward the street */
+      for(let k = 0; k < 6; k++){ const t0 = k/6, t1 = (k + 1)/6;
+        poly([P(ca0,bb+COUT*t0,topZ(t0)),P(ca1,bb+COUT*t0,topZ(t0)),P(ca1,bb+COUT*t1,topZ(t1)),P(ca0,bb+COUT*t1,topZ(t1))], shade(wall, 1.12 + 0.05*k)); }
+      for(const t of [0.35, 0.7]) poly([P(ca0,bb+COUT*t,topZ(t)+0.4),P(ca1,bb+COUT*t,topZ(t)+0.4),P(ca1,bb+COUT*t+3,topZ(t)+0.4),P(ca0,bb+COUT*t+3,topZ(t)+0.4)], gold);   // gilt ribs along it
+      /* where it meets the facade: a gilded rail along its whole back edge, on the top's own line */
+      box(ca0, ca1, bb, bb+7, ZW, ZW+12, shade(gold,1.2), gold, shade(gold,.78));
+      /* lanterns hung under it, between the posts, clear of the doorway's middle */
+      for(const la of [ca0+130, ca1-130]){ const lb = F0 - 30;                     // (one either side, between a post and the doors: none before the pair)
+        tube(la, lb, sofZ(lb), la, lb, 188, 1.2, shade(gold,.8));
+        cyl(la, lb, 180, 188, 5.5, gold, shade(gold,.8)); ball(la, lb, 174, 7, '#fff2c8', '#fffbe4'); cyl(la, lb, 164, 167, 3, gold, shade(gold,.8)); }
+      /* the seen end: its barrel, the fascia's end, the valance's scallops along it */
+      { const q = [P(endA,bb,SW)]; for(let k = 0; k <= 6; k++){ const t = k/6; q.push(P(endA, bb + COUT*t, topZ(t))); } q.push(P(endA,F0,ZFB));
+        poly(q, shade(wall,.78));
+        poly([P(endA,F0-4,ZF+0.2),P(endA,F0,ZF+0.2),P(endA,F0,ZFB),P(endA,F0-4,ZFB)], shade(gilt,.8));
+        for(let k = 0; k < 3; k++){ const b0 = F0 - COUT*(k + 1)/3, b1 = F0 - COUT*k/3, sc = [];
+          const sf = []; for(let m = 0; m <= 8; m++){ const u = m/8; sc.push(P(endA, b0 + (b1 - b0)*u, ZFB - VD*Math.sin(Math.PI*u))); sf.push(P(endA, b0 + (b1 - b0)*u, ZFB - (VD - 2.5)*Math.sin(Math.PI*u))); }
+          poly(sc, shade(gold,.78)); poly(sf, shade(navy,.8)); } }
+      /* the fascia: gilt, its mouldings, the name on its navy panel, its bulbs */
+      F(ca0, ca1, ZFB, ZF, gilt, null, 0, F0);
+      F(ca0, ca1, ZF-3, ZF, shade(gold,1.2), null, 0, F0+0.2);
+      F(ca0, ca1, ZFB, ZFB+3, shade(gold,.8), null, 0, F0+0.2);
+      F(ca0+120, ca1-120, ZFB+6, ZF-6, '#1f3f55', null, 0, F0+0.3);
+      F(ca0+118, ca1-118, ZF-7, ZF-5, shade(gold,1.2), null, 0, F0+0.35); F(ca0+118, ca1-118, ZFB+5, ZFB+7, shade(gold,1.2), null, 0, F0+0.35);
+      /* (read left to right whichever way the site turns it: a frame that runs +a leftward on screen -- the mirrored edge -- has its span
+         turned about the canopy's middle, as the shelter's lettering is) */
+      { const GM = (ca0 + ca1)/2, rev = P(ca0 + 1, F0, ZF).x < P(ca0, F0, ZF).x, m0 = MIRROR;
+        if(rev) MIRROR = m0 ? 0 : 2*GM;
+        try { blockWordIn('SEABREEZE BALLROOM', rev ? 2*GM - (ca1-136) : ca0+136, rev ? 2*GM - (ca0+136) : ca1-136, ZFB+8, ZF-8, F0+0.5, '#f3dc9a', '#7a5a2a'); } finally { MIRROR = m0; } }
+      for(const [u0, u1] of [[ca0+14, ca0+108], [ca1-108, ca1-14]])
+        for(let k = 0; k < 6; k++) ball(u0 + (u1 - u0)*(k + 0.5)/6, F0+1, (ZF + ZFB)/2, 3.4, '#fff0c0', '#fffbe4');
+      /* the valance under it: navy scallops, each edged in gold */
+      { const n = 14;
+        for(let k = 0; k < n; k++){ const a0 = ca0 + (ca1 - ca0)*k/n, a1 = ca0 + (ca1 - ca0)*(k + 1)/n, rim = [], fill = [];
+          for(let m = 0; m <= 8; m++){ const u = m/8, a = a0 + (a1 - a0)*u, d = Math.sin(Math.PI*u);
+            rim.push(P(a, F0+0.4, ZFB - VD*d)); fill.push(P(a, F0+0.6, ZFB - (VD - 2.5)*d)); }
+          rim.push(P(a1, F0+0.4, ZFB+0.5)); rim.push(P(a0, F0+0.4, ZFB+0.5)); fill.push(P(a1, F0+0.6, ZFB+0.5)); fill.push(P(a0, F0+0.6, ZFB+0.5));
+          poly(rim, gold); poly(fill, navy); } }
     }
     }});
     if(state.props){
