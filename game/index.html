@@ -227926,7 +227926,21 @@ class WorldScene extends Phaser.Scene {
          W < D, which the slicing guarantees. It is also what
          game-logic.js has been running all along -- this restores the
          pair to agreement. */
-      vq.push({ depth: cx + cy, fn: (g,t) => drawFn(unitG(g), t, a0, a1, b0, b1) });
+      /* A WHOLE UNIT AGAINST HIM (Sir, 2026-12-15: "the buidlng shouldt be drawing over him", the fire station's north end):
+         one key at its centre lost to him wherever he stood in front of a long facade's near end. Against a box a point is
+         simply in front once it is past the box's far x or far y, and behind once it is short of its near x or near y -- so
+         the key is moved across his (as lmDepth does a landmark's pieces) when he is on one side of it, and left alone otherwise */
+      let dk = cx + cy;
+      if(whole && nb === 1 && D > 0 && this.ow && this.ow.on){
+        const rx = this.botX, ry = this.botY, bd = rx + ry;
+        if(Math.abs(dk - bd) < w + D){
+          const xs = [ux, ux + dv.x*w, ux + rv.x*(-D), ux + dv.x*w + rv.x*(-D)], ys = [uy, uy + dv.y*w, uy + rv.y*(-D), uy + dv.y*w + rv.y*(-D)];
+          const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+          if(!(this.ow.deck) && (rx >= x1 || ry >= y1)) dk = Math.min(dk, bd - 0.5 + (dk - bd)*1e-5);
+          else if(!(this.ow.deck) && (rx <= x0 || ry <= y0)) dk = Math.max(dk, bd + 0.5 + (dk - bd)*1e-5);
+        }
+      }
+      vq.push({ depth: dk, fn: (g,t) => drawFn(unitG(g), t, a0, a1, b0, b1) });
       }
     }
   }
