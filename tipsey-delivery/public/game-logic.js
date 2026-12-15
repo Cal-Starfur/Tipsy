@@ -196388,7 +196388,7 @@ const BR_PLAN = {
   par: 80, countMs: 3000, pace: 0.93, R: 140, bumpR: 160      // (bumpR: a hull's reach for the bump, a touch past its helm's disc: they are long)
 };
 const BR_RIVAL = { name: 'Riptide', who: "Riptide · Silverline harbour boat",
-  get skin(){ return SK_SILVERLINE; },
+  get skin(){ return this._skin || (this._skin = Object.assign({}, SK_SILVERLINE, { cabinBand: false })); },   // (no black band round his cabin: it ran across his face under the eye bar -- Sir, 2026-12-15, "this line across the silver line boat messes up its look")
   rider: null };   // (no robot stood on the lid: Riptide is the boat itself, Silverline's eye bar on its face -- Sir, 2026-12-13: "no robot riding the boat just the boat"; a getter for skin: SK_SILVERLINE is declared further on)
 function brShown(){ return BR.stage !== 'idle'; }
 /* THE SEA ROUND LIGHTHOUSE KEY, OPEN WHILE THE RACE IS UP (sailBlockedAt, the sail controller and hoodLockAllows ask): west of the arm,
@@ -236856,7 +236856,7 @@ class WorldScene extends Phaser.Scene {
       wallPrint(A0, A1, HB + 0.4, Z0 + 4, Z1 - 5);
       const gr = e => [[A0 - e, -HB - e], [A1 + e, -HB - e], [A1 + e, HB + e], [A0 - e, HB + e]];
       if(WEAR && SKIN.stripe2) solid(prismH(gr(0.7), 68, 72), SKIN.stripe2, (i, n) => Math.abs(n[2]) > 0.5 ? null : SKIN.stripe2);
-      solid(prismH(gr(0.8), 74, 82), STRIPEC, (i, n) => Math.abs(n[2]) > 0.5 ? null : STRIPEC);
+      if(!(WEAR && SKIN.cabinBand === false)) solid(prismH(gr(0.8), 74, 82), STRIPEC, (i, n) => Math.abs(n[2]) > 0.5 ? null : STRIPEC);   // (SKIN.cabinBand false: none -- Riptide's, under his eye bar)
       this.tipseyFace(V, A1, 98, 1.7);                                                    // (Tipsey's face on its front)
     } });
     parts.push({ h: 115, draw: () => {
