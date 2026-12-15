@@ -7407,6 +7407,7 @@ const SVL_FACE = {
   F:{w:4.6,p:[[[0,0],[4.6,0],[4.6,1.8],[1.8,1.8],[1.8,4.1],[4,4.1],[4,5.9],[1.8,5.9],[1.8,10],[0,10]]]},
   O:{w:5.4,p:[[[1.2,0],[4.2,0],[5.4,1.2],[5.4,8.8],[4.2,10],[1.2,10],[0,8.8],[0,1.2]],[[1.8,1.8],[3.6,1.8],[3.6,8.2],[1.8,8.2]]]},
   A:{w:5.6,p:[[[1.7,0],[3.9,0],[5.6,10],[3.7,10],[3.35,7.8],[2.25,7.8],[1.9,10],[0,10]],[[2.55,6],[3.05,6],[2.8,3.4]]]},
+  D:{w:5.4,p:[[[0,0],[4,0],[5.4,1.4],[5.4,8.6],[4,10],[0,10]],[[1.8,1.8],[3.3,1.8],[3.6,2.3],[3.6,7.7],[3.3,8.2],[1.8,8.2]]]},   // (SLD on their vans)
   ' ':{w:1.6,p:[[]]}
 };
 const SVL_FACE_GAP = 0.9;
@@ -7455,6 +7456,11 @@ const VANC = {
   sill: 9,                            // the dark rocker under the doors
   beacon: { a: 14, b: 0.42, h: 7, hz: 1.6 }
 };
+/* SILVERLINE'S VAN (Sir, 2026-12-15: "put their name on the van but just use SLD"): the van in their depot's paint -- chrome body, a
+   black stripe, SLD across the cargo panel in their sign's face (SVL_FACE, leaning as on the depot), black. drawProp "van" with
+   data.svl (their arrival van, Special Delivery's, the tow's) */
+const SVL_VAN_DATA = { svl: true };
+const SVL_VAN_LIVERY = { body: 0xc7cdd4, bodyDk: 0x9aa2ab, roof: 0xd8dde2, brand: 0x14171b, ink: 0x14171b };
 const VAN_LIVERY = {                  // the depot's own paint: wall, trim, brand
   body: 0x3d4653, bodyDk: 0x2b313a, roof: 0x55606e,
   trim: 0x1f262e, brand: 0xff7a1a, brandDk: 0xb5540e,
@@ -61570,7 +61576,7 @@ function sdQueue(scene, t, queuePerson, keyQueue, layerFor){
   const d = SD.stage !== 'idle' && SD.stage !== 'ask' && SD.stage !== 'party' && SD.stage !== 'kidMeet' && SD.stage !== 'hollisMeet' ? sdDepot() : null;
   if(!d) return;
   if(scene.visProp("car", d.van.x, d.van.y))
-    queuePerson(d.van.x, d.van.y, (g) => scene.bcDraw(g, "sd|van", d.van.x, d.van.y, gg => scene.drawProp(gg, "van", d.van.x, d.van.y, 0, d.fdir, 0, 0, 0x51e7, null)));
+    queuePerson(d.van.x, d.van.y, (g) => scene.bcDraw(g, "sd|van|sld", d.van.x, d.van.y, gg => scene.drawProp(gg, "van", d.van.x, d.van.y, 0, d.fdir, 0, 0, 0x51e7, SVL_VAN_DATA)));
   const fwdOf = th => ({ x: Math.cos(th), y: Math.sin(th) });
   const bot = (x, y, th, moving, wp) => { if(!scene.visProp("cone", x, y, 0)) return; const fwd = fwdOf(th);
     queuePerson(x, y, (g, tt) => scene.drawNpcRobotBody(g, tt || now, { loadout: SK_SILVERLINE, x, y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: wp, moving })); };
@@ -65955,8 +65961,8 @@ function svlArcQueue(scene, vq){
   const now = scene.time.now, R = SVL_ARC.run;
   if(R){
     const V = svlArriveVan(now - R.t0), x = R.stop.x + R.vx*V.d, y = R.stop.y + R.vy*V.d;
-    if(scene.visProp("car", x, y)) vq.push({ depth: x + y, fn: (g, t) => V.mv ? scene.drawProp(g, "van", x, y, t || now, R.fdir, 0, V.d*0.05, 0x51e7, null)
-      : scene.bcDraw(g, "svl|arrvan|" + Math.round(x) + "," + Math.round(y) + "|" + R.fdir, x, y, gg => scene.drawProp(gg, "van", x, y, 0, R.fdir, 0, 0, 0x51e7, null)) });
+    if(scene.visProp("car", x, y)) vq.push({ depth: x + y, fn: (g, t) => V.mv ? scene.drawProp(g, "van", x, y, t || now, R.fdir, 0, V.d*0.05, 0x51e7, SVL_VAN_DATA)
+      : scene.bcDraw(g, "svl|arrvan|sld|" + Math.round(x) + "," + Math.round(y) + "|" + R.fdir, x, y, gg => scene.drawProp(gg, "van", x, y, 0, R.fdir, 0, 0, 0x51e7, SVL_VAN_DATA)) });
     if(!R.made) for(const B of R.bots){
       if(now < B.t0) continue;
       const p = svlArriveBot(B, now), th = Math.atan2(B.to.y - B.from.y, B.to.x - B.from.x), fwd = { x: Math.cos(th), y: Math.sin(th) };
@@ -65967,7 +65973,7 @@ function svlArcQueue(scene, vq){
   if(storyDone('lighthouse-run') && svlOn() && (SD.stage === 'idle' || SD.stage === 'ask')){
     const d = sdDepot();
     if(d && scene.visProp("car", d.van.x, d.van.y))
-      vq.push({ depth: d.van.x + d.van.y, fn: (g) => scene.bcDraw(g, "sd|van", d.van.x, d.van.y, gg => scene.drawProp(gg, "van", d.van.x, d.van.y, 0, d.fdir, 0, 0, 0x51e7, null)) });
+      vq.push({ depth: d.van.x + d.van.y, fn: (g) => scene.bcDraw(g, "sd|van|sld", d.van.x, d.van.y, gg => scene.drawProp(gg, "van", d.van.x, d.van.y, 0, d.fdir, 0, 0, 0x51e7, SVL_VAN_DATA)) });
   }
 }
 SEASON_HOOKS.tick.push(svlArcTick);
@@ -205001,7 +205007,7 @@ function svlTowQueue(scene, vq){
   const now = scene.time.now;
   for(const T of SVL_TOWS){
     const V = svlTowVan(T, now);
-    if(V && scene.visProp("car", V.x, V.y)) vq.push({ depth: V.x + V.y, fn: (g, t) => scene.drawProp(g, "van", V.x, V.y, t || now, T.fdir, 0, V.s*0.05, 0x51e7, null) });
+    if(V && scene.visProp("car", V.x, V.y)) vq.push({ depth: V.x + V.y, fn: (g, t) => scene.drawProp(g, "van", V.x, V.y, t || now, T.fdir, 0, V.s*0.05, 0x51e7, SVL_VAN_DATA) });
     const C = svlTowCrew(T, now);
     if(C) for(const m of C) if(scene.visProp("officer", m.x, m.y, 0)) vq.push({ depth: m.x + m.y, fn: (g, t) => scene.drawCrew(g, m, t || now, false) });
   }
@@ -237331,7 +237337,8 @@ class WorldScene extends Phaser.Scene {
       ? (colorSeed ^ 0x9c31) >>> 0
       : ((Math.round(x)*7919) ^ (Math.round(y)*104729) ^ 0x9c31) >>> 0;
     const rolled = CAR_COLORS[Math.floor(mulberry32(seed)()*CAR_COLORS.length)];
-    let L = tipsey ? VAN_LIVERY : amb ? AMB_LIVERY : rolled;
+    const svlv = kind === "van" && !!(data && data.svl);
+    let L = tipsey ? VAN_LIVERY : amb ? AMB_LIVERY : svlv ? SVL_VAN_LIVERY : rolled;
     if(VK){                                                    // a batch 4 van rolls its own scheme (the showroom turns through it)
       const PAL = VAN_PAINT[VK.pal], c = PAL[this._paintIdx != null ? this._paintIdx % PAL.length : Math.floor(mulberry32(seed)()*PAL.length)];
       L = Object.assign({ bodyDk: shadeC(c.body, 0.8), roof: c.top || shadeC(c.body, 0.94), band: c.body, accent: c.band || c.body }, c);
@@ -237514,6 +237521,21 @@ class WorldScene extends Phaser.Scene {
           for(const c of cuts){ Q(c.map(([u, v]) => at(x0, u, v)), L.body); E(c.map(([u, v]) => at(x0, u, v)), FS.line); }   // its counter
           E(out.map(([u, v]) => at(x0, u, v)), FS.line);                                                // its outline
           x0 += gl.w + FS.gap; }
+      }
+      if(svlv){
+        const [s0, s1] = V.stripe;
+        Q([P(-hl, fb, s0), P(aC, fb, s0), P(aC, fb, s1), P(-hl, fb, s1)], L.brand);
+        Q([P(aJ, fbH, s0), P(hl, fbH, s0), P(hl, fbH, s1), P(aJ, fbH, s1)], L.brand);
+        /* SLD, read the right way round from either side; its counters in the van's paint */
+        const WORD = 'SLD', gap = SVL_FACE_GAP, units = [...WORD].reduce((n, c) => n + SVL_FACE[c].w, 0) + gap*(WORD.length - 1);
+        const panelA0 = -hl + 8, panelA1 = aB - 8, hBase = s1 + 12, sv = 4.4, su = Math.min(sv, (panelA1 - panelA0)/(units + 3)), lean = 0.22;
+        const dir = readDir(), aStart = (panelA0 + panelA1)/2 - dir*units*su/2;
+        const at = (x0, u, v) => P(aStart + dir*(x0 + u + (10 - v)*lean)*su, fb*1.002, hBase + (10 - v)*sv);
+        let x0 = 0;
+        for(const ch of WORD){ const gl = SVL_FACE[ch], [out, ...cuts] = gl.p;
+          Q(out.map(([u, v]) => at(x0, u, v)), L.ink);
+          for(const c of cuts) Q(c.map(([u, v]) => at(x0, u, v)), L.body);
+          x0 += gl.w + gap; }
       }
       if(VK) this.drawVanDress(VK, has, { P, Q, F, rect, disc, word, line, solid, prismH, shadeC, L, CR, V, fb, fbH, aJ, nearB, hl, hw, cz, hR, hW, hH, aC, aW, aB, aRise, bd0, bd1, trim, t, data, g, vx: x, vy: y, vz: z, fdir });
       /* the mirror, on the door's front corner */
