@@ -244400,7 +244400,12 @@ class WorldScene extends Phaser.Scene {
          the side face is exactly edge-on, and float noise made one row
          "near" by 1e-17 -- painted over the hull on his right while his
          left row sat behind it. A face seen edge-on hides nothing. */
-      const sideNear = (wnorm.x + wnorm.y + wnorm.z) > 1e-6;
+      /* AND HIS UNDERSIDE TO THE EYE (Sir, 2026-12-15, the Hydrant Jump's fall: "a draw issue when tipsey falls this way with the bottom
+         of him"): rolled over with his belly to the camera, every row stands out of his underside toward the eye -- the one on the ground
+         side too, whose face is turned away -- so it is drawn after the tray and the body, never under the belly plate. Only once the
+         belly is well round to the eye (bottomSeen): a nose-up pitch or a corner's lean shows a sliver of it and the far row stays behind. */
+      const bn = this.R(0, 0, -1), bottomSeen = (bn.x + bn.y + bn.z) > 0.3;
+      const sideNear = (wnorm.x + wnorm.y + wnorm.z) > 1e-6 || bottomSeen;
       /* one item per wheel / track / leg / caster; hover pads and the ball
          sit UNDER him, so they are always drawn before the body */
       const xs = G.kind === 'wheels' ? G.xs : G.kind === 'tank' ? [0]
