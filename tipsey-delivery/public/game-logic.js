@@ -260442,6 +260442,9 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
   }
   if(HJW.lastTap && HJW.lastTap !== HJW._seenTap){ HJW._seenTap = HJW.lastTap; HJW.lastTapNow = now; }
   ow.vel = HJW.speed*TK;                                          // (his real speed: the wheels and the rest of the game)
+  /* his wheels turn with him (Sir, 2026-12-15: "when releasing it doesnt seem like tipsys wheels are rolling"): the course returns before
+     owStep's own wheelPhase, so it turns them here, off his real speed as owStep does */
+  scene.wheelPhase = (scene.wheelPhase || 0) - Math.min(ow.vel, OW_D.vMax)*0.28*dt;   // (no faster than his own top speed turns them: past it the hub strobes and reads as stopped)
   hjwPose(scene, ow, HJW.z || 0, dt);
   hjwMeter(HJW.stage === 'live' || HJW.stage === 'cleared');
   return true;
