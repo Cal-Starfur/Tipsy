@@ -12619,7 +12619,7 @@ function owDispatchTipFail(scene){
      2026-10-10: "yes make it automatic"): carrying one is enough, and this
      tip spends it; an older save's armed pass (tpCollect.crew, from the
      USE button there was) still counts, and goes first */
-  const saved = tpCollect.crew > 0 || !!collectCrewPass();
+  const saved = !scene._pprTook && scene.tipCause !== 'pirate' && (tpCollect.crew > 0 || !!collectCrewPass());   // (no crew pass for what the porch pirates took: PPR)
   let spentId = null;   // the pass that was spent (its art shows in the card, owRescue)
   if(saved){
     if(tpCollect.crew > 0) tpCollect.crew -= 1;
@@ -203061,19 +203061,21 @@ function houseWalkinFrontQueue(scene, queuePerson){
      hang    Tipsey with an order aboard (orderAboard) on his screen within see of them: they come running
      chase   at him, round what is in the way (twkStep); runV far, jogV near -- at full speed he is faster (and running for it: _huntedT).
              Past lose from their spot, or after chaseMs, they give up and walk back (back), not to come again for coolMs
-     shove   the first within reach puts both hands into him (fightPose 'tackle') and over he goes (_kickTip, tipCause 'pirate': the order
-             lost, as any tip loses it) -- unless his taser is aboard (defTaserFire): that one zapped and down, the rest give up
-     snatch  while he is down the shover crouches by him and comes up with the parcel (dwlHold's parcel, both hands) -- empty-handed if a
-             crew pass kept his orders; the other two cheer
+     pry     the first within reach has hold of him (held where he is) and pries his lid up (pprPrying: his own lid's ease), reaches in and
+             comes up with the parcel (dwlHold's parcel, both hands; pprTook: nothing left in him to spill) -- unless his taser is aboard
+             (defTaserFire): that one zapped and down, the rest give up
+     shove   then the nearest of the other two puts both hands into him (fightPose 'tackle') and over he goes on an empty hold (_kickTip,
+             tipCause 'pirate': the order lost, no crew pass spent on it)
      flee    all three run off down the street away from him, gone once off the screen; after coolMs they are back, by another house
    HIS DEFENCES: SMOKE -- they stand and stare (defPose 'smoke'), then give up; MARBLES -- one who runs into them goes over (DEF_SLIP);
    TASER -- the shove. RUN DOWN as the Tweakers are (twkRunOver): over backward, up again, on with what they were at.
    Not while a story or a run is under way (missionBusy), indoors, in another of the fleet, or while the Tweakers are out.
    Console: pprSummon() -- the gang to the spot nearest him, and at him with or without an order (PPR.any) */
 const PPR = { st: 'idle', si: 0, gang: [], t0: 0, coolT: 0, armT: 0, said: 0, any: false, lt: 0, quitT: 0, spots: null, grid: null, sh: null, landed: false };
-const PPR_CFG = { see: 620, lose: 1900, chaseMs: 22000, coolMs: 45000, runV: 0.17, jogV: 0.13, walkV: 0.075, reach: 58, crouchMs: 650,
+const PPR_CFG = { see: 620, lose: 1900, chaseMs: 22000, coolMs: 45000, runV: 0.17, jogV: 0.13, walkV: 0.075, reach: 58,
                   fleeMs: 9000, spread: 2600, lat: 70 };
 const PPR_SEEDS = [0x9a1e1, 0x9a1e7, 0x9a1f3];
+const PPR_PRY = { inMs: 600, digMs: 900, outMs: 350, lidMs: 1700 };   // (the reach in as the lid comes up, the rummage, the parcel out; the lid up this long)
 const PPR_PACKS = [0x2a5a8a, 0xb8322a, 0x4a6a3a];
 /* where each stands about the spot: along the pavement, out from it, and turned a little to the middle */
 const PPR_HANG = [[-48, 0, 0.45], [6, -16, 0], [54, 8, -0.45]];
@@ -203081,6 +203083,7 @@ const PPR_SAY = {
   spot:  ["Yo, package robot!", "Delivery for US!", "Get the box!", "Free stuff, rolling!"],
   chase: ["Hand it over, bucket!", "Come here, mailbox!", "He's got a box!", "Don't let him get away!"],
   shove: ["Timber!", "Down you go!", "Signed for it!"],
+  grab:  ["Hold him!", "Pop the lid!", "Open up, mailbox!"],
   loot:  ["Thanks for the package!", "Free shipping!", "No signature needed!", "Porch pirates, baby!"],
   empty: ["It's empty!", "Aw, nothing!", "Locked in! Run!"],
   lost:  ["Too fast, man.", "Forget it.", "Next time, toaster."],
@@ -203149,7 +203152,9 @@ function pprOk(scene){
     && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && TWK.stage === 'idle' && !scene._garage && !scene._rescueVan);
 }
 /* someone after him (the defence bar's: defChased) */
-function pprChased(){ return (PPR.st === 'chase' && !PPR.quitT) || PPR.st === 'shove'; }
+function pprChased(){ return (PPR.st === 'chase' && !PPR.quitT) || PPR.st === 'pry' || PPR.st === 'shove'; }
+/* his lid pried up (the lid's ease, the play branch: lidLoadTarget) */
+function pprPrying(){ return PPR.st === 'pry' && PPR.lt - PPR.t0 < PPR_PRY.lidMs; }
 /* his smoke: they stand and stare, then give up (defFire) */
 function pprDef(scene, kind){
   if(kind !== 'smoke' || PPR.st !== 'chase' || PPR.quitT) return;
@@ -203215,14 +203220,43 @@ function pprTick(scene){
     }
     if(shover && !R.quitT){
       if(defTaserFire(scene, null)){ shover.def = { kind: 'zap', t0: now }; shover.mv = false; R.quitT = now; pprSay(scene, shover, PPR_SAY.zap, 1500); }
-      else { R.st = 'shove'; R.t0 = now; R.sh = shover; R.landed = false; shover.mv = false; }
+      else { R.st = 'pry'; R.t0 = now; R.pr = shover; R.sd = null; R.sh = null; R.landed = false; R.hold = { x: bx, y: by, yaw: ow.yaw }; shover.mv = false; pprSay(scene, shover, PPR_SAY.grab, 1500); }
       return;
     }
     if(now > R.said && !R.quitT){ const m = R.gang[Math.floor(Math.random()*R.gang.length)]; if(m && !m.def) pprSay(scene, m, PPR_SAY.chase, 1800); R.said = now + 3400 + Math.random()*2200; }
     return;
   }
+  if(R.st === 'pry'){
+    /* THE LID PRIED OPEN (Sir, 2026-12-15: "they didnt take what he spilled when he fell, lets have them pry his lid open and take what ever it
+       is then also knock him over after"): held where they caught him, the first one in at his side reaching into his hold as the lid comes up
+       (pprPrying: his lid's own ease), up with the parcel (pprTook: nothing left in him to spill), the lid let fall -- then the nearest of the
+       other two shoves him over */
+    const m = R.pr, el = now - R.t0, H = R.hold, P = PPR_PRY;
+    if(!ow.on || scene.state !== "play" || scene._inside || fleetCur()){ pprFleeGo(scene, now); return; }
+    ow.px = H.x; ow.py = H.y; ow.yaw = H.yaw; ow.vel = 0; scene.speed = 0; scene.botX = H.x; scene.botY = H.y;   // (held: they have hold of him)
+    /* (in at his side ACROSS the screen, the side he came from -- so his lid coming up and their hands in it are seen, not hidden behind him) */
+    if(R.sd == null) R.sd = Math.sign((m.x - bx) - (m.y - by)) || 1;
+    const sx = bx + R.sd*46*Math.SQRT1_2, sy = by - R.sd*46*Math.SQRT1_2, d = Math.hypot(sx - m.x, sy - m.y);
+    if(d > 1){ const s2 = Math.min(d, 0.16*dt); m.x += (sx - m.x)/d*s2; m.y += (sy - m.y)/d*s2; }
+    m.th = Math.atan2(by - m.y, bx - m.x); m.mv = false;
+    const k = el < P.inMs ? el/P.inMs : el < P.inMs + P.digMs ? 1 : Math.max(0, 1 - (el - P.inMs - P.digMs)/P.outMs);
+    m.fp = { lift: [0.7 + 0.35*k, 0.7 + 0.35*k], bend: [0.9 - 0.5*k, 0.9 - 0.5*k], waist: 0.25 + 0.2*k, legs: [[0.2, 0.25], [-0.15, 0.2]], drop: 3 };
+    if(!m.loot && el >= P.inMs + P.digMs*0.6){ m.loot = true; scene._pprTook = true; scene.bagOnBoard = false; pprSay(scene, m, PPR_SAY.loot, 2000); }
+    if(m.loot) m.fp = { lift: [0.26, 0.26], bend: [1.2, 1.2] };
+    /* (the other two close in: the shover to his other side) */
+    const sh = R.gang.filter(o => o !== m && !o.def).sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by))[0] || null;
+    /* (the shover round to his far side across the screen, the third a step behind the pryer, watching) */
+    for(const o of R.gang) if(o !== m && !pprDefStep(o, now)){
+      const tx = o === sh ? bx - R.sd*58*Math.SQRT1_2 : bx + R.sd*70*Math.SQRT1_2 + 52*Math.SQRT1_2, ty = o === sh ? by + R.sd*58*Math.SQRT1_2 : by - R.sd*70*Math.SQRT1_2 + 52*Math.SQRT1_2;
+      if(Math.hypot(tx - o.x, ty - o.y) > 4) twkStepOn(scene, o, tx, ty, C.jogV, dt); else o.mv = false;
+      if(!o.mv) o.th = Math.atan2(by - o.y, bx - o.x); }
+    if(el >= P.inMs + P.digMs + P.outMs){ m.fp = null;
+      if(sh){ R.st = 'shove'; R.t0 = now; R.sh = sh; R.landed = false; sh.mv = false; } else pprFleeGo(scene, now); }
+    return;
+  }
   if(R.st === 'shove'){
-    const m = R.sh, M = FIGHT_MOVES.tackle, u = Math.min(1, (now - R.t0)/M.ms), d = Math.hypot(bx - m.x, by - m.y);
+    const m = R.sh, M = FIGHT_MOVES.tackle, u = Math.min(1, (now - R.t0)/M.ms), d = Math.hypot(bx - m.x, by - m.y), H = R.hold;
+    if(H && !R.landed && scene.state === "play"){ ow.px = H.x; ow.py = H.y; ow.vel = 0; scene.speed = 0; scene.botX = H.x; scene.botY = H.y; }
     m.th = Math.atan2(by - m.y, bx - m.x); m.fp = fightPose('tackle', u); m.mv = false;
     if(u < M.hit && d > 34){ const s = Math.min(d - 34, 0.12*dt); m.x += (bx - m.x)/d*s; m.y += (by - m.y)/d*s; }   // (the lunge: in on him)
     for(const o of R.gang) if(o !== m && !pprDefStep(o, now)){ o.mv = false; o.th = Math.atan2(by - o.y, bx - o.x); }
@@ -203239,29 +203273,11 @@ function pprTick(scene){
         pprSay(scene, m, PPR_SAY.shove, 1500);
       } else R.missed = true;
     }
-    if(u >= 1){ m.fp = null;
-      if(R.missed){ R.missed = false; R.st = 'chase'; R.sh = null; return; }
-      R.st = 'snatch'; R.t0 = now; R.bent = 0; }
-    return;
-  }
-  if(R.st === 'snatch'){
-    const m = R.sh, el = now - R.t0;
-    /* (he never went over -- a big one, a ramp's landing: off they go with nothing) */
-    if(scene.state !== "tipped" && el > 400){ pprFleeGo(scene, now); return; }
-    for(const o of R.gang) if(o !== m && !pprDefStep(o, now)){ o.mv = false; o.th = Math.atan2(by - o.y, bx - o.x); o.fp = fightPose('win', ((now + o.i*300) % 900)/900); }
-    if(!R.bent){
-      const a = Math.atan2(m.y - by, m.x - bx), tx = bx + Math.cos(a)*40, ty = by + Math.sin(a)*40;
-      const at = twkStepOn(scene, m, tx, ty, C.walkV, dt); m.th = Math.atan2(by - m.y, bx - m.x);
-      if(at || el > 1200){ R.bent = now; m.mv = false; }
-      return;
-    }
-    const k = Math.min(1, (now - R.bent)/C.crouchMs), dip = Math.sin(k*Math.PI);
-    m.mv = false; m.fp = { lift: [0.55*dip, 0.55*dip], bend: [0.5, 0.5], legs: [[1.2*dip, 1.9*dip], [1.0*dip, 1.7*dip]], drop: 20*dip, waist: 0.6*dip };
-    if(k > 0.5 && !m.got){ m.got = true; const saved = !!(ow.rescue && ow.rescue.saved); m.loot = !saved; pprSay(scene, m, saved ? PPR_SAY.empty : PPR_SAY.loot, 2000); }
-    if(k >= 1){ m.fp = null; pprFleeGo(scene, now); }
+    if(u >= 1){ m.fp = null; R.missed = false; pprFleeGo(scene, now); }   // (over or not, the parcel is theirs: off they go)
     return;
   }
   if(R.st === 'flee'){
+    if(scene.state === "play" && now - R.t0 > 1500) scene._pprTook = false;   // (the spill they emptied is over)
     for(const m of R.gang){
       if(m.gone || pprDefStep(m, now)) continue;
       twkStepOn(scene, m, m.flee.x, m.flee.y, C.runV, dt); m.run = true;
@@ -243985,7 +244001,7 @@ class WorldScene extends Phaser.Scene {
        unrelated reason, can't re-trigger it: the latch only ever gets
        set by loadingLidOpen itself, never by lidAng's value alone. */
     const loadingLidOpen = this.state === "play" && loadFrac > 0.05 && loadFrac < LOAD_ART.dropFrac;
-    const lidLoadTarget = loadingLidOpen ? LOAD_ART.lidOpenAngle : 0;
+    const lidLoadTarget = loadingLidOpen || (this.state === "play" && pprPrying()) ? LOAD_ART.lidOpenAngle : 0;   // (or the porch pirates prying it up: PPR)
     /* THE SIDE IS LATCHED, NOT SAMPLED. tpHingeSideToward reads the
        robot's CURRENT yaw, and the robot can still be nudged while the
        worker is walking out -- evaluated per frame the hinge would flap
@@ -247394,6 +247410,8 @@ class WorldScene extends Phaser.Scene {
       rest: false
     });
     this.bagOnBoard = false;   // it's on the pavement now
+    /* (the porch pirates had it out of him first: the lid pops on an empty hold -- PPR) */
+    if(this._pprTook){ this._pprTook = false; this.items.length = 0; return; }
     /* the spill IS the order: every line item's spill kinds hit the
        pavement — books outside the bookstore, apples outside the
        market, a pizza box shedding slices. Capped at 8 pieces (perf +
@@ -254894,7 +254912,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.on){
       liftBanksStep(this, Math.min(dt, 40)); hospRidersTick(this); hospRescueTick(this); hospGivewayTick(this, dt);   // (every frame -- the lift too: the crew's car comes while he is down, played or not: the hospital's vehicles wait for him down as well -- HOSP_GIVEWAY)
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
-      pprTick(this);                  // THE PORCH PIRATES: every frame, down or not (the snatch plays while he lies there -- PPR)
+      pprTick(this);                  // THE PORCH PIRATES: every frame, down or not (they run off with it while he lies there -- PPR)
       if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
