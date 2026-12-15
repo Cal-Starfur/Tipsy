@@ -5647,7 +5647,9 @@ const SVL_FACE = {
   F:{w:4.6,p:[[[0,0],[4.6,0],[4.6,1.8],[1.8,1.8],[1.8,4.1],[4,4.1],[4,5.9],[1.8,5.9],[1.8,10],[0,10]]]},
   O:{w:5.4,p:[[[1.2,0],[4.2,0],[5.4,1.2],[5.4,8.8],[4.2,10],[1.2,10],[0,8.8],[0,1.2]],[[1.8,1.8],[3.6,1.8],[3.6,8.2],[1.8,8.2]]]},
   A:{w:5.6,p:[[[1.7,0],[3.9,0],[5.6,10],[3.7,10],[3.35,7.8],[2.25,7.8],[1.9,10],[0,10]],[[2.55,6],[3.05,6],[2.8,3.4]]]},
-  D:{w:5.4,p:[[[0,0],[4,0],[5.4,1.4],[5.4,8.6],[4,10],[0,10]],[[1.8,1.8],[3.3,1.8],[3.6,2.3],[3.6,7.7],[3.3,8.2],[1.8,8.2]]]},   // (SLD on their vans)
+  D:{w:5.4,p:[[[0,0],[4,0],[5.4,1.4],[5.4,8.6],[4,10],[0,10]],[[1.8,1.8],[3.3,1.8],[3.6,2.3],[3.6,7.7],[3.3,8.2],[1.8,8.2]]],   // (SLD on their vans)
+     parts:[[[0,0],[1.8,0],[1.8,10],[0,10]], [[1.8,0],[4,0],[5.4,1.4],[3.6,2.3],[3.3,1.8],[1.8,1.8]],
+            [[3.6,2.3],[5.4,1.4],[5.4,8.6],[3.6,7.7]], [[1.8,8.2],[3.3,8.2],[3.6,7.7],[5.4,8.6],[4,10],[1.8,10]]]},   // (its ring in pieces: the van's flank shows through, no counter painted on)
   ' ':{w:1.6,p:[[]]}
 };
 const SVL_FACE_GAP = 0.9;
@@ -235773,8 +235775,10 @@ class WorldScene extends Phaser.Scene {
         const at = (x0, u, v) => P(aStart + dir*(x0 + u + (10 - v)*lean)*su, fb*1.002, hBase + (10 - v)*sv);
         let x0 = 0;
         for(const ch of WORD){ const gl = SVL_FACE[ch], [out, ...cuts] = gl.p;
-          Q(out.map(([u, v]) => at(x0, u, v)), L.ink);
-          for(const c of cuts) Q(c.map(([u, v]) => at(x0, u, v)), L.body);
+          /* the letter round its counter: in pieces (gl.parts), so the flank itself shows through -- never a counter painted in the
+             body's flat colour, which the flank's shading leaves lighter than the panel round it */
+          if(gl.parts) for(const pc of gl.parts) Q(pc.map(([u, v]) => at(x0, u, v)), L.ink);
+          else { Q(out.map(([u, v]) => at(x0, u, v)), L.ink); for(const c of cuts) Q(c.map(([u, v]) => at(x0, u, v)), L.body); }
           x0 += gl.w + gap; }
       }
       if(VK) this.drawVanDress(VK, has, { P, Q, F, rect, disc, word, line, solid, prismH, shadeC, L, CR, V, fb, fbH, aJ, nearB, hl, hw, cz, hR, hW, hH, aC, aW, aB, aRise, bd0, bd1, trim, t, data, g, vx: x, vy: y, vz: z, fdir });
