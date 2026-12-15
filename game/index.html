@@ -261873,7 +261873,7 @@ const HJW_PLAN = {
   /* the pavement in front of the station (block 1,6's east face x 5520, the kerb 5850): the lane down its middle */
   cx: 5690, startY: 19560, yaw: Math.PI/2,
   rug: { x: 5700, y: 19800 },                                    // (the rug's middle: MISSION_MAT_SITES 'jump-hydrant')
-  closed: { x0: 5520, x1: 5860, y0: 19504, y1: 21160 },          // the pavement swept while the run is up (owCorridor)
+  closed: { x0: 5520, x1: 5860, y0: 19504, y1: 21420 },          // the pavement swept while the run is up (owCorridor)
   side: 66,                                                      // the stick moves him this far either side of the lane
   /* THE RAMPS' WIDTHS (Sir, 2026-12-15: "make the launch ramp wider. i dont want him to be able to miss the launch but he can miss the
      catch but lets make it wider too"): the kicker reaches past the farthest a pull can aim him (side), the catch ramp wider than it was
@@ -261882,6 +261882,9 @@ const HJW_PLAN = {
   /* REAL RAMPS (Sir, 2026-12-15: "lets not use a slab for our ramp ... i want a real ramp like our fire hoop jump but wider"): the Fire Hoop's
      built skate ramp (queuePlacedObjects' 'ramp': its wood, its slats, its metal lip), at these widths, stood up off the paving */
   kickLift: 24, catchLift: 18,
+  /* FURTHER BY TEN (Sir, 2026-12-15: "space the hydrants more to make the jump further when it gets to 10"): the catch ramp moves out
+     gap tile-pairs a jump (the original's 0.55), and the band's full draw is worth more charge -- a faster launch -- so the tenth can reach it */
+  gap: 0.85, chargeMax: 1.6,
   steer: 0.16,                                                   // across the pavement at full stick, u/ms
   idleMs: 9000,                                                  // stood at the line this long with no tap: packed up
   countMs: 2400, nextMs: 1500, sprayMs: 1300,
@@ -261900,7 +261903,7 @@ const HJW_PLAN = {
        back    how far a full draw takes him back (world)                 anchor   the cones ahead of the line, the band's posts
        aimMax  the most a sideways pull turns his line (latV / speed)     idleMs   on the line this long, never pulled: packed up */
   pull: { maxPx: 380, minFrac: 0.08, back: 130, anchor: 30,   /* (a longer draw: each jump's window about twice as many px of pull -- Sir, 2026-12-15) */ post: 70, aimMax: 0.3, rampMs: 450, idleMs: 20000 },
-  winRollMs: 1400, winRide: 1250, view: 2   // (winRide: past the closed stretch, on over the zebra to the far pavement, where he rolls to a stop: the original's lap rolled on into the city, nothing to hit while it ran (state 'victory'); here the course drives him, so nothing touches him either)   // (ALL TEN, as the original's: he rides off at his flight speed, never braked, the card at TD_VIC.cardDelay; then on, coasting on his own wheels)
+  winRollMs: 1400, winRide: 990, view: 2   // (winRide: past the closed stretch, on over the zebra to the far pavement, where he rolls to a stop: the original's lap rolled on into the city, nothing to hit while it ran (state 'victory'); here the course drives him, so nothing touches him either)   // (ALL TEN, as the original's: he rides off at his flight speed, never braked, the card at TD_VIC.cardDelay; then on, coasting on his own wheels)
 };
 const HJW = { stage: 'idle', level: 1, ch: null, line: null, countT0: 0, goT: 0, clearT: 0, fail: '', why: '', prev: null,
               s: 0, lat: 0, charge: 0, chargeSm: 0, air: null, locked: null, passed: 0, rolling: false, flightSpeed: 0, speed: 0,
@@ -261924,7 +261927,7 @@ function hjwJumpObjects(){ return null; }                        // (his own jum
 /* JUMP n (1..10), the original's hjBuildCourse in world units: s runs down the pavement (+y) */
 function hjwCourse(n){
   const P = HJW_PLAN, T = T2, kickerS = Math.round(P.startY + HJ_GEOM.runup), lipS = kickerS + TILE;
-  const catchS = Math.round(lipS + (2.25 + (n - 1)*HJ_CH.gap)*T);
+  const catchS = Math.round(lipS + (2.25 + (n - 1)*HJW_PLAN.gap)*T);
   const a = lipS + T*0.55, bnd = catchS - T*0.55, hydS = [], hyd = [];
   for(let i = 0; i < n; i++){ const hs = Math.round(a + (i + 0.5)*(bnd - a)/n); hydS.push(hs); hyd.push({ k: i, x: P.cx, y: hs, burst: false, sprayT: -1e9 }); }
   return { n, kickerS, lipS, catchS, hydS, hyd,
@@ -262019,7 +262022,7 @@ function hjwRelease(scene, f, a){
   if(HJW.stage !== 'count' || !scene) return;
   const U = HJW_PLAN.pull;
   if(!(f >= U.minFrac)){ HJW.pullFrac = 0; HJW.aim = 0; return; }
-  const c = f*HJ_CH.chargeMax;
+  const c = f*HJW_PLAN.chargeMax;
   HJW.charge = HJW.chargeSm = c; HJW.launchV = HJ_CH.sp0 + c*(HJ_CH.sp1 - HJ_CH.sp0); HJW.aimK = a || 0;
   HJW.pullFrac = 0; HJW.aim = 0; HJW.speed = 0;
   HJW.stage = 'live'; HJW.goT = scene.time.now; HJW.lastTapNow = scene.time.now;
@@ -262045,7 +262048,7 @@ function hjwRelease(scene, f, a){
    soft enough (hjwTouchdown) */
 function hjwSolveBand(ch){
   let lo = null, hi = null;
-  for(let c = 0; c <= HJ_CH.chargeMax + 1e-6; c += 0.004){
+  for(let c = 0; c <= HJW_PLAN.chargeMax + 1e-6; c += 0.004){
     const v = HJ_CH.sp0 + c*(HJ_CH.sp1 - HJ_CH.sp0), pow = HJ_CH.pw0 + Math.min(c, 1)*(HJ_CH.pw1 - HJ_CH.pw0);
     if(v < HJ_JUMP.minSpeed) continue;
     let s = ch.lipS, z = ch.kicker.lift, vz = v*pow, i = 0, ok = true, land = null;
@@ -262066,7 +262069,7 @@ function hjwSolveBand(ch){
 function hjwBandGood(){
   const M = HJW.mv, ch = HJW.ch, P = HJW_PLAN; if(!M || !ch || !HJW.pull) return false;
   if(M._hjwBandCh !== ch){ M._hjwBand = hjwSolveBand(ch); M._hjwBandCh = ch; }
-  const b = M._hjwBand, c = (HJW.pullFrac || 0)*HJ_CH.chargeMax;
+  const b = M._hjwBand, c = (HJW.pullFrac || 0)*HJW_PLAN.chargeMax;
   if(!b || b.lo == null || (HJW.pullFrac || 0) < P.pull.minFrac || c < b.lo || c > b.hi) return false;
   const off = Math.min(P.side, Math.abs((HJW.aim || 0)*(ch.lipS - HJW.s)));
   return off < ch.catcher.hw - OW_D.botR*0.5;
@@ -262095,7 +262098,7 @@ function hjwTap(now, src){
   if(HJW.srcLast[k] && t - HJW.srcLast[k] < 20) return;
   HJW.srcLast[k] = t;
   if(/^Key/.test(k)) HJW.keyT = t;                                // (A and D steer too: a key tap holds the steering off a moment)
-  HJW.charge = Math.min(HJ_CH.chargeMax, HJW.charge + HJ_CH.add*hjwTimeK());   // (worth the sped-up clock's share: hjwTimeK)
+  HJW.charge = Math.min(HJW_PLAN.chargeMax, HJW.charge + HJ_CH.add*hjwTimeK());   // (worth the sped-up clock's share: hjwTimeK)
   HJW.lastTap = t;
 }
 /* owStep hands him here while the course has him (owStep's sx, sy: the stick, past its dead zone). The original's hjSim, along y. */
@@ -262136,7 +262139,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
     const onKick = Math.abs(HJW.lat - P.cx) < ch.kicker.hw, onLane = Math.abs(HJW.lat - P.cx) < ch.catcher.hw;   // (square over each ramp's own width)
     /* LAUNCH at the kicker's lip */
     if(!HJW.air && prev < ch.lipS && HJW.s >= ch.lipS && HJW.speed >= HJ_JUMP.minSpeed && onKick){
-      const c = HJW.locked = Math.max(0, Math.min(HJ_CH.chargeMax, HJW.chargeSm));
+      const c = HJW.locked = Math.max(0, Math.min(HJW_PLAN.chargeMax, HJW.chargeSm));
       const pow = HJ_CH.pw0 + Math.min(c, 1)*(HJ_CH.pw1 - HJ_CH.pw0);
       HJW.flightSpeed = HJW.speed;
       HJW.air = { vz: HJW.speed*pow, z: ch.kicker.lift, idx: 0, clipped: false };
@@ -262416,7 +262419,7 @@ function hjrOffered(scene){ return !!scene && scene.mode === "freeroam" && scene
 /* the charge that lands him on the catch ramp's middle with every hydrant cleared: the course's own flight (hjwDrive's), tried along the bar */
 function hjrSolve(ch){
   const lift = ch.kicker.lift; let best = null;
-  for(let c = 0.2; c <= HJ_CH.chargeMax + 1e-6; c += 0.005){
+  for(let c = 0.2; c <= HJW_PLAN.chargeMax + 1e-6; c += 0.005){
     const v = HJ_CH.sp0 + c*(HJ_CH.sp1 - HJ_CH.sp0), pow = HJ_CH.pw0 + Math.min(c, 1)*(HJ_CH.pw1 - HJ_CH.pw0);
     let s = ch.lipS, z = lift, vz = v*pow, i = 0, ok = true, land = null;
     for(let k = 0; k < 2000; k++){
