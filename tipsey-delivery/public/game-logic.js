@@ -223128,7 +223128,7 @@ class WorldScene extends Phaser.Scene {
        off the frame's own stash (see update) -- drawWorld is handed t
        only, and drawRobot needs both. */
     this.queuePlacedObjects(worldVQ);                                            // (a route's ramps, kickers and rings of fire: owJumpTick)
-    csQueue(this, worldVQ); hjwQueue(this, worldVQ); hjrQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); seasonHooksQueue(this, worldVQ); driftFxQueue(this, worldVQ); crewQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
+    csQueue(this, worldVQ); streetPudQueue(this, worldVQ); hjwQueue(this, worldVQ); hjrQueue(this, worldVQ); fsQueue(this, worldVQ); bdQueue(this, worldVQ); seasonHooksQueue(this, worldVQ); driftFxQueue(this, worldVQ); crewQueue(this, worldVQ);                                                      // (the Cone Slalom's gates and finish while its run is up)
     worldVQ.push({ depth: hospInGlass(this.ow) ? hospGlassDepth() + (this.ow.py < HOSP_LOWER.cars[1][2] ? 0.35 : 0.5)   // in the hospital's glass lift: in his car, either side of the partition
                         : hospOnBridge(this.ow) ? HOSP.skybridge.x1 + HOSP.skybridge.y0 + HOSP.skybridge.z0 - 0.5   // on the skybridge: after the podium roof under it, behind its glass
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
@@ -255131,7 +255131,7 @@ class WorldScene extends Phaser.Scene {
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
       pprTick(this);                  // THE PORCH PIRATES: every frame, down or not (they run off with it while he lies there -- PPR)
       if(HJW.skidV) hjwSkidTick(this, this.ow);
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); streetPudTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -261086,6 +261086,77 @@ function hjwQuit(scene){
       if(scene.state !== "play") owStandUpAt(scene, ow.px, ow.py, ow.yaw); } }
 }
 /* every frame, after owStep: the lineup, the count, the next jump after a clean one */
+/* STREET PUDDLES (Sir, 2026-12-15: "i like this random puddle ... not just on the side walk but in streets and in parks";
+   "random and rare enough to be a suprise"): the hydrant jump's puddle out in the town. A fresh scatter every visit (the
+   seed is drawn at boot), about one block in STREET_PUD.p has one: in a street's gutter against the kerb, on the paving,
+   or out on a park's lawn. Each is laid only where its whole pool is the one ground and nothing stands in it. Into one
+   faster than WET.vSlip of top speed and he pirouettes (ow.spin, owStep), laying the drift's skids (driftFxTick); once
+   a visit, like the wet floors. Flat, so drawn once through the building cache, keyed at its near edge (he goes over it). */
+const STREET_PUD = { p: 0.2, mix: [0.45, 0.3, 0.25], seed: (Math.random()*4294967296) >>> 0, cells: new Map() };
+function streetPudHash(i, j, k){ let h = (STREET_PUD.seed ^ Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; return ((h ^ (h >>> 16)) >>> 0)/4294967296; }
+function streetPudCell(W, i, j){
+  const key = i + "," + j, M = STREET_PUD.cells;
+  if(M.has(key)) return M.get(key);
+  let out = null;
+  const r = k => streetPudHash(i, j, k), n = W.grid && W.grid.nodeAt(i, j);
+  if(n && r(0) < STREET_PUD.p){
+    const nx = i*BLOCK, ny = j*BLOCK, m = r(1), kind = m < STREET_PUD.mix[0] ? 'road' : m < STREET_PUD.mix[0] + STREET_PUD.mix[1] ? 'sidewalk' : 'park';
+    const big = 0.8 + 0.4*r(2), side = r(3) < 0.5 ? -1 : 1, u = (0.3 + 0.4*r(4))*BLOCK, ph = r(5)*6.28;
+    let x, y, rx, ry;
+    if(kind === 'park'){ x = nx + (r(6) - 0.5)*BLOCK*0.8; y = ny + (r(7) - 0.5)*BLOCK*0.8; rx = 70*big; ry = 46*big; }
+    else {
+      const east = r(6) < 0.5;   // along the street east of the node, or south of it
+      if(!(east ? n.conn[0] : n.conn[1])) { M.set(key, null); return null; }
+      const lat = kind === 'road' ? ROAD_HALF - KERB_STONE.w - 30*big*1.35 : ROAD_HALF + CURB_W + 60 + r(8)*(SIDEWALK_W - 170);
+      const L = kind === 'road' ? 84*big : 62*big, S = kind === 'road' ? 30*big : 44*big;   // (a gutter's is long and thin, along the kerb)
+      if(east){ x = nx + u; y = ny + side*lat; rx = L; ry = S; } else { x = nx + side*lat; y = ny + u; rx = S; ry = L; }
+    }
+    const C = HJW_PLAN.closed, ok = !(x > C.x0 - 200 && x < C.x1 + 200 && y > C.y0 - 200 && y < C.y1 + 200)
+      && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].every(([a, b]) => {
+        const px = x + a*rx*1.2, py = y + b*ry*1.2; return W.surfaceAt(px, py) === kind && !W.solidAt(px, py, 40); });
+    if(ok) out = { x, y, rx, ry, ph, kind };
+  }
+  M.set(key, out); return out;
+}
+/* the puddles in the cells round (x, y) */
+function streetPudNear(W, x, y, reach){
+  const i0 = Math.round(x/BLOCK), j0 = Math.round(y/BLOCK), o = [];
+  for(let i = i0 - reach; i <= i0 + reach; i++) for(let j = j0 - reach; j <= j0 + reach; j++){ const q = streetPudCell(W, i, j); if(q) o.push(q); }
+  return o;
+}
+function streetPudTick(scene, ow){
+  if(scene.state !== "play" || !ow || !ow.on || !ow.world || ow.jump || (HJW.stage && HJW.stage !== 'idle')) return;
+  if(scene._inside || pocketAt(ow.px, ow.py)) return;
+  let inWet = false;
+  for(const q of streetPudNear(ow.world, ow.px, ow.py, 1)){ const ex = (ow.px - q.x)/q.rx, ey = (ow.py - q.y)/q.ry; if(ex*ex + ey*ey < 1){ inWet = true; break; } }
+  if(!inWet){ ow.pudCool = false; return; }
+  const v01 = Math.abs(ow.vel || 0)/OW_D.vMax;
+  if(ow.spin || ow.pudCool || v01 <= WET.vSlip) return;
+  ow.pudCool = true;
+  const dir = Math.random() < 0.5 ? 1 : -1, turns = 0.75 + 1.25*v01;
+  ow.spin = { t: 0, dur: WET.spinMs, dir, rate: dir*Math.PI*2*turns/WET.spinMs };
+  ow.leanI = (ow.leanI || 0) + dir*WET.kick*v01*v01;
+  if(typeof sfxThump === "function") sfxThump(0.2);
+}
+function streetPudQueue(scene, vq){
+  const ow = scene.ow;
+  if(!ow || !ow.world || scene._inside) return;
+  for(const q of streetPudNear(ow.world, ow.px, ow.py, 1)){
+    if(!scene.visWorldPt(q.x, q.y, Math.max(q.rx, q.ry)*1.2, 4)) continue;
+    vq.push({ depth: q.x + q.y - q.rx - q.ry, fn: g => scene.bcDraw(g, "spud|" + Math.round(q.x) + "|" + Math.round(q.y), q.x, q.y, gg => streetPudDraw(scene, gg, q)) });
+  }
+}
+/* the pool: hjwDrawPuddle's, its own size and wobble; round it wet asphalt, wet paving, or darker grass */
+function streetPudDraw(scene, g, q){
+  const W = (x, y) => scene.W(x, y, 0.3), ring = (k, ph) => { const o = [];
+    for(let i = 0; i < 24; i++){ const a = i/24*Math.PI*2, r = k*(1 + 0.14*Math.sin(a*3 + ph) + 0.07*Math.sin(a*5 + 1.3*ph)); o.push(W(q.x + Math.cos(a)*q.rx*r, q.y + Math.sin(a)*q.ry*r)); } return o; };
+  const wet = q.kind === 'road' ? [0x3a3f45, 0.35] : q.kind === 'park' ? [0x3f6a35, 0.4] : [0x7d848b, 0.28];
+  scene.quadOn(g, ring(1.18, q.ph), wet[0], wet[1]);
+  scene.quadOn(g, ring(1, q.ph), 0x4f86a8, q.kind === 'road' ? 0.55 : 0.62);
+  const Q = []; for(let i = 0; i < 16; i++){ const a = i/16*Math.PI*2; Q.push(W(q.x - q.rx*0.25 + Math.cos(a)*q.rx*0.42, q.y - q.ry*0.2 + Math.sin(a)*q.ry*0.3)); }
+  scene.quadOn(g, Q, 0xcfeaf6, 0.42);
+}
 function hjwSkidTick(scene, ow){   // runs every frame, not only in play: the face plant slides on while he is tipped
   if(HJW.skidV > 0 && scene.state === "tipped" && ow && ow.on){   // (THE FACE PLANT'S SLIDE: on along his line while he goes over, in course time)
     const dt = Math.min(scene._frameDt || 16, 40)*hjwTimeK(), tt = Math.min(1, scene.tipT || 0), grip = HJ_SKID.base + HJ_SKID.bite*tt;
