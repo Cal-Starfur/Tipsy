@@ -24136,14 +24136,15 @@ const POCKETS = [
     /* its night cut (pocketNightCut): the hall to its walls' tops; the front
        strip to the coat check's partition and its stepped west wall (176),
        the elevator's car to its cornice, the foyer and lounge a little over */
-    night: [[-30, 1600, -30, 1230, 380], [-30, 690, 1230, 1596, 176], [690, 1600, 1230, 1596, 200],
+    night: [[-30, 1600, -30, 1230, 380], [-30, 670, 1230, 1596, 176], [670, 1600, 1230, 1596, 200],
             [-30, 246, 1364, 1596, 236], [-30, 252, 1358, 1596, 244, 228]],   // (kf-night: stopped at the near walls, a 1600 / b 1596 -- they reached 30 over)     // (the elevator's car: its walls, and its cornice over them, exactly -- Sir, 2026-10-18: day-lit round it)
     view: ballroomInShift, hides: 'Seabreeze Ballroom',
     /* HE DRIVES IN HIMSELF (Sir, 2026-10-23: "you drive", as the mall's
        front doors): seamless, the doorway's width (the room's 720..880),
        taken when he is at the wall (glass: the door's mark is its face,
        not 70 out as the mall's) and out clear of it (clear) */
-    doors: [ { id: 'front',   mark: 'door',             side: 's', at: 800,  seamless: true, half: 80, glass: 45, clear: 44, spawn: [800, 1500],  yaw: -Math.PI/2 } ] },
+    /* (half 100: the grand pair's 200, Sir 2026-12-15 -- it was 80, a doorway wider than the 66 door drawn in it) */
+    doors: [ { id: 'front',   mark: 'door',             side: 's', at: 800,  seamless: true, half: 100, glass: 45, clear: 44, spawn: [800, 1500],  yaw: -Math.PI/2 } ] },
   /* the BASEMENT under it (BASE): the same square, and the vault out under
      the east pavement (to ax1). A scene of its own -- the city is not drawn
      round it, the city's underside is (its LIB entry). No doors: the
@@ -24731,7 +24732,7 @@ function cakeBallroom(){
    burgundy mat before the front door (BALL_MAT, drawBallroomMat) is
    the trigger, as Gus's blue ones are. He has something to say only without
    the pass: the guest list, or the cake's way round the back */
-const BALL_MAT = { half: 94, d0: 4, d1: 108 };
+const BALL_MAT = { half: 116, d0: 4, d1: 108 };   // (half 116: the grand pair's 200 and its frame -- Sir, 2026-12-15)
 function walterRugOn(){ return !cakePassOwned() && (CAKE_RUN.stage === 'idle' || CAKE_RUN.stage === 'carry'); }
 function ballOnDoorMat(ow, B){
   const f = B.front, across = Math.abs((ow.px - f.x)*-f.oy + (ow.py - f.y)*f.ox), deep = (ow.px - f.x)*f.ox + (ow.py - f.y)*f.oy;
@@ -76244,7 +76245,10 @@ function shopDoor(aMid, wall, trim, glass, wid, base, opts){
      raised panel (the default); 'panel' two raised panels, solid, under a fixed fanlight in the head of the opening -- the street's old shop
      door; 'lite' one big light over a panel, under the fanlight; 'french' two tall lights side by side over a low panel. SHOP_DOOR_LOOKS) */
   const look = (opts && opts.look) || 'six';
-  if(DOOR_REC) DOOR_REC.push({ a0: a0 + AOFF, a1: a1 + AOFF, z, dH, trim, half: !!(opts && opts.half), pair, single, glazed, studs, panes, look, see: SEE && pair, boff: BOFF, aoff: 0 });   // (boff: the set-back it was drawn at -- the entry's, or a wall set back further: Pelican Harbor's chandlery)
+  /* (opts.inward: a panelled or studded pair that swings IN as a walk-in's does, on a building not seen into (no SEE) -- its opening the
+     dark tunnel, the leaves cut to it; from inside, the same leaves cut to the front wall's height, the half door (D13). The Seabreeze
+     Ballroom's grand doors, Sir 2026-12-15) */
+  if(DOOR_REC) DOOR_REC.push({ a0: a0 + AOFF, a1: a1 + AOFF, z, dH, trim, half: !!(opts && opts.half), pair, single, glazed, studs, panes, look, see: SEE && pair, inward: !!(opts && opts.inward) && pair && !!(studs || panes), boff: BOFF, aoff: 0 });   // (boff: the set-back it was drawn at -- the entry's, or a wall set back further: Pelican Harbor's chandlery)
   /* painted surround -- round a walk-in's opening as a frame (its jambs and head), never a sheet across it: the hole below is cut only
      where the piece is painted into the building cache, and a piece drawn live (the cache full, Sir's iPad at 19.7 of 20 M px) kept the
      sheet -- the mall's entrance a solid navy block at view 3, 2026-11-26 */
@@ -76498,16 +76502,16 @@ function shopDoorOpen(d, t, between, leafOnly){
      slidePairDraw): each leaf parts from the middle over the wall beside it. They swung out (Sir, 2026-11-05, the
      trophy shop: "showing 2 doors one that opens one that doesnt") -- swung out toward the street, the near leaf lay
      across the doorway and read as still shut */
-  if(d.pair && d.see && (d.studs || d.panes)){                             // (a walk-in's studded or panelled pair: swung, from its two jambs -- the tea house's, the bookshop's)
+  if(d.pair && (d.see || d.inward) && (d.studs || d.panes)){               // (a walk-in's studded or panelled pair: swung, from its two jambs -- the tea house's, the bookshop's; d.inward the ballroom's)
     /* INWARD, into the shop, as a shop's front doors open (Sir, 2026-11-17: "the door is painting over tipsy" -- swung out over the street,
        the near leaf crossed him as he came up to it). From the street they are seen through the opening, so cut to it there; from
        inside (the half door, CUT) the room is open round them */
     const Qi = (hingeA, sgn) => (u, z, off) => P(hingeA + sgn*u*ca, 0.6 - u*sa + (off || 0)*0, z);
-    const clipIt = CUT == null;
-    if(clipIt){ ctx.save(); poly([P(d.a0, 0.6, d.z), P(d.a1, 0.6, d.z), P(d.a1, 0.6, d.z + d.dH), P(d.a0, 0.6, d.z + d.dH)]); ctx.clip(); }
+    const clipIt = CUT == null, zt = d.see ? d.z + d.dH : z1;              // (not seen into, d.inward: the leaves under the transom, as shut)
+    if(clipIt){ ctx.save(); poly([P(d.a0, 0.6, d.z), P(d.a1, 0.6, d.z), P(d.a1, 0.6, zt), P(d.a0, 0.6, zt)]); ctx.clip(); }
     try { for(const [hingeA, sgn, ln] of shopDoorLeaves(d)){ const qq = Qi(hingeA, sgn);
-      if(d.panes) shopDoorPanes((u0, u1, za, zb, c, off) => rect(qq, u0, u1, za, zb, c, null, 0, off), ln, z0, d.z + d.dH, d.panes, d.trim, ln - 9, d.look);
-      else shopDoorStuds((u0, u1, za, zb, c, off) => rect(qq, u0, u1, za, zb, c, null, 0, off), ln, z0, d.z + d.dH, d.studs, d.trim, ln - 10); } }
+      if(d.panes) shopDoorPanes((u0, u1, za, zb, c, off) => rect(qq, u0, u1, za, zb, c, null, 0, off), ln, z0, zt, d.panes, d.trim, ln - 9, d.look);
+      else shopDoorStuds((u0, u1, za, zb, c, off) => rect(qq, u0, u1, za, zb, c, null, 0, off), ln, z0, zt, d.studs, d.trim, ln - 10); } }
     finally { if(clipIt) ctx.restore(); }
     return;
   }
@@ -81863,6 +81867,9 @@ function houseCanopy(fn){
   desc:'The inside of the Seabreeze Ballroom, entered through its front door: a parquet dance floor with a gold star at its heart, a bandstand with a grand piano and drums before a velvet curtain, round tables dressed in white and a long bar with a mirrored back bar.',
   draw(p){
     const W = 1600, D = 1596, H = 380, DOOR = [720, 880];
+    /* the FRONT door, the street's grand pair (Sir, 2026-12-15: "its to small"): 200 across, as the exterior's (POCKETS: half 100) --
+       DOOR is the hall's doorway from the foyer, still 160 */
+    const FDOOR = [700, 900];
     /* THE ROOMS IN THE BUILDING'S OWN SQUARE (Sir, 2026-10-18: "we need to
        replace the black around the indoor scene with our world"). The hall
        (1600 by 1200, its south wall at HB) and in front of it, between it
@@ -81877,7 +81884,7 @@ function houseCanopy(fn){
        it a basement"), Seabreeze Ballroom Basement, reached by the sidewalk
        lift (VAULT). The strip is on the near side, its walls low, so he
        shows in every room. */
-    const HB = 1200, FOY = [690, 910], LDOOR = [1400, 1560];
+    const HB = 1200, FOY = [670, 930], LDOOR = [1400, 1560];   // (the foyer 230 wide inside its walls: the front door's 200 -- it was 690..910)
     const steel = '#b9c0c6', steelL = '#d4dadf', steelD = '#8f979e', tileW = '#eef0ee', tileK = '#2d3135';
     const ivory = '#efe4cc', dado = '#2c5a75', gold = '#e0c88a', goldD = '#b89a55';
     const oak = '#a8743f', oakL = '#b98450', oakD = '#8e5f31', velvet = '#8e1f2c', cloth = '#f4efe2';
@@ -81896,9 +81903,9 @@ function houseCanopy(fn){
       disc(150, 0.8, '#3e2614'); disc(144, 0.9, gold); disc(138, 1, '#5a3a1e');
       star(130, 52, 1.1, goldD); star(118, 46, 1.2, gold); disc(40, 1.3, '#3e2614'); disc(34, 1.4, gold); }
     T(DOOR[0], DOOR[1], HB + 30, D - 110, 0.5, shade(velvet, 0.86));             // the foyer's runner
-    T(DOOR[0], DOOR[1], D - 110, D, 0.8, velvet);                                 // the mat at the door
-    T(DOOR[0] + 8, DOOR[1] - 8, D - 102, D - 8, 1, shade(velvet, 1.15));
-    T(DOOR[0], DOOR[1], D, D + 30, 0.8, goldD);                                   // the threshold, through the front wall (Sir, 2026-10-19: grass showed there)
+    T(FDOOR[0], FDOOR[1], D - 110, D, 0.8, velvet);                               // the mat at the door
+    T(FDOOR[0] + 8, FDOOR[1] - 8, D - 102, D - 8, 1, shade(velvet, 1.15));
+    T(FDOOR[0], FDOOR[1], D, D + 30, 0.8, goldD);                                 // the threshold, through the front wall (Sir, 2026-10-19: grass showed there)
     for(const k of [0, 1]){                                                       // two gold chevrons: the way out
       const bb = D - 70 + k*34;
       poly([P(780, bb, 1.2), P(800, bb + 20, 1.2), P(820, bb, 1.2), P(820, bb + 10, 1.2), P(800, bb + 30, 1.2), P(780, bb + 10, 1.2)], gold);
@@ -82075,8 +82082,8 @@ function houseCanopy(fn){
         items.push({ a: (p0 + p1)/2, b: (q0 + q1)/2, z: 0, solids: [wallSolid(p0, p1, q0, q1, 78)], draw: () => paint(d0, d1, e0, e1, run) });
       }
     };
-    wallRun(SVC.a1 + 16, DOOR[0], D, D + 30, lowWall);          // (west of it the service elevator's car is the front wall: SVC)
-    wallRun(DOOR[1], W + 30, D, D + 30, lowWall);
+    wallRun(SVC.a1 + 16, FDOOR[0], D, D + 30, lowWall);         // (west of it the service elevator's car is the front wall: SVC)
+    wallRun(FDOOR[1], W + 30, D, D + 30, lowWall);
     /* the hall's south wall, low: its doorway from the foyer (DOOR) and the
        kitchen's swing doors (KDOOR) */
     /* the coat check's back (Sir, 2026-10-18: "the coat room wall doesn't
@@ -82093,18 +82100,19 @@ function houseCanopy(fn){
     wallRun(LDOOR[1], W, HB, HB + 30, lowWall);
     /* the foyer's walls, low: the coat check's counter opening off one, the
        lounge off the other */
-    wallRun(FOY[0], DOOR[0], HB + 30, HB + 100, lowWall);
-    wallRun(FOY[0], DOOR[0], HB + 230, D, lowWall);
-    wallRun(DOOR[1], FOY[1], HB + 30, HB + 130, lowWall);
-    wallRun(DOOR[1], FOY[1], HB + 270, D, lowWall);
+    wallRun(FOY[0], FDOOR[0], HB + 30, HB + 100, lowWall);
+    wallRun(FOY[0], FDOOR[0], HB + 230, D, lowWall);
+    wallRun(FDOOR[1], FOY[1], HB + 30, HB + 130, lowWall);
+    wallRun(FDOOR[1], FOY[1], HB + 270, D, lowWall);
     /* the outer east wall, low, end to end */
     wallRun(W, W + 30, -30, D + 30, lowWall);
     /* the doorways' posts, gold -- the front door's and the hall's -- and a
        plug past the mat: the way out is through the mat (see
        pocketDoorStep), not round it */
-    for(const bp of [D + 15, HB + 15]) for(const a of DOOR) items.push({ a, b: bp, z: 0, solids: [{ name:'door post', poly: volRect(a - 14, a + 14, bp - 19, bp + 19), h: 140 }],
+    /* (the front door's posts just outside its 200, the grand pair's jambs: FDOOR -- the hall's on its doorway, DOOR) */
+    for(const [bp, A2] of [[D + 15, [FDOOR[0] - 14, FDOOR[1] + 14]], [HB + 15, DOOR]]) for(const a of A2) items.push({ a, b: bp, z: 0, solids: [{ name:'door post', poly: volRect(a - 14, a + 14, bp - 19, bp + 19), h: 140 }],
       draw: () => { box(a - 14, a + 14, bp - 19, bp + 19, 0, 140, gold, goldD, shade(goldD, 0.85)); ball(a, bp, 150, 12, gold, '#fff2c8'); } });
-    items.push({ a: (DOOR[0] + DOOR[1])/2, b: D + 135, z: 0, solids: [{ name:'outside', poly: volRect(DOOR[0], DOOR[1], D + 120, D + 150), h: 10 }], ghost: true, draw: () => {} });
+    items.push({ a: (FDOOR[0] + FDOOR[1])/2, b: D + 135, z: 0, solids: [{ name:'outside', poly: volRect(FDOOR[0], FDOOR[1], D + 120, D + 150), h: 10 }], ghost: true, draw: () => {} });
 
     /* ---- THE LOUNGE: a sofa against the hall's wall, facing the room, two
        armchairs and a low table, a cocktail cart, a lamp and a palm; on the
@@ -183506,12 +183514,12 @@ marinaEntry(),
      canopy itself clears at 148. Declared, so collision and the x-ray
      read the building rather than guessing from `xh`. */
   vol: { foot: volRect(736, 2392, -2392, -736), h: 480,
-         solids: [{ name:'canopy post L', c:[736 + 828 - 350 + 30, -736 + 150 - 12], r: 9, h: 142 },
-                  { name:'canopy post R', c:[736 + 828 + 350 - 30, -736 + 150 - 12], r: 9, h: 142 }],
+         solids: [{ name:'canopy post L', c:[736 + 828 - 350 + 30, -736 + 150 - 12], r: 9, h: 222 },
+                  { name:'canopy post R', c:[736 + 828 + 350 - 30, -736 + 150 - 12], r: 9, h: 222 }],   // (222: the canopy raised 80 over the grand doors, 2026-12-15)
          marks: { door: [736 + 828, -736] } },
   /* its front door swings (recorded by doorF, drawn live by the landmark's queue): open for him once he may go in (the cake pass), and for anyone
      listed who comes up to it; a, b the door's place in the lab (the door mark), sense how far out in front it feels them */
-  swingDoors: [{ a: 736 + 828, b: -736, sense: 70, gate: () => cakePassOwned() }],
+  swingDoors: [{ a: 736 + 828, b: -736, sense: 70, cut: 50/1.5, gate: () => cakePassOwned() }],   // (cut: from inside, the room's front wall's 50, in this entry's kit units)
   wTodo:'a FULL block cell -- BLOCK 3128 with ROAD_HALF 368 each side, so 1656 square of buildable ground, and the hall fills all of it',
   cTodo:'the hall and the two canopy posts are volumes; the canopy soffit is at 148, which is 222 game units, so it clears',
   head:'A block cell filled edge to edge: one hall, great arched windows all round',
@@ -183610,8 +183618,14 @@ marinaEntry(),
       if(fr !== FR_FRONT) { doorF(fr, DMID, wall, trim); return; }
       /* THE WAY IN, THE KIT'S DOOR (Sir, 2026-11-26: "It should be using our door kit not being hand drawn"): shopDoor itself, set to the
          front by BOFF (as the Animal Shelter's), not wallFrames' doorF copy of it -- recorded, so it swings (swingDoors: LIB.drawDoorOpen) */
+      /* A GRAND ENTRANCE (Sir, 2026-12-15: "i dont like the door on the ball room its to small"): it was the kit's 66 by 108 shop door,
+         one leaf, in a bay 216 wide under a 700 canopy. Now the bank's grand pair (look 'bank': bronze, plate glass, a long brass pull
+         up each meeting stile, a top light) at the bay's scale: 200 across, two leaves of 98, and 140 high to just under the string
+         course (150) and the canopy's back edge -- a fanlight of glass over them. Its glass a tint over the opening's dark (D17). They
+         swing IN (`inward`): each leaf its own piece (D12, hlSwingPair), and from inside the same leaves cut to the front wall (D13).
+         The room's own front door is the same 200 (POCKETS: half 100; the interior's FDOOR) */
       { const b0 = BOFF; BOFF = b0 + B1;
-        try { shopDoor(A0 + DMID, wall, trim, null, 1e9, 0); } finally { BOFF = b0; } }
+        try { shopDoor(A0 + DMID, wall, '#7a5a2a', 'rgba(232,214,160,.30)', 1e9, 0, { w: 200, h: 140, pair: true, panes: 'rgba(236,220,172,.26)', look: 'bank', inward: true }); } finally { BOFF = b0; } }
       for(let k=0;k<2;k++)                                     // poster frames
         bandF(fr, DMID + (k ? 150 : -230), DMID + (k ? 230 : -150), 40, 128, 6, -1,
               ['#8a2f3c','#2f5a6b'][k], null, trim);
@@ -183640,20 +183654,24 @@ marinaEntry(),
 
     /* ---- the canopy over the entrance, on posts ---- */
     /* (shell too: from inside it lay over the foyer and hid him, as a roof would) */
-    items.push({ a: A0 + DMID, b: B1 + COUT/2, z: 0, shell: true, draw: () => {
+    /* (overDoors: it stands out over the grand pair, so the leaves go just under it -- CLAUDE.md, a canopy over a live door) */
+    items.push({ a: A0 + DMID, b: B1 + COUT/2, z: 0, shell: true, overDoors: true, draw: () => {
     { const ca0 = A0 + CAN[0], ca1 = A0 + CAN[1], bb = B1;
       /* THE POSTS FIRST (Sir, 2026-10-13: "these posts dont look right").
          They stand 12 behind the fascia and end under the roof, but were
          drawn after both, so each post's top was painted across the front
          band. Laid first, the canopy closes over their heads. */
-      for(const q of [ca0+30, ca1-30]) cyl(q, bb+COUT-12, 0, 142, 9, '#c9a24a', shade('#c9a24a',.75));
-      poly([P(ca0,bb,172),P(ca1,bb,172),P(ca1,bb+COUT,148),P(ca0,bb+COUT,148)], trim);
-      poly([P(ca0,bb+COUT,148),P(ca1,bb+COUT,148),P(ca1,bb+COUT,126),P(ca0,bb+COUT,126)], shade(trim,.75));
-      poly([P(ca0,bb,150),P(ca1,bb,150),P(ca1,bb+COUT,126),P(ca0,bb+COUT,126)], shade(wall,1.25));
+      /* RAISED 80 FOR THE GRAND DOORS (Sir, 2026-12-15): at 126 its fascia hid all but the foot of a 140 door from the eye; at 206 the
+         pair shows whole under it, the centre bay's great window just showing between them as a light over the door */
+      const CZ = 80;
+      for(const q of [ca0+30, ca1-30]) cyl(q, bb+COUT-12, 0, 142+CZ, 9, '#c9a24a', shade('#c9a24a',.75));
+      poly([P(ca0,bb,172+CZ),P(ca1,bb,172+CZ),P(ca1,bb+COUT,148+CZ),P(ca0,bb+COUT,148+CZ)], trim);
+      poly([P(ca0,bb+COUT,148+CZ),P(ca1,bb+COUT,148+CZ),P(ca1,bb+COUT,126+CZ),P(ca0,bb+COUT,126+CZ)], shade(trim,.75));
+      poly([P(ca0,bb,150+CZ),P(ca1,bb,150+CZ),P(ca1,bb+COUT,126+CZ),P(ca0,bb+COUT,126+CZ)], shade(wall,1.25));
       for(const q of [ca0, ca1])
-        poly([P(q,bb,172),P(q,bb+COUT,148),P(q,bb+COUT,126),P(q,bb,150)], shade(trim,.6));
+        poly([P(q,bb,172+CZ),P(q,bb+COUT,148+CZ),P(q,bb+COUT,126+CZ),P(q,bb,150+CZ)], shade(trim,.6));
       for(let k=0;k<12;k++)
-        F(ca0+36+k*54, ca0+66+k*54, 128, 146, shade(trim,1.15), null, 0, bb+COUT+0.5);
+        F(ca0+36+k*54, ca0+66+k*54, 128+CZ, 146+CZ, shade(trim,1.15), null, 0, bb+COUT+0.5);
     }
     }});
     if(state.props){
@@ -229961,6 +229979,7 @@ class WorldScene extends Phaser.Scene {
         const _cutDep = _cut > 0 ? _hp.x0 + POCKET_VIEW.dx + _hp.y0 + POCKET_VIEW.dy + Math.min(0, _hp.ax0 || 0) - 200.5 : 0;
         const _dsp = displacedLib(this, _hl);
         const _ovr = /^Kickstand Scooter Co./.test(_hl) && this._inside && this._inside.name === 'Kickstand Scooter Co. Hall Interior';
+        let _hOverD = null;   // (a canopy over its live doors, overDoors: they go just under it -- the swing doors below)
         items.forEach((it, n) => {
           if(it.shell && _cut <= 0 && _hsk < 0.002) return;   // (its inside stands there: POCKET_VIEW)
           if(it.shell && it.cutTop && _cut > 0 && _cut < it.cutTop) return;   // (whole or not at all: the ER's canopy)
@@ -229981,6 +230000,7 @@ class WorldScene extends Phaser.Scene {
                          : it.liftTower && _ltShell !== null ? (it.liftTower === 'car' ? _ltCar : _ltShell)
                          : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(_hl, gg, G, this.K, it, fr.flank)), fn: (g) => { if(_fa || _fu < 1) this._bcAlpha = (_fa ? _hsk : 1)*_fu; try { this.bcDraw(g, _lk + _dk + "|" + n + (_ct ? "|cut" + Math.round(_cut) : ""), q.x, q.y,
             gg => { LIB.setView(this.vpW(), this.vpH()); if(_ct) LIB.setCut(_cut); try { LIB.drawItem(_hl, gg, G, this.K, it, fr.flank); } finally { LIB.setView(0); if(_ct) LIB.setCut(null); } }); } finally { if(_fa || _fu < 1) this._bcAlpha = null; } } });
+          if(it.overDoors && !_ct) _hOverD = vq[vq.length - 1].depth;
         });
         /* ITS SLIDING DOORS, live (an entry's slideDoors: the Tidewater Museum's), as a block shop's are
            (Sir, 2026-10-30: "the door way doesnt have a door"): parted for him and anyone listed coming up to them
@@ -230003,7 +230023,14 @@ class WorldScene extends Phaser.Scene {
            building's piece; while anyone is at it (shopDoorOpen) the opening and its leaf are laid over it, swung (LIB.drawDoorOpen, as a
            small shop's) -- shut, nothing is drawn and the painted door is the door */
         { const _le = LIB.get(_hl);
-          if(_le && _le.swingDoors && _hsk > 0.002 && _cut <= 0) _le.swingDoors.forEach((d, i) => {
+          if(_le && _le.swingDoors && _cut <= 0) _le.swingDoors.forEach((d, i) => {
+            /* A GRAND PAIR THAT SWINGS IN (the kit door's `inward`: the Seabreeze Ballroom's, Sir 2026-12-15, "its to small"): D12, each leaf
+               its own piece at its own side of the doorway, keyed at its own middle as it swings and moved round him by its own footprint;
+               the dark of the opening under them; all just under a canopy over them (overDoors). From inside (D13) the same leaves, cut to
+               the room's front wall (d.cut), shut or swinging, while the full door fades with the shell */
+            const _rec = LIB.doorNear(_hl, d.a);
+            if(_rec && _rec.inward){ this.hlSwingPair(vq, _hl, _lk + "|sw" + i, fr, G, _le, d, _rec, _hsk, _hOverD); return; }
+            if(_hsk <= 0.002) return;
             const q = fr.toWorld(d.a, d.b), qo = fr.toWorld(d.a, d.b + (d.sense || 0));
             const u = this.shopDoorOpen(_lk + "|sw" + i, qo.x, qo.y, d.also ? near => { const w = d.also(this.time.now); return !!w && near(w.x, w.y); } : null, !d.gate || d.gate(), true);   // (a doorman stands by this one: only who is walking up opens it)
             /* (an entry seen into, `see` -- the Animal Shelter's: its painted door is cut out of the building's piece for the room behind, so
@@ -254759,6 +254786,40 @@ class WorldScene extends Phaser.Scene {
   /* a small shop's door (shopDoorsOf), swung open while someone is at it */
   /* A PAIR'S LEAVES, EACH AT ITS OWN SIDE (D12): [{ pick, depth }] -- the middle of each leaf as it swings out over the street (its hinge
      at the jamb, its length half the opening, out along the edge's outward normal by the swing) -- or [{ pick: null }] for a single leaf */
+  /* A LANDMARK'S GRAND PAIR THAT SWINGS IN (swingDoors on an entry whose kit door is `inward`: the Seabreeze Ballroom's, Sir 2026-12-15).
+     D12: each leaf its own piece, keyed at its own middle as it swings (in, behind the door's plane) and moved round him by its own
+     footprint (lmDepth: in front of him he is past it, else over him where they meet on screen); the opening's dark (pick -1) just under
+     both. Outside, all of it just under a canopy that stands out over it (overDoors: overD) and faded with the shell; shut, the shell's
+     painted door is the door. From inside (D13), the same leaves cut to the room's front wall (d.cut, kit units), shut or swinging */
+  hlSwingPair(vq, hl, key, fr, G, ent, d, rec, hsk, overD){
+    const inside = hsk < 1, sb = d.b + (hsk < 0.5 ? -1 : 1)*(d.sense || 0), qo = fr.toWorld(d.a, sb);
+    const u = this.shopDoorOpen(key, qo.x, qo.y, d.also ? near => { const w = d.also(this.time.now); return !!w && near(w.x, w.y); } : null, !d.gate || d.gate(), true);
+    const mir = fr.flank === false && ent.mirror !== false, la = a => mir ? (ent.ww || 230) - a : a;
+    const ang = SHOPDOOR_ART.openAngle*Math.max(0, Math.min(1, u)), ca = Math.cos(ang), sa = Math.sin(ang), mA = (rec.a0 + rec.a1)/2;
+    const leaves = [[0, rec.a0 + 2, 1, mA - 1 - (rec.a0 + 2)], [1, rec.a1 - 2, -1, rec.a1 - 2 - (mA + 1)]];
+    const zTop = rec.z + rec.dH, R = this.K;
+    const draw = (pick, t, cut) => gg => { LIB.setLeafPick(pick); if(cut != null) LIB.setCut(cut);
+      try { LIB.drawDoorOpen(hl, gg, G, R, fr.flank, d.a, t); } finally { LIB.setLeafPick(null); if(cut != null) LIB.setCut(null); } };
+    const legs = leaves.map(([pick, h, sg, len]) => {
+      const fa = h + sg*len*ca, fb = d.b - len*sa, m = fr.toWorld(la(h + sg*len*ca/2), d.b - len*sa/2 - 0.5);
+      const c0 = fr.toWorld(la(h), d.b + 2), c1 = fr.toWorld(la(fa), fb - 2);
+      const it = { _fp: { x0: Math.min(c0.x, c1.x) - 2, x1: Math.max(c0.x, c1.x) + 2, y0: Math.min(c0.y, c1.y) - 2, y1: Math.max(c0.y, c1.y) + 2, z1: zTop } };
+      return { pick, m, depth: this.lmDepth(m.x + m.y, it, null) };
+    });
+    /* outside: the full door, while anyone is at it */
+    if(hsk > 0.002 && u > 0.001){
+      const cap = v => overD != null ? Math.min(v, overD - 1e-3) : v, fade = (g, fn) => hsk < 1 ? this.withAlpha(g, hsk, fn) : fn();
+      const q = fr.toWorld(d.a, d.b), held = u > 0.999;   // (held open: through the cache, as a still thing; live only while it moves)
+      const put = (g, k2, x, y, fn) => held ? (hsk < 1 ? (this._bcAlpha = hsk, (() => { try { this.bcDraw(g, k2, x, y, fn); } finally { this._bcAlpha = null; } })()) : this.bcDraw(g, k2, x, y, fn)) : fade(g, () => fn(g));
+      vq.push({ depth: cap(Math.min(legs[0].depth, legs[1].depth)) - 2e-3, fn: (g) => put(g, key + "|open|dark", q.x, q.y, draw(-1, u)) });
+      legs.forEach(L => vq.push({ depth: cap(L.depth), fn: (g) => put(g, key + "|open|" + L.pick, L.m.x, L.m.y, draw(L.pick, u)) }));
+    }
+    /* inside: the half door */
+    if(inside && d.cut != null) legs.forEach(L => {
+      const fn = draw(L.pick, u, d.cut);
+      vq.push({ depth: L.depth, fn: (g) => (u < 0.001 || u > 0.999) ? this.bcDraw(g, key + "|half|" + L.pick + "|" + (u > 0.5 ? 1 : 0), L.m.x, L.m.y, fn) : fn(g) });
+    });
+  }
   shopDoorLeafKeys(d, k){
     const rec = LIB.doorNear(d.lib, d.labA), ent = LIB.get(d.lib);
     if(!rec || !(rec.pair || rec.half) || !ent) return [{ pick: null, depth: d.x + d.y + 0.3 }];
