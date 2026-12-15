@@ -10720,13 +10720,14 @@ function tpPickupOffers(scene){
       };
       list.push({ shop: sh.name, mat, x: mat.street ? mat.street.x : mat.mat.x, y: mat.street ? mat.street.y : mat.mat.y,
                   get address(){ const q = built(); return q ? q.address : null; },
-                  get order(){ const q = built(); return q ? q.order : null; } });
+                  get order(){ const q = built(); return q ? q.order : null; },
+                  get svlTurf(){ return svlTurfRoute(built()); } });
       continue;
     }
     let r = null;
     try { r = generateRoute(today, { runIndex: rung, pickupShop: sh.name }); } catch(e){ r = null; }
     if(!r || !r.pickupMat) continue;
-    list.push({ shop: sh.name, mat: r.pickupMat, address: r.address, order: r.order,
+    list.push({ shop: sh.name, mat: r.pickupMat, address: r.address, order: r.order, get svlTurf(){ return svlTurfRoute(r); },   // (its door in Silverline's turf: SVL_TURF)
                 x: r.pickupMat.mat.x, y: r.pickupMat.mat.y });
   }
   _tpOffersCache = { key, list };
@@ -65083,6 +65084,27 @@ function svlStoryHolds(name){ const k = typeof svlStage === "function" ? svlStag
 function chargeLotRun(name){ const n = SVL_LOT_RUN[name] | 0; return n && !storyDone('svl-run' + n) && !chargeStationsOwned().has(name) ? n : 0; }
 function svlHolds(name){ return SVL_TERR.held.has(name) || (svlStoryHolds(name) && !chargeStationsOwned().has(name)) || (typeof tpProfile !== "undefined" && !!tpProfile && Array.isArray(tpProfile.svlStations) && tpProfile.svlStations.includes(name)); }
 function chargeStationSvl(st){ return !!st && !chargeStationOwned(st) && svlHolds(st.name); }
+/* SILVERLINE TURF (Sir, 2026-12-15: "lets give them a red wash for silver line blocks"; orders into it "Badge + bigger tip"): the Flats blocks
+   nearest one of their stations (within r of it) are theirs -- a red wash on the map, a badge on an order whose door is in it (+tipK on its
+   tip), and their robots lock on sooner there (gapK, seeK). Derived from who holds what, made once per change (key: the stations they hold) */
+const SVL_TURF = { r: 2.6, tipK: 0.25, gapK: 0.35, seeK: 1.4, wash: "rgba(232,37,26,0.14)" };
+let _svlTurf = { key: null, set: new Set(), blocks: [] };
+function svlTurf(grid){
+  if(!grid || !grid.blocks) return _svlTurf;
+  const sts = getChargeStations(grid).filter(q => q.hoodIndex === CREW.hood), theirs = sts.filter(chargeStationSvl), key = theirs.map(q => q.name).join("|");
+  if(_svlTurf.key === key) return _svlTurf;
+  const T = { key, set: new Set(), blocks: [] };
+  if(theirs.length) for(const b of grid.blocks){
+    if(HOODS.indexOf(hoodAt(b.i, b.j)) !== CREW.hood) continue;
+    let best = null, bd = Infinity; for(const q of sts){ const d = Math.hypot(q.x - b.cx, q.y - b.cy); if(d < bd){ bd = d; best = q; } }
+    if(best && theirs.includes(best) && bd <= SVL_TURF.r*BLOCK){ T.set.add(b.i + "," + b.j); T.blocks.push(b); }
+  }
+  return (_svlTurf = T);
+}
+function svlTurfIJ(grid, i, j){ return svlTurf(grid).set.has(i + "," + j); }
+function svlTurfAt(grid, x, y){ return svlTurfIJ(grid, Math.floor(x/BLOCK), Math.floor(y/BLOCK)); }
+/* an order's door in their turf (a route, or an offer's address block) */
+function svlTurfRoute(r){ const b = r && r.addressBlock, g = r && r.grid; return !!(b && g && svlTurfIJ(g, b.i, b.j)); }
 /* a Flats station no one holds: to let (its door down, no charging, no tow lands there) -- st a station or its depot */
 function chargeStationLeased(st){ return !!st && st.hoodIndex === CREW.hood && !chargeStationOwned(st) && !svlHolds(st.name); }
 function chargeStationOwn(name){
@@ -205485,8 +205507,9 @@ function svlHuntTick(scene, G, t, dt, free){
   /* the crew rams (and the one ramming), on his screen */
   for(const q of SVL_BOTS) if(q.hunt && q.hunt.crew && !q.svk) svlCrewRamRun(scene, q, t, dt);
   if(!ok || !free) return;
-  if(!SVLH.hunter && t - SVLH.lastT > SVL_HUNT.gapMs){
-    const ow = scene.ow; let best = null, bd = SVL_HUNT.see;
+  const inTurf = svlTurfAt(scene.route && scene.route.grid, scene.ow.px, scene.ow.py);   // (on their turf they come sooner and from further: SVL_TURF)
+  if(!SVLH.hunter && t - SVLH.lastT > SVL_HUNT.gapMs*(inTurf ? SVL_TURF.gapK : 1)){
+    const ow = scene.ow; let best = null, bd = SVL_HUNT.see*(inTurf ? SVL_TURF.seeK : 1);
     for(const q of SVL_BOTS){ if(q.hunt || q.blk || q.out || q.tow || t < (q.coolT || 0)) continue;
       const d = Math.hypot(q.ex - ow.px, q.ey - ow.py); if(d < bd && scene.visProp("robot", q.ex, q.ey)){ bd = d; best = q; } }
     if(best) svlHuntLock(scene, best, t);
@@ -275578,7 +275601,8 @@ function tpPlaceRender(pl){
     + (hrs.text === "Open 24 hours" ? "" : ' · ' + hrs.text) + (hrs.text === "Open 24 hours" ? " 24 hours" : "") + '</div>'
     + (offer ? '<div class="tpPlOrder">\u{1F6CD} <b>Order waiting:</b> ' + tpPlaceEsc(offer.order && offer.order.text || "an order")
       + (offer.address ? ' \u2192 ' + tpPlaceEsc(offer.address) : "")
-      + (offer.order && offer.order.value ? ' <span class="tpPlMuted">\u00b7 $' + offer.order.value.toFixed(2) + '</span>' : "") + '</div>' : "")
+      + (offer.order && offer.order.value ? ' <span class="tpPlMuted">\u00b7 $' + offer.order.value.toFixed(2) + '</span>' : "") + '</div>'
+      + (offer.svlTurf ? '<div class="tpPlOrder" style="background:#14171b;color:#fff;border-color:#ff2e3a"><b style="color:#ff2e3a">\u26a1 Silverline turf</b> \u00b7 their robots are out in force \u00b7 <b>+' + Math.round(SVL_TURF.tipK*100) + '% tip</b></div>' : "") : "")
     + '<div class="tpPlBtns">'
     /* with an order waiting, picking it up IS the directions: the route
        goes to the shop's mat the way the pickup pin always did */
@@ -276505,6 +276529,15 @@ function drawRouteMap(route){
     }
     ctx.restore();
   }
+  /* SILVERLINE TURF: a red wash over their blocks, at every zoom (SVL_TURF) */
+  if(!usingAtlas && route.grid && typeof svlTurf === "function"){
+    const TB = svlTurf(route.grid).blocks;
+    if(TB.length){ ctx.save(); ctx.fillStyle = SVL_TURF.wash;
+      for(const b of TB){ const x0 = b.cx - BLOCK/2, x1 = b.cx + BLOCK/2, y0 = b.cy - BLOCK/2, y1 = b.cy + BLOCK/2;
+        if(x1 < viewMinX || x0 > viewMaxX || y1 < viewMinY || y0 > viewMaxY) continue;
+        mapRectFill(ctx, toScreen, toScreen({ x: x0, y: y0 }), toScreen({ x: x1, y: y1 })); }
+      ctx.restore(); }
+  }
   if(!usingAtlas && typeof depotsOf === "function" && route.grid
      && scale * BLOCK >= Math.min(W, H) / 20){
     for(const d of depotsOf(route.grid)){
@@ -276512,12 +276545,24 @@ function drawRouteMap(route){
       const q = depotDoorWorld(d);
       if(!inView(q.x, q.y)) continue;
       const pp = toScreen(q);
-      ctx.fillStyle = "#1f8aa0";
+      /* who holds it (Sir, 2026-12-15): Silverline's a black pin, their red ring and a red bolt (not the pickups' red-ringed circle: its
+         black face and bolt tell it apart); one for sale grey */
+      if(typeof chargeStationSvl === "function" && chargeStationSvl(d)){
+        ctx.fillStyle = "#14171b"; ctx.beginPath(); ctx.arc(pp.x, pp.y, 9, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#ff2e3a"; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = "#ff2e3a"; ctx.beginPath(); ctx.moveTo(pp.x + 1.5, pp.y - 6); ctx.lineTo(pp.x - 3.5, pp.y + 1); ctx.lineTo(pp.x - 0.3, pp.y + 1);
+        ctx.lineTo(pp.x - 1.5, pp.y + 6); ctx.lineTo(pp.x + 3.5, pp.y - 1); ctx.lineTo(pp.x + 0.3, pp.y - 1); ctx.closePath(); ctx.fill();
+        tpMapLabel(ctx, "Silverline", pp.x, pp.y + 18, 11, true);
+        tpMapMissionPins.push({ id: "charge:" + d.key, x: pp.x, y: pp.y, r: 14 });
+        continue;
+      }
+      const forSale = typeof chargeStationLeased === "function" && chargeStationLeased(d);
+      ctx.fillStyle = forSale ? "#8a9098" : "#1f8aa0";
       ctx.beginPath(); ctx.arc(pp.x, pp.y, 8, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.font = "10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("\u26a1", pp.x, pp.y);
-      tpMapLabel(ctx, "Charging", pp.x, pp.y + 17, 11, true);
+      tpMapLabel(ctx, forSale ? (chargeLotRun(d.name) ? "Silverline run " + chargeLotRun(d.name) : "For sale") : "Charging", pp.x, pp.y + 17, 11, true);
       tpMapMissionPins.push({ id: "charge:" + d.key, x: pp.x, y: pp.y, r: 14 });
     }
   }
@@ -279040,6 +279085,8 @@ function showWin(s, opts){
   pct += friendPct;
   const homePct = pct > 0 ? homeTipPct(s.route) : 0;   // (a family he is a regular with: a little extra -- HOME_HIST)
   pct += homePct;
+  const svlPct = pct > 0 && svlTurfRoute(s.route) ? Math.round(pct*SVL_TURF.tipK) : 0;   // (delivered into Silverline's turf: SVL_TURF)
+  pct += svlPct;
   const payout = Math.round(order.value * pct) / 100;
   const pctShow = Math.round(pct);
   const cuts = [];
@@ -279047,6 +279094,7 @@ function showWin(s, opts){
   if(latePen >= 0.5) cuts.push(`late −${Math.round(latePen)}%`);
   if(walkPen >= 0.5) cuts.push(`walk −${Math.round(walkPen)}%`);
   if(friendPct) cuts.push(`friends +${friendPct}%`);
+  if(svlPct) cuts.push(`Silverline turf +${svlPct}%`);
   if(homePct) cuts.push(`the ${houseFamilies_(homeOfRoute(s.route))} +${homePct}%`);
   /* daily best — tip dollars ranked, time the tiebreak. Shared across
      everyone on the subreddit when running in the Devvit webview
