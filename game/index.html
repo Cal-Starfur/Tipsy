@@ -261610,9 +261610,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
     const U = P.pull, f = HJW.pullFrac || 0;
     ow.vel = 0; HJW.s = P.startY - f*U.back; HJW.lat = P.cx; HJW.speed = 0; HJW.latV = (HJW.aim || 0)*0.03;
     hjwPose(scene, ow, 0, 0);
-    if(f > 0.03){ if(!scene.peel && scene.peelReset) scene.peelReset();
-      scene.wheelPhase = (scene.wheelPhase || 0) - PEEL.spin*dt*(0.35 + f);
-      if(scene.peelSpawn) scene.peelSpawn(dt*(0.6 + 2.4*f)); }
+    if(f > 0.03){ scene.wheelPhase = (scene.wheelPhase || 0) - PEEL.spin*dt*(0.35 + f); }   // (wheels spinning, no smoke on him: it drew over him -- Sir, 2026-12-15; the cloud comes on the let-go, hjwRelease)
     return true; }
   const TK = hjwTimeK();
   let left = dt*TK;                                                 // (in course time: hjwTimeK)
