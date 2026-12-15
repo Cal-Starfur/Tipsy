@@ -83,7 +83,8 @@
   bubble, `npcSay`), never what is already in sight (arrived, charging, the strip's address). One event, one toast: the tip-over says
   everything in owRescue's one toast. An order lost to a tip-over never says the shop "has it ready again": it says what the loss cost
   him (`tpLossStanding`): that shop's trust (its SHOP GOODWILL tier), his rating (`tpSuccessPct`), a hood whose bar it has now dropped
-  under, and the town's Goodwill if it slipped a level.
+  under, and the town's Goodwill if it slipped a level. A delivery made says the same in a row of its own on the receipt (a toast
+  would sit under it) (`tpWinStanding`): the shops' trust (`shopGwDelivered`'s line), his rating, a hood it opened, Goodwill if it rose.
 - Reference the object library first: `docs/kits/library.md` lists what the game already draws (people, dogs, cats, cars, vans,
   robots, doors, street props, room kit). Drawing new things and variations is welcome -- build them from their nearest library relative
   (its drawer, proportions, toning, part order), which has already been through the draw fixes, so they come out right the first time;

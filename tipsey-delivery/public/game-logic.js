@@ -58879,21 +58879,22 @@ function shopGwNotWelcome(name){ return "You're not welcome at " + name + "." + 
 /* (how: how the run went -- { late, dmg } off the tip engine's own cuts, showWin -- kept as r.last, what its worker says next time: PICKUP_SAY) */
 function shopGwDelivered(name, how){
   if(!name) return;
-  if(shopGwBanned(name)){ shopGwLift(name); const rb = shopGwOf(name); if(rb){ rb.last = 'made'; collectSave(); } return; }
-  const r = shopGwRec(name), t0 = shopGwTier(name), L0 = gdwLevel(gdwScore());
+  if(shopGwBanned(name)){ shopGwLift(name, true); const rb = shopGwOf(name); if(rb){ rb.last = 'made'; collectSave(); } return name + " will have you back. Thanks for making it right."; }
+  const r = shopGwRec(name), t0 = shopGwTier(name), p0 = r.p;
   r.p = Math.min(SHOP_GW.pMax, r.p + 1); r.last = how && how.dmg ? 'dmg' : how && how.late ? 'late' : 'ok'; collectSave();
-  const t1 = shopGwTier(name), L1 = gdwLevel(gdwScore());
-  let msg = t1 !== t0 && (t1 === 'Regular' || t1 === 'Favourite') ? (t1 === 'Regular' ? name + " counts you a regular now." : name + " says you're their favourite robot.") : null;
+  const t1 = shopGwTier(name);
+  /* its trust, always said (the loss toast's other half: tpLossStanding) */
+  let msg = t1 !== t0 ? (t1 === 'Regular' ? name + " counts you a regular now." : t1 === 'Favourite' ? name + " says you're their favourite robot." : name + " trusts you more: " + t1 + " now.")
+          : r.p > p0 ? name + " trusts you more (" + t1 + ")." : name + " is glad of you (" + t1 + ").";
   /* the thank-you: one a day from each shop, after its trade */
   const fav = t1 === 'Favourite', reg = t1 === 'Regular' || fav, day = giftWorldDayKey();
   if(reg && r.gift !== day && (fav || Math.random() < SHOP_GW.regPerkP)){
     const ty = (typeof shopTypeOf === "function" ? shopTypeOf(name) : '') || '', kind = SHOP_GW.repair.test(name) ? 'crew' : SHOP_GW.food.includes(ty) ? 'charge' : 'time';
     const id = 'w' + day + '.0.' + kind + (20 + (hashStr(name) >>> 0) % 20), it = giftWorldItem(id);
     if(it && !tpCollect.carried.includes(id) && !tpCollect.used.includes(id)){ r.gift = day; tpCollect.carried.push(id); collectSave();
-      msg = (msg ? msg + " " : "") + name + " threw in a " + it.name + " (" + GIFT_KINDS[kind].does + ")."; }
+      msg = (msg ? msg + " They" : name) + " threw in a " + it.name + " (" + GIFT_KINDS[kind].does + ")."; }
   }
-  if(L1 > L0) msg = (msg ? msg + " " : "") + "Goodwill: " + GOODWILL.lv[L1].n + "!";
-  if(msg) setTimeout(() => { if(typeof tpToast === "function") tpToast(msg); }, 3600);
+  return msg;   // (said in the delivery's one toast: tpWinStanding)
 }
 /* its order lost to a tip-over (owRescue) */
 function shopGwLost(name){ if(!name || shopGwBanned(name)) return; const r = shopGwRec(name); r.p = Math.max(SHOP_GW.pMin, r.p - 1); r.last = 'lost'; collectSave(); }
@@ -276427,10 +276428,22 @@ function tpBankDayTip(payout){
   /* lifetime count for the hood store. A tier opening on THIS delivery
      is announced once, here, rather than left for the player to find. */
   const was = hoodsOpenNow();
+  TP_WIN_WAS.pct = tpSuccessPct(); TP_WIN_WAS.gw = typeof gdwLevel === "function" ? gdwLevel() : 0;   // (before this delivery: tpWinStanding)
   tpProfile.deliveries += 1;
   tpSaveProfile();
-  const opened = hoodsOpenNow().filter(i => !was.includes(i));
-  if(opened.length) tpToast(`Now in your garage's Business tab: ${opened.map(i => HOODS[i].n).join(", ")}`);
+  TP_WIN_WAS.opened = hoodsOpenNow().filter(i => !was.includes(i));   // (a tier opening on THIS delivery: said in its one toast)
+}
+/* THE DELIVERY'S STANDING, the loss toast's other half (toast rule; Sir 2026-12-15: "it should match the loss toast"): a row on
+   the receipt (a toast would sit under it) -- the shops' trust (shopGwDelivered's lines), his rating, any hood it opened, the town's Goodwill if it rose */
+const TP_WIN_WAS = { pct: 100, gw: 0, opened: [] };
+function tpWinStanding(lines){
+  const out = (lines || []).filter(Boolean), pct = tpSuccessPct(), was = TP_WIN_WAS;
+  out.push("Rating " + pct + "%" + (pct > was.pct ? ", up from " + was.pct + "%" : "") + ".");
+  if(was.opened && was.opened.length) out.push(was.opened.map(i => HOODS[i].n).join(", ") + " now in your garage's Business tab.");
+  const gw = typeof gdwLevel === "function" ? gdwLevel() : 0;
+  if(gw > was.gw) out.push("Goodwill rises to " + GOODWILL.lv[gw].n + "!");
+  was.opened = [];
+  return out.join(" ");
 }
 /* Called when a delivery is banked (tdReleaseToFreePlay). Kept separate
    from the win itself so that wiring can change without touching the
@@ -277729,8 +277742,10 @@ function showWin(s, opts){
          was the only correct use for. */
       tpBankDayTip(payout);
       if(typeof shareTipsey === "function") shareTipsey(s.route);   // (his Flats delivery: his side of the share meter, so-crew3)
-      if(!(s.route && s.route.pickupHouse)) shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName), { late: latePen >= 1, dmg: s.damage >= 20 });   // (a house's pickup: its family's history, HOME_HIST, not a shop's standing)   // (that shop's standing: SHOP GOODWILL; how it went, for its worker's next word: PICKUP_SAY)
-      if(s.route && s.route.addressTower && s.route.addressTower.shopDrop) shopGwDelivered(s.route.addressTower.shopName);   // (and the shop it went to: A DELIVERY TO A SHOP)
+      const _gwL = [];
+      if(!(s.route && s.route.pickupHouse)) _gwL.push(shopGwDelivered(s.route && (s.route.pickupShopReq || s.route.pickupShopName), { late: latePen >= 1, dmg: s.damage >= 20 }));   // (a house's pickup: its family's history, HOME_HIST, not a shop's standing)   // (that shop's standing: SHOP GOODWILL; how it went, for its worker's next word: PICKUP_SAY)
+      if(s.route && s.route.addressTower && s.route.addressTower.shopDrop) _gwL.push(shopGwDelivered(s.route.addressTower.shopName));   // (and the shop it went to: A DELIVERY TO A SHOP)
+      const standing = tpWinStanding(_gwL);   // (the delivery's standing: a row on the receipt -- a toast would sit under it)
       const dayTotal = tpProfile.dayTipCents / 100;
       const better = !prev || dayTotal > prev.tip;
       if(tipsyBridge.active){
@@ -277748,7 +277763,8 @@ function showWin(s, opts){
         + `today <b>$${dayTotal.toFixed(2)}</b> <span style="color:#8f95a1">· ${pickups}</span></div>`
         + (better
             ? `<div class="sheetRow" style="color:#ff9c4d;font-size:13px;font-weight:700">\u2605 TOP OF TODAY'S BOARD</div>`
-            : `<div class="sheetRow" style="color:#8f95a1;font-size:13px">day leader $${prev.tip.toFixed(2)}</div>`);
+            : `<div class="sheetRow" style="color:#8f95a1;font-size:13px">day leader $${prev.tip.toFixed(2)}</div>`)
+        + (standing ? `<div class="sheetRow" style="color:#5b6170;font-size:13px;display:block;text-align:center;max-width:94%;margin-left:auto;margin-right:auto">${standing.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</div>` : '');
     } catch(e){}
   }
   /* THE ROWS ARE A VALUE NOW, not a write (2026-08-26). Two things
