@@ -4100,7 +4100,7 @@ const GD_MAKER = {
 const GD_BUILD_OF = new Map();
 /* Silverline's tow crew's look (GD_FRAMES svlframe, in its own paint, GD_PALETTE): gideonParts off a build of theirs, made once */
 let _svlCrewLook = null;
-const SVL_CREW_BUILD = { frame: 'silkline', shell: 'c:c7cdd4', finish: 'chrome', joint: 'c:14171b', hand: 'c:14171b', screen: 'c:0b0d10', eye: 'c:ff2e3a', band: 'c:ff2e3a', shoeCol: 'c:14171b', ear: 'c:14171b', packStyle: 'none' };   // (our silkline build in Silverline's silver, black and red; Sir, 2026-12-15)
+const SVL_CREW_BUILD = { frame: 'silkline', shell: 'c:c7cdd4', finish: 'chrome', joint: 'c:14171b', hand: 'c:14171b', screen: 'c:0b0d10', eye: 'c:ff2e3a', band: 'none', rim: 'c:ff2e3a', shoeCol: 'c:14171b', ear: 'c:14171b', packStyle: 'none' };   // (our silkline build in Silverline's silver and black, a red light round its face shield (rim), none on its body; Sir, 2026-12-15)
 function svlCrewLook(){ if(_svlCrewLook) return _svlCrewLook; const sv = GD_LIVE; GD_LIVE = { ...SVL_CREW_BUILD }; try { _svlCrewLook = gideonParts(); } finally { GD_LIVE = sv; } return _svlCrewLook; }
 function gdBuildOf(id){
   const F = GD_FRAMES[id]; if(!F || id === 'stock') return HUMANOID_BUILD;
@@ -4121,7 +4121,7 @@ function gideonParts(){
   const sc = gdHex('shoe', pick('shoeCol')), kind = (GD_SHAPES.shoeKind.find(q => q[0] === pick('shoeKind')) || GD_SHAPES.shoeKind[0])[0];
   const band = pick('band') === 'none' ? null : gdHex('band', pick('band'));
   const robot = { frame: pick('frame'), joint: gdHex('part', pick('joint')), hand: gdHex('part', pick('hand')), screen: gdHex('screen', pick('screen')), eye: gdHex('eye', pick('eye')),
-                  band, pack: gdHex('part', pick('pack')), eyeShape: pick('eyeShape'), mouth: pick('mouth'),
+                  band, rim: P.rim ? gdHex('eye', P.rim) : null, pack: gdHex('part', pick('pack')), eyeShape: pick('eyeShape'), mouth: pick('mouth'),
                   ear: pick('ear') === 'shell' ? shell.c : pick('ear') === 'stock' ? (pick('shell') === 'white' && fin !== 'chrome' ? 0xe4e7ea : gdMix(shell.c, 0xffffff, 0.12)) : gdHex('ear', pick('ear')),   /* (stock ears follow the skin's shell, a shade lighter -- Sir, 2026-11-30: "gideons ears dont change with his skins"; the white shell keeps its own pods) */ earStyle: pick('earStyle'), hat: pick('hat'), hatCol: gdHex('hat', pick('hatCol')),
                   apron: pick('apron'), neck: pick('neck'), badge: pick('badge'), glasses: pick('glasses'), packStyle: pick('packStyle'),
                   outCol: gdHex('hat', pick('outCol')), badgeCol: gdHex('hat', pick('badgeCol')), glassCol: gdHex('hat', pick('glassCol')),
@@ -233742,6 +233742,7 @@ class WorldScene extends Phaser.Scene {
         const disc = (an, z, rad, col, lift, al) => { if(hSeen(an)) patch(hP, ell(an, z, rad/ar, rad, 20, 2), col, lift, al); };
         const ring = (an, z, r0, r1, col, lift) => { if(!hSeen(an)) return; const o = ell(an, z, r1/ar, r1, 24, 2), i = ell(an, z, r0/ar, r0, 24, 2); for(let k = 0; k < 24; k++){ const j = (k + 1) % 24; patch(hP, [o[k], o[j], i[j], i[k]], col, lift); } };
         if(FT === 'shield'){ const W = 0.7, zA = hz0 + (hz1 - hz0)*0.3, zB = hz1, zc = zA + (zB - zA)*0.45, wP = z => z >= zc ? Math.min(1.6, W/Math.max(0.2, hk(z))) : W*Math.pow(Math.max(0, 1 - Math.pow((zc - z)/(zc - zA), 2.3)), 1/2.3);   // (Silkline: a dark shield, rounded at the chin, a narrow band up the face and on over the crown -- Sir, 2026-12-01)
+          if(RB.rim != null){ const RW = 0.2; hSurf(z => -wP(z) - RW, z => wP(z) + RW, zA - 0.9, zB, pr(RB.rim), { lift: 0.2, nz: z => Math.max(0, -r*(hk(z + 0.2) - hk(z - 0.2))/0.4) }); }   // (an accent light round the shield: Silverline's crew -- Sir, 2026-12-15)
           hSurf(z => -wP(z), z => wP(z), zA, zB, SC, { lift: 0.3, nz: z => Math.max(0, -r*(hk(z + 0.2) - hk(z - 0.2))/0.4) });   // (o.nz: the dome's faces tilt up, seen from above past the side's limb -- they had been dropped: Sir, 2026-12-01)
           if(sees3(0, 0, 1)){ const kt = hk(hz1), Wt = Math.min(1.6, W/Math.max(0.2, kt)), pts = [];   // (on over the top of the head: the lid's front edge, back past the middle)
             for(let k = 0; k <= 10; k++){ const q = sp(r*kt*hx + 0.6, r*kt*hy + 0.6, -Wt + 2*Wt*k/10, 0); pts.push(Gf(q[0], q[1], hz1 + 0.3)); }
