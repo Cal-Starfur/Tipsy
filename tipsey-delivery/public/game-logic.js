@@ -29010,7 +29010,10 @@ function tpeGateRect(g0, g1){ const P = TPE_PLAN; return [g0 + P.PIER, g1 - P.PI
 function tpeVol(){
   const P = TPE_PLAN, R = volRect, bb = P.BB1 + P.WALL + 34, W0 = P.WALL;
   const solids = [
-    { name: 'main block', poly: R(P.MA0, P.MA1, P.BB0 - W0, P.BB1 + W0), h: P.H + 130 },
+    /* (its front doors a real doorway, doors D0/D1: the opening, 260 across, notched the wall's 30 deep into the front -- the room's own front
+       wall -- so he drives up into it to the glass, as the chapel's great door) */
+    { name: 'main block', poly: (() => { const dm = (P.MA0 + P.MA1)/2, dh = TPE_IN.DOOR;
+        return [[P.MA0, P.BB0 - W0], [P.MA1, P.BB0 - W0], [P.MA1, P.BB1 + W0], [dm + dh, P.BB1 + W0], [dm + dh, P.BB1], [dm - dh, P.BB1], [dm - dh, P.BB1 + W0], [P.MA0, P.BB1 + W0]]; })(), h: P.H + 130 },
     /* the railing: back run, both ends, and the pavement run between the piers */
     { name: 'railing', thru: true, poly: R(10, P.BX, P.FBK - 4, P.FBK + 4), h: 158 },
     { name: 'railing', thru: true, poly: R(P.BX, P.LEN - 10, P.FBK2 - 4, P.FBK2 + 4), h: 158 },
@@ -29051,7 +29054,10 @@ function tpeVol(){
   /* the mass is the range, wings and all, to the wings' height; the main
      block stands taller as its own solid. Everything else is ground:
      the yard, the grass ends and the strip behind the range. */
-  return { foot: R(P.WA - W0, P.WB + W0, P.BB0 - W0, P.BB1 + W0), h: P.WH + 16, solids, marks: {} };
+  /* (the front doors' notch in the mass too, as in the main block's: the doorway he drives up into, to the glass) */
+  const dm = (P.MA0 + P.MA1)/2, dh = TPE_IN.DOOR;
+  return { foot: [[P.WA - W0, P.BB0 - W0], [P.WB + W0, P.BB0 - W0], [P.WB + W0, P.BB1 + W0], [dm + dh, P.BB1 + W0], [dm + dh, P.BB1], [dm - dh, P.BB1], [dm - dh, P.BB1 + W0], [P.WA - W0, P.BB1 + W0]],
+           h: P.WH + 16, solids, marks: {} };
 }
 /* THE GATES (the courtyard gates' rule, see CY_GATES): how open each one
    is, 0..1, stepped once a frame, read by the collision (rimGateBlocked)
@@ -53834,6 +53840,9 @@ walkinLife('Palmline Tower Lobby', { keep: [[42, 122, 640, 810], [278, 358, 640,
 const TPE_PK = walkinDefine({ name: TPE_IN.name, from: 'Tide Pool Elementary', x0: TPE_IN.x0, y0: TPE_IN.y0,
   lab: [TPE_PLAN.WA, TPE_PLAN.WB, TPE_PLAN.BB0, TPE_PLAN.BB1], door: { a: (TPE_PLAN.MA0 + TPE_PLAN.MA1)/2, b: TPE_PLAN.BB1 + TPE_PLAN.WALL, half: TPE_IN.DOOR },
   H: TPE_IN.H, out: 60, apron: 90, glass: 60, stagger: 420,
+  /* (its front doors' opening, in the site's frame (the kit door's, on the reveal: the entry's slideDoors) -- from the street the entrance hall
+     is seen through the glass, W11 / doors D17) */
+  openings: [{ lab: [[(TPE_PLAN.MA0 + TPE_PLAN.MA1)/2 - TPE_IN.DOOR, TPE_PLAN.BB1 + TPE_PLAN.WALL + 1.2], [(TPE_PLAN.MA0 + TPE_PLAN.MA1)/2 + TPE_IN.DOOR, TPE_PLAN.BB1 + TPE_PLAN.WALL + 1.2]], z: [0, 210] }],
   /* (its way to and from the street, THE ROOM'S DAY: out of the porch, down the yard's walk and through the gate to the pavement, and along it either way) */
   street: { to: [0, 450], routes: [[[-4500, 450]], [[4500, 450]]] }, });
 /* the school's uniforms (the people set's, on the roster body): named after the place */
@@ -78467,7 +78476,7 @@ function houseCanopy(fn){
         see: true,      // (wk10: the doorway and the glass over the bulkhead show the room inside: walkinThrough, TERM_IN's openings)
         /* (the kit door's leaves, Sir, 2026-11-26: "It should be using our door kit not being hand drawn": its opening, on its plane --
            TM.dpl off the face, toward the street -- b the plane + 0.2, as the mall's) */
-        slideDoors: [{ a: A(TM.door[0]), w: TM.door[1] - TM.door[0], b: B(TM.y1) + TM.dpl + 0.2, z0: 0, z1: TM.dH, sense: -60, glass: 'rgba(170,206,220,.75)' }],
+        slideDoors: [{ a: A(TM.door[0]), w: TM.door[1] - TM.door[0], b: B(TM.y1) + TM.dpl + 0.2, z0: 0, z1: TM.dH, sense: -60, glass: 'rgba(170,206,220,.38)' }],   // (.75 -> .38: the hall seen through it, doors D17)
         doorDraw(i, u){ slidePairDraw(this.slideDoors[i], u, '#e9eef0'); } } : {}),
       draw(p){
         const asph = '#55585e', taxiC = '#5f6268', conc = '#bdb8ad', concJ = '#aaa59a', paint = '#f2efe6', yel = '#e8b54a', red = '#c8352e';
@@ -183163,6 +183172,15 @@ marinaEntry(),
   name:'Tide Pool Elementary', xh: 470, base:'School', hood:'The Flats', edited:true, tall:true, block:true, pieces:true,
   ww: 9384, dd: 940,
   vol: tpeVol(),
+  /* ITS FRONT DOORS, THE KIT'S (doors kit D0/D1 -- they were painted shut on the porch, .80 glass on a dark frame, and never opened): the
+     porch's glass pair as a walk-in's, the kit door drawn in the main block (shopDoor, SEE: its surround round the opening, the opening a
+     hole onto the entrance hall -- TPE_PK's openings), 260 across (TPE_IN.DOOR either side of the pediment's middle) and 210 high, under
+     the building's own transom; its leaves the kit's sliding pair, live (the rim queue's slideDoors, on the same plane), going with the
+     shell (shell: as he goes in, the room's own pair takes over from inside, a half door), held shut while the school is locked (its
+     hours), just under the porch's canopy that stands out over them (over: 'canopy', the canopy's overDoors) */
+  slideDoors: [{ a: (TPE_PLAN.MA0 + TPE_PLAN.MA1)/2 - TPE_IN.DOOR, w: 2*TPE_IN.DOOR, b: TPE_PLAN.BB1 + TPE_PLAN.WALL + 1.2 + 0.2, z0: 0, z1: 210,
+                 glass: 'rgba(150,190,206,.38)', over: 'canopy', shell: true }],
+  doorDraw(i, u){ slidePairDraw(this.slideDoors[i], u, '#2b3138'); },
   head:'Tide Pool Elementary, three rim lots wide along the top of The Flats',
   tags:['three-lot footprint','long shallow site','yard to the street','painted courts','bellcote','chain-link railing'],
   desc:'The school takes the whole north rim strip -- the two perimeter parks and the commercial lot between them -- as one site. The world edge is 980 out from the pavement, so the range runs long instead of deep: classrooms across the back, the yard and its courts in front of them, railed to the pavement with two gates.',
@@ -183371,12 +183389,12 @@ marinaEntry(),
       /* (the pair is the walk-in's doorway, TPE_IN.DOOR either side of DM, two leaves meeting at its middle, in a dark frame on the reveal:
          the same pair the room draws from inside, cut to its front wall -- Sir, 2026-12-14, "the door way on the school is very diffent on
          its interior and exterior": they were two narrow doors 40 apart, and the room's doorway a bare gap between them) */
-      { const d0 = DM - TPE_IN.DOOR, d1 = DM + TPE_IN.DOOR;
-        F(d0 - 6, d1 + 6, 4, 210, '#2b3138', null, 0, SF1+1.2);
-        for(const [l0, l1] of [[d0, DM], [DM, d1]]){
-          F(l0 + 6, l1 - 6, 14, 198, 'rgba(150,190,206,.80)', null, 0, SF1+1.6);
-          F(l0 + 12, l1 - 12, 98, 104, '#c9ccd0', null, 0, SF1+2.2); }                         // its leaves' glass, a rail across each
-        F(DM - 3, DM + 3, 4, 210, '#2b3138', null, 0, SF1+2.0); }                                 // the meeting stiles
+      /* (THE KIT'S DOOR, doors D0/D1/D17 -- it was painted shut, .80 glass laid on a dark frame: shopDoor's glazed pair as a walk-in's (SEE,
+         just for it) on the reveal's plane, its surround in the doors' dark frame, the opening a hole onto the entrance hall (W11, TPE_PK's
+         openings); its leaves are the entry's slideDoors, live, on the same plane. Not recorded (DOOR_REC): its leaves are the slideDoors'
+         alone, as the museum's) */
+      { const b0 = BOFF, s0 = SEE, r0 = DOOR_REC; BOFF = b0 + SF1 + 1.2; SEE = true; DOOR_REC = null;
+        try { shopDoor(DM, '#2b3138', '#2b3138', null, 1e9, 0, { w: 2*TPE_IN.DOOR, h: 210, pair: true, transom: false }); } finally { BOFF = b0; SEE = s0; DOOR_REC = r0; } }
       F(EA0+34, EA1-34, 212, 248, 'rgba(150,190,206,.70)', null, 0, SF1+1.4); F(DM - 3, DM + 3, 212, 248, shade(wall,1.2), null, 0, SF1+1.8);   // the transom
       F(EA0-22, EA1+22, 276, 340, navy, null, 0, SF1+0.8); F(EA0-18, EA1+18, 280, 336, shade(navy, 1.2), null, 0, SF1+1.0);
       blockWordIn('TIDE POOL', EA0 - 8, EA1 + 8, 300, 330, SF1 + 1.4, '#f4efe2', null, 14);
@@ -183431,7 +183449,7 @@ marinaEntry(),
       slab(EA0-34, EA1+34, 250, 270, SF1+74, SF1-2, teal, shade(teal,.72), shade(teal,1.15));
       for(const ca of [EA0-10, EA1+10]) cyl(ca, SF1+58, 0, 250, 7, shade(wall,.9));
       for(const lx of [DM - 70, DM + 70]){ tube(lx, SF1 + 40, 250, lx, SF1 + 40, 236, 1.2, '#6a7076'); ball(lx, SF1 + 40, 232, 6, '#fff1c4', '#fffbe8'); }   // a lamp under it each side
-    }, { shell: true, drawLow: () => {
+    }, { shell: true, overDoors: true, drawLow: () => {   // (overDoors: it stands out over the front doors' live leaves, so they go just under it -- CLAUDE.md)
       /* (FROM INSIDE, the same porch cut down to the room's front wall (TPE_IN.LH), as the mall's anchors (drawLow): its two
          posts to that height, capped -- the canopy gone with the shell, nothing tall on the near side) */
       const LH = TPE_IN.LH;
@@ -187186,12 +187204,13 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   /* the door's leaves, k open (0 shut, 1 open): a pair of glazed timber leaves sliding apart into the wall, each drawn
      only where it is over the opening -- live (they open for whoever is at the door: SP_LIFE.door) */
+  /* (THE KIT'S LEAVES, doors D17 -- each was a solid timber leaf with its glass painted over it: slideLeavesKit's glazed leaf, a frame of the
+     trim round its light, the glass a tint over the monitor room through the opening's hole; every face cut to the opening, so the leaf
+     slid into the wall goes into it) */
   leaves(k){
-    const C = this.C, B = SP_PLAN.POST, D = SP_PLAN.DOOR, half = (D.x1 - D.x0)/2, by = B.y1 + 1.2;
-    for(const s of [-1, 1]){ const o = s*half*k, x0 = (s < 0 ? D.x0 : (D.x0 + D.x1)/2) + o, x1 = x0 + half;
-      const ca = Math.max(D.x0, Math.min(x0, D.x1)), cb = Math.max(D.x0, Math.min(x1, D.x1)); if(cb - ca < 1) continue;
-      F(ca, cb, 2, D.h - 2, C.trim, null, 0, by);
-      if(cb - ca > 12) F(ca + 5, cb - 5, 14, D.h - 14, 'rgba(140,180,198,.42)', null, 0, by + 0.2); }
+    const C = this.C, B = SP_PLAN.POST, D = SP_PLAN.DOOR, by = B.y1 + 1.2;
+    const L = (a0, a1, z0, z1, fill, off) => { const ca = Math.max(D.x0, a0), cb = Math.min(D.x1, a1); if(cb - ca > 0.5) F(ca, cb, z0, z1, fill, null, 0, by + (off || 0)); };
+    slideLeavesKit(L, D.x0 - 2, D.x1 + 2, 2, D.h - 2, C.trim, 'rgba(140,180,198,.38)', k, null);
   },
   /* THE CCTV MAST: a galvanised pole on a concrete footing, a junction box, a crossarm with an IR lamp; its head is
      its own (camHead, live while it sweeps) */
@@ -230186,7 +230205,7 @@ class WorldScene extends Phaser.Scene {
          its shoppers, a hair in front of the building */
       if(_ent && _ent.slideDoors) _ent.slideDoors.forEach((d, i) => {             // (from inside the mall too: the anchors' doors are these, MALL_SHELL_CUT)
         const q = fr.toWorld(d.a + d.w/2, d.b), u = this.shopDoorOpen("rim|" + rim.name + "|d" + i, q.x, q.y, rim.name === 'Maritime Mall' ? this.mallCrowdNear : null,
-          !d.bay && (!d.ent || mallPasswordOwned()));                             // (the main entrance: him only with the password, POCKET_GATES; a street shop's: never, he cannot go in)
+          !d.bay && (!d.ent || mallPasswordOwned()) && !(d.shell && walkinLibLocked(this, rim.name)));   // (the main entrance: him only with the password, POCKET_GATES; a street shop's: never, he cannot go in; a walk-in's (d.shell): not while it is locked, THE ROOM'S DAY)
         /* (cached shut or open, live only while they move, as RIM_GATES: four pairs live were 336 draws a frame) */
         const draw = gg => LIB.drawItem(rim.name, gg, G, this.K, { draw: () => _ent.doorDraw(i, u) }, fr.flank);
         /* (a street shop's pair goes in the hole the building's front leaves for it, so just under the building's image and
@@ -230195,14 +230214,17 @@ class WorldScene extends Phaser.Scene {
            awning". The leaves are queued at their own point; a canopy keyed elsewhere, or moved round him by lmDepth, sorted before them) */
         /* (a walk-in's own pair goes with its shell, as every other walk-in's does -- Sir, 2026-11-17, "why is the door staying full door when
            we go through them": from inside, the front is the street's cut low, its doorway open) */
-        const dk = d.share && _rimPk && _rimPk.share ? (_shellFor(_rimPk, d) ? pocketShellK(this, _rimPk) : 1) : 1;
+        const dk = d.share && _rimPk && _rimPk.share ? (_shellFor(_rimPk, d) ? pocketShellK(this, _rimPk) : 1) : d.shell && _rimPk ? pocketShellK(this, _rimPk) : 1;   // (d.shell: a rim walk-in's own front pair, Tide Pool Elementary's -- with its shell)
         if(dk < 0.002) return;
         const ov = d.over === 'canopy' ? _overD : d.over && _overS ? _overS.get(d.over) : null;
         /* (the main entrance's pairs too, now the kit's door cuts their opening as a hole in the building's image (shopDoor, MALL_ENT):
            just under the image, as the street shops' -- keyed at their middle over it, the east pair's leaf painted over the concourse's
            end standing out in front of it) */
         const under = d.bay || d.ent;
-        const own = under ? fr.ox + fr.oy - 0.5 : q.x + q.y + 0.5, depth = ov != null && !under ? Math.min(own, ov - 1e-3*(i + 1)) : own;
+        /* (a rim walk-in's own pair (d.shell: the school's) goes just under its canopy always: the building's pieces round it are ordered against
+           him by their occ, not their point, and keyed at its own middle the pair went under the main block while he stood in its doorway east of
+           that middle -- the leaves gone) */
+        const own = under ? fr.ox + fr.oy - 0.5 : q.x + q.y + 0.5, depth = ov != null && !under ? (d.shell ? ov - 1e-3*(i + 1) : Math.min(own, ov - 1e-3*(i + 1))) : own;
         vq.push({ depth, fn: dk < 1 ? (g) => this.withFade(g, dk, () => draw(g)) : (g) => (u === 0 || u === 1) ? this.bcDraw(g, "rim|" + rim.name + "|door|" + i + "|" + u, q.x, q.y, draw) : draw(g) });
       });
       /* ITS LAMPS AT NIGHT (the lamp kit: queueLandmarkLamps -- Palmline Tower's canopy and awnings, pt6) */
