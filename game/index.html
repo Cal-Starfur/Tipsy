@@ -198149,6 +198149,10 @@ function brRivalTick(scene, ow, dt){
   let T = P[Math.min(R.i, P.length - 1)];
   if(Math.hypot(T[0] - R.x, T[1] - R.y) < 300 && R.i < P.length - 1){ R.i++; T = P[R.i]; }
   { const M = BR_PLAN.marks[R.ck]; if(M && Math.hypot(R.x - M.x, R.y - M.y) < BR_PLAN.markR) R.ck++; }
+  /* (round a buoy on his way, never through it: one ahead within 700 and close to his line, he aims 240 off it on the side he is already on) */
+  { const tx = T[0] - R.x, ty = T[1] - R.y, tl = Math.hypot(tx, ty) || 1, ux = tx/tl, uy = ty/tl;
+    for(const U of brBuoys()){ const dx = U.x - R.x, dy = U.y - R.y, al = dx*ux + dy*uy, la = -dx*uy + dy*ux;
+      if(al > 0 && al < Math.min(700, tl + 150) && Math.abs(la) < 200){ const sg = la >= 0 ? -1 : 1; T = [U.x - uy*sg*240, U.y + ux*sg*240]; break; } } }
   const err = owWrapAngle(Math.atan2(T[1] - R.y, T[0] - R.x) - R.yaw), ae = Math.abs(err);
   const flow = Math.min(1, Math.abs(R.vf)/(D.vMax*B.vRud)), auth = B.rud0 + (1 - B.rud0)*flow;
   R.r += (Math.max(-1, Math.min(1, err/0.9))*B.turn*auth - R.r)*Math.min(1, dt/B.rTau);
@@ -198212,6 +198216,7 @@ function brTick(scene, ow){
   BR.el += dt/1000;
   brRivalTick(scene, ow, dt);
   brBump(scene, ow);
+  brBuoyTick(scene, ow);
   { const M = BR_PLAN.marks, Mk = M[BR.ck];
     if(Mk && Math.hypot(ow.px - Mk.x, ow.py - Mk.y) < BR_PLAN.markR){ BR.ck++; if(typeof sfxThump === "function") sfxThump(0.2);
       csSay(BR.ck === M.length ? "Last buoy: home!" : BR.ck === 3 ? "Round the Key!" : "Buoy " + BR.ck + " of " + M.length); } }
@@ -198301,20 +198306,25 @@ function brLoanBack(scene){
   if(FLEET_LOAN === 'boat:drone'){ boatLoanEnd(scene, BR.park); }
   BR.park = null;
 }
-/* the turn buoy: a red can buoy with a white band and a light on its top (still: cached at its place), rocking only in the cache's eye */
+/* THE RACE MARKS, A SECOND ART PASS (Sir, 2026-12-14: "they need a second art pass they dont look great"): a racing mark built as a body of
+   revolution (avLathe, lit as the fleet's hulls), not flat rectangles -- a rounded float riding in a ring of foam, a column with a white
+   reflective band, a shoulder, a black mast and its yellow lamp. col: a course mark's orange; the line's red. Still: cached at its place */
+const BR_BUOY_R = 50, BR_LANE_R = 24;   // (their floats' radii: what a hull hits, brBuoyHit)
+function brWaterRing(scene, g, x, y, r, col, al){
+  const pts = []; for(let i = 0; i < 20; i++){ const q = i/20*Math.PI*2; pts.push(scene.W(x + Math.cos(q)*r, y + Math.sin(q)*r, 0.4)); }
+  g.fillStyle(col, al); g.fillPoints(pts, true);
+}
 function brDrawBuoy(scene, g, x, y, col){
-  const K = scene.K, base = scene.W(x, y, 0), top = scene.W(x, y, 120), r = 34*K;
-  g.fillStyle(0x000000, 0.16); g.fillEllipse(base.x + 6*K, base.y + 4*K, r*2.6, r*1.1);
-  const C = col || 0xb32a22;                                                                  // (col: a course mark's orange; the line's red)
-  g.fillStyle(C, 1); g.fillRect(base.x - r, top.y, r*2, base.y - top.y);
-  g.fillStyle(_pdk(C, 0.8), 1); g.fillRect(base.x, top.y, r, base.y - top.y);                     // (its shaded half: the camera's right)
-  const b0 = scene.W(x, y, 70), b1 = scene.W(x, y, 88);
-  g.fillStyle(0xf2f2ee, 1); g.fillRect(base.x - r, b1.y, r*2, b0.y - b1.y);
-  g.fillStyle(0xd6d6d0, 1); g.fillRect(base.x, b1.y, r, b0.y - b1.y);
-  g.fillStyle(_pdk(C, 1.08), 1); g.fillEllipse(top.x, top.y, r*2, r*0.9);
-  g.fillStyle(0xd7d9dc, 1); g.fillRect(top.x - 3*K, top.y - 26*K, 6*K, 26*K);
-  g.fillStyle(0xffd23f, 1); g.fillCircle(top.x, top.y - 30*K, 7*K);
-  g.fillStyle(0x0b1e2c, 0.45); g.fillEllipse(base.x, base.y, r*2, r*0.9);                       // (its waterline)
+  const C = col || 0xb32a22, V = scene.vehKit(g, x, y, 0, 0, null), L = (r, cl, n) => scene.avLathe(V, 0, 0, r, cl, null, n || 24);
+  brWaterRing(scene, g, x + 14, y + 22, 78, 0x0b2a3c, 0.16);                                       // (its shadow on the water, away from the light)
+  brWaterRing(scene, g, x, y, 74, 0xe4f3f8, 0.5); brWaterRing(scene, g, x, y, 60, 0xffffff, 0.35);  // (the foam it sits in)
+  L([[0, 48], [8, 51], [18, 50], [26, 45], [30, 38]], C);                                           // the float, rounded
+  L([[30, 38], [64, 36]], C);                                                                       // the column, a tall drum
+  L([[64, 36.2], [88, 35.4]], 0xf3f3ef);                                                            // its reflective band
+  L([[88, 35.4], [116, 34]], C);
+  L([[116, 34], [124, 28], [129, 16], [131, 0]], _pdk(C, 0.86));                                    // its dome
+  L([[128, 3.2], [152, 3.2]], 0x23272d, 8);                                                         // the mast
+  L([[152, 6], [161, 6], [165, 0]], 0xffd23f, 12);                                                  // the lamp
 }
 /* THE LANE BUOYS: small yellow ones along the outside of the course out at sea (every 1,100 of Riptide's line from the mouth round the
    Key and back to it, 520 off it to the left of the way round -- the Key kept on the right), so the way is laid out on the water; never
@@ -198331,13 +198341,14 @@ function brLaneBuoys(){
   }
   return (brLaneBuoys.c = out);
 }
+/* a lane buoy: a small yellow ball float with a short pole and its cone, in its foam (second art pass, as the marks) */
 function brDrawLaneBuoy(scene, g, x, y){
-  const K = scene.K, base = scene.W(x, y, 0), mid = scene.W(x, y, 22), r = 16*K;
-  g.fillStyle(0x000000, 0.14); g.fillEllipse(base.x + 4*K, base.y + 3*K, r*2.4, r*0.9);
-  g.fillStyle(0xe2b21c, 1); g.fillCircle(mid.x, mid.y, r);
-  g.fillStyle(0xc4950f, 1); g.beginPath(); g.slice(mid.x, mid.y, r, -Math.PI/2, Math.PI/2, false); g.fillPath();   // (its shaded half: the camera's right)
-  g.fillStyle(0xfff2b0, 0.8); g.fillCircle(mid.x - r*0.35, mid.y - r*0.35, r*0.28);
-  g.fillStyle(0x0b1e2c, 0.4); g.fillEllipse(base.x, base.y, r*1.9, r*0.7);                        // (its waterline)
+  const V = scene.vehKit(g, x, y, 0, 0, null), L = (r, cl, n) => scene.avLathe(V, 0, 0, r, cl, null, n || 20);
+  brWaterRing(scene, g, x + 8, y + 12, 34, 0x0b2a3c, 0.14);
+  brWaterRing(scene, g, x, y, 34, 0xe4f3f8, 0.45);
+  L([[0, 22], [8, 24], [17, 22], [25, 15], [30, 0]], 0xe9b81e);                                     // the ball
+  L([[28, 2], [52, 2]], 0x2f343b, 6);                                                               // the pole
+  L([[52, 9], [66, 0]], 0xe9b81e, 10);                                                              // its cone
 }
 /* THE WAY TO THE NEXT BUOY, OFF SCREEN: an orange arrow at the screen's edge pointing at it (a DOM pill, live while the race runs) */
 function brArrowTick(scene){
@@ -198356,20 +198367,74 @@ function brArrowTick(scene){
   el.style.display = 'block';
   el.style.transform = `translate(${((cx + dx*k)*sx).toFixed(1)}px, ${((cy + dy*k)*sy).toFixed(1)}px) rotate(${a.toFixed(3)}rad)`;
 }
-/* which of two survey boats is behind the other on screen: their plans (a rectangle a hull's length by its beam, about its middle,
-   turned to its heading) tested for a line between them (the four sides' normals); the one on the far side of it, away from the eye
+/* which of two pieces on the water is behind the other on screen -- two hulls, or a hull and a buoy: their plans (BR_HULL, the hull's
+   pointed pentagon turned to its heading; a buoy an octagon of its float, Q.r) tested for a line between them (their sides' normals); the one on the far side of it, away from the eye
    (depth a + b), is behind. -1: A behind B, 1: A in front, 0: they overlap (a bump) and the middles decide */
 function brHullOrder(A, B){
-  const HL = 290, HW = 110, corners = Q => { const c = Math.cos(Q.yaw), s = Math.sin(Q.yaw);
-    return [[HL, HW], [HL, -HW], [-HL, -HW], [-HL, HW]].map(([a, b]) => [Q.x + a*c - b*s, Q.y + a*s + b*c]); };
-  const pa = corners(A), pb = corners(B);
-  for(const Q of [A, B]) for(const [nx, ny] of [[Math.cos(Q.yaw), Math.sin(Q.yaw)], [-Math.sin(Q.yaw), Math.cos(Q.yaw)]]){
-    const pr = P => P.map(([x, y]) => x*nx + y*ny), ra = pr(pa), rb = pr(pb), d = nx + ny;
+  const shape = Q => { const c = Math.cos(Q.yaw || 0), s = Math.sin(Q.yaw || 0), P = Q.r ? [...Array(8)].map((_, k) => [Math.cos(k*Math.PI/4)*Q.r, Math.sin(k*Math.PI/4)*Q.r]) : BR_HULL;
+    return P.map(([a, b]) => [Q.x + a*c - b*s, Q.y + a*s + b*c]); };
+  const pa = shape(A), pb = shape(B);
+  for(const P of [pa, pb]) for(let i = 0; i < P.length; i++){
+    const [x0, y0] = P[i], [x1, y1] = P[(i + 1)%P.length], el = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (y1 - y0)/el, ny = -(x1 - x0)/el;
+    const pr = Q => Q.map(([x, y]) => x*nx + y*ny), ra = pr(pa), rb = pr(pb), d = nx + ny;
     if(Math.abs(d) < 1e-3) continue;
     if(Math.max(...ra) <= Math.min(...rb)) return d > 0 ? -1 : 1;
     if(Math.max(...rb) <= Math.min(...ra)) return d > 0 ? 1 : -1;
   }
   return 0;
+}
+/* EVERY BUOY ON THE WATER (marks, the line's two, the lanes'), with its float's radius */
+function brBuoys(){
+  if(brBuoys.c) return brBuoys.c;
+  return (brBuoys.c = BR_PLAN.marks.map(M => ({ x: M.x, y: M.y, r: BR_BUOY_R }))
+    .concat([-7180, -6120].map(x => ({ x, y: BR_PLAN.lineY, r: BR_BUOY_R })), brLaneBuoys().map(U => ({ x: U.x, y: U.y, r: BR_LANE_R }))));
+}
+/* THE BUOYS ARE SOLID (Sir, 2026-12-14: "the bouyies need colltion"): a hull (its plan, the pointed pentagon drawAutoBoat paints) against a
+   buoy's float. Returns the push for the hull out of it -- { nx, ny } the way from the hull to the buoy, pen how far in -- or null */
+const BR_HULL = [[-280, -101], [100, -101], [280, 0], [100, 101], [-280, 101]];
+function brBuoyHit(bx, by, yaw, U){
+  const c = Math.cos(yaw), s = Math.sin(yaw), dx = U.x - bx, dy = U.y - by;
+  if(dx*dx + dy*dy > 400*400) return null;
+  const a = dx*c + dy*s, b = -dx*s + dy*c, P = BR_HULL;
+  let best = 1e9, ca = 0, cb = 0, ina = true, en = null;
+  for(let i = 0; i < P.length; i++){
+    const [a0, b0] = P[i], [a1, b1] = P[(i + 1)%P.length], ea = a1 - a0, eb = b1 - b0, L2 = ea*ea + eb*eb;
+    const u = Math.max(0, Math.min(1, ((a - a0)*ea + (b - b0)*eb)/L2)), qa = a0 + ea*u, qb = b0 + eb*u, d = Math.hypot(a - qa, b - qb);
+    if(ea*(b - b0) - eb*(a - a0) < 0) ina = false;                 // (outside this edge: the plan runs anticlockwise in a, b, its inside on the left)
+    if(d < best){ best = d; ca = qa; cb = qb; const el = Math.sqrt(L2); en = [eb/el, -ea/el]; }
+  }
+  let na, nb, pen;
+  if(ina){ na = en[0]; nb = en[1]; pen = best + U.r; }
+  else { if(best >= U.r) return null; na = (a - ca)/(best || 1); nb = (b - cb)/(best || 1); pen = U.r - best; }
+  return { nx: na*c - nb*s, ny: na*s + nb*c, pen, px: bx + ca*c - cb*s, py: by + ca*s + cb*c };
+}
+/* his boat and Riptide's off every buoy they run into: pushed back out, the way in taken off the speed, a thump and spray */
+function brBuoyTick(scene, ow){
+  const now = BR.el*1000, R = BR.rival, bs = ow.sail;
+  for(const U of brBuoys()){
+    if(bs){ const H = brBuoyHit(ow.px, ow.py, ow.yaw, U);
+      if(H){ const tx = ow.px - H.nx*H.pen, ty = ow.py - H.ny*H.pen;
+        if(!sailBlockedAt(scene, ow, tx, ty, BR_PLAN.R)){ ow.px = tx; ow.py = ty; scene.botX = tx; scene.botY = ty; }
+        const vn = bs.vx*H.nx + bs.vy*H.ny;
+        if(vn > 0){ bs.vx -= H.nx*vn*1.35; bs.vy -= H.ny*vn*1.35;
+          if(vn > 0.03 && !(BR.buoyT > now - 400)){ BR.buoyT = now; const k = Math.min(1, vn/0.25);
+            BR.splash.push({ x: H.px, y: H.py, t0: scene.time.now, k }); if(typeof sfxThump === "function") sfxThump(0.15 + 0.35*k); } } } }
+    if(R && !R.done){ const H = brBuoyHit(R.x, R.y, R.yaw, U);
+      if(H){ R.x -= H.nx*H.pen; R.y -= H.ny*H.pen;
+        const vn = R.vf*(Math.cos(R.yaw)*H.nx + Math.sin(R.yaw)*H.ny);
+        if(vn > 0){ R.vf *= 0.55; R.yaw = owWrapAngle(R.yaw - (Math.sign(Math.cos(R.yaw)*H.ny - Math.sin(R.yaw)*H.nx) || 1)*0.03);
+          if(vn > 0.03 && !(R.buoyT > now - 400)){ R.buoyT = now; BR.splash.push({ x: H.px, y: H.py, t0: scene.time.now, k: Math.min(1, vn/0.25) }); } } } }
+  }
+}
+/* a buoy's key against the boats beside it: just behind or just in front of each, by their plans (brHullOrder), not its middle against theirs */
+function brBuoyDepth(x, y, r){
+  let d = x + y;
+  for(const B of BR.sortBoats || []){
+    if(Math.hypot(B.x - x, B.y - y) > 700) continue;
+    const o = brHullOrder({ x, y, r }, B);
+    if(o < 0) d = Math.min(d, B.d - 1); else if(o > 0) d = Math.max(d, B.d + 1);
+  }
+  return d;
 }
 function brQueue(scene, vq){
   BR.split = false;   // (set again below while the two boats are on screen together)
@@ -198388,29 +198453,31 @@ function brQueue(scene, vq){
     return;
   }
   boatParkQueue(scene, vq, 'br', BR.park);
+  /* the two boats' keys first (the buoys sort against them): his, and Riptide's by their plans */
+  const RV = BR.rival, me = fleetCur() === 'boat:drone' && !scene.ow.fly, dT = scene.botX + scene.botY;
+  let dR = RV ? RV.x + RV.y : 0;
+  if(RV && me){ const o = brHullOrder(RV, { x: scene.botX, y: scene.botY, yaw: scene.ow.yaw }); if(o < 0) dR = Math.min(dR, dT - 1); else if(o > 0) dR = Math.max(dR, dT + 1); }
+  BR.sortBoats = [];
+  if(me) BR.sortBoats.push({ x: scene.botX, y: scene.botY, yaw: scene.ow.yaw, d: dT });
+  if(RV) BR.sortBoats.push({ x: RV.x, y: RV.y, yaw: RV.yaw, d: dR });
   /* the buoy, the start/finish's two marker buoys, and the rival */
-  for(const U of brLaneBuoys()) if(scene.visWorldPt(U.x, U.y, 60, 80)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|lane|" + U.x + "," + U.y, U.x, U.y, gg => brDrawLaneBuoy(scene, gg, U.x, U.y)) });
+  for(const U of brLaneBuoys()) if(scene.visWorldPt(U.x, U.y, 60, 80)) vq.push({ depth: brBuoyDepth(U.x, U.y, BR_LANE_R), fn: g => scene.bcDraw(g, "br|lane|" + U.x + "," + U.y, U.x, U.y, gg => brDrawLaneBuoy(scene, gg, U.x, U.y)) });
   BR_PLAN.marks.forEach((U, i) => {
-    if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: U.x + U.y, fn: g => scene.bcDraw(g, "br|mark|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y, 0xff7a1a)) });
+    if(scene.visWorldPt(U.x, U.y, 120, 200)) vq.push({ depth: brBuoyDepth(U.x, U.y, BR_BUOY_R), fn: g => scene.bcDraw(g, "br|mark|" + U.x + "," + U.y, U.x, U.y, gg => brDrawBuoy(scene, gg, U.x, U.y, 0xff7a1a)) });
     if(BR.stage === 'live' && i === BR.ck && scene.visWorldPt(U.x, U.y, 400, 300)){   // (the next one: a ring on the water round it, the racing beacon over it)
       vq.push({ depth: U.x + U.y - 1, fn: (g, t) => boatRing(scene, g, U.x, U.y, BR_PLAN.markR*0.55, 0xff7a1a, 0.85, t, 6) });
       vq.push({ depth: U.x + U.y + 1, fn: (g, t) => scene.drawBeacon(g, U.x, U.y, 'racing', t) }); }
   });
   for(const x of [-7180, -6120]){ const y = BR_PLAN.lineY;
-    if(scene.visWorldPt(x, y, 120, 200)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "br|line|" + x + "," + y, x, y, gg => brDrawBuoy(scene, gg, x, y)) }); }
+    if(scene.visWorldPt(x, y, 120, 200)) vq.push({ depth: brBuoyDepth(x, y, BR_BUOY_R), fn: g => scene.bcDraw(g, "br|line|" + x + "," + y, x, y, gg => brDrawBuoy(scene, gg, x, y)) }); }
   if(BR.stage === 'live' && BR.ck >= BR_PLAN.marks.length){ const L = { x: -6650, y: BR_PLAN.lineY };   // (all passed: the line's middle carries the beacon)
     if(scene.visWorldPt(L.x, L.y, 300, 60)) vq.push({ depth: L.x + L.y + 1, fn: (g, t) => scene.drawBeacon(g, L.x, L.y, 'racing', t) }); }
-  const RV = BR.rival;
   if(RV && scene.visWorldPt(RV.x, RV.y, 320, 160)){
     const b = { x: RV.x, y: RV.y, yaw: RV.yaw, speed: RV.vf, heel: RV.heel || 0, trim: RV.trim || 0 };
     /* TWO BOATS SIDE BY SIDE (Sir, 2026-12-14): their wakes and shadows lie on the water UNDER both hulls -- one pass keyed under the
        two of them (BR.split: his own draw then skips its water) -- and the hulls sort by their real plans (brHullOrder), not their
        middles: a 560-long hull beside another was keyed at its middle and painted over the one in front */
-    const me = fleetCur() === 'boat:drone' && !scene.ow.fly;
-    let dR = RV.x + RV.y;
     if(me){
-      const dT = scene.botX + scene.botY, o = brHullOrder(RV, { x: scene.botX, y: scene.botY, yaw: scene.ow.yaw });
-      if(o < 0) dR = Math.min(dR, dT - 1); else if(o > 0) dR = Math.max(dR, dT + 1);
       BR.split = true;
       vq.push({ depth: Math.min(dR, dT) - 2, fn: (g, t) => {
         boatDrawAt(scene, g, 'boat:drone', Object.assign({ water: 'only' }, b), t, BR_RIVAL.skin, null, BR_RIVAL.rider);
