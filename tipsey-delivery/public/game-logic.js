@@ -260097,6 +260097,9 @@ const HJW_PLAN = {
      catch but lets make it wider too"): the kicker reaches past the farthest a pull can aim him (side), the catch ramp wider than it was
      (TILE each side) but short of that */
   kickHW: 136, catchHW: 80,
+  /* REAL RAMPS (Sir, 2026-12-15: "lets not use a slab for our ramp ... i want a real ramp like our fire hoop jump but wider"): the Fire Hoop's
+     built skate ramp (queuePlacedObjects' 'ramp': its wood, its slats, its metal lip), at these widths, stood up off the paving */
+  kickLift: 24, catchLift: 18,
   steer: 0.16,                                                   // across the pavement at full stick, u/ms
   idleMs: 9000,                                                  // stood at the line this long with no tap: packed up
   countMs: 2400, nextMs: 1500, sprayMs: 1300,
@@ -260143,7 +260146,7 @@ function hjwCourse(n){
   const a = lipS + T*0.55, bnd = catchS - T*0.55, hydS = [], hyd = [];
   for(let i = 0; i < n; i++){ const hs = Math.round(a + (i + 0.5)*(bnd - a)/n); hydS.push(hs); hyd.push({ k: i, x: P.cx, y: hs, burst: false, sprayT: -1e9 }); }
   return { n, kickerS, lipS, catchS, hydS, hyd,
-           kicker: { s: kickerS, lift: 12, dir: 1, root: true, hw: P.kickHW }, catcher: { s: catchS, lift: 10, dir: -1, root: false, hw: P.catchHW } };
+           kicker: { s: kickerS, lift: P.kickLift, dir: 1, root: true, hw: P.kickHW }, catcher: { s: catchS, lift: P.catchLift, dir: -1, root: false, hw: P.catchHW } };
 }
 function hjwWedgeTop(w, da){ return w.lift*Math.max(0, Math.min(1, (w.dir*da + TILE)/(2*TILE))); }
 /* the hydrants' puddle: a little past the catch ramp, in his lane, never past the block's end */
@@ -260254,10 +260257,42 @@ function hjwRelease(scene, f, a){
 /* THE BAND ROUND HIM (Sir, 2026-12-15: "the rubber band isnt wrapping around him properly"): from each post to his side at its widest,
    round his rear corner and across his back -- on his hull (BODY), never inside it. The far strand and his back go before him (behind him),
    the near strand (+x, the eye's side) and its wrap round his near corner after him, over his side */
+/* THE BAND GOES GREEN (Sir, 2026-12-15: "have it turn green when its the correct spot for launch"): drawn back to a charge that clears the
+   hydrants and sets him on the catch ramp (the original's band, hjSolveBand), aimed so he still comes down on its width */
+/* the charges that land him clean: the course's own flight off the kicker's lip (hjwDrive), every hydrant cleared, down on the catch ramp
+   soft enough (hjwTouchdown) */
+function hjwSolveBand(ch){
+  let lo = null, hi = null;
+  for(let c = 0; c <= HJ_CH.chargeMax + 1e-6; c += 0.004){
+    const v = HJ_CH.sp0 + c*(HJ_CH.sp1 - HJ_CH.sp0), pow = HJ_CH.pw0 + Math.min(c, 1)*(HJ_CH.pw1 - HJ_CH.pw0);
+    if(v < HJ_JUMP.minSpeed) continue;
+    let s = ch.lipS, z = ch.kicker.lift, vz = v*pow, i = 0, ok = true, land = null;
+    for(let k = 0; k < 4000; k++){
+      const prev = s; s += v*HJ_STEP; vz -= HJ_JUMP.grav*HJ_STEP; z += vz*HJ_STEP;
+      while(i < ch.hydS.length && prev < ch.hydS[i] && s >= ch.hydS[i]){ if(z < HYD.height + HJ_JUMP.clear) ok = false; i++; }
+      const gz = Math.abs(s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, s - ch.catchS) : 0;
+      if(vz < 0 && z <= gz){ land = s; break; }
+    }
+    if(!ok || land == null || i < ch.hydS.length) continue;
+    const dL = land - ch.catchS; if(Math.abs(dL) >= TILE) continue;
+    const centre = 1 - Math.min(1, Math.abs(dL)/TILE), absorb = HJ_CH.absMin + HJ_CH.absGrad*(1 - centre);
+    if(Math.abs(vz)*HJ_JUMP.slam*absorb >= 0.6) continue;
+    if(lo === null) lo = c; hi = c;
+  }
+  return { lo, hi };
+}
+function hjwBandGood(){
+  const M = HJW.mv, ch = HJW.ch, P = HJW_PLAN; if(!M || !ch || !HJW.pull) return false;
+  if(M._hjwBandCh !== ch){ M._hjwBand = hjwSolveBand(ch); M._hjwBandCh = ch; }
+  const b = M._hjwBand, c = (HJW.pullFrac || 0)*HJ_CH.chargeMax;
+  if(!b || b.lo == null || (HJW.pullFrac || 0) < P.pull.minFrac || c < b.lo || c > b.hi) return false;
+  const off = Math.min(P.side, Math.abs((HJW.aim || 0)*(ch.lipS - HJW.s)));
+  return off < ch.catcher.hw - OW_D.botR*0.5;
+}
 function hjwDrawBand(scene, g, part){
   const P = HJW_PLAN, U = P.pull, f = HJW.pullFrac || 0, x = HJW.lat, y = HJW.s, W = (px, py, pz) => scene.W(px, py, pz);
   const pz = 22, bz = 20 + 2*f, hw = BODY.hy + 1.5, ch = BODY.ch, back = y - BODY.hx - 1.5;
-  g.lineStyle(Math.max(2, 6*scene.K), mixC(0x2e2420, 0x9a2a1a, f), 1);
+  g.lineStyle(Math.max(2, 6*scene.K), hjwBandGood() ? 0x2fbf4a : mixC(0x2e2420, 0x9a2a1a, f), 1);   // (green on the draw that lands him: Sir, 2026-12-15)
   const line = pts => { g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for(let k = 1; k < pts.length; k++) g.lineTo(pts[k].x, pts[k].y); g.strokePath(); };
   const strand = sd => [W(x + sd*U.post, P.startY + U.anchor, pz), W(x + sd*hw, back + ch + 1.5, bz), W(x + sd*(hw - ch), back, bz)];
   if(part === 'near'){ line(strand(1)); return; }
@@ -260510,7 +260545,7 @@ function hjwQueue(scene, vq){
   for(const w of [ch.kicker, ch.catcher]){
     const x = P.cx, y = w.s;
     if(!scene.visProp("hydrant", x, y, 0)) continue;
-    vq.push({ depth: x + y - w.hw - TILE - 1, fn: g => scene.bcDraw(g, "hjw|wedge|" + (w.dir > 0 ? "k" : "c" + ch.n) + "|" + w.hw, x, y, gg => hjwDrawWedge(scene, gg, x, y, w)) });
+    vq.push({ depth: x + y - w.hw - TILE - 1, fn: g => scene.bcDraw(g, "hjw|ramp|" + (w.dir > 0 ? "k" : "c" + ch.n) + "|" + w.hw + "|" + w.lift, x, y, gg => hjwDrawWedge(scene, gg, x, y, w)) });
   }
   for(const h of ch.hyd){
     if(!scene.visProp("hydrant", h.x, h.y, 0)) continue;
@@ -260534,25 +260569,26 @@ function hjwDrawPuddle(scene, g, pd){
    kicker by a palm root, rising toward the lip; the catch ramp falling away from it. a runs down the pavement (+y), c across it (+x).
    Only the faces the eye sees: the top, the east side, and the raised end where it faces south (the kicker's lip) */
 function hjwDrawWedge(scene, g, x0, y0, w){
-  const d = w.dir, L = w.lift, HW = w.hw || TILE, aUp = d*TILE, aFl = -d*TILE, Z = a => hjwWedgeTop(w, a);
-  const W = (a, c, z) => scene.W(x0 + c, y0 + a, z);
-  const rng = mulberry32(Math.round(y0)*7919);
-  scene.quadOn(g, [ W(aUp - d*10, -HW, 0), W(aUp - d*10, HW, 0), W(aUp + d*4, HW + 4, 0), W(aUp + d*4, -HW - 4, 0) ], HJ_SLABC.gap, 0.55);
-  scene.quadOn(g, [ W(aFl, HW, 0), W(aUp, HW, Z(aUp)), W(aUp, HW, 0) ], HJ_SLABC.topDk, 0.9);   // (the east side)
-  if(d > 0){
-    const endWall = [ W(aUp, -HW, Z(aUp)), W(aUp, HW, Z(aUp)), W(aUp, HW, 0), W(aUp, -HW, 0) ];
-    scene.quadOn(g, endWall, HJ_SLABC.topDk); scene.edgeOn(g, endWall, HJ_SLABC.gap, 1.2);
-  }
-  if(w.root){ const NR = Math.max(6, Math.round(6*HW/TILE));
-    for(let i = 0; i < NR; i++){
-      const t0 = i/NR, t1 = (i + 1)/NR, c0 = -HW + 2*HW*t0, c1 = -HW + 2*HW*t1;
-      const bump = 2.2 + Math.sin(t0*Math.PI)*2.2 + (rng() - 0.5)*1.2;
-      const pts = [ W(aUp + d*2, c0, 0), W(aUp + d*2, c1, 0), W(aUp + d*7, c1, bump), W(aUp + d*7, c0, bump) ];
-      scene.quadOn(g, pts, i % 2 ? HJ_SLABC.rootA : HJ_SLABC.rootB); scene.edgeOn(g, pts, HJ_SLABC.rootB, 1);
-    }
-  }
-  const top = [ W(aFl, -HW, Z(aFl)), W(aFl, HW, Z(aFl)), W(aUp, HW, Z(aUp)), W(aUp, -HW, Z(aUp)) ];
-  scene.quadOn(g, top, HJ_SLABC.top); scene.edgeOn(g, top, HJ_SLABC.topDk, 1.5);
+  /* a built skate ramp, the Fire Hoop's (queuePlacedObjects 'ramp'): a wood deck on its slope, slats across it, the near side and (the
+     kicker's) the tall end, a metal lip on its high edge; only the faces the eye sees: the deck, the east side, the kicker's south end */
+  const d = w.dir, L = w.lift, HW = w.hw || TILE, aUp = d*TILE, aFl = -d*TILE;
+  const W = (a, c, z) => scene.W(x0 + c, y0 + a, z), Z = a => hjwWedgeTop(w, a);
+  const lit = (col, k) => (Math.min(255, ((col >> 16) & 255)*k) << 16) | (Math.min(255, ((col >> 8) & 255)*k) << 8) | Math.min(255, (col & 255)*k);
+  const OL = 0x5a4326, lw = Math.max(1, 1.4*scene.K);
+  if(d > 0) scene.quadOn(g, [W(aUp, -HW + 6, 0), W(aUp, HW, 0), W(aUp + L*0.9, HW - 6, 0), W(aUp + L*0.9, -HW, 0)], 0x000000, 0.16);   // (its shadow, off its tall end)
+  const side = [W(aFl, HW, 0), W(aUp, HW, 0), W(aUp, HW, Z(aUp))];
+  scene.quadOn(g, side, lit(0xa9824a, 0.86)); scene.edgeOn(g, side, OL, lw);
+  if(d > 0){ const end = [W(aUp, -HW, 0), W(aUp, HW, 0), W(aUp, HW, L), W(aUp, -HW, L)];
+    scene.quadOn(g, end, lit(0x8f6d3e, 0.8)); scene.edgeOn(g, end, OL, lw);
+    for(let k = 1; k < 4; k++){ const c = -HW + 2*HW*k/4; g.lineStyle(Math.max(1, 1.6*scene.K), lit(0x8f6d3e, 0.62), 1);   // (its frame's uprights through the end)
+      const a = W(aUp, c, 1), b = W(aUp, c, L - 1); g.lineBetween(a.x, a.y, b.x, b.y); } }
+  const deck = [W(aFl, -HW, Z(aFl)), W(aFl, HW, Z(aFl)), W(aUp, HW, Z(aUp)), W(aUp, -HW, Z(aUp))];
+  scene.quadOn(g, deck, lit(0xc9a15e, 1.0)); scene.edgeOn(g, deck, OL, lw);
+  for(let k = 1; k <= 5; k++){ const a = aFl + (aUp - aFl)*k/6, z = Z(a) + 0.4, A = W(a, -HW + 4, z), B = W(a, HW - 4, z);   // (the slats across it)
+    g.lineStyle(Math.max(1, 1.2*scene.K), lit(0xa9824a, 0.9), 1); g.lineBetween(A.x, A.y, B.x, B.y); }
+  const lipA = aUp - d*7, lip = [W(lipA, -HW, Z(lipA) + 0.5), W(lipA, HW, Z(lipA) + 0.5), W(aUp, HW, Z(aUp) + 0.5), W(aUp, -HW, Z(aUp) + 0.5)];
+  scene.quadOn(g, lip, d > 0 ? 0xd9dde0 : 0xb9bec4); scene.edgeOn(g, lip, 0x8d959c, Math.max(1, scene.K));   // (the metal lip; the catch ramp's at its foot is the plate off it)
+  if(d < 0){ const fA = aFl + d*7, foot = [W(aFl, -HW, 0.5), W(aFl, HW, 0.5), W(fA, HW, Z(fA) + 0.5), W(fA, -HW, Z(fA) + 0.5)]; scene.quadOn(g, foot, 0xb9bec4); }
 }
 /* A BURST HYDRANT'S GEYSER: its outlet sheared, the water goes straight up out of it in a column and comes down all round -- live while
    it runs (the card's moment) */
