@@ -75842,7 +75842,10 @@ function walkinRoom(items, R){
         const p0 = alongA ? s0 : a0, p1 = alongA ? s1 : a1, q0 = alongA ? b0 : s0, q1 = alongA ? b1 : s1;
         items.push({ a: (p0 + p1)/2, b: (q0 + q1)/2, z: 0, solids: [wallSolid(p0, p1, q0, q1, LH)], draw: () => {
           if(win) return winIn(win, run, s0, s1, alongA ? b0 : a0, alongA ? b1 : a1);
-          runBox(p0, p1, q0, q1, 0, LH - 8, top, front, side, run); runBox(p0, p1, q0, q1, LH - 8, LH, ctop, cfront, cside, run); } });
+          runBox(p0, p1, q0, q1, 0, LH - 8, top, front, side, run); runBox(p0, p1, q0, q1, LH - 8, LH, ctop, cfront, cside, run);
+          /* (R.faceS(a0, a1, b): THE NEAR WALL'S STREET FACE AS THE BUILDING HAS IT (W31: its front wall matches the outside) -- what the
+             exterior lays on its front below the cut, a plinth, a base course, laid over the south face of each run: Tide Pool Elementary's) */
+          if(R.faceS && alongA && q1 === D + 30) R.faceS(p0 - (p0 > lo ? 0.6 : 0), p1 + (p1 < hi ? 0.6 : 0), D + 30); } });
       }
     }
   };
@@ -185948,8 +185951,17 @@ marinaEntry(),
        parts for him and the school's own people (fx 'slide', drawSlideFx). Outside it, the porch's steps and its posts cut down (the
        exterior's drawLow). */
     const EH = TPE_PLAN.EA1 - TPE_PLAN.EA0, J0 = AT - EH/2 - 22, J1 = AT + EH/2 + 22;   // (EH/2 170: the porch's half; the doorway AT -+ M.DOOR)
-    walkinRoom(items, { W, D, H, LH, door: { side: 's', at: AT, half: M.DOOR }, gapsS: [[J0, J1]], paintN, paintW,
-      low: ['#f1e8d2', '#e6dcc0', '#d2c7aa'], cap: ['#2f7f86', '#2a7077', '#24626a'] });
+    /* (ITS NEAR WALLS WEAR THE BUILDING'S OWN FACE TOWARD THE STREET, W31 -- Sir, 2026-12-15: "when entering the exterior walls change color": they
+       were the corridor's cream under a teal cap. To the cut (LH) the exterior's front is its plinth (26 of the exterior's units, x its 1.5: 39
+       here) then brick, wings and main block alike; the cut's top the stone of its courses; the east end the wing's cream end, as the street
+       sees it) */
+    const exWall = '#e6dcc4', exBrick = '#b06a4a', exStone = '#ece3cc', MB0 = TPE_PLAN.MA0 - TPE_PLAN.WA, MB1 = TPE_PLAN.MA1 - TPE_PLAN.WA;
+    const faceS = (a0, a1, fb) => {
+      for(const [c0, c1, col] of [[a0, Math.min(a1, MB0), exWall], [Math.max(a0, MB0), Math.min(a1, MB1), exBrick], [Math.max(a0, MB1), a1, exWall]])
+        if(c1 > c0) F(c0, c1, 0, 39, shade(col, 0.66), null, 0, fb + 0.05);
+    };
+    walkinRoom(items, { W, D, H, LH, door: { side: 's', at: AT, half: M.DOOR }, gapsS: [[J0, J1]], paintN, paintW, faceS,
+      low: [exStone, exBrick, shade(exWall, 0.78)], cap: [exStone, exBrick, shade(exWall, 0.78)] });
     for(const sd of [-1, 1]){
       const a0 = sd < 0 ? J0 : AT + M.DOOR, a1 = sd < 0 ? AT - M.DOOR : J1, inA = sd < 0 ? a1 : a0;   // (inA: its end at the doorway)
       items.push({ a: (a0 + a1)/2, b: D + 15, z: 0, solids: [solid(a0, a1, D, D + 30, LH, 'wall')], draw: () => {
@@ -232407,6 +232419,17 @@ class WorldScene extends Phaser.Scene {
       const _rcut = _rimPk && POCKET_VIEW && POCKET_VIEW.pk === _rimPk && _rimPk.cut ? _rimPk.cut() : 0;
       const _rcutDep = _rcut > 0 ? _rimPk.x0 + POCKET_VIEW.dx + _rimPk.y0 + POCKET_VIEW.dy + Math.min(0, _rimPk.ax0 || 0) - 200.5 : 0;
       const inRoom = !!_rimPk && this._inside === _rimPk;
+      /* (FROM INSIDE ITS ROOM, A PIECE WHOLLY IN FRONT OF THE ROOM -- the school's planters and benches against its front, Sir 2026-12-15: "the
+         walls ... are now drawing over the planter out front": by its occ it went under him, at the site's far corner, and so under the room's
+         own near wall behind it as well. It stands between the room and the street, so it goes over every room piece it can overlap on screen
+         and under every street thing that can overlap it: keyed at its nearest corner, but never past the street's nearest key over it (the
+         pavement at a - b of its west end) -- a long run (the railing) stays under the pavement's props in front of it. _rFront: the room's
+         front face (its near wall's outer face) in the site's frame) */
+      let _rFront = null;
+      if(inRoom && POCKET_VIEW && POCKET_VIEW.pk === _rimPk){ const V = POCKET_VIEW, X = _rimPk.x0 + V.dx, Y = _rimPk.y0 + V.dy;
+        _rFront = Math.max(...[[X - 30, Y - 30], [X + _rimPk.w + 30, Y - 30], [X - 30, Y + _rimPk.d + 30], [X + _rimPk.w + 30, Y + _rimPk.d + 30]].map(([x, y]) => fr.toLab(x, y).b)); }
+      const frontDepth = (o, n) => { const c = [fr.toWorld(o[0], o[2]), fr.toWorld(o[1], o[2]), fr.toWorld(o[0], o[3]), fr.toWorld(o[1], o[3])], s = fr.toWorld(o[0] - o[3], 0);
+        return Math.max(under, Math.min(Math.max(...c.map(q => q.x + q.y)), s.x + s.y)) + n*1e-6; };
       const occDepth = (o, n) => (nearSite && !(bp.a > o[1] || bp.b > o[3]) ? bd + 0.5 : under) + n*1e-3;
       /* (a rim site with a walk-in room of its own -- Tide Pool Elementary: its `shell` pieces ease off with the generic
          pocket service, pocketShellK, as a hood landmark's; the mall keeps its own, mallShellK) */
@@ -232425,7 +232448,7 @@ class WorldScene extends Phaser.Scene {
                  : it.shell ? (_rimPk ? _shK : mallShellK(this)) : (it.cutHide && rim.name === 'Maritime Mall') ? mallShellK(this)
                  : it.ghost && _rimPk ? SHELL_GHOST + (1 - SHELL_GHOST)*_shK : 1;   // (a piece of the same building that stands over the room on screen but is not its shell -- Palmline Tower's shops round its lobby: ghosted, W26)
         const dep = deck ? garageDeckDepthLab(it.a || 0, it.b) : it.floor ? under + n*1e-3 : it.occ ?   // (it.floor: a floor he stands on -- the school's porch steps -- always under him)
-           (inRoom && it.pt ? q.x + q.y + n*1e-3 : occDepth(it.occ, n)) : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(rim.name, gg, G, this.K, it, fr.flank));
+           (inRoom && it.pt ? q.x + q.y + n*1e-3 : _rFront != null && it.occ[2] >= _rFront - 1 ? frontDepth(it.occ, n) : occDepth(it.occ, n)) : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(rim.name, gg, G, this.K, it, fr.flank));
         /* ...under it, the same front cut down to its band (drawLow), whole, while it is less than whole: what stands
            of it from inside */
         if(sk < 1 && it.drawLow) vq.push({ depth: dep - 1e-4, fn: (g) => this.bcDraw(g, "rim|" + rim.name + "|low|" + n, q.x, q.y, gg => LIB.drawItem(rim.name, gg, G, this.K, { draw: it.drawLow }, fr.flank)) });
