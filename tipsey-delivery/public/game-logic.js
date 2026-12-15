@@ -196719,7 +196719,7 @@ function brStart(scene, lend){
 function brTimerTick(){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
-  if(BR.stage === 'live'){ const R0 = BR.rival, left = Math.max(0, BR_PLAN.par - BR.el);
+  if(BR.stage === 'live' && RACE_SHOW_TIMER){ const R0 = BR.rival, left = Math.max(0, BR_PLAN.par - BR.el);
     const lead = R0 ? (R0.done ? "  ·  " + BR_RIVAL.name + " finished" : brProg(scn().ow.px, scn().ow.py, BR.ck) > brProg(R0.x, R0.y, R0.ck) ? "  ·  1st" : "  ·  2nd") : "";
     const N = BR_PLAN.marks.length, txt = "Boat Race " + csTimeText(BR.el) + lead + "  ·  " + (BR.ck >= N ? "home" : BR.ck >= 4 && BR.ck < 7 ? "round Pelican Key" : BR.ck < 4 ? "out to Pelican Key" : "back in") + "  ·  " + Math.ceil(left) + "s left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._br = true; }
@@ -262836,7 +262836,7 @@ function csProgress(x, y){
 function csTimerTick(now){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
-  if(CS.stage === 'live'){ const el = CS.el || 0, left = Math.max(0, CS_PLAN.par - el - CS.pen);
+  if(CS.stage === 'live' && RACE_SHOW_TIMER){ const el = CS.el || 0, left = Math.max(0, CS_PLAN.par - el - CS.pen);
     const R0 = CS.rival, sc = typeof scn === "function" ? scn() : null;
     const lead = R0 ? (R0.done ? "  ·  " + CS_RIVAL.name + " finished" : sc && csProgress(sc.botX, sc.botY) >= csProgress(R0.x, R0.y) ? "  ·  1st" : "  ·  2nd") : "";
     const txt = "Cone Slalom " + csTimeText(el + CS.pen) + (CS.pen ? "  (+" + CS.pen + "s)" : "") + lead + "  ·  " + Math.ceil(left) + "s left";
@@ -263511,7 +263511,7 @@ function lineSpin(scene, ow, L, now, look){
 function fsTimerTick(){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
-  if(SCR.stage === 'live'){ const P = fsPlan(), left = Math.max(0, P.par - SCR.el), R0 = SCR.rival;
+  if(SCR.stage === 'live' && RACE_SHOW_TIMER){ const P = fsPlan(), left = Math.max(0, P.par - SCR.el), R0 = SCR.rival;
     const lead = R0 ? (R0.done ? "  ·  " + ATLAS.name + " finished" : SCR.myS >= R0.s ? "  ·  1st" : "  ·  2nd") : "";
     const txt = "Foothill Scramble " + csTimeText(SCR.el) + lead + "  ·  " + Math.ceil(left) + "s left";
     tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm.style.color = left <= 10 ? "#ff5b5b" : ""; tm._fs = true; }
@@ -264198,6 +264198,10 @@ function bdRivalZ(R, dtS){ R.z = duneAirStep(R.da || (R.da = {}), bdGroundZ(R.x,
 /* no timer bar across the top while racing (Sir, 2026-12-14: "i want to get ride of this thing at the top of the screen"): the finish card
    gives the time */
 const BD_SHOW_TIMER = false;
+/* NO TIMER PILL IN ANY RACE (Sir, 2026-12-15: "we want this removed from this race and we did remove it from 1 other race but we want
+   it removed from all the races"): the Boat Race, the Cone Slalom and the Foothill Scramble as the Dash (BD_SHOW_TIMER). The clock still
+   runs: the finish card gives the time */
+var RACE_SHOW_TIMER = false;
 function bdTimerTick(){
   const tm = document.getElementById("lhTimer");
   if(!tm) return;
