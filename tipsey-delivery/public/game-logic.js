@@ -261856,20 +261856,16 @@ function hjwDrawSalute(scene, g, h, p, t){
    and his ride, the Fire Chief, straight to the garage (RK9). Drawn live (he moves); in his own spot here, after the course's code. */
 const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520, near: 170, leave: 320, home: { x: 5612, y: 19800, yaw: 0 },   /* (Sir, 2026-12-15: in by the station's front, not out mid-pavement) */   /* (missK, downMs, tipMs: the tenth -- off the lip at missK of the charge that lands it, short, into a hydrant; down this long) */
               ph: 'home', x: 5612, y: 19800, z: 0, yaw: 0, v: 0, pitch: 0, wp: 0, lvl: 0, talk: false, talkPose: null, snooze: false, said: false };
-/* A RIVAL'S TALK, FACE TO FACE: the yaw to the other one, cheated toward the camera (+x+y on screen, down) by cheat of the
-   turn that would face it straight on, so both faces show; eased round at rate a ms */
-const RIVAL_FACE = { gap: 140, cheat: 0.42, rate: 0.008, slide: 0.006, keep: 0.8, near: 110 };
+/* A RIVAL'S TALK, FACE TO FACE: the yaw to the other one (cheat: a share of the turn toward the camera, +x+y on screen; 0 is
+   straight at each other); eased round at rate a ms */
+const RIVAL_FACE = { cheat: 0, rate: 0.008, slide: 0.006 };   // (cheat 0: straight at each other -- Sir, 2026-12-15)
 function rivalFaceYaw(to){ const cam = Math.PI/4; return owWrapAngle(to + RIVAL_FACE.cheat*owWrapAngle(cam - to)); }
 function rivalFaceEase(yaw, want, dt){ const e = owWrapAngle(want - yaw); return owWrapAngle(yaw + e*Math.min(1, RIVAL_FACE.rate*dt)); }
 /* where he stands to talk to rival R: beside R across the screen (screen x is world x - y), the side he came up on unless
    that side is a wall, then the other */
 function rivalFaceSpot(ow, R){
-  const W = ow.world, g = RIVAL_FACE.gap/Math.SQRT2, sx = (ow.px - ow.py) - (R.x - R.y), dd = (ow.px + ow.py) - (R.x + R.y), pref = sx >= 0 ? 1 : -1;
-  /* WHERE HE STOPPED, if it already shows both faces (Sir, 2026-12-15: not always the same spot): more beside him across the
-     screen than in front of or behind him, and not up against him -- he only turns. Else he rolls round to the side spot */
-  if(Math.abs(sx) >= RIVAL_FACE.keep*Math.abs(dd) && Math.hypot(ow.px - R.x, ow.py - R.y) >= RIVAL_FACE.near) return { x: ow.px, y: ow.py, x0: ow.px, y0: ow.py };
-  const free = (x, y) => { const sf = W.surfaceAt(x, y); return sf && sf !== 'building' && sf !== 'void' && !W.solidAt(x, y, OW_D.botR); };
-  for(const sd of [pref, -pref]){ const x = R.x + sd*g, y = R.y - sd*g; if(free(x, y)) return { x, y, x0: ow.px, y0: ow.py }; }
+  /* WHERE HE STOPPED (Sir, 2026-12-15: "if he approaches from the other side he shouldnt be moved ... its important that they face
+     each other not that we see both faces"): never moved, only turned */
   return { x: ow.px, y: ow.py, x0: ow.px, y0: ow.py };
 }
 /* every frame of the talk: he rolls over to his spot, and the two turn to each other, cheated toward the camera */
