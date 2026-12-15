@@ -7178,6 +7178,8 @@ function owBuildWorld(route){
   /* circle-vs-rect by inflating the rect: exact on faces, marginally
      generous at the four corners, which is the harmless direction */
   const solidAt = (x, y, R) => {
+    /* A WALK-IN'S SLIDING PAIR, its doorway open through the wall (W32: WorldScene.slideDoorwayOpen) */
+    if(WorldScene.prototype.slideDoorwayOpen(x, y, R)) return null;
     /* the fleet's bays: their walls, doors and floors, over whatever ground they stand on (fleetBaySolidAt) */
     { const fb = fleetBaySolidAt(x, y, R); if(fb) return fb; if(fb === false) return null; }
     /* THE PELICAN FISH MARKET: its posts, beds, counters, tables, store, truck and people; its open ground open */
@@ -22569,8 +22571,12 @@ function pocketDoorStep(scene){
    posts or its step stopping him a few units before the line, Lagoon Market Hall's 25, the Animal Shelter's 15 -- so he stood at the open door and
    was never taken in): door.glass, or, where the street's own solids stop him first, just short of where they do, measured once per door and
    robot down the door's middle (his radius, as the step tests it) */
+/* (A WALK-IN'S SLIDING PAIR, W32 -- Sir, 2026-12-15: the older landmarks took him in 4 to 60 out of their doorways: wherever its glass was set,
+   the kit takes him 14 past its leaves' plane (WorldScene.slideDoorPlane), its doorway open through the wall to there (slideDoorwayOpen)) */
 function pocketDoorGlass(scene, door, d){
-  const g = door.glass != null ? door.glass : -20, W = scene && scene.ow && scene.ow.world;
+  const pk = door._pk !== undefined ? door._pk : (door._pk = POCKETS.find(q => q.doors && q.doors.includes(door)) || null);
+  const sp = pk && pk.walkin && pk.doors[0] === door ? WorldScene.prototype.slideDoorPlane(pk) : null;
+  const g = sp ? Math.min(sp.lat - 14, door.glass != null ? door.glass : 0) : door.glass != null ? door.glass : -20, W = scene && scene.ow && scene.ow.world;
   if(!W || !W.solidAt) return g;
   const R = ((typeof fleetPhys === 'function' && fleetPhys().D) || OW_D).botR || 0;
   if(door._gEff && door._gEff.R === R && door._gEff.g === g) return door._gEff.v;
@@ -31756,6 +31762,7 @@ function walkinDefine(spec){
   const pk = { name: spec.name, from: spec.from, x0: spec.x0, y0: spec.y0, get w(){ meas(); return plan.W || 1; }, get d(){ meas(); return plan.D || 1; },
     h: plan.H, out: plan.out, view: meas, hides: spec.from, walkin: true, street: spec.street, openings: () => (meas(), plan.openings || null),
     late: spec.late,                                                             // (kept open for a story: walkinOpenNow)
+    lowH: spec.LH || 66,                                                         // (its near walls' height: a sliding pair's half door from inside, slidePairQ)
     get notch(){ meas(); return plan.notch || null; },                              // (an L-shaped room's corner out, W27)
     get notchSE(){ meas(); return plan.notchSE || null; },                          // (its south-east corner out too: spec.notchSE)
     body: spec.body,                                                             // (kf-check: the exterior's declared body, walkinBody)
@@ -72332,9 +72339,10 @@ function slideLeavesKit(L, a0, a1, z0, z1, trim, glass, t, pick, look){
     L(meet + ms*6, meet + ms*10, z0 + (z1 - z0)*0.36, z0 + (z1 - z0)*0.56, '#d8c28a', 0.6);   // the pull, by the middle
   }
 }
-/* an entry's sliding pair (its slideDoors), live: the kit's leaves on its plane d.b, the frame colour its trim */
+/* an entry's sliding pair (its slideDoors), live: the kit's leaves on its plane d.b, the frame colour its trim -- one leaf only while a
+   pick is set (LIB.setLeafPick, D12: each leaf queued at its own side of the doorway, slidePairQ) */
 function slidePairDraw(d, u, frame, look){
-  slideLeavesKit((a0, a1, za, zb, fill, off) => F(a0, a1, za, zb, fill, null, 0, d.b + 0.4 + (off || 0)), d.a, d.a + d.w, d.z0, d.z1, frame, d.glass || 'rgba(150,190,206,.38)', u, null, look);   // (.80 -> .38: the room seen through it, as a walk-in's pair -- Sir, 2026-11-27
+  slideLeavesKit((a0, a1, za, zb, fill, off) => F(a0, a1, za, zb, fill, null, 0, d.b + 0.4 + (off || 0)), d.a, d.a + d.w, d.z0, d.z1, frame, d.glass || 'rgba(150,190,206,.38)', u, SHOP_LEAF_PICK, look);   // (.80 -> .38: the room seen through it, as a walk-in's pair -- Sir, 2026-11-27
 }
 function T(a0,a1,b0,b1,z,fill,stroke,lw){
   poly([P(a0,b0,z),P(a1,b0,z),P(a1,b1,z),P(a0,b1,z)], fill, stroke, lw);
@@ -205019,8 +205027,11 @@ function spLifeTick(scene, now, dt){
   /* the dock's robot (its pad 1), solid; and whoever the story has standing */
   if(!(typeof NW !== 'undefined' && NW.loan)) L.bodies.push({ x: SP_PLAN.PADS[0].x, y: SP_PLAN.PADS[0].y, r: 30 });
   for(const p of nwBodies(now)) if(!p.moving) L.bodies.push({ x: p.x, y: p.y, r: 16 });
-  /* the door's leaves: open for anyone at it (him, the guard), eased */
-  { const D = SP_PLAN.DOOR, dx = (D.x0 + D.x1)/2, dy = SP_PLAN.POST.y1, want = (ow && ow.on && Math.hypot(ow.px - dx, ow.py - dy) < 170) || scene._inside === POCKETS.find(p => p.name === SP_PLAN.room)
+  /* the door's leaves: open for anyone at it (him, the guard), eased -- from inside too, him at the room's door (they stood open all the while
+     he was in, and from inside they are the half door now, D13: queueSecPost) */
+  { const D = SP_PLAN.DOOR, dx = (D.x0 + D.x1)/2, dy = SP_PLAN.POST.y1, rpk = POCKETS.find(p => p.name === SP_PLAN.room), rd = rpk && rpk.doors[0];
+    const inAt = !!(ow && ow.on && rd && scene._inside === rpk && Math.hypot(ow.px - (rpk.x0 + rd.at), ow.py - (rpk.y0 + rpk.d)) < 170);
+    const want = (ow && ow.on && Math.hypot(ow.px - dx, ow.py - dy) < 170) || inAt
       || nwBodies(now).some(p => Math.hypot(p.x - dx, p.y - dy) < 150) ? 1 : 0;
     L.door += (want - L.door)*Math.min(1, dt/220); if(Math.abs(want - L.door) < 0.002) L.door = want; }
 }
@@ -217504,9 +217515,18 @@ class WorldScene extends Phaser.Scene {
       if(sk > 0.002 && vis(xm, ym, 420, B.ridge + 120)){
         const e = { depth: SP_SHELL_D, fn: (g) => { if(sk < 1) this._bcAlpha = sk; try { this.bcDraw(g, "sp|post", xm, ym, gg => draw(gg, () => ent.post())); } finally { if(sk < 1) this._bcAlpha = null; } } };
         vq.push(e); if(pk) this.walkinShellSeen(pk, e);
-        /* the door's leaves: a pair of glazed timber leaves sliding apart into the wall for whoever is at it */
-        const D = P.DOOR;
-        live((D.x0 + D.x1)/2 + B.y1 + 1.5, () => { if(sk >= 0.5) ent.leaves(SP_LIFE.door); });
+      }
+      /* the door's leaves: a pair of glazed timber leaves sliding apart into the wall for whoever is at it -- each its own piece at its own
+         side of the doorway (D12: the pair was one item at the door's middle), each clipped to its half of the opening (it is drawn only
+         over the opening), moved round him by its own footprint; faded with the shell, and from inside the same leaves cut to the monitor
+         room's near wall, the half door (D13: they went at half the fade and the doorway stood bare) */
+      const D = P.DOOR, by = B.y1 + 1.2, mid = (D.x0 + D.x1)/2, cut = pk && sk < 1 ? this.slidePairCut(pk, ent) : null;
+      if((sk > 0.002 || cut != null) && vis(mid, by, 200, D.h + 40)) for(const [a0, a1] of [[D.x0 - 2, mid], [mid, D.x1 + 2]]){
+        const it = { _fp: { x0: a0, x1: a1, y0: by - 3, y1: by + 3, z1: D.h } }, depth = this.lmDepth((a0 + a1)/2 + by + 0.5, it, null);
+        const leaf = (cz) => (g, t) => { LIB.setItemClip([a0, a1, by - 2, by + 2, D.h + 2]); if(cz != null) LIB.setCut(cz);
+          try { draw(g, () => ent.leaves(SP_LIFE.door)); } finally { LIB.setItemClip(null); if(cz != null) LIB.setCut(null); } };
+        if(sk > 0.002){ const fn = leaf(null); vq.push({ depth, fn: (g, t) => sk < 1 ? this.withFade(g, sk, () => fn(g, t)) : fn(g, t) }); }
+        if(cut != null) vq.push({ depth, fn: leaf(cut) });
       } }
     /* THE MAST, cached; its camera head live, sweeping */
     { const M = P.MAST;
@@ -226326,17 +226346,12 @@ class WorldScene extends Phaser.Scene {
             /* (they go with the shell, halfway through its fade -- live leaves have no alpha: the doorway's stood in the
                air round him in Pelican Drug) */
             /* (eased with it now, withFade: they went at half way, in one frame) */
-            if(_e.slideDoors && _hsk > 0.002) _e.slideDoors.forEach((d, i) => {
+            /* (each leaf its own piece at its own side of the doorway, D12, and from inside the half door, D13: slidePairQ) */
+            if(_e.slideDoors){ const _cut = this.slidePairCut(_hp, _e); if(_hsk > 0.002 || _cut != null) _e.slideDoors.forEach((d, i) => {
               const q = toW(d.a + d.w/2, d.b), u = this.shopDoorOpen(_lk + "|d" + i, q.x, q.y, null, !walkinLibLocked(this, lib));   // (locked: not for him -- THE ROOM'S DAY)
-              /* (sorted against him by the pair's own footprint, lmDepth, as a hood landmark's are -- keyed at the doorway's middle alone, a leaf
-                 slid aside painted over him standing in front of it beside the door: KTDE, 2026-11-26) */
-              const draw = gg => LIB.drawItem(lib, gg, G, this.K, { draw: () => _e.doorDraw(i, u) }, flank, true);
-              const M = this._sdFp || (this._sdFp = new Map()), fk = _lk + "|d" + i;   // (by placement: one entry can stand in more than one place)
-              let it = M.get(fk);
-              if(!it){ const c0 = toW(d.a, d.b), c1 = toW(d.a + d.w, d.b);
-                M.set(fk, it = { _fp: { x0: Math.min(c0.x, c1.x) - 40, x1: Math.max(c0.x, c1.x) + 40, y0: Math.min(c0.y, c1.y) - 3, y1: Math.max(c0.y, c1.y) + 3, z1: d.z1 } }); }
-              vq.push({ depth: this.lmDepth(q.x + q.y + 0.5, it, draw), fn: (g) => this.withFade(g, _hsk, () => draw(g)) });
-            });
+              this.slidePairQ(vq, { key: "hi|" + _lk + "|door|" + i, d, u, hsk: _hsk, cut: _cut, toW, live: true,
+                paint: gg => LIB.drawItem(lib, gg, G, this.K, { draw: () => _e.doorDraw(i, u) }, flank, true) });
+            }); }
             /* ITS LAMPS AT NIGHT (the lamp kit: queueLandmarkLamps -- Pelican Drug's car-park masts) */
             if(_e.lamps) this.queueLandmarkLamps(vq, _e, toW);
             /* ITS MOVING PARTS (an entry's `live`, as the hood landmarks' -- Sun Deck Motor Lodge's chasing arrow and
@@ -229017,16 +229032,14 @@ class WorldScene extends Phaser.Scene {
            across its doorway (a footprint: he sorts against its face, not its middle), cached shut or open and live
            only while they move; they fade with the shell as he goes in, and come back with it */
         { const _le = LIB.get(_hl);
-          if(_le && _le.slideDoors && _hsk > 0.002 && _cut <= 0) _le.slideDoors.forEach((d, i) => {
-            const q = fr.toWorld(d.a + d.w/2, d.b), qo = fr.toWorld(d.a + d.w/2, d.b + (d.sense || 0));
+          /* (each leaf its own piece at its own side of the doorway, D12, and from inside the half door, D13: slidePairQ) */
+          const _sc = _le && _le.slideDoors ? this.slidePairCut(_hp, _le) : null;
+          if(_le && _le.slideDoors && (_hsk > 0.002 || _sc != null) && _cut <= 0) _le.slideDoors.forEach((d, i) => {
+            const qo = fr.toWorld(d.a + d.w/2, d.b + (d.sense || 0));
             const u = this.shopDoorOpen(_lk + "|d" + i, qo.x, qo.y, null, !walkinLibLocked(this, _hl));   // (locked: not for him -- THE ROOM'S DAY)
-            const c0 = fr.toWorld(d.a, d.b), c1 = fr.toWorld(d.a + d.w, d.b), it = d._it || (d._it = { _fp: {
-              x0: Math.min(c0.x, c1.x) - 40, x1: Math.max(c0.x, c1.x) + 40, y0: Math.min(c0.y, c1.y) - 3, y1: Math.max(c0.y, c1.y) + 3, z1: d.z1 } });
-            const draw = gg => LIB.drawItem(_hl, gg, G, this.K, { draw: () => _le.doorDraw(i, u) }, fr.flank);
-            vq.push({ depth: this.lmDepth(q.x + q.y + 0.5, it, draw), fn: (g) => {
-              const fa = _hsk < 1;
-              if(u === 0 || u === 1){ if(fa) this._bcAlpha = _hsk; try { this.bcDraw(g, _lk + "|door|" + i + "|" + u, q.x, q.y, draw); } finally { if(fa) this._bcAlpha = null; } }
-              else if(fa) this.withAlpha(g, _hsk, () => draw(g)); else draw(g); } });
+            const _sp = _hp ? this.slideDoorPlane(_hp) : null;
+            this.slidePairQ(vq, { key: _lk + "|door|" + i, d, u, hsk: _hsk, cut: _sc, toW: (a, b) => fr.toWorld(a, b), clipK: _sp ? _sp.k : 1,
+              paint: gg => LIB.drawItem(_hl, gg, G, this.K, { draw: () => _le.doorDraw(i, u) }, fr.flank) });
           }); }
         /* ITS SWING DOORS, live (an entry's swingDoors, recorded by doorF: the Seabreeze Ballroom's front): the painted door is in the
            building's piece; while anyone is at it (shopDoorOpen) the opening and its leaf are laid over it, swung (LIB.drawDoorOpen, as a
@@ -230288,8 +230301,15 @@ class WorldScene extends Phaser.Scene {
         /* (a walk-in's own pair goes with its shell, as every other walk-in's does -- Sir, 2026-11-17, "why is the door staying full door when
            we go through them": from inside, the front is the street's cut low, its doorway open) */
         const dk = d.share && _rimPk && _rimPk.share ? (_shellFor(_rimPk, d) ? pocketShellK(this, _rimPk) : 1) : d.shell && _rimPk ? pocketShellK(this, _rimPk) : 1;   // (d.shell: a rim walk-in's own front pair, Tide Pool Elementary's -- with its shell)
-        if(dk < 0.002) return;
         const ov = d.over === 'canopy' ? _overD : d.over && _overS ? _overS.get(d.over) : null;
+        /* (a walk-in's own pair -- Palmline Tower's lobby and its two shops, d.share: each leaf its own piece at its own side of the doorway
+           (D12), and from inside the room it opens on the half door, cut to that room's near wall (D13): slidePairQ) */
+        /* (and a rim walk-in's own front pair, d.shell -- Tide Pool Elementary's: leaf by leaf too, with its shell, always just under its canopy
+           (capped: see below); no half door of the kit's, the school's room draws its own inside pair, drawSlideFx) */
+        if((d.share || d.shell) && !d.bay && !d.ent){ const _sc = dk < 1 && !d.shell ? this.slidePairCut(_rimPk, _ent) : null;
+          if(dk > 0.002 || _sc != null) this.slidePairQ(vq, { key: "rim|" + rim.name + "|door|" + i, d, u, hsk: dk, cut: _sc, cap: ov, capForce: !!d.shell, toW: (a, b) => fr.toWorld(a, b), paint: draw });
+          return; }
+        if(dk < 0.002) return;
         /* (the main entrance's pairs too, now the kit's door cuts their opening as a hole in the building's image (shopDoor, MALL_ENT):
            just under the image, as the street shops' -- keyed at their middle over it, the east pair's leaf painted over the concourse's
            end standing out in front of it) */
@@ -234232,6 +234252,80 @@ class WorldScene extends Phaser.Scene {
        arcade  a cabinet's screen and its attract mode: a colour wash and a
                sprite skittering across it
        skee    a skee-ball lane's ball rolling up its ramp, over and over */
+  /* A SLIDING PAIR, LEAF BY LEAF (doors kit D12, D13: the older landmarks' slideDoors -- the Baths, the Terminal, the Chapel, KTDE, the
+     Museum, the Market Hall, the Motor Lodge, the Cottages, Palmline Tower's lobby, Seaglass Coffee -- Sir, 2026-12-15): each leaf its own
+     piece, keyed at its own middle on the door's plane and moved round him by its own footprint (lmDepth), so the far leaf never flips over
+     him as he crosses the doorway's middle (one item for the pair did, D12). Outside, the full leaves, faded with the shell (hsk) and cached
+     shut or open; from inside (hsk < 1) the same leaves cut to the room's near wall (cut, the entry's kit units: slidePairCut) -- the half
+     door, as the school's inside pair (drawSlideFx) -- still sliding for him and the room's own people. They faded with the shell and
+     nothing stood in the doorway from inside.
+     o: { key, d (the slideDoors entry: a, w, b, z1), u (0 shut .. 1 open), toW(a, b) the entry's frame to world, paint(gg) the pair drawn
+     through LIB.drawItem, hsk, cut, cap (a canopy over them, overDoors: just under it; capForce, always there), live (never cached) } */
+  slidePairQ(vq, o){
+    const { d, u, hsk } = o, half = d.w/2, sh = (half - 3)*Math.max(0, Math.min(1, u)), still = !o.live && (u === 0 || u === 1);
+    for(const pick of [0, 1]){
+      const s = pick ? 1 : -1, A0 = (pick ? d.a + half : d.a + 2) + s*sh, A1 = (pick ? d.a + d.w - 2 : d.a + half) + s*sh;   // (its place now: slideLeavesKit's)
+      const c0 = o.toW(A0, d.b), c1 = o.toW(A1, d.b), m = o.toW((A0 + A1)/2, d.b);
+      const it = { _fp: { x0: Math.min(c0.x, c1.x) - 1, x1: Math.max(c0.x, c1.x) + 1, y0: Math.min(c0.y, c1.y) - 3, y1: Math.max(c0.y, c1.y) + 3, z1: d.z1 } };
+      let depth = this.lmDepth(m.x + m.y + 0.5, it, null);
+      if(o.cap != null) depth = o.capForce ? o.cap - 1e-3*(pick + 1) : Math.min(depth, o.cap - 1e-3*(pick + 1));   // (capForce: always just under it)
+      /* (from inside, held to the doorway as well: a leaf slid aside goes into the wall's thickness, never over its face -- unclipped, the Baths'
+         west leaf was painted over the near wall beside the doorway and its east leaf under it. clipK: the entry's draw frame
+         against its slideDoors' -- the Market Hall's are in its lot's world units, x 0.6923) */
+      const k = o.clipK || 1, clip = [d.a/k, (d.a + d.w)/k, d.b/k - 4, d.b/k + 4, d.z1 + 2];
+      const leaf = cut => gg => { LIB.setLeafPick(pick); if(cut != null){ LIB.setCut(cut); LIB.setItemClip(clip); }
+        try { o.paint(gg); } finally { LIB.setLeafPick(null); if(cut != null){ LIB.setCut(null); LIB.setItemClip(null); } } };
+      if(hsk > 0.002){ const fn = leaf(null), k2 = o.key + "|L" + pick + "|" + u;
+        vq.push({ depth, fn: (g) => { if(still){ if(hsk < 1) this._bcAlpha = hsk; try { this.bcDraw(g, k2, m.x, m.y, fn); } finally { if(hsk < 1) this._bcAlpha = null; } }
+          else if(hsk < 1) this.withFade(g, hsk, () => fn(g)); else fn(g); } }); }
+      if(hsk < 1 && o.cut != null){ const fn = leaf(o.cut), k2 = o.key + "|half|L" + pick + "|" + u;
+        vq.push({ depth, fn: (g) => still ? this.bcDraw(g, k2, m.x, m.y, fn) : fn(g) }); }
+    }
+  }
+  /* W32 FOR A SLIDING PAIR (Sir, 2026-12-15, the older landmarks: "most take him in 4 to 60 before the doorway"): where a walk-in's pair stands
+     -- its leaves' plane and its middle, measured from the room's street door (pocketOutsideDoor: lat out along the door's normal, along
+     across it) and its half width -- or null for a walk-in without one. The pair nearest the door's middle (Palmline Tower has four); an
+     entry whose slideDoors are in its lot's world units rather than its draw frame (the Market Hall's, x its 0.6923) is read in both and the
+     one that lands on the door taken. Once per room */
+  slideDoorPlane(pk){
+    if(pk._slp !== undefined) return pk._slp;
+    const ent = pk.walkin && pk.from && typeof LIB !== 'undefined' ? LIB.get(pk.from) : null, door = pk.doors && pk.doors[0];
+    const d = ent && ent.slideDoors && door && !door.link ? pocketOutsideDoor(pk, door) : null, L = d ? landmarkLabWorld(pk.from) : null;
+    if(!L) return (pk._slp = null);
+    const q0 = L(0, 0), q1 = L(1, 0), s = Math.hypot(q1.x - q0.x, q1.y - q0.y) || 1;
+    let best = null;
+    for(const sd of ent.slideDoors) for(const k of s > 0.999 && s < 1.001 ? [1] : [1, s]){
+      const q = L((sd.a + sd.w/2)/k, sd.b/k), lat = (q.x - d.x)*d.ox + (q.y - d.y)*d.oy, along = (q.x - d.x)*-d.oy + (q.y - d.y)*d.ox;
+      if(!best || Math.abs(along) < Math.abs(best.along)) best = { lat, along, half: sd.w/2*(k === 1 ? s : 1), k };
+    }
+    return (pk._slp = best && Math.abs(best.along) < 60 && Math.abs(best.lat) < 80 ? Object.assign(best, { d }) : null);
+  }
+  /* THE DOORWAY IS OPEN THROUGH THE WALL (W32): a walk-in's sliding pair stood in a front the street read as solid -- the block's cell, or the
+     building's foot -- so he was stopped short of its leaves and taken in from out there (KTDE, the Motor Lodge: 30 out). The kit opens a
+     slot through it at the pair: from 40 out of the leaves' plane to 44 in, as wide as his body clears between the jambs (8 at the least),
+     while the room is open to him. Asked by the world's solidAt before anything else: true, the way is open here */
+  slideDoorwayOpen(x, y, R){
+    const C = WorldScene._sdWays || (WorldScene._sdWays = { n: -1, list: [] });
+    if(C.n !== POCKETS.length){ C.n = POCKETS.length; C.list = POCKETS.filter(pk => pk.walkin && pk.view && pk.doors && pk.doors[0] && !pk.doors[0].link); }
+    for(const pk of C.list){
+      const dw = pk.doors[0]._out;                                              // (where its door is, once asked: pocketOutsideDoor)
+      if(!dw || Math.abs(x - dw.x) > 140 || Math.abs(y - dw.y) > 140) continue;
+      const sp = this.slideDoorPlane(pk);
+      if(!sp) continue;
+      const lat = (x - dw.x)*dw.ox + (y - dw.y)*dw.oy - sp.lat, al = (x - dw.x)*-dw.oy + (y - dw.y)*dw.ox - sp.along;
+      if(lat > 40 || lat < -44 || Math.abs(al) > Math.max(8, sp.half - R - 2)) continue;
+      const sc = typeof scn === 'function' ? scn() : null;
+      if(sc && walkinLocked(sc, pk)) continue;                                  // (shut to him: its leaves shut, the slot with them)
+      return true;
+    }
+    return false;
+  }
+  /* the half door's height for a walk-in's sliding pair (slidePairQ): the room's near wall (pk.lowH, room units) in the entry's kit units
+     (its z scale, as walkinDefine's openings are read); null where there is no walk-in room behind it (the mall's anchors: their pairs stand) */
+  slidePairCut(pk, ent){
+    if(!pk || !pk.walkin || !ent) return null;
+    return (pk.lowH || 66)/((ent.zs !== undefined ? ent.zs : 1.5)*(ent.sc || 1));
+  }
   /* AN ANCHOR'S SLIDING PAIR (fx 'slide'), in the mall's room coords: its two glass leaves parting from the middle as
      mallSlideOpen says, each sliding over the wall beside it -- as slidePairDraw outside */
   drawSlideFx(g, fx, x0, y0, sb, t){
