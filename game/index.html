@@ -263404,8 +263404,8 @@ function hjwDrawSalute(scene, g, h, p, t){
    course's own sim: HJ_CH, HJ_JUMP), every hydrant saluting under him -- and parks by the catch ramp to watch; then Tipsey's count
    runs and he matches it. All ten matched beats him: his tips for the week (the day's high-water, the races' claim, race 'hydrant')
    and his ride, the Fire Chief, straight to the garage (RK9). Drawn live (he moves); in his own spot here, after the course's code. */
-const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520, near: 170, leave: 320, home: { x: 5700, y: 19800, yaw: 0 },   /* (missK, downMs, tipMs: the tenth -- off the lip at missK of the charge that lands it, short, into a hydrant; down this long) */
-              ph: 'home', x: 5700, y: 19800, z: 0, yaw: 0, v: 0, pitch: 0, wp: 0, lvl: 0, talk: false, talkPose: null, snooze: false, said: false };
+const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520, near: 170, leave: 320, home: { x: 5612, y: 19800, yaw: 0 },   /* (Sir, 2026-12-15: in by the station's front, not out mid-pavement) */   /* (missK, downMs, tipMs: the tenth -- off the lip at missK of the charge that lands it, short, into a hydrant; down this long) */
+              ph: 'home', x: 5612, y: 19800, z: 0, yaw: 0, v: 0, pitch: 0, wp: 0, lvl: 0, talk: false, talkPose: null, snooze: false, said: false };
 function hjrOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !hjwShown()
   && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
 /* the charge that lands him on the catch ramp's middle with every hydrant cleared: the course's own flight (hjwDrive's), tried along the bar */
