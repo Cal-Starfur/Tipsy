@@ -203073,63 +203073,52 @@ function houseWalkinFrontQueue(scene, queuePerson){
 /* ==================== THE PORCH PIRATES (PPR; Sir, 2026-12-15: "this is a group like the tweakers, but they want to steal packages from
    tipsey"; "they should knock tipsy over and take the package"; the order "just lost"; "they should always be active. from the start of the
    game. tipsey can out run them or use his defensive weapons on them"; hoodies and backpacks) ====================
-   THE GANG: three in dark hoodies, gaiters up over their noses, a backpack each (streetLook 'porchPirate'; the pack pprPack, on their pose:
-   behind the body while they face the eye, over the back while it is turned to it, its straps down the chest). They hang about on the
-   pavement by a house in the Flats (pprSpots: the Flats' home doors, spread out), facing the street -- from the very start, no story needed.
-     hang    Tipsey with an order aboard (orderAboard) on his screen within see of them: they come running
-     chase   at him, round what is in the way (twkStep); runV far, jogV near -- at full speed he is faster (and running for it: _huntedT).
-             Past lose from their spot, or after chaseMs, they give up and walk back (back), not to come again for coolMs
-     pry     the first within reach has hold of him (held where he is) and pries his lid up (pprPrying: his own lid's ease), reaches in and
-             comes up with the parcel (dwlHold's parcel, both hands; pprTook: nothing left in him to spill) -- unless his taser is aboard
-             (defTaserFire): that one zapped and down, the rest give up
-     shove   then the nearest of the other two puts both hands into him (fightPose 'tackle') and over he goes on an empty hold (_kickTip,
-             tipCause 'pirate': the order lost, no crew pass spent on it)
-     flee    all three run off down the street away from him, gone once off the screen; after coolMs they are back, by another house
+   THE GANGS (Sir, 2026-12-15: "give them free range over the flats not just hanging out and not returning to the house and they can be
+   doubled at night so there are 2 gangs looking to score in the flats at night. they wander the streets looking to steel from robots not
+   just tipsy but also his fleet and the silverline too"): three in dark hoodies, gaiters up over their noses, a backpack each (streetLook
+   'porchPirate'; the pack pprPack: behind the body while they face the eye, over the back while it is turned to it, its straps down the
+   chest). One gang about the Flats from the very start, a second at night (isNightNow; gone again by day once off his screen).
+     roam    they stroll the Flats' pavements on the crew's walk graph (crewNext, crewLeg, the lights at a crossing), the three in file
+             on the leader's trail (PPR_FORM), now and then stood about at a corner (loiter); never back to any house
+     mark    HIM with an order aboard (orderAboard) on his screen within see of them (one gang at him at a time) -- or a robot carrying
+             an order (b.carry), his crew's or Silverline's (CREW_ALL), within robotSee of them
+     chase   at it, round what is in the way (twkStep); runV far, jogV near -- at full speed he is faster (and running for it: _huntedT).
+             Him: past lose from where they set off, or see*1.4 clear of them, or after chaseMs, they give up; a robot after robotMs.
+             Given up: back on the nearest pavement and on their way, not after anyone for coolMs
+     pry     the first within reach has hold of it (held where it is) and pries the lid up (his: pprPrying, his own lid's ease; a robot's:
+             o.lidAng, o.lidFlip), reaches in and comes up with the parcel (dwlHold's parcel, both hands; his: pprTook, nothing left in him
+             to spill; a robot's: its order gone, crewGiveUp, and for one of his crew a toast) -- unless his taser is aboard (defTaserFire):
+             that one zapped and down, the rest give up
+     shove   then the nearest of the other two puts both hands into it (fightPose 'tackle') and over it goes on an empty hold (him:
+             _kickTip, tipCause 'pirate', the order lost, no crew pass spent on it; a robot: svlHuntFallPose, down, up, on its rounds)
+     flee    all three run off down the street away from it, gone once off the screen; then about the Flats again somewhere off his
+             screen, not after anyone for coolMs
    HIS DEFENCES: SMOKE -- they stand and stare (defPose 'smoke'), then give up; MARBLES -- one who runs into them goes over (DEF_SLIP);
    TASER -- the shove. RUN DOWN as the Tweakers are (twkRunOver): over backward, up again, on with what they were at.
-   Not while a story or a run is under way (missionBusy), indoors, in another of the fleet, or while the Tweakers are out.
-   Console: pprSummon() -- the gang to the spot nearest him, and at him with or without an order (PPR.any) */
-const PPR = { st: 'idle', si: 0, gang: [], t0: 0, coolT: 0, armT: 0, said: 0, any: false, lt: 0, quitT: 0, spots: null, grid: null, sh: null, landed: false };
-const PPR_CFG = { see: 620, lose: 1900, chaseMs: 22000, coolMs: 45000, runV: 0.17, jogV: 0.13, walkV: 0.075, reach: 58,
-                  fleeMs: 9000, spread: 2600, lat: 70 };
-const PPR_SEEDS = [0x9a1e1, 0x9a1e7, 0x9a1f3];
+   Not after him while a story or a run is under way (missionBusy), indoors, in another of the fleet, or while the Tweakers are out.
+   Console: pprSummon() -- the day's gang to the corner nearest him, at him with or without an order (R.any); pprSummon(n) -- at crew
+   robot #n, an order put aboard it */
+const PPR = { gangs: [], lt: 0, grid: null, lidHeld: false, lidFlip: null };
+const PPR_CFG = { see: 620, lose: 1900, chaseMs: 22000, coolMs: 45000, runV: 0.17, jogV: 0.13, walkV: 0.075, reach: 58, fleeMs: 9000,
+                  robotSee: 560, robotMs: 15000, robotCool: 60000, loiterP: 0.3, loiter: [3000, 8000], scanMs: 500, apart: 2000 };
+/* the gangs: the day's, and the night's second (isNightNow) -- each its own three, its own packs */
+const PPR_GANGS = [{ seeds: [0x9a1e1, 0x9a1e7, 0x9a1f3], packs: [0x2a5a8a, 0xb8322a, 0x4a6a3a] },
+                   { seeds: [0x9a2e3, 0x9a2e9, 0x9a2f5], packs: [0x6a3a7a, 0xc8a22a, 0x3a3d42] }];
 const PPR_PRY = { inMs: 600, digMs: 900, outMs: 350, lidMs: 1700 };   // (the reach in as the lid comes up, the rummage, the parcel out; the lid up this long)
-const PPR_PACKS = [0x2a5a8a, 0xb8322a, 0x4a6a3a];
-/* where each stands about the spot: along the pavement, out from it, and turned a little to the middle */
-const PPR_HANG = [[-48, 0, 0.45], [6, -16, 0], [54, 8, -0.45]];
+/* how the three stroll behind their trail: how far back along it, and across it */
+const PPR_FORM = [[0, -12], [34, 14], [66, -6]];
 const PPR_SAY = {
   spot:  ["Yo, package robot!", "Delivery for US!", "Get the box!", "Free stuff, rolling!"],
+  robot: ["That one's loaded!", "Crew bot with a box!", "Easy pickings!", "Get the little one!"],
+  svl:   ["Chrome one's carrying!", "Silverline, pay up!", "Shiny AND full!"],
   chase: ["Hand it over, bucket!", "Come here, mailbox!", "He's got a box!", "Don't let him get away!"],
   shove: ["Timber!", "Down you go!", "Signed for it!"],
   grab:  ["Hold him!", "Pop the lid!", "Open up, mailbox!"],
   loot:  ["Thanks for the package!", "Free shipping!", "No signature needed!", "Porch pirates, baby!"],
-  empty: ["It's empty!", "Aw, nothing!", "Locked in! Run!"],
   lost:  ["Too fast, man.", "Forget it.", "Next time, toaster."],
   smoke: ["*cough* Where'd it go?!", "I can't see!", "Smoke! Bail!"],
   zap:   ["OW! It's electric!", "BZZT! Nope!"]
 };
-/* THE SPOTS: by the Flats' houses (homeDoorsOf: the fronts toward the eye), a pavement either side of the path, spread out (once a grid) */
-function pprSpots(scene){
-  const grid = scene.route && scene.route.grid; if(!grid || !grid.edges || !grid.blockByIJ) return [];
-  if(PPR.grid === grid && PPR.spots) return PPR.spots;
-  const W = scene.ow && scene.ow.world; if(!W || !W.surfaceAt) return [];
-  const doors = homeDoorsOf(grid).filter(d => { const h = hoodAtWorld(d.x, d.y); return h && HOODS.indexOf(h) === 0; });
-  const rng = mulberry32(0x9a1e5), pool = doors.slice();
-  for(let k = pool.length - 1; k > 0; k--){ const r = Math.floor(rng()*(k + 1)), t = pool[k]; pool[k] = pool[r]; pool[r] = t; }
-  const out = [];
-  for(const d of pool){
-    if(out.some(q => Math.hypot(q.x - d.x, q.y - d.y) < PPR_CFG.spread)) continue;
-    for(const da of [140, -140, 200, -200]){
-      const al = d.along + da, e = d.e, P = edgePt(e, al, PPR_CFG.lat);
-      if(!PPR_HANG.every(([a, l]) => W.surfaceAt(P.x + e.dv.x*a + e.rv.x*l, P.y + e.dv.y*a + e.rv.y*l) === 'sidewalk')) continue;
-      out.push({ x: P.x, y: P.y, T: { x: e.dv.x, y: e.dv.y }, n: { x: e.rv.x, y: e.rv.y } });
-      break;
-    }
-    if(out.length >= 8) break;
-  }
-  PPR.grid = grid; PPR.spots = out;
-  return out;
-}
 /* THE BACKPACK (worn on the pose: pose.behind, before the torso, while they face the eye; pose.hip, over the back, while it is turned to it;
    the straps down the chest over the hoodie while they face the eye). In the body's own frame (G: across, forward, up), only the faces the eye
    sees -- a face is seen when it winds as the top does, which always is; the pocket on its back before the bag when the bag is between */
@@ -203155,34 +203144,37 @@ function pprPack(build, col){
 }
 let _pprHold = null;
 function pprHold(){ return _pprHold || (_pprHold = dwlHold({ visit: 'ppr' })); }
-function pprGang(S){
-  return PPR_HANG.map(([a, l, tw], i) => {
-    const L = streetLook(PPR_SEEDS[i], { adult: true, aid: 'none', type: 'porchPirate', sex: i === 1 ? 'f' : 'm' });
-    const x = S.x + S.T.x*a + S.n.x*l, y = S.y + S.T.y*a + S.n.y*l, th = Math.atan2(S.n.y, S.n.x) + tw;
-    return { i, L, x, y, th, mv: false, home: { x, y, th }, def: null, fp: null, loot: false, gone: false, pack: pprPack(L.build, PPR_PACKS[i]) };
+function pprGangMake(k){
+  const D = PPR_GANGS[k];
+  const gang = D.seeds.map((sd, i) => {
+    const L = streetLook(sd, { adult: true, aid: 'none', type: 'porchPirate', sex: i === 1 ? 'f' : 'm' });
+    return { i, L, x: 0, y: 0, th: 0, mv: false, def: null, fp: null, loot: false, gone: false, run: false, pack: pprPack(L.build, D.packs[i]) };
   });
+  return { k, gang, st: 'roam', t0: 0, armT: 0, scanT: 0, said: 0, quitT: 0, tgt: null, pr: null, sh: null, sd: null, hold: null, landed: false,
+           lx: 0, ly: 0, lth: 0, u: -1, p: -1, wp: [], cross: null, trail: [], wait: 0, down: null, lidFlip: null, any: false, c0: null };
 }
-function pprSay(scene, m, list, ms){ if(m && !m.gone) twkSay(scene, m, list, ms || 1900); }
-/* may they go after him now? */
+function pprSay(scene, m, list, ms){ if(m && !m.gone && scene.visProp("people", m.x, m.y)) twkSay(scene, m, list, ms || 1900); }
+/* may they go after HIM now? */
 function pprOk(scene){
   const ow = scene.ow;
   return !!(ow && ow.on && scene.state === "play" && !scene._inside && owTripMode(scene.mode) && !scene._slAPI && !missionBusy() && !fleetCur() && !FLEET_LOAN
     && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && TWK.stage === 'idle' && !scene._garage && !scene._rescueVan);
 }
+function pprTipGang(){ for(const R of PPR.gangs) if(R.tgt === 'tip') return R; return null; }
 /* someone after him (the defence bar's: defChased) */
-function pprChased(){ return (PPR.st === 'chase' && !PPR.quitT) || PPR.st === 'pry' || PPR.st === 'shove'; }
+function pprChased(){ const R = pprTipGang(); return !!R && ((R.st === 'chase' && !R.quitT) || R.st === 'pry' || R.st === 'shove'); }
 /* the hinge while they pry it and until it is down again (null: not theirs) */
 function pprLidFlip(scene){
-  if(pprPrying()){ PPR.lidHeld = true; return PPR.lidFlip !== false; }
+  if(pprPrying()){ PPR.lidHeld = true; PPR.lidFlip = pprTipGang().lidFlip; return PPR.lidFlip !== false; }
   if(PPR.lidHeld && scene.state === "play" && scene.lidAng >= 0.02) return PPR.lidFlip !== false;
   PPR.lidHeld = false; return null;
 }
 /* his lid pried up (the lid's ease, the play branch: lidLoadTarget) */
-function pprPrying(){ return PPR.st === 'pry' && PPR.lt - PPR.t0 < PPR_PRY.lidMs; }
-/* his smoke: they stand and stare, then give up (defFire) */
+function pprPrying(){ const R = pprTipGang(); return !!R && R.st === 'pry' && PPR.lt - R.t0 < PPR_PRY.lidMs; }
+/* his smoke: the gang after him stands and stares, then gives up (defFire) */
 function pprDef(scene, kind){
-  if(kind !== 'smoke' || PPR.st !== 'chase' || PPR.quitT) return;
-  PPR.quitT = scene.time.now; pprSay(scene, PPR.gang.find(m => !m.def), PPR_SAY.smoke, 1800);
+  const R = pprTipGang(); if(kind !== 'smoke' || !R || R.st !== 'chase' || R.quitT) return;
+  R.quitT = scene.time.now; pprSay(scene, R.gang.find(m => !m.def), PPR_SAY.smoke, 1800);
 }
 /* a member's beat in a defence or run down: true while it plays */
 function pprDefStep(m, now){
@@ -203191,148 +203183,269 @@ function pprDefStep(m, now){
   if(now - m.def.t0 >= defLen(m.def)){ m.def = null; m.fp = null; return false; }
   return true;
 }
-function pprGiveUp(scene, now, say){
-  const R = PPR; R.st = 'back'; R.t0 = now; R.quitT = 0; R.armT = now + PPR_CFG.coolMs; R.sh = null;
+/* a robot of theirs still on the street (the crew's or Silverline's) */
+function pprBotLive(b){ return !!b && (CREW_BOTS.indexOf(b) >= 0 || SVL_BOTS.indexOf(b) >= 0); }
+/* a robot let go (its lid down, back to its rounds) */
+function pprLetGo(b, now){
+  if(!b) return;
+  b.ppr = null; b.o.lidAng = 0; b.o.lidFlip = false;
+  if(!pprBotLive(b)) return;
+  b.wait = 0; if(b.sl) b.rest = 20000; if(now) b.pprCool = now + PPR_CFG.robotCool;
+}
+/* THE GANG SET DOWN on the walk: at a Flats corner off his screen (none near the other gang), or (near) the one nearest a point */
+function pprPlace(scene, C, R, near){
+  const L = C.list, W = C.W; let v = -1;
+  if(near){ let bd = Infinity; for(const u of L){ const d = Math.hypot(W.vx[u] - near.x, W.vy[u] - near.y); if(d < bd && d >= (near.min || 0)){ bd = d; v = u; } } }
+  else for(let k = 0; k < 60 && v < 0; k++){
+    const u = L[Math.floor(Math.random()*L.length)], x = W.vx[u], y = W.vy[u];
+    if(scene.visWorldPt(x, y, 300, 400)) continue;
+    if(PPR.gangs.some(o => o !== R && o.gang.length && Math.hypot(o.lx - x, o.ly - y) < PPR_CFG.apart)) continue;
+    v = u;
+  }
+  if(v < 0) return false;
+  R.lx = W.vx[v]; R.ly = W.vy[v]; R.u = v; R.p = -1; R.wp.length = 0; R.cross = null; R.wait = 0; R.trail = [{ x: R.lx, y: R.ly }];
+  R.st = 'roam'; R.tgt = null; R.any = false; R.pr = null; R.sh = null; R.quitT = 0;
+  for(const m of R.gang){ m.gone = false; m.loot = false; m.def = null; m.fp = null; m.flee = null; m.run = false; }
+  pprForm(scene, R, 0, 0, true);
+  return true;
+}
+/* back on the walk from wherever the chase left them: the leader on the nearest stretch of pavement, the three catching up */
+function pprRejoin(scene, C, R){
+  let cx = 0, cy = 0, n = 0; for(const m of R.gang){ cx += m.x; cy += m.y; n++; } if(!n) return;
+  const A = crewProject(C, cx/n, cy/n); if(!A){ pprPlace(scene, C, R); return; }
+  R.lx = A.x; R.ly = A.y; R.u = A.seg.a; R.p = A.seg.b; R.wp.length = 0; R.cross = null; R.wait = 0; R.trail = [{ x: R.lx, y: R.ly }];
+  R.wp.push({ x: C.W.vx[R.u], y: C.W.vy[R.u], v: R.u });
+  R.st = 'roam'; R.tgt = null; R.pr = null; R.sh = null; R.quitT = 0;
+}
+/* a point back along their trail: { x, y, dx, dy (the way it runs) } */
+function pprTrailAt(R, back){
+  let px = R.lx, py = R.ly, left = back, dx = Math.cos(R.lth), dy = Math.sin(R.lth);
+  for(let i = R.trail.length - 1; i >= 0; i--){
+    const q = R.trail[i], L = Math.hypot(px - q.x, py - q.y); if(L < 1e-3) continue;
+    dx = (px - q.x)/L; dy = (py - q.y)/L;
+    if(L >= left) return { x: px - dx*left, y: py - dy*left, dx, dy };
+    left -= L; px = q.x; py = q.y;
+  }
+  return { x: px, y: py, dx, dy };
+}
+/* THE LEADER'S WALK (the crew's own walk graph and legs: crewNext, crewLeg, the lights at a crossing) -- the distance gone */
+function pprWalk(scene, C, R, t, dt){
+  if(R.wait > 0){ R.wait -= dt; return 0; }
+  if(R.wp.length < 2 && R.u >= 0){ const e = crewNext(C, R); if(e) crewLeg(C, R, e); }
+  let w = R.wp[0];
+  while(w && Math.hypot(w.x - R.lx, w.y - R.ly) < 3){
+    R.wp.shift();
+    if(w.cross) R.cross = w.cross;
+    /* (at a corner now and then they stop and hang about a while, looking for a mark) */
+    if(w.v !== undefined && !w.over && Math.random() < PPR_CFG.loiterP){ const L = PPR_CFG.loiter; R.wait = L[0] + Math.random()*(L[1] - L[0]); return 0; }
+    w = R.wp[0];
+  }
+  if(!w) return 0;
+  let v = w.over ? PPR_CFG.walkV*1.5 : PPR_CFG.walkV;
+  if(R.cross){ if(crewMayCross(R.cross, t)) R.cross = null; else v = 0; }
+  const dx = w.x - R.lx, dy = w.y - R.ly, d = Math.hypot(dx, dy), s = Math.min(d, v*dt);
+  if(s <= 0) return 0;
+  R.lx += dx/d*s; R.ly += dy/d*s; R.lth = Math.atan2(dy, dx);
+  const q = R.trail[R.trail.length - 1];
+  if(!q || Math.hypot(q.x - R.lx, q.y - R.ly) > 8){ R.trail.push({ x: R.lx, y: R.ly }); if(R.trail.length > 30) R.trail.shift(); }
+  return s;
+}
+/* the three after the leader in their places on the trail (snap: put there) */
+function pprForm(scene, R, now, dt, snap){
+  let cx = 0, cy = 0; for(const m of R.gang){ cx += m.x; cy += m.y; } cx /= R.gang.length || 1; cy /= R.gang.length || 1;
+  for(const m of R.gang){
+    if(!snap && pprDefStep(m, now)) continue;
+    const F = PPR_FORM[m.i], P = pprTrailAt(R, F[0]), tx = P.x - P.dy*F[1], ty = P.y + P.dx*F[1], d = Math.hypot(tx - m.x, ty - m.y);
+    m.run = false;
+    if(snap || d > 420){ m.x = tx; m.y = ty; m.th = Math.atan2(P.dy, P.dx); m.mv = false; continue; }
+    if(d > 60){ twkStepOn(scene, m, tx, ty, PPR_CFG.jogV, dt); continue; }   // (catching up)
+    if(d > 1.5){ const s = Math.min(d, PPR_CFG.walkV*1.6*dt); m.th = Math.atan2(ty - m.y, tx - m.x); m.x += (tx - m.x)/d*s; m.y += (ty - m.y)/d*s; m.mv = true; }
+    else { m.mv = false; if(R.wait > 0) m.th = Math.atan2(cy - m.y, cx - m.x) + (m.i === 1 ? 0.5 : -0.3); }   // (stood about: turned in to each other)
+  }
+}
+/* A MARK: him with an order aboard, on his screen near them (one gang at him at a time); else a robot of the crew's or
+   Silverline's carrying one (b.carry) near them */
+function pprLook(scene, R, now){
+  const ow = scene.ow, P = PPR_CFG;
+  if(!PPR.gangs.some(o => o !== R && o.tgt === 'tip') && pprOk(scene) && (orderAboard(scene) || R.any)
+     && R.gang.some(m => Math.hypot(m.x - ow.px, m.y - ow.py) < P.see) && scene.visProp("people", R.lx, R.ly)){
+    pprGo(scene, R, 'tip', now); pprSay(scene, R.gang[0], PPR_SAY.spot, 1800); return;
+  }
+  for(const b of CREW_ALL){
+    if(!b.carry || b.ppr || b.out || b.hunt || b.svk || b.tow || b.blk || b.hdown || (b.chg && b.chg.st === "on") || now < (b.pprCool || 0)) continue;
+    if(Math.hypot(b.ex - R.lx, b.ey - R.ly) > P.robotSee) continue;
+    b.ppr = R; pprGo(scene, R, b, now); pprSay(scene, R.gang[0], b.sl ? PPR_SAY.svl : PPR_SAY.robot, 1800); return;
+  }
+}
+function pprGo(scene, R, tgt, now){ R.st = 'chase'; R.tgt = tgt; R.t0 = now; R.quitT = 0; R.said = now + 2600; R.c0 = { x: R.lx, y: R.ly }; R.wait = 0; }
+function pprGiveUp(scene, C, R, now, say){
+  if(R.tgt && R.tgt !== 'tip') pprLetGo(R.tgt, now);
   for(const m of R.gang){ if(!m.def) m.fp = null; }
   if(say) pprSay(scene, R.gang.find(m => !m.def) || R.gang[0], PPR_SAY.lost, 1800);
+  pprRejoin(scene, C, R); R.armT = now + PPR_CFG.coolMs;
 }
-/* off down the street away from him: the way along the grid most away from him, from where each is */
-function pprFleeGo(scene, now){
-  const R = PPR, ow = scene.ow; R.st = 'flee'; R.t0 = now; R.quitT = 0;
+/* off down the street away from where they did it: the way along the grid most away from it, from where each is */
+function pprFleeGo(scene, R, now){
+  const H = R.hold || { x: R.lx, y: R.ly }; R.st = 'flee'; R.t0 = now; R.quitT = 0;
   for(const m of R.gang){
-    let ax = m.x - ow.px, ay = m.y - ow.py; if(Math.hypot(ax, ay) < 1){ ax = 1; ay = 0; }
+    let ax = m.x - H.x, ay = m.y - H.y; if(Math.hypot(ax, ay) < 1){ ax = 1; ay = 0; }
     const D = DIRV.reduce((b, v) => (v.x*ax + v.y*ay > b.x*ax + b.y*ay ? v : b), DIRV[0]);
     m.flee = { x: m.x + D.x*3000 + ax*0.3, y: m.y + D.y*3000 + ay*0.3 }; m.fp = null;
   }
 }
+/* a robot they shoved over: down, held, up and on its way (svlHuntFallPose: as a ram leaves one) */
+function pprDownTick(R, now){
+  const D = R.down, b = D.b;
+  if(!pprBotLive(b)){ R.down = null; return; }
+  b.wait = 1e9; if(b.sl) b.rest = 1e9; b.o.lidAng = Math.max(0, b.o.lidAng - 0.02);
+  if(svlHuntFallPose(b.o, now - D.t0, D.side)){ b.o.knocked = false; b.o.tipT = 0; b.o.ku.a = 0; b.o.ku.b = 0; pprLetGo(b, now); R.down = null; }
+}
 /* EVERY FRAME (the street's tick, down or not: the snatch plays while he lies there) */
 function pprTick(scene){
-  const ow = scene.ow; if(!ow || !scene.route || !scene.time) return;
-  const now = scene.time.now, R = PPR, C = PPR_CFG, dt = Math.min(60, Math.max(0, now - (R.lt || now))); R.lt = now;
-  const spots = pprSpots(scene); if(!spots.length) return;
-  if(R.st === 'idle'){
-    if(now < R.coolT) return;
-    /* (back by another house, one he cannot see them walk up to) */
-    if(R.coolT > 0){ let k = 0; while(k < spots.length && scene.visWorldPt(spots[R.si % spots.length].x, spots[R.si % spots.length].y, 200, 300)){ R.si = (R.si + 1) % spots.length; k++; } if(k >= spots.length) return; }
-    R.gang = pprGang(spots[R.si % spots.length]); R.st = 'hang'; R.armT = 0; return;
-  }
-  const S = spots[R.si % spots.length], bx = ow.px, by = ow.py;
-  /* run down (twkRunOver: at speed, over backward) -- not while he is over */
+  const ow = scene.ow, grid = scene.route && scene.route.grid; if(!ow || !grid || !grid.edges || !scene.time) return;
+  const C = crewGraph(grid); if(!C.list.length) return;
+  const now = scene.time.now, dt = Math.min(60, Math.max(0, now - (PPR.lt || now))); PPR.lt = now;
+  if(PPR.grid !== grid){ PPR.grid = grid; PPR.gangs = []; }
+  /* (out from the start; a second gang about the Flats at night, gone again by day once off his screen and up to nothing) */
+  const want = isNightNow() ? 2 : 1;
+  if(PPR.gangs.length < want){ const R = pprGangMake(PPR.gangs.length); if(pprPlace(scene, C, R)){ PPR.gangs.push(R); R.armT = now + 8000; } }
+  if(PPR.gangs.length > want){ const R = PPR.gangs[PPR.gangs.length - 1];
+    if(R.st === 'roam' && !R.down && !R.gang.some(m => scene.visWorldPt(m.x, m.y, 120, 260))) PPR.gangs.pop(); }
+  for(const R of PPR.gangs) pprGangTick(scene, C, R, now, dt);
+}
+function pprGangTick(scene, C, R, now, dt){
+  const ow = scene.ow, P = PPR_CFG;
+  if(R.down) pprDownTick(R, now);
+  /* run down (twkRunOver: at speed, over backward) -- not the one shoving him over */
   if(scene.state === "play") for(const m of R.gang) if(!m.def && !m.gone && (R.st !== 'shove' || m !== R.sh)) twkRunOver(scene, m, now);
-  if(R.st === 'hang'){
-    for(const m of R.gang){ if(pprDefStep(m, now)) continue; m.mv = false; m.x = m.home.x; m.y = m.home.y; m.th = m.home.th; }
-    if(now < R.armT || !pprOk(scene) || !(orderAboard(scene) || R.any)) return;
-    if(Math.hypot(bx - S.x, by - S.y) > C.see || !scene.visProp("people", S.x, S.y)) return;
-    R.st = 'chase'; R.t0 = now; R.quitT = 0; R.said = now + 2600;
-    pprSay(scene, R.gang.find(m => !m.def), PPR_SAY.spot, 1800);
+  if(R.st === 'roam'){
+    pprWalk(scene, C, R, now, dt); pprForm(scene, R, now, dt, false);
+    if(now >= R.armT && now - R.scanT > P.scanMs){ R.scanT = now; pprLook(scene, R, now); }
     return;
   }
+  const tip = R.tgt === 'tip', b = tip ? null : R.tgt;
+  if(R.st === 'flee'){
+    if(tip && scene.state === "play" && now - R.t0 > 1500) scene._pprTook = false;   // (the spill they emptied is over)
+    for(const m of R.gang){
+      if(m.gone || pprDefStep(m, now)) continue;
+      twkStepOn(scene, m, m.flee.x, m.flee.y, P.runV, dt); m.run = true;
+      if(now - R.t0 > 1200 && !scene.visWorldPt(m.x, m.y, 120, 260)) m.gone = true;
+    }
+    /* (gone round the corner with it: about the Flats again somewhere else, after a while) */
+    if(R.gang.every(m => m.gone) || now - R.t0 > P.fleeMs){ if(pprPlace(scene, C, R)) R.armT = now + P.coolMs; else { R.st = 'roam'; R.tgt = null; } }
+    return;
+  }
+  if(!tip && !pprBotLive(b)){ if(R.st === 'chase') pprGiveUp(scene, C, R, now, false); else pprFleeGo(scene, R, now); return; }
+  const vx = tip ? ow.px : b.ex, vy = tip ? ow.py : b.ey;
   if(R.st === 'chase'){
-    if(!pprOk(scene)){ pprGiveUp(scene, now, false); return; }
-    if(!R.quitT) scene._huntedT = now;   // (running for it: WILLIAM_HUNT.boost; the defence bar up: defChased)
-    if(Math.hypot(bx - S.x, by - S.y) > C.lose || now - R.t0 > C.chaseMs){ pprGiveUp(scene, now, true); return; }
-    if(R.quitT && now - R.quitT > DEF.quitMs && !R.gang.some(m => m.def && m.def.kind !== 'smoke')){ pprGiveUp(scene, now, false); return; }
-    let shover = null;
+    if(tip){
+      if(!pprOk(scene)){ pprGiveUp(scene, C, R, now, false); return; }
+      if(!R.quitT) scene._huntedT = now;   // (running for it: WILLIAM_HUNT.boost; the defence bar up: defChased)
+      const near = Math.min(...R.gang.map(m => Math.hypot(vx - m.x, vy - m.y)));
+      if(Math.hypot(vx - R.c0.x, vy - R.c0.y) > P.lose || near > P.see*1.4 || now - R.t0 > P.chaseMs){ pprGiveUp(scene, C, R, now, true); return; }
+      if(R.quitT && now - R.quitT > DEF.quitMs && !R.gang.some(m => m.def && m.def.kind !== 'smoke')){ pprGiveUp(scene, C, R, now, false); return; }
+    } else if(!b.carry || b.hunt || b.svk || b.tow || b.hdown || b.out || now - R.t0 > P.robotMs){ pprGiveUp(scene, C, R, now, false); return; }
+    const lx = tip ? 0 : Math.cos(b.th)*24, ly = tip ? 0 : Math.sin(b.th)*24;   // (a robot: cut it off a step ahead)
+    let grab = null;
     for(const m of R.gang){
       if(pprDefStep(m, now)) continue;
       if(R.quitT){ m.mv = false; m.fp = defPose({ kind: 'smoke', t0: R.quitT + m.i*120 }, now); continue; }
-      /* (each in at his own side of him, so the three come round him rather than in a line) */
-      const a = Math.atan2(m.y - by, m.x - bx) + (m.i - 1)*0.35, tx = bx + Math.cos(a)*30, ty = by + Math.sin(a)*30, d = Math.hypot(bx - m.x, by - m.y);
-      twkStep(scene, m, tx, ty, d > 220 ? C.runV : C.jogV, dt); m.run = d > 220;
+      /* (each in at his own side of it, so the three come round it rather than in a line) */
+      const a = Math.atan2(m.y - vy, m.x - vx) + (m.i - 1)*0.35, tx = vx + lx + Math.cos(a)*30, ty = vy + ly + Math.sin(a)*30, d = Math.hypot(vx - m.x, vy - m.y);
+      twkStep(scene, m, tx, ty, d > 220 ? P.runV : P.jogV, dt); m.run = d > 220;
       if(defMarbleHit(m.x, m.y, now, m)){ m.def = { kind: 'slip', t0: now }; m.mv = false; pprSay(scene, m, DEF_SAY.slip, 1600); continue; }
-      if(d < C.reach && !shover) shover = m;
+      if(d < P.reach && !grab) grab = m;
     }
-    if(shover && !R.quitT){
-      if(defTaserFire(scene, null)){ shover.def = { kind: 'zap', t0: now }; shover.mv = false; R.quitT = now; pprSay(scene, shover, PPR_SAY.zap, 1500); }
-      else { R.st = 'pry'; R.t0 = now; R.pr = shover; R.sd = null; R.sh = null; R.landed = false; R.hold = { x: bx, y: by, yaw: ow.yaw }; shover.mv = false; pprSay(scene, shover, PPR_SAY.grab, 1500); }
+    if(grab && !R.quitT){
+      if(tip && defTaserFire(scene, null)){ grab.def = { kind: 'zap', t0: now }; grab.mv = false; R.quitT = now; pprSay(scene, grab, PPR_SAY.zap, 1500); return; }
+      R.st = 'pry'; R.t0 = now; R.pr = grab; R.sd = null; R.sh = null; R.landed = false; grab.mv = false;
+      R.hold = tip ? { x: vx, y: vy, yaw: ow.yaw } : { x: vx, y: vy, yaw: b.th };
+      if(!tip){ b.wait = 1e9; if(b.sl) b.rest = 1e9; }
+      pprSay(scene, grab, PPR_SAY.grab, 1500);
       return;
     }
-    if(now > R.said && !R.quitT){ const m = R.gang[Math.floor(Math.random()*R.gang.length)]; if(m && !m.def) pprSay(scene, m, PPR_SAY.chase, 1800); R.said = now + 3400 + Math.random()*2200; }
+    if(tip && now > R.said && !R.quitT){ const m = R.gang[Math.floor(Math.random()*R.gang.length)]; if(m && !m.def) pprSay(scene, m, PPR_SAY.chase, 1800); R.said = now + 3400 + Math.random()*2200; }
     return;
   }
   if(R.st === 'pry'){
     /* THE LID PRIED OPEN (Sir, 2026-12-15: "they didnt take what he spilled when he fell, lets have them pry his lid open and take what ever it
-       is then also knock him over after"): held where they caught him, the first one in at his side reaching into his hold as the lid comes up
-       (pprPrying: his lid's own ease), up with the parcel (pprTook: nothing left in him to spill), the lid let fall -- then the nearest of the
-       other two shoves him over */
-    const m = R.pr, el = now - R.t0, H = R.hold, P = PPR_PRY;
-    if(!ow.on || scene.state !== "play" || scene._inside || fleetCur()){ pprFleeGo(scene, now); return; }
-    ow.px = H.x; ow.py = H.y; ow.yaw = H.yaw; ow.vel = 0; scene.speed = 0; scene.botX = H.x; scene.botY = H.y;   // (held: they have hold of him)
-    /* (in at his side ACROSS the screen, the side he came from -- so his lid coming up and their hands in it are seen, not hidden behind him) */
+       is then also knock him over after"): held where they caught it, the first one in at its side reaching into its hold as the lid comes up
+       (his: pprPrying, his lid's own ease; a robot's: its o.lidAng), up with the parcel (his: pprTook, nothing left in him to spill; a robot's:
+       its order gone, crewGiveUp), the lid let fall -- then the nearest of the other two shoves it over */
+    const m = R.pr, el = now - R.t0, H = R.hold, Q = PPR_PRY;
+    if(tip){
+      if(!ow.on || scene.state !== "play" || scene._inside || fleetCur()){ pprFleeGo(scene, R, now); return; }
+      ow.px = H.x; ow.py = H.y; ow.yaw = H.yaw; ow.vel = 0; scene.speed = 0; scene.botX = H.x; scene.botY = H.y;   // (held: they have hold of him)
+    } else { b.wait = 1e9; if(b.sl) b.rest = 1e9; }
+    const bx = H.x, by = H.y;
+    /* (in at its side ACROSS the screen, the side they came from -- so the lid coming up and their hands in it are seen, not hidden behind it) */
     if(R.sd == null){ R.sd = Math.sign((m.x - bx) - (m.y - by)) || 1;
-      /* (his lid hinged on his far side from them, so it swings up away and the hold opens to them -- the pickup's hinge for a worker on that
-         side, tpHingeSideToward's own convention: latched till it is shut again, pprLidFlip) */
-      const wx = R.sd*Math.SQRT1_2, wy = -R.sd*Math.SQRT1_2, a = ow.yaw;
+      /* (the lid hinged on its far side from them, so it swings up away and the hold opens to them -- the pickup's hinge for a worker on
+         that side, tpHingeSideToward's own convention: latched till it is shut again, pprLidFlip) */
+      const wx = R.sd*Math.SQRT1_2, wy = -R.sd*Math.SQRT1_2, a = H.yaw;
       R.lidFlip = wx*(-Math.sin(a)) + wy*Math.cos(a) <= 0; }
+    if(!tip){ const kl = el < 350 ? el/350 : el < Q.lidMs ? 1 : Math.max(0, 1 - (el - Q.lidMs)/300);
+      b.o.lidAng = LOAD_ART.lidOpenAngle*kl*(2 - kl); b.o.lidFlip = R.lidFlip; b.o.moving = false; }
     const sx = bx + R.sd*46*Math.SQRT1_2, sy = by - R.sd*46*Math.SQRT1_2, d = Math.hypot(sx - m.x, sy - m.y);
     if(d > 1){ const s2 = Math.min(d, 0.16*dt); m.x += (sx - m.x)/d*s2; m.y += (sy - m.y)/d*s2; }
     m.th = Math.atan2(by - m.y, bx - m.x); m.mv = false;
-    const k = el < P.inMs ? el/P.inMs : el < P.inMs + P.digMs ? 1 : Math.max(0, 1 - (el - P.inMs - P.digMs)/P.outMs);
-    /* (bent over his open hold, both hands down into it -- not out over the lid at head height) */
+    const k = el < Q.inMs ? el/Q.inMs : el < Q.inMs + Q.digMs ? 1 : Math.max(0, 1 - (el - Q.inMs - Q.digMs)/Q.outMs);
+    /* (bent over the open hold, both hands down into it -- not out over the lid at head height) */
     m.fp = { lift: [0.3 + 0.25*k, 0.3 + 0.25*k], bend: [0.9 - 0.6*k, 0.9 - 0.6*k], waist: 0.15 + 0.4*k, legs: [[0.25, 0.3], [-0.2, 0.25]], drop: 2 + 3*k };
-    if(!m.loot && el >= P.inMs + P.digMs*0.6){ m.loot = true; scene._pprTook = true; scene.bagOnBoard = false; pprSay(scene, m, PPR_SAY.loot, 2000); }
+    if(!m.loot && el >= Q.inMs + Q.digMs*0.6){
+      m.loot = true; pprSay(scene, m, PPR_SAY.loot, 2000);
+      if(tip){ scene._pprTook = true; scene.bagOnBoard = false; }
+      else { b.carry = false; crewGiveUp(b);
+        if(!b.sl && typeof tpToast === "function") tpToast("Porch pirates robbed " + crewTitle(b.n) + "!"); }
+    }
     if(m.loot) m.fp = { lift: [0.26, 0.26], bend: [1.2, 1.2] };
-    /* (the other two close in: the shover to his other side) */
-    const sh = R.gang.filter(o => o !== m && !o.def).sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by))[0] || null;
-    /* (the shover round to his far side across the screen, the third a step behind the pryer, watching) */
+    /* (the shover round to its far side across the screen, the third a step behind the pryer, watching) */
+    const sh = R.gang.filter(o => o !== m && !o.def).sort((a, c) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(c.x - bx, c.y - by))[0] || null;
     for(const o of R.gang) if(o !== m && !pprDefStep(o, now)){
       const tx = o === sh ? bx - R.sd*58*Math.SQRT1_2 : bx + R.sd*70*Math.SQRT1_2 + 52*Math.SQRT1_2, ty = o === sh ? by + R.sd*58*Math.SQRT1_2 : by - R.sd*70*Math.SQRT1_2 + 52*Math.SQRT1_2;
-      if(Math.hypot(tx - o.x, ty - o.y) > 4) twkStepOn(scene, o, tx, ty, C.jogV, dt); else o.mv = false;
+      if(Math.hypot(tx - o.x, ty - o.y) > 4) twkStepOn(scene, o, tx, ty, P.jogV, dt); else o.mv = false;
       if(!o.mv) o.th = Math.atan2(by - o.y, bx - o.x); }
-    if(el >= P.inMs + P.digMs + P.outMs){ m.fp = null;
-      if(sh){ R.st = 'shove'; R.t0 = now; R.sh = sh; R.landed = false; sh.mv = false; } else pprFleeGo(scene, now); }
+    if(el >= Q.inMs + Q.digMs + Q.outMs){ m.fp = null;
+      if(sh){ R.st = 'shove'; R.t0 = now; R.sh = sh; R.landed = false; sh.mv = false; }
+      else { if(!tip) pprLetGo(b, now); pprFleeGo(scene, R, now); } }
     return;
   }
   if(R.st === 'shove'){
-    const m = R.sh, M = FIGHT_MOVES.tackle, u = Math.min(1, (now - R.t0)/M.ms), d = Math.hypot(bx - m.x, by - m.y), H = R.hold;
-    if(H && !R.landed && scene.state === "play"){ ow.px = H.x; ow.py = H.y; ow.vel = 0; scene.speed = 0; scene.botX = H.x; scene.botY = H.y; }
+    const m = R.sh, M = FIGHT_MOVES.tackle, u = Math.min(1, (now - R.t0)/M.ms), H = R.hold, bx = H.x, by = H.y, d = Math.hypot(bx - m.x, by - m.y);
+    if(tip){ if(!R.landed && scene.state === "play"){ ow.px = H.x; ow.py = H.y; ow.vel = 0; scene.speed = 0; scene.botX = H.x; scene.botY = H.y; } }
+    else if(!R.down){ b.wait = 1e9; if(b.sl) b.rest = 1e9; b.o.lidAng = Math.max(0, b.o.lidAng - 0.02); }
     m.th = Math.atan2(by - m.y, bx - m.x); m.fp = fightPose('tackle', u); m.mv = false;
-    if(u < M.hit && d > 34){ const s = Math.min(d - 34, 0.12*dt); m.x += (bx - m.x)/d*s; m.y += (by - m.y)/d*s; }   // (the lunge: in on him)
+    if(u < M.hit && d > 34){ const s = Math.min(d - 34, 0.12*dt); m.x += (bx - m.x)/d*s; m.y += (by - m.y)/d*s; }   // (the lunge: in on it)
     for(const o of R.gang) if(o !== m && !pprDefStep(o, now)){ o.mv = false; o.th = Math.atan2(by - o.y, bx - o.x); }
     if(!R.landed && u >= M.hit){
       R.landed = true;
-      if(scene.state === "play" && ow.on && d < C.reach + 24 && !fleetPhys().fly){
-        const fx = Math.cos(m.th), fy = Math.sin(m.th);
-        scene._kickTip = Math.sign(fx*(by - m.y) - fy*(bx - m.x)) || 1;   // (over, away from the shove)
-        scene._kickU = scene.tipPushU(bx - m.x, by - m.y);
-        scene._kickCause = "pirate";
-        scene.damage = Math.min(95, scene.damage + 14*CARGO_DAMAGE_SENS);
-        scene.speed *= 0.6;
-        if(typeof sfxThump === "function") sfxThump(0.7);
+      const fx = Math.cos(m.th), fy = Math.sin(m.th), seen = scene.visProp("people", bx, by);
+      if(tip){
+        if(scene.state === "play" && ow.on && d < P.reach + 24 && !fleetPhys().fly){
+          scene._kickTip = Math.sign(fx*(by - m.y) - fy*(bx - m.x)) || 1;   // (over, away from the shove)
+          scene._kickU = scene.tipPushU(bx - m.x, by - m.y);
+          scene._kickCause = "pirate";
+          scene.damage = Math.min(95, scene.damage + 14*CARGO_DAMAGE_SENS);
+          scene.speed *= 0.6;
+          if(typeof sfxThump === "function") sfxThump(0.7);
+          pprSay(scene, m, PPR_SAY.shove, 1500);
+        }
+      } else {
+        /* (a robot: over away from the shove, down a while, then up and on its rounds with nothing aboard) */
+        b.o.lidAng = 0; R.down = { b, t0: now, side: Math.sign(fx*Math.sin(b.th) - fy*Math.cos(b.th)) || 1 };
+        if(seen && typeof sfxThump === "function") sfxThump(0.45);
         pprSay(scene, m, PPR_SAY.shove, 1500);
-      } else R.missed = true;
+      }
     }
-    if(u >= 1){ m.fp = null; R.missed = false; pprFleeGo(scene, now); }   // (over or not, the parcel is theirs: off they go)
-    return;
-  }
-  if(R.st === 'flee'){
-    if(scene.state === "play" && now - R.t0 > 1500) scene._pprTook = false;   // (the spill they emptied is over)
-    for(const m of R.gang){
-      if(m.gone || pprDefStep(m, now)) continue;
-      twkStepOn(scene, m, m.flee.x, m.flee.y, C.runV, dt); m.run = true;
-      if(now - R.t0 > 1200 && !scene.visWorldPt(m.x, m.y, 120, 260)) m.gone = true;
-    }
-    if(R.gang.every(m => m.gone) || now - R.t0 > C.fleeMs){ R.gang = []; R.st = 'idle'; R.coolT = now + C.coolMs; R.si = (R.si + 1) % spots.length; R.sh = null; R.any = false; }
-    return;
-  }
-  if(R.st === 'back'){
-    let all = true;
-    for(const m of R.gang){
-      if(pprDefStep(m, now)){ all = false; continue; }
-      m.run = false;
-      if(!twkStepOn(scene, m, m.home.x, m.home.y, C.walkV, dt)) all = false;
-      else { m.mv = false; m.th = m.home.th; }
-    }
-    if(all){ R.st = 'hang'; R.any = false; }
-    /* (he comes back at them with an order before they are home: after him again once the cool-down is past) */
+    if(u >= 1){ m.fp = null; pprFleeGo(scene, R, now); }   // (over or not, the parcel is theirs: off they go)
     return;
   }
 }
-/* THE GANG, queued in the world (after the Tweakers): each at its own place; the taser's flicker and the marbles' daze as theirs */
+/* THE GANGS, queued in the world (after the Tweakers): each at its own place; the taser's flicker and the marbles' daze as theirs */
 function pprQueue(scene, t, queuePerson, layerFor){
-  if(scene._inside || !PPR.gang.length) return;
+  if(scene._inside || !PPR.gangs.length) return;
   const now = scene.time.now;
-  for(const m of PPR.gang){
+  for(const R of PPR.gangs) for(const m of R.gang){
     if(m.gone || !scene.visProp("people", m.x, m.y)) continue;
     const L = m.L, x = m.x, y = m.y, th = m.th, mv = !!m.mv;
     if(m.def && m.def.kind === 'run') m.fp = defPose(m.def, now);   // (run down: the fall plays out even while he is over)
@@ -203348,13 +203461,25 @@ function pprQueue(scene, t, queuePerson, layerFor){
     queuePerson(kx, ky, g => draw(g));
   }
 }
-/* CONSOLE / TEST: the gang to the spot nearest him, armed, and at him with or without an order */
-function pprSummon(){
-  const s = typeof scn === "function" ? scn() : null; if(!s || !s.ow) return false;
-  const sp = pprSpots(s); if(!sp.length) return false;
-  let bi = 0; sp.forEach((q, i) => { if(Math.hypot(q.x - s.ow.px, q.y - s.ow.py) < Math.hypot(sp[bi].x - s.ow.px, sp[bi].y - s.ow.py)) bi = i; });
-  PPR.si = bi; PPR.gang = pprGang(sp[bi]); PPR.st = 'hang'; PPR.armT = 0; PPR.coolT = 0; PPR.any = true;
-  return sp[bi];
+/* CONSOLE / TEST: pprSummon() -- the day's gang to the corner nearest him, armed, and at him with or without an order (R.any);
+   pprSummon(n) -- to crew robot #n instead, an order put aboard it so they go for it */
+function pprSummon(n){
+  const s = typeof scn === "function" ? scn() : null; if(!s || !s.ow || !s.route || !s.route.grid) return false;
+  const C = crewGraph(s.route.grid); if(!C.list.length) return false;
+  if(!PPR.gangs.length){ PPR.grid = s.route.grid; PPR.gangs.push(pprGangMake(0)); }
+  const R = PPR.gangs[0];
+  if(R.tgt && R.tgt !== 'tip') pprLetGo(R.tgt, 0);
+  const b = n ? CREW_BOTS.find(q => q.n === n) : null;
+  if(n && !b) return false;
+  if(b){ b.carry = true; b.pprCool = 0; b.ppr = null; }
+  /* (on the pavement a little way off it: behind the robot, or beside him) */
+  const X = b ? b.ex : s.ow.px, Y = b ? b.ey : s.ow.py, A = crewProject(C, X, Y);
+  if(!pprPlace(s, C, R, { x: X, y: Y })) return false;
+  if(A){ const W = C.W, ax = W.vx[A.seg.a], ay = W.vy[A.seg.a], L = Math.hypot(W.vx[A.seg.b] - ax, W.vy[A.seg.b] - ay) || 1, ux = (W.vx[A.seg.b] - ax)/L, uy = (W.vy[A.seg.b] - ay)/L;
+    const k0 = (A.x - ax)*ux + (A.y - ay)*uy, sg = b ? -(Math.sign(Math.cos(b.th)*ux + Math.sin(b.th)*uy) || 1) : (k0 > L/2 ? -1 : 1), k = Math.max(0, Math.min(L, k0 + sg*260));
+    R.lx = ax + ux*k; R.ly = ay + uy*k; R.u = A.seg.a; R.p = A.seg.b; R.wp.length = 0; R.wp.push({ x: C.W.vx[R.u], y: C.W.vy[R.u], v: R.u }); R.trail = [{ x: R.lx, y: R.ly }]; pprForm(s, R, 0, 0, true); }
+  R.armT = 0; R.any = !b;
+  return { x: R.lx, y: R.ly };
 }
 /* ==================== SILVERLINE HUNTS (svl-hostile; Sir, 2026-12-13: "have the silverline bots be hostile to tipsy and his fleet in
    general. like how william is to tipsey") ====================
@@ -243711,7 +243836,7 @@ class WorldScene extends Phaser.Scene {
     S._strip = o.strip || null;   // (A ROBOT BEING PARTED OUT, the Tweakers': { wheels: false, lid: false, flag: false, guts } -- drawBotBodyRaw leaves those off)
     S.tipT = o.tipT; S.tipDir = U.b || 1; S.tipU = U; S.tipStartRoll = 0;
     S.roll = (U.a ? 0 : U.b*(Math.PI/2)*o.tipT) + (o.roll || 0); S.pitch = U.a ? -U.a*(Math.PI/2)*o.tipT : (o.pitch || 0); S.pitchPivot = U.a ? BODY.hx*U.a : 0;   // (o.pitch: a rival's nose up or down the hill -- rivalPitch)
-    S.lidAng = o.lidAng; S.lidHingeFlip = false; S.state = o.knocked ? "tipped" : "play";
+    S.lidAng = o.lidAng; S.lidHingeFlip = !!o.lidFlip; S.state = o.knocked ? "tipped" : "play";
     S.speed = o.moving ? 0.1 : 0; S.wheelPhase = o.wheelPhase; S.flagLean = o.moving ? -0.2 : 0;
     S.tilt = 0; S.stuckAmt = 0; S.slide = false; S.hjFace = false; S.rightT = 0; S._landMs = 1e9; S._land = null; S._xraySkip = true;
     S._gearWP = undefined; S._flagWind = o.moving ? 1 : 0; S._flagT = t; S._lidClacked = true;
