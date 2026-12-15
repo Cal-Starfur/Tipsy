@@ -174687,18 +174687,51 @@ function houseCanopy(fn){
         T(x0+8+(x1-x0-16)*k/5, x0+8+(x1-x0-16)*(k+0.55)/5, 12, 40, 0.8, shade(trim,.82));
     }
 
-    slab(0, WW, 0, 26, -1, -10, shade(wall,.70));       // plinth
+    /* the plinth only between the bays and past them (Sir, 2026-12-15: "the doors dont go to the ground"): a bay's door comes down to
+       the apron, as an engine's has to roll straight out over its sill */
+    let plA = 0;   // (laid west to east between the bays' jambs, each stretch before the jamb east of it: W37)
 
-    /* ---- three appliance bays ---- */
+    /* ---- three appliance bays ---- the middle one OPEN (Sir, 2026-12-15: "we should have one of the doors open"), the engine
+       inside nose to the street; everything behind the opening clipped to it (Palmline Garage's open bay) */
+    const OPEN = 1;
     for(let i=0;i<3;i++){
       const [x0,x1] = BAYS[i];
-      slab(x0-10, x1+10, 20, 224, 2, -10, shade(wall,1.14));
-      F(x0, x1, 26, 210, '#2b2118', null, 0, -1);
-      for(let j=0;j<6;j++)
-        F(x0+4, x1-4, 32+j*30, 54+j*30, '#c9b48e', shade(wall,.85), 1.5, -2);
+      if(x0-10 > plA) slab(plA, x0-10, 0, 26, -1, -10, shade(wall,.70)); plA = x1+10;
+      slab(x0-10, x0, 0, 224, 2, -10, shade(wall,1.14)); slab(x1, x1+10, 0, 224, 2, -10, shade(wall,1.14));   // the jambs, to the ground
+      if(i !== OPEN){
+        F(x0, x1, 0, 210, '#2b2118', null, 0, -1);
+        for(let j=0;j<7;j++)
+          F(x0+4, x1-4, 3+j*29, 27+j*29, '#c9b48e', shade(wall,.85), 1.5, -2);
+      } else {
+        const deep = 300, bz = 210, red = '#b3261e';
+        ctx.save();
+        poly([P(x0,0,bz),P(x1,0,bz),P(x1,0,0),P(x0,0,0)]);
+        ctx.clip();
+        F(x0, x1, 0, bz, '#2a2723', null, 0, -deep);                    // the apparatus floor's back wall, in the dark
+        S(x0, 0, -deep, 0, bz, '#3a3631');                              // its side wall
+        T(x0, x1, 0, -deep, 0, '#4d4943');                              // the floor
+        T(x0+8, x0+12, -2, -deep, 0.3, '#c9a227'); T(x1-12, x1-8, -2, -deep, 0.3, '#c9a227');   // the bay's yellow lines
+        /* the engine, nose out: its body back into the dark, the cab, the grille and bumper nearest */
+        const e0 = x0+20, e1 = x1-20;
+        box(e0-4, e1+4, -110, -78, 0, 30, '#1a1e22', '#23282d', '#15181b');            // front wheels, under the cab
+        box(e0, e1, -300, -100, 30, 132, shade(red,1.1), red, shade(red,.72));        // the body
+        box(e0, e1, -100, -34, 30, 118, shade(red,1.1), red, shade(red,.72));         // the cab, on its wheels
+        F(e0+6, e1-6, 72, 110, '#2c3a44', null, 0, -33.6);                            // windscreen
+        F(e0+10, e1-10, 96, 106, '#5c7383', null, 0, -33.4);                          // its glint
+        F(e0+30, e1-30, 34, 64, '#c9ced3', null, 0, -33.6);                           // grille
+        for(let k=0;k<4;k++) F(e0+32, e1-32, 38+k*7, 41+k*7, '#8d949a', null, 0, -33.4);
+        F(e0+6, e0+22, 44, 56, '#f2ecd8', null, 0, -33.6); F(e1-22, e1-6, 44, 56, '#f2ecd8', null, 0, -33.6);   // headlights
+        F(e0, e1, 60, 66, '#efe8d6', null, 0, -33.6);                                 // the white band
+        box(e0-2, e1+2, -34, -26, 16, 32, '#d4d8dc', '#c2c7cc', '#9aa0a6');           // bumper
+        box(e0+18, e1-18, -66, -50, 118, 126, '#e23a2e', '#c42c22', '#8f1f18');       // the light bar
+        ctx.restore();
+        /* the door run up under the lintel: its bottom section showing */
+        F(x0+4, x1-4, 196, 208, '#c9b48e', shade(wall,.85), 1.5, -3);
+      }
       slab(x0-10, x1+10, 210, 226, 1, -9, trim);        // lintel
       F((x0+x1)/2-13, (x0+x1)/2+13, 232, 258, trim, null, 0, 1.4);   // bay number plate
     }
+    slab(plA, WW, 0, 26, -1, -10, shade(wall,.70));   // the plinth on past the last bay
 
     /* ---- the crew entrance, in the tower bay ----
        THE DOOR IS THE DOOR KIT'S (D13-D15, W33): one leaf in the station's cream, 80 across (a 496..576 -- the old door's 66 at 548 grown
