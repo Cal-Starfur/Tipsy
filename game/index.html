@@ -40898,7 +40898,8 @@ const FS_PLAN = walkinDefine({ name: FS_IN.name, from: 'The Flats Fire Station',
   /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, along it either way) */
   street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
   /* (seen through, W11: the open doorway) */
-  openings: [{ lab: [[FS_IN.DOOR[0], 0], [FS_IN.DOOR[1], 0]], z: [0, FS_IN.DZ] }] });
+  openings: [{ lab: [[FS_IN.DOOR[0], 0], [FS_IN.DOOR[1], 0]], z: [0, FS_IN.DZ] },
+    { lab: [[182, 0], [322, 0]], z: [0, 210] }] });   // (and the open middle bay: its engine and the far wall through it -- Sir, 2026-12-15)
 /* (W31: what stands over it on screen -- the Picture House west of its north end, its walls up over the room's north wall; Seabreeze Hats south
    of it; the press building over the block's south side) */
 POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Picture House', 'Seabreeze Hats', 'Tidewater Press', 'Surfside Diner', 'Charge depot'];
@@ -147798,7 +147799,8 @@ function houseCanopy(fn){
     /* ---- THE ENGINE in bay 2, nose east to its door: the game's own fire engine (the vehicle art's 'firetruck', Sir: "use things that exist"),
        drawn by its own drawer as a still piece of the room (fx.car) ---- */
     { const eb = (BAYS[1][0] + BAYS[1][1])/2;
-      items.push({ a: 240, b: eb, z: 0, solids: [solid(40, 440, eb - 54, eb + 54, 150, 'fire engine')], draw: () => {}, fx: { car: { kind: 'firetruck', prop: true, a: 240, b: eb, fdir: 0, seed: 7 } } }); }
+      /* (seeR: its reach about its key for walkinThrough -- 400 long and keyed at its middle, it is seen through the open bay by its nose) */
+      items.push({ a: 240, b: eb, z: 0, seeR: 240, solids: [solid(40, 440, eb - 54, eb + 54, 150, 'fire engine')], draw: () => {}, fx: { car: { kind: 'firetruck', prop: true, a: 240, b: eb, fdir: 0, seed: 7 } } }); }
 
     /* ---- THE WATCH DESK along the west wall (92): red panels to the floor, a navy line, a steel top; in runs of 40 down b keyed down its
        middle (Marco west of it, the visitors east); what stands on it its own piece ---- */
@@ -217989,7 +217991,7 @@ class WorldScene extends Phaser.Scene {
     const vis = shut ? () => false : (a, b, R, h) => walkinSeenThrough(pk, a, b, R, h, seen);
     const G = (a, b, h) => this.W(X0 + a, Y0 + b, h), tmp = [];
     const _rz = v.rise || 0, _bcs = pk.displace ? walkinBodyClips(pk, X0 + _rz, Y0 + _rz) : null;   // (the body where the building stands: a room up on a shelf is drawn -rise from it)
-    if(!shut) this.queueFramePieces(tmp, pk.name, X0, Y0, 1, "pkx|" + pk.name, -1e9, it => { const a = it.a || 0, b = it.b; return a < W - 5 && b < D - 5 && vis(a, b, 170, 440) && (!_bcs || _bcs.some(_bc => a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20)); }, 0);   // (-40: a far wall standing on the body's own back line, keyed at its outer face -30 -- the estate's hall, seen through its door)
+    if(!shut) this.queueFramePieces(tmp, pk.name, X0, Y0, 1, "pkx|" + pk.name, -1e9, it => { const a = it.a || 0, b = it.b; return a < W - 5 && b < D - 5 && vis(a, b, it.seeR || 170, 440) && (!_bcs || _bcs.some(_bc => a > _bc[0] - 40 && a < _bc[1] + 20 && b > _bc[2] - 40 && b < _bc[3] + 20)); }, 0);   // (-40: a far wall standing on the body's own back line, keyed at its outer face -30 -- the estate's hall, seen through its door)
     if(!shut) tmp.shift();                                                        // (its ground, apron and all: in its place, the floor inside its walls)
     /* (EACH PIECE CLIPPED TO THE BODY RECT IT STANDS IN, as the floor is -- its box up to the room's height, out over the far walls' 30 where the
        rect meets the room's own edge: a far wall runs the room's whole length, and keyed inside the body it stood its full length out past the
