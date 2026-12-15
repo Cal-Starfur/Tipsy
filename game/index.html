@@ -238602,12 +238602,14 @@ class WorldScene extends Phaser.Scene {
     /* the hull: a pentagon in plan (the bow a long point), straight sides, Tipsey's chamfer and bevel */
     const plan = [[-HL, -HW], [SH, -HW], [HL, 0], [SH, HW], [-HL, HW]];
     /* a skin's print and finish on a wall (a rectangle in plan run a0..a1 x +-hw, z0..z1), the faces that are seen: as the planes' fuselage */
-    const wallPrint = (a0, a1, hw, z0, z1) => {
+    /* (ring0: any plan, anticlockwise -- the hull's own pentagon, so the print runs on round the bow as one piece, never stopping at its
+       root with a wall of print across the deck: Sir, 2026-12-15, Riptide's "nose piece isnt a continuation") */
+    const wallPrint = (a0, a1, hw, z0, z1, ring0) => {
       if(!WEAR || !(BPW.print || BPW.fin)) return;
-      const ring = [[a1, -hw], [a1, hw], [a0, hw], [a0, -hw]], hh = z1 - z0;
+      const ring = ring0 || [[a1, -hw], [a1, hw], [a0, hw], [a0, -hw]], hh = z1 - z0, n = ring.length;
       const Lay = BPW.print ? this.printLayout(BPW.print, ring, hh, 'body') : null;
-      for(let i = 0; i < 4; i++){
-        const [p, q] = [ring[i], ring[(i + 1) % 4]], nrm = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]][i];
+      for(let i = 0; i < n; i++){
+        const [p, q] = [ring[i], ring[(i + 1) % n]], el = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nrm = [(q[1] - p[1])/el, -(q[0] - p[0])/el, 0];
         if(!sees(nrm[0], nrm[1], 0)) continue;
         const quad = [P(p[0], p[1], z0), P(q[0], q[1], z0), P(q[0], q[1], z1), P(p[0], p[1], z1)];
         const lt = Math.max(0, Math.min(1, (V.lit(nrm) - 0.66)/0.31));
@@ -238620,7 +238622,7 @@ class WorldScene extends Phaser.Scene {
     parts.push({ h: 20, draw: () => {
       solid(prismH(plan, 0, HH), WHITE, (i, n) => bodyCol(n));
       solid(prismH(grow(0.6), 0, 9), 0x2a2f36, (i, n) => Math.abs(n[2]) > 0.5 ? null : 0x2a2f36);
-      wallPrint(-HL + 10, SH - 6, HW + 0.4, 10, HH - 6);
+      wallPrint(0, 0, 0, 10, HH - 6, grow(0.4));
       if(WEAR && SKIN.stripe2) solid(prismH(grow(0.7), SZ2, SZ2 + 4), SKIN.stripe2, (i, n) => Math.abs(n[2]) > 0.5 ? null : SKIN.stripe2);
       solid(prismH(grow(0.8), SZ0, SZ1), STRIPEC, (i, n) => Math.abs(n[2]) > 0.5 ? null : STRIPEC);
       if(WEAR){ const ac = (-HL + SH)/2;
