@@ -260782,6 +260782,10 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
   if(HJW.lastTap && HJW.lastTap !== HJW._seenTap){ HJW._seenTap = HJW.lastTap; HJW.lastTapNow = now; }
   ow.vel = HJW.speed*TK;                                          // (his real speed: the wheels and the rest of the game)
   if(HJW.spin){ const sl = Math.sin((HJW.spinAng || 0) - (HJW.head || 0)); ow.drift = { dir: ow.yaw, on: true, slip: Math.abs(sl) < 0.2 ? 0.2*Math.sign(sl || 1) : sl }; }   // (the drift's marks while he slides: driftFxTick)
+  /* AND OFF THE BAND ON A SLANT (Sir, 2026-12-15: "this should lay down skids too, when i take off slanted"): a pull aimed to one side has
+     him bite off the line at an angle -- his back tyres laying marks down while he spins up to speed, the harder the slant the darker */
+  else if(HJW.stage === 'live' && !HJW.air && Math.abs(HJW.aimK || 0) > 0.04 && HJW.s < HJW_PLAN.startY + 200){   // (from the band on past the cones)
+    const sl = Math.min(0.9, 0.25 + Math.abs(HJW.aimK)*2.2)*Math.sign(HJW.aimK); ow.drift = { dir: ow.yaw, on: true, slip: sl }; }
   else if(ow.drift && ow.drift.on) ow.drift = null;
   /* his wheels turn with him (Sir, 2026-12-15: "when releasing it doesnt seem like tipsys wheels are rolling"): the course returns before
      owStep's own wheelPhase, so it turns them here, off his real speed as owStep does */
@@ -261365,20 +261369,23 @@ function driftFxTick(scene, ow){
   if(!ow || !ow.on) return;
   const off = (ow.py < -1500 && WORLDGEN_COAST && !!fhTrailSurface(ow.px, ow.py)) || (WORLDGEN_COAST && typeof bdShown === "function" && bdShown() && bdOnSand(ow.px, ow.py)), air = (ow.jumpZ || 0) >= 1 || (ow.duneAirZ || 0) >= 1;   // (ruts and dust in the Boardwalk Dash's sand too)
   const mud = off && !air ? fhMudAt(ow.px, ow.py) : 0, fast = Math.abs(ow.vel)/OW_D.vMax;
-  const drifting = !!(ow.drift && ow.drift.on);
+  /* A SPIN-OUT MARKS THE GROUND TOO (Sir, 2026-12-15: "i really like the skids that got laid from the puddle spin lets add that to the game
+     everywhere"): wherever he pirouettes (ow.spin: a wet floor, a puddle), his back tyres leave the drift's marks and smoke as he comes round */
+  const spun = !!ow.spin && Math.abs(ow.vel || 0) > 0.01;
+  const drifting = !!(ow.drift && ow.drift.on) || spun;
   if(!sk.length && !sm.length && !F.spray.length && !drifting && !mud && !(off && fast > 0.6)){ F.last = null; return; }
   const dtS = Math.min(scene._frameDt || 16, 40)/1000, dr = ow.drift, c = Math.cos(ow.yaw), sn = Math.sin(ow.yaw);
   const wheels = [-1, 1].map(sd => ({ x: ow.px - c*22 - sn*sd*15, y: ow.py - sn*22 + c*sd*15 }));
-  const sliding = dr && dr.on && Math.abs(dr.slip) > 0.15;
+  const sliding = (dr && dr.on && Math.abs(dr.slip) > 0.15) || spun, slipA = Math.max(spun ? 0.6 : 0, dr && dr.on ? Math.abs(dr.slip) : 0);
   const col = mud ? FH_DIRT.wetMark : off ? FH_DIRT.mark : 0x16171a;
   if((sliding || (mud && fast > 0.08)) && !air){
-    const a = mud ? 0.9 : Math.min(1, Math.abs(dr.slip)*1.6);
+    const a = mud ? 0.9 : Math.min(1, slipA*1.6);
     if(F.last) wheels.forEach((w, i) => { const l = F.last[i]; if(Math.hypot(w.x - l.x, w.y - l.y) > 6){ sk.push({ x0: l.x, y0: l.y, x1: w.x, y1: w.y, a, col, life: 6, l0: 6 }); F.last[i] = w; } });
     else F.last = wheels;
   } else F.last = null;
   for(const m of sk) m.life -= dtS;
   if(sk.length > 260 || (sk.length && sk[0].life <= 0)) F.skid = sk.filter(m => m.life > 0).slice(-260);
-  if(dr && dr.on && Math.abs(dr.slip) > 0.18 && !mud && (F.smokeT += dtS) > 0.045){ F.smokeT = 0;
+  if(slipA > 0.18 && !air && !mud && (F.smokeT += dtS) > 0.045){ F.smokeT = 0;
     for(const w of wheels) F.smoke.push({ x: w.x, y: w.y, z: 4, r: off ? 8 : 6, life: off ? 1.1 : 0.9, l0: off ? 1.1 : 0.9, dust: off }); }
   else if(off && !air && !mud && fast > 0.6 && (F.dustT += dtS) > 0.09){ F.dustT = 0;      // (the dust trail at speed)
     for(const w of wheels) F.smoke.push({ x: w.x, y: w.y, z: 3, r: 5, life: 0.7, l0: 0.7, dust: true, faint: true }); }
