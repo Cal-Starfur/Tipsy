@@ -237472,9 +237472,10 @@ class WorldScene extends Phaser.Scene {
      height zc, scaled s; mouthZ where the bar goes (null for none) */
   /* the face's eyes in SKIN's eye colour: two round ones, or the skin's own EYE_SHAPES shape laid on the visor (Sir, 2026-12-13: Riptide's
      boat "fix his eyes to look like the silverlines eye bar" -- SK_SILVERLINE's 'visor', the one red bar) */
-  faceEyes(V, F, zc, s){
+  faceEyes(V, F, zc, s){   // (FACE_BAR_X, FACE_BAR_VIS: a one-bar eye's stretch and its visor's, on a vehicle's face)
     const shape = SKIN.eyeShape && EYE_SHAPES[SKIN.eyeShape];
-    if(shape && !shape.fn){ for(const ey of (shape.single ? [0] : [-7, 7])) for(const poly of shape.polys) V.Q(poly.map(([dy, dz]) => F((ey + dy)*s, zc + dz*s)), SKIN.eye); return; }
+    const sx = shape && shape.single ? FACE_BAR_X : 1;   // (one bar for eyes: drawn wide, across the wider visor -- Sir, 2026-12-15, Riptide: "make his eye red beam wider")
+    if(shape && !shape.fn){ for(const ey of (shape.single ? [0] : [-7, 7])) for(const poly of shape.polys) V.Q(poly.map(([dy, dz]) => F((ey + dy*sx)*s, zc + dz*s)), SKIN.eye); return; }
     for(const ey of [-7, 7]) V.Q([...Array(12)].map((_, i) => { const ph = i/12*Math.PI*2; return F(ey*s + Math.cos(ph)*3.5*s, zc + Math.sin(ph)*3.5*s); }), SKIN.eye);
   }
   tipseyFace(V, a, zc, s, o){
@@ -237500,10 +237501,10 @@ class WorldScene extends Phaser.Scene {
       else this.faceEyes(V, Fw, zc, s);
       if(o.mouthZ != null) V.Q(rect(-16*s, 16*s, o.mouthZ - 2*s, o.mouthZ + 2*s), MOUTH_BAR);
       return; }
-    const A = a + dir*0.4, F = (y, z) => V.P(A, b + y, z);
-    const vis = [F(-13*s, zc - 5*s), F(13*s, zc - 5*s), F(13*s, zc + 5*s), F(-13*s, zc + 5*s)];
+    const A = a + dir*0.4, F = (y, z) => V.P(A, b + y, z), _sh = SKIN.eyeShape && EYE_SHAPES[SKIN.eyeShape], VW = _sh && _sh.single ? 13*FACE_BAR_VIS : 13;   // (a one-bar face: its visor wider for the wide bar)
+    const vis = [F(-VW*s, zc - 5*s), F(VW*s, zc - 5*s), F(VW*s, zc + 5*s), F(-VW*s, zc + 5*s)];
     V.Q(vis, SKIN.visor);
-    for(let k = 0; k < 4; k++){ const p0 = [A, b + [-13, 13, 13, -13][k]*s, zc + [-5, -5, 5, 5][k]*s], p1 = [A, b + [13, 13, -13, -13][k]*s, zc + [-5, 5, 5, -5][k]*s];
+    for(let k = 0; k < 4; k++){ const p0 = [A, b + [-VW, VW, VW, -VW][k]*s, zc + [-5, -5, 5, 5][k]*s], p1 = [A, b + [VW, VW, -VW, -VW][k]*s, zc + [-5, 5, 5, -5][k]*s];
       V.line(p0, p1, SKIN.outline, 1.1); }
     if(this._xEyes) for(const ey of [-7, 7]) for(const d of [-1, 1]) V.line([A, b + ey*s - 3*s, zc - d*3*s], [A, b + ey*s + 3*s, zc + d*3*s], 0xff7a1a, 1.8);
     else this.faceEyes(V, F, zc, s);
@@ -256264,6 +256265,7 @@ const decalLum = c => (((c >> 16) & 255)*0.299 + ((c >> 8) & 255)*0.587 + (c & 2
    polygons in the VISOR's own plane, [along the face, up], about each eye's
    centre (+/-7, z 45) -- the visor spans +/-13 by 40..50. `single` shapes
    are drawn once, centred, instead of once per eye. */
+const FACE_BAR_X = 1.45, FACE_BAR_VIS = 1.35;
 const EYE_SHAPES = (() => {
   const ell = (rx, rz, n = 18, a0 = 0, a1 = Math.PI*2) => {
     const o = [];
