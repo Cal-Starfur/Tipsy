@@ -260093,11 +260093,11 @@ const HJW_PLAN = {
   cx: 5690, startY: 19560, yaw: Math.PI/2,
   rug: { x: 5700, y: 19800 },                                    // (the rug's middle: MISSION_MAT_SITES 'jump-hydrant')
   closed: { x0: 5520, x1: 5860, y0: 19504, y1: 21160 },          // the pavement swept while the run is up (owCorridor)
-  side: 110,                                                     // the stick moves him this far either side of the lane
+  side: 66,                                                      // the stick moves him this far either side of the lane
   /* THE RAMPS' WIDTHS (Sir, 2026-12-15: "make the launch ramp wider. i dont want him to be able to miss the launch but he can miss the
      catch but lets make it wider too"): the kicker reaches past the farthest a pull can aim him (side), the catch ramp wider than it was
      (TILE each side) but short of that */
-  kickHW: 136, catchHW: 80,
+  kickHW: 80, catchHW: 80,   // (the kicker back to the catch ramp's width -- Sir, 2026-12-15: "way too wide"; side holds his aim inside it, so the launch is never missed)
   /* REAL RAMPS (Sir, 2026-12-15: "lets not use a slab for our ramp ... i want a real ramp like our fire hoop jump but wider"): the Fire Hoop's
      built skate ramp (queuePlacedObjects' 'ramp': its wood, its slats, its metal lip), at these widths, stood up off the paving */
   kickLift: 24, catchLift: 18,
