@@ -203285,6 +203285,7 @@ function svlKickTick(scene, K, t){
    its clock is the scene's, from the fall (svlTowDown, after fallMs). Console: svlTowNow() knocks the nearest of theirs over. */
 const SVL_TOW = { waitMs: 1500, driveMs: 3200, inD: 2400, exitMs: 300, liftMs: 750, setMs: 450, boardMs: 250, leaveMs: 3000, outD: 2800,
                   carryZ: 30, flank: 42, backMs: 25000, maxGap: 900,
+                  botChance: 0.3,   // (now and then one of the two is their humanoid robot -- svlframe -- as his own crew's Gideon: RESCUE_BOT; Sir, 2026-12-15)
                   call: ["Unit down! Calling the van.", "Help! Silverline unit down!", "Mayday! Send the tow!"],
                   crew: ["Up you get, buddy.", "Another one? Again?", "Easy, easy... got it."] };
 let SVL_TOWS = [];
@@ -203321,7 +203322,7 @@ function svlTowPlan(scene, b, side, t){
   const board = loaded + walk2, leave = board + A.boardMs, gone = leave + A.leaveMs;
   const fdir = ((Math.round(Math.atan2(Tv.y, Tv.x)/(Math.PI/2)) % 4) + 4) % 4;
   return { b, side, t0: t, pl, P, Tv, L: pl.L, doors, pair, rear, bot, perp, park, exit, lift, carry, load, loaded, board, leave, gone, fdir,
-           seed: (b.n*7919) ^ 0x51e7, said: false, hid: false };
+           seed: (b.n*7919) ^ 0x51e7, said: false, hid: false, botI: Math.random() < A.botChance ? (Math.random() < 0.5 ? 0 : 1) : -1 };
 }
 /* the van at time t: where, and whether it rolls (null: not on the street) */
 function svlTowVan(T, t){
@@ -203341,7 +203342,8 @@ function svlTowCrew(T, t){
   const botAt = svlTowBot(T, t);
   return [0, 1].map(i => {
     const sg = i ? 1 : -1, door = T.doors[T.pair[i]], fl = { x: T.bot.x + T.perp.x*sg*SVL_TOW.flank, y: T.bot.y + T.perp.y*sg*SVL_TOW.flank };
-    const m = { seed: T.seed + i*131, look: svlCrewLook(), lift: 0, moving: false, z: 0 };   // (their own humanoid build: svlframe)
+    const m = { seed: T.seed + i*131, lift: 0, moving: false, z: 0 };
+    if(i === T.botI) m.look = svlCrewLook(); else m.U = SVL_CREW_UNIFORM;   // (a person in their uniform; now and then their humanoid robot: svlframe)
     if(t < T.lift){ const L = Math.hypot(fl.x - door.x, fl.y - door.y), k = Math.min(1, (t - T.exit)*ws/(L || 1));
       Object.assign(m, lerp(door, fl, k)); m.moving = k < 1; m.th = k < 1 ? Math.atan2(fl.y - door.y, fl.x - door.x) : Math.atan2(T.bot.y - fl.y, T.bot.x - fl.x); return m; }
     if(t < T.loaded){ const p = botAt; m.x = p.x + T.perp.x*sg*SVL_TOW.flank; m.y = p.y + T.perp.y*sg*SVL_TOW.flank;
@@ -203398,7 +203400,7 @@ function svlTowQueue(scene, vq){
     const V = svlTowVan(T, now);
     if(V && scene.visProp("car", V.x, V.y)) vq.push({ depth: V.x + V.y, fn: (g, t) => scene.drawProp(g, "svlvan", V.x, V.y, t || now, T.fdir, 0, V.s*0.05, 0x51e7, null) });
     const C = svlTowCrew(T, now);
-    if(C) for(const m of C) if(scene.visProp("officer", m.x, m.y, 0)) vq.push({ depth: m.x + m.y, fn: (g, t) => scene.drawCrew(g, m, t || now, true) });
+    if(C) for(const m of C) if(scene.visProp("officer", m.x, m.y, 0)) vq.push({ depth: m.x + m.y, fn: (g, t) => scene.drawCrew(g, m, t || now, !!m.look) });
   }
 }
 SEASON_HOOKS.queue.push(svlTowQueue);
