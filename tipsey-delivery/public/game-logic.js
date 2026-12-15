@@ -174738,28 +174738,10 @@ function houseCanopy(fn){
         for(let j=0;j<7;j++)
           F(x0+4, x1-4, 3+j*29, 27+j*29, '#c9b48e', shade(wall,.85), 1.5, -2);
       } else {
-        const deep = 300, bz = 210, red = '#b3261e';
-        ctx.save();
-        poly([P(x0,0,bz),P(x1,0,bz),P(x1,0,0),P(x0,0,0)]);
-        ctx.clip();
-        F(x0, x1, 0, bz, '#2a2723', null, 0, -deep);                    // the apparatus floor's back wall, in the dark
-        S(x0, 0, -deep, 0, bz, '#3a3631');                              // its side wall
-        T(x0, x1, 0, -deep, 0, '#4d4943');                              // the floor
-        T(x0+8, x0+12, -2, -deep, 0.3, '#c9a227'); T(x1-12, x1-8, -2, -deep, 0.3, '#c9a227');   // the bay's yellow lines
-        /* the engine, nose out: its body back into the dark, the cab, the grille and bumper nearest */
-        const e0 = x0+20, e1 = x1-20;
-        box(e0-4, e1+4, -110, -78, 0, 30, '#1a1e22', '#23282d', '#15181b');            // front wheels, under the cab
-        box(e0, e1, -300, -100, 30, 132, shade(red,1.1), red, shade(red,.72));        // the body
-        box(e0, e1, -100, -34, 30, 118, shade(red,1.1), red, shade(red,.72));         // the cab, on its wheels
-        F(e0+6, e1-6, 72, 110, '#2c3a44', null, 0, -33.6);                            // windscreen
-        F(e0+10, e1-10, 96, 106, '#5c7383', null, 0, -33.4);                          // its glint
-        F(e0+30, e1-30, 34, 64, '#c9ced3', null, 0, -33.6);                           // grille
-        for(let k=0;k<4;k++) F(e0+32, e1-32, 38+k*7, 41+k*7, '#8d949a', null, 0, -33.4);
-        F(e0+6, e0+22, 44, 56, '#f2ecd8', null, 0, -33.6); F(e1-22, e1-6, 44, 56, '#f2ecd8', null, 0, -33.6);   // headlights
-        F(e0, e1, 60, 66, '#efe8d6', null, 0, -33.6);                                 // the white band
-        box(e0-2, e1+2, -34, -26, 16, 32, '#d4d8dc', '#c2c7cc', '#9aa0a6');           // bumper
-        box(e0+18, e1-18, -66, -50, 118, 126, '#e23a2e', '#c42c22', '#8f1f18');       // the light bar
-        ctx.restore();
+        /* THE ROOM THROUGH IT (Sir, 2026-12-15: "with the door open we should see the interor not this dark shape"): the opening a
+           hole onto the apparatus floor behind (a walk-in's, W11 -- the room's middle bay, its engine and all), as the crew door is */
+        const q = [P(x0, 0.5, 210), P(x1, 0.5, 210), P(x1, 0.5, 0), P(x0, 0.5, 0)];
+        poly(q, '#1c1813'); if(SEE) HOLE(q);
         /* the door run up under the lintel: its bottom section showing */
         F(x0+4, x1-4, 196, 208, '#c9b48e', shade(wall,.85), 1.5, -3);
       }
