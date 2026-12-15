@@ -238953,7 +238953,8 @@ class WorldScene extends Phaser.Scene {
        sides narrowing a touch to the roof, a glass strip down each, the panel let into the roof. Same hull, same hit box: only its look */
     const RK = WEAR && SKIN.cabin === 'raked', ZL = RK ? 112 : 118;
     if(RK){
-      const KA0 = -200, KAF = 150, KAR = 10, KB0 = 78, KB1 = 64, KZT = 112, GL = SKIN.visor || 0x0e0f12;
+      const KA0 = -200, KAF = 95, KAR = -30, KB0 = 78, KB1 = 64, KZT = 112,   // (KAF short of the bow's root, SH: its foot stays on the deck's straight run, never out past the tapering sides -- Sir, 2026-12-15, "the geormetry doesnt quite fit togetehr on these corners")
+             GL = SKIN.visor || 0x0e0f12;
       const at = (u, v, sg) => { const a = KAF + (KAR - KAF)*u, bb = (KB0 + (KB1 - KB0)*u)*v*sg; return [a, bb, Z0 + (KZT - Z0)*u]; };   // (on the screen: u up it 0..1, v across 0..1)
       parts.push({ h: 70, draw: () => {
         const side = sg => [[KA0, sg*KB0, Z0], [KAF, sg*KB0, Z0], [KAR, sg*KB1, KZT], [KA0, sg*KB1, KZT]];
@@ -239007,7 +239008,7 @@ class WorldScene extends Phaser.Scene {
         ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false, roll: heel*(RID.rollSg || 1), pitch: -trimA });
     } });
     /* the lidar mast, forward on the lid: a pole, the line's puck with its cyan ring (his eye colour worn), a cap */
-    const MA = RK ? -60 : 70;   // (on the raked cabin's shorter roof, further aft)
+    const MA = RK ? -110 : 70;   // (on the raked cabin's shorter roof, further aft)
     if(!RID) parts.push({ h: 140, draw: () => {
       this.avLathe(V, MA, 0, [[ZL, 3.4], [ZL + 62, 3]], DARK, null, 10);
       this.avLathe(V, MA, 0, [[ZL + 62, 8], [ZL + 70, 8]], 0x23272d, null, 12);
