@@ -276054,6 +276054,20 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"wake-rider", icon:"boat", place:"Pelican Harbor, The Flats",
     note:"Riptide waits off the east quay at the top of Pelican Harbor: stop on the quay's bay beside him, or come alongside in your own survey boat.",
     pin(){ return { x: BR_PLAN.host.x, y: BR_PLAN.host.y }; } },
+  /* THE OTHER HOODS' RIVAL RACES (Sir, 2026-12-15: rivals listed with the side missions): held, like everything else, for their hood's
+     season (SEASON_HOOD_OF; seasonSideOpen hides them till the hood is his) */
+  { id:"foothill-scramble", name:"Foothill Scramble",
+    desc:"Race Atlas, an off-road robot on tank treads, over the foothill trails above Las Palmas.",
+    card:"over the foothill trails", par:"Beat Atlas for Trail Boss",
+    status:"playable", trophyId:"trail-boss", icon:"race", place:"Las Palmas park, Boardwalk",
+    note:"Atlas waits in the Las Palmas park at the foot of the Foothill Path: stop beside him.",
+    pin(){ return { x: ATLAS.host.x, y: ATLAS.host.y }; } },
+  { id:"boardwalk-dash", name:"Boardwalk Dash",
+    desc:"Race Dash along the Boardwalk, out Sunset Pier and back and over the dunes.",
+    card:"the Boardwalk, the pier and the dunes", par:"Beat Dash for Pier Pressure",
+    status:"playable", trophyId:"pier-pressure", icon:"race", place:"The Boardwalk, University",
+    note:"Dash waits by the promenade lamp on the Boardwalk: stop beside him.",
+    pin(){ return { x: DASH.host.x, y: DASH.host.y }; } },
 ];
 
 function tpSkinById(id){ return TP_SKINS.find(s=>s.skinId===id); }
