@@ -262184,7 +262184,7 @@ const HJW_PLAN = {
      roll-out), braking only to stop short of the block's end; the hydrants' water lies in a puddle past the catch ramp, and through it
      at speed he spins (the wet floor's pirouette, WET) */
   roll: { bleed: 0.00015, brake: 0.0005, stopBack: 90 },
-  pud: { ahead: 1.7, rx: 64, ry: 40, endBack: 240, spinMs: 950, turns: 1, vSlip: 0.08 },
+  pud: { ahead: 1.7, rx: 64, ry: 40, endBack: 240, spinMs: 950, turns: 1, vSlip: 0.08, grip: 0.72, endAng: 0.2 },
   /* THE SLINGSHOT (Sir, 2026-12-14: "a pull back and like an angry bird mechanic and hes burning out while you have it drawn back";
      "we dont show the player the target range ... its all by feel"): on the line he is hooked into a band between the two cones ahead of
      him. Drag back (anywhere on the screen, away from the ramp) and he is drawn back on it, his tyres burning out the harder the further;
@@ -262240,7 +262240,7 @@ function hjwPutOnLine(scene){
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.jumpPitch = 0;
   HJW.s = P.startY; HJW.lat = P.cx; HJW.prev = HJW.s;
   HJW.charge = 0; HJW.chargeSm = 0; HJW.air = null; HJW.locked = null; HJW.passed = 0; HJW.rolling = false; HJW.flightSpeed = 0; HJW.speed = 0;
-  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
+  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.head = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
   HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0; HJW.pull = null; HJW.pullFrac = 0; HJW.aim = 0; HJW.aimK = 0; HJW.launchV = 0; HJW.pullT = scene.time.now;
   scene.owCorridor = hjwCorridor();
   hjwMeter(true);
@@ -262410,14 +262410,21 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
       const R = P.roll, U = P.pud, rem = P.closed.y1 - R.stopBack - HJW.s;
       /* EVERY clean landing rides on (the original's: the charge held through the roll-out, he coasted at his flight speed till the next jump's
          reset, hjPendingReset 1500): never bled or braked on the paving; only stopped on the far pavement, over the zebra (winRide) */
-      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur, hr = h/TK; S.t += hr; HJW.spinAng += S.rate*hr*2*(1 - u); HJW.speed *= Math.max(0, 1 - hr*0.0004); if(S.t >= S.dur){ HJW.spin = null; HJW.spinAng = 0; } }   // (one whole turn: he comes out of it facing down the paving, rolling on straight, never crabbing sideways)
+      /* THE SPIN, A DRIFT (Sir, 2026-12-15: "a similar reaction to when he turns in a race leaving his skid marks but he should catch and go in
+         the direction he is facing, not slide"): he slides on down the paving as he comes round, the drift's tyre marks and smoke off his back
+         wheels (driftFxTick reads ow.drift); late in the turn the grip catches, his line swings to where he faces, and he drives off that way */
+      if(HJW.spin){ const S = HJW.spin, u = S.t/S.dur, hr = h/TK; S.t += hr; HJW.spinAng += S.rate*hr*2*(1 - u); HJW.speed *= Math.max(0, 1 - hr*0.0004);
+        const face = Math.atan2(Math.sin(HJW.spinAng), Math.cos(HJW.spinAng));
+        if(u > S.grip){ const dh = Math.atan2(Math.sin(face - HJW.head), Math.cos(face - HJW.head)); HJW.head += dh*Math.min(1, hr/90); }
+        if(S.t >= S.dur){ HJW.spin = null; HJW.spinAng = face; HJW.head = face; } }
       const pd = hjwPuddle(ch), ex = (HJW.lat - pd.x)/U.rx, ey = (HJW.s - pd.y)/U.ry;
       if(!HJW.spin && !HJW.spunPud && ex*ex + ey*ey < 1 && HJW.speed > U.vSlip){   // (through the puddle: the pirouette)
         HJW.spunPud = true; const dir = Math.random() < 0.5 ? 1 : -1;
-        HJW.spin = { t: 0, dur: U.spinMs, rate: dir*Math.PI*2*U.turns/U.spinMs };
+        HJW.head = HJW.head || 0; const end = (Math.random()*2 - 1)*U.endAng;                   // (he comes out of it a touch off straight, and drives off that way)
+        HJW.spin = { t: 0, dur: U.spinMs, rate: (dir*Math.PI*2*U.turns + end)/U.spinMs, grip: U.grip };
  }
       { const rem2 = P.closed.y1 + P.winRide - HJW.s; HJW.speed = rem2 <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem2)); }   // (ALL TEN: rides off down the paving, over the zebra, and rolls to a stop on the far pavement)
-      HJW.s += HJW.speed*h;
+      { const hd = HJW.head || 0, C = P.closed; HJW.s += HJW.speed*Math.cos(hd)*h; HJW.lat = Math.max(C.x0 + 50, Math.min(C.x1 - 50, HJW.lat - HJW.speed*Math.sin(hd)*h)); }   // (along his line: down the paving, or the way the spin left him facing)
       const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
       HJW.z = cz; continue;
     }
@@ -262475,6 +262482,8 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
   }
   if(HJW.lastTap && HJW.lastTap !== HJW._seenTap){ HJW._seenTap = HJW.lastTap; HJW.lastTapNow = now; }
   ow.vel = HJW.speed*TK;                                          // (his real speed: the wheels and the rest of the game)
+  if(HJW.spin){ const sl = Math.sin((HJW.spinAng || 0) - (HJW.head || 0)); ow.drift = { dir: ow.yaw, on: true, slip: Math.abs(sl) < 0.2 ? 0.2*Math.sign(sl || 1) : sl }; }   // (the drift's marks while he slides: driftFxTick)
+  else if(ow.drift && ow.drift.on) ow.drift = null;
   /* his wheels turn with him (Sir, 2026-12-15: "when releasing it doesnt seem like tipsys wheels are rolling"): the course returns before
      owStep's own wheelPhase, so it turns them here, off his real speed as owStep does */
   scene.wheelPhase = (scene.wheelPhase || 0) - Math.min(ow.vel, OW_D.vMax)*0.28*dt;   // (no faster than his own top speed turns them: past it the hub strobes and reads as stopped)
