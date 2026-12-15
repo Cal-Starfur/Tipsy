@@ -204922,10 +204922,20 @@ function pprGangMake(k){
            lx: 0, ly: 0, lth: 0, u: -1, p: -1, wp: [], cross: null, trail: [], wait: 0, down: null, lidFlip: null, any: false, c0: null };
 }
 function pprSay(scene, m, list, ms){ if(m && !m.gone && scene.visProp("people", m.x, m.y)) twkSay(scene, m, list, ms || 1900); }
+/* HIS DEPOT IS SAFE (Sir, 2026-12-15: "keep them off his depot pad"): in a charge depot's room, on its pad, or in its doorway
+   (depotDoorWants' room and door zone) -- not to be gone after there, and a chase into it is given up */
+function pprAtDepot(scene){
+  const g = scene.route && scene.route.grid; if(!g) return false;
+  for(const d of depotsOf(g)){
+    if(Math.abs(d.cu.ux - scene.botX) + Math.abs(d.cu.uy - scene.botY) > 900) continue;
+    if(depotDoorWants(d, scene.botX, scene.botY)) return true;
+  }
+  return false;
+}
 /* may they go after HIM now? */
 function pprOk(scene){
   const ow = scene.ow;
-  return !!(ow && ow.on && scene.state === "play" && !scene._inside && owTripMode(scene.mode) && !scene._slAPI && !missionBusy() && !fleetCur() && !FLEET_LOAN
+  return !!(ow && ow.on && scene.state === "play" && !scene._inside && !pprAtDepot(scene) && owTripMode(scene.mode) && !scene._slAPI && !missionBusy() && !fleetCur() && !FLEET_LOAN
     && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && TWK.stage === 'idle' && !scene._garage && !scene._rescueVan);
 }
 function pprTipGang(){ for(const R of PPR.gangs) if(R.tgt === 'tip') return R; return null; }
