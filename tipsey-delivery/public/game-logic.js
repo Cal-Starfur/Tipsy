@@ -269588,6 +269588,7 @@ function streetPlan(){
   /* THE GRAPH: every line cut where it meets another; nodes at the cuts and the ends, edges the polylines between */
   const polys = [...lines.map(L => ({ kind: L.kind, pts: L.pts })), ...rim.map(e => ({ kind: "rim", pts: e }))];
   if(RIVER_CURVED) polys.push({ kind: "river", pts: RIVER_COURSE });   // (the river, a line of the graph: its blocks front its quays, each street over it a bridge)
+  const graphOf = polys => {
   const cuts = polys.map(() => []), SH = 1, segHash = new Map();
   polys.forEach((L, li) => { for(let k = 0; k < L.pts.length - 1; k++){ const a = L.pts[k], b = L.pts[k + 1];
     for(let i = Math.floor(Math.min(a[0], b[0])/SH); i <= Math.floor(Math.max(a[0], b[0])/SH); i++) for(let j = Math.floor(Math.min(a[1], b[1])/SH); j <= Math.floor(Math.max(a[1], b[1])/SH); j++){
@@ -269608,7 +269609,66 @@ function streetPlan(){
     for(let s = 0; s < stops.length - 1; s++){ const [t0, u0, v0] = stops[s], [t1, u1, v1] = stops[s + 1]; if(Math.hypot(u1 - u0, v1 - v0) < 0.05 && t1 - t0 < 0.5) continue;
       const pts = [[u0, v0]]; for(let k = Math.floor(t0) + 1; k <= Math.ceil(t1) - 1 && k <= n0; k++) pts.push(L.pts[k]); pts.push([u1, v1]);
       const a = node(u0, v0), b = node(u1, v1); if(a === b) continue; nodes[a].deg++; nodes[b].deg++;
-      edges.push({ a, b, kind: L.kind, pts: pts.map(p => [p[0]*B, p[1]*B]) }); } });
+      edges.push({ a, b, kind: L.kind, pts: pts.map(p => [p[0]*B, p[1]*B]), split: !!L.split }); } });
+  return { nodes, edges }; };
+  /* SP7, THE BLOCKS EVENED OUT (Sir, 2026-12-16: "we have some shapes that are divisible in the new map and some of the roads seem
+     really wider then they should be"): a face far bigger than the plan's run of blocks is cut by a street across its long way (on the
+     grain where the grain runs near that way), the graph rebuilt; then a face too small to hold a block -- two streets run close, the
+     ground between them only more paving, which reads as one too-wide road -- loses its shortest street side (never an avenue, the
+     river or the rim), and a street left with a short loose end loses that stub. Faces in blocks, from the graph's half edges. */
+  const facesOf = (nodes, edges) => { const TAU = Math.PI*2, inc = nodes.map(() => []);
+    edges.forEach((e, k) => { if(e.dead) return; const p = e.pts, m = p.length;
+      inc[e.a].push({ h: k*2, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
+      inc[e.b].push({ h: k*2 + 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
+    const seen = new Uint8Array(edges.length*2), out = [];
+    for(let h0 = 0; h0 < seen.length; h0++){ if(seen[h0] || edges[h0 >> 1].dead) continue; const hs = []; let h = h0, g = 0;
+      while(!seen[h] && g++ < 4000){ seen[h] = 1; hs.push(h); const e = edges[h >> 1], v = h & 1 ? e.a : e.b, back = h ^ 1;
+        const tin = inc[v].find(q => q.h === back).ang; let best = null, bd = Infinity;
+        for(const q of inc[v]){ let d = ((tin - q.ang) % TAU + TAU) % TAU; if(q.h === back) d = TAU; if(d < bd){ bd = d; best = q; } }
+        h = best.h; }
+      if(h !== h0) continue;
+      const pts = []; for(const x of hs){ const e = edges[x >> 1], q = x & 1 ? e.pts.slice().reverse() : e.pts; for(let k = pts.length ? 1 : 0; k < q.length; k++) pts.push([q[k][0]/B, q[k][1]/B]); }
+      let A = 0; for(let k = 0; k < pts.length; k++){ const p = pts[k], q = pts[(k + 1) % pts.length]; A += p[0]*q[1] - q[0]*p[1]; }
+      out.push({ hs, pts, A: A/2 }); }
+    const sg = Math.sign(out.reduce((t, f) => t + Math.sign(f.A), 0)) || 1;
+    return out.filter(f => Math.sign(f.A) === sg).map(f => Object.assign(f, { A: Math.abs(f.A) })); };
+  const SPLIT_A = 1.9, SMALL_A = 0.3;
+  const inPoly = (pts, x, y) => { let c = false; for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j];
+    if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0])*(y - a[1])/(b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const splitBig = (nodes, edges) => { let added = 0;
+    for(const f of facesOf(nodes, edges).filter(f => f.A > SPLIT_A)){ const n = f.pts.length; let cx = 0, cy = 0; for(const p of f.pts){ cx += p[0]; cy += p[1]; } cx /= n; cy /= n;
+      { /* (its middle: the point deepest inside it -- a crescent's or a ring's face has its average outside) */
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for(const p of f.pts){ x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+        let bd = -1; for(let x = x0; x <= x1; x += 0.08) for(let y = y0; y <= y1; y += 0.08){ if(!inPoly(f.pts, x, y)) continue; let d = Infinity;
+          for(let k = 0; k < n; k++){ const a = f.pts[k], b = f.pts[(k + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1)));
+            d = Math.min(d, Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t)); }
+          if(d > bd){ bd = d; cx = x; cy = y; } }
+        if(bd < 0) continue; }
+      if(!spInPlan(cx, cy)) continue;
+      let sxx = 0, syy = 0, sxy = 0; for(const p of f.pts){ const dx = p[0] - cx, dy = p[1] - cy; sxx += dx*dx; syy += dy*dy; sxy += dx*dy; }
+      const th = 0.5*Math.atan2(2*sxy, sxx - syy), v = [-Math.sin(th), Math.cos(th)];   // (across the long way)
+      let d = v; for(const fam of [0, 1]){ const q = dirOf("st", fam, cx, cy); if(Math.abs(q[0]*v[0] + q[1]*v[1]) > 0.8) d = q; }
+      const hit = sgn => { let best = Infinity; for(let k = 0; k < n; k++){ const a = f.pts[k], b = f.pts[(k + 1) % n];
+          const X = segX([cx, cy], [cx + d[0]*sgn*4, cy + d[1]*sgn*4], a, b); if(X){ const t = Math.hypot(X[0] - cx, X[1] - cy); if(t < best) best = t; } } return best; };
+      const t0 = hit(-1), t1 = hit(1); if(!isFinite(t0) || !isFinite(t1) || t0 + t1 < 0.8) continue;
+      const pts = []; for(let t = -t0 - 0.03; t < t1 + 0.03; t += 0.1) pts.push([cx + d[0]*t, cy + d[1]*t]); pts.push([cx + d[0]*(t1 + 0.03), cy + d[1]*(t1 + 0.03)]);
+      polys.push({ kind: "st", pts, split: true }); added++; }
+    return added; };
+  let nodes, edges;
+  for(let round = 0; round < 6; round++){
+    ({ nodes, edges } = graphOf(polys));
+    const stubs = () => { for(let again = true, g = 0; again && g < 50; g++){ again = false;
+      for(const e of edges){ if(e.dead || e.kind === "river" || e.kind === "rim") continue;
+        if((nodes[e.a].deg === 1 || nodes[e.b].deg === 1) && (nodes[e.a].deg >= 3 || nodes[e.b].deg >= 3)){ let L = 0; for(let k = 1; k < e.pts.length; k++) L += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]);
+          if(L < 0.4*B){ e.dead = true; nodes[e.a].deg--; nodes[e.b].deg--; again = true; } } } } };
+    stubs();
+    for(let it = 0; it < 30; it++){ const small = facesOf(nodes, edges).filter(f => f.A < SMALL_A); let cut = 0;
+      for(const f of small){ let best = null, bl = Infinity;
+        for(const h of f.hs){ const e = edges[h >> 1]; if(e.dead || e.kind !== "st" || e.split) continue; let L = 0; for(let k = 1; k < e.pts.length; k++) L += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]); if(L < bl){ bl = L; best = e; } }
+        if(best && !best.dead){ best.dead = true; nodes[best.a].deg--; nodes[best.b].deg--; cut++; } }
+      stubs(); if(!cut) break; }
+    if(round === 5 || !splitBig(nodes, edges)) break; }
+  edges = edges.filter(e => !e.dead);
   /* (the curved river: a street that only reaches it -- its node on the river, no street on over it -- stops short, round ended at the quay) */
   if(RIVER_CURVED){ const onRv = new Set(); edges.forEach(e => { if(e.kind === "river"){ onRv.add(e.a); onRv.add(e.b); } });
     const arms = new Map(); edges.forEach(e => { if(e.kind === "river") return; for(const n of [e.a, e.b]) if(onRv.has(n)) arms.set(n, (arms.get(n) || 0) + 1); });

@@ -56,3 +56,10 @@ drawn by `rcRuns` / `rcPieces`: straight mitred reaches, the water laid over the
 is re-laid over sunk water), and every street over it a bridge -- a parallelogram deck along the street, parapets on its edges, its kerb
 straight across (`plKit().bridgeKerbs`). A street that only reaches the river is trimmed back to a round end at the quay; near the hills'
 and the mouth's ends streets stop at the bank (their bridges are the lattice's).
+
+## SP7: blocks evened out (Sir, 2026-12-16)
+"we have some shapes that are divisible in the new map and some of the roads seem really wider then they should be". After tracing, the
+graph is cleaned: a face over 1.9 block² gets a street cut across its long way from its deepest point (on the grain where the grain runs
+near that way; rebuilt, up to 6 rounds); a face under 0.3 block² (two streets close together -- the paving between reads as one too-wide
+road) loses its shortest plain street side (never an avenue, the river, the rim or a cut), and short loose stubs go. Only the Flats keeps
+the lattice (SP_LATTICE); Boardwalk and University are laid from the plan.
