@@ -270006,7 +270006,7 @@ function streetPlan(){
       out.push({ hs, pts, A: A/2 }); }
     const sg = Math.sign(out.reduce((t, f) => t + Math.sign(f.A), 0)) || 1;
     return out.filter(f => Math.sign(f.A) === sg).map(f => Object.assign(f, { A: Math.abs(f.A) })); };
-  const SPLIT_A = 1.9, SMALL_A = 0.3;
+  const SPLIT_A = 1.4, SMALL_A = 0.55;   // (Sir, 2026-12-16: "i want the blocks to still be closer in size" -- to a Flats block, 1 block² between street middles)
   const inPoly = (pts, x, y) => { let c = false; for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j];
     if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0])*(y - a[1])/(b[1] - a[1]) + a[0]) c = !c; } return c; };
   const splitBig = (nodes, edges) => { let added = 0;
@@ -270029,19 +270029,21 @@ function streetPlan(){
       polys.push({ kind: "st", pts, split: true }); added++; }
     return added; };
   let nodes, edges;
-  for(let round = 0; round < 6; round++){
+  for(let round = 0; round < 10; round++){
     ({ nodes, edges } = graphOf(polys));
-    const stubs = () => { for(let again = true, g = 0; again && g < 50; g++){ again = false;
+    const stubs = () => { for(let again = true, g = 0; again && g < 200; g++){ again = false;
       for(const e of edges){ if(e.dead || e.kind === "river" || e.kind === "rim") continue;
-        if((nodes[e.a].deg === 1 || nodes[e.b].deg === 1) && (nodes[e.a].deg >= 3 || nodes[e.b].deg >= 3)){ let L = 0; for(let k = 1; k < e.pts.length; k++) L += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]);
-          if(L < 0.4*B){ e.dead = true; nodes[e.a].deg--; nodes[e.b].deg--; again = true; } } } } };
+        if(nodes[e.a].deg === 1 || nodes[e.b].deg === 1){ e.dead = true; nodes[e.a].deg--; nodes[e.b].deg--; again = true; } } } };   /* (no street left hanging inside a block: it hooks the block round it) */
     stubs();
-    for(let it = 0; it < 30; it++){ const small = facesOf(nodes, edges).filter(f => f.A < SMALL_A); let cut = 0;
+    for(let it = 0; it < 30; it++){ const all = facesOf(nodes, edges), small = all.filter(f => f.A < SMALL_A).sort((a, b) => a.A - b.A); let cut = 0;
+      const faceOfH = new Map(); for(const f of all) for(const h of f.hs) faceOfH.set(h, f);
+      /* (it joins the neighbour that makes the smallest block, so a sliver never swells a big block past a Flats one's size) */
       for(const f of small){ let best = null, bl = Infinity;
-        for(const h of f.hs){ const e = edges[h >> 1]; if(e.dead || e.kind !== "st" || e.split) continue; let L = 0; for(let k = 1; k < e.pts.length; k++) L += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]); if(L < bl){ bl = L; best = e; } }
-        if(best && !best.dead){ best.dead = true; nodes[best.a].deg--; nodes[best.b].deg--; cut++; } }
+        for(const h of f.hs){ const e = edges[h >> 1]; if(e.dead || e.kind !== "st" || e.split || nodes[e.a].deg < 3 || nodes[e.b].deg < 3) continue; const o = faceOfH.get(h ^ 1);   /* (never one that leaves a street hanging) */ if(!o || o === f || o.gone) continue;
+          const m = f.A + o.A; if(m < bl){ bl = m; best = e; best._o = o; } }
+        if(best && !best.dead){ f.gone = true; best._o.gone = true; best.dead = true; nodes[best.a].deg--; nodes[best.b].deg--; cut++; } }
       stubs(); if(!cut) break; }
-    if(round === 5 || !splitBig(nodes, edges)) break; }
+    if(round === 9 || !splitBig(nodes, edges)) break; }
   edges = edges.filter(e => !e.dead);
   /* (the curved river: a street that only reaches it -- its node on the river, no street on over it -- stops short, round ended at the quay) */
   if(RIVER_CURVED){ const onRv = new Set(); edges.forEach(e => { if(e.kind === "river"){ onRv.add(e.a); onRv.add(e.b); } });

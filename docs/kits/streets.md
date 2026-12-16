@@ -63,3 +63,8 @@ graph is cleaned: a face over 1.9 block² gets a street cut across its long way 
 near that way; rebuilt, up to 6 rounds); a face under 0.3 block² (two streets close together -- the paving between reads as one too-wide
 road) loses its shortest plain street side (never an avenue, the river, the rim or a cut), and short loose stubs go. Only the Flats keeps
 the lattice (SP_LATTICE); Boardwalk and University are laid from the plan.
+
+Then (Sir, 2026-12-16: "i want the blocks to still be closer in size"): the target is a Flats block, 1 block² between street middles.
+A face over 1.4 block² is cut (up to 10 rounds); a face under 0.55 block² joins the neighbour that makes the smallest block, and only
+across a street joined at both ends (never one that leaves a street hanging); any street left hanging inside a block goes, whatever
+its length (it hooks the block round it). Median block 0.94 block², 80% between 0.62 and 1.32 (was 0.51 to 1.61).
