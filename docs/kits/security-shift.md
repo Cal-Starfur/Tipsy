@@ -46,3 +46,13 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
   patrol bot, free of power, one trip then `cd` seconds -- called to the door or window from the room (`callBot`, `arrive` s) or sent to
   the camera on screen (`sendBot`, `field` s); once there whoever is at that glass or on that feed runs (`G.shoo` / `G.runs`). The light
   at the glass shoos critters (cheap); the lock is for pirates (dear). The desk's middle monitor shows the feed that just moved (`G.alert`).
+- **SS11 Cameras only** (Sir, 2026-12-16: "being in the office and watching the door and window is pointless. its all about watching the
+  cameras ans sending the bot to get the pirats and keep the critters from destorying the cameras"). This replaces what SS3, SS6, SS9 and SS10
+  say about the door, the window, their lights and locks, `callBot` and the desk's alert. Play is all on the cameras: the feed and the map
+  fill the screen, and there's no monitor to lift. The room is only behind the title, at power-out and at dawn.
+  - A critter's route ends `'x'`: it goes up to the lens of the last working camera on its way (`c.lens`). It fills the bottom of that feed
+    close up and claws at it (the feed shakes, the lens gets scratches, a scratch sound).
+  - The FLOODLIGHT on that camera, or the bot, sends it off. Left past `dwell`, it jumps at the camera (the jolt) and wrecks it (`smash`).
+  - Pirates only ever go for porches (`'p'`): you SEND the PATROL BOT to them.
+  - Trouble (a critter at a lens, a pirate at the parcels) blinks that camera's map button red with "!" the whole time. Movement blinks it amber.
+  - `power` is `base`, `cams` and `flash` (2.5 a flash): the battery is what the floodlight spends.
