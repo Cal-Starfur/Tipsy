@@ -208579,6 +208579,8 @@ const sfxSecFlood = () => { secTone('sawtooth', 70, 70, 0.4, 0.06); secNoise(0.3
 const sfxSecDark = () => { secTone('sawtooth', 120, 30, 1.6, 0.2); secTone('sine', 60, 25, 2, 0.25); };
 const sfxSecSix = () => { [523, 659, 784, 1047].forEach((f, i) => secTone('triangle', f, f, 0.5, 0.12, i*0.16)); };
 const sfxSecMotion = () => { secTone('square', 1320, 1320, 0.06, 0.045); secTone('square', 1320, 1320, 0.06, 0.045, 0.11); };   // (the desk's motion alert: a double chirp)
+const sfxSecRadio = () => { secNoise(0.12, 0.1, 1200, 4000); secTone('square', 900, 900, 0.05, 0.04, 0.14); secTone('square', 1200, 1200, 0.05, 0.04, 0.22); };   // (the radio: the patrol bot called)
+const sfxSecSiren = () => { for(let k = 0; k < 3; k++) secTone('sawtooth', 700, 1100, 0.22, 0.05, k*0.24); };   // (its whoop at the glass)
 const sfxSecGiveUp = () => { secTone('sine', 300, 120, 0.5, 0.06); for(let k = 0; k < 4; k++) secNoise(0.05, 0.06, 300, 1200, 0.3 + k*0.16); };
 function sfxSecSting(){
   const c = SFX.ctx; if(!c || c.state !== 'running' || SFX.muted) return;
@@ -208976,6 +208978,22 @@ function secMaskProp(x, kind, cx, cy, r, rot){
     x.strokeStyle = '#151515'; x.lineWidth = Math.max(1, r*0.12); x.beginPath(); x.arc(0, r*0.15, r*0.55, 0.15*Math.PI, 0.85*Math.PI); x.stroke(); }
   x.restore();
 }
+/* the post's patrol bot, seen face on (the robot on the post's pads -- FLEET 'patrolbot': a dark barrel, a blue light ring round its
+   head, a gold band, two blue eyes; o.siren its red and blue lights on top going): foot point cx, cy, height s */
+function secPatrolBot(x, cx, cy, s, o){
+  const T = (u, v) => [cx + u*s, cy - v*s], w = 0.3;
+  secEll(x, cx, cy, s*0.36, s*0.07, 'rgba(0,0,0,.35)');                                                       // its shadow
+  const g = x.createLinearGradient(cx - s*w, 0, cx + s*w, 0); g.addColorStop(0, '#0f131b'); g.addColorStop(0.65, '#2a3242'); g.addColorStop(1, '#151a24');
+  x.fillStyle = g; x.beginPath(); x.moveTo(...T(-w*0.92, 0.02)); x.lineTo(...T(-w, 0.7)); x.quadraticCurveTo(...T(-w, 0.98), ...T(0, 0.99)); x.quadraticCurveTo(...T(w, 0.98), ...T(w, 0.7)); x.lineTo(...T(w*0.92, 0.02)); x.closePath(); x.fill();   // the barrel, its domed head
+  x.fillStyle = '#c9a24a'; x.fillRect(...T(-w*0.97, 0.34), s*w*1.94, s*0.06); x.fillStyle = '#8a6c2a'; x.fillRect(...T(-w*0.97, 0.28), s*w*1.94, s*0.012);   // the gold band
+  x.fillStyle = '#4fd0ff'; x.fillRect(...T(-w*0.99, 0.78), s*w*1.98, s*0.035); x.fillStyle = 'rgba(79,208,255,.25)'; x.fillRect(...T(-w*1.1, 0.8), s*w*2.2, s*0.08);   // the light ring
+  for(const sd of [-1, 1]) secEll(x, ...T(sd*0.07, 0.62), s*0.025, s*0.02, '#7fe0ff');                               // its eyes
+  x.fillStyle = '#0a0d12'; x.fillRect(...T(-w*0.8, 0.06), s*w*1.6, s*0.04);                                         // the skirt over its wheels
+  if(o.siren){ const on = Math.floor((o.t || 0)*6) % 2;
+    for(const [sd, col] of [[-1, on ? '#ff3a3a' : '#5a1414'], [1, on ? '#1c2a66' : '#3a7cff']]){ x.fillStyle = col; x.fillRect(...T(sd < 0 ? -0.09 : 0.01, 1.05), s*0.08, s*0.05);
+      if((sd < 0) === !!on){ const gg = x.createRadialGradient(...T(sd*0.05, 1.07), 0, ...T(sd*0.05, 1.07), s*0.4); gg.addColorStop(0, sd < 0 ? 'rgba(255,60,60,.5)' : 'rgba(60,120,255,.5)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(...T(-0.45, 1.5), s*0.9, s*0.9); } } }
+  else { x.fillStyle = '#2a3242'; x.fillRect(...T(-0.09, 1.05), s*0.18, s*0.05); }
+}
 function secRound(x, rx, ry, w, h, rr){ x.beginPath(); x.moveTo(rx + rr, ry); x.arcTo(rx + w, ry, rx + w, ry + h, rr); x.arcTo(rx + w, ry + h, rx, ry + h, rr); x.arcTo(rx, ry + h, rx, ry, rr); x.arcTo(rx, ry, rx + w, ry, rr); x.closePath(); }
 function secPal(o, cols){
   if(o.lit) return cols;
@@ -209141,6 +209159,7 @@ function secShiftGame(cfg, onDone){
     l.doorLight = R(l.door.x + l.door.w/2 - bw - 6, l.door.y + l.door.h + 14, bw, bh); l.doorLock = R(l.door.x + l.door.w/2 + 6, l.door.y + l.door.h + 14, bw, bh);
     l.winLight = R(l.win.x + l.win.w/2 - bw - 6, l.win.y + l.win.h + 14, bw, bh); l.winLock = R(l.win.x + l.win.w/2 + 6, l.win.y + l.win.h + 14, bw, bh);
     l.desk = land ? R(W*0.33, H*0.74, W*0.62, H*0.12) : R(W*0.1, H*0.77, W*0.8, H*0.08);
+    l.bot = R(l.camsBar.x + l.camsBar.w + 14, l.camsBar.y, Math.min(190, W - (l.camsBar.x + l.camsBar.w + 14) - 10), 56);   // (the patrol bot's call, beside the cameras' bar)
     l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, l.feed.w*0.34), 48);
     l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
     L = l;
@@ -209176,7 +209195,7 @@ function secShiftGame(cfg, onDone){
   function newNight(fromHour, power){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
-    G.up = false; G.upK = 0; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.flash = 0; G.flashCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
+    G.up = false; G.upK = 0; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.flash = 0; G.flashCd = 0; G.bot = null; G.botCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
     G.ping = CAMS.map(() => -9); G.alert = null; G.shoo = []; G.runs = []; G.text = null; G.texted = G.texted || {}; G.dawn = null;
   }
   const keen = c => Math.min(0.95, c.keen[0] + c.keen[1]*(G.hour - c.from));
@@ -209193,6 +209212,9 @@ function secShiftGame(cfg, onDone){
       const end = endOf(c);
       if(end){
         /* at the door or the window: the way shut long enough and they give up; open past their patience and they're in */
+        if(G.bot && G.bot.end === end && G.t - G.bot.t0 > cfg.bot.arrive){
+          if(!G.bot.sir){ G.bot.sir = true; sfxSecSiren(); }
+          G.shoo.push({ kind: c.kind, mask: c.mask, end, t0: G.t, dir: -1 }); castReset(c, rnd(c.step[0], c.step[1]) + 6); continue; }
         /* THE LIGHT AT THE GLASS: a critter caught in it a moment bolts (G.shoo, drawn at the glass); a pirate just stands there knocking */
         if(c.flee && G.light[end] != null && G.dark <= 0){ c.litT = (c.litT || 0) + dt;
           if(c.litT > 0.35){ G.shoo.push({ kind: c.kind, end, t0: G.t, dir: Math.random() < 0.5 ? -1 : 1 }); sfxSecGiveUp(); castReset(c, rnd(c.step[0], c.step[1]) + 3); continue; } }
@@ -209214,6 +209236,16 @@ function secShiftGame(cfg, onDone){
       if(now != null || e2){ G.alert = { cam: now, end: e2 || null, t: G.t }; if(!G.up || e2) sfxSecMotion(); }
       if(G.up && (was === G.cam || now === G.cam)) G.camT = Math.min(G.camT, 0.05);   // (the feed glitches as they cross it)
     }
+  }
+  /* THE PATROL BOT (Sir, 2026-12-16: "to scare the pirate away from the door can we call the security bot?"): called by radio, it rolls
+     up to the door (or the window, if someone's at that and not the door) in cfg.bot.arrive seconds, siren going, and whoever's at the
+     glass -- pirate or critter -- runs (G.shoo); then it's off round the site again and can't be called for cfg.bot.cd seconds. Free of
+     power: the lock is the hold till it comes */
+  function callBot(){
+    if(!cfg.bot || G.bot || G.botCd > 0) return;
+    const at = k => G.cast.some(c => endOf(c) === k && G.hour >= c.from && c.kind === 'prank') ? 2 : G.cast.some(c => endOf(c) === k && G.hour >= c.from) ? 1 : 0;
+    const end = at('win') > at('door') ? 'win' : 'door';
+    G.bot = { end, t0: G.t, sir: false }; G.botCd = cfg.bot.cd; sfxSecRadio();
   }
   function flood(){
     if(G.flashCd > 0 || G.dark > 0 || !G.up) return;
@@ -209276,7 +209308,8 @@ function secShiftGame(cfg, onDone){
       for(const k of ['door', 'win']) G.shut[k] += (0 - G.shut[k])*Math.min(1, dt*3);
       if(G.st === 'dawn' && G.dawn > 5.2) wonCard(); return; }
     if(G.st !== 'play') return;
-    G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt); G.flashCd = Math.max(0, G.flashCd - dt);
+    G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt); G.flashCd = Math.max(0, G.flashCd - dt); G.botCd = Math.max(0, (G.botCd || 0) - dt);
+    if(G.bot && G.t - G.bot.t0 > cfg.bot.arrive + 2.6) G.bot = null;   // (the patrol bot back off round the site)
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
     for(const k of ['door', 'win']) G.shut[k] += ((G.lock[k] ? 1 : 0) - G.shut[k])*Math.min(1, dt*(k === 'win' ? 6 : 14));
     if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
@@ -209351,9 +209384,17 @@ function secShiftGame(cfg, onDone){
       /* (shooed: the critter the light caught, turned side on and off out of the glass at its gallop, SEC_FLEE's pace) */
       G.shoo = (G.shoo || []).filter(q => G.t - q.t0 < 1.4);
       for(const q of G.shoo){ if(q.end !== k) continue;
+        if(q.kind === 'prank'){ const u = G.t - q.t0, s = gl.h*(k === 'door' ? 1.9 : 1.6), d = u*u*s*0.9 + u*s*0.25;   // (the pirate off at a run, sack and all)
+          SEC_CAST_DRAW.prank(x, gl.x + gl.w*0.5 + q.dir*d, gl.y + gl.h*0.42 + s*0.88 - Math.abs(Math.sin(u*14))*s*0.03, s, { lit, dark: !lit, mask: q.mask, t: G.t }); continue; }
         const F = SEC_FLEE[q.kind] || SEC_FLEE.raccoon, u = G.t - q.t0, s = gl.h*(k === 'door' ? 1.0 : 0.85), d = F.v*u*s*0.38, ph = d/(s*F.stride)*Math.PI*2;
         const qx = gl.x + gl.w*0.5 + q.dir*d, qy = gl.y + gl.h*0.5 + s*0.64 - Math.abs(Math.sin(ph))*s*F.bob;
         SEC_CAST_DRAW[q.kind](x, qx, qy, s, { lit, dark: !lit, t: G.t, pose: 'run', ph, f: q.dir }); }
+      /* the patrol bot: rolled in from the right, its siren flashing red and blue through the glass, then off again */
+      if(G.bot && G.bot.end === k){ const u = G.t - G.bot.t0, A = cfg.bot.arrive, sb = gl.h*(k === 'door' ? 0.95 : 0.8);   // (waist-high to them: its head, light ring and siren in the glass)
+        if(u > A - 0.9){ const inK = Math.min(1, (u - (A - 0.9))/0.9), outK = Math.max(0, (u - A - 1.8)/0.8), ease = t => t*t*(3 - 2*t);
+          const bx = gl.x + gl.w*(1.25 - 0.62*ease(inK) + 0.7*ease(Math.min(1, outK))), by = gl.y + gl.h*0.4 + sb;
+          secPatrolBot(x, bx, by, sb, { lit: true, t: G.t, siren: u > A - 0.2 });
+          if(u > A - 0.2){ const blue = Math.floor(G.t*6) % 2; x.fillStyle = blue ? 'rgba(60,120,255,.22)' : 'rgba(255,50,50,.22)'; x.fillRect(gl.x, gl.y, gl.w, gl.h); } } }
       if(lit){ const sh = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sh; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
       x.fillStyle = 'rgba(160,200,230,.07)'; x.beginPath(); x.moveTo(gl.x, gl.y); x.lineTo(gl.x + gl.w*0.3, gl.y); x.lineTo(gl.x, gl.y + gl.h*0.5); x.fill();   // a glint on the glass
       x.restore();
@@ -209408,6 +209449,7 @@ function secShiftGame(cfg, onDone){
       const lg = x.createRadialGradient(lx + D.w*0.09, ly, 0, lx + D.w*0.09, ly, D.w*0.14); lg.addColorStop(0, 'rgba(255,220,150,.35)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); x.fillStyle = lg; x.fillRect(lx - D.w*0.05, ly - D.h*0.6, D.w*0.3, D.h); }
     /* the buttons, over it all */
     if(G.st === 'play') for(const k of ['door', 'win']){ btn(x, L[k + 'Light'], 'LIGHT', G.light[k] != null, '#ffd96a'); btn(x, L[k + 'Lock'], k === 'door' ? (G.lock.door ? 'UNLOCK' : 'LOCK DOOR') : (G.lock.win ? 'OPEN' : 'SHUTTER'), G.lock[k], '#ff6a4a'); }
+    if(G.st === 'play' && !G.up && cfg.bot) btn(x, L.bot, G.bot ? 'BOT ON ITS WAY' : G.botCd > 0 ? 'PATROL BOT ' + Math.ceil(G.botCd) + 's' : 'PATROL BOT', !!G.bot, '#7ad0ff', !G.bot && G.botCd > 0);
   }
   /* THE CAMERAS: the feed (its scene, who stands in it, the grain and the lines, the stamp), the map with its buttons */
   function drawCams(x){
@@ -209514,6 +209556,7 @@ function secShiftGame(cfg, onDone){
       const i = L.camBtn.findIndex(r => inR(r, p)); if(i >= 0 && i !== G.cam){ G.cam = i; G.camT = 0; sfxSecClick(); }
       return;
     }
+    if(cfg.bot && inR(L.bot, p)){ callBot(); return; }
     for(const k of ['door', 'win']){
       if(inR(L[k + 'Lock'], p)){ G.lock[k] = !G.lock[k]; (k === 'win' ? sfxSecShutter : () => sfxSecBolt(G.lock.door))(); return; }
       if(inR(L[k + 'Light'], p)){ G.light[k] = id; secTone('square', 2200, 2200, 0.02, 0.05); return; }
@@ -209537,6 +209580,7 @@ function secShiftGame(cfg, onDone){
     else if(k === 'd' && !G.up){ e.preventDefault(); press(C(L.winLight), 'kd'); }
     else if(k === 'q' && !G.up){ e.preventDefault(); press(C(L.doorLock), 'k'); }
     else if(k === 'e' && !G.up){ e.preventDefault(); press(C(L.winLock), 'k'); }
+    else if(k === 'p' && !G.up){ e.preventDefault(); press(C(L.bot), 'k'); }
     else if(e.key === 'Escape'){ e.preventDefault(); close(false); }
   }
   function onKeyUp(e){ const k = e.key.toLowerCase(); if(k === 'a') release('ka'); if(k === 'd') release('kd'); }
@@ -209555,11 +209599,13 @@ const NW_SHIFT = {
   intro: ["Ray's chair till 6 AM. Your battery runs the post.",
           'Lift the CAMERAS to watch the grounds. Movement makes a camera blink on the map.',
           'Critters run from light: the FLOODLIGHT on the cameras, or hold the LIGHT at the door or window. Porch pirates don\'t: LOCK or SHUTTER them out till they give up.',
+          'Or call the PATROL BOT: it runs anyone off the door or window, then needs a while before it can come again.',
           'A light is cheap. A lock eats power fast. Run out and the post goes dark.'],
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
-  power: { base: 0.085, cams: 0.05, lock: 0.32, light: 0.06, flash: 1.2 },   // (Sir, 2026-12-16, "keep the post, tighten it": the light the cheap answer -- it sends a critter off -- the lock the dear one, for the pirates)
+  power: { base: 0.085, cams: 0.05, lock: 0.32, light: 0.06, flash: 1.2 },
+  bot: { arrive: 2.5, cd: 30 },   // (the patrol bot: seconds to the glass, seconds before it can be called again)   // (Sir, 2026-12-16, "keep the post, tighten it": the light the cheap answer -- it sends a critter off -- the lock the dear one, for the pirates)
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
