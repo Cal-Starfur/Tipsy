@@ -23,6 +23,7 @@
 | `gothDrive` / `gothAutoTick` | The autopilot. Never sets his position: stuck, it steps round (twice, each side), then hands the beat on where he is. |
 | `storyFocus` / `dogFocus` / `tipseyFocus` / `orderAboard` / `deliveryHidden` / `storiesHidden` / `dogsLocked` / `deliveryRefused` / `focusTick` | Focus (R17): one thing at a time, only deliveries stack. A story under way hides the deliveries (`tpPickupOffers` and `getMissionMats` empty, no search rows, the card the story's, a pickup GPS leg dropped; `tpRouteToPickup`, `tpPickupHere` refuse: "Finish <story> first."), every other story and the challenges (`storiesHidden`: each story's start bay, beacon and offer, the board's rows, the challenges' mats, map pins and search rows), and no dog can be taken on (`dogsLocked`). An order aboard, or a dog being taken home, hides the stories and challenges only: orders still stack, and one dog can be rescued with orders aboard. It ends quietly: everything back as it was, no toast. |
 | `drawPickupBayCached` | A mission's bay through the building cache (R16); its ring and beacon live. |
+| `SHOP_STEP` / `shopStepGo` | A story's step INSIDE a shop (R22): the door's beacon and GPS, the mat on its drop, its own person over with the item (`STORY_HOLDS`), the card, back again; `SHOP_STEP.offers` for a story offered inside (the Cake Run). |
 
 ## The contract (what a mission must do)
 
@@ -49,6 +50,7 @@
 | R19 | **Its workers face their work** (Sir, 2026-11-01, KTDE): a giver or clerk at a desk, console or counter stands on its working side facing it (walk-in kit W19); the meeting then turns them to Tipsey. | C | still, zoomed, shell faded |
 | R20 | **Its suppliers are near** (the Kart Works re-route, 14 min to 6.5): measure the GPS legs; target 5 min total, swap to a nearer shop of the same kind when one is far. | C | GPS route lengths in the report |
 | R21 | **Mission talk is short** (Sir, 2026-11-12, the Lighthouse Run: "the long winded chattyness didnt feel right for pacing"): a line or two a bubble, one beat each; no backstory, mechanics or recap; the staging tells the rest (she fetches it, walks off with it, goes inside). Cut dialogue first when a mission drags. | C | eye: every card of every mission |
+| R22 | **A shop step happens inside, face to face** (Sir, 2026-12-16: "have this personal exchange for all story missions it helps build the relationships with the shop owners"; the Volcano Day grocer is the exemplar): a story's pickup, handover or ask at a shop with a walk-in is never a bay on its pavement or a clerk out of its door. The GPS and a beacon to its door; he drives in; the mat on its delivery drop (`shopDropSpot`); the shop's own person (its keeper, or the one the story names: `by`) comes over from where they are with the item in their hands, face to face (`meetTick`); one short, warm line from them, his answer the button; they walk back and the GPS moves on. All of it is `SHOP_STEP` (`shopStepGo(scene, { shop, by, has, say, btn, no, done, live, nav, navClear, here })`; an offer that starts inside, as the Cake Run's: `SHOP_STEP.offers`). While it has the room, the room's knock-out rule stands down and the room stays open. A shop with no clear drop (Palmline Nursery) is the one exception till its floor is cleared. | K (`SHOP_STEP`) / C (the call) | headless: the meeting inside, both turned to each other |
 
 ## What each mission gives, and where it is kept
 
@@ -107,7 +109,8 @@
 - `tpProfile.missionsCompleted.add('minding-the-shop'); tpSaveProfile(); twkSummon()` (Tweaker Trouble now: the nearest van's gang pop out; stay put and they grab him, drive off and they give up)
 - `NIGHT_CLOCK.time = 11` (Volcano Day offered: stop on the bay on Tide Pool Elementary's pavement east of its main gate, about x 23638, y -546; Bruce comes out through the gate; the baking soda is fetched INSIDE Seabreeze Grocer, on the mat on its open floor (its delivery drop), Samir bringing it round. Jump link `?go=school&vd=1`)
 - `tpProfile.missionsCompleted.add('volcano-day'); tpSaveProfile()` (done: Mia's drawing on the shelf, the bay gone)
-- `NIGHT_CLOCK.time = 18` (dusk: the Cake Run and Gus's favour are offered), `NIGHT_CLOCK.time = null` (the real clock)
+- `NIGHT_CLOCK.time = 18` (dusk: the Cake Run and Gus's favour are offered; the Cake Run's beacon is over Sandpiper Bakery's door and Hugh asks inside, on the mat on its floor), `NIGHT_CLOCK.time = null` (the real clock)
+- A shop step straight away (R22, SHOP_STEP), each from its story's accept: `ANNIV.stage='flowers'; annivShopStep(scn(),'flowers')` (Gus's roses), `ADOPT.stage='press'; adShopStep(scn(),'press')` (Adoption Day's banner), `RL.stage='ask'; rlAccept()` (Request Line's record), `NIGHT_CLOCK.time = 19; SS.stage='ask'; ssAccept()` (Sunset Salute's three shops), `KW.stage='nursery'; kwGotWheels()` (Number 4's racing red), `VD.stage='ask'; vdAccept()` (Volcano Day's baking soda); then the GPS to the shop's door
 
 ## Checks (headless, `tools/review/harness.js`)
 - Play each mission start to finish; `h.errs` is `[]`.

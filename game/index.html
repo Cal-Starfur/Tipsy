@@ -22320,6 +22320,239 @@ const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea H
 const SHOP_DROP_AREA = { 'Tide Pool Elementary Interior': [3330, 3670, 600, 1540] };   // (the entrance hall's front tier, inside its walls: they count, as a house's)
 /* ...and who comes over to it there, by the staff's id: the school secretary from the office, not the janitor on his round */
 const SHOP_DROP_KEEPER = { 'Tide Pool Elementary Interior': 'secretary' };
+/* ==================== A STORY STEP INSIDE A SHOP (Sir, 2026-12-16: "have this personal exchange for all story missions it helps build
+   the relationships with the shop owners"; the Volcano Day grocer the exemplar: docs/kits/missions.md R22) ====================
+   A story's errand at a shop with a walk-in happens INSIDE, face to face with its keeper -- never a bay on its pavement or a clerk out of its
+   door. One step at a time (SHOP_STEP.cur, a story's call to shopStepGo):
+     go     the GPS to the shop's door (nav), the beacon over it (shopStepBayNow: beaconOnly); he drives in through the walk-in, and the mat on
+            its open floor -- its delivery drop, shopDropSpot: away from the till and off the door's lane -- is his (inPk, its rug in the
+            room's queue: shopStepRoomQueue)
+     meet   stopped on it, the drop's keeper (the room's own: walked by the story through walkinStep, drawn by the room) comes over from where
+            they are along the drop's path, with what the story gives in their hands (has: STORY_HOLDS), to the mat's side across the
+            screen from him (the drop's meet, its side kept clear of fixtures); the two turn to each other (meetTick); their one line, his
+            answer the card's button (ok), or no (a second answer)
+     then   the card answered: the keeper walks back the same way (SHOP_STEP.walks, till home) and the story's done(scene) moves it on --
+            its stage and the GPS. Nothing in it is a toast.
+   While a step has a room, the room's knock-out rule stands down (walkinBanStory) and it stays open for it (walkinOpenNow). spec:
+     { shop, has?, say, btn, ok?, no?: { btn, ok }, done(scene), live() (false: the story let it go), nav(scene, to, name), navClear(scene),
+       here?: begin as soon as he is in the room (he is already on its mat), who?: the card's name for the keeper } */
+const SHOP_STEP = { cur: null, walks: [], offers: [] };
+/* A STORY OFFERED INSIDE ITS SHOP (the Cake Run's: Hugh asks in his bakery): SHOP_STEP.offers, each { id, shop, icon(), on(scene) } -- while
+   on, the story's beacon over the shop's door from the street (shopStepOfferBayNow) and its mat on the floor inside; stopped on it, the
+   story starts its step there (shopStepOfferHit, then shopStepGo with here and its "Not now") */
+function shopStepOfferOn(scene){
+  if(SHOP_STEP.cur) return null;
+  for(const o of SHOP_STEP.offers){ let on = false; try { on = !!o.on(scene); } catch(e){} if(on){ const pk = shopStepPk(o.shop); if(pk) return { o, pk }; } }
+  return null;
+}
+function shopStepOfferBayNow(scene){
+  const ow = scene.ow; if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
+  const F = shopStepOfferOn(scene); if(!F) return null;
+  const icon = F.o.icon();
+  if(scene._inside === F.pk){ const M = shopStepMat(F.pk); return M ? Object.assign({}, M, { icon, inPk: true }) : null; }
+  if(scene._inside) return null;
+  const d = shopStepDoor(F.pk); return d ? { x: d.x, y: d.y, icon, beaconOnly: true } : null;
+}
+/* he is stopped on the offer's mat in its shop */
+function shopStepOfferHit(scene, id){
+  const F = shopStepOfferOn(scene);
+  if(!F || F.o.id !== id || scene._inside !== F.pk || F.pk._entering || walkinBanBusy()) return false;   // (not while he is being seen out)
+  const M = shopStepMat(F.pk); return !!M && matHighlightState(scene, M.mat, scene.mode) === "armed";
+}
+function shopStepPk(shop){
+  const c = shopStepPk.c || (shopStepPk.c = new Map());
+  if(!c.has(shop)){ const pk = POCKETS.find(p => p.walkin && (p.name === shop + ' Interior' || walkinPlaceName(p) === shop)) || null; if(!pk) return null; c.set(shop, pk); }
+  return c.get(shop);
+}
+function shopStepMat(pk){
+  const c = shopStepMat.c || (shopStepMat.c = new Map());
+  if(!c.has(pk)){ const d = shopDropSpot(pk); if(!d) return null; c.set(pk, hospBay(pk.x0 + d.mat[0], pk.y0 + d.mat[1])); }
+  return c.get(pk);
+}
+/* its door from the street (the GPS's, and the beacon over it) */
+function shopStepDoor(pk){ const d = pk && pocketOutsideDoor(pk); return d ? { x: d.x + (d.ox || 0)*60, y: d.y + (d.oy || 0)*60 } : null; }
+function shopStepDoorOf(shop){ return shopStepDoor(shopStepPk(shop)); }
+/* who comes over: the one the story names (by: their staff id -- the florist herself, the baker), else the drop's keeper; and their name */
+function shopStepKeeper(shop, by){
+  const pk = shopStepPk(shop), d = pk && shopDropSpot(pk);
+  const s = by && pk ? WALKIN_STAFF.find(q => q.room === pk.name && q.id === by) : null;
+  return s || (d && d.keeper) || null;
+}
+function shopStepName(shop, by){ const k = shopStepKeeper(shop, by); return (k && k.name) || shop; }
+/* WHERE THEY STAND: beside him ACROSS THE SCREEN (the meet kit's gap, MEET.gap: the same depth, his left or right), each turned straight to
+   the other -- on the side whose spot is clear of the room's fixtures and walls, with no fixture between it and the eye (not behind a
+   counter's end, a rack, a case), the side nearer where they come from first; in room coords, or null (then the drop's own meet) */
+function shopStepMeetSpot(pk, ow, k){
+  let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ return null; }
+  const ta = ow.px - pk.x0, tb = ow.py - pk.y0, m = k && k._m;
+  const ok = (a, b) => a > WALKIN_R + 4 && b > WALKIN_R + 4 && a < G.W - WALKIN_R - 4 && b < G.D - WALKIN_R - 4 && G.sol.every(q => walkinSolidDist(q, a, b) >= WALKIN_R + 6);
+  /* (nothing of the room's on screen below them, their body's width across: down the screen is +a +b, across it a - b) */
+  const seen = (a, b) => { for(let t = 10; t <= 70; t += 12) for(const w of [-30, -15, 0, 15, 30]) if(G.sol.some(q => walkinSolidDist(q, a + t + w/2, b + t - w/2) <= 0)) return false; return true; };
+  for(const gap of [MEET.gap, MEET.gap + 15, MEET.gap - 15]){
+    const g = gap/Math.SQRT2;
+    const sides = [-1, 1].sort((p, q) => (m ? Math.hypot(ta + p*g - m.a, tb - p*g - m.b) - Math.hypot(ta + q*g - m.a, tb - q*g - m.b) : 0));
+    for(const sd of sides){ const a = ta + sd*g, b = tb - sd*g; if(ok(a, b) && seen(a, b)) return [a, b]; }
+  }
+  return null;
+}
+/* their way from where they stand to the mat's side (to: the spot beside him, else the drop's meet): the drop's own path for its keeper,
+   else the room's path finder */
+function shopStepPath(pk, D, k, to){
+  const X = a => pk.x0 + a, Y = b => pk.y0 + b, m = k && k._m;
+  if(to && m){
+    const bot = scn() && scn().ow, av = bot ? [[bot.px - pk.x0, bot.py - pk.y0, WALKIN_BOT - 8]] : [];   // (round him, not through him)
+    let way = null; try { way = walkinPath(walkinRoomLife(pk), [m.a, m.b], to, av); } catch(e){}
+    if(way) return [{ x: X(m.a), y: Y(m.b) }].concat(way.map(q => ({ x: X(q[0]), y: Y(q[1]) })));
+  }
+  if(k === D.keeper || !m){
+    return [m ? { x: X(m.a), y: Y(m.b) } : { x: X(D.path[0][0]), y: Y(D.path[0][1]) }].concat(D.path.slice(1).map(q => ({ x: X(q[0]), y: Y(q[1]) })));
+  }
+  let way = null; try { way = walkinPath(walkinRoomLife(pk), [m.a, m.b], D.meet, []); } catch(e){}
+  if(!way) return null;
+  return [{ x: X(m.a), y: Y(m.b) }].concat(way.map(q => ({ x: X(q[0]), y: Y(q[1]) })));
+}
+function shopStepRoom(){ try { return SHOP_STEP.cur ? SHOP_STEP.cur.pk : null; } catch(e){ return null; } }
+/* a story's errand there begins: the GPS to its door */
+function shopStepGo(scene, S){
+  const pk = shopStepPk(S.shop);
+  if(!pk) return false;
+  SHOP_STEP.cur = Object.assign({ st: 'go', pk, navOff: false }, S);
+  if(scene && scene._inside !== pk && S.nav){ const d = shopStepDoor(pk); if(d) S.nav(scene, d, S.shop); }
+  return true;
+}
+/* a keeper the story is walking (walkinStep, walkinDrawState) */
+function shopStepWalkOf(s){ try { const W = SHOP_STEP.walks; for(let i = 0; i < W.length; i++) if(W[i].keeper === s) return W[i]; } catch(e){} return null; }
+function shopStepWalkAt(w, now){
+  const p = walkPathAt(w.P, now);
+  if(!p){ const i = SHOP_STEP.walks.indexOf(w); if(i >= 0) SHOP_STEP.walks.splice(i, 1); return null; }
+  return p;
+}
+/* what they bring, in both hands (pose.hold) */
+function shopStepPose(w, q){ const H = w.has && STORY_HOLDS[w.has]; if(H) q.pose = { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
+/* where the card hangs: the keeper, where the room is drawn (POCKET_VIEW) */
+function shopStepSayAt(now){
+  const C = SHOP_STEP.cur, w = C && C.W; if(!w) return null;
+  const p = walkPathAt(w.P, now != null ? now : scn().time.now); if(!p) return null;
+  const hv = typeof POCKET_VIEW !== "undefined" && POCKET_VIEW && POCKET_VIEW.pk === C.pk ? POCKET_VIEW : { dx: 0, dy: 0 };
+  return { x: p.x + hv.dx, y: p.y + hv.dy, z: 0 };
+}
+/* the bay the story shows (SEASON_HOOKS.bays): in the room, the mat; from the street, the beacon over its door */
+function shopStepBayNow(scene){
+  const C = SHOP_STEP.cur, ow = scene.ow;
+  if(!C || C.st !== 'go' || !ow || !ow.on || !owTripMode(scene.mode)) return null;
+  const icon = C.icon || 'flag';
+  if(scene._inside === C.pk){ const M = shopStepMat(C.pk); return M ? Object.assign({}, M, { icon, inPk: true }) : null; }
+  if(scene._inside) return null;
+  const d = shopStepDoor(C.pk); return d ? { x: d.x, y: d.y, icon, beaconOnly: true } : null;
+}
+/* THE MAT ON THE SHOP'S FLOOR, in the room's queue (as a house's, queueHouseMat): the rug while the step waits on him and while they meet,
+   keyed at its far corner under whoever stands by it; its ring and beacon are the bays' (shopStepBayNow, inPk) */
+function shopStepRoomQueue(scene, vq, pk, v){
+  const C = SHOP_STEP.cur, F = C ? null : shopStepOfferOn(scene);
+  if(!(C && C.pk === pk && (C.st === 'go' || C.st === 'meet')) && !(F && F.pk === pk)) return;
+  const B = shopStepMat(pk); if(!B) return;
+  const ax = B.ax + (v ? v.dx : 0), ay = B.ay + (v ? v.dy : 0);
+  let dm = Infinity; for(const a of [-T2/2, T2/2]) for(const f of [0, SIDEWALK_W]) dm = Math.min(dm, ax + B.dv.x*a + B.rv.x*f + ay + B.dv.y*a + B.rv.y*f);
+  vq.push({ depth: dm, fn: (g) => scene.drawMatAt(g, ax, ay, B.dv, B.rv, 0, 0, "rug") });
+}
+/* every frame (SEASON_HOOKS.tick) */
+function shopStepTick(scene, ow){
+  const C = SHOP_STEP.cur;
+  if(!C) return;
+  const now = scene.time.now;
+  if(C.live && !C.live()){ shopStepDrop(scene); return; }
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  const pk = C.pk;
+  if(C.st === 'go'){
+    const inside = scene._inside === pk && !pk._entering;
+    /* (the GPS off once he is in; back to the door if he leaves without it) */
+    if(inside && !C.navOff){ C.navOff = true; if(C.navClear) C.navClear(scene); }
+    else if(!scene._inside && C.navOff){ C.navOff = false; if(C.nav){ const d = shopStepDoor(pk); if(d) C.nav(scene, d, C.shop); } }
+    if(!inside) return;
+    const D = shopDropSpot(pk), M = shopStepMat(pk);
+    if(!D || !M) return;
+    if(walkinBanBusy()) return;                                           // (not while he is being seen out)
+    if(!C.here && matHighlightState(scene, M.mat, scene.mode) !== "armed") return;
+    /* from where the keeper is, along the drop's way, to the mat's side across the screen from him, the two turned to each other */
+    let k = shopStepKeeper(C.shop, C.by), pts = k && shopStepPath(pk, D, k, shopStepMeetSpot(pk, ow, k));
+    if(!pts){ k = D.keeper; pts = shopStepPath(pk, D, k, shopStepMeetSpot(pk, ow, k)); }
+    const m = k && k._m;
+    C.st = 'meet'; ow.vel = 0; cineBars(true);
+    const to = pts[pts.length - 1];
+    const old = shopStepWalkOf(k); if(old) SHOP_STEP.walks.splice(SHOP_STEP.walks.indexOf(old), 1);
+    C.W = { keeper: k, has: C.has || null, P: { pts, t0: now, faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), th0: m ? m.th : null } };
+    SHOP_STEP.walks.push(C.W);
+    C.M = { t0: now, walkMs: walkPathMs(C.W.P), leave: null, card: false, botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw };
+    if(typeof sfxThump === "function") sfxThump(0.2);
+    return;
+  }
+  if(C.st === 'meet' && C.M){
+    meetTick(scene, ow, C.M);
+    if(!C.M.card && now - C.M.t0 > C.M.walkMs){
+      C.M.card = true;
+      hospSayCard({ who: (C.who || (C.W && C.W.keeper && C.W.keeper.name) || C.shop) + " · " + C.shop, btn: C.btn || "Thank you!", ok: shopStepTake, at: shopStepSayAt, say: C.say,
+        no: C.no ? { btn: C.no.btn, ok: shopStepNo } : undefined });
+    }
+  }
+}
+/* the card answered: what they brought is his, they walk back, and the story moves on */
+function shopStepTake(){
+  const scene = scn(), C = SHOP_STEP.cur;
+  if(!scene || !C || C.st !== 'meet') return;
+  hospSayCard(null); cineBars(false);
+  if(C.W){ C.W.has = C.keepHas ? C.W.has : null; C.W.P.leave = scene.time.now; }
+  SHOP_STEP.cur = null;
+  if(C.done) C.done(scene);
+  if(typeof sfxThump === "function") sfxThump(0.2);
+}
+/* ...or its second answer (an ask's "Not now"): they walk back with it */
+function shopStepNo(){
+  const scene = scn(), C = SHOP_STEP.cur;
+  if(!scene || !C || C.st !== 'meet') return;
+  hospSayCard(null); cineBars(false);
+  if(C.W) C.W.P.leave = scene.time.now;
+  SHOP_STEP.cur = null;
+  if(C.no && C.no.ok) C.no.ok(scene);
+}
+/* the story let it go (abort, reset): whoever was coming over walks back */
+function shopStepDrop(scene){
+  const C = SHOP_STEP.cur; if(!C) return;
+  SHOP_STEP.cur = null;
+  if(C.st === 'meet'){ hospSayCard(null); cineBars(false); }
+  if(C.W && C.W.P.leave == null) C.W.P.leave = scene ? scene.time.now : 0;
+}
+/* WHAT THEY BRING (pose.hold, in the hand's frame: x across, f forward, h up -- as the taqueria's basket): a box of the story's colours, as
+   Volcano Day's baking soda -- its body, a band, its top; w across, d deep, h tall */
+function storyBoxHold(body, band, top, w, d, h){
+  w = w || 10; d = d || 7; h = h || 12;
+  return (g, p, K, at) => {
+    if(!at) return;
+    const hull = (pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+      for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+      lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+    const box = (x0, x1, f0, f1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const f of [f0, f1]) for(const z of [z0, z1]) o.push([x, f, z]); return o; };
+    const f = at.hand[0] + 4, hz = at.hand[1] - 2, a = w/2, b = d/2;
+    hull(box(-a, a, f - b, f + b, hz, hz + h), body);
+    if(band != null) hull(box(-a - 0.1, a + 0.1, f - b - 0.1, f + b + 0.1, hz + h*0.42, hz + h*0.71), band);
+    hull(box(-a, a, f - b, f + b, hz + h, hz + h + 0.2), top);
+  };
+}
+const STORY_HOLDS = {
+  soda:    storyBoxHold(0xf2842e, 0xfbf8f0, 0xf7a65a),                     // (Volcano Day: the baking soda's orange box)
+  roses:   storyBoxHold(0xf3ead8, 0xc8283a, 0xd23a48, 9, 6, 16),          // (Gus's Anniversary: the roses, wrapped in paper, red at the top)
+  cake:    storyBoxHold(0xfbf6ee, 0xe59ab0, 0xfdfaf4, 14, 12, 9),         // (a cake box, its pink ribbon)
+  banner:  storyBoxHold(0xf4f1ea, 0x2f7f86, 0xf8f6f0, 18, 5, 5),          // (Adoption Day: the banner, rolled)
+  treats:  storyBoxHold(0xc98e4e, 0xf2c14b, 0xd8a262, 10, 6, 12),         // (a paper bag of biscuits)
+  parts:   storyBoxHold(0x8a929a, 0xd8432f, 0x9aa2aa, 11, 8, 7),          // (Minding the Shop: the hardware's parts box)
+  record:  storyBoxHold(0x1e1e24, 0xe8c96a, 0x2a2a32, 13, 2, 13),         // (Request Line: the seven-inch in its sleeve)
+  roll:    storyBoxHold(0x26355a, 0xe8c96a, 0x31426c, 9, 3, 12),          // (Sunset Salute: the 1952 roll, bound navy)
+  plate:   storyBoxHold(0xc9a54a, null, 0xe8c96a, 12, 2, 5),              // (the brass plate)
+  wreath:  storyBoxHold(0x3f7a46, 0xb8322a, 0x4f8a56, 14, 4, 14),         // (the wreath: laurel, a red ribbon)
+  paint:   storyBoxHold(0xb8322a, 0xf4f1ea, 0xc9c9c9, 9, 9, 10),          // (Number 4: a tin of racing red)
+  wheels:  storyBoxHold(0x2a2a2e, 0x9aa2aa, 0x35353a, 14, 7, 8),          // (a wheel set)
+  cakeTop: storyBoxHold(0xfbf6ee, 0xc8283a, 0xfdfaf4, 15, 13, 11)         // (the Cake Run's top tier, boxed)
+};
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -24777,6 +25010,9 @@ function pocketGo(scene, pk, door, enter){
    progress is not. Without the pass and without a cake, the doorman turns
    him away: it's a private event. */
 const CAKE_RUN = { stage: 'idle', armed: true, baker: null, door: null, doorArmed: true, planner: null, spill: null };
+/* (offered INSIDE the bakery: Hugh asks at the mat on its floor -- A STORY OFFERED INSIDE ITS SHOP, SHOP_STEP.offers) */
+SHOP_STEP.offers.push({ id: 'cake-run', shop: "Sandpiper Bakery", icon: () => storyIcon('cake-run', 'cake'),
+  on: sc => CAKE_RUN.stage === 'idle' && !cakePassOwned() && !storiesHidden('cake-run') && cakeBayOut(sc) });
 const CAKE_SHOP = "Sandpiper Bakery";
 /* THE CAKE'S BAY IS OUT ONLY WHILE IT CAN START (Sir, 2026-12-05, at the shut bakery: "im still seing a pick up"): in its window (dusk) and with
    the bakery open (shopOpenForOrders) -- otherwise no bay, no beacon */
@@ -25336,17 +25572,7 @@ function cakeRunTick(scene, ow){
   svcLiftTick(scene, ow);
   kitchenTick(scene, ow);
   cakeUpTick(scene, ow);
-  /* the baker, with the cake: he listens, then takes it */
-  if(R.stage === 'brief'){
-    const M = R.baker;
-    meetTick(scene, ow, M);
-    if(M && !M.card && now - M.t0 > M.walkMs){
-      M.card = true;
-      hospSayCard({ who: "Hugh · Sandpiper Bakery", btn: "Got it!", ok: cakeTake, no: { btn: "Not now", ok: cakeDecline }, at: cakeBakerAt,   // the baker, by his name (WALKIN_NAMES: Sir, 2026-12-03, every shop's worker has one)
-        say: "Tipsey, thank goodness you're here! The caterers dropped the top tier of the Holloway wedding cake on the way into the Seabreeze Ballroom, bride and groom and all. I've baked a new one and found another topper, but the reception starts any minute. Get it to the wedding planner, and smooth and steady: there's no time to bake a third!" });
-    }
-    return;
-  }
+  if(R.stage === 'brief') return;                                     // (Hugh, with the cake, in his bakery: SHOP_STEP)
   const B = cakeBallroom();
   /* THE DOORMAN, at the front door: he stops anyone without the pass. A
      cake gets the way round the back; a guest without one, the guest list */
@@ -25395,19 +25621,17 @@ function cakeRunTick(scene, ow){
       if(typeof sfxThump === "function") sfxThump(0.2);
     }
   }
-  /* THE BAY at the bakery: stop on it to fire the mission */
+  /* THE MAT IN THE BAKERY (offered inside: SHOP_STEP.offers): stop on it, and Hugh comes round from his ovens with the new top tier */
   if(R.stage !== 'idle' || cakePassOwned() || storiesHidden('cake-run') || !owTripMode(scene.mode) || scene.state !== "play") return;
-  const bk = cakeBakery(scene);
-  if(!bk) return;
-  if(!R.armed){ if(!owMatContains(scene, bk.mat)) R.armed = true; return; }
-  if(matHighlightState(scene, bk.mat, scene.mode) !== "armed") return;
+  const pk = shopStepPk(CAKE_SHOP), M = pk && shopStepMat(pk);
+  if(!M) return;
+  if(!R.armed){ if(scene._inside !== pk || !owMatContains(scene, M.mat)) R.armed = true; return; }
+  if(!shopStepOfferHit(scene, 'cake-run')) return;
   R.armed = false;
-  /* an evening story (R4): the reception is tonight -- offered at dusk, on the real clock */
-  if(!missionWindowOpen('cake-run')){ missionWindowSay('cake-run', scene); return; }
   R.stage = 'brief';
-  R.baker = { ...shopDoorMeet(ow, bk.shopDoor, bk.door, now, scene), has: true };
-  ow.vel = 0;
-  if(typeof sfxThump === "function") sfxThump(0.2);
+  shopStepGo(scene, { shop: CAKE_SHOP, by: 'baker', here: true, has: 'cakeTop', btn: "Got it, " + shopStepName(CAKE_SHOP, 'baker') + "!",
+    say: "Tipsey! The caterers dropped the Holloways' top tier. I've baked another. Smooth and steady to the Ballroom?",
+    no: { btn: "Not now", ok: cakeDecline }, live: () => CAKE_RUN.stage === 'brief', done: cakeTake, nav: cakeNav, navClear: cakeNavClear });
 }
 /* "Not now" (R8): the baker takes it back in; the bay asks again once he has left it and come back */
 function cakeDecline(){
@@ -25575,26 +25799,21 @@ function annivAccept(){
   mallGuardDone();
   if(ANNIV.stage !== 'idle' || !annivCanAsk()) return;
   ANNIV.stage = 'flowers'; ANNIV.armed = true;
-  const fl = scene && annivFlorist(scene);
-  if(fl) annivNav(scene, fl, ANNIV_FLORIST);
+  if(scene) annivShopStep(scene, 'flowers');
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
-/* each giver's word heard: they hand it over and go back in */
-function annivTake(){
-  const R = ANNIV, scene = (typeof scn === "function") ? scn() : null;
-  if(!R.giver || R.giver.leave != null) return;          // once a handover: a second tap is not the next errand
-  hospSayCard(null);
-  R.giver.has = null; R.giver.leave = scene ? scene.time.now : 0;
-  if(R.stage === 'flowers'){
-    R.stage = 'cake'; R.armed = true;
-    const bk = scene && cakeBakery(scene);
-    if(bk) annivNav(scene, bk, CAKE_SHOP);
-  } else if(R.stage === 'cake'){
-    R.stage = 'deliver'; R.armed = true;
-    const hm = scene && annivHome(scene);
-    if(hm) annivNav(scene, hm, "Rosa's · " + ANNIV_HOME.street);
-  }
-  if(typeof sfxThump === "function") sfxThump(0.3);
+/* THE ROSES AND THE CAKE, INSIDE (SHOP_STEP): in at Seabreeze Florist's door, Hazel over with them; then Sandpiper Bakery's, Hugh with the cake */
+function annivShopStep(scene, st){
+  const run = { live: () => ANNIV.stage === st, done: sc => annivShopDone(sc, st), nav: annivNav, navClear: annivNavClear };
+  shopStepGo(scene, Object.assign(run, st === 'flowers'
+    ? { shop: ANNIV_FLORIST, by: 'florist', has: 'roses', btn: "I'll mind them!", say: "Ten red roses for Gus, one for every year. I put the lavender in myself." }
+    : { shop: CAKE_SHOP, by: 'baker', has: 'cake', btn: "Thanks, Hugh!", say: "Rosa's lemon cake, her roses tied on top. Wish them a happy anniversary from me." }));
+}
+function annivShopDone(scene, st){
+  const R = ANNIV;
+  if(R.stage !== st) return;
+  if(st === 'flowers'){ R.stage = 'cake'; R.armed = true; annivShopStep(scene, 'cake'); }
+  else { R.stage = 'deliver'; R.armed = true; const hm = annivHome(scene); if(hm) annivNav(scene, hm, "Rosa's · " + ANNIV_HOME.street); }
 }
 /* Rosa's note: back to Gus */
 function annivRosaDone(){
@@ -25648,11 +25867,8 @@ function annivTick(scene, ow){
     }
   }
   if(!owTripMode(scene.mode)) return;
-  if(R.stage === 'flowers')
-    annivBay(scene, ow, now, annivFlorist(scene), "Hazel · Seabreeze Florist", "Ten red roses for the Mahoney order! One for every year, he said. And he made me promise to tuck in a sprig of lavender, because that's what she carried down the aisle. Mind the petals, sweetheart.", "Got them!", annivTake, 'giver', 'flowers', FLORIST_UNIFORM);
-  else if(R.stage === 'cake')
-    annivBay(scene, ow, now, cakeBakery(scene), "Hugh · Sandpiper Bakery", "Gus's cake, all boxed! Lemon with raspberry, Rosa's favourite, and I iced the little 10 on top myself. Here, give me those roses: I'll tie them on the box with the ribbon, so it's all one and nothing gets squashed. He's been planning this for weeks, you know. Go on, she'll be waiting.", "Got it!", annivTake, 'giver', 'cake', BAKER_UNIFORM);
-  else if(R.stage === 'deliver')
+  /* (the florist's and the bakery's are inside: SHOP_STEP) */
+  if(R.stage === 'deliver')
     annivBay(scene, ow, now, annivHome(scene), "Rosa", "Roses? And lemon cake... Oh, he remembered. Ten years. He's stuck at that door again, isn't he? Of course he is. Silly man. Wait right there, Tipsey. Give him this for me, and tell him I'll save him the biggest slice.", "I'll bring it to him!", annivRosaDone, 'rosa', 'note', 'rosa');
 }
 /* the guard's turn (mallGuardTick): Gus asks the favour, or reads the note */
@@ -33913,7 +34129,7 @@ function walkinOpenNow(pk){
   if(now - c.t > 500 || c.h !== ck){
     c.t = now; c.h = ck;
     const [o, cl] = walkinHours(pk), h = walkinClockHour();
-    c.v = (o === 0 && cl >= 24) || (h >= o && h < cl) || !!(pk.late && pk.late());
+    c.v = (o === 0 && cl >= 24) || (h >= o && h < cl) || !!(pk.late && pk.late()) || shopStepRoom() === pk;   // (kept open for a story's step there: SHOP_STEP)
   }
   return c.v;
 }
@@ -34220,9 +34436,10 @@ function walkinNext(R, s, m, now, bot){
 /* ONE STEP of one of them (dt ms) */
 function walkinStep(R, s, dt, now, bot){
   const m = s._m || walkinLifeInit(R, s, now);
-  /* the story has them (Fourth Place's engraver): where it puts them, and from there again after */
-  if(s.away && s.away()){
-    const q = s.awayAt && s.awayAt(now, m), pk = R.pk;
+  /* the story has them (Fourth Place's engraver; a story's step in the shop, SHOP_STEP): where it puts them, and from there again after */
+  const sw = shopStepWalkOf(s);
+  if(sw || (s.away && s.away())){
+    const q = sw ? shopStepWalkAt(sw, now) : s.awayAt && s.awayAt(now, m), pk = R.pk;
     /* (q.moving: the story walks them -- their steps counted for the gait; q.work: at work where it puts them) */
     if(q){ const na = q.x - pk.x0, nb = q.y - pk.y0; if(q.moving) m.dist = (m.dist || 0) + Math.hypot(na - m.a, nb - m.b);
       m.a = na; m.b = nb; m.th = q.th != null ? q.th : m.th; m.face = m.th; }
@@ -34429,6 +34646,8 @@ function walkinDrawState(s, now, bot){
   const sp = s._R && s._R.spec; if(sp && sp.drawState) sp.drawState(s, m, now, q);
   /* (a story walking them as the room's own -- awayDrawn -- with something in their hands: awayPose(s, q, now), Volcano Day's box) */
   if(s.awayPose && s.away && s.away()) s.awayPose(s, q, now);
+  /* (...or a story's step in the shop: SHOP_STEP) */
+  { const sw = shopStepWalkOf(s); if(sw) shopStepPose(sw, q); }
   return q;
 }
 /* HE IS HELD BY THEM (the pocket's movement): whoever of a room's people stands where he would be */
@@ -34969,10 +35188,9 @@ const WALKIN_SHOP_BAN = (() => {
     'Lagoon Coffee Roasters Interior': { by: ['barista', 'roaster', 'server'], who: 'Ana', say: "You've knocked a customer flat. Out you go, and don't come back in." },
     /* (the Cake Run's baker and Gus's cake: while either has the bakery, the rule stands down) */
     'Sandpiper Bakery Interior':    { by: ['counter', 'baker', 'helper'], who: 'Maggie', say: "You've knocked a customer flat. Out you go, love, and don't come back in.",
-      story: () => { try { return ['brief', 'carry', 'back'].includes(CAKE_RUN.stage) || (typeof ANNIV !== 'undefined' && ANNIV.stage === 'cake'); } catch(e){ return false; } } },
+      story: () => { try { return ['brief', 'carry', 'back'].includes(CAKE_RUN.stage); } catch(e){ return false; } } },
     /* (Gus's roses: while the story has the florist's, the rule stands down) */
-    'Seabreeze Florist Interior':   { by: ['counter', 'florist', 'helper'], who: 'Iris', say: "You've knocked a customer flat. Out you go, and don't come back in.",
-      story: () => { try { return typeof ANNIV !== 'undefined' && ANNIV.stage === 'flowers'; } catch(e){ return false; } } },
+    'Seabreeze Florist Interior':   { by: ['counter', 'florist', 'helper'], who: 'Iris', say: "You've knocked a customer flat. Out you go, and don't come back in." },   // (Gus's roses: SHOP_STEP stands the rule down)
     'Low Tide Juice Bar Interior':  { by: ['counter', 'juicer', 'helper'], who: 'Leilani', say: "You've knocked a customer down. Out you go, and don't come back in." },
     'Surfside Fitness Interior':    { by: ['desk', 'trainer', 'floor'], who: 'Marisol', say: "You've knocked a member flat. Out you go, and don't come back in." },
     'Driftwood Home Interior':      { by: ['desk', 'sales', 'stock'], who: 'June', say: "You've knocked a customer flat. Out you go, and don't come back in." },
@@ -34986,8 +35204,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Low Tide Records Interior':    { by: ['counter', 'floor', 'player'], who: 'Marcus', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Sandpiper Suds Interior':      { by: ['counter', 'floor', 'folder'], who: 'Linh', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'The Flats Post Office Interior': { by: ['counter', 'clerk', 'sorter'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
-    'Seabreeze Grocer Interior':    { by: ['counter', 'stocker', 'shelver'], who: 'Samir', say: "You've knocked a customer over. Out you go, and don't come back in.",
-      story: () => { try { return typeof VD !== 'undefined' && (VD.stage === 'shop' || VD.stage === 'shopMeet'); } catch(e){ return false; } } },   // (VOLCANO DAY's errand: the baking soda)
+    'Seabreeze Grocer Interior':    { by: ['counter', 'stocker', 'shelver'], who: 'Samir', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Breakwater Hardware Interior': { by: ['counter', 'paint', 'stock'], who: 'Nils', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'The Tide Gazette Interior':    { by: ['counter', 'editor', 'dispatch'], who: 'Ngozi', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Seabreeze Playhouse Interior': { by: ['boxoffice', 'bar', 'usher'], who: 'Margot', say: "You've knocked a patron over. Out you go, and don't come back in." },
@@ -35072,6 +35289,7 @@ function walkinBanRule(pk){
 function walkinBanStory(pk){
   const r = walkinBanRule(pk);
   if(r && r.story && r.story()) return true;
+  if(shopStepRoom() === pk) return true;                                  // (a story's step in the shop: SHOP_STEP)
   return WALKIN_STAFF.some(s => s.room === pk.name && s.away && (() => { try { return !!s.away(); } catch(e){ return false; } })());
 }
 function walkinBanOn(pk){ return !!walkinBanRule(pk) && !walkinBanStory(pk); }
@@ -39301,9 +39519,7 @@ function grDrawState(s, m, now, q){
     else if(s.id === 'stocker' || s.id === 'shelver') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.crate }; }
 }
 walkinStaff(GR_IN.name, [
-  { id: 'counter', name: 'Samir', role: 'grocer', seed: 0x6a001, lookFn: () => GR_FAMILY.samir, fixed: true, keys: true, posts: [[380, 104, Math.PI/2, 9000, true], [340, 104, Math.PI/2, 4000, true]],
-    /* (Volcano Day: he brings the baking soda round to Tipsey's mat on the open floor -- still the room's, walked by the story) */
-    away: () => typeof VD !== 'undefined' && !!VD.clerk, awayAt: now => vdClerkAt(now), awayDrawn: true, awayPose: (s, q) => vdClerkPose(q) },
+  { id: 'counter', name: 'Samir', role: 'grocer', seed: 0x6a001, lookFn: () => GR_FAMILY.samir, fixed: true, keys: true, posts: [[380, 104, Math.PI/2, 9000, true], [340, 104, Math.PI/2, 4000, true]] },   // (Volcano Day's baking soda: he brings it round to Tipsey's mat -- SHOP_STEP)
   { id: 'stocker', name: 'Leila', role: 'produce', seed: 0x6a002, lookFn: () => GR_FAMILY.leila, posts: [[140, 250, Math.PI, 7000, true], [140, 480, Math.PI, 7000, true], [505, 340, Math.PI, 5000, true]] },
   { id: 'shelver', name: 'Karim', role: 'shelf stacker', seed: 0x6a003, lookFn: () => GR_FAMILY.karim, posts: [[680, 340, -Math.PI/2, 7000, true], [680, 488, -Math.PI/2, 7000, true], [620, 108, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x6a011, look: 'visitor', life: 'browse', only: GR_SHOW },
@@ -61358,12 +61574,12 @@ const MISSIONS = {
     next: () => ({ brief: 'Hear Dr. Okafor out', airport: 'The airfield: the gate code, then the plane', handoff: 'The flight medic has the heart', carry: "The ER on the ground floor: Dr. Okafor's waiting", thanks: 'Dr. Okafor has it' })[HOSP_RUN.stage] || "Stop on the heart's bay outside Marina General",
     start: () => ({ x: HOSP_HEART.x, y: HOSP_HEART.y, name: 'Marina General' }) },
   'cake-run': { name: 'The Cake Run', giver: "Hugh, Sandpiper Bakery's baker", window: 'evening', places: ['Sandpiper Bakery', 'Seabreeze Ballroom'],
-    steps: ["Stop on the bakery's bay", 'The top tier to the Seabreeze Ballroom', 'Round the back: the sidewalk lift', 'Margot in the kitchen'],
+    steps: ["Hugh, inside Sandpiper Bakery", 'The top tier to the Seabreeze Ballroom', 'Round the back: the sidewalk lift', 'Margot in the kitchen'],
     reward: { item: 'galapass', trophy: 'cake-run' },
     busy: () => ['brief', 'carry', 'back'].includes(CAKE_RUN.stage),
     item: () => cakeCarrying() ? { id: 'cake', name: 'top tier', tip: 'spill', drop: cakeRunDrop } : null,
-    next: () => ({ brief: 'Hear Hugh out', carry: 'The Seabreeze Ballroom, and Walter at the door', back: "The sidewalk lift round the ballroom's east side" })[CAKE_RUN.stage] || "Stop on Sandpiper Bakery's bay",
-    start: scene => { const b = cakeBakery(scene); return b && { x: b.x, y: b.y, name: CAKE_SHOP }; } },
+    next: () => ({ brief: 'Hear Hugh out', carry: 'The Seabreeze Ballroom, and Walter at the door', back: "The sidewalk lift round the ballroom's east side" })[CAKE_RUN.stage] || "Hugh, inside Sandpiper Bakery",
+    start: scene => { const b = shopStepDoorOf(CAKE_SHOP); return b && { x: b.x, y: b.y, name: CAKE_SHOP }; } },   // (its door: he asks inside, SHOP_STEP.offers)
   'mall-password': { name: "Gus's Anniversary", giver: 'Gus, Maritime Mall security', window: 'evening', places: ['Maritime Mall', 'Seabreeze Florist', 'Sandpiper Bakery', 'Hollyhock Lane'],
     steps: ["Stop on the mall's front mats", 'The roses at Seabreeze Florist', 'The cake at Sandpiper Bakery (the roses go on its box)', 'Rosa on Hollyhock Lane', "Rosa's note back to Gus"],
     reward: { door: 'Maritime Mall front doors', trophy: 'anniversary' },
@@ -61412,7 +61628,7 @@ const MISSIONS = {
     busy: () => adBusy(),
     item: () => ADOPT.carry === 'banner' ? { id: 'banner', name: 'banner', tip: 'crewReturns' } : ADOPT.carry === 'both' ? { id: 'banner', name: 'banner and treats', tip: 'crewReturns' }
               : ADOPT.loan && ADOPT.dog && ADOPT.dog.st !== 'kid' ? { id: 'biscuit', name: "Biscuit's lead", tip: 'keep' } : null,
-    next: () => ({ ask: 'Hear Maeve out', press: 'Pelican Photo: the banner', pressGive: 'The printer has the banner', pets: 'Pelican Pets: the treats', petsGive: 'The clerk has the treats',
+    next: () => ({ ask: 'Hear Maeve out', press: 'Pelican Photo: the banner', pets: 'Pelican Pets: the treats',
                    back: 'Back to the animal shelter', backTalk: 'Maeve', call: 'The humanoid is on its way', biscuit: 'Biscuit', escort: 'Walk Biscuit to Paw Point, slowly', bolt: 'Biscuit bolted: ease up to her',
                    adopt: 'Her family', toPav: 'In through the gates to the pavilion', thanks: 'Maeve', home: 'The humanoid back to Tipsey at the shelter' })[ADOPT.stage] || "Stop on the bay outside the animal shelter",
     start: () => ({ x: AD_PLAN.shelter.x, y: AD_PLAN.shelter.y, name: SHELTER.name }) },
@@ -197104,14 +197320,9 @@ function vdW(a, b){ const f = vdW.f || (vdW.f = landmarkLabWorld('Tide Pool Elem
 function vdPt(k){ const q = VD_PLAN[k] || TPE_PLAN[k], p = q && vdW(q[0], q[1]); return p ? { x: p.x, y: p.y, th: q[2] } : null; }
 function vdTable(){ return vdPt('picnic'); }
 function vdBay(){ if(!vdBay.c){ const p = vdPt('bay'); if(p) vdBay.c = hospBay(p.x, p.y); } return vdBay.c || null; }
-/* SEABREEZE GROCER, INSIDE: its room, and its drop (shopDropSpot -- the open floor away from the till and off the door's lane, the keyholder's
-   way to it from his post): the story's mat is the drop's, he drives in through the door to it */
-function vdShopPk(){ return vdShopPk.c || (vdShopPk.c = POCKETS.find(p => p.name === VD_PLAN.shop + ' Interior') || null); }
-function vdShopDrop(){ const pk = vdShopPk(); return pk ? shopDropSpot(pk) : null; }
-function vdShopMat(){ if(!vdShopMat.c){ const pk = vdShopPk(), d = vdShopDrop(); if(pk && d) vdShopMat.c = hospBay(pk.x0 + d.mat[0], pk.y0 + d.mat[1]); } return vdShopMat.c || null; }
-/* its door from the street (the GPS's, and the beacon over it) */
-function vdShopDoor(){ const pk = vdShopPk(), d = pk && pocketOutsideDoor(pk); return d ? { x: d.x + (d.ox || 0)*60, y: d.y + (d.oy || 0)*60 } : null; }
-function vdClerkName(){ const d = vdShopDrop(); return (d && d.keeper && d.keeper.name) || 'Samir'; }
+/* SEABREEZE GROCER, INSIDE: the errand is the shops' story step (SHOP_STEP: in at its door, the mat on its open floor, Samir round from his
+   till with the box) */
+function vdClerkName(){ return shopStepName(VD_PLAN.shop); }
 function vdNav(scene, to, name){ if(to && typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "volcano", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function vdNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "volcano"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 FOCUS_NAV_IDS.add('volcano');
@@ -197157,46 +197368,6 @@ function vdSettle(th, from, ms){
   const u = Math.max(0, ms/MEET.turnMs), s = u*u*(3 - 2*u), d = Math.atan2(Math.sin(th - from), Math.cos(th - from));
   return from + d*s;
 }
-/* Samir, while the story has him (his own walkinStaff entry is away and drawn by the room: awayDrawn), in the room's frame: from his post
-   round to the mat's side with the box, and back */
-function vdClerkAt(now){
-  const C = VD.clerk; if(!C) return null;
-  const p = walkPathAt(C.P, now);
-  if(!p){ VD.clerk = null; return null; }
-  return Object.assign(p, { has: C.has });
-}
-/* THE MAT ON THE GROCER'S FLOOR, in the room's queue (as a house's, queueHouseMat): the rug while he is sent for the box, keyed at its far
-   corner under whoever stands by it; its ring and beacon are the bays' (vdBayNow, inPk) */
-function vdRoomQueue(scene, vq, pk, v){
-  if(VD.stage !== 'shop' && VD.stage !== 'shopMeet') return;
-  if(pk !== vdShopPk()) return;
-  const B = vdShopMat(); if(!B) return;
-  const ax = B.ax + (v ? v.dx : 0), ay = B.ay + (v ? v.dy : 0);
-  let dm = Infinity; for(const a of [-T2/2, T2/2]) for(const f of [0, SIDEWALK_W]) dm = Math.min(dm, ax + B.dv.x*a + B.rv.x*f + ay + B.dv.y*a + B.rv.y*f);
-  vq.push({ depth: dm, fn: (g) => scene.drawMatAt(g, ax, ay, B.dv, B.rv, 0, 0, "rug") });
-}
-/* where his card hangs (the street's lines: the room as drawn) */
-function vdClerkSayAt(now){
-  const p = vdClerkAt(now != null ? now : scn().time.now), pk = vdShopPk();
-  if(!p) return null;
-  const hv = typeof POCKET_VIEW !== "undefined" && POCKET_VIEW && POCKET_VIEW.pk === pk ? POCKET_VIEW : { dx: 0, dy: 0 };
-  return { x: p.x + hv.dx, y: p.y + hv.dy, z: 0 };
-}
-/* the box before him in both hands while he has it (walkinDrawState's awayPose) */
-function vdClerkPose(q){ if(VD.clerk && VD.clerk.has) q.pose = { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: vdSodaHold }; }
-/* the box held (pose.hold, in the hand's frame: x across, f forward, h up -- as the taqueria's basket): its body, the white band, its top */
-function vdSodaHold(g, p, K, at){
-  if(!at) return;
-  const hull = (pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, f0, f1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const f of [f0, f1]) for(const z of [z0, z1]) o.push([x, f, z]); return o; };
-  const f = at.hand[0] + 4, h = at.hand[1] - 2;
-  hull(box(-5, 5, f - 3.5, f + 3.5, h, h + 12), 0xf2842e);
-  hull(box(-5.1, 5.1, f - 3.6, f + 3.6, h + 5, h + 8.5), 0xfbf8f0);
-  hull(box(-5, 5, f - 3.5, f + 3.5, h + 12, h + 12.2), 0xf7a65a);
-}
 /* out of the yard through the main gate to his side, face to face: from where they stand at the table, by the gate's middle */
 function vdOut(ow, who, now, scene){
   const at = who === 'mia' ? vdMiaAt(now) : vdBruceAt(now), g = vdPt('gate');
@@ -197211,10 +197382,6 @@ function vdBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const B = vdBay(), ic = (X, icon, extra) => X && Object.assign({}, X, { icon }, extra || {});
   if(VD.stage === 'idle') return vdDone() || storiesHidden('volcano-day') ? null : ic(B, storyIcon('volcano-day', 'flag'), missionWindowOpen('volcano-day') ? null : { noBeacon: true });
-  if(VD.stage === 'shop'){                                            // (in the shop, the mat on its open floor; from the street, the beacon over its door)
-    if(scene._inside && scene._inside === vdShopPk()){ const M = vdShopMat(); return M ? ic(M, 'flag', { inPk: true }) : null; }
-    const d = vdShopDoor(); return d ? { x: d.x, y: d.y, icon: 'flag', beaconOnly: true } : null;
-  }
   if(VD.stage === 'back') return ic(B, 'flag');
   return null;
 }
@@ -197222,7 +197389,10 @@ function vdAccept(){
   const scene = scn(); if(VD.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   if(VD.bruce) VD.bruce.leave = scene.time.now;
-  VD.stage = 'shop'; vdNav(scene, vdShopDoor(), VD_PLAN.shop);
+  VD.stage = 'shop';
+  /* in at the grocer's door, onto the mat on its open floor: Samir brings it round (SHOP_STEP) */
+  shopStepGo(scene, { shop: VD_PLAN.shop, has: 'soda', btn: "Thanks, Samir!", say: "For Mia's volcano? Here you go. Tell her good luck from me.",
+    live: () => VD.stage === 'shop', done: vdTake, nav: (sc, to, name) => vdNav(sc, to, name), navClear: vdNavClear });
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 function vdDecline(){
@@ -197231,13 +197401,9 @@ function vdDecline(){
   if(VD.bruce) VD.bruce.leave = scene.time.now;
   VD.stage = 'idle'; VD.snooze = vdBay();
 }
-function vdTake(){
-  const scene = scn(); if(VD.stage !== 'shopMeet' || !scene) return;
-  hospSayCard(null); cineBars(false);
-  if(VD.clerk){ VD.clerk.has = null; VD.clerk.P.leave = scene.time.now; }
-  VD.cM = null;
+function vdTake(scene){
+  if(VD.stage !== 'shop' || !scene) return;
   VD.stage = 'back'; vdNav(scene, vdBay(), 'Tide Pool Elementary');
-  if(typeof sfxThump === "function") sfxThump(0.2);
 }
 function vdHand(){
   const scene = scn(); if(VD.stage !== 'hand' || !scene) return;
@@ -197291,27 +197457,7 @@ function vdTick(scene, ow){
       if(R.bruce && R.bruce.leave == null) meet(R.bruce, () => hospSayCard({ who: "Bruce · Tide Pool Elementary", btn: "I'll fetch it!", ok: vdAccept, no: { btn: "Not now", ok: vdDecline },
         at: vdBruceAt, say: "Tipsey! Mia's volcano is out of baking soda, and the judges are on their way. Seabreeze Grocer has some." }));
       return;
-    case 'shop': {
-      /* in at the grocer's door (the walk-in), onto the mat on its open floor: Samir comes round from his till with the box, to the mat's
-         side across the screen from him (the drop's meet), and the two turn to each other */
-      const pk = vdShopPk();
-      if(!pk || scene._inside !== pk || pk._entering) return;
-      vdNavClear(scene);
-      const D = vdShopDrop(), M = vdShopMat();
-      if(!D || !M || !armed(M)) return;
-      R.stage = 'shopMeet'; ow.vel = 0; cineBars(true);
-      const k = D.keeper, m = k && k._m, X = a => pk.x0 + a, Y = b => pk.y0 + b;
-      const pts = [m ? { x: X(m.a), y: Y(m.b) } : { x: X(D.path[0][0]), y: Y(D.path[0][1]) }].concat(D.path.slice(1).map(q => ({ x: X(q[0]), y: Y(q[1]) })));
-      const to = pts[pts.length - 1];
-      R.clerk = { P: { pts, t0: now, faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), th0: m ? m.th : null }, has: 'soda' };
-      R.cM = { t0: now, walkMs: walkPathMs(R.clerk.P), leave: null, card: false, botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw };
-      if(typeof sfxThump === "function") sfxThump(0.2);
-      return;
-    }
-    case 'shopMeet':
-      if(R.cM && R.cM.leave == null) meet(R.cM, () => hospSayCard({ who: vdClerkName() + " · " + VD_PLAN.shop, btn: "Thanks!", ok: vdTake, at: vdClerkSayAt,
-        say: "Baking soda for the school? Here you go." }));
-      return;
+    case 'shop': return;                                             // (the grocer's: SHOP_STEP)
     case 'back':
       if(!armed(B) || !vdBruceAt(now)) return;
       R.stage = 'hand'; ow.vel = 0; cineBars(true); vdNavClear(scene);
@@ -197459,11 +197605,13 @@ MISSIONS['volcano-day'] = { name: 'Volcano Day', giver: 'Bruce, Tide Pool Elemen
   reward: { item: 'vddrawing' },
   busy: () => vdBusy(),
   item: () => (VD.stage === 'back' || VD.stage === 'hand') ? { id: 'soda', name: 'box of baking soda', tip: 'crewReturns' } : null,
-  next: () => ({ ask: 'Hear Bruce out', shop: 'Seabreeze Grocer: the baking soda', shopMeet: vdClerkName() + ' has the box', back: "Back to Tide Pool Elementary's gate",
+  next: () => ({ ask: 'Hear Bruce out', shop: 'Seabreeze Grocer: ' + vdClerkName() + ' has the baking soda', back: "Back to Tide Pool Elementary's gate",
                  hand: 'Bruce', walk: "Mia's volcano", erupt: "Mia's volcano", thanks: 'Mia' })[VD.stage] || "Bruce, at Tide Pool Elementary's gate",
   start: () => { const B = vdBay(); return B && { x: B.x, y: B.y, name: 'Tide Pool Elementary' }; } };
 { const i = STORY_ORDER.indexOf('minding-the-shop') + 1;
   if(i > 0 && !STORY_ORDER.includes('volcano-day')){ STORY_ORDER.splice(i, 0, 'volcano-day'); for(const C of SEASON_ONE.chapters) if(C[0] >= i) C[0]++; } }
+SEASON_HOOKS.tick.push(shopStepTick);                                   // (A STORY STEP INSIDE A SHOP: every story's)
+SEASON_HOOKS.bays.push(shopStepBayNow, shopStepOfferBayNow);
 SEASON_HOOKS.tick.push(vdTick);
 SEASON_HOOKS.people.push(vdQueue);
 SEASON_HOOKS.bays.push(vdBayNow);
@@ -202925,8 +203073,6 @@ function adBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon });
   if(R.stage === 'idle') return adDone() || !adUnlocked() || fleetCur() || !missionWindowOpen('adoption-day') || storiesHidden('adoption-day') ? null : ic(AD_PLAN.shelter, storyIcon('adoption-day', 'paw'));
-  if(R.stage === 'press') return ic(adPress(scene), 'flag');
-  if(R.stage === 'pets') return ic(adPets(scene), 'flag');
   if(R.stage === 'back') return ic(AD_PLAN.shelter, 'flag');
   if(R.stage === 'escort') return ic(AD_PLAN.gate, 'flag');
   if(R.stage === 'toPav') return ic(AD_PLAN.pav, 'flag');
@@ -202974,8 +203120,21 @@ function adAccept(){
   hospSayCard(null); cineBars(false);
   if(R.mgr) R.mgr.leave = scene.time.now;
   R.stage = 'press';
-  const B = adPress(scene); if(B) adNav(scene, B, AD_PRINT_SHOP);
+  adShopStep(scene, 'press');
   if(typeof sfxThump === "function") sfxThump(0.3);
+}
+/* THE BANNER AND THE TREATS, INSIDE (SHOP_STEP): in at Pelican Photo's door, its keeper over with the banner; then Pelican Pets', the treats */
+function adShopStep(scene, st){
+  const press = st === 'press', shop = press ? AD_PRINT_SHOP : 'Pelican Pets', who = shopStepName(shop);
+  shopStepGo(scene, Object.assign({ shop, live: () => ADOPT.stage === st, done: sc => adShopDone(sc, st), nav: adNav, navClear: adNavClear }, press
+    ? { has: 'banner', btn: "I'll tell her!", say: "Maeve's banner, still warm off the printer. Give her a hug from me." }
+    : { has: 'treats', btn: "Thanks, " + who + "!", say: "Adoption day treats, on the house. I hope Biscuit finds her people today." }));
+}
+function adShopDone(scene, st){
+  const R = ADOPT;
+  if(R.stage !== st) return;
+  if(st === 'press'){ R.stage = 'pets'; R.carry = 'banner'; adShopStep(scene, 'pets'); }
+  else { R.stage = 'back'; R.carry = 'both'; adNav(scene, AD_PLAN.shelter, SHELTER.name); }
 }
 function adDecline(){
   const scene = scn(), R = ADOPT;
@@ -202983,21 +203142,6 @@ function adDecline(){
   hospSayCard(null); cineBars(false);
   if(R.mgr) R.mgr.leave = scene.time.now;
   R.stage = 'idle'; R.snooze = AD_PLAN.shelter;
-}
-/* each shop's word heard: it is handed over and they go back in */
-function adTake(){
-  const scene = scn(), R = ADOPT;
-  if(!scene || !R.giver || R.giver.leave != null) return;
-  hospSayCard(null); cineBars(false);
-  R.giver.has = null; R.giver.leave = scene.time.now;
-  if(R.stage === 'pressGive'){
-    R.stage = 'pets'; R.carry = 'banner';
-    const B = adPets(scene); if(B) adNav(scene, B, "Pelican Pets");
-  } else if(R.stage === 'petsGive'){
-    R.stage = 'back'; R.carry = 'both';
-    adNav(scene, AD_PLAN.shelter, SHELTER.name);
-  }
-  if(typeof sfxThump === "function") sfxThump(0.3);
 }
 /* back at the shelter: she takes them, and asks about Biscuit; he calls the humanoid */
 function adCallHum(){
@@ -203142,24 +203286,7 @@ function ppTick(scene, ow){
       if(R.mgr && R.mgr.leave == null) meet(R.mgr, () => hospSayCard({ who: "Maeve Ashby, shelter manager", btn: "Don't worry, I know what to do.", ok: adAccept, no: { btn: "Not now", ok: adDecline }, at: adMgrAt,
         say: "Tipsey! Five strays you've brought us, and every one of them's found a home or is about to. It's adoption day at Paw Point, right next door, and nothing's ready. The banner's still at Pelican Photo, the treats never came from Pelican Pets, and Biscuit, the shy one nobody ever picks, won't even come out of her kennel. Could you help?" }));
       return;
-    case 'press': case 'pets': {
-      const B = R.stage === 'press' ? adPress(scene) : adPets(scene);
-      if(!armed(B)) return;
-      R.stage = R.stage === 'press' ? 'pressGive' : 'petsGive'; ow.vel = 0; cineBars(true);
-      const press = R.stage === 'pressGive';
-      R.giver = Object.assign(shopDoorMeet(ow, B.shopDoor, B.door, now, scene), { has: press ? 'banner' : 'treats', look: press ? PRINTER_UNIFORM : PETSHOP_UNIFORM, seed: press ? PRINTER_SEED : PETSHOP_SEED, kind: press ? 'printer' : 'pet shop clerk' });
-      adNavClear(scene);
-      if(typeof sfxThump === "function") sfxThump(0.2);
-      return;
-    }
-    case 'pressGive':
-      if(R.giver && R.giver.leave == null) meet(R.giver, () => hospSayCard({ who: "Femi · Pelican Photo", btn: "I'll take it!", ok: adTake, at: adGiverAt,
-        say: "The shelter's banner! ADOPTION DAY, three feet of it, still smelling of ink. I ran it off on the big printer this morning and nobody came for it. Mind you keep it rolled: the ink on the paws is still drying." }));
-      return;
-    case 'petsGive':
-      if(R.giver && R.giver.leave == null) meet(R.giver, () => hospSayCard({ who: "Jarek · Pelican Pets", btn: "Got them!", ok: adTake, at: adGiverAt,
-        say: "The adoption day treats! Peanut butter biscuits, a whole bag, and I tucked in a squeaky toy for whoever goes home first. Tell Maeve they're on the house." }));
-      return;
+    case 'press': case 'pets': return;                                 // (inside Pelican Photo and Pelican Pets: SHOP_STEP)
     case 'back':
       if(!armed(AD_PLAN.shelter)) return;
       R.stage = 'backTalk'; ow.vel = 0; cineBars(true);
@@ -203729,7 +203856,6 @@ function msBayNow(scene){
   if(MS.stage === 'idle') return msDone() || fleetCur() || storiesHidden('minding-the-shop') || missionBusy('minding-the-shop') ? null : ic(msBay(scene), storyIcon('minding-the-shop', 'robot'));
   if(MS.stage === 'shift') return null;                                       // (no flag at the ladder: he climbs it himself, msLadTick)
   if(MS.stage === 'roof') return MS.seen && !MS.carry ? null : ic(msMastBay(), 'wrench');   // (the parts in hand: the mast again; down the hatch is his own to do)
-  if(MS.stage === 'parts') return ic(msHw(scene), 'flag');
   if(MS.stage === 'out') return Object.assign(ic(MS.home, 'flag'), { noBeacon: true });   // (back to Tipsey: the bay's mat and the GPS, no flag over it -- Sir, 2026-11-14, "we don't need this flag on the return")
   return null;
 }
@@ -203756,10 +203882,8 @@ function msAccept(){
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 /* the clerk's word heard: the bag is handed over and he goes back in; Gideon heads home with the parts */
-function msTake(){
-  const scene = scn(); if(MS.stage !== 'partsGive' || !scene || !MS.clerk || MS.clerk.leave != null) return;
-  hospSayCard(null); cineBars(false);
-  MS.clerk.has = null; MS.clerk.leave = scene.time.now;
+function msTake(scene){
+  if(MS.stage !== 'parts' || !scene) return;
   MS.carry = 'parts'; MS.stage = 'shift';                                         // (straight back to the ladder with them: no stop at the mat -- Sir, 2026-11-14,
   msNavLadder(scene);                                                            //  "it should be guiding me back to the ladder, not the mat")
   if(typeof sfxThump === "function") sfxThump(0.3);
@@ -203912,7 +204036,7 @@ function msClimb(scene, dir){
   if(typeof sfxThump === "function") sfxThump(0.2);
   const settle = () => { MS.stage = up ? 'roof' : (MS.fixed ? 'fin' : MS.seen && !MS.carry ? 'parts' : 'shift'); MS.climbing = false;
     if(!up) MS.hatchOpen = false;
-    if(!up && MS.seen && !MS.carry && !MS.fixed) msNav(scene, msHw(scene), MS_HW);
+    if(!up && MS.seen && !MS.carry && !MS.fixed) msNav(scene, shopStepDoorOf(MS_HW), MS_HW);
     if(!up && (!MS.seen || MS.carry) && !MS.fixed) msNavLadder(scene); };
   if(up) msNavClear(scene);
   if(up) MS.hatchOpen = true;                                                   // (the hatch opens as he starts up)
@@ -204013,7 +204137,7 @@ function msLadTick(scene, ow, sx, sy, mag, dt){
         if(MS.lad){ MS.lad.room = 'shop'; MS.lad.z = MS_LAD.LZ; MS.lad.foot = true; MS.lad.top = true; MS.lad.busy = false; }
         ow.climbZ = MS_LAD.LZ; ow.climbing = true; ow.emerging = false;
         MS.stage = MS.fixed ? 'fin' : MS.seen ? (MS.carry === 'parts' ? 'shift' : 'parts') : 'shift';
-        if(MS.stage === 'parts' && typeof msNav === 'function') msNav(scene, msHw(scene), MS_HW); }); }
+        if(MS.stage === 'parts' && typeof msNav === 'function') msNav(scene, shopStepDoorOf(MS_HW), MS_HW); }); }
   }
   ow.climbZ = L.z; ow.climbing = L.room === 'shop'; ow.emerging = L.room === 'roof';
   return true;
@@ -204198,7 +204322,7 @@ function msSeen(){
   const scene = scn(); if(MS.stage !== 'roofAsk' || !scene) return;
   hospSayCard(null); cineBars(false);
   MS.seen = true; MS.stage = 'roof';
-  msNav(scene, msHw(scene), MS_HW);                                              // (the way to the parts, from up here)
+  msNav(scene, shopStepDoorOf(MS_HW), MS_HW);                                              // (the way to the parts, from up here)
   /* (no toast: the card said it -- Sir, 2026-11-14, "too many lines there") */
 }
 function msTick(scene, ow){
@@ -204247,16 +204371,11 @@ function msTick(scene, ow){
     case 'partsTell': msTellTick(scene, ow, now); return;
     case 'parts': {
       if(!R.toldTip && msTellNow(scene, ow, now)){ msTellStart(scene, ow, now); return; }
-      const B = msHw(scene);
-      if(!armed(B)) return;
-      R.stage = 'partsGive'; ow.vel = 0; cineBars(true); msNavClear(scene);
-      R.clerk = Object.assign(shopDoorMeet(ow, B.shopDoor, B.door, now, scene), { has: 'parts' });
-      if(typeof sfxThump === "function") sfxThump(0.2);
+      /* in at Breakwater Hardware's door, onto the mat on its floor: its keeper over with the parts (SHOP_STEP) */
+      if(!SHOP_STEP.cur || SHOP_STEP.cur.shop !== MS_HW)
+        shopStepGo(scene, { shop: MS_HW, has: 'parts', btn: "That's the lot!", say: "Gideon! The mast again? Bracket and connector, in the bag. Say hi to Tipsey.",
+          live: () => MS.stage === 'parts', done: msTake, nav: msNav, navClear: msNavClear });
       return; }
-    case 'partsGive':
-      if(R.clerk && R.clerk.leave == null) meet(R.clerk, () => hospSayCard({ who: "Bjorn · Breakwater Hardware", btn: "That's the lot!", ok: msTake, at: msClerkAt,
-        say: "Brew & Bolt's antenna again? Bracket and connector, in the bag." }));
-      return;
     case 'return':
       if(armed(R.home)){ R.stage = 'shift'; msNavClear(scene);
          }   // (the parts in hand; the ladder's mat as before)
@@ -209359,7 +209478,6 @@ function kwBayNow(scene){
     const d = kwDoorNav(); return d ? { x: d.x, y: d.y, icon: 'wrench' } : null;   // (the beacon at the door; the bay is inside)
   }
   if(R.stage === 'wheels') return ic(kwPostBay('nur'), 'wrench');
-  if(R.stage === 'paint') return ic(kwPostBay('dune'), 'wrench');
   if(R.stage === 'ramp') return R.kartAt === 'top' ? ic(kwTopBay(), 'flag') : null;
   return null;
 }
@@ -209434,14 +209552,15 @@ function kwGotWheels(){
   hospSayCard(null); cineBars(false);
   if(R.nur){ R.nur.has = null; R.nur.leave = scene.time.now; }
   R.stage = 'paint';
-  kwNav(scene, kwPostBay('dune'), KW_RUN.dune.name);
+  /* the racing red INSIDE Dune Home & Garden (SHOP_STEP): in at its slide doors, its paint man over with the tin */
+  const who = shopStepName(KW_RUN.dune.name, 'paint');
+  shopStepGo(scene, { shop: KW_RUN.dune.name, by: 'paint', has: 'paint', btn: "Thanks, " + who + "!", say: "Racing red for number 4? Two thin coats, tell Rocco. And good luck to the kid.",
+    live: () => KW.stage === 'paint', done: kwGotPaint, nav: kwNav, navClear: kwNavClear });
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
-function kwGotPaint(){
-  const scene = scn(), R = KW;
-  if(R.stage !== 'garden' || !scene) return;
-  hospSayCard(null); cineBars(false);
-  if(R.dune){ R.dune.has = null; R.dune.leave = scene.time.now; }
+function kwGotPaint(scene){
+  const R = KW;
+  if(R.stage !== 'paint' || !scene) return;
   R.stage = 'back';
   const d = kwDoorNav(); if(d) kwNav(scene, d, KW_PLAN.name);
   if(typeof sfxThump === "function") sfxThump(0.3);
@@ -209571,7 +209690,8 @@ function kwTick(scene, ow){
       if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "On it!", ok: kwMechOk, at: kwMechAt,
         say: "Number 4's kart? I watched that run-out. A bent axle is the end of that old tub, but we'll build him a new one: I've a chassis on the stand right there. What I haven't got is a wheel set, Palmline Nursery up the street sells good stout barrow wheels, or paint: he'll want racing red, and Dune Home & Garden mixes it. Bring me both and we'll build it." }));
       return;
-    case 'wheels': case 'paint': {
+    case 'paint': return;                                             // (inside Dune Home & Garden: SHOP_STEP)
+    case 'wheels': {
       /* (his clerk sets off out of his door as Tipsey comes near: he waits at his post by the bay; stopped on the bay
          before he is there, the meeting waits for him) */
       const k = R.stage === 'wheels' ? 'nur' : 'dune', wk = k + 'Walk', bay = KW_RUN[k].bay;
@@ -209589,10 +209709,6 @@ function kwTick(scene, ow){
     case 'nursery':
       if(R.nur && R.nur.leave == null) meet(R.nur, () => hospSayCard({ who: "Palmline Nursery", btn: "Got them!", ok: kwGotWheels, at: n => kwPostAt('nur', n),
         say: "Wheels for the Kart Works? For number 4! Here: four of our barrow wheels, the stout ones with the good bearings, greased this morning. Tell him they're from the nursery, and we'll be cheering at the bales next year." }));
-      return;
-    case 'garden':
-      if(R.dune && R.dune.leave == null) meet(R.dune, () => hospSayCard({ who: "Dune Home & Garden", btn: "Thanks!", ok: kwGotPaint, at: n => kwPostAt('dune', n),
-        say: "You're the one fetching for the Kart Works? Racing red, one tin, mixed and shaken this morning: the same red the derby winners wear. Tell the mechanic two thin coats, not one thick one!" }));
       return;
     case 'mech2':
       if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "Let's build!", ok: kwBuildStart, at: kwMechAt,
@@ -209845,7 +209961,6 @@ function rlBayNow(scene){
   const ic = (B, icon) => B && Object.assign({}, B, { icon }), K = rlKidSpot(scene), pk = rlPocket();
   if(RL.stage === 'idle' && RLC.live) return ic(rlcBay(scene), 'note');   // (a DJ call-in out: its listener's bay)
   if(RL.stage === 'idle') return rlDone() || !RL.kidHere || !missionWindowOpen('request-line') || storiesHidden('request-line') || !K ? null : ic(K.bay, storyIcon('request-line', 'note'));
-  if(RL.stage === 'music') return ic(rlClerkBay(), 'note');
   if(RL.stage === 'station' || RL.stage === 'studio'){
     if(scene._inside === pk) return Object.assign(ic(RL.stage === 'station' ? rlLobbyBay() : rlStudioBay(), 'note'), { pocket: pk });
     const d = rlStationDoor(); return { x: d.x, y: d.y, icon: 'note' };
@@ -209859,7 +209974,9 @@ function rlAccept(){
   hospSayCard(null); cineBars(false);
   if(RL.kid){ RL.kid.has = null; RL.kid.leave = scene.time.now; }
   RL.stage = 'music';
-  rlNav(scene, rlClerkBay(), RL_RUN.shop);
+  /* the record INSIDE Low Tide Music (SHOP_STEP): in at its door, its keeper over from the till with it */
+  shopStepGo(scene, { shop: RL_RUN.shop, has: 'record', btn: "Thank you!", say: "\"" + RL_RUN.song + "\" for Maya? My last copy. For a goodbye like that, it's yours.",
+    live: () => RL.stage === 'music', done: rlGotRecord, nav: rlNav, navClear: rlNavClear });
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 function rlDecline(){
@@ -209868,10 +209985,8 @@ function rlDecline(){
   if(RL.kid) RL.kid.leave = scene.time.now;
   RL.stage = 'idle'; RL.snooze = rlKidSpot(scene).bay;
 }
-function rlGotRecord(){
-  const scene = scn(); if(RL.stage !== 'clerk' || !scene) return;
-  hospSayCard(null); cineBars(false);
-  if(RL.clerk){ RL.clerk.has = null; RL.clerk.leave = scene.time.now; }
+function rlGotRecord(scene){
+  if(RL.stage !== 'music' || !scene) return;
   RL.stage = 'station';
   rlNav(scene, rlStationDoor(), KTDE.name);
   if(typeof sfxThump === "function") sfxThump(0.3);
@@ -210031,22 +210146,7 @@ function rlTick(scene, ow){
       if(RL.kid && RL.kid.leave == null) meet(RL.kid, () => hospSayCard({ who: RL_RUN.kidName, btn: "I'll take it!", ok: rlAccept, no: { btn: "Not now", ok: rlDecline }, at: rlKidAt,
         say: "Um. Hi. My best friend Maya moves away tomorrow. KTDE does requests, and I want them to play our song for her, \"" + RL_RUN.song + "\", but I can't call. I just can't. And the DJ only plays records, and he hasn't got it. Low Tide Music might. Could you... and could you take her this note while it plays?" }));
       return;
-    case 'music': {
-      const B = rlClerkBay();
-      if(!RL.clerkWalk && !RL.clerk && Math.hypot(ow.px - B.x, ow.py - B.y) < 7000) RL.clerkWalk = { pts: rlClerkPath(scene), t0: now, leave: null, faceTh: rlClerkFace() };
-      const at = RL.clerkWalk && !RL.clerkWalk.home ? walkPathAt(RL.clerkWalk, now) : null;
-      if(at && at.there && armed(B)){
-        RL.stage = 'clerk'; ow.vel = 0; cineBars(true);
-        RL.clerk = Object.assign(meetWalk(ow, { x: at.x, y: at.y }, now, rlSide(ow, at), scene), { has: 'record', th0: at.th });
-        RL.clerk.from.th = at.th; RL.clerkWalk = null;
-        if(typeof sfxThump === "function") sfxThump(0.15);
-      }
-      return;
-    }
-    case 'clerk':
-      if(RL.clerk && RL.clerk.leave == null) meet(RL.clerk, () => hospSayCard({ who: RL_RUN.shop, btn: "Thank you!", ok: rlGotRecord, at: rlClerkAt,
-        say: "For the request show? \"" + RL_RUN.song + "\", the 1959 seven-inch: last copy, I was keeping it back. For a kid's best friend moving away? Take it. Tell the DJ to mind the B-side, it's a good one too." }));
-      return;
+    case 'music': return;                                             // (inside Low Tide Music: SHOP_STEP)
     case 'station':
       if(inRoom && armed(rlLobbyBay())){
         RL.stage = 'recep'; ow.vel = 0; cineBars(true);
@@ -210497,9 +210597,6 @@ function ssBayNow(scene){
     if(ssDone() || storiesHidden('sunset-salute') || !VM_LIFE.walt) return null;
     return missionWindowOpen('sunset-salute') ? ic(ssBay(), storyIcon('sunset-salute', 'flag')) : Object.assign(ic(ssBay(), 'flag'), { noBeacon: true });
   }
-  if(st === 'office') return ic(ssPost('office').bay, 'roll');
-  if(st === 'lock') return ic(ssPost('lock').bay, 'plate');
-  if(st === 'store') return ic(ssPost('store').bay, 'wreath');
   if(st === 'back') return ic(ssBay(), 'flag');
   return null;
 }
@@ -210510,8 +210607,18 @@ function ssAccept(){
   if(SS.walt && SS.walt.M) SS.walt.M.leave = scene.time.now;
   SS.stage = 'office';
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0;                     // (the sky keeps its dusk to the end: R4)
-  const P = ssPost('office'); if(P) ssNavTo(scene, P.bay, P.name);
+  ssShopStep(scene, 'office');
   if(typeof sfxThump === "function") sfxThump(0.3);
+}
+/* THE THREE SHOPS, INSIDE (SHOP_STEP): the Marina Office's records clerk with the roll; Cove Locksmith's keeper, who cuts the plate while he
+   waits on the mat (here: he is already on it the second time); Tidewater & Co.'s florist with the wreath */
+function ssShopStep(scene, k, here){
+  const shop = SS_RUN.shops[k];
+  const S = k === 'office' ? { has: 'roll', btn: "I'll guard it.", say: "Walt's 1952 roll. Page four: Navarro, Eduardo. It's the only copy, so mind it." }
+          : k === 'lock' ? (SS.plateCut ? { has: 'plate', btn: "Thank you, " + shopStepName(shop) + "!", say: "There he is, in brass. On the house. Tell Walt I'll be there on Memorial Day." }
+                                        : { has: null, btn: "I'll wait.", say: "Eddie Navarro, Seaman, 1952. I'll cut it in brass right now. Two minutes." })
+          : { by: 'florist', has: 'wreath', btn: "It's perfect.", say: "A wreath for Walt's friend. Bay laurel and a red ribbon. Give him our love." };
+  shopStepGo(scene, Object.assign({ shop, here: !!here, live: () => SS.stage === k, done: sc => ssGot(k), nav: ssNavTo, navClear: ssNavClear }, S));
 }
 function ssDecline(){
   const scene = scn();
@@ -210523,22 +210630,17 @@ function ssDecline(){
 /* a clerk's handover done: the next shop, or back to Walt */
 function ssGot(k){
   const scene = scn();
-  if(!scene || SS.stage !== k + 'Meet') return;
-  hospSayCard(null); cineBars(false);
+  if(!scene || SS.stage !== k) return;
   const now = scene.time.now;
-  if(SS[k]){ SS[k].has = null; SS[k].leave = now; }
-  if(k === 'office'){ SS.stage = 'lock'; const P = ssPost('lock'); ssNavTo(scene, P.bay, P.name);
-     }
+  if(k === 'office'){ SS.stage = 'lock'; ssShopStep(scene, 'lock'); }
   else if(k === 'lock'){
-    if(!SS.plateCut){ SS.stage = 'engrave'; SS.engT = 0; SS.engSaid = 0;  }
-    else { SS.stage = 'store'; const P = ssPost('store'); ssNavTo(scene, P.bay, P.name);
-       }
+    if(!SS.plateCut){ SS.stage = 'engrave'; SS.engT = 0; SS.engSaid = 0; }
+    else { SS.stage = 'store'; ssShopStep(scene, 'store'); }
   }
   else if(k === 'store'){
     SS.stage = 'back'; ssNavTo(scene, 'memorial');
     SS.shut = { t0: now, out: false };                                       // (Walt's crew set off in the shuttle)
   }
-  if(typeof sfxThump === "function") sfxThump(0.3);
 }
 /* back with it all: Walt takes the plate and the wreath, and the salute begins (the story's own clock) */
 function ssSaluteStart(){
@@ -210621,50 +210723,18 @@ function ssTick(scene, ow){
       if(W && W.st === 'meet' && W.M.leave == null) meet(W.M, () => hospSayCard({ who: "Walt", btn: "I'll get it, Walt.", ok: ssAccept, no: { btn: "Not now", ok: ssDecline }, at: ssWaltAt,
         say: "Evening, son. Every name on this wall, I knew the face that went with it. But when they recut the wall last spring, they left one off: Eddie Navarro, my best friend. We shipped out of Pelican Harbor together in '52, and Eddie never came home. The Marina Office still keeps the old 1952 roll. Cove Locksmith next door could cut his name in brass, and Tidewater & Co. does a little wreath. Bring them by sundown, and we'll give Eddie his salute." }));
       return;
-    case 'office': case 'lock': case 'store': {
-      /* (the clerk sets off out of his door as Tipsey comes near and waits at his post; stopped on the bay before he is
-         there, the meeting waits for him) */
-      const k = SS.stage, wk = k + 'Walk', P = ssPost(k);
-      if(!P) return;
-      if(!SS[wk] && !SS[k] && Math.hypot(ow.px - P.post.x, ow.py - P.post.y) < 7000)
-        SS[wk] = { pts: ssPostPath(k), t0: now, leave: null, faceTh: P.face, plate: k === 'lock' && SS.plateCut };
-      const at = SS[wk] && !SS[wk].home ? walkPathAt(SS[wk], now) : null;
-      if(at && at.there && armed(P.bay)){
-        SS.stage = k + 'Meet'; ow.vel = 0; cineBars(true);
-        const has = k === 'office' ? 'roll' : k === 'lock' ? (SS.plateCut ? 'plate' : null) : 'wreath';
-        /* (beside him across the eye, the screen's left first -- the shop's side, clear of the kerb's lamps and trees -- else
-           its right, else wherever meetSpot finds: both faces show) */
-        const clr = sd => owSpotClear(scene, ow.px + sd*MEET.gap/Math.SQRT2, ow.py - sd*MEET.gap/Math.SQRT2, 22) && !meetHiddenBy(scene, { x: ow.px + sd*MEET.gap/Math.SQRT2, y: ow.py - sd*MEET.gap/Math.SQRT2 }, meetAvoidNear(scene, ow));
-        const side = clr(-1) ? -1 : clr(1) ? 1 : 0;
-        SS[k] = Object.assign(meetWalk(ow, { x: at.x, y: at.y }, now, side, scene), { has, th0: at.th });
-        SS[k].from.th = at.th; SS[wk] = null;
-        if(typeof sfxThump === "function") sfxThump(0.15);
-      }
-      return;
-    }
-    case 'officeMeet':
-      if(SS.office && SS.office.leave == null) meet(SS.office, () => hospSayCard({ who: "The Marina Office", btn: "Got it!", ok: () => ssGot('office'), at: n => ssClerkAt('office', n),
-        say: "The 1952 roll, for Walt? I kept it out the moment he called. Here: the men who sailed from Pelican Harbor that year. Navarro, Eduardo, Seaman, page four. Mind it, it's the only copy." }));
-      return;
-    case 'lockMeet':
-      if(SS.lock && SS.lock.leave == null) meet(SS.lock, () => hospSayCard({ who: "Cove Locksmith", btn: SS.plateCut ? "Thank you!" : "I'll wait.", ok: () => ssGot('lock'), at: n => ssClerkAt('lock', n),
-        say: SS.plateCut ? "There: Eddie Navarro, Seaman, 1952, in solid brass. Tell Walt it's on the house, and that I'll be there next Memorial Day."
-                         : "Eddie Navarro, Seaman, 1952. I'll cut it on the engraver right now, in brass. Wait right there, it won't take two minutes." }));
-      return;
+    case 'office': case 'lock': case 'store': return;                // (inside the Marina Office, Cove Locksmith and Tidewater & Co.: SHOP_STEP)
     case 'engrave': {
       ow.vel = 0;
-      /* he goes back in; once he is in, the engraver is heard; then out again with the plate */
-      if(SS.lock || SS.lockWalk) return;
+      /* he goes back to his counter; once he is there, the engraver is heard; then over again with the plate */
+      const K = shopStepKeeper(SS_RUN.shops.lock);
+      if(K && shopStepWalkOf(K)) return;
       if(!SS.engT){ SS.engT = now; }
       const u = now - SS.engT;
       if(u > SS.engSaid*1600 && SS.engSaid < 5){ SS.engSaid++; if(typeof sfxEngrave === "function") sfxEngrave(); }
-      if(u > SS_RUN.engraveMs){ SS.plateCut = true; SS.stage = 'lock';  }
+      if(u > SS_RUN.engraveMs){ SS.plateCut = true; SS.stage = 'lock'; ssShopStep(scene, 'lock', true); }
       return;
     }
-    case 'storeMeet':
-      if(SS.store && SS.store.leave == null) meet(SS.store, () => hospSayCard({ who: "Tidewater & Co.", btn: "It's perfect.", ok: () => ssGot('store'), at: n => ssClerkAt('store', n),
-        say: "A wreath for the memorial? When Walt called, I made this one up myself: bay laurel and a red ribbon, small enough to stand at the wall. Give him our best." }));
-      return;
     case 'back':
       if(!armed(ssBay()) || !W || W.st !== 'seat') return;
       SS.stage = 'home'; ow.vel = 0; cineBars(true);
@@ -225448,7 +225518,7 @@ class WorldScene extends Phaser.Scene {
         if(v && this.route && this.route.addressTower && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);
         /* (a shop's drop, from inside the shop: no shift -- its keyholder's walk out to him; the mat is the address's own, drawn as any) */
         else if(!v && this.route && this.route.addressTower && this.route.addressTower.shopDrop && pk.name === this.route.addressTower.room) this.queueTowerDrop(blockVQ, this.route.addressTower, { dx: 0, dy: 0, inside: true });   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
-        if(this._inside === pk && typeof vdRoomQueue === "function") vdRoomQueue(this, blockVQ, pk, v);   // (Volcano Day's mat on Seabreeze Grocer's floor)
+        if(this._inside === pk) shopStepRoomQueue(this, blockVQ, pk, v);   // (a story's mat on a shop's floor: SHOP_STEP -- Volcano Day's at Seabreeze Grocer)
         if(this._inside === pk && houseHomeRoom(pk)){ this.queueHouseMat(blockVQ, pk, v); if(this.route && this.route.pickupHouse) this.queueHousePickup(blockVQ, pk, v); }   // (v: the room drawn at its building's place -- POCKET_VIEW)   // (a house's pickup, its resident loading him: A PICKUP FROM A HOUSE)
         /* THE ROOM COMES IN UNDER ITS SHELL, NOT OVER IT (the review, 2026-10-30: through the shell's fade, the room's
            near half painted crisp over the still-opaque front -- the shell is one entry, keyed at its middle, and every
@@ -227281,7 +227351,7 @@ class WorldScene extends Phaser.Scene {
        and whoever is out with Tipsey -- the florist, the baker, Rosa */
     if(this.ow && this.ow.on && !this._inside && annivBusy()){
       const now = this.time.now, st = ANNIV.stage;
-      const bay = !owTripMode(this.mode) ? null : st === 'flowers' ? annivFlorist(this) : st === 'cake' ? cakeBakery(this) : st === 'deliver' ? annivHome(this) : null;
+      const bay = !owTripMode(this.mode) ? null : st === 'deliver' ? annivHome(this) : null;   // (the florist's and the bakery's are inside: SHOP_STEP)
       if(bay && this.visProp("chargestation", bay.x, bay.y)){
         const hl = matHighlightState(this, bay.mat, this.mode);
         hazVQ.push({ depth: bay.x + bay.y - T2, fn: (gg, tt) => {
@@ -227403,17 +227473,7 @@ class WorldScene extends Phaser.Scene {
        the kitchen the planner, and the cake on its table once it is there */
     if(this.ow && this.ow.on){
       const now = this.time.now, R = CAKE_RUN, B = cakeBallroom();
-      const bk = R.stage === 'idle' && !cakePassOwned() && !storiesHidden('cake-run') && owTripMode(this.mode) && cakeBayOut(this) ? cakeBakery(this) : null;
-      if(bk && this.visProp("chargestation", bk.x, bk.y)){
-        const hl = matHighlightState(this, bk.mat, this.mode);
-        hazVQ.push({ depth: bk.x + bk.y - T2, fn: (gg, tt) => {
-          const lg = layerFor(bk.x, bk.y);
-          this.drawPickupBayCached(lg, bk.ax, bk.ay, bk.dv, bk.rv, bk.shop, 'cake');
-          this.drawMatHighlight(this.g, bk.ax, bk.ay, bk.dv, bk.rv, 0, 0, hl, tt);
-        }});
-        queueBeacon(bk.x, bk.y, storyIcon('cake-run', 'cake'));
-      }
-      /* (the baker: through the bakery's door, shopDoorWalkers) */
+      /* (the bakery's: Hugh asks inside, on the mat on its floor -- SHOP_STEP.offers) */
       /* (from inside, the room on the street's lines, the street is drawn
          round it: Walter at his post and his mat with it) */
       const onStreet = !this._inside, inBase = !!B && this._inside === B.base;
