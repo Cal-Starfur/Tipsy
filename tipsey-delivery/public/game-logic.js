@@ -262059,17 +262059,35 @@ function hjwNudgeUnder(scene, u){
     if(hy.burst || hy.nudge || Math.abs(HJW.lat - hy.x) > HJW_NUDGE.side + r) continue;
     if(hy.y < HJW.s - r || hy.y > HJW.s + HJW_NUDGE.nose + r) continue;
     const sg = -1;   // (toward the shops: behind him from the street, so he lies in front of it, not under it)
-    hy.nudge = { t0: now + 120, dx: HJW.lat + sg*(HJW_NUDGE.side + r) - hy.x + sg*HJW_NUDGE.slide, psi: sg > 0 ? 0 : Math.PI };
-    scene.time.delayedCall(140, () => { if(typeof sfxThump === "function") sfxThump(0.3); });
+    hy.nudge = { t0: null,   /* (struck when his body comes down on it: hjwNudgeStrike) */ dx: HJW.lat + sg*(HJW_NUDGE.side + r) - hy.x + sg*HJW_NUDGE.slide, psi: sg > 0 ? 0 : Math.PI };
   }
 }
 /* the fall: over from its flange like a felled post, gathering speed (k^2), then it lands and bounces twice on its side and lies */
-function hjwNudgePhi(h, now){ const N = h.nudge; if(!N) return 0; const ms = (now - N.t0), k = Math.max(0, Math.min(1, ms/HJW_NUDGE.tipMs));
+/* the knock waits for his fall: it goes when his body is most of the way down onto it (scene.tipT, 0..1 over) */
+function hjwNudgeStrike(scene, h, now){ const N = h.nudge; if(!N || N.t0 !== null || (scene.tipT || 0) < 0.7) return;
+  N.t0 = now; if(typeof sfxThump === "function") sfxThump(0.3); }
+function hjwNudgePhi(h, now){ const N = h.nudge; if(!N || N.t0 === null) return 0; const ms = (now - N.t0), k = Math.max(0, Math.min(1, ms/HJW_NUDGE.tipMs));
   if(k < 1) return HYD_LAY*k*k;
   const tb = (ms - HJW_NUDGE.tipMs)/1000; return HYD_LAY - 0.22*Math.abs(Math.sin(tb*Math.PI/0.16))*Math.exp(-tb*9)*(tb < 0.48 ? 1 : 0); }
 const HYD_LAY = Math.PI/2 + Math.atan((HYD.baseR - HYD.barR)/HYD.height);   // (right down on its side: the flange's rim and the bonnet both on the pavement)
 /* WHERE IT STOOD: snapped off its riser, the main open -- the stub of pipe in its flange ring, and the water straight up out of it as a
    burst one's (hjwDrawGeyser from the ground) */
+/* ITS BOTTOM, KNOCKED OVER (Sir, 2026-12-16: "we would see the opening in the bottom if it was correct"): over on its side its underside
+   turns to the eye -- the flange's face and, in it, the open bore where it snapped off the riser, the broken lip round it. Through the
+   same tipped frame as the drawer (drawProp's hydPhi), laid last in its item: the face nearest the eye, and only while it is turned to it */
+function hjwDrawSnapBase(scene, g, x, y, phi, psi){
+  const fc = Math.cos(psi), fs = Math.sin(psi), cp = Math.cos(phi), sp = Math.sin(phi), pv = HYD.baseR;
+  const T = (dx, dy, dz) => { const u = dx*fc + dy*fs, v = -dx*fs + dy*fc, u2 = pv + (u - pv)*cp + dz*sp, z2 = -(u - pv)*sp + dz*cp;
+    return scene.W(x + u2*fc - v*fs, y + u2*fs + v*fc, z2); };
+  const nA = -sp*fc, nB = -sp*fs, nZ = -cp;   /* the underside's outward normal (its -z, turned): toward the eye is +a +b, and up */
+  if(nA + nB + 0.8*nZ <= 0.05) return;
+  const disc = (r, z) => { const P = []; for(let i = 0; i < 20; i++){ const th = i/20*Math.PI*2; P.push(T(Math.cos(th)*r, Math.sin(th)*r, z)); } return P; };
+  scene.quadOn(g, disc(HYD.baseR, -0.3), HYD.capDk, 1);              // the flange's face
+  scene.quadOn(g, disc(HYD.baseR*0.8, -0.35), 0x6e2420, 1);         // its seat, a step in
+  scene.quadOn(g, disc(6.4, -0.4), 0x9b3a30, 1);                    // the broken lip of the barrel
+  scene.quadOn(g, disc(4.8, -0.45), 0x141210, 1);                   // the bore, open
+  { const q = disc(5.6, -0.42); g.fillStyle(0xd8d2c8, 0.35); for(let i = 2; i < 20; i += 5){ g.fillCircle(q[i].x, q[i].y, 0.9*scene.K); } }   // the bright of the fresh break
+}
 function hjwDrawStub(scene, g, h){
   const K = scene.K, W = (a, b, z) => scene.W(h.x + a, h.y + b, z), ring = (r, z) => { const P = []; for(let i = 0; i < 16; i++){ const th = i/16*Math.PI*2; P.push(W(Math.cos(th)*r, Math.sin(th)*r, z)); } return P; };
   scene.quadOn(g, ring(HYD.baseR + 1, 0.5), 0x2c2a27, 0.5);
@@ -262078,7 +262096,7 @@ function hjwDrawStub(scene, g, h){
     scene.quadOn(g, [lo[i], lo[j], hi[j], hi[i]], i % 4 < 2 ? 0x6e2420 : 0x80302a, 1); }
   scene.quadOn(g, hi, 0x9b3a30, 1); scene.quadOn(g, ring(4.4, 4.05), 0x1c1a18, 1);
 }
-function hjwNudgeX(h, now){ const N = h.nudge; if(!N) return 0; const k = Math.max(0, Math.min(1, (now - N.t0)/HJW_NUDGE.ms)); return N.dx*(1 - Math.pow(1 - k, 3)); }
+function hjwNudgeX(h, now){ const N = h.nudge; if(!N || N.t0 === null) return 0; const k = Math.max(0, Math.min(1, (now - N.t0)/HJW_NUDGE.ms)); return N.dx*(1 - Math.pow(1 - k, 3)); }
 function hjwCrash(scene, ow, why, u){
   HJW.why = why; HJW.air = null; HJW.speed = 0;
   hjwNudgeUnder(scene, u);
@@ -262280,13 +262298,15 @@ function hjwQueue(scene, vq){
   }
   for(const h of ch.hyd){
     if(!scene.visProp("hydrant", h.x, h.y, 0)) continue;
-    const nx = hjwNudgeX(h, now), hx = h.x + nx, moving = h.nudge && now - h.nudge.t0 < Math.max(HJW_NUDGE.ms, HJW_NUDGE.tipMs + 500);   // (shoved out from under him: live while it slides)
+    hjwNudgeStrike(scene, h, now);
+    const nx = hjwNudgeX(h, now), hx = h.x + nx, moving = h.nudge && h.nudge.t0 !== null && now - h.nudge.t0 < Math.max(HJW_NUDGE.ms, HJW_NUDGE.tipMs + 500);   // (shoved out from under him: live while it slides)
     const key = "hjw|hyd|" + ch.n + "|" + h.k + (h.burst ? "|b" : "") + (nx ? "|n" + Math.round(nx) : "");
     const ph = hjwNudgePhi(h, now), tip = ph ? { phi: ph, fallPsi: h.nudge.psi } : null;
-    const dp = gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", hx, h.y, 0, 0, 0, null, null, Object.assign(h.burst ? { burst: true, livery: HJW_HYD_LOOK } : { livery: HJW_HYD_LOOK }, tip));
+    const dp = gg => { scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", hx, h.y, 0, 0, 0, null, null, Object.assign(h.burst ? { burst: true, livery: HJW_HYD_LOOK } : { livery: HJW_HYD_LOOK }, tip));
+      if(tip) hjwDrawSnapBase(scene, gg, hx, h.y, tip.phi, tip.fallPsi); };
     vq.push({ depth: hx + h.y, fn: g => moving ? dp(g) : scene.bcDraw(g, key, hx, h.y, dp) });
     if(h.burst) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawGeyser(scene, g, h, t) });
-    if(h.nudge && now >= h.nudge.t0){ const G = h.nudge.gey || (h.nudge.gey = { x: h.x, y: h.y, top: 4, burstT: h.nudge.t0 + 60 });   // (snapped off: its stub and the water where it stood)
+    if(h.nudge && h.nudge.t0 !== null && now >= h.nudge.t0){ const G = h.nudge.gey || (h.nudge.gey = { x: h.x, y: h.y, top: 4, burstT: h.nudge.t0 + 60 });   // (snapped off: its stub and the water where it stood)
       /* (he lies across where it stood: the stub and its water sort under him, the column up from under his body, never through it) */
       const dS = scene.ow ? Math.min(h.x + h.y, scene.ow.px + scene.ow.py - 2) : h.x + h.y;
       vq.push({ depth: dS - 1, fn: g => hjwDrawStub(scene, g, h) });
