@@ -19,7 +19,8 @@ of mini game the player has to play ... a jump scare vibe"; "the first of many o
   per camera and size; only the cast, the grain, the scan lines and the stamp are drawn each frame.
 - **SS6 The cast drawn.** `SEC_CAST_DRAW[kind]` (raccoon, possum, coyote, prank with mask grin / gull) at a foot point and height, in
   three lights: the feed's night vision, lit (the porch light, the floodlight), and the dark (a blink of eyeshine only). The jolt's close
-  faces are `SEC_JOLT_FACE[kind]`. A new intruder adds to both tables. A critter has two poses: the lurk (sat up, crouched, stood,
+  faces are `SEC_JOLT_FACE[kind]`. A porch pirate is a whole figure, back to front (the sack, jeans and trainers, the hoodie and
+  its pouch, the far arm, the hood's back, the mask, the hood's rim as a ring round it, the near arm on the sack), lit from the right. A new intruder adds to both tables. A critter has two poses: the lurk (sat up, crouched, stood,
   turned to the camera) and `pose: 'run'` (side on at a gallop, `ph` the stride's phase, `f` the way it faces, ears back, tail streaming),
   built from the critter kit (`secT`, `secBlob`, `secLeg`, `secGait`/`secLift`, `secFur`, `secRings`, `secEye1`). Scared by the floodlight it
   jumps where it stood, then runs off the nearer edge at its own pace (`SEC_FLEE`: jump, hop, v, stride, bob), the stride's phase taken

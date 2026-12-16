@@ -208838,27 +208838,72 @@ const SEC_CAST_DRAW = {
   /* a PORCH PIRATE (Sir, 2026-12-16: "they should be a new porch pirate gang that is targeting the sierra vista"): a hooded figure in a
      rubber mask -- 'grin' (a white face, black holes, a painted grin) or 'gull' (a seagull's head) -- a sack of the estate's parcels over
      its shoulder, a box's corner out of its mouth (o.close, the jolt: arms up, the sack let go) */
-  prank(x, cx, cy, s, o){ const P = secPal(o, ['#2b2f3a', '#3b4152', '#ecebe4', '#151515', '#8a6a44', '#6a5034', '#c9a66b']), mask = o.mask || 'grin';
-    if(!o.close){ secBlob(x, [[cx + s*0.1, cy - s*0.78], [cx + s*0.34, cy - s*0.86], [cx + s*0.42, cy - s*0.62], [cx + s*0.36, cy - s*0.4], [cx + s*0.2, cy - s*0.42], [cx + s*0.12, cy - s*0.6]], P[4]);   // the sack, behind
-      x.fillStyle = P[6]; x.fillRect(cx + s*0.2, cy - s*0.94, s*0.12, s*0.1); x.fillStyle = P[5]; x.fillRect(cx + s*0.25, cy - s*0.94, s*0.02, s*0.1);   // a parcel out of its mouth, taped
-      x.strokeStyle = P[5]; x.lineWidth = s*0.02; x.beginPath(); x.moveTo(cx + s*0.17, cy - s*0.82); x.lineTo(cx + s*0.36, cy - s*0.84); x.stroke(); }   // the sack's neck, tied
-    for(const sd of [-1, 1]){ x.fillStyle = P[0]; x.fillRect(cx + sd*s*0.07 - s*0.05, cy - s*0.45, s*0.1, s*0.45); }   // the legs
-    x.fillStyle = P[1]; x.beginPath(); x.moveTo(cx - s*0.2, cy - s*0.42); x.lineTo(cx - s*0.17, cy - s*0.8); x.quadraticCurveTo(cx, cy - s*0.86, cx + s*0.17, cy - s*0.8); x.lineTo(cx + s*0.2, cy - s*0.42); x.fill();   // the hoodie
-    for(const sd of [-1, 1]){ x.fillStyle = P[1]; x.beginPath(); x.moveTo(cx + sd*s*0.17, cy - s*0.78); x.lineTo(cx + sd*s*(o.close ? 0.36 : 0.24), cy - s*(o.close ? 0.86 : 0.5)); x.lineTo(cx + sd*s*(o.close ? 0.3 : 0.18), cy - s*(o.close ? 0.9 : 0.48)); x.lineTo(cx + sd*s*0.12, cy - s*0.72); x.fill(); }   // the arms (up, for the jolt)
-    secEll(x, cx, cy - s*0.88, s*0.14, s*0.13, P[0]);                                                 // the hood, behind the head
+  prank(x, cx, cy, s, o){
+    /* (art pass, Sir, 2026-12-16: "they could be done beter"): crouched to creep, the hood up round the mask, a hoodie with its pouch and
+       strings, dark jeans, white-soled trainers, gloves; the sack over its right shoulder, lumpy with boxes, a parcel's corner out of
+       its mouth. Back to front: the sack, the legs and shoes, the hoodie, its pouch, the far (left) arm, the hood's back, the mask, the
+       hood's rim round it, the near (sack) arm over the chest */
+    const P = secPal(o, ['#2f3442', '#4a5266', '#efede4', '#141414', '#8d6c45', '#5e4630', '#c9a26a', '#2e3b55', '#e6e3da', '#1b1b1d', '#efbf38', '#a3a9b2', '#c0392b', '#0a0b0e', '#d8cfb8']);
+    const mask = o.mask || 'grin', up = !!o.close, T = (u, v) => [cx + u*s, cy - v*s], bob = Math.sin((o.t || 0)*2.2)*0.006;
+    const hx = 0.01, hy = 0.835 + bob;                                                            // the head's middle
+    if(!up){ /* the sack, hung behind the right shoulder: a lumpy bag, a box's corner out of its neck, the neck tied */
+      secBlob(x, [T(0.16, 0.86), T(0.34, 0.9), T(0.46, 0.76), T(0.47, 0.56), T(0.4, 0.42), T(0.27, 0.4), T(0.2, 0.5), T(0.17, 0.66)], P[4]);
+      secBlob(x, [T(0.36, 0.86), T(0.46, 0.76), T(0.47, 0.56), T(0.4, 0.42), T(0.36, 0.5), T(0.4, 0.68)], P[5]);   // its shade, to the right
+      x.strokeStyle = P[5]; x.lineWidth = Math.max(1, s*0.008); x.beginPath(); x.moveTo(...T(0.24, 0.62)); x.quadraticCurveTo(...T(0.32, 0.66), ...T(0.42, 0.6)); x.moveTo(...T(0.25, 0.5)); x.quadraticCurveTo(...T(0.33, 0.53), ...T(0.42, 0.48)); x.stroke();   // the boxes' edges through the cloth
+      x.fillStyle = P[6]; x.beginPath(); x.moveTo(...T(0.21, 0.88)); x.lineTo(...T(0.3, 0.97)); x.lineTo(...T(0.38, 0.93)); x.lineTo(...T(0.3, 0.84)); x.fill();   // a parcel out of its mouth
+      x.fillStyle = P[14]; x.beginPath(); x.moveTo(...T(0.25, 0.92)); x.lineTo(...T(0.27, 0.94)); x.lineTo(...T(0.35, 0.88)); x.lineTo(...T(0.33, 0.86)); x.fill();   // its tape
+      x.strokeStyle = P[5]; x.lineWidth = s*0.022; x.lineCap = 'round'; x.beginPath(); x.moveTo(...T(0.2, 0.85)); x.lineTo(...T(0.36, 0.87)); x.stroke(); }   // the neck, tied
+    /* the legs: knees bent to creep, the jeans narrowing to the ankle, the knee lighter; the trainers, white soles to the eye */
+    for(const sd of [-1, 1]){ const u0 = sd*0.075, u1 = sd*0.095, u2 = sd*0.09;
+      secBlob(x, [T(u0 - 0.05, 0.46), T(u0 + 0.05, 0.46), T(u1 + 0.045, 0.25), T(u2 + 0.036, 0.05), T(u2 - 0.036, 0.05), T(u1 - 0.045, 0.25)], P[7]);   // the jeans, the knee out a little
+      x.strokeStyle = P[13]; x.globalAlpha = 0.35; x.lineWidth = Math.max(1, s*0.006); x.beginPath(); x.moveTo(...T(u1 - sd*0.03, 0.27)); x.lineTo(...T(u1 + sd*0.02, 0.24)); x.stroke(); x.globalAlpha = 1;   // a crease at the knee
+      secBlob(x, [T(u2 - 0.045, 0.075), T(u2 + 0.04 + sd*0.012, 0.07), T(u2 + 0.06 + sd*0.02, 0.03), T(u2 + 0.06 + sd*0.02, 0.016), T(u2 - 0.055, 0.016), T(u2 - 0.055, 0.04)], P[9]);   // the trainer, its toe turned out
+      x.fillStyle = P[8]; x.beginPath(); x.moveTo(...T(u2 - 0.056, 0.02)); x.lineTo(...T(u2 + 0.062 + sd*0.02, 0.02)); x.lineTo(...T(u2 + 0.058 + sd*0.02, 0)); x.lineTo(...T(u2 - 0.052, 0)); x.closePath(); x.fill(); }   // its white sole
+    /* the hoodie: wide at the shoulders, bagging to the hem, its ribbed hem band; the pouch pocket and its slits */
+    secBlob(x, [T(-0.2, 0.76), T(-0.215, 0.6), T(-0.2, 0.43), T(0, 0.405), T(0.2, 0.43), T(0.215, 0.6), T(0.2, 0.76), T(0.1, 0.79), T(0, 0.79), T(-0.1, 0.79)], P[0]);
+    secBlob(x, [T(-0.02, 0.78), T(0.1, 0.79), T(0.2, 0.76), T(0.215, 0.6), T(0.2, 0.44), T(0.06, 0.415)], P[1]);   // the lit side (the light's from the right)
+    x.fillStyle = P[13]; x.globalAlpha = 0.5; x.beginPath(); x.moveTo(...T(-0.2, 0.455)); x.quadraticCurveTo(...T(0, 0.425), ...T(0.2, 0.455)); x.lineTo(...T(0.2, 0.43)); x.quadraticCurveTo(...T(0, 0.4), ...T(-0.2, 0.43)); x.fill(); x.globalAlpha = 1;   // the hem band
+    x.fillStyle = P[1]; x.beginPath(); x.moveTo(...T(-0.11, 0.6)); x.lineTo(...T(0.11, 0.6)); x.lineTo(...T(0.14, 0.47)); x.lineTo(...T(-0.14, 0.47)); x.closePath(); x.fill();   // the pouch
+    x.strokeStyle = P[13]; x.lineWidth = Math.max(1, s*0.008); x.beginPath(); x.moveTo(...T(-0.11, 0.6)); x.lineTo(...T(-0.14, 0.5)); x.moveTo(...T(0.11, 0.6)); x.lineTo(...T(0.14, 0.5)); x.stroke();
+    /* the far arm (its left, our left): hanging, bent a little, the gloved hand at the hip -- or both up for the jolt */
+    const arm = (sd, pts, w) => { x.strokeStyle = sd < 0 ? P[0] : P[1]; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = s*w; x.beginPath(); x.moveTo(...T(...pts[0])); for(let i = 1; i < pts.length - 1; i++) x.lineTo(...T(...pts[i])); x.stroke();
+      const e = pts[pts.length - 2], hn = pts[pts.length - 1]; secEll(x, ...T(e[0] + (hn[0] - e[0])*0.15, e[1] + (hn[1] - e[1])*0.15), s*w*0.55, s*w*0.4, P[13]);   // the cuff
+      secEll(x, ...T(...hn), s*0.038, s*0.042, P[9]); };
+    if(up){ arm(-1, [[-0.18, 0.74], [-0.3, 0.86], [-0.34, 1.0], [-0.34, 1.04]], 0.075); }
+    else arm(-1, [[-0.18, 0.74], [-0.24, 0.6], [-0.22, 0.49], [-0.215, 0.46]], 0.075);
+    /* the hood's back and sides (dark, the inside shown round the face), then the mask in it, then the hood's rim, a ring round the face */
+    secBlob(x, [T(hx - 0.15, hy - 0.11), T(hx - 0.17, hy + 0.06), T(hx - 0.1, hy + 0.165), T(hx, hy + 0.18), T(hx + 0.1, hy + 0.165), T(hx + 0.17, hy + 0.06), T(hx + 0.15, hy - 0.11), T(hx, hy - 0.15)], P[0]);
+    secEll(x, ...T(hx, hy - 0.005), s*0.115, s*0.135, P[13]);
     if(mask === 'gull'){
-      secEll(x, cx, cy - s*0.89, s*0.12, s*0.12, P[2]);
-      x.fillStyle = secPal(o, ['#e8c040'])[0]; x.beginPath(); x.moveTo(cx - s*0.05, cy - s*0.87); x.lineTo(cx + s*0.05, cy - s*0.87); x.lineTo(cx + s*0.02, cy - s*(o.close ? 0.7 : 0.75)); x.lineTo(cx, cy - s*0.73); x.fill();   // the hooked beak
-      if(o.close){ x.fillStyle = '#5a0c0c'; x.beginPath(); x.moveTo(cx - s*0.035, cy - s*0.84); x.lineTo(cx + s*0.035, cy - s*0.84); x.lineTo(cx, cy - s*0.76); x.fill(); }
-      secEyes(x, cx, cy - s*0.92, s*0.06, s*0.016, o, '#ffffff');
+      /* a seagull's rubber head: round and white, a grey back to the crown, the beak long and yellow with its red spot, eyes set wide */
+      secEll(x, ...T(hx, hy), s*0.1, s*0.115, P[2]);
+      x.save(); x.beginPath(); x.ellipse(...T(hx, hy), s*0.1, s*0.115, 0, 0, 7); x.clip(); secEll(x, ...T(hx, hy + 0.13), s*0.13, s*0.07, P[11]); secEll(x, ...T(hx + 0.07, hy - 0.02), s*0.06, s*0.12, 'rgba(0,0,0,.08)'); x.restore();
+      const gape = up ? 0.035 : 0;
+      x.fillStyle = P[10]; x.beginPath(); x.moveTo(...T(hx - 0.04, hy - 0.025)); x.lineTo(...T(hx + 0.04, hy - 0.025)); x.lineTo(...T(hx + 0.018, hy - 0.12 - gape)); x.quadraticCurveTo(...T(hx + 0.006, hy - 0.16 - gape), ...T(hx - 0.008, hy - 0.125 - gape)); x.closePath(); x.fill();   // the upper beak, hooked
+      if(up){ x.fillStyle = '#4a0606'; x.beginPath(); x.moveTo(...T(hx - 0.03, hy - 0.05)); x.lineTo(...T(hx + 0.03, hy - 0.05)); x.lineTo(...T(hx, hy - 0.11)); x.fill(); }
+      secEll(x, ...T(hx + 0.012, hy - 0.11 - gape), s*0.011, s*0.01, P[12]);                                                  // the red spot
+      x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = Math.max(1, s*0.006); x.beginPath(); x.moveTo(...T(hx - 0.035, hy - 0.06)); x.lineTo(...T(hx + 0.03, hy - 0.06)); x.stroke();   // the beak's line
+      for(const sd of [-1, 1]){ x.strokeStyle = '#3a3a3a'; x.lineWidth = Math.max(1, s*0.008); x.beginPath(); x.moveTo(...T(hx + sd*0.025, hy + 0.035)); x.lineTo(...T(hx + sd*0.075, hy + 0.055)); x.stroke(); }   // the brows, cross
+      secEll(x, ...T(hx - 0.05, hy + 0.02), s*0.018, s*0.016, P[3]); secEll(x, ...T(hx + 0.05, hy + 0.02), s*0.018, s*0.016, P[3]);   // the eye holes
+      secEyes(x, ...T(hx, hy + 0.02), s*0.05, s*0.009, o, '#ffffff');
     } else {
-      secEll(x, cx, cy - s*0.88, s*0.11, s*0.13, P[2]);
-      for(const sd of [-1, 1]) secEll(x, cx + sd*s*0.045, cy - s*0.92, s*0.03, s*0.022, P[3]);
-      x.strokeStyle = P[3]; x.lineWidth = s*0.012; x.beginPath(); x.arc(cx, cy - s*(o.close ? 0.86 : 0.84), s*0.07, 0.15*Math.PI, 0.85*Math.PI); x.stroke();
-      if(o.close){ x.fillStyle = '#1a0505'; x.beginPath(); x.arc(cx, cy - s*0.86, s*0.07, 0.15*Math.PI, 0.85*Math.PI); x.closePath(); x.fill();
-        x.fillStyle = P[2]; for(let k = -3; k <= 3; k++) x.fillRect(cx + k*s*0.017 - s*0.006, cy - s*0.82, s*0.012, s*0.018); }
-      secEyes(x, cx, cy - s*0.92, s*0.045, s*0.009, o, '#ffffff');
-    } }
+      /* the grin: an off-white rubber face, its cheeks rouged, its eye holes black and slanted, a wide painted grin with its teeth */
+      secEll(x, ...T(hx, hy), s*0.092, s*0.115, P[2]);
+      x.save(); x.beginPath(); x.ellipse(...T(hx, hy), s*0.092, s*0.115, 0, 0, 7); x.clip(); secEll(x, ...T(hx + 0.07, hy - 0.02), s*0.06, s*0.13, 'rgba(0,0,0,.1)'); x.restore();
+      for(const sd of [-1, 1]) secEll(x, ...T(hx + sd*0.055, hy - 0.035), s*0.022, s*0.014, 'rgba(210,90,90,.35)');          // the rouge
+      for(const sd of [-1, 1]){ x.fillStyle = P[3]; x.beginPath(); x.moveTo(...T(hx + sd*0.015, hy + 0.025)); x.lineTo(...T(hx + sd*0.07, hy + 0.045)); x.lineTo(...T(hx + sd*0.065, hy + 0.01)); x.lineTo(...T(hx + sd*0.022, hy + 0.005)); x.closePath(); x.fill(); }   // the eye holes, slanted
+      const my = hy - (up ? 0.05 : 0.045), mw = 0.062;
+      x.fillStyle = up ? '#1a0505' : P[3]; x.beginPath(); x.moveTo(...T(hx - mw, my + 0.012)); x.quadraticCurveTo(...T(hx, my - (up ? 0.07 : 0.045)), ...T(hx + mw, my + 0.012)); x.quadraticCurveTo(...T(hx, my - 0.012), ...T(hx - mw, my + 0.012)); x.fill();   // the grin
+      x.strokeStyle = P[2]; x.lineWidth = Math.max(1, s*0.005); x.beginPath(); for(let k = -2; k <= 2; k++){ x.moveTo(...T(hx + k*0.02, my + 0.0 - Math.abs(k)*0.002)); x.lineTo(...T(hx + k*0.02, my - 0.022 + Math.abs(k)*0.006)); } x.stroke();   // its teeth, painted
+      secEyes(x, ...T(hx, hy + 0.02), s*0.043, s*0.009, o, '#ffffff');
+    }
+    x.strokeStyle = P[1]; x.lineWidth = s*0.022; x.beginPath(); x.ellipse(...T(hx, hy - 0.005), s*0.122, s*0.142, 0, Math.PI*1.05, Math.PI*1.95, false); x.stroke();   // the hood's rim, over the brow
+    x.strokeStyle = P[0]; x.beginPath(); x.ellipse(...T(hx, hy - 0.005), s*0.122, s*0.142, 0, Math.PI*0.05, Math.PI*0.95, false); x.stroke();   // and under the chin
+    for(const sd of [-1, 1]){ x.strokeStyle = P[14]; x.lineWidth = Math.max(1, s*0.007); x.beginPath(); x.moveTo(...T(hx + sd*0.04, hy - 0.15)); x.lineTo(...T(hx + sd*0.045, hy - 0.24)); x.stroke(); secEll(x, ...T(hx + sd*0.045, hy - 0.245), s*0.008, s*0.01, P[14]); }   // the strings
+    /* the near arm (its right): up to the shoulder, the gloved hand on the sack's neck -- or up for the jolt */
+    if(up) arm(1, [[0.18, 0.74], [0.3, 0.86], [0.34, 1.0], [0.34, 1.04]], 0.075);
+    else arm(1, [[0.18, 0.74], [0.24, 0.66], [0.2, 0.8], [0.2, 0.845]], 0.075);
+  }
 };
 /* THE CRITTERS' KIT (SEC_CAST_DRAW's raccoon, possum, coyote): secT maps (u across, v up) in heights s from the foot, u turned by f (the
    way it faces); secBlob a smooth closed outline through its points; secLeg a two-bone leg (a1 the upper bone's swing from straight down,
@@ -209617,7 +209662,10 @@ function nwSitShift(scene){
   R.stage = 'shift'; nwNavClear(scene);
   if(ow){ ow.vel = 0; ow.yaw = -Math.PI/2; }                      // (turned to the screens)
   scene.throttle = 0;
-  try { game.loop.sleep(); } catch(e){}
+  /* (Wendell's pictures, if Ray's ask did not make them -- a reload starts the run at the post: the loop runs till they are made, at most a second) */
+  nwDayGuardPrep(); const t0 = Date.now();
+  const sleep = () => { if(NW_DAYGUARD.busy && Date.now() - t0 < 1000){ setTimeout(sleep, 50); return; } if(R.stage === 'shift') try { game.loop.sleep(); } catch(e){} };
+  sleep();
   R.game = secShiftGame(NW_SHIFT, won => {
     R.game = null;
     if(scene.ow) scene.ow.vel = 0;
