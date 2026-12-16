@@ -196968,6 +196968,13 @@ function cpLook(p){ return p.look || (p.lookFn ? (p.look = p.lookFn()) : null); 
                              jail counts, "down" sets, a piece repainted without them
      }
    The entry says where they are and how to hold their clock; the spec says what it means to hit them. */
+/* A NUDGE OR A HIT (Sir, 2026-12-16: "we need to make it more sensative so they arent always falling over"): over knockV he used to
+   knock anyone down, however lightly he touched them. Now only a hard hit -- his speed coming in (held over tauMs, so a stop dead against
+   them still counts the speed he had) at `v` or more, about half his top speed -- puts them on the ground; under it a bump: they keep their
+   feet, say so, and he is slowed right down (bumpFrom; the street's route walkers take it as they always did a slow touch) */
+const KNOCK_HARD = { v: 0.12, tauMs: 250, slow: 0.3, againMs: 2500,
+  say: ["Whoa, easy!", "Watch it, little guy.", "Hey, careful!", "Oof -- mind the toes!", "Excuse you!", "Steady there, robot."] };
+function knockHard(sc){ return !!sc && (sc._fastV || 0) >= KNOCK_HARD.v; }
 /* THEIR OWN WORDS (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"): a population's
    knock spec can hand knockDown `lines` -- { up, mad, kind, leave, kindLeave, kick } (and `noKick`: words, never a boot -- the school's pupils), each an array of lines in who they are (the guard's,
    the fishmonger's, a pupil's) -- and the getting up, the words and the walking off say those; any it leaves out are the street's */
@@ -249239,7 +249246,7 @@ class WorldScene extends Phaser.Scene {
             /* THE OWNER KNOCKED DOWN (Sir, 2026-10-25: dog walkers "need to fall too"): run into them, not the dog, at any
                speed, and down they go where they stood -- the dog bolts as ever, and up again they stand just there
                (dogOwnerAt holds them at the spot of the hit) */
-            const own0 = hz._ownNear && this.speed > STREET_RIDER.knockV && dogHasOwner(hz) ? dogOwnerWorldAt(t, hz) : null;
+            const own0 = hz._ownNear && this.speed > STREET_RIDER.knockV && knockHard(this) && dogHasOwner(hz) ? dogOwnerWorldAt(t, hz) : null;
             if(own0 && own0.o && !(hz._ownRef && hz._ownRef.knock)){
               const L = streetLook(((hz.dogSeed || 0) ^ 0x51ed) >>> 0, { adult: true }), fq = ((Math.round(hz.f || 0) % 4) + 4) % 4;
               this.knockDown({ kind: "dogowner", ref: hz._ownRef || (hz._ownRef = { hz }), x: own0.x, y: own0.y, thW: fq*Math.PI/2 + own0.o.th,
@@ -249262,7 +249269,7 @@ class WorldScene extends Phaser.Scene {
             const w0 = hazWorldAt(t, hz);
             /* KNOCKED DOWN, as a rider is (knockDown), if he came in at any speed -- anyone, with a mobility aid or not (Sir, 2026-10-25: "I want all people to have collision equally") */
             const A = hz._at && t - hz._at.t < 400 ? hz._at : null;
-            if(this.speed > STREET_RIDER.knockV && (A || w0)){
+            if(this.speed > STREET_RIDER.knockV && knockHard(this) && (A || w0)){   // (a hard hit; a nudge is the bump below -- KNOCK_HARD)
               this.knockDown({ kind: "hazard", ref: hz, x: A ? A.x : w0.x, y: A ? A.y : w0.y, thW: A ? A.thW : Math.atan2(this.botY - w0.y, this.botX - w0.x) - Math.PI/2,
                 look: hz._look || [PEOPLE_BUILD[0], PEOPLE_SKIN[0], PEOPLE_SHIRT[0], PEOPLE_PANTS[0], PEOPLE_HAIR[0], PEOPLE_SHOE[0]], uni: hz._uni || null, dress: hz._dress || null, scoot: !!hz.ride, brand: hz._brand, noBump: true });
             } else
@@ -255492,6 +255499,8 @@ class WorldScene extends Phaser.Scene {
     /* (a beat after he was last going fast enough: something solid he hit -- a chair -- stops him dead the frame he meets
        it, and the bump is still the bump) */
     if(this.speed > SR.knockV) this._fastT = t;
+    { const dtv = Math.max(0, Math.min(100, t - (this._fastVT || t))); this._fastVT = t;
+      this._fastV = Math.max(this.speed, (this._fastV || 0)*Math.exp(-dtv/KNOCK_HARD.tauMs)); }   // (how hard he came in: his speed, held a beat -- KNOCK_HARD)
     if(this.state === "play" && ow && ow.on && (this.speed > SR.knockV || t - (this._fastT || -1e9) < 600) && !fleetPhys().fly && !(ow.jump && ow.jump.z > 40)){   // (flying, or in the air off a ramp: over their heads)
       const circle = (r, box) => (x, y) => Math.abs(x - this.botX) < box && Math.abs(y - this.botY) < box && Math.hypot(x - this.botX, y - this.botY) < r;
       const inMallK = cpInMall(this);
@@ -255545,10 +255554,22 @@ class WorldScene extends Phaser.Scene {
     const ko = p.ko, ref = p.ref;
     if(!ko || p.hidden || !ref || ref.knock) return;
     if(ko.test ? !ko.test(p, this, t, C) : !C.reach[ko.reach || 'hit'](p.x, p.y)) return;
+    if(!knockHard(this)){ this.bumpFrom(p, ref, t); return; }                    // (a nudge, not a hit: KNOCK_HARD)
     const extra = ko.make ? ko.make(p, this, t, C) : {};
     if(!extra) return;
     const K = this.knockDown(Object.assign({ kind: ko.kind, ref, x: p.x, y: p.y, thW: p.th - Math.PI/2, hold: p.hold }, extra));
     if(ko.done) ko.done(K, p, this, t, C);
+  }
+  /* A BUMP (KNOCK_HARD): he came in under `v` -- they stay on their feet: a word (their own `bump` lines, else the street's), his speed
+     taken off him so he is not through them, and once he is that slow they step round him as the crowd does. Once per person per `againMs` */
+  bumpFrom(p, ref, t){
+    if(ref._bumpT !== undefined && t - ref._bumpT < KNOCK_HARD.againMs) return;
+    ref._bumpT = t;
+    const ko = p.ko, own = ko && ko.bump ? (() => { try { return ko.bump(p); } catch(e){ return null; } })() : null;   // (a population's own: knock.bump(p) -> lines)
+    const L = own && own.length ? own : KNOCK_HARD.say;
+    this.npcSay(ref, null, sayPick(L), 1800);
+    this.speed *= KNOCK_HARD.slow; if(this.ow) this.ow.vel *= KNOCK_HARD.slow;
+    if(typeof sfxThump === "function") sfxThump(0.12);
   }
   /* having words (riderConfTick's, for anyone): true once they are back */
   /* ...ON THE CHASE (CONF_HUNT): C.hunt { x, y, stage 'chase' | 'close', t0, last }, M.live their place meanwhile */
