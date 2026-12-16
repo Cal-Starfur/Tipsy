@@ -272303,6 +272303,26 @@ function plBikeBend(KT, st, end){
       const A_ = t => { const v = st.C.at(uEa, t*sA); return [v.x, v.y]; }, B_ = t => { const v = ob.C.at(uEb, t*sB); return [v.x, v.y]; }, M = t => [this.x + this.mx*t, this.y + this.my*t];
       return [[A_(ta), M(ta), M(tb), A_(tb)], [M(ta), B_(ta), B_(tb), M(tb)]]; } };   // (two quads, each convex: one polygon round a sharp corner is a V, filled across as a triangle)
 }
+/* PL_BIKE_CLEAR (Sir, 2026-12-16: "Seems like we need more bike lane helpers here too"): a bike lane never paints onto another street's
+   road -- two streets run together for a stretch (a shallow fork), or meet in a knot of close junctions, and each one's lanes crossed
+   the other's asphalt. plBikeClear(KT, st, skip)(x, y) is true where (x, y) lies on the road of a street other than st (or than the
+   streets in skip -- a bend's partner, which its corner piece joins), padded by a lane's half width. Lanes are laid only in the runs
+   that stay clear. Centre lines sampled once, in a hash. */
+function plBikeClear(KT, st, skip){
+  if(!KT._laneH){ const H = new Map(), C = 600;
+    for(const q of KT.streets){ let a = q.C.at(0, 0);
+      for(let u = 80; ; u += 80){ const b = q.C.at(Math.min(u, q.C.len), 0), seg = [q.k, a.x, a.y, b.x, b.y, q.w];
+        for(let i = Math.floor((Math.min(a.x, b.x) - q.w)/C); i <= Math.floor((Math.max(a.x, b.x) + q.w)/C); i++) for(let j = Math.floor((Math.min(a.y, b.y) - q.w)/C); j <= Math.floor((Math.max(a.y, b.y) + q.w)/C); j++){
+          const key = i*65536 + j; let L = H.get(key); if(!L) H.set(key, L = []); L.push(seg); }
+        a = b; if(u >= q.C.len) break; } }
+    Object.defineProperty(KT, "_laneH", { value: { H, C } }); }
+  const { H, C } = KT._laneH, pad = BIKE_LANE.half;
+  return (x, y) => { const L = H.get(Math.floor(x/C)*65536 + Math.floor(y/C)); if(!L) return false;
+    for(const [k, ax, ay, bx, by, w] of L){ if(k === st.k || (skip && skip.includes(k))) continue;
+      const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/(dx*dx + dy*dy || 1)));
+      if(Math.hypot(x - ax - dx*t, y - ay - dy*t) < w + pad) return true; }
+    return false; };
+}
 function plKit(P){
   if(P._kit) return P._kit;
   const RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR, TAU = Math.PI*2;
@@ -272682,15 +272702,23 @@ function spGroundPaint(S, g, onScreen, cullSpan){
         const rw = lotDriveRand(natStrSeed("spbl" + st.k + sd)), t0 = sd*(STREET_RIDER.lane - BL.half), t1 = sd*(STREET_RIDER.lane + BL.half);
         const wear = 0.55 + 0.45*roadPaintWear(C.at(b0, t1).x, C.at(b0, t1).y);
         const Qa = (u, u1, a, b, col, al) => { const p = C.at(u, a), q = C.at(u1, a), r = C.at(u1, b), s = C.at(u, b); quad([[p.x, p.y], [q.x, q.y], [r.x, r.y], [s.x, s.y]], col, al, 2.9); };
-        for(let u = b0; u < b1 - 1;){ const u1 = Math.min(b1, u + 120 + rw()*260); Qa(u, u1, t0, t1, BL.green, (0.68 + 0.14*rw())*wear); u = u1; }
-        for(const t of [t0, t1]) for(let u = b0; u < b1 - 1;){ const u1 = Math.min(b1, u + 30 + rw()*70), gap = rw() < 0.1;
-          if(!gap) Qa(u, u1, t - BL.line/2, t + BL.line/2, d.roadLine, (0.45 + 0.5*rw())*wear); u = u1 + (gap ? 6 + rw()*14 : 0); }
-        /* (round a bend: the corner piece joining it to the next street's, green and both white lines -- PL_BIKE_BEND) */
-        for(const bb of bends){ if(!bb) continue; const cut = tMax*bb.tan + 2, tt = t => t*bb.sA;
+        /* (only the runs clear of every other street's road -- PL_BIKE_CLEAR; a bend's partner is its corner piece's business) */
+        const onOther = plBikeClear(KT, st, bends.concat([0, 1].map(e => plBikeBend(KT, st, e))).filter(Boolean).map(bb => bb.ob.k)), STEP = 30, runs = [];
+        { let r0 = null; for(let u = b0; ; u = Math.min(b1, u + STEP)){ const blocked = [t0, t1].some(t => { const q = C.at(u, t); return onOther(q.x, q.y); });
+            if(!blocked && r0 == null) r0 = u; if((blocked || u >= b1) && r0 != null){ const r1 = blocked ? Math.max(r0, u - STEP) : u; if(r1 - r0 >= BL.min) runs.push([r0, r1]); r0 = null; }
+            if(u >= b1) break; } }
+        for(const [c0, c1] of runs){
+          for(let u = c0; u < c1 - 1;){ const u1 = Math.min(c1, u + 120 + rw()*260); Qa(u, u1, t0, t1, BL.green, (0.68 + 0.14*rw())*wear); u = u1; }
+          for(const t of [t0, t1]) for(let u = c0; u < c1 - 1;){ const u1 = Math.min(c1, u + 30 + rw()*70), gap = rw() < 0.1;
+            if(!gap) Qa(u, u1, t - BL.line/2, t + BL.line/2, d.roadLine, (0.45 + 0.5*rw())*wear); u = u1 + (gap ? 6 + rw()*14 : 0); } }
+        /* (round a bend: the corner piece joining it to the next street's, green and both white lines -- PL_BIKE_BEND; only where the lane reaches it) */
+        for(const [e, bb] of bends.entries()){ if(!bb || !runs.some(r => e ? r[1] >= b1 - 1 : r[0] <= b0 + 1)) continue; const cut = tMax*bb.tan + 2, tt = t => t*bb.sA;
+          if([t0, t1].some(t => bb.piece(tt(t), tt(t), cut).flat().some(q => onOther(q[0], q[1])))) continue;
           for(const Q of bb.piece(tt(t0), tt(t1), cut)) quad(Q, BL.green, 0.75*wear, 2.9);
           for(const t of [t0, t1]) for(const Q of bb.piece(tt(t - BL.line/2), tt(t + BL.line/2), cut)) quad(Q, d.roadLine, 0.7*wear, 2.9); }
-        const n = Math.max(1, Math.round((b1 - b0)/BL.every)), tc = sd*STREET_RIDER.lane, hd = sd > 0 ? 1 : -1;
-        for(let k = 0; k < n; k++){ const uc = b0 + (b1 - b0)*(k + 0.5)/n, R = BL.wheel, wb = R*2.6;
+        const tc = sd*STREET_RIDER.lane, hd = sd > 0 ? 1 : -1;
+        for(const [c0, c1] of runs){ const n = Math.max(1, Math.round((c1 - c0)/BL.every));
+        for(let k = 0; k < n; k++){ const uc = c0 + (c1 - c0)*(k + 0.5)/n, R = BL.wheel, wb = R*2.6;
           const Pp = (f, x) => { const q = C.at(uc + hd*f, tc + x); return S.W(q.x, q.y, 3); };
           const o = Pp(0, 0); if(!onScreen([o])) continue;
           const ring = fc => { const r = []; for(let i = 0; i < 16; i++){ const w = i/16*Math.PI*2; r.push(Pp(fc + Math.cos(w)*R, Math.sin(w)*R)); } return r; };
@@ -272698,7 +272726,7 @@ function spGroundPaint(S, g, onScreen, cullSpan){
           g.strokePoints(ring(-wb/2), true); g.strokePoints(ring(wb/2), true);
           const Ln = (a, b) => { const A = Pp(a[0], a[1]), B = Pp(b[0], b[1]); g.lineBetween(A.x, A.y, B.x, B.y); };
           const rh = [-wb/2, 0], fh = [wb/2, 0], bb = [-wb*0.05, 0], stt = [-wb*0.2, -R*1.3], ht = [wb*0.32, -R*1.3];
-          Ln(rh, bb); Ln(bb, stt); Ln(stt, rh); Ln(stt, ht); Ln(bb, ht); Ln(ht, fh); } } } }
+          Ln(rh, bb); Ln(bb, stt); Ln(stt, rh); Ln(stt, ht); Ln(bb, ht); Ln(ht, fh); } } } } }
   for(const X of KT.cross){ if(!X.ok || !nearP(X.x, X.y, 400)) continue;
     const ZE = X.w - KERB_STONE.w - 20, NB = ZEBRA.bars, bw = 2*ZE/(2*NB - 1);
     const Q = (u0, u1, t0, t1, z, col, al) => quad([[X.x + X.ux*u0 + X.nx*t0, X.y + X.uy*u0 + X.ny*t0], [X.x + X.ux*u1 + X.nx*t0, X.y + X.uy*u1 + X.ny*t0],

@@ -74,7 +74,10 @@ its length (it hooks the block round it). Median block 0.94 block², 80% between
 where a street bends at a node between two streets (no junction), each side's bike lane goes round as one piece -- both streets' lanes
 cut back by the same length and a corner piece (green and both white lines) laid along the bend's mitre (offset t, left of the way
 through, meets the other street's at node + m*t). No piece for a hairpin, a bend too short to hold its cut, or a bend inside a junction's
-box (`KT.junctions`). Any new lane-like paint on the plan's streets (a stripe, a band) goes round a bend with its `piece(ta, tb, cut)`.
+box (`KT.junctions`).
+`plBikeClear(KT, st, skip)` (Sir, same day: "we need more bike lane helpers here too"): a lane is laid only in the runs that stay off
+every other street's road (a shallow fork, a knot of close junctions), each run at least BIKE_LANE.min; a corner piece only where the
+lane reaches it and it stays clear. Any new lane-like paint on the plan's streets (a stripe, a band) goes round a bend with its `piece(ta, tb, cut)`.
 
 ## SP9: overpasses (Sir, 2026-12-16)
 "some of our round about can be overpasses we need to introduce roads that go over other roads overpass style" -- a plain flyover, no
