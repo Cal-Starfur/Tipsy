@@ -89,3 +89,18 @@ pavements, down a 12% ramp each side. A street meeting the avenue where the ramp
 (its blocks are faces) marked `node.over`. `P.overs`: each one's span in world units, for its deck.
 Stages: 1 the plan (this); 2 the structure drawn (deck, ramps, walls, shadow; the crossing no junction); 3 Tipsey, the cars and the
 GPS on and under it.
+
+## SP10: the Flats as part of the map (Sir, 2026-12-16: "The new map makes the flats look silly like it's not part of this map")
+Nothing in the Flats moves; the plan round it meets it as a real city would.
+- **Map style.** The Flats are drawn as the plan is: streets as road-wide lines along the lattice, blocks coloured by what they hold
+  (houses, shops, park), the same sidewalk rim. No grey "built" plate.
+- **The seam.** Every Flats street carries on out into the plan: each lattice street end on the Flats' rim seeds a street square to the
+  rim (`flatsRun`, spaced as the Flats are). The field squares up by the Flats and eases to the land's grain over `STREETPLAN.ease`
+  (2.6 blocks); hills turn it only past that. The rim counts as a street of the family running along it, and other plan streets keep
+  0.8 block off the Flats, so nothing hugs it. An avenue never runs alongside the Flats: it ends 0.8 short and is never joined round
+  along them. Within 1.5 blocks of the Flats no face is split (the carried-on streets make the blocks there), and a carried-on street
+  is never the side a small face loses. A loose end joined to a street goes a hair past it, so the two truly cross.
+- **Avenues through the Flats (paint only).** `streetPlan().aveFlats`: one avenue across and one down are carried through the Flats
+  along their own streets (inside, never the border) -- the carried-on street that reaches an avenue is marked `ave` and the lattice
+  street right across is the avenue's line on the minimap. In the street the Flats are unchanged.
+- **Overpasses** are picked to keep the most of them: of the crossings that can go over, the one crowding out the fewest others first.

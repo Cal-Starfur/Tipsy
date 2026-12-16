@@ -270147,7 +270147,7 @@ OVERPASS.flat = 2*(ROAD_HALF + SIDEWALK_W) + 400; OVERPASS.half = OVERPASS.flat/
 /* the deck's road height at d (world units) from the overpass's middle along the avenue going over */
 function overpassZ(d){ const O = OVERPASS; d = Math.abs(d); return d <= O.flat/2 ? O.top : Math.max(0, O.top*(1 - (d - O.flat/2)/O.ramp)); }
 const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") === "1",
-  cols: 35, rows: 26, st: 0.25, h: 0.08, artSep: 5.2, stSep: 0.9, crossSep: 0.7, crossSlope: 0.6, ringSep: 4.5, ringR: 0.5,
+  cols: 35, rows: 26, st: 0.25, h: 0.08, artSep: 5.2, stSep: 0.9, crossSep: 0.7, crossSlope: 0.6, ringSep: 4.5, ringR: 0.5, ease: 2.6,   // ease: how far, in blocks, the grain eases from the Flats' grid to the curves (SP10)
   centres: [{ c: [21.6, 5.2], r: 3.4, w: 2.6 }, { c: [20, 26.5], r: 5, w: 1.5 }] };
 /* SP1: the slices that keep the lattice, as "col,row" of the slice grid (3x3 blocks each): THE FLATS ALONE (Sir, 2026-12-16: "we need to
    include boardwalk and univerity in the new design too so its not such a hard line from grid to cured streets. only the flats should
@@ -270196,8 +270196,9 @@ function streetPlan(){
     const key = Math.round(u*8)*4096 + Math.round(v*8), M = caches[kind]; let f = M.get(key); if(f) return f;
     const Z = kind === "art" ? Zart : Zst, e = 0.3, zx = (zAt(Z, u + e, v) - zAt(Z, u - e, v))/(2*e), zy = (zAt(Z, u, v + e) - zAt(Z, u, v - e))/(2*e), s = Math.hypot(zx, zy);
     const wh = sm(5, 26, s), ld = latD(u, v);
-    let tx = (1 + (kind === "art" ? 1 : 3)*Math.exp(-((ld/1.2)**2)))*(1 - wh*0.85), ty = 0;
-    if(s > 1e-6){ const a = Math.atan2(zy, zx) + Math.PI/2; tx += wh*4*Math.cos(2*a); ty += wh*4*Math.sin(2*a); }
+    const sq = Math.exp(-((ld/P.ease)**2));   // (SP10: square by the Flats, easing to the land's grain over P.ease blocks)
+    let tx = (1 + (kind === "art" ? 1 : 3)*sq)*(1 - wh*0.85*(1 - sq)), ty = 0;
+    if(s > 1e-6){ const a = Math.atan2(zy, zx) + Math.PI/2; const k = wh*4*(1 - sq*0.8); tx += k*Math.cos(2*a); ty += k*Math.sin(2*a); }
     const r = rivNear(u, v), wr = 2.2*Math.exp(-((r.d/1.3)**2)); tx += wr*Math.cos(2*r.ang); ty += wr*Math.sin(2*r.ang);
     for(const c of P.centres){ const dx = u - c.c[0], dy = v - c.c[1], d = Math.hypot(dx, dy); if(d < 1e-3) continue;
       const w = c.w*Math.exp(-((d/c.r)**2)), a = Math.atan2(dy, dx); tx += w*Math.cos(2*a); ty += w*Math.sin(2*a); }
@@ -270212,6 +270213,7 @@ function streetPlan(){
     return false; };
   const addPts = (fam, pts) => { const m = hashes[fam]; for(const p of pts){ const k = hk(p[0], p[1]); let a = m.get(k); if(!a) m.set(k, a = []); a.push(p); } };
   const clampPlan = (p, q) => { let a = p, b = q; for(let k = 0; k < 12; k++){ const m = [(a[0] + b[0])/2, (a[1] + b[1])/2]; if(spInPlan(m[0], m[1])) a = m; else b = m; } return b; };
+  let flatsRun = false;   // (SP10: tracing a Flats street on out -- spaced as the Flats are, not kept off them)
   const traceDir = (kind, fam, s, sgn) => {
     let p = s.slice(); const f0 = dirOf(kind, fam, p[0], p[1]); let pd = [f0[0]*sgn, f0[1]*sgn]; const d0 = pd.slice(), pts = []; let len = 0;
     for(let step = 0; step < 1200; step++){
@@ -270220,12 +270222,13 @@ function streetPlan(){
       const q = [p[0] + d2[0]*P.h, p[1] + d2[1]*P.h]; len += P.h;
       if(kind === "art" && d2[0]*d0[0] + d2[1]*d0[1] < 0.1) break;            // (an avenue never doubles back)
       if(!spInPlan(q[0], q[1])){ pts.push(clampPlan(p, q)); break; }
+      if(kind === "art" && len > 0.3 && latD(q[0], q[1]) < 0.8) break;   // (SP10: an avenue never runs alongside the Flats -- it ends short, its stub cleared)
       if(RIVER_CURVED){ const fq = field(kind, q[0], q[1]);                   // (SP4, the curved river: a street crosses it -- a bridge -- but never
         if(fq.wd < 0.75 && Math.abs(d2[0]*Math.cos(fq.rang) + d2[1]*Math.sin(fq.rang)) > 0.8) break;   //  runs along it inside a block of its quay;
         const E0 = RIVER_COURSE[0], E1 = RIVER_COURSE[RIVER_COURSE.length - 1];                               //  by its ends, where the hills' and
         if(fq.wd < 0.3 && Math.min(Math.hypot(q[0] - E0[0], q[1] - E0[1]), Math.hypot(q[0] - E1[0], q[1] - E1[1])) < 1.3) break; }   //  the mouth's bridges are, it stops at the bank)
       else if(kind !== "art" && field(kind, q[0], q[1]).wd < 0.3) break;     // (SP4: a street stops at the bank)
-      if(len > 0.3 && near(fam, q[0], q[1], sepOf(kind, fam, q[0], q[1])*0.5)) break;
+      if(len > 0.3 && near(fam, q[0], q[1], Math.max(sepOf(kind, fam, q[0], q[1])*0.5, !flatsRun && latD(q[0], q[1]) < 1.2 ? 0.8 : 0))) break;   // (SP10: by the Flats, a full block's room)
       if(len > 2 && Math.hypot(q[0] - s[0], q[1] - s[1]) < 0.1) break;
       pts.push(q); pd = d2; p = q;
     }
@@ -270253,13 +270256,33 @@ function streetPlan(){
   let sd = 11; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
   for(let k = fill.length - 1; k > 0; k--){ const r = Math.floor(rnd()*(k + 1)); const t = fill[k]; fill[k] = fill[r]; fill[r] = t; }
   for(const L of lines) addPts(L.fam, L.pts);   // (an avenue counts as a street of its family for spacing)
+  /* SP10: every Flats street carries on -- from each end on the Flats' rim, out into the plan, square to the rim and easing into the grain */
+  { const ends = new Map();
+    for(let i = 0; i <= P.cols; i++) for(let j = 0; j <= P.rows; j++){
+      const L = (a, b) => a >= 0 && b >= 0 && spLatticeCell(a, b), Pc = (a, b) => spPlanCell(a, b);
+      if(i < P.cols && L(i, j - 1) && Pc(i, j)) for(const x of [i, i + 1]) ends.set(x + "," + j + ",s", [x, j, 0, 1]);
+      if(i < P.cols && L(i, j) && Pc(i, j - 1)) for(const x of [i, i + 1]) ends.set(x + "," + j + ",n", [x, j, 0, -1]);
+      if(j < P.rows && L(i - 1, j) && Pc(i, j)) for(const y of [j, j + 1]) ends.set(i + "," + y + ",e", [i, y, 1, 0]);
+      if(j < P.rows && L(i, j) && Pc(i - 1, j)) for(const y of [j, j + 1]) ends.set(i + "," + y + ",w", [i, y, -1, 0]); }
+    for(const [x, y, dx, dy] of ends.values()){ const s = [x + dx*0.02, y + dy*0.02]; if(!spInPlan(x + dx*0.3, y + dy*0.3)) continue;
+      const d0 = dirOf("st", 0, s[0], s[1]), d1 = dirOf("st", 1, s[0], s[1]), c0 = d0[0]*dx + d0[1]*dy, c1 = d1[0]*dx + d1[1]*dy;
+      const fam = Math.abs(c0) >= Math.abs(c1) ? 0 : 1, sgn = (fam ? c1 : c0) < 0 ? -1 : 1;
+      if(near(fam, x + dx*0.3, y + dy*0.3, 0.35)) continue;
+      flatsRun = true; const pts = [[x, y], ...traceDir("st", fam, s, sgn)]; flatsRun = false; if(pts.length*P.h < 0.7) continue;
+      addPts(fam, pts); lines.push({ kind: "st", fam, pts, flats: true }); }
+    /* (and the Flats' rim counts as a street of the family running along it, so no plan street hugs it) */
+    for(let i = 0; i <= P.cols; i++) for(let j = 0; j <= P.rows; j++){
+      const L = (a, b) => a >= 0 && b >= 0 && spLatticeCell(a, b);
+      for(const [dx, dy, on] of [[1, 0, i < P.cols && L(i, j - 1) !== L(i, j)], [0, 1, j < P.rows && L(i - 1, j) !== L(i, j)]]){ if(!on) continue;
+        const pts = []; for(let t = 0; t <= 1.001; t += 0.1) pts.push([i + dx*t, j + dy*t]);
+        const m = pts[5], d0 = dirOf("st", 0, m[0], m[1]); addPts(Math.abs(d0[0]*dx + d0[1]*dy) >= 0.7071 ? 0 : 1, pts); } } }
   runFamily("st", 0, [...bseeds, ...fill]); runFamily("st", 1, [...bseeds, ...fill]);
   /* loose ends: an avenue joins the nearest other avenue within 3.2 blocks; a street the nearest street within a block */
   const isEdgeEnd = p => !spInPlan(p[0] + 0.05, p[1] + 0.05) || !spInPlan(p[0] - 0.05, p[1] - 0.05);
   const join = (sel, reach) => { const pool = []; lines.forEach((L, id) => { if(sel(L)) for(const p of L.pts) pool.push([p[0], p[1], id]); });
-    lines.forEach((L, id) => { if(!sel(L)) return; for(const end of [0, 1]){ const p = end ? L.pts[L.pts.length - 1] : L.pts[0]; if(isEdgeEnd(p)) continue;
+    lines.forEach((L, id) => { if(!sel(L)) return; for(const end of [0, 1]){ const p = end ? L.pts[L.pts.length - 1] : L.pts[0]; if(isEdgeEnd(p) || (L.kind === "art" && latD(p[0], p[1]) < 1.2)) continue;   // (SP10: never joined round along the Flats)
       let best = null, bd = reach; for(const q of pool){ if(q[2] === id) continue; const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if(d < bd){ bd = d; best = q; } }
-      if(!best) continue; const n = Math.ceil(bd/0.1), seg = []; for(let k = 1; k <= n; k++) seg.push([p[0] + (best[0] - p[0])*k/n, p[1] + (best[1] - p[1])*k/n]);
+      if(!best) continue; const n = Math.ceil(bd/0.1), seg = [], ov = 1 + 0.04/Math.max(bd, 0.04); for(let k = 1; k <= n; k++) seg.push([p[0] + (best[0] - p[0])*k/n*ov, p[1] + (best[1] - p[1])*k/n*ov]);   // (a hair past the street it meets, so the two truly cross)
       if(end) L.pts.push(...seg); else L.pts.unshift(...seg.reverse()); } }); };
   join(L => L.kind === "art", 3.2); join(() => true, 1.0);
   /* smooth (Chaikin, twice) and thin to ~0.25 block */
@@ -270290,9 +270313,11 @@ function streetPlan(){
       if(rings.some(r => Math.hypot(r[0] - x, r[1] - y) > 0.1 && span.some(([u, v]) => Math.hypot(u - r[0], v - r[1]) < 0.8))) return null;
       const e0 = span[0], e1 = span[1], f0 = span[span.length - 2], f1 = span[span.length - 1], d0x = e1[0] - e0[0], d0y = e1[1] - e0[1], d1x = f1[0] - f0[0], d1y = f1[1] - f0[1];
       return { s, arc, straight: (d0x*d1x + d0y*d1y)/((Math.hypot(d0x, d0y)*Math.hypot(d1x, d1y)) || 1) }; };
-    for(const r of rings.slice().sort((p, q) => q[4] - p[4])){ const [x, y, A, Bq, sn] = r; if(sn < O.cross || overs.length >= O.n) continue;
+    /* (the ones that can go over; then most of them: the one crowding out the fewest others first, the straighter crossing first among equals) */
+    const cand = []; for(const r of rings){ const [x, y, A, Bq, sn] = r; if(sn < O.cross) continue; const a = ok(A, x, y), b = ok(Bq, x, y); if(a && b) cand.push({ r, a, b }); }
+    for(const c of cand) c.n = cand.filter(d => d !== c && Math.hypot(d.r[0] - c.r[0], d.r[1] - c.r[1]) < O.sep).length;
+    for(const { r, a, b } of cand.sort((p, q) => p.n - q.n || q.r[4] - p.r[4])){ const [x, y, A, Bq] = r; if(overs.length >= O.n) break;
       if(overs.some(o => Math.hypot(o.x - x, o.y - y) < O.sep)) continue;
-      const a = ok(A, x, y), b = ok(Bq, x, y); if(!a || !b) continue;
       const up = a.straight > b.straight + 0.02 ? A : Bq, u = up === A ? a : b;
       overs.push({ x, y, line: up, under: up === A ? Bq : A, arc: u.arc, sC: u.s }); }
     for(const o of overs) rings.splice(rings.findIndex(r => r[0] === o.x && r[1] === o.y), 1); }
@@ -270302,7 +270327,7 @@ function streetPlan(){
     if(i < P.cols && spPlanCell(i, j - 1) !== spPlanCell(i, j)) rim.push([[i, j], [i + 1, j]]);
     if(j < P.rows && spPlanCell(i - 1, j) !== spPlanCell(i, j)) rim.push([[i, j], [i, j + 1]]); }
   /* THE GRAPH: every line cut where it meets another; nodes at the cuts and the ends, edges the polylines between */
-  const polys = [...lines.map(L => ({ kind: L.kind, pts: L.pts })), ...rim.map(e => ({ kind: "rim", pts: e }))];
+  const polys = [...lines.map(L => ({ kind: L.kind, pts: L.pts, flats: !!L.flats })), ...rim.map(e => ({ kind: "rim", pts: e }))];
   if(RIVER_CURVED) polys.push({ kind: "river", pts: RIVER_COURSE });   // (the river, a line of the graph: its blocks front its quays, each street over it a bridge)
   for(const o of overs) o.li = lines.indexOf(o.line);
   const graphOf = polys => {
@@ -270334,7 +270359,7 @@ function streetPlan(){
       if(gaps[li].some(t => t >= t0 && t <= t1)) continue;   // (the stretch that met a ramp too low: gone, junction to junction)
       const pts = [[u0, v0]]; for(let k = Math.floor(t0) + 1; k <= Math.ceil(t1) - 1 && k <= n0; k++) pts.push(L.pts[k]); pts.push([u1, v1]);
       const a = node(u0, v0), b = node(u1, v1); if(a === b) continue; nodes[a].deg++; nodes[b].deg++;
-      edges.push({ a, b, kind: L.kind, pts: pts.map(p => [p[0]*B, p[1]*B]), split: !!L.split, li }); } });
+      edges.push({ a, b, kind: L.kind, pts: pts.map(p => [p[0]*B, p[1]*B]), split: !!L.split, flats: !!L.flats && Math.min(...pts.map(p => latD(p[0], p[1]))) < 1.6, li }); } });
   for(const [u, v, oi] of overAt){ const n = nodeAt.get(Math.round(u*20)*100000 + Math.round(v*20)); if(n != null) nodes[n].over = oi + 1; }   // (1-based: 0 is none)
   return { nodes, edges }; };
   /* SP7, THE BLOCKS EVENED OUT (Sir, 2026-12-16: "we have some shapes that are divisible in the new map and some of the roads seem
@@ -270370,7 +270395,7 @@ function streetPlan(){
             d = Math.min(d, Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t)); }
           if(d > bd){ bd = d; cx = x; cy = y; } }
         if(bd < 0) continue; }
-      if(!spInPlan(cx, cy)) continue;
+      if(!spInPlan(cx, cy) || latD(cx, cy) < 1.5) continue;   // (SP10: by the Flats the carried-on streets make the blocks)
       let sxx = 0, syy = 0, sxy = 0; for(const p of f.pts){ const dx = p[0] - cx, dy = p[1] - cy; sxx += dx*dx; syy += dy*dy; sxy += dx*dy; }
       const th = 0.5*Math.atan2(2*sxy, sxx - syy), v = [-Math.sin(th), Math.cos(th)];   // (across the long way)
       let d = v; for(const fam of [0, 1]){ const q = dirOf("st", fam, cx, cy); if(Math.abs(q[0]*v[0] + q[1]*v[1]) > 0.8) d = q; }
@@ -270391,7 +270416,7 @@ function streetPlan(){
       const faceOfH = new Map(); for(const f of all) for(const h of f.hs) faceOfH.set(h, f);
       /* (it joins the neighbour that makes the smallest block, so a sliver never swells a big block past a Flats one's size) */
       for(const f of small){ let best = null, bl = Infinity;
-        for(const h of f.hs){ const e = edges[h >> 1]; if(e.dead || e.kind !== "st" || e.split || nodes[e.a].deg < 3 || nodes[e.b].deg < 3) continue; const o = faceOfH.get(h ^ 1);   /* (never one that leaves a street hanging) */ if(!o || o === f || o.gone) continue;
+        for(const h of f.hs){ const e = edges[h >> 1]; if(e.dead || e.kind !== "st" || e.split || e.flats || nodes[e.a].deg < 3 || nodes[e.b].deg < 3) continue; const o = faceOfH.get(h ^ 1);   /* (never one that leaves a street hanging) */ if(!o || o === f || o.gone) continue;
           const m = f.A + o.A; if(m < bl){ bl = m; best = e; best._o = o; } }
         if(best && !best.dead){ f.gone = true; best._o.gone = true; best.dead = true; nodes[best.a].deg--; nodes[best.b].deg--; cut++; } }
       stubs(); if(!cut) break; }
@@ -270423,7 +270448,26 @@ function streetPlan(){
       const f = (tt - o.arc[k])/((o.arc[k + 1] - o.arc[k]) || 1), L = o.line.pts; pts.push([(L[k][0] + (L[k + 1][0] - L[k][0])*f)*B, (L[k][1] + (L[k + 1][1] - L[k][1])*f)*B]); }
     return { id: i + 1, x: o.x*B, y: o.y*B, pts, mid: OVERPASS.half }; });
   edges.forEach(e => { const o = overs.findIndex(q => q.li === e.li); if(o >= 0 && e.kind === "art") e.overLine = o + 1; });
-  return (_spPlan = { nodes, edges, rings: rings.map(r => [r[0]*B, r[1]*B]), cells, overs: overList });
+  /* SP10, TWO AVENUES ON THROUGH THE FLATS (paint only): a carried-on Flats street that reaches an avenue becomes the avenue's way in, and its
+     Flats street right across is marked as the avenue (the minimap's avenue line) -- nothing in the Flats moves. One across, one down, where there are. */
+  const aveFlats = []; { const artAt = new Set(); edges.forEach(e => { if(e.kind === "art"){ artAt.add(e.a); artAt.add(e.b); } });
+    const byLi = new Map(); edges.forEach(e => { if(e.flats || e.li != null && polys[e.li] && polys[e.li].flats){ let a = byLi.get(e.li); if(!a) byLi.set(e.li, a = []); a.push(e); } });
+    const cand = [];
+    for(const [li, es] of byLi){ const L = polys[li], s0 = L.pts[0], dx = Math.round(L.pts[1][0] - s0[0] > 0.02 ? 1 : L.pts[1][0] - s0[0] < -0.02 ? -1 : 0), dy = dx ? 0 : (L.pts[1][1] > s0[1] ? 1 : -1);
+      let at = nodes.findIndex(n => Math.hypot(n.x/B - s0[0], n.y/B - s0[1]) < 0.03); if(at < 0) continue; const run = []; let found = false;
+      for(let g = 0; g < 12; g++){ const e = es.find(q => !run.includes(q) && (q.a === at || q.b === at)); if(!e) break; run.push(e); at = e.a === at ? e.b : e.a; if(artAt.has(at)){ found = true; break; } }
+      if(!found) continue; let len = 0; for(const e of run) for(let k = 1; k < e.pts.length; k++) len += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]);
+      /* across the Flats: back along the lattice street from the rim to the Flats' far side */
+      const far = [s0[0], s0[1]], latOn = (x, y) => x >= 0 && y >= 0 && spLatticeCell(x, y);
+      for(let g = 0; g < 40; g++){ const nx = far[0] - dx, ny = far[1] - dy, m0 = Math.min(far[0], nx), m1 = Math.min(far[1], ny);
+        if(!(dx ? latOn(m0, far[1] - 1) || latOn(m0, far[1]) : latOn(far[0] - 1, m1) || latOn(far[0], m1))) break; far[0] = nx; far[1] = ny; }
+      if(Math.hypot(far[0] - s0[0], far[1] - s0[1]) < 3) continue;
+      { const m0 = s0[0] - (dx > 0 ? 1 : 0), m1 = s0[1] - (dy > 0 ? 1 : 0); if(dx ? !(latOn(m0, s0[1] - 1) && latOn(m0, s0[1])) : !(latOn(s0[0] - 1, m1) && latOn(s0[0], m1))) continue; }   // (inside the Flats, never its border)
+      cand.push({ dir: dx ? "across" : "down", len, run, s0, far }); }
+    for(const dir of ["across", "down"]){ const c = cand.filter(q => q.dir === dir).sort((p, q) => p.len - q.len)[0]; if(!c) continue;
+      for(const e of c.run) e.ave = true;
+      aveFlats.push([[c.far[0]*B, c.far[1]*B], [c.s0[0]*B, c.s0[1]*B]]); } }
+  return (_spPlan = { nodes, edges, rings: rings.map(r => [r[0]*B, r[1]*B]), cells, overs: overList, aveFlats });
 }
 /* the lattice out of the plan's ground (buildGrid): an edge with plan cells both sides goes (conn cleared both ends, out of _allEdges
    too), the plan's blocks go; node shapes rebuilt */
@@ -271155,7 +271199,7 @@ function spMapPaint(ctx, toScreen, scale, pal, inView){
   stroke(st, ROAD, Math.max(1.5, 2*RH*scale));
   if(!RIVER_CURVED) river(2*(RH + SW), "#4f8fbf");   // (the river over the streets: they stop at it)
   stroke(av, ROAD, Math.max(2, 2*PL_ART_K*RH*scale));
-  ctx.setLineDash([Math.max(3, RH*0.7*scale), Math.max(3, RH*0.7*scale)]); stroke(av, "#d8d2c2", Math.max(1, RH*0.12*scale)); ctx.setLineDash([]);
+  ctx.setLineDash([Math.max(3, RH*0.7*scale), Math.max(3, RH*0.7*scale)]); stroke([...av, ...st.filter(e => e.ave), ...(S.aveFlats || []).map(pts => ({ pts: lerp(pts[0], pts[1], 16) }))], "#d8d2c2", Math.max(1, RH*0.12*scale)); ctx.setLineDash([]);   // (SP10: two avenues on through the Flats, as paint)
   const disc = (x, y, r, col) => { const o = TS(x, y), e = TS(x + r, y); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(o[0], o[1], Math.abs(e[0] - o[0]), 0, Math.PI*2); ctx.fill(); };
   for(const [x, y] of S.rings){ if(!inView(x, y)) continue; const r = B*STREETPLAN.ringR; disc(x, y, r + SW, PAVE); disc(x, y, r, ROAD); disc(x, y, r - 2*RH, PAVE); disc(x, y, r - 2*RH - SW*0.4, "#7fa586"); }
   ctx.restore();
