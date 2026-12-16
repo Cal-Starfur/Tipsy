@@ -263268,7 +263268,7 @@ function hjwPutOnLine(scene){
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.jumpPitch = 0;
   HJW.s = P.startY; HJW.lat = P.cx; HJW.prev = HJW.s;
   HJW.charge = 0; HJW.chargeSm = 0; HJW.air = null; HJW.locked = null; HJW.passed = 0; HJW.rolling = false; HJW.flightSpeed = 0; HJW.speed = 0;
-  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.head = 0; HJW.skidV = 0; HJW.spunPud = false; HJW._bumped = false; HJW.snap = null; HJW._rollSet = null; HJW._knocked = null; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
+  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.head = 0; HJW.skidV = 0; HJW.spunPud = false; HJW._bumped = false; HJW.snap = null; HJW._rollSet = null; HJW._knocked = null; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; h.nudge = null; });
   HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0; HJW.pull = null; HJW.pullFrac = 0; HJW.aim = 0; HJW.aimK = 0; HJW.launchV = 0; HJW.pullT = scene.time.now;
   scene.owCorridor = hjwCorridor();
   hjwMeter(true);
@@ -263646,24 +263646,26 @@ function hjwTouchdown(scene, ow, A, gz){
   HJW.skidV = skid; HJW.skidT = scene.time.now;
 }
 /* over he goes: the card comes from owDispatchTipFail's hook (hjwOwnsTip -> hjwEnd) */
-/* OVER ON HIS NOSE, CLEAR OF THE NEXT HYDRANT (Sir, 2026-12-16: "fire hydrant shouldnt draw over tipsy here right?"): clipping one in the
-   air he lands past it and goes over forward, his body laid out ahead of where he stopped -- onto the next hydrant, the two through each other
-   (no order paints that right). Down forward, he stops short enough that he lies clear of it */
-const HJW_LIE = { nose: 100, tail: 22, side: 30, gap: 4 };
-function hjwLieClear(u){
-  if(!(u && u.a) || !HJW.ch) return u;
-  const near = HJW.ch.hyd.filter(hy => Math.abs(HJW.lat - hy.x) < 40), r = HYD.baseR + HJW_LIE.gap;
-  const next = near.filter(hy => hy.y > HJW.s - 4).sort((p, q) => p.y - q.y)[0];
-  if(!next || HJW.s + HJW_LIE.nose < next.y - r) return u;
-  const prev = near.filter(hy => hy.y <= HJW.s - 4).sort((p, q) => q.y - p.y)[0], back = prev ? prev.y + r : -1e9;
-  const lim = next.y - r - HJW_LIE.nose;
-  if(lim - HJW_LIE.tail > back){ HJW.s = lim; return u; }
-  /* (no room to lie along the lane between the two: over on his side across it, midway) */
-  HJW.s = prev ? (prev.y + next.y)/2 : next.y - r - HJW_LIE.side; return { b: 1 };
+/* OVER ON HIS NOSE, THE HYDRANT HE LANDS ON NUDGED ASIDE (Sir, 2026-12-16: "the one we land on need to maybe be nudged over and out of the
+   way instead of changing the tip over"): clipping one in the air he lands past it and goes over forward, his body laid out along the lane
+   ahead -- onto the next hydrant, the two through each other. The fall stays as it is; any hydrant his body comes down on is shoved off
+   the lane, sliding out from under him (HJW_NUDGE.ms) to stand clear beside him */
+const HJW_NUDGE = { nose: 100, side: 34, ms: 260 };
+function hjwNudgeUnder(scene, u){
+  if(!(u && u.a) || !HJW.ch) return;
+  const r = HYD.baseR + 4, now = scene.time.now;
+  for(const hy of HJW.ch.hyd){
+    if(hy.burst || hy.nudge || Math.abs(HJW.lat - hy.x) > HJW_NUDGE.side + r) continue;
+    if(hy.y < HJW.s - r || hy.y > HJW.s + HJW_NUDGE.nose + r) continue;
+    const sg = -1;   // (toward the shops: behind him from the street, so he lies in front of it, not under it)
+    hy.nudge = { t0: now + 120, dx: HJW.lat + sg*(HJW_NUDGE.side + r) - hy.x };
+    scene.time.delayedCall(140, () => { if(typeof sfxThump === "function") sfxThump(0.3); });
+  }
 }
+function hjwNudgeX(h, now){ const N = h.nudge; if(!N) return 0; const k = Math.max(0, Math.min(1, (now - N.t0)/HJW_NUDGE.ms)); return N.dx*(1 - Math.pow(1 - k, 3)); }
 function hjwCrash(scene, ow, why, u){
   HJW.why = why; HJW.air = null; HJW.speed = 0;
-  u = hjwLieClear(u);
+  hjwNudgeUnder(scene, u);
   ow.px = HJW.lat; ow.py = HJW.s; ow.jumpZ = 0; ow.jump = null; ow.vel = 0; ow.jumpPitch = 0;
   scene.botX = ow.px; scene.botY = ow.py;
   if(typeof scene.damage === "number") scene.damage = Math.min(95, scene.damage + 20);
@@ -263862,8 +263864,10 @@ function hjwQueue(scene, vq){
   }
   for(const h of ch.hyd){
     if(!scene.visProp("hydrant", h.x, h.y, 0)) continue;
-    const key = "hjw|hyd|" + ch.n + "|" + h.k + (h.burst ? "|b" : "");
-    vq.push({ depth: h.x + h.y, fn: g => scene.bcDraw(g, key, h.x, h.y, gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", h.x, h.y, 0, 0, 0, null, null, h.burst ? { burst: true, livery: HJW_HYD_LOOK } : { livery: HJW_HYD_LOOK })) });
+    const nx = hjwNudgeX(h, now), hx = h.x + nx, moving = h.nudge && now - h.nudge.t0 < HJW_NUDGE.ms;   // (shoved out from under him: live while it slides)
+    const key = "hjw|hyd|" + ch.n + "|" + h.k + (h.burst ? "|b" : "") + (nx ? "|n" + Math.round(nx) : "");
+    const dp = gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", hx, h.y, 0, 0, 0, null, null, h.burst ? { burst: true, livery: HJW_HYD_LOOK } : { livery: HJW_HYD_LOOK });
+    vq.push({ depth: hx + h.y, fn: g => moving ? dp(g) : scene.bcDraw(g, key, hx, h.y, dp) });
     if(h.burst) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawGeyser(scene, g, h, t) });
     const age = now - h.sprayT;
     if(age >= 0 && age < P.sprayMs) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawSalute(scene, g, h, age/P.sprayMs, t) });
