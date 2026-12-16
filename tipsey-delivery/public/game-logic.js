@@ -268762,7 +268762,7 @@ const WG_COAST = { EXT:0.55, SANDW:1.4, FOOTW:1.1, BOARD:0.15, MTN_BASIN:2.2,
    a roundabout where two cross) and streets (~1 block, fewer up a slope). A pure function of topoZ, RIVER_NODES and SP_LATTICE: fixed to
    the world, built once, on first use. STAGE 1: the plan and its graph, drawn on the map with ?streets=1; nothing drives on it yet. */
 const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") === "1",
-  cols: 35, rows: 26, st: 0.25, h: 0.08, artSep: 5.2, stSep: 0.95, crossSep: 1.15, crossSlope: 1.6, ringSep: 4.5, ringR: 0.5,
+  cols: 35, rows: 26, st: 0.25, h: 0.08, artSep: 5.2, stSep: 0.9, crossSep: 0.7, crossSlope: 0.6, ringSep: 4.5, ringR: 0.5,
   centres: [{ c: [21.6, 5.2], r: 3.4, w: 2.6 }, { c: [20, 26.5], r: 5, w: 1.5 }] };
 /* SP1: the slices that keep the lattice, as "col,row" of the slice grid (3x3 blocks each) */
 const SP_LATTICE = new Set(["0,0","1,0","2,0","0,1","1,1","2,1","0,2","1,2","2,2","3,0","3,1","3,2","4,0","4,1","4,2","5,0","5,1",
