@@ -261365,7 +261365,7 @@ function hjwPutOnLine(scene){
   ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null; ow.jumpPitch = 0;
   HJW.s = P.startY; HJW.lat = P.cx; HJW.prev = HJW.s;
   HJW.charge = 0; HJW.chargeSm = 0; HJW.air = null; HJW.locked = null; HJW.passed = 0; HJW.rolling = false; HJW.flightSpeed = 0; HJW.speed = 0;
-  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.head = 0; HJW.skidV = 0; HJW.spunPud = false; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
+  HJW.autoAcc = 0; HJW.spin = null; HJW.spinAng = 0; HJW.head = 0; HJW.skidV = 0; HJW.spunPud = false; HJW._bumped = false; HJW._rollSet = null; HJW._knocked = null; HJW.winAt = 0; HJW.victory = false; HJW.carded = false; HJW.ch.hyd.forEach(h => { h.burst = false; h.sprayT = -1e9; });
   HJW.stage = 'count'; HJW.countT0 = scene.time.now; HJW.lastN = 0; HJW.pull = null; HJW.pullFrac = 0; HJW.aim = 0; HJW.aimK = 0; HJW.launchV = 0; HJW.pullT = scene.time.now;
   scene.owCorridor = hjwCorridor();
   hjwMeter(true);
@@ -261528,6 +261528,7 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
     if(f > 0.03){ scene.wheelPhase = (scene.wheelPhase || 0) - PEEL.spin*dt*(0.35 + f); }   // (wheels spinning, no smoke on him: it drew over him -- Sir, 2026-12-15; the cloud comes on the let-go, hjwRelease)
     return true; }
   const TK = hjwTimeK();
+  if(HJW.stage === 'cleared') hjwRollHeed(scene, ow, TK);          // (what the world did to him last frame: THE ROLL-OUT HITS THINGS)
   let left = dt*TK;                                                 // (in course time: hjwTimeK)
   while(left > 0.01 && (HJW.stage === 'live' || HJW.stage === 'cleared')){
     const h = Math.min(HJ_STEP, left); left -= h;
@@ -261551,7 +261552,10 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
       { const rem2 = P.closed.y1 + P.winRide - HJW.s; HJW.speed = rem2 <= 0 ? 0 : Math.min(HJW.speed, Math.sqrt(2*R.brake*rem2)); }   // (ALL TEN: rides off down the paving, over the zebra, and rolls to a stop on the far pavement)
       { const hd = HJW.head || 0, C = P.closed; HJW.s += HJW.speed*Math.cos(hd)*h; HJW.lat = Math.max(C.x0 + 50, Math.min(C.x1 - 50, HJW.lat - HJW.speed*Math.sin(hd)*h)); }   // (along his line: down the paving, or the way the spin left him facing)
       const cz = Math.abs(HJW.s - ch.catchS) < TILE ? hjwWedgeTop(ch.catcher, HJW.s - ch.catchS) : 0;
-      HJW.z = cz; continue;
+      HJW.z = cz;
+      if(HJW.speed > 0 && hjwRollSolid(scene, ow)) hjwRollBump(scene);
+      else if(HJW.speed > 0){ ow.px = HJW.lat; ow.py = HJW.s; hjwRollKnocks(scene, ow); }
+      continue;
     }
     if(!HJW.air){                                                   // (THE SLINGSHOT: off the band up to his launch speed, held; the charge locked at the draw)
       HJW.speed = Math.min(HJW.launchV, HJW.speed + HJW.launchV*h/P.pull.rampMs);
@@ -261621,6 +261625,65 @@ function hjwDrive(scene, ow, sx, sy, mag, dt){
   hjwMeter(HJW.stage === 'live' || HJW.stage === 'cleared');
   return true;
 }
+/* THE ROLL-OUT HITS THINGS (Sir, 2026-12-15: "He should collide with objects after his jump if he hits them not just pass through them if
+   it's a bike or scooter they should fall too"): rolling out of a landing the course moves him, and owStep's own contacts never ran -- he
+   went through the corner's signal pole and on. Two halves, each the world's own answer:
+     the props' loop (ONE SET OF PROPS, ONE LOOP) already meets him there -- a lamp, a palm, a hydrant stops him (its push-out, speed 0), a
+       scooter or cone is knocked flying (its topple, speed cut) -- but the course wrote over its verdict next frame. hjwRollHeed reads it
+       back: where it put him and what it left of his speed.
+     the stand-ins owStep owns (the signal poles, the shop posts, parked and stopped cars, the rest of the city's furniture) are met here by
+       owContact itself -- at no speed, so only its push-out: a bump, not a fall. The jump is his; the course owns his falls (hjwCrash) */
+function hjwRollHeed(scene, ow, TK){
+  const L = HJW._rollSet; HJW._rollSet = null;
+  if(!L || !(HJW.speed > 0)) return;
+  const moved = Math.hypot(ow.px - L.x, ow.py - L.y) > 0.5;
+  if(moved){ HJW.lat = ow.px; HJW.s = ow.py; }
+  if(moved || scene.isBlocked) hjwRollBump(scene);                  // (its speed is not read back: the rail's own drag cuts it every frame)
+}
+/* what he knocks flying, met (the loop topples it, off scene.speed as it stands): his speed cut as the loop cuts it, once each */
+const HJW_KNOCK = { scooter: 0.45, cone: 0.7, bin: 0.6, planter: 0.5, people: 0.5, dog: 0.7, robot: 0.4 };
+function hjwRollKnocks(scene, ow){
+  const near = [];
+  if(CITY_FURN.on && scene.route && scene.route.grid)
+    for(const cp of cityFurnitureNear(scene.route.grid, ow.px, ow.py, OW_CF_QUERY_R, (HJW._rollKF = HJW._rollKF || []), true))
+      if(HJW_KNOCK[cp.type] && !owCorridorHas(scene.owCorridor, cp.wx, cp.wy)){ const w = (typeof hazWorldAt === 'function' && hazWorldAt(scene.runT || 0, cp)) || { x: cp.wx, y: cp.wy }; near.push([cp, w.x, w.y]); }
+  for(const pp of parkedScootersNow(scene)) near.push([pp, pp.wx, pp.wy]);
+  for(const h of (scene.route && scene.route.hazards) || []) if(HJW_KNOCK[h.type] && !h.taken && h.wx !== undefined) near.push([h, h.wx, h.wy]);
+  for(const [h, x, y] of near){
+    const R = (OW_HZ_R[h.type] || 20) + OW_D.botR*0.72;
+    if(!HJW._knocked) HJW._knocked = new Set();
+    if(HJW._knocked.has(h) || Math.hypot(ow.px - x, ow.py - y) > R) continue;
+    HJW._knocked.add(h); HJW.speed *= HJW_KNOCK[h.type] || 0.5;
+  }
+}
+function hjwRollSolid(scene, ow){
+  const D = OW_D, W = ow.world, v0 = ow.vel, x0 = ow.px, y0 = ow.py; let hit = false;
+  ow.px = HJW.lat; ow.py = HJW.s; ow.vel = 0;
+  const meet = (key, type, x, y) => { if(owContact(scene, ow, D, 0, key, type, x, y)) hit = true; };
+  try {
+    if(W && W.sgNear) for(const sg of W.sgNear(ow.px, ow.py)) meet(sg, 'signalpost', sg.x, sg.y);
+    if(W && W.poNear) for(const po of W.poNear(ow.px, ow.py)) meet(po, po.kind, po.x, po.y);
+    if(CITY_FURN.on && scene.route && scene.route.grid)
+      for(const cp of cityFurnitureNear(scene.route.grid, ow.px, ow.py, OW_CF_QUERY_R, (HJW._rollCF = HJW._rollCF || []), true)){
+        if(OW_LOOP_TYPES.has(cp.type) || owCorridorHas(scene.owCorridor, cp.wx, cp.wy)) continue;   // (the loop's: hjwRollHeed)
+        meet(cp, cp.type, cp.wx, cp.wy); }
+    if(scene.route && scene.route.grid && W) for(const v of kerbCarsNear(scene.route.grid, W, ow.px, ow.py)){
+      if(Math.abs(ow.px - v.x) + Math.abs(ow.py - v.y) > CARC.len + 200) continue;
+      const ap = carAxisPoint(v, v.fdir, ow.px, ow.py); meet(v, 'car', ap.x, ap.y); }
+    if(scene.route && scene.trafficActive){ const tNow = scene.time.now;
+      for(const tr of scene.trafficActive(tNow)){ if(!carIsStopped(tr, tNow)) continue;
+        const { wp, fc } = trafficWorldAt(tr, tNow); if(Math.abs(ow.px - wp.x) + Math.abs(ow.py - wp.y) > CARC.len + 200) continue;
+        const ap = carAxisPoint(wp, fc, ow.px, ow.py, tr.len); meet(tr, 'car', ap.x, ap.y); } }
+  } finally { ow.vel = v0; }
+  if(hit){ HJW.lat = ow.px; HJW.s = ow.py; } else { ow.px = x0; ow.py = y0; }
+  return hit;
+}
+/* met something: he stops against it with a knock, his spin gone (no fall) */
+function hjwRollBump(scene){
+  const v = HJW.speed; HJW.speed = 0; HJW.spin = null; HJW.head = HJW.spinAng = Math.atan2(Math.sin(HJW.spinAng || 0), Math.cos(HJW.spinAng || 0));
+  if(!HJW._bumped && typeof sfxThump === "function") sfxThump(0.5);
+  HJW._bumped = true;
+}
 /* his place, height and pitch from the course; the fields the rest of the game reads (owStep's tail) */
 function hjwPose(scene, ow, z, dt){
   const ch = HJW.ch, A = HJW.air;
@@ -261634,7 +261697,8 @@ function hjwPose(scene, ow, z, dt){
   /* level: the course owns his falls (hjwCrash). Skipping owStep skips the lean it composes, and the rail's own tilt left to itself
      builds at the tap run's speed till drawRobot's |tilt| >= 1 throws him over mid-jump */
   scene.tilt = 0; ow.leanS = 0; ow.leanI = 0;
-  scene.speed = Math.abs(ow.vel); scene.throttle = 0;
+  scene.speed = Math.abs(ow.vel); scene.throttle = 0; scene.isBlocked = false;
+  if(HJW.stage === 'cleared') HJW._rollSet = { x: ow.px, y: ow.py, v: scene.speed };   // (what the props' loop will see, to read its verdict back: hjwRollHeed)
   scene.wheelPhase = (scene.wheelPhase || 0) - ow.vel*(dt || 0)*0.28;
   if(typeof owRailSync === "function") owRailSync(scene);
 }
