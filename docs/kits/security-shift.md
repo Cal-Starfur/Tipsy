@@ -14,7 +14,7 @@ of mini game the player has to play ... a jump scare vibe"; "the first of many o
   feed, far then near), `post` and `ways` on the map, `cast`.
 - **SS4 The cast.** Each `{ kind, mask?, from (hour index), step [s, s], keen [at its first hour, + an hour], dwell (s at the end),
   giveUp (s shut), flee (the floodlight sends it home), line (the CAUGHT card), routes }`; a route is camera indices then `'door'` or
-  `'win'`. Critters flee the floodlight; pranksters do not and must be locked out. Harder each hour: keener, less patient at the end.
+  `'win'`. Critters flee the floodlight -- it strobes, each jumps where it stood and bolts off the nearer edge of the feed (G.runs), never just gone (Sir, 2026-12-16); pranksters do not and must be locked out. Harder each hour: keener, less patient at the end.
 - **SS5 Cameras are painted once.** A scene is a function in `SEC_CAM_SCENES` (night vision's greens, `SEC_NV`), painted into a canvas
   per camera and size; only the cast, the grain, the scan lines and the stamp are drawn each frame.
 - **SS6 The cast drawn.** `SEC_CAST_DRAW[kind]` (raccoon, possum, coyote, prank with mask grin / gull) at a foot point and height, in

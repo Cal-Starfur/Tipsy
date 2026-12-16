@@ -208864,11 +208864,15 @@ function secShiftGame(cfg, onDone){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
     G.up = false; G.upK = 0; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.flash = 0; G.flashCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9);
+    G.ping = CAMS.map(() => -9); G.runs = [];
   }
   const keen = c => Math.min(0.95, c.keen[0] + c.keen[1]*(G.hour - c.from));
   const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
   const endOf = c => c.pos === c.route.length - 1 ? c.route[c.pos] : null;
+  /* who is on the camera being watched, and where each stands in its feed (sp: the spot, s its height in px) */
+  const castHere = () => { const c = CAMS[G.cam], f = L.feed;
+    return G.cast.filter(q => camOf(q) === G.cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
+      return { q, sp, s: f.h*sp[2]*(q.kind === 'prank' ? 1.25 : 0.8) }; }); };
   function stepCast(dt){
     for(const c of G.cast){
       if(G.hour < c.from) continue;
@@ -208892,8 +208896,13 @@ function secShiftGame(cfg, onDone){
   }
   function flood(){
     if(G.flashCd > 0 || G.dark > 0 || !G.up) return;
-    G.flash = 0.5; G.flashCd = 2.4; G.power -= PW.flash; sfxSecFlood();
-    for(const c of G.cast) if(camOf(c) === G.cam && c.flee){ castReset(c, rnd(c.step[0], c.step[1]) + 3); G.ping[G.cam] = G.t; }
+    G.flash = 0.75; G.flashCd = 2.4; G.power -= PW.flash; sfxSecFlood();
+    /* (SCARED OFF, NOT GONE -- Sir, 2026-12-16: "we want the flood light to flash ans scare the critter away so they run off not just disaper"):
+       each critter in the light jumps where it stood and bolts off the nearer edge of the feed (G.runs, drawn by drawCams) */
+    const here = castHere(), f = L.feed;
+    here.forEach(({ q, sp, s }) => { if(!q.flee) return;
+      G.runs.push({ kind: q.kind, mask: q.mask, cam: G.cam, x: sp[0], y: sp[1], s: s/f.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
+      castReset(q, rnd(q.step[0], q.step[1]) + 3); G.ping[G.cam] = G.t; });
   }
   function jolt(c){
     if(G.jolt) return;
@@ -209037,10 +209046,22 @@ function secShiftGame(cfg, onDone){
     x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
     x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
-    const here = G.cast.filter(q => camOf(q) === G.cam && G.hour >= q.from);
-    here.forEach((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length], s = f.h*sp[2]*(q.kind === 'prank' ? 1.25 : 0.8);
-      SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t }); });
-    if(G.flash > 0){ x.fillStyle = 'rgba(255,255,235,' + (0.5*G.flash) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
+    castHere().forEach(({ q, sp, s }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t }));
+    /* the scared ones, running: a start where they stood (up off the ground, a beat), then away to the edge, bounding, leant into it, the
+       tail end trailing (drawn facing the way they go) */
+    G.runs = G.runs.filter(r => G.t - r.t0 < 2.4);
+    for(const r of G.runs){ if(r.cam !== G.cam) continue;
+      const u = G.t - r.t0, s = f.h*r.s, run = Math.max(0, u - 0.22), gait = run > 0 ? Math.abs(Math.sin(run*17)) : 0;
+      const hop = u < 0.22 ? Math.sin(u/0.22*Math.PI)*s*0.35 : gait*s*0.14;
+      const cx = f.x + f.w*r.x + r.dir*(run*run*f.w*0.5 + run*f.w*0.22), cy = f.y + f.h*r.y - hop;
+      x.save(); x.translate(cx, cy); x.rotate(run > 0 ? r.dir*0.22 : 0); x.scale(r.dir > 0 ? -1 : 1, u < 0.22 ? 1.08 : 1 - gait*0.08);
+      SEC_CAST_DRAW[r.kind](x, 0, 0, s, { nv: true, lit: G.flash > 0, mask: r.mask, t: G.t, close: u < 0.5 });
+      x.restore();
+      if(run > 0){ x.strokeStyle = 'rgba(220,255,225,.35)'; x.lineWidth = 2; x.beginPath();   // (speed lines behind)
+        for(let k = 0; k < 3; k++){ const yy = cy - s*(0.2 + k*0.18), x0 = cx - r.dir*s*(0.5 + k*0.08); x.moveTo(x0, yy); x.lineTo(x0 - r.dir*s*(0.35 + run*0.6), yy); } x.stroke(); } }
+    /* the floodlight: a hard white flash, strobing as it catches, then fading */
+    if(G.flash > 0){ const k = G.flash/0.75, strobe = k > 0.6 ? (Math.floor((1 - k)*30) % 2 ? 0.55 : 1) : k/0.6;
+      x.fillStyle = 'rgba(255,255,235,' + (0.6*strobe).toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
     x.globalAlpha = 0.4; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
     x.fillStyle = x.createPattern(scan, 'repeat'); x.fillRect(f.x, f.y, f.w, f.h);
     const bar = (G.t*0.15 % 1)*f.h; x.fillStyle = 'rgba(200,255,210,.04)'; x.fillRect(f.x, f.y + bar, f.w, f.h*0.06);
