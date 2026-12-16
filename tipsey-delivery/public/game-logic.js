@@ -452,6 +452,9 @@ const SHOP_MENUS = {
   show:    [["tickets", 18, ["parcel"]], ["programmes", 12, ["book"]], ["flowers", 24, ["parcel"]]],
   garden:  [["potted palm", 26, ["parcel"]], ["seed trays", 14, ["parcel"]], ["bag of compost", 18, ["parcel"]]],
   brewery: [["growler of ale", 16, ["pint"]], ["case of cans", 30, ["parcel"]], ["four pints to go", 22, ["pint","pint"]]],
+  /* TIDE POOL ELEMENTARY (its RIM_STORES line): what a school sends out */
+  school:  [["art projects for the fair", 18, ["parcel"]], ["library books going back", 12, ["book","book","book"]], ["bake-sale tray", 14, ["donut","donut","croissant"]],
+            ["science-fair volcano", 22, ["parcel"]], ["box of lost property", 10, ["parcel"]]],
   /* MARITIME MALL'S LABELS (see MALL_STORES): what each designer shop
      actually sells, so an order from Vela is shoes and not paint */
   mall_department: [["gift box", 40, ["parcel"]], ["cashmere scarf", 55, ["parcel"]], ["leather wallet", 38, ["parcel"]]],
@@ -8745,7 +8748,7 @@ const ICON_BY_BASE = {
   "Pottery":"vase", "Furniture showroom":"chair", "Antiques":"lamp", "Carpet shop":"rug", "Hardware":"wrench", "Pet shop":"paw",
   "Drugstore":"cross", "Pharmacy":"cross", "Thrift shop":"shirt", "Chandlery":"anchor", "Bait shop":"hook", "Frame shop":"frame", "Trophy shop":"trophy", "Motor lodge":"key", "Radio station":"note", "Kart workshop":"wrench",
   "Fabric shop":"spool", "Tailor":"scissors", "Clockmaker":"clock", "Pawn shop":"ring", "Locksmith":"key", "Cobbler":"boot",
-  "TV repair":"tv", "Post office":"envelope", "Home store":"plant",
+  "TV repair":"tv", "Post office":"envelope", "Home store":"plant", "School":"book",
 };
 const ICON_BY_GOODS = { SHOES:"shoe", EYEWEAR:"glasses", BOOKS:"book", TOYS:"boat", RECORDS:"record", CAMERAS:"camera",
   HATS:"hat", SURF:"surf", GELATO:"cone", TACOS:"taco", COFFEE:"cup", PIZZA:"pizza", SWEETS:"candy", STATIONERY:"pen",
@@ -18615,6 +18618,7 @@ function hoodShopsOf(grid){
   /* THE MALL'S STORES (see MALL_STORES): on no block edge, so no units;
      their pins stand on their rugs on the pavement, like every shop's */
   for(const st of ALL_RIM_STORES){
+    if(st.noPin) continue;                                                       // (the school: its landmark's pin)
     const sp = mallSpots().get(st.name);
     _hoodShops.push({ key: st.site ? "rim/" + st.site + "/" + (st.side || st.face + st.span[0]) : "mall/" + st.wing + st.k, blockKey: st.site ? "rim/" + st.site : "mall",
                       edge: -1, hoodIndex: Math.floor(sp.blockI / DISTRICT_W) + Math.floor((sp.blockJ || 0) / DISTRICT_H) * DISTRICT_COLS, site: storeSiteOf(st),
@@ -20310,6 +20314,9 @@ const SHOP_DROP_CLEAR = 24, SHOP_DROP_TILL = 220;
    the place's own staff who is always there (Sir, 2026-12-11: "lets let everyone have pick ups and drop offs") */
 function shopDropKeepers(pk){
   const crew = WALKIN_STAFF.filter(s => s.room === pk.name && s.posts && s.posts.length && !walkinStaffGuest(s));
+  /* (a room whose keyholder is out on a round -- the school's janitor, patrolling the corridor: whoever SHOP_DROP_KEEPER names, at their post) */
+  const own = SHOP_DROP_KEEPER[pk.name], first = own ? crew.filter(s => s.id === own) : [];
+  if(first.length) return first.concat(crew.filter(s => s.id !== own && s.keys), crew.filter(s => s.id !== own && !s.keys && !s.away && !s.awayAt));
   return crew.filter(s => s.keys).concat(crew.filter(s => !s.keys && !s.away && !s.awayAt));
 }
 function shopDropSpot(pk){
@@ -20373,7 +20380,8 @@ function shopDropSpotBy(pk, keeper, house){
   const DP = house ? walkinDoorPlane(R) : null;
   /* (a shop's walls are its edges, counted below as room; a house has walls INSIDE it too -- its rooms' walls and half walls -- and every one of
      them stands in the mat's way: Kapoor's, Medina's and Castillo's mats were laid on a wall, and he was carried into it and stuck, 2026-12-12) */
-  const fix = house ? G.sol : G.sol.filter(q => !/wall|edge/i.test(q.name || '')), keep = L.keep || [];
+  const AR = !house && SHOP_DROP_AREA[pk.name];
+  const fix = house || AR ? G.sol : G.sol.filter(q => !/wall|edge/i.test(q.name || '')), keep = L.keep || [];
   /* (A HOUSE'S MAT IS DRIVEN TO: only floor his body reaches from the door -- houseBotReach, his own solids at his own size; Byrne's mat
      stood beyond a half wall's gap no robot fits, Kapoor's, Medina's and Castillo's on a wall, and he was carried in and stuck, 2026-12-12) */
   const BR = house ? houseBotReach(R, DP) : null;
@@ -20386,6 +20394,7 @@ function shopDropSpotBy(pk, keeper, house){
   for(let pass = 0; pass < 3 && !best; pass++){
   const tillR = pass === 2 ? SHOP_DROP_TILL/2 : SHOP_DROP_TILL;
   for(let ma = h + 10; ma <= G.W - h - 10; ma += 20) for(let mb = h + 10; mb <= G.D - h - 10; mb += 20){
+    if(AR && (ma - h < AR[0] || ma + h > AR[1] || mb - h < AR[2] || mb + h > AR[3])) continue;
     if(pass === 0 && keep.some(k => ma + h > k[0] && ma - h < k[1] && mb + h > k[2] && mb - h < k[3])) continue;
     if(NT && ma + Z > NT.a && mb - Z < NT.b) continue;
     if(pk.notchSE && ma + Z > pk.notchSE.a && mb + Z > pk.notchSE.b) continue;
@@ -20434,7 +20443,14 @@ const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea H
   /* (EVERY PLACE TAKES DELIVERIES, Sir 2026-12-11: the whole-block buildings and the rest of the Flats' walk-ins) */
   /* (not yet Driftwood Chapel or Palmline Nursery: no floor 140 across off the aisle for the mat and its clear) */
   'Lagoon Baths', 'Saltwater Brewing', 'Dune Home & Garden', 'Pelican Drug', 'Sun Deck Motor Lodge', 'KTDE 98.1 The Tide',
-  'Tidewater Kart Works', 'Seabreeze Trophies'];
+  'Tidewater Kart Works', 'Seabreeze Trophies',
+  /* (Tide Pool Elementary, Sir 2026-12-16: a rim walk-in -- its mat in the entrance hall, SHOP_DROP_AREA; the secretary comes over from the office, SHOP_DROP_KEEPER) */
+  'Tide Pool Elementary'];
+/* A BIG ROOM'S DROP IS NEAR ITS DOOR (Tide Pool Elementary, 2026-12-16: 6984 wide, its most open floor was across the building in the gym,
+   among the pupils' games): the mat's search held to this part of the room, [a0, a1, b0, b1] in room coords. Off the door's lane all the same */
+const SHOP_DROP_AREA = { 'Tide Pool Elementary Interior': [3330, 3670, 600, 1540] };   // (the entrance hall's front tier, inside its walls: they count, as a house's)
+/* ...and who comes over to it there, by the staff's id: the school secretary from the office, not the janitor on his round */
+const SHOP_DROP_KEEPER = { 'Tide Pool Elementary Interior': 'secretary' };
 function shopDropClearCheck(){
   const out = [];
   for(const pk of POCKETS){
@@ -22943,7 +22959,7 @@ const SHOP_STAFF = { [CAKE_SHOP]: { U: BAKER_UNIFORM, seed: BAKER_SEED, name: 'H
                   (walkinDrawState)
      no room      PICKUP_STAFF_OWN: a name and a sex, the body off the roster (custLook's, seeded by the shop's name)
    Fixed per shop, never per order (kept in PICKUP_WORKERS). */
-const PICKUP_STAFF_PICK = { 'Pelican Cantina': 'Mateo', 'The Sandpiper Arms': 'Kerry', 'Lagoon Noodle Bar': 'Jade', 'Surfside Diner': 'Lucy' };
+const PICKUP_STAFF_PICK = { 'Tide Pool Elementary': 'Carol', 'Pelican Cantina': 'Mateo', 'The Sandpiper Arms': 'Kerry', 'Lagoon Noodle Bar': 'Jade', 'Surfside Diner': 'Lucy' };
 const PICKUP_STAFF_OWN = {
   'Tide Pool Tacos': 'Paco m', 'Carousel Creamery': 'Lottie f', 'Salt Air Surf Shop': 'Bodhi m', 'Founders Hardware': 'Wes m', 'Lantern Books': 'Mabel f',
   'Cobblestone Bakery': 'Elsie f', 'Volt Bike Co.': 'Abe m', 'Kickstand Cafe': 'Pip f', 'Charger Depot': 'Arjun m', 'Quad Coffee': 'Anika f',
@@ -31371,7 +31387,12 @@ function palmlineVol(){
 }
 const RIM_STORES = [
   { brand: "Coral Cafe",  base: "Coffee roaster", sign: "CORAL CAFE",  goods: "COFFEE",  col: "#c4603a", site: "Palmline Tower", side: "W", menu: "coffee" },
-  { brand: "Marina Deli", base: "Deli",           sign: "MARINA DELI", goods: "DELI",    col: "#3f6b4a", site: "Palmline Tower", side: "E", menu: "deli" }
+  { brand: "Marina Deli", base: "Deli",           sign: "MARINA DELI", goods: "DELI",    col: "#3f6b4a", site: "Palmline Tower", side: "E", menu: "deli" },
+  /* TIDE POOL ELEMENTARY'S PICKUP (Sir, 2026-12-16: "lets give it both"): the school sends out its own things (SHOP_MENUS.school), the
+     secretary bringing them out of its front doors (its own live pair, ownDoors: they part for her, shopDoorOpen) down the yard's walk to the
+     rug on the pavement before the main gate -- as a Palmline store's. No pin of its own (noPin): the school's landmark pin is it */
+  { brand: "Tide Pool Elementary", base: "School", sign: "", goods: "SCHOOL", col: "#b06a4a", site: "Tide Pool Elementary", side: "M", menu: "school",
+    doorA: (TPE_PLAN.MA0 + TPE_PLAN.MA1)/2, doorB: TPE_PLAN.BB1 + TPE_PLAN.WALL, ownDoors: true, noPin: true }
 ].map(s => Object.assign(s, { name: s.brand }));
 function palmlineStoreSpan(st){ const P = PALMLINE_PLAN; return st.side === "W" ? [P.PA0, P.LOB0] : [P.LOB1, P.PA1]; }
 /* COVE GROVE (Sir, 2026-10-08: "lets make cove grove high rises two of them
@@ -56426,8 +56447,8 @@ function mallGarageDrives(){
    tower's, Cove Grove's */
 const ALL_RIM_STORES = MALL_STORES.concat(RIM_STORES, COVE_STORES);
 function storeSiteOf(st){ return st.site || "Maritime Mall"; }
-function storeDoorA(st){ if(!st.site) return mallDoorA(st); const r = palmlineStoreSpan(st); return (r[0] + r[1])/2; }
-function storeDoorB(st){ return st.site ? PALMLINE_PLAN.PF : mallDoorB(st); }
+function storeDoorA(st){ if(st.doorA != null) return st.doorA; if(!st.site) return mallDoorA(st); const r = palmlineStoreSpan(st); return (r[0] + r[1])/2; }
+function storeDoorB(st){ return st.doorB != null ? st.doorB : st.site ? PALMLINE_PLAN.PF : mallDoorB(st); }
 function mallStoreNamed(name){ return name ? (ALL_RIM_STORES.find(s => s.name === name) || null) : null; }
 /* WHERE EACH STORE'S RUG GOES: straight out from its own door, on the
    public pavement (T2*2.1 out from the lot line, as realPickupOf's) --
@@ -184122,7 +184143,7 @@ marinaEntry(),
       add([ga - 30, ga + 30, -44, 4], () => {
         box(ga-26, ga+26, -40, 0, 0, 200, shade(brick,1.08), brick, shade(brick,.8));
         T(ga-30, ga+30, -44, 4, 204, shade(brick,.72));
-      }, { pt: true });   // (pt: from inside the room it is ordered by its own point, not under everything: queueExteriorLot)
+      }, { pt: true });   // (pt: ordered by its own point, not under everything -- from inside the room, and from the street too: whoever walks the gate, the pickup worker, goes behind it: queueExteriorLot)
       if(ga !== g0) continue;
       items[items.length - 1].pier = g0;
       if(!state.emit) add([g0, g1, PL.FB - 80, PL.FB + 6], () => this.gateLeaves(g0, g1, 0));   // the lab: shut, in its slot
@@ -212494,6 +212515,9 @@ class WorldScene extends Phaser.Scene {
        also zeroes runT, which is the clock the hold is measured against. */
     this.openHold = true; this.openAdopted = false; this.openT0 = null; this.peelReset();
     this.pickupOut = 0; this.pickupOutAt = null; this.pickupOutMs = null;   // phase 0 replays per run
+    /* (and the door the walk is measured from is the new route's, once its unit draws it: the last route's, left standing, latched the walk
+       out of Tide Pool Elementary's doors from the day's shop across town -- 154 s for 460 units, 2026-12-16) */
+    this.pickupDoorDV = null; this.pickupDoorRV = null;
     { const sy = this._says && this._says.get("pickupWorker"); if(sy) sy.until = 0; }   // (the last pickup's worker's word goes with it: PICKUP_SAY)
     this.tipCause = null;
     this.roll = 0; this.tipT = 0; this.tipStartRoll = 0; this.postSpillMs = 0; this.lidAng = 0; this.items = []; this.spilled = false;
@@ -230747,7 +230771,8 @@ class WorldScene extends Phaser.Scene {
       const nearSite = bp.a > -600 && bp.a < rim.to - rim.from + 600 && bp.b > -rim.depth - 600 && bp.b < 600;
       const under = nearSite ? Math.min(base, bd - 0.5) : base;
       /* (FROM INSIDE ITS ROOM, a piece that is a point (`pt`: the gate piers) goes in at its own place among the room's walls, not at the
-         site's far corner under them: the room's near wall was painted over the brick pier at the school's door) */
+         site's far corner under them: the room's near wall was painted over the brick pier at the school's door. And from the street too
+         (2026-12-16): under everything, the school's pickup worker coming out through its main gate painted over the east pier in front of her) */
       /* (the pocket he is in when it hides this site -- a building of two: Palmline Tower's lobby and its floors -- else the one that hides it) */
       /* (...or, out of them all, the one whose shell is still easing back -- the cafe's, just out of it -- else the first) */
       const _rimPks = rim.name === 'Maritime Mall' ? [] : (this._rimPks || (this._rimPks = new Map())).get(rim.name) || (() => { const L = POCKETS.filter(p => p.view && [].concat(p.hides || []).includes(rim.name)); this._rimPks.set(rim.name, L); return L; })();
@@ -230790,7 +230815,7 @@ class WorldScene extends Phaser.Scene {
                  : it.shell ? (_rimPk ? _shK : mallShellK(this)) : (it.cutHide && rim.name === 'Maritime Mall') ? mallShellK(this)
                  : it.ghost && _rimPk ? SHELL_GHOST + (1 - SHELL_GHOST)*_shK : 1;   // (a piece of the same building that stands over the room on screen but is not its shell -- Palmline Tower's shops round its lobby: ghosted, W26)
         const dep = deck ? garageDeckDepthLab(it.a || 0, it.b) : it.floor ? under + n*1e-3 : it.occ ?   // (it.floor: a floor he stands on -- the school's porch steps -- always under him)
-           (inRoom && it.pt ? q.x + q.y + n*1e-3 : _rFront != null && it.occ[2] >= _rFront - 1 ? frontDepth(it.occ, n) : occDepth(it.occ, n)) : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(rim.name, gg, G, this.K, it, fr.flank));
+           (it.pt ? q.x + q.y + n*1e-3 : _rFront != null && it.occ[2] >= _rFront - 1 ? frontDepth(it.occ, n) : occDepth(it.occ, n)) : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(rim.name, gg, G, this.K, it, fr.flank));
         /* ...under it, the same front cut down to its band (drawLow), whole, while it is less than whole: what stands
            of it from inside */
         if(sk < 1 && it.drawLow) vq.push({ depth: dep - 1e-4, fn: (g) => this.bcDraw(g, "rim|" + rim.name + "|low|" + n, q.x, q.y, gg => LIB.drawItem(rim.name, gg, G, this.K, { draw: it.drawLow }, fr.flank)) });
@@ -230819,7 +230844,7 @@ class WorldScene extends Phaser.Scene {
           const t = RIM_GATES.get(rimGateKey(rim.name, g0)) || 0, q = fr.toWorld((g0 + g1)/2, TPE_PLAN.FB);
           /* between its own two piers in the paint order (see the kit) */
           const pn = items ? items.findIndex(it => it.pier === g0) : -1;
-          const occ = [g0, g1, TPE_PLAN.FB - 80, TPE_PLAN.FB + 6], depth = inRoom ? q.x + q.y + (pn >= 0 ? pn + 0.5 : k)*1e-3 : occDepth(occ, pn >= 0 ? pn + 0.5 : (items ? items.length : 0) + k);
+          const depth = q.x + q.y + (pn >= 0 ? pn + 0.5 : k)*1e-3;   // (at its own point, between its piers: they are keyed at theirs, it.pt)
           const draw = gg => LIB.drawItem(rim.name, gg, G, this.K, { draw: () => _ent.gateLeaves(g0, g1, t) }, fr.flank);
           vq.push({ depth, fn: (g) => (t === 0 || t === 1) ? this.bcDraw(g, "rim|" + rim.name + "|gate|" + g0 + "|" + t, q.x, q.y, draw) : draw(g) });
         }); }
@@ -230927,8 +230952,11 @@ class WorldScene extends Phaser.Scene {
         const seed = ((Math.round(qx)*7919) ^ (Math.round(qy)*104729)) >>> 0;
         /* a street shop's or Palmline's own glass pair opens for him (glassPairDoor); an anchor's is live
            already (slideDoors, which open for him: shopDoorOpen), and the atrium's are the pocket's */
-        const pair = !!ms.site && ms.site !== 'Palmline Tower';                    // (the mall's street bays too are slideDoors now: they part for the worker, shopDoorOpen -- and Palmline's, walk-ins, pt2)
-        vq.push({ depth: qx + qy, fn: (g, t) => this.drawPickupUnit(g, u.x, u.y, fr.dv, rv, da, seed, t,
+        const pair = !!ms.site && ms.site !== 'Palmline Tower' && !ms.ownDoors;   // (the mall's street bays too are slideDoors now: they part for the worker, shopDoorOpen -- and Palmline's, walk-ins, pt2; ownDoors: the school's own front pair, its slideDoors)
+        /* (once past that tile, at her own point: the school's yard has its gate's piers between its door and the rug -- keyed a tile out
+           from the door she went over the pier in front of her as she came through the gate) */
+        const wp = ms.ownDoors && (this.pickupWalk || 0) > 0.001 ? this.pickupWorkerPos(u.x, u.y, fr.dv, rv, da) : null;
+        vq.push({ depth: wp ? Math.max(qx + qy, wp.x + wp.y) : qx + qy, fn: (g, t) => this.drawPickupUnit(g, u.x, u.y, fr.dv, rv, da, seed, t,
           pair ? this.glassPairDoor(g, u.x + fr.dv.x*da, u.y + fr.dv.y*da, fr.dv, rv, 0, LIB.zs(rim.name), ms.site ? { out: 40, z: 98 } : { out: 60, z: 104 }) : true) });
       }
       return;
