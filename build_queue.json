@@ -4445,6 +4445,191 @@
 "deps": [],
 "status": "pending",
 "group": "Fleet and missions"
+},
+{
+"id": "so-all-open",
+"title": "All stories open at once but the finale (Special Delivery waits for every other); a violet map pin and board row for each (STORY_FINALE, storyOpenIds, storyPoint)",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-story-order"
+],
+"status": "built",
+"note": "Sir, 2026-12-15: \"none of the story missions seem like they need to be in a specific order other then the last one\""
+},
+{
+"id": "hs-core",
+"title": "Hood slices: hoods off the store; the city opens 3x3-block slices through follow-up missions (SLICES, sliceSync, sliceCellOpen); lock, routing, roadblocks, map wash and box, gifts by open cell; server refuses hood purchases, pays tips in a sliced hood (TS_SLICE_HOOD_OF)",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-16: \"let's remove hoods from store\". sliceDev(true) opens them all for a session"
+},
+{
+"id": "hs-pier-fry",
+"title": "Pier Fry (after Catch of the Day): Nell's catch to the fry shack at the foot of the Boardwalk pier; finishing it opens Boardwalk 1 for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id pier-fry (SLICES.by); its slice Boardwalk 1"
+},
+{
+"id": "hs-prize-counter",
+"title": "Prize Counter (after High Tide's Door): Marisol's ticket haul to the Carousel Square prize booth; finishing it opens Boardwalk 2 for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id prize-counter (SLICES.by); its slice Boardwalk 2"
+},
+{
+"id": "hs-pro-am",
+"title": "Pro-Am (after Sunset Session): Mele's boards to the Boardwalk contest before the heat; finishing it opens Boardwalk 3 for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id pro-am (SLICES.by); its slice Boardwalk 3"
+},
+{
+"id": "hs-pier-light",
+"title": "Pier Light (after The Lighthouse Run): a spare lens to the Boardwalk pier's end light before dark; finishing it opens Boardwalk 4 for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id pier-light (SLICES.by); its slice Boardwalk 4"
+},
+{
+"id": "hs-saltbox-soundings",
+"title": "Saltbox Soundings (after Harbour survey): the survey drone's second run, along the Boardwalk's moorings; finishing it opens Boardwalk 5 for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id saltbox-soundings (SLICES.by); its slice Boardwalk 5"
+},
+{
+"id": "hs-tide-pool-rescue",
+"title": "Tide Pool Rescue (after Feeding Time): a stranded seal pup at Tide Pool Green, cooler-carried to Theo; finishing it opens Boardwalk 6 for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id tide-pool-rescue (SLICES.by); its slice Boardwalk 6"
+},
+{
+"id": "hs-carousel-lights",
+"title": "Carousel Lights (after Sunset Salute): Walt's band to the Boardwalk's dusk concert; finishing it opens Boardwalk 7 for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id carousel-lights (SLICES.by); its slice Boardwalk 7"
+},
+{
+"id": "hs-honeymoon-suite",
+"title": "Honeymoon Suite (after The Getaway): the Holloways' luggage left behind, to their Boardwalk hotel; finishing it opens Boardwalk 8 for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id honeymoon-suite (SLICES.by); its slice Boardwalk 8"
+},
+{
+"id": "hs-campus-radio",
+"title": "Campus Radio (after Request Line): Ollie's record to the student station's late show; finishing it opens University A for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id campus-radio (SLICES.by); its slice University A"
+},
+{
+"id": "hs-teaching-hospital",
+"title": "Teaching Hospital (after The Heart Run): Dr. Okafor's samples to the campus lab before they warm; finishing it opens University B for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id teaching-hospital (SLICES.by); its slice University B"
+},
+{
+"id": "hs-dorm-drill",
+"title": "Dorm Drill (after Open House): the fire crew's drill at the halls, Tipsey on the hose cart; finishing it opens University C for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id dorm-drill (SLICES.by); its slice University C"
+},
+{
+"id": "hs-vet-school",
+"title": "Vet School (after Adoption Day): a shelter dog's check-up at the campus clinic, and home again; finishing it opens University D for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id vet-school (SLICES.by); its slice University D"
+},
+{
+"id": "hs-campus-grand-prix",
+"title": "Campus Grand Prix (after Number 4 Builds a Winner): Number 4's kart against the engineering club's; finishing it opens University E for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id campus-grand-prix (SLICES.by); its slice University E"
+},
+{
+"id": "hs-the-fence",
+"title": "The Fence (after Tweaker Trouble): Brew & Bolt's stolen stock turns up at a campus pawn shop; finishing it opens University F for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id the-fence (SLICES.by); its slice University F"
+},
+{
+"id": "hs-caldwells-yard",
+"title": "The Caldwells' Yard (after Special Delivery): the ledger leads to their warehouse; the season's last beat and next season's door; finishing it opens Warehouse W for Tipsey and his crew",
+"spec": "https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA",
+"group": "Season One: follow-ups (hood slices)",
+"deps": [
+"hs-core"
+],
+"status": "pending",
+"note": "mission id caldwells-yard (SLICES.by); its slice Warehouse W"
 }
 ],
 "meta": {
