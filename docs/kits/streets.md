@@ -75,3 +75,14 @@ where a street bends at a node between two streets (no junction), each side's bi
 cut back by the same length and a corner piece (green and both white lines) laid along the bend's mitre (offset t, left of the way
 through, meets the other street's at node + m*t). No piece for a hairpin, a bend too short to hold its cut, or a bend inside a junction's
 box (`KT.junctions`). Any new lane-like paint on the plan's streets (a stripe, a band) goes round a bend with its `piece(ta, tb, cut)`.
+
+## SP9: overpasses (Sir, 2026-12-16)
+"some of our round about can be overpasses we need to introduce roads that go over other roads overpass style" -- a plain flyover, no
+slip ramps, 7 of them. `OVERPASS`, chosen in `streetPlan`: a square four-way avenue crossing (sin > 0.8) with room for both ramps
+inside the plan (1.2 blocks clear) and off the river's valley, no other roundabout on its span, 6 blocks from the next; the straighter
+avenue goes over. Its height along the avenue is `overpassZ(d)`: the deck's road 390 up (330 clear) over the road below and its
+pavements, down a 12% ramp each side. A street meeting the avenue where the ramp is under the clearance is cut, junction to junction
+(never left hanging at the wall); one meeting it higher, and the avenue below, pass under: those crossings stay nodes of the plan
+(its blocks are faces) marked `node.over`. `P.overs`: each one's span in world units, for its deck.
+Stages: 1 the plan (this); 2 the structure drawn (deck, ramps, walls, shadow; the crossing no junction); 3 Tipsey, the cars and the
+GPS on and under it.
