@@ -222431,10 +222431,12 @@ class WorldScene extends Phaser.Scene {
       for(let j = 2; j < ny - 2; j++) for(let i = 2; i < nx - 2; i++){ const o = j*nx + i;
         SH[o] = (T2b[o]*4 + T2b[o - 1] + T2b[o + 1] + T2b[o - nx] + T2b[o + nx])/8; } }
     const ink = v => v > 0 ? HS.lit : HS.dark, al = v => Math.abs(v)*(v > 0 ? HS.litA : HS.darkA);
+    const PLN = this.route && this.route.grid && this.route.grid.plan;
     for(let j = 1; j < ny - 2; j++) for(let i = 1; i < nx - 2; i++){
       const o = j*nx + i, s00 = SH[o], s10 = SH[o + 1], s01 = SH[o + nx], s11 = SH[o + nx + 1];
       if(Math.max(al(s00), al(s10), al(s01), al(s11)) < HS.min) continue;
       const cx0 = x0 + (i - 1)*r, cy0 = y0 + (j - 1)*r;
+      if(PLN && spInPlan((cx0 + r/2)/B, (cy0 + r/2)/B)) continue;     // (THE STREET PLAN's cells: shaded through its own blocks, below)
       let ax = cx0, ay = cy0, bx = cx0 + r, by = cy0 + r;
       /* inside the block, nearest the cell's middle (streets run on the lattice lines); a side whose street a park swallowed (a park both
          sides of it, PARK_PATH's merge) runs on across it, so a lawn over two blocks is one */
@@ -222450,6 +222452,32 @@ class WorldScene extends Phaser.Scene {
       g.fillTriangle(P00.x, P00.y, P10.x, P10.y, P01.x, P01.y);
       g.fillGradientStyle(ink(v11), ink(v01), ink(v10), ink(v00), al(v11), al(v01), al(v10), al(v00));
       g.fillTriangle(P11.x, P11.y, P01.x, P01.y, P10.x, P10.y);
+    }
+    /* THE STREET PLAN's blocks: the same shade, inside each block's own outline (never a lattice square across its curved streets) --
+       each cell cut to each of the block's triangles (plTriangles), the piece fanned, its corners shaded as the cell's */
+    if(PLN){
+      const shAt = (ci, cj, x, y) => { const o = cj*nx + ci, u = (x - (x0 + (ci - 1)*r))/r, v = (y - (y0 + (cj - 1)*r))/r;
+        return (SH[o]*(1 - u) + SH[o + 1]*u)*(1 - v) + (SH[o + nx]*(1 - u) + SH[o + nx + 1]*u)*v; };
+      const cut = (poly, ax, ay, bx, by) => { let P = poly;
+        for(const [cx, cy, s] of [[1, 0, ax], [-1, 0, -bx], [0, 1, ay], [0, -1, -by]]){ const Q = [];
+          for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], dp = p[0]*cx + p[1]*cy - s, dq = q[0]*cx + q[1]*cy - s;
+            if(dp >= 0) Q.push(p); if((dp >= 0) !== (dq >= 0)){ const t = dp/(dp - dq); Q.push([p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]); } }
+          P = Q; if(P.length < 3) return P; }
+        return P; };
+      for(const b of plBlocks(PLN).list){
+        if(b.bb[2] < x0 || b.bb[0] > x1 || b.bb[3] < y0 || b.bb[1] > y1) continue;
+        for(const T of plTriangles(b)){
+          const tx0 = Math.min(T[0][0], T[1][0], T[2][0]), tx1 = Math.max(T[0][0], T[1][0], T[2][0]), ty0 = Math.min(T[0][1], T[1][1], T[2][1]), ty1 = Math.max(T[0][1], T[1][1], T[2][1]);
+          const i0 = Math.max(1, Math.floor((tx0 - x0)/r) + 1), i1 = Math.min(nx - 3, Math.floor((tx1 - x0)/r) + 1);
+          const j0 = Math.max(1, Math.floor((ty0 - y0)/r) + 1), j1 = Math.min(ny - 3, Math.floor((ty1 - y0)/r) + 1);
+          for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
+            const o = j*nx + i; if(Math.max(al(SH[o]), al(SH[o + 1]), al(SH[o + nx]), al(SH[o + nx + 1])) < HS.min) continue;
+            const ax = x0 + (i - 1)*r, ay = y0 + (j - 1)*r, Pc = cut(T, ax, ay, ax + r, ay + r); if(Pc.length < 3) continue;
+            const S = Pc.map(q => this.W(q[0], q[1], 0)); if(!onScreen(S)) continue;
+            const V = Pc.map(q => shAt(i, j, q[0], q[1]));
+            for(let k = 1; k < Pc.length - 1; k++){
+              g.fillGradientStyle(ink(V[0]), ink(V[k]), ink(V[k + 1]), ink(V[k + 1]), al(V[0]), al(V[k]), al(V[k + 1]), al(V[k + 1]));
+              g.fillTriangle(S[0].x, S[0].y, S[k].x, S[k].y, S[k + 1].x, S[k + 1].y); } } } }
     }
   }
   drawWorld(t){
