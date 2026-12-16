@@ -15733,7 +15733,7 @@ function gpsSierraNet(){
    crossed round its end. `corners` are the junction corners, which gpsWalkGraph hooks to the lattice where the two meet. */
 function gpsPlanNet(grid){
   const out = { pts: [], links: [], corners: [] }, P = grid && grid.plan && plStreetsOnly(grid.plan); if(!P) return out;
-  const RH = ROAD_HALF, SW = SIDEWALK_W, half = e => e.kind === "art" ? RH*1.5 : RH, ringR = BLOCK*STREETPLAN.ringR;
+  const RH = ROAD_HALF, SW = SIDEWALK_W, half = e => e.kind === "art" ? RH*PL_ART_K : RH, ringR = BLOCK*STREETPLAN.ringR;
   const add = (x, y) => (out.pts.push({ x, y }), out.pts.length - 1);
   const inc = P.nodes.map(() => []);
   P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
@@ -269945,8 +269945,8 @@ function spCarve(grid, nodes){
    then the kerb's band ('curb'), then the walk; asked as the wall (kerb), the road ends at the stone's face and the stone is 'kerb'.
    A roundabout: its ring road, its walk outside, its island inside ('park'). null off the plan's streets. Segments hashed by block. */
 function planSurface(P, x, y, kerb){
-  if(!P._hash){ const H = new Map(), B = BLOCK, pad = ROAD_HALF*1.5 + SIDEWALK_W;
-    P.edges.forEach(e => { if(e.kind === "river") return; const w = e.kind === "art" ? ROAD_HALF*1.5 : ROAD_HALF;
+  if(!P._hash){ const H = new Map(), B = BLOCK, pad = ROAD_HALF*PL_ART_K + SIDEWALK_W;
+    P.edges.forEach(e => { if(e.kind === "river") return; const w = e.kind === "art" ? ROAD_HALF*PL_ART_K : ROAD_HALF;
       for(let k = 0; k < e.pts.length - 1; k++){ const a = e.pts[k], b = e.pts[k + 1], sg = [a[0], a[1], b[0], b[1], w];
         for(let i = Math.floor((Math.min(a[0], b[0]) - pad)/B); i <= Math.floor((Math.max(a[0], b[0]) + pad)/B); i++)
           for(let j = Math.floor((Math.min(a[1], b[1]) - pad)/B); j <= Math.floor((Math.max(a[1], b[1]) + pad)/B); j++){ const key = i*4096 + j; let L = H.get(key); if(!L) H.set(key, L = []); L.push(sg); } } });
@@ -269984,7 +269984,10 @@ const PL_CROSS_OFF = PL_KERB_R + T2 + TILE + KERB_STONE.w;   // a crossing's mid
 /* the plan without the river's line (the traffic's faces and the GPS's walks are the streets' alone) */
 function plStreetsOnly(P){ if(!P._streetsOnly) Object.defineProperty(P, "_streetsOnly", { value: { nodes: P.nodes, rings: P.rings, cells: P.cells, edges: P.edges.filter(e => e.kind !== "river") } });
   return P._streetsOnly; }
-function plHalf(e){ return e.kind === "art" ? ROAD_HALF*1.5 : ROAD_HALF; }
+/* an avenue's half width against a street's (Sir, 2026-12-16: "the roads with the roundabouts seem way to thick still"): the Flats'
+   own street, the avenue told by its run and its roundabouts, not its width */
+const PL_ART_K = 1;
+function plHalf(e){ return e.kind === "art" ? ROAD_HALF*PL_ART_K : ROAD_HALF; }
 /* a polyline as a bent frame: at(s, t) the point s along it and t to its right (the normal turned smoothly through each vertex) */
 function plCurve(pts){
   const n = pts.length, S = [0], NX = [], NY = [];
@@ -270578,10 +270581,10 @@ function spMapPaint(ctx, toScreen, scale, pal, inView){
     RN.forEach(([u, v], k) => { if(!k) return; const [pu, pv] = RN[k - 1]; lerp([pu*B, pv*B], [u*B, v*B], 10).forEach((p, m) => { const q = TS(p[0], p[1]); (k === 1 && !m) ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }); });
     ctx.stroke(); ctx.lineCap = "round"; };
   if(RIVER_CURVED){ river(2*(RH + SW), PAVE); river(2*(RH + CURB_W), "#4f8fbf"); }   // (the curved river: its quays and water, under the streets -- each crossing a bridge)
-  stroke(st, PAVE, 2*(RH + SW)*scale); stroke(av, PAVE, 2*(RH*1.5 + SW)*scale);
+  stroke(st, PAVE, 2*(RH + SW)*scale); stroke(av, PAVE, 2*(RH*PL_ART_K + SW)*scale);
   stroke(st, ROAD, Math.max(1.5, 2*RH*scale));
   if(!RIVER_CURVED) river(2*(RH + SW), "#4f8fbf");   // (the river over the streets: they stop at it)
-  stroke(av, ROAD, Math.max(2, 3*RH*scale));
+  stroke(av, ROAD, Math.max(2, 2*PL_ART_K*RH*scale));
   ctx.setLineDash([Math.max(3, RH*0.7*scale), Math.max(3, RH*0.7*scale)]); stroke(av, "#d8d2c2", Math.max(1, RH*0.12*scale)); ctx.setLineDash([]);
   const disc = (x, y, r, col) => { const o = TS(x, y), e = TS(x + r, y); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(o[0], o[1], Math.abs(e[0] - o[0]), 0, Math.PI*2); ctx.fill(); };
   for(const [x, y] of S.rings){ if(!inView(x, y)) continue; const r = B*STREETPLAN.ringR; disc(x, y, r + SW, PAVE); disc(x, y, r, ROAD); disc(x, y, r - 2*RH, PAVE); disc(x, y, r - 2*RH - SW*0.4, "#7fa586"); }
