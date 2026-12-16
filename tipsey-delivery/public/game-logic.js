@@ -13888,6 +13888,14 @@ const PICKUP_ART = { walkMs: 1000, // real elapsed ms for the worker to walk bac
    smoothstep each way at the workers' pace (PICKUP_ART.speed): a gentle
    start and stop, ~0.15 at the fastest. */
 const custWalkEase = t => t*t*(3 - 2*t);
+/* (Sir, 2026-12-16: "she slides towards tipsy while she walks sideways"): on the last stretch to him a walker faces the way they walk,
+   turning to their meeting facing only over the final CUST_TURN_D of it (rem: how far from him) -- never side-stepping the whole stretch */
+const CUST_TURN_D = 50;
+function custTurnTo(walkTh, meetTh, rem){
+  const u = rem == null ? 1 : Math.max(0, Math.min(1, 1 - rem/CUST_TURN_D));
+  let dd = meetTh - walkTh; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+  return walkTh + dd*u;
+}
 const LIFT_MAX_ANGLE = Math.PI/2; // full lift = carrying arm swung forward to horizontal, pivoting at the shoulder
 
 /* pickup loading phase: robot's cargo lid opens, worker places a
@@ -219180,18 +219188,18 @@ class WorldScene extends Phaser.Scene {
       let d = u*tot;
       for(let k = 0; k < seg.length; k++){
         if(d <= seg[k] || k === seg.length - 1){ const t = seg[k] ? Math.min(1, d/seg[k]) : 1, p0 = path[k], p1 = path[k+1];
-          return { x: p0.x + (p1.x - p0.x)*t, y: p0.y + (p1.y - p0.y)*t, z: p0.z + (p1.z - p0.z)*t, k,
+          return { x: p0.x + (p1.x - p0.x)*t, y: p0.y + (p1.y - p0.y)*t, z: p0.z + (p1.z - p0.z)*t, k, rem: seg[k]*(1 - t),
                    th: Math.atan2(p1.y - p0.y, p1.x - p0.x) - Math.PI/2 }; }
         d -= seg[k];
       }
     };
     if(wonWalk > 0){
       const c = vis(along(1 - custWalkEase(wonWalk)));
-      return c && { ...c, th: c.k === last ? this.wonMeetTh + Math.PI : c.th + Math.PI, moving: wonWalk > 0.02 && wonWalk < 0.98 };
+      return c && { ...c, th: c.k === last ? custTurnTo(c.th + Math.PI, this.wonMeetTh + Math.PI, c.rem) : c.th + Math.PI, moving: wonWalk > 0.02 && wonWalk < 0.98 };
     }
     if(outFrac <= 0.001) return null;
     const c = vis(along(custWalkEase(outFrac)));
-    return c && { ...c, th: c.k === last ? this.wonMeetTh : c.th, moving: outFrac > 0.02 && outFrac < 0.98 };
+    return c && { ...c, th: c.k === last ? custTurnTo(c.th, this.wonMeetTh, c.rem) : c.th, moving: outFrac > 0.02 && outFrac < 0.98 };
   }
   /* THE GANGWAY (see harborBoatBoarding): a brow with treads from the
      boat's deck edge down onto the finger, a stringer each side, a
