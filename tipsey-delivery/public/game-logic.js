@@ -19044,14 +19044,15 @@ const VET_MEMORIAL = { cell: '5,5', name: 'Veterans Memorial', R: 600,
   flame: { r: 56, h: 40 },
   /* the flags in a row across the eye (along the north-east radius: one screen line), the national one in the middle */
   flags: [{ r: 380, h: 520, kind: 'state' }, { r: 470, h: 600, kind: 'nation' }, { r: 560, h: 520, kind: 'city' }], flagAng: 315,
-  benches: [{ at: [-360, -140], dv: 2 }, { at: [-140, -360], dv: 1 }],     // (dv: DIRV index -- -x faces north, +y faces west)
+  /* (Sir, 2026-12-16: "these benches are to close to memorial": in from r ~386 to ~310 along the same lines, room between them and the wall) */
+  benches: [{ at: [-290, -112], dv: 2 }, { at: [-112, -290], dv: 1 }],     // (dv: DIRV index -- -x faces north, +y faces west)
   band: { at: [-640, 640], R: 190, deck: 40, eave: 330, apex: 470 },
   plate: { ang: 236, z0: 40, z1: 58, w: 34 },                              // the brass plate Walt sets (SUNSET SALUTE)
   /* the people's places (a, b): the caretaker's posts (by the national pole, by the flame), the wall's look spots */
   care: [[350, -282, -1.92], [64, -64, 3*Math.PI/4]],
   looks: [[-377, -254], [-322, -322], [-254, -377]],
   bay: [-170, -40],                                                         // Tipsey's bay by Walt's bench (R2)
-  seat: [-360, -172]                                                        // where Walt sits on his bench (facing north, the wall)
+  seat: [-290, -144]                                                        // where Walt sits on his bench (facing north, the wall)
 };
 /* the hub in the world, once per grid (null where the park is not there) */
 function vmOf(grid){
