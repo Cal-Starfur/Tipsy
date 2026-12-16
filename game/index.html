@@ -4231,6 +4231,35 @@ const PEOPLE_SKIN  = [{c:0xd9a774,dk:0xb98456},{c:0xf0c8a0,dk:0xc9a583},{c:0xc98
 const PEOPLE_SHIRT = [{c:0x3f8f8a,dk:0x2f6b67},{c:0xc2452e,dk:0x963522},{c:0xb15a7a,dk:0x8a475f},{c:0x4a6c9c,dk:0x3a557a},{c:0xe8b04b,dk:0xb98a3a},{c:0x6b6b6b,dk:0x525252},{c:0x5c8a4e,dk:0x486d3d}];
 const PEOPLE_PANTS = [{c:0x3a4658,dk:0x2c3543},{c:0x2e2e2e,dk:0x1e1e1e},{c:0x6b4a34,dk:0x543a29},{c:0x8a8a8a,dk:0x6d6d6d},{c:0x4a3a5c,dk:0x3a2d47}];
 const PEOPLE_HAIR  = [0x3a2b20, 0x1a1a1a, 0x8a6a3a, 0xd4c088, 0xb03a2e, 0x6b6b6b];
+/* PEOPLE'S FACES (Sir, 2026-12-16: "we need to give people faces i think its time for that" ... "lets do a fuller face but they need
+   variation"): eyes, brows, a nose, a mouth, and on some cheeks' blush, freckles, a mole; age lines on the elders; on the men's
+   facial hair. Laid on the head's own surface (drawPersonHull's head, personFace), only toward the eye, under the hair and whatever
+   is worn on the head. A face is its own roll (faceRoll: a hash of the look, salted), so no look already in the game changes;
+   kinds and sizes in these tables. Detail by distance (PERSON_DRAW's LOD): view 1 the whole face, view 2 eyes, brows, nose,
+   mouth and facial hair, view 3 none (a head a few pixels across). uniform.mood 'mad' (William) sets the brows and mouth */
+const FACE_EYES  = ['dot', 'dot', 'oval', 'oval', 'almond', 'almond', 'wide', 'sleepy'];
+const FACE_EYE_COL = [0x3b2416, 0x3b2416, 0x4a2e1a, 0x5a3a1e, 0x2f5f8a, 0x3f7aa8, 0x4a6b3a, 0x7a5a2a, 0x5a6670];
+const FACE_BROWS = ['straight', 'arch', 'soft', 'angled', 'thick'];
+const FACE_NOSES = ['button', 'straight', 'broad', 'pointed'];
+const FACE_MOUTHS = ['smile', 'smile', 'flat', 'small', 'smirk', 'grin', 'lips'];
+const FACE_LIPS  = [0xb8344a, 0x9a2a3e, 0xd0607a, 0xc0505a];
+const FACE_HAIR_M = [[0.5, null], [0.64, 'stubble'], [0.76, 'mustache'], [0.87, 'goatee'], [1, 'beard']];   // (the men's facial hair, cumulative)
+const FACE_ROLLS = new Map();
+function faceRoll(seed, her, kid, elder, light){
+  const key = seed + '|' + (her ? 1 : 0) + (kid ? 1 : 0) + (elder ? 1 : 0) + (light ? 1 : 0);
+  let F = FACE_ROLLS.get(key); if(F) return F;
+  const R = mulberry32(((seed >>> 0) ^ 0xfacade) >>> 0), pick = a => a[Math.floor(R()*a.length)], rr = (a, b) => a + R()*(b - a);
+  F = { eye: kid ? pick(['oval', 'wide', 'dot', 'oval']) : pick(FACE_EYES), eyeCol: pick(FACE_EYE_COL), eyeK: rr(0.88, 1.14)*(kid ? 1.15 : 1), sep: rr(0.33, 0.4),
+        lash: her && R() < 0.7, brow: pick(FACE_BROWS), browW: rr(0.75, 1.15)*(her ? 0.85 : 1.15), browLift: rr(-0.3, 0.8), browLen: rr(0.17, 0.25),
+        nose: pick(FACE_NOSES), noseK: rr(0.85, 1.15), mouth: pick(FACE_MOUTHS), mouthW: rr(2.3, 3.4), smirk: R() < 0.5 ? 1 : -1,
+        lip: her && !kid && R() < 0.45 ? pick(FACE_LIPS) : null, blush: R() < (her || kid ? 0.45 : 0.14),
+        freckles: null, mole: R() < 0.1 ? [rr(-0.7, 0.7), rr(-0.15, 0.25)] : null, fhair: null, lines: !!elder };
+  if(light && R() < 0.3){ F.freckles = []; const n = 6 + Math.floor(R()*5); for(let i = 0; i < n; i++) F.freckles.push([(R() < 0.5 ? -1 : 1)*rr(0.08, 0.6), rr(-0.32, -0.12)]); }
+  if(!her && !kid){ const x = R(); F.fhair = FACE_HAIR_M.find(q => x < q[0])[1]; }
+  if(FACE_ROLLS.size > 4000) FACE_ROLLS.clear();
+  FACE_ROLLS.set(key, F);
+  return F;
+}
 /* THE HAIRSTYLES (Sir, 2026-10-23): five for the men's build, five for the women's (drawPersonHull's head and hairBack) */
 const HAIR_M = ['crop', 'part', 'quiff', 'buzz', 'curls'], HAIR_W = ['long', 'bob', 'pony', 'bun', 'curlsBig'];
 /* THE SHOES (Sir, 2026-10-23: "make the shoes look different for different people"): a kind a person, off their seed
@@ -4843,7 +4872,7 @@ function williamLook(seed){
     shirt: { c: fit.c, dk: fit.dk }, pants: Object.assign({}, fit.shorts || { c: fit.c, dk: fit.dk }, { shorts: true }),
     hair: { c: beard, dk: _pdk(beard, 0.8), style: 'buzz' },
     shoe: Object.assign({}, WILLIAM_SHOE, { kind: 'sneaker' }),
-    uniform: { chain: WILLIAM_CHAIN, beard, shoeKind: 'sneaker', print: { p1: fit.p1, p2: fit.p2, seed: s }, bucket: hat } };
+    uniform: { chain: WILLIAM_CHAIN, beard, mood: 'mad', shoeKind: 'sneaker', print: { p1: fit.p1, p2: fit.p2, seed: s }, bucket: hat } };
 }
 /* WILLIAM HAS A WORD (Sir, 2026-10-27: "we can have him talk to tipsy too"): stop near him -- or stop when he has
    stepped out to block you -- and after stillMs he walks up face to face (meetWalk; meetTick holds Tipsey turned to
@@ -235251,6 +235280,98 @@ class WorldScene extends Phaser.Scene {
           this.quadOn(g, [P(a0, zB), P(a1 + (i < N - 1 ? 0.01 : 0), zB), P(a1 + (i < N - 1 ? 0.01 : 0), zA), P(a0, zA)], col);   // (a hair over the next strip: no seam)
         }
       };
+      /* A PERSON'S FACE (PEOPLE'S FACES, faceRoll): on the head's own surface at its radius (rAt) -- wrap's -- each piece only while it
+         faces the eye, laid before the hair so the fringe and the side hair cover it as they should, and the hats, masks and glasses after
+         it. an: round from the front (+b) toward +a; z up; widths in the head's own units (u/ar radians round) */
+      const personFace = only => {
+        const LD = this._pLod || 0; if(LD >= 2 || RB) return;
+        const e3 = Math.hypot(eye3[0], eye3[1], eye3[2]) || 1, seenAt = an => (Math.sin(an)*eye3[0] + Math.cos(an)*eye3[1])/e3 > 0.18;
+        if(!seenAt(0) && !seenAt(0.7) && !seenAt(-0.7)) return;
+        const Hh = z1 - z0, sc = r/14, ar = r*1.02, bn = build.n || 'a', her = bn[0] === 'b', kid = build.legH < 40;
+        const elder = hairPair.c === 0xdcdcd8 || hairPair.c === 0xb9b9b4 || hairPair.c === 0x8e8e8a;
+        const light = pSkin.c === 0xf0c8a0 || pSkin.c === 0xd9a774;
+        const fseed = ((pShirt.c|0)*2654435761 ^ (pPants.c|0)*40503 ^ (pSkin.c|0)*9973 ^ (hairPair.c|0)*31337 ^ ((pShoe && pShoe.c)|0)*7919) >>> 0;
+        const F = faceRoll(fseed, her, kid, elder, light), mad = !!(uniform && uniform.mood === 'mad');
+        const P = (an, zz, lift) => { const k = rAt(zz); return G(Math.sin(an)*(k*hx + lift), Math.cos(an)*(k*hy + lift), zz); };
+        const poly = (pts, col, al, lift) => { let lo = Infinity, hi = -Infinity; for(const q of pts){ if(q[0] < lo) lo = q[0]; if(q[0] > hi) hi = q[0]; }
+          if(!seenAt(lo) || !seenAt(hi)) return; this.quadOn(g, pts.map(q => P(q[0], q[1], lift == null ? 0.35 : lift)), col, al == null ? 1 : al); };
+        const ellA = (an, zc, w, h, n) => { const o = []; for(let i = 0; i < (n || 12); i++){ const t = i/(n || 12)*Math.PI*2; o.push([an + Math.cos(t)*w/ar, zc + Math.sin(t)*h]); } return o; };
+        /* a stroke along a path of [an, z], w wide (units): a quad a step, a round joint where it bends */
+        const stroke = (path, w, col, al, lift) => { for(let i = 0; i < path.length - 1; i++){ const [a0, q0] = path[i], [a1, q1] = path[i + 1], dx = (a1 - a0)*ar, dz = q1 - q0, L = Math.hypot(dx, dz) || 1, px = -dz/L*w/2/ar, pz = dx/L*w/2;
+          poly([[a0 + px, q0 + pz], [a1 + px, q1 + pz], [a1 - px, q1 - pz], [a0 - px, q0 - pz]], col, al, lift); } };
+        const SK = pSkin.c, shade = _pdk(SK, 0.8), deep = _pdk(SK, SK < 0x9a0000 ? 0.45 : 0.62), hiL = _pmix(SK, 0xffffff, 0.28);
+        const ez = z0 + Hh*0.44, mz = ez - 6.0*sc, mw = F.mouthW*sc*(kid ? 0.85 : 1);
+        const browC = elder ? _pmix(hairPair.c, 0x6b6b6b, 0.3) : _pdk(hairPair.c, hairPair.c > 0xa00000 ? 0.62 : 0.78), fhC = _pdk(hairPair.c, 0.9);
+        /* THE MOUTH (on its own too: over William's beard) */
+        const mouth = () => {
+          const lc = F.lip || _pmix(deep, 0x8a2a2a, 0.3), w2 = mw/ar, path = (f, n) => { const o = []; for(let i = 0; i <= (n || 8); i++){ const u = -1 + 2*i/(n || 8); o.push([u*w2, mz + f(u)]); } return o; };
+          const kind = mad ? 'frown' : F.mouth;
+          if(kind === 'frown'){ stroke(path(u => -0.75*u*u + 0.3), 0.75*sc, deep, 0.95); return; }
+          if(LD === 0 && (F.lip || kind === 'lips')){ poly(ellA(0, mz - 0.55*sc, mw*0.72, 0.75*sc, 12), lc, 0.95); poly(ellA(0, mz + 0.4*sc, mw*0.66, 0.45*sc, 10), _pdk(lc, 0.86), 0.95); }
+          if(kind === 'grin' && LD === 0){ const o = [], n = 10; for(let i = 0; i <= n; i++){ const u = -1 + 2*i/n; o.push([u*w2, mz + 0.5*sc + 0.4*u*u*sc]); }
+              for(let i = n; i >= 0; i--){ const u = -1 + 2*i/n; o.push([u*w2*0.92, mz + 0.5*sc - 1.9*sc*(1 - u*u) + 0.4*u*u*sc]); }
+              poly(o, 0x4a1c1c, 1); poly([[-w2*0.78, mz + 0.45*sc], [w2*0.78, mz + 0.45*sc], [w2*0.6, mz - 0.25*sc], [-w2*0.6, mz - 0.25*sc]], 0xf4f1ea, 1); return; }
+          if(kind === 'flat') stroke(path(u => 0), 0.6*sc, deep, 0.95);
+          else if(kind === 'small') stroke(path(u => 0.3*u*u, 6).map(q => [q[0]*0.6, q[1]]), 0.6*sc, deep, 0.95);
+          else if(kind === 'smirk') stroke(path(u => 0.75*Math.pow(Math.max(0, u*F.smirk), 2)*sc), 0.6*sc, deep, 0.95);
+          else stroke(path(u => 0.7*u*u*sc), 0.62*sc, deep, 0.95);   // (a smile; under lips, the line between them)
+        };
+        if(only === 'mouth'){ mouth(); return; }
+        /* FACIAL HAIR UNDER (the stubble's shadow, a beard round the jaw from ear to ear) */
+        const band = (an0, an1, zA, zB, col, al, lift) => { const N = Math.max(1, Math.ceil(Math.abs(an1 - an0)/0.2));
+          for(let i = 0; i < N; i++){ const a0 = an0 + (an1 - an0)*i/N, a1 = an0 + (an1 - an0)*(i + 1)/N, am = (a0 + a1)/2;
+            if(!seenAt(am)) continue; this.quadOn(g, [P(a0, zB, lift), P(a1 + 0.01, zB, lift), P(a1 + 0.01, zA, lift), P(a0, zA, lift)], col, al); } };
+        const fh = !(uniform && (uniform.beard || uniform.mask)) ? F.fhair : null;
+        if(fh === 'stubble' && LD === 0) band(-1.3, 1.3, z0 - 0.2, mz + 1.2*sc, fhC, 0.28, 0.4);
+        if(fh === 'beard'){ band(-1.4, 1.4, z0 - 0.5, mz + 0.4*sc, fhC, 1, 0.5); }
+        if(fh === 'goatee') poly(ellA(0, (z0 + mz)/2 - 0.3*sc, mw*0.55, (mz - z0)/2 + 0.2, 12), fhC, 1, 0.5);
+        /* THE EYES: their whites and the colour in them close up; further off a dark eye */
+        for(const sd of [-1, 1]){
+          const an = sd*F.sep, k = F.eyeK*sc;
+          if(!seenAt(an + sd*0.14)) continue;
+          if(LD === 1 || F.eye === 'dot'){ poly(ellA(an, ez, 0.95*k, 1.3*k, 10), 0x1f1712, 1, 0.4); if(LD === 0) poly(ellA(an - 0.02, ez + 0.4*k, 0.3*k, 0.3*k, 6), 0xffffff, 0.9, 0.5); }
+          else {
+            const ww = (F.eye === 'wide' ? 1.75 : F.eye === 'almond' ? 1.95 : 1.55)*k, hh = (F.eye === 'wide' ? 1.55 : F.eye === 'almond' ? 1.05 : 1.25)*k;
+            const white = F.eye === 'almond' ? (() => { const o = []; for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2, c = Math.cos(t), sn = Math.sin(t); o.push([an + c*ww/ar, ez + sn*hh*(1 - 0.35*Math.abs(c))]); } return o; })() : ellA(an, ez, ww, hh, 12);
+            poly(white, 0xf6f3ee, 1, 0.38);
+            const ir = Math.min(hh*0.95, 1.05*k);
+            poly(ellA(an - sd*0.01, ez - 0.05*k, ir*0.95, ir, 10), F.eyeCol, 1, 0.42);
+            poly(ellA(an - sd*0.01, ez - 0.05*k, ir*0.5, ir*0.52, 8), 0x120d0a, 1, 0.45);
+            poly(ellA(an - 0.025, ez + ir*0.4, 0.28*k, 0.28*k, 6), 0xffffff, 0.95, 0.5);
+            const lid = []; for(let i = 0; i <= 6; i++){ const t = Math.PI*i/6; lid.push([an + Math.cos(t)*ww/ar, ez + Math.sin(t)*hh*(F.eye === 'almond' ? 1 - 0.35*Math.abs(Math.cos(t)) : 1)]); }
+            if(F.eye === 'sleepy') poly(lid.map(q => [q[0], q[1] + 0.12*k]), _pdk(SK, 0.92), 1, 0.5);                                // (a heavy lid down over its top half)
+            stroke(lid, 0.42*k, 0x2a1d16, 1, 0.5);                                                                                      // (the lid's line)
+            if(F.lash) stroke([[an + sd*ww/ar*0.9, ez + hh*0.3], [an + sd*(ww/ar + 0.06), ez + hh*0.85]], 0.4*k, 0x1f1712, 1, 0.5);   // (lashes out at the corner)
+          }
+          /* THE BROW */
+          const bz = ez + (2.55 + 0.6*F.browLift)*sc, bl = F.browLen, a0 = an - sd*bl*0.42, a1 = an + sd*bl*0.58, bp = [];
+          for(let i = 0; i <= 4; i++){ const u = i/4, aa = a0 + (a1 - a0)*u;
+            let dz = F.brow === 'arch' ? 0.9*Math.sin(Math.PI*u) : F.brow === 'soft' ? 0.4*Math.sin(Math.PI*u) : F.brow === 'angled' ? (u < 0.65 ? 0.9*u/0.65 : 0.9*(1 - u)/0.35*0.6) : 0.15*u;
+            if(mad) dz = -1.1*(1 - u) + 0.3*u;
+            bp.push([aa, bz + dz*sc]); }
+          stroke(bp, (F.brow === 'thick' ? 1.5 : 1.0)*F.browW*sc, browC, 1, 0.45);
+          if(LD === 0 && F.lines){ for(const t of [-1, 0, 1]) stroke([[an + sd*(0.15*k + 0.02), ez + t*0.5*sc], [an + sd*(0.15*k + 0.12), ez + t*1.1*sc]], 0.32*sc, deep, 0.5); }   // (crow's feet)
+          if(LD === 0 && F.blush) poly(ellA(an + sd*0.1, ez - 2.9*sc, 2.1*sc, 1.15*sc, 12), pSkin.c < 0x9a0000 ? 0xc0405a : 0xff7a8a, pSkin.c < 0x9a0000 ? 0.16 : 0.24, 0.3);
+        }
+        /* THE NOSE: the shadow down its far side, the tip lit, the nostrils under it */
+        { const nk = F.noseK*sc, nl = (F.nose === 'button' ? 2.7 : F.nose === 'pointed' ? 4.0 : F.nose === 'broad' ? 3.2 : 3.6)*nk, nw = (F.nose === 'broad' ? 1.5 : F.nose === 'button' ? 1.15 : 0.95)*nk;
+          const nt = ez - 0.6*sc - nl;
+          if(LD === 0) poly([[0.03, ez - 0.4*sc], [0.075, ez - 0.4*sc], [nw/ar*0.95, nt + 0.5*nk], [0.02, nt + 0.3*nk]], shade, 0.45);
+          poly(ellA(0, nt, nw, 0.85*nk, 10), _pdk(SK, 0.88), LD === 0 ? 0.55 : 0.8);
+          if(LD === 0){ poly(ellA(-0.01, nt + 0.25*nk, nw*0.55, 0.42*nk, 8), hiL, 0.55, 0.45);
+            for(const sd of [-1, 1]) poly(ellA(sd*nw/ar*0.5, nt - 0.55*nk, 0.4*nk, 0.25*nk, 6), deep, 0.7, 0.45); } }
+        if(LD === 0){
+          if(F.freckles) for(const [fa, fz2] of F.freckles) poly(ellA(fa, ez + fz2*Hh, 0.3*sc, 0.3*sc, 6), _pdk(SK, 0.74), 0.7, 0.4);
+          if(F.mole) poly(ellA(F.mole[0], mz + F.mole[1]*Hh, 0.38*sc, 0.38*sc, 6), _pdk(SK, 0.55), 0.9, 0.4);
+          if(F.lines){ for(const sd of [-1, 1]) stroke([[sd*0.16, ez - 3.2*sc], [sd*(mw/ar + 0.05), mz - 0.2*sc], [sd*(mw/ar + 0.03), mz - 1.2*sc]], 0.35*sc, deep, 0.45);
+            for(const dz of [5.0, 6.3]) stroke([[-0.32, ez + dz*sc], [0, ez + (dz + 0.25)*sc], [0.32, ez + dz*sc]], 0.3*sc, deep, 0.4); }
+        }
+        mouth();
+        /* FACIAL HAIR OVER: a moustache over the lip (with a goatee and a beard too) */
+        if(fh === 'mustache' || fh === 'goatee' || fh === 'beard'){ const w2 = mw/ar*1.08;
+          for(const sd of [-1, 1]) poly([[0, mz + 0.7*sc], [0, mz + 1.7*sc], [sd*w2*0.6, mz + 1.25*sc], [sd*w2, mz - 0.1*sc], [sd*w2*0.55, mz + 0.5*sc]], fhC, 1, 0.55); }   // (two halves, each convex)
+      };
+      personFace();
       if(RB){
         /* THE ROBOT'S HEAD: his face on it -- a dark screen, two cyan eyes, a light bar under them -- and plain ear plates.
            The face is wrapped round the head (a flat plate across the front stood out past the round head as he turned:
@@ -235370,7 +235491,7 @@ class WorldScene extends Phaser.Scene {
       }
       /* WILLIAM'S FACE (uniform.beard): a beard round the jaw from ear to ear, up over the lip -- no shades, no eyes (Sir,
          2026-10-27): the face bare as everyone's. Wrapped (wrap), so it turns with the head and never shows through it */
-      if(uniform && uniform.beard){ wrap(-1.45, 1.45, z0 - 0.5, fz - r*0.3, uniform.beard, 0.5); wrap(-0.42, 0.42, fz - r*0.3, fz - r*0.16, uniform.beard, 0.6); }
+      if(uniform && uniform.beard){ wrap(-1.45, 1.45, z0 - 0.5, fz - r*0.3, uniform.beard, 0.5); wrap(-0.42, 0.42, fz - r*0.3, fz - r*0.16, uniform.beard, 0.6);  personFace('mouth'); }
       /* A FACE MASK (uniform.mask: a surgeon's, a coughing patient's -- HOSP_FOLK): over the nose and mouth, its pleats,
          the loops back to the ears */
       /* (uniform.gaiter: the mask a neck gaiter pulled up over the nose -- the porch pirates': down over the chin, no pleats, no loops) */
