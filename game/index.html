@@ -208622,36 +208622,138 @@ function secGlow(x, cx, cy, r, a){ const g = x.createRadialGradient(cx, cy, 0, c
 /* ---- THE CAST, drawn: (x, cx, cy) the foot, s its height in px; o.lit (the floodlight or the porch light: their colours,
    not night vision's), o.nv (the feed's greens), o.eyes (the eyeshine alone: in the dark), o.close (the jolt: mouth open),
    o.t the time (s) for the breath ---- */
+/* how each critter runs from the floodlight (drawCams' scared ones): jump (s) the start where it stood and hop its height (in s), v its pace
+   (heights a second), stride the ground one stride covers (in s), bob the rise and fall of its back */
+const SEC_FLEE = { raccoon: { jump: 0.32, hop: 0.3, v: 4.2, stride: 0.9, bob: 0.06 }, possum: { jump: 0.36, hop: 0.22, v: 3.6, stride: 0.7, bob: 0.03 },
+                   coyote: { jump: 0.26, hop: 0.4, v: 7.5, stride: 1.6, bob: 0.08 } };
 const SEC_CAST_DRAW = {
-  raccoon(x, cx, cy, s, o){ const P = secPal(o, ['#6d6a66', '#3a3633', '#d9d4cc', '#151312']);
-    secEll(x, cx, cy - s*0.3, s*0.38, s*0.28, P[0]);                                                  // the body, sat up
-    for(let k = 0; k < 4; k++) secEll(x, cx + s*0.3 + k*s*0.06, cy - s*0.1 - k*s*0.08, s*0.09, s*0.07, k % 2 ? P[3] : P[2]);   // the ringed tail, round behind
-    secEll(x, cx, cy - s*0.22, s*0.2, s*0.18, P[2]);                                                  // the belly
-    for(const sd of [-1, 1]) secEll(x, cx + sd*s*0.17, cy - s*0.76, s*0.07, s*0.09, P[1]);              // the ears
-    secEll(x, cx, cy - s*0.64, s*0.24, s*0.17, P[0]);                                                 // the head
-    secEll(x, cx, cy - s*0.66, s*0.22, s*0.065, P[3]);                                                // the mask
-    secEll(x, cx, cy - s*0.55, s*0.08, s*0.06, P[2]); secEll(x, cx, cy - s*0.58, s*0.03, s*0.022, P[3]);   // the snout, the nose
-    if(o.close) secMouth(x, cx, cy - s*0.5, s*0.11, s*0.07);
-    for(const sd of [-1, 1]){ secEll(x, cx + sd*s*0.13, cy - s*0.48, s*0.05, s*0.06, P[1]); if(o.close) secClaws(x, cx + sd*s*0.13, cy - s*0.44, s*0.05, sd); }   // the paws up
-    secEyes(x, cx, cy - s*0.665, s*0.085, s*0.03, o, '#ffe9a8'); },
-  possum(x, cx, cy, s, o){ const P = secPal(o, ['#8d8b88', '#2a2827', '#efece6', '#e6a7a7']);
-    x.strokeStyle = P[3]; x.lineWidth = s*0.04; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx + s*0.3, cy - s*0.12); x.quadraticCurveTo(cx + s*0.65, cy - s*0.05, cx + s*0.6, cy - s*0.34); x.stroke();   // the bare tail
-    secEll(x, cx, cy - s*0.3, s*0.36, s*0.27, P[0]);
-    for(const sd of [-1, 1]) secEll(x, cx + sd*s*0.18, cy - s*0.76, s*0.08, s*0.08, P[1]);
-    x.fillStyle = P[2]; x.beginPath(); x.moveTo(cx - s*0.2, cy - s*0.72); x.quadraticCurveTo(cx, cy - s*0.84, cx + s*0.2, cy - s*0.72); x.lineTo(cx + s*0.04, cy - s*0.44); x.lineTo(cx - s*0.04, cy - s*0.44); x.closePath(); x.fill();   // the long white face
-    secEll(x, cx, cy - s*0.45, s*0.03, s*0.025, P[3]);
-    if(o.close) secMouth(x, cx, cy - s*0.48, s*0.13, s*0.09);
-    secEyes(x, cx, cy - s*0.66, s*0.07, s*0.026, o, '#ffb0c0'); },
-  coyote(x, cx, cy, s, o){ const P = secPal(o, ['#8a7a63', '#4a4034', '#cdbfa6', '#1b1712']);
-    for(const sd of [-1, 1]){ x.fillStyle = P[1]; x.fillRect(cx + sd*s*0.12 - s*0.03, cy - s*0.36, s*0.06, s*0.36); }   // the front legs
-    secEll(x, cx + s*0.12, cy - s*0.42, s*0.34, s*0.2, P[0]);                                         // the body, the far side behind
-    secEll(x, cx, cy - s*0.5, s*0.16, s*0.2, P[2]);                                                   // the chest
-    for(const sd of [-1, 1]){ x.fillStyle = P[0]; x.beginPath(); x.moveTo(cx + sd*s*0.08, cy - s*0.86); x.lineTo(cx + sd*s*0.2, cy - s*1.06); x.lineTo(cx + sd*s*0.2, cy - s*0.82); x.fill(); }   // the tall ears
-    secEll(x, cx, cy - s*0.8, s*0.19, s*0.15, P[0]);
-    x.fillStyle = P[2]; x.beginPath(); x.moveTo(cx - s*0.09, cy - s*0.78); x.lineTo(cx + s*0.09, cy - s*0.78); x.lineTo(cx + s*0.05, cy - s*0.6); x.lineTo(cx - s*0.05, cy - s*0.6); x.fill();   // the snout
-    secEll(x, cx, cy - s*0.61, s*0.035, s*0.025, P[3]);
-    if(o.close) secMouth(x, cx, cy - s*0.58, s*0.12, s*0.08);
-    secEyes(x, cx, cy - s*0.83, s*0.07, s*0.026, o, '#fff07a'); },
+  /* THE CRITTERS (Sir, 2026-12-16: "lets work on the critter art and improve what they look like and how they run away"): each in two poses --
+     o.pose 'run' a side view at a gallop (o.ph the stride's phase, radians; o.f the way it faces, 1 right / -1 left), its ears pinned back,
+     the tail streaming; otherwise the lurk (sat up, crouched, stood), turned to the camera. Built from secBlob (a smooth closed outline),
+     secLeg (a two-bone leg) and secFur (a few strokes of the coat), back to front: the far legs and tail, the body, the near legs, the head */
+  raccoon(x, cx, cy, s, o){ const P = secPal(o, ['#7d7871', '#4c4844', '#e6e1d8', '#171513', '#a49f97', '#2d2a27']), f = o.f || 1, T = secT(cx, cy, s, f);
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.sin(ph*2)*0.025, st = Math.sin(ph)*0.05;
+      /* the tail out behind, ringed, bobbing */
+      secRings(x, T, s, [[-0.36, 0.44 + b], [-0.6, 0.52 + b + Math.sin(ph)*0.05], [-0.8, 0.5 + b + Math.sin(ph - 1)*0.08]], 0.085, 0.06, 6, P[0], P[5], P[3]);
+      /* the far legs */
+      secLeg(x, T, s, 0.26 + st, 0.36 + b, 0.17, 0.17, secGait(ph, 0.25, 0.8), secGait(ph, 0.25, 0.8) - 0.9*secLift(ph, 0.25), 0.07, P[5], P[3]);
+      secLeg(x, T, s, -0.22 - st, 0.38 + b, 0.17, 0.17, secGait(ph, 0.75, 0.8), secGait(ph, 0.75, 0.8) + 0.5 - 0.4*secLift(ph, 0.75), 0.08, P[5], P[3]);
+      /* the body: humped, the back high over the haunches */
+      secBlob(x, [T(-0.38, 0.36 + b), T(-0.34, 0.6 + b), T(-0.06, 0.74 + b), T(0.24 + st, 0.66 + b), T(0.38 + st, 0.46 + b), T(0.22 + st, 0.28 + b), T(-0.1, 0.27 + b)], P[0]);
+      secBlob(x, [T(-0.3, 0.6 + b), T(-0.05, 0.75 + b), T(0.24 + st, 0.67 + b), T(-0.02, 0.66 + b)], P[1]);                 // the darker back
+      secBlob(x, [T(-0.2, 0.32 + b), T(0.18 + st, 0.32 + b), T(0.06, 0.4 + b), T(-0.12, 0.4 + b)], P[4]);                   // the paler belly
+      secFur(x, T, s, [[-0.3, 0.62], [-0.12, 0.72], [0.08, 0.72], [0.22, 0.64]].map(q => [q[0], q[1] + b]), 0.05, P[1]);
+      /* the near legs: black hands and feet */
+      secLeg(x, T, s, 0.24 + st, 0.36 + b, 0.17, 0.17, secGait(ph, 0, 0.8), secGait(ph, 0, 0.8) - 0.9*secLift(ph, 0), 0.08, P[1], P[3]);
+      secLeg(x, T, s, -0.24 - st, 0.38 + b, 0.17, 0.17, secGait(ph, 0.5, 0.8), secGait(ph, 0.5, 0.8) + 0.5 - 0.4*secLift(ph, 0.5), 0.09, P[1], P[3]);
+      /* the head, low and forward: the round ear laid back, the bandit mask, the white brow and muzzle, the black nose */
+      const hx = 0.46 + st, hy = 0.48 + b;
+      secBlob(x, [T(hx - 0.11, hy + 0.18), T(hx - 0.02, hy + 0.2), T(hx - 0.01, hy + 0.12), T(hx - 0.1, hy + 0.1)], P[3]);   // the ear, back
+      secBlob(x, [T(hx - 0.13, hy + 0.12), T(hx + 0.02, hy + 0.16), T(hx + 0.16, hy + 0.04), T(hx + 0.22, hy - 0.04), T(hx + 0.1, hy - 0.08), T(hx - 0.1, hy - 0.06), T(hx - 0.16, hy + 0.02)], P[0]);
+      secBlob(x, [T(hx - 0.12, hy + 0.02), T(hx + 0.02, hy + 0.08), T(hx + 0.13, hy + 0.04), T(hx + 0.04, hy - 0.03), T(hx - 0.1, hy - 0.05)], P[3]);   // the mask
+      secBlob(x, [T(hx - 0.04, hy + 0.12), T(hx + 0.12, hy + 0.06), T(hx + 0.12, hy + 0.04), T(hx - 0.02, hy + 0.08)], P[2]);   // the white brow
+      secBlob(x, [T(hx + 0.1, hy + 0.02), T(hx + 0.22, hy - 0.04), T(hx + 0.14, hy - 0.08), T(hx + 0.06, hy - 0.06)], P[2]);   // the muzzle
+      secEll(x, ...T(hx + 0.22, hy - 0.04), s*0.025, s*0.022, P[3]);
+      secEye1(x, ...T(hx + 0.05, hy + 0.03), s*0.022, o, '#ffe9a8');
+      return; }
+    /* THE LURK: sat up on its haunches, paws together at its chest, the ringed tail curled round its feet */
+    secRings(x, T, s, [[0.18, 0.08], [0.42, 0.1], [0.52, 0.28], [0.44, 0.44]], 0.075, 0.06, 7, P[0], P[5], P[3]);
+    for(const sd of [-1, 1]) secEll(x, ...T(sd*0.2, 0.14), s*0.16, s*0.13, P[0]);                                   // the haunches
+    for(const sd of [-1, 1]) secEll(x, ...T(sd*0.16, 0.025), s*0.09, s*0.035, P[3]);                                // the black hind feet
+    secBlob(x, [T(-0.3, 0.1), T(-0.32, 0.36), T(-0.2, 0.56), T(0, 0.62), T(0.2, 0.56), T(0.32, 0.36), T(0.3, 0.1), T(0, 0.06)], P[0]);   // the body
+    secBlob(x, [T(-0.16, 0.12), T(-0.18, 0.34), T(0, 0.46), T(0.18, 0.34), T(0.16, 0.12)], P[4]);                    // the belly
+    secFur(x, T, s, [[-0.28, 0.3], [-0.24, 0.46], [0.24, 0.46], [0.28, 0.3]], 0.045, P[1]);
+    for(const sd of [-1, 1]){ secLeg(x, T, s, sd*0.2, 0.52, 0.13, 0.11, -sd*0.5, -sd*1.9, 0.08, P[1], null);       // the arms, the black hands met at its chest
+      if(o.close) secClaws(x, ...T(sd*0.06, 0.48), s*0.05, sd); }
+    secEll(x, ...T(0, 0.45), s*0.08, s*0.05, P[3]);
+    const hy = 0.72;
+    for(const sd of [-1, 1]){ secEll(x, ...T(sd*0.15, hy + 0.15), s*0.075, s*0.08, P[3]); secEll(x, ...T(sd*0.15, hy + 0.15), s*0.05, s*0.055, P[2]); secEll(x, ...T(sd*0.15, hy + 0.14), s*0.03, s*0.035, P[3]); }   // the round ears, white rimmed
+    secBlob(x, [T(-0.26, hy - 0.02), T(-0.2, hy + 0.12), T(0, hy + 0.17), T(0.2, hy + 0.12), T(0.26, hy - 0.02), T(0.15, hy - 0.1), T(0, hy - 0.14), T(-0.15, hy - 0.1)], P[0]);   // the head, the cheeks fluffed out
+    secBlob(x, [T(-0.24, hy), T(-0.1, hy + 0.06), T(0, hy + 0.02), T(0.1, hy + 0.06), T(0.24, hy), T(0.1, hy - 0.05), T(0, hy - 0.04), T(-0.1, hy - 0.05)], P[3]);   // the bandit mask
+    for(const sd of [-1, 1]) secBlob(x, [T(sd*0.03, hy + 0.08), T(sd*0.18, hy + 0.08), T(sd*0.1, hy + 0.11)], P[2]); // the white brows
+    secBlob(x, [T(-0.07, hy - 0.03), T(0, hy - 0.01), T(0.07, hy - 0.03), T(0.04, hy - 0.11), T(-0.04, hy - 0.11)], P[2]);   // the muzzle
+    secEll(x, ...T(0, hy - 0.08), s*0.03, s*0.02, P[3]);
+    if(o.close) secMouth(x, ...T(0, hy - 0.13), s*0.07, s*0.045);
+    secEyes(x, ...T(0, hy + 0.015), s*0.1, s*0.026, o, '#ffe9a8'); },
+  possum(x, cx, cy, s, o){ const P = secPal(o, ['#9a9792', '#3a3836', '#f1eee8', '#e8a2a8', '#c8c5bf', '#1b1a19', '#75726d']), f = o.f || 1, T = secT(cx, cy, s, f);
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.sin(ph*2)*0.02, st = Math.sin(ph)*0.04;
+      /* the bare pink tail, whipping out behind */
+      x.strokeStyle = P[3]; x.lineCap = 'round'; x.lineWidth = s*0.05; x.beginPath(); x.moveTo(...T(-0.4, 0.34 + b));
+      x.quadraticCurveTo(...T(-0.7, 0.3 + b + Math.sin(ph)*0.08), ...T(-0.92, 0.38 + b + Math.sin(ph - 1.2)*0.1)); x.stroke();
+      x.lineWidth = s*0.025; x.beginPath(); x.moveTo(...T(-0.88, 0.37 + b + Math.sin(ph - 1.2)*0.1)); x.lineTo(...T(-0.94, 0.4 + b + Math.sin(ph - 1.2)*0.1)); x.stroke();
+      secLeg(x, T, s, 0.26 + st, 0.3 + b, 0.14, 0.14, secGait(ph, 0.25, 0.7), secGait(ph, 0.25, 0.7) - 0.9*secLift(ph, 0.25), 0.06, P[5], P[3]);
+      secLeg(x, T, s, -0.26 - st, 0.32 + b, 0.14, 0.14, secGait(ph, 0.75, 0.7), secGait(ph, 0.75, 0.7) + 0.5 - 0.4*secLift(ph, 0.75), 0.07, P[5], P[3]);
+      /* the body: long and low, grizzled, the white guard hairs along the back */
+      secBlob(x, [T(-0.42, 0.3 + b), T(-0.38, 0.52 + b), T(-0.1, 0.6 + b), T(0.22 + st, 0.56 + b), T(0.36 + st, 0.4 + b), T(0.2 + st, 0.24 + b), T(-0.16, 0.22 + b)], P[0]);
+      secFur(x, T, s, [[-0.34, 0.52], [-0.18, 0.58], [0, 0.6], [0.16, 0.56], [0.28, 0.48]].map(q => [q[0], q[1] + b]), 0.06, P[2]);
+      secBlob(x, [T(-0.24, 0.26 + b), T(0.16 + st, 0.26 + b), T(0.02, 0.32 + b)], P[4]);
+      secLeg(x, T, s, 0.24 + st, 0.3 + b, 0.14, 0.14, secGait(ph, 0, 0.7), secGait(ph, 0, 0.7) - 0.9*secLift(ph, 0), 0.065, P[1], P[3]);
+      secLeg(x, T, s, -0.28 - st, 0.32 + b, 0.14, 0.14, secGait(ph, 0.5, 0.7), secGait(ph, 0.5, 0.7) + 0.5 - 0.4*secLift(ph, 0.5), 0.075, P[1], P[3]);
+      /* the long white face, pointed, the pink nose at its tip; the black ear laid back */
+      const hx = 0.42 + st, hy = 0.42 + b;
+      secBlob(x, [T(hx - 0.1, hy + 0.14), T(hx, hy + 0.16), T(hx - 0.02, hy + 0.08)], P[5]);
+      secBlob(x, [T(hx - 0.12, hy + 0.1), T(hx + 0.04, hy + 0.12), T(hx + 0.3, hy - 0.04), T(hx + 0.04, hy - 0.08), T(hx - 0.12, hy - 0.04)], P[2]);
+      secEll(x, ...T(hx + 0.29, hy - 0.04), s*0.028, s*0.022, P[3]);
+      secEll(x, ...T(hx + 0.04, hy + 0.04), s*0.03, s*0.022, P[5]);
+      secEye1(x, ...T(hx + 0.04, hy + 0.04), s*0.018, o, '#ffb0c0');
+      return; }
+    /* THE LURK: crouched low on all fours, nose down to the ground, the bare tail curled off to one side */
+    x.strokeStyle = P[3]; x.lineCap = 'round'; x.lineWidth = s*0.045; x.beginPath(); x.moveTo(...T(0.26, 0.18));
+    x.bezierCurveTo(...T(0.6, 0.1), ...T(0.7, 0.34), ...T(0.52, 0.42)); x.stroke();
+    for(const sd of [-1, 1]) secLeg(x, T, s, sd*0.2, 0.18, 0.1, 0.09, sd*0.15, sd*0.05, 0.07, P[5], P[3]);         // the dark legs, splayed
+    secBlob(x, [T(-0.34, 0.16), T(-0.36, 0.38), T(-0.18, 0.52), T(0.18, 0.52), T(0.36, 0.38), T(0.34, 0.16), T(0, 0.1)], P[0]);   // the body, hunched
+    secBlob(x, [T(-0.32, 0.16), T(-0.3, 0.26), T(0, 0.22), T(0.3, 0.26), T(0.32, 0.16), T(0, 0.1)], P[6]);            // the darker underfur, low down
+    secFur(x, T, s, [[-0.3, 0.38], [-0.2, 0.48], [-0.06, 0.52], [0.08, 0.52], [0.22, 0.48], [0.3, 0.38]], 0.06, P[2]);
+    const hy = 0.42;
+    for(const sd of [-1, 1]){ secEll(x, ...T(sd*0.15, hy + 0.13), s*0.07, s*0.07, P[5]); secEll(x, ...T(sd*0.15, hy + 0.16), s*0.04, s*0.025, P[2]); }   // the black ears, pale tipped
+    secBlob(x, [T(-0.18, hy + 0.08), T(0, hy + 0.15), T(0.18, hy + 0.08), T(0.06, hy - 0.16), T(0, hy - 0.2), T(-0.06, hy - 0.16)], P[2]);   // the long white face, pointing down at the camera
+    for(const sd of [-1, 1]) secEll(x, ...T(sd*0.07, hy + 0.03), s*0.04, s*0.03, P[4]);                             // the grey round its eyes
+    secEll(x, ...T(0, hy - 0.18), s*0.035, s*0.028, P[3]);
+    if(o.close) secMouth(x, ...T(0, hy - 0.14), s*0.09, s*0.06);
+    secEyes(x, ...T(0, hy + 0.03), s*0.07, s*0.024, o, '#ffb0c0'); },
+  coyote(x, cx, cy, s, o){ const P = secPal(o, ['#a08868', '#6a5a46', '#e0d3ba', '#221d17', '#a7825c', '#5a4c3c']), f = o.f || 1, T = secT(cx, cy, s, f);
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.sin(ph*2)*0.03, st = Math.sin(ph)*0.07;
+      /* the bushy tail straight out behind, the black tip */
+      secBlob(x, [T(-0.42, 0.64 + b), T(-0.7, 0.66 + b + Math.sin(ph)*0.04), T(-0.98, 0.6 + b + Math.sin(ph - 1)*0.05), T(-0.72, 0.56 + b), T(-0.44, 0.56 + b)], P[0]);
+      secBlob(x, [T(-0.86, 0.64 + b + Math.sin(ph - 1)*0.05), T(-0.98, 0.6 + b + Math.sin(ph - 1)*0.05), T(-0.86, 0.57 + b)], P[3]);
+      /* the far legs: long, at full stretch and gathered */
+      secLeg(x, T, s, 0.3 + st, 0.56 + b, 0.28, 0.28, secGait(ph, 0.2, 1.0), secGait(ph, 0.2, 1.0) - 1.1*secLift(ph, 0.2), 0.055, P[5], P[3]);
+      secLeg(x, T, s, -0.32 - st, 0.6 + b, 0.28, 0.28, secGait(ph, 0.7, 1.0), secGait(ph, 0.7, 1.0) + 0.6 - 0.5*secLift(ph, 0.7), 0.065, P[5], P[3]);
+      /* the body: lean, a deep chest, the tuck behind it; grizzled down the back */
+      secBlob(x, [T(-0.44, 0.6 + b), T(-0.38, 0.78 + b), T(0, 0.76 + b), T(0.3 + st, 0.8 + b), T(0.46 + st, 0.66 + b), T(0.34 + st, 0.44 + b), T(0.08, 0.54 + b), T(-0.2, 0.56 + b)], P[0]);
+      secBlob(x, [T(-0.34, 0.74 + b), T(0, 0.8 + b), T(0.3 + st, 0.78 + b), T(0, 0.72 + b)], P[1]);
+      secBlob(x, [T(0.2 + st, 0.5 + b), T(0.42 + st, 0.6 + b), T(0.36 + st, 0.48 + b)], P[2]);                       // the cream chest
+      secFur(x, T, s, [[-0.3, 0.74], [-0.1, 0.78], [0.1, 0.79], [0.28, 0.77]].map(q => [q[0], q[1] + b]), 0.05, P[5]);
+      secLeg(x, T, s, 0.32 + st, 0.56 + b, 0.28, 0.28, secGait(ph, 0, 1.0), secGait(ph, 0, 1.0) - 1.1*secLift(ph, 0), 0.06, P[4], P[3]);
+      secLeg(x, T, s, -0.3 - st, 0.6 + b, 0.28, 0.28, secGait(ph, 0.5, 1.0), secGait(ph, 0.5, 1.0) + 0.6 - 0.5*secLift(ph, 0.5), 0.075, P[4], P[3]);
+      secEll(x, ...T(-0.3 - st, 0.62 + b), s*0.13, s*0.11, P[0]); secEll(x, ...T(0.3 + st, 0.6 + b), s*0.09, s*0.1, P[0]);   // the haunch and the shoulder over the near legs' tops (drawn after them: the legs come out from under)
+      /* the head stretched forward, the ears pinned flat, the long muzzle */
+      const hx = 0.54 + st, hy = 0.74 + b;
+      secBlob(x, [T(hx - 0.08, hy + 0.08), T(hx - 0.26, hy + 0.12), T(hx - 0.1, hy + 0.02)], P[1]);                  // the ear, laid back
+      secBlob(x, [T(hx - 0.14, hy + 0.04), T(hx + 0.02, hy + 0.08), T(hx + 0.12, hy + 0.02), T(hx + 0.3, hy - 0.04), T(hx + 0.28, hy - 0.08), T(hx + 0.04, hy - 0.1), T(hx - 0.12, hy - 0.06)], P[0]);
+      secBlob(x, [T(hx + 0.04, hy - 0.06), T(hx + 0.27, hy - 0.07), T(hx + 0.04, hy - 0.11)], P[2]);                 // the pale jaw
+      secEll(x, ...T(hx + 0.3, hy - 0.045), s*0.024, s*0.02, P[3]);
+      secEye1(x, ...T(hx + 0.06, hy + 0.02), s*0.018, o, '#fff07a');
+      return; }
+    /* THE LURK: stood side on, the head turned to the camera and held low, the tail hung behind */
+    secBlob(x, [T(-0.36, 0.62), T(-0.5, 0.48), T(-0.54, 0.22), T(-0.46, 0.16), T(-0.42, 0.4), T(-0.3, 0.54)], P[0]);   // the tail, hung
+    secBlob(x, [T(-0.54, 0.24), T(-0.48, 0.12), T(-0.44, 0.22)], P[3]);
+    secLeg(x, T, s, 0.2, 0.52, 0.25, 0.26, 0.08, -0.04, 0.05, P[5], P[3]);                                          // the far legs
+    secLeg(x, T, s, -0.28, 0.56, 0.25, 0.28, 0.25, -0.2, 0.06, P[5], P[3]);
+    secBlob(x, [T(-0.38, 0.58), T(-0.32, 0.76), T(0, 0.74), T(0.24, 0.78), T(0.34, 0.64), T(0.26, 0.46), T(0.04, 0.54), T(-0.2, 0.52)], P[0]);   // the body: the deep chest, the tuck
+    secBlob(x, [T(-0.3, 0.74), T(0, 0.77), T(0.24, 0.8), T(0, 0.7)], P[1]);                                          // grizzled down the back
+    secFur(x, T, s, [[-0.26, 0.74], [-0.06, 0.75], [0.14, 0.78]], 0.05, P[5]);
+    secLeg(x, T, s, 0.22, 0.52, 0.25, 0.26, -0.04, 0.04, 0.055, P[4], P[3]);                                         // the near legs
+    secLeg(x, T, s, -0.26, 0.56, 0.25, 0.28, 0.32, -0.16, 0.065, P[4], P[3]);
+    const hx = 0.36, hy = 0.72;
+    secBlob(x, [T(hx - 0.1, hy - 0.08), T(hx - 0.12, hy + 0.08), T(hx, hy + 0.1), T(hx + 0.1, hy + 0.02), T(hx + 0.06, hy - 0.12)], P[2]);   // the cream throat
+    for(const sd of [-1, 1]){ secBlob(x, [T(hx + sd*0.05, hy + 0.1), T(hx + sd*0.17, hy + 0.3), T(hx + sd*0.16, hy + 0.06)], P[0]); secBlob(x, [T(hx + sd*0.08, hy + 0.11), T(hx + sd*0.155, hy + 0.25), T(hx + sd*0.14, hy + 0.09)], P[4]); }   // the tall ears
+    secBlob(x, [T(hx - 0.15, hy + 0.05), T(hx - 0.07, hy + 0.14), T(hx + 0.07, hy + 0.14), T(hx + 0.15, hy + 0.05), T(hx + 0.09, hy - 0.05), T(hx - 0.09, hy - 0.05)], P[0]);   // the head, turned to us
+    secBlob(x, [T(hx - 0.065, hy + 0.01), T(hx + 0.065, hy + 0.01), T(hx + 0.035, hy - 0.17), T(hx - 0.035, hy - 0.17)], P[2]);   // the long muzzle, toward the camera
+    secBlob(x, [T(hx - 0.02, hy + 0.11), T(hx + 0.02, hy + 0.11), T(hx + 0.025, hy - 0.08), T(hx - 0.025, hy - 0.08)], P[4]);   // the rusty stripe up the nose
+    secEll(x, ...T(hx, hy - 0.16), s*0.03, s*0.022, P[3]);
+    if(o.close) secMouth(x, ...T(hx, hy - 0.2), s*0.09, s*0.06);
+    secEyes(x, ...T(hx, hy + 0.04), s*0.065, s*0.022, o, '#fff07a'); },
   /* a prankster: a hooded kid, a rubber mask -- 'grin' (a white face, black holes, a painted grin) or 'gull' (a seagull's head) */
   prank(x, cx, cy, s, o){ const P = secPal(o, ['#2b2f3a', '#3b4152', '#ecebe4', '#151515']), mask = o.mask || 'grin';
     for(const sd of [-1, 1]){ x.fillStyle = P[0]; x.fillRect(cx + sd*s*0.07 - s*0.05, cy - s*0.45, s*0.1, s*0.45); }   // the legs
@@ -208672,6 +208774,48 @@ const SEC_CAST_DRAW = {
       secEyes(x, cx, cy - s*0.92, s*0.045, s*0.009, o, '#ffffff');
     } }
 };
+/* THE CRITTERS' KIT (SEC_CAST_DRAW's raccoon, possum, coyote): secT maps (u across, v up) in heights s from the foot, u turned by f (the
+   way it faces); secBlob a smooth closed outline through its points; secLeg a two-bone leg (a1 the upper bone's swing from straight down,
+   + forward; a2 the lower's), round at the joints, its paw a dab at the foot; secGait / secLift a leg's swing and lift at the stride's phase
+   (off: its share of the stride, 0..1); secFur a few strokes of the coat over an outline; secRings a ringed tail along its points;
+   secEye1 one eye, side on */
+function secT(cx, cy, s, f){ return (u, v) => [cx + u*s*f, cy - v*s]; }
+function secBlob(x, pts, col){
+  const n = pts.length, m = (a, b) => [(a[0] + b[0])/2, (a[1] + b[1])/2], p0 = m(pts[n - 1], pts[0]);
+  x.fillStyle = col; x.beginPath(); x.moveTo(p0[0], p0[1]);
+  for(let i = 0; i < n; i++){ const p = pts[i], q = m(p, pts[(i + 1) % n]); x.quadraticCurveTo(p[0], p[1], q[0], q[1]); }
+  x.closePath(); x.fill();
+}
+function secLeg(x, T, s, hu, hv, l1, l2, a1, a2, w, col, paw){
+  const ku = hu + Math.sin(a1)*l1, kv = hv - Math.cos(a1)*l1, fu = ku + Math.sin(a2)*l2, fv = Math.max(0.015, kv - Math.cos(a2)*l2);
+  const A = T(hu, hv), B = T(ku, kv), C = T(fu, fv);
+  x.strokeStyle = col; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.lineWidth = w*s*1.35; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.stroke();      // (the upper bone the thicker)
+  x.lineWidth = w*s; x.beginPath(); x.moveTo(B[0], B[1]); x.lineTo(C[0], C[1]); x.stroke();
+  if(paw){ const D = T(fu + 0.035, fv - 0.005); x.strokeStyle = paw; x.lineWidth = w*s*0.95; x.beginPath(); x.moveTo(C[0], C[1]); x.lineTo(D[0], D[1]); x.stroke(); }
+}
+function secGait(ph, off, A){ return A*0.7*Math.sin(ph + off*Math.PI*2); }
+function secLift(ph, off){ return Math.max(0, Math.cos(ph + off*Math.PI*2)); }
+function secFur(x, T, s, pts, len, col){
+  x.strokeStyle = col; x.lineWidth = Math.max(1, s*0.012); x.lineCap = 'round'; x.beginPath();
+  for(let i = 0; i < pts.length; i++){ const [u, v] = pts[i];
+    for(const d of [-0.025, 0.02]){ const a = T(u + d, v), b = T(u + d - len*0.35, v - len); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); } }
+  x.stroke();
+}
+function secRings(x, T, s, pts, r0, r1, n, col, band, tip){
+  const at = k => { const t = k*(pts.length - 1), i = Math.min(pts.length - 2, Math.floor(t)), u = t - i, a = pts[i], b = pts[i + 1]; return [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u]; };
+  const N = n*3;
+  for(let k = 0; k <= N; k++){ const q = at(k/N), r = r0 + (r1 - r0)*k/N, ring = Math.floor(k/3);
+    secEll(x, ...T(q[0], q[1]), s*r, s*r*0.9, k >= N - 1 ? tip : ring % 2 ? band : col); }
+}
+function secEye1(x, ex, ey, r, o, col){
+  if(o.dark && Math.sin((o.t || 0)*2.3 + ex*0.01) < 0.2) return;
+  if(o.dark) x.globalAlpha = 0.45;
+  if(!o.lit){ const g = x.createRadialGradient(ex, ey, 0, ex, ey, r*5); g.addColorStop(0, 'rgba(230,255,220,.8)'); g.addColorStop(1, 'rgba(230,255,220,0)'); x.fillStyle = g; x.fillRect(ex - r*5, ey - r*5, r*10, r*10); }
+  secEll(x, ex, ey, r*1.2, r, o.lit ? col : '#f2fff0');
+  if(o.lit){ secEll(x, ex + r*0.3, ey, r*0.5, r*0.6, '#111'); }
+  x.globalAlpha = 1;
+}
 function secPal(o, cols){
   if(o.lit) return cols;
   /* night vision: each colour as its brightness in the feed's greens; the dark (no light), a near-black */
@@ -209047,21 +209191,26 @@ function secShiftGame(cfg, onDone){
     x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
     castHere().forEach(({ q, sp, s }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t }));
-    /* the scared ones, running: a start where they stood (up off the ground, a beat), then away to the edge, bounding, leant into it, the
-       tail end trailing (drawn facing the way they go) */
-    G.runs = G.runs.filter(r => G.t - r.t0 < 2.4);
+    /* THE SCARED ONES (Sir, 2026-12-16: "improve ... how they run away"): the start where they stood -- a jump straight up, crouched as it
+       lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
+       feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
+       dust kicked up behind, gone off the feed's edge */
+    G.runs = G.runs.filter(r => G.t - r.t0 < 3);
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
-      const u = G.t - r.t0, s = f.h*r.s, run = Math.max(0, u - 0.22), gait = run > 0 ? Math.abs(Math.sin(run*17)) : 0;
-      const hop = u < 0.22 ? Math.sin(u/0.22*Math.PI)*s*0.35 : gait*s*0.14;
-      const cx = f.x + f.w*r.x + r.dir*(run*run*f.w*0.5 + run*f.w*0.22), cy = f.y + f.h*r.y - hop;
-      x.save(); x.translate(cx, cy); x.rotate(run > 0 ? r.dir*0.22 : 0); x.scale(r.dir > 0 ? -1 : 1, u < 0.22 ? 1.08 : 1 - gait*0.08);
-      SEC_CAST_DRAW[r.kind](x, 0, 0, s, { nv: true, lit: G.flash > 0, mask: r.mask, t: G.t, close: u < 0.5 });
-      x.restore();
-      if(run > 0){ x.strokeStyle = 'rgba(220,255,225,.35)'; x.lineWidth = 2; x.beginPath();   // (speed lines behind)
-        for(let k = 0; k < 3; k++){ const yy = cy - s*(0.2 + k*0.18), x0 = cx - r.dir*s*(0.5 + k*0.08); x.moveTo(x0, yy); x.lineTo(x0 - r.dir*s*(0.35 + run*0.6), yy); } x.stroke(); } }
+      const F = SEC_FLEE[r.kind] || SEC_FLEE.raccoon, u = G.t - r.t0, s = f.h*r.s, lit = G.flash > 0;
+      if(u < F.jump){ const k = u/F.jump, hop = Math.sin(k*Math.PI)*s*F.hop, sq = k > 0.75 ? 1 - (k - 0.75)*0.6 : 1;
+        x.save(); x.translate(f.x + f.w*r.x, f.y + f.h*r.y - hop); x.scale(1, sq);
+        SEC_CAST_DRAW[r.kind](x, 0, 0, s, { nv: true, lit, mask: r.mask, t: G.t, close: true }); x.restore(); continue; }
+      const run = u - F.jump, acc = Math.min(1, run/0.25), d = F.v*(run - (1 - acc)*0.125)*s, cx = f.x + f.w*r.x + r.dir*d, cy = f.y + f.h*r.y;
+      if(cx < f.x - s*1.4 || cx > f.x + f.w + s*1.4) continue;
+      const ph = d/(s*F.stride)*Math.PI*2, bob = Math.abs(Math.sin(ph))*s*F.bob;
+      for(let k = 1; k <= 3; k++){ const pu = run - k*0.09; if(pu < 0) continue;   // (the dust, where it was a beat ago)
+        const px = f.x + f.w*r.x + r.dir*F.v*pu*s - r.dir*s*0.3, al = 0.22*(1 - k/4);
+        secEll(x, px, cy - s*0.04*k, s*(0.06 + k*0.04), s*(0.03 + k*0.02), lit ? 'rgba(200,190,170,' + al + ')' : 'rgba(170,220,180,' + al + ')'); }
+      SEC_CAST_DRAW[r.kind](x, cx, cy - bob, s, { nv: true, lit, mask: r.mask, t: G.t, pose: 'run', ph, f: r.dir }); }
     /* the floodlight: a hard white flash, strobing as it catches, then fading */
-    if(G.flash > 0){ const k = G.flash/0.75, strobe = k > 0.6 ? (Math.floor((1 - k)*30) % 2 ? 0.55 : 1) : k/0.6;
-      x.fillStyle = 'rgba(255,255,235,' + (0.6*strobe).toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
+    if(G.flash > 0){ const k = G.flash/0.75, a = k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (the strobe, then the light held: the critters in their colours under it)
+      x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
     x.globalAlpha = 0.4; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
     x.fillStyle = x.createPattern(scan, 'repeat'); x.fillRect(f.x, f.y, f.w, f.h);
     const bar = (G.t*0.15 % 1)*f.h; x.fillStyle = 'rgba(200,255,210,.04)'; x.fillRect(f.x, f.y + bar, f.w, f.h*0.06);

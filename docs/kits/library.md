@@ -319,5 +319,6 @@ When you add a drawer, a kind, a breed or a look, add its row here.
 - **Party balloon** (`blpDrawBalloon`, Balloon Pop, 2026-12-11): a balloon in the air, live -- its faint shadow on the ground or water, the string (behind), the body in its shade, the colour inset toward the light, a highlight, the knot. Colours in `BLP_COLS` (a note each for its pop), gold `BLP_GOLD`, black `BLP_BLACK`; a tied bunch on a boat's deck in `blpDrawBoat` (cached with the boat). The beacon icon `SHOP_ICONS.balloon`.
 
 **The security shift's cast** (`SEC_CAST_DRAW`, `SEC_JOLT_FACE`; `docs/kits/security-shift.md`): a raccoon, a possum, a coyote and a
-hooded prankster in a grin or gull mask, drawn flat for the shift's overlay (feeds, the door's glass, the window, the jolt's close faces) --
+hooded prankster in a grin or gull mask, drawn flat for the shift's overlay (feeds, the door's glass, the window, the jolt's close faces), each critter with a lurk and a side-on
+gallop (`pose: 'run'`, its legs by `secLeg`/`secGait`: the base for any small four-legged animal on a flat screen) --
 not world pieces. The cameras' scenes (`SEC_CAM_SCENES`): a gate round, a loading dock, a service way, a wall, a charge dock, a lot, a forecourt.
