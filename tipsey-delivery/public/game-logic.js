@@ -207192,12 +207192,37 @@ function secMaskFace(x, kind, hx, hy, r, o, side, hood){
      to the shoulders, its dark inside round the face; the mask in it; then its rim over the brow (a ring: only its front, over the mask) */
   const HC = hood && secPal(o, [hood, '#06070a'])[0], HI = hood && secPal(o, ['#06070a'])[0];
   if(hood){ x.save(); x.translate(hx, hy);
-    if(side){ x.translate(r*0.7, 0); secBlob(x, [[r*0.1, -r*1.45], [r*1.25, -r*0.9], [r*1.45, r*0.2], [r*1.2, r*1.35], [r*0.2, r*1.6], [-r*0.75, r*1.3], [-r*0.95, r*0.1], [-r*0.7, -r*1.2]], HC); }
+    if(side){ x.translate(r*0.7, 0); secBlob(x, [[r*0.1, -r*1.5], [r*1.55, -r*1.0], [r*1.95, r*0.3], [r*1.6, r*1.45], [r*0.2, r*1.65], [-r*0.75, r*1.3], [-r*0.95, r*0.1], [-r*0.7, -r*1.25]], HC);   /* (full at the back: a ponytail kept in it) */ }
     else { secBlob(x, [[0, -r*1.5], [r*1.3, -r*0.95], [r*1.42, r*0.4], [r*1.55, r*1.55], [0, r*1.45], [-r*1.55, r*1.55], [-r*1.42, r*0.4], [-r*1.3, -r*0.95]], HC);
       secEll(x, 0, r*0.12, r*1.08, r*1.2, HI); }
     x.restore(); }
   x.save(); x.translate(hx, hy);
-  if(side){ x.scale(0.62, 1); }
+  /* SIDE ON (Sir, 2026-12-16: "the mask from the side view is wrong"): the mask in profile, its face to the left (the run pictures face
+     left; the caller turns them): over the front half of the head, the brow, nose and chin in its edge, one eye hole; the gull's beak
+     out ahead of it */
+  if(side){
+    x.fillStyle = P[0]; x.beginPath(); x.moveTo(r*0.2, -r*1.02); x.quadraticCurveTo(-r*0.7, -r*1.05, -r*0.92, -r*0.35);
+    if(kind === 'gull'){ x.quadraticCurveTo(-r*1.0, r*0.4, -r*0.7, r*0.9); }
+    else { x.lineTo(-r*1.08, r*0.05); x.lineTo(-r*0.9, r*0.2); x.quadraticCurveTo(-r*0.98, r*0.75, -r*0.55, r*1.02); }
+    x.quadraticCurveTo(-r*0.1, r*1.15, r*0.25, r*0.9); x.quadraticCurveTo(r*0.35, 0, r*0.2, -r*1.02); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = Math.max(1, r*0.06); x.stroke();
+    if(kind === 'gull'){
+      x.save(); x.clip(); secEll(x, r*0.1, -r*0.95, r*0.9, r*0.45, P[3]); x.restore();
+      x.fillStyle = P[2]; x.beginPath(); x.moveTo(-r*0.8, -r*0.12); x.lineTo(-r*1.95, r*0.18); x.quadraticCurveTo(-r*2.05, r*0.42, -r*1.85, r*0.4); x.lineTo(-r*0.78, r*0.3); x.closePath(); x.fill();   // the beak, hooked at its tip
+      secEll(x, -r*1.65, r*0.34, r*0.07, r*0.06, P[4]);
+      secEll(x, -r*0.38, -r*0.25, r*0.13, r*0.12, P[1]);
+      if(!o.lit && !o.dark) secEll(x, -r*0.4, -r*0.25, r*0.05, r*0.05, '#f2fff0');
+    } else {
+      x.fillStyle = P[1]; x.beginPath(); x.moveTo(-r*0.85, -r*0.32); x.lineTo(-r*0.35, -r*0.12); x.lineTo(-r*0.4, r*0.08); x.lineTo(-r*0.82, -r*0.06); x.closePath(); x.fill();   // the eye hole, slanted
+      if(!o.lit && !o.dark) secEll(x, -r*0.62, -r*0.1, r*0.06, r*0.05, '#f2fff0');
+      if(o.lit) secEll(x, -r*0.45, r*0.35, r*0.16, r*0.09, 'rgba(210,90,90,.35)');
+      x.fillStyle = P[1]; x.beginPath(); x.moveTo(-r*0.92, r*0.42); x.quadraticCurveTo(-r*0.6, r*0.72, -r*0.15, r*0.45); x.quadraticCurveTo(-r*0.55, r*0.56, -r*0.92, r*0.42); x.fill();   // the grin, to the cheek
+      x.strokeStyle = P[0]; x.lineWidth = Math.max(1, r*0.05); x.beginPath(); for(let k = 0; k < 3; k++){ const tx = -r*(0.78 - k*0.18); x.moveTo(tx, r*0.47); x.lineTo(tx, r*0.6 - k*r*0.02); } x.stroke();
+    }
+    x.restore();
+    if(hood){ x.save(); x.translate(hx, hy); x.strokeStyle = HC; x.lineCap = 'round'; x.lineWidth = r*0.28; x.beginPath(); x.ellipse(r*0.1, r*0.08, r*0.7, r*1.2, 0, Math.PI*1.15, Math.PI*1.85); x.stroke(); x.restore(); }
+    return;
+  }
   secEll(x, 0, r*0.08, r*0.98, r*1.08, P[0]);
   x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = Math.max(1, r*0.06); x.beginPath(); x.ellipse(0, r*0.08, r*0.98, r*1.08, 0, 0, 7); x.stroke();
   if(kind === 'gull'){
