@@ -234619,7 +234619,7 @@ class WorldScene extends Phaser.Scene {
         if(o.openFront && mb/Math.hypot(ma, mb) > 0.3) continue;                       // (open at the face: hair round the back and sides)
         if(o.frontOnly && mb/Math.hypot(ma, mb) < o.frontOnly) continue;               // (only its front: the seated hem over the thighs, not down the sides past the arms)
         const t = Math.abs(ma)/(Math.abs(ma) + Math.abs(mb));                                       // (0 the front, 1 the side: a smooth ramp between)
-        this.quadOn(g, [P(i, kB, z0), P(i + 1, kB, z0), P(i + 1, kT, z1, true), P(i, kT, z1, true)], T.steps[o.tri ? TRI(t) : Math.round(t*8)]);
+        this.quadOn(g, [P(i, kB, z0), P(i + 1, kB, z0), P(i + 1, kT, z1, true), P(i, kT, z1, true)], T.steps[o.tri ? TRI(t) : o.soft && t < 0.4 ? 2 : Math.round(t*8)]);   // (o.soft: the face's front and its two flats one tone -- a person's head; the front alone lit was a stripe down the face, Sir 2026-12-16)
       }
       /* (the top only while it faces the eye: always, stood up; laid down -- a patient on their back, pose.pitch -- the
          crown faces the headboard, and painted anyway it lay over their face) */
@@ -235617,10 +235617,10 @@ class WorldScene extends Phaser.Scene {
       if(HS && HS.sphere){ const K = 12, b0 = sC - sR*0.8, b1 = sC + sR; for(let i = 0; i < K; i++){ const zA = b0 + (b1 - b0)*i/K, zB = b0 + (b1 - b0)*(i + 1)/K, fA = Math.max(0.12, sph(zA)), fB = Math.max(0.12, sph(zB));   // (a ball, in bands)
           prism(0, 0, r*hx*fA, r*hy*fA, zA, zB, pSkin, { top: fB/fA, noTop: i < K - 1, edge: false, n: 12, topCol: hullTones(pSkin).c }); } }
       else {
-      prism(0, 0, r*hx, r*hy, z0, zj, pSkin, { bot: kc, noTop: true, n: 12 });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
+      prism(0, 0, r*hx, r*hy, z0, zj, pSkin, { bot: kc, noTop: true, n: 12, soft: !RB });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
       if(HS && HS.dome){ const K = 6, dm = t => tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - t*t));   // (a dome: the crown in bands, rounding over to its lid)
         for(let i = 0; i < K; i++){ const fA = dm(i/K), fB = dm((i + 1)/K); prism(0, 0, r*hx*fA, r*hy*fA, zj + (z1 - zj)*i/K, zj + (z1 - zj)*(i + 1)/K, pSkin, { top: fB/fA, noTop: i < K - 1, edge: false, n: 12, topCol: hullTones(pSkin).c }); } }
-      else prism(0, 0, r*hx, r*hy, zj, z1, pSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12 }); }   // the head, a crown under the hair (a robot's lid in its shell's own tone)
+      else prism(0, 0, r*hx, r*hy, zj, z1, pSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12, soft: true }); }   // the head, a crown under the hair (a robot's lid in its shell's own tone)
       /* wrap(from, to, zA, zB, col, lift): a strip round the face at the head's own radius at its height, angles round from
          the front (+b) toward +a, each piece drawn only while it faces the eye -- the robot's screen, a beard */
       const wrap = (an0, an1, zA, zB, col, lift) => {
