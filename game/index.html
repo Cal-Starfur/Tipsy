@@ -220522,37 +220522,57 @@ class WorldScene extends Phaser.Scene {
         T(a0 - 5, a1 + 5, b0 - 5, b1 + 5, 0.5, pathD); T(a0, a1, b0, b1, 0.6, path); }
       for(let k = 0; k < 40; k++){ const t = -r + 20 + (2*r - 40)*k/39; T(t, t + 3, -r - 22, -r + 22, 0.8, pathD); T(t, t + 3, r - 22, r + 22, 0.8, pathD); }
     }) });
-    /* a bed: a hedge round it, the soil, the flowers */
-    F.beds.forEach((bd, k) => item("bed" + k, (bd.a0 + bd.a1)/2, bd.b1, ({ P, q, sh, box, post }) => {
-      const t = 7, h = 20;
-      box(bd.a0, bd.a1, bd.b0, bd.b0 + t, 0, h, sh(hedgeL, 1.26), hedgeD, hedgeL); box(bd.a0, bd.a0 + t, bd.b0, bd.b1, 0, h, sh(hedgeL, 1.26), hedgeD, hedgeL);
-      q([P(bd.a0 + t, bd.b0 + t, 0.8), P(bd.a1 - t, bd.b0 + t, 0.8), P(bd.a1 - t, bd.b1 - t, 0.8), P(bd.a0 + t, bd.b1 - t, 0.8)], 0x4a3524);
+    /* a bed: a hedge round it, the soil, the flowers -- in four quarters, each cached and keyed at its own middle (Sir, 2026-12-16: "these
+       flower beds are drawing over people and tipsy ... like hes walking in the flower beds": one piece keyed at its south edge's middle,
+       anyone on the path in front of its west half, or beside its north half, sorted before it and was painted over). Each quarter draws
+       only what stands in it, in the bed's own order: the far hedges, the soil, the flowers, the near hedges; a near quarter, keyed after
+       its far neighbour, paints over the seam the far one's hedge leaves */
+    F.beds.forEach((bd, k) => {
+      const t = 7, h = 20, am = Math.round((bd.a0 + bd.a1)/2), bm = Math.round((bd.b0 + bd.b1)/2);
       const rn = m => ((k*131 + m*53) % 97)/97, nc = Math.max(3, Math.round((bd.a1 - bd.a0 - 2*t)/26)), nr = Math.max(3, Math.round((bd.b1 - bd.b0 - 2*t)/24));
-      for(let r = 0; r < nr; r++) for(let c = 0; c < nc; c++){
-        const a = bd.a0 + t + (bd.a1 - bd.a0 - 2*t)*(c + 0.5)/nc + (rn(r*7 + c) - 0.5)*6, b = bd.b0 + t + (bd.b1 - bd.b0 - 2*t)*(r + 0.5)/nr + (rn(c*5 + r) - 0.5)*6, w = 0.85 + rn(r*9 + c)*0.3;
-        const pick = (arr, m) => arr[Math.floor(rn(m)*arr.length)];
-        switch(bd.kind){
-          case 'tulip': post(a, b, 1.4, 0, 30, greenD); post(a, b, 5*w, 30, 40, pick([0xe2483d, 0xf2c82a, 0xf2b8c6, 0xc86ad8], r*3 + c)); break;
-          case 'daisy': post(a, b, 1.4, 0, 22, greenD); post(a, b, 7*w, 22, 25, 0xf6f2e4); post(a, b, 3, 25, 28, 0xf2c82a); break;
-          case 'lavender': post(a, b, 5*w, 0, 14, greenD); post(a, b, 2.6, 14, 38, 0x8f6bd0); post(a, b, 3.2, 28, 40, 0xa88de0); break;
-          case 'rose': post(a, b, 9*w, 0, 24, 0x3f7a3a); post(a + 3, b - 2, 4, 22, 30, pick([0xd94a5a, 0xf08aa0, 0xf6f0e4], r + c)); post(a - 3, b + 3, 3.4, 18, 25, 0xe2483d); break;
-          case 'marigold': post(a, b, 7*w, 0, 12, greenD); post(a, b, 7*w, 12, 22, 0xf0902a); post(a, b, 4, 22, 25, 0xf2c82a); break;
-          case 'delphinium': post(a, b, 1.8, 0, 62 + rn(c)*12, greenD); post(a, b, 4.6, 34, 72 + rn(c)*12, pick([0x4a6fd0, 0x6a8ae0, 0x8f6bd0], c)); break;
-          case 'zinnia': post(a, b, 1.4, 0, 28, greenD); post(a, b, 6.5*w, 28, 34, pick([0xe2486a, 0xf2b8c6, 0xf2c82a, 0xf08a3a], r*2 + c)); break;
-          case 'poppy': post(a, b, 1.2, 0, 34, greenD); post(a, b, 6*w, 34, 38, 0xe2332a); post(a, b, 2, 38, 39, 0x1a1a1e); break;
-          default: post(a, b, 1.4, 0, 26, greenD); post(a, b, 4.6*w, 26, 34, pick([0xf2b8c6, 0xf6f0e4, 0xc8a8e8], r + 2*c));
-        }
-      }
-      box(bd.a0, bd.a1, bd.b1 - t, bd.b1, 0, h, sh(hedgeL, 1.26), hedgeD, hedgeL); box(bd.a1 - t, bd.a1, bd.b0, bd.b1, 0, h, sh(hedgeL, 1.26), hedgeD, hedgeL);
-    }));
-    /* an arbor over each path's outer end: two posts, a beam, slats, a climbing rose and sweet pea */
-    F.arbors.forEach(([a, b, w], k) => item("arbor" + k, a, b + (w === 'a' ? 55 : 0), ({ P, q, sh, box, post }) => {
-      for(const d of [-55, 55]){ const pa = a + (w === 'b' ? d : 0), pb = b + (w === 'a' ? d : 0); post(pa, pb, 6, 0, 130, wood);
-        for(let z = 20; z < 130; z += 22) post(pa + (w === 'b' ? 0 : 4), pb + (w === 'b' ? 4 : 0), 5.4, z, z + 9, [0xe2486a, 0xf2b8c6, 0x5f9a4c][(z/22 | 0) % 3]); }
-      if(w === 'b') box(a - 66, a + 66, b - 5, b + 5, 130, 142, sh(wood, 1.08), wood, woodD); else box(a - 5, a + 5, b - 66, b + 66, 130, 142, sh(wood, 1.08), wood, woodD);
-      for(let i = -3; i <= 3; i++){ if(w === 'b') box(a + i*18 - 2, a + i*18 + 2, b - 12, b + 12, 142, 148, wood, wood, woodD); else box(a - 12, a + 12, b + i*18 - 2, b + i*18 + 2, 142, 148, wood, wood, woodD); }
-      for(let i = -3; i <= 3; i++) post(w === 'b' ? a + i*17 : a, w === 'b' ? b : b + i*17, 6, 120 + (i & 1)*6, 142, [0x5f9a4c, 0xe2486a, 0x6fa85a][(i + 3) % 3]);
-    }));
+      for(const [qa0, qa1] of [[bd.a0, am], [am, bd.a1]]) for(const [qb0, qb1] of [[bd.b0, bm], [bm, bd.b1]])
+        item("bed" + k + "_" + qa0 + "_" + qb0, (qa0 + qa1)/2, (qb0 + qb1)/2, ({ P, q, sh, box, post }) => {
+          /* (a box cut to this quarter: null where it misses it) */
+          const cut = (a0, a1, b0, b1) => { const A0 = Math.max(a0, qa0), A1 = Math.min(a1, qa1), B0 = Math.max(b0, qb0), B1 = Math.min(b1, qb1); return (A1 > A0 && B1 > B0) ? [A0, A1, B0, B1] : null; };
+          const hedgeBox = (a0, a1, b0, b1) => { const c = cut(a0, a1, b0, b1); if(c) box(c[0], c[1], c[2], c[3], 0, h, sh(hedgeL, 1.26), hedgeD, hedgeL); };
+          hedgeBox(bd.a0, bd.a1, bd.b0, bd.b0 + t); hedgeBox(bd.a0, bd.a0 + t, bd.b0, bd.b1);
+          { const c = cut(bd.a0 + t, bd.a1 - t, bd.b0 + t, bd.b1 - t); if(c) q([P(c[0], c[2], 0.8), P(c[1], c[2], 0.8), P(c[1], c[3], 0.8), P(c[0], c[3], 0.8)], 0x4a3524); }
+          for(let r = 0; r < nr; r++) for(let c = 0; c < nc; c++){
+            const a = bd.a0 + t + (bd.a1 - bd.a0 - 2*t)*(c + 0.5)/nc + (rn(r*7 + c) - 0.5)*6, b = bd.b0 + t + (bd.b1 - bd.b0 - 2*t)*(r + 0.5)/nr + (rn(c*5 + r) - 0.5)*6, w = 0.85 + rn(r*9 + c)*0.3;
+            if(a < qa0 || a >= qa1 || b < qb0 || b >= qb1) continue;
+            const pick = (arr, m) => arr[Math.floor(rn(m)*arr.length)];
+            switch(bd.kind){
+              case 'tulip': post(a, b, 1.4, 0, 30, greenD); post(a, b, 5*w, 30, 40, pick([0xe2483d, 0xf2c82a, 0xf2b8c6, 0xc86ad8], r*3 + c)); break;
+              case 'daisy': post(a, b, 1.4, 0, 22, greenD); post(a, b, 7*w, 22, 25, 0xf6f2e4); post(a, b, 3, 25, 28, 0xf2c82a); break;
+              case 'lavender': post(a, b, 5*w, 0, 14, greenD); post(a, b, 2.6, 14, 38, 0x8f6bd0); post(a, b, 3.2, 28, 40, 0xa88de0); break;
+              case 'rose': post(a, b, 9*w, 0, 24, 0x3f7a3a); post(a + 3, b - 2, 4, 22, 30, pick([0xd94a5a, 0xf08aa0, 0xf6f0e4], r + c)); post(a - 3, b + 3, 3.4, 18, 25, 0xe2483d); break;
+              case 'marigold': post(a, b, 7*w, 0, 12, greenD); post(a, b, 7*w, 12, 22, 0xf0902a); post(a, b, 4, 22, 25, 0xf2c82a); break;
+              case 'delphinium': post(a, b, 1.8, 0, 62 + rn(c)*12, greenD); post(a, b, 4.6, 34, 72 + rn(c)*12, pick([0x4a6fd0, 0x6a8ae0, 0x8f6bd0], c)); break;
+              case 'zinnia': post(a, b, 1.4, 0, 28, greenD); post(a, b, 6.5*w, 28, 34, pick([0xe2486a, 0xf2b8c6, 0xf2c82a, 0xf08a3a], r*2 + c)); break;
+              case 'poppy': post(a, b, 1.2, 0, 34, greenD); post(a, b, 6*w, 34, 38, 0xe2332a); post(a, b, 2, 38, 39, 0x1a1a1e); break;
+              default: post(a, b, 1.4, 0, 26, greenD); post(a, b, 4.6*w, 26, 34, pick([0xf2b8c6, 0xf6f0e4, 0xc8a8e8], r + 2*c));
+            }
+          }
+          hedgeBox(bd.a0, bd.a1, bd.b1 - t, bd.b1); hedgeBox(bd.a1 - t, bd.a1, bd.b0, bd.b1);
+        });
+    });
+    /* an arbor over each path's outer end: two posts, a beam, slats, a climbing rose and sweet pea -- each post cached and keyed at its own foot,
+       the beam and what climbs over it in runs along it, each keyed at its run's near end (Sir, 2026-12-16: the arbor keyed at its near post,
+       its far post was painted over him as he stood in it). The beam is overhead: a run keyed after whoever is under it is right */
+    F.arbors.forEach(([a, b, w], k) => {
+      const ab = w === 'b';   // (spans along a: the north and south arbors; else along b)
+      for(const d of [-55, 55]){ const pa = a + (ab ? d : 0), pb = b + (ab ? 0 : d);
+        item("arbor" + k + "p" + d, pa + 6, pb + 6, ({ post }) => {
+          post(pa, pb, 6, 0, 130, wood);
+          for(let z = 20; z < 130; z += 22) post(pa + (ab ? 0 : 4), pb + (ab ? 4 : 0), 5.4, z, z + 9, [0xe2486a, 0xf2b8c6, 0x5f9a4c][(z/22 | 0) % 3]);
+        }); }
+      for(const [s0, s1] of [[-66, -22], [-22, 22], [22, 66]])
+        item("arbor" + k + "b" + s0, a + (ab ? s1 : 12), b + (ab ? 12 : s1), ({ sh, box, post }) => {
+          if(ab) box(a + s0, a + s1, b - 5, b + 5, 130, 142, sh(wood, 1.08), wood, woodD); else box(a - 5, a + 5, b + s0, b + s1, 130, 142, sh(wood, 1.08), wood, woodD);
+          for(let i = -3; i <= 3; i++){ const o = i*18; if(o < s0 || o >= s1) continue; if(ab) box(a + o - 2, a + o + 2, b - 12, b + 12, 142, 148, wood, wood, woodD); else box(a - 12, a + 12, b + o - 2, b + o + 2, 142, 148, wood, wood, woodD); }
+          for(let i = -3; i <= 3; i++){ const o = i*17; if(o < s0 || o >= s1) continue; post(ab ? a + o : a, ab ? b : b + o, 6, 120 + (i & 1)*6, 142, [0x5f9a4c, 0xe2486a, 0x6fa85a][(i + 3) % 3]); }
+        });
+    });
   }
   /* THE COMMUNITY GARDEN (GARDEN): each piece cached at its own depth, sorted against him by where it stands */
   queueGarden(vq){
