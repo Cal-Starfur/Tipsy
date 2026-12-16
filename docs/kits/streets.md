@@ -24,6 +24,23 @@ to make the city more real when it expands"), as a real street graph rather than
 
 1. **The plan in the game** -- generated from the terrain, a planar graph (nodes at every crossing, edges as polylines), drawn on the map. *(2026-12-16)*
 2. **Ground** -- asphalt, kerbs, sidewalks and crossings of the plan's edges in the ground cache (bend: through `W`, laid in lengths, BD1/BD4); roundabout islands. *(2026-12-16: `spCarve` takes the lattice out of the plan's cells, `spGroundPaint` lays walks, kerbs, asphalt and rings after the lattice's; the rim is a street only where the lattice still has one; every arm runs through its ring's walk)*
+   **The Flats' street, along curves (2026-12-16, Sir: "it should feel the same as the flats but just with curves")** -- every piece
+   of the Flats' street kit, the same drawers, bent along the plan (`plKit`, `spGroundPaint`):
+   - **Kerb lines** (`plFaces` -> `plKerbLoop`): each block's middle line offset to its paving edge, mitred, a dead end rounded, a
+     turn over 0.3 rad filleted (`PL_KERB_R`); where a side is shorter than the street is wide the offset folds, and where the
+     block pinches it splits: `plUnfold` cuts each loop at its crossings, keeps the loops wound as the block, drops the folds and
+     any spike. The stone is `kerbPath` (joints every T2), laid in short near-straight pieces (its top is one fill a piece: a long
+     sweep in one piece fans across the bend).
+   - **Asphalt and its wear** (`roadAsphaltPaint` through `plCurveS`, a scene bent along the street; `roadJunctionPaint`,
+     `roadRoundPaint`), the **gutter** (pan, grime, lip, joints), **centre dashes**, **bike lanes** (BIKE_LANE), **zebras and stop
+     lines** a set-back past each junction's corners on every arm (none inside another junction's box), **ramps** (the city's
+     `sidewalkend`, at any facing: `drawProp`'s `cont`), cut kerbs with **flares**, ring **islands** (stone, raised lawn).
+   - **Collision**: `planSurface` (the stone a wall, the ramp mouths open: `plRampMouth` in `owAtRampMouth`).
+   - **Street furniture** (`plFurniture`): the Flats' kerb row and strides -- lamps (arm over the walk), palms or the hood's street
+     trees half a stride off them, hydrants (55%, 35% burst), a bin now and then -- off the pads and the junction corners; served by
+     `cityFurnitureNear` (drawn, hit, harvested as the city's) and drawn by `queuePlanFurniture` through the blocks' own per-prop pass.
+   - `spCarve` takes every lattice street out of the plan, a park-swallowed one too (from `_allEdges`: `worldgenReconcile` gave
+     those back).
 3. **Routing and GPS** -- `generateRoute`/`segs` and the GPS walk run on the graph's edges (polylines, not axis runs); addresses on plan edges. *(2026-12-16, the GPS: `gpsPlanNet` -- a corner in every angle of a junction, both walks of every street, crossings over every arm, the ring's walk round a roundabout -- hooked to the lattice where they meet; A* straight-line when the plan is on. Routes and addresses still to come.)*
 4. **Driving and collision** -- `surfaceAt`/`classify` read the plan's road and kerb polygons; Tipsey's lane offsets along a polyline. *(2026-12-16: `planSurface` -- road, kerb stone, curb band, walk, a ring's island 'park' -- in `surfaceK` and `grid.classify`.)*
 5. **Traffic, signals and crossings** -- cars on the graph (roundabouts give way, no signals there), people on its sidewalks. *(2026-12-16, the cars: `spTrafficWalks` drives every block round on its right (a face of the graph, its middle line offset TRAF_LANE right, corners Chaikin-rounded, dead ends U-turned, rings driven anticlockwise on the map), as "pline" segments at any heading, at `outerSpacing`. Still to come: giving way at rings and junctions, people on the walks.)*

@@ -12062,6 +12062,7 @@ function owRampHash(grid){
 function owAtRampMouth(grid, x, y, cx, cy){
   if(!grid) return true;               // no grid, no gate: never trap the robot
   if(sierraPadAt(x, y)) return true;   // the estate's own crossings
+  if(grid.plan && plRampMouth(grid.plan, x, y, cx, cy)) return true;   // THE STREET PLAN's crossings (plKit)
   /* THE MOUTH IS THE WHOLE DROPPED KERB, PAD AND FLARES (Sir, 2026-11-23: "we need to be able to get up that little piece
      not hung up on it"). It was a square +/-T2 about the ramp's point -- but the kerb is cut, and drawn, wider than that: the
      pad is +/-T2/2 across, and a flare runs a tile past it each side (the kerb loop's FL = T2), so the opening is +/-1.5*T2
@@ -68498,6 +68499,7 @@ function cityFurnitureNear(grid, x, y, R, out, contact = false){
       if(ddx + ddy <= R + 300) out.push(pr);
     }
   }
+  if(grid.plan) plFurnitureNear(grid, x, y, R, out);              // (the street plan's kerbs: plFurniture)
   if(contact) wmRoamNear(grid, x, y, R + 300, out);
   return out;
 }
@@ -222778,6 +222780,9 @@ class WorldScene extends Phaser.Scene {
          and the run carried straight across its mouth. */
       const sideOpen = (n, sgn) => !!n.conn[(edge.f + (sgn > 0 ? 1 : 3)) % 4];
       for(const sgn of [-1, 1]){
+        /* (a rim street's side in THE STREET PLAN's cells is the plan's: its kerb runs round the plan's blocks, spGroundPaint) */
+        if(r.grid.plan){ const mx = (edge.a.x + edge.b.x)/2 + rv.x*sgn*BLOCK/2, my = (edge.a.y + edge.b.y)/2 + rv.y*sgn*BLOCK/2;
+          if(spPlanCell(Math.floor(mx/BLOCK), Math.floor(my/BLOCK))) continue; }
         const cuts = rampCuts(sgn);
         /* OUTSIDE AN L THE KERB RUNS ON ROUND THE CORNER (Sir, 2026-09-23,
            after the estate's bends: "we want it in the rest of the game
@@ -223955,6 +223960,7 @@ class WorldScene extends Phaser.Scene {
     cplQueueStatic(this, blockVQ);          // THE COSTA PALMA LETTERS, the stair, the ranger's kiosk; the floods at night
     cplQueueStory(this, blockVQ);           // LETTERS ON THE HILL: the panel lowered onto its pegs; Tipsey parked while he flies
     cplQueuePark(this, blockVQ);            // THE LETTERS' PARK: its plants, lamps and their light
+    this.queuePlanFurniture(blockVQ, cullSpan);   // THE STREET PLAN'S KERB FURNITURE (plFurniture)
     this.queueHillside(blockVQ);            // THE CITY CARRIED UP INTO THE NORTH HILLS: the hillside planting, the street up to Sierra Vista
     this.queueFlatsDriveCars(blockVQ);      // THE FLATS' DRIVEWAY CARS
     this.queueBeachVerge(blockVQ);          // THE BEACHFRONT VERGE: its lamps, benches, palms, shrubs and beach grass (queueBeachVerge)
@@ -232596,7 +232602,7 @@ class WorldScene extends Phaser.Scene {
      are flat paint and belong in the ground pass ahead of every body,
      alongside the route's own, where they are pinned rather than
      point-tested. */
-  queueCityFurniture(vq, blk){
+  queueCityFurniture(vq, blk, only){
     if(!CITY_FURN.on) return;
     const grid = this.route && this.route.grid;
     if(!grid) return;
@@ -232607,8 +232613,8 @@ class WorldScene extends Phaser.Scene {
        keyed at its middle sorted after a passer-by walking past the airfield terminal and painted over them. One clock for the
        key, the screen gate, the corridor test and the draw: every walker, jogger, dog and its owner keyed where they stand. */
     const t = this._matT !== undefined ? this._matT : this.time.now;
-    for(let fi = 0; fi < 5; fi++){
-      for(const cp of (fi < 4 ? cityFurnitureForEdgeCached(grid, { blk, fi }) : wmRoamOnBlock(grid, blk, t))){   // (5th: a roaming William standing on it, WILLIAM_ROAM)
+    for(let fi = only ? 4 : 0; fi < 5; fi++){                       // (only: a list of its own -- the street plan's kerbs, queuePlanFurniture)
+      for(const cp of (only ? only : fi < 4 ? cityFurnitureForEdgeCached(grid, { blk, fi }) : wmRoamOnBlock(grid, blk, t))){   // (5th: a roaming William standing on it, WILLIAM_ROAM)
         if(GROUND_KINDS_CF[cp.type] || cp.taken || cfTwkNoBot(cp) || (fi < 4 && cp._wroam)) continue;
         /* taken by the daily seed (stage 4): it is in route.hazards now
            and the rail pass draws it, with the full interaction state
@@ -232706,6 +232712,14 @@ class WorldScene extends Phaser.Scene {
                   } });
       }
     }
+  }
+  /* THE STREET PLAN'S FURNITURE (plFurniture): no blocks to ride with, so the plan's kerb props near the camera go through the
+     blocks' own per-prop pass (the same layer test, cache keys, punt and corridor rules) */
+  queuePlanFurniture(vq, cullSpan){
+    const grid = this.route && this.route.grid; if(!grid || !grid.plan || !CITY_FURN.on) return;
+    const L = this._plFurnQ || (this._plFurnQ = []); L.length = 0;
+    plFurnitureNear(grid, this.camX, this.camY, cullSpan, L);
+    if(L.length) this.queueCityFurniture(vq, null, L);
   }
   queueStreetFurniture(vq, blk, excludeEdges = null){
     this.queueCityFurniture(vq, blk);
@@ -243794,7 +243808,8 @@ class WorldScene extends Phaser.Scene {
        The car branch reads the raw float via carTheta and rotates
        rigidly, which its geometry was already built for. */
     const fq = ((Math.round(fdir) % 4) + 4) % 4;
-    const dv = DIRV[fq], rv = DIRV[(fq+1)%4];
+    /* (data.cont: turned to its real heading, not the nearest axis -- THE STREET PLAN's ramps, square to a street at any angle) */
+    const dv = data && data.cont ? { x: Math.cos(fdir*Math.PI/2), y: Math.sin(fdir*Math.PI/2) } : DIRV[fq], rv = data && data.cont ? { x: -dv.y, y: dv.x } : DIRV[(fq+1)%4];
     const W0 = (dx, dy, dz) => this.W(x + dv.x*dx + rv.x*dy, y + dv.y*dx + rv.y*dy, z + dz);
     /* A HYDRANT KNOCKED OVER (Sir, 2026-12-16: "the nudge needs to be like a bin or a cone where it tips and pushes out the way"): data.phi
        its fall (0 standing, PI/2 on its side), data.fallPsi the way it goes in its own frame; it pivots on its flange's edge that way, as
@@ -269370,7 +269385,7 @@ function streetPlan(){
    too), the plan's blocks go; node shapes rebuilt */
 function spCarve(grid, nodes){
   const both = e => e.f === 0 ? spPlanCell(e.a.i, e.a.j - 1) && spPlanCell(e.a.i, e.a.j) : spPlanCell(e.a.i - 1, e.a.j) && spPlanCell(e.a.i, e.a.j);
-  const gone = new Set(grid.edges.filter(e => !e.svGate && !e.harbor && e.a.i != null && both(e)));
+  const gone = new Set((grid._allEdges || grid.edges).filter(e => !e.svGate && !e.harbor && e.a.i != null && both(e)));   // (all of them: a street a park swallowed first would come back at worldgenReconcile)
   for(const e of gone){ if(e.f === 0){ e.a.conn[0] = false; e.b.conn[2] = false; } else { e.a.conn[1] = false; e.b.conn[3] = false; } }
   grid.edges = grid.edges.filter(e => !gone.has(e));
   if(grid._allEdges) grid._allEdges = grid._allEdges.filter(e => !gone.has(e));
@@ -269411,31 +269426,394 @@ function planSurface(P, x, y, kerb){
   if(best <= SW) return !kerb && best <= CURB_W ? 'curb' : 'sidewalk';
   return null;
 }
-/* a plan edge's band: its polyline offset w each side, as quads (a normal at each point, the mean of its two segments') */
-function spBand(pts, w){
-  const n = pts.length, L = [], R = [];
+/* ---------- THE PLAN'S STREETS, AS THE FLATS' (Sir, 2026-12-16: "we need all of it including the curb it should feel the same as the
+   flats but just with curves and i want to make sure that if we keep everthing consistent with what we have in the flats") ----------
+   The Flats' street section, laid along the plan's curves with the Flats' own drawers and numbers (ground kit G3-G9): asphalt to the
+   street's half width with ROAD_ART's wear (roadAsphaltPaint, its straight frame bent along the street: plCurveS), the junction's box
+   (roadJunctionPaint), a ring's (roadRoundPaint); the gutter's pan (GUT, its grime, its lip, a joint every T2) and the 8 x 22 stone
+   (kerbPath), its road face KERB_STONE.w into the asphalt, its paving face on the street's edge; the walk the city's slabs on the paving
+   lattice (G9: the backstop's, left showing); the centre dashes and the bike lanes (BIKE_LANE) mid-run; and at every crossing (each arm
+   of a junction or a ring) a zebra (ZEBRA), the stop line on the lane that comes in, a ramp each side (the city's sidewalkend, WORLD_RAMP,
+   turned to the street: data.cont) and the kerb cut to the ramp's pad with a T2 flare each side, open to him (plRampMouth). The kerb
+   runs round each block of the plan as ONE path (a face of its graph, its middle line offset to the street's edge, mitred, each
+   junction's corner filleted to PL_KERB_R: a corner is one piece), a dead end round its end (B4), a ring round its rim; only where
+   it stands in the plan's cells (the rim streets' far side is the lattice's own kerb, and the lattice leaves the plan's side to this). */
+const PL_KERB_R = 46;                        // a junction corner's kerb, at the paving edge (the Flats' corner: KERB_ARC_R + the stone)
+const PL_CROSS_OFF = PL_KERB_R + T2 + TILE + KERB_STONE.w;   // a crossing's middle past where its corner's kerbs meet: the Flats' 598 - 392
+function plHalf(e){ return e.kind === "art" ? ROAD_HALF*1.5 : ROAD_HALF; }
+/* a polyline as a bent frame: at(s, t) the point s along it and t to its right (the normal turned smoothly through each vertex) */
+function plCurve(pts){
+  const n = pts.length, S = [0], NX = [], NY = [];
+  for(let k = 1; k < n; k++) S.push(S[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
   for(let k = 0; k < n; k++){ const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
-    L.push([pts[k][0] - dy/l*w, pts[k][1] + dx/l*w]); R.push([pts[k][0] + dy/l*w, pts[k][1] - dx/l*w]); }
-  const out = []; for(let k = 0; k < n - 1; k++) out.push([L[k], L[k + 1], R[k + 1], R[k]]); return out;
+    NX.push(-dy/l); NY.push(dx/l); }
+  const len = S[n - 1];
+  const at = (s, t) => { s = Math.max(0, Math.min(len, s)); let lo = 0, hi = n - 1;
+    while(hi - lo > 1){ const m = (lo + hi) >> 1; if(S[m] <= s) lo = m; else hi = m; }
+    const f = (s - S[lo])/((S[hi] - S[lo]) || 1), nx = NX[lo] + (NX[hi] - NX[lo])*f, ny = NY[lo] + (NY[hi] - NY[lo])*f, nl = Math.hypot(nx, ny) || 1;
+    return { x: pts[lo][0] + (pts[hi][0] - pts[lo][0])*f + nx/nl*t, y: pts[lo][1] + (pts[hi][1] - pts[lo][1])*f + ny/nl*t, nx: nx/nl, ny: ny/nl }; };
+  return { len, at };
 }
-/* THE PLAN'S GROUND (ground pass, after the lattice's asphalt): the walks (a band each side, the pave's tone), a kerb line, the asphalt
-   (avenues wider), roundabouts (walk, ring, kerbed island). Laid in lengths through W (BD1/BD4). */
+/* the scene seen through a bent frame: the Flats' straight-street painters (roadAsphaltPaint) take (s, t) as world x, y */
+function plCurveS(S, C){
+  return { W: (x, y, z) => { const q = C.at(x, y); return S.W(q.x, q.y, z); }, quadOn: (g, p, c, a) => S.quadOn(g, p, c, a),
+           grainOn: () => S.grainOn(), vpW: () => S.vpW(), vpH: () => S.vpH(), K: S.K };
+}
+/* THE BLOCKS: every face of the plan's graph, its middle line round it keeping it on the right ([x, y, w]: w the half width of the street
+   from that point on), a ring passed round its road's middle. The outer face too: its kerbs are the plan's edge streets' outer sides. */
+function plFaces(P){
+  if(P._faces) return P._faces;
+  const TAU = Math.PI*2, inc = P.nodes.map(() => []), RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR;
+  P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
+    inc[e.a].push({ h: k*2, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
+    inc[e.b].push({ h: k*2 + 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
+  const endOf = h => { const e = P.edges[h >> 1]; return h & 1 ? e.a : e.b; };
+  const ptsOf = h => { const e = P.edges[h >> 1]; return h & 1 ? e.pts.slice().reverse() : e.pts; };
+  const seen = new Uint8Array(P.edges.length*2), faces = [];
+  for(let h0 = 0; h0 < seen.length; h0++){ if(seen[h0]) continue;
+    const hs = []; let h = h0, guard = 0;
+    while(!seen[h] && guard++ < 4000){ seen[h] = 1; hs.push(h); const v = endOf(h), back = h ^ 1;
+      const tin = inc[v].find(q => q.h === back).ang; let best = null, bd = Infinity;
+      for(const q of inc[v]){ let d = ((tin - q.ang) % TAU + TAU) % TAU; if(q.h === back) d = TAU; if(d < bd){ bd = d; best = q; } }
+      h = best.h; }
+    if(h !== h0) continue;
+    const pts = [];
+    for(const x of hs){ const q = ptsOf(x), w = plHalf(P.edges[x >> 1]);
+      if(pts.length) pts[pts.length - 1][2] = w;
+      for(let k = pts.length ? 1 : 0; k < q.length; k++) pts.push([q[k][0], q[k][1], w]); }
+    if(pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1) pts.pop();
+    for(const n of P.nodes){ if(!n.ring) continue;                     // round a ring, on its road's middle
+      let k = pts.findIndex(q => Math.abs(q[0] - n.x) < 1 && Math.abs(q[1] - n.y) < 1); if(k < 0) continue;
+      const sh = k - (pts.length >> 1); if(sh) pts.push(...pts.splice(0, (sh + pts.length) % pts.length)); k = pts.length >> 1;
+      const Rl = r0 - RH, d = q => Math.hypot(q[0] - n.x, q[1] - n.y);
+      let i = k, j = k; while(i > 0 && d(pts[i - 1]) < Rl) i--; while(j < pts.length - 1 && d(pts[j + 1]) < Rl) j++;
+      if(i === 0 || j === pts.length - 1) continue;
+      const cut = (o, q) => { const t = (Rl - d(o))/((d(q) - d(o)) || 1); return [o[0] + (q[0] - o[0])*t, o[1] + (q[1] - o[1])*t]; };
+      const e0 = cut(pts[i], pts[i - 1]), e1 = cut(pts[j], pts[j + 1]), a0 = Math.atan2(e0[1] - n.y, e0[0] - n.x), a1 = Math.atan2(e1[1] - n.y, e1[0] - n.x);
+      const sw = ((a0 - a1) % TAU + TAU) % TAU || TAU, N = Math.max(3, Math.ceil(sw/0.12)), arc = [];
+      for(let q = 0; q <= N; q++){ const t = a0 - sw*q/N; arc.push([n.x + Math.cos(t)*Rl, n.y + Math.sin(t)*Rl, RH]); }
+      arc[arc.length - 1][2] = pts[j][2]; pts[i - 1][2] = pts[i - 1][2];
+      pts.splice(i, j - i + 1, ...arc); }
+    faces.push(pts); }
+  return (P._faces = faces);
+}
+/* a block's kerb line: its paving edge (the face's middle line offset w to the right, mitred), each corner that turns filleted to
+   PL_KERB_R, a dead end turned round its end; as points, their arc lengths and their normals (toward the block) */
+function plKerbLoop(F0){
+  /* (one point where two edges meet at a node: the first edge's last point and the next's first are the same place, and a corner
+     between a run and nothing has no mitre) */
+  const F = F0.filter((p, k) => { const q = F0[(k + 1) % F0.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > 1; });
+  const n = F.length, raw = [], TAU = Math.PI*2;
+  for(let k = 0; k < n; k++){ const a = F[(k - 1 + n) % n], b = F[k], c = F[(k + 1) % n], wa = a[2], wb = b[2];
+    let d1x = b[0] - a[0], d1y = b[1] - a[1], d2x = c[0] - b[0], d2y = c[1] - b[1]; const l1 = Math.hypot(d1x, d1y) || 1, l2 = Math.hypot(d2x, d2y) || 1;
+    d1x /= l1; d1y /= l1; d2x /= l2; d2y /= l2;
+    if(d1x*d2x + d1y*d2y < -0.6){ for(let t = 0; t <= 12; t++){ const q = t/12*Math.PI;   // a dead end: round it (B4)
+      raw.push([b[0] + wa*(-d1y*Math.cos(q) + d1x*Math.sin(q)), b[1] + wa*(d1x*Math.cos(q) + d1y*Math.sin(q)), 0]); } continue; }
+    const p1x = b[0] - d1y*wa, p1y = b[1] + d1x*wa, p2x = b[0] - d2y*wb, p2y = b[1] + d2x*wb, cr = d1x*d2y - d1y*d2x;
+    if(Math.abs(cr) < 0.02){ raw.push([(p1x + p2x)/2, (p1y + p2y)/2, 0]); continue; }
+    const t = ((p2x - p1x)*d2y - (p2y - p1y)*d2x)/cr; let X = p1x + d1x*t, Y = p1y + d1y*t;
+    const m = Math.hypot(X - b[0], Y - b[1]), cap = 4*Math.max(wa, wb); if(m > cap){ X = b[0] + (X - b[0])*cap/m; Y = b[1] + (Y - b[1])*cap/m; }
+    raw.push([X, Y, Math.acos(Math.max(-1, Math.min(1, d1x*d2x + d1y*d2y)))]); }
+  return plUnfold(raw).map(plKerbFillet);
+}
+function plKerbFillet(raw){
+  /* the fillets: a turn of more than 0.3 rad laid as a sweep (a quadratic through the mitre, tangent to both runs) */
+  const pts = [], N = raw.length;
+  for(let k = 0; k < N; k++){ const b = raw[k];
+    if(b[2] < 0.3){ pts.push([b[0], b[1]]); continue; }
+    const a = raw[(k - 1 + N) % N], c = raw[(k + 1) % N], la = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, lc = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1;
+    const T = Math.min(PL_KERB_R*Math.tan(Math.min(b[2], 2.6)/2), la*0.45, lc*0.45), M = Math.max(2, Math.ceil(b[2]/0.15));
+    const A = [b[0] + (a[0] - b[0])*T/la, b[1] + (a[1] - b[1])*T/la], C = [b[0] + (c[0] - b[0])*T/lc, b[1] + (c[1] - b[1])*T/lc];
+    for(let q = 0; q <= M; q++){ const t = q/M, u = 1 - t; pts.push([u*u*A[0] + 2*u*t*b[0] + t*t*C[0], u*u*A[1] + 2*u*t*b[1] + t*t*C[1]]); } }
+  const out = []; for(const q of pts){ const l = out[out.length - 1]; if(!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 2) out.push(q); }
+  const M = out.length, s = [0], nx = [], ny = [];
+  for(let k = 1; k <= M; k++) s.push(s[k - 1] + Math.hypot(out[k % M][0] - out[k - 1][0], out[k % M][1] - out[k - 1][1]));
+  for(let k = 0; k < M; k++){ const a = out[(k - 1 + M) % M], b = out[(k + 1) % M], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    nx.push(-dy/l); ny.push(dx/l); }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for(const q of out){ x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  return { pts: out, s, nx, ny, len: s[M], bb: [x0, y0, x1, y1], cuts: [] };
+}
+/* an offset line folds back on itself where a face's sides are shorter than the street is wide (two junctions close together, a
+   short arm), and splits in two where the block pinches narrower than its streets (two lobes, each a block of its own). Cut at each
+   crossing into two loops, each worked on again: the loops wound as the whole are blocks, the ones wound against it are folds and go.
+   [x, y, turn] points in; a list of loops out (the crossing point a corner of each, its turn worked out from its new neighbours). */
+function plUnfold(R0){
+  const area = (L) => { let A = 0; for(let k = 0; k < L.length; k++){ const p = L[k], q = L[(k + 1) % L.length]; A += p[0]*q[1] - q[0]*p[1]; } return A/2; };
+  const turn = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1], l = (Math.hypot(ux, uy)*Math.hypot(vx, vy)) || 1;
+    return Math.acos(Math.max(-1, Math.min(1, (ux*vx + uy*vy)/l))); };
+  const sg = Math.sign(area(R0)), out = [], todo = [R0];
+  for(let guard = 0; todo.length && guard < 2000; guard++){ const R = todo.pop(), n = R.length; if(n < 3) continue; let hit = null;
+    for(let i = 0; i < n && !hit; i++){ const a = R[i], b = R[(i + 1) % n];
+      const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+      for(let j = i + 2; j < n; j++){ if(i === 0 && j === n - 1) continue; const c = R[j], d = R[(j + 1) % n];
+        if(Math.max(c[0], d[0]) < x0 || Math.min(c[0], d[0]) > x1 || Math.max(c[1], d[1]) < y0 || Math.min(c[1], d[1]) > y1) continue;
+        const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], den = rx*sy - ry*sx; if(Math.abs(den) < 1e-9) continue;
+        const t = ((c[0] - a[0])*sy - (c[1] - a[1])*sx)/den, u = ((c[0] - a[0])*ry - (c[1] - a[1])*rx)/den;
+        if(t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6){ hit = { i, j, x: a[0] + rx*t, y: a[1] + ry*t }; break; } } }
+    if(!hit){ const A = area(R); if(Math.sign(A) !== sg || Math.abs(A) <= 4*T2*T2) continue;
+      /* (a run straight out and back again crosses nothing: a spike, taken off) */
+      for(let again = true, g2 = 0; again && g2 < 50; g2++){ again = false;
+        for(let k = 0; k < R.length && R.length > 3; k++){ const m = R.length, a = R[(k - 1 + m) % m], b = R[k], c = R[(k + 1) % m];
+          if(turn(a, b, c) > 2.8){ R.splice(k, 1); again = true; break; } } }
+      const m = R.length; for(let k = 0; k < m; k++) R[k][2] = Math.max(R[k][2], 0) && turn(R[(k - 1 + m) % m], R[k], R[(k + 1) % m]);
+      out.push(R); continue; }
+    const { i, j } = hit, L1 = [[hit.x, hit.y, 0]].concat(R.slice(i + 1, j + 1)), L2 = R.slice(0, i + 1).concat([[hit.x, hit.y, 0]], R.slice(j + 1));
+    L1[0][2] = turn(L1[L1.length - 1], L1[0], L1[1]); const k2 = i + 1; L2[k2][2] = turn(L2[k2 - 1], L2[k2], L2[(k2 + 1) % L2.length]);
+    todo.push(L1, L2); }
+  return out;
+}
+/* the kerb line at arc length u (0..len): its paving point and its normal toward the block */
+function plLoopAt(K, u){
+  const M = K.pts.length; u = ((u % K.len) + K.len) % K.len; let lo = 0, hi = M;
+  while(hi - lo > 1){ const m = (lo + hi) >> 1; if(K.s[m] <= u) lo = m; else hi = m; }
+  const b = (lo + 1) % M, f = (u - K.s[lo])/((K.s[lo + 1] - K.s[lo]) || 1), nx = K.nx[lo] + (K.nx[b] - K.nx[lo])*f, ny = K.ny[lo] + (K.ny[b] - K.ny[lo])*f, l = Math.hypot(nx, ny) || 1;
+  return { x: K.pts[lo][0] + (K.pts[b][0] - K.pts[lo][0])*f, y: K.pts[lo][1] + (K.pts[b][1] - K.pts[lo][1])*f, nx: nx/l, ny: ny/l, k: lo };
+}
+/* THE KIT, built once: the kerb lines, the crossings (and the ramps and cuts they make), each street's mid run */
+function plKit(P){
+  if(P._kit) return P._kit;
+  const RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR, TAU = Math.PI*2;
+  const kerbs = plFaces(P).filter(F => F.length > 2).flatMap(plKerbLoop);
+  /* where a kerb runs: in the plan's cells (a point a little into the block from it) */
+  for(const K of kerbs){ K.mine = K.pts.map((q, k) => spInPlan((q[0] + K.nx[k]*60)/BLOCK, (q[1] + K.ny[k]*60)/BLOCK)); }
+  /* each street's ends: the arms out of each node, in turn round it */
+  const arms = P.nodes.map(() => []);
+  P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
+    arms[e.a].push({ k, out: p, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), w: plHalf(e), rim: e.kind === "rim" });
+    arms[e.b].push({ k, out: p.slice().reverse(), ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]), w: plHalf(e), rim: e.kind === "rim" }); });
+  const ends = P.edges.map(() => [0, 0]), cross = [], ramps = [];
+  P.nodes.forEach((n, ni) => { const A = arms[ni].sort((p, q) => p.ang - q.ang), m = A.length;
+    const junction = n.ring || m >= 3;
+    for(let s = 0; s < m; s++){ const a = A[s], e = P.edges[a.k], atA = e.pts[0][0] === a.out[0][0] && e.pts[0][1] === a.out[0][1];
+      /* where its kerbs meet the neighbours' (each side's corner, along this arm) */
+      let back = a.w;
+      if(n.ring) back = r0;
+      else if(m >= 2) for(const b of [A[(s + 1) % m], A[(s - 1 + m) % m]]){ let D = Math.abs(((b.ang - a.ang) % TAU + TAU + Math.PI) % TAU - Math.PI);
+        if(D < Math.PI - 0.05 && D > 0.05) back = Math.max(back, (b.w + a.w*Math.cos(D))/Math.sin(D)); }
+      if(m === 1) back = 0;
+      const Dc = back + PL_CROSS_OFF;
+      ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1, w: a.w };
+      if(!junction || a.rim) continue;
+      const C = plCurve(a.out); if(C.len < Dc + ZEBRA.half + 300) { ends[a.k][atA ? 0 : 1].Dc = 0; continue; }
+      const c = C.at(Dc, 0), q = C.at(Dc + 1, 0), ux = q.x - c.x, uy = q.y - c.y, ul = Math.hypot(ux, uy) || 1;
+      const X = { x: c.x, y: c.y, ux: ux/ul, uy: uy/ul, nx: -uy/ul, ny: ux/ul, w: a.w, ok: 0, _k: cross.length, ni, end: ends[a.k][atA ? 0 : 1] };
+      cross.push(X); } });
+  /* a crossing never inside another junction's box (two junctions close together: the one further in is kept off) */
+  { const jb = []; P.nodes.forEach((n, ni) => { if(n.ring) jb.push([n.x, n.y, r0 + RH, ni]); else if(arms[ni].length >= 3) jb.push([n.x, n.y, Math.max(...arms[ni].map(a => a.w))*1.6, ni]); });
+    const keepX = cross.filter(X => !jb.some(([x, y, r, ni]) => ni !== X.ni && Math.hypot(X.x - x, X.y - y) < r + ZEBRA.half + X.w*0.5)
+      && !cross.some(Y => Y !== X && Y._k < X._k && Math.hypot(X.x - Y.x, X.y - Y.y) < 2*ZEBRA.half + Math.max(X.w, Y.w)));
+    for(const X of cross) if(!keepX.includes(X)) X.end.Dc = 0;
+    cross.length = 0; for(const X of keepX) cross.push(X); }
+  /* the cuts: where each crossing meets a kerb line, the pad's width (+/-TILE about the crossing's line) */
+  for(const X of cross){ for(const K of kerbs){
+    if(X.x < K.bb[0] - 900 || X.x > K.bb[2] + 900 || X.y < K.bb[1] - 900 || X.y > K.bb[3] + 900) continue;
+    const M = K.pts.length;
+    for(let k = 0; k < M; k++){ const p = K.pts[k], q = K.pts[(k + 1) % M];
+      const sp = (p[0] - X.x)*X.ux + (p[1] - X.y)*X.uy, sq = (q[0] - X.x)*X.ux + (q[1] - X.y)*X.uy;
+      const tp = (p[0] - X.x)*X.nx + (p[1] - X.y)*X.ny, tq = (q[0] - X.x)*X.nx + (q[1] - X.y)*X.ny;
+      if(Math.abs(Math.abs(tp) - X.w) > 90 || Math.abs(Math.abs(tq) - X.w) > 90 || Math.sign(tp) !== Math.sign(tq)) continue;
+      if(Math.max(sp, sq) < -TILE || Math.min(sp, sq) > TILE) continue;
+      const L = K.s[k + 1] - K.s[k], uAt = v => K.s[k] + L*Math.max(0, Math.min(1, (v - sp)/((sq - sp) || 1)));
+      const u0 = uAt(-TILE), u1 = uAt(TILE), lo = Math.min(u0, u1), hi = Math.max(u0, u1);
+      const last = K.cuts[K.cuts.length - 1];
+      if(last && last.X === X && lo <= last.c1 + 4){ last.c1 = Math.max(last.c1, hi); continue; }
+      K.cuts.push({ c0: lo, c1: hi, X, side: Math.sign(tp) }); } }
+    for(const K of kerbs) K.cuts.sort((a, b) => a.c0 - b.c0); }
+  for(const X of cross){ const sides = new Set(); for(const K of kerbs) for(const c of K.cuts) if(c.X === X) sides.add(c.side);
+    X.ok = sides.size === 2;
+    if(X.ok) for(const sd of [-1, 1]) ramps.push({ x: X.x + X.nx*sd*(X.w + T2), y: X.y + X.ny*sd*(X.w + T2), fx: -X.nx*sd, fy: -X.ny*sd }); }
+  for(const K of kerbs) K.cuts = K.cuts.filter(c => c.X.ok && c.c0 > 0 && c.c1 < K.len);
+  /* each street's own frame and its mid run (the junction boxes, the ring, a dead end's round off it) */
+  const streets = P.edges.map((e, k) => { if(e.kind === "rim") return null;
+    const C = plCurve(e.pts), [A, B] = ends[k], w = plHalf(e);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for(const q of e.pts){ x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    return { k, C, w, A, B, bb: [x0 - w, y0 - w, x1 + w, y1 + w] }; }).filter(Boolean);
+  const nodeW = P.nodes.map((n, ni) => Math.max(0, ...arms[ni].filter(a => !a.rim).map(a => a.w)));
+  let rh = null; { rh = new Map(); for(const r of ramps){ const key = Math.floor(r.x/T2) + "," + Math.floor(r.y/T2); if(!rh.has(key)) rh.set(key, []); rh.get(key).push(r); } }
+  return (P._kit = { kerbs, cross, ramps, streets, rampHash: rh, nodeW });
+}
+/* the plan's ramp mouths, open to him (owAtRampMouth): from the stone's road face to the back of the pad, the pad and its flares across */
+/* THE PLAN'S STREET FURNITURE, the Flats' own (cityFurnitureForEdge's kerb passes, the same strides and gates): along each kerb line
+   in the plan, on the kerb row (TILE in from the stone, lane 0) -- lamps on the city's lamp stride, arms in over the walk; palms (or the
+   hood's street trees) half a stride off them, gated by the hood's palms; hydrants on their own stride, 55% of slots, 35% burst; a bin
+   now and then. Kept off the ramp pads and their flares, out of the junctions' corners and off the crossings. Built once, keyed by the
+   kerb line and the order made (the plan is fixed), hashed for cityFurnitureNear: the props ARE the city's, drawn, hit and harvested
+   with the rest. */
+function plFurniture(grid){
+  const P = grid.plan; if(!P) return null;
+  if(P._furn) return P._furn;
+  const K = plKit(P), out = [], step = LAMP_ACT.spacing*T2*CITY_FURN.lampInfra*CITY_FURN.cal.lamp, hstep = 1628*CITY_FURN.infra*CITY_FURN.cal.hydrant;
+  const junc = P.nodes.filter(n => n.ring || n.deg >= 3), CLR = CITY_FURN.cornerClear;
+  const RAMP_ALONG = TILE + T2 + 20, RAMP_LAT = TILE + 50;
+  const onPad = (x, y) => { for(const r of K.cross) if(Math.abs(r.x - x) + Math.abs(r.y - y) < r.w + SIDEWALK_W + RAMP_ALONG + 60){
+      const dx = x - r.x, dy = y - r.y; if(Math.abs(dx*r.ux + dy*r.uy) < RAMP_ALONG + TILE && Math.abs(dx*r.nx + dy*r.ny) < r.w + T2 + RAMP_LAT) return true; }
+    return false; };
+  const nearJunction = (x, y) => junc.some(n => Math.hypot(n.x - x, n.y - y) < (n.ring ? BLOCK*STREETPLAN.ringR + ROAD_HALF + SIDEWALK_W : 0) + ROAD_HALF*1.5 + SIDEWALK_W + CLR*0.5);
+  const onWalk = (x, y) => grid.classify(x, y) === "sidewalk";
+  const used = [];
+  const free = (x, y, r) => !used.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < r);
+  K.kerbs.forEach((L, li) => {
+    const R = mulberry32((0x51a3 ^ Math.imul(li + 1, 0x9e3779b1)) >>> 0), RT = mulberry32((0x7a3e ^ Math.imul(li + 7, 0x85ebca6b)) >>> 0);
+    const spot = u => { const q = plLoopAt(L, u); if(!L.mine[q.k]) return null;
+      const x = q.x + q.nx*TILE, y = q.y + q.ny*TILE;
+      if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y)) return null;
+      /* the prop's quadrant: the q whose across axis (DIRV[(q+1)%4]) runs toward the road */
+      let f = 0, bd = -2; for(let k = 0; k < 4; k++){ const d = DIRV[(k + 1) % 4], v = -(d.x*q.nx + d.y*q.ny); if(v > bd){ bd = v; f = k; } }
+      return { x, y, f }; };
+    const place = (type, sp, extra) => { const fdv = DIRV[sp.f];
+      const ob = { type, s: 0, row: 0, f: sp.f, wA: Math.atan2(-fdv.x, fdv.y), wx: Math.round(sp.x), wy: Math.round(sp.y), hit: false, cf: 1, plan: 1,
+                   key: "pl," + li + "," + out.length };
+      if(extra) Object.assign(ob, extra); out.push(ob); used.push([ob.wx, ob.wy]); return ob; };
+    const hood = u => { const q = plLoopAt(L, u); return hoodAtWorld(q.x, q.y) || BLEND; };
+    /* lamps, then hydrants, then palms (infrastructure first claim on the kerb), then a bin or two */
+    for(let u = step*0.25; u < L.len; u += step){ const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
+      place("lamp", sp, { armSign: -1, lampSeed: (R()*4294967296) >>> 0, mal: R() < LAMP_ACT.malRate }); }
+    for(let u = hstep*0.4; u < L.len; u += hstep){ const sp = spot(u); if(!sp || R() >= 0.55 || !free(sp.x, sp.y, T2*4)) continue;
+      const b = R() < 0.35; place("hydrant", sp, { burst: b, burstT: b ? -1e9 : undefined, pudDir: b ? (R() < 0.5 ? -1 : 1) : undefined }); }
+    let side = null;                                                   // (this kerb's kind of street tree, as a block side's)
+    for(let u = step*0.75; u < L.len; u += step){ const hd = hood(u); if(R() > hd.palms) continue; const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
+      const dwarf = R() < 0.25, tk = RT() < STREET_TREES.mixed ? streetTreePick(hd, RT()) : (side || (side = streetTreePick(hd, RT())));
+      if(tk === "palm") place(dwarf ? "palmDwarf" : "palm", sp); else place("palm", sp, { tree: tk }); }
+    for(let u = step*0.5; u < L.len; u += step*2.5){ if(R() > 0.35) continue; const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
+      propSpawnState("bin", place("bin", sp), R, () => {}); }
+  });
+  const H = new Map(); for(const pr of out){ const k = Math.floor(pr.wx/BLOCK) + "," + Math.floor(pr.wy/BLOCK); if(!H.has(k)) H.set(k, []); H.get(k).push(pr); }
+  return (P._furn = { list: out, H });
+}
+function plFurnitureNear(grid, x, y, R, out){
+  const F = plFurniture(grid); if(!F) return;
+  for(let i = Math.floor((x - R)/BLOCK); i <= Math.floor((x + R)/BLOCK); i++) for(let j = Math.floor((y - R)/BLOCK); j <= Math.floor((y + R)/BLOCK); j++){
+    const L = F.H.get(i + "," + j); if(!L) continue;
+    for(const pr of L) if(!pr.taken && Math.abs(pr.wx - x) + Math.abs(pr.wy - y) <= R) out.push(pr); }
+}
+function plRampMouth(P, x, y, cx, cy){
+  const K = plKit(P), ci = Math.floor(x/T2), cj = Math.floor(y/T2), RX = WORLD_RAMP.baseCross, UR = T2 + KERB_STONE.w;
+  for(let i = ci - 2; i <= ci + 2; i++) for(let j = cj - 2; j <= cj + 2; j++){ const a = K.rampHash.get(i + "," + j); if(!a) continue;
+    for(const r of a){ const u = (x - r.x)*r.fx + (y - r.y)*r.fy, vx = (cx === undefined ? x : cx) - r.x, vy = (cy === undefined ? y : cy) - r.y;
+      if(u >= -T2 && u <= UR && Math.abs(vx*r.fy - vy*r.fx) <= RX) return true; } }
+  return false;
+}
+/* THE PLAN'S GROUND (ground pass, after the lattice's): in the Flats' order (G10) -- the asphalt and its wear, the gutter, the paint,
+   the ramps, then the stone. Laid in lengths through W (BD1/BD4), each piece culled to the view. */
 function spGroundPaint(S, g, onScreen, cullSpan){
   const P = S.route && S.route.grid && S.route.grid.plan; if(!P) return;
-  const near = e => e.pts.some(p => Math.abs(p[0] - S.camX) + Math.abs(p[1] - S.camY) < cullSpan + BLOCK);
-  const lay = (pts, w, col) => { for(const q of spBand(pts, w)){ const Q = q.map(p => S.W(p[0], p[1], 0)); if(onScreen(Q)) S.quadOn(g, Q, col); } };
-  const E = P.edges.filter(near); const RH = ROAD_HALF, SW = SIDEWALK_W, d = S.d, pave = mixC(d.pave, d.paveB, 0.5);
-  const half = e => e.kind === "art" ? RH*1.5 : RH;
-  const disc = (x, y, r, col) => { const Q = []; for(let k = 0; k < 28; k++){ const t = k/28*Math.PI*2; Q.push(S.W(x + Math.cos(t)*r, y + Math.sin(t)*r, 0)); }
-    if(!onScreen(Q)) return; const c = S.W(x, y, 0); for(let k = 0; k < Q.length; k++) S.quadOn(g, [c, Q[k], Q[(k + 1) % Q.length]], col); };
-  const rings = P.rings.filter(([x, y]) => Math.abs(x - S.camX) + Math.abs(y - S.camY) <= cullSpan + 2*BLOCK), r = BLOCK*STREETPLAN.ringR;
-  /* the walks, the rings' walks with them; then the kerbs and asphalt, so every arm runs through its ring's walk into the ring */
-  for(const e of E) lay(e.pts, half(e) + SW, pave);
-  for(const [x, y] of rings) disc(x, y, r + SW, pave);
-  for(const e of E) lay(e.pts, half(e) + 14, d.paveEdge || 0xa8a294);
-  for(const [x, y] of rings) disc(x, y, r + 14, d.paveEdge || 0xa8a294);
-  for(const e of E) lay(e.pts, half(e), d.road);
-  for(const [x, y] of rings){ disc(x, y, r, d.road); disc(x, y, r - 2*RH, d.paveEdge || 0xa8a294); disc(x, y, r - 2*RH - 14, 0x8fb46a); }
+  const KT = plKit(P), RH = ROAD_HALF, d = S.d, r0 = BLOCK*STREETPLAN.ringR, cx = S.camX, cy = S.camY, span = cullSpan + BLOCK;
+  const nearBB = b => b[2] > cx - span && b[0] < cx + span && b[3] > cy - span && b[1] < cy + span;
+  const nearP = (x, y, pad) => Math.abs(x - cx) < span + pad && Math.abs(y - cy) < span + pad;
+  const Wq = (pts, z) => pts.map(p => S.W(p[0], p[1], z || 0));
+  const quad = (pts, col, al, z) => { const Q = Wq(pts, z); if(onScreen(Q)) S.quadOn(g, Q, col, al); };
+  const disc = (x, y, r, col, z) => { const Q = []; for(let k = 0; k < 40; k++){ const t = k/40*Math.PI*2; Q.push(S.W(x + Math.cos(t)*r, y + Math.sin(t)*r, z || 0)); }
+    if(onScreen(Q)) S.quadOn(g, Q, col); };
+  const streets = KT.streets.filter(s => nearBB(s.bb)), rings = P.rings.filter(([x, y]) => nearP(x, y, r0));
+  /* 1. THE ASPHALT: each street to its half width, a disc at each node (the junction's box), each ring's road */
+  for(const st of streets){ const L = st.C.len;
+    for(let s = 0; s < L; s += 160){ const s1 = Math.min(L, s + 160), a = st.C.at(s, -st.w), b = st.C.at(s1, -st.w), c = st.C.at(s1, st.w), e = st.C.at(s, st.w);
+      quad([[a.x, a.y], [b.x, b.y], [c.x, c.y], [e.x, e.y]], d.road); } }
+  P.nodes.forEach((n, ni) => { const w = KT.nodeW[ni]; if(!n.ring && w && nearP(n.x, n.y, 600)) disc(n.x, n.y, w, d.road); });
+  for(const [x, y] of rings) disc(x, y, r0, d.road);
+  /* 2. ITS WEAR, the Flats' (ROAD_ART): each street's run between its junction boxes, bent along it; each box; each ring */
+  for(const st of streets){ const L = st.C.len, s0 = st.A.junction ? st.A.back : 0, s1 = L - (st.B.junction ? st.B.back : 0);
+    if(s1 - s0 > 60) roadAsphaltPaint(plCurveS(S, st.C), g, { ax: 0, ay: 0, dv: { x: 1, y: 0 }, rv: { x: 0, y: 1 }, s0, s1, len: L, key: "sp" + st.k, vp: true }); }
+  P.nodes.forEach(n => { if(!n.ring && n.deg >= 3 && nearP(n.x, n.y, 600)) roadJunctionPaint(S, g, n); });
+  for(const [x, y] of rings) roadRoundPaint(S, g, (u, v) => S.W(x + u, y + v, 0.45), r0 - 2*RH + KERB_STONE.w + 24, r0 - KERB_STONE.w - CURB_W - 14, r0 - ROAD_HALF + TRAF_LANE, "spr" + Math.round(x) + "," + Math.round(y));
+  /* 3. THE GUTTER along every kerb line (and round each ring's island): the pan, its grime at the kerb's foot, the lip where it meets
+     the asphalt, a joint across it every T2 */
+  const GUT = 0x9a9488, KW = KERB_STONE.w;
+  const kerbs = KT.kerbs.filter(K => nearBB([K.bb[0] - 200, K.bb[1] - 200, K.bb[2] + 200, K.bb[3] + 200]));
+  for(const K of kerbs){ const M = K.pts.length;
+    const off = (k, o) => [K.pts[k % M][0] - K.nx[k % M]*o, K.pts[k % M][1] - K.ny[k % M]*o];
+    let nextJ = Math.ceil(0/T2)*T2;
+    for(let k = 0; k < M; k++){ if(!K.mine[k] && !K.mine[(k + 1) % M]) continue; const p = K.pts[k]; if(!nearP(p[0], p[1], 200)) continue;
+      quad([off(k, KW), off(k + 1, KW), off(k + 1, KW + CURB_W), off(k, KW + CURB_W)], GUT, 1, 0.6);
+      quad([off(k, KW), off(k + 1, KW), off(k + 1, KW + CURB_W*0.3), off(k, KW + CURB_W*0.3)], GUT_GRIME, 0.45, 0.6);
+      const a = S.W(...off(k, KW + CURB_W), 0.6), b = S.W(...off(k + 1, KW + CURB_W), 0.6);
+      if(onScreen([a, b])){ g.lineStyle(Math.max(1, S.K*0.8), GUT_LIP, 0.9); g.lineBetween(a.x, a.y, b.x, b.y);
+        g.lineStyle(1, GUT_JOINT, 1);
+        for(let u = Math.ceil(K.s[k]/T2)*T2; u < K.s[k + 1]; u += T2){ const q = plLoopAt(K, u), A = S.W(q.x - q.nx*KW, q.y - q.ny*KW, 0.6), B = S.W(q.x - q.nx*(KW + CURB_W), q.y - q.ny*(KW + CURB_W), 0.6);
+          g.lineBetween(A.x, A.y, B.x, B.y); } } }
+    /* the strip the stone would stand on, across each pad, is the gutter's concrete too */
+    for(const c of K.cuts){ const N = 4, Q = [];
+      for(let i = 0; i <= N; i++){ const q = plLoopAt(K, c.c0 + (c.c1 - c.c0)*i/N); Q.push([q.x - q.nx*KW, q.y - q.ny*KW]); }
+      for(let i = N; i >= 0; i--){ const q = plLoopAt(K, c.c0 + (c.c1 - c.c0)*i/N); Q.push([q.x, q.y]); }
+      quad(Q, GUT, 1, 0.6); } }
+  /* 4. THE PAINT, mid-run as the Flats': the centre dashes (clear of the zebras), the bike lanes, the zebras and stop lines */
+  const ZW = ZEBRA.half;
+  for(const st of streets){ const L = st.C.len, C = st.C;
+    const lo = st.A.Dc ? st.A.Dc + ZW + 14 : st.A.junction ? st.A.back : 0, hi = L - (st.B.Dc ? st.B.Dc + ZW + 14 : st.B.junction ? st.B.back : st.B.dead ? st.w : 0);
+    if(hi - lo > 40){ const DASH = T2*2.5, n = Math.max(1, Math.round((hi - lo)/DASH)), per = (hi - lo)/n;
+      for(let i = 0; i < n; i++){ const a = lo + per*0.25 + i*per, b = a + per*0.5, A = C.at(a, -4), B = C.at(b, -4), Cc = C.at(b, 4), D = C.at(a, 4);
+        quad([[A.x, A.y], [B.x, B.y], [Cc.x, Cc.y], [D.x, D.y]], d.roadLine, roadPaintWear(A.x, A.y), 3); } }
+    /* the bike lanes (BIKE_LANE): green between two white lines on the riders' line each side, a stencil now and then */
+    { const BL = BIKE_LANE, zw = ZW + ZEBRA.gap + ZEBRA.w + 10;
+      const b0 = st.A.Dc ? st.A.Dc + zw : (st.A.junction ? st.A.back : 0) + BL.end, b1 = L - (st.B.Dc ? st.B.Dc + zw : (st.B.junction ? st.B.back : st.B.dead ? st.w : 0) + BL.end);
+      if(b1 - b0 >= BL.min) for(const sd of [-1, 1]){
+        const rw = lotDriveRand(natStrSeed("spbl" + st.k + sd)), t0 = sd*(STREET_RIDER.lane - BL.half), t1 = sd*(STREET_RIDER.lane + BL.half);
+        const wear = 0.55 + 0.45*roadPaintWear(C.at(b0, t1).x, C.at(b0, t1).y);
+        const Qa = (u, u1, a, b, col, al) => { const p = C.at(u, a), q = C.at(u1, a), r = C.at(u1, b), s = C.at(u, b); quad([[p.x, p.y], [q.x, q.y], [r.x, r.y], [s.x, s.y]], col, al, 2.9); };
+        for(let u = b0; u < b1 - 1;){ const u1 = Math.min(b1, u + 120 + rw()*260); Qa(u, u1, t0, t1, BL.green, (0.68 + 0.14*rw())*wear); u = u1; }
+        for(const t of [t0, t1]) for(let u = b0; u < b1 - 1;){ const u1 = Math.min(b1, u + 30 + rw()*70), gap = rw() < 0.1;
+          if(!gap) Qa(u, u1, t - BL.line/2, t + BL.line/2, d.roadLine, (0.45 + 0.5*rw())*wear); u = u1 + (gap ? 6 + rw()*14 : 0); }
+        const n = Math.max(1, Math.round((b1 - b0)/BL.every)), tc = sd*STREET_RIDER.lane, hd = sd > 0 ? 1 : -1;
+        for(let k = 0; k < n; k++){ const uc = b0 + (b1 - b0)*(k + 0.5)/n, R = BL.wheel, wb = R*2.6;
+          const Pp = (f, x) => { const q = C.at(uc + hd*f, tc + x); return S.W(q.x, q.y, 3); };
+          const o = Pp(0, 0); if(!onScreen([o])) continue;
+          const ring = fc => { const r = []; for(let i = 0; i < 16; i++){ const w = i/16*Math.PI*2; r.push(Pp(fc + Math.cos(w)*R, Math.sin(w)*R)); } return r; };
+          g.lineStyle(Math.max(1, BL.stroke*S.K*0.42), 0xf2f0ea, (0.45 + 0.4*rw())*wear);
+          g.strokePoints(ring(-wb/2), true); g.strokePoints(ring(wb/2), true);
+          const Ln = (a, b) => { const A = Pp(a[0], a[1]), B = Pp(b[0], b[1]); g.lineBetween(A.x, A.y, B.x, B.y); };
+          const rh = [-wb/2, 0], fh = [wb/2, 0], bb = [-wb*0.05, 0], stt = [-wb*0.2, -R*1.3], ht = [wb*0.32, -R*1.3];
+          Ln(rh, bb); Ln(bb, stt); Ln(stt, rh); Ln(stt, ht); Ln(bb, ht); Ln(ht, fh); } } } }
+  for(const X of KT.cross){ if(!X.ok || !nearP(X.x, X.y, 400)) continue;
+    const ZE = X.w - KERB_STONE.w - 20, NB = ZEBRA.bars, bw = 2*ZE/(2*NB - 1);
+    const Q = (u0, u1, t0, t1, z, col, al) => quad([[X.x + X.ux*u0 + X.nx*t0, X.y + X.uy*u0 + X.ny*t0], [X.x + X.ux*u1 + X.nx*t0, X.y + X.uy*u1 + X.ny*t0],
+                                                  [X.x + X.ux*u1 + X.nx*t1, X.y + X.uy*u1 + X.ny*t1], [X.x + X.ux*u0 + X.nx*t1, X.y + X.uy*u0 + X.ny*t1]], col, al, z);
+    for(let k = 0; k < NB; k++){ const t0 = -ZE + 2*k*bw; Q(-ZW, ZW, t0, t0 + bw, 3.4, 0xece7da, 0.6 + 0.4*roadPaintWear(X.x + X.nx*t0, X.y + X.ny*t0 + k)); }
+    Q(ZW + ZEBRA.gap, ZW + ZEBRA.gap + ZEBRA.w, -ZE, 0, 3.4, 0xece7da, 1); }      // the stop line, on the lane coming in (keeping right)
+  /* 5. THE RAMPS, before the stone (as the Flats'): the city's sidewalkend, turned to the street it crosses */
+  for(const r of KT.ramps){ if(!nearP(r.x, r.y, 300) || !S.visProp("sidewalkend", r.x, r.y)) continue;
+    S.drawProp(g, "sidewalkend", r.x, r.y, S._matT || 0, Math.atan2(r.fy, r.fx)/(Math.PI/2), 0, null, null, Object.assign({}, WORLD_RAMP, { cont: true })); }
+  /* 6. THE STONE: each kerb line one path (kerbPath), in lengths; cut at each pad -- full height to the flare, the flare down to the
+     pad's height, nothing across the pad, the flare up -- with a joint every T2 along the runs */
+  const KH = KERB_STONE.h, LOWH = WORLD_RAMP.streetZ;
+  const sec = (K, u, h) => { const q = plLoopAt(K, u); return { rx: q.x - q.nx*KW, ry: q.y - q.ny*KW, px: q.x, py: q.y, h }; };
+  const draw = part => {
+    const SS = part.map(u => sec(K_, u, KH)), joints = [];
+    for(let j = Math.ceil(part[0]/T2)*T2; j < part[part.length - 1]; j += T2){ let q = 0; while(q < part.length - 2 && part[q + 1] < j) q++;
+      joints.push(q + (j - part[q])/((part[q + 1] - part[q]) || 1)); }
+    S.kerbPath(g, SS, { joints }); };
+  let K_ = null;
+  const run = (K, u0, u1) => {
+    if(u0 < 0){ run(K, u0 + K.len, K.len); u0 = 0; }
+    if(u1 - u0 < 1) return;
+    K_ = K;
+    const us = [u0]; for(let k = plLoopAt(K, u0).k + 1; k < K.pts.length && K.s[k] < u1; k++) if(K.s[k] > u0 + 1) us.push(K.s[k]);
+    us.push(u1);
+    let cur = [];
+    /* (the stone's top fills as one polygon a piece: a piece is cut where its bow would show -- length x turn kept tiny -- so a long
+       sweep is laid in short near-straight lengths, a tight fillet still one piece) */
+    const flush = () => { if(cur.length > 1){ let i0 = 0, L = 0, th = 0, n0 = plLoopAt(K, cur[0]);
+      for(let i = 1; i < cur.length; i++){ const q = plLoopAt(K, cur[i]), dt = Math.abs(Math.atan2(n0.nx*q.ny - n0.ny*q.nx, n0.nx*q.nx + n0.ny*q.ny));
+        L += cur[i] - cur[i - 1]; th += dt; n0 = q;
+        if(i === cur.length - 1 || i - i0 >= 16 || L*th > 18){ draw(cur.slice(i0, i + 1)); i0 = i; L = 0; th = 0; } } }
+      cur = []; };
+    for(let i = 0; i < us.length - 1; i++){ const m = plLoopAt(K, (us[i] + us[i + 1])/2);
+      if(K.mine[m.k] && nearP(m.x, m.y, 800)){ if(!cur.length) cur.push(us[i]); cur.push(us[i + 1]); } else flush(); }
+    flush(); };
+  for(const K of kerbs){ 
+    if(!K.cuts.length){ run(K, 0, K.len); continue; }
+    let cur = K.cuts[K.cuts.length - 1].c1 + T2 - K.len;                   // (round the loop: from the last pad's far flare)
+    for(const c of K.cuts){ const fs0 = c.c0 - T2, fs1 = c.c1 + T2;
+      run(K, cur, fs0);
+      const q = plLoopAt(K, c.c0); if(nearP(q.x, q.y, 400) && K.mine[q.k]){ S.kerbPath(g, [sec(K, fs0, KH), sec(K, c.c0, LOWH)]); S.kerbPath(g, [sec(K, fs1, KH), sec(K, c.c1, LOWH)]); }
+      cur = fs1; } }
+  /* 7. EACH RING'S ISLAND: its gutter, its stone (the lawn inside at its height: no back face), its raised lawn */
+  for(const [x, y] of rings){ const ri = r0 - 2*RH, N = 56, TAU = Math.PI*2;
+    const ringQ = (ra, rb, z, col, al) => { for(let i = 0; i < N; i++){ const a = i/N*TAU, b = (i + 1)/N*TAU;
+      quad([[x + Math.cos(a)*ra, y + Math.sin(a)*ra], [x + Math.cos(b)*ra, y + Math.sin(b)*ra], [x + Math.cos(b)*rb, y + Math.sin(b)*rb], [x + Math.cos(a)*rb, y + Math.sin(a)*rb]], col, al, z); } };
+    ringQ(ri + KW, ri + KW + CURB_W, 0.6, GUT, 1); ringQ(ri + KW, ri + KW + CURB_W*0.3, 0.6, GUT_GRIME, 0.45);
+    const SS = []; for(let i = 0; i <= N; i++){ const t = i/N*TAU; SS.push({ rx: x + Math.cos(t)*(ri + KW), ry: y + Math.sin(t)*(ri + KW), px: x + Math.cos(t)*ri, py: y + Math.sin(t)*ri, h: KH }); }
+    for(let i = 0; i < N; i += 4) S.kerbPath(g, SS.slice(i, i + 5), { noBack: true });   // (in short sweeps: one fill a piece)
+    disc(x, y, ri, 0x9fbd6a, KH); disc(x, y, ri - 40, 0x97b563, KH + 0.2); }
 }
 /* the plan on the map (stage 1): its ground paved over the lattice's in its cells, lots in rows, then its streets at their real width,
    avenues wider with a centre line, the river over the streets (only avenues bridge it, laid after), roundabouts last. */
