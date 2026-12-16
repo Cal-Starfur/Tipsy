@@ -195200,6 +195200,13 @@ function cpLook(p){ return p.look || (p.lookFn ? (p.look = p.lookFn()) : null); 
                              jail counts, "down" sets, a piece repainted without them
      }
    The entry says where they are and how to hold their clock; the spec says what it means to hit them. */
+/* THEIR OWN WORDS (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"): a population's
+   knock spec can hand knockDown `lines` -- { up, mad, kind, leave, kindLeave }, each an array of lines in who they are (the guard's,
+   the fishmonger's, a pupil's) -- and the getting up, the words and the walking off say those; any it leaves out are the street's */
+function knockLines(K, k){
+  const L = K && K.lines, a = L && (L[k] || (k === 'kindLeave' ? L.leave : k === 'kind' ? null : null));
+  return a && a.length ? a : null;
+}
 const cpLookArr = L => Object.assign([L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe], { uni: L.uniform, dress: L.dress });   // (knockDown's look: the six parts, and the uniform and dress a street look carries)
 const cpLookPlain = L => [L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe];
 /* the street's look for a knock-down (a dog's owner, an errand driver: adults, with the aid their set allows; or a named local) */
@@ -253579,7 +253586,7 @@ class WorldScene extends Phaser.Scene {
       if(!K.landed && el >= SR.fallMs){ K.landed = true; if(!K.chair && el < SR.fallMs + 400 && typeof sfxThump === "function") sfxThump(0.3); }   // the thump as they land
       /* far behind him (a new route, a teleport): over and done with */
       if(Math.hypot(K.x - this.botX, K.y - this.botY) > 6000){ this.knockEnd(K, t); list.splice(i, 1); continue; }
-      if(!K.upSaid && el > dn - SR.getUpMs*0.4){ K.upSaid = true; this.npcSay(K, null, sayPick(K.mood === 'young' ? SAY.youngUp : K.mood === 'polite' ? SAY.politeUp : SAY.riderUp), 2000, undefined, 150); }
+      if(!K.upSaid && el > dn - SR.getUpMs*0.4){ K.upSaid = true; this.npcSay(K, null, sayPick(knockLines(K, 'up') || (K.mood === 'young' ? SAY.youngUp : K.mood === 'polite' ? SAY.politeUp : SAY.riderUp)), 2000, undefined, 150); }
       if(el < dn) continue;
       /* (up: over to what they dropped, and it back in hand, before anything else -- KNOCK_DROP) */
       if(K.drop && !K.drop.got){ if(el - dn < knockDropPlan(K).total) continue; K.drop.got = true; K.ref.carry = K.drop.carry; }
@@ -253646,8 +253653,8 @@ class WorldScene extends Phaser.Scene {
     if(M.leave == null && ow && this.state === "play" && !(C.hunt && C.hunt.stage === "chase")) meetTick(this, ow, M);
     if(t >= arr && !C.hunt && C.said === undefined && M.leave == null){
       C.said = t;
-      if(K.mood === 'polite') this.npcSay(K, at, sayPick(K.chair ? SAY.chairKind : SAY.politeTalk), 2200);
-      else this.npcSay(K, at, sayPick(K.chair ? SAY.chairMad : K.scoot ? SAY.riderMad : K.mood === 'young' ? SAY.youngMad : SAY.walkMad), 2200, "mad");
+      if(K.mood === 'polite') this.npcSay(K, at, sayPick(knockLines(K, 'kind') || (K.chair ? SAY.chairKind : SAY.politeTalk)), 2200);
+      else this.npcSay(K, at, sayPick(knockLines(K, 'mad') || (K.chair ? SAY.chairMad : K.scoot ? SAY.riderMad : K.mood === 'young' ? SAY.youngMad : SAY.walkMad)), 2200, "mad");
       if(C.kick) C.kickT = t + 900;
     }
     if(C.kickT !== undefined && t >= C.kickT){
@@ -253667,7 +253674,7 @@ class WorldScene extends Phaser.Scene {
       if(M.leave == null && ke > PED_KICK.windup + PED_KICK.swing + PED_KICK.hold) M.leave = t;
     } else if(M.leave == null && C.said !== undefined && !C.kick && t - C.said > STREET_RIDER.talkMs){
       M.leave = t;
-      this.npcSay(K, at, sayPick(K.chair ? (K.mood === 'polite' ? SAY.chairLeaveKind : SAY.chairLeaveMad) : K.mood === 'polite' ? SAY.politeLeave : SAY.riderLeave), 1800);
+      this.npcSay(K, at, sayPick(knockLines(K, K.mood === 'polite' ? 'kindLeave' : 'leave') || (K.chair ? (K.mood === 'polite' ? SAY.chairLeaveKind : SAY.chairLeaveMad) : K.mood === 'polite' ? SAY.politeLeave : SAY.riderLeave)), 1800);
     }
     return M.leave != null && !hospWalkAt(M, t);
   }
