@@ -207614,7 +207614,7 @@ MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ri
   let on = false; try { on = new URLSearchParams(location.search).get('test') === 'night-watch' || location.hash === '#night-watch'; } catch(e){}
   if(!on) return;
   NW.test = true; NIGHT_CLOCK.time = 22;
-  const B = NW_PLAN.start, at = { x: B.x, y: B.y + 420 };
+  const B = NW_PLAN.start, at = { x: B.x, y: B.y + 250 };   // (up on the bench, past the service way's ramp: at its foot he stuck -- Sir, 2026-12-16)
   window.TIPSEY_BOOT_LINK = (s) => { HOOD_LOCK.owned.add(hoodCellAt(B.x, B.y).idx); if(s.ow) owStandUpAt(s, at.x, at.y, -Math.PI/2); };
   const t0 = Date.now(); let n = 0;
   const tick = () => {
