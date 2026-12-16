@@ -29567,7 +29567,7 @@ function almsLook(p){ return p.look || (p.look = streetLook(p.seed, p.kind === '
 function almsFolkAt(p, t, bx, by){
   if(p.still) return { x: p.x, y: p.y, th: p.th, moving: false };
   const leg = p.L / p.v, cyc = 2*(leg + p.pause);
-  const u = (trClock(t) + p.ph*cyc) % cyc;      // (the world clock: the same people at the same places for everyone, sc4)
+  const u = (((trClock(t) - (p._dly || 0) + p.ph*cyc) % cyc) + cyc) % cyc;      // (the world clock: the same people at the same places for everyone, sc4; less the time they spent knocked down, _dly)
   let s, moving = true, dir = 1;
   if(u < leg) s = u*p.v;
   else if(u < leg + p.pause){ s = p.L; moving = false; }
@@ -29587,9 +29587,10 @@ function almsFolkAt(p, t, bx, by){
     const tg = seg(atEnd ? p.L : 0);
     th = Math.atan2(tg.ty, tg.tx) + (atEnd ? 0 : Math.PI) + Math.PI*sm;
   }
-  /* step round him, the way the boardwalk's walkers do */
+  /* step round him, the way the boardwalk's walkers do -- only while he is slow (Sir, 2026-12-16: "they should all get knocked down. and
+     have their own personal response to it": PASS_DODGE, as the street's crowd; at speed he is on them before they can, and they go down) */
   const dx = x - bx, dy = y - by, d = Math.hypot(dx, dy);
-  if(d < 110 && d > 0.01){ const k = (110 - d)/d*0.7; x += dx*k; y += dy*k; }
+  if(d < 110 && d > 0.01){ const k = (110 - d)/d*0.7*PASS_DODGE.k; x += dx*k; y += dy*k; }
   return { x, y, th, moving };
 }
 function hoodRimSiteOfLot(lot){
@@ -210995,25 +210996,60 @@ CITY_PEOPLE.add({ name: 'boardwalk strollers', where: 'Sunset Shore and Driftwoo
       fn(cpEntry(this, { x: q.x, y: q.y, th: q.th, moving: q.moving, kind: p.kind, lookFn: () => bwLook(p), ref: p, hold: dt => { p.dly = (p.dly || 0) + dt; } }));
     }
   } });
+/* THE DRIVERS KNOCKED DOWN (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"): out of
+   their karts and on foot -- walking over to the podium or his bale, or down with their families after -- a driver is knocked down as
+   the derby's walkers are, a kid's (mood 'young'), on the grass only (not up the podium's steps); sat in a kart racing he is in a
+   vehicle (derbyKartBlocks), and up on the podium or on his bale he is the presentation's and the story's (FOURTH). Each says it as
+   who he is: a racer, a winner with his cup, or number 4, who has had quite a day already */
+const DERBY_RACER_LINES = {
+  racer: { up: ["Okay. Helmet was a good idea.", "I'm good! Totally good.", "That was faster than my kart!"],
+           mad: ["I just got OUT of a crash zone!", "The race is over, robot!", "No bumping off the course!", "Hey! I'm a driver, not a cone!"],
+           kind: ["Ha! You should enter next year!", "Nice line, but I'm not a bale.", "You're quick! Wanna race?"],
+           leave: ["I'm telling the judges.", "Off the course, robot!", "Somebody wave a yellow flag."],
+           kindLeave: ["See you at the start line!", "Brake earlier next time!", "Good race, robot!"] },
+  winner: { up: ["Is my trophy okay?!", "Phew. Cup's fine.", "Still the champ."],
+            mad: ["Not the trophy!", "I won that fair and square!", "You can't knock over a champion!", "Watch the cup!"],
+            kind: ["Want to hold my trophy? Careful!", "Ha! Even champions fall.", "You're quicker than my kart!"],
+            leave: ["Champions get bumped too, I guess.", "Mom! The robot hit me!", "Cup's still shiny. Lucky you."],
+            kindLeave: ["Champions shake it off!", "See you next derby!", "Bye, speedy!"] },
+  four:   { up: ["Fourth AND knocked over. Great.", "I'm okay. Kind of.", "At least nobody saw. Right?"],
+            mad: ["I already came fourth today!", "Can my day get any worse?!", "First the bales, now you!", "Not you too!"],
+            kind: ["It's okay. I'm used to bumps today.", "Hey, at least you finished on me!", "You drive like my kart. Fast and wobbly."],
+            leave: ["Just my luck.", "Fourth again, probably.", "I'm going to sit on my bale."],
+            kindLeave: ["Next year I'm faster than you.", "Thanks for stopping.", "Bye, robot."] }
+};
+/* (a nudge, not a hit -- bump: what each says when he only bumps them) */
+const DERBY_RACER_BUMP = {
+  racer:  ["Hey, no drafting!", "Watch it, I'm walking here!", "Boop! Ha.", "Pit lane's over there, robot."],
+  winner: ["Careful, careful! The cup!", "Mind the trophy!", "Champion coming through!", "Ooh, almost dropped it!"],
+  four:   ["Of course. Bumped too.", "Hey! Still fourth, still standing.", "Oops. Sorry. Or you're sorry.", "Not now, robot."]
+};
+function derbyRacerRole(w){ return w.no === 4 ? 'four' : w.off && w.cast && w.cast.hold ? 'winner' : 'racer'; }
+function derbyRacerLines(w){ return DERBY_RACER_LINES[derbyRacerRole(w)]; }
 /* the derby's drivers: sat in their karts on the course, then out and walking over, or stood with their families (queueDerbyKarts;
    number 4 and the judge are 'Number 4 Builds a Winner' and 'Fourth Place judge and engraver') */
 CITY_PEOPLE.add({ name: 'derby racers and number 4', where: 'Tidewater Green', solid: true,
+  /* (on foot and on the grass only; their walk's clock -- w.t0 -- held while they are down, so they are where they fell, then go on) */
+  knock: { kind: 'derbyracer', when: scene => !!(DERBY_O && derbyOn()),
+    test(p, scene, t, C){ return !p.z && C.reach.hit(p.x, p.y); },
+    make(p){ return { look: cpLookArr(cpLook(p)), mood: 'young', lines: derbyRacerLines(p.ref) }; },
+    bump(p){ return DERBY_RACER_BUMP[derbyRacerRole(p.ref)]; } },
   each(scene, t, fn){
     if(typeof derbyOn !== "function" || !derbyOn() || !DERBY_O) return;
-    if(Math.abs(DERBY_O.x0 - scene.botX) + Math.abs(DERBY_O.y0 - scene.botY) > 5200) return;
+    if(Math.abs(DERBY_O.x0 + 1564 - scene.botX) + Math.abs(DERBY_O.y0 + 736 + 2400 - scene.botY) > 5200) return;   // (from the course's middle, as derbyTick: from the frame's corner the run-out, 5000 down it, was out of reach)
     const x0 = DERBY_O.x0, y0 = DERBY_O.y0, now = performance.now();
     for(const k of DERBY_RACE.karts){
       const wk = DERBY_RACE.walk.find(w => w.no === k.no);
       if(!(DERBY_RACE.st !== 'done' || !!(wk && now < wk.t0))) continue;            // (out of the kart: walking, below)
       const q = derbyKartAt(k, now);
-      fn(cpEntry(this, { x: x0 + q.a, y: y0 - (-736 - q.n + 36), z: q.z*1.5 + 10, th: -Math.PI/2, kind: 'kid', look: k._cpLook || (k._cpLook = partyLook(k.seed, 'kid')), ref: k }));
+      fn(cpEntry(this, { x: x0 + q.a, y: y0 - (-736 - q.n + 36), z: q.z*1.5 + 10, th: -Math.PI/2, kind: 'kid', look: k._cpLook || (k._cpLook = partyLook(k.seed, 'kid')), ref: k, ko: null }));   // (in his kart: a vehicle, not knocked down)
     }
     for(const w of DERBY_RACE.walk){
-      if(w.gone) continue;
-      const q = derbyKidAt(w, now);
-      if(q === 'there' && w.off){ fn(cpEntry(this, { x: x0 + w.cast.a, y: y0 - w.cast.b, th: w.cast.th || 0, kind: 'kid', look: w._cpLook || (w._cpLook = partyLook(w.cast.seed, 'kid')), ref: w })); continue; }
+      if(w.gone || w.knock) continue;                                              // (down: the knocked-down group has them)
+      const q = derbyKidAt(w, now), hold = dt => { w.t0 += dt; };
+      if(q === 'there' && w.off){ fn(cpEntry(this, { x: x0 + w.cast.a, y: y0 - w.cast.b, th: w.cast.th || 0, kind: 'kid', look: w._cpLook || (w._cpLook = partyLook(w.cast.seed, 'kid')), ref: w, hold })); continue; }
       if(!q || q === 'there') continue;
-      fn(cpEntry(this, { x: x0 + q.a, y: y0 + 736 + q.n, z: q.z*1.5, th: q.th, moving: true, kind: 'kid', look: w._cpLook || (w._cpLook = partyLook(w.seed, 'kid')), ref: w }));
+      fn(cpEntry(this, { x: x0 + q.a, y: y0 + 736 + q.n, z: q.z*1.5, th: q.th, moving: true, kind: 'kid', look: w._cpLook || (w._cpLook = partyLook(w.seed, 'kid')), ref: w, hold }));
     }
   } });
 /* the people baked into the park landmarks' pieces (a cafe's diners, a bench's sitters, the school's yard: it.cast, set in
@@ -211035,13 +211071,116 @@ CITY_PEOPLE.add({ name: 'landmark cast outside', where: 'cafes, parks, the pier'
       }
     }
   } });
+/* THE ALMS FOLK KNOCKED DOWN (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"): the court's
+   residents, its gardener, warden and chaplain, the caller at the gate, Ferris Field's joggers and visitors and the community garden's
+   gardeners went round him always (almsFolkAt's step round), so he passed through them at speed; now they step round only while he is
+   slow, and at speed go down as the street's do, their clock (_dly) held while they are down. Each answers as who they are -- which is
+   their kind, and for a few their place in almsFolkList (the seeds below) */
+const ALMS_KNOCK_LINES = {
+  elder:    { up: ["Oh, my hip. Give me a moment.", "Still in one piece. Just about.", "I've had worse falls at the dances."],
+              mad: ["In my day robots had manners.", "I was here before you were a toaster!", "Slow down, you tin rascal!", "I'm ninety-one! Have some respect!"],
+              kind: ["No harm done, dear. I bend.", "You remind me of my late husband's driving.", "Goodness! Are you alright, love?"],
+              leave: ["I'm writing to the council.", "Kids these days. And robots.", "Back to my bench, if I can find it."],
+              kindLeave: ["Off you go, young machine.", "Mind the fountain, dear.", "Come back for tea sometime."] },
+  cane:     { up: ["Where's my stick? Ah. There.", "Up we get. Slowly.", "My stick's seen worse."],
+              mad: ["I've only got the one good leg!", "Watch where you roll, you menace!", "I'll take my stick to you!"],
+              kind: ["Lucky I've got my stick, eh?", "We all wobble, dear.", "Not your fault. Mostly."],
+              leave: ["Fountain's that way. Away from you.", "Hmph. Robots.", "Next time I'm bringing two sticks."],
+              kindLeave: ["Steady as she goes, love.", "Take care, little one.", "Off you go, then."] },
+  frame:    { up: ["Somebody fetch my frame. Thank you.", "Four legs on that thing and still I fell.", "Up we get. In stages."],
+              mad: ["I've got a walking frame, not a shield!", "Twenty yards an hour and you still hit me!", "Have you no brakes, you lout?"],
+              kind: ["Well, that's my exercise done.", "Don't fret, dear. I've had practice.", "My frame's sturdier than me."],
+              leave: ["Along the front, away from you.", "I'll be reporting this at bingo.", "Hmph."],
+              kindLeave: ["Mind how you go, dear.", "Slowly does it. For both of us.", "Ta-ta, little machine."] },
+  gardener: { up: ["Mind the beds!", "Landed in the compost. Lovely.", "My trowel! Where's my trowel?"],
+              mad: ["Forty years I've kept these beds!", "You've flattened my marigolds!", "Off the borders, you clanker!", "Stay on the path!"],
+              kind: ["Soft landing, at least. Fresh mulch.", "No harm. Plants bounce back. So do I.", "You've got some soil on you, dear."],
+              leave: ["Back to the weeding.", "I'll be raking you out of the roses.", "Keep off the grass, robot."],
+              kindLeave: ["Mind the hose on your way out.", "Come back when the roses are out.", "Cheerio, tin man."] },
+  warden:   { up: ["Keys. Have I got my keys?", "Right. Dignity intact.", "That's going in the logbook."],
+              mad: ["This is a residents' court!", "No speeding past the gate!", "I'll have you barred, robot!", "There's a sign! Walking pace!"],
+              kind: ["Easy now. We're all old here.", "Visiting someone, are you?", "Gently through the court, please."],
+              leave: ["I'll be watching that gate.", "Walking pace. It's on the sign.", "Out, and slowly."],
+              kindLeave: ["Mind how you go.", "Gate closes at six.", "Off you pop."] },
+  chaplain: { up: ["Well. That was humbling.", "I'm alright, thank heavens.", "Up again. Always up again."],
+              mad: ["Even saints lose patience!", "Slow down, for goodness' sake!", "Not on the chapel step!"],
+              kind: ["All is forgiven, little one.", "Bless you. And your brakes.", "No harm done. Peace be with you."],
+              leave: ["I'll pray for your brakes.", "Patience is a virtue, robot.", "Back to the chapel."],
+              kindLeave: ["Go gently.", "Bless you. Slowly, now.", "Peace, little traveller."] },
+  caller:   { up: ["I only came to visit my nan!", "Ugh, my good coat.", "Fine. I'm fine."],
+              mad: ["I was waiting for the warden!", "Is it too much to stand by a gate?", "Watch it! I've got flowers for my nan!"],
+              kind: ["Oops! You're in a hurry.", "No harm. Nan will laugh at this.", "Busy day, is it?"],
+              leave: ["I'll wait inside, thanks.", "Nan's not hearing about this.", "Honestly."],
+              kindLeave: ["Bye, little robot.", "Drive safe!", "Say hi to the warden."] },
+  kid:      { up: ["I'm okay! Again!", "That was AWESOME.", "Grandma, did you see?!"],
+              mad: ["Hey! I was winning the race!", "Not fair! You're bigger!", "I'm telling my grandma!", "You made me lose my lap!"],
+              kind: ["Again! Do it again!", "You're like a bumper car!", "Can you race me round the fountain?"],
+              leave: ["Grandma! The robot pushed me!", "I'm going back to my laps.", "No more robots in the park!"],
+              kindLeave: ["Bye, robot!", "Race you later!", "That was so fun!"] },
+  jogger:   { up: ["There goes my personal best.", "Ow. Hamstring. Fine.", "Can't stop now."],
+              mad: ["I'm on lap four!", "Check your blind spot!", "You just cost me a minute!", "Joggers have right of way!"],
+              kind: ["Ha! Good tackle.", "Was that a sprint finish?", "No harm. I needed the rest."],
+              leave: ["Back on pace.", "Keep up if you can.", "Mile five's waiting."],
+              kindLeave: ["Enjoy the field!", "See you next lap!", "Keep rolling!"] },
+  yoga:     { up: ["Breathe in... and up.", "Okay. Centred. Mostly.", "Downward robot. Not a pose."],
+              mad: ["I was in the zone!", "So much for inner peace!", "That's not mindful driving!"],
+              kind: ["Namaste, little robot.", "That was a new pose, at least.", "Let it go. I have."],
+              leave: ["Finding my calm again.", "Breathe. Just breathe.", "Back to the mat."],
+              kindLeave: ["Go in peace.", "Stay balanced!", "Namaste."] },
+  tourist:  { up: ["Did I get the shot?", "Is my camera okay?!", "Not in the guidebook."],
+              mad: ["My camera! I need that!", "I came all this way for the statue!", "Do they let robots roam loose here?!", "You photobombed my fall!"],
+              kind: ["Ha! A souvenir moment.", "Can I get a selfie with you?", "Local custom, is it?"],
+              leave: ["One star for this park.", "Back to the monument.", "Nobody back home will believe this."],
+              kindLeave: ["Lovely town, this.", "Bye, robot! Say cheese!", "Off to see the gardens."] },
+  plot:     { up: ["My seedlings!", "Watering can's fine. I'm less fine.", "I was just doing the beans."],
+              mad: ["This is a garden, not a racetrack!", "You've trodden on my courgettes!", "Allotment rules! No vehicles!", "Mind the beds, tin can!"],
+              kind: ["Fancy a tomato? Slowly, though.", "Plenty of room for everyone.", "You're welcome in the garden, just gently."],
+              leave: ["Back to my plot.", "Someone's paying for those beans.", "Off with you, robot."],
+              kindLeave: ["Come back at harvest!", "Mind the hives on your way.", "Bye, little helper."] },
+  visitor:  { up: ["Oof. Not the picnic I planned.", "I'm okay! Grass stains though.", "Well, that woke me up."],
+              mad: ["It's a park, not a highway!", "I was eating my lunch!", "Do you even have a horn?", "Watch where you're going!"],
+              kind: ["Ha! Didn't see you coming.", "No harm done, buddy.", "Lovely day for a tumble."],
+              leave: ["Moving to another bench.", "Some lunch break.", "Back to the field."],
+              kindLeave: ["Enjoy the sun!", "Take it slow, buddy.", "See you around Ferris Field."] }
+};
+/* (a nudge, not a hit -- bump: what each says when he only bumps them) */
+const ALMS_KNOCK_BUMP = {
+  elder:    ["Steady on, young machine!", "Ooh! Mind my toes.", "Manners cost nothing, you know.", "Careful, I bruise like a peach."],
+  cane:     ["Easy! I'm on three legs here.", "Mind my stick, dear.", "Whoa. Nearly had me there.", "Give a lady room to hobble."],
+  frame:    ["Mind the frame, dear!", "One at a time, please.", "Not so close, I'm slow enough.", "Beep beep yourself."],
+  gardener: ["Mind the beds!", "Oi, watch my trowel.", "Off the borders, please.", "Careful, I'm weeding here."],
+  warden:   ["Walking pace in the court!", "Steady, there's a sign.", "Gently, please.", "Ahem. Residents first."],
+  chaplain: ["Gently, my child.", "Patience, little one.", "Oh! Bless you.", "Easy does it."],
+  caller:   ["Watch the flowers!", "Excuse me!", "I'm waiting here.", "Hey, careful."],
+  kid:      ["Hey! Tag, you're it!", "Beep beep!", "Ha! Again!", "Bumper cars!"],
+  jogger:   ["On your left!", "Hey, I'm running here!", "Whoa, close one.", "Coming through!"],
+  yoga:     ["Breathe... and back off.", "Oh! Lost my balance.", "Personal space, please.", "Easy, I'm centred."],
+  tourist:  ["Hey, you're in my shot!", "Oops! Excuse me.", "Is this a local custom?", "Careful, the camera!"],
+  plot:     ["Mind the seedlings!", "Careful, my watering can!", "Stay on the path, please.", "Oops, nearly spilled."],
+  visitor:  ["Hey, watch it!", "Excuse you!", "Whoa, easy there.", "Plenty of park, robot."]
+};
+const ALMS_KNOCK_ROLE = { 0x41a8: 'gardener', 0x41aa: 'chaplain', 0x41ab: 'warden', 0x41ac: 'caller' };
+function almsKnockRole(p){
+  if(ALMS_KNOCK_ROLE[p.seed]) return ALMS_KNOCK_ROLE[p.seed];
+  const k = p.kind;
+  if(k === 'kid') return 'kid';
+  if(k === 'cane') return 'cane';
+  if(k === 'walker') return 'frame';
+  if(k === 'elderWoman' || k === 'elderMan') return 'elder';
+  if(k === 'jogger' || k === 'yoga' || k === 'tourist') return k;
+  return (p.seed >>> 8) === 0x43 ? 'plot' : 'visitor';                         // (the community garden's own are 0x43..; the rest are Ferris Field's)
+}
 /* the almshouses' court and Ferris Field's visitors (ALMS folk) */
 CITY_PEOPLE.add({ name: 'almshouse court and Ferris Field', where: 'Ferris Taylor almshouses and Ferris Field', solid: false,
+  knock: { kind: 'almsfolk', make(p){ const ro = almsKnockRole(p.ref);
+    return { look: cpLookArr(cpLook(p)), mood: ro === 'kid' ? 'young' : undefined, lines: ALMS_KNOCK_LINES[ro] }; },
+    bump(p){ return ALMS_KNOCK_BUMP[almsKnockRole(p.ref)]; } },
   each(scene, t, fn){
     if(!scene.route || !scene.route.grid) return;
     for(const p of almsFolkList()){
+      if(p.knock) continue;                                                        // (down: the knocked-down group has them)
       const q = almsFolkAt(p, t, scene.botX, scene.botY);
-      fn(cpEntry(this, { x: q.x, y: q.y, th: q.th, moving: q.moving, kind: p.kind, look: p.look, ref: p }));
+      fn(cpEntry(this, { x: q.x, y: q.y, th: q.th, moving: q.moving, kind: p.kind, lookFn: () => almsLook(p), ref: p, hold: dt => { p._dly = (p._dly || 0) + dt; } }));
     }
   } });
 
@@ -217991,6 +218130,7 @@ class WorldScene extends Phaser.Scene {
   queueAlmsFolk(vq, now){
     const bx = this.botX, by = this.botY;
     for(const p of almsFolkList()){
+      if(p.knock) continue;                                                        // (down: queueKnocks draws them)
       const q = almsFolkAt(p, now, bx, by);
       if(!this.visProp("people", q.x, q.y, 0)) continue;
       /* (while the gatehouse is sorted under the cottage's room -- ctgGatehouseDepth -- whoever is in the court, behind it, stays behind it) */
@@ -227930,7 +228070,7 @@ class WorldScene extends Phaser.Scene {
        podium, standing with their families */
     for(const w of DERBY_RACE.walk){
       const q = derbyKidAt(w, now);
-      if(w.gone) continue;                                              // (gone home: DERBY_LEAVE)
+      if(w.gone || w.knock) continue;                                   // (gone home: DERBY_LEAVE; knocked down: queueKnocks draws him)
       if(q === 'there' && w.off){
         const wx = x0 + w.cast.a, wy = y0 - w.cast.b;
         if(this.visProp("people", wx, wy, 0)) vq.push({ depth: wx + wy, fn: (g, t) => this.drawCast(g, [w.cast], x0, y0, -1, t || this.time.now) });
