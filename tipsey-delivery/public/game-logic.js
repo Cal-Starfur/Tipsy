@@ -270522,18 +270522,20 @@ function plBikeBend(KT, st, end){
   if(!KT._byK) Object.defineProperty(KT, "_byK", { value: new Map(KT.streets.map(q => [q.k, q])) });
   const ob = KT._byK.get(E.bend.k); if(!ob) return null; const oe = E.bend.at;
   const uA = end ? st.C.len : 0, uB = oe ? ob.C.len : 0, sA = end ? 1 : -1, sB = oe ? -1 : 1;
-  const p = st.C.at(uA, 0), q = st.C.at(uA - sA*12, 0), r = ob.C.at(uB + sB*12, 0), pb = ob.C.at(uB, 0);
+  /* (each way read over a real stretch -- a street's first few units at a node can hook: read there, a straight run looked a right angle) */
+  const la = Math.min(160, st.C.len/3), lb = Math.min(160, ob.C.len/3);
+  const p = st.C.at(uA, 0), q = st.C.at(uA - sA*la, 0), r = ob.C.at(uB + sB*lb, 0), pb = ob.C.at(uB, 0);
   let ax = p.x - q.x, ay = p.y - q.y, al = Math.hypot(ax, ay) || 1, bx = r.x - pb.x, by = r.y - pb.y, bl = Math.hypot(bx, by) || 1;
-  const c = (ax*bx + ay*by)/(al*bl); if(c < -0.5) return null;
+  const c = Math.min(1, (ax*bx + ay*by)/(al*bl)); if(c < -0.5 || c > 0.9995) return null;   // (a hairpin; or all but straight: nothing to join, and 1 - c under 0 by rounding made the cut NaN -- a stray triangle)
   /* (a bend in a junction's box -- streets crossing all but at one point -- or too short to hold its cut: no corner piece) */
   const tan = Math.sqrt((1 - c)/(1 + c)), cut = (STREET_RIDER.lane + BIKE_LANE.half + BIKE_LANE.line)*tan + 2;
   if(cut*2 + BIKE_LANE.min > Math.min(st.C.len, ob.C.len) || (KT.junctions || []).some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 3*ROAD_HALF + cut)) return null;
-  const nAx = p.nx*sA, nAy = p.ny*sA, nBx = pb.nx*sB, nBy = pb.ny*sB, d = 1 + nAx*nBx + nAy*nBy;
+  const nAx = -ay/al, nAy = ax/al, nBx = -by/bl, nBy = bx/bl, d = 1 + nAx*nBx + nAy*nBy;   // (the way's left, from those same stretches)
   return { ob, oe, sA, sB, x: p.x, y: p.y, mx: (nAx + nBx)/d, my: (nAy + nBy)/d, tan,
-    /* the corner piece between offsets ta..tb (left of the way), each street's lane cut back by cut */
+    /* the corner piece between offsets ta..tb (left of the way), each street's lane cut back by cut: its two halves, each street's side of the mitre */
     piece(ta, tb, cut){ const uEa = end ? st.C.len - cut : cut, uEb = oe ? ob.C.len - cut : cut;
       const A_ = t => { const v = st.C.at(uEa, t*sA); return [v.x, v.y]; }, B_ = t => { const v = ob.C.at(uEb, t*sB); return [v.x, v.y]; }, M = t => [this.x + this.mx*t, this.y + this.my*t];
-      return [A_(ta), M(ta), B_(ta), B_(tb), M(tb), A_(tb)]; } };
+      return [[A_(ta), M(ta), M(tb), A_(tb)], [M(ta), B_(ta), B_(tb), M(tb)]]; } };   // (two quads, each convex: one polygon round a sharp corner is a V, filled across as a triangle)
 }
 function plKit(P){
   if(P._kit) return P._kit;
@@ -270919,8 +270921,8 @@ function spGroundPaint(S, g, onScreen, cullSpan){
           if(!gap) Qa(u, u1, t - BL.line/2, t + BL.line/2, d.roadLine, (0.45 + 0.5*rw())*wear); u = u1 + (gap ? 6 + rw()*14 : 0); }
         /* (round a bend: the corner piece joining it to the next street's, green and both white lines -- PL_BIKE_BEND) */
         for(const bb of bends){ if(!bb) continue; const cut = tMax*bb.tan + 2, tt = t => t*bb.sA;
-          quad(bb.piece(tt(t0), tt(t1), cut), BL.green, 0.75*wear, 2.9);
-          for(const t of [t0, t1]) quad(bb.piece(tt(t - BL.line/2), tt(t + BL.line/2), cut), d.roadLine, 0.7*wear, 2.9); }
+          for(const Q of bb.piece(tt(t0), tt(t1), cut)) quad(Q, BL.green, 0.75*wear, 2.9);
+          for(const t of [t0, t1]) for(const Q of bb.piece(tt(t - BL.line/2), tt(t + BL.line/2), cut)) quad(Q, d.roadLine, 0.7*wear, 2.9); }
         const n = Math.max(1, Math.round((b1 - b0)/BL.every)), tc = sd*STREET_RIDER.lane, hd = sd > 0 ? 1 : -1;
         for(let k = 0; k < n; k++){ const uc = b0 + (b1 - b0)*(k + 0.5)/n, R = BL.wheel, wb = R*2.6;
           const Pp = (f, x) => { const q = C.at(uc + hd*f, tc + x); return S.W(q.x, q.y, 3); };
