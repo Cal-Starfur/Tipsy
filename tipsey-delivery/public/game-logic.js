@@ -261639,13 +261639,14 @@ function hjwDrawBand(scene, g, part){
   line([W(x - hw + ch, back, bz), W(x + hw - ch, back, bz)]);
 }
 /* THE BAND LET GO (Sir, 2026-12-16: "there is no action from the release of the rubberband it just disappears"): it stays round his back,
-   pushing him off, till he is through the posts; then it whips on past them and twangs back, a damped swing to its rest between the
-   posts -- the further it was drawn, the bigger the swing -- and a moment after it lies still it is gone (the next jump's is put up new) */
-const HJW_SNAP = { ms: 900, amp: 34, ampF: 46, w: 0.022, decay: 230 };
+   pushing him off, till he is through the posts; then it thrusts on forward past them and comes back, a damped swing to flat across
+   the posts -- the further it was drawn, the further the thrust -- and lies there, flat, while the course is up (Sir, 2026-12-16: "it
+   should thrust forward then return to flat across it should never disappear") */
+const HJW_SNAP = { ms: 1600, amp: 46, ampF: 70, w: 0.008, decay: 320 };
 function hjwDrawSnap(scene, g, tau, f){
   const P = HJW_PLAN, U = P.pull, S = HJW_SNAP, y0 = P.startY + U.anchor, pz = 22, W = (px, py, pz) => scene.W(px, py, pz);
-  const d = (S.amp + S.ampF*f)*Math.sin(tau*S.w)*Math.exp(-tau/S.decay), fade = Math.min(1, (S.ms - tau)/200);
-  g.lineStyle(Math.max(2, 6*scene.K), mixC(0x2e2420, 0x9a2a1a, Math.min(1, f + Math.abs(d)/80)), fade);
+  const d = tau >= S.ms ? 0 : (S.amp + S.ampF*f)*Math.sin(tau*S.w)*Math.exp(-tau/S.decay);
+  g.lineStyle(Math.max(2, 6*scene.K), mixC(0x2e2420, 0x9a2a1a, Math.min(1, Math.abs(d)/60)), 1);
   const pts = []; for(let k = 0; k <= 12; k++){ const u = k/12, x = P.cx - U.post + 2*U.post*u, bow = Math.sin(Math.PI*u);   // (a bow along the band, its middle the swing)
     pts.push(W(x, y0 + d*bow, pz - 2*bow*Math.abs(d)/40)); }
   g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for(let k = 1; k < pts.length; k++) g.lineTo(pts[k].x, pts[k].y); g.strokePath();
@@ -262056,12 +262057,11 @@ function hjwQueue(scene, vq){
   coneAt("hjw|post|0", P.cx - P.pull.post, P.startY + P.pull.anchor); coneAt("hjw|post|1", P.cx + P.pull.post, P.startY + P.pull.anchor);   // (THE SLINGSHOT's posts)
   if(HJW.stage === 'count'){ vq.push({ depth: HJW.lat + HJW.s - 1, fn: g => hjwDrawBand(scene, g, 'far') });   // (the band: its far strand and round his back, under him)
     vq.push({ depth: HJW.lat + HJW.s + BODY.hy + 2, fn: g => hjwDrawBand(scene, g, 'near') }); }   // (its near strand, over his near side)
-  else if(HJW.snap){ const S = HJW.snap, y0 = P.startY + P.pull.anchor;
-    if(!S.passT && HJW.s - BODY.hx - 1.5 >= y0) S.passT = now;
-    if(S.passT && now - S.passT > HJW_SNAP.ms) HJW.snap = null;
-    else if(!S.passT){ vq.push({ depth: HJW.lat + HJW.s - 1, fn: g => hjwDrawBand(scene, g, 'far') });   // (still round his back, pushing him off)
+  else { const S = HJW.snap, y0 = P.startY + P.pull.anchor;   // (let go: never gone -- round his back, the whip, then flat across the posts)
+    if(S && !S.passT && HJW.s - BODY.hx - 1.5 >= y0) S.passT = now;
+    if(S && !S.passT){ vq.push({ depth: HJW.lat + HJW.s - 1, fn: g => hjwDrawBand(scene, g, 'far') });   // (still round his back, pushing him off)
       vq.push({ depth: HJW.lat + HJW.s + BODY.hy + 2, fn: g => hjwDrawBand(scene, g, 'near') }); }
-    else vq.push({ depth: P.cx + y0 + 1, fn: g => hjwDrawSnap(scene, g, now - S.passT, S.f) }); }
+    else vq.push({ depth: P.cx + y0 + 1, fn: g => hjwDrawSnap(scene, g, S ? now - S.passT : 1e9, S ? S.f : 0) }); }
   { const pd = hjwPuddle(), U = P.pud;   // (the hydrants' puddle: flat on the pavement, keyed at its near edge so he is drawn over it)
     if(scene.visProp("hydrant", pd.x, pd.y, 0)) vq.push({ depth: pd.x + pd.y - U.rx - U.ry, fn: g => scene.bcDraw(g, "hjw|pud|" + Math.round(pd.y), pd.x, pd.y, gg => hjwDrawPuddle(scene, gg, pd)) }); }
   for(const w of [ch.kicker, ch.catcher]){
