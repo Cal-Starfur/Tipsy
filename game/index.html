@@ -200818,25 +200818,29 @@ function skRampKey(r){
    them), out of the bodies he is stopped by, and not drawn by skQueue. reach 'seat': they are solid to him (r 16), met before he stops */
 const SK_KO = { roll: 78, rollMs: 650,
   say: {
-    carve: { down: ["Whoa, whoa -- bail!", "Ow! My line!", "Dude!"],
+    carve: { bump: ["Easy, little dude.", "Watch the line, bot.", "Whoa -- close one.", "Bowl's a no-roll zone, robot."],
+             down: ["Whoa, whoa -- bail!", "Ow! My line!", "Dude!"],
              up: ["Okay. Still got all my teeth.", "That's gonna bruise.", "Board's fine. Me, less so."],
              mad: ["Bowl's for boards, robot. Not deliveries.", "You dropped in on me! That's the one rule!", "Snaked. By a delivery bot."],
              kind: ["All good, little dude. Everybody slams.", "Gnarly hit, honestly. Respect.", "No stress. Just call your drop next time."],
              leave: ["Back to the bowl. Stay off my line.", "Gonna go ice this. Thanks a lot.", "Mind the coping, bot."],
              kindLeave: ["Session's still on. Catch you, robot.", "Shake it off. I did."] },
-    line:  { down: ["Ahh, my kickflip!", "Bro!", "Not the fun box!"],
+    line:  { bump: ["Bro, you almost made me bail!", "Hey! I'm mid-run!", "Watch it, I'm filming this!", "Move, move, move!"],
+             down: ["Ahh, my kickflip!", "Bro!", "Not the fun box!"],
              up: ["I was SO close to landing that.", "Did anyone film that? No? Good.", "Ugh. Elbow."],
              mad: ["I had a clean line till you rolled in!", "Do you even skate? You don't even have feet!", "That was my best run all day!"],
              kind: ["Okay, that was kind of a sick slam.", "It's cool. My mom says I fall too much anyway.", "We're good. Watch me land it this time."],
              leave: ["Run it back. Without you.", "Gonna go land it. Stay over there."],
              kindLeave: ["Watch this time, okay?", "Later, robot!"] },
-    pump:  { down: ["Hey -- whoa!", "Not again!", "Oof!"],
+    pump:  { bump: ["Whoa! Nearly lost it.", "Don't distract me, I'm concentrating!", "Eek -- okay, still up.", "Please don't do that."],
+             down: ["Hey -- whoa!", "Not again!", "Oof!"],
              up: ["Knee pads. Worth every penny.", "Just... give me a sec.", "Still learning to fall right. Nailed that part."],
              mad: ["I JUST got my kick turn back!", "The quarter pipe's hard enough without you!", "Took me a month to stop falling. Thanks."],
              kind: ["My fault. I was looking at my feet.", "Hey, you broke my fall. Sort of.", "It's okay! That's skating."],
              leave: ["Back to square one. Again.", "Pumping. Away from you."],
              kindLeave: ["Wish me luck up there!", "See ya, Tipsey."] },
-    pyr:   { down: ["Hey hey hey!", "Old bones, robot!", "Whoa there!"],
+    pyr:   { bump: ["Easy, pal.", "Mind the old-timer.", "Heads up, robot.", "Still got my balance. Barely."],
+             down: ["Hey hey hey!", "Old bones, robot!", "Whoa there!"],
              up: ["Been slamming since the eighties. Still hurts.", "Back's not what it was.", "Pads held. Pride didn't."],
              mad: ["Thirty years skating and a robot takes me out.", "Pyramid's mine at this hour, pal.", "In my day the bots stayed on the street!"],
              kind: ["Ha! Haven't slammed like that in years.", "Takes more than that to keep me down.", "Good wheels on you, though."],
@@ -200856,6 +200860,7 @@ CITY_PEOPLE.add({ name: 'Driftwood Skate Park', where: 'the skate park on Vetera
   knock: { kind: 'skater', reach: 'seat',
     make(p){ const k = SK_LINES[p.ref._i].k, Y = SK_KO.say[k] || SK_KO.say.carve;
       return { z: p.z || 0, look: cpLookArr(skLook(k)), sayDown: Y.down, lines: Y }; },
+    bump(p){ const Y = SK_KO.say[SK_LINES[p.ref._i].k] || SK_KO.say.carve; return Y.bump; },   // (only nudged: kept their feet, a word in their own voice)
     done(K, p, scene){ if(K) p.ref.board = { x: p.x, y: p.y, th: p.th, spin: (Math.random() - 0.5)*0.9, t0: scene.time.now }; } },
   each(scene, t, fn){
     const L = SK_LIFE;
@@ -209180,19 +209185,22 @@ function rlBlocks(x, y, r){
    are kids and kind (mood 'polite': never a kick): shy Ollie apologises for being in the way, Maya is too happy about the song to
    be cross. While Ollie is down he is not drawn (rlQueue), not solid (rlBlocks), and the story's talks wait for him to be up */
 const RL_KO = { ollie: {}, maya: {},
-  ollie0: { down: ["Oh! Oh no--", "Eep!", "My note!"],
+  ollie0: { bump: ["Oh! Um, sorry.", "Eep -- I'm in the way, aren't I.", "That's okay. I'll move.", "Careful of my note!"],
+            down: ["Oh! Oh no--", "Eep!", "My note!"],
             up: ["I'm okay. I think.", "Um. Ow.", "Did anyone see that?"],
             kind: ["It's okay. People don't really see me.", "Sorry, I was in the way. I'm always in the way.", "That's okay, Tipsey. I was just... waiting."],
             mad: ["Hey! ...Sorry. I mean, hey.", "You could've said beep.", "I was just standing here!"],
             kindLeave: ["I'll just... stand over here again.", "Bye, Tipsey."],
             leave: ["I'm going back to my spot.", "Watch where you're rolling."] },
-  ollie1: { down: ["Whoa!", "Hey!", "Oof!"],                                  // (after the song: Maya writes every week)
+  ollie1: { bump: ["Hey, Tipsey! Careful!", "Whoa! Hi!", "Maya says hi, by the way.", "Easy! Still got my letter."],
+            down: ["Whoa!", "Hey!", "Oof!"],                                  // (after the song: Maya writes every week)
             up: ["I'm okay! Nothing can ruin today.", "Ow. Worth it.", "Still got Maya's note. Good."],
             kind: ["That's okay! Maya's letter came today.", "Ha! Wait till I write Maya about this.", "No big deal. You're the one who got my song on the radio!"],
             mad: ["Hey! I'm writing Maya about this!", "You could've said beep!", "I was just standing here!"],
             kindLeave: ["Bye, Tipsey! Thanks again.", "I'm going to go write Maya."],
             leave: ["I'm telling Maya.", "Watch where you're rolling."] },
-  maya:   { down: ["Whoa! Careful!", "Hey!", "Ah!"],
+  maya:   { bump: ["Oops! Hi, Tipsey!", "Careful, I'm holding his note!", "Whoa -- easy!", "Still up! Today's a lucky day."],
+            down: ["Whoa! Careful!", "Hey!", "Ah!"],
             up: ["Still got the note. Phew.", "I'm okay! Mostly.", "That's one way to say goodbye."],
             kind: ["It's fine. Today's too good a day to be mad.", "Ha! Tell Ollie I fell for his song. Literally.", "No harm done. Go on, he's waiting!"],
             mad: ["Hey! I'm moving tomorrow, not today!", "Watch it! The movers will do enough damage.", "Trying to get me there early?"],
@@ -209201,7 +209209,8 @@ const RL_KO = { ollie: {}, maya: {},
 CITY_PEOPLE.add({ name: 'Request Line', where: "outside Tidewater & Co.: Ollie; Maya at her gate behind KTDE", solid: true,
   knock: { kind: 'request', reach: 'seat',                                       // ('seat': Ollie is solid to him, met before he stops)
     make(p){ const Y = p.kind === 'Maya' ? RL_KO.maya : rlDone() && RL.stage === 'idle' ? RL_KO.ollie1 : RL_KO.ollie0;
-      return { look: cpLookArr(cpLook(p)), mood: 'polite', sayDown: Y.down, lines: Y }; } },
+      return { look: cpLookArr(cpLook(p)), mood: 'polite', sayDown: Y.down, lines: Y }; },
+    bump(p){ return (p.kind === 'Maya' ? RL_KO.maya : rlDone() && RL.stage === 'idle' ? RL_KO.ollie1 : RL_KO.ollie0).bump; } },   // (only nudged: a word in their own voice)
   each(scene, t, fn){
     const now = scene.time.now, L = rlLooks();
     if(RL.kidHere && !RL.kid && !RL_KO.ollie.knock){ const p = rlKidAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'Ollie', look: L.kid, ref: RL_KO.ollie })); }
@@ -209805,35 +209814,42 @@ function ssBlocks(x, y, r){
    The plaza's people are solid to him (ssBlocks: r + 15), so 'seat' (met before he stops); the band's own test is how near he comes
    to them through the bandstand's rail. While down: not drawn (ssQueue), not solid (ssBlocks) */
 const VM_KO = { walt: {}, care: {}, vis: [[{}, {}], [{}, {}]], band: [{}, {}, {}, {}], bug: {}, pals: [{}, {}, {}], bandR: 140, say: {
-  walt0:  { down: ["Whoa there!", "Man overboard!", "Easy, son!"],
+  walt0:  { bump: ["Steady as she goes, son.", "Mind the old man.", "Easy there, sailor.", "Watch your wake."],
+            down: ["Whoa there!", "Man overboard!", "Easy, son!"],
             up: ["Still seaworthy. Mostly.", "Took worse than that in '52.", "Give an old sailor a minute."],
             kind: ["Steer clear of the old-timers, son. We break easy.", "Watch your heading, sailor. No harm done.", "Takes more than a bump to sink this old boat."],
             mad: ["Mind your bow, sailor!", "Ninety-one years and a robot rams me.", "Slow ahead, son. Slow ahead."],
             kindLeave: ["Back to my bench. Mind how you go.", "Fair winds, son. Slower ones."],
             leave: ["Back to my bench.", "Slow ahead, sailor."] },
-  walt1:  { down: ["Whoa there, Tipsey!", "Man overboard!", "Easy, shipmate!"],               // (after his story: he knows him)
+  walt1:  { bump: ["Easy, shipmate.", "Steady, Tipsey.", "Watch your wake, son.", "Ha! Good to see you too."],
+            down: ["Whoa there, Tipsey!", "Man overboard!", "Easy, shipmate!"],               // (after his story: he knows him)
             up: ["Still seaworthy. Mostly.", "Eddie'd have laughed himself silly at that.", "Give an old sailor a minute."],
             kind: ["Easy, shipmate. Eddie'd have laughed at that.", "Watch your heading, Tipsey. No harm done.", "Takes more than you to sink this old boat, son."],
             mad: ["Mind your bow, shipmate!", "That how you treat a friend?", "Slow ahead, Tipsey. Slow ahead."],
             kindLeave: ["Back to my bench. Fair winds, Tipsey.", "Mind how you go, shipmate."],
             leave: ["Back to my bench.", "Slow ahead, shipmate."] },
-  care:   { down: ["Hey! Not near the flame!", "Whoa!", "Not on my plaza!"],
+  care:   { bump: ["Easy round the flame.", "Slow it down, friend.", "Quiet place, this.", "Mind the stones."],
+            down: ["Hey! Not near the flame!", "Whoa!", "Not on my plaza!"],
             up: ["Back's fine. Pride's dented.", "Right. Up we get.", "Twenty years on this plaza. First time for that."],
             mad: ["This is a memorial, not a racetrack!", "Show some respect on these stones!", "I just swept here!"],
             kind: ["Easy, friend. This is a quiet place.", "No harm done. Slow it down round the wall, yeah?", "Happens. Just mind the flame."],
             leave: ["Back to my post. Slow down.", "Somebody's got to keep this place right."],
             kindLeave: ["Go gently, now.", "Back to work. You too."] },
-  vis:    { down: ["Oh!", "Goodness!", "Hey!"],
+  vis:    { bump: ["Oh! Excuse me.", "Goodness, careful.", "We're just reading the names.", "Easy, little one."],
+            down: ["Oh!", "Goodness!", "Hey!"],
             up: ["I'm all right. Just shaken.", "Of all the places...", "Nothing broken. I think."],
             mad: ["We came here to pay our respects!", "Have some decency, it's a memorial!", "Walk, don't roll. It's that kind of place."],
             kind: ["It's all right. We were lost in the names.", "No harm done. My grandad's on that wall. He'd have laughed.", "Easy. People come here to remember, not to rush."],
             leave: ["Let's go back to the wall.", "Come on, let's find his name again."],
             kindLeave: ["Take care, little robot.", "Back to the wall for us."] },
-  band:   { up: ["Lost my place in the music.", "Somebody count me back in.", "Still in tune. I think."],
+  band:   { bump: ["Whoa, nearly dropped a note!", "Easy on the stage!", "Keep the beat, robot!", "Steady, we're live!"],
+            up: ["Lost my place in the music.", "Somebody count me back in.", "Still in tune. I think."],
             mad: ["We're in the middle of a set!", "You knocked me off the beat!"], kind: ["Ha! Best crash all night.", "Stay for the second half!"] },
-  bug:    { down: ["Mind the bugle!", "Whoa!", "Not the bugle!"],
+  bug:    { bump: ["Mind the bugle.", "Steady, sailor.", "Easy now.", "Careful of the brass."],
+            down: ["Mind the bugle!", "Whoa!", "Not the bugle!"],
             up: ["Bugle's fine. That's what matters.", "Still got the bugle. Carry on.", "Steady. Steady."] },
-  pals:   { down: ["Hit the deck!", "Whoa, sailor!", "Incoming!"],
+  pals:   { bump: ["Easy, sailor.", "Steady on.", "Walt warned us about you.", "Mind the old crew."],
+            down: ["Hit the deck!", "Whoa, sailor!", "Incoming!"],
             up: ["Haven't hit a deck that fast since '52.", "Still got it. Mostly.", "Somebody tell Walt I'm fine."],
             mad: ["We survived a war, robot. Don't push it.", "Mind your helm, sailor!", "In the Navy, that's a week in the brig!"],
             kind: ["Ha! Eddie would've loved that.", "No harm, son. We've been knocked about worse.", "Easy on the old crew, now."],
@@ -209863,7 +209879,9 @@ CITY_PEOPLE.add({ name: 'Veterans Memorial', where: "Veterans Memorial Park's pl
       if(p.kind === 'band' || (p.kind === 'bugler' && p.z)) return Math.hypot(p.x - scene.botX, p.y - scene.botY) < VM_KO.bandR;   // (up on the deck: as near as the rail lets him)
       return C.reach.seat(p.x, p.y);
     },
-    make(p){ return vmKoMake(p); } },
+    make(p){ return vmKoMake(p); },
+    bump(p){ const S = VM_KO.say, k = p.kind;                                    // (only nudged: a word in their own voice)
+      return (k === 'Walt' ? (ssDone() ? S.walt1 : S.walt0) : k === 'caretaker' ? S.care : k === 'visitor' ? S.vis : k === 'band' ? S.band : k === 'bugler' ? S.bug : S.pals).bump; } },
   each(scene, t, fn){
     if(!ssC()) return;
     const now = scene.time.now, idle = SS.stage === 'idle';
