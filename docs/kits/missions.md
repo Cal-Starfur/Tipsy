@@ -69,7 +69,7 @@
 | Tweaker Trouble (`tweaker-snatch`, after `minding-the-shop`) | any: not offered, it happens -- a beat-up van lurks in each district (as William's frontage); Tipsey himself within 650 of one and its gang pop out to grab him (15 s before a van he outran sees him again; 3 min after a rescue) | The Tweaker skins for Tipsey and Gideon -- owed, not designed yet (`reward.skinsLater`); the garage's pick put back as it was | `TS_MISSIONS` only (the skins to come) |
 | Sunset Session (`sunset-session`) | dusk | $50 once, the Sunset Session trophy, the Board Shorts skin (worn); the fleet's cargo bot lent for the run | `TS_MISSIONS`, `sunset-session` -> `board-shorts` (`TS_CLAIMABLE_TROPHIES`, `TS_SKINS`), gift/tip `surfschool` (db.ts `SURF_TIP_ID`) |
 | The Getaway (`the-getaway`) | day, after `cake-run` | $50 once, Wheels Up trophy, Just Married skin (tin cans), the robotaxi (fleet unlock); spends the Gala Pass | `TS_MISSIONS`, gift/tip `getaway`, `wheels-up` -> `just-married` (`TS_CLAIMABLE_TROPHIES`, `TS_SKINS`); the pass is never rebuilt once spent (`galaPassMigrate` asks `tpCollect.used` and the record) |
-| Night Watch (`night-watch`, after `goth-uniform`) | night (19-6, "after dark"; keeps its night once started) | $40 once, Luna's spare gate fob (key item `vistafob`, meant to open Sierra Vista's side gate for later errands), the security patrol robot (fleet unlock, lent for the run) | `TS_MISSIONS`, gift/tip `nightwatch` (db.ts `NIGHTWATCH_TIP_ID`); the fob rebuilt from the record (`nwFobMigrate`) |
+| Night Watch (`night-watch`, after `goth-uniform`) | night (19-6, "after dark") | $40 once, the post's spare gate fob (key item `vistafob`, meant to open Sierra Vista's side gate for later errands), the security patrol robot (fleet unlock) | `TS_MISSIONS`, gift/tip `nightwatch` (db.ts `NIGHTWATCH_TIP_ID`); the fob rebuilt from the record (`nwFobMigrate`); the shift itself is the security shift kit (`docs/kits/security-shift.md`) |
 | Sunset Salute (`sunset-salute`) | dusk | Walt's challenge coin (key item `coin`), the autonomous shuttle (fleet unlock) | `TS_MISSIONS`; the coin rebuilt from the record (`ssCoinMigrate`) |
 | Request Line (`request-line`) | any | $40 once, KTDE's sticker (key item `ktdesticker`); a 3:00 song clock in the timer pill | `TS_MISSIONS`, gift/tip `requestline` (db.ts `REQUEST_TIP_ID`); the sticker rebuilt from the record (`rlStickerMigrate`) |
 | Open House (`open-house`, once he has the Fire helmet keepsake: `lock`) | day (7-17) | $40 once, the Open House trophy, the Engine Red skin (worn); spends Tipsey's Fire helmet keepsake (key item `firehelmet`, on the shelf after his first cleared Hydrant Jump: `ohHelmetMigrate`) | `TS_MISSIONS`, `open-house` -> `engine-red` (`TS_CLAIMABLE_TROPHIES`, `TS_SKINS`), gift/tip `openhouse` (db.ts `OPENHOUSE_TIP_ID`); the helmet never rebuilt once spent (`tpCollect.used`, the record) |
@@ -92,7 +92,7 @@
 - `tpProfile.missionsCompleted.add('the-getaway'); tpSaveProfile()` (done: Wheels Up to claim, the robotaxi at Sun Deck Motor Lodge)
 - `tpProfile.missionsCompleted.add('fourth-place'); tpSaveProfile(); NIGHT_CLOCK.time = 11` (Number 4 Builds a Winner offered: number 4 by his bale at the derby's course, 9 to 4)
 - `tpProfile.missionsCompleted.add('kart-winner'); tpSaveProfile()` (done: number 4's bib in the stash, the Pit Crew trophy to claim, his red kart by his bale)
-- `tpProfile.missionsCompleted.add('mall-password'); tpProfile.missionsCompleted.add('goth-uniform'); tpSaveProfile(); NIGHT_CLOCK.time = 22` (Night Watch offered: stop on the bay on the Vista Ridge Security Post's forecourt, up the mall's west-end service way; by day the bay says "after dark")
+- `tpProfile.missionsCompleted.add('mall-password'); tpProfile.missionsCompleted.add('goth-uniform'); tpSaveProfile(); NIGHT_CLOCK.time = 22` (Night Watch offered: stop on the bay on the Vista Ridge Security Post's forecourt; Ray asks him to sit his shift; in at the door, onto the bay before the console: the shift)
 - `tpProfile.missionsCompleted.add('night-watch'); tpSaveProfile()` (done: the spare gate fob on the shelf, the patrol robot kept, the post's robot charged green)
 - `NIGHT_CLOCK.time = 19` (real dusk, 18:30-19:30: Sunset Salute offered; stop on the bay by Walt's bench at the Veterans Memorial, the middle of Veterans Memorial Park, cell 5,5; outside the window Walt says "Come back at dusk, son.")
 - `tpProfile.missionsCompleted.add('sunset-salute'); tpSaveProfile()` (done: Eddie Navarro's brass plate and the wreath on the wall, Walt's coin in the stash, the shuttle kept; Walt waves as Tipsey passes)
@@ -152,13 +152,8 @@ takes him (`meetWalk` from the bench's end; `meetTick` waits for `M.t0`); afterw
 deck's height (`drawPickupBay`'s `bz`, the beacon's `dz`), and the autopilot can take him at his full pace
 (`GOTH.auto.max`).
 
-**A loan into a robot that is already there** (Night Watch): the post's patrol robot sits flat on its dock (pad 1, red light);
-Tipsey stops on the pad beside it (pad 2), shares his charge (2.6 s, its light amber) and the loan starts *in that robot*
-(`FLEET_LOAN 'patrolbot'`, `owStandUpAt` at its pad, camera kept), Tipsey parked and cached on pad 2. The patrol's camera
-points are passes, not stops: a pair of the Cone Slalom's blue-banded cones each (cached), the beacon alone over the next,
-crossed northbound between them. After dark a torch (three glow layers and a pool, `glowInWorld`, keyed just under the
-robot) lights the gravel ahead. Someone met mid-patrol walks to the meet kit's spot beside the robot (`meetWalk`, side
-toward the wall) rather than being met where they stood behind it.
+**A shift at a post** (Night Watch): he stands in for the guard -- the security shift kit (`docs/kits/security-shift.md`, SS1-SS8):
+the bay before the console inside the post (`inPk`), the shift over the world asleep, the guard away for it.
 **A fleet loan on the sand, two trips** (Sunset Session): the cargo bot called in from past the view's edge to a bay beside
 Tipsey (`FLEET_LOAN 'cargobot'`, Tipsey parked and cached, the camera kept), its lid opened on the story's own clock for a
 bulky load (`surfLid`, `SSN.lid`: open, the load in or out at the widest, back to resting) and resting open on what it carries

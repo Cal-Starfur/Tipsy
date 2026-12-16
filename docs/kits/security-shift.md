@@ -1,0 +1,27 @@
+# The security shift kit (SS1-SS8)
+
+Sir, 2026-12-16: Night Watch rebuilt -- "tipsy is to stand in for the security guard himself ... watching the monitors ... some sort
+of mini game the player has to play ... a jump scare vibe"; "the first of many of these types of security detail missions": one night,
+7 to 8 minutes; the intruders a mix, getting harder; a proper jolt. Night Watch (`NW_SHIFT`) is the exemplar.
+
+- **SS1 One call.** `secShiftGame(cfg, onDone)` opens the shift over the world (the arcade's `#brGame` overlay); the mission sleeps the
+  world under it (`game.loop.sleep()`, `buckOpen`'s way) and wakes it in `onDone(won)`. Stepped away (`won` false), the mission's bay at
+  the console waits again (snoozed till he leaves it). Won, the mission's card follows (Night Watch: the guard on the phone).
+- **SS2 The guard's place.** He sits at a post's console inside its walk-in: the bay before the console is an `inPk` mat (the Getaway's
+  rug), the beacon over the door from outside. The guard he stands in for is away for the shift (`walkinStaff` `away`).
+- **SS3 The cfg.** `hours` (the clock's hours, ending at `end`), `hourSec` (a game hour; 52 s makes the night 7 min), `intro`, `won`,
+  `power` (`base`, `cams`, `lock`, `light` a second, `flash` a lump), `cams` (name, `scene`, `map` spot 0..1, `spots` [x, y, size] in the
+  feed, far then near), `post` and `ways` on the map, `cast`.
+- **SS4 The cast.** Each `{ kind, mask?, from (hour index), step [s, s], keen [at its first hour, + an hour], dwell (s at the end),
+  giveUp (s shut), flee (the floodlight sends it home), line (the CAUGHT card), routes }`; a route is camera indices then `'door'` or
+  `'win'`. Critters flee the floodlight; pranksters do not and must be locked out. Harder each hour: keener, less patient at the end.
+- **SS5 Cameras are painted once.** A scene is a function in `SEC_CAM_SCENES` (night vision's greens, `SEC_NV`), painted into a canvas
+  per camera and size; only the cast, the grain, the scan lines and the stamp are drawn each frame.
+- **SS6 The cast drawn.** `SEC_CAST_DRAW[kind]` (raccoon, possum, coyote, prank with mask grin / gull) at a foot point and height, in
+  three lights: the feed's night vision, lit (the porch light, the floodlight), and the dark (a blink of eyeshine only). The jolt's close
+  faces are `SEC_JOLT_FACE[kind]`. A new intruder adds to both tables.
+- **SS7 The jolt.** Full screen, the face lunging in (a ghost ahead of it), shake, a white frame, red bloom, static and torn bands,
+  `sfxSecSting`; then CAUGHT: Try again from the top of that hour with its power as it was, or Step away.
+- **SS8 Fair.** Doing nothing is caught within the first hours; a careful player finishes with power to spare (Night Watch: about 20%
+  with the monitor up all night). Movement blinks the camera on the map; the door and window knock or scratch while someone is at them.
+  Check a new cfg with a quick run of `secShiftGame.cur.tick` in a loop (the state is `secShiftGame.cur.G`).

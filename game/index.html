@@ -25790,7 +25790,6 @@ function gothLunaAt(now){
   if(R.up){ const p = walkPathAt(R.up, now); if(p) return Object.assign(p, { has: false }); }
   if(R.exit){ const p = walkPathAt(R.exit, now); if(p) return Object.assign(p, { has: true }); }
   if(R.pink){ const p = walkPathAt(R.pink, now); if(p) return Object.assign(p, { pink: true }); }
-  if((st === 'done' || st === 'idle') && typeof nwLunaOut === "function" && nwLunaOut()) return null;   // (NIGHT WATCH has her: on her way home)
   if(st === 'done' || (st === 'idle' && gothDone())){ const p = gothW(GOTH_ONDA.a, GOTH_ONDA.b); return { x: p.x, y: p.y, z: 0, th: GOTH_ONDA.th, moving: false, pink: true }; }
   const C = gothCrew();                                     // with the crew at the fountain
   if(C){ const m = C.mem[0]; return { x: m.x, y: m.y, z: 0, th: m.th, moving: false }; }
@@ -59951,8 +59950,8 @@ const KEY_ITEMS = [
   /* ADOPTION DAY: the Dog Rescuer's keepsake -- the shelter's gold tag, engraved DOG RESCUER (adTagMigrate) */
   { id: 'rescuetag', name: "Dog Rescuer's gold tag", icon: 'rescuetag', key: true, where: 'Costa Palma Animal Shelter · from Maeve, on adoption day' },
   { id: 'bib4', name: "Number 4's race bib", icon: 'bib4', key: true, where: "Tidewater Green · from number 4, after his kart's first run" },
-  /* NIGHT WATCH: Luna's spare gate fob -- meant to open Sierra Vista's side gate for later errands (not built yet) (nwFobMigrate) */
-  { id: 'vistafob', name: "Sierra Vista spare gate fob", icon: 'vistafob', key: true, where: "Sierra Vista's gate round · from Luna, after Night Watch" },
+  /* NIGHT WATCH: the post's spare gate fob -- meant to open Sierra Vista's side gate for later errands (not built yet) (nwFobMigrate) */
+  { id: 'vistafob', name: "Sierra Vista spare gate fob", icon: 'vistafob', key: true, where: "Vista Ridge Security Post · from Ray, after Night Watch" },
   { id: 'coin', name: "Walt's challenge coin", icon: 'coin', key: true, where: "The Veterans Memorial · from Walt, after the sunset salute" },
   /* REQUEST LINE: KTDE's sticker, teal and cream, the mast and its beacon (rlStickerMigrate) */
   { id: 'ktdesticker', name: "KTDE 98.1 sticker", icon: 'ktdesticker', key: true, where: "KTDE 98.1 The Tide · from Ollie, after Maya's song" },
@@ -208183,7 +208182,7 @@ function spShiftNow(){
 walkinStaff(SP_PLAN.room, [
   { id: 'night', name: 'Ray', role: 'security post night guard', seed: SP_GUARD_SEED.night, U: SECURITY_UNIFORM, fixed: true, keys: true,
     posts: [[SP_ROOM.guard[0], SP_ROOM.guard[1], SP_ROOM.guard[2], 9000, true], [SP_ROOM.guard2[0], SP_ROOM.guard2[1], SP_ROOM.guard2[2], 5000, false]],
-    away: () => spShiftNow() !== 'night' || (typeof NW !== 'undefined' && !!NW.guard), awayAt: now => (typeof nwGuardRoomAt === 'function' ? nwGuardRoomAt(now) : null) },
+    away: () => spShiftNow() !== 'night' || (typeof NW !== 'undefined' && (!!NW.guard || NW.rayOff)), awayAt: now => (typeof nwGuardRoomAt === 'function' ? nwGuardRoomAt(now) : null) },
   { id: 'day', name: 'Wendell', role: 'security post day guard', seed: SP_GUARD_SEED.day, U: SECURITY_UNIFORM, fixed: true,
     posts: [[SP_ROOM.guard[0], SP_ROOM.guard[1], SP_ROOM.guard[2], 9000, true], [SP_ROOM.guard2[0], SP_ROOM.guard2[1], SP_ROOM.guard2[2], 5000, false]],
     away: () => spShiftNow() !== 'day' }
@@ -208251,7 +208250,6 @@ function spSolidAt(x, y, R){
   if(x < P.AREA.x0 - R - 200 || x > P.AREA.x1 + R || y < P.AREA.y0 - R - 100 || y > P.AREA.y1 + R + 100) return null;
   for(const s of spSolids()) if(fmBodyHits(x, y, R, s)) return SP_BLK;
   for(const b of SP_LIFE.bodies) if(fmBodyHits(x, y, R, { c: [b.x, b.y], r: b.r })) return SP_BLK;
-  if(typeof NW !== 'undefined' && NW.stage === 'patrol') for(const G of P.GATES) for(const s of [-1, 1]) if(fmBodyHits(x, y, R, { c: [G.x + s*P.GATE_W/2, G.y], r: 12 })) return SP_BLK;
   return null;
 }
 /* its roof, for the x-ray and the flyers; null off it */
@@ -208296,7 +208294,7 @@ function spLifeTick(scene, now, dt){
   }
   L.bodies = L.bots.map(b => { const q = spLoopAt(b.s); return { x: q.x, y: q.y, r: 30 }; });
   /* the dock's robot (its pad 1), solid; and whoever the story has standing */
-  if(!(typeof NW !== 'undefined' && NW.loan)) L.bodies.push({ x: SP_PLAN.PADS[0].x, y: SP_PLAN.PADS[0].y, r: 30 });
+  L.bodies.push({ x: SP_PLAN.PADS[0].x, y: SP_PLAN.PADS[0].y, r: 30 });
   for(const p of nwBodies(now)) if(!p.moving) L.bodies.push({ x: p.x, y: p.y, r: 16 });
   /* the door's leaves: open for anyone at it (him, the guard), eased -- from inside too, him at the room's door (they stood open all the while
      he was in, and from inside they are the half door now, D13: queueSecPost) */
@@ -208308,94 +208306,768 @@ function spLifeTick(scene, now, dt){
 }
 /* the dock's light on pad k now: 'red' flat (blinking), 'amber' charging (breathing), 'green' full, or null (no robot) */
 function spPadLight(k, now){
-  const R = typeof NW !== 'undefined' ? NW : null;
-  if(k === 0){
-    if(R && R.loan) return null;
-    if(R && (R.stage === 'share')) return 'amber';
-    if(!nwDone() && !(R && ['back', 'mall', 'gus', 'carry', 'gate', 'thanks'].includes(R.stage))) return 'red';
-    return R && ['back', 'mall', 'gus', 'carry', 'gate'].includes(R.stage) ? 'amber' : 'green';
-  }
-  if(k === 1) return R && R.park ? 'amber' : null;
+  if(k === 0) return nwDone() ? 'green' : 'red';                 // (the old robot, flat till Night Watch's done: then his, charged)
   return null;
 }
-/* ==================== NIGHT WATCH (the mission: MISSIONS 'night-watch', after dark; the fleet's security patrol robot) ====================
-   The east wall's alarm has gone off three nights running. Hector can't leave the gate, and the post's patrol robot has a
-   flat battery. Offered after dark (NIGHT_CLOCK, 19:00 to 06:00: MISSION_WINDOWS 'night'); by day the post says "after
-   dark"; once started it keeps its night, dawn or no dawn. After Luna's Uniform (Luna is the city's: GOTH).
-     idle     the bay on the post's forecourt (NW_PLAN.start): stopped on it, the night guard comes out of the post's door
-              to him on the service drive, face to face (meetWalk + meetTick, on his left: the door's side, clear of the
-              mast and the dock's posts), and asks; Accept / Not now
-     dock     onto the dock (pad 2, its bay and beacon): he shares his charge with the flat robot on pad 1 (its light goes
-              amber), and the mission plays in it (FLEET_LOAN 'patrolbot', Tipsey parked still on pad 2, cached; the
-              camera kept so it eases)
-     patrol   the east wall: past its three camera points in order (gates as the Cone Slalom's: a pair of its blue-banded
-              cones, the beacon over the next), a torch cone in the dark ahead of the robot
-     caught   at the third point someone is climbing back over the wall: Luna (GOTH), home late from her shift at Onda;
-              she drops down, face to face (meetStand): she lost her gate fob and begs him not to tell her mom
-     back     the robot home to its pad (pad 1's bay): the loan ends, Tipsey is himself on pad 2; Luna walks round to the
-              gate round to wait (along the outside of the front wall)
-     mall     Maritime Mall's front doors (the bay before them): Gus (MALL_GUARD) walks over from his post with the fob
-              from lost property, face to face, and hands it over (the fob carried: crewReturns on a tip-over)
-     gate     the bay on 2nd St's pavement by the gate round: Luna, waiting, face to face (meetStand): her thanks, her spare
-              fob for him ("You're all right, robot."), the one card; she walks to the lane in, the gate guard logs her in
-              (his word), the boom goes up and she walks in, past the view's edge. Her mom never knows.
-   Reward: $40 once (server: 'nightwatch'), the spare gate fob (KEY_ITEMS 'vistafob', rebuilt from the record:
-   nwFobMigrate), the patrol robot kept (FLEET 'patrolbot', unlock 'night-watch'). Nothing of a run is saved; a reload
-   starts it again at the post. */
+/* ==================== THE SECURITY SHIFT KIT (Sir, 2026-12-16: Night Watch rebuilt -- "tipsy is to stand in for the security
+   guard himself ... watching the monitors ... some sort of mini game ... a jump scare vibe"; "the first of many of these types of
+   security detail missions": one night, 7 to 8 minutes; the intruders a mix, getting harder; a proper jolt) ====================
+   secShiftGame(cfg, onDone): a full-screen overlay (#brGame, the arcade's), the world asleep under it (buckOpen's way). Tipsey
+   at the post's console, the night's hours on a fast clock (cfg.hourSec a game hour), his own battery running the post:
+     THE ROOM (the monitor down): the door on the left and the window on the right, each with a LIGHT (held: who is out there)
+              and a LOCK (the door's bolt, the window's shutter); the CAMERAS bar to lift the monitor
+     THE CAMERAS (the monitor up): one feed at a time, picked on the site map; a camera that sees movement blinks on the map;
+              FLOODLIGHT flashes the feed's lamp (critters run off home, pranksters only laugh); CAMERAS lowers it again
+     THE CAST walk their routes camera by camera (cfg.cast, each from its own hour, keener every hour) to the door or the window;
+              there they wait a few seconds: shut that way long enough and they give up and go back to the start, leave it
+              open and they come in -- THE JOLT (full screen, shake, static, the sting), then CAUGHT: Try again from the top of
+              that hour (its power as it was) or Step away
+     POWER    drains all the time, more with the monitor up, each lock shut and each light held, a lump for a flash; at 0 the
+              post goes dark, nothing works, and the nearest one comes for him unless six o'clock comes first
+   onDone(won): true once the night is through (6 AM), false if he stepped away. Every new security detail is a cfg: its
+   cameras (a painted scene each: SEC_CAM_SCENES), its map, its routes and its cast (SEC_CAST_DRAW). Sounds are the SFX
+   context's, made here (sfxSec*). */
+function secTone(type, f0, f1, len, vol, t0){
+  const c = SFX.ctx; if(!c || c.state !== 'running' || SFX.muted) return;
+  try { const t = (t0 || 0) + c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if(f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + len + 0.02); } catch(e){}
+}
+function secNoise(len, vol, lo, hi, t0){
+  const c = SFX.ctx; if(!c || c.state !== 'running' || SFX.muted) return;
+  try { const t = (t0 || 0) + c.currentTime, n = buckNoise(c, len), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.frequency.value = Math.sqrt(lo*hi); f.Q.value = Math.max(0.3, Math.sqrt(lo*hi)/(hi - lo));
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    n.connect(f).connect(g).connect(c.destination); n.start(t); } catch(e){}
+}
+/* the sounds of the shift: the camera's click and hiss, the bolt, the shutter, a knock, a scratch, the floodlight, the power dying,
+   six o'clock, and THE STING (a shriek of detuned saws sweeping up and down through a burst of static and a low boom) */
+const sfxSecClick = () => { secTone('square', 1800, 1800, 0.03, 0.06); secNoise(0.18, 0.12, 900, 5000); };
+const sfxSecBolt = shut => { secTone('square', shut ? 160 : 220, shut ? 90 : 300, 0.12, 0.25); secNoise(0.08, 0.2, 200, 1400); };
+const sfxSecShutter = () => { for(let k = 0; k < 7; k++) secNoise(0.05, 0.12, 400, 2600, k*0.045); };
+const sfxSecKnock = () => { for(let k = 0; k < 3; k++){ secTone('sine', 120, 70, 0.12, 0.4, k*0.18); secNoise(0.06, 0.18, 100, 600, k*0.18); } };
+const sfxSecScratch = () => { for(let k = 0; k < 5; k++) secNoise(0.09, 0.08, 1800, 5200, k*0.11 + Math.random()*0.04); };
+const sfxSecFlood = () => { secTone('sawtooth', 70, 70, 0.4, 0.06); secNoise(0.3, 0.1, 3000, 8000); };
+const sfxSecDark = () => { secTone('sawtooth', 120, 30, 1.6, 0.2); secTone('sine', 60, 25, 2, 0.25); };
+const sfxSecSix = () => { [523, 659, 784, 1047].forEach((f, i) => secTone('triangle', f, f, 0.5, 0.12, i*0.16)); };
+const sfxSecGiveUp = () => { secTone('sine', 300, 120, 0.5, 0.06); for(let k = 0; k < 4; k++) secNoise(0.05, 0.06, 300, 1200, 0.3 + k*0.16); };
+function sfxSecSting(){
+  const c = SFX.ctx; if(!c || c.state !== 'running' || SFX.muted) return;
+  try {
+    const t = c.currentTime, out = c.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+    out.gain.setValueAtTime(0.5, t + 0.9); out.gain.exponentialRampToValueAtTime(0.0001, t + 1.35); out.connect(c.destination);
+    for(const [f, d] of [[620, 0], [905, 7], [1340, -9], [470, 4]]){
+      const o = c.createOscillator(), v = c.createOscillator(), vg = c.createGain(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f*0.7, t); o.frequency.exponentialRampToValueAtTime(f*1.5, t + 0.16); o.frequency.exponentialRampToValueAtTime(f*1.1, t + 1.3);
+      o.detune.value = d*3; v.frequency.value = 23 + d; vg.gain.value = f*0.06; v.connect(vg).connect(o.frequency);
+      g.gain.value = 0.16; o.connect(g).connect(out); o.start(t); v.start(t); o.stop(t + 1.4); v.stop(t + 1.4);
+    }
+    const n = buckNoise(c, 1.2), nf = c.createBiquadFilter(), ng = c.createGain(); nf.type = 'highpass'; nf.frequency.value = 900; ng.gain.value = 0.5;
+    n.connect(nf).connect(ng).connect(out); n.start(t);
+    const b = c.createOscillator(), bg = c.createGain(); b.type = 'sine'; b.frequency.setValueAtTime(90, t); b.frequency.exponentialRampToValueAtTime(32, t + 0.8);
+    bg.gain.setValueAtTime(0.9, t); bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); b.connect(bg).connect(c.destination); b.start(t); b.stop(t + 0.95);
+  } catch(e){}
+}
+/* THE MONITOR HUM while the shift runs (one low drone, its own gain node: started and stopped with the overlay) */
+function secHum(on){
+  const c = SFX.ctx, H = secHum;
+  if(!on){ if(H.g){ try { H.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.1); const o = H.o; setTimeout(() => { try { o.forEach(x => x.stop()); } catch(e){} }, 400); } catch(e){} H.g = null; H.o = null; } return; }
+  if(!c || c.state !== 'running' || SFX.muted || H.g) return;
+  try { const g = c.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(0.025, c.currentTime, 0.4); g.connect(c.destination);
+    const o = [60, 120.6, 181].map((f, i) => { const x = c.createOscillator(); x.type = i ? 'sine' : 'triangle'; x.frequency.value = f; x.connect(g); x.start(); return x; });
+    H.g = g; H.o = o; } catch(e){}
+}
+/* ---- THE CAMERAS' SCENES: each painted once a size into its feed (night vision: greens and greys), (w, h) the feed ---- */
+const SEC_NV = { sky: '#0a140f', far: '#13241b', mid: '#1d3427', near: '#284534', hi: '#4f7a5e', lit: '#a8d8b4', glow: 'rgba(170,230,190,' };
+const SEC_CAM_SCENES = {
+  /* a gate round: the road up between two stone piers, the boom across, the guard's hut lit on the right */
+  gate(x, w, h){ const N = SEC_NV, hy = h*0.42;
+    secGround(x, w, h, hy); secRoad(x, w, h, hy, w*0.5, 0.36);
+    x.fillStyle = N.far; x.fillRect(0, hy - h*0.10, w, h*0.10);
+    for(const s of [-1, 1]){ const px = w*0.5 + s*w*0.2; x.fillStyle = N.mid; x.fillRect(px - w*0.035, hy - h*0.2, w*0.07, h*0.27); x.fillStyle = N.hi; x.fillRect(px - w*0.042, hy - h*0.22, w*0.084, h*0.025); }
+    x.fillStyle = N.hi; x.save(); x.translate(w*0.3, hy - h*0.03); x.rotate(-0.02); for(let k = 0; k < 8; k++){ x.fillStyle = k % 2 ? N.lit : N.mid; x.fillRect(k*w*0.05, 0, w*0.05, h*0.018); } x.restore();
+    x.fillStyle = N.mid; x.fillRect(w*0.74, hy - h*0.17, w*0.16, h*0.24); x.fillStyle = N.near; x.fillRect(w*0.72, hy - h*0.2, w*0.2, h*0.035);
+    x.fillStyle = N.lit; x.fillRect(w*0.77, hy - h*0.12, w*0.06, h*0.06); secGlow(x, w*0.8, hy - h*0.09, h*0.25, 0.18); },
+  /* a loading dock: the back wall, three roll-up doors, their bumpers, a dumpster, one lamp over the middle door */
+  dock(x, w, h){ const N = SEC_NV, hy = h*0.64;
+    secGround(x, w, h, hy); x.fillStyle = N.far; x.fillRect(0, 0, w, hy);
+    for(let k = 0; k < 3; k++){ const dx = w*(0.12 + k*0.29); x.fillStyle = N.mid; x.fillRect(dx, hy - h*0.42, w*0.2, h*0.42);
+      x.fillStyle = N.near; for(let r = 0; r < 12; r++) x.fillRect(dx, hy - h*0.42 + r*h*0.035, w*0.2, h*0.006);
+      x.fillStyle = '#0c1611'; x.fillRect(dx + w*0.01, hy - h*0.03, w*0.04, h*0.05); x.fillRect(dx + w*0.15, hy - h*0.03, w*0.04, h*0.05); }
+    x.fillStyle = N.near; x.fillRect(w*0.0, hy + h*0.02, w*0.11, h*0.16); x.fillStyle = N.mid; x.fillRect(-w*0.01, hy - h*0.01, w*0.13, h*0.04);
+    x.fillStyle = N.lit; x.fillRect(w*0.48, hy - h*0.5, w*0.04, h*0.02); secGlow(x, w*0.5, hy - h*0.3, h*0.5, 0.16); },
+  /* a service way: a long lane between two walls running away to a lit opening */
+  service(x, w, h){ const N = SEC_NV, vx = w*0.56, vy = h*0.4;
+    x.fillStyle = N.sky; x.fillRect(0, 0, w, h);
+    x.fillStyle = N.near; x.beginPath(); x.moveTo(0, h); x.lineTo(vx - w*0.06, vy + h*0.06); x.lineTo(vx + w*0.06, vy + h*0.06); x.lineTo(w, h); x.fill();
+    x.fillStyle = N.mid; x.beginPath(); x.moveTo(0, 0); x.lineTo(vx - w*0.06, vy - h*0.1); x.lineTo(vx - w*0.06, vy + h*0.06); x.lineTo(0, h); x.fill();
+    x.fillStyle = N.far; x.beginPath(); x.moveTo(w, 0); x.lineTo(vx + w*0.06, vy - h*0.1); x.lineTo(vx + w*0.06, vy + h*0.06); x.lineTo(w, h); x.fill();
+    x.fillStyle = N.lit; x.fillRect(vx - w*0.06, vy - h*0.1, w*0.12, h*0.16); x.strokeStyle = N.hi; x.lineWidth = 1;
+    for(let k = 1; k < 7; k++){ const u = k/7, y0 = h - (h - vy - h*0.06)*u*u; x.beginPath(); x.moveTo(w*0.5*(1 - u)*0.2, y0); x.lineTo(w - w*0.5*(1 - u)*0.2, y0); x.globalAlpha = 0.25; x.stroke(); x.globalAlpha = 1; }
+    x.fillStyle = N.lit; x.fillRect(w*0.2, h*0.3, w*0.03, h*0.02); secGlow(x, w*0.22, h*0.42, h*0.35, 0.14); },
+  /* the estate's wall: its stone along the left running away, the gravel track, the brush on the right (n: north, the far end) */
+  wall(x, w, h, o){ const N = SEC_NV, hy = h*0.38, vx = o && o.n ? w*0.7 : w*0.62;
+    secGround(x, w, h, hy);
+    x.fillStyle = N.mid; x.beginPath(); x.moveTo(0, h*0.02); x.lineTo(vx, hy - h*0.06); x.lineTo(vx, hy); x.lineTo(0, h*0.8); x.fill();
+    x.strokeStyle = N.near; x.lineWidth = 1.2; for(let r = 1; r < 6; r++){ const u = r/6; x.beginPath(); x.moveTo(0, h*0.02 + (h*0.78)*u); x.lineTo(vx, hy - h*0.06 + h*0.06*u); x.stroke(); }
+    x.fillStyle = N.hi; x.beginPath(); x.moveTo(0, 0); x.lineTo(vx, hy - h*0.07); x.lineTo(vx, hy - h*0.055); x.lineTo(0, h*0.04); x.fill();
+    x.fillStyle = N.near; for(let k = 0; k < 9; k++){ const bx = w*(0.72 + (k*0.37 % 1)*0.28), by = hy + (k*0.53 % 1)*h*0.18, r = h*(0.03 + (k*0.29 % 1)*0.05); x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); }
+    if(!(o && o.n)){ x.strokeStyle = N.far; x.lineWidth = w*0.012; x.beginPath(); x.moveTo(w*0.86, hy + h*0.1); x.quadraticCurveTo(w*0.88, hy - h*0.15, w*0.84, hy - h*0.32); x.stroke();
+      x.fillStyle = N.far; for(let k = 0; k < 6; k++){ const a = -2.6 + k*0.9; x.beginPath(); x.ellipse(w*0.84 + Math.cos(a)*w*0.05, hy - h*0.32 + Math.sin(a)*h*0.04, w*0.06, h*0.012, a, 0, 7); x.fill(); } }
+    else { x.fillStyle = N.lit; x.fillRect(vx - w*0.01, hy - h*0.12, w*0.02, h*0.02); secGlow(x, vx, hy - h*0.1, h*0.2, 0.15); } },
+  /* the charge dock: three posts on their pads, the old patrol robot slumped flat on pad 1, its light red */
+  pads(x, w, h){ const N = SEC_NV, hy = h*0.36;
+    secGround(x, w, h, hy); x.fillStyle = N.far; x.fillRect(0, hy - h*0.22, w, h*0.22);
+    for(let k = 0; k < 3; k++){ const px = w*(0.22 + k*0.28), py = hy + h*0.2;
+      x.fillStyle = N.mid; x.beginPath(); x.ellipse(px, py + h*0.12, w*0.11, h*0.05, 0, 0, 7); x.fill();
+      x.fillStyle = N.near; x.fillRect(px + w*0.07, py - h*0.14, w*0.035, h*0.25); x.fillStyle = k ? N.lit : '#e8f0ea'; x.fillRect(px + w*0.077, py - h*0.11, w*0.02, h*0.02);
+      if(!k){ x.fillStyle = N.hi; x.beginPath(); x.ellipse(px - w*0.01, py + h*0.06, w*0.06, h*0.06, 0.25, 0, 7); x.fill(); x.fillStyle = N.near; x.fillRect(px - w*0.04, py + h*0.0, w*0.05, h*0.03); } } },
+  /* the back lot: gravel, a shed on the left, the chain-link fence across the back, a stack of pallets */
+  lot(x, w, h){ const N = SEC_NV, hy = h*0.4;
+    secGround(x, w, h, hy);
+    x.strokeStyle = N.hi; x.lineWidth = 1; x.globalAlpha = 0.5; for(let k = 0; k < 40; k++){ const fx = k*w/40; x.beginPath(); x.moveTo(fx, hy - h*0.18); x.lineTo(fx + w/40, hy); x.moveTo(fx + w/40, hy - h*0.18); x.lineTo(fx, hy); x.stroke(); } x.globalAlpha = 1;
+    x.fillStyle = N.mid; for(let k = 0; k < 9; k++) x.fillRect(k*w/8 - 2, hy - h*0.2, 4, h*0.2); x.fillRect(0, hy - h*0.2, w, 3);
+    x.fillStyle = N.mid; x.fillRect(0, hy - h*0.22, w*0.24, h*0.44); x.fillStyle = N.near; x.beginPath(); x.moveTo(-w*0.02, hy - h*0.22); x.lineTo(w*0.12, hy - h*0.32); x.lineTo(w*0.26, hy - h*0.22); x.fill();
+    x.fillStyle = N.far; x.fillRect(w*0.08, hy - h*0.04, w*0.07, h*0.26);
+    x.fillStyle = N.near; for(let k = 0; k < 4; k++) x.fillRect(w*0.7, hy + h*0.3 - k*h*0.05, w*0.18, h*0.035); },
+  /* the post's own forecourt from over its door: the drive's lines, a bench, a lamp, the door's step bottom right */
+  fore(x, w, h){ const N = SEC_NV, hy = h*0.18;
+    secGround(x, w, h, hy);
+    x.strokeStyle = N.hi; x.lineWidth = 2; x.globalAlpha = 0.5; for(let k = 0; k < 4; k++){ x.beginPath(); x.moveTo(w*(0.1 + k*0.18), hy + h*0.1); x.lineTo(w*(0.02 + k*0.22), h); x.stroke(); } x.globalAlpha = 1;
+    x.fillStyle = N.mid; x.fillRect(w*0.08, hy + h*0.25, w*0.16, h*0.04); x.fillRect(w*0.09, hy + h*0.29, w*0.015, h*0.06); x.fillRect(w*0.215, hy + h*0.29, w*0.015, h*0.06);
+    x.fillStyle = N.near; x.fillRect(w*0.66, h*0.7, w*0.34, h*0.3); x.fillStyle = N.far; x.fillRect(w*0.74, h*0.62, w*0.18, h*0.38); x.fillStyle = N.mid; x.fillRect(w*0.74, h*0.62, w*0.18, h*0.025);
+    x.fillStyle = N.near; x.fillRect(w*0.52, hy - h*0.1, w*0.012, h*0.4); x.fillStyle = N.lit; x.fillRect(w*0.51, hy - h*0.12, w*0.032, h*0.02); secGlow(x, w*0.526, hy + h*0.1, h*0.32, 0.16); }
+};
+function secGround(x, w, h, hy){
+  const N = SEC_NV, g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, N.sky); g.addColorStop(hy/h, N.far); g.addColorStop(Math.min(1, hy/h + 0.01), N.mid); g.addColorStop(1, N.near);
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = N.hi; x.globalAlpha = 0.18; for(let k = 0; k < 160; k++){ const u = (k*0.618) % 1, v = (k*0.377) % 1; x.fillRect(u*w, hy + (h - hy)*v*v, 2, 1); } x.globalAlpha = 1;
+}
+function secRoad(x, w, h, hy, cx, top){
+  x.fillStyle = SEC_NV.far; x.beginPath(); x.moveTo(cx - w*0.04, hy); x.lineTo(cx + w*0.04, hy); x.lineTo(cx + w*top, h); x.lineTo(cx - w*top, h); x.fill();
+  x.fillStyle = SEC_NV.hi; for(let k = 0; k < 5; k++){ const u = (k + 0.5)/5, y = hy + (h - hy)*u*u; x.fillRect(cx - 2 - u*3, y, 4 + u*6, (h - hy)*0.04*u); }
+}
+function secGlow(x, cx, cy, r, a){ const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, SEC_NV.glow + a + ')'); g.addColorStop(1, SEC_NV.glow + '0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2*r, 2*r); }
+/* ---- THE CAST, drawn: (x, cx, cy) the foot, s its height in px; o.lit (the floodlight or the porch light: their colours,
+   not night vision's), o.nv (the feed's greens), o.eyes (the eyeshine alone: in the dark), o.close (the jolt: mouth open),
+   o.t the time (s) for the breath ---- */
+const SEC_CAST_DRAW = {
+  raccoon(x, cx, cy, s, o){ const P = secPal(o, ['#6d6a66', '#3a3633', '#d9d4cc', '#151312']);
+    secEll(x, cx, cy - s*0.3, s*0.38, s*0.28, P[0]);                                                  // the body, sat up
+    for(let k = 0; k < 4; k++) secEll(x, cx + s*0.3 + k*s*0.06, cy - s*0.1 - k*s*0.08, s*0.09, s*0.07, k % 2 ? P[3] : P[2]);   // the ringed tail, round behind
+    secEll(x, cx, cy - s*0.22, s*0.2, s*0.18, P[2]);                                                  // the belly
+    for(const sd of [-1, 1]) secEll(x, cx + sd*s*0.17, cy - s*0.76, s*0.07, s*0.09, P[1]);              // the ears
+    secEll(x, cx, cy - s*0.64, s*0.24, s*0.17, P[0]);                                                 // the head
+    secEll(x, cx, cy - s*0.66, s*0.22, s*0.065, P[3]);                                                // the mask
+    secEll(x, cx, cy - s*0.55, s*0.08, s*0.06, P[2]); secEll(x, cx, cy - s*0.58, s*0.03, s*0.022, P[3]);   // the snout, the nose
+    if(o.close) secMouth(x, cx, cy - s*0.5, s*0.11, s*0.07);
+    for(const sd of [-1, 1]){ secEll(x, cx + sd*s*0.13, cy - s*0.48, s*0.05, s*0.06, P[1]); if(o.close) secClaws(x, cx + sd*s*0.13, cy - s*0.44, s*0.05, sd); }   // the paws up
+    secEyes(x, cx, cy - s*0.665, s*0.085, s*0.03, o, '#ffe9a8'); },
+  possum(x, cx, cy, s, o){ const P = secPal(o, ['#8d8b88', '#2a2827', '#efece6', '#e6a7a7']);
+    x.strokeStyle = P[3]; x.lineWidth = s*0.04; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx + s*0.3, cy - s*0.12); x.quadraticCurveTo(cx + s*0.65, cy - s*0.05, cx + s*0.6, cy - s*0.34); x.stroke();   // the bare tail
+    secEll(x, cx, cy - s*0.3, s*0.36, s*0.27, P[0]);
+    for(const sd of [-1, 1]) secEll(x, cx + sd*s*0.18, cy - s*0.76, s*0.08, s*0.08, P[1]);
+    x.fillStyle = P[2]; x.beginPath(); x.moveTo(cx - s*0.2, cy - s*0.72); x.quadraticCurveTo(cx, cy - s*0.84, cx + s*0.2, cy - s*0.72); x.lineTo(cx + s*0.04, cy - s*0.44); x.lineTo(cx - s*0.04, cy - s*0.44); x.closePath(); x.fill();   // the long white face
+    secEll(x, cx, cy - s*0.45, s*0.03, s*0.025, P[3]);
+    if(o.close) secMouth(x, cx, cy - s*0.48, s*0.13, s*0.09);
+    secEyes(x, cx, cy - s*0.66, s*0.07, s*0.026, o, '#ffb0c0'); },
+  coyote(x, cx, cy, s, o){ const P = secPal(o, ['#8a7a63', '#4a4034', '#cdbfa6', '#1b1712']);
+    for(const sd of [-1, 1]){ x.fillStyle = P[1]; x.fillRect(cx + sd*s*0.12 - s*0.03, cy - s*0.36, s*0.06, s*0.36); }   // the front legs
+    secEll(x, cx + s*0.12, cy - s*0.42, s*0.34, s*0.2, P[0]);                                         // the body, the far side behind
+    secEll(x, cx, cy - s*0.5, s*0.16, s*0.2, P[2]);                                                   // the chest
+    for(const sd of [-1, 1]){ x.fillStyle = P[0]; x.beginPath(); x.moveTo(cx + sd*s*0.08, cy - s*0.86); x.lineTo(cx + sd*s*0.2, cy - s*1.06); x.lineTo(cx + sd*s*0.2, cy - s*0.82); x.fill(); }   // the tall ears
+    secEll(x, cx, cy - s*0.8, s*0.19, s*0.15, P[0]);
+    x.fillStyle = P[2]; x.beginPath(); x.moveTo(cx - s*0.09, cy - s*0.78); x.lineTo(cx + s*0.09, cy - s*0.78); x.lineTo(cx + s*0.05, cy - s*0.6); x.lineTo(cx - s*0.05, cy - s*0.6); x.fill();   // the snout
+    secEll(x, cx, cy - s*0.61, s*0.035, s*0.025, P[3]);
+    if(o.close) secMouth(x, cx, cy - s*0.58, s*0.12, s*0.08);
+    secEyes(x, cx, cy - s*0.83, s*0.07, s*0.026, o, '#fff07a'); },
+  /* a prankster: a hooded kid, a rubber mask -- 'grin' (a white face, black holes, a painted grin) or 'gull' (a seagull's head) */
+  prank(x, cx, cy, s, o){ const P = secPal(o, ['#2b2f3a', '#3b4152', '#ecebe4', '#151515']), mask = o.mask || 'grin';
+    for(const sd of [-1, 1]){ x.fillStyle = P[0]; x.fillRect(cx + sd*s*0.07 - s*0.05, cy - s*0.45, s*0.1, s*0.45); }   // the legs
+    x.fillStyle = P[1]; x.beginPath(); x.moveTo(cx - s*0.2, cy - s*0.42); x.lineTo(cx - s*0.17, cy - s*0.8); x.quadraticCurveTo(cx, cy - s*0.86, cx + s*0.17, cy - s*0.8); x.lineTo(cx + s*0.2, cy - s*0.42); x.fill();   // the hoodie
+    for(const sd of [-1, 1]){ x.fillStyle = P[1]; x.beginPath(); x.moveTo(cx + sd*s*0.17, cy - s*0.78); x.lineTo(cx + sd*s*(o.close ? 0.36 : 0.24), cy - s*(o.close ? 0.86 : 0.5)); x.lineTo(cx + sd*s*(o.close ? 0.3 : 0.18), cy - s*(o.close ? 0.9 : 0.48)); x.lineTo(cx + sd*s*0.12, cy - s*0.72); x.fill(); }   // the arms (up, for the jolt)
+    secEll(x, cx, cy - s*0.88, s*0.14, s*0.13, P[0]);                                                 // the hood, behind the head
+    if(mask === 'gull'){
+      secEll(x, cx, cy - s*0.89, s*0.12, s*0.12, P[2]);
+      x.fillStyle = secPal(o, ['#e8c040'])[0]; x.beginPath(); x.moveTo(cx - s*0.05, cy - s*0.87); x.lineTo(cx + s*0.05, cy - s*0.87); x.lineTo(cx + s*0.02, cy - s*(o.close ? 0.7 : 0.75)); x.lineTo(cx, cy - s*0.73); x.fill();   // the hooked beak
+      if(o.close){ x.fillStyle = '#5a0c0c'; x.beginPath(); x.moveTo(cx - s*0.035, cy - s*0.84); x.lineTo(cx + s*0.035, cy - s*0.84); x.lineTo(cx, cy - s*0.76); x.fill(); }
+      secEyes(x, cx, cy - s*0.92, s*0.06, s*0.016, o, '#ffffff');
+    } else {
+      secEll(x, cx, cy - s*0.88, s*0.11, s*0.13, P[2]);
+      for(const sd of [-1, 1]) secEll(x, cx + sd*s*0.045, cy - s*0.92, s*0.03, s*0.022, P[3]);
+      x.strokeStyle = P[3]; x.lineWidth = s*0.012; x.beginPath(); x.arc(cx, cy - s*(o.close ? 0.86 : 0.84), s*0.07, 0.15*Math.PI, 0.85*Math.PI); x.stroke();
+      if(o.close){ x.fillStyle = '#1a0505'; x.beginPath(); x.arc(cx, cy - s*0.86, s*0.07, 0.15*Math.PI, 0.85*Math.PI); x.closePath(); x.fill();
+        x.fillStyle = P[2]; for(let k = -3; k <= 3; k++) x.fillRect(cx + k*s*0.017 - s*0.006, cy - s*0.82, s*0.012, s*0.018); }
+      secEyes(x, cx, cy - s*0.92, s*0.045, s*0.009, o, '#ffffff');
+    } }
+};
+function secPal(o, cols){
+  if(o.lit) return cols;
+  /* night vision: each colour as its brightness in the feed's greens; the dark (no light), a near-black */
+  return cols.map(c => { const n = parseInt(c.slice(1), 16), L = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11)/255;
+    if(o.dark) return 'rgb(' + Math.round(8 + L*14) + ',' + Math.round(10 + L*16) + ',' + Math.round(12 + L*16) + ')';
+    return 'rgb(' + Math.round(20 + L*120) + ',' + Math.round(40 + L*170) + ',' + Math.round(30 + L*130) + ')'; });
+}
+function secEll(x, cx, cy, rx, ry, col){ x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 7); x.fill(); }
+function secEyes(x, cx, cy, gap, r, o, col){
+  if(o.dark && Math.sin((o.t || 0)*2.3 + cx*0.01) < 0.2) return;          // (in the dark only now and then: a blink of eyeshine)
+  if(o.dark) x.globalAlpha = 0.45;
+  for(const sd of [-1, 1]){ const ex = cx + sd*gap;
+    if(!o.lit || o.close){ const g = x.createRadialGradient(ex, cy, 0, ex, cy, r*5); g.addColorStop(0, o.close ? 'rgba(255,240,200,.9)' : 'rgba(230,255,220,.8)'); g.addColorStop(1, 'rgba(230,255,220,0)'); x.fillStyle = g; x.fillRect(ex - r*5, cy - r*5, r*10, r*10); }
+    secEll(x, ex, cy, r*1.2, r, o.lit ? col : '#f2fff0'); }
+  x.globalAlpha = 1;
+}
+function secMouth(x, cx, cy, w, h){
+  x.fillStyle = '#2a0606'; x.beginPath(); x.ellipse(cx, cy, w, h, 0, 0, 7); x.fill();
+  x.fillStyle = '#f4efe2'; for(let k = 0; k < 7; k++){ const u = -1 + k/3, tx = cx + u*w*0.8;
+    x.beginPath(); x.moveTo(tx - w*0.1, cy - h*0.9 + Math.abs(u)*h*0.3); x.lineTo(tx + w*0.1, cy - h*0.9 + Math.abs(u)*h*0.3); x.lineTo(tx, cy - h*0.2); x.fill();
+    x.beginPath(); x.moveTo(tx - w*0.1, cy + h*0.9 - Math.abs(u)*h*0.3); x.lineTo(tx + w*0.1, cy + h*0.9 - Math.abs(u)*h*0.3); x.lineTo(tx, cy + h*0.25); x.fill(); }
+}
+function secClaws(x, cx, cy, r, sd){ x.strokeStyle = '#f0ead8'; x.lineWidth = r*0.25; x.lineCap = 'round'; for(let k = -1; k <= 1; k++){ x.beginPath(); x.moveTo(cx + k*r*0.5, cy - r*0.6); x.lineTo(cx + k*r*0.7 + sd*r*0.1, cy - r*1.4); x.stroke(); } }
+/* THE JOLT'S FACES, close up: (cx, cy) the face's middle, S its height in px, u the jolt's age (s), o.mask; lit from below, as by
+   the torch on the desk. Each a head filling the screen and two hands (or paws) reaching in at the bottom corners */
+function secJag(x, cx, cy, rx, ry, n, j, col, seed){
+  x.fillStyle = col; x.beginPath();
+  for(let k = 0; k <= n*2; k++){ const a = k/(n*2)*Math.PI*2, r = k % 2 ? 1 : 1 + j*(0.6 + 0.4*Math.sin(k*12.9898 + (seed || 0))); const px = cx + Math.cos(a)*rx*r, py = cy + Math.sin(a)*ry*r; k ? x.lineTo(px, py) : x.moveTo(px, py); }
+  x.closePath(); x.fill();
+}
+function secShade(x, cx, cy, r, inner, outer){ const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, inner); g.addColorStop(1, outer); return g; }
+/* a real eye, wet, behind a hole or in fur: (r) its size, col its iris */
+function secRealEye(x, ex, ey, r, col, glow){
+  if(glow){ x.fillStyle = secShade(x, ex, ey, r*4, glow, 'rgba(0,0,0,0)'); x.fillRect(ex - r*4, ey - r*4, r*8, r*8); }
+  secEll(x, ex, ey, r*1.25, r*0.95, '#e9e2cf'); secEll(x, ex, ey, r*0.62, r*0.62, col); secEll(x, ex, ey, r*0.3, r*0.3, '#050303');
+  secEll(x, ex - r*0.25, ey - r*0.28, r*0.16, r*0.12, '#ffffff');
+}
+function secFangs(x, cx, cy, w, h, n, col, up){
+  x.fillStyle = col || '#efe6cc';
+  for(let k = 0; k < n; k++){ const u = (k + 0.5)/n, tx = cx - w/2 + u*w, big = (k === 1 || k === n - 2) ? 1.9 : 1, th = h*big*(0.6 + 0.4*Math.sin(u*Math.PI));
+    x.beginPath(); x.moveTo(tx - w/n*0.45, cy); x.lineTo(tx + w/n*0.45, cy); x.lineTo(tx + (up ? -1 : 1)*w/n*0.05, cy + (up ? -th : th)); x.closePath(); x.fill(); }
+}
+function secHand(x, hx, hy, s, sd, col, claw){
+  x.save(); x.translate(hx, hy); x.scale(sd, 1); x.rotate(-0.5);
+  x.fillStyle = col; x.beginPath(); x.ellipse(0, 0, s*0.34, s*0.3, 0, 0, 7); x.fill();
+  for(let k = 0; k < (claw ? 4 : 5); k++){ const a = -2.4 + k*0.42, L2 = s*(k === 0 ? 0.42 : 0.62);
+    x.save(); x.rotate(a); x.fillStyle = col; x.beginPath(); x.roundRect ? x.roundRect(0, -s*0.06, L2, s*0.12, s*0.06) : x.rect(0, -s*0.06, L2, s*0.12); x.fill();
+    if(claw){ x.fillStyle = '#efe6cc'; x.beginPath(); x.moveTo(L2 - s*0.02, -s*0.05); x.lineTo(L2 + s*0.2, 0); x.lineTo(L2 - s*0.02, s*0.05); x.fill(); }
+    x.restore(); }
+  x.restore();
+}
+const SEC_JOLT_FACE = {
+  prank(x, cx, cy, S, u, o){
+    const gull = o.mask === 'gull';
+    /* the hood, its dark mouth round the mask */
+    secEll(x, cx, cy + S*0.12, S*0.78, S*0.78, '#1e222b'); x.fillStyle = secShade(x, cx, cy, S*0.7, '#000000', 'rgba(20,24,32,0)'); x.beginPath(); x.ellipse(cx, cy + S*0.05, S*0.6, S*0.66, 0, 0, 7); x.fill();
+    if(gull){
+      /* the gull: a white rubber head, its grey crown, its yellow hooked beak wide open */
+      x.fillStyle = secShade(x, cx, cy + S*0.3, S*0.8, '#ffffff', '#9c9a92'); x.beginPath(); x.ellipse(cx, cy - S*0.05, S*0.44, S*0.5, 0, 0, 7); x.fill();
+      x.save(); x.beginPath(); x.ellipse(cx, cy - S*0.05, S*0.44, S*0.5, 0, 0, 7); x.clip();
+      const cr = x.createLinearGradient(0, cy - S*0.55, 0, cy - S*0.25); cr.addColorStop(0, 'rgba(110,116,126,.85)'); cr.addColorStop(1, 'rgba(110,116,126,0)'); x.fillStyle = cr; x.fillRect(cx - S*0.5, cy - S*0.56, S, S*0.32); x.restore();
+      for(const sd of [-1, 1]){ const ex = cx + sd*S*0.19, ey = cy - S*0.12;
+        secEll(x, ex, ey, S*0.08, S*0.06, '#0a0a0a'); secRealEye(x, ex, ey, S*0.03, '#8a5a1a', 'rgba(255,200,120,.35)');
+        x.fillStyle = '#ece9e1'; x.beginPath(); x.moveTo(ex - S*0.1, ey - S*0.09); x.lineTo(ex + S*0.1, ey - S*0.09); x.lineTo(cx + sd*S*0.3, ey - S*0.01); x.lineTo(cx + sd*S*0.08, ey + S*0.005); x.closePath(); x.fill();   // the rubber lid, hooded down at the middle
+        x.strokeStyle = '#2a2a2a'; x.lineWidth = S*0.016; x.beginPath(); x.moveTo(cx + sd*S*0.07, ey + S*0.0); x.lineTo(cx + sd*S*0.31, ey - S*0.09); x.stroke(); }   // the brow, angry (low at the middle)
+      const gape = 0.1 + 0.04*Math.sin(u*30);
+      /* the lower jaw (a yellow V round the red of the mouth), then the upper beak over it, hooked */
+      x.fillStyle = '#d9a524'; x.beginPath(); x.moveTo(cx - S*0.15, cy + S*0.04); x.lineTo(cx + S*0.15, cy + S*0.04); x.lineTo(cx, cy + S*(0.36 + gape)); x.closePath(); x.fill();
+      x.fillStyle = '#4a0606'; x.beginPath(); x.moveTo(cx - S*0.11, cy + S*0.05); x.lineTo(cx + S*0.11, cy + S*0.05); x.lineTo(cx, cy + S*(0.29 + gape)); x.closePath(); x.fill();
+      secEll(x, cx, cy + S*(0.16 + gape*0.6), S*0.04, S*0.025, '#b8505c');                                   // the tongue
+      secEll(x, cx + S*0.035, cy + S*(0.31 + gape), S*0.022, S*0.018, '#c0281e');                            // the red spot
+      x.fillStyle = '#f0c034'; x.beginPath(); x.moveTo(cx - S*0.17, cy - S*0.03); x.lineTo(cx + S*0.17, cy - S*0.03); x.lineTo(cx + S*0.04, cy + S*0.15); x.quadraticCurveTo(cx, cy + S*0.24, cx - S*0.035, cy + S*0.17); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.moveTo(cx - S*0.1, cy - S*0.02); x.lineTo(cx - S*0.02, cy - S*0.02); x.lineTo(cx - S*0.03, cy + S*0.1); x.fill();
+    } else {
+      /* the grin: an off-white rubber face, stained, its eye holes black with real eyes in them, the painted grin cut open */
+      x.fillStyle = secShade(x, cx, cy + S*0.35, S*0.85, '#f4efe2', '#8d887c'); x.beginPath(); x.ellipse(cx, cy, S*0.4, S*0.5, 0, 0, 7); x.fill();
+      x.fillStyle = 'rgba(120,90,60,.18)'; for(let k = 0; k < 6; k++) secEll(x, cx + Math.sin(k*7.1)*S*0.25, cy + Math.cos(k*3.3)*S*0.3, S*0.05, S*0.035, 'rgba(110,80,50,.16)');
+      for(const sd of [-1, 1]){
+        x.fillStyle = '#050505'; x.beginPath(); x.moveTo(cx + sd*S*0.06, cy - S*0.12); x.quadraticCurveTo(cx + sd*S*0.18, cy - S*0.24, cx + sd*S*0.3, cy - S*0.16); x.quadraticCurveTo(cx + sd*S*0.2, cy - S*0.04, cx + sd*S*0.06, cy - S*0.12); x.fill();
+        secRealEye(x, cx + sd*S*0.17, cy - S*0.145, S*0.03, '#3d5a3a', 'rgba(255,250,230,.25)');
+      }
+      const op = 0.13 + 0.03*Math.sin(u*28);
+      x.fillStyle = '#120202'; x.beginPath(); x.moveTo(cx - S*0.3, cy + S*0.08); x.quadraticCurveTo(cx, cy + S*(0.18 + op*1.6), cx + S*0.3, cy + S*0.08); x.quadraticCurveTo(cx, cy + S*0.2, cx - S*0.3, cy + S*0.08); x.fill();
+      x.save(); x.beginPath(); x.moveTo(cx - S*0.3, cy + S*0.08); x.quadraticCurveTo(cx, cy + S*(0.18 + op*1.6), cx + S*0.3, cy + S*0.08); x.quadraticCurveTo(cx, cy + S*0.2, cx - S*0.3, cy + S*0.08); x.clip();
+      secFangs(x, cx, cy + S*0.13, S*0.5, S*0.05, 9, '#ddd3b4', false); secFangs(x, cx, cy + S*(0.12 + op*1.3), S*0.44, S*0.04, 8, '#c9bf9e', true); x.restore();
+      x.strokeStyle = '#1a1010'; x.lineWidth = S*0.01; for(const sd of [-1, 1]){ x.beginPath(); x.moveTo(cx + sd*S*0.3, cy + S*0.08); x.quadraticCurveTo(cx + sd*S*0.36, cy + S*0.02, cx + sd*S*0.34, cy - S*0.04); x.stroke();
+        for(let k = 0; k < 3; k++){ const t = 0.3 + k*0.25; x.beginPath(); x.moveTo(cx + sd*S*(0.3 - t*0.12), cy + S*(0.11 + t*0.04)); x.lineTo(cx + sd*S*(0.3 - t*0.12), cy + S*(0.06 + t*0.04)); x.stroke(); } }   // the grin's curl, its stitches
+    }
+    for(const sd of [-1, 1]) secHand(x, cx + sd*S*0.72, cy + S*0.62, S*0.55, sd, '#2b2f3a', false);
+  },
+  raccoon(x, cx, cy, S, u){
+    for(const sd of [-1, 1]){ secJag(x, cx + sd*S*0.34, cy - S*0.42, S*0.14, S*0.16, 7, 0.25, '#3d3936', sd); secEll(x, cx + sd*S*0.34, cy - S*0.4, S*0.07, S*0.08, '#c9b8a8'); }
+    secJag(x, cx, cy, S*0.52, S*0.46, 26, 0.09, '#77716b', 1);
+    x.fillStyle = secShade(x, cx, cy + S*0.3, S*0.6, 'rgba(255,240,220,.35)', 'rgba(0,0,0,0)'); x.beginPath(); x.ellipse(cx, cy, S*0.52, S*0.46, 0, 0, 7); x.fill();
+    secJag(x, cx, cy + S*0.08, S*0.3, S*0.26, 18, 0.1, '#e3dbcf', 2);                                    // the pale cheeks and muzzle
+    x.fillStyle = '#121010'; x.beginPath(); x.moveTo(cx - S*0.48, cy - S*0.02); x.quadraticCurveTo(cx - S*0.25, cy - S*0.24, cx, cy - S*0.1); x.quadraticCurveTo(cx + S*0.25, cy - S*0.24, cx + S*0.48, cy - S*0.02);
+    x.quadraticCurveTo(cx + S*0.25, cy + S*0.04, cx, cy - S*0.02); x.quadraticCurveTo(cx - S*0.25, cy + S*0.04, cx - S*0.48, cy - S*0.02); x.fill();   // the mask
+    for(const sd of [-1, 1]) secRealEye(x, cx + sd*S*0.2, cy - S*0.08, S*0.05, '#2a1a08', 'rgba(255,230,140,.6)');
+    const gape = 0.16 + 0.04*Math.sin(u*34);
+    x.fillStyle = '#3a0608'; x.beginPath(); x.ellipse(cx, cy + S*0.22, S*0.17, S*gape, 0, 0, 7); x.fill();
+    secEll(x, cx, cy + S*(0.22 + gape*0.6), S*0.09, S*0.05, '#c45a68');                                // the tongue
+    x.save(); x.beginPath(); x.ellipse(cx, cy + S*0.22, S*0.17, S*gape, 0, 0, 7); x.clip();
+    secFangs(x, cx, cy + S*(0.22 - gape), S*0.32, S*0.06, 6, '#f1e9d4', false); secFangs(x, cx, cy + S*(0.22 + gape), S*0.3, S*0.05, 6, '#e8dfc8', true); x.restore();
+    x.fillStyle = secShade(x, cx, cy + S*0.03, S*0.07, '#3a3634', '#050505'); x.beginPath(); x.ellipse(cx, cy + S*0.04, S*0.07, S*0.045, 0, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(240,235,225,.6)'; x.lineWidth = S*0.004; for(const sd of [-1, 1]) for(let k = 0; k < 3; k++){ x.beginPath(); x.moveTo(cx + sd*S*0.1, cy + S*0.1); x.lineTo(cx + sd*S*0.45, cy + S*(0.02 + k*0.06)); x.stroke(); }
+    for(const sd of [-1, 1]) secHand(x, cx + sd*S*0.62, cy + S*0.58, S*0.5, sd, '#2e2a28', true);
+  },
+  possum(x, cx, cy, S, u){
+    for(const sd of [-1, 1]) secEll(x, cx + sd*S*0.36, cy - S*0.36, S*0.15, S*0.15, '#1a1818');
+    secJag(x, cx, cy - S*0.05, S*0.46, S*0.42, 24, 0.08, '#8f8b86', 3);
+    x.fillStyle = secShade(x, cx, cy + S*0.25, S*0.7, '#fbf8f2', '#bdb6ab'); x.beginPath(); x.moveTo(cx - S*0.34, cy - S*0.2); x.quadraticCurveTo(cx, cy - S*0.42, cx + S*0.34, cy - S*0.2); x.quadraticCurveTo(cx + S*0.22, cy + S*0.3, cx, cy + S*0.42); x.quadraticCurveTo(cx - S*0.22, cy + S*0.3, cx - S*0.34, cy - S*0.2); x.fill();
+    for(const sd of [-1, 1]){ secEll(x, cx + sd*S*0.17, cy - S*0.12, S*0.06, S*0.06, '#050303'); secEll(x, cx + sd*S*0.17, cy - S*0.12, S*0.025, S*0.025, '#ff6a7a'); x.fillStyle = secShade(x, cx + sd*S*0.17, cy - S*0.12, S*0.14, 'rgba(255,90,110,.5)', 'rgba(0,0,0,0)'); x.fillRect(cx + sd*S*0.17 - S*0.14, cy - S*0.26, S*0.28, S*0.28); }
+    const gape = 0.13 + 0.04*Math.sin(u*40);
+    x.fillStyle = '#4a0a12'; x.beginPath(); x.ellipse(cx, cy + S*0.22, S*0.16, S*gape, 0, 0, 7); x.fill();
+    x.save(); x.beginPath(); x.ellipse(cx, cy + S*0.22, S*0.16, S*gape, 0, 0, 7); x.clip();
+    secFangs(x, cx, cy + S*(0.22 - gape), S*0.32, S*0.05, 14, '#fbf6ea', false); secFangs(x, cx, cy + S*(0.22 + gape), S*0.3, S*0.05, 13, '#f2ecde', true); x.restore();
+    secEll(x, cx, cy + S*0.06, S*0.05, S*0.035, '#e48a98');
+    for(const sd of [-1, 1]) secHand(x, cx + sd*S*0.6, cy + S*0.6, S*0.46, sd, '#e7c6c6', true);
+  },
+  coyote(x, cx, cy, S, u){
+    for(const sd of [-1, 1]){ x.fillStyle = '#6e5d48'; x.beginPath(); x.moveTo(cx + sd*S*0.16, cy - S*0.3); x.lineTo(cx + sd*S*0.46, cy - S*0.72); x.lineTo(cx + sd*S*0.44, cy - S*0.18); x.fill();
+      x.fillStyle = '#d7c2a3'; x.beginPath(); x.moveTo(cx + sd*S*0.22, cy - S*0.3); x.lineTo(cx + sd*S*0.42, cy - S*0.6); x.lineTo(cx + sd*S*0.4, cy - S*0.25); x.fill(); }
+    secJag(x, cx, cy - S*0.04, S*0.48, S*0.4, 24, 0.1, '#8a7558', 4);
+    x.fillStyle = secShade(x, cx, cy + S*0.3, S*0.7, 'rgba(255,230,190,.35)', 'rgba(0,0,0,0)'); x.beginPath(); x.ellipse(cx, cy, S*0.5, S*0.42, 0, 0, 7); x.fill();
+    secJag(x, cx, cy + S*0.18, S*0.24, S*0.24, 16, 0.08, '#dccbb0', 5);
+    for(const sd of [-1, 1]){ secRealEye(x, cx + sd*S*0.19, cy - S*0.1, S*0.045, '#d8a820', 'rgba(255,230,90,.55)');
+      x.strokeStyle = '#3a2e20'; x.lineWidth = S*0.014; x.beginPath(); x.moveTo(cx + sd*S*0.07, cy - S*0.14); x.lineTo(cx + sd*S*0.3, cy - S*0.2); x.stroke(); }
+    x.strokeStyle = 'rgba(60,40,25,.6)'; x.lineWidth = S*0.008; for(let k = 0; k < 3; k++){ x.beginPath(); x.moveTo(cx - S*0.08, cy + S*(0.0 + k*0.035)); x.quadraticCurveTo(cx, cy + S*(0.03 + k*0.035), cx + S*0.08, cy + S*(0.0 + k*0.035)); x.stroke(); }   // the snarl's wrinkles
+    secEll(x, cx, cy + S*0.1, S*0.065, S*0.045, '#0d0a08');
+    const gape = 0.12 + 0.04*Math.sin(u*30);
+    x.fillStyle = '#3c0809'; x.beginPath(); x.ellipse(cx, cy + S*0.27, S*0.19, S*gape, 0, 0, 7); x.fill();
+    x.save(); x.beginPath(); x.ellipse(cx, cy + S*0.27, S*0.19, S*gape, 0, 0, 7); x.clip();
+    secFangs(x, cx, cy + S*(0.27 - gape), S*0.36, S*0.08, 6, '#f2ead6', false); secFangs(x, cx, cy + S*(0.27 + gape), S*0.34, S*0.07, 6, '#e6dcc4', true); x.restore();
+    for(const sd of [-1, 1]) secHand(x, cx + sd*S*0.64, cy + S*0.6, S*0.5, sd, '#6e5d48', true);
+  }
+};
+/* ---- THE SHIFT ---- */
+function secShiftGame(cfg, onDone){
+  const wrap = document.createElement('div'); wrap.id = 'brGame'; wrap.className = 'secShift';
+  wrap.innerHTML = '<canvas></canvas><button class="brQuit" aria-label="Step away">✕</button><div class="brPanel"></div>';
+  document.body.appendChild(wrap);
+  const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d'), panel = wrap.querySelector('.brPanel'), quitBtn = wrap.querySelector('.brQuit');
+  cv.style.cursor = 'default';
+  const HOURS = cfg.hours.length, HS = cfg.hourSec, CAMS = cfg.cams, PW = cfg.power;
+  const G = { st: 'title', t: 0, hour: 0, hourT: 0, power: 100, snap: null, up: false, upK: 0, cam: 0, camT: 9, lock: { door: false, win: false }, shut: { door: 0, win: 0 },
+              light: { door: null, win: null }, flash: 0, flashCd: 0, ping: CAMS.map(() => -9), cast: [], dark: 0, darkAt: 0, jolt: null, endT: 0, shake: 0, knockT: 0 };
+  let W = 0, H = 0, dpr = 1, raf = 0, last = 0, dead = false, L = null, feedBg = null, feedKey = '', grain = [], scan = null;
+  const R = (x, y, w, h) => ({ x, y, w, h });
+  const inR = (r, p) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  function layout(){
+    const land = W >= H*1.05, top = 64;
+    const l = { land };
+    l.camsBar = R(W*0.3, H - 74, W*0.4, 56);
+    if(land){
+      l.door = R(W*0.05, H*0.16, W*0.22, H*0.56); l.win = R(W*0.6, H*0.2, W*0.33, H*0.36);
+      l.feed = R(W*0.03, top + 8, W*0.66, H - top - 96); l.map = R(W*0.71, top + 8, W*0.26, H - top - 96);
+    } else {
+      l.door = R(W*0.06, H*0.18, W*0.36, H*0.46); l.win = R(W*0.52, H*0.22, W*0.42, H*0.26);
+      l.feed = R(W*0.04, top + 8, W*0.92, H*0.42); l.map = R(W*0.04, top + 16 + H*0.42, W*0.92, H - top - 112 - H*0.42);
+    }
+    const bw = Math.min(150, W*0.18), bh = 50;
+    l.doorLight = R(l.door.x + l.door.w/2 - bw - 6, l.door.y + l.door.h + 14, bw, bh); l.doorLock = R(l.door.x + l.door.w/2 + 6, l.door.y + l.door.h + 14, bw, bh);
+    l.winLight = R(l.win.x + l.win.w/2 - bw - 6, l.win.y + l.win.h + 14, bw, bh); l.winLock = R(l.win.x + l.win.w/2 + 6, l.win.y + l.win.h + 14, bw, bh);
+    l.desk = land ? R(W*0.33, H*0.74, W*0.62, H*0.12) : R(W*0.1, H*0.77, W*0.8, H*0.08);
+    l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, l.feed.w*0.34), 48);
+    l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
+    L = l;
+  }
+  function resize(){
+    dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.ceil(W*dpr); cv.height = Math.ceil(H*dpr); layout(); feedKey = '';
+    /* the grain: three tiles of noise, cycled; the scanlines a strip */
+    grain = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), im = x.createImageData(96, 96);
+      for(let i = 0; i < im.data.length; i += 4){ const v = Math.random()*255; im.data[i] = v*0.8; im.data[i + 1] = v; im.data[i + 2] = v*0.85; im.data[i + 3] = Math.random() < 0.5 ? 40 : 0; } x.putImageData(im, 0, 0); return c; });
+    scan = document.createElement('canvas'); scan.width = 4; scan.height = 4; { const x = scan.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, 0, 4, 1); }
+  }
+  function feedFor(k){
+    const f = L.feed, key = k + '|' + Math.round(f.w) + 'x' + Math.round(f.h);
+    if(feedKey === key && feedBg) return feedBg;
+    const c = document.createElement('canvas'); c.width = Math.ceil(f.w*dpr); c.height = Math.ceil(f.h*dpr);
+    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    SEC_CAM_SCENES[CAMS[k].scene](x, f.w, f.h, CAMS[k].opt || null);
+    const v = x.createRadialGradient(f.w/2, f.h/2, f.h*0.3, f.w/2, f.h/2, f.w*0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)'); x.fillStyle = v; x.fillRect(0, 0, f.w, f.h);
+    feedBg = c; feedKey = key; return c;
+  }
+  /* ---- the cast ---- */
+  const rnd = (a, b) => a + Math.random()*(b - a);
+  function castReset(c, wait){ c.route = c.routes[Math.floor(Math.random()*c.routes.length)]; c.pos = -1; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; }
+  function newNight(fromHour, power){
+    G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
+    G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
+    G.up = false; G.upK = 0; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.flash = 0; G.flashCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
+    G.ping = CAMS.map(() => -9);
+  }
+  const keen = c => Math.min(0.95, c.keen[0] + c.keen[1]*(G.hour - c.from));
+  const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
+  const endOf = c => c.pos === c.route.length - 1 ? c.route[c.pos] : null;
+  function stepCast(dt){
+    for(const c of G.cast){
+      if(G.hour < c.from) continue;
+      const end = endOf(c);
+      if(end){
+        /* at the door or the window: the way shut long enough and they give up; open past their patience and they're in */
+        if(G.lock[end] && G.dark <= 0){ c.shutT += dt; if(c.shutT > c.giveUp){ if(c.kind === 'prank') sfxSecKnock(); else sfxSecGiveUp(); castReset(c); } }
+        else if(G.t - c.at > c.dwell*(1 - 0.06*(G.hour - c.from))){ jolt(c); return; }
+        if(G.t > c.noise){ c.noise = G.t + rnd(2.2, 3.6); if(!G.lock[end]) (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); }
+        continue;
+      }
+      if(G.t < c.next) continue;
+      c.next = G.t + rnd(c.step[0], c.step[1]);
+      if(Math.random() > keen(c)) continue;
+      const was = camOf(c); c.pos++; c.sub = 0; c.arr = G.t;
+      const now = camOf(c), e2 = endOf(c);
+      if(was != null) G.ping[was] = G.t; if(now != null) G.ping[now] = G.t;
+      if(e2){ c.at = G.t; c.shutT = 0; c.noise = G.t + 0.6; }
+      if(G.up && (was === G.cam || now === G.cam)) G.camT = Math.min(G.camT, 0.05);   // (the feed glitches as they cross it)
+    }
+  }
+  function flood(){
+    if(G.flashCd > 0 || G.dark > 0 || !G.up) return;
+    G.flash = 0.5; G.flashCd = 2.4; G.power -= PW.flash; sfxSecFlood();
+    for(const c of G.cast) if(camOf(c) === G.cam && c.flee){ castReset(c, rnd(c.step[0], c.step[1]) + 3); G.ping[G.cam] = G.t; }
+  }
+  function jolt(c){
+    if(G.jolt) return;
+    G.jolt = { c, t: 0 }; G.st = 'jolt'; G.up = false; G.upK = 0; G.shake = 1;
+    secHum(false); sfxSecSting();
+  }
+  /* ---- the screens ---- */
+  function show(html, btns){
+    panel.innerHTML = html + '<div class="brB"></div>';
+    const row = panel.querySelector('.brB');
+    for(const [lbl, cls, fn] of btns){ const b = document.createElement('button'); b.className = cls; b.textContent = lbl; b.addEventListener('click', e => { e.stopPropagation(); fn(); }); row.appendChild(b); }
+    panel.classList.remove('hidden');
+  }
+  const hourName = h => { const v = cfg.hours[h], n = v % 12 || 12; return n + (v >= 12 && v < 24 ? ' PM' : ' AM'); };
+  function title(){
+    G.st = 'title';
+    show('<h1>' + cfg.title + '</h1>' + cfg.intro.map(p => '<p>' + p + '</p>').join(''), [['START SHIFT', 'brGo', () => start(0, 100)], ['STEP AWAY', 'brNo', () => close(false)]]);
+  }
+  function start(h, p){ newNight(h, p); G.st = 'play'; panel.classList.add('hidden'); secHum(true); sfxSecClick(); }
+  function caught(){
+    G.st = 'caught';
+    show('<h1>CAUGHT</h1><p>' + hourName(G.hour) + '. ' + (G.jolt && G.jolt.c.line || 'Something got in.') + '</p>',
+         [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
+  }
+  function won(){
+    G.st = 'won'; secHum(false); sfxSecSix();
+    show('<h1>6 AM</h1><p>' + cfg.won + '</p>', [['DONE', 'brGo', () => close(true)]]);
+  }
+  function close(ok){
+    if(dead) return;
+    dead = true; cancelAnimationFrame(raf); secHum(false);
+    window.removeEventListener('resize', resize); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true);
+    wrap.remove(); onDone(!!ok);
+  }
+  /* ---- a frame ---- */
+  function tick(dt){
+    G.shake = Math.max(0, G.shake - dt*1.5);
+    if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5) caught(); return; }
+    if(G.st !== 'play') return;
+    G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt); G.flashCd = Math.max(0, G.flashCd - dt);
+    G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
+    for(const k of ['door', 'win']) G.shut[k] += ((G.lock[k] ? 1 : 0) - G.shut[k])*Math.min(1, dt*(k === 'win' ? 6 : 14));
+    if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
+      if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ won(); return; }
+      if(G.dark <= 0) G.snap = { hour: G.hour, power: G.power };
+      secTone('sine', 880, 880, 0.25, 0.05); }
+    if(G.dark <= 0){
+      const use = PW.base + (G.up ? PW.cams : 0) + (G.lock.door ? PW.lock : 0) + (G.lock.win ? PW.lock : 0) + (G.light.door != null ? PW.light : 0) + (G.light.win != null ? PW.light : 0);
+      G.power -= use*dt;
+      if(G.power <= 0){ G.power = 0; G.dark = 1; G.darkAt = G.t + rnd(5, 11); G.up = false; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; sfxSecDark(); secHum(false); }
+      stepCast(dt);
+    } else if(G.t > G.darkAt){
+      /* dark: the nearest of them comes in */
+      const act = G.cast.filter(c => G.hour >= c.from).sort((a, b) => b.pos/b.route.length - a.pos/a.route.length);
+      jolt(act[0] || G.cast[0]);
+    }
+  }
+  function usageBars(){ return 1 + (G.up ? 1 : 0) + (G.lock.door ? 1 : 0) + (G.lock.win ? 1 : 0) + (G.light.door != null ? 1 : 0) + (G.light.win != null ? 1 : 0); }
+  function btn(x, r, label, on, col, dim){
+    x.fillStyle = on ? col : 'rgba(30,34,42,.92)'; x.strokeStyle = dim ? '#3a3f4a' : col; x.lineWidth = 2;
+    x.beginPath(); x.roundRect ? x.roundRect(r.x, r.y, r.w, r.h, 12) : x.rect(r.x, r.y, r.w, r.h); x.fill(); x.stroke();
+    x.fillStyle = on ? '#14110c' : (dim ? '#5a606c' : '#e8eaef'); x.font = '900 15px -apple-system,"Helvetica Neue",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(label, r.x + r.w/2, r.y + r.h/2 + 1);
+  }
+  /* THE ROOM: the post's monitor room at night (terracotta floor, a panelled wall, the corkboard), the door (its glass) on the left
+     and the window on the right, what stands at them (seen in the light; a blink of eyeshine in the dark), the console in front
+     of him: its little screens, the keyboard, the coffee, Ray's donut, the desk lamp */
+  function drawRoom(x){
+    const dk = G.dark > 0, A = dk ? 0.25 : 1;
+    const wall = x.createLinearGradient(0, 0, 0, H*0.72); wall.addColorStop(0, dk ? '#050608' : '#1a2029'); wall.addColorStop(1, dk ? '#07080a' : '#232b36');
+    x.fillStyle = wall; x.fillRect(0, 0, W, H*0.72);
+    x.globalAlpha = A;
+    x.fillStyle = '#2a333f'; x.fillRect(0, H*0.5, W, H*0.012);                                           // the dado rail
+    x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; for(let k = 1; k < 9; k++){ x.beginPath(); x.moveTo(k*W/9, H*0.512); x.lineTo(k*W/9, H*0.72); x.stroke(); }   // the panels under it
+    /* the floor: terracotta tiles running away */
+    const fy = H*0.72; x.fillStyle = dk ? '#0a0605' : '#3a241c'; x.fillRect(0, fy, W, H - fy);
+    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1.5;
+    for(let k = 1; k < 6; k++){ const yy = fy + (H - fy)*Math.pow(k/6, 1.6); x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); }
+    for(let k = -8; k <= 8; k++){ x.beginPath(); x.moveTo(W/2 + k*W*0.06, fy); x.lineTo(W/2 + k*W*0.16, H); x.stroke(); }
+    /* the corkboard between the door and the window: the rota, a map, a flyer (WATCH FOR RACCOONS) */
+    if(L.land){ const cx0 = W*0.34, cy0 = H*0.13, cw = W*0.22, ch = H*0.2;
+      x.fillStyle = '#5b4228'; x.fillRect(cx0 - 6, cy0 - 6, cw + 12, ch + 12); x.fillStyle = '#9a7448'; x.fillRect(cx0, cy0, cw, ch);
+      const paper = (px, py, pw, ph, col, rot) => { x.save(); x.translate(cx0 + px*cw, cy0 + py*ch); x.rotate(rot); x.fillStyle = col; x.fillRect(0, 0, pw*cw, ph*ch);
+        x.fillStyle = 'rgba(0,0,0,.35)'; for(let r = 0; r < 4; r++) x.fillRect(pw*cw*0.1, ph*ch*(0.3 + r*0.15), pw*cw*0.8*(0.5 + 0.5*((r*7) % 3)/2), 2); x.fillStyle = '#c0392b'; x.beginPath(); x.arc(pw*cw/2, 4, 3, 0, 7); x.fill(); x.restore(); };
+      paper(0.05, 0.08, 0.3, 0.6, '#ecebe2', -0.05); paper(0.4, 0.12, 0.26, 0.4, '#f3e28a', 0.04); paper(0.7, 0.06, 0.25, 0.7, '#dfe8f0', -0.02);
+      x.fillStyle = '#1a1a1a'; x.font = '900 ' + Math.max(8, Math.round(cw*0.045)) + 'px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RACCOONS!', cx0 + cw*0.53, cy0 + ch*0.6); }
+    x.globalAlpha = 1;
+    for(const k of ['door', 'win']){
+      const r = L[k], lit = G.light[k] != null && !dk, who = G.cast.filter(c => endOf(c) === k && G.hour >= c.from);
+      /* the frame round it, the door's leaf (its glass in its top half, the handle), the window's sill */
+      x.fillStyle = dk ? '#0a0c10' : '#4a3a2a'; x.fillRect(r.x - 14, r.y - 14, r.w + 28, r.h + (k === 'door' ? 14 : 28));
+      const gl = k === 'door' ? R(r.x + r.w*0.16, r.y + r.h*0.07, r.w*0.68, r.h*0.4) : R(r.x, r.y, r.w, r.h);
+      if(k === 'door'){ const dg = x.createLinearGradient(r.x, 0, r.x + r.w, 0); dg.addColorStop(0, dk ? '#0b0d10' : '#3d4756'); dg.addColorStop(1, dk ? '#090a0d' : '#323b48');
+        x.fillStyle = dg; x.fillRect(r.x, r.y, r.w, r.h);
+        x.strokeStyle = dk ? '#07080a' : '#2a313c'; x.lineWidth = 3; x.strokeRect(r.x + r.w*0.16, r.y + r.h*0.56, r.w*0.68, r.h*0.36);
+        x.fillStyle = dk ? '#2a2618' : '#c9b37a'; x.beginPath(); x.arc(r.x + r.w*0.86, r.y + r.h*0.56, Math.max(4, r.w*0.035), 0, 7); x.fill(); }
+      else { x.fillStyle = dk ? '#0c0a08' : '#5c4834'; x.fillRect(r.x - 20, r.y + r.h + 4, r.w + 40, 12); }
+      /* the glass: the night out there, lit while the light's held; who's at it */
+      x.save(); x.beginPath(); x.rect(gl.x, gl.y, gl.w, gl.h); x.clip();
+      const ng = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); ng.addColorStop(0, lit ? '#5d6b5a' : '#04060a'); ng.addColorStop(1, lit ? '#3b4636' : '#020304'); x.fillStyle = ng; x.fillRect(gl.x, gl.y, gl.w, gl.h);
+      if(!lit && !dk){ x.fillStyle = 'rgba(200,220,255,.5)'; for(let st = 0; st < 6; st++) x.fillRect(gl.x + ((st*0.37 + 0.1) % 1)*gl.w, gl.y + ((st*0.61) % 0.5)*gl.h, 2, 2); }   // a few stars
+      if(lit){ const g = x.createRadialGradient(gl.x + gl.w/2, gl.y - gl.h*0.1, 0, gl.x + gl.w/2, gl.y, gl.h*1.3); g.addColorStop(0, 'rgba(255,240,190,.6)'); g.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = g; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
+      who.forEach((c, i) => { const prank = c.kind === 'prank', s = prank ? gl.h*(k === 'door' ? 1.9 : 1.6) : gl.h*(k === 'door' ? 1.0 : 0.85);
+        const cx = gl.x + gl.w*(0.5 + (i - (who.length - 1)/2)*0.32), cy = prank ? gl.y + gl.h*0.42 + s*0.88 : gl.y + gl.h*0.5 + s*0.64;
+        SEC_CAST_DRAW[c.kind](x, cx, cy, s, { lit, dark: !lit, mask: c.mask, t: G.t }); });
+      if(lit){ const sh = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sh; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
+      x.fillStyle = 'rgba(160,200,230,.07)'; x.beginPath(); x.moveTo(gl.x, gl.y); x.lineTo(gl.x + gl.w*0.3, gl.y); x.lineTo(gl.x, gl.y + gl.h*0.5); x.fill();   // a glint on the glass
+      x.restore();
+      if(k === 'win'){ x.fillStyle = dk ? '#0a0c10' : '#4a3a2a'; x.fillRect(gl.x + gl.w/2 - 4, gl.y, 8, gl.h); x.fillRect(gl.x, gl.y + gl.h*0.45 - 4, gl.w, 8); }   // the window's bars
+      /* the lock: the door's bolt across it, the window's shutter rolling down */
+      if(k === 'door' && G.shut.door > 0.02){ const by = r.y + r.h*0.5; x.fillStyle = '#6b7484'; x.fillRect(r.x - 12, by, (r.w + 24)*G.shut.door, r.h*0.05); x.fillStyle = '#9aa3b2'; x.fillRect(r.x - 12, by, (r.w + 24)*G.shut.door, 3);
+        x.fillStyle = '#d0402e'; x.fillRect(r.x - 12 + (r.w + 24)*G.shut.door - 12, by - r.h*0.015, 12, r.h*0.08); }
+      if(k === 'win' && G.shut.win > 0.02){ const sh = r.h*G.shut.win; x.fillStyle = '#4e5666'; x.fillRect(r.x - 4, r.y, r.w + 8, sh); x.fillStyle = '#626b7c'; for(let y = r.y + 4; y < r.y + sh - 2; y += 11) x.fillRect(r.x - 4, y, r.w + 8, 4);
+        x.fillStyle = '#2f3540'; x.fillRect(r.x - 4, r.y + sh - 6, r.w + 8, 6); }
+    }
+    /* the console: its top, its front, three little screens at its back, the keyboard, the coffee, the donut, the lamp */
+    const D = L.desk;
+    if(dk){ x.fillStyle = '#040405'; x.fillRect(D.x, D.y, D.w, D.h); return; }
+    const sw = D.w*0.2, sh2 = D.h*0.9;
+    for(let k = 0; k < 3; k++){ const sx = D.x + D.w*0.12 + k*(sw + D.w*0.06), sy = D.y - sh2*0.95;
+      x.fillStyle = '#2b2f36'; x.fillRect(sx - 6, sy - 6, sw + 12, sh2 + 12); x.fillStyle = '#123022'; x.fillRect(sx, sy, sw, sh2);
+      x.fillStyle = 'rgba(120,220,150,.35)'; for(let r2 = 0; r2 < 5; r2++) x.fillRect(sx + 4, sy + 6 + r2*sh2*0.17, sw*(0.3 + ((k*5 + r2*3) % 7)/10), 2);
+      x.fillStyle = 'rgba(0,0,0,.25)'; for(let y = sy; y < sy + sh2; y += 3) x.fillRect(sx, y, sw, 1);
+      x.fillStyle = '#1d2026'; x.fillRect(sx + sw*0.4, sy + sh2 + 6, sw*0.2, D.y - sy - sh2 - 6); }
+    const glow = x.createRadialGradient(D.x + D.w*0.45, D.y, 0, D.x + D.w*0.45, D.y, D.w*0.6); glow.addColorStop(0, 'rgba(100,220,150,.12)'); glow.addColorStop(1, 'rgba(100,220,150,0)'); x.fillStyle = glow; x.fillRect(D.x - D.w*0.2, D.y - D.h*2, D.w*1.4, D.h*3);
+    x.fillStyle = '#4b3a2a'; x.fillRect(D.x, D.y, D.w, D.h*0.35); x.fillStyle = '#5e4a36'; x.fillRect(D.x, D.y, D.w, 5);     // the top
+    x.fillStyle = '#2e241a'; x.fillRect(D.x, D.y + D.h*0.35, D.w, D.h*0.65);                                             // the front
+    x.fillStyle = '#1c1f25'; x.fillRect(D.x + D.w*0.3, D.y + D.h*0.06, D.w*0.3, D.h*0.2); x.fillStyle = '#3a3f4a'; for(let k = 0; k < 12; k++) x.fillRect(D.x + D.w*0.31 + k*D.w*0.024, D.y + D.h*0.09, D.w*0.018, D.h*0.05);   // the keyboard
+    { const mx = D.x + D.w*0.7, my = D.y + D.h*0.05; x.fillStyle = '#e6e0d2'; x.fillRect(mx, my, D.w*0.04, D.h*0.22); x.strokeStyle = '#e6e0d2'; x.lineWidth = 3; x.beginPath(); x.arc(mx + D.w*0.045, my + D.h*0.1, D.h*0.06, -1.4, 1.4); x.stroke();
+      x.strokeStyle = 'rgba(220,220,220,.25)'; x.lineWidth = 2; for(let k = 0; k < 2; k++){ x.beginPath(); x.moveTo(mx + D.w*(0.012 + k*0.015), my - 2); x.quadraticCurveTo(mx + D.w*(0.0 + k*0.02) + Math.sin(G.t*2 + k)*6, my - D.h*0.2, mx + D.w*(0.02 + k*0.01), my - D.h*0.4); x.stroke(); } }   // the coffee, steaming
+    { const dx = D.x + D.w*0.82, dy = D.y + D.h*0.16; secEll(x, dx, dy, D.w*0.05, D.h*0.08, '#c98d4a'); secEll(x, dx, dy - 2, D.w*0.042, D.h*0.06, '#e86aa0'); secEll(x, dx, dy - 1, D.w*0.014, D.h*0.025, '#4b3a2a'); }   // the donut
+    { const lx = D.x + D.w*0.06, ly = D.y; x.strokeStyle = '#2b2f36'; x.lineWidth = 4; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + D.w*0.03, ly - D.h*0.9); x.lineTo(lx + D.w*0.07, ly - D.h*0.7); x.stroke();
+      x.fillStyle = '#2b2f36'; x.beginPath(); x.moveTo(lx + D.w*0.04, ly - D.h*0.85); x.lineTo(lx + D.w*0.11, ly - D.h*0.62); x.lineTo(lx + D.w*0.06, ly - D.h*0.58); x.fill();
+      const lg = x.createRadialGradient(lx + D.w*0.09, ly, 0, lx + D.w*0.09, ly, D.w*0.14); lg.addColorStop(0, 'rgba(255,220,150,.35)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); x.fillStyle = lg; x.fillRect(lx - D.w*0.05, ly - D.h*0.6, D.w*0.3, D.h); }
+    /* the buttons, over it all */
+    for(const k of ['door', 'win']){ btn(x, L[k + 'Light'], 'LIGHT', G.light[k] != null, '#ffd96a'); btn(x, L[k + 'Lock'], k === 'door' ? (G.lock.door ? 'UNLOCK' : 'LOCK DOOR') : (G.lock.win ? 'OPEN' : 'SHUTTER'), G.lock[k], '#ff6a4a'); }
+  }
+  /* THE CAMERAS: the feed (its scene, who stands in it, the grain and the lines, the stamp), the map with its buttons */
+  function drawCams(x){
+    const f = L.feed, c = CAMS[G.cam];
+    x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
+    x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
+    x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
+    const here = G.cast.filter(q => camOf(q) === G.cam && G.hour >= q.from);
+    here.forEach((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length], s = f.h*sp[2]*(q.kind === 'prank' ? 1.25 : 0.8);
+      SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t }); });
+    if(G.flash > 0){ x.fillStyle = 'rgba(255,255,235,' + (0.5*G.flash) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
+    x.globalAlpha = 0.4; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
+    x.fillStyle = x.createPattern(scan, 'repeat'); x.fillRect(f.x, f.y, f.w, f.h);
+    const bar = (G.t*0.15 % 1)*f.h; x.fillStyle = 'rgba(200,255,210,.04)'; x.fillRect(f.x, f.y + bar, f.w, f.h*0.06);
+    if(G.camT < 0.28){ x.globalAlpha = 1 - G.camT/0.28; x.fillStyle = '#9aa'; x.fillRect(f.x, f.y, f.w, f.h); for(let k = 0; k < 3; k++) x.drawImage(grain[k], f.x, f.y, f.w, f.h); x.globalAlpha = 1; }
+    x.restore();
+    x.strokeStyle = '#2c333f'; x.lineWidth = 8; x.strokeRect(f.x - 4, f.y - 4, f.w + 8, f.h + 8);
+    x.font = '700 15px "Courier New",monospace'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#d8f5de';
+    x.fillText('CAM ' + (G.cam + 1) + '  ' + c.name, f.x + 14, f.y + 12);
+    const mm = Math.floor(G.hourT/HS*60); x.textAlign = 'right'; x.fillText(hourName(G.hour).replace(' ', ':' + String(mm).padStart(2, '0') + ' '), f.x + f.w - 14, f.y + 12);
+    if(Math.floor(G.t*2) % 2){ x.fillStyle = '#ff4a3a'; x.beginPath(); x.arc(f.x + f.w - 30, f.y + 44, 6, 0, 7); x.fill(); x.fillStyle = '#d8f5de'; x.fillText('REC', f.x + f.w - 42, f.y + 37); }
+    btn(x, L.flood, G.flashCd > 0 ? 'FLOODLIGHT…' : 'FLOODLIGHT', G.flash > 0, '#fff3b0', G.flashCd > 0);
+    /* the map: the site, its ways, the post, each camera's button (blinking amber a while after movement on it) */
+    const m = L.map; x.fillStyle = '#121821'; x.fillRect(m.x, m.y, m.w, m.h); x.strokeStyle = '#2c3746'; x.lineWidth = 2; x.strokeRect(m.x, m.y, m.w, m.h);
+    const P = p => [m.x + p[0]*m.w, m.y + p[1]*m.h];
+    x.strokeStyle = '#2f3d50'; x.lineWidth = 6; x.lineCap = 'round';
+    for(const way of cfg.ways){ x.beginPath(); way.forEach((p, i) => { const [px, py] = P(p); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
+    { const [px, py] = P(cfg.post[0]), [qx, qy] = P(cfg.post[1]); x.fillStyle = '#3a4a5e'; x.fillRect(px, py, qx - px, qy - py); x.fillStyle = '#d8e2ee'; x.font = '900 11px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('YOU', (px + qx)/2, (py + qy)/2); }
+    CAMS.forEach((cm, i) => { const r = L.camBtn[i], blink = G.t - G.ping[i] < 2.5 && Math.floor(G.t*6) % 2;
+      btn(x, r, 'CAM ' + (i + 1), i === G.cam, blink ? '#ffb24a' : '#7ad0ff'); });
+  }
+  function drawHud(x){
+    x.font = '900 26px -apple-system,"Helvetica Neue",Arial,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#e8eaef';
+    x.fillText(hourName(G.hour), 16, 14);
+    x.font = '700 13px -apple-system,Arial'; x.fillStyle = '#9aa3b2'; x.fillText(cfg.place, 16, 44);
+    const p = Math.max(0, Math.ceil(G.power)), bx = W - 250, col = p > 40 ? '#7fe86a' : p > 15 ? '#ffd34a' : '#ff5a3c';
+    x.textAlign = 'right'; x.font = '900 20px -apple-system,Arial'; x.fillStyle = col; x.fillText(p + '%', bx + 150, 16);
+    x.strokeStyle = '#9aa3b2'; x.lineWidth = 2; x.strokeRect(bx, 18, 90, 22); x.fillStyle = col; x.fillRect(bx + 3, 21, 84*p/100, 16); x.fillRect(bx + 90, 24, 4, 10);
+    const u = usageBars(); for(let k = 0; k < 5; k++){ x.fillStyle = k < u ? (k < 2 ? '#7fe86a' : k < 3 ? '#ffd34a' : '#ff5a3c') : '#2a303b'; x.fillRect(bx + k*18, 46, 14, 8); }
+    if(G.dark <= 0) btn(x, L.camsBar, G.up ? '▼  CAMERAS' : '▲  CAMERAS', G.up, '#7ad0ff');
+  }
+  function drawJolt(x){
+    const J = G.jolt, u = J.t, c = J.c, e = Math.min(1, u/0.16), k = 1 - (1 - e)*(1 - e)*(1 - e), S = H*(0.35 + 0.55*k + 0.08*Math.max(0, u - 0.16)) + Math.sin(u*70)*H*0.015;
+    x.fillStyle = u < 0.06 ? '#ffffff' : '#060202'; x.fillRect(0, 0, W, H);
+    const jx = (Math.random() - 0.5)*H*0.03*(1 - Math.min(1, u)), cy = H*0.5 + (1 - k)*H*0.12;
+    /* a ghost of it a beat ahead, larger and faint (the lunge), then the face */
+    x.globalAlpha = 0.18; SEC_JOLT_FACE[c.kind](x, W/2 - jx*2, cy, S*1.18, u, { mask: c.mask }); x.globalAlpha = 1;
+    SEC_JOLT_FACE[c.kind](x, W/2 + jx, cy, S, u, { mask: c.mask });
+    /* lit from below, the edges black, a red bloom */
+    const v = x.createRadialGradient(W/2, H*0.62, H*0.2, W/2, H*0.5, Math.max(W, H)*0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.7, 'rgba(30,0,0,.55)'); v.addColorStop(1, 'rgba(0,0,0,.92)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+    if(u < 0.5){ x.fillStyle = 'rgba(200,0,0,' + (0.25*(1 - u/0.5)) + ')'; x.fillRect(0, 0, W, H); }
+    x.globalAlpha = Math.max(0.12, 0.55 - u*0.35); for(let k2 = 0; k2 < 2; k2++) x.drawImage(grain[(Math.floor(u*30) + k2) % 3], -Math.random()*96, -Math.random()*96, W + 192, H + 192); x.globalAlpha = 1;
+    /* a torn band or two of the signal */
+    for(let b = 0; b < 3; b++) if(Math.random() < 0.5){ const by = Math.random()*H, bh = H*0.02 + Math.random()*H*0.05; x.drawImage(cv, 0, by*dpr, cv.width, bh*dpr, (Math.random() - 0.5)*W*0.08, by, W, bh); }
+    if(u > 1.15){ x.fillStyle = 'rgba(0,0,0,' + Math.min(1, (u - 1.15)/0.3) + ')'; x.fillRect(0, 0, W, H); }
+  }
+  function frame(ts){
+    if(dead) return;
+    const dt = Math.min(0.05, last ? (ts - last)/1000 : 0); last = ts;
+    tick(dt);
+    const x = ctx; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if(G.shake > 0){ const a = G.shake*H*0.03; x.translate((Math.random() - 0.5)*a, (Math.random() - 0.5)*a); }
+    if(G.st === 'jolt' || (G.st === 'caught' && G.jolt)){ if(G.st === 'jolt') drawJolt(x); else { x.fillStyle = '#050505'; x.fillRect(0, 0, W, H); x.globalAlpha = 0.3; x.drawImage(grain[Math.floor(ts/40) % 3], 0, 0, W, H); x.globalAlpha = 1; } }
+    else {
+      if(G.upK > 0.5) drawCams(x); else drawRoom(x);
+      if(G.upK > 0.02 && G.upK < 0.98){ x.fillStyle = 'rgba(8,10,14,' + (1 - Math.abs(G.upK - 0.5)*2) + ')'; x.fillRect(0, 0, W, H); }
+      if(G.st !== 'title') drawHud(x);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  /* ---- input: taps on the drawn buttons; the lights held while pressed ---- */
+  const at = e => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+  function press(p, id){
+    if(G.st !== 'play' || G.dark > 0) return;
+    if(inR(L.camsBar, p)){ G.up = !G.up; if(G.up){ G.camT = 0; sfxSecClick(); } else secTone('square', 300, 200, 0.06, 0.05); G.light.door = G.light.win = null; return; }
+    if(G.up){
+      if(inR(L.flood, p)){ flood(); return; }
+      const i = L.camBtn.findIndex(r => inR(r, p)); if(i >= 0 && i !== G.cam){ G.cam = i; G.camT = 0; sfxSecClick(); }
+      return;
+    }
+    for(const k of ['door', 'win']){
+      if(inR(L[k + 'Lock'], p)){ G.lock[k] = !G.lock[k]; (k === 'win' ? sfxSecShutter : () => sfxSecBolt(G.lock.door))(); return; }
+      if(inR(L[k + 'Light'], p)){ G.light[k] = id; secTone('square', 2200, 2200, 0.02, 0.05); return; }
+    }
+  }
+  function release(id){ for(const k of ['door', 'win']) if(G.light[k] === id) G.light[k] = null; }
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch(_){} press(at(e), e.pointerId); });
+  cv.addEventListener('pointerup', e => release(e.pointerId));
+  cv.addEventListener('pointercancel', e => release(e.pointerId));
+  quitBtn.addEventListener('click', e => { e.stopPropagation(); close(false); });
+  for(const ev of ['pointerdown', 'touchstart', 'mousedown', 'wheel']) wrap.addEventListener(ev, e => e.stopPropagation());
+  /* keys: space the monitor, 1-8 the cameras, F the floodlight, A / D the lights (held), Q / E the door's bolt and the shutter */
+  function onKey(e){
+    if(G.st !== 'play'){ if(e.key === 'Escape'){ e.preventDefault(); close(false); } return; }
+    const k = e.key.toLowerCase(), C = r => r && { x: r.x + 1, y: r.y + 1 };
+    if(e.repeat && 'ad'.includes(k)) { e.preventDefault(); return; }
+    if(k === ' '){ e.preventDefault(); press(C(L.camsBar), 'k'); }
+    else if(k >= '1' && k <= '8' && G.up){ e.preventDefault(); press(C(L.camBtn[+k - 1]), 'k'); }
+    else if(k === 'f'){ e.preventDefault(); press(C(L.flood), 'k'); }
+    else if(k === 'a' && !G.up){ e.preventDefault(); press(C(L.doorLight), 'ka'); }
+    else if(k === 'd' && !G.up){ e.preventDefault(); press(C(L.winLight), 'kd'); }
+    else if(k === 'q' && !G.up){ e.preventDefault(); press(C(L.doorLock), 'k'); }
+    else if(k === 'e' && !G.up){ e.preventDefault(); press(C(L.winLock), 'k'); }
+    else if(e.key === 'Escape'){ e.preventDefault(); close(false); }
+  }
+  function onKeyUp(e){ const k = e.key.toLowerCase(); if(k === 'a') release('ka'); if(k === 'd') release('kd'); }
+  window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true);
+  window.addEventListener('resize', resize);
+  resize(); title();
+  raf = requestAnimationFrame(frame);
+  /* (for the checks: the state, and a way to jump the clock) */
+  secShiftGame.cur = { G, start, jolt, close, tick, press, L: () => L };
+  return wrap;
+}
+/* VISTA RIDGE'S NIGHT (Night Watch): eight cameras round the post, the critters early, the pranksters from one and three */
+const NW_SHIFT = {
+  title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 52,
+  intro: ["Ray's chair till 6 AM. Your battery runs the post.",
+          'Lift the CAMERAS to watch the grounds. Movement makes a camera blink on the map.',
+          'Critters run from the FLOODLIGHT. Pranksters don\'t: LOCK the door or SHUTTER the window when they reach it, and hold the LIGHT to see who\'s there.',
+          'Locks and lights eat power. Run out and the post goes dark.'],
+  won: "Six o'clock. The day guard's at the door.",
+  power: { base: 0.085, cams: 0.05, lock: 0.14, light: 0.2, flash: 1.2 },
+  cams: [
+    { name: 'GATE ROUND',   scene: 'gate',    map: [0.16, 0.18], spots: [[0.5, 0.52, 0.16], [0.42, 0.8, 0.3]] },
+    { name: 'MALL DOCK',    scene: 'dock',    map: [0.18, 0.9],  spots: [[0.62, 0.72, 0.2], [0.3, 0.9, 0.34]] },
+    { name: 'SERVICE WAY',  scene: 'service', map: [0.36, 0.72], spots: [[0.56, 0.5, 0.12], [0.46, 0.8, 0.32]] },
+    { name: 'EAST WALL N',  scene: 'wall',    map: [0.84, 0.1],  spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
+    { name: 'EAST WALL S',  scene: 'wall',    map: [0.84, 0.32], spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
+    { name: 'CHARGE DOCK',  scene: 'pads',    map: [0.26, 0.46], spots: [[0.5, 0.46, 0.16], [0.75, 0.82, 0.3]] },
+    { name: 'BACK LOT',     scene: 'lot',     map: [0.84, 0.56], spots: [[0.55, 0.45, 0.14], [0.4, 0.85, 0.34]] },
+    { name: 'FORECOURT',    scene: 'fore',    map: [0.56, 0.62], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] }
+  ],
+  post: [[0.48, 0.34], [0.66, 0.5]],
+  ways: [[[0.16, 0.18], [0.26, 0.46], [0.56, 0.62], [0.57, 0.5]], [[0.18, 0.9], [0.36, 0.72], [0.56, 0.62]], [[0.84, 0.1], [0.84, 0.32], [0.84, 0.56], [0.66, 0.44]], [[0.84, 0.32], [0.56, 0.62]]],
+  /* routes: camera indices, then 'door' or 'win' */
+  cast: [
+    { id: 'raccoon', kind: 'raccoon', from: 0, step: [7, 10], keen: [0.4, 0.07], dwell: 7, giveUp: 2.2, flee: true, line: 'A raccoon got in. Your donut is gone.',
+      routes: [[3, 4, 6, 'win'], [0, 5, 7, 'door']] },
+    { id: 'possum', kind: 'possum', from: 1, step: [8, 11], keen: [0.35, 0.08], dwell: 7, giveUp: 2.2, flee: true, line: 'A possum got in. It played dead under the desk.',
+      routes: [[1, 2, 7, 'door'], [4, 6, 'win']] },
+    { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote got in.',
+      routes: [[3, 4, 7, 'door'], [0, 5, 6, 'win']] },
+    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 4.5, giveUp: 3, flee: false, line: 'A prankster in a grin mask got in.',
+      routes: [[1, 2, 7, 'door'], [0, 5, 7, 'door']] },
+    { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 4, giveUp: 3, flee: false, line: 'A prankster in a gull mask got in.',
+      routes: [[3, 4, 6, 'win'], [1, 2, 5, 6, 'win']] }
+  ]
+};
+/* ==================== NIGHT WATCH (the mission: MISSIONS 'night-watch', after dark; Sir, 2026-12-16, rebuilt: "tipsy is to stand in for
+   the security guard himself" -- no patrol robot, no Luna: he sits the night guard's shift at the console, THE SECURITY SHIFT KIT) ====================
+   After Luna's Uniform, after dark (NIGHT_CLOCK, 19:00 to 06:00: MISSION_WINDOWS 'night'); by day the post says "after dark".
+     idle     the bay on the post's forecourt (NW_PLAN.start): stopped on it, Ray comes out of the door to him, face to face (meetWalk +
+              meetTick, on his left: the door's side, clear of the mast and the dock's posts): his wife's having the baby, will he sit
+              the shift till six? (Accept / Not now)
+     post     Ray hurries off down the drive and away (past the view's edge); his chair is empty (walkinStaff away: NW.rayOff, till the
+              day guard's on). In at the post's door (the beacon over it), onto the bay before the console (inside: inPk)
+     shift    the night (secShiftGame NW_SHIFT) over the world, asleep under it; stepped away, the console's bay waits again (post)
+     done     six o'clock made: Ray on the phone (a card): it's a girl; the pay, the spare gate fob, the patrol robot his to run
+   Reward: $40 once ('nightwatch', db.ts NIGHTWATCH_TIP_ID), the spare gate fob (KEY_ITEMS 'vistafob', rebuilt from the record:
+   nwFobMigrate), the patrol robot (FLEET 'patrolbot', unlock 'night-watch'). Nothing of a run is saved: a reload starts it at the post. */
 const NW_PLAN = {
   start: hospBay(9300, -5990),                                   // the forecourt, on the service drive's head
-  pad2: hospBay(SP_PLAN.PADS[1].x, SP_PLAN.PADS[1].y - 20), pad1: hospBay(SP_PLAN.PADS[0].x, SP_PLAN.PADS[0].y - 20),
-  mall: hospBay(14076, -880),                                   // before Maritime Mall's front doors, off Gus's mats
-  round: hospBay(2560, -1900),                                  // 2nd St's west pavement, by the gate round (the east one is behind Palmline Tower)
   door: { x: 9090, y: -6052 }, inner: { x: 9090, y: -6120 },
-  luna: { x: 8650, y: -5800 },                                  // at the east wall's foot, climbing
-  lunaWait: { x: 2470, y: -2010 },                              // on the pavement by the round, waiting
-  laneIn: { x: 3600, y: -2900 }, lineIn: { x: 3560, y: -3180 }, homeIn: { x: 3380, y: -3700 }, home: { x: 3330, y: -4700 },
+  away: [{ x: 9300, y: -5700 }, { x: 9300, y: -4300 }],          // Ray off down the drive, gone past the view's edge
+  console: [253, 236],                                           // the bay before the console, in the room's frame (SP_ROOM.desk's south side)
   cents: 4000
 };
-const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, loan: false, park: null, gate: 0, luna: null, lunaMeet: null, gus: null, carry: null,
-             shareT0: 0, prevY: 0, logged: 0 };
+const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, rayOff: false, game: null };
 function nwDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('night-watch')); }
 function nwBusy(){ return NW.stage !== 'idle'; }
 function nwUnlocked(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('goth-uniform')); }
-/* Luna is the story's while it has her (Onda's counter goes without her: gothLunaAt) */
-function nwLunaOut(){ return !!NW.luna; }
 function nwNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "nightwatch", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function nwNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "nightwatch"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 const nwGuardLook = (() => { let L = null; return () => L || (L = (() => { const B = rosterBody(SP_GUARD_SEED.night), U = withAid(SECURITY_UNIFORM, B);
   return { build: B.build, skin: B.skin, hair: B.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U }; })()); })();
-const nwLunaLook = (() => { let L = null; return () => L || (L = gothLunaLook(true)); })();
 /* the night guard, while the story has him: where he is (world), and the same point in his room's frame for the kit */
-function nwGuardAt(now){ const G = NW.guard; if(!G) return null; const p = walkPathAt(G, now); if(!p){ NW.guard = null; return null; } return p; }
+function nwGuardAt(now){ const G = NW.guard; if(!G) return null; const p = walkPathAt(G, now); if(!p || (p.there && G.gone)){ NW.guard = null; return null; } return p; }
 function nwGuardRoomAt(now){
   const p = nwGuardAt(now), pk = POCKETS.find(q => q.name === SP_PLAN.room), v = pk && pk.view();
   if(!p || !v) return null;
   return { x: p.x - v.dx - (v.rise || 0), y: p.y - v.dy - (v.rise || 0), th: p.th };
 }
 function nwRoomW(a, b){ return { x: 8990 + a, y: -6390 + b }; }
-function nwLunaAt(now){ const L = NW.luna; if(!L) return null; if(L.P){ const p = walkPathAt(L.P, now); if(p){ if(p.there && L.P.gone){ NW.luna = null; return null; } return Object.assign(p, { climb: false }); } }
-  return { x: L.x, y: L.y, th: L.th, moving: false, climb: !!L.climb, there: true }; }
-function nwBodies(now){ const out = []; for(const f of [nwGuardAt, nwLunaAt]){ const p = f(now); if(p) out.push(p); } return out; }
-/* the bay (and beacon) the story shows now (R7), or null; a gate on the patrol is the beacon alone */
+function nwBodies(now){ const p = nwGuardAt(now); return p ? [p] : []; }
+function nwPocket(){ return nwPocket.c || (nwPocket.c = POCKETS.find(p => p.name === SP_PLAN.room) || null); }
+/* the console's bay, in the room (pocket) frame */
+function nwConsoleBay(){ const pk = nwPocket(); return nwConsoleBay.c || (nwConsoleBay.c = pk ? hospBay(pk.x0 + NW_PLAN.console[0], pk.y0 + NW_PLAN.console[1]) : null); }
+/* the bay (and beacon) the story shows now (R7), or null; outside, the post's door has the beacon alone */
 function nwBayNow(scene){
   const R = NW, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => B && Object.assign({}, B, { icon }, extra || {});
   if(R.stage === 'idle') return nwDone() || !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, storyIcon('night-watch', 'flag'));
-  if(R.stage === 'dock') return ic(NW_PLAN.pad2, 'flag');
-  if(R.stage === 'patrol'){ const G = SP_PLAN.GATES[R.gate]; return G ? { x: G.x, y: G.y, icon: 'flag', beaconOnly: true } : null; }
-  if(R.stage === 'back') return ic(NW_PLAN.pad1, 'flag');
-  if(R.stage === 'mall') return ic(NW_PLAN.mall, 'flag');
-  if(R.stage === 'carry') return ic(NW_PLAN.round, 'flag');
+  if(R.stage === 'post'){ if(scene._inside && scene._inside === nwPocket()) return ic(nwConsoleBay(), 'flag', { inPk: true });
+    return { x: NW_PLAN.door.x, y: NW_PLAN.door.y, icon: 'flag', beaconOnly: true }; }
   return null;
 }
 function nwAccept(){
   const scene = scn(), R = NW;
   if(R.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
-  nwGuardBack(scene);
-  R.stage = 'dock';
-  nwNav(scene, NW_PLAN.pad2, "Vista Ridge Security Post: the dock");
+  /* Ray off down the drive at a hurry, and gone */
+  const now = scene.time.now, p = nwGuardAt(now);
+  if(p) R.guard = { pts: [{ x: p.x, y: p.y }, ...NW_PLAN.away], t0: now + 300, th0: p.th, faceTh: Math.PI/2, gone: true, v: PEOPLE_WALK_V*1.6 };
+  R.guardM = null; R.rayOff = true;
+  R.stage = 'post';
+  nwNav(scene, NW_PLAN.door, "Vista Ridge Security Post: the console");
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 function nwDecline(){
@@ -208413,68 +209085,35 @@ function nwGuardBack(scene){
   NW.guard = { pts: [{ x: p.x, y: p.y }, NW_PLAN.door, NW_PLAN.inner, { x: 9150, y: -6200 }, desk], t0: now + 300, faceTh: SP_ROOM.guard[2], th0: p.th, home: true };
   NW.guardM = null;
 }
-/* onto the dock: his charge shared with the flat robot, then the loan */
-function nwLoan(scene){
-  const R = NW, ow = scene.ow, P1 = SP_PLAN.PADS[0];
-  R.park = { x: ow.px, y: ow.py, a: ow.yaw };
-  FLEET_LOAN = 'patrolbot'; R.loan = true;
-  const items = scene.items, cx = scene.camX, cy = scene.camY;
-  owStandUpAt(scene, P1.x, P1.y, Math.PI/2);
-  scene.items = items || []; scene.camX = cx; scene.camY = cy;                                // (the camera eases across: no snap, R12)
-  R.stage = 'patrol'; R.gate = 0; R.prevY = P1.y;
-  /* Luna is already at the wall, climbing (she never pops: placed where nobody can see her) */
-  const L = NW_PLAN.luna;
-  if(!R.luna) R.luna = { x: L.x, y: L.y, th: Math.PI, climb: true };
-  const G = SP_PLAN.GATES[0]; nwNav(scene, G, "The east wall: camera 1");
-  if(typeof sfxThump === "function") sfxThump(0.3);
+/* at the console: the night, over the world (asleep under it, buckOpen's way) */
+function nwSitShift(scene){
+  const R = NW, ow = scene.ow;
+  R.stage = 'shift'; nwNavClear(scene);
+  if(ow){ ow.vel = 0; ow.yaw = -Math.PI/2; }                      // (turned to the screens)
+  scene.throttle = 0;
+  try { game.loop.sleep(); } catch(e){}
+  R.game = secShiftGame(NW_SHIFT, won => {
+    R.game = null;
+    if(scene.ow) scene.ow.vel = 0;
+    scene.throttle = 0;
+    try { game.loop.wake(); game.loop.resetDelta(); } catch(e){}
+    if(!won){ R.stage = 'post'; R.snooze = nwConsoleBay(); return; }
+    /* six o'clock: Ray on the phone */
+    R.stage = 'done'; cineBars(true);
+    hospSayCard({ who: "Ray Dominguez · on the phone", btn: "Congratulations, Ray!", ok: nwThanks, at: () => null,
+      say: "It's a girl! Thanks for sitting it, Tipsey. Your pay's on the console. Keep the spare gate fob, and the patrol robot's yours to run." });
+  });
 }
-/* caught: Luna's word heard -- she walks round to the gate round to wait; the robot home to its pad */
-function nwLunaGo(){
-  const scene = scn(), R = NW;
-  if(R.stage !== 'caught' || !scene) return;
-  hospSayCard(null); cineBars(false);
-  const now = scene.time.now, p = nwLunaAt(now) || NW_PLAN.luna, W = NW_PLAN.lunaWait;
-  R.luna = { P: { pts: [{ x: p.x, y: p.y }, { x: 8700, y: -5500 }, { x: 8700, y: -3140 }, { x: 8560, y: -2862 }, { x: 4420, y: -2862 }, { x: 3960, y: -2420 }, { x: 2420, y: -2300 }, W], t0: now + 500,
-                  faceTh: meetCheat(Math.atan2(NW_PLAN.round.y - W.y, NW_PLAN.round.x - W.x)), th0: p.th } };
-  R.lunaMeet = null;
-  R.stage = 'back';
-  nwNav(scene, NW_PLAN.pad1, "The patrol robot home to its dock");
-  if(typeof sfxThump === "function") sfxThump(0.3);
-}
-/* the loan ends on pad 1: Tipsey himself again on pad 2 */
-function nwLoanEnd(scene){
-  const R = NW, P = R.park, P1 = SP_PLAN.PADS[0];
-  FLEET_LOAN = null; R.loan = false;
-  if(P){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, P.x, P.y, P.a); scene.items = items || []; scene.camX = cx; scene.camY = cy; }
-  R.park = null;
-  void P1;
-}
-/* Gus's word: the fob is Tipsey's to carry */
-function nwTakeFob(){
-  const scene = scn(), R = NW;
-  if(R.stage !== 'gus' || !scene) return;
-  hospSayCard(null); cineBars(false);
-  const G = MALL_GUARD.meet;
-  if(G){ G.has = null; G.leave = scene.time.now; }
-  R.carry = 'fob'; R.stage = 'carry';
-  nwNav(scene, NW_PLAN.round, "Sierra Vista's gate round");
-  if(typeof sfxThump === "function") sfxThump(0.3);
-}
-/* Luna's thanks: the record, the keepsake, the card; she walks to the lane in and the gate guard logs her in */
 function nwThanks(){
   const scene = scn(), R = NW;
-  if(R.stage !== 'thanks' || !scene) return;
+  if(R.stage !== 'done' || !scene) return;
   hospSayCard(null); cineBars(false);
-  const now = scene.time.now, first = !nwDone(), p = nwLunaAt(now) || NW_PLAN.lunaWait;
-  R.carry = null;
+  const first = !nwDone();
   missionComplete('night-watch');
   nwFobMigrate();
-  R.luna = { P: { pts: [{ x: p.x, y: p.y }, NW_PLAN.laneIn], t0: now + 400, faceTh: -Math.PI/2, th0: p.th, has: 'fob' }, gate: true };
-  R.logged = 0;
-  R.stage = 'logIn';
-  nwNavClear(scene);
+  R.stage = 'idle';
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(['vistafob'], (first ? "Night Watch: done! The east wall's quiet, Luna's home, and her mom never knows. The post's paid you $" + (NW_PLAN.cents/100) + ", Luna's spare gate fob is yours, and the patrol robot is yours to run any time." : "Night Watch: done again!"));
+  collectCard(['vistafob'], first ? "Night Watch: done! The post's paid you $" + (NW_PLAN.cents/100) + ", the spare gate fob is yours, and so is the patrol robot." : "Night Watch: done again!");
 }
 /* THE SPARE FOB (KEY_ITEMS 'vistafob'), the server's (R10): rebuilt from the record, as the brass key is. Meant to open
    Sierra Vista's side gate for later errands (the side gate is not built yet) */
@@ -208484,8 +209123,6 @@ function nwFobMigrate(){
   for(const k of MISSIONS['night-watch'].reward.skins) if(!tpProfile.owned.has(k)){ tpProfile.owned.add(k); tpSaveProfile(); }   // (the patrol robot's skins, for those who finished it before they came)
   if(!keyItemHeld('vistafob')){ tpCollect.stashed.push('vistafob'); collectSave(); }
 }
-/* the gate's east boom up for her while she goes through (sierraGateStep's crew rule) */
-function nwGateUp(){ return NW.stage === 'logIn' && NW.logged > 0; }
 /* every frame (after owStep): the post's life, and the story */
 function spTick(scene, ow){
   const now = scene.time.now, dt = Math.min(100, Math.max(0, now - (SP_LIFE.lastT || now))), R = NW;
@@ -208493,18 +209130,9 @@ function spTick(scene, ow){
   if(!ow || !ow.on || !WORLDGEN_COAST) return;
   nwFobMigrate();
   spLifeTick(scene, now, dt);
-  /* the guard home at his console: the kit has him again */
+  /* the guard home at his console: the kit has him again; Ray's chair his again once the day guard's on */
   if(R.guard && R.guard.home){ const p = nwGuardAt(now); if(p && p.there) R.guard = null; }
-  /* Luna through the gate: logged in at the line, the boom up, on in past the view's edge */
-  if(R.stage === 'logIn' && R.luna && R.luna.P){
-    const p = walkPathAt(R.luna.P, now);
-    if(p && p.there && !R.logged){ R.logged = now;
-      const S = sierraGeo(); scene.npcSay("svguard", () => ({ x: S.gate.x, y: S.wallY + 100, z: 0, h: 150 }), "Fob reads. Logged in. Goodnight, Luna.", 2600);
-      R.luna.P = { pts: [{ x: p.x, y: p.y }, NW_PLAN.lineIn, NW_PLAN.homeIn, NW_PLAN.home], t0: now + 1800, faceTh: -Math.PI/2, th0: p.th, gone: true }; }
-    if(R.logged && now - R.logged > 1600 && !R.saidBye){ R.saidBye = true; scene.npcSay("luna", () => { const q = nwLunaAt(now); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, "You're all right, robot.", 2400); }
-    if(!R.luna){ R.stage = 'idle'; R.logged = 0; R.saidBye = false; }
-    return;
-  }
+  if(R.rayOff && R.stage === 'idle' && spShiftNow() === 'day') R.rayOff = false;
   if(scene.state !== "play" || !owTripMode(scene.mode)) return;
   if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
   const armed = B => B && !R.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
@@ -208524,93 +209152,17 @@ function spTick(scene, ow){
     case 'ask': {
       const M = R.guardM, g = nwGuardAt(now);
       if(M){ meetTick(scene, ow, M); if(!M.card && g && g.there){ M.card = true;
-        hospSayCard({ who: "Ray Dominguez, Vista Ridge Security", btn: "I'll walk it for you.", ok: nwAccept, no: { btn: "Not now", ok: nwDecline }, at: nwGuardAt,
-          say: "Evening, Tipsey. Three nights running the east wall's alarm has gone off, round about now, and every time I get up there there's nobody. Hector can't leave the gate, and our patrol robot's battery is flat as a pancake. You've got charge to spare. Would you walk the wall for me? Share a little with the robot on the dock and take it up past the three cameras." }); } }
+        hospSayCard({ who: "Ray Dominguez, Vista Ridge Security", btn: "Go! I've got it.", ok: nwAccept, no: { btn: "Not now", ok: nwDecline }, at: nwGuardAt,
+          say: "Tipsey! My wife's having the baby. Can you sit my shift till six? Just watch the screens." }); } }
       return;
     }
-    case 'dock':
-      if(!armed(NW_PLAN.pad2)) return;
-      R.stage = 'share'; ow.vel = 0; R.shareT0 = now; nwNavClear(scene);
+    case 'post':
+      if(!(scene._inside && scene._inside === nwPocket())) return;
+      if(!armed(nwConsoleBay())) return;
+      nwSitShift(scene);
       return;
-    case 'share':
-      ow.vel = 0;
-      if(now - R.shareT0 > 2600) nwLoan(scene);
-      return;
-    case 'patrol': {
-      /* through each camera point in order: crossing its line between its cones, northbound */
-      const G = SP_PLAN.GATES[R.gate];
-      if(G){
-        const half = SP_PLAN.GATE_W/2 - 8;
-        if(R.prevY > G.y && ow.py <= G.y && Math.abs(ow.px - G.x) < half){
-          R.gate++;
-          if(typeof sfxThump === "function") sfxThump(0.2);
-          const nx = SP_PLAN.GATES[R.gate];
-          if(nx){ nwNav(scene, nx, "The east wall: camera " + (R.gate + 1));  }
-        }
-      }
-      R.prevY = ow.py;
-      /* at the third: someone on the wall -- the torch finds her */
-      const L = NW_PLAN.luna;
-      if(R.gate >= 2 && Math.hypot(ow.px - L.x, ow.py - L.y) < 420 && R.luna){
-        R.stage = 'caught'; ow.vel = 0; cineBars(true); nwNavClear(scene);
-        /* she drops down off the wall and comes over to it: on its left, the wall's side, so neither stands behind the
-           other (the meet kit's spot, walked) */
-        const M = meetWalk(ow, { x: R.luna.x, y: R.luna.y }, now, -1, scene);
-        R.lunaMeet = M;
-        R.luna = { P: { pts: [{ x: R.luna.x, y: R.luna.y }, M.to], t0: now + 500, faceTh: M.faceTh, th0: Math.PI } };
-        scene.npcSay("luna", () => { const q = nwLunaAt(scene.time.now); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, "Whoa! Okay, okay!", 1600, "mad");
-      }
-      return;
-    }
-    case 'caught': {
-      const M = R.lunaMeet;
-      const lq = nwLunaAt(now);
-      if(M){ meetTick(scene, ow, M); if(!M.card && lq && lq.there && now - M.t0 > 1400){ M.card = true;
-        hospSayCard({ who: "Luna", btn: "Your secret's safe.", ok: nwLunaGo, at: nwLunaAt,
-          say: "Wait, wait, don't sound the thing! It's me. Luna. My shift at Onda ran late, and I lost my gate fob somewhere between the mall and here, and if I buzz the gate Hector calls my mom, and if my mom finds out I was out past ten she'll... Please don't tell her. I'll wait by the gate. If anyone turned my fob in, it'd be at the mall." }); } }
-      return;
-    }
-    case 'back':
-      if(!armed(NW_PLAN.pad1)) return;
-      nwLoanEnd(scene);
-      R.stage = 'mall';
-      nwNav(scene, NW_PLAN.mall, "Maritime Mall's front doors");
-      return;
-    case 'mall': {
-      if(!armed(NW_PLAN.mall)) return;
-      const P = mallGuardPost(); if(!P) return;
-      R.stage = 'gus'; ow.vel = 0; cineBars(true); nwNavClear(scene);
-      const G = cakeMeet(ow, { x: P.x, y: P.y }, now, scene);
-      G.card = true; G.has = 'fob';                                     // (his own card waits: mallGuardTick only turns him)
-      MALL_GUARD.meet = G; R.gus = G;
-      return;
-    }
-    case 'gus': {
-      const G = R.gus;
-      if(G && G.leave == null){ meetTick(scene, ow, G); if(!G.nwCard && now - G.t0 > G.walkMs + 300){ G.nwCard = true;
-        hospSayCard({ who: "Gus · Mall Security", btn: "I'll get it to her.", ok: nwTakeFob, at: mallGuardAt,
-          say: "Out on patrol at this hour, little fella? A fob for Sierra Vista... sure, the cleaners turned one in at closing. Purple lanyard, little skull charm. That'll be Luna's from Onda, I'd bet my badge on it. Here, get it to her. And not a word from me either." }); } }
-      return;
-    }
-    case 'carry': {
-      if(!armed(NW_PLAN.round)) return;
-      const p = nwLunaAt(now);
-      if(!p || !p.there) return;                                        // (she's on her way round: the bay waits for her)
-      R.stage = 'thanks'; ow.vel = 0; cineBars(true); nwNavClear(scene);
-      R.lunaMeet = meetStand(ow, { x: p.x, y: p.y, th: p.th }, now);
-      return;
-    }
-    case 'thanks': {
-      const M = R.lunaMeet;
-      if(M){ meetTick(scene, ow, M); if(!M.card && now - M.t0 > 900){ M.card = true;
-        hospSayCard({ who: "Luna", btn: "Goodnight, Luna.", ok: nwThanks, at: nwLunaAt,
-          say: "My fob! You actually got it. Okay. Here, take my spare, I've had it in my bag since forever, it opens the side gate too, so you'll never get stuck out here like me. And thanks for not telling my mom. You're all right, robot." }); } }
-      return;
-    }
   }
 }
-/* the story's people, drawn: the night guard out of his door and back, Luna (at the wall, walking round, at the gate),
-   the parked Tipsey and the robots on the dock and the loop; the torch ahead of the patrol robot after dark */
 /* KICKSTAND SCOOTER CO.' SECURITY DOG (Sir, 2026-11-20: "let's get the dog bot outside of the building doing a patrol along the building, along
    these walls"): the patrol bot's dog build in Kickstand's colours, walking the hall's south wall and up its east wall as far as short of the
    roller door, and back -- drawn as a room's crew member is (drawRoomBot: its skin and build put on for the draw) */
@@ -208631,15 +209183,14 @@ function cwDogQueue(scene, t, queuePerson){
 }
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   const now = scene.time.now, R = NW;
-  const near = scene.visWorldPt(9200, -6200, 2600, 500) || scene.visWorldPt(6500, -2980, 2800, 300);
+  const near = scene.visWorldPt(9200, -6200, 2600, 500);
   const person = (p, L, q, extra, depth) => {
     if(!p || !scene.visProp("people", p.x, p.y)) return;
-    const x = p.x, y = p.y, th = p.th, mv = !!p.moving, has = p.has;
+    const x = p.x, y = p.y, th = p.th, mv = !!p.moving;
     const fn = (g, tt) => {
-      const gg = layerFor(x, y), thW = th - Math.PI/2, lift = has ? 0.3 : 0;
-      const gift = has ? () => scene.drawHandGift(gg, scene.handWorldPos(x, y, thW, L.build, lift), has) : null;
+      const gg = layerFor(x, y), thW = th - Math.PI/2;
       scene.drawPersonHull(gg, x, y, spZ(x, y), thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0,
-        lift, gift, L.uniform, false, Object.assign({ dress: L.dress }, extra && extra.pose || null));
+        0, null, L.uniform, false, Object.assign({ dress: L.dress }, extra && extra.pose || null));
     };
     if(depth != null) queuePerson(depth - y, y, (g, tt) => scene.keyPerson(() => fn(g, tt))); else q(x, y, fn);
   };
@@ -208647,26 +209198,6 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   { const g = nwGuardAt(now);
     if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6;
       person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
-  /* Luna */
-  { const l = nwLunaAt(now);
-    if(l){ const L = nwLunaLook();
-      if(R.luna && R.luna.P && R.luna.P.pts && R.luna.P.has) l.has = R.luna.P.has;
-      person(l, L, keyQueue, l.climb ? { pose: { lift: [1.8, 1.8], bend: [0.35, 0.35] } } : null); } }
-  /* THE TORCH, after dark, ahead of the patrol robot while it is his: a cone of light on the ground in three layers
-     (wash, mid, core) and a pool at its foot, from his full pose, in the world's order just under him (what stands in
-     front of it is not lit) */
-  if(R.loan && scene.ow && scene.ow.on && nightLevel() > 0.02){
-    const ow = scene.ow, x = ow.px, y = ow.py, a = ow.yaw, nl = nightLevel();
-    const fan = (len, half, n) => { const pts = [scene.W(x + Math.cos(a)*24, y + Math.sin(a)*24, 1)];
-      for(let k = 0; k <= n; k++){ const q = a - half + 2*half*k/n; pts.push(scene.W(x + Math.cos(q)*len, y + Math.sin(q)*len, 1)); }
-      return pts.map(p => new Phaser.Geom.Point(p.x, p.y)); };
-    queuePerson(x - 1, y, () => scene.glowInWorld((gl, fill) => {
-      fill(gl, 0xfff0c8, 0.10*nl); gl.fillPoints(fan(620, 0.52, 14), true);
-      fill(gl, 0xfff0c8, 0.14*nl); gl.fillPoints(fan(500, 0.36, 12), true);
-      fill(gl, 0xfff6dc, 0.20*nl); gl.fillPoints(fan(380, 0.2, 10), true);
-      const c = scene.W(x + Math.cos(a)*300, y + Math.sin(a)*300, 1); fill(gl, 0xfff6dc, 0.10*nl); gl.fillEllipse(c.x, c.y, 220*scene.K, 110*scene.K);
-    }));
-  }
   if(!near) return;
   /* the loop's patrol robots */
   for(const b of SP_LIFE.bots || []){
@@ -208674,33 +209205,22 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
     const th = b.th, wp = b.dist*0.05;
     queuePerson(q.x, q.y, (g, tt) => scene.drawProp(layerFor(q.x, q.y), "patrolbot", q.x, q.y, tt || now, th/(Math.PI/2), 0, wp, 7, { skin: "police" }));   // (the east wall's round: in the Police skin, its lights flashing)
   }
-  /* the dock's robot on pad 1 (charging, still: cached), while it is not his */
-  if(!R.loan){ const P1 = SP_PLAN.PADS[0];
+  /* the dock's robot on pad 1 (still: cached) */
+  { const P1 = SP_PLAN.PADS[0];
     if(scene.visProp("chargestation", P1.x, P1.y)) queuePerson(P1.x, P1.y, (g) => scene.bcDraw(g, "sp|bot|pad1", P1.x, P1.y, gg => scene.drawProp(gg, "patrolbot", P1.x, P1.y, 0, 1, spZ(P1.x, P1.y), 0, 7, { skin: "security", still: true }))); }
-  /* Tipsey, parked still on pad 2 while the patrol robot is his */
-  const Pk = R.park;
-  if(Pk && scene.visProp("chargestation", Pk.x, Pk.y)){
-    const sk = (typeof tpProfile !== "undefined" && tpProfile && tpProfile.equipped) || "";
-    queuePerson(Pk.x, Pk.y, (g) => scene.bcDraw(g, "tpark|nw|" + Math.round(Pk.x) + "," + Math.round(Pk.y) + "|" + Pk.a.toFixed(2) + "|" + sk, Pk.x, Pk.y, gg => scene.drawTipseyParked(gg, Pk.x, Pk.y, Pk.a, spZ(Pk.x, Pk.y))));
-  }
 }
 /* the post's guards, the patrol robots aside (they are vehicles), and the story's people, listed */
-CITY_PEOPLE.add({ name: 'Night Watch', where: 'Vista Ridge Security Post, the east wall, the gate round', solid: true,
+CITY_PEOPLE.add({ name: 'Night Watch', where: 'Vista Ridge Security Post', solid: true,
   each(scene, t, fn){
     const g = nwGuardAt(t); if(g) fn(cpEntry(this, { x: g.x, y: g.y, th: g.th, moving: !!g.moving, kind: 'security guard', ref: NW.guard }));
-    const l = nwLunaAt(t); if(l) fn(cpEntry(this, { x: l.x, y: l.y, th: l.th, moving: !!l.moving, kind: 'resident', ref: NW.luna }));
   } });
 /* NIGHT WATCH, IN THE REGISTRY (R9; MISSIONS is the kit's: its record kept here, beside the story) */
 MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ridge Security Post', window: 'night', needs: 'goth-uniform',
-  places: ['Vista Ridge Security Post', 'the east wall', 'Maritime Mall', "Sierra Vista's gate round"],
-  steps: ["Stop on the bay on the security post's forecourt", 'Onto the dock: share your charge with the patrol robot', "The east wall's three cameras, in the patrol robot",
-          'The patrol robot home to its dock', "Gus at the mall's front doors: lost property", 'Luna, at the gate round'],
+  places: ['Vista Ridge Security Post'],
+  steps: ["Stop on the bay on the security post's forecourt", 'In to the console', 'Sit the night shift till 6 AM'],
   reward: { cents: NW_PLAN.cents, payId: 'nightwatch', item: 'vistafob', fleet: 'patrolbot', skins: ['police', 'sheriff', 'security'], trophy: 'night-watch' },
-  busy: () => nwBusy() && NW.stage !== 'logIn',
-  item: () => NW.carry === 'fob' ? { id: 'fob', name: "Luna's fob", tip: 'crewReturns' } : null,
-  next: () => ({ ask: 'Hear the night guard out', dock: 'Onto the dock, beside the flat robot', share: 'Sharing charge', patrol: 'The east wall: camera ' + (NW.gate + 1),
-                 caught: 'Luna', back: 'The patrol robot home to its dock', mall: "Maritime Mall's front doors: Gus", gus: 'Gus has the fob', carry: 'Luna, at the gate round',
-                 thanks: 'Luna' })[NW.stage] || "Stop on the bay outside the Vista Ridge Security Post",
+  busy: () => nwBusy(),
+  next: () => ({ ask: 'Hear the night guard out', post: 'In to the console', shift: 'The night shift', done: 'Ray on the phone' })[NW.stage] || "Stop on the bay outside the Vista Ridge Security Post",
   start: () => ({ x: NW_PLAN.start.x, y: NW_PLAN.start.y, name: SP_PLAN.name }) };
 /* ==================== NUMBER 4 BUILDS A WINNER (the Flats build order, area 3; Sir's plan, 2026-11-01: "the kid with
    the engraved trophy wants to race again next year; his kart's axle is bent and his dad can't fix it") ====================
@@ -221312,10 +221832,6 @@ class WorldScene extends Phaser.Scene {
     /* (the beds stand on the bench, at the ground: not lifted with the platform) */
     const draw0 = (gg, fn) => { LIB.setView(this.vpW(), this.vpH()); try { LIB.drawItem(P.name, gg, (a, b, h) => this.W(a, b, h), this.K, { draw: fn }, true); } finally { LIB.setView(0); } };
     for(const bd of P.BEDS) if(vis(bd.x, bd.y, bd.r + 20, 80)) vq.push({ depth: bd.x + bd.y, fn: (g) => this.bcDraw(g, "sp|bed|" + bd.x + "," + bd.y, bd.x, bd.y, gg => draw0(gg, () => ent.bed(bd))) });
-    /* THE PATROL'S CAMERA POINTS while it runs: each a pair of the slalom's blue-banded cones (cached) */
-    if(typeof NW !== 'undefined' && NW.stage === 'patrol')
-      for(const Gt of P.GATES) for(const s of [-1, 1]){ const x = Gt.x + s*P.GATE_W/2, y = Gt.y;
-        if(this.visProp("cone", x, y)) vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, "sp|cone|" + x + "," + y, x, y, gg => this.drawProp(gg, "cone", x, y, 0, 0, spZ(x, y), null, null, { cone: SP_CONE })) }); }
     /* INSIDE: the screens' flicker -- one monitor rolls now and then -- and the console's REC light */
     if(pk && this._inside === pk){
       const v = pk.view(), X0 = pk.x0 + v.dx, Y0 = pk.y0 + v.dy, ph = Math.floor(now/2400), k = (ph*5 + 3) % 8, u = (now % 2400)/2400;
@@ -226365,14 +226881,17 @@ class WorldScene extends Phaser.Scene {
         } });
       }
     }
-    /* NIGHT WATCH's bay (nwBayNow): the post's forecourt, the dock's pads, the mall's front doors, the gate round's
-       pavement -- cached, the ring and beacon live; a camera point on the patrol has the beacon alone (R7) */
-    if(WORLDGEN_COAST){ const B = nwBayNow(this);
-      if(B && B.mat && !B.beaconOnly && this.visProp("chargestation", B.x, B.y)){
-        const hl = matHighlightState(this, B.mat, this.mode);
-        hazVQ.push({ depth: B.x + B.y - T2, fn: (gg, tt) => { const lg = layerFor(B.x, B.y); this.drawPickupBayCached(lg, B.ax, B.ay, B.dv, B.rv, null, false); this.drawMatHighlight(this.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, tt); } });
-      }
-      if(B && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon);
+    /* NIGHT WATCH's bay (nwBayNow): the post's forecourt; inside, before the console (inPk: laid where the room is drawn, POCKET_VIEW,
+       as the Getaway's rug) -- cached, the ring and beacon live; outside the post's door, the beacon alone (R7) */
+    if(WORLDGEN_COAST){ const B = nwBayNow(this), hv = B && B.inPk && POCKET_VIEW ? POCKET_VIEW : { dx: 0, dy: 0 };
+      if(B && B.mat && !B.beaconOnly){ const bx = B.x + hv.dx, by = B.y + hv.dy;
+        if(this.visProp("chargestation", bx, by)){
+          const hl = matHighlightState(this, B.mat, this.mode);
+          hazVQ.push({ depth: bx + by - T2, fn: (gg, tt) => { const lg = layerFor(bx, by);
+            if(!B.inPk) this.drawPickupBayCached(lg, B.ax, B.ay, B.dv, B.rv, null, false);
+            this.drawMatHighlight(this.g, B.ax + hv.dx, B.ay + hv.dy, B.dv, B.rv, 0, 0, hl, tt); } });
+        } }
+      if(B){ const bx = B.x + hv.dx, by = B.y + hv.dy; if(this.visProp("chargestation", bx, by)) queueBeacon(bx, by, B.icon); }
     }
     /* THE GETAWAY's bay (gwBayNow): the terminal's, the beacon over the motor lodge's office door, and in the office the
        welcome rug's ring (the rug is the room's own, cached; its ring and beacon live, on the street's lines) */
@@ -273331,7 +273850,6 @@ function sierraGateStep(scene, dt){
      the line he is outside, and the boom must not drop on him, nor the
      guard come out at a robot on his way home */
   /* NIGHT WATCH: Luna logged in at the lane in, both booms up while she goes through */
-  if(!crewNear && typeof nwGateUp === "function" && nwGateUp()) crewNear = true;
   if(inside && d < 1100) G.leaving = true;
   else if(!inside && d > RD.out + 200) G.leaving = false;
   const k = 1 - Math.pow(0.92, dt / 16.7);
