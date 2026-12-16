@@ -207802,7 +207802,7 @@ const NW_PLAN = {
                                                                  // wall: he stopped against it short of the mat and nothing started -- Sir, 2026-12-16: "this mission isnt triggering")
   door: { x: 9090, y: -6052 }, inner: { x: 9090, y: -6120 },
   away: [{ x: 9300, y: -5700 }, { x: 9300, y: -4300 }],          // Ray off down the drive, gone past the view's edge
-  console: [253, 236],                                           // the bay before the console, in the room's frame (SP_ROOM.desk's south side)
+  console: [196, 86],                                            // the bay behind the console, between it and the screens, beside Ray's chair (SP_ROOM.guard: a staff post, solid), in the room's frame (Sir, 2026-12-16: "on the other side of the desk"; it sat on the desk's south side)
   cents: 4000
 };
 const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, rayOff: false, game: null };
