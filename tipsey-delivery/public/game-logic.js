@@ -201724,6 +201724,23 @@ function wmCarBlocked(scene, x, y, r){
     const ap = carAxisPoint(a.wp, a.fc, x, y, tr.len); if(Math.hypot(x - ap.x, y - ap.y) < CARC.wid/2 + r) return true; }
   return false;
 }
+/* WILLIAM STAYS OUT OF HIS GARAGE (Sir, 2026-12-16: "William got stuck in my garage after following me in then kicked me over when I hit
+   play"): Tipsey's garage -- a charging station's room, a fleet hall's bays -- is his own. True if (x, y) is in one: a hunter lets go of
+   him there (williamHuntStep's `can`) and never steps in after him (its `step`), and he is off limits while the garage is open or its
+   door is coming down (_garage, _doorShut) */
+function wmGarageAt(scene, x, y){
+  const g = scene.route && scene.route.grid;
+  if(g) for(const d of depotsOf(g)){
+    if(Math.abs(d.cu.ux - x) + Math.abs(d.cu.uy - y) > 900) continue;
+    const q = depotLabXY(d, x, y);
+    if(depotVol().opens.some(o => o.name === 'room' && volPip(o.poly, q.a, q.b))) return true;
+  }
+  for(const H of fleetHalls()){
+    if(x < H.x0 - 50 || x > H.x1 + 50 || y < H.y0 - 50 || y > H.y1 + 50) continue;
+    const q = H.toLab(x, y); if(q.a > 0 && q.a < H.W && q.b > 0 && q.b < H.D) return true;
+  }
+  return false;
+}
 const TWK_BUMP_SKIP = new Set(['people', 'dog', 'robot', 'william', 'scooter']);
 function twkBlocked(scene, x, y, r){
   const W = scene.ow && scene.ow.world; if(!W) return false;
@@ -252491,15 +252508,18 @@ class WorldScene extends Phaser.Scene {
       /* (off the hunt -- walking home, the cool-down after a defence -- Tipsey is in his way like anything else: round him, never through him.
          Sir, 2026-12-01: "William on his cool down walks through tipsy hes not aware?") */
       const avoid = hz.kst !== "chase" && hz.kst !== "windup" && hz.kst !== "kick", B0 = Math.hypot(p.x - this.botX, p.y - this.botY), BR = 60;
+      const out0 = !wmGarageAt(this, p.x, p.y);   // (out of a garage: he never steps in -- in one already, he may walk out: WILLIAM STAYS OUT OF HIS GARAGE)
       for(const r of [0, 0.5, -0.5, 1.1, -1.1, 1.6, -1.6, 2.1, -2.1]){ const c = Math.cos(r), sn = Math.sin(r), nx = p.x + (ux*c - uy*sn)*s, ny = p.y + (ux*sn + uy*c)*s;
         if(avoid){ const Bd = Math.hypot(nx - this.botX, ny - this.botY); if(Bd < BR && Bd < B0) continue; }
+        if(out0 && wmGarageAt(this, nx, ny)) continue;
         if((!W || !W.solidAt || !W.solidAt(nx, ny, H.r)) && !wmCarBlocked(this, nx, ny, H.r)){ set(nx, ny); return; } } };
     const p = at(), bx = this.botX, by = this.botY, d = Math.hypot(bx - p.x, by - p.y);
     /* Tipsey's own going, a moment ahead: where the boot has to be */
     const bvx = hz._pbx === undefined ? 0 : (bx - hz._pbx)/Math.max(1, dt), bvy = hz._pby === undefined ? 0 : (by - hz._pby)/Math.max(1, dt);
     hz._pbx = bx; hz._pby = by;
     const lead = KA.windup + KA.swing*KA.contactU, px = bx + bvx*lead, py = by + bvy*lead, bv = Math.hypot(bvx, bvy);
-    const can = this.state === "play" && !!ow && ow.on && !ow.lift && !ow.deck && !pocketAt(bx, by) && !fleetPhys().fly;
+    const can = this.state === "play" && !!ow && ow.on && !ow.lift && !ow.deck && !pocketAt(bx, by) && !fleetPhys().fly
+      && !this._garage && !this._doorShut && !wmGarageAt(this, bx, by);   // (in his garage he is let go: WILLIAM STAYS OUT OF HIS GARAGE)
     const pat = peopleSpotAt(t, hz), pax = hz.wx + dv.x*pat.a + rv.x*(pat.b || 0), pay = hz.wy + dv.y*pat.a + rv.y*(pat.b || 0);   // (his patch: where his roam has got to, WILLIAM_ROAM)
     const inReach = can && d < H.lose && Math.hypot(bx - pax, by - pay) < H.leash;
     const lock = () => { hz.kst = "chase"; hz.kt0 = t; hz.tauntT = t + 400; };
@@ -252624,7 +252644,7 @@ class WorldScene extends Phaser.Scene {
      everything that reads them (hazWorldAt, the contact pass, the draw) has him where he is */
   williamTalkStart(hz, t, owSep){
     const T = WILLIAM_TALK, ow = this.ow;
-    if(!owSep || !ow || !ow.on || this.state !== "play" || ow.lift || ow.deck){ hz.nearT = undefined; return false; }
+    if(!owSep || !ow || !ow.on || this.state !== "play" || ow.lift || ow.deck || this._garage || this._doorShut || wmGarageAt(this, this.botX, this.botY)){ hz.nearT = undefined; return false; }
     const d = Math.hypot(this.botX - owSep.hx, this.botY - owSep.hy);
     if(Math.abs(ow.vel) > T.vStill || d > T.r || (d < T.minR && hz.kst === "patrol")){ hz.nearT = undefined; return false; }   // (blocking you he stands nearer than minR by design)
     if(hz.nearT === undefined) hz.nearT = t;
