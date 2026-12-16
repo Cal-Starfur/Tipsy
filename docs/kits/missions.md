@@ -156,7 +156,7 @@ takes him (`meetWalk` from the bench's end; `meetTick` waits for `M.t0`); afterw
 deck's height (`drawPickupBay`'s `bz`, the beacon's `dz`), and the autopilot can take him at his full pace
 (`GOTH.auto.max`).
 
-**A shift at a post** (Night Watch): he stands in for the guard -- the security shift kit (`docs/kits/security-shift.md`, SS1-SS8):
+**A shift at a post** (Night Watch): he stands in for the guard -- the security shift kit (`docs/kits/security-shift.md`, SS1-SS9):
 the bay before the console inside the post (`inPk`), the shift over the world asleep, the guard away for it.
 **A fleet loan on the sand, two trips** (Sunset Session): the cargo bot called in from past the view's edge to a bay beside
 Tipsey (`FLEET_LOAN 'cargobot'`, Tipsey parked and cached, the camera kept), its lid opened on the story's own clock for a

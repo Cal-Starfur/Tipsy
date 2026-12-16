@@ -208544,7 +208544,7 @@ function spPadLight(k, now){
      THE ROOM (the monitor down): the door on the left and the window on the right, each with a LIGHT (held: who is out there)
               and a LOCK (the door's bolt, the window's shutter); the CAMERAS bar to lift the monitor
      THE CAMERAS (the monitor up): one feed at a time, picked on the site map; a camera that sees movement blinks on the map;
-              FLOODLIGHT flashes the feed's lamp (critters run off home, pranksters only laugh); CAMERAS lowers it again
+              FLOODLIGHT flashes the feed's lamp (critters run off home, the porch pirates only laugh); CAMERAS lowers it again
      THE CAST walk their routes camera by camera (cfg.cast, each from its own hour, keener every hour) to the door or the window;
               there they wait a few seconds: shut that way long enough and they give up and go back to the start, leave it
               open and they come in -- THE JOLT (full screen, shake, static, the sting), then CAUGHT: Try again from the top of
@@ -208835,8 +208835,13 @@ const SEC_CAST_DRAW = {
     secEll(x, ...T(hx, hy - 0.16), s*0.03, s*0.022, P[3]);
     if(o.close) secMouth(x, ...T(hx, hy - 0.2), s*0.09, s*0.06);
     secEyes(x, ...T(hx, hy + 0.04), s*0.065, s*0.022, o, '#fff07a'); },
-  /* a prankster: a hooded kid, a rubber mask -- 'grin' (a white face, black holes, a painted grin) or 'gull' (a seagull's head) */
-  prank(x, cx, cy, s, o){ const P = secPal(o, ['#2b2f3a', '#3b4152', '#ecebe4', '#151515']), mask = o.mask || 'grin';
+  /* a PORCH PIRATE (Sir, 2026-12-16: "they should be a new porch pirate gang that is targeting the sierra vista"): a hooded figure in a
+     rubber mask -- 'grin' (a white face, black holes, a painted grin) or 'gull' (a seagull's head) -- a sack of the estate's parcels over
+     its shoulder, a box's corner out of its mouth (o.close, the jolt: arms up, the sack let go) */
+  prank(x, cx, cy, s, o){ const P = secPal(o, ['#2b2f3a', '#3b4152', '#ecebe4', '#151515', '#8a6a44', '#6a5034', '#c9a66b']), mask = o.mask || 'grin';
+    if(!o.close){ secBlob(x, [[cx + s*0.1, cy - s*0.78], [cx + s*0.34, cy - s*0.86], [cx + s*0.42, cy - s*0.62], [cx + s*0.36, cy - s*0.4], [cx + s*0.2, cy - s*0.42], [cx + s*0.12, cy - s*0.6]], P[4]);   // the sack, behind
+      x.fillStyle = P[6]; x.fillRect(cx + s*0.2, cy - s*0.94, s*0.12, s*0.1); x.fillStyle = P[5]; x.fillRect(cx + s*0.25, cy - s*0.94, s*0.02, s*0.1);   // a parcel out of its mouth, taped
+      x.strokeStyle = P[5]; x.lineWidth = s*0.02; x.beginPath(); x.moveTo(cx + s*0.17, cy - s*0.82); x.lineTo(cx + s*0.36, cy - s*0.84); x.stroke(); }   // the sack's neck, tied
     for(const sd of [-1, 1]){ x.fillStyle = P[0]; x.fillRect(cx + sd*s*0.07 - s*0.05, cy - s*0.45, s*0.1, s*0.45); }   // the legs
     x.fillStyle = P[1]; x.beginPath(); x.moveTo(cx - s*0.2, cy - s*0.42); x.lineTo(cx - s*0.17, cy - s*0.8); x.quadraticCurveTo(cx, cy - s*0.86, cx + s*0.17, cy - s*0.8); x.lineTo(cx + s*0.2, cy - s*0.42); x.fill();   // the hoodie
     for(const sd of [-1, 1]){ x.fillStyle = P[1]; x.beginPath(); x.moveTo(cx + sd*s*0.17, cy - s*0.78); x.lineTo(cx + sd*s*(o.close ? 0.36 : 0.24), cy - s*(o.close ? 0.86 : 0.5)); x.lineTo(cx + sd*s*(o.close ? 0.3 : 0.18), cy - s*(o.close ? 0.9 : 0.48)); x.lineTo(cx + sd*s*0.12, cy - s*0.72); x.fill(); }   // the arms (up, for the jolt)
@@ -208897,6 +208902,35 @@ function secEye1(x, ex, ey, r, o, col){
   if(o.lit){ secEll(x, ex + r*0.3, ey, r*0.5, r*0.6, '#111'); }
   x.globalAlpha = 1;
 }
+/* THE SHIFT'S MORNING (secShiftGame's dawn): secGuard the day guard (navy trousers, a pale blue shirt, a cap, a coffee), a its alpha;
+   secMaskProp a rubber mask lying where it fell -- 'grin' or 'gull' -- r its size, rot its turn; secRound a rounded rectangle's path */
+function secGuard(x, cx, cy, s, a){
+  x.globalAlpha = Math.max(0, Math.min(1, a));
+  for(const sd of [-1, 1]){ x.fillStyle = '#1f2a44'; x.fillRect(cx + sd*s*0.07 - s*0.05, cy - s*0.46, s*0.1, s*0.46); x.fillStyle = '#111'; x.fillRect(cx + sd*s*0.07 - s*0.06, cy - s*0.03, s*0.12, s*0.03); }
+  secBlob(x, [[cx - s*0.19, cy - s*0.44], [cx - s*0.18, cy - s*0.78], [cx, cy - s*0.82], [cx + s*0.18, cy - s*0.78], [cx + s*0.19, cy - s*0.44]], '#9fb4d0');   // the shirt
+  x.fillStyle = '#1f2a44'; x.fillRect(cx - s*0.19, cy - s*0.47, s*0.38, s*0.04);                                       // the belt
+  x.fillStyle = '#d9b45a'; x.fillRect(cx - s*0.12, cy - s*0.7, s*0.05, s*0.06);                                        // the badge
+  x.strokeStyle = '#9fb4d0'; x.lineCap = 'round'; x.lineWidth = s*0.07;
+  x.beginPath(); x.moveTo(cx - s*0.17, cy - s*0.76); x.lineTo(cx - s*0.22, cy - s*0.5); x.stroke();
+  x.beginPath(); x.moveTo(cx + s*0.17, cy - s*0.76); x.lineTo(cx + s*0.24, cy - s*0.58); x.lineTo(cx + s*0.14, cy - s*0.56); x.stroke();
+  x.fillStyle = '#f2efe8'; x.fillRect(cx + s*0.1, cy - s*0.64, s*0.07, s*0.09);                                         // the coffee
+  secEll(x, cx, cy - s*0.9, s*0.1, s*0.11, '#b98a64');                                                                 // the head
+  for(const sd of [-1, 1]) secEll(x, cx + sd*s*0.035, cy - s*0.9, s*0.012, s*0.014, '#2a1e16');                        // his eyes, and a tired smile
+  x.strokeStyle = '#5a3a2a'; x.lineWidth = Math.max(1, s*0.01); x.beginPath(); x.arc(cx, cy - s*0.86, s*0.035, 0.2*Math.PI, 0.8*Math.PI); x.stroke();
+  secEll(x, cx, cy - s*0.99, s*0.11, s*0.05, '#1f2a44'); x.fillStyle = '#1f2a44'; x.fillRect(cx - s*0.13, cy - s*0.97, s*0.26, s*0.025);   // the cap and its peak
+  x.fillStyle = '#d9b45a'; x.fillRect(cx - s*0.02, cy - s*1.02, s*0.04, s*0.03);
+  x.globalAlpha = 1;
+}
+function secMaskProp(x, kind, cx, cy, r, rot){
+  x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(1, 0.6);   // (lying on the ground: flattened)
+  secEll(x, 0, 0, r*1.1, r*1.25, '#ecebe4'); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = Math.max(1, r*0.08); x.beginPath(); x.ellipse(0, 0, r*1.1, r*1.25, 0, 0, 7); x.stroke();
+  if(kind === 'gull'){ x.fillStyle = '#e8c040'; x.beginPath(); x.moveTo(-r*0.3, r*0.1); x.lineTo(r*0.3, r*0.1); x.lineTo(r*0.05, r*1.2); x.fill(); x.fillStyle = '#c0392b'; secEll(x, r*0.05, r*0.85, r*0.08, r*0.08, '#c0392b');
+    for(const sd of [-1, 1]) secEll(x, sd*r*0.45, -r*0.3, r*0.12, r*0.12, '#151515'); }
+  else { for(const sd of [-1, 1]) secEll(x, sd*r*0.4, -r*0.3, r*0.22, r*0.16, '#151515');
+    x.strokeStyle = '#151515'; x.lineWidth = Math.max(1, r*0.12); x.beginPath(); x.arc(0, r*0.15, r*0.55, 0.15*Math.PI, 0.85*Math.PI); x.stroke(); }
+  x.restore();
+}
+function secRound(x, rx, ry, w, h, rr){ x.beginPath(); x.moveTo(rx + rr, ry); x.arcTo(rx + w, ry, rx + w, ry + h, rr); x.arcTo(rx + w, ry + h, rx, ry + h, rr); x.arcTo(rx, ry + h, rx, ry, rr); x.arcTo(rx, ry, rx + w, ry, rr); x.closePath(); }
 function secPal(o, cols){
   if(o.lit) return cols;
   /* night vision: each colour as its brightness in the feed's greens; the dark (no light), a near-black */
@@ -209089,7 +209123,7 @@ function secShiftGame(cfg, onDone){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
     G.up = false; G.upK = 0; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.flash = 0; G.flashCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9); G.runs = [];
+    G.ping = CAMS.map(() => -9); G.runs = []; G.text = null; G.texted = G.texted || {}; G.dawn = null;
   }
   const keen = c => Math.min(0.95, c.keen[0] + c.keen[1]*(G.hour - c.from));
   const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
@@ -209152,10 +209186,12 @@ function secShiftGame(cfg, onDone){
     show('<h1>CAUGHT</h1><p>' + hourName(G.hour) + '. ' + (G.jolt && G.jolt.c.line || 'Something got in.') + '</p>',
          [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
+  /* SIX O'CLOCK (Sir, 2026-12-16: the day guard and the masks): the cameras down, the shutter and the bolt off, the sun up in the glass; the
+     day guard comes up to the door and in, and on the step the two masks the gang left behind -- then the card */
   function won(){
-    G.st = 'won'; secHum(false); sfxSecSix();
-    show('<h1>6 AM</h1><p>' + cfg.won + '</p>', [['DONE', 'brGo', () => close(true)]]);
+    G.st = 'dawn'; G.dawn = 0; G.up = false; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.text = null; secHum(false); sfxSecSix();
   }
+  function wonCard(){ G.st = 'won'; show('<h1>6 AM</h1><p>' + cfg.won + '</p>', [['DONE', 'brGo', () => close(true)]]); }
   function close(ok){
     if(dead) return;
     dead = true; cancelAnimationFrame(raf); secHum(false);
@@ -209166,6 +209202,9 @@ function secShiftGame(cfg, onDone){
   function tick(dt){
     G.shake = Math.max(0, G.shake - dt*1.5);
     if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5) caught(); return; }
+    if(G.st === 'dawn' || G.st === 'won'){ G.dawn += dt; G.t += dt; G.upK += (0 - G.upK)*Math.min(1, dt*12);
+      for(const k of ['door', 'win']) G.shut[k] += (0 - G.shut[k])*Math.min(1, dt*3);
+      if(G.st === 'dawn' && G.dawn > 5.2) wonCard(); return; }
     if(G.st !== 'play') return;
     G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt); G.flashCd = Math.max(0, G.flashCd - dt);
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
@@ -209174,6 +209213,9 @@ function secShiftGame(cfg, onDone){
       if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ won(); return; }
       if(G.dark <= 0) G.snap = { hour: G.hour, power: G.power };
       secTone('sine', 880, 880, 0.25, 0.05); }
+    /* A TEXT (cfg.texts): the phone buzzes on the desk and its message slides down over the screen a while -- once a night, kept through a retry */
+    for(const [i, tx] of (cfg.texts || []).entries()) if(!G.texted[i] && G.hour === tx.hour && G.hourT >= tx.at){ G.texted[i] = true; G.text = { tx, t0: G.t }; secTone('square', 180, 160, 0.09, 0.08); setTimeout(() => secTone('square', 180, 160, 0.09, 0.08), 160); }
+    if(G.text && G.t - G.text.t0 > 6) G.text = null;
     if(G.dark <= 0){
       const use = PW.base + (G.up ? PW.cams : 0) + (G.lock.door ? PW.lock : 0) + (G.lock.win ? PW.lock : 0) + (G.light.door != null ? PW.light : 0) + (G.light.win != null ? PW.light : 0);
       G.power -= use*dt;
@@ -209213,7 +209255,8 @@ function secShiftGame(cfg, onDone){
       const paper = (px, py, pw, ph, col, rot) => { x.save(); x.translate(cx0 + px*cw, cy0 + py*ch); x.rotate(rot); x.fillStyle = col; x.fillRect(0, 0, pw*cw, ph*ch);
         x.fillStyle = 'rgba(0,0,0,.35)'; for(let r = 0; r < 4; r++) x.fillRect(pw*cw*0.1, ph*ch*(0.3 + r*0.15), pw*cw*0.8*(0.5 + 0.5*((r*7) % 3)/2), 2); x.fillStyle = '#c0392b'; x.beginPath(); x.arc(pw*cw/2, 4, 3, 0, 7); x.fill(); x.restore(); };
       paper(0.05, 0.08, 0.3, 0.6, '#ecebe2', -0.05); paper(0.4, 0.12, 0.26, 0.4, '#f3e28a', 0.04); paper(0.7, 0.06, 0.25, 0.7, '#dfe8f0', -0.02);
-      x.fillStyle = '#1a1a1a'; x.font = '900 ' + Math.max(8, Math.round(cw*0.045)) + 'px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RACCOONS!', cx0 + cw*0.53, cy0 + ch*0.6); }
+      x.fillStyle = '#1a1a1a'; x.font = '900 ' + Math.max(8, Math.round(cw*0.045)) + 'px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PORCH PIRATES', cx0 + cw*0.53, cy0 + ch*0.6);
+      secMaskProp(x, 'grin', cx0 + cw*0.78, cy0 + ch*0.34, cw*0.045, 0); secMaskProp(x, 'gull', cx0 + cw*0.87, cy0 + ch*0.34, cw*0.045, 0); }   // (the gang's masks, on the wanted flyer)
     x.globalAlpha = 1;
     for(const k of ['door', 'win']){
       const r = L[k], lit = G.light[k] != null && !dk, who = G.cast.filter(c => endOf(c) === k && G.hour >= c.from);
@@ -209228,6 +209271,8 @@ function secShiftGame(cfg, onDone){
       /* the glass: the night out there, lit while the light's held; who's at it */
       x.save(); x.beginPath(); x.rect(gl.x, gl.y, gl.w, gl.h); x.clip();
       const ng = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); ng.addColorStop(0, lit ? '#5d6b5a' : '#04060a'); ng.addColorStop(1, lit ? '#3b4636' : '#020304'); x.fillStyle = ng; x.fillRect(gl.x, gl.y, gl.w, gl.h);
+      if(G.dawn != null){ x.globalAlpha = Math.min(1, G.dawn/1.5); const dg = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); dg.addColorStop(0, '#f6b38a'); dg.addColorStop(0.6, '#ffd9a0'); dg.addColorStop(1, '#c98a6a'); x.fillStyle = dg; x.fillRect(gl.x, gl.y, gl.w, gl.h); x.globalAlpha = 1;
+        if(k === 'door'){ const a = Math.max(0, Math.min(1, (G.dawn - 1.6)/2)), gs = gl.h*(1.6 + a*1.2); secGuard(x, gl.x + gl.w*0.5, gl.y + gl.h*0.42 + gs*0.88, gs, a); } }   // (the sun up; the day guard coming up to the door)
       if(!lit && !dk){ x.fillStyle = 'rgba(200,220,255,.5)'; for(let st = 0; st < 6; st++) x.fillRect(gl.x + ((st*0.37 + 0.1) % 1)*gl.w, gl.y + ((st*0.61) % 0.5)*gl.h, 2, 2); }   // a few stars
       if(lit){ const g = x.createRadialGradient(gl.x + gl.w/2, gl.y - gl.h*0.1, 0, gl.x + gl.w/2, gl.y, gl.h*1.3); g.addColorStop(0, 'rgba(255,240,190,.6)'); g.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = g; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
       who.forEach((c, i) => { const prank = c.kind === 'prank', s = prank ? gl.h*(k === 'door' ? 1.9 : 1.6) : gl.h*(k === 'door' ? 1.0 : 0.85);
@@ -209236,6 +209281,13 @@ function secShiftGame(cfg, onDone){
       if(lit){ const sh = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sh; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
       x.fillStyle = 'rgba(160,200,230,.07)'; x.beginPath(); x.moveTo(gl.x, gl.y); x.lineTo(gl.x + gl.w*0.3, gl.y); x.lineTo(gl.x, gl.y + gl.h*0.5); x.fill();   // a glint on the glass
       x.restore();
+      /* (at six: the door swung in on the morning, the day guard in it; on the step the gang's two masks, dropped as they ran) */
+      if(k === 'door' && G.dawn != null && G.dawn > 3.4){ const o = Math.min(1, (G.dawn - 3.4)/0.6);
+        x.save(); x.beginPath(); x.rect(r.x, r.y, r.w, r.h); x.clip();
+        const sky = x.createLinearGradient(0, r.y, 0, r.y + r.h); sky.addColorStop(0, '#f6b38a'); sky.addColorStop(0.55, '#ffe0aa'); sky.addColorStop(0.56, '#9c8a72'); sky.addColorStop(1, '#7a6a56'); x.fillStyle = sky; x.fillRect(r.x, r.y, r.w*o, r.h);
+        secMaskProp(x, 'grin', r.x + r.w*0.3, r.y + r.h*0.9, r.w*0.11, -0.3); secMaskProp(x, 'gull', r.x + r.w*0.66, r.y + r.h*0.93, r.w*0.11, 0.4);
+        secGuard(x, r.x + r.w*0.5, r.y + r.h*0.86, r.h*0.82, 1);
+        x.fillStyle = '#3d4756'; x.fillRect(r.x + r.w*o, r.y, r.w*(1 - o), r.h); x.restore(); }
       if(k === 'win'){ x.fillStyle = dk ? '#0a0c10' : '#4a3a2a'; x.fillRect(gl.x + gl.w/2 - 4, gl.y, 8, gl.h); x.fillRect(gl.x, gl.y + gl.h*0.45 - 4, gl.w, 8); }   // the window's bars
       /* the lock: the door's bolt across it, the window's shutter rolling down */
       if(k === 'door' && G.shut.door > 0.02){ const by = r.y + r.h*0.5; x.fillStyle = '#6b7484'; x.fillRect(r.x - 12, by, (r.w + 24)*G.shut.door, r.h*0.05); x.fillStyle = '#9aa3b2'; x.fillRect(r.x - 12, by, (r.w + 24)*G.shut.door, 3);
@@ -209263,7 +209315,7 @@ function secShiftGame(cfg, onDone){
       x.fillStyle = '#2b2f36'; x.beginPath(); x.moveTo(lx + D.w*0.04, ly - D.h*0.85); x.lineTo(lx + D.w*0.11, ly - D.h*0.62); x.lineTo(lx + D.w*0.06, ly - D.h*0.58); x.fill();
       const lg = x.createRadialGradient(lx + D.w*0.09, ly, 0, lx + D.w*0.09, ly, D.w*0.14); lg.addColorStop(0, 'rgba(255,220,150,.35)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); x.fillStyle = lg; x.fillRect(lx - D.w*0.05, ly - D.h*0.6, D.w*0.3, D.h); }
     /* the buttons, over it all */
-    for(const k of ['door', 'win']){ btn(x, L[k + 'Light'], 'LIGHT', G.light[k] != null, '#ffd96a'); btn(x, L[k + 'Lock'], k === 'door' ? (G.lock.door ? 'UNLOCK' : 'LOCK DOOR') : (G.lock.win ? 'OPEN' : 'SHUTTER'), G.lock[k], '#ff6a4a'); }
+    if(G.st === 'play') for(const k of ['door', 'win']){ btn(x, L[k + 'Light'], 'LIGHT', G.light[k] != null, '#ffd96a'); btn(x, L[k + 'Lock'], k === 'door' ? (G.lock.door ? 'UNLOCK' : 'LOCK DOOR') : (G.lock.win ? 'OPEN' : 'SHUTTER'), G.lock[k], '#ff6a4a'); }
   }
   /* THE CAMERAS: the feed (its scene, who stands in it, the grain and the lines, the stamp), the map with its buttons */
   function drawCams(x){
@@ -209324,7 +209376,12 @@ function secShiftGame(cfg, onDone){
     x.textAlign = 'right'; x.font = '900 20px -apple-system,Arial'; x.fillStyle = col; x.fillText(p + '%', bx + 150, 16);
     x.strokeStyle = '#9aa3b2'; x.lineWidth = 2; x.strokeRect(bx, 18, 90, 22); x.fillStyle = col; x.fillRect(bx + 3, 21, 84*p/100, 16); x.fillRect(bx + 90, 24, 4, 10);
     const u = usageBars(); for(let k = 0; k < 5; k++){ x.fillStyle = k < u ? (k < 2 ? '#7fe86a' : k < 3 ? '#ffd34a' : '#ff5a3c') : '#2a303b'; x.fillRect(bx + k*18, 46, 14, 8); }
-    if(G.dark <= 0) btn(x, L.camsBar, G.up ? '▼  CAMERAS' : '▲  CAMERAS', G.up, '#7ad0ff');
+    if(G.dark <= 0 && G.st === 'play') btn(x, L.camsBar, G.up ? '▼  CAMERAS' : '▲  CAMERAS', G.up, '#7ad0ff');
+    if(G.text){ const u = G.t - G.text.t0, k = Math.min(1, u/0.3, (6 - u)/0.3), w = Math.min(W*0.8, 380), hx = W/2 - w/2, hy = -70 + k*(80 + 70);   // (the phone's message)
+      x.globalAlpha = Math.max(0, k); x.fillStyle = 'rgba(30,34,42,.94)'; secRound(x, hx, hy, w, 62, 14); x.fill();
+      x.fillStyle = '#5ad06a'; secRound(x, hx + 12, hy + 12, 38, 38, 9); x.fill(); x.fillStyle = '#fff'; x.font = '900 20px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('✉', hx + 31, hy + 32);
+      x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#e8eaef'; x.font = '800 14px -apple-system,Arial'; x.fillText(G.text.tx.from, hx + 62, hy + 12);
+      x.fillStyle = '#c9cfd8'; x.font = '600 15px -apple-system,Arial'; x.fillText(G.text.tx.say, hx + 62, hy + 32); x.globalAlpha = 1; }
   }
   function drawJolt(x){
     const J = G.jolt, u = J.t, c = J.c, e = Math.min(1, u/0.16), k = 1 - (1 - e)*(1 - e)*(1 - e), S = H*(0.35 + 0.55*k + 0.08*Math.max(0, u - 0.16)) + Math.sin(u*70)*H*0.015;
@@ -209399,14 +209456,16 @@ function secShiftGame(cfg, onDone){
   secShiftGame.cur = { G, start, jolt, close, tick, press, L: () => L };
   return wrap;
 }
-/* VISTA RIDGE'S NIGHT (Night Watch): eight cameras round the post, the critters early, the pranksters from one and three */
+/* VISTA RIDGE'S NIGHT (Night Watch): eight cameras round the post, the critters early, the porch pirates (the gang working Sierra Vista) from one
+   and three; Ray's text at three (texts); at six the dawn (secShiftGame's won) */
 const NW_SHIFT = {
   title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 52,
   intro: ["Ray's chair till 6 AM. Your battery runs the post.",
           'Lift the CAMERAS to watch the grounds. Movement makes a camera blink on the map.',
-          'Critters run from the FLOODLIGHT. Pranksters don\'t: LOCK the door or SHUTTER the window when they reach it, and hold the LIGHT to see who\'s there.',
+          'Critters run from the FLOODLIGHT. Porch pirates don\'t: LOCK the door or SHUTTER the window when they reach it, and hold the LIGHT to see who\'s there.',
           'Locks and lights eat power. Run out and the post goes dark.'],
-  won: "Six o'clock. The day guard's at the door.",
+  won: "Shift's over.",
+  texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
   power: { base: 0.085, cams: 0.05, lock: 0.14, light: 0.2, flash: 1.2 },
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
@@ -209432,9 +209491,9 @@ const NW_SHIFT = {
       routes: [[2, 3, 4, 7, 'door'], [5, 6, 'win']] },
     { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote got in.',
       routes: [[2, 3, 7, 'door'], [4, 5, 6, 'win']] },
-    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 4.5, giveUp: 3, flee: false, line: 'A prankster in a grin mask got in.',
+    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 4.5, giveUp: 3, flee: false, line: 'A porch pirate in a grin mask got in.',
       routes: [[0, 2, 4, 7, 'door'], [1, 0, 2, 7, 'door']] },
-    { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 4, giveUp: 3, flee: false, line: 'A prankster in a gull mask got in.',
+    { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 4, giveUp: 3, flee: false, line: 'A porch pirate in a gull mask got in.',
       routes: [[0, 3, 5, 6, 'win'], [1, 2, 4, 7, 'door']] }
   ]
 };
@@ -209531,7 +209590,7 @@ function nwSitShift(scene){
     /* six o'clock: Ray on the phone */
     R.stage = 'done'; cineBars(true);
     hospSayCard({ who: "Ray Dominguez · on the phone", btn: "Congratulations, Ray!", ok: nwThanks, at: () => null,
-      say: "It's a girl! Thanks for sitting it, Tipsey. Your pay's on the console. Keep the spare gate fob, and the patrol robot's yours to run." });
+      say: "It's a girl! And not one porch hit. Keep the spare fob, Tipsey, and the patrol robot." });
   });
 }
 function nwThanks(){
@@ -209583,7 +209642,7 @@ function spTick(scene, ow){
       const M = R.guardM, g = nwGuardAt(now);
       if(M){ meetTick(scene, ow, M); if(!M.card && g && g.there){ M.card = true;
         hospSayCard({ who: "Ray Dominguez, Vista Ridge Security", btn: "Go! I've got it.", ok: nwAccept, no: { btn: "Not now", ok: nwDecline }, at: nwGuardAt,
-          say: "Tipsey! My wife's having the baby. Can you sit my shift till six? Just watch the screens." }); } }
+          say: "Tipsey! My wife's having the baby. Can you sit my shift till six? Watch for porch pirates." }); } }
       return;
     }
     case 'post':

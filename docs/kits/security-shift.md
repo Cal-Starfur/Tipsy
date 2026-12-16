@@ -29,3 +29,11 @@ of mini game the player has to play ... a jump scare vibe"; "the first of many o
 - **SS8 Fair.** Doing nothing is caught within the first hours; a careful player finishes with power to spare (Night Watch: about 20%
   with the monitor up all night). Movement blinks the camera on the map; the door and window knock or scratch while someone is at them.
   Check a new cfg with a quick run of `secShiftGame.cur.tick` in a loop (the state is `secShiftGame.cur.G`).
+
+- **SS9 The night's story (Night Watch; Sir, 2026-12-16).** The intruders past the critters are a PORCH PIRATE gang working Sierra Vista:
+  hooded, in rubber masks (grin, gull), a sack of the estate's parcels over a shoulder; the corkboard's flyer is their wanted poster. Ray
+  says it in one line when he asks ("Watch for porch pirates."); the rest is staging. Midpoint: a text (`cfg.texts`: hour, at, from, say)
+  buzzes in over the screen for a few seconds (Ray at 3 AM: "Still pushing. All quiet there?"), once a night, kept through a retry. Six
+  o'clock is the dawn (`G.st 'dawn'`, ~5 s): cameras down, shutter and bolt off, the sun in the glass, the day guard (`secGuard`) comes up
+  to the door and it swings in on him, the gang's two masks dropped on the step (`secMaskProp`); then the 6 AM card, then Ray's call
+  ("It's a girl! And not one porch hit.").
