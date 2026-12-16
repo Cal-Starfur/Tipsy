@@ -223323,6 +223323,7 @@ class WorldScene extends Phaser.Scene {
     cplQueueStory(this, blockVQ);           // LETTERS ON THE HILL: the panel lowered onto its pegs; Tipsey parked while he flies
     cplQueuePark(this, blockVQ);            // THE LETTERS' PARK: its plants, lamps and their light
     this.queuePlanFurniture(blockVQ, cullSpan);   // THE STREET PLAN'S KERB FURNITURE (plFurniture)
+    this.queuePlanLots(blockVQ, cullSpan);        // THE STREET PLAN'S BUILDINGS (plLots: the first test)
     this.queueHillside(blockVQ);            // THE CITY CARRIED UP INTO THE NORTH HILLS: the hillside planting, the street up to Sierra Vista
     this.queueFlatsDriveCars(blockVQ);      // THE FLATS' DRIVEWAY CARS
     this.queueBeachVerge(blockVQ);          // THE BEACHFRONT VERGE: its lamps, benches, palms, shrubs and beach grass (queueBeachVerge)
@@ -232121,6 +232122,18 @@ class WorldScene extends Phaser.Scene {
     const L = this._plFurnQ || (this._plFurnQ = []); L.length = 0;
     plFurnitureNear(grid, this.camX, this.camY, cullSpan, L);
     if(L.length) this.queueCityFurniture(vq, null, L);
+  }
+  /* THE STREET PLAN'S BUILDINGS (plLots): each a library entry square to its own frontage, one whole unit in the sort
+     (queueUnitStrips), its body cached (bcDraw, keyed by what it is and where) */
+  queuePlanLots(vq, cullSpan){
+    const grid = this.route && this.route.grid; if(!grid || !grid.plan) return;
+    for(const L of plLots(grid.plan)){
+      if(Math.abs(L.ux - this.camX) > cullSpan + 1200 || Math.abs(L.uy - this.camY) > cullSpan + 1200) continue;
+      const e = L.e, G = (a, b, h) => this.W(L.ux + e.dv.x*a + e.rv.x*b, L.uy + e.dv.y*a + e.rv.y*b, h);
+      const flank = (e.dv.x + e.dv.y) > 0, rear = (e.rv.x + e.rv.y) < 0, key = "plt|" + L.lib + "|" + Math.round(L.ux) + "," + Math.round(L.uy);
+      this.queueUnitStrips(vq, L.ux, L.uy, e.dv, e.rv, L.u.w, L.D, 0, (g) => this.bcDraw(g, key, L.ux, L.uy, gg => {
+        LIB.setLivery(L.pal); try { LIB.draw(L.lib, gg, G, null, this.K, null, flank, rear); } finally { LIB.setLivery(0); } }));
+    }
   }
   queueStreetFurniture(vq, blk, excludeEdges = null){
     this.queueCityFurniture(vq, blk);
@@ -269285,6 +269298,38 @@ function plTriangles(b){
     if(!cut){ P.splice(0, 1); } }
   if(P.length === 3 && cr(P[0], P[1], P[2]) > 0) out.push([P[0], P[1], P[2]]);
   return (b._tris = out);
+}
+/* THE PLAN'S BUILDINGS, A FIRST TEST (Sir, 2026-12-16: "lets do a test shop and a test house on a curved spot"): a library building
+   stands square to ONE frontage -- a straight run of a block's outline -- as a hood shop stands on a lattice edge (the same frame: lab a
+   along dv, b 0 at the block line and negative into it; LIB.draw's flank and rear from which way the frame faces the eye, so a frame
+   at any angle shows the faces a lattice one would). On a curve the outline is short straight runs, so a building takes a run as long
+   as it is wide, centred between the run's corner margins. PL_TEST_LOTS: which library entry, of what kind of block, nearest where. */
+const PL_TEST_LOTS = [
+  { lib: "Sandpiper Bakery", type: "commercial", near: [24.57, 12.59] },
+  { lib: "Seabreeze Bungalow", type: "housing", near: [24.57, 12.59], pal: 1 },
+];
+function plLots(P){
+  if(P._lots) return P._lots;
+  const out = [];
+  for(const T of PL_TEST_LOTS){
+    if(!LIB.get(T.lib)) continue;
+    const w = hoodShopW(T.lib), nx = T.near[0]*BLOCK, ny = T.near[1]*BLOCK;
+    let best = null, bd = Infinity;
+    for(const b of plBlocks(P).list){ if(b.type !== T.type) continue;
+      const n = b.fr.length;
+      for(let k = 0; k < n; k++){ const e = b.fr[k], p = b.fr[(k - 1 + n) % n], q = b.fr[(k + 1) % n];
+        const t0 = Math.abs(Math.atan2(p.dv.x*e.dv.y - p.dv.y*e.dv.x, p.dv.x*e.dv.x + p.dv.y*e.dv.y)), t1 = Math.abs(Math.atan2(e.dv.x*q.dv.y - e.dv.y*q.dv.x, e.dv.x*q.dv.x + e.dv.y*q.dv.y));
+        if(!(t0 > 0.06 && t0 < 0.7 && t1 > 0.06 && t1 < 0.7)) continue;                 // (on a curve: a gentle turn at both ends, never a corner)
+        if(e.len - e.m0 - e.m1 < w) continue;
+        if((e.rv.x + e.rv.y)/Math.SQRT2 < 0.6) continue;                               // (a test the eye can judge: its front toward the eye)
+        const mx = e.ox + e.dv.x*e.len/2, my = e.oy + e.dv.y*e.len/2, d = Math.hypot(mx - nx, my - ny);
+        if(d < bd){ bd = d; best = { b, e }; } } }
+    if(!best) continue;
+    const { b, e } = best, start = e.m0 + (e.len - e.m0 - e.m1 - w)/2;
+    out.push({ lib: T.lib, pal: T.pal || 0, e, u: { start, w, shop: { lib: T.lib, name: T.lib }, pal: T.pal || 0 },
+               ux: e.ox + e.dv.x*start, uy: e.oy + e.dv.y*start, D: Math.max(STORE_DEPTH, hoodShopD(T.lib)), blk: b });
+  }
+  return (P._lots = out);
 }
 /* which of the plan's blocks a point is in (or null): point in its outline */
 function plBlockAt(P, x, y){
