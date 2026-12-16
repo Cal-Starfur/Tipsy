@@ -235790,7 +235790,12 @@ class WorldScene extends Phaser.Scene {
             prism(cx, cy, r0*u, r0*u, z + h0*u, z + h1*u, HP, { n: 12, top: r1/r0, noTop: !last, topCol: Pr.straw && last ? _pdk(HC, 1.06) : undefined }); }
           const [br, b0, b1] = Pr.band; prism(cx, cy, br*u, br*u, z + b0*u, z + b1*u, BP, { n: 12, ring: true, noTop: true });
           if(Pr.pinch && sees3(0, 0, 1)){ const zt2 = z + C[C.length - 1][0]*u + 0.05, o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push(G(cx + Math.cos(t)*u*0.9, cy + Math.sin(t)*u*2.2, zt2)); } quadC(o, _pdk(HC, 0.7)); }
-          if(Pr.flower){ const fa = cx + 0.62*br*u, fb = cy + 0.62*br*u; if(sees3(0.7, 0.7, 0)) prism(fa, fb, 1.9*u, 1.9*u, z + 2.6*u, z + 4.6*u, { c: _pdk(BC, 1.15), dk: BC }, { n: 8, top: 0.6, bot: 0.8 }); } };
+          if(Pr.flower && sees3(0.7, 0.7, 0)){   /* (a silk flower pinned on the band: five petals round a centre, lying on the crown's side toward the eye -- it was a stub of a prism standing off the hat, Sir 2026-12-16: "whats this little shape on the hat?") */
+            const R0 = br*u + 0.35, zc = z + (b0 + b1)/2*u, Fp = (sx, tz, l) => G(cx + Math.SQRT1_2*(R0 + l) - Math.SQRT1_2*sx, cy + Math.SQRT1_2*(R0 + l) + Math.SQRT1_2*sx, zc + tz);
+            const disc = (sx, tz, rad, col, l) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push(Fp(sx + Math.cos(t)*rad, tz + Math.sin(t)*rad, l)); } quadC(o, col); };
+            const PC = _pdk(BC, 1.18), PD = _pdk(BC, 0.92);
+            for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2 + Math.PI/2; disc(Math.cos(t)*1.05*u, Math.sin(t)*1.05*u, 0.95*u, k % 2 ? PD : PC, 0.1); }
+            disc(0, 0, 0.62*u, 0xf2d36a, 0.2); } };
         if(!RB && HT_PROF[hh] && (HW.mini || HW.band != null || hh === 'boater' || hh === 'fedora' || hh === 'cloche' || hh === 'sunhat')) shopHat();
         else if(hh === 'cap'){ bill(7.5, HP2, HP, 'far'); prism(0, 0, rr, rr, zb - 1, zb + 9, HP, { top: 0.8, n: 12 }); bill(7.5, HP2, HP, 'near'); }
         else if(hh === 'beanie' || hh === 'prop'){ prism(0, 0, rr, rr, zb - 3, zb + 10, HP, { top: 0.74, n: 12 }); prism(0, 0, rr*1.04, rr*1.04, zb - 3, zb + 2, HP2, { n: 12, noTop: true, ring: true });
