@@ -207425,6 +207425,14 @@ function secShiftGame(cfg, onDone){
   function won(){
     G.st = 'dawn'; G.dawn = 0; G.up = false; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.text = null; secHum(false); sfxSecSix();
   }
+  /* the day guard at six: the config's pictures of him (cfg.guard: { walk, stand, W, H }, his feet at the bottom) walking up, then stood --
+     or the kit's stand-in (secGuard) */
+  function dawnGuard(x, cx, cy, s, a, walking){
+    const P = cfg.guard && cfg.guard();
+    if(!P){ secGuard(x, cx, cy, s, a); return; }
+    const img = walking && P.walk.length ? P.walk[Math.floor(G.dawn*8) % P.walk.length] : P.stand, h = s/0.87, w = h*P.W/P.H;   // (s: his height, cap to boots; cy: his boots)
+    x.globalAlpha = Math.max(0, Math.min(1, a)); x.drawImage(img, cx - w/2, cy - h*0.95, w, h); x.globalAlpha = 1;
+  }
   function wonCard(){ G.st = 'won'; show('<h1>6 AM</h1><p>' + cfg.won + '</p>', [['DONE', 'brGo', () => close(true)]]); }
   function close(ok){
     if(dead) return;
@@ -207506,7 +207514,7 @@ function secShiftGame(cfg, onDone){
       x.save(); x.beginPath(); x.rect(gl.x, gl.y, gl.w, gl.h); x.clip();
       const ng = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); ng.addColorStop(0, lit ? '#5d6b5a' : '#04060a'); ng.addColorStop(1, lit ? '#3b4636' : '#020304'); x.fillStyle = ng; x.fillRect(gl.x, gl.y, gl.w, gl.h);
       if(G.dawn != null){ x.globalAlpha = Math.min(1, G.dawn/1.5); const dg = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); dg.addColorStop(0, '#f6b38a'); dg.addColorStop(0.6, '#ffd9a0'); dg.addColorStop(1, '#c98a6a'); x.fillStyle = dg; x.fillRect(gl.x, gl.y, gl.w, gl.h); x.globalAlpha = 1;
-        if(k === 'door'){ const a = Math.max(0, Math.min(1, (G.dawn - 1.6)/2)), gs = gl.h*(1.6 + a*1.2); secGuard(x, gl.x + gl.w*0.5, gl.y + gl.h*0.42 + gs*0.88, gs, a); } }   // (the sun up; the day guard coming up to the door)
+        if(k === 'door'){ const a = Math.max(0, Math.min(1, (G.dawn - 1.6)/2)), gs = gl.h*(1.15 + a*0.45); dawnGuard(x, gl.x + gl.w*0.5, gl.y + gl.h*(0.32 - a*0.17) + gs, gs, a, true); } }   // (the sun up; the day guard coming up to the door)
       if(!lit && !dk){ x.fillStyle = 'rgba(200,220,255,.5)'; for(let st = 0; st < 6; st++) x.fillRect(gl.x + ((st*0.37 + 0.1) % 1)*gl.w, gl.y + ((st*0.61) % 0.5)*gl.h, 2, 2); }   // a few stars
       if(lit){ const g = x.createRadialGradient(gl.x + gl.w/2, gl.y - gl.h*0.1, 0, gl.x + gl.w/2, gl.y, gl.h*1.3); g.addColorStop(0, 'rgba(255,240,190,.6)'); g.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = g; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
       who.forEach((c, i) => { const prank = c.kind === 'prank', s = prank ? gl.h*(k === 'door' ? 1.9 : 1.6) : gl.h*(k === 'door' ? 1.0 : 0.85);
@@ -207520,7 +207528,7 @@ function secShiftGame(cfg, onDone){
         x.save(); x.beginPath(); x.rect(r.x, r.y, r.w, r.h); x.clip();
         const sky = x.createLinearGradient(0, r.y, 0, r.y + r.h); sky.addColorStop(0, '#f6b38a'); sky.addColorStop(0.55, '#ffe0aa'); sky.addColorStop(0.56, '#9c8a72'); sky.addColorStop(1, '#7a6a56'); x.fillStyle = sky; x.fillRect(r.x, r.y, r.w*o, r.h);
         secMaskProp(x, 'grin', r.x + r.w*0.3, r.y + r.h*0.9, r.w*0.11, -0.3); secMaskProp(x, 'gull', r.x + r.w*0.66, r.y + r.h*0.93, r.w*0.11, 0.4);
-        secGuard(x, r.x + r.w*0.5, r.y + r.h*0.86, r.h*0.82, 1);
+        dawnGuard(x, r.x + r.w*0.5, r.y + r.h*0.86, r.h*0.7, 1, false);
         x.fillStyle = '#3d4756'; x.fillRect(r.x + r.w*o, r.y, r.w*(1 - o), r.h); x.restore(); }
       if(k === 'win'){ x.fillStyle = dk ? '#0a0c10' : '#4a3a2a'; x.fillRect(gl.x + gl.w/2 - 4, gl.y, 8, gl.h); x.fillRect(gl.x, gl.y + gl.h*0.45 - 4, gl.w, 8); }   // the window's bars
       /* the lock: the door's bolt across it, the window's shutter rolling down */
@@ -207699,6 +207707,7 @@ const NW_SHIFT = {
           'Critters run from the FLOODLIGHT. Porch pirates don\'t: LOCK the door or SHUTTER the window when they reach it, and hold the LIGHT to see who\'s there.',
           'Locks and lights eat power. Run out and the post goes dark.'],
   won: "Shift's over.",
+  guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
   power: { base: 0.085, cams: 0.05, lock: 0.14, light: 0.2, flash: 1.2 },
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
@@ -207759,6 +207768,33 @@ function nwNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode
 function nwNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "nightwatch"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 const nwGuardLook = (() => { let L = null; return () => L || (L = (() => { const B = rosterBody(SP_GUARD_SEED.night), U = withAid(SECURITY_UNIFORM, B);
   return { build: B.build, skin: B.skin, hair: B.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U }; })()); })();
+/* WENDELL, THE DAY GUARD, FOR SIX O'CLOCK (Sir, 2026-12-16: "this guard needs to be our person art"): the post's own day guard (walkinStaff 'day',
+   SP_GUARD_SEED.day in SECURITY_UNIFORM) as the game draws him (drawPersonHull), turned to the eye, drawn off screen into a texture and read back
+   as pictures for the shift's canvas: a walk of 8 (phases round the stride) and one stood. Made while the loop runs (nwAccept); NW_SHIFT.guard
+   hands them to the kit (secShiftGame's dawn), or null and it draws its stand-in */
+const NW_DAYGUARD = { W: 300, H: 450, pitch: 0.28, walk: [], stand: null, busy: false };
+function nwDayGuardPrep(){
+  const D = NW_DAYGUARD, s = scn(); if(D.busy || D.stand || !s || !s.add || typeof s.drawPersonHull !== "function") return;
+  D.busy = true;
+  const B = rosterBody(SP_GUARD_SEED.day), U = withAid(SECURITY_UNIFORM, B), walk = [];
+  const shot = (ph, moving, done) => {
+    const keep = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K, cx: s.cx, cy: s.cy, drawClip: s.drawClip };
+    let g = null, rt = null;
+    try { g = s.add.graphics().setVisible(false);
+      s.camX = 0; s.camY = 0; s.camZ = 0; s.K = D.H/150; s.cx = D.W/2; s.cy = D.H*0.95; s.drawClip = null;
+      /* (seen near level, as through the post's door: the world's projection with its pitch let down, so his face shows under his cap) */
+      s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*D.pitch - (z - this.camZ))*this.K + this.cy }; };
+      s.drawPersonHull(g, 0, 0, 0, Math.PI*0.75, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, ph, moving, 0, 0, null, U, false, {}); }
+    catch(e){ console.warn('nwDayGuard', e); }
+    finally { delete s.W; Object.assign(s, keep); }
+    try { rt = s.add.renderTexture(0, 0, D.W, D.H).setVisible(false); rt.draw(g, 0, 0);
+      rt.snapshot(img => { try { done(img || null); } finally { rt.destroy(); g.destroy(); } }); }
+    catch(e){ if(rt) rt.destroy(); if(g) g.destroy(); done(null); }
+  };
+  const next = k => { if(k < 8) shot(k/8*Math.PI*2, true, img => { if(img) walk.push(img); next(k + 1); });
+    else shot(0, false, img => { D.walk = walk; D.stand = img; D.busy = false; }); };
+  next(0);
+}
 /* the night guard, while the story has him: where he is (world), and the same point in his room's frame for the kit */
 function nwGuardAt(now){ const G = NW.guard; if(!G) return null; const p = walkPathAt(G, now); if(!p || (p.there && G.gone)){ NW.guard = null; return null; } return p; }
 function nwGuardRoomAt(now){
@@ -207785,6 +207821,7 @@ function nwAccept(){
   const scene = scn(), R = NW;
   if(R.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
+  nwDayGuardPrep();   // (Wendell's pictures for six o'clock, made now: the shift sleeps the game's loop)
   /* Ray off down the drive at a hurry, and gone */
   const now = scene.time.now, p = nwGuardAt(now);
   if(p) R.guard = { pts: [{ x: p.x, y: p.y }, ...NW_PLAN.away], t0: now + 300, th0: p.th, faceTh: Math.PI/2, gone: true, v: PEOPLE_WALK_V*1.6 };
