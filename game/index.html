@@ -244179,7 +244179,7 @@ class WorldScene extends Phaser.Scene {
          cylinder -- lit on the left, a highlight strip, the shade side right -- and the eye is ASKED of W (SP13): fA/fB is
          the local direction toward the eye, rA/rB screen-right, so all four facings read the same. Outlets pointing away
          are painted before the body, those toward the eye after it, their caps beyond. */
-      const HL = streetLivery("hydrant", x, y) || STREET_LIVERY.hydrant.looks.red;   // (its hood's livery: STREET_LIVERY)
+      const HL = (data && data.livery) || streetLivery("hydrant", x, y) || STREET_LIVERY.hydrant.looks.red;   // (its hood's livery: STREET_LIVERY; data.livery: one set for a set of them -- the Hydrant Jump's)
       const C_LT = HL.lt, C_MID = HL.mid, C_TOP = HL.top, C_DK = HL.dk, C_RIM = HL.rim;
       const N_TOP = 0x5b5f67, N_DK = 0x26282c;
       const at = (R, th, h) => { const c = Math.cos(th)*R, s = Math.sin(th)*R; return W(c*fA + s*rA, c*fB + s*rB, h); };
@@ -263661,7 +263661,7 @@ function hjwEnd(scene, why){
   csCountEl(false); hjwTimerTick(); hjwMeter(false);
   const L = { burst: "You burst a hydrant.", round: "Over them, not round them.", ground: "Never left the ground.",
               over: "Overshot the ramp.", short: "Came up short.", rough: "Rough landing.", tipped: "Down you go." }[why] || "Missed it.";
-  setTimeout(() => { if(HJW.stage === 'done' && HJW.fail === why) hjwCard(scn(), false, L, ""); }, why === 'round' ? 300 : 1200);
+  setTimeout(() => { if(HJW.stage === 'done' && HJW.fail === why) hjwCard(scn(), false, L, ""); }, why === 'round' ? 300 : why === 'burst' ? 2200 : 1200);   // (a burst: the geyser seen first)
 }
 function hjwCard(scene, won, msg, sub){
   document.getElementById('hjwCard')?.remove();
@@ -263819,12 +263819,16 @@ function hjwQueue(scene, vq){
   for(const h of ch.hyd){
     if(!scene.visProp("hydrant", h.x, h.y, 0)) continue;
     const key = "hjw|hyd|" + ch.n + "|" + h.k + (h.burst ? "|b" : "");
-    vq.push({ depth: h.x + h.y, fn: g => scene.bcDraw(g, key, h.x, h.y, gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", h.x, h.y, 0, 0, 0, null, null, h.burst ? { burst: true } : null)) });
+    vq.push({ depth: h.x + h.y, fn: g => scene.bcDraw(g, key, h.x, h.y, gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", h.x, h.y, 0, 0, 0, null, null, h.burst ? { burst: true, livery: HJW_HYD_LOOK } : { livery: HJW_HYD_LOOK })) });
     if(h.burst) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawGeyser(scene, g, h, t) });
     const age = now - h.sprayT;
     if(age >= 0 && age < P.sprayMs) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawSalute(scene, g, h, age/P.sprayMs, t) });
   }
 }
+/* THE COURSE'S HYDRANTS ALL ONE LIVERY (Sir, 2026-12-16: "the first warm up hydrant has white accents why dont they all?"): the street's own
+   hydrants take their hood's mix (streetLivery), so a row of them rolled red and now and then red-and-white; the course's are a set, all the
+   red with the white bonnet */
+const HJW_HYD_LOOK = STREET_LIVERY.hydrant.looks.redWhite;
 /* THE HYDRANTS' PUDDLE (HJW_PLAN.pud): an uneven pool on the paving, darker wet concrete round it, the sky's sheen in it */
 function hjwDrawPuddle(scene, g, pd){
   const U = HJW_PLAN.pud, W = (x, y) => scene.W(x, y, 0.3), ring = (k, ph) => { const o = [];
@@ -263860,19 +263864,36 @@ function hjwDrawWedge(scene, g, x0, y0, w){
   if(d < 0){ const fA = aFl + d*7, foot = [W(aFl, -HW, 0.5), W(aFl, HW, 0.5), W(fA, HW, Z(fA) + 0.5), W(fA, -HW, Z(fA) + 0.5)]; scene.quadOn(g, foot, 0xb9bec4); }
 }
 /* A BURST HYDRANT'S GEYSER: its outlet sheared, the water goes straight up out of it in a column and comes down all round -- live while
-   it runs (the card's moment) */
+   it runs (the card's moment). A BURST, NOT A POLE (Sir, 2026-12-16: "when we dont clear them do they burst? im not seeing that"): the thin
+   straight column read as glass. It erupts (up to its height in its first half second), flares out at the top into a plume that falls
+   all round, mists, and its water spreads in a pool on the paving round the foot */
 function hjwDrawGeyser(scene, g, h, t){
-  const K = scene.K, top = HYD.height, H = 150 + 12*Math.sin(t*0.011) + 6*Math.sin(t*0.029);
-  const col = (w, c, a) => { const P = [];
-    for(let i = 0; i <= 8; i++){ const z = top + H*i/8, ww = w*(1 + 0.9*i/8)*(1 + 0.15*Math.sin(i*1.7 - t*0.02)), q = scene.W(h.x, h.y, z); P.push({ x: q.x - ww*K, y: q.y }); }
-    for(let i = 8; i >= 0; i--){ const z = top + H*i/8, ww = w*(1 + 0.9*i/8)*(1 + 0.15*Math.sin(i*1.7 - t*0.02 + 1)), q = scene.W(h.x, h.y, z); P.push({ x: q.x + ww*K, y: q.y }); }
+  t = t || scene.time.now; const K = scene.K, top = HYD.height, age = Math.max(0, scene.time.now - (h.burstT || scene.time.now)), up = Math.min(1, age/450), e = 1 - Math.pow(1 - up, 3);
+  const H = (190 + 14*Math.sin(t*0.011) + 8*Math.sin(t*0.029))*e, Wt = (x, y, z) => scene.W(x, y, z);
+  /* the pool round its foot, spreading */
+  { const R = 18 + 52*Math.min(1, age/2600), ring = (k, a) => { const P = []; for(let i = 0; i < 22; i++){ const th = i/22*Math.PI*2, r = R*k*(1 + 0.12*Math.sin(th*3 + 1.1));
+      P.push(Wt(h.x + Math.cos(th)*r, h.y + Math.sin(th)*r*0.9, 0.4)); } scene.quadOn(g, P, a.c, a.a); };
+    ring(1.15, { c: 0x4a4f55, a: 0.22 }); ring(1, { c: HYD.waterDk, a: 0.5 }); ring(0.55, { c: HYD.water, a: 0.45 }); }
+  if(H < 2) return;
+  /* the column: flaring from the outlet to the plume */
+  const col = (w0, w1, c, a, ph) => { const P = [];
+    for(let i = 0; i <= 10; i++){ const k = i/10, z = top + H*k, ww = (w0 + (w1 - w0)*k*k)*(1 + 0.18*Math.sin(i*1.7 - t*0.02 + ph)), q = Wt(h.x, h.y, z); P.push({ x: q.x - ww*K, y: q.y }); }
+    for(let i = 10; i >= 0; i--){ const k = i/10, z = top + H*k, ww = (w0 + (w1 - w0)*k*k)*(1 + 0.18*Math.sin(i*1.7 - t*0.02 + ph + 1)), q = Wt(h.x, h.y, z); P.push({ x: q.x + ww*K, y: q.y }); }
     scene.quadOn(g, P, c, a); };
-  col(9, HYD.waterDk, 0.75); col(6, HYD.water, 0.85); col(2, 0xf4fcff, 0.85);
-  for(let i = 0; i < 26; i++){
-    const a = i*2.399, ph = (t*0.0011 + i*0.0385) % 1, r = 6 + 46*ph, zz = top + H*(1 - ph*ph) - 10*ph;
-    const q = scene.W(h.x + Math.cos(a)*r, h.y + Math.sin(a)*r, Math.max(0.5, zz));
-    g.fillStyle(i % 3 ? HYD.water : 0xf4fcff, 0.85*(1 - 0.6*ph)); g.fillCircle(q.x, q.y, (2.2 - ph)*K);
+  col(7, 26, HYD.waterDk, 0.7, 0); col(5, 18, HYD.water, 0.85, 0.7); col(1.8, 6, 0xf4fcff, 0.9, 1.4);
+  /* the plume: water thrown out of the top and falling all round, out past the foot */
+  for(let i = 0; i < 64; i++){
+    const a = i*2.399, sp = 0.55 + 0.45*((i*37) % 11)/10, ph = (t*0.0009*(0.8 + 0.4*sp) + i*0.0157) % 1, r = (10 + 74*sp)*ph,
+          zz = top + H*(1 - ph*ph*1.05) + 18*Math.sin(Math.PI*ph);
+    if(zz < 0.5) continue;
+    const q = Wt(h.x + Math.cos(a)*r, h.y + Math.sin(a)*r, zz);
+    g.fillStyle(i % 3 ? HYD.water : 0xf4fcff, 0.9*(1 - 0.5*ph)); g.fillCircle(q.x, q.y, (3.2 - 1.6*ph)*K);
   }
+  /* the mist over the top */
+  { const q = Wt(h.x, h.y, top + H*0.96); g.fillStyle(0xf4fcff, 0.22*e); g.fillEllipse(q.x, q.y, 70*K, 30*K); g.fillStyle(0xffffff, 0.18*e); g.fillEllipse(q.x, q.y, 40*K, 18*K); }
+  /* splashing where it comes down round the foot */
+  for(let i = 0; i < 14; i++){ const a = i*0.449 + t*0.0007, ph = (t*0.003 + i*0.31) % 1, r = 40 + 30*((i*13) % 7)/6, q = Wt(h.x + Math.cos(a)*r, h.y + Math.sin(a)*r*0.9, 2 + 9*Math.sin(Math.PI*ph));
+    g.fillStyle(0xf4fcff, 0.7*(1 - ph)*e); g.fillCircle(q.x, q.y, (1.8 + 1.4*ph)*K); }
 }
 /* A HYDRANT'S SALUTE: a spout of water up off its top and falling back round it as he goes over -- live, for its moment */
 function hjwDrawSalute(scene, g, h, p, t){
