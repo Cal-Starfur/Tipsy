@@ -564,6 +564,8 @@ function owTownGrade(scene, ow){
 }
 
 /* ==================== THE HOOD LOCK ====================
+   [2026-12-16: hoods are no longer sold; the city opens a slice at a time
+   through the follow-up missions -- HOOD SLICES, below.]
    Sir, 2026-09-16: the game starts locked to The Flats. Each hood is a
    store purchase (later: its own charging station and its own robot),
    and a robot drives its own hood plus any owned hood touching it. This
@@ -584,7 +586,76 @@ function owTownGrade(scene, ow){
      HOOD_LOCK.owned.add(1)      own Boardwalk too (roadblocks update;
                                  NOT saved -- the store path is below)
      HOOD_LOCK.active = false    no lock at all */
-const HOOD_LOCK = { active: true, owned: new Set([0]) };   // HOODS indices
+const HOOD_LOCK = { active: true, owned: new Set([0]), slices: new Set(), session: new Set() };   // owned: HOODS indices, whole; slices: SLICE cells open (sliceSync); session: cells a test link opens (not saved)
+/* ==================== HOOD SLICES (Sir, 2026-12-15: "linked second missions in other hoods ... unlocks other hoods not the whole
+   hood but some of it to tipsey and his crew"; "Slices only"; 2026-12-16: "let's remove hoods from store") ====================
+   The city past the Flats opens a SLICE at a time -- 3x3 blocks, a ninth of a hood -- never a whole hood and never from the store.
+   Each slice is opened by its follow-up mission (SLICES[k].by, the Season One follow-ups plan): open for good once that story is
+   done, and open while it runs so it can be played. Everything in an open slice plays (orders, the crew, gifts, its races).
+   THE GRID: one slice grid over the city, SLICE_COLS x SLICE_ROWS (12 x 9), cut on the hood lock's line (hoodLockEdge) as the hoods
+   are, so a slice's border street is its own; off the grid a point is the nearest slice's (as hoodCellAt clamps). A cell is open if
+   its hood is owned whole (the Flats; a hood bought before the store closed) or it is in HOOD_LOCK.slices. A follow-up whose slice
+   does not touch open ground yet carries `lane`: the cells between, open with it.
+   CONSOLE, to open one for the session: HOOD_LOCK.session.add(sliceId(3, 0)); sliceSync() (Boardwalk 1), or sliceDev(true) for all of them. */
+const SLICE_COLS = DISTRICT_COLS*3, SLICE_ROWS = DISTRICT_ROWS*3;
+function sliceId(gc, gr){ return gr*SLICE_COLS + gc; }
+const SLICES = [
+  { k: 'bw1', g: [3, 0], by: 'pier-fry',          after: 'catch-of-the-day',  name: 'Boardwalk 1' },
+  { k: 'bw2', g: [3, 1], by: 'prize-counter',     after: 'arcade-card',       name: 'Boardwalk 2' },
+  { k: 'bw3', g: [3, 2], by: 'pro-am',            after: 'sunset-session',    name: 'Boardwalk 3' },
+  { k: 'bw4', g: [4, 0], by: 'pier-light',        after: 'lighthouse-run',    name: 'Boardwalk 4', lane: [[3, 0]] },
+  { k: 'bw5', g: [4, 1], by: 'saltbox-soundings', after: 'harbour-survey',    name: 'Boardwalk 5', lane: [[3, 1]] },
+  { k: 'bw6', g: [4, 2], by: 'tide-pool-rescue',  after: 'feeding-time',      name: 'Boardwalk 6', lane: [[3, 2]] },
+  { k: 'bw7', g: [5, 0], by: 'carousel-lights',   after: 'sunset-salute',     name: 'Boardwalk 7', lane: [[3, 0], [4, 0]] },
+  { k: 'bw8', g: [5, 1], by: 'honeymoon-suite',   after: 'the-getaway',       name: 'Boardwalk 8', lane: [[3, 1], [4, 1]] },
+  { k: 'unA', g: [0, 3], by: 'campus-radio',      after: 'request-line',      name: 'University A' },
+  { k: 'unB', g: [1, 3], by: 'teaching-hospital', after: 'heart-run',         name: 'University B' },
+  { k: 'unC', g: [2, 3], by: 'dorm-drill',        after: 'open-house',        name: 'University C' },
+  { k: 'unD', g: [0, 4], by: 'vet-school',        after: 'adoption-day',      name: 'University D', lane: [[0, 3]] },
+  { k: 'unE', g: [1, 4], by: 'campus-grand-prix', after: 'kart-winner',       name: 'University E', lane: [[1, 3]] },
+  { k: 'unF', g: [0, 5], by: 'the-fence',         after: 'tweaker-snatch',    name: 'University F', lane: [[0, 3], [0, 4]] },
+  { k: 'whW', g: [3, 3], by: 'caldwells-yard',    after: 'special-delivery',  name: 'Warehouse W',  lane: [[3, 2]] },
+];
+let SLICE_DEV = false;                                   // (sliceDev(true): every slice open, for looking round -- not saved)
+function sliceDev(on){ SLICE_DEV = !!on; sliceSync(); return [...HOOD_LOCK.slices]; }
+function sliceSyncDone(m){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has(m)); }
+function sliceSyncBusy(m){ try { return typeof MISSIONS !== "undefined" && MISSIONS[m] && MISSIONS[m].busy(); } catch(e){ return false; } }
+/* the open set, from the follow-ups done (and the one running); cheap: called on load, on a mission's end and once a second */
+function sliceSync(){
+  const out = new Set(SLICE_DEV ? SLICES.map(S => sliceId(S.g[0], S.g[1])) : []);
+  for(const S of SLICES){
+    if(!sliceSyncDone(S.by) && !sliceSyncBusy(S.by)) continue;
+    out.add(sliceId(S.g[0], S.g[1]));
+    for(const L of S.lane || []) out.add(sliceId(L[0], L[1]));
+  }
+  for(const id of HOOD_LOCK.session) out.add(id);
+  const a = [...out].sort((x, y) => x - y).join(','), b = [...HOOD_LOCK.slices].sort((x, y) => x - y).join(',');
+  if(a !== b) HOOD_LOCK.slices = out;
+  return HOOD_LOCK.slices;
+}
+function sliceCellAt(x, y){
+  const E = hoodLockEdge(), CW = 3*BLOCK, CH = 3*BLOCK;
+  const gc = Math.max(0, Math.min(SLICE_COLS-1, Math.floor((x - E) / CW)));
+  const gr = Math.max(0, Math.min(SLICE_ROWS-1, Math.floor((y - E) / CH)));
+  return { gc, gr, id: sliceId(gc, gr), hood: Math.floor(gr/3)*DISTRICT_COLS + Math.floor(gc/3) };
+}
+/* is this slice cell his? off the grid (gc/gr out of range) is the world's edge: nothing there to close */
+function sliceCellOpen(gc, gr){
+  if(gc < 0 || gr < 0 || gc >= SLICE_COLS || gr >= SLICE_ROWS) return true;
+  return HOOD_LOCK.owned.has(Math.floor(gr/3)*DISTRICT_COLS + Math.floor(gc/3)) || HOOD_LOCK.slices.has(sliceId(gc, gr));
+}
+/* the hoods he has any of (owned whole, or a slice in them): the day's gifts and porches are surveyed hood by hood */
+function hoodsTouched(){
+  const out = new Set(HOOD_LOCK.owned);
+  for(const id of HOOD_LOCK.slices){ const gc = id % SLICE_COLS, gr = Math.floor(id / SLICE_COLS); out.add(Math.floor(gr/3)*DISTRICT_COLS + Math.floor(gc/3)); }
+  return out;
+}
+/* the world box of a slice cell, cut on the lock line; a side at the world's edge runs on `pad` past the grid */
+function sliceCellBox(gc, gr, grid, pad){
+  const E = hoodLockEdge(), CW = 3*BLOCK;
+  return { x0: gc === 0 ? -pad : gc*CW + E, x1: gc === SLICE_COLS-1 ? (grid.cols-1)*BLOCK + pad : (gc+1)*CW + E,
+           y0: gr === 0 ? -pad : gr*CW + E, y1: gr === SLICE_ROWS-1 ? (grid.rows-1)*BLOCK + pad : (gr+1)*CW + E };
+}
 /* SEASONS: WHAT LIES PAST THE FLATS WAITS FOR ITS HOOD'S SEASON (Sir, 2026-12-11: "anything that is falling outside of the
    flats is going to part of the season that holds that hood"; the Season One plan's build order, step 1). A story or race
    whose start is in a hood he does not own is hidden -- no row on the board, no beacon, no host to stop by -- until that
@@ -592,7 +663,17 @@ const HOOD_LOCK = { active: true, owned: new Set([0]) };   // HOODS indices
    the Foothill Scramble are Boardwalk's (1), the Boardwalk Dash University's (4). ?race=boardwalk owns Dash's for the session.
    CONSOLE, to see them: HOOD_LOCK.owned.add(1); HOOD_LOCK.owned.add(4) */
 const SEASON_HOOD_OF = { 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
-function seasonHeld(id){ const h = SEASON_HOOD_OF[id]; return h != null && HOOD_LOCK.active && !HOOD_LOCK.owned.has(h); }
+/* (slices: content held for a hood plays once the slice its start stands in is open -- SEASON_AT, else the whole hood) */
+const SEASON_AT = {
+  'letters-on-hill': () => typeof CPL_RUN !== "undefined" && CPL_RUN.gate,
+  'boardwalk-dash':  () => typeof DASH !== "undefined" && DASH.host,
+};
+function seasonHeld(id){
+  const h = SEASON_HOOD_OF[id]; if(h == null || !HOOD_LOCK.active || HOOD_LOCK.owned.has(h)) return false;
+  let p = null; try { p = SEASON_AT[id] ? SEASON_AT[id]() : null; } catch(e){ p = null; }
+  if(p && Number.isFinite(p.x)){ const c = sliceCellAt(p.x, p.y); return !sliceCellOpen(c.gc, c.gr); }
+  return true;
+}
 const CPL_ANNEX = { x0: 28100, x1: 32400, y1: 380, run: 29800 };        // (hoodLockAllows: the Costa Palma letters' park, the top street's kerb lane beside it and the hill)
 function hoodLockEdge(){ return ROAD_HALF + 40; }
 function hoodCellAt(x, y){
@@ -615,7 +696,8 @@ function hoodLockAllows(x, y){
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
   const pk = typeof pocketAt === "function" ? pocketAt(x, y) : null;
   if(pk){ const d = pocketOutsideDoor(pk); if(d){ x = d.x; y = d.y; } }
-  return HOOD_LOCK.owned.has(hoodCellAt(x, y).idx);
+  const sc = sliceCellAt(x, y);
+  return sliceCellOpen(sc.gc, sc.gr);
 }
 /* a body of radius R: any of its four extremes over the line */
 function hoodLockBlocks(x, y, R){
@@ -693,7 +775,11 @@ function owGeofenceTick(scene, ow, D, dt){
   return { w: { x: dx / d, y: dy / d }, mag: G.mag };
 }
 function hoodOwnsIndex(i){ return !HOOD_LOCK.active || HOOD_LOCK.owned.has(i); }
-function hoodOwnsIJ(i, j){ return hoodOwnsIndex(HOODS.indexOf(hoodAt(i, j))); }
+function hoodOwnsIJ(i, j){                              // (a block: its hood owned whole, or its slice open)
+  if(!HOOD_LOCK.active) return true;
+  const gc = Math.max(0, Math.min(SLICE_COLS-1, Math.floor(i/3))), gr = Math.max(0, Math.min(SLICE_ROWS-1, Math.floor(j/3)));
+  return sliceCellOpen(gc, gr);
+}
 /* the routing grid, seen through the lock: nodes past the line do not
    exist, and a block past it cannot hold a door. buildWalk already stops
    a leg where nodeAt returns null; findGoodS asks blockOK. */
@@ -704,7 +790,7 @@ function hoodLockGridView(grid){
   v.blockOK = (bi, bj) => hoodOwnsIJ(bi, bj);
   return v;
 }
-function hoodLockKey(){ return HOOD_LOCK.active ? [...HOOD_LOCK.owned].sort((a,b)=>a-b).join(',') : 'off'; }
+function hoodLockKey(){ return HOOD_LOCK.active ? [...HOOD_LOCK.owned].sort((a,b)=>a-b).join(',') + '|' + [...HOOD_LOCK.slices].sort((a,b)=>a-b).join(',') : 'off'; }
 /* THE MAP'S WORLD IS THE TOWN YOU OWN (Sir, 2026-10-05: "we should not
    be able to zoom out and see more than the town than we are working
    in"). Replaces the dark wash + padlock pins over locked hoods. The box
@@ -752,10 +838,14 @@ function hoodLockViewBox(grid){
     y0 = Math.min(y0, r === 0 ? -WORLD_PAD : r*SH + E);
     y1 = Math.max(y1, r === DISTRICT_ROWS-1 ? (grid.rows-1)*BLOCK + WORLD_PAD : (r+1)*SH + E);
   }
+  for(const id of HOOD_LOCK.slices){                    // (the open slices: HOOD SLICES)
+    const b = sliceCellBox(id % SLICE_COLS, Math.floor(id / SLICE_COLS), grid, WORLD_PAD);
+    x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
+  }
   for(const area of HOOD_OUTER_AREAS){
     let b = null;
     try { b = hoodGeoBox(area()); } catch(e){ b = null; }
-    if(!b || !HOOD_LOCK.owned.has(hoodCellAt((b.x0 + b.x1)/2, (b.y0 + b.y1)/2).idx)) continue;
+    if(!b || !hoodLockAllows((b.x0 + b.x1)/2, (b.y0 + b.y1)/2)) continue;
     x0 = Math.min(x0, b.x0 - AREA_PAD); y0 = Math.min(y0, b.y0 - AREA_PAD);
     x1 = Math.max(x1, b.x1 + AREA_PAD); y1 = Math.max(y1, b.y1 + AREA_PAD);
   }
@@ -807,9 +897,7 @@ function tpSuccessPct(){
   const d = tpProfile.deliveries, n = d + (tpProfile.lost || 0);
   return n > 0 ? Math.floor(100 * d / n) : 100;
 }
-/* the hoods open to buy right now, for announcing the ones a run opens */
-function hoodsOpenNow(){ return hoodStoreOrder().filter(i => !hoodIsOwned(i) && hoodIsUnlocked(i)); }
-function hoodSyncFromProfile(){ HOOD_LOCK.owned = new Set(tpProfile.hoodsOwned); }
+function hoodSyncFromProfile(){ HOOD_LOCK.owned = new Set(tpProfile.hoodsOwned); sliceSync(); }
 /* whole-map average of each hood knob -- terrain (HILL_AMP), the world
    colour palette, route difficulty, and par time all still read ONE value
    for the whole map rather than varying by district (see generateRoute's
@@ -12827,8 +12915,6 @@ function tpLossStanding(was){
     out.push(was.shop + (t !== was.tier ? " trusts you less: " + t + " now." : " won't forget it (" + t + ").")); }
   const pct = tpSuccessPct();
   let line = "Rating " + pct + "%" + (pct < was.pct ? ", down from " + was.pct + "%" : "");
-  const shut = typeof hoodStoreOrder === "function" ? hoodStoreOrder().filter(i => !hoodIsOwned(i) && pct < hoodTier(i).minSuccess && was.pct >= hoodTier(i).minSuccess) : [];
-  if(shut.length) line += ": " + HOODS[shut[0]].n + " wants " + hoodTier(shut[0]).minSuccess + "%";
   out.push(line + ".");
   const gw = gdwLevel();
   if(gw < was.gw) out.push("Goodwill slips to " + GOODWILL.lv[gw].n + ".");
@@ -58370,7 +58456,7 @@ function giftWorldStep(scene){
     if(r.done){ GW.sets.set(GW.job.hi, { list: r.value || [], lost: (r.value && r.value.lost) || [], grid: scene.ow.world.grid, turf: GW.job.tk || "" }); GW.job = null; }
     return;
   }
-  for(const hi of HOOD_LOCK.owned){
+  for(const hi of hoodsTouched()){
     const st = GW.sets.get(hi), tk = hi === CREW.hood && typeof svlTurf === "function" ? svlTurf(scene.ow.world.grid).key : "";
     if(st && st.grid === scene.ow.world.grid && (st.turf || "") === tk) continue;   // (the Flats again when Silverline's turf changes: SVL_TURF_GIFTS)
     GW.job = { hi, tk, it: giftWorldSurvey(scene, hi) };
@@ -58380,7 +58466,8 @@ function giftWorldStep(scene){
 /* the day's gifts still lying where they were left, in the hoods he owns */
 function giftWorldLive(){
   const out = [];
-  for(const [hi, st] of GW.sets) if(HOOD_LOCK.owned.has(hi)) for(const c of st.list) if(collectFree(c)) out.push(c);
+  const T = hoodsTouched();
+  for(const [hi, st] of GW.sets) if(T.has(hi)) for(const c of st.list) if(collectFree(c) && (HOOD_LOCK.owned.has(hi) || !Number.isFinite(c.x) || hoodLockAllows(c.x, c.y))) out.push(c);
   for(const c of gdwPorchGifts()) if(collectFree(c)) out.push(c);   // (a friend's thank-you at their gate: GOODWILL)
   return out;
 }
@@ -58536,7 +58623,8 @@ function lostItemPickSet(scene, hi, cand, gifts, fine, interest){
 function lostWorldLive(){
   const out = [];
   if(!LOST_ITEMS.on) return out;
-  for(const [hi, st] of GW.sets) if(HOOD_LOCK.owned.has(hi) && st.lost) for(const c of st.lost) if(collectFree(c)) out.push(c);
+  { const T = hoodsTouched();
+    for(const [hi, st] of GW.sets) if(T.has(hi) && st.lost) for(const c of st.lost) if(collectFree(c) && (HOOD_LOCK.owned.has(hi) || !Number.isFinite(c.x) || hoodLockAllows(c.x, c.y))) out.push(c); }
   return out;
 }
 /* driven over: into the bag, its owner and address with it */
@@ -58804,7 +58892,7 @@ function gdwPorchGifts(){
   if(GDW.porch && GDW.porch.day === day && GDW.porch.grid === grid) return GDW.porch.list;
   const G = GOODWILL, p = gdwLevel() >= G.porch2At ? G.porchP2 : G.porchP, list = [];
   gdwFriends().forEach((f, idx) => {
-    if(!(f.day < day) || !HOOD_LOCK.owned.has(f.h)) return;
+    if(!(f.day < day) || !hoodsTouched().has(f.h)) return;
     const h = hashStr(day + '|' + f.k + '|' + f.i + '|porch');
     if(((h >>> 0) % 1000)/1000 >= p) return;
     const d = lostItemDoor(scene, { door: f.k });
@@ -59601,7 +59689,8 @@ const SEASON_ONE = {
      tick   (scene, ow)        every play frame, after the races' ticks
      queue  (scene, worldVQ)   every frame's world queue, after the races' (as csQueue: { depth, fn(g, t) } items)
    A side mission's map pin: give its TP_SIDE_MISSIONS entry a pin() returning { x, y } (the map, search and GPS read it) */
-const SEASON_HOOKS = { tick: [], queue: [], people: [], bays: [], crowd: [] };   // (crowd (scene, t, out): more rounds the walkers step round -- updateCrowd)
+const SEASON_HOOKS = { tick: [], queue: [], people: [], bays: [], crowd: [] };
+SEASON_HOOKS.tick.push(scene => { const n = scene.time.now; if(!(n < (sliceSync._t || 0))){ sliceSync._t = n + 1000; sliceSync(); } });   // (HOOD SLICES: a follow-up started or done opens its slice)   // (crowd (scene, t, out): more rounds the walkers step round -- updateCrowd)
 function seasonHooksTick(scene, ow){ for(const f of SEASON_HOOKS.tick){ try { f(scene, ow); } catch(e){ if(!seasonHooksTick.e){ seasonHooksTick.e = 1; console.error(e); } } } }
 function seasonHooksQueue(scene, vq){ for(const f of SEASON_HOOKS.queue) f(scene, vq); }
 /* the story up next: the first of the order that is in the game and not done (null: the season is played out) */
@@ -65273,12 +65362,12 @@ function hoodRoadblocks(grid, W){
     if(st !== null) rs.push([st, t1]);
     return rs.filter(([a, b]) => b - a >= 150);
   };
-  for(let r = 0; r < DISTRICT_ROWS; r++) for(let c = 0; c < DISTRICT_COLS; c++){
-    if(!HOOD_LOCK.owned.has(r*DISTRICT_COLS + c)) continue;
-    const x0 = c === 0 ? X0 : c*SW + E, x1 = c === DISTRICT_COLS-1 ? X1 : (c+1)*SW + E;
-    const y0 = r === 0 ? Y0 : r*SH + E, y1 = r === DISTRICT_ROWS-1 ? Y1 : (r+1)*SH + E;
-    const owned = (cc, rr) => cc >= 0 && rr >= 0 && cc < DISTRICT_COLS && rr < DISTRICT_ROWS
-                              ? HOOD_LOCK.owned.has(rr*DISTRICT_COLS + cc) : true;   // world edge: nothing to close
+  /* (HOOD SLICES: walked cell by cell over the slice grid -- a whole hood owned is its nine cells, so the line is the same) */
+  for(let r = 0; r < SLICE_ROWS; r++) for(let c = 0; c < SLICE_COLS; c++){
+    if(!sliceCellOpen(c, r)) continue;
+    const bx = sliceCellBox(c, r, grid, PAD), x0 = c === 0 ? X0 : bx.x0, x1 = c === SLICE_COLS-1 ? X1 : bx.x1;
+    const y0 = r === 0 ? Y0 : bx.y0, y1 = r === SLICE_ROWS-1 ? Y1 : bx.y1;
+    const owned = (cc, rr) => sliceCellOpen(cc, rr);   // world edge: nothing to close
     const push = (len, ux, uy, dv, rv) => out.push({ len, cu: { ux, uy, e: { dv, rv } } });
     if(!owned(c+1, r)) for(const [a, b] of runsAlong(() => x1 + OFF, t => t, y0, y1))
       push(b - a, x1 + 44, b, { x:0, y:-1 }, { x:1, y:0 });
@@ -266407,7 +266496,7 @@ function blBusy(s){
   const gc = s._gc;
   if(gc && (gc.job || gc.ahead)) return true;
   if(typeof GIFT_WORLD !== "undefined" && GIFT_WORLD.on && s.ow && s.ow.on && s.ow.world
-     && (GW.job || [...HOOD_LOCK.owned].some(hi => !GW.sets.has(hi)))) return true;
+     && (GW.job || [...hoodsTouched()].some(hi => !GW.sets.has(hi)))) return true;
   if((_mapTopo && !_mapTopo.done) || (_mapTer && !_mapTer.done)) return true;
   return false;
 }
@@ -273507,10 +273596,6 @@ function tpMapExplore(){
         /* the one pin that is not a destination: it is where you already
            are, so tapping it means "put the map away", not "go there". */
         else if(hit.id === "you") tpMapResumeDriving();
-        /* a locked hood is a store card, not a place you can drive to */
-        else if(hit.id.startsWith("hood:")){
-          if(garageBusiness()) tpOpenDetail("hood", parseInt(hit.id.slice(5), 10));
-        }
       } else {
         /* and it puts the drawer down. The list no longer covers the
            map, so a tap here is a deliberate reach past it -- same
@@ -275263,13 +275348,12 @@ function drawRouteMap(route){
      shows a hood you do not own is an L of owned hoods; that corner is
      fogged in the map's own ground colour, not blacked out. Buying is
      the store tab's job. */
-  if(HOOD_LOCK.active && route.grid && HOOD_LOCK.owned.size > 1){
-    const E = hoodLockEdge(), SW = DISTRICT_W*BLOCK, SH = DISTRICT_H*BLOCK, PAD = 8*BLOCK;
+  if(HOOD_LOCK.active && route.grid && (HOOD_LOCK.owned.size > 1 || HOOD_LOCK.slices.size)){
+    const PAD = 8*BLOCK;
     ctx.save(); ctx.fillStyle = "rgba(226,222,210,0.88)";
-    for(let r = 0; r < DISTRICT_ROWS; r++) for(let c = 0; c < DISTRICT_COLS; c++){
-      if(HOOD_LOCK.owned.has(r*DISTRICT_COLS + c)) continue;
-      const x0 = c === 0 ? -PAD : c*SW + E, x1 = c === DISTRICT_COLS-1 ? route.grid.cols*BLOCK + PAD : (c+1)*SW + E;
-      const y0 = r === 0 ? -PAD : r*SH + E, y1 = r === DISTRICT_ROWS-1 ? route.grid.rows*BLOCK + PAD : (r+1)*SH + E;
+    for(let r = 0; r < SLICE_ROWS; r++) for(let c = 0; c < SLICE_COLS; c++){   // (cell by cell: HOOD SLICES)
+      if(sliceCellOpen(c, r)) continue;
+      const { x0, x1, y0, y1 } = sliceCellBox(c, r, route.grid, PAD);
       if(x1 < viewMinX-BLOCK || x0 > viewMaxX+BLOCK || y1 < viewMinY-BLOCK || y0 > viewMaxY+BLOCK) continue;
       const a = toScreen({ x:x0, y:y0 }), b = toScreen({ x:x1, y:y1 });
       mapRectFill(ctx, toScreen, a, b);
@@ -276608,13 +276692,10 @@ function tpBankDayTip(payout){
   tpRunIndex();                                  // rolls the day over first
   tpProfile.dayTipCents += Math.round((payout || 0) * 100);
   tpProfile.dayRuns += 1;
-  /* lifetime count for the hood store. A tier opening on THIS delivery
-     is announced once, here, rather than left for the player to find. */
-  const was = hoodsOpenNow();
+  /* lifetime count (the rating's half; hoods are no longer sold -- HOOD SLICES) */
   TP_WIN_WAS.pct = tpSuccessPct(); TP_WIN_WAS.gw = typeof gdwLevel === "function" ? gdwLevel() : 0;   // (before this delivery: tpWinStanding)
   tpProfile.deliveries += 1;
   tpSaveProfile();
-  TP_WIN_WAS.opened = hoodsOpenNow().filter(i => !was.includes(i));   // (a tier opening on THIS delivery: said in its one toast)
 }
 /* THE DELIVERY'S STANDING, the loss toast's other half (toast rule; Sir 2026-12-15: "it should match the loss toast"): a row on
    the receipt (a toast would sit under it) -- the shops' trust (shopGwDelivered's lines), his rating, any hood it opened, the town's Goodwill if it rose */
@@ -276622,7 +276703,6 @@ const TP_WIN_WAS = { pct: 100, gw: 0, opened: [] };
 function tpWinStanding(lines){
   const out = (lines || []).filter(Boolean), pct = tpSuccessPct(), was = TP_WIN_WAS;
   out.push("Rating " + pct + "%" + (pct > was.pct ? ", up from " + was.pct + "%" : "") + ".");
-  if(was.opened && was.opened.length) out.push(was.opened.map(i => HOODS[i].n).join(", ") + " now in your garage's Business tab.");
   const gw = typeof gdwLevel === "function" ? gdwLevel() : 0;
   if(gw > was.gw) out.push("Goodwill rises to " + GOODWILL.lv[gw].n + "!");
   was.opened = [];
@@ -276789,34 +276869,16 @@ function tpStoreHeading(text){
   return h;
 }
 /* THE BUSINESS (Sir, 2026-12-15: "put all of this in the garage, i dont like this store tab"): the garage's Business tab --
-   hoods, Street Crew and charging stations -- in a grid of the old Store's cards (tpBusinessCards). Skins are the garage's
+   his rating, Street Crew and charging stations -- in a grid of the old Store's cards (tpBusinessCards). Skins are the garage's
    Skins tab. tpRenderStore() re-renders the tab when it is up. */
 function tpBusinessCards(grid){
-  grid.appendChild(tpStoreHeading("Hoods"));
+  /* (no Hoods here: the city opens a slice at a time through the follow-up missions -- HOOD SLICES; Sir, 2026-12-16) */
+  grid.appendChild(tpStoreHeading("Your rating"));
   { const sr = document.createElement("div");
     sr.className = "tpSuccessRow";
     const l = tpProfile.lost || 0;
     sr.innerHTML = `Success <b>${tpSuccessPct()}%</b> \u00b7 ${tpProfile.deliveries} delivered \u00b7 ${l} lost to tip-overs`;
     grid.appendChild(sr); }
-  hoodStoreOrder().forEach(i=>{
-    const t = hoodTier(i), owned = hoodIsOwned(i), unlocked = hoodIsUnlocked(i);
-    const card = document.createElement("div");
-    card.id = "tpHoodCard-" + i;
-    card.className = "tpSkinCard" + (!owned && !unlocked ? " tpLocked" : "");
-    let stateHtml;
-    if(owned) stateHtml = `<div class="tpOwnedBadge">Owned</div>`;
-    else if(!unlocked) stateHtml = tpProfile.deliveries < t.deliveries
-      ? `<div class="tpLockRow">${tpLockSvg("#8f8571", 14)} ${tpProfile.deliveries}/${t.deliveries} deliveries</div>`
-      : `<div class="tpLockRow">${tpLockSvg("#8f8571", 14)} ${tpSuccessPct()}%/${t.minSuccess}% success</div>`;
-    else stateHtml = `<div class="tpPriceTag${tpProfile.walletCents >= t.priceCents ? "" : " tpShort"}">${tpMoney(t.priceCents)}</div>`;
-    card.innerHTML = `
-      <div class="tpSwatch">${tpHoodSvg(i, 40)}</div>
-      <div class="tpSkinName">${HOODS[i].n}</div>
-      <div class="tpStateRow">${stateHtml}</div>
-    `;
-    card.addEventListener("click", ()=>tpOpenDetail("hood", i));
-    grid.appendChild(card);
-  });
   crewStoreCards(grid);   // THE STREET CREW (CREW)
   chargeStoreCards(grid);   // THE CHARGING STATIONS FOR SALE (CHARGE_FOR_SALE)
 }
@@ -276824,7 +276886,7 @@ function tpRenderStore(){ if(typeof window.garageBizRefresh === "function") wind
 /* to the Business tab: the garage when he can open it (parked on a pad), else where to find it */
 function garageBusiness(){
   if(typeof window.garageOpenTab === "function" && window.garageOpenTab("business")) return true;
-  tpToast("Hoods, Street Crew and stations are in your garage: park on a charging pad, Business tab.");
+  tpToast("Street Crew and stations are in your garage: park on a charging pad, Business tab.");
   return false;
 }
 
@@ -277036,51 +277098,7 @@ function tpOpenDetail(kind, id){
     }
   }
 
-  if(kind === "hood"){
-    const i = id, h = HOODS[i], t = hoodTier(i);
-    const owned = hoodIsOwned(i), unlocked = hoodIsUnlocked(i);
-    document.getElementById("tpDetailSwatch").innerHTML = tpHoodSvg(i, 52);
-    document.getElementById("tpDetailName").textContent = h.n;
-    document.getElementById("tpDetailDesc").textContent =
-      `Tier ${t.tier} hood \u00b7 ${h.streets.slice(0, 2).join(", ")}. Own it to open its streets.`;
-    if(owned){
-      btn.className = "tpDone"; btn.textContent = "Owned"; btn.disabled = true;
-    } else if(!unlocked){
-      progWrap.style.display = "block";
-      btn.className = "tpLockedBtn"; btn.textContent = `Locked \u2014 ${tpMoney(t.priceCents)} once unlocked`; btn.disabled = true;
-      const pct = tpSuccessPct();
-      if(tpProfile.deliveries < t.deliveries){
-        document.getElementById("tpDetailProgFill").style.width =
-          Math.min(100, Math.round((tpProfile.deliveries / t.deliveries) * 100)) + "%";
-        document.getElementById("tpDetailProgLabel").textContent = `${tpProfile.deliveries} / ${t.deliveries} deliveries`;
-        note.textContent = `Make ${t.deliveries - tpProfile.deliveries} more deliveries to unlock`
-          + (pct < t.minSuccess ? `, and raise your success to ${t.minSuccess}%.` : ".");
-      } else {
-        /* the deliveries are there; the success is not. Every order
-           delivered without a tip-over moves it up. */
-        document.getElementById("tpDetailProgFill").style.width =
-          Math.min(100, Math.round((pct / t.minSuccess) * 100)) + "%";
-        document.getElementById("tpDetailProgLabel").textContent = `${pct}% / ${t.minSuccess}% success`;
-        note.textContent = `Deliver without tipping over to raise your success to ${t.minSuccess}%.`;
-      }
-    } else {
-      const afford = tpProfile.walletCents >= t.priceCents;
-      btn.className = afford ? "tpBuy" : "tpLockedBtn";
-      btn.textContent = `Buy \u2014 ${tpMoney(t.priceCents)}`; btn.disabled = !afford;
-      if(!afford) note.textContent = `Need ${tpMoney(t.priceCents - tpProfile.walletCents)} more in tips`;
-      btn.onclick = ()=>{
-        if(hoodIsOwned(i) || !hoodIsUnlocked(i) || tpProfile.walletCents < t.priceCents) return;
-        tpProfile.walletCents -= t.priceCents;
-        tpProfile.hoodsOwned.add(i);
-        hoodSyncFromProfile();
-        tpSaveProfile(); tpRender(); tpCloseDetail();
-        tpToast(`${h.n} is yours \u2014 the roadblocks are down`);
-        tpPulseEl("tpHoodCard-" + i);
-        tpSubmitHoodPurchase(i);
-      };
-    }
-  }
-
+  /* (no hood detail: hoods are not sold -- HOOD SLICES) */
   if(kind === "skin"){
     const skin = tpSkinById(id);
     const owned = tpProfile.owned.has(id);

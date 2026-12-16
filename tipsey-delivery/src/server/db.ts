@@ -9,6 +9,7 @@ import {
   TS_GOODWILL_TROPHIES,
   TS_MISSIONS,
   TS_HOODS,
+  TS_SLICE_HOOD_OF,
   TS_SKINS,
   type TsMissionState,
   tsMissionComplete,
@@ -174,6 +175,17 @@ function tpHoodsKey(username: string): string {
  *  Sibling of tpProfileKey/tpOwnedKey and shares their lifetime: a
  *  cleared mission is a permanent fact about a player, not a daily
  *  one, so no TTL. */
+/** Is any of this hood his: The Flats, a hood bought before the store
+ *  closed, or a slice of it opened by its follow-up mission (HOOD SLICES,
+ *  TS_SLICE_HOOD_OF). */
+async function tsHoodOpen(username: string, hood: number): Promise<boolean> {
+  if (hood === 0) return true
+  if ((await redis.hGet(tpHoodsKey(username), String(hood))) !== undefined) return true
+  for (const [m, h] of Object.entries(TS_SLICE_HOOD_OF)) {
+    if (h === hood && (await redis.hGet(tpMissionsKey(username), m)) !== undefined) return true
+  }
+  return false
+}
 function tpMissionsKey(username: string): string {
   return `tipsy:global:tpmissions:${username}`
 }
@@ -584,11 +596,7 @@ async function worldTipClaim(
     !(slot >= 0 && slot < WORLD_TIP_SLOTS)
   )
     return 0
-  if (
-    hood !== 0 &&
-    (await redis.hGet(tpHoodsKey(username), String(hood))) === undefined
-  )
-    return 0
+  if (!(await tsHoodOpen(username, hood))) return 0
   const key = tpWorldTipKey(username, dateStr)
   const n = await redis.hIncrBy(key, `${hood}.${slot}`, 1)
   if (n !== 1) return 0
@@ -691,11 +699,7 @@ async function lostReturnClaim(
     86400000
   if (!(age >= 0 && age <= LOST_RETURN_DAYS)) return 0
   if (hood !== 0 && TS_HOODS[hood] === undefined) return 0
-  if (
-    hood !== 0 &&
-    (await redis.hGet(tpHoodsKey(username), String(hood))) === undefined
-  )
-    return 0
+  if (!(await tsHoodOpen(username, hood))) return 0
   const key = tpLostReturnKey(username, day)
   const n = await redis.hIncrBy(key, `${hood}.${slot}`, 1)
   if (n !== 1) return 0
@@ -968,6 +972,10 @@ export async function dbRecordLost(username: string, count: number): Promise<num
   return await redis.hIncrBy(tpProfileKey(username), 'lost', n)
 }
 
+/** The hood store is closed (HOOD SLICES, Sir 2026-12-16). Exported for
+ *  the tests of the old purchase path. */
+export let HOOD_STORE_CLOSED = true
+export function setHoodStoreClosed(v: boolean): void { HOOD_STORE_CLOSED = v }
 /** Server-authoritative hood purchase (Sir, 2026-09-16: hybrid unlock).
  *  Order matters and each step is the cheap refusal before the costly
  *  one: known hood -> not already owned (a retry must not charge twice)
@@ -981,6 +989,9 @@ export async function dbPurchaseHood(
   const idx = typeof hoodIndex === 'number' && Number.isInteger(hoodIndex) ? hoodIndex : -1
   const h = TS_HOODS[idx]
   if (!h) return {ok: false, error: `unknown hood: ${hoodIndex}`}
+  /* (HOOD SLICES, Sir 2026-12-16: hoods are no longer sold; a slice opens
+     with its follow-up mission. Refused before anything is charged.) */
+  if (HOOD_STORE_CLOSED) return {ok: false, error: `${h.name}: hoods open through missions now`}
   if ((await redis.hGet(tpHoodsKey(username), String(idx))) !== undefined) {
     return {ok: false, error: `${h.name} already owned`}
   }

@@ -470,6 +470,19 @@ const hood = (name: string, tier: number): TsHoodDef => {
   if (!t) throw new Error(`TS_HOODS: no tier ${tier}`)
   return {name, tier, ...t}
 }
+/** HOOD SLICES (Sir, 2026-12-16: "let's remove hoods from store"): past The
+ *  Flats the city opens a slice at a time, each by its follow-up mission
+ *  (game/index.html SLICES). Mission id -> the hood its slice is in. A hood
+ *  with any of these missions completed counts as open for that hood's
+ *  world tips and lost items (tsHoodOpen in db.ts). Hoods are no longer
+ *  sold: TS_HOODS stays for the ones bought before, and for the names. */
+export const TS_SLICE_HOOD_OF: Record<string, number> = {
+  'pier-fry': 1, 'prize-counter': 1, 'pro-am': 1, 'pier-light': 1,
+  'saltbox-soundings': 1, 'tide-pool-rescue': 1, 'carousel-lights': 1, 'honeymoon-suite': 1,
+  'campus-radio': 4, 'teaching-hospital': 4, 'dorm-drill': 4, 'vet-school': 4,
+  'campus-grand-prix': 4, 'the-fence': 4,
+  'caldwells-yard': 5,
+}
 export const TS_HOODS: Record<number, TsHoodDef> = {
   1: hood('Boardwalk', 1),
   2: hood('Old Town', 1),

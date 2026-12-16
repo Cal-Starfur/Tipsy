@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {beforeEach, test} from 'node:test'
 import {redis} from '@devvit/web/server'
-import {dbGetTpProfile, dbPurchaseHood, dbRecordLost} from './db.ts'
+import {dbGetTpProfile, dbPurchaseHood, dbRecordLost, setHoodStoreClosed} from './db.ts'
 import {tsSuccessPct} from './tpcatalog.ts'
 
 /* in-memory hashes: just the Redis calls the hood store path touches */
@@ -32,7 +32,10 @@ r.hIncrBy = async (k: string, f: string, n: number) => {
   return v
 }
 r.get = async () => undefined
-beforeEach(() => H.clear())
+beforeEach(() => {
+  H.clear()
+  setHoodStoreClosed(false) // (the old purchase path, still checked; the store itself is closed: see below)
+})
 
 const P = 'tipsy:global:tpprofile:u'
 const seed = (wallet: number, deliveries?: number) => {
@@ -124,4 +127,14 @@ test('a hood at its success bar buys', async () => {
   seed(100000, 30)
   h(P).set('lost', '20') // 30 / 50 = 60%
   assert.equal((await dbPurchaseHood('u', 1)).ok, true)
+})
+
+test('the hood store is closed: nothing sells, nothing is charged', async () => {
+  setHoodStoreClosed(true)
+  seed(100000, 100)
+  const res = await dbPurchaseHood('u', 1)
+  assert.equal(res.ok, false)
+  if (!res.ok) assert.match(res.error, /missions/)
+  assert.equal(h(P).get('walletCents'), '100000')
+  assert.deepEqual((await dbGetTpProfile('u')).hoodsOwned, [0])
 })
