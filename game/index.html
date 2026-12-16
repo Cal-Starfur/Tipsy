@@ -263646,8 +263646,24 @@ function hjwTouchdown(scene, ow, A, gz){
   HJW.skidV = skid; HJW.skidT = scene.time.now;
 }
 /* over he goes: the card comes from owDispatchTipFail's hook (hjwOwnsTip -> hjwEnd) */
+/* OVER ON HIS NOSE, CLEAR OF THE NEXT HYDRANT (Sir, 2026-12-16: "fire hydrant shouldnt draw over tipsy here right?"): clipping one in the
+   air he lands past it and goes over forward, his body laid out ahead of where he stopped -- onto the next hydrant, the two through each other
+   (no order paints that right). Down forward, he stops short enough that he lies clear of it */
+const HJW_LIE = { nose: 100, tail: 22, side: 30, gap: 4 };
+function hjwLieClear(u){
+  if(!(u && u.a) || !HJW.ch) return u;
+  const near = HJW.ch.hyd.filter(hy => Math.abs(HJW.lat - hy.x) < 40), r = HYD.baseR + HJW_LIE.gap;
+  const next = near.filter(hy => hy.y > HJW.s - 4).sort((p, q) => p.y - q.y)[0];
+  if(!next || HJW.s + HJW_LIE.nose < next.y - r) return u;
+  const prev = near.filter(hy => hy.y <= HJW.s - 4).sort((p, q) => q.y - p.y)[0], back = prev ? prev.y + r : -1e9;
+  const lim = next.y - r - HJW_LIE.nose;
+  if(lim - HJW_LIE.tail > back){ HJW.s = lim; return u; }
+  /* (no room to lie along the lane between the two: over on his side across it, midway) */
+  HJW.s = prev ? (prev.y + next.y)/2 : next.y - r - HJW_LIE.side; return { b: 1 };
+}
 function hjwCrash(scene, ow, why, u){
   HJW.why = why; HJW.air = null; HJW.speed = 0;
+  u = hjwLieClear(u);
   ow.px = HJW.lat; ow.py = HJW.s; ow.jumpZ = 0; ow.jump = null; ow.vel = 0; ow.jumpPitch = 0;
   scene.botX = ow.px; scene.botY = ow.py;
   if(typeof scene.damage === "number") scene.damage = Math.min(95, scene.damage + 20);
