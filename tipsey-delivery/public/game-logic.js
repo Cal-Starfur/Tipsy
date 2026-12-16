@@ -195395,7 +195395,7 @@ function blpCard(scene){
        ${row(`<span style="color:#6b6558;font-weight:600">bronze ${BLP_PLAN.medals[2][1]} &middot; silver ${BLP_PLAN.medals[1][1]} &middot; gold ${BLP_PLAN.medals[0][1]}</span>`)}
        ${isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${best0}</span>`)}
      </div>`;
-  document.body.appendChild(card);
+  document.body.appendChild(card); cardRetryDock(card);
   document.body.classList.add('slFailUp');
   let gone = false;
   const close = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); };
@@ -197237,7 +197237,7 @@ function brCard(scene){
        ${RV ? row(`<span style="color:#6b6558;font-weight:600">${BR_RIVAL.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.brBestMs/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
-  document.body.appendChild(card);
+  document.body.appendChild(card); cardRetryDock(card);
   document.body.classList.add('slFailUp');
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); brQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'brAgain') return; away(); });
@@ -261651,6 +261651,15 @@ function hjwDrawSnap(scene, g, tau, f){
     pts.push(W(x, y0 + d*bow, pz - 2*bow*Math.abs(d)/40)); }
   g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for(let k = 1; k < pts.length; k++) g.lineTo(pts[k].x, pts[k].y); g.strokePath();
 }
+/* TRY AGAIN SITS ON THE SCORE STRIP (Sir, 2026-12-16: "our try again is right in the middle of the screen and its taking away from the fail";
+   "it should be every score strip"): a race's or challenge's finish card has its Try again just above the strip along its foot, clear of
+   the crash in the middle of the screen -- set from the strip's own height, so a strip of two rows or three sits it right */
+function cardRetryDock(card){
+  if(!card) return;
+  const btn = card.querySelector('.slRetryBtn'), box = btn && btn.parentElement, strip = [...card.children].reverse().find(e => e.style && e.style.bottom === '0px');
+  if(!box || box === card || !strip) return;
+  box.style.top = 'auto'; box.style.bottom = (strip.offsetHeight + 16) + 'px';
+}
 /* the original's meter (#hjUI: the bar, its green band, the TAP buttons), up while he is on the course */
 function hjwMeter(on){
   const ui = document.getElementById("hjUI"); if(!ui) return;
@@ -261927,7 +261936,7 @@ function hjwCard(scene, won, msg, sub){
        ${row('Hydrant Jump')}
        ${row(`jump&nbsp;<b style="color:#b5540e">${won ? N : n}/${N}</b>&nbsp;&middot;&nbsp;best&nbsp;<b style="color:#b5540e">${best}</b>`)}
      </div>`;
-  document.body.appendChild(card);
+  document.body.appendChild(card); cardRetryDock(card);
   document.body.classList.add('slFailUp');
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); hjwQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'hjwAgain') return; away(); });
@@ -262893,7 +262902,7 @@ function sjCard(scene){
        ${SJ.pen ? row(`<span style="color:#8a7a63">+${SJ.pen}s in penalties (${SJ.faults})</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.sjBestMs/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
-  document.body.appendChild(card);
+  document.body.appendChild(card); cardRetryDock(card);
   document.body.classList.add('slFailUp');
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); sjQuit(scn()); };
   card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'sjAgain') return; away(); });
@@ -263491,7 +263500,7 @@ function csCard(scene){
        ${RV ? row(`<span style="color:#6b6558;font-weight:600">${CS_RIVAL.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.slBestMs/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
-  document.body.appendChild(card);
+  document.body.appendChild(card); cardRetryDock(card);
   document.body.classList.add('slFailUp');
   /* the race kit's RK8: no Run again, no Done -- a win's result stays a few seconds and goes (a tap puts it away sooner); a loss offers
      Try again, a tap anywhere else puts it away */
@@ -264180,7 +264189,7 @@ function fsCard(scene){
        ${RV ? row(`<span style="color:#6b6558;font-weight:600">${ATLAS.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the trails'}</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.fsBestMs/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
-  document.body.appendChild(card);
+  document.body.appendChild(card); cardRetryDock(card);
   document.body.classList.add('slFailUp');
   /* NO RACE AGAIN, NO DONE (Sir, 2026-12-03: "it should be there without the race again or done. We should only get try again from
      losing"): a win's result stays up a few seconds and goes (or a tap puts it away); a loss offers Try again, and a tap anywhere
@@ -264868,7 +264877,7 @@ function bdCard(scene){
        ${RV ? row(`<span style="color:#6b6558;font-weight:600">${DASH.name}&nbsp;${RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`) : ''}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(tpProfile.bdBestMs/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
-  document.body.appendChild(card);
+  document.body.appendChild(card); cardRetryDock(card);
   document.body.classList.add('slFailUp');
   /* no Race again, no Done (RK8): a win's card goes after 6 s (a tap sooner); a loss offers Try again, a tap anywhere else puts it away */
   let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); bdQuit(scn()); };
