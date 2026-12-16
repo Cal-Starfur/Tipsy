@@ -261642,7 +261642,7 @@ function hjwDrawBand(scene, g, part){
    pushing him off, till he is through the posts; then it thrusts on forward past them and comes back, a damped swing to flat across
    the posts -- the further it was drawn, the further the thrust -- and lies there, flat, while the course is up (Sir, 2026-12-16: "it
    should thrust forward then return to flat across it should never disappear") */
-const HJW_SNAP = { ms: 1600, amp: 46, ampF: 70, w: 0.008, decay: 320 };
+const HJW_SNAP = { ms: 2000, amp: 80, ampF: 110, w: 0.0065, decay: 380 };
 function hjwDrawSnap(scene, g, tau, f){
   const P = HJW_PLAN, U = P.pull, S = HJW_SNAP, y0 = P.startY + U.anchor, pz = 22, W = (px, py, pz) => scene.W(px, py, pz);
   const d = tau >= S.ms ? 0 : (S.amp + S.ampF*f)*Math.sin(tau*S.w)*Math.exp(-tau/S.decay);
