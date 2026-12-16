@@ -207406,12 +207406,12 @@ function secShiftGame(cfg, onDone){
   }
   /* ---- the cast ---- */
   const rnd = (a, b) => a + Math.random()*(b - a);
-  function castReset(c, wait){ c.route = c.routes[Math.floor(Math.random()*c.routes.length)]; c.pos = -1; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; }
+  function castReset(c, wait){ c.route = c.routes[Math.floor(Math.random()*c.routes.length)]; c.pos = -1; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; }
   function newNight(fromHour, power){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
     G.up = false; G.upK = 0; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.flash = 0; G.flashCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9); G.alert = null; G.runs = []; G.text = null; G.texted = G.texted || {}; G.dawn = null;
+    G.ping = CAMS.map(() => -9); G.alert = null; G.shoo = []; G.runs = []; G.text = null; G.texted = G.texted || {}; G.dawn = null;
   }
   const keen = c => Math.min(0.95, c.keen[0] + c.keen[1]*(G.hour - c.from));
   const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
@@ -207427,6 +207427,9 @@ function secShiftGame(cfg, onDone){
       const end = endOf(c);
       if(end){
         /* at the door or the window: the way shut long enough and they give up; open past their patience and they're in */
+        /* THE LIGHT AT THE GLASS: a critter caught in it a moment bolts (G.shoo, drawn at the glass); a pirate just stands there knocking */
+        if(c.flee && G.light[end] != null && G.dark <= 0){ c.litT = (c.litT || 0) + dt;
+          if(c.litT > 0.35){ G.shoo.push({ kind: c.kind, end, t0: G.t, dir: Math.random() < 0.5 ? -1 : 1 }); sfxSecGiveUp(); castReset(c, rnd(c.step[0], c.step[1]) + 3); continue; } }
         if(G.lock[end] && G.dark <= 0){ c.shutT += dt; if(c.shutT > c.giveUp){ if(c.kind === 'prank') sfxSecKnock(); else sfxSecGiveUp(); castReset(c); } }
         else if(G.t - c.at > c.dwell*(1 - 0.06*(G.hour - c.from))){ jolt(c); return; }
         if(G.t > c.noise){ c.noise = G.t + rnd(2.2, 3.6); if(!G.lock[end]) (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); }
@@ -207579,6 +207582,12 @@ function secShiftGame(cfg, onDone){
       who.forEach((c, i) => { const prank = c.kind === 'prank', s = prank ? gl.h*(k === 'door' ? 1.9 : 1.6) : gl.h*(k === 'door' ? 1.0 : 0.85);
         const cx = gl.x + gl.w*(0.5 + (i - (who.length - 1)/2)*0.32), cy = prank ? gl.y + gl.h*0.42 + s*0.88 : gl.y + gl.h*0.5 + s*0.64;
         SEC_CAST_DRAW[c.kind](x, cx, cy, s, { lit, dark: !lit, mask: c.mask, t: G.t }); });
+      /* (shooed: the critter the light caught, turned side on and off out of the glass at its gallop, SEC_FLEE's pace) */
+      G.shoo = (G.shoo || []).filter(q => G.t - q.t0 < 1.4);
+      for(const q of G.shoo){ if(q.end !== k) continue;
+        const F = SEC_FLEE[q.kind] || SEC_FLEE.raccoon, u = G.t - q.t0, s = gl.h*(k === 'door' ? 1.0 : 0.85), d = F.v*u*s*0.38, ph = d/(s*F.stride)*Math.PI*2;
+        const qx = gl.x + gl.w*0.5 + q.dir*d, qy = gl.y + gl.h*0.5 + s*0.64 - Math.abs(Math.sin(ph))*s*F.bob;
+        SEC_CAST_DRAW[q.kind](x, qx, qy, s, { lit, dark: !lit, t: G.t, pose: 'run', ph, f: q.dir }); }
       if(lit){ const sh = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sh; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
       x.fillStyle = 'rgba(160,200,230,.07)'; x.beginPath(); x.moveTo(gl.x, gl.y); x.lineTo(gl.x + gl.w*0.3, gl.y); x.lineTo(gl.x, gl.y + gl.h*0.5); x.fill();   // a glint on the glass
       x.restore();
@@ -207779,12 +207788,12 @@ const NW_SHIFT = {
   title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 52,
   intro: ["Ray's chair till 6 AM. Your battery runs the post.",
           'Lift the CAMERAS to watch the grounds. Movement makes a camera blink on the map.',
-          'Critters run from the FLOODLIGHT. Porch pirates don\'t: LOCK the door or SHUTTER the window when they reach it, and hold the LIGHT to see who\'s there.',
-          'Locks and lights eat power. Run out and the post goes dark.'],
+          'Critters run from light: the FLOODLIGHT on the cameras, or hold the LIGHT at the door or window. Porch pirates don\'t: LOCK or SHUTTER them out till they give up.',
+          'A light is cheap. A lock eats power fast. Run out and the post goes dark.'],
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
-  power: { base: 0.085, cams: 0.05, lock: 0.14, light: 0.2, flash: 1.2 },
+  power: { base: 0.085, cams: 0.05, lock: 0.32, light: 0.06, flash: 1.2 },   // (Sir, 2026-12-16, "keep the post, tighten it": the light the cheap answer -- it sends a critter off -- the lock the dear one, for the pirates)
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
@@ -207809,9 +207818,9 @@ const NW_SHIFT = {
       routes: [[2, 3, 4, 7, 'door'], [5, 6, 'win']] },
     { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote got in.',
       routes: [[2, 3, 7, 'door'], [4, 5, 6, 'win']] },
-    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 4.5, giveUp: 3, flee: false, line: 'A porch pirate in a grin mask got in.',
+    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 4.5, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask got in.',
       routes: [[0, 2, 4, 7, 'door'], [1, 0, 2, 7, 'door']] },
-    { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 4, giveUp: 3, flee: false, line: 'A porch pirate in a gull mask got in.',
+    { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 4, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask got in.',
       routes: [[0, 3, 5, 6, 'win'], [1, 2, 4, 7, 'door']] }
   ]
 };
