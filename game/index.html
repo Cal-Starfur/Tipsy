@@ -25088,7 +25088,7 @@ function mallGuardDone(){
   if(MALL_GUARD.meet) MALL_GUARD.meet.leave = scene ? scene.time.now : 0;
 }
 function mallGuardTick(scene, ow){
-  if(!ow || scene._inside || scene.state !== "play") return;
+  if(!ow || scene._inside || scene.state !== "play" || MALL_GUARD.knock) return;   // (down: no coming over till he is up)
   const pk = POCKETS.find(q => q.name === 'Maritime Mall Interior'), P = mallGuardPost();
   if(!pk || !P) return;
   const G = MALL_GUARD.meet, now = scene.time.now;
@@ -34903,7 +34903,7 @@ function walkinStreetBlock(x, y, r){
   for(const pk of _walkinPks || (_walkinPks = POCKETS.filter(q => q.walkin))){
     const R = pk._life, v = R && R.t && pk.view && pk.view(); if(!v) continue;
     const ox = pk.x0 + v.dx, oy = pk.y0 + v.dy;
-    for(const s of R.people){ const m = s._m; if(!m || s._gone || !m.trip) continue;
+    for(const s of R.people){ const m = s._m; if(!m || s._gone || !m.trip || s.knock) continue;   // (down on the pavement: the knocked-down group has them, not his way)
       if(Math.abs(x - ox - m.a) < r + WALKIN_R && Math.abs(y - oy - m.b) < r + WALKIN_R && Math.hypot(x - ox - m.a, y - oy - m.b) < r + WALKIN_R && walkinBeyond(R, m.a, m.b) > 0) return BALL_PERSON_BLOCK; }
   }
   return null;
@@ -202719,6 +202719,7 @@ function ppLifeTick(scene, now, dt){
   const free = L.vis.filter(V => V.st !== 'off' && V.dog && V.dog.free).map(V => V.dog);
   for(const V of L.vis){
     if(V.st === 'off'){ if(now > V.next && ppOpen() && !adBlocksGate() && !adHoldsPath()){ if(!ppVisitStart(scene, V, now)) V.next = now + 5000; } continue; }
+    if(V.knock && !(V.dog && V.dog.free)) continue;                              // (down: their visit waits for them, the dog on its lead beside them; a dog off it plays on)
     if((V.st === 'approach' || V.st === 'wait') && adHoldsPath() && V.at){ ppVisitLeave(scene, V, now); continue; }
     ppVisitTick(scene, V, now, dt, free);
   }
@@ -202733,8 +202734,8 @@ function ppLifeTick(scene, now, dt){
   }
   /* who stands where, solid to him: the walkers, the volunteer, the story's people */
   const B = [], bx = ow ? ow.px : 1e9, by = ow ? ow.py : 1e9;
-  for(const V of L.vis) if(V.st !== 'off' && V.at) B.push(V.at);
-  { const v = ppVolAt(now); if(v) B.push(v); }
+  for(const V of L.vis) if(V.st !== 'off' && V.at && !V.knock) B.push(V.at);   // (down: no longer standing in his way -- the 'Paw Point' knock spec)
+  { const v = ppVolAt(now); if(v && !(L.vol && L.vol.knock)) B.push(v); }
   for(const p of adBodies(now)) B.push(p);
   L.bodies = B.filter(b => b && Math.abs(b.x - bx) + Math.abs(b.y - by) < 500);
 }
@@ -202763,7 +202764,7 @@ function ppQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(V.st === 'off' || !V.at) continue;
     const o = V.at, Lk = V.wlook, D = V.dog;
     dogQ(D);
-    if(!scene.visProp("people", o.x, o.y)) continue;
+    if(V.knock || !scene.visProp("people", o.x, o.y)) continue;                     // (down: the knocked-down group draws them)
     const bend = V.st === 'unclip' || V.st === 'clip', onLead = D && D.leash && !D.free;
     const x = o.x, y = o.y, th = o.th, mv = !!o.moving;
     queuePerson(x, y, (g, tt) => {
@@ -202775,7 +202776,7 @@ function ppQueue(scene, t, queuePerson, keyQueue, layerFor){
   }
   /* the volunteer */
   { const v = ppVolAt(now);
-    if(v && scene.visProp("people", v.x, v.y)){
+    if(v && !(PP_LIFE.vol && PP_LIFE.vol.knock) && scene.visProp("people", v.x, v.y)){
       const Lk = _ppVolLook(), x = v.x, y = v.y, th = v.th, mv = !!v.moving, work = v.work;
       queuePerson(x, y, (g, tt) => {
         const w = Math.abs(Math.sin(now*0.004)), pz = work ? { lift: [0.72, 0.6 + 0.2*w], bend: [0.95, 0.7 + 0.3*w] } : null;
@@ -212693,12 +212694,42 @@ CITY_PEOPLE.add({ name: 'lost item owners', where: 'their front paths', solid: t
   } });
 
 /* ---------------- PAW POINT DOG PARK ---------------- */
+/* THEIR OWN WORDS, knocked down at Paw Point (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"):
+   the shelter's volunteer at her pavilion table, and the Flats folk in with their dogs -- each in their own voice (knockLines) */
+const PP_KNOCK_LINES = {
+  'shelter volunteer': {
+    bump: ["Easy! No jumping up.", "Down. Good robot.", "Gentle, please. Little paws about.", "Oops -- careful by the table!"],
+    down: ["Whoa! Not by the water bowls!", "Oof! Down, girl -- me, I mean!", "Hey! I'm on duty!"],
+    up: ["Okay. I'm fine. Nobody tell the dogs.", "Up I get. Good girl, me.", "Well, that's my sit-stay ruined."],
+    mad: ["Leash laws apply to robots too, you know!", "This is a dog park, not a bowling alley!", "Slow down! You'll spook the shy ones!", "I'm putting you on the volunteer board. Under 'no'."],
+    kind: ["Easy, speedy. Lots of paws about.", "No harm done. The dogs thought it was a game.", "You'd fail obedience class, little guy.", "Zoomies, huh? I get it. Not near the pups."],
+    leave: ["Back to my table. Stay. STAY.", "Somebody has to fill the water bowls.", "Rolled over by a delivery bot. Unbelievable."],
+    kindLeave: ["Mind the puppies on your way out!", "There's a treat on the table if you behave.", "Walk, don't run. That goes for robots."] },
+  'dog owner': {
+    bump: ["Whoa, watch the lead!", "Easy -- she's skittish.", "Sniff first, then say hello.", "Careful! Paws!"],
+    down: ["Whoa! My lead!", "Hey! I'm holding a dog here!", "Oof! Not in the mud!"],
+    up: ["My dog saw that. She'll never respect me again.", "Who let the bot off its lead?", "Mud. Of course it's mud."],
+    mad: ["You nearly flattened my dog!", "Heel! Yes, YOU, robot!", "Off-lead robots! In a dog park!", "Is that thing even registered?"],
+    kind: ["Ha. Even my dog doesn't jump on me that hard.", "Someone's excited to be at the park.", "Easy, boy. ...I meant you, robot."],
+    leave: ["Come on, we're going home.", "I'm telling the other owners about you.", "Bad robot. Bad."],
+    kindLeave: ["Watch for tennis balls. They're everywhere.", "Have a good roll, little guy.", "Go on, fetch your deliveries."] }
+};
 /* its volunteer at the adoption pavilion, and the Flats households in with their dogs (PP_LIFE) */
+/* (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it": the park's people had no knock spec,
+   so he drove through them at speed -- now knocked down, met as he reaches them (they stand solid in ppSolidAt, PP_LIFE.bodies, so
+   'seat': before they stop him), dropped from the bodies while down, their visit held (its walk's clock, the watch's end) till they are up) */
 CITY_PEOPLE.add({ name: 'Paw Point', where: 'Paw Point Dog Park', solid: true,
+  knock: { kind: 'pawpoint', reach: 'seat',
+    make(p){ const L = cpLook(p), set = PP_KNOCK_LINES[p.kind === 'shelter volunteer' ? 'shelter volunteer' : 'dog owner'];
+             return { look: cpLookArr(L), lines: set, sayDown: set.down, mood: Math.random() < 0.5 ? 'polite' : 'mad' }; },
+    /* (only nudged, not run down: a word, no fall -- Sir, 2026-12-16: "we need to make it more sensative so they arent always falling over") */
+    bump(p){ return PP_KNOCK_LINES[p.kind === 'shelter volunteer' ? 'shelter volunteer' : 'dog owner'].bump; } },
   each(scene, t, fn){
-    const v = ppVolAt(t);
-    if(v) fn(cpEntry(this, { x: v.x, y: v.y, th: v.th, moving: !!v.moving, kind: 'shelter volunteer', ref: PP_LIFE.vol }));
-    for(const V of PP_LIFE.vis || []) if(V.st !== 'off' && V.at) fn(cpEntry(this, { x: V.at.x, y: V.at.y, th: V.at.th, moving: !!V.at.moving, kind: 'resident', ref: V }));
+    const v = ppVolAt(t), vol = PP_LIFE.vol;
+    if(v && !vol.knock) fn(cpEntry(this, { x: v.x, y: v.y, th: v.th, moving: !!v.moving, kind: 'shelter volunteer', look: _ppVolLook(), ref: vol,
+      hold: dt => { if(vol.P) vol.P.t0 += dt; vol.t += dt; } }));
+    for(const V of PP_LIFE.vis || []) if(V.st !== 'off' && V.at && !V.knock) fn(cpEntry(this, { x: V.at.x, y: V.at.y, th: V.at.th, moving: !!V.at.moving, kind: 'resident', look: V.wlook, ref: V,
+      hold: dt => { if(V.P) V.P.t0 += dt; if(V.dog && V.dog.P && !V.dog.free) V.dog.P.t0 += dt; V.t += dt; } }));
   } });
 /* ADOPTION DAY's people: the shelter's manager, and the family come for Biscuit */
 CITY_PEOPLE.add({ name: 'Adoption Day', where: 'the animal shelter, Paw Point', solid: true,
@@ -212787,20 +212818,125 @@ CITY_PEOPLE.add({ name: 'store reps', where: 'Dune Home, Tidewater & Co.', solid
       if(p) fn(cpEntry(this, { x: MALL_IN.x0 + p.a, y: MALL_IN.y0 + p.b, th: p.th, moving: !!p.moving, kind: 'sales rep', look: storeRepLook(R), ref: R }));
     }
   } });
-/* the walk-in rooms' people: Pelican Drug's pharmacist and cashier, the museum's desk, guards and visitors (WALKIN_STAFF) */
+/* THEIR OWN WORDS, the walk-in rooms' people (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to
+   it"): a set for each line of work, picked off their role (and their room): Pelican Drug's pharmacist, Seabreeze Trophies' engraver and
+   clerk, the Tidewater Museum's desk and gallery guards, the kitchens and counters, the shops, the houses' own people, and whoever has come
+   in -- a shopper, a visitor -- and the kids. Each { down, up, mad, kind, leave, kindLeave } (knockLines) */
+const WALKIN_KNOCK_LINES = {
+  pharmacist: {
+    bump: ["Careful -- I'm carrying prescriptions.", "Gently. I bruise easily.", "Mind the elbow, please.", "Easy there. Slow and steady."],
+    down: ["Whoa! Mind the prescriptions!", "Oof! I just counted those!", "Hey! I'm a professional!"],
+    up: ["Nothing broken. I'd know.", "Two of those, with water. For me.", "Right. Dizzy. Noted."],
+    mad: ["Take two deep breaths and SLOW DOWN.", "I dispense medicine, not patience!", "That's a side effect I didn't need!", "Read the label: do not operate at speed!"],
+    kind: ["Ice it, rest it, and no more robots.", "If the bruise lasts, come see me. Oh wait.", "You'll want to watch that dosage of speed."],
+    leave: ["Back to the counter. Someone's waiting.", "I'm logging this. Adverse reaction: robot.", "Ugh. Now I need a plaster."],
+    kindLeave: ["Drive safe. Doctor's orders.", "Plenty of fluids, little guy.", "Come back when you need a refill. Slowly."] },
+  trophy: {
+    bump: ["Careful, I've a steady hand to keep.", "Easy, champ.", "Mind the polish!", "No rush. The cups will wait."],
+    down: ["Whoa! Not the engraving hand!", "Oof! Mind the polish!", "Hey! First place in falling over!"],
+    up: ["Second place to a robot. Great.", "Still got my steady hand. Phew.", "That's going on a plaque. Somewhere private."],
+    mad: ["You want a trophy for that? I'll make you one!", "Participation award: knocking people down!", "I engrave names, not skid marks!", "Do you know how long gold leaf takes?"],
+    kind: ["Gold medal in speed, zero for steering.", "No harm done. Nothing dented but my pride.", "Fastest delivery in town, I'll give you that."],
+    leave: ["Back to the bench. Those cups won't polish themselves.", "I'll be engraving 'BEWARE' on a sign.", "Most Reckless Robot. I've got a plaque for that."],
+    kindLeave: ["Come by the shop. We'll get your name on something.", "Mind the corners, champ.", "Keep rolling, champ. Slower, though."] },
+  docent: {
+    bump: ["Please keep to the rope.", "Gently, now. Gently.", "No touching the staff, thank you.", "Ahem. Personal space."],
+    down: ["Whoa! This is a museum!", "Oof! Mind the exhibits!", "Hey! Hands -- wheels -- off!"],
+    up: ["Well. That's going in the archives.", "I'm fine. Older things than me have survived worse.", "Like a statue falling. Only less dignified."],
+    mad: ["We don't run in the museum. Or roll!", "Please stay behind the velvet rope!", "That was not a guided tour!", "Do not touch the staff!"],
+    kind: ["Easy now. Everything here is very old. Me included.", "No harm done. The mummy didn't even notice.", "History moves slowly. Try it sometime."],
+    leave: ["Back to the desk. And no flash photography.", "I'm adding you to the incident log. Page one.", "Unbelievable. Knocked flat by a modern exhibit."],
+    kindLeave: ["Do enjoy the gift shop.", "Admission's free for careful robots.", "Mind the dinosaur on your way out."] },
+  guard: {
+    bump: ["Easy, pal.", "Keep it moving. Slowly.", "Watch it, buddy.", "Hey. Personal space."],
+    down: ["Whoa! Officer down!", "Hey! I'm on patrol!", "Oof! Not the radio!"],
+    up: ["I'm fine. I'm fine. Hat's fine.", "Nobody saw that. Right?", "Twenty years on patrol. First time tackled."],
+    mad: ["That's assault on security, pal!", "Name and number. Now!", "I've got you on camera, you know!", "Stop right there! ...Oh, you have."],
+    kind: ["Easy. I'm writing it down, but easy.", "Slow it down, buddy. Nobody's chasing you.", "That's a warning. A friendly one."],
+    leave: ["Back on patrol. Eyes on you.", "Incident logged. In pen.", "I'll be watching the monitors for you."],
+    kindLeave: ["Stay out of trouble, little guy.", "Keep it slow on my beat.", "Move along. Carefully."] },
+  kitchen: {
+    bump: ["Behind! Behind!", "Corner! Watch the corner!", "Easy, I've got hot hands.", "Mind the apron!"],
+    down: ["Whoa! Hot stuff coming through -- me!", "Oof! I just washed this apron!", "Hey! Not on my break!"],
+    up: ["Good thing I wasn't carrying soup.", "Order up. Me. Off the pavement.", "Ow. Somebody 86 that robot."],
+    mad: ["You're lucky I don't have a ladle!", "I've got orders waiting, you know!", "Watch it! Kitchen rules: no running!", "I'll put you on the specials board. As a warning!"],
+    kind: ["No harm done. Wasn't carrying anything hot.", "Easy, chef. Plenty of time for deliveries.", "Ha. That's how my Mondays feel."],
+    leave: ["Back to the pass. Those plates won't wait.", "I need a coffee. A strong one.", "Shift's long enough without robots."],
+    kindLeave: ["Come by for a bite sometime.", "Don't burn your wheels out there.", "Mind how you go, sweetheart."] },
+  shop: {
+    bump: ["Oops -- after you.", "Careful, I'm on the clock.", "Easy there, little guy.", "Excuse me!"],
+    down: ["Whoa! I'm on the clock!", "Oof! Not the name badge!", "Hey! Customers first, robots last!"],
+    up: ["I'm fine. Customer service smile. See?", "Shop's still standing. So am I. Just.", "Right. That's my break, then."],
+    mad: ["We have a policy about this, you know!", "No returns on knocked-over staff!", "I'm calling the manager! ...I AM the manager!", "Watch where you're going! I've got stock to shift!"],
+    kind: ["No harm done. Can I help you find anything?", "Easy there. The sale isn't that good.", "Happens. Well, not usually. But it happens."],
+    leave: ["Back to the shop. Somebody has to open up.", "I'll be telling the regulars about you.", "Unbelievable. And on a weekday."],
+    kindLeave: ["Have a nice day! Slower, if you can.", "Come back and see us sometime.", "Thank you for shopping -- I mean, drive safe!"] },
+  home: {
+    bump: ["Oh! Hello there.", "Easy, now.", "Mind my feet, love.", "Whoops. Careful."],
+    down: ["Whoa! Right outside my own place!", "Oof! The neighbours will see!", "Hey! I live here!"],
+    up: ["Well, there's my afternoon.", "Lucky the neighbours weren't looking.", "Nothing broken. Except my plans."],
+    mad: ["This is a residential street!", "I pay taxes for these sidewalks!", "Slow down! There are kids round here!", "I'm writing to the council about you!"],
+    kind: ["Ha. My grandkid drives like that.", "No harm done. Just a bit startled.", "Easy there. The street's not going anywhere."],
+    leave: ["I'm going home. Where it's safe.", "Robots. Never had these when I was young.", "The neighbourhood watch will hear about this."],
+    kindLeave: ["Mind how you go, love.", "Pop round for lemonade sometime.", "Drive careful, now."] },
+  customer: {
+    bump: ["Oh! Excuse me.", "Careful, I'm shopping here.", "Watch the toes!", "Easy, little guy."],
+    down: ["Whoa! My shopping!", "Oof! I was just browsing!", "Hey! Watch it!"],
+    up: ["I came out for a few things. Not a bruise.", "Well, that's one way to end a shopping trip.", "Did anybody see that? Great."],
+    mad: ["I just wanted to buy something!", "I'm leaving a review. One star!", "Is this how you treat customers?", "You nearly flattened me!"],
+    kind: ["No harm done. Just a little shaken.", "Ha. In a rush, huh? Me too.", "Easy, little guy. Plenty of street for both of us."],
+    leave: ["I'm taking my business elsewhere.", "I'll be telling everyone about this.", "Robots. Honestly."],
+    kindLeave: ["Have a good day, little guy.", "Mind how you go.", "Careful with those deliveries."] },
+  kid: {
+    bump: ["Hey! Quit it!", "Robot tag! You're it!", "Ha! That tickles!", "Watch it!"],
+    down: ["Waah! Hey!", "Ow ow ow!", "Whoa! Not fair!"],
+    up: ["That was kind of awesome.", "I'm okay! I'm okay!", "Do it again! No wait, don't."],
+    mad: ["I'm telling!", "You did that on purpose!", "Watch where you're going, robot!", "Not cool!"],
+    leave: ["I'm telling my mom.", "Robots are the worst.", "Hmph."], kindLeave: ["Bye, robot!", "That was so cool!"] }
+};
+/* which set a person of the rooms speaks from: their work, their room, or that they have come in (walkinStaffGuest) */
+function walkinKnockSet(s){
+  const r = String(s.role || '').toLowerCase(), rm = String(s.room || '');
+  if(s.look === 'kid' || /kid|child|pupil/.test(r)) return 'kid';
+  if(/pharmac/.test(r)) return 'pharmacist';
+  if(/engrav|trophy/.test(r) || (/Trophies/.test(rm) && !walkinStaffGuest(s))) return 'trophy';
+  if(/guard|security/.test(r)) return 'guard';
+  if(/Museum/.test(rm) && !walkinStaffGuest(s)) return 'docent';
+  if(/docent|curator|usher|verger/.test(r)) return 'docent';
+  if(walkinStaffGuest(s) || /customer|visitor|shopper|guest|browser|patron|client|member|student|bather|player|regular|reader|taster|worshipper|caller/.test(r)) return 'customer';
+  if(/resident|tenant|housekeeper|parent|tweaker/.test(r)) return 'home';
+  if(/cook|chef|baker|bake|taquero|sandwich|sugar|scoop|roast|barista|tea|server|wait|barman|bartender|cellar|butcher|fishmonger|kitchen/.test(r)) return 'kitchen';
+  return 'shop';
+}
+/* the walk-in rooms' people: Pelican Drug's pharmacist and cashier, Seabreeze Trophies' engraver, the museum's desk, guards and visitors,
+   every room's (WALKIN_STAFF) */
 CITY_PEOPLE.add({ name: 'walk-in staff', where: 'Pelican Drug, Seabreeze Trophies, the Tidewater Museum', solid: true,
   /* (a room with ban: true takes its people's knock-downs, and puts him out for it: WALKIN_BAN) */
-  knock: { kind: 'walkin', when: scene => !!(scene._inside && walkinBanOn(scene._inside) && !walkinBanBusy()),
+  /* (...and OUT ON THE STREET, coming to work, a visit, going home (THE ROOM'S DAY): Sir, 2026-12-16, "they should all get knocked down.
+     and have their own personal response to it" -- the spec held only inside a ban room, so out on the pavement he drove through them.
+     Out there anyone of any room is knocked down, as the street's are: on the street's lines (no pk), their walk held (walkinLifeTick
+     steps no one down), no ban. Not one a story is walking (s._hold, the one showing him in, s.away), nor the keyholder at the lock) */
+  knock: { kind: 'walkin', when: scene => !scene._inside || !!(walkinBanOn(scene._inside) && !walkinBanBusy()),
     /* (met as he reaches them, before they stop him: they hold him at a body and a half (walkinPeopleBlock), past the street's
        34 -- the bookshop's people could not be knocked down at all; the chair's reach, 'seat') */
-    test(p, scene, t, C){ return C.reach.seat(p.x, p.y) && !scene._knockMeet; },
+    test(p, scene, t, C){
+      if(!C.reach.seat(p.x, p.y) || scene._knockMeet) return false;
+      if(scene._inside) return !p.street;
+      const s = p.ref, m = s._m;
+      return !!p.street && !s._hold && HOUSE_SHOWIN.s !== s && !(s.away && (() => { try { return !!s.away(); } catch(e){ return true; } })()) && !(m && m.beat); },
     /* (pk: the room they are in -- its fall drawn where the room is drawn, on the street's lines (POCKET_VIEW), as the hospital's; without it
        they were knocked down at the room's own place off the map: they vanished and came back, never seen to fall -- Sir, 2026-11-19, the
        roastery: "the customer didnt fall over") */
-    make(p, scene){ const L = cpLook(p); return { pk: scene._inside, look: cpLookPlain(L), uni: L.uniform, mood: p.kind === 'visitor' || Math.random() < 0.5 ? 'polite' : 'mad' }; },
-    done(K, p, scene){ if(K && scene._inside && !houseKnockGrace(scene, p.ref)){ WALKIN_BAN.pend = scene._inside; WALKIN_BAN.down = p.ref; } } },
-  each(scene, t, fn){
+    make(p, scene){ const L = cpLook(p), k = walkinKnockSet(p.ref), set = WALKIN_KNOCK_LINES[k];
+                    return { pk: p.street ? undefined : scene._inside, look: cpLookPlain(L), uni: L.uniform, lines: set, sayDown: set.down,
+                             mood: k === 'kid' ? 'young' : p.kind === 'visitor' || Math.random() < 0.5 ? 'polite' : 'mad' }; },
+    /* (only nudged, not run down: a word in their own line of work, no fall -- Sir, 2026-12-16: "we need to make it more sensative so they arent always falling over") */
+    bump(p){ return WALKIN_KNOCK_LINES[walkinKnockSet(p.ref)].bump; },
+    done(K, p, scene){ if(K && !p.street && scene._inside && !houseKnockGrace(scene, p.ref)){ WALKIN_BAN.pend = scene._inside; WALKIN_BAN.down = p.ref; } } },
+  each(scene, t, fn, opts){
+    const koOut = !!(opts && opts.knock) && !scene._inside;                         // (the knock pass out on the street: only who is out there)
     for(const s of WALKIN_STAFF){
+      if(s.knock || (koOut && !walkinOnStreet(s))) continue;                    // (down: the knocked-down group has them)
       const pk = walkinStaffPocket(s);
       if(!pk || !walkinStaffHere(scene, s, pk)) continue;
       /* (in the room: its own frame; seen from the street -- its shell fading, or through its openings -- where it is drawn) */
@@ -212811,13 +212947,35 @@ CITY_PEOPLE.add({ name: 'walk-in staff', where: 'Pelican Drug, Seabreeze Trophie
       const m = s._m || walkinLifeInit(walkinRoomLife(pk), s, scene.time.now), R = s._R, D = R && R.day;
       /* (the door does not part for the keyholder locking or unlocking it from outside, nor for anyone at it locked) */
       const noDoor = st && !!D && (D.locked || !!m.beat || (s === R.key && m.trip === 'leave' && D.closing));
-      fn(cpEntry(this, { x: pk.x0 + m.a + v.dx, y: pk.y0 + m.b + v.dy, th: m.th, moving: m.moving, kind: s.role, look: walkinStaffLook(s), ref: s, noDoor }));
+      fn(cpEntry(this, { x: pk.x0 + m.a + v.dx, y: pk.y0 + m.b + v.dy, th: m.th, moving: m.moving, kind: s.role, look: walkinStaffLook(s), ref: s, noDoor, street: st }));
     }
   } });
+/* GUS'S OWN WORDS, bowled over at his post (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to
+   it"): the mall's polite guard, twenty-odd years on its front doors -- indignant, very official about it, and never unkind (mood
+   'polite': no boot from Gus) */
+const GUS_KNOCK_LINES = {
+  bump: ["Easy there, little fella. I'm standing here.", "Whoa. Watch the uniform.", "Ahem. That's a security officer you're nudging.", "Back it up, pal. Nice and slow."],
+  down: ["Whoa! Officer down! Officer down!", "Hey-hey-HEY! Not the uniform!", "Oof! Mall security, coming through -- the floor!"],
+  up: ["I'm good. I'm good. Hat's fine.", "Nobody saw that. Nobody saw that, right?", "Twenty-two years on these doors. First time I've been tackled."],
+  kind: ["Sir. That was a security officer you just bowled. ...You okay, little fella?", "That's going in the incident book. In pen.",
+         "I'm going to need to see some ID. Kidding. Mostly.", "Easy, pal. These doors aren't going anywhere."],
+  mad: ["That is mall security you just flattened!", "I'll be filing a report. A long one. With diagrams.", "You're lucky I left my whistle at home!"],
+  kindLeave: ["Back to my post. Rosa's going to love this one.", "Walk it off, Gus. Walk it off.", "Incident logged: robot, fast, no manners."],
+  leave: ["I've got my eye on you. Both eyes.", "Back to my post. And you keep it under ten."]
+};
 /* Gus, the guard at the front doors (MALL_GUARD) */
+/* (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it": he stood at his post with no knock
+   spec, and was driven through -- now knocked down at his post (not while he is walking over to talk: MALL_GUARD.meet, a story's), in
+   his own words; his draw and his mats (mallGuardTick) wait while he is down) */
 CITY_PEOPLE.add({ name: 'Gus', where: 'the mall\'s front doors', solid: true,
+  knock: { kind: 'gus', when: scene => !scene._inside,
+    test(p, scene, t, C){ return !MALL_GUARD.meet && C.reach.hit(p.x, p.y); },
+    make(){ const B = staffLook(0x5ec0), U = SECURITY_UNIFORM;
+            return { look: [B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe], uni: U, lines: GUS_KNOCK_LINES, sayDown: GUS_KNOCK_LINES.down, mood: 'polite' }; },
+    /* (only nudged, not run down: Gus has a word, and stays on his feet -- Sir, 2026-12-16: "we need to make it more sensative so they arent always falling over") */
+    bump(){ return GUS_KNOCK_LINES.bump; } },
   each(scene, t, fn){
-    if(scene._inside) return;
+    if(scene._inside || MALL_GUARD.knock) return;                                  // (down: the knocked-down group has him)
     const p = mallGuardAt(t);
     if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'guard', ref: MALL_GUARD }));
   } });
@@ -226342,7 +226500,7 @@ class WorldScene extends Phaser.Scene {
     }
     /* THE MALL'S GUARD (MALL_GUARD), at its front doors */
     if(this.ow && this.ow.on && (!this._inside || MALL_VIEW)){
-      const gd = mallGuardAt(this.time.now);
+      const gd = MALL_GUARD.knock ? null : mallGuardAt(this.time.now);             // (down: the knocked-down group draws him)
       if(gd && this.visProp("chargestation", gd.x, gd.y))
         hazVQ.push({ depth: gd.x + gd.y, fn: (gg, tt) => this.drawCakePerson(layerFor(gd.x, gd.y), gd, tt || this.time.now, SECURITY_UNIFORM, 0x5ec0, gd.has === 'note' ? ANNIV.cryT0 : null) });
     }
