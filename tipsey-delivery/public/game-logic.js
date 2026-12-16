@@ -20603,7 +20603,7 @@ function shopStepOfferBayNow(scene){
   const ow = scene.ow; if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const F = shopStepOfferOn(scene); if(!F) return null;
   const icon = F.o.icon();
-  if(scene._inside === F.pk){ const M = shopStepMat(F.pk); return M ? Object.assign({}, M, { icon, inPk: true }) : null; }
+  if(scene._inside === F.pk){ const M = shopStepMat(F.pk, true); return M ? Object.assign({}, M, { icon, inPk: true }) : null; }
   if(scene._inside) return null;
   const d = shopStepDoor(F.pk); return d ? { x: d.x, y: d.y, icon, beaconOnly: true } : null;
 }
@@ -20611,17 +20611,97 @@ function shopStepOfferBayNow(scene){
 function shopStepOfferHit(scene, id){
   const F = shopStepOfferOn(scene);
   if(!F || F.o.id !== id || scene._inside !== F.pk || F.pk._entering || walkinBanBusy()) return false;   // (not while he is being seen out)
-  const M = shopStepMat(F.pk); return !!M && matHighlightState(scene, M.mat, scene.mode) === "armed";
+  const M = shopStepMat(F.pk, true); return !!M && matHighlightState(scene, M.mat, scene.mode) === "armed";
 }
 function shopStepPk(shop){
   const c = shopStepPk.c || (shopStepPk.c = new Map());
   if(!c.has(shop)){ const pk = POCKETS.find(p => p.walkin && (p.name === shop + ' Interior' || walkinPlaceName(p) === shop)) || null; if(!pk) return null; c.set(shop, pk); }
   return c.get(shop);
 }
-function shopStepMat(pk){
-  const c = shopStepMat.c || (shopStepMat.c = new Map());
-  if(!c.has(pk)){ const d = shopDropSpot(pk); if(!d) return null; c.set(pk, hospBay(pk.x0 + d.mat[0], pk.y0 + d.mat[1])); }
-  return c.get(pk);
+/* THE STEP'S MAT, AND WHERE THE KEEPER STANDS BY IT (shopStepSpot, once a room; offer: the one a story is ASKED on -- its own, apart from the
+   delivery drop, so a delivery and the ask never share a rug): the drop's own mat if it serves, else the nearest open floor that does, held
+   to the drop's rules (its keep-clear zone free of fixtures, off the door's lane, away from the till and from where customers look). It serves
+   when the mat is SEEN (no fixture in front of it toward the eye, as tall as it stands: Tidewater & Co.'s window mannequins hid it) and there is
+   a spot beside it ACROSS THE SCREEN, clear and seen, for the keeper (Marina Office: none, and Isla stood over him) that the keeper can walk to.
+   { mat: [a, b], sides: [[a, b], ...] } in room coords, or null */
+function shopStepSolids(pk){
+  if(pk._stepSol) return pk._stepSol;
+  const items = LIB.collect(pk.name, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1) || [];
+  /* (every fixture with a height, props too: what stands between the floor and the eye -- never the people, nor the room's own walls, cut low
+     on the near side while he is in) */
+  return (pk._stepSol = items.flatMap(it => it.solids || []).filter(q => q.name !== 'staff' && !q.peopleOnly && !/wall|edge/i.test(q.name || '') && (q.h || 0) > 4));
+}
+/* nothing of the room's stands in front of (a, b) toward the eye across w each way: a fixture t down the screen (+a +b) hides the floor there if it
+   stands taller than t; up (how tall what is at (a, b) stands: its body seen, not only its feet) */
+function shopStepSeen(pk, a, b, w, up){
+  const S = shopStepSolids(pk);
+  for(let t = 6; t <= 240; t += 10){
+    const near = S.filter(q => q.h + (up || 0) > t); if(!near.length) break;
+    for(let x = -w; x <= w; x += Math.max(6, w/3)) if(near.some(q => q.h + (up || 0) > t && walkinSolidDist(q, a + t + x/2, b + t - x/2) <= 0)) return false;
+  }
+  return true;
+}
+/* the keeper's spot beside (ta, tb): MEET.gap across the screen, either side (sd), clear of the room's fixtures and seen; or null */
+function shopStepSide(pk, ta, tb, sd, gap){
+  let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ return null; }
+  const g = (gap || MEET.gap)/Math.SQRT2, a = ta + sd*g, b = tb - sd*g;
+  if(!(a > WALKIN_R + 4 && b > WALKIN_R + 4 && a < G.W - WALKIN_R - 4 && b < G.D - WALKIN_R - 4)) return null;
+  if(!G.sol.every(q => walkinSolidDist(q, a, b) >= WALKIN_R + 6)) return null;
+  if(!shopStepSeen(pk, a, b, 16, 20)) return null;
+  return [a, b];
+}
+function shopStepSpot(pk, offer){
+  const key = offer ? '_stepAsk' : '_stepSpot';
+  if(pk[key] !== undefined) return pk[key];
+  const D = shopDropSpot(pk); if(!D) return null;
+  const R = walkinRoomLife(pk); let G = null; try { G = walkinGrid(R); } catch(e){ return null; }
+  if(!(G.W > 1)) return null;
+  pk[key] = null;
+  const L = WALKIN_LIFE.get(pk.name) || { looks: [] }, h = T2/2, Z = h + SHOP_DROP_CLEAR, keep = L.keep || [];
+  const fix = G.sol.filter(q => !/wall|edge/i.test(q.name || '')), AR = SHOP_DROP_AREA[pk.name], NT = pk.notch;
+  const tills = ((L.looks.find(q => q.id === 'till') || {}).spots || []).concat(L.looks.filter(q => /till|order|pay/i.test(q.id)).flatMap(q => q.spots));
+  const looks = L.looks.flatMap(q => q.spots || []), post = D.keeper.posts[0], DP = walkinDoorPlane(R);
+  const sideOf = (ma, mb) => [-1, 1].map(sd => shopStepSide(pk, ma, mb, sd)).filter(Boolean);
+  /* (and back from the room's near walls, the +a and +b ones: cut low from inside, they still stand over a mat against them -- the bakery's ask
+     by its east wall hid his wheels) */
+  const serves = (ma, mb) => { if(ma > G.W - h - 80 || mb > G.D - h - 80 || !shopStepSeen(pk, ma, mb, h, 0)) return null; const S = sideOf(ma, mb); return S.length ? S : null; };
+  const walk = (p, q) => { try { return !!walkinPath(R, p, q, []); } catch(e){ return false; } };
+  /* (the drop's own mat first, for the step a delivery's mat is: the same rug) */
+  if(!offer){ const S = serves(D.mat[0], D.mat[1]); if(S && S.some(q => walk(post, q))) return (pk[key] = { mat: D.mat.slice(), sides: S }); }
+  /* (a room packed to its walls -- Tidewater & Co.: its only open floor behind the window's mannequins -- may come nearer the till, as the drop's
+     own last pass does: half SHOP_DROP_TILL; and, as its all-lane rooms do, stand in the door's lane, though well back from the door) */
+  for(let pass = 0; pass < 3; pass++){
+  const tillR = pass ? SHOP_DROP_TILL/2 : SHOP_DROP_TILL, cands = [];
+  for(let ma = Z; ma <= G.W - Z; ma += 20) for(let mb = Z; mb <= G.D - Z; mb += 20){
+    if(AR && (ma - h < AR[0] || ma + h > AR[1] || mb - h < AR[2] || mb + h > AR[3])) continue;
+    if(pass < 2 && keep.some(k => ma + h > k[0] && ma - h < k[1] && mb + h > k[2] && mb - h < k[3])) continue;
+    if(pass === 2 && DP && Math.hypot(ma - DP.P0[0], mb - DP.P0[1]) < 260) continue;
+    if(offer && Math.hypot(ma - D.mat[0], mb - D.mat[1]) < 2*Z) continue;      // (the ask's mat apart from the drop's, their zones not touching)
+    if(NT && ma + Z > NT.a && mb - Z < NT.b) continue;
+    if(pk.notchSE && ma + Z > pk.notchSE.a && mb + Z > pk.notchSE.b) continue;
+    if(tills.some(t => Math.hypot(t[0] - ma, t[1] - mb) < tillR)) continue;
+    if(looks.some(t => Math.hypot(t[0] - ma, t[1] - mb) < h + 30)) continue;
+    let room = 1e9; for(const q of fix){ const d = walkinSolidDist(q, ma, mb); if(d < room) room = d; if(room < Z) break; }
+    if(room < Z) continue;
+    let inZone = false; for(const q of fix){ if(walkinSolidDist(q, ma, mb) >= Z*1.42) continue; for(let a = ma - Z; a <= ma + Z && !inZone; a += 8) for(let b = mb - Z; b <= mb + Z && !inZone; b += 8) if(walkinSolidDist(q, a, b) <= 0) inZone = true; if(inZone) break; }
+    if(inZone) continue;
+    cands.push({ ma, mb, score: Math.min(room, 200) - Math.hypot(ma - D.mat[0], mb - D.mat[1])*0.35 });
+  }
+  cands.sort((p, q) => q.score - p.score);
+  for(const c of cands.slice(0, 120)){
+    const S = serves(c.ma, c.mb); if(!S) continue;
+    if(!S.some(q => walk(post, q))) continue;
+    if(DP && !houseBotReach(R, DP).ok(c.ma, c.mb)) continue;                     // (and he gets to it from the door, at his own size)
+    return (pk[key] = { mat: [c.ma, c.mb], sides: S });
+  }
+  }
+  (pk._dropWhy || (pk._dropWhy = [])).push('no seen mat with a keeper\'s side for a story step');
+  return null;
+}
+function shopStepMat(pk, offer){
+  const c = shopStepMat.c || (shopStepMat.c = new Map()), k = pk.name + (offer ? '#ask' : '');
+  if(!c.has(k)){ const d = shopStepSpot(pk, offer); if(!d) return null; c.set(k, hospBay(pk.x0 + d.mat[0], pk.y0 + d.mat[1])); }
+  return c.get(k);
 }
 /* its door from the street (the GPS's, and the beacon over it) */
 function shopStepDoor(pk){ const d = pk && pocketOutsideDoor(pk); return d ? { x: d.x + (d.ox || 0)*60, y: d.y + (d.oy || 0)*60 } : null; }
@@ -20634,20 +20714,39 @@ function shopStepKeeper(shop, by){
 }
 function shopStepName(shop, by){ const k = shopStepKeeper(shop, by); return (k && k.name) || shop; }
 /* WHERE THEY STAND: beside him ACROSS THE SCREEN (the meet kit's gap, MEET.gap: the same depth, his left or right), each turned straight to
-   the other -- on the side whose spot is clear of the room's fixtures and walls, with no fixture between it and the eye (not behind a
-   counter's end, a rack, a case), the side nearer where they come from first; in room coords, or null (then the drop's own meet) */
-function shopStepMeetSpot(pk, ow, k){
-  let G = null; try { G = walkinGrid(walkinRoomLife(pk)); } catch(e){ return null; }
+   the other -- on the side whose spot is clear of the room's fixtures and walls, with no fixture between it and the eye (shopStepSide), the side
+   nearer where they come from first; failing both where he stopped, the mat's own side (shopStepSpot: there is always one). In room coords */
+function shopStepMeetSpot(pk, ow, k, offer){
   const ta = ow.px - pk.x0, tb = ow.py - pk.y0, m = k && k._m;
-  const ok = (a, b) => a > WALKIN_R + 4 && b > WALKIN_R + 4 && a < G.W - WALKIN_R - 4 && b < G.D - WALKIN_R - 4 && G.sol.every(q => walkinSolidDist(q, a, b) >= WALKIN_R + 6);
-  /* (nothing of the room's on screen below them, their body's width across: down the screen is +a +b, across it a - b) */
-  const seen = (a, b) => { for(let t = 10; t <= 70; t += 12) for(const w of [-30, -15, 0, 15, 30]) if(G.sol.some(q => walkinSolidDist(q, a + t + w/2, b + t - w/2) <= 0)) return false; return true; };
-  for(const gap of [MEET.gap, MEET.gap + 15, MEET.gap - 15]){
-    const g = gap/Math.SQRT2;
-    const sides = [-1, 1].sort((p, q) => (m ? Math.hypot(ta + p*g - m.a, tb - p*g - m.b) - Math.hypot(ta + q*g - m.a, tb - q*g - m.b) : 0));
-    for(const sd of sides){ const a = ta + sd*g, b = tb - sd*g; if(ok(a, b) && seen(a, b)) return [a, b]; }
+  const dist = q => m ? Math.hypot(q[0] - m.a, q[1] - m.b) : 0;
+  for(const gap of [MEET.gap, MEET.gap + 15, MEET.gap - 10]){
+    const S = [-1, 1].map(sd => shopStepSide(pk, ta, tb, sd, gap)).filter(Boolean).sort((p, q) => dist(p) - dist(q));
+    if(S.length) return S[0];
   }
-  return null;
+  const sp = shopStepSpot(pk, offer); if(!sp) return null;
+  return sp.sides.slice().sort((p, q) => dist(p) - dist(q))[0];
+}
+/* THE MEETING'S GROUND (Sir's open items, 2026-12-16: shoppers and staff walked through Dune's and the hardware's meetings): while a step or an ask
+   holds the room and he is in it, the mat and the keeper's spots beside it are kept -- no one else stops there or walks across (walkinStep: they
+   go round, and one standing there moves on); [[a, b, r], ...] in room coords, or null */
+function shopStepZone(pk){
+  const C = SHOP_STEP.cur, sc = scn();
+  if(!sc || sc._inside !== pk) return null;
+  const Z = shopStepZone, t = sc.time.now;                                 // (once a frame: every one in the room asks)
+  if(Z.t === t && Z.pk === pk) return Z.v;
+  Z.t = t; Z.pk = pk; const v = shopStepZoneNow(sc, pk, C), key = v ? v.map(q => q.map(Math.round).join(',')).join(';') : '';
+  if(!v || pk._zoneK !== key){ pk._zoneK = key; pk._zoneV = v; }                 // (the same ground, the same array: walkinStep replans once per change)
+  return (Z.v = pk._zoneV);
+}
+function shopStepZoneNow(sc, pk, C){
+  let offer = false;
+  if(!(C && C.pk === pk && (C.st === 'go' || C.st === 'meet'))){ const F = C ? null : shopStepOfferOn(sc); if(!(F && F.pk === pk)) return null; offer = true; }
+  else offer = !!C.offer;
+  const sp = shopStepSpot(pk, offer); if(!sp) return null;
+  const out = [[sp.mat[0], sp.mat[1], T2/2 + 30]];
+  for(const q of sp.sides) out.push([q[0], q[1], WALKIN_GAP + 25]);               // (room round the keeper too: no one brushing past at their back)
+  if(C && C.spot) out.push([C.spot[0], C.spot[1], WALKIN_GAP + 25]);
+  return out;
 }
 /* their way from where they stand to the mat's side (to: the spot beside him, else the drop's meet): the drop's own path for its keeper,
    else the room's path finder */
@@ -20695,7 +20794,7 @@ function shopStepBayNow(scene){
   const C = SHOP_STEP.cur, ow = scene.ow;
   if(!C || C.st !== 'go' || !ow || !ow.on || !owTripMode(scene.mode)) return null;
   const icon = C.icon || 'flag';
-  if(scene._inside === C.pk){ const M = shopStepMat(C.pk); return M ? Object.assign({}, M, { icon, inPk: true }) : null; }
+  if(scene._inside === C.pk){ const M = shopStepMat(C.pk, !!C.offer); return M ? Object.assign({}, M, { icon, inPk: true }) : null; }
   if(scene._inside) return null;
   const d = shopStepDoor(C.pk); return d ? { x: d.x, y: d.y, icon, beaconOnly: true } : null;
 }
@@ -20704,7 +20803,7 @@ function shopStepBayNow(scene){
 function shopStepRoomQueue(scene, vq, pk, v){
   const C = SHOP_STEP.cur, F = C ? null : shopStepOfferOn(scene);
   if(!(C && C.pk === pk && (C.st === 'go' || C.st === 'meet')) && !(F && F.pk === pk)) return;
-  const B = shopStepMat(pk); if(!B) return;
+  const B = shopStepMat(pk, C ? !!C.offer : true); if(!B) return;
   const ax = B.ax + (v ? v.dx : 0), ay = B.ay + (v ? v.dy : 0);
   let dm = Infinity; for(const a of [-T2/2, T2/2]) for(const f of [0, SIDEWALK_W]) dm = Math.min(dm, ax + B.dv.x*a + B.rv.x*f + ay + B.dv.y*a + B.rv.y*f);
   vq.push({ depth: dm, fn: (g) => scene.drawMatAt(g, ax, ay, B.dv, B.rv, 0, 0, "rug") });
@@ -20723,13 +20822,14 @@ function shopStepTick(scene, ow){
     if(inside && !C.navOff){ C.navOff = true; if(C.navClear) C.navClear(scene); }
     else if(!scene._inside && C.navOff){ C.navOff = false; if(C.nav){ const d = shopStepDoor(pk); if(d) C.nav(scene, d, C.shop); } }
     if(!inside) return;
-    const D = shopDropSpot(pk), M = shopStepMat(pk);
+    const D = shopDropSpot(pk), M = shopStepMat(pk, !!C.offer);
     if(!D || !M) return;
     if(walkinBanBusy()) return;                                           // (not while he is being seen out)
     if(!C.here && matHighlightState(scene, M.mat, scene.mode) !== "armed") return;
     /* from where the keeper is, along the drop's way, to the mat's side across the screen from him, the two turned to each other */
-    let k = shopStepKeeper(C.shop, C.by), pts = k && shopStepPath(pk, D, k, shopStepMeetSpot(pk, ow, k));
-    if(!pts){ k = D.keeper; pts = shopStepPath(pk, D, k, shopStepMeetSpot(pk, ow, k)); }
+    let k = shopStepKeeper(C.shop, C.by), spot = k && shopStepMeetSpot(pk, ow, k, !!C.offer), pts = k && shopStepPath(pk, D, k, spot);
+    if(!pts){ k = D.keeper; spot = shopStepMeetSpot(pk, ow, k, !!C.offer); pts = shopStepPath(pk, D, k, spot); }
+    C.spot = spot || null;
     const m = k && k._m;
     C.st = 'meet'; ow.vel = 0; cineBars(true);
     const to = pts[pts.length - 1];
@@ -23449,26 +23549,6 @@ function shopDoorWalkers(now){
   if(typeof MS !== "undefined") for(const w of msDoorWalkers(now)) out.push(w);   // (Gideon, out of Brew & Bolt's door: MINDING THE SHOP)
   return out;
 }
-/* the bakery's shop and the cake's bay: ON the shop's own pickup rug
-   (realPickupMat), where an order is picked up (Sir, 2026-10-18: "it should
-   be in the same place a regular delivery would be"). It used to sit 150
-   along the frontage, clear of the rug; the rug is not out while the cake
-   is (shopTakesOrders), so it has the spot to itself. */
-function cakeBakery(scene){
-  if(CAKE_RUN._bk !== undefined) return CAKE_RUN._bk;
-  const grid = scene && scene.route && scene.route.grid;
-  if(!grid) return null;
-  const sh = getPickupShops(grid).find(s => s.name === CAKE_SHOP);
-  let bk = null;
-  if(sh){
-    const m = realPickupMat(sh), dv = m.dv, rv = m.rv;
-    const ax = m.ax, ay = m.ay;
-    bk = { shop: sh.name, ax, ay, dv, rv, mat: owMatFrame(ax, ay, dv, rv),
-           x: ax + rv.x*T2/2, y: ay + rv.y*T2/2,
-           door: { x: m.ax - rv.x*40, y: m.ay - rv.y*40 }, shopDoor: shopDoorOf(scene, sh.name) };
-  }
-  return (CAKE_RUN._bk = bk);
-}
 /* the ballroom's two doors, outside (pocketOutsideDoor), and where its
    people stand: the doorman by the front door under the canopy, the
    planner in the kitchen by the cake's table */
@@ -23877,13 +23957,13 @@ function cakeRunTick(scene, ow){
   }
   /* THE MAT IN THE BAKERY (offered inside: SHOP_STEP.offers): stop on it, and Hugh comes round from his ovens with the new top tier */
   if(R.stage !== 'idle' || cakePassOwned() || storiesHidden('cake-run') || !owTripMode(scene.mode) || scene.state !== "play") return;
-  const pk = shopStepPk(CAKE_SHOP), M = pk && shopStepMat(pk);
+  const pk = shopStepPk(CAKE_SHOP), M = pk && shopStepMat(pk, true);
   if(!M) return;
   if(!R.armed){ if(scene._inside !== pk || !owMatContains(scene, M.mat)) R.armed = true; return; }
   if(!shopStepOfferHit(scene, 'cake-run')) return;
   R.armed = false;
   R.stage = 'brief';
-  shopStepGo(scene, { shop: CAKE_SHOP, by: 'baker', here: true, has: 'cakeTop', btn: "Got it, " + shopStepName(CAKE_SHOP, 'baker') + "!",
+  shopStepGo(scene, { shop: CAKE_SHOP, by: 'baker', here: true, offer: true, has: 'cakeTop', btn: "Got it, " + shopStepName(CAKE_SHOP, 'baker') + "!",
     say: "Tipsey! The caterers dropped the Holloways' top tier. I've baked another. Smooth and steady to the Ballroom?",
     no: { btn: "Not now", ok: cakeDecline }, live: () => CAKE_RUN.stage === 'brief', done: cakeTake, nav: cakeNav, navClear: cakeNavClear });
 }
@@ -23978,23 +24058,6 @@ const FLORIST_UNIFORM = {
   , shoeKind: 'sneaker'
 };
 function annivBusy(){ return ANNIV.stage !== 'idle' && ANNIV.stage !== 'done'; }
-/* the florist's bay, as the bakery's (cakeBakery): along the frontage from
-   its own pickup rug, the florist's door just behind it */
-function annivFlorist(scene){
-  if(ANNIV._fl !== undefined) return ANNIV._fl;
-  const grid = scene && scene.route && scene.route.grid;
-  if(!grid) return null;
-  const sh = getPickupShops(grid).find(s => s.name === ANNIV_FLORIST);
-  let fl = null;
-  if(sh){
-    const m = realPickupMat(sh), dv = m.dv, rv = m.rv;
-    const ax = m.ax - dv.x*150, ay = m.ay - dv.y*150;
-    fl = { shop: sh.name, ax, ay, dv, rv, mat: owMatFrame(ax, ay, dv, rv),
-           x: ax + rv.x*T2/2, y: ay + rv.y*T2/2,
-           door: { x: m.ax - rv.x*40, y: m.ay - rv.y*40 }, shopDoor: shopDoorOf(scene, sh.name) };
-  }
-  return (ANNIV._fl = fl);
-}
 /* Rosa's: the house's own door (houseDoorOf) and a mat on the walk at
    the foot of her path, on the block line, as a delivery's address mat */
 function annivHome(scene){
@@ -32427,7 +32490,10 @@ const WALKIN_LIFE = new Map();
                      keep: [[a0, a1, b0, b1], ...] (where nobody stops: the door's lane -- walked through, never stood in) }) */
 function walkinLife(room, spec){ WALKIN_LIFE.set(room, Object.assign({ room, looks: [] }, spec || {})); }
 const WALKIN_R = 15, WALKIN_GAP = 2*WALKIN_R + 7, WALKIN_BOT = 30 + WALKIN_R + 8, WALKIN_CELL = 15, WALKIN_CLEAR = 17;
-function walkinInKeep(R, a, b){ return R.keep.some(k => a + WALKIN_R > k[0] && a - WALKIN_R < k[1] && b + WALKIN_R > k[2] && b - WALKIN_R < k[3]); }
+function walkinInKeep(R, a, b){
+  if(R.keep.some(k => a + WALKIN_R > k[0] && a - WALKIN_R < k[1] && b + WALKIN_R > k[2] && b - WALKIN_R < k[3])) return true;
+  const Z = shopStepZone(R.pk); return !!Z && Z.some(z => Math.hypot(a - z[0], b - z[1]) < z[2] + WALKIN_R);   // (a story's meeting on: SHOP_STEP)
+}
 function walkinHash(n){ n = (n ^ 0x9e3779b9) >>> 0; n = Math.imul(n ^ (n >>> 16), 0x85ebca6b) >>> 0; n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35) >>> 0; return ((n ^ (n >>> 16)) >>> 0)/4294967296; }
 function walkinAng(d){ while(d > Math.PI) d -= 2*Math.PI; while(d < -Math.PI) d += 2*Math.PI; return d; }
 /* the room's life record: its people (who of WALKIN_STAFF stand in it), its look points, its grid */
@@ -32599,12 +32665,12 @@ function walkinLifeInit(R, s, now){
 function walkinFreeSpots(R, s, m, n){
   const taken = new Set(), stand = [];
   for(const o of R.people){ if(o === s || !o._m || o._gone) continue; if(o._m.spot) taken.add(o._m.spot); stand.push([o._m.a, o._m.b]); }
-  const out = [];
+  const out = [], Z = shopStepZone(R.pk);                                       // (not on a story's meeting: SHOP_STEP)
   for(const L of R.looks){
     if(m && L.id === m.look) continue;                                         // (somewhere else)
     if(s.only && !s.only.includes(L.id)) continue;                              // (s.only: the exhibits of their own part of the room -- the school's gym pupils keep to the court)
     const free = L.spots.map((p, i) => ({ p, key: L.id + '#' + i, look: L.id, up: L.up || 0 }))
-      .filter(q => !taken.has(q.key) && stand.every(o => Math.hypot(o[0] - q.p[0], o[1] - q.p[1]) > WALKIN_GAP + 4));
+      .filter(q => !taken.has(q.key) && stand.every(o => Math.hypot(o[0] - q.p[0], o[1] - q.p[1]) > WALKIN_GAP + 4) && !(Z && Z.some(z => Math.hypot(q.p[0] - z[0], q.p[1] - z[1]) < z[2] + WALKIN_R)));
     if(free.length >= n) out.push(free);
   }
   if(!out.length) return [];
@@ -32643,6 +32709,7 @@ function walkinAvoid(R, s, bot, all){
   const out = [];
   for(const o of R.people) if(o !== s && o._m && (all || !o._m.moving) && walkinPresent(o)) out.push([o._m.a, o._m.b, WALKIN_GAP]);
   if(bot) out.push([bot.a, bot.b, WALKIN_BOT + 14]);
+  const Z = shopStepZone(R.pk); if(Z) for(const z of Z) out.push([z[0], z[1], z[2] + WALKIN_R]);   // (a story's meeting: its mat and the keeper's spot)
   return out;
 }
 function walkinPresent(s){ return !s._gone; }
@@ -32701,6 +32768,19 @@ function walkinStep(R, s, dt, now, bot){
     return;
   }
   if(m.away){ m.away = false; m.until = now + 3000; }
+  /* (A STORY'S MEETING ON, SHOP_STEP: its ground kept -- one standing on it moves on; one whose way crosses it goes round, once) */
+  { const Z = !m.trip && shopStepZone(R.pk);
+    if(Z){ const inZ = (a, b) => Z.some(z => Math.hypot(a - z[0], b - z[1]) < z[2] + WALKIN_R);
+      if(!m.path && !m.beat && inZ(m.a, m.b) && m._zoneK !== Z){ m._zoneK = Z;
+        /* (staff: to a post of theirs off it, home if it is -- the rest pick their next spot, never on it: walkinFreeSpots) */
+        const far = (a, b) => Z.every(z => Math.hypot(a - z[0], b - z[1]) >= z[2] + WALKIN_R + 40);   // (well off it: not at his back either)
+        const P = s.posts, k = P ? P.findIndex(t => far(t[0], t[1])) : -1;
+        if(k >= 0 && walkinGo(R, s, m, P[k], P[k][2], walkinAvoid(R, s, bot))){ m.task = k ? k : null; m.dwell = k ? 20000 : 12000; m.workAt = !!P[k][4]; }
+        else m.until = now; }
+      else if(m.path && m._zoneT !== Z && !m.aside){ m._zoneT = Z;
+        let px = m.a, py = m.b, hit = false;
+        for(const w of m.path){ const L = Math.hypot(w[0] - px, w[1] - py), n = Math.max(1, Math.ceil(L/10)); for(let i = 1; i <= n && !hit; i++) hit = inZ(px + (w[0] - px)*i/n, py + (w[1] - py)*i/n); if(hit) break; px = w[0]; py = w[1]; }
+        if(hit){ const g = m.goal; if(!(g && !inZ(g[0], g[1]) && walkinGo(R, s, m, g, m.face, walkinAvoid(R, s, bot)))){ m.path = null; m.moving = false; m.v = 0; m.until = now; } } } } }
   /* (a customer of the street's, out past the door: at the street's pace, so the shopper the street hands them to or from walks on as
      they did -- one out of the door changed speed on the step, Sir, 2026-11-25) */
   /* (...the shopper's own pace on that stretch of its walk: one of a group keeps level with the first, a touch slower or quicker -- the room
@@ -33544,6 +33624,7 @@ function walkinBanStory(pk){
   const r = walkinBanRule(pk);
   if(r && r.story && r.story()) return true;
   if(shopStepRoom() === pk) return true;                                  // (a story's step in the shop: SHOP_STEP)
+  { const sc = scn(), F = sc && shopStepOfferOn(sc); if(F && F.pk === pk) return true; }   // (...and a story asked there: the Cake Run's, in the bakery's crowd)
   return WALKIN_STAFF.some(s => s.room === pk.name && s.away && (() => { try { return !!s.away(); } catch(e){ return false; } })());
 }
 function walkinBanOn(pk){ return !!walkinBanRule(pk) && !walkinBanStory(pk); }
@@ -35309,7 +35390,7 @@ POCKETS[POCKETS.length - 1].displace = true;
    who brings out Gus's roses), away from the room while the story has her out on the pavement; Iris Page at the till, the keyholder (silver
    hair in a bun, a sage cardigan, the seafoam apron); her grandson Rowan on the floor, a bucket of fresh stems on his arms (a cap, a
    white tee, the green apron). The customers are the street's own (look: 'visitor') */
-const FL_SEED = 0xf10e5;   // (the florist's body: annivFlorist's giver -- shopDoorWalkers' seed for her)
+const FL_SEED = 0xf10e5;   // (the florist's body: Hazel, Seabreeze Florist's -- her look's seed)
 const FL_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), W = PEOPLE_BUILD[1];
   let fl = null;   // (the roster isn't up while this file loads: her body made the first time she is drawn)
