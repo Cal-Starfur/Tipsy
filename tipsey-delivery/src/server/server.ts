@@ -697,6 +697,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'goth-uniform': "Luna's Uniform",
   'arcade-card': "High Tide's Door",
   'fourth-place': 'Fourth Place',
+  'pier-fry': 'Pier Fry',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {

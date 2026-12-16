@@ -5830,6 +5830,7 @@ const VAN_PAINT = {
             { body: 0x2e3a56, band: 0xe8b54a }, { body: 0xd9dde0, band: 0xc8352e }],
   icecream:[{ body: 0xf6f2e8, band: 0xe98fb0, accent: 0x8fd3c0 }, { body: 0xf6f2e8, band: 0x8fd3c0, accent: 0xe98fb0 },
             { body: 0x9cc4e4, band: 0xf6f2e8, accent: 0xe98fb0 }, { body: 0xe98fb0, band: 0xf6f2e8, accent: 0x8fd3c0 }],
+  fry:     [{ body: 0x1f6fb2, band: 0xf4f1e6, accent: 0xf2c230 }],   // (Pier Fry's fish-and-chips truck: FOLLOW-UPS)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
             { body: 0xd8402f, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0xf2c230, band: 0xd8402f, accent: 0x3f9a5a },
             { body: 0x8a4fc0, band: 0xf2c230, accent: 0x9ccc3c }],
@@ -5856,6 +5857,9 @@ const VAN_KINDS = {
                    band: [56, 64], word: "ICE CREAM", add: ["band", "serve", "awning", "coneSign", "cone"] },
   tacotruck:     { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "taco", slide: false, rear: "door",
                    band: [56, 64], word: "TACOS", add: ["band", "serve", "flap", "taco", "roofAC"] },
+  /* PIER FRY's fish-and-chips truck (FOLLOW-UPS, Boardwalk 1): the taco truck's body in sea blue, its fish behind the hatch */
+  frytruck:      { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "fry", slide: false, rear: "door",
+                   band: [56, 64], word: "PIER FRY", add: ["band", "serve", "flap", "fishSign", "roofAC"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
                    word: "MAIL", add: ["mailBands", "eagle"] },
   campervan:     { len: 220, v: { roofH: 130, hoodLen: 12, rake: 16, hoodH: 66, hoodF: 64, pillar: 30 }, pal: "camper", rear: "camper",
@@ -5885,7 +5889,10 @@ const BLOCK_GLYPHS = Object.assign({}, TIPSEY_GLYPHS, {
   R: { out: [[0,0],[7,0],[7,13],[10,13],[17,0],[24,0],[17,14],[24,14],[24,34],[0,34]], cut: [[7,20],[17,20],[17,27],[7,27]] },
   N: { out: [[0,0],[7,0],[7,22],[17,0],[24,0],[24,34],[17,34],[17,12],[7,34],[0,34]] },
   U: { out: [[0,0],[24,0],[24,34],[17,34],[17,7],[7,7],[7,34],[0,34]] },
-  W: { out: [[0,0],[7,0],[12,10],[17,0],[24,0],[24,34],[17,34],[17,14],[12,22],[7,14],[7,34],[0,34]] }
+  W: { out: [[0,0],[7,0],[12,10],[17,0],[24,0],[24,34],[17,34],[17,14],[12,22],[7,14],[7,34],[0,34]] },
+  /* (Pier Fry's truck: E without its foot, and H) */
+  F: { out: [[0,0],[7,0],[7,14],[20,14],[20,20],[7,20],[7,27],[24,27],[24,34],[0,34]] },
+  H: { out: [[0,0],[7,0],[7,14],[17,14],[17,0],[24,0],[24,34],[17,34],[17,21],[7,21],[7,34],[0,34]] }
 });
 /* THE HELICOPTERS (batch 6, 2026-10-11), drawn by drawHeli: s its size
    against the medevac's, blades and R the main rotor, tail an open rotor
@@ -7275,6 +7282,8 @@ function owBuildWorld(route){
     { const fb = fleetBaySolidAt(x, y, R); if(fb) return fb; if(fb === false) return null; }
     /* THE PELICAN FISH MARKET: its posts, beds, counters, tables, store, truck and people; its open ground open */
     { const fm = fmSolidAt(x, y, R); if(fm) return fm; if(fm === false) return null; }
+    /* THE FOLLOW-UPS' set pieces (Pier Fry's truck) and their people (fuSolidAt) */
+    { const fu = fuSolidAt(x, y, R); if(fu) return fu; }
     /* PAW POINT DOG PARK: its fence, shut gates, agility set, fountain, pavilion and people (the rest is the park's lawn) */
     { const pp = ppSolidAt(x, y, R); if(pp) return pp; }
     /* THE COMMUNITY GARDEN in Ferris Field: its beds, shed, bins and fence (the paths and the two gaps are open) */
@@ -59811,7 +59820,11 @@ function storyIcon(id, icon){ return storyOrderHides(id) ? icon : 'story'; }
    derby's judges' tent for Fourth Place (overheard, no bay), the nearest Tweakers' van in the Flats for Tweaker Trouble */
 function storyNextPoint(scene){ return storyPoint(scene, storyNext()); }
 /* the stories open now (all but a held finale, done ones and those another hood's season holds), in the order */
-function storyOpenIds(){ return typeof MISSIONS === "undefined" ? [] : SEASON_ONE.order.filter(id => MISSIONS[id] && !storyDone(id) && !storyOrderHides(id)); }
+function storyOpenIds(){
+  if(typeof MISSIONS === "undefined") return [];
+  const fu = SLICES.map(S => S.by).filter(id => MISSIONS[id] && !storyDone(id) && (missionState(id) || {}).state !== 'locked');   // (the follow-ups, once their story is done: FOLLOW-UPS)
+  return SEASON_ONE.order.filter(id => MISSIONS[id] && !storyDone(id) && !storyOrderHides(id)).concat(fu);
+}
 function storyPoint(scene, id){
   const M = id && MISSIONS[id];
   if(!M || !scene) return null;
@@ -60144,6 +60157,203 @@ MISSIONS['special-delivery'] = { name: 'Special Delivery', giver: 'Ray Dominguez
 SEASON_HOOKS.tick.push(sdTick);
 SEASON_HOOKS.people.push(sdQueue);
 SEASON_HOOKS.bays.push(sdBayNow);
+
+/* ==================== SEASON ONE FOLLOW-UPS (Sir, 2026-12-15/16: a follow-up after each Flats story, in a neighbouring hood;
+   finishing it opens that slice for good -- HOOD SLICES' SLICES[k].by; the plan: claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA) ====================
+   One small kit every delivery-shaped follow-up runs on: its giver meets Tipsey at a bay in the Flats (face to face: meetWalk /
+   meetTick), the item goes in his lid, he drives into the new slice (open while it runs: sliceSync), its taker walks out to meet
+   him and takes it. A tip-over on the way spills it (the item's 'spill'): back to the giver. Each follow-up is a FU_DEFS entry
+   (functions, so nothing here is read before its section's consts exist) and its own MISSIONS row. FU.run is the one under way. */
+const FU = { run: null, snooze: null };
+const FU_DEFS = {};
+function fuDef(id){ return FU_DEFS[id] || null; }
+function fuDone(id){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has(id)); }
+function fuNav(scene, B, name){ if(B && typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "fu", name, B.x, B.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
+function fuNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "fu"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
+/* is it his to start now: its story done, not done itself, nothing else holding him */
+function fuOffered(id){
+  const D = fuDef(id), M = MISSIONS[id];
+  if(!D || !M || fuDone(id) || FU.run || fleetCur() || storiesHidden(id)) return false;
+  if(M.needs && !fuDone(M.needs)) return false;
+  return missionWindowOpen(id);
+}
+function fuAccept(){
+  const scene = scn(), R = FU.run; if(!scene || !R || R.stage !== 'ask') return;
+  const D = fuDef(R.id), now = scene.time.now;
+  hospSayCard({ who: D.giverName, btn: D.goBtn, at: n => D.giverAt(n), say: D.goLine, ok: () => {
+    hospSayCard(null); cineBars(false);
+    D.giverLeave(scene.time.now);
+    R.stage = 'run'; R.t0 = scene.time.now;
+    fuNav(scene, D.dest(), D.destName);
+  } });
+}
+function fuDecline(){
+  const scene = scn(), R = FU.run; if(!scene || !R) return;
+  const D = fuDef(R.id);
+  hospSayCard(null); cineBars(false);
+  D.giverLeave(scene.time.now);
+  FU.snooze = D.start(); FU.run = null;
+}
+/* a tip-over with it aboard: it is over the ground, and back to the giver for another */
+function fuSpill(scene){
+  const R = FU.run; if(!R) return;
+  const D = fuDef(R.id);
+  if(R.taker && R.taker.leave == null) R.taker.leave = scene.time.now;
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  FU.run = null;
+  if(typeof tpToast === "function") tpToast(D.spillToast);
+}
+function fuFinish(scene){
+  const R = FU.run; if(!R) return;
+  const D = fuDef(R.id), first = !fuDone(R.id);
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  if(R.taker) R.taker.leave = scene.time.now;
+  R.stage = 'gone';
+  missionComplete(R.id);
+  sliceSync();
+  const S = SLICES.find(q => q.by === R.id);
+  if(first && S && typeof collectCard === "function") collectCard([], D.name + ": done! " + S.name + " is open to you and your crew.");
+  setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);   // (the taker walks back meanwhile: fuQueue draws them)
+}
+function fuTick(scene, ow){
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  const now = scene.time.now;
+  if(FU.snooze && !owMatContains(scene, FU.snooze.mat)) FU.snooze = null;
+  const armed = B => !!B && FU.snooze !== B && !(FU.snooze && FU.snooze.mat === B.mat) && matHighlightState(scene, B.mat, scene.mode) === "armed";
+  const R = FU.run;
+  if(!R){
+    for(const id in FU_DEFS){
+      if(!fuOffered(id)) continue;
+      const D = FU_DEFS[id], B = D.start();
+      if(!armed(B)) continue;
+      ow.vel = 0; cineBars(true);
+      FU.run = { id, stage: 'ask', t0: now, giver: D.giverWalk(scene, ow, now), taker: null };
+      if(typeof sfxThump === "function") sfxThump(0.2);
+      return;
+    }
+    return;
+  }
+  const D = fuDef(R.id);
+  switch(R.stage){
+    case 'ask': {
+      const M = R.giver; if(!M) return;
+      if(M.leave == null) meetTick(scene, ow, M);
+      const q = walkPathAt(M, now);
+      if(!M.card && q && q.there){ M.card = true;
+        hospSayCard({ who: D.giverName, btn: D.askBtn, ok: fuAccept, no: { btn: "Not now", ok: fuDecline }, at: n => D.giverAt(n), say: D.askLine }); }
+      return;
+    }
+    case 'run': {
+      if(armed(D.dest())){
+        R.stage = 'hand'; ow.vel = 0; cineBars(true); fuNavClear(scene);
+        R.taker = D.takerWalk(scene, ow, now);
+      }
+      return;
+    }
+    case 'hand': {
+      const M = R.taker; if(!M) return;
+      if(M.leave == null) meetTick(scene, ow, M);
+      const q = walkPathAt(M, now);
+      if(!M.card && q && q.there){ M.card = true;
+        hospSayCard({ who: D.takerName, btn: D.doneBtn, ok: () => fuFinish(scene), at: n => { const p = walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, say: D.doneLine }); }
+      return;
+    }
+  }
+}
+/* the bay the follow-ups show now: a start bay for each one offered (the first in view), or the run's destination */
+function fuBayNow(scene){
+  const ow = scene.ow;
+  if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
+  const R = FU.run;
+  if(R){ if(R.stage !== 'run') return null; const D = fuDef(R.id), B = D.dest(); return B && Object.assign({}, B, { icon: 'flag' }); }
+  for(const id in FU_DEFS){ if(!fuOffered(id)) continue; const B = FU_DEFS[id].start(); if(B) return Object.assign({}, B, { icon: storyIcon(id, FU_DEFS[id].icon || 'flag') }); }
+  return null;
+}
+/* the follow-ups' people (the taker; a giver drawn by their own place, as Nell is) and set pieces (fuQueuePieces) */
+function fuQueue(scene, t, queuePerson, keyQueue, layerFor){
+  if(scene._inside) return;
+  const R = FU.run; if(!R || !R.taker) return;
+  const D = fuDef(R.id), now = scene.time.now, p = walkPathAt(R.taker, now);
+  if(!p){ R.taker = null; return; }
+  if(!scene.visProp("people", p.x, p.y)) return;
+  const L = D.takerLook(), x = p.x, y = p.y, th = p.th, mv = !!p.moving;
+  keyQueue(x, y, (g, tt) => { const gg = layerFor(x, y), thW = th - Math.PI/2;
+    scene.drawPersonHull(gg, x, y, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, { dress: L.dress }); });
+}
+function fuQueuePieces(scene, vq){ for(const id in FU_DEFS){ const f = FU_DEFS[id].queue; if(f) f(scene, vq); } }
+function fuSolidAt(x, y, R){
+  for(const id in FU_DEFS){ const f = FU_DEFS[id].solidAt; if(f){ const b = f(x, y, R); if(b) return b; } }
+  const T = FU.run && FU.run.taker && scn() ? walkPathAt(FU.run.taker, scn().time.now) : null;
+  if(T && !T.moving && Math.hypot(x - T.x, y - T.y) < R + 16) return FU_BLK;
+  return null;
+}
+const FU_BLK = { x0: 0, x1: 1, y0: 0, y1: 1, cx: 0, cy: 0, type: "commercial", followUp: true };
+SEASON_HOOKS.tick.push(fuTick);
+SEASON_HOOKS.people.push(fuQueue);
+SEASON_HOOKS.bays.push(fuBayNow);
+SEASON_HOOKS.queue.push(fuQueuePieces);
+
+/* ---- PIER FRY (after Catch of the Day; opens Boardwalk 1): Nell's cod to the fish-and-chips truck at Arcade Plaza ----
+   The truck stands at the kerb along the plaza's west side, its hatch open to the pavement; its cook comes round from the
+   back to meet him. Nell walks out to him at the market's kerb bay, as she does for Catch of the Day (FMR.nell: her place
+   draws her). */
+const PF = { blk: [10, 1], edge: 3 };
+function pfSite(){
+  if(pfSite.c) return pfSite.c;
+  const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid;
+  if(!g) return null;
+  const blk = (g.blocks || []).find(b => b.i === PF.blk[0] && b.j === PF.blk[1]);
+  if(!blk) return null;
+  const e = blockEdgesOf(blk)[PF.edge], al = e.len*0.5, T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x);
+  const bay = edgePt(e, al + 40, SIDEWALK_W*0.5), back = edgePt(e, al - 175, KERB_CAR_OUT), gap = edgePt(e, al - 175, SIDEWALK_W - 30);
+  pfSite.c = { e, al, truck: { x: T.x, y: T.y, yaw }, bay: hospBay(bay.x, bay.y), back, gap };
+  return pfSite.c;
+}
+function pfCookLook(){
+  if(pfCookLook.c) return pfCookLook.c;
+  const L = streetLook(0x5f21, { adult: true, aid: 'none', type: 'woman', sex: 'f' });
+  pfCookLook.c = Object.assign({}, L, { shirt: TACO_UNIFORM.shirt, pants: TACO_UNIFORM.pants, shoe: TACO_UNIFORM.shoe, uniform: TACO_UNIFORM, dress: null });
+  return pfCookLook.c;
+}
+FU_DEFS['pier-fry'] = {
+  name: 'Pier Fry', icon: 'fish', giverName: "Nell, Pelican Fish Market", takerName: "Pier Fry's cook", destName: "Pier Fry, Arcade Plaza",
+  askLine: "Pier Fry's out of cod, up by Arcade Plaza. Take them a box?", askBtn: "On it.",
+  goLine: "Keep it level. They're frying.", goBtn: "Will do.",
+  doneLine: "Cod! Just in time. Fryer's hot.", doneBtn: "Enjoy!",
+  spillToast: "The cod went over. Nell has another box ready.",
+  start: () => FM_BAYS.kerb,
+  dest: () => { const S = pfSite(); return S && S.bay; },
+  giverAt: n => { const p = fmNellAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; },
+  giverWalk: (scene, ow, now) => {
+    const p = fmNellAt(now);
+    const way = fmOpen() ? [{ x: p.x, y: p.y }, { x: -300, y: -1240 }] : [{ x: p.x, y: p.y }, { x: -300, y: -2200 }, { x: -300, y: FM_AISLE.back }, { x: -300, y: -1240 }];
+    FMR.nell = Object.assign(fmMeetWalk(ow, way, now, 1), { th0: p.th });
+    return FMR.nell;
+  },
+  giverLeave: now => { if(FMR.nell) FMR.nell.leave = now; },
+  takerLook: pfCookLook,
+  takerWalk: (scene, ow, now) => { const S = pfSite(); return fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
+  queue: (scene, vq) => {
+    const S = pfSite(); if(!S) return;
+    const q = S.truck; if(!scene.visProp("car", q.x, q.y)) return;
+    const f = q.yaw/(Math.PI/2);
+    vq.push({ depth: q.x + q.y, fn: (g) => scene.bcDraw(g, "pf|truck|" + Math.round(q.x) + "|" + Math.round(q.y), q.x, q.y, gg => scene.drawProp(gg, "frytruck", q.x, q.y, 0, f, 0, 0, 0, { vend: 1 })) });
+  },
+  solidAt: (x, y, R) => {
+    const S = pfSite(); if(!S) return null;
+    const q = S.truck; if(Math.abs(x - q.x) > 260 + R || Math.abs(y - q.y) > 260 + R) return null;
+    const ux = Math.cos(q.yaw), uy = Math.sin(q.yaw);
+    for(let k = -1; k <= 1.001; k += 0.25){ const cx = q.x + ux*120*k, cy = q.y + uy*120*k; if(Math.hypot(x - cx, y - cy) < R + 50) return FU_BLK; }
+    return null;
+  },
+};
+MISSIONS['pier-fry'] = { name: 'Pier Fry', giver: 'Nell, Pelican Fish Market', window: 'any', needs: 'catch-of-the-day', places: ['Pelican Fish Market', 'Pier Fry, Arcade Plaza'],
+  steps: ["Stop on the bay in front of the Pelican Fish Market", "Nell's cod to Pier Fry at Arcade Plaza", "The cook at the truck"],
+  reward: {},
+  busy: () => !!(FU.run && FU.run.id === 'pier-fry' && FU.run.stage !== 'gone'),
+  item: () => FU.run && FU.run.id === 'pier-fry' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'cod', name: 'box of cod', tip: 'spill', drop: fuSpill } : null,
+  next: () => { const R = FU.run; return R && R.id === 'pier-fry' ? ({ ask: 'Hear Nell out', run: 'Pier Fry, Arcade Plaza', hand: 'The cook' })[R.stage] || 'Pier Fry' : "Stop on the bay in front of the Pelican Fish Market"; },
+  start: () => ({ x: FM_PLAN.KERB.x, y: FM_PLAN.KERB.y, name: 'Pelican Fish Market' }) };
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
 const FOCUS_NAV_IDS = new Set(['special', 'heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
@@ -237685,6 +237895,15 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i <= 12; i++){ const ph = Math.PI + i/12*Math.PI; shell.push([ac + Math.cos(ph)*r, hc + Math.sin(ph)*r*0.9]); }
       F(shell, 0xf2c230, 1.005);
       line([ac - r*0.8, fb*1.006, hc - 4], [ac + r*0.8, fb*1.006, hc - 4], 0xd9a020, 1.4);
+    }
+    /* Pier Fry's fish (frytruck): a fish on the panel behind the hatch -- its tail, its body, a fin and an eye */
+    if(has("fishSign")){
+      const ac = (pa0 + wa0 - 10)/2, hc = sv0 + 10;
+      F([[ac + 14, hc], [ac + 28, hc + 10], [ac + 28, hc - 10]], L.accent, 1.003);                   // tail
+      const body = []; for(let i = 0; i <= 14; i++){ const ph = i/14*Math.PI*2; body.push([ac + Math.cos(ph)*20, hc + Math.sin(ph)*9]); }
+      F(body, L.accent, 1.004);
+      F([[ac - 2, hc + 8], [ac + 6, hc + 15], [ac + 9, hc + 7]], shadeC(L.accent, 0.8), 1.005);     // fin
+      disc(ac - 12, hc + 2, 2, 0x22252b, 1.006, 8);                                                  // eye
     }
     /* the mail truck: a red and a blue pinstripe the whole length, the eagle on its blue square */
     if(has("mailBands")){

@@ -4474,8 +4474,8 @@
 "deps": [
 "hs-core"
 ],
-"status": "pending",
-"note": "mission id pier-fry (SLICES.by); its slice Boardwalk 1"
+"status": "built",
+"note": "mission id pier-fry; Boardwalk 1. FOLLOW-UPS kit (FU, FU_DEFS, fuTick) -- the others copy it. Pier Fry's truck (frytruck) at Arcade Plaza's west kerb, its cook (TACO_UNIFORM)"
 },
 {
 "id": "hs-prize-counter",
