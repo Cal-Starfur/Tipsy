@@ -23191,7 +23191,6 @@ function shopDoorWalkers(now){
   if(typeof RL !== "undefined") for(const w of rlDoorWalkers(now)) out.push(w);   // (Low Tide Music's clerk: REQUEST LINE)
   if(typeof OH !== "undefined") for(const w of ohDoorWalkers(now)) out.push(w);   // (Captain Brennan, out of The Flats Fire Station: OPEN HOUSE)
   if(typeof MS !== "undefined") for(const w of msDoorWalkers(now)) out.push(w);   // (Gideon, out of Brew & Bolt's door: MINDING THE SHOP)
-  if(typeof VD !== "undefined") for(const w of vdDoorWalkers(now)) out.push(w);   // (Seabreeze Grocer's worker with the baking soda: VOLCANO DAY)
   return out;
 }
 /* the bakery's shop and the cake's bay: ON the shop's own pickup rug
@@ -32663,6 +32662,8 @@ function walkinDrawState(s, now, bot){
   const q = { a: m.a, b: m.b, th: m.th, moving: m.moving, gait: m.dist*(PEOPLE_ART.walkSpeed/PEOPLE_WALK_V) + (s.seed & 15), pose: m.moving ? null : walkinIdlePose(s, m, now, bot) };
   /* (the room's own: walkinLife's drawState(s, m, now, q) -- a reader drawn in the armchair from where they stood by it, a book carried) */
   const sp = s._R && s._R.spec; if(sp && sp.drawState) sp.drawState(s, m, now, q);
+  /* (a story walking them as the room's own -- awayDrawn -- with something in their hands: awayPose(s, q, now), Volcano Day's box) */
+  if(s.awayPose && s.away && s.away()) s.awayPose(s, q, now);
   return q;
 }
 /* HE IS HELD BY THEM (the pocket's movement): whoever of a room's people stands where he would be */
@@ -33220,7 +33221,8 @@ const WALKIN_SHOP_BAN = (() => {
     'Low Tide Records Interior':    { by: ['counter', 'floor', 'player'], who: 'Marcus', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Sandpiper Suds Interior':      { by: ['counter', 'floor', 'folder'], who: 'Linh', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'The Flats Post Office Interior': { by: ['counter', 'clerk', 'sorter'], who: 'Rosa', say: "You've knocked a customer over. Out you go, and don't come back in." },
-    'Seabreeze Grocer Interior':    { by: ['counter', 'stocker', 'shelver'], who: 'Samir', say: "You've knocked a customer over. Out you go, and don't come back in." },
+    'Seabreeze Grocer Interior':    { by: ['counter', 'stocker', 'shelver'], who: 'Samir', say: "You've knocked a customer over. Out you go, and don't come back in.",
+      story: () => { try { return typeof VD !== 'undefined' && (VD.stage === 'shop' || VD.stage === 'shopMeet'); } catch(e){ return false; } } },   // (VOLCANO DAY's errand: the baking soda)
     'Breakwater Hardware Interior': { by: ['counter', 'paint', 'stock'], who: 'Nils', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'The Tide Gazette Interior':    { by: ['counter', 'editor', 'dispatch'], who: 'Ngozi', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Seabreeze Playhouse Interior': { by: ['boxoffice', 'bar', 'usher'], who: 'Margot', say: "You've knocked a patron over. Out you go, and don't come back in." },
@@ -37534,7 +37536,9 @@ function grDrawState(s, m, now, q){
     else if(s.id === 'stocker' || s.id === 'shelver') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.crate }; }
 }
 walkinStaff(GR_IN.name, [
-  { id: 'counter', name: 'Samir', role: 'grocer', seed: 0x6a001, lookFn: () => GR_FAMILY.samir, fixed: true, keys: true, posts: [[380, 104, Math.PI/2, 9000, true], [340, 104, Math.PI/2, 4000, true]] },
+  { id: 'counter', name: 'Samir', role: 'grocer', seed: 0x6a001, lookFn: () => GR_FAMILY.samir, fixed: true, keys: true, posts: [[380, 104, Math.PI/2, 9000, true], [340, 104, Math.PI/2, 4000, true]],
+    /* (Volcano Day: he brings the baking soda round to Tipsey's mat on the open floor -- still the room's, walked by the story) */
+    away: () => typeof VD !== 'undefined' && !!VD.clerk, awayAt: now => vdClerkAt(now), awayDrawn: true, awayPose: (s, q) => vdClerkPose(q) },
   { id: 'stocker', name: 'Leila', role: 'produce', seed: 0x6a002, lookFn: () => GR_FAMILY.leila, posts: [[140, 250, Math.PI, 7000, true], [140, 480, Math.PI, 7000, true], [505, 340, Math.PI, 5000, true]] },
   { id: 'shelver', name: 'Karim', role: 'shelf stacker', seed: 0x6a003, lookFn: () => GR_FAMILY.karim, posts: [[680, 340, -Math.PI/2, 7000, true], [680, 488, -Math.PI/2, 7000, true], [620, 108, -Math.PI/2, 5000, true]] },
   { id: 'customer-1', role: 'customer', seed: 0x6a011, look: 'visitor', life: 'browse', only: GR_SHOW },
@@ -195309,8 +195313,9 @@ function cpKnockLook(n, adult, aid, who){ return who ? folkLook(who) : streetLoo
               teacher, out of his room for it: walkinStaff 'science-teacher' away) beside it. Stop on the bay on the pavement east
               of the main gate (vdBay): Bruce comes out through the gate to him, face to face (meetWalk + meetTick), and asks;
               Accept / Not now. He walks back to the table
-     shop     Seabreeze Grocer's rug (adShopBay, as Minding the Shop's hardware errand): its own worker (pickupWorker) out of its
-              door with the box, face to face; the box is his to carry (R5: crewReturns)
+     shop     in at Seabreeze Grocer's door (the walk-in; the GPS to it, the beacon over it), onto the mat on its open floor (its delivery
+              drop, shopDropSpot): Samir round from his till with the box (the room's own, walked by the story: awayDrawn), face to
+              face; the box is his to carry (R5: crewReturns); he drives out again
      back     the school's bay again: Bruce out through the gate, the box into his hands, and back to the table with it
      erupt    Mia pours, the volcano goes up (live foam; the table and the volcano cached), Tipsey turned to it on the pavement
      thanks   Mia runs out through the gate with a drawing she made of him (KEY_ITEMS 'vddrawing', rebuilt from the record:
@@ -195334,8 +195339,14 @@ function vdW(a, b){ const f = vdW.f || (vdW.f = landmarkLabWorld('Tide Pool Elem
 function vdPt(k){ const q = VD_PLAN[k] || TPE_PLAN[k], p = q && vdW(q[0], q[1]); return p ? { x: p.x, y: p.y, th: q[2] } : null; }
 function vdTable(){ return vdPt('picnic'); }
 function vdBay(){ if(!vdBay.c){ const p = vdPt('bay'); if(p) vdBay.c = hospBay(p.x, p.y); } return vdBay.c || null; }
-function vdGrocer(scene){ return VD._gr || (VD._gr = adShopBay(scene, VD_PLAN.shop)); }
-function vdClerkName(){ try { return pickupWorker(VD_PLAN.shop).name; } catch(e){ return 'The grocer'; } }
+/* SEABREEZE GROCER, INSIDE: its room, and its drop (shopDropSpot -- the open floor away from the till and off the door's lane, the keyholder's
+   way to it from his post): the story's mat is the drop's, he drives in through the door to it */
+function vdShopPk(){ return vdShopPk.c || (vdShopPk.c = POCKETS.find(p => p.name === VD_PLAN.shop + ' Interior') || null); }
+function vdShopDrop(){ const pk = vdShopPk(); return pk ? shopDropSpot(pk) : null; }
+function vdShopMat(){ if(!vdShopMat.c){ const pk = vdShopPk(), d = vdShopDrop(); if(pk && d) vdShopMat.c = hospBay(pk.x0 + d.mat[0], pk.y0 + d.mat[1]); } return vdShopMat.c || null; }
+/* its door from the street (the GPS's, and the beacon over it) */
+function vdShopDoor(){ const pk = vdShopPk(), d = pk && pocketOutsideDoor(pk); return d ? { x: d.x + (d.ox || 0)*60, y: d.y + (d.oy || 0)*60 } : null; }
+function vdClerkName(){ const d = vdShopDrop(); return (d && d.keeper && d.keeper.name) || 'Samir'; }
 function vdNav(scene, to, name){ if(to && typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "volcano", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function vdNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "volcano"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 FOCUS_NAV_IDS.add('volcano');
@@ -195381,17 +195392,45 @@ function vdSettle(th, from, ms){
   const u = Math.max(0, ms/MEET.turnMs), s = u*u*(3 - 2*u), d = Math.atan2(Math.sin(th - from), Math.cos(th - from));
   return from + d*s;
 }
+/* Samir, while the story has him (his own walkinStaff entry is away and drawn by the room: awayDrawn), in the room's frame: from his post
+   round to the mat's side with the box, and back */
 function vdClerkAt(now){
-  const M = VD.clerk; if(!M) return null;
-  const p = hospWalkAt(M, now);
+  const C = VD.clerk; if(!C) return null;
+  const p = walkPathAt(C.P, now);
   if(!p){ VD.clerk = null; return null; }
-  return Object.assign(p, { has: M.has || null });
+  return Object.assign(p, { has: C.has });
 }
-/* the grocer's worker out of the shop's door (shopDoorWalkers: drawn through it, and it opens for them) */
-function vdDoorWalkers(now){
-  const p = vdClerkAt(now); if(!p) return [];
-  const W = pickupWorker(VD_PLAN.shop);
-  return [{ p, U: W.L.uniform || {}, seed: 0x5eab, L: W.L, kind: 'grocer' }];
+/* THE MAT ON THE GROCER'S FLOOR, in the room's queue (as a house's, queueHouseMat): the rug while he is sent for the box, keyed at its far
+   corner under whoever stands by it; its ring and beacon are the bays' (vdBayNow, inPk) */
+function vdRoomQueue(scene, vq, pk, v){
+  if(VD.stage !== 'shop' && VD.stage !== 'shopMeet') return;
+  if(pk !== vdShopPk()) return;
+  const B = vdShopMat(); if(!B) return;
+  const ax = B.ax + (v ? v.dx : 0), ay = B.ay + (v ? v.dy : 0);
+  let dm = Infinity; for(const a of [-T2/2, T2/2]) for(const f of [0, SIDEWALK_W]) dm = Math.min(dm, ax + B.dv.x*a + B.rv.x*f + ay + B.dv.y*a + B.rv.y*f);
+  vq.push({ depth: dm, fn: (g) => scene.drawMatAt(g, ax, ay, B.dv, B.rv, 0, 0, "rug") });
+}
+/* where his card hangs (the street's lines: the room as drawn) */
+function vdClerkSayAt(now){
+  const p = vdClerkAt(now != null ? now : scn().time.now), pk = vdShopPk();
+  if(!p) return null;
+  const hv = typeof POCKET_VIEW !== "undefined" && POCKET_VIEW && POCKET_VIEW.pk === pk ? POCKET_VIEW : { dx: 0, dy: 0 };
+  return { x: p.x + hv.dx, y: p.y + hv.dy, z: 0 };
+}
+/* the box before him in both hands while he has it (walkinDrawState's awayPose) */
+function vdClerkPose(q){ if(VD.clerk && VD.clerk.has) q.pose = { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: vdSodaHold }; }
+/* the box held (pose.hold, in the hand's frame: x across, f forward, h up -- as the taqueria's basket): its body, the white band, its top */
+function vdSodaHold(g, p, K, at){
+  if(!at) return;
+  const hull = (pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
+    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const box = (x0, x1, f0, f1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const f of [f0, f1]) for(const z of [z0, z1]) o.push([x, f, z]); return o; };
+  const f = at.hand[0] + 4, h = at.hand[1] - 2;
+  hull(box(-5, 5, f - 3.5, f + 3.5, h, h + 12), 0xf2842e);
+  hull(box(-5.1, 5.1, f - 3.6, f + 3.6, h + 5, h + 8.5), 0xfbf8f0);
+  hull(box(-5, 5, f - 3.5, f + 3.5, h + 12, h + 12.2), 0xf7a65a);
 }
 /* out of the yard through the main gate to his side, face to face: from where they stand at the table, by the gate's middle */
 function vdOut(ow, who, now, scene){
@@ -195407,7 +195446,10 @@ function vdBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const B = vdBay(), ic = (X, icon, extra) => X && Object.assign({}, X, { icon }, extra || {});
   if(VD.stage === 'idle') return vdDone() || storiesHidden('volcano-day') ? null : ic(B, storyIcon('volcano-day', 'flag'), missionWindowOpen('volcano-day') ? null : { noBeacon: true });
-  if(VD.stage === 'shop') return ic(vdGrocer(scene), 'flag');
+  if(VD.stage === 'shop'){                                            // (in the shop, the mat on its open floor; from the street, the beacon over its door)
+    if(scene._inside && scene._inside === vdShopPk()){ const M = vdShopMat(); return M ? ic(M, 'flag', { inPk: true }) : null; }
+    const d = vdShopDoor(); return d ? { x: d.x, y: d.y, icon: 'flag', beaconOnly: true } : null;
+  }
   if(VD.stage === 'back') return ic(B, 'flag');
   return null;
 }
@@ -195415,7 +195457,7 @@ function vdAccept(){
   const scene = scn(); if(VD.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   if(VD.bruce) VD.bruce.leave = scene.time.now;
-  VD.stage = 'shop'; vdNav(scene, vdGrocer(scene), VD_PLAN.shop);
+  VD.stage = 'shop'; vdNav(scene, vdShopDoor(), VD_PLAN.shop);
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 function vdDecline(){
@@ -195427,7 +195469,8 @@ function vdDecline(){
 function vdTake(){
   const scene = scn(); if(VD.stage !== 'shopMeet' || !scene) return;
   hospSayCard(null); cineBars(false);
-  if(VD.clerk){ VD.clerk.has = null; VD.clerk.leave = scene.time.now; }
+  if(VD.clerk){ VD.clerk.has = null; VD.clerk.P.leave = scene.time.now; }
+  VD.cM = null;
   VD.stage = 'back'; vdNav(scene, vdBay(), 'Tide Pool Elementary');
   if(typeof sfxThump === "function") sfxThump(0.2);
 }
@@ -195484,15 +195527,24 @@ function vdTick(scene, ow){
         at: vdBruceAt, say: "Tipsey! Mia's volcano is out of baking soda, and the judges are on their way. Seabreeze Grocer has some." }));
       return;
     case 'shop': {
-      const G = vdGrocer(scene);
-      if(!armed(G)) return;
-      R.stage = 'shopMeet'; ow.vel = 0; cineBars(true); vdNavClear(scene);
-      R.clerk = Object.assign(shopDoorMeet(ow, G.shopDoor, G.door, now, scene), { has: 'soda' });
+      /* in at the grocer's door (the walk-in), onto the mat on its open floor: Samir comes round from his till with the box, to the mat's
+         side across the screen from him (the drop's meet), and the two turn to each other */
+      const pk = vdShopPk();
+      if(!pk || scene._inside !== pk || pk._entering) return;
+      vdNavClear(scene);
+      const D = vdShopDrop(), M = vdShopMat();
+      if(!D || !M || !armed(M)) return;
+      R.stage = 'shopMeet'; ow.vel = 0; cineBars(true);
+      const k = D.keeper, m = k && k._m, X = a => pk.x0 + a, Y = b => pk.y0 + b;
+      const pts = [m ? { x: X(m.a), y: Y(m.b) } : { x: X(D.path[0][0]), y: Y(D.path[0][1]) }].concat(D.path.slice(1).map(q => ({ x: X(q[0]), y: Y(q[1]) })));
+      const to = pts[pts.length - 1];
+      R.clerk = { P: { pts, t0: now, faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), th0: m ? m.th : null }, has: 'soda' };
+      R.cM = { t0: now, walkMs: walkPathMs(R.clerk.P), leave: null, card: false, botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw };
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
     }
     case 'shopMeet':
-      if(R.clerk && R.clerk.leave == null) meet(R.clerk, () => hospSayCard({ who: vdClerkName() + " · " + VD_PLAN.shop, btn: "Thanks!", ok: vdTake, at: vdClerkAt,
+      if(R.cM && R.cM.leave == null) meet(R.cM, () => hospSayCard({ who: vdClerkName() + " · " + VD_PLAN.shop, btn: "Thanks!", ok: vdTake, at: vdClerkSayAt,
         say: "Baking soda for the school? Here you go." }));
       return;
     case 'back':
@@ -223066,6 +223118,7 @@ class WorldScene extends Phaser.Scene {
         if(v && this.route && this.route.addressTower && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);
         /* (a shop's drop, from inside the shop: no shift -- its keyholder's walk out to him; the mat is the address's own, drawn as any) */
         else if(!v && this.route && this.route.addressTower && this.route.addressTower.shopDrop && pk.name === this.route.addressTower.room) this.queueTowerDrop(blockVQ, this.route.addressTower, { dx: 0, dy: 0, inside: true });   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
+        if(this._inside === pk && typeof vdRoomQueue === "function") vdRoomQueue(this, blockVQ, pk, v);   // (Volcano Day's mat on Seabreeze Grocer's floor)
         if(this._inside === pk && houseHomeRoom(pk)){ this.queueHouseMat(blockVQ, pk, v); if(this.route && this.route.pickupHouse) this.queueHousePickup(blockVQ, pk, v); }   // (v: the room drawn at its building's place -- POCKET_VIEW)   // (a house's pickup, its resident loading him: A PICKUP FROM A HOUSE)
         /* THE ROOM COMES IN UNDER ITS SHELL, NOT OVER IT (the review, 2026-10-30: through the shell's fade, the room's
            near half painted crisp over the still-opaque front -- the shell is one entry, keyed at its middle, and every
@@ -224556,10 +224609,14 @@ class WorldScene extends Phaser.Scene {
       if(B && !B.noBeacon && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon); }
     /* SUNSET SALUTE's bay (ssBayNow): by Walt's bench (in its window with its beacon; outside it the bay alone, and Walt
        says to come back at dusk), each shop's pavement post -- cached, the ring and beacon live */
-    for(const bf of SEASON_HOOKS.bays){ const B = bf(this);   /* SEASON ONE's own bays (SEASON_HOOKS: Special Delivery's), as Sunset Salute's below */
-      if(B && B.mat && this.visProp("chargestation", B.x, B.y)){
-        const hl = matHighlightState(this, B.mat, this.mode);
-        hazVQ.push({ depth: B.x + B.y - T2, fn: (gg, tt) => { const lg = layerFor(B.x, B.y); this.drawPickupBayCached(lg, B.ax, B.ay, B.dv, B.rv, null, false); this.drawMatHighlight(this.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, tt); } });
+    for(const bf of SEASON_HOOKS.bays){ const B0 = bf(this);   /* SEASON ONE's own bays (SEASON_HOOKS: Special Delivery's), as Sunset Salute's below */
+      /* (inPk: a mat in the room he is in, laid where the room is drawn -- POCKET_VIEW --, as Number 4's; beaconOnly: the beacon alone, over a door) */
+      const pv = B0 && B0.inPk && B0.mat && POCKET_VIEW && POCKET_VIEW.pk === this._inside ? POCKET_VIEW : null;   // (its rug the room's own: queued with the room, roomMat)
+      const B = pv ? Object.assign({}, B0, { x: B0.x + pv.dx, y: B0.y + pv.dy, ax: B0.ax + pv.dx, ay: B0.ay + pv.dy }) : B0;
+      if(B && B.mat && !B.beaconOnly && this.visProp("chargestation", B.x, B.y)){
+        const hl = matHighlightState(this, B0.mat, this.mode);
+        hazVQ.push({ depth: B.x + B.y - T2, fn: (gg, tt) => { if(!pv) this.drawPickupBayCached(layerFor(B.x, B.y), B.ax, B.ay, B.dv, B.rv, null, false);
+          this.drawMatHighlight(this.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, tt); } });
       }
       if(B && !B.noBeacon && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon); }
     { const B = ssBayNow(this);
@@ -236060,7 +236117,7 @@ class WorldScene extends Phaser.Scene {
     const { build, skin, hair } = L || staffLook(seed);
     const thW = d.th - Math.PI/2, liftT = d.has ? 0.3 : 0;
     /* GUS'S ANNIVERSARY (ANNIV): roses and Rosa's note in the hand too; ADOPTION DAY's banner and treats; SUNSET SALUTE's roll, plate, wreath and coin; NIGHT WATCH's fob; NUMBER 4 BUILDS A WINNER's wheel set and tin */
-    if(d.has === 'flowers' || d.has === 'note' || d.has === 'banner' || d.has === 'treats' || d.has === 'both' || d.has === 'wheels' || d.has === 'paint' || d.has === 'roll' || d.has === 'plate' || d.has === 'wreath' || d.has === 'coin' || d.has === 'fob' || d.has === 'record' || d.has === 'stopwatch' || d.has === 'helmet' || d.has === 'soda'){
+    if(d.has === 'flowers' || d.has === 'note' || d.has === 'banner' || d.has === 'treats' || d.has === 'both' || d.has === 'wheels' || d.has === 'paint' || d.has === 'roll' || d.has === 'plate' || d.has === 'wreath' || d.has === 'coin' || d.has === 'fob' || d.has === 'record' || d.has === 'stopwatch' || d.has === 'helmet' ){
       const gift = () => this.drawHandGift(g, this.handWorldPos(d.x, d.y, thW, build, liftT), d.has);
       this.drawPersonHull(g, d.x, d.y, 0, thW, build, skin, U.shirt, U.pants, hair, U.shoe,
         d.moving ? walkAt(d.x, d.y) : 0, d.moving, 0, liftT, gift, U);

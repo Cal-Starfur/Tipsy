@@ -105,7 +105,7 @@
 - `NIGHT_CLOCK.time = 19` (real dusk: Letters on the Hill offered; Hollis Vance, the sign contractor, and Wren Ochoa, the rigger, on the letters' park's pavement east of Tide Pool Elementary, the first semiflat with its letter at the kerb and the hillside crew on the shelves (all latched in only while unseen) -- and the bay is on the park's pavement, x 29180, y -620; before it the second A of PALMA is off and the floods are dark)
 - `tpProfile.missionsCompleted.add('letters-on-hill'); tpSaveProfile(); NIGHT_CLOCK.time = 22` (done: COSTA PALMA all up and floodlit; claim the Costa Palma skin in the Trophy Case)
 - `tpProfile.missionsCompleted.add('minding-the-shop'); tpSaveProfile(); twkSummon()` (Tweaker Trouble now: the nearest van's gang pop out; stay put and they grab him, drive off and they give up)
-- `NIGHT_CLOCK.time = 11` (Volcano Day offered: stop on the bay on Tide Pool Elementary's pavement east of its main gate, about x 23638, y -546; Bruce comes out through the gate. Jump link `?go=school&vd=1`)
+- `NIGHT_CLOCK.time = 11` (Volcano Day offered: stop on the bay on Tide Pool Elementary's pavement east of its main gate, about x 23638, y -546; Bruce comes out through the gate; the baking soda is fetched INSIDE Seabreeze Grocer, on the mat on its open floor (its delivery drop), Samir bringing it round. Jump link `?go=school&vd=1`)
 - `tpProfile.missionsCompleted.add('volcano-day'); tpSaveProfile()` (done: Mia's drawing on the shelf, the bay gone)
 - `NIGHT_CLOCK.time = 18` (dusk: the Cake Run and Gus's favour are offered), `NIGHT_CLOCK.time = null` (the real clock)
 
