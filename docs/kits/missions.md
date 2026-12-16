@@ -64,6 +64,7 @@
 | The Lighthouse Run (`lighthouse-run`) | any | $50 once, Ines's brass key (key item), the delivery drone (fleet unlock) | `TS_MISSIONS`, gift/tip `lighthouse`; the key rebuilt from the record (`lhKeyMigrate`) |
 | Catch of the Day (`catch-of-the-day`) | any | $50 once, the Catch of the Day trophy, the Fishmonger skin (worn), the market's delivery pod lent for the run | `TS_MISSIONS`, `catch-of-the-day` -> `fishmonger` (`TS_SKINS`), gift/tip `fishmkt` |
 | Adoption Day (`adoption-day`) | shops (9-16), after 5 dogs sheltered (`lock`) | the Adoption Day trophy, the Paw Print skin (worn), the Dog Rescuer's gold tag (key item; the Dog Rescuer trophy shows gold), the humanoid lent for the run only (kept by Minding the Shop) | `TS_MISSIONS`, `adoption-day` -> `pawprint` (`TS_SKINS`); the tag rebuilt from the record (`adTagMigrate`) |
+| Volcano Day (`volcano-day`) | shops (9-16) | Mia's volcano drawing (key item `vddrawing`): no trophy, skin or cash | `TS_MISSIONS` only; the drawing rebuilt from the record (`vdDrawingMigrate`) |
 | Minding the Shop (`minding-the-shop`) | day | Gideon himself, playable (the humanoid's fleet unlock, `FLEET.humanoid.unlock`; lent for the run): no trophy, skin or cash | `TS_MISSIONS` only |
 | Tweaker Trouble (`tweaker-snatch`, after `minding-the-shop`) | any: not offered, it happens -- a beat-up van lurks in each district (as William's frontage); Tipsey himself within 650 of one and its gang pop out to grab him (15 s before a van he outran sees him again; 3 min after a rescue) | The Tweaker skins for Tipsey and Gideon -- owed, not designed yet (`reward.skinsLater`); the garage's pick put back as it was | `TS_MISSIONS` only (the skins to come) |
 | Sunset Session (`sunset-session`) | dusk | $50 once, the Sunset Session trophy, the Board Shorts skin (worn); the fleet's cargo bot lent for the run | `TS_MISSIONS`, `sunset-session` -> `board-shorts` (`TS_CLAIMABLE_TROPHIES`, `TS_SKINS`), gift/tip `surfschool` (db.ts `SURF_TIP_ID`) |
@@ -104,6 +105,8 @@
 - `NIGHT_CLOCK.time = 19` (real dusk: Letters on the Hill offered; Hollis Vance, the sign contractor, and Wren Ochoa, the rigger, on the letters' park's pavement east of Tide Pool Elementary, the first semiflat with its letter at the kerb and the hillside crew on the shelves (all latched in only while unseen) -- and the bay is on the park's pavement, x 29180, y -620; before it the second A of PALMA is off and the floods are dark)
 - `tpProfile.missionsCompleted.add('letters-on-hill'); tpSaveProfile(); NIGHT_CLOCK.time = 22` (done: COSTA PALMA all up and floodlit; claim the Costa Palma skin in the Trophy Case)
 - `tpProfile.missionsCompleted.add('minding-the-shop'); tpSaveProfile(); twkSummon()` (Tweaker Trouble now: the nearest van's gang pop out; stay put and they grab him, drive off and they give up)
+- `NIGHT_CLOCK.time = 11` (Volcano Day offered: stop on the bay on Tide Pool Elementary's pavement east of its main gate, about x 23638, y -546; Bruce comes out through the gate. Jump link `?go=school&vd=1`)
+- `tpProfile.missionsCompleted.add('volcano-day'); tpSaveProfile()` (done: Mia's drawing on the shelf, the bay gone)
 - `NIGHT_CLOCK.time = 18` (dusk: the Cake Run and Gus's favour are offered), `NIGHT_CLOCK.time = null` (the real clock)
 
 ## Checks (headless, `tools/review/harness.js`)

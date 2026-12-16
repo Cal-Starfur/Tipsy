@@ -23190,6 +23190,7 @@ function shopDoorWalkers(now){
   if(typeof RL !== "undefined") for(const w of rlDoorWalkers(now)) out.push(w);   // (Low Tide Music's clerk: REQUEST LINE)
   if(typeof OH !== "undefined") for(const w of ohDoorWalkers(now)) out.push(w);   // (Captain Brennan, out of The Flats Fire Station: OPEN HOUSE)
   if(typeof MS !== "undefined") for(const w of msDoorWalkers(now)) out.push(w);   // (Gideon, out of Brew & Bolt's door: MINDING THE SHOP)
+  if(typeof VD !== "undefined") for(const w of vdDoorWalkers(now)) out.push(w);   // (Seabreeze Grocer's worker with the baking soda: VOLCANO DAY)
   return out;
 }
 /* the bakery's shop and the cake's bay: ON the shop's own pickup rug
@@ -29180,7 +29181,8 @@ const TPE_PLAN = {
   sign: { a0: 2950, a1: 3530, b0: -80, b1: -52, h: 78 },
   swing: { a0: 190, a1: 450, b: -300 }, sand: { a0: 600, a1: 730, b0: -640, b1: -560 }, slide: { a: 190, b: -660 }, dome: [900, -330, 62],   // the playground takes the whole west strip, each piece with room round it
   hoops: [[7258, -167, 1], [8122, -167, -1]], tether: [6430, -150],
-  racks: [[3440, -232], [5930, -232]], planters: [[4380, -228], [5020, -228]]   // (stand 30 off the grown shell's face, as they stood off the old one)
+  racks: [[3440, -232], [5930, -232]], planters: [[4380, -228], [5020, -228]],   // (stand 30 off the grown shell's face, as they stood off the old one)
+  picnic: [5000, -110]                           // a picnic table east of the porch's walk, along the run (VOLCANO DAY's: the science fair's volcano on it; drawn and solid there)
 };
 /* ==================== TIDE POOL ELEMENTARY, THE ROOM INSIDE IT (Sir, 2026-11-06: "the school ... as deep as the mall,
    with people, and the overall design better") ====================
@@ -29276,6 +29278,7 @@ function tpeVol(){
       { name: 'climbing dome', c: [da, db], r: dr, h: 100, prop: true },
       { name: 'tetherball', c: P.tether, r: 5, h: 170, prop: true });
     for(const [ha, hb] of P.hoops) solids.push({ name: 'hoop', c: [ha, hb], r: 6, h: 170, prop: true });
+    solids.push({ name: 'picnic table', poly: R(P.picnic[0] - 66, P.picnic[0] + 66, P.picnic[1] - 56, P.picnic[1] + 56), h: 60, prop: true });   // (VOLCANO DAY's: vdQueue draws it)
     for(const [ra, rb] of P.racks) solids.push({ name: 'bike rack', poly: R(ra - 8, ra + 62, rb - 16, rb + 16), h: 34, prop: true });
     for(const [pa, pb] of P.planters) solids.push({ name: 'planter', poly: R(pa - 34, pa + 34, pb - 14, pb + 14), h: 40, prop: true }); }
   for(const a of P.benches) solids.push({ name: 'bench', poly: R(a - 62, a + 62, bb - 15, bb + 12), h: 50, prop: true });
@@ -54169,7 +54172,8 @@ const SCHOOL_ART_UNIFORM = { shirt: { c:0xf2eadf, dk:0xd6cdbf }, pants: { c:0x4a
     const G = R2.sports;
     grown('gardener', 'garden club teacher', 0x5d04, SCHOOL_ART_UNIFORM, [[5850, 1300, -H2, 6000, true], [5700, 640, H2, 4200], [6200, 1280, -H2*0.8, 4400, true]]);
     [[5200, 700], [5400, 820], [6050, 940], [6300, 1060]].forEach(([a, b], n) => kid('garden-' + n, 0x5d80 + n*23, [[a, b + 44, -H2, 0, true]], { work: true }));
-    grown('science-teacher', 'science teacher', 0x5d05, SCHOOL_PE_UNIFORM, [[6760, 640, H2, 8000, true], [6760, 1300, -H2, 5000]]);
+    grown('science-teacher', 'science teacher', 0x5d05, SCHOOL_PE_UNIFORM, [[6760, 640, H2, 8000, true], [6760, 1300, -H2, 5000]],
+      { away: () => typeof vdBruceOut === 'function' && vdBruceOut(), awayAt: () => ({ x: -90000, y: -90000, th: 0 }) });   // (out in the yard at the science fair: VOLCANO DAY)
     [[6600, 780 + 46], [6750, 980 + 46], [6890, 780 + 46]].forEach(([a, b], n) => kid('sci-' + n, 0x5d90 + n*29, [[a, b, -H2, 0, true]], { work: true })); }
   staff.push({ id: 'parent', role: 'parent', seed: 0x5c80, look: 'visitor', life: 'browse', only: ['trophies', 'counter', 'lockers', 'tank'] }, { id: 'grandpa', role: 'visitor', seed: 0x5c81, look: 'visitor', life: 'browse', only: ['stacks', 'trophies'] });
   walkinStaff(TPE_IN.name, staff);
@@ -195293,6 +195297,354 @@ function knockDropDraw(scene, g, hold, x, y, z, ux, uy, phi){
   hold(g, G(0, 0, 0), scene.K, { G, a: 0, hand: [0, 0], mouth: [0, 0] });
 }
 function cpKnockLook(n, adult, aid, who){ return who ? folkLook(who) : streetLook(n, adult ? { adult: true, aid } : null); }
+/* ==================== VOLCANO DAY (Tide Pool Elementary's story: MISSIONS 'volcano-day', in shop hours) ====================
+   The science fair is out in the school's front yard and Mia's volcano has run out of baking soda. Offered 9 to 4
+   (MISSION_WINDOWS 'shops': the school's hours, and Seabreeze Grocer's).
+     idle     the picnic table in the yard east of the porch (TPE_PLAN.picnic), Mia's volcano on it, Mia and Bruce (the science
+              teacher, out of his room for it: walkinStaff 'science-teacher' away) beside it. Stop on the bay on the pavement east
+              of the main gate (vdBay): Bruce comes out through the gate to him, face to face (meetWalk + meetTick), and asks;
+              Accept / Not now. He walks back to the table
+     shop     Seabreeze Grocer's rug (adShopBay, as Minding the Shop's hardware errand): its own worker (pickupWorker) out of its
+              door with the box, face to face; the box is his to carry (R5: crewReturns)
+     back     the school's bay again: Bruce out through the gate, the box into his hands, and back to the table with it
+     erupt    Mia pours, the volcano goes up (live foam; the table and the volcano cached), Tipsey turned to it on the pavement
+     thanks   Mia runs out through the gate with a drawing she made of him (KEY_ITEMS 'vddrawing', rebuilt from the record:
+              vdDrawingMigrate); she goes back to the table
+   Nothing of a run is saved: a reload starts it again at the school's gate (R10). The volcano and the two of them stay till
+   the yard is out of sight (R13: VD.show is latched while it is seen). Test link: ?go=school&vd=1 (11 o'clock, the story fresh). */
+const VD_PLAN = {
+  bay: [4870, 190],                  // the bay: the pavement east of the main gate, clear of the school's pickup rug (storeDoorA 4700)
+  gate: [4700, -14],                 // the main gate's middle (TPE_PLAN.GATES[1]): the way out of the yard and back
+  bruce: [4900, -110, 0],            // at the table's west end, facing along it (a, b, heading: the site's frame is the world's turned none)
+  mia: [5100, -110, Math.PI],        // at its east end
+  shop: 'Seabreeze Grocer',
+  look: { bruce: 0x5d05, mia: 0x5d9a }
+};
+const VD = { stage: 'idle', bruce: null, mia: null, clerk: null, bHas: null, mHas: null, snooze: null, eT0: 0, erT: 0, hold: false, said: 0,
+             show: { vol: false, ppl: false, set: false } };
+function vdDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('volcano-day')); }
+function vdBusy(){ return VD.stage !== 'idle' && VD.stage !== 'after'; }
+/* a point of the school's site frame (a east along its run, b 0 on the pavement line, negative into the yard), in the world */
+function vdW(a, b){ const f = vdW.f || (vdW.f = landmarkLabWorld('Tide Pool Elementary')); return f ? f(a, b) : null; }
+function vdPt(k){ const q = VD_PLAN[k] || TPE_PLAN[k], p = q && vdW(q[0], q[1]); return p ? { x: p.x, y: p.y, th: q[2] } : null; }
+function vdTable(){ return vdPt('picnic'); }
+function vdBay(){ if(!vdBay.c){ const p = vdPt('bay'); if(p) vdBay.c = hospBay(p.x, p.y); } return vdBay.c || null; }
+function vdGrocer(scene){ return VD._gr || (VD._gr = adShopBay(scene, VD_PLAN.shop)); }
+function vdClerkName(){ try { return pickupWorker(VD_PLAN.shop).name; } catch(e){ return 'The grocer'; } }
+function vdNav(scene, to, name){ if(to && typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "volcano", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
+function vdNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "volcano"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
+FOCUS_NAV_IDS.add('volcano');
+/* the yard seen (the table's spot on screen, with room round it): what the story leaves there holds till it is not (R13) */
+function vdSeen(scene){ const T = vdTable(); return !!(T && scene && scene.visWorldPt && scene.visWorldPt(T.x, T.y, 500, 400)); }
+/* what is at the table: the volcano (offered, under way, and after it till out of sight) and Mia and Bruce (in the story's hours, or
+   while it runs) -- changed only while the yard is unseen, or at once while the story runs */
+function vdLatch(scene){
+  const done = vdDone(), run = VD.stage !== 'idle';
+  const want = { vol: run || VD.hold || !done, ppl: run || VD.hold || (!done && missionInWindow('shops')) };
+  const S = VD.show;
+  if(!S.set || run || !vdSeen(scene)){ S.vol = want.vol; S.ppl = want.ppl; S.set = true; }
+}
+/* the science teacher is out in the yard (his room's own entry is away: walkinStaff 'science-teacher') */
+function vdBruceOut(){ return !!VD.show.ppl; }
+function vdLooks(){
+  if(!vdLooks.c){
+    /* (Bruce is the room's own science teacher -- the same body; Mia a pupil of her own, none of the room's: partyLook's child) */
+    const b = WALKIN_STAFF.find(q => q.room === TPE_IN.name && q.id === 'science-teacher'), k = partyLook(VD_PLAN.look.mia, 'kid');
+    vdLooks.c = { bruce: b ? walkinStaffLook(b) : streetLook(VD_PLAN.look.bruce, { adult: true, aid: 'none', sex: 'm' }),
+                  mia: { build: k.build, skin: k.skin, hair: k.hair, shirt: k.shirt, pants: k.pants, shoe: k.shoe, uniform: k.uniform } };
+  }
+  return vdLooks.c;
+}
+/* where they are now: out to him and back (a meeting by the gate: hospWalkAt), or at the table */
+function vdBruceAt(now){
+  if(VD.bruce){ const p = hospWalkAt(VD.bruce, now); if(p){ VD.bLast = p.th; return Object.assign(p, { has: VD.bruce.has || null }); }
+    VD.bHas = VD.bruce.has || VD.bHas; VD.bruce = null; VD.bArr = now; }
+  if(!VD.show.ppl) return null;
+  const q = vdPt('bruce'); return q && { x: q.x, y: q.y, th: vdSettle(lhGlance(q.th, now, 2)*0.4 + q.th*0.6, VD.bLast, now - (VD.bArr || 0)), moving: false, has: VD.bHas };
+}
+function vdMiaAt(now){
+  if(VD.mia){ const p = hospWalkAt(VD.mia, now); if(p){ VD.mLast = p.th; return Object.assign(p, { has: VD.mia.has || null }); } VD.mia = null; VD.mArr = now; }
+  if(!VD.show.ppl) return null;
+  const q = vdPt('mia'), er = VD.erT && now - VD.erT < 5000;
+  /* (while it goes up she bounces on her toes: a hop of a few units) */
+  return q && { x: q.x, y: q.y, z: er ? 3*Math.abs(Math.sin((now - VD.erT)*0.012)) : 0, th: vdSettle(er ? q.th : lhGlance(q.th, now, 5)*0.4 + q.th*0.6, VD.mLast, now - (VD.mArr || 0)),
+               moving: false, has: VD.mHas };
+}
+/* back at the table, they turn from the way they walked in to the way they stand (MEET.turnMs, the short way round) */
+function vdSettle(th, from, ms){
+  if(from == null || ms >= MEET.turnMs) return th;
+  const u = Math.max(0, ms/MEET.turnMs), s = u*u*(3 - 2*u), d = Math.atan2(Math.sin(th - from), Math.cos(th - from));
+  return from + d*s;
+}
+function vdClerkAt(now){
+  const M = VD.clerk; if(!M) return null;
+  const p = hospWalkAt(M, now);
+  if(!p){ VD.clerk = null; return null; }
+  return Object.assign(p, { has: M.has || null });
+}
+/* the grocer's worker out of the shop's door (shopDoorWalkers: drawn through it, and it opens for them) */
+function vdDoorWalkers(now){
+  const p = vdClerkAt(now); if(!p) return [];
+  const W = pickupWorker(VD_PLAN.shop);
+  return [{ p, U: W.L.uniform || {}, seed: 0x5eab, L: W.L, kind: 'grocer' }];
+}
+/* out of the yard through the main gate to his side, face to face: from where they stand at the table, by the gate's middle */
+function vdOut(ow, who, now, scene){
+  const at = who === 'mia' ? vdMiaAt(now) : vdBruceAt(now), g = vdPt('gate');
+  const from = { x: at.x, y: at.y };
+  const M = meetWalk(ow, g, now, meetSide(ow, g, scene), scene);
+  const walk = Math.hypot(g.x - from.x, g.y - from.y) + Math.hypot(M.to.x - g.x, M.to.y - g.y);
+  return Object.assign(M, { from, via: { x: g.x, y: g.y }, walkMs: meetWalkMs(walk), th0: at.th });
+}
+/* the bay (and beacon) the story shows now (R7), or null */
+function vdBayNow(scene){
+  const ow = scene.ow;
+  if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
+  const B = vdBay(), ic = (X, icon, extra) => X && Object.assign({}, X, { icon }, extra || {});
+  if(VD.stage === 'idle') return vdDone() || storiesHidden('volcano-day') ? null : ic(B, storyIcon('volcano-day', 'flag'), missionWindowOpen('volcano-day') ? null : { noBeacon: true });
+  if(VD.stage === 'shop') return ic(vdGrocer(scene), 'flag');
+  if(VD.stage === 'back') return ic(B, 'flag');
+  return null;
+}
+function vdAccept(){
+  const scene = scn(); if(VD.stage !== 'ask' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  if(VD.bruce) VD.bruce.leave = scene.time.now;
+  VD.stage = 'shop'; vdNav(scene, vdGrocer(scene), VD_PLAN.shop);
+  if(typeof sfxThump === "function") sfxThump(0.3);
+}
+function vdDecline(){
+  const scene = scn(); if(VD.stage !== 'ask' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  if(VD.bruce) VD.bruce.leave = scene.time.now;
+  VD.stage = 'idle'; VD.snooze = vdBay();
+}
+function vdTake(){
+  const scene = scn(); if(VD.stage !== 'shopMeet' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  if(VD.clerk){ VD.clerk.has = null; VD.clerk.leave = scene.time.now; }
+  VD.stage = 'back'; vdNav(scene, vdBay(), 'Tide Pool Elementary');
+  if(typeof sfxThump === "function") sfxThump(0.2);
+}
+function vdHand(){
+  const scene = scn(); if(VD.stage !== 'hand' || !scene) return;
+  hospSayCard(null);
+  if(VD.bruce){ VD.bruce.has = 'soda'; VD.bruce.leave = scene.time.now; }
+  VD.stage = 'walk';
+}
+function vdFinish(){
+  const scene = scn(); if(VD.stage !== 'thanks' || !scene) return;
+  hospSayCard(null); cineBars(false);
+  const first = !vdDone();
+  if(VD.mia){ VD.mia.has = null; VD.mia.leave = scene.time.now; }
+  missionComplete('volcano-day');
+  vdDrawingMigrate.done = false; vdDrawingMigrate();
+  VD.stage = 'after'; VD.hold = true;
+  vdNavClear(scene);
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  collectCard(first ? ['vddrawing'] : [], first ? "Volcano Day: done! Mia's drawing is on your shelf." : "Volcano Day: done again!");
+}
+/* Tipsey turns to watch the table from where he stands */
+function vdFace(scene, ow){
+  const T = vdTable(); if(!T) return;
+  const d = Math.atan2(T.y - ow.py, T.x - ow.px), e = Math.atan2(Math.sin(d - ow.yaw), Math.cos(d - ow.yaw));
+  ow.yaw = owWrapAngle(ow.yaw + e*Math.min(1, (scene._frameDt || 16)/300));
+}
+/* every frame (SEASON_HOOKS.tick, after owStep) */
+function vdTick(scene, ow){
+  const now = scene.time.now, R = VD;
+  vdLatch(scene);
+  vdDrawingMigrate();
+  if(R.stage === 'after'){
+    if(!vdSeen(scene)){ R.stage = 'idle'; R.hold = false; R.bruce = null; R.mia = null; R.bHas = null; R.mHas = null; R.erT = 0; }
+    return;
+  }
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const armed = B => !!B && !R.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
+  const meet = (M, card) => { if(!M) return; meetTick(scene, ow, M); if(!M.card && now - M.t0 > M.walkMs){ M.card = true; card(); } };
+  const B = vdBay();
+  switch(R.stage){
+    case 'idle': {
+      if(vdDone() || missionBusy('volcano-day') || storiesHidden('volcano-day') || !armed(B)) return;
+      if(!missionWindowOpen('volcano-day')){ missionWindowSay('volcano-day', scene); R.snooze = B; return; }
+      if(!vdBruceAt(now)) return;                                    // (the yard not shown yet: he is not out there)
+      R.stage = 'ask'; ow.vel = 0; cineBars(true);
+      R.bruce = vdOut(ow, 'bruce', now, scene);
+      if(typeof sfxThump === "function") sfxThump(0.2);
+      return;
+    }
+    case 'ask':
+      if(R.bruce && R.bruce.leave == null) meet(R.bruce, () => hospSayCard({ who: "Bruce · Tide Pool Elementary", btn: "I'll fetch it!", ok: vdAccept, no: { btn: "Not now", ok: vdDecline },
+        at: vdBruceAt, say: "Tipsey! Mia's volcano is out of baking soda, and the judges are on their way. Seabreeze Grocer has some." }));
+      return;
+    case 'shop': {
+      const G = vdGrocer(scene);
+      if(!armed(G)) return;
+      R.stage = 'shopMeet'; ow.vel = 0; cineBars(true); vdNavClear(scene);
+      R.clerk = Object.assign(shopDoorMeet(ow, G.shopDoor, G.door, now, scene), { has: 'soda' });
+      if(typeof sfxThump === "function") sfxThump(0.2);
+      return;
+    }
+    case 'shopMeet':
+      if(R.clerk && R.clerk.leave == null) meet(R.clerk, () => hospSayCard({ who: vdClerkName() + " · " + VD_PLAN.shop, btn: "Thanks!", ok: vdTake, at: vdClerkAt,
+        say: "Baking soda for the school? Here you go." }));
+      return;
+    case 'back':
+      if(!armed(B) || !vdBruceAt(now)) return;
+      R.stage = 'hand'; ow.vel = 0; cineBars(true); vdNavClear(scene);
+      R.bruce = vdOut(ow, 'bruce', now, scene);
+      return;
+    case 'hand':
+      if(R.bruce && R.bruce.leave == null) meet(R.bruce, () => hospSayCard({ who: "Bruce", btn: "Go on!", ok: vdHand, at: vdBruceAt, say: "Just in time. Watch this!" }));
+      return;
+    case 'walk':
+      ow.vel = 0; vdFace(scene, ow);
+      if(!R.bruce){                                                  // (back at the table with it: Mia takes it and pours)
+        R.stage = 'erupt'; R.eT0 = now; R.bHas = null; R.mHas = 'soda';
+        scene.npcSay("vd|mia", () => { const q = vdMiaAt(scene.time.now); return q ? { x: q.x, y: q.y, z: 0, h: 100 } : null; }, "Three, two, one...", 2000);
+      }
+      return;
+    case 'erupt': {
+      ow.vel = 0; vdFace(scene, ow);
+      const u = now - R.eT0;
+      if(u > 2100 && !R.erT){ R.erT = now; R.mHas = null; if(typeof sfxThump === "function") sfxThump(0.35); }
+      if(R.erT && u > 3200 && R.said < 1){ R.said = 1;
+        scene.npcSay("vd|mia", () => { const q = vdMiaAt(scene.time.now); return q ? { x: q.x, y: q.y, z: 0, h: 100 } : null; }, "Whoa!", 1800);
+        if(typeof sfxSkeeChime === "function") sfxSkeeChime(false); }
+      if(R.erT && u > 7600){ R.stage = 'thanks'; R.said = 0; R.mia = Object.assign(vdOut(ow, 'mia', now, scene), { has: 'drawing' }); }
+      return;
+    }
+    case 'thanks':
+      if(R.mia && R.mia.leave == null) meet(R.mia, () => hospSayCard({ who: "Mia", btn: "Thanks, Mia!", ok: vdFinish, at: vdMiaAt, say: "It worked! I drew you something." }));
+      return;
+  }
+}
+/* MIA'S DRAWING (KEY_ITEMS 'vddrawing'): the record's -- on the shelf once the story is done, rebuilt from it */
+SHOP_ICONS.vddrawing = { col: 0xc2452e, s: [["r",0xd8d2c4,-12,-10,24,20],["r",0xfbf8f0,-11,-9,22,18],["p",0x8a5a3a,[-8,6,-2,-3,2,-3,8,6]],["p",0xe8742a,[-2,-3,0,-8,2,-3]],["c",0xf2a03a,0,-7,1.6],["r",0x5a7a3a,-10,6,20,2]] };
+{ const K = { id: 'vddrawing', name: "Mia's volcano drawing", icon: 'vddrawing', key: true, where: "Tide Pool Elementary · from Mia, on Volcano Day" };
+  KEY_ITEMS.push(K); COLLECT_ALL.push(K); COLLECT_SHELF.push(K); }
+function vdDrawingMigrate(){
+  if(vdDrawingMigrate.done || !vdDone()) return;
+  vdDrawingMigrate.done = true;
+  if(!keyItemHeld('vddrawing') && !tpCollect.used.includes('vddrawing')){ tpCollect.stashed.push('vddrawing'); collectSave(); }
+}
+/* in his cargo cavity while he carries it (R6: drawMissionCarried) */
+MISSION_CARRY_ART.soda = [{ hx: 6, hy: 4, h: 12, c: [0xf7a65a, 0xf2842e, 0xc96a22] }, { hx: 6.2, hy: 4.2, h: 3, oz: 4, c: [0xfbf8f0, 0xfbf8f0, 0xdcd6c8] }];
+/* WHAT THEY HOLD (the hand's point hp, drawn with the body: drawHandGift sends these here) -- 'soda' a box of baking soda, orange with a
+   white band; 'drawing' a sheet of paper held up to him, a volcano and a little white robot on it */
+function vdDrawHeld(scene, g, hp, kind){
+  const P = (a, b, z) => scene.W(hp.x + a, hp.y + b, z), Q = (pts, c) => scene.quadOn(g, pts, c);
+  if(kind === 'soda'){
+    const z0 = hp.z - 12, z1 = hp.z + 3, hx = 6, hy = 4;
+    Q([P(hx, -hy, z0), P(hx, hy, z0), P(hx, hy, z1), P(hx, -hy, z1)], 0xc96a22);                 // its end (+x)
+    Q([P(-hx, hy, z0), P(hx, hy, z0), P(hx, hy, z1), P(-hx, hy, z1)], 0xf2842e);                 // its face to the eye (+y)
+    Q([P(-hx, hy, z0 + 5), P(hx, hy, z0 + 5), P(hx, hy, z0 + 9), P(-hx, hy, z0 + 9)], 0xfbf8f0);  // the band
+    Q([P(hx, -hy, z0 + 5), P(hx, hy, z0 + 5), P(hx, hy, z0 + 9), P(hx, -hy, z0 + 9)], 0xdcd6c8);
+    Q([P(-hx, -hy, z1), P(hx, -hy, z1), P(hx, hy, z1), P(-hx, hy, z1)], 0xf7a65a);               // the top
+    return;
+  }
+  if(kind === 'drawing'){
+    const z0 = hp.z - 4, z1 = hp.z + 12;
+    Q([P(-10, 3, z0), P(10, 3, z0), P(10, 3, z1), P(-10, 3, z1)], 0xfbf8f0);
+    Q([P(-7, 3.2, z0 + 3), P(-1, 3.2, z0 + 10), P(1, 3.2, z0 + 10), P(5, 3.2, z0 + 3)], 0x8a5a3a);
+    Q([P(-1, 3.3, z0 + 10), P(0, 3.3, z0 + 14), P(0, 3.3, z0 + 14), P(1, 3.3, z0 + 10)], 0xe8742a);
+    Q([P(5.5, 3.2, z0 + 2), P(8.5, 3.2, z0 + 2), P(8.5, 3.2, z0 + 6), P(5.5, 3.2, z0 + 6)], 0xe9ecef);
+  }
+}
+/* THE VOLCANO (on the picnic table's top, TZ 56): a painted board, the cone (only its faces toward the eye, back to front, lit by
+   which way each faces), its crater; after it has gone up, the foam dried down its front and pooled on the board (grow: 0..1, how far
+   the foam has run). In the table's cached image when still (grow 1 or none); live while it runs */
+const VD_VOL = { top: 56, board: 3, r0: 19, r1: 5, h: 28, n: 20, drips: [[-0.55, 0.9], [-0.1, 0.62], [0.35, 1], [0.8, 0.74], [1.25, 0.95], [1.7, 0.58], [2.1, 0.8]] };
+function vdDrawVolcano(scene, g, x, y, grow){
+  const V = VD_VOL, z0 = V.top + V.board, z1 = z0 + V.h, P = (a, b, z) => scene.W(x + a, y + b, z), Q = (pts, c) => scene.quadOn(g, pts, c);
+  /* the board: its east and south faces, then its top */
+  const bw = 26, bd = 22;
+  Q([P(bw, -bd, V.top), P(bw, bd, V.top), P(bw, bd, z0), P(bw, -bd, z0)], 0x8c7a5a);
+  Q([P(-bw, bd, V.top), P(bw, bd, V.top), P(bw, bd, z0), P(-bw, bd, z0)], 0xb39c72);
+  Q([P(-bw, -bd, z0), P(bw, -bd, z0), P(bw, bd, z0), P(-bw, bd, z0)], 0x7f9a4e);
+  /* the cone's faces toward the eye (+x +y), from the far ones round to the near */
+  const segs = [];
+  for(let i = 0; i < V.n; i++){ const t0 = i/V.n*Math.PI*2, t1 = (i + 1)/V.n*Math.PI*2, tm = (t0 + t1)/2, f = Math.cos(tm) + Math.sin(tm);
+    if(f > -0.1) segs.push({ t0, t1, tm, f }); }
+  segs.sort((a, b) => a.f - b.f);
+  for(const s of segs){
+    const nx = Math.cos(s.tm), ny = Math.sin(s.tm), c = ny > 0.55 ? 0x9a6a44 : nx > 0.55 ? 0x6e4a2e : 0x82573a;
+    Q([P(V.r0*Math.cos(s.t0), V.r0*Math.sin(s.t0), z0), P(V.r0*Math.cos(s.t1), V.r0*Math.sin(s.t1), z0),
+       P(V.r1*Math.cos(s.t1), V.r1*Math.sin(s.t1), z1), P(V.r1*Math.cos(s.t0), V.r1*Math.sin(s.t0), z1)], c);
+  }
+  /* the crater: its rim's top, the dark mouth, a glow at the bottom */
+  const ring = (r, z) => { const out = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; out.push(P(r*Math.cos(t), r*Math.sin(t), z)); } return out; };
+  Q(ring(V.r1, z1), 0x5e3c24); Q(ring(V.r1 - 1.6, z1 + 0.1), 0x2a1a12); Q(ring(2, z1 + 0.2), 0xc2452e);
+  if(!grow) return;
+  /* the foam down its front: each drip a strip from the rim down its face, then a pool round the cone's foot */
+  for(const [t, L] of V.drips){
+    const k = Math.min(1, grow*1.15)*L, w = 0.2, zb = z1 - V.h*k, rb = V.r1 + (V.r0 - V.r1)*k;
+    Q([P(V.r1*Math.cos(t - w), V.r1*Math.sin(t - w), z1 + 0.3), P(V.r1*Math.cos(t + w), V.r1*Math.sin(t + w), z1 + 0.3),
+       P((rb + 0.4)*Math.cos(t + w*0.7), (rb + 0.4)*Math.sin(t + w*0.7), zb), P((rb + 0.4)*Math.cos(t - w*0.7), (rb + 0.4)*Math.sin(t - w*0.7), zb)], 0xf07a3a);
+  }
+  Q(ring(V.r1 + 0.4, z1 + 0.35), 0xf6a04a);
+  if(grow >= 0.8){ const R2 = V.r0 + 4*Math.min(1, (grow - 0.8)*5), pool = [];
+    for(let i = 0; i <= 8; i++){ const t = -0.7 + i/8*2.9; pool.push(P(R2*Math.cos(t), R2*Math.sin(t), z0 + 0.3)); }
+    for(let i = 8; i >= 0; i--){ const t = -0.7 + i/8*2.9; pool.push(P(V.r0*Math.cos(t), V.r0*Math.sin(t), z0 + 0.3)); }
+    Q(pool, 0xe8682a); }
+}
+/* the fizz going up (live, while it runs): foam flung up out of the crater and falling back, seeded so it is the same each frame */
+function vdDrawFizz(scene, g, x, y, ms){
+  const V = VD_VOL, zc = V.top + V.board + V.h, K = scene.K, N = 46, cols = [0xf07a3a, 0xf6a04a, 0xfff2dc, 0xe8582a];
+  for(let i = 0; i < N; i++){
+    const born = i*(2800/N), tau = (ms - born)/1000;
+    if(tau < 0 || tau > 1.2) continue;
+    const r1 = ((i*7919) % 997)/997, r2 = ((i*104729) % 991)/991, r3 = ((i*1299709) % 983)/983;
+    const a = r1*Math.PI*2, vr = 14 + 30*r2, vz = 150 + 110*r3, z = zc + vz*tau - 0.5*380*tau*tau;
+    if(z < V.top + V.board) continue;
+    const p = scene.W(x + Math.cos(a)*vr*tau, y + Math.sin(a)*vr*tau, z);
+    g.fillStyle(cols[i % cols.length], 1); g.fillCircle(p.x, p.y, (2.2 + 1.6*r2)*K);
+  }
+}
+/* DRAWN (SEASON_HOOKS.people): the table with its volcano (one cached image, keyed by what it shows), the fizz live while it goes
+   up, Bruce and Mia; not while he is in a room (nothing of the street's over a room: W33) */
+function vdQueue(scene, t, queuePerson, keyQueue, layerFor){
+  if(scene._inside) return;
+  const T = vdTable(); if(!T || !scene.visWorldPt(T.x, T.y, 900, 500)) return;
+  const now = scene.time.now, er = VD.erT ? now - VD.erT : -1, run = er >= 0 && er < 2600;
+  const st = !VD.show.vol ? 0 : VD.erT ? 2 : 1;
+  if(scene.visWorldPt(T.x, T.y, 120, 140)){
+    if(run) queuePerson(T.x, T.y, (g) => { scene.drawPicnicTable(g, T.x, T.y, { x: 1, y: 0 }); vdDrawVolcano(scene, g, T.x, T.y, Math.min(1, er/2400)); });
+    else queuePerson(T.x, T.y, (g) => scene.bcDraw(g, "vd|table|" + st, T.x, T.y, gg => { scene.drawPicnicTable(gg, T.x, T.y, { x: 1, y: 0 }); if(st) vdDrawVolcano(scene, gg, T.x, T.y, st === 2 ? 1 : 0); }));
+    if(er >= 0 && er < 4200) queuePerson(T.x + 0.5, T.y, (g) => vdDrawFizz(scene, g, T.x, T.y, er));
+  }
+  const L = vdLooks();
+  const person = (p, Lk) => {
+    if(!p || !scene.visProp("people", p.x, p.y)) return;
+    const x = p.x, y = p.y, z = p.z || 0, th = p.th, mv = !!p.moving, has = p.has;
+    keyQueue(x, y, (g, tt) => { const gg = layerFor(x, y), thW = th - Math.PI/2, lift = has ? 0.3 : 0;
+      const gift = has ? () => vdDrawHeld(scene, gg, scene.handWorldPos(x, y, thW, Lk.build, lift), has) : null;
+      scene.drawPersonHull(gg, x, y, z, thW, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y) : 0, mv, 0, lift, gift, Lk.uniform, false, Lk.dress ? { dress: Lk.dress } : null); });
+  };
+  person(vdBruceAt(now), L.bruce);
+  person(vdMiaAt(now), L.mia);
+}
+CITY_PEOPLE.add({ name: 'Volcano Day', where: "Tide Pool Elementary's front yard: the science teacher and Mia at the picnic table", solid: false,
+  each(scene, t, fn){
+    const now = scene.time.now, L = vdLooks();
+    for(const [kind, at, look] of [['science teacher', vdBruceAt(now), L.bruce], ['pupil', vdMiaAt(now), L.mia]])
+      if(at) fn(cpEntry(this, { x: at.x, y: at.y, th: at.th, moving: !!at.moving, kind, look }));
+  } });
+/* VOLCANO DAY, IN THE REGISTRY (R9); in the story order with the neighbours (chapter 2), the chapters after it moved on one */
+MISSIONS['volcano-day'] = { name: 'Volcano Day', giver: 'Bruce, Tide Pool Elementary', window: 'shops', places: ['Tide Pool Elementary', 'Seabreeze Grocer'],
+  steps: ["Stop on the bay by Tide Pool Elementary's gate", 'A box of baking soda from Seabreeze Grocer', 'The box to Bruce at the gate', "Mia's volcano"],
+  reward: { item: 'vddrawing' },
+  busy: () => vdBusy(),
+  item: () => (VD.stage === 'back' || VD.stage === 'hand') ? { id: 'soda', name: 'box of baking soda', tip: 'crewReturns' } : null,
+  next: () => ({ ask: 'Hear Bruce out', shop: 'Seabreeze Grocer: the baking soda', shopMeet: vdClerkName() + ' has the box', back: "Back to Tide Pool Elementary's gate",
+                 hand: 'Bruce', walk: "Mia's volcano", erupt: "Mia's volcano", thanks: 'Mia' })[VD.stage] || "Bruce, at Tide Pool Elementary's gate",
+  start: () => { const B = vdBay(); return B && { x: B.x, y: B.y, name: 'Tide Pool Elementary' }; } };
+{ const i = STORY_ORDER.indexOf('minding-the-shop') + 1;
+  if(i > 0 && !STORY_ORDER.includes('volcano-day')){ STORY_ORDER.splice(i, 0, 'volcano-day'); for(const C of SEASON_ONE.chapters) if(C[0] >= i) C[0]++; } }
+SEASON_HOOKS.tick.push(vdTick);
+SEASON_HOOKS.people.push(vdQueue);
+SEASON_HOOKS.bays.push(vdBayNow);
 /* ==================== THE LIGHTHOUSE RUN (fleet P2: the first mission played in a fleet vehicle; the Flats plan,
    area 8; docs/fleet-redesign.md) ====================
    The breakwater light's lamp has burnt out and Ines, the keeper, is out at the light with a fog bank rolling in. The harbour
@@ -235502,7 +235854,7 @@ class WorldScene extends Phaser.Scene {
     const { build, skin, hair } = L || staffLook(seed);
     const thW = d.th - Math.PI/2, liftT = d.has ? 0.3 : 0;
     /* GUS'S ANNIVERSARY (ANNIV): roses and Rosa's note in the hand too; ADOPTION DAY's banner and treats; SUNSET SALUTE's roll, plate, wreath and coin; NIGHT WATCH's fob; NUMBER 4 BUILDS A WINNER's wheel set and tin */
-    if(d.has === 'flowers' || d.has === 'note' || d.has === 'banner' || d.has === 'treats' || d.has === 'both' || d.has === 'wheels' || d.has === 'paint' || d.has === 'roll' || d.has === 'plate' || d.has === 'wreath' || d.has === 'coin' || d.has === 'fob' || d.has === 'record' || d.has === 'stopwatch' || d.has === 'helmet'){
+    if(d.has === 'flowers' || d.has === 'note' || d.has === 'banner' || d.has === 'treats' || d.has === 'both' || d.has === 'wheels' || d.has === 'paint' || d.has === 'roll' || d.has === 'plate' || d.has === 'wreath' || d.has === 'coin' || d.has === 'fob' || d.has === 'record' || d.has === 'stopwatch' || d.has === 'helmet' || d.has === 'soda'){
       const gift = () => this.drawHandGift(g, this.handWorldPos(d.x, d.y, thW, build, liftT), d.has);
       this.drawPersonHull(g, d.x, d.y, 0, thW, build, skin, U.shirt, U.pants, hair, U.shoe,
         d.moving ? walkAt(d.x, d.y) : 0, d.moving, 0, liftT, gift, U);
@@ -235528,6 +235880,7 @@ class WorldScene extends Phaser.Scene {
      'note' a little blush envelope, sealed with a heart */
   drawHandGift(g, hp, kind){
     const P = (a, b, z) => this.W(hp.x + a, hp.y + b, z), K = this.K;
+    if(kind === 'soda' || kind === 'drawing'){ vdDrawHeld(this, g, hp, kind); return; }   // (VOLCANO DAY's box of baking soda and Mia's drawing)
     /* REQUEST LINE: a seven-inch in its sleeve (the notes are Rosa's note's: 'note', below) */
     if(kind === 'record'){ const z = hp.z; this.quadOn(g, [P(-9, -1, z - 9), P(9, -1, z - 9), P(9, -1, z + 9), P(-9, -1, z + 9)], 0xe9c46a);
       this.quadOn(g, [P(-5, -1.3, z - 5), P(5, -1.3, z - 5), P(5, -1.3, z + 5), P(-5, -1.3, z + 5)], 0x1a1a1e);
@@ -282401,11 +282754,13 @@ const GO_SPOTS = {
   /* (Kickstand Scooter Co.' hall, just inside its roller door, looking in over the line -- Sir, 2026-11-20: "give me a link that I can jump to this
      factory": ?go=cratewell) */
   cratewell: () => [FAC_HALL_IN.x0 + 2150, FAC_HALL_IN.y0 + 455, Math.PI],
+  /* (on Tide Pool Elementary's pavement east of its main gate, facing back along it to VOLCANO DAY's bay: ?go=school&vd=1) */
+  school: () => [24300, -546, Math.PI],
   hosplift: () => { const c = HOSP_IN.cars; return [HOSP_IN.x0 + c[0][0] - 200, HOSP_IN.y0 + (c[0][2] + c[1][3])/2, 0, s => hospInSetFloor(s, 1)]; },
 };
 (function(){
-  let q = null, v = null, lh = null, ms = null;
-  let free = false; try { const p = new URLSearchParams(location.search); q = p.get('go'); v = p.get('view'); lh = p.get('lh'); ms = p.get('ms'); free = p.get('free') === '1' || q === 'cratewell' || q === 'boatrace'; } catch(e){}   /* (free: the neighbourhood lock off, to drive round from there -- Sir, 2026-11-23: "for the link you provide that zone guard needs to be disabled") */
+  let q = null, v = null, lh = null, ms = null, vd = null;
+  let free = false; try { const p = new URLSearchParams(location.search); q = p.get('go'); v = p.get('view'); lh = p.get('lh'); ms = p.get('ms'); vd = p.get('vd'); free = p.get('free') === '1' || q === 'cratewell' || q === 'boatrace'; } catch(e){}   /* (free: the neighbourhood lock off, to drive round from there -- Sir, 2026-11-23: "for the link you provide that zone guard needs to be disabled") */
   if(typeof window !== 'undefined') window.lhPickupLink = function(){ return location.href.split('?')[0] + '?go=-4880,-13180,-1.57&view=2&lh=pickup'; };
   if(typeof window !== 'undefined') window.lhStartLink = function(){ return location.href.split('?')[0] + '?go=-4750,-13950,-1.57&view=2&lh=chandlery'; };
   if(typeof window !== 'undefined') window.tpGoHere = function(){
@@ -282473,6 +282828,9 @@ const GO_SPOTS = {
         if(ms === 'return'){ try { NIGHT_CLOCK.time = 11; MS.stage = 'ask'; MS.gid = null; msAccept(); MS.seen = true; MS.toldTip = true; MS.carry = 'parts'; MS.stage = 'shift';
           owStandUpAt(s, BB_IN.x0 + 135, BB_IN.y0 + 90, -Math.PI/2); msNavLadder(s); if(v) zoomSet(+v); } catch(e){ console.warn('ms=return', e); } }
         if(ms === 'ladder'){ try { NIGHT_CLOCK.time = 11; MS.stage = 'ask'; MS.gid = null; msAccept(); owStandUpAt(s, BB_IN.x0 + 135, BB_IN.y0 + 90, -Math.PI/2); if(v) zoomSet(+v); } catch(e){ console.warn('ms=ladder', e); } }
+        /* &vd=1: VOLCANO DAY from its start -- 11 o'clock (shop hours), the story not yet done (in memory only: nothing is saved), Bruce and Mia
+           at the picnic table in the school's yard and the bay east of its main gate */
+        if(vd){ try { NIGHT_CLOCK.time = 11; if(tpProfile && tpProfile.missionsCompleted) tpProfile.missionsCompleted.delete('volcano-day'); VD.stage = 'idle'; VD.show.set = false; } catch(e){} }
         if(lh === 'chandlery'){ try { NIGHT_CLOCK.time = 11; if(tpProfile){ tpProfile.fleetKind = ''; if(tpProfile.missionsCompleted) tpProfile.missionsCompleted.delete('lighthouse-run'); } LH.stage = 'idle'; } catch(e){} }
         return;
       }

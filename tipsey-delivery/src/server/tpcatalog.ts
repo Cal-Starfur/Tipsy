@@ -244,6 +244,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'minding-the-shop': {bestMax: 1, completeAt: 1},
   /* tweaker-snatch: Tweaker Trouble -- the Tweakers take Tipsey off the street in their van; Gideon follows his SOS and gets him back (after minding-the-shop). No reward of its own */
   'tweaker-snatch': {bestMax: 1, completeAt: 1},
+  /* volcano-day: Volcano Day -- Tide Pool Elementary's science fair: baking soda from Seabreeze Grocer for Mia's volcano (game/index.html VD). Mia's drawing, a key item rebuilt from the record */
+  'volcano-day': {bestMax: 1, completeAt: 1},
 }
 
 /** missionId -> best count recorded for this player. */
