@@ -207584,6 +207584,19 @@ function secShiftGame(cfg, onDone){
   }
   /* the day guard at six: the config's pictures of him (cfg.guard: { walk, stand, W, H }, his feet at the bottom) walking up, then stood --
      or the kit's stand-in (secGuard) */
+  /* the patrol bot at (cx, cy) its foot, s its height: the game's own picture (cfg.botPic) -- face on once there, turned while rolling,
+     in night vision on a camera -- its lights over it once it's there; else the stand-in (secPatrolBot) */
+  function patrolBot(x, cx, cy, s, o){
+    const P = cfg.botPic && cfg.botPic(), pic = P && (o.rolling ? P.side : P.front);
+    if(!pic){ secPatrolBot(x, cx, cy, s, o); return; }
+    const k = s/(pic.y1 - pic.y0), src = o.nv ? pic.nv : pic.img, dw = (pic.x1 - pic.x0)*k, dh = s;
+    secEll(x, cx, cy, dw*0.45, dh*0.06, 'rgba(0,0,0,.35)');
+    x.drawImage(src, pic.x0, pic.y0, pic.x1 - pic.x0, pic.y1 - pic.y0, cx - dw/2, cy - dh, dw, dh);
+    if(o.siren){ const on = Math.floor((o.t || 0)*6) % 2, ty = cy - dh*1.02;
+      for(const [sd, col] of o.nv ? [[-1, 'rgba(225,255,230,'], [1, 'rgba(225,255,230,']] : [[-1, 'rgba(255,60,60,'], [1, 'rgba(60,120,255,']]){ if((sd < 0) !== !!on) continue;   // (on the cameras its lights are night vision's white)
+        const gg = x.createRadialGradient(cx + sd*dw*0.15, ty, 0, cx + sd*dw*0.15, ty, dh*0.45); gg.addColorStop(0, col + '.75)'); gg.addColorStop(0.15, col + '.4)'); gg.addColorStop(1, col + '0)');
+        x.fillStyle = gg; x.fillRect(cx - dh*0.6, ty - dh*0.5, dh*1.2, dh); } }
+  }
   function dawnGuard(x, cx, cy, s, a, walking){
     const P = cfg.guard && cfg.guard();
     if(!P){ secGuard(x, cx, cy, s, a); return; }
@@ -207690,7 +207703,7 @@ function secShiftGame(cfg, onDone){
       if(G.bot && G.bot.end === k){ const u = G.t - G.bot.t0, A = cfg.bot.arrive, sb = gl.h*(k === 'door' ? 0.95 : 0.8);   // (waist-high to them: its head, light ring and siren in the glass)
         if(u > A - 0.9){ const inK = Math.min(1, (u - (A - 0.9))/0.9), outK = Math.max(0, (u - A - 1.8)/0.8), ease = t => t*t*(3 - 2*t);
           const bx = gl.x + gl.w*(1.25 - 0.62*ease(inK) + 0.7*ease(Math.min(1, outK))), by = gl.y + gl.h*0.4 + sb;
-          secPatrolBot(x, bx, by, sb, { lit: true, t: G.t, siren: u > A - 0.2 });
+          patrolBot(x, bx, by, sb, { t: G.t, siren: u > A - 0.2, rolling: inK < 1 || outK > 0 });
           if(u > A - 0.2){ const blue = Math.floor(G.t*6) % 2; x.fillStyle = blue ? 'rgba(60,120,255,.22)' : 'rgba(255,50,50,.22)'; x.fillRect(gl.x, gl.y, gl.w, gl.h); } } }
       if(lit){ const sh = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sh; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
       x.fillStyle = 'rgba(160,200,230,.07)'; x.beginPath(); x.moveTo(gl.x, gl.y); x.lineTo(gl.x + gl.w*0.3, gl.y); x.lineTo(gl.x, gl.y + gl.h*0.5); x.fill();   // a glint on the glass
@@ -207760,8 +207773,8 @@ function secShiftGame(cfg, onDone){
     /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
     if(G.bot && G.bot.cam === G.cam){ const u = G.t - G.bot.t0, A = G.bot.arr, sb = f.h*0.26, ease = t => t*t*(3 - 2*t);
       if(u > A - 1.2){ const inK = Math.min(1, (u - (A - 1.2))/1.2), outK = Math.min(1, Math.max(0, (u - A - 1.8)/0.8));
-        secPatrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3 });
-        if(u > A - 0.3){ x.fillStyle = Math.floor(G.t*6) % 2 ? 'rgba(60,120,255,.12)' : 'rgba(255,50,50,.12)'; x.fillRect(f.x, f.y, f.w, f.h); } } }
+        patrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3, nv: true, rolling: inK < 1 || outK > 0 });
+        if(u > A - 0.3 && Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } }
     /* THE SCARED ONES (Sir, 2026-12-16: "improve ... how they run away"): the start where they stood -- a jump straight up, crouched as it
        lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
        feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
@@ -207911,7 +207924,8 @@ const NW_SHIFT = {
           'Call it to the door or window too. It needs a while before it can go again.',
           'A light is cheap. A lock eats power fast. Run out and the post goes dark.'],
   won: "Shift's over.",
-  guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
+  guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
+  botPic: () => NW_PATROLPIC.front && NW_PATROLPIC.side ? NW_PATROLPIC : null,   // (the patrol bot in the game's own art: nwPatrolPics)   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
   power: { base: 0.085, cams: 0.05, lock: 0.32, light: 0.06, flash: 1.2 },
   bot: { arrive: 2.5, field: 4, cd: 30 },   // (the patrol bot: seconds to the glass, seconds before it can be called again)   // (Sir, 2026-12-16, "keep the post, tighten it": the light the cheap answer -- it sends a critter off -- the lock the dear one, for the pirates)
@@ -207989,14 +208003,14 @@ function nwDayGuardPrep(){
   const D = NW_DAYGUARD, s = scn(); if(D.busy || D.stand || !s || !s.add || typeof s.drawPersonHull !== "function") return;
   D.busy = true;
   const B = rosterBody(SP_GUARD_SEED.day), U = withAid(SECURITY_UNIFORM, B), walk = [];
-  const shot = (ph, moving, done) => {
+  const shot = (ph, moving, done, paint) => {
     const keep = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K, cx: s.cx, cy: s.cy, drawClip: s.drawClip };
     let g = null, rt = null;
     try { g = s.add.graphics().setVisible(false);
-      s.camX = 0; s.camY = 0; s.camZ = 0; s.K = D.H/150; s.cx = D.W/2; s.cy = D.H*0.95; s.drawClip = null;
+      s.camX = 0; s.camY = 0; s.camZ = 0; s.K = D.H/(paint ? 230 : 150); s.cx = D.W/2; s.cy = D.H*(paint ? 0.85 : 0.95); s.drawClip = null;
       /* (seen near level, as through the post's door: the world's projection with its pitch let down, so his face shows under his cap) */
       s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*D.pitch - (z - this.camZ))*this.K + this.cy }; };
-      s.drawPersonHull(g, 0, 0, 0, Math.PI*0.75, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, ph, moving, 0, 0, null, U, false, {}); }
+      if(paint) paint(g); else s.drawPersonHull(g, 0, 0, 0, Math.PI*0.75, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, ph, moving, 0, 0, null, U, false, {}); }
     catch(e){ console.warn('nwDayGuard', e); }
     finally { delete s.W; Object.assign(s, keep); }
     try { rt = s.add.renderTexture(0, 0, D.W, D.H).setVisible(false); rt.draw(g, 0, 0);
@@ -208004,8 +208018,27 @@ function nwDayGuardPrep(){
     catch(e){ if(rt) rt.destroy(); if(g) g.destroy(); done(null); }
   };
   const next = k => { if(k < 8) shot(k/8*Math.PI*2, true, img => { if(img) walk.push(img); next(k + 1); });
-    else shot(0, false, img => { D.walk = walk; D.stand = img; D.busy = false; }); };
+    else shot(0, false, img => { D.walk = walk; D.stand = img;
+      /* THE PATROL BOT, the same way (Sir, 2026-12-16: "this doesn't look like our bot"): the game's own patrolbot (drawProp, the post's
+         Security skin), face on and turned to roll, each also in the cameras' night vision (NW_PATROLPIC) */
+      const bot = (fd, done2) => shot(0, false, done2, g => s.drawProp(g, "patrolbot", 0, 0, 0, fd, 0, 0, 7, { skin: "security", still: true }));
+      bot(0.5, a => bot(1, b => { nwPatrolPics(a, b); D.busy = false; })); }); };
   next(0);
+}
+/* the patrol bot's pictures, read back: its box in the picture (its bounds, for sizing by its height) and a night-vision copy of each
+   (secPal's greens, by brightness) */
+const NW_PATROLPIC = { front: null, side: null };
+function nwPatrolPics(a, b){
+  const prep = img => { if(!img || !img.width) return null;
+    const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    let d; try { d = x.getImageData(0, 0, w, h); } catch(e){ return { img, nv: img, x0: 0, x1: w, y0: 0, y1: h }; }
+    let x0 = w, x1 = 0, y0 = h, y1 = 0; const px = d.data;
+    for(let y = 0; y < h; y++) for(let i = 0; i < w; i++){ const k = (y*w + i)*4; if(px[k + 3] < 20) continue;
+      if(i < x0) x0 = i; if(i > x1) x1 = i; if(y < y0) y0 = y; if(y > y1) y1 = y;
+      const L = (px[k]*0.3 + px[k + 1]*0.59 + px[k + 2]*0.11)/255; px[k] = 20 + L*120; px[k + 1] = 40 + L*170; px[k + 2] = 30 + L*130; }
+    const nv = document.createElement('canvas'); nv.width = w; nv.height = h; nv.getContext('2d').putImageData(d, 0, 0);
+    return { img, nv, x0, x1: x1 + 1, y0, y1: y1 + 1 }; };
+  NW_PATROLPIC.front = prep(a); NW_PATROLPIC.side = prep(b);
 }
 /* the night guard, while the story has him: where he is (world), and the same point in his room's frame for the kit */
 function nwGuardAt(now){ const G = NW.guard; if(!G) return null; const p = walkPathAt(G, now); if(!p || (p.there && G.gone)){ NW.guard = null; return null; } return p; }
