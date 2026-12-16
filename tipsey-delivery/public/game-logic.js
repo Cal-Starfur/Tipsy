@@ -29551,8 +29551,10 @@ function almsFolkList(){
   };
   const wstand = (kind, seed, dx, dy, fx, fy, extra) => { const q = P(dx, dy); L.push(Object.assign({ kind, seed, still: true, x: q.x, y: q.y, th: Math.atan2(fy - dy, fx - dx), look: null }, extra || {})); };
   const M = 330;                                              // round the monument's plaza
-  wroute('jogger', 0x42b1, [[-812, -812], [812, -812], [812, 812], [-812, 812], [-812, -812]], 0.085, 800, 0.05, { run: true });   // a jogger round the lawn's edge, outside the plots' fences
-  wroute('jogger', 0x42b2, [[806, 806], [-806, 806], [-806, -806], [806, -806], [806, 806]], 0.080, 800, 0.60, { run: true });
+  /* (Sir, 2026-12-15: the joggers "seemed off": they ran in pose.run at a walker's 0.085 and 0.080, their legs going faster than the ground
+     they covered -- now a jogger's pace, the boardwalk's (BW_STROLL 'jogger', 0.21 +-15%), and their stride the boardwalk's: queueAlmsFolk) */
+  wroute('jogger', 0x42b1, [[-812, -812], [812, -812], [812, 812], [-812, 812], [-812, -812]], 0.19, 800, 0.05, { run: true });   // a jogger round the lawn's edge, outside the plots' fences
+  wroute('jogger', 0x42b2, [[806, 806], [-806, 806], [-806, -806], [806, -806], [806, 806]], 0.22, 800, 0.60, { run: true });
   wroute('yoga',   0x42b3, [[-M, -M], [M, -M], [M, M], [-M, M], [-M, -M]], 0.034, 3000, 0.15);
   wroute('woman',  0x42b4, [[M, -M], [M, M], [-M, M], [-M, -M], [M, -M]], 0.030, 3500, 0.50);
   wroute('tourist', 0x42b7, [[0, -400], [0, -770]], 0.030, 6000, 0.25);                                            // up the north plot's path
@@ -29622,9 +29624,11 @@ function almsFolkAt(p, t, bx, by){
   }
   /* step round him, the way the boardwalk's walkers do -- only while he is slow (Sir, 2026-12-16: "they should all get knocked down. and
      have their own personal response to it": PASS_DODGE, as the street's crowd; at speed he is on them before they can, and they go down) */
-  const dx = x - bx, dy = y - by, d = Math.hypot(dx, dy);
-  if(d < 110 && d > 0.01){ const k = (110 - d)/d*0.7*PASS_DODGE.k; x += dx*k; y += dy*k; }
-  return { x, y, th, moving };
+  /* (p._cw: the crowd has them -- they step round each other, the other walkers, the furniture, the cars and him: updateCrowd -- and
+     their own step round him is off, as the boardwalk's: crowdFrom adds the crowd's step and stands them while they wait) */
+  if(!p._cw){ const dx = x - bx, dy = y - by, d = Math.hypot(dx, dy);
+    if(d < 110 && d > 0.01){ const k = (110 - d)/d*0.7*PASS_DODGE.k; x += dx*k; y += dy*k; } }
+  return crowdFrom(p, { x, y, th, moving });
 }
 function hoodRimSiteOfLot(lot){
   for(const s of HOOD_RIM_SITES){
@@ -218679,7 +218683,7 @@ class WorldScene extends Phaser.Scene {
       vq.push({ depth: dp, fn: (g, tt) => {
         const L = almsLook(p), ph = p.seed % 97;
         this.drawPersonHull(g, q.x, q.y, 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-          q.moving ? walkAt(q.x, q.y, (p.v ? Math.max(0.35, p.v/0.065) : 1), ph) : 0, q.moving, 0, 0, null, L.uniform, false,
+          q.moving ? walkAt(q.x, q.y, p.run ? BW_STROLL.kinds.find(k => k[0] === 'jogger')[3] : 1, ph) : 0, q.moving, 0, 0, null, L.uniform, false,
           p.run && q.moving ? (L.dress ? { dress: L.dress, run: 1 } : { run: 1 }) : (L.dress ? { dress: L.dress } : null));
       } });
     }
@@ -255114,6 +255118,16 @@ class WorldScene extends Phaser.Scene {
         }
       }
       if(DERBY_LEAVE.on) for(const p of DERBY_LEAVE.list) if(!p.knock) addXY(p, tt => shopperAtRaw(p, tt), true, tt => shopperAt(p, tt));   // (the derby's families going home: as the shoppers)
+      /* the almshouse court's people, Ferris Field's joggers and visitors and the community garden's gardeners (Sir, 2026-12-15: "they
+         need to be like people and check for obsticles"): they only stepped round him, and ran through each other, the field's
+         walkers and whoever stood in the way -- now in the crowd as the boardwalk's (the still ones too: stood in the others' way) */
+      { const quitA = o => { if(o._avX){ o._avX = o._avY = 0; o._avS = 0; o._avVX = o._avVY = 0; } o._spd = 1; o._cw = false; };
+        for(const p of almsFolkList()){
+          if(p.knock){ quitA(p); continue; }
+          const q0 = p.still ? p : almsFolkAt(p, t);
+          if(!near(q0.x, q0.y)){ if(p._cw) quitA(p); continue; }
+          p._cw = true; addXY(p, tt => almsFolkAt(p, tt), !p.still, tt => almsFolkAt(p, tt));
+        } }
       for(const w of parkWalkersOf(grid)){ if(w.knock) continue; const q0 = parkWalkRaw(w, t); if(q0 && near(q0.x, q0.y)) addXY(w, tt => parkWalkRaw(w, tt), true, tt => parkWalkAt(w, tt)); }   // (the park's trail walkers)
       for(const tr of (this.trafficActive(t) || [])) if(tr.errand && !tr.knock) addXY(tr.errand, tt => errandPersonRaw(tr.errand, tt), false, tt => errandPerson(tr.errand, tt));
       /* the pavement's own walkers (the route's and the city's): their sidestep goes on in their frame */
