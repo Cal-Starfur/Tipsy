@@ -104,3 +104,8 @@ Nothing in the Flats moves; the plan round it meets it as a real city would.
   along their own streets (inside, never the border) -- the carried-on street that reaches an avenue is marked `ave` and the lattice
   street right across is the avenue's line on the minimap. In the street the Flats are unchanged.
 - **Overpasses** are picked to keep the most of them: of the crossings that can go over, the one crowding out the fewest others first.
+
+## SP11: bike routes, not every street (Sir, 2026-12-16: "we want to cut bike lanes to only specifc bike routs it doesnt have to be every street in the city")
+The green lanes (BIKE_LANE) are painted on the routes only (`BIKE_ROUTE`): on the grid, every third street each way (lattice lines at
+`at` mod `every`: in the Flats lines 1, 4 and 7); in the street plan the avenues, and each grid route carried on out of the Flats until
+it meets one (`e.bike` in `streetPlan`). A corner piece round a bend is laid only where both streets are routes.

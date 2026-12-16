@@ -69371,6 +69371,12 @@ function rollTrafficKind(tr){
 /* the street's green bike lanes (BIKE LANES, road pass): their half-width about STREET_RIDER.lane, the white edge lines' width, how far
    short of a junction's mouth they stop, the shortest run worth painting, a stencil every so far, its wheels' radius and line */
 const BIKE_LANE = { half: 34, line: 5, end: 60, min: 240, every: 900, wheel: 9, stroke: 2.2, green: 0x3e9a5c };
+/* BIKE ROUTES (Sir, 2026-12-16: "we want to cut bike lanes to only specifc bike routs it doesnt have to be every street in the city"): the lanes
+   are painted on the routes only -- on the grid every third street each way (the lattice lines at `at` mod `every`, both ways: in the Flats
+   lines 1, 4 and 7); in the street plan the avenues, and each grid route carried on out of the Flats until it meets one (streetPlan's e.bike) */
+const BIKE_ROUTE = { every: 3, at: 1 };
+function bikeRouteLine(v){ const n = Math.round(v/BLOCK); return Math.abs(v - n*BLOCK) < 1 && ((n - BIKE_ROUTE.at) % BIKE_ROUTE.every + BIKE_ROUTE.every) % BIKE_ROUTE.every === 0; }
+function bikeRouteEdge(a, b){ return a.y === b.y ? bikeRouteLine(a.y) : a.x === b.x ? bikeRouteLine(a.x) : false; }
 const STREET_RIDER = { lane: 222, speed: 0.30, spacing: 12000,   // was 7000: fewer on the street (see RIDER.share)
   activeR: 5000, stopBot: 190, gap: 150, hitR: 30, hitMs: 2500,
   /* KNOCKED OFF (Sir, 2026-10-12: "they don't get knocked down if I hit
@@ -224956,7 +224962,7 @@ class WorldScene extends Phaser.Scene {
     yield;
     { const BL = BIKE_LANE, h = BL.half, o0 = STREET_RIDER.lane - h, o1 = STREET_RIDER.lane + h;
       for(const edge of r.grid.edges){
-        if(!nearSeg(edge.a, edge.b, cullSpan) || edge.harbor) continue;
+        if(!nearSeg(edge.a, edge.b, cullSpan) || edge.harbor || !bikeRouteEdge(edge.a, edge.b)) continue;   // (BIKE_ROUTE: the routes only)
         const dv = DIRV[edge.f], rv = DIRV[(edge.f+1)%4];
         let { sx, sy, len } = midRun(edge.a, edge.b, dv);
         if(edge.a.svGate){ const cut = sierraGeo().round.r - ROAD_HALF; sx += dv.x*cut; sy += dv.y*cut; len -= cut; }
@@ -272253,12 +272259,15 @@ function streetPlan(){
   edges.forEach(e => { const o = overs.findIndex(q => q.li === e.li); if(o >= 0 && e.kind === "art") e.overLine = o + 1; });
   /* SP10, TWO AVENUES ON THROUGH THE FLATS (paint only): a carried-on Flats street that reaches an avenue becomes the avenue's way in, and its
      Flats street right across is marked as the avenue (the minimap's avenue line) -- nothing in the Flats moves. One across, one down, where there are. */
+  /* BIKE_ROUTE: the avenues, and the grid's routes carried on out of the Flats until they meet one */
+  edges.forEach(e => { if(e.kind === "art") e.bike = true; });
   const aveFlats = []; { const artAt = new Set(); edges.forEach(e => { if(e.kind === "art"){ artAt.add(e.a); artAt.add(e.b); } });
     const byLi = new Map(); edges.forEach(e => { if(e.flats || e.li != null && polys[e.li] && polys[e.li].flats){ let a = byLi.get(e.li); if(!a) byLi.set(e.li, a = []); a.push(e); } });
     const cand = [];
     for(const [li, es] of byLi){ const L = polys[li], s0 = L.pts[0], dx = Math.round(L.pts[1][0] - s0[0] > 0.02 ? 1 : L.pts[1][0] - s0[0] < -0.02 ? -1 : 0), dy = dx ? 0 : (L.pts[1][1] > s0[1] ? 1 : -1);
       let at = nodes.findIndex(n => Math.hypot(n.x/B - s0[0], n.y/B - s0[1]) < 0.03); if(at < 0) continue; const run = []; let found = false;
       for(let g = 0; g < 12; g++){ const e = es.find(q => !run.includes(q) && (q.a === at || q.b === at)); if(!e) break; run.push(e); at = e.a === at ? e.b : e.a; if(artAt.has(at)){ found = true; break; } }
+      if(bikeRouteLine((dx ? s0[1] : s0[0])*B)) for(const e of run) e.bike = true;
       if(!found) continue; let len = 0; for(const e of run) for(let k = 1; k < e.pts.length; k++) len += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]);
       /* across the Flats: back along the lattice street from the rim to the Flats' far side */
       const far = [s0[0], s0[1]], latOn = (x, y) => x >= 0 && y >= 0 && spLatticeCell(x, y);
@@ -272887,8 +272896,9 @@ function spGroundPaint(S, g, onScreen, cullSpan){
         quad([[A.x, A.y], [B.x, B.y], [Cc.x, Cc.y], [D.x, D.y]], d.roadLine, roadPaintWear(A.x, A.y), 3); } }
     /* the bike lanes (BIKE_LANE): green between two white lines on the riders' line each side, a stencil now and then */
     { const BL = BIKE_LANE, tMax = STREET_RIDER.lane + BL.half + BL.line;
-      const [b0, b1] = blSpan(st), bends = [0, 1].map(end => { const bb = plBikeBend(KT, st, end); return bb && st.k < bb.ob.k && blSpan(bb.ob)[2] ? bb : null; });
-      if(b1 - b0 >= BL.min) for(const sd of [-1, 1]){
+      const bikeOn = q => !!(P.edges[q.k] && P.edges[q.k].bike);   // (BIKE_ROUTE: the routes only)
+      const [b0, b1] = blSpan(st), bends = [0, 1].map(end => { const bb = plBikeBend(KT, st, end); return bb && st.k < bb.ob.k && bikeOn(bb.ob) && blSpan(bb.ob)[2] ? bb : null; });
+      if(bikeOn(st) && b1 - b0 >= BL.min) for(const sd of [-1, 1]){
         const rw = lotDriveRand(natStrSeed("spbl" + st.k + sd)), t0 = sd*(STREET_RIDER.lane - BL.half), t1 = sd*(STREET_RIDER.lane + BL.half);
         const wear = 0.55 + 0.45*roadPaintWear(C.at(b0, t1).x, C.at(b0, t1).y);
         const Qa = (u, u1, a, b, col, al) => { const p = C.at(u, a), q = C.at(u1, a), r = C.at(u1, b), s = C.at(u, b); quad([[p.x, p.y], [q.x, q.y], [r.x, r.y], [s.x, s.y]], col, al, 2.9); };
