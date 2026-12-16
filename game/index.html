@@ -212473,14 +212473,22 @@ function parkWalkAt(w, t){
   if(p && w._spd !== undefined && w._spd < CROWD.still) p.moving = false;
   return p;
 }
+/* (Sir, 2026-12-16: "alot of people in the park dont have colision": the trail's walkers and joggers had no knock spec, so he drove
+   through them at speed -- now knocked down as the boardwalk's strollers are, their clock (_dly) held while they are down) */
 CITY_PEOPLE.add({ name: 'park walkers', where: "Veterans Memorial Park's trail", solid: false,
+  knock: { kind: 'stroller', make(p){ return { look: cpLookArr(cpLook(p)) }; } },
   each(scene, t, fn){
     const grid = scene.route && scene.route.grid;
-    for(const w of parkWalkersOf(grid)){ const p = parkWalkAt(w, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: p.moving, kind: w.jog ? 'jogger' : 'walker', look: p.look, ref: w })); }
+    for(const w of parkWalkersOf(grid)){
+      if(w.knock) continue;                                                        // (down: the knocked-down group has them)
+      const p = parkWalkAt(w, t);
+      if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: p.moving, kind: w.jog ? 'jogger' : 'walker', look: p.look, ref: w, hold: dt => { w._dly = (w._dly || 0) + dt; } }));
+    }
   } });
 function parkWalkQueue(scene, t, queuePerson, layerFor){
   const grid = scene.route && scene.route.grid, now = scene.time.now;
   for(const w of parkWalkersOf(grid)){
+    if(w.knock) continue;                                                          // (down: queueKnocks draws them)
     const p = parkWalkAt(w, now);
     if(!p || !scene.visProp("people", p.x, p.y)) continue;
     const L = p.look, px = p.x, py = p.y, mv = p.moving;
@@ -212568,6 +212576,32 @@ CITY_PEOPLE.add({ name: 'park lawn', where: "the parks' lawns: picnics, ball gam
     for(const g of parkLawnGroups(grid)){ if(Math.abs(g.x - bx) + Math.abs(g.y - by) > 5000) continue;
       for(const p of parkLawnPeople(g)) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: g.kind === 'picnic' ? 'picnicker' : 'park visitor', look: p.L, h: p.sit ? 90 : null })); }
   } });
+/* THE LAWN'S PEOPLE ARE SOLID (Sir, 2026-12-16: "alot of people in the park dont have colision"): the group said solid but no blocker
+   was registered, so he drove through the picnics, the ball games and the kite flyers. Each stands where parkLawnPeople puts them (a
+   picnic's blanket and those round it one round solid); bucketed by 600 once, asked only by day */
+const PARK_LAWN_HIT = { cell: 600, personR: 16, picnicR: 96 };
+function parkLawnPeopleBlock(scene, x, y, r){
+  if(!parkLawnOn()) return false;
+  const grid = scene && scene.route && scene.route.grid;
+  if(!grid) return false;
+  const H = PARK_LAWN_HIT, C = H.cell;
+  let M = grid._lawnHit;
+  if(!M){
+    M = grid._lawnHit = new Map();
+    const put = (px, py, pr) => { const k = Math.floor(px/C) + "," + Math.floor(py/C); let L = M.get(k); if(!L) M.set(k, L = []); L.push(px, py, pr); };
+    for(const g of parkLawnGroups(grid)){
+      if(g.kind === 'picnic'){ put(g.x, g.y, H.picnicR); continue; }
+      for(const p of parkLawnPeople(g)) put(p.x, p.y, H.personR);
+    }
+  }
+  const i0 = Math.floor((x - r - H.picnicR)/C), i1 = Math.floor((x + r + H.picnicR)/C), j0 = Math.floor((y - r - H.picnicR)/C), j1 = Math.floor((y + r + H.picnicR)/C);
+  for(let i = i0; i <= i1; i++) for(let j = j0; j <= j1; j++){
+    const L = M.get(i + "," + j); if(!L) continue;
+    for(let k = 0; k < L.length; k += 3){ const dx = x - L[k], dy = y - L[k + 1], R = r + L[k + 2]; if(dx*dx + dy*dy < R*R) return true; }
+  }
+  return false;
+}
+CITY_PEOPLE.blocks('world', (x, y, r) => parkLawnPeopleBlock(typeof scn === "function" ? scn() : null, x, y, r), { block: OW_DECK_BLOCK, ground: true });
 function parkLawnQueue(scene, t, queuePerson, layerFor){
   if(!parkLawnOn()) return;
   const grid = scene.route && scene.route.grid, now = scene.time.now, K = scene.K;
@@ -255473,7 +255507,7 @@ class WorldScene extends Phaser.Scene {
         }
       }
       if(DERBY_LEAVE.on) for(const p of DERBY_LEAVE.list) if(!p.knock) addXY(p, tt => shopperAtRaw(p, tt), true, tt => shopperAt(p, tt));   // (the derby's families going home: as the shoppers)
-      for(const w of parkWalkersOf(grid)){ const q0 = parkWalkRaw(w, t); if(q0 && near(q0.x, q0.y)) addXY(w, tt => parkWalkRaw(w, tt), true, tt => parkWalkAt(w, tt)); }   // (the park's trail walkers)
+      for(const w of parkWalkersOf(grid)){ if(w.knock) continue; const q0 = parkWalkRaw(w, t); if(q0 && near(q0.x, q0.y)) addXY(w, tt => parkWalkRaw(w, tt), true, tt => parkWalkAt(w, tt)); }   // (the park's trail walkers)
       for(const tr of (this.trafficActive(t) || [])) if(tr.errand && !tr.knock) addXY(tr.errand, tt => errandPersonRaw(tr.errand, tt), false, tt => errandPerson(tr.errand, tt));
       /* the pavement's own walkers (the route's and the city's): their sidestep goes on in their frame */
       const peds = [];
