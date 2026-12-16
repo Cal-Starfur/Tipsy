@@ -195203,7 +195203,7 @@ function cpLook(p){ return p.look || (p.lookFn ? (p.look = p.lookFn()) : null); 
      }
    The entry says where they are and how to hold their clock; the spec says what it means to hit them. */
 /* THEIR OWN WORDS (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"): a population's
-   knock spec can hand knockDown `lines` -- { up, mad, kind, leave, kindLeave }, each an array of lines in who they are (the guard's,
+   knock spec can hand knockDown `lines` -- { up, mad, kind, leave, kindLeave, kick } (and `noKick`: words, never a boot -- the school's pupils), each an array of lines in who they are (the guard's,
    the fishmonger's, a pupil's) -- and the getting up, the words and the walking off say those; any it leaves out are the street's */
 function knockLines(K, k){
   const L = K && K.lines, a = L && (L[k] || (k === 'kindLeave' ? L.leave : k === 'kind' ? null : null));
@@ -209055,7 +209055,7 @@ function tpeYardOpen(scene){
 }
 function tpeYardAt(scene, p, now){
   const fr = tpeYardAt.fr || (tpeYardAt.fr = hoodRimFrame(HOOD_RIM_SITES.find(s => s.name === 'Tide Pool Elementary')));
-  const q = p.at(now), w = fr.toWorld(q.a, q.b);
+  const q = p.at(now - (p._dly || 0)), w = fr.toWorld(q.a, q.b);   // (_dly: their clock held while they were knocked down -- TPE_KO)
   return { x: w.x, y: w.y, z: q.z || 0, th: q.th, moving: !!q.moving, pose: q.pose || null, gait: now*PEOPLE_ART.walkSpeed*(/^(hoop|run|soccer|tag)/.test(p.id) ? 1.6 : 1) };
 }
 function tpeQueue(scene, t, queuePerson, layerFor){
@@ -209067,6 +209067,7 @@ function tpeQueue(scene, t, queuePerson, layerFor){
   const now = scene.time.now, list = tpeYardCast();
   for(const p of list){
     if(p.grp === 'B' && !Y.rec) continue;
+    if(p.knock) continue;                                                          // (down: queueKnocks draws them)
     const d = tpeYardAt(scene, p, now);
     if(!scene.visProp("people", d.x, d.y, d.z)) continue;
     /* (the back field's people are behind the range: under its pieces, over the site's ground -- the site's own order, not x + y) */
@@ -209078,7 +209079,7 @@ function tpeQueue(scene, t, queuePerson, layerFor){
     });
   }
   /* the jump rope, between the two turners' hands, over the jumper */
-  if(Y.rec && TPE_Y.rope){
+  if(Y.rec && TPE_Y.rope && !list.some(p => p.knock && (p.id === 'rope-1' || p.id === 'rope-2'))){   // (a turner knocked down lets go of it: no rope)
     const R = TPE_Y.rope, a = fr.toWorld(R.a, R.b), mx = a.x + R.w/2;
     if(scene.visProp("people", mx, a.y, 0)) queuePerson(mx, a.y + 8, (g, tt) => {
       const lg = layerFor(mx, a.y), phv = R.ph(tt || now), pts = [];
@@ -209087,14 +209088,52 @@ function tpeQueue(scene, t, queuePerson, layerFor){
     });
   }
 }
+/* KNOCKED DOWN IN THE YARD (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"): the yard's
+   people had no knock spec, so he went through them all. Now everyone he can get to goes over -- the crossing guard on the pavement, the
+   duty teachers, every pupil -- each with words of their own. The pupils are kids (mood 'young'): never hurt, they bounce up for more and
+   tell on him; the guard and the teachers are grown-ups on duty and keep their manners ('polite'), about the sign and the school zone.
+   Who he can get to: anyone on the ground (z up to TPE_KO.zMax); not the ones up the slide's tower, on its chute or high on the dome.
+   Those on or in the apparatus (the swings, the sandbox, the slide's foot, the dome's skirt, the benches) sit inside its solid, which
+   stops him short of the street's circle: they are met at TPE_KO.apR (the seat's reach, and the swing set's 40 of frame) and land on the
+   ground beside it (z 0). Their clock (p._dly) is held while they are down, so they get up where they went over. */
+const TPE_KO = { zMax: 30, apR: 72, ap: /^(swing|slide|dome|sand|bench)/ };
+const TPE_KO_LINES = {
+  guard: { down: ["Whoa! Stop means stop!", "Hey! The sign was up!", "Easy! This is a crosswalk!"],
+           up: ["Still got the sign. Good.", "Twenty years on this corner. First robot.", "Vest's fine. I'm fine."],
+           kind: ["When the sign's up, you stop. Robots too.", "Slow down, buddy. Kids cross here.", "School zone. Fifteen, tops.", "Wait for my whistle next time, okay?"],
+           kindLeave: ["Back to my corner.", "Eyes on the crosswalk.", "Next time, you wait for the sign."] },
+  teacher: { down: ["Oof! Not on the playground!", "Excuse me!", "Walking feet, please!"],
+             up: ["I'm fine, everyone. Keep playing.", "Nobody laugh. I see you.", "That's going in my report."],
+             kind: ["This is a school zone. Walking pace.", "We don't run on the playground. Or roll.", "Slow down. There are kids everywhere.", "Do I need to call your owner?"],
+             kindLeave: ["Back to yard duty.", "Okay, everyone, nothing to see!", "I need a coffee."] },
+  pupil: { up: ["Again! Again!", "That was AWESOME!", "I'm okay! I bounced!", "Did you see me fly?!", "Do it again!"],
+           mad: ["I'm telling the teacher!", "No robots on the playground!", "You have to say sorry!", "Tag! You're it!", "That's a foul!"],
+           leave: ["TEACHER! The robot did it!", "Can it do that again?", "Wait till I tell my mom!", "Back to recess!", "Robots can't play here!"] }
+};
+/* the pupil's first word, by what they were doing */
+const TPE_KO_DOWN = [[/^swing/, "Hey! I was swinging!"], [/^slide/, "My turn on the slide!"], [/^dome/, "I fell off the dome!"], [/^sand/, "My sandcastle!"],
+  [/^hoop/, "Foul! That's a foul!"], [/^tether/, "Hey! It's my turn!"], [/^hopscotch/, "I was on seven!"], [/^rope/, "You made me trip!"],
+  [/^four/, "Out of bounds!"], [/^tag/, "No tagging with robots!"], [/^(run|soccer|keeper)/, "Wheel ball! That's a wheel ball!"], [/^bench/, "I was sitting!"]];
 CITY_PEOPLE.add({ name: 'Tide Pool Elementary yard', where: "Tide Pool Elementary's yard while the school is open: the crossing guard by the west gate, the teacher on yard duty, the PE class at the hoops, tetherball and hopscotch, and at recess the swings, the slide, the dome, the sandbox, jump rope, four-square and the benches", solid: false,
+  knock: { kind: 'stroller',
+    test(p, scene){ if((p.z || 0) > TPE_KO.zMax) return false;
+      const r = p.ap ? TPE_KO.apR : 34; return Math.abs(p.x - scene.botX) < r && Math.abs(p.y - scene.botY) < r && Math.hypot(p.x - scene.botX, p.y - scene.botY) < r; },
+    make(p){
+      const role = p.kind === 'pupil' ? 'pupil' : p.kind === 'crossing guard' ? 'guard' : 'teacher', id = p.ref.id;
+      const dn = role === 'pupil' ? [(TPE_KO_DOWN.find(([re]) => re.test(id)) || [0, "Whoa!"])[1], "Wheee-- oof!"] : TPE_KO_LINES[role].down;
+      /* (noKick: the pupils are little ones -- words and tattling, never a boot. The kick is updateKnocks' to decide (mood 'young' kicks 70%):
+         this flag asks it not to, once it reads one) */
+      return { look: cpLookArr(cpLook(p)), z: 0, mood: role === 'pupil' ? 'young' : 'polite', sayDown: dn, lines: TPE_KO_LINES[role], noKick: role === 'pupil' };
+    } },
   each(scene, t, fn){
     if(!TPE_Y.open) return;
     const now = scene.time.now;
     for(const p of tpeYardCast()){
       if(p.grp === 'B' && !TPE_Y.rec) continue;
+      if(p.knock) continue;                                                        // (down: the knocked-down group has them)
       const d = tpeYardAt(scene, p, now), L = walkinStaffLook(p.s);
-      fn(cpEntry(this, { x: d.x, y: d.y, z: d.z, th: d.th, moving: d.moving, kind: p.s.look === 'kid' ? 'pupil' : p.id === 'guard' ? 'crossing guard' : 'teacher', look: L }));
+      fn(cpEntry(this, { x: d.x, y: d.y, z: d.z, th: d.th, moving: d.moving, kind: p.s.look === 'kid' ? 'pupil' : p.id === 'guard' ? 'crossing guard' : 'teacher', look: L,
+        ref: p, ap: TPE_KO.ap.test(p.id), hold: dt => { p._dly = (p._dly || 0) + dt; } }));
     }
   } });
 /* ==================== PELICAN HARBOR, OPEN (Sir, 2026-11-01: "the shop itself should be active") ====================
@@ -253725,7 +253764,7 @@ class WorldScene extends Phaser.Scene {
         if(K.noConf && !K.conf){ this.knockEnd(K, t); list.splice(i, 1); continue; }   // (no words: up, and on with what they were doing)
         const st = this.knockStand(K);
         if(!K.conf && ow && ow.on && this.state === "play" && !ow.lift && !ow.deck && !this._riderMeet && !this._knockMeet && !(this._willMeet && this._willMeet.kst === "talk") && Math.hypot(this.botX - st.x, this.botY - st.y) < SR.confR){
-          K.conf = { M: meetWalk(ow, { x: st.x, y: st.y }, t, 0, this), kick: K.mood === 'polite' || K.chair ? false : Math.random() < (K.mood === 'young' ? 0.7 : SR.kickP) };   // (a wedding guest has words, never a kick)
+          K.conf = { M: meetWalk(ow, { x: st.x, y: st.y }, t, 0, this), kick: K.mood === 'polite' || K.chair || K.noKick ? false : Math.random() < (K.mood === 'young' ? 0.7 : SR.kickP) };   // (a wedding guest has words, never a kick)
           this.confChase(K.conf, t);
           this._knockMeet = K;
         }
@@ -253787,7 +253826,7 @@ class WorldScene extends Phaser.Scene {
     }
     if(C.kickT !== undefined && t >= C.kickT){
       const ke = t - C.kickT, w = M.to;
-      if(!C.kickSaid){ C.kickSaid = true; this.npcSay(K, at, sayPick(SAY.kick), 1800, "mad"); }
+      if(!C.kickSaid){ C.kickSaid = true; this.npcSay(K, at, sayPick(knockLines(K, 'kick') || SAY.kick), 1800, "mad"); }
       if(!C.kickDone && ke >= PED_KICK.windup + PED_KICK.swing*0.5){
         C.kickDone = true;
         if(this.state === "play" && Math.hypot(this.botX - w.x, this.botY - w.y) < PED_KICK.reach){
