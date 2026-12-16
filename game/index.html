@@ -272029,6 +272029,29 @@ function plLoopAt(K, u){
   return { x: K.pts[lo][0] + (K.pts[b][0] - K.pts[lo][0])*f, y: K.pts[lo][1] + (K.pts[b][1] - K.pts[lo][1])*f, nx: nx/l, ny: ny/l, k: lo };
 }
 /* THE KIT, built once: the kerb lines, the crossings (and the ramps and cuts they make), each street's mid run */
+/* PL_BIKE_BEND (Sir, 2026-12-16: "we need a helper for the bike paths so they dont cross over in the near corner and disconnect in the far
+   corner"): where a street bends at a node between two streets (no junction), each side's bike lane is one piece round the corner, mitred
+   -- each street's lane stops short of the bend by the same cut, and a corner piece joins the two along the bend's mitre (every offset
+   t, measured left of the way through, meets the other street's at node + m*t) -- so the outer lane never runs on past the other and
+   the inner one never stops short of it. Offsets are "left of the way" (A into the node, on out along B). Null for a hairpin. */
+function plBikeBend(KT, st, end){
+  const E = end ? st.B : st.A; if(!E || !E.bend) return null;
+  if(!KT._byK) Object.defineProperty(KT, "_byK", { value: new Map(KT.streets.map(q => [q.k, q])) });
+  const ob = KT._byK.get(E.bend.k); if(!ob) return null; const oe = E.bend.at;
+  const uA = end ? st.C.len : 0, uB = oe ? ob.C.len : 0, sA = end ? 1 : -1, sB = oe ? -1 : 1;
+  const p = st.C.at(uA, 0), q = st.C.at(uA - sA*12, 0), r = ob.C.at(uB + sB*12, 0), pb = ob.C.at(uB, 0);
+  let ax = p.x - q.x, ay = p.y - q.y, al = Math.hypot(ax, ay) || 1, bx = r.x - pb.x, by = r.y - pb.y, bl = Math.hypot(bx, by) || 1;
+  const c = (ax*bx + ay*by)/(al*bl); if(c < -0.5) return null;
+  /* (a bend in a junction's box -- streets crossing all but at one point -- or too short to hold its cut: no corner piece) */
+  const tan = Math.sqrt((1 - c)/(1 + c)), cut = (STREET_RIDER.lane + BIKE_LANE.half + BIKE_LANE.line)*tan + 2;
+  if(cut*2 + BIKE_LANE.min > Math.min(st.C.len, ob.C.len) || (KT.junctions || []).some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 3*ROAD_HALF + cut)) return null;
+  const nAx = p.nx*sA, nAy = p.ny*sA, nBx = pb.nx*sB, nBy = pb.ny*sB, d = 1 + nAx*nBx + nAy*nBy;
+  return { ob, oe, sA, sB, x: p.x, y: p.y, mx: (nAx + nBx)/d, my: (nAy + nBy)/d, tan,
+    /* the corner piece between offsets ta..tb (left of the way), each street's lane cut back by cut */
+    piece(ta, tb, cut){ const uEa = end ? st.C.len - cut : cut, uEb = oe ? ob.C.len - cut : cut;
+      const A_ = t => { const v = st.C.at(uEa, t*sA); return [v.x, v.y]; }, B_ = t => { const v = ob.C.at(uEb, t*sB); return [v.x, v.y]; }, M = t => [this.x + this.mx*t, this.y + this.my*t];
+      return [A_(ta), M(ta), B_(ta), B_(tb), M(tb), A_(tb)]; } };
+}
 function plKit(P){
   if(P._kit) return P._kit;
   const RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR, TAU = Math.PI*2;
@@ -272055,6 +272078,8 @@ function plKit(P){
       if(m === 1) back = 0;
       const Dc = back + PL_CROSS_OFF;
       ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1, w: a.w };
+      if(m === 2 && !n.ring && !a.rim){ const b = A[1 - s]; if(!b.rim){ const eb = P.edges[b.k];   /* (a bend: the street it runs on into -- PL_BIKE_BEND) */
+        ends[a.k][atA ? 0 : 1].bend = { k: b.k, at: eb.pts[0][0] === b.out[0][0] && eb.pts[0][1] === b.out[0][1] ? 0 : 1 }; } }
       if(!junction || a.rim) continue;
       const C = plCurve(a.out); if(C.len < Dc + ZEBRA.half + 300) { ends[a.k][atA ? 0 : 1].Dc = 0; continue; }
       const c = C.at(Dc, 0), q = C.at(Dc + 1, 0), ux = q.x - c.x, uy = q.y - c.y, ul = Math.hypot(ux, uy) || 1;
@@ -272104,7 +272129,8 @@ function plKit(P){
       for(let s = A0.s; s >= 0; s -= 20){ const q = A0.C.at(s, sd*st[0].w); if(rvD(q.x, q.y) < lim) SS.push(put(A0.C, s, sd*st[0].w)); }
       for(let s = 0; s <= A1.s; s += 20){ const q = A1.C.at(s, -sd*st[1].w); if(rvD(q.x, q.y) < lim) SS.push(put(A1.C, s, -sd*st[1].w)); }
       if(SS.length > 1) bridgeKerbs.push(SS); } });
-  return (P._kit = { kerbs, cross, ramps, streets, rampHash: rh, nodeW, bridgeKerbs });
+  const junctions = P.nodes.filter((n, ni) => n.ring || arms[ni].filter(a => !a.rim).length >= 3).map(n => [n.x, n.y]);   // (PL_BIKE_BEND keeps off them)
+  return (P._kit = { kerbs, cross, ramps, streets, rampHash: rh, nodeW, bridgeKerbs, junctions });
 }
 /* the plan's ramp mouths, open to him (owAtRampMouth): from the stone's road face to the back of the pad, the pad and its flares across */
 /* THE PLAN'S STREET FURNITURE, the Flats' own (cityFurnitureForEdge's kerb passes, the same strides and gates): along each kerb line
@@ -272387,14 +272413,20 @@ function spGroundPaint(S, g, onScreen, cullSpan){
       quad([g2(a, 0), g2(b, 0), g2(b, CURB_W), g2(a, CURB_W)], GUT, 1, 0.6); quad([g2(a, 0), g2(b, 0), g2(b, CURB_W*0.3), g2(a, CURB_W*0.3)], GUT_GRIME, 0.45, 0.6); } }
   /* 4. THE PAINT, mid-run as the Flats': the centre dashes (clear of the zebras), the bike lanes, the zebras and stop lines */
   const ZW = ZEBRA.half;
+  /* (a street's bike lane run: off the zebras and junction boxes, and at a bend cut back for the corner piece -- PL_BIKE_BEND; [b0, b1, drawn]) */
+  const blSpan = st => { const BL = BIKE_LANE, zw = ZW + ZEBRA.gap + ZEBRA.w + 10, L = st.C.len, tMax = STREET_RIDER.lane + BL.half + BL.line;
+    const cutAt = end => { const bb = plBikeBend(KT, st, end); return bb ? tMax*bb.tan + 2 : null; }, cA = cutAt(0), cB = cutAt(1);
+    const b0 = cA != null ? cA : st.A.Dc ? st.A.Dc + zw : (st.A.junction ? st.A.back : 0) + BL.end;
+    const b1 = L - (cB != null ? cB : st.B.Dc ? st.B.Dc + zw : (st.B.junction ? st.B.back : st.B.dead ? st.w : 0) + BL.end);
+    return [b0, b1, b1 - b0 >= BL.min]; };
   for(const st of streets){ const L = st.C.len, C = st.C;
     const lo = st.A.Dc ? st.A.Dc + ZW + 14 : st.A.junction ? st.A.back : 0, hi = L - (st.B.Dc ? st.B.Dc + ZW + 14 : st.B.junction ? st.B.back : st.B.dead ? st.w : 0);
     if(hi - lo > 40){ const DASH = T2*2.5, n = Math.max(1, Math.round((hi - lo)/DASH)), per = (hi - lo)/n;
       for(let i = 0; i < n; i++){ const a = lo + per*0.25 + i*per, b = a + per*0.5, A = C.at(a, -4), B = C.at(b, -4), Cc = C.at(b, 4), D = C.at(a, 4);
         quad([[A.x, A.y], [B.x, B.y], [Cc.x, Cc.y], [D.x, D.y]], d.roadLine, roadPaintWear(A.x, A.y), 3); } }
     /* the bike lanes (BIKE_LANE): green between two white lines on the riders' line each side, a stencil now and then */
-    { const BL = BIKE_LANE, zw = ZW + ZEBRA.gap + ZEBRA.w + 10;
-      const b0 = st.A.Dc ? st.A.Dc + zw : (st.A.junction ? st.A.back : 0) + BL.end, b1 = L - (st.B.Dc ? st.B.Dc + zw : (st.B.junction ? st.B.back : st.B.dead ? st.w : 0) + BL.end);
+    { const BL = BIKE_LANE, tMax = STREET_RIDER.lane + BL.half + BL.line;
+      const [b0, b1] = blSpan(st), bends = [0, 1].map(end => { const bb = plBikeBend(KT, st, end); return bb && st.k < bb.ob.k && blSpan(bb.ob)[2] ? bb : null; });
       if(b1 - b0 >= BL.min) for(const sd of [-1, 1]){
         const rw = lotDriveRand(natStrSeed("spbl" + st.k + sd)), t0 = sd*(STREET_RIDER.lane - BL.half), t1 = sd*(STREET_RIDER.lane + BL.half);
         const wear = 0.55 + 0.45*roadPaintWear(C.at(b0, t1).x, C.at(b0, t1).y);
@@ -272402,6 +272434,10 @@ function spGroundPaint(S, g, onScreen, cullSpan){
         for(let u = b0; u < b1 - 1;){ const u1 = Math.min(b1, u + 120 + rw()*260); Qa(u, u1, t0, t1, BL.green, (0.68 + 0.14*rw())*wear); u = u1; }
         for(const t of [t0, t1]) for(let u = b0; u < b1 - 1;){ const u1 = Math.min(b1, u + 30 + rw()*70), gap = rw() < 0.1;
           if(!gap) Qa(u, u1, t - BL.line/2, t + BL.line/2, d.roadLine, (0.45 + 0.5*rw())*wear); u = u1 + (gap ? 6 + rw()*14 : 0); }
+        /* (round a bend: the corner piece joining it to the next street's, green and both white lines -- PL_BIKE_BEND) */
+        for(const bb of bends){ if(!bb) continue; const cut = tMax*bb.tan + 2, tt = t => t*bb.sA;
+          quad(bb.piece(tt(t0), tt(t1), cut), BL.green, 0.75*wear, 2.9);
+          for(const t of [t0, t1]) quad(bb.piece(tt(t - BL.line/2), tt(t + BL.line/2), cut), d.roadLine, 0.7*wear, 2.9); }
         const n = Math.max(1, Math.round((b1 - b0)/BL.every)), tc = sd*STREET_RIDER.lane, hd = sd > 0 ? 1 : -1;
         for(let k = 0; k < n; k++){ const uc = b0 + (b1 - b0)*(k + 0.5)/n, R = BL.wheel, wb = R*2.6;
           const Pp = (f, x) => { const q = C.at(uc + hd*f, tc + x); return S.W(q.x, q.y, 3); };

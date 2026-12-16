@@ -68,3 +68,10 @@ Then (Sir, 2026-12-16: "i want the blocks to still be closer in size"): the targ
 A face over 1.4 block² is cut (up to 10 rounds); a face under 0.55 block² joins the neighbour that makes the smallest block, and only
 across a street joined at both ends (never one that leaves a street hanging); any street left hanging inside a block goes, whatever
 its length (it hooks the block round it). Median block 0.94 block², 80% between 0.62 and 1.32 (was 0.51 to 1.61).
+
+## SP8: bike lanes round a bend (Sir, 2026-12-16)
+"we need a helper for the bike paths so they dont cross over in the near corner and disconnect in the far corner". `plBikeBend(KT, st, end)`:
+where a street bends at a node between two streets (no junction), each side's bike lane goes round as one piece -- both streets' lanes
+cut back by the same length and a corner piece (green and both white lines) laid along the bend's mitre (offset t, left of the way
+through, meets the other street's at node + m*t). No piece for a hairpin, a bend too short to hold its cut, or a bend inside a junction's
+box (`KT.junctions`). Any new lane-like paint on the plan's streets (a stripe, a band) goes round a bend with its `piece(ta, tb, cut)`.
