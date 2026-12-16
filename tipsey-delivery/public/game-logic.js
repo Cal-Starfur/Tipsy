@@ -262029,8 +262029,21 @@ function hjwNudgeUnder(scene, u){
     scene.time.delayedCall(140, () => { if(typeof sfxThump === "function") sfxThump(0.3); });
   }
 }
-function hjwNudgePhi(h, now){ const N = h.nudge; if(!N) return 0; const k = Math.max(0, Math.min(1, (now - N.t0)/HJW_NUDGE.tipMs)); return HYD_LAY*k*k; }
-const HYD_LAY = Math.PI/2 - 0.08;   // (on its side, resting a touch up on its bonnet and outlets)
+/* the fall: over from its flange like a felled post, gathering speed (k^2), then it lands and bounces twice on its side and lies */
+function hjwNudgePhi(h, now){ const N = h.nudge; if(!N) return 0; const ms = (now - N.t0), k = Math.max(0, Math.min(1, ms/HJW_NUDGE.tipMs));
+  if(k < 1) return HYD_LAY*k*k;
+  const tb = (ms - HJW_NUDGE.tipMs)/1000; return HYD_LAY - 0.22*Math.abs(Math.sin(tb*Math.PI/0.16))*Math.exp(-tb*9)*(tb < 0.48 ? 1 : 0); }
+const HYD_LAY = Math.PI/2 + Math.atan((HYD.baseR - HYD.barR)/HYD.height);   // (right down on its side: the flange's rim and the bonnet both on the pavement)
+/* WHERE IT STOOD: snapped off its riser, the main open -- the stub of pipe in its flange ring, and the water straight up out of it as a
+   burst one's (hjwDrawGeyser from the ground) */
+function hjwDrawStub(scene, g, h){
+  const K = scene.K, W = (a, b, z) => scene.W(h.x + a, h.y + b, z), ring = (r, z) => { const P = []; for(let i = 0; i < 16; i++){ const th = i/16*Math.PI*2; P.push(W(Math.cos(th)*r, Math.sin(th)*r, z)); } return P; };
+  scene.quadOn(g, ring(HYD.baseR + 1, 0.5), 0x2c2a27, 0.5);
+  const lo = ring(6.2, 0), hi = ring(6.2, 4);   /* the riser's side: only its near half (the faces the eye sees) */
+  for(let i = 0; i < 16; i++){ const th = (i + 0.5)/16*Math.PI*2; if(Math.cos(th) + Math.sin(th) < -0.1) continue; const j = (i + 1) % 16;
+    scene.quadOn(g, [lo[i], lo[j], hi[j], hi[i]], i % 4 < 2 ? 0x6e2420 : 0x80302a, 1); }
+  scene.quadOn(g, hi, 0x9b3a30, 1); scene.quadOn(g, ring(4.4, 4.05), 0x1c1a18, 1);
+}
 function hjwNudgeX(h, now){ const N = h.nudge; if(!N) return 0; const k = Math.max(0, Math.min(1, (now - N.t0)/HJW_NUDGE.ms)); return N.dx*(1 - Math.pow(1 - k, 3)); }
 function hjwCrash(scene, ow, why, u){
   HJW.why = why; HJW.air = null; HJW.speed = 0;
@@ -262233,12 +262246,17 @@ function hjwQueue(scene, vq){
   }
   for(const h of ch.hyd){
     if(!scene.visProp("hydrant", h.x, h.y, 0)) continue;
-    const nx = hjwNudgeX(h, now), hx = h.x + nx, moving = h.nudge && now - h.nudge.t0 < HJW_NUDGE.ms;   // (shoved out from under him: live while it slides)
+    const nx = hjwNudgeX(h, now), hx = h.x + nx, moving = h.nudge && now - h.nudge.t0 < Math.max(HJW_NUDGE.ms, HJW_NUDGE.tipMs + 500);   // (shoved out from under him: live while it slides)
     const key = "hjw|hyd|" + ch.n + "|" + h.k + (h.burst ? "|b" : "") + (nx ? "|n" + Math.round(nx) : "");
     const ph = hjwNudgePhi(h, now), tip = ph ? { phi: ph, fallPsi: h.nudge.psi } : null;
     const dp = gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", hx, h.y, 0, 0, 0, null, null, Object.assign(h.burst ? { burst: true, livery: HJW_HYD_LOOK } : { livery: HJW_HYD_LOOK }, tip));
     vq.push({ depth: hx + h.y, fn: g => moving ? dp(g) : scene.bcDraw(g, key, hx, h.y, dp) });
     if(h.burst) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawGeyser(scene, g, h, t) });
+    if(h.nudge && now >= h.nudge.t0){ const G = h.nudge.gey || (h.nudge.gey = { x: h.x, y: h.y, top: 4, burstT: h.nudge.t0 + 60 });   // (snapped off: its stub and the water where it stood)
+      /* (he lies across where it stood: the stub and its water sort under him, the column up from under his body, never through it) */
+      const dS = scene.ow ? Math.min(h.x + h.y, scene.ow.px + scene.ow.py - 2) : h.x + h.y;
+      vq.push({ depth: dS - 1, fn: g => hjwDrawStub(scene, g, h) });
+      vq.push({ depth: dS - 0.5, fn: (g, t) => hjwDrawGeyser(scene, g, G, t) }); }
     const age = now - h.sprayT;
     if(age >= 0 && age < P.sprayMs) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawSalute(scene, g, h, age/P.sprayMs, t) });
   }
@@ -262286,7 +262304,7 @@ function hjwDrawWedge(scene, g, x0, y0, w){
    straight column read as glass. It erupts (up to its height in its first half second), flares out at the top into a plume that falls
    all round, mists, and its water spreads in a pool on the paving round the foot */
 function hjwDrawGeyser(scene, g, h, t){
-  t = t || scene.time.now; const K = scene.K, top = HYD.height, age = Math.max(0, scene.time.now - (h.burstT || scene.time.now)), up = Math.min(1, age/450), e = 1 - Math.pow(1 - up, 3);
+  t = t || scene.time.now; const K = scene.K, top = h.top !== undefined ? h.top : HYD.height, age = Math.max(0, scene.time.now - (h.burstT || scene.time.now)), up = Math.min(1, age/450), e = 1 - Math.pow(1 - up, 3);
   const H = (190 + 14*Math.sin(t*0.011) + 8*Math.sin(t*0.029))*e, Wt = (x, y, z) => scene.W(x, y, z);
   /* the pool round its foot, spreading */
   { const R = 18 + 52*Math.min(1, age/2600), ring = (k, a) => { const P = []; for(let i = 0; i < 22; i++){ const th = i/22*Math.PI*2, r = R*k*(1 + 0.12*Math.sin(th*3 + 1.1));
