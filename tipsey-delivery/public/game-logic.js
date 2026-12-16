@@ -7367,6 +7367,7 @@ function owBuildWorld(route){
     { const hr = harborRoundSurface(x, y, kerb); if(hr) return hr; }   // PELICAN HARBOR's turning circle, at the road's end
     { const sv = sierraSurface(x, y, kerb); if(sv) return sv; }   // the estate's streets, city-standard
     { const re = riverEndSurface(g2, x, y, kerb); if(re) return re; }   // THE PALMA RIVER: a street's round end at the water (B4)
+    if(g2.plan){ const ps = planSurface(g2.plan, x, y, kerb); if(ps === 'road' || ps === 'kerb' || (ps && spInPlan(x/BLOCK, y/BLOCK))) return ps; }   // THE STREET PLAN's streets (planSurface)
     const nx = Math.round(x / BLOCK) * BLOCK, ny = Math.round(y / BLOCK) * BLOCK;
     const i = Math.round(x / BLOCK), j = Math.round(y / BLOCK);
     const dx = Math.abs(x - nx), dy = Math.abs(y - ny);
@@ -15356,6 +15357,10 @@ function buildGrid(cols, rows, seed=0, opts){
      streets at once and the cross streets stay, crossing it as bridges. Out of _allEdges too, so worldgenReconcile never
      gives one back. */
   if(WORLDGEN_COAST && !classic) riverCarve(grid, nodes, edges);
+  /* THE STREET PLAN takes the closed city (stage 2, ?streets=1: docs/kits/streets.md): its lattice streets and blocks leave the
+     lattice here, as the park swallow and the river's do, so nothing that reads the lattice lays them; the plan lays its own. The
+     rim (a street with the open city or the coast on its far side) stays a lattice street. */
+  if(STREETPLAN.on && WORLDGEN_COAST && !classic) spCarve(grid, nodes);
   /* SIERRA VISTA'S ROAD IS A STREET, not paint (Sir: "we need them to be a
      part of the same system"). One node at the gate, one edge down to the
      top street -- HERE, before anything derives from the lattice, so the
@@ -15411,7 +15416,8 @@ function buildGrid(cols, rows, seed=0, opts){
       for(const n of nodes) n.shape = nodeShape(n);
     }
   }
-  grid.classify = (x, y) => classifyAt(grid.edges, x, y);
+  grid.classify = grid.plan ? ((x, y) => { const ps = planSurface(grid.plan, x, y, false); return ps === 'road' ? 'road' : ps && spInPlan(x/BLOCK, y/BLOCK) ? 'sidewalk' : classifyAt(grid.edges, x, y); })   // (THE STREET PLAN: its road, and its walks in its cells)
+                            : (x, y) => classifyAt(grid.edges, x, y);
   const sw = buildSidewalkGeometry(grid);
   grid.sidewalkRuns = sw.runs;
   grid.sidewalkCornerCells = sw.cornerCells;
@@ -15514,7 +15520,9 @@ function gpsWalkGraph(grid){
   const trail = gpsTrailNet(grid), trailBase = beachBase + beach.pts.length;
   /* SIERRA VISTA's road (gpsSierraNet), after the trail's: up from the gate street to the estate's door */
   const svn = gpsSierraNet(), svBase = trailBase + trail.pts.length;
-  const NC = svBase + svn.pts.length;
+  /* THE STREET PLAN's walks (gpsPlanNet), last */
+  const pln = gpsPlanNet(grid), plBase = svBase + svn.pts.length;
+  const NC = plBase + pln.pts.length;
   const vx = new Float64Array(NC), vy = new Float64Array(NC);
   const live = new Uint8Array(NC);
   /* grid.classify, bucketed. classifyAt walks every street edge per
@@ -15633,6 +15641,17 @@ function gpsWalkGraph(grid){
   if(svn.pts.length){ const p0 = svn.pts[0]; let best = -1, bd = 4000;
     for(let v = 0; v < gridN; v++){ if(!live[v]) continue; const d = Math.hypot(vx[v] - p0.x, vy[v] - p0.y); if(d < bd){ bd = d; best = v; } }
     if(best >= 0) raw(svBase, best); }
+  /* the plan: its corners and walks trusted as the beach's are (the classifier knows only the lattice), its crossings costed as the
+     lattice's; each corner where the plan meets the lattice hooked to the lattice corner on the same pavement */
+  pln.pts.forEach((p, k) => { vx[plBase + k] = p.x; vy[plBase + k] = p.y; live[plBase + k] = 1; });
+  for(const [a, b, kind] of pln.links){ const A = plBase + a, Bv = plBase + b, L = Math.hypot(vx[Bv] - vx[A], vy[Bv] - vy[A]);
+    const cost = L + (kind === "cross" ? BLOCK * GPS_CROSS_COST : 0);
+    adj[A].push({ v: Bv, cost, len: L, kind }); adj[Bv].push({ v: A, cost, len: L, kind }); segs.push({ a: A, b: Bv, kind }); }
+  if(pln.corners.length){ const near = new Map();
+    for(let v = 0; v < gridN; v++){ if(!live[v]) continue; const key = Math.floor(vx[v]/BLOCK) + "," + Math.floor(vy[v]/BLOCK); if(!near.has(key)) near.set(key, []); near.get(key).push(v); }
+    for(const k of pln.corners){ const px = vx[plBase + k], py = vy[plBase + k], ci = Math.floor(px/BLOCK), cj = Math.floor(py/BLOCK);
+      for(let dj = -1; dj <= 1; dj++) for(let di = -1; di <= 1; di++) for(const v of near.get((ci + di) + "," + (cj + dj)) || [])
+        if(Math.hypot(vx[v] - px, vy[v] - py) < SIDEWALK_W*1.3) raw(plBase + k, v); } }
   return (grid._gpsWalk = { vx, vy, adj, segs, NC });
 }
 
@@ -15648,6 +15667,42 @@ function gpsSierraNet(){
   if(!WORLDGEN_COAST || typeof sierraGeo !== "function") return { pts: [] };
   const S = sierraGeo(), P = S.path.map(q => ({ x: q.x, y: q.y }));
   return { pts: [{ x: S.gate.x, y: S.gate.y + 700 }].concat(P, [{ x: EST_DROP.mat.x, y: EST_DROP.mat.y }]) };
+}
+/* THE STREET PLAN FOR THE GPS (stage 3, docs/kits/streets.md): its walks as the lattice's are -- a corner in every angle between two
+   arms of a junction (on the bisector, the walk's middle off both; round a roundabout, its ring's walk), the two sides of every street
+   run corner to corner along its curve, a crossing over every arm between the corners either side of it, a dead end's two corners
+   crossed round its end. `corners` are the junction corners, which gpsWalkGraph hooks to the lattice where the two meet. */
+function gpsPlanNet(grid){
+  const out = { pts: [], links: [], corners: [] }, P = grid && grid.plan; if(!P) return out;
+  const RH = ROAD_HALF, SW = SIDEWALK_W, half = e => e.kind === "art" ? RH*1.5 : RH, ringR = BLOCK*STREETPLAN.ringR;
+  const add = (x, y) => (out.pts.push({ x, y }), out.pts.length - 1);
+  const inc = P.nodes.map(() => []);
+  P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
+    inc[e.a].push({ k, end: 0, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
+    inc[e.b].push({ k, end: 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
+  const side = new Map();                                // "k,end,+1|-1" -> corner: + the arm's counter-clockwise side, - its clockwise
+  P.nodes.forEach((n, ni) => { const A = inc[ni].sort((p, q) => p.ang - q.ang), m = A.length; if(!m) return;
+    const w = Math.max(...A.map(a => half(P.edges[a.k]))) + SW/2, cs = [];
+    if(m === 1){ const t = A[0].ang;
+      for(const s of [1, -1]){ const c = add(n.x + Math.cos(t + s*Math.PI/2)*w, n.y + Math.sin(t + s*Math.PI/2)*w); out.corners.push(c); side.set(A[0].k + "," + A[0].end + "," + s, c); cs.push(c); }
+      out.links.push([cs[0], cs[1], "cross"]); return; }
+    for(let s = 0; s < m; s++){ const t0 = A[s].ang, t1 = s + 1 < m ? A[s + 1].ang : A[0].ang + Math.PI*2, h = (t0 + t1)/2, D = t1 - t0;
+      const r = n.ring ? ringR + SW/2 : Math.min(w*3, w/Math.max(0.2, Math.sin(D/2)));
+      const c = add(n.x + Math.cos(h)*r, n.y + Math.sin(h)*r); out.corners.push(c); cs.push(c);
+      side.set(A[s].k + "," + A[s].end + ",1", c); side.set(A[(s + 1) % m].k + "," + A[(s + 1) % m].end + ",-1", c); }
+    for(let s = 0; s < m; s++) out.links.push([cs[(s + m - 1) % m], cs[s], "cross"]);
+    if(n.ring){ const R = ringR + SW/2; for(let s = 0; s < m; s++){ const a0 = Math.atan2(out.pts[cs[s]].y - n.y, out.pts[cs[s]].x - n.x);   // (round the ring's walk)
+      let a1 = Math.atan2(out.pts[cs[(s + 1) % m]].y - n.y, out.pts[cs[(s + 1) % m]].x - n.x); while(a1 <= a0) a1 += Math.PI*2;
+      let prev = cs[s]; const N = Math.max(2, Math.ceil((a1 - a0)/0.3));
+      for(let q = 1; q < N; q++){ const t = a0 + (a1 - a0)*q/N, c = add(n.x + Math.cos(t)*R, n.y + Math.sin(t)*R); out.links.push([prev, c, "along"]); prev = c; }
+      out.links.push([prev, cs[(s + 1) % m], "along"]); } } });
+  P.edges.forEach((e, k) => { const p = e.pts, m = p.length, w = half(e) + SW/2;
+    for(const s of [1, -1]){ const a = side.get(k + ",0," + s), b = side.get(k + ",1," + (-s)); if(a == null || b == null) continue;
+      let prev = a;
+      for(let q = 1; q < m - 1; q++){ const u = p[q - 1], v = p[q + 1], dx = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dx, dy) || 1;
+        const c = add(p[q][0] - dy/l*w*s, p[q][1] + dx/l*w*s); out.links.push([prev, c, "along"]); prev = c; }
+      out.links.push([prev, b, "along"]); } });
+  return out;
 }
 function gpsTrailNet(grid){
   const out = { pts: [], links: [], ends: [] };
@@ -15787,7 +15842,7 @@ function gpsFindPath(grid, fromXY, toXY, startF){
   const turnPen = BLOCK * GPS_TURN_COST, uPen = BLOCK * GPS_UTURN_COST;
   /* Manhattan to the goal: every move is axis-aligned and penalties only
      ever add, so this never overestimates. */
-  const h = v => Math.abs(px(v) - B.x) + Math.abs(py(v) - B.y);
+  const h = grid.plan ? (v => Math.hypot(px(v) - B.x, py(v) - B.y)) : (v => Math.abs(px(v) - B.x) + Math.abs(py(v) - B.y));   // (the plan's streets run at angles: straight-line, never over)
   /* state = vertex*5 + heading; heading 4 = "none yet" (the start) */
   const S = (NC + 2) * 5;
   const g = new Float64Array(S).fill(Infinity);
@@ -67440,6 +67495,64 @@ function laneTownCycle(grid, E, ok){ return latticeCycle(grid, E, [0,1,2,3], ok,
 /* the two lane loops: Pelican Harbor's road (node (0,0) west a block,
    north four to the harbor head) and Sierra Vista's (node (1,0) north
    through the gate roundabout, up the terraces to the turning circle). */
+/* THE STREET PLAN'S TRAFFIC (stage 5, docs/kits/streets.md): every block of the plan driven round, keeping it on the right -- a face of the
+   plan's graph, each junction taken on its nearest right, a dead end's U-turn round its end. Laid in LANE coordinates as the lane loops are
+   (the right-hand lane in the path, the cars dir +1, laneOffset 0): the face's middle line offset TRAF_LANE to the right, mitred, the
+   corners rounded (Chaikin), and emitted as straights at any heading ("pline": segsPosAt/segsHeadingAt; nothing that wants a lattice
+   axis reads one). Each street is on two faces, so both its lanes carry cars. The outer face (the whole plan round) is left out. */
+function spTrafficWalks(grid){
+  const P = grid && grid.plan, out = []; if(!P) return out;
+  const C = TRAF_LANE, TAU = Math.PI*2, inc = P.nodes.map(() => []);
+  P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
+    inc[e.a].push({ h: k*2, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
+    inc[e.b].push({ h: k*2 + 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
+  const endOf = h => { const e = P.edges[h >> 1]; return h & 1 ? e.a : e.b; };
+  const ptsOf = h => { const e = P.edges[h >> 1]; return h & 1 ? e.pts.slice().reverse() : e.pts; };
+  const seen = new Uint8Array(P.edges.length*2), faces = [];
+  for(let h0 = 0; h0 < seen.length; h0++){ if(seen[h0]) continue;
+    const hs = []; let h = h0, guard = 0;
+    while(!seen[h] && guard++ < 400){ seen[h] = 1; hs.push(h); const v = endOf(h), back = h ^ 1;
+      const tin = inc[v].find(q => q.h === back).ang; let best = null, bd = Infinity;
+      for(const q of inc[v]){ let d = ((tin - q.ang) % TAU + TAU) % TAU; if(q.h === back) d = TAU; if(d < bd){ bd = d; best = q; } }
+      h = best.h; }
+    if(h !== h0) continue;
+    const pts = []; for(const x of hs){ const q = ptsOf(x); for(let k = pts.length ? 1 : 0; k < q.length; k++) pts.push(q[k]); }
+    if(pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1) pts.pop();
+    /* round a roundabout: the face's line through a ring's middle cut where it meets the ring road's middle, the ring driven between
+       (anticlockwise as the map shows it, so the right-hand lane is its outer one) */
+    for(const n of P.nodes){ if(!n.ring) continue;
+      let k = pts.findIndex(q => Math.abs(q[0] - n.x) < 1 && Math.abs(q[1] - n.y) < 1); if(k < 0) continue;
+      const sh = k - (pts.length >> 1); if(sh) pts.push(...pts.splice(0, (sh + pts.length) % pts.length)); k = pts.length >> 1;
+      const Rl = BLOCK*STREETPLAN.ringR - ROAD_HALF, d = q => Math.hypot(q[0] - n.x, q[1] - n.y);
+      let i = k, j = k; while(i > 0 && d(pts[i - 1]) < Rl) i--; while(j < pts.length - 1 && d(pts[j + 1]) < Rl) j++;
+      if(i === 0 || j === pts.length - 1) continue;
+      const cut = (o, q) => { const t = (Rl - d(o))/((d(q) - d(o)) || 1); return [o[0] + (q[0] - o[0])*t, o[1] + (q[1] - o[1])*t]; };
+      const e0 = cut(pts[i], pts[i - 1]), e1 = cut(pts[j], pts[j + 1]), a0 = Math.atan2(e0[1] - n.y, e0[0] - n.x), a1 = Math.atan2(e1[1] - n.y, e1[0] - n.x);
+      const sw = ((a0 - a1) % TAU + TAU) % TAU || TAU, N = Math.max(3, Math.ceil(sw/0.2)), arc = [];
+      for(let q = 0; q <= N; q++){ const t = a0 - sw*q/N; arc.push([n.x + Math.cos(t)*Rl, n.y + Math.sin(t)*Rl]); }
+      pts.splice(i, j - i + 1, ...arc); }
+    let A = 0, L = 0; for(let k = 0; k < pts.length; k++){ const a = pts[k], b = pts[(k + 1) % pts.length]; A += a[0]*b[1] - b[0]*a[1]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+    faces.push({ pts, A, L }); }
+  const sgn = Math.sign(faces.reduce((t, f) => t + Math.sign(f.A), 0)) || 1;
+  for(const f of faces){
+    if(Math.sign(f.A) !== sgn || f.L < 2*BLOCK || f.L > 40*BLOCK) continue;
+    const p = f.pts, n = p.length, lane = [];
+    for(let k = 0; k < n; k++){ const a = p[(k - 1 + n) % n], b = p[k], c = p[(k + 1) % n];
+      let d1x = b[0] - a[0], d1y = b[1] - a[1], d2x = c[0] - b[0], d2y = c[1] - b[1]; const l1 = Math.hypot(d1x, d1y) || 1, l2 = Math.hypot(d2x, d2y) || 1;
+      d1x /= l1; d1y /= l1; d2x /= l2; d2y /= l2;
+      const n1x = -d1y, n1y = d1x, n2x = -d2y, n2y = d2x, dot = n1x*n2x + n1y*n2y;
+      if(dot < -0.6){ for(let t = 0; t <= 8; t++){ const q = t/8*Math.PI; lane.push([b[0] + C*(n1x*Math.cos(q) + d1x*Math.sin(q)), b[1] + C*(n1y*Math.cos(q) + d1y*Math.sin(q))]); } continue; }   // a dead end: round it
+      const m = C/(1 + dot); lane.push([b[0] + (n1x + n2x)*m, b[1] + (n1y + n2y)*m]); }
+    let q = lane; for(let it = 0; it < 2; it++){ const r = []; for(let k = 0; k < q.length; k++){ const a = q[k], b = q[(k + 1) % q.length];
+      r.push([a[0]*0.75 + b[0]*0.25, a[1]*0.75 + b[1]*0.25], [a[0]*0.25 + b[0]*0.75, a[1]*0.25 + b[1]*0.75]); } q = r; }
+    const pp = []; for(const x of q){ const l = pp[pp.length - 1]; if(!l || Math.hypot(x[0] - l[0], x[1] - l[1]) > 24) pp.push(x); }
+    const segs = []; let s = 0;
+    for(let k = 0; k < pp.length; k++){ const a = pp[k], b = pp[(k + 1) % pp.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if(len < 1) continue;
+      const ux = (b[0] - a[0])/len, uy = (b[1] - a[1])/len, hA = Math.atan2(uy, ux);
+      segs.push({ type: "pline", s0: s, s1: s + len, start: { x: a[0], y: a[1] }, ux, uy, hA, f: gpsAxisF(ux, uy) }); s += len; }
+    if(segs.length > 3) out.push({ segs, totalLen: s, lane: true, plan: true, path: [] }); }
+  return out;
+}
 function buildOuterTrafficWalks(grid){
   const out = [];
   if(!WORLDGEN_COAST || grid.classic) return out;
@@ -67634,6 +67747,7 @@ function buildCityTraffic(grid){
     stats.push({ d, streets: targets.length, bare: bare().length });
   }
   for(const walk of buildOuterTrafficWalks(grid)) place(walk, CITY_TRAFFIC.outerSpacing);
+  for(const walk of spTrafficWalks(grid)) place(walk, CITY_TRAFFIC.outerSpacing);   // THE STREET PLAN's blocks, each driven round (spTrafficWalks)
   for(const tr of cars) rollTrafficKind(tr);
   /* STREET RIDERS (Sir, 2026-10-11: riders "both" on the street edge and
      the pavements). A few e-scooter riders on each two-way loop, in a lane
@@ -67718,6 +67832,7 @@ function segsSegAt(segs, s){
 function segsPosAt(segs, s){
   const sg = segsSegAt(segs, s);
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  if(sg.type === "pline"){ const u = clamp(s, sg.s0, sg.s1) - sg.s0; return { x: sg.start.x + sg.ux*u, y: sg.start.y + sg.uy*u }; }   // (a plan street's straight: any heading)
   if(sg.type === "line"){
     const d = DIRV[sg.f], u = clamp(s, sg.s0, sg.s1) - sg.s0;
     return { x: sg.start.x + d.x*u, y: sg.start.y + d.y*u };
@@ -67728,7 +67843,7 @@ function segsPosAt(segs, s){
 function segsHeadingAt(segs, s){
   const sg = segsSegAt(segs, s);
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-  if(sg.type === "line") return sg.hA;
+  if(sg.type === "line" || sg.type === "pline") return sg.hA;
   return sg.hA + sg.sign * (clamp(s, sg.s0, sg.s1) - sg.s0) / sg.R;
 }
 function segsWorldOf(segs, s, offsetUnits){
@@ -220900,6 +221015,7 @@ class WorldScene extends Phaser.Scene {
     this.drawSierraRound(g, d);
     this.drawHarborRound(g, d);
     yield;
+    if(r.grid.plan){ yield; spGroundPaint(this, g, onScreen, cullSpan); }   // (THE STREET PLAN's streets: docs/kits/streets.md)
     const visBlocks = r.grid.blocks.filter(b => near(b.cx, b.cy));
     /* A RIM SITE IS ONE BUILDING ACROSS SEVERAL LOTS (Sir, on-device:
        "once i go to the boundry the building cuts away and completely
@@ -267185,6 +267301,77 @@ function streetPlan(){
   for(const r of rings){ let bn = -1, bd = 1e9; nodes.forEach((n, k) => { const d = Math.hypot(n.x/B - r[0], n.y/B - r[1]); if(d < bd){ bd = d; bn = k; } }); if(bn >= 0 && bd < 0.6) nodes[bn].ring = true; }
   const cells = []; for(let i = 0; i < P.cols; i++) for(let j = 0; j < P.rows; j++) if(spPlanCell(i, j)) cells.push([i, j]);
   return (_spPlan = { nodes, edges, rings: rings.map(r => [r[0]*B, r[1]*B]), cells });
+}
+/* the lattice out of the plan's ground (buildGrid): an edge with plan cells both sides goes (conn cleared both ends, out of _allEdges
+   too), the plan's blocks go; node shapes rebuilt */
+function spCarve(grid, nodes){
+  const both = e => e.f === 0 ? spPlanCell(e.a.i, e.a.j - 1) && spPlanCell(e.a.i, e.a.j) : spPlanCell(e.a.i - 1, e.a.j) && spPlanCell(e.a.i, e.a.j);
+  const gone = new Set(grid.edges.filter(e => !e.svGate && !e.harbor && e.a.i != null && both(e)));
+  for(const e of gone){ if(e.f === 0){ e.a.conn[0] = false; e.b.conn[2] = false; } else { e.a.conn[1] = false; e.b.conn[3] = false; } }
+  grid.edges = grid.edges.filter(e => !gone.has(e));
+  if(grid._allEdges) grid._allEdges = grid._allEdges.filter(e => !gone.has(e));
+  grid.blocks = grid.blocks.filter(b => !spPlanCell(b.i, b.j));
+  grid.blockByIJ = new Map(grid.blocks.map(b => [b.i + "," + b.j, b]));
+  for(const n of nodes) n.shape = nodeShape(n);
+  /* the rim is a street only where the lattice still has one (a park that swallowed its street, the river's carve, the coast: none) */
+  const P = streetPlan(), B = BLOCK;
+  P.edges = P.edges.filter(e => { if(e.kind !== "rim") return true;
+    const a = e.pts[0], b = e.pts[e.pts.length - 1], mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, hz = Math.abs(b[1] - a[1]) < 1;
+    const n = hz ? grid.nodeAt(Math.floor(mx/B), Math.round(my/B)) : grid.nodeAt(Math.round(mx/B), Math.floor(my/B));
+    return !!(n && n.conn[hz ? 0 : 1]); });
+  grid.plan = P;
+}
+/* WHAT IS AT A POINT ON THE PLAN (stage 4): its distance to the nearest street's middle line against the street's half width -- road,
+   then the kerb's band ('curb'), then the walk; asked as the wall (kerb), the road ends at the stone's face and the stone is 'kerb'.
+   A roundabout: its ring road, its walk outside, its island inside ('park'). null off the plan's streets. Segments hashed by block. */
+function planSurface(P, x, y, kerb){
+  if(!P._hash){ const H = new Map(), B = BLOCK, pad = ROAD_HALF*1.5 + SIDEWALK_W;
+    P.edges.forEach(e => { const w = e.kind === "art" ? ROAD_HALF*1.5 : ROAD_HALF;
+      for(let k = 0; k < e.pts.length - 1; k++){ const a = e.pts[k], b = e.pts[k + 1], sg = [a[0], a[1], b[0], b[1], w];
+        for(let i = Math.floor((Math.min(a[0], b[0]) - pad)/B); i <= Math.floor((Math.max(a[0], b[0]) + pad)/B); i++)
+          for(let j = Math.floor((Math.min(a[1], b[1]) - pad)/B); j <= Math.floor((Math.max(a[1], b[1]) + pad)/B); j++){ const key = i*4096 + j; let L = H.get(key); if(!L) H.set(key, L = []); L.push(sg); } } });
+    P._hash = H; }
+  const RH = ROAD_HALF, SW = SIDEWALK_W, r0 = BLOCK*STREETPLAN.ringR;
+  let walk = null;                                       // (a ring's walk, unless an arm's road crosses it there)
+  for(const [cx, cy] of P.rings){ const d = Math.hypot(x - cx, y - cy); if(d > r0 + SW) continue;
+    if(d < r0 - 2*RH) return 'park';
+    if(d <= r0) return kerb && (d > r0 - KERB_STONE.w || d < r0 - 2*RH + KERB_STONE.w) ? 'kerb' : 'road';
+    walk = !kerb && d <= r0 + CURB_W ? 'curb' : 'sidewalk'; }
+  const L = P._hash.get(Math.floor(x/BLOCK)*4096 + Math.floor(y/BLOCK)); if(!L) return walk;
+  let best = Infinity, bw = RH;
+  for(const [ax, ay, bx, by, w] of L){ const dx = bx - ax, dy = by - ay, l2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/l2));
+    const d = Math.hypot(x - ax - dx*t, y - ay - dy*t) - w; if(d < best){ best = d; bw = w; } }
+  if(best <= (kerb ? -KERB_STONE.w : 0)) return 'road';
+  if(best <= 0) return 'kerb';
+  if(walk) return walk;
+  if(best <= SW) return !kerb && best <= CURB_W ? 'curb' : 'sidewalk';
+  return null;
+}
+/* a plan edge's band: its polyline offset w each side, as quads (a normal at each point, the mean of its two segments') */
+function spBand(pts, w){
+  const n = pts.length, L = [], R = [];
+  for(let k = 0; k < n; k++){ const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    L.push([pts[k][0] - dy/l*w, pts[k][1] + dx/l*w]); R.push([pts[k][0] + dy/l*w, pts[k][1] - dx/l*w]); }
+  const out = []; for(let k = 0; k < n - 1; k++) out.push([L[k], L[k + 1], R[k + 1], R[k]]); return out;
+}
+/* THE PLAN'S GROUND (ground pass, after the lattice's asphalt): the walks (a band each side, the pave's tone), a kerb line, the asphalt
+   (avenues wider), roundabouts (walk, ring, kerbed island). Laid in lengths through W (BD1/BD4). */
+function spGroundPaint(S, g, onScreen, cullSpan){
+  const P = S.route && S.route.grid && S.route.grid.plan; if(!P) return;
+  const near = e => e.pts.some(p => Math.abs(p[0] - S.camX) + Math.abs(p[1] - S.camY) < cullSpan + BLOCK);
+  const lay = (pts, w, col) => { for(const q of spBand(pts, w)){ const Q = q.map(p => S.W(p[0], p[1], 0)); if(onScreen(Q)) S.quadOn(g, Q, col); } };
+  const E = P.edges.filter(near); const RH = ROAD_HALF, SW = SIDEWALK_W, d = S.d, pave = mixC(d.pave, d.paveB, 0.5);
+  const half = e => e.kind === "art" ? RH*1.5 : RH;
+  const disc = (x, y, r, col) => { const Q = []; for(let k = 0; k < 28; k++){ const t = k/28*Math.PI*2; Q.push(S.W(x + Math.cos(t)*r, y + Math.sin(t)*r, 0)); }
+    if(!onScreen(Q)) return; const c = S.W(x, y, 0); for(let k = 0; k < Q.length; k++) S.quadOn(g, [c, Q[k], Q[(k + 1) % Q.length]], col); };
+  const rings = P.rings.filter(([x, y]) => Math.abs(x - S.camX) + Math.abs(y - S.camY) <= cullSpan + 2*BLOCK), r = BLOCK*STREETPLAN.ringR;
+  /* the walks, the rings' walks with them; then the kerbs and asphalt, so every arm runs through its ring's walk into the ring */
+  for(const e of E) lay(e.pts, half(e) + SW, pave);
+  for(const [x, y] of rings) disc(x, y, r + SW, pave);
+  for(const e of E) lay(e.pts, half(e) + 14, d.paveEdge || 0xa8a294);
+  for(const [x, y] of rings) disc(x, y, r + 14, d.paveEdge || 0xa8a294);
+  for(const e of E) lay(e.pts, half(e), d.road);
+  for(const [x, y] of rings){ disc(x, y, r, d.road); disc(x, y, r - 2*RH, d.paveEdge || 0xa8a294); disc(x, y, r - 2*RH - 14, 0x8fb46a); }
 }
 /* the plan on the map (stage 1): its ground paved over the lattice's in its cells, lots in rows, then its streets at their real width,
    avenues wider with a centre line, the river over the streets (only avenues bridge it, laid after), roundabouts last. */

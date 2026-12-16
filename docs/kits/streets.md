@@ -23,10 +23,10 @@ to make the city more real when it expands"), as a real street graph rather than
 ## Stages (each ships on its own, behind `?streets=1` until stage 6)
 
 1. **The plan in the game** -- generated from the terrain, a planar graph (nodes at every crossing, edges as polylines), drawn on the map. *(2026-12-16)*
-2. **Ground** -- asphalt, kerbs, sidewalks and crossings of the plan's edges in the ground cache (bend: through `W`, laid in lengths, BD1/BD4); roundabout islands.
-3. **Routing and GPS** -- `generateRoute`/`segs` and the GPS walk run on the graph's edges (polylines, not axis runs); addresses on plan edges.
-4. **Driving and collision** -- `surfaceAt`/`classify` read the plan's road and kerb polygons; Tipsey's lane offsets along a polyline.
-5. **Traffic, signals and crossings** -- cars on the graph (roundabouts give way, no signals there), people on its sidewalks.
+2. **Ground** -- asphalt, kerbs, sidewalks and crossings of the plan's edges in the ground cache (bend: through `W`, laid in lengths, BD1/BD4); roundabout islands. *(2026-12-16: `spCarve` takes the lattice out of the plan's cells, `spGroundPaint` lays walks, kerbs, asphalt and rings after the lattice's; the rim is a street only where the lattice still has one; every arm runs through its ring's walk)*
+3. **Routing and GPS** -- `generateRoute`/`segs` and the GPS walk run on the graph's edges (polylines, not axis runs); addresses on plan edges. *(2026-12-16, the GPS: `gpsPlanNet` -- a corner in every angle of a junction, both walks of every street, crossings over every arm, the ring's walk round a roundabout -- hooked to the lattice where they meet; A* straight-line when the plan is on. Routes and addresses still to come.)*
+4. **Driving and collision** -- `surfaceAt`/`classify` read the plan's road and kerb polygons; Tipsey's lane offsets along a polyline. *(2026-12-16: `planSurface` -- road, kerb stone, curb band, walk, a ring's island 'park' -- in `surfaceK` and `grid.classify`.)*
+5. **Traffic, signals and crossings** -- cars on the graph (roundabouts give way, no signals there), people on its sidewalks. *(2026-12-16, the cars: `spTrafficWalks` drives every block round on its right (a face of the graph, its middle line offset TRAF_LANE right, corners Chaikin-rounded, dead ends U-turned, rings driven anticlockwise on the map), as "pline" segments at any heading, at `outerSpacing`. Still to come: giving way at rings and junctions, people on the walks.)*
 6. **Lots and buildings** -- blocks are the graph's faces; lots cut along each face's street edges, buildings placed square to their own street. Then the flag comes off and a slice that opens is laid on the plan.
 
 **Check (stage 1):** boot with `?streets=1`: no page errors, the map shows the plan over the closed slices, the lattice where open; with no
