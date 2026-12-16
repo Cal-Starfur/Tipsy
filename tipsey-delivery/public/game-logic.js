@@ -207101,6 +207101,7 @@ const SEC_CAST_DRAW = {
      rubber mask -- 'grin' (a white face, black holes, a painted grin) or 'gull' (a seagull's head) -- a sack of the estate's parcels over
      its shoulder, a box's corner out of its mouth (o.close, the jolt: arms up, the sack let go) */
   prank(x, cx, cy, s, o){
+    if(secPiratePic(x, cx, cy, s, o)) return;
     /* (art pass, Sir, 2026-12-16: "they could be done beter"): crouched to creep, the hood up round the mask, a hoodie with its pouch and
        strings, dark jeans, white-soled trainers, gloves; the sack over its right shoulder, lumpy with boxes, a parcel's corner out of
        its mouth. Back to front: the sack, the legs and shoes, the hoodie, its pouch, the far (left) arm, the hood's back, the mask, the
@@ -207167,6 +207168,44 @@ const SEC_CAST_DRAW = {
     else arm(1, [[0.18, 0.74], [0.24, 0.66], [0.2, 0.8], [0.2, 0.845]], 0.075);
   }
 };
+/* a porch pirate as the game draws its people (SEC_PIRATE_PIC, made by the night's prep): its picture -- lit in colour, the feed's night
+   vision, or the dark's near-black -- stood (its mask drawn over its face) or at a run (o.pose 'run': o.ph its stride, o.f its way,
+   seen from the side, the mask's edge at its cheek); false if the pictures aren't made yet (the stand-in draws) */
+function secPiratePic(x, cx, cy, s, o){
+  const P = SEC_PIRATE_PIC[o.mask || 'grin']; if(!P || !P.stand) return false;
+  const runK = o.pose === 'run' && P.run.length, pic = runK ? P.run[Math.floor(((o.ph || 0)/(Math.PI*2)*4 % 4 + 4) % 4) % P.run.length] : P.stand;
+  const src = o.lit ? pic.img : o.dark ? pic.dk : pic.nv, bw = pic.x1 - pic.x0, bh = pic.y1 - pic.y0, k = s*0.96/bh, dw = bw*k, dh = bh*k, f = runK && (o.f || 1) > 0 ? -1 : 1;   // (the run pictures face left: turned for the right)
+  x.save(); x.translate(cx, cy); x.scale(f, 1);
+  if(o.close){ x.translate(0, -s*0.04); }                                                            // (startled: a hop)
+  x.drawImage(src, pic.x0, pic.y0, bw, bh, -dw/2, -dh, dw, dh);
+  const H = P.stand.head;
+  if(!runK) secMaskFace(x, o.mask || 'grin', (H.x - 0.5)*dw, -dh + H.y*dh, H.r*dh, o, false);
+  else secMaskFace(x, o.mask || 'grin', -dh*0.035, -dh + H.y*dh, H.r*dh, o, true);
+  x.restore();
+  return true;
+}
+/* a rubber mask on a face (r: the head's radius): 'grin' -- off-white, rouged, slanted black eye holes, a painted grin with teeth -- or 'gull'
+   -- white, a grey crown, a long hooked yellow beak with its red spot; side (at a run): the mask turned with the head, the beak out ahead */
+function secMaskFace(x, kind, hx, hy, r, o, side){
+  const P = secPal(o, ['#efede4', '#141414', '#efbf38', '#a3a9b2', '#c0392b']);
+  x.save(); x.translate(hx, hy);
+  if(side){ x.scale(0.62, 1); }
+  secEll(x, 0, r*0.08, r*0.98, r*1.08, P[0]);
+  x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = Math.max(1, r*0.06); x.beginPath(); x.ellipse(0, r*0.08, r*0.98, r*1.08, 0, 0, 7); x.stroke();
+  if(kind === 'gull'){
+    x.save(); x.beginPath(); x.ellipse(0, r*0.08, r*0.98, r*1.08, 0, 0, 7); x.clip(); secEll(x, 0, -r*0.95, r*1.2, r*0.55, P[3]); x.restore();
+    for(const sd of [-1, 1]) secEll(x, sd*r*0.42, -r*0.12, r*0.13, r*0.12, P[1]);
+    x.fillStyle = P[2]; x.beginPath(); x.moveTo(-r*0.3, r*0.1); x.lineTo(r*0.3, r*0.1); x.lineTo(r*0.1, r*0.95); x.quadraticCurveTo(0, r*1.25, -r*0.08, r*0.98); x.closePath(); x.fill();
+    secEll(x, r*0.08, r*0.85, r*0.08, r*0.07, P[4]);
+  } else {
+    if(o.lit) for(const sd of [-1, 1]) secEll(x, sd*r*0.5, r*0.3, r*0.18, r*0.1, 'rgba(210,90,90,.35)');
+    for(const sd of [-1, 1]){ x.fillStyle = P[1]; x.beginPath(); x.moveTo(sd*r*0.12, -r*0.05); x.lineTo(sd*r*0.6, -r*0.24); x.lineTo(sd*r*0.56, r*0.06); x.lineTo(sd*r*0.18, r*0.1); x.closePath(); x.fill(); }
+    x.fillStyle = P[1]; x.beginPath(); x.moveTo(-r*0.55, r*0.42); x.quadraticCurveTo(0, r*(o.close ? 1.1 : 0.85), r*0.55, r*0.42); x.quadraticCurveTo(0, r*0.62, -r*0.55, r*0.42); x.fill();
+    x.strokeStyle = P[0]; x.lineWidth = Math.max(1, r*0.05); x.beginPath(); for(let k = -2; k <= 2; k++){ x.moveTo(k*r*0.17, r*0.5); x.lineTo(k*r*0.17, r*0.68 - Math.abs(k)*r*0.05); } x.stroke();
+  }
+  if(!side) secEyes(x, 0, kind === 'gull' ? -r*0.12 : r*0.02, r*0.4, r*0.06, o, '#ffffff');
+  x.restore();
+}
 /* THE CRITTERS' KIT (SEC_CAST_DRAW's raccoon, possum, coyote): secT maps (u across, v up) in heights s from the foot, u turned by f (the
    way it faces); secBlob a smooth closed outline through its points; secLeg a two-bone leg (a1 the upper bone's swing from straight down,
    + forward; a2 the lower's), round at the joints, its paw a dab at the foot; secGait / secLift a leg's swing and lift at the stride's phase
@@ -208022,7 +208061,20 @@ function nwDayGuardPrep(){
       /* THE PATROL BOT, the same way (Sir, 2026-12-16: "this doesn't look like our bot"): the game's own patrolbot (drawProp, the post's
          Security skin), face on and turned to roll, each also in the cameras' night vision (NW_PATROLPIC) */
       const bot = (fd, done2) => shot(0, false, done2, g => s.drawProp(g, "patrolbot", 0, 0, 0, fd, 0, 0, 7, { skin: "security", still: true }));
-      bot(0.5, a => bot(1, b => { nwPatrolPics(a, b); D.busy = false; })); }); };
+      bot(0.5, a => bot(1, b => { nwPatrolPics(a, b);
+        /* THE PORCH PIRATES, the same way (Sir, 2026-12-16: "keep there maks but look more like our people from the game"): two of the
+           game's own porch pirates (streetLook 'porchPirate', the Porch Rats' hoodies and packs, their gaiters off), face on and at a run
+           side on (4 strides), read back for SEC_PIRATE_PIC; the rubber masks are drawn over their faces live (secMaskFace) */
+        const who = [['grin', 0x9a1e1, 0x2a5a8a, 'm'], ['gull', 0x9a1e7, 0xb8322a, 'f']];
+        const one = (i, done3) => { if(i >= who.length){ done3(); return; }
+          const [mk, sd, pc, sx] = who[i], L = streetLook(sd, { adult: true, aid: 'none', type: 'porchPirate', sex: sx, gang: 0 });
+          const U = Object.assign({}, L.uniform, { mask: null, gaiter: false }), pose = pprPack(L.build, pc);
+          const man = (th, ph, mv, pk) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, ph, mv, 0, 0, null, U, false, pk ? Object.assign({}, pose) : {});   // (the pack only side on: face on, it read as a bib)
+          const run = [];
+          const stepRun = k => { if(k < 4) shot(0, true, img => { if(img) run.push(img); stepRun(k + 1); }, man(Math.PI*0.25, k/4*Math.PI*2, true, true));
+            else shot(0, false, st => { nwPiratePics(mk, st, run, L.build, D); one(i + 1, done3); }, man(Math.PI*0.75, 0, false)); };
+          stepRun(0); };
+        one(0, () => { D.busy = false; }); })); }); };
   next(0);
 }
 /* the patrol bot's pictures, read back: its box in the picture (its bounds, for sizing by its height) and a night-vision copy of each
@@ -208039,6 +208091,26 @@ function nwPatrolPics(a, b){
     const nv = document.createElement('canvas'); nv.width = w; nv.height = h; nv.getContext('2d').putImageData(d, 0, 0);
     return { img, nv, x0, x1: x1 + 1, y0, y1: y1 + 1 }; };
   NW_PATROLPIC.front = prep(a); NW_PATROLPIC.side = prep(b);
+}
+/* the porch pirates' pictures (nwDayGuardPrep): per mask, stood face on and a run of 4 side on, each with a night-vision copy, and where
+   the head is in the stood one (fractions of the figure's box: x, y its middle, r its radius) for the mask */
+const SEC_PIRATE_PIC = {};
+function nwPiratePics(mk, stand, run, build, D){
+  const prep = img => { if(!img || !img.width) return null;
+    const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    let d; try { d = x.getImageData(0, 0, w, h); } catch(e){ return null; }
+    let x0 = w, x1 = 0, y0 = h, y1 = 0; const px = d.data, dk = new Uint8ClampedArray(px.length);
+    for(let y = 0; y < h; y++) for(let i = 0; i < w; i++){ const k = (y*w + i)*4; dk[k + 3] = px[k + 3]; if(px[k + 3] < 20) continue;
+      if(i < x0) x0 = i; if(i > x1) x1 = i; if(y < y0) y0 = y; if(y > y1) y1 = y;
+      const L = (px[k]*0.3 + px[k + 1]*0.59 + px[k + 2]*0.11)/255; px[k] = 20 + L*120; px[k + 1] = 40 + L*170; px[k + 2] = 30 + L*130;
+      dk[k] = 8 + L*14; dk[k + 1] = 10 + L*16; dk[k + 2] = 12 + L*16; }
+    const nv = document.createElement('canvas'); nv.width = w; nv.height = h; nv.getContext('2d').putImageData(d, 0, 0);
+    const dkc = document.createElement('canvas'); dkc.width = w; dkc.height = h; dkc.getContext('2d').putImageData(new ImageData(dk, w, h), 0, 0);
+    return { img, nv, dk: dkc, x0, x1: x1 + 1, y0, y1: y1 + 1 }; };
+  const st = prep(stand); if(!st) return;
+  const K = D.H/230, cy = D.H*0.85, hz = build.legH + build.torsoH + build.headR + 3, bh = st.y1 - st.y0;
+  st.head = { x: (D.W/2 - st.x0)/(st.x1 - st.x0), y: (cy - hz*K - st.y0)/bh, r: build.headR*K*1.12/bh };
+  SEC_PIRATE_PIC[mk] = { stand: st, run: run.map(prep).filter(Boolean) };
 }
 /* the night guard, while the story has him: where he is (world), and the same point in his room's frame for the kit */
 function nwGuardAt(now){ const G = NW.guard; if(!G) return null; const p = walkPathAt(G, now); if(!p || (p.there && G.gone)){ NW.guard = null; return null; } return p; }
