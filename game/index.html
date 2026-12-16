@@ -200755,13 +200755,14 @@ function skLifeTick(scene, now, dt){
   const bx = ow ? ow.px : 1e9, by = ow ? ow.py : 1e9;
   /* each rolls on unless he is in the way just ahead (held: stood on the board till he moves) */
   if(L.sk) L.sk.forEach((S, i) => {
+    if(S.knock) return;                                                 // (down off the board: held where they fell -- SK_KO)
     const v = SK_LINES[i].v, a = skLineAt(i, S.s + 70);
     S.held = Math.hypot(a.x - bx, a.y - by) < 92;
     if(!S.held) S.s += v*dt;
   });
   /* who stands where, solid to him */
   const B = [];
-  if(L.sk) L.sk.forEach((S, i) => B.push(skSkaterAt(i)));
+  if(L.sk) L.sk.forEach((S, i) => { if(!S.knock) B.push(skSkaterAt(i)); });   // (one down is the knocked-down group's: not solid -- SK_KO)
   L.bodies = B.filter(b => b && Math.abs(b.x - bx) + Math.abs(b.y - by) < 500);
 }
 /* A SKATEBOARD under someone (or alone): a maple deck with grip on top and kicked-up ends, four wheels on two trucks,
@@ -200786,6 +200787,7 @@ function skQueue(scene, t, queuePerson, keyQueue, layerFor){
   if(!scene.visWorldPt(P.CX, P.CY, 1300, 600)) return;
   const lipMin = Math.min(...skLipRuns().map(r => r.key));
   if(L.sk) L.sk.forEach((S, i) => {
+    if(S.knock){ skKoBoard(scene, S, queuePerson, layerFor, now); return; }   // (down: queueKnocks draws them; their board rolled on without them -- SK_KO)
     const p = skSkaterAt(i);
     if(!p || !scene.visProp("people", p.x, p.y, Math.max(0, p.z))) return;
     const Lk = skLook(p.k), ramp = skRampAt(p.x, p.y), base = p.x + p.y;
@@ -200808,10 +200810,57 @@ function skRampKey(r){
   if(r === 'pyr'){ const Y = P.PYR; return (Y.x0 + Y.x1)/2 + (Y.y0 + Y.y1)/2; }
   return 0;
 }
+/* THE SKATERS KNOCKED DOWN (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"): he
+   drove through them at speed -- they were solid (skSolidAt's bodies) but had no knock spec. Now one he runs into comes off the board
+   and goes down where they were (on a ramp's or the bowl's own height), the board rolls on without them along their line and lies
+   there, and they get up and have words in their own voice: the bowl's carver mellow, the fun-box kid all hype, the one learning the
+   quarter pipe still learning, the pyramid's old-timer from the eighties. While down: their place on the line held (skLifeTick skips
+   them), out of the bodies he is stopped by, and not drawn by skQueue. reach 'seat': they are solid to him (r 16), met before he stops */
+const SK_KO = { roll: 78, rollMs: 650,
+  say: {
+    carve: { down: ["Whoa, whoa -- bail!", "Ow! My line!", "Dude!"],
+             up: ["Okay. Still got all my teeth.", "That's gonna bruise.", "Board's fine. Me, less so."],
+             mad: ["Bowl's for boards, robot. Not deliveries.", "You dropped in on me! That's the one rule!", "Snaked. By a delivery bot."],
+             kind: ["All good, little dude. Everybody slams.", "Gnarly hit, honestly. Respect.", "No stress. Just call your drop next time."],
+             leave: ["Back to the bowl. Stay off my line.", "Gonna go ice this. Thanks a lot.", "Mind the coping, bot."],
+             kindLeave: ["Session's still on. Catch you, robot.", "Shake it off. I did."] },
+    line:  { down: ["Ahh, my kickflip!", "Bro!", "Not the fun box!"],
+             up: ["I was SO close to landing that.", "Did anyone film that? No? Good.", "Ugh. Elbow."],
+             mad: ["I had a clean line till you rolled in!", "Do you even skate? You don't even have feet!", "That was my best run all day!"],
+             kind: ["Okay, that was kind of a sick slam.", "It's cool. My mom says I fall too much anyway.", "We're good. Watch me land it this time."],
+             leave: ["Run it back. Without you.", "Gonna go land it. Stay over there."],
+             kindLeave: ["Watch this time, okay?", "Later, robot!"] },
+    pump:  { down: ["Hey -- whoa!", "Not again!", "Oof!"],
+             up: ["Knee pads. Worth every penny.", "Just... give me a sec.", "Still learning to fall right. Nailed that part."],
+             mad: ["I JUST got my kick turn back!", "The quarter pipe's hard enough without you!", "Took me a month to stop falling. Thanks."],
+             kind: ["My fault. I was looking at my feet.", "Hey, you broke my fall. Sort of.", "It's okay! That's skating."],
+             leave: ["Back to square one. Again.", "Pumping. Away from you."],
+             kindLeave: ["Wish me luck up there!", "See ya, Tipsey."] },
+    pyr:   { down: ["Hey hey hey!", "Old bones, robot!", "Whoa there!"],
+             up: ["Been slamming since the eighties. Still hurts.", "Back's not what it was.", "Pads held. Pride didn't."],
+             mad: ["Thirty years skating and a robot takes me out.", "Pyramid's mine at this hour, pal.", "In my day the bots stayed on the street!"],
+             kind: ["Ha! Haven't slammed like that in years.", "Takes more than that to keep me down.", "Good wheels on you, though."],
+             leave: ["Back on it. That's the rule.", "Keep it on the street, pal."],
+             kindLeave: ["Skate or die, robot. Mostly skate.", "Catch you on the flip side."] }
+  } };
+/* the board, rolled on from under them along their heading as they went off it, then still (S.board: done's) */
+function skKoBoard(scene, S, queuePerson, layerFor, now){
+  const B = S.board;
+  if(!B) return;
+  const u = Math.min(1, (now - B.t0)/SK_KO.rollMs), e = 1 - (1 - u)*(1 - u);
+  const x = B.x + Math.cos(B.th)*SK_KO.roll*e, y = B.y + Math.sin(B.th)*SK_KO.roll*e, th = B.th + B.spin*e;
+  if(!scene.visProp("people", x, y)) return;
+  queuePerson(x, y, () => skDrawBoard(scene, layerFor(x, y), x, y, th));
+}
 CITY_PEOPLE.add({ name: 'Driftwood Skate Park', where: 'the skate park on Veterans Memorial Park\'s cell 5,6', solid: true,
+  knock: { kind: 'skater', reach: 'seat',
+    make(p){ const k = SK_LINES[p.ref._i].k, Y = SK_KO.say[k] || SK_KO.say.carve;
+      return { z: p.z || 0, look: cpLookArr(skLook(k)), sayDown: Y.down, lines: Y }; },
+    done(K, p, scene){ if(K) p.ref.board = { x: p.x, y: p.y, th: p.th, spin: (Math.random() - 0.5)*0.9, t0: scene.time.now }; } },
   each(scene, t, fn){
     const L = SK_LIFE;
-    if(L.sk) L.sk.forEach((S, i) => { const p = skSkaterAt(i); fn(cpEntry(this, { x: p.x, y: p.y, z: p.z, th: p.th, moving: !p.held, kind: 'skater', ref: S })); });
+    if(L.sk) L.sk.forEach((S, i) => { if(S.knock) return; S._i = i;                                  // (down: the knocked-down group has them)
+      const p = skSkaterAt(i); fn(cpEntry(this, { x: p.x, y: p.y, z: p.z, th: p.th, moving: !p.held, kind: 'skater', lookFn: () => skLook(p.k), ref: S })); });
   } });
 /* every frame (after owStep): the park's life */
 function skTick(scene, ow){
@@ -209005,7 +209054,7 @@ function rlTick(scene, ow){
   const pk = rlPocket(), inRoom = scene._inside === pk, K = rlKidSpot(scene);
   switch(RL.stage){
     case 'idle': {
-      if(rlDone() || !RL.kidHere || !K || missionBusy('request-line') || storiesHidden('request-line')) return;
+      if(rlDone() || !RL.kidHere || !K || RL_KO.ollie.knock || missionBusy('request-line') || storiesHidden('request-line')) return;   // (Ollie down: up first -- RL_KO)
       if(!armed(K.bay)) return;
       RL.stage = 'ask'; ow.vel = 0; cineBars(true);
       const p = rlKidAt(now);
@@ -209072,7 +209121,7 @@ function rlTick(scene, ow){
         say: "It's on, right now, on the porch radio! \"This one goes out to Maya, from Ollie.\" He never said anything! Is that from him? ...Oh. I wrote him one too, I was too shy to give it. Here: give him this. Tell him I'll write. Every week." }));
       return;
     case 'back':
-      if(K && armed(K.bay)){
+      if(K && armed(K.bay) && !RL_KO.ollie.knock){
         RL.stage = 'thanks'; ow.vel = 0; cineBars(true);
         const p = rlKidAt(now);
         RL.kid = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, rlSide(ow, p), scene), { th0: p.th });
@@ -209098,8 +209147,8 @@ function rlQueue(scene, t, queuePerson, layerFor){
       scene.drawPersonHull(gg, x, y, 0, thW, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y, 1.4) : 0, mv, 0, lift, gift, Lk.uniform, false, null);
     });
   };
-  if(RL.kidHere && !scene._inside) person(rlKidAt(now), L.kid);
-  if(RL.maya && !scene._inside) person(rlMayaAt(now), L.maya);
+  if(RL.kidHere && !scene._inside && !RL_KO.ollie.knock) person(rlKidAt(now), L.kid);   // (down: queueKnocks draws them -- RL_KO)
+  if(RL.maya && !scene._inside && !RL_KO.maya.knock) person(rlMayaAt(now), L.maya);
   /* the station's van at the kerb (parked: cached; driving off: live) */
   { const v = ktdeVanAt(now);
     if(v && !scene._inside && scene.visProp("people", v.x, v.y)){
@@ -209120,15 +209169,46 @@ function rlBlocks(x, y, r){
     if(v && Math.abs(x - v.x) < 400 && Math.abs(y - v.y) < 400){
       const c = Math.cos(v.th), si = Math.sin(v.th), dx = x - v.x, dy = y - v.y;
       if(Math.abs(dx*c + dy*si) < 112 + r && Math.abs(-dx*si + dy*c) < 46 + r) return true; } }
-  if(!RL.kidHere || RL.kid) return false;
+  if(!RL.kidHere || RL.kid || RL_KO.ollie.knock) return false;                  // (down: not where he stood -- RL_KO)
   const s = typeof scn === "function" ? scn() : null, K = s && rlKidSpot(s);
   return !!(K && Math.hypot(x - K.spot.x, y - K.spot.y) < r + 15);
 }
+/* OLLIE AND MAYA KNOCKED DOWN (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"):
+   neither had a knock spec (nor a record of their own), so he drove through them. Now each has a ref here (RL_KO) and goes down
+   when he runs into them: Ollie while he waits at his spot outside Tidewater & Co. (not while he is walking to Tipsey for a talk:
+   RL.kid), Maya while she walks back up to her door after the note (RL.maya.leave: her walk's clock held while she is down). Both
+   are kids and kind (mood 'polite': never a kick): shy Ollie apologises for being in the way, Maya is too happy about the song to
+   be cross. While Ollie is down he is not drawn (rlQueue), not solid (rlBlocks), and the story's talks wait for him to be up */
+const RL_KO = { ollie: {}, maya: {},
+  ollie0: { down: ["Oh! Oh no--", "Eep!", "My note!"],
+            up: ["I'm okay. I think.", "Um. Ow.", "Did anyone see that?"],
+            kind: ["It's okay. People don't really see me.", "Sorry, I was in the way. I'm always in the way.", "That's okay, Tipsey. I was just... waiting."],
+            mad: ["Hey! ...Sorry. I mean, hey.", "You could've said beep.", "I was just standing here!"],
+            kindLeave: ["I'll just... stand over here again.", "Bye, Tipsey."],
+            leave: ["I'm going back to my spot.", "Watch where you're rolling."] },
+  ollie1: { down: ["Whoa!", "Hey!", "Oof!"],                                  // (after the song: Maya writes every week)
+            up: ["I'm okay! Nothing can ruin today.", "Ow. Worth it.", "Still got Maya's note. Good."],
+            kind: ["That's okay! Maya's letter came today.", "Ha! Wait till I write Maya about this.", "No big deal. You're the one who got my song on the radio!"],
+            mad: ["Hey! I'm writing Maya about this!", "You could've said beep!", "I was just standing here!"],
+            kindLeave: ["Bye, Tipsey! Thanks again.", "I'm going to go write Maya."],
+            leave: ["I'm telling Maya.", "Watch where you're rolling."] },
+  maya:   { down: ["Whoa! Careful!", "Hey!", "Ah!"],
+            up: ["Still got the note. Phew.", "I'm okay! Mostly.", "That's one way to say goodbye."],
+            kind: ["It's fine. Today's too good a day to be mad.", "Ha! Tell Ollie I fell for his song. Literally.", "No harm done. Go on, he's waiting!"],
+            mad: ["Hey! I'm moving tomorrow, not today!", "Watch it! The movers will do enough damage.", "Trying to get me there early?"],
+            kindLeave: ["Bye, Tipsey! Tell him every week!", "Back to packing."],
+            leave: ["Back inside. Boxes won't pack themselves.", "Go easy on the porch, robot."] } };
 CITY_PEOPLE.add({ name: 'Request Line', where: "outside Tidewater & Co.: Ollie; Maya at her gate behind KTDE", solid: true,
+  knock: { kind: 'request', reach: 'seat',                                       // ('seat': Ollie is solid to him, met before he stops)
+    make(p){ const Y = p.kind === 'Maya' ? RL_KO.maya : rlDone() && RL.stage === 'idle' ? RL_KO.ollie1 : RL_KO.ollie0;
+      return { look: cpLookArr(cpLook(p)), mood: 'polite', sayDown: Y.down, lines: Y }; } },
   each(scene, t, fn){
     const now = scene.time.now, L = rlLooks();
-    if(RL.kidHere){ const p = rlKidAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'Ollie', look: L.kid })); }
-    const m = rlMayaAt(now); if(m) fn(cpEntry(this, { x: m.x, y: m.y, th: m.th, moving: !!m.moving, kind: 'Maya', look: L.maya }));
+    if(RL.kidHere && !RL.kid && !RL_KO.ollie.knock){ const p = rlKidAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'Ollie', look: L.kid, ref: RL_KO.ollie })); }
+    else if(RL.kidHere && RL.kid){ const p = rlKidAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'Ollie', look: L.kid })); }   // (walking to him for a talk: the story's, no ref)
+    const M = RL.maya, m = !RL_KO.maya.knock && rlMayaAt(now);
+    if(m) fn(cpEntry(this, { x: m.x, y: m.y, th: m.th, moving: !!m.moving, kind: 'Maya', look: L.maya,
+      ref: M && M.leave != null ? RL_KO.maya : null, hold: dt => { if(M && M.leave != null) M.leave += dt; } }));
   } });
 /* ==================== THE VETERANS MEMORIAL'S PEOPLE, AND SUNSET SALUTE (the Flats build order, area 4) ====================
    THE PEOPLE (VET_MEMORIAL, VM_LIFE: each about by the clock, latched while the plaza is unseen -- R13):
@@ -209308,7 +209388,7 @@ function ssWaltMeet(scene, p){
 }
 /* WALT WAVES (after his story): whenever Tipsey comes past his bench, once a pass */
 function ssWaveTick(scene, ow, now){
-  if(!ssDone() || !ow || !SS.walt || SS.walt.st !== 'seat' || !VM_LIFE.walt) return;
+  if(!ssDone() || !ow || !SS.walt || SS.walt.st !== 'seat' || !VM_LIFE.walt || VM_KO.walt.knock) return;
   const s = ssPW(VET_MEMORIAL.seat[0], VET_MEMORIAL.seat[1]), d = Math.hypot(ow.px - s.x, ow.py - s.y);
   if(d < 520 && !VM_LIFE.waveNear){ VM_LIFE.waveNear = true; VM_LIFE.waveT = now;
     const a = Math.atan2(ow.py - s.y, ow.px - s.x), da = Math.atan2(Math.sin(a + Math.PI/2), Math.cos(a + Math.PI/2));
@@ -209357,7 +209437,7 @@ function ssVisPair(i, now){
   const nx = -Math.sin(p.th), ny = Math.cos(p.th), talk = !p.moving && Math.sin(now*0.0009 + i*2) > 0.35;
   const A = { x: p.x + nx*24, y: p.y + ny*24, th: talk ? p.th - 0.7 : p.th, moving: p.moving, lift: p.point ? [0.2, 1.35] : talk ? [0.3, 0.75 + 0.1*Math.sin(now*0.006)] : null, bend: p.point ? 0.1 : 0.8 };
   const B = { x: p.x - nx*24, y: p.y - ny*24, th: talk ? p.th + 0.7 : lhGlance(p.th, now, 23 + i), moving: p.moving };
-  return [[A, SS_RUN.vis[i][0]], [B, SS_RUN.vis[i][1]]];
+  return [[A, SS_RUN.vis[i][0], 0], [B, SS_RUN.vis[i][1], 1]];
 }
 /* ---------- THE BAND (concert nights) and THE BUGLER (the salute) ---------- */
 function ssBandPos(o){ const B = VET_MEMORIAL.band; return ssPW(B.at[0] + o[0], B.at[1] + o[1]); }
@@ -209561,7 +209641,7 @@ function ssTick(scene, ow){
           scene.npcSay(SS, () => ({ x: s.x, y: s.y, z: 0, h: 150 }), "Come back at dusk, son.", 2600); }
         return;
       }
-      if(!W || W.st !== 'seat') return;
+      if(!W || W.st !== 'seat' || VM_KO.walt.knock) return;                   // (Walt down: up and back on his bench first -- VM_KO)
       SS.stage = 'ask'; ow.vel = 0; cineBars(true);
       ssWaltUp(now, p => ssWaltMeet(scene, p));
       if(typeof sfxThump === "function") sfxThump(0.2);
@@ -209675,29 +209755,29 @@ function ssQueue(scene, t, queuePerson, keyQueue, layerFor){
   };
   const poseOf = p => (p.sit != null || p.lift || p.drop || p.hold) ? { sit: p.sit != null ? p.sit : undefined, lift: p.lift || null, bend: p.bend || 0, drop: p.drop || 0, hold: p.hold || null, armLate: p.armLate } : null;
   /* Walt */
-  if(VM_LIFE.walt || busy){
+  if((VM_LIFE.walt || busy) && !VM_KO.walt.knock){                               // (down: queueKnocks draws them -- VM_KO)
     const p = ssWaltAt(now), L = ssWaltLook();
     if(p){ const U = Object.assign({}, L.uniform || {}, ssWaltUniform(p.sit == null && !p.drop));
       const pz = poseOf(p); if(pz && pz.sit === undefined) delete pz.sit;
       person(busy ? keyQueue : queuePerson, p, L, Object.assign({ shirt: L.shirt, pants: L.pants, shoe: L.shoe }, U), pz, 0.8); }
   }
   /* the caretaker */
-  if(VM_LIFE.care || busy){ const p = ssCareAt(now), L = staffLook(SS_RUN.seeds.care); person(SS.stage === 'salute' ? keyQueue : queuePerson, p, L, VM_CARETAKER_UNIFORM, poseOf(p)); }
+  if((VM_LIFE.care || busy) && !VM_KO.care.knock){ const p = ssCareAt(now), L = staffLook(SS_RUN.seeds.care); person(SS.stage === 'salute' ? keyQueue : queuePerson, p, L, VM_CARETAKER_UNIFORM, poseOf(p)); }
   /* the visitors, in pairs */
-  if(VM_LIFE.vis) for(let i = 0; i < 2; i++) for(const [p, seed] of ssVisPair(i, now)){ const L = streetLook(seed, { adult: true, aid: 'none' }); person(queuePerson, p, L, null, poseOf(p)); }
+  if(VM_LIFE.vis) for(let i = 0; i < 2; i++) for(const [p, seed, j] of ssVisPair(i, now)){ if(VM_KO.vis[i][j].knock) continue; const L = streetLook(seed, { adult: true, aid: 'none' }); person(queuePerson, p, L, null, poseOf(p)); }
   /* the band, on concert nights: on the near half of the deck, turned to the plaza */
   if(VM_LIFE.band){ const B = VET_MEMORIAL.band;
-    SS_RUN.band.forEach((m, k) => { const q = ssBandPos(m.o); if(!q) return;
+    SS_RUN.band.forEach((m, k) => { const q = ssBandPos(m.o); if(!q || VM_KO.band[k].knock) return;
       const drum = m.hold === 'snare', ph = k*1.3, bt = now*0.0063 + ph, sw = Math.sin(bt*0.5);
       const pose = drum ? { lift: [0.35 + 0.15*Math.max(0, Math.sin(bt*2)), 0.35 + 0.15*Math.max(0, Math.sin(bt*2 + Math.PI))], bend: 1.3, hold: PARTY_HOLD.snare }
                         : { lift: [0.45, 0.4 + 0.04*sw], bend: [1.95, 2.05], hold: PARTY_HOLD[m.hold], armLate: true };          // (the singer's microphone arm: the horn up to the lips)
       person(queuePerson, { x: q.x, y: q.y, z: B.deck + 0.8*Math.abs(Math.sin(bt)), th: 0.35 + 0.12*sw, moving: false }, staffLook(m.seed), SS_BAND_UNIFORM, pose); });   // (turned out to the lawn and the plaza's south side)
   }
   /* the bugler: up on the bandstand; Taps, then at ease */
-  if(SS.bug){ const p = ssBugAt(now); if(p){ const play = SS.tapsT && now > SS.tapsT - 600 && now < SS.tapsT + SS_TAPS.ms;
+  if(SS.bug && !VM_KO.bug.knock){ const p = ssBugAt(now); if(p){ const play = SS.tapsT && now > SS.tapsT - 600 && now < SS.tapsT + SS_TAPS.ms;
     person(keyQueue, p, staffLook(SS_RUN.seeds.bugler), SS_BUGLER_UNIFORM, play ? { lift: [0.45, 0.4], bend: [1.95, 2.05], hold: PARTY_HOLD.trumpet, armLate: true } : null); } }
   /* Walt's crew: from the shuttle to the plaza; saluting through Taps */
-  if(SS.pals) SS.pals.forEach((P, k) => { const p = ssPalAt(k, now); if(!p || now < P.t0) return;
+  if(SS.pals) SS.pals.forEach((P, k) => { const p = ssPalAt(k, now); if(!p || now < P.t0 || VM_KO.pals[k].knock) return;
     const sal = SS.tapsT && now > SS.tapsT && now < SS.tapsT + SS_TAPS.ms - 600 && p.there;
     const L = streetLook(SS_RUN.pals[k].seed, { type: k === 1 ? 'elderWoman' : 'elderMan', heavy: false }), U = Object.assign({}, L.uniform || {}, { cap: VET_CAP, shirt: L.shirt, pants: L.pants, shoe: L.shoe });
     person(keyQueue, Object.assign({}, p, p.there && !sal ? { th: lhGlance(p.th, now, 31 + k) } : null), L, U, sal ? { lift: [0.1, 2.25], bend: [0, 2.3], dress: L.dress } : L.dress ? { dress: L.dress } : null, 0.8); });
@@ -209706,20 +209786,103 @@ function ssQueue(scene, t, queuePerson, keyQueue, layerFor){
 function ssBlocks(x, y, r){
   if(!ssC()) return false;
   const now = performance.now(), hit = p => p && Math.hypot(x - p.x, y - p.y) < r + 15;
-  if((VM_LIFE.walt || SS.stage !== 'idle') && SS.walt && (SS.walt.st === 'seat' || SS.walt.st === 'wall') && hit(ssWaltAt(now))) return true;
-  if(VM_LIFE.care && SS.care && !SS.care.P && hit(ssCareAt(now))) return true;
+  if((VM_LIFE.walt || SS.stage !== 'idle') && SS.walt && (SS.walt.st === 'seat' || SS.walt.st === 'wall') && !VM_KO.walt.knock && hit(ssWaltAt(now))) return true;   // (down: not where he sat -- VM_KO)
+  if(VM_LIFE.care && SS.care && !SS.care.P && !VM_KO.care.knock && hit(ssCareAt(now))) return true;
   return false;
 }
+/* THE MEMORIAL'S PEOPLE KNOCKED DOWN (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to
+   it"): the plaza's people were listed but had no knock spec, and no record of their own, so he drove through them. Each now has a
+   ref here (VM_KO) and goes down when he runs into them, with words of their own:
+     Walt        only while he sits on his bench with no story on (SS.walt.st 'seat', SS.stage 'idle'): up off the bench and over in
+                 front of it, a Navy man of 91 -- always kind (mood 'polite': never a kick), warm and gruff; after his story he
+                 knows Tipsey (Eddie's in his words). Back on his bench once up and done; the story and his wave wait for it
+     caretaker   proud of his plaza (not during the salute); his walk and his turn at the flame held while he is down
+     visitors    the two pairs at the wall, there to remember; their walk held while one of them is down (once a frame for the pair)
+     band        concert nights, up on the bandstand's deck (solid to him): one near where he hits the bandstand goes down on
+                 the deck and gets up there -- no walk over to him (noConf), the music to get back to
+     bugler, Walt's crew   after the salute (SS.stage 'idle', still about till the plaza is unseen): the crew have words as old
+                 sailors; the bugler, on the deck, gets up where he is (noConf)
+   The plaza's people are solid to him (ssBlocks: r + 15), so 'seat' (met before he stops); the band's own test is how near he comes
+   to them through the bandstand's rail. While down: not drawn (ssQueue), not solid (ssBlocks) */
+const VM_KO = { walt: {}, care: {}, vis: [[{}, {}], [{}, {}]], band: [{}, {}, {}, {}], bug: {}, pals: [{}, {}, {}], bandR: 140, say: {
+  walt0:  { down: ["Whoa there!", "Man overboard!", "Easy, son!"],
+            up: ["Still seaworthy. Mostly.", "Took worse than that in '52.", "Give an old sailor a minute."],
+            kind: ["Steer clear of the old-timers, son. We break easy.", "Watch your heading, sailor. No harm done.", "Takes more than a bump to sink this old boat."],
+            mad: ["Mind your bow, sailor!", "Ninety-one years and a robot rams me.", "Slow ahead, son. Slow ahead."],
+            kindLeave: ["Back to my bench. Mind how you go.", "Fair winds, son. Slower ones."],
+            leave: ["Back to my bench.", "Slow ahead, sailor."] },
+  walt1:  { down: ["Whoa there, Tipsey!", "Man overboard!", "Easy, shipmate!"],               // (after his story: he knows him)
+            up: ["Still seaworthy. Mostly.", "Eddie'd have laughed himself silly at that.", "Give an old sailor a minute."],
+            kind: ["Easy, shipmate. Eddie'd have laughed at that.", "Watch your heading, Tipsey. No harm done.", "Takes more than you to sink this old boat, son."],
+            mad: ["Mind your bow, shipmate!", "That how you treat a friend?", "Slow ahead, Tipsey. Slow ahead."],
+            kindLeave: ["Back to my bench. Fair winds, Tipsey.", "Mind how you go, shipmate."],
+            leave: ["Back to my bench.", "Slow ahead, shipmate."] },
+  care:   { down: ["Hey! Not near the flame!", "Whoa!", "Not on my plaza!"],
+            up: ["Back's fine. Pride's dented.", "Right. Up we get.", "Twenty years on this plaza. First time for that."],
+            mad: ["This is a memorial, not a racetrack!", "Show some respect on these stones!", "I just swept here!"],
+            kind: ["Easy, friend. This is a quiet place.", "No harm done. Slow it down round the wall, yeah?", "Happens. Just mind the flame."],
+            leave: ["Back to my post. Slow down.", "Somebody's got to keep this place right."],
+            kindLeave: ["Go gently, now.", "Back to work. You too."] },
+  vis:    { down: ["Oh!", "Goodness!", "Hey!"],
+            up: ["I'm all right. Just shaken.", "Of all the places...", "Nothing broken. I think."],
+            mad: ["We came here to pay our respects!", "Have some decency, it's a memorial!", "Walk, don't roll. It's that kind of place."],
+            kind: ["It's all right. We were lost in the names.", "No harm done. My grandad's on that wall. He'd have laughed.", "Easy. People come here to remember, not to rush."],
+            leave: ["Let's go back to the wall.", "Come on, let's find his name again."],
+            kindLeave: ["Take care, little robot.", "Back to the wall for us."] },
+  band:   { up: ["Lost my place in the music.", "Somebody count me back in.", "Still in tune. I think."],
+            mad: ["We're in the middle of a set!", "You knocked me off the beat!"], kind: ["Ha! Best crash all night.", "Stay for the second half!"] },
+  bug:    { down: ["Mind the bugle!", "Whoa!", "Not the bugle!"],
+            up: ["Bugle's fine. That's what matters.", "Still got the bugle. Carry on.", "Steady. Steady."] },
+  pals:   { down: ["Hit the deck!", "Whoa, sailor!", "Incoming!"],
+            up: ["Haven't hit a deck that fast since '52.", "Still got it. Mostly.", "Somebody tell Walt I'm fine."],
+            mad: ["We survived a war, robot. Don't push it.", "Mind your helm, sailor!", "In the Navy, that's a week in the brig!"],
+            kind: ["Ha! Eddie would've loved that.", "No harm, son. We've been knocked about worse.", "Easy on the old crew, now."],
+            leave: ["Back to the flags.", "Walt warned us about you."],
+            kindLeave: ["Fair winds, robot.", "Back to the wall, boys."] } } };
+/* a uniformed one's look for a fall: the roster's body, the uniform's clothes */
+function vmKoLook(seed, U){ const L = staffLook(seed); return Object.assign({}, L, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U }); }
+/* their look and their words, by who they are (the entry's kind and n) */
+function vmKoMake(p){
+  const k = p.kind, n = p.n;
+  if(k === 'Walt'){ const L = ssWaltLook(), Y = ssDone() ? VM_KO.say.walt1 : VM_KO.say.walt0, V = VET_MEMORIAL;
+    const st = ssPW(V.seat[0], V.seat[1] - 44), sb = ssPW(V.seat[0], V.seat[1] + 120);   // (off the bench, over in front of it: toward the wall, never back across the bench)
+    return { x: st.x, y: st.y, from: sb, look: cpLookArr(Object.assign({}, L, { uniform: Object.assign({}, L.uniform || {}, ssWaltUniform(true)) })), mood: 'polite', sayDown: Y.down, lines: Y }; }
+  if(k === 'caretaker') return { look: cpLookArr(vmKoLook(SS_RUN.seeds.care, VM_CARETAKER_UNIFORM)), sayDown: VM_KO.say.care.down, lines: VM_KO.say.care };
+  if(k === 'visitor') return { look: cpLookArr(streetLook(SS_RUN.vis[n >> 1][n & 1], { adult: true, aid: 'none' })), sayDown: VM_KO.say.vis.down, lines: VM_KO.say.vis };
+  if(k === 'band'){ const m = SS_RUN.band[n];
+    return { z: VET_MEMORIAL.band.deck, look: cpLookArr(vmKoLook(m.seed, SS_BAND_UNIFORM)), noConf: true, sayDown: ["My " + m.hold + "!", "Off the beat!", "Whoa!"], lines: VM_KO.say.band }; }
+  if(k === 'bugler') return { z: p.z || 0, look: cpLookArr(vmKoLook(SS_RUN.seeds.bugler, SS_BUGLER_UNIFORM)), noConf: true, sayDown: VM_KO.say.bug.down, lines: VM_KO.say.bug };
+  if(k === "Walt's crew"){ const L = streetLook(SS_RUN.pals[n].seed, { type: n === 1 ? 'elderWoman' : 'elderMan', heavy: false });
+    return { look: cpLookArr(Object.assign({}, L, { uniform: Object.assign({}, L.uniform || {}, { cap: VET_CAP }) })), sayDown: VM_KO.say.pals.down, lines: VM_KO.say.pals }; }
+  return null;
+}
 CITY_PEOPLE.add({ name: 'Veterans Memorial', where: "Veterans Memorial Park's plaza: Walt on his bench, the caretaker, visitors at the wall, the band on concert nights; Sunset Salute's crew and bugler", solid: true,
+  knock: { kind: 'memorial', reach: 'seat',
+    when: () => SS.stage !== 'salute',                                           // (the salute is the story's: nobody goes over in it)
+    test(p, scene, t, C){
+      if(p.kind === 'band' || (p.kind === 'bugler' && p.z)) return Math.hypot(p.x - scene.botX, p.y - scene.botY) < VM_KO.bandR;   // (up on the deck: as near as the rail lets him)
+      return C.reach.seat(p.x, p.y);
+    },
+    make(p){ return vmKoMake(p); } },
   each(scene, t, fn){
     if(!ssC()) return;
-    const now = scene.time.now;
-    if(VM_LIFE.walt){ const p = ssWaltAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'Walt', look: ssWaltLook() })); }
-    if(VM_LIFE.care){ const p = ssCareAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'caretaker' })); }
-    if(VM_LIFE.vis) for(let i = 0; i < 2; i++) for(const [p] of ssVisPair(i, now)) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'visitor' }));
-    if(VM_LIFE.band) for(const m of SS_RUN.band){ const q = ssBandPos(m.o); if(q) fn(cpEntry(this, { x: q.x, y: q.y, z: VET_MEMORIAL.band.deck, th: 0.35, moving: false, kind: 'band' })); }
-    if(SS.bug){ const p = ssBugAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, z: p.z || 0, th: p.th, moving: !!p.moving, kind: 'bugler' })); }
-    if(SS.pals) SS.pals.forEach((P, k) => { const p = ssPalAt(k, now); if(p && now >= P.t0) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: "Walt's crew" })); });
+    const now = scene.time.now, idle = SS.stage === 'idle';
+    /* (once a frame for a pair: either one down holds the pair's walk) */
+    const visHold = i => dt => { const st = VM_LIFE.visW && VM_LIFE.visW[i], T = scene.time.now; if(!st || st._koT === T) return; st._koT = T;
+      if(st.P) st.P.t0 += dt; st.until += dt; st.ptT += dt; };
+    if(VM_LIFE.walt && !VM_KO.walt.knock){ const p = ssWaltAt(now);
+      if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'Walt', look: ssWaltLook(), h: p.sit != null ? 150 : null,
+        ref: idle && SS.walt && SS.walt.st === 'seat' ? VM_KO.walt : null })); }
+    if(VM_LIFE.care && !VM_KO.care.knock){ const p = ssCareAt(now);
+      if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'caretaker', ref: idle ? VM_KO.care : null,
+        hold: dt => { const C = SS.care; if(!C) return; if(C.P) C.P.t0 += dt; C.next += dt; } })); }
+    if(VM_LIFE.vis) for(let i = 0; i < 2; i++) for(const [p, , j] of ssVisPair(i, now)){ if(VM_KO.vis[i][j].knock) continue;
+      fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'visitor', n: i*2 + j, ref: VM_KO.vis[i][j], hold: visHold(i) })); }
+    if(VM_LIFE.band) SS_RUN.band.forEach((m, k) => { const q = ssBandPos(m.o); if(q && !VM_KO.band[k].knock) fn(cpEntry(this, { x: q.x, y: q.y, z: VET_MEMORIAL.band.deck, th: 0.35, moving: false, kind: 'band', n: k, ref: VM_KO.band[k] })); });
+    if(SS.bug && !VM_KO.bug.knock){ const p = ssBugAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, z: p.z || 0, th: p.th, moving: !!p.moving, kind: 'bugler', ref: idle ? VM_KO.bug : null,
+      hold: dt => { if(SS.bug && SS.bug.P) SS.bug.P.t0 += dt; } })); }
+    if(SS.pals) SS.pals.forEach((P, k) => { const p = ssPalAt(k, now); if(p && now >= P.t0 && !VM_KO.pals[k].knock) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: "Walt's crew", n: k,
+      ref: idle ? VM_KO.pals[k] : null, hold: dt => { P.t0 += dt; } })); });
   } });
 /* ==================== SUNSET SHORE SURF SCHOOL, AND SUNSET SESSION (the Flats build order, area 16: "Sunset Shore sand") ====================
    THE PLACE (SURF, world units; the Flats' stretch of Sunset Shore, between Lifeguard Tower 1, y 6256, and Tower 2, y 18768,
