@@ -7503,7 +7503,7 @@ function owBuildWorld(route){
     if(beachSandAt(g2, x, y)) return 'sand';                // Sunset Shore (see THE OPEN BEACH)
     if(beachAccessAt(g2, x, y)) return 'sidewalk';          // its access walks (see BEACH ACCESS WALKS)
     if(nssPathAt(g2, x, y)) return 'sidewalk';              // the paths between North Sunset Shore's houses (nssPathsOf)
-    const bt = blockTypeAt(x, y);
+    const bt = blockTypeAt(x, y) || (g2.plan && spInPlan(x/BLOCK, y/BLOCK) ? ((plBlockAt(g2.plan, x, y) || {}).type || null) : null);   // (THE STREET PLAN's blocks: plBlocks)
     return bt === 'park' ? 'park' : bt ? 'building' : (nX ? 'lot' : 'void');
   };
   const surfaceAt = (x, y) => surfaceK(x, y, false);
@@ -222311,6 +222311,9 @@ class WorldScene extends Phaser.Scene {
       return near(x, y) || near(s.from, y) || near(s.to, y);
     });
     for(const blk of visBlocks){ this.fillBlockGround(g, blk); yield; }
+    if(r.grid.plan){ const cs = cullSpan;                 // THE STREET PLAN'S BLOCKS: their ground (planBlockGround)
+      for(const b of plBlocks(r.grid.plan).list){ if(b.bb[2] < this.camX - cs || b.bb[0] > this.camX + cs || b.bb[3] < this.camY - cs || b.bb[1] > this.camY + cs) continue;
+        this.planBlockGround(g, b); yield; } }
     yield;
     this.fillParkTrail(g);                  // Veterans Memorial Park's chips, over its grass (see vetTrailOf)
     yield;
@@ -226248,7 +226251,7 @@ class WorldScene extends Phaser.Scene {
      The material by district (courtLookAt): concrete pavers in a running bond, a worn asphalt service yard with a concrete apron
      along the backs, or brick in a basket weave. */
   courtyardFill(g, blk){
-    const L = courtLookAt((blk.x0 + blk.x1)/2, (blk.y0 + blk.y1)/2), T = T2, ap = 92;
+    const L = blk.look || courtLookAt((blk.x0 + blk.x1)/2, (blk.y0 + blk.y1)/2), T = T2, ap = 92;   // (look: one for a whole block laid in pieces -- the street plan's)
     const i0 = Math.floor(blk.x0/T), i1 = Math.ceil(blk.x1/T) - 1, j0 = Math.floor(blk.y0/T), j1 = Math.ceil(blk.y1/T) - 1;
     const R = (x0, x1, y0, y1, c, al = 1) => { x0 = Math.max(x0, blk.x0); x1 = Math.min(x1, blk.x1); y0 = Math.max(y0, blk.y0); y1 = Math.min(y1, blk.y1);
       if(x1 - x0 < 0.3 || y1 - y0 < 0.3) return; const pts = [this.W(x0, y0, 0), this.W(x1, y0, 0), this.W(x1, y1, 0), this.W(x0, y1, 0)];
@@ -226256,7 +226259,7 @@ class WorldScene extends Phaser.Scene {
     const h = (a, b, k) => natHash((Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(k, 83492791)) >>> 0);
     const tone = (c, f) => { const r = Math.min(255, ((c >> 16) & 255)*f)|0, gg = Math.min(255, ((c >> 8) & 255)*f)|0, b = Math.min(255, (c & 255)*f)|0; return (r << 16) | (gg << 8) | b; };
     const det = this.grainOn();
-    const edgeD = (x, y) => Math.min(x - blk.x0, blk.x1 - x, y - blk.y0, blk.y1 - y);     // how far in from the yard's edge (the shop backs)
+    const edgeD = blk.edgeD || ((x, y) => Math.min(x - blk.x0, blk.x1 - x, y - blk.y0, blk.y1 - y));     // how far in from the yard's edge (the shop backs)
     for(let bj = j0; bj <= j1; bj++) for(let bi = i0; bi <= i1; bi++){
       const tx0 = bi*T, ty0 = bj*T, tx1 = tx0 + T, ty1 = ty0 + T;
       if(!this.ptsOnScreen([this.W(Math.max(tx0, blk.x0), Math.max(ty0, blk.y0), 0), this.W(Math.min(tx1, blk.x1), Math.max(ty0, blk.y0), 0),
@@ -231479,6 +231482,41 @@ class WorldScene extends Phaser.Scene {
     for(let b = 0; b < 3; b++){ const S = bk[b]; if(!S.length) continue;
       g.lineStyle(w, 0xf4fbff, [0.14, 0.3, 0.5][b]);
       for(let k = 0; k < S.length; k += 4) g.lineBetween(S[k], S[k + 1], S[k + 2], S[k + 3]); }
+  }
+  /* THE STREET PLAN'S BLOCKS, THEIR GROUND (plBlocks): what an unbuilt lattice block of the same kind lays (fillBlockGround) -- a
+     housing block's yard lawn, a shop block's yard, a park's mown lawn and walks from its sides to a plaza in its middle -- through the
+     same fills, clipped to the block's own outline (a triangle at a time: drawClip) */
+  planBlockGround(g, b){
+    const grid = this.route && this.route.grid, tris = plTriangles(b), clip0 = this.drawClip;
+    let tone;
+    if(b.type === "park"){ if(!b._mow){ const rr = mulberry32((0x30e1 ^ Math.imul(Math.round(b.cx) + 3, 0x9e3779b1) ^ Math.imul(Math.round(b.cy) + 11, 0x85ebca6b)) >>> 0);
+        b._mow = { a: PARK_MOW.a, b: PARK_MOW.b, mow: rr() < 0.5 ? 1 : 2, mat: rr() < 0.5 ? 0 : 1, w: 2 }; } tone = b._mow; }
+    else tone = b.type === "commercial" ? PLAZA : GRASS;
+    if(b.type === "commercial" && !b._look){ b._look = courtLookAt(b.cx, b.cy); if(b._look === "B") b._look = "A";   // (a service yard's apron steps on the tiles: on a slanting side it saws; pavers or brick)
+      /* (its apron runs along its own outline: how far a point is in from the nearest side) */
+      b._edgeD = (x, y) => { let m = Infinity; for(const e of b.fr){ const dx = x - e.ox, dy = y - e.oy, t = Math.max(0, Math.min(e.len, dx*e.dv.x + dy*e.dv.y));
+        m = Math.min(m, Math.hypot(dx - e.dv.x*t, dy - e.dv.y*t)); } return m; }; }
+    try {
+      for(const T of tris){ const Q = T.map(q => this.W(q[0], q[1], 0)); if(!this.ptsOnScreen(Q)) continue;
+        this.drawClip = Q;
+        this.fillBlockInterior(g, { x0: Math.min(T[0][0], T[1][0], T[2][0]), x1: Math.max(T[0][0], T[1][0], T[2][0]),
+                                    y0: Math.min(T[0][1], T[1][1], T[2][1]), y1: Math.max(T[0][1], T[1][1], T[2][1]), look: b._look, edgeD: b._edgeD }, tone, 0); }
+    } finally { this.drawClip = clip0; }
+    if(b.type !== "park") return;
+    /* its walks: from the middle of each side long enough to be entered, in to the plaza round its centre (if the centre is in it) */
+    if(!plBlockAt(grid.plan, b.cx, b.cy)) return;
+    const M = PARK_PATH.mats[tone.mat], hw = PARK_PATH.hw, pr = PARK_PATH.plaza[0];
+    const Wq = (pts, z) => pts.map(p => this.W(p[0], p[1], z));
+    if(!b._walks){ const by = b.fr.filter(e => e.len >= 700).sort((p, q) => q.len - p.len), pick = [];
+      for(const e of by){ const a = Math.atan2(e.oy + e.dv.y*e.len/2 - b.cy, e.ox + e.dv.x*e.len/2 - b.cx);
+        if(pick.every(q => Math.abs(((q.a - a + Math.PI*3) % (Math.PI*2)) - Math.PI) > 1.1)) pick.push({ e, a }); if(pick.length >= 4) break; }
+      b._walks = pick.map(q => q.e); }
+    for(const e of b._walks){
+      const mx = e.ox + e.dv.x*e.len/2, my = e.oy + e.dv.y*e.len/2, dx = b.cx - mx, dy = b.cy - my, L = Math.hypot(dx, dy) || 1, nx = -dy/L, ny = dx/L;
+      for(const [w, c] of [[hw, M.edge], [hw - PARK_PATH.edge, M.top]]){ const Q = Wq([[mx + nx*w, my + ny*w], [b.cx + nx*w, b.cy + ny*w], [b.cx - nx*w, b.cy - ny*w], [mx - nx*w, my - ny*w]], 0.3);
+        if(this.ptsOnScreen(Q)) this.quadOn(g, Q, c); } }
+    for(const [r, c] of [[pr, M.edge], [pr - PARK_PATH.edge, M.top]]){ const Q = []; for(let k = 0; k < 32; k++){ const t = k/32*Math.PI*2; Q.push(this.W(b.cx + Math.cos(t)*r, b.cy + Math.sin(t)*r, 0.35)); }
+      if(this.ptsOnScreen(Q)) this.quadOn(g, Q, c); }
   }
   fillBlockGround(g, blk){
     if(blk.type === "park"){
@@ -268779,6 +268817,7 @@ function spCarve(grid, nodes){
     const n = hz ? grid.nodeAt(Math.floor(mx/B), Math.round(my/B)) : grid.nodeAt(Math.round(mx/B), Math.floor(my/B));
     return !!(n && n.conn[hz ? 0 : 1]); });
   grid.plan = P;
+  Object.defineProperty(P, "_grid", { value: grid, writable: true, configurable: true });   // (plBlocks: what lies under a block)
 }
 /* WHAT IS AT A POINT ON THE PLAN (stage 4): its distance to the nearest street's middle line against the street's half width -- road,
    then the kerb's band ('curb'), then the walk; asked as the wall (kerb), the road ends at the stone's face and the stone is 'kerb'.
@@ -269013,6 +269052,144 @@ function plKit(P){
   return (P._kit = { kerbs, cross, ramps, streets, rampHash: rh, nodeW });
 }
 /* the plan's ramp mouths, open to him (owAtRampMouth): from the stone's road face to the back of the pad, the pad and its flares across */
+/* THE PLAN'S STREET FURNITURE, the Flats' own (cityFurnitureForEdge's kerb passes, the same strides and gates): along each kerb line
+   in the plan, on the kerb row (TILE in from the stone, lane 0) -- lamps on the city's lamp stride, arms in over the walk; palms (or the
+   hood's street trees) half a stride off them, gated by the hood's palms; hydrants on their own stride, 55% of slots, 35% burst; a bin
+   now and then. Kept off the ramp pads and their flares, out of the junctions' corners and off the crossings. Built once, keyed by the
+   kerb line and the order made (the plan is fixed), hashed for cityFurnitureNear: the props ARE the city's, drawn, hit and harvested
+   with the rest. */
+function plFurniture(grid){
+  const P = grid.plan; if(!P) return null;
+  if(P._furn) return P._furn;
+  const K = plKit(P), out = [], step = LAMP_ACT.spacing*T2*CITY_FURN.lampInfra*CITY_FURN.cal.lamp, hstep = 1628*CITY_FURN.infra*CITY_FURN.cal.hydrant;
+  const junc = P.nodes.filter(n => n.ring || n.deg >= 3), CLR = CITY_FURN.cornerClear;
+  const RAMP_ALONG = TILE + T2 + 20, RAMP_LAT = TILE + 50;
+  const onPad = (x, y) => { for(const r of K.cross) if(Math.abs(r.x - x) + Math.abs(r.y - y) < r.w + SIDEWALK_W + RAMP_ALONG + 60){
+      const dx = x - r.x, dy = y - r.y; if(Math.abs(dx*r.ux + dy*r.uy) < RAMP_ALONG + TILE && Math.abs(dx*r.nx + dy*r.ny) < r.w + T2 + RAMP_LAT) return true; }
+    return false; };
+  const nearJunction = (x, y) => junc.some(n => Math.hypot(n.x - x, n.y - y) < (n.ring ? BLOCK*STREETPLAN.ringR + ROAD_HALF + SIDEWALK_W : 0) + ROAD_HALF*1.5 + SIDEWALK_W + CLR*0.5);
+  const onWalk = (x, y) => grid.classify(x, y) === "sidewalk";
+  const used = [];
+  const free = (x, y, r) => !used.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < r);
+  K.kerbs.forEach((L, li) => {
+    const R = mulberry32((0x51a3 ^ Math.imul(li + 1, 0x9e3779b1)) >>> 0), RT = mulberry32((0x7a3e ^ Math.imul(li + 7, 0x85ebca6b)) >>> 0);
+    const spot = u => { const q = plLoopAt(L, u); if(!L.mine[q.k]) return null;
+      const x = q.x + q.nx*TILE, y = q.y + q.ny*TILE;
+      if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y)) return null;
+      /* the prop's quadrant: the q whose across axis (DIRV[(q+1)%4]) runs toward the road */
+      let f = 0, bd = -2; for(let k = 0; k < 4; k++){ const d = DIRV[(k + 1) % 4], v = -(d.x*q.nx + d.y*q.ny); if(v > bd){ bd = v; f = k; } }
+      return { x, y, f }; };
+    const place = (type, sp, extra) => { const fdv = DIRV[sp.f];
+      const ob = { type, s: 0, row: 0, f: sp.f, wA: Math.atan2(-fdv.x, fdv.y), wx: Math.round(sp.x), wy: Math.round(sp.y), hit: false, cf: 1, plan: 1,
+                   key: "pl," + li + "," + out.length };
+      if(extra) Object.assign(ob, extra); out.push(ob); used.push([ob.wx, ob.wy]); return ob; };
+    const hood = u => { const q = plLoopAt(L, u); return hoodAtWorld(q.x, q.y) || BLEND; };
+    /* lamps, then hydrants, then palms (infrastructure first claim on the kerb), then a bin or two */
+    for(let u = step*0.25; u < L.len; u += step){ const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
+      place("lamp", sp, { armSign: -1, lampSeed: (R()*4294967296) >>> 0, mal: R() < LAMP_ACT.malRate }); }
+    for(let u = hstep*0.4; u < L.len; u += hstep){ const sp = spot(u); if(!sp || R() >= 0.55 || !free(sp.x, sp.y, T2*4)) continue;
+      const b = R() < 0.35; place("hydrant", sp, { burst: b, burstT: b ? -1e9 : undefined, pudDir: b ? (R() < 0.5 ? -1 : 1) : undefined }); }
+    let side = null;                                                   // (this kerb's kind of street tree, as a block side's)
+    for(let u = step*0.75; u < L.len; u += step){ const hd = hood(u); if(R() > hd.palms) continue; const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
+      const dwarf = R() < 0.25, tk = RT() < STREET_TREES.mixed ? streetTreePick(hd, RT()) : (side || (side = streetTreePick(hd, RT())));
+      if(tk === "palm") place(dwarf ? "palmDwarf" : "palm", sp); else place("palm", sp, { tree: tk }); }
+    for(let u = step*0.5; u < L.len; u += step*2.5){ if(R() > 0.35) continue; const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
+      propSpawnState("bin", place("bin", sp), R, () => {}); }
+  });
+  const H = new Map(); for(const pr of out){ const k = Math.floor(pr.wx/BLOCK) + "," + Math.floor(pr.wy/BLOCK); if(!H.has(k)) H.set(k, []); H.get(k).push(pr); }
+  return (P._furn = { list: out, H });
+}
+function plFurnitureNear(grid, x, y, R, out){
+  const F = plFurniture(grid); if(!F) return;
+  for(let i = Math.floor((x - R)/BLOCK); i <= Math.floor((x + R)/BLOCK); i++) for(let j = Math.floor((y - R)/BLOCK); j <= Math.floor((y + R)/BLOCK); j++){
+    const L = F.H.get(i + "," + j); if(!L) continue;
+    for(const pr of L) if(!pr.taken && Math.abs(pr.wx - x) + Math.abs(pr.wy - y) <= R) out.push(pr); }
+}
+/* THE PLAN'S BLOCKS (stage 6): each face of the plan inside its kerbs, set back the walk's width (SIDEWALK_W) -- the block's own outline,
+   as a lattice block is its cell less the road and walk -- with its kind rolled as buildBlockLayout rolls one (housing, park, commercial,
+   by thirds; a pocket too small for a row of houses is a park). Its sides are its FRONTAGES: the outline simplified to straight runs, each
+   { ox, oy, dv, rv, len } as blockEdgesOf's (rv out to the street, dv along it, the block on the right going round), so the city's own
+   house and shop rows stand on them square to their street (queuePlanBlocks). m0, m1: how far in from each end a unit must stand so it
+   clears its neighbour round the corner -- the depth's share of the turn there (a lattice corner's HOUSE_DEPTH at a right angle), a hair
+   at a corner that opens away. Built once; hashed by cell for plBlockAt. */
+/* does water (the river, the lagoon, the sea) lie anywhere in a block's outline? Its corners and its inside on a fine lattice */
+function plWet(grid, poly){
+  if(!grid) return false;
+  const wet = (x, y) => riverWaterAt(grid, x, y) || oceanWaterAt(grid, x, y);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for(const q of poly){ if(wet(q[0], q[1])) return true; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const st = T2*2;
+  for(let y = y0 + st/2; y < y1; y += st) for(let x = x0 + st/2; x < x1; x += st){
+    let ins = false;
+    for(let i = 0, j = poly.length - 1; i < poly.length; j = i++) if((poly[i][1] > y) !== (poly[j][1] > y) && x < (poly[j][0] - poly[i][0])*(y - poly[i][1])/(poly[j][1] - poly[i][1]) + poly[i][0]) ins = !ins;
+    if(ins && wet(x, y)) return true; }
+  return false;
+}
+function plBlocks(P){
+  if(P._blocks) return P._blocks;
+  const SW = SIDEWALK_W, D = HOUSE_DEPTH, out = [];
+  const area = L => { let A = 0; for(let k = 0; k < L.length; k++){ const p = L[k], q = L[(k + 1) % L.length]; A += p[0]*q[1] - q[0]*p[1]; } return A/2; };
+  const dp = (pts, tol) => {                       // (Douglas-Peucker on a closed loop, split at its two farthest-apart points)
+    const n = pts.length; if(n < 4) return pts.slice();
+    let far = 0, fd = -1; for(let k = 1; k < n; k++){ const d = Math.hypot(pts[k][0] - pts[0][0], pts[k][1] - pts[0][1]); if(d > fd){ fd = d; far = k; } }
+    const run = (i, j, keep) => { const a = pts[i], b = pts[j % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; let m = -1, md = tol;
+      for(let k = i + 1; k < j; k++){ const q = pts[k % n], d = Math.abs((q[0] - a[0])*dy - (q[1] - a[1])*dx)/l; if(d > md){ md = d; m = k; } }
+      if(m < 0) return; run(i, m, keep); keep.push(m % n); run(m, j, keep); };
+    const keep = [0]; run(0, far, keep); keep.push(far); run(far, n, keep);
+    return keep.map(k => pts[k]); };
+  const faces = plFaces(P).filter(F => F.length > 2);
+  const cand = [];
+  for(const F of faces) for(const L of plKerbLoop(F.map(p => [p[0], p[1], p[2] + SW]))){
+    const poly = dp(L.pts, 24), A = area(poly); if(poly.length < 3) continue;
+    const inPlan = poly.filter(q => spInPlan(q[0]/BLOCK, q[1]/BLOCK)).length/poly.length;
+    if(inPlan < 0.9) continue;
+    if(plWet(P._grid, poly)) continue;               // (a face the river or the sea runs through is the quay's paving, railed at the water)
+    cand.push({ poly, A }); }
+  /* the outer face's loop runs the other way round: only the loops wound as most are */
+  const sg = Math.sign(cand.reduce((s, c) => s + Math.sign(c.A), 0)) || 1;
+  for(const c of cand){ if(Math.sign(c.A) !== sg || Math.abs(c.A) < (D*2)*(D*2)) continue;
+    const poly = c.A > 0 ? c.poly : c.poly.slice().reverse(), n = poly.length;
+    let cx = 0, cy = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for(const q of poly){ cx += q[0]/n; cy += q[1]/n; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    const r = mulberry32(((Math.round(cx)*7919) ^ (Math.round(cy)*104729) ^ 0x5b10c) >>> 0)();
+    let type = r < 1/3 ? "housing" : r < 2/3 ? "park" : "commercial";
+    if(Math.abs(c.A) < (D*4)*(D*4)) type = "park";
+    const dir = k => { const a = poly[k % n], b = poly[(k + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0])/l, (b[1] - a[1])/l, l]; };
+    const margin = (d1, d2) => { const cr = d1[0]*d2[1] - d1[1]*d2[0], ph = Math.acos(Math.max(-1, Math.min(1, d1[0]*d2[0] + d1[1]*d2[1])));
+      return cr > 0 ? D*Math.tan(Math.min(ph, 2.6)/2) + T2*0.3 : T2*0.3; };
+    const fr = [];
+    for(let k = 0; k < n; k++){ const dv = dir(k), pv = dir(k - 1 + n), nv = dir(k + 1);
+      fr.push({ ox: poly[k][0], oy: poly[k][1], dv: { x: dv[0], y: dv[1] }, rv: { x: dv[1], y: -dv[0] }, len: dv[2], m0: margin(pv, dv), m1: margin(dv, nv), plan: true }); }
+    out.push({ poly, type, fr, bb: [x0, y0, x1, y1], cx, cy, area: Math.abs(c.A), key: "plb" + Math.round(cx) + "," + Math.round(cy) }); }
+  const H = new Map();
+  for(const b of out) for(let i = Math.floor(b.bb[0]/BLOCK); i <= Math.floor(b.bb[2]/BLOCK); i++) for(let j = Math.floor(b.bb[1]/BLOCK); j <= Math.floor(b.bb[3]/BLOCK); j++){
+    const k = i + "," + j; if(!H.has(k)) H.set(k, []); H.get(k).push(b); }
+  return (P._blocks = { list: out, H });
+}
+/* a block's outline in triangles (ear clipping, on its own winding): each one the convex clip its ground is laid through (planBlockGround) */
+function plTriangles(b){
+  if(b._tris) return b._tris;
+  const P = b.poly.map(q => [q[0], q[1]]), out = [], cr = (a, c, d) => (c[0] - a[0])*(d[1] - a[1]) - (c[1] - a[1])*(d[0] - a[0]);
+  const inTri = (p, a, c, d) => cr(a, c, p) > 0 && cr(c, d, p) > 0 && cr(d, a, p) > 0;
+  let guard = 0;
+  while(P.length > 3 && guard++ < 5000){ let cut = false;
+    for(let k = 0; k < P.length; k++){ const a = P[(k - 1 + P.length) % P.length], c = P[k], d = P[(k + 1) % P.length];
+      if(cr(a, c, d) <= 1e-6) continue;
+      if(P.some(q => q !== a && q !== c && q !== d && inTri(q, a, c, d))) continue;
+      out.push([a, c, d]); P.splice(k, 1); cut = true; break; }
+    if(!cut){ P.splice(0, 1); } }
+  if(P.length === 3 && cr(P[0], P[1], P[2]) > 0) out.push([P[0], P[1], P[2]]);
+  return (b._tris = out);
+}
+/* which of the plan's blocks a point is in (or null): point in its outline */
+function plBlockAt(P, x, y){
+  const L = plBlocks(P).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)); if(!L) return null;
+  for(const b of L){ if(x < b.bb[0] || x > b.bb[2] || y < b.bb[1] || y > b.bb[3]) continue;
+    let ins = false; const p = b.poly;
+    for(let i = 0, j = p.length - 1; i < p.length; j = i++) if((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0])*(y - p[i][1])/(p[j][1] - p[i][1]) + p[i][0]) ins = !ins;
+    if(ins) return b; }
+  return null;
+}
 /* THE PLAN'S STREET FURNITURE, the Flats' own (cityFurnitureForEdge's kerb passes, the same strides and gates): along each kerb line
    in the plan, on the kerb row (TILE in from the stone, lane 0) -- lamps on the city's lamp stride, arms in over the walk; palms (or the
    hood's street trees) half a stride off them, gated by the hood's palms; hydrants on their own stride, 55% of slots, 35% burst; a bin
