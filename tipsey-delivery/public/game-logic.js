@@ -207416,7 +207416,7 @@ const NW_PLAN = {
 const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, rayOff: false, game: null };
 function nwDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('night-watch')); }
 function nwBusy(){ return NW.stage !== 'idle'; }
-function nwUnlocked(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('goth-uniform')); }
+function nwUnlocked(){ return !!NW.test || !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('goth-uniform')); }
 function nwNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "nightwatch", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function nwNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "nightwatch"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 const nwGuardLook = (() => { let L = null; return () => L || (L = (() => { const B = rosterBody(SP_GUARD_SEED.night), U = withAid(SECURITY_UNIFORM, B);
@@ -207438,7 +207438,7 @@ function nwBayNow(scene){
   const R = NW, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => B && Object.assign({}, B, { icon }, extra || {});
-  if(R.stage === 'idle') return nwDone() || !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, storyIcon('night-watch', 'flag'));
+  if(R.stage === 'idle') return (nwDone() && !R.test) || !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, storyIcon('night-watch', 'flag'));
   if(R.stage === 'post'){ if(scene._inside && scene._inside === nwPocket()) return ic(nwConsoleBay(), 'flag', { inPk: true });
     return { x: NW_PLAN.door.x, y: NW_PLAN.door.y, icon: 'flag', beaconOnly: true }; }
   return null;
@@ -207523,7 +207523,7 @@ function spTick(scene, ow){
   const armed = B => B && !R.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
   switch(R.stage){
     case 'idle': {
-      if(nwDone() || !nwUnlocked() || fleetCur() || missionBusy('night-watch') || storiesHidden('night-watch')) return;
+      if((nwDone() && !R.test) || !nwUnlocked() || fleetCur() || missionBusy('night-watch') || storiesHidden('night-watch')) return;
       if(!armed(NW_PLAN.start)) return;
       if(!missionWindowOpen('night-watch')){ missionWindowSay('night-watch', scene); R.snooze = NW_PLAN.start; return; }
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
@@ -207607,6 +207607,29 @@ MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ri
   busy: () => nwBusy(),
   next: () => ({ ask: 'Hear the night guard out', post: 'In to the console', shift: 'The night shift', done: 'Ray on the phone' })[NW.stage] || "Stop on the bay outside the Vista Ridge Security Post",
   start: () => ({ x: NW_PLAN.start.x, y: NW_PLAN.start.y, name: SP_PLAN.name }) };
+/* A LINK STRAIGHT TO NIGHT WATCH (Sir, 2026-12-16: "ok now i need to play test it"): ?test=night-watch, or #night-watch (the artifact
+   preview takes a hash, not a query) -- the clock stood at 10 PM, the story open whatever is done or saved (NW.test), the post's district
+   opened, Tipsey on the service drive just short of the forecourt's bay: drive onto it and Ray comes out. Nothing is saved */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'night-watch' || location.hash === '#night-watch'; } catch(e){}
+  if(!on) return;
+  NW.test = true; NIGHT_CLOCK.time = 22;
+  const B = NW_PLAN.start, at = { x: B.x, y: B.y + 420 };
+  window.TIPSEY_BOOT_LINK = (s) => { HOOD_LOCK.owned.add(hoodCellAt(B.x, B.y).idx); if(s.ow) owStandUpAt(s, at.x, at.y, -Math.PI/2); };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      HOOD_LOCK.owned.add(hoodCellAt(B.x, B.y).idx);
+      if(Math.hypot(s.ow.px - at.x, s.ow.py - at.y) > 120) owStandUpAt(s, at.x, at.y, -Math.PI/2);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 /* ==================== NUMBER 4 BUILDS A WINNER (the Flats build order, area 3; Sir's plan, 2026-11-01: "the kid with
    the engraved trophy wants to race again next year; his kart's axle is bent and his dad can't fix it") ====================
    After Fourth Place (needs 'fourth-place'), number 4 is about the derby's course on Tidewater Green in shop hours
