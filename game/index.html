@@ -208550,6 +208550,30 @@ const SEC_CAM_SCENES = {
     x.fillStyle = N.mid; x.fillRect(0, hy - h*0.22, w*0.24, h*0.44); x.fillStyle = N.near; x.beginPath(); x.moveTo(-w*0.02, hy - h*0.22); x.lineTo(w*0.12, hy - h*0.32); x.lineTo(w*0.26, hy - h*0.22); x.fill();
     x.fillStyle = N.far; x.fillRect(w*0.08, hy - h*0.04, w*0.07, h*0.26);
     x.fillStyle = N.near; for(let k = 0; k < 4; k++) x.fillRect(w*0.7, hy + h*0.3 - k*h*0.05, w*0.18, h*0.035); },
+  /* a front wall along its street, from a pole across it: the pavement and the kerb in front, the wall's stone and cap across the
+     picture, the estate's tile roofs and palms over it, a lamp (o.pier: a gate's pier at one end, o.lamp the lamp's place) */
+  front(x, w, h, o){ const N = SEC_NV, hy = h*0.3, wb = h*0.56, op = o || {};
+    secGround(x, w, h, hy);
+    for(let k = 0; k < 5; k++){ const rx = w*(0.06 + k*0.21 + ((k*0.37) % 0.08)), rw = w*0.15, ry = hy - h*(0.02 + (k % 2)*0.04);   // the roofs over the wall
+      x.fillStyle = N.near; x.beginPath(); x.moveTo(rx, ry + h*0.1); x.lineTo(rx + rw/2, ry); x.lineTo(rx + rw, ry + h*0.1); x.fill(); }
+    for(const px of [0.28, 0.74]){ x.strokeStyle = N.far; x.lineWidth = w*0.01; x.beginPath(); x.moveTo(w*px, hy + h*0.12); x.quadraticCurveTo(w*(px + 0.01), hy - h*0.1, w*(px - 0.02), hy - h*0.24); x.stroke();
+      x.fillStyle = N.far; for(let k = 0; k < 6; k++){ const a = -2.6 + k*0.9; x.beginPath(); x.ellipse(w*(px - 0.02) + Math.cos(a)*w*0.045, hy - h*0.24 + Math.sin(a)*h*0.035, w*0.05, h*0.01, a, 0, 7); x.fill(); } }
+    x.fillStyle = N.mid; x.fillRect(0, hy + h*0.06, w, wb - hy - h*0.06);                                                  // the wall's face
+    x.strokeStyle = N.near; x.lineWidth = 1; for(let r = 1; r < 4; r++){ const yy = hy + h*0.06 + (wb - hy - h*0.06)*r/4; x.beginPath(); x.moveTo(0, yy); x.lineTo(w, yy); x.stroke();
+      for(let c = 0; c < 14; c++){ const xx = (c + (r % 2)*0.5)*w/14; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx, yy - (wb - hy - h*0.06)/4); x.stroke(); } }
+    x.fillStyle = N.hi; x.fillRect(0, hy + h*0.04, w, h*0.03);                                                              // its cap
+    if(op.pier){ const px = w*op.pier; x.fillStyle = N.hi; x.fillRect(px - w*0.04, hy - h*0.06, w*0.08, wb - hy + h*0.06); x.fillStyle = N.lit; x.fillRect(px - w*0.05, hy - h*0.08, w*0.1, h*0.03); secGlow(x, px, hy - h*0.12, h*0.2, 0.18); }
+    x.fillStyle = N.near; x.fillRect(0, wb, w, h*0.14); x.fillStyle = N.hi; x.fillRect(0, wb + h*0.14, w, h*0.012);          // the pavement, the kerb
+    x.fillStyle = N.far; x.fillRect(0, wb + h*0.152, w, h);                                                                   // the street
+    const lx = w*(op.lamp || 0.6); x.fillStyle = N.near; x.fillRect(lx - w*0.006, h*0.12, w*0.012, wb + h*0.1 - h*0.12); x.fillStyle = N.lit; x.fillRect(lx - w*0.03, h*0.11, w*0.06, h*0.02); secGlow(x, lx, wb, h*0.35, 0.16); },
+  /* the estate's corner: the front wall running away to the left, the east wall to the right, a lamp at the corner */
+  corner(x, w, h){ const N = SEC_NV, hy = h*0.36, cx = w*0.52, cb = h*0.62;
+    secGround(x, w, h, hy);
+    x.fillStyle = N.mid; x.beginPath(); x.moveTo(0, hy + h*0.04); x.lineTo(cx, hy - h*0.12); x.lineTo(cx, cb - h*0.2); x.lineTo(0, hy + h*0.2); x.fill();
+    x.fillStyle = N.far; x.beginPath(); x.moveTo(w, hy + h*0.02); x.lineTo(cx, hy - h*0.12); x.lineTo(cx, cb - h*0.2); x.lineTo(w, hy + h*0.17); x.fill();
+    x.fillStyle = N.hi; x.beginPath(); x.moveTo(0, hy + h*0.03); x.lineTo(cx, hy - h*0.13); x.lineTo(w, hy + h*0.01); x.lineTo(w, hy + h*0.03); x.lineTo(cx, hy - h*0.11); x.lineTo(0, hy + h*0.05); x.fill();
+    x.fillStyle = N.near; x.fillRect(cx - w*0.006, hy - h*0.3, w*0.012, h*0.18); x.fillStyle = N.lit; x.fillRect(cx - w*0.025, hy - h*0.31, w*0.05, h*0.02); secGlow(x, cx, hy - h*0.15, h*0.3, 0.16);
+    x.fillStyle = N.near; for(let k = 0; k < 6; k++){ const bx = w*(0.08 + k*0.17), by = hy + h*0.3 + (k % 2)*h*0.08; x.beginPath(); x.arc(bx, by, h*0.04, 0, 7); x.fill(); } },
   /* the post's own forecourt from over its door: the drive's lines, a bench, a lamp, the door's step bottom right */
   fore(x, w, h){ const N = SEC_NV, hy = h*0.18;
     secGround(x, w, h, hy);
@@ -208776,7 +208800,7 @@ function secShiftGame(cfg, onDone){
     l.camsBar = R(W*0.3, H - 74, W*0.4, 56);
     if(land){
       l.door = R(W*0.05, H*0.16, W*0.22, H*0.56); l.win = R(W*0.6, H*0.2, W*0.33, H*0.36);
-      l.feed = R(W*0.03, top + 8, W*0.66, H - top - 96); l.map = R(W*0.71, top + 8, W*0.26, H - top - 96);
+      l.feed = R(W*0.03, top + 8, W*0.6, H - top - 96); l.map = R(W*0.65, top + 8, W*0.32, H - top - 96);
     } else {
       l.door = R(W*0.06, H*0.18, W*0.36, H*0.46); l.win = R(W*0.52, H*0.22, W*0.42, H*0.26);
       l.feed = R(W*0.04, top + 8, W*0.92, H*0.42); l.map = R(W*0.04, top + 16 + H*0.42, W*0.92, H - top - 112 - H*0.42);
@@ -209004,6 +209028,10 @@ function secShiftGame(cfg, onDone){
     /* the map: the site, its ways, the post, each camera's button (blinking amber a while after movement on it) */
     const m = L.map; x.fillStyle = '#121821'; x.fillRect(m.x, m.y, m.w, m.h); x.strokeStyle = '#2c3746'; x.lineWidth = 2; x.strokeRect(m.x, m.y, m.w, m.h);
     const P = p => [m.x + p[0]*m.w, m.y + p[1]*m.h];
+    if(cfg.area){ const [ax, ay] = P(cfg.area.at[0]), [bx, by] = P(cfg.area.at[1]); x.fillStyle = '#18222c'; x.fillRect(ax, ay, bx - ax, by - ay);
+      x.fillStyle = '#3c4a5c'; x.font = '900 12px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(cfg.area.name, (ax + bx)/2, (ay + by)/2 - 20); }
+    x.strokeStyle = '#6b7a8e'; x.lineWidth = 4; x.lineCap = 'butt';
+    for(const wl of cfg.walls || []){ x.beginPath(); wl.forEach((q, i) => { const [px, py] = P(q); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
     x.strokeStyle = '#2f3d50'; x.lineWidth = 6; x.lineCap = 'round';
     for(const way of cfg.ways){ x.beginPath(); way.forEach((p, i) => { const [px, py] = P(p); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
     { const [px, py] = P(cfg.post[0]), [qx, qy] = P(cfg.post[1]); x.fillStyle = '#3a4a5e'; x.fillRect(px, py, qx - px, qy - py); x.fillStyle = '#d8e2ee'; x.font = '900 11px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('YOU', (px + qx)/2, (py + qy)/2); }
@@ -209102,30 +209130,34 @@ const NW_SHIFT = {
           'Locks and lights eat power. Run out and the post goes dark.'],
   won: "Six o'clock. The day guard's at the door.",
   power: { base: 0.085, cams: 0.05, lock: 0.14, light: 0.2, flash: 1.2 },
+  /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
+     (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
-    { name: 'GATE ROUND',   scene: 'gate',    map: [0.16, 0.18], spots: [[0.5, 0.52, 0.16], [0.42, 0.8, 0.3]] },
-    { name: 'MALL DOCK',    scene: 'dock',    map: [0.18, 0.9],  spots: [[0.62, 0.72, 0.2], [0.3, 0.9, 0.34]] },
-    { name: 'SERVICE WAY',  scene: 'service', map: [0.36, 0.72], spots: [[0.56, 0.5, 0.12], [0.46, 0.8, 0.32]] },
-    { name: 'EAST WALL N',  scene: 'wall',    map: [0.84, 0.1],  spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
-    { name: 'EAST WALL S',  scene: 'wall',    map: [0.84, 0.32], spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
-    { name: 'CHARGE DOCK',  scene: 'pads',    map: [0.26, 0.46], spots: [[0.5, 0.46, 0.16], [0.75, 0.82, 0.3]] },
-    { name: 'BACK LOT',     scene: 'lot',     map: [0.84, 0.56], spots: [[0.55, 0.45, 0.14], [0.4, 0.85, 0.34]] },
-    { name: 'FORECOURT',    scene: 'fore',    map: [0.56, 0.62], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] }
+    { name: 'MAIN GATE',     scene: 'gate',    map: [0.32, 0.93], spots: [[0.5, 0.52, 0.16], [0.42, 0.8, 0.3]] },
+    { name: 'FRONT WALL W',  scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
+    { name: 'FRONT WALL',    scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
+    { name: 'FRONT WALL E',  scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
+    { name: 'SE CORNER',     scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
+    { name: 'EAST WALL S',   scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
+    { name: 'EAST WALL N',   scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
+    { name: 'FORECOURT',     scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] }
   ],
-  post: [[0.48, 0.34], [0.66, 0.5]],
-  ways: [[[0.16, 0.18], [0.26, 0.46], [0.56, 0.62], [0.57, 0.5]], [[0.18, 0.9], [0.36, 0.72], [0.56, 0.62]], [[0.84, 0.1], [0.84, 0.32], [0.84, 0.56], [0.66, 0.44]], [[0.84, 0.32], [0.56, 0.62]]],
-  /* routes: camera indices, then 'door' or 'win' */
+  area: { at: [[0.03, 0.05], [0.7, 0.72]], name: 'SIERRA VISTA' },
+  walls: [[[0.03, 0.72], [0.28, 0.72]], [[0.36, 0.72], [0.7, 0.72], [0.7, 0.05]]],
+  post: [[0.76, 0.04], [0.96, 0.14]],
+  ways: [[[0.32, 0.93], [0.32, 0.8], [0.14, 0.79]], [[0.32, 0.8], [0.44, 0.79], [0.62, 0.86], [0.86, 0.79], [0.86, 0.25], [0.86, 0.14]]],
+  /* routes: camera indices, then 'door' or 'win' (the window looks out east, over the east wall's top) */
   cast: [
     { id: 'raccoon', kind: 'raccoon', from: 0, step: [7, 10], keen: [0.4, 0.07], dwell: 7, giveUp: 2.2, flee: true, line: 'A raccoon got in. Your donut is gone.',
-      routes: [[3, 4, 6, 'win'], [0, 5, 7, 'door']] },
+      routes: [[4, 5, 6, 'win'], [3, 4, 7, 'door']] },
     { id: 'possum', kind: 'possum', from: 1, step: [8, 11], keen: [0.35, 0.08], dwell: 7, giveUp: 2.2, flee: true, line: 'A possum got in. It played dead under the desk.',
-      routes: [[1, 2, 7, 'door'], [4, 6, 'win']] },
+      routes: [[2, 3, 4, 7, 'door'], [5, 6, 'win']] },
     { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote got in.',
-      routes: [[3, 4, 7, 'door'], [0, 5, 6, 'win']] },
+      routes: [[2, 3, 7, 'door'], [4, 5, 6, 'win']] },
     { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 4.5, giveUp: 3, flee: false, line: 'A prankster in a grin mask got in.',
-      routes: [[1, 2, 7, 'door'], [0, 5, 7, 'door']] },
+      routes: [[0, 2, 4, 7, 'door'], [1, 0, 2, 7, 'door']] },
     { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 4, giveUp: 3, flee: false, line: 'A prankster in a gull mask got in.',
-      routes: [[3, 4, 6, 'win'], [1, 2, 5, 6, 'win']] }
+      routes: [[0, 3, 5, 6, 'win'], [1, 2, 4, 7, 'door']] }
   ]
 };
 /* ==================== NIGHT WATCH (the mission: MISSIONS 'night-watch', after dark; Sir, 2026-12-16, rebuilt: "tipsy is to stand in for
