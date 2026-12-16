@@ -208378,8 +208378,15 @@ function spSolids(){
   /* THE PLATFORM'S EDGES (it stands P.Z over the bench): its south edge but for the drive's way up, the drive's two sides while it climbs,
      its north edge, and the hill's side (a chain of discs): he cannot step off into the drop */
   { const S = P.SITE, D = P.DRIVE, R0 = P.RAMP, h = 600;
-    R(S.x0, D.x0, S.y1 - 12, S.y1 + 4, h); R(D.x1, spEastEdge(S.y1) + 40, S.y1 - 12, S.y1 + 4, h);
-    R(D.x0 - 30, D.x0, R0.y1, R0.y0, h); R(D.x1, D.x1 + 30, R0.y1, R0.y0, h);
+    R(S.x0, D.x0 - 20, S.y1 - 12, S.y1 + 4, h); R(D.x1 + 20, spEastEdge(S.y1) + 40, S.y1 - 12, S.y1 + 4, h);   // (to the drive's side walls, 20 out)
+    /* the drive's sides while it climbs (Sir, 2026-12-16: "tipsy is stuck on the ramp"): flush at its edges they left his body (botR 30) an
+       84 lane of the 144, and their square ends met him head on at the foot. Now each stands 20 out (his wheels to the concrete's edge,
+       a 124 lane), and the low stretch, where the drop is under 40, is a mouth of discs flaring 60 wider to the foot, so an off-line
+       approach slides in along it */
+    { const o = 20, yM = R0.y0 - (R0.y0 - R0.y1)*40/P.Z, n = 12;
+      R(D.x0 - o - 30, D.x0 - o, R0.y1, yM, h); R(D.x1 + o, D.x1 + o + 30, R0.y1, yM, h);
+      for(let k = 0; k <= n; k++){ const f = k/n, y = yM + (R0.y0 - yM)*f, w = o + 20 + 60*f;
+        Dk(D.x0 - w, y, 20, h); Dk(D.x1 + w, y, 20, h); } }
     R(S.x0, spEastEdge(S.y0) + 40, S.y0 - 4, S.y0 + 12, h);
     for(let y = S.y0; y <= S.y1; y += 90) Dk(spEastEdge(y) + 30, y, 70, h); }
   return (spSolids.c = out);
