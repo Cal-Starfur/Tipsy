@@ -2292,6 +2292,25 @@ function hoodAtWorld(x, y){ return hoodAt(Math.round(x/BLOCK), Math.round(y/BLOC
    (hill 0, and the climb eased off round it). The map draws it (mapTopoOverlay: shade and contours over the streets) and the
    route's grade reads it (generateRoute's elevAtWorld), so a climb on the map is a climb under his wheels. Fixed: never time. */
 const TOPO = { inland: 260, edge: 140, valley: 160, valleyW: 1.6, knoll: 150, step: 60 };
+/* THE PALMA RIVER'S CURVED COURSE (Sir, 2026-12-16: "the river needs to follow the curved line that i drew not the jagged lone that
+   exists now"): traced off his line on the city map, in blocks, from the hills' head at (24, 0) to the mouth at (20, 26) -- each end
+   leaving straight down its column, so it meets the hills' run and the mouth's as the lattice course did. With the street plan on
+   (?streets=1) it is the river: a line of the plan's graph (its blocks front its quays, every street over it a bridge) and the valley's
+   floor; off, the lattice course (RIVER_NODES) stays. */
+const RIVER_COURSE = [[24,0],[24,0.5],[24.09,0.83],[24.13,1.19],[24.13,1.55],[24.13,1.91],[24.13,2.27],[24.13,2.63],[24.12,2.99],[24.09,3.35],[24.02,3.71],[23.94,4.05],[23.84,4.39],[23.69,4.72],[23.5,5.02],[23.32,5.32],[23.08,5.61],[22.83,5.87],[22.62,6.16],[22.44,6.46],[22.25,6.78],[22.08,7.08],[21.87,7.39],[21.69,7.69],[21.51,8.01],[21.32,8.32],[21.17,8.64],[21.08,8.98],[21.05,9.34],[21.02,9.7],[21,10.06],[20.99,10.42],[21.03,10.78],[21.1,11.14],[21.1,11.5],[20.99,11.84],[20.84,12.16],[20.69,12.48],[20.51,12.81],[20.33,13.13],[20.15,13.45],[20.02,13.79],[19.99,14.15],[20,14.51],[20.02,14.87],[19.99,15.23],[19.88,15.57],[19.67,15.87],[19.43,16.14],[19.21,16.42],[19.07,16.75],[19,17.1],[18.94,17.46],[18.91,17.82],[18.9,18.18],[18.9,18.54],[18.9,18.9],[18.95,19.26],[19.05,19.61],[19.19,19.95],[19.44,20.21],[19.67,20.48],[19.8,20.82],[19.83,21.18],[19.84,21.54],[19.86,21.9],[19.88,22.26],[19.9,22.62],[19.92,22.98],[19.94,23.34],[19.92,23.7],[19.92,24.06],[19.95,24.42],[19.99,24.78],[20.01,25.14],[20,25.6],[20,26]];
+const RIVER_CURVED = new URLSearchParams(location.search).get("streets") === "1";
+let _rvValley = null;
+function riverValleyD(u, v){   // (distance to the curved course, in blocks: sampled once on an eighth-block table, bilinear)
+  if(!_rvValley){ const st = 0.125, C = Math.round(40/st), R = Math.round(32/st), T = new Float32Array(C*R);
+    for(let y = 0; y < R; y++) for(let x = 0; x < C; x++){ const uu = x*st - 2, vv = y*st - 2; let d = 1e9;
+      for(let k = 1; k < RIVER_COURSE.length; k++){ const [ax, ay] = RIVER_COURSE[k - 1], [bx, by] = RIVER_COURSE[k], dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy || 1;
+        const t = Math.max(0, Math.min(1, ((uu - ax)*dx + (vv - ay)*dy)/L)); d = Math.min(d, Math.hypot(uu - ax - dx*t, vv - ay - dy*t)); }
+      T[y*C + x] = d; }
+    _rvValley = { st, C, R, T }; }
+  const V = _rvValley, x = (u + 2)/V.st, y = (v + 2)/V.st, xa = Math.max(0, Math.min(V.C - 2, Math.floor(x))), ya = Math.max(0, Math.min(V.R - 2, Math.floor(y)));
+  const fx = Math.max(0, Math.min(1, x - xa)), fy = Math.max(0, Math.min(1, y - ya)), o = ya*V.C + xa, T = V.T;
+  return (T[o]*(1 - fx) + T[o + 1]*fx)*(1 - fy) + (T[o + V.C]*(1 - fx) + T[o + V.C + 1]*fx)*fy;
+}
 function topoN(x, y, sd){ const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx*fx*(3 - 2*fx), v = fy*fy*(3 - 2*fy);
   const h = (i, j) => { let q = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(sd, 982451653); q = Math.imul(q ^ (q >>> 13), 1274126177); q ^= q >>> 16; return (q >>> 0)/4294967296; };
   const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1); return (a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v)*2 - 1; }
@@ -2307,7 +2326,8 @@ function topoZ(x, y){
   const dF = Math.hypot(Math.max(0, u - 8.5), Math.max(0, v - 8.5)), flat = sm(0, 5, dF);   // (The Flats: blocks 0-8 each way)
   if(flat <= 0) return 0;
   let z = T.inland*sm(0, 18, Math.min(u + 0.6, NY + 0.6 - v)) + T.edge*(sm(3, 0, v) + sm(3, 0, NX - u));
-  if(typeof RIVER_NODES !== "undefined"){ let d = 1e9;   // (the river's valley: distance to its course, in blocks)
+  if(RIVER_CURVED) z -= T.valley*Math.exp(-((riverValleyD(u, v)/T.valleyW)**2));   // (the curved course's valley)
+  else if(typeof RIVER_NODES !== "undefined"){ let d = 1e9;   // (the river's valley: distance to its course, in blocks)
     for(let k = 1; k < RIVER_NODES.length; k++){ const [ax, ay] = RIVER_NODES[k - 1], [bx, by] = RIVER_NODES[k], dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy || 1;
       const t = Math.max(0, Math.min(1, ((u - ax)*dx + (v - ay)*dy)/L)); d = Math.min(d, Math.hypot(u - ax - dx*t, v - ay - dy*t)); }
     z -= T.valley*Math.exp(-(d/T.valleyW)*(d/T.valleyW)); }
@@ -17478,7 +17498,7 @@ function gpsSierraNet(){
    run corner to corner along its curve, a crossing over every arm between the corners either side of it, a dead end's two corners
    crossed round its end. `corners` are the junction corners, which gpsWalkGraph hooks to the lattice where the two meet. */
 function gpsPlanNet(grid){
-  const out = { pts: [], links: [], corners: [] }, P = grid && grid.plan; if(!P) return out;
+  const out = { pts: [], links: [], corners: [] }, P = grid && grid.plan && plStreetsOnly(grid.plan); if(!P) return out;
   const RH = ROAD_HALF, SW = SIDEWALK_W, half = e => e.kind === "art" ? RH*1.5 : RH, ringR = BLOCK*STREETPLAN.ringR;
   const add = (x, y) => (out.pts.push({ x, y }), out.pts.length - 1);
   const inc = P.nodes.map(() => []);
@@ -69737,7 +69757,7 @@ function laneTownCycle(grid, E, ok){ return latticeCycle(grid, E, [0,1,2,3], ok,
    corners rounded (Chaikin), and emitted as straights at any heading ("pline": segsPosAt/segsHeadingAt; nothing that wants a lattice
    axis reads one). Each street is on two faces, so both its lanes carry cars. The outer face (the whole plan round) is left out. */
 function spTrafficWalks(grid){
-  const P = grid && grid.plan, out = []; if(!P) return out;
+  const P = grid && grid.plan && plStreetsOnly(grid.plan), out = []; if(!P) return out;
   const C = TRAF_LANE, TAU = Math.PI*2, inc = P.nodes.map(() => []);
   P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
     inc[e.a].push({ h: k*2, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
@@ -233766,16 +233786,16 @@ class WorldScene extends Phaser.Scene {
     if(grid && grid.river){ const RR = riverRuns(grid), D = RIVER.depth;
       RR.runs.forEach((r, ri) => {
         if(r.north || r.sand) return;
-        const ex = r.x + (r.f === 0 ? r.len : 0), ey = r.y + (r.f === 1 ? r.len : 0);
+        const ex = r.x + r.ux*r.len, ey = r.y + r.uy*r.len;
         if(Math.max(r.x, ex) < this.camX - span || Math.min(r.x, ex) > this.camX + span || Math.max(r.y, ey) < this.camY - span || Math.min(r.y, ey) > this.camY + span) return;
         const n = Math.max(2, Math.round((r.w1 - r.w0)/260));
         for(let k = 0; k < n; k++){
           const r1 = paveRoll(ri, k, 111), r2 = paveRoll(ri, k, 113), r3 = paveRoll(ri, k, 117), ph = r3*6.28;
           const dart = Math.max(0, Math.sin(now*0.35 + ph*2)) ** 6;
           const aa = r.w0 + (r.w1 - r.w0)*(k + 0.2 + 0.6*r1)/n - 140*dart + 25*Math.sin(now*0.6 + ph), pp = -RR.WH*0.85 + r2*(RR.WH*0.85 + RR.WH - D - 60) + 18*Math.sin(now*0.9 + ph);   // (in the strip the eye sees past the near bank: B7)
-          const c = r.f === 0 ? { x: r.x + aa, y: r.y + pp } : { x: r.x + pp, y: r.y + aa };
+          const c = r.at(aa, pp);
           if(!riverWaterAt(grid, c.x, c.y) || !riverWaterAt(grid, c.x + D, c.y + D)) continue;
-          const sw = 0.15*Math.sin(now*2.2 + ph), ux = r.f === 0 ? -1 : -sw, uy = r.f === 0 ? -sw : -1, L = Math.hypot(ux, uy);
+          const sw = 0.15*Math.sin(now*2.2 + ph), ux = -r.ux - sw*r.nx, uy = -r.uy - sw*r.ny, L = Math.hypot(ux, uy);
           draw(c.x, c.y, -D - 4, ux/L, uy/L, 0.8 + 0.5*r3, ph, 0.4);
         } }); }
   }
@@ -233932,9 +233952,9 @@ class WorldScene extends Phaser.Scene {
     const RR = riverRuns(grid), K = this.K, vw = this.vpW(), vh = this.vpH(), span = (vw + vh)/K*0.6 + BLOCK, now = t*0.001, D = RIVER.depth;
     const S = [];
     for(const r of RR.runs){
-      const ex = r.x + (r.f === 0 ? r.len : 0), ey = r.y + (r.f === 1 ? r.len : 0);
+      const ex = r.x + r.ux*r.len, ey = r.y + r.uy*r.len;
       if(Math.max(r.x, ex) < this.camX - span || Math.min(r.x, ex) > this.camX + span || Math.max(r.y, ey) < this.camY - span || Math.min(r.y, ey) > this.camY + span) continue;
-      const at = (a, p) => r.f === 0 ? { x: r.x + a, y: r.y + p } : { x: r.x + p, y: r.y + a };
+      const at = r.at;
       if(r.north && false){ /* (the falls' foot: now fallsFlow's) */
         for(let k = 0; k < 12; k++){ const ph = now*1.7 + k*0.9, a = 40 + 90*((ph*0.37 + k*0.23) % 1), p = (k/11 - 0.5)*RR.WH*1.6 + 22*Math.sin(ph*2.3);
           const c = at(a, p), P = this.W(c.x, c.y, -D), rr = (7 + 5*Math.sin(ph*1.9 + k))*K*3.3;
@@ -233973,8 +233993,8 @@ class WorldScene extends Phaser.Scene {
       if(RR && riverWaterAt(grid, x, y)){
         /* drifting down the reach it is on (+along: the river runs north to south, west to east) */
         const list = RR.idx.get(Math.floor(x/BLOCK) + ',' + Math.floor(y/BLOCK)) || [];
-        const rn = list.find(q => Math.abs(q.f === 0 ? y - q.y : x - q.x) <= RR.WH);
-        if(rn){ const dd = ((now*38 + h*900) % 300) - 150; if(rn.f === 0) x += dd; else y += dd; }
+        const rn = list.find(q => q.ob ? (v => v.a >= 0 && v.a <= q.len && Math.abs(v.p) <= RR.WH)(rcInv(q, x, y)) : Math.abs(q.f === 0 ? y - q.y : x - q.x) <= RR.WH);
+        if(rn){ const dd = ((now*38 + h*900) % 300) - 150; x += dd*rn.ux; y += dd*rn.uy; }
         if(!riverWaterAt(grid, x, y) || !riverWaterAt(grid, x + D, y + D)) continue;      // (covered by a bank or a deck at street height)
         z = -D; river = true;
       } else if(!(oceanWaterAt(grid, x, y) || harborWaterAt(x, y, ds))) continue;
@@ -271189,10 +271209,10 @@ function streetPlan(){
     const fx = Math.max(0, Math.min(1, x - xa)), fy = Math.max(0, Math.min(1, y - ya)), o = ya*C + xa;
     return (Z[o]*(1 - fx) + Z[o + 1]*fx)*(1 - fy) + (Z[o + C]*(1 - fx) + Z[o + C + 1]*fx)*fy; };
   /* the river: its course stepped finely, and a smoothed copy for its direction (the lattice course turns square) */
-  const RS = [];
-  for(let k = 1; k < RIVER_NODES.length; k++){ const [ax, ay] = RIVER_NODES[k - 1], [bx, by] = RIVER_NODES[k], n = Math.ceil(Math.hypot(bx - ax, by - ay)*4);
+  const RS = [], RN = RIVER_CURVED ? RIVER_COURSE : RIVER_NODES;
+  for(let k = 1; k < RN.length; k++){ const [ax, ay] = RN[k - 1], [bx, by] = RN[k], n = Math.ceil(Math.hypot(bx - ax, by - ay)*4);
     for(let s = 0; s < n; s++) RS.push([ax + (bx - ax)*s/n, ay + (by - ay)*s/n]); }
-  RS.push(RIVER_NODES[RIVER_NODES.length - 1].slice());
+  RS.push(RN[RN.length - 1].slice());
   const RM = RS.map((p, k) => { let sx = 0, sy = 0, n = 0; for(let q = k - 10; q <= k + 10; q++) if(q >= 0 && q < RS.length){ sx += RS[q][0]; sy += RS[q][1]; n++; } return [sx/n, sy/n]; });
   const rivNear = (u, v) => { let bd = 1e9, bk = 0; for(let k = 0; k < RM.length; k++){ const d = Math.hypot(u - RM[k][0], v - RM[k][1]); if(d < bd){ bd = d; bk = k; } }
     let wd = 1e9; for(let k = 0; k < RS.length; k++) wd = Math.min(wd, Math.hypot(u - RS[k][0], v - RS[k][1]));
@@ -271214,7 +271234,7 @@ function streetPlan(){
     const r = rivNear(u, v), wr = 2.2*Math.exp(-((r.d/1.3)**2)); tx += wr*Math.cos(2*r.ang); ty += wr*Math.sin(2*r.ang);
     for(const c of P.centres){ const dx = u - c.c[0], dy = v - c.c[1], d = Math.hypot(dx, dy); if(d < 1e-3) continue;
       const w = c.w*Math.exp(-((d/c.r)**2)), a = Math.atan2(dy, dx); tx += w*Math.cos(2*a); ty += w*Math.sin(2*a); }
-    f = { ang: Math.atan2(ty, tx)/2, wh, wd: r.wd }; M.set(key, f); return f; };
+    f = { ang: Math.atan2(ty, tx)/2, wh, wd: r.wd, rang: r.ang }; M.set(key, f); return f; };
   const dirOf = (kind, fam, u, v) => { const a = field(kind, u, v).ang + (fam ? Math.PI/2 : 0); return [Math.cos(a), Math.sin(a)]; };
   const sepOf = (kind, fam, u, v) => kind === "art" ? P.artSep : fam === 0 ? P.stSep : P.crossSep + P.crossSlope*field(kind, u, v).wh;
   /* spacing: each family's points in a half-block hash */
@@ -271233,7 +271253,11 @@ function streetPlan(){
       const q = [p[0] + d2[0]*P.h, p[1] + d2[1]*P.h]; len += P.h;
       if(kind === "art" && d2[0]*d0[0] + d2[1]*d0[1] < 0.1) break;            // (an avenue never doubles back)
       if(!spInPlan(q[0], q[1])){ pts.push(clampPlan(p, q)); break; }
-      if(kind !== "art" && field(kind, q[0], q[1]).wd < 0.3) break;          // (SP4: a street stops at the bank)
+      if(RIVER_CURVED){ const fq = field(kind, q[0], q[1]);                   // (SP4, the curved river: a street crosses it -- a bridge -- but never
+        if(fq.wd < 0.75 && Math.abs(d2[0]*Math.cos(fq.rang) + d2[1]*Math.sin(fq.rang)) > 0.8) break;   //  runs along it inside a block of its quay;
+        const E0 = RIVER_COURSE[0], E1 = RIVER_COURSE[RIVER_COURSE.length - 1];                               //  by its ends, where the hills' and
+        if(fq.wd < 0.3 && Math.min(Math.hypot(q[0] - E0[0], q[1] - E0[1]), Math.hypot(q[0] - E1[0], q[1] - E1[1])) < 1.3) break; }   //  the mouth's bridges are, it stops at the bank)
+      else if(kind !== "art" && field(kind, q[0], q[1]).wd < 0.3) break;     // (SP4: a street stops at the bank)
       if(len > 0.3 && near(fam, q[0], q[1], sepOf(kind, fam, q[0], q[1])*0.5)) break;
       if(len > 2 && Math.hypot(q[0] - s[0], q[1] - s[1]) < 0.1) break;
       pts.push(q); pd = d2; p = q;
@@ -271292,6 +271316,7 @@ function streetPlan(){
     if(j < P.rows && spPlanCell(i - 1, j) !== spPlanCell(i, j)) rim.push([[i, j], [i, j + 1]]); }
   /* THE GRAPH: every line cut where it meets another; nodes at the cuts and the ends, edges the polylines between */
   const polys = [...lines.map(L => ({ kind: L.kind, pts: L.pts })), ...rim.map(e => ({ kind: "rim", pts: e }))];
+  if(RIVER_CURVED) polys.push({ kind: "river", pts: RIVER_COURSE });   // (the river, a line of the graph: its blocks front its quays, each street over it a bridge)
   const cuts = polys.map(() => []), SH = 1, segHash = new Map();
   polys.forEach((L, li) => { for(let k = 0; k < L.pts.length - 1; k++){ const a = L.pts[k], b = L.pts[k + 1];
     for(let i = Math.floor(Math.min(a[0], b[0])/SH); i <= Math.floor(Math.max(a[0], b[0])/SH); i++) for(let j = Math.floor(Math.min(a[1], b[1])/SH); j <= Math.floor(Math.max(a[1], b[1])/SH); j++){
@@ -271313,6 +271338,24 @@ function streetPlan(){
       const pts = [[u0, v0]]; for(let k = Math.floor(t0) + 1; k <= Math.ceil(t1) - 1 && k <= n0; k++) pts.push(L.pts[k]); pts.push([u1, v1]);
       const a = node(u0, v0), b = node(u1, v1); if(a === b) continue; nodes[a].deg++; nodes[b].deg++;
       edges.push({ a, b, kind: L.kind, pts: pts.map(p => [p[0]*B, p[1]*B]) }); } });
+  /* (the curved river: a street that only reaches it -- its node on the river, no street on over it -- stops short, round ended at the quay) */
+  if(RIVER_CURVED){ const onRv = new Set(); edges.forEach(e => { if(e.kind === "river"){ onRv.add(e.a); onRv.add(e.b); } });
+    const arms = new Map(); edges.forEach(e => { if(e.kind === "river") return; for(const n of [e.a, e.b]) if(onRv.has(n)) arms.set(n, (arms.get(n) || 0) + 1); });
+    const keepD = (ROAD_HALF + SIDEWALK_W + 260)/B, cd = (u, v) => { let d = 1e9; for(let k = 1; k < RIVER_COURSE.length; k++){ const [ax, ay] = RIVER_COURSE[k - 1], [bx, by] = RIVER_COURSE[k], dx = bx - ax, dy = by - ay;
+      const t = Math.max(0, Math.min(1, ((u - ax)*dx + (v - ay)*dy)/(dx*dx + dy*dy || 1))); d = Math.min(d, Math.hypot(u - ax - dx*t, v - ay - dy*t)); } return d; };
+    for(let i = edges.length - 1; i >= 0; i--){ const e = edges[i]; if(e.kind === "river") continue;
+      for(const end of ["a", "b"]){ const n = e[end]; if(!onRv.has(n) || arms.get(n) !== 1) continue;
+        let pts = (end === "b" ? e.pts : e.pts.slice().reverse()).map(p => [p[0]/B, p[1]/B]);
+        while(pts.length > 1 && cd(...pts[pts.length - 1]) < keepD){ const a = pts[pts.length - 2], b = pts[pts.length - 1];
+          if(cd(...a) >= keepD){ let lo = 0, hi = 1; for(let it = 0; it < 20; it++){ const m = (lo + hi)/2; if(cd(a[0] + (b[0] - a[0])*m, a[1] + (b[1] - a[1])*m) >= keepD) lo = m; else hi = m; }
+            pts[pts.length - 1] = [a[0] + (b[0] - a[0])*lo, a[1] + (b[1] - a[1])*lo]; break; }
+          pts.pop(); }
+        nodes[n].deg--; arms.set(n, 0);
+        const other = end === "b" ? e.a : e.b;
+        if(pts.length < 2 || Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]) < 0.1){ nodes[other].deg--; edges.splice(i, 1); break; }
+        const nn = nodes.length; nodes.push({ x: pts[pts.length - 1][0]*B, y: pts[pts.length - 1][1]*B, deg: 1, ring: false });
+        const wp = pts.map(p => [p[0]*B, p[1]*B]); if(end === "b"){ e.pts = wp; e.b = nn; } else { e.pts = wp.reverse(); e.a = nn; }
+        break; } } }
   for(const r of rings){ let bn = -1, bd = 1e9; nodes.forEach((n, k) => { const d = Math.hypot(n.x/B - r[0], n.y/B - r[1]); if(d < bd){ bd = d; bn = k; } }); if(bn >= 0 && bd < 0.6) nodes[bn].ring = true; }
   const cells = []; for(let i = 0; i < P.cols; i++) for(let j = 0; j < P.rows; j++) if(spPlanCell(i, j)) cells.push([i, j]);
   return (_spPlan = { nodes, edges, rings: rings.map(r => [r[0]*B, r[1]*B]), cells });
@@ -271342,7 +271385,7 @@ function spCarve(grid, nodes){
    A roundabout: its ring road, its walk outside, its island inside ('park'). null off the plan's streets. Segments hashed by block. */
 function planSurface(P, x, y, kerb){
   if(!P._hash){ const H = new Map(), B = BLOCK, pad = ROAD_HALF*1.5 + SIDEWALK_W;
-    P.edges.forEach(e => { const w = e.kind === "art" ? ROAD_HALF*1.5 : ROAD_HALF;
+    P.edges.forEach(e => { if(e.kind === "river") return; const w = e.kind === "art" ? ROAD_HALF*1.5 : ROAD_HALF;
       for(let k = 0; k < e.pts.length - 1; k++){ const a = e.pts[k], b = e.pts[k + 1], sg = [a[0], a[1], b[0], b[1], w];
         for(let i = Math.floor((Math.min(a[0], b[0]) - pad)/B); i <= Math.floor((Math.max(a[0], b[0]) + pad)/B); i++)
           for(let j = Math.floor((Math.min(a[1], b[1]) - pad)/B); j <= Math.floor((Math.max(a[1], b[1]) + pad)/B); j++){ const key = i*4096 + j; let L = H.get(key); if(!L) H.set(key, L = []); L.push(sg); } } });
@@ -271377,6 +271420,9 @@ function planSurface(P, x, y, kerb){
    it stands in the plan's cells (the rim streets' far side is the lattice's own kerb, and the lattice leaves the plan's side to this). */
 const PL_KERB_R = 46;                        // a junction corner's kerb, at the paving edge (the Flats' corner: KERB_ARC_R + the stone)
 const PL_CROSS_OFF = PL_KERB_R + T2 + TILE + KERB_STONE.w;   // a crossing's middle past where its corner's kerbs meet: the Flats' 598 - 392
+/* the plan without the river's line (the traffic's faces and the GPS's walks are the streets' alone) */
+function plStreetsOnly(P){ if(!P._streetsOnly) Object.defineProperty(P, "_streetsOnly", { value: { nodes: P.nodes, rings: P.rings, cells: P.cells, edges: P.edges.filter(e => e.kind !== "river") } });
+  return P._streetsOnly; }
 function plHalf(e){ return e.kind === "art" ? ROAD_HALF*1.5 : ROAD_HALF; }
 /* a polyline as a bent frame: at(s, t) the point s along it and t to its right (the normal turned smoothly through each vertex) */
 function plCurve(pts){
@@ -271511,13 +271557,16 @@ function plKit(P){
   if(P._kit) return P._kit;
   const RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR, TAU = Math.PI*2;
   const kerbs = plFaces(P).filter(F => F.length > 2).flatMap(plKerbLoop);
-  /* where a kerb runs: in the plan's cells (a point a little into the block from it) */
-  for(const K of kerbs){ K.mine = K.pts.map((q, k) => spInPlan((q[0] + K.nx[k]*60)/BLOCK, (q[1] + K.ny[k]*60)/BLOCK)); }
+  /* where a kerb runs: in the plan's cells (a point a little into the block from it); never along the river (its quay's edge is the
+     channel's coping: riverPieces) */
+  const rvD = RIVER_CURVED ? rcCourseDist : null;
+  for(const K of kerbs){ K.mine = K.pts.map((q, k) => spInPlan((q[0] + K.nx[k]*60)/BLOCK, (q[1] + K.ny[k]*60)/BLOCK) && !(rvD && rvD(q[0], q[1]) < RH + CURB_W + RIVER.coping + 10)); }
   /* each street's ends: the arms out of each node, in turn round it */
   const arms = P.nodes.map(() => []);
   P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
-    arms[e.a].push({ k, out: p, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), w: plHalf(e), rim: e.kind === "rim" });
-    arms[e.b].push({ k, out: p.slice().reverse(), ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]), w: plHalf(e), rim: e.kind === "rim" }); });
+    const rim = e.kind === "rim" || e.kind === "river";   // (the river's arms: no crossing, no asphalt, no junction box of their own)
+    arms[e.a].push({ k, out: p, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]), w: plHalf(e), rim, river: e.kind === "river" });
+    arms[e.b].push({ k, out: p.slice().reverse(), ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]), w: plHalf(e), rim, river: e.kind === "river" }); });
   const ends = P.edges.map(() => [0, 0]), cross = [], ramps = [];
   P.nodes.forEach((n, ni) => { const A = arms[ni].sort((p, q) => p.ang - q.ang), m = A.length;
     const junction = n.ring || m >= 3;
@@ -271561,13 +271610,25 @@ function plKit(P){
     if(X.ok) for(const sd of [-1, 1]) ramps.push({ x: X.x + X.nx*sd*(X.w + T2), y: X.y + X.ny*sd*(X.w + T2), fx: -X.nx*sd, fy: -X.ny*sd }); }
   for(const K of kerbs) K.cuts = K.cuts.filter(c => c.X.ok && c.c0 > 0 && c.c1 < K.len);
   /* each street's own frame and its mid run (the junction boxes, the ring, a dead end's round off it) */
-  const streets = P.edges.map((e, k) => { if(e.kind === "rim") return null;
+  const streets = P.edges.map((e, k) => { if(e.kind === "rim" || e.kind === "river") return null;
     const C = plCurve(e.pts), [A, B] = ends[k], w = plHalf(e);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for(const q of e.pts){ x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     return { k, C, w, A, B, bb: [x0 - w, y0 - w, x1 + w, y1 + w] }; }).filter(Boolean);
   const nodeW = P.nodes.map((n, ni) => Math.max(0, ...arms[ni].filter(a => !a.rim).map(a => a.w)));
   let rh = null; { rh = new Map(); for(const r of ramps){ const key = Math.floor(r.x/T2) + "," + Math.floor(r.y/T2); if(!rh.has(key)) rh.set(key, []); rh.get(key).push(r); } }
-  return (P._kit = { kerbs, cross, ramps, streets, rampHash: rh, nodeW });
+  /* THE BRIDGES' KERBS: a street over the river keeps its kerb straight across the deck, each side, from the quay's kerb on one bank to
+     the other's (the blocks' kerb lines stop at the water: K.mine) -- as sections for kerbPath, road face then paving face */
+  const bridgeKerbs = [];
+  if(rvD) P.nodes.forEach((n, ni) => { const A = arms[ni], st = A.filter(a => !a.rim);
+    if(!A.some(a => a.river) || st.length !== 2) return;
+    const lim = RH + CURB_W + RIVER.coping + 10, KW = KERB_STONE.w, far = a => { const C = plCurve(a.out); let s = 0; while(s < C.len && rvD(C.at(s, 0).x, C.at(s, 0).y) < lim + a.w + 200) s += 20; return { C, s: Math.min(C.len, s) }; };
+    const [A0, A1] = st.map(far);
+    for(const sd of [-1, 1]){ const SS = [];
+      const put = (C, s, off) => { const p = C.at(s, off), r = C.at(s, off - Math.sign(off)*KW); return { px: p.x, py: p.y, rx: r.x, ry: r.y }; };
+      for(let s = A0.s; s >= 0; s -= 20){ const q = A0.C.at(s, sd*st[0].w); if(rvD(q.x, q.y) < lim) SS.push(put(A0.C, s, sd*st[0].w)); }
+      for(let s = 0; s <= A1.s; s += 20){ const q = A1.C.at(s, -sd*st[1].w); if(rvD(q.x, q.y) < lim) SS.push(put(A1.C, s, -sd*st[1].w)); }
+      if(SS.length > 1) bridgeKerbs.push(SS); } });
+  return (P._kit = { kerbs, cross, ramps, streets, rampHash: rh, nodeW, bridgeKerbs });
 }
 /* the plan's ramp mouths, open to him (owAtRampMouth): from the stone's road face to the back of the pad, the pad and its flares across */
 /* THE PLAN'S STREET FURNITURE, the Flats' own (cityFurnitureForEdge's kerb passes, the same strides and gates): along each kerb line
@@ -271843,6 +271904,11 @@ function spGroundPaint(S, g, onScreen, cullSpan){
       for(let i = 0; i <= N; i++){ const q = plLoopAt(K, c.c0 + (c.c1 - c.c0)*i/N); Q.push([q.x - q.nx*KW, q.y - q.ny*KW]); }
       for(let i = N; i >= 0; i--){ const q = plLoopAt(K, c.c0 + (c.c1 - c.c0)*i/N); Q.push([q.x, q.y]); }
       quad(Q, GUT, 1, 0.6); } }
+  /* (and each bridge's, across its deck) */
+  for(const SS of KT.bridgeKerbs || []){ if(!nearP(SS[0].px, SS[0].py, 900)) continue;
+    const g2 = (q, o) => { const ux = (q.rx - q.px)/KW, uy = (q.ry - q.py)/KW; return [q.rx + ux*o, q.ry + uy*o]; };
+    for(let k = 0; k < SS.length - 1; k++){ const a = SS[k], b = SS[k + 1];
+      quad([g2(a, 0), g2(b, 0), g2(b, CURB_W), g2(a, CURB_W)], GUT, 1, 0.6); quad([g2(a, 0), g2(b, 0), g2(b, CURB_W*0.3), g2(a, CURB_W*0.3)], GUT_GRIME, 0.45, 0.6); } }
   /* 4. THE PAINT, mid-run as the Flats': the centre dashes (clear of the zebras), the bike lanes, the zebras and stop lines */
   const ZW = ZEBRA.half;
   for(const st of streets){ const L = st.C.len, C = st.C;
@@ -271913,6 +271979,9 @@ function spGroundPaint(S, g, onScreen, cullSpan){
       run(K, cur, fs0);
       const q = plLoopAt(K, c.c0); if(nearP(q.x, q.y, 400) && K.mine[q.k]){ S.kerbPath(g, [sec(K, fs0, KH), sec(K, c.c0, LOWH)]); S.kerbPath(g, [sec(K, fs1, KH), sec(K, c.c1, LOWH)]); }
       cur = fs1; } }
+  for(const SS of KT.bridgeKerbs || []){ if(!nearP(SS[0].px, SS[0].py, 900)) continue;   // (each bridge's, straight across its deck)
+    const sec2 = SS.map(q => ({ rx: q.rx, ry: q.ry, px: q.px, py: q.py, h: KH }));
+    for(let i = 0; i < sec2.length - 1; i += 8) S.kerbPath(g, sec2.slice(i, i + 9)); }
   /* 7. EACH RING'S ISLAND: its gutter, its stone (the lawn inside at its height: no back face), its raised lawn */
   for(const [x, y] of rings){ const ri = r0 - 2*RH, N = 56, TAU = Math.PI*2;
     const ringQ = (ra, rb, z, col, al) => { for(let i = 0; i < N; i++){ const a = i/N*TAU, b = (i + 1)/N*TAU;
@@ -271940,14 +272009,17 @@ function spMapPaint(ctx, toScreen, scale, pal, inView){
       ctx.fillStyle = LOTS[(rr()*LOTS.length) | 0]; ctx.fillRect(p[0], p[1], q[0] - p[0], q[1] - p[1]); }
     ctx.restore();
   }
-  const vis = e => e.pts.some(p => inView(p[0], p[1])), E = S.edges.filter(vis), av = E.filter(e => e.kind === "art"), st = E.filter(e => e.kind !== "art");
+  const vis = e => e.kind !== "river" && e.pts.some(p => inView(p[0], p[1])), E = S.edges.filter(vis), av = E.filter(e => e.kind === "art"), st = E.filter(e => e.kind !== "art");
   const RH = ROAD_HALF, SW = SIDEWALK_W, stroke = (list, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; for(const e of list){ path(e.pts); ctx.stroke(); } };
   ctx.lineJoin = "round"; ctx.lineCap = "round";
+  const river = (w, col) => { ctx.lineCap = "butt"; ctx.strokeStyle = col; ctx.lineWidth = w*scale; ctx.beginPath();
+    const RN = RIVER_CURVED ? RIVER_COURSE : RIVER_NODES;
+    RN.forEach(([u, v], k) => { if(!k) return; const [pu, pv] = RN[k - 1]; lerp([pu*B, pv*B], [u*B, v*B], 10).forEach((p, m) => { const q = TS(p[0], p[1]); (k === 1 && !m) ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }); });
+    ctx.stroke(); ctx.lineCap = "round"; };
+  if(RIVER_CURVED){ river(2*(RH + SW), PAVE); river(2*(RH + CURB_W), "#4f8fbf"); }   // (the curved river: its quays and water, under the streets -- each crossing a bridge)
   stroke(st, PAVE, 2*(RH + SW)*scale); stroke(av, PAVE, 2*(RH*1.5 + SW)*scale);
   stroke(st, ROAD, Math.max(1.5, 2*RH*scale));
-  { ctx.lineCap = "butt"; ctx.strokeStyle = "#4f8fbf"; ctx.lineWidth = 2*(RH + SW)*scale; ctx.beginPath();   // (the river over the streets: they stop at it)
-    RIVER_NODES.forEach(([u, v], k) => { if(!k) return; const [pu, pv] = RIVER_NODES[k - 1]; lerp([pu*B, pv*B], [u*B, v*B], 10).forEach((p, m) => { const q = TS(p[0], p[1]); (k === 1 && !m) ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }); });
-    ctx.stroke(); ctx.lineCap = "round"; }
+  if(!RIVER_CURVED) river(2*(RH + SW), "#4f8fbf");   // (the river over the streets: they stop at it)
   stroke(av, ROAD, Math.max(2, 3*RH*scale));
   ctx.setLineDash([Math.max(3, RH*0.7*scale), Math.max(3, RH*0.7*scale)]); stroke(av, "#d8d2c2", Math.max(1, RH*0.12*scale)); ctx.setLineDash([]);
   const disc = (x, y, r, col) => { const o = TS(x, y), e = TS(x + r, y); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(o[0], o[1], Math.abs(e[0] - o[0]), 0, Math.PI*2); ctx.fill(); };
@@ -272098,6 +272170,22 @@ function bendXYExact(x, y){
    hood lock's lines are where they were. When the streets bend (step 3) it bends with them. In nodes, its turns. */
 const RIVER_NODES = [[24, 0], [24, 4], [22, 4], [22, 7], [21, 7], [21, 12], [20, 12], [20, 16], [19, 16], [19, 20], [20, 20], [20, 26]];
 const RIVER = { coping: 30 };
+/* the curved course in world units, its segments hashed by block: rcCourseDist(x, y) its distance to the course's line */
+let _rcSeg = null;
+function rcCourseSegs(){
+  if(_rcSeg) return _rcSeg;
+  const B = BLOCK, pts = RIVER_COURSE.map(([u, v]) => [u*B, v*B]), H = new Map(), pad = 2*B;
+  for(let k = 1; k < pts.length; k++){ const a = pts[k - 1], b = pts[k];
+    for(let i = Math.floor((Math.min(a[0], b[0]) - pad)/B); i <= Math.floor((Math.max(a[0], b[0]) + pad)/B); i++)
+      for(let j = Math.floor((Math.min(a[1], b[1]) - pad)/B); j <= Math.floor((Math.max(a[1], b[1]) + pad)/B); j++){ const key = i*4096 + j; let L = H.get(key); if(!L) H.set(key, L = []); L.push(k); } }
+  return (_rcSeg = { pts, H });
+}
+function rcCourseDist(x, y){
+  const S = rcCourseSegs(), L = S.H.get(Math.floor(x/BLOCK)*4096 + Math.floor(y/BLOCK)); if(!L) return 1e9;
+  let d = 1e9; for(const k of L){ const a = S.pts[k - 1], b = S.pts[k], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1)));
+    d = Math.min(d, Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t)); }
+  return d;
+}
 function riverCarve(grid, nodes, edges){
   const byKey = new Map(), rv = [];
   for(const e of edges) byKey.set(e.a.i + ',' + e.a.j + ',' + e.f, e);
@@ -272124,6 +272212,63 @@ function riverCarve(grid, nodes, edges){
   if(nN) nN.riverOut = 3; if(nS) nS.riverOut = 1;
   grid.river = { edges: rv };
 }
+/* THE CURVED COURSE'S REACHES (RIVER_CURVED): the course cut into straight reaches at its points, each end MITRED to the bisector of
+   the turn there (the walls and banks run round a bend unbroken: a corner is one piece), and laid straight across every bridge: a
+   street over it (a node of the plan where its line meets a street) takes a reach of its own -- its deck a parallelogram, its edges
+   along the street (ac along the reach, h half along, k the skew: a = ac + p*k on its middle line) -- with room either side for the
+   deck's shadow. The two ends' bridges (the city's top street, the bottom street) are the hills' run's and the mouth's: their decks
+   here only mark the water off (end: 'a' | 'b'). A reach's frame: u along, n across (n = (uy, -ux): the -n wall is the one the eye
+   sees all down this course), m0 / m1 its mitres (p*m on the offset line). */
+function rcAt(r, a, p){ const t = Math.max(0, Math.min(1, a/r.len)), mx = r.m0[0] + (r.m1[0] - r.m0[0])*t, my = r.m0[1] + (r.m1[1] - r.m0[1])*t;
+  return { x: r.x + r.ux*a + mx*p, y: r.y + r.uy*a + my*p }; }
+function rcInv(r, x, y){ const dx = x - r.x, dy = y - r.y, p = dx*r.nx + dy*r.ny, du = dx*r.ux + dy*r.uy;
+  const mu0 = r.m0[0]*r.ux + r.m0[1]*r.uy, mu1 = r.m1[0]*r.ux + r.m1[1]*r.uy;
+  return { a: (du - p*mu0)/(1 + p*(mu1 - mu0)/r.len), p }; }
+function rcRuns(grid, SW, WH){
+  const P = grid.plan, W = rcCourseSegs().pts, S = [0], C = RIVER.coping;
+  for(let k = 1; k < W.length; k++) S.push(S[k - 1] + Math.hypot(W[k][0] - W[k - 1][0], W[k][1] - W[k - 1][1]));
+  const total = S[S.length - 1];
+  const ptAt = s => { s = Math.max(0, Math.min(total, s)); let k = 1; while(k < S.length - 1 && S[k] < s) k++;
+    const f = (s - S[k - 1])/((S[k] - S[k - 1]) || 1); return [W[k - 1][0] + (W[k][0] - W[k - 1][0])*f, W[k - 1][1] + (W[k][1] - W[k - 1][1])*f]; };
+  const proj = (x, y) => { let bs = 0, bd = 1e9; for(let k = 1; k < W.length; k++){ const a = W[k - 1], b = W[k], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx*dx + dy*dy || 1;
+      const t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/L2)), d = Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t); if(d < bd){ bd = d; bs = S[k - 1] + t*Math.sqrt(L2); } }
+    return { s: bs, d: bd }; };
+  /* the bridges: each node of the plan on the river's line with a street through it */
+  const inc = P.nodes.map(() => []);
+  P.edges.forEach(e => { inc[e.a].push({ e, out: e.pts }); inc[e.b].push({ e, out: e.pts.slice().reverse() }); });
+  const X = [];
+  P.nodes.forEach((n, ni) => { const A = inc[ni]; if(!A.some(q => q.e.kind === "river")) return;
+    const st = A.find(q => q.e.kind !== "river" && q.e.kind !== "rim") || A.find(q => q.e.kind === "rim"); if(!st) return;
+    const pj = proj(n.x, n.y); if(pj.d > 40) return;
+    const o = st.out, k2 = Math.min(o.length - 1, 1), tx = o[k2][0] - o[0][0], ty = o[k2][1] - o[0][1], tl = Math.hypot(tx, ty) || 1;
+    const end = pj.s < 60 ? 'a' : pj.s > total - 60 ? 'b' : null;
+    X.push({ x: n.x, y: n.y, s: end === 'a' ? 0 : end === 'b' ? total : pj.s, t: [tx/tl, ty/tl], end }); });
+  X.sort((p, q) => p.s - q.s);
+  /* each bridge's zone along the course (its deck, the skew across the channel, its shadow's room), overlapping ones merged */
+  const KMAX = 1.2, deckOf = (x, u, n) => { if(x.end) return { h: SW, k: 0 };
+    const al = x.t[0]*u[0] + x.t[1]*u[1], be = x.t[0]*n[0] + x.t[1]*n[1], sb = Math.max(0.64, Math.abs(be));
+    return { h: SW/sb, k: Math.max(-KMAX, Math.min(KMAX, al/(Math.abs(be) < 1e-3 ? 1e-3 : be))) }; };
+  const zones = [];
+  for(const x of X){ if(x.end) continue; const q0 = ptAt(x.s - 300), q1 = ptAt(x.s + 300), ul = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1, u = [(q1[0] - q0[0])/ul, (q1[1] - q0[1])/ul];
+    const D = deckOf(x, u, [u[1], -u[0]]), ext = D.h + Math.abs(D.k)*(WH + C) + 280;
+    const z = [Math.max(SW + 300, x.s - ext), Math.min(total - SW - 300, x.s + ext)]; if(z[1] - z[0] < 100) continue;
+    const last = zones[zones.length - 1]; if(last && z[0] <= last[1]) last[1] = Math.max(last[1], z[1]); else zones.push(z); }
+  const inZone = s => zones.some(z => s > z[0] + 1 && s < z[1] - 1);
+  let V = [0, total, ...S.filter(s => !inZone(s)), ...zones.flat()].sort((a, b) => a - b);
+  V = V.filter((s, k) => k === 0 || s - V[k - 1] > 60);
+  if(total - V[V.length - 1] > 1e-6) V[V.length - 1] = total;
+  const runs = [];
+  for(let k = 0; k < V.length - 1; k++){ const a = ptAt(V[k]), b = ptAt(V[k + 1]), len = Math.hypot(b[0] - a[0], b[1] - a[1]); if(len < 1) continue;
+    const ux = (b[0] - a[0])/len, uy = (b[1] - a[1])/len;
+    runs.push({ ob: true, x: a[0], y: a[1], ux, uy, nx: uy, ny: -ux, len, s0: V[k], s1: V[k + 1], decks: [], w0: 0, w1: len, lo: 0, hi: len, na: false, nb: false }); }
+  runs.forEach((r, k) => { const mit = (A, B) => { if(!B) return [A.nx, A.ny]; let mx = A.nx + B.nx, my = A.ny + B.ny; const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
+      const c = mx*A.nx + my*A.ny || 1; return [mx/c, my/c]; };
+    r.m0 = mit(r, runs[k - 1]); r.m1 = mit(r, runs[k + 1]); r.at = (a, p) => rcAt(r, a, p); });
+  for(const x of X){ const r = x.end === 'a' ? runs[0] : x.end === 'b' ? runs[runs.length - 1] : runs.find(q => x.s >= q.s0 && x.s <= q.s1); if(!r) continue;
+    const D = deckOf(x, [r.ux, r.uy], [r.nx, r.ny]), ac = x.end === 'a' ? 0 : x.end === 'b' ? r.len : (x.x - r.x)*r.ux + (x.y - r.y)*r.uy;
+    r.decks.push({ ac, h: D.h, k: D.k, kind: 'street', end: x.end, a0: ac - D.h - Math.abs(D.k)*(WH + C), a1: ac + D.h + Math.abs(D.k)*(WH + C) }); }
+  return runs;
+}
 /* the river's water as straight runs: each lattice edge's, and the two that leave the lattice. A run is its start point, its
    direction (f: 0 along x, 1 along y), its length, and where its water starts and stops along it (s0, s1): at a node a street
    crosses, the water stops short of the cross street's sidewalk (that is the bridge); at one none does, it runs on over the
@@ -272133,7 +272278,9 @@ function riverRuns(grid){
   if(grid._riverRuns) return grid._riverRuns;
   const SW = ROAD_HALF + SIDEWALK_W, WH = ROAD_HALF + CURB_W, B = BLOCK, runs = [];
   const perp = (n, f) => n.conn[0] || n.conn[1] || n.conn[2] || n.conn[3];   // (any street that reaches the node stands over the water there: a crossing, a corner or a street's end)
-  for(const e of grid.river.edges){ const na = !!perp(e.a, e.f), nb = !!perp(e.b, e.f);
+  const curved = RIVER_CURVED && grid.plan;
+  if(curved) runs.push(...rcRuns(grid, SW, WH));   // (the curved course's reaches, between the hills' run and the mouth's)
+  if(!curved) for(const e of grid.river.edges){ const na = !!perp(e.a, e.f), nb = !!perp(e.b, e.f);
     runs.push({ x: e.a.x, y: e.a.y, f: e.f, len: B, s0: na ? SW : -WH, s1: B - (nb ? SW : -WH), qa: na ? SW : -SW, qb: B - (nb ? SW : -SW),
                 na, nb, w0: -WH, w1: B + WH, lo: na ? SW : -WH, hi: nb ? B - SW : B + WH }); }
   const [iN, jN] = RIVER_NODES[0], [iS, jS] = RIVER_NODES[RIVER_NODES.length - 1], nN = grid.nodeAt(iN, jN), nS = grid.nodeAt(iS, jS);
@@ -272149,6 +272296,7 @@ function riverRuns(grid){
   /* THE DECKS over each reach, [a0, a1] along it and their kind (THE BRIDGE RULES): a street's at its node (its road and both
      sidewalks, -SW..SW), the boardwalk's over the mouth, the promenade's footbridge where the beach verge's walk crosses */
   for(const r of runs){
+    if(r.ob) continue;
     r.decks = [];
     if(r.na === true) r.decks.push({ a0: -SW, a1: SW, kind: 'street' });
     if(r.nb === true) r.decks.push({ a0: r.len - SW, a1: r.len + SW, kind: 'street' });
@@ -272156,8 +272304,11 @@ function riverRuns(grid){
   }
   if(grid._riverFoot && nS){ const r = runs.find(q => q.nb === 'board'), F = grid._riverFoot, a = F.y - r.y;
     if(r && a > 0 && a < r.len) r.decks.push({ a0: a - F.hw - 16, a1: a + F.hw + 16, kind: 'foot' }); }   // (its rails at the walk's own edges)
+  for(const r of runs) if(!r.ob){   // (every reach's frame: along it u, across it n, at(a, p) the point a along and p across)
+    if(r.f === 0){ r.ux = 1; r.uy = 0; r.nx = 0; r.ny = 1; r.at = (a, p) => ({ x: r.x + a, y: r.y + p }); }
+    else { r.ux = 0; r.uy = 1; r.nx = 1; r.ny = 0; r.at = (a, p) => ({ x: r.x + p, y: r.y + a }); } }
   const idx = new Map();
-  for(const r of runs){ const ex = r.x + (r.f === 0 ? r.len : 0), ey = r.y + (r.f === 1 ? r.len : 0);
+  for(const r of runs){ const ex = r.x + r.ux*r.len, ey = r.y + r.uy*r.len;
     for(let i = Math.floor(Math.min(r.x, ex)/B) - 1; i <= Math.floor(Math.max(r.x, ex)/B) + 1; i++)
       for(let j = Math.floor(Math.min(r.y, ey)/B) - 1; j <= Math.floor(Math.max(r.y, ey)/B) + 1; j++){
         const k = i + ',' + j; if(!idx.has(k)) idx.set(k, []); idx.get(k).push(r); } }
@@ -272171,6 +272322,11 @@ function riverSurface(grid, x, y){
   const list = RR.idx.get(Math.floor(x/BLOCK) + ',' + Math.floor(y/BLOCK)); if(!list) return null;
   let quay = false;
   for(const r of list){
+    if(r.ob){ const q = rcInv(r, x, y); if(q.a < 0 || q.a > r.len) continue; const pa = Math.abs(q.p);
+      if(pa > RR.SW) continue;
+      if(r.decks.some(d => Math.abs(q.a - d.ac - q.p*d.k) <= d.h)) continue;            // (a bridge's deck: the street's, asked of the plan)
+      if(pa <= RR.WH) return 'water';
+      quay = true; continue; }
     const a = r.f === 0 ? x - r.x : y - r.y, p = Math.abs(r.f === 0 ? y - r.y : x - r.x);
     if(p <= RR.WH && a >= r.s0 && a <= r.s1){ if(r.decks.some(d => d.kind === 'foot' && a >= d.a0 && a <= d.a1)) return 'sidewalk'; return 'water'; }
     if(p <= RR.SW && a >= r.qa && a <= r.qb && !r.sand) quay = true;
@@ -272231,6 +272387,7 @@ function riverPieces(grid){
      edge face (below the street, so every bank in front of it hides its end); every bank at street height; every deck */
   const L = [[], [], [], [], []], add = (k, pts, col, al, map) => L[k].push({ pts, col, al: al == null ? 1 : al, map: !!map });
   for(const r of RR.runs){
+    if(r.ob){ rcPieces(r, add, WH, SW, C, D); continue; }
     const n = r.sand ? 10 : 1, wl0 = r.na === true || r.na === 'board' ? r.w0 : r.lo, wl1 = r.nb ? r.w1 : r.hi;
     /* 0: the water, a darker channel down its middle */
     for(let k = 0; k < n; k++){ const a0 = r.w0 + (r.w1 - r.w0)*k/n, a1 = r.w0 + (r.w1 - r.w0)*(k + 1)/n;
@@ -272304,6 +272461,38 @@ function riverPieces(grid){
   }
   return (grid._riverPieces = [].concat(...L));
 }
+/* A CURVED REACH'S PIECES, in riverPieces' layers. Its water is laid at street height over the channel's opening -- what the eye sees
+   down into it, the water and the far wall -- and the far wall (-n) laid over it from the coping down RIVER.depth: so no bank ever
+   needs laying again over sunk water (B7 holds by construction), round any bend. The deck's shadow on the water past its north edge
+   (B11: the light from +y), the deck's edge face the eye sees (its south one), the coping both sides, the deck's paving. */
+function rcDeckA(d, p, sgn){ return d.ac + sgn*d.h + p*d.k; }
+function rcPieces(r, add, WH, SW, C, D){
+  const A = (a, p, z) => { const q = rcAt(r, a, p); return { x: q.x, y: q.y, z: z || 0 }; };
+  const Q = (a0, a1, p0, p1, z) => [A(a0, p0, z), A(a1, p0, z), A(a1, p1, z), A(a0, p1, z)];
+  const L = r.len, sv = (r.nx + r.ny) > 0 ? -1 : 1;
+  add(0, Q(0, L, -WH, WH), 0x5f9fbf, 1, true);
+  for(const sd of [-1, 1]){ add(0, Q(0, L, sd*WH, sd*(WH - 90)), 0x4f8eae, 0.55); add(0, Q(0, L, sd*(WH - 90), sd*(WH - 170)), 0x4f8eae, 0.25); }
+  /* 1: the shadows, then the far wall */
+  const SH = 0x1c3a4a, clampA = a => Math.max(0, Math.min(L, a));
+  for(const d of r.decks){ if(d.end === 'a') continue;
+    for(const [o0, o1, al] of [[150, 0, 0.24], [230, 150, 0.11]]){
+      const pts = [A(clampA(rcDeckA(d, -WH, -1) - o0), -WH), A(clampA(rcDeckA(d, -WH, -1) - o1), -WH), A(clampA(rcDeckA(d, WH, -1) - o1), WH), A(clampA(rcDeckA(d, WH, -1) - o0), WH)];
+      add(1, pts, SH, al); } }
+  const wp = sv*WH;
+  add(1, [A(0, wp, 0), A(L, wp, 0), A(L, wp, -D), A(0, wp, -D)], 0x9d968a);
+  add(1, [A(0, wp, -D + 26), A(L, wp, -D + 26), A(L, wp, -D), A(0, wp, -D)], 0x6f7a74);
+  /* 2: each deck's south edge face over the water (the hills' end bridge's too: its water runs on south here) */
+  for(const d of r.decks){ if(d.end === 'b') continue; const F = RIVER.kinds.street.F;
+    const p0 = A(rcDeckA(d, -WH, 1), -WH), p1 = A(rcDeckA(d, WH, 1), WH), ex = p1.x - p0.x, ey = p1.y - p0.y;
+    let nx = ey, ny = -ex; if(nx*r.ux + ny*r.uy < 0){ nx = -nx; ny = -ny; }
+    if(nx + ny > 0) add(2, [p0, p1, { x: p1.x, y: p1.y, z: -F }, { x: p0.x, y: p0.y, z: -F }], RIVER.kinds.street.fascia); }
+  /* 3: the coping either side */
+  for(const sd of [-1, 1]) add(3, Q(0, L, sd*WH, sd*(WH + C)), 0xc9c2b4);
+  /* 4: the decks (the ends' are the hills' run's and the mouth's) */
+  const P = WH + C;
+  for(const d of r.decks){ if(d.end) continue;
+    add(4, [A(rcDeckA(d, -P, -1), -P), A(rcDeckA(d, -P, 1), -P), A(rcDeckA(d, P, 1), P), A(rcDeckA(d, P, -1), P)], 'pave'); }
+}
 /* the parapets: one along each deck edge over the water, as boxes of RIVER.piece along (W37: a long piece is never one item) */
 function riverParapets(grid){
   const RR = riverRuns(grid); if(!RR) return [];
@@ -272315,7 +272504,13 @@ function riverParapets(grid){
       const b = r.f === 0 ? { x0: r.x + a0, x1: r.x + a1, y0: r.y + p, y1: r.y + p1 } : { x0: r.x + p, x1: r.x + p1, y0: r.y + a0, y1: r.y + a1 };
       out.push(Object.assign(b, { kind })); } };
   const seen = new Set();
-  for(const r of RR.runs) for(const d of r.decks){
+  for(const r of RR.runs) if(r.ob) for(const d of r.decks){   // (a curved reach's bridge: along each edge over its water, as the street runs)
+    const K = RIVER.kinds.street, Pm = WH + C, dA = K.pt*Math.sqrt(1 + d.k*d.k);
+    for(const sg of [-1, 1]){ if((d.end === 'a' && sg < 0) || (d.end === 'b' && sg > 0)) continue;
+      for(let p = -Pm; p < Pm - 1; p += Lp){ const p1 = Math.min(Pm, p + Lp), o0 = rcDeckA(d, p, sg), o1 = rcDeckA(d, p1, sg);
+        const q = [rcAt(r, o0, p), rcAt(r, o1, p1), rcAt(r, o1 - sg*dA, p1), rcAt(r, o0 - sg*dA, p)];
+        out.push({ q, kind: 'street', x0: Math.min(...q.map(v => v.x)), x1: Math.max(...q.map(v => v.x)), y0: Math.min(...q.map(v => v.y)), y1: Math.max(...q.map(v => v.y)) }); } } }
+  for(const r of RR.runs) if(!r.ob) for(const d of r.decks){
     for(const [at, inw] of [[d.a0, 1], [d.a1, -1]]){
       const c = r.f === 0 ? (r.x + at) + ',' + r.y : r.x + ',' + (r.y + at), k = c + '|' + inw + '|' + r.f;
       /* only where water lies beyond that edge along this reach -- asked BEFORE the edge is counted as done: a node's deck edge is
@@ -272365,6 +272560,21 @@ function riverTiles(grid){
   };
   for(const r of RR.runs){
     if(r.sand) continue;
+    if(r.ob){ /* a curved reach's bridge: its deck in the city's slabs, those its edges cross cut to them (the quays are the plan's own paving) */
+      const Pm = WH + C;
+      for(const d of r.decks){ if(d.end) continue;
+        const poly = [rcAt(r, rcDeckA(d, -Pm, -1), -Pm), rcAt(r, rcDeckA(d, -Pm, 1), -Pm), rcAt(r, rcDeckA(d, Pm, 1), Pm), rcAt(r, rcDeckA(d, Pm, -1), Pm)];
+        let sA = 0; for(let i = 0; i < 4; i++){ const a = poly[i], b = poly[(i + 1) % 4]; sA += a.x*b.y - b.x*a.y; }
+        const fs = poly.map((a, i) => { const b = poly[(i + 1) % 4]; return q => Math.sign(sA)*((b.x - a.x)*(q.y - a.y) - (b.y - a.y)*(q.x - a.x)); });
+        const clip = (pl, F) => { const o = []; for(let k = 0; k < pl.length; k++){ const P0 = pl[k], P1 = pl[(k + 1) % pl.length], v0 = F(P0), v1 = F(P1);
+          if(v0 >= 0) o.push(P0); if((v0 >= 0) !== (v1 >= 0)){ const t = v0/(v0 - v1); o.push({ x: P0.x + (P1.x - P0.x)*t, y: P0.y + (P1.y - P0.y)*t }); } } return o; };
+        const xs = poly.map(q => q.x), ys = poly.map(q => q.y);
+        for(let xx = Math.floor(Math.min(...xs)/T2)*T2; xx < Math.max(...xs); xx += T2) for(let yy = Math.floor(Math.min(...ys)/T2)*T2; yy < Math.max(...ys); yy += T2){
+          const cs = [{ x: xx, y: yy }, { x: xx + T2, y: yy }, { x: xx + T2, y: yy + T2 }, { x: xx, y: yy + T2 }];
+          if(cs.every(q => fs.every(F => F(q) >= 0))){ put(xx + T2/2, yy + T2/2); continue; }
+          let pl = cs; for(const F of fs){ pl = clip(pl, F); if(pl.length < 3) break; }
+          if(pl.length >= 3) cut.push({ x: xx + T2/2, y: yy + T2/2, poly: pl }); } }
+      continue; }
     for(const sd of [-1, 1]){ const pA = sd < 0 ? -SW : WH + C, pB = sd < 0 ? -WH - C : r.nb === 'board' ? SW + RIVER.depth + 60 : SW;   // (the quay run on over the sunk water's reach, slabbed too)
       if(r.north){ /* the head: slabs right to each bank's lip, the ones it crosses cut along it (laid clipped in the finish) */
         const lip = sd < 0 ? (y => r.x - WH - hillBankW(y)*riverHeadEase((y - r.y)/RIVER_HEAD) - 4) : (y => r.x + WH + Math.max(C, riverHeadE(r.y, y - r.y)) + 14);
@@ -272392,6 +272602,21 @@ function riverFurn(grid){
   const C = RIVER.coping, WH = RR.WH, SW = RR.SW, Lp = RIVER.piece, rails = [], items = [];
   for(const r of RR.runs){
     if(r.sand) continue;
+    if(r.ob){ /* a curved reach: its railing along each coping (stopped at a bridge: its parapets take over), slanted pieces; the lamps, benches
+                 and bins on its quays at the course's own stride (counted down the whole course, so short reaches keep the rhythm) */
+      const onDeck = (a, p, m) => r.decks.some(d => a > rcDeckA(d, p, -1) - m && a < rcDeckA(d, p, 1) + m);
+      for(const sd of [-1, 1]){ const pp = sd*(WH + C*0.5);
+        for(let a = 0; a < r.len - 1; a += 120){ const a1 = Math.min(r.len, a + 120); if(onDeck(a, pp, 6) || onDeck(a1, pp, 6)) continue;
+          const A = rcAt(r, a, pp), B = rcAt(r, a1, pp); rails.push({ seg: true, ax: A.x, ay: A.y, bx: B.x, by: B.y }); }
+        const to = [0, 1, 2, 3].reduce((b, i) => DIRV[i].x*(-sd*r.nx) + DIRV[i].y*(-sd*r.ny) > DIRV[b].x*(-sd*r.nx) + DIRV[b].y*(-sd*r.ny) ? i : b, 0), step = RIVER_RAIL.lampStep/2;
+        for(let kk = Math.ceil((r.s0 + 80)/step); kk*step < r.s1 - 80; kk++){ const a = kk*step - r.s0 + (sd > 0 ? step/2 : 0); if(a > r.len - 80) continue;
+          const lamp = (kk + (sd > 0 ? 1 : 0)) % 2 === 0, pp2 = sd*(SW - (lamp ? 60 : 110));
+          if(onDeck(a, pp2, 260)) continue;
+          const q0 = rcAt(r, a, pp2), q = { x: Math.round(q0.x), y: Math.round(q0.y) };
+          if(lamp){ items.push({ kind: 'lamp', x: q.x, y: q.y, f: to, seed: ((q.x*7919) ^ (q.y*104729) ^ 0x51ee) >>> 0 }); continue; }
+          items.push({ kind: 'bench', x: q.x, y: q.y, f: to });
+          if(paveRoll(Math.round(q.x/97), Math.round(q.y/97), 7) < 0.5){ const b = rcAt(r, a + 150, pp2); items.push({ kind: 'bin', x: Math.round(b.x), y: Math.round(b.y), f: to }); } } }
+      continue; }
     const lo = r.na ? r.lo : r.north ? RIVER_HEAD + 20 : WH + C, hi = r.nb ? r.hi : r.len - WH - C;
     if(hi - lo < 60) continue;
     for(const sd of [-1, 1]){
@@ -272470,6 +272695,16 @@ function riverQueue(scene, queuePerson){
   for(const b of riverParapets(grid)){
     const cx = (b.x0 + b.x1)/2, cy = (b.y0 + b.y1)/2;
     if(Math.abs(cx - scene.camX) > span || Math.abs(cy - scene.camY) > span) continue;
+    if(b.q){ /* a piece on a slant (a curved reach's bridge): the faces the eye sees (outward toward +x+y), then its top */
+      const q = b.q, mx = q.reduce((t, v) => t + v.x, 0)/4, my = q.reduce((t, v) => t + v.y, 0)/4;
+      queuePerson(cx, cy, g => scene.bcDraw(g, "rvparQ|" + Math.round(q[0].x) + "," + Math.round(q[0].y), cx, cy, gg => {
+        const W = (x, y, z) => scene.W(x, y, z), K = RIVER.kinds[b.kind], H = K.ph;
+        for(let i = 0; i < 4; i++){ const A = q[i], B = q[(i + 1) % 4]; let nx = B.y - A.y, ny = A.x - B.x;
+          if(nx*((A.x + B.x)/2 - mx) + ny*((A.y + B.y)/2 - my) < 0){ nx = -nx; ny = -ny; }
+          if(nx + ny <= 0) continue;
+          scene.quadOn(gg, [W(A.x, A.y, 0), W(B.x, B.y, 0), W(B.x, B.y, H), W(A.x, A.y, H)], Math.abs(ny) >= Math.abs(nx) ? K.s : K.e); }
+        scene.quadOn(gg, q.map(v => W(v.x, v.y, H)), K.top); }));
+      continue; }
     queuePerson(cx, cy, g => scene.bcDraw(g, "rvpar|" + Math.round(b.x0) + "," + Math.round(b.y0), cx, cy, gg => {
       const W = (x, y, z) => scene.W(x, y, z), K = RIVER.kinds[b.kind], H = K.ph, top = K.top, s = K.s, e = K.e;
       scene.quadOn(gg, [W(b.x0, b.y1, 0), W(b.x1, b.y1, 0), W(b.x1, b.y1, H), W(b.x0, b.y1, H)], s);   // south face

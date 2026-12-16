@@ -48,3 +48,11 @@ to make the city more real when it expands"), as a real street graph rather than
 
 **Check (stage 1):** boot with `?streets=1`: no page errors, the map shows the plan over the closed slices, the lattice where open; with no
 flag the map is as it was.
+
+## The curved river (Sir, 2026-12-16)
+With `?streets=1` the Palma River follows `RIVER_COURSE` (traced off Sir's line on the city map) instead of the lattice's `RIVER_NODES`:
+a `river` line of the plan's graph (blocks front its quays; the traffic and the GPS skip it), the valley's floor (`riverValleyD`), and
+drawn by `rcRuns` / `rcPieces`: straight mitred reaches, the water laid over the channel's opening with the far wall over it (so no bank
+is re-laid over sunk water), and every street over it a bridge -- a parallelogram deck along the street, parapets on its edges, its kerb
+straight across (`plKit().bridgeKerbs`). A street that only reaches the river is trimmed back to a round end at the quay; near the hills'
+and the mouth's ends streets stop at the bank (their bridges are the lattice's).
