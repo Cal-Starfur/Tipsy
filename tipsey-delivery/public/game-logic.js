@@ -206911,6 +206911,30 @@ const SEC_CAM_SCENES = {
     x.fillStyle = N.near; x.fillRect(0, wb, w, h*0.14); x.fillStyle = N.hi; x.fillRect(0, wb + h*0.14, w, h*0.012);          // the pavement, the kerb
     x.fillStyle = N.far; x.fillRect(0, wb + h*0.152, w, h);                                                                   // the street
     const lx = w*(op.lamp || 0.6); x.fillStyle = N.near; x.fillRect(lx - w*0.006, h*0.12, w*0.012, wb + h*0.1 - h*0.12); x.fillStyle = N.lit; x.fillRect(lx - w*0.03, h*0.11, w*0.06, h*0.02); secGlow(x, lx, wb, h*0.35, 0.16); },
+  /* A PORCH inside the estate (Sir, 2026-12-16: "more cameras within the sierra estates to [see] the pirates on porches"): a house's
+     front -- stucco, its eave, the front door (o.door, across) with its porch light, a window either side or the garage (o.garage
+     'l' / 'r'), the steps down to the path, shrubs at the wall's foot. The parcels on the step are drawn live (they can go) */
+  porch(x, w, h, o){ const N = SEC_NV, op = o || {}, hy = h*0.12, base = h*0.64, dx = w*(op.door || 0.5);
+    secGround(x, w, h, base);
+    x.fillStyle = N.mid; x.fillRect(0, hy, w, base - hy);                                                                  // the house's face
+    x.fillStyle = N.near; x.fillRect(0, hy - h*0.02, w, h*0.06); x.fillStyle = N.far; x.fillRect(0, 0, w, hy - h*0.02);     // the eave, the dark under it
+    for(let k = 0; k < 18; k++){ x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(((k*0.61) % 1)*w, hy + h*0.06 + ((k*0.37) % 1)*(base - hy - h*0.1), w*0.03, 1); }   // the stucco's flecks
+    const win = (cx, ww) => { x.fillStyle = N.hi; x.fillRect(cx - ww/2 - 3, h*0.24 - 3, ww + 6, h*0.2 + 6); x.fillStyle = N.far; x.fillRect(cx - ww/2, h*0.24, ww, h*0.2);
+      x.fillStyle = N.hi; x.fillRect(cx - 1, h*0.24, 2, h*0.2); x.fillRect(cx - ww/2, h*0.34 - 1, ww, 2); };
+    const gx = op.garage === 'l' ? w*0.14 : op.garage === 'r' ? w*0.86 : null;
+    if(gx != null){ x.fillStyle = N.near; x.fillRect(gx - w*0.16, h*0.26, w*0.32, base - h*0.26); x.strokeStyle = N.far; x.lineWidth = 1;
+      for(let k = 1; k < 5; k++){ const yy = h*0.26 + (base - h*0.26)*k/5; x.beginPath(); x.moveTo(gx - w*0.16, yy); x.lineTo(gx + w*0.16, yy); x.stroke(); }
+      x.fillStyle = N.far; x.fillRect(gx - w*0.18, base, w*0.36, h); }                                                     // the garage door, the drive
+    for(const wx of [0.16, 0.84]) if(gx == null || Math.abs(w*wx - gx) > w*0.2) win(w*wx, w*0.14);
+    if(Math.abs(dx - w*0.5) > w*0.05 || gx == null) win(dx + (dx < w*0.5 ? w*0.2 : -w*0.2), w*0.1);
+    x.fillStyle = N.hi; x.fillRect(dx - w*0.075, h*0.3, w*0.15, base - h*0.3);                                           // the door's surround
+    x.fillStyle = N.near; x.fillRect(dx - w*0.06, h*0.33, w*0.12, base - h*0.33);                                         // the door
+    x.strokeStyle = N.far; x.lineWidth = 1; x.strokeRect(dx - w*0.045, h*0.36, w*0.09, h*0.11); x.strokeRect(dx - w*0.045, h*0.5, w*0.09, h*0.11);
+    x.fillStyle = N.lit; x.fillRect(dx + w*0.035, h*0.48, w*0.008, h*0.012);                                               // its handle
+    x.fillStyle = N.lit; x.fillRect(dx + w*0.085, h*0.31, w*0.018, h*0.04); secGlow(x, dx + w*0.094, h*0.33, h*0.3, 0.22);   // the porch light
+    x.fillStyle = N.hi; x.fillRect(dx - w*0.1, base, w*0.2, h*0.035); x.fillStyle = N.mid; x.fillRect(dx - w*0.12, base + h*0.035, w*0.24, h*0.035);   // the steps
+    x.fillStyle = N.near; x.beginPath(); x.moveTo(dx - w*0.1, base + h*0.07); x.lineTo(dx + w*0.1, base + h*0.07); x.lineTo(dx + w*0.16, h); x.lineTo(dx - w*0.16, h); x.fill();   // the path
+    x.fillStyle = N.near; for(const sx of [0.04, 0.3, 0.7, 0.96]){ const bx = w*sx; if(Math.abs(bx - dx) < w*0.14 || (gx != null && Math.abs(bx - gx) < w*0.18)) continue; x.beginPath(); x.ellipse(bx, base, w*0.06, h*0.05, 0, Math.PI, 0); x.fill(); } },
   /* the estate's corner: the front wall running away to the left, the east wall to the right, a lamp at the corner */
   corner(x, w, h){ const N = SEC_NV, hy = h*0.36, cx = w*0.52, cb = h*0.62;
     secGround(x, w, h, hy);
@@ -206943,7 +206967,8 @@ function secGlow(x, cx, cy, r, a){ const g = x.createRadialGradient(cx, cy, 0, c
 /* how each critter runs from the floodlight (drawCams' scared ones): jump (s) the start where it stood and hop its height (in s), v its pace
    (heights a second), stride the ground one stride covers (in s), bob the rise and fall of its back */
 const SEC_FLEE = { raccoon: { jump: 0.32, hop: 0.3, v: 4.2, stride: 0.9, bob: 0.06 }, possum: { jump: 0.36, hop: 0.22, v: 3.6, stride: 0.7, bob: 0.03 },
-                   coyote: { jump: 0.26, hop: 0.4, v: 7.5, stride: 1.6, bob: 0.08 } };
+                   coyote: { jump: 0.26, hop: 0.4, v: 7.5, stride: 1.6, bob: 0.08 },
+                   prank: { jump: 0.3, hop: 0.12, v: 2.6, stride: 0.8, bob: 0.04 } };   // (a pirate startled off a porch: arms up, then off at a run)
 const SEC_CAST_DRAW = {
   /* THE CRITTERS (Sir, 2026-12-16: "lets work on the critter art and improve what they look like and how they run away"): each in two poses --
      o.pose 'run' a side view at a gallop (o.ph the stride's phase, radians; o.f the way it faces, 1 right / -1 left), its ears pinned back,
@@ -207228,6 +207253,15 @@ function secPatrolBot(x, cx, cy, s, o){
       if((sd < 0) === !!on){ const gg = x.createRadialGradient(...T(sd*0.05, 1.07), 0, ...T(sd*0.05, 1.07), s*0.4); gg.addColorStop(0, sd < 0 ? 'rgba(255,60,60,.5)' : 'rgba(60,120,255,.5)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(...T(-0.45, 1.5), s*0.9, s*0.9); } } }
   else { x.fillStyle = '#2a3242'; x.fillRect(...T(-0.09, 1.05), s*0.18, s*0.05); }
 }
+/* the parcels on a porch camera's step (cam.porch), n of them, in the feed's night vision (or lit) */
+function secParcels(x, cam, n, fx, fy, fw, fh, lit){
+  if(!cam || !cam.porch || !n) return;
+  const P = secPal({ lit }, ['#7a5a36', '#4e3a24', '#f2ecd8', '#000000']), bw = fh*0.11, bh = fh*0.085;
+  for(let k = 0; k < n; k++){ const bx = fx + fw*cam.porch[0] - bw*0.5 + (k ? bw*0.55 : -bw*0.35), by = fy + fh*cam.porch[1] - (k ? 0 : 0);
+    const w2 = k ? bw*0.8 : bw, h2 = k ? bh*0.8 : bh;
+    x.fillStyle = P[3]; x.fillRect(bx - 1.5, by - h2 - 1.5, w2 + 3, h2 + 3); x.fillStyle = P[0]; x.fillRect(bx, by - h2, w2, h2); x.fillStyle = P[1]; x.fillRect(bx + w2*0.75, by - h2, w2*0.25, h2);   // the box, its side in shade
+    x.fillStyle = P[2]; x.fillRect(bx + w2*0.3, by - h2, w2*0.1, h2); }                                                         // its tape
+}
 function secRound(x, rx, ry, w, h, rr){ x.beginPath(); x.moveTo(rx + rr, ry); x.arcTo(rx + w, ry, rx + w, ry + h, rr); x.arcTo(rx + w, ry + h, rx, ry + h, rr); x.arcTo(rx, ry + h, rx, ry, rr); x.arcTo(rx, ry, rx + w, ry, rr); x.closePath(); }
 function secPal(o, cols){
   if(o.lit) return cols;
@@ -207395,6 +207429,7 @@ function secShiftGame(cfg, onDone){
     l.desk = land ? R(W*0.33, H*0.74, W*0.62, H*0.12) : R(W*0.1, H*0.77, W*0.8, H*0.08);
     l.bot = R(l.camsBar.x + l.camsBar.w + 14, l.camsBar.y, Math.min(190, W - (l.camsBar.x + l.camsBar.w + 14) - 10), 56);   // (the patrol bot's call, beside the cameras' bar)
     l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, l.feed.w*0.34), 48);
+    l.send = R(l.flood.x + l.flood.w + 10, l.flood.y, l.flood.w, 48);   // (the patrol bot, sent to the camera on the screen)
     l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
     L = l;
   }
@@ -207430,23 +207465,40 @@ function secShiftGame(cfg, onDone){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
     G.up = false; G.upK = 0; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.flash = 0; G.flashCd = 0; G.bot = null; G.botCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9); G.alert = null; G.shoo = []; G.runs = []; G.text = null; G.texted = G.texted || {}; G.dawn = null;
+    G.ping = CAMS.map(() => -9); G.alert = null; G.shoo = []; G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.text = null; G.texted = G.texted || {}; G.dawn = null;
   }
   const keen = c => Math.min(0.95, c.keen[0] + c.keen[1]*(G.hour - c.from));
   const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
   const endOf = c => c.pos === c.route.length - 1 ? c.route[c.pos] : null;
+  const porchOf = c => endOf(c) === 'p' ? c.route[c.route.length - 2] : null;   // (the camera whose porch it's at)
   /* who is on the camera being watched, and where each stands in its feed (sp: the spot, s its height in px) */
   const castHere = () => castOn(G.cam, L.feed);
   const castOn = (cam, f) => { const c = CAMS[cam];
-    return G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
-      return { q, sp, s: f.h*sp[2]*(q.kind === 'prank' ? 1.25 : 0.8) }; }); };
+    const P = c.porch, at = G.cast.filter(q => porchOf(q) === cam && G.hour >= q.from).map(q => ({ q, sp: [P[0] + 0.08, P[1] + 0.02, 0.36], s: f.h*0.36*1.25, porch: true }));
+    return at.concat(G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
+      return { q, sp, s: f.h*sp[2]*(q.kind === 'prank' ? 1.25 : 0.8) }; })); };
   function stepCast(dt){
+    /* the patrol bot out at a camera: once there, anyone on that feed (a pirate at the parcels too) runs off it (G.runs) */
+    if(G.bot && G.bot.cam != null && G.t - G.bot.t0 > G.bot.arr){
+      const here = castOn(G.bot.cam, L.feed);
+      if(here.length && !G.bot.sir){ G.bot.sir = true; sfxSecSiren(); }
+      here.forEach(({ q, sp, s }) => { G.runs.push({ kind: q.kind, mask: q.mask, cam: G.bot.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
+        castReset(q, rnd(q.step[0], q.step[1]) + 6); G.ping[G.bot.cam] = G.t; });
+    }
     for(const c of G.cast){
       if(G.hour < c.from) continue;
       const end = endOf(c);
+      /* AT A PORCH: a pirate at the parcels; left long enough he's off with one (a porch hit), or off with nothing if there's none */
+      if(end === 'p'){ const pc = porchOf(c), P = CAMS[pc].porch, has = G.parcels[pc] > 0;
+        if(G.t - c.at > (has ? (c.steal || 8)*(1 - 0.05*(G.hour - c.from)) : 2)){
+          if(has){ G.parcels[pc]--; G.hits++; sfxSecKnock(); G.alert = { cam: pc, porch: true, hit: true, t: G.t }; }
+          G.runs.push({ kind: c.kind, mask: c.mask, cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: 0.45, dir: 1, t0: G.t }); G.ping[pc] = G.t;
+          castReset(c, rnd(c.step[0], c.step[1]) + 4);
+          if(G.hits >= (cfg.porchMax || 3)){ robbed(); return; } }
+        continue; }
       if(end){
         /* at the door or the window: the way shut long enough and they give up; open past their patience and they're in */
-        if(G.bot && G.bot.end === end && G.t - G.bot.t0 > cfg.bot.arrive){
+        if(G.bot && G.bot.end === end && G.t - G.bot.t0 > G.bot.arr){
           if(!G.bot.sir){ G.bot.sir = true; sfxSecSiren(); }
           G.shoo.push({ kind: c.kind, mask: c.mask, end, t0: G.t, dir: -1 }); castReset(c, rnd(c.step[0], c.step[1]) + 6); continue; }
         /* THE LIGHT AT THE GLASS: a critter caught in it a moment bolts (G.shoo, drawn at the glass); a pirate just stands there knocking */
@@ -207467,7 +207519,8 @@ function secShiftGame(cfg, onDone){
       /* THE DESK'S ALERT (Sir, 2026-12-16: "the computer screens on the desk should alert us to check the cameras"): motion on a camera
          (its feed, small) or someone at the door or the window, put up on the console's screens (G.alert, drawn by drawRoom) -- chirped when he is
          not on the cameras already */
-      if(now != null || e2){ G.alert = { cam: now, end: e2 || null, t: G.t }; if(!G.up || e2) sfxSecMotion(); }
+      const pc = porchOf(c); if(pc != null) G.ping[pc] = G.t;
+      if(now != null || e2){ G.alert = { cam: now != null ? now : pc, end: e2 && e2 !== 'p' ? e2 : null, porch: e2 === 'p', t: G.t }; if(!G.up || e2) sfxSecMotion(); }
       if(G.up && (was === G.cam || now === G.cam)) G.camT = Math.min(G.camT, 0.05);   // (the feed glitches as they cross it)
     }
   }
@@ -207479,7 +207532,12 @@ function secShiftGame(cfg, onDone){
     if(!cfg.bot || G.bot || G.botCd > 0) return;
     const at = k => G.cast.some(c => endOf(c) === k && G.hour >= c.from && c.kind === 'prank') ? 2 : G.cast.some(c => endOf(c) === k && G.hour >= c.from) ? 1 : 0;
     const end = at('win') > at('door') ? 'win' : 'door';
-    G.bot = { end, t0: G.t, sir: false }; G.botCd = cfg.bot.cd; sfxSecRadio();
+    G.bot = { end, t0: G.t, sir: false, arr: cfg.bot.arrive }; G.botCd = cfg.bot.cd; sfxSecRadio();
+  }
+  /* sent out to the camera on the screen: it takes cfg.bot.field seconds to get there */
+  function sendBot(cam){
+    if(!cfg.bot || G.bot || G.botCd > 0) return;
+    G.bot = { cam, t0: G.t, sir: false, arr: cfg.bot.field }; G.botCd = cfg.bot.cd; sfxSecRadio();
   }
   function flood(){
     if(G.flashCd > 0 || G.dark > 0 || !G.up) return;
@@ -207509,6 +207567,11 @@ function secShiftGame(cfg, onDone){
     show('<h1>' + cfg.title + '</h1>' + cfg.intro.map(p => '<p>' + p + '</p>').join(''), [['START SHIFT', 'brGo', () => start(0, 100)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
   function start(h, p){ newNight(h, p); G.st = 'play'; panel.classList.add('hidden'); secHum(true); sfxSecClick(); }
+  function robbed(){
+    G.st = 'caught'; G.up = false;
+    show('<h1>ROBBED</h1><p>' + hourName(G.hour) + '. ' + (cfg.porchMax || 3) + ' porches hit. The gang got away with the parcels.</p>',
+         [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
+  }
   function caught(){
     G.st = 'caught';
     show('<h1>CAUGHT</h1><p>' + hourName(G.hour) + '. ' + (G.jolt && G.jolt.c.line || 'Something got in.') + '</p>',
@@ -207543,7 +207606,7 @@ function secShiftGame(cfg, onDone){
       if(G.st === 'dawn' && G.dawn > 5.2) wonCard(); return; }
     if(G.st !== 'play') return;
     G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt); G.flashCd = Math.max(0, G.flashCd - dt); G.botCd = Math.max(0, (G.botCd || 0) - dt);
-    if(G.bot && G.t - G.bot.t0 > cfg.bot.arrive + 2.6) G.bot = null;   // (the patrol bot back off round the site)
+    if(G.bot && G.t - G.bot.t0 > G.bot.arr + 2.6) G.bot = null;   // (the patrol bot back off round the site)
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
     for(const k of ['door', 'win']) G.shut[k] += ((G.lock[k] ? 1 : 0) - G.shut[k])*Math.min(1, dt*(k === 'win' ? 6 : 14));
     if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
@@ -207657,9 +207720,10 @@ function secShiftGame(cfg, onDone){
     const aTxt = AL && AL.end && ['ALERT', AL.end === 'door' ? 'DOOR' : 'WINDOW', 'SOMEONE THERE'];
     for(let k = 0; k < 3; k++){ const sx = D.x + D.w*0.12 + k*(sw + D.w*0.06), sy = D.y - sh2*0.95;
       const red = AL && AL.end, feed = AL && !AL.end && k === 1;
-      x.fillStyle = red && on ? '#e0402e' : '#2b2f36'; x.fillRect(sx - 6, sy - 6, sw + 12, sh2 + 12); x.fillStyle = red ? '#3a0d0a' : '#123022'; x.fillRect(sx, sy, sw, sh2);
+      x.fillStyle = (red || (feed && AL.porch)) && on ? '#e0402e' : '#2b2f36'; x.fillRect(sx - 6, sy - 6, sw + 12, sh2 + 12); x.fillStyle = red ? '#3a0d0a' : '#123022'; x.fillRect(sx, sy, sw, sh2);
       if(feed){ const mf = { x: sx, y: sy, w: sw, h: sh2 };
         x.save(); x.beginPath(); x.rect(sx, sy, sw, sh2); x.clip(); x.drawImage(miniFor(AL.cam, sw, sh2), sx, sy, sw, sh2);
+        secParcels(x, CAMS[AL.cam], G.parcels[AL.cam], sx, sy, sw, sh2, false);
         castOn(AL.cam, mf).forEach(({ q, sp, s }) => SEC_CAST_DRAW[q.kind](x, sx + sw*sp[0], sy + sh2*sp[1], s, { nv: true, mask: q.mask, t: G.t }));
         x.globalAlpha = 0.5; x.drawImage(grain[Math.floor(G.t*24) % 3], sx - Math.random()*40, sy - Math.random()*40, sw + 80, sh2 + 80); x.globalAlpha = 1;
         x.fillStyle = '#d8f5de'; x.font = '700 ' + Math.max(8, Math.round(sh2*0.13)) + 'px "Courier New",monospace'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('CAM ' + (AL.cam + 1), sx + 4, sy + 3);
@@ -207683,7 +207747,7 @@ function secShiftGame(cfg, onDone){
       const lg = x.createRadialGradient(lx + D.w*0.09, ly, 0, lx + D.w*0.09, ly, D.w*0.14); lg.addColorStop(0, 'rgba(255,220,150,.35)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); x.fillStyle = lg; x.fillRect(lx - D.w*0.05, ly - D.h*0.6, D.w*0.3, D.h); }
     /* the buttons, over it all */
     if(G.st === 'play') for(const k of ['door', 'win']){ btn(x, L[k + 'Light'], 'LIGHT', G.light[k] != null, '#ffd96a'); btn(x, L[k + 'Lock'], k === 'door' ? (G.lock.door ? 'UNLOCK' : 'LOCK DOOR') : (G.lock.win ? 'OPEN' : 'SHUTTER'), G.lock[k], '#ff6a4a'); }
-    if(G.st === 'play' && !G.up && cfg.bot) btn(x, L.bot, G.bot ? 'BOT ON ITS WAY' : G.botCd > 0 ? 'PATROL BOT ' + Math.ceil(G.botCd) + 's' : 'PATROL BOT', !!G.bot, '#7ad0ff', !G.bot && G.botCd > 0);
+    if(G.st === 'play' && !G.up && cfg.bot) btn(x, L.bot, G.bot ? (G.bot.cam != null ? 'BOT AT CAM ' + (G.bot.cam + 1) : 'BOT ON ITS WAY') : G.botCd > 0 ? 'PATROL BOT ' + Math.ceil(G.botCd) + 's' : 'PATROL BOT', !!G.bot, '#7ad0ff', !G.bot && G.botCd > 0);
   }
   /* THE CAMERAS: the feed (its scene, who stands in it, the grain and the lines, the stamp), the map with its buttons */
   function drawCams(x){
@@ -207691,7 +207755,13 @@ function secShiftGame(cfg, onDone){
     x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
     x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
+    secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0);
     castHere().forEach(({ q, sp, s }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t }));
+    /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
+    if(G.bot && G.bot.cam === G.cam){ const u = G.t - G.bot.t0, A = G.bot.arr, sb = f.h*0.26, ease = t => t*t*(3 - 2*t);
+      if(u > A - 1.2){ const inK = Math.min(1, (u - (A - 1.2))/1.2), outK = Math.min(1, Math.max(0, (u - A - 1.8)/0.8));
+        secPatrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3 });
+        if(u > A - 0.3){ x.fillStyle = Math.floor(G.t*6) % 2 ? 'rgba(60,120,255,.12)' : 'rgba(255,50,50,.12)'; x.fillRect(f.x, f.y, f.w, f.h); } } }
     /* THE SCARED ONES (Sir, 2026-12-16: "improve ... how they run away"): the start where they stood -- a jump straight up, crouched as it
        lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
        feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
@@ -207723,6 +207793,7 @@ function secShiftGame(cfg, onDone){
     const mm = Math.floor(G.hourT/HS*60); x.textAlign = 'right'; x.fillText(hourName(G.hour).replace(' ', ':' + String(mm).padStart(2, '0') + ' '), f.x + f.w - 14, f.y + 12);
     if(Math.floor(G.t*2) % 2){ x.fillStyle = '#ff4a3a'; x.beginPath(); x.arc(f.x + f.w - 30, f.y + 44, 6, 0, 7); x.fill(); x.fillStyle = '#d8f5de'; x.fillText('REC', f.x + f.w - 42, f.y + 37); }
     btn(x, L.flood, G.flashCd > 0 ? 'FLOODLIGHT…' : 'FLOODLIGHT', G.flash > 0, '#fff3b0', G.flashCd > 0);
+    if(cfg.bot) btn(x, L.send, G.bot ? (G.bot.cam === G.cam ? 'BOT ON ITS WAY' : 'BOT BUSY') : G.botCd > 0 ? 'PATROL BOT ' + Math.ceil(G.botCd) + 's' : 'SEND PATROL BOT', G.bot && G.bot.cam === G.cam, '#7ad0ff', !G.bot && G.botCd > 0);
     /* the map: the site, its ways, the post, each camera's button (blinking amber a while after movement on it) */
     const m = L.map; x.fillStyle = '#121821'; x.fillRect(m.x, m.y, m.w, m.h); x.strokeStyle = '#2c3746'; x.lineWidth = 2; x.strokeRect(m.x, m.y, m.w, m.h);
     const P = p => [m.x + p[0]*m.w, m.y + p[1]*m.h];
@@ -207740,6 +207811,7 @@ function secShiftGame(cfg, onDone){
     x.font = '900 26px -apple-system,"Helvetica Neue",Arial,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#e8eaef';
     x.fillText(hourName(G.hour), 16, 14);
     x.font = '700 13px -apple-system,Arial'; x.fillStyle = '#9aa3b2'; x.fillText(cfg.place, 16, 44);
+    if(cfg.porchMax && G.st === 'play'){ x.fillStyle = G.hits ? '#ff7a6a' : '#9aa3b2'; x.fillText('PORCHES HIT ' + G.hits + '/' + cfg.porchMax, 16, 62); }
     const p = Math.max(0, Math.ceil(G.power)), bx = W - 250, col = p > 40 ? '#7fe86a' : p > 15 ? '#ffd34a' : '#ff5a3c';
     x.textAlign = 'right'; x.font = '900 20px -apple-system,Arial'; x.fillStyle = col; x.fillText(p + '%', bx + 150, 16);
     x.strokeStyle = '#9aa3b2'; x.lineWidth = 2; x.strokeRect(bx, 18, 90, 22); x.fillStyle = col; x.fillRect(bx + 3, 21, 84*p/100, 16); x.fillRect(bx + 90, 24, 4, 10);
@@ -207787,6 +207859,7 @@ function secShiftGame(cfg, onDone){
     if(inR(L.camsBar, p)){ G.up = !G.up; if(G.up){ G.camT = 0; sfxSecClick(); } else secTone('square', 300, 200, 0.06, 0.05); G.light.door = G.light.win = null; return; }
     if(G.up){
       if(inR(L.flood, p)){ flood(); return; }
+      if(cfg.bot && inR(L.send, p)){ sendBot(G.cam); return; }
       const i = L.camBtn.findIndex(r => inR(r, p)); if(i >= 0 && i !== G.cam){ G.cam = i; G.camT = 0; sfxSecClick(); }
       return;
     }
@@ -207808,7 +207881,8 @@ function secShiftGame(cfg, onDone){
     const k = e.key.toLowerCase(), C = r => r && { x: r.x + 1, y: r.y + 1 };
     if(e.repeat && 'ad'.includes(k)) { e.preventDefault(); return; }
     if(k === ' '){ e.preventDefault(); press(C(L.camsBar), 'k'); }
-    else if(k >= '1' && k <= '8' && G.up){ e.preventDefault(); press(C(L.camBtn[+k - 1]), 'k'); }
+    else if(G.up && '1234567890-'.includes(k) && L.camBtn['1234567890-'.indexOf(k)]){ e.preventDefault(); press(C(L.camBtn['1234567890-'.indexOf(k)]), 'k'); }
+    else if(k === 'p' && G.up){ e.preventDefault(); press(C(L.send), 'k'); }
     else if(k === 'f'){ e.preventDefault(); press(C(L.flood), 'k'); }
     else if(k === 'a' && !G.up){ e.preventDefault(); press(C(L.doorLight), 'ka'); }
     else if(k === 'd' && !G.up){ e.preventDefault(); press(C(L.winLight), 'kd'); }
@@ -207833,13 +207907,14 @@ const NW_SHIFT = {
   intro: ["Ray's chair till 6 AM. Your battery runs the post.",
           'Lift the CAMERAS to watch the grounds. Movement makes a camera blink on the map.',
           'Critters run from light: the FLOODLIGHT on the cameras, or hold the LIGHT at the door or window. Porch pirates don\'t: LOCK or SHUTTER them out till they give up.',
-          'Or call the PATROL BOT: it runs anyone off the door or window, then needs a while before it can come again.',
+          'The gang is after the parcels on the estate\'s porches: send the PATROL BOT to a camera and it runs them off. Three porches hit and the night\'s lost.',
+          'Call it to the door or window too. It needs a while before it can go again.',
           'A light is cheap. A lock eats power fast. Run out and the post goes dark.'],
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
   power: { base: 0.085, cams: 0.05, lock: 0.32, light: 0.06, flash: 1.2 },
-  bot: { arrive: 2.5, cd: 30 },   // (the patrol bot: seconds to the glass, seconds before it can be called again)   // (Sir, 2026-12-16, "keep the post, tighten it": the light the cheap answer -- it sends a critter off -- the lock the dear one, for the pirates)
+  bot: { arrive: 2.5, field: 4, cd: 30 },   // (the patrol bot: seconds to the glass, seconds before it can be called again)   // (Sir, 2026-12-16, "keep the post, tighten it": the light the cheap answer -- it sends a critter off -- the lock the dear one, for the pirates)
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
@@ -207850,13 +207925,20 @@ const NW_SHIFT = {
     { name: 'SE CORNER',     scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
     { name: 'EAST WALL S',   scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
     { name: 'EAST WALL N',   scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
-    { name: 'FORECOURT',     scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] }
+    { name: 'FORECOURT',     scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] },
+    /* in the estate, the porches the gang is after (Sir, 2026-12-16): porch the step's point (the parcels, and a pirate at them) */
+    { name: 'PORCH  ELM CT',    scene: 'porch', map: [0.16, 0.3],  porch: [0.5, 0.7],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
+    { name: 'PORCH  RIDGE LN',  scene: 'porch', map: [0.46, 0.16], porch: [0.38, 0.7], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
+    { name: 'PORCH  VISTA DR',  scene: 'porch', map: [0.52, 0.48], porch: [0.62, 0.7], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
+  porchMax: 3,   // (porches hit and the night's lost)
   area: { at: [[0.03, 0.05], [0.7, 0.72]], name: 'SIERRA VISTA' },
   walls: [[[0.03, 0.72], [0.28, 0.72]], [[0.36, 0.72], [0.7, 0.72], [0.7, 0.05]]],
   post: [[0.76, 0.04], [0.96, 0.14]],
-  ways: [[[0.32, 0.93], [0.32, 0.8], [0.14, 0.79]], [[0.32, 0.8], [0.44, 0.79], [0.62, 0.86], [0.86, 0.79], [0.86, 0.25], [0.86, 0.14]]],
-  /* routes: camera indices, then 'door' or 'win' (the window looks out east, over the east wall's top) */
+  ways: [[[0.32, 0.8], [0.32, 0.5], [0.16, 0.3]], [[0.32, 0.5], [0.52, 0.48]], [[0.32, 0.5], [0.46, 0.16]],
+         [[0.32, 0.93], [0.32, 0.8], [0.14, 0.79]], [[0.32, 0.8], [0.44, 0.79], [0.62, 0.86], [0.86, 0.79], [0.86, 0.25], [0.86, 0.14]]],
+  /* routes: camera indices, then 'door' or 'win' (the window looks out east, over the east wall's top), or 'p': the porch of the
+     camera before it (a pirate at the parcels) */
   cast: [
     { id: 'raccoon', kind: 'raccoon', from: 0, step: [7, 10], keen: [0.4, 0.07], dwell: 7, giveUp: 2.2, flee: true, line: 'A raccoon got in. Your donut is gone.',
       routes: [[4, 5, 6, 'win'], [3, 4, 7, 'door']] },
@@ -207865,9 +207947,9 @@ const NW_SHIFT = {
     { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote got in.',
       routes: [[2, 3, 7, 'door'], [4, 5, 6, 'win']] },
     { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 4.5, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask got in.',
-      routes: [[0, 2, 4, 7, 'door'], [1, 0, 2, 7, 'door']] },
+      steal: 9, routes: [[0, 8, 'p'], [0, 2, 4, 7, 'door'], [1, 0, 10, 'p']] },
     { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 4, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask got in.',
-      routes: [[0, 3, 5, 6, 'win'], [1, 2, 4, 7, 'door']] }
+      steal: 8, routes: [[0, 9, 'p'], [0, 3, 5, 6, 'win'], [1, 0, 10, 'p'], [0, 8, 'p']] }
   ]
 };
 /* ==================== NIGHT WATCH (the mission: MISSIONS 'night-watch', after dark; Sir, 2026-12-16, rebuilt: "tipsy is to stand in for

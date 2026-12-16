@@ -38,3 +38,9 @@ of mini game the player has to play ... a jump scare vibe"; "the first of many o
   o'clock is the dawn (`G.st 'dawn'`, ~5 s): cameras down, shutter and bolt off, the sun in the glass, the day guard (`secGuard`) comes up
   to the door and it swings in on him, the gang's two masks dropped on the step (`secMaskProp`); then the 6 AM card, then Ray's call
   ("It's a girl! And not one porch hit.").
+- **SS10 Porches and the patrol bot** (Sir, 2026-12-16). Cameras with `porch` (the step's point in the feed) look at estate front doors
+  (scene `porch`); a route may end `'p'`, at the porch of the camera before it: the pirate stands at the parcels (`G.parcels`, drawn by
+  `secParcels`) and after `steal` seconds is off with one -- a porch hit; `porchMax` hits and the night is lost (`robbed`). `cfg.bot`: the
+  patrol bot, free of power, one trip then `cd` seconds -- called to the door or window from the room (`callBot`, `arrive` s) or sent to
+  the camera on screen (`sendBot`, `field` s); once there whoever is at that glass or on that feed runs (`G.shoo` / `G.runs`). The light
+  at the glass shoos critters (cheap); the lock is for pirates (dear). The desk's middle monitor shows the feed that just moved (`G.alert`).
