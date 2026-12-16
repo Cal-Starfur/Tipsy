@@ -197166,14 +197166,59 @@ function afAt(c, now){
   const f = meetWalkFrac(u - 2*c.dwell - wk, wk);
   return { x: b[0] + (a[0] - b[0])*f, y: b[1] + (a[1] - b[1])*f, th: th0 + Math.PI, moving: f > 0 && f < 1, gait: (u - 2*c.dwell - wk)*PEOPLE_ART.walkSpeed };
 }
+/* KNOCKED DOWN, AND IN THEIR OWN WORDS (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"):
+   the crew had no knock spec, so he drove through them on the apron at speed -- now each goes over as the street's do, the walkers' clock
+   (c.off) held while they are down, and each answers as their job has them: the fuel hand of the fuel, the marshaller with her wands... */
+const AF_KO_LINES = {
+  'fuel hand': {
+    down: ["Whoa! Fuel farm!", "Ow! Mind the tanks!", "Hey, no speeding!"],
+    up: ["Not by the fuel lines!", "Ow. No sparks, no speeding.", "Easy! This is a fuel farm."],
+    mad: ["Five miles an hour inside the fence. It's painted on the gate!", "You don't race past a tank farm. Ever.", "One spark out here and we're all on the news."],
+    kind: ["You alright? Just take it slow round the tanks.", "No harm done. Mind the pipe run, it's slippery.", "Easy does it near the fuel, little fella."],
+    leave: ["Back to my pipe run.", "I'm writing this in the safety log.", "Walk speed, robot. Walk speed."],
+    kindLeave: ["Slow and steady out here, okay?", "Off you go. Mind the valves.", "Safe trip. And slower!"] },
+  'fuel truck hand': {
+    down: ["Whoa! The hose!", "Ow! Not the bowser!", "Hey!"],
+    up: ["Hey! I had the hose in my hand!", "Whoa. Glad that nozzle was shut.", "Ow! Off the bowser, please."],
+    mad: ["That truck's full of jet fuel, you know.", "Never run at a fuelling crew!", "You nearly had me drop the hose!"],
+    kind: ["No damage. Truck's fine, I'm fine.", "Steady there. We're mid-fuel.", "Gave me a scare, that's all."],
+    leave: ["Back to the bowser.", "Right. Where was I? Tank three.", "Fuel log won't fill itself."],
+    kindLeave: ["Keep clear of the hose, yeah?", "Take it gentle round the truck.", "Have a good one. Slowly!"] },
+  'baggage handler': {
+    down: ["Oof! My bags!", "Whoa! Not checked baggage!", "Ow!"],
+    up: ["My bags! Where'd they go?", "Ow. And I've got a flight to load.", "Easy! I'm not luggage!"],
+    mad: ["I've got forty bags and a ten-minute turn!", "You're not a tug. Stop driving like one.", "Do I look like checked baggage?"],
+    kind: ["Ha. Even I don't throw bags that hard.", "No harm done. Just watch the tug lane.", "Close one. You alright?"],
+    leave: ["Back to the cart.", "Flight's not waiting for either of us.", "And mind the tug next time."],
+    kindLeave: ["Off you go. Stay out of the bag lane!", "Safe travels, little guy.", "Next time, wave first."] },
+  'cargo loader': {
+    down: ["Whoa! The pallets!", "Oof! Forklift zone!", "Ow!"],
+    up: ["Whoa! Good thing the forks were down.", "Ow. Not near the pallets!", "Easy on the loading crew!"],
+    mad: ["That's a forklift zone, robot!", "I've got a hold to fill by noon!", "You almost put me under a pallet."],
+    kind: ["You alright? I've been hit by worse cargo.", "No harm. Just keep clear of the forks.", "Phew. Let's both be careful."],
+    leave: ["Pallets won't load themselves.", "Back on the forklift.", "And stay off my apron."],
+    kindLeave: ["Mind the forks on your way out.", "Take care, buddy.", "Slow round the cargo, yeah?"] },
+  'ramp marshaller': {
+    down: ["Whoa! I said STOP!", "Ow! My wands!", "Hey! Hold short!"],
+    up: ["My wands! Where did my wands go?", "Ow! I'm the one who signals STOP.", "Hey! I had a plane coming in!"],
+    mad: ["See these arms? That means STOP!", "I park jets for a living. You I can't park.", "You don't taxi through the ramp!"],
+    kind: ["Next time follow my wands, okay?", "No harm done. Just watch my signals.", "Ha. I should have waved you down sooner."],
+    leave: ["Back to my spot. Planes waiting.", "Stop means stop, robot.", "Clear the ramp, please."],
+    kindLeave: ["Follow my wands next time!", "Off you go. Nice and slow.", "Have a good one. Taxi carefully!"] }
+};
 CITY_PEOPLE.add({ name: "Sun Deck Airfield's ground crew", where: "inside the airfield's fence: the fuel farm, the cargo apron, the tug, the south apron", solid: false,
+  knock: { kind: 'aircrew', make(p){ const L = cpLook(p); const W = AF_KO_LINES[p.kind]; return { look: cpLookArr(L), lines: W || null, sayDown: W ? W.down : undefined }; } },
   each(scene, t, fn){
     const now = scene.time.now;
-    for(const c of AF_CREW){ const p = afAt(c, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: p.moving, kind: c.kind, look: afLook(c) })); }
+    for(const c of AF_CREW){
+      if(c.knock) continue;                                                      // (down: the knocked-down group has them)
+      const p = afAt(c, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: p.moving, kind: c.kind, look: afLook(c), ref: c, hold: dt => { c.off = (c.off || 0) - dt; } }));
+    }
   } });
 function afQueue(scene, t, queuePerson, layerFor){
   const now = scene.time.now;
   for(const c of AF_CREW){
+    if(c.knock) continue;                                                        // (down: queueKnocks draws them)
     const p = afAt(c, now);
     if(!scene.visProp("people", p.x, p.y)) continue;
     const L = afLook(c), px = p.x, py = p.y, thW = p.th - Math.PI/2;
@@ -198277,6 +198322,7 @@ function fmCookServe(now){
    null -- one per served table, newest set first */
 FM_SERVE.eatMs = 60000;
 function fmPlatesOn(now){
+  now -= FM_KO.cook.dly;                              // (the cook's own clock: held while he is down -- FM_KO)
   const S = FM_SERVE, out = [], n0 = Math.floor(now/S.every);
   for(let n = n0; n > n0 - 3; n--){
     const k = ((n % 3) + 3) % 3, C = fmServeTrip(k), m1 = walkPathMs(C.out), m2 = walkPathMs(C.back);
@@ -198288,6 +198334,7 @@ function fmPlatesOn(now){
   return out;
 }
 function fmCookAt(now){
+  now -= FM_KO.cook.dly;                              // (his own clock: held while he is down -- FM_KO)
   const T = FM_PLAN.TACO, u = Math.sin(now/5200);
   { const sv = fmCookServe(now); if(sv) return sv; }
   return u > 0.35 ? { x: T.x1 - 70, y: (T.y0 + T.y1)/2 + 40*Math.sin(now/3100), th: 0, moving: false, work: true, anim: 'polish' }
@@ -198313,14 +198360,77 @@ function fmTruckAt(){
   return { x: T.x, y: T.y, yaw: T.yaw, solid: true, docked: false, moving: false };
 }
 function fmTruckTick(){ if(!FM_TRUCK.now) FM_TRUCK.now = fmTruckAt(); }
+/* KNOCKED DOWN, AND IN THEIR OWN WORDS (Sir, 2026-12-16: "they should all get knocked down. and have their own personal response to it"):
+   the market's people are solid (FM_LIFE.bodies), so he stopped against them and nobody went over -- now each is met before he stops
+   (reach 'seat', as the ballroom's guests), knocked down, dropped from the bodies and the drawing while down (the knocked-down group has
+   them), and answers as who they are: Nell and Teo of fish, the cook of his griddle, the porter of his crates, a diner of lunch, a shopper
+   of the catch. Their own records (FM_KO: Nell, Teo, the cook, the porter; a walker its FM_LIFE.walkers entry; a diner its fmDiners
+   seat) carry .knock; each one's clock is held while down (Nell's nellClock, the cook's dly -- his trips and his plates -- the porter's
+   ms, a walker's hold: the pair's first, so the two stay together). Nell only while no mission has her (FMR idle): the run is hers to
+   stage; the mission's chefs stay out of it. */
+const FM_KO = { nell: { who: 'nell' }, teo: { who: 'teo' }, cook: { who: 'cook', dly: 0 }, porter: { who: 'porter' } };
+const FM_KO_LINES = {
+  nell: {
+    down: ["Oh my! Tipsey!", "Ooh! The ice!", "Whoops!"],
+    up: ["Oh! Tipsey! Mind the ice, love.", "Ooh. Down among the mackerel.", "Well, that's one way to visit."],
+    mad: ["Tipsey! There's fish on that floor!", "Slow down, love! It's wet in here!", "You'll have my whole bed over!"],
+    kind: ["No harm done, love. Floor's always wet.", "Steady, sweetheart. The fish aren't going anywhere.", "Ha! I've slipped on worse than you."],
+    leave: ["Back to my beds. Mind the ice!", "Walk, Tipsey. It's a fish market.", "Now where's my scoop got to?"],
+    kindLeave: ["Off you go, love. Gently!", "Come back when the boat's in!", "Mind how you go, sweetheart."] },
+  teo: {
+    down: ["Whoa! The oysters!", "Hey! Sharp knife!", "Ow!"],
+    up: ["Hey! I had a knife in my hand!", "Ow. Clams everywhere.", "Whoa! Watch the oysters!"],
+    mad: ["You don't rush a man who's shucking!", "That's a dozen oysters on the floor!", "Clams don't run, and neither should you!"],
+    kind: ["Ha. The oysters are fine. Are you?", "No harm done. Just slow by the shellfish.", "Steady, buddy. Shells are sharp."],
+    leave: ["Back to shucking.", "Those oysters won't open themselves.", "Walk round the beds, yeah?"],
+    kindLeave: ["Come try a clam sometime!", "Easy on the turns, buddy.", "Off you go. Mind the shells."] },
+  cook: {
+    down: ["Hey! My griddle!", "Whoa! Hot stuff!", "Ow!"],
+    up: ["My griddle! It's unattended!", "Ow. Tacos are burning, I can smell it!", "Hey! I had a spatula!"],
+    mad: ["Never knock down the taco man!", "That's three orders gone cold!", "You don't run in a kitchen. Or near one!"],
+    kind: ["No harm. The tacos are fine. Probably.", "Ha! You hungry or something?", "Easy, amigo. Line's that way."],
+    leave: ["Back to the griddle before it burns.", "Orders up. Out of my way.", "And no running by the hot stuff!"],
+    kindLeave: ["Come back for a taco, eh?", "Take it slow, amigo.", "Off you go. Fish tacos at six!"] },
+  porter: {
+    down: ["Oof! The crate!", "Whoa! Heavy load!", "Hey!"],
+    up: ["My crate! That's the morning catch!", "Ow. Good thing that crate was empty.", "Hey! I'm carrying ice here!"],
+    mad: ["Forty pounds of fish, and you run me down!", "That's a working yard, not a racetrack!", "Watch the dock door, robot!"],
+    kind: ["No harm. I drop crates all day.", "Steady. Yard's slippery from the ice.", "Ha. You okay down there?"],
+    leave: ["Back to the cold store.", "Crates won't carry themselves.", "Mind the yard next time."],
+    kindLeave: ["Mind the wet patches!", "Off you go. Slowly!", "See you round the dock."] },
+  diner: {
+    down: ["Hey! My lunch!", "Whoa! The bench!", "Ow!"],
+    up: ["My lunch!", "Ow. I was mid-taco!", "Hey! I was eating!"],
+    mad: ["That was the best taco on the coast!", "You knocked me off the bench!", "Can't a person eat in peace?"],
+    kind: ["Ha. Still got my napkin.", "No harm done. Lunch is fine.", "You hungry too, little guy?"],
+    leave: ["Back to my lunch.", "Now my taco's cold.", "Some people eat, some people crash."],
+    kindLeave: ["Grab a taco. They're great.", "Off you go. Enjoy your day!", "Mind the benches!"] },
+  shopper: {
+    down: ["Whoa! Slippery!", "Hey! My fish!", "Oof!"],
+    up: ["My fish!", "Ow. Right by the crab, too.", "Whoa! Slippery floor!"],
+    mad: ["I was choosing a halibut!", "It's a market, not a racetrack!", "Watch where you're rolling!"],
+    kind: ["Ha. I'm fine. Wet, but fine.", "No harm done. It's slippy in here.", "Easy, little one. Lots of ice."],
+    leave: ["Now, where was that snapper?", "Back to the fish.", "Honestly. Robots."],
+    kindLeave: ["Off you go, careful now.", "Mind the ice!", "Have a nice day!"] }
+};
 CITY_PEOPLE.add({ name: 'Pelican Fish Market', where: "the fish market on Palmline's corner: its beds, the taco counter, the yard", solid: true,
+  knock: { kind: 'fishmarket', reach: 'seat',
+    make(p){ if(p.ref === FM_KO.nell && (FMR.stage !== 'idle' || FMR.nell)) return null;          // (Nell's mission has her)
+      const who = p.ref === FM_KO.nell ? 'nell' : p.ref === FM_KO.teo ? 'teo' : p.ref === FM_KO.cook ? 'cook' : p.ref === FM_KO.porter ? 'porter' : p.kind;
+      const W = FM_KO_LINES[who], d = who === 'diner' ? p.ref : null;
+      /* (a diner goes off the bench's outer side, away from the table -- the fall's push (imp) outward, so it is never into it) */
+      const off = d ? { x: FM_PLAN.TABLES[d.table][0] + d.side*100, y: d.y, imp: { x: d.side*40, y: 0 }, side: d.side } : null;
+      return Object.assign({ look: cpLookArr(cpLook(p)), lines: W || null, sayDown: W ? W.down : undefined, mood: who === 'nell' ? 'polite' : who === 'diner' || who === 'shopper' ? (Math.random() < 0.5 ? 'polite' : 'mad') : 'mad' }, off); } },
   each(scene, t, fn){
     const now = scene.time.now, K = fmLooks();
-    const one = (p, kind, look) => { if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind, look })); };
-    one(fmNellAt(now), 'fishmonger', K.nell);
-    if(fmOpen()){ one(fmTeoAt(now), 'fishmonger', K.teo); one(fmCookAt(now), 'taco cook', K.cook); one(fmPorterAt(now), 'market porter', K.porter);
-      for(const d of fmDiners()) fn(cpEntry(this, { x: d.x, y: d.y, th: d.th, moving: false, kind: 'diner', look: partyLook(d.seed, d.kind) })); }
-    for(const W of FM_LIFE.walkers || []){ const p = W.trip && fmTripAt(W, now); if(p) one(fmPairAt(W, p), 'shopper', p.look); }
+    const one = (p, kind, look, ref, hold) => { if(p && !(ref && ref.knock)) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind, look, ref: ref || null, hold: hold || null })); };
+    one(fmNellAt(now), 'fishmonger', K.nell, FM_KO.nell, dt => { FM_LIFE.nellClock -= dt; });
+    if(fmOpen()){ one(fmTeoAt(now), 'fishmonger', K.teo, FM_KO.teo); one(fmCookAt(now), 'taco cook', K.cook, FM_KO.cook, dt => { FM_KO.cook.dly += dt; });
+      one(fmPorterAt(now), 'market porter', K.porter, FM_KO.porter, dt => { FM_PORTER.ms += dt; });
+      for(const d of fmDiners()) if(!d.knock) fn(cpEntry(this, { x: d.x, y: d.y, th: d.th, moving: false, kind: 'diner', look: partyLook(d.seed, d.kind), ref: d })); }
+    const Ws = FM_LIFE.walkers || [];
+    for(const W of Ws){ const p = W.trip && fmTripAt(W, now), F = W.pair != null ? Ws[W.pair] : W;
+      if(p) one(fmPairAt(W, p), 'shopper', p.look, W, dt => { F.hold = (F.hold || 0) + dt; }); }
     for(const c of FMR.chef ? [FMR.chef] : []){ const p = fmChefAt(now); if(p) one(p, 'chef', K.chefs[c.k]); }
   } });
 /* the pair's second, a body beside the first (to the right of the way they face) */
@@ -200068,13 +200178,15 @@ function fmLifeTick(scene, now, dt){
   fmTruckTick(scene, now, dt);
   /* who stands where, solid to him (walking ones hold their trip while he is in their way) */
   const B = []; const bx = ow ? ow.px : 1e9, by = ow ? ow.py : 1e9;
-  const nell = fmNellAt(now); if(nell) B.push(nell);
-  if(fmOpen()){ B.push(fmTeoAt(now), fmCookAt(now), fmPorterAt(now)); for(const d of fmDiners()) B.push(d); }
+  /* (one knocked down is not solid while down: the knocked-down group has them -- FM_KO) */
+  const nell = !FM_KO.nell.knock && fmNellAt(now); if(nell) B.push(nell);
+  if(fmOpen()){ if(!FM_KO.teo.knock) B.push(fmTeoAt(now)); if(!FM_KO.cook.knock) B.push(fmCookAt(now)); if(!FM_KO.porter.knock) B.push(fmPorterAt(now));
+    for(const d of fmDiners()) if(!d.knock) B.push(d); }
   for(const W of L.walkers || []){
     if(!W.trip || W.pair != null) continue;
     const p = fmTripAt(W, now);
     if(p && p.moving && Math.hypot(p.x + Math.cos(p.th)*40 - bx, p.y + Math.sin(p.th)*40 - by) < 30 + 40){ W.hold = (W.hold || 0) + dt; }
-    if(p){ B.push(p); const q = fmPairAt(W, p); if(W.pair == null){ const sec = L.walkers.find(v => v.pair === W.k); if(sec) B.push(fmPairAt(sec, p)); } }
+    if(p){ if(!W.knock) B.push(p); const sec = L.walkers.find(v => v.pair === W.k); if(sec && !sec.knock) B.push(fmPairAt(sec, p)); }
   }
   L.bodies = B.filter(b => b && Math.abs(b.x - bx) + Math.abs(b.y - by) < 600);
 }
@@ -200106,18 +200218,19 @@ function fmQueue(scene, t, queuePerson, keyQueue, layerFor){
     });
   };
   const mission = FMR.stage !== 'idle';
-  one(nell, K.nell, mission ? keyQueue : queuePerson, 1);
+  /* (one knocked down is drawn by queueKnocks while down, not here -- FM_KO) */
+  if(!FM_KO.nell.knock) one(nell, K.nell, mission ? keyQueue : queuePerson, 1);
   if(fmOpen()){
-    one(fmTeoAt(now), K.teo, queuePerson, 2);
-    one(fmCookAt(now), K.cook, queuePerson, 3);
+    if(!FM_KO.teo.knock) one(fmTeoAt(now), K.teo, queuePerson, 2);
+    if(!FM_KO.cook.knock) one(fmCookAt(now), K.cook, queuePerson, 3);
     const por = fmPorterAt(now);
-    one(por, K.porter, queuePerson, 4);
+    if(!FM_KO.porter.knock) one(por, K.porter, queuePerson, 4);
     /* they eat only with food in front of them (Sir, 2026-11-16: "the people who don't even have a plate are moving their
        arms around"): a plate on their table (fmPlatesOn) -- a fork to the plate and up, now and then a word; none --
        hands on the table, still, waiting */
     const fed = new Set(fmPlatesOn(now).map(p => p.table));
     for(const d of fmDiners()){
-      if(!scene.visProp("people", d.x, d.y)) continue;
+      if(d.knock || !scene.visProp("people", d.x, d.y)) continue;
       const L = partyLook(d.seed, d.kind), ph = d.seed & 15, eat = fed.has(d.table);
       queuePerson(d.x, d.y, (g) => {
         const u = Math.sin(now*0.0021 + ph), talk = Math.sin(now*0.0009 + ph) > 0.3;
@@ -200129,7 +200242,7 @@ function fmQueue(scene, t, queuePerson, keyQueue, layerFor){
     }
   }
   for(const W of FM_LIFE.walkers || []){
-    const p = W.trip && fmTripAt(W, now);
+    const p = W.trip && !W.knock && fmTripAt(W, now);
     if(!p) continue;
     const q = fmPairAt(W, p);
     if(q.glance) q.th += q.glance;
