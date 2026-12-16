@@ -268749,6 +268749,201 @@ const WG_COAST = { EXT:0.55, SANDW:1.4, FOOTW:1.1, BOARD:0.15, MTN_BASIN:2.2,
    same streets he always did, round their curves. One smooth fold-free field (a slope well under 1), masked to the hoods it is
    tried in (stage 1-2: Old Town; stage 3: the whole city, The Flats lightly, eased to nothing at the city's perimeter). Long pieces drawn as one quad (a street's asphalt) are laid in short lengths
    while it is on, so they follow the curve. */
+/* ==================== THE STREET PLAN (Sir, 2026-12-16: "Our map needs to not all be a grid we need angles streets and round about
+   too"; "lets use this idea to make the city more real when it expands") -- docs/kits/streets.md (SP1-SP6) ====================
+   The open city keeps its lattice (SP_LATTICE: The Flats and the slices open or opening through missions); everything else is laid
+   from one plan read off the land (topoZ): a direction field -- the grid's axes on the flat and beside the lattice, the contours on a
+   slope, the Palma beside its banks, round Founders Square and the harbour -- traced into avenues (on the broad land, ~5 blocks apart,
+   a roundabout where two cross) and streets (~1 block, fewer up a slope). A pure function of topoZ, RIVER_NODES and SP_LATTICE: fixed to
+   the world, built once, on first use. STAGE 1: the plan and its graph, drawn on the map with ?streets=1; nothing drives on it yet. */
+const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") === "1",
+  cols: 35, rows: 26, st: 0.25, h: 0.08, artSep: 5.2, stSep: 0.95, crossSep: 1.15, crossSlope: 1.6, ringSep: 4.5, ringR: 0.5,
+  centres: [{ c: [21.6, 5.2], r: 3.4, w: 2.6 }, { c: [20, 26.5], r: 5, w: 1.5 }] };
+/* SP1: the slices that keep the lattice, as "col,row" of the slice grid (3x3 blocks each) */
+const SP_LATTICE = new Set(["0,0","1,0","2,0","0,1","1,1","2,1","0,2","1,2","2,2","3,0","3,1","3,2","4,0","4,1","4,2","5,0","5,1",
+  "0,3","1,3","2,3","0,4","1,4","0,5","3,3"]);
+function spLatticeCell(i, j){ return SP_LATTICE.has(Math.floor(i/3) + "," + Math.floor(j/3)); }
+function spPlanCell(i, j){ return i >= 0 && j >= 0 && i < STREETPLAN.cols && j < STREETPLAN.rows && !spLatticeCell(i, j); }
+function spInPlan(u, v){ if(u < 0 || v < 0 || u > STREETPLAN.cols || v > STREETPLAN.rows) return false;
+  return spPlanCell(Math.min(STREETPLAN.cols - 1, Math.floor(u)), Math.min(STREETPLAN.rows - 1, Math.floor(v))); }
+let _spPlan = null;
+function streetPlan(){
+  if(_spPlan) return _spPlan;
+  const P = STREETPLAN, B = BLOCK, st = P.st, i0 = -1, j0 = -1, C = Math.round((P.cols + 2)/st) + 1, R = Math.round((P.rows + 2)/st) + 1;
+  /* the land, sampled, then smoothed twice over: lightly for the streets, broadly for the avenues (SP3) */
+  const raw = new Float32Array(C*R);
+  for(let y = 0; y < R; y++) for(let x = 0; x < C; x++) raw[y*C + x] = topoZ((i0 + x*st)*B, (j0 + y*st)*B);
+  const blur = (src, r, passes) => { let a = src;
+    for(let p = 0; p < passes; p++){ const t = new Float32Array(C*R), o = new Float32Array(C*R);
+      for(let y = 0; y < R; y++) for(let x = 0; x < C; x++){ let s = 0, n = 0; for(let d = -r; d <= r; d++){ const xx = x + d; if(xx >= 0 && xx < C){ s += a[y*C + xx]; n++; } } t[y*C + x] = s/n; }
+      for(let y = 0; y < R; y++) for(let x = 0; x < C; x++){ let s = 0, n = 0; for(let d = -r; d <= r; d++){ const yy = y + d; if(yy >= 0 && yy < R){ s += t[yy*C + x]; n++; } } o[y*C + x] = s/n; }
+      a = o; }
+    return a; };
+  const Zst = blur(raw, 3, 3), Zart = blur(Zst, 4, 6);
+  const zAt = (Z, u, v) => { const x = (u - i0)/st, y = (v - j0)/st, xa = Math.max(0, Math.min(C - 2, Math.floor(x))), ya = Math.max(0, Math.min(R - 2, Math.floor(y)));
+    const fx = Math.max(0, Math.min(1, x - xa)), fy = Math.max(0, Math.min(1, y - ya)), o = ya*C + xa;
+    return (Z[o]*(1 - fx) + Z[o + 1]*fx)*(1 - fy) + (Z[o + C]*(1 - fx) + Z[o + C + 1]*fx)*fy; };
+  /* the river: its course stepped finely, and a smoothed copy for its direction (the lattice course turns square) */
+  const RS = [];
+  for(let k = 1; k < RIVER_NODES.length; k++){ const [ax, ay] = RIVER_NODES[k - 1], [bx, by] = RIVER_NODES[k], n = Math.ceil(Math.hypot(bx - ax, by - ay)*4);
+    for(let s = 0; s < n; s++) RS.push([ax + (bx - ax)*s/n, ay + (by - ay)*s/n]); }
+  RS.push(RIVER_NODES[RIVER_NODES.length - 1].slice());
+  const RM = RS.map((p, k) => { let sx = 0, sy = 0, n = 0; for(let q = k - 10; q <= k + 10; q++) if(q >= 0 && q < RS.length){ sx += RS[q][0]; sy += RS[q][1]; n++; } return [sx/n, sy/n]; });
+  const rivNear = (u, v) => { let bd = 1e9, bk = 0; for(let k = 0; k < RM.length; k++){ const d = Math.hypot(u - RM[k][0], v - RM[k][1]); if(d < bd){ bd = d; bk = k; } }
+    let wd = 1e9; for(let k = 0; k < RS.length; k++) wd = Math.min(wd, Math.hypot(u - RS[k][0], v - RS[k][1]));
+    const a = RM[Math.max(0, bk - 6)], b = RM[Math.min(RM.length - 1, bk + 6)]; return { d: bd, wd, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
+  /* distance to the lattice, in blocks (the field squares up beside it so its streets carry on) */
+  const LC = []; for(let i = 0; i < P.cols; i++) for(let j = 0; j < P.rows; j++) if(spLatticeCell(i, j)) LC.push([i, j]);
+  const LD = new Float32Array(C*R);   // (sampled once with the land)
+  for(let y = 0; y < R; y++) for(let x = 0; x < C; x++){ const u = i0 + x*st, v = j0 + y*st; let d = 1e9;
+    for(const [i, j] of LC){ const dx = Math.max(i - u, 0, u - (i + 1)), dy = Math.max(j - v, 0, v - (j + 1)); const q = dx*dx + dy*dy; if(q < d) d = q; } LD[y*C + x] = Math.sqrt(d); }
+  const latD = (u, v) => zAt(LD, u, v);
+  const sm = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a)/(b - a))); return t*t*(3 - 2*t); };
+  const caches = { art: new Map(), st: new Map() };
+  const field = (kind, u, v) => {
+    const key = Math.round(u*8)*4096 + Math.round(v*8), M = caches[kind]; let f = M.get(key); if(f) return f;
+    const Z = kind === "art" ? Zart : Zst, e = 0.3, zx = (zAt(Z, u + e, v) - zAt(Z, u - e, v))/(2*e), zy = (zAt(Z, u, v + e) - zAt(Z, u, v - e))/(2*e), s = Math.hypot(zx, zy);
+    const wh = sm(5, 26, s), ld = latD(u, v);
+    let tx = (1 + (kind === "art" ? 1 : 3)*Math.exp(-((ld/1.2)**2)))*(1 - wh*0.85), ty = 0;
+    if(s > 1e-6){ const a = Math.atan2(zy, zx) + Math.PI/2; tx += wh*4*Math.cos(2*a); ty += wh*4*Math.sin(2*a); }
+    const r = rivNear(u, v), wr = 2.2*Math.exp(-((r.d/1.3)**2)); tx += wr*Math.cos(2*r.ang); ty += wr*Math.sin(2*r.ang);
+    for(const c of P.centres){ const dx = u - c.c[0], dy = v - c.c[1], d = Math.hypot(dx, dy); if(d < 1e-3) continue;
+      const w = c.w*Math.exp(-((d/c.r)**2)), a = Math.atan2(dy, dx); tx += w*Math.cos(2*a); ty += w*Math.sin(2*a); }
+    f = { ang: Math.atan2(ty, tx)/2, wh, wd: r.wd }; M.set(key, f); return f; };
+  const dirOf = (kind, fam, u, v) => { const a = field(kind, u, v).ang + (fam ? Math.PI/2 : 0); return [Math.cos(a), Math.sin(a)]; };
+  const sepOf = (kind, fam, u, v) => kind === "art" ? P.artSep : fam === 0 ? P.stSep : P.crossSep + P.crossSlope*field(kind, u, v).wh;
+  /* spacing: each family's points in a half-block hash */
+  const HS = 0.5, hk = (u, v) => Math.floor(u/HS)*4096 + Math.floor(v/HS), hashes = [new Map(), new Map()];
+  const near = (fam, u, v, r) => { const m = hashes[fam];
+    for(let i = Math.floor((u - r)/HS); i <= Math.floor((u + r)/HS); i++) for(let j = Math.floor((v - r)/HS); j <= Math.floor((v + r)/HS); j++){
+      const a = m.get(i*4096 + j); if(a) for(const p of a) if(Math.hypot(p[0] - u, p[1] - v) < r) return true; }
+    return false; };
+  const addPts = (fam, pts) => { const m = hashes[fam]; for(const p of pts){ const k = hk(p[0], p[1]); let a = m.get(k); if(!a) m.set(k, a = []); a.push(p); } };
+  const clampPlan = (p, q) => { let a = p, b = q; for(let k = 0; k < 12; k++){ const m = [(a[0] + b[0])/2, (a[1] + b[1])/2]; if(spInPlan(m[0], m[1])) a = m; else b = m; } return b; };
+  const traceDir = (kind, fam, s, sgn) => {
+    let p = s.slice(); const f0 = dirOf(kind, fam, p[0], p[1]); let pd = [f0[0]*sgn, f0[1]*sgn]; const d0 = pd.slice(), pts = []; let len = 0;
+    for(let step = 0; step < 1200; step++){
+      let d = dirOf(kind, fam, p[0], p[1]); if(d[0]*pd[0] + d[1]*pd[1] < 0) d = [-d[0], -d[1]];
+      const m = [p[0] + d[0]*P.h/2, p[1] + d[1]*P.h/2]; let d2 = dirOf(kind, fam, m[0], m[1]); if(d2[0]*d[0] + d2[1]*d[1] < 0) d2 = [-d2[0], -d2[1]];
+      const q = [p[0] + d2[0]*P.h, p[1] + d2[1]*P.h]; len += P.h;
+      if(kind === "art" && d2[0]*d0[0] + d2[1]*d0[1] < 0.1) break;            // (an avenue never doubles back)
+      if(!spInPlan(q[0], q[1])){ pts.push(clampPlan(p, q)); break; }
+      if(kind !== "art" && field(kind, q[0], q[1]).wd < 0.3) break;          // (SP4: a street stops at the bank)
+      if(len > 0.3 && near(fam, q[0], q[1], sepOf(kind, fam, q[0], q[1])*0.5)) break;
+      if(len > 2 && Math.hypot(q[0] - s[0], q[1] - s[1]) < 0.1) break;
+      pts.push(q); pd = d2; p = q;
+    }
+    return pts; };
+  const lines = [];
+  const runFamily = (kind, fam, seeds) => { const queue = seeds.slice(); let guard = 0;
+    while(queue.length && guard++ < 20000){
+      const s = queue.shift(); if(!spInPlan(s[0], s[1])) continue;
+      if(kind !== "art" && field(kind, s[0], s[1]).wd < 0.4) continue;
+      if(near(fam, s[0], s[1], sepOf(kind, fam, s[0], s[1])*0.9)) continue;
+      const pts = [...traceDir(kind, fam, s, -1).reverse(), s, ...traceDir(kind, fam, s, 1)];
+      if(pts.length*P.h < (kind === "art" ? 3 : 0.7)) continue;
+      addPts(fam, pts); lines.push({ kind, fam, pts });
+      for(let k = 0; k < pts.length; k += 8){ const p = pts[k], d = dirOf(kind, 1 - fam, p[0], p[1]), dd = sepOf(kind, fam, p[0], p[1]);
+        queue.push([p[0] + d[0]*dd, p[1] + d[1]*dd], [p[0] - d[0]*dd, p[1] - d[1]*dd]); }
+    } };
+  const artSeeds = [[21.6, 5.2], [20.5, 24.5], [13.5, 22], [27, 13.5], [31, 22], [4.5, 22], [25, 9], [31, 4.5]];
+  runFamily("art", 0, artSeeds); runFamily("art", 1, artSeeds);
+  /* streets: first where the lattice's own streets reach the plan (they carry on), then the rest of the ground */
+  const bseeds = [];
+  for(let i = 0; i <= P.cols; i++) for(let j = 0; j <= P.rows; j++){
+    const around = [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]];
+    if(around.some(([a, b]) => a >= 0 && b >= 0 && spLatticeCell(a, b)) && around.some(([a, b]) => spPlanCell(a, b))) bseeds.push([i + 0.02, j + 0.02]); }
+  const fill = []; for(let u = 0.25; u < P.cols; u += 0.5) for(let v = 0.25; v < P.rows; v += 0.5) fill.push([u, v]);
+  let sd = 11; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+  for(let k = fill.length - 1; k > 0; k--){ const r = Math.floor(rnd()*(k + 1)); const t = fill[k]; fill[k] = fill[r]; fill[r] = t; }
+  for(const L of lines) addPts(L.fam, L.pts);   // (an avenue counts as a street of its family for spacing)
+  runFamily("st", 0, [...bseeds, ...fill]); runFamily("st", 1, [...bseeds, ...fill]);
+  /* loose ends: an avenue joins the nearest other avenue within 3.2 blocks; a street the nearest street within a block */
+  const isEdgeEnd = p => !spInPlan(p[0] + 0.05, p[1] + 0.05) || !spInPlan(p[0] - 0.05, p[1] - 0.05);
+  const join = (sel, reach) => { const pool = []; lines.forEach((L, id) => { if(sel(L)) for(const p of L.pts) pool.push([p[0], p[1], id]); });
+    lines.forEach((L, id) => { if(!sel(L)) return; for(const end of [0, 1]){ const p = end ? L.pts[L.pts.length - 1] : L.pts[0]; if(isEdgeEnd(p)) continue;
+      let best = null, bd = reach; for(const q of pool){ if(q[2] === id) continue; const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if(d < bd){ bd = d; best = q; } }
+      if(!best) continue; const n = Math.ceil(bd/0.1), seg = []; for(let k = 1; k <= n; k++) seg.push([p[0] + (best[0] - p[0])*k/n, p[1] + (best[1] - p[1])*k/n]);
+      if(end) L.pts.push(...seg); else L.pts.unshift(...seg.reverse()); } }); };
+  join(L => L.kind === "art", 3.2); join(() => true, 1.0);
+  /* smooth (Chaikin, twice) and thin to ~0.25 block */
+  const smooth = pts => { let p = pts.filter((q, k) => k % 3 === 0 || k === pts.length - 1);
+    for(let it = 0; it < 2; it++){ const o = [p[0]]; for(let k = 0; k < p.length - 1; k++){ const a = p[k], b = p[k + 1];
+      o.push([a[0]*0.75 + b[0]*0.25, a[1]*0.75 + b[1]*0.25], [a[0]*0.25 + b[0]*0.75, a[1]*0.25 + b[1]*0.75]); } o.push(p[p.length - 1]); p = o; }
+    return p.filter((q, k) => k % 2 === 0 || k === p.length - 1); };
+  for(const L of lines) L.pts = smooth(L.pts);
+  /* SP5: roundabouts where two avenues cross at a real angle */
+  const segX = (a, b, c, d) => { const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], den = rx*sy - ry*sx; if(Math.abs(den) < 1e-9) return null;
+    const t = ((c[0] - a[0])*sy - (c[1] - a[1])*sx)/den, w = ((c[0] - a[0])*ry - (c[1] - a[1])*rx)/den;
+    return t >= 0 && t <= 1 && w >= 0 && w <= 1 ? [a[0] + t*rx, a[1] + t*ry, Math.abs(rx*sy - ry*sx)/(Math.hypot(rx, ry)*Math.hypot(sx, sy) || 1)] : null; };
+  const rings = [], arts = lines.filter(L => L.kind === "art");
+  for(const A of arts) for(const Bq of arts){ if(A.fam !== 0 || Bq.fam !== 1) continue;
+    for(let k = 0; k < A.pts.length - 1; k++) for(let m = 0; m < Bq.pts.length - 1; m++){ const x = segX(A.pts[k], A.pts[k + 1], Bq.pts[m], Bq.pts[m + 1]);
+      if(x && x[2] > 0.55 && field("st", x[0], x[1]).wd > 1 && !rings.some(r => Math.hypot(r[0] - x[0], r[1] - x[1]) < P.ringSep)) rings.push([x[0], x[1]]); } }
+  /* the plan's rim: the cell edges between it and the lattice or the city's edge (a street, as the lattice's border streets are) */
+  const rim = [];
+  for(let i = 0; i <= P.cols; i++) for(let j = 0; j <= P.rows; j++){
+    if(i < P.cols && spPlanCell(i, j - 1) !== spPlanCell(i, j)) rim.push([[i, j], [i + 1, j]]);
+    if(j < P.rows && spPlanCell(i - 1, j) !== spPlanCell(i, j)) rim.push([[i, j], [i, j + 1]]); }
+  /* THE GRAPH: every line cut where it meets another; nodes at the cuts and the ends, edges the polylines between */
+  const polys = [...lines.map(L => ({ kind: L.kind, pts: L.pts })), ...rim.map(e => ({ kind: "rim", pts: e }))];
+  const cuts = polys.map(() => []), SH = 1, segHash = new Map();
+  polys.forEach((L, li) => { for(let k = 0; k < L.pts.length - 1; k++){ const a = L.pts[k], b = L.pts[k + 1];
+    for(let i = Math.floor(Math.min(a[0], b[0])/SH); i <= Math.floor(Math.max(a[0], b[0])/SH); i++) for(let j = Math.floor(Math.min(a[1], b[1])/SH); j <= Math.floor(Math.max(a[1], b[1])/SH); j++){
+      const key = i*4096 + j; let arr = segHash.get(key); if(!arr) segHash.set(key, arr = []); arr.push([li, k]); } } });
+  const seen = new Set();
+  for(const arr of segHash.values()) for(let x = 0; x < arr.length; x++) for(let y = x + 1; y < arr.length; y++){
+    const [la, ka] = arr[x], [lb, kb] = arr[y]; if(la === lb && Math.abs(ka - kb) < 2) continue;
+    const id = la < lb ? la + ":" + ka + ":" + lb + ":" + kb : lb + ":" + kb + ":" + la + ":" + ka; if(seen.has(id)) continue; seen.add(id);
+    const A = polys[la].pts, Bp = polys[lb].pts, X = segX(A[ka], A[ka + 1], Bp[kb], Bp[kb + 1]); if(!X) continue;
+    const ta = ka + Math.hypot(X[0] - A[ka][0], X[1] - A[ka][1])/(Math.hypot(A[ka + 1][0] - A[ka][0], A[ka + 1][1] - A[ka][1]) || 1);
+    const tb = kb + Math.hypot(X[0] - Bp[kb][0], X[1] - Bp[kb][1])/(Math.hypot(Bp[kb + 1][0] - Bp[kb][0], Bp[kb + 1][1] - Bp[kb][1]) || 1);
+    cuts[la].push([ta, X[0], X[1]]); cuts[lb].push([tb, X[0], X[1]]); }
+  const nodes = [], nodeAt = new Map(), node = (u, v) => { const k = Math.round(u*20)*100000 + Math.round(v*20); let n = nodeAt.get(k);
+    if(n == null){ n = nodes.length; nodes.push({ x: u*B, y: v*B, deg: 0, ring: false }); nodeAt.set(k, n); } return n; };
+  const edges = [];
+  polys.forEach((L, li) => { const c = cuts[li].sort((p, q) => p[0] - q[0]), n0 = L.pts.length - 1;
+    const stops = [[0, L.pts[0][0], L.pts[0][1]], ...c, [n0, L.pts[n0][0], L.pts[n0][1]]];
+    for(let s = 0; s < stops.length - 1; s++){ const [t0, u0, v0] = stops[s], [t1, u1, v1] = stops[s + 1]; if(Math.hypot(u1 - u0, v1 - v0) < 0.05 && t1 - t0 < 0.5) continue;
+      const pts = [[u0, v0]]; for(let k = Math.floor(t0) + 1; k <= Math.ceil(t1) - 1 && k <= n0; k++) pts.push(L.pts[k]); pts.push([u1, v1]);
+      const a = node(u0, v0), b = node(u1, v1); if(a === b) continue; nodes[a].deg++; nodes[b].deg++;
+      edges.push({ a, b, kind: L.kind, pts: pts.map(p => [p[0]*B, p[1]*B]) }); } });
+  for(const r of rings){ let bn = -1, bd = 1e9; nodes.forEach((n, k) => { const d = Math.hypot(n.x/B - r[0], n.y/B - r[1]); if(d < bd){ bd = d; bn = k; } }); if(bn >= 0 && bd < 0.6) nodes[bn].ring = true; }
+  const cells = []; for(let i = 0; i < P.cols; i++) for(let j = 0; j < P.rows; j++) if(spPlanCell(i, j)) cells.push([i, j]);
+  return (_spPlan = { nodes, edges, rings: rings.map(r => [r[0]*B, r[1]*B]), cells });
+}
+/* the plan on the map (stage 1): its ground paved over the lattice's in its cells, lots in rows, then its streets at their real width,
+   avenues wider with a centre line, the river over the streets (only avenues bridge it, laid after), roundabouts last. */
+function spMapPaint(ctx, toScreen, scale, pal, inView){
+  const S = streetPlan(), B = BLOCK, hex = n => "#" + n.toString(16).padStart(6, "0"), PAVE = hex(pal.pave), ROAD = hex(pal.road);
+  const TS = (x, y) => { const q = toScreen({ x, y }); return [q.x, q.y]; };
+  const path = pts => { ctx.beginPath(); pts.forEach((p, k) => { const q = TS(p[0], p[1]); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); };
+  const lerp = (a, b, n) => { const o = []; for(let k = 0; k <= n; k++) o.push([a[0] + (b[0] - a[0])*k/n, a[1] + (b[1] - a[1])*k/n]); return o; };
+  const LOTS = ["#e8d3a4", "#c5c8ce", "#e2cc9c", "#cfd1d4", "#ead8b0"];
+  ctx.save();
+  for(const [i, j] of S.cells){
+    const x0 = i*B, y0 = j*B; if(!inView(x0 + B/2, y0 + B/2)) continue;
+    path([...lerp([x0, y0], [x0 + B, y0], 4), ...lerp([x0 + B, y0], [x0 + B, y0 + B], 4), ...lerp([x0 + B, y0 + B], [x0, y0 + B], 4), ...lerp([x0, y0 + B], [x0, y0], 4)]); ctx.closePath();
+    ctx.save(); ctx.fillStyle = PAVE; ctx.fill(); ctx.clip();
+    let sd = (i*131 + j*17) | 1; const rr = () => (sd = (sd*16807) % 2147483647)/2147483647, pitch = B/3, sz = B*0.23;
+    for(let a = 0; a < 3; a++) for(let b = 0; b < 3; b++){ const p = TS(x0 + a*pitch + (pitch - sz)/2, y0 + b*pitch + (pitch - sz)/2), q = TS(x0 + a*pitch + (pitch + sz)/2, y0 + b*pitch + (pitch + sz)/2);
+      ctx.fillStyle = LOTS[(rr()*LOTS.length) | 0]; ctx.fillRect(p[0], p[1], q[0] - p[0], q[1] - p[1]); }
+    ctx.restore();
+  }
+  const vis = e => e.pts.some(p => inView(p[0], p[1])), E = S.edges.filter(vis), av = E.filter(e => e.kind === "art"), st = E.filter(e => e.kind !== "art");
+  const RH = ROAD_HALF, SW = SIDEWALK_W, stroke = (list, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; for(const e of list){ path(e.pts); ctx.stroke(); } };
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  stroke(st, PAVE, 2*(RH + SW)*scale); stroke(av, PAVE, 2*(RH*1.5 + SW)*scale);
+  stroke(st, ROAD, Math.max(1.5, 2*RH*scale));
+  { ctx.lineCap = "butt"; ctx.strokeStyle = "#4f8fbf"; ctx.lineWidth = 2*(RH + SW)*scale; ctx.beginPath();   // (the river over the streets: they stop at it)
+    RIVER_NODES.forEach(([u, v], k) => { if(!k) return; const [pu, pv] = RIVER_NODES[k - 1]; lerp([pu*B, pv*B], [u*B, v*B], 10).forEach((p, m) => { const q = TS(p[0], p[1]); (k === 1 && !m) ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }); });
+    ctx.stroke(); ctx.lineCap = "round"; }
+  stroke(av, ROAD, Math.max(2, 3*RH*scale));
+  ctx.setLineDash([Math.max(3, RH*0.7*scale), Math.max(3, RH*0.7*scale)]); stroke(av, "#d8d2c2", Math.max(1, RH*0.12*scale)); ctx.setLineDash([]);
+  const disc = (x, y, r, col) => { const o = TS(x, y), e = TS(x + r, y); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(o[0], o[1], Math.abs(e[0] - o[0]), 0, Math.PI*2); ctx.fill(); };
+  for(const [x, y] of S.rings){ if(!inView(x, y)) continue; const r = B*STREETPLAN.ringR; disc(x, y, r + SW, PAVE); disc(x, y, r, ROAD); disc(x, y, r - 2*RH, PAVE); disc(x, y, r - 2*RH - SW*0.4, "#7fa586"); }
+  ctx.restore();
+}
 const BEND = { on: new URLSearchParams(location.search).get("bend") !== "0",   // ON FOR EVERYONE (Sir, 2026-11-28); ?bend=0 is the kill-switch back to the straight grid
   amp: 0.55, slope: 0.32, lamX: 6.6, lamY: 5.4,
   /* STAGE 3: the whole city. Full bend everywhere inside it, eased to nothing over `edge` blocks at its perimeter (the coast,
@@ -276916,6 +277111,8 @@ function drawRouteMap(route){
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
   }
   ctx.lineCap = "round";
+  /* THE STREET PLAN over the closed city (stage 1, ?streets=1: docs/kits/streets.md) */
+  if(STREETPLAN.on && WORLDGEN_COAST && !usingAtlas) spMapPaint(ctx, toScreen, scale, pal, inView);
   /* SIERRA VISTA'S GATE ROUND, after the streets: it sits across the end of
      one, whose stroke would otherwise pave over its island */
   if(WORLDGEN_COAST){

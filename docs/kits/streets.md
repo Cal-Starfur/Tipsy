@@ -1,0 +1,33 @@
+# Kit: The street plan -- a real street graph for the city as it opens (contract v0, new)
+
+**What this covers:** THE STREET PLAN in `game/index.html` (`STREETPLAN`, `streetPlan()`, `spMapPaint`). The lattice (`grid.nodes`,
+`grid.edges`, `conn[4]`, `blockByIJ`) stays where the city is already open; everywhere else the streets come from one plan laid on the
+land, as a real graph: any angle, roundabouts, blocks of any shape.
+
+**Evidence:** Sir, 2026-12-16: "Our map needs to not all be a grid we need angles streets and round about too"; the hood-by-hood designs
+were rejected ("dont follow anything cohesive ... or follow the lay of the land at all"); the terrain plan was taken ("lets use this idea
+to make the city more real when it expands"), as a real street graph rather than a warped lattice. Proposal page: the artifact
+"Angled streets and roundabouts".
+
+## The plan's rules (one set for the whole city, never per hood)
+
+| ID | Rule |
+|---|---|
+| SP1 | **The open city keeps its lattice.** The Flats and every slice in `SP_LATTICE` (the slices open or opening through missions on 2026-12-16) are untouched. Everything else is the plan's. A slice added later is built on the plan, never on the lattice. |
+| SP2 | **One field, read from the land.** The streets follow a direction field: the grid's axes on flat ground and near the lattice (so streets carry on from it), along the contours of `topoZ` on slopes, along the Palma near its banks, and round two old centres (Founders Square at the river bend, the harbour at its mouth). |
+| SP3 | **Avenues first, on the broad land** (heavier smoothed height), about five blocks apart; streets fill between at about a block, fewer straight up a slope the steeper it is. |
+| SP4 | **The river is crossed only by avenues** (a bridge each); a street stops at the bank. |
+| SP5 | **A roundabout where two avenues cross** at a real angle (not a glancing one), at least 4.5 blocks from the next. |
+| SP6 | **Fixed to the world.** The plan is a pure function of `topoZ`, `RIVER_NODES` and `SP_LATTICE`: never time, never the save. Change one of those and the plan moves -- check the map. |
+
+## Stages (each ships on its own, behind `?streets=1` until stage 6)
+
+1. **The plan in the game** -- generated from the terrain, a planar graph (nodes at every crossing, edges as polylines), drawn on the map. *(2026-12-16)*
+2. **Ground** -- asphalt, kerbs, sidewalks and crossings of the plan's edges in the ground cache (bend: through `W`, laid in lengths, BD1/BD4); roundabout islands.
+3. **Routing and GPS** -- `generateRoute`/`segs` and the GPS walk run on the graph's edges (polylines, not axis runs); addresses on plan edges.
+4. **Driving and collision** -- `surfaceAt`/`classify` read the plan's road and kerb polygons; Tipsey's lane offsets along a polyline.
+5. **Traffic, signals and crossings** -- cars on the graph (roundabouts give way, no signals there), people on its sidewalks.
+6. **Lots and buildings** -- blocks are the graph's faces; lots cut along each face's street edges, buildings placed square to their own street. Then the flag comes off and a slice that opens is laid on the plan.
+
+**Check (stage 1):** boot with `?streets=1`: no page errors, the map shows the plan over the closed slices, the lattice where open; with no
+flag the map is as it was.
