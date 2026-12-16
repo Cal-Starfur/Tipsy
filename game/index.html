@@ -209200,7 +209200,8 @@ const NW_SHIFT = {
    Reward: $40 once ('nightwatch', db.ts NIGHTWATCH_TIP_ID), the spare gate fob (KEY_ITEMS 'vistafob', rebuilt from the record:
    nwFobMigrate), the patrol robot (FLEET 'patrolbot', unlock 'night-watch'). Nothing of a run is saved: a reload starts it at the post. */
 const NW_PLAN = {
-  start: hospBay(9300, -5990),                                   // the forecourt, on the service drive's head
+  start: hospBay(9464, -5960),                                   // the forecourt, on the service drive's own line where it meets it (at x 9300 the mat lay half under the post's
+                                                                 // wall: he stopped against it short of the mat and nothing started -- Sir, 2026-12-16: "this mission isnt triggering")
   door: { x: 9090, y: -6052 }, inner: { x: 9090, y: -6120 },
   away: [{ x: 9300, y: -5700 }, { x: 9300, y: -4300 }],          // Ray off down the drive, gone past the view's edge
   console: [253, 236],                                           // the bay before the console, in the room's frame (SP_ROOM.desk's south side)
