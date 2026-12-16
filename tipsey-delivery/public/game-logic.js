@@ -241653,7 +241653,16 @@ class WorldScene extends Phaser.Scene {
        rigidly, which its geometry was already built for. */
     const fq = ((Math.round(fdir) % 4) + 4) % 4;
     const dv = DIRV[fq], rv = DIRV[(fq+1)%4];
-    const W = (dx, dy, dz) => this.W(x + dv.x*dx + rv.x*dy, y + dv.y*dx + rv.y*dy, z + dz);
+    const W0 = (dx, dy, dz) => this.W(x + dv.x*dx + rv.x*dy, y + dv.y*dx + rv.y*dy, z + dz);
+    /* A HYDRANT KNOCKED OVER (Sir, 2026-12-16: "the nudge needs to be like a bin or a cone where it tips and pushes out the way"): data.phi
+       its fall (0 standing, PI/2 on its side), data.fallPsi the way it goes in its own frame; it pivots on its flange's edge that way, as
+       the cone does (its tip()) -- every point of the drawer through the one tipped W */
+    const hydPhi = (kind === "hydrant" || kind === "hydrantBody") && data && data.phi ? data.phi : 0;
+    const W = !hydPhi ? W0 : (() => {
+      const fc = Math.cos(data.fallPsi || 0), fs = Math.sin(data.fallPsi || 0), cp = Math.cos(hydPhi), sp = Math.sin(hydPhi), pv = HYD.baseR;
+      return (dx, dy, dz) => { const u = dx*fc + dy*fs, v = -dx*fs + dy*fc, u2 = pv + (u - pv)*cp + dz*sp, z2 = -(u - pv)*sp + dz*cp;
+        return W0(u2*fc - v*fs, u2*fs + v*fc, z2); };
+    })();
     if(kind === "lamp"){
       this.drawLampHull(g, W, t, data || {});
     } else if(kind === "palm" || kind === "palmDwarf"){
@@ -261892,7 +261901,7 @@ function hjwTouchdown(scene, ow, A, gz){
    way instead of changing the tip over"): clipping one in the air he lands past it and goes over forward, his body laid out along the lane
    ahead -- onto the next hydrant, the two through each other. The fall stays as it is; any hydrant his body comes down on is shoved off
    the lane, sliding out from under him (HJW_NUDGE.ms) to stand clear beside him */
-const HJW_NUDGE = { nose: 100, side: 34, ms: 260 };
+const HJW_NUDGE = { nose: 100, side: 34, slide: 12, ms: 420, tipMs: 300 };
 function hjwNudgeUnder(scene, u){
   if(!(u && u.a) || !HJW.ch) return;
   const r = HYD.baseR + 4, now = scene.time.now;
@@ -261900,10 +261909,12 @@ function hjwNudgeUnder(scene, u){
     if(hy.burst || hy.nudge || Math.abs(HJW.lat - hy.x) > HJW_NUDGE.side + r) continue;
     if(hy.y < HJW.s - r || hy.y > HJW.s + HJW_NUDGE.nose + r) continue;
     const sg = -1;   // (toward the shops: behind him from the street, so he lies in front of it, not under it)
-    hy.nudge = { t0: now + 120, dx: HJW.lat + sg*(HJW_NUDGE.side + r) - hy.x };
+    hy.nudge = { t0: now + 120, dx: HJW.lat + sg*(HJW_NUDGE.side + r) - hy.x + sg*HJW_NUDGE.slide, psi: sg > 0 ? 0 : Math.PI };
     scene.time.delayedCall(140, () => { if(typeof sfxThump === "function") sfxThump(0.3); });
   }
 }
+function hjwNudgePhi(h, now){ const N = h.nudge; if(!N) return 0; const k = Math.max(0, Math.min(1, (now - N.t0)/HJW_NUDGE.tipMs)); return HYD_LAY*k*k; }
+const HYD_LAY = Math.PI/2 - 0.08;   // (on its side, resting a touch up on its bonnet and outlets)
 function hjwNudgeX(h, now){ const N = h.nudge; if(!N) return 0; const k = Math.max(0, Math.min(1, (now - N.t0)/HJW_NUDGE.ms)); return N.dx*(1 - Math.pow(1 - k, 3)); }
 function hjwCrash(scene, ow, why, u){
   HJW.why = why; HJW.air = null; HJW.speed = 0;
@@ -262108,7 +262119,8 @@ function hjwQueue(scene, vq){
     if(!scene.visProp("hydrant", h.x, h.y, 0)) continue;
     const nx = hjwNudgeX(h, now), hx = h.x + nx, moving = h.nudge && now - h.nudge.t0 < HJW_NUDGE.ms;   // (shoved out from under him: live while it slides)
     const key = "hjw|hyd|" + ch.n + "|" + h.k + (h.burst ? "|b" : "") + (nx ? "|n" + Math.round(nx) : "");
-    const dp = gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", hx, h.y, 0, 0, 0, null, null, h.burst ? { burst: true, livery: HJW_HYD_LOOK } : { livery: HJW_HYD_LOOK });
+    const ph = hjwNudgePhi(h, now), tip = ph ? { phi: ph, fallPsi: h.nudge.psi } : null;
+    const dp = gg => scene.drawProp(gg, h.burst ? "hydrantBody" : "hydrant", hx, h.y, 0, 0, 0, null, null, Object.assign(h.burst ? { burst: true, livery: HJW_HYD_LOOK } : { livery: HJW_HYD_LOOK }, tip));
     vq.push({ depth: hx + h.y, fn: g => moving ? dp(g) : scene.bcDraw(g, key, hx, h.y, dp) });
     if(h.burst) vq.push({ depth: h.x + h.y + 0.5, fn: (g, t) => hjwDrawGeyser(scene, g, h, t) });
     const age = now - h.sprayT;
