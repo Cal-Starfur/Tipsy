@@ -269426,9 +269426,11 @@ const WG_COAST = { EXT:0.55, SANDW:1.4, FOOTW:1.1, BOARD:0.15, MTN_BASIN:2.2,
 const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") === "1",
   cols: 35, rows: 26, st: 0.25, h: 0.08, artSep: 5.2, stSep: 0.9, crossSep: 0.7, crossSlope: 0.6, ringSep: 4.5, ringR: 0.5,
   centres: [{ c: [21.6, 5.2], r: 3.4, w: 2.6 }, { c: [20, 26.5], r: 5, w: 1.5 }] };
-/* SP1: the slices that keep the lattice, as "col,row" of the slice grid (3x3 blocks each) */
-const SP_LATTICE = new Set(["0,0","1,0","2,0","0,1","1,1","2,1","0,2","1,2","2,2","3,0","3,1","3,2","4,0","4,1","4,2","5,0","5,1",
-  "0,3","1,3","2,3","0,4","1,4","0,5","3,3"]);
+/* SP1: the slices that keep the lattice, as "col,row" of the slice grid (3x3 blocks each): THE FLATS ALONE (Sir, 2026-12-16: "we need to
+   include boardwalk and univerity in the new design too so its not such a hard line from grid to cured streets. only the flats should
+   be a perfect grid") -- Boardwalk and University are laid from the plan with the rest, squared up beside the Flats (the field's
+   lattice pull) and easing into the curves */
+const SP_LATTICE = new Set(["0,0","1,0","2,0","0,1","1,1","2,1","0,2","1,2","2,2"]);
 function spLatticeCell(i, j){ return SP_LATTICE.has(Math.floor(i/3) + "," + Math.floor(j/3)); }
 function spPlanCell(i, j){ return i >= 0 && j >= 0 && i < STREETPLAN.cols && j < STREETPLAN.rows && !spLatticeCell(i, j); }
 function spInPlan(u, v){ if(u < 0 || v < 0 || u > STREETPLAN.cols || v > STREETPLAN.rows) return false;
