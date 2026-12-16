@@ -208578,6 +208578,7 @@ const sfxSecScratch = () => { for(let k = 0; k < 5; k++) secNoise(0.09, 0.08, 18
 const sfxSecFlood = () => { secTone('sawtooth', 70, 70, 0.4, 0.06); secNoise(0.3, 0.1, 3000, 8000); };
 const sfxSecDark = () => { secTone('sawtooth', 120, 30, 1.6, 0.2); secTone('sine', 60, 25, 2, 0.25); };
 const sfxSecSix = () => { [523, 659, 784, 1047].forEach((f, i) => secTone('triangle', f, f, 0.5, 0.12, i*0.16)); };
+const sfxSecMotion = () => { secTone('square', 1320, 1320, 0.06, 0.045); secTone('square', 1320, 1320, 0.06, 0.045, 0.11); };   // (the desk's motion alert: a double chirp)
 const sfxSecGiveUp = () => { secTone('sine', 300, 120, 0.5, 0.06); for(let k = 0; k < 4; k++) secNoise(0.05, 0.06, 300, 1200, 0.3 + k*0.16); };
 function sfxSecSting(){
   const c = SFX.ctx; if(!c || c.state !== 'running' || SFX.muted) return;
@@ -209168,7 +209169,7 @@ function secShiftGame(cfg, onDone){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
     G.up = false; G.upK = 0; G.lock.door = G.lock.win = false; G.light.door = G.light.win = null; G.flash = 0; G.flashCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9); G.runs = []; G.text = null; G.texted = G.texted || {}; G.dawn = null;
+    G.ping = CAMS.map(() => -9); G.alert = null; G.runs = []; G.text = null; G.texted = G.texted || {}; G.dawn = null;
   }
   const keen = c => Math.min(0.95, c.keen[0] + c.keen[1]*(G.hour - c.from));
   const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
@@ -209195,6 +209196,10 @@ function secShiftGame(cfg, onDone){
       const now = camOf(c), e2 = endOf(c);
       if(was != null) G.ping[was] = G.t; if(now != null) G.ping[now] = G.t;
       if(e2){ c.at = G.t; c.shutT = 0; c.noise = G.t + 0.6; }
+      /* THE DESK'S ALERT (Sir, 2026-12-16: "the computer screens on the desk should alert us to check the cameras"): motion on a camera,
+         or someone at the door or the window, put up on the console's three screens (G.alert, drawn by drawRoom) -- chirped when he is
+         not on the cameras already */
+      if(now != null || e2){ G.alert = { cam: now, end: e2 || null, t: G.t }; if(!G.up || e2) sfxSecMotion(); }
       if(G.up && (was === G.cam || now === G.cam)) G.camT = Math.min(G.camT, 0.05);   // (the feed glitches as they cross it)
     }
   }
@@ -209352,12 +209357,18 @@ function secShiftGame(cfg, onDone){
     const D = L.desk;
     if(dk){ x.fillStyle = '#040405'; x.fillRect(D.x, D.y, D.w, D.h); return; }
     const sw = D.w*0.2, sh2 = D.h*0.9;
+    /* (the alert: for 4 s after motion, the screens go amber and flash -- MOTION, the camera, where; someone at the door or window, red) */
+    const AL = G.alert && G.t - G.alert.t < 4 && G.st === 'play' ? G.alert : null, on = AL && Math.floor((G.t - AL.t)*4) % 2 === 0;
+    const aTxt = AL && (AL.end ? ['ALERT', AL.end === 'door' ? 'DOOR' : 'WINDOW', 'SOMEONE THERE'] : ['MOTION', 'CAM ' + (AL.cam + 1), CAMS[AL.cam].name]);
     for(let k = 0; k < 3; k++){ const sx = D.x + D.w*0.12 + k*(sw + D.w*0.06), sy = D.y - sh2*0.95;
-      x.fillStyle = '#2b2f36'; x.fillRect(sx - 6, sy - 6, sw + 12, sh2 + 12); x.fillStyle = '#123022'; x.fillRect(sx, sy, sw, sh2);
-      x.fillStyle = 'rgba(120,220,150,.35)'; for(let r2 = 0; r2 < 5; r2++) x.fillRect(sx + 4, sy + 6 + r2*sh2*0.17, sw*(0.3 + ((k*5 + r2*3) % 7)/10), 2);
+      x.fillStyle = AL && on ? (AL.end ? '#e0402e' : '#ffb24a') : '#2b2f36'; x.fillRect(sx - 6, sy - 6, sw + 12, sh2 + 12); x.fillStyle = AL ? (AL.end ? '#3a0d0a' : '#3a2408') : '#123022'; x.fillRect(sx, sy, sw, sh2);
+      if(AL){ x.fillStyle = AL.end ? (on ? '#ff6a55' : '#c04030') : (on ? '#ffc86a' : '#c88a2a'); x.textAlign = 'center'; x.textBaseline = 'middle';
+        const fs = Math.round(k === 1 ? Math.min(sh2*0.42, sw*0.26) : Math.min(sh2*0.24, sw*(k === 2 ? 0.085 : 0.15))); x.font = '900 ' + fs + 'px -apple-system,Arial';
+        x.fillText(aTxt[k], sx + sw/2, sy + sh2/2); }
+      else { x.fillStyle = 'rgba(120,220,150,.35)'; for(let r2 = 0; r2 < 5; r2++) x.fillRect(sx + 4, sy + 6 + r2*sh2*0.17, sw*(0.3 + ((k*5 + r2*3) % 7)/10), 2); }
       x.fillStyle = 'rgba(0,0,0,.25)'; for(let y = sy; y < sy + sh2; y += 3) x.fillRect(sx, y, sw, 1);
       x.fillStyle = '#1d2026'; x.fillRect(sx + sw*0.4, sy + sh2 + 6, sw*0.2, D.y - sy - sh2 - 6); }
-    const glow = x.createRadialGradient(D.x + D.w*0.45, D.y, 0, D.x + D.w*0.45, D.y, D.w*0.6); glow.addColorStop(0, 'rgba(100,220,150,.12)'); glow.addColorStop(1, 'rgba(100,220,150,0)'); x.fillStyle = glow; x.fillRect(D.x - D.w*0.2, D.y - D.h*2, D.w*1.4, D.h*3);
+    const glow = x.createRadialGradient(D.x + D.w*0.45, D.y, 0, D.x + D.w*0.45, D.y, D.w*0.6); glow.addColorStop(0, AL ? (AL.end ? 'rgba(255,80,60,.22)' : 'rgba(255,180,80,.2)') : 'rgba(100,220,150,.12)'); glow.addColorStop(1, 'rgba(100,220,150,0)'); x.fillStyle = glow; x.fillRect(D.x - D.w*0.2, D.y - D.h*2, D.w*1.4, D.h*3);
     x.fillStyle = '#4b3a2a'; x.fillRect(D.x, D.y, D.w, D.h*0.35); x.fillStyle = '#5e4a36'; x.fillRect(D.x, D.y, D.w, 5);     // the top
     x.fillStyle = '#2e241a'; x.fillRect(D.x, D.y + D.h*0.35, D.w, D.h*0.65);                                             // the front
     x.fillStyle = '#1c1f25'; x.fillRect(D.x + D.w*0.3, D.y + D.h*0.06, D.w*0.3, D.h*0.2); x.fillStyle = '#3a3f4a'; for(let k = 0; k < 12; k++) x.fillRect(D.x + D.w*0.31 + k*D.w*0.024, D.y + D.h*0.09, D.w*0.018, D.h*0.05);   // the keyboard
