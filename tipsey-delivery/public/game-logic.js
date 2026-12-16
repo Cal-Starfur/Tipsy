@@ -207396,6 +207396,14 @@ function secShiftGame(cfg, onDone){
     const v = x.createRadialGradient(f.w/2, f.h/2, f.h*0.3, f.w/2, f.h/2, f.w*0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)'); x.fillStyle = v; x.fillRect(0, 0, f.w, f.h);
     feedBg = c; feedKey = key; return c;
   }
+  /* a camera's picture small, for the desk's monitor (its own cache, a picture a camera and size: feedFor keeps the big one) */
+  const minis = new Map();
+  function miniFor(k, w, h){
+    const key = k + '|' + Math.round(w) + 'x' + Math.round(h); let c = minis.get(key); if(c) return c;
+    c = document.createElement('canvas'); c.width = Math.ceil(w*dpr); c.height = Math.ceil(h*dpr);
+    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); SEC_CAM_SCENES[CAMS[k].scene](x, w, h, CAMS[k].opt || null);
+    minis.set(key, c); return c;
+  }
   /* ---- the cast ---- */
   const rnd = (a, b) => a + Math.random()*(b - a);
   function castReset(c, wait){ c.route = c.routes[Math.floor(Math.random()*c.routes.length)]; c.pos = -1; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; }
@@ -207409,8 +207417,9 @@ function secShiftGame(cfg, onDone){
   const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
   const endOf = c => c.pos === c.route.length - 1 ? c.route[c.pos] : null;
   /* who is on the camera being watched, and where each stands in its feed (sp: the spot, s its height in px) */
-  const castHere = () => { const c = CAMS[G.cam], f = L.feed;
-    return G.cast.filter(q => camOf(q) === G.cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
+  const castHere = () => castOn(G.cam, L.feed);
+  const castOn = (cam, f) => { const c = CAMS[cam];
+    return G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
       return { q, sp, s: f.h*sp[2]*(q.kind === 'prank' ? 1.25 : 0.8) }; }); };
   function stepCast(dt){
     for(const c of G.cast){
@@ -207430,8 +207439,8 @@ function secShiftGame(cfg, onDone){
       const now = camOf(c), e2 = endOf(c);
       if(was != null) G.ping[was] = G.t; if(now != null) G.ping[now] = G.t;
       if(e2){ c.at = G.t; c.shutT = 0; c.noise = G.t + 0.6; }
-      /* THE DESK'S ALERT (Sir, 2026-12-16: "the computer screens on the desk should alert us to check the cameras"): motion on a camera,
-         or someone at the door or the window, put up on the console's three screens (G.alert, drawn by drawRoom) -- chirped when he is
+      /* THE DESK'S ALERT (Sir, 2026-12-16: "the computer screens on the desk should alert us to check the cameras"): motion on a camera
+         (its feed, small) or someone at the door or the window, put up on the console's screens (G.alert, drawn by drawRoom) -- chirped when he is
          not on the cameras already */
       if(now != null || e2){ G.alert = { cam: now, end: e2 || null, t: G.t }; if(!G.up || e2) sfxSecMotion(); }
       if(G.up && (was === G.cam || now === G.cam)) G.camT = Math.min(G.camT, 0.05);   // (the feed glitches as they cross it)
@@ -207591,18 +207600,28 @@ function secShiftGame(cfg, onDone){
     const D = L.desk;
     if(dk){ x.fillStyle = '#040405'; x.fillRect(D.x, D.y, D.w, D.h); return; }
     const sw = D.w*0.2, sh2 = D.h*0.9;
-    /* (the alert: for 4 s after motion, the screens go amber and flash -- MOTION, the camera, where; someone at the door or window, red) */
-    const AL = G.alert && G.t - G.alert.t < 4 && G.st === 'play' ? G.alert : null, on = AL && Math.floor((G.t - AL.t)*4) % 2 === 0;
-    const aTxt = AL && (AL.end ? ['ALERT', AL.end === 'door' ? 'DOOR' : 'WINDOW', 'SOMEONE THERE'] : ['MOTION', 'CAM ' + (AL.cam + 1), CAMS[AL.cam].name]);
+    /* THE DESK'S ALERT (Sir, 2026-12-16: "instead of just saying there is an alert maybe it shows the camera feed but small on the
+       monitor"): for 5 s after motion the middle monitor shows that camera's feed, live (who is on it, in night vision), its number and a
+       blinking red dot; someone at the door or the window, the three go red with ALERT, DOOR or WINDOW */
+    const AL = G.alert && G.t - G.alert.t < 5 && G.st === 'play' ? G.alert : null, on = AL && Math.floor((G.t - AL.t)*4) % 2 === 0;
+    const aTxt = AL && AL.end && ['ALERT', AL.end === 'door' ? 'DOOR' : 'WINDOW', 'SOMEONE THERE'];
     for(let k = 0; k < 3; k++){ const sx = D.x + D.w*0.12 + k*(sw + D.w*0.06), sy = D.y - sh2*0.95;
-      x.fillStyle = AL && on ? (AL.end ? '#e0402e' : '#ffb24a') : '#2b2f36'; x.fillRect(sx - 6, sy - 6, sw + 12, sh2 + 12); x.fillStyle = AL ? (AL.end ? '#3a0d0a' : '#3a2408') : '#123022'; x.fillRect(sx, sy, sw, sh2);
-      if(AL){ x.fillStyle = AL.end ? (on ? '#ff6a55' : '#c04030') : (on ? '#ffc86a' : '#c88a2a'); x.textAlign = 'center'; x.textBaseline = 'middle';
+      const red = AL && AL.end, feed = AL && !AL.end && k === 1;
+      x.fillStyle = red && on ? '#e0402e' : '#2b2f36'; x.fillRect(sx - 6, sy - 6, sw + 12, sh2 + 12); x.fillStyle = red ? '#3a0d0a' : '#123022'; x.fillRect(sx, sy, sw, sh2);
+      if(feed){ const mf = { x: sx, y: sy, w: sw, h: sh2 };
+        x.save(); x.beginPath(); x.rect(sx, sy, sw, sh2); x.clip(); x.drawImage(miniFor(AL.cam, sw, sh2), sx, sy, sw, sh2);
+        castOn(AL.cam, mf).forEach(({ q, sp, s }) => SEC_CAST_DRAW[q.kind](x, sx + sw*sp[0], sy + sh2*sp[1], s, { nv: true, mask: q.mask, t: G.t }));
+        x.globalAlpha = 0.5; x.drawImage(grain[Math.floor(G.t*24) % 3], sx - Math.random()*40, sy - Math.random()*40, sw + 80, sh2 + 80); x.globalAlpha = 1;
+        x.fillStyle = '#d8f5de'; x.font = '700 ' + Math.max(8, Math.round(sh2*0.13)) + 'px "Courier New",monospace'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('CAM ' + (AL.cam + 1), sx + 4, sy + 3);
+        if(on){ x.fillStyle = '#ff4a3a'; x.beginPath(); x.arc(sx + sw - 8, sy + 8, Math.max(2.5, sh2*0.05), 0, 7); x.fill(); }
+        x.restore(); }
+      else if(red){ x.fillStyle = on ? '#ff6a55' : '#c04030'; x.textAlign = 'center'; x.textBaseline = 'middle';
         const fs = Math.round(k === 1 ? Math.min(sh2*0.42, sw*0.26) : Math.min(sh2*0.24, sw*(k === 2 ? 0.085 : 0.15))); x.font = '900 ' + fs + 'px -apple-system,Arial';
         x.fillText(aTxt[k], sx + sw/2, sy + sh2/2); }
       else { x.fillStyle = 'rgba(120,220,150,.35)'; for(let r2 = 0; r2 < 5; r2++) x.fillRect(sx + 4, sy + 6 + r2*sh2*0.17, sw*(0.3 + ((k*5 + r2*3) % 7)/10), 2); }
       x.fillStyle = 'rgba(0,0,0,.25)'; for(let y = sy; y < sy + sh2; y += 3) x.fillRect(sx, y, sw, 1);
       x.fillStyle = '#1d2026'; x.fillRect(sx + sw*0.4, sy + sh2 + 6, sw*0.2, D.y - sy - sh2 - 6); }
-    const glow = x.createRadialGradient(D.x + D.w*0.45, D.y, 0, D.x + D.w*0.45, D.y, D.w*0.6); glow.addColorStop(0, AL ? (AL.end ? 'rgba(255,80,60,.22)' : 'rgba(255,180,80,.2)') : 'rgba(100,220,150,.12)'); glow.addColorStop(1, 'rgba(100,220,150,0)'); x.fillStyle = glow; x.fillRect(D.x - D.w*0.2, D.y - D.h*2, D.w*1.4, D.h*3);
+    const glow = x.createRadialGradient(D.x + D.w*0.45, D.y, 0, D.x + D.w*0.45, D.y, D.w*0.6); glow.addColorStop(0, AL && AL.end ? 'rgba(255,80,60,.22)' : 'rgba(100,220,150,.12)'); glow.addColorStop(1, 'rgba(100,220,150,0)'); x.fillStyle = glow; x.fillRect(D.x - D.w*0.2, D.y - D.h*2, D.w*1.4, D.h*3);
     x.fillStyle = '#4b3a2a'; x.fillRect(D.x, D.y, D.w, D.h*0.35); x.fillStyle = '#5e4a36'; x.fillRect(D.x, D.y, D.w, 5);     // the top
     x.fillStyle = '#2e241a'; x.fillRect(D.x, D.y + D.h*0.35, D.w, D.h*0.65);                                             // the front
     x.fillStyle = '#1c1f25'; x.fillRect(D.x + D.w*0.3, D.y + D.h*0.06, D.w*0.3, D.h*0.2); x.fillStyle = '#3a3f4a'; for(let k = 0; k < 12; k++) x.fillRect(D.x + D.w*0.31 + k*D.w*0.024, D.y + D.h*0.09, D.w*0.018, D.h*0.05);   // the keyboard
