@@ -62487,12 +62487,30 @@ function fuKerbSite(blkIJ, edge){
   const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid;
   if(!g) return null;
   const blk = (g.blocks || []).find(b => b.i === blkIJ[0] && b.j === blkIJ[1]);
-  if(!blk) return null;
-  const e = blockEdgesOf(blk)[edge], al = e.len*0.5, T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x);
+  const e = blk ? blockEdgesOf(blk)[edge] : fuPlanEdge(g, blkIJ, edge);
+  if(!e) return null;
+  const al = e.len*0.5, T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x);
   const bay = edgePt(e, al + 40, SIDEWALK_W*0.5), back = edgePt(e, al - 175, KERB_CAR_OUT), gap = edgePt(e, al - 175, SIDEWALK_W - 30);
   const c = { e, al, truck: { x: T.x, y: T.y, yaw }, bay: hospBay(bay.x, bay.y), back, gap };
   FU_KERB.set(k, c);
   return c;
+}
+/* (THE STREET PLAN, on by default since 2026-12-17: outside the Flats the lattice's blocks are gone (spCarve), so the site is laid on the
+   plan's block nearest where the lattice block stood: its frontage nearest that block's edge middle, facing the camera (south or east),
+   long enough for the van, the bay's pavement and the van's kerb checked on the plan's streets) */
+function fuPlanEdge(g, blkIJ, edge){
+  const P = g.plan; if(!P || typeof plBlocks !== "function") return null;
+  const B = BLOCK, B0 = g.blocks[0], o = B0.x0 - B0.i*B, w = B0.x1 - B0.x0, x0 = blkIJ[0]*B + o, y0 = blkIJ[1]*B + (B0.y0 - B0.j*B);   // (where the lattice laid it)
+  const E = blockEdgesOf({ x0, y0, x1: x0 + w, y1: y0 + (B0.y1 - B0.y0) })[edge], mid = edgePt(E, E.len/2, 0);
+  let best = null, bd = Infinity;
+  for(const b of plBlocks(P).list){
+    if(Math.abs(b.cx - mid.x) > 3*B || Math.abs(b.cy - mid.y) > 3*B) continue;
+    for(const f of b.fr){
+      if(f.len < 1200 || f.rv.x + f.rv.y < 0.5) continue;                 // (south or east: toward the camera)
+      const m = edgePt(f, f.len/2, 0), T = edgePt(f, f.len/2, KERB_CAR_OUT), W = edgePt(f, f.len/2 + 40, SIDEWALK_W*0.5);
+      if(planSurface(P, T.x, T.y) !== 'road' || !/sidewalk|curb/.test(planSurface(P, W.x, W.y) || '')) continue;
+      const d = Math.hypot(m.x - mid.x, m.y - mid.y); if(d < bd){ bd = d; best = f; } } }
+  return best;
 }
 /* the truck drawn (cached: it never moves) and solid along its length */
 function fuTruckQueue(scene, vq, S, kind, tag){
