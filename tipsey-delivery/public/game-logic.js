@@ -5892,6 +5892,7 @@ const VAN_PAINT = {
   icecream:[{ body: 0xf6f2e8, band: 0xe98fb0, accent: 0x8fd3c0 }, { body: 0xf6f2e8, band: 0x8fd3c0, accent: 0xe98fb0 },
             { body: 0x9cc4e4, band: 0xf6f2e8, accent: 0xe98fb0 }, { body: 0xe98fb0, band: 0xf6f2e8, accent: 0x8fd3c0 }],
   fry:     [{ body: 0x1f6fb2, band: 0xf4f1e6, accent: 0xf2c230 }],   // (Pier Fry's fish-and-chips truck: FOLLOW-UPS)
+  proam:   [{ body: 0x1fa3a8, band: 0xf4f2ec, accent: 0xff8a3a }],   // (the Pro-Am contest's van: FOLLOW-UPS)
   prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
             { body: 0xd8402f, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0xf2c230, band: 0xd8402f, accent: 0x3f9a5a },
@@ -5925,6 +5926,8 @@ const VAN_KINDS = {
   /* HIGH TIDE's prize truck (FOLLOW-UPS, Boardwalk 2: Prize Counter): the same body in the arcade's purple, a plush bear behind the hatch */
   prizetruck:    { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "prize", slide: false, rear: "door",
                    band: [56, 64], word: "PRIZES", add: ["band", "serve", "flap", "bearSign", "roofAC"] },
+  /* THE PRO-AM's van (FOLLOW-UPS, Boardwalk 3): the high-roof van in the contest's colours, boards on its rails */
+  proamvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "proam", word: "PRO AM", add: ["band", "rails", "boardRack"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
                    word: "MAIL", add: ["mailBands", "eagle"] },
   campervan:     { len: 220, v: { roofH: 130, hoodLen: 12, rake: 16, hoodH: 66, hoodF: 64, pillar: 30 }, pal: "camper", rear: "camper",
@@ -60556,6 +60559,7 @@ function fuOffered(id){
   const D = fuDef(id), M = MISSIONS[id];
   if(!D || !M || fuDone(id) || FU.run || fleetCur() || storiesHidden(id)) return false;
   if(M.needs && !fuDone(M.needs)) return false;
+  if(D.ready && !D.ready()) return false;                       // (its giver at her place: Mele while the school is open)
   return missionWindowOpen(id);
 }
 function fuAccept(){
@@ -60783,6 +60787,47 @@ MISSIONS['prize-counter'] = { name: 'Prize Counter', giver: 'Marisol, High Tide 
   item: () => FU.run && FU.run.id === 'prize-counter' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'plush', name: 'sack of plush', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'prize-counter' ? ({ ask: 'Hear Marisol out', run: 'Prize truck, Taffy Grove', hand: 'The attendant' })[R.stage] || 'Prize Counter' : "Stop on the bay in front of the Maritime Mall's doors"; },
   start: () => ({ x: PC.bay.x, y: PC.bay.y, name: 'Maritime Mall' }) };
+/* ---- PRO-AM (after Sunset Session; opens Boardwalk 3): Mele's contest boards to the Pro-Am's van at Boardwalk Commons ----
+   Mele comes up from her post on the lesson circle's west side (never through the class) to him on the sand just north of it, while the school
+   is open (her place draws her: SSN.mele); the contest's van stands at the Commons' west kerb, boards on its rails, its marshal
+   coming round from behind it. */
+const PA = { blk: [11, 7], edge: 3, bay: { x: -5640, y: 11780 } };   // (just north of her post, clear of the class)
+function paSite(){ return fuKerbSite(PA.blk, PA.edge); }
+function paBay(){ return paBay.c || (paBay.c = hospBay(PA.bay.x, PA.bay.y)); }
+function paMarshalLook(){
+  if(paMarshalLook.c) return paMarshalLook.c;
+  const L = streetLook(0x5f41, { type: 'surfer', sex: 'm', adult: true });
+  return (paMarshalLook.c = Object.assign({}, L, { shirt: { c: 0xff8a3a, dk: 0xd06a24 }, dress: null }));   // (the contest's orange tee)
+}
+FU_DEFS['pro-am'] = {
+  name: 'Pro-Am', icon: 'flag', giverName: "Mele, Sunset Shore Surf School", takerName: "The Pro-Am's marshal", destName: "Pro-Am van, Boardwalk Commons",
+  askLine: "The Pro-Am van left without my boards. Boardwalk Commons. Take them?", askBtn: "On it.",
+  goLine: "Heat's at four. No bumps.", goBtn: "Will do.",
+  doneLine: "Mele's boards? Just made the heat.", doneBtn: "Good luck!",
+  spillToast: "The boards went over. Mele has the spares ready.",
+  ready: () => typeof surfOpen === "function" && surfOpen(),
+  start: paBay,
+  dest: () => { const S = paSite(); return S && S.bay; },
+  giverAt: n => { const p = surfMeleAt(n); return p ? { x: p.x, y: p.y, z: p.z || 0, h: 150 } : null; },
+  giverWalk: (scene, ow, now) => {
+    const m = surfMeleAt(now), way = [{ x: m.x, y: m.y }, { x: -5800, y: 11930 }];
+    const P = Object.assign(fmMeetWalk(ow, way, now, meetSide(ow, way[way.length - 1], scene) || 1), { th0: m.th });
+    SSN.mele = { P };
+    return P;
+  },
+  giverLeave: now => { if(SSN.mele && SSN.mele.P) SSN.mele.P.leave = now; },
+  takerLook: paMarshalLook,
+  takerWalk: (scene, ow, now) => { const S = paSite(); return fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
+  queue: (scene, vq) => fuTruckQueue(scene, vq, paSite(), "proamvan", "pa"),
+  solidAt: (x, y, R) => fuTruckSolid(paSite(), x, y, R),
+};
+MISSIONS['pro-am'] = { name: 'Pro-Am', giver: 'Mele, Sunset Shore Surf School', window: 'day', needs: 'sunset-session', places: ['Sunset Shore Surf School', 'Pro-Am van, Boardwalk Commons'],
+  steps: ["Stop on the bay on the sand by the surf school's lesson circle", "Mele's boards to the Pro-Am van at Boardwalk Commons", "The marshal at the van"],
+  reward: {},
+  busy: () => !!(FU.run && FU.run.id === 'pro-am' && FU.run.stage !== 'gone'),
+  item: () => FU.run && FU.run.id === 'pro-am' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'boards', name: 'contest boards', tip: 'spill', drop: fuSpill } : null,
+  next: () => { const R = FU.run; return R && R.id === 'pro-am' ? ({ ask: 'Hear Mele out', run: 'Pro-Am van, Boardwalk Commons', hand: 'The marshal' })[R.stage] || 'Pro-Am' : "Stop on the bay on the sand by the surf school's lesson circle"; },
+  start: () => ({ x: PA.bay.x, y: PA.bay.y, name: 'Sunset Shore Surf School' }) };
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
 const FOCUS_NAV_IDS = new Set(['special', 'heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
@@ -240487,6 +240532,14 @@ class WorldScene extends Phaser.Scene {
       for(const sb of (nearB > 0 ? [-1, 1] : [1, -1])){
         for(const fa of [-hl + 14, aW - 26]) solid(prismH([[fa - 4, sb*(hw - 10)], [fa + 4, sb*(hw - 10)], [fa + 4, sb*(hw - 4)], [fa - 4, sb*(hw - 4)]], hR, hR + 5), trim);
         solid(prismH([[-hl + 10, sb*(hw - 9)], [aW - 22, sb*(hw - 9)], [aW - 22, sb*(hw - 5)], [-hl + 10, sb*(hw - 5)]], hR + 5, hR + 8), 0x8d959c);
+      }
+    }
+    /* the Pro-Am van's boards on the rails (FOLLOW-UPS, Boardwalk 3): three, noses forward, the far one first */
+    if(VK && has("boardRack")){
+      const BC = [0xf2c14e, 0x4fb3d9, 0xe8705a], a0 = -hl + 6, a1 = aW - 14, z0 = hR + 8, z1 = hR + 12;
+      for(const k of (nearB > 0 ? [-1, 0, 1] : [1, 0, -1])){
+        const b = k*(hw - 18)*0.62, w = 11;
+        solid(prismH([[a0, b - w*0.5], [a0 + 18, b - w], [a1 - 26, b - w], [a1, b], [a1 - 26, b + w], [a0 + 18, b + w], [a0, b + w*0.5]], z0, z1), BC[k + 1]);
       }
     }
     if(VK) this.drawVanRoof(VK, has, KV, { L, hl, hw, hR, aW, aB, aRise, nearB, t, data });

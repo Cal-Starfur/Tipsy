@@ -699,6 +699,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'fourth-place': 'Fourth Place',
   'pier-fry': 'Pier Fry',
   'prize-counter': 'Prize Counter',
+  'pro-am': 'Pro-Am',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {
