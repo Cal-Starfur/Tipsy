@@ -210316,8 +210316,9 @@ function spTick(scene, ow){
       if(!armed(NW_PLAN.start)) return;
       if(!missionWindowOpen('night-watch')){ missionWindowSay('night-watch', scene); R.snooze = NW_PLAN.start; return; }
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
-      /* out of his door to him (on his left: the door's side, so neither stands behind the mast or the dock's posts) */
-      const M = meetWalk(ow, NW_PLAN.door, now, -1, scene), desk = nwRoomW(SP_ROOM.guard[0], SP_ROOM.guard[1]);
+      /* out of his door to him, on the door's side of him (meetSide: Sir, 2026-12-17, "she shoudnt go around to the other side" -- with the
+         trigger at the door, side -1 took him round Tipsey to the far side) */
+      const M = meetWalk(ow, NW_PLAN.door, now, meetSide(ow, NW_PLAN.door, scene), scene), desk = nwRoomW(SP_ROOM.guard[0], SP_ROOM.guard[1]);
       R.guardM = M;
       R.guard = { pts: [desk, { x: 9150, y: -6200 }, NW_PLAN.inner, NW_PLAN.door, M.to], t0: now, faceTh: M.faceTh, th0: SP_ROOM.guard[2] };
       if(typeof sfxThump === "function") sfxThump(0.2);
