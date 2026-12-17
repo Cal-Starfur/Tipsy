@@ -123,3 +123,11 @@ one edge per pair of nodes (a second as long, or either under 0.3 block, is drop
   a block is mitred. Before, any corner under 53 degrees was rounded and turned the block inside out, losing it.
 - A kerb loop must lie inside its own face: a piece a sharp mitre folded out over the street is no block (it drew lawn across the road).
 - Faces left without a block went from 193 to 87; no block outline crosses itself.
+
+## SP14 The plan's parks (Sir, 2026-12-17: "yes put them in the game")
+Each hood of the plan has `PLAN_PARKS.per` (8) dedicated parks, as the Flats do (`plParks`, run at the end of `plBlocks`): whole blocks
+that are deep (2.5 house depths across and more) and compact (4πA/P² > 0.3), spread farthest apart across the hood with its two landmark
+blocks counted as taken. Each is named from the hood's `parks` list (Little Harbor adds Breakwater Green and Net Loft Park); a name a
+lattice park outside the plan holds, a landmark park's name, or a `PARK_LANDMARKS` name is skipped. Only they are parks: every other
+block the roll made a park is housing. They take the park ground (mown lawn, walks, plaza), green on the minimap with a pin and name
+(the lattice's plain park pins under the plan are left out), and a search row each. The site map reads `b.park`.

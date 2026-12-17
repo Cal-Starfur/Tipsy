@@ -2247,7 +2247,7 @@ const HOODS = [
   { n:"Old Town",        hill:0.2, pave:0.2, litter:0.4, palms:0.4, streets:["Founders St","Cobble Ct","Lantern Row"], parks:["Founders Square","Lantern Green","Ivy Grove","Cobblestone Commons","Heritage Park","Chapel Yard","Brickyard Field","Archway Plaza","Old Bell Green","Cornerstone Court","Millwright Grove","Tannery Field","Printer's Row Green","Gaslight Square","Almshouse Lawn","Wagon Yard","Stonecutter's Park"], shops:["Founders Hardware","Lantern Books","Cobblestone Bakery"] },
   { n:"Scooter Row",     hill:0.1, pave:0.5, litter:1.0, palms:0.6, streets:["Beryl Ave","Kickstand St","Charger Way"], parks:["Volt Park","Spoke & Wheel Green","Recharge Plaza","Throttle Field","Gearhead Yard","Battery Commons","Piston Grove","Ignition Square","Rev Circle","Torque Terrace","Kickstand Green","Handlebar Park","Freewheel Field","Sprocket Yard","Dynamo Grove","Coasting Commons","Halfshaft Triangle","Chainlink Walk"], shops:["Volt Bike Co.","Kickstand Cafe","Charger Depot"] },
   { n:"University",      hill:0.2, pave:0.7, litter:0.7, palms:0.5, streets:["Campus Loop","Quad St","Provost Ave"], parks:["The Quad","Provost Green","Scholars Grove","Bell Tower Square","Ivy League Lawn","Commencement Field","Lecture Hall Yard","Dean's Gardens","Alumni Commons","Sophomore Park","Freshman Green"], shops:["Quad Coffee","Provost Pizza","Scholars Stationery"] },
-  { n:"Warehouse Dist.", hill:0.0, pave:0.3, litter:0.6, palms:0.1, streets:["Freight St","Dock Ave","Pallet Way"], parks:["Sparrow Park","Crate Yard","Rustwater Field","Loading Dock Green","Silo Grove","Gantry Commons","Forklift Triangle","Cargo Square"], shops:["Freight Diner","Dockside Hardware","Pallet Coffee Co."] },
+  { n:"Warehouse Dist.", hill:0.0, pave:0.3, litter:0.6, palms:0.1, streets:["Freight St","Dock Ave","Pallet Way"], parks:["Sparrow Park","Crate Yard","Rustwater Field","Loading Dock Green","Silo Grove","Gantry Commons","Forklift Triangle","Cargo Square","Pallet Green","Freightyard Park"], shops:["Freight Diner","Dockside Hardware","Pallet Coffee Co."] },
   { n:"Sunset Terrace",  hill:0.6, pave:0.7, litter:0.3, palms:0.8, streets:["Terrace Dr","Vista Ct","Golden Steps"], parks:["Golden Hour Park","Vista Green","Amber Grove","Sundial Square","Horizon Field","Dusk Commons","Twilight Gardens","Marigold Meadow","Copper Sky Terrace","Afterglow Overlook","Ember Lawn","Lantern Rise"], shops:["Golden Hour Bakery","Vista Market","Terrace Coffee"] },
   { n:"The Bluffs",      hill:1.0, pave:0.6, litter:0.2, palms:0.5, streets:["Switchback Rd","Crestline Dr","Ladder St"], parks:["Overlook Park","Crestline Green","Windward Field","Precipice Point","Eagle's Nest","Ridge Grove","Cliffside Commons","Updraft Rise","Timberline Preserve","Vantage Terrace"], shops:["Crestline Cafe","Overlook Market","Switchback Coffee"] },
   { n:"Meridian Hts.",   hill:0.8, pave:0.5, litter:0.4, palms:0.5, streets:["Meridian Ave","Summit Walk","Cable Ct"], parks:["Summit Park","Cable Car Square","Highline Walk","Zenith Green","Alpine Grove","Skyline Terrace","Ascent Steps","Peak Field","Tramline Commons","Overhead Court","Funicular Landing","Meridian Green","Grip Line Yard","Cogwheel Park","Turntable Circle","Belltop Rise","Gradient Field","Counterweight Triangle"], shops:["Summit Bakery","Cable Car Diner","Highline Market"] },
@@ -272726,7 +272726,48 @@ function plBlocks(P){
   const H = new Map();
   for(const b of out) for(let i = Math.floor(b.bb[0]/BLOCK); i <= Math.floor(b.bb[2]/BLOCK); i++) for(let j = Math.floor(b.bb[1]/BLOCK); j <= Math.floor(b.bb[3]/BLOCK); j++){
     const k = i + "," + j; if(!H.has(k)) H.set(k, []); H.get(k).push(b); }
+  plParks(P, out);
   return (P._blocks = { list: out, H });
+}
+/* SP14 THE PLAN'S PARKS (Sir, 2026-12-17: "yes put them in the game"): a hood of the plan has its dedicated parks as the Flats do --
+   PLAN_PARKS.per whole blocks each, deep (two house depths and more across) and compact, spread across the hood farthest apart (its
+   two landmark blocks counted as taken: the one on a roundabout with the most room and the biggest compact one), each named from the
+   hood's own list (a name a lattice park outside the plan already holds is skipped). Only they are parks; every other block the roll
+   made a park is housing. The site map (sites3) reads b.park. */
+const PLAN_PARKS = { per: 8, cmp: 0.3, lmCmp: 0.35, extra: { "Little Harbor": ["Breakwater Green", "Net Loft Park"] } };
+function plParks(P, list){
+  const D = HOUSE_DEPTH, B = BLOCK, RR = B*STREETPLAN.ringR, grid = P._grid;
+  const inPoly = (p, x, y) => { let c = false; for(let i = 0, j = p.length - 1; i < p.length; j = i++) if((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0])*(y - p[i][1])/(p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+  const byHood = new Map();
+  for(const b of list){ const h = (hoodAtWorld(b.cx, b.cy) || {}).n; if(!h) continue;
+    let per = 0; for(let k = 0; k < b.poly.length; k++){ const p = b.poly[k], q = b.poly[(k + 1) % b.poly.length]; per += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+    b._cmp = 4*Math.PI*b.area/(per*per); b._lmS = b.area*b._cmp*b._cmp;
+    if(!byHood.has(h)) byHood.set(h, []); byHood.get(h).push(b); }
+  /* (deep: twice the farthest a point inside lies from its sides) */
+  const deep = b => { if(b._deep !== undefined) return b._deep; let best = 0;
+    for(let y = b.bb[1] + 30; y < b.bb[3]; y += 60) for(let x = b.bb[0] + 30; x < b.bb[2]; x += 60){ if(!inPoly(b.poly, x, y)) continue; let m = Infinity;
+      for(const e of b.fr){ const dx = x - e.ox, dy = y - e.oy, t = Math.max(0, Math.min(e.len, dx*e.dv.x + dy*e.dv.y)); m = Math.min(m, Math.hypot(dx - e.dv.x*t, dy - e.dv.y*t)); }
+      if(m > best) best = m; }
+    return (b._deep = 2*best >= 2.5*D); };
+  /* (names a lattice park outside the plan holds) */
+  const held = new Set(); if(grid && typeof parkNameTable === "function"){ const T = parkNameTable(grid);
+    for(const b of grid.blocks) if(b.type === "park" && (!spInPlan(b.cx/B, b.cy/B) || mapParkKind(b.cx, b.cy, { grid }) !== "park")){ const n = T.get(Math.round(b.cx) + "," + Math.round(b.cy)); if(n) held.add(n); } }
+  if(typeof PARK_LANDMARKS === "object") for(const n in PARK_LANDMARKS) held.add(n);   // (a name a landmark is built on stays its own)
+  for(const b of list) if(b.type === "park") b.type = "housing";
+  for(const [h, HB] of byHood){ if(HB.length < 8) continue;
+    const ring = b => P.rings.some(([x, y]) => b.poly.some(q => Math.hypot(q[0] - x, q[1] - y) < RR + ROAD_HALF + SIDEWALK_W + 260));
+    const lmC = HB.filter(b => b._cmp > PLAN_PARKS.lmCmp && deep(b)).sort((a, b) => b._lmS - a._lmS), lm = [];
+    const r1 = lmC.find(ring); if(r1) lm.push(r1);
+    for(const b of lmC){ if(lm.length >= 2) break; if(!lm.includes(b)) lm.push(b); }
+    const C = HB.filter(b => !lm.includes(b) && b._cmp > PLAN_PARKS.cmp && deep(b)), pk = [];
+    while(pk.length < PLAN_PARKS.per && pk.length < C.length){ let bc = null, bs = -1; const others = pk.concat(lm);
+      for(const b of C){ if(pk.includes(b)) continue;
+        const d = others.length ? Math.min(...others.map(q => Math.hypot(q.cx - b.cx, q.cy - b.cy))) : Math.hypot(b.cx - HB[0].cx, b.cy - HB[0].cy), sc = d*(0.5 + b._cmp);
+        if(sc > bs){ bs = sc; bc = b; } }
+      if(!bc) break; pk.push(bc); }
+    const hd = HOODS.find(q => q.n === h) || {}, names = (hd.parks || []).concat(PLAN_PARKS.extra[h] || []).filter(n => !held.has(n));
+    pk.forEach((b, i) => { b.type = "park"; b.park = { name: names[i] || (h + " Park " + (i + 1)), hood: h, n: i + 1 }; });
+    for(const b of lm) b.landmark = h; }
 }
 /* a block's outline in triangles (ear clipping, on its own winding): each one the convex clip its ground is laid through (planBlockGround) */
 function plTriangles(b){
@@ -272995,7 +273036,7 @@ function spGroundPaint(S, g, onScreen, cullSpan){
 }
 /* the plan on the map (stage 1): its ground paved over the lattice's in its cells, lots in rows, then its streets at their real width,
    avenues wider with a centre line, the river over the streets (only avenues bridge it, laid after), roundabouts last. */
-function spMapPaint(ctx, toScreen, scale, pal, inView){
+function spMapPaint(ctx, toScreen, scale, pal, inView, parkFill, plan){
   const S = streetPlan(), B = BLOCK, hex = n => "#" + n.toString(16).padStart(6, "0"), PAVE = hex(pal.pave), ROAD = hex(pal.road);
   const TS = (x, y) => { const q = toScreen({ x, y }); return [q.x, q.y]; };
   const path = pts => { ctx.beginPath(); pts.forEach((p, k) => { const q = TS(p[0], p[1]); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); };
@@ -273011,6 +273052,8 @@ function spMapPaint(ctx, toScreen, scale, pal, inView){
       ctx.fillStyle = LOTS[(rr()*LOTS.length) | 0]; ctx.fillRect(p[0], p[1], q[0] - p[0], q[1] - p[1]); }
     ctx.restore();
   }
+  if(plan) for(const b of plBlocks(plan).list){ if(!b.park || !inView(b.cx, b.cy)) continue;   // (SP14: the plan's parks, green as the Flats' are)
+    path(b.poly); ctx.closePath(); ctx.fillStyle = parkFill || "#8fbf7a"; ctx.fill(); }
   const vis = e => e.kind !== "river" && e.pts.some(p => inView(p[0], p[1])), E = S.edges.filter(vis), av = E.filter(e => e.kind === "art"), st = E.filter(e => e.kind !== "art");
   const RH = ROAD_HALF, SW = SIDEWALK_W, stroke = (list, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; for(const e of list){ path(e.pts); ctx.stroke(); } };
   ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -279587,8 +279630,10 @@ function tpMapIndex(route){
     if(r){ r.sx += x; r.sy += y; r.n++; }
     else parkRows.set(nm, { sx:x, sy:y, n:1, kind:kd });
   };
+  const planP = STREETPLAN.on && g2.plan;
+  if(planP) for(const b of plBlocks(g2.plan).list) if(b.park) addPark(b.park.name, "park", b.cx, b.cy);   // (SP14: the plan's named parks, the lattice's plain ones under it left out)
   for(const b2 of g2.blocks)
-    if(b2.type === "park")
+    if(b2.type === "park" && !(planP && spInPlan(b2.cx/BLOCK, b2.cy/BLOCK) && mapParkKind(b2.cx, b2.cy, route) === "park"))
       addPark(mapParkName(b2.cx, b2.cy, route), mapParkKind(b2.cx, b2.cy, route), b2.cx, b2.cy);
   for(const lot of (g2.extLots || []))
     if(lot.type === "park" && !(typeof hoodRimSiteOfLot === "function" && hoodRimSiteOfLot(lot)))
@@ -281358,7 +281403,7 @@ function drawRouteMap(route){
   }
   ctx.lineCap = "round";
   /* THE STREET PLAN over the closed city (stage 1, ?streets=1: docs/kits/streets.md) */
-  if(STREETPLAN.on && WORLDGEN_COAST && !usingAtlas) spMapPaint(ctx, toScreen, scale, pal, inView);
+  if(STREETPLAN.on && WORLDGEN_COAST && !usingAtlas) spMapPaint(ctx, toScreen, scale, pal, inView, parkFill, bgRoute.grid.plan);
   /* SIERRA VISTA'S GATE ROUND, after the streets: it sits across the end of
      one, whose stroke would otherwise pave over its island */
   if(WORLDGEN_COAST){
@@ -281510,6 +281555,7 @@ function drawRouteMap(route){
     const cy = comp.reduce((s,b)=>s+b.cy,0)/comp.length;
     if(!inView(cx, cy)) continue;
     const anchor = comp.reduce((a,b) => (b.j < a.j || (b.j === a.j && b.i < a.i)) ? b : a);
+    if(STREETPLAN.on && bgRoute.grid.plan && spInPlan(anchor.cx/BLOCK, anchor.cy/BLOCK) && mapParkKind(anchor.cx, anchor.cy, bgRoute) === "park") continue;   // (SP14: the plan's own parks below)
     const p = toScreen({x:cx, y:cy});
     const r = comp.length > 1 ? Math.min(11, 7 + comp.length) : 7;
     const pk = mapParkIcon(anchor.cx, anchor.cy, bgRoute);
@@ -281525,6 +281571,14 @@ function drawRouteMap(route){
        The tap opens the same place card the search row does. */
     placePins.push({ id: "place", x: p.x, y: p.y - 8, r: Math.max(14, r + 6),
                             place: { kind: mapParkKind(anchor.cx, anchor.cy, bgRoute), name: pname, x: cx, y: cy } });
+  }
+  if(STREETPLAN.on && bgRoute.grid.plan) for(const b of plBlocks(bgRoute.grid.plan).list){   // (SP14: the plan's named parks)
+    if(!b.park || !inView(b.cx, b.cy)) continue;
+    const p = toScreen({x:b.cx, y:b.cy});
+    ctx.fillStyle = "#3f7a4a"; ctx.beginPath(); ctx.arc(p.x, p.y-8, 7, 0, Math.PI*2); ctx.fill();
+    ctx.font = "9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("\u{1F333}", p.x, p.y-8);
+    tpMapLabel(ctx, b.park.name, p.x, p.y+10, 12, false);
+    placePins.push({ id: "place", x: p.x, y: p.y - 8, r: 14, place: { kind: "park", name: b.park.name, x: b.cx, y: b.cy } });
   }
   for(const blk of extRects.concat(rimRects)){
     if(!(blk.type === "park" || blk.rim) || !inView(blk.cx, blk.cy)) continue;
