@@ -200175,151 +200175,214 @@ MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aqu
   start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ---- (Feeding Time ends) ---- */
 /* ==================== TIDE POOL RESCUE (follow-up after Feeding Time; opens Boardwalk 6 -- HOOD SLICES) ====================
-   A seal pup stranded on the sand down the coast. Theo (Feeding Time's bay, ftMeet: his place draws him) sends Tipsey in the water
-   taxi (lent off the beach, as for the fish run; the sea open to a boat: hoodLockAllows); Ana waits on the sand by the pup, and at the
-   ring off her the pup goes aboard in the aquarium's cooler, its head out over the rim; back up the coast, swung ashore to Theo. */
-const TPR = { stage: 'idle', M: null, park: null, swing: null, aboard: false, snooze: null, kT: 0, taxi: null };
-const TP_RUN = { pup: { x: -7980, y: 32060 }, ana: { x: -7880, y: 31990 }, ring: { x: -8560, y: 32000 } };   // (the ring close in off the sand: Ana and the pup in view)
-function tpShown(scene){
+   (Sir, 2026-12-17: "the pup should be returned to an island where the rest of the seals are ... Tipsey finds Ana with the seal. Tipsey
+   says his crew can get it back to its mother on seal island. Ana and the pup ride the boat out to an island that is covered in seal")
+     idle    Ana on the Flats' beach with a lost pup at her feet; his bay beside them
+     ask     she comes over, face to face (meetWalk); his answer: his crew can take her home
+     out     the crew's boat (the water taxi, lent: FLEET_LOAN) off the beach, Ana on its foredeck with the pup in her arms, out to
+             SEAL ISLAND (new: NC_ISLES_BASE, a rocky key covered in seals -- sealColony) and the ring off its landing
+     drop    the pup set down on the sand, and it crawls up to its mother
+     back    Ana home to the beach; she comes over again: thanks, and done */
+const TPR = { stage: 'idle', M: null, park: null, snooze: null, kT: 0, taxi: null, ana: null, pupT: 0 };
+const TPR_LOOK_ANA = () => ftLooks().ana;
+/* the spots, laid off the real waterline at the rescue's latitude and Seal Island's own rim */
+function tprSpots(){
+  if(tprSpots.c) return tprSpots.c;
+  const s = scn(), ow = s && s.ow; if(!ow || !s.route) return null;
+  const wf = owWaterFn(s, ow), ds = s.route.dateStr, Y = 18000;
+  let ex = null; for(let x = -4000; x > -14000; x -= 50) if(wf(x, Y, ds)){ ex = x; break; }
+  const I = ncIsles().find(q => q[3] === 'Seal Island'); if(ex == null || !I) return null;
+  const ix = I[0]*BLOCK, iy = I[1]*BLOCK, rE = ncIsleR(I, Math.PI, 0);
+  const shore = { x: ix + rE, y: iy };
+  return (tprSpots.c = {
+    I, ix, iy, R: I[2]*BLOCK, shore,
+    pup: { x: ex + 260, y: Y + 40 }, ana: { x: ex + 400, y: Y - 60 },
+    bay: hospBay(ex + 900, Y), launch: { x: ex - 520, y: Y, a: Math.PI },
+    ring: { x: shore.x + 380, y: iy },
+    drop: { x: shore.x - 80, y: iy + 10 }, mum: { x: shore.x - 300, y: iy + 90 } });
+}
+function tprShown(scene){
   return storyDone('feeding-time') && !storyDone('tide-pool-rescue') && !fleetCur() && !FU.run && FT.stage === 'idle' && !storiesHidden('tide-pool-rescue') && missionWindowOpen('tide-pool-rescue') && !scene._inside;
 }
-function tpAnaAt(now){
-  if(TPR.stage !== 'out' && TPR.stage !== 'hand') return null;
-  const A = TP_RUN.ana, P = TP_RUN.pup;
-  return { x: A.x, y: A.y, th: TPR.stage === 'hand' ? Math.atan2(TP_RUN.ring.y - A.y, TP_RUN.ring.x - A.x) : lhGlance(Math.atan2(P.y - A.y, P.x - A.x), now, 9), moving: false };
+/* where Ana is on the sand (walking to him and back, or at her place by the pup); null while she is aboard */
+function tprAnaAt(now){
+  const S = tprSpots(), R = TPR; if(!S) return null;
+  if(R.stage === 'out' || R.stage === 'drop' || R.stage === 'back') return null;
+  if(R.stage === 'idle' && storyDone('tide-pool-rescue')) return null;
+  if(R.M){ const p = hospWalkAt(R.M, now); if(p) return p; }
+  return { x: S.ana.x, y: S.ana.y, th: lhGlance(Math.atan2(S.pup.y - S.ana.y, S.pup.x - S.ana.x), now, 9), moving: false };
 }
-function tpAnaSayAt(){ const s = scn(), p = s && tpAnaAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
-/* THE SEAL PUP (new: no seal in the game before -- built as an animal of the dogs' kind, low and long): its body a tapering
-   grey sausage along its heading, pale belly, two fore-flippers, the tail flippers, the head up at the front, dark eyes and nose.
-   Painted back to front: the far flipper, the body, the near flipper, the head. z its belly; `up` how high it holds its head */
-function tpDrawPup(scene, g, x, y, z, yaw, up, now){
-  const K = scene.K, c = Math.cos(yaw), sn = Math.sin(yaw);
-  const P = (a, b, h) => scene.W(x + a*c - b*sn, y + a*sn + b*c, z + h);
-  const ell = (q, rx, ry, col, al) => { g.fillStyle(col, al == null ? 1 : al); g.fillEllipse(q.x, q.y, rx*2*K, ry*2*K); };
-  const GREY = 0x8e989e, DK = 0x6a7379, BELLY = 0xc9cfd2;
-  ell(P(0, 0, 0), 30, 12, 0x000000, 0.18);                                         // its shadow
-  const nearB = (-sn + c) > 0 ? 1 : -1;                                             // (which flank faces the eye)
-  ell(P(10, -nearB*12, 3), 7, 4, DK);                                               // far fore-flipper
+function tprAnaSayAt(){ const s = scn(), now = s && s.time.now, p = s && tprAnaAt(now);
+  if(p) return { x: p.x, y: p.y, z: 0 };
+  const ow = s && s.ow; if(!ow) return null; const q = ftCoolerOnTaxi(ow.px, ow.py, ow.yaw); return { x: q.x, y: q.y, z: 40 }; }
+/* A SEAL (new -- none in the game before: an animal low and long, as the dogs are): its body a tapering sausage along its heading,
+   the far fore-flipper, the body, the tail flippers, the belly toward the eye, the near fore-flipper, the head up at the front (eyes
+   and nose to the eye) -- back to front. sc its size (a pup 1, the colony's grown ones about twice), col its coat, up its head's lift */
+function tpDrawPup(scene, g, x, y, z, yaw, up, now, sc, col){
+  sc = sc || 1;
+  const K = scene.K*sc, c = Math.cos(yaw), sn = Math.sin(yaw);
+  const P = (a, b, h) => scene.W(x + (a*c - b*sn)*sc, y + (a*sn + b*c)*sc, z + h*sc);
+  const ell = (q, rx, ry, cc, al) => { g.fillStyle(cc, al == null ? 1 : al); g.fillEllipse(q.x, q.y, rx*2*K, ry*2*K); };
+  const shadeC = (c, k) => ((Math.min(255, ((c >> 16) & 255)*k)|0) << 16) | ((Math.min(255, ((c >> 8) & 255)*k)|0) << 8) | (Math.min(255, (c & 255)*k)|0);
+  const GREY = col || 0x8e989e, DK = shadeC(GREY, 0.75), BELLY = shadeC(GREY, 1.35);
+  ell(P(0, 0, 0), 30, 12, 0x000000, 0.18);
+  const nearB = (-sn + c) > 0 ? 1 : -1;
+  ell(P(10, -nearB*12, 3), 7, 4, DK);
   for(let k = 0; k <= 6; k++){ const a = -26 + k*8, r = 7 + 5*Math.sin(Math.PI*(k + 1)/8); ell(P(a, 0, r*0.9), r*1.15, r*0.85, k < 2 ? DK : GREY); }
-  ell(P(-30, 0, 3), 8, 3.5, DK);                                                    // tail flippers
-  ell(P(6, nearB*4, 5), 9, 4, BELLY, 0.7);                                          // belly toward the eye
-  ell(P(10, nearB*12, 3), 7, 4, DK);                                                // near fore-flipper
-  const bob = Math.sin(now*0.004)*2, hd = P(26, 0, 12 + up + bob);
+  ell(P(-30, 0, 3), 8, 3.5, DK);
+  ell(P(6, nearB*4, 5), 9, 4, BELLY, 0.7);
+  ell(P(10, nearB*12, 3), 7, 4, DK);
+  const bob = Math.sin(now*0.004 + x*0.01)*2, hd = P(26, 0, 12 + up + bob);
   ell(hd, 9.5, 8.5, GREY);
-  const fx = Math.cos(yaw) - Math.sin(yaw) > -0.2;                                  // face toward the eye: eyes and nose show
-  if(fx){ const e1 = P(31, -4, 15 + up + bob), e2 = P(31, 4, 15 + up + bob), ns = P(35, 0, 11 + up + bob);
+  if(Math.cos(yaw) - Math.sin(yaw) > -0.2){ const e1 = P(31, -4, 15 + up + bob), e2 = P(31, 4, 15 + up + bob), ns = P(35, 0, 11 + up + bob);
     ell(e1, 1.8, 1.8, 0x1a1c1e); ell(e2, 1.8, 1.8, 0x1a1c1e); ell(ns, 2.2, 1.6, 0x2a2c2e); }
 }
-function tpMeet(scene, ow){ ftMeet(scene, ow); TPR.M = FT.M; FT.M = null; }
-function tpLoan(){
-  const scene = scn(), R = TPR, S = ftSpots();
+/* THE COLONY on Seal Island: grown seals over its rock and sand, each its own spot, heading, size and coat (seeded once), clear of the
+   landing's way up from the water to the mother; the mother near the landing, turned to it */
+function sealColony(){
+  if(sealColony.c) return sealColony.c;
+  const S = tprSpots(); if(!S) return [];
+  const rr = mulberry32(0x5ea15), out = [], COATS = [0x8e989e, 0x7d746a, 0x9a9286, 0x6f7a80, 0xa3a7a6, 0x857a6c];
+  for(let k = 0; k < 3000 && out.length < 110; k++){
+    const a = rr()*Math.PI*2, d = 0.25 + Math.sqrt(rr())*0.68, r = ncIsleR(S.I, a, -60)*d, x = S.ix + Math.cos(a - Math.PI)*r, y = S.iy + Math.sin(a - Math.PI)*r;
+    if(Math.abs(y - S.iy) < 130 && x > S.mum.x - 60) continue;                                    // (the landing's way up)
+    if(Math.hypot(x - S.mum.x, y - S.mum.y) < 170) continue;
+    if(out.some(q => Math.hypot(q.x - x, q.y - y) < 125)) continue;
+    out.push({ x, y, yaw: rr()*Math.PI*2, sc: 1.7 + rr()*0.6, col: COATS[Math.floor(rr()*COATS.length)], up: rr() < 0.4 ? 8 : 0 });
+  }
+  out.push({ x: S.mum.x, y: S.mum.y, yaw: 0.15, sc: 2.1, col: 0x857a6c, up: 6, mum: true });
+  return (sealColony.c = out);
+}
+/* the pup: by Ana on the beach; aboard in her arms; set down and crawling to its mother; then beside her for good */
+function tprPupAt(now){
+  const S = tprSpots(), R = TPR; if(!S) return null;
+  if(R.stage === 'idle' && storyDone('tide-pool-rescue') || R.stage === 'back' || R.stage === 'thanks' || (R.stage === 'drop' && R.pupT && now > R.pupT)){
+    const t0 = R.pupT || 0, u = R.stage === 'drop' && R.pupT ? Math.min(1, (now - t0)/3600) : 1, e = u*u*(3 - 2*u);
+    const to = { x: S.mum.x + 90, y: S.mum.y - 60 }, x = S.drop.x + (to.x - S.drop.x)*e, y = S.drop.y + (to.y - S.drop.y)*e + Math.sin(u*Math.PI*6)*6*(1 - u);
+    return { x, y, z: 0, yaw: Math.atan2(to.y - S.drop.y, to.x - S.drop.x) + (u >= 1 ? Math.PI*0.85 : 0), up: u >= 1 ? 4 : 1, isle: true };
+  }
+  if(R.stage === 'idle' || R.stage === 'ask') return { x: S.pup.x, y: S.pup.y, z: 0, yaw: Math.PI*0.85, up: 2 };
+  return null;   // (in Ana's arms)
+}
+function tprMeet(scene, ow){
+  const now = scene.time.now, p = tprAnaAt(now) || tprSpots().ana;
+  TPR.M = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, meetSide(ow, p, scene), scene), { th0: p.th });
+}
+function tprLoan(){
+  const scene = scn(), R = TPR, S = tprSpots();
   if(!scene || !S || R.stage !== 'ask') return;
   hospSayCard(null); cineBars(false);
-  if(FT.theo) FT.theo.leave = scene.time.now;
   R.M = null; R.park = boatLoanStart(scene, 'boat:watertaxi', S.launch);
-  R.stage = 'out'; R.aboard = false; R.swing = null; R.taxi = null;
-  boatNav(scene, 'tprescue', TP_RUN.ring, "The seal pup, down the coast");
+  R.stage = 'out'; R.taxi = null; R.pupT = 0;
+  boatNav(scene, 'tprescue', S.ring, "Seal Island");
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
-function tpDecline(){ const scene = scn(); hospSayCard(null); cineBars(false); if(FT.theo && scene) FT.theo.leave = scene.time.now; TPR.M = null; TPR.stage = 'idle'; TPR.snooze = ftSpots() && ftSpots().bay; }
-function tpTakeAboard(){
-  const scene = scn(), R = TPR; if(!scene || R.stage !== 'hand') return;
+function tprDecline(){ const scene = scn(); hospSayCard(null); cineBars(false); if(TPR.M && scene) TPR.M.leave = scene.time.now; TPR.stage = 'idle'; TPR.snooze = tprSpots() && tprSpots().bay; }
+function tprSetDown(){
+  const scene = scn(), R = TPR; if(!scene || R.stage !== 'drop') return;
   hospSayCard(null);
-  R.swing = { from: 'sand', t0: scene.time.now }; R.stage = 'back';
-  boatNav(scene, 'tprescue', ftSpots().launch, "Back up the coast to Theo");
+  R.pupT = scene.time.now + 1300;            // (swung down onto the sand, then the crawl)
+  R.swingT = scene.time.now;
   if(typeof sfxThump === "function") sfxThump(0.2);
 }
-function tpFinish(){
+function tprFinish(){
   const scene = scn(), R = TPR; if(!scene || R.stage !== 'thanks') return;
   hospSayCard(null); cineBars(false);
-  if(FT.theo) FT.theo.leave = scene.time.now;
-  R.M = null; R.stage = 'idle'; R.snooze = ftSpots() && ftSpots().bay; R.swing = null;
+  if(R.M) R.M.leave = scene.time.now;
+  R.stage = 'idle'; R.snooze = tprSpots() && tprSpots().bay;
   const first = !storyDone('tide-pool-rescue');
   missionComplete('tide-pool-rescue'); sliceSync();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
   const Sl = SLICES.find(q => q.by === 'tide-pool-rescue');
   if(first && Sl) collectCard([], "Tide Pool Rescue: done! " + Sl.name + " is open to you and your crew.");
 }
-function tpTick(scene, ow){
-  const R = TPR, now = scene.time.now, S = ftSpots();
+function tprTick(scene, ow){
+  const R = TPR, now = scene.time.now, S = tprSpots();
   if(!S || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
   if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
-  const sailing = FLEET_LOAN === 'boat:watertaxi' && (R.stage === 'out' || R.stage === 'hand' || R.stage === 'back');
-  if(sailing) ftBoost(ow, R.stage === 'back' ? S.launch : TP_RUN.ring); else if(R.stage !== 'idle') ftBoostOff();
+  const sailing = FLEET_LOAN === 'boat:watertaxi' && (R.stage === 'out' || R.stage === 'drop' || R.stage === 'back');
+  if(sailing) ftBoost(ow, R.stage === 'back' ? S.launch : S.ring); else if(R.stage !== 'idle') ftBoostOff();
   switch(R.stage){
     case 'idle': {
-      if(!tpShown(scene) || R.snooze || matHighlightState(scene, S.bay.mat, scene.mode) !== "armed") return;
-      ow.vel = 0; R.stage = 'ask'; cineBars(true); tpMeet(scene, ow);
+      if(!tprShown(scene) || R.snooze || matHighlightState(scene, S.bay.mat, scene.mode) !== "armed") return;
+      ow.vel = 0; R.stage = 'ask'; cineBars(true); tprMeet(scene, ow);
+      if(typeof sfxThump === "function") sfxThump(0.2);
       return;
     }
     case 'ask': case 'thanks': {
-      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) tpMeet(scene, ow); return; }
+      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) tprMeet(scene, ow); return; }
       const M = R.M; if(!M) return;
-      meetTick(scene, ow, M);
+      if(M.leave == null) meetTick(scene, ow, M);
       if(!M.card && now - M.t0 > M.walkMs){
         M.card = true;
-        if(R.stage === 'ask') hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "On my way!", ok: tpLoan, no: { btn: "Not now", ok: tpDecline },
-          say: "A seal pup's stranded down the coast. Ana's with her. Bring her in?" });
-        else hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "Anytime!", ok: tpFinish, say: "There she is. We'll get her strong again." });
+        if(R.stage === 'ask') hospSayCard({ who: "Ana, Sunset Pier Aquarium", at: tprAnaSayAt, btn: "My crew can take her home!", ok: tprLoan, no: { btn: "Not now", ok: tprDecline },
+          say: "This pup's lost her mum. Her colony's out on Seal Island." });
+        else hospSayCard({ who: "Ana, Sunset Pier Aquarium", at: tprAnaSayAt, btn: "Anytime!", ok: tprFinish, say: "She's home. Thank your crew for me." });
       }
       return;
     }
     case 'out': {
-      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(TP_RUN.ring.x - ow.px, TP_RUN.ring.y - ow.py) > 300) return;
-      R.stage = 'hand'; ow.vel = 0; boatNavClear(scene, 'tprescue');
-      hospSayCard({ who: "Ana, Sunset Pier Aquarium", at: tpAnaSayAt, btn: "Easy does it.", ok: tpTakeAboard, say: "Here she is. Gently." });
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.ring.x - ow.px, S.ring.y - ow.py) > 320) return;
+      R.stage = 'drop'; ow.vel = 0; boatNavClear(scene, 'tprescue');
+      hospSayCard({ who: "Ana, Sunset Pier Aquarium", at: tprAnaSayAt, btn: "Go on, little one!", ok: tprSetDown, say: "There's her mum. Let's set her down." });
+      return;
+    }
+    case 'drop': {
+      if(!R.pupT || now < R.pupT + 3800) return;
+      R.stage = 'back';
+      boatNav(scene, 'tprescue', S.launch, "Ana home to the beach");
       return;
     }
     case 'back': {
-      if(R.swing && now - R.swing.t0 > 1300){ R.swing = null; R.aboard = true; }
-      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.launch.x - ow.px, S.launch.y - ow.py) > 300) return;
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.launch.x - ow.px, S.launch.y - ow.py) > 320) return;
       boatNavClear(scene, 'tprescue'); ftBoostOff();
       const b = boatLoanEnd(scene, R.park);
       R.taxi = Object.assign(b, { t0: now + 1800, yaw0: b.yaw });
-      R.park = null; R.aboard = false; R.swing = { from: 'taxi', t0: now, at: { x: b.x, y: b.y, yaw: b.yaw } };
-      R.stage = 'thanks'; R.kT = now + 1500; R.M = null;
+      R.park = null; R.stage = 'thanks'; R.kT = now + 900; R.M = null; cineBars(true);
       if(typeof sfxThump === "function") sfxThump(0.3);
       return;
     }
   }
 }
-function tpQueue(scene, vq){
-  const R = TPR, ow = scene.ow, S = ftSpots();
+function tprQueue(scene, vq){
+  const R = TPR, ow = scene.ow, S = tprSpots();
   if(!S || !ow || !ow.on || !owTripMode(scene.mode)) return;
-  const now = scene.time.now;
-  if(R.stage === 'idle' && tpShown(scene)) boatBayQueue(scene, vq, S.bay, storyIcon('tide-pool-rescue', 'flag'));
-  boatParkQueue(scene, vq, 'tp', R.park);
-  /* Ana on the sand, and the pup by her till it goes aboard */
-  const an = tpAnaAt(now), L = ftLooks().ana;
-  if(an && scene.visWorldPt(an.x, an.y, 80, 200)) vq.push({ depth: an.x + an.y, fn: g => scene.drawPersonHull(g, an.x, an.y, 0, an.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, null) });
-  const P = TP_RUN.pup;
-  if((R.stage === 'out' || R.stage === 'hand') && scene.visWorldPt(P.x, P.y, 80, 60)) vq.push({ depth: P.x + P.y, fn: g => tpDrawPup(scene, g, P.x, P.y, 0, Math.PI*0.85, 2, now) });
-  if(R.stage === 'out' && scene.visWorldPt(TP_RUN.ring.x, TP_RUN.ring.y, 300, 60)){ const A = TP_RUN.ring;
-    vq.push({ depth: A.x + A.y - 300, fn: (g, t) => boatRing(scene, g, A.x, A.y, 260, 0xff7a1a, 0.9, t, 6) });
-    vq.push({ depth: A.x + A.y + 1, fn: (g, t) => scene.drawBeacon(g, A.x, A.y, 'flag', t) }); }
-  if(R.stage === 'back' && scene.visWorldPt(S.launch.x, S.launch.y, 300, 60)){ const A = S.launch;
-    vq.push({ depth: A.x + A.y - 300, fn: (g, t) => boatRing(scene, g, A.x, A.y, 260, 0xff7a1a, 0.9, t, 6) });
-    vq.push({ depth: A.x + A.y + 1, fn: (g, t) => scene.drawBeacon(g, A.x, A.y, 'anchor', t) }); }
-  /* the cooler, the pup's head over its rim: swung from the sand to the foredeck, riding there, then swung ashore to Theo */
-  const cooler = (q, yaw) => vq.push({ depth: q.x + q.y + 400, fn: g => { ftDrawCooler(scene, g, q.x, q.y, q.z, yaw);
-    /* the pup up out of it: its neck from inside the rim, the head over it, eyes and nose to the eye */
-    const K = scene.K, bob = Math.sin(now*0.004)*1.5, nk = scene.W(q.x, q.y, q.z + 26), h = scene.W(q.x, q.y, q.z + 44 + bob);
-    g.fillStyle(0x6a7379, 1); g.fillEllipse(nk.x, nk.y, 22*K, 14*K);
-    g.fillStyle(0x8e989e, 1); g.fillEllipse((nk.x + h.x)/2, (nk.y + h.y)/2, 21*K, 20*K); g.fillEllipse(h.x, h.y, 26*K, 22*K);
-    g.fillStyle(0x1a1c1e, 1); g.fillEllipse(h.x - 5.5*K, h.y - 2*K, 4.5*K, 4.5*K); g.fillEllipse(h.x + 5.5*K, h.y - 2*K, 4.5*K, 4.5*K);
-    g.fillStyle(0x2a2c2e, 1); g.fillEllipse(h.x, h.y + 4.5*K, 6*K, 4*K); } });
-  const sw = R.swing, ease = u => u*u*(3 - 2*u);
-  if(FLEET_LOAN === 'boat:watertaxi' && (R.aboard || (sw && sw.from === 'sand'))){
-    const on = ftCoolerOnTaxi(ow.px, ow.py, ow.yaw);
-    let q = on;
-    if(sw && sw.from === 'sand'){ const e = ease(Math.min(1, (now - sw.t0)/1300)), a = { x: P.x, y: P.y, z: 0 };
-      q = { x: a.x + (on.x - a.x)*e, y: a.y + (on.y - a.y)*e, z: a.z + (on.z - a.z)*e + 160*Math.sin(Math.PI*e) }; }
-    cooler(q, ow.yaw);
+  const now = scene.time.now, L = TPR_LOOK_ANA();
+  if(R.stage === 'idle' && tprShown(scene)) boatBayQueue(scene, vq, S.bay, storyIcon('tide-pool-rescue', 'flag'));
+  boatParkQueue(scene, vq, 'tpr', R.park);
+  /* the colony (live: their heads bob), culled to the screen */
+  if(scene.visWorldPt(S.ix, S.iy, S.R*1.3, 200)) for(const q of sealColony()){
+    if(!scene.visWorldPt(q.x, q.y, 120, 80)) continue;
+    vq.push({ depth: q.x + q.y, fn: g => tpDrawPup(scene, g, q.x, q.y, 0, q.yaw + (q.mum ? 0 : Math.sin(now*0.0004 + q.x)*0.06), q.up, now, q.sc, q.col) });
   }
-  if(sw && sw.from === 'taxi'){
-    const e = ease(Math.min(1, (now - sw.t0)/1300)), a = ftCoolerOnTaxi(sw.at.x, sw.at.y, sw.at.yaw), b = { x: S.edge.x, y: S.edge.y, z: 0 };
-    cooler({ x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e, z: a.z + (b.z - a.z)*e + 160*Math.sin(Math.PI*e) }, sw.at.yaw);
+  /* Ana on the sand */
+  const an = tprAnaAt(now);
+  if(an && scene.visWorldPt(an.x, an.y, 80, 200)){ const mv = !!an.moving;
+    vq.push({ depth: an.x + an.y, fn: g => scene.drawPersonHull(g, an.x, an.y, 0, an.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(an.x, an.y) : 0, mv, 0, 0, null, L.uniform, false, null) }); }
+  /* the pup (by Ana, crawling up to its mother, beside her) */
+  const pp = tprPupAt(now);
+  if(pp && scene.visWorldPt(pp.x, pp.y, 80, 60)) vq.push({ depth: pp.x + pp.y + (pp.isle ? 1 : 0), fn: g => tpDrawPup(scene, g, pp.x, pp.y, pp.z, pp.yaw, pp.up, now, 1, 0x9aa3a8) });
+  /* Ana aboard, on the foredeck, the pup in her arms (until it is swung down onto the island's sand) */
+  if(FLEET_LOAN === 'boat:watertaxi' && (R.stage === 'out' || R.stage === 'drop' || R.stage === 'back')){
+    const q = ftCoolerOnTaxi(ow.px, ow.py, ow.yaw), th = R.stage === 'drop' ? Math.atan2(S.drop.y - q.y, S.drop.x - q.x) : ow.yaw;
+    const holding = R.stage === 'out' || (R.stage === 'drop' && !R.swingT);
+    vq.push({ depth: q.x + q.y + 420, fn: g => {
+      const thW = th - Math.PI/2, lift = holding ? 0.45 : 0;
+      const bag = holding ? () => { const hp = scene.handWorldPos(q.x, q.y, thW, L.build, lift); tpDrawPup(scene, g, hp.x, hp.y, q.z + hp.z - 28, th + Math.PI/2, 3, now, 0.8, 0x9aa3a8); } : null;
+      scene.drawPersonHull(g, q.x, q.y, q.z, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, lift, bag, L.uniform, false, null); } });
+    /* the swing down: from her arms in an arc to the sand */
+    if(R.stage === 'drop' && R.swingT && now < R.pupT){
+      const u = Math.min(1, (now - R.swingT)/1300), e = u*u*(3 - 2*u), a = { x: q.x, y: q.y, z: q.z + 50 }, b = { x: S.drop.x, y: S.drop.y, z: 0 };
+      const x = a.x + (b.x - a.x)*e, y = a.y + (b.y - a.y)*e, z = a.z + (b.z - a.z)*e + 140*Math.sin(Math.PI*e);
+      vq.push({ depth: x + y + 430, fn: g => tpDrawPup(scene, g, x, y, z, Math.PI, 2, now, 1, 0x9aa3a8) });
+    }
   }
+  /* the rings he sails to */
+  const ring = (A, icon) => { if(!scene.visWorldPt(A.x, A.y, 300, 60)) return;
+    vq.push({ depth: A.x + A.y - 300, fn: (g, t) => boatRing(scene, g, A.x, A.y, 260, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: A.x + A.y + 1, fn: (g, t) => scene.drawBeacon(g, A.x, A.y, icon, t) }); };
+  if(R.stage === 'out') ring(S.ring, 'flag');
+  if(R.stage === 'back') ring(S.launch, 'anchor');
   if(R.taxi){
     const b = R.taxi, u = Math.max(0, now - b.t0), d = 0.00012*u*u/2, yaw = b.yaw0 + Math.min(1, u/2500)*owWrapAngle(Math.PI/2 + 0.25 - b.yaw0);
     const x = b.x + Math.cos(yaw)*Math.min(d, 99999), y = b.y + Math.sin(yaw)*Math.min(d, 99999);
@@ -200327,15 +200390,15 @@ function tpQueue(scene, vq){
     else { const bb = { x, y, yaw, speed: Math.min(0.26, 0.00012*u) }; vq.push({ depth: x + y, fn: (g, t) => boatDrawAt(scene, g, 'boat:watertaxi', bb, t) }); }
   }
 }
-SEASON_HOOKS.tick.push(tpTick);
-SEASON_HOOKS.queue.push(tpQueue);
-MISSIONS['tide-pool-rescue'] = { name: 'Tide Pool Rescue', giver: 'Theo, Sunset Pier Aquarium', window: 'day', needs: 'feeding-time', places: ["the Flats' west beach", 'the sand down the coast'],
-  steps: ["Theo, on the Flats' west beach", 'The water taxi, off the beach', 'Down the coast to Ana and the pup', 'Back up the coast to Theo'],
+SEASON_HOOKS.tick.push(tprTick);
+SEASON_HOOKS.queue.push(tprQueue);
+MISSIONS['tide-pool-rescue'] = { name: 'Tide Pool Rescue', giver: 'Ana, Sunset Pier Aquarium', window: 'day', needs: 'feeding-time', places: ["the Flats' west beach", 'Seal Island'],
+  steps: ["Ana and the lost pup, on the Flats' west beach", 'The crew boat, off the beach', 'Out to Seal Island', 'The pup to her mother', 'Ana home to the beach'],
   reward: {},
   busy: () => TPR.stage !== 'idle',
-  item: () => TPR.aboard ? { id: 'pup', name: 'the seal pup', tip: 'crewReturns' } : null,
-  next: () => ({ ask: 'Hear Theo out', out: 'Down the coast to Ana and the pup', hand: 'Ana', back: 'Back up the coast to Theo', thanks: 'Theo' })[TPR.stage] || "Theo, on the Flats' west beach",
-  start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
+  item: () => null,
+  next: () => ({ ask: 'Hear Ana out', out: 'Out to Seal Island', drop: 'The pup to her mother', back: 'Ana home to the beach', thanks: 'Ana' })[TPR.stage] || "Ana and the lost pup, on the Flats' west beach",
+  start: () => { const S = tprSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ==================== THE BOAT RACE (side mission 'boat-race'; opens with Harbour Survey: SEASON_ONE.sideAfter) ====================
    Riptide, Silverline's harbour boat (Sir, 2026-12-12: "he is a survey boat but he does towing for stranded sailers or moving boats in and out
    of the harbor once we beat him we unlock the ability to take that over for the tipsy fleet"; 2026-12-13: Silverline holds the harbour's towing
@@ -224823,7 +224886,8 @@ class WorldScene extends Phaser.Scene {
         for(const I of ncIsles()){ const ix = I[0]*BLOCK, iy = I[1]*BLOCK, rr = I[2]*BLOCK*1.4 + 120;
           if(ix + rr < this.camX - span || ix - rr > this.camX + span || iy + rr < this.camY - span || iy - rr > this.camY + span) continue;
           const c = this.W(ix, iy, 0);
-          for(const [out, col] of [[110, 0x9fcfdc], [0, 0xf0e2ae], [-BLOCK*0.24, 0x8fbf7a], [-BLOCK*0.5, 0x7aad69]]){
+          const rock = I[4] && I[4].rock;
+          for(const [out, col] of rock ? [[110, 0x9fcfdc], [0, 0xf0e2ae], [-BLOCK*0.14, 0xa49d90], [-BLOCK*0.32, 0x8f897e]] : [[110, 0x9fcfdc], [0, 0xf0e2ae], [-BLOCK*0.24, 0x8fbf7a], [-BLOCK*0.5, 0x7aad69]]){
             const ring = ncIsleRing(I, out).map(p => this.W(p.x, p.y, 0));
             for(let k = 0; k < ring.length; k++) this.quadOn(g, [c, ring[k], ring[(k + 1) % ring.length]], col); } }
         /* Driftwood Lagoon: its wet sand, its water, its still middle */
@@ -271226,7 +271290,7 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
     /* THE SEA BY ITS DEPTH (the natural survey's look): shallows in rings off the waterline and round the keys, a pale wash at the sand */
     for(const [o, c] of MAP_SEA.rings){ cpoly(coastBeachPoly(grid, o*BLOCK), c); for(const I of ncIsles()) cpoly(ncIsleRing(I, o*BLOCK*0.7), c); }
     cpoly(coastBeachPoly(grid, 0), "#e6d6a2");
-    for(const I of ncIsles()){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), cgreen || "#8cb292"); }   // (the crown: the ground's own relief, mapTopoPattern)
+    for(const I of ncIsles()){ cpoly(ncIsleRing(I, 0), "#e6d6a2"); cpoly(ncIsleRing(I, -BLOCK*0.24), I[4] && I[4].rock ? "#a49d90" : (cgreen || "#8cb292")); }   // (the crown: the ground's own relief, mapTopoPattern)
     /* THE KEYS' DOCKS AND WALLS (isleDocks; Sir, 2026-11-30): the wall's stones, the decks, the big keys' skiffs */
     for(const D of isleDocks()){
       for(const st of D.stones) cring(st.x, st.y, st.r*0.9, "#8a8378");
@@ -274857,7 +274921,10 @@ function shoreLineOf(grid){
 /* THE ISLANDS (the natural survey's keys offshore): a sandy rim round a grassy crown, out in the bay where nothing he can reach
    goes, clear of the pier, the aquarium and the harbor. [x, y, r] in blocks from the city's corner node; the rim wobbles. Land for
    the collision and the index (oceanWaterAt is false on one), scenery for everything else. */
-const NC_ISLES_BASE = [[-5.6, 8.6, 0.9, 'Pelican Key'], [-4.6, 23.5, 1.15, 'Sunset Key'], [8, 31.4, 1.2, 'Driftwood Key'], [27, 32.2, 0.8, 'Gull Rock'], [38.4, 31.4, 0.75, 'Mirador Rock']];
+const NC_ISLES_BASE = [[-5.6, 8.6, 0.9, 'Pelican Key'], [-4.6, 23.5, 1.15, 'Sunset Key'], [8, 31.4, 1.2, 'Driftwood Key'], [27, 32.2, 0.8, 'Gull Rock'], [38.4, 31.4, 0.75, 'Mirador Rock'],
+  /* SEAL ISLAND (Sir, 2026-12-17: "the pup should be returned to an island where the rest of the seals are ... an island that is covered in seal"):
+     new, off the Flats' beach west of the Boat Race's lane, its colony laid on it by TIDE POOL RESCUE (sealColony) */
+  [-6.7, 4.5, 0.55, 'Seal Island', { rock: true }]];   // (rock: grey stone where a key's grass would be -- a haul-out, no crown)
 /* LIGHTHOUSE KEY (Sir, 2026-11-29: "we need to make our light house island bigger like the new ones we made on the map"): the
    Harbor Light's rock was a platform alone in the sea; it is now the east point of a key of its own, sand round a grassy crown,
    sized as its neighbours. The light, its landing, its boulders and its dock stay just where they were (harborGeo: the
