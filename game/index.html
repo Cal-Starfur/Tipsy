@@ -200174,6 +200174,168 @@ MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aqu
   next: () => ({ ask: 'Hear Theo out', load: 'Theo is bringing the fish aboard', out: "Down the coast to Sunset Pier's aquarium", hand: 'Ana, at the pier', back: 'Back up the coast to Theo', thanks: 'Theo' })[FT.stage] || "Theo, on the Flats' west beach",
   start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ---- (Feeding Time ends) ---- */
+/* ==================== TIDE POOL RESCUE (follow-up after Feeding Time; opens Boardwalk 6 -- HOOD SLICES) ====================
+   A seal pup stranded on the sand down the coast. Theo (Feeding Time's bay, ftMeet: his place draws him) sends Tipsey in the water
+   taxi (lent off the beach, as for the fish run; the sea open to a boat: hoodLockAllows); Ana waits on the sand by the pup, and at the
+   ring off her the pup goes aboard in the aquarium's cooler, its head out over the rim; back up the coast, swung ashore to Theo. */
+const TPR = { stage: 'idle', M: null, park: null, swing: null, aboard: false, snooze: null, kT: 0, taxi: null };
+const TP_RUN = { pup: { x: -7980, y: 32060 }, ana: { x: -7880, y: 31990 }, ring: { x: -8560, y: 32000 } };   // (the ring close in off the sand: Ana and the pup in view)
+function tpShown(scene){
+  return storyDone('feeding-time') && !storyDone('tide-pool-rescue') && !fleetCur() && !FU.run && FT.stage === 'idle' && !storiesHidden('tide-pool-rescue') && missionWindowOpen('tide-pool-rescue') && !scene._inside;
+}
+function tpAnaAt(now){
+  if(TPR.stage !== 'out' && TPR.stage !== 'hand') return null;
+  const A = TP_RUN.ana, P = TP_RUN.pup;
+  return { x: A.x, y: A.y, th: TPR.stage === 'hand' ? Math.atan2(TP_RUN.ring.y - A.y, TP_RUN.ring.x - A.x) : lhGlance(Math.atan2(P.y - A.y, P.x - A.x), now, 9), moving: false };
+}
+function tpAnaSayAt(){ const s = scn(), p = s && tpAnaAt(s.time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; }
+/* THE SEAL PUP (new: no seal in the game before -- built as an animal of the dogs' kind, low and long): its body a tapering
+   grey sausage along its heading, pale belly, two fore-flippers, the tail flippers, the head up at the front, dark eyes and nose.
+   Painted back to front: the far flipper, the body, the near flipper, the head. z its belly; `up` how high it holds its head */
+function tpDrawPup(scene, g, x, y, z, yaw, up, now){
+  const K = scene.K, c = Math.cos(yaw), sn = Math.sin(yaw);
+  const P = (a, b, h) => scene.W(x + a*c - b*sn, y + a*sn + b*c, z + h);
+  const ell = (q, rx, ry, col, al) => { g.fillStyle(col, al == null ? 1 : al); g.fillEllipse(q.x, q.y, rx*2*K, ry*2*K); };
+  const GREY = 0x8e989e, DK = 0x6a7379, BELLY = 0xc9cfd2;
+  ell(P(0, 0, 0), 30, 12, 0x000000, 0.18);                                         // its shadow
+  const nearB = (-sn + c) > 0 ? 1 : -1;                                             // (which flank faces the eye)
+  ell(P(10, -nearB*12, 3), 7, 4, DK);                                               // far fore-flipper
+  for(let k = 0; k <= 6; k++){ const a = -26 + k*8, r = 7 + 5*Math.sin(Math.PI*(k + 1)/8); ell(P(a, 0, r*0.9), r*1.15, r*0.85, k < 2 ? DK : GREY); }
+  ell(P(-30, 0, 3), 8, 3.5, DK);                                                    // tail flippers
+  ell(P(6, nearB*4, 5), 9, 4, BELLY, 0.7);                                          // belly toward the eye
+  ell(P(10, nearB*12, 3), 7, 4, DK);                                                // near fore-flipper
+  const bob = Math.sin(now*0.004)*2, hd = P(26, 0, 12 + up + bob);
+  ell(hd, 9.5, 8.5, GREY);
+  const fx = Math.cos(yaw) - Math.sin(yaw) > -0.2;                                  // face toward the eye: eyes and nose show
+  if(fx){ const e1 = P(31, -4, 15 + up + bob), e2 = P(31, 4, 15 + up + bob), ns = P(35, 0, 11 + up + bob);
+    ell(e1, 1.8, 1.8, 0x1a1c1e); ell(e2, 1.8, 1.8, 0x1a1c1e); ell(ns, 2.2, 1.6, 0x2a2c2e); }
+}
+function tpMeet(scene, ow){ ftMeet(scene, ow); TPR.M = FT.M; FT.M = null; }
+function tpLoan(){
+  const scene = scn(), R = TPR, S = ftSpots();
+  if(!scene || !S || R.stage !== 'ask') return;
+  hospSayCard(null); cineBars(false);
+  if(FT.theo) FT.theo.leave = scene.time.now;
+  R.M = null; R.park = boatLoanStart(scene, 'boat:watertaxi', S.launch);
+  R.stage = 'out'; R.aboard = false; R.swing = null; R.taxi = null;
+  boatNav(scene, 'tprescue', TP_RUN.ring, "The seal pup, down the coast");
+  if(typeof sfxThump === "function") sfxThump(0.3);
+}
+function tpDecline(){ const scene = scn(); hospSayCard(null); cineBars(false); if(FT.theo && scene) FT.theo.leave = scene.time.now; TPR.M = null; TPR.stage = 'idle'; TPR.snooze = ftSpots() && ftSpots().bay; }
+function tpTakeAboard(){
+  const scene = scn(), R = TPR; if(!scene || R.stage !== 'hand') return;
+  hospSayCard(null);
+  R.swing = { from: 'sand', t0: scene.time.now }; R.stage = 'back';
+  boatNav(scene, 'tprescue', ftSpots().launch, "Back up the coast to Theo");
+  if(typeof sfxThump === "function") sfxThump(0.2);
+}
+function tpFinish(){
+  const scene = scn(), R = TPR; if(!scene || R.stage !== 'thanks') return;
+  hospSayCard(null); cineBars(false);
+  if(FT.theo) FT.theo.leave = scene.time.now;
+  R.M = null; R.stage = 'idle'; R.snooze = ftSpots() && ftSpots().bay; R.swing = null;
+  const first = !storyDone('tide-pool-rescue');
+  missionComplete('tide-pool-rescue'); sliceSync();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  const Sl = SLICES.find(q => q.by === 'tide-pool-rescue');
+  if(first && Sl) collectCard([], "Tide Pool Rescue: done! " + Sl.name + " is open to you and your crew.");
+}
+function tpTick(scene, ow){
+  const R = TPR, now = scene.time.now, S = ftSpots();
+  if(!S || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const sailing = FLEET_LOAN === 'boat:watertaxi' && (R.stage === 'out' || R.stage === 'hand' || R.stage === 'back');
+  if(sailing) ftBoost(ow, R.stage === 'back' ? S.launch : TP_RUN.ring); else if(R.stage !== 'idle') ftBoostOff();
+  switch(R.stage){
+    case 'idle': {
+      if(!tpShown(scene) || R.snooze || matHighlightState(scene, S.bay.mat, scene.mode) !== "armed") return;
+      ow.vel = 0; R.stage = 'ask'; cineBars(true); tpMeet(scene, ow);
+      return;
+    }
+    case 'ask': case 'thanks': {
+      if(R.stage === 'thanks' && !R.M){ if(now > R.kT) tpMeet(scene, ow); return; }
+      const M = R.M; if(!M) return;
+      meetTick(scene, ow, M);
+      if(!M.card && now - M.t0 > M.walkMs){
+        M.card = true;
+        if(R.stage === 'ask') hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "On my way!", ok: tpLoan, no: { btn: "Not now", ok: tpDecline },
+          say: "A seal pup's stranded down the coast. Ana's with her. Bring her in?" });
+        else hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "Anytime!", ok: tpFinish, say: "There she is. We'll get her strong again." });
+      }
+      return;
+    }
+    case 'out': {
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(TP_RUN.ring.x - ow.px, TP_RUN.ring.y - ow.py) > 300) return;
+      R.stage = 'hand'; ow.vel = 0; boatNavClear(scene, 'tprescue');
+      hospSayCard({ who: "Ana, Sunset Pier Aquarium", at: tpAnaSayAt, btn: "Easy does it.", ok: tpTakeAboard, say: "Here she is. Gently." });
+      return;
+    }
+    case 'back': {
+      if(R.swing && now - R.swing.t0 > 1300){ R.swing = null; R.aboard = true; }
+      if(FLEET_LOAN !== 'boat:watertaxi' || Math.hypot(S.launch.x - ow.px, S.launch.y - ow.py) > 300) return;
+      boatNavClear(scene, 'tprescue'); ftBoostOff();
+      const b = boatLoanEnd(scene, R.park);
+      R.taxi = Object.assign(b, { t0: now + 1800, yaw0: b.yaw });
+      R.park = null; R.aboard = false; R.swing = { from: 'taxi', t0: now, at: { x: b.x, y: b.y, yaw: b.yaw } };
+      R.stage = 'thanks'; R.kT = now + 1500; R.M = null;
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      return;
+    }
+  }
+}
+function tpQueue(scene, vq){
+  const R = TPR, ow = scene.ow, S = ftSpots();
+  if(!S || !ow || !ow.on || !owTripMode(scene.mode)) return;
+  const now = scene.time.now;
+  if(R.stage === 'idle' && tpShown(scene)) boatBayQueue(scene, vq, S.bay, storyIcon('tide-pool-rescue', 'flag'));
+  boatParkQueue(scene, vq, 'tp', R.park);
+  /* Ana on the sand, and the pup by her till it goes aboard */
+  const an = tpAnaAt(now), L = ftLooks().ana;
+  if(an && scene.visWorldPt(an.x, an.y, 80, 200)) vq.push({ depth: an.x + an.y, fn: g => scene.drawPersonHull(g, an.x, an.y, 0, an.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, null) });
+  const P = TP_RUN.pup;
+  if((R.stage === 'out' || R.stage === 'hand') && scene.visWorldPt(P.x, P.y, 80, 60)) vq.push({ depth: P.x + P.y, fn: g => tpDrawPup(scene, g, P.x, P.y, 0, Math.PI*0.85, 2, now) });
+  if(R.stage === 'out' && scene.visWorldPt(TP_RUN.ring.x, TP_RUN.ring.y, 300, 60)){ const A = TP_RUN.ring;
+    vq.push({ depth: A.x + A.y - 300, fn: (g, t) => boatRing(scene, g, A.x, A.y, 260, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: A.x + A.y + 1, fn: (g, t) => scene.drawBeacon(g, A.x, A.y, 'flag', t) }); }
+  if(R.stage === 'back' && scene.visWorldPt(S.launch.x, S.launch.y, 300, 60)){ const A = S.launch;
+    vq.push({ depth: A.x + A.y - 300, fn: (g, t) => boatRing(scene, g, A.x, A.y, 260, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: A.x + A.y + 1, fn: (g, t) => scene.drawBeacon(g, A.x, A.y, 'anchor', t) }); }
+  /* the cooler, the pup's head over its rim: swung from the sand to the foredeck, riding there, then swung ashore to Theo */
+  const cooler = (q, yaw) => vq.push({ depth: q.x + q.y + 400, fn: g => { ftDrawCooler(scene, g, q.x, q.y, q.z, yaw);
+    /* the pup up out of it: its neck from inside the rim, the head over it, eyes and nose to the eye */
+    const K = scene.K, bob = Math.sin(now*0.004)*1.5, nk = scene.W(q.x, q.y, q.z + 26), h = scene.W(q.x, q.y, q.z + 44 + bob);
+    g.fillStyle(0x6a7379, 1); g.fillEllipse(nk.x, nk.y, 22*K, 14*K);
+    g.fillStyle(0x8e989e, 1); g.fillEllipse((nk.x + h.x)/2, (nk.y + h.y)/2, 21*K, 20*K); g.fillEllipse(h.x, h.y, 26*K, 22*K);
+    g.fillStyle(0x1a1c1e, 1); g.fillEllipse(h.x - 5.5*K, h.y - 2*K, 4.5*K, 4.5*K); g.fillEllipse(h.x + 5.5*K, h.y - 2*K, 4.5*K, 4.5*K);
+    g.fillStyle(0x2a2c2e, 1); g.fillEllipse(h.x, h.y + 4.5*K, 6*K, 4*K); } });
+  const sw = R.swing, ease = u => u*u*(3 - 2*u);
+  if(FLEET_LOAN === 'boat:watertaxi' && (R.aboard || (sw && sw.from === 'sand'))){
+    const on = ftCoolerOnTaxi(ow.px, ow.py, ow.yaw);
+    let q = on;
+    if(sw && sw.from === 'sand'){ const e = ease(Math.min(1, (now - sw.t0)/1300)), a = { x: P.x, y: P.y, z: 0 };
+      q = { x: a.x + (on.x - a.x)*e, y: a.y + (on.y - a.y)*e, z: a.z + (on.z - a.z)*e + 160*Math.sin(Math.PI*e) }; }
+    cooler(q, ow.yaw);
+  }
+  if(sw && sw.from === 'taxi'){
+    const e = ease(Math.min(1, (now - sw.t0)/1300)), a = ftCoolerOnTaxi(sw.at.x, sw.at.y, sw.at.yaw), b = { x: S.edge.x, y: S.edge.y, z: 0 };
+    cooler({ x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e, z: a.z + (b.z - a.z)*e + 160*Math.sin(Math.PI*e) }, sw.at.yaw);
+  }
+  if(R.taxi){
+    const b = R.taxi, u = Math.max(0, now - b.t0), d = 0.00012*u*u/2, yaw = b.yaw0 + Math.min(1, u/2500)*owWrapAngle(Math.PI/2 + 0.25 - b.yaw0);
+    const x = b.x + Math.cos(yaw)*Math.min(d, 99999), y = b.y + Math.sin(yaw)*Math.min(d, 99999);
+    if(u > 3000 && !scene.visWorldPt(x, y, 500, 200)) R.taxi = null;
+    else { const bb = { x, y, yaw, speed: Math.min(0.26, 0.00012*u) }; vq.push({ depth: x + y, fn: (g, t) => boatDrawAt(scene, g, 'boat:watertaxi', bb, t) }); }
+  }
+}
+SEASON_HOOKS.tick.push(tpTick);
+SEASON_HOOKS.queue.push(tpQueue);
+MISSIONS['tide-pool-rescue'] = { name: 'Tide Pool Rescue', giver: 'Theo, Sunset Pier Aquarium', window: 'day', needs: 'feeding-time', places: ["the Flats' west beach", 'the sand down the coast'],
+  steps: ["Theo, on the Flats' west beach", 'The water taxi, off the beach', 'Down the coast to Ana and the pup', 'Back up the coast to Theo'],
+  reward: {},
+  busy: () => TPR.stage !== 'idle',
+  item: () => TPR.aboard ? { id: 'pup', name: 'the seal pup', tip: 'crewReturns' } : null,
+  next: () => ({ ask: 'Hear Theo out', out: 'Down the coast to Ana and the pup', hand: 'Ana', back: 'Back up the coast to Theo', thanks: 'Theo' })[TPR.stage] || "Theo, on the Flats' west beach",
+  start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ==================== THE BOAT RACE (side mission 'boat-race'; opens with Harbour Survey: SEASON_ONE.sideAfter) ====================
    Riptide, Silverline's harbour boat (Sir, 2026-12-12: "he is a survey boat but he does towing for stranded sailers or moving boats in and out
    of the harbor once we beat him we unlock the ability to take that over for the tipsy fleet"; 2026-12-13: Silverline holds the harbour's towing

@@ -702,6 +702,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'pro-am': 'Pro-Am',
   'pier-light': 'Pier Light',
   'saltbox-soundings': 'Saltbox Soundings',
+  'tide-pool-rescue': 'Tide Pool Rescue',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {
