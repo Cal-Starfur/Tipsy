@@ -131,3 +131,14 @@ blocks counted as taken. Each is named from the hood's `parks` list (Little Harb
 lattice park outside the plan holds, a landmark park's name, or a `PARK_LANDMARKS` name is skipped. Only they are parks: every other
 block the roll made a park is housing. They take the park ground (mown lawn, walks, plaza), green on the minimap with a pin and name
 (the lattice's plain park pins under the plan are left out), and a search row each. The site map reads `b.park`.
+
+## SP15 The river's branch (Sir, 2026-12-17: "can we add another branch to the river here?")
+`RIVER_BRANCH`, traced off his line on the site map: from one of the river's own points, (19.99, 14.15) -- the confluence -- south-west
+across Warehouse Dist. and Meridian Hts. to the city's west edge at (0, 22.4), leaving straight along its row. `riverCourses()` is every
+curved course (the river, then the branch); the valley, the plan's field, its graph (the river is cut at the confluence: its node the
+branch's first), the stopping of streets at the bank, `rcCourseSegs` / `rcCourseDist` and the reaches (`rcRuns`: each course's own,
+marked `ci`) all take every course. At the confluence (`rcOtherD`, `rcOpen`) the river's bank -- wall, coping, railing, quay furniture --
+opens for the branch, and the branch's banks start at the river's. A dead end left reaching into a channel is drawn back to its quay,
+and a stub left over the water is gone first. THE WEST MOUTH is the south mouth turned west: the west street bridges it, then through
+the rim's verge (the promenade crosses on a footbridge, `grid._riverFootW`, the verge's lawn cut round it), under the boardwalk on a
+timber bridge and through the sand to the sea (laid west to east: `west`, the sand run `seaAt0`); the dunes keep off its cut.
