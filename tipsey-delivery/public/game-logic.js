@@ -2506,6 +2506,9 @@ const FACE_LIPS  = [0xb8344a, 0x9a2a3e, 0xd0607a, 0xc0505a];
 const FACE_HAIR_M = [[0.5, null], [0.64, 'stubble'], [0.76, 'mustache'], [0.87, 'goatee'], [1, 'beard']];   // (the men's facial hair, cumulative)
 /* A PEAKED CAP ON A FACE (drawPersonHull's cap): crown its foot up the head (0..1), bill its length in head radii, droop how far its edge
    tips down -- set so the eyes show under the bill from the street's camera */
+/* THE SHOULDER CAP (drawPersonHull's shoulderCap, a person's -- a robot keeps its own): inset how far in from the trunk's side it sits,
+   past how far its top runs up past the shoulder -- so its top meets the trunk's shoulder line, never a block standing up off it */
+const PERSON_SHOULDER = { inset: 1, past: 1, dome: 0.3, lid: 1 };   // (Sir, 2026-12-17: "fix this shoulder draw issue once and for all": a flat end 2 past the trunk's top stood the caps up as blocks; now flush with it (past), then bevelled in (dome, of the cap's width) to a small lid -- a bevel starting below the trunk's top dips into it and paints over its lid)
 const PERSON_CAP = { crown: 0.68, bill: 0.4, droop: 0.5 };   // (Sir, 2026-12-17: "security guard should have a face": 0.52 / 0.6 / 2.8 hid every capped face under the bill)
 const FACE_ROLLS = new Map();
 function faceRoll(seed, her, kid, elder, light){
@@ -235177,7 +235180,11 @@ class WorldScene extends Phaser.Scene {
       if(MK && (MK.capsule || MK.roundShoulder)){ if(side === -nearSide && !shoulderLate) return;   /* (the far shoulder's ball goes on after the trunk -- torso()'s motorsLate: it stands out at its top corner; drawn with the far arm, before the trunk, it popped behind it as he turned. The near one stays with its arm, over the arm's top: drawn before the near arm, the arm's end showed on it -- Sir, 2026-12-01) */
         const w = build.armW*sleeveW*1.22*(MK.motor ? MK.motor*0.85 : 1), P0 = along([0, shoulderZ], capAng, 0.6); ball(side*(build.torsoW/2 - 1), P0, w, w, PP.c, PP.dk);
         if(MK.hub && sees3(side, 0, 0)) ball(side*(build.torsoW/2 - 1 + w*0.8), P0, w*0.3, w*0.48, 0x9aa1a9, 0x7d848c); return; }   // (Bareframe: a silver hub on the shoulder motor's outer face)   // (Noggin: a round shoulder ball, not a cap -- Sir, 2026-12-01, "make the shoulders round too")
-      limb(side*(build.torsoW/2 - 1), along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -2*pw), build.armW*sleeveW*1.12/1.06*pw, build.armW*sleeveW*1.12/1.06*pw, PP.c, PP.dk, 0.8, 1, false); };
+      const cw = build.armW*sleeveW*1.12/1.06*pw, aC = side*(build.torsoW/2 - (RB ? 1 : PERSON_SHOULDER.inset));
+      if(!RB && PERSON_SHOULDER.dome){ const mid = -PERSON_SHOULDER.past, top = mid - cw*PERSON_SHOULDER.dome;   // (the cap's top bevelled round to its crown at the trunk's top: a flat end stood up as a block)
+        limb(aC, along([0, shoulderZ], capAng, 3.5), along([0, shoulderZ], capAng, mid), cw, cw, PP.c, PP.dk, 0.86, 0, false);
+        limb(aC, along([0, shoulderZ], capAng, mid), along([0, shoulderZ], capAng, top), cw*0.86, cw*0.86, PP.c, PP.dk, 0.55, PERSON_SHOULDER.lid, false); return; }
+      limb(aC, along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -(RB ? 2 : PERSON_SHOULDER.past)*pw), cw, cw, PP.c, PP.dk, 0.8, 1, false); };
     const handP = RB ? { c: RB.hand, dk: _pdk(RB.hand, 0.8) } : pSkin, hingeP = RB ? jointP : pSkin;   // (a robot's: dark hands, its joints)
     const elbowZ = shoulderZ - sleeveLen;
     /* ---- THE AID (uniform.aid) ----
