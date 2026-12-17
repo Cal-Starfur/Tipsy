@@ -701,6 +701,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'prize-counter': 'Prize Counter',
   'pro-am': 'Pro-Am',
   'pier-light': 'Pier Light',
+  'saltbox-soundings': 'Saltbox Soundings',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {

@@ -2486,6 +2486,9 @@ function hoodLockAllows(x, y){
   if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
   if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;   // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
   if(typeof ftSeaOpen === "function" && ftSeaOpen(x, y)) return true;
+  /* THE WATER IS OPEN TO A BOAT (Sir, 2026-12-17: "the water needs to be open for the water based missions"): in a boat (the sail class),
+     the water a boat sails (owWaterFn: the harbor's basin, the sea) is his whatever slice it lies off; the land stays the slices' */
+  if(typeof fleetIsSail === "function" && fleetIsSail() && hoodWaterOpen(x, y)) return true;
   if(typeof brSeaWet === "function" && brSeaWet(x, y)) return true;   // THE BOAT RACE's sea round Lighthouse Key, while the race is up   // FEEDING TIME's run down the coast to Sunset Pier, while it is under way (ftSeaOpen)
   if(x < CPL_ANNEX.run && typeof CPL !== "undefined" && CPL.stage !== 'idle' && FLEET_LOAN === 'dronelift') return true;   // (LETTERS ON THE HILL's flight up from the hangar)
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
@@ -2493,6 +2496,11 @@ function hoodLockAllows(x, y){
   if(pk){ const d = pocketOutsideDoor(pk); if(d){ x = d.x; y = d.y; } }
   const sc = sliceCellAt(x, y);
   return sliceCellOpen(sc.gc, sc.gr);
+}
+function hoodWaterOpen(x, y){
+  const sc = typeof scn === "function" ? scn() : null, g = sc && sc.route && sc.route.grid;
+  if(!g) return false;
+  try { const wf = owWaterFn(sc, sc.ow); return !!wf && !!wf(x, y, sc.route.dateStr); } catch(e){ return false; }   // (the water a boat sails: the same test)
 }
 /* a body of radius R: any of its four extremes over the line */
 function hoodLockBlocks(x, y, R){
@@ -199773,6 +199781,130 @@ MISSIONS['harbour-survey'] = { name: 'Harbour Survey', giver: 'the harbour maste
             : ({ ask: 'Hear the harbour master out', home: "The survey boat's mooring", thanks: 'The harbour master' })[HS.stage] || "The harbour master, at the quay's head",
   start: () => ({ x: HS_RUN.quay.x, y: HS_RUN.quay.y, name: 'Pelican Harbor' }) };
 /* ---- (Harbour Survey ends) ---- */
+/* ==================== SALTBOX SOUNDINGS (follow-up after Harbour Survey; opens Boardwalk 5 -- HOOD SLICES) ====================
+   The survey's second run, out on the open sea (Sir, 2026-12-17: "the water needs to be open for the water based missions": the
+   water a boat sails is his in any slice, hoodLockAllows). The harbour basin is closed in, so the run starts on the Flats' beach:
+   he stops on the bay on the sand, the harbour master calls him on the radio (a bubble over him, as KTDE's), the survey boat is
+   lent off the beach (FLEET 'boat:drone', FLEET_LOAN), he sounds four marks offshore down the coast -- held in each ring while the
+   sonar pings, as the basin's were -- and brings it back to where it was launched; the master's thanks on the radio, and done. */
+const SB = { stage: 'idle', i: 0, hold: 0, pingT: 0, pings: [], park: null, home: null, snooze: null, boat: null };
+const SB_RUN = {
+  bay: { x: -6500, y: 6000 }, launch: { x: -7800, y: 6000, a: Math.PI/2 },
+  marks: [{ x: -10500, y: 3500 }, { x: -11500, y: 9000 }, { x: -11000, y: 15000 }, { x: -12000, y: 21000 }],
+  r: 200, holdMs: 2200
+};
+function sbBay(){ return sbBay.c || (sbBay.c = hospBay(SB_RUN.bay.x, SB_RUN.bay.y)); }
+function sbRadioAt(){ const s = scn(), ow = s && s.ow; return ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null; }
+const SB_WHO = "The harbour master, on the radio";
+function sbShown(scene){
+  return storyDone('harbour-survey') && !storyDone('saltbox-soundings') && !fleetCur() && !FU.run && !storiesHidden('saltbox-soundings') && missionWindowOpen('saltbox-soundings') && !scene._inside;
+}
+function sbLoan(){
+  const scene = scn(), R = SB;
+  if(!scene || R.stage !== 'ask') return;
+  hospSayCard(null); cineBars(false);
+  const L = SB_RUN.launch;
+  R.home = { x: L.x, y: L.y, a: L.a };
+  R.park = boatLoanStart(scene, 'boat:drone', L);
+  R.stage = 'survey'; R.i = 0; R.hold = 0; R.pings = []; R.boat = null;
+  boatNav(scene, 'sbsurvey', SB_RUN.marks[0], 'Sounding 1');
+  if(typeof sfxThump === "function") sfxThump(0.3);
+}
+function sbDecline(){ hospSayCard(null); cineBars(false); SB.stage = 'idle'; SB.snooze = sbBay(); }
+function sbFinish(){
+  const scene = scn(), R = SB;
+  if(!scene || R.stage !== 'thanks') return;
+  hospSayCard(null); cineBars(false);
+  R.stage = 'idle'; R.snooze = sbBay();
+  const first = !storyDone('saltbox-soundings');
+  missionComplete('saltbox-soundings');
+  sliceSync();
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
+  const S = SLICES.find(q => q.by === 'saltbox-soundings');
+  if(first && S) collectCard([], "Saltbox Soundings: done! " + S.name + " is open to you and your crew.");
+}
+function sbTick(scene, ow){
+  const R = SB, now = scene.time.now;
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
+  const dt = Math.min(50, scene._frameDt || 16);
+  switch(R.stage){
+    case 'idle': {
+      if(!sbShown(scene)) return;
+      const B = sbBay();
+      if(R.snooze || matHighlightState(scene, B.mat, scene.mode) !== "armed") return;
+      ow.vel = 0; R.stage = 'ask'; cineBars(true);
+      if(typeof sfxThump === "function") sfxThump(0.2);
+      hospSayCard({ who: SB_WHO, at: sbRadioAt, btn: "On it!", ok: sbLoan, no: { btn: "Not now", ok: sbDecline },
+        say: "The moorings off the beach need sounding. Your boat's waiting. Four marks?" });
+      return;
+    }
+    case 'survey': {
+      if(FLEET_LOAN !== 'boat:drone') return;
+      const m = SB_RUN.marks[R.i];
+      if(Math.hypot(m.x - ow.px, m.y - ow.py) > SB_RUN.r) return;
+      R.hold += dt;
+      if(now - R.pingT > 650){ R.pingT = now; R.pings.push({ x: ow.px, y: ow.py, t0: now }); if(typeof sfxThump === "function") sfxThump(0.08); }
+      if(R.hold < SB_RUN.holdMs) return;
+      R.i++; R.hold = 0;
+      if(typeof sfxSkeeChime === "function") sfxSkeeChime(false);
+      if(R.i >= SB_RUN.marks.length){ R.stage = 'home'; boatNav(scene, 'sbsurvey', R.home, "Back to the beach"); }
+      else boatNav(scene, 'sbsurvey', SB_RUN.marks[R.i], 'Sounding ' + (R.i + 1));
+      return;
+    }
+    case 'home': {
+      if(FLEET_LOAN !== 'boat:drone' || Math.hypot(R.home.x - ow.px, R.home.y - ow.py) > 260) return;
+      boatNavClear(scene, 'sbsurvey');
+      R.boat = Object.assign(boatLoanEnd(scene, R.park), { yaw: R.home.a, x: R.home.x, y: R.home.y });
+      R.park = null; R.stage = 'thanks'; R.pings = []; cineBars(true);
+      if(typeof sfxThump === "function") sfxThump(0.3);
+      hospSayCard({ who: SB_WHO, at: sbRadioAt, btn: "Thanks!", ok: sbFinish, say: "Clean soundings. The moorings are charted." });
+      return;
+    }
+  }
+}
+function sbQueue(scene, vq){
+  const R = SB, ow = scene.ow;
+  if(!ow || !ow.on || !owTripMode(scene.mode)) return;
+  const now = scene.time.now;
+  if(R.stage === 'idle' && sbShown(scene)) boatBayQueue(scene, vq, sbBay(), storyIcon('saltbox-soundings', 'flag'));
+  boatParkQueue(scene, vq, 'sb', R.park);
+  if(R.stage === 'survey') SB_RUN.marks.forEach((m, i) => {
+    if(i < R.i || !scene.visWorldPt(m.x, m.y, SB_RUN.r + 40, 60)) return;
+    const cur = i === R.i, k = cur ? Math.min(1, R.hold/SB_RUN.holdMs) : 0;
+    vq.push({ depth: m.x + m.y - 300, fn: (g, t) => {
+      boatRing(scene, g, m.x, m.y, SB_RUN.r, cur ? 0xff7a1a : 0xffffff, cur ? 0.9 : 0.35, t, cur ? 6 : 3);
+      if(k > 0){ const c = scene.W(m.x, m.y, 0), K = scene.K; g.fillStyle(0x3fd0ff, 0.22*k); g.fillEllipse(c.x, c.y, 2*SB_RUN.r*k*Math.SQRT2*K, SB_RUN.r*k*Math.SQRT2*K); }
+    } });
+    if(cur) vq.push({ depth: m.x + m.y + 1, fn: (g, t) => scene.drawBeacon(g, m.x, m.y, 'boat', t) });
+  });
+  if(R.stage === 'home' && R.home && scene.visWorldPt(R.home.x, R.home.y, 300, 60)){
+    const H = R.home;
+    vq.push({ depth: H.x + H.y - 300, fn: (g, t) => boatRing(scene, g, H.x, H.y, 260, 0xff7a1a, 0.9, t, 6) });
+    vq.push({ depth: H.x + H.y + 1, fn: (g, t) => scene.drawBeacon(g, H.x, H.y, 'anchor', t) });
+  }
+  R.pings = R.pings.filter(p => now - p.t0 < 1800);
+  for(const p of R.pings){
+    if(!scene.visWorldPt(p.x, p.y, 500, 40)) continue;
+    const u = (now - p.t0)/1800;
+    vq.push({ depth: p.x + p.y - 290, fn: g => { const c = scene.W(p.x, p.y, 0), K = scene.K, r = 60 + 420*u; g.lineStyle(3*K, 0x7fe3ff, 0.7*(1 - u)); g.strokeEllipse(c.x, c.y, 2*r*Math.SQRT2*K, r*Math.SQRT2*K); } });
+  }
+  if(R.boat){
+    const b = R.boat;
+    if(!scene.visWorldPt(b.x, b.y, 320, 140)){ if(R.stage === 'idle') R.boat = null; }
+    else vq.push({ depth: b.x + b.y, fn: (g, t) => boatDrawAt(scene, g, 'boat:drone', b, t) });
+  }
+}
+SEASON_HOOKS.tick.push(sbTick);
+SEASON_HOOKS.queue.push(sbQueue);
+MISSIONS['saltbox-soundings'] = { name: 'Saltbox Soundings', giver: 'the harbour master, Pelican Harbor', window: 'day', needs: 'harbour-survey', places: ['the Flats beach', 'the sea off the beach'],
+  steps: ["Stop on the bay on the beach", "The survey boat, off the beach", 'Four soundings offshore', 'The boat back to the beach', 'The harbour master, on the radio'],
+  reward: {},
+  busy: () => SB.stage !== 'idle',
+  item: () => null,
+  next: () => SB.stage === 'survey' ? 'Sounding ' + (SB.i + 1) + ' of ' + SB_RUN.marks.length
+            : ({ ask: 'Hear the harbour master out', home: 'Back to the beach', thanks: 'The harbour master' })[SB.stage] || "Stop on the bay on the beach",
+  start: () => ({ x: SB_RUN.bay.x, y: SB_RUN.bay.y, name: 'the Flats beach' }) };
 /* ==================== FEEDING TIME (story, chapter 4: Big Days; window 'day') ====================
    Feeding time at Sunset Pier, and the aquarium's own boat is laid up: the seals' fish waits on the Flats' beach with Theo, the
    aquarium's keeper. The pier is past the Flats (hood 4, the University's: held this season), so the story starts on the Flats'
