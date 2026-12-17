@@ -157,12 +157,15 @@ Each overpass in `P.overs` is drawn along its avenue in its own frame (s along f
 - **Ramps** are a walled embankment from the ground to the road (`overpassZ`): retaining walls with joints every `OVP_LOOK.joint`,
   a concrete barrier each side (`OVP_LOOK.bh` high, `.bt` thick), its ends capped at the ramps' feet.
 - **The span** is a slab `OVERPASS.deck` thick on two abutments. It covers the crossing and its pavements and runs on over every other
-  street that passes under it (a node marked `over`) with its pavements, so no street runs into a ramp's wall (`fLo` / `fHi`).
+  street that passes under it (a node marked `over`) with its pavements, met at a slant reaching further along, so no street runs into a
+  ramp's wall (`fLo` / `fHi`). It opens no further up a ramp than 270 stays clear under the slab (`spOverReach`); a street that would need
+  more (a slant, far up a ramp) is cut in the plan, junction to junction, as a low one is.
 - **Slices, not one piece.** Laid in slices `OVP_LOOK.cell` along, each the whole cross-section (far barrier, road, near barrier, in that
   order), cached (`bcDraw`, key `ovp|id|slice`), keyed in the world queue at the far corner of its near barrier (S3b): a tree or lamp at
   the near wall's foot sorts after it, and the deck's road before its own wall.
-- **The deck's road** carries the avenue's paint (centre dashes, edge lines, gutter grime); on the ground under it the avenue's own
-  paint is kept off (`spOverIn`).
+- **The deck's road** carries the avenue's paint (centre dashes, edge lines, gutter grime, and a bike route's lanes on up over it);
+  on the ground under it the avenue's own paint is kept off (`spOverIn`), its bike lanes running right to the ramp's foot with no stub.
+  Two overpasses on one avenue: each of its streets belongs to the nearer (`overLine`).
 - **The crossing is no junction** (`plKit`: no zebras, ramps or box paint at a node marked `over`).
 - **Its shadow** (`spOverShadow`, last in the plan's ground pass): the footprint swept away from the light by each edge's height,
   one outline so nothing overlaps and darkens.

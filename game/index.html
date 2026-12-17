@@ -272116,18 +272116,24 @@ function overpassZ(d){ const O = OVERPASS; d = Math.abs(d); return d <= O.flat/2
    the GPS on and under it) is still to come: until then they keep to the ground. */
 const OVP_LOOK = { cell: 150, bh: 82, bt: 46, edge: 34, shade: [-0.14, 0.52], shadeA: 0.26, joint: 312,
   wall: { s: 0xc9c2b5, e: 0xaea799, top: 0xe2ddd1, fascia: 0x9c9588, foot: 0x8f897d, joint: 0x8a8478, inner: 0xbdb6a9 } };
+/* how far either side of its middle an overpass's open span may run: as far up the ramps as 270 stays clear under the slab */
+function spOverReach(){ return OVERPASS.flat/2 + OVERPASS.ramp*(1 - (OVERPASS.clear - 60 + OVERPASS.deck)/OVERPASS.top); }
 function spOverGeo(o, P){
   if(o._g) return o._g;
   const C = plCurve(o.pts), L = C.len, H = L/2, fh = OVERPASS.flat/2, Wr = ROAD_HALF*PL_ART_K, Wd = Wr + OVP_LOOK.bt;
   const a = C.at(0, 0), b = C.at(L, 0), ux = (b.x - a.x)/(Math.hypot(b.x - a.x, b.y - a.y) || 1), uy = (b.y - a.y)/(Math.hypot(b.x - a.x, b.y - a.y) || 1);
   /* the open span: the crossing and its pavements, and on over every other street that passes under it (a node marked over, up a ramp
      where it is still clear: SP9) with its pavements -- never a street run into the ramp's wall. fLo / fHi: each side of the middle */
-  const reach = OVERPASS.flat/2 + OVERPASS.ramp*(1 - (OVERPASS.clear - 60 + OVERPASS.deck)/OVERPASS.top);
+  const reach = spOverReach();
   let fLo = fh, fHi = fh;
-  for(const n of (P && P.nodes) || []) if(n.over === o.id){ const dd = (n.x - a.x)*ux + (n.y - a.y)*uy - H, w = Math.min(reach, Math.abs(dd) + ROAD_HALF + SIDEWALK_W + 120);
-    if(dd < 0) fLo = Math.max(fLo, w); else fHi = Math.max(fHi, w); }
+  (P && P.nodes || []).forEach((n, ni) => { if(n.over !== o.id) return; const dd = (n.x - a.x)*ux + (n.y - a.y)*uy - H;
+    let sn = 1; for(const e of P.edges) if((e.a === ni || e.b === ni) && e.overLine !== o.id){ const q = e.a === ni ? e.pts[1] : e.pts[e.pts.length - 2], l = Math.hypot(q[0] - n.x, q[1] - n.y) || 1;
+      const v = Math.abs((q[0] - n.x)/l*uy - (q[1] - n.y)/l*ux); if(v > 0.15) sn = Math.min(sn, v); }   // (its slant: met at an angle, its pavements reach further along)
+    const w = Math.min(reach, Math.abs(dd) + (ROAD_HALF + SIDEWALK_W)/Math.max(0.3, sn) + 120);
+    if(dd < 0) fLo = Math.max(fLo, w); else fHi = Math.max(fHi, w); });
   const z = s => overpassZ(s - H), open = s => s >= H - fLo - 0.5 && s <= H + fHi + 0.5, bot = s => open(s) ? z(s) - OVERPASS.deck : 0;
-  return (o._g = { C, L, H, fh, fLo, fHi, Wr, Wd, z, bot, open, ax: a.x, ay: a.y, ux, uy });
+  const bike = !!(P && P.edges.some(e => e.overLine === o.id && e.bike));
+  return (o._g = { C, L, H, fh, fLo, fHi, Wr, Wd, z, bot, open, bike, ax: a.x, ay: a.y, ux, uy });
 }
 /* is (x, y) under an overpass (its footprint, a little round)? -- the avenue's own ground paint keeps off it */
 function spOverIn(P, x, y, pad){
@@ -272199,7 +272205,11 @@ function spOverQueue(scene, queuePerson){
             if(B - A < 1 || u1 - u0 < 0.5) return; scene.quadOn(gg, [Wp(A, u0, zz(A) + 0.6), Wp(B, u0, zz(B) + 0.6), Wp(B, u1, zz(B) + 0.6), Wp(A, u1, zz(A) + 0.6)], tone, al); };
           const DASH = T2*2.5; for(let a = DASH*0.25; a < G.L; a += DASH) strip(a, a + DASH*0.5, -4, 4, d.roadLine, 0.9);
           strip(0, G.L, G.Wr - 44, G.Wr - 34, d.roadLine, 0.85); strip(0, G.L, -G.Wr + 34, -G.Wr + 44, d.roadLine, 0.85);
-          strip(0, G.L, G.Wr - 26, G.Wr, GUT_GRIME, 0.35); strip(0, G.L, -G.Wr, -G.Wr + 26, GUT_GRIME, 0.35); }
+          strip(0, G.L, G.Wr - 26, G.Wr, GUT_GRIME, 0.35); strip(0, G.L, -G.Wr, -G.Wr + 26, GUT_GRIME, 0.35);
+          if(G.bike){ const BL = BIKE_LANE;   // (a bike route's lanes on up over it, as on the ground: green between two white lines each side)
+            for(const sg of [-1, 1]){ const a = sg*(STREET_RIDER.lane - BL.half), b = sg*(STREET_RIDER.lane + BL.half), lo = Math.min(a, b), hi = Math.max(a, b);
+              strip(0, G.L, lo, hi, BL.green, 0.78);
+              for(const tt of [a, b]) strip(0, G.L, tt - BL.line/2, tt + BL.line/2, d.roadLine, 0.85); } } }
       }));
     }
   }
@@ -272406,7 +272416,12 @@ function streetPlan(){
     let skip = false;
     for(const o of overs){ if(la !== o.li && lb !== o.li) continue; const t = la === o.li ? ta : tb, k = Math.floor(t), d = (o.arc[k] + (t - k)*((o.arc[k + 1] || o.arc[k]) - o.arc[k]) - o.sC)*B;
       if(Math.abs(d) > OVERPASS.half) continue; const other = la === o.li ? lb : la;
-      if(overpassZ(d) < OVERPASS.clear && polys[other].kind !== "river" && polys[other].kind !== "rim" && other !== o.li){ gaps[other].push(other === la ? ta : tb); skip = true; }
+      /* (and one passing under where the span could not open wide enough for it and its pavements -- met at a slant, or far up a ramp:
+         the span opens no further than spOverReach, so it would run into the ramp's wall; SP17) */
+      const tOf = (li, tt) => { const Q = polys[li].pts, kk = Math.max(0, Math.min(Q.length - 2, Math.floor(tt))), dx = Q[kk + 1][0] - Q[kk][0], dy = Q[kk + 1][1] - Q[kk][1], l = Math.hypot(dx, dy) || 1; return [dx/l, dy/l]; };
+      const [ax_, ay_] = tOf(o.li, t), [bx_, by_] = tOf(other, other === la ? ta : tb), sn = Math.abs(ax_*by_ - ay_*bx_);
+      const wide = Math.abs(d) + (ROAD_HALF + SIDEWALK_W)/Math.max(0.3, sn) + 120 > spOverReach();
+      if((overpassZ(d) < OVERPASS.clear || wide) && polys[other].kind !== "river" && polys[other].kind !== "rim" && other !== o.li){ gaps[other].push(other === la ? ta : tb); skip = true; }
       else overAt.push([X[0], X[1], overs.indexOf(o)]); }
     if(skip) continue;
     cuts[la].push([ta, X[0], X[1]]); cuts[lb].push([tb, X[0], X[1]]); }
@@ -272546,7 +272561,9 @@ function streetPlan(){
     for(let t = o.sC - hB; t <= o.sC + hB + 1e-6; t += 0.05){ const tt = Math.min(t, o.sC + hB); let k = 0; while(k < o.arc.length - 2 && o.arc[k + 1] < tt) k++;
       const f = (tt - o.arc[k])/((o.arc[k + 1] - o.arc[k]) || 1), L = o.line.pts; pts.push([(L[k][0] + (L[k + 1][0] - L[k][0])*f)*B, (L[k][1] + (L[k + 1][1] - L[k][1])*f)*B]); }
     return { id: i + 1, x: o.x*B, y: o.y*B, pts, mid: OVERPASS.half }; });
-  edges.forEach(e => { const o = overs.findIndex(q => q.li === e.li); if(o >= 0 && e.kind === "art") e.overLine = o + 1; });
+  edges.forEach(e => { if(e.kind !== "art") return; let o = -1, od = 1e18; const m = e.pts[e.pts.length >> 1];   // (two overpasses on one avenue: each street its nearer one)
+    overs.forEach((q, i) => { if(q.li !== e.li) return; const dd = Math.hypot(m[0] - q.x*B, m[1] - q.y*B); if(dd < od){ od = dd; o = i; } });
+    if(o >= 0) e.overLine = o + 1; });
   /* SP10, TWO AVENUES ON THROUGH THE FLATS (paint only): a carried-on Flats street that reaches an avenue becomes the avenue's way in, and its
      Flats street right across is marked as the avenue (the minimap's avenue line) -- nothing in the Flats moves. One across, one down, where there are. */
   /* BIKE_ROUTE: the avenues, and the grid's routes carried on out of the Flats until they meet one */
@@ -273243,10 +273260,10 @@ function spGroundPaint(S, g, onScreen, cullSpan){
       if(bikeOn(st) && b1 - b0 >= BL.min) for(const sd of [-1, 1]){
         const rw = lotDriveRand(natStrSeed("spbl" + st.k + sd)), t0 = sd*(STREET_RIDER.lane - BL.half), t1 = sd*(STREET_RIDER.lane + BL.half);
         const wear = 0.55 + 0.45*roadPaintWear(C.at(b0, t1).x, C.at(b0, t1).y);
-        const Qa = (u, u1, a, b, col, al) => { const p = C.at(u, a), q = C.at(u1, a), r = C.at(u1, b), s = C.at(u, b); if(ovA && (spOverIn(P, p.x, p.y, 40) || spOverIn(P, r.x, r.y, 40))) return; quad([[p.x, p.y], [q.x, q.y], [r.x, r.y], [s.x, s.y]], col, al, 2.9); };
+        const Qa = (u, u1, a, b, col, al) => { const p = C.at(u, a), q = C.at(u1, a), r = C.at(u1, b), s = C.at(u, b); if(ovA && (spOverIn(P, p.x, p.y, 0) || spOverIn(P, r.x, r.y, 0))) return; quad([[p.x, p.y], [q.x, q.y], [r.x, r.y], [s.x, s.y]], col, al, 2.9); };
         /* (only the runs clear of every other street's road -- PL_BIKE_CLEAR; a bend's partner is its corner piece's business) */
         const onOther = plBikeClear(KT, st, bends.concat([0, 1].map(e => plBikeBend(KT, st, e))).filter(Boolean).map(bb => bb.ob.k)), STEP = 30, runs = [];
-        { let r0 = null; for(let u = b0; ; u = Math.min(b1, u + STEP)){ const blocked = [t0, t1].some(t => { const q = C.at(u, t); return onOther(q.x, q.y); });
+        { let r0 = null; for(let u = b0; ; u = Math.min(b1, u + STEP)){ const blocked = [t0, t1].some(t => { const q = C.at(u, t); return onOther(q.x, q.y) || (ovA && spOverIn(P, q.x, q.y, 0)); });   // (SP17: up an overpass the deck carries it on)
             if(!blocked && r0 == null) r0 = u; if((blocked || u >= b1) && r0 != null){ const r1 = blocked ? Math.max(r0, u - STEP) : u; if(r1 - r0 >= BL.min) runs.push([r0, r1]); r0 = null; }
             if(u >= b1) break; } }
         for(const [c0, c1] of runs){
