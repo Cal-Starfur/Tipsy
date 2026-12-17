@@ -208740,7 +208740,10 @@ function secGlow(x, cx, cy, r, a){ const g = x.createRadialGradient(cx, cy, 0, c
    (heights a second), stride the ground one stride covers (in s), bob the rise and fall of its back */
 const SEC_FLEE = { raccoon: { jump: 0.32, hop: 0.3, v: 4.2, stride: 0.9, bob: 0.06 }, possum: { jump: 0.36, hop: 0.22, v: 3.6, stride: 0.7, bob: 0.03 },
                    coyote: { jump: 0.26, hop: 0.4, v: 7.5, stride: 1.6, bob: 0.08 },
-                   prank: { jump: 0.3, hop: 0.12, v: 2.6, stride: 0.8, bob: 0.04 } };   // (a pirate startled off a porch: arms up, then off at a run)
+                   prank: { jump: 0.3, hop: 0.12, v: 2.6, stride: 0.8, bob: 0.04 },
+                   cat: { jump: 0.22, hop: 0.45, v: 6.5, stride: 1.3, bob: 0.05 }, bag: { jump: 0.1, hop: 0.1, v: 1.6, stride: 2, bob: 0.1 } };
+/* each kind's height in a feed, as a share of the spot's size */
+const SEC_CAST_SIZE = { prank: 1.25, cat: 0.62, bag: 0.42 };   // (a pirate startled off a porch: arms up, then off at a run)
 const SEC_CAST_DRAW = {
   /* THE CRITTERS (Sir, 2026-12-16: "lets work on the critter art and improve what they look like and how they run away"): each in two poses --
      o.pose 'run' a side view at a gallop (o.ph the stride's phase, radians; o.f the way it faces, 1 right / -1 left), its ears pinned back,
@@ -208872,6 +208875,46 @@ const SEC_CAST_DRAW = {
   /* a PORCH PIRATE (Sir, 2026-12-16: "they should be a new porch pirate gang that is targeting the sierra vista"): a hooded figure in a
      rubber mask -- 'grin' (a white face, black holes, a painted grin) or 'gull' (a seagull's head) -- a sack of the estate's parcels over
      its shoulder, a box's corner out of its mouth (o.close, the jolt: arms up, the sack let go) */
+  /* THE DECOYS (Sir, 2026-12-17): a cat, built as the raccoon is (lurk and run, back to front), slimmer, ears up, the tail a long curve; and a
+     plastic bag on the wind, rolling and lifting over the ground (o.t) */
+  cat(x, cx, cy, s, o){ const P = secPal(o, ['#4a4440', '#2a2623', '#d8d0c4', '#151311', '#6a625b', '#211e1b']), f = o.f || 1, T = secT(cx, cy, s, f);
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.sin(ph*2)*0.03, st = Math.sin(ph)*0.08;
+      x.strokeStyle = P[0]; x.lineCap = 'round'; x.lineWidth = s*0.06; x.beginPath(); x.moveTo(...T(-0.34, 0.46 + b));   // the tail, out behind and up
+      x.quadraticCurveTo(...T(-0.6, 0.5 + b), ...T(-0.72, 0.7 + b + Math.sin(ph)*0.05)); x.stroke();
+      secLeg(x, T, s, 0.24 + st, 0.36 + b, 0.18, 0.18, secGait(ph, 0.25, 0.9), secGait(ph, 0.25, 0.9) - 0.9*secLift(ph, 0.25), 0.05, P[5], P[3]);
+      secLeg(x, T, s, -0.24 - st, 0.38 + b, 0.18, 0.18, secGait(ph, 0.75, 0.9), secGait(ph, 0.75, 0.9) + 0.5 - 0.4*secLift(ph, 0.75), 0.06, P[5], P[3]);
+      secBlob(x, [T(-0.36, 0.4 + b), T(-0.3, 0.56 + b), T(0, 0.6 + b), T(0.3 + st, 0.56 + b), T(0.36 + st, 0.42 + b), T(0, 0.34 + b)], P[0]);
+      secFur(x, T, s, [[-0.24, 0.56], [-0.08, 0.59], [0.08, 0.59], [0.22, 0.56]].map(q => [q[0], q[1] + b]), 0.04, P[1]);   // the tabby's stripes
+      secLeg(x, T, s, 0.22 + st, 0.36 + b, 0.18, 0.18, secGait(ph, 0, 0.9), secGait(ph, 0, 0.9) - 0.9*secLift(ph, 0), 0.055, P[0], P[3]);
+      secLeg(x, T, s, -0.26 - st, 0.38 + b, 0.18, 0.18, secGait(ph, 0.5, 0.9), secGait(ph, 0.5, 0.9) + 0.5 - 0.4*secLift(ph, 0.5), 0.065, P[0], P[3]);
+      const hx = 0.44 + st, hy = 0.6 + b;
+      secBlob(x, [T(hx - 0.1, hy + 0.08), T(hx - 0.06, hy + 0.2), T(hx - 0.01, hy + 0.09)], P[0]);                          // the ear, up
+      secBlob(x, [T(hx - 0.12, hy + 0.06), T(hx + 0.04, hy + 0.1), T(hx + 0.16, hy - 0.01), T(hx + 0.06, hy - 0.08), T(hx - 0.1, hy - 0.06)], P[0]);
+      secEll(x, ...T(hx + 0.14, hy - 0.02), s*0.02, s*0.016, P[3]);
+      secEye1(x, ...T(hx + 0.06, hy + 0.02), s*0.02, o, '#d8ff9a');
+      return; }
+    /* THE LURK: sat up, tail curled round its front feet, the ears up, looking at the camera */
+    x.strokeStyle = P[0]; x.lineCap = 'round'; x.lineWidth = s*0.06; x.beginPath(); x.moveTo(...T(0.18, 0.06));
+    x.bezierCurveTo(...T(0.46, 0.04), ...T(0.4, 0.3), ...T(0.3, 0.26)); x.stroke();
+    secBlob(x, [T(-0.2, 0.04), T(-0.24, 0.28), T(-0.14, 0.52), T(0, 0.56), T(0.14, 0.52), T(0.24, 0.28), T(0.2, 0.04), T(0, 0.02)], P[0]);   // the body, sat up
+    secBlob(x, [T(-0.08, 0.1), T(-0.1, 0.36), T(0, 0.44), T(0.1, 0.36), T(0.08, 0.1)], P[4]);                    // the paler chest
+    secFur(x, T, s, [[-0.2, 0.2], [-0.21, 0.32], [0.21, 0.32], [0.2, 0.2]], 0.05, P[1]);
+    for(const sd of [-1, 1]) secEll(x, ...T(sd*0.07, 0.03), s*0.05, s*0.03, P[4]);                               // the front paws
+    const hy = 0.66;
+    for(const sd of [-1, 1]){ secBlob(x, [T(sd*0.05, hy + 0.08), T(sd*0.15, hy + 0.22), T(sd*0.17, hy + 0.04)], P[0]); secBlob(x, [T(sd*0.08, hy + 0.08), T(sd*0.145, hy + 0.17), T(sd*0.15, hy + 0.06)], P[1]); }   // the ears
+    secBlob(x, [T(-0.16, hy), T(-0.12, hy + 0.1), T(0, hy + 0.13), T(0.12, hy + 0.1), T(0.16, hy), T(0.08, hy - 0.08), T(0, hy - 0.1), T(-0.08, hy - 0.08)], P[0]);   // the head
+    secBlob(x, [T(-0.06, hy - 0.03), T(0, hy - 0.01), T(0.06, hy - 0.03), T(0.03, hy - 0.08), T(-0.03, hy - 0.08)], P[2]);   // the muzzle
+    secEll(x, ...T(0, hy - 0.035), s*0.016, s*0.012, P[3]);
+    secEyes(x, ...T(0, hy + 0.035), s*0.06, s*0.022, o, '#d8ff9a'); },
+  bag(x, cx, cy, s, o){ const P = secPal(o, ['#e8e6df', '#bdbab2', '#8e8b84']), t = o.t || 0, k = cx*0.013;
+    const lift = (0.25 + 0.2*Math.abs(Math.sin(t*1.7 + k)))*s, dx = Math.sin(t*0.9 + k)*s*0.25, r = Math.sin(t*2.3 + k)*0.5;
+    secEll(x, cx + dx, cy, s*0.32, s*0.06, o.lit ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.2)');   // its shadow on the ground
+    x.save(); x.translate(cx + dx, cy - lift); x.rotate(r);
+    secBlob(x, [[-s*0.3, s*0.2], [-s*0.36, -s*0.1], [-s*0.2, -s*0.32], [0, -s*0.28], [s*0.22, -s*0.34], [s*0.36, -s*0.08], [s*0.3, s*0.2], [0, s*0.26]], P[0]);
+    secBlob(x, [[-s*0.2, -s*0.3], [-s*0.26, -s*0.5], [-s*0.12, -s*0.5], [-s*0.1, -s*0.3]], P[1]);   // the handles
+    secBlob(x, [[s*0.1, -s*0.31], [s*0.14, -s*0.52], [s*0.26, -s*0.5], [s*0.22, -s*0.32]], P[1]);
+    x.strokeStyle = P[2]; x.lineWidth = Math.max(1, s*0.02); x.beginPath(); x.moveTo(-s*0.18, -s*0.1); x.lineTo(s*0.02, s*0.1); x.moveTo(s*0.06, -s*0.18); x.lineTo(s*0.2, s*0.04); x.stroke();   // the creases
+    x.restore(); },
   prank(x, cx, cy, s, o){
     if(secPiratePic(x, cx, cy, s, o)) return;
     /* (art pass, Sir, 2026-12-16: "they could be done beter"): crouched to creep, the hood up round the mask, a hoodie with its pouch and
@@ -209308,13 +209351,22 @@ function secShiftGame(cfg, onDone){
   }
   /* ---- the cast ---- */
   const rnd = (a, b) => a + Math.random()*(b - a);
-  function castReset(c, wait){ c.route = c.routes[Math.floor(Math.random()*c.routes.length)]; c.pos = -1; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; c.late = 0; }
+  /* (BLIND SPOTS -- Sir, 2026-12-17, "make this challenging": a way past a wrecked camera is one nobody sees them on, so they take it more:
+     each route weighted 1 + 2 a dead camera on it) */
+  function castReset(c, wait){ const wt = c.routes.map(r => 1 + 2*r.filter(v => typeof v === 'number' && G.dead && G.dead[v]).length);
+    let u = Math.random()*wt.reduce((a, b) => a + b, 0), k = 0; while(k < wt.length - 1 && (u -= wt[k]) > 0) k++;
+    c.route = c.routes[k]; c.pos = -1; c.rush = false; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; c.late = 0; }
   function newNight(fromHour, power){
+    G.dead = CAMS.map(() => false); G.t = 0;   // (the clock first: the cast's first moves are timed from it -- a retry used to wait out the last attempt's time)
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
     G.up = true; G.upK = 1; G.flash = 0; G.flashCd = 0; G.bot = null; G.botCd = 0; G.dark = 0; G.jolt = null; G.shake = 0;
     G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null;
   }
+  /* the night speeding up by the hour (Sir, 2026-12-17): moves come sooner (pace), and a lens is lost sooner -- never under cfg.minDwell, nor,
+     for a pirate (only the bot moves him), under the bot's trip and cfg.botSpare more */
+  const pace = () => Math.max(0.55, 1 - (cfg.rush || 0)*G.hour);
+  const patience = c => Math.max(c.kind === 'prank' ? (cfg.bot ? cfg.bot.field : 0) + (cfg.botSpare || 2.5) : (cfg.minDwell || 2.5), c.dwell*(1 - (cfg.dwellDrop || 0.06)*(G.hour - c.from)));
   const keen = c => Math.min(0.95, c.keen[0] + c.keen[1]*(G.hour - c.from));
   const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
   const endOf = c => c.pos === c.route.length - 1 ? c.route[c.pos] : null;
@@ -209327,7 +209379,7 @@ function secShiftGame(cfg, onDone){
     const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from).map((q, i) => { const pk = q.kind === 'prank';   // (a pirate right up at it: head and shoulders, the rest below the feed)
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     return at.concat(lens, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
-      return { q, sp, s: f.h*sp[2]*(q.kind === 'prank' ? 1.25 : 0.8) }; })); };
+      return { q, sp, s: f.h*sp[2]*(SEC_CAST_SIZE[q.kind] || 0.8) }; })); };
   function stepCast(dt){
     /* the patrol bot out at a camera: once there, anyone on that feed (a pirate at the parcels too) runs off it (G.runs) */
     if(G.bot && G.bot.cam != null && G.t - G.bot.t0 > G.bot.arr){
@@ -209347,6 +209399,7 @@ function secShiftGame(cfg, onDone){
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
           if(G.hits >= (cfg.porchMax || 3)){ robbed(); return; } }
         continue; }
+      if(end === 'o'){ castReset(c); continue; }   // (a decoy wandered off: SEC_CAST_DRAW cat, bag)
       if(end === 'x'){
         /* AT THE LENS (Sir, 2026-12-16: "keep the critters from destroying the cameras"): a critter up at a camera, clawing at it; the
            floodlight on that camera or the patrol bot sends it off (flood, stepCast's pre-pass); left past its patience it wrecks it (the jolt, smash) */
@@ -209354,17 +209407,22 @@ function secShiftGame(cfg, onDone){
         /* TOO LATE (Sir, 2026-12-17: "you click over to that camera and its a jump scare cz its to late"): past its patience the camera is
            its; watched, the jolt comes at once, else the moment he clicks over to it (press); never looked at, it's wrecked quietly a while on */
         if(c.late){ if(G.t - c.late > 10){ smash(c); return; } continue; }
-        if(G.t - c.at > c.dwell*(1 - 0.06*(G.hour - c.from))){ c.late = G.t; if(G.cam === c.lens){ jolt(c); return; } continue; }
+        if(G.t - c.at > patience(c)){ c.late = G.t; if(G.cam === c.lens){ jolt(c); return; } continue; }
         if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); G.ping[c.lens] = G.t; }
         continue;
       }
       if(G.t < c.next) continue;
-      c.next = G.t + rnd(c.step[0], c.step[1]);
-      if(Math.random() > keen(c)) continue;
+      c.next = G.t + rnd(c.step[0], c.step[1])*pace();
+      if(!c.rush && Math.random() > keen(c)) continue;
       const was = camOf(c); c.pos++; c.sub = 0; c.arr = G.t;
       const now = camOf(c), e2 = endOf(c);
       if(was != null && !G.dead[was]) G.ping[was] = G.t; if(now != null && !G.dead[now]) G.ping[now] = G.t;
-      if(e2){ c.at = G.t; c.noise = G.t + 0.6; }
+      if(e2){ c.at = G.t; c.noise = G.t + 0.6; c.rush = false; }
+      /* PAIRS (Sir, 2026-12-17): late in the night a pirate at work brings the other out at once on the other job (a porch for a lens, a lens
+         for a porch) -- one bot, two places to be */
+      if(c.kind === 'prank' && (e2 === 'p' || e2 === 'x') && G.hour >= (cfg.pairFrom || 99)){
+        const o = G.cast.find(q => q !== c && q.kind === 'prank' && G.hour >= q.from && q.pos === -1), want = e2 === 'p' ? 'x' : 'p';
+        if(o){ const rs = o.routes.filter(r => r[r.length - 1] === want); if(rs.length){ o.route = rs[Math.floor(Math.random()*rs.length)]; o.next = G.t + 1; o.rush = true; } } }
       if(e2 === 'x'){ const way = c.route.filter(v => typeof v === 'number'), live = CAMS.map((_, i) => i).filter(i => !G.dead[i]);   // (the last camera on its way still working, else any)
         c.lens = way.slice().reverse().find(i => !G.dead[i]); if(c.lens == null) c.lens = live[Math.floor(Math.random()*live.length)]; G.ping[c.lens] = G.t; }
       /* the alert: a camera that sees trouble start (at a lens, at a porch) chirps; its map button goes red (drawCams) */
@@ -209383,7 +209441,7 @@ function secShiftGame(cfg, onDone){
   }
   function flood(){
     if(G.flashCd > 0 || G.dark > 0 || !G.up || G.dead[G.cam]) return;
-    G.flash = 0.75; G.flashCd = 2.4; G.power -= PW.flash; sfxSecFlood();
+    G.flash = 0.75; G.flashCd = 2.4; G.power -= PW.flash*(1 + (PW.climb || 0)*G.hour); sfxSecFlood();
     /* (SCARED OFF, NOT GONE -- Sir, 2026-12-16: "we want the flood light to flash ans scare the critter away so they run off not just disaper"):
        each critter in the light jumps where it stood and bolts off the nearer edge of the feed (G.runs, drawn by drawCams) */
     const here = castHere(), f = L.feed;
@@ -209486,13 +209544,13 @@ function secShiftGame(cfg, onDone){
     for(const [i, tx] of (cfg.texts || []).entries()) if(!G.texted[i] && G.hour === tx.hour && G.hourT >= tx.at){ G.texted[i] = true; G.text = { tx, t0: G.t }; secTone('square', 180, 160, 0.09, 0.08); setTimeout(() => secTone('square', 180, 160, 0.09, 0.08), 160); }
     if(G.text && G.t - G.text.t0 > 6) G.text = null;
     if(G.dark <= 0){
-      const use = PW.base + PW.cams;
+      const use = (PW.base + PW.cams)*(1 + (PW.climb || 0)*G.hour);   // (the battery older by the hour: the drain and a flash dearer)
       G.power -= use*dt;
       if(G.power <= 0){ G.power = 0; G.dark = 1; G.darkAt = G.t + rnd(5, 11); G.up = false; sfxSecDark(); secHum(false); }
       stepCast(dt);
     } else if(G.t > G.darkAt){
       /* dark: the nearest of them comes in */
-      const act = G.cast.filter(c => G.hour >= c.from).sort((a, b) => b.pos/b.route.length - a.pos/a.route.length);
+      const act = G.cast.filter(c => G.hour >= c.from && !c.decoy).sort((a, b) => b.pos/b.route.length - a.pos/a.route.length);
       jolt(act[0] || G.cast[0]);
     }
   }
@@ -209731,13 +209789,16 @@ const NW_SHIFT = {
           'Movement blinks a camera on the map. Red is trouble.',
           'Critters go for the cameras: FLOODLIGHT them off. Four wrecked and you\'re blind.',
           'The gang is after the porches\' parcels: SEND the PATROL BOT. Three porches hit and the night\'s lost.',
-          'Every flash costs power. Run out and the post goes dark.'],
+          'Not every blink is trouble. Every flash costs power. Run out and the post goes dark.'],
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
   botPic: () => NW_PATROLPIC.front && NW_PATROLPIC.side ? NW_PATROLPIC : null,   // (the patrol bot in the game's own art: nwPatrolPics)   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
-  power: { base: 0.085, cams: 0.05, flash: 2.5 },   // (cameras only: the floodlight what the battery is for)
-  bot: { arrive: 2.5, field: 4, cd: 30 },   // (the patrol bot: seconds to the glass, seconds before it can be called again)   // (Sir, 2026-12-16, "keep the post, tighten it": the light the cheap answer -- it sends a critter off -- the lock the dear one, for the pirates)
+  power: { base: 0.085, cams: 0.05, flash: 2.5, climb: 0.1 },   // (cameras only: the floodlight what the battery is for; climb: dearer by the hour)
+  rush: 0.05, dwellDrop: 0.08, minDwell: 2.5, botSpare: 2.5, pairFrom: 5,   /* (Sir, 2026-12-17, "make this challenging": the night speeds up; from 3 AM the pirates in pairs.
+     Tuned by a simulated player (reacting 1 s / 1.8 s / 3 s late, flashing at some decoys): wins about 9, 4 and 2 nights in 10, lost to the
+     battery, the porches and blindness alike) */
+  bot: { arrive: 2.5, field: 4, cd: 35 },   // (the patrol bot: seconds to the glass, seconds before it can be called again)   // (Sir, 2026-12-16, "keep the post, tighten it": the light the cheap answer -- it sends a critter off -- the lock the dear one, for the pirates)
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
@@ -209771,9 +209832,16 @@ const NW_SHIFT = {
     { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote knocked it down.',
       routes: [[2, 3, 'x'], [4, 5, 6, 7, 'x']] },
     { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask smashed it.',
-      steal: 9, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x']] },
+      steal: 7, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x']] },
     { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
-      steal: 8, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x']] }
+      steal: 6, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x']] }
+  ,
+    /* DECOYS (Sir, 2026-12-17): they blink a camera amber like anyone, and are nothing -- a cat that runs from the floodlight (a flash spent),
+       a bag on the wind the light does nothing to; never at a lens or a porch: 'o', off the feed */
+    { id: 'cat', kind: 'cat', decoy: true, from: 0, step: [5, 8], keen: [0.55, 0.03], dwell: 0, flee: true,
+      routes: [[1, 'o'], [3, 'o'], [6, 'o'], [8, 'o'], [9, 'o'], [2, 4, 'o'], [5, 7, 'o']] },
+    { id: 'bag', kind: 'bag', decoy: true, from: 2, step: [4, 7], keen: [0.5, 0.05], dwell: 0, flee: false,
+      routes: [[0, 'o'], [2, 'o'], [5, 'o'], [7, 'o'], [10, 'o'], [3, 4, 'o']] }
   ]
 };
 /* ==================== NIGHT WATCH (the mission: MISSIONS 'night-watch', after dark; Sir, 2026-12-16, rebuilt: "tipsy is to stand in for

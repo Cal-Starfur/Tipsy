@@ -62,3 +62,15 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
 - **SS13 Pirates at the lens too** (Sir, 2026-12-17: "we can have them destroy cameras too"). The pirates also have a route ending `'x'`
   (`dwell` 8 / 7.5, long enough for the bot's `field` trip). Up at a camera a pirate fills it, mask and hood, head and shoulders, and knocks
   at it. The floodlight does nothing to them: only the bot sends them off. Too late, it's their jolt (SS12).
+- **SS14 The challenge** (Sir, 2026-12-17: "how can we make this challenging for the player to win?" ... "lets do all of them"):
+  - **Pairs:** from `pairFrom` (3 AM), a pirate starting work sends the other straight out on the other job, a porch for a lens or the
+    reverse (`rush`). There's one bot for both.
+  - **Battery:** `power.climb` makes the drain and each flash dearer by the hour.
+  - **Pace:** each hour moves come sooner (`rush`, `pace()`), and a lens is lost sooner (`dwellDrop`). Floors: `minDwell` for a critter;
+    for a pirate, the bot's trip plus `botSpare`.
+  - **Decoys:** `decoy: true` cast members with routes ending `'o'`: a cat (flees the floodlight, a flash spent) and a bag on the wind (the
+    light does nothing). Both blink their camera amber and are nothing.
+  - **Blind spots:** a route past wrecked cameras is favoured (`castReset`'s weights).
+  - **Tuning:** a simulated player reacting 1 s / 1.8 s / 3 s late wins about 8, 4 and 1 nights in 10, losing to the battery, the porches
+    and blindness alike. Re-measure after any change to the numbers.
+  - Also fixed: `newNight` resets the clock before it times the cast. A retry used to sit still for as long as the last attempt.
