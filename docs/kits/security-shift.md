@@ -83,3 +83,8 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
   - Running dry blacks out every feed (NO POWER, the map dimmed, `drawCamsOff`).
   - Six o'clock is on the forecourt camera (`dawnCam`). The picture warms out of night vision to day, the gang's masks lie by the step,
     and the day guard walks up the drive to the post's door and in. Then the card.
+
+SS17. Three patrol bots (Sir, 2026-12-17: "we should have 3 bots to deploy"). One on each of the post's three charge pads in the world, and
+three to send in the shift (`NW_SHIFT.bot.n`): each goes to its own camera (never two to one), each recharges `bot.cd` seconds after it is
+sent. The send button shows how many are ready (filled dots), or BOTS CHARGING with the soonest back. Retuned with the simulated player:
+60 s each keeps the night about as hard as one bot at 35 s.
