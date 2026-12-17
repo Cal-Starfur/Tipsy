@@ -200234,8 +200234,18 @@ function tpDrawPup(scene, g, x, y, z, yaw, up, now, sc, col){
   ell(P(10, nearB*12, 3), 7, 4, DK);
   const bob = Math.sin(now*0.004 + x*0.01)*2, hd = P(26, 0, 12 + up + bob);
   ell(hd, 9.5, 8.5, GREY);
-  if(Math.cos(yaw) - Math.sin(yaw) > -0.2){ const e1 = P(31, -4, 15 + up + bob), e2 = P(31, 4, 15 + up + bob), ns = P(35, 0, 11 + up + bob);
-    ell(e1, 1.8, 1.8, 0x1a1c1e); ell(e2, 1.8, 1.8, 0x1a1c1e); ell(ns, 2.2, 1.6, 0x2a2c2e); }
+  /* the face laid in the head's own screen circle (so it always sits inside it): a muzzle toward its nose, the eyes above and
+     either side of it -- spread by how far it turns to the eye -- the nose at its tip; only when the face is toward the eye */
+  const fw = P(36, 0, 12 + up + bob), fx = fw.x - hd.x, fy = fw.y - hd.y, fl = Math.hypot(fx, fy) || 1, ux = fx/fl, uy = fy/fl;
+  const Rh = 8.5*K, toEye = Math.cos(yaw) + Math.sin(yaw);   // (+: its face is toward the eye: south and east)
+  if(toEye > -0.3){
+    const at = (f, s, lift) => ({ x: hd.x + ux*f*Rh - uy*s*Rh, y: hd.y + uy*f*Rh + ux*s*Rh - lift*Rh });
+    /* face-on (its nose down or up the screen) both eyes side by side; side-on (its nose across the screen) the one eye on its near side */
+    const both = Math.abs(uy) > 0.55, mz = at(0.5, 0, -0.12), ns = at(0.82, 0, -0.02);
+    g.fillStyle(BELLY, 1); g.fillEllipse(mz.x, mz.y, 0.9*Rh, 0.65*Rh);
+    for(const sd of both ? [-1, 1] : [0]){ const e = both ? at(0.22, sd*0.36, 0.3) : at(0.2, 0, 0.42); g.fillStyle(0x1a1c1e, 1); g.fillCircle(e.x, e.y, 0.17*Rh); }
+    g.fillStyle(0x2a2c2e, 1); g.fillEllipse(ns.x, ns.y, 0.34*Rh, 0.24*Rh);
+  }
 }
 /* THE COLONY on Seal Island: grown seals over its rock and sand, each its own spot, heading, size and coat (seeded once), clear of the
    landing's way up from the water to the mother; the mother near the landing, turned to it */
