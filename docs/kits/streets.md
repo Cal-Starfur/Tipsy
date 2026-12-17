@@ -142,3 +142,12 @@ opens for the branch, and the branch's banks start at the river's. A dead end le
 and a stub left over the water is gone first. THE WEST MOUTH is the south mouth turned west: the west street bridges it, then through
 the rim's verge (the promenade crosses on a footbridge, `grid._riverFootW`, the verge's lawn cut round it), under the boardwalk on a
 timber bridge and through the sand to the sea (laid west to east: `west`, the sand run `seaAt0`); the dunes keep off its cut.
+
+## SP16 No bare paving round the roundabouts or along the Flats (Sir, 2026-12-17)
+"i dont like the grey circle around the rotarys .. and there is a grey boarder from the flats into the rest of the map"
+- A face's kerb loop takes its winding from the face itself (`plKerbLoop` hands `plUnfold` the face's sign): round a roundabout the raw
+  offset folds back over itself so far that its own sum turned over, and the block was thrown away as a fold.
+- A face too narrow for its kerbs (its deepest point nearer than `THIN_R` 0.3 block to a street middle) is a strip as SP13's are and
+  loses its longest street side.
+- A rim with no lattice street on it (`spCarve`) still closes the plan's blocks: kept in `P.rimGone` for `plFaces`, its half width
+  `-SIDEWALK_W`, so the block runs to the cell's edge.

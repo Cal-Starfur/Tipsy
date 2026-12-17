@@ -270409,9 +270409,18 @@ function streetPlan(){
       out.push({ hs, pts, A: A/2 }); }
     const sg = Math.sign(out.reduce((t, f) => t + Math.sign(f.A), 0)) || 1;
     return out.filter(f => Math.sign(f.A) === sg).map(f => Object.assign(f, { A: Math.abs(f.A) })); };
-  const SPLIT_A = 1.4, SMALL_A = 0.55, THIN_W = 0.32;   // (Sir, 2026-12-16: "i want the blocks to still be closer in size" -- to a Flats block, 1 block² between street middles)
+  const SPLIT_A = 1.4, SMALL_A = 0.55, THIN_W = 0.32, THIN_R = 0.3;   // (Sir, 2026-12-16: "i want the blocks to still be closer in size" -- to a Flats block, 1 block² between street middles)
   const inPoly = (pts, x, y) => { let c = false; for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j];
     if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0])*(y - a[1])/(b[1] - a[1]) + a[0]) c = !c; } return c; };
+  /* (a face too narrow for its kerbs: its deepest point nearer a street middle than the street's half and the sidewalk and a lot's
+     depth -- it would be all paving, the grey round a roundabout or along the Flats -- is a strip too; Sir, 2026-12-17) */
+  const inRM = new Map(), inR = f => { const key = f.hs.join(","); let r = inRM.get(key); if(r != null) return r; r = 0;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for(const p of f.pts){ x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    const n = f.pts.length; for(let x = x0; x <= x1; x += 0.04) for(let y = y0; y <= y1; y += 0.04){ if(!inPoly(f.pts, x, y)) continue; let d = Infinity;
+      for(let k = 0; k < n && d > r; k++){ const a = f.pts[k], b = f.pts[(k + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1)));
+        d = Math.min(d, Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t)); }
+      if(d > r) r = d; }
+    inRM.set(key, r); return r; };
   const splitBig = (nodes, edges) => { let added = 0;
     for(const f of facesOf(nodes, edges).filter(f => f.A > SPLIT_A)){ const n = f.pts.length; let cx = 0, cy = 0; for(const p of f.pts){ cx += p[0]; cy += p[1]; } cx /= n; cy /= n;
       { /* (its middle: the point deepest inside it -- a crescent's or a ring's face has its average outside) */
@@ -270445,7 +270454,7 @@ function streetPlan(){
          narrower than THIN_W (twice its area over its rim) is a strip between two streets laid side by side; it loses its longest street
          side whatever its kind of street -- the stubs left are cleared) */
       for(const f of all){ if(f.gone || f.A >= SMALL_A*3) continue; let per = 0; for(let k = 0; k < f.pts.length; k++){ const p = f.pts[k], q = f.pts[(k + 1) % f.pts.length]; per += Math.hypot(q[0] - p[0], q[1] - p[1]); }
-        if(2*f.A/per >= THIN_W) continue; let best = null, bl = -1;
+        if(2*f.A/per >= THIN_W && (2*f.A/per >= 0.45 || inR(f) >= THIN_R)) continue; let best = null, bl = -1;
         for(const h of f.hs){ const e = edges[h >> 1]; if(e.dead || e.kind !== "st" || (e.flats && f.A > 0.2)) continue; const o = faceOfH.get(h ^ 1); if(!o || o === f || o.gone) continue;
           let L = 0; for(let k = 1; k < e.pts.length; k++) L += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]); if(L > bl){ bl = L; best = e; best._o = o; } }
         if(best){ f.gone = true; best._o.gone = true; best.dead = true; nodes[best.a].deg--; nodes[best.b].deg--; cut++; } }
@@ -270530,10 +270539,14 @@ function spCarve(grid, nodes){
   for(const n of nodes) n.shape = nodeShape(n);
   /* the rim is a street only where the lattice still has one (a park that swallowed its street, the river's carve, the coast: none) */
   const P = streetPlan(), B = BLOCK;
+  /* (but it still closes the plan's blocks there -- kept aside for plFaces, the block running to the cell's edge -- or the face it bounds
+     is never closed and the ground is bare paving: the grey along the Flats; Sir, 2026-12-17) */
+  const rimGone = [];
   P.edges = P.edges.filter(e => { if(e.kind !== "rim") return true;
     const a = e.pts[0], b = e.pts[e.pts.length - 1], mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, hz = Math.abs(b[1] - a[1]) < 1;
     const n = hz ? grid.nodeAt(Math.floor(mx/B), Math.round(my/B)) : grid.nodeAt(Math.round(mx/B), Math.floor(my/B));
-    return !!(n && n.conn[hz ? 0 : 1]); });
+    if(n && n.conn[hz ? 0 : 1]) return true; e.rimGone = true; rimGone.push(e); return false; });
+  P.rimGone = (P.rimGone || []).concat(rimGone); P._faces = null; P._blocks = null; P._kit = null;
   grid.plan = P;
   Object.defineProperty(P, "_grid", { value: grid, writable: true, configurable: true });   // (plBlocks: what lies under a block)
 }
@@ -270583,7 +270596,7 @@ function plStreetsOnly(P){ if(!P._streetsOnly) Object.defineProperty(P, "_street
 /* an avenue's half width against a street's (Sir, 2026-12-16: "the roads with the roundabouts seem way to thick still"): the Flats'
    own street, the avenue told by its run and its roundabouts, not its width */
 const PL_ART_K = 1;
-function plHalf(e){ return e.kind === "art" ? ROAD_HALF*PL_ART_K : ROAD_HALF; }
+function plHalf(e){ return e.rimGone ? -SIDEWALK_W : e.kind === "art" ? ROAD_HALF*PL_ART_K : ROAD_HALF; }   // (a rim with no street on it: the block runs to the cell's edge -- spCarve)
 /* a polyline as a bent frame: at(s, t) the point s along it and t to its right (the normal turned smoothly through each vertex) */
 function plCurve(pts){
   const n = pts.length, S = [0], NX = [], NY = [];
@@ -270606,13 +270619,13 @@ function plCurveS(S, C){
    from that point on), a ring passed round its road's middle. The outer face too: its kerbs are the plan's edge streets' outer sides. */
 function plFaces(P){
   if(P._faces) return P._faces;
-  const TAU = Math.PI*2, inc = P.nodes.map(() => []), RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR;
-  P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
+  const E = P.rimGone && P.rimGone.length ? P.edges.concat(P.rimGone) : E, TAU = Math.PI*2, inc = P.nodes.map(() => []), RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR;
+  E.forEach((e, k) => { const p = e.pts, m = p.length;
     inc[e.a].push({ h: k*2, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
     inc[e.b].push({ h: k*2 + 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
-  const endOf = h => { const e = P.edges[h >> 1]; return h & 1 ? e.a : e.b; };
-  const ptsOf = h => { const e = P.edges[h >> 1]; return h & 1 ? e.pts.slice().reverse() : e.pts; };
-  const seen = new Uint8Array(P.edges.length*2), faces = [];
+  const endOf = h => { const e = E[h >> 1]; return h & 1 ? e.a : e.b; };
+  const ptsOf = h => { const e = E[h >> 1]; return h & 1 ? e.pts.slice().reverse() : e.pts; };
+  const seen = new Uint8Array(E.length*2), faces = [];
   for(let h0 = 0; h0 < seen.length; h0++){ if(seen[h0]) continue;
     const hs = []; let h = h0, guard = 0;
     while(!seen[h] && guard++ < 4000){ seen[h] = 1; hs.push(h); const v = endOf(h), back = h ^ 1;
@@ -270621,7 +270634,7 @@ function plFaces(P){
       h = best.h; }
     if(h !== h0) continue;
     const pts = [];
-    for(const x of hs){ const q = ptsOf(x), w = plHalf(P.edges[x >> 1]);
+    for(const x of hs){ const q = ptsOf(x), w = plHalf(E[x >> 1]);
       if(pts.length) pts[pts.length - 1][2] = w;
       for(let k = pts.length ? 1 : 0; k < q.length; k++) pts.push([q[k][0], q[k][1], w]); }
     if(pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1) pts.pop();
@@ -270657,7 +270670,10 @@ function plKerbLoop(F0){
     const t = ((p2x - p1x)*d2y - (p2y - p1y)*d2x)/cr; let X = p1x + d1x*t, Y = p1y + d1y*t;
     const m = Math.hypot(X - b[0], Y - b[1]), cap = 4*Math.max(wa, wb); if(m > cap){ X = b[0] + (X - b[0])*cap/m; Y = b[1] + (Y - b[1])*cap/m; }
     raw.push([X, Y, Math.acos(Math.max(-1, Math.min(1, d1x*d2x + d1y*d2y)))]); }
-  return plUnfold(raw).map(plKerbFillet);
+  /* (the block's winding is the face's: round a roundabout the raw offset folds back over itself so far that its own sum turns over,
+     and the block was thrown away as a fold) */
+  let FA = 0; for(let k = 0; k < n; k++){ const p = F[k], q = F[(k + 1) % n]; FA += p[0]*q[1] - q[0]*p[1]; }
+  return plUnfold(raw, Math.sign(FA)).map(plKerbFillet);
 }
 function plKerbFillet(raw){
   /* the fillets: a turn of more than 0.3 rad laid as a sweep (a quadratic through the mitre, tangent to both runs) */
@@ -270680,11 +270696,11 @@ function plKerbFillet(raw){
    short arm), and splits in two where the block pinches narrower than its streets (two lobes, each a block of its own). Cut at each
    crossing into two loops, each worked on again: the loops wound as the whole are blocks, the ones wound against it are folds and go.
    [x, y, turn] points in; a list of loops out (the crossing point a corner of each, its turn worked out from its new neighbours). */
-function plUnfold(R0){
+function plUnfold(R0, sgIn){
   const area = (L) => { let A = 0; for(let k = 0; k < L.length; k++){ const p = L[k], q = L[(k + 1) % L.length]; A += p[0]*q[1] - q[0]*p[1]; } return A/2; };
   const turn = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1], l = (Math.hypot(ux, uy)*Math.hypot(vx, vy)) || 1;
     return Math.acos(Math.max(-1, Math.min(1, (ux*vx + uy*vy)/l))); };
-  const sg = Math.sign(area(R0)), out = [], todo = [R0];
+  const sg = sgIn || Math.sign(area(R0)), out = [], todo = [R0];
   for(let guard = 0; todo.length && guard < 2000; guard++){ const R = todo.pop(), n = R.length; if(n < 3) continue; let hit = null;
     for(let i = 0; i < n && !hit; i++){ const a = R[i], b = R[(i + 1) % n];
       const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
