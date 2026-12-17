@@ -207558,7 +207558,8 @@ function secShiftGame(cfg, onDone){
   const castOn = (cam, f) => { const c = CAMS[cam];
     const P = c.porch, at = G.cast.filter(q => porchOf(q) === cam && G.hour >= q.from).map(q => ({ q, sp: [P[0] + 0.08, P[1] + 0.02, 0.36], s: f.h*0.36*1.25, porch: true }));
     /* (at the lens: a critter up at the camera itself, close and filling the bottom of the feed, clawing at it) */
-    const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from).map((q, i) => ({ q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, 1.04, 0.8], s: f.h*0.8, lens: true }));
+    const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from).map((q, i) => { const pk = q.kind === 'prank';   // (a pirate right up at it: head and shoulders, the rest below the feed)
+      return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     return at.concat(lens, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
       return { q, sp, s: f.h*sp[2]*(q.kind === 'prank' ? 1.25 : 0.8) }; })); };
   function stepCast(dt){
@@ -207588,7 +207589,7 @@ function secShiftGame(cfg, onDone){
            its; watched, the jolt comes at once, else the moment he clicks over to it (press); never looked at, it's wrecked quietly a while on */
         if(c.late){ if(G.t - c.late > 10){ smash(c); return; } continue; }
         if(G.t - c.at > c.dwell*(1 - 0.06*(G.hour - c.from))){ c.late = G.t; if(G.cam === c.lens){ jolt(c); return; } continue; }
-        if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); sfxSecScratch(); G.ping[c.lens] = G.t; }
+        if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); G.ping[c.lens] = G.t; }
         continue;
       }
       if(G.t < c.next) continue;
@@ -208003,10 +208004,10 @@ const NW_SHIFT = {
       routes: [[2, 3, 4, 'x'], [5, 6, 'x'], [1, 0, 'x']] },
     { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote knocked it down.',
       routes: [[2, 3, 'x'], [4, 5, 6, 7, 'x']] },
-    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 4.5, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask got in.',
-      steal: 9, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p']] },
-    { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 4, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask got in.',
-      steal: 8, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p']] }
+    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask smashed it.',
+      steal: 9, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x']] },
+    { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
+      steal: 8, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x']] }
   ]
 };
 /* ==================== NIGHT WATCH (the mission: MISSIONS 'night-watch', after dark; Sir, 2026-12-16, rebuilt: "tipsy is to stand in for

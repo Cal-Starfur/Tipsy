@@ -59,3 +59,6 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
 - **SS12 Too late** (Sir, 2026-12-17: "you click over to that camera and its a jump scare cz its to late"). When a critter at a lens passes
   its `dwell`, the camera is its (`c.late`). The floodlight and the bot no longer help. If he's on that camera, the jolt comes at once;
   otherwise it comes the moment he clicks over to it. After that the camera is wrecked. Never looked at, it's wrecked quietly 10 s on.
+- **SS13 Pirates at the lens too** (Sir, 2026-12-17: "we can have them destroy cameras too"). The pirates also have a route ending `'x'`
+  (`dwell` 8 / 7.5, long enough for the bot's `field` trip). Up at a camera a pirate fills it, mask and hood, head and shoulders, and knocks
+  at it. The floodlight does nothing to them: only the bot sends them off. Too late, it's their jolt (SS12).
