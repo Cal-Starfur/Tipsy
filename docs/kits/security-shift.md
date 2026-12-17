@@ -68,8 +68,8 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
   - **Fuel:** `power.climb` makes the drain and each flash dearer by the hour.
   - **Pace:** each hour moves come sooner (`rush`, `pace()`), and a lens is lost sooner (`dwellDrop`). Floors: `minDwell` for a critter;
     for a pirate, the bot's trip plus `botSpare`.
-  - **Decoys:** `decoy: true` cast members with routes ending `'o'`: a cat (flees the floodlight, a flash spent) and a bag on the wind (the
-    light does nothing). Both blink their camera amber and are nothing.
+  - **Decoys:** `decoy: true` cast members with routes ending `'o'`: a cat and a mule deer (each flees the floodlight, a flash spent).
+    Both blink their camera amber and are nothing.
   - **Blind spots:** a route past wrecked cameras is favoured (`castReset`'s weights).
   - **Tuning:** a simulated player reacting 1 s / 1.8 s / 3 s late wins about 8, 4 and 1 nights in 10, losing to the generator running dry, the porches
     and blindness alike. Re-measure after any change to the numbers.
@@ -91,5 +91,6 @@ sent. The send button shows how many are ready (filled dots), or BOTS CHARGING w
 
 SS18. The false alarms drawn as the critters are (Sir, 2026-12-17: "a pass on the art of the false alarm things"): the cat a ginger tabby
 (light enough to read in the greens), sat up with its tail round its paws, ears pink inside, the brow's M, whiskers, slit pupils when lit;
-at a gallop long and low with its tail streaming. The bag a supermarket carrier with two loop handles and a printed band, hopping, turning
-and filling with the gusts, wind streaks and a leaf going its way. Both a little bigger in the feed (`SEC_CAST_SIZE`).
+at a gallop long and low with its tail streaming. The deer (Sir, 2026-12-17: "no plastic bag", "lets do deer") a mule deer
+stood square looking at the camera, big ears, white muzzle and rump, eyes shining in the feed; off in a stotting bound, tail flagged.
+Sizes per kind in `SEC_CAST_SIZE`.

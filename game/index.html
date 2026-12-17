@@ -209389,9 +209389,9 @@ function secGlow(x, cx, cy, r, a){ const g = x.createRadialGradient(cx, cy, 0, c
 const SEC_FLEE = { raccoon: { jump: 0.32, hop: 0.3, v: 4.2, stride: 0.9, bob: 0.06 }, possum: { jump: 0.36, hop: 0.22, v: 3.6, stride: 0.7, bob: 0.03 },
                    coyote: { jump: 0.26, hop: 0.4, v: 7.5, stride: 1.6, bob: 0.08 },
                    prank: { jump: 0.3, hop: 0.12, v: 2.6, stride: 0.8, bob: 0.04 },
-                   cat: { jump: 0.22, hop: 0.45, v: 6.5, stride: 1.3, bob: 0.05 }, bag: { jump: 0.1, hop: 0.1, v: 1.6, stride: 2, bob: 0.1 } };
+                   cat: { jump: 0.22, hop: 0.45, v: 6.5, stride: 1.3, bob: 0.05 }, deer: { jump: 0.3, hop: 0.5, v: 5.5, stride: 1.6, bob: 0.12 } };
 /* each kind's height in a feed, as a share of the spot's size */
-const SEC_CAST_SIZE = { prank: 1.25, cat: 0.78, bag: 0.5 };   // (a pirate startled off a porch: arms up, then off at a run)
+const SEC_CAST_SIZE = { prank: 1.25, cat: 0.78, deer: 1.0 };   // (a pirate startled off a porch: arms up, then off at a run)
 const SEC_CAST_DRAW = {
   /* THE CRITTERS (Sir, 2026-12-16: "lets work on the critter art and improve what they look like and how they run away"): each in two poses --
      o.pose 'run' a side view at a gallop (o.ph the stride's phase, radians; o.f the way it faces, 1 right / -1 left), its ears pinned back,
@@ -209523,11 +209523,8 @@ const SEC_CAST_DRAW = {
   /* a PORCH PIRATE (Sir, 2026-12-16: "they should be a new porch pirate gang that is targeting the sierra vista"): a hooded figure in a
      rubber mask -- 'grin' (a white face, black holes, a painted grin) or 'gull' (a seagull's head) -- a sack of the estate's parcels over
      its shoulder, a box's corner out of its mouth (o.close, the jolt: arms up, the sack let go) */
-  /* THE DECOYS (Sir, 2026-12-17): a cat, built as the raccoon is (lurk and run, back to front), slimmer, ears up, the tail a long curve; and a
-     plastic bag on the wind, rolling and lifting over the ground (o.t) */
   /* THE FALSE ALARMS (Sir, 2026-12-17: "we need to do a pass on the art of the false alarm things"), drawn as the critters are: the cat a
-     ginger tabby (light enough to read in the feed's greens), sat up looking at the camera or off at a gallop; the bag a supermarket
-     carrier blown along the ground, filling and folding with the wind */
+     ginger tabby (light enough to read in the feed's greens), sat up looking at the camera or off at a gallop (the deer, below, the other) */
   cat(x, cx, cy, s, o){ const P = secPal(o, ['#c98a4e', '#7e4f2a', '#f2e6d4', '#1a1412', '#dea06a', '#6a4426', '#e49a9a']), f = o.f || 1, T = secT(cx, cy, s, f);
     const stroke = (pts, w, col) => { x.strokeStyle = col; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = Math.max(1, w*s); x.beginPath(); x.moveTo(...T(...pts[0]));
       if(pts.length === 2) x.lineTo(...T(...pts[1]));
@@ -209579,29 +209576,52 @@ const SEC_CAST_DRAW = {
     for(const sd of [-1, 1]) for(const d of [-0.02, 0.01]){ x.moveTo(...T(sd*0.07, hy - 0.06)); x.lineTo(...T(sd*0.24, hy - 0.06 + d*2)); } x.stroke(); x.globalAlpha = 1;   // the whiskers
     secEyes(x, ...T(0, hy + 0.025), s*0.07, s*0.028, o, '#d8ff9a');
     if(o.lit) for(const sd of [-1, 1]) secEll(x, ...T(sd*0.07, hy + 0.025), s*0.008, s*0.024, '#111'); },   // (lit: the slit pupils)
-  bag(x, cx, cy, s, o){ const P = secPal(o, ['#eeece6', '#c9c6be', '#9a978f', '#c8402e']), t = o.t || 0, k = cx*0.013;
-    /* blown along: hopping off the ground and down again, turning over, filling (puff) and going slack with the gusts */
-    const g = Math.sin(t*1.7 + k), lift = (0.18 + 0.28*Math.abs(g))*s, dx = Math.sin(t*0.9 + k)*s*0.25, r = Math.sin(t*2.3 + k)*0.6, puff = 0.82 + 0.22*Math.sin(t*3.1 + k);
-    secEll(x, cx + dx, cy, s*(0.34 - lift/s*0.2), s*0.055, o.lit ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.2)');   // its shadow on the ground, smaller the higher it is
-    x.save(); x.translate(cx + dx, cy - lift); x.rotate(r); x.scale(1, puff);
-    const B = (u, v) => [u*s, -v*s];
-    x.globalAlpha = 0.9;
-    secBlob(x, [B(-0.3, -0.22), B(-0.36, 0.02), B(-0.3, 0.24), B(-0.12, 0.3), B(0.12, 0.28), B(0.32, 0.22), B(0.36, -0.02), B(0.28, -0.24), B(0.04, -0.3), B(-0.14, -0.27)], P[0]);   // the body, billowed
-    secBlob(x, [B(-0.06, -0.28), B(0.28, -0.24), B(0.34, -0.04), B(0.2, -0.12), B(0.02, -0.2)], P[1]);                 // its shaded underside
-    /* the handles: two loops, the far one first */
-    x.lineCap = 'round'; x.lineWidth = Math.max(1, s*0.05);
-    for(const [u0, u1, hc, col] of [[0.06, 0.28, 0.46, P[1]], [-0.28, -0.06, 0.5, P[0]]]){ x.strokeStyle = col; x.beginPath(); x.moveTo(...B(u0, 0.26)); x.bezierCurveTo(...B(u0 - 0.04, hc), ...B(u1 + 0.04, hc), ...B(u1, 0.26)); x.stroke(); }
-    /* a shop's band printed across it, the creases, a sheen */
-    x.globalAlpha = 0.55; secBlob(x, [B(-0.3, -0.02), B(0.32, 0.0), B(0.32, 0.08), B(-0.3, 0.06)], P[3]); x.globalAlpha = 0.9;
-    x.strokeStyle = P[2]; x.lineWidth = Math.max(1, s*0.018); x.beginPath(); x.moveTo(...B(-0.2, 0.2)); x.quadraticCurveTo(...B(-0.06, 0.02), ...B(0.04, -0.22));
-    x.moveTo(...B(0.14, 0.22)); x.quadraticCurveTo(...B(0.22, 0.04), ...B(0.16, -0.16)); x.stroke();
-    x.globalAlpha = 0.5; secBlob(x, [B(-0.26, 0.14), B(-0.2, 0.24), B(-0.08, 0.2), B(-0.16, 0.08)], '#ffffff'); x.globalAlpha = 1;
-    x.restore();
-    /* the wind it rides: a few streaks and a leaf going the same way */
-    x.globalAlpha = 0.35; x.strokeStyle = P[1]; x.lineWidth = Math.max(1, s*0.012); x.beginPath();
-    for(const [u, v, l] of [[-0.9, 0.5, 0.35], [-0.75, 0.25, 0.25], [-1.0, 0.75, 0.2]]){ const ox = ((t*0.6 + u) % 1)*s*0.6; x.moveTo(cx + dx + u*s + ox, cy - v*s); x.lineTo(cx + dx + (u + l)*s + ox, cy - v*s); } x.stroke(); x.globalAlpha = 1;
-    { const lu = ((t*0.5 + k) % 1.4) - 0.9, lv = 0.12 + 0.1*Math.abs(Math.sin(t*2.6 + k)); x.save(); x.translate(cx + dx + lu*s, cy - lv*s); x.rotate(t*4 + k);
-      secEll(x, 0, 0, s*0.05, s*0.022, P[2]); x.restore(); } },
+  /* THE DEER (Sir, 2026-12-17: "no polastic bag its not look good" -- "lets do deer"): a mule deer down off the hills, side on, stood with its
+     head turned to the camera (the big ears out, the eyeshine), or off in long bounds at the floodlight, the white tail up */
+  deer(x, cx, cy, s, o){ const P = secPal(o, ['#9a8064', '#6e5a46', '#efe6d6', '#1c1714', '#b89e80', '#5a4a3a', '#d9b8a8']), f = o.f || 1, T = secT(cx, cy, s, f);
+    const run = o.pose === 'run', ph = o.ph || 0, b = run ? Math.sin(ph*2)*0.04 : 0, st = run ? Math.sin(ph)*0.03 : 0;
+    const leg = (hu, hv, a1, a2, l1, l2, w, col) => secLeg(x, T, s, hu, hv, l1, l2, a1, a2, w, col, null),
+      hoof = (hu, hv, a1, a2, l1, l2) => { const ku = hu + Math.sin(a1)*l1, kv = hv - Math.cos(a1)*l1, fu = ku + Math.sin(a2)*l2, fv = Math.max(0.015, kv - Math.cos(a2)*l2); secEll(x, ...T(fu, fv), s*0.028, s*0.02, P[3]); };
+    /* the legs' angles: stood, square; bounding, all four out together and gathered under (a mule deer's stot) */
+    const A = run ? [[0.7*Math.sin(ph), 0.4*Math.sin(ph) - 0.2], [0.7*Math.sin(ph + 0.4), 0.4*Math.sin(ph + 0.4) - 0.2], [-0.7*Math.sin(ph) + 0.1, 0.5*Math.sin(ph) + 0.2], [-0.7*Math.sin(ph + 0.4) + 0.1, 0.5*Math.sin(ph + 0.4) + 0.2]]
+                   : [[0.02, -0.02], [-0.04, 0.0], [0.3, -0.28], [0.22, -0.2]];
+    /* the far legs (front, hind), in the darker tone */
+    leg(0.22 + st, 0.5 + b, A[1][0], A[1][1], 0.24, 0.25, 0.05, P[5]); hoof(0.22 + st, 0.5 + b, A[1][0], A[1][1], 0.24, 0.25);
+    leg(-0.26 - st, 0.52 + b, A[3][0], A[3][1], 0.24, 0.27, 0.062, P[5]); hoof(-0.26 - st, 0.52 + b, A[3][0], A[3][1], 0.24, 0.27);
+    /* the tail: down, a white rump round it; bounding, flagged up */
+    if(run){ secBlob(x, [T(-0.38, 0.66 + b), T(-0.5, 0.82 + b), T(-0.44, 0.84 + b), T(-0.34, 0.7 + b)], P[2]); secEll(x, ...T(-0.49, 0.84 + b), s*0.022, s*0.022, P[3]); }
+    /* the body: deep at the chest, the back level, the belly tucked; the paler belly, the darker back */
+    secBlob(x, [T(-0.38, 0.58 + b), T(-0.33, 0.74 + b), T(0, 0.75 + b), T(0.26 + st, 0.77 + b), T(0.36 + st, 0.64 + b), T(0.32 + st, 0.48 + b), T(0, 0.47 + b), T(-0.3, 0.48 + b)], P[0]);
+    secBlob(x, [T(-0.3, 0.73 + b), T(0, 0.755 + b), T(0.26 + st, 0.77 + b), T(0.02, 0.7 + b)], P[1]);
+    secBlob(x, [T(-0.2, 0.47 + b), T(0.24 + st, 0.49 + b), T(0.12, 0.54 + b), T(-0.12, 0.53 + b)], P[4]);
+    secEll(x, ...T(-0.24, 0.6 + b), s*0.13, s*0.13, P[0]);                                                             // the haunch
+    secBlob(x, [T(-0.39, 0.56 + b), T(-0.36, 0.72 + b), T(-0.3, 0.7 + b), T(-0.31, 0.56 + b)], P[2]);                  // the white rump
+    if(!run){ secBlob(x, [T(-0.385, 0.7 + b), T(-0.41, 0.6 + b), T(-0.37, 0.6 + b)], P[2]); secEll(x, ...T(-0.405, 0.59 + b), s*0.016, s*0.022, P[3]); }   // the tail down, black tipped
+    /* the near legs */
+    leg(0.24 + st, 0.5 + b, A[0][0], A[0][1], 0.24, 0.25, 0.054, P[0]); hoof(0.24 + st, 0.5 + b, A[0][0], A[0][1], 0.24, 0.25);
+    leg(-0.24 - st, 0.52 + b, A[2][0], A[2][1], 0.24, 0.27, 0.068, P[0]); hoof(-0.24 - st, 0.52 + b, A[2][0], A[2][1], 0.24, 0.27);
+    /* the neck up from the shoulders */
+    const nx = run ? 0.5 + st : 0.42, ny = run ? 0.88 + b : 0.93;
+    secBlob(x, [T(0.14 + st, 0.76 + b), T(nx - 0.08, ny + 0.01), T(nx + 0.07, ny - 0.03), T(0.4 + st, 0.6 + b), T(0.3 + st, 0.54 + b)], P[0]);
+    secBlob(x, [T(0.34 + st, 0.62 + b), T(nx + 0.04, ny - 0.06), T(nx + 0.06, ny - 0.1), T(0.38 + st, 0.6 + b)], P[2]);   // the pale throat
+    if(run){ /* the head side on, forward and up, the ears laid back */
+      const hx = nx + 0.04, hy = ny + 0.04;
+      secBlob(x, [T(hx - 0.06, hy + 0.06), T(hx - 0.22, hy + 0.14), T(hx - 0.12, hy + 0.04)], P[1]);                  // the ear, back
+      secBlob(x, [T(hx - 0.08, hy + 0.04), T(hx + 0.04, hy + 0.07), T(hx + 0.18, hy - 0.02), T(hx + 0.2, hy - 0.07), T(hx + 0.08, hy - 0.08), T(hx - 0.06, hy - 0.04)], P[0]);
+      secBlob(x, [T(hx + 0.12, hy - 0.03), T(hx + 0.2, hy - 0.06), T(hx + 0.14, hy - 0.08)], P[2]);
+      secEll(x, ...T(hx + 0.2, hy - 0.055), s*0.018, s*0.016, P[3]);
+      secEye1(x, ...T(hx + 0.04, hy + 0.02), s*0.02, o, '#ffe9a8');
+      return; }
+    /* stood: the head turned to the camera -- the long face, the big mule ears out wide, the dark brow, the white muzzle, the black nose */
+    const hx = nx, hy = ny + 0.06;
+    for(const sd of [-1, 1]){ const ep = (u, v) => T(hx + sd*u, hy + v);
+      secBlob(x, [ep(0.05, 0.06), ep(0.2, 0.13), ep(0.26, 0.1), ep(0.2, 0.04), ep(0.06, 0.02)], P[0]);
+      secBlob(x, [ep(0.08, 0.06), ep(0.19, 0.105), ep(0.22, 0.09), ep(0.17, 0.05)], P[6]); }                           // the ears, pale inside
+    secBlob(x, [T(hx - 0.08, hy + 0.06), T(hx, hy + 0.1), T(hx + 0.08, hy + 0.06), T(hx + 0.06, hy - 0.08), T(hx + 0.035, hy - 0.16), T(hx - 0.035, hy - 0.16), T(hx - 0.06, hy - 0.08)], P[0]);   // the face
+    secBlob(x, [T(hx - 0.04, hy + 0.08), T(hx + 0.04, hy + 0.08), T(hx + 0.02, hy - 0.02), T(hx - 0.02, hy - 0.02)], P[1]);   // the dark brow
+    secBlob(x, [T(hx - 0.045, hy - 0.1), T(hx + 0.045, hy - 0.1), T(hx + 0.035, hy - 0.17), T(hx - 0.035, hy - 0.17)], P[2]);   // the white muzzle
+    secEll(x, ...T(hx, hy - 0.135), s*0.03, s*0.022, P[3]);                                                              // the nose
+    secEyes(x, ...T(hx, hy + 0.01), s*0.055, s*0.022, o, '#ffe9a8'); },
   prank(x, cx, cy, s, o){
     if(secPiratePic(x, cx, cy, s, o)) return;
     /* (art pass, Sir, 2026-12-16: "they could be done beter"): crouched to creep, the hood up round the mask, a hoodie with its pouch and
@@ -210086,7 +210106,7 @@ function secShiftGame(cfg, onDone){
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
           if(G.hits >= (cfg.porchMax || 3)){ robbed(); return; } }
         continue; }
-      if(end === 'o'){ castReset(c); continue; }   // (a decoy wandered off: SEC_CAST_DRAW cat, bag)
+      if(end === 'o'){ castReset(c); continue; }   // (a decoy wandered off: SEC_CAST_DRAW cat, deer)
       if(end === 'x'){
         /* AT THE LENS (Sir, 2026-12-16: "keep the critters from destroying the cameras"): a critter up at a camera, clawing at it; the
            floodlight on that camera or the patrol bot sends it off (flood, stepCast's pre-pass); left past its patience it wrecks it (the jolt, smash) */
@@ -210501,11 +210521,11 @@ const NW_SHIFT = {
     { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
       steal: 6, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x']] }
   ,
-    /* DECOYS (Sir, 2026-12-17): they blink a camera amber like anyone, and are nothing -- a cat that runs from the floodlight (a flash spent),
-       a bag on the wind the light does nothing to; never at a lens or a porch: 'o', off the feed */
+    /* DECOYS (Sir, 2026-12-17): they blink a camera amber like anyone, and are nothing -- a cat and a mule deer, both off at the floodlight
+       (a flash spent: the deer was a bag on the wind until Sir, 2026-12-17, "no polastic bag"); never at a lens or a porch: 'o', off the feed */
     { id: 'cat', kind: 'cat', decoy: true, from: 0, step: [5, 8], keen: [0.55, 0.03], dwell: 0, flee: true,
       routes: [[1, 'o'], [3, 'o'], [6, 'o'], [8, 'o'], [9, 'o'], [2, 4, 'o'], [5, 7, 'o']] },
-    { id: 'bag', kind: 'bag', decoy: true, from: 2, step: [4, 7], keen: [0.5, 0.05], dwell: 0, flee: false,
+    { id: 'deer', kind: 'deer', decoy: true, from: 2, step: [4, 7], keen: [0.5, 0.05], dwell: 0, flee: true,
       routes: [[0, 'o'], [2, 'o'], [5, 'o'], [7, 'o'], [10, 'o'], [3, 4, 'o']] }
   ]
 };
