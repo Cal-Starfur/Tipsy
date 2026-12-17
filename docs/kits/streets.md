@@ -168,6 +168,9 @@ Each overpass in `P.overs` is drawn along its avenue in its own frame (s along f
   Two overpasses on one avenue: each of its streets belongs to the nearer (`overLine`).
 - **Nothing at its walls.** The plan's street furniture (lamps, trees, hydrants) keeps `OVP_LOOK.clearSide` off an overpass's footprint:
   a lamp's arm or a tree's crown would stand in the wall.
+- **No ground road under it.** The avenue going over is taken off the ground from `OVERPASS_GROUND.in` up each ramp to the other
+  (its ends dead ends under the ramp, `ovEnd`): the blocks either side meet under it as one, and the street below runs straight
+  through on its own kerbs.
 - **The crossing is no junction** (`plKit`: no zebras, ramps or box paint at a node marked `over`).
 - **Its shadow** (`spOverShadow`, last in the plan's ground pass): the footprint swept away from the light by each edge's height,
   one outline so nothing overlaps and darkens.

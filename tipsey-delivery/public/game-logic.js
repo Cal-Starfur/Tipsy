@@ -270645,6 +270645,7 @@ function overpassZ(d){ const O = OVERPASS; d = Math.abs(d); return d <= O.flat/2
    only the faces the eye sees, the deck's road paint on its top. Its shadow on the ground (spOverShadow, end of the plan's ground pass) away from the light; the crossing under it no
    junction (plKit: no zebras, no box paint) and the avenue's own paint kept off its footprint (spOverIn). Stage 3 (Tipsey, the cars and
    the GPS on and under it) is still to come: until then they keep to the ground. */
+const OVERPASS_GROUND = { in: 300 };   // (SP17: how far up each ramp its ground road is cut, so its rounded end lies under it)
 const OVP_LOOK = { cell: 150, clearSide: 420, bh: 82, bt: 46, edge: 34, shade: [-0.14, 0.52], shadeA: 0.26, joint: 312,
   wall: { s: 0xc9c2b5, e: 0xaea799, top: 0xe2ddd1, fascia: 0x9c9588, foot: 0x8f897d, joint: 0x8a8478, inner: 0xbdb6a9 } };
 /* how far either side of its middle an overpass's open span may run: as far up the ramps as 270 stays clear under the slab */
@@ -271096,6 +271097,28 @@ function streetPlan(){
   edges.forEach(e => { if(e.kind !== "art") return; let o = -1, od = 1e18; const m = e.pts[e.pts.length >> 1];   // (two overpasses on one avenue: each street its nearer one)
     overs.forEach((q, i) => { if(q.li !== e.li) return; const dd = Math.hypot(m[0] - q.x*B, m[1] - q.y*B); if(dd < od){ od = dd; o = i; } });
     if(o >= 0) e.overLine = o + 1; });
+  /* SP17, NO GROUND ROAD UNDER AN OVERPASS (Sir, 2026-12-17: "it looks like we still have the original road running under the over pass"):
+     the avenue going over is taken off the ground from a little way up each ramp (OVERPASS_GROUND.in from its foot, so its rounded end lies
+     under the ramp) to the other -- the streets either side meet under it as one block, the street below runs straight through on its own
+     kerbs. Its ends there are dead ends (ovEnd), kept as they are. */
+  for(const ov of overList){ const C = plCurve(ov.pts), L = C.len, a0 = C.at(0, 0), a1 = C.at(L, 0), ln = Math.hypot(a1.x - a0.x, a1.y - a0.y) || 1;
+    const ux = (a1.x - a0.x)/ln, uy = (a1.y - a0.y)/ln, sOf = p => (p[0] - a0.x)*ux + (p[1] - a0.y)*uy, tOf = p => -(p[0] - a0.x)*uy + (p[1] - a0.y)*ux;
+    const c0 = OVERPASS_GROUND.in, c1 = L - OVERPASS_GROUND.in, inside = p => { const v = sOf(p); return v > c0 && v < c1 && Math.abs(tOf(p)) < ROAD_HALF*2; };
+    for(let ei = edges.length - 1; ei >= 0; ei--){ const e = edges[ei]; if(e.overLine !== ov.id || !e.pts.some(inside)) continue;
+      /* (walk the line; keep each run outside [c0, c1], each cut at its crossing; a new end is a fresh node) */
+      const runs = []; let cur = null;
+      for(let k = 0; k < e.pts.length; k++){ const p = e.pts[k], inn = inside(p);
+        if(k > 0){ const q = e.pts[k - 1], sq = sOf(q), sp = sOf(p), qi = inside(q);
+          if(qi !== inn){ const edge = qi ? (sp < c0 + 1 ? c0 : c1) : (sq < c0 + 1 ? c0 : c1), f = (edge - sq)/((sp - sq) || 1), x = [q[0] + (p[0] - q[0])*f, q[1] + (p[1] - q[1])*f];
+            if(qi){ cur = [x]; } else { cur.push(x); runs.push(cur); cur = null; } } }
+        if(!inn){ if(!cur) cur = []; cur.push(p); } }
+      if(cur && cur.length) runs.push(cur);
+      edges.splice(ei, 1);
+      for(const r of runs){ if(r.length < 2) continue; let len = 0; for(let k = 1; k < r.length; k++) len += Math.hypot(r[k][0] - r[k - 1][0], r[k][1] - r[k - 1][1]); if(len < 60) continue;
+        const na = r[0] === e.pts[0] ? e.a : nodes.push({ x: r[0][0], y: r[0][1], deg: 0, ring: false, ovEnd: ov.id }) - 1;
+        const nb = r[r.length - 1] === e.pts[e.pts.length - 1] ? e.b : nodes.push({ x: r[r.length - 1][0], y: r[r.length - 1][1], deg: 0, ring: false, ovEnd: ov.id }) - 1;
+        edges.push(Object.assign({}, e, { a: na, b: nb, pts: r })); } } }
+  nodes.forEach(n => n.deg = 0); edges.forEach(e => { nodes[e.a].deg++; nodes[e.b].deg++; });
   /* SP10, TWO AVENUES ON THROUGH THE FLATS (paint only): a carried-on Flats street that reaches an avenue becomes the avenue's way in, and its
      Flats street right across is marked as the avenue (the minimap's avenue line) -- nothing in the Flats moves. One across, one down, where there are. */
   /* BIKE_ROUTE: the avenues, and the grid's routes carried on out of the Flats until they meet one */
