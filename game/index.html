@@ -209315,7 +209315,7 @@ function secShiftGame(cfg, onDone){
   const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d'), panel = wrap.querySelector('.brPanel'), quitBtn = wrap.querySelector('.brQuit');
   cv.style.cursor = 'default';
   const HOURS = cfg.hours.length, HS = cfg.hourSec, CAMS = cfg.cams, PW = cfg.power;
-  const G = { st: 'title', t: 0, hour: 0, hourT: 0, power: 100, snap: null, up: false, upK: 0, cam: 0, camT: 9, flash: 0, flashCd: 0, ping: CAMS.map(() => -9), cast: [], dark: 0, darkAt: 0, jolt: null, endT: 0, shake: 0, knockT: 0 };
+  const G = { st: 'title', t: 0, hour: 0, hourT: 0, power: 100, dead: CAMS.map(() => false), parcels: CAMS.map(c => c.porch ? 2 : 0), runs: [], hits: 0, snap: null, up: false, upK: 0, cam: 0, camT: 9, flash: 0, flashCd: 0, ping: CAMS.map(() => -9), cast: [], dark: 0, darkAt: 0, jolt: null, endT: 0, shake: 0, knockT: 0 };
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, dead = false, L = null, feedBg = null, feedKey = '', grain = [], scan = null;
   const R = (x, y, w, h) => ({ x, y, w, h });
   const inR = (r, p) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
@@ -209323,11 +209323,9 @@ function secShiftGame(cfg, onDone){
     const land = W >= H*1.05, top = 64;
     const l = { land };
     /* (CAMERAS ONLY -- Sir, 2026-12-16: "being in the office and watching the door and window is pointless. its all about watching the
-       cameras": the feed and the map fill the screen; the room is only the title's and the dawn's) */
+       cameras"; "im not sure whats the point of this room anymore": there is no room -- the title, the dark and the dawn are on the cameras too) */
     if(land){ l.feed = R(W*0.03, top + 8, W*0.6, H - top - 24); l.map = R(W*0.65, top + 8, W*0.32, H - top - 24); }
     else { l.feed = R(W*0.04, top + 8, W*0.92, H*0.46); l.map = R(W*0.04, top + 16 + H*0.46, W*0.92, H - top - 40 - H*0.46); }
-    l.door = land ? R(W*0.05, H*0.16, W*0.22, H*0.56) : R(W*0.06, H*0.18, W*0.36, H*0.46); l.win = land ? R(W*0.6, H*0.2, W*0.33, H*0.36) : R(W*0.52, H*0.22, W*0.42, H*0.26);   // (the room, drawn behind the title and at dawn)
-    l.desk = land ? R(W*0.33, H*0.74, W*0.62, H*0.12) : R(W*0.1, H*0.77, W*0.8, H*0.08);
     l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, l.feed.w*0.34), 48);
     l.send = R(l.flood.x + l.flood.w + 10, l.flood.y, l.flood.w, 48);   // (the patrol bot, sent to the camera on the screen)
     l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
@@ -209505,7 +209503,7 @@ function secShiftGame(cfg, onDone){
   /* SIX O'CLOCK (Sir, 2026-12-16: the day guard and the masks): the cameras down, the shutter and the bolt off, the sun up in the glass; the
      day guard comes up to the door and in, and on the step the two masks the gang left behind -- then the card */
   function won(){
-    G.st = 'dawn'; G.dawn = 0; G.up = false; G.text = null; secHum(false); sfxSecSix();
+    G.st = 'dawn'; G.dawn = 0; G.cam = cfg.dawnCam != null ? cfg.dawnCam : 0; G.camT = 9; G.text = null; secHum(false); sfxSecSix();
   }
   /* the day guard at six: the config's pictures of him (cfg.guard: { walk, stand, W, H }, his feet at the bottom) walking up, then stood --
      or the kit's stand-in (secGuard) */
@@ -209540,7 +209538,7 @@ function secShiftGame(cfg, onDone){
     G.shake = Math.max(0, G.shake - dt*1.5);
     if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5){ if(G.dark > 0) caught(); else smash(G.jolt.c); } return; }   // (in the dark it's over; else it wrecks a camera and the night goes on)
     if(G.st === 'dawn' || G.st === 'won'){ G.dawn += dt; G.t += dt; G.upK += (0 - G.upK)*Math.min(1, dt*12);
-      if(G.st === 'dawn' && G.dawn > 5.2) wonCard(); return; }
+      if(G.st === 'dawn' && G.dawn > 6.6) wonCard(); return; }
     if(G.st !== 'play') return;
     G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt); G.flashCd = Math.max(0, G.flashCd - dt); G.botCd = Math.max(0, (G.botCd || 0) - dt);
     if(G.bot && G.t - G.bot.t0 > G.bot.arr + 2.6) G.bot = null;   // (the patrol bot back off round the site)
@@ -209570,81 +209568,38 @@ function secShiftGame(cfg, onDone){
     x.fillStyle = on ? '#14110c' : (dim ? '#5a606c' : '#e8eaef'); x.font = '900 15px -apple-system,"Helvetica Neue",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(label, r.x + r.w/2, r.y + r.h/2 + 1);
   }
-  /* THE ROOM: the post's monitor room at night (terracotta floor, a panelled wall, the corkboard), the door (its glass) on the left
-     and the window on the right, what stands at them (seen in the light; a blink of eyeshine in the dark), the console in front
-     of him: its little screens, the keyboard, the coffee, Ray's donut, the desk lamp */
-  function drawRoom(x){
-    const dk = G.dark > 0, A = dk ? 0.25 : 1;
-    const wall = x.createLinearGradient(0, 0, 0, H*0.72); wall.addColorStop(0, dk ? '#050608' : '#1a2029'); wall.addColorStop(1, dk ? '#07080a' : '#232b36');
-    x.fillStyle = wall; x.fillRect(0, 0, W, H*0.72);
-    x.globalAlpha = A;
-    x.fillStyle = '#2a333f'; x.fillRect(0, H*0.5, W, H*0.012);                                           // the dado rail
-    x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; for(let k = 1; k < 9; k++){ x.beginPath(); x.moveTo(k*W/9, H*0.512); x.lineTo(k*W/9, H*0.72); x.stroke(); }   // the panels under it
-    /* the floor: terracotta tiles running away */
-    const fy = H*0.72; x.fillStyle = dk ? '#0a0605' : '#3a241c'; x.fillRect(0, fy, W, H - fy);
-    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1.5;
-    for(let k = 1; k < 6; k++){ const yy = fy + (H - fy)*Math.pow(k/6, 1.6); x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); }
-    for(let k = -8; k <= 8; k++){ x.beginPath(); x.moveTo(W/2 + k*W*0.06, fy); x.lineTo(W/2 + k*W*0.16, H); x.stroke(); }
-    /* the corkboard between the door and the window: the rota, a map, a flyer (WATCH FOR RACCOONS) */
-    if(L.land){ const cx0 = W*0.34, cy0 = H*0.13, cw = W*0.22, ch = H*0.2;
-      x.fillStyle = '#5b4228'; x.fillRect(cx0 - 6, cy0 - 6, cw + 12, ch + 12); x.fillStyle = '#9a7448'; x.fillRect(cx0, cy0, cw, ch);
-      const paper = (px, py, pw, ph, col, rot) => { x.save(); x.translate(cx0 + px*cw, cy0 + py*ch); x.rotate(rot); x.fillStyle = col; x.fillRect(0, 0, pw*cw, ph*ch);
-        x.fillStyle = 'rgba(0,0,0,.35)'; for(let r = 0; r < 4; r++) x.fillRect(pw*cw*0.1, ph*ch*(0.3 + r*0.15), pw*cw*0.8*(0.5 + 0.5*((r*7) % 3)/2), 2); x.fillStyle = '#c0392b'; x.beginPath(); x.arc(pw*cw/2, 4, 3, 0, 7); x.fill(); x.restore(); };
-      paper(0.05, 0.08, 0.3, 0.6, '#ecebe2', -0.05); paper(0.4, 0.12, 0.26, 0.4, '#f3e28a', 0.04); paper(0.7, 0.06, 0.25, 0.7, '#dfe8f0', -0.02);
-      x.fillStyle = '#1a1a1a'; x.font = '900 ' + Math.max(8, Math.round(cw*0.045)) + 'px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PORCH PIRATES', cx0 + cw*0.53, cy0 + ch*0.6);
-      secMaskProp(x, 'grin', cx0 + cw*0.78, cy0 + ch*0.34, cw*0.045, 0); secMaskProp(x, 'gull', cx0 + cw*0.87, cy0 + ch*0.34, cw*0.045, 0); }   // (the gang's masks, on the wanted flyer)
-    x.globalAlpha = 1;
-    for(const k of ['door', 'win']){
-      const r = L[k], lit = false;
-      /* the frame round it, the door's leaf (its glass in its top half, the handle), the window's sill */
-      x.fillStyle = dk ? '#0a0c10' : '#4a3a2a'; x.fillRect(r.x - 14, r.y - 14, r.w + 28, r.h + (k === 'door' ? 14 : 28));
-      const gl = k === 'door' ? R(r.x + r.w*0.16, r.y + r.h*0.07, r.w*0.68, r.h*0.4) : R(r.x, r.y, r.w, r.h);
-      if(k === 'door'){ const dg = x.createLinearGradient(r.x, 0, r.x + r.w, 0); dg.addColorStop(0, dk ? '#0b0d10' : '#3d4756'); dg.addColorStop(1, dk ? '#090a0d' : '#323b48');
-        x.fillStyle = dg; x.fillRect(r.x, r.y, r.w, r.h);
-        x.strokeStyle = dk ? '#07080a' : '#2a313c'; x.lineWidth = 3; x.strokeRect(r.x + r.w*0.16, r.y + r.h*0.56, r.w*0.68, r.h*0.36);
-        x.fillStyle = dk ? '#2a2618' : '#c9b37a'; x.beginPath(); x.arc(r.x + r.w*0.86, r.y + r.h*0.56, Math.max(4, r.w*0.035), 0, 7); x.fill(); }
-      else { x.fillStyle = dk ? '#0c0a08' : '#5c4834'; x.fillRect(r.x - 20, r.y + r.h + 4, r.w + 40, 12); }
-      /* the glass: the night out there, lit while the light's held; who's at it */
-      x.save(); x.beginPath(); x.rect(gl.x, gl.y, gl.w, gl.h); x.clip();
-      const ng = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); ng.addColorStop(0, lit ? '#5d6b5a' : '#04060a'); ng.addColorStop(1, lit ? '#3b4636' : '#020304'); x.fillStyle = ng; x.fillRect(gl.x, gl.y, gl.w, gl.h);
-      if(G.dawn != null){ x.globalAlpha = Math.min(1, G.dawn/1.5); const dg = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); dg.addColorStop(0, '#f6b38a'); dg.addColorStop(0.6, '#ffd9a0'); dg.addColorStop(1, '#c98a6a'); x.fillStyle = dg; x.fillRect(gl.x, gl.y, gl.w, gl.h); x.globalAlpha = 1;
-        if(k === 'door'){ const a = Math.max(0, Math.min(1, (G.dawn - 1.6)/2)), gs = gl.h*(1.15 + a*0.45); dawnGuard(x, gl.x + gl.w*0.5, gl.y + gl.h*(0.32 - a*0.17) + gs, gs, a, true); } }   // (the sun up; the day guard coming up to the door)
-      if(!lit && !dk){ x.fillStyle = 'rgba(200,220,255,.5)'; for(let st = 0; st < 6; st++) x.fillRect(gl.x + ((st*0.37 + 0.1) % 1)*gl.w, gl.y + ((st*0.61) % 0.5)*gl.h, 2, 2); }   // a few stars
-      if(lit){ const g = x.createRadialGradient(gl.x + gl.w/2, gl.y - gl.h*0.1, 0, gl.x + gl.w/2, gl.y, gl.h*1.3); g.addColorStop(0, 'rgba(255,240,190,.6)'); g.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = g; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
-      if(lit){ const sh = x.createLinearGradient(0, gl.y, 0, gl.y + gl.h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sh; x.fillRect(gl.x, gl.y, gl.w, gl.h); }
-      x.fillStyle = 'rgba(160,200,230,.07)'; x.beginPath(); x.moveTo(gl.x, gl.y); x.lineTo(gl.x + gl.w*0.3, gl.y); x.lineTo(gl.x, gl.y + gl.h*0.5); x.fill();   // a glint on the glass
-      x.restore();
-      /* (at six: the door swung in on the morning, the day guard in it; on the step the gang's two masks, dropped as they ran) */
-      if(k === 'door' && G.dawn != null && G.dawn > 3.4){ const o = Math.min(1, (G.dawn - 3.4)/0.6);
-        x.save(); x.beginPath(); x.rect(r.x, r.y, r.w, r.h); x.clip();
-        const sky = x.createLinearGradient(0, r.y, 0, r.y + r.h); sky.addColorStop(0, '#f6b38a'); sky.addColorStop(0.55, '#ffe0aa'); sky.addColorStop(0.56, '#9c8a72'); sky.addColorStop(1, '#7a6a56'); x.fillStyle = sky; x.fillRect(r.x, r.y, r.w*o, r.h);
-        secMaskProp(x, 'grin', r.x + r.w*0.3, r.y + r.h*0.9, r.w*0.11, -0.3); secMaskProp(x, 'gull', r.x + r.w*0.66, r.y + r.h*0.93, r.w*0.11, 0.4);
-        dawnGuard(x, r.x + r.w*0.5, r.y + r.h*0.86, r.h*0.7, 1, false);
-        x.fillStyle = '#3d4756'; x.fillRect(r.x + r.w*o, r.y, r.w*(1 - o), r.h); x.restore(); }
-      if(k === 'win'){ x.fillStyle = dk ? '#0a0c10' : '#4a3a2a'; x.fillRect(gl.x + gl.w/2 - 4, gl.y, 8, gl.h); x.fillRect(gl.x, gl.y + gl.h*0.45 - 4, gl.w, 8); }   // the window's bars
-    }
-    /* the console: its top, its front, three little screens at its back, the keyboard, the coffee, the donut, the lamp */
-    const D = L.desk;
-    if(dk){ x.fillStyle = '#040405'; x.fillRect(D.x, D.y, D.w, D.h); return; }
-    const sw = D.w*0.2, sh2 = D.h*0.9;
-    for(let k = 0; k < 3; k++){ const sx = D.x + D.w*0.12 + k*(sw + D.w*0.06), sy = D.y - sh2*0.95;
-      x.fillStyle = '#2b2f36'; x.fillRect(sx - 6, sy - 6, sw + 12, sh2 + 12); x.fillStyle = '#123022'; x.fillRect(sx, sy, sw, sh2);
-      x.fillStyle = 'rgba(120,220,150,.35)'; for(let r2 = 0; r2 < 5; r2++) x.fillRect(sx + 4, sy + 6 + r2*sh2*0.17, sw*(0.3 + ((k*5 + r2*3) % 7)/10), 2);
-      x.fillStyle = 'rgba(0,0,0,.25)'; for(let y = sy; y < sy + sh2; y += 3) x.fillRect(sx, y, sw, 1);
-      x.fillStyle = '#1d2026'; x.fillRect(sx + sw*0.4, sy + sh2 + 6, sw*0.2, D.y - sy - sh2 - 6); }
-    const glow = x.createRadialGradient(D.x + D.w*0.45, D.y, 0, D.x + D.w*0.45, D.y, D.w*0.6); glow.addColorStop(0, 'rgba(100,220,150,.12)'); glow.addColorStop(1, 'rgba(100,220,150,0)'); x.fillStyle = glow; x.fillRect(D.x - D.w*0.2, D.y - D.h*2, D.w*1.4, D.h*3);
-    x.fillStyle = '#4b3a2a'; x.fillRect(D.x, D.y, D.w, D.h*0.35); x.fillStyle = '#5e4a36'; x.fillRect(D.x, D.y, D.w, 5);     // the top
-    x.fillStyle = '#2e241a'; x.fillRect(D.x, D.y + D.h*0.35, D.w, D.h*0.65);                                             // the front
-    x.fillStyle = '#1c1f25'; x.fillRect(D.x + D.w*0.3, D.y + D.h*0.06, D.w*0.3, D.h*0.2); x.fillStyle = '#3a3f4a'; for(let k = 0; k < 12; k++) x.fillRect(D.x + D.w*0.31 + k*D.w*0.024, D.y + D.h*0.09, D.w*0.018, D.h*0.05);   // the keyboard
-    { const mx = D.x + D.w*0.7, my = D.y + D.h*0.05; x.fillStyle = '#e6e0d2'; x.fillRect(mx, my, D.w*0.04, D.h*0.22); x.strokeStyle = '#e6e0d2'; x.lineWidth = 3; x.beginPath(); x.arc(mx + D.w*0.045, my + D.h*0.1, D.h*0.06, -1.4, 1.4); x.stroke();
-      x.strokeStyle = 'rgba(220,220,220,.25)'; x.lineWidth = 2; for(let k = 0; k < 2; k++){ x.beginPath(); x.moveTo(mx + D.w*(0.012 + k*0.015), my - 2); x.quadraticCurveTo(mx + D.w*(0.0 + k*0.02) + Math.sin(G.t*2 + k)*6, my - D.h*0.2, mx + D.w*(0.02 + k*0.01), my - D.h*0.4); x.stroke(); } }   // the coffee, steaming
-    { const dx = D.x + D.w*0.82, dy = D.y + D.h*0.16; secEll(x, dx, dy, D.w*0.05, D.h*0.08, '#c98d4a'); secEll(x, dx, dy - 2, D.w*0.042, D.h*0.06, '#e86aa0'); secEll(x, dx, dy - 1, D.w*0.014, D.h*0.025, '#4b3a2a'); }   // the donut
-    { const lx = D.x + D.w*0.06, ly = D.y; x.strokeStyle = '#2b2f36'; x.lineWidth = 4; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + D.w*0.03, ly - D.h*0.9); x.lineTo(lx + D.w*0.07, ly - D.h*0.7); x.stroke();
-      x.fillStyle = '#2b2f36'; x.beginPath(); x.moveTo(lx + D.w*0.04, ly - D.h*0.85); x.lineTo(lx + D.w*0.11, ly - D.h*0.62); x.lineTo(lx + D.w*0.06, ly - D.h*0.58); x.fill();
-      const lg = x.createRadialGradient(lx + D.w*0.09, ly, 0, lx + D.w*0.09, ly, D.w*0.14); lg.addColorStop(0, 'rgba(255,220,150,.35)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); x.fillStyle = lg; x.fillRect(lx - D.w*0.05, ly - D.h*0.6, D.w*0.3, D.h); }
-  }
   /* THE CAMERAS: the feed (its scene, who stands in it, the grain and the lines, the stamp), the map with its buttons */
+  /* THE CAMERAS OFF THE NIGHT'S WORK: the generator dry (every feed black, NO POWER, the map dimmed), or six o'clock -- on the forecourt
+     camera (cfg.dawnCam) the picture warms to day colour, the gang's two masks dropped by the post's step, and the day guard walks up the
+     drive to the door (Sir, 2026-12-16, the day guard and the masks; moved here from the room, 2026-12-17) */
+  function drawCamsOff(x){
+    const f = L.feed;
+    x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
+    x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
+    if(G.dawn != null){
+      x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
+      const a = Math.min(1, G.dawn/1.5);
+      x.globalAlpha = a; x.globalCompositeOperation = 'color'; x.fillStyle = '#9a8a78'; x.fillRect(f.x, f.y, f.w, f.h);   // (night vision off: the day's own muted colour)
+      x.globalCompositeOperation = 'screen'; const sk = x.createLinearGradient(0, f.y, 0, f.y + f.h); sk.addColorStop(0, 'rgba(250,170,120,.45)'); sk.addColorStop(0.4, 'rgba(120,110,100,.25)'); sk.addColorStop(1, 'rgba(70,70,70,.2)');
+      x.fillStyle = sk; x.fillRect(f.x, f.y, f.w, f.h); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+      secMaskProp(x, 'grin', f.x + f.w*0.64, f.y + f.h*0.95, f.w*0.028, -0.3); secMaskProp(x, 'gull', f.x + f.w*0.7, f.y + f.h*0.97, f.w*0.028, 0.4);   // (dropped by the step)
+      const u = Math.max(0, Math.min(1, (G.dawn - 1.2)/4.2)), e = u*(0.4 + 0.6*u), gs = f.h*(0.14 + 0.24*e);
+      if(G.dawn > 1.2) dawnGuard(x, f.x + f.w*(0.22 + 0.6*e), f.y + f.h*(0.42 + 0.44*e), gs, Math.min(1, (G.dawn - 1.2)/0.5)*(u < 1 ? 1 : Math.max(0, 1 - (G.dawn - 5.4)/0.5)), u < 1);   // (up the drive to the post's door, bottom right, and in)
+      x.globalAlpha = 0.25; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
+    } else {
+      x.fillStyle = '#020303'; x.fillRect(f.x, f.y, f.w, f.h);
+      x.globalAlpha = 0.12; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
+      if(Math.floor(G.t*1.5) % 2){ x.fillStyle = '#ff5a3c'; x.font = '900 28px "Courier New",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('NO POWER', f.x + f.w/2, f.y + f.h/2); }
+    }
+    x.restore();
+    x.strokeStyle = '#2c333f'; x.lineWidth = 8; x.strokeRect(f.x - 4, f.y - 4, f.w + 8, f.h + 8);
+    if(G.dawn != null){ x.font = '700 15px "Courier New",monospace'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#fff3dc';
+      x.fillText('CAM ' + (G.cam + 1) + '  ' + CAMS[G.cam].name, f.x + 14, f.y + 12); x.textAlign = 'right'; x.fillText('6:00 AM', f.x + f.w - 14, f.y + 12); }
+    if(G.dark > 0) x.globalAlpha = 0.3;
+    drawMap(x); x.globalAlpha = 1;
+  }
   function drawCams(x){
+    if(G.dawn != null || G.dark > 0){ drawCamsOff(x); return; }
     const f = L.feed, c = CAMS[G.cam];
     x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
     x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
@@ -209691,8 +209646,11 @@ function secShiftGame(cfg, onDone){
     x.fillText('CAM ' + (G.cam + 1) + '  ' + c.name, f.x + 14, f.y + 12);
     const mm = Math.floor(G.hourT/HS*60); x.textAlign = 'right'; x.fillText(hourName(G.hour).replace(' ', ':' + String(mm).padStart(2, '0') + ' '), f.x + f.w - 14, f.y + 12);
     if(Math.floor(G.t*2) % 2){ x.fillStyle = '#ff4a3a'; x.beginPath(); x.arc(f.x + f.w - 30, f.y + 44, 6, 0, 7); x.fill(); x.fillStyle = '#d8f5de'; x.fillText('REC', f.x + f.w - 42, f.y + 37); }
-    btn(x, L.flood, G.flashCd > 0 ? 'FLOODLIGHT…' : 'FLOODLIGHT', G.flash > 0, '#fff3b0', G.flashCd > 0);
-    if(cfg.bot) btn(x, L.send, G.bot ? (G.bot.cam === G.cam ? 'BOT ON ITS WAY' : 'BOT BUSY') : G.botCd > 0 ? 'PATROL BOT ' + Math.ceil(G.botCd) + 's' : 'SEND PATROL BOT', G.bot && G.bot.cam === G.cam, '#7ad0ff', !G.bot && G.botCd > 0);
+    if(G.st === 'play') btn(x, L.flood, G.flashCd > 0 ? 'FLOODLIGHT…' : 'FLOODLIGHT', G.flash > 0, '#fff3b0', G.flashCd > 0);
+    if(cfg.bot && G.st === 'play') btn(x, L.send, G.bot ? (G.bot.cam === G.cam ? 'BOT ON ITS WAY' : 'BOT BUSY') : G.botCd > 0 ? 'PATROL BOT ' + Math.ceil(G.botCd) + 's' : 'SEND PATROL BOT', G.bot && G.bot.cam === G.cam, '#7ad0ff', !G.bot && G.botCd > 0);
+    drawMap(x);
+  }
+  function drawMap(x){
     /* the map: the site, its ways, the post, each camera's button (blinking amber a while after movement on it) */
     const m = L.map; x.fillStyle = '#121821'; x.fillRect(m.x, m.y, m.w, m.h); x.strokeStyle = '#2c3746'; x.lineWidth = 2; x.strokeRect(m.x, m.y, m.w, m.h);
     const P = p => [m.x + p[0]*m.w, m.y + p[1]*m.h];
@@ -209759,8 +209717,7 @@ function secShiftGame(cfg, onDone){
     if(G.shake > 0){ const a = G.shake*H*0.03; x.translate((Math.random() - 0.5)*a, (Math.random() - 0.5)*a); }
     if(G.st === 'jolt' || (G.st === 'caught' && G.jolt)){ if(G.st === 'jolt') drawJolt(x); else { x.fillStyle = '#050505'; x.fillRect(0, 0, W, H); x.globalAlpha = 0.3; x.drawImage(grain[Math.floor(ts/40) % 3], 0, 0, W, H); x.globalAlpha = 1; } }
     else {
-      if(G.upK > 0.5) drawCams(x); else drawRoom(x);
-      if(G.upK > 0.02 && G.upK < 0.98){ x.fillStyle = 'rgba(8,10,14,' + (1 - Math.abs(G.upK - 0.5)*2) + ')'; x.fillRect(0, 0, W, H); }
+      drawCams(x);
       if(G.st !== 'title') drawHud(x);
     }
     raf = requestAnimationFrame(frame);
@@ -209828,6 +209785,7 @@ const NW_SHIFT = {
     { name: 'PORCH  RIDGE LN',  scene: 'porch', map: [0.46, 0.16], porch: [0.38, 0.7], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
     { name: 'PORCH  VISTA DR',  scene: 'porch', map: [0.52, 0.48], porch: [0.62, 0.7], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
+  dawnCam: 7,   // (six o'clock on the forecourt camera: drawCamsOff)
   porchMax: 3,
   camsMax: 4,    // (cameras wrecked and he's blind: the night's lost)   // (porches hit and the night's lost)
   area: { at: [[0.03, 0.05], [0.7, 0.72]], name: 'SIERRA VISTA' },

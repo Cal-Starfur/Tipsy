@@ -77,3 +77,9 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
 - **SS15 The generator** (Sir, 2026-12-17: "get ride of the idea that we are running on tipseys battery that makes no sense"). The night's
   power is the post's own backup generator (the power's out), never Tipsey's battery. The HUD shows a GENERATOR fuel gauge (ticks, no
   battery nub), and the intro says the floodlight burns fuel. Running dry is still the post going dark.
+- **SS16 No room** (Sir, 2026-12-17: "once we get to this phase we should not see this room we should only be watching the cameras ... im
+  not sure whats the point of this room anymore"). The room is gone (`drawRoom` removed): it's all cameras.
+  - The title card sits over the cameras, with the buttons hidden until the shift starts.
+  - Running dry blacks out every feed (NO POWER, the map dimmed, `drawCamsOff`).
+  - Six o'clock is on the forecourt camera (`dawnCam`). The picture warms out of night vision to day, the gang's masks lie by the step,
+    and the day guard walks up the drive to the post's door and in. Then the card.
