@@ -62749,28 +62749,106 @@ function clCarTick(scene){
   CL_CAR_ST.spd += Math.sign(want - CL_CAR_ST.spd)*Math.min(Math.abs(want - CL_CAR_ST.spd), dt/2500);
   CL_CAR_ST.ang = (CL_CAR_ST.ang + dt*CL_CAR_ST.spd*2*Math.PI/CL_CAR.turnMs) % (2*Math.PI);
 }
-const CL_HORSES = [[0xf4f1ea, 0xc8342a, 0xe8c96a], [0x2a2524, 0x2f6fb0, 0xf4f1ea], [0xd9a85a, 0x3f8a4a, 0xf4f1ea], [0x9aa0a6, 0xe8c96a, 0x2a2524]];   // coat, saddle, mane
-/* one horse on its pole: side-on in its own plane along its heading, the far legs, the body, the near legs, neck and head, mane, saddle */
+const CL_HORSES = [[0xf4f1ea, 0xc8342a, 0xe8c96a], [0x2a2524, 0x2f6fb0, 0xf4f1ea], [0xd9a85a, 0x3f8a4a, 0xf4f1ea], [0x9aa0a6, 0x7e3f8a, 0x2a2524]];   // coat, saddle cloth, mane
+/* one carved horse on its brass pole, lofted as the seals and dogs are (rings along each part, only the faces toward the eye, shaded by
+   their normals), its parts painted back to front: a jumper -- front legs tucked, hind legs stretched back, an arched neck, a flowing
+   mane and tail, a raised saddle on its cloth with gilt trappings (breast collar, bridle, reins), gilt hooves */
 function clHorse(scene, g, x, y, z, hd, k, bob){
-  const K = scene.K, c = Math.cos(hd), s = Math.sin(hd), C = CL_HORSES[k % 4];
-  const P = (u, w, v) => scene.W(x + c*u - s*w, y + s*u + c*w, z + v);
-  const Q = (pts, col) => { g.fillStyle(col, 1); g.fillPoints(pts, true); };
-  const nearW = (-s + c) >= 0 ? 1 : -1;                                  // (the side toward the eye: +w if it faces south-east)
-  const dk = hillShade(C[0], 0.72), lw = Math.max(1, 3.2*K);
-  const pole = (z0, z1) => { const a = scene.W(x, y, z0), b = scene.W(x, y, z1); g.lineStyle(Math.max(1, 3*K), 0xd9b45a, 1); g.lineBetween(a.x, a.y, b.x, b.y); };
-  pole(CL_CAR.deck, CL_CAR.eave);                               // (the brass pole, through the saddle; the body over its middle)
-  const leg = (u, w, sw, col) => { const a = P(u, w, 0), b = P(u + sw*14, w, -26), f = P(u + sw*20, w, -20 - 8*Math.abs(sw)); g.lineStyle(lw, col, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.lineBetween(b.x, b.y, f.x, f.y); };
-  const pr = 0.6*Math.sin(bob);                                          // (prancing: the legs swing with the rise)
-  leg(18, -nearW*6, 0.8 + pr, dk); leg(-18, -nearW*6, -0.5 - pr, dk);
-  const ell = w => { const o = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; o.push(P(26*Math.cos(t), w, 11*Math.sin(t))); } return o; };
-  Q(ell(-nearW*6), dk); Q(ell(nearW*6), C[0]);
-  leg(18, nearW*6, 0.9 + pr, C[0]); leg(-18, nearW*6, -0.4 - pr, C[0]);
-  Q([P(-26, nearW*6, 4), P(-40, nearW*6, -6), P(-38, nearW*6, -18), P(-28, nearW*6, -4)], C[2]);                     // the tail
-  Q([P(16, nearW*6, 4), P(24, nearW*6, 30), P(34, nearW*6, 30), P(28, nearW*6, -2)], C[0]);                             // the neck
-  Q([P(22, nearW*6, 34), P(26, nearW*6, 40), P(46, nearW*6, 30), P(46, nearW*6, 22), P(30, nearW*6, 24)], C[0]);        // the head
-  Q([P(16, nearW*6.5, 8), P(22, nearW*6.5, 36), P(26, nearW*6.5, 36), P(20, nearW*6.5, 6)], C[2]);                     // the mane
-  Q([P(-10, nearW*6.5, 10), P(8, nearW*6.5, 10), P(8, nearW*6.5, -2), P(-10, nearW*6.5, -2)], C[1]);                   // the saddle cloth
-  const e = P(36, nearW*6.8, 33); g.fillStyle(0x1a1a1e, 1); g.fillCircle(e.x, e.y, Math.max(0.8, 1.6*K));
+  const K = scene.K, cs = Math.cos(hd), sn = Math.sin(hd), C = CL_HORSES[k % 4];
+  const SC = 1.18, G = (a, b, h) => scene.W(x + (a*cs - b*sn)*SC, y + (a*sn + b*cs)*SC, z + h*SC);
+  const depthAt = (a, b, h) => (a*cs - b*sn) + (a*sn + b*cs) + h*0.4;
+  const O3 = G(0,0,0), A3 = G(1,0,0), B3 = G(0,1,0), H3 = G(0,0,1);
+  const ux = [A3.x - O3.x, B3.x - O3.x, H3.x - O3.x], uy = [A3.y - O3.y, B3.y - O3.y, H3.y - O3.y];
+  let eyeV = [ux[1]*uy[2] - ux[2]*uy[1], ux[2]*uy[0] - ux[0]*uy[2], ux[0]*uy[1] - ux[1]*uy[0]];
+  if(eyeV[2] < 0) eyeV = eyeV.map(v => -v);
+  { const l = Math.hypot(eyeV[0], eyeV[1], eyeV[2]) || 1; eyeV = eyeV.map(v => v/l); }
+  const dot = (p, q) => p[0]*q[0] + p[1]*q[1] + p[2]*q[2], sees = n => dot(n, eyeV) > 0;
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross = (p, q) => [p[1]*q[2] - p[2]*q[1], p[2]*q[0] - p[0]*q[2], p[0]*q[1] - p[1]*q[0]];
+  const norm = p => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0]/l, p[1]/l, p[2]/l]; };
+  const basis = u => { const upv = Math.abs(u[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], v = norm(cross(u, upv)); return [v, norm(cross(u, v))]; };
+  const ring = (c, u, rv, rw, n) => { const [v, w] = basis(u), pts = []; for(let i = 0; i < n; i++){ const th = (i + 0.5)/n*Math.PI*2, cc = Math.cos(th)*rv, ss = Math.sin(th)*rw;
+    pts.push([c[0] + v[0]*cc + w[0]*ss, c[1] + v[1]*cc + w[1]*ss, c[2] + v[2]*cc + w[2]*ss]); } return pts; };
+  const shade = (n, ST) => { const lit = Math.max(0, Math.min(1, 0.52 + 0.46*n[2] + 0.06*Math.abs(n[0]))); return ST[Math.round((1 - lit)*8)]; };
+  const centre = r => r.reduce((c, p) => [c[0] + p[0]/r.length, c[1] + p[1]/r.length, c[2] + p[2]/r.length], [0, 0, 0]);
+  const Gp = p => G(p[0], p[1], p[2]);
+  const loft = (rings, ST, o = {}) => {
+    const n = rings[0].length, all = []; rings.forEach(r => r.forEach(p => all.push(Gp(p))));
+    if(!o.noBase) scene.quadOn(g, convexHull(all), ST[3]);
+    const Cc = rings.map(centre);
+    for(let q = 0; q < rings.length - 1; q++){
+      const cm = [(Cc[q][0] + Cc[q + 1][0])/2, (Cc[q][1] + Cc[q + 1][1])/2, (Cc[q][2] + Cc[q + 1][2])/2];
+      for(let i = 0; i < n; i++){ const j = (i + 1) % n, q0 = rings[q][i], q1 = rings[q][j], q2 = rings[q + 1][j], q3 = rings[q + 1][i];
+        let nn = norm(cross(sub(q1, q0), sub(q3, q0)));
+        if(dot(nn, sub([(q0[0] + q2[0])/2, (q0[1] + q2[1])/2, (q0[2] + q2[2])/2], cm)) < 0) nn = [-nn[0], -nn[1], -nn[2]];
+        if(!sees(nn)) continue;
+        const Q = [q0, q1, q2, q3].map(Gp), cx = (Q[0].x + Q[1].x + Q[2].x + Q[3].x)/4, cy = (Q[0].y + Q[1].y + Q[2].y + Q[3].y)/4;
+        scene.quadOn(g, Q.map(p => { const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1; return { x: p.x + dx/d*0.5, y: p.y + dy/d*0.5 }; }), shade(nn, ST)); } }
+    const cap = (R, u) => { if(sees(u)) scene.quadOn(g, R.map(Gp), shade(u, ST)); };
+    if(o.cap1) cap(rings[rings.length - 1], norm(sub(Cc[Cc.length - 1], Cc[Cc.length - 2])));
+    if(o.cap0) cap(rings[0], norm(sub(Cc[0], Cc[1])));
+  };
+  const spine = (pts, ST, o = {}) => loft(pts.map((p, q) => { const a = pts[Math.min(pts.length - 1, q + 1)], b = pts[Math.max(0, q - 1)];
+    return ring([p[0], p[1], p[2]], norm([a[0] - b[0], a[1] - b[1], a[2] - b[2]]), p[3], p[4], o.n || 10); }), ST, o);
+  const sphere = (c, r, ST) => { const rings = []; for(let q = 0; q < 5; q++){ const ph = -1.2 + 2.4*q/4, rr = r*Math.cos(ph); rings.push(ring([c[0], c[1], c[2] + r*Math.sin(ph)], [0, 0, 1], rr, rr, 8)); }
+    loft(rings, ST, { cap0: true, cap1: true }); };
+  const COAT = C[0], ST = hullSteps(COAT, _pdk(COAT, 0.62)), MN = hullSteps(C[2], _pdk(C[2], 0.6)), CL = hullSteps(C[1], _pdk(C[1], 0.55));
+  const GILT = hullSteps(0xf2d27a, 0x9a7428), HOOF = hullSteps(0xe8c96a, 0x8a6a2a);
+  const pr = Math.sin(bob), lw = Math.max(1, 1.1*K);
+  const L = (pa, pb, col, w) => { const p = Gp(pa), q = Gp(pb); g.lineStyle(Math.max(1, w*K), col, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
+  /* the brass pole: a barley twist (darker spirals up it) -- under the horse, and again above the saddle on top of it */
+  const pole = (z0, z1) => { const a = scene.W(x, y, z0), b = scene.W(x, y, z1), w = Math.max(1.5, 3.4*K);
+    g.lineStyle(w, 0xd9b45a, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(Math.max(1, 1.2*K), 0xfff0b8, 0.9); g.lineBetween(a.x - w*0.2, a.y, b.x - w*0.2, b.y);
+    g.lineStyle(Math.max(1, 1.1*K), 0x9a7428, 1); for(let h = z0 + 4; h < z1 - 4; h += 9){ const p = scene.W(x, y, h), q = scene.W(x, y, h + 5); g.lineBetween(p.x - w*0.5, p.y, q.x + w*0.5, q.y); } };
+  pole(CL_CAR.deck, z - 4*SC);
+  const parts = [];
+  /* legs: hip or shoulder, knee or hock, hoof -- each a tapering tube with a gilt hoof */
+  const leg = (s, front) => {
+    const ph = front ? (s > 0 ? pr : -pr) : 0.5*(s > 0 ? -pr : pr);
+    const S = front ? [16, s*4.6, -4] : [-18, s*4.6, -2];
+    const t1 = front ? 0.95 + 0.25*ph + (s > 0 ? 0.15 : -0.2) : -0.75 + 0.15*ph, t2 = front ? -0.75 + 0.3*ph + (s > 0 ? -0.2 : 0.35) : -1.15 + 0.15*ph;
+    const l1 = front ? 11 : 12, l2 = front ? 11 : 11;
+    const Kn = [S[0] + l1*Math.sin(t1), S[1], S[2] - l1*Math.cos(t1)], F = [Kn[0] + l2*Math.sin(t2), S[1], Kn[2] - l2*Math.cos(t2)];
+    const m = [(S[0] + Kn[0])/2, S[1], (S[2] + Kn[2])/2];
+    parts.push({ d: depthAt(Kn[0], S[1], 0) + (front ? 0 : 0), fn: () => {
+      spine([[S[0], S[1], S[2] + 3, front ? 4.2 : 4.6, front ? 5.6 : 7], [m[0], S[1], m[2], 3.0, 3.6], [Kn[0], S[1], Kn[2], 2.3, 2.6]], ST, { n: 8 });
+      spine([[Kn[0], S[1], Kn[2], 2.3, 2.6], [(Kn[0] + F[0])/2, S[1], (Kn[2] + F[2])/2, 1.6, 1.8], [F[0], S[1], F[2], 1.7, 1.9]], ST, { n: 8 });
+      sphere([F[0], S[1], F[2]], 2.3, HOOF); } });
+  };
+  for(const s of [-1, 1]){ leg(s, true); leg(s, false); }
+  /* the body: rump to chest, deep and narrow; the saddle cloth and raised saddle hugging it; the gilt breast collar */
+  const BODY = [[-28, 0, 3, 3.5, 4.5], [-25.5, 0, 2, 6.8, 8.6], [-20, 0, 0.5, 8.4, 11], [-12, 0, -0.5, 8.4, 11.6], [-3, 0, -1, 7.8, 11], [6, 0, -0.5, 8, 11.2], [14, 0, 0.5, 8.6, 11.8], [20, 0, 2.5, 8.2, 11], [25, 0, 6, 6, 8]];
+  parts.push({ d: depthAt(-2, 0, 0), fn: () => {
+    spine(BODY, ST, { n: 14 });
+    spine([[-12, 0, 2.5, 9.1, 9.8], [-6, 0, 4, 9.2, 10.2], [2, 0, 4, 9.1, 10.2], [8, 0, 2.5, 9, 9.8]], CL, { n: 14 });          // (the cloth over its back and down its flanks)
+    spine([[-12.5, 0, 2.6, 9.3, 9.9], [-11, 0, 2.8, 9.35, 10.0]], GILT, { n: 14, noBase: true });                               // (its gilt hems)
+    spine([[7, 0, 2.6, 9.25, 9.9], [8.5, 0, 2.4, 9.2, 9.8]], GILT, { n: 14, noBase: true });
+    spine([[-9, 0, 12.5, 5.2, 2.2], [-3, 0, 12, 5.6, 1.8], [3, 0, 12.4, 5.2, 2.2]], hullSteps(0x6a3a22, 0x3a1e12), { n: 10, cap0: true, cap1: true });   // (the saddle)
+    sphere([-9.5, 0, 14.6], 2.2, GILT); sphere([4, 0, 14.6], 2.4, GILT);                                                        // (cantle and pommel)
+    spine([[18.6, 0, 1.6, 8.9, 11.6], [20.6, 0, 2.7, 8.6, 11.3]], GILT, { n: 14, noBase: true }); } });                        // (the breast collar)
+  /* the tail, flowing out behind and down */
+  parts.push({ d: depthAt(-34, 0, 0), fn: () => spine([[-26.5, 0, 6, 2.2, 2.6], [-32, 0, 5, 3.4, 4.2], [-37.5, 0, -1, 3.6, 4.6], [-40, 0, -10, 3, 3.6], [-38, 0, -18, 1.4, 1.6]], MN, { n: 8, cap1: true }) });
+  /* the neck, arched up from the chest; its mane along the crest; the head down and forward with its ears, eye, bridle and reins */
+  const NECK = [[19, 0, 4, 6.2, 9], [24, 0, 13, 5.4, 8.2], [28.5, 0, 22, 4.8, 7], [32, 0, 29, 4.4, 5.6]];
+  const nd = depthAt(26, 0, 14);
+  parts.push({ d: nd, fn: () => spine(NECK, ST, { n: 12 }) });
+  parts.push({ d: nd + 0.01 - 3*Math.max(0, dot([1, 0, 0], eyeV)), fn: () => {                                               // (the mane: behind the neck when he comes toward the eye)
+    spine([[17, 0, 11.5, 2.4, 2.8], [21, 0, 19, 3.4, 4.2], [25.5, 0, 27.5, 3.4, 4.2], [29, 0, 34.5, 2.8, 3.2], [31.5, 0, 37.5, 1.6, 2]], MN, { n: 8, cap0: true, cap1: true });
+    for(const s of [-1, 1]){ const f = s*Math.sign(dot([0, 1, 0], eyeV) || 1); if(f < 0) continue;                                // (its locks falling down the near side)
+      for(let q = 0; q < 4; q++){ const a = 19 + q*3.6, h = 14 + q*7.5; spine([[a, s*3.4, h, 1.4, 1.8], [a - 2.5, s*5.2, h - 6, 1.6, 2], [a - 1, s*5.6, h - 10, 0.8, 1]], MN, { n: 6, cap1: true }); } } } });
+  const HEAD = [[31, 0, 34, 4.4, 5.2], [36, 0, 31, 4.2, 5.2], [41, 0, 27, 3.7, 4.4], [45.5, 0, 23, 3.2, 3.8], [47.5, 0, 21.5, 2.8, 3.2]];
+  parts.push({ d: Math.max(depthAt(38, 0, 28), nd + 0.02), fn: () => {
+    for(const s of [-1, 1]) spine([[32.5, s*2.4, 37.5, 1.5, 1.2], [32, s*2.8, 41, 1.1, 0.9], [31.6, s*3, 43.5, 0.3, 0.3]], ST, { n: 6 });   // (the ears)
+    spine(HEAD, ST, { n: 12, cap1: true });
+    spine([[43.5, 0, 24.3, 3.6, 4.2], [44.5, 0, 23.6, 3.5, 4.1]], GILT, { n: 12, noBase: true });                              // (the noseband)
+    spine([[33.5, 0, 33.4, 4.6, 5.4], [34.7, 0, 32.8, 4.6, 5.4]], GILT, { n: 12, noBase: true });                              // (the browband)
+    const sd = dot([0, 1, 0], eyeV) >= 0 ? 1 : -1;
+    if(Math.abs(dot([0, 1, 0], eyeV)) > 0.12){
+      const e = G(37, sd*3.9, 32.2); g.fillStyle(0x1a1412, 1); g.fillEllipse(e.x, e.y, 2.4*K, 1.9*K); g.fillStyle(0xffffff, 0.8); g.fillCircle(e.x - 0.4*K, e.y - 0.4*K, 0.5*K);
+      const n = G(47, sd*2.2, 22.4); g.fillStyle(_pdk(COAT, 0.45), 1); g.fillEllipse(n.x, n.y, 1.6*K, 1.2*K);
+      L([44, sd*3.4, 22.5], [4, sd*8.6, 13.5], 0xe8c96a, 1.1);                                                                // (the rein back to the pommel)
+      L([44, sd*3.4, 23], [34.4, sd*4.6, 33], 0xb8822a, 0.9); } } });                                                         // (the cheek strap)
+  parts.push({ d: depthAt(0, 0, 0) + 0.005, fn: () => pole(z + 15*SC, CL_CAR.eave) });                                         // (the pole above the saddle: over the body, under a neck toward the eye)
+  parts.sort((p, q) => p.d - q.d).forEach(p => p.fn());
 }
 function clCarQueue(scene, vq){
   const C = clCar(); if(!C || scene._inside) return;
