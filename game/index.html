@@ -272731,7 +272731,7 @@ function spOverZ(ov, L, s){ const H = L/2, fh = OVERPASS.flat/2, T = OVERPASS.to
 function spOverReach(){ return OVERPASS.flat/2 + OVERPASS.ramp*(1 - (OVERPASS.clear - 60 + OVERPASS.deck)/OVERPASS.top); }
 function spOverGeo(o, P){
   if(o._g) return o._g;
-  const C = plCurve(o.pts), L = C.len, H = L/2, fh = OVERPASS.flat/2, Wr = ROAD_HALF*PL_ART_K, Wd = Wr + OVP_LOOK.bt;
+  const C = plCurve(o.pts), L = C.len, H = L/2, fh = OVERPASS.flat/2, Wr = ROAD_HALF*PL_ART_K - KERB_STONE.w, Wd = Wr + OVP_LOOK.bt;   // (Wr: the barrier's road face on the kerb stone's -- the deck's gutter on the ground's, no step at the foot)
   const a = C.at(0, 0), b = C.at(L, 0), ux = (b.x - a.x)/(Math.hypot(b.x - a.x, b.y - a.y) || 1), uy = (b.y - a.y)/(Math.hypot(b.x - a.x, b.y - a.y) || 1);
   /* the open span: the crossing and its pavements, and on over every other street that passes under it (a node marked over, up a ramp
      where it is still clear: SP9) with its pavements -- never a street run into the ramp's wall. fLo / fHi: each side of the middle */
@@ -272757,9 +272757,10 @@ function spOverShadow(S, g, onScreen, P){
   const LK = OVP_LOOK, [kx, ky] = LK.shade;
   for(const o of P.overs || []){ const G = spOverGeo(o, P);
     if(Math.abs(o.x - S.camX) > G.L + 3*BLOCK || Math.abs(o.y - S.camY) > G.L + 3*BLOCK) continue;
+    const sA = G.s0 + 30, sB = G.s1 - 30;   // (in from the feet: laid a hair up (3.6), its end would peep out past the deck's foot as a dark line)
     const side = sg => { const out = [];
-      for(let s = G.s0; s <= G.s1 + 0.1; s += Math.min(120, G.s1 - s || 120)){ const q = G.C.at(s, sg*G.Wd), h = G.z(s) + LK.bh*Math.min(1, (s - G.s0)/60, (G.s1 - s)/60);
-        const lit = (q.nx*sg)*kx + (q.ny*sg)*ky > 0; out.push(lit ? [q.x + kx*h, q.y + ky*h] : [q.x, q.y]); if(s >= G.s1) break; }
+      for(let s = sA; s <= sB + 0.1; s += Math.min(120, sB - s || 120)){ const q = G.C.at(s, sg*G.Wd), h = G.z(s) + LK.bh*Math.min(1, (s - G.s0)/60, (G.s1 - s)/60);
+        const lit = (q.nx*sg)*kx + (q.ny*sg)*ky > 0; out.push(lit ? [q.x + kx*h, q.y + ky*h] : [q.x, q.y]); if(s >= sB) break; }
       return out; };
     const poly = side(-1).concat(side(1).reverse()), Q = poly.map(p => S.W(p[0], p[1], 3.6));
     if(onScreen(Q)) S.quadOn(g, Q, 0x101216, LK.shadeA); }
@@ -273506,7 +273507,7 @@ function plKit(P){
         if(D < Math.PI - 0.05 && D > 0.05) back = Math.max(back, (b.w + a.w*Math.cos(D))/Math.sin(D)); }
       if(m === 1) back = 0;
       const Dc = back + PL_CROSS_OFF;
-      ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1, w: a.w };
+      ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1 && n.ovEnd == null, ov: n.ovEnd != null, w: a.w };   // (an end under an overpass's ramp (ovEnd) is no dead end: the deck carries the street on)
       if(m === 2 && !n.ring && !a.rim){ const b = A[1 - s]; if(!b.rim){ const eb = P.edges[b.k];   /* (a bend: the street it runs on into -- PL_BIKE_BEND) */
         ends[a.k][atA ? 0 : 1].bend = { k: b.k, at: eb.pts[0][0] === b.out[0][0] && eb.pts[0][1] === b.out[0][1] ? 0 : 1 }; } }
       if(!junction || a.rim) continue;
@@ -273914,8 +273915,8 @@ function spGroundPaint(S, g, onScreen, cullSpan){
   /* (a street's bike lane run: off the zebras and junction boxes, and at a bend cut back for the corner piece -- PL_BIKE_BEND; [b0, b1, drawn]) */
   const blSpan = st => { const BL = BIKE_LANE, zw = ZW + ZEBRA.gap + ZEBRA.w + 10, L = st.C.len, tMax = STREET_RIDER.lane + BL.half + BL.line;
     const cutAt = end => { const bb = plBikeBend(KT, st, end); return bb ? tMax*bb.tan + 2 : null; }, cA = cutAt(0), cB = cutAt(1);
-    const b0 = cA != null ? cA : st.A.Dc ? st.A.Dc + zw : (st.A.junction ? st.A.back : 0) + BL.end;
-    const b1 = L - (cB != null ? cB : st.B.Dc ? st.B.Dc + zw : (st.B.junction ? st.B.back : st.B.dead ? st.w : 0) + BL.end);
+    const b0 = cA != null ? cA : st.A.Dc ? st.A.Dc + zw : (st.A.junction ? st.A.back : 0) + (st.A.ov ? 0 : BL.end);
+    const b1 = L - (cB != null ? cB : st.B.Dc ? st.B.Dc + zw : (st.B.junction ? st.B.back : st.B.dead ? st.w : 0) + (st.B.ov ? 0 : BL.end));
     return [b0, b1, b1 - b0 >= BL.min]; };
   for(const st of streets){ const L = st.C.len, C = st.C, ovA = !!(P.edges[st.k] && P.edges[st.k].overLine);
     const lo = st.A.Dc ? st.A.Dc + ZW + 14 : st.A.junction ? st.A.back : 0, hi = L - (st.B.Dc ? st.B.Dc + ZW + 14 : st.B.junction ? st.B.back : st.B.dead ? st.w : 0);
@@ -273933,8 +273934,12 @@ function spGroundPaint(S, g, onScreen, cullSpan){
         const Qa = (u, u1, a, b, col, al) => { const p = C.at(u, a), q = C.at(u1, a), r = C.at(u1, b), s = C.at(u, b); if(ovA && (spOverIn(P, p.x, p.y, 0) || spOverIn(P, r.x, r.y, 0))) return; quad([[p.x, p.y], [q.x, q.y], [r.x, r.y], [s.x, s.y]], col, al, 2.9); };
         /* (only the runs clear of every other street's road -- PL_BIKE_CLEAR; a bend's partner is its corner piece's business) */
         const onOther = plBikeClear(KT, st, bends.concat([0, 1].map(e => plBikeBend(KT, st, e))).filter(Boolean).map(bb => bb.ob.k)), STEP = 30, runs = [];
-        { let r0 = null; for(let u = b0; ; u = Math.min(b1, u + STEP)){ const blocked = [t0, t1].some(t => { const q = C.at(u, t); return onOther(q.x, q.y) || (ovA && spOverIn(P, q.x, q.y, 0)); });   // (SP17: up an overpass the deck carries it on)
-            if(!blocked && r0 == null) r0 = u; if((blocked || u >= b1) && r0 != null){ const r1 = blocked ? Math.max(r0, u - STEP) : u; if(r1 - r0 >= BL.min) runs.push([r0, r1]); r0 = null; }
+        { const blk = u => [t0, t1].some(t => { const q = C.at(u, t); return onOther(q.x, q.y) || (ovA && spOverIn(P, q.x, q.y, 0)); });   // (SP17: up an overpass the deck carries it on)
+          /* (at an overpass's foot the run is cut where the deck's lane takes over, found to a unit: no gap between them) */
+          const edge = (ok, bad) => { if(!ovA) return ok; for(let k = 0; k < 6; k++){ const m = (ok + bad)/2; if(blk(m)) bad = m; else ok = m; } return ok; };
+          let r0 = null, prev = null; for(let u = b0; ; u = Math.min(b1, u + STEP)){ const blocked = blk(u);
+            if(!blocked && r0 == null) r0 = prev != null ? edge(u, prev) : u; if((blocked || u >= b1) && r0 != null){ const r1 = blocked ? Math.max(r0, edge(u - STEP, u)) : u; if(r1 - r0 >= BL.min) runs.push([r0, r1]); r0 = null; }
+            prev = u;
             if(u >= b1) break; } }
         plBikeLaneRuns(d, sd, rw, wear, runs, Qa);
         /* (round a bend: the corner piece joining it to the next street's, green and both white lines -- PL_BIKE_BEND; only where the lane reaches it) */

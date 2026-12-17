@@ -179,3 +179,5 @@ Each overpass in `P.overs` is drawn along its avenue in its own frame (s along f
 - **Its shadow** (`spOverShadow`, last in the plan's ground pass): the footprint swept away from the light by each edge's height,
   one outline so nothing overlaps and darkens.
 Stage 3 (Tipsey, the cars and the GPS on and under it) is still to come; until then they keep to the ground.
+
+- **No seam at the foot** (Sir, 2026-12-17): the deck's barrier stands on the kerb stone's road face (`Wr = ROAD_HALF - KERB_STONE.w`), so its gutter runs on from the ground's; the ground street's end under a ramp (`ovEnd`) is no dead end -- its bike lanes run to the foot, cut where the deck's take over to a unit; the shadow starts 30 in from each foot (laid at 3.6, its end would peep out as a dark line).
