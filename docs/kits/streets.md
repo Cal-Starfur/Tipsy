@@ -151,3 +151,19 @@ timber bridge and through the sand to the sea (laid west to east: `west`, the sa
   loses its longest street side.
 - A rim with no lattice street on it (`spCarve`) still closes the plan's blocks: kept in `P.rimGone` for `plFaces`, its half width
   `-SIDEWALK_W`, so the block runs to the cell's edge.
+
+## SP17: overpass stage 2, the structure (Sir, 2026-12-17: "lets do the overpass decks in game")
+Each overpass in `P.overs` is drawn along its avenue in its own frame (s along from a ramp's foot, t across): `spOverGeo`.
+- **Ramps** are a walled embankment from the ground to the road (`overpassZ`): retaining walls with joints every `OVP_LOOK.joint`,
+  a concrete barrier each side (`OVP_LOOK.bh` high, `.bt` thick), its ends capped at the ramps' feet.
+- **The span** is a slab `OVERPASS.deck` thick on two abutments. It covers the crossing and its pavements and runs on over every other
+  street that passes under it (a node marked `over`) with its pavements, so no street runs into a ramp's wall (`fLo` / `fHi`).
+- **Slices, not one piece.** Laid in slices `OVP_LOOK.cell` along, each the whole cross-section (far barrier, road, near barrier, in that
+  order), cached (`bcDraw`, key `ovp|id|slice`), keyed in the world queue at the far corner of its near barrier (S3b): a tree or lamp at
+  the near wall's foot sorts after it, and the deck's road before its own wall.
+- **The deck's road** carries the avenue's paint (centre dashes, edge lines, gutter grime); on the ground under it the avenue's own
+  paint is kept off (`spOverIn`).
+- **The crossing is no junction** (`plKit`: no zebras, ramps or box paint at a node marked `over`).
+- **Its shadow** (`spOverShadow`, last in the plan's ground pass): the footprint swept away from the light by each edge's height,
+  one outline so nothing overlaps and darkens.
+Stage 3 (Tipsey, the cars and the GPS on and under it) is still to come; until then they keep to the ground.

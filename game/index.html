@@ -226906,6 +226906,7 @@ class WorldScene extends Phaser.Scene {
     semiQueue(this, t, queuePerson);                     // TRAILERS the semi has dropped
     amrLoadQueue(this, t, queuePerson);                  // LOADS the warehouse robot has set down
     riverQueue(this, queuePerson);                       // THE PALMA RIVER's bridges' parapets (THE CHANNEL AND ITS BRIDGES)
+    spOverQueue(this, queuePerson);                      // THE PLAN'S OVERPASSES: ramps, deck, barriers (SP17)
     twkQueue(this, t, queuePerson, keyQueue, layerFor);  // THE TWEAKERS: their van, the gang, Tipsey out of it, Gideon walking home, the SOS
     pprQueue(this, t, queuePerson, layerFor);            // THE PORCH PIRATES: the gang by their house, after him, off with his parcel (PPR)
     houseWalkinFrontQueue(this, queuePerson);            // A HOUSE WALK-IN'S front path and drive, as its room has them, while he is in it (HOUSE_WALKINS)
@@ -272105,6 +272106,104 @@ OVERPASS.top = OVERPASS.clear + OVERPASS.deck; OVERPASS.ramp = OVERPASS.top/OVER
 OVERPASS.flat = 2*(ROAD_HALF + SIDEWALK_W) + 400; OVERPASS.half = OVERPASS.flat/2 + OVERPASS.ramp;
 /* the deck's road height at d (world units) from the overpass's middle along the avenue going over */
 function overpassZ(d){ const O = OVERPASS; d = Math.abs(d); return d <= O.flat/2 ? O.top : Math.max(0, O.top*(1 - (d - O.flat/2)/O.ramp)); }
+/* SP17, OVERPASS STAGE 2 (Sir, 2026-12-17: "lets do the overpass decks in game"): THE STRUCTURE DRAWN. Along the avenue going over (P.overs,
+   its span), in the overpass's own frame -- s along from one ramp's foot, t across -- the ramps a walled embankment from the ground up to
+   its road (overpassZ), the span over the crossing a slab OVERPASS.deck thick on its two abutments, a concrete barrier each side
+   (OVP_LOOK.bh high, .bt thick). Laid in slices OVP_LOOK.cell along (W37 / S3: no long piece is one item), each the whole cross-section,
+   in the world queue at its near wall's far corner and cached (bcDraw, keyed by the overpass and the slice): back to front inside it,
+   only the faces the eye sees, the deck's road paint on its top. Its shadow on the ground (spOverShadow, end of the plan's ground pass) away from the light; the crossing under it no
+   junction (plKit: no zebras, no box paint) and the avenue's own paint kept off its footprint (spOverIn). Stage 3 (Tipsey, the cars and
+   the GPS on and under it) is still to come: until then they keep to the ground. */
+const OVP_LOOK = { cell: 150, bh: 82, bt: 46, edge: 34, shade: [-0.14, 0.52], shadeA: 0.26, joint: 312,
+  wall: { s: 0xc9c2b5, e: 0xaea799, top: 0xe2ddd1, fascia: 0x9c9588, foot: 0x8f897d, joint: 0x8a8478, inner: 0xbdb6a9 } };
+function spOverGeo(o, P){
+  if(o._g) return o._g;
+  const C = plCurve(o.pts), L = C.len, H = L/2, fh = OVERPASS.flat/2, Wr = ROAD_HALF*PL_ART_K, Wd = Wr + OVP_LOOK.bt;
+  const a = C.at(0, 0), b = C.at(L, 0), ux = (b.x - a.x)/(Math.hypot(b.x - a.x, b.y - a.y) || 1), uy = (b.y - a.y)/(Math.hypot(b.x - a.x, b.y - a.y) || 1);
+  /* the open span: the crossing and its pavements, and on over every other street that passes under it (a node marked over, up a ramp
+     where it is still clear: SP9) with its pavements -- never a street run into the ramp's wall. fLo / fHi: each side of the middle */
+  const reach = OVERPASS.flat/2 + OVERPASS.ramp*(1 - (OVERPASS.clear - 60 + OVERPASS.deck)/OVERPASS.top);
+  let fLo = fh, fHi = fh;
+  for(const n of (P && P.nodes) || []) if(n.over === o.id){ const dd = (n.x - a.x)*ux + (n.y - a.y)*uy - H, w = Math.min(reach, Math.abs(dd) + ROAD_HALF + SIDEWALK_W + 120);
+    if(dd < 0) fLo = Math.max(fLo, w); else fHi = Math.max(fHi, w); }
+  const z = s => overpassZ(s - H), open = s => s >= H - fLo - 0.5 && s <= H + fHi + 0.5, bot = s => open(s) ? z(s) - OVERPASS.deck : 0;
+  return (o._g = { C, L, H, fh, fLo, fHi, Wr, Wd, z, bot, open, ax: a.x, ay: a.y, ux, uy });
+}
+/* is (x, y) under an overpass (its footprint, a little round)? -- the avenue's own ground paint keeps off it */
+function spOverIn(P, x, y, pad){
+  for(const o of (P && P.overs) || []){ const G = spOverGeo(o, P), dx = x - G.ax, dy = y - G.ay, s = dx*G.ux + dy*G.uy, t = -dx*G.uy + dy*G.ux;
+    if(s > -(pad || 0) && s < G.L + (pad || 0) && Math.abs(t) < G.Wd + (pad || 0)) return true; }
+  return false;
+}
+/* the shadow, in the ground pass: the footprint swept away from the light by each edge's height -- one outline, so no overlap darkens */
+function spOverShadow(S, g, onScreen, P){
+  const LK = OVP_LOOK, [kx, ky] = LK.shade;
+  for(const o of P.overs || []){ const G = spOverGeo(o, P);
+    if(Math.abs(o.x - S.camX) > G.L + 3*BLOCK || Math.abs(o.y - S.camY) > G.L + 3*BLOCK) continue;
+    const side = sg => { const out = [];
+      for(let s = 0; s <= G.L + 0.1; s += Math.min(120, G.L - s || 120)){ const q = G.C.at(s, sg*G.Wd), h = G.z(s) + LK.bh*Math.min(1, s/60, (G.L - s)/60);
+        const lit = (q.nx*sg)*kx + (q.ny*sg)*ky > 0; out.push(lit ? [q.x + kx*h, q.y + ky*h] : [q.x, q.y]); if(s >= G.L) break; }
+      return out; };
+    const poly = side(-1).concat(side(1).reverse()), Q = poly.map(p => S.W(p[0], p[1], 3.6));
+    if(onScreen(Q)) S.quadOn(g, Q, 0x101216, LK.shadeA); }
+}
+/* the structure, into the world queue: a slice at a time along it, cached */
+function spOverQueue(scene, queuePerson){
+  const P = scene.route && scene.route.grid && scene.route.grid.plan; if(!P || !P.overs || !P.overs.length) return;
+  const span = (scene.vpW() + scene.vpH())/scene.K*1.1 + OVERPASS.top*2, LK = OVP_LOOK, CL = LK.wall, d = scene.d;
+  for(const o of P.overs){ const G = spOverGeo(o, P);
+    if(Math.abs(o.x - scene.camX) > span + G.H || Math.abs(o.y - scene.camY) > span + G.H) continue;
+    if(!G.slices){ /* (the slices: s cut at the abutments into lengths of LK.cell; each one the whole cross-section -- a convex piece between two
+         planes across the avenue, so slices painted in order along it toward the eye are right among themselves -- keyed at the far corner
+         of its NEAR barrier (the side the eye sees, S3b): a tree at that wall's foot sorts after it, the deck's road before its own wall) */
+      const sb = [], cut = (a, b) => { const n = Math.max(1, Math.ceil((b - a)/LK.cell)); for(let k = 0; k < n; k++) sb.push([a + (b - a)*k/n, a + (b - a)*(k + 1)/n]); };
+      cut(0, G.H - G.fLo); cut(G.H - G.fLo, G.H + G.fHi); cut(G.H + G.fHi, G.L);
+      const nr = Math.max(1, Math.ceil(2*G.Wr/LK.cell)), m0 = G.C.at(G.H, 0), near = m0.nx + m0.ny >= 0 ? 1 : -1;
+      G.near = near; G.slices = sb.map(([s0, s1], i) => { const m = G.C.at((s0 + s1)/2, 0); let k = null;
+        for(const [u, v] of [[s0, near*G.Wr], [s1, near*G.Wr], [s1, near*G.Wd], [s0, near*G.Wd]]){ const q = G.C.at(u, v); if(!k || q.x + q.y < k.x + k.y) k = q; }
+        const tb = [near > 0 ? [-G.Wd, -G.Wr, -1] : [G.Wr, G.Wd, 1]];   // (the far barrier first, the road, the near barrier last)
+        for(let j = 0; j < nr; j++) tb.push([-G.Wr + 2*G.Wr*j/nr, -G.Wr + 2*G.Wr*(j + 1)/nr, 0]);
+        tb.push(near > 0 ? [G.Wr, G.Wd, 1] : [-G.Wd, -G.Wr, -1]);
+        return { i, s0, s1, tb, cx: m.x, cy: m.y, kx: k.x, ky: k.y }; }); }
+    for(const sl of G.slices){
+      if(Math.abs(sl.cx - scene.camX) > span || Math.abs(sl.cy - scene.camY) > span) continue;
+      queuePerson(sl.kx, sl.ky, g => scene.bcDraw(g, "ovp|" + o.id + "|" + sl.i, sl.cx, sl.cy, gg => {
+        const Wp = (s, t, zz) => { const q = G.C.at(s, t); return scene.W(q.x, q.y, zz); };
+        const q0 = G.C.at(sl.s0, 0), q1 = G.C.at(sl.s1, 0), tx = q1.x - q0.x, ty = q1.y - q0.y, nx = (q0.nx + q1.nx)/2, ny = (q0.ny + q1.ny)/2;
+        const col = (fx, fy) => Math.abs(fy) >= Math.abs(fx) ? CL.s : CL.e, sees = (fx, fy) => fx + fy > 0.001;
+        const zz = s => G.z(s), bt = s => G.bot(s), inSpan = G.open((sl.s0 + sl.s1)/2);
+        /* the abutment's end under the slab, across the whole width, when it faces the eye */
+        const endS = (s, fx, fy) => { if(!sees(fx, fy)) return; const hi = zz(s) - OVERPASS.deck; if(hi < 1) return;
+          scene.quadOn(gg, [Wp(s, -G.Wd, 0), Wp(s, G.Wd, 0), Wp(s, G.Wd, hi), Wp(s, -G.Wd, hi)], CL.inner); };
+        if(!inSpan && Math.abs(sl.s1 - (G.H - G.fLo)) < 1) endS(sl.s1, tx, ty);
+        if(!inSpan && Math.abs(sl.s0 - (G.H + G.fHi)) < 1) endS(sl.s0, -tx, -ty);
+        for(const [t0, t1, bar] of sl.tb){
+          const ht = s => G.z(s) + (bar ? LK.bh : 0);
+          const faceT = (t, lo, hi, fx, fy, tone, joints) => { if(!sees(fx, fy)) return;
+            scene.quadOn(gg, [Wp(sl.s0, t, lo(sl.s0)), Wp(sl.s1, t, lo(sl.s1)), Wp(sl.s1, t, hi(sl.s1)), Wp(sl.s0, t, hi(sl.s0))], tone || col(fx, fy));
+            if(joints){ gg.lineStyle(1, CL.joint, 0.55);
+              for(let u = Math.ceil(sl.s0/LK.joint)*LK.joint; u < sl.s1; u += LK.joint){ const A = Wp(u, t, lo(u)), B = Wp(u, t, Math.max(lo(u), hi(u))); if(hi(u) - lo(u) > 30) gg.lineBetween(A.x, A.y, B.x, B.y); } } };
+          const faceS = (s, lo, hi, fx, fy) => { if(!sees(fx, fy) || hi - lo < 1) return;
+            scene.quadOn(gg, [Wp(s, t0, lo), Wp(s, t1, lo), Wp(s, t1, hi), Wp(s, t0, hi)], col(fx, fy)); };
+          if(bar){ /* a barrier: its ends at the ramps' feet, its road face, its outer wall (the embankment's, or the slab's fascia), then its cap */
+            if(sl.s0 < 1) faceS(0, 0, LK.bh, -tx, -ty); if(sl.s1 > G.L - 1) faceS(G.L, 0, LK.bh, tx, ty);
+            const out = bar < 0 ? t0 : t1, inn = bar < 0 ? t1 : t0, fx = nx*bar, fy = ny*bar;
+            faceT(inn, zz, ht, -fx, -fy, CL.inner);
+            if(inSpan){ faceT(out, bt, zz, fx, fy, CL.fascia); faceT(out, zz, ht, fx, fy); }
+            else { faceT(out, s => 0, s => Math.max(0, zz(s) - 6), fx, fy, null, true); faceT(out, s => Math.max(0, zz(s) - 6), ht, fx, fy, CL.top); } }
+          { const e = 3, a0 = Math.max(0, sl.s0 - e), a1 = Math.min(G.L, sl.s1 + e), u0 = bar ? t0 : t0 - e, u1 = bar ? t1 : t1 + e;   // (a hair over its neighbours: no seam between cached slices, nor strips)
+            scene.quadOn(gg, [Wp(a0, u0, ht(a0)), Wp(a1, u0, ht(a1)), Wp(a1, u1, ht(a1)), Wp(a0, u1, ht(a0))], bar ? CL.top : d.road); }
+          if(bar) continue;
+          /* the road's paint on the deck: the centre dashes (the street's stride), a white edge line inside each barrier, the gutter's grime */
+          const strip = (a0, a1, u0, u1, tone, al) => { const A = Math.max(a0, sl.s0), B = Math.min(a1, sl.s1); u0 = Math.max(u0, t0); u1 = Math.min(u1, t1);
+            if(B - A < 1 || u1 - u0 < 0.5) return; scene.quadOn(gg, [Wp(A, u0, zz(A) + 0.6), Wp(B, u0, zz(B) + 0.6), Wp(B, u1, zz(B) + 0.6), Wp(A, u1, zz(A) + 0.6)], tone, al); };
+          const DASH = T2*2.5; for(let a = DASH*0.25; a < G.L; a += DASH) strip(a, a + DASH*0.5, -4, 4, d.roadLine, 0.9);
+          strip(0, G.L, G.Wr - 44, G.Wr - 34, d.roadLine, 0.85); strip(0, G.L, -G.Wr + 34, -G.Wr + 44, d.roadLine, 0.85);
+          strip(0, G.L, G.Wr - 26, G.Wr, GUT_GRIME, 0.35); strip(0, G.L, -G.Wr, -G.Wr + 26, GUT_GRIME, 0.35); }
+      }));
+    }
+  }
+}
 const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") === "1",
   cols: 35, rows: 26, st: 0.25, h: 0.08, artSep: 5.2, stSep: 0.9, crossSep: 0.7, crossSlope: 0.6, ringSep: 4.5, ringR: 0.5, ease: 2.6,   // ease: how far, in blocks, the grain eases from the Flats' grid to the curves (SP10)
   centres: [{ c: [21.6, 5.2], r: 3.4, w: 2.6 }, { c: [20, 26.5], r: 5, w: 1.5 }] };
@@ -272736,7 +272835,7 @@ function plKit(P){
     arms[e.b].push({ k, out: p.slice().reverse(), ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]), w: plHalf(e), rim, river: e.kind === "river" }); });
   const ends = P.edges.map(() => [0, 0]), cross = [], ramps = [];
   P.nodes.forEach((n, ni) => { const A = arms[ni].sort((p, q) => p.ang - q.ang), m = A.length;
-    const junction = n.ring || m >= 3;
+    const junction = (n.ring || m >= 3) && !n.over;   // (SP17: an overpass's crossing is no junction -- one street under the other)
     for(let s = 0; s < m; s++){ const a = A[s], e = P.edges[a.k], atA = e.pts[0][0] === a.out[0][0] && e.pts[0][1] === a.out[0][1];
       /* where its kerbs meet the neighbours' (each side's corner, along this arm) */
       let back = a.w;
@@ -273096,7 +273195,7 @@ function spGroundPaint(S, g, onScreen, cullSpan){
   /* 2. ITS WEAR, the Flats' (ROAD_ART): each street's run between its junction boxes, bent along it; each box; each ring */
   for(const st of streets){ const L = st.C.len, s0 = st.A.junction ? st.A.back : 0, s1 = L - (st.B.junction ? st.B.back : 0);
     if(s1 - s0 > 60) roadAsphaltPaint(plCurveS(S, st.C), g, { ax: 0, ay: 0, dv: { x: 1, y: 0 }, rv: { x: 0, y: 1 }, s0, s1, len: L, key: "sp" + st.k, vp: true }); }
-  P.nodes.forEach(n => { if(!n.ring && n.deg >= 3 && nearP(n.x, n.y, 600)) roadJunctionPaint(S, g, n); });
+  P.nodes.forEach(n => { if(!n.ring && !n.over && n.deg >= 3 && nearP(n.x, n.y, 600)) roadJunctionPaint(S, g, n); });
   for(const [x, y] of rings) roadRoundPaint(S, g, (u, v) => S.W(x + u, y + v, 0.45), r0 - 2*RH + KERB_STONE.w + 24, r0 - KERB_STONE.w - CURB_W - 14, r0 - ROAD_HALF + TRAF_LANE, "spr" + Math.round(x) + "," + Math.round(y));
   /* 3. THE GUTTER along every kerb line (and round each ring's island): the pan, its grime at the kerb's foot, the lip where it meets
      the asphalt, a joint across it every T2 */
@@ -273131,10 +273230,11 @@ function spGroundPaint(S, g, onScreen, cullSpan){
     const b0 = cA != null ? cA : st.A.Dc ? st.A.Dc + zw : (st.A.junction ? st.A.back : 0) + BL.end;
     const b1 = L - (cB != null ? cB : st.B.Dc ? st.B.Dc + zw : (st.B.junction ? st.B.back : st.B.dead ? st.w : 0) + BL.end);
     return [b0, b1, b1 - b0 >= BL.min]; };
-  for(const st of streets){ const L = st.C.len, C = st.C;
+  for(const st of streets){ const L = st.C.len, C = st.C, ovA = !!(P.edges[st.k] && P.edges[st.k].overLine);
     const lo = st.A.Dc ? st.A.Dc + ZW + 14 : st.A.junction ? st.A.back : 0, hi = L - (st.B.Dc ? st.B.Dc + ZW + 14 : st.B.junction ? st.B.back : st.B.dead ? st.w : 0);
     if(hi - lo > 40){ const DASH = T2*2.5, n = Math.max(1, Math.round((hi - lo)/DASH)), per = (hi - lo)/n;
       for(let i = 0; i < n; i++){ const a = lo + per*0.25 + i*per, b = a + per*0.5, A = C.at(a, -4), B = C.at(b, -4), Cc = C.at(b, 4), D = C.at(a, 4);
+        if(ovA && (spOverIn(P, A.x, A.y, 40) || spOverIn(P, B.x, B.y, 40))) continue;   // (SP17: under an overpass the deck carries its paint)
         quad([[A.x, A.y], [B.x, B.y], [Cc.x, Cc.y], [D.x, D.y]], d.roadLine, roadPaintWear(A.x, A.y), 3); } }
     /* the bike lanes (BIKE_LANE): green between two white lines on the riders' line each side, a stencil now and then */
     { const BL = BIKE_LANE, tMax = STREET_RIDER.lane + BL.half + BL.line;
@@ -273143,7 +273243,7 @@ function spGroundPaint(S, g, onScreen, cullSpan){
       if(bikeOn(st) && b1 - b0 >= BL.min) for(const sd of [-1, 1]){
         const rw = lotDriveRand(natStrSeed("spbl" + st.k + sd)), t0 = sd*(STREET_RIDER.lane - BL.half), t1 = sd*(STREET_RIDER.lane + BL.half);
         const wear = 0.55 + 0.45*roadPaintWear(C.at(b0, t1).x, C.at(b0, t1).y);
-        const Qa = (u, u1, a, b, col, al) => { const p = C.at(u, a), q = C.at(u1, a), r = C.at(u1, b), s = C.at(u, b); quad([[p.x, p.y], [q.x, q.y], [r.x, r.y], [s.x, s.y]], col, al, 2.9); };
+        const Qa = (u, u1, a, b, col, al) => { const p = C.at(u, a), q = C.at(u1, a), r = C.at(u1, b), s = C.at(u, b); if(ovA && (spOverIn(P, p.x, p.y, 40) || spOverIn(P, r.x, r.y, 40))) return; quad([[p.x, p.y], [q.x, q.y], [r.x, r.y], [s.x, s.y]], col, al, 2.9); };
         /* (only the runs clear of every other street's road -- PL_BIKE_CLEAR; a bend's partner is its corner piece's business) */
         const onOther = plBikeClear(KT, st, bends.concat([0, 1].map(e => plBikeBend(KT, st, e))).filter(Boolean).map(bb => bb.ob.k)), STEP = 30, runs = [];
         { let r0 = null; for(let u = b0; ; u = Math.min(b1, u + STEP)){ const blocked = [t0, t1].some(t => { const q = C.at(u, t); return onOther(q.x, q.y); });
@@ -273163,6 +273263,7 @@ function spGroundPaint(S, g, onScreen, cullSpan){
         for(let k = 0; k < n; k++){ const uc = c0 + (c1 - c0)*(k + 0.5)/n, R = BL.wheel, wb = R*2.6;
           const Pp = (f, x) => { const q = C.at(uc + hd*f, tc + x); return S.W(q.x, q.y, 3); };
           const o = Pp(0, 0); if(!onScreen([o])) continue;
+          if(ovA){ const q = C.at(uc, tc); if(spOverIn(P, q.x, q.y, 120)) continue; }
           const ring = fc => { const r = []; for(let i = 0; i < 16; i++){ const w = i/16*Math.PI*2; r.push(Pp(fc + Math.cos(w)*R, Math.sin(w)*R)); } return r; };
           g.lineStyle(Math.max(1, BL.stroke*S.K*0.42), 0xf2f0ea, (0.45 + 0.4*rw())*wear);
           g.strokePoints(ring(-wb/2), true); g.strokePoints(ring(wb/2), true);
@@ -273223,6 +273324,7 @@ function spGroundPaint(S, g, onScreen, cullSpan){
     const SS = []; for(let i = 0; i <= N; i++){ const t = i/N*TAU; SS.push({ rx: x + Math.cos(t)*(ri + KW), ry: y + Math.sin(t)*(ri + KW), px: x + Math.cos(t)*ri, py: y + Math.sin(t)*ri, h: KH }); }
     for(let i = 0; i < N; i += 4) S.kerbPath(g, SS.slice(i, i + 5), { noBack: true });   // (in short sweeps: one fill a piece)
     disc(x, y, ri, 0x9fbd6a, KH); disc(x, y, ri - 40, 0x97b563, KH + 0.2); }
+  spOverShadow(S, g, onScreen, P);   // (SP17: each overpass's shadow, over all of it)
 }
 /* the plan on the map (stage 1): its ground paved over the lattice's in its cells, lots in rows, then its streets at their real width,
    avenues wider with a centre line, the river over the streets (only avenues bridge it, laid after), roundabouts last. */
