@@ -273537,7 +273537,11 @@ function riverPieces(grid){
        a bank too, laid again over it with its seams -- B7) */
     if(r.nb === 'board' && r.f === 0){ const b0 = r.len, b1 = r.len + WG_COAST.BOARD*BLOCK;   // (the west mouth: the boardwalk running on south of it, laid again over the sunk water, its seams across)
       add(3, quad(r, b0, b1, WH + C, WH + D + 80, 0, 0), 0xb98a5e);
-      for(let y = Math.ceil((r.y + WH + C)/52)*52; y <= r.y + WH + D + 80; y += 52) add(3, quad(r, b0, b1, y - r.y - 1.5, y - r.y + 1.5, 0, 0), 0x8a6644, 0.55); }
+      for(let y = Math.ceil((r.y + WH + C)/52)*52; y <= r.y + WH + D + 80; y += 52) add(3, quad(r, b0, b1, y - r.y - 1.5, y - r.y + 1.5, 0, 0), 0x8a6644, 0.55);
+      /* (and north of it: the sand run's sunk north bank, west of the boardwalk, shows down into it -- Sir, 2026-12-17, the wedge of sand
+         cut into the boardwalk past the bridge's north end) */
+      add(3, quad(r, b0, b1, -(WH + D + 80), -(WH + C), 0, 0), 0xb98a5e);
+      for(let y = Math.ceil((r.y - WH - D - 80)/52)*52; y <= r.y - WH - C; y += 52) add(3, quad(r, b0, b1, y - r.y - 1.5, y - r.y + 1.5, 0, 0), 0x8a6644, 0.55); }
     if(r.nb === 'board' && r.f === 1){ const b0 = r.len, b1 = r.len + WG_COAST.BOARD*BLOCK, x0 = r.x + WH + C, x1 = r.x + WH + D + 80;
       add(3, [{ x: x0, y: r.y + b0, z: 0 }, { x: x1, y: r.y + b0, z: 0 }, { x: x1, y: r.y + b1, z: 0 }, { x: x0, y: r.y + b1, z: 0 }], 0xb98a5e);
       for(let x = Math.ceil(x0/52)*52; x <= x1; x += 52) add(3, [{ x: x - 1.5, y: r.y + b0, z: 0 }, { x: x + 1.5, y: r.y + b0, z: 0 }, { x: x + 1.5, y: r.y + b1, z: 0 }, { x: x - 1.5, y: r.y + b1, z: 0 }], 0x8a6644, 0.55); }
