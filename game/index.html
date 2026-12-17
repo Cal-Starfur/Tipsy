@@ -16313,6 +16313,7 @@ function parkPathsOf(grid){
       if(x < b.x0 + 200 || x > b.x1 - 200 || y < b.y0 + 200 || y > b.y1 - 200) continue;
       if(off0(x, y) < 100) continue;
       if(cart && Math.hypot(x - (cx + 260), y - (cy + 140)) < 420) continue;
+      if(typeof clCarKeep === "function" && clCarKeep(b, x, y)) continue;                         // (off Salt Air Park's carousel: Carousel Lights)
       if(cell.furn.some(f => Math.hypot(f.x - x, f.y - y) < 340)) continue;
       /* square to the walk: its long side along it (a diagonal's table takes the nearer of the two axes) */
       const along = Math.abs(ux) >= Math.abs(uy) ? DIRV[0] : DIRV[1];
@@ -62670,8 +62671,8 @@ function clBandSpots(){
 /* the lawn the band stands on, kept clear of the park's picnics and games (parkLawnGroups) */
 function clLawnKeep(grid){
   const blk = grid && grid.blockByIJ && grid.blockByIJ.get(CL.blk[0] + "," + CL.blk[1]); if(!blk) return null;
-  const e = blockEdgesOf(blk)[CL.edge], A = edgePt(e, e.len*0.5 - 360, -190);
-  return { x0: A.x - 520, x1: A.x + 520, y0: A.y - 520, y1: A.y + 520 };
+  const e = blockEdgesOf(blk)[CL.edge], A = edgePt(e, e.len*0.5 - 360, -190), Cx = blk.x0 + 416, Cy = blk.y0 + 386;   // (the band, and the carousel: clCar)
+  return { x0: Math.min(A.x, Cx) - 520, x1: Math.max(A.x, Cx) + 520, y0: Math.min(A.y, Cy) - 520, y1: Math.max(A.y, Cy) + 520 };
 }
 function clDone(){ return fuDone('carousel-lights'); }
 function clRunning(){ return !!(FU.run && FU.run.id === 'carousel-lights'); }
@@ -62713,12 +62714,122 @@ function clQueue(scene, t, queuePerson, keyQueue, layerFor){
   });
 }
 function clSolid(x, y, R){
+  const cs = clCarSolid(x, y, R); if(cs) return cs;
   if(!CL_LIFE.show) return null;
   const b = fuTruckSolid(clSite(), x, y, R); if(b) return b;
   const P = clBandSpots(); if(!P) return null;
   for(const q of P) if(Math.hypot(x - q.x, y - q.y) < R + 16) return FU_BLK;
   return null;
 }
+/* THE CAROUSEL (Carousel Lights: Salt Air Park, north of the band, over the cross walk): a round red deck, a mirrored centre column, two rings of
+   horses on brass poles, a striped canopy over them under a scalloped rounding board lined with bulbs, a gilt finial and pennant.
+   Closed (still, dark) until the band's music comes; then it turns 10 to 10 and its lights come on at dusk -- chasing round the
+   rounding board and up the canopy's ribs, glowing at night (glowInWorld). Round, as the Sierra Vista fountain is: only the faces
+   toward the eye; one piece keyed at its middle (nothing stands in it: solid to the deck's edge), painted back to front -- the deck
+   (cached), the far horses (live), the column (cached), the near horses (live), the canopy (cached), the bulbs (live). */
+const CL_CAR = { R: 250, deck: 22, Rh: [190, 128], n: [12, 8], col: 44, eave: 226, band: 30, Rc: 272, apex: 322, N: 24, turnMs: 15000 };
+const CL_CAR_ST = { ang: 0, spd: 0, t: 0 };
+function clCar(){
+  if(clCar.c) return clCar.c;
+  const s = scn(), g = s && s.route && s.route.grid, blk = g && g.blockByIJ && g.blockByIJ.get(CL.blk[0] + "," + CL.blk[1]); if(!blk) return null;
+  return (clCar.c = { x: blk.x0 + 416, y: blk.y0 + 386 });   // (clCarKeep, clLawnKeep: the same spot)   // (north of the park's cross walk: the band stands before it, never behind it)
+}
+/* the carousel's ground, kept clear of the park's furniture (a picnic table: parkPathsOf) */
+function clCarKeep(b, x, y){ return b.i === CL.blk[0] && b.j === CL.blk[1] && Math.hypot(x - (b.x0 + 416), y - (b.y0 + 386)) < CL_CAR.Rc + 170; }
+function clCarOpen(){ return clDone() || (clRunning() && FU.run.stage === 'gone'); }
+function clCarTurning(){ const h = walkinClockHour(); return clCarOpen() && h >= 10 && h < 22; }
+function clCarLit(){ const h = walkinClockHour(); return clCarOpen() && (h >= 18 && h < 22 || nightLevel() > 0.3 && h >= 17); }
+/* the turn, eased up to speed and down to a stop (never jumps) */
+function clCarTick(scene){
+  const now = scene.time.now, dt = Math.min(100, Math.max(0, now - (CL_CAR_ST.t || now))); CL_CAR_ST.t = now;
+  const want = clCarTurning() ? 1 : 0;
+  CL_CAR_ST.spd += Math.sign(want - CL_CAR_ST.spd)*Math.min(Math.abs(want - CL_CAR_ST.spd), dt/2500);
+  CL_CAR_ST.ang = (CL_CAR_ST.ang + dt*CL_CAR_ST.spd*2*Math.PI/CL_CAR.turnMs) % (2*Math.PI);
+}
+const CL_HORSES = [[0xf4f1ea, 0xc8342a, 0xe8c96a], [0x2a2524, 0x2f6fb0, 0xf4f1ea], [0xd9a85a, 0x3f8a4a, 0xf4f1ea], [0x9aa0a6, 0xe8c96a, 0x2a2524]];   // coat, saddle, mane
+/* one horse on its pole: side-on in its own plane along its heading, the far legs, the body, the near legs, neck and head, mane, saddle */
+function clHorse(scene, g, x, y, z, hd, k, bob){
+  const K = scene.K, c = Math.cos(hd), s = Math.sin(hd), C = CL_HORSES[k % 4];
+  const P = (u, w, v) => scene.W(x + c*u - s*w, y + s*u + c*w, z + v);
+  const Q = (pts, col) => { g.fillStyle(col, 1); g.fillPoints(pts, true); };
+  const nearW = (-s + c) >= 0 ? 1 : -1;                                  // (the side toward the eye: +w if it faces south-east)
+  const dk = hillShade(C[0], 0.72), lw = Math.max(1, 3.2*K);
+  const pole = (z0, z1) => { const a = scene.W(x, y, z0), b = scene.W(x, y, z1); g.lineStyle(Math.max(1, 3*K), 0xd9b45a, 1); g.lineBetween(a.x, a.y, b.x, b.y); };
+  pole(CL_CAR.deck, CL_CAR.eave);                               // (the brass pole, through the saddle; the body over its middle)
+  const leg = (u, w, sw, col) => { const a = P(u, w, 0), b = P(u + sw*14, w, -26), f = P(u + sw*20, w, -20 - 8*Math.abs(sw)); g.lineStyle(lw, col, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.lineBetween(b.x, b.y, f.x, f.y); };
+  const pr = 0.6*Math.sin(bob);                                          // (prancing: the legs swing with the rise)
+  leg(18, -nearW*6, 0.8 + pr, dk); leg(-18, -nearW*6, -0.5 - pr, dk);
+  const ell = w => { const o = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; o.push(P(26*Math.cos(t), w, 11*Math.sin(t))); } return o; };
+  Q(ell(-nearW*6), dk); Q(ell(nearW*6), C[0]);
+  leg(18, nearW*6, 0.9 + pr, C[0]); leg(-18, nearW*6, -0.4 - pr, C[0]);
+  Q([P(-26, nearW*6, 4), P(-40, nearW*6, -6), P(-38, nearW*6, -18), P(-28, nearW*6, -4)], C[2]);                     // the tail
+  Q([P(16, nearW*6, 4), P(24, nearW*6, 30), P(34, nearW*6, 30), P(28, nearW*6, -2)], C[0]);                             // the neck
+  Q([P(22, nearW*6, 34), P(26, nearW*6, 40), P(46, nearW*6, 30), P(46, nearW*6, 22), P(30, nearW*6, 24)], C[0]);        // the head
+  Q([P(16, nearW*6.5, 8), P(22, nearW*6.5, 36), P(26, nearW*6.5, 36), P(20, nearW*6.5, 6)], C[2]);                     // the mane
+  Q([P(-10, nearW*6.5, 10), P(8, nearW*6.5, 10), P(8, nearW*6.5, -2), P(-10, nearW*6.5, -2)], C[1]);                   // the saddle cloth
+  const e = P(36, nearW*6.8, 33); g.fillStyle(0x1a1a1e, 1); g.fillCircle(e.x, e.y, Math.max(0.8, 1.6*K));
+}
+function clCarQueue(scene, vq){
+  const C = clCar(); if(!C || scene._inside) return;
+  if(!scene.visWorldPt(C.x, C.y, CL_CAR.Rc + 80, CL_CAR.apex + 80)) return;
+  const T = CL_CAR, now = scene.time.now;
+  vq.push({ depth: C.x + C.y, fn: (g) => {
+    const K = scene.K, at = (r, t, h) => scene.W(C.x + r*Math.cos(t), C.y + r*Math.sin(t), h);
+    let gi = null;
+    const Q = (pts, col) => scene.quadOn(gi, pts, col);
+    const seen = t => Math.cos(t) + Math.sin(t) > 0;
+    const shade = (col, t) => hillShade(col, 0.82 + 0.18*Math.cos(t - Math.PI/4));
+    const ring = (r, h) => Array.from({ length: T.N }, (_, i) => at(r, i/T.N*2*Math.PI, h));
+    const band = (r, h0, h1, colOf) => { for(let i = 0; i < T.N; i++){ const t0 = i/T.N*2*Math.PI, t1 = (i + 1)/T.N*2*Math.PI, tm = (t0 + t1)/2;
+      if(!seen(tm)) continue; Q([at(r, t0, h0), at(r, t1, h0), at(r, t1, h1), at(r, t0, h1)], shade(colOf(i), tm)); } };
+    /* the deck: its red side, a gilt band, the boards */
+    scene.bcDraw(g, "cl|car|deck|" + C.x + "," + C.y, C.x, C.y, gb => { gi = gb;
+      band(T.R, 0, T.deck, () => 0xb8322a); band(T.R + 0.5, T.deck - 6, T.deck - 3, () => 0xe8c96a);
+      Q(ring(T.R, T.deck), 0xd9c39a); Q(ring(T.R - 14, T.deck + 0.2), 0xcdb48a); Q(ring(T.col + 26, T.deck + 0.4), 0xb8322a); });
+    gi = scene.g;
+    const lit = clCarLit();
+    if(lit){ gi.fillStyle(0xffd98a, 0.18); gi.fillPoints(ring(T.R - 10, T.deck + 0.6), true); }
+    /* the horses, back to front, split about the column */
+    const hs = [];
+    T.Rh.forEach((r, ri) => { for(let i = 0; i < T.n[ri]; i++){ const t = CL_CAR_ST.ang + i/T.n[ri]*2*Math.PI + ri*0.26, k = i + ri*3, bob = CL_CAR_ST.ang*3 + i*Math.PI/2;
+      const x = C.x + r*Math.cos(t), y = C.y + r*Math.sin(t); hs.push({ x, y, d: x + y, hd: t + Math.PI/2, z: T.deck + 64 + 14*Math.sin(bob), k, bob }); } });
+    hs.sort((a, b) => a.d - b.d);
+    const mid = C.x + C.y;
+    for(const h of hs) if(h.d < mid) clHorse(scene, scene.g, h.x, h.y, h.z, h.hd, h.k, h.bob);
+    /* the centre column: mirrors between gilt pilasters, its cap */
+    scene.bcDraw(scene.g, "cl|car|col|" + C.x + "," + C.y, C.x, C.y, gc => { gi = gc;
+      band(T.col, T.deck, T.eave - T.band, i => i % 2 ? 0xe8c96a : 0x9fc4d8); band(T.col + 6, T.eave - T.band - 14, T.eave - T.band, () => 0xb8322a); });
+    gi = scene.g;
+    for(const h of hs) if(h.d >= mid) clHorse(scene, scene.g, h.x, h.y, h.z, h.hd, h.k, h.bob);
+    /* the canopy: the rounding board (red and cream panels), its scallops, the striped roof far to near, the finial and pennant */
+    scene.bcDraw(scene.g, "cl|car|top|" + C.x + "," + C.y, C.x, C.y, gt => { gi = gt;
+      const z0 = T.eave - T.band, z1 = T.eave;
+      for(let i = 0; i < T.N; i++){ const t0 = i/T.N*2*Math.PI, t1 = (i + 1)/T.N*2*Math.PI, tm = (t0 + t1)/2; if(!seen(tm)) continue;
+        Q([at(T.Rc, t0, z0), at(T.Rc, tm, z0 - 16), at(T.Rc, t1, z0)], shade(0xf4ead2, tm)); }
+      band(T.Rc, z0, z1, () => 0x7e1d20);                                                            // (the rounding board, deep red under its gilt rims)
+      band(T.Rc + 0.5, z1 - 5, z1, () => 0xe8c96a); band(T.Rc + 0.5, z0, z0 + 4, () => 0xe8c96a);
+      const segs = []; for(let i = 0; i < T.N; i++){ const t0 = i/T.N*2*Math.PI, t1 = (i + 1)/T.N*2*Math.PI, tm = (t0 + t1)/2; segs.push({ t0, t1, tm, i, d: Math.cos(tm) + Math.sin(tm) }); }
+      segs.sort((a, b) => a.d - b.d);
+      const ap = scene.W(C.x, C.y, T.apex);
+      for(const S of segs) Q([at(T.Rc + 8, S.t0, z1), at(T.Rc + 8, S.t1, z1), ap], hillShade(S.i % 2 ? 0xf4ead2 : 0xc8342a, 0.8 + 0.25*Math.max(0, Math.cos(S.tm - Math.PI*1.25))));
+      band(12, T.apex - 4, T.apex + 18, () => 0xe8c96a);
+      const b = scene.W(C.x, C.y, T.apex + 24); gi.fillStyle(0xe8c96a, 1); gi.fillCircle(b.x, b.y, 7*K);
+      const p0 = scene.W(C.x, C.y, T.apex + 28), p1 = scene.W(C.x, C.y, T.apex + 70); gi.lineStyle(Math.max(1, 2*K), 0x8e979b, 1); gi.lineBetween(p0.x, p0.y, p1.x, p1.y);
+      const f1 = scene.W(C.x + 30, C.y - 6, T.apex + 62), f2 = scene.W(C.x, C.y, T.apex + 52); gi.fillStyle(0xc8342a, 1); gi.fillTriangle(p1.x, p1.y, f1.x, f1.y, f2.x, f2.y); });
+    /* the bulbs: round the rounding board's seen half and up its seen ribs -- pale by day; lit, chasing, a glow round each at night */
+    const bulbs = [], zb = T.eave - T.band*0.5;
+    for(let i = 0; i < 48; i++){ const t = i/48*2*Math.PI; if(!seen(t)) continue; bulbs.push({ p: at(T.Rc + 1, t, zb), k: i }); }
+    for(let i = 0; i < T.N; i += 2){ const t = i/T.N*2*Math.PI; if(Math.cos(t) + Math.sin(t) < -0.3) continue;
+      for(let j = 1; j <= 5; j++){ const u = j/6; bulbs.push({ p: scene.W(C.x + (T.Rc + 8)*(1 - u)*Math.cos(t), C.y + (T.Rc + 8)*(1 - u)*Math.sin(t), T.eave + (T.apex - T.eave)*u), k: i + j }); } }
+    const ph = Math.floor(now/260) % 3, r0 = Math.max(1, 2.4*K);
+    for(const B of bulbs){ const on = lit && (B.k % 3) !== ph; scene.g.fillStyle(lit ? (on ? 0xfff4c0 : 0xffc060) : 0xe9e2cf, 1); scene.g.fillCircle(B.p.x, B.p.y, r0); }
+    const nl = nightLevel();
+    if(lit && nl > 0.05) scene.glowInWorld((gg, fill) => {
+      const c = scene.W(C.x, C.y, 0); fill(gg, 0xffc870, 0.07*nl); gg.fillEllipse(c.x, c.y, 2.83*(T.R + 60)*K, 1.41*(T.R + 60)*K);
+      for(const B of bulbs){ if((B.k % 3) === ph) continue; fill(gg, 0xffc860, 0.30*nl); gg.fillCircle(B.p.x, B.p.y, 9*K); fill(gg, 0xfff0c0, 0.75*nl); gg.fillCircle(B.p.x, B.p.y, 3*K); } });
+  } });
+}
+function clCarSolid(x, y, R){ const C = clCar(); return C && Math.hypot(x - C.x, y - C.y) < CL_CAR.R + 6 + R ? FU_BLK : null; }
 FU_DEFS['carousel-lights'] = {
   name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", destName: "The band, Salt Air Park",
   askLine: "The band's playing Salt Air Park at dusk. They left without their music.", askBtn: "I'll take it.",
@@ -62737,7 +62848,7 @@ FU_DEFS['carousel-lights'] = {
   navTick: (scene, ow, R) => { if(!R.via) return; const c = ssCorner(); if(c && (Math.hypot(ow.px - c.x, ow.py - c.y) < 650 || !ssInPark(ow))){ R.via = false; fuNav(scene, clSite().bay, "The band, Salt Air Park"); } },
   takerLook: clLeadLook,
   takerWalk: (scene, ow, now) => { const S = clSite(), P = clBandSpots(); return fmMeetWalk(ow, [{ x: P[0].x, y: P[0].y }, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
-  queue: (scene, vq) => { if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
+  queue: (scene, vq) => { clCarQueue(scene, vq); if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
   solidAt: clSolid,
 };
 MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Veterans Memorial', window: 'dusk', needs: 'sunset-salute', places: ['the Veterans Memorial', 'The band, Salt Air Park'],
@@ -62747,7 +62858,7 @@ MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Ve
   item: () => FU.run && FU.run.id === 'carousel-lights' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'music', name: "the band's music", tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'carousel-lights' ? ({ ask: 'Hear Walt out', run: 'The band, Salt Air Park', hand: 'The bandleader' })[R.stage] || 'Carousel Lights' : "Stop on the bay by Walt's bench at dusk"; },
   start: () => { const B = ssBay(); return B ? { x: B.x, y: B.y, name: 'the Veterans Memorial' } : null; } };
-SEASON_HOOKS.tick.push(scene => clLatch(scene));
+SEASON_HOOKS.tick.push(scene => { clLatch(scene); clCarTick(scene); });
 SEASON_HOOKS.people.push(clQueue);
 /* THE BAND STRIKES UP (Carousel Lights): a bright march -- the horns' tune over a tuba's oom-pah and the snare */
 function sfxBandTune(){
