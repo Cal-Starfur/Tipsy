@@ -208925,7 +208925,7 @@ const NW_PLAN = {
                                            // the forecourt, on the service drive's own line where it meets it (at x 9300 the mat lay half under the post's
                                                                  // wall: he stopped against it short of the mat and nothing started -- Sir, 2026-12-16: "this mission isnt triggering")
   door: { x: 9090, y: -6052 }, inner: { x: 9090, y: -6120 },
-  away: [{ x: 9300, y: -5700 }, { x: 9300, y: -4300 }],          // Ray off down the drive, gone past the view's edge
+  away: [{ x: 9440, y: -5960 }, { x: 9440, y: -4300 }],          // Ray off down the drive, gone past the view's edge: along the forecourt and down the service drive (DRIVE, x 9392-9536) -- at x 9300 he walked off the bench's edge and dropped to the road (Sir, 2026-12-17: "he teleports to the ramp")
   console: [196, 86],                                            // the bay behind the console, between it and the screens, beside Ray's chair (SP_ROOM.guard: a staff post, solid), in the room's frame (Sir, 2026-12-16: "on the other side of the desk"; it sat on the desk's south side)
   cents: 4000
 };
