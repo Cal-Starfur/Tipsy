@@ -208117,9 +208117,11 @@ function secShiftGame(cfg, onDone){
     const l = { land };
     /* (CAMERAS ONLY -- Sir, 2026-12-16: "being in the office and watching the door and window is pointless. its all about watching the
        cameras"; "im not sure whats the point of this room anymore": there is no room -- the title, the dark and the dawn are on the cameras too) */
+    /* (a phone upright: the feed starts under the HUD's third line, the two buttons share the feed's width -- Sir, 2026-12-17, the text
+       ran out of the bot's button and the HUD's lines over the gauge on his phone) */
     if(land){ l.feed = R(W*0.03, top + 8, W*0.6, H - top - 24); l.map = R(W*0.65, top + 8, W*0.32, H - top - 24); }
-    else { l.feed = R(W*0.04, top + 8, W*0.92, H*0.46); l.map = R(W*0.04, top + 16 + H*0.46, W*0.92, H - top - 40 - H*0.46); }
-    l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, l.feed.w*0.34), 48);
+    else { const t2 = top + 20; l.feed = R(W*0.04, t2, W*0.92, H*0.44); l.map = R(W*0.04, t2 + 8 + H*0.44, W*0.92, H - t2 - 32 - H*0.44); }
+    l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, land ? l.feed.w*0.34 : (l.feed.w - 30)/2), 48);
     l.send = R(l.flood.x + l.flood.w + 10, l.flood.y, l.flood.w, 48);   // (the patrol bot, sent to the camera on the screen)
     l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
     L = l;
@@ -208361,7 +208363,9 @@ function secShiftGame(cfg, onDone){
   function btn(x, r, label, on, col, dim){
     x.fillStyle = on ? col : 'rgba(30,34,42,.92)'; x.strokeStyle = dim ? '#3a3f4a' : col; x.lineWidth = 2;
     x.beginPath(); x.roundRect ? x.roundRect(r.x, r.y, r.w, r.h, 12) : x.rect(r.x, r.y, r.w, r.h); x.fill(); x.stroke();
-    x.fillStyle = on ? '#14110c' : (dim ? '#5a606c' : '#e8eaef'); x.font = '900 15px -apple-system,"Helvetica Neue",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = on ? '#14110c' : (dim ? '#5a606c' : '#e8eaef'); x.textAlign = 'center'; x.textBaseline = 'middle';
+    let fs = 15; const fnt = () => { x.font = '900 ' + fs + 'px -apple-system,"Helvetica Neue",Arial,sans-serif'; }; fnt();
+    while(fs > 9 && x.measureText(label).width > r.w - 14){ fs--; fnt(); }   // (the label fits its button: shrunk on a narrow screen)
     x.fillText(label, r.x + r.w/2, r.y + r.h/2 + 1);
   }
   /* THE CAMERAS: the feed (its scene, who stands in it, the grain and the lines, the stamp), the map with its buttons */
@@ -208479,7 +208483,8 @@ function secShiftGame(cfg, onDone){
       x.globalAlpha = a; x.fillStyle = 'rgba(10,4,4,.78)'; x.fillRect(W*0.2, H*0.36, W*0.6, 96);
       x.textAlign = 'center'; x.fillStyle = '#ff5a3c'; x.font = '900 34px -apple-system,Arial'; x.fillText('CAM ' + (G.smash.cam + 1) + ' WRECKED', W/2, H*0.36 + 14);
       x.fillStyle = '#e8eaef'; x.font = '700 15px -apple-system,Arial'; x.fillText(G.smash.line || '', W/2, H*0.36 + 60); x.globalAlpha = 1; x.textAlign = 'left'; }
-    const p = Math.max(0, Math.ceil(G.power)), bx = W - 250, col = p > 40 ? '#7fe86a' : p > 15 ? '#ffd34a' : '#ff5a3c';
+    const p = Math.max(0, Math.ceil(G.power)), bx = W - (W < 560 ? 214 : 250),   // (a phone: in from the ✕, clear of the title and the place)
+          col = p > 40 ? '#7fe86a' : p > 15 ? '#ffd34a' : '#ff5a3c';
     x.textAlign = 'right'; x.font = '900 20px -apple-system,Arial'; x.fillStyle = col; x.fillText(p + '%', bx + 150, 16);
     /* THE GENERATOR (Sir, 2026-12-17: "get ride of the idea that we are running on tipseys battery that makes no sense"): the post's own
        backup generator, its fuel gauge -- a bar with ticks, no battery's nub */
@@ -208530,7 +208535,12 @@ function secShiftGame(cfg, onDone){
     const i = L.camBtn.findIndex(r => inR(r, p)); if(i >= 0 && i !== G.cam){ G.cam = i; G.camT = 0; sfxSecClick();
       const late = G.cast.find(q => q.late && endOf(q) === 'x' && q.lens === i); if(late) jolt(late); }
   }
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); press(at(e), e.pointerId); });
+  /* (a tap by touch as well as by pointer -- Sir, 2026-12-17, "the buttons don't work" on his phone's browser: touchstart straight off the
+     canvas too, the same tap taken once) */
+  let lastHit = -1e9;
+  const hit = (p, id) => { const n = performance.now(); if(n - lastHit < 150) return; lastHit = n; press(p, id); };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); hit(at(e), e.pointerId); });
+  cv.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t) hit(at(t), 't'); }, { passive: false });
   quitBtn.addEventListener('click', e => { e.stopPropagation(); close(false); });
   for(const ev of ['pointerdown', 'touchstart', 'mousedown', 'wheel']) wrap.addEventListener(ev, e => e.stopPropagation());
   /* keys: 1-9, 0, - the cameras, F the floodlight, P the patrol bot */
