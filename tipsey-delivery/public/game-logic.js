@@ -60990,7 +60990,7 @@ function clCar(){
   return (clCar.c = { x: blk.x0 + 416, y: blk.y0 + 386 });   // (clCarKeep, clLawnKeep: the same spot)   // (north of the park's cross walk: the band stands before it, never behind it)
 }
 /* the carousel's ground, kept clear of the park's furniture (a picnic table: parkPathsOf) */
-function clCarKeep(b, x, y){ return b.i === CL.blk[0] && b.j === CL.blk[1] && Math.hypot(x - (b.x0 + 416), y - (b.y0 + 386)) < CL_CAR.Rc + 170; }
+function clCarKeep(b, x, y){ return b.i === CL.blk[0] && b.j === CL.blk[1] && Math.hypot(x - (b.x0 + 416), y - (b.y0 + 386)) < CL_CAR.Rc + 240; }
 function clCarOpen(){ return clDone() || (clRunning() && FU.run.stage === 'gone'); }
 function clCarTurning(){ const h = walkinClockHour(); return clCarOpen() && h >= 10 && h < 22; }
 function clCarLit(){ const h = walkinClockHour(); return clCarOpen() && (h >= 18 && h < 22 || nightLevel() > 0.3 && h >= 17); }
@@ -61162,7 +61162,137 @@ function clCarQueue(scene, vq){
       for(const B of bulbs){ if((B.k % 3) === ph) continue; fill(gg, 0xffc860, 0.30*nl); gg.fillCircle(B.p.x, B.p.y, 9*K); fill(gg, 0xfff0c0, 0.75*nl); gg.fillCircle(B.p.x, B.p.y, 3*K); } });
   } });
 }
-function clCarSolid(x, y, R){ const C = clCar(); return C && Math.hypot(x - C.x, y - C.y) < CL_CAR.R + 6 + R ? FU_BLK : null; }
+function clCarSolid(x, y, R){ const C = clCar(); return C && Math.hypot(x - C.x, y - C.y) < CL_CAR.R + 6 + R ? FU_BLK : clFenceSolid(x, y, R); }
+/* THE CAROUSEL'S ENCLOSURE (Sir, 2026-12-17: "strange to have this carousel just out in the open ... the park needs more elements to make
+   it secure like a fence"): an iron fence round it on a low stone kerb (spear-topped pickets, gilt-capped posts), its way in a gate between
+   stone pillars with lamps, under an iron arch carrying the CAROUSEL board -- the leaves swung in while it turns, shut when it does not --
+   and a ticket booth beside the gate. The fence is laid in short arcs, each its own item keyed at its own stretch (the far ones under the
+   carousel, the near ones over it, Tipsey sorting between them); all of it cached, the lamps lit live */
+const CL_FEN = { R: 320, GA: 1.31, gw: 56, H: 50, kerb: 6, iron: 0x24302a, ironL: 0x41554a, gilt: 0xe8c96a, stone: 0xd9d0bf, booth: { r: 376, t: 0.42, hw: 22, H: 64, apex: 96 } };
+function clFenArcs(){
+  if(clFenArcs.c) return clFenArcs.c;
+  const F = CL_FEN, half = F.gw/F.R, t0 = F.GA + half, span = 2*Math.PI - 2*half, n = 34, out = [];
+  for(let i = 0; i < n; i++) out.push({ i, t0: t0 + span*i/n, t1: t0 + span*(i + 1)/n, last: i === n - 1 });
+  return (clFenArcs.c = out);
+}
+function clBooth(){ const C = clCar(), B = CL_FEN.booth; return C && { x: C.x + B.r*Math.cos(B.t), y: C.y + B.r*Math.sin(B.t) }; }
+/* a small upright box, faces toward the eye only (its top, south and east) */
+function clBox(scene, g, x, y, hw, hb, z0, z1, col){
+  const W = (a, b, h) => scene.W(x + a, y + b, h);
+  scene.quadOn(g, [W(-hw, hb, z0), W(hw, hb, z0), W(hw, hb, z1), W(-hw, hb, z1)], hillShade(col, 0.86));
+  scene.quadOn(g, [W(hw, -hb, z0), W(hw, hb, z0), W(hw, hb, z1), W(hw, -hb, z1)], hillShade(col, 0.72));
+  scene.quadOn(g, [W(-hw, -hb, z1), W(hw, -hb, z1), W(hw, hb, z1), W(-hw, hb, z1)], col);
+}
+/* a straight fence panel from p to q (world), pickets about every 9: the iron, its rails, spear tips */
+function clFenPanel(scene, g, p, q, z0, H){
+  const F = CL_FEN, K = scene.K, L = Math.hypot(q.x - p.x, q.y - p.y), n = Math.max(2, Math.round(L/9));
+  const at = (u, h) => scene.W(p.x + (q.x - p.x)*u, p.y + (q.y - p.y)*u, h);
+  g.lineStyle(Math.max(1, 1.1*K), F.iron, 1);
+  for(let k = 1; k < n; k++){ const u = k/n, a = at(u, z0), b = at(u, z0 + H - 4); g.lineBetween(a.x, a.y, b.x, b.y);
+    const tp = at(u, z0 + H + 1.5); g.fillStyle(F.iron, 1); g.fillTriangle(b.x - 1.4*K, b.y, b.x + 1.4*K, b.y, tp.x, tp.y); }
+  for(const [h, w, c] of [[z0 + 5, 1.6, F.iron], [z0 + H - 8, 1.8, F.iron], [z0 + H - 7.5, 0.7, F.ironL]]){ const a = at(0, h), b = at(1, h); g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(a.x, a.y, b.x, b.y); }
+  for(let k = 0; k < n; k += 2){ const m = at((k + 1)/n, z0 + H - 14); g.lineStyle(Math.max(1, 0.8*K), F.iron, 1); g.strokeCircle(m.x, m.y, 2.2*K); }   // (scroll rings under the top rail)
+}
+function clFenPost(scene, g, x, y, z1){
+  const F = CL_FEN, a = scene.W(x, y, 0), b = scene.W(x, y, z1), K = scene.K;
+  g.lineStyle(Math.max(1.5, 3*K), F.iron, 1); g.lineBetween(a.x, a.y, b.x, b.y);
+  g.lineStyle(Math.max(1, 0.9*K), F.ironL, 1); g.lineBetween(a.x + 0.8*K, a.y, b.x + 0.8*K, b.y);
+  g.fillStyle(F.gilt, 1); g.fillCircle(b.x, b.y - 2*K, 2.6*K);
+}
+function clFenceQueue(scene, vq){
+  const C = clCar(); if(!C || scene._inside) return;
+  const F = CL_FEN;
+  if(!scene.visWorldPt(C.x, C.y, F.R + 160, 300)) return;
+  const at = (r, t, h) => scene.W(C.x + r*Math.cos(t), C.y + r*Math.sin(t), h);
+  const wp = (r, t) => ({ x: C.x + r*Math.cos(t), y: C.y + r*Math.sin(t) });
+  /* the fence, arc by arc: its kerb (the face toward the eye: the outside on the near half, the inside on the far), the panel, its post */
+  for(const A of clFenArcs()){
+    const m = wp(F.R, (A.t0 + A.t1)/2);
+    if(!scene.visWorldPt(m.x, m.y, 80, 120)) continue;
+    vq.push({ depth: m.x + m.y, fn: (g) => scene.bcDraw(g, "cl|fen|" + A.i + "|" + C.x + "," + C.y, m.x, m.y, gb => {
+      const tm = (A.t0 + A.t1)/2, out = Math.cos(tm) + Math.sin(tm) > 0, S = 3, rr = out ? F.R + 5 : F.R - 5;
+      for(let k = 0; k < S; k++){ const u0 = A.t0 + (A.t1 - A.t0)*k/S, u1 = A.t0 + (A.t1 - A.t0)*(k + 1)/S;
+        scene.quadOn(gb, [at(F.R - 5, u0, F.kerb), at(F.R - 5, u1, F.kerb), at(F.R + 5, u1, F.kerb), at(F.R + 5, u0, F.kerb)], F.stone);
+        scene.quadOn(gb, [at(rr, u0, 0), at(rr, u1, 0), at(rr, u1, F.kerb), at(rr, u0, F.kerb)], hillShade(F.stone, out ? 0.8 : 0.7)); }
+      for(let k = 0; k < S; k++) clFenPanel(scene, gb, wp(F.R, A.t0 + (A.t1 - A.t0)*k/S), wp(F.R, A.t0 + (A.t1 - A.t0)*(k + 1)/S), F.kerb, F.H);
+      const p0 = wp(F.R, A.t0); clFenPost(scene, gb, p0.x, p0.y, F.kerb + F.H + 6);
+      if(A.last){ const p1 = wp(F.R, A.t1); clFenPost(scene, gb, p1.x, p1.y, F.kerb + F.H + 6); } }) });
+  }
+  /* the gate: its pillars and lamps, the two leaves (in while it turns), the arch and its board */
+  const half = F.gw/F.R, Lp = wp(F.R, F.GA - half), Rp = wp(F.R, F.GA + half), G0 = wp(F.R, F.GA), open = clCarTurning();
+  vq.push({ depth: G0.x + G0.y, fn: (g) => {
+    scene.bcDraw(g, "cl|gate|" + (open ? "o" : "c") + "|" + C.x + "," + C.y, G0.x, G0.y, gb => {
+      const leaf = (P, sg) => { const ch = { x: G0.x - P.x, y: G0.y - P.y }, l = Math.hypot(ch.x, ch.y), L = l - 9;
+        let dx = ch.x/l, dy = ch.y/l; if(open){ const ang = sg*1.35, c = Math.cos(ang), s = Math.sin(ang); [dx, dy] = [dx*c - dy*s, dx*s + dy*c]; }
+        const h0 = { x: P.x + dx*9, y: P.y + dy*9 }, h1 = { x: P.x + dx*(9 + L), y: P.y + dy*(9 + L) };
+        clFenPanel(scene, gb, h0, h1, 3, F.H + 4);
+        const a = scene.W(h1.x, h1.y, 3), b = scene.W(h1.x, h1.y, F.H + 7); gb.lineStyle(Math.max(1, 2*scene.K), F.iron, 1); gb.lineBetween(a.x, a.y, b.x, b.y); };
+      /* (the leaves swing in: the one whose hinge is the far pillar first; which is far, asked of the screen) */
+      const lf = scene.W(Lp.x, Lp.y, 0).y < scene.W(Rp.x, Rp.y, 0).y;
+      const sL = Math.sign((G0.x - Lp.x)*(C.y - G0.y) - (G0.y - Lp.y)*(C.x - G0.x)) || 1;
+      const pillars = () => { for(const P of [Lp, Rp]) clBox(scene, gb, P.x, P.y, 9, 9, 0, 78, F.stone); };
+      const capOf = P => { clBox(scene, gb, P.x, P.y, 11, 11, 78, 84, hillShade(F.stone, 0.92)); };
+      pillars();
+      if(lf){ leaf(Lp, sL); leaf(Rp, -sL); } else { leaf(Rp, -sL); leaf(Lp, sL); }
+      capOf(Lp); capOf(Rp);
+      /* the arch: two iron bows from the pillar tops up to the board */
+      const mid = { x: G0.x, y: G0.y }, apex = 132, pts = [];
+      for(let k = 0; k <= 12; k++){ const u = k/12, x = Lp.x + (Rp.x - Lp.x)*u, y = Lp.y + (Rp.y - Lp.y)*u; pts.push(scene.W(x, y, 84 + (apex - 84)*Math.sin(Math.PI*u))); }
+      gb.lineStyle(Math.max(1.5, 2.4*scene.K), F.iron, 1); gb.strokePoints(pts, false);
+      gb.lineStyle(Math.max(1, 1*scene.K), F.gilt, 1); for(let k = 1; k < 12; k += 2){ const b = pts[k], a = scene.W(Lp.x + (Rp.x - Lp.x)*k/12, Lp.y + (Rp.y - Lp.y)*k/12, 84); gb.lineBetween(a.x, a.y, b.x, b.y); }
+      /* the board: cream in a red frame, CAROUSEL in red, in the gate's own plane read from outside */
+      const ux = (Rp.x - Lp.x)/(2*F.gw), uy = (Rp.y - Lp.y)/(2*F.gw), bw = 50, z0 = 104, z1 = 126;
+      const BP = (u, h) => scene.W(mid.x + ux*u, mid.y + uy*u, h);
+      scene.quadOn(gb, [BP(-bw - 3, z0 - 3), BP(bw + 3, z0 - 3), BP(bw + 3, z1 + 3), BP(-bw - 3, z1 + 3)], 0xb8322a);
+      scene.quadOn(gb, [BP(-bw, z0), BP(bw, z0), BP(bw, z1), BP(-bw, z1)], 0xf4ead2);
+      const word = "CAROUSEL", gl = 24, sc = 16/34, step = (gl + 6)*sc, w0 = -(word.length*step - 6*sc)/2;
+      const rd = Math.sign(scene.W(Rp.x, Rp.y, 0).x - scene.W(Lp.x, Lp.y, 0).x) || 1;   // (read left to right on the screen)
+      [...word].forEach((ch, i) => { const G = BLOCK_GLYPHS[ch]; if(!G) return;
+        const g2 = (u, v) => BP(rd*(w0 + i*step + u*sc), z0 + 3 + v*sc);
+        scene.quadOn(gb, G.out.map(([u, v]) => g2(u, v)), 0xb8322a);
+        for(const c of (G.cuts || (G.cut ? [G.cut] : []))) scene.quadOn(gb, c.map(([u, v]) => g2(u, v)), 0xf4ead2); });
+      const fin = scene.W(mid.x, mid.y, z1 + 8); gb.fillStyle(F.gilt, 1); gb.fillCircle(fin.x, fin.y, 3*scene.K);
+      /* the lamp stems on the pillar caps */
+      for(const P of [Lp, Rp]){ const a = scene.W(P.x, P.y, 84), b = scene.W(P.x, P.y, 98); gb.lineStyle(Math.max(1, 1.6*scene.K), F.iron, 1); gb.lineBetween(a.x, a.y, b.x, b.y); } });
+    /* the lamps' globes, lit at dusk */
+    const nl = nightLevel(), on = nl > 0.15, K = scene.K;
+    for(const P of [Lp, Rp]){ const b = scene.W(P.x, P.y, 103); scene.g.fillStyle(on ? 0xfff0c0 : 0xefe9da, 1); scene.g.fillCircle(b.x, b.y, 5*K);
+      scene.g.fillStyle(0xffffff, on ? 0.9 : 0.6); scene.g.fillCircle(b.x - 1.4*K, b.y - 1.6*K, 1.6*K); }
+    if(on) scene.glowInWorld((gg, fill) => { for(const P of [Lp, Rp]){ const b = scene.W(P.x, P.y, 103), f = scene.W(P.x, P.y, 0);
+      fill(gg, 0xffd890, 0.10*nl); gg.fillEllipse(f.x, f.y, 140*K, 70*K); fill(gg, 0xffd080, 0.35*nl); gg.fillCircle(b.x, b.y, 16*K); fill(gg, 0xfff4d0, 0.8*nl); gg.fillCircle(b.x, b.y, 6*K); } });
+  } });
+  /* the ticket booth beside the gate: red, a cream band, its window and counter to the walk, a striped roof and a gilt finial */
+  const B = clBooth(), Bk = F.booth;
+  if(scene.visWorldPt(B.x, B.y, 80, 140)) vq.push({ depth: B.x + B.y, fn: (g) => scene.bcDraw(g, "cl|booth|" + C.x + "," + C.y, B.x, B.y, gb => {
+    const hw = Bk.hw, W = (a, b, h) => scene.W(B.x + a, B.y + b, h);
+    clBox(scene, gb, B.x, B.y, hw, hw, 0, 8, F.stone);
+    clBox(scene, gb, B.x, B.y, hw - 2, hw - 2, 8, Bk.H, 0xb8322a);
+    const e = hw - 2 + 0.3;
+    scene.quadOn(gb, [W(-e, e, Bk.H - 10), W(e, e, Bk.H - 10), W(e, e, Bk.H - 4), W(-e, e, Bk.H - 4)], hillShade(0xf4ead2, 0.86));
+    scene.quadOn(gb, [W(e, -e, Bk.H - 10), W(e, e, Bk.H - 10), W(e, e, Bk.H - 4), W(e, -e, Bk.H - 4)], hillShade(0xf4ead2, 0.72));
+    /* the window on the south face (to the walk): dark glass with the seller's lamp, a gilt frame, a counter */
+    scene.quadOn(gb, [W(-12, e, 30), W(12, e, 30), W(12, e, 50), W(-12, e, 50)], 0xe8c96a);
+    scene.quadOn(gb, [W(-10, e, 32), W(10, e, 32), W(10, e, 48), W(-10, e, 48)], 0x3a2a24);
+    scene.quadOn(gb, [W(-10, e, 40), W(10, e, 40), W(10, e, 48), W(-10, e, 48)], 0x5a4434);
+    clBox(scene, gb, B.x, B.y + e + 3, 13, 3, 28, 31, 0xd9b45a);
+    /* the roof: an eave, a striped pyramid far faces first, the finial */
+    clBox(scene, gb, B.x, B.y, hw + 4, hw + 4, Bk.H, Bk.H + 3, 0xf4ead2);
+    const ap = W(0, 0, Bk.apex), r = hw + 4, cn = [[-r, -r], [r, -r], [r, r], [-r, r]], faces = [];
+    for(let k = 0; k < 4; k++){ const p = cn[k], q = cn[(k + 1) % 4]; for(let s = 0; s < 4; s++){ const u0 = s/4, u1 = (s + 1)/4;
+      const a = [p[0] + (q[0] - p[0])*u0, p[1] + (q[1] - p[1])*u0], b = [p[0] + (q[0] - p[0])*u1, p[1] + (q[1] - p[1])*u1];
+      faces.push({ a, b, s, k, d: (a[0] + b[0] + a[1] + b[1])/2 }); } }
+    faces.sort((x, y) => x.d - y.d);
+    const lightK = [0.7, 0.8, 0.95, 0.75];
+    for(const f of faces) scene.quadOn(gb, [W(f.a[0], f.a[1], Bk.H + 3), W(f.b[0], f.b[1], Bk.H + 3), ap], hillShade(f.s % 2 ? 0xf4ead2 : 0xc8342a, lightK[f.k]));
+    const fz = W(0, 0, Bk.apex + 5); gb.fillStyle(F.gilt, 1); gb.fillCircle(fz.x, fz.y, 3*scene.K); }) });
+}
+/* what stops him: the fence ring and its gate (all of it, gate shut or open: the turning floor is not his), and the booth */
+function clFenceSolid(x, y, R){
+  const C = clCar(); if(!C) return null;
+  if(Math.hypot(x - C.x, y - C.y) < CL_FEN.R + 6 + R) return FU_BLK;
+  const B = clBooth(), hw = CL_FEN.booth.hw + 2 + R;
+  return Math.abs(x - B.x) < hw && Math.abs(y - B.y) < hw ? FU_BLK : null;
+}
 FU_DEFS['carousel-lights'] = {
   name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", destName: "The band, Salt Air Park",
   askLine: "The band's playing Salt Air Park at dusk. They left without their music.", askBtn: "I'll take it.",
@@ -61181,7 +61311,7 @@ FU_DEFS['carousel-lights'] = {
   navTick: (scene, ow, R) => { if(!R.via) return; const c = ssCorner(); if(c && (Math.hypot(ow.px - c.x, ow.py - c.y) < 650 || !ssInPark(ow))){ R.via = false; fuNav(scene, clSite().bay, "The band, Salt Air Park"); } },
   takerLook: clLeadLook,
   takerWalk: (scene, ow, now) => { const S = clSite(), P = clBandSpots(); return fmMeetWalk(ow, [{ x: P[0].x, y: P[0].y }, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
-  queue: (scene, vq) => { clCarQueue(scene, vq); if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
+  queue: (scene, vq) => { clCarQueue(scene, vq); clFenceQueue(scene, vq); if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
   solidAt: clSolid,
 };
 MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Veterans Memorial', window: 'dusk', needs: 'sunset-salute', places: ['the Veterans Memorial', 'The band, Salt Air Park'],
