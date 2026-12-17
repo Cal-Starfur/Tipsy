@@ -88,3 +88,8 @@ SS17. Three patrol bots (Sir, 2026-12-17: "we should have 3 bots to deploy"). On
 three to send in the shift (`NW_SHIFT.bot.n`): each goes to its own camera (never two to one), each recharges `bot.cd` seconds after it is
 sent. The send button shows how many are ready (filled dots), or BOTS CHARGING with the soonest back. Retuned with the simulated player:
 60 s each keeps the night about as hard as one bot at 35 s.
+
+SS18. The false alarms drawn as the critters are (Sir, 2026-12-17: "a pass on the art of the false alarm things"): the cat a ginger tabby
+(light enough to read in the greens), sat up with its tail round its paws, ears pink inside, the brow's M, whiskers, slit pupils when lit;
+at a gallop long and low with its tail streaming. The bag a supermarket carrier with two loop handles and a printed band, hopping, turning
+and filling with the gusts, wind streaks and a leaf going its way. Both a little bigger in the feed (`SEC_CAST_SIZE`).
