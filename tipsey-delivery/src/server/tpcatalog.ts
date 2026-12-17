@@ -236,6 +236,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'pier-light': {bestMax: 1, completeAt: 1},
   'saltbox-soundings': {bestMax: 1, completeAt: 1},
   'tide-pool-rescue': {bestMax: 1, completeAt: 1},
+  'carousel-lights': {bestMax: 1, completeAt: 1},
   'adoption-day': {bestMax: 1, completeAt: 1},
   'the-getaway': {bestMax: 1, completeAt: 1},
   'kart-winner': {bestMax: 1, completeAt: 1},

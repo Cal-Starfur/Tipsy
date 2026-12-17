@@ -7667,6 +7667,7 @@ const VAN_PAINT = {
             { body: 0x9cc4e4, band: 0xf6f2e8, accent: 0xe98fb0 }, { body: 0xe98fb0, band: 0xf6f2e8, accent: 0x8fd3c0 }],
   fry:     [{ body: 0x1f6fb2, band: 0xf4f1e6, accent: 0xf2c230 }],   // (Pier Fry's fish-and-chips truck: FOLLOW-UPS)
   lamp:    [{ body: 0x283a5c, band: 0xf2c230, accent: 0xf4f2ec }],   // (the lamp crew's van: FOLLOW-UPS)
+  band:    [{ body: 0xb8322a, band: 0xf4f2ec, accent: 0xe8c96a }],   // (the community band's van, its red jackets: FOLLOW-UPS, Carousel Lights)
   proam:   [{ body: 0x1fa3a8, band: 0xf4f2ec, accent: 0xff8a3a }],   // (the Pro-Am contest's van: FOLLOW-UPS)
   prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
@@ -7703,6 +7704,8 @@ const VAN_KINDS = {
                    band: [56, 64], word: "PRIZES", add: ["band", "serve", "flap", "bearSign", "roofAC"] },
   /* THE PRO-AM's van (FOLLOW-UPS, Boardwalk 3): the high-roof van in the contest's colours, boards on its rails */
   /* THE LAMP CREW's van (FOLLOW-UPS, Boardwalk 4: Pier Light): the high-roof van in the city's navy, a ladder on its rack */
+  /* THE COMMUNITY BAND's van (FOLLOW-UPS, Boardwalk 7: Carousel Lights): the high-roof van in the band's red, a white band */
+  bandvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "band", word: "BAND", add: ["band"] },
   lampvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lamp", word: "LAMP CREW", add: ["band", "ladder"] },
   proamvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "proam", word: "PRO AM", add: ["band", "rails", "boardRack"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
@@ -7738,6 +7741,9 @@ const BLOCK_GLYPHS = Object.assign({}, TIPSEY_GLYPHS, {
   /* (Pier Fry's truck: E without its foot, and H) */
   F: { out: [[0,0],[7,0],[7,14],[20,14],[20,20],[7,20],[7,27],[24,27],[24,34],[0,34]] },
   H: { out: [[0,0],[7,0],[7,14],[17,14],[17,0],[24,0],[24,34],[17,34],[17,21],[7,21],[7,34],[0,34]] },
+  /* (the community band's van: B its two counters -- `cuts`, more than one -- and D) */
+  B: { out: [[0,0],[20,0],[24,4],[24,13],[21,17],[24,21],[24,30],[20,34],[0,34]], cuts: [[[7,7],[17,7],[17,14],[7,14]], [[7,20],[17,20],[17,27],[7,27]]] },
+  D: { out: [[0,0],[18,0],[24,6],[24,28],[18,34],[0,34]], cut: [[7,7],[17,7],[17,27],[7,27]] },
   /* (the prize truck's) */
   Z: { out: [[0,0],[24,0],[24,7],[10,7],[24,27],[24,34],[0,34],[0,27],[14,27],[0,7]] }
 });
@@ -62346,7 +62352,7 @@ function fuAccept(){
     hospSayCard(null); cineBars(false);
     D.giverLeave(scene.time.now);
     R.stage = 'run'; R.t0 = scene.time.now;
-    fuNav(scene, D.dest(), D.destName);
+    if(D.navStart) D.navStart(scene, R); else fuNav(scene, D.dest(), D.destName);   // (a giver in a park: by its corner first -- navStart)
   } });
 }
 function fuDecline(){
@@ -62398,7 +62404,8 @@ function fuTick(scene, ow){
   const D = fuDef(R.id);
   switch(R.stage){
     case 'ask': {
-      const M = R.giver; if(!M) return;
+      const M = D.giverM ? D.giverM() : R.giver;   // (a giver whose place walks them to him in its own time: giverM, Walt up off his bench)
+      if(!M){ ow.vel = 0; return; }
       if(M.leave == null) meetTick(scene, ow, M);
       const q = (D.giverPath || walkPathAt)(M, now);   // (a giver whose place walks them by meetWalk's own form: giverPath)
       if(!M.card && q && q.there){ M.card = true;
@@ -62406,6 +62413,7 @@ function fuTick(scene, ow){
       return;
     }
     case 'run': {
+      if(D.navTick) D.navTick(scene, ow, R);
       if(armed(D.dest())){
         R.stage = 'hand'; ow.vel = 0; cineBars(true); fuNavClear(scene);
         R.taker = D.takerWalk(scene, ow, now);
@@ -62642,6 +62650,123 @@ MISSIONS['pier-light'] = { name: 'Pier Light', giver: 'the harbour master, Pelic
   item: () => FU.run && FU.run.id === 'pier-light' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'lens', name: 'spare lens', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'pier-light' ? ({ ask: 'Hear the harbour master out', run: 'Lamp crew, Shoreline Esplanade', hand: 'The lamp crew' })[R.stage] || 'Pier Light' : "Stop on the bay at the quay's head, Pelican Harbor"; },
   start: () => ({ x: LH_RUN.quay.x, y: LH_RUN.quay.y, name: 'Pelican Harbor' }) };
+/* ---- CAROUSEL LIGHTS (after Sunset Salute; opens Boardwalk 7): Walt's community band to the Boardwalk's dusk concert at Salt Air Park ----
+   At dusk Walt gets up off his bench (as for his salute: ssWaltUp, ssWaltMeet -- the kit's giverM) and hands him the band's music; they
+   left for the concert without it. Their van stands at Salt Air Park's west kerb, the band in their red jackets on the lawn beside it;
+   the bandleader comes over for it, goes back to them, and they strike up (sfxBandTune). After the story they play there every evening,
+   6 to 10, latched while the spot is off the screen (CL_LIFE). The GPS leads out of the memorial's park by its corner (ssCorner), as
+   Sunset Salute's does. */
+const CL = { blk: [16, 1], edge: 3, seeds: { lead: 0x7a35, band: [0x7a36, 0x7a37, 0x7a38] } };
+const CL_LIFE = { show: null, play: null, t: 0, tuneT: 0 };   // (null till the first look: set at once)
+function clSite(){ return fuKerbSite(CL.blk, CL.edge); }
+/* the band on the lawn south of the van: a row across the eye, turned out to the park, a touch to the eye (as the memorial's band); the leader first */
+function clBandSpots(){
+  if(clBandSpots.c) return clBandSpots.c;
+  const S = clSite(); if(!S) return null;
+  const A = edgePt(S.e, S.al - 360, -190);
+  const row = [['trumpet', -1.5, 0], ['trombone', -0.5, 0], ['clarinet', 0.5, 0], ['snare', 1.5, -40]];
+  return (clBandSpots.c = row.map(([hold, k, back]) => ({ x: A.x + k*80 + back, y: A.y - k*80 + back, hold })));
+}
+/* the lawn the band stands on, kept clear of the park's picnics and games (parkLawnGroups) */
+function clLawnKeep(grid){
+  const blk = grid && grid.blockByIJ && grid.blockByIJ.get(CL.blk[0] + "," + CL.blk[1]); if(!blk) return null;
+  const e = blockEdgesOf(blk)[CL.edge], A = edgePt(e, e.len*0.5 - 360, -190);
+  return { x0: A.x - 520, x1: A.x + 520, y0: A.y - 520, y1: A.y + 520 };
+}
+function clDone(){ return fuDone('carousel-lights'); }
+function clRunning(){ return !!(FU.run && FU.run.id === 'carousel-lights'); }
+function clLeadLook(){
+  if(clLeadLook.c) return clLeadLook.c;
+  const L = staffLook(CL.seeds.lead), U = SS_BAND_UNIFORM;
+  return (clLeadLook.c = Object.assign({}, L, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }));
+}
+/* WHEN THEY ARE THERE: while the story runs, and after it on the evening's concert; changed only while the spot is unseen (R13) */
+function clLatch(scene){
+  const now = scene.time.now, run = clRunning();
+  if(run && FU.run.stage === 'gone' && !CL_LIFE.tuneT){ CL_LIFE.tuneT = now; CL_LIFE.play = true; if(typeof sfxBandTune === "function") sfxBandTune(); }
+  if(!run) CL_LIFE.tuneT = 0;
+  if(now - CL_LIFE.t < 400) return;
+  CL_LIFE.t = now;
+  const S = clSite(); if(!S) return;
+  const h = walkinClockHour(), eve = clDone() && h >= 18 && h < 22, want = run || eve;
+  const seen = scene.visWorldPt(S.truck.x, S.truck.y + 200, 1200, 1200);
+  if(want !== CL_LIFE.show && (!seen || run || CL_LIFE.show === null)) CL_LIFE.show = want;
+  const play = (run && FU.run.stage === 'gone') || (!run && eve);
+  if(play !== CL_LIFE.play && (!seen || play || CL_LIFE.play === null)) CL_LIFE.play = play;
+}
+/* the band: waiting with their instruments down till the music comes, then playing (the memorial band's poses) */
+function clQueue(scene, t, queuePerson, keyQueue, layerFor){
+  if(scene._inside || !CL_LIFE.show) return;
+  const P = clBandSpots(); if(!P) return;
+  const now = scene.time.now, U = SS_BAND_UNIFORM, R = FU.run;
+  const leadOut = R && R.id === 'carousel-lights' && R.taker && walkPathAt(R.taker, now);   // (the leader with him: fuQueue draws him)
+  P.forEach((q, k) => {
+    if(k === 0 && leadOut) return;
+    if(!scene.visProp("people", q.x, q.y)) return;
+    const drum = q.hold === 'snare', bt = now*0.0063 + k*1.3, sw = Math.sin(bt*0.5), play = CL_LIFE.play;
+    const pose = !play ? (drum ? { lift: [0.3, 0.3], bend: 1.3, hold: PARTY_HOLD.snare, holdRaised: true } : null)
+      : drum ? { lift: [0.35 + 0.15*Math.max(0, Math.sin(bt*2)), 0.35 + 0.15*Math.max(0, Math.sin(bt*2 + Math.PI))], bend: 1.3, hold: PARTY_HOLD.snare, holdRaised: true }
+             : { lift: [0.45, 0.4 + 0.04*sw], bend: [1.95, 2.05], hold: PARTY_HOLD[q.hold], holdRaised: true, armLate: true };
+    const th = play ? 0.3 + 0.1*sw : lhGlance(Math.PI*0.85, now, 41 + k), L = k === 0 ? clLeadLook() : staffLook(CL.seeds.band[k - 1]);
+    const z = play ? 0.8*Math.abs(Math.sin(bt)) : 0;
+    queuePerson(q.x, q.y, (g, tt) => scene.drawPersonHull(layerFor(q.x, q.y), q.x, q.y, z, th - Math.PI/2, L.build, L.skin, U.shirt, U.pants, L.hair, U.shoe, 0, false, 0, 0, null, U, false, pose));
+  });
+}
+function clSolid(x, y, R){
+  if(!CL_LIFE.show) return null;
+  const b = fuTruckSolid(clSite(), x, y, R); if(b) return b;
+  const P = clBandSpots(); if(!P) return null;
+  for(const q of P) if(Math.hypot(x - q.x, y - q.y) < R + 16) return FU_BLK;
+  return null;
+}
+FU_DEFS['carousel-lights'] = {
+  name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", destName: "The band, Salt Air Park",
+  askLine: "The band's playing Salt Air Park at dusk. They left without their music.", askBtn: "I'll take it.",
+  goLine: "Mind the pages. They're in order.", goBtn: "Will do.",
+  doneLine: "Our music! Places, everyone.", doneBtn: "Play on!",
+  spillToast: "The music went over. Walt has the band's spare copies.",
+  ready: () => ssDone() && SS.stage === 'idle' && !!VM_LIFE.walt && !!SS.walt && SS.walt.st === 'seat' && !VM_KO.walt.knock,
+  start: ssBay,
+  dest: () => { const S = clSite(); return S && S.bay; },
+  giverAt: n => { const p = ssWaltAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; },
+  giverM: () => SS.walt && SS.walt.st === 'meet' ? SS.walt.M : null,
+  giverPath: (M, n) => ({ there: M.leave == null && n - M.t0 >= M.walkMs }),
+  giverWalk: (scene, ow, now) => { ssWaltUp(now, p => ssWaltMeet(scene, p)); return { walt: true }; },
+  giverLeave: now => { if(SS.walt && SS.walt.M) SS.walt.M.leave = now; },
+  navStart: (scene, R) => { if(ssInPark(scene.ow)){ R.via = true; fuNav(scene, ssCorner(), "Veterans Memorial Park's corner"); } else fuNav(scene, clSite().bay, "The band, Salt Air Park"); },
+  navTick: (scene, ow, R) => { if(!R.via) return; const c = ssCorner(); if(c && (Math.hypot(ow.px - c.x, ow.py - c.y) < 650 || !ssInPark(ow))){ R.via = false; fuNav(scene, clSite().bay, "The band, Salt Air Park"); } },
+  takerLook: clLeadLook,
+  takerWalk: (scene, ow, now) => { const S = clSite(), P = clBandSpots(); return fmMeetWalk(ow, [{ x: P[0].x, y: P[0].y }, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
+  queue: (scene, vq) => { if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
+  solidAt: clSolid,
+};
+MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Veterans Memorial', window: 'dusk', needs: 'sunset-salute', places: ['the Veterans Memorial', 'The band, Salt Air Park'],
+  steps: ["Stop on the bay by Walt's bench at dusk", "The band's music to Salt Air Park", "The bandleader"],
+  reward: {},
+  busy: () => !!(FU.run && FU.run.id === 'carousel-lights' && FU.run.stage !== 'gone'),
+  item: () => FU.run && FU.run.id === 'carousel-lights' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'music', name: "the band's music", tip: 'spill', drop: fuSpill } : null,
+  next: () => { const R = FU.run; return R && R.id === 'carousel-lights' ? ({ ask: 'Hear Walt out', run: 'The band, Salt Air Park', hand: 'The bandleader' })[R.stage] || 'Carousel Lights' : "Stop on the bay by Walt's bench at dusk"; },
+  start: () => { const B = ssBay(); return B ? { x: B.x, y: B.y, name: 'the Veterans Memorial' } : null; } };
+SEASON_HOOKS.tick.push(scene => clLatch(scene));
+SEASON_HOOKS.people.push(clQueue);
+/* THE BAND STRIKES UP (Carousel Lights): a bright march -- the horns' tune over a tuba's oom-pah and the snare */
+function sfxBandTune(){
+  const c = SFX.ctx;
+  if(!c || c.state !== "running") return;
+  try {
+    const t0 = c.currentTime + 0.1, out = c.createGain(); out.gain.value = 0.8;
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3000; lp.connect(out).connect(c.destination);
+    const B = 0.27, mel = [[392,0,1],[523,1,1],[659,2,1],[784,3,2],[659,5,1],[784,6,2],[880,8,1],[784,9,1],[659,10,1],[587,11,1],[523,12,3],
+      [587,16,1],[659,17,1],[698,18,1],[784,19,2],[698,21,1],[659,22,1],[587,23,1],[523,24,4]];
+    const tone = (f, at, len, type, vol) => { const t = t0 + at*B, g = c.createGain(), o = c.createOscillator(); o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.setValueAtTime(vol*0.85, t + Math.max(0.05, len*B - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t + len*B);
+      o.connect(g); g.connect(lp); o.start(t); o.stop(t + len*B + 0.05); };
+    for(const [f, at, len] of mel){ tone(f, at, len, "sawtooth", 0.035); tone(f*2, at, len, "triangle", 0.015); }
+    for(let k = 0; k < 28; k += 2){ const root = k >= 16 && k < 24 ? 98 : 131; tone(k % 4 ? root*1.5 : root, k, 0.9, "triangle", 0.07); }   // (the tuba: root, fifth)
+    const nb = c.createBuffer(1, c.sampleRate*0.12, c.sampleRate), d = nb.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = (Math.random()*2 - 1)*Math.pow(1 - i/d.length, 3);
+    for(let k = 0; k < 28; k++){ const s = c.createBufferSource(), g = c.createGain(); s.buffer = nb; g.gain.value = k % 2 ? 0.05 : 0.09; s.connect(g); g.connect(lp); s.start(t0 + k*B); }
+  } catch(e){}
+}
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
 const FOCUS_NAV_IDS = new Set(['special', 'heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
@@ -212339,13 +212464,13 @@ function ssQueue(scene, t, queuePerson, keyQueue, layerFor){
   if(VM_LIFE.band){ const B = VET_MEMORIAL.band;
     SS_RUN.band.forEach((m, k) => { const q = ssBandPos(m.o); if(!q || VM_KO.band[k].knock) return;
       const drum = m.hold === 'snare', ph = k*1.3, bt = now*0.0063 + ph, sw = Math.sin(bt*0.5);
-      const pose = drum ? { lift: [0.35 + 0.15*Math.max(0, Math.sin(bt*2)), 0.35 + 0.15*Math.max(0, Math.sin(bt*2 + Math.PI))], bend: 1.3, hold: PARTY_HOLD.snare }
-                        : { lift: [0.45, 0.4 + 0.04*sw], bend: [1.95, 2.05], hold: PARTY_HOLD[m.hold], armLate: true };          // (the singer's microphone arm: the horn up to the lips)
+      const pose = drum ? { lift: [0.35 + 0.15*Math.max(0, Math.sin(bt*2)), 0.35 + 0.15*Math.max(0, Math.sin(bt*2 + Math.PI))], bend: 1.3, hold: PARTY_HOLD.snare, holdRaised: true }
+                        : { lift: [0.45, 0.4 + 0.04*sw], bend: [1.95, 2.05], hold: PARTY_HOLD[m.hold], holdRaised: true, armLate: true };          // (the singer's microphone arm: the horn up to the lips)
       person(queuePerson, { x: q.x, y: q.y, z: B.deck + 0.8*Math.abs(Math.sin(bt)), th: 0.35 + 0.12*sw, moving: false }, staffLook(m.seed), SS_BAND_UNIFORM, pose); });   // (turned out to the lawn and the plaza's south side)
   }
   /* the bugler: up on the bandstand; Taps, then at ease */
   if(SS.bug && !VM_KO.bug.knock){ const p = ssBugAt(now); if(p){ const play = SS.tapsT && now > SS.tapsT - 600 && now < SS.tapsT + SS_TAPS.ms;
-    person(keyQueue, p, staffLook(SS_RUN.seeds.bugler), SS_BUGLER_UNIFORM, play ? { lift: [0.45, 0.4], bend: [1.95, 2.05], hold: PARTY_HOLD.trumpet, armLate: true } : null); } }
+    person(keyQueue, p, staffLook(SS_RUN.seeds.bugler), SS_BUGLER_UNIFORM, play ? { lift: [0.45, 0.4], bend: [1.95, 2.05], hold: PARTY_HOLD.trumpet, holdRaised: true, armLate: true } : null); } }
   /* Walt's crew: from the shuttle to the plaza; saluting through Taps */
   if(SS.pals) SS.pals.forEach((P, k) => { const p = ssPalAt(k, now); if(!p || now < P.t0 || VM_KO.pals[k].knock) return;
     const sal = SS.tapsT && now > SS.tapsT && now < SS.tapsT + SS_TAPS.ms - 600 && p.there;
@@ -215924,6 +216049,7 @@ function parkLawnGroups(grid){
   if(grid._lawn) return grid._lawn;
   const T = vetTrailOf(grid), lm = parkLandmarkIndexOf(grid), out = [];
   const EX = [FY_PLAN, SK_PLAN, PP_PLAN].filter(Boolean).map(P => ({ x0: P.X0 - 200, x1: P.X1 + 200, y0: P.Y0 - 200, y1: P.Y1 + 200 }));
+  const CK = clLawnKeep(grid); if(CK) EX.push(CK);                                                // (Carousel Lights' band on Salt Air Park's lawn)
   const clear = (x, y) => !EX.some(R => x > R.x0 && x < R.x1 && y > R.y0 && y < R.y1);
   const kinds = [['picnic', 0.42], ['ball', 0.22], ['frisbee', 0.16], ['kite', 0.2]];
   for(const b of grid.blocks || []){
@@ -242686,7 +242812,8 @@ class WorldScene extends Phaser.Scene {
       const at = (i, u, v) => P(aStart + dir*(i*pitch + u*su), fb*1.004, h0 + v*sv);
       [...txt].forEach((ch, i) => { const gl = BLOCK_GLYPHS[ch]; if(!gl) return;
         Q(gl.out.map(([u, v]) => at(i, u, v)), col);
-        if(gl.cut) Q(gl.cut.map(([u, v]) => at(i, u, v)), bg); });
+        if(gl.cut) Q(gl.cut.map(([u, v]) => at(i, u, v)), bg);
+        if(gl.cuts) for(const c of gl.cuts) Q(c.map(([u, v]) => at(i, u, v)), bg); });
     };
     const [bd0, bd1] = VK && VK.band || V.stripe;
     /* data.cabin / data.doorOpen: the cab seen in through its glass, its door swung open (vanCabIn, vanDoorOpen) */
@@ -246176,7 +246303,8 @@ class WorldScene extends Phaser.Scene {
         const dir = (fl(1, h0).x - fl(0, h0).x) >= 0 ? 1 : -1, aS = dir > 0 ? A0 : A0 + span;
         const at = (i, u, v) => fl(aS + dir*(i*pitch + u*su), h0 + v*sv, 1.0);
         [...txt].forEach((ch, i) => { const gl = BLOCK_GLYPHS[ch]; if(!gl) return;
-          Q(gl.out.map(([u, v]) => at(i, u, v)), has("cgStripe") ? 0xf4f5f2 : BAND); if(gl.cut) Q(gl.cut.map(([u, v]) => at(i, u, v)), BODY); });
+          Q(gl.out.map(([u, v]) => at(i, u, v)), has("cgStripe") ? 0xf4f5f2 : BAND); if(gl.cut) Q(gl.cut.map(([u, v]) => at(i, u, v)), BODY);
+          if(gl.cuts) for(const c of gl.cuts) Q(c.map(([u, v]) => at(i, u, v)), BODY); });
       }
     };
     /* ---- the boom, the tailplane, the fin, the tail rotor ---- */
