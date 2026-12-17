@@ -270483,7 +270483,7 @@ function overpassZ(d){ const O = OVERPASS; d = Math.abs(d); return d <= O.flat/2
    only the faces the eye sees, the deck's road paint on its top. Its shadow on the ground (spOverShadow, end of the plan's ground pass) away from the light; the crossing under it no
    junction (plKit: no zebras, no box paint) and the avenue's own paint kept off its footprint (spOverIn). Stage 3 (Tipsey, the cars and
    the GPS on and under it) is still to come: until then they keep to the ground. */
-const OVP_LOOK = { cell: 150, bh: 82, bt: 46, edge: 34, shade: [-0.14, 0.52], shadeA: 0.26, joint: 312,
+const OVP_LOOK = { cell: 150, clearSide: 420, bh: 82, bt: 46, edge: 34, shade: [-0.14, 0.52], shadeA: 0.26, joint: 312,
   wall: { s: 0xc9c2b5, e: 0xaea799, top: 0xe2ddd1, fascia: 0x9c9588, foot: 0x8f897d, joint: 0x8a8478, inner: 0xbdb6a9 } };
 /* how far either side of its middle an overpass's open span may run: as far up the ramps as 270 stays clear under the slab */
 function spOverReach(){ return OVERPASS.flat/2 + OVERPASS.ramp*(1 - (OVERPASS.clear - 60 + OVERPASS.deck)/OVERPASS.top); }
@@ -270555,7 +270555,8 @@ function spOverQueue(scene, queuePerson){
         for(const [t0, t1, bar] of sl.tb){
           const ht = s => G.z(s) + (bar ? LK.bh : 0);
           const faceT = (t, lo, hi, fx, fy, tone, joints) => { if(!sees(fx, fy)) return;
-            scene.quadOn(gg, [Wp(sl.s0, t, lo(sl.s0)), Wp(sl.s1, t, lo(sl.s1)), Wp(sl.s1, t, hi(sl.s1)), Wp(sl.s0, t, hi(sl.s0))], tone || col(fx, fy));
+            const a0 = Math.max(0, sl.s0 - 2), a1 = Math.min(G.L, sl.s1 + 2);   // (a hair over the next slice's: no seam down the wall)
+            scene.quadOn(gg, [Wp(a0, t, lo(a0)), Wp(a1, t, lo(a1)), Wp(a1, t, hi(a1)), Wp(a0, t, hi(a0))], tone || col(fx, fy));
             if(joints){ gg.lineStyle(1, CL.joint, 0.55);
               for(let u = Math.ceil(sl.s0/LK.joint)*LK.joint; u < sl.s1; u += LK.joint){ const A = Wp(u, t, lo(u)), B = Wp(u, t, Math.max(lo(u), hi(u))); if(hi(u) - lo(u) > 30) gg.lineBetween(A.x, A.y, B.x, B.y); } } };
           const faceS = (s, lo, hi, fx, fy) => { if(!sees(fx, fy) || hi - lo < 1) return;
@@ -271310,6 +271311,7 @@ function plFurniture(grid){
     const spot = u => { const q = plLoopAt(L, u); if(!L.mine[q.k]) return null;
       const x = q.x + q.nx*TILE, y = q.y + q.ny*TILE;
       if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y)) return null;
+      if(spOverIn(P, x, y, OVP_LOOK.clearSide)) return null;   // (SP17: nothing at an overpass's walls -- a lamp's arm or a tree's crown would stand in them)
       /* the prop's quadrant: the q whose across axis (DIRV[(q+1)%4]) runs toward the road */
       let f = 0, bd = -2; for(let k = 0; k < 4; k++){ const d = DIRV[(k + 1) % 4], v = -(d.x*q.nx + d.y*q.ny); if(v > bd){ bd = v; f = k; } }
       return { x, y, f }; };
@@ -271524,6 +271526,7 @@ function plFurniture(grid){
     const spot = u => { const q = plLoopAt(L, u); if(!L.mine[q.k]) return null;
       const x = q.x + q.nx*TILE, y = q.y + q.ny*TILE;
       if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y)) return null;
+      if(spOverIn(P, x, y, OVP_LOOK.clearSide)) return null;   // (SP17: nothing at an overpass's walls -- a lamp's arm or a tree's crown would stand in them)
       /* the prop's quadrant: the q whose across axis (DIRV[(q+1)%4]) runs toward the road */
       let f = 0, bd = -2; for(let k = 0; k < 4; k++){ const d = DIRV[(k + 1) % 4], v = -(d.x*q.nx + d.y*q.ny); if(v > bd){ bd = v; f = k; } }
       return { x, y, f }; };
