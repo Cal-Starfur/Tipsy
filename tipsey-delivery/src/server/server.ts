@@ -704,6 +704,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'saltbox-soundings': 'Saltbox Soundings',
   'tide-pool-rescue': 'Tide Pool Rescue',
   'carousel-lights': 'Carousel Lights',
+  'campus-radio': 'Campus Radio',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {

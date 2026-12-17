@@ -7669,6 +7669,7 @@ const VAN_PAINT = {
   lamp:    [{ body: 0x283a5c, band: 0xf2c230, accent: 0xf4f2ec }],   // (the lamp crew's van: FOLLOW-UPS)
   band:    [{ body: 0xb8322a, band: 0xf4f2ec, accent: 0xe8c96a }],   // (the community band's van, its red jackets: FOLLOW-UPS, Carousel Lights)
   proam:   [{ body: 0x1fa3a8, band: 0xf4f2ec, accent: 0xff8a3a }],   // (the Pro-Am contest's van: FOLLOW-UPS)
+  radio:   [{ body: 0x2f6b4a, band: 0xf4f2ec, accent: 0xe8c24a }],   // (the campus station's van, the University's green and gold: FOLLOW-UPS, Campus Radio)
   prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
             { body: 0xd8402f, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0xf2c230, band: 0xd8402f, accent: 0x3f9a5a },
@@ -7708,6 +7709,8 @@ const VAN_KINDS = {
   bandvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "band", word: "BAND", add: ["band"] },
   lampvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lamp", word: "LAMP CREW", add: ["band", "ladder"] },
   proamvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "proam", word: "PRO AM", add: ["band", "rails", "boardRack"] },
+  /* THE CAMPUS STATION's van (FOLLOW-UPS, University A: Campus Radio): the high-roof van in the University's green, RADIO on the band (BLOCK_GLYPHS has no K, Q or digits) */
+  radiovan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "radio", word: "RADIO", add: ["band"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
                    word: "MAIL", add: ["mailBands", "eagle"] },
   campervan:     { len: 220, v: { roofH: 130, hoodLen: 12, rake: 16, hoodH: 66, hoodF: 64, pillar: 30 }, pal: "camper", rear: "camper",
@@ -62860,6 +62863,45 @@ MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Ve
   start: () => { const B = ssBay(); return B ? { x: B.x, y: B.y, name: 'the Veterans Memorial' } : null; } };
 SEASON_HOOKS.tick.push(scene => { clLatch(scene); clCarTick(scene); });
 SEASON_HOOKS.people.push(clQueue);
+/* ---- CAMPUS RADIO (after Request Line; opens University A): Ollie's record to KQAD 88.7, the campus station's late show ----
+   Maya's at the University now; the late show is playing her song for her tonight, and its DJ hasn't got it. Ollie comes out of
+   Tidewater & Co. to him on his old spot's bay (his place no longer draws him after Request Line: the kit draws him -- giverLook);
+   the station's van stands at block 0,9's east kerb, its DJ coming round from behind it. */
+const CR = { blk: [0, 9], edge: 1 };
+function crSite(){ return fuKerbSite(CR.blk, CR.edge); }
+function crKid(){ const s = typeof scn === "function" ? scn() : null; return s ? rlKidSpot(s) : null; }
+function crGiverAt(n){ const R = FU.run, M = R && R.id === 'campus-radio' ? R.giver : null, p = M && walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }
+function crDjLook(){
+  if(crDjLook.c) return crDjLook.c;
+  const L = streetLook(0x88a1, { adult: true, aid: 'none', type: 'skater', sex: 'f' });
+  return (crDjLook.c = Object.assign({}, L, { shirt: { c: 0x2f6b4a, dk: 0x214c35 }, dress: null }));   // (the station's green hoodie)
+}
+FU_DEFS['campus-radio'] = {
+  name: 'Campus Radio', icon: 'note', giverName: "Ollie", takerName: "KQAD's late-show DJ", destName: "KQAD 88.7, University",
+  askLine: "Maya's at the University now. Their late show's playing our song. Take them the record?", askBtn: "On it.",
+  goLine: "It's vinyl. Don't let it bounce.", goBtn: "Will do.",
+  doneLine: "Sea of Love, on vinyl! Maya's going to cry.", doneBtn: "Play it loud!",
+  spillToast: "The record went over. Ollie's got KTDE's copy.",
+  ready: () => rlDone() && RL.stage === 'idle',
+  start: () => { const K = crKid(); return K && K.bay; },
+  dest: () => { const S = crSite(); return S && S.bay; },
+  giverAt: crGiverAt,
+  giverLook: () => rlLooks().kid,
+  giverWalk: (scene, ow, now) => { const D = shopDoorOf(scene, RL_RUN.meet), K = rlKidSpot(scene), way = D ? [{ x: D.x, y: D.y }, K.spot] : [K.spot];
+    return fmMeetWalk(ow, way, now, meetSide(ow, K.spot, scene) || 1); },
+  giverLeave: now => { const R = FU.run; if(R && R.giver) R.giver.leave = now; },
+  takerLook: crDjLook,
+  takerWalk: (scene, ow, now) => { const S = crSite(); return fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
+  queue: (scene, vq) => fuTruckQueue(scene, vq, crSite(), "radiovan", "cr"),
+  solidAt: (x, y, R) => fuTruckSolid(crSite(), x, y, R),
+};
+MISSIONS['campus-radio'] = { name: 'Campus Radio', giver: 'Ollie, outside Tidewater & Co.', window: 'evening', needs: 'request-line', places: ['Tidewater & Co.', 'KQAD 88.7, University'],
+  steps: ["Stop on the bay outside Tidewater & Co.", "Ollie's record to KQAD's van in the University", "The late-show DJ"],
+  reward: {},
+  busy: () => !!(FU.run && FU.run.id === 'campus-radio' && FU.run.stage !== 'gone'),
+  item: () => FU.run && FU.run.id === 'campus-radio' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'record', name: 'the record', tip: 'spill', drop: fuSpill } : null,
+  next: () => { const R = FU.run; return R && R.id === 'campus-radio' ? ({ ask: 'Hear Ollie out', run: 'KQAD 88.7, University', hand: 'The DJ' })[R.stage] || 'Campus Radio' : "Stop on the bay outside Tidewater & Co."; },
+  start: () => { const K = crKid(); return K ? { x: K.bay.x, y: K.bay.y, name: 'Tidewater & Co.' } : null; } };
 /* THE BAND STRIKES UP (Carousel Lights): a bright march -- the horns' tune over a tuba's oom-pah and the snare */
 function sfxBandTune(){
   const c = SFX.ctx;
