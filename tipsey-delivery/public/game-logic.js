@@ -198452,47 +198452,98 @@ function tprAnaSayAt(){ const s = scn(), now = s && s.time.now, p = s && tprAnaA
 /* A SEAL (new -- none in the game before: an animal low and long, as the dogs are): its body a tapering sausage along its heading,
    the far fore-flipper, the body, the tail flippers, the belly toward the eye, the near fore-flipper, the head up at the front (eyes
    and nose to the eye) -- back to front. sc its size (a pup 1, the colony's grown ones about twice), col its coat, up its head's lift */
+/* A SEAL (second pass, Sir 2026-12-17: "seals need a second art pass"): built as the dogs are (drawDogHull's lofts -- rings round a spine,
+   only the faces the eye sees, each shaded by how it turns to the light): a plump spindle of a body lying on its belly, tapering to the
+   tail; a thick neck up to a round head; a short snout with a dark nose, big dark eyes (a glint in each) and whisker spots; small
+   fore-flippers flat at its sides; the hind flippers splayed in a V behind. Pieces painted back to front by where they sit (W37).
+   Swimming: only what rides the water -- its ripple and wake, a low hump of back, the head up. sc its size (a pup 1, grown ones ~2) */
 function tpDrawPup(scene, g, x, y, z, yaw, up, now, sc, col, swim){
-  sc = sc || 1;
-  const K = scene.K*sc, c = Math.cos(yaw), sn = Math.sin(yaw);
-  const P = (a, b, h) => scene.W(x + (a*c - b*sn)*sc, y + (a*sn + b*c)*sc, z + h*sc);
-  const ell = (q, rx, ry, cc, al) => { g.fillStyle(cc, al == null ? 1 : al); g.fillEllipse(q.x, q.y, rx*2*K, ry*2*K); };
-  const shadeC = (c, k) => ((Math.min(255, ((c >> 16) & 255)*k)|0) << 16) | ((Math.min(255, ((c >> 8) & 255)*k)|0) << 8) | (Math.min(255, (c & 255)*k)|0);
-  const GREY = col || 0x8e989e, DK = shadeC(GREY, 0.75), BELLY = shadeC(GREY, 1.35);
-  const bob = Math.sin(now*0.004 + x*0.01)*2;
-  let hd, hz;
+  sc = sc || 1; up = up || 0;
+  const cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const G = (a, b, h) => scene.W(x + (a*cs - b*sn)*sc, y + (a*sn + b*cs)*sc, z + h*sc);
+  const depthAt = (a, b, h) => (a*cs - b*sn) + (a*sn + b*cs) + h*0.4;
+  const O3 = G(0,0,0), A3 = G(1,0,0), B3 = G(0,1,0), H3 = G(0,0,1);
+  const ux3 = [A3.x - O3.x, B3.x - O3.x, H3.x - O3.x], uy3 = [A3.y - O3.y, B3.y - O3.y, H3.y - O3.y];
+  let eyeV = [ux3[1]*uy3[2] - ux3[2]*uy3[1], ux3[2]*uy3[0] - ux3[0]*uy3[2], ux3[0]*uy3[1] - ux3[1]*uy3[0]];
+  if(eyeV[2] < 0) eyeV = eyeV.map(v => -v);
+  const eL = Math.hypot(eyeV[0], eyeV[1], eyeV[2]) || 1; eyeV = eyeV.map(v => v/eL);
+  const dot = (p, q) => p[0]*q[0] + p[1]*q[1] + p[2]*q[2], sees = n => dot(n, eyeV) > 0;
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross = (p, q) => [p[1]*q[2] - p[2]*q[1], p[2]*q[0] - p[0]*q[2], p[0]*q[1] - p[1]*q[0]];
+  const norm = p => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0]/l, p[1]/l, p[2]/l]; };
+  const basis = u => { const upv = Math.abs(u[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], v = norm(cross(u, upv)); return [v, norm(cross(u, v))]; };
+  const ring = (c, u, rv, rw, n = 10) => { const [v, w] = basis(u), pts = []; for(let i = 0; i < n; i++){ const th = (i + 0.5)/n*Math.PI*2, cc = Math.cos(th)*rv, ss = Math.sin(th)*rw;
+    pts.push([c[0] + v[0]*cc + w[0]*ss, c[1] + v[1]*cc + w[1]*ss, c[2] + v[2]*cc + w[2]*ss]); } return pts; };
+  const shade = (n, ST) => { const lit = Math.max(0, Math.min(1, 0.52 + 0.46*n[2] + 0.06*Math.abs(n[0]))); return ST[Math.round((1 - lit)*8)]; };
+  const centre = r => r.reduce((c, p) => [c[0] + p[0]/r.length, c[1] + p[1]/r.length, c[2] + p[2]/r.length], [0, 0, 0]);
+  const loft = (rings, ST, o = {}) => {
+    const n = rings[0].length, S = rings.map(r => r.map(p => G(p[0], p[1], p[2])));
+    { const all = []; S.forEach(r => all.push(...r)); scene.quadOn(g, convexHull(all), ST[3]); }
+    const C = rings.map(centre);
+    for(let k = 0; k < rings.length - 1; k++){
+      const cm = [(C[k][0] + C[k + 1][0])/2, (C[k][1] + C[k + 1][1])/2, (C[k][2] + C[k + 1][2])/2];
+      for(let i = 0; i < n; i++){ const j = (i + 1) % n, q0 = rings[k][i], q1 = rings[k][j], q2 = rings[k + 1][j], q3 = rings[k + 1][i];
+        let nn = norm(cross(sub(q1, q0), sub(q3, q0)));
+        const fc = [(q0[0] + q2[0])/2, (q0[1] + q2[1])/2, (q0[2] + q2[2])/2];
+        if(dot(nn, sub(fc, cm)) < 0) nn = [-nn[0], -nn[1], -nn[2]];
+        if(!sees(nn)) continue;
+        const Q = [S[k][i], S[k][j], S[k + 1][j], S[k + 1][i]], cx = (Q[0].x + Q[1].x + Q[2].x + Q[3].x)/4, cy = (Q[0].y + Q[1].y + Q[2].y + Q[3].y)/4;
+        scene.quadOn(g, Q.map(p => { const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1; return { x: p.x + dx/d*0.6, y: p.y + dy/d*0.6 }; }), shade(nn, ST)); }
+    }
+    if(o.cap1){ const u = norm(sub(C[C.length - 1], C[C.length - 2])); if(sees(u)) scene.quadOn(g, S[S.length - 1], shade(u, ST)); }
+    if(o.cap0){ const u = norm(sub(C[0], C[1])); if(sees(u)) scene.quadOn(g, S[0], shade(u, ST)); }
+  };
+  /* a run of rings along a spine of points [a, b, h, rv, rw]: each ring square to the spine there */
+  const spine = (pts, ST, o) => loft(pts.map((p, k) => { const q = pts[Math.min(pts.length - 1, k + 1)], r = pts[Math.max(0, k - 1)];
+    return ring([p[0], p[1], p[2]], norm([q[0] - r[0], q[1] - r[1], q[2] - r[2]]), p[3], p[4], o && o.n || 14); }), ST, o);
+  const sphere = (c, r, ST, o = {}) => { const K = 6, rings = [];
+    for(let k = 0; k < K; k++){ const ph = -1.25 + 2.5*k/(K - 1), rr = r*Math.cos(ph); rings.push(ring([c[0], c[1], c[2] + r*Math.sin(ph)*(o.rh || 1)], [0, 0, 1], rr*(o.rb || 1), rr*(o.ra || 1), 10)); }
+    loft(rings, ST, { cap0: true, cap1: true }); };
+  const COAT = col || 0x8e989e, ST = hullSteps(COAT, _pdk(COAT, 0.7)), FL = hullSteps(_pdk(COAT, 0.72), _pdk(COAT, 0.5)), MZ = hullSteps(_pdk(COAT, 1.16), _pdk(COAT, 0.85)), NOSE = hullSteps(0x2a2624, 0x161412);
+  const bob = Math.sin(now*0.004 + x*0.01 + y*0.007)*1.6;
+  /* the head: where it sits, and its face (snout, nose, eyes, whisker spots) -- the snout behind the head when it looks away */
+  const HA = swim ? 13 : 23.5, HZ = swim ? 6 + bob*0.6 : 13 + up + bob, HR = 8;
+  const head = () => {
+    const sA = [HA + 4, 0, HZ - 1.8], sB = [HA + 10.5, 0, HZ - 2.8];
+    const snout = () => { spine([[sA[0], 0, sA[2], 4.4, 3.8], [HA + 8, 0, HZ - 2.4, 4.1, 3.4], [sB[0], 0, sB[2], 3.2, 2.7]], MZ, { cap1: true });
+      sphere([sB[0] + 0.6, 0, sB[2] + 0.9], 1.5, NOSE, { rb: 1.3 }); };
+    const ball = () => sphere([HA, 0, HZ], HR, ST, { rh: 0.92 });
+    if(depthAt(HA + 8, 0, 0) < depthAt(HA, 0, 0)){ snout(); ball(); } else { ball(); snout(); }
+    /* eyes on the head's own surface, forward and up, either side; drawn where that spot faces the eye */
+    const faceOn = eyeV[0];   // (eyeV is in the seal's own frame: its nose toward the eye is + )
+    for(const sd of [-1, 1]){ const n = norm([0.72, sd*0.5, 0.42]);
+      if(faceOn < -0.3 || dot(n, eyeV) < 0.15) continue;
+      const p = G(HA + n[0]*HR*0.97, n[1]*HR*0.97, HZ + n[2]*HR*0.9), k = scene.K*sc;
+      g.fillStyle(0x15130f, 1); g.fillEllipse(p.x, p.y, 3.4*k, 3.8*k);
+      g.fillStyle(0xffffff, 0.85); g.fillCircle(p.x - 0.6*k, p.y - 0.8*k, 0.75*k); }
+    for(const sd of [-1, 1]){ const wn = [0.4, sd, 0.3]; if(faceOn < -0.2 || dot(wn, eyeV) < 0.1) continue;
+      for(const [da, dh] of [[7.2, -1.6], [8.6, -2.1], [7.6, -3.2]]){ const p = G(HA + da, sd*3.5, HZ + dh); g.fillStyle(_pdk(COAT, 0.55), 0.8); g.fillCircle(p.x, p.y, 0.55*scene.K*sc); } }
+  };
+  const parts = [];
   if(swim){
-    /* SWIMMING: only what rides above the water -- the ripple round it and its wake (a ring, drawn as lines), the back's hump low
-       in the water, the head up at the front */
-    const rp = P(4, 0, 0), wl = 1 + 0.08*Math.sin(now*0.006 + y*0.01);
-    g.lineStyle(Math.max(1, 1.6*K), 0xffffff, 0.45); g.strokeEllipse(rp.x, rp.y, 66*K*wl, 26*K*wl);
-    for(const sd of [-1, 1]){ const a = P(-20, sd*8, 0), b = P(-42, sd*15, 0); g.lineStyle(Math.max(1, 1.2*K), 0xffffff, 0.25); g.lineBetween(a.x, a.y, b.x, b.y); }
-    ell(P(-6, 0, 1), 15, 5, DK); ell(P(-3, 0, 2.5), 11, 3.5, GREY);
-    hz = 5 + bob*0.6; hd = P(12, 0, hz);
+    const rp = G(2, 0, 0), wl = 1 + 0.08*Math.sin(now*0.006 + y*0.01), k = scene.K*sc;
+    g.lineStyle(Math.max(1, 1.5*k), 0xffffff, 0.4); g.strokeEllipse(rp.x, rp.y, 62*k*wl, 25*k*wl);
+    for(const sd of [-1, 1]){ const p0 = G(-20, sd*8, 0), p1 = G(-40, sd*15, 0); g.lineStyle(Math.max(1, 1.1*k), 0xffffff, 0.25); g.lineBetween(p0.x, p0.y, p1.x, p1.y); }
+    parts.push({ d: depthAt(-4, 0, 0), fn: () => spine([[-18, 0, -0.6, 3.2, 1.0], [-10, 0, 0.6, 7.6, 2.4], [-1, 0, 1.0, 8.6, 2.8], [7, 0, 0.8, 7.4, 2.4], [12, 0, 1.6, 5.4, 2.2]], ST) });
+    parts.push({ d: depthAt(HA, 0, 0) + 0.5, fn: head });
   } else {
-    ell(P(0, 0, 0), 30, 12, 0x000000, 0.18);
-    const nearB = (-sn + c) > 0 ? 1 : -1;
-    ell(P(10, -nearB*12, 3), 7, 4, DK);
-    for(let k = 0; k <= 6; k++){ const a = -26 + k*8, r = 7 + 5*Math.sin(Math.PI*(k + 1)/8); ell(P(a, 0, r*0.9), r*1.15, r*0.85, k < 2 ? DK : GREY); }
-    ell(P(-30, 0, 3), 8, 3.5, DK);
-    ell(P(6, nearB*4, 5), 9, 4, BELLY, 0.7);
-    ell(P(10, nearB*12, 3), 7, 4, DK);
-    hz = 12 + up + bob; hd = P(26, 0, hz);
+    /* the body: tail to neck, lying on its belly (its rings wide and a little flat, each resting on the ground) */
+    const B = [[-31, 3.2], [-28, 4.8], [-24, 6.6], [-19, 8.3], [-13, 9.6], [-7, 10.4], [-1, 10.7], [5, 10.3], [10, 9.3], [14.5, 8.1], [18, 7.3]].map(([a, r]) => [a, 0, r*0.8, r*1.12, r*0.84]);
+    B.push([20.5, 0, 8.6 + up*0.5 + bob*0.5, 6.6, 6.2], [HA - 1, 0, HZ - 1.5, 6.2, 6.0]);
+    ellShadow(g, G, scene.K*sc);
+    parts.push({ d: depthAt(-6, 0, 0), fn: () => spine(B, ST) });
+    for(const sd of [-1, 1]){
+      parts.push({ d: depthAt(10, sd*12, 0), fn: () => spine([[7, sd*8.5, 2.6, 2.6, 1.3], [10.5, sd*12.5, 1.5, 3.1, 1.1], [14, sd*15.5, 0.8, 2.6, 0.8]], FL, { cap1: true }) });
+      parts.push({ d: depthAt(-38, sd*5, 0), fn: () => spine([[-30, sd*1.5, 2.6, 2.0, 1.2], [-35, sd*4, 1.8, 2.9, 1.0], [-39.5, sd*6.5, 1.3, 4.2, 0.8], [-42.5, sd*8.2, 1.1, 4.8, 0.6]], FL, { cap1: true }) });
+    }
+    parts.push({ d: depthAt(HA, 0, 0) + 0.5, fn: head });
+    /* mottling: a few darker spots on its back, seeded by where it lies */
+    parts.push({ d: depthAt(-6, 0, 0) + 0.01, fn: () => { const rr = mulberry32((Math.round(x)*73856093 ^ Math.round(y)*19349663) >>> 0);
+      for(let i = 0; i < 7; i++){ const a = -20 + rr()*32, b = (rr() - 0.5)*9, r = 10.6*Math.sin(Math.PI*Math.min(1, Math.max(0, (a + 33)/52))), p = G(a, b, r*0.8 + r*0.8*0.86);
+        if(!sees([0, 0, 1])) break; g.fillStyle(_pdk(COAT, 0.62), 0.45); g.fillEllipse(p.x, p.y, 2.2*scene.K*sc, 1.4*scene.K*sc); } } });
   }
-  ell(hd, 9.5, 8.5, GREY);
-  /* the face laid in the head's own screen circle (so it always sits inside it): a muzzle toward its nose, the eyes above and
-     either side of it -- spread by how far it turns to the eye -- the nose at its tip; only when the face is toward the eye */
-  const fw = P(swim ? 22 : 36, 0, hz), fx = fw.x - hd.x, fy = fw.y - hd.y, fl = Math.hypot(fx, fy) || 1, ux = fx/fl, uy = fy/fl;
-  const Rh = 8.5*K, toEye = Math.cos(yaw) + Math.sin(yaw);   // (+: its face is toward the eye: south and east)
-  if(toEye > -0.3){
-    const at = (f, s, lift) => ({ x: hd.x + ux*f*Rh - uy*s*Rh, y: hd.y + uy*f*Rh + ux*s*Rh - lift*Rh });
-    /* face-on (its nose down or up the screen) both eyes side by side; side-on (its nose across the screen) the one eye on its near side */
-    const both = Math.abs(uy) > 0.55, mz = at(0.5, 0, -0.12), ns = at(0.82, 0, -0.02);
-    g.fillStyle(BELLY, 1); g.fillEllipse(mz.x, mz.y, 0.9*Rh, 0.65*Rh);
-    for(const sd of both ? [-1, 1] : [0]){ const e = both ? at(0.22, sd*0.36, 0.3) : at(0.2, 0, 0.42); g.fillStyle(0x1a1c1e, 1); g.fillCircle(e.x, e.y, 0.17*Rh); }
-    g.fillStyle(0x2a2c2e, 1); g.fillEllipse(ns.x, ns.y, 0.34*Rh, 0.24*Rh);
-  }
+  parts.sort((p, q) => p.d - q.d).forEach(p => p.fn());
 }
+function ellShadow(g, G, k){ const c = G(-6, 0, 0); g.fillStyle(0x000000, 0.16); g.fillEllipse(c.x, c.y, 62*k, 26*k); }
 /* SEALS COMING AND GOING (Sir, 2026-12-17: "seals in the water and coming onto land and going into water on the island"): swimmers
    circling off the island, and seals each on its own loop -- along the shore offshore, in to the wash, hauling out up the sand, a rest,
    back down into the water and out again. All by the clock (no state), each its own spot round the rim, clear of the landing */
@@ -198638,7 +198689,8 @@ function tprQueue(scene, vq){
   /* the colony (live: their heads bob), culled to the screen */
   if(scene.visWorldPt(S.ix, S.iy, S.R*1.3, 200)) for(const q of sealColony()){
     if(!scene.visWorldPt(q.x, q.y, 120, 80)) continue;
-    vq.push({ depth: q.x + q.y, fn: g => tpDrawPup(scene, g, q.x, q.y, 0, q.yaw + (q.mum ? 0 : Math.sin(now*0.0004 + q.x)*0.06), q.up, now, q.sc, q.col) });
+    /* still (they lie basking): through the building cache, keyed by where each lies */
+    vq.push({ depth: q.x + q.y, fn: g => scene.bcDraw(g, "seal|" + Math.round(q.x) + "," + Math.round(q.y), q.x, q.y, gg => tpDrawPup(scene, gg, q.x, q.y, 0, q.yaw, q.up, 0, q.sc, q.col)) });
   }
   if(scene.visWorldPt(S.ix, S.iy, S.R*1.3 + 900, 200)) for(const q of sealMovers()){
     const m = sealMoverAt(q, now); if(!scene.visWorldPt(m.x, m.y, 120, 80)) continue;
