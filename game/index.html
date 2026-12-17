@@ -272123,7 +272123,7 @@ function streetPlan(){
       out.push({ hs, pts, A: A/2 }); }
     const sg = Math.sign(out.reduce((t, f) => t + Math.sign(f.A), 0)) || 1;
     return out.filter(f => Math.sign(f.A) === sg).map(f => Object.assign(f, { A: Math.abs(f.A) })); };
-  const SPLIT_A = 1.4, SMALL_A = 0.55;   // (Sir, 2026-12-16: "i want the blocks to still be closer in size" -- to a Flats block, 1 block² between street middles)
+  const SPLIT_A = 1.4, SMALL_A = 0.55, THIN_W = 0.32;   // (Sir, 2026-12-16: "i want the blocks to still be closer in size" -- to a Flats block, 1 block² between street middles)
   const inPoly = (pts, x, y) => { let c = false; for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j];
     if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0])*(y - a[1])/(b[1] - a[1]) + a[0]) c = !c; } return c; };
   const splitBig = (nodes, edges) => { let added = 0;
@@ -272155,6 +272155,14 @@ function streetPlan(){
     for(let it = 0; it < 30; it++){ const all = facesOf(nodes, edges), small = all.filter(f => f.A < SMALL_A).sort((a, b) => a.A - b.A); let cut = 0;
       const faceOfH = new Map(); for(const f of all) for(const h of f.hs) faceOfH.set(h, f);
       /* (it joins the neighbour that makes the smallest block, so a sliver never swells a big block past a Flats one's size) */
+      /* (SP13, streets stacked up -- Sir, 2026-12-17: "make sure that places like this where the streets stack up arnt an issue": a face
+         narrower than THIN_W (twice its area over its rim) is a strip between two streets laid side by side; it loses its longest street
+         side whatever its kind of street -- the stubs left are cleared) */
+      for(const f of all){ if(f.gone || f.A >= SMALL_A*3) continue; let per = 0; for(let k = 0; k < f.pts.length; k++){ const p = f.pts[k], q = f.pts[(k + 1) % f.pts.length]; per += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+        if(2*f.A/per >= THIN_W) continue; let best = null, bl = -1;
+        for(const h of f.hs){ const e = edges[h >> 1]; if(e.dead || e.kind !== "st" || (e.flats && f.A > 0.2)) continue; const o = faceOfH.get(h ^ 1); if(!o || o === f || o.gone) continue;
+          let L = 0; for(let k = 1; k < e.pts.length; k++) L += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]); if(L > bl){ bl = L; best = e; best._o = o; } }
+        if(best){ f.gone = true; best._o.gone = true; best.dead = true; nodes[best.a].deg--; nodes[best.b].deg--; cut++; } }
       for(const f of small){ let best = null, bl = Infinity;
         for(const h of f.hs){ const e = edges[h >> 1]; if(e.dead || e.kind !== "st" || e.split || e.flats || nodes[e.a].deg < 3 || nodes[e.b].deg < 3) continue; const o = faceOfH.get(h ^ 1);   /* (never one that leaves a street hanging) */ if(!o || o === f || o.gone) continue;
           const m = f.A + o.A; if(m < bl){ bl = m; best = e; best._o = o; } }
@@ -272345,7 +272353,7 @@ function plKerbLoop(F0){
   for(let k = 0; k < n; k++){ const a = F[(k - 1 + n) % n], b = F[k], c = F[(k + 1) % n], wa = a[2], wb = b[2];
     let d1x = b[0] - a[0], d1y = b[1] - a[1], d2x = c[0] - b[0], d2y = c[1] - b[1]; const l1 = Math.hypot(d1x, d1y) || 1, l2 = Math.hypot(d2x, d2y) || 1;
     d1x /= l1; d1y /= l1; d2x /= l2; d2y /= l2;
-    if(d1x*d2x + d1y*d2y < -0.6){ for(let t = 0; t <= 12; t++){ const q = t/12*Math.PI;   // a dead end: round it (B4)
+    if(d1x*d2x + d1y*d2y < -0.97 || (d1x*d2x + d1y*d2y < -0.6 && d1x*d2y - d1y*d2x < 0)){ for(let t = 0; t <= 12; t++){ const q = t/12*Math.PI;   // a dead end: round it (B4) -- only a real turn back (SP13: a sharp corner of a block, under 53 degrees, was taken for one and turned the block inside out)
       raw.push([b[0] + wa*(-d1y*Math.cos(q) + d1x*Math.sin(q)), b[1] + wa*(d1x*Math.cos(q) + d1y*Math.sin(q)), 0]); } continue; }
     const p1x = b[0] - d1y*wa, p1y = b[1] + d1x*wa, p2x = b[0] - d2y*wb, p2y = b[1] + d2x*wb, cr = d1x*d2y - d1y*d2x;
     if(Math.abs(cr) < 0.02){ raw.push([(p1x + p2x)/2, (p1y + p2y)/2, 0]); continue; }
@@ -272623,6 +272631,9 @@ function plBlocks(P){
   const cand = [];
   for(const F of faces) for(const L of plKerbLoop(F.map(p => [p[0], p[1], p[2] + SW]))){
     const poly = dp(L.pts, 24), A = area(poly); if(poly.length < 3) continue;
+    { /* (SP13: a kerb lies inside its own face -- a piece a sharp corner's mitre folded out over the street is no block) */
+      const inF = (x, y) => { let c = false; for(let i = 0, j = F.length - 1; i < F.length; j = i++){ const u = F[i], v = F[j]; if((u[1] > y) !== (v[1] > y) && x < (v[0] - u[0])*(y - u[1])/(v[1] - u[1]) + u[0]) c = !c; } return c; };
+      if(poly.some(q => !inF(q[0], q[1]))) continue; }
     const inPlan = poly.filter(q => spInPlan(q[0]/BLOCK, q[1]/BLOCK)).length/poly.length;
     if(inPlan < 0.9) continue;
     if(plWet(P._grid, poly)) continue;               // (a face the river or the sea runs through is the quay's paving, railed at the water)

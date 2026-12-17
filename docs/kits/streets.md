@@ -115,3 +115,11 @@ Two lines laid over the same stretch (a join along a street, a split laid twice)
 the eye, but a dead end behind it was no longer deg 1, so the stub clearing missed it and it stood in the block as a knob. `graphOf` keeps
 one edge per pair of nodes (a second as long, or either under 0.3 block, is dropped), and a line folded back on itself (its ends under
 0.3 block apart and under 1/2.5 of its length) is no street. The only loose ends left are at the river's quays and the city's edge.
+
+## SP13: no stacked streets, no lost blocks (Sir, 2026-12-17: "make sure that places like this where the streets stack up arnt an issue")
+- A face narrower than `THIN_W` (0.32 block: twice its area over its rim) is a strip between streets laid side by side: it loses its
+  longest street side, whatever kind of street that is (an avenue, the river and the rim stay), and the stubs left are cleared.
+- The kerb: only a real turn back (over ~166 degrees), or a sharp corner turning into the block, is rounded as a dead end; a sharp corner of
+  a block is mitred. Before, any corner under 53 degrees was rounded and turned the block inside out, losing it.
+- A kerb loop must lie inside its own face: a piece a sharp mitre folded out over the street is no block (it drew lawn across the road).
+- Faces left without a block went from 193 to 87; no block outline crosses itself.
