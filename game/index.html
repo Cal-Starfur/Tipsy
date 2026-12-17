@@ -209178,7 +209178,7 @@ const SP_IN = walkinDefine({ name: SP_PLAN.room, from: SP_PLAN.name, x0: 490000,
   /* (seen through, W11: the door bay, the arched window on the south face, the one on the east face) */
   openings: [{ lab: [[9040, -6059.4], [9140, -6059.4]], z: [0, 112] }, { lab: [[9205, -6059.4], [9335, -6059.4]], z: [34, 104], glass: true },
              { lab: [[9400.6, -6360], [9400.6, -6170]], z: [34, 104], glass: true }] });
-const SP_GUARD_SEED = { night: 0x5e31, day: 0x5e47 };
+const SP_GUARD_SEED = { night: 0x5e36, day: 0x5e47 };   // (Ray: 0x5e31 rolled a woman jogger's ponytail -- Sir, 2026-12-17: "is it a womans hair on him?"; 0x5e36 a man, dark short hair)
 /* who is on: the night guard after dark (the mission window's, 19 to 6), the day guard by day -- changed over only while
    nobody can see the room (the motel's way: never in front of him) */
 function spShiftNow(){
@@ -210896,7 +210896,9 @@ function spTick(scene, ow){
          trigger at the door, side -1 took him round Tipsey to the far side) */
       const M = meetWalk(ow, NW_PLAN.door, now, meetSide(ow, NW_PLAN.door, scene), scene), desk = nwRoomW(SP_ROOM.guard[0], SP_ROOM.guard[1]);
       R.guardM = M;
-      R.guard = { pts: [desk, { x: 9150, y: -6200 }, NW_PLAN.inner, NW_PLAN.door, M.to], t0: now, faceTh: M.faceTh, th0: SP_ROOM.guard[2] };
+      /* he steps straight out of the door (Sir, 2026-12-17: "still taking to long for the night watch to get to tipsy": from his desk round
+         the counter it was a long walk), at a brisk walk -- the baby's coming */
+      R.guard = { pts: [NW_PLAN.door, M.to], t0: now, faceTh: M.faceTh, th0: Math.PI/2, v: PEOPLE_WALK_V*1.4 };
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
     }
