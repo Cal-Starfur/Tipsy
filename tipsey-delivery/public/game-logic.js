@@ -198452,25 +198452,37 @@ function tprAnaSayAt(){ const s = scn(), now = s && s.time.now, p = s && tprAnaA
 /* A SEAL (new -- none in the game before: an animal low and long, as the dogs are): its body a tapering sausage along its heading,
    the far fore-flipper, the body, the tail flippers, the belly toward the eye, the near fore-flipper, the head up at the front (eyes
    and nose to the eye) -- back to front. sc its size (a pup 1, the colony's grown ones about twice), col its coat, up its head's lift */
-function tpDrawPup(scene, g, x, y, z, yaw, up, now, sc, col){
+function tpDrawPup(scene, g, x, y, z, yaw, up, now, sc, col, swim){
   sc = sc || 1;
   const K = scene.K*sc, c = Math.cos(yaw), sn = Math.sin(yaw);
   const P = (a, b, h) => scene.W(x + (a*c - b*sn)*sc, y + (a*sn + b*c)*sc, z + h*sc);
   const ell = (q, rx, ry, cc, al) => { g.fillStyle(cc, al == null ? 1 : al); g.fillEllipse(q.x, q.y, rx*2*K, ry*2*K); };
   const shadeC = (c, k) => ((Math.min(255, ((c >> 16) & 255)*k)|0) << 16) | ((Math.min(255, ((c >> 8) & 255)*k)|0) << 8) | (Math.min(255, (c & 255)*k)|0);
   const GREY = col || 0x8e989e, DK = shadeC(GREY, 0.75), BELLY = shadeC(GREY, 1.35);
-  ell(P(0, 0, 0), 30, 12, 0x000000, 0.18);
-  const nearB = (-sn + c) > 0 ? 1 : -1;
-  ell(P(10, -nearB*12, 3), 7, 4, DK);
-  for(let k = 0; k <= 6; k++){ const a = -26 + k*8, r = 7 + 5*Math.sin(Math.PI*(k + 1)/8); ell(P(a, 0, r*0.9), r*1.15, r*0.85, k < 2 ? DK : GREY); }
-  ell(P(-30, 0, 3), 8, 3.5, DK);
-  ell(P(6, nearB*4, 5), 9, 4, BELLY, 0.7);
-  ell(P(10, nearB*12, 3), 7, 4, DK);
-  const bob = Math.sin(now*0.004 + x*0.01)*2, hd = P(26, 0, 12 + up + bob);
+  const bob = Math.sin(now*0.004 + x*0.01)*2;
+  let hd, hz;
+  if(swim){
+    /* SWIMMING: only what rides above the water -- the ripple round it and its wake (a ring, drawn as lines), the back's hump low
+       in the water, the head up at the front */
+    const rp = P(4, 0, 0), wl = 1 + 0.08*Math.sin(now*0.006 + y*0.01);
+    g.lineStyle(Math.max(1, 1.6*K), 0xffffff, 0.45); g.strokeEllipse(rp.x, rp.y, 66*K*wl, 26*K*wl);
+    for(const sd of [-1, 1]){ const a = P(-20, sd*8, 0), b = P(-42, sd*15, 0); g.lineStyle(Math.max(1, 1.2*K), 0xffffff, 0.25); g.lineBetween(a.x, a.y, b.x, b.y); }
+    ell(P(-6, 0, 1), 15, 5, DK); ell(P(-3, 0, 2.5), 11, 3.5, GREY);
+    hz = 5 + bob*0.6; hd = P(12, 0, hz);
+  } else {
+    ell(P(0, 0, 0), 30, 12, 0x000000, 0.18);
+    const nearB = (-sn + c) > 0 ? 1 : -1;
+    ell(P(10, -nearB*12, 3), 7, 4, DK);
+    for(let k = 0; k <= 6; k++){ const a = -26 + k*8, r = 7 + 5*Math.sin(Math.PI*(k + 1)/8); ell(P(a, 0, r*0.9), r*1.15, r*0.85, k < 2 ? DK : GREY); }
+    ell(P(-30, 0, 3), 8, 3.5, DK);
+    ell(P(6, nearB*4, 5), 9, 4, BELLY, 0.7);
+    ell(P(10, nearB*12, 3), 7, 4, DK);
+    hz = 12 + up + bob; hd = P(26, 0, hz);
+  }
   ell(hd, 9.5, 8.5, GREY);
   /* the face laid in the head's own screen circle (so it always sits inside it): a muzzle toward its nose, the eyes above and
      either side of it -- spread by how far it turns to the eye -- the nose at its tip; only when the face is toward the eye */
-  const fw = P(36, 0, 12 + up + bob), fx = fw.x - hd.x, fy = fw.y - hd.y, fl = Math.hypot(fx, fy) || 1, ux = fx/fl, uy = fy/fl;
+  const fw = P(swim ? 22 : 36, 0, hz), fx = fw.x - hd.x, fy = fw.y - hd.y, fl = Math.hypot(fx, fy) || 1, ux = fx/fl, uy = fy/fl;
   const Rh = 8.5*K, toEye = Math.cos(yaw) + Math.sin(yaw);   // (+: its face is toward the eye: south and east)
   if(toEye > -0.3){
     const at = (f, s, lift) => ({ x: hd.x + ux*f*Rh - uy*s*Rh, y: hd.y + uy*f*Rh + ux*s*Rh - lift*Rh });
@@ -198480,6 +198492,34 @@ function tpDrawPup(scene, g, x, y, z, yaw, up, now, sc, col){
     for(const sd of both ? [-1, 1] : [0]){ const e = both ? at(0.22, sd*0.36, 0.3) : at(0.2, 0, 0.42); g.fillStyle(0x1a1c1e, 1); g.fillCircle(e.x, e.y, 0.17*Rh); }
     g.fillStyle(0x2a2c2e, 1); g.fillEllipse(ns.x, ns.y, 0.34*Rh, 0.24*Rh);
   }
+}
+/* SEALS COMING AND GOING (Sir, 2026-12-17: "seals in the water and coming onto land and going into water on the island"): swimmers
+   circling off the island, and seals each on its own loop -- along the shore offshore, in to the wash, hauling out up the sand, a rest,
+   back down into the water and out again. All by the clock (no state), each its own spot round the rim, clear of the landing */
+function sealMovers(){
+  if(sealMovers.c) return sealMovers.c;
+  const S = tprSpots(); if(!S) return [];
+  const rr = mulberry32(0x5ea1f), COATS = [0x8e989e, 0x7d746a, 0x9a9286, 0x6f7a80, 0xa3a7a6, 0x857a6c], out = [];
+  const okA = ph => Math.abs(owWrapAngle(ph)) > 0.45;      // (phys angle 0 is the landing, east)
+  for(let k = 0; k < 40 && out.filter(q => !q.swim).length < 12; k++){ const ph = rr()*Math.PI*2; if(!okA(ph) || !okA(ph - 0.3)) continue;
+    out.push({ ph, T: 26000 + rr()*16000, o: rr(), sc: 1.6 + rr()*0.5, col: COATS[Math.floor(rr()*COATS.length)] }); }
+  for(let k = 0; k < 10; k++) out.push({ swim: true, ph: rr()*Math.PI*2, d: 300 + rr()*700, w: (rr() < 0.5 ? -1 : 1)*(0.00003 + rr()*0.00003), sc: 1.4 + rr()*0.6, col: COATS[Math.floor(rr()*COATS.length)] });
+  return (sealMovers.c = out);
+}
+function sealMoverAt(q, now){
+  const S = tprSpots(), pt = (ph, d) => { const r = ncIsleR(S.I, ph + Math.PI, 0) + d; return { x: S.ix + Math.cos(ph)*r, y: S.iy + Math.sin(ph)*r }; };
+  if(q.swim){ const ph = q.ph + now*q.w, p = pt(ph, q.d), p2 = pt(ph + q.w*200, q.d); return { x: p.x, y: p.y, yaw: Math.atan2(p2.y - p.y, p2.x - p.x), wet: true }; }
+  const u = ((now/q.T + q.o) % 1 + 1) % 1, A = q.ph, B = q.ph - 0.3, OFF = 420, WASH = 40, UP = -170;
+  const lerp = (a, b, t) => { const e = t*t*(3 - 2*t); return { x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e }; };
+  let p, nx, wet, rest = false;
+  if(u < 0.3){ const t = u/0.3, ph = B + (A - B)*t; p = pt(ph, OFF); nx = pt(ph + 0.01, OFF); wet = true; }
+  else if(u < 0.42){ const t = (u - 0.3)/0.12; p = lerp(pt(A, OFF), pt(A, WASH), t); nx = pt(A, WASH - 50); wet = true; }
+  else if(u < 0.55){ const t = (u - 0.42)/0.13; p = lerp(pt(A, WASH), pt(A, UP), t); nx = pt(A, UP - 50); wet = (ncIsleR(S.I, A + Math.PI, 0) + WASH - (WASH - UP)*t*t*(3 - 2*t)) > ncIsleR(S.I, A + Math.PI, 0) + 10; }
+  else if(u < 0.8){ p = pt(A, UP); nx = pt(A, UP - 50); wet = false; rest = true; }
+  else if(u < 0.9){ const t = (u - 0.8)/0.1; p = lerp(pt(A, UP), pt(A, WASH), t); nx = pt(A, WASH + 50); wet = (ncIsleR(S.I, A + Math.PI, 0) + UP + (WASH - UP)*t*t*(3 - 2*t)) > ncIsleR(S.I, A + Math.PI, 0) + 10; }
+  else { const t = (u - 0.9)/0.1; p = lerp(pt(A, WASH), pt(B, OFF), t); nx = pt(B, OFF + 60); wet = true; }
+  const yaw = rest ? Math.atan2(S.iy - p.y, S.ix - p.x) + Math.PI + Math.sin(now*0.0003 + q.ph)*0.4 : (u >= 0.8 ? Math.atan2(nx.y - p.y, nx.x - p.x) : Math.atan2(nx.y - p.y, nx.x - p.x));
+  return { x: p.x, y: p.y, yaw, wet, up: rest ? 6 : 2 };
 }
 /* THE COLONY on Seal Island: grown seals over its rock and sand, each its own spot, heading, size and coat (seeded once), clear of the
    landing's way up from the water to the mother; the mother near the landing, turned to it */
@@ -198491,6 +198531,7 @@ function sealColony(){
     const a = rr()*Math.PI*2, d = 0.25 + Math.sqrt(rr())*0.68, r = ncIsleR(S.I, a, -60)*d, x = S.ix + Math.cos(a - Math.PI)*r, y = S.iy + Math.sin(a - Math.PI)*r;
     if(Math.abs(y - S.iy) < 130 && x > S.mum.x - 60) continue;                                    // (the landing's way up)
     if(Math.hypot(x - S.mum.x, y - S.mum.y) < 170) continue;
+    if(sealMovers().some(m => { if(m.swim) return false; const r2 = ncIsleR(S.I, m.ph + Math.PI, -170); return Math.hypot(S.ix + Math.cos(m.ph)*r2 - x, S.iy + Math.sin(m.ph)*r2 - y) < 150; })) continue;   // (a hauling-out seal's resting place)
     if(out.some(q => Math.hypot(q.x - x, q.y - y) < 125)) continue;
     out.push({ x, y, yaw: rr()*Math.PI*2, sc: 1.7 + rr()*0.6, col: COATS[Math.floor(rr()*COATS.length)], up: rr() < 0.4 ? 8 : 0 });
   }
@@ -198598,6 +198639,12 @@ function tprQueue(scene, vq){
   if(scene.visWorldPt(S.ix, S.iy, S.R*1.3, 200)) for(const q of sealColony()){
     if(!scene.visWorldPt(q.x, q.y, 120, 80)) continue;
     vq.push({ depth: q.x + q.y, fn: g => tpDrawPup(scene, g, q.x, q.y, 0, q.yaw + (q.mum ? 0 : Math.sin(now*0.0004 + q.x)*0.06), q.up, now, q.sc, q.col) });
+  }
+  if(scene.visWorldPt(S.ix, S.iy, S.R*1.3 + 900, 200)) for(const q of sealMovers()){
+    const m = sealMoverAt(q, now); if(!scene.visWorldPt(m.x, m.y, 120, 80)) continue;
+    if(m.wet && fleetIsSail()){ const dx = m.x - ow.px, dy = m.y - ow.py, al = dx*Math.cos(ow.yaw) + dy*Math.sin(ow.yaw), ac = -dx*Math.sin(ow.yaw) + dy*Math.cos(ow.yaw);
+      if(al > -700 && al < 500 && Math.abs(ac) < 260) continue; }   // (under the hull: it dives under the boat)
+    vq.push({ depth: m.x + m.y, fn: g => tpDrawPup(scene, g, m.x, m.y, 0, m.yaw, m.up || 0, now, q.sc, q.col, m.wet) });
   }
   /* Ana on the sand */
   const an = tprAnaAt(now);
