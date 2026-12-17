@@ -207846,18 +207846,26 @@ const SEC_CAST_DRAW = {
     /* the near legs */
     leg(0.24 + st, 0.5 + b, A[0][0], A[0][1], 0.24, 0.25, 0.054, P[0]); hoof(0.24 + st, 0.5 + b, A[0][0], A[0][1], 0.24, 0.25);
     leg(-0.24 - st, 0.52 + b, A[2][0], A[2][1], 0.24, 0.27, 0.068, P[0]); hoof(-0.24 - st, 0.52 + b, A[2][0], A[2][1], 0.24, 0.27);
-    /* the neck up from the shoulders */
-    const nx = run ? 0.5 + st : 0.42, ny = run ? 0.88 + b : 0.93;
-    secBlob(x, [T(0.14 + st, 0.76 + b), T(nx - 0.08, ny + 0.01), T(nx + 0.07, ny - 0.03), T(0.4 + st, 0.6 + b), T(0.3 + st, 0.54 + b)], P[0]);
-    secBlob(x, [T(0.34 + st, 0.62 + b), T(nx + 0.04, ny - 0.06), T(nx + 0.06, ny - 0.1), T(0.38 + st, 0.6 + b)], P[2]);   // the pale throat
-    if(run){ /* the head side on, forward and up, the ears laid back */
-      const hx = nx + 0.04, hy = ny + 0.04;
-      secBlob(x, [T(hx - 0.06, hy + 0.06), T(hx - 0.22, hy + 0.14), T(hx - 0.12, hy + 0.04)], P[1]);                  // the ear, back
-      secBlob(x, [T(hx - 0.08, hy + 0.04), T(hx + 0.04, hy + 0.07), T(hx + 0.18, hy - 0.02), T(hx + 0.2, hy - 0.07), T(hx + 0.08, hy - 0.08), T(hx - 0.06, hy - 0.04)], P[0]);
-      secBlob(x, [T(hx + 0.12, hy - 0.03), T(hx + 0.2, hy - 0.06), T(hx + 0.14, hy - 0.08)], P[2]);
-      secEll(x, ...T(hx + 0.2, hy - 0.055), s*0.018, s*0.016, P[3]);
-      secEye1(x, ...T(hx + 0.04, hy + 0.02), s*0.02, o, '#ffe9a8');
+    if(run){ /* bounding, side on: the neck reaching forward and up out of the withers and the head on its end in one piece (Sir, 2026-12-17:
+         "the head is disconnected"), as the hunt's whitetail -- the far ear laid back, the neck, the skull and the tapered muzzle, the
+         pale throat and chin, the near ear, the black nose, the eye */
+      const hx = 0.56 + st, hy = 0.9 + b, H = (u, v) => T(hx + u, hy + v);
+      secBlob(x, [H(-0.05, 0.05), H(-0.2, 0.12), H(-0.16, 0.06)], P[5]);                                                 // the far ear, back
+      secBlob(x, [T(0.08 + st, 0.76 + b), T(0.26 + st, 0.84 + b), H(-0.08, 0.06), H(0.0, 0.07), H(0.1, 0.04), H(0.21, -0.02), H(0.22, -0.06),
+                  H(0.14, -0.07), H(0.04, -0.06), T(0.5 + st, 0.74 + b), T(0.4 + st, 0.58 + b), T(0.28 + st, 0.52 + b)], P[0]);   // the neck and head, one piece
+      secEll(x, ...H(0.02, 0.0), s*0.075, s*0.06, P[0]);                                                                 // the skull's depth, the jowl
+      secBlob(x, [T(0.06 + st, 0.76 + b), T(0.24 + st, 0.83 + b), H(-0.06, 0.06), H(-0.02, 0.04), T(0.3 + st, 0.76 + b), T(0.12 + st, 0.7 + b)], P[1]);   // the dark ridge of the neck
+      secBlob(x, [T(0.4 + st, 0.6 + b), T(0.49 + st, 0.73 + b), H(0.03, -0.055), H(0.0, -0.035), T(0.44 + st, 0.7 + b), T(0.37 + st, 0.6 + b)], P[2]);   // the pale throat
+      secBlob(x, [H(0.12, -0.05), H(0.2, -0.055), H(0.2, -0.07), H(0.12, -0.07)], P[2]);                                // the white chin
+      secBlob(x, [H(-0.03, 0.05), H(-0.19, 0.15), H(-0.14, 0.17), H(0.01, 0.07)], P[0]);                                // the near ear, laid back
+      secBlob(x, [H(-0.04, 0.06), H(-0.15, 0.14), H(-0.13, 0.15), H(-0.01, 0.07)], P[6]);
+      secEll(x, ...H(0.215, -0.04), s*0.02, s*0.017, P[3]);                                                               // the nose
+      secEye1(x, ...H(0.04, 0.025), s*0.02, o, '#ffe9a8');
       return; }
+    /* the neck up from the shoulders */
+    const nx = 0.42, ny = 0.93;
+    secBlob(x, [T(0.14, 0.76), T(nx - 0.08, ny + 0.01), T(nx + 0.07, ny - 0.03), T(0.4, 0.6), T(0.3, 0.54)], P[0]);
+    secBlob(x, [T(0.34, 0.62), T(nx + 0.04, ny - 0.06), T(nx + 0.06, ny - 0.1), T(0.38, 0.6)], P[2]);   // the pale throat
     /* stood: the head turned to the camera -- the long face, the big mule ears out wide, the dark brow, the white muzzle, the black nose */
     const hx = nx, hy = ny + 0.06;
     for(const sd of [-1, 1]){ const ep = (u, v) => T(hx + sd*u, hy + v);
