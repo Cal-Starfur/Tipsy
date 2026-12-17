@@ -208819,6 +208819,7 @@ function secShiftGame(cfg, onDone){
   /* SIX O'CLOCK (Sir, 2026-12-16: the day guard and the masks): the cameras down, the shutter and the bolt off, the sun up in the glass; the
      day guard comes up to the door and in, and on the step the two masks the gang left behind -- then the card */
   function won(){
+    if(cfg.dawn === false){ G.st = 'won'; secHum(false); sfxSecSix(); close(true); return; }   // (no six o'clock scene: straight back to the room)
     G.st = 'dawn'; G.dawn = 0; G.cam = cfg.dawnCam != null ? cfg.dawnCam : 0; G.camT = 9; G.text = null; secHum(false); sfxSecSix();
   }
   /* the day guard at six: the config's pictures of him (cfg.guard: { walk, stand, W, H }, his feet at the bottom) walking up, then stood --
@@ -209112,6 +209113,7 @@ const NW_SHIFT = {
     { name: 'PORCH  RIDGE LN',  scene: 'porch', map: [0.46, 0.16], porch: [0.38, 0.7], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
     { name: 'PORCH  VISTA DR',  scene: 'porch', map: [0.52, 0.48], porch: [0.62, 0.7], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
+  dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
   dawnCam: 7,   // (six o'clock on the forecourt camera: drawCamsOff)
   porchMax: 3,
   camsMax: 4,    // (cameras wrecked and he's blind: the night's lost)   // (porches hit and the night's lost)

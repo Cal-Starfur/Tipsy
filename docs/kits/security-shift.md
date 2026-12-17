@@ -94,3 +94,4 @@ SS18. The false alarms drawn as the critters are (Sir, 2026-12-17: "a pass on th
 at a gallop long and low with its tail streaming. The deer (Sir, 2026-12-17: "no plastic bag", "lets do deer") a mule deer
 stood square looking at the camera, big ears, white muzzle and rump, eyes shining in the feed; off in a stotting bound, tail flagged.
 Sizes per kind in `SEC_CAST_SIZE`.
+SS19. Six o'clock (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point"): `NW_SHIFT.dawn: false` -- at six the screens close straight back to the office, and Ray's call comes there; no day guard walking up on a camera, no 6 AM card.
