@@ -56,3 +56,6 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
   - Pirates only ever go for porches (`'p'`): you SEND the PATROL BOT to them.
   - Trouble (a critter at a lens, a pirate at the parcels) blinks that camera's map button red with "!" the whole time. Movement blinks it amber.
   - `power` is `base`, `cams` and `flash` (2.5 a flash): the battery is what the floodlight spends.
+- **SS12 Too late** (Sir, 2026-12-17: "you click over to that camera and its a jump scare cz its to late"). When a critter at a lens passes
+  its `dwell`, the camera is its (`c.late`). The floodlight and the bot no longer help. If he's on that camera, the jolt comes at once;
+  otherwise it comes the moment he clicks over to it. After that the camera is wrecked. Never looked at, it's wrecked quietly 10 s on.

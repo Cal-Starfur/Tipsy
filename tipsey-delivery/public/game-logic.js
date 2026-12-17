@@ -207542,7 +207542,7 @@ function secShiftGame(cfg, onDone){
   }
   /* ---- the cast ---- */
   const rnd = (a, b) => a + Math.random()*(b - a);
-  function castReset(c, wait){ c.route = c.routes[Math.floor(Math.random()*c.routes.length)]; c.pos = -1; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; }
+  function castReset(c, wait){ c.route = c.routes[Math.floor(Math.random()*c.routes.length)]; c.pos = -1; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; c.late = 0; }
   function newNight(fromHour, power){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
@@ -207566,7 +207566,7 @@ function secShiftGame(cfg, onDone){
     if(G.bot && G.bot.cam != null && G.t - G.bot.t0 > G.bot.arr){
       const here = castOn(G.bot.cam, L.feed);
       if(here.length && !G.bot.sir){ G.bot.sir = true; sfxSecSiren(); }
-      here.forEach(({ q, sp, s }) => { G.runs.push({ kind: q.kind, mask: q.mask, cam: G.bot.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
+      here.forEach(({ q, sp, s }) => { if(q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, cam: G.bot.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
         castReset(q, rnd(q.step[0], q.step[1]) + 6); G.ping[G.bot.cam] = G.t; });
     }
     for(const c of G.cast){
@@ -207584,7 +207584,10 @@ function secShiftGame(cfg, onDone){
         /* AT THE LENS (Sir, 2026-12-16: "keep the critters from destroying the cameras"): a critter up at a camera, clawing at it; the
            floodlight on that camera or the patrol bot sends it off (flood, stepCast's pre-pass); left past its patience it wrecks it (the jolt, smash) */
         if(G.dead[c.lens]){ castReset(c); continue; }
-        if(G.t - c.at > c.dwell*(1 - 0.06*(G.hour - c.from))){ jolt(c); return; }
+        /* TOO LATE (Sir, 2026-12-17: "you click over to that camera and its a jump scare cz its to late"): past its patience the camera is
+           its; watched, the jolt comes at once, else the moment he clicks over to it (press); never looked at, it's wrecked quietly a while on */
+        if(c.late){ if(G.t - c.late > 10){ smash(c); return; } continue; }
+        if(G.t - c.at > c.dwell*(1 - 0.06*(G.hour - c.from))){ c.late = G.t; if(G.cam === c.lens){ jolt(c); return; } continue; }
         if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); sfxSecScratch(); G.ping[c.lens] = G.t; }
         continue;
       }
@@ -207617,7 +207620,7 @@ function secShiftGame(cfg, onDone){
     /* (SCARED OFF, NOT GONE -- Sir, 2026-12-16: "we want the flood light to flash ans scare the critter away so they run off not just disaper"):
        each critter in the light jumps where it stood and bolts off the nearer edge of the feed (G.runs, drawn by drawCams) */
     const here = castHere(), f = L.feed;
-    here.forEach(({ q, sp, s }) => { if(!q.flee) return;
+    here.forEach(({ q, sp, s }) => { if(!q.flee || q.late) return;
       G.runs.push({ kind: q.kind, mask: q.mask, cam: G.cam, x: sp[0], y: sp[1], s: s/f.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
       castReset(q, rnd(q.step[0], q.step[1]) + 3); G.ping[G.cam] = G.t; });
   }
@@ -207930,7 +207933,8 @@ function secShiftGame(cfg, onDone){
     if(G.st !== 'play' || G.dark > 0) return;
     if(inR(L.flood, p)){ flood(); return; }
     if(cfg.bot && inR(L.send, p)){ sendBot(G.cam); return; }
-    const i = L.camBtn.findIndex(r => inR(r, p)); if(i >= 0 && i !== G.cam){ G.cam = i; G.camT = 0; sfxSecClick(); }
+    const i = L.camBtn.findIndex(r => inR(r, p)); if(i >= 0 && i !== G.cam){ G.cam = i; G.camT = 0; sfxSecClick();
+      const late = G.cast.find(q => q.late && endOf(q) === 'x' && q.lens === i); if(late) jolt(late); }
   }
   cv.addEventListener('pointerdown', e => { e.preventDefault(); press(at(e), e.pointerId); });
   quitBtn.addEventListener('click', e => { e.stopPropagation(); close(false); });
