@@ -236949,7 +236949,6 @@ class WorldScene extends Phaser.Scene {
         if(MK.hub && sees3(side, 0, 0)) ball(side*(build.torsoW/2 - 1 + w*0.8), P0, w*0.3, w*0.48, 0x9aa1a9, 0x7d848c); return; }   // (Bareframe: a silver hub on the shoulder motor's outer face)   // (Noggin: a round shoulder ball, not a cap -- Sir, 2026-12-01, "make the shoulders round too")
       const cw = build.armW*sleeveW*1.12/1.06*pw, aC = side*(build.torsoW/2 - (RB ? 1 : PERSON_SHOULDER.inset));
       if(!RB && PERSON_SHOULDER.dome){ try { const mid = -PERSON_SHOULDER.past, top = mid - cw*PERSON_SHOULDER.dome;   // (the cap's top bevelled round to its crown at the trunk's top: a flat end stood up as a block)
-        if(capLateSkip && side !== nearSide) this._limbIn = -side;   // (the far cap's tube too: its sleeve is under the trunk, nothing of its inside to cover)
         const nearIn = capLateSkip;   // (facing the eye, both caps over the trunk: their bevels' inner faces left off (inside the trunk, they lay on the chest beside the neck), the tube closed under them)
         limb(aC, along([0, shoulderZ], capAng, 3.5), along([0, shoulderZ], capAng, mid), cw, cw, PP.c, PP.dk, 0.86, nearIn ? 1 : 0, false);
         if(nearIn) this._limbIn = -side;
@@ -237090,7 +237089,7 @@ class WorldScene extends Phaser.Scene {
         rod(G(ao, Hd[0] + 1, Hd[1]), G(ao + side*1.5, Hd[0] + 4, T(gnd)), 1.7, F.c); disc(ao + side*1.5, Hd[0] + 4, T(gnd) + 1, 1.5, AID_DARK.c);   // down to the ferrule
       }
     };
-    let heldLate = null, capLateSkip = false;   // (capLateSkip: the far shoulder's cap left for after the trunk -- BOTH SHOULDER CAPS)
+    let heldLate = null, capLateSkip = false, farCapDone = false;   // (capLateSkip: the far shoulder's cap left for after the trunk -- BOTH SHOULDER CAPS)
     let farHand = null;   // (the far arm's hand, where it was posed -- [across, forward, up] in G's frame, its outward swing on it: for pose.hip to meet, Otis's guitar neck in his fretting hand)
     /* the shoulder's dome only on an arm that hangs or swings: an arm swung up past ~30 degrees (a cane held out, a hand on a
        bar) runs its sleeve back into the torso instead, so no lid shows beside the collar (Sir, 2026-10-24, "we see the top face") */
@@ -237102,7 +237101,9 @@ class WorldScene extends Phaser.Scene {
        its shoulder and sleeve were painted over the chest, the neck and the side of the head -- Sir, 2026-11-20) */
     /* (a maker's arms in its joint colour -- Longstride's dark arms: GD_MAKER arms 'joint' -- the whole arm drawn with the joint tone as its skin) */
     const arm = (side, isCarryArm, phase) => { const ps = pSkin; if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].arms === 'joint') pSkin = jointP; try { return armBody(side, isCarryArm, phase); } finally { pSkin = ps; } };
-    const armBody = (side, isCarryArm, phase) => { lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
+    const armBody = (side, isCarryArm, phase) => { if(capLateSkip && side === nearSide && !farCapDone){ farCapDone = true;   // (the far cap, just before the near arm: over the trunk and what he wears on it, as the near one is -- after the trunk alone, a vest's edge lay over it and not the near one)
+        PT && PT('farArm'); capAng = -(0.42 + 0.25*runK)*wk*Math.sin(STR[-nearSide].p); shoulderCap(-nearSide); capAng = 0; PT && PT('nearArm'); }
+      lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
       if(phase !== 'front' && (r !== false || RB) && !(capLateSkip && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
@@ -237766,21 +237767,20 @@ class WorldScene extends Phaser.Scene {
     const farFront = (farLift > 0.001 || (pose && pose.crewArms && farBend > 0.3)) && (bDir.x + bDir.y) > 0;   /* (a crew arm hanging with its forearm bent forward reaches out past the body too: its hand had been hidden behind him -- Sir, 2026-11-23, "where is his other arm?") */
     const farLate = !!(pose && pose.armsLate && faceB > 0);
     PT && PT('farArm');
-    capLateSkip = !RB && !noArms && !(pose && (pose.lift || pose.armOut || pose.crewArms)) && liftT <= 0.001 && !bothArms && Math.abs(aDir.x + aDir.y) < PERSON_SHOULDER.front*Math.abs(bDir.x + bDir.y);   // (see BOTH SHOULDER CAPS, below)
+    capLateSkip = !RB && !noArms && !noNear && !(pose && (pose.lift || pose.armOut || pose.crewArms)) && liftT <= 0.001 && !bothArms && Math.abs(aDir.x + aDir.y) < PERSON_SHOULDER.front*Math.abs(bDir.x + bDir.y);   // (see BOTH SHOULDER CAPS, below)
     if(!noArms && !(farFront && farLate)) arm(-nearSide, false, farFront ? 'back' : null);   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
     /* (the near arm reaching forward while the back is to the eye: in front of the body, so behind it from here -- drawn before the torso, which
        covers all but what shows beside it; it had painted over his back -- Sir, 2026-11-23, "his right arm is drawing over") */
     const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0;
     if(nearAway){ PT && PT('nearArm'); arm(nearSide, true); }
     /* BOTH SHOULDER CAPS OVER THE TRUNK, FACING THE EYE (Sir, 2026-12-17: "they are looking diffent from the front"): front or back on, the two
-       shoulders are alike, so they are drawn alike -- the far cap after the trunk too (capLateSkip, just after torso()), as the near one is with its
+       shoulders are alike, so they are drawn alike -- the far cap after the trunk and its clothes too (capLateSkip, just before the near arm), as the near one is with its
        arm. Drawn with its arm, before the trunk, its inner half was tucked under the trunk's top while the near one sat on it. (The near one moved
        under the trunk instead left the near sleeve's open top showing beside it.) A hanging or swinging far arm only, its cap turned with its swing */
     const hipArgs = () => ({ G, side: nearSide, hipR: build.torsoW/2*0.92, hipH, faceB, farHand, shoulderZ, skin: pSkin });   // (for pose.hip, and pose.behind: Otis's guitar with his back to the eye)
     if(pose && pose.behind) pose.behind(g, hipArgs());   // (what is held behind the body from here: after the far arm when it is behind, before the torso -- the humanoid's load, his back to the eye)
     PT && PT('torso');
     torso();
-    if(capLateSkip){ PT && PT('farArm'); capAng = -(0.42 + 0.25*runK)*wk*Math.sin(STR[-nearSide].p); shoulderCap(-nearSide); capAng = 0; PT && PT('torso'); }
     /* A MAKER'S BODYWORK (GD_MAKER body; Sir, 2026-11-30: "lets do that upgrades" -- their own bodywork, front and back, as the real ones differ): on his
        shell, under what he wears -- the front while he faces the eye, the back while it is turned to it. Ironclad's armour (a chest plate, stacked belly plates,
        a back plate), Silkline's panel seams and light strip, Noggin's chest display and back hatch, Barrelworks' vents, Longstride's bare frame (a recess, its
