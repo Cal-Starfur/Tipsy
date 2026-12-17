@@ -7658,6 +7658,7 @@ const VAN_PAINT = {
   icecream:[{ body: 0xf6f2e8, band: 0xe98fb0, accent: 0x8fd3c0 }, { body: 0xf6f2e8, band: 0x8fd3c0, accent: 0xe98fb0 },
             { body: 0x9cc4e4, band: 0xf6f2e8, accent: 0xe98fb0 }, { body: 0xe98fb0, band: 0xf6f2e8, accent: 0x8fd3c0 }],
   fry:     [{ body: 0x1f6fb2, band: 0xf4f1e6, accent: 0xf2c230 }],   // (Pier Fry's fish-and-chips truck: FOLLOW-UPS)
+  prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
             { body: 0xd8402f, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0xf2c230, band: 0xd8402f, accent: 0x3f9a5a },
             { body: 0x8a4fc0, band: 0xf2c230, accent: 0x9ccc3c }],
@@ -7687,6 +7688,9 @@ const VAN_KINDS = {
   /* PIER FRY's fish-and-chips truck (FOLLOW-UPS, Boardwalk 1): the taco truck's body in sea blue, its fish behind the hatch */
   frytruck:      { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "fry", slide: false, rear: "door",
                    band: [56, 64], word: "PIER FRY", add: ["band", "serve", "flap", "fishSign", "roofAC"] },
+  /* HIGH TIDE's prize truck (FOLLOW-UPS, Boardwalk 2: Prize Counter): the same body in the arcade's purple, a plush bear behind the hatch */
+  prizetruck:    { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "prize", slide: false, rear: "door",
+                   band: [56, 64], word: "PRIZES", add: ["band", "serve", "flap", "bearSign", "roofAC"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
                    word: "MAIL", add: ["mailBands", "eagle"] },
   campervan:     { len: 220, v: { roofH: 130, hoodLen: 12, rake: 16, hoodH: 66, hoodF: 64, pillar: 30 }, pal: "camper", rear: "camper",
@@ -7719,7 +7723,9 @@ const BLOCK_GLYPHS = Object.assign({}, TIPSEY_GLYPHS, {
   W: { out: [[0,0],[7,0],[12,10],[17,0],[24,0],[24,34],[17,34],[17,14],[12,22],[7,14],[7,34],[0,34]] },
   /* (Pier Fry's truck: E without its foot, and H) */
   F: { out: [[0,0],[7,0],[7,14],[20,14],[20,20],[7,20],[7,27],[24,27],[24,34],[0,34]] },
-  H: { out: [[0,0],[7,0],[7,14],[17,14],[17,0],[24,0],[24,34],[17,34],[17,21],[7,21],[7,34],[0,34]] }
+  H: { out: [[0,0],[7,0],[7,14],[17,14],[17,0],[24,0],[24,34],[17,34],[17,21],[7,21],[7,34],[0,34]] },
+  /* (the prize truck's) */
+  Z: { out: [[0,0],[24,0],[24,7],[10,7],[24,27],[24,34],[0,34],[0,27],[14,27],[0,7]] }
 });
 /* THE HELICOPTERS (batch 6, 2026-10-11), drawn by drawHeli: s its size
    against the medevac's, blades and R the main rotor, tail an open rotor
@@ -62413,13 +62419,19 @@ function fuBayNow(scene){
 /* the follow-ups' people (the taker; a giver drawn by their own place, as Nell is) and set pieces (fuQueuePieces) */
 function fuQueue(scene, t, queuePerson, keyQueue, layerFor){
   if(scene._inside) return;
-  const R = FU.run; if(!R || !R.taker) return;
-  const D = fuDef(R.id), now = scene.time.now, p = walkPathAt(R.taker, now);
-  if(!p){ R.taker = null; return; }
-  if(!scene.visProp("people", p.x, p.y)) return;
-  const L = D.takerLook(), x = p.x, y = p.y, th = p.th, mv = !!p.moving;
-  keyQueue(x, y, (g, tt) => { const gg = layerFor(x, y), thW = th - Math.PI/2;
-    scene.drawPersonHull(gg, x, y, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, { dress: L.dress }); });
+  const R = FU.run; if(!R) return;
+  const D = fuDef(R.id), now = scene.time.now;
+  const one = (M, L) => {
+    const p = walkPathAt(M, now); if(!p) return false;
+    if(!scene.visProp("people", p.x, p.y)) return true;
+    const x = p.x, y = p.y, th = p.th, mv = !!p.moving;
+    keyQueue(x, y, (g, tt) => { const gg = layerFor(x, y), thW = th - Math.PI/2;
+      scene.drawPersonHull(gg, x, y, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, { dress: L.dress }); });
+    return true;
+  };
+  /* (a giver with a look of its own is the kit's to draw -- Marisol out of the mall; one drawn by their own place, as Nell, has none) */
+  if(R.giver && D.giverLook && !one(R.giver, D.giverLook())) R.giver = null;
+  if(R.taker && !one(R.taker, D.takerLook())) R.taker = null;
 }
 function fuQueuePieces(scene, vq){ for(const id in FU_DEFS){ const f = FU_DEFS[id].queue; if(f) f(scene, vq); } }
 function fuSolidAt(x, y, R){
@@ -62439,17 +62451,37 @@ SEASON_HOOKS.queue.push(fuQueuePieces);
    back to meet him. Nell walks out to him at the market's kerb bay, as she does for Catch of the Day (FMR.nell: her place
    draws her). */
 const PF = { blk: [10, 1], edge: 3 };
-function pfSite(){
-  if(pfSite.c) return pfSite.c;
+/* A TRUCK AT A BLOCK'S KERB (the follow-ups' vendor trucks): parked along the edge's middle, its hatch to the pavement; the bay on the
+   pavement just past its hatch, and the way its worker comes round from behind it (back, out at the kerb; gap, up on the pavement) */
+const FU_KERB = new Map();
+function fuKerbSite(blkIJ, edge){
+  const k = blkIJ[0] + "," + blkIJ[1] + "," + edge;
+  if(FU_KERB.has(k)) return FU_KERB.get(k);
   const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid;
   if(!g) return null;
-  const blk = (g.blocks || []).find(b => b.i === PF.blk[0] && b.j === PF.blk[1]);
+  const blk = (g.blocks || []).find(b => b.i === blkIJ[0] && b.j === blkIJ[1]);
   if(!blk) return null;
-  const e = blockEdgesOf(blk)[PF.edge], al = e.len*0.5, T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x);
+  const e = blockEdgesOf(blk)[edge], al = e.len*0.5, T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x);
   const bay = edgePt(e, al + 40, SIDEWALK_W*0.5), back = edgePt(e, al - 175, KERB_CAR_OUT), gap = edgePt(e, al - 175, SIDEWALK_W - 30);
-  pfSite.c = { e, al, truck: { x: T.x, y: T.y, yaw }, bay: hospBay(bay.x, bay.y), back, gap };
-  return pfSite.c;
+  const c = { e, al, truck: { x: T.x, y: T.y, yaw }, bay: hospBay(bay.x, bay.y), back, gap };
+  FU_KERB.set(k, c);
+  return c;
 }
+/* the truck drawn (cached: it never moves) and solid along its length */
+function fuTruckQueue(scene, vq, S, kind, tag){
+  if(!S) return;
+  const q = S.truck; if(!scene.visProp("car", q.x, q.y)) return;
+  const f = q.yaw/(Math.PI/2);
+  vq.push({ depth: q.x + q.y, fn: (g) => scene.bcDraw(g, tag + "|truck|" + Math.round(q.x) + "|" + Math.round(q.y), q.x, q.y, gg => scene.drawProp(gg, kind, q.x, q.y, 0, f, 0, 0, 0, { vend: 1 })) });
+}
+function fuTruckSolid(S, x, y, R){
+  if(!S) return null;
+  const q = S.truck; if(Math.abs(x - q.x) > 260 + R || Math.abs(y - q.y) > 260 + R) return null;
+  const ux = Math.cos(q.yaw), uy = Math.sin(q.yaw);
+  for(let k = -1; k <= 1.001; k += 0.25){ const cx = q.x + ux*120*k, cy = q.y + uy*120*k; if(Math.hypot(x - cx, y - cy) < R + 50) return FU_BLK; }
+  return null;
+}
+function pfSite(){ return fuKerbSite(PF.blk, PF.edge); }
 function pfCookLook(){
   if(pfCookLook.c) return pfCookLook.c;
   const L = streetLook(0x5f21, { adult: true, aid: 'none', type: 'woman', sex: 'f' });
@@ -62474,19 +62506,8 @@ FU_DEFS['pier-fry'] = {
   giverLeave: now => { if(FMR.nell) FMR.nell.leave = now; },
   takerLook: pfCookLook,
   takerWalk: (scene, ow, now) => { const S = pfSite(); return fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
-  queue: (scene, vq) => {
-    const S = pfSite(); if(!S) return;
-    const q = S.truck; if(!scene.visProp("car", q.x, q.y)) return;
-    const f = q.yaw/(Math.PI/2);
-    vq.push({ depth: q.x + q.y, fn: (g) => scene.bcDraw(g, "pf|truck|" + Math.round(q.x) + "|" + Math.round(q.y), q.x, q.y, gg => scene.drawProp(gg, "frytruck", q.x, q.y, 0, f, 0, 0, 0, { vend: 1 })) });
-  },
-  solidAt: (x, y, R) => {
-    const S = pfSite(); if(!S) return null;
-    const q = S.truck; if(Math.abs(x - q.x) > 260 + R || Math.abs(y - q.y) > 260 + R) return null;
-    const ux = Math.cos(q.yaw), uy = Math.sin(q.yaw);
-    for(let k = -1; k <= 1.001; k += 0.25){ const cx = q.x + ux*120*k, cy = q.y + uy*120*k; if(Math.hypot(x - cx, y - cy) < R + 50) return FU_BLK; }
-    return null;
-  },
+  queue: (scene, vq) => fuTruckQueue(scene, vq, pfSite(), "frytruck", "pf"),
+  solidAt: (x, y, R) => fuTruckSolid(pfSite(), x, y, R),
 };
 MISSIONS['pier-fry'] = { name: 'Pier Fry', giver: 'Nell, Pelican Fish Market', window: 'any', needs: 'catch-of-the-day', places: ['Pelican Fish Market', 'Pier Fry, Arcade Plaza'],
   steps: ["Stop on the bay in front of the Pelican Fish Market", "Nell's cod to Pier Fry at Arcade Plaza", "The cook at the truck"],
@@ -62495,6 +62516,39 @@ MISSIONS['pier-fry'] = { name: 'Pier Fry', giver: 'Nell, Pelican Fish Market', w
   item: () => FU.run && FU.run.id === 'pier-fry' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'cod', name: 'box of cod', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'pier-fry' ? ({ ask: 'Hear Nell out', run: 'Pier Fry, Arcade Plaza', hand: 'The cook' })[R.stage] || 'Pier Fry' : "Stop on the bay in front of the Pelican Fish Market"; },
   start: () => ({ x: FM_PLAN.KERB.x, y: FM_PLAN.KERB.y, name: 'Pelican Fish Market' }) };
+/* ---- PRIZE COUNTER (after High Tide's Door; opens Boardwalk 2): Marisol's sack of plush to High Tide's prize truck at Taffy Grove ----
+   (the plan had the booth at Carousel Square, but that park is Boardwalk 4's: Taffy Grove is the park in Boardwalk 2.) Marisol comes
+   out of the mall's west pair of doors, over the planting to him on the pavement before the atrium; the truck stands at the grove's
+   west kerb, its attendant in High Tide's purple coming round from behind it. */
+const PC = { blk: [11, 4], edge: 3, bay: { x: 3*BLOCK + 4692, y: -736 + 190 }, door: { x: 3*BLOCK + 4452, y: -1000 } };
+function pcSite(){ return fuKerbSite(PC.blk, PC.edge); }
+function pcBay(){ return pcBay.c || (pcBay.c = hospBay(PC.bay.x, PC.bay.y)); }
+function pcGiverAt(n){ const R = FU.run, M = R && R.id === 'prize-counter' ? R.giver : null, p = M && walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }
+function pcAttendantLook(){ return pcAttendantLook.c || (pcAttendantLook.c = Object.assign({}, partyLook(0xa12f, 'attendant'), { build: PEOPLE_BUILD[0] })); }
+FU_DEFS['prize-counter'] = {
+  name: 'Prize Counter', icon: 'gift', giverName: "Marisol, High Tide Arcade", takerName: "High Tide's prize truck", destName: "Prize truck, Taffy Grove",
+  askLine: "Our prize truck at Taffy Grove is out of plush. Run them a sack?", askBtn: "On it.",
+  goLine: "Big sack, light load. Don't tip.", goBtn: "Will do.",
+  doneLine: "Plush! The kids were lining up.", doneBtn: "Enjoy!",
+  spillToast: "The plush went over. Marisol has another sack.",
+  start: pcBay,
+  dest: () => { const S = pcSite(); return S && S.bay; },
+  giverAt: pcGiverAt,
+  giverLook: () => tixLooks().her,
+  giverWalk: (scene, ow, now) => { const way = [PC.door, { x: PC.door.x, y: PC.bay.y - 260 }]; return fmMeetWalk(ow, way, now, meetSide(ow, way[1], scene) || -1); },
+  giverLeave: now => { const R = FU.run; if(R && R.giver) R.giver.leave = now; },
+  takerLook: pcAttendantLook,
+  takerWalk: (scene, ow, now) => { const S = pcSite(); return fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
+  queue: (scene, vq) => fuTruckQueue(scene, vq, pcSite(), "prizetruck", "pc"),
+  solidAt: (x, y, R) => fuTruckSolid(pcSite(), x, y, R),
+};
+MISSIONS['prize-counter'] = { name: 'Prize Counter', giver: 'Marisol, High Tide Arcade', window: 'any', needs: 'arcade-card', places: ['Maritime Mall', 'Prize truck, Taffy Grove'],
+  steps: ["Stop on the bay in front of the Maritime Mall's doors", "Marisol's plush to the prize truck at Taffy Grove", "The attendant at the truck"],
+  reward: {},
+  busy: () => !!(FU.run && FU.run.id === 'prize-counter' && FU.run.stage !== 'gone'),
+  item: () => FU.run && FU.run.id === 'prize-counter' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'plush', name: 'sack of plush', tip: 'spill', drop: fuSpill } : null,
+  next: () => { const R = FU.run; return R && R.id === 'prize-counter' ? ({ ask: 'Hear Marisol out', run: 'Prize truck, Taffy Grove', hand: 'The attendant' })[R.stage] || 'Prize Counter' : "Stop on the bay in front of the Maritime Mall's doors"; },
+  start: () => ({ x: PC.bay.x, y: PC.bay.y, name: 'Maritime Mall' }) };
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
 const FOCUS_NAV_IDS = new Set(['special', 'heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
@@ -242378,6 +242432,15 @@ class WorldScene extends Phaser.Scene {
       F(body, L.accent, 1.004);
       F([[ac - 2, hc + 8], [ac + 6, hc + 15], [ac + 9, hc + 7]], shadeC(L.accent, 0.8), 1.005);     // fin
       disc(ac - 12, hc + 2, 2, 0x22252b, 1.006, 8);                                                  // eye
+    }
+    /* the prize truck's bear (prizetruck): its ears, its head, the muzzle, two eyes and a nose */
+    if(has("bearSign")){
+      const ac = (pa0 + wa0 - 10)/2, hc = sv0 + 12, fur = L.accent;
+      for(const u of [-13, 13]){ disc(ac + u, hc + 14, 7, fur, 1.003, 10); disc(ac + u, hc + 14, 3.5, 0xf0c8d0, 1.004, 8); }
+      disc(ac, hc, 17, fur, 1.004, 16);
+      disc(ac, hc - 6, 7.5, 0xf2dcc0, 1.005, 12);
+      for(const u of [-6, 6]) disc(ac + u, hc + 4, 2, 0x22252b, 1.006, 8);
+      disc(ac, hc - 4, 2.4, 0x22252b, 1.006, 8);
     }
     /* the mail truck: a red and a blue pinstripe the whole length, the eagle on its blue square */
     if(has("mailBands")){

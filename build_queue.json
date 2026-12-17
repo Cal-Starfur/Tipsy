@@ -4485,7 +4485,7 @@
 "deps": [
 "hs-core"
 ],
-"status": "pending",
+"status": "built",
 "note": "mission id prize-counter (SLICES.by); its slice Boardwalk 2"
 },
 {

@@ -231,6 +231,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'catch-of-the-day': {bestMax: 1, completeAt: 1},
   /* SEASON ONE FOLLOW-UPS (hood slices): each opens its slice (TS_SLICE_HOOD_OF) */
   'pier-fry': {bestMax: 1, completeAt: 1},
+  'prize-counter': {bestMax: 1, completeAt: 1},
   'adoption-day': {bestMax: 1, completeAt: 1},
   'the-getaway': {bestMax: 1, completeAt: 1},
   'kart-winner': {bestMax: 1, completeAt: 1},

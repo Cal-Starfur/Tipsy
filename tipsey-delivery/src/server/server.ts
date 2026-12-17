@@ -698,6 +698,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'arcade-card': "High Tide's Door",
   'fourth-place': 'Fourth Place',
   'pier-fry': 'Pier Fry',
+  'prize-counter': 'Prize Counter',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {
