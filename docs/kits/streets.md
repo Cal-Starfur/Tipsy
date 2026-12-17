@@ -109,3 +109,9 @@ Nothing in the Flats moves; the plan round it meets it as a real city would.
 The green lanes (BIKE_LANE) are painted on the routes only (`BIKE_ROUTE`): on the grid, every third street each way (lattice lines at
 `at` mod `every`: in the Flats lines 1, 4 and 7); in the street plan the avenues, and each grid route carried on out of the Flats until
 it meets one (`e.bike` in `streetPlan`). A corner piece round a bend is laid only where both streets are routes.
+
+## SP12: no dead-end stubs (Sir, 2026-12-17: "i dont like these dead end stubs on our streets")
+Two lines laid over the same stretch (a join along a street, a split laid twice) made two edges between the same two nodes: one street to
+the eye, but a dead end behind it was no longer deg 1, so the stub clearing missed it and it stood in the block as a knob. `graphOf` keeps
+one edge per pair of nodes (a second as long, or either under 0.3 block, is dropped), and a line folded back on itself (its ends under
+0.3 block apart and under 1/2.5 of its length) is no street. The only loose ends left are at the river's quays and the city's edge.

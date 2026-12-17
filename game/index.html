@@ -272085,13 +272085,20 @@ function streetPlan(){
     cuts[la].push([ta, X[0], X[1]]); cuts[lb].push([tb, X[0], X[1]]); }
   const nodes = [], nodeAt = new Map(), node = (u, v) => { const k = Math.round(u*20)*100000 + Math.round(v*20); let n = nodeAt.get(k);
     if(n == null){ n = nodes.length; nodes.push({ x: u*B, y: v*B, deg: 0, ring: false }); nodeAt.set(k, n); } return n; };
-  const edges = [];
+  const edges = [], pairSeen = new Map();
   polys.forEach((L, li) => { const c = cuts[li].sort((p, q) => p[0] - q[0]), n0 = L.pts.length - 1;
     const stops = [[0, L.pts[0][0], L.pts[0][1]], ...c, [n0, L.pts[n0][0], L.pts[n0][1]]];
     for(let s = 0; s < stops.length - 1; s++){ const [t0, u0, v0] = stops[s], [t1, u1, v1] = stops[s + 1]; if(Math.hypot(u1 - u0, v1 - v0) < 0.05 && t1 - t0 < 0.5) continue;
       if(gaps[li].some(t => t >= t0 && t <= t1)) continue;   // (the stretch that met a ramp too low: gone, junction to junction)
       const pts = [[u0, v0]]; for(let k = Math.floor(t0) + 1; k <= Math.ceil(t1) - 1 && k <= n0; k++) pts.push(L.pts[k]); pts.push([u1, v1]);
-      const a = node(u0, v0), b = node(u1, v1); if(a === b) continue; nodes[a].deg++; nodes[b].deg++;
+      const a = node(u0, v0), b = node(u1, v1); if(a === b) continue;
+      { /* (two lines over the same stretch -- a join along a street, a split laid twice -- are one street: a second edge between the same
+           two nodes, as long, is dropped; it would hide a dead end from the stub clearing and leave a knob in the block) */
+        let L = 0; for(let k = 1; k < pts.length; k++) L += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); pts.L = L;
+        if(L > 0.1 && Math.hypot(u1 - u0, v1 - v0) < Math.min(0.3, L/2.5)) continue;   // (a line folded back on itself: out and back is no street)
+        const key = Math.min(a, b) + ":" + Math.max(a, b), seen = pairSeen.get(key);
+        if(seen && (L < 0.3 || seen.some(q => q.L < 0.3 || Math.abs(q.L - L) < Math.max(0.15, 0.3*L)))) continue; if(seen) seen.push(pts); else pairSeen.set(key, [pts]); }
+      nodes[a].deg++; nodes[b].deg++;
       edges.push({ a, b, kind: L.kind, pts: pts.map(p => [p[0]*B, p[1]*B]), split: !!L.split, flats: !!L.flats && Math.min(...pts.map(p => latD(p[0], p[1]))) < 1.6, li }); } });
   for(const [u, v, oi] of overAt){ const n = nodeAt.get(Math.round(u*20)*100000 + Math.round(v*20)); if(n != null) nodes[n].over = oi + 1; }   // (1-based: 0 is none)
   return { nodes, edges }; };
