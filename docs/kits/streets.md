@@ -156,6 +156,8 @@ timber bridge and through the sand to the sea (laid west to east: `west`, the sa
 Each overpass in `P.overs` is drawn along its avenue in its own frame (s along from a ramp's foot, t across): `spOverGeo`.
 - **Ramps** are a walled embankment from the ground to the road (`overpassZ`): retaining walls with joints every `OVP_LOOK.joint`,
   a concrete barrier each side (`OVP_LOOK.bh` high, `.bt` thick), its ends capped at the ramps' feet.
+- **Each ramp starts clear of the junction it leaves** (`spOverFeet`): past its corners' kerbs, its crossing and stop line, and
+  `OVERPASS_FOOT.pad` of plain road on, the ramp a little steeper to make its height (`spOverZ`; `fA` / `fB` in from the span's ends).
 - **The span** is a slab `OVERPASS.deck` thick on two abutments. It covers the crossing and its pavements and runs on over every other
   street that passes under it (a node marked `over`) with its pavements, met at a slant reaching further along, so no street runs into a
   ramp's wall (`fLo` / `fHi`). It opens no further up a ramp than 270 stays clear under the slab (`spOverReach`); a street that would need
