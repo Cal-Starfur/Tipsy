@@ -210111,7 +210111,8 @@ const NW_SHIFT = {
    Reward: $40 once ('nightwatch', db.ts NIGHTWATCH_TIP_ID), the spare gate fob (KEY_ITEMS 'vistafob', rebuilt from the record:
    nwFobMigrate), the patrol robot (FLEET 'patrolbot', unlock 'night-watch'). Nothing of a run is saved: a reload starts it at the post. */
 const NW_PLAN = {
-  start: hospBay(9464, -5960),                                   // the forecourt, on the service drive's own line where it meets it (at x 9300 the mat lay half under the post's
+  start: hospBay(9090, -5950),   // (Sir, 2026-12-17: "move the trigger to by the front door so its not as long as a walk": it was at 9464 on the service drive's line)
+                                           // the forecourt, on the service drive's own line where it meets it (at x 9300 the mat lay half under the post's
                                                                  // wall: he stopped against it short of the mat and nothing started -- Sir, 2026-12-16: "this mission isnt triggering")
   door: { x: 9090, y: -6052 }, inner: { x: 9090, y: -6120 },
   away: [{ x: 9300, y: -5700 }, { x: 9300, y: -4300 }],          // Ray off down the drive, gone past the view's edge
@@ -210367,10 +210368,11 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
     };
     if(depth != null) queuePerson(depth - y, y, (g, tt) => scene.keyPerson(() => fn(g, tt))); else q(x, y, fn);
   };
-  /* the night guard: inside the post's walls he is drawn just under its shell, so its door and windows show him */
+  /* the night guard: inside the post's walls, only while Tipsey is in its room too (drawn just under its shell); from the street he is not
+     drawn through the walls (Sir, 2026-12-17: "we dont need the gurd to be xray while iside the buidling that looks weired") */
   { const g = nwGuardAt(now);
-    if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6;
-      person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
+    if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6, inRoom = !!(scene._inside && scene._inside.name === SP_PLAN.room);
+      if(!inside || inRoom) person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
   if(!near) return;
   /* the loop's patrol robots */
   for(const b of SP_LIFE.bots || []){
