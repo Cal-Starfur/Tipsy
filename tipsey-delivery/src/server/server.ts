@@ -700,6 +700,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'pier-fry': 'Pier Fry',
   'prize-counter': 'Prize Counter',
   'pro-am': 'Pro-Am',
+  'pier-light': 'Pier Light',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {

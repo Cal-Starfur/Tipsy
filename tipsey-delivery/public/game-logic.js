@@ -5892,6 +5892,7 @@ const VAN_PAINT = {
   icecream:[{ body: 0xf6f2e8, band: 0xe98fb0, accent: 0x8fd3c0 }, { body: 0xf6f2e8, band: 0x8fd3c0, accent: 0xe98fb0 },
             { body: 0x9cc4e4, band: 0xf6f2e8, accent: 0xe98fb0 }, { body: 0xe98fb0, band: 0xf6f2e8, accent: 0x8fd3c0 }],
   fry:     [{ body: 0x1f6fb2, band: 0xf4f1e6, accent: 0xf2c230 }],   // (Pier Fry's fish-and-chips truck: FOLLOW-UPS)
+  lamp:    [{ body: 0x283a5c, band: 0xf2c230, accent: 0xf4f2ec }],   // (the lamp crew's van: FOLLOW-UPS)
   proam:   [{ body: 0x1fa3a8, band: 0xf4f2ec, accent: 0xff8a3a }],   // (the Pro-Am contest's van: FOLLOW-UPS)
   prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
@@ -5927,6 +5928,8 @@ const VAN_KINDS = {
   prizetruck:    { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "prize", slide: false, rear: "door",
                    band: [56, 64], word: "PRIZES", add: ["band", "serve", "flap", "bearSign", "roofAC"] },
   /* THE PRO-AM's van (FOLLOW-UPS, Boardwalk 3): the high-roof van in the contest's colours, boards on its rails */
+  /* THE LAMP CREW's van (FOLLOW-UPS, Boardwalk 4: Pier Light): the high-roof van in the city's navy, a ladder on its rack */
+  lampvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lamp", word: "LAMP CREW", add: ["band", "ladder"] },
   proamvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "proam", word: "PRO AM", add: ["band", "rails", "boardRack"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
                    word: "MAIL", add: ["mailBands", "eagle"] },
@@ -60623,7 +60626,7 @@ function fuTick(scene, ow){
     case 'ask': {
       const M = R.giver; if(!M) return;
       if(M.leave == null) meetTick(scene, ow, M);
-      const q = walkPathAt(M, now);
+      const q = (D.giverPath || walkPathAt)(M, now);   // (a giver whose place walks them by meetWalk's own form: giverPath)
       if(!M.card && q && q.there){ M.card = true;
         hospSayCard({ who: D.giverName, btn: D.askBtn, ok: fuAccept, no: { btn: "Not now", ok: fuDecline }, at: n => D.giverAt(n), say: D.askLine }); }
       return;
@@ -60828,6 +60831,43 @@ MISSIONS['pro-am'] = { name: 'Pro-Am', giver: 'Mele, Sunset Shore Surf School', 
   item: () => FU.run && FU.run.id === 'pro-am' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'boards', name: 'contest boards', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'pro-am' ? ({ ask: 'Hear Mele out', run: 'Pro-Am van, Boardwalk Commons', hand: 'The marshal' })[R.stage] || 'Pro-Am' : "Stop on the bay on the sand by the surf school's lesson circle"; },
   start: () => ({ x: PA.bay.x, y: PA.bay.y, name: 'Sunset Shore Surf School' }) };
+/* ---- PIER LIGHT (after The Lighthouse Run; opens Boardwalk 4): a spare lens from the harbour master to the lamp crew at Shoreline
+   Esplanade ---- (the plan's "pier's end light": Boardwalk 4 has no pier, so the light is the Esplanade's beacon, its crew's van at
+   the Esplanade's west kerb.) The harbour master comes down from his place at the quay wall's top to him on the quay's bay (his
+   place draws him: LH.who, by meetWalk's own form -- giverPath). */
+const PL = { blk: [13, 2], edge: 3 };
+function plSite(){ return fuKerbSite(PL.blk, PL.edge); }
+function plCrewLook(){
+  if(plCrewLook.c) return plCrewLook.c;
+  const L = streetLook(0x6c11, { adult: true, aid: 'none', type: 'man', sex: 'm' }), U = MAINT_UNIFORM;
+  return (plCrewLook.c = Object.assign({}, L, { shirt: U.shirt, pants: U.pants, shoe: U.shoe || L.shoe, uniform: U, dress: null }));
+}
+FU_DEFS['pier-light'] = {
+  name: 'Pier Light', icon: 'flag', giverName: "The harbour master, Pelican Harbor", takerName: "The lamp crew", destName: "Lamp crew, Shoreline Esplanade",
+  askLine: "The Esplanade beacon's lens cracked. The lamp crew needs this spare.", askBtn: "On it.",
+  goLine: "It's glass. Gentle.", goBtn: "Will do.",
+  doneLine: "The lens! We'll have it lit by dark.", doneBtn: "Good work!",
+  spillToast: "The lens went over. The harbour master has another.",
+  /* (the quay's bay and the master are Harbour Survey's too: while that story is his to take there, it has them) */
+  ready: () => HS.stage === 'idle' && (storyDone('harbour-survey') || storiesHidden('harbour-survey') || !missionWindowOpen('harbour-survey')),
+  start: () => LH_RUN.quay,
+  dest: () => { const S = plSite(); return S && S.bay; },
+  giverAt: n => { const p = lhMasterAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; },
+  giverPath: (M, n) => { const p = hospWalkAt(M, n); return p ? Object.assign(p, { there: M.leave == null && n - M.t0 >= M.walkMs }) : null; },
+  giverWalk: (scene, ow, now) => { const p = lhMasterAt(now); LH.who = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, meetSide(ow, p, scene), scene), { th0: p.th }); return LH.who; },
+  giverLeave: now => { if(LH.who) LH.who.leave = now; },
+  takerLook: plCrewLook,
+  takerWalk: (scene, ow, now) => { const S = plSite(); return fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
+  queue: (scene, vq) => fuTruckQueue(scene, vq, plSite(), "lampvan", "pl"),
+  solidAt: (x, y, R) => fuTruckSolid(plSite(), x, y, R),
+};
+MISSIONS['pier-light'] = { name: 'Pier Light', giver: 'the harbour master, Pelican Harbor', window: 'day', needs: 'lighthouse-run', places: ['Pelican Harbor', 'Lamp crew, Shoreline Esplanade'],
+  steps: ["Stop on the bay at the quay's head, Pelican Harbor", "The spare lens to the lamp crew at Shoreline Esplanade", "The crew at their van"],
+  reward: {},
+  busy: () => !!(FU.run && FU.run.id === 'pier-light' && FU.run.stage !== 'gone'),
+  item: () => FU.run && FU.run.id === 'pier-light' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'lens', name: 'spare lens', tip: 'spill', drop: fuSpill } : null,
+  next: () => { const R = FU.run; return R && R.id === 'pier-light' ? ({ ask: 'Hear the harbour master out', run: 'Lamp crew, Shoreline Esplanade', hand: 'The lamp crew' })[R.stage] || 'Pier Light' : "Stop on the bay at the quay's head, Pelican Harbor"; },
+  start: () => ({ x: LH_RUN.quay.x, y: LH_RUN.quay.y, name: 'Pelican Harbor' }) };
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
 const FOCUS_NAV_IDS = new Set(['special', 'heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
@@ -240543,7 +240583,7 @@ class WorldScene extends Phaser.Scene {
       }
     }
     if(VK) this.drawVanRoof(VK, has, KV, { L, hl, hw, hR, aW, aB, aRise, nearB, t, data });
-    if(tipsey){                                                // the crew's ladder rack, a ladder strapped on it
+    if(tipsey || (VK && has("ladder"))){                      // the crew's ladder rack (and the lamp crew's van: FOLLOW-UPS, Pier Light), a ladder strapped on it
       const r0 = -hl + 10, r1 = aW - 40, rb = hw*0.72, lb = hw*0.34;
       for(const ra of [r0 + 6, (r0 + r1)/2, r1 - 6]) solid(prismH([[ra - 3, -rb], [ra + 3, -rb], [ra + 3, rb], [ra - 3, rb]], hR + 4, hR + 7), 0x2a2f36);
       for(const sb of [-1, 1]) for(const ra of [r0 + 6, r1 - 6]) solid(prismH([[ra - 3, sb*rb - 3], [ra + 3, sb*rb - 3], [ra + 3, sb*rb + 3], [ra - 3, sb*rb + 3]], hR, hR + 4), 0x2a2f36);
