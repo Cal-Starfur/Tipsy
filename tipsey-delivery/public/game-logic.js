@@ -271146,10 +271146,14 @@ function spOverQueue(scene, queuePerson){
         const tb = [near > 0 ? [-G.Wd, -G.Wr, -1] : [G.Wr, G.Wd, 1]];   // (the far barrier first, the road, the near barrier last)
         for(let j = 0; j < nr; j++) tb.push([-G.Wr + 2*G.Wr*j/nr, -G.Wr + 2*G.Wr*(j + 1)/nr, 0]);
         tb.push(near > 0 ? [G.Wr, G.Wd, 1] : [-G.Wd, -G.Wr, -1]);
-        return { i, s0, s1, tb, cx: m.x, cy: m.y, kx: k.x, ky: k.y }; }); }
+        let kr = null; for(const [u, v] of [[s0, -G.Wr], [s1, -G.Wr], [s1, G.Wr], [s0, G.Wr]]){ const q = G.C.at(u, v); if(!kr || q.x + q.y < kr.x + kr.y) kr = q; }
+        return { i, s0, s1, tb, cx: m.x, cy: m.y, kx: k.x, ky: k.y, rx: kr.x, ry: kr.y }; }); }
     for(const sl of G.slices){
       if(Math.abs(sl.cx - scene.camX) > span || Math.abs(sl.cy - scene.camY) > span) continue;
-      queuePerson(sl.kx, sl.ky, g => scene.bcDraw(g, "ovp|" + o.id + "|" + sl.i, sl.cx, sl.cy, gg => {
+      /* (two pieces: the far barrier and the road keyed at the road's far corner, so whoever stands on it (Tipsey at a ramp's foot) is
+         painted after it, never under it; the near barrier at its own far corner, so a tree at its foot sorts after the wall) */
+      for(const part of [0, 1])
+      queuePerson(part ? sl.kx : sl.rx, part ? sl.ky : sl.ry, g => scene.bcDraw(g, "ovp|" + o.id + "|" + sl.i + "|" + part, sl.cx, sl.cy, gg => {
         const Wp = (s, t, zz) => { const q = G.C.at(s, t); return scene.W(q.x, q.y, zz); };
         const q0 = G.C.at(sl.s0, 0), q1 = G.C.at(sl.s1, 0), tx = q1.x - q0.x, ty = q1.y - q0.y, nx = (q0.nx + q1.nx)/2, ny = (q0.ny + q1.ny)/2;
         const col = (fx, fy) => Math.abs(fy) >= Math.abs(fx) ? CL.s : CL.e, sees = (fx, fy) => fx + fy > 0.001;
@@ -271157,8 +271161,8 @@ function spOverQueue(scene, queuePerson){
         /* the abutment's end under the slab, across the whole width, when it faces the eye */
         const endS = (s, fx, fy) => { if(!sees(fx, fy)) return; const hi = zz(s) - OVERPASS.deck; if(hi < 1) return;
           scene.quadOn(gg, [Wp(s, -G.Wd, 0), Wp(s, G.Wd, 0), Wp(s, G.Wd, hi), Wp(s, -G.Wd, hi)], CL.inner); };
-        if(!inSpan && Math.abs(sl.s1 - (G.H - G.fLo)) < 1) endS(sl.s1, tx, ty);
-        if(!inSpan && Math.abs(sl.s0 - (G.H + G.fHi)) < 1) endS(sl.s0, -tx, -ty);
+        if(!part && !inSpan && Math.abs(sl.s1 - (G.H - G.fLo)) < 1) endS(sl.s1, tx, ty);
+        if(!part && !inSpan && Math.abs(sl.s0 - (G.H + G.fHi)) < 1) endS(sl.s0, -tx, -ty);
         const paintDeck = () => {
         /* THE DECK'S ROAD IN THE STREET'S OWN ART (SP17), over the whole width, each piece clipped to this slice: the asphalt's wear
            (roadAsphaltPaint, up the ramp by zf), the gutter at each barrier's foot as at a kerb's (pan, grime, lip, a joint every T2),
@@ -271179,7 +271183,7 @@ function spOverQueue(scene, queuePerson){
           plBikeLaneRuns(d, sd, rw, wear, runs, (u, u1, a, b, col, al) => Qd(u, u1, Math.min(a, b), Math.max(a, b), col, al, 0.9));
           plBikeStencils(scene, gg, sd, rw, wear, runs, (u, t) => Wp(u, t, zz(u) + 1), uc => uc >= sl.s0 && uc < sl.s1); }
         };
-        sl.tb.forEach(([t0, t1, bar], jb) => { if(jb === sl.tb.length - 1) paintDeck();   // (the deck's paint after its road, before the near barrier)
+        sl.tb.forEach(([t0, t1, bar], jb) => { const last = jb === sl.tb.length - 1; if(last !== !!part) return;   // (part 0: all but the near barrier; part 1: it)
           const ht = s => G.z(s) + (bar ? LK.bh : 0);
           const faceT = (t, lo, hi, fx, fy, tone, joints) => { if(!sees(fx, fy)) return;
             const a0 = Math.max(G.s0, sl.s0 - 2), a1 = Math.min(G.s1, sl.s1 + 2);   // (a hair over the next slice's: no seam down the wall)
@@ -271197,6 +271201,7 @@ function spOverQueue(scene, queuePerson){
           { const e = 3, a0 = Math.max(G.s0, sl.s0 - e), a1 = Math.min(G.s1, sl.s1 + e), u0 = bar ? t0 : t0 - e, u1 = bar ? t1 : t1 + e;   // (a hair over its neighbours: no seam between cached slices, nor strips)
             scene.quadOn(gg, [Wp(a0, u0, ht(a0)), Wp(a1, u0, ht(a1)), Wp(a1, u1, ht(a1)), Wp(a0, u1, ht(a0))], bar ? CL.top : d.road); }
         });
+        if(!part) paintDeck();   // (the deck's paint after its road; the near barrier is its own piece, after)
       }));
     }
   }
