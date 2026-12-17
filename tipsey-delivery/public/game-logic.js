@@ -235335,10 +235335,10 @@ class WorldScene extends Phaser.Scene {
        its shoulder and sleeve were painted over the chest, the neck and the side of the head -- Sir, 2026-11-20) */
     /* (a maker's arms in its joint colour -- Longstride's dark arms: GD_MAKER arms 'joint' -- the whole arm drawn with the joint tone as its skin) */
     const arm = (side, isCarryArm, phase) => { const ps = pSkin; if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].arms === 'joint') pSkin = jointP; try { return armBody(side, isCarryArm, phase); } finally { pSkin = ps; } };
-    const armBody = (side, isCarryArm, phase) => { if(capLateSkip && side === nearSide && !farCapDone){ farCapDone = true;   // (the far cap, just before the near arm: over the trunk and what he wears on it, as the near one is -- after the trunk alone, a vest's edge lay over it and not the near one)
-        PT && PT('farArm'); capAng = -(0.42 + 0.25*runK)*wk*Math.sin(STR[-nearSide].p); shoulderCap(-nearSide); capAng = 0; PT && PT('nearArm'); }
+    const armBody = (side, isCarryArm, phase) => { if(capLateSkip && side === nearSide && !farCapDone){ farCapDone = true;   // (head on, the far arm whole, just before the near arm: over the trunk and what he wears on it, as the near one is -- its cap alone after the trunk left the vest's side over its sleeve, where the near sleeve lay over the vest)
+        PT && PT('farArm'); arm(-nearSide, false); PT && PT('nearArm'); }
       lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
-      if(phase !== 'front' && (r !== false || RB) && !(capLateSkip && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
+      if(phase !== 'front' && (r !== false || RB) ) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
       const shoulderAx = side*(build.torsoW/2 - 1); _armAC = shoulderAx;
@@ -236002,7 +236002,7 @@ class WorldScene extends Phaser.Scene {
     const farLate = !!(pose && pose.armsLate && faceB > 0);
     PT && PT('farArm');
     capLateSkip = !RB && !noArms && !noNear && !(pose && (pose.lift || pose.armOut || pose.crewArms)) && liftT <= 0.001 && !bothArms && Math.abs(aDir.x + aDir.y) < PERSON_SHOULDER.front*Math.abs(bDir.x + bDir.y);   // (see BOTH SHOULDER CAPS, below)
-    if(!noArms && !(farFront && farLate)) arm(-nearSide, false, farFront ? 'back' : null);   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
+    if(!noArms && !(farFront && farLate) && !capLateSkip) arm(-nearSide, false, farFront ? 'back' : null);   // (head on, capLateSkip: drawn with the near arm instead)   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
     /* (the near arm reaching forward while the back is to the eye: in front of the body, so behind it from here -- drawn before the torso, which
        covers all but what shows beside it; it had painted over his back -- Sir, 2026-11-23, "his right arm is drawing over") */
     const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0;
